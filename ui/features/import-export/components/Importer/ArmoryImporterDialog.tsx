@@ -3,6 +3,8 @@ import { useSimHost } from '@sim/context/SimHostContext';
 import { Button } from '@ui-kit/Button';
 import { ChoiceField } from '@ui-kit/ChoiceField';
 import { Dialog } from '@ui-kit/Dialog';
+import type { LocalStorageParser } from '@ui-kit/hooks/useTypedLocalStorage';
+import { useTypedLocalStorage } from '@ui-kit/hooks/useTypedLocalStorage';
 import { Icon } from '@ui-kit/Icon';
 import { StringField } from '@ui-kit/TextField';
 import { toastManager } from '@ui-kit/Toast';
@@ -11,27 +13,26 @@ import { useEffect, useState } from 'react';
 import { trackPageView } from '../../../../tracking/utils';
 import type { ArmoryRegion } from '../../importers/armory';
 import { ARMORY_REGIONS, importArmoryCharacter, parseCharacterName } from '../../importers/armory';
+import { toastImportError } from '../../importers/toast_import_error';
 import type { ImporterDialogProps } from './types';
 
 // The last region and realm looked up, so the next lookup only needs a name.
 const LAST_LOOKUP_KEY = 'armory-importer-last-lookup';
 
-const readLastLookup = (): { region: ArmoryRegion; realm: string } => {
-	try {
-		const saved = JSON.parse(localStorage.getItem(LAST_LOOKUP_KEY) ?? 'null');
-		if (saved && ARMORY_REGIONS.includes(saved.region) && typeof saved.realm == 'string') return saved;
-	} catch {
-		// Storage is unavailable or holds something else; start from the defaults.
-	}
-	return { region: 'us', realm: '' };
+type LastLookup = { region: ArmoryRegion; realm: string };
+
+const parseLastLookup: LocalStorageParser<LastLookup> = value => {
+	const saved = value as Partial<LastLookup> | null;
+	return saved && ARMORY_REGIONS.includes(saved.region as ArmoryRegion) && typeof saved.realm == 'string' ? (saved as LastLookup) : undefined;
 };
 
 const REGION_OPTIONS = ARMORY_REGIONS.map(region => ({ value: region, label: region.toUpperCase() }));
 
 export const ArmoryImporterDialog = ({ open, onOpenChange }: ImporterDialogProps) => {
 	const host = useSimHost();
-	const [region, setRegion] = useState<ArmoryRegion>(() => readLastLookup().region);
-	const [realm, setRealm] = useState(() => readLastLookup().realm);
+	const [lastLookup, setLastLookup] = useTypedLocalStorage<LastLookup>(LAST_LOOKUP_KEY, parseLastLookup);
+	const [region, setRegion] = useState<ArmoryRegion>(lastLookup?.region ?? 'us');
+	const [realm, setRealm] = useState(lastLookup?.realm ?? '');
 	const [name, setName] = useState('');
 	const [loading, setLoading] = useState(false);
 	const title = i18n.t('import.armory.title');
@@ -61,14 +62,10 @@ export const ArmoryImporterDialog = ({ open, onOpenChange }: ImporterDialogProps
 		setLoading(true);
 		try {
 			await importArmoryCharacter(host, { region, realm, name: parsed.name });
-			try {
-				localStorage.setItem(LAST_LOOKUP_KEY, JSON.stringify({ region, realm }));
-			} catch {
-				// Remembering the lookup is a convenience; the import already succeeded.
-			}
+			setLastLookup({ region, realm });
 			onOpenChange(false);
-		} catch (error: any) {
-			toastManager.add({ variant: 'error', body: `${i18n.t('import.error')} ${error?.message || error}` });
+		} catch (error) {
+			toastImportError(error);
 		} finally {
 			setLoading(false);
 		}
@@ -79,14 +76,7 @@ export const ArmoryImporterDialog = ({ open, onOpenChange }: ImporterDialogProps
 			open={open}
 			onOpenChange={onOpenChange}
 			testId="armory-importer"
-			size="md"
-			verticalAlign="center"
-			title={
-				<span className="flex items-center gap-2">
-					<Icon name="battle-net" style="brands" className="text-blizzard" />
-					{title}
-				</span>
-			}
+			title={title}
 			footer={
 				<Button data-testid="import-button" className="w-48" onClick={runImport} loading={loading}>
 					<Icon name="download" style="base" />

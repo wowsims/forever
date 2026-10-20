@@ -2593,8 +2593,7 @@
 			"upload_button": "Upload File",
 			"import_button": "Import",
 			"error_invalid_export": "Please use a valid Addon export.",
-			"outdated": "Addon is not up to date. Addon version : '{{version}}', Latest version : '{{latest}}'",
-			"below_max_level": "The character you imported is level {{level}}. The Sim is intended to be used for max level only, so you might be missing certain items."
+			"outdated": "Addon is not up to date. Addon version : '{{version}}', Latest version : '{{latest}}'"
 		},
 		"armory": {
 			"title": "Armory Import",
@@ -2602,7 +2601,6 @@
 			"region": "Region",
 			"realm": "Realm",
 			"name": "Character name",
-			"unmatched_talents": "Some talents on the Armory match no talent in the sim's trees and were not imported (spell IDs: {{ids}}).",
 			"errors": {
 				"missing_fields": "Enter a realm and a character name.",
 				"unreachable": "Could not reach the Armory service at {{url}}.",
@@ -2612,11 +2610,13 @@
 		},
 		"error": "Import error:",
 		"success": "Import successful!",
+		"below_max_level": "The character you imported is level {{level}}. The Sim is intended to be used for max level only, so you might be missing certain items.",
 		"talents_not_imported": "The exported talents are for a different talent tree, so they were not imported. Set them on the Talents tab.",
 		"missing_ids": {
 			"title": "Import successful, but the following IDs were not found in the sim database:",
 			"items": "Items:",
-			"enchants": "Enchants:"
+			"enchants": "Enchants:",
+			"talents": "Talents:"
 		},
 		"errors": {
 			"cannot_parse_class": "Could not parse Class!",

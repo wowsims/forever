@@ -27,6 +27,7 @@ describe('parseCharacterPath', () => {
 		['/character/xx/realm/name', 'region'],
 		['/character/us/realm', 'path'],
 		['/character/us/realm/a-b-c', 'three parts'],
+		['/character/us/realm/%E0', 'bad escape'],
 	])('rejects %s (%s)', path => {
 		expect(() => parseCharacterPath(path)).toThrow(BadRequestError);
 	});

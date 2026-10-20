@@ -1,6 +1,5 @@
 import { Class, EquipmentSpec, Profession, Race } from '@generated/proto/common';
 import i18n from '@i18n/config';
-import { CHARACTER_LEVEL } from '@sim/constants/mechanics';
 import { Database } from '@sim/proto/database';
 import { nameToClass, nameToProfession, nameToRace } from '@sim/proto/names';
 import { toastManager } from '@ui-kit/Toast';
@@ -41,16 +40,6 @@ export const ADDON_IMPORTER: ImporterDefinition = {
 			});
 		}
 
-		// The sim only models max level, so anything below it is missing gear it cannot show.
-		const level = importJson['level'];
-		if (level < CHARACTER_LEVEL) {
-			toastManager.add({
-				variant: 'warning',
-				body: i18n.t('import.addon.below_max_level', { level }),
-				delay: 5000,
-			});
-		}
-
 		const charClass = nameToClass((importJson['class'] as string) || '');
 		if (charClass == Class.ClassUnknown) {
 			throw new Error(i18n.t('import.errors.cannot_parse_class'));
@@ -84,6 +73,7 @@ export const ADDON_IMPORTER: ImporterDefinition = {
 			equipmentSpec,
 			talentsStr,
 			professions,
+			level: importJson['level'],
 		});
 	},
 };

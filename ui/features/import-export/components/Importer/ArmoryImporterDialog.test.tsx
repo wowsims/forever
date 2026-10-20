@@ -22,7 +22,7 @@ vi.mock('@ui-kit/Toast', async importOriginal => ({
 	},
 }));
 
-const field = (testId: string) => screen.getByTestId(testId).querySelector('input') ?? (screen.getByTestId(testId) as HTMLInputElement);
+const field = (testId: string) => screen.getByTestId(testId).querySelector('input')!;
 const enter = (testId: string, text: string) => {
 	const input = field(testId);
 	fireEvent.input(input, { target: { value: text } });

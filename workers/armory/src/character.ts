@@ -31,7 +31,14 @@ export const parseCharacterPath = (pathname: string): CharacterRequest => {
 	const match = pathname.match(/^\/character\/([^/]+)\/([^/]+)\/([^/]+)\/?$/);
 	if (!match) throw new BadRequestError('Expected /character/<region>/<realm>/<name>');
 
-	const [region, realm, name] = match.slice(1).map(segment => decodeURIComponent(segment).trim());
+	const decode = (segment: string): string => {
+		try {
+			return decodeURIComponent(segment).trim();
+		} catch {
+			throw new BadRequestError(`Cannot decode '${segment}'`);
+		}
+	};
+	const [region, realm, name] = match.slice(1).map(decode);
 	if (!(REGIONS as readonly string[]).includes(region.toLowerCase())) throw new BadRequestError(`Unknown region '${region}'`);
 
 	const realmSlug = slugify(realm);

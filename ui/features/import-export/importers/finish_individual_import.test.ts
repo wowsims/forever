@@ -93,12 +93,17 @@ describe('finishIndividualImport', () => {
 	});
 
 	it('lists what the database did not have', async () => {
-		await finishIndividualImport(host, parsed({ missingItems: [1, 2], missingEnchants: [3], talentsStr: '' }));
+		await finishIndividualImport(host, parsed({ missingItems: [1, 2], missingEnchants: [3], missingTalents: ['spell 4'], talentsStr: '' }));
 		expect(toasts).toEqual([
 			{
 				variant: 'info',
-				body: 'import.missing_ids.title\n\nimport.missing_ids.items 1, 2\n\nimport.missing_ids.enchants 3',
+				body: 'import.missing_ids.title\n\nimport.missing_ids.items 1, 2\n\nimport.missing_ids.enchants 3\n\nimport.missing_ids.talents spell 4',
 			},
 		]);
+	});
+
+	it('warns about a character below max level', async () => {
+		await finishIndividualImport(host, parsed({ level: 42, talentsStr: '' }));
+		expect(toasts[0]).toMatchObject({ variant: 'warning', body: 'import.below_max_level' });
 	});
 });

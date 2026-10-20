@@ -25,8 +25,8 @@ GET /character/<region>/<realm>/<name>
 - `realm`: the realm name or slug, e.g. `ClassicBetaPvE2`.
 - `name`: `First-Last` or `First Last` for a Forever character, or a single name for a Classic one.
 
-The Worker answers 400 for a malformed request, 404 when the character is not found and 502 when the Battle.net
-call fails.
+The Worker answers 400 for a malformed request, 404 when the character is not found, 502 when a Battle.net call
+fails or returns no equipment, and 500 for any other error. A failed professions call leaves the professions empty.
 
 ## Configuration
 

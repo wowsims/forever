@@ -9267,9 +9267,6 @@
 						},
 						"outdated": {
 							"type": "string"
-						},
-						"below_max_level": {
-							"type": "string"
 						}
 					},
 					"additionalProperties": false,
@@ -9282,8 +9279,7 @@
 						"upload_button",
 						"import_button",
 						"error_invalid_export",
-						"outdated",
-						"below_max_level"
+						"outdated"
 					]
 				},
 				"armory": {
@@ -9302,9 +9298,6 @@
 							"type": "string"
 						},
 						"name": {
-							"type": "string"
-						},
-						"unmatched_talents": {
 							"type": "string"
 						},
 						"errors": {
@@ -9327,13 +9320,16 @@
 							"additionalProperties": false
 						}
 					},
-					"required": ["title", "description", "region", "realm", "name", "unmatched_talents", "errors"],
+					"required": ["title", "description", "region", "realm", "name", "errors"],
 					"additionalProperties": false
 				},
 				"error": {
 					"type": "string"
 				},
 				"success": {
+					"type": "string"
+				},
+				"below_max_level": {
 					"type": "string"
 				},
 				"talents_not_imported": {
@@ -9350,9 +9346,12 @@
 						},
 						"enchants": {
 							"type": "string"
+						},
+						"talents": {
+							"type": "string"
 						}
 					},
-					"required": ["title", "items", "enchants"],
+					"required": ["title", "items", "enchants", "talents"],
 					"additionalProperties": false
 				},
 				"errors": {
@@ -9433,6 +9432,7 @@
 				"armory",
 				"error",
 				"success",
+				"below_max_level",
 				"talents_not_imported",
 				"missing_ids",
 				"errors",

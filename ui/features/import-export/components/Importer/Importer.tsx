@@ -5,12 +5,12 @@ import { Button } from '@ui-kit/Button';
 import { Dialog } from '@ui-kit/Dialog';
 import { TextArea } from '@ui-kit/FormControl';
 import { Icon } from '@ui-kit/Icon';
-import { toastManager } from '@ui-kit/Toast';
 import type { ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
 
 import { trackPageView } from '../../../../tracking/utils';
 import type { ImporterDefinition } from '../../importers';
+import { toastImportError } from '../../importers/toast_import_error';
 
 export interface ImporterProps extends ImporterDefinition {
 	open: boolean;
@@ -32,8 +32,8 @@ export const Importer = ({ open, onOpenChange, title, allowFileUpload = false, o
 		try {
 			await onImport(host, textRef.current?.value || '');
 			onOpenChange(false);
-		} catch (error: any) {
-			toastManager.add({ variant: 'error', body: `${i18n.t('import.error')} ${error?.message || error}` });
+		} catch (error) {
+			toastImportError(error);
 		}
 	};
 
@@ -42,8 +42,6 @@ export const Importer = ({ open, onOpenChange, title, allowFileUpload = false, o
 			open={open}
 			onOpenChange={onOpenChange}
 			testId="importer"
-			size="md"
-			verticalAlign="center"
 			title={title}
 			footer={
 				<div className="flex gap-2">
