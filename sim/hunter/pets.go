@@ -140,8 +140,8 @@ func (hunter *Hunter) makeStatInheritance() core.PetStatInheritance {
 			// TODO: Not yet read on a pet sheet in game.
 			stats.PhysicalHitPercent: hit,
 			stats.SpellHitPercent:    hit * 17 / 8,
-			// TODO: 415429 effect 17 (A_MOD_COMBAT_RESULT_CHANCE2, misc 4) states expertise without an
-			// amount; the full share is unmeasured.
+			// 415429 effect 17 (A_MOD_COMBAT_RESULT_CHANCE2, misc 4) states expertise without an amount;
+			// the pet takes the owner's in full (EV-0074).
 			stats.ExpertisePercent: ownerStats[stats.ExpertisePercent],
 		}
 	}

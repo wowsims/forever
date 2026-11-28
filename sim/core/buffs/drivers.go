@@ -273,7 +273,10 @@ func NewWindfuryTotemProcTrigger(char *core.Character) *core.Aura {
 	trigger.Duration = core.NeverExpires
 	trigger.Callback = core.CallbackOnCastResult
 	trigger.TriggerImmediately = true
-	// Triggered hits with Not a Proc roll the totem as abilities do (EV-0002).
+	// Triggered hits with Not a Proc roll the totem as abilities do: the Seal of Command hit, Judgement
+	// of Command and Retaliation (EV-0008).
+	// TODO: Windfury Weapon hits and shield strikes (Shield Slam, Shield Bash, a Shieldsworn Holy Strike)
+	// pass this condition, and in the logs they never roll the totem (EV-0008).
 	// A hit with no defense type is no melee attack and never rolls it.
 	// An off-hand special rolls it only when the rotation casts it, never as another spell's strike:
 	// Mutilate's off-hand strike does not (EV-0155).

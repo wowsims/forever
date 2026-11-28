@@ -983,6 +983,7 @@ func landEveryCast(sim *core.Simulation, war *core.Character, target *core.Unit,
 // A shield's hit is a main-hand special, so a landed Shield Slam or Shield Bash rolls Windfury Totem
 // as any melee ability does. It never rolls the main-hand weapon's combat enchant; the same casts
 // without the shield requirement do.
+// TODO: in the logs Shield Slam and Shield Bash never roll Windfury Totem (EV-0008).
 func TestShieldHitsProcWindfuryTotemButNotTheMainHandEnchant(t *testing.T) {
 	for _, name := range []string{"Shield Bash", "Shield Slam"} {
 		t.Run(name, func(t *testing.T) {
