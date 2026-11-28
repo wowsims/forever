@@ -1729,15 +1729,6 @@ dps_results: {
  }
 }
 dps_results: {
- key: "TestFeralBear-AllItems-RuneoftheDawn-19812"
- value: {
-  dps: 516.42247
-  tps: 2583.53031
-  dtps: 390.48988
-  hps: 84.51403
- }
-}
-dps_results: {
  key: "TestFeralBear-AllItems-Satyr'sLash-17752"
  value: {
   dps: 436.23341
@@ -1748,15 +1739,6 @@ dps_results: {
 }
 dps_results: {
  key: "TestFeralBear-AllItems-ScentedRunewoodBrooch-269741"
- value: {
-  dps: 516.42247
-  tps: 2583.53031
-  dtps: 390.48988
-  hps: 84.51403
- }
-}
-dps_results: {
- key: "TestFeralBear-AllItems-SealoftheDawn-13209"
  value: {
   dps: 516.42247
   tps: 2583.53031

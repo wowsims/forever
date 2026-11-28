@@ -109,7 +109,7 @@ The class suites run a rotation whatever its validations say. Each of these runs
 preset names:
 
 - **An unknown spell.** A Cast Spell, Multidot or value on a spell the unit lacks logs "does not know spell" and the line
-  or value is dropped (`GetAPLSpell`). A `spellIsKnown` guard prunes the line, and the warning stays.
+  or value is dropped (`GetAPLSpell`). A false `spellIsKnown` guard prunes the line and suppresses its availability warning.
 - **An aura under another ActionID.** An `auraIsActive` or `auraNumStacks` naming a spell id core registers under
   another ActionID logs "No aura found" and the value is dropped. An `auraIsKnown` on such an id folds to false and
   the line never runs. An And drops that branch with a warning unless a constant false branch decides it, such as an
@@ -158,7 +158,7 @@ for another race's racial or an untaken talent.
 - **`Aura Is Inactive` with reaction time is the refresh check** for an aura the rotation keeps up:
   `not(Aura Is Active)` with reaction time reads a fresh landing as inactive and recasts (`APLValueAuraIsInactive`).
 - **`Aura Num Stacks` with reaction time returns the previous stacks for a full reaction time after any change**, the
-  player's own spend included, so a stack-gated line can re-cast right after its own cast; add an `Aura Is Active`
+  player's own use included, so a stack-gated line can re-cast right after its own cast; add an `Aura Is Active`
   check without reaction time (`APLValueAuraNumStacks`).
 - **A prepull Do At is read once, when the rotation is built** (`newAPLRotation` in `sim/core/apl.go`), at the start
   distance and before any prepull buff, so a `Spell Travel Time` there is the travel from the start distance, even

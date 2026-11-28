@@ -1486,14 +1486,6 @@ dps_results: {
  }
 }
 dps_results: {
- key: "TestFeralCat-AllItems-RuneoftheDawn-19812"
- value: {
-  dps: 790.06265
-  tps: 587.31957
-  hps: 45.80083
- }
-}
-dps_results: {
  key: "TestFeralCat-AllItems-Satyr'sLash-17752"
  value: {
   dps: 716.93372
@@ -1503,14 +1495,6 @@ dps_results: {
 }
 dps_results: {
  key: "TestFeralCat-AllItems-ScentedRunewoodBrooch-269741"
- value: {
-  dps: 790.06265
-  tps: 587.31957
-  hps: 45.80083
- }
-}
-dps_results: {
- key: "TestFeralCat-AllItems-SealoftheDawn-13209"
  value: {
   dps: 790.06265
   tps: 587.31957
