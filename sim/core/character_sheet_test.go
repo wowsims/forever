@@ -543,8 +543,7 @@ func TestSheetListsEachAreaFactorInEveryEncounter(t *testing.T) {
 	}
 }
 
-// The stats a buff gives against mob types while it is up are listed when the buff expires: each stat, also two
-// against the same mob types. A buff that never expires or that the build phase turns on is left out.
+// An expiring buff lists each of its versus stats, also two against one mob type; a permanent or build-phase buff none.
 func TestSheetListsAnExpiringBuffsVersusStats(t *testing.T) {
 	undead := []proto.MobType{proto.MobType_MobTypeUndead}
 	weaponTestTalents = func(character *Character) {

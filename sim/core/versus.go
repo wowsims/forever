@@ -104,10 +104,9 @@ func (character *Character) RegisterVersusProc(source ActionID, targets VersusTa
 	return &VersusProc{Source: source, VersusBonus: *bonus}
 }
 
-// The stats the aura gives against the mob types while it is up, kept for the stats sheet where the
-// aura expires and the sheet's own versus stats list it only while it is up: a proc's, an on-use
-// effect's or a potion's. An aura the build phase turns on shows in those stats already. A buff that
-// gives several stats against the same mob types lists each.
+// Lists an expiring aura's stats against the mob types on the stats sheet, whose own versus stats show
+// them only while it is up; a build-phase aura shows there already. Each stat is listed, also two
+// against the same mob types.
 func (aura *Aura) RegisterVersusStats(source ActionID, bonus stats.Stats, mobTypes []proto.MobType) {
 	statMap := versusStatMap(bonus)
 	if aura.Duration == NeverExpires || aura.BuildPhase != CharacterBuildPhaseNone || len(statMap) == 0 || len(mobTypes) == 0 {
