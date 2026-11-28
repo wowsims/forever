@@ -1016,7 +1016,7 @@
 				"trigger": "Filter consumables",
 				"min_lvl": "Minimum level",
 				"reset": "Reset to defaults",
-				"show_beaten_foods": "Show all foods",
+				"show_all_food": "Show all food",
 				"types": {
 					"potion": "Potions",
 					"conjured": "Conjured",

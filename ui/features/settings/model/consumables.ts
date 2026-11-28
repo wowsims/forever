@@ -42,8 +42,8 @@ export interface ConsumableInputOptions {
 	consumesFieldName: ConsumableIdField;
 	// A condition on top of relevance, for the one picker a consumable's kind shares with another.
 	includeIf?: (consumable: Consumable, player: Player<any>) => boolean;
-	// While this holds, the picker also hides a consumable that another consumable it offers beats (`beatersOf`).
-	hideBeatenWhen?: (player: Player<any>) => boolean;
+	// While this holds, the picker also hides a consumable when it offers an upgrade to it (`upgradesOf`).
+	hideOutclassedWhen?: (player: Player<any>) => boolean;
 	showWhen?: (player: Player<any>) => boolean;
 	tooltip?: string;
 }
@@ -63,18 +63,18 @@ const atLeast = (a: ReadonlyArray<number>, b: ReadonlyArray<number>): boolean =>
 const grantsAtLeast = (a: Consumable, b: Consumable): boolean => atLeast(a.stats, b.stats) && atLeast(a.pseudoStats, b.pseudoStats);
 
 // A consumable all of whose worth is in its stats and percents. One granting a stat only against some
-// mob types or in some zones, or granting no stat or percent, neither beats nor is beaten.
+// mob types or in some zones, or granting no stat or percent, is never compared.
 const comparable = (consumable: Consumable): boolean =>
 	!consumable.mobTypeStats.length &&
 	!consumable.zoneStats.length &&
 	(consumable.stats.some(value => value !== 0) || consumable.pseudoStats.some(value => value !== 0));
 
-// The consumables that beat each one: those granting as much or more of every stat and percent, and more of at least
-// one. Consumables granting exactly the same beat none of each other.
-const beatersOf = (consumables: ReadonlyArray<Consumable>): Map<Consumable, Array<Consumable>> => {
+// The upgrades to each consumable: those granting as much or more of every stat and percent, and more of at least
+// one. Of two consumables granting exactly the same, neither is an upgrade to the other.
+const upgradesOf = (consumables: ReadonlyArray<Consumable>): Map<Consumable, Array<Consumable>> => {
 	const candidates = consumables.filter(comparable);
-	const beats = (a: Consumable, b: Consumable) => grantsAtLeast(a, b) && !grantsAtLeast(b, a);
-	return new Map(candidates.map(consumable => [consumable, candidates.filter(other => beats(other, consumable))]));
+	const isUpgrade = (a: Consumable, b: Consumable) => grantsAtLeast(a, b) && !grantsAtLeast(b, a);
+	return new Map(candidates.map(consumable => [consumable, candidates.filter(other => isUpgrade(other, consumable))]));
 };
 
 const offeredTo =
@@ -162,16 +162,16 @@ function consumablePicker(
 	const byId = new Map(consumables.map(consumable => [consumable.id, consumable]));
 	const pickedOf = (consumable: Consumable) => (player: Player<any>) => pickOf(player.getConsumes()) === consumable.id;
 	const offered = new Map(consumables.map(consumable => [consumable, offeredTo(consumable, relevance, pickedOf(consumable), options.includeIf)]));
-	const { hideBeatenWhen } = options;
-	const beaters = hideBeatenWhen ? beatersOf(consumables) : new Map<Consumable, Array<Consumable>>();
-	// A trim like the level and the stat rule, so a picked beaten consumable stays offered, marked as kept.
-	const beaten = (consumable: Consumable, player: Player<any>) =>
-		!!hideBeatenWhen?.(player) && !!beaters.get(consumable)?.some(beater => offered.get(beater)!(player));
+	const { hideOutclassedWhen } = options;
+	const upgrades = hideOutclassedWhen ? upgradesOf(consumables) : new Map<Consumable, Array<Consumable>>();
+	// A trim like the level and the stat rule, so a picked outclassed consumable stays offered, marked as kept.
+	const outclassed = (consumable: Consumable, player: Player<any>) =>
+		!!hideOutclassedWhen?.(player) && !!upgrades.get(consumable)?.some(upgrade => offered.get(upgrade)!(player));
 	const values: Array<IconEnumValueConfig<Player<any>, number>> = consumables.map(consumable => ({
 		value: consumable.id,
 		actionId: ActionId.fromItemId(consumable.id),
 		tooltip: consumable.name,
-		showWhen: player => offered.get(consumable)!(player) && (pickedOf(consumable)(player) || !beaten(consumable, player)),
+		showWhen: player => offered.get(consumable)!(player) && (pickedOf(consumable)(player) || !outclassed(consumable, player)),
 	}));
 	const none: IconEnumValueConfig<Player<any>, number> = { value: 0, iconUrl: '', tooltip: i18n.t('common.none') };
 	const ordered = memoLast<Array<IconEnumValueConfig<Player<any>, number>>>();
@@ -189,7 +189,7 @@ function consumablePicker(
 		showWhen: options.showWhen,
 		keptBy: (player: Player<any>, value: number) => {
 			const picked = byId.get(value);
-			return !!picked && (trimmed(picked, relevance, player) || beaten(picked, player));
+			return !!picked && (trimmed(picked, relevance, player) || outclassed(picked, player));
 		},
 		getValue: (player: Player<any>) => pickOf(player.getConsumes()),
 		setValue: (player: Player<any>, newValue: number) => {

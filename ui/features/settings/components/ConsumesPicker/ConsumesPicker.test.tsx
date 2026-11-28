@@ -120,25 +120,25 @@ describe('ConsumesPicker', () => {
 		);
 	});
 
-	it('offers the beaten foods from the toggle at the foot of the food menu, which keeps the menu open and saves to the filters', async () => {
+	it('offers the outclassed foods from the toggle at the foot of the food menu, which keeps the menu open and saves to the filters', async () => {
 		const { player, openFood } = await renderPicker(ConsumesSpec.create());
 		const trigger = openFood();
 		const menu = screen.getByTestId('icon-enum-picker-menu');
 		const foods = () => within(menu).getAllByTestId('icon-enum-option').length;
 		const hiding = foods();
-		const toggle = () => within(menu).getByRole('menuitemcheckbox', { name: 'Show all foods' });
+		const toggle = () => within(menu).getByRole('menuitemcheckbox', { name: 'Show all food' });
 
 		act(() => {
 			fireEvent.click(toggle());
 		});
-		expect(player.sim.getFilters().showBeatenFoods).toBe(true);
+		expect(player.sim.getFilters().showAllFood).toBe(true);
 		expect(trigger.getAttribute('aria-expanded')).toBe('true');
 		expect(foods()).toBeGreaterThan(hiding);
 
 		act(() => {
 			fireEvent.click(toggle());
 		});
-		expect(player.sim.getFilters().showBeatenFoods).toBe(false);
+		expect(player.sim.getFilters().showAllFood).toBe(false);
 		expect(foods()).toBe(hiding);
 	});
 });

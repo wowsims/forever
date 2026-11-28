@@ -66,14 +66,12 @@ const MultiToggle = ({ player, toggles, tooltip, testId }: MultiToggleProps) => 
 	);
 };
 
-// The food menu's last row, which offers the foods another food beats as well.
-const ShowBeatenFoods = () => {
+// The food menu's last row, which also offers the outclassed foods.
+const ShowAllFood = () => {
 	const sim = useSim();
 	return (
-		<IconMenuCheckbox
-			checked={useSimStore('filters').showBeatenFoods}
-			onCheckedChange={showBeatenFoods => sim.setFilters({ ...sim.getFilters(), showBeatenFoods })}>
-			{i18n.t('settings_tab.consumables.filters.show_beaten_foods')}
+		<IconMenuCheckbox checked={useSimStore('filters').showAllFood} onCheckedChange={showAllFood => sim.setFilters({ ...sim.getFilters(), showAllFood })}>
+			{i18n.t('settings_tab.consumables.filters.show_all_food')}
 		</IconMenuCheckbox>
 	);
 };
@@ -109,7 +107,7 @@ export const ConsumesPicker = ({ encounterConsumes = true }: ConsumesPickerProps
 	const player = usePlayer() as Player<any>;
 	const configs = useMemo(() => consumeConfigs(player, Database.getSync()), [player]);
 	// Three columns, so the checkbox label fits beside its box.
-	const food = useMemo(() => ({ ...configs.food, numColumns: 3, footer: <ShowBeatenFoods /> }), [configs]);
+	const food = useMemo(() => ({ ...configs.food, numColumns: 3, footer: <ShowAllFood /> }), [configs]);
 
 	return (
 		<div className="grid gap-2 max-lg:grid-cols-3 max-md:grid-cols-1">

@@ -3671,7 +3671,7 @@
 								"reset": {
 									"type": "string"
 								},
-								"show_beaten_foods": {
+								"show_all_food": {
 									"type": "string"
 								},
 								"types": {
@@ -3728,7 +3728,7 @@
 								}
 							},
 							"additionalProperties": false,
-							"required": ["title", "trigger", "min_lvl", "reset", "show_beaten_foods", "types"]
+							"required": ["title", "trigger", "min_lvl", "reset", "show_all_food", "types"]
 						},
 						"potions": {
 							"type": "object",

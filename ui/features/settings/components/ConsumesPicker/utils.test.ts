@@ -697,11 +697,11 @@ describe('consumeConfigs under the consumables stat filter', () => {
 	});
 });
 
-describe('consumeConfigs on beaten foods', () => {
+describe('consumeConfigs on outclassed foods', () => {
 	const meal = (id: number, name: string, lvl: number, granted: Array<number>, rest: Partial<Consumable> = {}) =>
 		Consumable.create({ id, name, type: ConsumableType.ConsumableTypeFood, lvl, stats: granted, ...rest });
 	const eater = (state: Partial<PlayerState> = {}) => playerOf({ epStats: [Stat.StatStrength, Stat.StatStamina, Stat.StatAttackPower], ...state });
-	const showingAll = DatabaseFilters.create({ showBeatenFoods: true });
+	const showingAll = DatabaseFilters.create({ showAllFood: true });
 	const hearty = meal(1, 'Hearty Stew', 20, Object.assign(strength(10), { [Stat.StatStamina]: 10 }));
 	const plain = meal(2, 'Plain Steak', 30, strength(10));
 	const tough = meal(3, 'Tough Jerky', 10, statArray(Stat.StatStamina, 12));
@@ -728,7 +728,7 @@ describe('consumeConfigs on beaten foods', () => {
 		expect(offered(consumeConfigs(other, dbOf([bravo, alpha, meal(3, 'Charlie', 10, strength(11))])).food, other)).toEqual([3]);
 	});
 
-	it('keeps a picked beaten food offered and marked as kept until the toggle shows it, and hides it once unpicked', () => {
+	it('keeps a picked outclassed food offered and marked as kept until the toggle shows it, and hides it once unpicked', () => {
 		const { player, state } = eater({ consumes: ConsumesSpec.create({ foodId: 2 }) });
 		const config = consumeConfigs(player, foods).food;
 		expect(offered(config, player)).toEqual([2, 1, 3, 4]);
@@ -742,7 +742,7 @@ describe('consumeConfigs on beaten foods', () => {
 		expect(offered(config, player)).toEqual([1, 3, 4]);
 	});
 
-	it('hides no food for a food that beats it but is not offered, by class or by the level filter', () => {
+	it('hides no food for an upgrade that is not offered, by class or by the level filter', () => {
 		const mageOnly = Consumable.create({ ...hearty, classAllowlist: [Class.ClassMage] });
 		const { player } = eater();
 		expect(offered(consumeConfigs(player, dbOf([mageOnly, plain])).food, player)).toEqual([2]);
@@ -765,7 +765,7 @@ describe('consumeConfigs on beaten foods', () => {
 		expect(offered(consumeConfigs(player, dbOf([slaying, plain, local])).food, player)).toEqual([5, 2, 6]);
 	});
 
-	it('leaves the other pickers offering what another of theirs beats', () => {
+	it('leaves the other pickers offering what another of theirs outclasses', () => {
 		const flask = (id: number, name: string, granted: Array<number>) =>
 			Consumable.create({ id, name, type: ConsumableType.ConsumableTypeFlask, stats: granted });
 		const { player } = eater();

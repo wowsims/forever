@@ -157,7 +157,7 @@ the picker subscribing to the EP fields.
 
 **Kept selections.** The icon, icon-enum and multi-icon configs implement `KeptInput.keptBy(obj, value)`
 (`ui/features/inputs/input.ts`): true when a filter (the stat filter, a consumable's minimum level, or the food picker
-hiding a food that another food it offers beats) hides a selection that stays offered because it is selected. The adapter turns that into the kit's single `keptTooltip` prop through `keptTooltipOf`; present means kept.
+hiding a food when it offers an upgrade to it) hides a selection that stays offered because it is selected. The adapter turns that into the kit's single `keptTooltip` prop through `keptTooltipOf`; present means kept.
 `IconSwatch` (`ui/ui-kit/IconSwatch/IconSwatch.tsx`) owns the dimmed swatch, the corner badge with the tooltip, and
 the `data-kept` attribute on the swatch box. `valuePicked` and `inputPicked` (same `utils.ts`) answer whether a value or
 an input holds a pick. The adapters derive the kept tooltip, the active input and `showWhen` in the render body, not
