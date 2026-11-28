@@ -14,9 +14,7 @@ export interface VirtualListProps {
 	// list places it, or a measurement moves the row and the next one measures it again.
 	measured?: boolean;
 	// The element that scrolls. May be an ancestor the list shares with other content, or `window`
-	// when the list scrolls with the page. Returning `window` switches the list into window mode, so
-	// a caller resolving its scroller with `findScrollParent` may report either without knowing which
-	// it will be until the list is in the document.
+	// when the list scrolls with the page. Returning `window` switches the list into window mode.
 	getScrollElement: () => HTMLElement | Window | null;
 	// Pixels of a shared scroller above the first row: a sticky header, a filter bar. In window
 	// mode this is the list's own offset down the document.

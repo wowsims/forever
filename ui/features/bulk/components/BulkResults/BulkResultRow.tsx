@@ -198,9 +198,8 @@ export const BulkResultRow = ({ result, results, onActivateTab }: BulkResultRowP
 	const { damage: showDamage } = useDisplayMetrics(host.sim);
 	const { originalGearResults: baseResult, currentGear, iterations } = results;
 
-	// Displayed per-row uncertainty (95% CI of the mean). Deliberately the UNPAIRED error:
-	// it describes this row's own mean; tie grouping uses the much tighter paired error of
-	// the difference between rows — both are correct, they answer different questions.
+	// Deliberately the UNPAIRED error: it describes this row's own mean; tie grouping uses the much tighter paired error of
+	// the difference between rows.
 	const plusMinusDps = stDevToConf95(result.dpsMetrics.stdev, iterations);
 	const isReference = bulkResultKey(result) === bulkResultKey(baseResult);
 	const isBaseResult = isReference && results.referenceIsCurrent;

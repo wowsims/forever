@@ -61,6 +61,11 @@ func (unit *Unit) playerEquipment() *Equipment {
 	return &agent.GetCharacter().Equipment
 }
 
+// Whether the off hand holds a shield. Nil equipment, a unit that is not a player, holds none.
+func (equipment *Equipment) offHandHoldsShield() bool {
+	return equipment != nil && equipment[proto.ItemSlot_ItemSlotOffHand].WeaponType == proto.WeaponType_WeaponTypeShield
+}
+
 func (req EquipRequirement) matchesItem(slot proto.ItemSlot, item *Item) bool {
 	subclass := item.WeaponSubclassBit()
 	if subclass == 0 {
