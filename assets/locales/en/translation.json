@@ -3061,6 +3061,7 @@
 			"title": "Wowhead Import",
 			"description": "Import settings from",
 			"gear_planner_link": "Wowhead Gear Planner",
+			"placeholder": "Gear Planner link",
 			"feature_description": "This feature imports gear, race, and (optionally) talents. It does NOT import buffs, debuffs, consumes, rotation, or custom stats.",
 			"instructions": "To import, paste the gear planner link below and click, 'Import'.",
 			"upload_button": "Upload File",
@@ -3073,7 +3074,7 @@
 		"addon": {
 			"title": "Addon Import",
 			"description": "Import settings from the",
-			"addon_link": "WoWSims Exporter In-Game Addon",
+			"addon_link": "WoWSims Exporter Addon",
 			"feature_description": "This feature imports gear, race, professions and rotation. The class is required, and anything missing from the pasted text keeps its current value. It does NOT import buffs, debuffs, consumes, or custom stats.",
 			"instructions": "To import, paste the output from the addon below and click, 'Import'.",
 			"upload_button": "Upload File",
@@ -3084,15 +3085,18 @@
 			"outdated": "Addon is not up to date. Addon version : '{{version}}', Latest version : '{{latest}}'"
 		},
 		"armory": {
-			"title": "Armory Import",
-			"description": "Look up a character on the Armory and import its gear, race, talents and professions. It does NOT import buffs, debuffs, consumes, rotation, or custom stats.",
+			"title": "WoW Armory Import",
+			"description": "Look up a character on the <armory>official World of Warcraft Armory</armory> and import its gear, race, talents and professions. It does NOT import buffs, debuffs, consumes, rotation, or custom stats.",
 			"region": "Region",
+			"ruleset": "Ruleset",
 			"name": "Character name or Armory link",
+			"name_placeholder": "First Last",
 			"errors": {
 				"missing_fields": "Enter the character's first and last name, or paste its Armory link.",
 				"unreachable": "Could not reach the Armory service at {{url}}.",
 				"not_found": "The Armory has no character named {{name}} in {{region}}. A character shows up there once it reaches level 10 and logs out, and only if its account allows Community Sites and Apps in its privacy settings.",
-				"lookup_failed": "The Armory lookup failed ({{status}}): {{error}}"
+				"lookup_failed": "The Armory lookup failed ({{status}}): {{error}}",
+				"wrong_ruleset": "The Armory found {{name}} on {{found}}, not {{picked}}. It finds one character per name in a region, so a character of the same name on another ruleset cannot be imported yet."
 			}
 		},
 		"siml": {
@@ -3139,7 +3143,7 @@
 		},
 		"menu": {
 			"addon": "Addon",
-			"armory": "Armory"
+			"armory": "WoW Armory"
 		}
 	},
 	"export": {
@@ -3161,15 +3165,15 @@
 			"download_button": "Download"
 		},
 		"wowhead": {
-			"title": "WoWHead Export",
-			"description": "Export settings to WoWHead Gear Planner.",
-			"instructions": "Copy the link below to open your gear setup in WoWHead.",
+			"title": "Wowhead Export",
+			"description": "Export settings to the <site>Wowhead Gear Planner</site>.",
+			"instructions": "Copy the link below to open your gear setup in Wowhead.",
 			"copy_button": "Copy",
 			"copy_tooltip": "Copy to clipboard"
 		},
 		"pawn_ep": {
 			"title": "Pawn EP Export",
-			"description": "Export EP weights for Pawn addon.",
+			"description": "Export EP weights for the <site>Pawn</site> addon.",
 			"instructions": "Copy the Pawn string below and import it into your Pawn addon.",
 			"copy_button": "Copy",
 			"copy_tooltip": "Copy to clipboard"
@@ -3219,11 +3223,13 @@
 			}
 		},
 		"sixty_upgrades_ep": {
-			"title": "Sixty Upgrades EP Export"
+			"title": "Sixty Upgrades EP Export",
+			"description": "Export EP weights to <site>Sixty Upgrades</site>.",
+			"instructions": "Open the link below to load these weights into Sixty Upgrades."
 		},
 		"menu": {
 			"link": "Link",
-			"sixty_upgrades_ep": "60U EP",
+			"sixty_upgrades_ep": "60 Upgrades EP",
 			"pawn_ep": "Pawn EP"
 		}
 	},

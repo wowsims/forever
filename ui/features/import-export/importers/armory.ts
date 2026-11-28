@@ -16,11 +16,33 @@ import { toastImportError } from './toast_import_error';
 export const ARMORY_REGIONS = ['us', 'eu', 'kr', 'tw'] as const;
 export type ArmoryRegion = (typeof ARMORY_REGIONS)[number];
 
-// WoW Forever has no realms: a character is its region and its two-part name.
+// WoW Forever's rulesets, with the name the Profile API gives each. The game and the API call PvE Normal.
+export const ARMORY_RULESETS = [
+	{ key: 'pve', label: 'PvE', apiName: 'Normal' },
+	{ key: 'pvp', label: 'PvP', apiName: 'PvP' },
+	{ key: 'rp', label: 'RP', apiName: 'Roleplay' },
+	{ key: 'rppvp', label: 'RPPvP', apiName: 'Roleplay PvP' },
+	{ key: 'hardcore', label: 'Hardcore', apiName: 'Hardcore' },
+] as const;
+export type ArmoryRuleset = (typeof ARMORY_RULESETS)[number]['key'];
+
+// Case and spaces aside, so `RoleplayPvP` from a log and `Roleplay PvP` from the API both match.
+const normalizeRuleset = (text: string) => text.toLowerCase().replace(/\s+/g, '');
+
+// A ruleset by its key, label or API name.
+const findRuleset = (text: string) => {
+	const wanted = normalizeRuleset(text);
+	return ARMORY_RULESETS.find(ruleset => [ruleset.key, ruleset.label, ruleset.apiName].some(name => normalizeRuleset(name) == wanted));
+};
+
+// WoW Forever has no realms: a character is its region and its two-part name. A name can be taken on every ruleset,
+// but the Profile API finds a character by region and name alone, so the ruleset only checks the character it found.
 export interface ArmoryLookup {
 	region: ArmoryRegion;
 	// `First-Last`.
 	name: string;
+	// Without one, whichever character the API finds is imported.
+	ruleset?: ArmoryRuleset;
 }
 
 // The Worker's response (`ArmoryCharacter` in workers/armory/src/character.ts).
@@ -39,10 +61,10 @@ interface ArmoryCharacter {
 // An Armory page: `https://worldofwarcraft.blizzard.com/en-us/forever/us/armory/character/lucenia-stormsong`.
 const ARMORY_PAGE = /\/forever\/([a-z]{2})\/armory\/character\/([^/?#]+)/i;
 
-// Reads a character as typed (`Lucenia Stormsong`, `Lucenia-Stormsong`), as the game writes it in logs with a
-// trailing part (`Lucenia-Stormsong-Normal`), or as an Armory page URL, which names the region too. Name parts
+// Reads a character as typed (`Lucenia Stormsong`, `Lucenia-Stormsong`), as the game writes it in logs with its
+// ruleset after it (`Lucenia-Stormsong-Normal`), or as an Armory page URL, which names the region too. Name parts
 // hold no hyphens or spaces in game, so a third part is never part of the name.
-export const parseCharacterName = (input: string): { name: string; region?: ArmoryRegion } | null => {
+export const parseCharacterName = (input: string): { name: string; region?: ArmoryRegion; ruleset?: ArmoryRuleset } | null => {
 	const page = input.match(ARMORY_PAGE);
 	const region = page?.[1].toLowerCase() as ArmoryRegion | undefined;
 	if (region && !ARMORY_REGIONS.includes(region)) return null;
@@ -52,11 +74,13 @@ export const parseCharacterName = (input: string): { name: string; region?: Armo
 		.split(/[\s-]+/)
 		.filter(Boolean);
 	if (parts.length < 2 || parts.length > 3) return null;
-	return { name: parts.slice(0, 2).join('-'), ...(region ? { region } : {}) };
+	const ruleset = parts[2] && findRuleset(parts[2])?.key;
+	return { name: parts.slice(0, 2).join('-'), ...(region ? { region } : {}), ...(ruleset ? { ruleset } : {}) };
 };
 
-// The query param a link uses to import a character on page load: `?armory=us/Lucenia-Stormsong`. A link from
-// before Forever dropped realms (`us/<realm>/<name>`) still reads, without its realm.
+// The query param a link uses to import a character on page load: `?armory=us/pve/Lucenia-Stormsong`, or without the
+// ruleset, `?armory=us/Lucenia-Stormsong`. A link from before Forever dropped realms (`us/<realm>/<name>`) still reads,
+// without its realm.
 const ARMORY_LINK_PARAM = 'armory';
 
 const parseArmoryParam = (search: string): ArmoryLookup | null => {
@@ -67,7 +91,8 @@ const parseArmoryParam = (search: string): ArmoryLookup | null => {
 	const region = segments[0].toLowerCase() as ArmoryRegion;
 	const parsed = parseCharacterName(segments[segments.length - 1]);
 	if (!ARMORY_REGIONS.includes(region) || !parsed) return null;
-	return { region, name: parsed.name };
+	const ruleset = segments.length == 3 ? findRuleset(segments[1])?.key : parsed.ruleset;
+	return { region, name: parsed.name, ...(ruleset ? { ruleset } : {}) };
 };
 
 const fetchArmoryCharacter = async ({ region, name }: ArmoryLookup): Promise<ArmoryCharacter> => {
@@ -170,6 +195,16 @@ const armoryToImport = (db: Database, character: ArmoryCharacter): IndividualImp
 
 export const importArmoryCharacter = async (host: IndividualSimHost<any>, lookup: ArmoryLookup): Promise<void> => {
 	const character = await fetchArmoryCharacter(lookup);
+	const picked = ARMORY_RULESETS.find(ruleset => ruleset.key == lookup.ruleset);
+	if (picked && normalizeRuleset(character.ruleset) != normalizeRuleset(picked.apiName)) {
+		throw new Error(
+			i18n.t('import.armory.errors.wrong_ruleset', {
+				name: lookup.name.replace('-', ' '),
+				found: findRuleset(character.ruleset)?.label ?? character.ruleset,
+				picked: picked.label,
+			}),
+		);
+	}
 	await finishIndividualImport(host, armoryToImport(host.sim.db, character));
 };
 

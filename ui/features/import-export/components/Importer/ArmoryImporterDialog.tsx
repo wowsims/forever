@@ -9,30 +9,41 @@ import { Icon } from '@ui-kit/Icon';
 import { StringField } from '@ui-kit/TextField';
 import { toastManager } from '@ui-kit/Toast';
 import { useEffect, useState } from 'react';
+import { Trans } from 'react-i18next';
 
 import { trackPageView } from '../../../../tracking/utils';
-import type { ArmoryRegion } from '../../importers/armory';
-import { ARMORY_REGIONS, importArmoryCharacter, parseCharacterName } from '../../importers/armory';
+import { IMPORT_EXPORT_ICONS } from '../../icons';
+import type { ArmoryRegion, ArmoryRuleset } from '../../importers/armory';
+import { ARMORY_REGIONS, ARMORY_RULESETS, importArmoryCharacter, parseCharacterName } from '../../importers/armory';
 import { toastImportError } from '../../importers/toast_import_error';
+import { ImportExportTitle } from '../ImportExportIcon';
 import type { ImporterDialogProps } from './types';
 
-// The last region looked up, so the next lookup only needs a name. A lookup saved before Forever dropped realms
-// still carries one, which is ignored.
+// The last region and ruleset looked up, so the next lookup only needs a name. A lookup saved before Forever dropped
+// realms still carries one, which is ignored, and one saved before the ruleset picker has none.
 const LAST_LOOKUP_KEY = 'armory-importer-last-lookup';
 
-type LastLookup = { region: ArmoryRegion };
+type LastLookup = { region: ArmoryRegion; ruleset?: ArmoryRuleset };
 
 const parseLastLookup: LocalStorageParser<LastLookup> = value => {
 	const saved = value as Partial<LastLookup> | null;
-	return saved && ARMORY_REGIONS.includes(saved.region as ArmoryRegion) ? { region: saved.region as ArmoryRegion } : undefined;
+	if (!saved || !ARMORY_REGIONS.includes(saved.region as ArmoryRegion)) return undefined;
+	const ruleset = ARMORY_RULESETS.find(option => option.key == saved.ruleset)?.key;
+	return { region: saved.region as ArmoryRegion, ...(ruleset ? { ruleset } : {}) };
 };
 
+// WoW Forever's Armory, which opens on the reader's own region.
+const ARMORY_URL = 'https://worldofwarcraft.blizzard.com/en-us/forever/armory';
+const DESCRIPTION_LINKS = { armory: <Button href={ARMORY_URL} target="_blank" variant="unstyled" /> };
+
 const REGION_OPTIONS = ARMORY_REGIONS.map(region => ({ value: region, label: region.toUpperCase() }));
+const RULESET_OPTIONS = ARMORY_RULESETS.map(({ key, label }) => ({ value: key, label }));
 
 export const ArmoryImporterDialog = ({ open, onOpenChange }: ImporterDialogProps) => {
 	const host = useSimHost();
 	const [lastLookup, setLastLookup] = useTypedLocalStorage<LastLookup>(LAST_LOOKUP_KEY, parseLastLookup);
 	const [region, setRegion] = useState<ArmoryRegion>(lastLookup?.region ?? 'us');
+	const [ruleset, setRuleset] = useState<ArmoryRuleset>(lastLookup?.ruleset ?? 'pve');
 	const [name, setName] = useState('');
 	const [loading, setLoading] = useState(false);
 	const title = i18n.t('import.armory.title');
@@ -42,9 +53,10 @@ export const ArmoryImporterDialog = ({ open, onOpenChange }: ImporterDialogProps
 		trackPageView(title, '/import/armory');
 	}, [open, title]);
 
-	// A pasted Armory page URL carries the region too.
+	// A pasted Armory page URL carries the region too, and a name as logs write it the ruleset.
 	const onNameChange = (entered: string) => {
 		const parsed = parseCharacterName(entered);
+		if (parsed?.ruleset) setRuleset(parsed.ruleset);
 		if (parsed?.region) {
 			setRegion(parsed.region);
 			setName(parsed.name.replace('-', ' '));
@@ -61,8 +73,8 @@ export const ArmoryImporterDialog = ({ open, onOpenChange }: ImporterDialogProps
 		}
 		setLoading(true);
 		try {
-			await importArmoryCharacter(host, { region, name: parsed.name });
-			setLastLookup({ region });
+			await importArmoryCharacter(host, { region, ruleset, name: parsed.name });
+			setLastLookup({ region, ruleset });
 			onOpenChange(false);
 		} catch (error) {
 			toastImportError(error);
@@ -76,14 +88,17 @@ export const ArmoryImporterDialog = ({ open, onOpenChange }: ImporterDialogProps
 			open={open}
 			onOpenChange={onOpenChange}
 			testId="armory-importer"
-			title={title}
+			size="md"
+			title={<ImportExportTitle title={title} icon={IMPORT_EXPORT_ICONS.armory} />}
 			footer={
 				<Button data-testid="import-button" className="w-48" onClick={runImport} loading={loading}>
 					<Icon name="download" style="base" />
 					{i18n.t('import.json.import_button')}
 				</Button>
 			}>
-			<p>{i18n.t('import.armory.description')}</p>
+			<p>
+				<Trans i18n={i18n} i18nKey="import.armory.description" components={DESCRIPTION_LINKS} />
+			</p>
 			<div className="flex flex-wrap items-end gap-2">
 				<ChoiceField<ArmoryRegion>
 					id="armory-importer-region"
@@ -94,10 +109,19 @@ export const ArmoryImporterDialog = ({ open, onOpenChange }: ImporterDialogProps
 					className="w-28 shrink-0"
 					testId="armory-importer-region"
 				/>
+				<ChoiceField<ArmoryRuleset>
+					id="armory-importer-ruleset"
+					label={i18n.t('import.armory.ruleset')}
+					options={RULESET_OPTIONS}
+					value={ruleset}
+					onChange={setRuleset}
+					className="w-32 shrink-0"
+					testId="armory-importer-ruleset"
+				/>
 				<StringField
 					id="armory-importer-name"
 					label={i18n.t('import.armory.name')}
-					placeholder="Lucenia Stormsong"
+					placeholder={i18n.t('import.armory.name_placeholder')}
 					value={name}
 					onChange={onNameChange}
 					className="min-w-40 flex-1"

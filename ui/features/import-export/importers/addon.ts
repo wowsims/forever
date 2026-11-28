@@ -6,6 +6,7 @@ import { fromJsonLenient } from '@sim/proto/lenient_json';
 import { nameToClass, nameToProfession, nameToRace } from '@sim/proto/names';
 import { toastManager } from '@ui-kit/Toast';
 
+import { IMPORT_EXPORT_ICONS } from '../icons';
 import { finishIndividualImport } from './finish_individual_import';
 import type { ImporterDefinition } from './types';
 
@@ -25,6 +26,7 @@ const WSE_VERSION = getWSEVersion();
 
 export const ADDON_IMPORTER: ImporterDefinition = {
 	title: i18n.t('import.addon.title'),
+	icon: IMPORT_EXPORT_ICONS.addon,
 	allowFileUpload: true,
 	onImport: async (host, data) => {
 		let importJson: Record<string, any>;

@@ -24,9 +24,14 @@ const meta = {
 		icon: 'download',
 		title: 'Import',
 		children: [
-			<ImportExportItem key="json" label="JSON" dialog={stubDialog('JSON Import')} />,
-			<ImportExportItem key="60u" label="60U" dialog={stubDialog('60U Import')} />,
-			<ImportExportItem key="addon" label="Addon" dialog={stubDialog('Addon Import')} />,
+			<ImportExportItem key="json" label="JSON" icon={{ name: 'file-code' }} dialog={stubDialog('JSON Import')} />,
+			<ImportExportItem
+				key="60u"
+				label="60 Upgrades"
+				icon={{ image: '/forever/assets/img/sixty_upgrades_logo.png' }}
+				dialog={stubDialog('60 Upgrades Import')}
+			/>,
+			<ImportExportItem key="addon" label="Addon" icon={{ image: '/forever/assets/img/WoW-Simulator-Icon.png' }} dialog={stubDialog('Addon Import')} />,
 		],
 	},
 	argTypes: { children: { control: false } },
@@ -46,7 +51,7 @@ export const Import: Story = {
 	play: async ({ canvasElement }) => {
 		await userEvent.click(within(canvasElement).getByTestId('import-link'));
 		const items = await within(canvasElement.ownerDocument.body).findAllByTestId('sim-dropdown-item');
-		await expect(items.map(item => item.textContent)).toEqual(['JSON', '60U', 'Addon']);
+		await expect(items.map(item => item.textContent)).toEqual(['JSON', '60 Upgrades', 'Addon']);
 	},
 };
 
@@ -56,8 +61,8 @@ export const Export: Story = {
 		icon: 'right-from-bracket',
 		title: 'Export',
 		children: [
-			<ImportExportItem key="link" label="Link" dialog={stubDialog('Link Export')} />,
-			<ImportExportItem key="json" label="JSON" dialog={stubDialog('JSON Export')} />,
+			<ImportExportItem key="link" label="Link" icon={{ name: 'link' }} dialog={stubDialog('Link Export')} />,
+			<ImportExportItem key="json" label="JSON" icon={{ name: 'file-code' }} dialog={stubDialog('JSON Export')} />,
 		],
 	},
 };

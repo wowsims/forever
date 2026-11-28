@@ -3,6 +3,7 @@ import {
 	ArmoryImporterDialog,
 	CLI_EXPORTER,
 	exporterDialog,
+	IMPORT_EXPORT_ICONS,
 	JSON_EXPORTER,
 	JsonImporterDialog,
 	LINK_EXPORTER,
@@ -41,25 +42,31 @@ export const SimImportExport = () => {
 			<ImportExportMenu kind={ImportExportKind.Import} icon="download" title={i18n.t('import.title')}>
 				{ready && (
 					<>
-						<ImportExportItem label="SIML" dialog={SimlImporterDialog} />
-						<ImportExportItem label="JSON" dialog={JsonImporterDialog} />
-						<ImportExportItem label="60U" dialog={SixtyUpgradesImporterDialog} />
-						<ImportExportItem label="WoWHead" dialog={WowheadImporterDialog} />
-						<ImportExportItem label={i18n.t('import.menu.addon')} dialog={AddonImporterDialog} />
-						{!!ARMORY_API_URL && <ImportExportItem label={i18n.t('import.menu.armory')} dialog={ArmoryImporterDialog} />}
+						<ImportExportItem label={i18n.t('import.menu.addon')} icon={IMPORT_EXPORT_ICONS.addon} dialog={AddonImporterDialog} />
+						{!!ARMORY_API_URL && (
+							<ImportExportItem label={i18n.t('import.menu.armory')} icon={IMPORT_EXPORT_ICONS.armory} dialog={ArmoryImporterDialog} />
+						)}
+						<ImportExportItem label="60 Upgrades" icon={IMPORT_EXPORT_ICONS.sixtyUpgrades} dialog={SixtyUpgradesImporterDialog} />
+						<ImportExportItem label="Wowhead" icon={IMPORT_EXPORT_ICONS.wowhead} dialog={WowheadImporterDialog} />
+						<ImportExportItem label="SIML" icon={IMPORT_EXPORT_ICONS.siml} dialog={SimlImporterDialog} />
+						<ImportExportItem label="JSON" icon={IMPORT_EXPORT_ICONS.json} dialog={JsonImporterDialog} />
 					</>
 				)}
 			</ImportExportMenu>
 			<ImportExportMenu kind={ImportExportKind.Export} icon="right-from-bracket" title={i18n.t('export.title')}>
 				{ready && (
 					<>
-						<ImportExportItem label={i18n.t('export.menu.link')} dialog={LinkExporterDialog} />
-						<ImportExportItem label="SIML" dialog={SimlExporterDialog} />
-						<ImportExportItem label="JSON" dialog={JsonExporterDialog} />
-						<ImportExportItem label="WoWHead" dialog={WowheadExporterDialog} />
-						<ImportExportItem label={i18n.t('export.menu.sixty_upgrades_ep')} dialog={SixtyUpgradesExporterDialog} />
-						<ImportExportItem label={i18n.t('export.menu.pawn_ep')} dialog={PawnExporterDialog} />
-						<ImportExportItem label="CLI" dialog={CliExporterDialog} />
+						<ImportExportItem label={i18n.t('export.menu.link')} icon={IMPORT_EXPORT_ICONS.link} dialog={LinkExporterDialog} />
+						<ImportExportItem
+							label={i18n.t('export.menu.sixty_upgrades_ep')}
+							icon={IMPORT_EXPORT_ICONS.sixtyUpgrades}
+							dialog={SixtyUpgradesExporterDialog}
+						/>
+						<ImportExportItem label="Wowhead" icon={IMPORT_EXPORT_ICONS.wowhead} dialog={WowheadExporterDialog} />
+						<ImportExportItem label={i18n.t('export.menu.pawn_ep')} icon={IMPORT_EXPORT_ICONS.pawn} dialog={PawnExporterDialog} />
+						<ImportExportItem label="SIML" icon={IMPORT_EXPORT_ICONS.siml} dialog={SimlExporterDialog} />
+						<ImportExportItem label="JSON" icon={IMPORT_EXPORT_ICONS.json} dialog={JsonExporterDialog} />
+						<ImportExportItem label="CLI" icon={IMPORT_EXPORT_ICONS.cli} dialog={CliExporterDialog} />
 					</>
 				)}
 			</ImportExportMenu>

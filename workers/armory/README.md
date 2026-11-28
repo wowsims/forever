@@ -8,6 +8,11 @@ It serves WoW Forever characters, which have no realm: a character is found by i
 name. Blizzard publishes no Forever documentation, so what follows comes from the live Armory and from what other
 developers report on the [API forum](https://us.forums.blizzard.com/en/blizzard/c/api-discussion).
 
+A name can be taken once on each ruleset, but the Profile API has no way to ask for one: `/character/<ruleset>/<name>`
+answers 404 and a `ruleset` query parameter is ignored. It answers with one character, whose `ruleset` the summary
+names, so the importer checks it against the ruleset the player picked. The rulesets in `dynamic-forever-<region>`
+(`/data/wow/ruleset/index`) are 1 PvP, 2 Normal (PvE), 3 Roleplay and 15 Roleplay PvP; Hardcore is not among them.
+
 ## Setup
 
 1. Create an API client at <https://develop.battle.net/access/clients>.

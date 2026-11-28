@@ -41,14 +41,14 @@ describe('ArmoryImporterDialog', () => {
 		localStorage.clear();
 	});
 
-	it('looks the character up by region and name and closes', async () => {
+	it('looks the character up by region, ruleset and name and closes', async () => {
 		const onOpenChange = vi.fn();
 		renderWithHost(<ArmoryImporterDialog open onOpenChange={onOpenChange} />);
 		enter('armory-importer-name', 'Lucenia Stormsong');
 
 		await clickImport();
 
-		expect(importArmoryCharacter).toHaveBeenCalledWith(expect.anything(), { region: 'us', name: 'Lucenia-Stormsong' });
+		expect(importArmoryCharacter).toHaveBeenCalledWith(expect.anything(), { region: 'us', ruleset: 'pve', name: 'Lucenia-Stormsong' });
 		expect(onOpenChange).toHaveBeenCalledWith(false);
 	});
 
@@ -58,17 +58,37 @@ describe('ArmoryImporterDialog', () => {
 
 		expect(field('armory-importer-name').value).toBe('lucenia stormsong');
 		await clickImport();
-		expect(importArmoryCharacter).toHaveBeenCalledWith(expect.anything(), { region: 'eu', name: 'lucenia-stormsong' });
+		expect(importArmoryCharacter).toHaveBeenCalledWith(expect.anything(), { region: 'eu', ruleset: 'pve', name: 'lucenia-stormsong' });
 	});
 
-	it('remembers the region of the last lookup', async () => {
+	it('takes the ruleset from a name as logs write it', async () => {
+		renderWithHost(<ArmoryImporterDialog open onOpenChange={() => {}} />);
+		enter('armory-importer-name', 'Lucenia-Stormsong-PvP');
+
+		await clickImport();
+
+		expect(importArmoryCharacter).toHaveBeenCalledWith(expect.anything(), { region: 'us', ruleset: 'pvp', name: 'Lucenia-Stormsong' });
+	});
+
+	it('remembers the region and ruleset of the last lookup', async () => {
+		localStorage.setItem('armory-importer-last-lookup', JSON.stringify({ region: 'kr', ruleset: 'rp' }));
+		renderWithHost(<ArmoryImporterDialog open onOpenChange={() => {}} />);
+		enter('armory-importer-name', 'Lucenia Stormsong');
+
+		await clickImport();
+
+		expect(importArmoryCharacter).toHaveBeenCalledWith(expect.anything(), { region: 'kr', ruleset: 'rp', name: 'Lucenia-Stormsong' });
+	});
+
+	// One saved before the ruleset picker, or before Forever dropped realms.
+	it('reads an older saved lookup as PvE', async () => {
 		localStorage.setItem('armory-importer-last-lookup', JSON.stringify({ region: 'kr', realm: 'ClassicBetaPvE2' }));
 		renderWithHost(<ArmoryImporterDialog open onOpenChange={() => {}} />);
 		enter('armory-importer-name', 'Lucenia Stormsong');
 
 		await clickImport();
 
-		expect(importArmoryCharacter).toHaveBeenCalledWith(expect.anything(), { region: 'kr', name: 'Lucenia-Stormsong' });
+		expect(importArmoryCharacter).toHaveBeenCalledWith(expect.anything(), { region: 'kr', ruleset: 'pve', name: 'Lucenia-Stormsong' });
 	});
 
 	it('asks for a first and last name without looking anything up', async () => {

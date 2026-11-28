@@ -83,8 +83,16 @@ describe('parseCharacterName', () => {
 		expect(parseCharacterName(input)).toEqual({ name: 'Erlyn-Farthing' });
 	});
 
-	it('drops the trailing part of the form the game writes in logs', () => {
-		expect(parseCharacterName('Erlyn-Farthing-Normal')).toEqual({ name: 'Erlyn-Farthing' });
+	it.each([
+		['Erlyn-Farthing-Normal', 'pve'],
+		['Erlyn-Farthing-PvP', 'pvp'],
+		['Erlyn-Farthing-RoleplayPvP', 'rppvp'],
+	])('reads the ruleset of the form the game writes in logs, %s', (input, ruleset) => {
+		expect(parseCharacterName(input)).toEqual({ name: 'Erlyn-Farthing', ruleset });
+	});
+
+	it('drops a trailing part that names no ruleset', () => {
+		expect(parseCharacterName('Erlyn-Farthing-Mankrik')).toEqual({ name: 'Erlyn-Farthing' });
 	});
 
 	it.each([
@@ -112,6 +120,19 @@ describe('importArmoryCharacter', () => {
 	it('says when the character does not exist', async () => {
 		stubWorker({}, 404);
 		await expect(importArmoryCharacter(hostAt(), lookup)).rejects.toThrow('import.armory.errors.not_found');
+	});
+
+	// The API calls PvE Normal.
+	it('imports a character on the ruleset picked', async () => {
+		stubWorker(character);
+		await importArmoryCharacter(hostAt(), { ...lookup, ruleset: 'pve' });
+		expect(finishIndividualImport).toHaveBeenCalled();
+	});
+
+	it('refuses a character of that name on another ruleset', async () => {
+		stubWorker({ ...character, ruleset: 'Roleplay PvP' });
+		await expect(importArmoryCharacter(hostAt(), { ...lookup, ruleset: 'pve' })).rejects.toThrow('import.armory.errors.wrong_ruleset');
+		expect(finishIndividualImport).not.toHaveBeenCalled();
 	});
 
 	it('says when the Worker is not running', async () => {
@@ -205,6 +226,14 @@ describe('importArmoryFromLink', () => {
 		importArmoryFromLink(hostAt('?armory=us/ClassicBetaPvE2/Erlyn-Farthing'));
 		await vi.waitFor(() => expect(finishIndividualImport).toHaveBeenCalled());
 		expect(fetchMock).toHaveBeenCalledWith('http://localhost:8787/character/us/Erlyn-Farthing');
+	});
+
+	it('checks the ruleset a link names', async () => {
+		const fetchMock = stubWorker(character);
+		importArmoryFromLink(hostAt('?armory=us/pvp/Erlyn-Farthing'));
+		await vi.waitFor(() => expect(toasts).toEqual([{ variant: 'error', body: 'import.error import.armory.errors.wrong_ruleset' }]));
+		expect(fetchMock).toHaveBeenCalledWith('http://localhost:8787/character/us/Erlyn-Farthing');
+		expect(finishIndividualImport).not.toHaveBeenCalled();
 	});
 
 	it('shows a failed import as an error', async () => {
