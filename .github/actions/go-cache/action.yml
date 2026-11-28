@@ -1,0 +1,39 @@
+name: Restore the Go cache
+description: Restores the Go module and build caches a master run of the same job saved last. The job saves them with actions/cache/save under the key this outputs.
+inputs:
+    name:
+        description: The job the cache belongs to; jobs that build different packages keep separate caches.
+        required: true
+outputs:
+    key:
+        description: The key a master run saves the cache under.
+        value: ${{ steps.restore.outputs.cache-primary-key }}
+    hit:
+        description: Whether the restore found that exact key.
+        value: ${{ steps.restore.outputs.cache-hit }}
+    path:
+        description: The folders the cache holds.
+        value: ${{ steps.paths.outputs.path }}
+runs:
+    using: composite
+    steps:
+        - name: Find the Go caches
+          id: paths
+          shell: bash
+          run: |
+              {
+                  echo 'path<<EOF'
+                  go env GOMODCACHE GOCACHE
+                  echo EOF
+              } >> "$GITHUB_OUTPUT"
+              echo "version=$(go env GOVERSION)" >> "$GITHUB_OUTPUT"
+
+        # Each master run of master's tip saves under its commit, so the next run starts from the newest build cache.
+        # Go trims the entries no build used for five days, and deploy.yml deletes all but the newest cache of each job.
+        - name: Restore the Go caches
+          id: restore
+          uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+          with:
+              path: ${{ steps.paths.outputs.path }}
+              key: go-${{ runner.os }}-${{ inputs.name }}-${{ steps.paths.outputs.version }}-${{ github.sha }}
+              restore-keys: go-${{ runner.os }}-${{ inputs.name }}-${{ steps.paths.outputs.version }}-
