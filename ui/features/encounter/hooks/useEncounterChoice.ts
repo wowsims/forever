@@ -11,9 +11,7 @@ import { useMyEncounters } from './useMyEncounters';
 
 type EncounterChoiceProps = Pick<ConnectedChoiceFieldProps<Encounter, string>, 'modObject' | 'config' | 'options' | 'placeholder' | 'renderValue'>;
 
-// The encounter choice the picker and the planner share: Custom, the presets and My encounters. An entry
-// reads as edited while the encounter differs from what the list holds for it, and an import that carries the
-// name of an entry reads as imported.
+// The encounter choice the picker and the planner share: Custom, the presets and My encounters.
 export const useEncounterChoice = (encounter: Encounter, field: Parameters<typeof encounterChoiceConfig>[2]): EncounterChoiceProps => {
 	const { entries: own } = useMyEncounters();
 	const config = useMemo(() => encounterChoiceConfig(encounter, own, field), [encounter, own, field]);

@@ -171,8 +171,7 @@ func registerPlanAmpTargetAura(target *Target) *Aura {
 
 // Schedules the iteration's damage amp windows: a caster buff, an environment buff, or a target debuff on the
 // plan's chosen targets and the adds that spawn inside the window, each raising damage by the window's
-// percent from its start to its end, with its repeats rolled through rollOccurrences. Keeps amps[type] on
-// whether a window of the type runs and when the next one starts.
+// percent from its start to its end.
 //
 // A window's length is the end's time less the start's, moved by the end's jitter per window. A target debuff
 // sits on every pool target of its waves for the whole window, which the adds cannot be hit outside of.

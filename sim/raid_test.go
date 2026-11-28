@@ -108,8 +108,7 @@ func TestFixedRaid(t *testing.T) {
 }
 */
 
-// Every target of a preset encounter, the adds of its plan's waves included, simulates on its own as a plain
-// target, with no plan.
+// Every target of a preset encounter, its plan's adds included, simulates alone as a plain target with no plan.
 func TestPresetTargetsAlone(t *testing.T) {
 	var targets []*proto.Target
 	seen := map[int32]bool{}
@@ -143,8 +142,7 @@ func TestPresetTargetsAlone(t *testing.T) {
 	}
 }
 
-// The Dynamic Adds preset encounter, run with its targets and its plan, spawns an add wave and despawns it:
-// a 180 s fight spawns at 10 s, 40 s, ... and each add lives 20 s.
+// The Dynamic Adds preset spawns its add at 10 s, 40 s, ... of a 180 s fight, and each add lives 20 s.
 func TestDynamicAddsPresetEncounter(t *testing.T) {
 	preset := dynamicAddsPreset(t)
 	if len(preset.Targets) != 1 || preset.Plan == nil || len(preset.Plan.AddWaves) != 1 {
@@ -242,9 +240,8 @@ func newWarriorSimWithGear(debuffs *proto.Debuffs, encounter *proto.Encounter, g
 	}, simsignals.CreateSignals())
 }
 
-// The times in one iteration at which each raid debuff on the target comes on and goes off, read after every step,
-// starting off at the reset and rounded to the millisecond, since a plan's times are fractions of the fight. With
-// stacksAt set, it also returns the Sunder Armor stacks at that time.
+// The times in one iteration each raid debuff on the target comes on and goes off, rounded to the millisecond since a
+// plan's times are fractions of the fight, and with stacksAt set the Sunder Armor stacks at that time.
 func raidDebuffFlips(t *testing.T, sim *core.Simulation, targetIndex int, stacksAt time.Duration) (coe, sunder []time.Duration, stacks int32) {
 	t.Helper()
 	sim.Reset()
@@ -289,9 +286,8 @@ func dynamicAddsLives(landAfter time.Duration) []time.Duration {
 	return flips[:len(flips)-1]
 }
 
-// The raid's debuffs land on the add the wave's Debuff delay after each spawn, respawns included, and are off while it
-// is down, before the first spawn too, where Sunder Armor's ramp at the pull gives the add no stack. A despawn while
-// the ramp runs (delay 15 s, the ramp from 25 s to 31 s) leaves Sunder off. A second iteration starts the same.
+// The raid's debuffs land on the add the wave's Debuff delay after each spawn and are off while it is down. A despawn
+// while Sunder Armor's ramp runs (delay 15 s, the ramp from 25 s to 31 s) leaves Sunder off.
 func TestDynamicAddsRaidDebuffsLandAfterTheDelay(t *testing.T) {
 	for _, tc := range []struct {
 		delay      float64
@@ -314,8 +310,7 @@ func TestDynamicAddsRaidDebuffsLandAfterTheDelay(t *testing.T) {
 	}
 }
 
-// The Debuff jitter moves each landing by up to its value either way, a roll for each spawn, and never before the
-// spawn.
+// The Debuff jitter moves each landing by up to its value either way, a roll for each spawn, never before the spawn.
 func TestDynamicAddsRaidDebuffsJitter(t *testing.T) {
 	for _, tc := range []struct{ delay, jitter float64 }{{3, 2}, {1, 3}} {
 		sim := newDynamicAddsDebuffSim(t, true, tc.delay, tc.jitter)
@@ -341,8 +336,8 @@ func TestDynamicAddsRaidDebuffsJitter(t *testing.T) {
 	}
 }
 
-// The Debuff jitter rolls apart from the combat rolls: a warrior who swings a weapon rolls more in combat than one who
-// fights unarmed, and with the same seed the add's debuffs land at the same times for both.
+// With the same seed the add's debuffs land at the same times for a warrior with a weapon, who rolls more in combat,
+// and an unarmed one.
 func TestDynamicAddsRaidDebuffsJitterApartFromCombatRolls(t *testing.T) {
 	newSim := func(gear *proto.EquipmentSpec) *core.Simulation {
 		encounter := dynamicAddsEncounter(t, func(plan *proto.EncounterPlan) {
@@ -372,8 +367,7 @@ func TestDynamicAddsRaidDebuffsJitterApartFromCombatRolls(t *testing.T) {
 	}
 }
 
-// With the wave's Raid debuffs off the add never gets the raid's debuffs, and a delay longer than the add's life never
-// lands either: each despawn cancels its landing and each respawn starts over.
+// With the wave's Raid debuffs off or a delay longer than the add's life, the raid's debuffs never land on the add.
 func TestDynamicAddsRaidDebuffsNeverLand(t *testing.T) {
 	for name, sim := range map[string]*core.Simulation{
 		"Raid debuffs off":         newDynamicAddsDebuffSim(t, false, 0, 0),
@@ -391,8 +385,7 @@ type sunderStacksAt struct {
 	stacks int32
 }
 
-// With a life and a respawn shorter than Sunder Armor's ramp (4 s up, 2 s down), each spawn starts one ramp, a stack
-// each global cooldown from the spawn, and the ramp of the life before adds none.
+// With a life and a respawn shorter than Sunder Armor's ramp (4 s up, 2 s down), each spawn starts one ramp.
 func TestDynamicAddsRaidSunderRampsOncePerLife(t *testing.T) {
 	sim := newWarriorSim(raidCurseAndSunder, dynamicAddsEncounter(t, func(plan *proto.EncounterPlan) {
 		plan.AddWaves[0].Lifetime = 4.0 / 180
@@ -424,8 +417,7 @@ func TestDynamicAddsRaidSunderRampsOncePerLife(t *testing.T) {
 	}
 }
 
-// The wave holds the raid's debuffs before the add's own reset, so that reset puts none on, and a spawn at the pull
-// with no debuff delay puts them on at the spawn.
+// The add's reset puts none of the raid's debuffs on, and a spawn at the pull with no delay puts them on at the spawn.
 func TestDynamicAddsRaidDebuffsOnAtThePullSpawn(t *testing.T) {
 	sim := newWarriorSim(raidCurseAndSunder, dynamicAddsEncounter(t, func(plan *proto.EncounterPlan) {
 		plan.AddWaves[0].Spawn.At = 0
@@ -455,8 +447,7 @@ func bossDowntime(start, end float64, clear bool) *proto.PlanDowntime {
 	return &proto.PlanDowntime{Start: &proto.PlanTime{At: start}, End: &proto.PlanTime{At: end}, ClearDebuffs: clear}
 }
 
-// A downtime that clears debuffs takes the raid's permanent debuffs off the boss at its start and puts them back at
-// its end, where Sunder Armor ramps up anew; one that keeps them leaves them on.
+// A downtime that clears debuffs puts the raid's back on the boss at its end, where Sunder Armor ramps up anew.
 func TestPlanClearDebuffsDowntimeRemovesAndRestoresTheRaidDebuffs(t *testing.T) {
 	for _, clear := range []bool{true, false} {
 		sim := newWarriorSim(raidCurseAndSunder, dynamicAddsEncounter(t, func(plan *proto.EncounterPlan) {
@@ -478,8 +469,7 @@ func TestPlanClearDebuffsDowntimeRemovesAndRestoresTheRaidDebuffs(t *testing.T) 
 	}
 }
 
-// Overlapping downtimes that clear debuffs put the raid's back on the boss as the last of them ends, one that keeps
-// them leaves them on the boss while it is still down, and one that never ends leaves them off until the next reset.
+// Overlapping downtimes that clear debuffs put the raid's back on the boss as the last of them ends.
 func TestPlanOverlappingClearDebuffsDowntimes(t *testing.T) {
 	for name, tc := range map[string]struct {
 		downtimes []*proto.PlanDowntime
@@ -499,8 +489,7 @@ func TestPlanOverlappingClearDebuffsDowntimes(t *testing.T) {
 	}
 }
 
-// With the boss down from the pull, the add's raid debuffs land while the add is still disabled, so no player's
-// rotation woken by the add's enabling acts on it before they are on.
+// The add's raid debuffs land while it is still disabled, so no rotation its enabling wakes acts on it before them.
 func TestDynamicAddsRaidDebuffsLandBeforeTheAddIsEnabled(t *testing.T) {
 	sim := newWarriorSim(raidCurseAndSunder, dynamicAddsEncounter(t, func(plan *proto.EncounterPlan) {
 		plan.AddWaves[0].Spawn.At = 0
@@ -526,8 +515,7 @@ func TestDynamicAddsRaidDebuffsLandBeforeTheAddIsEnabled(t *testing.T) {
 	}
 }
 
-// The encounter's metrics list the boss and then every add of every wave, each naming the wave and add it spawns
-// as, and an area spell cast while the adds are up damages each of them.
+// The metrics list the boss, then each wave's adds naming the wave and add they spawn as, and an area spell hits each.
 func TestPlanAddsReachTheEncounterMetrics(t *testing.T) {
 	add := &proto.Target{Name: "Son of Flame", Level: 60, MobType: proto.MobType_MobTypeElemental}
 	plan := &proto.EncounterPlan{AddWaves: []*proto.AddWave{

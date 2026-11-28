@@ -371,9 +371,8 @@ func (encounter *Encounter) moveRaidOffDisabledTargets(sim *Simulation) {
 // disabled enemy moves to the preferred active target, the auto attacks moveRaidOffTarget stopped start
 // again, and each of these units looks at its rotation again.
 func (encounter *Encounter) returnStrandedRaid(sim *Simulation) {
-	// A rotation woken here may take the new target away again, which records fresh swings, or bring one
-	// back, which runs this again. The swings move into the scratch slice, which this call holds until it
-	// is done, so a nested call works on its own copy and the slices are reused across iterations.
+	// A rotation woken here may record fresh swings or run this again, so the swings move into the scratch
+	// slice, which this call holds until it is done, and a nested call works on its own copy.
 	swings := append(encounter.strandedScratch[:0], encounter.strandedSwings...)
 	encounter.strandedScratch = nil
 	encounter.strandedSwings = encounter.strandedSwings[:0]

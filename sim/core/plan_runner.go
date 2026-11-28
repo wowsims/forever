@@ -144,8 +144,7 @@ func (occurrences *planOccurrences) nextAt() time.Duration {
 
 // An add wave, whose pool holds, for each of its adds, the most lives of that add alive at once, each built from
 // the add's own template. Each spawn takes, for each add, the free slot of that add with the lowest index; a
-// template TankIndex makes Enable pull that tank onto every add spawned from it. NextActiveAt and DiesAt of an
-// idle pool target report the wave's next spawn, the same for every idle target of the wave.
+// template TankIndex makes Enable pull that tank onto every add spawned from it.
 type planWave struct {
 	plan        *encounterPlan
 	index       int

@@ -55,10 +55,8 @@ func isPlanSpellHit(index int) func(ActionID) bool {
 	return func(id ActionID) bool { return id.SpellID == planSpellHitSpellID && id.Tag == tag }
 }
 
-// The boss the player tanks swings at the other tank through the window on its running timer, so the player
-// takes every swing of the grid outside it and none inside, and the first one after it lands on the grid. A Strike
-// armed inside the window is spent there, a Spell Hit cast inside it does not reach the player, and an Area Hit
-// inside it still does.
+// The player takes every swing of the grid outside the window and none inside; a Strike armed or a Spell Hit cast
+// inside it does not reach the player, and an Area Hit inside it still does.
 func TestPlanTankSwapTakesTheBossOffItsTank(t *testing.T) {
 	window := planSpan{planAt(0.21), planAt(0.35)} // Off the swing grid, so no swing ties with an edge.
 	strike := planBossWindow(proto.PlanBossAbility_Strike, 0.25, 1)
@@ -88,8 +86,7 @@ func TestPlanTankSwapTakesTheBossOffItsTank(t *testing.T) {
 	expectPlanHitTimes(t, "area hit inside the window", planAreaHitsOf(hits, 3), []time.Duration{planAt(0.3)})
 }
 
-// A Spell Hit at the other tank is still a hardcast: it holds the swing through the cast, and the first swing
-// after the window lands one full swing after the cast's end.
+// The first swing after the window lands one full swing after the end of the Spell Hit's cast at the other tank.
 func TestPlanTankSwapSpellHitAtTheOtherTankHoldsTheSwing(t *testing.T) {
 	const castTime = 5 * time.Second
 	castStart := planAt(0.251)
@@ -107,8 +104,7 @@ func TestPlanTankSwapSpellHitAtTheOtherTankHoldsTheSwing(t *testing.T) {
 	}
 }
 
-// A window runs from its start up to its end for a Spell Hit on either edge: one at the start goes to the other tank
-// and one at the end to the target's own.
+// A Spell Hit at a window's start goes to the other tank and one at its end to the target's own.
 func TestPlanTankSwapSpellHitOnAWindowEdge(t *testing.T) {
 	plan := &proto.EncounterPlan{
 		TankSwaps: []*proto.PlanTankSwap{testTankSwap(0.21, 0.35, nil)},
@@ -131,11 +127,8 @@ func TestPlanTankSwapSpellHitOnAWindowEdge(t *testing.T) {
 	})
 }
 
-// The boss another tank slot tanks swings from the pull at that tank, so the player in a tank slot of their own
-// takes its swings only inside each window, on the one grid its pull swing set, which runs through both. The
-// player counts as tanking, a Spell Hit reaches them only inside a window, a Strike armed outside one is spent on
-// the other tank while one armed inside lands on them, a Thrash's extra attacks follow the swings onto them, and an
-// Area Hit reaches them outside a window as well.
+// The boss another tank slot tanks reaches the player only inside each window: its swings on the grid its pull swing
+// set, a Strike armed inside one, a Thrash's extra attacks and a Spell Hit. An Area Hit reaches them outside one too.
 func TestPlanTankSwapBringsTheBossOntoTheOffTank(t *testing.T) {
 	windows := []planSpan{{planAt(0.21), planAt(0.35)}, {planAt(0.61), planAt(0.75)}}
 	strike := func(start float64) *proto.PlanBossAbility {
@@ -204,8 +197,7 @@ func TestPlanTankSwapBringsTheBossOntoTheOffTank(t *testing.T) {
 	}
 }
 
-// A downtime that ends inside a window brings the boss back still swapped: the boss the player tanks stays off them
-// until the window ends, and the boss another tank slot tanks comes back swinging at the player until then.
+// A downtime that ends inside a window brings either boss back still swapped until the window ends.
 func TestPlanTankSwapHoldsThroughADowntime(t *testing.T) {
 	window := planSpan{planAt(0.21), planAt(0.45)}
 	plan := &proto.EncounterPlan{
@@ -242,8 +234,7 @@ func TestPlanTankSwapHoldsThroughADowntime(t *testing.T) {
 	})
 }
 
-// A window still open at the fight's end is gone by the next iteration, which plays out as the first did: the
-// boss swings at the player from its pull swing on, every swing of the grid up to the window.
+// A window still open at the fight's end is gone by the next iteration, which plays out as the first did.
 func TestPlanTankSwapStartsEachIterationClean(t *testing.T) {
 	window := []planSpan{{planAt(0.9), planTestDuration}}
 	plan := &proto.EncounterPlan{TankSwaps: []*proto.PlanTankSwap{testTankSwap(0.9, 1, nil)}}
@@ -270,8 +261,7 @@ func TestPlanTankSwapStartsEachIterationClean(t *testing.T) {
 	}
 }
 
-// A plan whose only event is a tank swap is a plan, and its swap acts. A swap on a target with neither tank in the
-// sim does nothing, so a Spell Hit inside it reaches the player as one with no tank does.
+// A tank swap alone acts, and one on a target with neither tank in the sim does nothing.
 func TestPlanTankSwapAloneIsAPlan(t *testing.T) {
 	plan := &proto.EncounterPlan{TankSwaps: []*proto.PlanTankSwap{testTankSwap(0.21, 0.35, nil)}}
 	sim, hits := runPlanHitsTaken(t, planTankRequest(plan))

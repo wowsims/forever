@@ -421,7 +421,7 @@ func (plan *encounterPlan) swingPaused(target *Target) bool {
 
 // Schedules the iteration's boss abilities on their target: a spell hit with its hardcast, a strike that
 // replaces the next swing, a thrash window of extra attacks, a swing timing window that scales or pauses
-// the swing, a pulse window of area ticks or an area hit, with their repeats rolled through rollOccurrences.
+// the swing, a pulse window of area ticks or an area hit.
 func (plan *encounterPlan) scheduleBossAbilities(sim *Simulation) {
 	for _, ability := range plan.bossAbilities {
 		ability.nextEnd = 0

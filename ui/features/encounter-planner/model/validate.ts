@@ -37,9 +37,8 @@ export const PLAN_ISSUE_KEYS = {
 	tankSwapRepeatOverlap: key('tank_swap_repeat_overlap'),
 } as const;
 
-// The sim's health curve holds 16 points in time order and keeps the first 16. Its own start point (0 s, 100%), there
-// when the first keyframe is after the pull, comes first and always stays. Its own end point (the fight's end, 0%),
-// there when the last keyframe is before the end and above 0%, comes last and is the first to go.
+// The sim's health curve holds 16 points in time order and keeps the first 16. Its own start point (0 s, 100%) comes
+// first and always stays. Its own end point (the fight's end, 0%) comes last and is the first to go.
 const MAX_HEALTH_POINTS = 16;
 
 // The most adds one wave spawns at once; the sim skips a wave with more.

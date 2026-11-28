@@ -107,10 +107,9 @@ func (unit *Unit) IsBelowExecuteHealth(percent int32) bool {
 	panic(fmt.Sprintf("no execute phase starts at %d%% health", percent))
 }
 
-// Gives every target the plain curve: full health at the pull, 35% and 20% at the encounter's execute
-// proportions, 0 at the end of the fight. Its health falls at a steady rate between 35% and 20%, so it
-// reaches 25% two thirds of the way from one crossing to the other. The first advance moves the targets
-// into the phases already crossed.
+// Gives every target the plain curve, 35% and 20% at the encounter's execute proportions, which reaches 25%
+// two thirds of the way from one crossing to the other. The first advance moves the targets into the phases
+// already crossed.
 func (encounter *Encounter) resetExecutePhases(sim *Simulation) {
 	for _, target := range encounter.AllTargets {
 		target.health.set(0, sim.Duration, []HealthKnot{

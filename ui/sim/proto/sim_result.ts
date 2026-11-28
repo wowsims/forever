@@ -687,7 +687,7 @@ const PLAN_ABILITY_KIND_KEYS: Partial<Record<PlanBossAbility_Kind, string>> = {
 
 // The kinds that report under an action id: a spell hit, or a pulse tick or area hit of either source, under the Dummy
 // Spell, a strike under Cleave, a thrash's extra attacks under the boss's attack, each tagged with the ability's index.
-// A player's Cleave carries a small tag, so it never reaches the plan's range. A swing timing reports no action.
+// A player's Cleave carries a small tag, so it never reaches the plan's range.
 const planAbilityKinds = (actionId: ActionId): Array<PlanBossAbility_Kind> => {
 	if (actionId.tag < ENCOUNTER_PLAN_ABILITY_TAG) return [];
 	if (actionId.otherId === OtherAction.OtherActionAttack) return [PlanBossAbility_Kind.Thrash];
@@ -699,7 +699,7 @@ const planAbilityKinds = (actionId: ActionId): Array<PlanBossAbility_Kind> => {
 };
 
 // A boss ability's actions take the name the planner gives the ability, "Ability N" when it has none, with the
-// kind after it. Undefined for any other id, or when the ability at the tag's index is of another kind.
+// kind after it.
 const planAbilityName = (plan: EncounterPlan | undefined, actionId: ActionId): string | undefined => {
 	const index = actionId.tag - ENCOUNTER_PLAN_ABILITY_TAG;
 	const ability = plan?.bossAbilities[index];

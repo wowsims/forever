@@ -96,8 +96,7 @@ const ownChoice = (name: string) => `own:${name}`;
 
 // The choice reads the store alone, never `own`: the input caches it until the next store write, so a
 // list captured here would answer one write late. An entry of My encounters is the option of its name,
-// listed or not; any other named encounter (an import) is no option, so the field shows its placeholder;
-// an unnamed one is the preset it matches.
+// listed or not; any other named encounter (an import) is no option, so the field shows its placeholder.
 export const encounterChoiceConfig = (
 	encounter: Encounter,
 	own: ReadonlyArray<SavedDataEntry<EncounterProto>>,

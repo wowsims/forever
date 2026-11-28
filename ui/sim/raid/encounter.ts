@@ -21,7 +21,7 @@ import { EncounterSlice, SimStore } from '../state/sim_store';
 
 // The plan points at targets by index. Following each old target object to its new position keeps a reorder
 // intact, and a target replaced by a new object at the same index (a field edit, a preset) keeps its place; a
-// target that is gone becomes -1 so validation flags it. Returns `plan` itself when no index changes.
+// target that is gone becomes -1 so validation flags it.
 export const remapPlanTargets = (plan: EncounterPlan, oldTargets: ReadonlyArray<TargetProto>, newTargets: ReadonlyArray<TargetProto>): EncounterPlan => {
 	const before = new Set(oldTargets);
 	const after = new Set(newTargets);
@@ -104,7 +104,7 @@ export class Encounter {
 		this.set({ plan: EncounterPlan.clone(plan) });
 	}
 	// A fight with a plan: the plan holds an event in any lane, the test `newEncounterPlan` (sim/core/plan_runner.go)
-	// runs before it builds one. A simple fight has none, and the encounter's execute proportions shape it alone.
+	// runs before it builds one.
 	hasPlan(): boolean {
 		const d = this.enc.plan;
 		return (

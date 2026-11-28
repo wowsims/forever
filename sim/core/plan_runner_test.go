@@ -191,8 +191,7 @@ func TestPlanBossKeyframesDriveHealthAndExecutePhases(t *testing.T) {
 	}
 }
 
-// A keyframe below 35% crosses it from full health at the pull, not at the keyframe, and one above it falls on to 0
-// at the fight's end, when the boss dies.
+// A keyframe below 35% crosses it from full health at the pull, and one above it falls on to 0 at the fight's end.
 func TestPlanBossCurveStartsFullAndEndsDead(t *testing.T) {
 	for _, tc := range []struct {
 		percent    float64

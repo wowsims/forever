@@ -10,10 +10,10 @@ import (
 // A tank swap of the plan. While one of its windows runs, the target's single-target attacks land on its other
 // tank: the melee swing, a Strike it takes and a Thrash's extra attacks off it, and a Spell Hit cast then. Area Hits
 // and Pulses hit everyone as before. The swing keeps its timer through a window, so a swing due inside it goes to
-// the other tank, a Strike it takes is spent there, and the first one after it lands on the running timer. The end
-// gives every repeat's window its length, as a Thrash's does, and the swap holds through the target's downtimes.
-// Both edges of a window run before every other plan event at their time, so a Spell Hit on either edge finds the
-// window running from its start up to its end; a swing due on an edge runs before it.
+// the other tank, a Strike it takes is spent there, and the first one after it lands on the running timer. The swap
+// holds through the target's downtimes. Both edges of a window run before every other plan event at their time, so
+// a Spell Hit on either edge finds the window running from its start up to its end; a swing due on an edge runs
+// before it.
 const planTankSwapPriority = planStartPriority + 1
 
 type planTankSwap struct {
@@ -142,8 +142,7 @@ func (plan *encounterPlan) swingsUntanked(target *Unit) bool {
 	return state.swapTanks[0] == nil && state.swapTanks[1] != nil
 }
 
-// Schedules the iteration's tank swap windows, with their repeats rolled through rollOccurrences and one roll of
-// the end giving every window its length.
+// Schedules the iteration's tank swap windows, one roll of the end giving every window its length.
 func (plan *encounterPlan) scheduleTankSwaps(sim *Simulation) {
 	for _, swap := range plan.tankSwaps {
 		swap.nextEnd = 0

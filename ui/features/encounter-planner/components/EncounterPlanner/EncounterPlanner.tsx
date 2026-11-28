@@ -267,8 +267,7 @@ export const EncounterPlanner = ({ open, onOpenChange, replaced, showExecuteProp
 	const issues = useMemo(() => validatePlan(draft.plan, targets.length), [draft.plan, targets.length]);
 
 	// A preset or an entry picked here writes its own targets and plan to the store, and the draft takes up that
-	// plan in place of its own, against the new targets. The pick is what Save and Delete act on from then. Custom
-	// writes nothing, so the draft stays.
+	// plan in place of its own. Custom writes nothing, so the draft stays.
 	const presetField = {
 		...choice,
 		config: {
@@ -368,8 +367,7 @@ export const EncounterPlanner = ({ open, onOpenChange, replaced, showExecuteProp
 	};
 
 	// Save updates the entry the planner edits and adds the fight to My encounters when it was started from the +, has a
-	// name (a typed one counts) or holds an event in any lane, under a free name when an entry has it already. A simple
-	// fight without a name (a preset, or one edited by hand) only goes to the sim.
+	// name (a typed one counts) or holds an event in any lane.
 	const save = () => {
 		encounter.setPlan(draft.plan);
 		if (entry || replaced || encounter.getName() || encounter.hasPlan()) return store(entry?.name);

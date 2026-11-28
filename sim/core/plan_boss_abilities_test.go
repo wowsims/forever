@@ -157,8 +157,7 @@ func TestPlanBossAbilityOfADisabledTargetDoesNothing(t *testing.T) {
 	}
 }
 
-// A downtime or a death that takes the boss away mid-hardcast stops the cast, so the spell hit does not land
-// once the boss is back; a later occurrence still does.
+// A downtime or a death mid-hardcast stops the cast, so the spell hit never lands; a later occurrence still does.
 func TestPlanSpellHitStopsWhenItsTargetGoesAway(t *testing.T) {
 	const castTime = 4 * time.Second
 	plan := func(downtimes []*proto.PlanDowntime) *proto.EncounterPlan {
@@ -324,8 +323,7 @@ func TestPlanOverlappingPausesHoldTheSwing(t *testing.T) {
 	}
 }
 
-// A downtime that clears debuffs leaves the window auras, which are permanent, and the boss coming back
-// inside a pause does not swing until the pause ends.
+// A downtime that clears debuffs leaves the window auras, and a boss back inside a pause swings once the pause ends.
 func TestPlanBossWindowsHoldThroughADowntime(t *testing.T) {
 	downtime := []*proto.PlanDowntime{{TargetIndex: 0, Start: &proto.PlanTime{At: 0.3}, End: &proto.PlanTime{At: 0.4}, ClearDebuffs: true}}
 
@@ -375,8 +373,7 @@ func TestPlanBossWindowsHoldThroughADowntime(t *testing.T) {
 	})
 }
 
-// A strike armed at the fight's end and a window still open there are gone by the next iteration, which
-// plays out as the first did, and the boss's own swing replacement comes back each time no strike is armed.
+// A strike armed and a window open at the fight's end are gone by the next iteration, which plays out as the first did.
 func TestPlanBossAbilitiesStartEachIterationClean(t *testing.T) {
 	strike := func(start float64) *proto.PlanBossAbility {
 		ability := planBossWindow(proto.PlanBossAbility_Strike, start, 1)
@@ -587,8 +584,7 @@ func planTicks(start time.Duration, interval time.Duration, count int) []time.Du
 	return ticks
 }
 
-// The first tick lands at the window's start and the last one before its end, each repeat opening a window of
-// the same length; a window shorter than one interval ticks once.
+// Each repeat opens a window of the same length, and a window shorter than one interval ticks once.
 func TestPlanPulseTicksFromItsWindowStartUntilItsEnd(t *testing.T) {
 	repeating := planPulse(0.1, 0.2, 3)
 	repeating.Repeat = &proto.PlanRepeat{Interval: 0.5, Count: 1}
@@ -625,8 +621,7 @@ func TestPlanAreaDamageLandsWhileTheBossIsDown(t *testing.T) {
 	expectPlanHitTimes(t, "area hit", planAreaHitsOf(*hits, 1), []time.Duration{planAt(0.2), planAt(0.3), planAt(0.4)})
 }
 
-// A spell hit, a strike and an area hit whose end comes before their first repeat still repeat: count times, or
-// with a count of 0 until the fight ends.
+// A spell hit, a strike and an area hit repeat count times past their end, or with a count of 0 until the fight ends.
 func TestPlanInstantAbilitiesRepeatPastTheirEnd(t *testing.T) {
 	for _, c := range []struct {
 		count int32
@@ -664,8 +659,7 @@ func TestPlanInstantAbilitiesRepeatPastTheirEnd(t *testing.T) {
 	}
 }
 
-// A tick is damage taken from an enemy spell: a warrior gains rage from it with no target to swing at, and it
-// counts in the damage taken metrics.
+// A warrior with no target to swing at gains rage from a tick, which counts in the damage taken metrics.
 func TestPlanPulseTickGrantsRageAndCountsAsDamageTaken(t *testing.T) {
 	request := planTestRequest(1, &proto.EncounterPlan{
 		Downtimes:     []*proto.PlanDowntime{{TargetIndex: 0, Start: &proto.PlanTime{At: 0.05}, End: &proto.PlanTime{At: 0.5}}},
@@ -693,8 +687,7 @@ func TestPlanPulseTickGrantsRageAndCountsAsDamageTaken(t *testing.T) {
 	}
 }
 
-// Against a high fire resistance a resistible fire hit loses damage to partial resists; one that is not
-// resistible lands every time for its full damage.
+// Against a high fire resistance a resistible fire hit loses damage to partial resists, and any other lands in full.
 func TestPlanAreaDamageResistsOnlyWhenResistible(t *testing.T) {
 	areaHit := func(resistible bool) *proto.PlanBossAbility {
 		ability := planAreaHit(0.01)
@@ -739,8 +732,7 @@ func TestPlanAreaDamageResistsOnlyWhenResistible(t *testing.T) {
 	}
 }
 
-// An avoidable tick skips the player from the start of a plan's move to its end and still hits the pet; one that
-// is not avoidable hits both throughout.
+// An avoidable tick skips the player through a plan's move and still hits the pet; any other hits both throughout.
 func TestPlanAvoidableAreaDamageSkipsAWalkingPlayerOnly(t *testing.T) {
 	avoidable := planPulse(0.15, 0.3, 1)
 	avoidable.Avoidable = true
@@ -773,8 +765,7 @@ func TestPlanAvoidableAreaDamageSkipsAWalkingPlayerOnly(t *testing.T) {
 	expectPlanHitTimes(t, "avoidable area hit at the move's start, pet", planAreaHitsOf(petHits, 2), []time.Duration{planAt(0.2)})
 }
 
-// Tick jitter is rolled from the plan rand: each tick after the first lands within the jitter of its place
-// on the interval, the same for a seed and for other gear, and moves between iterations.
+// Each tick after the first lands within the jitter of its place on the interval, and moves between iterations.
 func TestPlanPulseTickJitterIsDeterministicAndIndependentOfGear(t *testing.T) {
 	const jitter = 500 * time.Millisecond
 	pulse := planPulse(0.1, 0.3, 2)
@@ -841,8 +832,8 @@ func TestPlanPulseTickJitterIsDeterministicAndIndependentOfGear(t *testing.T) {
 	}
 }
 
-// Area damage needs damage and a pulse an interval; the target index plays no part in an Environment one, and a
-// Boss one naming a target the encounter lacks is skipped.
+// The target index plays no part in an Environment area ability, and a Boss one naming a target the encounter lacks
+// is skipped.
 func TestPlanAreaDamageSkipsWithoutDamageOrInterval(t *testing.T) {
 	noInterval := planPulse(0.1, 0.2, 0)
 	noDamage := planAreaHit(0.1)
@@ -875,8 +866,7 @@ func planBossCast(ability *proto.PlanBossAbility, castTime time.Duration) *proto
 	return ability
 }
 
-// A spell hit and a Boss area hit land when the boss's hardcast completes. The boss does not swing during the cast
-// and starts a full swing when it completes, unless the ability keeps the swing timer, when it swings through it.
+// A spell hit and a Boss area hit land when the boss's hardcast completes.
 func TestPlanBossHardcastHoldsTheSwingUnlessItKeepsTheTimer(t *testing.T) {
 	const castTime = 5 * time.Second
 	castEnd := planAt(0.2) + castTime
@@ -913,9 +903,8 @@ func TestPlanBossHardcastHoldsTheSwingUnlessItKeepsTheTimer(t *testing.T) {
 	}
 }
 
-// A Boss pulse's first tick lands when its cast completes, the others every interval after it to the window's end,
-// and the boss swings again once the cast is done. A cast that would end past the window's end ticks nothing, and a
-// window opening while the boss still casts the one before ticks nothing while the one before ticks on.
+// The ticks after the first follow every interval to the window's end. A cast that would end past the window's end
+// ticks nothing, and a window opening while the boss still casts the one before ticks nothing.
 func TestPlanBossPulseTicksFromItsCastsEnd(t *testing.T) {
 	const castTime = 2 * time.Second
 	repeating := planBossCast(planPulse(0.1, 0.2, 3), castTime)
@@ -938,9 +927,8 @@ func TestPlanBossPulseTicksFromItsCastsEnd(t *testing.T) {
 	}
 }
 
-// A Boss area hit or pulse window does nothing while its target is down, where an Environment one lands. A downtime
-// that starts mid-cast stops the cast, so its hit, or its window's ticks, never land, and a Boss pulse's tick due
-// while its target is down does not land.
+// An Environment area hit lands while the boss is down, and a downtime that starts mid-cast stops a Boss ability's
+// cast, so its hit, or its window's ticks, never land.
 func TestPlanBossAreaDamageNeedsItsTargetUp(t *testing.T) {
 	const castTime = 2 * time.Second
 	repeat := &proto.PlanRepeat{Interval: 0.2, Count: 2}

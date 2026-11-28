@@ -149,8 +149,7 @@ func planBossAbilityValues(t *testing.T, rot *APLRotation, name string) (APLValu
 	return active, until
 }
 
-// A window kind is active while its window is open, the instant kinds never are, and the time until one is the
-// soonest start of the abilities of its name.
+// A window kind is active while a window is open, an instant kind never, and a name's time until is its soonest start.
 func TestValuePlanReadsBossAbilities(t *testing.T) {
 	named := func(name string, ability *proto.PlanBossAbility) *proto.PlanBossAbility {
 		ability.Name = name
@@ -289,8 +288,7 @@ func bossAbilityIsKnownConfig(name string, target *proto.UnitReference) *proto.A
 	return &proto.APLValue{Value: &proto.APLValue_BossAbilityIsKnown{BossAbilityIsKnown: &proto.APLValueBossAbilityIsKnown{AbilityName: name, TargetUnit: target}}}
 }
 
-// The time left on the hardcast of a spell hit or a Boss area hit, 0 before it starts and once it lands. A name with
-// neither that hardcasts reads a constant 0 with a warning.
+// The time left on a spell hit's or Boss area hit's hardcast, 0 outside it; a name with neither reads 0 with a warning.
 func TestValuePlanReadsBossAbilityCastTimeRemaining(t *testing.T) {
 	const castTime = 2 * time.Second
 	fire := planAreaHit(0.2)
@@ -346,9 +344,8 @@ func TestValuePlanReadsBossAbilityCastTimeRemaining(t *testing.T) {
 	}
 }
 
-// Is Known folds to a constant with no unit or a fixed target: true for a name the plan has, on the unit when one
-// is set. An Environment area hit is on no unit, a Boss one on its target, and an ability construction skipped is
-// not known. A current target folds to false when no target has an ability of the name.
+// Is Known folds to a constant with no unit or a fixed target, and with a current target to false when no target has
+// an ability of the name.
 func TestValuePlanBossAbilityIsKnownFolds(t *testing.T) {
 	fire := planAreaHit(0.2)
 	fire.Name = "Fire"
@@ -473,8 +470,7 @@ func TestValuePlanBossAbilityIsActiveOnASetTarget(t *testing.T) {
 	verify(check{"on the current target, the add", onCurrent.GetBool(sim), true})
 }
 
-// With a unit the values read only that unit's copy of a shared name, a current or next target the one it is at
-// each read; with none, every copy.
+// The values read only the set unit's copy of a shared name, a current or next target's at each read, else every copy.
 func TestValuePlanBossAbilityUnitFilter(t *testing.T) {
 	const castTime = 2 * time.Second
 	plan := &proto.EncounterPlan{BossAbilities: []*proto.PlanBossAbility{

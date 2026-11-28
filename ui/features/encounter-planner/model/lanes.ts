@@ -46,9 +46,8 @@ export type PlanEvent<K extends PlanEventKind = PlanEventKind> = PlanEventMap[K]
 // A span, or a point for events that have no duration.
 type PlanEventWindow = { start: number; end: number } | { at: number };
 
-// The 'boss' lane is one row per encounter target, which holds that target's downtimes, tank swaps and abilities, and on
-// the first target the boss health. The 'abilities' lane holds the Environment pulses and area hits, which come from no
-// target (`isEnvironmentArea`).
+// The 'boss' lane is one row per encounter target. The 'abilities' lane holds the Environment pulses and area hits,
+// which come from no target (`isEnvironmentArea`).
 export const PLAN_LANES: readonly PlanLaneKind[] = ['boss', 'abilities', 'waves', 'moves', 'amps'];
 
 export const LANE_EVENT_KINDS: Record<PlanLaneKind, ReadonlyArray<PlanEventKind>> = {
@@ -144,9 +143,8 @@ export const eventsOf = <K extends PlanEventKind>(plan: EncounterPlan, kind: K):
 
 export const getEvent = (plan: EncounterPlan, ref: PlanEventRef): PlanEvent | undefined => eventsOf(plan, ref.kind)[ref.index];
 
-// A downtime, a tank swap or an ability takes the target at targetIndex, on whose row it sits. Without one, a downtime or
-// a tank swap takes the first target, and an ability is an Environment pulse, which the 'abilities' lane holds. Mutates
-// the plan.
+// Without a targetIndex, a downtime or a tank swap takes the first target, and an ability is an Environment pulse, which
+// the 'abilities' lane holds. Mutates the plan.
 export const addEvent = (plan: EncounterPlan, kind: PlanEventKind, targetIndex?: number): PlanEventRef => {
 	const list: PlanEvent[] = eventsOf(plan, kind);
 	const event = defaultEvent(kind);
@@ -195,11 +193,9 @@ const AREA_DAMAGE_DEFAULTS: Partial<Record<PlanBossAbility_Kind, { min: number; 
 	[PlanBossAbility_Kind.AreaHit]: { min: 1500, max: 2000 },
 };
 
-// Sets the ability's kind. A switch to a window kind whose end is not after its start ends the window DEFAULT_WIDTH
-// after the start. A switch to a kind other than a pulse or an area hit sets the source back to Environment, which
-// only those two read; a switch between the two keeps it. A switch to a pulse or an area hit fills the damage, as fire,
-// and the tick interval and jitter (1 s and 0.2 s) where they are 0. One from another kind, which sits on its target's
-// row, also becomes that target's cast (Boss) and turns Resistible on. Mutates the ability.
+// Sets the ability's kind. A switch to a kind other than a pulse or an area hit sets the source back to Environment,
+// which only those two read; a switch between the two keeps it. A pulse or an area hit from another kind, which sits on
+// its target's row, becomes that target's cast (Boss) and turns Resistible on. Mutates the ability.
 export const withAbilityKind = (ability: PlanBossAbility, kind: PlanBossAbility_Kind): void => {
 	const wasArea = isAreaAbility(ability);
 	ability.kind = kind;
@@ -253,8 +249,7 @@ export const eventWindow = (plan: EncounterPlan, ref: PlanEventRef): PlanEventWi
 };
 
 // Every occurrence a repeat produces, the first included, spaced by the interval with jitter ignored. The count is the
-// number of repeats after the first and 0 runs to the end of the fight; the result holds at most maxCount entries. A
-// point event (a move, or a spell hit, a strike or an area hit) gives occurrences with no length.
+// number of repeats after the first and 0 runs to the end of the fight.
 export const occurrences = (plan: EncounterPlan, ref: PlanEventRef, maxCount: number): { start: number; end: number }[] => {
 	const event = getEvent(plan, ref);
 	const window = eventWindow(plan, ref);
@@ -349,8 +344,7 @@ export const duplicateEvent = (plan: EncounterPlan, ref: PlanEventRef, deltaFrac
 const HOLD_SECONDS = 10;
 
 // Splits a boss health segment at its start into a flat part, held at the segment's start percent, and the rest, by a
-// keyframe at most HOLD_SECONDS in, or half the segment. Mutates the plan. Returns the new keyframe's ref, or undefined
-// for a segment with no length to split.
+// keyframe at most HOLD_SECONDS in, or half the segment. Mutates the plan.
 export const holdSegment = (plan: EncounterPlan, ref: PlanEventRef, baseSeconds: number): PlanEventRef | undefined => {
 	const segment = healthSegments(plan).find(found => found.index === ref.index);
 	if (!segment || segment.end <= segment.start) return undefined;
@@ -389,8 +383,7 @@ export const holdBlocker = (plan: EncounterPlan, downtimeIndex: number): PlanEve
 };
 
 // Holds the boss's health at what the curve gives at the downtime's start, by keyframes at its start and its end.
-// Mutates the plan. Returns the two new refs, none for a hold a keyframe blocks or a downtime of another target than
-// the boss.
+// Mutates the plan.
 export const holdDuringDowntime = (plan: EncounterPlan, downtimeIndex: number): Array<PlanEventRef> => {
 	const downtime = plan.downtimes[downtimeIndex];
 	if (!downtime || downtime.targetIndex !== 0 || holdBlocker(plan, downtimeIndex)) return [];
