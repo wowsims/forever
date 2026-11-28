@@ -1,18 +1,17 @@
 import type { VersusEffect } from '@generated/proto/api';
-import { type AreaType, CreatureFamily, type Stat, type Target } from '@generated/proto/common';
+import { type AreaType, CreatureFamily, type Target } from '@generated/proto/common';
 import type { UIItem } from '@generated/proto/ui';
 import i18n from '@i18n/config';
-import { translateAreaType, translateCreatureFamily, translateMobType, translateStat } from '@i18n/localization';
+import { translateAreaType, translateCreatureFamily, translateMobType } from '@i18n/localization';
 import { useSim } from '@sim/context/SimHostContext';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
-import { signedStatAmount } from '@sim/proto/stats';
 import { targetMobType } from '@sim/proto/target';
 import { Pill } from '@ui-kit/Pill';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
 import { Fragment, useId } from 'react';
 import { useStore } from 'zustand';
 
-import { itemVersusChips, namesVersus, VERSUS_TONES, type VersusChip, versusEffectFactor, versusEffectValues } from '../../model/versus_state';
+import { itemVersusChips, namesVersus, VERSUS_TONES, type VersusChip, versusEffectFactor, versusEffectValues, versusStatLines } from '../../model/versus_state';
 
 const chipName = (chip: VersusChip) =>
 	chip.kind === 'mobType' ? translateMobType(chip.value) : chip.kind === 'family' ? translateCreatureFamily(chip.value) : translateAreaType(chip.value);
@@ -23,12 +22,6 @@ const targetName = (chip: VersusChip, target: Target) =>
 		? translateCreatureFamily(target.creatureFamily)
 		: translateMobType(targetMobType(target));
 
-const statLines = (stats: { [key: number]: number }) =>
-	Object.entries(stats).map(([key, amount]) => {
-		const stat = Number(key) as Stat;
-		return `${signedStatAmount(stat, amount)} ${translateStat(stat)}`;
-	});
-
 const valueLines = (chip: VersusChip, item: UIItem, versusEffects: ReadonlyArray<VersusEffect>): Array<string> => {
 	const scaling = item.scalingOptions[0];
 	const stats =
@@ -38,7 +31,7 @@ const valueLines = (chip: VersusChip, item: UIItem, versusEffects: ReadonlyArray
 				? (scaling?.areaStats ?? []).filter(entry => entry.areaType === chip.value).map(entry => entry.stats)
 				: [];
 	const effects = versusEffects.filter(effect => effect.itemId === item.id && versusEffectValues(effect, chip.kind).includes(chip.value));
-	return [...stats.flatMap(statLines), ...effects.map(versusEffectFactor)];
+	return [...stats.flatMap(versusStatLines), ...effects.map(versusEffectFactor)];
 };
 
 const reasonLine = (chip: VersusChip, targets: ReadonlyArray<Target>): string => {
