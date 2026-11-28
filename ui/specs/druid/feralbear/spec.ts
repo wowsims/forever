@@ -23,7 +23,7 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 	warnings: [],
 	displayWeaponSkillGroups: [WeaponSkillGroup.FeralCombat],
 
-	epRatios: [0.4860504938346992, 0, 0, 0.0, 0.1726976328525934, 0],
+	epRatios: [0.4860504938346992, 0, 0, 0.0, 0.2117, 0],
 	// All stats for which EP should be calculated.
 	epStats: [
 		Stat.StatStamina,
