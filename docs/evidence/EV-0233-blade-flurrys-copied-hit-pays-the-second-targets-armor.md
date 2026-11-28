@@ -7,7 +7,7 @@
   from the 654 reports under Reports
 - Game build: 1.60.1.70862 to 1.60.1.71139 by report date; the hotfix each player ran is not recorded
 - Date: 2026-11-07 to 2026-11-27
-- Pull request: not recorded
+- Pull request: #1293
 
 ## Method
 
