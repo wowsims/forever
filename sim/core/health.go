@@ -11,7 +11,8 @@ import (
 // Threat per point of health a heal restores, before the spell's and the unit's threat multipliers.
 const ThreatPerHealingDone = 0.5
 
-// The game's regen tick, counted from the pull. No base health regenerates in combat (EV-0158).
+// The game's regen tick, counted from the pull; logs fit 2.025 s about as well, and 2.02 stays. No base health
+// regenerates in combat (EV-0158).
 const healthRegenTickDuration = time.Millisecond * 2020
 
 type healthBar struct {

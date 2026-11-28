@@ -43,7 +43,7 @@ independent. The phase was lost on at most 1.6% of the first set's cases (95% up
 tick spreads evenly over the tick, with no fixed delay, in and out of combat.
 
 - Both sets fit a mean period of 2.025 s slightly better than 2.02 s: at 2.02 s the mean phase residual drifts +0.04 to
-  +0.11 s over 6–40 s gaps, at 2.025 s within ±0.03 s.
+  +0.11 s over 6–40 s gaps, at 2.025 s within ±0.03 s. The sim keeps 2.02 s (owner ruling, 2026-11-28).
 
 ## HP5 per tick
 
@@ -91,7 +91,7 @@ values; each hypothesis predicts its share from the fraction of x × HP5. p is a
 - Demon Armor reads its row's 15 HP5 without Demonic Aegis: three level 60 warlocks of the 2026-11-19 and 11-25 groups
   regenerate 1.505 to 1.539 × the out-of-combat table rate once 15 × 0.404 a tick comes out. With Demonic Aegis 2/2
   it reads 18.5 and 18.6 HP5 on two warlocks with no Spirit part and 19.5 by that subtraction on a third, so the
-  talent's factor (×1.3 by its row) is not settled.
+  talent's factor reads ×1.24 to ×1.3 against its row's ×1.3; the sim keeps the row's (owner ruling, 2026-11-28).
 
 ## Base regen in combat
 
