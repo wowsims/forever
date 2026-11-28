@@ -58,7 +58,7 @@ func TestMonocatStaysInCatForm(t *testing.T) {
 	}
 }
 
-// Without Predatory Discipline, Ferocious Bite spends the combo points only once a Rip would not tick out.
+// Without Predatory Discipline, Ferocious Bite uses the combo points only once a Rip would not tick out.
 func TestMonocatBitesOnlyAtTheEnd(t *testing.T) {
 	request := catPowershiftRequest(withFeralDigit(powershiftTalents, 12, '0'), defaultCatRotation(), false)
 	request.SimOptions.Debug = true
@@ -179,9 +179,7 @@ func catPowershiftRequest(talents string, rotation *proto.APLRotation, cannotShr
 	}
 }
 
-// Bleed Is Active sees the cat's own Rake and the assumed raid bleed. The APL claws while the target
-// bleeds and rakes while it does not: without the assumption Rake opens and Claw follows while it
-// ticks; with it the target bleeds from the pull and Rake is never cast.
+// Bleed Is Active sees the cat's own Rake and the assumed raid bleed.
 func TestBleedIsActiveSeesRakeAndTheAssumedBleed(t *testing.T) {
 	const rake, claw = 9904, 9850
 	bleeding := &proto.APLValue{Value: &proto.APLValue_DruidBleedIsActive{DruidBleedIsActive: &proto.APLValueDruidBleedIsActive{}}}
@@ -694,9 +692,8 @@ func catValidationRequest(rotation *proto.APLRotation) *proto.ComputeStatsReques
 	return &proto.ComputeStatsRequest{Raid: req.Raid, Encounter: req.Encounter}
 }
 
-// aplWarnings is what the APL editor marks with a warning or an error, by line: the priority list
-// line's index, "prepull", "uuid", or a group's name and line, such as "Cooldowns 1". Information
-// (the blue icon) is left out.
+// What the APL editor marks with a warning or an error, by line: the priority list line's index,
+// "prepull", "uuid", or a group's name and line, such as "Cooldowns 1".
 func aplWarnings(t *testing.T, preset *proto.APLRotation, req *proto.ComputeStatsRequest) map[string][]string {
 	t.Helper()
 	stats := core.ComputeStats(req).RaidStats.Parties[0].Players[0].RotationStats
@@ -935,5 +932,24 @@ func TestAdaptiveRipBuildLeavesTimeForNextGlobal(t *testing.T) {
 				t.Fatalf("Rip casts = %d with %s left, want %d", got, tc.left, tc.want)
 			}
 		})
+	}
+}
+
+// On a bleed-immune target the shipped rotation casts no Rake or Rip and finishes with Ferocious Bite.
+func TestShippedAPLSkipsBleedsOnABleedImmuneTarget(t *testing.T) {
+	for _, talents := range []string{DefaultTalents, HybridTalents} {
+		req := sweepRequest(talents, core.GetAplRotation("../../../ui/specs/druid/feralcat/apls", "adaptive").Rotation, false, 5)
+		req.Encounter.Targets[0].BleedImmune = true
+		result := core.RunRaidSim(req)
+		if result.Error != nil {
+			t.Fatal(result.Error.Message)
+		}
+		actions := result.RaidMetrics.Parties[0].Players[0].Actions
+		if rake, rip := castsOf(actions, spellRake), castsOf(actions, spellRip); rake != 0 || rip != 0 {
+			t.Fatalf("%s: %d Rakes and %d Rips on a bleed-immune target, want none", talents, rake, rip)
+		}
+		if castsOf(actions, spellBite) == 0 {
+			t.Fatalf("%s: no Ferocious Bite on a bleed-immune target", talents)
+		}
 	}
 }

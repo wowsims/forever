@@ -12,6 +12,7 @@ import (
 	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
+	"github.com/wowsims/forever/sim/siml"
 )
 
 func init() {
@@ -19,58 +20,71 @@ func init() {
 	common.RegisterAllEffects()
 }
 
-func TestBalance(t *testing.T) {
-	core.RunTestSuite(t, t.Name(), core.FullCharacterTestSuiteGenerator([]core.CharacterSuiteConfig{
-		{
-			Class:      proto.Class_ClassDruid,
-			Race:       proto.Race_RaceNightElf,
-			OtherRaces: []proto.Race{proto.Race_RaceTauren},
-			SpecOptions: core.SpecOptionsCombo{Label: "Standard", SpecOptions: &proto.Player_BalanceDruid{
-				BalanceDruid: &proto.BalanceDruid{
-					Options: &proto.BalanceDruid_Options{
-						ClassOptions: &proto.DruidOptions{},
-					},
-				},
-			}},
-			GearSet: core.GetGearSet("../../../ui/specs/druid/balance/gear_sets", "p1"),
-			OtherGearSets: []core.GearSetCombo{
-				core.GetGearSet("../../../ui/specs/druid/balance/gear_sets", "prebis"),
-			},
-			Talents:          DefaultTalents,
-			Rotation:         core.GetAplRotation("../../../ui/specs/druid/balance/apls", "default"),
-			Consumables:      DefaultConsumables,
-			Profession1:      proto.Profession_Enchanting,
-			Profession2:      proto.Profession_Tailoring,
-			StartingDistance: 20,
-			ItemFilter: core.ItemFilter{
-				WeaponTypes:       DefaultWeaponTypes,
-				ArmorType:         DefaultArmorType,
-				RangedWeaponTypes: DefaultRangedWeaponTypes,
-			},
-			EPReferenceStat: proto.Stat_StatSpellDamage,
-			StatsToWeigh: []proto.Stat{
-				proto.Stat_StatIntellect,
-				proto.Stat_StatSpellDamage,
-				proto.Stat_StatArcaneDamage,
-				proto.Stat_StatNatureDamage,
-				proto.Stat_StatSpellPiercing,
-				proto.Stat_StatHitRating,
-				proto.Stat_StatCritRating,
-				proto.Stat_StatHasteRating,
-				proto.Stat_StatMP5,
-				proto.Stat_StatSpirit,
-			},
-		},
-	}))
+// The Balance page's default build, all from defaults.siml: race, professions, spec options, talents, gear,
+// rotation, consumables, distance, timings, buffs, debuffs, target dummies and encounter.
+var defaultBuild = readDefaultBuild()
+
+// The Moonkin talents defaults.siml sets.
+var DefaultTalents = defaultBuild.Talents
+
+func readDefaultBuild() core.CharacterSuiteConfig {
+	f, err := siml.ReadFile("../../../ui/specs/druid/balance/defaults.siml")
+	if err != nil {
+		panic(err)
+	}
+	settings, player := f.Settings, f.Settings.GetPlayer()
+	return core.CharacterSuiteConfig{
+		Class:              proto.Class_ClassDruid,
+		Race:               player.GetRace(),
+		Profession1:        player.GetProfession1(),
+		Profession2:        player.GetProfession2(),
+		GearSet:            core.GearSetCombo{Label: "default", GearSet: f.Equipment()},
+		SpecOptions:        core.SpecOptionsCombo{Label: "Standard", SpecOptions: player.GetSpec()},
+		Talents:            player.GetTalentsString(),
+		Rotation:           core.RotationCombo{Label: "default", Rotation: f.Rotation()},
+		Encounter:          core.EncounterCombo{Label: "default", Encounter: settings.GetEncounter()},
+		StartingDistance:   player.GetDistanceFromTarget(),
+		ReactionTimeMs:     player.GetReactionTimeMs(),
+		ChannelClipDelayMs: player.GetChannelClipDelayMs(),
+		Consumables:        player.GetConsumables(),
+		IndividualBuffs:    player.GetBuffs(),
+		PartyBuffs:         settings.GetPartyBuffs(),
+		RaidBuffs:          settings.GetRaidBuffs(),
+		Debuffs:            settings.GetDebuffs(),
+		Cooldowns:          player.GetCooldowns(),
+		TargetDummies:      settings.GetTargetDummies(),
+	}
 }
 
-// The Moonkin preset on the Balance page.
-const DefaultTalents = "5532220115001351--505302"
+func TestBalance(t *testing.T) {
+	config := defaultBuild
+	config.OtherRaces = []proto.Race{proto.Race_RaceNightElf, proto.Race_RaceTauren}
+	config.ItemFilter = core.ItemFilter{
+		WeaponTypes:       DefaultWeaponTypes,
+		ArmorType:         DefaultArmorType,
+		RangedWeaponTypes: DefaultRangedWeaponTypes,
+	}
+	config.EPReferenceStat = proto.Stat_StatSpellDamage
+	config.StatsToWeigh = []proto.Stat{
+		proto.Stat_StatIntellect,
+		proto.Stat_StatSpellDamage,
+		proto.Stat_StatArcaneDamage,
+		proto.Stat_StatNatureDamage,
+		proto.Stat_StatSpellPiercing,
+		proto.Stat_StatHitRating,
+		proto.Stat_StatCritRating,
+		proto.Stat_StatHasteRating,
+		proto.Stat_StatMP5,
+		proto.Stat_StatSpirit,
+	}
+	core.RunTestSuite(t, t.Name(), core.FullCharacterTestSuiteGenerator([]core.CharacterSuiteConfig{config}))
+}
 
-// A Moonkin build without Dreamstate, and the same build with one point in it.
+// A Moonkin build without Dreamstate, and the same build with one point and with all five in it.
 const (
-	noDreamstateTalents  = "5232220115201301--5053"
-	dreamstateOneTalents = "5232220115201311--5053"
+	noDreamstateTalents   = "5232220115201301--5053"
+	dreamstateOneTalents  = "5232220115201311--5053"
+	fullDreamstateTalents = "5232220115201351--5053"
 )
 
 const DefaultArmorType = proto.ArmorType_ArmorTypeLeather
@@ -86,22 +100,8 @@ var DefaultRangedWeaponTypes = []proto.RangedWeaponType{
 	proto.RangedWeaponType_RangedWeaponTypeIdol,
 }
 
-// The Balance page's consumes: Flask of Supreme Power, Greater Arcane Elixir, Elixir of Nature Power,
-// Elixir of the Owl, Greater Mageblood Elixir, Lobster Stew, Brilliant Wizard Oil, Major Spellblasting
-// Potion, Major Mana Potion, Demonic Rune and SAF-T Clever Dynamite.
-var DefaultConsumables = &proto.ConsumesSpec{
-	FlaskId:        13512,
-	ElixirIds:      []int32{13454, 250343, 250337, 250341},
-	FoodId:         13933,
-	MhImbueId:      20749,
-	OffensivePotId: 250937,
-	ResourcePotId:  13444,
-	ConjuredId:     12662,
-	ExplosiveId:    260814,
-}
-
-// Self keeps the mana. Someone else still spends the cast and the cooldown; a dummy receives the mana.
-// Without Dreamstate the caster gains none of it.
+// Innervate on someone else still uses the cast and the cooldown; without Dreamstate the caster gains
+// none of the mana.
 func TestGiftedInnervateCastsWithoutTheMana(t *testing.T) {
 	for _, c := range []struct {
 		name     string
@@ -228,13 +228,13 @@ func TestDreamstateSharesAGiftedInnervate(t *testing.T) {
 	if self <= 0 {
 		t.Fatalf("a self-cast Innervate gains %v regen, want more than 0", self)
 	}
-	if got := gain(t, DefaultTalents, true); math.Abs(got-self) > 1e-9 {
+	if got := gain(t, fullDreamstateTalents, true); math.Abs(got-self) > 1e-9 {
 		t.Errorf("full Dreamstate gains %v regen from a gift, want the self-cast's %v", got, self)
 	}
 	if got := gain(t, dreamstateOneTalents, true); got <= 0 || got >= self {
 		t.Errorf("one point of Dreamstate gains %v regen from a gift, want between 0 and %v", got, self)
 	}
-	if got := gain(t, DefaultTalents, false); math.Abs(got-self) > 1e-9 {
+	if got := gain(t, fullDreamstateTalents, false); math.Abs(got-self) > 1e-9 {
 		t.Errorf("a self-cast with Dreamstate gains %v regen, want the self-cast's %v", got, self)
 	}
 }
@@ -344,7 +344,7 @@ func TestHurricaneTicksRollNoOmenAndGrantNoNaturesGrace(t *testing.T) {
 }
 
 // A Hurricane tick is cast by the channel, so it is a proc, heard only by listeners that can proc from
-// procs, unless its row is flagged Not a Proc.
+// procs, unless the spell is flagged Not a Proc.
 func TestHurricaneTickIsAProcAsItsRowStates(t *testing.T) {
 	_, druid := newBalanceDruid(t, 1, 0)
 	tick := druid.Hurricane.RelatedDotSpell
@@ -354,8 +354,8 @@ func TestHurricaneTickIsAProcAsItsRowStates(t *testing.T) {
 	}
 }
 
-// The Hurricane cast rolls Omen of Clarity once for each target its area reaches, after it spends
-// Clearcasting, so a cast that spends the buff can come out with a new one.
+// The Hurricane cast rolls Omen of Clarity once for each target its area reaches, after it uses
+// Clearcasting, so a cast that uses the buff can come out with a new one.
 func TestHurricaneCastRollsOmenPerTarget(t *testing.T) {
 	const casts = 400
 	procsOn := func(targets int) int {
@@ -380,7 +380,73 @@ func TestHurricaneCastRollsOmenPerTarget(t *testing.T) {
 	}
 }
 
-// A helpful cast such as Thorns rolls Omen of Clarity in Moonkin Form, after it spends Clearcasting;
+// Rolls per enemy in EV-0115.
+func TestHurricaneCastRollsDraconicInfusedEmblemPerEnemy(t *testing.T) {
+	const casts, enemies = 2000, 5
+	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotTrinket1+1)
+	for slot := range items {
+		items[slot] = &proto.ItemSpec{}
+	}
+	items[proto.ItemSlot_ItemSlotTrinket1].Id = 22268
+	player := core.WithSpec(&proto.Player{
+		Class:         proto.Class_ClassDruid,
+		Race:          proto.Race_RaceNightElf,
+		Equipment:     &proto.EquipmentSpec{Items: items},
+		TalentsString: DefaultTalents,
+		Rotation:      &proto.APLRotation{},
+	}, &proto.Player_BalanceDruid{BalanceDruid: &proto.BalanceDruid{Options: &proto.BalanceDruid_Options{ClassOptions: &proto.DruidOptions{}}}})
+	encounter := core.MakeSingleTargetEncounter(0)
+	encounter.Duration = casts * 11
+	for range enemies - 1 {
+		encounter.Targets = append(encounter.Targets, core.NewDefaultTarget())
+	}
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		Encounter:  encounter,
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	druid := sim.Raid.Parties[0].Players[0].(*BalanceDruid)
+	buff := druid.GetAuraByID(core.ActionID{SpellID: 1318930})
+	if buff == nil {
+		t.Fatal("22268 registers no 1318930")
+	}
+
+	// The proc is deferred by the spell batch window, one pending action each, so each step deals at most
+	// one, and the buff comes down before the next roll can refresh it.
+	var atCast, onTicks int
+	for range casts {
+		start := sim.CurrentTime
+		druid.Hurricane.SkipCastAndApplyEffects(sim, druid.CurrentTarget)
+		for druid.Hurricane.AOEDot().IsActive() || sim.CurrentTime < start+100*time.Millisecond {
+			if sim.Step() {
+				t.Fatal("the encounter ended before the casts did")
+			}
+			if buff.IsActive() {
+				if sim.CurrentTime < start+100*time.Millisecond {
+					atCast++
+				} else {
+					onTicks++
+				}
+				buff.Deactivate(sim)
+			}
+		}
+	}
+
+	chance := spelldata.MustFind(1318931).StatedChance()
+	if chance <= 0 || chance >= 1 {
+		t.Fatalf("1318931 states a chance of %v, want one between none and certain", chance)
+	}
+	rolls := float64(casts * enemies)
+	if mean, deviation := chance*rolls, math.Sqrt(chance*(1-chance)*rolls); math.Abs(float64(atCast)-mean) > 4*deviation {
+		t.Errorf("%d Hurricane casts on %d enemies procced it %d times at the cast, want about %.0f", casts, enemies, atCast, mean)
+	}
+	if onTicks != 0 {
+		t.Errorf("Hurricane ticks procced it %d times, want none", onTicks)
+	}
+}
+
+// A helpful cast such as Thorns rolls Omen of Clarity in Moonkin Form, after it uses Clearcasting;
 // in caster form it rolls nothing, and neither does a shift into Moonkin Form.
 func TestHelpfulCastsRollOmenInMoonkinFormOnly(t *testing.T) {
 	const casts = 400

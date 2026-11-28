@@ -9,11 +9,9 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// An on-use item whose spell restores the wearer's mana, rage or energy, at once or over time, on the
-// item's cooldowns with the cast time and global cooldown the row states. Each aura the spell
-// triggers on the wearer goes up with the gain (WearerAuraTriggers). A character without that bar
-// does not register it. The cooldown manager uses it once the whole gain fits under the bar's
-// maximum.
+// An on-use item whose spell restores the wearer's mana, rage or energy, at once or over time. Each aura
+// the spell triggers on the wearer goes up with the gain. The cooldown manager uses it once the whole
+// gain fits under the bar's maximum.
 func NewSpellDataEnergizeOnUse(itemID int32) {
 	registerSpellDataOnUseCooldown(itemID, func(character *core.Character, row *spelldata.Spell) (core.SpellConfig, core.MajorCooldown, bool) {
 		effect := row.ProcEnergizeEffect()
@@ -23,8 +21,10 @@ func NewSpellDataEnergizeOnUse(itemID int32) {
 			return core.SpellConfig{}, core.MajorCooldown{}, false
 		}
 
+		amountBonus, _ := row.AreaBonus()
+		area := character.RegisterArea(core.ActionID{ItemID: itemID}, proto.VersusEffectKind_VersusEffectKindRestore, amountBonus)
 		amount := func(sim *core.Simulation) float64 {
-			return barAmount(power, effect.Roll(sim))
+			return barAmount(power, effect.Roll(sim)*area)
 		}
 
 		var triggered []*core.Aura
@@ -60,7 +60,7 @@ func NewSpellDataEnergizeOnUse(itemID int32) {
 			}
 		}
 
-		whole := barAmount(power, effect.Max()*ticks)
+		whole := barAmount(power, effect.Max()*area*ticks)
 
 		return config, core.MajorCooldown{
 			Type: bar.cdType,
@@ -71,8 +71,7 @@ func NewSpellDataEnergizeOnUse(itemID int32) {
 	})
 }
 
-// The on-use row's E_TRIGGER_SPELL effects whose spell puts auras on the wearer: Mindtap Talisman's
-// 1302205 triggers Tapped Mind 1302206, which lowers Intellect for its own duration.
+// The on-use spell's E_TRIGGER_SPELL effects whose spell puts auras on the wearer.
 func WearerAuraTriggers(row *spelldata.Spell) []*spelldata.Effect {
 	var triggers []*spelldata.Effect
 	for i := range row.Effects {
@@ -120,6 +119,31 @@ func energizedBarOf(character *core.Character, power dbcenums.PowerType, actionI
 	return energizedBar{}, false
 }
 
+// One roll of the effect's gain into the bar its misc value names, metered under the action, or false
+// where there is no effect or the character has no such bar.
+func effectGain(character *core.Character, gain *spelldata.Effect, actionID core.ActionID) (func(*core.Simulation), bool) {
+	restore, ok := scaledEffectGain(character, gain, actionID)
+	if !ok {
+		return nil, false
+	}
+	return func(sim *core.Simulation) { restore(sim, 1) }, true
+}
+
+// One roll of the effect's gain, multiplied by a factor, into the bar its misc value names.
+func scaledEffectGain(character *core.Character, gain *spelldata.Effect, actionID core.ActionID) (func(*core.Simulation, float64), bool) {
+	if gain == spelldata.NilEffect {
+		return nil, false
+	}
+	power := dbcenums.PowerType(gain.Misc)
+	bar, ok := energizedBarOf(character, power, actionID)
+	if !ok {
+		return nil, false
+	}
+	return func(sim *core.Simulation, factor float64) {
+		bar.add(sim, barAmount(power, gain.Roll(sim)*factor), bar.metrics)
+	}, true
+}
+
 // Whether the power type is one of the bars a gain fills: mana, rage or energy.
 func EnergizesABar(power dbcenums.PowerType) bool {
 	switch power {
@@ -129,10 +153,8 @@ func EnergizesABar(power dbcenums.PowerType) bool {
 	return false
 }
 
-// An item or enchant proc whose trigger's row fires a spell that restores the wearer's mana, rage or
-// energy, read off the trigger alone the way FiredSpellUnsupported reads it: Idol of Longevity
-// 23004's 28847 refunds 28848's mana on each Healing Touch cast. A wearer without that bar registers
-// no listener.
+// An item or enchant proc whose trigger fires a spell that restores the wearer's mana, rage or
+// energy, read off the trigger alone the way FiredSpellUnsupported reads it.
 func NewSpellDataEnergizeProc(cfg SpellDataProc, variants []ItemVariant) {
 	forEachSpellDataVariant(cfg, variants, registerSpellDataEnergizeProc)
 }
@@ -147,15 +169,15 @@ func registerSpellDataEnergizeProc(cfg SpellDataProc) {
 			return
 		}
 		// Kept for the stats sheet only once the wearer has the bar the gain fills.
-		versus = ItemVersusBonus(character, source.id, proto.VersusEffectKind_VersusEffectKindRestore, trigger)
+		versus = RegisterVersus(character, source.versusSource(trigger), proto.VersusEffectKind_VersusEffectKindRestore, trigger)
 		config := spellDataProcListener(character, cfg, source, trigger)
 		config.Handler = handler
 		source.registerTrigger(character, config)
 	})
 }
 
-// Why the spell a proc row fires cannot be built, or nil where it can: the row states no effect
-// beside its proc, and the spell it fires (FiredSpell) puts mana, rage or energy into the wearer's
+// Why the spell a proc fires cannot be built, or nil where it can: the proc's spell states no effect
+// beside its trigger, and the spell it fires (FiredSpell) puts mana, rage or energy into the wearer's
 // bar at once or changes the cooldown of one of the wearer's spell categories.
 func FiredSpellUnsupported(row *spelldata.Spell) []string {
 	var unsupported []string
@@ -185,7 +207,7 @@ func FiredSpellUnsupported(row *spelldata.Spell) []string {
 	return unsupported
 }
 
-// What the spell a proc row fires does, or nil where the wearer has no bar its gain fills. A
+// What the spell a proc fires does, or nil where the wearer has no bar its gain fills. A
 // cooldown change moves the whole category's timer, which is where a spell whose only recovery is
 // its category's keeps its cooldown; the game files state a reduction as a negative time, Spark's
 // 1306610 -100000.

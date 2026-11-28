@@ -10,8 +10,7 @@ import (
 	"github.com/wowsims/forever/sim/core/simsignals"
 )
 
-// A multidot counts active targets only: with the boss dotted, the second dot goes to the add that is up, past
-// the idle pool slot of a wave still to come, and a limit of one dot stops at the boss.
+// A multidot counts active targets only.
 func TestMultidotsCountActiveTargetsOnly(t *testing.T) {
 	const dotID = 910105
 	plan := &proto.EncounterPlan{AddWaves: []*proto.AddWave{testAddWave(1, 0.8, 0.1, nil), testAddWave(1, 0.1, 0.5, nil)}}
@@ -49,8 +48,7 @@ func TestMultidotsCountActiveTargetsOnly(t *testing.T) {
 }
 
 // A Strict Multidot on two targets dots both in one chain, unless a condition on its entry, or on a
-// group reference it sits under at any depth, turns false before the second dot. An outer Sequence's
-// condition only decides whether the sequence starts.
+// group reference it sits under at any depth, turns false before the second dot.
 func TestStrictMultidotStopsWhenItsConditionTurnsFalse(t *testing.T) {
 	const dotID = 910104
 	firstSecond := &proto.APLValue{Value: &proto.APLValue_Cmp{Cmp: &proto.APLValueCompare{

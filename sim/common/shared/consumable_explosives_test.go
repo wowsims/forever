@@ -1,6 +1,7 @@
 package shared
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -16,14 +17,15 @@ const (
 	explosivesCategoryMs int32 = 60000
 )
 
-// A test consumable under Goblin Sapper Charge's id 10646 (13241, a 5 min cooldown of its own, needs
-// Engineering), which the spec selects by its flag, and test explosives standing in for Ez-Thro
-// Dynamite II 18588 (23000) and Crystal Charge 11566 (15239).
+// A test consumable under Goblin Sapper Charge's id 10646 (13241), which the spec selects by its flag,
+// and test explosives standing in for Ez-Thro Dynamite II 18588 (23000), Crystal Charge 11566 (15239)
+// and Stratholme Holy Water 13180 (17291).
 const (
 	goblinSapperID     int32 = 10646
 	testDynamiteID     int32 = 991202
 	testCrystalID      int32 = 991203
 	testUnskilledSapID int32 = 991204
+	testHolyWaterID    int32 = 991205
 )
 
 func init() {
@@ -37,8 +39,9 @@ func init() {
 		explosive(testDynamiteID, 23000, 0, proto.Profession_ProfessionUnknown),
 		explosive(testCrystalID, 15239, 0, proto.Profession_ProfessionUnknown),
 		explosive(testUnskilledSapID, 13241, 300000, proto.Profession_Engineering),
+		explosive(testHolyWaterID, 17291, 0, proto.Profession_ProfessionUnknown),
 	}})
-	for _, id := range []int32{goblinSapperID, testDynamiteID, testCrystalID, testUnskilledSapID} {
+	for _, id := range []int32{goblinSapperID, testDynamiteID, testCrystalID, testUnskilledSapID, testHolyWaterID} {
 		NewSpellDataExplosive(id)
 	}
 }
@@ -86,8 +89,7 @@ func newExplosiveSimAt(t *testing.T, consumes *proto.ConsumesSpec, profession pr
 }
 
 // 13241 rolls its damage on every enemy around the thrower, each target rolling its own, and the
-// thrower's own damage on the thrower; the thrower's half is a spell of its own tagged 1, a harmful
-// spell hit.
+// thrower's own damage on the thrower.
 func TestSapperDamagesEveryEnemyAndTheThrower(t *testing.T) {
 	sim, caster := newExplosiveSim(t, &proto.ConsumesSpec{ExtraIds: []int32{goblinSapperID}}, proto.Profession_Engineering, 3)
 	sapper := onUseSpell(t, caster, goblinSapperID)
@@ -127,7 +129,62 @@ func TestSapperDamagesEveryEnemyAndTheThrower(t *testing.T) {
 	}
 }
 
-// An explosive whose damage lands on an area around the thrower and whose row states no range reaches
+// An area explosive whose spell names the creature types it hits damages the enemies of those types in
+// its area and no other (17291).
+func TestAnAreaExplosiveHitsOnlyTheCreatureTypesItsRowNames(t *testing.T) {
+	row := spelldata.MustFind(17291)
+	named := spelldata.MobTypes(row.TargetCreatureType)
+	if len(named) == 0 || !row.DamageEffect().HitsAnArea() {
+		t.Fatalf("17291 names creature types %v over an area %v, nothing to check", named, row.DamageEffect().HitsAnArea())
+	}
+	other := proto.MobType_MobTypeBeast
+	if slices.Contains(named, other) {
+		t.Fatalf("17291 names %v among its types, want a type it does not name", other)
+	}
+	sim, caster := newExplosiveSim(t, &proto.ConsumesSpec{ExtraIds: []int32{testHolyWaterID}}, proto.Profession_ProfessionUnknown, 2)
+	hit, missed := sim.Encounter.ActiveTargetUnits[0], sim.Encounter.ActiveTargetUnits[1]
+	hit.MobType, missed.MobType = named[0], other
+	water := onUseSpell(t, caster, testHolyWaterID)
+	if !water.Cast(sim, hit) {
+		t.Fatalf("the holy water could not be used")
+	}
+	sim.Step()
+	if got := water.SpellMetrics[hit.UnitIndex].TotalDamage; got <= 0 {
+		t.Errorf("the %v enemy took %v, want the row's damage", named[0], got)
+	}
+	if got := water.SpellMetrics[missed.UnitIndex].TotalDamage; got != 0 {
+		t.Errorf("the %v enemy took %v, want none", other, got)
+	}
+}
+
+// Creature type caps in R-0058.
+func TestAnAreaExplosivesCapCountsOnlyTheCreatureTypesItsRowNames(t *testing.T) {
+	row := spelldata.MustFind(17291)
+	effect := row.DamageEffect()
+	named := spelldata.MobTypes(row.TargetCreatureType)
+	if len(named) == 0 || !effect.HitsAnArea() || row.MaxTargets != 0 || row.SplitsDamage {
+		t.Fatalf("17291 names creature types %v over an uncapped area %v without a split, nothing to check", named, effect.HitsAnArea())
+	}
+	sim, caster := newExplosiveSim(t, &proto.ConsumesSpec{ExtraIds: []int32{testHolyWaterID}}, proto.Profession_ProfessionUnknown, 40)
+	hit := sim.Encounter.ActiveTargetUnits[3]
+	hit.MobType = named[0]
+	water := onUseSpell(t, caster, testHolyWaterID)
+	if !water.Cast(sim, sim.Encounter.ActiveTargetUnits[0]) {
+		t.Fatalf("the holy water could not be used")
+	}
+	sim.Step()
+
+	if got, low, high := water.SpellMetrics[hit.UnitIndex].TotalDamage, effect.Min(), effect.Max(); got < low || got > high {
+		t.Errorf("the %v enemy took %v, want one whole roll of %v to %v", named[0], got, low, high)
+	}
+	for _, other := range sim.Encounter.ActiveTargetUnits {
+		if got := water.SpellMetrics[other.UnitIndex].TotalDamage; other != hit && got != 0 {
+			t.Errorf("target %d of mob type %v took %v, want none", other.UnitIndex, other.MobType, got)
+		}
+	}
+}
+
+// An explosive whose damage lands on an area around the thrower and whose spell states no range reaches
 // as far as the area's radius: 13241 is usable from its 10 yd and not a yard past it.
 func TestAnExplosiveAroundTheThrowerReachesOnlyItsRadius(t *testing.T) {
 	row := spelldata.MustFind(13241)
@@ -149,8 +206,8 @@ func TestAnExplosiveAroundTheThrowerReachesOnlyItsRadius(t *testing.T) {
 	}
 }
 
-// Every test explosive names category 24: using one puts the others out of reach for its 60 s, and
-// the test sapper's own 5 min cooldown runs beside it.
+// Every test explosive names category 24: using one puts the others out of reach, and the test
+// sapper's own cooldown runs beside it.
 func TestExplosivesShareTheirCategoryCooldown(t *testing.T) {
 	sim, caster := newExplosiveSim(t, &proto.ConsumesSpec{ExplosiveId: testDynamiteID, ExtraIds: []int32{goblinSapperID}}, proto.Profession_Engineering, 1)
 	sapper, dynamite := onUseSpell(t, caster, goblinSapperID), onUseSpell(t, caster, testDynamiteID)
@@ -169,7 +226,7 @@ func TestExplosivesShareTheirCategoryCooldown(t *testing.T) {
 }
 
 // A copy of 23000 flying at 14 yards a second: from 14 yards the dynamite lands 1 s after the cast its
-// row states completes.
+// spell states completes.
 func TestDynamiteLandsAfterItsCastAndFlight(t *testing.T) {
 	editRow(t, 23000, func(s *spelldata.Spell) { s.Speed = 14 })
 	cast := spelldata.MustFind(23000).CastTime()
@@ -196,8 +253,8 @@ func TestDynamiteLandsAfterItsCastAndFlight(t *testing.T) {
 	}
 }
 
-// 15239 states the stun mechanic, as the bombs and grenades do: a level 63 target, stun-immune as a
-// raid boss is, takes none of its damage, where a level 60 one takes it.
+// 15239 states the stun mechanic: a level 63 target, stun-immune as a raid boss is, takes none of its
+// damage.
 func TestStunExplosiveMissesAStunImmuneTarget(t *testing.T) {
 	for _, c := range []struct {
 		level int32

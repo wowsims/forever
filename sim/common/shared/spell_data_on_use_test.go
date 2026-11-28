@@ -12,8 +12,7 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
-// Infernal Lasso 219345's on-use: ItemEffect 183857 casts 443265, A_PERIODIC_DAMAGE on the target. The
-// test's on-use puts it on a 5 min cooldown in category 1141 for 12 s.
+// Infernal Lasso 219345's on-use: ItemEffect 183857 casts 443265, A_PERIODIC_DAMAGE on the target.
 const (
 	lassoSpell    int32 = 443265
 	lassoCategory int32 = 1141
@@ -40,7 +39,7 @@ func newOnUseSimWearing(t *testing.T, register func(int32), trinkets map[int32]*
 	return newOnUseSimAgainst(t, register, trinkets, neck, 1)
 }
 
-func newOnUseSimAgainst(t *testing.T, register func(int32), trinkets map[int32]*proto.ItemEffect, neck *proto.ItemSpec, targetCount int) (*core.Simulation, *testCaster) {
+func newOnUseSimAgainst(t *testing.T, register func(int32), trinkets map[int32]*proto.ItemEffect, neck *proto.ItemSpec, targetCount int, playerOpts ...func(*proto.Player)) (*core.Simulation, *testCaster) {
 	t.Helper()
 	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotTrinket2+1)
 	for i := range items {
@@ -58,7 +57,7 @@ func newOnUseSimAgainst(t *testing.T, register func(int32), trinkets map[int32]*
 		slot++
 	}
 
-	sim := newTestCasterSimAgainst(items, nil, targetCount)
+	sim := newTestCasterSimAgainst(items, nil, targetCount, playerOpts...)
 	caster := sim.Raid.Parties[0].Players[0].(*testCaster)
 	caster.AddStatsDynamic(sim, stats.Stats{
 		stats.SpellHitPercent:  100,
@@ -87,8 +86,8 @@ func dealtUntil(t *testing.T, sim *core.Simulation, spell *core.Spell, start, af
 	return spell.SpellMetrics[target.UnitIndex].TotalDamage - before
 }
 
-// The amount a row's ticking effect lands each tick before power, how often it ticks, and how many
-// ticks its duration holds. A row that ticks nothing leaves the test nothing to check, and fails it.
+// The amount a spell's ticking effect lands each tick before power, how often it ticks, and how many
+// ticks its duration holds.
 func ticksOf(t *testing.T, row *spelldata.Spell) (float64, time.Duration, int) {
 	t.Helper()
 	e := row.PeriodicEffect()
@@ -106,7 +105,7 @@ func needAmount(t *testing.T, what string, amount float64) {
 	}
 }
 
-// The lasso lands nothing when it is used, then deals its row's amount every period until its
+// The lasso lands nothing when it is used, then deals its spell's amount every period until its
 // duration runs out, on the target it was used on.
 func TestOnUseDotTicksItsAmountOnTheTarget(t *testing.T) {
 	const itemID int32 = 991001
@@ -145,7 +144,7 @@ func TestOnUseDotTicksItsAmountOnTheTarget(t *testing.T) {
 }
 
 // Each tick reads the spell power the wearer has when it lands. 443265 states no spell power share, so
-// a copy stating 1 stands in for the rows that do.
+// a copy stating 1 stands in for the spells that do.
 func TestOnUseDotTicksOnTheSpellPowerOfTheTick(t *testing.T) {
 	const itemID int32 = 991002
 	editRow(t, lassoSpell, func(s *spelldata.Spell) { s.Effects[0].SPCoef = 1 })
@@ -228,7 +227,7 @@ func TestOnUseHealsTheWearer(t *testing.T) {
 	}
 }
 
-// Furbolg Medicine Pouch 16768's on-use, 20631, heals the wearer its row's amount every period for
+// Furbolg Medicine Pouch 16768's on-use, 20631, heals the wearer its spell's amount every period for
 // its duration.
 func TestOnUseHotHealsTheWearerOverTime(t *testing.T) {
 	const itemID int32 = 991006
@@ -316,8 +315,8 @@ func TestOnUseDotRollsItsHitOnceWhenApplied(t *testing.T) {
 	}
 }
 
-// Where the row states Periodic Can Crit, a landed lasso's ticks roll the spell crit and still no hit.
-// 443265 states no such attribute, so a copy stating it stands in for the rows that do.
+// Where the spell states Periodic Can Crit, a landed lasso's ticks roll the spell crit and still no hit.
+// 443265 states no such attribute, so a copy stating it stands in for the spells that do.
 func TestOnUseDotTicksCritWithoutAHitRoll(t *testing.T) {
 	const itemID int32 = 991017
 	editRow(t, lassoSpell, func(s *spelldata.Spell) { s.Attr[dbcenums.ATTR_INDEX_EX_8] |= dbcenums.ATTR_EX_8_PERIODIC_CAN_CRIT })
@@ -338,9 +337,8 @@ func TestOnUseDotTicksCritWithoutAHitRoll(t *testing.T) {
 	}
 }
 
-// A copy of Linken's Boomerang 11905's on-use, 15712, thrown from 20 yards, states a cast time
-// and no global cooldown: it lands when the cast completes. A copy of the lasso's 443265 states
-// neither and lands at once.
+// A copy of Linken's Boomerang's 15712 states a cast time and no global cooldown: it lands when the
+// cast completes. A copy of the lasso's 443265 states neither and lands at once.
 func TestOnUseCastsForTheCastTimeItsRowStates(t *testing.T) {
 	const boomerangID, lassoID int32 = 991018, 991019
 	editRow(t, 15712, func(s *spelldata.Spell) { s.CastTimeMs, s.GCDMs = 500, 0 })
@@ -373,7 +371,7 @@ func TestOnUseCastsForTheCastTimeItsRowStates(t *testing.T) {
 	}
 }
 
-// A copy of the heal of 9163 stating a 1.5 s global cooldown spends it on use.
+// A copy of the heal of 9163 stating a 1.5 s global cooldown uses it when cast.
 func TestOnUseSpendsTheGlobalCooldownItsRowStates(t *testing.T) {
 	const itemID int32 = 991020
 	editRow(t, 9163, func(s *spelldata.Spell) { s.GCDMs = 1500 })
@@ -425,7 +423,7 @@ func TestOnUseDotTicksReachTheDamageDealtListeners(t *testing.T) {
 }
 
 // Shard of the Fallen Star 21891's on-use, 26789, reaches a listener on the hits the wearer deals.
-// The same row cast as a damage proc's spell does not.
+// The same spell cast as a damage proc does not.
 func TestOnUseHitReachesTheDamageDealtListenersAndAProcsHitDoesNot(t *testing.T) {
 	const neckID, itemID int32 = 991012, 991013
 	const shard int32 = 26789
@@ -460,9 +458,8 @@ func TestOnUseHealReachesTheHealingListeners(t *testing.T) {
 	}
 }
 
-// Dragonfire Potion's 1252554 states Always Hit. Used from an item it lands for a wearer who cannot
-// hit anything, and its damage over time goes on with it; the same row cast as a proc's spell lands
-// too.
+// Dragonfire Potion's 1252554 states Always Hit: used from an item it lands for a wearer who cannot hit
+// anything, and the same spell cast as a proc lands too.
 func TestAnAlwaysHitRowUsedFromAnItemNeverMisses(t *testing.T) {
 	const neckID, itemID int32 = 991021, 991022
 	const dragonfire int32 = 1252554
@@ -487,4 +484,41 @@ func TestAnAlwaysHitRowUsedFromAnItemNeverMisses(t *testing.T) {
 	if metrics := proc.SpellMetrics[target.UnitIndex]; metrics.Misses != 0 || metrics.Hits+metrics.Crits != 1 {
 		t.Errorf("the proc's spell took %d hits, %d crits and %d misses, want it to land", metrics.Hits, metrics.Crits, metrics.Misses)
 	}
+}
+
+// An on-use heal whose spell also restores mana restores it with the heal: Major Recombobulator's 23064
+// on a test trinket.
+func TestOnUseHealRestoresTheManaItsRowStates(t *testing.T) {
+	const itemID int32 = 992902
+	gain := spelldata.MustFind(23064).EnergizeEffect()
+	if gain == spelldata.NilEffect || gain.Max() <= 0 {
+		t.Fatal("23064 restores no mana, nothing to check")
+	}
+	sim, caster := newOnUseSimAgainst(t, NewSpellDataHealOnUse, map[int32]*proto.ItemEffect{itemID: testOnUse(23064, 60000, 0, 0)},
+		&proto.ItemSpec{}, 1, asManaUser)
+	caster.SpendMana(sim, caster.CurrentMana(), caster.NewManaMetrics(core.ActionID{SpellID: 1}))
+	health := caster.CurrentHealth()
+
+	onUseSpell(t, caster, itemID).Cast(sim, &caster.Unit)
+	if caster.CurrentHealth() <= health {
+		t.Error("the use healed nothing")
+	}
+	if got := manaGainedBy(caster, itemID); got < gain.Min() || got > gain.Max() {
+		t.Errorf("the use restored %v mana, want %v to %v", got, gain.Min(), gain.Max())
+	}
+}
+
+// The caster as the mana user the consumable tests register, whose mana bar the stand-in lacks.
+func asManaUser(player *proto.Player) {
+	player.Class, player.Spec = proto.Class_ClassWarlock, &proto.Player_Warlock{}
+}
+
+// The mana the item restored, apart from the health it healed under the same id.
+func manaGainedBy(caster *testCaster, itemID int32) float64 {
+	for _, r := range caster.Metrics.ToProto().Resources {
+		if r.Id.GetItemId() == itemID && r.Type == proto.ResourceType_ResourceTypeMana {
+			return r.ActualGain
+		}
+	}
+	return 0
 }

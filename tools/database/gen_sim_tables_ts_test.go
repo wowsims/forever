@@ -20,12 +20,25 @@ func TestSimTablesTSData(t *testing.T) {
 		}
 	}
 
-	if len(data.CreatureArmorByLevel) != len(core.CreatureArmorByLevel) {
-		t.Errorf("CREATURE_ARMOR_BY_LEVEL has %d levels, core.CreatureArmorByLevel has %d", len(data.CreatureArmorByLevel), len(core.CreatureArmorByLevel))
+	if len(data.CreatureArmorByLevel) != len(core.CreatureStatsByLevel) {
+		t.Errorf("CREATURE_ARMOR_BY_LEVEL has %d levels, core.CreatureStatsByLevel has %d", len(data.CreatureArmorByLevel), len(core.CreatureStatsByLevel))
 	}
 	for _, entry := range data.CreatureArmorByLevel {
-		if want, ok := core.CreatureArmorByLevel[entry.Level]; !ok || entry.Armor != want {
-			t.Errorf("CREATURE_ARMOR_BY_LEVEL[%d] = %v, core.CreatureArmorByLevel says %v", entry.Level, entry.Armor, want)
+		if want, ok := core.CreatureStatsByLevel[entry.Level]; !ok || entry.Armor != want.Armor {
+			t.Errorf("CREATURE_ARMOR_BY_LEVEL[%d] = %v, core.CreatureStatsByLevel says %v", entry.Level, entry.Armor, want.Armor)
+		}
+	}
+
+	familyMobTypes := map[string]string{}
+	for _, entry := range data.CreatureFamilyMobTypes {
+		familyMobTypes[entry.CreatureFamilyName] = entry.MobTypeName
+	}
+	for family, mobType := range map[proto.CreatureFamily]proto.MobType{
+		proto.CreatureFamily_CreatureFamilyWolf:    proto.MobType_MobTypeBeast,
+		proto.CreatureFamily_CreatureFamilyAquatic: proto.MobType_MobTypeUnknown,
+	} {
+		if got := familyMobTypes[family.String()]; got != mobType.String() {
+			t.Errorf("CREATURE_FAMILY_MOB_TYPES gives %s %q, want %s", family, got, mobType)
 		}
 	}
 }

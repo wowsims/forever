@@ -12,8 +12,8 @@ skips `ignorePatterns` in `.oxfmtrc.json` (generated files, `assets/**`, the SIM
 per-spec preset JSON (`*.apl.json`, `*.build.json`, `*.gear.json` and `presets/**/*.json`) and the talent JSON, whose
 reformatting would be a diff nobody can review) and anything `.gitignore` hides. A new preset JSON directory needs its
 own ignore entry. The hunter's, the Balance druid's and the Retribution and Protection paladins' rotations, gear sets,
-builds and defaults, and the Shadow priest's defaults, gear set and rotation, are SIML (`*.siml`), which oxfmt does not
-read: their form is the one `go run --tags=with_db ./cmd/wowsimcli siml fmt -w <files>` writes, and `siml fmt -check
+builds and defaults, the Shadow priest's and the Elemental shaman's defaults, gear sets and rotations, and the Feral druids' rotations and gear sets,
+are SIML (`*.siml`), which oxfmt does not read: their form is the one `go run --tags=with_db ./cmd/wowsimcli siml fmt -w <files>` writes, and `siml fmt -check
 ui/specs` fails on a committed file in any other. Print the config:
 
 ```
@@ -60,8 +60,9 @@ build-config edit and no HTML file.
 
 Preset data: gear sets, APLs, builds and the spec's defaults are files under the spec folder, never TS literals. The
 hunter, the Balance druid and the Retribution and Protection paladins write them in SIML (`gear_sets/*.gear.siml`,
-`apls/*.apl.siml`, `builds/*.siml`, `defaults.siml`), and so does the Shadow priest but for its Smite testing build;
-every other spec keeps JSON (`*.gear.json`, `*.apl.json`, `*.build.json`) with its defaults in `spec.ts`, until it
+`apls/*.apl.siml`, `builds/*.siml`, `defaults.siml`), and so do the Shadow priest and the Elemental shaman.
+The Feral druids write `apls/*.apl.siml` and `gear_sets/*.gear.siml` and keep their defaults in TypeScript. Every
+other spec keeps JSON (`*.gear.json`, `*.apl.json`, `*.build.json`) with its defaults in `spec.ts`, until it
 moves. On SIML, `spec.ts` takes the proto-backed `defaults` from `defaults.siml` through
 `PresetUtils.specDefaultsFromSettings` and keeps only the UI-only ones (EP weights, stat caps, soft caps) in TypeScript.
 `presets.ts` imports a SIML file as its message's JSON (`import DefaultApl from './apls/default.apl.siml'`), which
@@ -97,6 +98,16 @@ The game never shows a rating, so the UI never does either: no rating value and 
 enters a stat. A new stat display goes through the percent conversion on `UnitStat` (`ui/sim/proto/stats.ts`),
 `convertRatingToPercent` for a value and `storedEpToShown` for a weight. Defense rating buys skill, so it shows as a
 skill number with no percent sign.
+
+## Versus and areas
+
+The sim owns every versus rule, and the UI shows what it sends. A target's mob type is `targetMobType`
+(`ui/sim/proto/target.ts`), never `target.mobType`: a target with a creature family and no mob type of its own counts
+as the family's, from the generated `CREATURE_FAMILY_MOB_TYPES`. Whether an item's mob types, families or areas match
+the encounter, the chip tones and a factor's wording are in `ui/features/gear/model/versus_state.ts`, which the gear
+chips (`VersusChips`) and the sidebar's Versus bonuses group (`VersusBonuses.tsx`) share. The sidebar lists the
+player's `versusEffects` as the sim registered them, and adds no source of its own. A damage line's versus tag in the
+results is `VersusTag`, named by `versusTargetName` (`ui/features/results/model/versus.ts`).
 
 ## Code that looks dead but is not
 

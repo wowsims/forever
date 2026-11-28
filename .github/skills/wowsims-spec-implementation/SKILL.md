@@ -38,7 +38,7 @@ trainer row or chain from one does; id range and skill line prove nothing, `Acqu
 trainer row, and a live ability has a real learn level or a trait entry. Wowhead Forever's sources and stats
 on SoD- and Classic-range items are inherited, not observed in Forever, so a page proves nothing; a new
 Forever id, `envChange.status == "new"` or a Forever-range effect spell shows an item is live, and tooltip
-stats with no game files row stay unconfirmed.
+stats the game files do not state stay unconfirmed.
 
 ## Traps in the checklist
 
@@ -75,9 +75,9 @@ call site. A preset rotation follows `wowsims-apl` `## Timing`, and its cast cou
 ## Rotations, gear sets and builds
 
 A spec's presets are files under `ui/specs/<class>/<spec>/`. The hunter, the Balance druid, the Retribution and
-Protection paladins and the Shadow priest (but for its Smite testing build) write them in SIML, which `sim/siml/SPEC.md`
-describes, and the other specs keep JSON until their developers move them; `core.GetAplRotation` and `core.GetGearSet`
-read an `.apl.siml` or `.gear.siml` when one is there and the JSON otherwise. To move a spec, print each JSON file with
+Protection paladins, the Shadow priest and the Elemental shaman write them in SIML, which `sim/siml/SPEC.md` describes, and so do the Feral
+druids for their rotations and gear sets. The other specs keep JSON until their developers move them;
+`core.GetAplRotation` and `core.GetGearSet` read an `.apl.siml` or `.gear.siml` when one is there and the JSON otherwise. To move a spec, print each JSON file with
 `go run --tags=with_db ./cmd/wowsimcli siml print -kind apl|gear|siml -spec <field>`, check it with `siml verify`, and
 write the spec's `defaults.siml` as the hunter's is written. A build that turns item swap on takes its swap set as the
 `itemSwap` option of `PresetUtils.makePresetBuildFromSiml` (`ui/specs/paladin/retribution/presets.ts`):
@@ -160,7 +160,7 @@ change, dump each constructed row against the literal it replaced, field by fiel
 finds the bugs.
 
 **Run the `wowsims-review` pass over your own diff before committing**, ideally from a fresh agent: every
-number and hand-built config against its row and tooltip, the rules the rows cannot show, and every
+number and hand-built config against the game files and the tooltip, the rules the game files cannot show, and every
 finding verified before it is fixed. The PR body carries its "checked, not findings" and "hand numbers
 that stay" lists.
 

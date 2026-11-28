@@ -33,6 +33,26 @@ func TestBearShippedAplRuns(t *testing.T) {
 	}
 }
 
+// On a bleed-immune target the shipped rotation casts no Lacerate and Swipes in its place.
+func TestShippedAPLSwipesInPlaceOfLacerateOnABleedImmuneTarget(t *testing.T) {
+	for _, talents := range []string{DefaultTalents, HybridTalents} {
+		req := bearNakedRequest()
+		req.Raid.Parties[0].Players[0].TalentsString = talents
+		req.Encounter.Targets[0].BleedImmune = true
+		result := core.RunSim(req, nil, simsignals.CreateSignals())
+		if result.Error != nil {
+			t.Fatalf("sim error: %s", result.Error.Message)
+		}
+		actions := result.RaidMetrics.Parties[0].Players[0].Actions
+		if n := bearCastsOf(actions, spellLacerate); n != 0 {
+			t.Fatalf("%s: %d Lacerates on a bleed-immune target, want none", talents, n)
+		}
+		if bearCastsOf(actions, spellSwipe) == 0 {
+			t.Fatalf("%s: no Swipe on a bleed-immune target", talents)
+		}
+	}
+}
+
 func bearNakedRequest() *proto.RaidSimRequest {
 	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
 	for i := range items {
@@ -483,8 +503,8 @@ func bearTarget() *proto.Target {
 	return target
 }
 
-// bearAPLWarnings is what the APL editor marks with a warning or an error, by priority list line;
-// group i's line j is 100*(i+1)+j. Prepull lines are -1 and validations by UUID -2. Information (the blue icon) is left out.
+// What the APL editor marks with a warning or an error, by priority list line; group i's line j is
+// 100*(i+1)+j. Prepull lines are -1 and validations by UUID -2.
 func bearAPLWarnings(t *testing.T, req *proto.RaidSimRequest) map[int][]string {
 	t.Helper()
 	stats := core.ComputeStats(&proto.ComputeStatsRequest{Raid: req.Raid, Encounter: req.Encounter}).

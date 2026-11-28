@@ -113,9 +113,8 @@ export class Encounter {
 		);
 	}
 
-	// Target mutation with a single change event, which the planner's target
-	// panel writes each field edit through. Replace-on-write: the callback gets a
-	// clone, which then replaces the original in a new targets array.
+	// Target mutation with a single change event. Replace-on-write: the callback
+	// gets a clone, which then replaces the original in a new targets array.
 	modifyTarget(index: number, modify: (target: TargetProto) => void) {
 		const targets = this.enc.targets.slice();
 		if (!targets[index]) {

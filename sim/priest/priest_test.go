@@ -12,6 +12,7 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/stats"
+	"github.com/wowsims/forever/sim/siml"
 )
 
 func init() {
@@ -19,76 +20,65 @@ func init() {
 	common.RegisterAllEffects()
 }
 
-// The Shadow page's default gear and rotation, from ui/specs/priest/dps, and the Standard talents defaults.siml sets.
-var defaultGear = core.GetGearSet("../../ui/specs/priest/dps/gear_sets", "default")
-var defaultRotation = core.GetAplRotation("../../ui/specs/priest/dps/apls", "default")
-const defaultTalents = "00530200103-3-50042201251312051"
+// The Shadow page's default build, all from defaults.siml: race, professions, spec options, talents, gear, rotation,
+// consumables, distance, timings, buffs, debuffs, target dummies and encounter.
+var defaultBuild = readDefaultBuild()
 
-// The consumables in defaults.siml: Flask of Supreme Power, Baked Salmon, Demonic Rune, Wizard Oil, the five
-// elixirs, Major Mana Potion and Major Spellblasting Potion.
-var defaultConsumables = &proto.ConsumesSpec{
-	FlaskId:        13512,
-	FoodId:         13935,
-	ConjuredId:     12662,
-	MhImbueId:      20750,
-	ElixirIds:      []int32{9264, 13454, 250341, 250337, 250335},
-	ResourcePotId:  13444,
-	OffensivePotId: 250937,
+var defaultGear = defaultBuild.GearSet
+
+func readDefaultBuild() core.CharacterSuiteConfig {
+	f, err := siml.ReadFile("../../ui/specs/priest/dps/defaults.siml")
+	if err != nil {
+		panic(err)
+	}
+	settings, player := f.Settings, f.Settings.GetPlayer()
+	return core.CharacterSuiteConfig{
+		Class:              proto.Class_ClassPriest,
+		Race:               player.GetRace(),
+		Profession1:        player.GetProfession1(),
+		Profession2:        player.GetProfession2(),
+		GearSet:            core.GearSetCombo{Label: "default", GearSet: f.Equipment()},
+		SpecOptions:        core.SpecOptionsCombo{Label: "Shadow", SpecOptions: player.GetSpec()},
+		Talents:            player.GetTalentsString(),
+		Rotation:           core.RotationCombo{Label: "default", Rotation: f.Rotation()},
+		Encounter:          core.EncounterCombo{Label: "default", Encounter: settings.GetEncounter()},
+		StartingDistance:   player.GetDistanceFromTarget(),
+		ReactionTimeMs:     player.GetReactionTimeMs(),
+		ChannelClipDelayMs: player.GetChannelClipDelayMs(),
+		Consumables:        player.GetConsumables(),
+		IndividualBuffs:    player.GetBuffs(),
+		PartyBuffs:         settings.GetPartyBuffs(),
+		RaidBuffs:          settings.GetRaidBuffs(),
+		Debuffs:            settings.GetDebuffs(),
+		Cooldowns:          player.GetCooldowns(),
+		TargetDummies:      settings.GetTargetDummies(),
+	}
 }
 
 func TestShadowPriest(t *testing.T) {
-	core.RunTestSuite(t, t.Name(), core.FullCharacterTestSuiteGenerator([]core.CharacterSuiteConfig{
-		{
-			Class:      proto.Class_ClassPriest,
-			Race:       proto.Race_RaceTroll,
-			OtherRaces: []proto.Race{proto.Race_RaceHuman, proto.Race_RaceUndead, proto.Race_RaceDwarf, proto.Race_RaceNightElf, proto.Race_RaceGnome},
-
-			SpecOptions: core.SpecOptionsCombo{
-				Label: "Shadow",
-				SpecOptions: &proto.Player_DpsPriest{
-					DpsPriest: &proto.DpsPriest{
-						Options: &proto.DpsPriest_Options{
-							ClassOptions: &proto.PriestOptions{
-								// Begin the sim already in Shadowform so the opener
-								// doesn't spend a GCD casting it.
-								PreShadowform: true,
-								Armor:         proto.PriestOptions_InnerFire,
-							},
-						},
-					},
-				},
-			},
-
-			GearSet:     defaultGear,
-			Talents:     defaultTalents,
-			Consumables: defaultConsumables,
-			Profession1: proto.Profession_Enchanting,
-			Profession2: proto.Profession_Tailoring,
-
-			Rotation: defaultRotation,
-
-			ItemFilter: core.ItemFilter{
-				WeaponTypes: []proto.WeaponType{
-					proto.WeaponType_WeaponTypeDagger,
-					proto.WeaponType_WeaponTypeStaff,
-					proto.WeaponType_WeaponTypeMace,
-					proto.WeaponType_WeaponTypeOffHand,
-				},
-				ArmorType: proto.ArmorType_ArmorTypeCloth,
-				RangedWeaponTypes: []proto.RangedWeaponType{
-					proto.RangedWeaponType_RangedWeaponTypeWand,
-				},
-				// Blacklist melee enchants that appear on cloth-relevant slots but
-				// are never used by casters.
-				EnchantBlacklist: []int32{2673, 3225, 3273},
-			},
+	config := defaultBuild
+	config.OtherRaces = []proto.Race{proto.Race_RaceTroll, proto.Race_RaceUndead, proto.Race_RaceDwarf, proto.Race_RaceNightElf, proto.Race_RaceGnome}
+	config.ItemFilter = core.ItemFilter{
+		WeaponTypes: []proto.WeaponType{
+			proto.WeaponType_WeaponTypeDagger,
+			proto.WeaponType_WeaponTypeStaff,
+			proto.WeaponType_WeaponTypeMace,
+			proto.WeaponType_WeaponTypeOffHand,
 		},
-	}))
+		ArmorType: proto.ArmorType_ArmorTypeCloth,
+		RangedWeaponTypes: []proto.RangedWeaponType{
+			proto.RangedWeaponType_RangedWeaponTypeWand,
+		},
+		// Blacklist melee enchants that appear on cloth-relevant slots but
+		// are never used by casters.
+		EnchantBlacklist: []int32{2673, 3225, 3273},
+	}
+	core.RunTestSuite(t, t.Name(), core.FullCharacterTestSuiteGenerator([]core.CharacterSuiteConfig{config}))
 }
 
-// The priest's own Prayer of Fortitude bids in the raid buff's category. Alone, the cast adds the
-// row's stamina for the row's mana; Arcane Intellect lifts the priest's mana pool above the cost. With the raid buff up, the cast is turned away, and the priest's
-// copy, put up anyway as another priest's cast would, adds nothing.
+// The priest's own Prayer of Fortitude bids in the raid buff's category. Arcane Intellect lifts the
+// priest's mana pool above the cast's cost. With the raid buff up, the cast is turned away, and the
+// priest's copy, put up anyway as another priest's cast would, adds nothing.
 func TestPrayerOfFortitudeCountsOnceWithTheRaidBuff(t *testing.T) {
 	rank := spellData.PrayerOfFortitude.Highest()
 	rowStamina := rank.EffectN(1).BaseValue()
@@ -155,9 +145,7 @@ func TestPrayerOfFortitudeCountsOnceWithTheRaidBuff(t *testing.T) {
 	})
 }
 
-// Spirit Tap comes with a killing blow or the death of an enemy with the priest's Vampiric Embrace on it, and not
-// with an unafflicted death the raid gets no kill for. An afflicted death always grants it, once; any other killing
-// blow rolls the rank's chance.
+// Spirit Tap comes with a killing blow or the death of an enemy with the priest's Vampiric Embrace on it.
 func TestSpiritTapComesWithAKillingBlowOrAnAfflictedDeath(t *testing.T) {
 	newSim := func(t *testing.T, talents string, points int32) (*core.Simulation, *Priest, *core.Aura) {
 		t.Helper()
@@ -200,7 +188,7 @@ func TestSpiritTapComesWithAKillingBlowOrAnAfflictedDeath(t *testing.T) {
 	}
 
 	t.Run("each death grants once at the full rank", func(t *testing.T) {
-		// Spirit Tap 5/5, where the row's chance is certain, and Vampiric Embrace in the Shadow tree.
+		// Spirit Tap 5/5, where the talent's chance is certain, and Vampiric Embrace in the Shadow tree.
 		sim, priest, buff := newSim(t, "--00500000001", 5)
 		target := sim.Encounter.AllTargets[0]
 		grants := 0
@@ -271,7 +259,7 @@ func TestSpiritTapComesWithAKillingBlowOrAnAfflictedDeath(t *testing.T) {
 	})
 }
 
-// Vampiric Embrace heals each party member the row's share of the priest's Shadow damage, and the priest that
+// Vampiric Embrace heals each party member the spell's share of the priest's Shadow damage, and the priest that
 // share raised by the second effect's percent.
 func TestVampiricEmbraceHealsThePriestMoreThanTheParty(t *testing.T) {
 	priestPlayer := func(name, talents string) *proto.Player {
@@ -330,8 +318,7 @@ func TestVampiricEmbraceHealsThePriestMoreThanTheParty(t *testing.T) {
 	}
 }
 
-// Early Demise reads the health of each Shadow Word: Death's own target: the crit bonus is on for a cast
-// at a target below its threshold and off for one at a target above it.
+// Early Demise reads the health of each Shadow Word: Death's own target.
 func TestEarlyDemiseFollowsTheCastsTarget(t *testing.T) {
 	encounter := core.MakeSingleTargetEncounter(0)
 	encounter.Targets = append(encounter.Targets, core.FreshDefaultTargetConfig())
@@ -384,8 +371,7 @@ func TestEarlyDemiseFollowsTheCastsTarget(t *testing.T) {
 	}
 }
 
-// Starshards' ticks roll their partial resist against the target's whole average resist, where other
-// channels' ticks roll against a tenth of it (EV-0142).
+// Tick partial resists in EV-0142.
 func TestStarshardsTicksMeetTheTargetsFullResistance(t *testing.T) {
 	encounter := core.MakeSingleTargetEncounter(0)
 	encounter.Duration = 3600
@@ -445,8 +431,7 @@ func TestStarshardsTicksMeetTheTargetsFullResistance(t *testing.T) {
 	}
 }
 
-// Penance's heal bolts crit with Revelation's charge up and leave it: every heal of the channel crits and
-// the charge outlasts the channel (EV-0149).
+// Charge use in EV-0149.
 func TestPenanceHealsCritAndLeaveRevelationsCharge(t *testing.T) {
 	encounter := core.MakeSingleTargetEncounter(0)
 	encounter.Duration = 3600

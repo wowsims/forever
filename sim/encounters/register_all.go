@@ -69,7 +69,7 @@ func dynamicAddTarget() *proto.Target {
 		TankIndex: 1,
 
 		Stats: stats.Stats{
-			stats.Armor:       core.CreatureArmorByLevel[level],
+			stats.Armor:       core.CreatureStatsByLevel[level].Armor,
 			stats.AttackPower: 320,
 		}.ToProtoArray(),
 

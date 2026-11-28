@@ -5,8 +5,8 @@ files (`tools/database`, `sim/core/spelldata`). It needs Node 26 (`.nvmrc`) and 
 `docs/installation.md`, and a different Node or Go is the first thing to rule out when a gate fails.
 
 The hunter's, the Balance druid's, the Retribution paladin's and the Protection paladin's rotations, gear sets and sim
-setups are SIML files (`*.siml`), as are the Shadow priest's defaults, gear set and rotation; the other specs, and the
-priest's Smite testing build, keep theirs as JSON until each moves, and the Go suites and the site read either.
+setups are SIML files (`*.siml`), as are the Shadow priest's and the Elemental shaman's defaults, gear sets and rotations
+and the Feral druids' rotations and gear sets; the other specs keep theirs as JSON until each moves, and the Go suites and the site read either.
 `sim/siml/SPEC.md` is the language, and the `wowsims-siml` skill a short guide to it with every action and value, where
 its tools are and how to start its language server. A change to a proto, `proto/apl.proto` most of all, reaches SIML on
 its own; run `make siml` after one, and fix the `.siml` files the check names when a kind or field is taken out or
@@ -34,17 +34,18 @@ copy, and the lockfile records each skill's hash.
 | Skill                         | Use it for                                                                                      |
 | ----------------------------- | ----------------------------------------------------------------------------------------------- |
 | `wowsims-conventions`         | How comments, docs, commits and PR text are written; "game files", not "client"; banned terms   |
-| `wowsims-spells`              | The map: which spell data skill to read, where things live, when the sim and the row disagree   |
+| `wowsims-comments`            | How much of a comment stays: what one may hold, sizes, EV- and R- citation shapes, the proof    |
+| `wowsims-spells`              | The map: which spell data skill to read, where things live, when sim and game files disagree    |
 | `wowsims-spell-store`         | Reading the spell store: ladders, ranks, effects, hand reads and resolvers                      |
-| `wowsims-abilities-auras`     | Building abilities, auras, dots, talents and buffs from their rows                              |
+| `wowsims-abilities-auras`     | Building abilities, auras, dots, talents and buffs from the game files                          |
 | `wowsims-procs`               | Proc triggers: chances, PPM, ICDs, charges, item, enchant and set procs                         |
 | `wowsims-consumables-items`   | Items, enchants and consumables in the database, and the effects registered for them            |
 | `wowsims-db-pipeline`         | Regenerating the store and the database, overrides, hotfixes, a database behind master          |
-| `wowsims-core-mechanics`      | What `sim/core` does around a spell: cast order, spends, scaling, targets, hooks, auras, state  |
+| `wowsims-core-mechanics`      | What `sim/core` does around a spell: cast order, costs, scaling, targets, hooks, auras, state   |
 | `wowsims-apl`                 | Rotations (APL): preset lines, timing, values, why a cast never fires                           |
 | `wowsims-testing`             | Proving Go work: the CI gates, .results files, what a test asserts, runtime proofs              |
 | `wowsims-spec-implementation` | Picking up a `[Spec]` tracking issue and porting a class                                        |
-| `wowsims-review`              | Reviewing a spell change, your own before committing or a pull request, against the rows        |
+| `wowsims-review`              | Reviewing a spell change, your own before committing or a pull request, against the game files  |
 | `wowsims-evidence`            | Recording a log count, an in-game check or an owner ruling: EV- and R- files, what to ask first |
 | `wowsims-ui`                  | The frontend under `ui/`                                                                        |
 | `wowsims-siml`                | SIML rotations, gear sets and setups: syntax, every action and value, CLI, language server      |

@@ -8,7 +8,7 @@ import "time"
 // wave's settings. A player's own cast of one of those debuffs is untouched by the hold.
 
 // Schedules the raid's debuffs on an add entering the fight now, delay ± jitter later, or disables them when apply is
-// off. A plan's add wave calls it for each add at each spawn with the wave's settings.
+// off.
 func (encounter *Encounter) ScheduleAddRaidDebuffs(sim *Simulation, target *Target, apply bool, delay, jitter time.Duration) {
 	if !apply {
 		target.DisableRaidDebuffs(sim)

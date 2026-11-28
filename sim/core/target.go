@@ -42,10 +42,6 @@ func areaTypeSet(areaTypes []proto.AreaType) []proto.AreaType {
 	return set
 }
 
-func (encounter *Encounter) InArea(areaType proto.AreaType) bool {
-	return slices.Contains(encounter.AreaTypes, areaType)
-}
-
 func NewEncounter(options *proto.Encounter) Encounter {
 	options.ExecuteProportion_35 = max(options.ExecuteProportion_35, options.ExecuteProportion_20)
 	totalTargetCount := max(len(options.Targets), 1)
@@ -134,9 +130,14 @@ func (encounter *Encounter) AOECapMultiplier() float64 {
 	return encounter.aoeCapMultiplier
 }
 
-// With no active target the division gives +Inf, which the min keeps at 1.
 func (encounter *Encounter) updateAOECapMultiplier() {
-	encounter.aoeCapMultiplier = min(20/float64(len(encounter.ActiveTargets)), 1)
+	encounter.aoeCapMultiplier = AOECapMultiplierOf(len(encounter.ActiveTargets))
+}
+
+// The share of its damage an uncapped area deals each of the targets it reaches. With no target the
+// division gives +Inf, which the min keeps at 1.
+func AOECapMultiplierOf(targets int) float64 {
+	return min(20/float64(targets), 1)
 }
 
 func (encounter *Encounter) addActiveTarget(target *Target) {
@@ -206,7 +207,7 @@ func NewTarget(options *proto.Target, targetIndex int32) *Target {
 			Index:          targetIndex,
 			Label:          "Target " + strconv.Itoa(int(targetIndex)+1),
 			Level:          options.Level,
-			MobType:        options.MobType,
+			MobType:        targetMobType(options),
 			CreatureFamily: options.CreatureFamily,
 			BleedImmune:    options.BleedImmune,
 			auraTracker:    newAuraTracker(),
@@ -226,13 +227,11 @@ func NewTarget(options *proto.Target, targetIndex int32) *Target {
 	if target.Level == 0 {
 		target.Level = defaultRaidBossLevel
 	}
-	// A raid boss cannot be stunned: a stun explosive comes back immune, its damage included (EV-0088).
+	// Stun immunity in EV-0088.
 	target.StunImmune = target.Level >= defaultRaidBossLevel
 
 	// Default Crit chance for NPCs depends only on their level relative to the level of their
-	// player target. If there is a need to model a custom Crit % for a Target, this can be
-	// accomplished by specifying the extra (or reduced) Crit within the CritRating field of the
-	// proto stats array. Any specified CritRating will be applied as an OFFSET to the default
+	// player target. Any specified CritRating will be applied as an OFFSET to the default
 	// level-based values, rather than as a replacement.
 	target.stats[stats.PhysicalCritPercent] += UnitLevelFloat64(target.Level-CharacterLevel, 5.0, 5.2, 5.4, 5.6)
 	target.addUniversalStatDependencies()
@@ -296,13 +295,16 @@ func (target *Target) Disable(sim *Simulation, expireAuras bool) {
 	target.AutoAttacks.CancelAutoSwing(sim)
 
 	// A channel on the target ends with no further tick, before the expiry below could land one. A ground
-	// channel lives on its caster and runs on.
-	for _, unit := range sim.Raid.AllUnits {
-		if channel := unit.ChanneledDot; channel != nil && channel.Unit == &target.Unit {
-			channel.stopTicking(sim)
-			channel.Deactivate(sim)
+	// channel lives on its caster and runs on. While the sim resets, the raid still holds the last
+	// iteration's state: the target only starts the iteration disabled, and the pull moves the raid off it.
+	if !sim.isResetting {
+		for _, unit := range sim.Raid.AllUnits {
+			if channel := unit.ChanneledDot; channel != nil && channel.Unit == &target.Unit {
+				channel.stopTicking(sim)
+				channel.Deactivate(sim)
+			}
+			unit.energyBar.dropComboPointsOn(sim, &target.Unit)
 		}
-		unit.energyBar.dropComboPointsOn(sim, &target.Unit)
 	}
 
 	target.enabled = false
@@ -460,8 +462,7 @@ type AttackTable struct {
 	Ranged AttackTableHand
 
 	// Raised only by A_MOD_CRIT_PERCENT_VERSUS effects. The game files state one only on Humanoid Slaying
-	// 19151, which no class learns. A_MOD_DAMAGE_DONE_VERSUS effects, Beast Slaying 20557 among them, raise
-	// damage alone.
+	// 19151, which no class learns. A_MOD_DAMAGE_DONE_VERSUS effects raise damage alone.
 	CritMultiplier float64
 
 	DamageDealtMultiplier       float64 // attacker buff, applied in applyAttackerModifiers()
@@ -476,7 +477,7 @@ type AttackTable struct {
 	// If set, the damage taken multiplier is multiplied by the callbacks result.
 	DamageDoneByCasterMultiplier DynamicDamageDoneByCaster
 
-	MobTypeBonusStats map[proto.MobType]stats.Stats // Bonus stats against mobs of the current type.
+	VersusStats stats.Stats // The attacker's stats against the defender's mob type.
 
 	// When you need more then 1 active, default to using the above one
 	// Used with EnableDamageDoneByCaster/DisableDamageDoneByCaster
@@ -486,6 +487,8 @@ type AttackTable struct {
 	// DamageDoneByCasterExtraMultiplier is.
 	// Used with EnableCritChanceByCaster/DisableCritChanceByCaster
 	CritChanceByCasterBonus []DynamicCritChanceByCaster
+
+	versusCritChances []*versusCritChance // The sources of BonusCritPercent the defender's mob type or family grants, for the combat log.
 }
 
 func NewAttackTable(attacker *Unit, defender *Unit) *AttackTable {
@@ -498,8 +501,6 @@ func NewAttackTable(attacker *Unit, defender *Unit) *AttackTable {
 		DamageTakenMultiplier:       1,
 		RangedDamageTakenMultiplier: 1,
 		HealingDealtMultiplier:      1,
-
-		MobTypeBonusStats: make(map[proto.MobType]stats.Stats),
 	}
 
 	if defender.Type == EnemyUnit {
@@ -566,8 +567,7 @@ func newAttackTableHand(attacker *Unit, defender *Unit, weapon *Item, slot proto
 	// Parry, glance chance and crit suppression count skill only up to the level-based maximum.
 	baseSkillDiff := float64(levelDiff*5) - min(bonus, 0)
 	// The spell table's level difference, capped at +3, less skill above the level-based maximum / 5,
-	// truncated toward zero, so 5 points of skill short of the maximum count as one more target level and
-	// 5 above it as one less.
+	// truncated toward zero.
 	skillLevelDiff := int32(float64(levelDiff) - bonus/5)
 
 	hand := AttackTableHand{

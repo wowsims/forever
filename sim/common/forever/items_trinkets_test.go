@@ -3,8 +3,10 @@
 package forever_test
 
 import (
+	"fmt"
 	"math"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -56,11 +58,9 @@ func trinketWarriorFacing(t *testing.T, trinketID int32, mainHand int32, neck in
 	return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
 }
 
-// Seal of the Dawn 13209 and Rune of the Dawn 19812 state their bonus against Undead as item stats 128 and
-// 136, at the value their equip spells 23930 and 24198 state. Counterattack Lodestone 18537 and Royal Seal
-// of Eldre'Thalas 18467 fold equip spells 1318938 and 1318479 into their stats, the bonus against Mechanical
-// and Demon targets with them. The sim adds each bonus to the attack table of a target of that mob type
-// alone.
+// Seal of the Dawn 13209, Rune of the Dawn 19812, Counterattack Lodestone 18537 and Royal Seal of
+// Eldre'Thalas 18467 fold their equip spells' bonus against a mob type into their stats, and the sim adds
+// each bonus once, to the attack table of a target of that mob type alone.
 func TestTrinketsGrantTheirBonusAgainstTheirMobTypeAlone(t *testing.T) {
 	seal, rune := spelldata.MustFind(23930), spelldata.MustFind(24198)
 	lodestone, royalSeal := spelldata.MustFind(1318938), spelldata.MustFind(1318479)
@@ -166,7 +166,7 @@ func useTrinket(t *testing.T, sim *core.Simulation, character *core.Character, i
 }
 
 // Uses the item, checking it against the cooldown, category and category cooldown its db entry's
-// on-use effect states; a category with no cooldown of its own runs for the effect's duration.
+// on-use effect states.
 func useTrinketAsEntryStates(t *testing.T, sim *core.Simulation, character *core.Character, itemID int32, cdType core.CooldownType) *core.Spell {
 	t.Helper()
 	for _, effect := range core.GetItemByID(itemID).ItemEffects {
@@ -188,9 +188,8 @@ func useTrinketAsEntryStates(t *testing.T, sim *core.Simulation, character *core
 	return nil
 }
 
-// Aegis of Preservation 19345's on-use 23780 grants its armor and, while it runs, heals the wearer
-// 23781's amount on each melee or ranged hit taken, read from the generated stat on-use: nothing on a
-// spell hit, and nothing once the 20 s buff has run out.
+// Aegis of Preservation 19345's on-use 23780, while it runs, heals the wearer 23781's amount on each
+// melee or ranged hit taken, read from the generated stat on-use.
 func TestAegisOfPreservationHealsOnHitsTakenWhileItRuns(t *testing.T) {
 	sim, character := itemWearer(t, proto.Class_ClassPriest, proto.ItemSlot_ItemSlotTrinket1, 19345)
 	character.RemoveHealth(sim, character.MaxHealth()/2)
@@ -230,7 +229,7 @@ func meleeSwing(unit *core.Unit) *core.Spell {
 	return &core.Spell{ProcMask: core.ProcMaskMeleeMHAuto, SpellSchool: core.SpellSchoolPhysical, Unit: unit}
 }
 
-// The damage shield spell a row registers on the character, and the amount the row deals per hit.
+// The damage shield spell a spell registers on the character, and the amount the spell deals per hit.
 func damageShield(t *testing.T, character *core.Character, rowID int32) (*core.Spell, float64) {
 	t.Helper()
 	var amount float64
@@ -283,14 +282,33 @@ func dodgeSwing(t *testing.T, sim *core.Simulation, character *core.Character, a
 	stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
 }
 
+// The tag body of a damage line, the text after " [Versus ", or "" when the line carries none.
+func versusTag(line string) string {
+	_, tag, _ := strings.Cut(line, " [Versus ")
+	return tag
+}
+
+// The damage lines the sim logs while the hits run.
+func damageLines(sim *core.Simulation, hits func()) []string {
+	var lines []string
+	sim.Log = func(message string, vals ...any) {
+		if line := fmt.Sprintf(message, vals...); strings.Contains(line, "(Threat: ") {
+			lines = append(lines, line)
+		}
+	}
+	hits()
+	sim.Log = nil
+	return lines
+}
+
 func dealHit(t *testing.T, sim *core.Simulation, character *core.Character, spell *core.Spell) {
 	t.Helper()
 	character.OnSpellHitDealt(sim, spell, &core.SpellResult{Target: character.CurrentTarget, Outcome: core.OutcomeHit, Damage: 100})
 	stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
 }
 
-// The buff the item's use put up, checked to carry all of at least 2 stacks or charges for the row's
-// duration: a Zandalarian trinket's or the Petrified Scarab's countdown, Vigilance Charm's charges.
+// The buff the item's use put up, checked to carry all of at least 2 stacks or charges for the spell's
+// duration.
 func countdownBuff(t *testing.T, character *core.Character, spellID int32) (*core.Aura, int32) {
 	t.Helper()
 	buff := character.GetAuraByID(core.ActionID{SpellID: spellID})
@@ -330,10 +348,9 @@ func fullAmounts(character *core.Character, before stats.Stats, of ...stats.Stat
 	return full
 }
 
-// Chained Essence of Eranikus 10455 puts 1300240 on every enemy at its use, on the cooldowns its
-// entry states. Each enemy takes the periodic's amount every period, whatever the wearer's spell
-// power, one tick fewer than 12766's duration holds periods, and a Troll takes the row's factor on
-// every tick.
+// Chained Essence of Eranikus 10455 puts 1300240 on every enemy at its use. Each enemy takes the
+// periodic's amount whatever the wearer's spell power, one tick fewer than 12766's duration holds
+// periods, and a Troll takes the spell's factor on every tick.
 func TestChainedEssenceOfEranikusTicksOnEveryEnemy(t *testing.T) {
 	sim, character := itemWearerAgainst(t, proto.Class_ClassPriest, equipping(proto.ItemSlot_ItemSlotTrinket1, &proto.ItemSpec{Id: 10455}),
 		&proto.Target{Name: "target", Level: 60},
@@ -378,7 +395,7 @@ func TestChainedEssenceOfEranikusTicksOnEveryEnemy(t *testing.T) {
 }
 
 // The cloud of 10455 puts 1300240 on every enemy however poor the wearer's spell hit, and each tick
-// rolls its own hit, so a wearer who cannot hit misses every tick.
+// rolls its own hit.
 func TestChainedEssenceOfEranikusLandsAndItsTicksRollHit(t *testing.T) {
 	sim, character := itemWearerAgainst(t, proto.Class_ClassPriest, equipping(proto.ItemSlot_ItemSlotTrinket1, &proto.ItemSpec{Id: 10455}),
 		&proto.Target{Name: "target", Level: 63})
@@ -399,8 +416,7 @@ func TestChainedEssenceOfEranikusLandsAndItsTicksRollHit(t *testing.T) {
 	}
 }
 
-// Lifegiving Gem 19341 raises maximum health by a share of it for the buff's duration and heals for
-// the same amount, on the cooldown its entry states. A larger maximum gets the same share. When the
+// Lifegiving Gem 19341 raises maximum health by a share of it and heals for the same amount. When the
 // raise fades, health below the lower maximum stays, health above it drops to it, and neither counts
 // as damage taken.
 func TestLifegivingGemRaisesMaximumHealthByAShare(t *testing.T) {
@@ -488,7 +504,7 @@ func TestZandalarianHeroBadgeLosesArmorPerHitTaken(t *testing.T) {
 }
 
 // Zandalarian Hero Medallion 19949 adds melee and ranged damage on 24661's stacks, one stack's share
-// less for each hit dealt, on the shared cooldown its entry states.
+// less for each hit dealt.
 func TestZandalarianHeroMedallionLosesDamagePerHit(t *testing.T) {
 	sim, character := trinketWarrior(t, 19949)
 	before := character.GetStats()
@@ -532,7 +548,7 @@ func TestZandalarianHeroCharmLosesPowerPerSpellCast(t *testing.T) {
 	expectCountdown(t, "after a melee cast", character, before, full, stacks, 1)
 }
 
-// Petrified Scarab 21685 adds to every resistance on 26463's stacks for the row's duration, one
+// Petrified Scarab 21685 adds to every resistance on 26463's stacks for the spell's duration, one
 // stack's share less for each hostile spell that lands; a melee hit taken does not count.
 func TestPetrifiedScarabLosesResistancePerSpellTaken(t *testing.T) {
 	sim, character := trinketWarrior(t, 21685)
@@ -556,14 +572,19 @@ func TestPetrifiedScarabLosesResistancePerSpellTaken(t *testing.T) {
 }
 
 // Everlook Delivery Bot 274760 marks the target with 1295271; once as many spells or attacks as the
-// mark's first two effects bound have landed on it, 1295633 deals its row's Fire to it and the mark
-// is gone.
+// mark's first two effects bound have landed on it, 1295633 deals its Fire to it. In a Snowy
+// area both bounds are halved.
 func TestEverlookDeliveryBotDeliversAfterItsCount(t *testing.T) {
-	sim, character := trinketWarrior(t, 274760)
+	t.Run("anywhere", func(t *testing.T) { checkEverlookDelivery(t, 1) })
+	t.Run("Snowy", func(t *testing.T) { checkEverlookDelivery(t, 2, proto.AreaType_AreaTypeSnowy) })
+}
+
+func checkEverlookDelivery(t *testing.T, divisor int, areas ...proto.AreaType) {
+	sim, character := trinketWarriorFacing(t, 274760, 0, 0, proto.MobType_MobTypeUnknown, areas...)
 	character.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100, stats.SpellCritPercent: -character.GetStat(stats.SpellCritPercent)})
 	target := character.CurrentTarget
 	markRow := spelldata.MustFind(1295271)
-	fewest, most := int(markRow.EffectN(1).BaseValue()), int(markRow.EffectN(2).BaseValue())
+	fewest, most := int(markRow.EffectN(1).BaseValue())/divisor, int(markRow.EffectN(2).BaseValue())/divisor
 	if fewest < 1 || most < fewest {
 		t.Fatalf("1295271 bounds the count by %d and %d", fewest, most)
 	}
@@ -594,8 +615,7 @@ func TestEverlookDeliveryBotDeliversAfterItsCount(t *testing.T) {
 }
 
 // Darkmoon Card: Heroism 19287's 23689 procs on the wearer's melee hits, and not on its spells, at the
-// procs per minute of the item's entry: the chance on a swing scales with the weapon's speed. It heals
-// the wearer through 23682 for that row's roll.
+// procs per minute of the item's entry, twice that in Strongholds and Cities.
 func TestDarkmoonCardHeroismHealsOnMeleeHits(t *testing.T) {
 	procOf := func(character *core.Character) *core.Aura {
 		t.Helper()
@@ -620,6 +640,10 @@ func TestDarkmoonCardHeroismHealsOnMeleeHits(t *testing.T) {
 	if !statNear(armedChance/armedSpeed, chance/speed) {
 		t.Errorf("the chance is %v on a %v s swing and %v on a %v s one, want it in proportion to the speed", chance, speed, armedChance, armedSpeed)
 	}
+	citySim, inCity := trinketWarriorFacing(t, 19287, 0, 0, proto.MobType_MobTypeUnknown, proto.AreaType_AreaTypeStrongholdsCities)
+	if cityChance := procOf(inCity).Dpm.Chance(core.ProcMaskMeleeMHAuto, citySim); !statNear(cityChance, 2*chance) {
+		t.Errorf("the chance in Strongholds and Cities is %v, want twice the %v elsewhere", cityChance, chance)
+	}
 
 	heal := character.GetSpell(core.ActionID{SpellID: 23682})
 	if heal == nil {
@@ -642,10 +666,9 @@ func TestDarkmoonCardHeroismHealsOnMeleeHits(t *testing.T) {
 	}
 }
 
-// Highborne Research Tablet 260205's 1318159 rolls its row's procs per minute on the main hand's
-// speed for a landed main-hand hit that deals damage, and casts 1265634 on the target. A ranged
-// special with no ranged weapon behind it rolls on the main hand's speed too, Thunder Clap excepted,
-// which never rolls it. A hit that deals none (an application) never rolls.
+// Highborne Research Tablet 260205's 1318159 rolls its spell's procs per minute on the main hand's
+// speed for a landed main-hand hit that deals damage. A ranged special with no ranged weapon behind
+// it rolls on the main hand's speed too, Thunder Clap excepted, which never rolls it.
 func TestHighborneResearchTabletProcsOnLandedDamagingHits(t *testing.T) {
 	sim, character := trinketWarriorWielding(t, 260205, 810, 0)
 	proc := character.GetAura("Highborne Research Tablet")
@@ -690,7 +713,7 @@ func TestHighborneResearchTabletProcsOnLandedDamagingHits(t *testing.T) {
 	}
 }
 
-// Highborne Research Tablet 260205 prices an instant spell hit at its row's procs per minute on 1.5 s,
+// Highborne Research Tablet 260205 prices an instant spell hit at its spell's procs per minute on 1.5 s,
 // whatever the weapon in the main hand, for a caster who never swings and for a warrior who does.
 func TestHighborneResearchTabletPricesSpellsOnCastTime(t *testing.T) {
 	const slow, fast = 810, 776
@@ -729,8 +752,7 @@ func TestHighborneResearchTabletPricesSpellsOnCastTime(t *testing.T) {
 	}
 }
 
-// The missile caster stand-in's spell: a missile with a 1 s flight whose cast time each cast takes
-// from missileCastTime.
+// The missile caster stand-in's spell.
 const missileSpellID = 133
 
 var missileCastTime time.Duration
@@ -761,8 +783,8 @@ func init() {
 }
 
 // Highborne Research Tablet 260205 prices a spell hit on the cast time of the cast that dealt it, 1.5 s
-// at least: an instant's missile at 1.5 s, a 3 s cast's at 3 s, and a 3 s cast's still in flight when an
-// instant recast of the spell starts at 3 s too.
+// at least: a 3 s cast's at 3 s, and a 3 s cast's still in flight when an instant recast of the spell
+// starts at 3 s too.
 func TestHighborneResearchTabletPricesSpellHitsOnTheirCast(t *testing.T) {
 	for _, tc := range []struct {
 		name           string
@@ -833,9 +855,9 @@ func tabletMissileCaster(seed int64) (*core.Simulation, *core.Character) {
 	return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
 }
 
-// Scented Runewood Brooch 269741's 1318323 rolls its row's procs per minute on the main hand's speed
+// Scented Runewood Brooch 269741's 1318323 rolls its spell's procs per minute on the main hand's speed
 // for a landed main-hand swing and a landed spell hit alike, and casts 1318324 on the target, but only
-// when the target is a Furbolg. A hit on any other target never casts it.
+// when the target is a Furbolg. The combat log names the item on the damage.
 func TestScentedRunewoodBroochProcsOnlyAgainstFurbolg(t *testing.T) {
 	sim, character := trinketWarriorWielding(t, 269741, 810, 0)
 	proc := character.GetAura("Scented Runewood Brooch")
@@ -874,9 +896,12 @@ func TestScentedRunewoodBroochProcsOnlyAgainstFurbolg(t *testing.T) {
 	}
 
 	enemy.CreatureFamily = proto.CreatureFamily_CreatureFamilyFurbolg
-	dealHit(t, sim, character, meleeSwing(&character.Unit))
+	lines := damageLines(sim, func() { dealHit(t, sim, character, meleeSwing(&character.Unit)) })
 	if got := casts(); got != 1 {
 		t.Errorf("a swing on a Furbolg cast it %d times, want once", got)
+	}
+	if want := ") [Versus Unknown (Furbolg): {ItemID: 269741} proc only]"; len(lines) != 1 || !strings.HasSuffix(lines[0], want) {
+		t.Errorf("the swing on a Furbolg logs %q, want one damage line ending with %q", lines, want)
 	}
 	dealHit(t, sim, character, fireSpell(&character.Unit))
 	if got := casts(); got != 2 {
@@ -884,9 +909,8 @@ func TestScentedRunewoodBroochProcsOnlyAgainstFurbolg(t *testing.T) {
 	}
 }
 
-// Scented Runewood Brooch 269741 rolls its row's procs per minute on a caster's spell hits at the
-// main-hand weapon's speed though the caster never swings it, and a spell hit casts 1318324 only on
-// a Furbolg.
+// Scented Runewood Brooch 269741 rolls its spell's procs per minute on a caster's spell hits at the
+// main-hand weapon's speed though the caster never swings it.
 func TestScentedRunewoodBroochProcsOnACastersSpellsOnTheMainHandsSpeed(t *testing.T) {
 	const slow, fast = 810, 776
 	if core.GetItemByID(slow).SwingSpeed == core.GetItemByID(fast).SwingSpeed {
@@ -925,8 +949,7 @@ func TestScentedRunewoodBroochProcsOnACastersSpellsOnTheMainHandsSpeed(t *testin
 }
 
 // Dormant Heart of the Mountain 249473's 1249118 answers a heal of any rank of Greater Heal, Healing
-// Touch, Healing Wave or Holy Light with 1249119: the row's healing and spell damage for its
-// duration. Another heal, such as Flash of Light, does not.
+// Touch, Healing Wave or Holy Light with 1249119. Another heal, such as Flash of Light, does not.
 func TestDormantHeartOfTheMountainAnswersTheFourHeals(t *testing.T) {
 	sim, character := itemWearer(t, proto.Class_ClassPaladin, proto.ItemSlot_ItemSlotTrinket1, 249473)
 	buff := character.GetAuraByID(core.ActionID{SpellID: 1249119})
@@ -973,7 +996,7 @@ func TestDormantHeartOfTheMountainAnswersTheFourHeals(t *testing.T) {
 }
 
 // Vigilance Charm 18370's Vigilant 1302264 goes up with its dodge and its charges, and each attack the
-// wearer dodges spends one: a landed hit taken spends none, and the last dodge takes the buff down.
+// wearer dodges uses one.
 func TestVigilanceCharmSpendsAChargePerDodge(t *testing.T) {
 	sim, character := trinketWarrior(t, 18370)
 	before := character.GetStats()
@@ -1014,10 +1037,8 @@ func editSpellRow(t *testing.T, id int32, edit func(*spelldata.Spell)) *spelldat
 	return row
 }
 
-// A warrior wearing the extra attack item, the trinket in the first trinket slot and any other item
-// in the main hand, who swings only when the test deals a hit. The returned func counts the procs of
-// the extra attack the row's first effect grants: the extra attacks swung over the extra attacks
-// one proc swings.
+// A warrior wearing the extra attack item, who swings only when the test deals a hit. The returned
+// func counts the procs of the extra attack the spell's first effect grants.
 func extraAttackWearer(t *testing.T, itemID int32, rowID int32) (*core.Simulation, *core.Character, func() int32) {
 	t.Helper()
 	var sim *core.Simulation
@@ -1038,11 +1059,9 @@ func extraAttackWearer(t *testing.T, itemID int32, rowID int32) (*core.Simulatio
 	return sim, character, func() int32 { return extraAttack.SpellMetrics[enemy.UnitIndex].Casts / perProc }
 }
 
-// Checks registerExtraAttackVersus's rule for an item: on a target of the family it rolls the row's
+// Checks registerExtraAttackVersus's rule for an item: on a target of the family it rolls the spell's
 // column, on any other target the column divided by the factor, and states that chance against its
-// current target. Each case counts the procs of many
-// landed melee hits, within five standard deviations of the count. The row rests no cooldown, so every
-// hit rolls.
+// current target.
 func expectExtraAttackVersus(t *testing.T, itemID int32, name string, rowID int32, family proto.CreatureFamily) {
 	t.Helper()
 	row := editSpellRow(t, rowID, func(s *spelldata.Spell) { s.ICDMs = 0 })
@@ -1076,6 +1095,17 @@ func expectExtraAttackVersus(t *testing.T, itemID int32, name string, rowID int3
 			if spread := 5 * math.Sqrt(hits*target.want*(1-target.want)); math.Abs(float64(procs())-hits*target.want) > spread {
 				t.Errorf("%d of %d landed melee hits procced it, want %v within %v", procs(), hits, hits*target.want, spread)
 			}
+
+			granted := spelldata.MustFind(rowID).EffectN(1).Trigger()
+			extraAttack := character.GetSpell(core.ActionID{OtherID: proto.OtherAction_OtherActionAttack, Tag: granted.ID})
+			lines := damageLines(sim, func() { extraAttack.CalcAndDealDamage(sim, enemy, 100, extraAttack.OutcomeAlwaysHit) })
+			wantTag := ""
+			if target.family == family {
+				wantTag = fmt.Sprintf("%s (%s): {ItemID: %d} x%v proc chance]", strings.TrimPrefix(enemy.MobType.String(), "MobType"), strings.TrimPrefix(family.String(), "CreatureFamily"), itemID, factor)
+			}
+			if len(lines) != 1 || versusTag(lines[0]) != wantTag {
+				t.Errorf("%d's swing on a %v logs %q, want one line tagged %q", itemID, target.family, lines, wantTag)
+			}
 		})
 	}
 }
@@ -1086,8 +1116,54 @@ func TestHandOfJusticeIsLikelierAgainstDwarves(t *testing.T) {
 	expectExtraAttackVersus(t, 11815, "Hand of Justice", 15600, proto.CreatureFamily_CreatureFamilyDwarf)
 }
 
+// Blackhand's Breadth 13965 marks the target with 1318944's crit chance for the wearer's hits on it,
+// doubled on an Orc or an Ogre, where the combat log names the item for all of it. The wearer's stats
+// sheet lists the doubling against both families.
+func TestBlackhandsBreadthDoublesItsMarkOnOrcsAndOgres(t *testing.T) {
+	_, wearer := trinketWarriorFacing(t, 13965, 810, 0, proto.MobType_MobTypeHumanoid)
+	playerStats := &proto.PlayerStats{}
+	wearer.FillPlayerStats(playerStats)
+	if sheet := playerStats.VersusEffects; len(sheet) != 1 || core.ProtoToActionID(sheet[0].Source) != (core.ActionID{ItemID: 13965}) ||
+		sheet[0].ItemId != 13965 || sheet[0].Kind != proto.VersusEffectKind_VersusEffectKindCritChance ||
+		sheet[0].Multiplier != 2 || !slices.Equal(sheet[0].CreatureFamilies, []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyOrc, proto.CreatureFamily_CreatureFamilyOgre}) {
+		t.Errorf("the stats sheet lists %v, want the crit chance doubled against Orcs and Ogres", sheet)
+	}
+
+	crit := spelldata.MustFind(1318944).EffectN(1).BaseValue()
+	if crit <= 0 {
+		t.Fatal("1318944 states no crit chance")
+	}
+	for _, c := range []struct {
+		family proto.CreatureFamily
+		want   float64
+		tag    string
+	}{
+		{proto.CreatureFamily_CreatureFamilyOrc, 2 * crit, fmt.Sprintf("Humanoid (Orc): {ItemID: 13965} +%v%% crit chance]", 2*crit)},
+		{proto.CreatureFamily_CreatureFamilyOgre, 2 * crit, fmt.Sprintf("Humanoid (Ogre): {ItemID: 13965} +%v%% crit chance]", 2*crit)},
+		{proto.CreatureFamily_CreatureFamilyDwarf, crit, ""},
+	} {
+		sim, character := trinketWarriorFacing(t, 13965, 810, 0, proto.MobType_MobTypeHumanoid)
+		enemy := character.CurrentTarget
+		enemy.CreatureFamily = c.family
+		table := character.AttackTables[enemy.UnitIndex]
+		before := table.BonusCritPercent
+		if use := character.GetSpell(core.ActionID{ItemID: 13965}); use == nil || !use.Cast(sim, enemy) {
+			t.Fatal("13965 could not be used")
+		}
+		if got := table.BonusCritPercent - before; got != c.want {
+			t.Errorf("the mark on a %v adds %v%% crit, want %v", c.family, got, c.want)
+		}
+
+		mainHand := character.AutoAttacks.MHAuto()
+		lines := damageLines(sim, func() { mainHand.CalcAndDealDamage(sim, enemy, 100, mainHand.OutcomeAlwaysHit) })
+		if len(lines) != 1 || versusTag(lines[0]) != c.tag {
+			t.Errorf("a swing on a marked %v logs %q, want one line tagged %q", c.family, lines, c.tag)
+		}
+	}
+}
+
 // Hand of Justice 11815 grants nothing on a landed melee hit inside 15600's cooldown after a proc, and
-// rolls again once the cooldown ends. The row copy procs on every hit.
+// rolls again once the cooldown ends.
 func TestHandOfJusticeRestsForItsRowsCooldown(t *testing.T) {
 	editSpellRow(t, 15600, func(s *spelldata.Spell) {
 		s.ProcChance, s.ProcChanceSource = 100, spelldata.ProcChanceColumn
@@ -1117,9 +1193,9 @@ func TestHandOfJusticeRestsForItsRowsCooldown(t *testing.T) {
 	}
 }
 
-// Mark of the Chosen 17774 puts up 21970 for its row's duration on a melee, ranged or harmful spell
+// Mark of the Chosen 17774 puts up 21970 for its spell's duration on a melee, ranged or harmful spell
 // hit taken, and a heal taken never does. After a proc of any kind every hit rests for 21969's
-// cooldown, which outlasts the buff. The row copy procs on every hit.
+// cooldown.
 func TestMarkOfTheChosenProcsOnHitsTakenAndRests(t *testing.T) {
 	editSpellRow(t, 21969, func(s *spelldata.Spell) {
 		s.ProcChance, s.ProcChanceSource = 100, spelldata.ProcChanceColumn
@@ -1185,9 +1261,7 @@ func TestMarkOfTheChosenProcsOnHitsTakenAndRests(t *testing.T) {
 }
 
 // The Lion Horn of Stormwind 14557 rolls half of 20847's column on a melee hit taken, and the whole
-// column when the encounter is in Strongholds and Cities. Each case counts the procs of many hits
-// taken, within four standard deviations of the count. The row copy rests no cooldown, so every hit
-// rolls.
+// column when the encounter is in Strongholds and Cities.
 func TestLionHornOfStormwindDoublesItsChanceInStrongholdsAndCities(t *testing.T) {
 	row := editSpellRow(t, 20847, func(s *spelldata.Spell) { s.ICDMs = 0 })
 	column := row.StatedChance()
@@ -1227,9 +1301,87 @@ func TestLionHornOfStormwindDoublesItsChanceInStrongholdsAndCities(t *testing.T)
 	}
 }
 
-// Draconic Infused Emblem 22268's 1318931 rolls its row's chance on every landed harmful spell hit,
-// one that deals no damage too, and on nothing else: a cast with no hit, a miss, a damage over time
-// tick and a spell fired as a proc never roll.
+// Each area effect lists its factor under its source on the stats sheet, in an encounter in none of its
+// areas as in one of them: the item, or the spell of a set bonus.
+func TestAreaFactorsListUnderTheirSourceOnTheSheet(t *testing.T) {
+	const (
+		heroism, everlook, lionHorn, uthers, secondWind, banana = 19287, 274760, 14557, 11302, 11819, 270226
+		kroldok, violet, defias, rotmender                      = 1324298, 1324318, 1324684, 1321560
+	)
+	cities := []proto.AreaType{proto.AreaType_AreaTypeStrongholdsCities}
+	forest := []proto.AreaType{proto.AreaType_AreaTypeForestGrassland}
+	trinket := func(id int32) *proto.EquipmentSpec {
+		return equipping(proto.ItemSlot_ItemSlotTrinket1, &proto.ItemSpec{Id: id})
+	}
+	kroldokRow, violetRow, defiasRow := spelldata.MustFind(1324296), spelldata.MustFind(1324315), spelldata.MustFind(1324683)
+	secondWindRow, bananaRow, siphonRow := spelldata.MustFind(15604), spelldata.MustFind(1287571), spelldata.MustFind(1321558)
+	secondEffect := func(row *spelldata.Spell) float64 { return row.EffectN(2).BaseValue() / row.EffectN(1).BaseValue() }
+	// The value is the factor, or a flat heal's amount.
+	type entry struct {
+		source core.ActionID
+		kind   proto.VersusEffectKind
+		value  float64
+		areas  []proto.AreaType
+	}
+	procChance, effect := proto.VersusEffectKind_VersusEffectKindProcChance, proto.VersusEffectKind_VersusEffectKindEffect
+	for _, tc := range []struct {
+		name      string
+		class     proto.Class
+		equipment *proto.EquipmentSpec
+		want      []entry
+	}{
+		{"Darkmoon Card: Heroism", proto.Class_ClassWarrior, trinket(heroism), []entry{{core.ActionID{ItemID: heroism}, procChance, 2, cities}}},
+		{"Everlook Delivery Bot", proto.Class_ClassWarrior, trinket(everlook),
+			[]entry{{core.ActionID{ItemID: everlook}, proto.VersusEffectKind_VersusEffectKindHitsNeeded, 2, []proto.AreaType{proto.AreaType_AreaTypeSnowy}}}},
+		{"The Lion Horn of Stormwind", proto.Class_ClassWarrior, trinket(lionHorn), []entry{{core.ActionID{ItemID: lionHorn}, procChance, 2, cities}}},
+		{"Uther's Strength", proto.Class_ClassWarrior, trinket(uthers),
+			[]entry{{core.ActionID{ItemID: uthers}, procChance, 2, []proto.AreaType{proto.AreaType_AreaTypeWasteland, proto.AreaType_AreaTypeHaunted}}}},
+		{"Second Wind", proto.Class_ClassPaladin, trinket(secondWind),
+			[]entry{{core.ActionID{ItemID: secondWind}, proto.VersusEffectKind_VersusEffectKindRestore, float64(secondWindRow.AreaMultiplier),
+				[]proto.AreaType{proto.AreaType_AreaTypeMountainous}}}},
+		{"Golden Banana", proto.Class_ClassWarrior, trinket(banana), []entry{
+			{core.ActionID{ItemID: banana}, effect, float64(bananaRow.AreaMultiplier), forest},
+			{core.ActionID{ItemID: banana}, proto.VersusEffectKind_VersusEffectKindDuration, float64(bananaRow.AreaDurationMultiplier), forest},
+		}},
+		{"Krol'dok Battlegear", proto.Class_ClassWarrior, setPieces(kroldokPieces(4)),
+			[]entry{{core.ActionID{SpellID: kroldok}, proto.VersusEffectKind_VersusEffectKindFlatHeal, kroldokRow.EffectN(2).BasePoints, cities}}},
+		{"Violet Sorcerer's Vestments", proto.Class_ClassPaladin, setPieces(violetFour()), []entry{{core.ActionID{SpellID: violet}, effect, secondEffect(violetRow), cities}}},
+		{"Defias Enforcer's Garb", proto.Class_ClassWarrior, setPieces(map[proto.ItemSlot]int32{
+			proto.ItemSlot_ItemSlotHead: 287019, proto.ItemSlot_ItemSlotShoulder: 276741, proto.ItemSlot_ItemSlotChest: 287020,
+			proto.ItemSlot_ItemSlotLegs: 276746, proto.ItemSlot_ItemSlotFeet: 287021,
+		}), []entry{{core.ActionID{SpellID: defias}, effect, secondEffect(defiasRow), []proto.AreaType{proto.AreaType_AreaTypeSwamp}}}},
+		{"Rotmender's Raiment", proto.Class_ClassPaladin, setPieces(map[proto.ItemSlot]int32{
+			proto.ItemSlot_ItemSlotChest: 286978, proto.ItemSlot_ItemSlotHands: 286979, proto.ItemSlot_ItemSlotWaist: 286980,
+			proto.ItemSlot_ItemSlotLegs: 271207,
+		}), []entry{{core.ActionID{SpellID: rotmender}, proto.VersusEffectKind_VersusEffectKindRestore, float64(siphonRow.AreaMultiplier),
+			[]proto.AreaType{proto.AreaType_AreaTypeWasteland, proto.AreaType_AreaTypeHaunted}}}},
+	} {
+		for _, areas := range [][]proto.AreaType{nil, tc.want[0].areas[:1]} {
+			_, character := itemWearerIn(t, tc.class, tc.equipment, areas...)
+			playerStats := &proto.PlayerStats{}
+			character.FillPlayerStats(playerStats)
+			var got []entry
+			for _, sheet := range playerStats.VersusEffects {
+				if len(sheet.AreaTypes) > 0 {
+					value := sheet.Multiplier
+					if sheet.Kind == proto.VersusEffectKind_VersusEffectKindFlatHeal {
+						value = sheet.Amount
+					}
+					got = append(got, entry{core.ProtoToActionID(sheet.Source), sheet.Kind, value, sheet.AreaTypes})
+				}
+			}
+			if !slices.EqualFunc(got, tc.want, func(a, b entry) bool {
+				return a.source == b.source && a.kind == b.kind && a.value == b.value && slices.Equal(a.areas, b.areas)
+			}) {
+				t.Errorf("%s in %v: the stats sheet lists %v, want %v", tc.name, areas, got, tc.want)
+			}
+		}
+	}
+}
+
+// Draconic Infused Emblem 22268's 1318931 rolls the spell's chance on every landed harmful spell hit,
+// one that deals no damage and a magic spell with no proc mask, as a curse is, too, and on nothing
+// else.
 func TestDraconicInfusedEmblemRollsOnLandedSpellHits(t *testing.T) {
 	const hurricaneTick, flamestrikeTick = 1278759, 1279990
 	if !spelldata.MustFind(hurricaneTick).IsAProc() || spelldata.MustFind(flamestrikeTick).IsAProc() {
@@ -1284,6 +1436,13 @@ func TestDraconicInfusedEmblemRollsOnLandedSpellHits(t *testing.T) {
 		{"landed hit with no damage", 1, func(sim *core.Simulation, character *core.Character, spell *core.Spell) {
 			character.OnSpellHitDealt(sim, spell, &core.SpellResult{Target: character.CurrentTarget, Outcome: core.OutcomeHit})
 		}},
+		{"landed magic spell with no proc mask", 1, func(sim *core.Simulation, character *core.Character, spell *core.Spell) {
+			spell.ProcMask = core.ProcMaskEmpty
+			character.OnSpellHitDealt(sim, spell, &core.SpellResult{Target: character.CurrentTarget, Outcome: core.OutcomeHit})
+		}},
+		{"landed heal", 0, func(sim *core.Simulation, character *core.Character, _ *core.Spell) {
+			character.OnHealDealt(sim, healSpell(&character.Unit), &core.SpellResult{Target: &character.Unit, Outcome: core.OutcomeHit, Damage: 100})
+		}},
 		{"cast with no hit", 0, func(sim *core.Simulation, character *core.Character, spell *core.Spell) {
 			character.OnCastComplete(sim, spell)
 		}},
@@ -1298,7 +1457,7 @@ func TestDraconicInfusedEmblemRollsOnLandedSpellHits(t *testing.T) {
 			character.OnSpellHitDealt(sim, spell, &core.SpellResult{Target: character.CurrentTarget, Outcome: core.OutcomeHit, Damage: 100})
 		}},
 		{"landed hit of a spell fired as a proc whose row is one", 0, func(sim *core.Simulation, character *core.Character, spell *core.Spell) {
-			spell.Flags |= core.SpellFlagPassiveSpell
+			spell.Flags |= core.SpellFlagPassiveSpell | core.SpellFlagProc
 			spell.ActionID = core.ActionID{SpellID: hurricaneTick}
 			character.OnSpellHitDealt(sim, spell, &core.SpellResult{Target: character.CurrentTarget, Outcome: core.OutcomeHit, Damage: 100})
 		}},
@@ -1316,6 +1475,39 @@ func TestDraconicInfusedEmblemRollsOnLandedSpellHits(t *testing.T) {
 			spell := fireSpell(&character.Unit)
 			if got := procs(t, sim, buff, 1, func() { event.deal(sim, character, spell) }); got != event.want {
 				t.Errorf("a %s procced it %d times, want %d", event.name, got, event.want)
+			}
+		})
+	}
+}
+
+// Flamebreak Talisman 280071's use grants 1315878's first Agility, and its second on top when any enemy
+// in the encounter is an elemental, by its type or by a family of that type.
+func TestFlamebreakTalismanAddsItsSecondAgilityAgainstAnElemental(t *testing.T) {
+	row := spelldata.MustFind(1315878)
+	first, second := row.EffectN(1).BaseValue(), row.EffectN(2).BaseValue()
+	if first <= 0 || second <= 0 {
+		t.Fatalf("1315878 grants %v and %v Agility, nothing to check", first, second)
+	}
+	for _, c := range []struct {
+		name   string
+		target *proto.Target
+		want   float64
+	}{
+		{"Beast", &proto.Target{Name: "target", Level: 60, MobType: proto.MobType_MobTypeBeast}, first},
+		{"Elemental", &proto.Target{Name: "target", Level: 60, MobType: proto.MobType_MobTypeElemental}, first + second},
+		{"Fire Elemental family", &proto.Target{Name: "target", Level: 60, CreatureFamily: proto.CreatureFamily_CreatureFamilyFireElemental}, first + second},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			sim, character := itemWearerAgainst(t, proto.Class_ClassWarrior, equipping(proto.ItemSlot_ItemSlotTrinket1, &proto.ItemSpec{Id: 280071}),
+				&proto.Target{Name: "other", Level: 60, MobType: proto.MobType_MobTypeHumanoid}, c.target)
+			use := character.GetSpell(core.ActionID{ItemID: 280071})
+			if use == nil {
+				t.Fatal("280071 registers no use")
+			}
+			before := character.GetStat(stats.Agility)
+			use.Cast(sim, character.CurrentTarget)
+			if got := character.GetStat(stats.Agility) - before; got != c.want {
+				t.Errorf("the use against a %s added %v Agility, want %v", c.name, got, c.want)
 			}
 		})
 	}

@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// Masks taken from the game files rows named in each case.
+// Masks taken from the game files for the spells named in each case.
 func TestDecodeProcTypeMask(t *testing.T) {
 	cases := []struct {
 		name               string
@@ -107,6 +107,29 @@ func TestDecodeProcTypeMask(t *testing.T) {
 			mask:     [2]uint32{0x15550, 0},
 			callback: CallbackOnSpellHitDealt | CallbackOnHealDealt,
 			procMask: ProcMaskMeleeSpecial | ProcMaskRangedAuto | ProcMaskRangedSpecial | ProcMaskSpellDamage | ProcMaskSpellHealing,
+			outcome:  OutcomeLanded,
+		},
+		{
+			name:               "Cursed Murloc Eye 1292674, the harmful-spell bit beside melee and ranged hits",
+			mask:               [2]uint32{0x11154, 0},
+			callback:           CallbackOnSpellHitDealt,
+			procMask:           ProcMaskMeleeWhiteHit | ProcMaskMeleeSpecial | ProcMaskRangedAuto | ProcMaskRangedSpecial | ProcMaskSpellDamage,
+			outcome:            OutcomeLanded,
+			requireDamageDealt: true,
+		},
+		{
+			name:               "Grounded Electroshocks 1311505, the same with periodic damage",
+			mask:               [2]uint32{0x51154, 0},
+			callback:           CallbackOnSpellHitDealt | CallbackOnPeriodicDamageDealt,
+			procMask:           ProcMaskMeleeWhiteHit | ProcMaskMeleeSpecial | ProcMaskRangedAuto | ProcMaskRangedSpecial | ProcMaskSpellDamage,
+			outcome:            OutcomeLanded,
+			requireDamageDealt: true,
+		},
+		{
+			name:     "Demonic Energies 1225214, the harmful-spell bit beside periodic damage alone",
+			mask:     [2]uint32{0x50000, 0},
+			callback: CallbackOnSpellHitDealt | CallbackOnPeriodicDamageDealt,
+			procMask: ProcMaskSpellDamage,
 			outcome:  OutcomeLanded,
 		},
 		{
@@ -300,9 +323,8 @@ func TestDecodeProcTypeMask(t *testing.T) {
 	}
 }
 
-// A trigger built the way spelldata.ProcTrigger builds one from a row: the decoded listener, a stated
-// chance of 1. The kill bit fires on a credited death alone, the target-dies bit on every death, and a
-// mask carrying both fires once for each.
+// The kill bit fires on a credited death alone, the target-dies bit on every death, and a mask carrying
+// both fires once for each.
 func TestDecodedDeathFlagsFireOnDie(t *testing.T) {
 	for _, tc := range []struct {
 		name                 string
