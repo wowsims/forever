@@ -2,6 +2,7 @@ package sim
 
 import (
 	"math"
+	"slices"
 	"testing"
 	"time"
 
@@ -280,7 +281,8 @@ func TestChunkedAbort(t *testing.T) {
 	}
 }
 
-func TestChunkedChunkErrorEndsRun(t *testing.T) {
+// An item the database lacks panics while the setup is built, before any chunk runs.
+func TestChunkedSetupErrorEndsRun(t *testing.T) {
 	request := chunkedWarriorRequest()
 	request.SimOptions.IsTest = false
 	request.Raid.Parties[0].Players[0].Equipment.Items[0].Id = 999999999
@@ -293,6 +295,44 @@ func TestChunkedChunkErrorEndsRun(t *testing.T) {
 		}
 	case <-time.After(2 * time.Minute):
 		t.Fatal("the run did not return after the error")
+	}
+}
+
+// Progress never reads past its total or the cap, and only a run with a presimmer reports a presim.
+func TestChunkedProgress(t *testing.T) {
+	tank := presimTankRequest()
+	tank.SimOptions.Iterations = 1550
+	tank.SimOptions.Precision = &proto.SimPrecision{TargetErrorPct: 0.001}
+	warrior := chunkedWarriorRequest()
+	warrior.SimOptions.Iterations = 1550
+	warrior.SimOptions.Precision.TargetErrorPct = 0.001
+	for name, tc := range map[string]struct {
+		request *proto.RaidSimRequest
+		presim  bool
+	}{"tank": {tank, true}, "warrior": {warrior, false}} {
+		progress := make(chan *proto.ProgressMetrics, 10)
+		go core.RunRaidSimConcurrentWithSignals(tc.request, progress, simsignals.CreateSignals())
+		var presimFlags []bool
+		var final *proto.RaidSimResult
+		for msg := range progress {
+			if msg.FinalRaidResult != nil {
+				final = msg.FinalRaidResult
+				continue
+			}
+			if msg.CompletedIterations > msg.TotalIterations || msg.TotalIterations > 1550 {
+				t.Errorf("%s: progress %d of %d, want at most the total and the cap 1550", name, msg.CompletedIterations, msg.TotalIterations)
+			}
+			if msg.CompletedIterations == 0 {
+				presimFlags = append(presimFlags, msg.PresimRunning)
+			}
+		}
+		if final == nil || final.Error != nil || final.IterationsDone != 1550 {
+			t.Fatalf("%s: final result %v, want 1550 iterations", name, final)
+		}
+		wantFlags := map[bool][]bool{true: {true, false}, false: nil}[tc.presim]
+		if !slices.Equal(presimFlags, wantFlags) {
+			t.Errorf("%s: presim messages %v, want %v", name, presimFlags, wantFlags)
+		}
 	}
 }
 

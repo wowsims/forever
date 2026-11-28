@@ -65,9 +65,19 @@ func runSimChunked(request *proto.RaidSimRequest, progress chan *proto.ProgressM
 	if maxIterations <= 0 {
 		return &proto.RaidSimResult{Error: &proto.ErrorOutcome{Message: "Iterations can't be 0 or negative!"}}
 	}
-	base, presimFailed := ResolvePresims(base, signals)
+	startTotal := int32(min(precision.FloorIterations, maxIterations))
+	presimRan := false
+	base, presimFailed := resolvePresims(base, signals, func() {
+		presimRan = true
+		if progress != nil {
+			progress <- &proto.ProgressMetrics{TotalIterations: startTotal, PresimRunning: true}
+		}
+	})
 	if presimFailed != nil {
 		return presimFailed
+	}
+	if presimRan && progress != nil {
+		progress <- &proto.ProgressMetrics{TotalIterations: startTotal, PresimRunning: false}
 	}
 
 	numChunks := (maxIterations + C - 1) / C
@@ -152,15 +162,16 @@ func runSimChunked(request *proto.RaidSimRequest, progress chan *proto.ProgressM
 		if signals.Abort.IsTriggered() {
 			return aborted()
 		}
-		if f.result.Error != nil {
-			return f.result
-		}
 		doneChunks++
 		waiting[f.k] = f.result
 
 		for waiting[len(prefix)] != nil {
 			r := waiting[len(prefix)]
 			delete(waiting, len(prefix))
+			// A chunk's error counts only once the chunk joins the prefix, so a chunk past the stop never fails the run.
+			if r.Error != nil {
+				return r
+			}
 			prefix = append(prefix, r)
 			prefixChunks = append(prefixChunks, precision.ChunkOf(metric(r)))
 			n := float64(r.IterationsDone)
@@ -188,9 +199,10 @@ func runSimChunked(request *proto.RaidSimRequest, progress chan *proto.ProgressM
 		}
 
 		if progress != nil && len(prefix) > 0 && time.Since(lastProgress) > 100*time.Millisecond {
+			total := min(decision.ProjectedIterations, maxIterations)
 			progress <- &proto.ProgressMetrics{
-				TotalIterations:     int32(decision.ProjectedIterations),
-				CompletedIterations: int32(doneChunks * C),
+				TotalIterations:     int32(total),
+				CompletedIterations: int32(min(doneChunks*C, total)),
 				Dps:                 prefixDps,
 				Hps:                 prefixHps,
 			}

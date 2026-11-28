@@ -42,6 +42,10 @@ type PresimOptions struct {
 // its config presim-free (a written Hps above 0); otherwise that player keeps its
 // original config and presims again in every sim of the clone.
 func ResolvePresims(request *proto.RaidSimRequest, signals simsignals.Signals) (*proto.RaidSimRequest, *proto.RaidSimResult) {
+	return resolvePresims(request, signals, nil)
+}
+
+func resolvePresims(request *proto.RaidSimRequest, signals simsignals.Signals, onStart func()) (*proto.RaidSimRequest, *proto.RaidSimResult) {
 	type resolvedPlayer struct {
 		partyIdx, playerIdx int
 		apply               func(player *proto.Player)
@@ -49,7 +53,7 @@ func ResolvePresims(request *proto.RaidSimRequest, signals simsignals.Signals) (
 	var done []resolvedPlayer
 
 	sim := NewSim(request, signals)
-	result := sim.runPresimsWith(request, func(partyIdx, playerIdx int, options *PresimOptions) {
+	result := sim.runPresimsWith(request, onStart, func(partyIdx, playerIdx int, options *PresimOptions) {
 		if options.ApplyToConfig != nil {
 			done = append(done, resolvedPlayer{partyIdx, playerIdx, options.ApplyToConfig})
 		}
@@ -69,11 +73,12 @@ func ResolvePresims(request *proto.RaidSimRequest, signals simsignals.Signals) (
 }
 
 func (sim *Simulation) runPresims(request *proto.RaidSimRequest) *proto.RaidSimResult {
-	return sim.runPresimsWith(request, nil)
+	return sim.runPresimsWith(request, nil, nil)
 }
 
-// runPresimsWith runs the presims, calling onDone with each Agent's party and player index and options once it is done.
-func (sim *Simulation) runPresimsWith(request *proto.RaidSimRequest, onDone func(partyIdx, playerIdx int, options *PresimOptions)) *proto.RaidSimResult {
+// runPresimsWith runs the presims, calling onStart once before the first round when there is anything to presim, and
+// onDone with each Agent's party and player index and options once it is done.
+func (sim *Simulation) runPresimsWith(request *proto.RaidSimRequest, onStart func(), onDone func(partyIdx, playerIdx int, options *PresimOptions)) *proto.RaidSimResult {
 	const numPresimIterations = 100
 
 	// Run presims if requested.
@@ -107,6 +112,9 @@ func (sim *Simulation) runPresimsWith(request *proto.RaidSimRequest, onDone func
 	// by every sim for no reason.
 	if remainingAgents == 0 {
 		return nil
+	}
+	if onStart != nil {
+		onStart()
 	}
 
 	// Base presim request.

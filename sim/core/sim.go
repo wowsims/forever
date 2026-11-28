@@ -121,7 +121,8 @@ func RunSimWithAPLHook(rsr *proto.RaidSimRequest, signals simsignals.Signals, ex
 }
 
 func runSim(rsr *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, skipPresim bool, signals simsignals.Signals, executed APLActionHook) (result *proto.RaidSimResult) {
-	if rsr.SimOptions.GetPrecision().GetTargetErrorPct() > 0 {
+	// A presim of a request that carries Precision runs fixed, so it never recurses into the chunked runner.
+	if rsr.SimOptions.GetPrecision().GetTargetErrorPct() > 0 && !skipPresim {
 		return runSimChunked(rsr, progress, signals, 1)
 	}
 	if !rsr.SimOptions.IsTest {
