@@ -11,6 +11,7 @@ import (
 	"github.com/wowsims/forever/sim"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/bulk"
+	"github.com/wowsims/forever/sim/core/precision"
 	proto "github.com/wowsims/forever/sim/core/proto"
 	reforgeoptimizer "github.com/wowsims/forever/sim/core/reforge_optimizer"
 	"github.com/wowsims/forever/sim/core/simsignals"
@@ -43,6 +44,7 @@ func main() {
 	js.Global().Set("statWeightRequests", js.FuncOf(statWeightRequests))
 	js.Global().Set("statWeightCompute", js.FuncOf(statWeightCompute))
 	js.Global().Set("statWeightTopUpPlan", js.FuncOf(statWeightTopUpPlan))
+	js.Global().Set("precisionCheck", js.FuncOf(precisionCheck))
 	js.Global().Set("abortById", js.FuncOf(abortById))
 	js.Global().Set("simlNames", js.FuncOf(setSimlNames))
 	js.Global().Set("simlParse", js.FuncOf(func(_ js.Value, args []js.Value) any {
@@ -372,6 +374,26 @@ func statWeightTopUpPlan(this js.Value, args []js.Value) any {
 	}
 
 	res := core.StatWeightTopUpPlan(req)
+
+	outbytes, err := googleProto.Marshal(res)
+	if err != nil {
+		log.Printf("[ERROR] Failed to marshal result: %s", err.Error())
+		return nil
+	}
+	outArray := js.Global().Get("Uint8Array").New(len(outbytes))
+	js.CopyBytesToJS(outArray, outbytes)
+
+	return outArray
+}
+
+func precisionCheck(this js.Value, args []js.Value) any {
+	req := &proto.PrecisionCheckRequest{}
+	if err := googleProto.Unmarshal(getArgsBinary(args[0]), req); err != nil {
+		log.Printf("Failed to parse request: %s", err)
+		return nil
+	}
+
+	res := precision.CheckProto(req)
 
 	outbytes, err := googleProto.Marshal(res)
 	if err != nil {

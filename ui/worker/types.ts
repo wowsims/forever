@@ -16,6 +16,7 @@ export enum SimRequest {
 	statWeightRequests = 'statWeightRequests',
 	statWeightCompute = 'statWeightCompute',
 	statWeightTopUpPlan = 'statWeightTopUpPlan',
+	precisionCheck = 'precisionCheck',
 	raidSimRequestSplit = 'raidSimRequestSplit',
 	raidSimResultCombination = 'raidSimResultCombination',
 	abortById = 'abortById',

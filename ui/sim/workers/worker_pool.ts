@@ -9,6 +9,8 @@ import {
 	BulkSimResult,
 	ComputeStatsRequest,
 	ComputeStatsResult,
+	PrecisionCheckRequest,
+	PrecisionCheckResult,
 	ProgressMetrics,
 	RaidSimRequest,
 	RaidSimRequestSplitRequest,
@@ -167,6 +169,11 @@ export class WorkerPool {
 	async statWeightTopUpPlan(request: StatWeightsTopUpRequest): Promise<StatWeightsTopUpPlan> {
 		const result = await this.makeApiCall(SimRequest.statWeightTopUpPlan, StatWeightsTopUpRequest.toBinary(request));
 		return StatWeightsTopUpPlan.fromBinary(result);
+	}
+
+	async precisionCheck(request: PrecisionCheckRequest): Promise<PrecisionCheckResult> {
+		const result = await this.makeApiCall(SimRequest.precisionCheck, PrecisionCheckRequest.toBinary(request));
+		return PrecisionCheckResult.fromBinary(result);
 	}
 
 	/** Runs on the worker at workerIndex when given and the pool still has it, else on the least busy worker. */

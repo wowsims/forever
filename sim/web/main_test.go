@@ -180,3 +180,29 @@ func TestSimlRoutes(t *testing.T) {
 	}
 
 }
+
+func TestPrecisionCheckRoute(t *testing.T) {
+	req := &proto.PrecisionCheckRequest{TargetErrorPct: 0.1, MaxIterations: 1<<31 - 1}
+	for range 10 {
+		req.Prefix = append(req.Prefix, &proto.PrecisionChunk{Avg: 100, N: 100, SumSq: 1_010_000})
+	}
+	msgBytes, err := googleProto.Marshal(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := http.Post("http://localhost:3339/precisionCheck", "application/x-protobuf", bytes.NewReader(msgBytes))
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result := &proto.PrecisionCheckResult{}
+	if err := googleProto.Unmarshal(body, result); err != nil {
+		t.Fatalf("/precisionCheck answered %d %q: %v", r.StatusCode, body, err)
+	}
+	if result.Stop || result.ProjectedIterations != 38500 {
+		t.Errorf("/precisionCheck gave %v, want Stop false and 38500 projected", result)
+	}
+}
