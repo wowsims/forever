@@ -1216,14 +1216,6 @@ dps_results: {
  }
 }
 dps_results: {
- key: "TestDestruction-AllItems-RuneoftheDawn-19812"
- value: {
-  dps: 938.38126
-  tps: 736.40217
-  dtps: 9.9885
- }
-}
-dps_results: {
  key: "TestDestruction-AllItems-Sang'thrazetheDeflector-9379"
  value: {
   dps: 825.02977
@@ -1241,14 +1233,6 @@ dps_results: {
 }
 dps_results: {
  key: "TestDestruction-AllItems-ScentedRunewoodBrooch-269741"
- value: {
-  dps: 938.38126
-  tps: 736.40217
-  dtps: 9.9885
- }
-}
-dps_results: {
- key: "TestDestruction-AllItems-SealoftheDawn-13209"
  value: {
   dps: 938.38126
   tps: 736.40217

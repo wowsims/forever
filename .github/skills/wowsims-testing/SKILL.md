@@ -109,7 +109,13 @@ every run writes `<Suite>.results.tmp`, which git ignores; its presence means no
   form, equipment, buff or proc mechanics goes in the generic core or `sim/common/shared` tests. Item, enchant and
   generic aura behaviour goes in `sim/common/shared/spell_data_aura_test.go`; class items together in
   `sim/common/forever/class_items_test.go`; buffs and debuffs in `sim/core/buffs/meta_constructors_test.go` (shapes)
-  and `sim/core/buffs/meta_test.go` (values). UI component tests are `wowsims-ui`.
+  and `sim/core/buffs/meta_test.go` (values). A versus effect is proven against a target with and without its `MobType`
+  or `CreatureFamily`, reading the factor off `spelldata.MustFind(id).VersusBonus()`
+  (`TestProcSpellsDealTheirVersusFactor` in `sim/common/forever/items_weapons_test.go`); the combat log tag's form is
+  tested in `sim/core/attack_table_helpers_test.go`, and the stats sheet's per-source shares in
+  `sim/core/character_sheet_test.go`. A target of a family and no mob type counts as the family's mob type only when
+  `NewTarget` builds it from a `proto.Target`, so a test that sets `CreatureFamily` on a built unit sets its `MobType`
+  too. UI component tests are `wowsims-ui`.
 - **A test that steps the sim to a time queues its own wake there.** Nothing in the sim keeps time moving: with an
   empty rotation the queue runs dry, `sim.Step()` returns finished without advancing, and a `for sim.CurrentTime < end`
   loop spins forever or stops far past `end`. Add a no-op `core.PendingAction` at `end`, then step until the clock

@@ -1216,14 +1216,6 @@ dps_results: {
  }
 }
 dps_results: {
- key: "TestDemonologyShadowBrand-AllItems-RuneoftheDawn-19812"
- value: {
-  dps: 981.52843
-  tps: 799.49491
-  dtps: 10.93636
- }
-}
-dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Sang'thrazetheDeflector-9379"
  value: {
   dps: 905.42821
@@ -1241,14 +1233,6 @@ dps_results: {
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-ScentedRunewoodBrooch-269741"
- value: {
-  dps: 981.52843
-  tps: 799.49491
-  dtps: 10.93636
- }
-}
-dps_results: {
- key: "TestDemonologyShadowBrand-AllItems-SealoftheDawn-13209"
  value: {
   dps: 981.52843
   tps: 799.49491
