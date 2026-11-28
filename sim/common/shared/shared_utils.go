@@ -133,7 +133,7 @@ func NewProcStatBonusEffectWithDamageProc(config ProcStatBonusEffect, damage Dam
 			SpellSchool:              damage.School,
 			DefenseType:              defenseType,
 			ProcMask:                 procMask,
-			Flags:                    core.SpellFlagNoOnCastComplete | core.SpellFlagPassiveSpell | core.SpellFlagItemCast,
+			Flags:                    core.SpellFlagNoOnCastComplete | core.SpellFlagPassiveSpell | core.SpellFlagNotCastByWearer,
 			DamageMultiplier:         1,
 			DamageMultiplierAdditive: 1,
 			ThreatMultiplier:         1,
@@ -1626,7 +1626,7 @@ func castBy(asProc bool) spelldata.SpellOpt {
 func procSpell(config *core.SpellConfig, row *spelldata.Spell) {
 	spelldata.Proc()(config, row)
 	spelldata.Triggered()(config, row)
-	config.Flags |= core.SpellFlagItemCast
+	config.Flags |= core.SpellFlagNotCastByWearer
 }
 
 func itemUseSpell(config *core.SpellConfig, _ *spelldata.Spell) {

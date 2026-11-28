@@ -33,7 +33,7 @@ func init() {
 
 		singleTargetConfig := spelldata.SpellConfig(&character.Unit, spelldata.MustFind(procActionID.SpellID),
 			spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Tag(1))
-		singleTargetConfig.Flags |= core.SpellFlagProc | core.SpellFlagItemCast
+		singleTargetConfig.Flags |= core.SpellFlagProc | core.SpellFlagNotCastByWearer
 		singleTargetConfig.ThreatMultiplier = 0.5
 		singleTargetConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 			result := spell.CalcAndDealDamage(sim, target, 300, spell.OutcomeMagicHitAndCrit)

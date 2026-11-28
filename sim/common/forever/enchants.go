@@ -289,14 +289,29 @@ func init() {
 	// Enchant Weapon - Insight
 	// https://www.wowhead.com/forever/spell=1248757
 	// A chance to grant Insight when you cast a spell, increasing Spirit by 100% for 10s.
-	// The registration is generated; a cast rolls once, on its first heal or hit, however many targets it
-	// reaches (EV-0229). Only what the wearer's own spells cast rolls it, never a spell an item, an enchantment
-	// or a set bonus casts: an item proc's spell, a weapon imbue's or a poison's hit (EV-0161).
+	// The registration is generated. Insight rolls when the wearer casts a spell that costs something, a
+	// channel or an on-use item's spell, never a melee or ranged attack, buffs and totems included; a spell's
+	// own landing rolls nothing more, a travel spell's included. It also rolls on the hits and heals of what
+	// the wearer's spells set off: a channel's ticks, Lightning Shield's orb, Touch of Weakness, Prayer of
+	// Mending's bounces. Nothing an item, an enchantment, a totem, a trap or a passive talent casts rolls it,
+	// nor a periodic tick. One moment rolls once, however many targets it reaches (EV-0161, EV-0229).
 	shared.EnchantProcTriggerExtras[8216] = func(character *core.Character, trigger *core.ProcTrigger) {
-		firstHit, resetFirstHit := core.OncePerCast()
-		character.RegisterResetEffect(func(_ *core.Simulation) { resetFirstHit() })
-		trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
-			return !spell.Flags.Matches(core.SpellFlagItemCast) && firstHit(sim, spell)
+		trigger.Callback |= core.CallbackOnCastComplete
+		trigger.ProcMask = core.ProcMaskUnknown // a buff's cast carries no mask; the condition picks
+		rolled, lastRoll := false, time.Duration(0)
+		character.RegisterResetEffect(func(_ *core.Simulation) { rolled = false })
+		trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
+			if spell.Flags.Matches(core.SpellFlagNotCastByWearer) {
+				return false
+			}
+			if result == nil && !insightHearsCast(spell) || result != nil && !insightHearsHit(spell) {
+				return false
+			}
+			if rolled && lastRoll == sim.CurrentTime {
+				return false
+			}
+			rolled, lastRoll = true, sim.CurrentTime
+			return true
 		}
 	}
 
@@ -488,4 +503,21 @@ func enchantProcChance(effectID int32, spellID int32) float64 {
 		}
 	}
 	panic(fmt.Sprintf("enchant %d states no proc chance for spell %d", effectID, spellID))
+}
+
+// Whether Insight rolls on the wearer's cast of the spell: one that costs something, a channel or an on-use
+// item's spell, and no melee or ranged attack, white swings and wand shots included (EV-0161).
+func insightHearsCast(spell *core.Spell) bool {
+	if spell.Flags.Matches(core.SpellFlagProc) || spell.DefenseType == core.DefenseTypeMelee ||
+		spell.DefenseType == core.DefenseTypeRanged || spell.ProcMask.Matches(core.ProcMaskWhiteHit) {
+		return false
+	}
+	costs := spell.Cost != nil && spell.Cost.BaseCost > 0
+	return costs || spell.Flags.Matches(core.SpellFlagChanneled) || spell.ActionID.ItemID != 0
+}
+
+// Whether Insight rolls on a hit or heal of the spell: what one of the wearer's spells set off, the wearer's
+// own spells having rolled at their casts (EV-0161).
+func insightHearsHit(spell *core.Spell) bool {
+	return spell.Flags.Matches(core.SpellFlagProc) && spell.ProcMask.Matches(core.ProcMaskSpellDamage|core.ProcMaskSpellHealing)
 }

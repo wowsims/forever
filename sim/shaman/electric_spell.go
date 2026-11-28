@@ -35,7 +35,9 @@ func (shaman *Shaman) newElectricSpellConfig(row *spelldata.Spell, isOverload bo
 		spelldata.Flags(SpellFlagShamanSpell | SpellFlagFocusable),
 	}
 	if isOverload {
-		opts = append(opts, spelldata.Proc(), spelldata.Flags(core.SpellFlagProc))
+		// The talent's passive casts the copy, so a listener on the shaman's own casts, Insight's, hears
+		// none of it (EV-0161).
+		opts = append(opts, spelldata.Proc(), spelldata.Flags(core.SpellFlagProc|core.SpellFlagNotCastByWearer))
 	}
 
 	return spelldata.SpellConfig(&shaman.Unit, row, opts...), row.DamageEffect().Average()

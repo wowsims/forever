@@ -11,8 +11,10 @@ func (priest *Priest) registerShadowguard(_ int32, rank *spelldata.Spell) {
 	strikeRank := rank.Refs()[0]
 	strikeDamage := strikeRank.DamageEffect()
 
+	// The strike rolls no Insight, though Touch of Weakness's does (EV-0161).
 	strikeConfig := spelldata.SpellConfig(&priest.Unit, strikeRank,
-		spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered())
+		spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered(),
+		spelldata.Flags(core.SpellFlagNotCastByWearer))
 	strikeConfig.ThreatMultiplier = 0 // The tooltip: this damage causes no threat.
 	strikeConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		result := spell.CalcDamage(sim, target, strikeDamage.Average(), spell.OutcomeMagicHit)

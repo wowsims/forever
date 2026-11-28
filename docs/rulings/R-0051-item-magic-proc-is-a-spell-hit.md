@@ -5,7 +5,7 @@
   `sim/paladin/holy_shield.go`, Shieldsworn's strike; `sim/mage/combustion.go`, the charges' listener;
   `sim/rogue/poisons.go`, `sim/shaman/weapon_imbues.go`, `sim/core/buffs/drivers.go`, the poisons' and imbues' hits;
   `sim/common/forever/items_armor.go`, `procDotConfig`, an item proc's hand-built dot; `sim/core/flags.go`,
-  `SpellFlagItemCast`, and `sim/common/forever/enchants.go`, Insight's listener
+  `SpellFlagNotCastByWearer`, and `sim/common/forever/enchants.go`, Insight's listener
 - Pull request: #1135, #1289
 - Evidence: EV-0149, EV-0161, EV-0226
 
@@ -17,12 +17,15 @@ Revelation and the paladin's Vengeance roll on it in game. A row with no defense
 shield spike's, keeps `ProcMaskEmpty`, and so does Holy Shield's damage on a block, which `holy_shield.go` builds; none
 of those listeners rolls on them. A heal a proc casts takes `ProcMaskSpellHealing` and is heard the same way.
 
-Insight (8216) hears none of it. It rolls on what the wearer's own spells cast, Lightning Shield's orb, a channel's
-ticks and Prayer of Mending's bounces among them, and on nothing an item, an enchantment or a set bonus casts: an
-item proc's spell, a weapon imbue's hit and a poison's hit carry `SpellFlagItemCast`, which its listener skips. The
-shared builders and `procSpellConfigAs` set the flag, and the imbues, the poisons and the totems' strikes set it where
-they are built (EV-0161). No Insight wearer's poison hit is in the reports; the poisons take the flag as the weapon
-enchantments they are, by the owner's ruling.
+Insight (8216) hears none of it. It rolls when the wearer casts a spell that costs something, a channel or an on-use
+item's spell, never a melee or ranged attack, and a spell's own landing, a travel spell's included, rolls nothing more.
+It also rolls on the hits and heals of what the wearer's spells set off: a channel's ticks, Lightning Shield's orb,
+Touch of Weakness, Prayer of Mending's bounces. Nothing an item, an enchantment, a set bonus, a totem, a trap or a
+passive talent casts rolls it, nor Shadowguard's strike or a periodic tick: such spells carry
+`SpellFlagNotCastByWearer`, which the shared builders, `procSpellConfigAs`, the imbues, the poisons, the totems'
+strikes, the traps, Lightning Overload's copy and Shadowguard set, and Insight's listener skips (EV-0161). No Insight
+wearer's poison hit is in the reports; the poisons take the flag as the weapon enchantments they are, by the owner's
+ruling.
 
 A proc's damage over time is spell damage whatever defense type its row states: the shared builder gives a row of no
 defense type `ProcMaskSpellDamage` when it deals its spell school's damage over time (Barovian Family Sword's Siphon

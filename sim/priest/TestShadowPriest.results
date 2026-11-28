@@ -529,9 +529,9 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-EnchantWeapon-Insight-8216"
  value: {
-  dps: 790.84412
-  tps: 563.98248
-  dtps: 6.95933
+  dps: 790.83473
+  tps: 564.00639
+  dtps: 6.66992
  }
 }
 dps_results: {

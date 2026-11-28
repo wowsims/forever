@@ -498,8 +498,8 @@ dps_results: {
 dps_results: {
  key: "TestFrost-AllItems-EnchantWeapon-Insight-8216"
  value: {
-  dps: 834.11047
-  tps: 770.35373
+  dps: 834.80588
+  tps: 770.9795
  }
 }
 dps_results: {

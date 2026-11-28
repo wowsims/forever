@@ -67,7 +67,7 @@ func (hunter *Hunter) registerImmolationTrap() {
 
 	config := spelldata.SpellConfig(&hunter.Unit, immolationTrapEffectRank,
 		spelldata.Magic(core.ProcMaskSpellDamage), spelldata.RemoveFlags(core.SpellFlagAPL),
-		spelldata.Flags(core.SpellFlagNoOnCastComplete|core.SpellFlagPassiveSpell), spelldata.Triggered())
+		spelldata.Flags(core.SpellFlagNoOnCastComplete|core.SpellFlagPassiveSpell|core.SpellFlagNotCastByWearer), spelldata.Triggered())
 	config.DamageMultiplier = 1
 	config.ThreatMultiplier = 1
 
@@ -100,7 +100,7 @@ func (hunter *Hunter) registerExplosiveTrap() {
 
 	config := spelldata.SpellConfig(&hunter.Unit, explosiveTrapEffectRank,
 		spelldata.Magic(core.ProcMaskSpellDamage), spelldata.RemoveFlags(core.SpellFlagAPL),
-		spelldata.Flags(core.SpellFlagNoOnCastComplete|core.SpellFlagPassiveSpell))
+		spelldata.Flags(core.SpellFlagNoOnCastComplete|core.SpellFlagPassiveSpell|core.SpellFlagNotCastByWearer))
 	config.DamageMultiplier = 1
 	config.ThreatMultiplier = 1
 	// The hit rolls its base once, below, and the attack power share not at all (EV-0134).

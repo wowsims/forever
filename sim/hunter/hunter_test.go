@@ -892,3 +892,59 @@ func TestMultiShotTakesEachTargetsOwnVersusRangedAttackPower(t *testing.T) {
 		}
 	}
 }
+
+// Enchant Weapon - Insight 8216 hears no hit a trap deals: the trap casts it, not the hunter (EV-0161).
+func TestInsightHearsNoTrapHit(t *testing.T) {
+	const hits = 200
+	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
+	for slot := range items {
+		items[slot] = &proto.ItemSpec{}
+	}
+	items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: 1613, Enchant: 8216}
+	encounter := core.MakeSingleTargetEncounter(0)
+	encounter.Duration = 3600
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid: core.SinglePlayerRaidProto(&proto.Player{Name: "Insight", Race: proto.Race_RaceOrc, Class: proto.Class_ClassHunter,
+			Equipment: &proto.EquipmentSpec{Items: items}, Spec: DefaultOptions, Rotation: &proto.APLRotation{}},
+			&proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		Encounter:  encounter,
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	hunter := sim.Raid.Parties[0].Players[0].(*Hunter)
+	hunter.AutoAttacks.CancelAutoSwing(sim)
+	target := sim.Encounter.AllTargetUnits[0]
+	buff := hunter.GetAuraByID(core.ActionID{SpellID: 1299796})
+	trigger := hunter.GetAura("Enchant Weapon - Insight")
+	if buff == nil || trigger == nil || trigger.Icd == nil {
+		t.Fatal("8216 registers no buff 1299796 or no trigger with a cooldown")
+	}
+	for _, id := range []int32{immolationTrapEffectRank.ID, explosiveTrapEffectRank.ID} {
+		var effect *core.Spell
+		for _, spell := range hunter.Spellbook {
+			if spell.ActionID.SpellID == id {
+				effect = spell
+			}
+		}
+		if effect == nil {
+			t.Fatalf("the hunter registers no trap effect %d", id)
+		}
+		procs := 0
+		for range hits {
+			buff.Deactivate(sim)
+			trigger.Icd.Reset()
+			hunter.OnSpellHitDealt(sim, effect, &core.SpellResult{Target: target, Outcome: core.OutcomeHit, Damage: 1})
+			end := sim.CurrentTime + time.Second
+			sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: end, OnAction: func(*core.Simulation) {}}))
+			for sim.CurrentTime < end {
+				sim.Step()
+			}
+			if buff.IsActive() {
+				procs++
+			}
+		}
+		if procs != 0 {
+			t.Errorf("%d hits of trap effect %d procced Insight %d times, want none", hits, id, procs)
+		}
+	}
+}

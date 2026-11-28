@@ -4,8 +4,10 @@
   (8217) at the level ramp's share and Blessing of Sacrifice's moved damage rolls it; shield spikes, Holy Shield's
   damage on a block, Retribution Aura and Consecration roll nothing, and no warrior gains a Revelation buff. An item's
   magic spell also rolls the paladin's Vengeance, as it rolls Revelation (EV-0149). It rolls no Insight (enchant 8216),
-  and neither does a weapon imbue's hit: Insight hears what the wearer's own spells cast, Lightning Shield's orb among
-  them, and nothing an item or an enchantment casts.
+  which rolls when the wearer casts a spell that costs something, a channel or an on-use item's spell, never a melee
+  or ranged attack, and on the hits of what the wearer's spells set off (a channel's ticks, Lightning Shield's orb,
+  Touch of Weakness, Prayer of Mending's bounces). A spell's own landing, a periodic tick, a damage shield, a trap,
+  Shadowguard, Lightning Overload's copy, a consumable and anything an item or an enchantment casts roll none of it.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000): the paladins and warriors wearing 8217 in either hand
   or gaining a Revelation buff in 110 reports, the paladins with Crest of Retribution damage and Vengeance in 4 reports,
   and the wearers of 8216 in 6 reports; one report is in the first two sets, so the Reports section lists 119. All
@@ -140,6 +142,44 @@ heals roll nothing: Retribution Aura 5 of 7,051, Thorns 0 of 312, Consecration 1
 Explosive Trap Effect 0 of 178 and Frenzied Regeneration 0 of 249. No Insight wearer's poison hit, and no Insight
 wearer with Barovian Family Sword, Skullforge Reaver, Demonfork, Sul'thraze the Lasher or Demon Forged Breastplate,
 is in the reports.
+
+By the kind of event, against a placebo. Each of the wearer's events counts when the lockout is ready and no event of
+another ability of the wearer's falls within 500 ms of it, ticks included. It gains when an apply of 1299796 falls
+within 75 ms either side; the placebo counts a gain 250 to 400 ms after it instead, a window as wide where nothing of
+the wearer's happens. A kind that rolls Insight reads well above its placebo; one that only shares a moment with what
+rolls it reads near it. A cast's own landing at the same moment counts as the cast.
+
+| Event                                                                  | Events  | Gains  | Rate  | Placebo |
+| ---------------------------------------------------------------------- | ------- | ------ | ----- | ------- |
+| Cast of a spell costing something, landing at once                     | 113,175 | 23,323 | 20.6% | 0.00%   |
+| Cast of a spell costing something, landing later (travel, cast time)   | 118,829 | 26,833 | 22.6% | 0.02%   |
+| Cast of a spell costing something, landing nothing (buff, totem, aura) | 183,228 | 24,502 | 13.4% | 0.01%   |
+| Landing of a cast made up to 3 s earlier                               | 86,870  | 1,573  | 1.8%  | 0.60%   |
+| Cast of a free spell, landing nothing (Water Shield 0 of 10,051)       | 29,599  | 197    | 0.67% | 0.00%   |
+| Wand Shoot's cast                                                      | 68,004  | 4      | 0.01% | 0.09%   |
+| Channel's cast, free in the row (Penance, Arcane Missiles)             | 27,286  | 11,679 | 42.8% | 0.00%   |
+| Channel tick (Blizzard, Hurricane, Rain of Fire, Hellfire Effect)      | 8,022   | 2,009  | 25.0% | 0.00%   |
+| Lightning Shield's orb                                                 | 260     | 67     | 25.8% | 0%      |
+| Touch of Weakness                                                      | 44      | 15     | 34.1% | 0%      |
+| Prayer of Mending's bounce                                             | 3,330   | 493    | 14.8% | 0.18%   |
+| Shadowguard                                                            | 39      | 0      | 0%    | 0%      |
+| Lightning Overload's copy (408477, 408475)                             | 117     | 0      | 0%    | 0%      |
+| Periodic tick, damage                                                  | 48,905  | 149    | 0.30% | 0.09%   |
+| Periodic tick, heal                                                    | 608,635 | 1,549  | 0.25% | 0.15%   |
+| Damage shield (Retribution Aura, Thorns)                               | 7,221   | 15     | 0.21% | 0%      |
+| Consecration's pulse                                                   | 3,081   | 1      | 0.03% | 0.06%   |
+| A trap's hit                                                           | 145     | 1      | 0.69% | 0%      |
+| Frenzied Regeneration's heal                                           | 159     | 0      | 0%    | 0%      |
+| Item, enchant or imbue spell                                           | 477     | 6      | 1.3%  | 0%      |
+| Melee or ranged hit                                                    | 6,321   | 66     | 1.0%  | 0%      |
+| On-use item's cast, not a consumable                                   | 4,144   | 179    | 4.3%  | 0%      |
+| On-use consumable's cast                                               | 2,917   | 26     | 0.89% | 0%      |
+
+A melee or ranged attack's cast rolls none: Swipe 0 of 664, Maul 0 of 357, Raptor Strike 0 of 212, Arcane Shot 0 of 334,
+Multi-Shot 0 of 197, Auto Shot 9 of 2,930; Holy Strike reads 67 of 350. Of the free casts, Barkskin reads 51 of 344,
+Dark Sacrifice 25 of 145 and Life Tap 65 of 1,433; the racials, forms, Nature's Swiftness and Totemic Recall read none.
+The heals the wearer casts whose cast the log does not show read as casts (Chain Heal 144 of 605, Prayer of Healing 37
+of 178).
 
 At an on-use item's cast, with the cast as the roll and the same gates, 241 gains fall in 7,768 casts (3.1%). The
 trinkets read as the wearer's own casts do (Burst of Knowledge 38 of 138, Second Wind 54 of 205, Serenity 63 of 278),

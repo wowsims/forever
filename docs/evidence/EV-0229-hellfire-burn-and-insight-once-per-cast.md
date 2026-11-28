@@ -2,7 +2,7 @@
 
 - Claim: Hellfire's burn on the caster (effect 2 of the channel row, 11684 at rank 3) takes the caster's Fire damage
   done modifiers and crits for the caster's spell crit damage, ×2 with Ruin and ×1.5 without. Enchant Weapon - Insight
-  8216 rolls its trigger 1248758 once per cast, on a heal or a hit, however many targets the cast reaches.
+  8216 rolls its trigger 1248758 once per cast, however many targets the cast reaches.
 - Sources: a combat log of a group (Flexi): three warlocks at level 60 (Destruction and Demonology with Ruin 5,
   Affliction without Ruin, Affliction and Destruction with Ruin 5 on Hellfire rank 2), and three Insight wearers, a
   Restoration and Balance druid, a Restoration shaman and a Holy priest below level 60

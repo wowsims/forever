@@ -841,7 +841,8 @@ func stepFor(t *testing.T, sim *core.Simulation, d time.Duration) {
 }
 
 // Enchant Weapon - Insight 8216 hears what the wearer's own spells set off, Lightning Shield's orb among them, and no
-// hit a weapon imbue casts: Flametongue Attack and Frostbrand Attack roll none of it (EV-0161).
+// hit a weapon imbue or the Lightning Overload talent casts: Flametongue Attack, Frostbrand Attack and the overload's
+// copy of Lightning Bolt roll none of it (EV-0161).
 func TestInsightHearsLightningShieldsOrbButNoImbueHit(t *testing.T) {
 	const hits = 200
 	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
@@ -881,6 +882,18 @@ func TestInsightHearsLightningShieldsOrbButNoImbueHit(t *testing.T) {
 		if got := procs(spell); got != 0 {
 			t.Errorf("%d %s hits procced Insight %d times, want none", hits, name, got)
 		}
+	}
+	var overload *core.Spell
+	for _, spell := range sham.Spellbook {
+		if spell.Matches(shaman.SpellMaskLightningBoltOverload) {
+			overload = spell
+		}
+	}
+	if overload == nil {
+		t.Fatal("the shaman registers no Lightning Overload copy of Lightning Bolt")
+	}
+	if got := procs(overload); got != 0 {
+		t.Errorf("%d Lightning Overload hits procced Insight %d times, want none", hits, got)
 	}
 	orb := sham.GetSpell(core.ActionID{SpellID: spelldata.MustFind(10432).Refs()[0].ID})
 	if orb == nil {

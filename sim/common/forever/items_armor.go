@@ -374,7 +374,7 @@ func procSpellConfig(character *core.Character, row *spelldata.Spell) core.Spell
 // The same for a spell of the kind given, such as spelldata.Melee.
 func procSpellConfigAs(character *core.Character, row *spelldata.Spell, kind spelldata.SpellOpt) core.SpellConfig {
 	return spelldata.SpellConfig(&character.Unit, row, kind, spelldata.Proc(), spelldata.Triggered(),
-		spelldata.Flags(core.SpellFlagItemCast))
+		spelldata.Flags(core.SpellFlagNotCastByWearer))
 }
 
 // The same for a proc's spell damage over time. Its ticks are spell damage whatever defense type the row

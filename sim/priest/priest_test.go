@@ -487,3 +487,63 @@ func TestPenanceHealsCritAndLeaveRevelationsCharge(t *testing.T) {
 		t.Error("Penance's heals spent Revelation's charge")
 	}
 }
+
+// Enchant Weapon - Insight 8216 rolls on Touch of Weakness's strike, which the priest's own buff sets off, and not on
+// Shadowguard's (EV-0161).
+func TestInsightHearsTouchOfWeaknessButNotShadowguard(t *testing.T) {
+	const hits = 200
+	procs := func(race proto.Race, strikeID int32) int {
+		encounter := core.MakeSingleTargetEncounter(0)
+		encounter.Duration = 3600
+		items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
+		for slot := range items {
+			items[slot] = &proto.ItemSpec{}
+		}
+		items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: 1613, Enchant: 8216}
+		sim := core.NewSim(&proto.RaidSimRequest{
+			Raid: core.SinglePlayerRaidProto(&proto.Player{
+				Name:      "Insight",
+				Race:      race,
+				Class:     proto.Class_ClassPriest,
+				Equipment: &proto.EquipmentSpec{Items: items},
+				Spec: &proto.Player_DpsPriest{
+					DpsPriest: &proto.DpsPriest{Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}}},
+				},
+				Rotation: &proto.APLRotation{},
+			}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+			Encounter:  encounter,
+			SimOptions: &proto.SimOptions{RandomSeed: 1},
+		}, simsignals.CreateSignals())
+		sim.Reset()
+		priest := sim.Raid.Parties[0].Players[0].(*Priest)
+		priest.AutoAttacks.CancelAutoSwing(sim)
+		target := sim.Encounter.AllTargetUnits[0]
+		buff := priest.GetAuraByID(core.ActionID{SpellID: 1299796})
+		trigger := priest.GetAura("Enchant Weapon - Insight")
+		strike := priest.GetSpell(core.ActionID{SpellID: strikeID})
+		if buff == nil || trigger == nil || trigger.Icd == nil || strike == nil {
+			t.Fatalf("8216 registers no buff or trigger with a cooldown, or the %v priest no strike %d", race, strikeID)
+		}
+		n := 0
+		for range hits {
+			buff.Deactivate(sim)
+			trigger.Icd.Reset()
+			priest.OnSpellHitDealt(sim, strike, &core.SpellResult{Target: target, Outcome: core.OutcomeHit, Damage: 1})
+			end := sim.CurrentTime + time.Second
+			sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: end, OnAction: func(*core.Simulation) {}}))
+			for sim.CurrentTime < end {
+				sim.Step()
+			}
+			if buff.IsActive() {
+				n++
+			}
+		}
+		return n
+	}
+	if procs(proto.Race_RaceUndead, spellData.TouchOfWeakness.Highest().Refs()[0].ID) == 0 {
+		t.Errorf("%d Touch of Weakness strikes procced Insight none of the time, want some", hits)
+	}
+	if got := procs(proto.Race_RaceTroll, spellData.Shadowguard.Highest().Refs()[0].ID); got != 0 {
+		t.Errorf("%d Shadowguard strikes procced Insight %d times, want none", hits, got)
+	}
+}

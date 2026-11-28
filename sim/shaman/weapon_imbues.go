@@ -138,7 +138,7 @@ func (shaman *Shaman) newWindfuryImbueSpell() *core.Spell {
 	attackPower := windfuryWeaponAttack.EffectN(1).Average() * shaman.windfuryWeaponMultiplier
 
 	config := spelldata.SpellConfig(&shaman.Unit, windfuryWeaponStrike,
-		spelldata.Melee(core.ProcMaskMeleeMHSpecial), spelldata.Proc(), spelldata.Triggered(), spelldata.Flags(core.SpellFlagItemCast))
+		spelldata.Melee(core.ProcMaskMeleeMHSpecial), spelldata.Proc(), spelldata.Triggered(), spelldata.Flags(core.SpellFlagNotCastByWearer))
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		weaponDamage := shaman.MHWeaponDamage(sim, spell.MeleeAttackPower(target)+attackPower)
 		baseDamage := windfuryWeaponStrike.WeaponStrike(sim, spell, weaponDamage, 0)
@@ -179,7 +179,7 @@ func (shaman *Shaman) RegisterWindfuryImbue() {
 func (shaman *Shaman) newFlametongueImbueSpell() *core.Spell {
 	config := spelldata.SpellConfig(&shaman.Unit, flametongueWeaponAttack,
 		spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(),
-		spelldata.Triggered(), spelldata.Flags(SpellFlagShamanSpell|core.SpellFlagItemCast))
+		spelldata.Triggered(), spelldata.Flags(SpellFlagShamanSpell|core.SpellFlagNotCastByWearer))
 	config.ClassSpellMask = SpellMaskFlametongueWeapon
 
 	perSwing := flametongueWeaponProc.EffectN(1)
@@ -210,7 +210,7 @@ func (shaman *Shaman) RegisterFlametongueImbue() {
 // modelled.
 func (shaman *Shaman) RegisterFrostbrandImbue() {
 	config := spelldata.SpellConfig(&shaman.Unit, frostbrandWeaponAttack,
-		spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered(), spelldata.Flags(SpellFlagShamanSpell|core.SpellFlagItemCast))
+		spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered(), spelldata.Flags(SpellFlagShamanSpell|core.SpellFlagNotCastByWearer))
 	config.ClassSpellMask = SpellMaskFrostbrandWeapon
 	damage := frostbrandWeaponAttack.DamageEffect()
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {

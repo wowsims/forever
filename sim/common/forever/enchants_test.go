@@ -42,7 +42,10 @@ func init() {
 		proto.Player_Mage{},
 		proto.Spec_SpecMage,
 		func(character *core.Character, _ *proto.Player, _ *proto.Raid) core.Agent {
-			return &testMage{Character: *character}
+			mage := &testMage{Character: *character}
+			mage.EnableManaBar() // for the casts that cost mana, which the bare character has none of
+			mage.AddStat(stats.Mana, 100000)
+			return mage
 		},
 		func(player *proto.Player, spec any) {
 			player.Spec = spec.(*proto.Player_Mage)
@@ -223,6 +226,7 @@ func (h *testHunter) Initialize() {
 type testMage struct {
 	core.Character
 	fireBlast, frostbolt, firstRank, fireball, explosion, missiles, missile, stalled, echo *core.Spell
+	armor, freeBuff                                                                        *core.Spell // buffs that land nothing, one costing mana
 	crits                                                                                  map[*core.Spell][]bool
 }
 
@@ -267,12 +271,16 @@ func (m *testMage) Initialize() {
 		},
 	})
 	m.explosion = spell(core.ActionID{SpellID: 10202}, 12, core.SpellConfig{
+		ManaCost: core.ManaCostOptions{FlatCost: 1},
 		ApplyEffects: func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
 			for _, result := range spell.CalcAndDealAoeDamage(sim, 100, spell.OutcomeMagicCrit) {
 				m.crits[spell] = append(m.crits[spell], result.DidCrit())
 			}
 		},
 	})
+	buff := func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {}
+	m.armor = spell(core.ActionID{SpellID: 10220}, 13, core.SpellConfig{ManaCost: core.ManaCostOptions{FlatCost: 1}, ApplyEffects: buff})
+	m.freeBuff = spell(core.ActionID{SpellID: 12043}, 14, core.SpellConfig{ApplyEffects: buff})
 	m.missile = spell(core.ActionID{SpellID: 25345, Tag: 1}, 11, core.SpellConfig{ApplyEffects: hit})
 	m.stalled = spell(core.ActionID{SpellID: 25345, Tag: 2}, 11, core.SpellConfig{Flags: core.SpellFlagChanneled})
 	m.missiles = spell(core.ActionID{SpellID: 25345}, 11, core.SpellConfig{
@@ -812,6 +820,40 @@ func TestInsightHearsNoSpellAnItemCasts(t *testing.T) {
 	}
 	if procs(func() { mage.explosion.Cast(sim, target) }) == 0 {
 		t.Errorf("%d Arcane Explosions procced Insight none of the time, want some", rolls)
+	}
+}
+
+// Enchant Weapon - Insight 8216 rolls when the wearer casts a spell that costs something, a buff that lands
+// nothing included, and not on a free one; a costed spell's own landing rolls nothing past its cast (EV-0161).
+func TestInsightRollsOnTheWearersCostedCasts(t *testing.T) {
+	const casts = 400
+	sim, character := enchantWearerFacing(t, 8216, proto.Class_ClassMage, &proto.Player_Mage{Mage: &proto.Mage{}}, 1)
+	mage := sim.Raid.Parties[0].Players[0].(*testMage)
+	buff := character.GetAuraByID(core.ActionID{SpellID: 1299796})
+	trigger := character.GetAura("Enchant Weapon - Insight")
+	procs := func(roll func()) (n int) {
+		for range casts {
+			buff.Deactivate(sim)
+			trigger.Icd.Reset()
+			roll()
+			stepTo(t, sim, sim.CurrentTime+2*core.SpellBatchWindow)
+			if buff.IsActive() {
+				n++
+			}
+		}
+		return n
+	}
+	chance := spelldata.MustFind(1248758).StatedChance()
+	if got, want := procs(func() { mage.armor.Cast(sim, character.CurrentTarget) }), casts*chance; float64(got) < want*0.75 || float64(got) > want*1.25 {
+		t.Errorf("%d casts of a buff costing mana procced Insight %d times, want about %.0f", casts, got, want)
+	}
+	if got := procs(func() { mage.freeBuff.Cast(sim, character.CurrentTarget) }); got != 0 {
+		t.Errorf("%d casts of a free buff procced Insight %d times, want none", casts, got)
+	}
+	if got := procs(func() {
+		character.OnSpellHitDealt(sim, mage.explosion, &core.SpellResult{Target: character.CurrentTarget, Outcome: core.OutcomeHit, Damage: 1})
+	}); got != 0 {
+		t.Errorf("%d landings of Arcane Explosion without its cast procced Insight %d times, want none", casts, got)
 	}
 }
 
