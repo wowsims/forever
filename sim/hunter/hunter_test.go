@@ -346,8 +346,7 @@ func TestHawkTakesNoneOfTheOwnersExpertise(t *testing.T) {
 	}
 }
 
-// The owner's hit takes a hawk's misses, dodges and parries (where it can be parried) down by one share,
-// while the hawk is up and when it is summoned again.
+// The owner's hit takes a hawk's misses, dodges and parries down by one share, while it is up and when summoned again.
 func TestOwnersHitTakesAHawksAvoidanceDownByOneShare(t *testing.T) {
 	for _, inFront := range []bool{false, true} {
 		sim, pet, target := newPetSim(proto.HunterOptions_Cat, nil)

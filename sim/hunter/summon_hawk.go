@@ -21,7 +21,6 @@ var summonHawkAPShare = summonHawkRank.EffectN(4).Percent()
 // the enemy by the cast.
 type HawkPet struct {
 	core.Pet
-	hands []core.AttackTableHand // Each attack table's main hand before the owner's hit.
 }
 
 func (hawk *HawkPet) GetPet() *core.Pet                   { return &hawk.Pet }
@@ -111,19 +110,21 @@ func (hunter *Hunter) newHawks() []*HawkPet {
 // The owner's hit comes off a hawk's misses, dodges and parries together, each down by the share of
 // their sum it leaves (EV-0074). Parries count in the sum only where the hawk can be parried.
 func (hawk *HawkPet) takeHitOffAvoidance(hitPercent float64) {
-	for i, hand := range hawk.hands {
-		table := hawk.AttackTables[i]
-		if table.Defender.Type != core.EnemyUnit {
-			continue
-		}
+	// Each call starts from the tables before any hit.
+	hawk.UpdateAttackTableWeapons()
+	for _, table := range hawk.AttackTables {
+		hand := &table.MH
 		avoided := hand.BaseMissChance + hand.BaseDodgeChance
 		if hawk.PseudoStats.InFrontOfTarget {
 			avoided += hand.BaseParryChance
 		}
+		if table.Defender.Type != core.EnemyUnit || avoided <= 0 {
+			continue
+		}
 		share := max(0, 1-hitPercent/100/avoided)
-		table.MH.BaseMissChance = hand.BaseMissChance * share
-		table.MH.BaseDodgeChance = hand.BaseDodgeChance * share
-		table.MH.BaseParryChance = hand.BaseParryChance * share
+		hand.BaseMissChance *= share
+		hand.BaseDodgeChance *= share
+		hand.BaseParryChance *= share
 	}
 }
 
@@ -153,14 +154,6 @@ func (hunter *Hunter) registerSummonHawk() {
 	if !hunter.Talents.SummonHawk {
 		return
 	}
-
-	hunter.Env.RegisterPostFinalizeEffect(func() {
-		for _, hawk := range hunter.Hawks {
-			for _, table := range hawk.AttackTables {
-				hawk.hands = append(hawk.hands, table.MH)
-			}
-		}
-	})
 
 	config := spelldata.SpellConfig(&hunter.Unit, summonHawkRank, spelldata.Melee(core.ProcMaskRangedSpecial))
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
