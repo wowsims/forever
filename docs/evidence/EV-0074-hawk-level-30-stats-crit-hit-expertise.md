@@ -1,9 +1,12 @@
 # EV-0074: A hawk's level 30 stats, its crit and hit from the tamed pet's, and no expertise from the owner
 
 - Claim: at level 30 a hawk has 5% of the creature health and no armor or attack power of its own, and takes 80% of the
-  owner's ranged attack power and 30% of the owner's armor; its crit is the tamed pet's, Ferocity included; its melee
-  hit is the tamed pet's and takes misses, dodges and parries off its swings by the same share; the owner's expertise,
-  which takes dodges off the tamed pet's swings, takes none off a hawk's.
+  owner's ranged attack power and 30% of the owner's armor; its crit is the tamed pet's, Ferocity included; the owner's
+  hit reaches the tamed pet and the hawk at about twice its amount (each point of owner hit, gear hit rating / 10 plus
+  Surefooted's rank, takes 2.05 points of avoidance off a hawk's swings and 1.98 off the tamed pet's), off the tamed
+  pet's misses alone and off a hawk's misses, dodges and parries together, each left at the share of their sum it
+  leaves; the owner's
+  expertise, which takes dodges off the tamed pet's swings, takes none off a hawk's.
 - Sources: four level 30 combat logs (2862 hawk swings, owner ranged attack power 407 to 1023); report codes not
   recorded
 - Game build: not recorded
@@ -11,6 +14,8 @@
 - Pull request: #592, whose body is empty; the readings are in its commits 81651da664 and b89878e6f9
 - Later count: the crit, §Count of the 2026-11-25 to 2026-11-26 reports
 - Later count: the hit and the expertise, §Count of the 2026-11-24 to 2026-11-26 reports: dodged hawk swings
+- Later count: the hit's model and scale, §Count of the 2026-11-24 to 2026-11-26 reports: which model the hawk's hit
+  follows
 
 ## Level 30
 
@@ -26,10 +31,14 @@ power of its own, 80% of the owner's ranged attack power and 30% of the owner's 
 
 1% hit took a hawk from 1 miss in 32 swings to none in 515 against a target 8 levels below it.
 
-The owner's hit takes a hawk's misses, dodges and parries down by the same share. While the tamed pet still misses, it
-takes as many points off a hawk's swings in all as it takes misses off the tamed pet's.
+The owner's hit reaches the tamed pet and the hawk at about twice its amount: each point of owner hit, gear hit rating
+/ 10 plus Surefooted's rank, takes about 2 points off. On the tamed pet they come off its misses alone. On a hawk they
+come off the sum of its misses, dodges and parries against the target, and each of the three is left at the share of
+the sum that remains, max(0, 1 - 2.05 × hit / sum) with hit and sum in percent. Gear hit and Surefooted reach both at
+the same factor; whether a ranged-only source such as a scope counts once is not measured.
 
 - Count: §Count of the 2026-11-24 to 2026-11-26 reports: dodged hawk swings
+- Count: §Count of the 2026-11-24 to 2026-11-26 reports: which model the hawk's hit follows
 
 ## Expertise
 
@@ -155,16 +164,17 @@ Natural Precision shows on none), and enchants do not show. A hunter's hit is th
 rating to the point, plus a point a rank of Surefooted; with enchants unseen it is an estimate. Every white swing of a
 hawk or the tamed pet, landed, missed, dodged or parried, counts against its target's game id and the target's level
 less the hunter's (a target's level read from raw logs or fitted from hawk and pet glancing, a hunter's its talent
-points plus 9). Each swing is set against what
-the hawks or the tamed pets of hunters without expertise see on the same target game id at the same level difference,
-where those hold 50 or more swings. A hunter in two reports that overlap in time counts once. Intervals are 95%, from
-a bootstrap over characters.
+points plus 9). Each swing is set against what the hawks or the tamed pets of hunters without expertise see on the
+same target game id at the same level difference, where those hold 50 or more swings. A hunter in two reports that
+overlap in time counts once. Intervals are 95%, from a bootstrap over characters.
 
-The first table holds hunters without expertise by their hit; each count gives its share and, after the semicolon,
-the share hunters with no hit see on the same targets. The owner's hit takes a hawk's misses, dodges and parries down
-by the same share, and takes as many points off them in all as it takes misses off the tamed pet's swings while the
-tamed pet still misses; the tamed pet's dodges do not move with hit. With no hit, hawks are dodged in 8,444 of 264,820
-swings (3.19%) where the tamed pet's share on the same targets is 3.85%, which the count does not explain.
+The first table holds hunters without expertise by their hit rounded to whole points; each count gives its share
+and, after the semicolon, the share hunters whose hit rounds to 0 see on the same targets. The owner's hit takes a
+hawk's misses, dodges and parries down by the same share and about as many points off them in all as it takes off the
+tamed pet's misses while the tamed pet still misses, about 2 points a point (§Count of the 2026-11-24 to 2026-11-26
+reports: which model the hawk's hit follows); the tamed pet's dodges do not move with hit. With hit that rounds to 0,
+hawks are dodged in 8,444 of 264,820 swings (3.19%) where the tamed pet's share on the same targets is 3.85%, which
+the count does not explain.
 
 | Owner hit | Characters | Hawk swings | Hawk missed           | Hawk dodged          | Hawk parried         | Taken off the hawk, points | Tamed pet swings | Tamed pet missed      | Taken off the tamed pet, points | Tamed pet dodged      |
 | --------- | ---------: | ----------: | --------------------- | -------------------- | -------------------- | -------------------------: | ---------------: | --------------------- | ------------------------------: | --------------------- |
@@ -411,3 +421,136 @@ yvbCrQW82PZBTNt9, yxYV13QvKbFD9azr, yzfRac4wTXKQ1CG8, z1XMnKDH3NfAGkc7, z6MmCZ3H
 zANpjD2vRn7q8YH9, zAj2RWMtnmdX6D47, zJgM3rTtmLkKxyd4, zQHBfLVNPWqYdrv3, zRybPNv3hAcwtf7J, zVGbtByLrCv9kX4h,
 zVK9BrM1Ht3wDbWC, zYPAwt4gc1GRDWVk, zYjf8K7Xvw2QhNAg, zawngyXWJ3NdjT1r, zd4rcDQ7f2j1bJ3K, zgAGCB4mV91KhrcR,
 zhyBJnT3D4Gfc7am, zmJxXw9jBVDnZ3AK, zmxwLqN7raAvFgtG
+
+## Count of the 2026-11-24 to 2026-11-26 reports: which model the hawk's hit follows
+
+- Sources: public reports on forever.warcraftlogs.com, zone 3000, the 1,732 that start between 2026-11-24 04:01 and
+  2026-11-26 09:40 UTC, outside 18:00 to 20:00 UTC on 2026-11-25, and hold a hunter with hawks or a tamed pet: 1,830
+  hunter reports read again from the same streams as §Count of the 2026-11-24 to 2026-11-26 reports: dodged hawk
+  swings. They are that section's 1,616 reports and the 116 under §Reports with fewer hawk swings, whose hunters' hawks
+  swing under 50 times.
+- Game build: 1.60.1.71091 or 1.60.1.71139 for the reports from 2026-11-25 20:03 UTC, not recorded for the earlier
+  ones; the hotfix each player ran is not recorded
+- Date: 2026-11-24 to 2026-11-26
+- Pull request: #1291
+
+The owner's hit H is gear hit rating / 10 plus Surefooted's rank, the two kept apart; owners with expertise are left
+out, and a hunter in two reports that overlap in time counts once. A cell is a target game id at one level difference
+between target and hunter. Its baseline is the swings there of owners with no gear hit and no Surefooted, in cells with
+100 or more such swings. Each model gives the share of misses, dodges and parries left at H, reads the sum it needs
+(miss + dodge + parry, in percent as H is) from the no-hit rates pooled over every target at that level difference, and
+applies the share to the cell's own rates. Read from each cell's own baseline, the sum is too noisy in small cells, and
+that noise alone favours the bypass chance: when one half of the baseline ranks the cells and the other half scores
+them, the difference between cells of one level band goes away. The fit is a multinomial log-likelihood of missed,
+dodged, parried and other swings over the 2,955 hawk records with H above 0 (128,355 swings of 510 characters), each
+probability floored at 0.01%, with the parameters found by grid search. Intervals are 95%, from a bootstrap over
+characters.
+
+| Model                               | Share of each of miss, dodge and parry left                     | Fitted parameters [95%]                       | Log-likelihood | Parameters | AIC less the best | Verdict                                        |
+| ----------------------------------- | --------------------------------------------------------------- | --------------------------------------------- | -------------: | ---------: | ----------------: | ---------------------------------------------- |
+| No effect                           | 1                                                               |                                               |      -31,008.8 |          0 |           4,461.4 | rejected                                       |
+| A, pool share                       | max(0, 1 - k H / sum)                                           | k = 2.05 [1.97, 2.19]                         |      -28,783.2 |          1 |              12.1 | fits                                           |
+| B, bypass chance                    | max(0, 1 - c H)                                                 | c = 0.2125 [0.21, 0.225]                      |      -28,858.8 |          1 |             163.4 | rejected: the share does not depend on the sum |
+| C1, equal points                    | max(0, 1 - a H / own rate), each of the three                   | a = 0.54 [0.525, 0.83]                        |      -29,626.8 |          1 |           1,699.5 | rejected                                       |
+| C2, a total split by its own shares | max(0, 1 - r a H / own rate), r free for each                   | a = 2.0; r = 0.50, 0.42, 0.08                 |      -28,794.0 |          3 |              37.8 | the split fitted is the base split: A          |
+| E, sequential                       | k H off misses first, then dodges, then parries                 | k = 1.28 [1.12, 1.54]                         |      -29,641.0 |          1 |           1,727.8 | rejected                                       |
+| A with a free exponent on the sum   | max(0, 1 - k H / (0.08 (sum / 0.08)^b)); b = 1 is A, b = 0 is B | k = 1.98 [1.88, 2.16], b = 0.85 [0.4, 0.9]    |      -28,776.1 |          2 |                 0 | close to A                                     |
+| A with gear and Surefooted apart    | max(0, 1 - (kg G + ks S) / sum)                                 | kg = 2.0 [2.0, 2.17], ks = 2.225 [1.98, 2.34] |      -28,781.7 |          2 |              11.3 | one factor for both                            |
+| A with a free power of hit          | max(0, 1 - k H^g / sum)                                         | k = 2.12 [1.84, 2.26], g = 0.96 [0.94, 1.08]  |      -28,782.5 |          2 |              12.8 | straight in H                                  |
+| A with a floor                      | max(f, 1 - k H / sum)                                           | k = 2.07 [1.98, 2.19], f = 0.01 [0, 0.018]    |      -28,783.1 |          2 |              14.1 | no floor                                       |
+| D, hit as attack skill              | glancing falls as hit rises                                     | not fitted                                    |                |            |                   | rejected: glancing per swing holds (below)     |
+
+Over characters, A's log-likelihood exceeds B's by 75.7 [4.3, 142.9], and B comes out ahead in 1.9% of the draws. The
+table below sets the share left by owner hit (rounded to the nearest point, under 1.5 counted as 1) against the level
+band of the target. A leaves a larger share against targets with a larger sum at the same hit, B the same share
+everywhere; the counts follow A.
+
+| Targets                | Owner hit | Characters | Hawk swings | Sum at no hit | Missed                | Dodged                | Parried           | All three | A, k = 2.05 | B, c = 0.2125 |
+| ---------------------- | --------- | ---------: | ----------: | ------------: | --------------------- | --------------------- | ----------------- | --------: | ----------: | ------------: |
+| at or below the hunter | 1         |        203 |      65,450 |          7.5% | 1,691 of 2,434 (0.69) | 1,567 of 2,055 (0.76) | 282 of 391 (0.72) |      0.73 |        0.75 |          0.81 |
+| at or below the hunter | 2         |         68 |      10,335 |          6.8% | 142 of 332 (0.43)     | 110 of 312 (0.35)     | 21 of 61 (0.34)   |      0.39 |        0.47 |          0.61 |
+| at or below the hunter | 3         |         51 |       4,973 |          6.1% | 38 of 133 (0.29)      | 30 of 146 (0.21)      | 1 of 23 (0.04)    |      0.23 |        0.24 |          0.38 |
+| at or below the hunter | 4         |         41 |       3,958 |          6.5% | 13 of 112 (0.12)      | 7 of 122 (0.06)       | 1 of 23 (0.04)    |      0.08 |        0.04 |          0.16 |
+| at or below the hunter | 5         |         38 |       3,961 |          6.3% | 3 of 103 (0.03)       | 0 of 124 (0.00)       | 0 of 23 (0.00)    |      0.01 |        0.00 |          0.01 |
+| at or below the hunter | 6+        |         42 |       4,615 |          6.1% | 0 of 117 (0.00)       | 0 of 139 (0.00)       | 0 of 24 (0.00)    |      0.00 |        0.00 |          0.00 |
+| 1-2 above              | 1         |        117 |      12,600 |         10.8% | 546 of 665 (0.82)     | 489 of 577 (0.85)     | 76 of 116 (0.65)  |      0.82 |        0.82 |          0.80 |
+| 1-2 above              | 2         |         43 |       4,251 |         10.1% | 123 of 216 (0.57)     | 120 of 175 (0.69)     | 23 of 39 (0.58)   |      0.62 |        0.63 |          0.59 |
+| 1-2 above              | 3         |         34 |       3,539 |         10.1% | 70 of 175 (0.40)      | 63 of 162 (0.39)      | 13 of 22 (0.59)   |      0.41 |        0.43 |          0.38 |
+| 1-2 above              | 4         |         29 |       2,984 |          9.9% | 34 of 146 (0.23)      | 32 of 131 (0.24)      | 6 of 17 (0.35)    |      0.24 |        0.24 |          0.16 |
+| 1-2 above              | 5         |         33 |       3,345 |          9.7% | 6 of 161 (0.04)       | 5 of 142 (0.04)       | 3 of 22 (0.14)    |      0.04 |        0.07 |          0.01 |
+| 1-2 above              | 6+        |         34 |       3,727 |          9.8% | 0 of 180 (0.00)       | 0 of 160 (0.00)       | 0 of 23 (0.00)    |      0.00 |        0.00 |          0.00 |
+| 3 or more above        | 1         |         50 |       3,735 |         13.3% | 225 of 237 (0.95)     | 180 of 213 (0.85)     | 45 of 48 (0.93)   |      0.90 |        0.88 |          0.82 |
+| 3 or more above        | 2         |          8 |         514 |         15.4% | 39 of 40 (0.98)       | 14 of 22 (0.63)       | 10 of 17 (0.58)   |      0.80 |        0.74 |          0.61 |
+| 3 or more above        | 3         |          4 |         256 |         12.5% | 13 of 16 (0.79)       | 7 of 13 (0.55)        | 2 of 3 (0.68)     |      0.68 |        0.58 |          0.38 |
+| 3 or more above        | 4         |          1 |         112 |         12.0% | 7 of 5 (1.29)         | 2 of 7 (0.30)         | 1 of 1 (0.81)     |      0.75 |        0.43 |          0.21 |
+
+Equal points would take the parries off first: against targets 1-2 above at 3 and 4 points, 19 of 39 parries are
+left where it leaves none. The sequential model keeps every dodge while misses remain: at or below the hunter at 1
+point, 1,567 of 2,055 dodges are left beside 1,691 of 2,434 misses. Hit acting as attack skill would take glancing
+blows down, and glancing per swing holds at its no-hit level: against targets 1-2 above, 856 of 2,984 swings (28.69%)
+at 4 points where the baseline gives 28.48%, and 1,007 of 3,727 (27.02%) at 6 or more where it gives 27.91%. A
+glancing blow's damage over a normal hit's is 0.913 there with no hit and 0.86 to 0.90 at 1 to 4 or more points.
+
+The tamed pet's records are fitted the same way: 7,373 records, 438,377 swings of 654 characters.
+
+| Tamed pet model                       | Fitted parameters [95%]                        | Log-likelihood | Parameters |
+| ------------------------------------- | ---------------------------------------------- | -------------: | ---------: |
+| No effect                             |                                                |     -128,354.9 |          0 |
+| Hit off misses alone                  | k = 1.98 [1.69, 2.14]                          |     -119,218.8 |          1 |
+| Hit off misses alone, gear and talent | kg = 2.0 [1.74, 2.17], ks = 1.75 [1.7, 4]      |     -119,212.4 |          2 |
+| Hit off misses alone, with a floor    | k = 2.02 [1.74, 2.23], floor 0.03 [0.02, 0.05] |     -118,862.5 |          2 |
+| Pool share on miss, dodge and parry   | k = 0.74 [0.68, 0.875]                         |     -125,515.6 |          1 |
+
+The scale holds in every subset, for the hawk's sum and the tamed pet's misses alike:
+
+| Owners                       | Hawk characters | Hawk swings | Hawk k [95%]      | Tamed pet characters | Tamed pet swings | Tamed pet k [95%]                                   |
+| ---------------------------- | --------------: | ----------: | ----------------- | -------------------: | ---------------: | --------------------------------------------------- |
+| All with hit                 |             510 |     128,355 | 2.05 [1.97, 2.19] |                  654 |          438,377 | 1.98 [1.69, 2.14]                                   |
+| Gear hit only                |             468 |     119,766 | 2.00 [1.97, 2.15] |                  599 |          406,885 | 2.00 [1.69, 2.15]                                   |
+| Surefooted only, no gear hit |               5 |       2,346 | 1.96 [1.65, 2.26] |                    8 |            7,644 | 1.75 [1.64, 4]                                      |
+| Below level 60               |             253 |      93,068 | 2.03 [1.94, 2.17] |                  320 |          233,629 | 2.03 [1.75, 2.09]                                   |
+| At level 60                  |             257 |      35,287 | 2.05 [1.97, 2.23] |                  335 |          204,748 | 1.70 [1.65, 2.33]; 2.00 [1.90, 2.37] with the floor |
+
+At level 60 the hawk fitted with gear and Surefooted apart reads kg = 2.0 [1.95, 2.15] and ks = 2.45 [2.0, 2.95].
+Taking gear hit rating to convert by the owner's level, rating / 10 times 52 / (level - 8), fits worse than rating / 10
+at every level.
+
+Within one level band the share falls in a straight line until the sum is gone (targets 1-2 above: 0.82, 0.62, 0.41,
+0.24, 0.04 and 0.00 at 1 to 6 or more points, where A gives 0.82, 0.63, 0.43, 0.24, 0.07 and 0.00), so the slower fall
+at 4 and 5 points in the first table of §Count of the 2026-11-24 to 2026-11-26 reports: dodged hawk swings comes from
+targets whose sums run out at different hit. At 4 or more points the tamed pet still misses 117 of 98,710 swings
+(0.12%), but only 14 of 155 characters have any where an even spread would give about 71, 3 of them hold 56%, and
+the misses are fewer against targets 1-2 above (0.03%) than at or below the hunter (0.15%): a few owners whose hit is
+below the estimate, which the floor model fits; it is not a floor.
+
+Still open: enchant hit, scopes included, does not show, so it is not measured whether a ranged-only source counts
+once, nor why gear hit and Surefooted reach pets at twice their amount. The tamed pet's parries fall with hit (to 0.73
+of the no-hit share at 4 or more points against targets at or below the hunter, 0.58 against targets 1-2 above)
+where its dodges do not, and a hawk is dodged less than the tamed pet on the same targets with no hit; the count
+explains neither. An in-game test would settle the cause: one level 60 hunter with Summon Hawk and no hit gear, at
+Surefooted 0, 1, 2 and 3 and then with a scope alone, about 2,000 hawk and 3,000 tamed pet swings each against a
+target of known level at 0 and at 2 or 3 levels above, recording misses, dodges, parries and glancing blows for each
+unit, whether it stands in front of the target, and the owner's melee and ranged hit on the character sheet.
+
+### Reports with fewer hawk swings
+
+1xhXRb6MDqQp7TFC, 2WcdHMA1p7RZbXny, 3BdVbj6CNAMg1rcY, 3F4716PHR2fNrkcq, 3cwpNvMJ2DRzKQn4, 4kX6mVBYnJzLhNy3,
+68B7qNxMZLtRAh9j, 6M3bTt14x2NCJpHm, 6gkphC9GcnFyP2mt, 6pyjXZhtkWJLmFTM, 76YtMP1jXDmwGbNQ, 7D3ndMYm1L6kTghr,
+8KQ46NWAB2y9mga1, 9TD8g1kVRfZ6yLGn, 9VMQ7a4hqdBRzGjg, 9ZmVxGRphCqcajrT, A7qPRF2Ly96pM4ZB, A8vVQqcHBy3xwKgC,
+AFTnz1NcdZjg3qMf, ARpCbWg18YGqt92B, AqQjXY1GWktFTDN8, BKD2c1tCH3AmWa8n, C4Jk2BbWPL9cnQYq, CDp1KtfhMgwymbGX,
+CQxWT8KqXjk2NG9J, DM6Y8kJHx7djwBCZ, FrpBcP9M7mNYb2tf, FvzKcjdLh9HVa86T, GHhFmxd6AZ8y1f3L, GX6Q1VbJ43YNpgK8,
+GtXgCKbJQLxda613, HXyNkwrjDTm2KzBA, HmBTGVvCh7McbQ9X, JmWXT726YZMcjagK, JtaNrQYCR2F3hLgb, KwjmXy3CfMxzqJrQ,
+LCqYwgcpM4N9vJtb, Lp6bNG9C3P7DnjfA, Mfbt17dRamCXZcy4, MjYfpLgFAx38v4q7, NDR4dvVbykhLPMga, Nwm81MyqxVKQPGpL,
+P1F2ztqnjNBk8fM3, PDYvGJXBTFQ3nKpV, PHXvdRnw6j27y4Af, PrzkDRdKNJLVHavy, QPD7XJWbzmw3HcTk, RJpjNzQM7xLhV8vc,
+RKFn6gwkaqrTzVL8, RvNKGfAm1qVcZhyY, RwVxTazcb4dt7GN2, VBRX9MgPCjZA8m1Q, VNqMcdbQTn3p4fhB, VvFbjxXwZnYPJN3a,
+WfPtRqbrCJwXZzKD, X4YxpKLtTNVdjyaw, XGv876CPKm2gZ9Yb, XMaDBcZgmCxF4LA1, XkhLtwqZNnvpjzbg, YCRM2gFx7d6phcNA,
+YJn2czvXACaHN6GZ, YbXLVZFt24hCvzj9, YgJmkAMP4L97yvB2, ZFNRcWGLpxJzQma9, ZM9Pd3D2rH8y4Bkx, ZN1GwQJ8rP7yBgRK,
+a7KG4YyDM2zRLWtV, awD9bpHkAqcMVdvf, bYmpGXB9ArwxyhZv, bd9c7XQWYG4MThzt, btJK7fpYVBaMFhr9, cHZfJLMXvgwby7Wm,
+crwB3T6fgJ7tx2yF, d7qnh3CVNWmgB1jD, dFL2bVYKqmgxHXaQ, fNqtvmCXZLJwGBy3, fan9K4AvGd2YJVCq, fzdjYZgR3D6FNpBw,
+g1a2A4F6GRnbphxt, gJRNmr9XkFBL1dK4, gMXbHq74Dtv9njcJ, gwYcn3Cp6mJjB4Wk, hfdjyxV9GLrBQYcA, jkxqbcFanJ98Nz7D,
+jpHhRctZk7bT9BG3, k8DpjzqtTQb9X7F6, kBhcM9wQR8GyT7d2, kMLYnpB1JXaqZmjV, kWbTXBP2tC7h6dqv, mP3QtgH1yVkBfhpN,
+nf7Vka8WJQdLP9yq, njabZYAxy1FhMPW4, nzRp6DyGQZ3fKVW4, pRCqw9NFf4kJ8LZc, pjBPzxM6Z8wQLDdG, pnaTDxQwCG8B9JP3,
+pqCzhvy4MTnfcPWF, q7WCbM43jVX2hkBY, qWcnCMzGtPvr8Ypx, rHLfPxvRCX83G79k, rLwazNcHKXYR8v4p, ryvgjAxfnPLZaWcY,
+t6rZMcKVRALWdCH4, v3CytbF9wfBXdQhZ, v6Z1Hc9Mb8hYV2Kt, vhnRMQXHPwZGAzLf, w6tWcJKGLqXrYgkx, wMxhncHFfLkKQv9t,
+wfWDyFRcMdr2jZ7K, xHD7NmwLdVCkp9y3, xWR3PBHVMpnvbTYt, xcmGj94kVvtKbwPh, yjt26fGJ9CMaR4wc, ynx7LhPCcJtwRM6Y,
+zkwcVRCtb7f3MHDg, zqf8wjdW4pkcGBmx
