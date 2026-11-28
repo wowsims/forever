@@ -13,6 +13,7 @@
   hotfix each player ran is not recorded.
 - Date: 2026-11-11 to 2026-11-20
 - Pull request: #1135
+- Later count: Insight on imbue hits and Lightning Shield's orb, §Count of the 2026-11-10 to 2026-11-28 reports
 
 The proc, the roll and the level ramp are EV-0149's: a proc is an application or a refresh of the class's Revelation
 buff on the wearer, and a roll a landed hit of the wearer that does not crit.
@@ -74,10 +75,8 @@ Two more listeners that can proc from procs and hear spell hits roll on an item'
   spell's hit of the wearer in the 400 ms before them: Flame Lash 27655 6 on hunters, Fireball 18796 7 on shamans and
   Firebolt 18083 3 on priests. A per-hit chance read the same way gave 5.4% on the wearers' own damage spells and 9.5%
   on their heals against the row's 35%, so only the windows are used.
-- Flametongue and Frostbrand Attack: 37 Insight gains have only their hits in the 400 ms before them, and lone hits
-  read 8 of 1,093. Insight's 45 s lockout thins the lone-hit reading. The sim lets an imbue's hit roll Insight from its
-  row's Can Proc From Procs, as Lightning Shield's orb rolls Revelation (EV-0149) and Flametongue Totem's crits give
-  Vengeance (EV-0226; R-0051); Insight itself is unmeasured.
+- Insight on Flametongue and Frostbrand Attack and on Lightning Shield's orb: §Count of the 2026-11-10 to 2026-11-28
+  reports.
 
 ## Reports
 
@@ -101,3 +100,33 @@ qgKwp4NVTZYJAzv8, qkctgyRMaFxXVnmz, rRG9MzWL4dQJ38hc, rpGZKzCgPdfm6RWM, rwxL1aVm
 tpKhjLGfwCzb6dA2, vdD1pLX6tkMamzqn, wvDFQB4cjG1dLyTh, x3njCmpkVYf7WDgh, ynL7Gb2MpkZT46j3, z7jmPBaWv4TQJ2AF,
 zFXxNAn69HBGRaqg, zpw3WxckYDjXBJRy, DrnNChtLJb8pmAVd, GJwfBzhCqj6HtLKn, M3C87Yx2fKTvzgJ1, Tx7MPH9f8Ga6hdrF,
 c1WPVLQ6Xw29RTCZ, vGJMahXtgTzFRmCQ, 6CN9XfdkHq148yZQ, Hwq97xLh6gv8ZPrY, qQ4BrAY1Xjh8Hfvy.
+
+## Count of the 2026-11-10 to 2026-11-28 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), every player whose gear lists enchant 8216: 4,858
+  players in 4,073 reports. The report codes are in the scripts' inputs and are not listed here.
+- Game build: 1.60.1.70862 to 1.60.1.71139 by each report's region and start, against the time the CDN first listed
+  each build (EV-0226 lists them). The hotfix each player ran is not recorded.
+- Date: 2026-11-10 to 2026-11-28
+- Pull request: PRNUM
+
+Insight on an imbue's hit. After each gain of 1299796 the 45 s lockout runs; from its end every one of the wearer's
+events that could roll it is a roll until the next gain: a landed direct damage or heal line, one per ability and
+millisecond, or a cast other than a white swing. A gain goes to the roll within 75 ms before it, and the stretch is
+left out when that millisecond holds rolls of two kinds or another roll falls within 75 ms after the gain. A stretch
+with no gain counts its rolls as misses to the fight's end, in a fight where the wearer gains Insight. Melee and
+ranged attacks, which Insight's row does not hear, read the false credit this leaves.
+
+| Roll                                                    | Gains | Rolls  | Rate  | 95% range      |
+| ------------------------------------------------------- | ----- | ------ | ----- | -------------- |
+| Melee or ranged hit (no roll, the false credit)         | 1,059 | 71,918 | 1.47% | 1.39% to 1.56% |
+| Flametongue Attack (spell level 1), wearers at 60       | 7     | 6,756  | 0.10% | 0.05% to 0.21% |
+| Flametongue Attack, wearers under 60                    | 7     | 818    | 0.86% | 0.42% to 1.76% |
+| Frostbrand Attack 16353 (spell level 58), wearers at 60 | 0     | 50     | 0%    | 0% to 7.1%     |
+| Frostbrand Attack, lower ranks, wearers under 60        | 0     | 17     | 0%    | 0% to 18.4%    |
+| Lightning Shield's orb 26363 (spell level 56), at 60    | 25    | 277    | 9.0%  | 6.2% to 13.0%  |
+
+The orb's hits with nothing else of the wearer within 400 ms, the lockout ready, read 12 gains in 220 (5.5%, 3.1% to
+9.3%), where the wearer's lone heals read 25% (Chain Heal 2,862 of 11,212); that count has no gate on the enchant
+being worn. No Insight wearer's poison hit, and no Insight wearer with Barovian Family Sword, Skullforge Reaver,
+Demonfork, Sul'thraze the Lasher or Demon Forged Breastplate, is in the reports.

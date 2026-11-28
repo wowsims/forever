@@ -1370,3 +1370,61 @@ func TestFlamebreakTalismanAddsItsSecondAgilityAgainstAnElemental(t *testing.T) 
 		})
 	}
 }
+
+// Bolt's Charged Eyeball 280032 hears the ticks of a dot an item's proc lays, whatever defense type the dot's row
+// states, and no landing that deals nothing, the dot's application among them (EV-0226).
+func TestBoltsChargedEyeballHearsTheTicksOfItemProcDots(t *testing.T) {
+	const rolls = 30
+	for _, c := range []struct {
+		name   string
+		slot   proto.ItemSlot
+		itemID int32
+		dotID  int32
+	}{
+		{"Skullforge Reaver's Skullforge Brand", proto.ItemSlot_ItemSlotMainHand, 13361, 17484},
+		{"Demonfork's drain", proto.ItemSlot_ItemSlotMainHand, 12621, 16603},
+		{"Barovian Family Sword's Siphon Health", proto.ItemSlot_ItemSlotMainHand, 14541, 18652},
+		{"Sul'thraze the Lasher's Shadow Lash", proto.ItemSlot_ItemSlotMainHand, 9372, 1294431},
+		{"Demon Forged Breastplate's Drain Life", proto.ItemSlot_ItemSlotChest, 12628, 16608},
+		{"Chained Essence of Eranikus's cloud", proto.ItemSlot_ItemSlotTrinket2, 10455, 1300240},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			equipment := equipping(c.slot, &proto.ItemSpec{Id: c.itemID})
+			equipment.Items[proto.ItemSlot_ItemSlotTrinket1] = &proto.ItemSpec{Id: 280032}
+			sim, character := itemWearerInEncounter(t, proto.Class_ClassWarrior, equipment,
+				&proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 3600})
+			character.AutoAttacks.CancelAutoSwing(sim)
+			target := sim.Encounter.AllTargetUnits[0]
+			dot := character.GetSpell(core.ActionID{SpellID: c.dotID})
+			shock := character.GetSpell(core.ActionID{SpellID: 1315996})
+			if dot == nil || dot.Dot(target) == nil || shock == nil {
+				t.Fatalf("%d registers no dot %d or the wearer no shock", c.itemID, c.dotID)
+			}
+			shocks := func() (n int32) {
+				for _, m := range shock.SpellMetrics {
+					n += m.Casts
+				}
+				return n
+			}
+
+			for range rolls {
+				character.OnSpellHitDealt(sim, dot, &core.SpellResult{Target: target, Outcome: core.OutcomeHit})
+				stepTo(t, sim, sim.CurrentTime+4*time.Second) // past the trinket's 3 s cooldown
+			}
+			if got := shocks(); got != 0 {
+				t.Errorf("%d landings of %d that dealt nothing cast %d shocks, want none", rolls, c.dotID, got)
+			}
+
+			for range rolls {
+				dot.Dot(target).Apply(sim)
+				stepTo(t, sim, sim.CurrentTime+dot.Dot(target).BaseDuration()+4*time.Second)
+			}
+			if ticks := dot.SpellMetrics[target.UnitIndex].Ticks; ticks < rolls {
+				t.Fatalf("%d runs of %d's dot ticked %d times, want every run to tick", rolls, c.dotID, ticks)
+			}
+			if shocks() == 0 {
+				t.Errorf("%d runs of %d's dot cast no shock, want some", rolls, c.dotID)
+			}
+		})
+	}
+}

@@ -776,8 +776,10 @@ func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell
 	// A proc's hit on the magic defense type is a spell hit, so a listener on spell damage that hears
 	// procs hears it: Revelation, Insight and Vengeance roll on Crest of Retribution, Flame Lash and
 	// Flame Wrath. A row with no defense type of its own, such as a shield spike's, rolls none of them
-	// (EV-0149, EV-0161).
-	if asProc && damage.DefenseTypeCore() == core.DefenseTypeMagic {
+	// (EV-0149, EV-0161), but its spell school's damage over time is spell damage all the same:
+	// Barovian Family Sword's Siphon Health ticks as Venomhide Poison's do (EV-0226).
+	periodicSpell := defenseType == core.DefenseTypeMagic && damage.PeriodicDamageEffect() != spelldata.NilEffect
+	if asProc && (damage.DefenseTypeCore() == core.DefenseTypeMagic || periodicSpell) {
 		config.ProcMask = core.ProcMaskSpellDamage
 	}
 	config.DirectVariance = effect.DirectVariance()

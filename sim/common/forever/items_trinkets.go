@@ -363,7 +363,7 @@ func init() {
 		row := spelldata.MustFind(1300240)
 		tick := row.FirstAura(dbcenums.A_PERIODIC_DAMAGE)
 
-		config := procSpellConfig(character, row)
+		config := procDotConfig(character, row)
 		config.DefenseType = core.DefenseTypeMagic
 		config.VersusBonus = shared.ItemVersusBonus(character, 10455, proto.VersusEffectKind_VersusEffectKindDamage, row)
 		config.Dot = core.DotConfig{

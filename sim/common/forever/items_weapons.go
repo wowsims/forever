@@ -283,7 +283,7 @@ func init() {
 		}
 		transfer := character.RegisterSpell(healConfig)
 
-		config := procSpellConfig(character, row)
+		config := procDotConfig(character, row)
 		config.Dot = spelldata.DotConfig(row, row.PeriodicDamageEffect())
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 			result := spell.CalcOutcome(sim, target, spell.OutcomeMagicHit)
@@ -593,7 +593,7 @@ func init() {
 	// hands its versus bonus over.
 	shared.DamageProcExtras[9372] = func(character *core.Character, config *core.SpellConfig) {
 		row := spelldata.MustFind(config.ActionID.SpellID).EffectN(4).Trigger()
-		lashConfig := procSpellConfig(character, row)
+		lashConfig := procDotConfig(character, row)
 		lashConfig.VersusBonus, config.VersusBonus = config.VersusBonus, nil
 		lashConfig.Dot = spelldata.DotConfig(row, row.PeriodicDamageEffect())
 		lashConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {

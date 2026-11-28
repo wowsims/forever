@@ -377,12 +377,19 @@ func procSpellConfigAs(character *core.Character, row *spelldata.Spell, kind spe
 	return config
 }
 
+// The same for a proc's spell damage over time. Its ticks are spell damage whatever defense type the row
+// states, so a listener on spell damage hears them, as Bolt's Charged Eyeball hears Skullforge Brand's and
+// Demonfork's (EV-0226).
+func procDotConfig(character *core.Character, row *spelldata.Spell) core.SpellConfig {
+	return procSpellConfigAs(character, row, spelldata.Magic(core.ProcMaskSpellDamage))
+}
+
 // A proc's A_PERIODIC_LEECH drain: the cast rolls hit and puts the dot on, and each tick heals the wearer
 // the effect's share of what it dealt.
 func registerLeechDrain(character *core.Character, row *spelldata.Spell, label string) *core.Spell {
 	leech := row.FirstAura(dbcenums.A_PERIODIC_LEECH)
 	healthMetrics := character.NewHealthMetrics(core.ActionID{SpellID: row.ID})
-	config := procSpellConfig(character, row)
+	config := procDotConfig(character, row)
 	config.Dot = spelldata.DotConfig(row, leech, spelldata.Label(label))
 	config.Dot.OnTick = func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
 		result := dot.Spell.CalcAndDealPeriodicDamage(sim, target, leech.Average(), row.TickOutcome(dot))
