@@ -121,8 +121,9 @@ class SimResultData {
 		this.result = result;
 	}
 
+	// A Target ± request's iterations are its cap; the result holds the count it ran.
 	get iterations() {
-		return this.request.simOptions?.iterations || 1;
+		return (this.request.simOptions?.precision ? this.result.iterationsDone : this.request.simOptions?.iterations) || 1;
 	}
 
 	get duration() {
@@ -160,8 +161,9 @@ export class SimResult {
 		this.units = this.players.concat(encounterMetrics.targets);
 	}
 
+	// A Target ± request's iterations are its cap; the result holds the count it ran.
 	get iterations() {
-		return this.request.simOptions?.iterations || 1;
+		return (this.request.simOptions?.precision ? this.result.iterationsDone : this.request.simOptions?.iterations) || 1;
 	}
 
 	get duration() {

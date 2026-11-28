@@ -153,6 +153,20 @@ describe('actions per minute', () => {
 	});
 });
 
+describe('a Target ± run', () => {
+	it('averages over the iterations it ran, not the cap its request carries', async () => {
+		const { request, result } = makeSimRun();
+		request.simOptions!.iterations = 2147483647;
+		request.simOptions!.precision = { targetErrorPct: 0.2, metric: 0 };
+		result.iterationsDone = 50;
+		result.raidMetrics!.parties[0].players[0].actions[0].targets = [TargetedActionMetricsProto.create({ unitIndex: TARGET, hits: 1, casts: 600 })];
+		const simResult = await SimResult.makeNew(request, result);
+
+		expect(simResult.iterations).toBe(50);
+		expect(simResult.getFirstPlayer()!.actions[0].casts).toBe(12);
+	});
+});
+
 describe('TargetedActionMetrics blocked-crit and crush getters', () => {
 	const metrics = async (over: Partial<TargetedActionMetricsProto>) => {
 		const { request, result } = makeSimRun();

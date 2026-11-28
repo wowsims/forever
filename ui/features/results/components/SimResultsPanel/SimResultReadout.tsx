@@ -2,7 +2,7 @@ import i18n from '@i18n/config';
 import { useSim } from '@sim/context/SimHostContext';
 import { useDisplayMetrics } from '@sim/hooks/useDisplayMetrics';
 import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
-import { formatToPercent } from '@sim/utils/format';
+import { formatToNumber, formatToPercent } from '@sim/utils/format';
 import { Icon } from '@ui-kit/Icon';
 import clsx from 'clsx';
 import { useSyncExternalStore } from 'react';
@@ -10,6 +10,7 @@ import { useSyncExternalStore } from 'react';
 import { useResultFreshness } from '../../hooks/useResultFreshness';
 import type { ResultFreshness } from '../../model/result_freshness';
 import type { SimResultsManager } from '../../model/results_manager';
+import { type TargetPrecision, targetPrecision } from '../../model/target_precision';
 import { type ResultMetric, toplineResultMetrics } from '../../model/topline_metrics';
 import { formatAverage, formatStdev } from '../ResultMetricList/utils';
 import { isRunStage, ResultsPanelStage, type ResultsPanelStore } from './results_panel_store';
@@ -28,12 +29,14 @@ export interface SimResultReadoutViewProps {
 	/** The finished run's primary metric. */
 	metric?: ResultMetric;
 	freshness?: ResultFreshness;
+	/** A finished Target ± run's iteration count and the ± it reached. */
+	precision?: TargetPrecision;
 	/** A run in progress, which the readout shows over any finished one. */
 	run?: SimResultReadoutRun;
 }
 
-/** Two short lines for the bottom bar: the run in progress, else the finished run's primary metric, else the label of what the bar opens. */
-export const SimResultReadoutView = ({ metric, freshness, run }: SimResultReadoutViewProps) => (
+/** Short lines for the bottom bar: the run in progress, else the finished run's primary metric (with a Target ± run's iterations and ±), else the label of what the bar opens. */
+export const SimResultReadoutView = ({ metric, freshness, precision, run }: SimResultReadoutViewProps) => (
 	<span className="flex min-w-0 items-center text-left font-bold" data-testid="sim-result-readout">
 		{run ? (
 			<span className="flex min-w-0 flex-col tabular-nums" data-testid="sim-result-readout-run">
@@ -65,6 +68,14 @@ export const SimResultReadoutView = ({ metric, freshness, run }: SimResultReadou
 						/>
 					)}
 				</span>
+				{precision && (
+					<span className="truncate text-xs font-normal text-muted tabular-nums" data-testid="sim-result-readout-precision">
+						{i18n.t('sidebar.precision.result_short', {
+							iterations: formatToNumber(precision.iterations),
+							error: precision.errorPct.toFixed(2),
+						})}
+					</span>
+				)}
 			</span>
 		) : (
 			<span className="truncate">{i18n.t('sidebar.character_stats.title')}</span>
@@ -90,6 +101,7 @@ export const SimResultReadout = ({ panel, results }: SimResultReadoutProps) => {
 	const freshness = useResultFreshness();
 
 	if (isRunStage(stage)) return <RunReadout panel={panel} metric={displayMetrics.damage || !displayMetrics.healing ? 'dps' : 'hps'} />;
-	const metric = stage === ResultsPanelStage.Result && current ? toplineResultMetrics(current.simResult, undefined, { displayMetrics })[0] : undefined;
-	return <SimResultReadoutView metric={metric} freshness={freshness} />;
+	const shown = stage === ResultsPanelStage.Result ? current?.simResult : undefined;
+	const metric = shown ? toplineResultMetrics(shown, undefined, { displayMetrics })[0] : undefined;
+	return <SimResultReadoutView metric={metric} freshness={freshness} precision={shown && targetPrecision(shown)} />;
 };

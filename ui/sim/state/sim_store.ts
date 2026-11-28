@@ -73,6 +73,9 @@ export interface RaidSlice {
 // Domain-level sim settings (owned by Sim).
 export interface SimSettingsSlice {
 	iterations: number;
+	precisionMode: PrecisionMode;
+	targetErrorPct: number; // The 95% ± of the run's metric to reach, in percent of its average.
+	maxIterationMultiplier: number; // Caps a Target ± run at this many thousand iterations; 0 means no cap.
 	phase: number;
 	faction: Faction;
 	fixedRngSeed: number;
@@ -184,7 +187,7 @@ export interface ReforgeSlice {
 	v: Record<ReforgeField, number>;
 }
 
-// A fixed iteration count, or simulating each EP stat or sweep step until its ± reaches a target.
+// A fixed iteration count, or simulating the run, each EP stat or each sweep step until its ± reaches a target.
 export type PrecisionMode = 'iterations' | 'target';
 
 // Stat-weight modal settings, one slice per player (keyed by storeKey).
@@ -294,6 +297,9 @@ const initialState = (): SimState => ({
 	runs: Object.fromEntries(SIM_RUN_KINDS.map(kind => [kind, { isRunning: false, isAborting: false }])) as Record<SimRunKind, RunSlice>,
 	sim: {
 		iterations: 12500,
+		precisionMode: 'target',
+		targetErrorPct: 0.2,
+		maxIterationMultiplier: 0,
 		phase: CURRENT_PHASE,
 		faction: Faction.Alliance,
 		fixedRngSeed: 0,

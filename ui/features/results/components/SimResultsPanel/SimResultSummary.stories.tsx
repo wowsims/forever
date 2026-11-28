@@ -43,3 +43,7 @@ export const WithReference: Story = {
 		return <SimResultSummaryView {...args} metrics={metrics} referenceDiffs={referenceDiffs} />;
 	},
 };
+
+export const TargetRun: Story = {
+	args: { precision: { iterations: 8400, errorPct: 0.1987 } },
+};

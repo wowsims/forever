@@ -11751,8 +11751,33 @@
 		"sidebar": {
 			"type": "object",
 			"properties": {
-				"iterations": {
-					"type": "string"
+				"precision": {
+					"type": "object",
+					"properties": {
+						"settings": {
+							"type": "string"
+						},
+						"target": {
+							"type": "string"
+						},
+						"target_tooltip": {
+							"type": "string"
+						},
+						"iterations_tooltip": {
+							"type": "string"
+						},
+						"max_multiplier_tooltip": {
+							"type": "string"
+						},
+						"result": {
+							"type": "string"
+						},
+						"result_short": {
+							"type": "string"
+						}
+					},
+					"additionalProperties": false,
+					"required": ["settings", "target", "target_tooltip", "iterations_tooltip", "max_multiplier_tooltip", "result", "result_short"]
 				},
 				"warnings": {
 					"type": "object",
@@ -13057,7 +13082,7 @@
 				}
 			},
 			"additionalProperties": false,
-			"required": ["iterations", "warnings", "buttons", "header", "results", "character_stats"]
+			"required": ["precision", "warnings", "buttons", "header", "results", "character_stats"]
 		},
 		"saved_data_transfer": {
 			"type": "object",

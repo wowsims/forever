@@ -13,6 +13,7 @@ import {
 	ErrorOutcome,
 	ErrorOutcomeType,
 	PlayerStats,
+	PrecisionMetric,
 	Raid as RaidProto,
 	RaidSimRequest,
 	RaidSimResult,
@@ -51,6 +52,7 @@ import {
 import {
 	ContentPhase,
 	DatabaseFilters,
+	PrecisionMode as SavedPrecisionMode,
 	RaidFilterOption,
 	SavedSettings,
 	SimlParseRequest,
@@ -79,6 +81,7 @@ import { isSameSpecArm } from './proto/spec_functions';
 import { StatCap, Stats } from './proto/stats';
 import { Encounter } from './raid/encounter';
 import { Raid } from './raid/raid';
+import { precisionModeFromProto, precisionModeToProto } from './settings/precision';
 import { SimRuns } from './sim_runs';
 import { RequestTypes, SimSignalManager, type SimSignals } from './sim_signal_manager';
 import { batch } from './state/batch';
@@ -86,7 +89,7 @@ import type { Env } from './state/env';
 import { Emitter } from './state/events';
 import { makeReforgeConfigRequestFields } from './state/reforge_request';
 import { tryParseUrlLocation, type UrlParseData } from './state/sim_links';
-import { createSimStore, patchSlice, SimSettingsSlice, UISlice } from './state/sim_store';
+import { createSimStore, patchSlice, type PrecisionMode, SimSettingsSlice, UISlice } from './state/sim_store';
 import { subscribeStatsInputs, subscribeUiField } from './state/subscriptions';
 import { normalizedTalentsString } from './talents/factory';
 import { getEnumValues } from './utils/collections';
@@ -121,6 +124,7 @@ export type RunSimOptions = {
 	debug?: boolean;
 	singleIteration?: boolean; // If true, only run a single iteration (for testing purposes).
 	iterations?: number;
+	precision?: boolean; // In Target ± mode, runs until the setting's ± is reached; a single iteration or an explicit count stays fixed.
 	// Replaces the request player's equipment and database, rather than merging into them.
 	gear?: Gear;
 	onProgress?: WorkerProgressCallback;
@@ -308,6 +312,11 @@ export class Sim {
 		const raid = this.getModifiedRaidProto();
 		const encounter = this.encounter.toProto();
 
+		const precise = options.precision && !options.singleIteration && options.iterations === undefined && this.getPrecisionMode() === 'target';
+		const maxIterationMultiplier = this.getMaxIterationMultiplier();
+		const precisionCap = maxIterationMultiplier > 0 ? Math.min(maxIterationMultiplier * 1000, Sim.MAX_ITERATIONS) : Sim.MAX_ITERATIONS;
+		const fixedIterations = options.singleIteration ? 1 : (options.iterations ?? this.getIterations());
+
 		// TODO: remove any replenishment from sim request here? probably makes more sense to do it inside the sim to protect against accidents
 		return RaidSimRequest.create({
 			requestId: generateRequestId(SimRequest.raidSimAsync),
@@ -315,12 +324,20 @@ export class Sim {
 			raid: raid,
 			encounter: encounter,
 			simOptions: SimOptions.create({
-				iterations: options.singleIteration ? 1 : (options.iterations ?? this.getIterations()),
+				iterations: precise ? precisionCap : fixedIterations,
 				randomSeed: BigInt(this.nextRngSeed()),
 				debugFirstIteration: true,
 				debug: options.debug ?? false,
+				precision: precise ? { targetErrorPct: this.getTargetErrorPct(), metric: this.precisionMetric() } : undefined,
 			}),
 		});
+	}
+
+	private precisionMetric(): PrecisionMetric {
+		const spec = this.raid.getActivePlayers()[0]?.getPlayerSpec();
+		if (spec?.isTankSpec) return PrecisionMetric.PrecisionMetricTps;
+		if (spec?.isHealingSpec) return PrecisionMetric.PrecisionMetricHps;
+		return PrecisionMetric.PrecisionMetricDps;
 	}
 
 	private requireRunnableSetup() {
@@ -368,7 +385,7 @@ export class Sim {
 	runSim(options?: RunSimOptions & { raw?: false }): Promise<SimResult | ErrorOutcome>;
 	runSim(options: RunSimOptions = {}): Promise<SimResult | ErrorOutcome | [RaidSimRequest, RaidSimResult]> {
 		return this.runRegistered(RequestTypes.IndividualSim, async (signals): Promise<SimResult | ErrorOutcome | [RaidSimRequest, RaidSimResult]> => {
-			const request = this.makeRaidSimRequest(options);
+			const request = this.makeRaidSimRequest({ ...options, precision: true });
 			const player = request.raid!.parties[0].players[0];
 
 			if (options.gear) {
@@ -1002,12 +1019,36 @@ export class Sim {
 		}
 	}
 
+	getPrecisionMode(): PrecisionMode {
+		return this.store.getState().sim.precisionMode;
+	}
+	setPrecisionMode(newPrecisionMode: PrecisionMode) {
+		if (newPrecisionMode != this.getPrecisionMode()) this.set({ precisionMode: newPrecisionMode });
+	}
+
+	getTargetErrorPct(): number {
+		return this.store.getState().sim.targetErrorPct;
+	}
+	setTargetErrorPct(newTargetErrorPct: number) {
+		if (newTargetErrorPct != this.getTargetErrorPct()) this.set({ targetErrorPct: newTargetErrorPct });
+	}
+
+	getMaxIterationMultiplier(): number {
+		return this.store.getState().sim.maxIterationMultiplier;
+	}
+	setMaxIterationMultiplier(newMaxIterationMultiplier: number) {
+		if (newMaxIterationMultiplier != this.getMaxIterationMultiplier()) this.set({ maxIterationMultiplier: newMaxIterationMultiplier });
+	}
+
 	static readonly ALL_ARMOR_TYPES = (getEnumValues(ArmorType) as Array<ArmorType>).filter(v => v != 0);
 	static readonly ALL_WEAPON_TYPES = (getEnumValues(WeaponType) as Array<WeaponType>).filter(v => v != 0);
 	static readonly ALL_RANGED_WEAPON_TYPES = (getEnumValues(RangedWeaponType) as Array<RangedWeaponType>).filter(v => v != 0);
 	static readonly ALL_SOURCES = (getEnumValues(SourceFilterOption) as Array<SourceFilterOption>).filter(v => v != 0);
 	static readonly ALL_RAIDS = (getEnumValues(RaidFilterOption) as Array<RaidFilterOption>).filter(v => v != 0);
 	static readonly DEFAULT_ITERATIONS = 12500;
+	static readonly DEFAULT_TARGET_ERROR_PCT = 0.2;
+	// The most a request's int32 iterations hold: a Target ± run's cap when Max is unset.
+	static readonly MAX_ITERATIONS = 2 ** 31 - 1;
 
 	toProto(): SimSettingsProto {
 		const filters = this.getFilters();
@@ -1029,6 +1070,9 @@ export class Sim {
 
 		return SimSettingsProto.create({
 			iterations: this.getIterations(),
+			precisionMode: precisionModeToProto(this.getPrecisionMode()),
+			targetErrorPct: this.getTargetErrorPct(),
+			maxIterationMultiplier: this.getMaxIterationMultiplier(),
 			phase: this.getPhase(),
 			fixedRngSeed: BigInt(this.getFixedRngSeed()),
 			showDamageMetrics: this.getShowDamageMetrics(),
@@ -1046,6 +1090,18 @@ export class Sim {
 	fromProto(proto: SimSettingsProto) {
 		batch(() => {
 			this.setIterations(proto.iterations || 12500);
+			// Settings saved with no mode run Target ± unless they hold an iteration count of their own: not 0, a preset or a spec's default.
+			const ownCount = ![0, Sim.DEFAULT_ITERATIONS, 2 * Sim.DEFAULT_ITERATIONS].includes(proto.iterations);
+			this.setPrecisionMode(
+				proto.precisionMode === SavedPrecisionMode.PrecisionModeUnknown
+					? ownCount
+						? 'iterations'
+						: 'target'
+					: precisionModeFromProto(proto.precisionMode),
+			);
+			// Proto3 cannot tell an unset field from 0, so a zero target reads as the default.
+			this.setTargetErrorPct(proto.targetErrorPct || Sim.DEFAULT_TARGET_ERROR_PCT);
+			this.setMaxIterationMultiplier(proto.maxIterationMultiplier);
 			// A phase saved past Unknown, the last one the database holds, reads as Unknown, which lists the same items.
 			this.setPhase(Math.min(proto.phase || CURRENT_PHASE, ContentPhase.ContentPhaseUnknown));
 			this.setFixedRngSeed(Number(proto.fixedRngSeed));

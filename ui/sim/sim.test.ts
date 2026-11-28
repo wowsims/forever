@@ -236,6 +236,14 @@ describe('Sim.runSim', () => {
 		expect(() => mocks.raidSimAsync.mock.calls[0][1]({})).not.toThrow();
 	});
 
+	it('builds its request with the Target ± setting', async () => {
+		const sim = makeSim();
+
+		await sim.runSim({ raw: true });
+
+		expect(sim.makeRaidSimRequest).toHaveBeenCalledWith(expect.objectContaining({ precision: true }));
+	});
+
 	it('forwards the progress callback option to the worker', async () => {
 		const sim = makeSim();
 		const onProgress = vi.fn();

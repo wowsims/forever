@@ -41,3 +41,8 @@ export const Outdated: Story = {
 	...Result,
 	args: { freshness: 'stale' },
 };
+
+export const TargetResult: Story = {
+	...Result,
+	args: { freshness: 'fresh', precision: { iterations: 8400, errorPct: 0.1987 } },
+};

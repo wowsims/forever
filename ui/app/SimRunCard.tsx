@@ -1,5 +1,4 @@
 import { RESULTS_TAB_ID, useActivateTab } from '@features/hooks/useActivateTab';
-import { IterationsPicker } from '@features/results/components/IterationsPicker';
 import { SimResultsPanel } from '@features/results/components/SimResultsPanel';
 import { SimulateAction } from '@features/results/components/SimulateAction';
 import { StatWeightsAction } from '@features/stat-weights/components/StatWeightsAction';
@@ -57,7 +56,7 @@ export interface SimRunCardProps {
 	/** Null on the render that builds the containers it is constructed from. */
 	host: SimHostObject<any> | null;
 	sim: Sim;
-	/** Under the iterations; the dock carries them itself below `lg`. */
+	/** At the top of the card; the dock carries them itself below `lg`. */
 	actions?: ReactNode;
 }
 
@@ -68,7 +67,7 @@ export const SimRunCard = ({ host, sim, actions }: SimRunCardProps) => {
 
 	return (
 		<SidebarDisabledContext value={!!host?.disabled}>
-			<RunCard testId="sim-run-card" loading={status === 'loading'} controls={runs && <IterationsPicker sim={sim} />} action={actions}>
+			<RunCard testId="sim-run-card" loading={status === 'loading'} action={actions}>
 				{host && (
 					<>
 						<SimResultsPanel
