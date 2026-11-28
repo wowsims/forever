@@ -132,8 +132,8 @@ bit.
 A roll is a landed tick of the wearer's with no other landed hit of the wearer within 300 ms, past the Eyeball's
 cooldown (no shock in the 3.1 s before it), with a shock within 60 s before it, another within 60 s after it other
 than the one the roll casts, and the fight's latest gear snapshot at or before it listing the item. These gates keep
-out the stretches with the item swapped away, so the rates read the trigger's chance and not the diluted one of
-§Method. It procs when a shock follows within 75 ms.
+out the stretches with the item swapped away, so the rates read far nearer the trigger's 15% than the diluted ones
+of §Method, though every tick's 14.3% still sits under it. It procs when a shock follows within 75 ms.
 
 | Tick                                                 | Procs | Rolls  | Rate  | 95% range      |
 | ---------------------------------------------------- | ----- | ------ | ----- | -------------- |
@@ -155,5 +155,5 @@ fits p at 9.4% (5.4% to 15.0%), and better than one roll a batch, by 4.1 in log 
 above, the snapshot listing both trinkets, 31 batches of 58 ticks cast 5 shocks: 10.0% (3.7% to 20.3%).
 
 No player in any of the 58,848 reports wears Barovian Family Sword (14541), Demon Forged Breastplate (12628) or
-Sul'thraze the Lasher (9372) together with Bolt's Charged Eyeball or another proc whose mask holds the periodic bit,
-so their dots' ticks are not counted.
+Sul'thraze the Lasher (9372) together with Bolt's Charged Eyeball or another item or enchant proc whose mask holds the
+periodic bit, so their dots' ticks are not counted.

@@ -176,7 +176,8 @@ snapshot lists are in `procs.md` §Item and enchant procs; which builder an item
   Blizzard's tick and Consecration's pulses do. A spell built on the player's own cast row leaves it off.
 - **What an item, an enchantment or a set bonus casts carries `core.SpellFlagItemCast`.** The shared builders'
   `procSpell` and `procSpellConfigAs` in `sim/common/forever` set it, and the weapon imbues, the poisons and the totems'
-  strikes set it where they are built; an on-use item's spell does not. Insight's listener skips it (R-0051). A new
+  strikes set it where they are built; an on-use item's own spell does not, though the spell its periodic aura casts
+  does. Insight's listener skips it (R-0051). A new
   item proc built by hand goes through `procSpellConfigAs`, or `procDotConfig` for a dot, so it gets the flag.
 - **A dot's tick is no cast, but a tick its aura casts is.** A listener that cannot proc from procs hears every dot's
   ticks, a proc's dot's included (Deadly Poison, Wound, Immolation Trap). It does not hear a tick that is the hit of

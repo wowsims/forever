@@ -133,7 +133,7 @@ func NewProcStatBonusEffectWithDamageProc(config ProcStatBonusEffect, damage Dam
 			SpellSchool:              damage.School,
 			DefenseType:              defenseType,
 			ProcMask:                 procMask,
-			Flags:                    core.SpellFlagNoOnCastComplete | core.SpellFlagPassiveSpell,
+			Flags:                    core.SpellFlagNoOnCastComplete | core.SpellFlagPassiveSpell | core.SpellFlagItemCast,
 			DamageMultiplier:         1,
 			DamageMultiplierAdditive: 1,
 			ThreatMultiplier:         1,
@@ -788,10 +788,11 @@ func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell
 	alwaysHits := damage.AlwaysHits()
 	effect := damage.ProcDamageEffect()
 	// A proc's hit on the magic defense type is a spell hit, so a listener on spell damage that hears
-	// procs hears it: Revelation, Insight and Vengeance roll on Crest of Retribution, Flame Lash and
-	// Flame Wrath. A row with no defense type of its own, such as a shield spike's, rolls none of them
-	// (EV-0149, EV-0161), but its spell school's damage over time is spell damage all the same:
-	// Barovian Family Sword's Siphon Health ticks as Venomhide Poison's do (EV-0226).
+	// procs hears it: Revelation and Vengeance roll on Crest of Retribution, Flame Lash and Flame Wrath,
+	// and Insight, which hears nothing an item casts, does not (EV-0161). A row with no defense type of
+	// its own, such as a shield spike's, rolls none of them (EV-0149, EV-0161), but its spell school's
+	// damage over time is spell damage all the same: Barovian Family Sword's Siphon Health ticks as
+	// Venomhide Poison's do (EV-0226).
 	periodicSpell := defenseType == core.DefenseTypeMagic && damage.PeriodicDamageEffect() != spelldata.NilEffect
 	if asProc && (damage.DefenseTypeCore() == core.DefenseTypeMagic || periodicSpell) {
 		config.ProcMask = core.ProcMaskSpellDamage

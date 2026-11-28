@@ -140,3 +140,10 @@ heals roll nothing: Retribution Aura 5 of 7,051, Thorns 0 of 312, Consecration 1
 Explosive Trap Effect 0 of 178 and Frenzied Regeneration 0 of 249. No Insight wearer's poison hit, and no Insight
 wearer with Barovian Family Sword, Skullforge Reaver, Demonfork, Sul'thraze the Lasher or Demon Forged Breastplate,
 is in the reports.
+
+At an on-use item's cast, with the cast as the roll and the same gates, 241 gains fall in 7,768 casts (3.1%). The
+trinkets read as the wearer's own casts do (Burst of Knowledge 38 of 138, Second Wind 54 of 205, Serenity 63 of 278),
+and so do the runes and Healthstones (Demonic Rune 6 of 20, Dark Rune 2 of 7, Major Healthstone 3 of 12). Potions, oils
+and explosives read none: Restore Mana 1 of 626, Lesser Mana Oil 0 of 592, Healing Potion 1 of 83, and the grenades,
+dynamite, bombs and Sapper Charges 0 of 54. The wearer's own casts with a cost read 18.3% (83,695 of 457,712) the same
+way, those without one 8.4% (11,779 of 139,502).
