@@ -6,30 +6,31 @@ export type Region = (typeof REGIONS)[number];
 
 export interface CharacterRequest {
 	region: Region;
-	realmSlug: string;
-	// Name parts, lowercased: two for a Forever name (Erlyn-Farthing), one for a Classic name.
-	nameParts: string[];
+	// WoW Forever has no realms: a character is its region and its lowercase `first-last` name.
+	slug: string;
 }
 
 // What the sim's Armory importer reads. Blizzard's own shapes stay inside this Worker.
 export interface ArmoryCharacter {
 	name: string;
-	realm: string;
+	surname: string;
+	// The ruleset the character plays on (Normal, PvP, ...), which takes the place of a realm.
+	ruleset: string;
 	level: number;
 	classId: number;
 	raceName: string;
 	items: Array<{ slot: string; id: number; enchant?: number }>;
-	// `talentId` is Blizzard's talent id, which may or may not be the game files' TraitDefinition id.
+	// `talentId` is Blizzard's talent id, which the Armory shows to be the game files' TraitDefinition id.
 	talents: Array<{ spellId: number; talentId: number; rank: number }>;
 	professions: string[];
 }
 
 export class BadRequestError extends Error {}
 
-// Accepts `/character/<region>/<realm>/<name>`, where the name is `First-Last` or a single name.
+// Accepts `/character/<region>/<name>`, where the name is `First-Last` or `First Last`.
 export const parseCharacterPath = (pathname: string): CharacterRequest => {
-	const match = pathname.match(/^\/character\/([^/]+)\/([^/]+)\/([^/]+)\/?$/);
-	if (!match) throw new BadRequestError('Expected /character/<region>/<realm>/<name>');
+	const match = pathname.match(/^\/character\/([^/]+)\/([^/]+)\/?$/);
+	if (!match) throw new BadRequestError('Expected /character/<region>/<name>');
 
 	const decode = (segment: string): string => {
 		try {
@@ -38,35 +39,20 @@ export const parseCharacterPath = (pathname: string): CharacterRequest => {
 			throw new BadRequestError(`Cannot decode '${segment}'`);
 		}
 	};
-	const [region, realm, name] = match.slice(1).map(decode);
+	const [region, name] = match.slice(1).map(decode);
 	if (!(REGIONS as readonly string[]).includes(region.toLowerCase())) throw new BadRequestError(`Unknown region '${region}'`);
 
-	const realmSlug = slugify(realm);
-	if (!realmSlug) throw new BadRequestError('Missing realm');
+	// Name parts hold no hyphens or spaces in game, so either separates first from last. The Profile API finds a
+	// Forever character only by both, lowercase and joined with a hyphen.
+	const nameParts = name.split(/[\s-]+/).filter(part => part);
+	if (nameParts.length != 2) throw new BadRequestError(`Expected a first and last name, not '${name}'`);
 
-	// Name parts hold no hyphens or spaces in game, so either separates first from last.
-	const nameParts = name
-		.split(/[\s-]+/)
-		.filter(part => part)
-		.map(part => part.toLowerCase());
-	if (nameParts.length < 1 || nameParts.length > 2) throw new BadRequestError(`Cannot read a character name from '${name}'`);
-
-	return { region: region.toLowerCase() as Region, realmSlug, nameParts };
+	return { region: region.toLowerCase() as Region, slug: nameParts.join('-').toLowerCase() };
 };
 
-// Realm slugs are lowercase, with spaces as hyphens and apostrophes dropped ("Mirage Raceway" → "mirage-raceway").
-export const slugify = (realm: string): string =>
-	realm
-		.toLowerCase()
-		.replace(/['’]/g, '')
-		.trim()
-		.replace(/\s+/g, '-');
+export const characterProfilePath = ({ slug }: CharacterRequest): string => `/profile/wow/character/${encodeURIComponent(slug)}`;
 
-// How Blizzard joins a two-part name in the profile path is not documented, so the separator is a Worker var.
-export const characterProfilePath = ({ realmSlug, nameParts }: CharacterRequest, nameSeparator: string): string =>
-	`/profile/wow/character/${encodeURIComponent(realmSlug)}/${encodeURIComponent(nameParts.join(nameSeparator))}`;
-
-// The Profile API fields this Worker reads, as the Classic flavours return them.
+// The Profile API fields this Worker reads, as the profile-forever namespace returns them.
 interface Ref {
 	id: number;
 	name?: string;
@@ -74,10 +60,11 @@ interface Ref {
 
 export interface ProfileSummary {
 	name: string;
+	surname?: string;
 	level: number;
 	character_class: Ref;
 	race: Ref;
-	realm: { slug: string; name?: string };
+	ruleset?: Ref;
 }
 
 export interface ProfileEquipment {
@@ -115,7 +102,8 @@ export const trimCharacter = (
 
 	return {
 		name: summary.name,
-		realm: summary.realm.name ?? summary.realm.slug,
+		surname: summary.surname ?? '',
+		ruleset: summary.ruleset?.name ?? '',
 		level: summary.level,
 		classId: summary.character_class.id,
 		raceName: summary.race.name ?? '',

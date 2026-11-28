@@ -13,6 +13,7 @@ import {
 	WowheadImporterDialog,
 } from '@features/import-export';
 import i18n from '@i18n/config';
+import { ARMORY_API_URL } from '@sim/constants/other';
 import { useSimReady } from '@sim/hooks/useSimReady';
 
 import { ImportExportKind } from './header/import_export';
@@ -41,7 +42,7 @@ export const SimImportExport = () => {
 						<ImportExportItem label="60U" dialog={SixtyUpgradesImporterDialog} />
 						<ImportExportItem label="WoWHead" dialog={WowheadImporterDialog} />
 						<ImportExportItem label={i18n.t('import.menu.addon')} dialog={AddonImporterDialog} />
-						{import.meta.env.DEV && <ImportExportItem label={i18n.t('import.menu.armory')} dialog={ArmoryImporterDialog} />}
+						{!!ARMORY_API_URL && <ImportExportItem label={i18n.t('import.menu.armory')} dialog={ArmoryImporterDialog} />}
 					</>
 				)}
 			</ImportExportMenu>

@@ -1,8 +1,8 @@
 // Character import from the Blizzard Profile API, through the Armory Worker (workers/armory), which
-// holds the Battle.net credentials and returns a trimmed character. Dev-only: the Worker runs locally
-// until the WoW Forever Profile API namespace is published.
+// holds the Battle.net credentials and returns a trimmed character.
 import { Class, EquipmentSpec, ItemSlot, ItemSpec, Profession, Race } from '@generated/proto/common';
 import i18n from '@i18n/config';
+import { ARMORY_API_URL } from '@sim/constants/other';
 import type { Database } from '@sim/proto/database';
 import { nameToProfession, nameToRace } from '@sim/proto/names';
 import type { IndividualSimHost } from '@sim/sim_host';
@@ -13,23 +13,21 @@ import type { IndividualImport } from './finish_individual_import';
 import { finishIndividualImport } from './finish_individual_import';
 import { toastImportError } from './toast_import_error';
 
-// The Armory Worker, run locally with `npm run dev` in workers/armory.
-const ARMORY_API_URL = 'http://localhost:8787';
-
 export const ARMORY_REGIONS = ['us', 'eu', 'kr', 'tw'] as const;
 export type ArmoryRegion = (typeof ARMORY_REGIONS)[number];
 
+// WoW Forever has no realms: a character is its region and its two-part name.
 export interface ArmoryLookup {
 	region: ArmoryRegion;
-	realm: string;
-	// `First-Last` for a Forever character, or a single name.
+	// `First-Last`.
 	name: string;
 }
 
 // The Worker's response (`ArmoryCharacter` in workers/armory/src/character.ts).
 interface ArmoryCharacter {
 	name: string;
-	realm: string;
+	surname: string;
+	ruleset: string;
 	level: number;
 	classId: number;
 	raceName: string;
@@ -38,42 +36,49 @@ interface ArmoryCharacter {
 	professions: string[];
 }
 
-// Reads a character name as typed or as the game writes it in logs: `Erlyn Farthing`, `Erlyn-Farthing`, or
-// `Erlyn-Farthing-ClassicBetaPvE2` with the realm last. Name parts hold no hyphens or spaces in game, so a
-// third part can only be the realm.
-export const parseCharacterName = (input: string): { name: string; realm?: string } | null => {
-	const parts = input
+// An Armory page: `https://worldofwarcraft.blizzard.com/en-us/forever/us/armory/character/lucenia-stormsong`.
+const ARMORY_PAGE = /\/forever\/([a-z]{2})\/armory\/character\/([^/?#]+)/i;
+
+// Reads a character as typed (`Lucenia Stormsong`, `Lucenia-Stormsong`), as the game writes it in logs with a
+// trailing part (`Lucenia-Stormsong-Normal`), or as an Armory page URL, which names the region too. Name parts
+// hold no hyphens or spaces in game, so a third part is never part of the name.
+export const parseCharacterName = (input: string): { name: string; region?: ArmoryRegion } | null => {
+	const page = input.match(ARMORY_PAGE);
+	const region = page?.[1].toLowerCase() as ArmoryRegion | undefined;
+	if (region && !ARMORY_REGIONS.includes(region)) return null;
+
+	const parts = (page ? decodeURIComponent(page[2]) : input)
 		.trim()
 		.split(/[\s-]+/)
 		.filter(Boolean);
-	if (parts.length < 1 || parts.length > 3) return null;
-	return { name: parts.slice(0, 2).join('-'), ...(parts.length == 3 ? { realm: parts[2] } : {}) };
+	if (parts.length < 2 || parts.length > 3) return null;
+	return { name: parts.slice(0, 2).join('-'), ...(region ? { region } : {}) };
 };
 
-// The query param a link uses to import a character on page load: `?armory=us/ClassicBetaPvE2/Erlyn-Farthing`.
+// The query param a link uses to import a character on page load: `?armory=us/Lucenia-Stormsong`. A link from
+// before Forever dropped realms (`us/<realm>/<name>`) still reads, without its realm.
 const ARMORY_LINK_PARAM = 'armory';
 
 const parseArmoryParam = (search: string): ArmoryLookup | null => {
 	const value = new URLSearchParams(search).get(ARMORY_LINK_PARAM);
 	const segments = value?.split('/').map(segment => segment.trim());
-	if (!segments || segments.length != 3) return null;
+	if (!segments || segments.length < 2 || segments.length > 3) return null;
 
-	const [region, realm, name] = segments;
-	const parsed = parseCharacterName(name);
-	const lowerRegion = region.toLowerCase() as ArmoryRegion;
-	if (!ARMORY_REGIONS.includes(lowerRegion) || !realm || !parsed) return null;
-	return { region: lowerRegion, realm, name: parsed.name };
+	const region = segments[0].toLowerCase() as ArmoryRegion;
+	const parsed = parseCharacterName(segments[segments.length - 1]);
+	if (!ARMORY_REGIONS.includes(region) || !parsed) return null;
+	return { region, name: parsed.name };
 };
 
-const fetchArmoryCharacter = async ({ region, realm, name }: ArmoryLookup): Promise<ArmoryCharacter> => {
-	const path = [region, realm, name].map(encodeURIComponent).join('/');
+const fetchArmoryCharacter = async ({ region, name }: ArmoryLookup): Promise<ArmoryCharacter> => {
+	const path = [region, name].map(encodeURIComponent).join('/');
 	let response: Response;
 	try {
 		response = await fetch(`${ARMORY_API_URL}/character/${path}`);
 	} catch {
 		throw new Error(i18n.t('import.armory.errors.unreachable', { url: ARMORY_API_URL }));
 	}
-	if (response.status == 404) throw new Error(i18n.t('import.armory.errors.not_found', { name, realm }));
+	if (response.status == 404) throw new Error(i18n.t('import.armory.errors.not_found', { name: name.replace('-', ' '), region: region.toUpperCase() }));
 	if (!response.ok) {
 		const body = (await response.json().catch(() => null)) as { error?: string } | null;
 		throw new Error(i18n.t('import.armory.errors.lookup_failed', { status: response.status, error: body?.error ?? '' }));
@@ -131,8 +136,8 @@ const armoryToImport = (db: Database, character: ArmoryCharacter): IndividualImp
 		equipmentSpec.items.push(itemSpec);
 	}
 
-	// Each Forever talent reports one spell for all its ranks, and the Armory gives the rank with it. The spell id
-	// is matched over every tree first, since Blizzard's talent id may be another id space than the definition id.
+	// Each Forever talent comes with its rank. Blizzard's talent id is the definition id (Convection is 134234 on the
+	// Armory and in the trees). A spell id, when the API gives one, is matched over every tree first.
 	const config = classTalentsConfig[charClass];
 	const points = config.map(tree => tree.talents.map(() => 0));
 	const talentConfigs = config.flatMap((tree, treeIdx) => tree.talents.map((talentConfig, talentIdx) => ({ talentConfig, treeIdx, talentIdx })));

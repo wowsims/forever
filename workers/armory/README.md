@@ -4,8 +4,9 @@ A Cloudflare Worker that looks up a character on the Blizzard Profile API for th
 the app's Battle.net credentials, so the browser never sees them, and returns a trimmed character
 (`ArmoryCharacter` in `src/character.ts`).
 
-It runs only locally for now. The importer is dev-only until Blizzard publishes the WoW Forever Profile API
-namespace.
+It serves WoW Forever characters, which have no realm: a character is found by its region and its first and last
+name. Blizzard publishes no Forever documentation, so what follows comes from the live Armory and from what other
+developers report on the [API forum](https://us.forums.blizzard.com/en/blizzard/c/api-discussion).
 
 ## Setup
 
@@ -15,29 +16,44 @@ namespace.
    git-ignored.
 4. `npm run dev` serves the Worker on <http://localhost:8787>, which is where the sim's dev server looks for it.
 
+## Deploy
+
+1. `npx wrangler secret put BLIZZARD_CLIENT_ID` and `npx wrangler secret put BLIZZARD_CLIENT_SECRET`.
+2. `npx wrangler deploy` serves it at `https://wowsims-armory.<account>.workers.dev`.
+3. Set that URL as the repository variable `ARMORY_API_URL`. The sim's build reads it, and shows the Armory import
+   only when it is set.
+
+CORS allows www.wowsims.com, the Cloudflare Pages previews (`*.wowsims-forever.pages.dev`) and localhost.
+
 ## Request
 
 ```
-GET /character/<region>/<realm>/<name>
+GET /character/<region>/<name>
 ```
 
 - `region`: `us`, `eu`, `kr` or `tw`.
-- `realm`: the realm name or slug, e.g. `ClassicBetaPvE2`.
-- `name`: `First-Last` or `First Last` for a Forever character, or a single name for a Classic one.
+- `name`: `First-Last` or `First Last`, e.g. `Lucenia-Stormsong`.
+
+The Worker asks the Profile API for `/profile/wow/character/<first>-<last>` (lowercase) in the
+`profile-forever-<region>` namespace, plus its `/equipment`, `/specializations` and `/professions`.
 
 The Worker answers 400 for a malformed request, 404 when the character is not found, 502 when a Battle.net call
 fails or returns no equipment, and 500 for any other error. A failed professions call leaves the professions empty.
+A 200 is cacheable for five minutes.
+
+The Profile API has no character until it reaches level 10 and logs out, and refreshes it at each log out. Players
+report that a character can also stay hidden until its owner turns on Account Settings → Privacy → Community Sites
+and Apps.
 
 ## Configuration
 
 `vars` in `wrangler.jsonc` (override one locally in `.dev.vars`):
 
-| Var                        | What it sets                                                                                              |
-| -------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `PROFILE_NAMESPACE_PREFIX` | The Profile API namespace without its region. `profile-classic1x` (Classic Era) until Forever's is known. |
-| `NAME_PART_SEPARATOR`      | How a two-part name is joined in the profile path: `-`, a space or nothing. Unknown until launch.         |
+| Var                        | What it sets                                                     |
+| -------------------------- | ---------------------------------------------------------------- |
+| `PROFILE_NAMESPACE_PREFIX` | The Profile API namespace without its region: `profile-forever`. |
 
 ## Tests
 
 The tests run in the repo's vitest suite (`npm run test:unit` at the root). `npm run type-check` here checks the
-Worker against the Workers runtime types.
+Worker against the Workers runtime types. The fixtures are a live Forever character, from the Armory.

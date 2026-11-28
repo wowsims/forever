@@ -9294,9 +9294,6 @@
 						"region": {
 							"type": "string"
 						},
-						"realm": {
-							"type": "string"
-						},
 						"name": {
 							"type": "string"
 						},
@@ -9320,7 +9317,7 @@
 							"additionalProperties": false
 						}
 					},
-					"required": ["title", "description", "region", "realm", "name", "errors"],
+					"required": ["title", "description", "region", "name", "errors"],
 					"additionalProperties": false
 				},
 				"error": {

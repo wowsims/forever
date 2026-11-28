@@ -2599,12 +2599,11 @@
 			"title": "Armory Import",
 			"description": "Look up a character on the Armory and import its gear, race, talents and professions. It does NOT import buffs, debuffs, consumes, rotation, or custom stats.",
 			"region": "Region",
-			"realm": "Realm",
-			"name": "Character name",
+			"name": "Character name or Armory link",
 			"errors": {
-				"missing_fields": "Enter a realm and a character name.",
+				"missing_fields": "Enter the character's first and last name, or paste its Armory link.",
 				"unreachable": "Could not reach the Armory service at {{url}}.",
-				"not_found": "No character named {{name}} on {{realm}}.",
+				"not_found": "The Armory has no character named {{name}} in {{region}}. A character shows up there once it reaches level 10 and logs out, and only if its account allows Community Sites and Apps in its privacy settings.",
 				"lookup_failed": "The Armory lookup failed ({{status}}): {{error}}"
 			}
 		},

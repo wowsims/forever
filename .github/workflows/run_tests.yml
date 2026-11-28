@@ -91,6 +91,9 @@ jobs:
             - name: Build 🔧
               run: |
                   make dist/forever/.dirstamp
+              env:
+                  # The deployed Armory Worker (workers/armory); unset, the build leaves the Armory import out.
+                  ARMORY_API_URL: ${{ vars.ARMORY_API_URL }}
 
             # Each pull request from this repository gets its build hosted at
             # https://<hash>.wowsims-forever.pages.dev/forever/ as a Cloudflare Pages preview; fork

@@ -172,6 +172,8 @@ export default defineConfig(({ command, mode }) => {
 		// repository built this page. A fork's build files its issues on the fork.
 		define: {
 			'import.meta.env.VITE_GITHUB_REPOSITORY': JSON.stringify(process.env.GITHUB_REPOSITORY ?? ''),
+			// The deployed Armory Worker (workers/armory), from the repository variable of that name. Empty hides the import.
+			'import.meta.env.VITE_ARMORY_API_URL': JSON.stringify(process.env.ARMORY_API_URL ?? ''),
 		},
 		oxc: {
 			jsx: {

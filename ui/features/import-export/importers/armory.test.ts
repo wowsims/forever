@@ -35,7 +35,8 @@ const hostAt = (search = '') => fakeHost({ sim: { db, env: { location: { search 
 
 const character = {
 	name: 'Erlyn',
-	realm: 'ClassicBetaPvE2',
+	surname: 'Farthing',
+	ruleset: 'Normal',
 	level: 60,
 	classId: Class.ClassMage,
 	raceName: 'Human',
@@ -63,7 +64,7 @@ const stubWorker = (body: unknown, status = 200) => {
 	return fetchMock;
 };
 
-const lookup = { region: 'us', realm: 'ClassicBetaPvE2', name: 'Erlyn-Farthing' } as const;
+const lookup = { region: 'us', name: 'Erlyn-Farthing' } as const;
 
 const imported = async (overrides: Partial<typeof character> = {}, host: IndividualSimHost<any> = hostAt()): Promise<IndividualImport> => {
 	stubWorker({ ...character, ...overrides });
@@ -82,24 +83,30 @@ describe('parseCharacterName', () => {
 		expect(parseCharacterName(input)).toEqual({ name: 'Erlyn-Farthing' });
 	});
 
-	it('takes the realm from the form the game writes in logs', () => {
-		expect(parseCharacterName('Erlyn-Farthing-ClassicBetaPvE2')).toEqual({ name: 'Erlyn-Farthing', realm: 'ClassicBetaPvE2' });
+	it('drops the trailing part of the form the game writes in logs', () => {
+		expect(parseCharacterName('Erlyn-Farthing-Normal')).toEqual({ name: 'Erlyn-Farthing' });
 	});
 
-	it('keeps a single name', () => {
-		expect(parseCharacterName('Kayla')).toEqual({ name: 'Kayla' });
+	it.each([
+		['https://worldofwarcraft.blizzard.com/en-us/forever/us/armory/character/lucenia-stormsong', 'us'],
+		['worldofwarcraft.blizzard.com/en-gb/forever/EU/armory/character/lucenia-stormsong/achievements', 'eu'],
+	])('reads the region and name of the Armory page %s', (input, region) => {
+		expect(parseCharacterName(input)).toEqual({ name: 'lucenia-stormsong', region });
 	});
 
-	it.each(['', '   ', 'a-b-c-d'])('rejects %j', input => {
-		expect(parseCharacterName(input)).toBeNull();
-	});
+	it.each(['', '   ', 'Kayla', 'a-b-c-d', 'https://worldofwarcraft.blizzard.com/en-us/forever/xx/armory/character/lucenia-stormsong'])(
+		'rejects %j',
+		input => {
+			expect(parseCharacterName(input)).toBeNull();
+		},
+	);
 });
 
 describe('importArmoryCharacter', () => {
-	it('asks the Worker for the character by region, realm and name', async () => {
+	it('asks the Worker for the character by region and name', async () => {
 		const fetchMock = stubWorker(character);
 		await importArmoryCharacter(hostAt(), lookup);
-		expect(fetchMock).toHaveBeenCalledWith('http://localhost:8787/character/us/ClassicBetaPvE2/Erlyn-Farthing');
+		expect(fetchMock).toHaveBeenCalledWith('http://localhost:8787/character/us/Erlyn-Farthing');
 	});
 
 	it('says when the character does not exist', async () => {
@@ -152,7 +159,7 @@ describe('importArmoryCharacter', () => {
 		expect(parsed.missingTalents).toEqual(['spell 424242', 'talent 7']);
 	});
 
-	// Blizzard's talent id may be another id space, so it can equal the definition id of an earlier talent.
+	// A spell id names one talent, so it wins over a talent id that points elsewhere.
 	it('prefers a spell id match over an earlier talent with that definition id', async () => {
 		const parsed = await imported({ talents: [{ spellId: firstFire.spellId, talentId: wandSpecialization.definitionId!, rank: 1 }] });
 		expect(parsed.talentsStr).toBe('-1');
@@ -183,23 +190,30 @@ describe('importArmoryFromLink', () => {
 	afterEach(() => window.history.replaceState(null, '', '/'));
 
 	it('imports the linked character and drops the param from the address', async () => {
-		window.history.replaceState(null, '', '/?i=rgt&armory=US/ClassicBetaPvE2/Erlyn%20Farthing');
+		window.history.replaceState(null, '', '/?i=rgt&armory=US/Erlyn%20Farthing');
 		const fetchMock = stubWorker(character);
 
 		importArmoryFromLink(hostAt(window.location.search));
 
 		expect(window.location.search).toBe('?i=rgt');
 		await vi.waitFor(() => expect(finishIndividualImport).toHaveBeenCalled());
-		expect(fetchMock).toHaveBeenCalledWith('http://localhost:8787/character/us/ClassicBetaPvE2/Erlyn-Farthing');
+		expect(fetchMock).toHaveBeenCalledWith('http://localhost:8787/character/us/Erlyn-Farthing');
+	});
+
+	it('still reads a link from before Forever dropped realms', async () => {
+		const fetchMock = stubWorker(character);
+		importArmoryFromLink(hostAt('?armory=us/ClassicBetaPvE2/Erlyn-Farthing'));
+		await vi.waitFor(() => expect(finishIndividualImport).toHaveBeenCalled());
+		expect(fetchMock).toHaveBeenCalledWith('http://localhost:8787/character/us/Erlyn-Farthing');
 	});
 
 	it('shows a failed import as an error', async () => {
 		stubWorker({}, 404);
-		importArmoryFromLink(hostAt('?armory=us/Normal/Nobody'));
+		importArmoryFromLink(hostAt('?armory=us/No-Body'));
 		await vi.waitFor(() => expect(toasts).toEqual([{ variant: 'error', body: 'import.error import.armory.errors.not_found' }]));
 	});
 
-	it.each(['', '?armory=us/Erlyn-Farthing', '?armory=xx/Normal/Erlyn-Farthing', '?armory=us//Erlyn-Farthing'])('ignores %j', search => {
+	it.each(['', '?armory=us', '?armory=us/Erlyn', '?armory=xx/Erlyn-Farthing', '?armory=us/a/b/Erlyn-Farthing'])('ignores %j', search => {
 		const fetchMock = stubWorker(character);
 		importArmoryFromLink(hostAt(search));
 		expect(fetchMock).not.toHaveBeenCalled();

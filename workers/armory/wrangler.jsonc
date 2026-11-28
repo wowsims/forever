@@ -5,10 +5,10 @@
 	"compatibility_date": "2026-10-01",
 	"compatibility_flags": ["nodejs_compat"],
 	"observability": { "enabled": true, "head_sampling_rate": 1 },
+	// Served at https://wowsims-armory.<account>.workers.dev; the sim's build reads that URL from ARMORY_API_URL.
+	"workers_dev": true,
 	"vars": {
-		// The Profile API namespace, without the region: profile-classic1x (Classic Era) until the Forever one is published.
-		"PROFILE_NAMESPACE_PREFIX": "profile-classic1x",
-		// How the two parts of a Forever name are joined in the profile path; unknown until launch.
-		"NAME_PART_SEPARATOR": "-",
+		// The Profile API namespace, without the region: WoW Forever characters live in profile-forever-<region>.
+		"PROFILE_NAMESPACE_PREFIX": "profile-forever",
 	},
 }

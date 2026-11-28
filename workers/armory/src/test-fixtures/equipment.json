@@ -2,25 +2,79 @@
 	"equipped_items": [
 		{
 			"item": {
-				"id": 16914
+				"id": 272411
+			},
+			"slot": {
+				"type": "BACK",
+				"name": "Back"
+			}
+		},
+		{
+			"item": {
+				"id": 15066
+			},
+			"slot": {
+				"type": "CHEST",
+				"name": "Chest"
+			}
+		},
+		{
+			"item": {
+				"id": 18322
+			},
+			"slot": {
+				"type": "FEET",
+				"name": "Feet"
+			}
+		},
+		{
+			"item": {
+				"id": 20133
+			},
+			"slot": {
+				"type": "HANDS",
+				"name": "Hands"
+			}
+		},
+		{
+			"item": {
+				"id": 17740
 			},
 			"slot": {
 				"type": "HEAD",
 				"name": "Head"
-			},
-			"enchantments": [
-				{
-					"enchantment_id": 2588,
-					"enchantment_slot": {
-						"id": 0,
-						"type": "PERMANENT"
-					}
-				}
-			]
+			}
 		},
 		{
 			"item": {
-				"id": 18814
+				"id": 12543
+			},
+			"slot": {
+				"type": "FINGER_1",
+				"name": "Ring 1"
+			}
+		},
+		{
+			"item": {
+				"id": 13968
+			},
+			"slot": {
+				"type": "TRINKET_1",
+				"name": "Trinket 1"
+			}
+		},
+		{
+			"item": {
+				"id": 252486
+			},
+			"slot": {
+				"type": "LEGS",
+				"name": "Legs"
+			}
+		},
+		{
+			"item": {
+				"id": 22403
 			},
 			"slot": {
 				"type": "NECK",
@@ -29,7 +83,79 @@
 		},
 		{
 			"item": {
-				"id": 19019
+				"id": 22253
+			},
+			"slot": {
+				"type": "OFF_HAND",
+				"name": "Off Hand"
+			}
+		},
+		{
+			"item": {
+				"id": 23199
+			},
+			"slot": {
+				"type": "RANGED",
+				"name": "Ranged"
+			}
+		},
+		{
+			"item": {
+				"id": 272406
+			},
+			"slot": {
+				"type": "FINGER_2",
+				"name": "Ring 2"
+			}
+		},
+		{
+			"item": {
+				"id": 18471
+			},
+			"slot": {
+				"type": "TRINKET_2",
+				"name": "Trinket 2"
+			}
+		},
+		{
+			"item": {
+				"id": 154
+			},
+			"slot": {
+				"type": "SHIRT",
+				"name": "Shirt"
+			}
+		},
+		{
+			"item": {
+				"id": 15067
+			},
+			"slot": {
+				"type": "SHOULDER",
+				"name": "Shoulders"
+			}
+		},
+		{
+			"item": {
+				"id": 275042
+			},
+			"slot": {
+				"type": "TABARD",
+				"name": "Tabard"
+			}
+		},
+		{
+			"item": {
+				"id": 227008
+			},
+			"slot": {
+				"type": "WAIST",
+				"name": "Waist"
+			}
+		},
+		{
+			"item": {
+				"id": 18321
 			},
 			"slot": {
 				"type": "MAIN_HAND",
@@ -37,28 +163,27 @@
 			},
 			"enchantments": [
 				{
-					"enchantment_id": 2504,
+					"enchantment_id": 8217,
 					"enchantment_slot": {
 						"id": 0,
 						"type": "PERMANENT"
 					}
 				},
 				{
-					"enchantment_id": 2628,
+					"enchantment_id": 1666,
 					"enchantment_slot": {
-						"id": 1,
-						"type": "TEMPORARY"
+						"id": 8
 					}
 				}
 			]
 		},
 		{
 			"item": {
-				"id": 6948
+				"id": 227001
 			},
 			"slot": {
-				"type": "TABARD",
-				"name": "Tabard"
+				"type": "WRIST",
+				"name": "Wrist"
 			}
 		}
 	]

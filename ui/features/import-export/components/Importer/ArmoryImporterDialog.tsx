@@ -16,14 +16,15 @@ import { ARMORY_REGIONS, importArmoryCharacter, parseCharacterName } from '../..
 import { toastImportError } from '../../importers/toast_import_error';
 import type { ImporterDialogProps } from './types';
 
-// The last region and realm looked up, so the next lookup only needs a name.
+// The last region looked up, so the next lookup only needs a name. A lookup saved before Forever dropped realms
+// still carries one, which is ignored.
 const LAST_LOOKUP_KEY = 'armory-importer-last-lookup';
 
-type LastLookup = { region: ArmoryRegion; realm: string };
+type LastLookup = { region: ArmoryRegion };
 
 const parseLastLookup: LocalStorageParser<LastLookup> = value => {
 	const saved = value as Partial<LastLookup> | null;
-	return saved && ARMORY_REGIONS.includes(saved.region as ArmoryRegion) && typeof saved.realm == 'string' ? (saved as LastLookup) : undefined;
+	return saved && ARMORY_REGIONS.includes(saved.region as ArmoryRegion) ? { region: saved.region as ArmoryRegion } : undefined;
 };
 
 const REGION_OPTIONS = ARMORY_REGIONS.map(region => ({ value: region, label: region.toUpperCase() }));
@@ -32,7 +33,6 @@ export const ArmoryImporterDialog = ({ open, onOpenChange }: ImporterDialogProps
 	const host = useSimHost();
 	const [lastLookup, setLastLookup] = useTypedLocalStorage<LastLookup>(LAST_LOOKUP_KEY, parseLastLookup);
 	const [region, setRegion] = useState<ArmoryRegion>(lastLookup?.region ?? 'us');
-	const [realm, setRealm] = useState(lastLookup?.realm ?? '');
 	const [name, setName] = useState('');
 	const [loading, setLoading] = useState(false);
 	const title = i18n.t('import.armory.title');
@@ -42,12 +42,12 @@ export const ArmoryImporterDialog = ({ open, onOpenChange }: ImporterDialogProps
 		trackPageView(title, '/import/armory');
 	}, [open, title]);
 
-	// A name pasted as the game writes it in logs (`Erlyn-Farthing-ClassicBetaPvE2`) carries the realm too.
+	// A pasted Armory page URL carries the region too.
 	const onNameChange = (entered: string) => {
 		const parsed = parseCharacterName(entered);
-		if (parsed?.realm) {
-			setRealm(parsed.realm);
-			setName(parsed.name);
+		if (parsed?.region) {
+			setRegion(parsed.region);
+			setName(parsed.name.replace('-', ' '));
 		} else {
 			setName(entered);
 		}
@@ -55,14 +55,14 @@ export const ArmoryImporterDialog = ({ open, onOpenChange }: ImporterDialogProps
 
 	const runImport = async () => {
 		const parsed = parseCharacterName(name);
-		if (!parsed || !realm.trim()) {
+		if (!parsed) {
 			toastManager.add({ variant: 'error', body: i18n.t('import.armory.errors.missing_fields') });
 			return;
 		}
 		setLoading(true);
 		try {
-			await importArmoryCharacter(host, { region, realm, name: parsed.name });
-			setLastLookup({ region, realm });
+			await importArmoryCharacter(host, { region, name: parsed.name });
+			setLastLookup({ region });
 			onOpenChange(false);
 		} catch (error) {
 			toastImportError(error);
@@ -95,18 +95,9 @@ export const ArmoryImporterDialog = ({ open, onOpenChange }: ImporterDialogProps
 					testId="armory-importer-region"
 				/>
 				<StringField
-					id="armory-importer-realm"
-					label={i18n.t('import.armory.realm')}
-					placeholder="ClassicBetaPvE2"
-					value={realm}
-					onChange={setRealm}
-					className="min-w-40 flex-1"
-					testId="armory-importer-realm"
-				/>
-				<StringField
 					id="armory-importer-name"
 					label={i18n.t('import.armory.name')}
-					placeholder="Erlyn Farthing"
+					placeholder="Lucenia Stormsong"
 					value={name}
 					onChange={onNameChange}
 					className="min-w-40 flex-1"

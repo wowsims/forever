@@ -41,29 +41,39 @@ describe('ArmoryImporterDialog', () => {
 		localStorage.clear();
 	});
 
-	it('looks the character up and closes', async () => {
+	it('looks the character up by region and name and closes', async () => {
 		const onOpenChange = vi.fn();
 		renderWithHost(<ArmoryImporterDialog open onOpenChange={onOpenChange} />);
-		enter('armory-importer-realm', 'ClassicBetaPvE2');
-		enter('armory-importer-name', 'Erlyn Farthing');
+		enter('armory-importer-name', 'Lucenia Stormsong');
 
 		await clickImport();
 
-		expect(importArmoryCharacter).toHaveBeenCalledWith(expect.anything(), { region: 'us', realm: 'ClassicBetaPvE2', name: 'Erlyn-Farthing' });
+		expect(importArmoryCharacter).toHaveBeenCalledWith(expect.anything(), { region: 'us', name: 'Lucenia-Stormsong' });
 		expect(onOpenChange).toHaveBeenCalledWith(false);
 	});
 
-	it('fills the realm from a name pasted as the game writes it in logs', async () => {
+	it('fills the region and name from a pasted Armory page', async () => {
 		renderWithHost(<ArmoryImporterDialog open onOpenChange={() => {}} />);
-		enter('armory-importer-name', 'Erlyn-Farthing-ClassicBetaPvE2');
+		enter('armory-importer-name', 'https://worldofwarcraft.blizzard.com/en-gb/forever/eu/armory/character/lucenia-stormsong/');
 
-		expect(field('armory-importer-realm').value).toBe('ClassicBetaPvE2');
-		expect(field('armory-importer-name').value).toBe('Erlyn-Farthing');
+		expect(field('armory-importer-name').value).toBe('lucenia stormsong');
+		await clickImport();
+		expect(importArmoryCharacter).toHaveBeenCalledWith(expect.anything(), { region: 'eu', name: 'lucenia-stormsong' });
 	});
 
-	it('asks for the missing fields without looking anything up', async () => {
+	it('remembers the region of the last lookup', async () => {
+		localStorage.setItem('armory-importer-last-lookup', JSON.stringify({ region: 'kr', realm: 'ClassicBetaPvE2' }));
 		renderWithHost(<ArmoryImporterDialog open onOpenChange={() => {}} />);
-		enter('armory-importer-name', 'Erlyn Farthing');
+		enter('armory-importer-name', 'Lucenia Stormsong');
+
+		await clickImport();
+
+		expect(importArmoryCharacter).toHaveBeenCalledWith(expect.anything(), { region: 'kr', name: 'Lucenia-Stormsong' });
+	});
+
+	it('asks for a first and last name without looking anything up', async () => {
+		renderWithHost(<ArmoryImporterDialog open onOpenChange={() => {}} />);
+		enter('armory-importer-name', 'Lucenia');
 
 		await clickImport();
 
@@ -75,8 +85,7 @@ describe('ArmoryImporterDialog', () => {
 		importArmoryCharacter.mockRejectedValue(new Error('No character'));
 		const onOpenChange = vi.fn();
 		renderWithHost(<ArmoryImporterDialog open onOpenChange={onOpenChange} />);
-		enter('armory-importer-realm', 'Normal');
-		enter('armory-importer-name', 'Erlyn Farthing');
+		enter('armory-importer-name', 'Lucenia Stormsong');
 
 		await clickImport();
 

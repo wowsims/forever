@@ -63,6 +63,9 @@ jobs:
             - name: Build 🔧
               run: |
                   make dist/forever/.dirstamp
+              env:
+                  # The deployed Armory Worker (workers/armory); unset, the build leaves the Armory import out.
+                  ARMORY_API_URL: ${{ vars.ARMORY_API_URL }}
 
             - name: Update proto version file
               run: |

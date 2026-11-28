@@ -1,16 +1,17 @@
 {
-	"name": "Erlyn",
+	"name": "Lucenia",
+	"surname": "Stormsong",
 	"level": 60,
 	"character_class": {
-		"id": 8,
-		"name": "Mage"
+		"id": 7,
+		"name": "Shaman"
 	},
 	"race": {
-		"id": 1,
-		"name": "Human"
+		"id": 3,
+		"name": "Dwarf"
 	},
-	"realm": {
-		"slug": "classicbetapve2",
-		"name": "ClassicBetaPvE2"
+	"ruleset": {
+		"id": 2,
+		"name": "Normal"
 	}
 }

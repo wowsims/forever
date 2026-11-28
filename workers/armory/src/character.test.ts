@@ -6,40 +6,32 @@ import professions from './test-fixtures/professions.json';
 import specializations from './test-fixtures/specializations.json';
 import summary from './test-fixtures/summary.json';
 
+// The fixtures are Lucenia Stormsong (US, Normal) as the WoW Forever Armory showed her on 2026-11-28, in the Profile
+// API's shape.
 describe('parseCharacterPath', () => {
-	it('reads a two-part name and slugs the realm', () => {
-		expect(parseCharacterPath('/character/US/ClassicBetaPvE2/Erlyn-Farthing')).toEqual({
-			region: 'us',
-			realmSlug: 'classicbetapve2',
-			nameParts: ['erlyn', 'farthing'],
-		});
+	it('reads a region and a two-part name into the lowercase slug', () => {
+		expect(parseCharacterPath('/character/US/Lucenia-Stormsong')).toEqual({ region: 'us', slug: 'lucenia-stormsong' });
 	});
 
 	it('takes a space between the name parts as well as a hyphen', () => {
-		expect(parseCharacterPath('/character/eu/Normal/Erlyn%20Farthing').nameParts).toEqual(['erlyn', 'farthing']);
-	});
-
-	it('takes a single name, as Classic characters have', () => {
-		expect(parseCharacterPath('/character/us/Mirage%20Raceway/Kayla').realmSlug).toBe('mirage-raceway');
+		expect(parseCharacterPath('/character/eu/Lucenia%20Stormsong').slug).toBe('lucenia-stormsong');
 	});
 
 	it.each([
-		['/character/xx/realm/name', 'region'],
-		['/character/us/realm', 'path'],
-		['/character/us/realm/a-b-c', 'three parts'],
-		['/character/us/realm/%E0', 'bad escape'],
+		['/character/xx/lucenia-stormsong', 'region'],
+		['/character/us', 'path'],
+		['/character/us/realm/lucenia-stormsong', 'realm'],
+		['/character/us/lucenia', 'first name only'],
+		['/character/us/a-b-c', 'three parts'],
+		['/character/us/%E0', 'bad escape'],
 	])('rejects %s (%s)', path => {
 		expect(() => parseCharacterPath(path)).toThrow(BadRequestError);
 	});
 });
 
 describe('characterProfilePath', () => {
-	const request = parseCharacterPath('/character/us/ClassicBetaPvE2/Erlyn-Farthing');
-
-	it('joins the name parts with the configured separator', () => {
-		expect(characterProfilePath(request, '-')).toBe('/profile/wow/character/classicbetapve2/erlyn-farthing');
-		expect(characterProfilePath(request, ' ')).toBe('/profile/wow/character/classicbetapve2/erlyn%20farthing');
-		expect(characterProfilePath(request, '')).toBe('/profile/wow/character/classicbetapve2/erlynfarthing');
+	it('addresses the character by its slug, with no realm', () => {
+		expect(characterProfilePath(parseCharacterPath('/character/us/Lucenia-Stormsong'))).toBe('/profile/wow/character/lucenia-stormsong');
 	});
 });
 
@@ -47,28 +39,34 @@ describe('trimCharacter', () => {
 	const character = trimCharacter(summary, equipment, specializations, professions);
 
 	it('keeps the identity fields', () => {
-		expect(character).toMatchObject({ name: 'Erlyn', realm: 'ClassicBetaPvE2', level: 60, classId: 8, raceName: 'Human' });
+		expect(character).toMatchObject({ name: 'Lucenia', surname: 'Stormsong', ruleset: 'Normal', level: 60, classId: 7, raceName: 'Dwarf' });
 	});
 
 	it('keeps each item with its permanent enchant only', () => {
-		expect(character.items).toEqual([
-			{ slot: 'HEAD', id: 16914, enchant: 2588 },
-			{ slot: 'NECK', id: 18814 },
-			{ slot: 'MAIN_HAND', id: 19019, enchant: 2504 },
-			{ slot: 'TABARD', id: 6948 },
-		]);
+		expect(character.items).toHaveLength(19);
+		// Enchant Weapon - Revelation sits in the permanent slot; Flametongue (slot 8) is a temporary enchant.
+		expect(character.items.find(item => item.slot == 'MAIN_HAND')).toEqual({ slot: 'MAIN_HAND', id: 18321, enchant: 8217 });
+		expect(character.items.find(item => item.slot == 'HEAD')).toEqual({ slot: 'HEAD', id: 17740 });
 	});
 
 	it('reads the talents of the active group across all trees', () => {
-		expect(character.talents).toEqual([
-			{ spellId: 11222, talentId: 135344, rank: 5 },
-			{ spellId: 11069, talentId: 2, rank: 3 },
-			{ spellId: 0, talentId: 3, rank: 1 },
-		]);
+		expect(character.talents).toHaveLength(18);
+		expect(character.talents[0]).toEqual({ spellId: 0, talentId: 134234, rank: 5 });
+		expect(character.talents.reduce((sum, talent) => sum + talent.rank, 0)).toBe(51);
+	});
+
+	it('skips an inactive group and reads a spell id when one is given', () => {
+		const dual = {
+			specialization_groups: [
+				{ is_active: false, specializations: [{ talents: [{ talent: { id: 1 }, talent_rank: 2 }] }] },
+				{ is_active: true, specializations: [{ talents: [{ talent: { id: 134234 }, spell_tooltip: { spell: { id: 16039 } } }] }] },
+			],
+		};
+		expect(trimCharacter(summary, equipment, dual, professions).talents).toEqual([{ spellId: 16039, talentId: 134234, rank: 1 }]);
 	});
 
 	it('names the primary professions', () => {
-		expect(character.professions).toEqual(['Engineering', 'Enchanting']);
+		expect(character.professions).toEqual(['Leatherworking', 'Skinning']);
 	});
 
 	it('copes with a character missing professions and talents', () => {

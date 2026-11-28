@@ -5,8 +5,11 @@ import { fetchProfile, UpstreamError } from './blizzard';
 import type { ProfileEquipment, ProfileProfessions, ProfileSpecializations, ProfileSummary } from './character';
 import { BadRequestError, characterProfilePath, parseCharacterPath, trimCharacter } from './character';
 
-// Only the local dev server for now: the importer is dev-only until the Forever namespace is known.
-const ALLOWED_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+// The site, its pull request previews on Cloudflare Pages (`<hash>.wowsims-forever.pages.dev`) and the local dev server.
+const ALLOWED_ORIGIN = /^(https:\/\/((www\.)?wowsims\.com|[a-z0-9-]+\.wowsims-forever\.pages\.dev)|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
+
+// The Profile API refreshes a character when it logs out, so a few minutes' cache costs nothing and spares repeat lookups.
+const CACHE_CONTROL = 'public, max-age=300';
 
 const corsHeaders = (request: Request): Record<string, string> => {
 	const origin = request.headers.get('Origin');
@@ -14,7 +17,8 @@ const corsHeaders = (request: Request): Record<string, string> => {
 	return { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' };
 };
 
-const json = (request: Request, status: number, body: unknown): Response => Response.json(body, { status, headers: corsHeaders(request) });
+const json = (request: Request, status: number, body: unknown): Response =>
+	Response.json(body, { status, headers: { ...corsHeaders(request), ...(status == 200 ? { 'Cache-Control': CACHE_CONTROL } : {}) } });
 
 export default {
 	async fetch(request, env): Promise<Response> {
@@ -22,7 +26,7 @@ export default {
 
 		try {
 			const character = parseCharacterPath(new URL(request.url).pathname);
-			const base = characterProfilePath(character, env.NAME_PART_SEPARATOR);
+			const base = characterProfilePath(character);
 			const [summary, equipment, specializations, professions] = await Promise.all([
 				fetchProfile<ProfileSummary>(env, character.region, base),
 				fetchProfile<ProfileEquipment>(env, character.region, `${base}/equipment`),
