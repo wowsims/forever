@@ -25,6 +25,28 @@ func addAreaStats(opts *proto.ScalingItemProperties, areaType proto.AreaType, st
 	opts.AreaStats = append(opts.AreaStats, &proto.AreaStats{AreaType: areaType, Stats: maps.Clone(statMap)})
 }
 
+// The stats a folded equip spell grants against creature types, one entry per mob type as the item's
+// own stats state them.
+func addEquipSpellMobTypeStats(opts *proto.ScalingItemProperties, spellID int) {
+	for _, effect := range spelldata.MustFind(int32(spellID)).Effects {
+		versus := spelldata.VersusAura(effect.Aura)
+		if len(versus.Stats) == 0 {
+			continue
+		}
+		for _, mobType := range spelldata.MobTypes(effect.Misc) {
+			bonus := mobTypeEntryStats(&opts.MobTypeStats, mobType)
+			for _, stat := range versus.Stats {
+				bonus[int32(stat)] += effect.Average()
+			}
+		}
+	}
+}
+
+// Whether every effect of the spell is a stat against creature types.
+func GrantsOnlyVersusStats(row *spelldata.Spell) bool {
+	return len(row.Effects) > 0 && !slices.ContainsFunc(row.Effects, func(e spelldata.Effect) bool { return len(spelldata.VersusAura(e.Aura).Stats) == 0 })
+}
+
 // ItemEffect represents an item effect in the game.
 type ItemEffect struct {
 	ID                   int // Effect ID
@@ -41,8 +63,8 @@ type ItemEffect struct {
 }
 
 // ToMap returns a generic representation of the effect.
-func (e *ItemEffect) ToMap() map[string]interface{} {
-	return map[string]interface{}{
+func (e *ItemEffect) ToMap() map[string]any {
+	return map[string]any{
 		"ID":                   e.ID,
 		"LegacySlotIndex":      e.LegacySlotIndex,
 		"TriggerType":          e.TriggerType,
@@ -76,15 +98,12 @@ func makeBaseProto(e *ItemEffect, statsSpellID int) *proto.ItemEffect {
 	return base
 }
 
-// The internal cooldown of a proc. Most spells carry it on the trigger's SpellAuraOptions, but a
-// few leave that at zero and put it on the buff's spell category instead: Bulwark of Azzinoth's
-// armor buff sits in category 30 with a 60s CategoryRecoveryTime while its trigger has nothing.
+// The ICD of a proc. Most spells carry it on the trigger's SpellAuraOptions, but a
+// few leave that at zero and put it on the buff's spell category instead.
 //
 // Only a buff that is a *separate* spell from the trigger counts. Where the two are the same spell
 // the recovery being read is that spell's own cast throttle rather than a gate on re-applying the
-// buff, and in TBC that is almost always the generic 1s bucket - category 99 holds 170 spells, 101
-// of them with exactly 1000, most of them quest-reward trinkets. Reading those as internal
-// cooldowns perturbs every fixture that equips one and states nothing the game does not already do.
+// buff.
 func procIcdMs(trigger Spell, buff Spell) int32 {
 	if trigger.ProcCategoryRecovery > 0 {
 		return trigger.ProcCategoryRecovery
@@ -113,9 +132,7 @@ func assignTrigger(e *ItemEffect, statsSpellID int, pe *proto.ItemEffect) {
 			IcdMs: procIcdMs(spTop, statsSP),
 		}
 		// The column is the roll only where it is one: 0 means the game files state no rate at all and
-		// 100 or more is its "fires on its own condition" sentinel. A weapon's rate then comes from
-		// the hand-kept WeaponProcs table, onto the effect; a row for a column that has become a roll is
-		// stale, and refused so the number does not outlive its reason.
+		// 100 or more is its "fires on its own condition" sentinel.
 		if ppm := overrides.WeaponProcPPM(int32(e.ParentItemID), int32(e.SpellID)); ppm > 0 {
 			if spTop.ProcChance > 0 && spTop.ProcChance < 100 {
 				panic(fmt.Sprintf("item %d's spell %d now states ProcChance %v, so its hand-supplied PPM is stale",
@@ -133,12 +150,7 @@ func assignTrigger(e *ItemEffect, statsSpellID int, pe *proto.ItemEffect) {
 	}
 
 	// Stacks are a property of the buff aura, not of how it is triggered, so this sits outside
-	// the switch: Pendant of the Violet Eye is an on-use whose buff, 35095 Enlightenment, has
-	// CumulativeAura 20, and assigning only on the chance-on-hit path skipped it entirely.
-	//
-	// The count lives on whichever spell carries the aura, usually the stats spell rather than
-	// the trigger - Blackened Naaru Sliver's trigger has none while its buff, 45041 Combat
-	// Insight, has 10.
+	// the switch. The count lives on whichever spell carries the aura.
 	maxCumulativeStacks := max(statsSP.MaxCumulativeStacks, spTop.MaxCumulativeStacks)
 	if maxCumulativeStacks > 0 {
 		pe.MaxCumulativeStacks = maxCumulativeStacks
@@ -146,9 +158,8 @@ func assignTrigger(e *ItemEffect, statsSpellID int, pe *proto.ItemEffect) {
 }
 
 // The stats an effect grants. A stacking effect grants nothing through the aura its trigger
-// applies - the stats it is named after live on the aura that accumulates - so an empty scaling
-// option is not the same as no stats, and no caller may read ScalingOptions directly to answer
-// this question.
+// applies, since its stats live on the aura that accumulates, so no caller may read ScalingOptions
+// directly to answer this question.
 func EffectStats(effect *proto.ItemEffect) map[int32]float64 {
 	if stats := effect.GetScalingOptions()[int32(0)].GetStats(); len(stats) > 0 {
 		return stats
@@ -158,12 +169,8 @@ func EffectStats(effect *proto.ItemEffect) map[int32]float64 {
 }
 
 // On a stacking effect the aura the trigger applies grants nothing itself, so its scaling options
-// resolve to an empty message. ScalingItemEffectProperties holds only a stats map, so such an entry
-// carries no information at all - drop the whole map rather than ship an empty entry per state.
-// Readers reach the map through GetStats(), which is nil-safe.
-//
-// A no-op when anything did resolve, which keeps this honest if an effect ever carries stats on
-// both the trigger aura and the aura it accumulates.
+// resolve to an empty message; drop the whole map rather than ship an empty entry per state. A no-op
+// when anything did resolve.
 func dropEmptyScalingOptions(pe *proto.ItemEffect) {
 	for _, opt := range pe.ScalingOptions {
 		if len(opt.GetStats()) > 0 {
@@ -182,8 +189,7 @@ func (e *ItemEffect) ToProto(itemLevel int) (*proto.ItemEffect, bool) {
 
 	pe.ScalingOptions[int32(0)] = buildItemEffectScalingProps(e.SpellID, itemLevel)
 
-	// The stats may live on the accumulating aura rather than on the one the trigger applies, in
-	// which case the effect is real even though the scaling options above resolved to nothing.
+	// The stats may live on the accumulating aura rather than on the one the trigger applies.
 	if stacking := buildStackingAura(e.SpellID, statsSpellID, itemLevel); stacking != nil {
 		stacking.Aura.ScalingOptions[int32(0)] = buildItemEffectScalingProps(int(stacking.Aura.BuffId), itemLevel)
 		applyStackingAura(pe, stacking)
@@ -210,9 +216,10 @@ func (w *chainWalker) resolveStatsSpell(spellID int) int {
 		}
 	}
 
-	// If we cant resolve the spell in the first loop, we follow proc triggers downwards
+	// Otherwise follow the proc trigger down. A proc that deals its own damage names no spell below it,
+	// so it is its own stats spell.
 	for _, se := range effects {
-		if se.IsProcTrigger() {
+		if se.IsProcTrigger() && se.CastsItsTrigger() {
 			return w.resolveStatsSpell(se.EffectTriggerSpell)
 		}
 	}
@@ -225,12 +232,7 @@ func resolveTriggerType(topType, spellID int) int {
 	}
 
 	// Carrying A_PROC_TRIGGER_SPELL is not on its own a proc. The game files also use that aura to
-	// hang a permanent sub-aura off an equip effect: Leggings of Beast Mastery and Void Star
-	// Talisman grant pet stats that way, with no proc mask, no chance and no duration, and
-	// promoting them emitted a proc with no rate at all. Something has to say when it would fire.
-	//
-	// The chance-on-hit weapons are unaffected: the database types those CHANCE_ON_HIT itself, so
-	// they return above without being promoted here.
+	// hang a permanent sub-aura off an equip effect, with no proc mask, no chance and no duration.
 	sp := dbcInstance.Spells[spellID]
 	statesAProc := slices.ContainsFunc(sp.ProcTypeMask, func(bits int) bool { return bits != 0 }) || sp.ProcChance != 0
 	if !statesAProc {
@@ -241,6 +243,12 @@ func resolveTriggerType(topType, spellID int) int {
 		if se.IsProcTrigger() {
 			return ITEM_SPELLTRIGGER_CHANCE_ON_HIT
 		}
+	}
+
+	// A dummy proc the server scripts states no trigger aura; the one that fires the resource gain
+	// its tooltip names is a proc all the same. Idol of Longevity's 28847 names 28848.
+	if spelldata.Find(int32(spellID)).FiredSpell() != spelldata.Nil {
+		return ITEM_SPELLTRIGGER_CHANCE_ON_HIT
 	}
 
 	return topType
@@ -259,8 +267,8 @@ func buildBaseStatScalingProps(spellID int, itemSpellID int) *proto.ScalingItemE
 			if se.HitsAnEnemy() {
 				continue
 			}
-			// TBC ANNI: Items can have "static" ItemEffects that don't have a duration.
-			// We need to parse these into stats just as is done for ItemSparse data.
+			// Items can have "static" ItemEffects that don't have a duration, parsed into stats just as
+			// ItemSparse data is.
 			if addEquipAuraStat(&total, se, float64(se.EffectBasePoints)) {
 				continue
 			}
@@ -296,9 +304,8 @@ func (w *chainWalker) collectStats(spellID, itemLevel int, total *stats.Stats) {
 			total.AddInplace(&s)
 		} else if se.EffectAura == dbcenums.A_PROC_TRIGGER_SPELL {
 			// Deliberately narrower than IsProcTrigger: descending through an
-			// A_PROC_TRIGGER_SPELL_WITH_VALUE would collect the triggered spell's own amounts,
-			// past the point where the caller can still override them with the value the
-			// trigger carries.
+			// A_PROC_TRIGGER_SPELL_WITH_VALUE would collect the triggered spell's own amounts, past the
+			// point where the caller can still override them with the value the trigger carries.
 			w.collectStats(se.EffectTriggerSpell, itemLevel, total)
 		}
 	}
@@ -366,11 +373,7 @@ func GetItemEffectForBuffID(itemID int, buffId int) *ItemEffect {
 
 // Walks the trigger chain below the given effects and returns the effect that triggers
 // spellIDToMatch, or nil. Effects are visited in index order and a branch that does not contain
-// the match no longer aborts the search of its siblings, which is what hid any buff reachable
-// only through a later effect.
-//
-// Takes the effects rather than a spell ID because that is what the call sites hold; everything
-// below the first level goes through the chain walker.
+// the match does not abort the search of its siblings.
 func GetSpellEffectRecursive(spellIDToMatch int, spellEffects map[int]SpellEffect) *SpellEffect {
 	w := newChainWalker()
 
@@ -429,6 +432,12 @@ func MergeItemEffectsForAllStates(parsed *proto.UIItem) []*proto.ItemEffect {
 			equipPseudoStats := make([]float64, stats.PseudoStatsLen)
 			addedStats, addedPseudoStats := AddEquipSpellStats(&equipStats, equipPseudoStats, baseEff.SpellID)
 
+			// An equip spell that grants only stats against creature types folds into the item's mob type
+			// stats alone.
+			if EquipSpellFolds(baseEff.SpellID) && GrantsOnlyVersusStats(spelldata.Find(int32(baseEff.SpellID))) {
+				addEquipSpellMobTypeStats(parsed.ScalingOptions[0], baseEff.SpellID)
+				continue
+			}
 			if EquipSpellFolds(baseEff.SpellID) && (len(props.Stats) > 0 || addedStats || addedPseudoStats) {
 				if areaType := spelldata.AreaTypeOfGroup(dbcInstance.Spells[baseEff.SpellID].RequiredAreasID); areaType != proto.AreaType_AreaTypeUnknown {
 					addAreaStats(parsed.ScalingOptions[0], areaType, equipStats.ToProtoMap())
@@ -440,6 +449,7 @@ func MergeItemEffectsForAllStates(parsed *proto.UIItem) []*proto.ItemEffect {
 				for stat, value := range equipStats.ToProtoMap() {
 					parsed.ScalingOptions[0].Stats[stat] += value
 				}
+				addEquipSpellMobTypeStats(parsed.ScalingOptions[0], baseEff.SpellID)
 				continue
 			}
 		} else if baseEff.TriggerType != ITEM_SPELLTRIGGER_CHANCE_ON_HIT && baseEff.CoolDownMSec <= 0 {
@@ -467,11 +477,145 @@ func MergeItemEffectsForAllStates(parsed *proto.UIItem) []*proto.ItemEffect {
 
 		dropEmptyScalingOptions(pe)
 
-		// Appended once per effect. Inside the loop above it appended the same pointer once
-		// per scaling state, which only stays invisible while items carry a single state.
 		effects = append(effects, pe)
 	}
 
 	parsed.PseudoStats = NullFloat(pseudoStats)
 	return effects
+}
+
+// An equip spell that only restates weapon skills or creature type stats the item's own stats already
+// state adds nothing in game: an item's tooltip shows such a bonus once (EV-0111). The stat gives the
+// bonus and the spell leaves the item. A spell that does more stays, and so does one on an item whose
+// stats state no such bonus, unless it raises weapon skills alone (foldEquipWeaponSkills).
+func (d *DBC) dropRestatedItemStats() {
+	for itemID, effects := range d.ItemEffectsByParentID {
+		item := d.Items[itemID]
+		stated := d.statedBonuses(&item)
+		if len(stated) == 0 {
+			continue
+		}
+		d.ItemEffectsByParentID[itemID] = slices.DeleteFunc(effects, func(effect ItemEffect) bool {
+			return effect.TriggerType == ITEM_SPELLTRIGGER_ON_EQUIP && d.restatesOnly(itemID, effect.SpellID, stated)
+		})
+	}
+}
+
+// Weapon skill from gear adds per copy worn: two Bloody Claws of Attack give +2 Fist Weapons, to each hand
+// holding a fist weapon. The sim counts an item's weapon skills once per copy and an equip aura once per
+// item, so an equip spell that only raises weapon skills the item's stats do not state becomes the item's
+// own weapon skill at the spell's base points (EV-0104), and leaves the item.
+func (d *DBC) foldEquipWeaponSkills() {
+	for itemID, effects := range d.ItemEffectsByParentID {
+		item, ok := d.Items[itemID]
+		if !ok {
+			continue
+		}
+		stated := d.statedBonuses(&item)
+		d.ItemEffectsByParentID[itemID] = slices.DeleteFunc(effects, func(effect ItemEffect) bool {
+			if effect.TriggerType != ITEM_SPELLTRIGGER_ON_EQUIP {
+				return false
+			}
+			skills := d.weaponSkillsOnly(effect.SpellID)
+			for _, skill := range skills {
+				if _, ok := stated[statedBonus{skill: skill.Skill}]; ok {
+					return false
+				}
+			}
+			item.EquipWeaponSkills = append(item.EquipWeaponSkills, skills...)
+			return len(skills) > 0
+		})
+		d.Items[itemID] = item
+	}
+}
+
+// The weapon skills the spell raises, in effect order; nil unless every effect of it is A_MOD_SKILL on a
+// weapon skill line.
+func (d *DBC) weaponSkillsOnly(spellID int) []*proto.WeaponSkillValue {
+	effects := d.SpellEffects[spellID]
+	var skills []*proto.WeaponSkillValue
+	for _, index := range slices.Sorted(maps.Keys(effects)) {
+		effect := effects[index]
+		if effect.EffectAura != dbcenums.A_MOD_SKILL || len(effect.EffectMiscValues) == 0 {
+			return nil
+		}
+		skill, ok := spelldata.WeaponSkillOfLine(int32(effect.EffectMiscValues[0]))
+		if !ok {
+			return nil
+		}
+		skills = append(skills, &proto.WeaponSkillValue{Skill: skill, Value: int32(effect.EffectBasePoints)})
+	}
+	return skills
+}
+
+// A bonus item stats give outside the stat array: a weapon skill, or a stat against one mob type.
+type statedBonus struct {
+	skill   proto.WeaponSkill
+	mobType proto.MobType
+	stat    proto.Stat
+}
+
+// Each bonus the item's stats state, with its value at the item's own level.
+func (d *DBC) statedBonuses(item *Item) map[statedBonus]float64 {
+	stated := map[statedBonus]float64{}
+	for i, stat := range item.BonusStat {
+		if skill, ok := weaponSkillByBonusStat[stat]; ok {
+			stated[statedBonus{skill: skill}] += d.scaledStat(item, i, item.ItemLevel)
+		}
+		if versus, ok := mobTypeStatByBonusStat[stat]; ok {
+			for _, granted := range versus.stats {
+				stated[statedBonus{mobType: versus.mobType, stat: granted}] += d.scaledStat(item, i, item.ItemLevel)
+			}
+		}
+	}
+	return stated
+}
+
+func (d *DBC) restatesOnly(itemID, spellID int, stated map[statedBonus]float64) bool {
+	effects := d.SpellEffects[spellID]
+	if len(effects) == 0 {
+		return false
+	}
+	for _, effect := range effects {
+		bonuses := restatedBonuses(effect)
+		if bonuses == nil {
+			return false
+		}
+		for _, bonus := range bonuses {
+			if _, ok := stated[bonus]; !ok {
+				return false
+			}
+		}
+	}
+	for _, effect := range effects {
+		for _, bonus := range restatedBonuses(effect) {
+			if stated[bonus] != effect.EffectBasePoints {
+				// Keeping the spell would count the bonus twice, and dropping it would hide the change.
+				panic(fmt.Sprintf("item %d states %+v as %v in its stats and as %v on equip spell %d", itemID, bonus, stated[bonus], effect.EffectBasePoints, spellID))
+			}
+		}
+	}
+	return true
+}
+
+// The weapon skill or the stats against creature types the effect raises; nil for any other effect.
+func restatedBonuses(effect SpellEffect) []statedBonus {
+	if len(effect.EffectMiscValues) == 0 {
+		return nil
+	}
+	misc := int32(effect.EffectMiscValues[0])
+	if effect.EffectAura == dbcenums.A_MOD_SKILL {
+		if skill, ok := spelldata.WeaponSkillOfLine(misc); ok {
+			return []statedBonus{{skill: skill}}
+		}
+		return nil
+	}
+	var bonuses []statedBonus
+	versus := spelldata.VersusAura(effect.EffectAura)
+	for _, stat := range versus.Stats {
+		for _, mobType := range spelldata.MobTypes(misc) {
+			bonuses = append(bonuses, statedBonus{mobType: mobType, stat: proto.Stat(stat)})
+		}
+	}
+	return bonuses
 }

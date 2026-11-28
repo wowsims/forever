@@ -1,23 +1,26 @@
 import * as PresetUtils from '@app/preset_utils';
-import * as Consumables from '@features/settings/model/consumables_auto_gen';
-import { Debuffs, IndividualBuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
-import { ConsumesSpec, Profession, Race, Spec, Stat } from '@generated/proto/common';
-import { ElementalShaman_Options as ElementalShamanOptions } from '@generated/proto/shaman';
+import { Spec, Stat } from '@generated/proto/common';
 import { SavedTalents } from '@generated/proto/ui';
 import { Stats } from '@sim/proto/stats';
 
-import TestingBuildJson from './builds/testing.build.json';
+import DefaultsJson from './defaults.siml';
+import BudgetGearJson from './gear_sets/budget.gear.siml';
 
-export const ROTATION_PRESET_DEFAULT = PresetUtils.makePresetAPLRotation('Default', TestingBuildJson.player.rotation);
+// The spec's defaults, from defaults.siml.
+export const Defaults = PresetUtils.specDefaultsFromSettings(Spec.SpecElementalShaman, DefaultsJson);
 
-export const DefaultGear = PresetUtils.makePresetGear('Testing', TestingBuildJson.player.equipment, { devOnly: true });
+export const ROTATION_PRESET_DEFAULT = PresetUtils.makePresetAPLRotation('Default', DefaultsJson.player.rotation);
 
-export const TestingBuild = PresetUtils.makePresetBuildFromJSON('Testing', Spec.SpecElementalShaman, TestingBuildJson, { gear: DefaultGear });
+export const DefaultGear = PresetUtils.makePresetGear('Default', DefaultsJson.player.equipment);
 
-// Measured on the Testing gear with the Standard talents over a three minute fight. Hit is its value below the
+export const BudgetGear = PresetUtils.makePresetGear('Budget', BudgetGearJson);
+
+export const DefaultBuild = PresetUtils.makePresetBuildFromSiml('Default', Spec.SpecElementalShaman, DefaultsJson, { gear: DefaultGear });
+
+// Measured on the earlier Testing gear with the Standard talents over a three minute fight. Hit is its value below the
 // 17% cap.
 export const DefaultEpWeights = PresetUtils.makePresetEpWeights(
-	'Testing',
+	'Default',
 	Stats.fromMap({
 		[Stat.StatIntellect]: 0.19,
 		[Stat.StatSpirit]: 0.02,
@@ -32,55 +35,6 @@ export const DefaultEpWeights = PresetUtils.makePresetEpWeights(
 	}),
 );
 
-export const StandardTalents = {
-	name: 'Standard',
-	data: SavedTalents.create({
-		talentsString: TestingBuildJson.player.talentsString,
-	}),
-};
+export const StandardTalents = PresetUtils.makePresetTalents('Standard', Defaults.talents);
 
-export const DefaultOptions = ElementalShamanOptions.create({
-	classOptions: {
-		shieldProcrate: 0,
-	},
-});
-
-export const OtherDefaults = {
-	distanceFromTarget: 20,
-	profession1: Profession.Leatherworking,
-	profession2: Profession.Enchanting,
-	race: Race.RaceTroll,
-};
-
-export const DefaultRaidBuffs = RaidBuffs.create({
-	arcaneBrilliance: true,
-	giftOfTheWild: true,
-	prayerOfFortitude: true,
-	prayerOfSpirit: true,
-	moonkinAura: true,
-});
-
-export const DefaultPartyBuffs = PartyBuffs.create({});
-
-export const DefaultIndividualBuffs = IndividualBuffs.create({
-	greaterBlessingOfKings: true,
-	greaterBlessingOfWisdom: true,
-});
-
-export const DefaultDebuffs = Debuffs.create({
-	curseOfElements: true,
-	curseOfRecklessness: true,
-	exposeArmor: true,
-	faerieFire: true,
-	giftOfArthas: true,
-	judgementOfWisdom: true,
-	sunderArmor: true,
-});
-
-export const DefaultConsumables = ConsumesSpec.create({
-	conjuredId: Consumables.DemonicRune.id,
-	flaskId: Consumables.FlaskOfSupremePower.id,
-	foodId: Consumables.NightfinSoup.id,
-	mhImbueId: Consumables.BrilliantWizardOil.id,
-	offensivePotId: Consumables.MajorSpellblastingPotion.id,
-});
+export const ManaTideTalents = PresetUtils.makePresetTalents('Mana Tide', SavedTalents.create({ talentsString: '5500331013001351-04-053150001001' }));

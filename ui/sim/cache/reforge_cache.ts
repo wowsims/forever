@@ -10,7 +10,7 @@ import { tryParseUrlLocation } from '../state/sim_links';
 import { hashString, sleep } from '../utils/misc';
 
 const REFORGE_CACHE_DB_NAME = `${LOCAL_STORAGE_PREFIX}_reforge-cache`;
-const REFORGE_CACHE_DB_VERSION = 4;
+const REFORGE_CACHE_DB_VERSION = 6;
 const REFORGE_CACHE_MAX_ENTRIES = 200_000;
 const REFORGE_CACHE_KEY_PREFIX = `v${REFORGE_CACHE_DB_VERSION}:api-v${CURRENT_API_VERSION}:`;
 const REFORGE_CACHE_EQUIPMENT_SPEC_PREFIX = 'equipmentSpec:';
@@ -44,8 +44,7 @@ export class ReforgeGearCache<SpecType extends Spec = Spec> {
 	private readonly storeReadyPromise: Promise<void>;
 	private lastPrunedAt = Date.now();
 
-	// `env` supplies the page URL that a legacy cached settings link is resolved
-	// against (see parseCachedGear); domain code never reads `window` itself.
+	// `env` supplies the page URL that a legacy cached settings link is resolved against.
 	constructor(
 		playerSpec: PlayerSpec<SpecType>,
 		private readonly env: Env,
@@ -83,7 +82,7 @@ export class ReforgeGearCache<SpecType extends Spec = Spec> {
 
 			record.lastAccessedAt = Date.now();
 			await this.putRecord(db, key, record);
-			return this.parseCachedGear(record.gear);
+			return await this.parseCachedGear(record.gear);
 		} catch (error) {
 			console.warn('[Reforge Cache] Failed to read cached reforge result.', error);
 			return null;
@@ -104,8 +103,8 @@ export class ReforgeGearCache<SpecType extends Spec = Spec> {
 			let lastYieldAt = performance.now();
 			const accessUpdates: Array<{ key: string; record: ReforgeGearCacheRecord }> = [];
 
-			// Read in chunks that share a transaction. A bulk run passes six figures worth of
-			// keys, and one implicit transaction per key dominates the cache-restore stage.
+			// A bulk run passes six figures worth of keys, and one implicit transaction per key
+			// dominates the cache-restore stage.
 			for (let start = 0; start < keys.length; start += REFORGE_CACHE_READ_CHUNK_SIZE) {
 				throwIfAborted(signal);
 				const chunk = keys.slice(start, start + REFORGE_CACHE_READ_CHUNK_SIZE);
@@ -120,7 +119,7 @@ export class ReforgeGearCache<SpecType extends Spec = Spec> {
 						continue;
 					}
 
-					const gear = this.parseCachedGear(record.gear);
+					const gear = await this.parseCachedGear(record.gear);
 					if (!gear) {
 						continue;
 					}
@@ -217,17 +216,17 @@ export class ReforgeGearCache<SpecType extends Spec = Spec> {
 		}
 	}
 
-	private parseCachedGear(gear: string): EquipmentSpec | null {
+	private async parseCachedGear(gear: string): Promise<EquipmentSpec | null> {
 		if (gear.startsWith(REFORGE_CACHE_EQUIPMENT_SPEC_PREFIX)) {
 			return EquipmentSpec.fromJsonString(gear.slice(REFORGE_CACHE_EQUIPMENT_SPEC_PREFIX.length), { ignoreUnknownFields: true });
 		}
 
-		return tryParseUrlLocation(new URL(gear, this.env.location.href))?.settings.player?.equipment || null;
+		return (await tryParseUrlLocation(new URL(gear, this.env.location.href)))?.settings.player?.equipment || null;
 	}
 
 	// Deliberately a fresh connection per call rather than a pooled one: object stores are
-	// created lazily per spec via a version bump (see createStore), and a held-open
-	// connection from any other spec's cache blocks that upgrade.
+	// created lazily per spec via a version bump, and a held-open connection from any other
+	// spec's cache blocks that upgrade.
 	private async getDb(): Promise<IDBPDatabase<ReforgeGearCacheDb>> {
 		await this.storeReadyPromise;
 		return ReforgeGearCache.openDb();
@@ -250,8 +249,7 @@ export class ReforgeGearCache<SpecType extends Spec = Spec> {
 		const putAll = async () => {
 			const tx = db.transaction(this.storeName, 'readwrite');
 			const store = tx.objectStore(this.storeName);
-			// Queue every put and await only once - one microtask round-trip per entry adds up
-			// over a five-figure batch.
+			// Await only once: one microtask round-trip per entry adds up over a five-figure batch.
 			await Promise.all([...entries.map(entry => store.put(entry.record, entry.key)), tx.done]);
 		};
 

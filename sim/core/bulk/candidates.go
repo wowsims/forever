@@ -33,7 +33,6 @@ func BulkCombinationCount(request *proto.BulkCombinationCountRequest) *proto.Bul
 	return &proto.BulkCombinationCountResult{
 		RawCombinations: int32(rawCombinations),
 		Combinations:    int32(matchingCombinations),
-		Iterations:      float64(estimateBulkSimIterations(matchingCombinations)),
 	}
 }
 
@@ -67,9 +66,8 @@ func BulkCandidates(request *proto.BulkCandidatesRequest) *proto.BulkCandidatesR
 	}
 }
 
-// Validates the shared preconditions of every bulk entry point (player present, equipment
-// present), registers the request's database items, and builds the candidate generator. Callers
-// map the returned error into their own result type.
+// Validates the shared preconditions of every bulk entry point, registers the request's database
+// items, and builds the candidate generator.
 func newGeneratorFromRequest(request *proto.BulkSimRequest) (*bulkSimCandidateGenerator, error) {
 	player, playerErr := getPlayer(request)
 	if playerErr != nil {

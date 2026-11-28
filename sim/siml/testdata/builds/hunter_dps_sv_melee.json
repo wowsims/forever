@@ -1,0 +1,680 @@
+{
+	"settings": {
+		"iterations": 25000
+	},
+	"raidBuffs": {
+		"arcaneIntellect": true,
+		"prayerOfSpirit": true,
+		"markOfTheWild": true,
+		"strengthOfEarthTotem": 1,
+		"graceOfAirTotem": 1,
+		"windfuryTotem": true,
+		"battleShout": 1,
+		"leaderOfThePack": true
+	},
+	"debuffs": {
+		"judgementOfLight": true,
+		"judgementOfWisdom": true,
+		"curseOfElements": true,
+		"curseOfRecklessness": true,
+		"faerieFire": true,
+		"exposeArmor": true,
+		"sunderArmor": true,
+		"giftOfArthas": true,
+		"insectSwarm": true
+	},
+	"player": {
+		"race": "RaceOrc",
+		"class": "ClassHunter",
+		"equipment": {
+			"items": [
+				{
+					"id": 252605,
+					"enchant": 2543
+				},
+				{
+					"id": 15411,
+					"enchant": 904
+				},
+				{
+					"id": 18686
+				},
+				{
+					"id": 13340,
+					"enchant": 7667
+				},
+				{
+					"id": 252483,
+					"enchant": 1891
+				},
+				{
+					"id": 18375,
+					"enchant": 7656
+				},
+				{
+					"id": 15063,
+					"enchant": 931
+				},
+				{
+					"id": 272397
+				},
+				{
+					"id": 15062,
+					"enchant": 2543
+				},
+				{
+					"id": 226881,
+					"enchant": 911
+				},
+				{
+					"id": 272408
+				},
+				{
+					"id": 19325
+				},
+				{
+					"id": 22321
+				},
+				{
+					"id": 260205
+				},
+				{
+					"id": 1728,
+					"enchant": 1900
+				},
+				{
+					"id": 18392,
+					"enchant": 2564
+				},
+				{
+					"id": 18323,
+					"enchant": 664
+				}
+			]
+		},
+		"consumables": {
+			"flaskId": 274274,
+			"foodId": 250072,
+			"conjuredId": 12662,
+			"explosiveId": 18588,
+			"mhImbueId": 18262,
+			"ohImbueId": 12404,
+			"extraIds": [10646, 10310, 12460, 12217, 8412],
+			"elixirIds": [13452, 250341],
+			"resourcePotId": 13444,
+			"offensivePotId": 250943
+		},
+		"buffs": {
+			"greaterBlessingOfKings": true,
+			"greaterBlessingOfMight": 1,
+			"greaterBlessingOfWisdom": 1
+		},
+		"hunter": {
+			"options": {
+				"classOptions": {
+					"quiverBonus": "AncientSinewWrappedLamina",
+					"ammo": "ThoriumHeadedArrow",
+					"petType": "Raptor",
+					"petUptime": 1
+				}
+			}
+		},
+		"talentsString": "53200005001-005005-5002302300500221",
+		"profession1": "Engineering",
+		"profession2": "Blacksmithing",
+		"rotation": {
+			"type": "TypeAPL",
+			"prepullActions": [
+				{
+					"action": {
+						"groupReference": {
+							"groupName": "Track the target"
+						}
+					},
+					"doAtValue": {
+						"const": {
+							"val": "-24s"
+						}
+					}
+				},
+				{
+					"action": {
+						"castSpell": {
+							"spellId": {
+								"spellId": 14325,
+								"rank": 4
+							}
+						}
+					},
+					"doAtValue": {
+						"const": {
+							"val": "-22s"
+						}
+					}
+				},
+				{
+					"action": {
+						"castSpell": {
+							"spellId": {
+								"spellId": 1299447,
+								"rank": 4
+							}
+						}
+					},
+					"doAtValue": {
+						"const": {
+							"val": "-20s"
+						}
+					}
+				},
+				{
+					"action": {
+						"groupReference": {
+							"groupName": "Move to starting range"
+						}
+					},
+					"doAtValue": {
+						"const": {
+							"val": "-19s"
+						}
+					}
+				}
+			],
+			"priorityList": [
+				{
+					"action": {
+						"condition": {
+							"cmp": {
+								"op": "OpGe",
+								"lhs": {
+									"currentTime": {}
+								},
+								"rhs": {
+									"const": {
+										"val": "5s"
+									}
+								}
+							}
+						},
+						"autocastOtherCooldowns": {}
+					}
+				},
+				{
+					"action": {
+						"castSpell": {
+							"spellId": {
+								"spellId": 14266,
+								"tag": 1
+							}
+						}
+					}
+				},
+				{
+					"action": {
+						"condition": {
+							"not": {
+								"val": {
+									"auraIsActive": {
+										"sourceUnit": {
+											"type": "CurrentTarget"
+										},
+										"auraId": {
+											"spellId": 14325
+										}
+									}
+								}
+							}
+						},
+						"castSpell": {
+							"spellId": {
+								"spellId": 14325,
+								"rank": 4
+							}
+						}
+					}
+				},
+				{
+					"notes": "Strider Kick's speed is up, Serpent Sting is down and I have mana to spare: run out past the dead zone and sting.",
+					"action": {
+						"condition": {
+							"and": {
+								"vals": [
+									{
+										"auraIsActive": {
+											"auraId": {
+												"spellId": 1317257
+											}
+										}
+									},
+									{
+										"not": {
+											"val": {
+												"dotIsActive": {
+													"spellId": {
+														"spellId": 13555,
+														"rank": 8
+													}
+												}
+											}
+										}
+									},
+									{
+										"cmp": {
+											"op": "OpGt",
+											"lhs": {
+												"currentManaPercent": {}
+											},
+											"rhs": {
+												"const": {
+													"val": "30%"
+												}
+											}
+										}
+									}
+								]
+							}
+						},
+						"move": {
+							"rangeFromTarget": {
+								"variableRef": {
+									"name": "Shoot spot"
+								}
+							}
+						}
+					}
+				},
+				{
+					"notes": "Start of the fight and back from the Sting: walk into melee, shooting on the way without losing an Auto Shot.",
+					"action": {
+						"condition": {
+							"cmp": {
+								"op": "OpGt",
+								"lhs": {
+									"unitDistance": {
+										"sourceUnit": {
+											"type": "Self"
+										}
+									}
+								},
+								"rhs": {
+									"variableRef": {
+										"name": "Melee range"
+									}
+								}
+							}
+						},
+						"groupReference": {
+							"groupName": "Walk in"
+						}
+					}
+				},
+				{
+					"action": {
+						"castSpell": {
+							"spellId": {
+								"spellId": 14305,
+								"rank": 5
+							}
+						}
+					}
+				},
+				{
+					"action": {
+						"castSpell": {
+							"spellId": {
+								"spellId": 14271,
+								"rank": 4
+							}
+						}
+					}
+				},
+				{
+					"action": {
+						"castSpell": {
+							"spellId": {
+								"spellId": 1317257,
+								"rank": 1
+							}
+						}
+					}
+				},
+				{
+					"action": {
+						"condition": {
+							"variableRef": {
+								"name": "Use Summon Hawk"
+							}
+						},
+						"castSpell": {
+							"spellId": {
+								"spellId": 1293527,
+								"rank": 4
+							}
+						}
+					}
+				},
+				{
+					"action": {
+						"castSpell": {
+							"spellId": {
+								"spellId": 14268,
+								"rank": 3
+							}
+						}
+					}
+				}
+			],
+			"groups": [
+				{
+					"name": "Move to starting range",
+					"actions": [
+						{
+							"action": {
+								"move": {
+									"rangeFromTarget": {
+										"variableRef": {
+											"name": "Pull range"
+										}
+									}
+								}
+							}
+						}
+					]
+				},
+				{
+					"name": "Walk in",
+					"actions": [
+						{
+							"notes": "Instants on the way in.",
+							"action": {
+								"condition": {
+									"not": {
+										"val": {
+											"dotIsActive": {
+												"spellId": {
+													"spellId": 13555,
+													"rank": 8
+												}
+											}
+										}
+									}
+								},
+								"castSpell": {
+									"spellId": {
+										"spellId": 13555,
+										"rank": 8
+									}
+								}
+							}
+						},
+						{
+							"action": {
+								"castSpell": {
+									"spellId": {
+										"spellId": 14287,
+										"rank": 8
+									}
+								}
+							}
+						},
+						{
+							"action": {
+								"castSpell": {
+									"spellId": {
+										"spellId": 2643
+									}
+								}
+							}
+						},
+						{
+							"notes": "Walk into melee, looking again every reaction time. Stop while my Auto Shot's windup is close or running, and react to each shot before walking on.",
+							"action": {
+								"condition": {
+									"not": {
+										"val": {
+											"and": {
+												"vals": [
+													{
+														"spellInRange": {
+															"spellId": {
+																"spellId": 14287,
+																"rank": 8
+															}
+														}
+													},
+													{
+														"or": {
+															"vals": [
+																{
+																	"variableRef": {
+																		"name": "Windup close"
+																	}
+																},
+																{
+																	"variableRef": {
+																		"name": "Just shot"
+																	}
+																}
+															]
+														}
+													}
+												]
+											}
+										}
+									}
+								},
+								"move": {
+									"rangeFromTarget": {
+										"variableRef": {
+											"name": "Melee range"
+										}
+									},
+									"recheckWhileMoving": true
+								}
+							}
+						},
+						{
+							"notes": "Standing for my Auto Shot.",
+							"action": {
+								"wait": {
+									"duration": {
+										"inputDelay": {}
+									}
+								}
+							}
+						}
+					]
+				},
+				{
+					"name": "Track the target",
+					"actions": [
+						{
+							"action": {
+								"castSpell": {
+									"spellId": {
+										"spellId": 1494
+									}
+								}
+							}
+						},
+						{
+							"action": {
+								"castSpell": {
+									"spellId": {
+										"spellId": 19878
+									}
+								}
+							}
+						},
+						{
+							"action": {
+								"castSpell": {
+									"spellId": {
+										"spellId": 19879
+									}
+								}
+							}
+						},
+						{
+							"action": {
+								"castSpell": {
+									"spellId": {
+										"spellId": 19880
+									}
+								}
+							}
+						},
+						{
+							"action": {
+								"castSpell": {
+									"spellId": {
+										"spellId": 19882
+									}
+								}
+							}
+						},
+						{
+							"action": {
+								"castSpell": {
+									"spellId": {
+										"spellId": 19883
+									}
+								}
+							}
+						},
+						{
+							"action": {
+								"castSpell": {
+									"spellId": {
+										"spellId": 19884
+									}
+								}
+							}
+						}
+					]
+				}
+			],
+			"valueVariables": [
+				{
+					"name": "Melee range",
+					"value": {
+						"const": {
+							"val": "5.00"
+						}
+					}
+				},
+				{
+					"name": "Use Summon Hawk",
+					"value": {
+						"const": {
+							"val": "true"
+						}
+					}
+				},
+				{
+					"name": "Shoot spot",
+					"value": {
+						"const": {
+							"val": "13.19"
+						}
+					}
+				},
+				{
+					"name": "Pull range",
+					"value": {
+						"const": {
+							"val": "25"
+						}
+					}
+				},
+				{
+					"name": "Windup close",
+					"value": {
+						"or": {
+							"vals": [
+								{
+									"cmp": {
+										"op": "OpLe",
+										"lhs": {
+											"autoTimeToNext": {
+												"autoType": "RangedAuto"
+											}
+										},
+										"rhs": {
+											"inputDelay": {}
+										}
+									}
+								},
+								{
+									"cmp": {
+										"op": "OpGe",
+										"lhs": {
+											"autoTimeToNext": {
+												"autoType": "RangedAuto"
+											}
+										},
+										"rhs": {
+											"math": {
+												"op": "OpSub",
+												"lhs": {
+													"autoSwingTime": {
+														"autoType": "Ranged"
+													}
+												},
+												"rhs": {
+													"autoTimeSinceLast": {
+														"autoType": "RangedAuto"
+													}
+												}
+											}
+										}
+									}
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Just shot",
+					"value": {
+						"cmp": {
+							"op": "OpLt",
+							"lhs": {
+								"autoTimeSinceLast": {
+									"autoType": "RangedAuto"
+								}
+							},
+							"rhs": {
+								"inputDelay": {}
+							}
+						}
+					}
+				}
+			]
+		},
+		"reactionTimeMs": 150,
+		"reactionTimeMaxMs": 350,
+		"channelClipDelayMs": 100,
+		"distanceFromTarget": 5
+	},
+	"encounter": {
+		"duration": 180,
+		"durationVariation": 5,
+		"executeProportion20": 0.2,
+		"executeProportion35": 0.35,
+		"targets": [
+			{
+				"id": 31146,
+				"name": "Raid Target",
+				"level": 63,
+				"mobType": "MobTypeDragonkin",
+				"stats": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 320, 0, 0, 0, 0, 0, 0, 0, 0, 0, 54, 0, 0, 3731, 0, 1428900, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+				"minBaseDamage": 2601,
+				"damageSpread": 0.5,
+				"swingSpeed": 2,
+				"parryHaste": true,
+				"canCrush": true
+			}
+		]
+	}
+}

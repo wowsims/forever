@@ -11,8 +11,10 @@ import { Stats } from '@sim/proto/stats';
 import * as WarriorPresets from '../shared/presets';
 import DefaultArmsApl from './apls/arms.apl.json';
 import DefaultFuryApl from './apls/fury.apl.json';
+import DefaultFury2HApl from './apls/fury_2h.apl.json';
 import PreBiSArmsGearJson from './gear_sets/prebis_arms.gear.json';
 import PreBiSFuryGearJson from './gear_sets/prebis_fury.gear.json';
+import PreBiSFury2HGearJson from './gear_sets/prebis_fury_2h.gear.json';
 
 // Preset options for this spec.
 // Eventually we will import these values for the raid sim too, so its good to
@@ -62,67 +64,123 @@ const ARMS_PRESET_OPTIONS = {
 	},
 };
 
-// Dungeon and world drops, the warrior's dungeon tier sets and crafted items whose reagents include no
-// raid materials; no reputation or PvP rewards. The shoulders and bracers are world-drop greens with the
-// "of the Tiger" suffix, and the neck is a Darkmoon Faire ticket reward. The cloak, the first ring and the
-// Adaptive Combat Assistant are sold by the Undermine Trader in Stranglethorn Vale; the Dawn Armor pattern and
-// the second ring have no known source.
-export const PreBiSFuryGear = PresetUtils.makePresetGear('Pre-BiS', PreBiSFuryGearJson, { ...FURY_PRESET_OPTIONS, devOnly: true });
+// Dungeon and world drops, quest rewards, vendor items and crafted items whose reagents include no raid
+// materials; no raid, raid quest, reputation or PvP rewards, except Alterac Valley's. Furbolg Berserker's Boots have
+// no known source.
+export const PreBiSFuryGear = PresetUtils.makePresetGear('Pre-BiS', PreBiSFuryGearJson, FURY_PRESET_OPTIONS);
 
-// The best build found on the Pre-BiS Fury gear over a three minute fight.
-export const FuryTalents = PresetUtils.makePresetTalents('Fury', SavedTalents.create({ talentsString: '30305013002-25053005052010501' }));
+// The Fury build for fights of 60 to 300 s.
+export const FuryTalents = PresetUtils.makePresetTalents('Fury', SavedTalents.create({ talentsString: '30303213002-050530045122100231' }));
 
-// Measured on the Pre-BiS Fury gear with the Fury talents.
+// The Fury build against a Giant or Dragonkin boss: an Enrage point goes to Spearing Strike, which deals extra
+// damage to both, and the Fury rotation swaps to Battle Stance for it. On other targets it does less than Fury.
+export const FuryDragonkinGiantTalents = PresetUtils.makePresetTalents(
+	'Fury Dragonkin/Giant',
+	SavedTalents.create({ talentsString: '30303213102-050530035122100231' }),
+);
+
+// Measured on Pre-BiS Fury gear with Gauntlets of Heroism, Titanic Leggings and Hand of Justice, and with Fury
+// talents that take Booming Voice and no Enrage.
 export const PreBiSFuryEpWeights = PresetUtils.makePresetEpWeights(
 	'Pre-BiS - Fury',
 	Stats.fromMap(
 		{
 			[Stat.StatStrength]: 2.2,
-			[Stat.StatAgility]: 2.25,
+			[Stat.StatAgility]: 1.7,
 			[Stat.StatAttackPower]: 1,
-			[Stat.StatArmorPenetration]: 0.41,
-			[Stat.StatHitRating]: 2.29,
-			[Stat.StatHasteRating]: 2.29,
-			[Stat.StatCritRating]: 2.92,
-			[Stat.StatExpertiseRating]: 1.9,
+			[Stat.StatArmorPenetration]: 0.39,
+			[Stat.StatHitRating]: 1.69,
+			[Stat.StatHasteRating]: 1.76,
+			[Stat.StatCritRating]: 2.26,
+			[Stat.StatExpertiseRating]: 2.35,
 		},
 		{
-			[PseudoStat.PseudoStatMainHandDps]: 9.89,
-			[PseudoStat.PseudoStatOffHandDps]: 3.15,
+			[PseudoStat.PseudoStatMainHandDps]: 12.59,
+			[PseudoStat.PseudoStatOffHandDps]: 2.66,
 		},
 	),
 );
 
-// The same sources as the Pre-BiS Fury gear; the cloak and the bow are world-drop greens with the "of the
-// Tiger" suffix too.
-export const PreBiSArmsGear = PresetUtils.makePresetGear('Pre-BiS', PreBiSArmsGearJson, { ...ARMS_PRESET_OPTIONS, devOnly: true });
+// The Fury 2H set with Blackhand's Breadth in place of Hand of Justice and the Strength necklace enchant in place of
+// Agility. Destiny has no known source, and its Strength proc rate comes from logs (EV-0132).
+export const PreBiSArmsGear = PresetUtils.makePresetGear('Pre-BiS', PreBiSArmsGearJson, ARMS_PRESET_OPTIONS);
 
 // The Battle Stance build: Rend keeps Bloodthrill's Overpower procs coming, and Spearing Strike fills the
 // global cooldowns Mortal Strike and Slam leave.
-export const ArmsTalents = PresetUtils.makePresetTalents('Arms', SavedTalents.create({ talentsString: '30325213132515201-0505-2' }));
+export const ArmsTalents = PresetUtils.makePresetTalents('Arms', SavedTalents.create({ talentsString: '30303213132215201-55050000002-2' }));
 
-// Measured on the Pre-BiS Arms gear with the Arms talents. Hit is its value below the 8% cap.
+// Measured on the Pre-BiS Arms gear and talents with Stance Dance on. The gear sits at the 8% hit cap; Hit is its value
+// below it.
 export const PreBiSArmsEpWeights = PresetUtils.makePresetEpWeights(
 	'Pre-BiS - Arms',
 	Stats.fromMap(
 		{
 			[Stat.StatStrength]: 2.2,
-			[Stat.StatAgility]: 1.82,
+			[Stat.StatAgility]: 1.76,
 			[Stat.StatAttackPower]: 1,
-			[Stat.StatArmorPenetration]: 0.45,
-			[Stat.StatHitRating]: 4.59,
-			[Stat.StatHasteRating]: 2,
-			[Stat.StatCritRating]: 2.36,
-			[Stat.StatExpertiseRating]: 2.23,
+			[Stat.StatArmorPenetration]: 0.46,
+			[Stat.StatHitRating]: 5.03,
+			[Stat.StatHasteRating]: 1.29,
+			[Stat.StatCritRating]: 2.32,
+			[Stat.StatExpertiseRating]: 1.57,
 		},
 		{
-			[PseudoStat.PseudoStatMainHandDps]: 17.69,
+			[PseudoStat.PseudoStatMainHandDps]: 16.71,
 			[PseudoStat.PseudoStatOffHandDps]: 0,
 		},
 	),
 );
 
+const FURY_2H_PRESET_OPTIONS = {
+	group: 'Fury 2H',
+	onLoad: (player: Player<Spec.SpecDpsWarrior>) => {
+		makeSpecChangeWarningToast(
+			[
+				{
+					condition: (player: Player<Spec.SpecDpsWarrior>) => !player.getTalents().twoHandedWeaponSpecialization,
+					message: "Check your talents: You have selected a two-hander spec but don't have [Two-Handed Weapon Specialization] talented.",
+				},
+			],
+			player,
+		);
+	},
+};
+
+// The Pre-BiS Fury sources with Destiny in place of the dual-wield pair. Destiny has no known source, and its Strength
+// proc rate comes from logs (EV-0132).
+export const PreBiSFury2HGear = PresetUtils.makePresetGear('Pre-BiS', PreBiSFury2HGearJson, FURY_2H_PRESET_OPTIONS);
+
+// The Fury build for a two-hander: Two-Handed Weapon Specialization, Blood Craze, a Gore Drinker point and a fifth
+// Enrage point in place of Dual Wield Specialization and Furious Precision.
+export const Fury2HTalents = PresetUtils.makePresetTalents('Fury 2H', SavedTalents.create({ talentsString: '30303213032-050500350122110231' }));
+
+// Measured on the Pre-BiS Fury 2H gear and talents. The gear sits at the 8% hit cap; Hit is its value below it.
+export const PreBiSFury2HEpWeights = PresetUtils.makePresetEpWeights(
+	'Pre-BiS - Fury 2H',
+	Stats.fromMap(
+		{
+			[Stat.StatStrength]: 2.2,
+			[Stat.StatAgility]: 1.94,
+			[Stat.StatAttackPower]: 1,
+			[Stat.StatArmorPenetration]: 0.46,
+			[Stat.StatHitRating]: 5.17,
+			[Stat.StatHasteRating]: 2.06,
+			[Stat.StatCritRating]: 2.55,
+			[Stat.StatExpertiseRating]: 2.26,
+		},
+		{
+			[PseudoStat.PseudoStatMainHandDps]: 13.89,
+			[PseudoStat.PseudoStatOffHandDps]: 0,
+		},
+	),
+);
+
+// The rotations have no Autocast Other Cooldowns, so an on-use trinket fires only from the "CD: Trinkets" group.
+// Blackhand's Breadth has no self buff for Multiple CD Usages, so its two lines there time the end of the fight with
+// Remaining Time and, with Recklessness on, keep the mark from running under it.
 export const FURY_DEFAULT_ROTATION = PresetUtils.makePresetAPLRotation('Fury', DefaultFuryApl);
+// The Fury rotation with a two-hander's thresholds.
+export const FURY_2H_ROTATION = PresetUtils.makePresetAPLRotation('Fury 2H', DefaultFury2HApl);
 export const ARMS_DEFAULT_ROTATION = PresetUtils.makePresetAPLRotation('Arms', DefaultArmsApl);
 
 export const SIMPLE_ROTATION = DpsWarrior_Rotation.create({
@@ -131,8 +189,10 @@ export const SIMPLE_ROTATION = DpsWarrior_Rotation.create({
 	useOverpower: true,
 	useRend: true,
 	useRecklessness: false,
-	useStanceDance: false,
+	useStanceDance: true,
 	useHamstring: true,
+	useHeroicStrikeRank9: false,
+	useBattleShoutRank7: false,
 });
 export const SIMPLE_DEFAULT_ROTATION = PresetUtils.makePresetSimpleRotation('Simple', Spec.SpecDpsWarrior, SIMPLE_ROTATION);
 export const SIMPLE_ARMS_DEFAULT_ROTATION = PresetUtils.makePresetSimpleRotation('Simple', Spec.SpecDpsWarrior, {
@@ -146,20 +206,24 @@ export const DefaultOptions = WarriorOptions.create({
 		startingRage: 50,
 		useBattleShout: true,
 		defaultStance: WarriorStance.WarriorStanceBerserker,
-		hasBsT2: true,
+		hasBsT2: false,
 		stanceSnapshot: true,
 	},
 });
 
 export const DefaultConsumables = ConsumesSpec.create({
-	...WarriorPresets.DefaultConsumables,
-	resourcePotId: Consumables.MightyRagePotion.id,
+	foodId: Consumables.SmokedDesertDumplings.id,
+	// A dynamite states no stun, so a level 63 boss does not shrug it off the way it does the EZ-Thro Dark Bomb.
+	explosiveId: Consumables.SAFTCleverDynamite.id,
 	mhImbueId: Consumables.DenseWeightstone.id,
 	ohImbueId: Consumables.DenseSharpeningStone.id,
-	elixirIds: [Consumables.ElixirOfFerocity.id, Consumables.ElixirOfTheMongoose.id, Consumables.WinterfallFirewater.id],
+	extraIds: [Consumables.GoblinSapperCharge.id, Consumables.JujuPower.id, Consumables.JujuMight.id, Consumables.BoglingRoot.id, Consumables.ROIDS.id],
+	elixirIds: [Consumables.ElixirOfTheMongoose.id],
+	resourcePotId: Consumables.MightyRagePotion.id,
 });
 
-// The Pre-BiS Arms two-hander is an axe, so the main hand takes the sharpening stone and there is no off hand.
+// Destiny, the two-hander of the Arms and Fury 2H Pre-BiS sets, is a sword, so the main hand takes the sharpening
+// stone and there is no off hand.
 export const ArmsConsumables = ConsumesSpec.create({
 	...DefaultConsumables,
 	mhImbueId: Consumables.DenseSharpeningStone.id,
@@ -198,6 +262,15 @@ export const PreBiSFuryBuild = PresetUtils.makePresetBuild('Pre-BiS', {
 	rotation: SIMPLE_DEFAULT_ROTATION,
 	epWeights: PreBiSFuryEpWeights,
 	settings: { name: 'Pre-BiS - Fury', consumables: DefaultConsumables },
+});
+
+export const PreBiSFury2HBuild = PresetUtils.makePresetBuild('Pre-BiS', {
+	group: 'Fury 2H',
+	gear: PreBiSFury2HGear,
+	talents: Fury2HTalents,
+	rotation: SIMPLE_DEFAULT_ROTATION,
+	epWeights: PreBiSFury2HEpWeights,
+	settings: { name: 'Pre-BiS - Fury 2H', consumables: ArmsConsumables },
 });
 
 export const PreBiSArmsBuild = PresetUtils.makePresetBuild('Pre-BiS', {

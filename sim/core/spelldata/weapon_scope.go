@@ -6,19 +6,19 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
-// How the parse binds a hit, crit or rating aura to the weapon its row requires in
+// How the parse binds an aura WeaponBindable names to the weapon its spell requires in
 // SpellEquippedItems.
 type WeaponRule uint8
 
 const (
-	// The effect gives its stat: the row names no weapon, names a shield, the aura reaches another unit,
-	// or the effect is not a hit, crit, rating or damage done aura.
+	// The effect gives its stat: the spell names no weapon, names a shield, the aura reaches another unit,
+	// or the effect is not an aura WeaponBindable names.
 	WeaponRuleNone WeaponRule = iota
 	// A mod on the attacks made with a matching weapon.
 	WeaponRulePerWeapon
 	// The stat on every spell and attack while a matching weapon is in a weapon slot.
 	WeaponRuleWhileEquipped
-	// A rating mask of ranged bits alone, on a row that names no weapon: the percent the rating is
+	// A rating mask of ranged bits alone, on a spell that names no weapon: the percent the rating is
 	// worth, on ranged-defense attacks. A magic-defense spell on the ranged proc mask, such as Thunder
 	// Clap, rolls on the spell tables and takes none of it.
 	WeaponRuleRangedRatings
@@ -26,14 +26,16 @@ const (
 
 const rangedInvTypes int32 = dbcenums.INVTYPE_BIT_RANGED | dbcenums.INVTYPE_BIT_THROWN | dbcenums.INVTYPE_BIT_RANGEDRIGHT
 
-// The rule the parse applies to a hit, crit, rating or damage done effect, and the scope a mod under it
-// takes: the proc mask and the Equip fields, with no class flags, so the mod reaches auto attacks
+// The rule the parse applies to an effect whose aura WeaponBindable names, and the scope a mod under
+// it takes: the proc mask and the Equip fields, with no class flags, so the mod reaches auto attacks
 // whatever family the spell belongs to. The scope is zero under WeaponRuleNone.
 //
 // A_MOD_HIT_CHANCE and A_MOD_WEAPON_CRIT_PERCENT are per weapon. A_MOD_CRIT_PCT and
 // A_MOD_DAMAGE_PERCENT_DONE are per weapon where their weapons are ranged weapons alone, named by
-// subclass only, and hold while equipped otherwise. A_MOD_RATING is per weapon where the row names
-// one, and on ranged attacks where its mask holds ranged bits alone.
+// subclass only, and hold while equipped otherwise. A_MOD_RATING is per weapon where the spell names
+// one, and on ranged attacks where its mask holds ranged bits alone. A_MOD_SPELL_HIT_CHANCE and
+// A_MOD_THREAT reach no attack in particular, so they hold while equipped wherever the spell names a
+// weapon.
 func WeaponScope(s *Spell, e *Effect) (WeaponRule, core.SpellModConfig) {
 	if !WeaponBindable(e.Aura) {
 		return WeaponRuleNone, core.SpellModConfig{}
@@ -41,6 +43,8 @@ func WeaponScope(s *Spell, e *Effect) (WeaponRule, core.SpellModConfig) {
 
 	scope, scoped := weaponScope(s, e)
 	switch {
+	case scoped && (e.Aura == dbcenums.A_MOD_SPELL_HIT_CHANCE || e.Aura == dbcenums.A_MOD_THREAT):
+		return WeaponRuleWhileEquipped, scope
 	case scoped && (e.Aura == dbcenums.A_MOD_CRIT_PCT || e.Aura == dbcenums.A_MOD_DAMAGE_PERCENT_DONE) &&
 		(s.EquipSubclass == 0 || s.EquipSubclass&^dbcenums.ITEM_SUBCLASS_MASK_WEAPON_RANGED != 0 || scope.EquipInvType != 0 || scope.EquipHand != 0):
 		return WeaponRuleWhileEquipped, scope
@@ -52,12 +56,22 @@ func WeaponScope(s *Spell, e *Effect) (WeaponRule, core.SpellModConfig) {
 	return WeaponRuleNone, core.SpellModConfig{}
 }
 
-// Whether the aura is a hit, crit, rating or damage done aura, the ones WeaponScope can bind to a
-// weapon.
+// The schools a melee weapon's while-equipped damage done row gives as a school multiplier: its
+// Physical, or every school of its mask when its aura reaches beyond its weapon. The other schools take
+// the percent on their melee-defense spells.
+func WeaponDamageSchools(s *Spell, e *Effect) core.SpellSchool {
+	if s.AuraReachesBeyondItsWeapon() {
+		return core.SpellSchool(e.Misc)
+	}
+	return core.SpellSchool(e.Misc) & core.SpellSchoolPhysical
+}
+
+// Whether the aura is a hit, crit, rating, damage done, spell hit or threat aura, the ones WeaponScope
+// can bind to a weapon.
 func WeaponBindable(aura dbcenums.EffectAuraType) bool {
 	switch aura {
 	case dbcenums.A_MOD_HIT_CHANCE, dbcenums.A_MOD_WEAPON_CRIT_PERCENT, dbcenums.A_MOD_CRIT_PCT, dbcenums.A_MOD_RATING,
-		dbcenums.A_MOD_DAMAGE_PERCENT_DONE:
+		dbcenums.A_MOD_DAMAGE_PERCENT_DONE, dbcenums.A_MOD_SPELL_HIT_CHANCE, dbcenums.A_MOD_THREAT:
 		return true
 	}
 	return false
@@ -68,9 +82,7 @@ func RangedBitsOnly(mask int32) bool {
 	return mask&dbcenums.RATING_MOD_MASK_RANGED != 0 && mask&^dbcenums.RATING_MOD_MASK_RANGED == 0
 }
 
-// The ratings a scoped A_MOD_RATING mask names, its ranged bits read as the rating they belong to. The
-// aura parse turns the hit and crit among them into mods, and the item fold turns the hit, crit and
-// haste of a mask of ranged bits alone into the ranged percents.
+// The ratings a scoped A_MOD_RATING mask names, its ranged bits read as the rating they belong to.
 func ScopedRatingStats(mask int32) []stats.Stat {
 	return RatingStats(mask | (mask&dbcenums.RATING_MOD_MASK_RANGED)>>1)
 }

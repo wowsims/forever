@@ -2,6 +2,7 @@ package shared
 
 import (
 	"math"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -19,16 +20,16 @@ const alchemistsStoneID int32 = 13503
 func init() {
 	registerConsumableTester(proto.Player_Warlock{}, proto.Spec_SpecWarlock, func(c *testCaster) {
 		c.EnableManaBar()
-	}, func(player *proto.Player, spec interface{}) { player.Spec = spec.(*proto.Player_Warlock) })
+	}, func(player *proto.Player, spec any) { player.Spec = spec.(*proto.Player_Warlock) })
 	registerConsumableTester(proto.Player_ProtectionWarrior{}, proto.Spec_SpecProtectionWarrior, func(c *testCaster) {
 		c.EnableRageBar(core.RageBarOptions{MaxRage: 100, BaseRageMultiplier: 1})
-	}, func(player *proto.Player, spec interface{}) { player.Spec = spec.(*proto.Player_ProtectionWarrior) })
+	}, func(player *proto.Player, spec any) { player.Spec = spec.(*proto.Player_ProtectionWarrior) })
 	registerConsumableTester(proto.Player_FeralCatDruid{}, proto.Spec_SpecFeralCatDruid, func(c *testCaster) {
 		c.EnableEnergyBar(core.EnergyBarOptions{MaxEnergy: 100, MaxComboPoints: 5, UnitClass: proto.Class_ClassDruid})
-	}, func(player *proto.Player, spec interface{}) { player.Spec = spec.(*proto.Player_FeralCatDruid) })
+	}, func(player *proto.Player, spec any) { player.Spec = spec.(*proto.Player_FeralCatDruid) })
 }
 
-func registerConsumableTester(options interface{}, spec proto.Spec, enable func(*testCaster), setSpec func(*proto.Player, interface{})) {
+func registerConsumableTester(options any, spec proto.Spec, enable func(*testCaster), setSpec func(*proto.Player, any)) {
 	core.RegisterAgentFactory(options, spec, func(character *core.Character, _ *proto.Player, _ *proto.Raid) core.Agent {
 		c := &testCaster{Character: *character}
 		enable(c)
@@ -60,9 +61,14 @@ const (
 	other    = proto.ConsumableType_ConsumableTypeOther
 )
 
-// The player with the consumables in its spec, each of its type and registered through the potion
-// builder, at half health, with its spells certain to hit and never to crit.
+// The player with the consumables in its spec, registered through the potion builder.
 func newConsumableSim(t *testing.T, player *proto.Player, consumes *proto.ConsumesSpec, trinket int32, consumables ...testConsumable) (*core.Simulation, *testCaster) {
+	t.Helper()
+	return newConsumableSimAgainst(t, player, consumes, trinket, 1, consumables...)
+}
+
+// The same against the given number of targets.
+func newConsumableSimAgainst(t *testing.T, player *proto.Player, consumes *proto.ConsumesSpec, trinket int32, targetCount int, consumables ...testConsumable) (*core.Simulation, *testCaster) {
 	t.Helper()
 	for _, c := range consumables {
 		core.AddToDatabase(&proto.SimDatabase{Consumables: []*proto.Consumable{{Id: c.id, Name: "Test Consumable",
@@ -87,6 +93,10 @@ func newConsumableSim(t *testing.T, player *proto.Player, consumes *proto.Consum
 	player.Profession1 = proto.Profession_Alchemy
 	player.Rotation = &proto.APLRotation{}
 
+	targets := make([]*proto.Target, targetCount)
+	for i := range targets {
+		targets[i] = &proto.Target{Name: "target", Level: 60}
+	}
 	sim := core.NewSim(&proto.RaidSimRequest{
 		SimOptions: &proto.SimOptions{RandomSeed: 1},
 		Raid: &proto.Raid{Parties: []*proto.Party{{
@@ -94,7 +104,7 @@ func newConsumableSim(t *testing.T, player *proto.Player, consumes *proto.Consum
 			Buffs:   &proto.PartyBuffs{},
 		}}},
 		Encounter: &proto.Encounter{
-			Targets:  []*proto.Target{{Name: "target", Level: 60}},
+			Targets:  targets,
 			Duration: 600,
 		},
 	}, simsignals.CreateSignals())
@@ -127,9 +137,8 @@ func gainedBy(caster *testCaster, itemID int32) float64 {
 	return 0
 }
 
-// Major Mana Potion 13444 casts 17531, E_ENERGIZE mana with a spread; the test's on-use runs on
-// potion category 4 for 120 s. The spec's resource potion is a major cooldown the manager holds until
-// the whole gain fits; another potion the spec lists is only a spell, on the same category.
+// Major Mana Potion 13444 casts 17531. The spec's resource potion is a major cooldown the manager holds
+// until the whole gain fits; another potion the spec lists is only a spell.
 func TestPotionRestoresManaOnThePotionCategory(t *testing.T) {
 	const resourceID, otherID int32 = 992001, 992002
 	sim, drinker := newConsumableSim(t, manaUser(), &proto.ConsumesSpec{ResourcePotId: resourceID, Potions: []int32{otherID}}, 0,
@@ -171,8 +180,7 @@ func TestPotionRestoresManaOnThePotionCategory(t *testing.T) {
 	}
 }
 
-// Mighty Rage Potion 13442 casts 17528: E_ENERGIZE into rage, stated in tenths, with a spread, and
-// A_MOD_STAT Strength for the row's duration.
+// Mighty Rage Potion 13442 casts 17528: E_ENERGIZE into rage, stated in tenths, and A_MOD_STAT Strength.
 func TestPotionGivesRageAndItsStrength(t *testing.T) {
 	const potionID int32 = 992003
 	sim, drinker := newConsumableSim(t, rageUser(), &proto.ConsumesSpec{ResourcePotId: potionID}, 0,
@@ -200,9 +208,7 @@ func TestPotionGivesRageAndItsStrength(t *testing.T) {
 	}
 }
 
-// Demonic Rune 12662 casts 16666: E_ENERGIZE mana and E_SCHOOL_DAMAGE Shadow to the user, both with a
-// spread; the test's on-use runs on conjured category 1153 for 120 s. The conjured item is a major
-// cooldown only while it is the spec's chosen one.
+// Demonic Rune 12662 casts 16666: E_ENERGIZE mana and E_SCHOOL_DAMAGE Shadow to the user.
 func TestConjuredRuneRestoresManaAtTheCostOfLife(t *testing.T) {
 	const runeID, otherID int32 = 992004, 992005
 	sim, drinker := newConsumableSim(t, manaUser(), &proto.ConsumesSpec{ConjuredId: otherID, ConjuredItems: []int32{runeID, otherID}}, 0,
@@ -211,7 +217,7 @@ func TestConjuredRuneRestoresManaAtTheCostOfLife(t *testing.T) {
 	rune, other := consumableSpell(t, drinker, runeID), consumableSpell(t, drinker, otherID)
 
 	drinker.SpendMana(sim, drinker.CurrentMana()-100, drinker.NewManaMetrics(core.ActionID{OtherID: proto.OtherAction_OtherActionManaRegen, Tag: 99}))
-	if mcd := drinker.GetInitialMajorCooldown(rune.ActionID); mcd.ShouldActivate(sim, &drinker.Character) {
+	if mcd := drinker.GetInitialMajorCooldown(rune.ActionID); !mcd.DisableAutocast {
 		t.Errorf("the rune would be used while another conjured item is the spec's")
 	}
 	if !rune.Flags.Matches(core.SpellFlagConjured) {
@@ -234,7 +240,7 @@ func TestConjuredRuneRestoresManaAtTheCostOfLife(t *testing.T) {
 	}
 }
 
-// 16666's damage to the user lands however poor the user's spell hit.
+// 16666's damage to the user lands however poor the user's spell hit, and counts no cast of its own.
 func TestConjuredRuneAlwaysHitsTheUser(t *testing.T) {
 	const runeID int32 = 992031
 	sim, drinker := newConsumableSim(t, manaUser(), &proto.ConsumesSpec{ConjuredId: runeID, ConjuredItems: []int32{runeID}}, 0,
@@ -253,10 +259,12 @@ func TestConjuredRuneAlwaysHitsTheUser(t *testing.T) {
 		}
 		drinker.GainHealth(sim, drinker.MaxHealth(), self.HealthMetrics(&drinker.Unit))
 	}
+	if casts := self.SpellMetrics[drinker.UnitIndex].Casts; casts != 0 {
+		t.Errorf("the rune's hit on its user counted %d casts, want none", casts)
+	}
 }
 
-// Thistle Tea 7676 casts 9512, E_ENERGIZE into energy, here a copy with no spread. The test's on-use
-// runs on a 300 s cooldown of its own and conjured category 1153 for 120 s.
+// Thistle Tea 7676 casts 9512, E_ENERGIZE into energy, here a copy with no spread.
 func TestConjuredTeaRestoresAFlatAmountOfEnergy(t *testing.T) {
 	const teaID int32 = 992006
 	withoutSpread(t, 9512)
@@ -280,8 +288,7 @@ func TestConjuredTeaRestoresAFlatAmountOfEnergy(t *testing.T) {
 	}
 }
 
-// Razorlash Root 17747 casts 21955: A_PERIODIC_HEAL and A_PERIODIC_ENERGIZE mana every period for the
-// row's duration.
+// Razorlash Root 17747 casts 21955: A_PERIODIC_HEAL and A_PERIODIC_ENERGIZE mana.
 func TestConjuredRootHealsAndRestoresManaOverTime(t *testing.T) {
 	const rootID int32 = 992007
 	sim, drinker := newConsumableSim(t, manaUser(), &proto.ConsumesSpec{ConjuredItems: []int32{rootID}}, 0,
@@ -324,8 +331,7 @@ func TestPotionRestoresAShareOfTheBar(t *testing.T) {
 }
 
 // A test potion whose on-use states cooldown -1, category 0 and category cooldown -1, as Minor
-// Spellblasting Potion 250932's does, runs on its spell's category: a copy of 1251919 states potion
-// category 4 for 120 s.
+// Spellblasting Potion 250932's does, runs on its spell's category.
 func TestPotionDefersToItsSpellsCategory(t *testing.T) {
 	const blastingID, manaID int32 = 992009, 992010
 	editRow(t, 1251919, func(s *spelldata.Spell) { s.Category, s.CategoryCooldownMs = 4, 120000 })
@@ -348,8 +354,7 @@ func TestPotionDefersToItsSpellsCategory(t *testing.T) {
 	}
 }
 
-// Alchemists' Stone 13503's 17619 raises the healing and mana potions give by its effect's share:
-// Major Healing Potion 13446's 17534 and Major Mana Potion's 17531, not a healthstone's heal.
+// Alchemists' Stone 13503's 17619 raises the healing and mana potions give, not a healthstone's heal.
 func TestAlchemistsStoneRaisesHealingAndManaPotions(t *testing.T) {
 	stone := spelldata.MustFind(alchemistsStoneSpellID).FirstAura(dbcenums.A_DUMMY).BasePoints / 100
 	if stone <= 0 {
@@ -384,10 +389,8 @@ func TestAlchemistsStoneRaisesHealingAndManaPotions(t *testing.T) {
 	}
 }
 
-// Greater Fire Protection Potion 13457 casts 17543: A_SCHOOL_ABSORB of Fire on the drinker for the
-// row's duration, its spread removed in a copy; the test's on-use runs on potion category 4 for 120 s.
-// The defensive potion is a survival major cooldown whose shield takes fire damage only; Alchemists'
-// Stone does not raise it.
+// Greater Fire Protection Potion 13457 casts 17543: A_SCHOOL_ABSORB of Fire on the drinker, which
+// Alchemists' Stone does not raise.
 func TestProtectionPotionShieldsAgainstItsSchool(t *testing.T) {
 	const potionID int32 = 992021
 	const fireProtection int32 = 17543
@@ -419,9 +422,8 @@ func TestProtectionPotionShieldsAgainstItsSchool(t *testing.T) {
 	}
 }
 
-// Flame Deflector 4376 casts 4057, A_SCHOOL_ABSORB Fire; the test's on-use runs on a 900 s cooldown
-// of its own with no category. Outside the potion and conjured categories it is a major cooldown
-// whenever the spec names it, which the manager holds back for a player no tank slot lists.
+// Flame Deflector 4376 casts 4057, A_SCHOOL_ABSORB Fire: a major cooldown whenever the spec names it,
+// which the manager holds back for a player no tank slot lists.
 func TestOnUseConsumableShieldsOnTheItemsCooldown(t *testing.T) {
 	const deflectorID int32 = 992022
 	sim, user := newConsumableSim(t, manaUser(), &proto.ConsumesSpec{ExtraIds: []int32{deflectorID}}, 0,
@@ -432,7 +434,7 @@ func TestOnUseConsumableShieldsOnTheItemsCooldown(t *testing.T) {
 	if mcd.Spell != deflector || !mcd.Type.Matches(core.CooldownTypeSurvival) {
 		t.Fatalf("the deflector is not a survival major cooldown: %v", mcd.Type)
 	}
-	if mcd.ShouldActivate(sim, &user.Character) {
+	if !mcd.DisableAutocast {
 		t.Errorf("the manager uses the deflector for a player no tank slot lists")
 	}
 	if deflector.Flags.Matches(core.SpellFlagPotion) || deflector.Flags.Matches(core.SpellFlagConjured) {
@@ -464,6 +466,8 @@ func TestConsumableUnsupportedNamesWhatStopsIt(t *testing.T) {
 	}
 	onEnemy := effect(dbcenums.E_ENERGIZE, mana)
 	onEnemy.Target[0] = dbcenums.TARGET_UNIT_TARGET_ENEMY
+	hitOnEnemy := effect(dbcenums.E_SCHOOL_DAMAGE, 0)
+	hitOnEnemy.Target[0] = dbcenums.TARGET_UNIT_TARGET_ENEMY
 
 	for _, tc := range []struct {
 		name string
@@ -471,6 +475,8 @@ func TestConsumableUnsupportedNamesWhatStopsIt(t *testing.T) {
 		want string
 	}{
 		{"a dummy effect", spelldata.Spell{Effects: []spelldata.Effect{effect(dbcenums.E_DUMMY, 0)}}, "E_DUMMY"},
+		{"a gain beside damage to an enemy", spelldata.Spell{Effects: []spelldata.Effect{hitOnEnemy, effect(dbcenums.E_ENERGIZE, mana)}},
+			"E_ENERGIZE lands on the user beside the damage"},
 		{"an effect on an enemy", spelldata.Spell{Effects: []spelldata.Effect{onEnemy}}, "not the user"},
 		{"a stun", spelldata.Spell{DurationMs: 5000, Effects: []spelldata.Effect{aura(dbcenums.A_MOD_STUN, 0, 0)}}, "A_MOD_STUN"},
 		{"damage over time on the user", spelldata.Spell{DurationMs: 15000,
@@ -500,9 +506,202 @@ func TestConsumableUnsupportedNamesWhatStopsIt(t *testing.T) {
 			Effects: []spelldata.Effect{aura(dbcenums.A_PERIODIC_HEAL, 0, 1000), aura(dbcenums.A_PERIODIC_ENERGIZE, mana, 1000)}}},
 		{"a share of the bar", spelldata.Spell{Effects: []spelldata.Effect{effect(dbcenums.E_ENERGIZE_PCT, mana)}}},
 		{"a shield", spelldata.Spell{DurationMs: 60000, Effects: []spelldata.Effect{aura(dbcenums.A_SCHOOL_ABSORB, 4, 0)}}},
+		{"damage to an enemy", spelldata.Spell{Effects: []spelldata.Effect{hitOnEnemy}}},
 	} {
 		if got := ConsumableUnsupported(&tc.row); got != nil {
 			t.Errorf("%s: unsupported %v, want none", tc.name, got)
+		}
+	}
+}
+
+// A damage cloud, here Caustic Smog Potion's, has to state how long it lasts, and its damage has to
+// state Always Hit, since the cloud rolls no hit.
+func TestADamageCloudNamesWhatStopsIt(t *testing.T) {
+	cloud, damage := DamageCloudOf(spelldata.MustFind(1252525))
+	if cloud.ID != 1252526 || damage.ID != 1252543 {
+		t.Fatalf("1252525 leaves cloud %d dealing %d, want 1252526 dealing 1252543", cloud.ID, damage.ID)
+	}
+	t.Run("a cloud that deals no damage", func(t *testing.T) {
+		disorienting := spelldata.Find(1252544)
+		if disorienting == spelldata.Nil {
+			t.Skip("spell 1252544 is not in the store; this case runs again once the live game files hold it")
+		}
+		if ConsumableDamages(disorienting) {
+			t.Errorf("Disorienting Smog Potion's 1252544 deals damage, want none")
+		}
+	})
+
+	for _, tc := range []struct {
+		name string
+		id   int32
+		edit func(*spelldata.Spell)
+		want string
+	}{
+		{"a cloud of no duration", 1252526, func(s *spelldata.Spell) { s.DurationMs = 0 }, "states no duration"},
+		{"damage that rolls a hit", 1252543, func(s *spelldata.Spell) { s.Attr[dbcenums.ATTR_INDEX_EX_3] &^= dbcenums.ATTR_EX_3_ALWAYS_HIT }, "rolls a hit"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			editRow(t, tc.id, tc.edit)
+			if got := strings.Join(ConsumableUnsupported(spelldata.MustFind(1252525)), "; "); !strings.Contains(got, tc.want) {
+				t.Errorf("unsupported %q, want it to name %s", got, tc.want)
+			}
+		})
+	}
+}
+
+// A damage potion is never an explosive, and a DPS major cooldown only as the spec's offensive potion pick.
+func TestADamagePotionIsAnOffensivePotion(t *testing.T) {
+	for i, row := range []int32{1252525, 1252554} {
+		pickedID, otherID := 993001+2*int32(i), 993002+2*int32(i)
+		sim, drinker := newConsumableSim(t, manaUser(), &proto.ConsumesSpec{OffensivePotId: pickedID, Potions: []int32{otherID}}, 0,
+			testConsumable{pickedID, potion, testOnUse(row, 0, 4, 120000)},
+			testConsumable{otherID, potion, testOnUse(row, 0, 4, 120000)})
+		picked, other := consumableSpell(t, drinker, pickedID), consumableSpell(t, drinker, otherID)
+
+		for _, spell := range []*core.Spell{picked, other} {
+			if !spell.Flags.Matches(core.SpellFlagPotion|core.SpellFlagEncounterOnly) || spell.Flags.Matches(core.SpellFlagExplosive) {
+				t.Errorf("%d: flags %v, want a potion used in the encounter, not an explosive", row, spell.Flags)
+			}
+		}
+		mcd := drinker.GetInitialMajorCooldown(picked.ActionID)
+		if mcd.Spell != picked || !mcd.Type.Matches(core.CooldownTypeDPS) || mcd.Type.Matches(core.CooldownTypeExplosive) {
+			t.Errorf("%d: the picked potion is a major cooldown of type %v, want a DPS one that is no explosive", row, mcd.Type)
+		}
+		if drinker.GetInitialMajorCooldown(other.ActionID).Spell != nil {
+			t.Errorf("%d: a potion the spec does not pick is a major cooldown", row)
+		}
+		if !picked.Cast(sim, sim.Encounter.ActiveTargetUnits[0]) {
+			t.Errorf("%d: the picked potion could not be used", row)
+		}
+	}
+}
+
+// Caustic Smog Potion's 1252525 flies at its Speed for no less than its MinDuration. 1252543 lands on
+// each enemy even for a drinker who cannot hit anything, and every tick rolls its own amount.
+func TestCausticSmogPotionPoisonsEveryEnemyInTheCloud(t *testing.T) {
+	row := spelldata.MustFind(1252525)
+	cloud, damage := DamageCloudOf(row)
+	tick := damage.PeriodicDamageEffect()
+	ticks := int(cloud.Duration() / tick.Period())
+
+	for i, distance := range []float64{0, 5, float64(row.MaxRange)} {
+		causticID, manaID := 993010+2*int32(i), 993011+2*int32(i)
+		sim, drinker := newConsumableSimAgainst(t, manaUser(), &proto.ConsumesSpec{OffensivePotId: causticID, Potions: []int32{manaID}}, 0, 3,
+			testConsumable{causticID, potion, testOnUse(row.ID, 0, 4, 120000)},
+			testConsumable{manaID, potion, testOnUse(17531, 0, 4, 120000)})
+		drinker.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: -1000})
+		caustic, mana := consumableSpell(t, drinker, causticID), consumableSpell(t, drinker, manaID)
+		poison := drinker.GetSpell(core.ActionID{ItemID: causticID}.WithTag(2))
+		if poison == nil {
+			t.Fatalf("the cloud's ticks are not booked under the potion %d, tagged 2", causticID)
+		}
+		targets := sim.Encounter.ActiveTargetUnits
+
+		drinker.DistanceFromTarget = distance
+		start := sim.CurrentTime
+		if !caustic.Cast(sim, targets[0]) {
+			t.Fatalf("at %v yd: the potion could not be used", distance)
+		}
+		if offCooldown(sim, mana) {
+			t.Errorf("at %v yd: the mana potion is usable while category 4 runs", distance)
+		}
+		flight := caustic.TravelTime()
+		lands := start + flight
+		stepPast(t, sim, lands-time.Millisecond)
+		for i, target := range targets {
+			if poison.Dot(target).IsActive() {
+				t.Errorf("at %v yd: target %d is poisoned before the missile's %v flight ended", distance, i, flight)
+			}
+		}
+		stepPast(t, sim, lands+time.Millisecond)
+		for i, target := range targets {
+			if !poison.Dot(target).IsActive() {
+				t.Errorf("at %v yd: target %d is not poisoned once the missile landed after %v", distance, i, flight)
+			}
+		}
+
+		var dealt []float64
+		for n := 1; n <= ticks; n++ {
+			dealt = append(dealt, dealtUntil(t, sim, poison, lands, time.Duration(n)*tick.Period()))
+		}
+		stepPast(t, sim, lands+cloud.Duration()+tick.Period())
+		for i, d := range dealt {
+			if d < tick.Min() || d > tick.Max() {
+				t.Errorf("at %v yd: tick %d dealt %v, want a roll of %v to %v", distance, i+1, d, tick.Min(), tick.Max())
+			}
+		}
+		if slices.Min(dealt) == slices.Max(dealt) {
+			t.Errorf("at %v yd: every tick dealt %v, want a roll of its own each", distance, dealt[0])
+		}
+		for i, target := range targets {
+			metrics := poison.SpellMetrics[target.UnitIndex]
+			if metrics.Ticks != int32(ticks) || metrics.Misses != 0 {
+				t.Errorf("at %v yd: target %d took %d ticks and %d misses, want the cloud's %d ticks", distance, i, metrics.Ticks, metrics.Misses, ticks)
+			}
+		}
+
+		stepPast(t, sim, start+row.CategoryCooldown())
+		if !offCooldown(sim, mana) {
+			t.Errorf("at %v yd: the mana potion is not usable once category 4's %v ran out", distance, row.CategoryCooldown())
+		}
+	}
+}
+
+// Dragonfire Potion's 1252554 reaches as far as the cone's radius. The game files state Fixed Travel Time,
+// so the fire lands its Speed in seconds after use from any distance.
+func TestDragonfirePotionBurnsEveryEnemyInItsCone(t *testing.T) {
+	row := spelldata.MustFind(1252554)
+	if !row.FixedTravelTime() {
+		t.Fatalf("%d states no Fixed Travel Time, nothing to check", row.ID)
+	}
+	direct, burn := row.DamageEffect(), row.PeriodicDamageEffect()
+	ticks := int(row.Duration() / burn.Period())
+	flight := core.DurationFromSeconds(float64(row.Speed))
+
+	for i, distance := range []float64{0, float64(direct.RadiusMax)} {
+		dragonfireID := 993020 + int32(i)
+		sim, drinker := newConsumableSimAgainst(t, manaUser(), &proto.ConsumesSpec{OffensivePotId: dragonfireID}, 0, 3,
+			testConsumable{dragonfireID, potion, testOnUse(row.ID, 0, 4, 120000)})
+		dragonfire := consumableSpell(t, drinker, dragonfireID)
+		targets := sim.Encounter.ActiveTargetUnits
+
+		drinker.DistanceFromTarget = float64(direct.RadiusMax) + 1
+		if dragonfire.CanCast(sim, targets[0]) {
+			t.Errorf("the potion can be used from %v yd, past its cone's %v", drinker.DistanceFromTarget, direct.RadiusMax)
+		}
+		drinker.DistanceFromTarget = distance
+		if !dragonfire.CanCast(sim, targets[0]) {
+			t.Fatalf("the potion cannot be used from %v yd, within its cone's %v", distance, direct.RadiusMax)
+		}
+
+		start := sim.CurrentTime
+		dragonfire.Cast(sim, targets[0])
+		lands := start + flight
+		stepPast(t, sim, lands-time.Millisecond)
+		for i, target := range targets {
+			if got := dragonfire.SpellMetrics[target.UnitIndex].TotalDamage; got != 0 || dragonfire.Dot(target).IsActive() {
+				t.Errorf("at %v yd: target %d took %v before the fire's %v flight ended", distance, i, got, flight)
+			}
+		}
+		stepPast(t, sim, lands+time.Millisecond)
+		for i, target := range targets {
+			if dragonfire.SpellMetrics[target.UnitIndex].Hits != 1 || !dragonfire.Dot(target).IsActive() {
+				t.Errorf("at %v yd: target %d is not burning once the fire landed after %v", distance, i, flight)
+			}
+		}
+
+		stepPast(t, sim, lands+row.Duration()+time.Millisecond)
+		for i, target := range targets {
+			metrics := dragonfire.SpellMetrics[target.UnitIndex]
+			if metrics.Hits != 1 || metrics.Misses != 0 || metrics.Ticks != int32(ticks) {
+				t.Errorf("at %v yd: target %d took %d hits, %d misses and %d ticks; want the hit and %d ticks", distance, i, metrics.Hits, metrics.Misses, metrics.Ticks, ticks)
+			}
+			if metrics.TotalDamage <= metrics.TotalTickDamage {
+				t.Errorf("at %v yd: target %d took no damage from the hit", distance, i)
+			}
+			if metrics.TotalTickDamage < float64(ticks)*burn.Min() || metrics.TotalTickDamage > float64(ticks)*burn.Max() {
+				t.Errorf("at %v yd: target %d took %v over time, want %d ticks of %v to %v", distance, i, metrics.TotalTickDamage, ticks, burn.Min(), burn.Max())
+			}
 		}
 	}
 }

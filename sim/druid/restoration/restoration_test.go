@@ -13,10 +13,9 @@ func init() {
 	common.RegisterAllEffects()
 }
 
-// Stats-only suite: this spec is a gear planner, it has no healing rotation.
-// Pins the final character stats for each gear preset so the passives stay covered. The empty APL
-// rotation and the fake prepull (no SkipRotation) make it exercise a full environment reset, the
-// path the UI's stats request takes.
+// Stats-only suite: pins the final character stats for each gear preset. The empty APL rotation and
+// the fake prepull (no SkipRotation) make it exercise a full environment reset, the path the UI's stats
+// request takes.
 func TestRestorationDruid(t *testing.T) {
 	t.Skip("class talents and abilities are stubbed pending their Forever implementations; " +
 		"the expected .results numbers cannot be meaningful until then")
@@ -47,7 +46,7 @@ func TestRestorationDruid(t *testing.T) {
 }
 
 // Tree of Life 0/0/61, wowhead's TBC raid build.
-var StandardTalents = "--50353351531522531351"
+var StandardTalents = "--50333551531522531351"
 
 var FullConsumes = &proto.ConsumesSpec{
 	FoodId:        250066, // Soaring Pamplona

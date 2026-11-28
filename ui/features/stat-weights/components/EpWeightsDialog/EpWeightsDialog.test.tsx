@@ -1,13 +1,16 @@
-// The store, the worker and the saved-data manager are stubbed — what is under test is the view,
-// and every source it reads is driven directly.
+// The store, the worker and the saved-data manager are stubbed; every source the view reads is
+// driven directly.
 import { ErrorOutcomeType, type StatWeightsResult, StatWeightsTargetMetric } from '@generated/proto/api';
-import { Class, PseudoStat, Spec, Stat } from '@generated/proto/common';
+import { Class, ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
 import { DatabaseFilters } from '@generated/proto/ui';
 import { SimHostProvider } from '@sim/context/SimHostContext';
+import { WeaponSkillGroup } from '@sim/player/weapon_skill_groups';
 import { Stats, UnitStat } from '@sim/proto/stats';
 import type { PrecisionSettings } from '@sim/settings/precision';
 import { SimRuns } from '@sim/sim_runs';
 import { createSimStore, patchKeyed, patchSlice, PLAYER_FIELDS, seedKeyed, type SimStore, zeroVersions } from '@sim/state/sim_store';
+import { formatDurationSeconds } from '@sim/utils/format';
+import { stDevToConf90 } from '@sim/utils/math';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PortalContainerContext } from '@ui-kit/hooks/usePortalContainer';
@@ -81,7 +84,7 @@ vi.mock('@sim/state/subscriptions', () => {
 const STAT_NAMES: Partial<Record<Stat, string>> = {
 	[Stat.StatStrength]: 'Strength',
 	[Stat.StatAgility]: 'Agility',
-	[Stat.StatCritRating]: 'Crit Rating',
+	[Stat.StatCritRating]: 'Crit',
 };
 vi.mock('@i18n/localization', () => ({
 	translateStat: (stat: Stat) => STAT_NAMES[stat] ?? `Stat ${stat}`,
@@ -90,11 +93,15 @@ vi.mock('@i18n/localization', () => ({
 
 vi.mock('../SavedEpWeights', () => ({ SavedEpWeights: () => null }));
 
-// The vitest i18n stub has no resources, so `t` answers with the key and never interpolates — which
-// would make the reference-stat half of a column tooltip invisible. This keeps the key and shows the
-// interpolation beside it.
+// The vitest i18n stub has no resources, so `t` answers with the key and never interpolates. This keeps the
+// key and shows the interpolation beside it.
 vi.mock('@i18n/config', () => ({
-	default: { t: (key: string, options?: Record<string, unknown>) => (options?.refStatName ? `${key}[${options.refStatName}]` : key) },
+	default: {
+		t: (key: string, options?: Record<string, unknown>) => {
+			const shown = options?.refStatName ?? options?.time;
+			return shown ? `${key}[${shown}]` : key;
+		},
+	},
 }));
 
 const toasts = vi.hoisted(() => [] as Array<{ variant: string; body: unknown }>);
@@ -123,6 +130,7 @@ class FakePlayer {
 	readonly playerClass = { classID: Class.ClassWarrior };
 	playerSpec: { isTankSpec: boolean; isHealingSpec: boolean } | undefined = undefined;
 	computeStatWeights = vi.fn<(...args: any[]) => Promise<StatWeightsResult>>();
+	weaponSlots: ItemSlot[] = [];
 
 	constructor(store: SimStore) {
 		this.sim = { store };
@@ -154,6 +162,9 @@ class FakePlayer {
 	setEpRatios(ratios: number[]) {
 		this.epRatios = ratios;
 		source.notify('player:epRatios');
+	}
+	holdsWeaponIn(slot: ItemSlot) {
+		return this.weaponSlots.includes(slot);
 	}
 	getRefStat(kind: 'dpsRefStat' | 'healRefStat' | 'tankRefStat') {
 		return this.refStats[kind];
@@ -339,8 +350,13 @@ describe('EpWeightsDialog', () => {
 		]);
 	});
 
-	// A gear planner never computes weights: no Calculate button, no computed columns, no Update
-	// column, no reference picker. What is left is the editable Current EP column the item pickers sort by.
+	it('explains the per 1% weights and the simulated step in a footnote', () => {
+		renderDialog();
+		expect(popup().textContent).toContain('sidebar.buttons.stat_weights.modal.percent_weights_description');
+		expect(popup().textContent).toContain('sidebar.buttons.stat_weights.modal.simulated_step_description');
+	});
+
+	// A gear planner gets no Calculate button, no computed columns, no Update column and no reference picker.
 	it('gives a gear planner only the editable Current EP column', () => {
 		host.simDisabled = true;
 		host.sim.showThreatMetrics = true;
@@ -356,11 +372,10 @@ describe('EpWeightsDialog', () => {
 		expect(table().querySelectorAll('thead tr').length).toBe(1);
 		expect(rowFor('Agility').querySelector('[data-testid="swcalc-include-toggle"]')).toBeNull();
 		expect(rowFor('Agility').querySelector('[data-testid="current-ep"] input')).not.toBeNull();
+		expect(popup().textContent).toContain('sidebar.buttons.stat_weights.modal.percent_weights_description');
+		expect(popup().textContent).not.toContain('sidebar.buttons.stat_weights.modal.simulated_step_description');
 	});
 
-	// Vanilla's `.sim-type--tank .ep-weights-menu { display: none }` block is commented out, so a tank
-	// gets the whole dialog there. Re-implementing that dead rule in TSX left the three tank specs
-	// with no Calculate button at all and no way to compute weights.
 	it('gives a tank the same dialog as everyone else', () => {
 		player.playerSpec = { isTankSpec: true, isHealingSpec: false };
 		host.sim.showThreatMetrics = true;
@@ -374,7 +389,7 @@ describe('EpWeightsDialog', () => {
 	it('shows the spec stats, and a stat ticked in the stat filter without an include toggle', async () => {
 		renderDialog();
 		const names = () => [...table().querySelectorAll('tbody tr')].map(row => row.firstElementChild!.textContent);
-		expect(names()).toEqual(['Strength', 'Agility', 'Crit Rating', 'Spell Hit Percent']);
+		expect(names()).toEqual(['Strength', 'Agility', '1% Crit', '1% Spell Hit']);
 
 		await openStatFilter();
 		act(() => {
@@ -382,7 +397,7 @@ describe('EpWeightsDialog', () => {
 		});
 
 		const unweighted = STAMINA.getFullName(Class.ClassWarrior);
-		expect(names()).toEqual(['Strength', 'Agility', unweighted, 'Crit Rating', 'Spell Hit Percent']);
+		expect(names()).toEqual(['Strength', 'Agility', unweighted, '1% Crit', '1% Spell Hit']);
 		expect(rowFor(unweighted).querySelector('[data-testid="swcalc-include-toggle"] input')).toBeNull();
 		expect(rowFor('Strength').querySelector('[data-testid="swcalc-include-toggle"] input')).not.toBeNull();
 	});
@@ -401,6 +416,39 @@ describe('EpWeightsDialog', () => {
 			fireEvent.click(calculate());
 		});
 		expect(player.computeStatWeights.mock.calls[0][0]).toEqual([Stat.StatStrength, Stat.StatAgility, Stat.StatCritRating]);
+	});
+
+	it("shows and weights a hand's weapon skill where a spec showing melee weapon skill weights that hand's weapon DPS and the hand holds a weapon", async () => {
+		const mainHandSkill = UnitStat.fromPseudoStat(PseudoStat.PseudoStatMainHandWeaponSkill);
+		const offHandSkill = UnitStat.fromPseudoStat(PseudoStat.PseudoStatOffHandWeaponSkill);
+		host.individualConfig.epPseudoStats = [PseudoStat.PseudoStatMainHandDps, PseudoStat.PseudoStatOffHandDps];
+		host.individualConfig.displayWeaponSkillGroups = [WeaponSkillGroup.Melee];
+		player.weaponSlots = [ItemSlot.ItemSlotMainHand];
+		player.epWeights = new Stats().withPseudoStat(PseudoStat.PseudoStatOffHandWeaponSkill, 9);
+		const result = weightsResult([
+			[STRENGTH, 2],
+			[mainHandSkill, 10],
+		]);
+		result.stepAbove = new Stats().withUnitStat(STRENGTH, 10).withUnitStat(mainHandSkill, 5).toProto();
+		player.computeStatWeights.mockResolvedValue(result);
+		renderDialog();
+
+		expect(rowFor(mainHandSkill.getWeightName(Class.ClassWarrior))).toBeDefined();
+		expect(rowFor(offHandSkill.getWeightName(Class.ClassWarrior))).toBeUndefined();
+		await act(async () => {
+			fireEvent.click(calculate());
+		});
+		expect(player.computeStatWeights.mock.calls[0][1]).toEqual([
+			PseudoStat.PseudoStatMainHandDps,
+			PseudoStat.PseudoStatOffHandDps,
+			PseudoStat.PseudoStatMainHandWeaponSkill,
+		]);
+
+		act(() => {
+			fireEvent.click(table().querySelector('thead th[data-column-type="ep"] [data-testid="col-action"]')!);
+		});
+		expect(player.epWeights.getPseudoStat(PseudoStat.PseudoStatMainHandWeaponSkill)).toBe(5);
+		expect(player.epWeights.getPseudoStat(PseudoStat.PseudoStatOffHandWeaponSkill)).toBe(9);
 	});
 
 	it('switches the table between EP and weight columns, and keeps that and the stat filter in step across a close and reopen', async () => {
@@ -427,8 +475,6 @@ describe('EpWeightsDialog', () => {
 		expect(rowFor(STAMINA.getFullName(Class.ClassWarrior))).toBeTruthy();
 	});
 
-	// DEFECT FIXED. `makeEpRatioCell` was applied to the six EP cells and the six weight cells, both
-	// indexed 0-5, so `ep-ratio-0`…`ep-ratio-5` each existed twice.
 	it('gives every EP-ratio picker a unique id, and writes each ratio at its own index', () => {
 		host.sim.showThreatMetrics = true;
 		renderDialog();
@@ -445,19 +491,15 @@ describe('EpWeightsDialog', () => {
 		expect(player.epRatios).toEqual([1, 0, 0.5, 0, 0, 0]);
 	});
 
-	// DEFECT FIXED. The id was the untranslated full name, so it carried ASCII spaces — the line
-	// below it in the same function already called `sanitizeId`.
 	it('sanitises the include-toggle id, and disables the toggle on the reference stat', () => {
 		renderDialog();
-		expect(rowFor('Spell Hit Percent').querySelector('[data-testid="swcalc-include-toggle"] input')!.id).toBe('sw-stat-toggle-spellhitpercent');
-		expect(rowFor('Crit Rating').querySelector('[data-testid="current-ep"] input')!.id).toBe('ep-weight-stat-crit');
+		expect(rowFor('1% Spell Hit').querySelector('[data-testid="swcalc-include-toggle"] input')!.id).toBe('sw-stat-toggle-1%spellhit');
+		expect(rowFor('1% Crit').querySelector('[data-testid="current-ep"] input')!.id).toBe('ep-weight-stat-crit');
 
 		expect(rowFor('Strength').querySelector<HTMLInputElement>('[data-testid="swcalc-include-toggle"] input')!.disabled).toBe(true);
 		expect(rowFor('Agility').querySelector<HTMLInputElement>('[data-testid="swcalc-include-toggle"] input')!.disabled).toBe(false);
 	});
 
-	// DEFECT FIXED. Every `<button>` in the panel was written without one, so any inside a form would
-	// submit it.
 	it('types every button it renders', () => {
 		host.sim.showThreatMetrics = true;
 		renderDialog();
@@ -466,8 +508,6 @@ describe('EpWeightsDialog', () => {
 		expect(buttons.filter(button => !button.getAttribute('type'))).toEqual([]);
 	});
 
-	// DEFECT FIXED. The three reference selects were named by an adjacent `<span>`, which is not an
-	// accessible name at all.
 	it('labels each reference select', () => {
 		host.sim.showThreatMetrics = true;
 		renderDialog();
@@ -479,11 +519,9 @@ describe('EpWeightsDialog', () => {
 		}
 	});
 
-	// DEFECT FIXED. The `<option>`s carried no `value`, so the selection round-tripped through the
-	// translated display string.
 	it('carries the stat enum on each reference option, writes it, and follows it in the column tooltip', async () => {
 		renderDialog();
-		// The options run Strength, Agility, Crit Rating.
+		// The options run Strength, Agility, Crit.
 		await userEvent.click(popup().querySelector<HTMLElement>('#ep-ref-stat-damage')!);
 		expect(screen.getAllByRole('option').map(option => option.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false']);
 		await userEvent.keyboard('{Escape}');
@@ -598,8 +636,48 @@ describe('EpWeightsDialog', () => {
 			expect(stdevCells[2].hasAttribute('data-unused')).toBe(true);
 		});
 
-		// DEFECT FIXED. The delta test was `if (…) epAvgElem;` — an expression statement that does
-		// nothing, so a column at its current EP was styled as a change.
+		it('shows the time left beside the elapsed time once an iteration is done, and raises it when Target ± plans more', async () => {
+			let report!: (metrics: object) => void;
+			let finish!: (result: StatWeightsResult) => void;
+			player.computeStatWeights.mockImplementation(
+				(_stats, _pseudo, _ref, onProgress) =>
+					new Promise(resolve => {
+						report = onProgress;
+						finish = resolve;
+					}),
+			);
+			renderDialog();
+			vi.useFakeTimers();
+			try {
+				await act(async () => {
+					fireEvent.click(calculate());
+				});
+				const elapsedLine = () => rootElem.querySelector('[data-testid="time-elapsed"]')!.parentElement!.textContent;
+				const shown = (elapsed: number, left?: number) =>
+					`common.elapsed_time: ${formatDurationSeconds(elapsed)}${left === undefined ? '' : ` · common.time_left[${formatDurationSeconds(left)}]`}`;
+
+				act(() => report({ completedSims: 0, totalSims: 8, completedIterations: 0, totalIterations: 1000 }));
+				act(() => vi.advanceTimersByTime(1000));
+				expect(elapsedLine()).toBe(shown(1));
+
+				// 3 s for 250 of 1000 iterations: 9 s for the other 750.
+				act(() => vi.advanceTimersByTime(1000));
+				act(() => report({ completedSims: 2, totalSims: 8, completedIterations: 250, totalIterations: 1000 }));
+				act(() => vi.advanceTimersByTime(1000));
+				expect(elapsedLine()).toBe(shown(3, 9));
+
+				// A top-up pass brings the total to 4000: 28 s left at that rate, which the shown time climbs toward.
+				act(() => report({ completedSims: 8, totalSims: 14, completedIterations: 500, totalIterations: 4000 }));
+				act(() => vi.advanceTimersByTime(1000));
+				expect(elapsedLine()).toBe(shown(4, 14));
+
+				await act(async () => finish(weightsResult([[STRENGTH, 2]])));
+				expect(rootElem.querySelector('[data-testid="progress-tracker-dialog"]')).toBeNull();
+			} finally {
+				vi.useRealTimers();
+			}
+		});
+
 		it('marks the EP cell against the current weight with a live colour utility, and not at all when they match', async () => {
 			player.computeStatWeights.mockResolvedValue(
 				weightsResult([
@@ -659,9 +737,6 @@ describe('EpWeightsDialog', () => {
 			expect(popup().hasAttribute('hidden')).toBe(false);
 		});
 
-		// DEFECT FIXED. `isRunning` was set before the pre-run abort and the catch returned without
-		// clearing it, so one rejection left the Calculate button inert for the life of the page —
-		// and it was never disabled, so it still looked live.
 		it('stays usable after the pre-run abort rejects', async () => {
 			abortType.mockRejectedValueOnce(new Error('worker gone'));
 			player.computeStatWeights.mockResolvedValue(weightsResult([[STRENGTH, 2]]));
@@ -853,8 +928,89 @@ describe('EpWeightsDialog', () => {
 		});
 	});
 
-	// DEFECT FIXED. The panel discarded the unsubscribe its table-level `subscribePlayerField`
-	// returned, so the subscription outlived the panel.
+	// A percent pseudo-stat's weight, school hit included, is stored per percentage point, and a rating's per
+	// rating point; both are shown per percentage point.
+	describe('percent pseudo-stats', () => {
+		const RANGED_HIT = UnitStat.fromPseudoStat(PseudoStat.PseudoStatRangedHitPercent);
+		const FIRE_HIT = UnitStat.fromPseudoStat(PseudoStat.PseudoStatSchoolHitPercentFire);
+		const CRIT = UnitStat.fromStat(Stat.StatCritRating);
+		const rangedHitRow = () => rowFor(RANGED_HIT.getWeightName(Class.ClassWarrior));
+		const fireHitRow = () => rowFor(FIRE_HIT.getWeightName(Class.ClassWarrior));
+		const shown = (row: Element, columnType: 'weight' | 'ep') =>
+			row.querySelector(`[data-column-type="${columnType}"] [data-testid="results-avg"]`)!.textContent;
+		const currentEpInput = (row: Element) => row.querySelector<HTMLInputElement>('[data-testid="current-ep"] input')!;
+		const editCurrentEp = (row: Element, value: string) =>
+			act(() => {
+				const input = currentEpInput(row);
+				input.value = value;
+				fireEvent.change(input);
+			});
+
+		beforeEach(() => {
+			host.individualConfig.epPseudoStats = [PseudoStat.PseudoStatRangedHitPercent, PseudoStat.PseudoStatSchoolHitPercentFire];
+		});
+
+		it('shows the computed weight, EP and ± per percentage point, and copies the stored unit', async () => {
+			const result = weightsResult([
+				[RANGED_HIT, 9.28],
+				[FIRE_HIT, 23.2],
+				[CRIT, 1.15],
+			]);
+			RANGED_HIT.setProtoValue(result.dps!.weightsStdev!, 50);
+			RANGED_HIT.setProtoValue(result.dps!.epValuesStdev!, 50);
+			player.computeStatWeights.mockResolvedValue(result);
+			renderDialog();
+			await act(async () => {
+				fireEvent.click(calculate());
+			});
+
+			for (const columnType of ['weight', 'ep'] as const) {
+				expect(shown(rangedHitRow(), columnType)).toBe('9.28');
+				expect(rangedHitRow().querySelector(`[data-column-type="${columnType}"]`)!.textContent).toContain(`(${stDevToConf90(50, 1000).toFixed(2)})`);
+				expect(shown(fireHitRow(), columnType)).toBe('23.20');
+				expect(shown(rowFor('1% Crit'), columnType)).toBe('16.10');
+			}
+
+			act(() => {
+				fireEvent.click(table().querySelector('thead th[data-column-type="ep"] [data-testid="col-action"]')!);
+			});
+			expect(player.epWeights.getPseudoStat(PseudoStat.PseudoStatRangedHitPercent)).toBe(9.28);
+			expect(player.epWeights.getPseudoStat(PseudoStat.PseudoStatSchoolHitPercentFire)).toBe(23.2);
+			expect(currentEpInput(rangedHitRow()).value).toBe('9.28');
+		});
+
+		it('shows the current EP per percentage point, and stores an edit in the stored unit', () => {
+			renderDialog();
+			act(() =>
+				player.setEpWeights(
+					new Stats()
+						.withPseudoStat(PseudoStat.PseudoStatRangedHitPercent, 9.28)
+						.withPseudoStat(PseudoStat.PseudoStatSchoolHitPercentFire, 23.2)
+						.withStat(Stat.StatCritRating, 1.15),
+				),
+			);
+
+			expect(currentEpInput(rangedHitRow()).value).toBe('9.28');
+			expect(currentEpInput(fireHitRow()).value).toBe('23.20');
+			expect(currentEpInput(rowFor('1% Crit')).value).toBe('16.10');
+
+			editCurrentEp(rangedHitRow(), '10.00');
+			expect(player.epWeights.getPseudoStat(PseudoStat.PseudoStatRangedHitPercent)).toBe(10);
+			expect(currentEpInput(rangedHitRow()).value).toBe('10.00');
+
+			editCurrentEp(rowFor('1% Crit'), '1.40');
+			expect(player.epWeights.getStat(Stat.StatCritRating)).toBe(0.1);
+			expect(currentEpInput(rowFor('1% Crit')).value).toBe('1.40');
+		});
+
+		it('stores an edit without float noise, and reads it back as typed', () => {
+			renderDialog();
+			editCurrentEp(rowFor('1% Crit'), '1.23');
+			expect(player.epWeights.getStat(Stat.StatCritRating)).toBe(0.087857);
+			expect(currentEpInput(rowFor('1% Crit')).value).toBe('1.23');
+		});
+	});
+
 	it('drops every subscription when it unmounts', () => {
 		const { unmount } = renderDialog();
 		expect(source.count()).toBeGreaterThan(0);

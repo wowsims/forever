@@ -88,16 +88,38 @@ describe('UnitStat', () => {
 		expect(UnitStat.fromStat(Stat.StatStrength).isPercentRating()).toBe(false);
 	});
 
-	// The inverse of the parentStat case below: convertRatingToPercent has no branch for
-	// ReducedCritTakenPercent either, so it returns null. convertEpToRatingScale declares
-	// `number` and asserted that null away with `!`, handing callers a null that only blew up
-	// once something did arithmetic on it - the Prot Paladin soft-cap tooltip called .toFixed()
-	// on it and took the sidebar down on hover.
-	it('falls back to the raw EP value when a stat has no percent conversion', () => {
+	// The soft-cap tooltip calls .toFixed() on the result, so a stat with no rating still gets a number.
+	it('shows the raw EP value when a stat has no percent conversion', () => {
 		const unitStat = UnitStat.fromPseudoStat(PseudoStat.PseudoStatReducedCritTakenPercent);
-		expect(unitStat.convertRatingToPercent(1)).toBeNull();
-		expect(unitStat.convertEpToRatingScale(12.5)).toBe(12.5);
-		expect(() => unitStat.convertEpToRatingScale(0).toFixed(2)).not.toThrow();
+		expect(unitStat.storedEpToShown(12.5)).toBe(12.5);
+		expect(() => unitStat.storedEpToShown(0).toFixed(2)).not.toThrow();
+	});
+
+	it.each([
+		['a stored hit rating weight per rating point', UnitStat.fromStat(Stat.StatHitRating), 0.33, 3.3],
+		['a stored crit rating weight per rating point', UnitStat.fromStat(Stat.StatCritRating), 0.2, 2.8],
+		['a stored ranged hit percent weight per percentage point', UnitStat.fromPseudoStat(PseudoStat.PseudoStatRangedHitPercent), 3.3, 3.3],
+		['a defense rating weight, which has no percent', UnitStat.fromStat(Stat.StatDefenseRating), 0.5, 0.5],
+		['an agility weight', UnitStat.fromStat(Stat.StatAgility), 1.9, 1.9],
+	])('shows %s as EP per percentage point, or as stored, and reads it back', (_name, unitStat, stored, shown) => {
+		expect(unitStat.storedEpToShown(stored)).toBeCloseTo(shown, 10);
+		expect(unitStat.shownEpToStored(shown)).toBeCloseTo(stored, 10);
+	});
+
+	it.each(
+		(
+			[
+				[UnitStat.fromStat(Stat.StatHitRating), 10],
+				[UnitStat.fromStat(Stat.StatCritRating), 14],
+				[UnitStat.fromStat(Stat.StatDodgeRating), 12],
+				[UnitStat.fromPseudoStat(PseudoStat.PseudoStatMeleeCritPercent), 1],
+				[UnitStat.fromPseudoStat(PseudoStat.PseudoStatSchoolHitPercentFire), 1],
+				[UnitStat.fromPseudoStat(PseudoStat.PseudoStatMainHandDps), 1],
+				[UnitStat.fromStat(Stat.StatDefenseRating), 1],
+			] as const
+		).map(([unitStat, scale]) => [unitStat.getKey(), scale, unitStat] as const),
+	)('shows one stored EP of %s as %i', (_key, scale, unitStat) => {
+		expect(unitStat.storedEpToShown(1)).toBe(scale);
 	});
 
 	it('needs a parentStat to turn ReducedCritTakenPercent back into a rating', () => {

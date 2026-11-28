@@ -118,6 +118,7 @@ export const protoStatNameI18nKeys: Record<string, string> = {
 };
 
 export const pseudoStatI18nKeys: Record<PseudoStat, string> = {
+	[PseudoStat.PseudoStatFeralCombatSkill]: 'feral_combat_skill',
 	[PseudoStat.PseudoStatMainHandDps]: 'main_hand_dps',
 	[PseudoStat.PseudoStatOffHandDps]: 'off_hand_dps',
 	[PseudoStat.PseudoStatRangedDps]: 'ranged_dps',
@@ -154,12 +155,9 @@ export const pseudoStatI18nKeys: Record<PseudoStat, string> = {
 	[PseudoStat.PseudoStatOffHandCritRating]: 'off_hand_crit_rating',
 	[PseudoStat.PseudoStatRangedHitRating]: 'ranged_hit_rating',
 	[PseudoStat.PseudoStatRangedCritRating]: 'ranged_crit_rating',
-	[PseudoStat.PseudoStatMeleeCritSuppressionPercent]: 'melee_crit_suppression',
 	[PseudoStat.PseudoStatRangedCritSuppressionPercent]: 'ranged_crit_suppression',
-	[PseudoStat.PseudoStatMainHandMissPercent]: 'main_hand_miss',
-	[PseudoStat.PseudoStatMainHandDodgePercent]: 'main_hand_dodge',
-	[PseudoStat.PseudoStatMainHandParryPercent]: 'main_hand_parry',
-	[PseudoStat.PseudoStatMainHandGlancePercent]: 'main_hand_glance',
+	[PseudoStat.PseudoStatMainHandWeaponSkill]: 'main_hand_weapon_skill',
+	[PseudoStat.PseudoStatOffHandWeaponSkill]: 'off_hand_weapon_skill',
 };
 
 export const spellSchoolI18nKeys: Record<SpellSchool, string> = {
@@ -250,6 +248,7 @@ export const statusI18nKeys: Record<LaunchStatus, string> = {
 export const targetInputI18nKeys: Record<string, string> = {
 	'Frenzy time': 'frenzy_time',
 	'Spiritual Grasp frequency': 'spiritual_grasp_frequency',
+	'Kill share %': 'kill_share',
 };
 
 export const mobTypeI18nKeys: Record<MobType, string> = {
@@ -272,6 +271,18 @@ export const creatureFamilyI18nKeys: Record<CreatureFamily, string> = {
 	[CreatureFamily.CreatureFamilyEarthElemental]: 'earth_elemental',
 	[CreatureFamily.CreatureFamilyFireElemental]: 'fire_elemental',
 	[CreatureFamily.CreatureFamilyMountainGiant]: 'mountain_giant',
+	[CreatureFamily.CreatureFamilySwine]: 'swine',
+	[CreatureFamily.CreatureFamilyPlant]: 'plant',
+	[CreatureFamily.CreatureFamilyTroll]: 'troll',
+	[CreatureFamily.CreatureFamilyOrc]: 'orc',
+	[CreatureFamily.CreatureFamilyOgre]: 'ogre',
+	[CreatureFamily.CreatureFamilyWolf]: 'wolf',
+	[CreatureFamily.CreatureFamilyWorgen]: 'worgen',
+	[CreatureFamily.CreatureFamilyMurloc]: 'murloc',
+	[CreatureFamily.CreatureFamilyFurbolg]: 'furbolg',
+	[CreatureFamily.CreatureFamilyDwarf]: 'dwarf',
+	[CreatureFamily.CreatureFamilyDinosaur]: 'dinosaur',
+	[CreatureFamily.CreatureFamilySerpentine]: 'serpentine',
 };
 
 export const areaTypeI18nKeys: Record<AreaType, string> = {
@@ -325,11 +336,7 @@ export const sourceFilterI18nKeys: Record<SourceFilterOption, string> = {
 	[SourceFilterOption.SourceSoldBy]: 'sold_by',
 	[SourceFilterOption.SourcePvp]: 'pvp',
 	[SourceFilterOption.SourceDungeon]: 'dungeon',
-	[SourceFilterOption.SourceDungeonH]: 'dungeon_h',
 	[SourceFilterOption.SourceRaid]: 'raid',
-	[SourceFilterOption.SourceRaidH]: 'raid_h',
-	[SourceFilterOption.SourceRaidRF]: 'raid_rf',
-	[SourceFilterOption.SourceRaidFlex]: 'raid_flex',
 };
 
 export const raidFilterI18nKeys: Record<RaidFilterOption, string> = {
@@ -394,6 +401,7 @@ export const weaponSkillI18nKeys: Record<WeaponSkill, string> = {
 	[WeaponSkill.WeaponSkillGuns]: 'guns',
 	[WeaponSkill.WeaponSkillThrown]: 'thrown',
 	[WeaponSkill.WeaponSkillWands]: 'wands',
+	[WeaponSkill.WeaponSkillFeralCombat]: 'feral_combat',
 };
 
 export const slotNamesI18nKeys: Record<ItemSlot, string> = {

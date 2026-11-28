@@ -1,14 +1,24 @@
 import * as BuffDebuffInputs from '@features/settings/model/buffs_debuffs';
 import * as OtherInputs from '@features/settings/model/other_inputs';
-import { APLRotation, APLRotation_Type } from '@generated/proto/apl';
-import { ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
+import { APLGroup, APLListItem, APLRotation, APLValueVariable } from '@generated/proto/apl';
+import { Cooldowns, ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
+import { PaladinSeal, PaladinSealTwist } from '@generated/proto/paladin';
 import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
 import { WeaponSkillGroup } from '@sim/player/weapon_skill_groups';
+import * as AplUtils from '@sim/proto/apl_utils';
+import { SpecRotation } from '@sim/proto/spec_types';
 import { Stats, UnitStat } from '@sim/proto/stats';
 import { defineSpec } from '@sim/spec_config';
 
+import * as Inputs from './inputs';
 import * as Presets from './presets';
+
+const aplFor = (player: Player<Spec.SpecRetributionPaladin>): APLRotation =>
+	player.getTalents().holyShock ? Presets.HolyShockAplPreset.rotation.rotation! : Presets.DefaultAplPreset.rotation.rotation!;
+
+// A group that casts the one spell.
+const castGroup = (name: string, spellId: { spellId: number; rank?: number }) => APLGroup.fromJson({ name, actions: [{ action: { castSpell: { spellId } } }] });
 
 export default defineSpec<Spec.SpecRetributionPaladin>({
 	spec: Spec.SpecRetributionPaladin,
@@ -17,7 +27,7 @@ export default defineSpec<Spec.SpecRetributionPaladin>({
 	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Paladin),
 	// List any known bugs / issues here and they'll be shown on the site.
 	knownIssues: [],
-	consumableStats: [Stat.StatMana, Stat.StatHolyDamage],
+	consumableStats: [Stat.StatMana],
 
 	// All stats for which EP should be calculated.
 	epStats: [
@@ -25,6 +35,7 @@ export default defineSpec<Spec.SpecRetributionPaladin>({
 		Stat.StatAgility,
 		Stat.StatIntellect,
 		Stat.StatSpellDamage,
+		Stat.StatHolyDamage,
 		Stat.StatSpellPiercing,
 		Stat.StatAttackPower,
 		Stat.StatArmorPenetration,
@@ -34,7 +45,7 @@ export default defineSpec<Spec.SpecRetributionPaladin>({
 		Stat.StatExpertiseRating,
 		Stat.StatMP5,
 	],
-	epPseudoStats: [PseudoStat.PseudoStatMainHandDps, PseudoStat.PseudoStatSchoolHitPercentHoly],
+	epPseudoStats: [PseudoStat.PseudoStatMainHandDps, PseudoStat.PseudoStatSchoolHitPercentHoly, PseudoStat.PseudoStatRangedHitPercent],
 	// Reference stat against which to calculate EP. I think all classes use either spell power or attack power.
 	epReferenceStat: Stat.StatAttackPower,
 	// Which stats to display in the Character Stats section, at the bottom of the left-hand sidebar.
@@ -67,37 +78,23 @@ export default defineSpec<Spec.SpecRetributionPaladin>({
 	displayWeaponSkillGroups: [WeaponSkillGroup.Melee],
 
 	defaults: {
-		// Default equipped gear.
-		gear: Presets.TwistOfLightGearPreset.gear,
+		...Presets.Defaults,
 		// Default EP weights for sorting gear in the gear picker.
-		epWeights: Presets.TwistOfLightEpWeights.epWeights,
+		epWeights: Presets.UnsealedWrathEpWeights.epWeights,
 		statCaps: (() => {
 			const hitCap = new Stats().withPseudoStat(PseudoStat.PseudoStatMeleeHitPercent, 8);
 			const expCap = new Stats().withPseudoStat(PseudoStat.PseudoStatExpertisePercent, 6.5);
 
 			return hitCap.add(expCap);
 		})(),
-		// Default consumes settings.
-		consumables: Presets.TwistOfLightConsumables,
-		// Default talents.
-		talents: Presets.TwistOfLightTalents.data,
-		// Default spec-specific settings.
-		specOptions: Presets.DefaultOptions,
-		other: Presets.OtherDefaults,
-		// Default raid/party buffs settings.
-		raidBuffs: Presets.DefaultRaidBuffs,
-		partyBuffs: Presets.DefaultPartyBuffs,
-		individualBuffs: Presets.DefaultIndividualBuffs,
-		debuffs: Presets.DefaultDebuffs,
-
-		rotationType: APLRotation_Type.TypeAuto,
-		aplRotation: Presets.TwistOfLightAplPreset.rotation.rotation!,
+		// The rotation a switch to APL starts from, since the defaults run the simple one.
+		aplRotation: Presets.DefaultAplPreset.rotation.rotation!,
 	},
 
 	// IconInputs to include in the 'Player' section on the settings tab.
 	playerIconInputs: [],
 	// Buff and Debuff inputs to include/exclude, overriding the EP-based defaults.
-	includeBuffDebuffInputs: [Stat.StatDefenseRating, Stat.StatMP5, Stat.StatHolyDamage],
+	includeBuffDebuffInputs: [Stat.StatDefenseRating, Stat.StatMP5, Stat.StatHolyDamage, Stat.StatSpirit],
 	excludeBuffDebuffInputs: [
 		BuffDebuffInputs.AtieshDruid,
 		BuffDebuffInputs.AtieshMage,
@@ -117,6 +114,8 @@ export default defineSpec<Spec.SpecRetributionPaladin>({
 		BuffDebuffInputs.Thunderfury,
 		BuffDebuffInputs.Vindication,
 	],
+	rotationInputs: Inputs.RotationInputs,
+	rotationIconInputs: Inputs.RotationIconInputs,
 	// Inputs to include in the 'Other' section on the settings tab.
 	otherInputs: {
 		inputs: [OtherInputs.InputDelay, OtherInputs.TankAssignment, OtherInputs.InFrontOfTarget],
@@ -128,23 +127,61 @@ export default defineSpec<Spec.SpecRetributionPaladin>({
 	},
 
 	presets: {
-		epWeights: [Presets.TwistOfLightEpWeights, Presets.HolyShockEpWeights],
-		rotations: [Presets.TwistOfLightAplPreset, Presets.HolyShockAplPreset],
+		epWeights: [Presets.UnsealedWrathEpWeights, Presets.HolyShockEpWeights],
+		rotations: [Presets.SimpleRotation, Presets.DefaultAplPreset, Presets.UwSorSofAplPreset, Presets.HolyShockAplPreset],
 		// Preset talents that the user can quickly select.
-		talents: [Presets.TwistOfLightTalents, Presets.HolyShockTalents],
+		talents: [Presets.UnsealedWrathTalents, Presets.HolyShockTalents],
 		// Preset gear configurations that the user can quickly select.
-		gear: [Presets.TwistOfLightGearPreset, Presets.HolyShockGearPreset],
-		settings: [Presets.TwistOfLightSettings, Presets.HolyShockSettings],
-		builds: [Presets.TwistOfLightBuild, Presets.HolyShockBuild],
+		gear: [Presets.DefaultGearPreset, Presets.HolyShockGearPreset],
+		settings: [Presets.DefaultSettings, Presets.HolyShockSettings],
+		builds: [Presets.DefaultBuild, Presets.HolyShockBuild],
 	},
 
-	autoRotation: (player: Player<Spec.SpecRetributionPaladin>): APLRotation => {
-		return player.getTalents().holyShock ? Presets.HolyShockAplPreset.rotation.rotation! : Presets.TwistOfLightAplPreset.rotation.rotation!;
+	autoRotation: aplFor,
+
+	// With no assigned judgement, Has assigned judgement is false and the APL never reaches Cast assigned
+	// judgement.
+	simpleRotation: (player: Player<Spec.SpecRetributionPaladin>, simple: SpecRotation<Spec.SpecRetributionPaladin>, cooldowns: Cooldowns): APLRotation => {
+		const { unsealedWrath, sealOfCommand, holyShock } = player.getTalents();
+		const actions = AplUtils.simpleCooldownActions(cooldowns);
+		const twistsFury = unsealedWrath && !holyShock && simple.uwTwist === PaladinSealTwist.SealTwistFury;
+		const rotation = APLRotation.clone(twistsFury ? Presets.UwSorSofAplPreset.rotation.rotation! : aplFor(player));
+		const aura = Inputs.AURA_SPELLS[simple.aura];
+		const judgement = Inputs.JUDGE_SPELLS[simple.assignedJudgement];
+
+		const values: Record<string, string> = {
+			'Has assigned judgement': String(!!judgement),
+			'Max Seal of Command Stacks': String(Inputs.commandStacks(simple)),
+			'Max Seal of Fury Stacks': String(Inputs.furyStacks(simple)),
+			'Max Seal of Righteousness Stacks': String(Inputs.righteousnessStacks(simple, twistsFury)),
+			'Pull range': String(Math.max(Inputs.MIN_PULL_RANGE, simple.pullRange || 25)),
+			'Delay Major CDs': `${simple.delayMajorCds}s`,
+		};
+
+		const seal = Inputs.chosenSeal(simple, sealOfCommand);
+		values['Use Seal of Command'] = String(sealOfCommand && (unsealedWrath || seal === PaladinSeal.SealOfCommand));
+		values['Use Seal of Righteousness'] = String(unsealedWrath || seal === PaladinSeal.SealOfRighteousness);
+
+		rotation.valueVariables = rotation.valueVariables.map(variable =>
+			variable.name in values ? APLValueVariable.fromJson({ name: variable.name, value: { const: { val: values[variable.name] } } }) : variable,
+		);
+
+		const groups: Record<string, APLGroup> = {};
+		if (aura) groups['Activate assigned aura'] = castGroup('Activate assigned aura', aura);
+		if (judgement) groups['Cast assigned judgement'] = castGroup('Cast assigned judgement', judgement);
+		rotation.groups = rotation.groups.map(group => groups[group.name] ?? group);
+
+		return APLRotation.create({
+			prepullActions: rotation.prepullActions,
+			priorityList: [...actions.map(action => APLListItem.create({ action })), ...rotation.priorityList],
+			groups: rotation.groups,
+			valueVariables: rotation.valueVariables,
+		});
 	},
 
 	reforge: {
 		getEPDefaults: (player: Player<Spec.SpecRetributionPaladin>): Stats => {
-			return player.getTalents().holyShock ? Presets.HolyShockEpWeights.epWeights : Presets.TwistOfLightEpWeights.epWeights;
+			return player.getTalents().holyShock ? Presets.HolyShockEpWeights.epWeights : Presets.UnsealedWrathEpWeights.epWeights;
 		},
 	},
 });

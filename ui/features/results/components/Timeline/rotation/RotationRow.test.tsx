@@ -41,6 +41,22 @@ describe('RotationRow', () => {
 		expect(onHide).toHaveBeenCalledWith('cast:a');
 	});
 
+	it('shows the full label as a title only when the column cuts it short', () => {
+		const label = mount().container.querySelector<HTMLElement>('[data-testid="rotation-label-text"]')!;
+		const widths = (scrollWidth: number, clientWidth: number) => {
+			Object.defineProperty(label, 'scrollWidth', { configurable: true, value: scrollWidth });
+			Object.defineProperty(label, 'clientWidth', { configurable: true, value: clientWidth });
+		};
+
+		widths(80, 80);
+		fireEvent.mouseEnter(label);
+		expect(label.hasAttribute('title')).toBe(false);
+
+		widths(200, 80);
+		fireEvent.mouseEnter(label);
+		expect(label.title).toBe('Fire Bolt');
+	});
+
 	it('resolves an aura row’s icon against the buff aura rather than the spell', () => {
 		const aura = { ...ROW, kind: 'aura' } as ContentRow;
 		expect(mount(aura, []).container.querySelector<HTMLElement>('[data-testid="rotation-row-icon"]')!.dataset.tooltipKind).toBe('buffAura');
@@ -115,13 +131,13 @@ describe('RowItemView', () => {
 
 	it('counts the casts a stack hides under its icon, and leaves a lone cast unmarked', () => {
 		const stacked = (count: number) =>
-			mountItem(cast({ start: 2, end: 2, stack: Array(count).fill({}) })).querySelector('[data-testid="rotation-item-stack-count"]');
+			mountItem(cast({ start: 2, end: 2, stack: Array(count).fill({ damageDealtLogs: [] }) })).querySelector('[data-testid="rotation-item-stack-count"]');
 		expect(stacked(3)!.textContent).toBe('3');
 		expect(stacked(1)).toBeNull();
 	});
 
 	it('draws a tick as a mark at its own time, with no span', () => {
-		const element = mountItem({ kind: 'tick', start: 7, end: 7 } as TickItem);
+		const element = mountItem({ kind: 'tick', start: 7, end: 7, log: {} } as TickItem);
 		expect(element.dataset.testid).toBe('rotation-item-tick');
 		expect(vars(element)).toEqual({ t: '7', dur: '' });
 	});

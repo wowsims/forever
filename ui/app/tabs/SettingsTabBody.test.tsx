@@ -1,4 +1,4 @@
-import { BUFFS_CONFIG, DEBUFFS_CONFIG, DEBUFFS_MISC_CONFIG, GreaterBlessingOfSalvation, PARTY_BUFFS_CONFIG } from '@features/settings/model/buffs_debuffs';
+import { BUFFS_CONFIG, DEBUFFS_CONFIG, DEBUFFS_MISC_CONFIG, PARTY_BUFFS_CONFIG } from '@features/settings/model/buffs_debuffs';
 import type { RenderableStatOptions } from '@features/settings/model/stat_options';
 import { withSelection } from '@features/stat-filters/model/stat_filters';
 import { APLRotation } from '@generated/proto/apl';
@@ -102,7 +102,7 @@ describe('SettingsTabBody buff and debuff filters', () => {
 });
 
 describe('SettingsTabBody sections', () => {
-	const noPartyBuffStats = { displayStats: [], epStats: [Stat.StatIntellect] };
+	const noPartyBuffStats = { displayStats: [], epStats: [Stat.StatStrength] };
 
 	it('leaves Party Buffs out when the filter offers no party buff and none is picked', async () => {
 		await setup(noPartyBuffStats);
@@ -122,13 +122,13 @@ describe('SettingsTabBody sections', () => {
 	});
 
 	it('collapses the raid buffs body while the filter hides every stat and no raid buff is picked', async () => {
-		const { sim, player } = await setup({ excludeBuffDebuffInputs: [GreaterBlessingOfSalvation] });
+		const { sim, player } = await setup();
 		expect(section('raid_buffs')?.getAttribute('data-empty')).toBe('false');
 
 		act(() => sim.setFilters(withSelection(sim.getFilters(), 'buffs', [])));
 		expect(section('raid_buffs')?.getAttribute('data-empty')).toBe('true');
 
-		act(() => player.getRaid()!.setBuffs(RaidBuffs.create({ arcaneBrilliance: true })));
+		act(() => player.getRaid()!.setBuffs(RaidBuffs.create({ arcaneIntellect: true })));
 		expect(section('raid_buffs')?.getAttribute('data-empty')).toBe('false');
 	});
 });
@@ -136,10 +136,11 @@ describe('SettingsTabBody sections', () => {
 describe('SettingsTabBody offered flags', () => {
 	it('reads no option again for a write to an unrelated slice, and still follows the raid', async () => {
 		const spies = [...BUFFS_CONFIG, ...PARTY_BUFFS_CONFIG, ...DEBUFFS_CONFIG, ...DEBUFFS_MISC_CONFIG]
-			.filter(option => 'getValue' in option.config)
-			.map(option => vi.spyOn(option.config as { getValue: (player: unknown) => unknown }, 'getValue'));
+			.flatMap(option => ('inputs' in option.config ? option.config.inputs : [option.config]))
+			.filter(config => 'getValue' in config)
+			.map(config => vi.spyOn(config as { getValue: (player: unknown) => unknown }, 'getValue'));
 		const reads = () => spies.reduce((total, spy) => total + spy.mock.calls.length, 0);
-		const { sim, player } = await setup({ excludeBuffDebuffInputs: [GreaterBlessingOfSalvation] });
+		const { sim, player } = await setup();
 		act(() => sim.setFilters(withSelection(sim.getFilters(), 'buffs', [])));
 		expect(section('raid_buffs')?.getAttribute('data-empty')).toBe('true');
 
@@ -147,7 +148,7 @@ describe('SettingsTabBody offered flags', () => {
 		act(() => patchSlice(sim.store, 'ui', {}));
 		expect(reads()).toBe(before);
 
-		act(() => player.getRaid()!.setBuffs(RaidBuffs.create({ arcaneBrilliance: true })));
+		act(() => player.getRaid()!.setBuffs(RaidBuffs.create({ arcaneIntellect: true })));
 		expect(reads()).toBeGreaterThan(before);
 		expect(section('raid_buffs')?.getAttribute('data-empty')).toBe('false');
 		vi.restoreAllMocks();

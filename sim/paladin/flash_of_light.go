@@ -2,7 +2,6 @@ package paladin
 
 import (
 	"github.com/wowsims/forever/sim/core"
-	"github.com/wowsims/forever/sim/core/buffs"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
@@ -17,11 +16,13 @@ func (paladin *Paladin) registerFlashOfLight(_ int32, rank *spelldata.Spell) {
 
 	config := spelldata.SpellConfig(&paladin.Unit, rank, spelldata.Magic(core.ProcMaskSpellHealing))
 	config.ClassSpellMask = SpellMaskFlashOfLight
+	// In game Flash of Light makes 0.25 threat a point healed, half of what other heals make (EV-0057).
+	config.ThreatMultiplier = 0.5
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		amount := heal.Average() + paladin.flashOfLightBonusHealing
-		if target.HasActiveAuraWithTag(buffs.GreaterBlessingOfLightCategory) {
-			amount += blessingOfLightFlashOfLightBonus
+		if paladin.hasOathOfLight(target) {
+			amount += paladin.oathOfLight.flashOfLight
 		}
 		spell.CalcAndDealHealing(sim, target, amount, spell.OutcomeHealingCrit)
 	}

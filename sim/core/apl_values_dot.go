@@ -2,7 +2,6 @@ package core
 
 import (
 	"fmt"
-	"math"
 	"time"
 
 	"github.com/wowsims/forever/sim/core/proto"
@@ -27,34 +26,30 @@ func (value *APLValueDotIsActive) Type() proto.APLValueType {
 	return proto.APLValueType_ValueTypeBool
 }
 func (value *APLValueDotIsActive) GetBool(sim *Simulation) bool {
-	resolvedDot := value.dot.Get()
-	return resolvedDot != nil && resolvedDot.IsActive()
+	return readDot(sim, value.dot.Get()).active
 }
 func (value *APLValueDotIsActive) String() string {
 	return fmt.Sprintf("Dot Is Active(%s)", value.dot.Get().Spell.ActionID)
 }
 
-type APLValueDotIsActiveOnAllTargets struct {
-	DefaultAPLValueImpl
+type targetDots struct {
 	dots  []*Dot
 	spell *Spell
 }
 
-func (rot *APLRotation) newValueDotIsActiveOnAllTargets(config *proto.APLValueDotIsActiveOnAllTargets, _ *proto.UUID) APLValue {
-	unit := rot.unit
-	spell := rot.GetAPLMultidotSpell(config.SpellId)
-
+func (rot *APLRotation) newTargetDots(spellId *proto.ActionID) *targetDots {
+	spell := rot.GetAPLMultidotSpell(spellId)
 	if spell == nil {
 		return nil
 	}
 
-	units := unit.Env.Encounter.AllTargetUnits
+	units := rot.unit.Env.Encounter.AllTargetUnits
 	dots := make([]*Dot, 0, len(units))
 	for _, unit := range units {
 		dot := rot.GetAPLDot(rot.GetTargetUnit(&proto.UnitReference{
 			Type:  proto.UnitReference_Target,
 			Index: unit.Index,
-		}), config.SpellId)
+		}), spellId)
 
 		if dot != nil {
 			dots = append(dots, dot)
@@ -62,21 +57,30 @@ func (rot *APLRotation) newValueDotIsActiveOnAllTargets(config *proto.APLValueDo
 	}
 
 	if len(dots) == 0 {
-		rot.ValidationMessage(proto.LogLevel_Warning, "Could not find a DoT for %s on Target(s)", ProtoToActionID(config.SpellId))
+		rot.ValidationMessage(proto.LogLevel_Warning, "Could not find a DoT for %s on Target(s)", ProtoToActionID(spellId))
 		return nil
 	}
+	return &targetDots{dots: dots, spell: spell}
+}
 
-	return &APLValueDotIsActiveOnAllTargets{
-		spell: spell,
-		dots:  dots,
+type APLValueDotIsActiveOnAllTargets struct {
+	DefaultAPLValueImpl
+	*targetDots
+}
+
+func (rot *APLRotation) newValueDotIsActiveOnAllTargets(config *proto.APLValueDotIsActiveOnAllTargets, _ *proto.UUID) APLValue {
+	targets := rot.newTargetDots(config.SpellId)
+	if targets == nil {
+		return nil
 	}
+	return &APLValueDotIsActiveOnAllTargets{targetDots: targets}
 }
 func (value *APLValueDotIsActiveOnAllTargets) Type() proto.APLValueType {
 	return proto.APLValueType_ValueTypeBool
 }
 func (value *APLValueDotIsActiveOnAllTargets) GetBool(sim *Simulation) bool {
 	for _, dot := range value.dots {
-		if !dot.IsActive() && dot.Unit.IsEnabled() {
+		if !readDot(sim, dot).active && dot.Unit.IsEnabled() {
 			return false
 		}
 	}
@@ -84,6 +88,33 @@ func (value *APLValueDotIsActiveOnAllTargets) GetBool(sim *Simulation) bool {
 }
 func (value *APLValueDotIsActiveOnAllTargets) String() string {
 	return fmt.Sprintf("Dot Is Active On All Targets(%s)", value.spell.ActionID)
+}
+
+type APLValueDotIsActiveOnAnyTarget struct {
+	DefaultAPLValueImpl
+	*targetDots
+}
+
+func (rot *APLRotation) newValueDotIsActiveOnAnyTarget(config *proto.APLValueDotIsActiveOnAnyTarget, _ *proto.UUID) APLValue {
+	targets := rot.newTargetDots(config.SpellId)
+	if targets == nil {
+		return nil
+	}
+	return &APLValueDotIsActiveOnAnyTarget{targetDots: targets}
+}
+func (value *APLValueDotIsActiveOnAnyTarget) Type() proto.APLValueType {
+	return proto.APLValueType_ValueTypeBool
+}
+func (value *APLValueDotIsActiveOnAnyTarget) GetBool(sim *Simulation) bool {
+	for _, dot := range value.dots {
+		if dot.Unit.IsEnabled() && readDot(sim, dot).active {
+			return true
+		}
+	}
+	return false
+}
+func (value *APLValueDotIsActiveOnAnyTarget) String() string {
+	return fmt.Sprintf("Dot Is Active On Any Target(%s)", value.spell.ActionID)
 }
 
 type APLValueDotRemainingTime struct {
@@ -104,8 +135,7 @@ func (value *APLValueDotRemainingTime) Type() proto.APLValueType {
 	return proto.APLValueType_ValueTypeDuration
 }
 func (value *APLValueDotRemainingTime) GetDuration(sim *Simulation) time.Duration {
-	resolvedDot := value.dot.Get()
-	return TernaryDuration(resolvedDot.IsActive(), resolvedDot.RemainingDuration(sim), 0)
+	return readDot(sim, value.dot.Get()).remaining
 }
 func (value *APLValueDotRemainingTime) String() string {
 	return fmt.Sprintf("Dot Remaining Time(%s)", value.dot.Get().Spell.ActionID)
@@ -113,41 +143,15 @@ func (value *APLValueDotRemainingTime) String() string {
 
 type APLValueDotLowestRemainingTime struct {
 	DefaultAPLValueImpl
-	dots  []*Dot
-	spell *Spell
+	*targetDots
 }
 
 func (rot *APLRotation) newValueDotLowestRemainingTime(config *proto.APLValueDotLowestRemainingTime, _ *proto.UUID) APLValue {
-	unit := rot.unit
-	spell := rot.GetAPLMultidotSpell(config.SpellId)
-
-	if spell == nil {
+	targets := rot.newTargetDots(config.SpellId)
+	if targets == nil {
 		return nil
 	}
-
-	units := unit.Env.Encounter.AllTargetUnits
-	dots := make([]*Dot, 0, len(units))
-
-	for _, unit := range units {
-		dot := rot.GetAPLDot(rot.GetTargetUnit(&proto.UnitReference{
-			Type:  proto.UnitReference_Target,
-			Index: unit.Index,
-		}), config.SpellId)
-
-		if dot != nil {
-			dots = append(dots, dot)
-		}
-	}
-
-	if len(dots) == 0 {
-		rot.ValidationMessage(proto.LogLevel_Warning, "Could not find a DoT for %s on Target(s)", ProtoToActionID(config.SpellId))
-		return nil
-	}
-
-	return &APLValueDotLowestRemainingTime{
-		spell: spell,
-		dots:  dots,
-	}
+	return &APLValueDotLowestRemainingTime{targetDots: targets}
 }
 func (value *APLValueDotLowestRemainingTime) Type() proto.APLValueType {
 	return proto.APLValueType_ValueTypeDuration
@@ -158,8 +162,8 @@ func (value *APLValueDotLowestRemainingTime) GetDuration(sim *Simulation) time.D
 		if !dot.Unit.IsEnabled() {
 			continue
 		}
-		if dot.IsActive() {
-			duration = min(duration, dot.RemainingDuration(sim))
+		if reading := readDot(sim, dot); reading.active {
+			duration = min(duration, reading.remaining)
 		} else {
 			return 0
 		}
@@ -190,7 +194,8 @@ func (value *APLValueDotTickFrequency) Type() proto.APLValueType {
 }
 func (value *APLValueDotTickFrequency) GetDuration(sim *Simulation) time.Duration {
 	dot := value.dot.Get()
-	return TernaryDuration(dot.IsActive(), dot.tickPeriod, dot.CalcTickPeriod())
+	reading := readDot(sim, dot)
+	return TernaryDuration(reading.active && !reading.landing, dot.tickPeriod, dot.CalcTickPeriod())
 }
 func (value *APLValueDotTickFrequency) String() string {
 	return fmt.Sprintf("Dot Tick Frequency(%s)", value.dot.Get().Spell.ActionID)
@@ -215,7 +220,11 @@ func (value *APLValueDotTimeToNextTick) Type() proto.APLValueType {
 	return proto.APLValueType_ValueTypeDuration
 }
 func (value *APLValueDotTimeToNextTick) GetDuration(sim *Simulation) time.Duration {
-	return value.dot.Get().TimeUntilNextTick(sim)
+	dot := value.dot.Get()
+	if reading := readDot(sim, dot); reading.landing {
+		return reading.from + dot.CalcTickPeriod() - sim.CurrentTime
+	}
+	return dot.TimeUntilNextTick(sim)
 }
 func (value *APLValueDotTimeToNextTick) String() string {
 	return fmt.Sprintf("Time To Next Tick(%s)", value.dot.Get().Spell.ActionID)
@@ -252,6 +261,9 @@ func (value *APLValueDotBaseDuration) String() string {
 	return fmt.Sprintf("Dot Base Duration(%s)", value.spell.ActionID)
 }
 
+// Disabled for now: combat restrictions in game keep addons from tracking a DoT's damage or tick rate increase,
+// so APLs cannot use these values.
+/*
 type APLValueDotIncreaseCheck struct {
 	DefaultAPLValueImpl
 	spell              *Spell
@@ -366,38 +378,4 @@ func (value *APLValueDotTickRatePercentIncrease) getTickRate(useSnapshot bool) f
 	}
 	return dot.CalcTickPeriod().Round(time.Millisecond).Seconds()
 }
-
-// The expected tick of a cast now over its tick period, so DoTs and channels that tick at different
-// rates compare per second of their duration.
-type APLValueDotExpectedDps struct {
-	DefaultAPLValueImpl
-	spell     *Spell
-	targetRef UnitReference
-}
-
-func (rot *APLRotation) newValueDotExpectedDps(config *proto.APLValueDotExpectedDps, _ *proto.UUID) APLValue {
-	spell := rot.GetAPLSpell(config.SpellId)
-	if spell == nil || spell.expectedTickDamageInternal == nil {
-		return nil
-	}
-	targetRef := rot.GetTargetUnit(config.TargetUnit)
-	if spell.Dot(targetRef.Get()) == nil {
-		return nil
-	}
-
-	return &APLValueDotExpectedDps{
-		spell:     spell,
-		targetRef: targetRef,
-	}
-}
-
-func (value *APLValueDotExpectedDps) Type() proto.APLValueType {
-	return proto.APLValueType_ValueTypeFloat
-}
-func (value *APLValueDotExpectedDps) GetFloat(sim *Simulation) float64 {
-	target := value.targetRef.Get()
-	return value.spell.ExpectedTickDamage(sim, target) / value.spell.Dot(target).CalcTickPeriod().Seconds()
-}
-func (value *APLValueDotExpectedDps) String() string {
-	return fmt.Sprintf("Dot Expected DPS(%s)", value.spell.ActionID)
-}
+*/

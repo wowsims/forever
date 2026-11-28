@@ -14,7 +14,7 @@ func init() {
 		proto.Player_ElementalShaman{},
 		proto.Spec_SpecElementalShaman,
 		NewFakeElementalShaman,
-		func(player *proto.Player, spec interface{}) {
+		func(player *proto.Player, spec any) {
 			playerSpec, ok := spec.(*proto.Player_ElementalShaman)
 			if !ok {
 				panic("Invalid spec value for Elemental Shaman!")
@@ -138,6 +138,102 @@ func expectDotTickDamage(t *testing.T, sim *Simulation, dot *Dot, expectedDamage
 	}
 }
 
+func TestBleedDoesNotLandOnAnImmuneTarget(t *testing.T) {
+	sim := SetupFakeSim()
+	fa := sim.Raid.Parties[0].Players[0].(*FakeAgent)
+	fa.Dot.Unit.BleedImmune = true
+
+	fa.Dot.Apply(sim)
+	if !fa.Dot.IsActive() {
+		t.Fatal("a Dot that is not a bleed did not land on a bleed-immune target")
+	}
+	fa.Dot.Deactivate(sim)
+
+	fa.Spell.Flags |= SpellFlagBleed
+	fa.Dot.Apply(sim)
+	if fa.Dot.IsActive() {
+		t.Fatal("a bleed landed on a bleed-immune target")
+	}
+
+	fa.Dot.Unit.BleedImmune = false
+	fa.Dot.Apply(sim)
+	if !fa.Dot.IsActive() {
+		t.Fatal("a bleed did not land on a target that takes bleeds")
+	}
+}
+
+func TestBleedHitMissesAnImmuneTarget(t *testing.T) {
+	sim := SetupFakeSim()
+	fa := sim.Raid.Parties[0].Players[0].(*FakeAgent)
+	target := sim.Encounter.AllTargetUnits[0]
+	target.BleedImmune = true
+	always := func(_ *Simulation, result *SpellResult, _ *AttackTable) { result.Outcome = OutcomeHit }
+
+	if result := fa.Spell.CalcDamage(sim, target, 100, always); !result.Landed() {
+		t.Fatal("a spell with no bleed hit missed a bleed-immune target")
+	}
+	fa.Spell.Flags |= SpellFlagBleed
+	if result := fa.Spell.CalcDamage(sim, target, 100, always); result.Landed() || result.Damage != 0 {
+		t.Fatalf("a bleed hit landed for %v on a bleed-immune target", result.Damage)
+	}
+	if result := fa.Spell.CalcOutcome(sim, target, always); result.Landed() {
+		t.Fatal("a bleed outcome landed on a bleed-immune target")
+	}
+	target.BleedImmune = false
+	if result := fa.Spell.CalcDamage(sim, target, 100, always); !result.Landed() {
+		t.Fatal("a bleed hit missed a target that takes bleeds")
+	}
+}
+
+func TestTargetReadsBleedImmunity(t *testing.T) {
+	if !NewTarget(&proto.Target{BleedImmune: true}, 0).BleedImmune {
+		t.Fatal("the target setting did not reach the unit")
+	}
+	if NewTarget(&proto.Target{}, 0).BleedImmune {
+		t.Fatal("a target is bleed-immune by default")
+	}
+}
+
+func TestChanneledTicksKeepTheTicksTheChannelStartedWith(t *testing.T) {
+	var shorterTicks *SpellMod
+	ct := newChannelTest(func(_ *channelTest, char *Character) *Spell {
+		shorterTicks = char.AddDynamicMod(SpellModConfig{Kind: SpellMod_DotTickLength_Flat, SpellFlag: SpellFlagChanneled, TimeValue: -500 * time.Millisecond})
+		return char.RegisterSpell(manaChannelConfig(5, false))
+	})
+	ticks := ct.rot.newValueSpellChanneledTicks(&proto.APLValueSpellChanneledTicks{SpellId: ct.spell.ActionID.ToProto()}, nil)
+
+	ct.start()
+	shorterTicks.Activate()
+	ct.spell.Cast(ct.sim, ct.fw.CurrentTarget)
+	shorterTicks.Deactivate() // the mod drops once the channel has taken its 0.5 s ticks
+
+	for want := int32(1); want <= 4; want++ {
+		ct.runUntil(time.Duration(want) * 500 * time.Millisecond)
+		if got := ticks.GetInt(ct.sim); got != want {
+			t.Fatalf("Channeled Ticks after tick %d = %d, want %d", want, got, want)
+		}
+	}
+}
+
+func TestDotTickCountKeepsTheTicksDoneOnExtend(t *testing.T) {
+	ct := newChannelTest(func(_ *channelTest, char *Character) *Spell {
+		return char.RegisterSpell(fakeWarlockDot(910301, "Dot", ClassFlags{}, 0))
+	})
+	ct.start()
+	ct.spell.Cast(ct.sim, ct.fw.CurrentTarget)
+	dot := ct.spell.Dot(ct.fw.CurrentTarget)
+
+	ct.runUntil(3 * time.Second)
+	dot.DurationExtend(ct.sim, 2*time.Second)
+	if got := dot.TickCount(); got != 3 {
+		t.Fatalf("tick count after 3 ticks and an extension = %d, want 3", got)
+	}
+	ct.runUntil(4 * time.Second)
+	if got := dot.TickCount(); got != 4 {
+		t.Fatalf("tick count after the next tick = %d, want 4", got)
+	}
+}
+
 func TestDotSnapshot(t *testing.T) {
 	sim := SetupFakeSim()
 	fa := sim.Raid.Parties[0].Players[0].(*FakeAgent)
@@ -160,6 +256,35 @@ func TestDotSnapshotSpellDamage(t *testing.T) {
 	fa.Dot.Deactivate(sim)
 	fa.Dot.Apply(sim)
 	expectDotTickDamage(t, sim, fa.Dot, 300) // (100 + 100) * 1.5
+}
+
+// A snapshot dot takes its spell's VersusBonus on the base damage before the spell power joins it, and
+// only against the targets the bonus names.
+func TestDotSnapshotTakesTheSpellsVersusBonus(t *testing.T) {
+	for _, c := range []struct {
+		name    string
+		mobType proto.MobType
+		tick    float64
+		base    float64
+	}{
+		{"named", proto.MobType_MobTypeDemon, 600, 300},  // (100 * 3 + 100) * 1.5
+		{"other", proto.MobType_MobTypeUndead, 300, 100}, // (100 + 100) * 1.5
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			sim := SetupFakeSim()
+			fa := sim.Raid.Parties[0].Players[0].(*FakeAgent)
+			fa.Spell.VersusBonus = &VersusBonus{VersusTargets: VersusTargets{MobTypes: []proto.MobType{c.mobType}}, Multiplier: 3}
+			fa.GetCharacter().AddStatDynamic(sim, stats.SpellDamage, 100)
+
+			fa.Dot.Apply(sim)
+			expectDotTickDamage(t, sim, fa.Dot, c.tick)
+
+			fa.Dot.SnapshotPhysical(fa.Dot.Unit, 100)
+			if fa.Dot.SnapshotBaseDamage != c.base {
+				t.Errorf("SnapshotPhysical takes a base of %v, want %v", fa.Dot.SnapshotBaseDamage, c.base)
+			}
+		})
+	}
 }
 
 func TestDotSnapshotSpellMultiplier(t *testing.T) {

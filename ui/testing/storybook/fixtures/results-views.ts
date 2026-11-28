@@ -28,10 +28,10 @@ import {
 import type { ResultMetric } from '@features/results/model/topline_metrics';
 import { toplineResultMetrics } from '@features/results/model/topline_metrics';
 import { ActionMetrics as ActionMetricsProto, ResourceMetrics as ResourceMetricsProto } from '@generated/proto/api';
-import { ActionID, OtherAction, SpellSchool } from '@generated/proto/common';
+import { ActionID, ItemSlot, MobType, OtherAction, SpellSchool, Stat } from '@generated/proto/common';
 import { ResourceType } from '@generated/proto/spell';
 import { type ActionId, resourceTypeToIcon } from '@sim/proto/action_id';
-import type { AuraUptimeLog, CastLog, DamageLog, DpsLog, ResourceGroupLog, ResourceLog, ThreatLogGroup } from '@sim/proto/combat_log';
+import type { AuraUptimeLog, CastLog, DamageLog, DpsLog, ResourceGroupLog, ResourceLog, ThreatLogGroup, VersusLog } from '@sim/proto/combat_log';
 import { Entity } from '@sim/proto/combat_log';
 import { ActionMetrics, SimResult } from '@sim/proto/sim_result';
 import { wowheadIconUrl } from '@sim/proto/wowhead';
@@ -93,7 +93,7 @@ export const loadAttackRows = async (): Promise<AttackRowsFixture> => {
 	const { request, result } = makeSimRun();
 	const player = result.raidMetrics!.parties[0].players[0];
 	const offHand = ActionMetricsProto.clone(player.actions[0]);
-	offHand.id = ActionID.create({ rawId: { oneofKind: 'otherId', otherId: OtherAction.OtherActionAttack }, tag: 2 });
+	offHand.id = ActionID.create({ rawId: { oneofKind: 'otherId', otherId: OtherAction.OtherActionAttack }, tag: ItemSlot.ItemSlotOffHand });
 	for (const target of offHand.targets) {
 		target.damage /= 2;
 		target.critDamage /= 2;
@@ -114,7 +114,7 @@ export const loadRageResult = async (): Promise<{ resultData: SimResultData }> =
 	const otherId = (id: OtherAction, tag = 0) => ActionID.create({ rawId: { oneofKind: 'otherId', otherId: id }, tag });
 	result.raidMetrics!.parties[0].players[0].resources = [
 		ResourceMetricsProto.create({
-			id: otherId(OtherAction.OtherActionAttack, 1),
+			id: otherId(OtherAction.OtherActionAttack, ItemSlot.ItemSlotMainHand),
 			type: ResourceType.ResourceTypeRage,
 			events: 7_000,
 			gain: 98_000,
@@ -158,6 +158,16 @@ export const DEEP_WOUNDS = spellActionId('Deep Wounds', 12721, 'ability_backstab
 export const BLOODRAGE = spellActionId('Bloodrage', 2687, 'ability_racial_bloodrage');
 export const FLURRY = spellActionId('Flurry', 12970, 'ability_ghoulfrenzy');
 export const BATTLE_SHOUT = spellActionId('Battle Shout', 25289, 'ability_warrior_battleshout');
+
+export const SLAYER_RING = spellActionId('Slayer Ring', 12345, 'inv_jewelry_ring_03');
+
+export const UNDEAD_VERSUS: VersusLog = {
+	mobType: MobType.MobTypeUndead,
+	sources: [
+		{ actionId: SLAYER_RING, effect: { kind: 'damage', multiplier: 1.05 } },
+		{ actionId: SLAYER_RING, effect: { kind: 'stat', stat: Stat.StatAttackPower, amount: 78 } },
+	],
+};
 
 export const LOG_SUGGESTIONS: SuggestionSource = {
 	spells: [MORTAL_STRIKE, HEROIC_STRIKE, DEEP_WOUNDS].map(action => action.name),
@@ -227,7 +237,15 @@ export const auraUptimeLog = (gainedAt: number, fadedAt: number, actionId: Actio
 });
 
 export const castLog = (timestamp: number, overrides: Partial<CastLog> = {}): CastLog => {
-	const began = { ...baseLog(timestamp, MORTAL_STRIKE), kind: 'cast-began', manaCost: 0, castTime: 0, gcd: 1.5, effectiveTime: 1.5 } as const;
+	const began = {
+		...baseLog(timestamp, MORTAL_STRIKE),
+		kind: 'cast-began',
+		manaCost: 0,
+		castTime: 0,
+		gcd: 1.5,
+		effectiveTime: 1.5,
+		aplEntryPath: null,
+	} as const;
 	return {
 		...baseLog(timestamp, MORTAL_STRIKE),
 		kind: 'cast',
@@ -236,6 +254,7 @@ export const castLog = (timestamp: number, overrides: Partial<CastLog> = {}): Ca
 		effectiveTime: 1.5,
 		travelTime: 0,
 		cancelTime: 0,
+		aplEntryPath: null,
 		castBeganLog: began,
 		castCancelledLog: null,
 		castCompletedLog: null,
@@ -367,9 +386,8 @@ export const PLAYER_HEADER_ROW: HeaderRow = {
 export const TARGET_SEPARATOR_ROW: SeparatorRow = { kind: 'separator', key: 'separator:target', section: 'target', height: ROW_HEIGHTS.separator };
 
 /**
- * Thirty seconds of the warrior's player section: Mortal Strike on a six-second cycle, Heroic Strike
- * queued between, a Deep Wounds tick after each Mortal Strike, the rage bar and the GCD strip. No aura
- * rows, since an aura row's Wowhead tooltip asks the spell database whether the spell has a buff.
+ * Thirty seconds of the warrior's player section. No aura rows, since an aura row's Wowhead tooltip
+ * asks the spell database whether the spell has a buff.
  */
 export const warriorRotationModel = (): RotationModel => {
 	const mortalStrikes = [0, 6, 12, 18, 24];

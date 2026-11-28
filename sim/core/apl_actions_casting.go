@@ -2,6 +2,7 @@ package core
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/stats"
@@ -28,17 +29,106 @@ func (rot *APLRotation) newActionCastSpell(config *proto.APLActionCastSpell) APL
 	}
 }
 func (action *APLActionCastSpell) IsReady(sim *Simulation) bool {
-	return action.spell.CanCastOrQueue(sim, action.target.Get()) &&
-		(!action.spell.Flags.Matches(SpellFlagMCD) ||
-			action.spell.Flags.Matches(SpellFlagReactive) ||
-			action.spell.Unit.GCD.IsReady(sim) ||
-			action.spell.Unit.Rotation.inSequence)
+	return action.spell.CanCastOrQueue(sim, action.target.Get()) && !action.spell.majorCooldownWaits(sim)
+}
+
+// A major cooldown that is not reactive goes only at a GCD-ready look, unless a sequence runs it.
+func (spell *Spell) majorCooldownWaits(sim *Simulation) bool {
+	return spell.Flags.Matches(SpellFlagMCD) &&
+		!spell.Flags.Matches(SpellFlagReactive) &&
+		!spell.Unit.GCD.IsReady(sim) &&
+		!spell.Unit.Rotation.inSequence
 }
 func (action *APLActionCastSpell) Execute(sim *Simulation) {
 	action.spell.CastOrQueue(sim, action.target.Get())
 }
 func (action *APLActionCastSpell) String() string {
 	return fmt.Sprintf("Cast Spell(%s)", action.spell.ActionID)
+}
+
+// Runs the action's own post-finalize step, then warns for each spell the action and its inner
+// actions cast from out of reach. The actions a group reference expands to are skipped: the
+// group's own actions warn.
+func (rot *APLRotation) postFinalize(action *APLAction) {
+	action.impl.PostFinalize(rot)
+	all := action.GetAllActions()
+	inGroup := make(map[*APLAction]bool)
+	for _, inner := range all {
+		if ref, ok := inner.impl.(*APLActionGroupReference); ok {
+			for _, grouped := range ref.GetInnerActions() {
+				inGroup[grouped] = true
+			}
+		}
+	}
+	for _, inner := range all {
+		if spell := castSpellOf(inner.impl); spell != nil && !inGroup[inner] {
+			rot.warnIfNeverInRange(spell)
+		}
+	}
+}
+
+// The spell a cast action casts or queues, nil for any other action.
+func castSpellOf(impl APLActionImpl) *Spell {
+	switch impl := impl.(type) {
+	case *APLActionCastSpell:
+		return impl.spell
+	case *APLActionCastFriendlySpell:
+		return impl.spell
+	case *APLActionChannelSpell:
+		return impl.spell
+	case *APLActionMultidot:
+		return impl.spell
+	case *APLActionStrictMultidot:
+		return impl.spell
+	case *APLActionMultishield:
+		return impl.spell
+	}
+	return nil
+}
+
+// The range check refuses a cast from farther than the spell's MaxRange, so a spell that does not
+// reach the distance the character starts at is never cast unless the rotation moves it closer. A
+// range mod that is not active yet may still lengthen the reach, so the spell gets the benefit of it.
+func (rot *APLRotation) warnIfNeverInRange(spell *Spell) {
+	reach := spell.EffectiveMaxRange()
+	start := rot.unit.StartDistanceFromTarget
+	if reach == 0 || start <= reach || rot.canMoveCloser() || hasInactiveRangeMod(spell) {
+		return
+	}
+	rot.ValidationMessage(proto.LogLevel_Warning, "%s reaches %.0f yd and the character starts %.0f yd from the target; nothing in the rotation moves it closer, so it is never cast.", spell.ActionID, reach, start)
+}
+
+// Whether a move, a custom rotation or a cast that carries the caster to its target sits anywhere in
+// the rotation or the pre-pull. A Move Duration moves on the spot and does not count.
+func (rot *APLRotation) canMoveCloser() bool {
+	if !rot.canMoveCloserKnown {
+		rot.canMoveCloserKnown = true
+		rot.canMoveCloserValue = anyMovesCloser(rot.allAPLActions()) || anyMovesCloser(rot.allPrepullActions())
+	}
+	return rot.canMoveCloserValue
+}
+
+func anyMovesCloser(actions []*APLAction) bool {
+	for _, action := range actions {
+		switch impl := action.impl.(type) {
+		case *APLActionMove, *APLActionCustomRotation:
+			return true
+		case *APLActionCastSpell:
+			if impl.spell.Flags.Matches(SpellFlagMovesToTarget) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func hasInactiveRangeMod(spell *Spell) bool {
+	for _, mod := range spell.Unit.spellMods {
+		if !mod.IsActive && (mod.Kind == SpellMod_Range_Flat || mod.Kind == SpellMod_Range_Pct) && slices.Contains(mod.AffectedSpells, spell) {
+			return true
+		}
+	}
+	return false
 }
 
 type APLActionCastFriendlySpell struct {
@@ -62,7 +152,7 @@ func (rot *APLRotation) newActionCastFriendlySpell(config *proto.APLActionCastFr
 	}
 }
 func (action *APLActionCastFriendlySpell) IsReady(sim *Simulation) bool {
-	return action.spell.CanCastOrQueue(sim, action.target.Get()) && (!action.spell.Flags.Matches(SpellFlagMCD) || action.spell.Flags.Matches(SpellFlagReactive) || action.spell.Unit.GCD.IsReady(sim) || action.spell.Unit.Rotation.inSequence)
+	return action.spell.CanCastOrQueue(sim, action.target.Get()) && !action.spell.majorCooldownWaits(sim)
 }
 func (action *APLActionCastFriendlySpell) Execute(sim *Simulation) {
 	action.spell.CastOrQueue(sim, action.target.Get())
@@ -110,6 +200,9 @@ func (rot *APLRotation) newActionChannelSpell(config *proto.APLActionChannelSpel
 }
 func (action *APLActionChannelSpell) GetAPLValues() []APLValue {
 	return []APLValue{action.interruptIf}
+}
+func (action *APLActionChannelSpell) ReplaceAPLValues(replace func(APLValue) APLValue) {
+	action.interruptIf = replace(action.interruptIf)
 }
 func (action *APLActionChannelSpell) IsReady(sim *Simulation) bool {
 	return action.spell.CanCastOrQueue(sim, action.target.Get())
@@ -162,6 +255,9 @@ func (rot *APLRotation) newActionMultidot(config *proto.APLActionMultidot) APLAc
 func (action *APLActionMultidot) GetAPLValues() []APLValue {
 	return []APLValue{action.maxOverlap}
 }
+func (action *APLActionMultidot) ReplaceAPLValues(replace func(APLValue) APLValue) {
+	action.maxOverlap = replace(action.maxOverlap)
+}
 func (action *APLActionMultidot) Reset(*Simulation) {
 	action.nextTarget = nil
 }
@@ -171,17 +267,23 @@ func (action *APLActionMultidot) IsReady(sim *Simulation) bool {
 	if action.spell.Flags.Matches(SpellFlagHelpful) {
 		for i := int32(0); i < action.maxDots; i++ {
 			target := sim.Raid.AllPlayerUnits[i]
-			dot := action.spell.Dot(target)
-			if (!dot.IsActive() || dot.RemainingDuration(sim) < maxOverlap) && action.spell.CanCastOrQueue(sim, target) {
+			if dot := readDot(sim, action.spell.Dot(target)); (!dot.active || dot.remaining < maxOverlap) && action.spell.CanCastOrQueue(sim, target) {
 				action.nextTarget = target
 				return true
 			}
 		}
 	} else {
-		for i := int32(0); i < action.maxDots; i++ {
-			target := sim.Encounter.AllTargetUnits[i]
-			dot := action.spell.Dot(target)
-			if (!dot.IsActive() || dot.RemainingDuration(sim) < maxOverlap) && action.spell.CanCastOrQueue(sim, target) {
+		// The first maxDots active targets, since a target can be disabled or dead.
+		dots := int32(0)
+		for _, target := range sim.Encounter.AllTargetUnits {
+			if !target.IsEnabled() {
+				continue
+			}
+			if dots == action.maxDots {
+				break
+			}
+			dots++
+			if dot := readDot(sim, action.spell.Dot(target)); (!dot.active || dot.remaining < maxOverlap) && action.spell.CanCastOrQueue(sim, target) {
 				action.nextTarget = target
 				return true
 			}
@@ -207,6 +309,7 @@ type APLActionStrictMultidot struct {
 	targets      []*Unit
 	actions      []*APLAction
 	readyActions []*APLAction
+	entry        *APLAction // The entry holding this action, whose condition the chain re-checks before each cast after the first.
 }
 
 func (rot *APLRotation) newActionStrictMultidot(config *proto.APLActionStrictMultidot) APLActionImpl {
@@ -239,7 +342,7 @@ func (rot *APLRotation) newActionStrictMultidot(config *proto.APLActionStrictMul
 	}
 
 	actions := []*APLAction{}
-	for i := int32(0); i < maxDots; i++ {
+	for i := int32(0); i < numTargets; i++ {
 		if isHeal {
 			actions = append(actions, &APLAction{
 				impl: rot.newActionCastSpell(&proto.APLActionCastSpell{
@@ -276,6 +379,9 @@ func (rot *APLRotation) newActionStrictMultidot(config *proto.APLActionStrictMul
 func (action *APLActionStrictMultidot) GetAPLValues() []APLValue {
 	return []APLValue{action.maxOverlap}
 }
+func (action *APLActionStrictMultidot) ReplaceAPLValues(replace func(APLValue) APLValue) {
+	action.maxOverlap = replace(action.maxOverlap)
+}
 func (action *APLActionStrictMultidot) Reset(*Simulation) {
 	action.readyActions = []*APLAction{}
 }
@@ -284,16 +390,23 @@ func (action *APLActionStrictMultidot) IsReady(sim *Simulation) bool {
 	action.readyActions = []*APLAction{}
 
 	var previousTarget *Unit
-	for i := int32(0); i < action.maxDots; i++ {
-		target := action.targets[i]
-		dot := action.spell.Dot(target)
-		if (!dot.IsActive() || dot.RemainingDuration(sim) < maxOverlap) && action.spell.CanCastOrQueue(sim, target) {
+	dots := int32(0)
+	for i, target := range action.targets {
+		if !target.IsEnabled() {
+			continue
+		}
+		if dots == action.maxDots {
+			break
+		}
+		dots++
+		dot := readDot(sim, action.spell.Dot(target))
+		if (!dot.active || dot.remaining < maxOverlap) && action.spell.CanCastOrQueue(sim, target) {
 			action.readyActions = append(action.readyActions, action.actions[i])
 			previousTarget = target
 		} else if previousTarget != nil {
-			previousDot := action.spell.Dot(previousTarget)
+			previousDot := readDot(sim, action.spell.Dot(previousTarget))
 			// Take the previous Dot + Cast Time into account for the overlap check
-			if (!previousDot.IsActive() || dot.RemainingDuration(sim)-action.spell.EffectiveCastTime() <= previousDot.RemainingDuration(sim)) && action.spell.CanCastOrQueue(sim, target) {
+			if (!previousDot.active || dot.remaining-action.spell.EffectiveCastTime() <= previousDot.remaining) && action.spell.CanCastOrQueue(sim, target) {
 				action.readyActions = append(action.readyActions, action.actions[i])
 				previousTarget = target
 			}
@@ -302,10 +415,24 @@ func (action *APLActionStrictMultidot) IsReady(sim *Simulation) bool {
 
 	return len(action.readyActions) > 0
 }
+
+// The gate re-checks the entry's If and the If of every Group Reference above it, at any depth; the
+// Ifs of Sequence and Schedule wrappers only decide the start.
 func (action *APLActionStrictMultidot) Execute(sim *Simulation) {
+	groupConditions := action.unit.Rotation.groupConditions
+	var gate APLValue
+	if len(groupConditions) > 0 || action.entry.condition != nil {
+		vals := make([]APLValue, 0, len(groupConditions)+1)
+		vals = append(vals, groupConditions...)
+		if action.entry.condition != nil {
+			vals = append(vals, action.entry.condition)
+		}
+		gate = &APLValueAnd{vals: vals}
+	}
 	sequence := APLActionStrictSequence{
 		unit:       action.unit,
 		subactions: action.readyActions,
+		gate:       gate,
 	}
 	sequence.Execute(sim)
 }
@@ -351,6 +478,9 @@ func (rot *APLRotation) newActionMultishield(config *proto.APLActionMultishield)
 func (action *APLActionMultishield) GetAPLValues() []APLValue {
 	return []APLValue{action.maxOverlap}
 }
+func (action *APLActionMultishield) ReplaceAPLValues(replace func(APLValue) APLValue) {
+	action.maxOverlap = replace(action.maxOverlap)
+}
 func (action *APLActionMultishield) Reset(*Simulation) {
 	action.nextTarget = nil
 }
@@ -392,9 +522,8 @@ func (rot *APLRotation) newActionCastAllStatBuffCooldowns(config *proto.APLActio
 	}
 
 	unit.Env.RegisterPostFinalizeEffect(func() {
-		// This needs to happen after the rotation is finalized so that
-		// all manually casted MCDs are removed from the cooldown list
-		// before it is filtered for the desired buff types.
+		// Runs after the rotation is finalized, so that all manually casted MCDs are removed from the
+		// cooldown list before it is filtered for the desired buff types.
 		actionImpl.processMajorCooldowns()
 	})
 
@@ -411,10 +540,8 @@ func (action *APLActionCastAllStatBuffCooldowns) processMajorCooldowns() {
 	})
 
 	action.character.Env.RegisterPostFinalizeEffect(func() {
-		// We again need a delayed evaluation here so that other instances of
-		// this action within the rotation can assemble their spell lists
-		// before the filtered spells are irreversibly removed from the MCD
-		// manager.
+		// Delayed so that other instances of this action within the rotation can assemble their
+		// spell lists before the filtered spells are irreversibly removed from the MCD manager.
 		for _, buffSpell := range matchingSpells {
 			action.character.removeInitialMajorCooldown(buffSpell.ActionID)
 		}
@@ -481,13 +608,7 @@ func (action *APLActionAutocastOtherCooldowns) Reset(*Simulation) {
 }
 func (action *APLActionAutocastOtherCooldowns) IsReady(sim *Simulation) bool {
 	action.nextReadyMCD = action.character.getFirstReadyMCD(sim)
-
-	// Explicitly check for GCD because MCDs are usually desired to be cast immediately
-	// before the next spell, rather than immediately after the previous spell. This is
-	// true even for MCDs which do not require the GCD. The one exception to this rule
-	// is Engineering explosives, which should instead be cast right *after* incurring
-	// a GCD, since they are off-GCD but have small cast times.
-	return (action.nextReadyMCD != nil) && ((action.character.GCD.IsReady(sim) != action.nextReadyMCD.Type.Matches(CooldownTypeExplosive)) || action.nextReadyMCD.Spell.Flags.Matches(SpellFlagReactive))
+	return action.nextReadyMCD != nil
 }
 func (action *APLActionAutocastOtherCooldowns) Execute(sim *Simulation) {
 	action.nextReadyMCD.tryActivateHelper(sim, action.character)
@@ -497,10 +618,11 @@ func (action *APLActionAutocastOtherCooldowns) String() string {
 	return "Autocast Other Cooldowns"
 }
 func (action *APLActionAutocastOtherCooldowns) PostFinalize(rot *APLRotation) {
-	if len(action.character.initialMajorCooldowns) == 0 {
-		rot.ValidationMessage(proto.LogLevel_Warning, "%s will not cast any spells! There are either no major cooldowns configured for this character, or all of them are manually cast in the APL.", action)
+	mcds := FilterSlice(action.character.initialMajorCooldowns, func(mcd MajorCooldown) bool { return mcd.autocasts() })
+	if len(mcds) == 0 {
+		rot.ValidationMessage(proto.LogLevel_Warning, "%s will not cast any spells! There are either no major cooldowns configured for this character, or all of them are manually cast in the APL or never go on their own.", action)
 	} else {
-		actionIDs := MapSlice(action.character.initialMajorCooldowns, func(mcd MajorCooldown) ActionID {
+		actionIDs := MapSlice(mcds, func(mcd MajorCooldown) ActionID {
 			return mcd.Spell.ActionID
 		})
 

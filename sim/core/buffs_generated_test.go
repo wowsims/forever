@@ -20,48 +20,82 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 )
 
-func TestRaidBattleShoutAppliesTheGeneratedAura(t *testing.T) {
-	char := core.NewGeneratedBuffTestCharacter()
-
-	core.ApplyBuffEffects(char,
-		&proto.RaidBuffs{BattleShout: proto.TristateEffect_TristateEffectRegular}, &proto.PartyBuffs{}, &proto.IndividualBuffs{})
-	char.ApplyBuildPhaseAuras(core.CharacterBuildPhaseBuffs)
-
-	shout := battleShout(t)
-	if got := char.GetStats()[stats.AttackPower]; got != shout {
-		t.Errorf("the raid's Battle Shout applied %v attack power, want the game files' %v", got, shout)
+// Each rank of the raid's shout is worth what its own spell states, and three pieces of Battlegear of Wrath
+// add the set's bonus to what the copy applies and bids.
+func TestRaidBattleShoutAppliesItsState(t *testing.T) {
+	off := core.NewGeneratedBuffTestCharacter()
+	core.ApplyBuffEffects(off, &proto.RaidBuffs{BattleShout: 0}, &proto.PartyBuffs{}, &proto.IndividualBuffs{})
+	if tagged := off.GetAurasWithTag(buffs.BattleShoutCategory); len(tagged) != 0 {
+		t.Errorf("the off state registered %d Battle Shout auras, want none", len(tagged))
 	}
 
-	aura := char.GetAura("Battle Shout (External)")
-	if aura == nil {
-		t.Fatalf("no aura is labelled %q; the unit has %v", "Battle Shout (External)", auraLabels(char))
-	}
-	if want := (core.ActionID{SpellID: 25289, Tag: -1}); aura.ActionID != want {
-		t.Errorf("the external copy is %v, want %v", aura.ActionID, want)
-	}
-	if want := rowDuration(t, 25289); aura.Duration != want {
-		t.Errorf("the external copy lasts %v, want %v", aura.Duration, want)
-	}
+	for _, row := range []struct {
+		name    string
+		state   int32
+		spellID int32
+		label   string
+		withSet bool
+	}{
+		{"the trainer's rank", 1, battleShoutTrainerRank, "Battle Shout Rank 6 (External)", false},
+		{"the book's rank", 2, battleShoutBookRank, "Battle Shout Rank 7 (External)", false},
+		{"the book's rank with the set", 3, battleShoutBookRank, "Battle Shout Rank 7 (External)", true},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			char := core.NewGeneratedBuffTestCharacter()
 
-	category := char.ExclusiveEffectManager.GetExclusiveEffectCategory(buffs.BattleShoutCategory)
-	if !category.SingleAura {
-		t.Error("the Battle Shout category is not single-aura, so a second copy could sit next to it")
-	}
-	if len(category.Effects()) != 1 {
-		t.Errorf("the category holds %d effects, want one", len(category.Effects()))
-	} else if category.Effects()[0].Priority != shout {
-		t.Errorf("the only effect in the category bids %v, want %v", category.Effects()[0].Priority, shout)
-	}
+			core.ApplyBuffEffects(char, &proto.RaidBuffs{BattleShout: row.state}, &proto.PartyBuffs{}, &proto.IndividualBuffs{})
+			char.ApplyBuildPhaseAuras(core.CharacterBuildPhaseBuffs)
 
-	// The chain the driver installs finds the player's own shout by this tag.
-	if tagged := char.GetAurasWithTag(buffs.BattleShoutCategory); len(tagged) != 1 || tagged[0] != aura {
-		t.Errorf("%d auras carry the Battle Shout tag, want only the external copy", len(tagged))
+			shout := rowAmount(t, row.spellID, dbcenums.A_MOD_ATTACK_POWER)
+			if row.withSet {
+				shout += battleShoutSetBonus(t)
+			}
+			if got := char.GetStats()[stats.AttackPower]; got != shout {
+				t.Errorf("the raid's Battle Shout applied %v attack power, want %v", got, shout)
+			}
+
+			aura := char.GetAura(row.label)
+			if aura == nil {
+				t.Fatalf("no aura is labelled %q; the unit has %v", row.label, auraLabels(char))
+			}
+			if want := (core.ActionID{SpellID: row.spellID, Tag: -1}); aura.ActionID != want {
+				t.Errorf("the external copy is %v, want %v", aura.ActionID, want)
+			}
+			if want := rowDuration(t, row.spellID); aura.Duration != want {
+				t.Errorf("the external copy lasts %v, want %v", aura.Duration, want)
+			}
+
+			category := char.ExclusiveEffectManager.GetExclusiveEffectCategory(buffs.BattleShoutCategory)
+			if !category.SingleAura {
+				t.Error("the Battle Shout category is not single-aura, so a second copy could sit next to it")
+			}
+			if len(category.Effects()) != 1 {
+				t.Errorf("the category holds %d effects, want one", len(category.Effects()))
+			} else if category.Effects()[0].Priority != shout {
+				t.Errorf("the only effect in the category bids %v, want %v", category.Effects()[0].Priority, shout)
+			}
+
+			// The chain the driver installs finds the player's own shout by this tag.
+			if tagged := char.GetAurasWithTag(buffs.BattleShoutCategory); len(tagged) != 1 || tagged[0] != aura {
+				t.Errorf("%d auras carry the Battle Shout tag, want only the external copy", len(tagged))
+			}
+		})
 	}
 }
 
+const (
+	battleShoutTrainerRank = 11551
+	battleShoutBookRank    = 25289
+)
+
 func battleShout(t *testing.T) float64 {
 	t.Helper()
-	return rowAmount(t, 25289, dbcenums.A_MOD_ATTACK_POWER)
+	return rowAmount(t, battleShoutTrainerRank, dbcenums.A_MOD_ATTACK_POWER)
+}
+
+// The trainer rank's copy of the player's own shout, which a warrior that shouts registers.
+func playerBattleShout(char *core.Character) *core.Aura {
+	return buffs.NewSpellDataBattleShoutRankAura(&char.Unit, true, spelldata.MustFind(battleShoutTrainerRank))
 }
 
 // The attack power three pieces of Battlegear of Wrath add to the shout.
@@ -70,31 +104,28 @@ func battleShoutSetBonus(t *testing.T) float64 {
 	return rowAmount(t, 23563, dbcenums.A_ADD_FLAT_MODIFIER)
 }
 
-// A warrior who casts Battle Shout and has the external one ticked: both copies
-// are worth the same attack power, and both are equally long, so the tie goes to
-// whichever the build phase activates last. ExclusiveEffect.Activate only turns a
-// newcomer away when the incumbent's remaining duration is longer than the
-// newcomer's, so the player's copy takes the category and the external one is
-// deactivated - the character sheet shows one shout either way.
+// A warrior's own Battle Shout and the external one are worth the same attack power and are equally
+// long, so the tie goes to whichever the build phase activates last. ExclusiveEffect.Activate only
+// turns a newcomer away when the incumbent's remaining duration is longer than the newcomer's, so the
+// player's copy takes the category and the external one is deactivated.
 func TestPlayerBattleShoutTakesTheCategoryOnATie(t *testing.T) {
 	char := core.NewGeneratedBuffTestCharacter()
 
-	core.ApplyBuffEffects(char,
-		&proto.RaidBuffs{BattleShout: proto.TristateEffect_TristateEffectRegular}, &proto.PartyBuffs{}, &proto.IndividualBuffs{})
+	core.ApplyBuffEffects(char, &proto.RaidBuffs{BattleShout: 1}, &proto.PartyBuffs{}, &proto.IndividualBuffs{})
 
-	player := buffs.NewSpellDataBattleShoutAura(&char.Unit, true, 0)
-	if want := (core.ActionID{SpellID: 25289, Tag: 0}); player.ActionID != want {
+	player := playerBattleShout(char)
+	if want := (core.ActionID{SpellID: battleShoutTrainerRank, Tag: 0}); player.ActionID != want {
 		t.Errorf("the player's copy is %v, want %v", player.ActionID, want)
 	}
-	if player.Label != "Battle Shout (Player)" {
-		t.Errorf("the player's copy is labelled %q, want %q", player.Label, "Battle Shout (Player)")
+	if player.Label != "Battle Shout Rank 6 (Player)" {
+		t.Errorf("the player's copy is labelled %q, want %q", player.Label, "Battle Shout Rank 6 (Player)")
 	}
 	// What a warrior whose UseBattleShout is set does with its own aura.
 	player.BuildPhase = core.CharacterBuildPhaseBuffs
 
 	char.ApplyBuildPhaseAuras(core.CharacterBuildPhaseBuffs)
 
-	external := char.GetAura("Battle Shout (External)")
+	external := char.GetAura("Battle Shout Rank 6 (External)")
 	if !player.IsActive() {
 		t.Error("the player's own shout did not activate next to the external one")
 	}
@@ -109,53 +140,26 @@ func TestPlayerBattleShoutTakesTheCategoryOnATie(t *testing.T) {
 	}
 }
 
-// The improved state says the warrior who shouted for the raid wears three
-// pieces of Battlegear of Wrath, so the external copy is worth the game files'
-// shout plus the set's bonus.
-func TestImprovedRaidBattleShoutAddsTheTierTwoBonus(t *testing.T) {
-	for _, row := range []struct {
-		name string
-		raid *proto.RaidBuffs
-		want float64
-	}{
-		{"with the set", &proto.RaidBuffs{BattleShout: proto.TristateEffect_TristateEffectImproved}, battleShout(t) + battleShoutSetBonus(t)},
-		{"without it", &proto.RaidBuffs{BattleShout: proto.TristateEffect_TristateEffectRegular}, battleShout(t)},
-	} {
-		t.Run(row.name, func(t *testing.T) {
-			char := core.NewGeneratedBuffTestCharacter()
-
-			core.ApplyBuffEffects(char, row.raid, &proto.PartyBuffs{}, &proto.IndividualBuffs{})
-			char.ApplyBuildPhaseAuras(core.CharacterBuildPhaseBuffs)
-
-			if got := char.GetStats()[stats.AttackPower]; got != row.want {
-				t.Errorf("the raid's Battle Shout applied %v attack power, want %v", got, row.want)
-			}
-			if got := char.GetAura("Battle Shout (External)").ExclusiveEffects[0].Priority; got != row.want {
-				t.Errorf("the external copy bids %v, want %v", got, row.want)
-			}
-		})
-	}
-}
-
-// Two copies of the shout that are not worth the same: the stronger one
-// takes the category whichever side it is on, and the character sheet reads it
-// once rather than both added up.
+// Two copies of the shout that are not worth the same: the stronger one takes the category whichever
+// side it is on, and the character sheet reads it once.
 func TestTheStrongerBattleShoutTakesTheCategory(t *testing.T) {
 	for _, row := range []struct {
-		name         string
-		raid         *proto.RaidBuffs
-		playerBonus  float64
-		wantPlayerUp bool
+		name          string
+		raid          *proto.RaidBuffs
+		externalLabel string
+		playerBonus   float64
+		wantPlayerUp  bool
+		wantShout     int32
 	}{
-		{"the player wears the set", &proto.RaidBuffs{BattleShout: proto.TristateEffect_TristateEffectRegular}, buffs.BattleShoutT2Bonus, true},
-		{"the external warrior does", &proto.RaidBuffs{BattleShout: proto.TristateEffect_TristateEffectImproved}, 0, false},
+		{"the player wears the set", &proto.RaidBuffs{BattleShout: 1}, "Battle Shout Rank 6 (External)", buffs.BattleShoutT2Bonus, true, battleShoutTrainerRank},
+		{"the external warrior does", &proto.RaidBuffs{BattleShout: 3}, "Battle Shout Rank 7 (External)", 0, false, battleShoutBookRank},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			char := core.NewGeneratedBuffTestCharacter()
 
 			core.ApplyBuffEffects(char, row.raid, &proto.PartyBuffs{}, &proto.IndividualBuffs{})
 
-			player := buffs.NewSpellDataBattleShoutAura(&char.Unit, true, 0)
+			player := playerBattleShout(char)
 			if row.playerBonus != 0 {
 				buffs.AddGeneratedFlatBonus(player, stats.AttackPower, buffs.BattleShoutValue(0), row.playerBonus)
 			}
@@ -163,39 +167,40 @@ func TestTheStrongerBattleShoutTakesTheCategory(t *testing.T) {
 
 			char.ApplyBuildPhaseAuras(core.CharacterBuildPhaseBuffs)
 
-			external := char.GetAura("Battle Shout (External)")
+			external := char.GetAura(row.externalLabel)
 			if player.IsActive() != row.wantPlayerUp {
 				t.Errorf("the player's copy is active: %v, want %v", player.IsActive(), row.wantPlayerUp)
 			}
 			if external.IsActive() == row.wantPlayerUp {
 				t.Errorf("the external copy is active: %v, want %v", external.IsActive(), !row.wantPlayerUp)
 			}
-			if got, want := char.GetStats()[stats.AttackPower], battleShout(t)+battleShoutSetBonus(t); got != want {
+			stronger := rowAmount(t, row.wantShout, dbcenums.A_MOD_ATTACK_POWER) + battleShoutSetBonus(t)
+			if got, want := char.GetStats()[stats.AttackPower], stronger; got != want {
 				t.Errorf("both copies together applied %v attack power, want the stronger one's %v", got, want)
 			}
 		})
 	}
 }
 
-// Two flat stat rows: Prayer of Fortitude's stamina bids in StatBuff's stamina category and Blood Pact
+// Two flat stat rows: Power Word: Fortitude's stamina bids in StatBuff's stamina category and Blood Pact
 // in BloodPact, so the two sources of stamina add up.
 func TestGeneratedFlatStatBuffsAddUp(t *testing.T) {
 	char := core.NewGeneratedBuffTestCharacter()
 
 	core.ApplyBuffEffects(char,
-		&proto.RaidBuffs{PrayerOfFortitude: true}, &proto.PartyBuffs{BloodPact: true}, &proto.IndividualBuffs{})
+		&proto.RaidBuffs{PowerWordFortitude: true}, &proto.PartyBuffs{BloodPact: true}, &proto.IndividualBuffs{})
 	char.ApplyBuildPhaseAuras(core.CharacterBuildPhaseBuffs)
 
-	fortitudeStamina, pactStamina := rowAmount(t, 21564, dbcenums.A_MOD_STAT), rowAmount(t, 11767, dbcenums.A_MOD_STAT)
+	fortitudeStamina, pactStamina := rowAmount(t, 10938, dbcenums.A_MOD_STAT), rowAmount(t, 11767, dbcenums.A_MOD_STAT)
 	if got := char.GetStats()[stats.Stamina]; got != fortitudeStamina+pactStamina {
-		t.Errorf("Prayer of Fortitude and Blood Pact applied %v stamina, want the game files' %v + %v", got, fortitudeStamina, pactStamina)
+		t.Errorf("Power Word: Fortitude and Blood Pact applied %v stamina, want the game files' %v + %v", got, fortitudeStamina, pactStamina)
 	}
 
-	fortitude := char.GetAura("Prayer of Fortitude (External)")
+	fortitude := char.GetAura("Power Word: Fortitude (External)")
 	if fortitude == nil {
-		t.Fatalf("no aura is labelled %q; the unit has %v", "Prayer of Fortitude (External)", auraLabels(char))
+		t.Fatalf("no aura is labelled %q; the unit has %v", "Power Word: Fortitude (External)", auraLabels(char))
 	}
-	if want := (core.ActionID{SpellID: 21564, Tag: -1}); fortitude.ActionID != want {
+	if want := (core.ActionID{SpellID: 10938, Tag: -1}); fortitude.ActionID != want {
 		t.Errorf("the external copy is %v, want %v", fortitude.ActionID, want)
 	}
 }
@@ -229,7 +234,7 @@ func TestGeneratedGreaterBlessingOfKingsMultipliesEveryStat(t *testing.T) {
 }
 
 // Two sources of shadow resistance compete for the school, so the stronger one
-// holds it alone, while everything else Gift of the Wild grants is applied outright.
+// holds it alone, while everything else Mark of the Wild grants is applied outright.
 func TestGeneratedResistancesCompeteAcrossBuffs(t *testing.T) {
 	measure := func(raid *proto.RaidBuffs) (*core.Character, stats.Stats) {
 		char := core.NewGeneratedBuffTestCharacter()
@@ -237,30 +242,30 @@ func TestGeneratedResistancesCompeteAcrossBuffs(t *testing.T) {
 		char.ApplyBuildPhaseAuras(core.CharacterBuildPhaseBuffs)
 		return char, char.GetStats()
 	}
-	_, giftOnly := measure(&proto.RaidBuffs{GiftOfTheWild: true})
-	_, prayerOnly := measure(&proto.RaidBuffs{PrayerOfShadowProtection: true})
-	char, both := measure(&proto.RaidBuffs{GiftOfTheWild: true, PrayerOfShadowProtection: true})
+	_, markOnly := measure(&proto.RaidBuffs{MarkOfTheWild: true})
+	_, protectionOnly := measure(&proto.RaidBuffs{ShadowProtection: true})
+	char, both := measure(&proto.RaidBuffs{MarkOfTheWild: true, ShadowProtection: true})
 
 	for _, stat := range []stats.Stat{stats.ShadowResistance, stats.FrostResistance, stats.ArmorNoMods, stats.Stamina} {
-		if giftOnly[stat] <= 0 {
-			t.Fatalf("Gift of the Wild alone applied %v %s, want some", giftOnly[stat], stat.StatName())
+		if markOnly[stat] <= 0 {
+			t.Fatalf("Mark of the Wild alone applied %v %s, want some", markOnly[stat], stat.StatName())
 		}
 	}
-	if prayerOnly[stats.ShadowResistance] <= 0 {
-		t.Fatalf("Prayer of Shadow Protection alone applied %v shadow resistance, want some", prayerOnly[stats.ShadowResistance])
+	if protectionOnly[stats.ShadowResistance] <= 0 {
+		t.Fatalf("Shadow Protection alone applied %v shadow resistance, want some", protectionOnly[stats.ShadowResistance])
 	}
-	if got, sum := both[stats.ShadowResistance], giftOnly[stats.ShadowResistance]+prayerOnly[stats.ShadowResistance]; got >= sum {
+	if got, sum := both[stats.ShadowResistance], markOnly[stats.ShadowResistance]+protectionOnly[stats.ShadowResistance]; got >= sum {
 		t.Errorf("shadow resistance is %v, want less than both added up, %v", got, sum)
 	}
-	if got, want := both[stats.ShadowResistance], max(giftOnly[stats.ShadowResistance], prayerOnly[stats.ShadowResistance]); got != want {
+	if got, want := both[stats.ShadowResistance], max(markOnly[stats.ShadowResistance], protectionOnly[stats.ShadowResistance]); got != want {
 		t.Errorf("shadow resistance is %v, want only the stronger of the two, %v", got, want)
 	}
 	for _, stat := range []stats.Stat{stats.FrostResistance, stats.ArmorNoMods, stats.Stamina} {
-		if got, want := both[stat], giftOnly[stat]; got != want {
-			t.Errorf("%s is %v, want Gift of the Wild's %v", stat.StatName(), got, want)
+		if got, want := both[stat], markOnly[stat]; got != want {
+			t.Errorf("%s is %v, want Mark of the Wild's %v", stat.StatName(), got, want)
 		}
 	}
-	for _, label := range []string{"Gift of the Wild (External)", "Prayer of Shadow Protection (External)"} {
+	for _, label := range []string{"Mark of the Wild (External)", "Shadow Protection (External)"} {
 		if aura := char.GetAura(label); aura == nil || !aura.IsActive() {
 			t.Errorf("%s is not active, want both buffs up with only the shadow resistance held", label)
 		}
@@ -273,9 +278,8 @@ func TestGeneratedResistancesCompeteAcrossBuffs(t *testing.T) {
 	}
 }
 
-// A paladin aura holds its own slot and joins the shared one that stops a
-// paladin from having two of them up. Only the player's own copy joins it: the
-// external copy has to be able to sit next to the one the paladin casts.
+// A paladin aura holds its own slot and joins the shared one that stops a paladin from having two of
+// them up. Only the player's own copy joins it.
 func TestGeneratedPaladinAuraJoinsTheSharedCategoryOnThePlayerCopyOnly(t *testing.T) {
 	char := core.NewGeneratedBuffTestCharacter()
 
@@ -300,9 +304,8 @@ func TestGeneratedPaladinAuraJoinsTheSharedCategoryOnThePlayerCopyOnly(t *testin
 		t.Error("the aura's own category is not single-aura, so a second copy could sit next to it")
 	}
 
-	// Both copies bid the same armor and both are permanent, so the paladin's own
-	// cast takes the slot by activating after the external one, and the armor on
-	// the character sheet does not move.
+	// Both copies bid the same armor and both are permanent, so the paladin's own cast takes the slot
+	// by activating after the external one.
 	external := char.GetAura("Devotion Aura (External)")
 	if !player.IsActive() {
 		t.Error("the paladin's own aura did not activate next to the external one")
@@ -359,20 +362,19 @@ func TestGeneratedManaSpringTotemTakesTheTalentedValue(t *testing.T) {
 	}
 }
 
-// The two rows whose stats the manifest names. Leader of the Pack is worth its
-// game files' amount on melee and ranged crit and Moonkin Aura on spell crit.
-// Neither touches RangedCritPercent, which the sim adds on top of the physical
-// one, so a ranged attack gains Leader of the Pack's amount once.
-func TestGeneratedCritAurasApplyToTheirKindOfCrit(t *testing.T) {
+// Leader of the Pack and Moonkin Aura are each worth their game files' amount on physical and spell
+// crit. Neither touches RangedCritPercent, which the sim adds on top of the physical one, so a ranged
+// attack gains the amount once.
+func TestGeneratedCritAurasApplyToAllCrit(t *testing.T) {
+	both := max(leaderOfThePack(t), moonkinAura(t))
 	for _, row := range []struct {
-		name     string
-		raid     *proto.RaidBuffs
-		physical float64
-		spell    float64
+		name string
+		raid *proto.RaidBuffs
+		crit float64
 	}{
-		{"Leader of the Pack", &proto.RaidBuffs{LeaderOfThePack: true}, leaderOfThePack(t), 0},
-		{"Moonkin Aura", &proto.RaidBuffs{MoonkinAura: true}, 0, moonkinAura(t)},
-		{"both", &proto.RaidBuffs{LeaderOfThePack: true, MoonkinAura: true}, leaderOfThePack(t), moonkinAura(t)},
+		{"Leader of the Pack", &proto.RaidBuffs{LeaderOfThePack: true}, leaderOfThePack(t)},
+		{"Moonkin Aura", &proto.RaidBuffs{MoonkinAura: true}, moonkinAura(t)},
+		{"both", &proto.RaidBuffs{LeaderOfThePack: true, MoonkinAura: true}, both},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			char := core.NewGeneratedBuffTestCharacter()
@@ -380,11 +382,11 @@ func TestGeneratedCritAurasApplyToTheirKindOfCrit(t *testing.T) {
 			core.ApplyBuffEffects(char, row.raid, &proto.PartyBuffs{}, &proto.IndividualBuffs{})
 			char.ApplyBuildPhaseAuras(core.CharacterBuildPhaseBuffs)
 
-			if got := char.GetStats()[stats.PhysicalCritPercent]; got != row.physical {
-				t.Errorf("%s applied %v physical crit, want the game files' %v", row.name, got, row.physical)
+			if got := char.GetStats()[stats.PhysicalCritPercent]; got != row.crit {
+				t.Errorf("%s applied %v physical crit, want the game files' %v", row.name, got, row.crit)
 			}
-			if got := char.GetStats()[stats.SpellCritPercent]; got != row.spell {
-				t.Errorf("%s applied %v spell crit, want the game files' %v", row.name, got, row.spell)
+			if got := char.GetStats()[stats.SpellCritPercent]; got != row.crit {
+				t.Errorf("%s applied %v spell crit, want the game files' %v", row.name, got, row.crit)
 			}
 			if got := char.GetStats()[stats.RangedCritPercent]; got != 0 {
 				t.Errorf("%s applied %v on top of the physical crit a ranged attack already reads", row.name, got)
@@ -395,31 +397,32 @@ func TestGeneratedCritAurasApplyToTheirKindOfCrit(t *testing.T) {
 
 func leaderOfThePack(t *testing.T) float64 {
 	t.Helper()
-	return rowAmount(t, 24932, dbcenums.A_MOD_WEAPON_CRIT_PERCENT)
+	return rowAmount(t, 24932, dbcenums.A_MOD_CRIT_PCT)
 }
 
 func moonkinAura(t *testing.T) float64 {
 	t.Helper()
-	return rowAmount(t, 24907, dbcenums.A_MOD_SPELL_CRIT_CHANCE)
+	return rowAmount(t, 24907, dbcenums.A_MOD_CRIT_PCT)
 }
 
-// Each aura holds its own single-aura category, so a raid with both ticked has
-// both active.
-func TestGeneratedCritAurasHoldSeparateCategories(t *testing.T) {
+// Both auras join one single-aura category, so a raid with both ticked has one
+// of them active.
+func TestGeneratedCritAurasShareOneCategory(t *testing.T) {
 	char := core.NewGeneratedBuffTestCharacter()
 
 	core.ApplyBuffEffects(char, &proto.RaidBuffs{LeaderOfThePack: true, MoonkinAura: true},
 		&proto.PartyBuffs{}, &proto.IndividualBuffs{})
 	char.ApplyBuildPhaseAuras(core.CharacterBuildPhaseBuffs)
 
-	for _, category := range []string{buffs.LeaderOfThePackCategory, buffs.MoonkinAuraCategory} {
-		effects := char.ExclusiveEffectManager.GetExclusiveEffectCategory(category)
-		if !effects.SingleAura {
-			t.Errorf("the %s category is not single-aura, so two copies could sit on the character", category)
-		}
-		if active := effects.GetActiveEffect(); active == nil {
-			t.Errorf("nothing holds the %s category, want the raid's copy", category)
-		}
+	effects := char.ExclusiveEffectManager.GetExclusiveEffectCategory(buffs.LeaderOfThePackCategory)
+	if !effects.SingleAura {
+		t.Error("the crit category is not single-aura, so both auras could count")
+	}
+	if got := len(effects.Effects()); got != 2 {
+		t.Errorf("the crit category holds %d effects, want both auras", got)
+	}
+	if active := effects.GetActiveEffect(); active == nil {
+		t.Error("nothing holds the crit category, want one of the raid's auras")
 	}
 }
 
@@ -475,53 +478,50 @@ func measureGeneratedBuffStats(char *core.Character) {
 	char.SetStats(char.SortAndApplyStatDependencies(char.GetStats()).FloorGameStats())
 }
 
-// Grace of Air stands for the fight, and as of 1.60.1.70425 stacks with
-// Windfury Totem: under both, the party still gets its agility.
+// Grace of Air stands for the fight. Totem stacking in EV-0102.
 func TestGeneratedGraceOfAirStacksWithWindfuryTotem(t *testing.T) {
 	standing := core.NewGeneratedBuffTestCharacter()
 	core.ApplyBuffEffects(standing,
-		&proto.RaidBuffs{GraceOfAirTotem: true}, &proto.PartyBuffs{}, &proto.IndividualBuffs{})
+		&proto.RaidBuffs{GraceOfAirTotem: 1}, &proto.PartyBuffs{}, &proto.IndividualBuffs{})
 	standing.ApplyBuildPhaseAuras(core.CharacterBuildPhaseBuffs)
 
 	if got, want := standing.GetStats()[stats.Agility], graceOfAirTotemAgility(t); got != want {
 		t.Errorf("the totem applied %v agility, want the game files' %v", got, want)
 	}
-	aura := standing.GetAura("Grace of Air Totem (External)")
+	aura := standing.GetAura("Grace of Air Totem Rank 2 (External)")
 	if aura == nil {
-		t.Fatalf("no aura is labelled %q; the unit has %v", "Grace of Air Totem (External)", auraLabels(standing))
+		t.Fatalf("no aura is labelled %q; the unit has %v", "Grace of Air Totem Rank 2 (External)", auraLabels(standing))
 	}
 	if aura.Duration != core.NeverExpires {
 		t.Errorf("the totem's aura lasts %v, want it to stand for the fight", aura.Duration)
 	}
 
-	sim := setupFakeSimWithBuffs(&proto.RaidBuffs{GraceOfAirTotem: true},
+	sim := setupFakeSimWithBuffs(&proto.RaidBuffs{GraceOfAirTotem: 1},
 		&proto.PartyBuffs{}, &proto.IndividualBuffs{})
-	permanent := sim.Raid.Parties[0].Players[0].GetCharacter().GetAura("Grace of Air Totem (External)")
+	permanent := sim.Raid.Parties[0].Players[0].GetCharacter().GetAura("Grace of Air Totem Rank 2 (External)")
 	if !permanent.IsActive() {
 		t.Error("the totem is down at the pull, want it up for the fight")
 	}
 
 	underWindfury := core.NewGeneratedBuffTestCharacter()
-	core.ApplyBuffEffects(underWindfury, &proto.RaidBuffs{GraceOfAirTotem: true, WindfuryTotem: true},
+	core.ApplyBuffEffects(underWindfury, &proto.RaidBuffs{GraceOfAirTotem: 1, WindfuryTotem: true},
 		&proto.PartyBuffs{}, &proto.IndividualBuffs{})
 	underWindfury.ApplyBuildPhaseAuras(core.CharacterBuildPhaseBuffs)
 
 	if got, want := underWindfury.GetStats()[stats.Agility], graceOfAirTotemAgility(t); got != want {
 		t.Errorf("under Windfury Totem the totem applied %v agility, want the game files' %v", got, want)
 	}
-	if underWindfury.GetAura("Grace of Air Totem (External)") == nil {
-		t.Errorf("under Windfury Totem no aura is labelled %q; the unit has %v", "Grace of Air Totem (External)", auraLabels(underWindfury))
+	if underWindfury.GetAura("Grace of Air Totem Rank 2 (External)") == nil {
+		t.Errorf("under Windfury Totem no aura is labelled %q; the unit has %v", "Grace of Air Totem Rank 2 (External)", auraLabels(underWindfury))
 	}
 }
 
 func graceOfAirTotemAgility(t *testing.T) float64 {
 	t.Helper()
-	return rowAmount(t, 25360, dbcenums.A_MOD_STAT)
+	return rowAmount(t, 10626, dbcenums.A_MOD_STAT)
 }
 
-// Each staff in the party is worth its own copy of the aura's amounts: MP5 per
-// druid staff, spell crit per mage one, healing per priest one and spell damage
-// plus healing per warlock one.
+// Each staff in the party is worth its own copy of the aura's amounts.
 func TestGeneratedAtieshStavesCountTheStaves(t *testing.T) {
 	char := core.NewGeneratedBuffTestCharacter()
 
@@ -588,12 +588,12 @@ func darkspearRaid(db *proto.SimDatabase) *proto.Raid {
 	}
 }
 
-// The Darkspear row as a browser request carries it: the UI database's item, cut down to the
-// fields the sim reads.
-func darkspearRequestItem(t *testing.T) *proto.SimItem {
+// An item as a browser request carries it: the UI database's item, cut down to the fields the sim
+// reads.
+func requestItem(t *testing.T, itemID int32) *proto.SimItem {
 	t.Helper()
 	for _, item := range database.Load().Items {
-		if item.Id != darkspearItemID {
+		if item.Id != itemID {
 			continue
 		}
 		data, err := protojson.Marshal(item)
@@ -606,7 +606,7 @@ func darkspearRequestItem(t *testing.T) *proto.SimItem {
 		}
 		return simItem
 	}
-	t.Fatalf("the database has no item %d", darkspearItemID)
+	t.Fatalf("the database has no item %d", itemID)
 	return nil
 }
 
@@ -628,7 +628,7 @@ func TestPartyDarkspearNamesTheItemTheRequestMustCarry(t *testing.T) {
 
 // A request that carries the Darkspear item computes stats with the party's Darkspear on.
 func TestPartyDarkspearReadsTheItemTheRequestCarries(t *testing.T) {
-	item := darkspearRequestItem(t)
+	item := requestItem(t, darkspearItemID)
 	restore := core.KeepOnlyItems(nil)
 	defer restore()
 
@@ -646,330 +646,205 @@ func TestPartyDarkspearReadsTheItemTheRequestCarries(t *testing.T) {
 	t.Errorf("the character carries no aura of spell %d, want the party's Darkspear", darkspear.GetSpellId())
 }
 
-// The windfury proc grants the attack power the game files state for as long as
-// the aura lasts; the totem aura around it holds the category and the trigger.
-func TestGeneratedWindfuryTotemProcAppliesItsAttackPower(t *testing.T) {
+// The totem aura bids the attack power the Windfury hit adds for the category.
+func TestGeneratedWindfuryTotemBidsTheAttackPowerItsStrikeAdds(t *testing.T) {
 	sim := setupFakeSimWithBuffs(&proto.RaidBuffs{WindfuryTotem: true}, &proto.PartyBuffs{}, &proto.IndividualBuffs{})
 	char := sim.Raid.Parties[0].Players[0].GetCharacter()
 
-	proc := char.GetAura("Windfury Totem (External)")
-	if proc == nil {
-		t.Fatalf("no aura is labelled %q; the unit has %v", "Windfury Totem (External)", auraLabels(char))
-	}
-	if want := rowDuration(t, 10610); proc.Duration != want {
-		t.Errorf("the proc buff lasts %v, want the game files' %v", proc.Duration, want)
-	}
-
-	before := char.GetStats()[stats.AttackPower]
-	proc.Activate(sim)
-	if got, want := char.GetStats()[stats.AttackPower]-before, windfuryTotem(t); got != want {
-		t.Errorf("the proc applied %v attack power, want the game files' %v", got, want)
-	}
-	proc.Deactivate(sim)
-	if got := char.GetStats()[stats.AttackPower]; got != before {
-		t.Errorf("the proc left %v attack power behind when it expired", got-before)
-	}
-
-	totem := char.GetAura("Windfury Totem")
-	if totem == nil {
+	if char.GetAura("Windfury Totem") == nil {
 		t.Fatalf("no aura is labelled %q; the unit has %v", "Windfury Totem", auraLabels(char))
 	}
 	category := char.ExclusiveEffectManager.GetExclusiveEffectCategory(buffs.WindfuryTotemCategory)
-	if bid := windfuryTotem(t); len(category.Effects()) != 1 || category.Effects()[0].Priority != bid {
-		t.Errorf("the category holds %d effects, first bid %v; want one bidding %v",
-			len(category.Effects()), category.Effects()[0].Priority, bid)
+	if len(category.Effects()) != 1 {
+		t.Fatalf("the category holds %d effects, want the totem's one", len(category.Effects()))
 	}
-	if char.GetAura("Windfury Totem Trigger") == nil {
-		t.Error("the driver registered no proc trigger for the totem")
+	if got, want := category.Effects()[0].Priority, windfuryTotemAttackPower(t); got != want {
+		t.Errorf("the totem bids %v, want the raid aura's %v attack power", got, want)
+	}
+
+	trigger := char.GetAura("Windfury Totem Trigger")
+	if trigger == nil {
+		t.Fatal("the driver registered no proc trigger for the totem")
+	}
+	if want := spelldata.MustFind(10612).ICD(); trigger.Icd == nil || trigger.Icd.Duration != want {
+		t.Errorf("the trigger's cooldown is %v, want the raid aura's %v", trigger.Icd, want)
+	}
+	strike := char.GetSpell(core.ActionID{SpellID: 10610})
+	if strike == nil {
+		t.Fatal("the totem registered no Windfury hit")
+	}
+	if strike.ProcMask != core.ProcMaskMeleeMHSpecial {
+		t.Errorf("the Windfury hit's proc mask is %v, want a main-hand special's", strike.ProcMask)
+	}
+	if char.GetAura("Windfury Totem (External)") != nil {
+		t.Error("the totem registered an attack power aura, want the attack power on the Windfury hit alone")
 	}
 }
 
-func windfuryTotem(t *testing.T) float64 {
+// The attack power the Windfury hit adds, the raid aura's dummy effect.
+func windfuryTotemAttackPower(t *testing.T) float64 {
 	t.Helper()
-	return rowAmount(t, 10610, dbcenums.A_MOD_ATTACK_POWER)
+	return rowAmount(t, 10612, dbcenums.A_DUMMY)
 }
 
-// The proc holds the game files' charges and each landed auto attack, in either
-// hand, spends one. A melee special or a missed swing spends none, and a proc no
-// auto lands on keeps its attack power for its whole duration.
-func TestGeneratedWindfuryTotemProcSpendsItsChargesOnAutoAttacks(t *testing.T) {
-	sim := setupFakeSimWithBuffs(&proto.RaidBuffs{WindfuryTotem: true}, &proto.PartyBuffs{}, &proto.IndividualBuffs{})
-	char := sim.Raid.Parties[0].Players[0].GetCharacter()
-	proc := char.GetAura("Windfury Totem (External)")
-	if proc == nil {
-		t.Fatalf("no aura is labelled %q; the unit has %v", "Windfury Totem (External)", auraLabels(char))
+// The pet owner's sim under Windfury Totem with every auto attack stopped, the
+// owner's totem trigger up and the Windfury hit it casts.
+func windfuryTotemSim(t *testing.T) (*core.Simulation, *petOwner, *core.Unit, *core.Aura, *core.Spell) {
+	t.Helper()
+	sim, owner := setupPetOwnerSim(&proto.RaidBuffs{WindfuryTotem: true}, &proto.PartyBuffs{})
+	for _, unit := range slices.Concat(sim.Raid.AllUnits, sim.Encounter.AllTargetUnits) {
+		unit.AutoAttacks.CancelAutoSwing(sim)
 	}
-
-	mhAuto := &core.Spell{ProcMask: core.ProcMaskMeleeMHAuto}
-	ohAuto := &core.Spell{ProcMask: core.ProcMaskMeleeOHAuto}
-	special := &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial}
-	landed := &core.SpellResult{Target: &char.Unit, Outcome: core.OutcomeHit, Damage: 100}
-	missed := &core.SpellResult{Target: &char.Unit, Outcome: core.OutcomeMiss}
-	swing := func(spell *core.Spell, result *core.SpellResult) {
-		proc.OnSpellHitDealt(proc, sim, spell, result)
+	trigger := owner.GetAura("Windfury Totem Trigger")
+	strike := owner.GetSpell(core.ActionID{SpellID: 10610})
+	if trigger == nil || strike == nil || !trigger.IsActive() {
+		t.Fatalf("the trigger is %v and the Windfury hit %v, want both registered and the trigger up", trigger, strike)
 	}
-
-	charges := proc.MaxStacks
-	if charges < 2 {
-		t.Fatalf("the proc holds %d charges, want at least 2 to spend one in each hand", charges)
-	}
-	fullCharges := func() {
-		proc.Activate(sim)
-		proc.SetStacks(sim, charges)
-	}
-
-	before := char.GetStats()[stats.AttackPower]
-	fullCharges()
-
-	swing(special, landed)
-	swing(mhAuto, missed)
-	if got := proc.GetStacks(); got != charges {
-		t.Errorf("a special and a missed auto left %d charges, want all %d still there", got, charges)
-	}
-
-	swing(mhAuto, landed)
-	if !proc.IsActive() || proc.GetStacks() != charges-1 {
-		t.Fatalf("one landed auto left the proc active %v with %d charges, want it up with %d",
-			proc.IsActive(), proc.GetStacks(), charges-1)
-	}
-	if got, want := char.GetStats()[stats.AttackPower]-before, windfuryTotem(t); got != want {
-		t.Errorf("the proc holds %v attack power with a charge spent, want the game files' %v", got, want)
-	}
-
-	for range charges - 2 {
-		swing(mhAuto, landed)
-	}
-	swing(ohAuto, landed)
-	if proc.IsActive() {
-		t.Error("the proc is still up after its last landed auto, an off-hand one, want the charges spent")
-	}
-	if got := char.GetStats()[stats.AttackPower]; got != before {
-		t.Errorf("the spent proc left %v attack power behind", got-before)
-	}
-
-	fullCharges()
-	start := sim.CurrentTime
-	swing(special, landed)
-	if !proc.IsActive() || proc.RemainingDuration(sim) != proc.Duration {
-		t.Fatalf("a proc no auto landed on is active %v with %v left, want the full %v",
-			proc.IsActive(), proc.RemainingDuration(sim), proc.Duration)
-	}
-	sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{
-		DoAt:     start + proc.Duration*2,
-		OnAction: func(*core.Simulation) {},
-	}))
-	for proc.IsActive() && sim.CurrentTime < start+proc.Duration*2 {
-		sim.Step()
-	}
-	if proc.IsActive() || proc.GetStacks() != 0 {
-		t.Errorf("the lingering proc is active %v with %d charges at %v, want it gone after its %v",
-			proc.IsActive(), proc.GetStacks(), sim.CurrentTime-start, proc.Duration)
-	}
+	return sim, owner, sim.Encounter.AllTargetUnits[0], trigger, strike
 }
 
-// Windfury Totem's proc is the party aura 10612: a main-hand hit that deals
-// damage can fire it, auto or special, and no other hit can, a proc's hit
-// included. It rolls off the hit's cast result, so the proc starts with every
-// charge whichever main-hand hit fired it.
-func TestGeneratedWindfuryTotemProcsOffMainHandHitsWithEveryCharge(t *testing.T) {
-	setup := func(t *testing.T) (*core.Simulation, *core.Unit, *core.Aura, *[]int32) {
-		t.Helper()
-
-		sim := setupFakeSimWithBuffs(&proto.RaidBuffs{WindfuryTotem: true}, &proto.PartyBuffs{}, &proto.IndividualBuffs{})
-		char := sim.Raid.Parties[0].Players[0].GetCharacter()
-		trigger := char.GetAura("Windfury Totem Trigger")
-		proc := char.GetAura("Windfury Totem (External)")
-		if trigger == nil || proc == nil {
-			t.Fatalf("trigger %v, proc %v; want both registered", trigger, proc)
-		}
-		if !trigger.IsActive() {
-			t.Fatal("the totem's trigger is not up at the pull")
-		}
-
-		var started []int32
-		proc.ApplyOnStacksChange(func(_ *core.Aura, _ *core.Simulation, oldStacks int32, newStacks int32) {
-			if oldStacks == 0 {
-				started = append(started, newStacks)
-			}
-		})
-		return sim, sim.Encounter.AllTargetUnits[0], trigger, &started
-	}
-
-	// Offers the trigger up to 200 landed hits of one kind and answers whether any of them procced.
-	offer := func(sim *core.Simulation, target *core.Unit, trigger *core.Aura, started *[]int32, spell *core.Spell, damage float64) bool {
-		for i := 0; i < 200 && len(*started) == 0; i++ {
-			trigger.OnCastResult(trigger, sim, spell, &core.SpellResult{Target: target, Outcome: core.OutcomeHit, Damage: damage})
-		}
-		return len(*started) > 0
-	}
-
+// Windfury Totem's proc is the raid aura's. Each proc casts the Windfury hit, and the cooldown lets
+// hits in one instant fire it once.
+func TestGeneratedWindfuryTotemProcsOffMainHandHits(t *testing.T) {
 	for _, row := range []struct {
-		name  string
-		spell *core.Spell
+		name    string
+		spell   *core.Spell
+		outcome core.HitOutcome
+		damage  float64
+		procs   bool
 	}{
-		{"a main-hand auto", &core.Spell{ProcMask: core.ProcMaskMeleeMHAuto}},
-		{"a main-hand special", &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial}},
+		{"a main-hand auto", &core.Spell{ProcMask: core.ProcMaskMeleeMHAuto, DefenseType: core.DefenseTypeMelee}, core.OutcomeHit, 100, true},
+		{"a main-hand special", &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial, DefenseType: core.DefenseTypeMelee}, core.OutcomeHit, 100, true},
+		{"a main-hand special landing no damage", &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial, DefenseType: core.DefenseTypeMelee}, core.OutcomeHit, 0, true},
+		{"a main-hand special with no defense type", &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial}, core.OutcomeHit, 100, false},
+		{"a missed main-hand auto", &core.Spell{ProcMask: core.ProcMaskMeleeMHAuto, DefenseType: core.DefenseTypeMelee}, core.OutcomeMiss, 0, false},
+		{"an off-hand auto", &core.Spell{ProcMask: core.ProcMaskMeleeOHAuto, DefenseType: core.DefenseTypeMelee}, core.OutcomeHit, 100, false},
+		{"an off-hand special a rotation casts", &core.Spell{ProcMask: core.ProcMaskMeleeOHSpecial, DefenseType: core.DefenseTypeMelee, Flags: core.SpellFlagAPL}, core.OutcomeHit, 100, true},
+		{"another spell's off-hand strike", &core.Spell{ProcMask: core.ProcMaskMeleeOHSpecial, DefenseType: core.DefenseTypeMelee, Flags: core.SpellFlagPassiveSpell}, core.OutcomeHit, 100, false},
+		{"a ranged auto", &core.Spell{ProcMask: core.ProcMaskRangedAuto}, core.OutcomeHit, 100, false},
+		{"a ranged special", &core.Spell{ProcMask: core.ProcMaskRangedSpecial}, core.OutcomeHit, 100, false},
+		{"a spell", &core.Spell{ProcMask: core.ProcMaskSpellDamage}, core.OutcomeHit, 100, false},
+		{"a main-hand proc's hit", &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial, DefenseType: core.DefenseTypeMelee, Flags: core.SpellFlagProc}, core.OutcomeHit, 100, false},
 	} {
 		t.Run(row.name, func(t *testing.T) {
-			sim, target, trigger, started := setup(t)
-			charges := trigger.Unit.GetAura("Windfury Totem (External)").MaxStacks
-			if !offer(sim, target, trigger, started, row.spell, 100) {
-				t.Fatal("200 landed hits never procced the totem")
+			sim, _, target, trigger, strike := windfuryTotemSim(t)
+			for range 200 {
+				trigger.OnCastResult(trigger, sim, row.spell, &core.SpellResult{Target: target, Outcome: row.outcome, Damage: row.damage})
 			}
-			if got := (*started)[0]; got != charges {
-				t.Errorf("%s procced it with %d of its %d charges, want all of them", row.name, got, charges)
+			stepTo(t, sim, sim.CurrentTime+1)
+			want := int32(0)
+			if row.procs {
+				want = 1
 			}
-		})
-	}
-
-	for _, row := range []struct {
-		name   string
-		spell  *core.Spell
-		damage float64
-	}{
-		{"an off-hand auto", &core.Spell{ProcMask: core.ProcMaskMeleeOHAuto}, 100},
-		{"an off-hand special", &core.Spell{ProcMask: core.ProcMaskMeleeOHSpecial}, 100},
-		{"a ranged auto", &core.Spell{ProcMask: core.ProcMaskRangedAuto}, 100},
-		{"a ranged special", &core.Spell{ProcMask: core.ProcMaskRangedSpecial}, 100},
-		{"a spell", &core.Spell{ProcMask: core.ProcMaskSpellDamage}, 100},
-		{"a main-hand special that deals no damage", &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial}, 0},
-		{"a main-hand proc's hit", &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial, Flags: core.SpellFlagProc}, 100},
-	} {
-		t.Run(row.name+" never procs it", func(t *testing.T) {
-			sim, target, trigger, started := setup(t)
-			if offer(sim, target, trigger, started, row.spell, row.damage) {
-				t.Errorf("%s procced the totem", row.name)
+			if got := strike.SpellMetrics[target.UnitIndex].Casts; got != want {
+				t.Errorf("200 hits of %s in one instant cast %d Windfury hits, want %d", row.name, got, want)
 			}
 		})
 	}
-
-	t.Run("the trigger waits the party aura's cooldown between procs", func(t *testing.T) {
-		_, _, trigger, _ := setup(t)
-		if want := spelldata.MustFind(10612).ICD(); trigger.Icd == nil || trigger.Icd.Duration != want {
-			t.Errorf("the trigger's cooldown is %v, want the game files' %v", trigger.Icd, want)
-		}
-	})
 }
 
-// Windfury Totem's proc puts every charge up at the hit's cast result. The hit
-// that fired it is dealt first and spends a charge if it is an auto; the extra
-// attack swings after it, in the same instant, and spends the next if it lands.
-// A special spends none, so its extra attack and the auto after it spend them.
-func TestGeneratedWindfuryTotemSpendsItsChargesOnTheHitThenTheExtraAttack(t *testing.T) {
-	setup := func(t *testing.T) (*core.Simulation, *core.Unit, *core.Aura, *core.Aura, *core.Spell, *[]int32) {
-		t.Helper()
-		sim, owner := setupPetOwnerSim(&proto.RaidBuffs{WindfuryTotem: true}, &proto.PartyBuffs{})
-		for _, unit := range slices.Concat(sim.Raid.AllUnits, sim.Encounter.AllTargetUnits) {
-			unit.AutoAttacks.CancelAutoSwing(sim)
+// A proc casts one Windfury hit once the hit that fired it has been dealt, in the same instant. The
+// Windfury hit would roll the totem itself, but it lands inside the cooldown its proc has just
+// started, so a proc never brings a second Windfury hit.
+func TestGeneratedWindfuryTotemProcCastsOneStrike(t *testing.T) {
+	sim, owner, target, trigger, strike := windfuryTotemSim(t)
+	weapon := *owner.AutoAttacks.MH()
+	weapon.BaseDamageMax = weapon.BaseDamageMin
+	owner.AutoAttacks.SetMH(weapon)
+	mhAuto := owner.AutoAttacks.MHAuto()
+	casts := func() int32 { return strike.SpellMetrics[target.UnitIndex].Casts }
+
+	procs := 0
+	for i := 0; i < 2000 && procs < 100; i++ {
+		trigger.Icd.Reset()
+		before := casts()
+		mhAuto.Cast(sim, target)
+		if trigger.Icd.IsReady(sim) {
+			continue
 		}
-		trigger := owner.GetAura("Windfury Totem Trigger")
-		proc := owner.GetAura("Windfury Totem (External)")
-		if trigger == nil || proc == nil || !trigger.IsActive() {
-			t.Fatalf("the trigger is %v and proc %v, want both registered and the trigger up", trigger, proc)
+		procs++
+		if casts() != before {
+			t.Fatal("the Windfury hit was cast before the auto that procced it was dealt")
 		}
-		if proc.MaxStacks < 2 {
-			t.Fatalf("the proc holds %d charges, want at least 2", proc.MaxStacks)
+		stepTo(t, sim, sim.CurrentTime+1)
+		if got := casts() - before; got != 1 {
+			t.Fatalf("a proc cast %d Windfury hits in its auto's instant, want 1", got)
 		}
-		extraAttack := owner.GetSpell(owner.AutoAttacks.MHAuto().ActionID.WithTag(proc.ActionID.SpellID))
-		if extraAttack == nil {
-			t.Fatal("no extra attack is registered under the totem's tag")
-		}
-		var changes []int32
-		proc.ApplyOnStacksChange(func(_ *core.Aura, _ *core.Simulation, oldStacks int32, newStacks int32) {
-			if newStacks != oldStacks {
-				changes = append(changes, newStacks)
-			}
-		})
-		return sim, sim.Encounter.AllTargetUnits[0], trigger, proc, extraAttack, &changes
 	}
-	casts := func(spell *core.Spell, target *core.Unit) int32 {
-		return spell.SpellMetrics[target.UnitIndex].Casts
+	if procs == 0 {
+		t.Fatal("2000 main-hand autos never procced the totem")
 	}
-	landed := func(spell *core.Spell, target *core.Unit) int32 {
+	if got := strike.SpellMetrics[target.UnitIndex].Glances; got != 0 {
+		t.Errorf("%d of the Windfury hits glanced, want none", got)
+	}
+
+	// The weapon deals the same damage every swing and both hits face the same
+	// armor, so a Windfury hit's plain hit is an auto's plain hit scaled by the
+	// weapon damage the extra attack power adds.
+	plainHit := func(spell *core.Spell) float64 {
 		m := spell.SpellMetrics[target.UnitIndex]
-		return m.Casts - m.Misses - m.Dodges - m.Parries
+		if m.Hits == m.Blocks {
+			t.Fatalf("%v landed no plain hit", spell.ActionID)
+		}
+		return (m.TotalDamage - m.TotalCritDamage - m.TotalBlockedCritDamage - m.TotalGlanceDamage - m.TotalBlockDamage) /
+			float64(m.Hits-m.Blocks)
 	}
-	// Steps the sim until the proc's extra attack has swung, which it does without the clock moving.
-	swingExtraAttack := func(t *testing.T, sim *core.Simulation, extraAttack *core.Spell, target *core.Unit) {
-		t.Helper()
-		at, swung := sim.CurrentTime, casts(extraAttack, target)
-		for i := 0; i < 10 && casts(extraAttack, target) == swung; i++ {
-			sim.Step()
-		}
-		if got := casts(extraAttack, target) - swung; got != 1 {
-			t.Fatalf("the proc swung %d extra attacks, want 1", got)
-		}
-		if sim.CurrentTime != at {
-			t.Fatalf("the extra attack swung at %v, want the triggering hit's %v", sim.CurrentTime, at)
-		}
+	attackPower := strike.MeleeAttackPower(target)
+	want := weapon.CalculateAverageWeaponDamage(attackPower+windfuryTotemAttackPower(t)) / weapon.CalculateAverageWeaponDamage(attackPower)
+	if got := plainHit(strike) / plainHit(mhAuto); math.Abs(got-want) > 1e-9 {
+		t.Errorf("a Windfury hit deals %v times an auto's damage, want %v from the raid aura's attack power", got, want)
 	}
 
-	t.Run("a main-hand auto", func(t *testing.T) {
-		sim, target, trigger, proc, extraAttack, changes := setup(t)
-		mhAuto := proc.Unit.AutoAttacks.MHAuto()
-		charges := proc.MaxStacks
-		seen := map[bool]bool{}
-		for i := 0; i < 2000 && !(seen[true] && seen[false]); i++ {
-			*changes = nil
-			swung, hits := casts(extraAttack, target), landed(extraAttack, target)
-			mhAuto.Cast(sim, target)
-			if len(*changes) == 0 {
-				continue
-			}
-			if got, want := *changes, []int32{charges, charges - 1}; !slices.Equal(got, want) {
-				t.Fatalf("the auto that procced the totem left the charges going %v, want %v", got, want)
-			}
-			if casts(extraAttack, target) != swung {
-				t.Fatal("the extra attack swung before the auto that procced it was dealt")
-			}
-			swingExtraAttack(t, sim, extraAttack, target)
-			extraLanded := landed(extraAttack, target) > hits
-			want := []int32{charges, charges - 1}
-			if extraLanded {
-				want = append(want, charges-2)
-			}
-			if got := *changes; !slices.Equal(got, want) {
-				t.Errorf("with the extra attack landed %v the charges went %v, want %v", extraLanded, got, want)
-			}
-			seen[extraLanded] = true
-			proc.Deactivate(sim)
-			trigger.Icd.Reset()
-		}
-		if !seen[true] || !seen[false] {
-			t.Errorf("2000 autos saw an extra attack land %v and miss %v, want both", seen[true], seen[false])
-		}
-	})
+	trigger.Icd.Reset()
+	for i := 0; i < 200 && trigger.Icd.IsReady(sim); i++ {
+		trigger.OnCastResult(trigger, sim, strike, &core.SpellResult{Target: target, Outcome: core.OutcomeHit, Damage: 100})
+	}
+	if trigger.Icd.IsReady(sim) {
+		t.Error("200 Windfury hits offered off the cooldown never procced the totem, so the single Windfury hits above prove nothing about it")
+	}
+}
 
-	t.Run("a main-hand special", func(t *testing.T) {
-		sim, target, trigger, proc, extraAttack, changes := setup(t)
-		special := &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial}
-		hit := &core.SpellResult{Target: target, Outcome: core.OutcomeHit, Damage: 100}
-		charges := proc.MaxStacks
-		for i := 0; i < 2000; i++ {
-			*changes = nil
-			trigger.OnCastResult(trigger, sim, special, hit)
-			if len(*changes) == 0 {
-				continue
-			}
-			proc.OnSpellHitDealt(proc, sim, special, hit)
-			if got, want := *changes, []int32{charges}; !slices.Equal(got, want) {
-				t.Fatalf("the special that procced the totem left the charges going %v, want %v", got, want)
-			}
-			hits := landed(extraAttack, target)
-			swingExtraAttack(t, sim, extraAttack, target)
-			if landed(extraAttack, target) == hits {
-				proc.Deactivate(sim)
-				trigger.Icd.Reset()
-				continue
-			}
-			proc.OnSpellHitDealt(proc, sim, &core.Spell{ProcMask: core.ProcMaskMeleeMHAuto}, hit)
-			if got, want := *changes, []int32{charges, charges - 1, charges - 2}; !slices.Equal(got, want) {
-				t.Errorf("the special's extra attack and the auto after it left the charges going %v, want %v", got, want)
-			}
-			return
+// A landed Windfury hit grants a rage user the rage a landed main-hand auto does,
+// the crit bonus included, and a missed one grants none.
+func TestGeneratedWindfuryTotemStrikeGrantsSwingRage(t *testing.T) {
+	sim := core.NewSim(&proto.RaidSimRequest{
+		SimOptions: &proto.SimOptions{RandomSeed: 100},
+		Raid: core.SinglePlayerRaidProto(&proto.Player{
+			Name:      "Warrior",
+			Class:     proto.Class_ClassWarrior,
+			Buffs:     &proto.IndividualBuffs{},
+			Spec:      &proto.Player_DpsWarrior{},
+			Equipment: &proto.EquipmentSpec{},
+			Rotation:  &proto.APLRotation{Type: proto.APLRotation_TypeAPL},
+		}, &proto.PartyBuffs{}, &proto.RaidBuffs{WindfuryTotem: true}, &proto.Debuffs{}),
+		Encounter: &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 180},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	warrior := sim.Raid.Parties[0].Players[0].(*core.FakeRageWarrior)
+	warrior.AutoAttacks.CancelAutoSwing(sim)
+	target := sim.Encounter.AllTargetUnits[0]
+	strike := warrior.GetSpell(core.ActionID{SpellID: 10610})
+	if strike == nil {
+		t.Fatal("the totem registered no Windfury hit")
+	}
+
+	rage := func(spell *core.Spell, outcome core.HitOutcome) float64 {
+		before := warrior.CurrentRage()
+		warrior.OnSpellHitDealt(sim, spell, &core.SpellResult{Target: target, Outcome: outcome, Damage: 100})
+		return warrior.CurrentRage() - before
+	}
+	for _, outcome := range []core.HitOutcome{core.OutcomeHit, core.OutcomeCrit} {
+		swing := rage(warrior.AutoAttacks.MHAuto(), outcome)
+		if swing == 0 {
+			t.Fatalf("a main-hand auto's %v granted no rage", outcome)
 		}
-		t.Error("2000 specials never procced the totem with an extra attack that landed")
-	})
+		if got := rage(strike, outcome); !core.WithinToleranceFloat64(got, swing, 1e-9) {
+			t.Errorf("a Windfury hit's %v granted %v rage, want the main-hand auto's %v", outcome, got, swing)
+		}
+	}
+	if got := rage(strike, core.OutcomeMiss); got != 0 {
+		t.Errorf("a missed Windfury hit granted %v rage, want none", got)
+	}
 }
 
 // The fire damage a main-hand hit adds is proportional to the weapon's speed.
@@ -980,9 +855,8 @@ func TestGeneratedFlametongueTotemDamageFollowsWeaponSpeed(t *testing.T) {
 	}
 }
 
-// A main-hand auto attack that lands strikes the target for the game files'
-// fire damage scaled by the weapon's speed, on the spell hit and crit tables; a
-// special, an off-hand hit or a missed swing strikes nothing.
+// A main-hand auto attack that lands strikes the target for the game files' fire damage scaled by the
+// weapon's speed, on the spell hit and crit tables.
 func TestGeneratedFlametongueTotemStrikesOnMainHandHits(t *testing.T) {
 	sim := setupFakeSimWithBuffs(&proto.RaidBuffs{FlametongueTotem: true}, &proto.PartyBuffs{}, &proto.IndividualBuffs{})
 	char := sim.Raid.Parties[0].Players[0].GetCharacter()
@@ -1030,7 +904,7 @@ func TestGeneratedFlametongueTotemStrikesOnMainHandHits(t *testing.T) {
 		char.AutoAttacks.SetMH(core.Weapon{SwingSpeed: row.speed})
 		want := buffs.FlametongueTotemDamage(row.speed)
 		landedDamage := false
-		for i := 0; i < 20; i++ {
+		for range 20 {
 			casts, damage, crit := offer(row.procMask, core.OutcomeHit)
 			if casts != 1 {
 				t.Fatalf("%s cast the proc %d times, want once", row.name, casts)
@@ -1132,17 +1006,16 @@ func TestGeneratedWindfuryTotemHoldsOverFlametongueTotem(t *testing.T) {
 	}
 
 	trigger := char.GetAura("Windfury Totem Trigger")
-	proc := char.GetAura("Windfury Totem (External)")
-	if trigger == nil || !trigger.IsActive() || proc == nil {
-		t.Fatalf("Windfury Totem's trigger %v, proc %v; want both registered and the trigger up", trigger, proc)
+	if trigger == nil || !trigger.IsActive() {
+		t.Fatalf("Windfury Totem's trigger is %v, want it registered and up", trigger)
 	}
 	target := sim.Encounter.AllTargetUnits[0]
-	for i := 0; i < 200 && !proc.IsActive(); i++ {
-		trigger.OnCastResult(trigger, sim, &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial},
+	for i := 0; i < 200 && trigger.Icd.IsReady(sim); i++ {
+		trigger.OnCastResult(trigger, sim, &core.Spell{ProcMask: core.ProcMaskMeleeMHAuto, DefenseType: core.DefenseTypeMelee},
 			&core.SpellResult{Target: target, Outcome: core.OutcomeHit, Damage: 100})
 	}
-	if !proc.IsActive() {
-		t.Error("200 landed main-hand hits never procced Windfury Totem")
+	if trigger.Icd.IsReady(sim) {
+		t.Error("200 landed main-hand autos never procced Windfury Totem")
 	}
 }
 
@@ -1160,7 +1033,7 @@ func init() {
 		func(character *core.Character, _ *proto.Player, _ *proto.Raid) core.Agent {
 			return &totemShaman{Character: *character}
 		},
-		func(player *proto.Player, spec interface{}) {
+		func(player *proto.Player, spec any) {
 			player.Spec = spec.(*proto.Player_EnhancementShaman)
 		},
 	)
@@ -1191,7 +1064,7 @@ func standWeaponTotem(c *core.Character, label string, category string, priority
 
 func standWindfuryTotem(c *core.Character) *core.Aura {
 	totem := standWeaponTotem(c, "Windfury Totem (Self)", buffs.WindfuryTotemCategory,
-		buffs.WindfuryTotemValue(0), buffs.NewWindfuryTotemProcTrigger(c))
+		buffs.WindfuryTotemPriority(), buffs.NewWindfuryTotemProcTrigger(c))
 	buffs.HoldOverWindfuryTotemRivals(totem)
 	return totem
 }
@@ -1226,10 +1099,10 @@ var graceOfAirAgility = core.ExclusiveStatCategory(buffs.GraceOfAirTotemCategory
 // Grace of Air keeps its agility throughout.
 func TestGeneratedOwnWindfuryTotemHoldsOverThePartysFlametongueTotem(t *testing.T) {
 	var windfury *core.Aura
-	sim, char := newTotemSim(t, &proto.RaidBuffs{GraceOfAirTotem: true, FlametongueTotem: true}, func(c *core.Character) {
+	sim, char := newTotemSim(t, &proto.RaidBuffs{GraceOfAirTotem: 1, FlametongueTotem: true}, func(c *core.Character) {
 		windfury = standWindfuryTotem(c)
 	})
-	graceOfAir := char.GetAura("Grace of Air Totem (External)")
+	graceOfAir := char.GetAura("Grace of Air Totem Rank 2 (External)")
 	flametongue := char.GetAura("Flametongue Totem Trigger")
 	agility := char.ExclusiveEffectManager.GetExclusiveEffectCategory(graceOfAirAgility)
 
@@ -1263,7 +1136,7 @@ func TestGeneratedOwnWindfuryTotemHoldsOverThePartysFlametongueTotem(t *testing.
 func TestGeneratedPartyWindfuryTotemHoldsOverOwnFlametongueTotem(t *testing.T) {
 	var graceOfAir, flametongue *core.Aura
 	sim, char := newTotemSim(t, &proto.RaidBuffs{WindfuryTotem: true}, func(c *core.Character) {
-		graceOfAir = buffs.NewSpellDataGraceOfAirTotemAura(&c.Unit, true, 0)
+		graceOfAir = buffs.NewSpellDataGraceOfAirTotemRankAura(&c.Unit, spelldata.MustFind(10626))
 		flametongue = standWeaponTotem(c, "Flametongue Totem (Self)", buffs.FlametongueTotemCategory,
 			buffs.FlametongueTotemPriority(), buffs.NewFlametongueTotemProcTrigger(c))
 	})
@@ -1282,28 +1155,8 @@ func TestGeneratedPartyWindfuryTotemHoldsOverOwnFlametongueTotem(t *testing.T) {
 	}
 }
 
-// Windfury Weapon on the main hand keeps the shaman's own Windfury Totem's proc
-// down, and the standing totem still holds over Flametongue Totem.
-func TestGeneratedWindfuryTotemHoldsOverFlametongueTotemUnderWindfuryWeapon(t *testing.T) {
-	var windfury, imbue *core.Aura
-	sim, char := newTotemSim(t, &proto.RaidBuffs{FlametongueTotem: true}, func(c *core.Character) {
-		windfury = standWindfuryTotem(c)
-		imbue = c.RegisterAura(core.Aura{Label: "Windfury Weapon (Main Hand)", Duration: core.NeverExpires})
-		imbue.NewExclusiveEffect(buffs.WindfuryTotemCategory, false, core.ExclusiveEffect{Priority: math.MaxFloat64})
-	})
-
-	imbue.Activate(sim)
-	windfury.Activate(sim)
-	if char.GetAura("Windfury Totem Trigger").IsActive() {
-		t.Fatal("under Windfury Weapon the shaman's Windfury Totem turned its trigger on")
-	}
-	if char.GetAura("Flametongue Totem Trigger").IsActive() {
-		t.Error("under Windfury Weapon and the shaman's Windfury Totem, Flametongue Totem's trigger is up")
-	}
-}
-
 // A generated damage shield deals the game files' damage back to whoever lands a
-// melee hit, and nothing to a spell.
+// melee hit, and nothing to a spell or to a hit the block takes whole.
 func TestGeneratedThornsStrikesBackAtAMeleeHit(t *testing.T) {
 	sim := setupFakeSimWithBuffs(&proto.RaidBuffs{}, &proto.PartyBuffs{}, &proto.IndividualBuffs{Thorns: true})
 	char := sim.Raid.Parties[0].Players[0].GetCharacter()
@@ -1341,6 +1194,20 @@ func TestGeneratedThornsStrikesBackAtAMeleeHit(t *testing.T) {
 	sim.Step()
 	if got := shield.SpellMetrics[attacker.UnitIndex].Casts; got != 1 {
 		t.Errorf("a shadow spell taken cast the shield %d times, want the shield to ignore it", got)
+	}
+
+	full := &core.SpellResult{Target: &char.Unit, Outcome: core.OutcomeBlock | core.OutcomeHit}
+	aura.OnSpellHitTaken(aura, sim, attacker.AutoAttacks.MHAuto(), full)
+	sim.Step()
+	if got := shield.SpellMetrics[attacker.UnitIndex].Casts; got != 1 {
+		t.Errorf("a full block cast the shield %d more times, want none", got-1)
+	}
+
+	partial := &core.SpellResult{Target: &char.Unit, Outcome: core.OutcomeBlock | core.OutcomeHit, PostOutcomeDamage: 10}
+	aura.OnSpellHitTaken(aura, sim, attacker.AutoAttacks.MHAuto(), partial)
+	sim.Step()
+	if got := shield.SpellMetrics[attacker.UnitIndex].Casts; got != 2 {
+		t.Errorf("a partial block cast the shield %d more times, want once", got-1)
 	}
 }
 
@@ -1387,11 +1254,87 @@ func TestRetributionAuraCarriesThePartysSpellPower(t *testing.T) {
 		t.Fatalf("no aura is labelled %q; the unit has %v", "Retribution Aura (External)", auraLabels(char))
 	}
 
-	want := rowAmount(t, 10301, dbcenums.A_DAMAGE_SHIELD) + buffs.RetributionAuraSpellPowerCoefficient*450
+	want := rowAmount(t, 10301, dbcenums.A_DAMAGE_SHIELD) + buffs.DamageShieldSpellPowerCoefficient*450
 	category := char.ExclusiveEffectManager.GetExclusiveEffectCategory(buffs.RetributionAuraCategory)
 	if len(category.Effects()) != 1 || category.Effects()[0].Priority != want {
 		t.Errorf("the category has %d effects, first bid %v; want one bidding %v",
 			len(category.Effects()), category.Effects()[0].Priority, want)
+	}
+}
+
+// The individual copy cannot see the providing druid, so the spell power the buffs state is folded
+// into the damage it bids.
+func TestThornsCarriesTheBuffsSpellPower(t *testing.T) {
+	char := core.NewGeneratedBuffTestCharacter()
+
+	core.ApplyBuffEffects(char,
+		&proto.RaidBuffs{}, &proto.PartyBuffs{}, &proto.IndividualBuffs{Thorns: true, ThornsSpellPower: 450})
+
+	if char.GetAura("Thorns (External)") == nil {
+		t.Fatalf("no aura is labelled %q; the unit has %v", "Thorns (External)", auraLabels(char))
+	}
+
+	want := rowAmount(t, 9910, dbcenums.A_DAMAGE_SHIELD) + buffs.DamageShieldSpellPowerCoefficient*450
+	category := char.ExclusiveEffectManager.GetExclusiveEffectCategory(buffs.ThornsCategory)
+	if len(category.Effects()) != 1 || category.Effects()[0].Priority != want {
+		t.Errorf("the category has %d effects, first bid %v; want one bidding %v",
+			len(category.Effects()), category.Effects()[0].Priority, want)
+	}
+}
+
+// The druid's own copy reads the caster's Nature spell power when it deals the hit, so it ignores
+// the stated spell power and bids the spell's damage alone.
+func TestThornsPlayerCopyScalesWithTheCastersSpellPower(t *testing.T) {
+	char := core.NewGeneratedBuffTestCharacter()
+
+	buffs.NewSpellDataThornsAuraWithSpellPower(&char.Unit, true, 450)
+
+	shield := char.GetSpell(core.ActionID{SpellID: 9910, Tag: 2})
+	if shield == nil {
+		t.Fatal("the druid's own Thorns registered no spell to deal its damage with")
+	}
+	if shield.BonusCoefficient != buffs.DamageShieldSpellPowerCoefficient {
+		t.Errorf("the shield scales with %v of spell power, want %v", shield.BonusCoefficient, buffs.DamageShieldSpellPowerCoefficient)
+	}
+	if !shield.Flags.Matches(core.SpellFlagIgnoreTargetSchoolBonus) {
+		t.Error("the shield takes the target's flat school bonus, want none")
+	}
+	category := char.ExclusiveEffectManager.GetExclusiveEffectCategory(buffs.ThornsCategory)
+	if want := rowAmount(t, 9910, dbcenums.A_DAMAGE_SHIELD); len(category.Effects()) != 1 || category.Effects()[0].Priority != want {
+		t.Errorf("the category has %d effects; want one bidding %v", len(category.Effects()), want)
+	}
+}
+
+// A damage shield takes none of its owner's spell power against the attacker's creature type, while
+// the owner's other spell power and the damage multiplier against that type still reach the hit.
+func TestDamageShieldTakesNoSpellPowerVersusTheAttacker(t *testing.T) {
+	sim, char := newTotemSim(t, &proto.RaidBuffs{}, func(c *core.Character) {
+		c.AddStat(stats.SpellDamage, 100)
+		buffs.NewSpellDataThornsAuraWithSpellPower(&c.Unit, true, 0)
+	})
+	shield := char.GetSpell(core.ActionID{SpellID: 9910, Tag: 2})
+	if shield == nil {
+		t.Fatal("the druid's own Thorns registered no spell to deal its damage with")
+	}
+	attacker := sim.Encounter.AllTargetUnits[0]
+	damage := rowAmount(t, 9910, dbcenums.A_DAMAGE_SHIELD)
+	hit := func() float64 {
+		result := shield.CalcDamage(sim, attacker, damage, shield.OutcomeAlwaysHit)
+		defer shield.DisposeResult(result)
+		return result.Damage
+	}
+
+	without := hit()
+	if want := damage + buffs.DamageShieldSpellPowerCoefficient*100; without != want {
+		t.Errorf("under 100 spell power the shield deals %v, want %v", without, want)
+	}
+	char.AddMobTypeBonusStats(core.ActionID{SpellID: 1}, stats.Stats{stats.SpellDamage: 100}, attacker.MobType)
+	if with := hit(); with != without {
+		t.Errorf("under 100 spell power against the attacker's type the shield deals %v, want the %v it deals without", with, without)
+	}
+	char.MultiplyDamageVersus(core.ActionID{SpellID: 1}, 2, attacker.MobType)
+	if got, want := hit(), 2*without; got != want {
+		t.Errorf("under a double damage multiplier against the attacker's type the shield deals %v, want %v", got, want)
 	}
 }
 
@@ -1450,8 +1393,7 @@ func TestGeneratedInnervatesTakeTurnsBetweenTheirSources(t *testing.T) {
 		t.Fatal("no spell stands for the external innervates")
 	}
 
-	// What the sim asks before it spends one of the sources: its own timer and
-	// the condition the external approximation installs.
+	// What the sim asks before it uses one of the sources.
 	ready := func() bool {
 		return spell.CD.Timer.IsReady(sim) && spell.ExtraCastCondition(sim, &char.Unit)
 	}
@@ -1486,9 +1428,7 @@ func TestGeneratedInnervatesTakeTurnsBetweenTheirSources(t *testing.T) {
 	}
 }
 
-// Power Infusion raises damage and healing done while it is up, and nothing
-// once it has expired. The damage half is the six schools the game files' mask
-// names, which does not include physical.
+// Power Infusion raises damage and healing done while it is up, and nothing once it has expired.
 func TestGeneratedPowerInfusionRaisesDamageAndHealingDone(t *testing.T) {
 	sim := setupFakeSimWithBuffs(&proto.RaidBuffs{}, &proto.PartyBuffs{}, &proto.IndividualBuffs{PowerInfusions: 1})
 	char := sim.Raid.Parties[0].Players[0].GetCharacter()
@@ -1508,8 +1448,7 @@ func TestGeneratedPowerInfusionRaisesDamageAndHealingDone(t *testing.T) {
 	before := char.PseudoStats.SchoolDamageDealtMultiplier[physical]
 
 	aura.Activate(sim)
-	// Spell 10060 states mask 126, which is every school but physical, so a
-	// melee swing is not part of what the infusion raises.
+	// Spell 10060 states mask 126, which is every school but physical.
 	for _, school := range magicSchools {
 		if got := char.PseudoStats.SchoolDamageDealtMultiplier[school]; got != damageDone {
 			t.Errorf("school %d deals %v times the damage, want the game files' %v", school, got, damageDone)
@@ -1558,8 +1497,7 @@ func TestGeneratedManaTideTotemRestoresItsMana(t *testing.T) {
 }
 
 // A buff that is not simply up is not part of the stats the character sheet is
-// measured with: the cooldowns and the weapon totems. A main hand carries one
-// totem enchant, so Flametongue Totem is measured on a party without Windfury.
+// measured with: the cooldowns and Flametongue Totem.
 func TestGeneratedDrivenBuffsAreNotBuildPhaseAuras(t *testing.T) {
 	for _, tc := range []struct {
 		raid       *proto.RaidBuffs
@@ -1568,19 +1506,13 @@ func TestGeneratedDrivenBuffsAreNotBuildPhaseAuras(t *testing.T) {
 		labels     []string
 	}{
 		{
-			raid:       &proto.RaidBuffs{WindfuryTotem: true},
+			raid:       &proto.RaidBuffs{FlametongueTotem: true},
 			party:      &proto.PartyBuffs{ManaTideTotems: 1},
 			individual: &proto.IndividualBuffs{Innervates: 1, PowerInfusions: 1},
 			labels: []string{
 				"Innervates (External)", "Power Infusions (External)", "Mana Tide Totem (External)",
-				"Windfury Totem (External)",
+				"Flametongue Totem (External)",
 			},
-		},
-		{
-			raid:       &proto.RaidBuffs{FlametongueTotem: true},
-			party:      &proto.PartyBuffs{},
-			individual: &proto.IndividualBuffs{},
-			labels:     []string{"Flametongue Totem (External)"},
 		},
 	} {
 		sim := setupFakeSimWithBuffs(tc.raid, tc.party, tc.individual)
@@ -1599,7 +1531,6 @@ func TestGeneratedDrivenBuffsAreNotBuildPhaseAuras(t *testing.T) {
 }
 
 // Stoneskin takes a flat amount off every physical hit, and Guardian Totems raises it.
-// The reduction lands on PseudoStats.BonusPhysicalDamageTaken, not a stats.Stats entry.
 func TestGeneratedStoneskinTotemTakesTheTalentedValue(t *testing.T) {
 	untalented := rowAmount(t, 10405, dbcenums.A_MOD_DAMAGE_TAKEN)
 	if got := buffs.StoneskinTotemValue(0); got != untalented {
@@ -1645,7 +1576,7 @@ func TestGeneratedFuriousHowlDoesNotStackWithBattleShout(t *testing.T) {
 	}
 
 	char := core.NewGeneratedBuffTestCharacter()
-	core.ApplyBuffEffects(char, &proto.RaidBuffs{BattleShout: proto.TristateEffect_TristateEffectRegular, FuriousHowl: true},
+	core.ApplyBuffEffects(char, &proto.RaidBuffs{BattleShout: 1, FuriousHowl: true},
 		&proto.PartyBuffs{}, &proto.IndividualBuffs{})
 	char.ApplyBuildPhaseAuras(core.CharacterBuildPhaseBuffs)
 	if got, want := char.GetStats()[stats.AttackPower], max(battleShout(t), howl); got != want {
@@ -1689,7 +1620,7 @@ func init() {
 			})
 			return owner
 		},
-		func(player *proto.Player, spec interface{}) {
+		func(player *proto.Player, spec any) {
 			player.Spec = spec.(*proto.Player_Hunter)
 		},
 	)
@@ -1749,22 +1680,27 @@ func setupPetOwnerSim(raid *proto.RaidBuffs, party *proto.PartyBuffs) (*core.Sim
 }
 
 // A true pet stands under its owner's totems with the owner's exclusivity, except those whose aura
-// only a player can carry: it has Mana Spring, but never Strength of Earth, Grace of Air or Windfury
-// Totem's proc. A guardian stands under none of them.
+// only a player can carry. A guardian stands under none of them.
 func TestTruePetsStandUnderTheOwnersTotems(t *testing.T) {
+	const trainerEarth, trainerAir = "Strength of Earth Totem Rank 4 (External)", "Grace of Air Totem Rank 2 (External)"
+	const bookEarth, bookAir = "Strength of Earth Totem Rank 5 (External)", "Grace of Air Totem Rank 3 (External)"
 	for _, tc := range []struct {
-		name string
-		raid *proto.RaidBuffs
+		name       string
+		raid       *proto.RaidBuffs
+		earth, air string
 	}{
-		{"grace of air", &proto.RaidBuffs{StrengthOfEarthTotem: true, GraceOfAirTotem: true}},
-		{"windfury", &proto.RaidBuffs{StrengthOfEarthTotem: true, GraceOfAirTotem: true, WindfuryTotem: true}},
+		{"grace of air", &proto.RaidBuffs{StrengthOfEarthTotem: 1, GraceOfAirTotem: 1}, trainerEarth, trainerAir},
+		{"book ranks", &proto.RaidBuffs{StrengthOfEarthTotem: 2, GraceOfAirTotem: 2}, bookEarth, bookAir},
+		{"windfury", &proto.RaidBuffs{StrengthOfEarthTotem: 1, GraceOfAirTotem: 1, WindfuryTotem: true}, trainerEarth, trainerAir},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, owner := setupPetOwnerSim(tc.raid, &proto.PartyBuffs{ManaSpringTotem: proto.TristateEffect_TristateEffectRegular})
 			pet := owner.pet
 
-			if aura := owner.GetAura("Strength of Earth Totem (External)"); aura == nil || !aura.IsActive() {
-				t.Fatalf("the owner's Strength of Earth Totem is %v; the owner has %v", aura, auraLabels(&owner.Character))
+			for _, label := range []string{tc.earth, tc.air} {
+				if aura := owner.GetAura(label); aura == nil || !aura.IsActive() {
+					t.Fatalf("the owner's %q is %v; the owner has %v", label, aura, auraLabels(&owner.Character))
+				}
 			}
 			if aura := pet.GetAura("Mana Spring Totem (External)"); aura == nil || !aura.IsActive() {
 				t.Fatalf("the pet's Mana Spring Totem is %v; the pet has %v", aura, auraLabels(&pet.Character))
@@ -1772,7 +1708,7 @@ func TestTruePetsStandUnderTheOwnersTotems(t *testing.T) {
 			if got, want := pet.GetStats()[stats.MP5], buffs.ManaSpringTotemValue(0); got != want {
 				t.Errorf("the pet has %v MP5, want the totem's %v", got, want)
 			}
-			for _, label := range []string{"Strength of Earth Totem (External)", "Grace of Air Totem (External)"} {
+			for _, label := range []string{tc.earth, tc.air} {
 				if pet.GetAura(label) != nil {
 					t.Errorf("the pet carries %q", label)
 				}
@@ -1917,9 +1853,7 @@ func darkInspirationParty(t *testing.T, partyRank int32, priestRank int32) (*cor
 }
 
 // The party's copy and a priest's own bid in one category per stat, so a member has the stronger
-// amount alone. The party's copy stays up throughout: a stronger priest's copy holds the Spirit while
-// it is up and the party's holds it again once it ends, and an equal or weaker one never takes the
-// Spirit from the party's.
+// amount alone. The party's copy stays up throughout.
 func TestGeneratedDarkInspirationAndAPriestsCopyDoNotStack(t *testing.T) {
 	for _, tc := range []struct {
 		name                  string

@@ -13,10 +13,9 @@ func init() {
 	common.RegisterAllEffects()
 }
 
-// Stats-only suite: this spec is a gear planner, it has no healing rotation.
-// Pins the final character stats for each gear preset so the passives stay covered. The empty APL
-// rotation and the fake prepull (no SkipRotation) make it exercise a full environment reset, the
-// path the UI's stats request takes.
+// Stats-only suite: this spec is a gear planner, it has no healing rotation. The empty APL rotation
+// and the fake prepull (no SkipRotation) make it exercise a full environment reset, the path the UI's
+// stats request takes.
 func TestHolyPaladin(t *testing.T) {
 	var generators []core.TestGenerator
 	for _, gearSet := range []string{"default"} {
@@ -43,9 +42,9 @@ func TestHolyPaladin(t *testing.T) {
 	core.RunTestSuite(t, t.Name(), generators)
 }
 
-// 36/15: Illumination, Divine Favor, Holy Shock, Holy Power and Light's Vigil, with Toughness,
-// Precision, Anticipation and Sacred Duty behind them.
-var StandardTalents = "55320030025131051-503050002"
+// 35/16: Illumination, Divine Favor, Oath of Light, Holy Shock, Boundless Light, Holy Power and
+// Light's Vigil, with Divine Intellect, Precision, Sacred Duty, Toughness and Anticipation behind them.
+var StandardTalents = "55320015022101251-503020005001"
 
 var FullConsumes = &proto.ConsumesSpec{
 	FlaskId:        13512,  // Flask of Supreme Power

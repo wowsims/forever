@@ -60,16 +60,15 @@ type raidSimResultCombiner struct {
 	Debug    bool
 	Combined *proto.RaidSimResult
 
-	// Per-unit lookup indexes for the combined result. Without these, matching an
-	// incoming action/resource against the combined unit is a linear scan that
-	// renders every proto.ActionID to text, which dominates the merge cost.
+	// Per-unit lookup indexes for the combined result. Without these, matching an incoming action
+	// or resource against the combined unit is a linear scan that renders every proto.ActionID to
+	// text, which dominates the merge cost.
 	actionIndexByUnit   map[*proto.UnitMetrics]map[actionMetricsKey]*proto.ActionMetrics
 	resourceIndexByUnit map[*proto.UnitMetrics]map[resourceMetricsKey]*proto.ResourceMetrics
 }
 
-// actionIDKey is a comparable stand-in for proto.ActionID.String(). kind
-// distinguishes the oneof case so a zero-valued id in one case can never alias
-// an unset id in another.
+// A comparable stand-in for proto.ActionID.String(). kind distinguishes the oneof
+// case so a zero-valued id in one case can never alias an unset id in another.
 type actionIDKey struct {
 	kind uint8
 	id   int32
@@ -150,9 +149,8 @@ func (rsrc *raidSimResultCombiner) newPartyMetrics(baseParty *proto.PartyMetrics
 	return newPm
 }
 
-// CombineDistributionMetrics folds `add` into `base` with the given weight, recomputing the
-// stdev from the accumulated aggregator data on the last call. Exported so the bulk sim can
-// merge stage segments through the same maths the concurrent-sim combiner uses.
+// Folds `add` into `base` with the given weight, recomputing the stdev from the accumulated
+// aggregator data on the last call.
 func CombineDistributionMetrics(base *proto.DistributionMetrics, add *proto.DistributionMetrics, isLast bool, weight float64) {
 	base.Avg += add.Avg * weight
 
@@ -256,15 +254,21 @@ func (rsrc *raidSimResultCombiner) addActionMetrics(unit *proto.UnitMetrics, add
 			panic("Unitidx doesn't match?!")
 		}
 		baseTgt.Casts += addTgt.Casts
+		baseTgt.ManualCasts += addTgt.ManualCasts
 		baseTgt.Hits += addTgt.Hits
 		baseTgt.ResistedHits += addTgt.ResistedHits
+		baseTgt.PiercedHits += addTgt.PiercedHits
 		baseTgt.Crits += addTgt.Crits
 		baseTgt.ResistedCrits += addTgt.ResistedCrits
+		baseTgt.PiercedCrits += addTgt.PiercedCrits
 		baseTgt.Ticks += addTgt.Ticks
 		baseTgt.ResistedTicks += addTgt.ResistedTicks
+		baseTgt.PiercedTicks += addTgt.PiercedTicks
 		baseTgt.CritTicks += addTgt.CritTicks
 		baseTgt.ResistedCritTicks += addTgt.ResistedCritTicks
+		baseTgt.PiercedCritTicks += addTgt.PiercedCritTicks
 		baseTgt.Misses += addTgt.Misses
+		baseTgt.TickMisses += addTgt.TickMisses
 		baseTgt.Dodges += addTgt.Dodges
 		baseTgt.Parries += addTgt.Parries
 		baseTgt.Crushes += addTgt.Crushes
@@ -273,12 +277,16 @@ func (rsrc *raidSimResultCombiner) addActionMetrics(unit *proto.UnitMetrics, add
 		baseTgt.Glances += addTgt.Glances
 		baseTgt.Damage += addTgt.Damage
 		baseTgt.ResistedDamage += addTgt.ResistedDamage
+		baseTgt.PiercedDamage += addTgt.PiercedDamage
 		baseTgt.CritDamage += addTgt.CritDamage
 		baseTgt.ResistedCritDamage += addTgt.ResistedCritDamage
+		baseTgt.PiercedCritDamage += addTgt.PiercedCritDamage
 		baseTgt.TickDamage += addTgt.TickDamage
 		baseTgt.ResistedTickDamage += addTgt.ResistedTickDamage
+		baseTgt.PiercedTickDamage += addTgt.PiercedTickDamage
 		baseTgt.CritTickDamage += addTgt.CritTickDamage
 		baseTgt.ResistedCritTickDamage += addTgt.ResistedCritTickDamage
+		baseTgt.PiercedCritTickDamage += addTgt.PiercedCritTickDamage
 		baseTgt.GlanceDamage += addTgt.GlanceDamage
 		baseTgt.CrushDamage += addTgt.CrushDamage
 		baseTgt.BlockDamage += addTgt.BlockDamage

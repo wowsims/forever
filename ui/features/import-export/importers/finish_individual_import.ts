@@ -1,20 +1,25 @@
+import type { APLRotation } from '@generated/proto/apl';
 import type { Class, EquipmentSpec, Profession, Race } from '@generated/proto/common';
+import { IndividualSimSettings } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { CHARACTER_LEVEL } from '@sim/constants/mechanics';
+import { SimSettingCategories } from '@sim/constants/sim_settings';
 import { Database } from '@sim/proto/database';
 import { classNames } from '@sim/proto/names';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { batch } from '@sim/state/batch';
 import { toastManager } from '@ui-kit/Toast';
 
+// Only the class is required. Anything left out stays as it is in the sim.
 export interface IndividualImport {
 	charClass: Class;
-	race: Race;
-	equipmentSpec: EquipmentSpec;
-	talentsStr: string;
-	// The talent string was built against this sim's trees (the Armory import), so it is applied.
-	talentsForTheseTrees?: boolean;
-	professions: Profession[];
+	race?: Race;
+	equipmentSpec?: EquipmentSpec;
+	talentsStr?: string;
+	// The exporter built talentsStr from this sim's trees, so it is safe to apply.
+	talentsMatchTrees?: boolean;
+	professions?: Profession[];
+	rotation?: APLRotation;
 	// The character's level, when the export carries one.
 	level?: number;
 	missingEnchants?: number[];
@@ -29,9 +34,10 @@ export const finishIndividualImport = async (
 		charClass,
 		race,
 		equipmentSpec,
-		talentsStr,
-		talentsForTheseTrees = false,
-		professions,
+		talentsStr = '',
+		talentsMatchTrees = false,
+		professions = [],
+		rotation,
 		level,
 		missingEnchants = [],
 		missingItems = [],
@@ -47,20 +53,24 @@ export const finishIndividualImport = async (
 		toastManager.add({ variant: 'warning', body: i18n.t('import.below_max_level', { level }), delay: 5000 });
 	}
 
-	await Database.loadLeftoversIfNecessary(equipmentSpec);
+	if (equipmentSpec) {
+		await Database.loadLeftoversIfNecessary(equipmentSpec);
+	}
+	const gear = equipmentSpec && host.sim.db.lookupEquipmentSpec(equipmentSpec);
 
-	const gear = host.sim.db.lookupEquipmentSpec(equipmentSpec);
-
-	// A talent string is positional: digit i of tree t is talents[i] of whatever tree the exporter
-	// was built against. Forever's trees are a different set, so applying another exporter's string
-	// would spend the points on other talents rather than fail. Only a string built against these
-	// trees is applied.
+	// A talent string is positional, so applying a string built for other trees would spend the points
+	// on other talents rather than fail.
 	const importedTalents = !!talentsStr && talentsStr != '--';
+	const applyTalents = importedTalents && talentsMatchTrees;
 
 	batch(() => {
-		host.player.setRace(race);
-		host.player.setGear(gear);
-		if (talentsForTheseTrees) {
+		if (race !== undefined) {
+			host.player.setRace(race);
+		}
+		if (gear) {
+			host.player.setGear(gear);
+		}
+		if (applyTalents) {
 			host.player.setTalentsString(talentsStr);
 		}
 		if (professions.length > 0) {
@@ -68,7 +78,11 @@ export const finishIndividualImport = async (
 		}
 	});
 
-	if (importedTalents && !talentsForTheseTrees) {
+	if (rotation) {
+		host.fromProto(IndividualSimSettings.create({ player: { rotation } }), [SimSettingCategories.Rotation]);
+	}
+
+	if (importedTalents && !applyTalents) {
 		toastManager.add({
 			variant: 'warning',
 			body: i18n.t('import.talents_not_imported'),

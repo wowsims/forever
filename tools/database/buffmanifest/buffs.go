@@ -5,27 +5,34 @@ import "github.com/wowsims/forever/sim/core/proto"
 // One row per proto field of RaidBuffs, PartyBuffs, IndividualBuffs and Debuffs, in the order the
 // settings tab lists them, with the fields that have no input after the last one that does. A
 // field's proto number is its position in its slice.
+//
+// A row's Ranks open with the rank no class book teaches, and a book teaches the last rank of a totem or
+// a greater blessing, so the list opens with the trainer's top rank. Mark of the Wild, Power Word:
+// Fortitude, Arcane Intellect and Shadow Protection read the single-target spell's top rank, whose
+// amounts match the group spell's top rank.
 
 var Raid = []BuffSpec{
 	{
-		Field:    "arcane_brilliance",
-		SpellID:  23028,
-		Category: "StatBuff",
+		Field:          "arcane_intellect",
+		SpellID:        10157,
+		Category:       "StatBuff",
+		ElixirCategory: "ElixirStat",
 		Stats: []proto.Stat{
 			proto.Stat_StatIntellect,
 		},
 	},
 	{
-		Field:    "prayer_of_spirit",
-		SpellID:  27681,
-		Category: "StatBuff",
+		Field:          "prayer_of_spirit",
+		SpellID:        27681,
+		Category:       "StatBuff",
+		ElixirCategory: "ElixirStat",
 		Stats: []proto.Stat{
 			proto.Stat_StatSpirit,
 		},
 	},
 	{
-		Field:   "gift_of_the_wild",
-		SpellID: 21850,
+		Field:   "mark_of_the_wild",
+		SpellID: 9885,
 		Stats: []proto.Stat{
 			proto.Stat_StatArmor,
 			proto.Stat_StatStrength,
@@ -36,16 +43,17 @@ var Raid = []BuffSpec{
 		},
 	},
 	{
-		Field:    "prayer_of_fortitude",
-		SpellID:  21564,
-		Category: "StatBuff",
+		Field:          "power_word_fortitude",
+		SpellID:        10938,
+		Category:       "StatBuff",
+		ElixirCategory: "ElixirStat",
 		Stats: []proto.Stat{
 			proto.Stat_StatStamina,
 		},
 	},
 	{
-		Field:   "prayer_of_shadow_protection",
-		SpellID: 27683,
+		Field:   "shadow_protection",
+		SpellID: 10958,
 		Stats: []proto.Stat{
 			proto.Stat_StatShadowResistance,
 		},
@@ -106,28 +114,32 @@ var Raid = []BuffSpec{
 	},
 	{
 		Field:    "strength_of_earth_totem",
-		SpellID:  25362,
-		CastID:   25361,
+		SpellID:  10441,
+		CastID:   10442,
 		Category: "StrengthOfEarthTotem",
+		Ranks:    []BuffRank{{SpellID: 10441, CastID: 10442}, {SpellID: 25362, CastID: 25361}},
 		Stats: []proto.Stat{
 			proto.Stat_StatStrength,
 		},
 	},
 	{
 		Field:    "grace_of_air_totem",
-		SpellID:  25360,
-		CastID:   25359,
+		SpellID:  10626,
+		CastID:   10627,
 		Category: "GraceOfAirTotem",
+		Ranks:    []BuffRank{{SpellID: 10626, CastID: 10627}, {SpellID: 25360, CastID: 25359}},
 		Stats: []proto.Stat{
 			proto.Stat_StatAgility,
 		},
 	},
+	// The totem's raid aura procs the Windfury Totem hit 10610 off main-hand hits; the hit is the driver's.
 	{
 		Field:    "windfury_totem",
-		SpellID:  10610,
+		SpellID:  10612,
 		CastID:   10614,
 		Kind:     KindProc,
 		Category: "WindfuryTotem",
+		Owner:    proto.Class_ClassShaman,
 		Stats: []proto.Stat{
 			proto.Stat_StatAttackPower,
 		},
@@ -143,21 +155,22 @@ var Raid = []BuffSpec{
 			proto.Stat_StatAttackPower,
 		},
 	},
-	// The improved state is a warrior wearing three pieces of Battlegear of Wrath, whose set spell
-	// 23563 adds 30 to every effect of the shout. No set spell is resolved, so driveBattleShout adds it.
+	// Four states: off, the row's Rank 6 (the top rank the trainer teaches), Rank 7 from Manual of
+	// Battle Shout VII, and Rank 7 from a warrior wearing three pieces of Battlegear of Wrath, whose
+	// set spell 23563 adds 30 to every effect of the shout. No set spell is resolved, so
+	// driveBattleShout picks the rank and adds the 30; ImpAction keeps 23563 in the store.
 	{
 		Field:      "battle_shout",
-		SpellID:    25289,
+		SpellID:    11551,
 		Category:   "BattleShout",
 		SingleAura: true,
 		Driver:     true,
 		ImpAction:  &ActionRef{SpellID: 23563},
+		Proto:      ProtoInt32,
 		Stats: []proto.Stat{
 			proto.Stat_StatAttackPower,
 		},
 	},
-	// TODO: rank 5 states 50 ranged attack power and rank 4 states 75; in-game testing has to say
-	// which one the top rank grants.
 	{
 		Field:   "trueshot_aura",
 		SpellID: 20906,
@@ -166,7 +179,7 @@ var Raid = []BuffSpec{
 		},
 	},
 	// A pet ability the hunter class family does not file, so the owner is stated. It does not stack
-	// with Battle Shout: the two share one category and the stronger applies.
+	// with Battle Shout: the stronger applies.
 	{
 		Field:      "furious_howl",
 		SpellID:    24597,
@@ -184,24 +197,26 @@ var Raid = []BuffSpec{
 			proto.Stat_StatNatureResistance,
 		},
 	},
-	// Melee and ranged crit only, so it stacks with Moonkin Aura's spell crit.
+	// Raises all crit, as Moonkin Aura below does; the two share one category, so only one counts.
 	{
 		Field:      "leader_of_the_pack",
 		SpellID:    24932,
 		CastID:     17007,
-		Category:   "LeaderOfThePack",
+		Category:   "RaidCrit",
 		SingleAura: true,
 		Stats: []proto.Stat{
 			proto.Stat_StatAttackPower,
+			proto.Stat_StatSpellDamage,
 		},
 	},
 	{
 		Field:      "moonkin_aura",
 		SpellID:    24907,
 		TooltipID:  24858,
-		Category:   "MoonkinAura",
+		Category:   "RaidCrit",
 		SingleAura: true,
 		Stats: []proto.Stat{
+			proto.Stat_StatAttackPower,
 			proto.Stat_StatSpellDamage,
 		},
 	},
@@ -367,6 +382,18 @@ var Party = []BuffSpec{
 			proto.Stat_StatSpirit,
 		},
 	},
+	// Headmaster's Charge 13937's use lasts 15 min on a 10 min cooldown, so a party member using it
+	// keeps it up. The wearer's own copy joins the category.
+	{
+		Field:         "headmasters_charge",
+		SpellID:       18264,
+		TooltipItemID: 13937,
+		Category:      "HeadmastersCharge",
+		SingleAura:    true,
+		Stats: []proto.Stat{
+			proto.Stat_StatIntellect,
+		},
+	},
 }
 
 var Individual = []BuffSpec{
@@ -383,34 +410,33 @@ var Individual = []BuffSpec{
 	},
 	{
 		Field:   "greater_blessing_of_might",
-		SpellID: 25916,
+		SpellID: 25782,
+		Ranks:   []BuffRank{{SpellID: 25782}, {SpellID: 25916}},
 		Stats: []proto.Stat{
 			proto.Stat_StatAttackPower,
 		},
 	},
 	{
 		Field:   "greater_blessing_of_wisdom",
-		SpellID: 25918,
+		SpellID: 25894,
+		Ranks:   []BuffRank{{SpellID: 25894}, {SpellID: 25918}},
 		Stats: []proto.Stat{
 			proto.Stat_StatMP5,
 		},
 	},
 	{
-		Field:   "greater_blessing_of_salvation",
-		SpellID: 25895,
+		Field:  "greater_blessing_of_salvation",
+		Kind:   KindFlag,
+		Reason: "Greater Blessing of Salvation 25895 is gone from the game files; the field stays for saved settings and applies nothing.",
 	},
-	// Raises the healing Holy Light and Flash of Light do through flat modifiers on those families.
-	// The paladin's heals read the bonus off their own rows and only look for the aura, which the
-	// category tags.
 	{
-		Field:    "greater_blessing_of_light",
-		SpellID:  25890,
-		Kind:     KindManual,
-		Category: "BlessingOfLight",
-		Stats: []proto.Stat{
-			proto.Stat_StatHealingPower,
-		},
+		Field:  "greater_blessing_of_light",
+		Kind:   KindFlag,
+		Reason: "Greater Blessing of Light 25890 is gone from the game files; the field stays for saved settings and applies nothing.",
 	},
+	// Innervate's mana regen percent multiplies all of the regen, Spirit and MP5 alike, and its other
+	// effect keeps the Spirit regen running while casting, so the regen is the same inside the
+	// five-second rule as outside it. The other rows with a mana regen percent keep the Spirit reading.
 	{
 		Field:    "innervates",
 		SpellID:  29166,
@@ -419,7 +445,8 @@ var Individual = []BuffSpec{
 		Stats: []proto.Stat{
 			proto.Stat_StatMP5,
 		},
-		Label: "Innervates",
+		Label:        "Innervates",
+		AllManaRegen: true,
 	},
 	{
 		Field:    "power_infusions",
@@ -432,15 +459,23 @@ var Individual = []BuffSpec{
 		},
 		Label: "Power Infusions",
 	},
+	// Driven because the damage scales with the providing druid's Nature spell power.
 	{
 		Field:      "thorns",
 		SpellID:    9910,
 		Category:   "Thorns",
 		SingleAura: true,
+		Driver:     true,
 		Stats: []proto.Stat{
 			proto.Stat_StatDefenseRating,
 			proto.Stat_StatStamina,
 		},
+	},
+	{
+		Field:  "thorns_spell_power",
+		Kind:   KindFlag,
+		Proto:  ProtoDouble,
+		Reason: "the Nature spell power of the druid providing Thorns, which driveThorns scales the damage with; a sim input with no spell source, rendered under Other Inputs.",
 	},
 }
 
@@ -453,12 +488,14 @@ var Debuffs = []BuffSpec{
 			proto.Stat_StatRangedAttackPower,
 		},
 	},
-	// The Holy damage taken is applied by NewSpellDataJudgementOfTheCrusaderAuraRank in debuffs.go,
-	// which the paladin's own ranks share.
+	// The Holy damage taken is applied by NewSpellDataJudgementOfTheCrusaderAuraRank in debuffs.go.
+	// The improved state is a paladin wearing Libram of Fervor, whose equip spell adds a flat 33 to
+	// every effect of the judgement.
 	{
 		Field:     "judgement_of_the_crusader",
 		SpellID:   20303,
 		TooltipID: 20308,
+		ImpAction: &ActionRef{ItemID: 23203, SpellID: 28852},
 		Category:  "Judgement of the Crusader",
 		Stats: []proto.Stat{
 			proto.Stat_StatHolyDamage,
@@ -508,7 +545,7 @@ var Debuffs = []BuffSpec{
 		},
 	},
 	// The -450 armor is per combo point, so the raid config's debuff is the five-point finisher. A
-	// rogue spending fewer needs a driver that prices the aura, and there is none.
+	// rogue using fewer needs a driver that prices the aura, and there is none.
 	{
 		Field:    "expose_armor",
 		SpellID:  11198,
@@ -622,11 +659,13 @@ var Debuffs = []BuffSpec{
 			proto.Stat_StatAttackPower,
 		},
 	},
-	// Annihilator's proc keeps the stacks up, so the raid's copy holds all three from the start.
+	// The raid's copy is one wielder's Annihilator proccing it. In game it never lands while Curse of
+	// Recklessness or Faerie Fire is on the target (EV-0147). It is weaker than either even at full
+	// stacks, so bidding in their slot gives the target the same armor.
 	{
 		Field:    "armor_shatter",
 		SpellID:  16928,
-		Category: "ArmorShatter",
+		Category: "MinorArmorReduction", // TODO: verify in game that Armor Shatter and Puncture Armor share one slot; EV-0147 counts neither against the other.
 		Driver:   true,
 		Stats: []proto.Stat{
 			proto.Stat_StatAttackPower,
@@ -656,6 +695,20 @@ var Debuffs = []BuffSpec{
 			proto.Stat_StatNatureDamage,
 			proto.Stat_StatStamina,
 			proto.Stat_StatDefenseRating,
+		},
+	},
+	// The state is the weapon one wielder procs it with: 1 Bashguuder and 2 Rivenspike land 17315,
+	// 3 Vibroblade its own 1293005. The target dodges some of the strikes the proc casts. In game it
+	// never lands while Curse of Recklessness or Faerie Fire is on the target (EV-0147). It is weaker
+	// than either even at full stacks, so bidding in their slot gives the target the same armor.
+	{
+		Field:    "puncture_armor",
+		SpellID:  17315,
+		Category: "MinorArmorReduction", // TODO: verify in game that Armor Shatter and Puncture Armor share one slot; EV-0147 counts neither against the other.
+		Driver:   true,
+		Proto:    ProtoInt32,
+		Stats: []proto.Stat{
+			proto.Stat_StatAttackPower,
 		},
 	},
 }

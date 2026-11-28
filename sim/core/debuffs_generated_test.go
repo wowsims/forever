@@ -1,10 +1,12 @@
 package core_test
 
 import (
+	"fmt"
 	"math"
 	"os"
 	"regexp"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -12,6 +14,7 @@ import (
 	"github.com/wowsims/forever/sim/core/buffs"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -28,8 +31,7 @@ func rowEffect(t *testing.T, spellID int32, aura dbcenums.EffectAuraType) *spell
 	return nil
 }
 
-// The amount the row's first effect applying aura states at the sim's character level. A test that
-// reads one checks an amount, so a row stating none fails it.
+// The amount the spell's first effect applying aura states at the sim's character level.
 func rowAmount(t *testing.T, spellID int32, aura dbcenums.EffectAuraType) float64 {
 	t.Helper()
 	amount := rowEffect(t, spellID, aura).Average()
@@ -39,7 +41,7 @@ func rowAmount(t *testing.T, spellID int32, aura dbcenums.EffectAuraType) float6
 	return amount
 }
 
-// The amount the row's armor effect states at the sim's character level. The game files state armor
+// The amount the spell's armor effect states at the sim's character level. The game files state armor
 // either as a resistance on the physical school or as an armor aura that no armor modifier scales.
 func armorAmount(t *testing.T, spellID int32) float64 {
 	t.Helper()
@@ -56,8 +58,7 @@ func armorAmount(t *testing.T, spellID int32) float64 {
 	return 0
 }
 
-// How long the row states its aura lasts. A test that reads one checks a duration, so a row stating
-// none fails it.
+// How long the spell states its aura lasts.
 func rowDuration(t *testing.T, spellID int32) time.Duration {
 	t.Helper()
 	duration := spelldata.MustFind(spellID).Duration()
@@ -67,8 +68,8 @@ func rowDuration(t *testing.T, spellID int32) time.Duration {
 	return duration
 }
 
-// A stat amount at the sim's character level: the base plus the per-level gain past the BaseLevel, up to
-// the MaxLevel (0 for none), in float32 the way the game files state the gain, floored to a whole number.
+// A stat amount at the sim's character level, with the per-level gain in float32 the way the game
+// files state it.
 func levelScaledFloor(e *spelldata.Effect) float64 {
 	level := int32(core.CharacterLevel)
 	if e.MaxLevel > 0 {
@@ -84,9 +85,8 @@ func thunderClapSlowPercent(t *testing.T) float64 {
 	return rowAmount(t, 11581, dbcenums.A_MOD_MELEE_HASTE_3)
 }
 
-// The raid config registers its debuffs on every enemy and each is permanent,
-// so the fight starts with all of them activated; the reset that does it in the
-// sim needs a whole environment, which this stands in for.
+// The raid config's debuffs are each permanent, so the fight starts with all of them activated; the
+// reset that does it in the sim needs a whole environment, which this stands in for.
 func applyGeneratedTestDebuffs(target *core.Unit, debuffs *proto.Debuffs) *core.Simulation {
 	sim := &core.Simulation{}
 	core.ApplyDebuffEffects(target, debuffs, &proto.Raid{})
@@ -139,8 +139,7 @@ func TestGeneratedCurseOfTheElementsHitsEverySchoolAndResistance(t *testing.T) {
 	}
 }
 
-// Expose Armor at the five combo points the raid config's debuff is cast with, from the armor per
-// point the row states.
+// Expose Armor at the five combo points the raid config's debuff is cast with.
 func exposeArmorAtFivePoints(t *testing.T) float64 {
 	t.Helper()
 	perPoint := float64(rowEffect(t, 11198, dbcenums.A_MOD_ARMOR_NO_MODS).PointsPerResource)
@@ -150,8 +149,7 @@ func exposeArmorAtFivePoints(t *testing.T) float64 {
 	return 5 * perPoint
 }
 
-// Expose Armor states its armor per combo point, and the raid config's debuff
-// is the five-point finisher.
+// The raid config's debuff is the five-point finisher.
 func TestGeneratedExposeArmorIsTheFivePointFinisher(t *testing.T) {
 	target := core.NewGeneratedDebuffTestTarget()
 
@@ -255,10 +253,8 @@ func TestGeneratedExposeArmorOutbidsAWeakerSunder(t *testing.T) {
 	}
 }
 
-// With both in the raid config, Expose Armor is worth its full five points from
-// the first moment and the raid's Sunder Armor lands beside it worth nothing. The
-// sunder's stacks build while Expose Armor holds the category, and apply once
-// Expose Armor ends.
+// With both in the raid config, the sunder's stacks build while Expose Armor holds the category, and
+// apply once Expose Armor ends.
 func TestGeneratedRaidsSunderStacksUnderExposeArmor(t *testing.T) {
 	target := core.NewGeneratedDebuffTestTarget()
 
@@ -282,14 +278,17 @@ func TestGeneratedRaidsSunderStacksUnderExposeArmor(t *testing.T) {
 }
 
 // Every debuff in a shared category is on the target, but only the one holding the stat's slot in it
-// applies its reduction, the strongest; taking that one off hands the reduction to the next. values
-// maps each debuff's label to its reduction.
-func checkOneReductionApplies(t *testing.T, debuffs *proto.Debuffs, category string, stat stats.Stat, values map[string]float64) {
+// applies its reduction, the strongest; taking that one off hands the reduction to the next.
+func checkOneReductionApplies(t *testing.T, debuffs *proto.Debuffs, category string, stat stats.Stat, values map[string]float64,
+	prepare ...func(*core.Simulation, *core.Unit)) {
 	t.Helper()
 	target := core.NewGeneratedDebuffTestTarget()
 	base := target.GetStats()[stat]
 
 	sim := applyGeneratedTestDebuffs(target, debuffs)
+	for _, p := range prepare {
+		p(sim, target)
+	}
 
 	want := math.Inf(1)
 	for label, value := range values {
@@ -321,14 +320,32 @@ func checkOneReductionApplies(t *testing.T, debuffs *proto.Debuffs, category str
 	}
 }
 
-// Curse of Recklessness and Faerie Fire share one armor reduction slot: both are on the target, and
-// it takes one reduction, not both.
+// Curse of Recklessness and Faerie Fire share one armor reduction slot.
 func TestGeneratedCurseOfRecklessnessAndFaerieFireDoNotStack(t *testing.T) {
 	checkOneReductionApplies(t, &proto.Debuffs{CurseOfRecklessness: true, FaerieFire: true},
 		buffs.CurseOfRecklessnessCategory, stats.ArmorNoMods, map[string]float64{
 			"Curse of Recklessness (External)": armorAmount(t, 11717),
 			"Faerie Fire (External)":           armorAmount(t, 9907),
 		})
+}
+
+// Armor reduction slot in EV-0147.
+func TestGeneratedSwingProcDebuffsShareFaerieFiresSlot(t *testing.T) {
+	for _, debuff := range swingProcDebuffs {
+		t.Run(debuff.name, func(t *testing.T) {
+			debuffs := proto.Debuffs{ArmorShatter: debuff.debuffs.ArmorShatter, PunctureArmor: debuff.debuffs.PunctureArmor, FaerieFire: true}
+			label := spelldata.MustFind(debuff.spellID).Name + " (External)"
+			stacks := max(spelldata.MustFind(debuff.spellID).MaxStack, 1)
+			checkOneReductionApplies(t, &debuffs, buffs.FaerieFireCategory, stats.ArmorNoMods, map[string]float64{
+				label:                    armorAmount(t, debuff.spellID) * float64(stacks),
+				"Faerie Fire (External)": armorAmount(t, 9907),
+			}, func(sim *core.Simulation, target *core.Unit) {
+				if aura := target.GetAura(label); aura.MaxStacks > 0 {
+					aura.SetStacks(sim, aura.MaxStacks)
+				}
+			})
+		})
+	}
 }
 
 func TestGeneratedThunderClapSlowsTheTarget(t *testing.T) {
@@ -355,8 +372,7 @@ func TestGeneratedThunderClapBidsAgainstTheHandWrittenSlows(t *testing.T) {
 	sim := applyGeneratedTestDebuffs(target, &proto.Debuffs{ThunderClap: true})
 	clap := target.GetAura("Thunder Clap (External)")
 
-	// A hand-written slow states the multiplier the target's speed is divided
-	// by; this one divides by 0.3 more than the clap, so it outbids it.
+	// A hand-written slow states the multiplier the target's speed is divided by.
 	slower := target.GetOrRegisterAura(core.Aura{
 		Label:    "Hand-written Slow",
 		ActionID: core.ActionID{SpellID: 27648},
@@ -443,8 +459,7 @@ func TestGeneratedThunderfuryKeepsItsResistanceBesideThunderClap(t *testing.T) {
 	}
 }
 
-// Demoralizing Roar and Demoralizing Shout are the same category, so the attack
-// power comes off the target once however many of them the raid brings.
+// Demoralizing Roar and Demoralizing Shout are the same category.
 func TestGeneratedDemoralizingDebuffsApplyOnce(t *testing.T) {
 	checkOneReductionApplies(t, &proto.Debuffs{DemoralizingRoar: true, DemoralizingShout: true},
 		buffs.DemoralizingShoutCategory, stats.AttackPower, map[string]float64{
@@ -490,9 +505,56 @@ func TestGeneratedJudgementsCarryTheDriversProcTriggers(t *testing.T) {
 	}
 }
 
+// The raid's Judgement of the Crusader in its improved state adds what Libram of Fervor's equip spell
+// 28852 adds to every effect of the judgement.
+func TestJudgementOfTheCrusaderTakesLibramOfFervorOnItsImprovedState(t *testing.T) {
+	judgement := rowAmount(t, 20303, dbcenums.A_MOD_DAMAGE_TAKEN)
+	libram := libramOfFervorJudgementBonus(t)
+
+	for _, row := range []struct {
+		state proto.TristateEffect
+		want  float64
+	}{
+		{proto.TristateEffect_TristateEffectMissing, 0},
+		{proto.TristateEffect_TristateEffectRegular, judgement},
+		{proto.TristateEffect_TristateEffectImproved, judgement + libram},
+	} {
+		t.Run(row.state.String(), func(t *testing.T) {
+			target := core.NewGeneratedDebuffTestTarget()
+			applyGeneratedTestDebuffs(target, &proto.Debuffs{JudgementOfTheCrusader: row.state})
+
+			if got := target.PseudoStats.SchoolBonusSpellDamage[stats.SchoolIndexHoly]; got != row.want {
+				t.Errorf("the target takes %v more Holy damage, want %v", got, row.want)
+			}
+		})
+	}
+}
+
+// A paladin's own judgement without the libram bids in the same category as the improved raid copy,
+// so the target takes the stronger of the two once.
+func TestImprovedJudgementOfTheCrusaderOutbidsAPaladinsOwnWithoutTheLibram(t *testing.T) {
+	judgement := rowAmount(t, 20303, dbcenums.A_MOD_DAMAGE_TAKEN)
+	target := core.NewGeneratedDebuffTestTarget()
+	sim := applyGeneratedTestDebuffs(target, &proto.Debuffs{JudgementOfTheCrusader: proto.TristateEffect_TristateEffectImproved})
+
+	buffs.NewSpellDataJudgementOfTheCrusaderAuraRank(target, buffs.JudgementRank{SpellID: 20303, Rank: 6, Value: judgement}).Activate(sim)
+
+	if got, want := target.PseudoStats.SchoolBonusSpellDamage[stats.SchoolIndexHoly], judgement+libramOfFervorJudgementBonus(t); got != want {
+		t.Errorf("the target takes %v more Holy damage, want the improved copy's %v alone", got, want)
+	}
+}
+
+// The flat amount spell 28852 adds to every effect of Judgement of the Crusader.
+func libramOfFervorJudgementBonus(t *testing.T) float64 {
+	t.Helper()
+	amount := spelldata.MustFind(28852).Effect(dbcenums.A_ADD_FLAT_MODIFIER, int32(dbcenums.SPELLMOD_ALL_EFFECTS)).BaseValue()
+	if amount == 0 {
+		t.Fatalf("spell 28852 states no flat amount on every effect")
+	}
+	return amount
+}
+
 // Every flat attack-power reduction bids in one category, so the target loses the strongest once.
-// Demoralizing Screech states its amount with a per-level gain past its BaseLevel, up to its
-// MaxLevel, and the stat it lands as is floored to a whole number.
 func TestGeneratedAttackPowerReductionsApplyTheStrongestOnce(t *testing.T) {
 	target := core.NewGeneratedDebuffTestTarget()
 	applyGeneratedTestDebuffs(target, &proto.Debuffs{
@@ -518,8 +580,7 @@ func demoralizingScreech(t *testing.T) float64 {
 	return screech
 }
 
-// Without the shout, Demoralizing Screech and Hex of Weakness share the attack power slot: both are
-// on the target, the stronger applies, and the other's applies once that one ends.
+// Without the shout, Demoralizing Screech and Hex of Weakness share the attack power slot.
 func TestGeneratedDemoralizingScreechAndHexOfWeaknessDoNotStack(t *testing.T) {
 	checkOneReductionApplies(t, &proto.Debuffs{HexOfWeakness: true, DemoralizingScreech: true},
 		buffs.DemoralizingScreechCategory, stats.AttackPower, map[string]float64{
@@ -528,9 +589,8 @@ func TestGeneratedDemoralizingScreechAndHexOfWeaknessDoNotStack(t *testing.T) {
 		})
 }
 
-// Hex of Weakness states attack power and healing taken, and each bids alone: the stronger of it and
-// Demoralizing Shout holds the attack power, and the healing taken, which the shout does not state,
-// stays the hex's.
+// Hex of Weakness states attack power and healing taken, and each bids alone: the healing taken,
+// which the shout does not state, stays the hex's.
 func TestGeneratedHexOfWeaknessKeepsItsHealingReductionUnderDemoralizingShout(t *testing.T) {
 	target := core.NewGeneratedDebuffTestTarget()
 	sim := applyGeneratedTestDebuffs(target, &proto.Debuffs{DemoralizingShout: true, HexOfWeakness: true})
@@ -557,9 +617,8 @@ func TestGeneratedHexOfWeaknessKeepsItsHealingReductionUnderDemoralizingShout(t 
 	}
 }
 
-// Vindication states attack power and ranged attack power: the stronger of it and Demoralizing Shout
-// holds the attack power, and the ranged attack power, which the shout does not state, stays
-// Vindication's.
+// Vindication states attack power and ranged attack power: the ranged attack power, which the shout
+// does not state, stays Vindication's.
 func TestGeneratedVindicationKeepsItsRangedAttackPowerUnderDemoralizingShout(t *testing.T) {
 	target := core.NewGeneratedDebuffTestTarget()
 	applyGeneratedTestDebuffs(target, &proto.Debuffs{DemoralizingShout: true, Vindication: true})
@@ -569,7 +628,7 @@ func TestGeneratedVindicationKeepsItsRangedAttackPowerUnderDemoralizingShout(t *
 	if vindication == nil || shout == nil || !vindication.IsActive() || !shout.IsActive() {
 		t.Fatalf("the target has %v, want Vindication and the shout both on it", targetAuraLabels(target))
 	}
-	// The talent prices Vindication, so its amount is the generated reader's and not a row's.
+	// The talent prices Vindication, so its amount is the generated reader's and not a spell's.
 	full := buffs.VindicationValue(0)
 	if full >= 0 {
 		t.Fatalf("the raid's Vindication is worth %v, want an attack power reduction", full)
@@ -594,7 +653,7 @@ func TestGeneratedCurseOfWeaknessStacksWithDemoralizingShout(t *testing.T) {
 	}
 }
 
-// The game files state Dust Cloud as a stacking row, so the raid's copy takes its stacks from a
+// The game files state Dust Cloud as a stacking spell, so the raid's copy takes its stacks from a
 // driver: without one, the amount would follow zero stacks and apply nothing.
 func TestGeneratedDustCloudTakesItsStackFromTheDriver(t *testing.T) {
 	target := core.NewGeneratedDebuffTestTarget()
@@ -616,8 +675,7 @@ func TestGeneratedDustCloudTakesItsStackFromTheDriver(t *testing.T) {
 	}
 }
 
-// Dust Cloud shares the armor reduction slot of Faerie Fire and Curse of Recklessness: both are on the
-// target, and it takes one reduction, not both.
+// Dust Cloud shares the armor reduction slot of Faerie Fire and Curse of Recklessness.
 func TestGeneratedDustCloudAndFaerieFireDoNotStack(t *testing.T) {
 	checkOneReductionApplies(t, &proto.Debuffs{FaerieFire: true, DustCloud: true},
 		buffs.DustCloudCategory, stats.ArmorNoMods, map[string]float64{
@@ -626,8 +684,7 @@ func TestGeneratedDustCloudAndFaerieFireDoNotStack(t *testing.T) {
 		})
 }
 
-// Scorpid Sting and Insect Swarm share one slot: both are on the target, and its hit chance drops by
-// one reduction, not both.
+// Scorpid Sting and Insect Swarm share one slot.
 func TestGeneratedScorpidStingAndInsectSwarmDoNotStack(t *testing.T) {
 	checkOneReductionApplies(t, &proto.Debuffs{ScorpidSting: true, InsectSwarm: true},
 		buffs.ScorpidStingCategory, stats.PhysicalHitPercent, map[string]float64{
@@ -636,18 +693,197 @@ func TestGeneratedScorpidStingAndInsectSwarmDoNotStack(t *testing.T) {
 		})
 }
 
-// The raid's Annihilator keeps every stack the row allows up.
-func TestGeneratedArmorShatterHoldsEveryStack(t *testing.T) {
+// The raid's Armor Shatter is worth the spell's armor once per stack, up to the stacks it allows.
+func TestGeneratedArmorShatterPricesEveryStack(t *testing.T) {
 	target := core.NewGeneratedDebuffTestTarget()
 	base := target.GetStats()[stats.ArmorNoMods]
-	applyGeneratedTestDebuffs(target, &proto.Debuffs{ArmorShatter: true})
-	maxStacks := spelldata.MustFind(16928).MaxStack
-	if maxStacks < 1 {
+	sim := applyGeneratedTestDebuffs(target, &proto.Debuffs{ArmorShatter: true})
+	maxStacks := int32(spelldata.MustFind(16928).MaxStack)
+	if maxStacks < 2 {
 		t.Fatalf("Armor Shatter states %d stacks, want a stacking row", maxStacks)
 	}
+	shatter := target.GetAura("Armor Shatter (External)")
 	perStack := armorAmount(t, 16928)
-	if got, want := target.GetStats()[stats.ArmorNoMods]-base, float64(maxStacks)*perStack; got != want {
-		t.Errorf("armor moved by %v, want %d stacks of the game files' %v", got, maxStacks, perStack)
+	for _, stacks := range []int32{1, maxStacks, maxStacks + 1} {
+		shatter.SetStacks(sim, stacks)
+		want := float64(min(stacks, maxStacks)) * perStack
+		if got := target.GetStats()[stats.ArmorNoMods] - base; got != want {
+			t.Errorf("at %d stacks armor moved by %v, want %v", stacks, got, want)
+		}
+	}
+}
+
+// A raid's weapon proc debuff and the weapon one wielder procs it with.
+type swingProcDebuff struct {
+	name    string
+	debuffs *proto.Debuffs
+	itemID  int32
+	spellID int32
+}
+
+var swingProcDebuffs = []swingProcDebuff{
+	{"Armor Shatter", &proto.Debuffs{ArmorShatter: true}, 12798, 16928},
+	{"Puncture Armor 1", &proto.Debuffs{PunctureArmor: 1}, 13204, 17315},
+	{"Puncture Armor 2", &proto.Debuffs{PunctureArmor: 2}, 13286, 17315},
+	{"Puncture Armor 3", &proto.Debuffs{PunctureArmor: 3}, 9485, 1293005},
+}
+
+// The weapon's procs per minute, as the item database states them.
+func swingProcPPM(t *testing.T, debuff swingProcDebuff) float64 {
+	t.Helper()
+	item := core.GetItemByID(debuff.itemID)
+	if item == nil {
+		t.Fatalf("the item database has no item %d", debuff.itemID)
+	}
+	for _, effect := range item.ItemEffects {
+		if ppm := effect.GetProc().GetPpm(); effect.BuffId == debuff.spellID && ppm > 0 {
+			return ppm
+		}
+	}
+	t.Fatalf("item %d states no procs per minute for spell %d", debuff.itemID, debuff.spellID)
+	return 0
+}
+
+// A raid of one with the raid's weapon proc debuff on, its database the one the request carries.
+func swingProcDebuffRaid(debuff swingProcDebuff, db *proto.SimDatabase) *proto.Raid {
+	return core.SinglePlayerRaidProto(&proto.Player{
+		Name:      "Caster",
+		Class:     proto.Class_ClassShaman,
+		Buffs:     &proto.IndividualBuffs{},
+		Spec:      &proto.Player_ElementalShaman{},
+		Equipment: &proto.EquipmentSpec{},
+		Database:  db,
+	}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, debuff.debuffs)
+}
+
+// Wielder hits in EV-0147. Strike dodges in EV-0152.
+const wielderOtherHitsPerMinute = 48
+const wielderStrikeDodgeChance = 0.065
+
+// The raid's copy of a weapon proc debuff is one main-hand wielder's proc, rolled on its swings and its
+// other landed hits. A spell on the melee hit table is a strike: the target dodges its share of them,
+// and one that lands off a swing rolls once more.
+func TestGeneratedSwingProcDebuffsLandAtTheWeaponsRate(t *testing.T) {
+	const iterations, seconds = 10000, 300
+	for _, debuff := range swingProcDebuffs {
+		t.Run(debuff.name, func(t *testing.T) {
+			speed := core.GetItemByID(debuff.itemID).SwingSpeed
+			chance := swingProcPPM(t, debuff) * speed / 60
+			swings := 60 / speed
+			hits := swings + wielderOtherHitsPerMinute
+			perMinute := hits * chance
+			if spelldata.MustFind(debuff.spellID).DefenseTypeCore() == core.DefenseTypeMelee {
+				landed := chance * (1 - wielderStrikeDodgeChance)
+				perMinute = landed * (hits + swings*landed)
+			}
+			result := core.RunRaidSim(&proto.RaidSimRequest{
+				SimOptions: &proto.SimOptions{RandomSeed: 7, Iterations: iterations},
+				Raid:       swingProcDebuffRaid(debuff, nil),
+				Encounter:  &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: seconds},
+			})
+			if result.Error != nil {
+				t.Fatalf("the sim failed: %s", result.Error.Message)
+			}
+			var procs float64
+			found := false
+			for _, aura := range result.EncounterMetrics.Targets[0].Auras {
+				if aura.Id.GetSpellId() == debuff.spellID {
+					procs, found = aura.ProcsAvg, true
+				}
+			}
+			if !found {
+				t.Fatalf("the target carries no aura of spell %d", debuff.spellID)
+			}
+			want := perMinute * seconds / 60
+			if math.Abs(procs-want) > 0.015*want {
+				t.Errorf("the raid's copy landed %.2f times a fight, want %.2f within 1.5%% (%.2f landings a minute over %d s)", procs, want, perMinute, seconds)
+			}
+		})
+	}
+}
+
+// Steps the sim to the time given, or to the end of the fight, checking each step.
+func stepChecking(sim *core.Simulation, until time.Duration, check func()) {
+	for sim.CurrentTime < until && !sim.Step() {
+		check()
+	}
+}
+
+// The raid's Puncture Armor adds one stack a landing, up to the spell's max, and falls off when no
+// swing lands it for its duration. While the raid's debuffs are disabled no swing lands it.
+func TestGeneratedPunctureArmorStacksAndFallsOff(t *testing.T) {
+	sim := core.NewSim(&proto.RaidSimRequest{
+		SimOptions: &proto.SimOptions{RandomSeed: 7},
+		Raid:       swingProcDebuffRaid(swingProcDebuffs[2], nil),
+		Encounter:  &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 1500},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	target := sim.Encounter.AllTargets[0]
+	aura := target.GetAura("Puncture Armor (External)")
+	if aura == nil || aura.MaxStacks < 2 {
+		t.Fatalf("the raid's Puncture Armor is %v, want a stacking aura on the target", aura)
+	}
+	base := target.GetStats()[stats.ArmorNoMods]
+	perStack := armorAmount(t, 17315)
+
+	landed, fellOff, wasActive := false, false, false
+	stepChecking(sim, 1100*time.Second, func() {
+		if aura.IsActive() && !landed {
+			landed = true
+			if got, want := target.GetStats()[stats.ArmorNoMods]-base, perStack; aura.GetStacks() != 1 || got != want {
+				t.Errorf("the first landing left %d stacks and moved armor by %v, want 1 stack worth %v", aura.GetStacks(), got, want)
+			}
+		}
+		if aura.GetStacks() > aura.MaxStacks {
+			t.Fatalf("Puncture Armor holds %d stacks, past the row's %d", aura.GetStacks(), aura.MaxStacks)
+		}
+		fellOff = fellOff || wasActive && !aura.IsActive()
+		wasActive = aura.IsActive()
+	})
+	if !landed || !fellOff {
+		t.Fatalf("over the fight Puncture Armor landed: %v, fell off: %v; want both", landed, fellOff)
+	}
+
+	target.DisableRaidDebuffs(sim)
+	stepChecking(sim, sim.CurrentTime+180*time.Second, func() {
+		if aura.IsActive() {
+			t.Fatalf("Puncture Armor landed at %v with the raid's debuffs disabled", sim.CurrentTime)
+		}
+	})
+	target.ApplyRaidDebuffsAt(sim, sim.CurrentTime)
+	relanded := false
+	stepChecking(sim, sim.CurrentTime+180*time.Second, func() {
+		relanded = relanded || aura.IsActive()
+	})
+	if !relanded {
+		t.Error("Puncture Armor never landed in the 180 s after the raid's debuffs landed again, want it back")
+	}
+}
+
+// Without the full item database the sim knows only the items the request carries. The raid's
+// weapon proc debuff reads its weapon from there, and stops on a message naming the item when the
+// request lacks it.
+func TestSwingProcDebuffsReadTheWeaponTheRequestCarries(t *testing.T) {
+	for _, debuff := range swingProcDebuffs {
+		t.Run(debuff.name, func(t *testing.T) {
+			item := requestItem(t, debuff.itemID)
+			restore := core.KeepOnlyItems(nil)
+			defer restore()
+
+			message := func() (message string) {
+				defer func() { message = fmt.Sprint(recover()) }()
+				core.ComputeStats(&proto.ComputeStatsRequest{Raid: swingProcDebuffRaid(debuff, nil), SkipRotation: true})
+				return
+			}()
+			if !strings.Contains(message, fmt.Sprintf("item %d", debuff.itemID)) {
+				t.Errorf("without its weapon the raid's debuff stopped on %q, want a message naming item %d", message, debuff.itemID)
+			}
+
+			raid := swingProcDebuffRaid(debuff, &proto.SimDatabase{Items: []*proto.SimItem{item}})
+			if result := core.ComputeStats(&proto.ComputeStatsRequest{Raid: raid, SkipRotation: true}); result.ErrorResult != "" {
+				t.Errorf("with its weapon in the request, ComputeStats failed: %s", result.ErrorResult)
+			}
+		})
 	}
 }
 

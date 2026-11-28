@@ -2,13 +2,11 @@
 // pet_families_auto_gen.go and ammo_auto_gen.go, and the raid buffs from the game files database.
 //
 // Its own binary, not a mode of gen_db: gen_db imports every class package, so a class file that
-// does not compile stops it. This binary imports sim/core, sim/core/spelldata and sim/common - the
-// item-proc routing in tools/database/gen_effects.go reads the store - so the class files are the
-// generated files it can rewrite without compiling them, and a broken store stops it the same way a
-// broken class file stops gen_db. Neither reaches the tree from here: spelldata_write.go
-// type-checks the rendered files in a staging directory and writes none of them until they build -
-// unless -unchecked says to write them anyway, for a class file whose call sites cannot compile
-// until they move onto what it will state.
+// does not compile stops it. This binary imports sim/core, sim/core/spelldata and sim/common, so
+// the class files are the generated files it can rewrite without compiling them, and a broken store
+// stops it the same way a broken class file stops gen_db. Neither reaches the tree from here:
+// spelldata_write.go type-checks the rendered files in a staging directory and writes none of them
+// until they build, unless -unchecked says to write them anyway.
 //
 //	go run ./tools/database/gen_spelldata
 //	go run ./tools/database/gen_spelldata -classes=druid -racials   # those from the database, the rest as committed
@@ -29,7 +27,7 @@ import (
 
 var dbPath = flag.String("dbPath", "./tools/database/wowsims.db", "Location of the wowsims.db file produced by tools/db2tool")
 var check = flag.Bool("check", false, "Name the generated files that are not what this generator writes, and write nothing")
-var everyClassSpell = flag.Bool("everyClassSpell", false, "Root the store at every class spell the game files have, not only what the sim reaches - for an export with tools/spelldata -dump, not to commit")
+var everyClassSpell = flag.Bool("everyClassSpell", false, "Root the store at every class spell the game files have, not only what the sim reaches, with the game files' values and none of the overrides - for an export with tools/spelldata -dump, not to commit")
 var unchecked = flag.Bool("unchecked", false, "Write the rendered files without type-checking them first, for a class file whose call sites cannot compile until they move onto what it will state")
 var classes = flag.String("classes", "", "Take only these classes from the database (comma-separated package names, all or none), keeping the others as the committed inputs state them; items are always taken")
 var racials = flag.Bool("racials", false, "Take the racials from the database; with no -classes, take no class")

@@ -1,6 +1,8 @@
 package shared
 
 import (
+	"fmt"
+
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/buffs"
 	"github.com/wowsims/forever/sim/core/dbcenums"
@@ -8,11 +10,9 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
-// The auras a row puts on the wearer, on each of its pets and on an enemy, each carrying the effects
-// that land on that unit. The wearer's and the pets' are registered from the config handed in; the
-// enemy's is the row's own aura, one per enemy, shared by every character that applies it, so the
-// first to register it parses it and the multiplier reaches every attacker's hits once. A row
-// restricted to an area puts nothing on anyone in an encounter outside it.
+// The auras a spell puts on the wearer, on each of its pets and on an enemy. The enemy's is the spell's own
+// aura, one per enemy, shared by every character that applies it, so the first to register it parses it
+// and the multiplier reaches every attacker's hits once.
 type spellDataAuras struct {
 	wearer      *core.Aura
 	wearerStats []stats.Stat
@@ -20,7 +20,9 @@ type spellDataAuras struct {
 	enemies     core.AuraArray
 }
 
-func newSpellDataAuras(character *core.Character, row *spelldata.Spell, config core.Aura, wearerOpts ...spelldata.ParseOpt) *spellDataAuras {
+// The item, 0 for an enchant or a set bonus, is what the combat log names for the wearer's and pets'
+// bonuses against mob types.
+func newSpellDataAuras(character *core.Character, row *spelldata.Spell, config core.Aura, itemID int32, wearerOpts ...spelldata.ParseOpt) *spellDataAuras {
 	auras := &spellDataAuras{}
 	if row.RequiredAreas != 0 && !character.Env.Encounter.InArea(row.AreaType()) {
 		return auras
@@ -30,10 +32,10 @@ func newSpellDataAuras(character *core.Character, row *spelldata.Spell, config c
 		auras.wearer = character.RegisterAura(config)
 		if effects := spelldata.ItemAuraParsedOn(row, spelldata.AuraOnWearer); len(effects) > 0 {
 			auras.wearerStats = spelldata.ParseEffects(character, auras.wearer, row,
-				append([]spelldata.ParseOpt{spelldata.Effects(effects...)}, wearerOpts...)...).Stats()
+				append([]spelldata.ParseOpt{spelldata.Effects(effects...), spelldata.ForItem(itemID)}, wearerOpts...)...).Stats()
 		}
 		for _, shield := range spelldata.ItemAuraDamageShields(row) {
-			buffs.AttachDamageShield(auras.wearer, row.SpellSchool(), shield.Average(), shield.Coeff())
+			buffs.AttachDamageShield(auras.wearer, row.SpellSchool(), shield.Average(), shield.Coeff(), spelldata.DamageShieldHits(row), spelldata.DamageShieldLockout(row))
 		}
 	}
 
@@ -43,27 +45,32 @@ func newSpellDataAuras(character *core.Character, row *spelldata.Spell, config c
 				continue
 			}
 			aura := pet.RegisterAura(config)
-			spelldata.ParseEffects(&pet.Character, aura, row, spelldata.Effects(effects...))
+			spelldata.ParseEffects(&pet.Character, aura, row, spelldata.Effects(effects...), spelldata.ForItem(itemID))
 			auras.pets = append(auras.pets, aura)
 		}
 	}
 
 	if effects := spelldata.ItemAuraParsedOn(row, spelldata.AuraOnEnemy); len(effects) > 0 {
-		auras.enemies = enemyDebuffAuras(character, row, config.Duration, effects)
+		auras.enemies = EnemyDebuffAuras(character, row, config.Duration, effects)
 	}
 
 	return auras
 }
 
 func (auras *spellDataAuras) activate(sim *core.Simulation, target *core.Unit) {
+	auras.activateOwn(sim)
+	if auras.enemies != nil && target != nil {
+		applyDebuff(sim, auras.enemies.Get(target))
+	}
+}
+
+// The wearer's and the pets' auras, which no hit roll decides.
+func (auras *spellDataAuras) activateOwn(sim *core.Simulation) {
 	auras.wearer.Activate(sim)
 	for _, aura := range auras.pets {
 		if aura.Unit.IsEnabled() {
 			aura.Activate(sim)
 		}
-	}
-	if auras.enemies != nil {
-		applyDebuff(sim, auras.enemies.Get(target))
 	}
 }
 
@@ -79,17 +86,25 @@ func registerSpellDataAuraProc(cfg SpellDataProc) {
 
 		config := spelldata.AuraConfig(buff, spelldata.Label(cfg.Name+" Proc"))
 		config.Duration = procBuffDuration(cfg, trigger, buff)
-		auras := newSpellDataAuras(character, buff, config)
+		auras := newSpellDataAuras(character, buff, config, source.itemID())
 
 		proc := spellDataProcListener(character, cfg, source, trigger)
 		if proc.ICD == 0 && buff.ID != trigger.ID {
 			proc.ICD = buff.CategoryCooldown()
 		}
-		callback := proc.Callback
-		proc.Handler = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-			auras.activate(sim, procDamageTarget(character, callback, spell, result))
+		if auras.enemies != nil && debuffStrikes(cfg, buff) {
+			attachDebuffStrike(character, &proc, buff, auras.enemies)
+			strike := proc.Handler
+			proc.Handler = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
+				auras.activateOwn(sim)
+				strike(sim, spell, result)
+			}
+		} else {
+			callback := proc.Callback
+			proc.Handler = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
+				auras.activate(sim, procDamageTarget(character, callback, spell, result))
+			}
 		}
-		proc.ActivatesAura = auras.wearer
 
 		triggerAura := source.registerTrigger(character, proc)
 		if auras.wearer == nil {
@@ -107,9 +122,10 @@ func registerSpellDataAuraProc(cfg SpellDataProc) {
 	})
 }
 
-// An item or enchant whose equip spell applies auras: the row's auras on the wearer and on each
-// summoned pet for as long as the item or the enchant is worn. An equip spell that only re-applies another aura on a period is read as
-// that aura.
+// An item or enchant whose equip spell applies auras: the spell's auras on the wearer and on each
+// summoned pet for as long as the item or the enchant is worn. An equip spell that only re-applies
+// another aura on a period is read as that aura. The generator emits no equip spell that states spell
+// modifiers: each class registers its own through this constructor.
 func NewSpellDataEquipAura(cfg SpellDataProc, variants []ItemVariant) {
 	forEachSpellDataVariant(cfg, variants, registerSpellDataEquipAura)
 }
@@ -128,9 +144,13 @@ func registerSpellDataEquipAura(cfg SpellDataProc) {
 		character := agent.GetCharacter()
 		slots := source.eligibleSlots(character)
 
+		label := cfg.Name
+		if source.composed() {
+			label = fmt.Sprintf("%s %d", cfg.Name, row.ID)
+		}
 		// Checked on reset rather than made permanent: a pet resets after its owner's item swap has
 		// settled, and would otherwise put the aura back on for an item only in the swap set.
-		config := spelldata.AuraConfig(row, spelldata.Label(cfg.Name))
+		config := spelldata.AuraConfig(row, spelldata.Label(label))
 		config.Duration = core.NeverExpires
 		// Worn from the start, the aura is part of the gear the character sheet shows.
 		config.BuildPhase = core.Ternary(source.isEquipped(character, slots), core.CharacterBuildPhaseGear, core.CharacterBuildPhaseNone)
@@ -144,7 +164,7 @@ func registerSpellDataEquipAura(cfg SpellDataProc) {
 		if hands := source.weaponHands(character, slots); hands != 0 {
 			opts = append(opts, spelldata.OnHand(hands))
 		}
-		auras := newSpellDataAuras(character, row, config, opts...)
+		auras := newSpellDataAuras(character, row, config, source.itemID(), opts...)
 		for _, aura := range append([]*core.Aura{auras.wearer}, auras.pets...) {
 			if aura != nil {
 				source.registerProc(character, aura, slots)
@@ -154,18 +174,14 @@ func registerSpellDataEquipAura(cfg SpellDataProc) {
 }
 
 // An on-use item whose spell applies auras: the wearer's buff, its pets' and the debuff on the enemy
-// it is used on, for the row's duration. One that lowers the wearer's threat is never used on its own:
-// the sim gains nothing from less threat and a tank loses by it, so only a timing or an APL action
-// that names it uses it.
+// it is used on, for the spell's duration. One that lowers the wearer's threat is never used on its own:
+// the sim gains nothing from less threat and a tank loses by it.
 func NewSpellDataAuraOnUse(itemID int32) {
 	registerSpellDataOnUseCooldown(itemID, func(character *core.Character, row *spelldata.Spell) (core.SpellConfig, core.MajorCooldown, bool) {
-		auras := newSpellDataAuras(character, row, spelldata.AuraConfig(row))
+		auras := newSpellDataAuras(character, row, spelldata.AuraConfig(row), itemID)
 		cooldown := core.MajorCooldown{Type: onUseAuraCooldownType(row, auras)}
 		if lowersThreat(row) {
-			cooldown = core.MajorCooldown{
-				Type:           core.CooldownTypeUnknown,
-				ShouldActivate: func(_ *core.Simulation, _ *core.Character) bool { return false },
-			}
+			cooldown = core.MajorCooldown{Type: core.CooldownTypeUnknown, DisableAutocast: true}
 		}
 		return spellDataOnUseAuraSpell(character, row, auras), cooldown, true
 	})
@@ -189,8 +205,7 @@ func lowersThreat(row *spelldata.Spell) bool {
 	return false
 }
 
-// A buff the game spends by charges starts with its full count, and the hits its row names spend
-// them: Weakness Analyzer's 1291101 drops on the first non-periodic crit.
+// A buff the game limits by charges starts with its full count, and the hits its spell names use them.
 func spellDataOnUseAuraSpell(character *core.Character, row *spelldata.Spell, auras *spellDataAuras) core.SpellConfig {
 	charged := auras.wearer != nil && SpendsItsCharges(row)
 	if charged {
@@ -209,8 +224,8 @@ func spellDataOnUseAuraSpell(character *core.Character, row *spelldata.Spell, au
 	}
 }
 
-// Whether a buff on the wearer drops after its ProcCharges are spent, and its row names the hits that
-// spend them. A row stating more than one stack as well is read as a stacking one, whose charges the
+// Whether a buff on the wearer drops after its ProcCharges are used, and its spell names the hits that
+// use them. A spell stating more than one stack as well is read as a stacking one, whose charges the
 // aura cannot keep apart from its stacks.
 func SpendsItsCharges(row *spelldata.Spell) bool {
 	return row.ProcCharges > 0 && row.MaxStack <= 1 && len(spelldata.EffectsOn(row, spelldata.AuraOnWearer)) > 0 &&

@@ -11,9 +11,16 @@ type Extra struct {
 
 // The spells the generator adds to the store's roots by hand.
 var ExtraSpells = []Extra{
+	{SpellID: 16979, Reason: "Bear form Feral Charge", Source: "game files"},
+	{SpellID: 414924, Reason: "Cat form Feral Charge", Source: "game files"},
+	{SpellID: 21178, Reason: "Bear Form (Passive2), the bear forms' threat; neither form's row names it", Source: "Spell 21178"},
+	{SpellID: 1328829, Reason: "Poised, the druid's Feral Combat passive; its subtext reads Passive, not Rank N, and its buff 1328827 follows through the $1328827s1 token", Source: "Spell 1328829"},
+	{SpellID: 414647, Reason: "Lacerate's weapon hit, which every rank casts by script; no row links it to the ranks", Source: "EV-0033"},
 	{SpellID: 1293697, Reason: "Demonic Brand's Shadow damage when a demon consumes the brand; nothing links it to the talent", Source: "Spell 1293697 description"},
 	{SpellID: 1293698, Reason: "Demonic Brand's Fire damage when a demon consumes the brand; nothing links it to the talent", Source: "Spell 1293698 description"},
+	{SpellID: 1328570, Reason: "Holy Binding's self heal; nothing links it to the talent", Source: "Spell 1328570"},
 	{SpellID: 1249755, Reason: "Summoning Disorientation, a 6 sec stun; no skill line row reaches it and no summon row triggers it", Source: "Spell 1249755"},
+	{SpellID: 1328825, Reason: "Poised, the rogue passive; its subtext reads Passive, so no ladder names it", Source: "Spell 1328825"},
 	// Enchant Weapon - Revelation 8217: its proc spell 1248806 names no trigger, and each class with
 	// spells to crit has a buff of its own, which the sim picks by the wearer's class.
 	{SpellID: 1248808, Reason: "Revelation, the mage buff of enchant 8217", Source: "owner decision"},
@@ -28,6 +35,21 @@ var ExtraSpells = []Extra{
 	// Rockbiter Weapon Proc, the threat Rockbiter Weapon (Passive) adds to each melee hit: a script
 	// effect of the passive casts it, so no row names it.
 	{SpellID: 20871, Reason: "Rockbiter Weapon Proc, the threat of the shaman's Rockbiter Weapon", Source: "owner decision"},
+	{SpellID: 439440, Reason: "Windfury Weapon's extra attack, which the combat log reports each Windfury Weapon hit under; the rank's 16361 casts it by script, and no row links it to the imbue", Source: "EV-0012"},
+	{SpellID: 9591, Reason: "Acid Spit, cast by the Emerald Dragon Whelp (creature 8776) that Dragon's Call 13049 summons; a creature's spells are on the server, so no row links it", Source: "EV-0021"},
+	// The spells Shahram (creature 10718) casts once per summon by Blackblade of Shahram's 16602; a
+	// creature's spells are on the server, so no row links them.
+	{SpellID: 16596, Reason: "Flames of Shahram, cast by Shahram (creature 10718) that Blackblade of Shahram 16602 summons", Source: "EV-0125"},
+	{SpellID: 16597, Reason: "Curse of Shahram, cast by Shahram (creature 10718) that Blackblade of Shahram 16602 summons", Source: "EV-0125"},
+	{SpellID: 16598, Reason: "Will of Shahram, cast by Shahram (creature 10718) that Blackblade of Shahram 16602 summons", Source: "EV-0125"},
+	{SpellID: 16599, Reason: "Blessing of Shahram, cast by Shahram (creature 10718) that Blackblade of Shahram 16602 summons", Source: "EV-0125"},
+	{SpellID: 16600, Reason: "Might of Shahram, cast by Shahram (creature 10718) that Blackblade of Shahram 16602 summons", Source: "EV-0125"},
+	{SpellID: 16601, Reason: "Fist of Shahram, cast by Shahram (creature 10718) that Blackblade of Shahram 16602 summons", Source: "EV-0125"},
+	{SpellID: 1311703, Reason: "Seal of Command's Echo for Unsealed Wrath; the talent's tooltip names only Echo of Fury", Source: "Spell 1311703"},
+	{SpellID: 1311704, Reason: "Seal of Righteousness's Echo for Unsealed Wrath; the talent's tooltip names only Echo of Fury", Source: "Spell 1311704"},
+	{SpellID: 1311705, Reason: "Seal of Justice's Echo for Unsealed Wrath; the talent's tooltip names only Echo of Fury", Source: "Spell 1311705"},
+	{SpellID: 1328198, Reason: "Seal of Light's Echo for Unsealed Wrath; the talent's tooltip names only Echo of Fury", Source: "Spell 1328198"},
+	{SpellID: 1328206, Reason: "Seal of Wisdom's Echo for Unsealed Wrath; the talent's tooltip names only Echo of Fury", Source: "Spell 1328206"},
 	// Eureka!, the gnome racial: a row per class, each scoping its mods to that class's abilities,
 	// which the sim picks by the gnome's class.
 	{SpellID: 1259812, Reason: "Eureka!, the rogue row of the gnome racial", Source: "owner decision", SpellDataGroup: "racials"},

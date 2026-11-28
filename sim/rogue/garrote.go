@@ -9,14 +9,14 @@ var garroteRank = spellData.Garrote.Highest()
 
 func (rogue *Rogue) registerGarrote() {
 	tick := garroteRank.PeriodicEffect()
-	apScaling := 0.03 // Estimated from in-game tests.
+	apScaling := 0.03 // Estimated from in-game tests (EV-0086).
 	comboPointGen := garroteRank.EnergizeEffect().Average()
 
 	config := spelldata.SpellConfig(&rogue.Unit, garroteRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial))
-	config.Flags |= SpellFlagBuilder | core.SpellFlagCannotBeDodged
+	config.Flags |= SpellFlagBuilder
 	config.ClassSpellMask = RogueSpellGarrote
 	config.ExtraCastCondition = func(sim *core.Simulation, target *core.Unit) bool {
-		return (!rogue.PseudoStats.InFrontOfTarget || rogue.Talents.DirtyDeeds > 0) && rogue.IsStealthed()
+		return (!rogue.PseudoStats.InFrontOfTarget || rogue.Talents.DirtyDeeds > 0) && (rogue.IsStealthed() || rogue.GhostlyStrikeAura.IsActive())
 	}
 
 	config.Dot = spelldata.DotConfig(garroteRank, tick)
@@ -26,10 +26,10 @@ func (rogue *Rogue) registerGarrote() {
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		rogue.BreakStealth(sim)
-		result := spell.CalcAndDealOutcome(sim, target, spell.OutcomeMeleeSpecialNoBlockDodgeParryNoHitCounter)
+		result := spell.CalcAndDealOutcome(sim, target, spell.OutcomeMeleeSpecialHitNoHitCounter)
 		if result.Landed() {
 			spell.Dot(target).Apply(sim)
-			rogue.AddComboPoints(sim, int32(comboPointGen), spell.ComboPointMetrics())
+			rogue.AddComboPoints(sim, target, int32(comboPointGen), spell.ComboPointMetrics())
 		} else {
 			spell.IssueRefund(sim)
 		}

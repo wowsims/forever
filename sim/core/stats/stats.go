@@ -243,11 +243,8 @@ func FromProtoArray(values []float64) Stats {
 }
 
 // Runs FromProtoArray() on the stats array embedded in the UnitStats message, but additionally imports any
-// PseudoStats that we want to model as proper Stats in the back-end. This allows us to include only essential
-// basic properties in database stats arrays, while still letting the back-end Stat enum include derived
-// properties when it is computationally convenient to do so (such as for automatically applying stat
-// dependencies). Make sure to update this function if you add any back-end Stat entries that are modeled as
-// PseudoStats in the front-end.
+// PseudoStats that we want to model as proper Stats in the back-end. Make sure to update this function if you
+// add any back-end Stat entries that are modeled as PseudoStats in the front-end.
 func FromUnitStatsProto(unitStatsMessage *proto.UnitStats) Stats {
 	return FromProtoArray(unitStatsMessage.Stats).Add(FromPseudoStatsProto(unitStatsMessage.PseudoStats))
 }
@@ -536,6 +533,7 @@ type PseudoStats struct {
 	SpiritRegenRateCasting    float64       // percentage of spirit regen allowed during casting
 
 	SpiritRegenMultiplier float64 // Multiplier on spirit portion of mana regen.
+	EnergizeMP5           float64 // The share of MP5 that periodic energize auras tick, which Innervate leaves unscaled.
 
 	// If true, allows block/parry.
 	InFrontOfTarget bool
@@ -550,8 +548,10 @@ type PseudoStats struct {
 	DodgeReduction      float64 // Used by Warrior talent 'Weapon Mastery' and SWP boss auras.
 
 	WeaponSkills       [proto.WeaponSkill_WeaponSkillWands + 1]float64 // Bonus skill over the level-based maximum per weapon skill, which a skill below it makes negative.
+	MHWeaponSkill      float64                                         // Bonus skill for whatever weapon the main hand holds, on top of its WeaponSkills entry.
+	OHWeaponSkill      float64                                         // Bonus skill for whatever weapon the off hand holds, on top of its WeaponSkills entry.
 	FeralCombatSkill   float64
-	FeralCombatEnabled bool // While set, FeralCombatSkill replaces the skill of the equipped weapon.
+	FeralCombatEnabled bool // While set the unit swings its form's paw: FeralCombatSkill replaces the weapon's skill. A weapon proc's strike off that swing rolls no weapon proc (R-0040).
 
 	ThreatMultiplier       float64            // Modulates the threat generated. Affected by things like salv.
 	SchoolThreatMultiplier [SchoolLen]float64 // The threat of one spell school, on top of ThreatMultiplier.
@@ -591,9 +591,10 @@ type PseudoStats struct {
 	// Effects that apply when this unit is the target.
 	///////////////////////////////////////////////////
 
-	CanBlock bool
-	CanParry bool
-	CanCrush bool
+	CanBlock       bool
+	CanBlockSpells bool // With CanBlock, enemy spells and non-physical melee attacks roll a block too (A_ALLOW_BLOCKING_SPELLS).
+	CanParry       bool
+	CanCrush       bool
 
 	ParryHaste bool
 
@@ -608,13 +609,13 @@ type PseudoStats struct {
 
 	BonusHealingTaken          float64 // Talisman of Troll Divinity
 	BonusSpellCritPercentTaken float64 // Imp Shadow Bolt / Imp Scorch / Winter's Chill debuff
-	BonusPhysicalDamageTaken   float64 // Hemo, Gift of Arthas, etc
+	BonusPhysicalDamageTaken   float64 // Gift of Arthas, Stoneskin Totem; lands before armor, never on a tick
 	BonusSpellDamageTaken      float64 // Amp Magic
 	BonusRangedDamageTaken     float64 // Physical ranged attacks only: Windwall
 
 	DamageTakenMultiplier       float64            // All damage
 	SchoolDamageTakenMultiplier [SchoolLen]float64 // For specific spell schools (arcane, fire, shadow, etc.)
-	SchoolBonusSpellDamage      [SchoolLen]float64 // Flat school damage the target takes extra, ex: Judgement of the Crusader; added at the spell's coefficient after the caster's done multipliers, before the outcome
+	SchoolBonusSpellDamage      [SchoolLen]float64 // Flat school damage the target takes extra, ex: Judgement of the Crusader; added at the spell's coefficient after the caster's done multipliers, before the outcome; none on a spell with SpellFlagIgnoreTargetSchoolBonus (a damage shield)
 	SchoolBonusHitChance        [SchoolLen]float64 // The bonus stats' school hit, on every spell of the school with a ClassSpellMask or class flags; a talent's school hit is a class-flags mod with ShowAsSchoolHit
 
 	DiseaseDamageTakenMultiplier          float64

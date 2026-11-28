@@ -2,10 +2,12 @@ package core
 
 import (
 	"fmt"
+	"maps"
 	"math"
 	"slices"
 	"sync"
 
+	"github.com/wowsims/forever/sim/core/itemfit"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/stats"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -26,8 +28,8 @@ var spellEffectsById = map[int32]*proto.SpellEffect{}
 // through an accessor below that holds dbMu; do not export them.
 var dbMu sync.RWMutex
 
-// The only bulk scan of the item map - everything else looks items up by ID. Runs fn for
-// every item that belongs to a set, under the read lock, stopping early if fn returns false.
+// The only bulk scan of the item map. Runs fn for every item that belongs to a set, under the
+// read lock, stopping early if fn returns false.
 func forEachSetItem(fn func(item Item) bool) {
 	dbMu.RLock()
 	defer dbMu.RUnlock()
@@ -124,7 +126,8 @@ type Consumable struct {
 	WeaponInventoryTypeMask int32
 	// The exclusive group, of which only the first consumable the spec names applies; empty on
 	// consumables that stack with everything.
-	GroupKey string
+	GroupKey          string
+	CountsWithElixirs bool // Stats that count with the elixirs', though the game files do not type it as one (R-0054).
 }
 
 // The item's on-use rows.
@@ -161,6 +164,7 @@ func ConsumableFromProto(consumable *proto.Consumable) Consumable {
 		WeaponSubclassMask:      consumable.WeaponSubclassMask,
 		WeaponInventoryTypeMask: consumable.WeaponInventoryTypeMask,
 		GroupKey:                consumable.GroupKey,
+		CountsWithElixirs:       consumable.CountsWithElixirs,
 	}
 }
 
@@ -174,7 +178,7 @@ type Item struct {
 	RangedWeaponType proto.RangedWeaponType
 	WeaponDamageMin  float64
 	WeaponDamageMax  float64
-	UnroundedDPS     float64
+	UnroundedDPS     float32
 	SwingSpeed       float64
 	QualityModifier  float64           // Per-item offset to weapon "average damage"; negative for caster weapons.
 	SpellSchool      proto.SpellSchool // The weapon's damage school; unset means physical.
@@ -488,41 +492,15 @@ func EnchantAppliesToItem(effectID int32, item Item) bool {
 
 // Takes no lock: it runs under the read lock through fittingEnchantRow.
 func enchantRowAppliesToItem(enchant Enchant, item Item) bool {
-	if enchant.EnchantType == proto.EnchantType_EnchantTypeTwoHand && item.HandType != proto.HandType_HandTypeTwoHand {
-		return false
-	}
-	if enchant.EnchantType == proto.EnchantType_EnchantTypeStaff && item.WeaponType != proto.WeaponType_WeaponTypeStaff {
-		return false
-	}
-	if (enchant.EnchantType == proto.EnchantType_EnchantTypeShield) != (item.WeaponType == proto.WeaponType_WeaponTypeShield) {
-		return false
-	}
-	if (enchant.EnchantType == proto.EnchantType_EnchantTypeOffHand) != (item.WeaponType == proto.WeaponType_WeaponTypeOffHand) {
-		return false
-	}
-	if enchant.Type == proto.ItemType_ItemTypeRanged {
-		if item.RangedWeaponType != proto.RangedWeaponType_RangedWeaponTypeBow && item.RangedWeaponType != proto.RangedWeaponType_RangedWeaponTypeCrossbow && item.RangedWeaponType != proto.RangedWeaponType_RangedWeaponTypeGun {
-			return false
-		}
-	} else if item.RangedWeaponType != proto.RangedWeaponType_RangedWeaponTypeUnknown && item.RangedWeaponType != proto.RangedWeaponType_RangedWeaponTypeWand {
-		return false
-	}
-	return CheckSliceOverlap(eligibleEnchantSlots(enchant), EligibleSlotsForItem(&item))
+	return itemfit.EnchantFits(enchant.fit(), item.fit())
 }
 
-func eligibleEnchantSlots(enchant Enchant) []proto.ItemSlot {
-	types := append([]proto.ItemType{enchant.Type}, enchant.ExtraTypes...)
-	slots := make([]proto.ItemSlot, 0, len(types)*2)
-	for _, itemType := range types {
-		if typeSlots, ok := ItemTypeToSlotsMap[itemType]; ok {
-			slots = append(slots, typeSlots...)
-			continue
-		}
-		if itemType == proto.ItemType_ItemTypeWeapon {
-			slots = append(slots, proto.ItemSlot_ItemSlotMainHand, proto.ItemSlot_ItemSlotOffHand)
-		}
-	}
-	return slots
+func (enchant Enchant) fit() itemfit.Enchant {
+	return itemfit.Enchant{Type: enchant.Type, EnchantType: enchant.EnchantType, ExtraTypes: enchant.ExtraTypes}
+}
+
+func (item Item) fit() itemfit.Item {
+	return itemfit.Item{Type: item.Type, HandType: item.HandType, WeaponType: item.WeaponType, RangedType: item.RangedWeaponType}
 }
 
 func (enchant Enchant) sameSlotRules(other Enchant) bool {
@@ -577,9 +555,8 @@ func ProtoToEquipmentSpec(es *proto.EquipmentSpec) EquipmentSpec {
 }
 
 func NewItem(itemSpec ItemSpec) Item {
-	// AddToDatabase writes these maps while other requests are mid-flight, so every
-	// lookup below has to be under the lock. Held across the whole function rather
-	// than reacquired per lookup; nothing in here takes dbMu again.
+	// The lock is held across the whole function rather than reacquired per lookup; nothing
+	// in here takes dbMu again.
 	dbMu.RLock()
 	defer dbMu.RUnlock()
 
@@ -642,24 +619,41 @@ func ProtoToEquipment(es *proto.EquipmentSpec) Equipment {
 	return NewEquipmentSet(ProtoToEquipmentSpec(es))
 }
 
-// Folds the stats of every matching area into Stats.
-func (item Item) inArea(areaTypes []proto.AreaType) Item {
-	if item.ID == 0 {
-		return item
-	}
+// The stats the item adds in the encounter's areas, which Stats leaves out.
+func (item *Item) areaStats(encounter *Encounter) stats.Stats {
+	var sum stats.Stats
 	for _, areaStats := range item.ScalingOptions[0].GetAreaStats() {
-		if slices.Contains(areaTypes, areaStats.AreaType) {
-			item.Stats = item.Stats.Add(stats.FromProtoMap(areaStats.Stats))
+		if encounter.InArea(areaStats.AreaType) {
+			sum = sum.Add(stats.FromProtoMap(areaStats.Stats))
 		}
 	}
-	return item
+	return sum
 }
 
-func (equipment Equipment) inArea(areaTypes []proto.AreaType) Equipment {
+func (equipment *Equipment) areaStats(encounter *Encounter) stats.Stats {
+	var sum stats.Stats
 	for i := range equipment {
-		equipment[i] = equipment[i].inArea(areaTypes)
+		sum = sum.Add(equipment[i].areaStats(encounter))
 	}
-	return equipment
+	return sum
+}
+
+// The stats the gear adds only in an area of each type, summed over every item worn.
+func (equipment Equipment) areaStatsProto() []*proto.AreaStats {
+	byArea := map[proto.AreaType]stats.Stats{}
+	for _, item := range equipment {
+		if item.ID == 0 {
+			continue
+		}
+		for _, areaStats := range item.ScalingOptions[0].GetAreaStats() {
+			byArea[areaStats.AreaType] = byArea[areaStats.AreaType].Add(stats.FromProtoMap(areaStats.Stats))
+		}
+	}
+	var areaStats []*proto.AreaStats
+	for _, areaType := range slices.Sorted(maps.Keys(byArea)) {
+		areaStats = append(areaStats, &proto.AreaStats{AreaType: areaType, Stats: byArea[areaType].ToProtoMap()})
+	}
+	return areaStats
 }
 
 // Like ItemSpec, but uses names for reference instead of ID.
@@ -710,8 +704,7 @@ func ItemEquipmentBaseStats(item Item) stats.Stats {
 	equipStats = equipStats.Add(item.Stats)
 	equipStats = equipStats.Add(stats.FromPseudoStatsProto(item.PseudoStats))
 
-	// The game rounds each suffix stat to the nearest point: 4106 Intellect allocation on a ring of 16
-	// random property points is 6.57, shown and applied as 7. Multiplying before dividing keeps an exact
+	// The game rounds each suffix stat to the nearest point. Multiplying before dividing keeps an exact
 	// half exact (47500 at 6 points is 28.5, shown as 29).
 	for stat, allocation := range item.RandomSuffix.Stats {
 		equipStats[stat] += math.Round(allocation * float64(item.RandPropPoints) / 10000)
@@ -783,43 +776,12 @@ func ItemTypeToSlot(it proto.ItemType) proto.ItemSlot {
 
 // gen_db -gen=go-to-ts writes this to the UI as ITEM_TYPE_TO_SLOTS, read by getEligibleItemSlots in
 // ui/sim/proto/items.ts.
-var ItemTypeToSlotsMap = map[proto.ItemType][]proto.ItemSlot{
-	proto.ItemType_ItemTypeUnknown:  {},
-	proto.ItemType_ItemTypeHead:     {proto.ItemSlot_ItemSlotHead},
-	proto.ItemType_ItemTypeNeck:     {proto.ItemSlot_ItemSlotNeck},
-	proto.ItemType_ItemTypeShoulder: {proto.ItemSlot_ItemSlotShoulder},
-	proto.ItemType_ItemTypeBack:     {proto.ItemSlot_ItemSlotBack},
-	proto.ItemType_ItemTypeChest:    {proto.ItemSlot_ItemSlotChest},
-	proto.ItemType_ItemTypeWrist:    {proto.ItemSlot_ItemSlotWrist},
-	proto.ItemType_ItemTypeHands:    {proto.ItemSlot_ItemSlotHands},
-	proto.ItemType_ItemTypeWaist:    {proto.ItemSlot_ItemSlotWaist},
-	proto.ItemType_ItemTypeLegs:     {proto.ItemSlot_ItemSlotLegs},
-	proto.ItemType_ItemTypeFeet:     {proto.ItemSlot_ItemSlotFeet},
-	proto.ItemType_ItemTypeFinger:   {proto.ItemSlot_ItemSlotFinger1, proto.ItemSlot_ItemSlotFinger2},
-	proto.ItemType_ItemTypeTrinket:  {proto.ItemSlot_ItemSlotTrinket1, proto.ItemSlot_ItemSlotTrinket2},
-	proto.ItemType_ItemTypeRanged:   {proto.ItemSlot_ItemSlotRanged},
-	// ItemType_ItemTypeWeapon is excluded intentionally - the slot cannot be decided based on type alone for weapons.
-}
+var ItemTypeToSlotsMap = itemfit.TypeSlots
 
 // The item slots an item can occupy.
 func EligibleSlotsForItem(item *Item) []proto.ItemSlot {
 	if item == nil {
 		return nil
 	}
-	if slots, ok := ItemTypeToSlotsMap[item.Type]; ok {
-		return slots
-	}
-
-	if item.Type == proto.ItemType_ItemTypeWeapon {
-		switch item.HandType {
-		case proto.HandType_HandTypeTwoHand, proto.HandType_HandTypeMainHand:
-			return []proto.ItemSlot{proto.ItemSlot_ItemSlotMainHand}
-		case proto.HandType_HandTypeOffHand:
-			return []proto.ItemSlot{proto.ItemSlot_ItemSlotOffHand}
-		case proto.HandType_HandTypeOneHand:
-			return []proto.ItemSlot{proto.ItemSlot_ItemSlotMainHand, proto.ItemSlot_ItemSlotOffHand}
-		}
-	}
-
-	return nil
+	return itemfit.ItemSlots(item.fit())
 }

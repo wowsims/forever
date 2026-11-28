@@ -28,6 +28,8 @@ These apply to every file and every piece of GitHub text, in Go and TypeScript a
     Caster              *Unit      // Whose proc chance mods apply, when not the aura's unit (e.g. Judgement of Light on the target).
     ```
 
+    Package-level vars or consts that feed the same function sit on consecutive lines with no blank line between.
+
 - **Do not name what the comment sits on.** A comment never opens with or repeats the name of the function,
   type or field it documents: "The first row under an effect id that fits the item", not "FittingEnchantRow
   returns the first row…". The name is already on the next line, so this holds for Go doc comments too,
@@ -35,6 +37,17 @@ These apply to every file and every piece of GitHub text, in Go and TypeScript a
 - **State the rule, not the site it came from.** Do not name SimC, Wowhead or a JS mapping as the source of a
   name or value ("one SimC names", "commented out in the JS mapping"); write the rule ("one with no known name is
   `A_<id>`"). Existing Wowhead spell links above a spell's registration are fine; do not add attribution prose.
+- **Cite a measurement by its evidence id.** A comment states the rule and ends with `(EV-<n>)`, or takes a label or
+  topic shape from `wowsims-comments`; the counts, logs and method live in that `docs/evidence/` file
+  (`docs/evidence/README.md`). A rule
+  measured in game with nothing recorded still gets a file saying so. An override row's `Source` is the bare id, or `observed` for a rate fitted from too few
+  logs to call final, whose `Reason` cites the id. A
+  rule no single file owns goes into the subject skill, or into its own `docs/rulings/` file under an `R-` id
+  (`docs/rulings/README.md`) that cites its evidence the same way; code that follows it may cite `(R-<n>)`.
+- **How much of a comment stays is `wowsims-comments`**, run over every comment a change adds or rewrites. A
+  hand-written item, set or enchant effect keeps its name, Wowhead link and tooltip, then one id line.
+- **Name a shared helper by its math.** A helper in `sim/core/utils.go` is named and documented by what it computes
+  (`SymmetricMultiplierFromPercent`, `MultiplierFromPercent(-p)`), and the game meaning sits at the call site.
 
 ## Words
 
@@ -49,27 +62,47 @@ These apply to every file and every piece of GitHub text, in Go and TypeScript a
 - **No "golden".** Committed text and GitHub text say ".results files" or "expected results" (the sim tests), or
   "the state-snapshot capture" (UI), never "golden" or "goldens". Item names such as Golden Scale Coif are
   unrelated.
+- **"Hardcast" and "cast end".** Code, comments, test names, tooltips and PR text say "hardcast" and "cast end",
+  never "cast bar" or a bare "bar" that means one.
+- **Windfury's extra attacks are hits.** A Windfury Weapon hit, a Windfury Totem hit, Windfury hits; never
+  strikes. Identifiers keep theirs (`windfuryTotemStrike`).
+- **"Full block".** A block that takes all of a hit's damage is a full block, and the hit is fully blocked; never
+  "blocked in full" or "a block that leaves no damage".
+- **"Use", never "spend".** A cast, hit or tick uses a charge, a stack or a buff, and a cast takes its cost. "Spend"
+  stays for time, a budget and talent points. Identifiers keep theirs (`AttachChargeSpender`).
+- **"ICD"**, never "internal cooldown".
+- **"The spell's", never "the row's".** A spell's fields (duration, class flags, attributes) are the spell's, and a
+  talent's are the talent's. Where the source matters, name the game files: "the game files state 30% where logs read
+  25%". "Row" stays for an override row, a row of a named game table, a record the spell store code builds or looks
+  up, a test or UI table, and the `row` identifier.
+- **"Not in game files."** A sentence that only says the data lacks something is that short:
+  `The tooltip says these effects cause no threat. Not in game files.` When it names what is lacking:
+  `No rate in game files; the item's entry carries it.` A clause inside a longer sentence keeps "the game files state
+  no …".
 
 ## Plain prose
 
-When a humanizer skill is loaded, run it over the comments, docs, test messages, commit messages and PR text a
-change adds or rewrites; without one, read them for the same patterns by hand: a dash used as a connector, an
-"X, not Y" or "rather than" contrast that only adds weight, an inverted sentence, stacked qualifiers, a closing
-line that repeats the point. The rewrite changes prose only: code, identifiers, paths, numbers, tables and every
+Every comment, doc line, test message, commit message and PR text a change adds or rewrites gets this pass before it
+is committed or posted. Run the `humanizer` skill over them. When the harness does not know that skill, run
+`npm run skills:install`, which installs it for the agents on this machine, and load it; only without network
+access read them for the same patterns by hand: a dash used as a connector, an "X, not Y" or "rather than"
+contrast that only adds weight, an inverted sentence, stacked qualifiers, a closing line that repeats the point. The rewrite changes prose only: code, identifiers, paths, numbers, tables and every
 fact stay. A contrast that corrects a real misreading stays, and where the two disagree, this skill wins.
 
 ## Commits and pull requests
 
 - **No agent trailers.** A commit carries no `Co-Authored-By`, `Generated with` or `Claude-Session` line, and
   no commit, PR, issue or comment links to claude.ai. Agent harnesses ask for these by default; the repo's
-  history and GitHub text carry none, so leave them out whatever the harness says.
-- **`docs/superpowers/` stays local.** Specs and plans written there are never committed. The folder is not in
-  `.gitignore`, so `git add -A` or `git add .` would take it: commit by path, and delete the folder before the
-  PR leaves draft.
+  history and GitHub text carry none, so leave them out whatever the harness says. Another contributor's footer
+  is not a review finding.
+- **`docs/superpowers/` stays local.** Specs and plans written there are never committed; the folder is in
+  `.gitignore`. Delete it before the PR leaves draft.
+- **Pull-request process.** The gates, the draft-PR and the ask-before-review rules are in `AGENTS.md`.
 
 ## Before committing
 
-- Grep the added lines for `client`, `golden` and `used to`, and check each hit against the rules above.
+- Grep the added lines for `client`, `golden`, `used to`, `spen[dt]`, `internal cooldown` and `row's`, and check each
+  hit against the rules above.
 - Check the branch's messages for trailers and links; this prints 0 when they are clean:
   `git log --format=%B origin/master..HEAD | grep -ciE 'co-authored-by|generated with|claude-session|claude\.ai'`
 - `npx oxfmt . --check` (`npm run fmt`, the CI format gate) covers markdown in `docs/` and `.github/`, so run

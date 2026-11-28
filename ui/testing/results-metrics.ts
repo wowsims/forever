@@ -3,14 +3,14 @@ import { ActionMetrics as ActionMetricsProto, TargetedActionMetrics as TargetedA
 import { ActionID } from '@generated/proto/common';
 import { IconData } from '@generated/proto/ui';
 import { Database } from '@sim/proto/database';
-import { ActionMetrics } from '@sim/proto/sim_result';
+import { ActionMetrics, UnitMetrics } from '@sim/proto/sim_result';
 import { makeSimRun } from '@testing/storybook/fixtures/results';
 import { vi } from 'vitest';
 
 const NONE = { value: 0, percentage: 0, average: 0 };
 
 /**
- * An `ActionMetrics` stand-in carrying every field the damage, damage-taken, threat and healing
+ * An `ActionMetrics` stand-in carrying every field the damage, damage-taken, threat, healing and cast
  * tables read. `forTarget` returns the metric itself, so a filtered read sees the same numbers.
  */
 export const actionMetric = (name: string, overrides: Record<string, unknown> = {}): ActionMetrics => {
@@ -21,8 +21,10 @@ export const actionMetric = (name: string, overrides: Record<string, unknown> = 
 		spellSchool: null,
 		casts: 10,
 		isPassiveAction: false,
+		manualCasts: 10,
 		landedHits: 10,
 		landedTicks: 0,
+		landedRolls: 10,
 		hitAttempts: 11,
 		critPercent: 20,
 		blockedCritPercent: 0,
@@ -44,9 +46,13 @@ export const actionMetric = (name: string, overrides: Record<string, unknown> = 
 		crushes: 0,
 		crushPercent: 0,
 		resistedHits: 0,
+		piercedHits: 0,
 		resistedCrits: 0,
+		piercedCrits: 0,
 		resistedTicks: 0,
+		piercedTicks: 0,
 		resistedCritTicks: 0,
+		piercedCritTicks: 0,
 		ticks: 0,
 		critTicks: 0,
 		damage: 100,
@@ -62,11 +68,15 @@ export const actionMetric = (name: string, overrides: Record<string, unknown> = 
 			hit: { value: 80, percentage: 80, average: 10, min: 8, max: 12 },
 			critHit: { value: 20, percentage: 20, average: 10, min: 16, max: 24 },
 			resistedHit: NONE,
+			piercedHit: NONE,
 			resistedCritHit: NONE,
+			piercedCritHit: NONE,
 			tick: NONE,
 			resistedTick: NONE,
+			piercedTick: NONE,
 			critTick: NONE,
 			resistedCritTick: NONE,
+			piercedCritTick: NONE,
 			glance: NONE,
 			block: NONE,
 			blockedCrit: NONE,
@@ -95,6 +105,7 @@ export const actionMetric = (name: string, overrides: Record<string, unknown> = 
 		shielding: 40,
 		totalHealingPercent: 50,
 		castsPerMinute: 20,
+		manualCastsPerMinute: 20,
 		avgCastTimeMs: 1500,
 		avgCastHealing: 10,
 		avgHitHealing: 10,
@@ -110,10 +121,7 @@ export const actionMetric = (name: string, overrides: Record<string, unknown> = 
 export const petActionMetric = (name: string, overrides: Record<string, unknown> = {}) =>
 	actionMetric(name, { unit: { isPet: true, petActionId: null }, ...overrides });
 
-/**
- * `ActionMetrics.merge` as the first metric with the named fields summed. The real one builds an
- * ActionMetrics out of protos; a parent row only needs to be a row.
- */
+/** `ActionMetrics.merge` as the first metric with the named fields summed. */
 export const mockActionMetricsMerge = (...summed: Array<string>) =>
 	vi.spyOn(ActionMetrics, 'merge').mockImplementation(((metrics: Array<Record<string, number>>) => ({
 		...metrics[0],
@@ -131,6 +139,17 @@ export const playerMetricsResult =
 				getRaidIndexedPlayers: () => [{ [getter]: () => actions, pets: petActions.length ? [{ name: 'Wolf', [getter]: () => petActions }] : [] }],
 			},
 		}) as unknown as SimResultData;
+
+/** `playerMetricsResult` for the cast table, which reads the player's and the pet's `actions` lists and the player's real `apmActions`. */
+export const castMetricsResult = (actions: Array<ActionMetrics>, petActions: Array<ActionMetrics> = []) =>
+	({
+		filter: {},
+		result: {
+			getRaidIndexedPlayers: () => [
+				{ actions, apmActions: UnitMetrics.prototype.apmActions, pets: petActions.length ? [{ name: 'Wolf', actions: petActions }] : [] },
+			],
+		},
+	}) as unknown as SimResultData;
 
 export const metricRows = (container: HTMLElement) => [...container.querySelectorAll<HTMLTableRowElement>('tbody tr')];
 

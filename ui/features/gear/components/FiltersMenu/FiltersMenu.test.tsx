@@ -1,10 +1,10 @@
-import { ArmorType, ItemSlot, RangedWeaponType, WeaponType } from '@generated/proto/common';
-import { DatabaseFilters, SourceFilterOption, UIItem_FactionRestriction } from '@generated/proto/ui';
+import { AreaType, ArmorType, CreatureFamily, Faction, ItemRandomSuffix, ItemSlot, MobType, RangedWeaponType, Stat, WeaponType } from '@generated/proto/common';
+import { DatabaseFilters, FactionFilter, SourceFilterOption, UIItem } from '@generated/proto/ui';
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import { storeSource as store } from '@testing/gear';
 import { renderWithHost } from '@testing/react';
 import { fakeHost } from '@testing/sim/fake_host';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PortalContainerContext } from '@ui-kit/hooks/usePortalContainer';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -24,9 +24,25 @@ interface ClassStub {
 	canDualWield?: boolean;
 }
 
+const factionLabel = (label: string) => `gear_tab.gear_picker.filters.faction_labels.${label}`;
+const factionOptions = () => screen.getAllByRole('option');
+const openBonus = (id: string) => {
+	fireEvent.click(within(screen.getByTestId(id)).getByTestId('multi-combo-box-trigger'));
+	return within(screen.getAllByTestId('multi-combo-box-list').at(-1)!).getAllByRole('option');
+};
+const bonusOptions = (id: string) => {
+	const names = openBonus(id).map(option => option.textContent);
+	fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+	return names;
+};
+const pickBonus = (id: string, name: string) => fireEvent.click(openBonus(id).find(option => option.textContent === name)!);
+
 describe('FiltersMenu', () => {
 	let filters: DatabaseFilters;
 	let setFilters: ReturnType<typeof vi.fn>;
+	let raceFaction: Faction;
+	let items: UIItem[];
+	let suffixes: Record<number, ItemRandomSuffix>;
 	let rootElem: HTMLElement;
 
 	const setup = (
@@ -44,9 +60,11 @@ describe('FiltersMenu', () => {
 				sim: {
 					getFilters: () => DatabaseFilters.clone(filters),
 					setFilters,
+					db: { getAllItems: () => items, getRandomSuffixById: (id: number) => suffixes[id] },
 				},
 				getPlayerClass: () => ({ armorTypes, weaponTypes: weaponTypes.map(weaponType => ({ weaponType })), rangedWeaponTypes }),
 				getPlayerSpec: () => ({ canDualWield }),
+				getFaction: () => raceFaction,
 			},
 		});
 
@@ -65,6 +83,9 @@ describe('FiltersMenu', () => {
 
 	beforeEach(() => {
 		filters = DatabaseFilters.create({});
+		raceFaction = Faction.Horde;
+		items = [];
+		suffixes = {};
 		setFilters = vi.fn((next: DatabaseFilters) => {
 			filters = next;
 		});
@@ -93,6 +114,32 @@ describe('FiltersMenu', () => {
 		expect(pickerIds()).toEqual(expect.arrayContaining(['filters-min-oh-weapon-speed', 'filters-max-oh-weapon-speed']));
 	});
 
+	it('offers the areas, mob types and creatures the items carry, in enum order, and no picker for a kind no item carries', () => {
+		items = [
+			UIItem.create({ id: 1, areaTypes: [AreaType.AreaTypeDesert], mobTypes: [MobType.MobTypeUndead, MobType.MobTypeDemon] }),
+			UIItem.create({ id: 2, areaTypes: [AreaType.AreaTypeForestGrassland, AreaType.AreaTypeDesert] }),
+			UIItem.create({ id: 3 }),
+		];
+		setup();
+
+		expect(bonusOptions('filters-bonus-area')).toEqual(['AreaTypeForestGrassland', 'AreaTypeDesert']);
+		expect(bonusOptions('filters-bonus-mob-type')).toEqual(['MobTypeDemon', 'MobTypeUndead']);
+		expect(screen.queryByTestId('filters-bonus-creature')).toBeNull();
+	});
+
+	it('offers the stats the items carry by themselves or with a random suffix, in enum order', () => {
+		items = [
+			UIItem.create({ id: 1, scalingOptions: { 0: { stats: { [Stat.StatStamina]: 8, [Stat.StatStrength]: 12 } } } }),
+			UIItem.create({ id: 2, randomSuffixOptions: [7] }),
+		];
+		const agility = new Array<number>(Stat.StatAgility + 1).fill(0);
+		agility[Stat.StatAgility] = 5;
+		suffixes = { 7: ItemRandomSuffix.create({ id: 7, stats: agility }) };
+		setup();
+
+		expect(bonusOptions('filters-item-stats')).toEqual(['StatStrength', 'StatAgility', 'StatStamina']);
+	});
+
 	it('portals into the sim root for the spec theme, writes a source toggle and a faction pick back through the sim, and closes on its own close button', async () => {
 		const source = SourceFilterOption.SourceCrafting;
 		const { onOpenChange } = setup();
@@ -113,15 +160,33 @@ describe('FiltersMenu', () => {
 		fireEvent.click(rootElem.querySelector<HTMLInputElement>(`#filters-source-${source}`)!);
 		expect(setFilters.mock.calls[1][0].sources).not.toContain(source);
 
-		// The options run unspecified, alliance only, horde only.
 		await userEvent.click(rootElem.querySelector<HTMLElement>('#filters-faction-restriction')!);
-		expect(screen.getAllByRole('option')).toHaveLength(3);
+		expect(factionOptions().map(option => option.textContent)).toEqual([factionLabel('horde_only'), factionLabel('none')]);
 
-		await userEvent.click(screen.getAllByRole('option')[2]);
-		expect(setFilters.mock.lastCall![0].factionRestriction).toBe(UIItem_FactionRestriction.HORDE_ONLY);
+		await userEvent.click(factionOptions()[1]);
+		expect(setFilters.mock.lastCall![0].factionFilter).toBe(FactionFilter.FactionFilterAny);
 
 		fireEvent.click(rootElem.querySelector<HTMLButtonElement>('[data-testid="filters-menu"] [data-testid="sim-dialog-close"]')!);
 		expect(onOpenChange).toHaveBeenCalledWith(false);
+	});
+
+	it("names the race's faction by default, follows a race change, and goes back to it from any", async () => {
+		setup();
+		const trigger = () => rootElem.querySelector<HTMLElement>('#filters-faction-restriction')!;
+		expect(trigger().textContent).toContain(factionLabel('horde_only'));
+
+		raceFaction = Faction.Alliance;
+		act(() => store.notify());
+		expect(trigger().textContent).toContain(factionLabel('alliance_only'));
+
+		await userEvent.click(trigger());
+		await userEvent.click(factionOptions()[1]);
+		expect(setFilters.mock.lastCall![0].factionFilter).toBe(FactionFilter.FactionFilterAny);
+
+		act(() => store.notify());
+		await userEvent.click(trigger());
+		await userEvent.click(factionOptions()[0]);
+		expect(setFilters.mock.lastCall![0].factionFilter).toBe(FactionFilter.FactionFilterRace);
 	});
 });
 
@@ -137,7 +202,12 @@ const renderView = (props: Partial<FiltersMenuViewProps> = {}) => {
 			armorTypes={[ArmorType.ArmorTypeMail, ArmorType.ArmorTypePlate]}
 			weaponTypes={[WeaponType.WeaponTypeAxe, WeaponType.WeaponTypeSword]}
 			rangedWeaponTypes={[RangedWeaponType.RangedWeaponTypeBow, RangedWeaponType.RangedWeaponTypeGun]}
+			areaTypes={[]}
+			mobTypes={[]}
+			creatureFamilies={[]}
+			itemStats={[]}
 			canDualWield={false}
+			raceFaction={Faction.Horde}
 			{...props}
 		/>,
 	);
@@ -164,6 +234,65 @@ describe('FiltersMenuView', () => {
 		]);
 	});
 
+	it('puts the bonus row after the raids, shows the picks as chips and writes a pick into its list', () => {
+		const { lastEdit } = renderView({
+			areaTypes: [AreaType.AreaTypeDesert],
+			mobTypes: [MobType.MobTypeUndead, MobType.MobTypeDemon],
+			creatureFamilies: [CreatureFamily.CreatureFamilyPlant],
+			filters: DatabaseFilters.create({ mobTypes: [MobType.MobTypeDemon] }),
+		});
+		expect(viewSections().slice(2)).toEqual([
+			'gear_tab.gear_picker.filters.raids',
+			'gear_tab.gear_picker.filters.bonus.title',
+			'gear_tab.gear_picker.armor_type',
+		]);
+		expect(screen.getAllByTestId('multi-combo-box-chip').map(chip => chip.textContent)).toEqual(['MobTypeDemon']);
+
+		pickBonus('filters-bonus-creature', 'CreatureFamilyPlant');
+		expect(lastEdit().creatureFamilies).toEqual([CreatureFamily.CreatureFamilyPlant]);
+
+		pickBonus('filters-bonus-area', 'AreaTypeDesert');
+		expect(lastEdit().areaTypes).toEqual([AreaType.AreaTypeDesert]);
+	});
+
+	it('keeps a stored pick no item carries on offer, so its chip can remove it', () => {
+		const { lastEdit } = renderView({ filters: DatabaseFilters.create({ mobTypes: [MobType.MobTypeHumanoid] }) });
+		expect(viewSections()).toContain('gear_tab.gear_picker.filters.bonus.title');
+		expect(screen.queryByTestId('filters-bonus-area')).toBeNull();
+
+		fireEvent.click(within(screen.getByTestId('multi-combo-box-chip')).getByRole('button'));
+		expect(lastEdit(DatabaseFilters.create({ mobTypes: [MobType.MobTypeHumanoid] })).mobTypes).toEqual([]);
+	});
+
+	it('puts the stat picker after the general section and writes the picks into the stats list', () => {
+		const { lastEdit } = renderView({
+			itemStats: [Stat.StatStrength, Stat.StatStamina],
+			filters: DatabaseFilters.create({ itemStats: [Stat.StatStamina] }),
+		});
+		expect(viewSections().slice(0, 3)).toEqual([
+			'gear_tab.gear_picker.filters.general',
+			'gear_tab.gear_picker.filters.stats.title',
+			'gear_tab.gear_picker.filters.source',
+		]);
+		expect(screen.getAllByTestId('multi-combo-box-chip').map(chip => chip.textContent)).toEqual(['StatStamina']);
+
+		pickBonus('filters-item-stats', 'StatStrength');
+		expect(lastEdit(DatabaseFilters.create({ itemStats: [Stat.StatStamina] })).itemStats).toEqual([Stat.StatStamina, Stat.StatStrength]);
+	});
+
+	it('leaves the stat section out when no item carries a stat and none is stored', () => {
+		renderView();
+		expect(viewSections()).not.toContain('gear_tab.gear_picker.filters.stats.title');
+	});
+
+	it('writes the newly discovered tick into its flag', () => {
+		const { lastEdit } = renderView();
+		expect(input('filters-newly-discovered').checked).toBe(false);
+
+		fireEvent.click(input('filters-newly-discovered'));
+		expect(lastEdit().newlyDiscoveredOnly).toBe(true);
+	});
+
 	it('gives a weapon slot the weapon sections, with off hand speeds for a dual wielder', () => {
 		renderView({ slot: ItemSlot.ItemSlotMainHand, canDualWield: true });
 		expect(viewSections().slice(3)).toEqual(['gear_tab.gear_picker.weapon_type', 'gear_tab.gear_picker.weapon_speed']);
@@ -188,16 +317,31 @@ describe('FiltersMenuView', () => {
 		renderView({
 			filters: DatabaseFilters.create({
 				sources: [SourceFilterOption.SourceCrafting],
+				maxRequiredLevel: 40,
 				minIlvl: 0,
 				maxIlvl: 528,
-				factionRestriction: UIItem_FactionRestriction.HORDE_ONLY,
+				factionFilter: FactionFilter.FactionFilterAny,
 			}),
 		});
 		expect(input(`filters-source-${SourceFilterOption.SourceCrafting}`).checked).toBe(true);
+		expect(input('filters-required-level').value).toBe('40');
 		expect(input('filters-min-ilvl').value).toBe('');
 		expect(input('filters-max-ilvl').value).toBe('528');
 		await userEvent.click(document.getElementById('filters-faction-restriction')!);
-		expect(screen.getAllByRole('option').map(option => option.getAttribute('aria-selected'))).toEqual(['false', 'false', 'true']);
+		expect(factionOptions().map(option => option.getAttribute('aria-selected'))).toEqual(['false', 'true']);
+	});
+
+	it('shows the World Drop toggle as on unless the filters hide world drops, and writes it back', () => {
+		const { lastEdit } = renderView({ filters: DatabaseFilters.create() });
+		const toggle = () => input('filters-source-world-drop');
+		expect(toggle().checked).toBe(true);
+
+		fireEvent.click(toggle());
+		expect(lastEdit().hideWorldDrops).toBe(true);
+
+		cleanup();
+		renderView({ filters: DatabaseFilters.create({ hideWorldDrops: true }) });
+		expect(toggle().checked).toBe(false);
 	});
 
 	it('adds a ticked list entry and removes an unticked one', () => {
@@ -214,9 +358,9 @@ describe('FiltersMenuView', () => {
 	});
 
 	it('writes a faction pick', async () => {
-		const { lastEdit } = renderView();
+		const { lastEdit } = renderView({ filters: DatabaseFilters.create({ factionFilter: FactionFilter.FactionFilterAny }) });
 		await userEvent.click(document.getElementById('filters-faction-restriction')!);
-		await userEvent.click(screen.getAllByRole('option')[1]);
-		expect(lastEdit().factionRestriction).toBe(UIItem_FactionRestriction.ALLIANCE_ONLY);
+		await userEvent.click(factionOptions()[0]);
+		expect(lastEdit(DatabaseFilters.create({ factionFilter: FactionFilter.FactionFilterAny })).factionFilter).toBe(FactionFilter.FactionFilterRace);
 	});
 });

@@ -12,18 +12,16 @@ type BaseStatsKey struct {
 
 var BaseStats = map[BaseStatsKey]stats.Stats{}
 
-// ClassBaseStats holds the level 60 base attributes of each class: health,
-// the five primary attributes and the flat attack power before any stat
-// converts into it. The game files carry no table for these.
+// The level 60 base attributes of each class: health, the five primary attributes and the flat
+// attack power before any stat converts into it. The game files carry no table for these.
 //
 // Health is the class base; the character adds 10 health per Stamina point
 // beyond the first 20.
 //
 // ClassBaseStats + RaceOffsets hold TRUE pre-racial base attributes: the
-// multiplier racials (The Human Spirit ×1.05 spirit, applied via MultiplyStat
-// in racials.go) are NOT included here.
+// multiplier racials (The Human Spirit ×1.1 spirit) are NOT included here.
 // A naked character sheet shows floor(base × racial), e.g. human paladin
-// spirit 75 shows as 78; multipliers (racial, Kings, %-stat talents) stack
+// spirit 75 shows as 82; multipliers (racial, Kings, %-stat talents) stack
 // multiplicatively on the unfloored value with a single floor at the end.
 //
 // The game keeps one attribute row per race and class, but that table is a
@@ -45,6 +43,7 @@ var BaseStats = map[BaseStatsKey]stats.Stats{}
 // These are also scattered in various dbc/casc files,
 // `octbasempbyclass.txt`, `combatratings.txt`, `chancetospellcritbase.txt`, etc.
 
+// Each race's offset on the class base attributes, Spirit included.
 var RaceOffsets = map[proto.Race]stats.Stats{
 	proto.Race_RaceUnknown: stats.Stats{},
 	proto.Race_RaceHuman:   stats.Stats{},
@@ -97,22 +96,20 @@ var RaceOffsets = map[proto.Race]stats.Stats{
 		stats.Spirit:    1,
 		stats.Stamina:   1,
 	},
-	// Read from level 1 naked character sheets (2026-09-22): four Human/High
-	// Order pairs (warrior, hunter, mage, rogue) give the same delta, and a
-	// Windshaper warrior matches the High Order one, so both variants share it.
+	// The two Skyborne variants carry their own offsets (EV-0093).
 	proto.Race_RaceHighOrderSkyborne: {
-		stats.Agility:   1,
-		stats.Strength:  -1,
-		stats.Intellect: 1,
-		stats.Spirit:    0,
+		stats.Agility:   4,
+		stats.Strength:  -3,
+		stats.Intellect: 4,
+		stats.Spirit:    -3,
 		stats.Stamina:   -1,
 	},
 	proto.Race_RaceWindshaperSkyborne: {
-		stats.Agility:   1,
-		stats.Strength:  -1,
-		stats.Intellect: 1,
-		stats.Spirit:    0,
-		stats.Stamina:   -1,
+		stats.Agility:   3,
+		stats.Strength:  -4,
+		stats.Intellect: -1,
+		stats.Spirit:    3,
+		stats.Stamina:   0,
 	},
 }
 
@@ -164,11 +161,13 @@ var ClassBaseStats = map[proto.Class]stats.Stats{
 		stats.Stamina:     50,
 		stats.AttackPower: -10,
 	},
+	// A level 60 Dwarf shaman's sheet less the Dwarf offset (EV-0181); how the sheet splits between
+	// this row and the Dwarf offset is an assumption.
 	proto.Class_ClassShaman: {
 		stats.Health:      1280,
-		stats.Agility:     55,
-		stats.Strength:    85,
-		stats.Intellect:   90,
+		stats.Agility:     52,
+		stats.Strength:    88,
+		stats.Intellect:   87,
 		stats.Spirit:      100,
 		stats.Stamina:     95,
 		stats.AttackPower: 100,
@@ -221,10 +220,8 @@ func dodgePerAgility(class proto.Class) float64 {
 	return CritPerAgiMaxLevel[class]
 }
 
-// The LEVEL 60 rows of GameTables/SpellScaling.txt. Only tools/tooltip reads this
-// (dbc_data_provider.go:249), so the sim is unaffected either way, but tooltip spell
-// values used to be computed off the level 90 row -- a MoP-port leftover that was never
-// updated for TBC and was wrong by two expansions at level 60.
+// The LEVEL 60 rows of GameTables/SpellScaling.txt. Only tools/tooltip reads this, so the sim is
+// unaffected.
 //
 // TODO: these numbers came from a MoP-era copy of that gametable. The checked-in
 // assets/db_inputs/basestats/SpellScaling.txt is now the beta's own extraction, and
@@ -243,6 +240,8 @@ var ClassBaseScaling = map[proto.Class]float64{
 	proto.Class_ClassDruid:   282.633330,
 }
 
+// No game file ships class base crit: ExtraClassBaseStats carries it from the hand-kept tables in
+// assets/db_inputs/basestats/, and crit per Agility comes from PlayerExpectedStat.
 func AddBaseStatsCombo(r proto.Race, c proto.Class) {
 	BaseStats[BaseStatsKey{Race: r, Class: c}] = ClassBaseStats[c].Add(RaceOffsets[r]).Add(ExtraClassBaseStats[c])
 }

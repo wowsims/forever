@@ -40,16 +40,39 @@ const mobTypeEnumValues = [
 	MobType.MobTypeUndead,
 ].map(value => ({ name: translateMobType(value), value }));
 
-// The families each mob type holds; Aquatic spans beasts, elementals and humanoids.
+// The families each mob type holds; Aquatic spans beasts, elementals and humanoids, Serpentine beasts and humanoids, Troll humanoids and undead.
 const creatureFamiliesByMobType: Partial<Record<MobType, ReadonlyArray<CreatureFamily>>> = {
-	[MobType.MobTypeBeast]: [CreatureFamily.CreatureFamilyAquatic],
+	[MobType.MobTypeBeast]: [
+		CreatureFamily.CreatureFamilyAquatic,
+		CreatureFamily.CreatureFamilyDinosaur,
+		CreatureFamily.CreatureFamilySerpentine,
+		CreatureFamily.CreatureFamilySwine,
+		CreatureFamily.CreatureFamilyWolf,
+	],
 	[MobType.MobTypeDemon]: [CreatureFamily.CreatureFamilySatyr],
-	[MobType.MobTypeElemental]: [CreatureFamily.CreatureFamilyEarthElemental, CreatureFamily.CreatureFamilyFireElemental, CreatureFamily.CreatureFamilyAquatic],
+	[MobType.MobTypeElemental]: [
+		CreatureFamily.CreatureFamilyEarthElemental,
+		CreatureFamily.CreatureFamilyFireElemental,
+		CreatureFamily.CreatureFamilyPlant,
+		CreatureFamily.CreatureFamilyAquatic,
+	],
 	[MobType.MobTypeGiant]: [CreatureFamily.CreatureFamilyMountainGiant],
-	[MobType.MobTypeHumanoid]: [CreatureFamily.CreatureFamilyNaga, CreatureFamily.CreatureFamilyAquatic],
+	[MobType.MobTypeHumanoid]: [
+		CreatureFamily.CreatureFamilyDwarf,
+		CreatureFamily.CreatureFamilyFurbolg,
+		CreatureFamily.CreatureFamilyMurloc,
+		CreatureFamily.CreatureFamilyNaga,
+		CreatureFamily.CreatureFamilyOgre,
+		CreatureFamily.CreatureFamilyOrc,
+		CreatureFamily.CreatureFamilySerpentine,
+		CreatureFamily.CreatureFamilyTroll,
+		CreatureFamily.CreatureFamilyWorgen,
+		CreatureFamily.CreatureFamilyAquatic,
+	],
+	[MobType.MobTypeUndead]: [CreatureFamily.CreatureFamilyTroll],
 };
 
-export const creatureFamiliesOf = (mobType: MobType): ReadonlyArray<CreatureFamily> => creatureFamiliesByMobType[mobType] ?? [];
+const creatureFamiliesOf = (mobType: MobType): ReadonlyArray<CreatureFamily> => creatureFamiliesByMobType[mobType] ?? [];
 
 const spellSchoolValues = [
 	SpellSchool.SpellSchoolPhysical,
@@ -135,7 +158,8 @@ export const levelConfig = ({ encounter, targetIndex, getTarget }: TargetFieldCo
 
 export const mobTypeConfig = ({ encounter, targetIndex, getTarget }: TargetFieldContext): ChoiceFieldConfig<null> => ({
 	id: targetId(targetIndex, 'mob-type'),
-	label: i18n.t('settings_tab.encounter.mob_type'),
+	label: i18n.t('settings_tab.encounter.mob_type.label'),
+	labelTooltip: i18n.t('settings_tab.encounter.mob_type.tooltip'),
 	values: mobTypeEnumValues,
 	storeSubscribe: onTargets(encounter),
 	getValue: () => getTarget().mobType,
@@ -163,6 +187,7 @@ export const creatureFamilyConfig = ({ encounter, targetIndex, getTarget }: Targ
 			target.creatureFamily = newValue;
 		});
 	},
+	enableWhen: () => creatureFamiliesOf(mobType).length > 0,
 });
 
 export const tankIndexConfig = ({ encounter, targetIndex, getTarget }: TargetFieldContext): ChoiceFieldConfig<null> => ({
@@ -304,21 +329,33 @@ const BOOLEAN_FIELDS: Array<BooleanField> = [
 	},
 ];
 
-export const booleanConfigs = ({ encounter, targetIndex, getTarget }: TargetFieldContext): Array<BooleanPickerConfig<null>> =>
-	BOOLEAN_FIELDS.map(field => ({
-		id: targetId(targetIndex, field.name),
-		label: i18n.t(`settings_tab.encounter.${field.key}.label`),
-		labelTooltip: i18n.t(`settings_tab.encounter.${field.key}.tooltip`),
-		layout: 'inline',
-		reverse: true,
-		storeSubscribe: onTargets(encounter),
-		getValue: () => field.get(getTarget()),
-		setValue: (_: null, newValue: boolean) => {
-			trackEvent({ action: 'settings', category: 'targets', label: field.label, value: newValue });
-			encounter.modifyTarget(targetIndex, target => field.set(target, newValue));
+const booleanConfig = ({ encounter, targetIndex, getTarget }: TargetFieldContext, field: BooleanField): BooleanPickerConfig<null> => ({
+	id: targetId(targetIndex, field.name),
+	label: i18n.t(`settings_tab.encounter.${field.key}.label`),
+	labelTooltip: i18n.t(`settings_tab.encounter.${field.key}.tooltip`),
+	layout: 'inline',
+	reverse: true,
+	storeSubscribe: onTargets(encounter),
+	getValue: () => field.get(getTarget()),
+	setValue: (_: null, newValue: boolean) => {
+		trackEvent({ action: 'settings', category: 'targets', label: field.label, value: newValue });
+		encounter.modifyTarget(targetIndex, target => field.set(target, newValue));
+	},
+	...(field.enabledWhen ? { enableWhen: () => field.enabledWhen!(getTarget()) } : {}),
+});
+
+export const booleanConfigs = (context: TargetFieldContext): Array<BooleanPickerConfig<null>> => BOOLEAN_FIELDS.map(field => booleanConfig(context, field));
+
+export const bleedImmuneConfig = (context: TargetFieldContext): BooleanPickerConfig<null> =>
+	booleanConfig(context, {
+		name: 'bleed-immune',
+		key: 'bleed_immune',
+		label: 'bleed_immune',
+		get: target => target.bleedImmune,
+		set: (target, value) => {
+			target.bleedImmune = value;
 		},
-		...(field.enabledWhen ? { enableWhen: () => field.enabledWhen!(getTarget()) } : {}),
-	}));
+	});
 
 export const spellSchoolConfig = ({ encounter, targetIndex, getTarget }: TargetFieldContext): ChoiceFieldConfig<null> => ({
 	id: targetId(targetIndex, 'spell-school'),

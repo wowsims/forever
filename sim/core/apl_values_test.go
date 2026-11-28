@@ -2,11 +2,16 @@ package core
 
 import (
 	"fmt"
+	"maps"
+	"math"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/stats"
+	googleproto "google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
 func setupFakeRageRotation() (*Simulation, *FakeRageWarrior, *APLRotation) {
@@ -18,11 +23,16 @@ func setupFakeRageRotation() (*Simulation, *FakeRageWarrior, *APLRotation) {
 // Auras and spells only register while the environment is constructing, so register runs with the
 // state set back to Constructed on the already reset sim.
 func setupFakeRageRotationWith(register func(char *Character)) (*Simulation, *FakeRageWarrior, *APLRotation) {
-	sim, fw, rot := setupFakeRageRotation()
+	return setupFakeRageRotationFrom(fakeRageSimRequest(), register)
+}
+
+func setupFakeRageRotationFrom(request *proto.RaidSimRequest, register func(char *Character)) (*Simulation, *FakeRageWarrior, *APLRotation) {
+	sim := setupFakeRageSimFrom(request)
+	fw := sim.Raid.Parties[0].Players[0].(*FakeRageWarrior)
 	sim.Environment.State = Constructed
 	register(&fw.Character)
 	sim.Environment.State = Finalized
-	return sim, fw, rot
+	return sim, fw, fw.Rotation
 }
 
 const (
@@ -34,6 +44,33 @@ const (
 
 func constValue(val string) *proto.APLValue {
 	return &proto.APLValue{Value: &proto.APLValue_Const{Const: &proto.APLValueConst{Val: val}}}
+}
+
+func andValue(vals ...*proto.APLValue) *proto.APLValue {
+	return &proto.APLValue{Value: &proto.APLValue_And{And: &proto.APLValueAnd{Vals: vals}}}
+}
+
+func orValue(vals ...*proto.APLValue) *proto.APLValue {
+	return &proto.APLValue{Value: &proto.APLValue_Or{Or: &proto.APLValueOr{Vals: vals}}}
+}
+
+// A yes/no value no constant stands in for.
+func yesNoValue() *proto.APLValue {
+	return &proto.APLValue{Value: &proto.APLValue_Cmp{Cmp: &proto.APLValueCompare{
+		Op: proto.APLValueCompare_OpLt, Lhs: &proto.APLValue{Value: &proto.APLValue_CurrentTime{CurrentTime: &proto.APLValueCurrentTime{}}}, Rhs: constValue("1s"),
+	}}}
+}
+
+// The validations are one warning per wanted text, in order, each containing it.
+func wantWarnings(t *testing.T, label string, validations []*proto.APLValidation, want ...string) {
+	t.Helper()
+	ok := len(validations) == len(want)
+	for i := 0; ok && i < len(want); i++ {
+		ok = validations[i].LogLevel == proto.LogLevel_Warning && strings.Contains(validations[i].Validation, want[i])
+	}
+	if !ok {
+		t.Errorf("%s: validations = %v, want warnings %q", label, validations, want)
+	}
 }
 
 func wantNoValue(t *testing.T, values map[string]APLValue) {
@@ -137,12 +174,7 @@ func TestValueOperators(t *testing.T) {
 	not := func(val *proto.APLValue) *proto.APLValue {
 		return &proto.APLValue{Value: &proto.APLValue_Not{Not: &proto.APLValueNot{Val: val}}}
 	}
-	and := func(vals ...*proto.APLValue) *proto.APLValue {
-		return &proto.APLValue{Value: &proto.APLValue_And{And: &proto.APLValueAnd{Vals: vals}}}
-	}
-	or := func(vals ...*proto.APLValue) *proto.APLValue {
-		return &proto.APLValue{Value: &proto.APLValue_Or{Or: &proto.APLValueOr{Vals: vals}}}
-	}
+	and, or := andValue, orValue
 	yes, no := cmpValue(lt, "1", "2"), cmpValue(lt, "2", "1")
 
 	tests := []struct {
@@ -206,6 +238,33 @@ func TestValueOperators(t *testing.T) {
 	}
 }
 
+// A branch that does not resolve is dropped. An And warns of it unless a constant false branch decides the And; an Or
+// drops it silently, reading it as false.
+func TestValueAndWarnsOfADroppedBranchThatCouldChangeIt(t *testing.T) {
+	sim, _, rot := setupFakeRageRotation()
+	yes := yesNoValue()
+	missing := &proto.APLValue{Value: &proto.APLValue_AuraIsActive{AuraIsActive: &proto.APLValueAuraIsActive{AuraId: ActionID{SpellID: testMissingAuraID}.ToProto()}}}
+
+	for _, tc := range []struct {
+		name string
+		cfg  *proto.APLValue
+		want []string
+		read bool
+	}{
+		{"And", andValue(yes, missing), []string{"No aura found", "this 'And' check could not be resolved and was dropped"}, true},
+		{"And with a constant false branch", andValue(missing, constValue("false")), []string{"No aura found"}, false},
+		{"Or", orValue(yes, missing), []string{"No aura found"}, true},
+	} {
+		rot.curValidations = nil
+		got := rot.newAPLValue(tc.cfg)
+		wantWarnings(t, tc.name, rot.curValidations, tc.want...)
+		if got == nil || got.GetBool(sim) != tc.read {
+			t.Errorf("%s: want the remaining branches, which read %v at the pull", tc.name, tc.read)
+		}
+	}
+	rot.curValidations = nil
+}
+
 func TestValueVariables(t *testing.T) {
 	sim, _, rot := setupFakeRageRotation()
 	rot.valueVariables = []*APLValueVariable{{name: "five", value: constValue("5")}}
@@ -224,6 +283,104 @@ func TestValueVariables(t *testing.T) {
 		"Variable Ref to an unknown variable": rot.newValueVariableRef(&proto.APLValueVariableRef{Name: "missing"}, nil),
 		"Variable Placeholder without a name": rot.newValueVariablePlaceholder(&proto.APLValueVariablePlaceholder{}, nil),
 	})
+}
+
+// A group reference fills the group's placeholders in its actions' values as it does in their conditions.
+// A fill of a type the value cannot take, or one that is empty, leaves the placeholder reading zero with a
+// warning, and a placeholder left unfilled is an error.
+func TestGroupFillsActionValues(t *testing.T) {
+	placeholder := func(name string) *proto.APLValue {
+		return &proto.APLValue{Value: &proto.APLValue_VariablePlaceholder{VariablePlaceholder: &proto.APLValueVariablePlaceholder{Name: name}}}
+	}
+	reference := func(group string, variables ...*proto.APLValueVariable) *proto.APLListItem {
+		return &proto.APLListItem{Action: &proto.APLAction{Action: &proto.APLAction_GroupReference{GroupReference: &proto.APLActionGroupReference{GroupName: group, Variables: variables}}}}
+	}
+	move := func(moveRange *proto.APLValue) *proto.APLListItem {
+		return &proto.APLListItem{Action: &proto.APLAction{Action: &proto.APLAction_Move{Move: &proto.APLActionMove{RangeFromTarget: moveRange}}}}
+	}
+	moveDuration := func(duration *proto.APLValue) *proto.APLAction {
+		return &proto.APLAction{Condition: placeholder("when"), Action: &proto.APLAction_MoveDuration{MoveDuration: &proto.APLActionMoveDuration{Duration: duration}}}
+	}
+	sim := setupFakeRageSimFrom(fakeRageSimRequest())
+	fw := sim.Raid.Parties[0].Players[0].(*FakeRageWarrior)
+	rot := fw.newAPLRotation(&proto.APLRotation{
+		Type: proto.APLRotation_TypeAPL,
+		PriorityList: []*proto.APLListItem{
+			reference("filled",
+				&proto.APLValueVariable{Name: "time", Value: constValue("2s")},
+				&proto.APLValueVariable{Name: "range", Value: constValue("7")},
+				&proto.APLValueVariable{Name: "far", Value: constValue("3s")},
+				&proto.APLValueVariable{Name: "when", Value: constValue("true")},
+				&proto.APLValueVariable{Name: "yesNo", Value: yesNoValue()},
+				&proto.APLValueVariable{Name: "blank", Value: &proto.APLValue{}},
+			),
+			reference("unfilled"),
+		},
+		Groups: []*proto.APLGroup{
+			{
+				Name: "filled",
+				Actions: []*proto.APLListItem{
+					{Action: &proto.APLAction{Action: &proto.APLAction_Wait{Wait: &proto.APLActionWait{Duration: placeholder("time")}}}},
+					move(placeholder("range")),
+					move(placeholder("far")),
+					{Action: &proto.APLAction{Action: &proto.APLAction_Sequence{Sequence: &proto.APLActionSequence{Name: "walk", Actions: []*proto.APLAction{moveDuration(placeholder("time"))}}}}},
+					{Action: moveDuration(placeholder("yesNo"))},
+					{Action: &proto.APLAction{
+						Condition: &proto.APLValue{Value: &proto.APLValue_Cmp{Cmp: &proto.APLValueCompare{Op: proto.APLValueCompare_OpGt, Lhs: placeholder("blank"), Rhs: constValue("1")}}},
+						Action:    &proto.APLAction_Wait{Wait: &proto.APLActionWait{Duration: placeholder("blank")}},
+					}},
+					{Action: &proto.APLAction{Action: &proto.APLAction_Wait{Wait: &proto.APLActionWait{Duration: &proto.APLValue{Value: &proto.APLValue_Max{Max: &proto.APLValueMax{
+						Vals: []*proto.APLValue{placeholder("time"), {Value: &proto.APLValue_NumberTargets{NumberTargets: &proto.APLValueNumberTargets{}}}},
+					}}}}}}},
+					{Action: &proto.APLAction{Action: &proto.APLAction_Wait{Wait: &proto.APLActionWait{Duration: &proto.APLValue{Value: &proto.APLValue_Math{Math: &proto.APLValueMath{
+						Op: proto.APLValueMath_OpMul, Lhs: placeholder("time"), Rhs: placeholder("time"),
+					}}}}}}},
+					{Action: &proto.APLAction{Action: &proto.APLAction_Wait{Wait: &proto.APLActionWait{Duration: &proto.APLValue{Value: &proto.APLValue_Math{Math: &proto.APLValueMath{
+						Op: proto.APLValueMath_OpMul, Lhs: placeholder("blank"), Rhs: constValue("2s"),
+					}}}}}}},
+				},
+			},
+			{Name: "unfilled", Actions: []*proto.APLListItem{move(placeholder("missing"))}},
+		},
+	})
+
+	group := rot.groups[0].actions
+	inSequence := group[3].impl.(*APLActionSequence).subactions[0]
+	for _, tc := range []struct {
+		name      string
+		got, want any
+	}{
+		{"Wait", group[0].impl.(*APLActionWait).duration.GetDuration(sim), 2 * time.Second},
+		{"Move", group[1].impl.(*APLActionMove).moveRange.GetFloat(sim), 7.0},
+		{"Move on a duration", group[2].impl.(*APLActionMove).moveRange.GetFloat(sim), 3.0},
+		{"Move Duration in a sequence", inSequence.impl.(*APLActionMoveDuration).moveDuration.GetDuration(sim), 2 * time.Second},
+		{"its condition", inSequence.condition.GetBool(sim), true},
+		{"Move Duration of a yes/no", group[4].impl.(*APLActionMoveDuration).moveDuration.GetDuration(sim), time.Duration(0)},
+		{"Wait on an empty variable", group[5].impl.(*APLActionWait).duration.GetDuration(sim), time.Duration(0)},
+		{"a comparison of it", group[5].condition.GetBool(sim), false},
+		{"Wait on the longer of a duration and a count", group[6].impl.(*APLActionWait).duration.GetDuration(sim), 2 * time.Second},
+		{"Wait on a duration times a duration", group[7].impl.(*APLActionWait).duration.GetDuration(sim), time.Duration(0)},
+		{"Wait on an empty variable times a duration", group[8].impl.(*APLActionWait).duration.GetDuration(sim), time.Duration(0)},
+	} {
+		if tc.got != tc.want {
+			t.Errorf("%s reads %v, want %v", tc.name, tc.got, tc.want)
+		}
+	}
+
+	wantWarnings(t, "the filled reference", rot.priorityListValidations[0], "Cannot read a yes/no value as a duration", "variable 'blank'", "variable 'blank'", "Duration * Duration", "variable 'blank'")
+	if validations := rot.priorityListValidations[1]; len(validations) != 1 || validations[0].LogLevel != proto.LogLevel_Error || !strings.Contains(validations[0].Validation, "placeholder 'missing'") {
+		t.Errorf("the unfilled reference: validations = %v, want the error naming 'missing'", validations)
+	}
+}
+
+// A placeholder in Aura Should Refresh's overlap is filled like one in any other value.
+func TestGroupFillsAuraShouldRefreshOverlap(t *testing.T) {
+	_, _, rot := setupFakeRageRotation()
+	overlap := rot.coerceTo(&APLValueVariablePlaceholder{name: "time"}, proto.APLValueType_ValueTypeDuration)
+	filled := (&APLActionGroupReference{}).replacePlaceholders(&APLValueAuraShouldRefresh{maxOverlap: overlap}, map[string]*proto.APLValue{"time": constValue("2s")}, rot)
+	if got := filled.(*APLValueAuraShouldRefresh).maxOverlap.GetDuration(nil); got != 2*time.Second {
+		t.Errorf("the overlap reads %v, want 2s", got)
+	}
 }
 
 func TestValueEncounter(t *testing.T) {
@@ -259,23 +416,34 @@ func TestValueEncounter(t *testing.T) {
 		want      bool
 	}{
 		{proto.APLValueIsExecutePhase_E20, 20, true},
-		{proto.APLValueIsExecutePhase_E20, 25, false},
-		{proto.APLValueIsExecutePhase_E25, 25, true},
-		{proto.APLValueIsExecutePhase_E35, 45, false},
-		{proto.APLValueIsExecutePhase_E45, 45, true},
-		{proto.APLValueIsExecutePhase_E90, 100, true},
-		{proto.APLValueIsExecutePhase_E90, 90, false},
+		{proto.APLValueIsExecutePhase_E20, 35, false},
+		{proto.APLValueIsExecutePhase_E35, 20, true},
+		{proto.APLValueIsExecutePhase_E35, 35, true},
+		{proto.APLValueIsExecutePhase_E35, 0, false},
 	}
 	for _, tt := range thresholds {
 		value := rot.newValueIsExecutePhase(&proto.APLValueIsExecutePhase{Threshold: tt.threshold}, nil)
-		sim.executePhase = tt.phase
+		rot.unit.CurrentTarget.executePhase = tt.phase
 		if got := value.GetBool(sim); got != tt.want {
 			t.Errorf("Is Execute Phase %v in the %d phase = %t, want %t", tt.threshold, tt.phase, got, tt.want)
 		}
 	}
 	wantNoValue(t, map[string]APLValue{
-		"Is Execute Phase with an unknown threshold": rot.newValueIsExecutePhase(&proto.APLValueIsExecutePhase{}, nil),
+		"Is Execute Phase with an unknown threshold":         rot.newValueIsExecutePhase(&proto.APLValueIsExecutePhase{}, nil),
+		"Is Execute Phase with a threshold outside the enum": rot.newValueIsExecutePhase(&proto.APLValueIsExecutePhase{Threshold: 4}, nil),
 	})
+}
+
+func TestValueTargetIsBleedImmune(t *testing.T) {
+	sim, _, rot := setupFakeRageRotation()
+	value := rot.newValueTargetIsBleedImmune(&proto.APLValueTargetIsBleedImmune{}, nil)
+	if value.GetBool(sim) {
+		t.Error("Target Is Bleed Immune = true on a target that takes bleeds")
+	}
+	sim.Encounter.AllTargetUnits[0].BleedImmune = true
+	if !value.GetBool(sim) {
+		t.Error("Target Is Bleed Immune = false on a bleed-immune target")
+	}
 }
 
 func TestValueTargetIsMobTypeAndEncounterInArea(t *testing.T) {
@@ -336,6 +504,10 @@ func TestValueBoss(t *testing.T) {
 
 	if isCasting.GetBool(sim) {
 		t.Fatalf("Boss Spell Is Casting before any cast = true, want false")
+	}
+	missingTarget := &proto.UnitReference{Type: proto.UnitReference_Target, Index: 5}
+	if rot.newValueBossSpellIsCasting(&proto.APLValueBossSpellIsCasting{TargetUnit: missingTarget, SpellId: id}, nil) != nil {
+		t.Fatalf("Boss Spell Is Casting on a target the encounter lacks resolved, want nil")
 	}
 	target.Hardcast = Hardcast{ActionID: bossSpellID, Expires: 3 * time.Second}
 	if !isCasting.GetBool(sim) {
@@ -413,15 +585,17 @@ func TestValueHealthAndMana(t *testing.T) {
 
 func TestValueRageAndEnergyAndComboPoints(t *testing.T) {
 	sim := &Simulation{CurrentTime: 30 * time.Millisecond}
-	unit := &Unit{}
+	target := &Unit{}
+	unit := &Unit{CurrentTarget: target}
 	unit.rageBar = rageBar{unit: unit, currentRage: 40, maxRage: 100}
 	unit.energyBar = energyBar{
-		unit:           unit,
-		currentEnergy:  60,
-		maxEnergy:      110,
-		comboPoints:    3,
-		maxComboPoints: 5,
-		nextEnergyTick: 100 * time.Millisecond,
+		unit:             unit,
+		currentEnergy:    60,
+		maxEnergy:        110,
+		comboPoints:      3,
+		comboPointTarget: target,
+		maxComboPoints:   5,
+		nextEnergyTick:   100 * time.Millisecond,
 	}
 	rot := &APLRotation{unit: unit}
 
@@ -437,7 +611,8 @@ func TestValueRageAndEnergyAndComboPoints(t *testing.T) {
 	if got := rot.newValueMaxEnergy(&proto.APLValueMaxEnergy{}, nil).GetFloat(sim); got != 110 {
 		t.Errorf("Max Energy = %v, want 110", got)
 	}
-	if got := rot.newValueCurrentComboPoints(&proto.APLValueCurrentComboPoints{}, nil).GetInt(sim); got != 3 {
+	comboPoints := rot.newValueCurrentComboPoints(&proto.APLValueCurrentComboPoints{}, nil)
+	if got := comboPoints.GetInt(sim); got != 3 {
 		t.Errorf("Current Combo Points = %v, want 3", got)
 	}
 	if got := rot.newValueMaxComboPoints(&proto.APLValueMaxComboPoints{}, nil).GetInt(sim); got != 5 {
@@ -457,6 +632,34 @@ func TestValueRageAndEnergyAndComboPoints(t *testing.T) {
 		"Max Combo Points without the bar":     empty.newValueMaxComboPoints(&proto.APLValueMaxComboPoints{}, nil),
 		"Next Energy Tick without the bar":     empty.newValueTimeToNextEnergyTick(&proto.APLValueTimeToNextEnergyTick{}, nil),
 	})
+}
+
+// Current Combo Points reads the unit it names, or the current target when it names none.
+func TestValueCurrentComboPointsReadsItsTargetUnit(t *testing.T) {
+	sim, fw := setupTwoTargetRotationSim()
+	fw.EnableEnergyBar(EnergyBarOptions{MaxEnergy: 100, MaxComboPoints: 5})
+	first, second := sim.Encounter.AllTargetUnits[0], sim.Encounter.AllTargetUnits[1]
+	onSecond := fw.Rotation.newValueCurrentComboPoints(&proto.APLValueCurrentComboPoints{
+		TargetUnit: &proto.UnitReference{Type: proto.UnitReference_Target, Index: 1},
+	}, nil)
+	onCurrent := fw.Rotation.newValueCurrentComboPoints(&proto.APLValueCurrentComboPoints{}, nil)
+	metrics := fw.NewComboPointMetrics(ActionID{SpellID: 1})
+
+	fw.AddComboPoints(sim, second, 2, metrics)
+	if got := onSecond.GetInt(sim); got != 2 {
+		t.Errorf("Current Combo Points on %q = %d after a gain of 2 there, want 2", second.Label, got)
+	}
+	if got := onCurrent.GetInt(sim); got != 0 {
+		t.Errorf("Current Combo Points on the current target %q = %d, want 0", first.Label, got)
+	}
+
+	fw.AddComboPoints(sim, first, 1, metrics)
+	if got := onSecond.GetInt(sim); got != 0 {
+		t.Errorf("Current Combo Points on %q = %d after a gain on %q, want 0", second.Label, got, first.Label)
+	}
+	if got := onCurrent.GetInt(sim); got != 1 {
+		t.Errorf("Current Combo Points on the current target %q = %d after a gain of 1 there, want 1", first.Label, got)
+	}
 }
 
 func TestValueEnergyTimeToTarget(t *testing.T) {
@@ -595,7 +798,26 @@ func TestValueUnitDistanceAndMoving(t *testing.T) {
 	noTarget := &APLRotation{unit: &Unit{}}
 	wantNoValue(t, map[string]APLValue{
 		"Unit Is Moving without a current target": noTarget.newValueUnitIsMoving(&proto.APLValueUnitIsMoving{SourceUnit: targetRef}, nil),
+		"Movement Speed without a current target": noTarget.newValueUnitMovementSpeed(&proto.APLValueUnitMovementSpeed{SourceUnit: targetRef}, nil),
 	})
+}
+
+func TestValueUnitMovementSpeed(t *testing.T) {
+	sim := &Simulation{}
+	player := &Unit{Type: PlayerUnit}
+	player.PseudoStats.MovementSpeedMultiplier = 1.3
+	target := &Unit{Type: EnemyUnit}
+	target.PseudoStats.MovementSpeedMultiplier = 1
+	player.CurrentTarget = target
+	rot := &APLRotation{unit: player}
+
+	if got := rot.newValueUnitMovementSpeed(&proto.APLValueUnitMovementSpeed{}, nil).GetFloat(sim); math.Abs(got-9.1) > 1e-9 {
+		t.Errorf("Movement Speed of a player at +30%% = %v, want 9.1", got)
+	}
+	targetRef := &proto.UnitReference{Type: proto.UnitReference_CurrentTarget}
+	if got := rot.newValueUnitMovementSpeed(&proto.APLValueUnitMovementSpeed{SourceUnit: targetRef}, nil).GetFloat(sim); got != 8 {
+		t.Errorf("Movement Speed of the target = %v, want 8", got)
+	}
 }
 
 func TestValueUnknownIDs(t *testing.T) {
@@ -610,6 +832,7 @@ func TestValueUnknownIDs(t *testing.T) {
 		"Spell Cast Time for an unknown spell":           rot.newValueSpellCastTime(&proto.APLValueSpellCastTime{SpellId: spell}, nil),
 		"Spell Travel Time for an unknown spell":         rot.newValueSpellTravelTime(&proto.APLValueSpellTravelTime{SpellId: spell}, nil),
 		"Spell CPM for an unknown spell":                 rot.newValueSpellCPM(&proto.APLValueSpellCPM{SpellId: spell}, nil),
+		"Spell Is Casting for an unknown spell":          rot.newValueSpellIsCasting(&proto.APLValueSpellIsCasting{SpellId: spell}, nil),
 		"Spell Is Channeling for an unknown spell":       rot.newValueSpellIsChanneling(&proto.APLValueSpellIsChanneling{SpellId: spell}, nil),
 		"Spell Channeled Ticks for an unknown spell":     rot.newValueSpellChanneledTicks(&proto.APLValueSpellChanneledTicks{SpellId: spell}, nil),
 		"Spell Current Cost for an unknown spell":        rot.newValueSpellCurrentCost(&proto.APLValueSpellCurrentCost{SpellId: spell}, nil),
@@ -619,31 +842,38 @@ func TestValueUnknownIDs(t *testing.T) {
 		"Spell Full Cooldown for an unknown spell":       rot.newValueSpellFullCooldown(&proto.APLValueSpellFullCooldown{SpellId: spell}, nil),
 		"Spell In Flight for an unknown spell":           rot.newValueSpellInFlight(&proto.APLValueSpellInFlight{SpellId: spell}, nil),
 		"exported Spell In Flight for an unknown spell":  rot.NewValueSpellInFlight(&proto.APLValueSpellInFlight{SpellId: spell}, nil),
+		"Spell Is Hit Capped for an unknown spell":       rot.newValueSpellIsHitCapped(&proto.APLValueSpellIsHitCapped{SpellId: spell}, nil),
+		"Spell Is Expertise Capped for an unknown spell": rot.newValueSpellIsExpertiseCapped(&proto.APLValueSpellIsExpertiseCapped{SpellId: spell}, nil),
 
 		"Boss Spell Is Casting for a spell the boss does not know":    rot.newValueBossSpellIsCasting(&proto.APLValueBossSpellIsCasting{SpellId: spell}, nil),
 		"Boss Spell Time To Ready for a spell the boss does not know": rot.newValueBossSpellTimeToReady(&proto.APLValueBossSpellTimeToReady{SpellId: spell}, nil),
 
 		"Dot Is Active for an unknown spell":                rot.newValueDotIsActive(&proto.APLValueDotIsActive{SpellId: spell}, nil),
 		"Dot Is Active On All Targets for an unknown spell": rot.newValueDotIsActiveOnAllTargets(&proto.APLValueDotIsActiveOnAllTargets{SpellId: spell}, nil),
+		"Dot Is Active On Any Target for an unknown spell":  rot.newValueDotIsActiveOnAnyTarget(&proto.APLValueDotIsActiveOnAnyTarget{SpellId: spell}, nil),
 		"Dot Remaining Time for an unknown spell":           rot.newValueDotRemainingTime(&proto.APLValueDotRemainingTime{SpellId: spell}, nil),
 		"Dot Lowest Remaining Time for an unknown spell":    rot.newValueDotLowestRemainingTime(&proto.APLValueDotLowestRemainingTime{SpellId: spell}, nil),
 		"Dot Tick Frequency for an unknown spell":           rot.newValueDotTickFrequency(&proto.APLValueDotTickFrequency{SpellId: spell}, nil),
 		"Dot Time To Next Tick for an unknown spell":        rot.newValueDotTimeToNextTick(&proto.APLValueDotTimeToNextTick{SpellId: spell}, nil),
 		"Dot Base Duration for an unknown spell":            rot.newValueDotBaseDuration(&proto.APLValueDotBaseDuration{SpellId: spell}, nil),
 
-		"Aura Is Active without an aura id":      rot.newValueAuraIsActive(&proto.APLValueAuraIsActive{}, nil),
-		"Aura Is Inactive without an aura id":    rot.newValueAuraIsInactive(&proto.APLValueAuraIsInactive{}, nil),
-		"Aura Remaining Time without an aura id": rot.newValueAuraRemainingTime(&proto.APLValueAuraRemainingTime{}, nil),
-		"Aura Duration without an aura id":       rot.newValueAuraDuration(&proto.APLValueAuraDuration{}, nil),
+		"Aura Is Active without an aura id":                rot.newValueAuraIsActive(&proto.APLValueAuraIsActive{}, nil),
+		"Aura Is Inactive without an aura id":              rot.newValueAuraIsInactive(&proto.APLValueAuraIsInactive{}, nil),
+		"Aura Remaining Time without an aura id":           rot.newValueAuraRemainingTime(&proto.APLValueAuraRemainingTime{}, nil),
+		"Aura Duration without an aura id":                 rot.newValueAuraDuration(&proto.APLValueAuraDuration{}, nil),
+		"Aura Is Active On All Targets without an aura id": rot.newValueAuraIsActiveOnAllTargets(&proto.APLValueAuraIsActiveOnAllTargets{}, nil),
+		"Aura Is Active On Any Target without an aura id":  rot.newValueAuraIsActiveOnAnyTarget(&proto.APLValueAuraIsActiveOnAnyTarget{}, nil),
 
-		"Aura Is Active for a missing aura":         rot.newValueAuraIsActive(&proto.APLValueAuraIsActive{AuraId: aura}, nil),
-		"Aura Is Inactive for a missing aura":       rot.newValueAuraIsInactive(&proto.APLValueAuraIsInactive{AuraId: aura}, nil),
-		"Aura Remaining Time for a missing aura":    rot.newValueAuraRemainingTime(&proto.APLValueAuraRemainingTime{AuraId: aura}, nil),
-		"Aura Duration for a missing aura":          rot.newValueAuraDuration(&proto.APLValueAuraDuration{AuraId: aura}, nil),
-		"Aura Num Stacks for a missing aura":        rot.newValueAuraNumStacks(&proto.APLValueAuraNumStacks{AuraId: aura}, nil),
-		"Aura Internal Cooldown for a missing aura": rot.newValueAuraInternalCooldown(&proto.APLValueAuraInternalCooldown{AuraId: aura}, nil),
-		"Aura ICD Is Ready for a missing aura":      rot.newValueAuraICDIsReady(&proto.APLValueAuraICDIsReady{AuraId: aura}, nil),
-		"Aura Should Refresh for a missing aura":    rot.newValueAuraShouldRefresh(&proto.APLValueAuraShouldRefresh{AuraId: aura}, nil),
+		"Aura Is Active for a missing aura":                       rot.newValueAuraIsActive(&proto.APLValueAuraIsActive{AuraId: aura}, nil),
+		"Aura Is Inactive for a missing aura":                     rot.newValueAuraIsInactive(&proto.APLValueAuraIsInactive{AuraId: aura}, nil),
+		"Aura Remaining Time for a missing aura":                  rot.newValueAuraRemainingTime(&proto.APLValueAuraRemainingTime{AuraId: aura}, nil),
+		"Aura Duration for a missing aura":                        rot.newValueAuraDuration(&proto.APLValueAuraDuration{AuraId: aura}, nil),
+		"Aura Num Stacks for a missing aura":                      rot.newValueAuraNumStacks(&proto.APLValueAuraNumStacks{AuraId: aura}, nil),
+		"Aura Internal Cooldown for a missing aura":               rot.newValueAuraInternalCooldown(&proto.APLValueAuraInternalCooldown{AuraId: aura}, nil),
+		"Aura ICD Is Ready for a missing aura":                    rot.newValueAuraICDIsReady(&proto.APLValueAuraICDIsReady{AuraId: aura}, nil),
+		"Aura Should Refresh for a missing aura":                  rot.newValueAuraShouldRefresh(&proto.APLValueAuraShouldRefresh{AuraId: aura}, nil),
+		"Aura Is Active On All Targets for an aura no target has": rot.newValueAuraIsActiveOnAllTargets(&proto.APLValueAuraIsActiveOnAllTargets{AuraId: aura}, nil),
+		"Aura Is Active On Any Target for an aura no target has":  rot.newValueAuraIsActiveOnAnyTarget(&proto.APLValueAuraIsActiveOnAnyTarget{AuraId: aura}, nil),
 	})
 }
 
@@ -654,6 +884,123 @@ func TestValueSpellIsKnown(t *testing.T) {
 	unknown := rot.newValueSpellIsKnown(&proto.APLValueSpellIsKnown{SpellId: ActionID{SpellID: 1}.ToProto()}, nil)
 	if !known.GetBool(sim) || unknown.GetBool(sim) {
 		t.Fatalf("Is Known: Rend = %t, unknown = %t, want true, false", known.GetBool(sim), unknown.GetBool(sim))
+	}
+}
+
+// Three WarriorTalents fields picked by kind, with the spell ids their talent_spell_id options carry:
+// the first one-point talent with its point, the first ranked talent at 3 points, and the next ranked
+// talent with none. A talents string with every field in one tree sets field N from digit N.
+type testTalents struct {
+	single, ranked, untaken int32
+	fill                    func(char *Character)
+}
+
+func newTestTalents(t *testing.T) testTalents {
+	t.Helper()
+	fields := (&proto.WarriorTalents{}).ProtoReflect().Descriptor().Fields()
+	digits := []byte(strings.Repeat("0", fields.Len()))
+	spellID := func(fd protoreflect.FieldDescriptor) int32 {
+		return googleproto.GetExtension(fd.Options(), proto.E_TalentSpellId).(int32)
+	}
+
+	var tt testTalents
+	for i := range fields.Len() {
+		fd := fields.Get(i)
+		switch {
+		case fd.Kind() == protoreflect.BoolKind && tt.single == 0:
+			tt.single = spellID(fd)
+			digits[fd.Number()-1] = '1'
+		case fd.Kind() == protoreflect.Int32Kind && tt.ranked == 0:
+			tt.ranked = spellID(fd)
+			digits[fd.Number()-1] = '3'
+		case fd.Kind() == protoreflect.Int32Kind && tt.untaken == 0:
+			tt.untaken = spellID(fd)
+		}
+	}
+	if tt.single == 0 || tt.ranked == 0 || tt.untaken == 0 {
+		t.Fatalf("WarriorTalents lacks a one-point talent or two ranked talents with talent_spell_id: %+v", tt)
+	}
+
+	tt.fill = func(char *Character) {
+		char.FillTalentsProto((&proto.WarriorTalents{}).ProtoReflect(), string(digits), [3]int{fields.Len(), 0, 0})
+	}
+	return tt
+}
+
+func TestValueTalentIsKnown(t *testing.T) {
+	talents := newTestTalents(t)
+	sim, _, rot := setupFakeRageRotationWith(talents.fill)
+
+	talent := func(spellID int32, rank int32) *proto.ActionID {
+		id := ActionID{SpellID: spellID}.ToProto()
+		id.Rank = rank
+		return id
+	}
+	for _, tc := range []struct {
+		name string
+		id   *proto.ActionID
+		want bool
+	}{
+		{"one-point talent with no rank", talent(talents.single, 0), true},
+		{"one-point talent at its rank", talent(talents.single, 1), true},
+		{"ranked talent below the held rank", talent(talents.ranked, 1), true},
+		{"ranked talent at the held rank", talent(talents.ranked, 3), true},
+		{"ranked talent above the held rank", talent(talents.ranked, 4), false},
+		{"talent with no points", talent(talents.untaken, 1), false},
+	} {
+		rot.curValidations = nil
+		value := rot.newValueTalentIsKnown(&proto.APLValueTalentIsKnown{TalentId: tc.id}, nil)
+		if got := value.GetBool(sim); got != tc.want {
+			t.Errorf("%s: got %t, want %t", tc.name, got, tc.want)
+		}
+		if warned := len(rot.curValidations) > 0; warned == tc.want {
+			t.Errorf("%s: warned %t, want a warning only for an unknown talent", tc.name, warned)
+		}
+	}
+	rot.curValidations = nil
+}
+
+func TestValueTalentRank(t *testing.T) {
+	talents := newTestTalents(t)
+	sim, _, rot := setupFakeRageRotationWith(talents.fill)
+
+	for _, tc := range []struct {
+		name    string
+		spellID int32
+		want    int32
+	}{
+		{"one-point talent", talents.single, 1},
+		{"ranked talent", talents.ranked, 3},
+		{"talent with no points", talents.untaken, 0},
+	} {
+		rot.curValidations = nil
+		// The id's rank is not read, so one above the held rank changes nothing.
+		id := ActionID{SpellID: tc.spellID}.ToProto()
+		id.Rank = 5
+		value := rot.newValueTalentRank(&proto.APLValueTalentRank{TalentId: id}, nil)
+		if value.Type() != proto.APLValueType_ValueTypeInt || value.GetInt(sim) != tc.want {
+			t.Errorf("%s: got %s, want %d", tc.name, renderValue(sim, value), tc.want)
+		}
+		if warned := len(rot.curValidations) > 0; warned != (tc.want == 0) {
+			t.Errorf("%s: warned %t, want a warning only for a talent with no points", tc.name, warned)
+		}
+	}
+	rot.curValidations = nil
+}
+
+func TestPlayerMetadataTalents(t *testing.T) {
+	talents := newTestTalents(t)
+	_, fw, _ := setupFakeRageRotationWith(talents.fill)
+
+	playerStats := &proto.PlayerStats{}
+	fw.FillPlayerStats(playerStats)
+
+	got := map[int32]int32{}
+	for _, id := range playerStats.Metadata.Talents {
+		got[id.GetSpellId()] = id.Rank
+	}
+	if want := map[int32]int32{talents.single: 1, talents.ranked: 3}; !maps.Equal(got, want) {
+		t.Errorf("metadata talents = %v, want %v", got, want)
 	}
 }
 
@@ -698,6 +1045,12 @@ func TestValueSpellCastState(t *testing.T) {
 	if fullCD.GetDuration(sim) != time.Minute {
 		t.Errorf("Full Cooldown = %s, want 1m0s", fullCD.GetDuration(sim))
 	}
+	rend.SharedCD.Duration = 120 * time.Second
+	sharedFullCD := rot.newValueSpellFullCooldown(&proto.APLValueSpellFullCooldown{SpellId: rendID}, nil)
+	if sharedFullCD.GetDuration(sim) != 120*time.Second {
+		t.Errorf("Full Cooldown of a spell with only a 120s shared cooldown = %s, want 2m0s", sharedFullCD.GetDuration(sim))
+	}
+	rend.SharedCD.Duration = 0
 
 	sim.CurrentTime = 90 * time.Second
 	cdSpell.casts = 3
@@ -788,6 +1141,11 @@ func TestValueSpellChannelingAndFlight(t *testing.T) {
 	if ticks.GetInt(sim) != dot.TickCount() {
 		t.Errorf("Channeled Ticks = %d, want %d", ticks.GetInt(sim), dot.TickCount())
 	}
+	fw.ChanneledDot = &Dot{Spell: rend, ticksDone: 2}
+	otherTicks := rot.newValueSpellChanneledTicks(&proto.APLValueSpellChanneledTicks{SpellId: fakeGCDSpellActionID.ToProto()}, nil)
+	if ticks.GetInt(sim) != 2 || otherTicks.GetInt(sim) != 0 {
+		t.Errorf("two ticks into Rend: Channeled Ticks(Rend) = %d, of another spell = %d, want 2, 0", ticks.GetInt(sim), otherTicks.GetInt(sim))
+	}
 	fw.ChanneledDot = &Dot{Spell: other}
 	if isChanneling.GetBool(sim) {
 		t.Errorf("Is Channeling(Rend) while channeling another spell: got true, want false")
@@ -811,6 +1169,16 @@ func TestValueSelectedConsumables(t *testing.T) {
 	if !selected.GetBool(sim) || !selectedOffensive.GetBool(sim) || other.GetBool(sim) {
 		t.Errorf("Selected Potion: resource pick = %t, offensive pick = %t, other = %t, want true, true, false",
 			selected.GetBool(sim), selectedOffensive.GetBool(sim), other.GetBool(sim))
+	}
+	inSlot := func(id int32, slot proto.OtherAction) bool {
+		return rot.newValueSelectedPotion(&proto.APLValueSelectedPotion{PotionId: ActionID{ItemID: id}.ToProto(), Slot: slot}, nil).GetBool(sim)
+	}
+	offensive := inSlot(102, proto.OtherAction_OtherActionOffensivePotion)
+	resourceInOffensive := inSlot(100, proto.OtherAction_OtherActionOffensivePotion)
+	offensiveInDefensive := inSlot(102, proto.OtherAction_OtherActionDefensivePotion)
+	if !offensive || resourceInOffensive || offensiveInDefensive {
+		t.Errorf("Selected Potion in a slot: offensive pick = %t, resource pick = %t, offensive pick in the defensive slot = %t, want true, false, false",
+			offensive, resourceInOffensive, offensiveInDefensive)
 	}
 
 	selectedConjured := rot.newValueSelectedConjured(&proto.APLValueSelectedConjured{ConjuredId: ActionID{ItemID: 200}.ToProto()}, nil)
@@ -975,66 +1343,51 @@ func TestValueAuraReactionTime(t *testing.T) {
 	}
 }
 
-func TestValueAuraIsActiveOwnCastReactionTime(t *testing.T) {
-	// The window is a proc that shares its id with the spell it allows, as the Revenge window does.
-	var ownCast, window *Aura
-	var ownSpell, windowSpell *Spell
-	ownCastID, windowID := ActionID{SpellID: testPlainAuraID}, ActionID{SpellID: testStackAuraID}
-	sim, fw, rot := setupFakeRageRotationWith(func(char *Character) {
-		ownCast, window, _ = registerTestAuras(char)
-		ownSpell = char.RegisterSpell(SpellConfig{ActionID: ownCastID, Flags: SpellFlagAPL, ApplyEffects: func(sim *Simulation, _ *Unit, _ *Spell) {
-			ownCast.Activate(sim)
-		}})
-		windowSpell = char.RegisterSpell(SpellConfig{ActionID: windowID, Flags: SpellFlagAPL, ApplyEffects: func(sim *Simulation, _ *Unit, _ *Spell) {
-			window.Deactivate(sim)
-		}})
-	})
-	ownSpell.finalize()
-	windowSpell.finalize()
-	fw.ReactionTime = 100 * time.Millisecond
-	target := fw.CurrentTarget
+// With a reaction range, each rotation pass reads its own reaction, evenly spread across the range, and a second look
+// at the same instant reads the same one; the next iteration starts back in the middle of it. Without a range the
+// reaction stays the setting.
+func TestReactionRangeDrawsOnEachRotationPass(t *testing.T) {
+	const low, high = 150 * time.Millisecond, 350 * time.Millisecond
+	for _, top := range []time.Duration{0, high} {
+		request := fakeRageSimRequest()
+		request.Raid.Parties[0].Players[0].ReactionTimeMs = int32(low.Milliseconds())
+		request.Raid.Parties[0].Players[0].ReactionTimeMaxMs = int32(top.Milliseconds())
+		sim, fw, rot := setupFakeRageRotationFrom(request, func(*Character) {})
+		inputDelay := rot.newValueInputDelay(&proto.APLValueInputDelay{}, nil)
+		want := low
+		if top != 0 {
+			want = (low + high) / 2
+		}
 
-	ownCastActive := rot.newValueAuraIsActive(&proto.APLValueAuraIsActive{AuraId: ownCastID.ToProto(), IncludeReactionTime: true}, nil)
-	windowActive := rot.newValueAuraIsActive(&proto.APLValueAuraIsActive{AuraId: windowID.ToProto(), IncludeReactionTime: true}, nil)
+		const passes = 2000
+		var sum time.Duration
+		seen := map[time.Duration]bool{}
+		for i := range passes {
+			sim.CurrentTime = time.Duration(i+1) * 10 * time.Second
+			rot.DoNextAction(sim)
+			got := inputDelay.GetDuration(sim)
+			if got < low || got > max(low, top) {
+				t.Fatalf("up to %v: pass %d reads %v, want %v to %v", top, i, got, low, max(low, top))
+			}
+			rot.DoNextAction(sim) // another event at the same instant, as an Auto Shot's swing follows its damage
+			if again := inputDelay.GetDuration(sim); again != got {
+				t.Fatalf("up to %v: pass %d reads %v, and a second look at the same instant %v", top, i, got, again)
+			}
+			sum += got
+			seen[got] = true
+		}
+		if mean := sum / passes; (mean - want).Abs() > 10*time.Millisecond {
+			t.Errorf("up to %v: the passes average %v, want about %v", top, mean, want)
+		}
+		if top != 0 && len(seen) < passes/2 {
+			t.Errorf("up to %v: the passes read only %d different reactions", top, len(seen))
+		}
 
-	sim.CurrentTime = 500 * time.Millisecond
-	if ownCastActive.GetBool(sim) {
-		t.Errorf("before the first cast: own cast active = true, want false")
-	}
-
-	sim.CurrentTime = time.Second
-	ownSpell.applyEffects(sim, target)
-	window.Activate(sim)
-	if !ownCastActive.GetBool(sim) || windowActive.GetBool(sim) {
-		t.Errorf("as the auras land: own cast active = %t, window active = %t, want true, false", ownCastActive.GetBool(sim), windowActive.GetBool(sim))
-	}
-	sim.CurrentTime = time.Second + 200*time.Millisecond
-	if !windowActive.GetBool(sim) {
-		t.Errorf("past the reaction time: window active = false, want true")
-	}
-
-	sim.CurrentTime = 2 * time.Second
-	windowSpell.applyEffects(sim, target)
-	if windowActive.GetBool(sim) {
-		t.Errorf("window used up by its spell: window active = true, want false")
-	}
-
-	sim.CurrentTime = ownCast.ExpiresAt()
-	ownCast.Deactivate(sim)
-	sim.CurrentTime += 50 * time.Millisecond
-	if !ownCastActive.GetBool(sim) {
-		t.Errorf("inside the reaction time after running out: own cast active = false, want true")
-	}
-	sim.CurrentTime += 50 * time.Millisecond
-	if ownCastActive.GetBool(sim) {
-		t.Errorf("at the reaction time after running out: own cast active = true, want false")
-	}
-
-	ownSpell.applyEffects(sim, target)
-	sim.CurrentTime += time.Second
-	ownCast.Deactivate(sim)
-	if ownCastActive.GetBool(sim) {
-		t.Errorf("removed before running out: own cast active = true, want false")
+		sim.Cleanup()
+		sim.Reset()
+		if fw.ReactionTime != want {
+			t.Errorf("up to %v: the next iteration starts on %v, want %v", top, fw.ReactionTime, want)
+		}
 	}
 }
 
@@ -1087,6 +1440,85 @@ func TestValueAuraNumStacksFollowsCurrentTarget(t *testing.T) {
 	fw.CurrentTarget = first
 	if numStacks.GetInt(sim) != 3 || reactedStacks.GetInt(sim) != 3 {
 		t.Errorf("back on the first target: stacks = %d, with reaction time = %d, want 3, 3", numStacks.GetInt(sim), reactedStacks.GetInt(sim))
+	}
+}
+
+func TestValueActiveOnAllAndAnyTarget(t *testing.T) {
+	request := fakeRageSimRequest()
+	second := &proto.Target{Name: "second target", Level: 63, MobType: proto.MobType_MobTypeHumanoid, SwingSpeed: 2}
+	down := &proto.Target{Name: "down target", Level: 63, MobType: proto.MobType_MobTypeHumanoid, SwingSpeed: 2, DisabledAtStart: true}
+	request.Encounter.Targets = append(request.Encounter.Targets, second, down)
+	sim := setupFakeRageSimFrom(request)
+	fw := sim.Raid.Parties[0].Players[0].(*FakeRageWarrior)
+	fw.ReactionTime = 100 * time.Millisecond
+	targets := sim.Encounter.AllTargetUnits
+
+	sim.Environment.State = Constructed
+	debuffs := make([]*Aura, len(targets))
+	for i, target := range targets {
+		debuffs[i] = target.RegisterAura(Aura{Label: "Debuff", ActionID: ActionID{SpellID: testPlainAuraID}, Duration: 30 * time.Second})
+	}
+	firstOnly := targets[0].RegisterAura(Aura{Label: "First Target Debuff", ActionID: ActionID{SpellID: testStackAuraID}, Duration: 30 * time.Second})
+	sim.Environment.State = Finalized
+	rend := fw.GetSpell(fakeRendActionID)
+
+	auraID, dotID := ActionID{SpellID: testPlainAuraID}.ToProto(), fakeRendActionID.ToProto()
+	auraOnAll := fw.Rotation.newValueAuraIsActiveOnAllTargets(&proto.APLValueAuraIsActiveOnAllTargets{AuraId: auraID}, nil)
+	auraOnAny := fw.Rotation.newValueAuraIsActiveOnAnyTarget(&proto.APLValueAuraIsActiveOnAnyTarget{AuraId: auraID}, nil)
+	reactedOnAll := fw.Rotation.newValueAuraIsActiveOnAllTargets(&proto.APLValueAuraIsActiveOnAllTargets{AuraId: auraID, IncludeReactionTime: true}, nil)
+	reactedOnAny := fw.Rotation.newValueAuraIsActiveOnAnyTarget(&proto.APLValueAuraIsActiveOnAnyTarget{AuraId: auraID, IncludeReactionTime: true}, nil)
+	dotOnAll := fw.Rotation.newValueDotIsActiveOnAllTargets(&proto.APLValueDotIsActiveOnAllTargets{SpellId: dotID}, nil)
+	dotOnAny := fw.Rotation.newValueDotIsActiveOnAnyTarget(&proto.APLValueDotIsActiveOnAnyTarget{SpellId: dotID}, nil)
+
+	check := func(label string, wantAll, wantAny bool) {
+		t.Helper()
+		if auraOnAll.GetBool(sim) != wantAll || auraOnAny.GetBool(sim) != wantAny {
+			t.Errorf("%s: aura on all = %t, on any = %t, want %t, %t", label, auraOnAll.GetBool(sim), auraOnAny.GetBool(sim), wantAll, wantAny)
+		}
+		if dotOnAll.GetBool(sim) != wantAll || dotOnAny.GetBool(sim) != wantAny {
+			t.Errorf("%s: dot on all = %t, on any = %t, want %t, %t", label, dotOnAll.GetBool(sim), dotOnAny.GetBool(sim), wantAll, wantAny)
+		}
+	}
+
+	check("nothing up", false, false)
+
+	sim.CurrentTime = time.Second
+	debuffs[0].Activate(sim)
+	rend.Dot(targets[0]).Apply(sim)
+	check("up on the first target alone", false, true)
+	if reactedOnAny.GetBool(sim) {
+		t.Errorf("Aura Is Active On Any Target with reaction time, just applied = true, want false")
+	}
+	sim.CurrentTime = time.Second + 200*time.Millisecond
+	if !reactedOnAny.GetBool(sim) {
+		t.Errorf("Aura Is Active On Any Target with reaction time, past the reaction time = false, want true")
+	}
+
+	debuffs[1].Activate(sim)
+	rend.Dot(targets[1]).Apply(sim)
+	check("up on both targets that are up, the third down", true, true)
+	if reactedOnAll.GetBool(sim) {
+		t.Errorf("Aura Is Active On All Targets with reaction time, second just applied = true, want false")
+	}
+	sim.CurrentTime = time.Second + 400*time.Millisecond
+	if !reactedOnAll.GetBool(sim) {
+		t.Errorf("Aura Is Active On All Targets with reaction time, past the reaction time = false, want true")
+	}
+
+	debuffs[0].Deactivate(sim)
+	debuffs[1].Deactivate(sim)
+	debuffs[2].Activate(sim)
+	rend.Dot(targets[0]).Deactivate(sim)
+	rend.Dot(targets[1]).Deactivate(sim)
+	rend.Dot(targets[2]).Apply(sim)
+	check("up on the down target alone", false, false)
+
+	firstOnlyID := ActionID{SpellID: testStackAuraID}.ToProto()
+	firstOnlyOnAll := fw.Rotation.newValueAuraIsActiveOnAllTargets(&proto.APLValueAuraIsActiveOnAllTargets{AuraId: firstOnlyID}, nil)
+	firstOnlyOnAny := fw.Rotation.newValueAuraIsActiveOnAnyTarget(&proto.APLValueAuraIsActiveOnAnyTarget{AuraId: firstOnlyID}, nil)
+	firstOnly.Activate(sim)
+	if firstOnlyOnAll.GetBool(sim) || !firstOnlyOnAny.GetBool(sim) {
+		t.Errorf("aura only the first target has, up there: on all = %t, on any = %t, want false, true", firstOnlyOnAll.GetBool(sim), firstOnlyOnAny.GetBool(sim))
 	}
 }
 
@@ -1238,19 +1670,20 @@ func TestValueDots(t *testing.T) {
 
 	isActive := rot.newValueDotIsActive(&proto.APLValueDotIsActive{SpellId: id}, nil)
 	activeOnAll := rot.newValueDotIsActiveOnAllTargets(&proto.APLValueDotIsActiveOnAllTargets{SpellId: id}, nil)
+	activeOnAny := rot.newValueDotIsActiveOnAnyTarget(&proto.APLValueDotIsActiveOnAnyTarget{SpellId: id}, nil)
 	remaining := rot.newValueDotRemainingTime(&proto.APLValueDotRemainingTime{SpellId: id}, nil)
 	lowest := rot.newValueDotLowestRemainingTime(&proto.APLValueDotLowestRemainingTime{SpellId: id}, nil)
 	tickFrequency := rot.newValueDotTickFrequency(&proto.APLValueDotTickFrequency{SpellId: id}, nil)
 	nextTick := rot.newValueDotTimeToNextTick(&proto.APLValueDotTimeToNextTick{SpellId: id}, nil)
 	baseDuration := rot.newValueDotBaseDuration(&proto.APLValueDotBaseDuration{SpellId: id}, nil)
 
-	if isActive == nil || activeOnAll == nil || remaining == nil || lowest == nil || tickFrequency == nil || nextTick == nil || baseDuration == nil {
+	if isActive == nil || activeOnAll == nil || activeOnAny == nil || remaining == nil || lowest == nil || tickFrequency == nil || nextTick == nil || baseDuration == nil {
 		t.Fatalf("Expected every dot value to resolve the fake Rend dot")
 	}
 
-	if isActive.GetBool(sim) || activeOnAll.GetBool(sim) || remaining.GetDuration(sim) != 0 || lowest.GetDuration(sim) != 0 {
-		t.Fatalf("Inactive dot: is active = %t, active on all = %t, remaining = %s, lowest remaining = %s, want false, false, 0s, 0s",
-			isActive.GetBool(sim), activeOnAll.GetBool(sim), remaining.GetDuration(sim), lowest.GetDuration(sim))
+	if isActive.GetBool(sim) || activeOnAll.GetBool(sim) || activeOnAny.GetBool(sim) || remaining.GetDuration(sim) != 0 || lowest.GetDuration(sim) != 0 {
+		t.Fatalf("Inactive dot: is active = %t, active on all = %t, active on any = %t, remaining = %s, lowest remaining = %s, want false, false, false, 0s, 0s",
+			isActive.GetBool(sim), activeOnAll.GetBool(sim), activeOnAny.GetBool(sim), remaining.GetDuration(sim), lowest.GetDuration(sim))
 	}
 	if tickFrequency.GetDuration(sim) != 3*time.Second || baseDuration.GetDuration(sim) != 15*time.Second {
 		t.Fatalf("Inactive dot: tick frequency = %s, base duration = %s, want 3s, 15s", tickFrequency.GetDuration(sim), baseDuration.GetDuration(sim))
@@ -1259,8 +1692,8 @@ func TestValueDots(t *testing.T) {
 	dot.Apply(sim)
 	sim.CurrentTime = time.Second
 
-	if !isActive.GetBool(sim) || !activeOnAll.GetBool(sim) {
-		t.Fatalf("Active dot: is active = %t, active on all = %t, want true, true", isActive.GetBool(sim), activeOnAll.GetBool(sim))
+	if !isActive.GetBool(sim) || !activeOnAll.GetBool(sim) || !activeOnAny.GetBool(sim) {
+		t.Fatalf("Active dot: is active = %t, active on all = %t, active on any = %t, want true, true, true", isActive.GetBool(sim), activeOnAll.GetBool(sim), activeOnAny.GetBool(sim))
 	}
 	if remaining.GetDuration(sim) != 14*time.Second || lowest.GetDuration(sim) != 14*time.Second {
 		t.Fatalf("Active dot: remaining = %s, lowest remaining = %s, want 14s, 14s", remaining.GetDuration(sim), lowest.GetDuration(sim))
@@ -1270,6 +1703,8 @@ func TestValueDots(t *testing.T) {
 	}
 }
 
+// Disabled for now, with the DoT increase values in apl_values_dot.go.
+/*
 func TestValueDotPercentIncrease(t *testing.T) {
 	sim, fw, rot := setupFakeRageRotation()
 	rend := fw.GetSpell(fakeRendActionID)
@@ -1313,26 +1748,266 @@ func TestValueDotPercentIncrease(t *testing.T) {
 		t.Fatalf("Dot Tick Rate Percent Increase on an active dot without haste = %f, want 0", got)
 	}
 }
+*/
 
-func TestValueDotExpectedDps(t *testing.T) {
+func TestValueDotIncreaseDisabled(t *testing.T) {
+	_, _, rot := setupFakeRageRotation()
+	id := fakeRendActionID.ToProto()
+	configs := map[string]*proto.APLValue{
+		"Dot Percent Increase": {
+			Uuid:  &proto.UUID{Value: "dot-percent-increase"},
+			Value: &proto.APLValue_DotPercentIncrease{DotPercentIncrease: &proto.APLValueDotPercentIncrease{SpellId: id}},
+		},
+		"Dot Tick Rate Percent Increase": {
+			Uuid:  &proto.UUID{Value: "dot-tick-rate-percent-increase"},
+			Value: &proto.APLValue_DotTickRatePercentIncrease{DotTickRatePercentIncrease: &proto.APLValueDotPercentIncrease{SpellId: id}},
+		},
+	}
+
+	for name, config := range configs {
+		if value := rot.newAPLValue(config); value != nil {
+			t.Errorf("%s: got a value, want none", name)
+		}
+		if warnings := rot.uuidValidations[config.Uuid]; len(warnings) != 1 || warnings[0].LogLevel != proto.LogLevel_Warning {
+			t.Errorf("%s: validations = %v, want one warning", name, warnings)
+		}
+	}
+}
+
+func TestValueSpellExpectedDpet(t *testing.T) {
 	sim, fw, rot := setupFakeRageRotation()
 	rend := fw.GetSpell(fakeRendActionID)
-	id := fakeRendActionID.ToProto()
+	config := &proto.APLValueSpellExpectedDpet{SpellId: fakeRendActionID.ToProto()}
 
 	wantNoValue(t, map[string]APLValue{
-		"Dot Expected DPS without an expected tick damage calculator": rot.newValueDotExpectedDps(&proto.APLValueDotExpectedDps{SpellId: id}, nil),
+		"Spell Expected DPET without an expected damage calculator": rot.newValueSpellExpectedDpet(config, nil),
 	})
 
-	rend.expectedTickDamageInternal = func(_ *Simulation, _ *Unit, _ *Spell, _ bool) *SpellResult {
-		return &SpellResult{Damage: 300}
+	hit600 := func(_ *Simulation, _ *Unit, _ *Spell, _ bool) *SpellResult {
+		return &SpellResult{Damage: 600}
+	}
+	rend.expectedInitialDamageInternal = hit600
+	dpet := rot.newValueSpellExpectedDpet(config, nil)
+	if dpet == nil {
+		t.Fatalf("Expected Spell Expected DPET to resolve once the spell has an expected initial damage calculator")
 	}
 
-	perSecond := rot.newValueDotExpectedDps(&proto.APLValueDotExpectedDps{SpellId: id}, nil)
-	if perSecond == nil {
-		t.Fatalf("Expected Dot Expected DPS to resolve once the spell has an expected tick damage calculator")
+	rend.IgnoreHaste = false
+	rend.DefaultCast.GCD = GCDDefault
+	rend.DefaultCast.CastTime = 2 * time.Second
+	if got := dpet.GetFloat(sim); got != 300 {
+		t.Errorf("a 600 hit with a 2s cast = %f, want 300", got)
 	}
-	if got := perSecond.GetFloat(sim); got != 100 {
-		t.Fatalf("Dot Expected DPS for a 300 tick every 3s = %f, want 100", got)
+
+	rend.expectedTickDamageInternal = func(_ *Simulation, _ *Unit, _ *Spell, _ bool) *SpellResult {
+		return &SpellResult{Damage: 150}
+	}
+	if got := dpet.GetFloat(sim); got != 675 {
+		t.Errorf("a 600 hit and 5 ticks of 150 with a 2s cast = %f, want 675", got)
+	}
+
+	rend.expectedInitialDamageInternal = nil
+	rend.DefaultCast.CastTime = 0
+	if got := dpet.GetFloat(sim); got != 500 {
+		t.Errorf("5 ticks of 150 on an instant with a 1.5s GCD = %f, want 500", got)
+	}
+
+	rend.Flags |= SpellFlagChanneled
+	if got := dpet.GetFloat(sim); got != 50 {
+		t.Errorf("5 ticks of 150 channeled every 3s = %f, want 50", got)
+	}
+
+	rend.Flags &^= SpellFlagChanneled
+	dot := rend.Dot(sim.Encounter.AllTargetUnits[0])
+	dot.BaseDurationFlat = 6 * time.Second
+	if got := dpet.GetFloat(sim); got != 700 {
+		t.Errorf("7 ticks of 150 (two ticks of extra base duration) on an instant with a 1.5s GCD = %f, want 700", got)
+	}
+	dot.BaseDurationFlat = 0
+
+	sim.CurrentTime = sim.Duration - 7*time.Second
+	if got := dpet.GetFloat(sim); got != 200 {
+		t.Errorf("2 of 5 ticks of 150 landing in the last 7s on an instant with a 1.5s GCD = %f, want 200", got)
+	}
+	sim.CurrentTime = sim.Duration - 6*time.Second
+	if got := dpet.GetFloat(sim); got != 200 {
+		t.Errorf("2 of 5 ticks of 150 in the last 6s, the second on the last moment of the fight = %f, want 200", got)
+	}
+	rend.Flags |= SpellFlagChanneled
+	sim.CurrentTime = sim.Duration - 7*time.Second
+	if got := dpet.GetFloat(sim); got != 50 {
+		t.Errorf("2 of 5 ticks of 150 channeled every 3s in the last 7s = %f, want 50", got)
+	}
+	rend.Flags &^= SpellFlagChanneled
+	rend.expectedInitialDamageInternal = hit600
+	rend.DefaultCast.CastTime = 2 * time.Second
+	sim.CurrentTime = sim.Duration - 9*time.Second
+	if got := dpet.GetFloat(sim); got != 450 {
+		t.Errorf("a 600 hit and 2 of 5 ticks of 150 after a 2s cast in the last 9s = %f, want 450", got)
+	}
+	sim.CurrentTime = sim.Duration - time.Second
+	if got := dpet.GetFloat(sim); got != 0 {
+		t.Errorf("a 2s cast in the last 1s = %f, want 0", got)
+	}
+	rend.MissileMinDuration = time.Second
+	sim.CurrentTime = sim.Duration - 8500*time.Millisecond
+	if got := dpet.GetFloat(sim); got != 375 {
+		t.Errorf("a 600 hit and 1 of 5 ticks of 150 after a 2s cast and 1s travel in the last 8.5s = %f, want 375", got)
+	}
+	sim.CurrentTime = sim.Duration - 2500*time.Millisecond
+	if got := dpet.GetFloat(sim); got != 0 {
+		t.Errorf("a 2s cast with 1s travel in the last 2.5s = %f, want 0", got)
+	}
+	rend.MissileMinDuration = 0
+	sim.CurrentTime = 0
+	rend.expectedInitialDamageInternal = nil
+	rend.DefaultCast.CastTime = 0
+
+	rend.DefaultCast.GCD = 0
+	if got := dpet.GetFloat(sim); got != 0 {
+		t.Errorf("a spell with neither a cast time nor a GCD = %f, want 0", got)
+	}
+}
+
+var (
+	testMeleeSpecialActionID = ActionID{SpellID: 910101}
+	testFireSpellActionID    = ActionID{SpellID: 910102}
+	testWandShotActionID     = ActionID{SpellID: 910103}
+)
+
+func registerCapTestSpells(char *Character) {
+	char.RegisterSpell(SpellConfig{
+		ActionID:    testMeleeSpecialActionID,
+		SpellSchool: SpellSchoolPhysical,
+		DefenseType: DefenseTypeMelee,
+		ProcMask:    ProcMaskMeleeMHSpecial,
+		Flags:       SpellFlagAPL,
+	})
+	char.RegisterSpell(SpellConfig{
+		ActionID:       testFireSpellActionID,
+		SpellSchool:    SpellSchoolFire,
+		DefenseType:    DefenseTypeMagic,
+		ProcMask:       ProcMaskSpellDamage,
+		Flags:          SpellFlagAPL,
+		ClassSpellMask: 1,
+	})
+	char.RegisterSpell(SpellConfig{
+		ActionID:    testWandShotActionID,
+		SpellSchool: SpellSchoolFire,
+		DefenseType: DefenseTypeMagic,
+		ProcMask:    ProcMaskRangedAuto,
+		Flags:       SpellFlagAPL,
+	})
+}
+
+// Against the level 63 target a level 60 attacker with no weapon skill bonus misses a special 8% of the time
+// and a spell 17%.
+func TestValueSpellIsHitCapped(t *testing.T) {
+	sim, fw, rot := setupFakeRageRotationWith(registerCapTestSpells)
+	hitCapped := func(id ActionID) APLValue {
+		return rot.newValueSpellIsHitCapped(&proto.APLValueSpellIsHitCapped{SpellId: id.ToProto()}, nil)
+	}
+	special := hitCapped(testMeleeSpecialActionID)
+	rend := hitCapped(fakeRendActionID)
+	fire := hitCapped(testFireSpellActionID)
+	wand := hitCapped(testWandShotActionID)
+
+	if !fw.AutoAttacks.IsDualWielding {
+		t.Fatal("the fake warrior should dual wield")
+	}
+
+	fw.AddStatDynamic(sim, stats.PhysicalHitPercent, 7)
+	if special.GetBool(sim) {
+		t.Errorf("Hit Capped(melee special) with 7%% hit: got true, want false")
+	}
+	fw.AddStatDynamic(sim, stats.PhysicalHitPercent, 1)
+	if !special.GetBool(sim) {
+		t.Errorf("Hit Capped(melee special) with 8%% hit while dual wielding: got false, want true")
+	}
+	if !rend.GetBool(sim) {
+		t.Errorf("Hit Capped(Rend), a melee special without a DefenseType, with 8%% hit: got false, want true")
+	}
+	if !wand.GetBool(sim) {
+		t.Errorf("Hit Capped(wand shot) with 8%% physical hit: got false, want true")
+	}
+	if fire.GetBool(sim) {
+		t.Errorf("Hit Capped(Fire spell) with 8%% physical hit: got true, want false")
+	}
+	fw.AddStatDynamic(sim, stats.PhysicalHitPercent, -8)
+
+	fw.AddStatDynamic(sim, stats.SpellHitPercent, 10)
+	if fire.GetBool(sim) {
+		t.Errorf("Hit Capped(Fire spell) with 10%% spell hit: got true, want false")
+	}
+	fw.PseudoStats.SchoolBonusHitChance[stats.SchoolIndexFire] = 7
+	if !fire.GetBool(sim) {
+		t.Errorf("Hit Capped(Fire spell) with 10%% spell hit and 7%% Fire hit: got false, want true")
+	}
+	fw.AddStatDynamic(sim, stats.SpellHitPercent, 7)
+	if wand.GetBool(sim) {
+		t.Errorf("Hit Capped(wand shot) with 17%% spell hit and no physical hit: got true, want false")
+	}
+}
+
+// Against the level 63 target a level 60 attacker with no weapon skill bonus is dodged 6.5% of the time
+// and parried 14%.
+func TestValueSpellIsExpertiseCapped(t *testing.T) {
+	sim, fw, rot := setupFakeRageRotationWith(registerCapTestSpells)
+	expertiseCapped := func(id ActionID) APLValue {
+		return rot.newValueSpellIsExpertiseCapped(&proto.APLValueSpellIsExpertiseCapped{SpellId: id.ToProto()}, nil)
+	}
+	special := expertiseCapped(testMeleeSpecialActionID)
+
+	if !expertiseCapped(testFireSpellActionID).GetBool(sim) || !expertiseCapped(testWandShotActionID).GetBool(sim) {
+		t.Errorf("Expertise Capped of a Fire spell and a wand shot without expertise: got false, want true")
+	}
+
+	fw.PseudoStats.InFrontOfTarget = false
+	fw.AddStatDynamic(sim, stats.ExpertisePercent, 6)
+	if special.GetBool(sim) {
+		t.Errorf("Expertise Capped behind the target with 6%% expertise: got true, want false")
+	}
+	fw.AddStatDynamic(sim, stats.ExpertisePercent, 1)
+	if !special.GetBool(sim) {
+		t.Errorf("Expertise Capped behind the target with 7%% expertise: got false, want true")
+	}
+
+	fw.PseudoStats.InFrontOfTarget = true
+	if special.GetBool(sim) {
+		t.Errorf("Expertise Capped in front of the target with 7%% expertise: got true, want false")
+	}
+	fw.AddStatDynamic(sim, stats.ExpertisePercent, 7)
+	if !special.GetBool(sim) {
+		t.Errorf("Expertise Capped in front of the target with 14%% expertise: got false, want true")
+	}
+
+	fw.AddStatDynamic(sim, stats.ExpertisePercent, -14)
+	fw.GetSpell(testMeleeSpecialActionID).Flags |= SpellFlagNoActiveDefense
+	if !special.GetBool(sim) {
+		t.Errorf("Expertise Capped in front of the target without expertise, flagged No Active Defense: got false, want true")
+	}
+}
+
+// Against a level 62 target the special's miss and dodge are 0.05 + 10*0.001, which sums to slightly above
+// 0.06 in floats, so 6% hit and 6% expertise reach the cap only within that remainder.
+func TestValueSpellCappedAtFloatRemainder(t *testing.T) {
+	request := fakeRageSimRequest()
+	request.Encounter.Targets[0].Level = 62
+	sim, fw, rot := setupFakeRageRotationFrom(request, registerCapTestSpells)
+	special := fw.GetSpell(testMeleeSpecialActionID)
+	if miss := special.physicalMissChanceNoDWPenalty(fw.AttackTables[sim.Encounter.ActiveTargetUnits[0].UnitIndex]); miss <= 0.06 {
+		t.Fatalf("the special's miss against a level 62 target = %v, want slightly above 0.06", miss)
+	}
+
+	fw.AddStatDynamic(sim, stats.PhysicalHitPercent, 6)
+	fw.AddStatDynamic(sim, stats.ExpertisePercent, 6)
+	fw.PseudoStats.InFrontOfTarget = false
+	id := testMeleeSpecialActionID.ToProto()
+	if !rot.newValueSpellIsHitCapped(&proto.APLValueSpellIsHitCapped{SpellId: id}, nil).GetBool(sim) {
+		t.Errorf("Hit Capped(melee special) with 6%% hit against a level 62 target: got false, want true")
+	}
+	if !rot.newValueSpellIsExpertiseCapped(&proto.APLValueSpellIsExpertiseCapped{SpellId: id}, nil).GetBool(sim) {
+		t.Errorf("Expertise Capped behind a level 62 target with 6%% expertise: got false, want true")
 	}
 }
 
@@ -1437,22 +2112,84 @@ func TestValueMultipleCdUsages(t *testing.T) {
 		t.Fatal("a target spell with a related self buff should construct")
 	}
 
-	// With a 60s cooldown and a 10s buff, the aligned value only holds while a second full use still
-	// fits (70s left) or the buff would still be running at the end (10s left).
+	// The UI sends an empty base spell id when none is picked, which counts as no base spell.
 	for _, tc := range []struct {
-		elapsed time.Duration
-		aligned bool
+		name        string
+		base        *proto.ActionID
+		wantWarning bool
 	}{
-		{0, true},
-		{120 * time.Second, false},
-		{175 * time.Second, true},
+		{"an empty base spell id", &proto.ActionID{}, false},
+		{"an unknown base spell", ActionID{SpellID: 999999}.ToProto(), true},
+		{"a base spell without a related self buff", plain.ActionID.ToProto(), true},
 	} {
-		sim.CurrentTime = tc.elapsed
+		rot.curValidations = nil
+		value := rot.newValueMultipleCdUsages(&proto.APLValueMultipleCdUsages{BaseSpellId: tc.base, TargetSpellId: targetID, AlignCdEnd: true}, nil)
+		if value == nil {
+			t.Errorf("%s should construct", tc.name)
+		}
+		if !tc.wantWarning {
+			if len(rot.curValidations) != 0 {
+				t.Errorf("%s should log no validation, got %v", tc.name, rot.curValidations)
+			}
+		} else if len(rot.curValidations) == 0 || !strings.HasSuffix(rot.curValidations[len(rot.curValidations)-1].Validation, "Ignoring the base spell and offset.") {
+			t.Errorf("%s should log the ignored base spell warning, got %v", tc.name, rot.curValidations)
+		}
+	}
+	rot.curValidations = nil
+
+	// With a 60s cooldown and a 10s buff, the aligned value casts while a later use would still get at least
+	// half its buff (more than 65s left) or the buff would run to the end, and holds in between. The
+	// cooldown is read when the value is evaluated, so a cooldown change applies at once.
+	for _, tc := range []struct {
+		elapsed  time.Duration
+		cooldown time.Duration
+		fight    time.Duration
+		aligned  bool
+	}{
+		{0, time.Minute, 180 * time.Second, true},
+		{114 * time.Second, time.Minute, 180 * time.Second, true},
+		{115 * time.Second, time.Minute, 180 * time.Second, false},
+		{119 * time.Second, time.Minute, 180 * time.Second, false},
+		{120 * time.Second, time.Minute, 180 * time.Second, false},
+		{150 * time.Second, time.Minute, 180 * time.Second, false},
+		{170 * time.Second, time.Minute, 180 * time.Second, true},
+		{175 * time.Second, time.Minute, 180 * time.Second, true},
+		{144 * time.Second, 30 * time.Second, 180 * time.Second, true},
+		{0, time.Minute, 8 * time.Second, true},
+	} {
+		target.CD.Duration, sim.Duration, sim.CurrentTime = tc.cooldown, tc.fight, tc.elapsed
 		if !always.GetBool(sim) {
-			t.Errorf("at %s without a base spell: got false, want true", tc.elapsed)
+			t.Errorf("at %s of %s without a base spell: got false, want true", tc.elapsed, tc.fight)
 		}
 		if got := aligned.GetBool(sim); got != tc.aligned {
-			t.Errorf("at %s aligned to the end of combat: got %t, want %t", tc.elapsed, got, tc.aligned)
+			t.Errorf("at %s of %s with a %s cooldown aligned to the end of combat: got %t, want %t", tc.elapsed, tc.fight, tc.cooldown, got, tc.aligned)
+		}
+	}
+
+	// A spell with only a shared category lockout, like a potion, counts that lockout as its cooldown.
+	target.CD.Duration, target.SharedCD.Duration, sim.Duration = 0, 120*time.Second, 300*time.Second
+	for _, tc := range []struct {
+		remaining time.Duration
+		aligned   bool
+	}{
+		{126 * time.Second, true},
+		{125 * time.Second, false},
+		{10 * time.Second, true},
+		{11 * time.Second, false},
+	} {
+		sim.CurrentTime = sim.Duration - tc.remaining
+		if got := aligned.GetBool(sim); got != tc.aligned {
+			t.Errorf("with %s left and a 120s shared cooldown aligned to the end of combat: got %t, want %t", tc.remaining, got, tc.aligned)
+		}
+	}
+	target.SharedCD.Duration = 0
+
+	target.CD.Duration = 5 * time.Second
+	sim.Duration = 180 * time.Second
+	for elapsed := time.Duration(0); elapsed < 180*time.Second; elapsed += time.Second {
+		sim.CurrentTime = elapsed
+		if !aligned.GetBool(sim) {
+			t.Errorf("at %s with a cooldown shorter than the buff, aligned should cast", elapsed)
 		}
 	}
 }

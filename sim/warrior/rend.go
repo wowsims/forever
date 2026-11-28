@@ -7,8 +7,8 @@ import (
 
 var rendRank = spellData.Rend.Highest()
 
-// TODO: The Attack Power share per tick (0.02) is verified in game on Rank 2 only; Ranks 1 and 3 to 7
-// carry the same share unmeasured. Verify it on the higher ranks once logs at their level exist.
+// Attack power share in EV-0019, EV-0048, EV-0203.
+// TODO: Rank 7 carries the same share unmeasured. Verify it once logs at its level exist.
 func (warrior *Warrior) registerRend() {
 	tick := rendRank.PeriodicEffect()
 

@@ -8,7 +8,10 @@ store also renders:
 - `sim/core/buffs/buffs_auto_gen.go` and `sim/core/buffs/debuffs_auto_gen.go`, a constructor per row;
 - `ui/features/settings/model/buffs_debuffs_auto_gen.ts`, the settings inputs. An input's icon and
   tooltip use `TooltipID` where the row names one, else `CastID`, else `SpellID` (the choice never
-  changes the numbers a row reads);
+  changes the numbers a row reads). `GENERATED_OVERWRITING_BUFFS` lists the rows that name an
+  `ElixirCategory`, with the flat stats their parse attaches, which the consumables
+  picker dims a scroll or an elixir by (R-0054); the generator refuses
+  such a row unless it is a bool, since a talent or a rank would move the amount;
 - `proto/buffs.proto`, the four messages.
 
 They go through the same staging type-check and the same `-check` as the store, and regenerate without
@@ -22,7 +25,7 @@ through `spelldata.ParseEffects`, the same call a class's own aura reads its sta
 buff carries no effect routing of its own:
 
 ```go
-var battleShoutSpell = spelldata.MustFind(25289)
+var battleShoutSpell = spelldata.MustFind(11551)
 var battleShoutMeta = &Meta{
 	Label:      "Battle Shout",
 	Spell:      battleShoutSpell,
@@ -43,21 +46,23 @@ func NewSpellDataBattleShoutAura(unit *core.Unit, isPlayer bool, talentPoints in
 
 `Meta.Options(talentPoints)` states the `spelldata.ParseOpt`s every row needs:
 `spelldata.RaidBuffOptions` (`Level(core.CharacterLevel)`, `BuffAuras`, `SkipAuras` where the
-generator found any, and `FullComboPoints` for a finisher, which the generator also parses with) and
-`ScaledBy` the improving talent. `ScaledBy` is left out where the talent scales the duration instead,
-since `Duration` reads that separately. A row with a `TalentDivisor` takes
-`ScaledByRanks(talentPoints, TalentDivisor)` instead: every amount the parse attaches is worth that
-fraction of the spell's, rounded to the nearest whole amount the way the tooltip shows it, and 0
-points is the full amount.
+generator found any, and `FullComboPoints` for a finisher, which the generator also parses with),
+`AllManaRegen` where the manifest row sets it, and `ScaledBy` the improving talent. `ScaledBy` is
+left out where the talent scales the duration instead, since `Duration` reads that separately. A
+row with a `TalentDivisor` takes `ScaledByRanks(talentPoints, TalentDivisor)` instead: every amount
+the parse attaches is worth that fraction of the spell's, rounded to the nearest whole amount the
+way the tooltip shows it, and 0 points is the full amount.
 
 `newBuff` adds `SchoolResistances` and, where `Category` is set, `Exclusive(Category, true)` for a
-`SingleAura` row or `ExclusivePerStat(Category)` for any other. A generated buff and a hand-written
-scroll of the same stat or resistance therefore bid against each other under the categories core's own
-exclusive stat buffs use. `newDebuff` adds only `Exclusive(Category, SingleAura)`, since a debuff never
+`SingleAura` row or `ExclusivePerStat(Category)` for any other. Where the manifest row names an
+`ElixirCategory`, it adds `Overwrites(ElixirCategory)`: Arcane Intellect, Prayer of Spirit and Power Word:
+Fortitude bid their stat in the elixirs' `ElixirStat` category without counting there, so the elixirs and scrolls
+that grant no more add nothing (R-0054).
+`newDebuff` adds only `Exclusive(Category, SingleAura)`, since a debuff never
 carries a resistance of its own. Without `SingleAura`, each of its stats and pseudo-stats bids alone
 under `Category` + its key, priced per stack. A stronger debuff thus holds only the effects of its own
 kind, and Hex of Weakness keeps its healing taken under Demoralizing Shout's attack power. When an item
-proc puts a row that a raid debuff reads on the target, the aura is that debuff's player copy
+proc puts a spell that a raid debuff reads on the target, the aura is that debuff's player copy
 (`NewSpellDataDebuffAuraBySpell`). `newItemCountBuff` adds `Count`, so a party with several of the
 same item is worth that many copies of the amount.
 
@@ -72,9 +77,10 @@ A row whose aura is a damage shield skips the parse outright: `newDamageShield` 
 `NewDamageShield` with the spell's school and `Value`.
 
 `sim/core/spelldata/buff.go` holds a second table, read only when a parse states `BuffAuras()`:
-`A_PERIODIC_ENERGIZE` on a mana row becomes MP5 there, and `A_MOD_ATTACK_POWER_PCT` a percentage on
-attack power. Neither sits in the parse's shared table. Warrior rows carry them for a value the class
-wires itself (Bloodrage's rage tick is an `A_PERIODIC_ENERGIZE`, Berserker Stance Passive an
+`A_PERIODIC_ENERGIZE` on a mana row becomes MP5 there, which also counts in `EnergizeMP5` so
+Innervate leaves it unscaled, and `A_MOD_ATTACK_POWER_PCT` a percentage on attack power. Neither
+sits in the parse's shared table. Warrior rows carry them for a value the class wires itself
+(Bloodrage's rage tick is an `A_PERIODIC_ENERGIZE`, Berserker Stance Passive an
 `A_MOD_ATTACK_POWER_PCT` of 0), and reading either off the shared table would change what those rows
 mean there.
 
@@ -125,6 +131,7 @@ placed anywhere but the end renumbers the rows after it. `buffmanifest.All()` pa
 | `SpellID`        | the spell the numbers are read from, and a root of the store: the top rank of the castable family, or the aura that family's cast applies when the cast is a summon or a dummy                                                                                                                                                                                                                                                                                                                                                           |
 | `CastID`         | the cast the player learns, where it is not `SpellID`. It names the buff and times an external cooldown: Mana Tide's aura 1325257 carries the mana, the cast 1325256 the 13 seconds and the 5 minutes                                                                                                                                                                                                                                                                                                                                    |
 | `TooltipID`      | the settings input's icon and tooltip spell, for a row whose input shows a spell that is neither its aura nor its `CastID` (Moonkin Aura's row points at Moonkin Form, the Judgements' rows at their Seals, Vindication's at the talent). `0` defers to `CastID`, then `SpellID`; it never changes the numbers the row reads                                                                                                                                                                                                             |
+| `TooltipItemID`  | the item the settings input shows as its icon and tooltip instead of a spell, for a row an item's use effect provides (Headmaster's Charge's row shows the staff 13937). It wins over `TooltipID` and never changes the numbers the row reads                                                                                                                                                                                                                                                                                            |
 | `Talent`         | the spell of the trait node that prices the improved state. Its one spell modifier whose class mask reaches `SpellID` is the improvement (two fail the pass), and a `SPELLMOD_DURATION` modifier scales the duration, any other the value. The generated `Meta.TalentEffect` names that effect by its `EffectN` position. Where no modifier reaches it, a tooltip term `${$m1/-N*$<SpellID>m1}` prices the buff at rank/N of its amount (Vindication), which the generated `Meta.TalentDivisor` states as N; with neither the pass fails |
 | `Category`       | the exclusive-effect category the aura bids in, `""` for none                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `SharedCategory` | a second category the aura joins without an effect of its own, which is how the paladin auras exclude each other across schools. Applied to the player's copy only, and declared once in the generated file as `<Name>Category`                                                                                                                                                                                                                                                                                                          |
@@ -134,11 +141,12 @@ placed anywhere but the end renumbers the rows after it. `buffmanifest.All()` pa
 | `ImpAction`      | the improved state's source when it is not a talent (an item, or the spell an item set grants at a piece threshold), and the icon that state shows                                                                                                                                                                                                                                                                                                                                                                                       |
 | `Label`          | a UI label override                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `Kind`           | what the row is when it is not simply the aura its spell states, below                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `Proto`          | an override of the derived proto type, for a flag that is a number: `retribution_aura_spell_power` is `ProtoDouble`                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `Proto`          | an override of the derived proto type: for a flag that is a number (`retribution_aura_spell_power` is `ProtoDouble`), or for a row with more states than a tristate (`battle_shout` is `ProtoInt32`)                                                                                                                                                                                                                                                                                                                                     |
 | `Owner`          | the providing class, only for a spell no class family files: the Atiesh rows, pet abilities and talent-granted debuffs. A row whose spell a family files and that names an owner fails the pass                                                                                                                                                                                                                                                                                                                                          |
 | `Reason`         | what a `KindFlag` row is, which the shell it renders as carries. Required on a flag and refused on any other row                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `AllManaRegen`   | the row's mana regen percent multiplies the Spirit regen and MP5, but no periodic energize MP5, where a row otherwise multiplies the Spirit regen only: Innervate's                                                                                                                                                                                                                                                                                                                                                                      |
 
-The last four are exceptions; most rows state none of them. The rest of a row is derived:
+The last five are exceptions; most rows state none of them. The rest of a row is derived:
 
 - **Go stem.** `GoStem()` is `GoField()`, protoc-gen-go's name for the field, without underscores:
   `battle_shout` gives `NewSpellDataBattleShoutAura`, `BattleShoutValue`, `BattleShoutDuration`,
@@ -205,7 +213,10 @@ The pass prints a `buffs:` line for what it resolves but doubts, and writes the 
 
 Judgement of the Crusader states its effect in a shape no manifest row can carry (a holy school
 alone), so its row is a shell, and `applyDebuffs` in `sim/core/buffs/debuffs.go` applies the
-hand-written aura after the generated ones. The paladin's own aura and judgement ranks
+hand-written aura after the generated ones. The row's `ImpAction` is Libram of Fervor (item 23203,
+equip spell 28852): the improved state adds `buffs.LibramOfFervorJudgementBonus`, the spell's flat
+amount on every effect of the judgement, to the rank's value, so the improved copy also bids that much
+higher in the category. The paladin's own aura and judgement ranks
 (`PaladinAuraRank`, `JudgementRank`) live in `sim/core/buffs/paladin.go` beside the generated
 categories they join. Each is built at the rank the paladin cast: `NewSpellDataDevotionAuraRank`
 beside the generated top rank `NewSpellDataDevotionAura`, and likewise for Concentration, Retribution and
@@ -224,6 +235,23 @@ message, Flametongue Totem can read `raid.WindfuryTotem`. The driver builds the 
 `NewSpellData...` constructor and adds what the game files do not state: a proc trigger, a cooldown, a
 delay, the metrics of a regen. The row compiles once the function is declared.
 
+A weapon's proc debuff (`armor_shatter`, `puncture_armor`) is one main-hand wielder: `rollWielderHits`
+rolls the item's procs per minute on its swings at the item's base speed and on 48 more landed hits a
+minute (EV-0147), and a landed roll refreshes the aura and adds a stack. A spell on the melee hit table
+(Puncture Armor's 17315 and 1293005) is cast as a strike, as the player's proc casts it (R-0040): the
+target dodges 6.5% of them, and one that lands off a swing rolls the proc once more (EV-0152). With the
+player wielding a weapon whose proc lands
+the same spell (`playerWields`), the raid's copy is the player's own, as Sunder Armor's is with a
+warrior in the raid, so the player's procs stack and refresh it and the target carries one stack
+count. Vibroblade's 1293005 stays the raid's copy, since no wielder proc lands it. The driver reads the speed and the rate off the
+item database, and without the full database the sim knows only the items the request carries, so
+the weapon goes into `DEBUFF_ITEM_IDS` in `ui/sim/proto/buff_items.ts` (`PARTY_BUFF_ITEM_IDS` for a
+party buff such as Darkspear). A driver that reads an item the request lacks panics naming it.
+`puncture_armor` states `Proto: ProtoInt32` for its weapon: 1 Bashguuder, 2 Rivenspike, 3
+Vibroblade. Its settings inputs are hand-written (`manualBuffInputs`): one boolean input per weapon
+with its item icon, each bound to the field by its state through `makeBooleanDebuffInput`'s `value`,
+so picking one clears the others.
+
 ## Totems on pets
 
 A true pet stands under every totem its owner does whose aura a pet may carry, with the same
@@ -233,7 +261,7 @@ constructor on each true pet's unit, so the pet's copy bids in the same categori
 three driven totems pass their pet copies to `inheritTotem` themselves: Mana Tide's copy of the
 external cooldown's aura, and the weapon totems' whole chain (totem aura, category bid and proc) on the
 pet's character, for a pet that melees. Flametongue Totem does nothing under Windfury Totem; Grace of
-Air stacks with it as of 1.60.1.70425.
+Air stacks with it (EV-0102).
 
 The exception is a totem whose aura spell sets the only on player bit of Attributes[3]
 (`ATTR_EX_3_ONLY_ON_PLAYER`, read by `Spell.OnlyOnPlayers`): a target that is not a player is invalid,
@@ -303,15 +331,16 @@ parsed onto the stance aura through the shared table (`sim/warrior/stances.go`),
 reports it because the shared table names no row for it. A shared-table entry for either aura would
 attach a stat change there instead and change what the class's own row means.
 
-**Dropping a row renumbers the ones after it.** Each scope's numbers are dense from 1, which
-`TestScopeNumbersAreDense` holds, so a field that goes away shifts every later number down by one.
-Nothing is live, so no saved payload rides on the old numbers.
+**Dropping a row renumbers the ones after it.** A row's field number is its place in its scope's
+slice, from 1 (`buffmanifest.All`), so a field that goes away shifts every later number down by one.
+The sim is live in alpha and saved settings carry these numbers, so a new row goes at the end of its
+slice and no row is dropped or moved (R-0050).
 
 **A proto change here breaks whatever a browser holds.** Nothing migrates a saved payload: a field the
 manifest retypes makes `fromJson` throw on the enum name an older save spells out. Every `fromJson` of
 a settings envelope passes `ignoreUnknownFields`, so a field that only goes away costs nothing.
 
-**Drums are not a Forever consumable.** The game files describe no row for the TBC drums (35476, 35475
+**Drums are not a Forever consumable.** The game files describe no spell for the TBC drums (35476, 35475
 and 35478: Battle, War and Restoration) nor for their Greater variants, so there is nothing to model and
 no manifest row to hang them on. The only "Drums of War" in the game files is 1259907, fifteen seconds
 of party movement speed and no stat buff at all.
@@ -319,20 +348,28 @@ of party movement speed and no stat buff at all.
 **A talent curve only scales the row's first stat.** A row whose talent improves a second amount would
 need the generator extended; no manifest row has such a talent.
 
-**A set bonus is not a talent, but it can be a tristate.** The resolver reads `SkillLineAbility`, the
+**A set bonus is not a talent, but it can be a row's `ImpAction`.** The resolver reads `SkillLineAbility`, the
 trait trees and the spell effects. It does not read `ItemSetSpell`, so a set that modifies a buff
 cannot be a manifest `Talent`. It can be the row's `ImpAction`: the improved state a tristate row needs
-when no trait node prices one, and the icon that state shows. Battlegear of Wrath is the case: item set
+when no trait node prices one, the icon that state shows, and a root of the store. Battlegear of Wrath is the case: item set
 218's `ItemSetSpell` at three pieces (2336) is 23563, an `A_ADD_FLAT_MODIFIER` of 30 against every
-effect of the Battle Shout family, which raises the shout from 139 attack power to 169. The two halves
+effect of the Battle Shout family, which raises either rank of the shout by 30 attack power. The two halves
 of that are modelled separately. The warrior's own cast reads the `has_bs_t2` class option (the user's
 word that this warrior wears the set, not the equipped gear). The raid's copy is `battle_shout`'s
-improved state, which `driveBattleShout` reads because the resolver has no curve to give it. Both call `AddGeneratedFlatBonus`, which raises what the aura
+top state, which `driveBattleShout` reads because the resolver has no curve to give it. Both call `AddGeneratedFlatBonus`, which raises what the aura
 applies and what it bids for its category together, so the stronger of the two copies is the one the
 character sheet shows. It is told what the buff is worth without the bonus, because the aura belongs
 to the unit rather than to whoever raised it: two warriors in a party wearing the same set ask for
 the same total and the second call does nothing. The 30 itself lives in
 `buffs.BattleShoutT2Bonus`, with the set and the spell it came from written next to it.
+
+`battle_shout` states `Proto: ProtoInt32` over the tristate its `ImpAction` gives, since it has four
+states: 0 off, 1 the row's Rank 6 (the top rank the trainer teaches), 2 Rank 7 from Manual of Battle
+Shout VII, and 3 Rank 7 with the set. The set sits on Rank 7 only. `sim/core/buffs/battle_shout.go`
+builds either rank from the row's `Meta` with the rank's own spell and a label that names the rank, so
+the warrior's own copies of both ranks never share one aura. The settings input is hand-written in
+`ui/features/settings/model/buffs_debuffs.ts` (a `manualBuffInputs` entry): its first improved icon is
+the manual (item 21298) and its second the set's 23563, and no manifest row carries a second one.
 
 **A party or raid flag means an external caster provides the buff.** The generated apply block builds
 the row's `isPlayer=false` copy whenever the proto field is set, so a class port that registers its own
@@ -340,20 +377,24 @@ the row's `isPlayer=false` copy whenever the proto field is set, so a class port
 `AddPartyBuffs`/`AddRaidBuffs`, or the row states a `Category` with `SingleAura` and the two copies bid
 against each other, so the character sheet shows the buff once. The higher bid deactivates the other
 copy. On a tie the incumbent keeps the category when its remaining duration is the longer one, so a
-druid casting its own Thorns is turned away while the settings' permanent copy is up. Both deal the same
-22, so the character strikes back for the same amount either way. Battle Shout is the worked example.
+druid casting its own Thorns is turned away while the settings' permanent copy is up. The settings'
+copy bids its damage with `thorns_spell_power` folded in, and the druid's own copy bids the spell's damage
+alone and adds its Nature spell power only when it deals the hit, so the settings' copy keeps the
+category even against a druid with more spell power. Battle Shout is the worked example.
 Neither copy is permanent, and the two are worth the same unless one side wears the tier 2 set, so
 `TestPlayerBattleShoutTakesTheCategoryOnATie` holds the player's own copy to the tie and
 `TestTheStrongerBattleShoutTakesTheCategory` holds the stronger one to the rest. The rows this decides
 are `thorns`, `leader_of_the_pack`, `moonkin_aura` and `trueshot_aura`: `sim/druid/druid.go`,
 `sim/druid/feralcat` and `sim/druid/feralbear` raise the raid's Leader of the Pack or Moonkin Aura
-from a talent, `sim/hunter/hunter.go` raises Trueshot Aura, and the druid's own Thorns waits on the
-druid port. `thorns`, `battle_shout`, `leader_of_the_pack` and `moonkin_aura` carry a category, so a
+from a talent, `sim/hunter/hunter.go` raises Trueshot Aura, and `sim/druid/thorns.go` registers the
+druid's own Thorns. `thorns`, `battle_shout`, `leader_of_the_pack` and `moonkin_aura` carry a category, so a
 druid registering its own copy of any of them has nothing to decide: the copy joins the same category
-and the two bid. Leader of the Pack and Moonkin Aura each have their own category: one raises melee and
-ranged crit, the other spell crit, so a raid that ticks both gets both. Only `trueshot_aura` is left
-without a category, so the hunter port has to choose. The priest's three prayers (`registerPrayer` in
-`sim/priest/priest.go`) bid without `SingleAura`: `prayer_of_fortitude` and `prayer_of_spirit` each
-stat on its own in `StatBuff`, with Arcane Brilliance and the scrolls, and `prayer_of_shadow_protection`
-in the shadow resistance category every buff joins. A priest's own prayer and the raid's count once,
-while Gift of the Wild and Blood Pact still add their Stamina on top.
+and the two bid. Leader of the Pack and Moonkin Aura share the single-aura `RaidCrit` category, so a raid
+that ticks both gets only the stronger, and an elixir's crit counts beside it (R-0054). Only
+`trueshot_aura` is left without a category, so the hunter port has to choose. The priest's three prayers (`registerPrayer` in
+`sim/priest/priest.go`) bid without `SingleAura`: Prayer of Fortitude and Prayer of Spirit each stat on
+its own in `StatBuff`, with Arcane Intellect, and Prayer of Shadow Protection in the shadow
+resistance category every buff joins. A priest's own prayer and the raid's `power_word_fortitude`,
+`prayer_of_spirit` or `shadow_protection` count once, while Mark of the Wild and Blood Pact still add
+their Stamina on top. Prayer of Fortitude and Prayer of Spirit are built from the raid buffs' `Meta`,
+so they overwrite the elixirs and scrolls of their stat as well (R-0054).

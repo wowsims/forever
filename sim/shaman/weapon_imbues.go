@@ -1,10 +1,7 @@
 package shaman
 
 import (
-	"math"
-
 	"github.com/wowsims/forever/sim/core"
-	"github.com/wowsims/forever/sim/core/buffs"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
@@ -15,6 +12,8 @@ import (
 var (
 	windfuryWeaponPassive    = spelldata.MustFind(439431)
 	windfuryWeaponAttack     = spellData.WindfuryWeapon.Highest().Refs()[0]
+	windfuryWeaponStrike     = spelldata.MustFind(439440)
+	windfuryTotemStrike      = spelldata.MustFind(10610)
 	flametongueWeaponPassive = spelldata.MustFind(436519)
 	flametongueWeaponProc    = spellData.FlametongueWeapon.Highest().Refs()[0]
 	flametongueWeaponAttack  = spellData.FlametongueWeapon.Highest().Refs()[1]
@@ -23,10 +22,8 @@ var (
 	rockbiterWeaponProc      = spelldata.MustFind(20871)
 )
 
-// Every imbue has its top rank's cast and an aura, so a rotation can put any of them on the main hand.
-// The effects register wherever the shaman has a main hand, equipped or in the swap set, and each
-// does nothing while the main hand in use carries another imbue. A shaman's imbue sits beside an oil
-// or a stone on the same weapon, so it is kept apart from the weapon's temporary enchant.
+// A shaman's imbue sits beside an oil or a stone on the same weapon, so it is kept apart from the
+// weapon's temporary enchant.
 func (shaman *Shaman) registerImbues() {
 	shaman.mainHandID = shaman.Equipment[proto.ItemSlot_ItemSlotMainHand].ID
 	if shaman.ItemSwap.IsEnabled() {
@@ -54,8 +51,7 @@ func (shaman *Shaman) registerImbues() {
 }
 
 // The aura is the cast's buff, so a rotation can ask which imbue the main hand carries. The imbue
-// lasts 60 minutes, longer than any fight, so the aura never runs out. The cast replaces the imbue on
-// the main hand in use, and the GCD, the mana and the melee weapon it needs come from the row.
+// lasts 60 minutes, longer than any fight, so the aura never runs out.
 func (shaman *Shaman) registerImbueCast(imbue proto.ShamanImbue, cast *spelldata.Spell) {
 	aura := shaman.RegisterAura(core.Aura{
 		Label:    cast.Name + " (Main Hand)",
@@ -92,7 +88,7 @@ func (shaman *Shaman) mainHandImbue() proto.ShamanImbue {
 }
 
 // Puts up the aura of the imbue the main hand in use carries, takes down the others, and lets each
-// imbue's effects follow, after a cast or a weapon swap.
+// imbue's effects follow.
 func (shaman *Shaman) applyImbues(sim *core.Simulation) {
 	current := shaman.mainHandImbue()
 	for imbue, aura := range shaman.imbueAuras {
@@ -110,8 +106,7 @@ func (shaman *Shaman) applyImbues(sim *core.Simulation) {
 	}
 }
 
-// Rolls on the main hand's hits while it carries the imbue, at the weapon's speed for a rate per
-// minute, and nothing rolls while it does not.
+// Rolls on the main hand's hits while it carries the imbue, at the weapon's speed for a rate per minute.
 func (shaman *Shaman) imbueProcManager(imbue proto.ShamanImbue, ppm float64, chance float64) *core.DynamicProcManager {
 	build := func() core.DynamicProcManager {
 		procMask := core.ProcMaskUnknown
@@ -130,43 +125,26 @@ func (shaman *Shaman) imbueProcManager(imbue proto.ShamanImbue, ppm float64, cha
 	return &dpm
 }
 
-// "When applied to main hand, disables any benefit you personally receive from" the totem of the
-// same name: while the main hand carries the imbue, its aura outbids the totem for its category.
-func (shaman *Shaman) holdTotemCategoryOnMainHand(category string, imbue proto.ShamanImbue) {
-	shaman.imbueAuras[imbue].NewExclusiveEffect(category, false, core.ExclusiveEffect{
-		Priority: math.MaxFloat64,
-	})
-}
-
-// The extra attacks are logged as 439440, with 16361's attack power added. They are white in name
-// only: auto attack procs such as Flametongue Totem hear them, but they roll the weapon special's
-// table of miss, dodge, parry and crit, never glance, and spend no Flurry charge. Like every extra
-// attack they report as a main-hand attack tagged with the spell that grants them.
+// Windfury Weapon hit type in EV-0012.
 func (shaman *Shaman) newWindfuryImbueSpell() *core.Spell {
 	// Elemental Weapons raises effect 1, which the parse would read as damage.
 	attackPower := windfuryWeaponAttack.EffectN(1).Average() * shaman.windfuryWeaponMultiplier
 
-	return shaman.RegisterSpell(core.SpellConfig{
-		ActionID:         core.ActionID{OtherID: proto.OtherAction_OtherActionAttack, Tag: windfuryWeaponAttack.ID},
-		SpellSchool:      core.SpellSchoolPhysical,
-		DefenseType:      core.DefenseTypeMelee,
-		ProcMask:         core.ProcMaskMeleeMHAuto,
-		Flags:            core.SpellFlagMeleeMetrics | core.SpellFlagPassiveSpell | core.SpellFlagNoOnCastComplete,
-		DamageMultiplier: 1,
-		ThreatMultiplier: 1,
-		ApplyEffects: func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			baseDamage := shaman.MHWeaponDamage(sim, spell.MeleeAttackPower(target)+attackPower)
-			spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeWeaponSpecialHitAndCrit)
-		},
-	})
+	config := spelldata.SpellConfig(&shaman.Unit, windfuryWeaponStrike,
+		spelldata.Melee(core.ProcMaskMeleeMHSpecial), spelldata.Proc(), spelldata.Triggered())
+	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		weaponDamage := shaman.MHWeaponDamage(sim, spell.MeleeAttackPower(target)+attackPower)
+		baseDamage := windfuryWeaponStrike.WeaponStrike(sim, spell, weaponDamage, 0)
+		spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeWeaponSpecialHitAndCrit)
+	}
+	return shaman.RegisterSpell(config)
 }
 
-// 439431 rolls its 20% on the main hand's melee hits, once per 1.5 s, and fires the rank's 16361,
-// whose extra attacks count is how many strikes follow. It rolls off the hit's cast result, and the
-// strikes follow once that hit has been dealt, in the same instant.
+// 439431 rolls off a main-hand melee hit's cast result, and the Windfury hits follow once that hit has
+// been dealt, in the same instant. The spell hears abilities, the Windfury hits among them, but they land
+// inside the 1.5 s ICD the proc has just started, so they never roll.
 func (shaman *Shaman) RegisterWindfuryImbue() {
 	strike := shaman.newWindfuryImbueSpell()
-	shaman.windfuryWeaponStrike = strike
 	count := int(windfuryWeaponAttack.ExtraAttacksEffect().BaseValue())
 
 	chance := windfuryWeaponPassive.StatedChance()
@@ -180,24 +158,19 @@ func (shaman *Shaman) RegisterWindfuryImbue() {
 	}, func(_ *core.Character, trigger *core.ProcTrigger) {
 		trigger.ProcChance = 0
 		trigger.DPM = shaman.imbueProcManager(proto.ShamanImbue_WindfuryWeapon, 0, chance)
-		trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
-			return spell != strike
-		}
 	})
 	trigger.Name = "Windfury Weapon Trigger"
 	trigger.Callback = core.CallbackOnCastResult
 	trigger.TriggerImmediately = true
 	shaman.MakeProcTriggerAura(trigger)
-
-	shaman.holdTotemCategoryOnMainHand(buffs.WindfuryTotemCategory, proto.ShamanImbue_WindfuryWeapon)
 }
 
 // The hit is 10444, and the tooltip's ${$16344m1/77-1+($10444m1)} to ${$16344m1/25+($10444m1)}
 // over weapon speeds of 1.3 to 4.0 s adds 16344's m1 for every 100 s of swing to its damage.
 func (shaman *Shaman) newFlametongueImbueSpell() *core.Spell {
 	config := spelldata.SpellConfig(&shaman.Unit, flametongueWeaponAttack,
-		spelldata.Magic(core.ProcMaskSpellDamageProc), spelldata.Proc(),
-		spelldata.Flags(core.SpellFlagProc|SpellFlagShamanSpell))
+		spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(),
+		spelldata.Triggered(), spelldata.Flags(SpellFlagShamanSpell))
 	config.ClassSpellMask = SpellMaskFlametongueWeapon
 
 	perSwing := flametongueWeaponProc.EffectN(1)
@@ -222,15 +195,13 @@ func (shaman *Shaman) RegisterFlametongueImbue() {
 	trigger.Name = "Flametongue Weapon Trigger"
 	trigger.TriggerImmediately = true
 	shaman.MakeProcTriggerAura(trigger)
-
-	shaman.holdTotemCategoryOnMainHand(buffs.FlametongueTotemCategory, proto.ShamanImbue_FlametongueWeapon)
 }
 
 // Enchant 1668 casts 16353 off the main hand's hits. The slow, effect 1, is not
 // modelled.
 func (shaman *Shaman) RegisterFrostbrandImbue() {
 	config := spelldata.SpellConfig(&shaman.Unit, frostbrandWeaponAttack,
-		spelldata.Magic(core.ProcMaskSpellDamageProc), spelldata.Proc(), spelldata.Flags(core.SpellFlagProc|SpellFlagShamanSpell))
+		spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered(), spelldata.Flags(SpellFlagShamanSpell))
 	config.ClassSpellMask = SpellMaskFrostbrandWeapon
 	damage := frostbrandWeaponAttack.DamageEffect()
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
@@ -250,7 +221,7 @@ func (shaman *Shaman) RegisterFrostbrandImbue() {
 }
 
 // Enchant 1664 puts 16313 on the main hand as an equip aura: the attack power, and the threat Spirit
-// Weapons gives effect 2, which the row states as 0. Both ride on the imbue's aura.
+// Weapons gives effect 2, which the game files state as 0.
 func (shaman *Shaman) RegisterRockbiterImbue() {
 	// Elemental Weapons raises effect 1, which the parse would read as damage.
 	attackPower := rockbiterWeaponPassive.EffectN(1).Average() * shaman.rockbiterWeaponMultiplier

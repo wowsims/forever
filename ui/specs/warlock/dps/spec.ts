@@ -1,9 +1,10 @@
 import * as OtherInputs from '@features/settings/model/other_inputs';
 import { APLRotation } from '@generated/proto/apl';
-import { EquipmentSpec, ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
+import { ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
 import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
 import { WeaponSkillGroup } from '@sim/player/weapon_skill_groups';
+import type { SpecRotation } from '@sim/proto/spec_types';
 import { Stats, UnitStat } from '@sim/proto/stats';
 import { defineSpec } from '@sim/spec_config';
 import { subscribeAll, subscribePlayerField } from '@sim/state/subscriptions';
@@ -53,8 +54,8 @@ export default defineSpec<Spec.SpecWarlock>({
 	displayWeaponSkillGroups: [WeaponSkillGroup.Wands],
 
 	defaults: {
-		// Default equipped gear.
-		gear: EquipmentSpec.create(),
+		// Default equipped gear, that of the default simple rotation's build.
+		gear: Presets.DemoFireBrandGear.gear,
 
 		// Default EP weights for sorting gear in the gear picker.
 		epWeights: new Stats(),
@@ -64,6 +65,8 @@ export default defineSpec<Spec.SpecWarlock>({
 
 		// Default consumes settings.
 		consumables: Presets.DefaultConsumables,
+
+		simpleRotation: Presets.DefaultSimpleRotation,
 
 		// Default talents.
 		talents: Presets.DemoFireBrandTalents.data,
@@ -93,6 +96,9 @@ export default defineSpec<Spec.SpecWarlock>({
 	playerInputs: {
 		inputs: [WarlockInputs.SoulShardsInput()],
 	},
+	rotationInputs: WarlockInputs.RotationInputs,
+	// `simpleRotation` below never reads its Cooldowns argument.
+	hideSimpleCooldowns: true,
 	// IconInputs to include in the 'Player' section on the settings tab.
 	playerIconInputs: [WarlockInputs.PetInput(), WarlockInputs.ArmorInput(), WarlockInputs.DemonicSacrificeInput()],
 
@@ -101,7 +107,7 @@ export default defineSpec<Spec.SpecWarlock>({
 	excludeBuffDebuffInputs: [],
 	// Inputs to include in the 'Other' section on the settings tab.
 	otherInputs: {
-		inputs: [OtherInputs.InputDelay, OtherInputs.DistanceFromTarget],
+		inputs: [OtherInputs.InputDelay, OtherInputs.ChannelClipDelay, OtherInputs.DistanceFromTarget],
 	},
 	itemSwapSlots: [ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand, ItemSlot.ItemSlotTrinket1, ItemSlot.ItemSlotTrinket2],
 	encounterPicker: {
@@ -117,13 +123,17 @@ export default defineSpec<Spec.SpecWarlock>({
 		rotations: [Presets.DEMO_FIRE_BRAND_APL, Presets.DEMO_SHADOW_BRAND_APL, Presets.DESTRO_APL, Presets.SM_RUIN_APL, Presets.AFF_WRACK_APL],
 
 		// Preset gear configurations that the user can quickly select.
-		gear: [],
+		gear: [Presets.DemoFireBrandGear, Presets.DemoShadowBrandGear, Presets.DestroGear, Presets.SmRuinGear, Presets.AffWrackGear],
 		// Talents, demons and rotation together, one per build.
 		builds: Presets.Builds,
 	},
 
 	autoRotation: (_player: Player<Spec.SpecWarlock>): APLRotation => {
 		return Presets.DEMO_FIRE_BRAND_APL.rotation.rotation!;
+	},
+
+	simpleRotation: (_player: Player<Spec.SpecWarlock>, simple: SpecRotation<Spec.SpecWarlock>): APLRotation => {
+		return Presets.SimpleRotationApls[simple.rotation].rotation.rotation!;
 	},
 	sections: [WarlockInputs.CursesSection],
 

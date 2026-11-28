@@ -48,7 +48,7 @@ func TestEnchantProcRouting(t *testing.T) {
 			{435467, true, spelldata.ReasonStatesNoRate},
 			{442206, true, "mechanicals"},
 		}},
-		{7223, "Retricutioner: a damage shield", []want{{435901, false, "A_DAMAGE_SHIELD"}}},
+		{7223, "Retricutioner: a damage shield, kept up as an equip aura", []want{{435901, false, ""}}},
 		{7941, "Grand Arcanist: spell power and healing register, the mana beside them is not a stat", []want{{1231152, false, ""}}},
 		{8216, "Insight: a chance, a buff that multiplies Spirit", []want{{1248758, false, ""}}},
 		{8217, "Revelation: 100 beside 'a chance to trigger'", []want{{1248806, false, spelldata.ReasonStatesNoRate}}},
@@ -83,6 +83,9 @@ func TestEnchantProcRouting(t *testing.T) {
 				if w.reason == "" && !r.Supported() {
 					t.Errorf("routing %d is refused (%s), want it registered", i, r.Reason())
 				}
+				if tc.effectID == 7223 && r.Shape != ShapeEquip {
+					t.Errorf("routing %d took shape %v, want the equip aura", i, r.Shape)
+				}
 				if w.reason != "" && !strings.Contains(r.Reason(), w.reason) {
 					t.Errorf("routing %d: reason %q, want it to name %q", i, r.Reason(), w.reason)
 				}
@@ -91,9 +94,28 @@ func TestEnchantProcRouting(t *testing.T) {
 	}
 }
 
-// A PPM override answers "states no rate" on the spell the slot is routed through - the combat spell
-// of an Effect 1 slot, the equip aura of an Effect 3 one - and leaves every other refusal in place.
-// On an equip aura that hears only spells the rate is refused in turn: it would never roll.
+// An equip slot whose row states a proc trigger beside an equip aura kind stays a proc, the way an
+// item's does.
+func TestEnchantEquipSlotWithATriggerStaysAProc(t *testing.T) {
+	withDBCInputs(t)
+	instance := dbc.GetDBC()
+
+	slot := dbc.EnchantProcSlot{SpellID: 435901}
+	if r := routeEnchantSlot(slot, instance); r.Shape != ShapeEquip {
+		t.Fatalf("Retricutioner's slot took shape %v, want the equip aura", r.Shape)
+	}
+
+	effects := instance.SpellEffects[435901]
+	effects[9] = dbc.SpellEffect{EffectType: dbcenums.E_APPLY_AURA, EffectAura: dbcenums.A_PROC_TRIGGER_SPELL, EffectTriggerSpell: 23781}
+	t.Cleanup(func() { delete(effects, 9) })
+	if r := routeEnchantSlot(slot, instance); r.Shape == ShapeEquip {
+		t.Errorf("a slot whose row states a trigger took the equip aura shape, want it read as a proc")
+	}
+}
+
+// A PPM override answers "states no rate" on the spell the slot is routed through and leaves every
+// other refusal in place. On an equip aura that hears only spells the rate is refused in turn: it
+// would never roll.
 func TestEnchantProcRoutingTakesAPPMOverride(t *testing.T) {
 	withDBCInputs(t)
 	instance := dbc.GetDBC()
@@ -144,8 +166,8 @@ func TestEnchantProcRoutingTakesAPPMOverride(t *testing.T) {
 	}
 }
 
-// Insight's effect entry resolves no flat stats, so the slot applies its buff 1299796 as auras, whose
-// row multiplies Spirit.
+// Insight's effect entry resolves no flat stats, so the slot applies its buff 1299796, which
+// multiplies Spirit, as auras.
 func TestEnchantPercentStatBuffIsTheAppliedSpell(t *testing.T) {
 	withDBCInputs(t)
 	instance := dbc.GetDBC()
@@ -166,8 +188,7 @@ func TestEnchantPercentStatBuffIsTheAppliedSpell(t *testing.T) {
 }
 
 // Recovery's equip aura 1248761 carries no description; its grant 1248760 reads "trigger Recovery when
-// you are Parried or Dodged". The row carries that outcome, a ProcCategoryRecovery and its ProcChance
-// of 100, and the routing casts the E_HEAL_PCT heal 1248759 it applies.
+// you are Parried or Dodged", and the routing casts the E_HEAL_PCT heal 1248759 it applies.
 func TestRecoveryHealsOnTheWearersAttackDodgedOrParried(t *testing.T) {
 	withDBCInputs(t)
 	instance := dbc.GetDBC()
@@ -232,6 +253,8 @@ func TestTooltipRateWording(t *testing.T) {
 		"Permanently enchant a Weapon to cause all spells and attacks to sometimes deal 76 additional damage": true,
 		"Permanently enchant a Melee Weapon to have a chance to trigger Revelation when a non-periodic spell": true,
 		"healing you for 5% of your maximum health. Cannot occur more often than once every 10 sec.":          false,
+		"Has a chance when struck in combat to increase your chance to block by 18% for 10s.":                 true,
+		"Increases your chance to block by 18%.":                                                              false,
 	} {
 		if got := tooltipStatesAnUnknownRate(tooltip); got != want {
 			t.Errorf("%q: %v, want %v", tooltip, got, want)

@@ -7,7 +7,7 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
-// ReplaceMHSwing is called right before a main hand auto attack fires.
+// Called right before a main hand auto attack fires.
 // It must never return nil, but either a replacement spell or the passed in regular mhSwingSpell.
 // This allows for abilities that convert a white attack into a yellow attack.
 type ReplaceMHSwing func(sim *Simulation, mhSwingSpell *Spell) *Spell
@@ -58,16 +58,13 @@ func getWeaponMaxRange(item *Item) float64 {
 	return 35
 }
 
-func getWeaponMinRange(item *Item) float64 {
-	switch item.RangedWeaponType {
-	case proto.RangedWeaponType_RangedWeaponTypeThrown:
-	case proto.RangedWeaponType_RangedWeaponTypeUnknown:
-	case proto.RangedWeaponType_RangedWeaponTypeWand:
-		return 0.
-	default:
+// How close to its target a ranged weapon of the type fires from: a bow, crossbow or gun from MinRangedRange, a wand
+// or thrown weapon from anywhere. A relic never fires.
+func RangedWeaponMinRange(weaponType proto.RangedWeaponType) float64 {
+	switch weaponType {
+	case proto.RangedWeaponType_RangedWeaponTypeBow, proto.RangedWeaponType_RangedWeaponTypeCrossbow, proto.RangedWeaponType_RangedWeaponTypeGun:
 		return MinRangedRange
 	}
-
 	return 0
 }
 
@@ -89,7 +86,7 @@ func newWeaponFromItem(item *Item, bonusDps float64) Weapon {
 		SwingSpeed:           item.SwingSpeed,
 		NormalizedSwingSpeed: normalizedWeaponSpeed,
 		AttackPowerPerDPS:    DefaultAttackPowerPerDPS,
-		MinRange:             getWeaponMinRange(item),
+		MinRange:             RangedWeaponMinRange(item.RangedWeaponType),
 		MaxRange:             getWeaponMaxRange(item),
 		SpellSchool:          SpellSchoolFromProto(item.SpellSchool),
 	}
@@ -188,6 +185,20 @@ func (unit *Unit) RangedWeaponDamage(sim *Simulation, attackPower float64) float
 	return unit.AutoAttacks.ranged.CalculateWeaponDamage(sim, attackPower)
 }
 
+// The damage a point of attack power adds to the weapon damage helpers above.
+func (unit *Unit) MHWeaponDamagePerAttackPower() float64 {
+	return unit.AutoAttacks.mh.SwingSpeed / unit.AutoAttacks.mh.AttackPowerPerDPS
+}
+func (unit *Unit) MHNormalizedWeaponDamagePerAttackPower() float64 {
+	return unit.AutoAttacks.mh.NormalizedSwingSpeed / unit.AutoAttacks.mh.AttackPowerPerDPS
+}
+func (unit *Unit) OHNormalizedWeaponDamagePerAttackPower() float64 {
+	return 0.5 * unit.AutoAttacks.oh.NormalizedSwingSpeed / unit.AutoAttacks.oh.AttackPowerPerDPS
+}
+func (unit *Unit) RangedNormalizedWeaponDamagePerAttackPower() float64 {
+	return unit.AutoAttacks.ranged.NormalizedSwingSpeed / unit.AutoAttacks.ranged.AttackPowerPerDPS
+}
+
 type MeleeDamageCalculator func(attackPower float64, bonusWeaponDamage float64) float64
 
 // Returns whether this hit effect is associated with the main-hand weapon.
@@ -270,8 +281,11 @@ func (aa *AutoAttacks) OffhandPreviousSwing() time.Duration {
 	return aa.oh.previousSwing
 }
 
-// Returns the time at which the next ranged attack will occur.
+// Returns the next ranged event time, or the natural windup start while an enabled shot is blocked.
 func (aa *AutoAttacks) NextRangedAttackAt() time.Duration {
+	if aa.ranged.swingAt == NeverExpires && aa.ranged.enabled {
+		return aa.ranged.windupStartAt()
+	}
 	return aa.ranged.swingAt
 }
 
@@ -289,6 +303,19 @@ func (aa *AutoAttacks) SetReplaceMHSwing(replaceSwing ReplaceMHSwing) {
 
 func (aa *AutoAttacks) SetReplaceOHSwing(replaceSwing ReplaceMHSwing) {
 	aa.oh.replaceSwing = replaceSwing
+}
+
+// Sets how the unit drops the attack it queued for the next swing (Heroic Strike, Cleave, Maul); nil
+// for a unit that queues none.
+func (aa *AutoAttacks) SetQueuedSwingCanceler(cancel func(sim *Simulation)) {
+	aa.cancelQueuedSwing = cancel
+}
+
+// Drops the attack the unit queued for the next swing, if any.
+func (aa *AutoAttacks) CancelQueuedSwing(sim *Simulation) {
+	if aa.cancelQueuedSwing != nil {
+		aa.cancelQueuedSwing(sim)
+	}
 }
 
 func (aa *AutoAttacks) MHConfig() *SpellConfig {
@@ -317,9 +344,8 @@ type WeaponAttack struct {
 	swingAt       time.Duration
 	previousSwing time.Duration
 
-	// When the next swing would naturally be ready in an uncontested
-	// rotation, ignoring DelayRangedUntil / DelayMeleeBy / PauseMeleeBy.
-	// Used to compute the "auto delay" reported on the timeline.
+	// When the next swing would naturally complete, ignoring holds. For ranged attacks this is
+	// the release, and 0 marks the opening shot before windup starts.
 	naturalReadyAt time.Duration
 
 	// Set by swing() immediately before firing the cast, read by the ranged
@@ -327,12 +353,41 @@ type WeaponAttack struct {
 	pendingSwingDelay time.Duration
 
 	// When the running ranged windup completes, 0 when none is running.
-	windupEnd time.Duration
+	windupEnd      time.Duration
+	windupDuration time.Duration // the running windup's length, at the ranged haste it started with
+	pauseUntil     time.Duration // Ranged windup cannot start before a pause ends.
+	reactionUntil  time.Duration // A held shot waits a reaction time after movement ends.
 
 	curSwingSpeed    float64
 	curSwingDuration time.Duration
 	enabled          bool
 	heldByCast       bool // The swing came due during a cast that resets it and waits for the cast to end.
+}
+
+func (wa *WeaponAttack) rangedWindup() time.Duration {
+	return time.Duration(float64(RangedSwingWindup) / wa.curSwingSpeed)
+}
+
+func (wa *WeaponAttack) windupStartAt() time.Duration {
+	if wa.naturalReadyAt == 0 {
+		return 0
+	}
+	return wa.naturalReadyAt - wa.rangedWindup()
+}
+
+func (wa *WeaponAttack) scheduleRangedSwing(sim *Simulation) {
+	if wa.windupEnd != 0 {
+		wa.swingAt = max(sim.CurrentTime, wa.windupEnd)
+	} else {
+		wa.swingAt = max(sim.CurrentTime, wa.windupStartAt())
+	}
+	wa.swingAt = max(wa.swingAt, wa.pauseUntil, wa.reactionUntil)
+	if wa.unit.Moving {
+		wa.swingAt = NeverExpires
+	}
+	if wa.enabled {
+		sim.rescheduleWeaponAttack(wa.swingAt)
+	}
 }
 
 func (wa *WeaponAttack) getWeapon() *Weapon {
@@ -360,23 +415,26 @@ func (wa *WeaponAttack) swing(sim *Simulation) time.Duration {
 	attackSpell := wa.spell
 	isRanged := wa == &wa.unit.AutoAttacks.ranged
 
-	// A ranged auto can't fire while moving. The hidden retry timer then
-	// checks every 500ms, and the shot goes off at the first check after the
-	// move ends. Casts never hold it. A ranged auto whose cast requirement
-	// fails, such as a weapon the ranged slot does not hold, waits the same way.
+	// A blocked ranged auto resumes when movement ends, the target returns to range,
+	// a melee swing resets it, or a ranged weapon swap resets it.
 	if isRanged && (wa.unit.Moving || wa.requirementFails(sim)) {
-		wa.swingAt = sim.CurrentTime + RangedAutoRetryInterval
+		wa.dropRangedWindup(sim)
+		wa.swingAt = NeverExpires
 		return wa.swingAt
 	}
 
 	// A ready ranged auto first winds up, which runs through casts. Moving
 	// cancels it (see initMovement).
 	if isRanged && wa.windupEnd == 0 {
-		wa.windupEnd = sim.CurrentTime + RangedSwingWindup
-		wa.naturalReadyAt += RangedSwingWindup
-		wa.swingAt = wa.windupEnd
+		wa.unit.AutoAttacks.meleeAttackOn = false // starting a ranged auto turns the melee attack off
+		wa.windupDuration = wa.rangedWindup()
+		wa.windupEnd = sim.CurrentTime + wa.windupDuration
+		if wa.naturalReadyAt == 0 {
+			wa.naturalReadyAt = wa.windupEnd
+		}
+		wa.scheduleRangedSwing(sim)
 		if sim.Log != nil {
-			wa.unit.Log(sim, "Casting %s (Cost = 0.000, Cast Time = %s, GCD = 0s, Effective Time = %s)", attackSpell.ActionID, RangedSwingWindup, RangedSwingWindup)
+			wa.unit.Log(sim, "Casting %s (Cost = 0.000, Cast Time = %s, GCD = 0s, Effective Time = %s)", attackSpell.ActionID, wa.windupDuration, wa.windupDuration)
 		}
 		return wa.swingAt
 	}
@@ -406,17 +464,19 @@ func (wa *WeaponAttack) swing(sim *Simulation) time.Duration {
 	// if the attack causes APL evaluations (e.g. from rage gain).
 	wa.previousSwing = wa.swingAt
 	wa.swingAt = sim.CurrentTime + wa.curSwingDuration
-	if isRanged {
-		// The windup is part of the swing, so the next one starts early.
-		wa.swingAt -= RangedSwingWindup
-	}
-
-	// Capture how late this swing is vs. when it would have been ready in an
-	// uncontested rotation, then advance naturalReadyAt for the next cycle.
-	// Clamped to >=0 because PauseMelee / haste re-scheduling can in principle
-	// produce a negative diff.
+	// Parry haste can bring a melee swing in before its uncontested ready time.
 	wa.pendingSwingDelay = max(0, sim.CurrentTime-wa.naturalReadyAt)
 	wa.naturalReadyAt = wa.swingAt
+	if isRanged {
+		wa.scheduleRangedSwing(sim)
+	}
+	wa.logSwingDelay(sim, attackSpell, isRanged)
+
+	// A melee swing restarts the ranged auto: the next one fires a full ranged swing after it, the
+	// windup included, wherever the player stands by then.
+	if !isRanged && wa.unit.AutoAttacks.AutoSwingRanged {
+		wa.unit.AutoAttacks.StopRangedUntil(sim, sim.CurrentTime)
+	}
 
 	attackSpell.Cast(sim, wa.unit.CurrentTarget)
 
@@ -425,6 +485,22 @@ func (wa *WeaponAttack) swing(sim *Simulation) time.Duration {
 	}
 
 	return wa.swingAt
+}
+
+// Logs how late a player's swing went off against an uncontested rotation. It names the spell the
+// swing casts, so a queued Heroic Strike or Raptor Strike carries the delay too. Under 1ms is
+// rounding and stays silent.
+func (wa *WeaponAttack) logSwingDelay(sim *Simulation, spell *Spell, isRanged bool) {
+	if sim.Log == nil || wa.unit.Type != PlayerUnit || wa.pendingSwingDelay <= time.Millisecond {
+		return
+	}
+	readyAt := sim.CurrentTime - wa.pendingSwingDelay
+	if isRanged {
+		readyAt -= wa.windupDuration // when the windup could have started
+	}
+	if readyAt > 0 {
+		wa.unit.Log(sim, "%s delayed by %s, was ready at %s", spell.ActionID, wa.pendingSwingDelay, readyAt)
+	}
 }
 
 func (wa *WeaponAttack) requirementFails(sim *Simulation) bool {
@@ -465,6 +541,10 @@ type AutoAttacks struct {
 
 	// Wakes a melee-weaver's rotation when an out-of-range MH swing comes ready.
 	meleeWeaveWakeup *PendingAction
+
+	meleeAttackOn bool // The melee attack is toggled on, which starting a ranged auto turns off.
+
+	cancelQueuedSwing func(sim *Simulation) // Drops the attack the unit queued for the next swing.
 }
 
 // Options for initializing auto attacks.
@@ -514,11 +594,12 @@ func (unit *Unit) EnableAutoAttacks(agent Agent, options AutoAttackOptions) {
 	}
 
 	unit.AutoAttacks.mh.config = SpellConfig{
-		ActionID:    ActionID{OtherID: proto.OtherAction_OtherActionAttack, Tag: 1},
+		ActionID:    ActionID{OtherID: proto.OtherAction_OtherActionAttack}.WithHand(proto.ItemSlot_ItemSlotMainHand),
 		SpellSchool: options.MainHand.GetSpellSchool(),
 		DefenseType: DefenseTypeMelee,
 		ProcMask:    Ternary(options.ProcMask == ProcMaskUnknown, ProcMaskMeleeMHAuto, options.ProcMask),
 		Flags:       SpellFlagMeleeMetrics | SpellFlagIncludeTargetBonusDamage | SpellFlagNoOnCastComplete,
+		MaxRange:    MaxMeleeRange,
 
 		DamageMultiplier:         1,
 		DamageMultiplierAdditive: 1,
@@ -539,11 +620,12 @@ func (unit *Unit) EnableAutoAttacks(agent Agent, options AutoAttackOptions) {
 	}
 
 	unit.AutoAttacks.oh.config = SpellConfig{
-		ActionID:    ActionID{OtherID: proto.OtherAction_OtherActionAttack, Tag: 2},
+		ActionID:    ActionID{OtherID: proto.OtherAction_OtherActionAttack}.WithHand(proto.ItemSlot_ItemSlotOffHand),
 		SpellSchool: options.OffHand.GetSpellSchool(),
 		DefenseType: DefenseTypeMelee,
 		ProcMask:    Ternary(options.ProcMask == ProcMaskUnknown, ProcMaskMeleeOHAuto, options.ProcMask),
 		Flags:       SpellFlagMeleeMetrics | SpellFlagIncludeTargetBonusDamage | SpellFlagNoOnCastComplete,
+		MaxRange:    MaxMeleeRange,
 
 		DamageMultiplier:         1,
 		DamageMultiplierAdditive: 1,
@@ -564,7 +646,7 @@ func (unit *Unit) EnableAutoAttacks(agent Agent, options AutoAttackOptions) {
 		DefenseType:  DefenseTypeRanged,
 		ProcMask:     Ternary(options.ProcMask == ProcMaskUnknown, ProcMaskRangedAuto, options.ProcMask),
 		Flags:        SpellFlagMeleeMetrics | SpellFlagIncludeTargetBonusDamage,
-		MissileSpeed: 40, // Auto Shot's speed; the hunter reads it from the row.
+		MissileSpeed: 40, // Auto Shot's speed; the hunter reads it from the spell.
 		MinRange:     unit.AutoAttacks.ranged.MinRange,
 		MaxRange:     unit.AutoAttacks.ranged.MaxRange,
 
@@ -574,15 +656,6 @@ func (unit *Unit) EnableAutoAttacks(agent Agent, options AutoAttackOptions) {
 		BonusCoefficient:         options.Ranged.GetBonusCoefficient(),
 
 		ApplyEffects: func(sim *Simulation, target *Unit, spell *Spell) {
-			// Emit an "auto delayed" log line whenever the ranged auto fired
-			// later than it would have in an uncontested rotation. Below 1ms
-			// is treated as rounding noise so the common case stays silent.
-			delay := unit.AutoAttacks.RangedPendingSwingDelay()
-			readyAt := sim.CurrentTime - RangedSwingWindup - delay // when the windup could have started
-			if sim.Log != nil && delay > time.Millisecond && readyAt > 0 {
-				spell.Unit.Log(sim, "%s delayed by %s, was ready at %s", spell.ActionID, delay, readyAt)
-			}
-
 			baseDamage := spell.Unit.RangedWeaponDamage(sim, spell.RangedAttackPower(target))
 
 			result := spell.CalcDamage(sim, target, baseDamage, spell.OutcomeRangedHitAndCrit)
@@ -632,6 +705,7 @@ func (aa *AutoAttacks) reset(sim *Simulation) {
 	}
 
 	aa.meleeWeaveWakeup = nil
+	aa.meleeAttackOn = false
 
 	aa.mh.enabled = false
 	aa.oh.enabled = false
@@ -651,9 +725,7 @@ func (aa *AutoAttacks) reset(sim *Simulation) {
 		aa.mh.naturalReadyAt = 0
 
 		if aa.IsDualWielding {
-			aa.oh.updateSwingDuration(aa.oh.unit.TotalMeleeHasteMultiplier())
-			aa.oh.previousSwing = -aa.OffhandSwingSpeed()
-			aa.oh.swingAt = DurationFromSeconds(aa.oh.SwingSpeed / 2)
+			aa.resetOffHandSwing()
 		}
 
 		// Each enemy opens at its own point in its swing timer, so a pack does not swing in volleys.
@@ -665,6 +737,7 @@ func (aa *AutoAttacks) reset(sim *Simulation) {
 			if aa.IsDualWielding {
 				aa.oh.previousSwing += offset
 				aa.oh.swingAt += offset
+				aa.oh.naturalReadyAt += offset
 			}
 		}
 	}
@@ -676,9 +749,19 @@ func (aa *AutoAttacks) reset(sim *Simulation) {
 		aa.ranged.updateSwingDuration(aa.ranged.unit.TotalRangedHasteMultiplier())
 		aa.ranged.previousSwing = -aa.RangedSwingSpeed()
 		aa.ranged.swingAt = 0
-		aa.ranged.naturalReadyAt = 0
 		aa.ranged.windupEnd = 0
+		aa.ranged.naturalReadyAt = 0
+		aa.ranged.reactionUntil = 0
+		aa.ranged.pauseUntil = 0
 	}
+}
+
+// The off hand opens half its weapon speed into the fight, a full swing after its last one.
+func (aa *AutoAttacks) resetOffHandSwing() {
+	aa.oh.updateSwingDuration(aa.oh.unit.TotalMeleeHasteMultiplier())
+	aa.oh.previousSwing = -aa.OffhandSwingSpeed()
+	aa.oh.swingAt = DurationFromSeconds(aa.oh.SwingSpeed / 2)
+	aa.oh.naturalReadyAt = aa.oh.swingAt
 }
 
 func (aa *AutoAttacks) startPull(sim *Simulation) {
@@ -705,9 +788,6 @@ func (aa *AutoAttacks) startPull(sim *Simulation) {
 				aa.oh.enabled = true
 				aa.oh.addWeaponAttack(sim, aa.oh.unit.TotalMeleeHasteMultiplier())
 			}
-			if aa.oh.swingAt == NeverExpires {
-				aa.oh.swingAt = DurationFromSeconds(aa.oh.curSwingSpeed / 2)
-			}
 		}
 
 		if aa.mh.IsInRange() {
@@ -719,7 +799,6 @@ func (aa *AutoAttacks) startPull(sim *Simulation) {
 	if aa.AutoSwingRanged {
 		if aa.ranged.swingAt == NeverExpires {
 			aa.ranged.swingAt = 0
-			aa.ranged.naturalReadyAt = 0
 		}
 		if aa.ranged.IsInRange() {
 			aa.ranged.enabled = true
@@ -733,9 +812,24 @@ func (aa *AutoAttacks) startPull(sim *Simulation) {
 func (wa *WeaponAttack) IsInRange() bool {
 	maxRange := wa.MaxRange
 	if wa.spell != nil && wa.spell.MaxRange != 0 {
-		maxRange = wa.spell.MaxRange * wa.spell.RangeMultiplier
+		maxRange = wa.spell.EffectiveMaxRange()
 	}
 	return (wa.MinRange == 0. || wa.MinRange <= wa.unit.DistanceFromTarget) && (maxRange == 0. || maxRange >= wa.unit.DistanceFromTarget)
+}
+
+// Toggles the melee attack on. For a unit that also shoots, the off hand's next swing comes no sooner
+// than half a swing from now, out of range or not, so starting the attack on the way in brings it
+// closer to ready by the time the unit arrives.
+func (aa *AutoAttacks) StartMeleeAttack(sim *Simulation) {
+	if !aa.AutoSwingMelee || aa.meleeAttackOn {
+		return
+	}
+	aa.meleeAttackOn = true
+	if aa.IsDualWielding && aa.AutoSwingRanged {
+		aa.oh.updateSwingDuration(aa.oh.unit.TotalMeleeHasteMultiplier())
+		aa.oh.swingAt = max(aa.oh.swingAt, sim.CurrentTime+aa.oh.curSwingDuration/2)
+		aa.oh.naturalReadyAt = max(aa.oh.naturalReadyAt, aa.oh.swingAt) // the game's rule, no delay on the timeline
+	}
 }
 
 // Starts or stops the ranged auto attack when the target has come into or gone out of its range.
@@ -754,8 +848,7 @@ func (aa *AutoAttacks) UpdateRangedRange(sim *Simulation) {
 	}
 }
 
-// Stops the auto swing action for the rest of the iteration. Used for pets
-// after being disabled.
+// Stops the auto swing action for the rest of the iteration.
 func (aa *AutoAttacks) CancelAutoSwing(sim *Simulation) {
 	aa.CancelMeleeSwing(sim)
 	aa.CancelRangedSwing(sim)
@@ -776,20 +869,19 @@ func (aa *AutoAttacks) EnableMeleeSwing(sim *Simulation) {
 		return
 	}
 
-	aa.mh.swingAt = max(aa.mh.swingAt, sim.CurrentTime, 0)
+	earliest := sim.CurrentTime
+	if !aa.mh.unit.engagedBeforePull {
+		earliest = max(earliest, 0)
+	}
+	aa.mh.swingAt = max(aa.mh.swingAt, earliest)
 	if aa.mh.IsInRange() && !aa.mh.enabled {
 		aa.mh.enabled = true
 		aa.mh.addWeaponAttack(sim, aa.mh.unit.TotalMeleeHasteMultiplier())
 	}
 
 	if aa.IsDualWielding && !aa.oh.enabled {
-		var offset time.Duration
-		// When entering melee range from ranged, the offhand will start at half the swing duration
-		if aa.AutoSwingRanged {
-			aa.oh.updateSwingDuration(aa.oh.unit.TotalMeleeHasteMultiplier())
-			offset = aa.oh.curSwingDuration / 2
-		}
-		aa.oh.swingAt = max(aa.oh.swingAt, sim.CurrentTime+offset, 0)
+		aa.StartMeleeAttack(sim) // on arrival, when it was not started on the way in
+		aa.oh.swingAt = max(aa.oh.swingAt, sim.CurrentTime, 0)
 		if aa.oh.IsInRange() {
 			aa.oh.enabled = true
 			aa.oh.addWeaponAttack(sim, aa.oh.unit.TotalMeleeHasteMultiplier())
@@ -811,8 +903,7 @@ func (aa *AutoAttacks) EnableRangedSwing(sim *Simulation) {
 		return
 	}
 
-	aa.ranged.swingAt = max(aa.ranged.swingAt, sim.CurrentTime, 0)
-	aa.ranged.naturalReadyAt = aa.ranged.swingAt
+	aa.ranged.scheduleRangedSwing(sim)
 	if aa.ranged.IsInRange() {
 		aa.ranged.enabled = true
 		aa.ranged.addWeaponAttack(sim, aa.ranged.unit.TotalRangedHasteMultiplier())
@@ -841,27 +932,46 @@ func (aa *AutoAttacks) CancelRangedSwing(sim *Simulation) {
 	}
 
 	aa.ranged.enabled = false
-	aa.ranged.windupEnd = 0
+	aa.ranged.dropRangedWindup(sim)
 	sim.removeWeaponAttack(&aa.ranged)
 }
 
-// cancelRangedWindup stops a running ranged windup, which then sits on the
-// hidden retry timer like any other shot that came due while moving.
+// Ends a running windup without releasing the shot.
+func (wa *WeaponAttack) dropRangedWindup(sim *Simulation) {
+	if wa.windupEnd == 0 {
+		return
+	}
+	if sim.Log != nil {
+		wa.unit.Log(sim, "Cancelled %s after %s", wa.spell.ActionID, wa.windupDuration-(wa.windupEnd-sim.CurrentTime))
+	}
+	wa.windupEnd = 0
+}
+
+// Ends a running windup as movement starts; the shot waits for the move to end.
 func (aa *AutoAttacks) cancelRangedWindup(sim *Simulation) {
 	if aa.ranged.windupEnd == 0 {
 		return
 	}
-	if sim.Log != nil {
-		aa.ranged.unit.Log(sim, "Cancelled %s after %s", aa.ranged.spell.ActionID, RangedSwingWindup-(aa.ranged.windupEnd-sim.CurrentTime))
-	}
-	aa.ranged.windupEnd = 0
-	aa.ranged.naturalReadyAt -= RangedSwingWindup // the next windup adds it again
-	aa.ranged.swingAt = sim.CurrentTime + RangedAutoRetryInterval
-	sim.rescheduleWeaponAttack(aa.ranged.swingAt)
+	aa.ranged.dropRangedWindup(sim)
+	aa.ranged.swingAt = NeverExpires
 }
 
-// scheduleMeleeWeaveWakeup wakes the rotation when the out-of-range MH swing comes
-// ready, so a weaver parked behind its GCD can move back into melee on time.
+// A ranged auto that came due while moving waits a reaction time after movement ends.
+func (aa *AutoAttacks) resumeHeldRangedSwing(sim *Simulation) {
+	if !aa.AutoSwingRanged || !aa.ranged.enabled || aa.ranged.windupEnd != 0 {
+		return
+	}
+	if aa.ranged.windupStartAt() > sim.CurrentTime {
+		aa.ranged.scheduleRangedSwing(sim)
+		return // not due yet
+	}
+	// A shot that came back in range only as the move ended waits the reaction too.
+	aa.ranged.reactionUntil = sim.CurrentTime + aa.ranged.unit.ReactionTime
+	aa.ranged.scheduleRangedSwing(sim)
+}
+
+// Wakes the rotation when the out-of-range MH swing comes ready, so a weaver parked behind its GCD
+// can move back into melee on time.
 func (aa *AutoAttacks) scheduleMeleeWeaveWakeup(sim *Simulation) {
 	if !aa.AutoSwingMelee || !aa.AutoSwingRanged {
 		return
@@ -887,10 +997,9 @@ func (aa *AutoAttacks) cancelMeleeWeaveWakeup(sim *Simulation) {
 	aa.meleeWeaveWakeup = nil
 }
 
-// weaveWakeupAfterCast wakes the rotation the instant a hardcast finishes so a
-// weaver can move in for a pending out-of-range swing during GCD downtime. Gated
-// on an outstanding weave wakeup, which is only scheduled for ranged-swing units
-// mid-excursion (so turret/non-weaving units are never woken).
+// Wakes the rotation the instant a hardcast finishes so a weaver can move in for a pending
+// out-of-range swing during GCD downtime. Gated on an outstanding weave wakeup, which is only
+// scheduled for ranged-swing units mid-excursion (so turret/non-weaving units are never woken).
 func (aa *AutoAttacks) weaveWakeupAfterCast(sim *Simulation) {
 	if aa.meleeWeaveWakeup != nil && aa.mh.swingAt <= sim.CurrentTime {
 		aa.mh.unit.ReactToEvent(sim, false, true)
@@ -921,7 +1030,6 @@ func (aa *AutoAttacks) RangedPendingSwingDelay() time.Duration {
 }
 
 // Optionally replaces the given swing spell with an Agent-specified MH Swing replacer.
-// This is for effects like Heroic Strike or Raptor Strike.
 func (aa *AutoAttacks) MaybeReplaceMHSwing(sim *Simulation, mhSwingSpell *Spell) *Spell {
 	if aa.mh.replaceSwing == nil {
 		return mhSwingSpell
@@ -932,36 +1040,57 @@ func (aa *AutoAttacks) MaybeReplaceMHSwing(sim *Simulation, mhSwingSpell *Spell)
 }
 
 func (aa *AutoAttacks) UpdateSwingTimers(sim *Simulation) {
-	if !aa.anyEnabled() {
-		return
-	}
-
-	if aa.AutoSwingRanged && aa.ranged.enabled {
-		aa.ranged.updateSwingDuration(aa.ranged.unit.TotalRangedHasteMultiplier())
-		// ranged attack speed changes aren't applied mid-"swing"
+	if aa.AutoSwingRanged {
+		aa.ranged.rescaleRangedSwing(sim)
 	}
 
 	if aa.AutoSwingMelee && aa.mh.enabled {
 		oldSwingSpeed := aa.mh.curSwingSpeed
 		aa.mh.updateSwingDuration(aa.mh.unit.TotalMeleeHasteMultiplier())
 		f := oldSwingSpeed / aa.mh.curSwingSpeed
-
-		if remainingSwingTime := aa.mh.swingAt - sim.CurrentTime; remainingSwingTime > 0 {
-			aa.mh.swingAt = sim.CurrentTime + time.Duration(float64(remainingSwingTime)*f)
-		}
-
-		sim.rescheduleWeaponAttack(aa.mh.swingAt)
+		aa.mh.rescaleSwing(sim, f)
 
 		if aa.IsDualWielding && aa.oh.enabled {
 			aa.oh.updateSwingDuration(aa.oh.unit.TotalMeleeHasteMultiplier())
-
-			if remainingSwingTime := aa.oh.swingAt - sim.CurrentTime; remainingSwingTime > 0 {
-				aa.oh.swingAt = sim.CurrentTime + time.Duration(float64(remainingSwingTime)*f)
-			}
-
-			sim.rescheduleWeaponAttack(aa.oh.swingAt)
+			aa.oh.rescaleSwing(sim, f)
 		}
 	}
+}
+
+// Moves a waiting windup after a haste change. A running windup keeps its starting duration.
+func (wa *WeaponAttack) rescaleRangedSwing(sim *Simulation) {
+	oldStart := wa.windupStartAt()
+	wa.updateSwingDuration(wa.unit.TotalRangedHasteMultiplier())
+	if sim == nil || wa.windupEnd != 0 {
+		return
+	}
+	if wa.naturalReadyAt != 0 {
+		windup := wa.rangedWindup()
+		if oldStart >= max(sim.CurrentTime, 0) {
+			// A haste loss cannot start a windup in the past or create a delay by itself.
+			wa.naturalReadyAt = max(wa.naturalReadyAt, sim.CurrentTime+windup)
+		} else {
+			// An overdue windup keeps its start.
+			wa.naturalReadyAt = oldStart + windup
+		}
+	}
+	if wa.swingAt != NeverExpires {
+		wa.scheduleRangedSwing(sim)
+	}
+}
+
+// Stretches what is left of the running swing by the attack speed factor f. The uncontested ready time
+// stretches with it, so a haste change does not count as a swing delay.
+func (wa *WeaponAttack) rescaleSwing(sim *Simulation, f float64) {
+	rescale := func(at time.Duration) time.Duration {
+		if remaining := at - sim.CurrentTime; remaining > 0 {
+			return sim.CurrentTime + time.Duration(float64(remaining)*f)
+		}
+		return at
+	}
+	wa.swingAt = rescale(wa.swingAt)
+	wa.naturalReadyAt = rescale(wa.naturalReadyAt)
+	sim.rescheduleWeaponAttack(wa.swingAt)
 }
 
 // Desyncs the offhand swing
@@ -976,8 +1105,8 @@ func (aa *AutoAttacks) DesyncOffHand(sim *Simulation, readyAt time.Duration) {
 	}
 }
 
-// StopMeleeUntil should be used whenever a non-melee spell is cast. It stops melee, then restarts it
-// at end of cast, but with a reset swing timer (as if swings had just landed).
+// Stops melee, then restarts it at end of cast, but with a reset swing timer (as if swings had just
+// landed).
 func (aa *AutoAttacks) StopMeleeUntil(sim *Simulation, readyAt time.Duration) {
 	if !aa.AutoSwingMelee { // if not auto swinging, don't auto restart.
 		return
@@ -1016,9 +1145,9 @@ func (aa *AutoAttacks) StopRangedUntil(sim *Simulation, readyAt time.Duration) {
 		return
 	}
 
-	aa.ranged.windupEnd = 0
-	aa.ranged.swingAt = readyAt + aa.ranged.curSwingDuration
-	sim.rescheduleWeaponAttack(aa.ranged.swingAt)
+	aa.ranged.dropRangedWindup(sim)
+	aa.ranged.naturalReadyAt = readyAt + aa.ranged.curSwingDuration
+	aa.ranged.scheduleRangedSwing(sim)
 }
 
 // Delays all swing timers for the specified amount.
@@ -1036,10 +1165,9 @@ func (aa *AutoAttacks) DelayMeleeBy(sim *Simulation, delay time.Duration) {
 	}
 }
 
-// PauseMeleeBy will prevent any swing from completing for the specified time.
+// Prevents any swing from completing for the specified time.
 // This replicates a /stopattack and /startattack with a brief "pause" in the middle.
 // It's possible that no swing time is lost if the pauseTime is less than the remaining swing time.
-// Used by Rogue Gouge
 func (aa *AutoAttacks) PauseMeleeBy(sim *Simulation, pauseTime time.Duration) {
 	if !aa.AutoSwingMelee {
 		return
@@ -1056,26 +1184,36 @@ func (aa *AutoAttacks) PauseMeleeBy(sim *Simulation, pauseTime time.Duration) {
 	}
 }
 
+// Prevents ranged windup until readyAt while the underlying swing timer keeps running.
 func (aa *AutoAttacks) DelayRangedUntil(sim *Simulation, readyAt time.Duration) {
-	if readyAt <= aa.ranged.swingAt {
+	if !aa.AutoSwingRanged || readyAt <= max(sim.CurrentTime, aa.ranged.pauseUntil) {
 		return
 	}
-
-	aa.ranged.swingAt = readyAt
-	sim.rescheduleWeaponAttack(aa.ranged.swingAt)
+	aa.ranged.dropRangedWindup(sim)
+	aa.ranged.pauseUntil = readyAt
+	aa.ranged.scheduleRangedSwing(sim)
 }
 
-// SwingAt reports when the main hand, off hand and ranged swings are due, so a
-// caller that is about to pause them can put them back if the pause ends early.
-func (aa *AutoAttacks) SwingAt() (mhAt time.Duration, ohAt time.Duration, rangedAt time.Duration) {
-	return aa.mh.swingAt, aa.oh.swingAt, aa.ranged.swingAt
+// Restores an earlier pause boundary after early recovery, using the current haste for windup.
+func (aa *AutoAttacks) ResumeRangedAt(sim *Simulation, readyAt time.Duration) {
+	if !aa.AutoSwingRanged {
+		return
+	}
+	if resumeAt := max(sim.CurrentTime, readyAt); resumeAt < aa.ranged.pauseUntil {
+		aa.ranged.pauseUntil = resumeAt
+		aa.ranged.scheduleRangedSwing(sim)
+	}
 }
 
-// ResumeMeleeAt undoes the unused part of a PauseMeleeBy, restoring the swing
-// times it pushed out. The swing timer is treated as having kept running, so a
-// swing that came due during the pause fires as soon as it ends. Swings are
-// only ever moved earlier, never past their original time and never into the
-// past.
+// Reports when the melee swings are due, so a caller can restore them if a pause ends early.
+func (aa *AutoAttacks) SwingAt() (mhAt time.Duration, ohAt time.Duration) {
+	return aa.mh.swingAt, aa.oh.swingAt
+}
+
+// Undoes the unused part of a PauseMeleeBy, restoring the swing times it pushed out. The swing
+// timer is treated as having kept running, so a swing that came due during the pause fires as soon
+// as it ends. Swings are only ever moved earlier, never past their original time and never into
+// the past.
 func (aa *AutoAttacks) ResumeMeleeAt(sim *Simulation, mhAt time.Duration, ohAt time.Duration) {
 	if !aa.AutoSwingMelee {
 		return
@@ -1094,22 +1232,14 @@ func (aa *AutoAttacks) ResumeMeleeAt(sim *Simulation, mhAt time.Duration, ohAt t
 	}
 }
 
-// ResumeRangedAt is ResumeMeleeAt for the ranged swing.
-func (aa *AutoAttacks) ResumeRangedAt(sim *Simulation, readyAt time.Duration) {
-	if resumeAt := max(sim.CurrentTime, readyAt); resumeAt < aa.ranged.swingAt {
-		aa.ranged.swingAt = resumeAt
-		sim.rescheduleWeaponAttack(aa.ranged.swingAt)
-	}
-}
-
 // Returns the time at which the next melee attack will occur.
 func (aa *AutoAttacks) NextAttackAt() time.Duration {
 	return min(aa.mh.swingAt, aa.oh.swingAt)
 }
 
-// Returns the time at which the next attack will occur.
+// Returns the earliest melee event or ranged timing value, including a due blocked ranged shot.
 func (aa *AutoAttacks) NextAnyAttackAt() time.Duration {
-	return min(min(aa.mh.swingAt, aa.oh.swingAt), aa.ranged.swingAt)
+	return min(aa.mh.swingAt, aa.oh.swingAt, aa.NextRangedAttackAt())
 }
 
 // Used to prevent artificial Haste breakpoints arising from APL evaluations after autos occurring at
@@ -1148,7 +1278,7 @@ func (aa *AutoAttacks) PPMProc(sim *Simulation, ppm float64, procMask ProcMask, 
 }
 
 // The swing speed a procs-per-minute rate is measured against for an off-hand hit. A hit with no
-// off-hand weapon behind it, such as a shield's, is measured against the main hand.
+// off-hand weapon behind it is measured against the main hand.
 func (aa *AutoAttacks) offHandProcSpeed() float64 {
 	if aa.oh.SwingSpeed == 0 {
 		return aa.mh.SwingSpeed

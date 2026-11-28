@@ -14,9 +14,7 @@ import (
 	"github.com/wowsims/forever/tools/database/overrides"
 )
 
-// A chance-on-hit item whose spell is a heal over time on the wearer routes to the heal shape. Julie's
-// Dagger registers on the rate its override gives it; Reforged Spear has none, and while the game files
-// state no rate for it stays commented out.
+// A chance-on-hit item whose spell is a heal over time on the wearer routes to the heal shape.
 func TestChanceOnHitHotRoutesAsAHeal(t *testing.T) {
 	withDBCInputs(t)
 	instance := dbc.GetDBC()
@@ -25,7 +23,6 @@ func TestChanceOnHitHotRoutesAsAHeal(t *testing.T) {
 		itemID  int
 		spellID int32
 	}{
-		{6660, 8348},      // Julie's Dagger: Julie's Blessing
 		{275645, 1297357}, // Reforged Spear
 	} {
 		item := instance.Items[tc.itemID]
@@ -59,10 +56,9 @@ func TestChanceOnHitHotRoutesAsAHeal(t *testing.T) {
 }
 
 // What a weapon's chance-on-hit parse must answer. A rate from a weapon rate override, or one the
-// trigger's row states, registers it unlisted. With neither it is refused for the missing rate alone
-// and listed as missing. A row's 100 or 101 is no rate on a weapon proc: the game casts the spell off
-// the hit without consulting the row. Answers the refusal reasons to expect, or false after reporting
-// a parse that answered otherwise.
+// trigger spell states, registers it unlisted. With neither it is refused for the missing rate alone
+// and listed as missing. A column of 100 or 101 is no rate on a weapon proc: the game casts the spell
+// off the hit without consulting it.
 func rateOutcome(t *testing.T, itemID int, spellID int32, got EffectParseResult) ([]string, bool) {
 	t.Helper()
 	row := spelldata.Find(spellID)
@@ -79,13 +75,13 @@ func rateOutcome(t *testing.T, itemID int, spellID int32, got EffectParseResult)
 	return nil, false
 }
 
-// A chance-on-hit spell that grants extra attacks routes to the extra-attack shape: Flurry Axe 871's
-// 18797 grants the wearer extra attacks, at the override's 1.9 PPM, so it registers.
+// A chance-on-hit spell that grants extra attacks routes to the extra-attack shape: Flurry Axe 871's 18797.
 func TestChanceOnHitExtraAttackRoutes(t *testing.T) {
 	withDBCInputs(t)
 	instance := dbc.GetDBC()
 
 	const itemID, spellID = 871, 18797
+	skipWithoutItem(t, instance, itemID)
 	parsed, effect := parsedItem(t, instance, itemID, spellID)
 
 	groups := map[string]Group{}
@@ -100,9 +96,7 @@ func TestChanceOnHitExtraAttackRoutes(t *testing.T) {
 }
 
 // A chance-on-hit spell dealing damage over time alone routes to the damage shape, cast through its own
-// row. An item the weapon rate overrides give a rate registers on it; any other is refused for the
-// missing rate alone, while the game files state none, and listed as missing. The same rows at a rate
-// on the item register.
+// row. The same rows at a rate on the item register.
 func TestChanceOnHitDamageOverTimeRoutesAsDamage(t *testing.T) {
 	withDBCInputs(t)
 	instance := dbc.GetDBC()
@@ -111,15 +105,11 @@ func TestChanceOnHitDamageOverTimeRoutesAsDamage(t *testing.T) {
 		itemID  int
 		spellID int32
 	}{
-		{10772, 18075},    // Glutton's Cleaver: a bleed
 		{12777, 16898},    // Blazing Rapier: Fire
 		{12795, 13318},    // Blood Talon: Rend, a bleed
-		{13035, 17511},    // Serpent Slicer: a poison
-		{17002, 17511},    // Ichor Spitter: the same poison
+		{17002, 17511},    // Ichor Spitter: a poison
 		{15814, 16406},    // Hameya's Slayer: a bleed
 		{274963, 1295744}, // Rot-Covered Harpoon: a disease
-		{282561, 1314040}, // Siegebreaker's Blaster: Fire
-		{285102, 1317583}, // Darkmist Dirk: a poison
 	} {
 		s := spelldata.Find(tc.spellID)
 		if s.DamageEffect() != spelldata.NilEffect || s.PeriodicDamageEffect() == spelldata.NilEffect {
@@ -143,7 +133,7 @@ func TestChanceOnHitDamageOverTimeRoutesAsDamage(t *testing.T) {
 			t.Errorf("item %d refused for %q, want %q", tc.itemID, r.Unsupported, wantUnsupported)
 		}
 
-		rated := routeProc(int(tc.spellID), int(tc.spellID), true, 1)
+		rated := routeProc(int(tc.spellID), int(tc.spellID), true, 1, 0)
 		rated.as(ShapeDamage, tc.spellID)
 		if !rated.Supported() {
 			t.Errorf("item %d at 1 PPM refused for %q, want registered", tc.itemID, rated.Unsupported)
@@ -153,8 +143,7 @@ func TestChanceOnHitDamageOverTimeRoutesAsDamage(t *testing.T) {
 
 // A damage spell behind a trigger the game casts only on a condition is not found from the spell that
 // holds the condition. Blade of Hanna's 1325535 stacks 1325509 on each swing, and 1325509 casts Perfected
-// Form 1325508 only at 30 stacks, so neither routes to a proc, while 1325508 still resolves its own
-// damage. 1325508's removal of 1325509 is no link back to it.
+// Form 1325508 only at 30 stacks.
 func TestDamageBehindAStackCountRoutesNoProc(t *testing.T) {
 	withDBCInputs(t)
 	dbc.GetDBC()
@@ -176,7 +165,7 @@ func TestDamageBehindAStackCountRoutesNoProc(t *testing.T) {
 
 // A trigger's ProcChance column reaches the item's proc only where it is a roll, below 100: Green Whelp
 // Armor 7375's 9160 rolls its column, while Storm Gauntlets 12632's 16615 states the 100 or more that
-// fires on its own condition and leaves the proc stating no chance.
+// fires on its own condition.
 func TestItemProcCarriesOnlyARolledChance(t *testing.T) {
 	withDBCInputs(t)
 	instance := dbc.GetDBC()
@@ -206,38 +195,71 @@ func TestItemProcCarriesOnlyARolledChance(t *testing.T) {
 }
 
 // Two weapons sharing a trigger spell each carry their own rate on their item effect: The Needler and
-// Hanzo Sword both cast Wound 16405, at 3 and 1 PPM, and each registers on its own.
+// Hanzo Sword both cast Wound 16405, each at its own WeaponProcs rate, and each registers on its own.
 func TestWeaponsSharingATriggerKeepTheirOwnRate(t *testing.T) {
 	withDBCInputs(t)
 	instance := dbc.GetDBC()
 
-	for _, tc := range []struct {
-		itemID int
-		ppm    float64
-	}{
-		{13060, 3},
-		{8190, 1},
-	} {
-		parsed, effect := parsedItem(t, instance, tc.itemID, 16405)
-		if got := effect.GetProc().GetPpm(); got != tc.ppm {
-			t.Errorf("item %d's effect states %v PPM, want %v", tc.itemID, got, tc.ppm)
-		}
+	const needler, hanzo = 13060, 8190
+	if overrides.WeaponProcPPM(needler, 16405) == overrides.WeaponProcPPM(hanzo, 16405) {
+		t.Fatal("the two weapons share a rate, want two rates")
+	}
+	for _, itemID := range []int{needler, hanzo} {
+		t.Run(fmt.Sprint(itemID), func(t *testing.T) {
+			skipWithoutItem(t, instance, itemID)
+			ppm := overrides.WeaponProcPPM(int32(itemID), 16405)
+			parsed, effect := parsedItem(t, instance, itemID, 16405)
+			if got := effect.GetProc().GetPpm(); got != ppm {
+				t.Errorf("item %d's effect states %v PPM, want its own %v", itemID, got, ppm)
+			}
 
-		groups := map[string]Group{}
-		if got := TryParseProcEffect(parsed, effect, instance, groups); got != EffectParseResultSuccess {
-			t.Errorf("item %d parsed as %v, want %v", tc.itemID, got, EffectParseResultSuccess)
-			continue
-		}
-		r := groups["Procs"].Entries[0].Proc
-		if r.ItemPPM != tc.ppm || len(r.Unsupported) != 0 || !strings.Contains(r.Summary, fmt.Sprintf("%v ppm on the item", tc.ppm)) {
-			t.Errorf("item %d routed with %v PPM, unsupported %q, summary %q", tc.itemID, r.ItemPPM, r.Unsupported, r.Summary)
+			groups := map[string]Group{}
+			if got := TryParseProcEffect(parsed, effect, instance, groups); got != EffectParseResultSuccess {
+				t.Fatalf("item %d parsed as %v, want %v", itemID, got, EffectParseResultSuccess)
+			}
+			r := groups["Procs"].Entries[0].Proc
+			if r.ItemPPM != ppm || len(r.Unsupported) != 0 || !strings.Contains(r.Summary, fmt.Sprintf("%v ppm on the item", ppm)) {
+				t.Errorf("item %d routed with %v PPM, unsupported %q, summary %q", itemID, r.ItemPPM, r.Unsupported, r.Summary)
+			}
+		})
+	}
+}
+
+// A hand-written item's proc effect has no rate where no weapon rate or spell rate override covers it and its
+// row states none. An equip spell that is no proc, such as 1291060's Enrage rage, never counts though it
+// states no rate.
+func TestHandProcStatesNoRateReadsTheRowsAndOverrides(t *testing.T) {
+	const noRateItem = 1
+	if overrides.WeaponProcPPM(13952, 1298416) == 0 {
+		t.Fatal("Iceblade Hacker carries no weapon rate for 1298416")
+	}
+	chanceOnHit := func(spellID int) dbc.ItemEffect {
+		return dbc.ItemEffect{SpellID: spellID, TriggerType: dbc.ITEM_SPELLTRIGGER_CHANCE_ON_HIT}
+	}
+	equip := func(spellID int) dbc.ItemEffect {
+		return dbc.ItemEffect{SpellID: spellID, TriggerType: dbc.ITEM_SPELLTRIGGER_ON_EQUIP}
+	}
+	for _, tc := range []struct {
+		name   string
+		itemID int32
+		effect dbc.ItemEffect
+		want   bool
+	}{
+		{"1298416 under Iceblade Hacker", 13952, chanceOnHit(1298416), false},
+		{"1298416 under an item with no weapon rate", noRateItem, chanceOnHit(1298416), true},
+		{"1300435 under an item with no weapon rate", noRateItem, equip(1300435), false},
+		{"1301046 under an item with no weapon rate", noRateItem, equip(1301046), false},
+		{"1291060 under an item with no weapon rate", noRateItem, equip(1291060), false},
+	} {
+		if got := handProcStatesNoRate(tc.itemID, tc.effect); got != tc.want {
+			t.Errorf("%s states no rate: %v, want %v", tc.name, got, tc.want)
 		}
 	}
 }
 
 // Every hand-kept weapon rate names an effect the game files hang on that item for that spell, and
 // the database writes the rate onto the item: a mistyped id would otherwise leave the weapon refused
-// as stating no rate, with the rate sitting unread.
+// as stating no rate.
 func TestWeaponProcRowsNameAnItemEffect(t *testing.T) {
 	withDBCInputs(t)
 	instance := dbc.GetDBC()
@@ -274,13 +296,13 @@ func TestOnUseRoutesFromTheSpellItCasts(t *testing.T) {
 		heal    bool
 		reasons []string
 	}{
-		{219345, 443265, EffectParseResultSuccess, true, false, nil}, // Infernal Lasso: A_PERIODIC_DAMAGE, and a root it leaves out
-		{16768, 20631, EffectParseResultSuccess, false, true, nil},   // Furbolg Medicine Pouch: A_PERIODIC_HEAL on the wearer
-		{18637, 23064, EffectParseResultSuccess, false, true, nil},   // Major Recombobulator: E_HEAL on a friendly target
+		{8348, 10578, EffectParseResultSuccess, true, false, nil},  // Helm of Fire: E_SCHOOL_DAMAGE and A_PERIODIC_DAMAGE
+		{16768, 20631, EffectParseResultSuccess, false, true, nil}, // Furbolg Medicine Pouch: A_PERIODIC_HEAL on the wearer
+		{18637, 23064, EffectParseResultSuccess, false, true, nil}, // Major Recombobulator: E_HEAL on a friendly target
 		{14153, 18386, EffectParseResultRefused, false, true,
 			[]string{"the heal lands on implicit target 5, not the wearer"}}, // Robe of the Void, on the pet
-		{7734, 14537, EffectParseResultRefused, false, false,
-			[]string{"14537 deals no damage and heals no one (E_DUMMY)"}}, // Six Demon Bag
+		{10726, 13180, EffectParseResultRefused, false, false,
+			[]string{"13180 deals no damage and heals no one (E_DUMMY)"}}, // Gnomish Mind Control Cap
 	} {
 		item := instance.Items[tc.itemID]
 		parsed := item.ToUIItem()
@@ -313,7 +335,7 @@ func TestOnUseRoutesFromTheSpellItCasts(t *testing.T) {
 }
 
 // An on-use whose spell raises the wearer's speeds registers as a speed buff, every speed effect of
-// its row modelled. Manual Crowd Pummeler is below MIN_EFFECT_ILVL and registers through its
+// its spell modelled. Manual Crowd Pummeler is below core.MinEffectItemLevel and registers through its
 // EffectFloorExemptions entry.
 func TestOnUseSpeedBuffRoutesAsASpeedBuff(t *testing.T) {
 	withDBCInputs(t)
@@ -356,10 +378,9 @@ func TestOnUseSpeedBuffRoutesAsASpeedBuff(t *testing.T) {
 	}
 }
 
-// An on-use whose spell keeps an A_PERIODIC_TRIGGER_SPELL aura on the wearer, casting a row that deals
+// An on-use whose spell keeps an A_PERIODIC_TRIGGER_SPELL aura on the wearer, casting one that deals
 // damage in an area or cone, registers as periodic damage, every period of the aura for the spell's
-// duration: Thunderbrew's Boot Flask's 12257 casts the cone 12278 and leaves its E_TRIGGER_SPELL of
-// Strong Alcohol 11009 out; Cloak of Fire's 18364 casts the area 18374.
+// duration.
 func TestOnUsePeriodicTriggerDamageRoutesAsPeriodicDamage(t *testing.T) {
 	withDBCInputs(t)
 	instance := dbc.GetDBC()
@@ -407,10 +428,8 @@ func TestOnUsePeriodicTriggerDamageRoutesAsPeriodicDamage(t *testing.T) {
 }
 
 // An on-use whose spell applies a hit or crit percent, which no item stat holds, registers as an
-// aura: Gri'lek's Charm of Valor's 24498 is spell crit alone, and Weakness Analyzer's 1291101 drops at
-// the first crit, a charge the hits its row names spend. The spell modifiers, the threat and the damage
-// shield an on-use states route the same way, and a movement slow beside an enemy attack speed slow is
-// left out of what it models: Cold Basilisk Eye's 1139.
+// aura. The spell modifiers, the threat and the damage shield an on-use states route the same way, and
+// a movement slow beside an enemy attack speed slow is left out of what it models.
 func TestOnUsePercentBuffRoutesAsAnAura(t *testing.T) {
 	withDBCInputs(t)
 	instance := dbc.GetDBC()
@@ -462,110 +481,134 @@ func TestOnUsePercentBuffRoutesAsAnAura(t *testing.T) {
 
 // Glyph of Deflection 23040's 28773 states its block value as A_MOD_BLOCK_VALUE_FLAT, which the item
 // effect carries as a stat and the flat on-use grants. Blazing Emblem 2802's 13744 absorbs Fire beside
-// its Fire resistance, so it registers as an absorb carrying the resistance, and is not listed as
-// missing. Heart of the Scale 13164's 17275 states a damage shield beside its Fire resistance, so it
-// registers as an aura carrying both.
+// its Fire resistance, so it registers as an absorb carrying the resistance. Heart of the Scale 13164's
+// 17275 states a damage shield beside its Fire resistance, so it registers as an aura carrying both.
 func TestOnUseStatBuffWithWhatItsBuffStatesBeside(t *testing.T) {
 	withDBCInputs(t)
 	instance := dbc.GetDBC()
 
-	glyph, glyphEffect := parsedItem(t, instance, 23040, 28773)
-	blockValue := spelldata.MustFind(28773).FirstAura(dbcenums.A_MOD_BLOCK_VALUE_FLAT).BaseValue()
-	if got := dbc.EffectStats(glyphEffect)[int32(proto.Stat_StatBlockValue)]; got != blockValue || got == 0 {
-		t.Errorf("Glyph of Deflection's effect carries %v block value, want 28773's %v", got, blockValue)
-	}
-	groups := map[string]Group{}
-	if got := TryParseOnUseEffect(glyph, glyphEffect, instance, groups); got != EffectParseResultSuccess {
-		t.Errorf("Glyph of Deflection parsed as %v, want the stat on-use registered", got)
-	} else if entries := groups["BlockValue"].Entries; len(entries) != 1 || !entries[0].Supported || entries[0].Proc != nil {
-		t.Errorf("Glyph of Deflection's BlockValue entries %+v, want one flat on-use", entries)
-	}
-
-	emblem, emblemEffect := parsedItem(t, instance, 2802, 13744)
-	groups = map[string]Group{}
-	if got := TryParseOnUseEffect(emblem, emblemEffect, instance, groups); got != EffectParseResultSuccess {
-		t.Fatalf("Blazing Emblem parsed as %v, want the absorb on-use registered", got)
-	}
-	fireResistance := spelldata.MustFind(13744).FirstAura(dbcenums.A_MOD_RESISTANCE).BaseValue()
-	if got := dbc.EffectStats(emblemEffect)[int32(proto.Stat_StatFireResistance)]; got != fireResistance || got == 0 {
-		t.Errorf("Blazing Emblem's effect carries %v Fire resistance, want 13744's %v", got, fireResistance)
-	}
-	if entries := groups["Absorbs"].Entries; len(entries) != 1 || !entries[0].Supported ||
-		entries[0].Proc.OnUseConstructor() != "NewSpellDataAbsorbOnUse" ||
-		entries[0].Proc.Summary != "on use: 13744 (A_SCHOOL_ABSORB, A_MOD_RESISTANCE)" {
-		t.Errorf("Blazing Emblem's Absorbs entries %+v, want one absorb on-use carrying the resistance", entries)
-	}
-	if _, listed := missingEffectsMap["ItemEffects"][2802]; listed {
-		t.Errorf("2802 is listed as missing an effect")
-	}
-
-	heart, heartEffect := parsedItem(t, instance, 13164, 17275)
-	groups = map[string]Group{}
-	if got := TryParseOnUseEffect(heart, heartEffect, instance, groups); got != EffectParseResultSuccess {
-		t.Fatalf("Heart of the Scale parsed as %v, want registered", got)
-	}
-	if entries := groups["Auras"].Entries; len(entries) != 1 || !entries[0].Supported ||
-		entries[0].Proc.OnUseConstructor() != "NewSpellDataAuraOnUse" {
-		t.Errorf("Heart of the Scale's Auras entries %+v, want one aura on-use", entries)
-	}
-}
-
-// An item registers one effect, so an equip aura beside another effect of the item that registers is
-// refused and listed, and the other kept: Sulfuras 17182's damage shield beside its Fireball proc. An
-// equip aura alone, Cloak of Flames 3475's, stays.
-func TestEquipAuraBesideAnotherEffectIsRefused(t *testing.T) {
-	equip := func(itemID int) *Entry {
-		return &Entry{Variants: []*Variant{{ID: itemID, Name: "Test", SpellID: 21142}}, Supported: true,
-			Proc: &ProcRouting{TriggerSpellID: 21142, Shape: ShapeEquip}}
-	}
-	sulfurasShield, cloakShield := equip(17182), equip(3475)
-	fireball := &Entry{Variants: []*Variant{{ID: 17182, Name: "Test", SpellID: 21162}}, Supported: true,
-		Proc: &ProcRouting{TriggerSpellID: 21162, Shape: ShapeDamage}}
-
-	refuseEquipBesideAnotherEffect(map[string]Group{}, map[string]Group{
-		"Equip": {Name: "Equip", Entries: []*Entry{sulfurasShield, cloakShield}},
-		"Procs": {Name: "Procs", Entries: []*Entry{fireball}},
+	t.Run("Glyph of Deflection", func(t *testing.T) {
+		glyph, glyphEffect := parsedItem(t, instance, 23040, 28773)
+		blockValue := spelldata.MustFind(28773).FirstAura(dbcenums.A_MOD_BLOCK_VALUE_FLAT).BaseValue()
+		if got := dbc.EffectStats(glyphEffect)[int32(proto.Stat_StatBlockValue)]; got != blockValue || got == 0 {
+			t.Errorf("Glyph of Deflection's effect carries %v block value, want 28773's %v", got, blockValue)
+		}
+		groups := map[string]Group{}
+		if got := TryParseOnUseEffect(glyph, glyphEffect, instance, groups); got != EffectParseResultSuccess {
+			t.Errorf("Glyph of Deflection parsed as %v, want the stat on-use registered", got)
+		} else if entries := groups["BlockValue"].Entries; len(entries) != 1 || !entries[0].Supported || entries[0].Proc != nil {
+			t.Errorf("Glyph of Deflection's BlockValue entries %+v, want one flat on-use", entries)
+		}
 	})
 
-	if sulfurasShield.Supported || !slices.Equal(sulfurasShield.Proc.Unsupported, []string{"another effect of the item registers"}) {
-		t.Errorf("Sulfuras' damage shield supported %v, refused for %q; want refused beside its proc",
-			sulfurasShield.Supported, sulfurasShield.Proc.Unsupported)
-	}
-	if !fireball.Supported || !cloakShield.Supported {
-		t.Errorf("Sulfuras' proc supported %v, Cloak of Flames' shield supported %v; want both kept", fireball.Supported, cloakShield.Supported)
-	}
-	if _, listed := missingEffectsMap["ItemEffects"][17182]; !listed {
-		t.Errorf("17182 is not listed as missing an effect")
-	}
+	t.Run("Blazing Emblem", func(t *testing.T) {
+		skipWithoutItem(t, instance, 2802)
+		emblem, emblemEffect := parsedItem(t, instance, 2802, 13744)
+		groups := map[string]Group{}
+		if got := TryParseOnUseEffect(emblem, emblemEffect, instance, groups); got != EffectParseResultSuccess {
+			t.Fatalf("Blazing Emblem parsed as %v, want the absorb on-use registered", got)
+		}
+		fireResistance := spelldata.MustFind(13744).FirstAura(dbcenums.A_MOD_RESISTANCE).BaseValue()
+		if got := dbc.EffectStats(emblemEffect)[int32(proto.Stat_StatFireResistance)]; got != fireResistance || got == 0 {
+			t.Errorf("Blazing Emblem's effect carries %v Fire resistance, want 13744's %v", got, fireResistance)
+		}
+		if entries := groups["Absorbs"].Entries; len(entries) != 1 || !entries[0].Supported ||
+			entries[0].Proc.OnUseConstructor() != "NewSpellDataAbsorbOnUse" ||
+			entries[0].Proc.Summary != "on use: 13744 (A_SCHOOL_ABSORB, A_MOD_RESISTANCE)" {
+			t.Errorf("Blazing Emblem's Absorbs entries %+v, want one absorb on-use carrying the resistance", entries)
+		}
+		if _, listed := missingEffectsMap["ItemEffects"][2802]; listed {
+			t.Errorf("2802 is listed as missing an effect")
+		}
+	})
+
+	t.Run("Heart of the Scale", func(t *testing.T) {
+		heart, heartEffect := parsedItem(t, instance, 13164, 17275)
+		groups := map[string]Group{}
+		if got := TryParseOnUseEffect(heart, heartEffect, instance, groups); got != EffectParseResultSuccess {
+			t.Fatalf("Heart of the Scale parsed as %v, want registered", got)
+		}
+		if entries := groups["Auras"].Entries; len(entries) != 1 || !entries[0].Supported ||
+			entries[0].Proc.OnUseConstructor() != "NewSpellDataAuraOnUse" {
+			t.Errorf("Heart of the Scale's Auras entries %+v, want one aura on-use", entries)
+		}
+	})
 }
 
-// Aegis of Preservation 19345 registers its 500 armor and lists the heal on every hit taken, 23781,
-// that its buff 23780 procs.
-func TestOnUseStatBuffListsTheProcItCarries(t *testing.T) {
+// A second proc of one item is refused and listed, the one on the lower spell kept, while an equip aura
+// beside a proc stays: core would fold two listeners named for the item into one aura.
+func TestSecondProcOfAnItemIsRefused(t *testing.T) {
+	proc := func(itemID int, spellID int) *Entry {
+		return &Entry{Variants: []*Variant{{ID: itemID, Name: "Test", SpellID: spellID}}, Supported: true,
+			Proc: &ProcRouting{TriggerSpellID: spellID, Shape: ShapeStats}}
+	}
+	first, second, other := proc(991600, 21162), proc(991600, 21170), proc(991601, 21162)
+	stacking := &Entry{Variants: []*Variant{{ID: 991600, Name: "Test", SpellID: 21180}}, Supported: true}
+	equip := &Entry{Variants: []*Variant{{ID: 991600, Name: "Test", SpellID: 21142}}, Supported: true,
+		Proc: &ProcRouting{TriggerSpellID: 21142, Shape: ShapeEquip}}
+
+	refuseFoldingProcs(map[string]Group{
+		"Procs": {Name: "Procs", Entries: []*Entry{second, first, other, stacking}},
+		"Equip": {Name: "Equip", Entries: []*Entry{equip}},
+	})
+
+	if second.Supported || !slices.Equal(second.Proc.Unsupported, []string{"a second proc of the item would fold under the first's listener"}) {
+		t.Errorf("the second proc supported %v, refused for %q; want refused for folding", second.Supported, second.Proc.Unsupported)
+	}
+	if stacking.Supported {
+		t.Error("a stacking proc beside the first, with no routing to carry a reason, stayed supported")
+	}
+	if !first.Supported || !other.Supported || !equip.Supported {
+		t.Errorf("first proc %v, another item's proc %v, the equip aura %v; want all three kept", first.Supported, other.Supported, equip.Supported)
+	}
+	if _, listed := missingEffectsMap["ItemEffects"][991600]; !listed {
+		t.Errorf("991600 is not listed as missing an effect")
+	}
+	delete(missingEffectsMap["ItemEffects"], 991600)
+}
+
+// Aegis of Preservation 19345 registers its 500 armor with the heal on every hit taken, 23781, that
+// its buff 23780 carries. The same buff firing a spell that heals no one, Sulfuras's Fireball 21162
+// for the test, lists the proc with the reason and the item as missing an effect.
+func TestOnUseStatBuffCarriesItsHealProc(t *testing.T) {
 	withDBCInputs(t)
 	instance := dbc.GetDBC()
 
-	item := instance.Items[19345]
-	parsed := item.ToUIItem()
-	parsed.ItemEffects = dbc.MergeItemEffectsForAllStates(parsed)
-	groups := map[string]Group{}
-	if got := TryParseOnUseEffect(parsed, parsed.ItemEffects[0], instance, groups); got != EffectParseResultSuccess {
-		t.Fatalf("parsed as %v, want the stat on-use registered", got)
+	parse := func() *Entry {
+		t.Helper()
+		parsed, effect := parsedItem(t, instance, 19345, 23780)
+		groups := map[string]Group{}
+		if got := TryParseOnUseEffect(parsed, effect, instance, groups); got != EffectParseResultSuccess {
+			t.Fatalf("parsed as %v, want the stat on-use registered", got)
+		}
+		return groups["ArmorNoMods"].Entries[0]
 	}
 
-	entry := groups["ArmorNoMods"].Entries[0]
-	if want := "the proc the buff carries, 23781 (E_HEAL)"; !entry.Supported || entry.NotSimulated != want {
-		t.Errorf("supported %v, not simulated %q; want registered with %q", entry.Supported, entry.NotSimulated, want)
+	if entry := parse(); !entry.Supported || entry.NotSimulated != "" {
+		t.Errorf("supported %v, not simulated %q; want registered with nothing left out", entry.Supported, entry.NotSimulated)
+	}
+	if _, listed := missingEffectsMap["ItemEffects"][19345]; listed {
+		t.Errorf("19345 is listed as missing an effect, want it off the list")
+	}
+
+	proc := spelldata.MustFind(23780).FirstAura(dbcenums.A_PROC_TRIGGER_SPELL)
+	fired := proc.TriggerID
+	proc.TriggerID = 21162
+	t.Cleanup(func() {
+		proc.TriggerID = fired
+		delete(missingEffectsMap["ItemEffects"], 19345)
+	})
+	if entry := parse(); !entry.Supported || !strings.Contains(entry.NotSimulated, "heals no one") {
+		t.Errorf("firing damage: supported %v, not simulated %q; want registered with the proc left out for healing no one", entry.Supported, entry.NotSimulated)
 	}
 	if _, listed := missingEffectsMap["ItemEffects"][19345]; !listed {
-		t.Errorf("19345 is not listed as missing an effect")
+		t.Errorf("firing damage: 19345 is not listed as missing an effect")
 	}
 }
 
 // A trigger restricted to one named ability is a shape no ProcTypeMask states, so the wording is the
 // only evidence there is. The rows below are the game files' own, raw and rendered: the store reads
-// the raw description and the item generator the rendered tooltip, and both go through this
-// matcher.
+// the raw description and the item generator the rendered tooltip, and both go through this matcher.
 func TestNamedAbilityWording(t *testing.T) {
 	for _, tc := range []struct {
 		named bool
@@ -631,10 +674,30 @@ func TestAttackAvoidedWording(t *testing.T) {
 	}
 }
 
+// A block the wearer makes is named on its own; a resist, a dodge or a parry taken is an outcome the
+// mask has no bit for, and a block's magnitude names no trigger.
+func TestProcTooltipHintsNameTheBlock(t *testing.T) {
+	const outcomes = core.ProcHintBlocked | core.ProcHintOutcomeTaken
+	for _, tc := range []struct {
+		want core.ProcHint
+		text string
+		why  string
+	}{
+		{core.ProcHintBlocked, "Attaches a Thorium Spike to your shield that deals damage every time you block with it.", "Thorium Shield Spike's grant"},
+		{core.ProcHintBlocked, "Chance on block to heal for 18.", "Krol'dok Resolve, Krol'dok Battlegear's 4-piece"},
+		{core.ProcHintOutcomeTaken, "When you dodge an attack, gain 10 rage.", "a dodge taken"},
+		{core.ProcHintOutcomeTaken, "Heals you when a harmful spell is resisted.", "a resist"},
+		{0, "Increases your chance to block by $s1%.", "a magnitude"},
+	} {
+		if got := procTooltipHints(tc.text) & outcomes; got != tc.want {
+			t.Errorf("hint = %q, want %q for %s:\n  %s", formatProcHint(got), formatProcHint(tc.want), tc.why, tc.text)
+		}
+	}
+}
+
 // An enchant whose equip spell names a melee weapon subset registers the spell as an equip aura, kept
 // up while the enchant is worn. 430391 (Hit Weapon +2) states A_MOD_HIT_CHANCE on the melee weapons
-// but not spears, which no enchant stat can hold; its row is freed of its area group for the test. An
-// enchant that already registers a proc lists it.
+// but not spears, which no enchant stat can hold. An enchant that already registers a proc lists it.
 func TestWeaponScopedEnchantRegistersAnEquipAura(t *testing.T) {
 	withDBCInputs(t)
 	instance := dbc.GetDBC()

@@ -9,7 +9,7 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
-// One rank of a paladin aura: the spell the caster used and the number its row states. Retribution
+// One rank of a paladin aura: the spell the caster used and the number it states. Retribution
 // Aura's damage shield deals Value; every other aura reads its amount off the spell. The paladin
 // registers an aura per rank; each joins the same categories as the generated party-buff copy, which
 // is the top rank.
@@ -57,48 +57,27 @@ func NewSpellDataShadowResistanceAuraRank(char *core.Character, rank PaladinAura
 	return newBuff(&char.Unit, paladinAuraMeta(shadowResistanceAuraMeta, rank), true, 0)
 }
 
-// Retribution Aura scales with the casting paladin's Holy spell power in Forever even though its
-// game files row carries no coefficient (every rank and Thorns are the same: EffectBonusCoefficient 0,
-// and the damage still moves with spell power in game). The coefficient is the 1.5 s cast-time
-// floor over 3.5, the AoE divisor because the shield hits every attacker, and the 0.42 penalty for
-// the aura effect: 6% of spell power, the ratio Blizzard states for the aura.
-const RetributionAuraSpellPowerCoefficient = 1.5 / 3.5 / 3 * 0.42
-
-// NewSpellDataRetributionAuraRank is the aura on the unit the shield protects. The self-cast variant reads
-// the paladin's own Holy spell power through the proc spell; the external (party-buff) variant
-// cannot see the providing paladin, so externalSpellPower stands in for it and the recipient's
-// own stats stay out of the damage.
+// The aura on the unit the shield protects, at the rank the paladin cast. The external
+// (party-buff) copy takes the providing paladin's Holy spell power as externalSpellPower.
 func NewSpellDataRetributionAuraRank(char *core.Character, isPlayer bool, rank PaladinAuraRank, externalSpellPower float64) *core.Aura {
-	m := paladinAuraMeta(retributionAuraMeta, rank)
-	label := m.label(isPlayer)
-	if char.HasAura(label) {
-		return char.GetAura(label)
-	}
-
-	damage, coefficient := rank.Value, RetributionAuraSpellPowerCoefficient
-	if !isPlayer {
-		damage, coefficient = rank.Value+RetributionAuraSpellPowerCoefficient*externalSpellPower, 0
-	}
-	aura := NewDamageShield(&char.Unit, label, m.actionID(isPlayer), core.NeverExpires, m.Category, m.SingleAura,
-		core.SpellSchoolHoly, damage, coefficient)
-	joinSharedCategory(aura, m.SharedCategory, isPlayer)
-	return aura
+	return newSpellPowerDamageShield(&char.Unit, paladinAuraMeta(retributionAuraMeta, rank), isPlayer, rank.Value,
+		externalSpellPower)
 }
 
-// One rank of a judgement debuff: the spell the target shows and the number its row states. The
+// One rank of a judgement debuff: the spell the target shows and the number it states. The
 // paladin registers a rank per row; the debuff panel applies the max rank, carried by the *MaxRank
 // values with Rank 0.
 type JudgementRank struct {
 	SpellID int32
 	Rank    int32
 	Value   float64
+	HealID  int32 // Judgement of Light's heal, which states the amount.
 }
 
 var (
 	JudgementOfTheCrusaderMaxRank = JudgementRank{SpellID: judgementOfTheCrusaderSpell.ID,
 		Value: amount(judgementOfTheCrusaderSpell.Effect(dbcenums.A_MOD_DAMAGE_TAKEN, int32(core.SpellSchoolHoly)))}
-	JudgementOfLightMaxRank = JudgementRank{SpellID: judgementOfLightSpell.ID,
-		Value: amount(spelldata.MustFind(judgementOfLightHealID).HealEffect())}
+	JudgementOfLightMaxRank  = JudgementRank{SpellID: judgementOfLightSpell.ID, HealID: judgementOfLightHealID}
 	JudgementOfWisdomMaxRank = JudgementRank{SpellID: judgementOfWisdomSpell.ID,
 		Value: amount(spelldata.MustFind(judgementOfWisdomManaID).EnergizeEffect())}
 )
@@ -106,6 +85,12 @@ var (
 // The raid's Judgement of the Crusader, which no generated row reads: the game files state its bonus
 // for the holy school alone, which the manifest has no pseudo-stat for.
 var judgementOfTheCrusaderSpell = spelldata.MustFind(20303)
+
+// Libram of Fervor's equip spell 28852 raises the Holy damage increase of the paladin's Judgement of
+// the Crusader by a flat amount on every effect of the judgement. Its other effect raises Seal of the
+// Crusader's attack power, which the raid's debuff does not carry.
+var LibramOfFervorJudgementBonus = spelldata.MustFind(28852).
+	Effect(dbcenums.A_ADD_FLAT_MODIFIER, int32(dbcenums.SPELLMOD_ALL_EFFECTS)).BaseValue()
 
 // The top ranks' heal and mana. The judgement states neither: its trigger is a dummy, and the
 // spells the paladin's own ranks pair with it by hand carry the amounts.
@@ -118,8 +103,8 @@ const (
 // Judgement effects on the target" can find them.
 const JudgementAuraTag = "JudgementAura"
 
-// The chance a judgement's row states for the heal or mana it grants attackers. The game files keep
-// it outside the spell data, so it is an override, and a row with none would otherwise fire on every
+// The chance a judgement states for the heal or mana it grants attackers. The game files keep
+// it outside the spell data, so it is an override, and a judgement with none would otherwise fire on every
 // hit.
 func judgementProcChance(spellID int32) float64 {
 	chance := spelldata.MustFind(spellID).StatedChance()
@@ -175,12 +160,22 @@ func NewSpellDataJudgementOfLightAuraRank(target *core.Unit, caster *core.Unit, 
 	}), caster, rank)
 }
 
-// Whoever lands a damaging melee hit on the judged target rolls the row's chance to be healed for
+// Whoever lands a damaging melee hit on the judged target rolls the judgement's chance to be healed for
 // the rank's amount. The caster's proc chance mods, e.g. Improved Judgement of Light, raise that
-// chance; the raid's copy has no caster.
+// chance; the raid's copy has no caster. The heal is the attacker's own spell, so its threat goes to
+// the attacker.
 func AttachJudgementOfLightHeal(aura *core.Aura, caster *core.Unit, rank JudgementRank) *core.Aura {
-	healthMetrics := aura.Unit.NewHealthMetrics(core.ActionID{SpellID: rank.SpellID})
-	heal := rank.Value
+	healRow := spelldata.MustFind(rank.HealID)
+	heal := healRow.HealEffect().Average()
+	for _, unit := range aura.Unit.Env.Raid.AllUnits {
+		config := spelldata.SpellConfig(unit, healRow, spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Proc(),
+			spelldata.Flags(core.SpellFlagProc))
+		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+			spell.CalcAndDealHealing(sim, target, heal, spell.OutcomeAlwaysHit)
+		}
+		unit.GetOrRegisterSpell(config)
+	}
+	healID := core.ActionID{SpellID: healRow.ID}
 
 	return aura.AttachProcTrigger(core.ProcTrigger{
 		Name:                aura.Label + " - Heal",
@@ -192,7 +187,7 @@ func AttachJudgementOfLightHeal(aura *core.Aura, caster *core.Unit, rank Judgeme
 		ProcSpellClassFlags: spelldata.MustFind(rank.SpellID).ClassFlags,
 		Caster:              caster,
 		Handler: func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {
-			spell.Unit.GainHealth(sim, heal, healthMetrics)
+			spell.Unit.GetSpell(healID).Cast(sim, spell.Unit)
 		},
 	})
 }
@@ -212,24 +207,26 @@ func NewSpellDataJudgementOfWisdomAuraRank(target *core.Unit, rank JudgementRank
 	}), rank)
 }
 
-// Whoever lands an attack or spell on the judged target rolls the row's chance to regain the rank's
-// mana. Melee claim it returns mana on a miss as well.
+// Whoever lands a hit the judgement's proc flags name on the judged target rolls the judgement's
+// chance to regain the rank's mana. A miss, dodge or parry never rolls the chance, and neither do
+// periodic ticks or damage shields. A landed hit that deals no damage still rolls: the trigger leaves
+// out the damage requirement the decode gives every row. Serpent Sting's application reaches the
+// judgement (R-0005).
 func AttachJudgementOfWisdomMana(aura *core.Aura, rank JudgementRank) *core.Aura {
 	actionID := core.ActionID{SpellID: rank.SpellID}
 	mana := rank.Value
+	row := spelldata.MustFind(rank.SpellID)
+	hears := core.DecodeProcTypeMask(row.ProcFlags, row.ProcHint)
 
 	return aura.AttachProcTrigger(core.ProcTrigger{
 		Name:            aura.Label,
 		ActionID:        actionID,
 		MetricsActionID: actionID,
 		ProcChance:      judgementProcChance(rank.SpellID),
-		ProcMask:        core.ProcMaskDirect,
-		Callback:        core.CallbackOnSpellHitTaken,
-		Handler: func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-			if !spell.ProcMask.Matches(core.ProcMaskMeleeOrRanged) && !result.Landed() {
-				return
-			}
-
+		ProcMask:        hears.ProcMask,
+		Outcome:         hears.Outcome,
+		Callback:        hears.Callback,
+		Handler: func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {
 			unit := spell.Unit
 			if !unit.HasManaBar() {
 				return

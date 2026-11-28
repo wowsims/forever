@@ -2,9 +2,10 @@ import * as BuffDebuffInputs from '@features/settings/model/buffs_debuffs';
 import * as OtherInputs from '@features/settings/model/other_inputs';
 import { APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import { Debuffs, IndividualBuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
-import { ItemSlot, PseudoStat, Spec, Stat, TristateEffect } from '@generated/proto/common';
+import { ItemSlot, ItemSpec, ItemSwap, PseudoStat, Spec, Stat, TristateEffect } from '@generated/proto/common';
 import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
+import { WeaponSkillGroup } from '@sim/player/weapon_skill_groups';
 import { Stats, UnitStat } from '@sim/proto/stats';
 import { defineSpec } from '@sim/spec_config';
 
@@ -20,15 +21,15 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 	// List any known bugs / issues here and they'll be shown on the site.
 	knownIssues: [],
 	warnings: [],
+	displayWeaponSkillGroups: [WeaponSkillGroup.FeralCombat],
 
-	epRatios: [0, 0, 0.6, 0, 1.0, 0],
+	epRatios: [0.4860504938346992, 0, 0, 0.0, 0.1726976328525934, 0],
 	// All stats for which EP should be calculated.
 	epStats: [
 		Stat.StatStamina,
 		Stat.StatAgility,
 		Stat.StatStrength,
 		Stat.StatAttackPower,
-		Stat.StatFeralAttackPower,
 		Stat.StatArmor,
 		Stat.StatBonusArmor,
 		Stat.StatArmorNoMods,
@@ -41,9 +42,9 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 		Stat.StatPhysicalDamage,
 		Stat.StatArmorPenetration,
 	],
-	epPseudoStats: [PseudoStat.PseudoStatMainHandDps],
-	epReferenceStat: Stat.StatAgility,
-	tankRefStat: Stat.StatStamina,
+	epPseudoStats: [PseudoStat.PseudoStatMainHandDps, PseudoStat.PseudoStatFeralCombatSkill],
+	epReferenceStat: Stat.StatStrength,
+	tankRefStat: Stat.StatArmor,
 	displayStats: UnitStat.createDisplayStatArray(
 		[
 			Stat.StatHealth,
@@ -73,8 +74,11 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 
 	defaults: {
 		gear: Presets.Level60Gear.gear,
-		encounter: Presets.Level60Encounter,
-		epWeights: Presets.Level60SurvivalEp,
+		itemSwap: ItemSwap.create({
+			items: Array.from({ length: 17 }, (_, slot) => ItemSpec.create(slot === ItemSlot.ItemSlotMainHand ? { id: 9449, enchant: 1900 } : {})),
+		}),
+		encounter: Presets.DefaultEncounter,
+		epWeights: Presets.DefaultEp,
 		statCaps: (() => {
 			const hitCap = new Stats().withPseudoStat(PseudoStat.PseudoStatMeleeHitPercent, 8);
 			const expCap = new Stats().withPseudoStat(PseudoStat.PseudoStatExpertisePercent, 6.5);
@@ -83,35 +87,31 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 		})(),
 		other: Presets.OtherDefaults,
 		consumables: Presets.DefaultConsumables,
-		rotationType: APLRotationType.TypeAuto,
+		rotationType: APLRotationType.TypeAPL,
+		aplRotation: Presets.ROTATION_ADAPTIVE.rotation.rotation!,
 		talents: Presets.BearTalents.data,
 		specOptions: Presets.DefaultOptions,
 		raidBuffs: RaidBuffs.create({
-			arcaneBrilliance: true,
-			giftOfTheWild: true,
-			prayerOfFortitude: true,
-			prayerOfShadowProtection: true,
+			arcaneIntellect: true,
 			prayerOfSpirit: true,
+			markOfTheWild: true,
+			powerWordFortitude: true,
+			shadowProtection: true,
+			strengthOfEarthTotem: 1,
+			graceOfAirTotem: 1,
 			windfuryTotem: true,
-			strengthOfEarthTotem: true,
-			battleShout: TristateEffect.TristateEffectRegular,
+			battleShout: 1, // Rank 6
 		}),
-		partyBuffs: PartyBuffs.create({
-			manaSpringTotem: TristateEffect.TristateEffectRegular,
-		}),
-		individualBuffs: IndividualBuffs.create({
-			greaterBlessingOfKings: true,
-			greaterBlessingOfMight: true,
-			thorns: true,
-		}),
+		partyBuffs: PartyBuffs.create({ devotionAura: true, manaSpringTotem: TristateEffect.TristateEffectRegular, retributionAura: true }),
+		individualBuffs: IndividualBuffs.create({ greaterBlessingOfKings: true, greaterBlessingOfMight: 1, thorns: true }),
 		debuffs: Debuffs.create({
-			exposeArmor: true,
-			faerieFire: true,
-			giftOfArthas: false,
-			curseOfRecklessness: true,
-			insectSwarm: true,
+			judgementOfLight: true,
 			judgementOfWisdom: true,
+
+			faerieFire: false,
+			exposeArmor: true,
 			sunderArmor: true,
+			vindication: true,
 		}),
 	},
 
@@ -123,6 +123,7 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 			FeralBearInputs.StartingRage,
 			FeralBearInputs.AssumeBleedActive,
 			OtherInputs.InputDelay,
+			OtherInputs.DistanceFromTarget,
 			OtherInputs.TankAssignment,
 			OtherInputs.InspirationUptime,
 			OtherInputs.IncomingHps,
@@ -141,16 +142,16 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 	},
 
 	presets: {
-		epWeights: [Presets.Level60SurvivalEpWeights, Presets.Level60ThreatEpWeights, Presets.Level60DpsEpWeights],
+		epWeights: [Presets.DefaultEpWeights, Presets.HybridEpWeights],
 		talents: [Presets.BearTalents, Presets.HybridTalents],
-		rotations: [Presets.ROTATION_DEFAULT],
+		rotations: [Presets.ROTATION_ADAPTIVE],
 		gear: [Presets.Level60Gear],
-		encounters: [Presets.Level60Encounter],
+		encounters: [Presets.DefaultEncounter],
 	},
 
-	// Auto is the APL preset, which queues Maul on every rage gain instead of only after a GCD.
+	// Auto uses the adaptive rotation.
 	autoRotation: (_player: Player<Spec.SpecFeralBearDruid>): APLRotation => {
-		return Presets.ROTATION_DEFAULT.rotation.rotation!;
+		return Presets.ROTATION_ADAPTIVE.rotation.rotation!;
 	},
 
 	reforge: {},

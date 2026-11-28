@@ -1,6 +1,6 @@
 import * as InputHelpers from '@features/inputs/input_helpers';
 import { Spec } from '@generated/proto/common';
-import { WarlockOptions_Armor, WarlockOptions_CurseOptions, WarlockOptions_Summon as Summon } from '@generated/proto/warlock';
+import { WarlockOptions_Armor, WarlockOptions_CurseOptions, WarlockOptions_Summon as Summon, WarlockRotation } from '@generated/proto/warlock';
 import i18n from '@i18n/config';
 import { Player } from '@sim/player/player';
 import { ActionId } from '@sim/proto/action_id';
@@ -8,14 +8,12 @@ import { WarlockSpecs } from '@sim/proto/spec_types';
 import type { CustomSection } from '@sim/spec_config';
 
 // Configuration for spec-specific UI elements on the settings tab.
-// These don't need to be in a separate file but it keeps things cleaner.
 
 type DemonField = 'summon' | 'sacrificedDemon';
 
 // Settles the demon out and the demon sacrificed against each other and the talents, with `pick` (the
 // value just chosen in one of the two pickers) winning over the other, and otherwise the rules the sim
 // settles them by:
-//   - Without Demonic Sacrifice, nothing is sacrificed.
 //   - Without Demonic Pact, any sacrifice leaves no demon out.
 //   - With it, resummoning the sacrificed demon cancels the effect, so the demon stays out.
 export const settleDemons = <SpecType extends WarlockSpecs>(player: Player<SpecType>, pick?: { field: DemonField; value: Summon }) => {
@@ -90,6 +88,7 @@ export const SoulShardsInput = <SpecType extends WarlockSpecs>() =>
 		label: i18n.t('settings_tab.other.warlock_soul_shards.label'),
 		labelTooltip: i18n.t('settings_tab.other.warlock_soul_shards.tooltip'),
 		positive: true,
+		max: 32,
 	});
 
 const makeCursePicker = <SpecType extends WarlockSpecs>(curse: WarlockOptions_CurseOptions, spellId: number) =>
@@ -113,11 +112,28 @@ export const CursesSection: CustomSection<Spec.SpecWarlock> = {
 	id: 'assigned-curse-settings',
 	title: i18n.t('settings_tab.other.warlock_assigned_curse.title'),
 	description: i18n.t('settings_tab.other.warlock_assigned_curse.description'),
-	// Agony and Doom are Banes now, cast directly rather than as the assigned curse. The ids are the
+	// Agony and Doom are Banes, cast directly rather than as the assigned curse. The ids are the
 	// ranks the sim casts (curse_of_elements.go, curse_of_recklessness.go, curse_of_weakness.go).
 	iconInputs: [
 		makeCursePicker<Spec.SpecWarlock>(WarlockOptions_CurseOptions.Elements, 1311680),
 		makeCursePicker<Spec.SpecWarlock>(WarlockOptions_CurseOptions.Recklessness, 11717),
 		makeCursePicker<Spec.SpecWarlock>(WarlockOptions_CurseOptions.Weakness, 11708),
+	],
+};
+
+// The simple rotation: a build's rotation.
+export const RotationInputs = {
+	inputs: [
+		InputHelpers.makeRotationEnumInput<Spec.SpecWarlock, WarlockRotation>({
+			fieldName: 'rotation',
+			label: i18n.t('rotation_tab.options.warlock.rotation.label'),
+			values: [
+				{ name: i18n.t('rotation_tab.options.warlock.rotation.demo_fire_brand'), value: WarlockRotation.WarlockRotationDemoFireBrand },
+				{ name: i18n.t('rotation_tab.options.warlock.rotation.demo_shadow_brand'), value: WarlockRotation.WarlockRotationDemoShadowBrand },
+				{ name: i18n.t('rotation_tab.options.warlock.rotation.destro'), value: WarlockRotation.WarlockRotationDestro },
+				{ name: i18n.t('rotation_tab.options.warlock.rotation.sm_ruin'), value: WarlockRotation.WarlockRotationSmRuin },
+				{ name: i18n.t('rotation_tab.options.warlock.rotation.aff_wrack'), value: WarlockRotation.WarlockRotationAffWrack },
+			],
+		}),
 	],
 };

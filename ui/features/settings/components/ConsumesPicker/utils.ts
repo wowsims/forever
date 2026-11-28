@@ -3,12 +3,17 @@ import {
 	consumableFilterScope,
 	type ConsumableRelevance,
 	type ConsumeToggle,
+	countsWithTheElixirs,
+	inDisplayOrder,
 	makeConsumableGroupInput,
 	makeConsumableInput,
 	makeIdListInput,
+	OVERWRITTEN_PICKER_FIELDS,
+	overwrittenTooltips,
 } from '@features/settings/model/consumables';
+import { DragonbreathChili } from '@features/settings/model/consumables_auto_gen';
 import { shownStatsReader, type StatFilterScope } from '@features/stat-filters/model/stat_filters';
-import { ConsumableType, ItemSlot, PotionClass } from '@generated/proto/common';
+import { Class, ConsumableType, ItemSlot, PotionClass } from '@generated/proto/common';
 import type { Consumable } from '@generated/proto/db';
 import i18n from '@i18n/config';
 import type { Player } from '@sim/player/player';
@@ -28,12 +33,16 @@ export interface ConsumeConfigs {
 	resourcePotion: ConsumeConfig;
 	conjured: ConsumeConfig;
 	flask: ConsumeConfig;
-	// One pick per exclusive group, in the order of the groups' keys: those holding an elixir, those
-	// holding a scroll and no elixir, and the rest.
+	// One pick per exclusive group holding an elixir, in the order the spec's character stats panel shows the group's stat.
 	elixirs: Array<ConsumeConfig>;
+	// One pick per exclusive group holding a scroll and no elixir, in the order of the groups' keys.
 	scrolls: Array<ConsumeConfig>;
-	groups: Array<ConsumeConfig>;
+	// Those holding a food, picked beside the food (Rum), and those holding none (Zanza).
+	foodGroups: Array<ConsumeConfig>;
+	miscGroups: Array<ConsumeConfig>;
 	food: ConsumeConfig;
+	// A food that stacks with the food pick, offered to the specs that hit in melee, hunters among them.
+	dragonbreathChili?: ConsumeToggle;
 	// A world event's consumables: one pick per exclusive group holding one, and the rest each on its own.
 	holidayGroups: Array<ConsumeConfig>;
 	holiday: Array<ConsumeToggle>;
@@ -48,10 +57,15 @@ export interface ConsumeConfigs {
 	swapOhImbue: ConsumeConfig;
 	swapMhWeaponImbue: ConsumeConfig;
 	swapOhWeaponImbue: ConsumeConfig;
-	miscellaneous: Array<ConsumeToggle>;
+	// The rest, split as the generator classes them: defensive where it is only that, offensive otherwise.
+	miscOffensive: Array<ConsumeToggle>;
+	miscDefensive: Array<ConsumeToggle>;
 }
 
-type GroupRow = 'elixirs' | 'scrolls' | 'holiday' | 'groups';
+const defensiveOnly = (consumable: Consumable): boolean =>
+	consumable.potionClasses.includes(PotionClass.PotionClassDefensive) && !consumable.potionClasses.includes(PotionClass.PotionClassOffensive);
+
+type GroupRow = 'elixirs' | 'scrolls' | 'holiday' | 'food' | 'miscellaneous';
 
 // The shown stats of the consumables slot, read from the store's filters on each call; the same object
 // comes back while the slot holds the same stats, so relevance stays cached.
@@ -88,9 +102,11 @@ const buildConsumeConfigs = (player: Player<any>, db: Database): ConsumeConfigs 
 		else map.set(key, [consumable]);
 	};
 	const holiday: Array<Consumable> = [];
+	let chili: Consumable | undefined;
 	for (const consumable of all) {
 		if (consumable.groupKey) add(byGroup, consumable.groupKey, consumable);
 		else if (consumable.holiday) holiday.push(consumable);
+		else if (consumable.id === DragonbreathChili.id) chili = consumable;
 		else add(bySlot, consumableSlot(consumable), consumable);
 	}
 	const inSlot = (slot: ConsumableSlot) => bySlot.get(slot) ?? [];
@@ -106,15 +122,33 @@ const buildConsumeConfigs = (player: Player<any>, db: Database): ConsumeConfigs 
 				? 'scrolls'
 				: group.some(consumable => consumable.holiday)
 					? 'holiday'
-					: 'groups';
-	const groupInputs = (row: GroupRow) =>
-		groups.filter(group => rowOf(group) === row).map(group => makeConsumableGroupInput(group, relevance, group[0].groupName));
+					: holds(group, ConsumableType.ConsumableTypeFood)
+						? 'food'
+						: 'miscellaneous';
+	const groupsIn = (row: GroupRow) => groups.filter(group => rowOf(group) === row);
+	const groupInput = (group: Array<Consumable>) => makeConsumableGroupInput(group, relevance, group[0].groupName);
+	const groupInputs = (row: GroupRow) => groupsIn(row).map(groupInput);
+	const elixirGroups = inDisplayOrder(groupsIn('elixirs'), player.getSpecConfig().displayStats ?? []);
+	const overwritten = overwrittenTooltips(all.filter(countsWithTheElixirs));
+	const badged = (group: Array<Consumable>): ConsumeConfig => ({
+		...groupInput(group),
+		storeField: OVERWRITTEN_PICKER_FIELDS,
+		overwritten: overwritten.pick,
+	});
+	// A miscellaneous consumable whose stats count with the elixirs' carries their badge, and follows the raid buffs too.
+	const miscToggle = (consumable: Consumable): ConsumeToggle => {
+		const toggle = makeIdListInput(consumable, relevance);
+		return countsWithTheElixirs(consumable) ? { ...toggle, storeField: OVERWRITTEN_PICKER_FIELDS, ...overwritten.toggle(consumable) } : toggle;
+	};
 	const explosives = inSlot(ConsumableSlot.Explosive);
 	const fitsHandOf = (itemIn: (p: Player<any>, slot: ItemSlot) => EquippedItem | null) => (slot: ItemSlot) => (consumable: Consumable, p: Player<any>) =>
 		handTakesImbue(consumable, itemIn(p, slot)?.item);
 	const fitsWeaponIn = fitsHandOf((p, slot) => p.getEquippedItem(slot));
 	const fitsSwapWeaponIn = fitsHandOf((p, slot) => p.itemSwapSettings.getItem(slot));
 	const swapOn = (p: Player<any>) => p.itemSwapSettings.getEnableItemSwap();
+	// A hunter weaves melee swings between shots.
+	const hitsInMelee = (_: Consumable, p: Player<any>) =>
+		p.getPlayerSpec().isMeleeDpsSpec || p.getPlayerSpec().isTankSpec || p.getClass() === Class.ClassHunter;
 	// The potion already picked stays offered, so a pick outside the class can still be seen and cleared.
 	const ofPotionClass =
 		(potionClass: PotionClass, field: 'offensivePotId' | 'defensivePotId' | 'resourcePotId') => (consumable: Consumable, p: Player<any>) =>
@@ -138,10 +172,13 @@ const buildConsumeConfigs = (player: Player<any>, db: Database): ConsumeConfigs 
 		}),
 		conjured: input(ConsumableSlot.Conjured, { consumesFieldName: 'conjuredId' }),
 		flask: input(ConsumableSlot.Flask, { consumesFieldName: 'flaskId' }),
-		elixirs: groupInputs('elixirs'),
-		scrolls: groupInputs('scrolls'),
-		groups: groupInputs('groups'),
+		elixirs: elixirGroups.map(badged),
+		scrolls: groupsIn('scrolls').map(badged),
+		foodGroups: groupInputs('food'),
+		miscGroups: groupInputs('miscellaneous'),
 		food: input(ConsumableSlot.Food, { consumesFieldName: 'foodId' }),
+		// Its worth is damage, which no stat the filter shows speaks to.
+		dragonbreathChili: chili && makeIdListInput(chili, { relevant: () => true }, hitsInMelee),
 		holidayGroups: groupInputs('holiday'),
 		holiday: holiday.map(consumable => makeIdListInput(consumable, relevance)),
 		explosive: input(
@@ -194,6 +231,9 @@ const buildConsumeConfigs = (player: Player<any>, db: Database): ConsumeConfigs 
 			includeIf: fitsSwapWeaponIn(ItemSlot.ItemSlotOffHand),
 			showWhen: swapOn,
 		}),
-		miscellaneous: inSlot(ConsumableSlot.Extra).map(consumable => makeIdListInput(consumable, relevance)),
+		miscOffensive: inSlot(ConsumableSlot.Extra)
+			.filter(consumable => !defensiveOnly(consumable))
+			.map(miscToggle),
+		miscDefensive: inSlot(ConsumableSlot.Extra).filter(defensiveOnly).map(miscToggle),
 	};
 };

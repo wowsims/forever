@@ -60,23 +60,21 @@ func RegisterAllStatConsumables() {
 		4457,   // Barbecued Buzzard Wing
 		4546,   // Call of the Raptor
 		4592,   // Longjaw Mud Snapper
-		4593,   // Bristle Whisker Catfish
-		4594,   // Rockscale Cod
 		4952,   // Stormstout
 		5095,   // Rainbow Fin Albacore
 		5206,   // Bogling Root
 		5342,   // Raptor Punch
 		5472,   // Kaldorei Spider Kabob
 		5474,   // Roasted Kodo Meat
-		5476,   // Fillet of Frenzy
 		5477,   // Strider Stew
 		5479,   // Crispy Lizard Tail
 		5480,   // Lean Venison
+		5525,   // Boiled Clams
+		5526,   // Clam Chowder
 		5527,   // Goblin Deviled Clams
 		5997,   // Elixir of Minor Defense
 		6038,   // Giant Clam Scorcho
 		6290,   // Brilliant Smallfish
-		6316,   // Loch Frenzy Delight
 		6373,   // Elixir of Fire Power
 		6662,   // Elixir of Giant Growth
 		6887,   // Spotted Yellowtail
@@ -93,7 +91,6 @@ func RegisterAllStatConsumables() {
 		8424,   // Gizzard Gum
 		8949,   // Elixir of Agility
 		8951,   // Elixir of Defense
-		8957,   // Spinefin Halibut
 		9155,   // Arcane Elixir
 		9179,   // Elixir of Greater Intellect
 		9187,   // Elixir of Greater Agility
@@ -134,12 +131,12 @@ func RegisterAllStatConsumables() {
 		13927,  // Cooked Glossy Mightfish
 		13928,  // Grilled Squid
 		13929,  // Hot Smoked Bass
-		13930,  // Filet of Redgill
 		13931,  // Nightfin Soup
 		13932,  // Poached Sunscale Salmon
 		13933,  // Lobster Stew
 		13934,  // Mightfish Steak
 		13935,  // Baked Salmon
+		16766,  // Undermine Clam Chowder
 		16971,  // Clamlette Surprise
 		17048,  // Rumsey Rum
 		17197,  // Gingerbread Cookie
@@ -207,6 +204,7 @@ func RegisterAllStatConsumables() {
 		250078, // Giant Scrambled Eggs
 		250079, // Tasty Raptor Bites
 		250080, // Breakfast Omelette
+		250081, // Clam Linguine
 		250328, // Elixir of Cunning
 		250329, // Elixir of the Phalanx
 		250330, // Minor Cleric's Elixir
@@ -238,6 +236,7 @@ func RegisterAllStatConsumables() {
 		268913, // Expiring Crocolisk Steak
 		274971, // Briny Seafood Stew
 		274976, // Plain Ol' Paletusk
+		286152, // Plated Armorfish
 	} {
 		shared.NewSpellDataStatConsumable(itemID)
 	}

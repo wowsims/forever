@@ -9,34 +9,44 @@ import (
 
 func (paladin *Paladin) registerProtectionTalents() {
 	// Tier 1
-	paladin.applyToughness()
+	paladin.applyDivineIntellect()
 	paladin.applyRedoubt()
 
 	// Tier 2
 	paladin.applyPrecision()
 	// Guardian's Favor changes Blessing of Protection and Blessing of Freedom, which are not modelled.
-	paladin.applyAnticipation()
+	paladin.applySacredDuty()
 
 	// Tier 3
-	// Improved Seal of Fury attaches to the seal's shield in seal_of_fury.go
-	paladin.applyImprovedRighteousFury()
+	// Templar's Bulwark registered in registerTalentSpells
+	// Improved Hammer of Justice shortens a cooldown the sim does not model.
 	paladin.applyShieldSpecialization()
-	paladin.applySacredDuty()
+	paladin.applyToughness()
 
 	// Tier 4
 	// Swift Judgement registered in registerTalentSpells
-	paladin.applyOneHandedWeaponSpecialization()
-	// Improved Hammer of Justice shortens a cooldown the sim does not model.
+	paladin.applyImprovedRighteousFury()
+	paladin.applyAnticipation()
 
 	// Tier 5
-	// Templar's Bulwark registered in registerTalentSpells
+	// Stoicism shortens Stun and Charm effects, which the sim never suffers.
+	// Holy Shield registered in registerTalentSpells
 	paladin.applyReckoning()
 
 	// Tier 6
 	paladin.applyIronCreed()
 
 	// Tier 7
-	// Holy Shield registered in registerTalentSpells
+	paladin.applyShieldsworn()
+}
+
+// Divine Intellect - Increases your total Intellect by 2/4/6/8/10%.
+func (paladin *Paladin) applyDivineIntellect() {
+	if paladin.Talents.DivineIntellect == 0 {
+		return
+	}
+
+	spelldata.ParseStatic(&paladin.Character, spellData.DivineIntellect.Rank(paladin.Talents.DivineIntellect))
 }
 
 // Toughness - Increases your armor value from items by 2/4/6/8/10%.
@@ -49,7 +59,7 @@ func (paladin *Paladin) applyToughness() {
 }
 
 // Redoubt - Damaging melee attacks against you have a 10% chance to increase your chance to block
-// by 4/8/12/16/20%. Lasts 10 sec or 5 blocks.
+// by 6/12/18/24/30%. Lasts 10 sec or 5 blocks.
 func (paladin *Paladin) applyRedoubt() {
 	if paladin.Talents.Redoubt == 0 {
 		return
@@ -63,6 +73,7 @@ func (paladin *Paladin) applyRedoubt() {
 		ActionID:  core.ActionID{SpellID: rank.ID},
 		Duration:  rank.Duration(),
 		MaxStacks: int32(rank.ProcCharges),
+		MenuGroup: menuPaladinTank,
 	}).AttachStatBuff(
 		stats.BlockPercent, spellData.Redoubt.ValueAt(paladin.Talents.Redoubt),
 	).AttachProcTrigger(core.ProcTrigger{
@@ -79,6 +90,9 @@ func (paladin *Paladin) applyRedoubt() {
 		redoubt.SetStacks(sim, redoubt.MaxStacks)
 	})
 	trigger.Name = "Redoubt - Trigger" + paladin.Label
+	// Rolls on attacks taken in EV-0022, though the tooltip says "damaging".
+	trigger.Outcome = core.OutcomeEmpty
+	trigger.RequireDamageDealt = false
 	paladin.MakeProcTriggerAura(trigger)
 }
 
@@ -100,38 +114,13 @@ func (paladin *Paladin) applyAnticipation() {
 	spelldata.ParseStatic(&paladin.Character, spellData.Anticipation.Rank(paladin.Talents.Anticipation))
 }
 
-// Improved Seal of Fury - When Seal of Fury's shield is fully absorbed, restore 60 Mana, increased
-// by 15% per level the attacker is above you, up to 45%.
-func (paladin *Paladin) applyImprovedSealOfFury(shield *core.DamageAbsorptionAura) {
-	if !paladin.Talents.ImprovedSealOfFury {
-		return
-	}
-
-	rank := spellData.ImprovedSealOfFury.Highest()
-	mana := rank.EffectN(1).Average()
-	perLevel := rank.EffectN(2).Percent()
-	maxLevels := rank.EffectN(3).Average()
-	restore := spellData.ImprovedSealOfFuryTriggered.Highest()
-	manaMetrics := paladin.NewManaMetrics(core.ActionID{SpellID: restore.ID})
-	manaMetrics.NoThreat = restore.GeneratesNoThreat()
-
-	shield.AttachOnDamageAbsorbed(func(sim *core.Simulation, aura *core.DamageAbsorptionAura, _ *core.SpellResult, _ float64) {
-		if aura.ShieldStrength > 0 {
-			return
-		}
-		levels := min(maxLevels, max(0, float64(paladin.CurrentTarget.Level-paladin.Level)))
-		paladin.AddMana(sim, mana*(1+perLevel*levels), manaMetrics)
-	})
-}
-
-// Improved Righteous Fury - While Righteous Fury is active, all damage taken is reduced by 2/4/6%.
+// Improved Righteous Fury - While Righteous Fury is active, all damage taken is reduced by 3/6/9%.
 func (paladin *Paladin) applyImprovedRighteousFury() {
 	if paladin.Talents.ImprovedRighteousFury == 0 {
 		return
 	}
 
-	// The game files state this as a negative percentage per rank: -2 / -4 / -6, so MultiplierAt
-	// gives 0.98 / 0.96 / 0.94 and the minus is never written here.
+	// The game files state this as a negative percentage per rank, so the minus is never written here.
 	multiplier := spellData.ImprovedRighteousFury.
 		Effect(dbcenums.A_ADD_FLAT_MODIFIER, int32(dbcenums.SPELLMOD_EFFECT2)).
 		MultiplierAt(paladin.Talents.ImprovedRighteousFury)
@@ -143,8 +132,8 @@ func (paladin *Paladin) applyImprovedRighteousFury() {
 	})
 }
 
-// Shield Specialization - Increases the amount of damage absorbed by your shield by 10/20/30%, and
-// gives your blocks a 33/66/100% chance to restore 4% of your maximum Mana. May only occur once
+// Shield Specialization - Increases the amount of damage absorbed by your shield by 15/30%, and
+// gives your blocks a 50/100% chance to restore 4% of your maximum Mana. May only occur once
 // every 3 sec.
 func (paladin *Paladin) applyShieldSpecialization() {
 	if paladin.Talents.ShieldSpecialization == 0 {
@@ -155,44 +144,53 @@ func (paladin *Paladin) applyShieldSpecialization() {
 
 	rank := spellData.ShieldSpecializationTriggered.Highest()
 	manaShare := rank.EffectN(1).Percent()
-	manaMetrics := paladin.NewManaMetrics(core.ActionID{SpellID: rank.ID})
-	manaMetrics.NoThreat = rank.GeneratesNoThreat()
-
-	trigger := spelldata.ProcTrigger(&paladin.Character, spellData.ShieldSpecialization.Rank(paladin.Talents.ShieldSpecialization), func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-		paladin.AddMana(sim, paladin.MaxMana()*manaShare, manaMetrics)
-	})
+	restoreMana := func(tag int32) core.ProcHandler {
+		metrics := paladin.NewManaMetrics(core.ActionID{SpellID: rank.ID, Tag: tag})
+		metrics.NoThreat = rank.GeneratesNoThreat()
+		return func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
+			paladin.AddMana(sim, paladin.MaxMana()*manaShare, metrics)
+		}
+	}
+	trigger := spelldata.ProcTrigger(&paladin.Character, spellData.ShieldSpecialization.Rank(paladin.Talents.ShieldSpecialization), restoreMana(0))
 	trigger.Name = "Shield Specialization" + paladin.Label
 	trigger.Outcome = core.OutcomeBlock
 	// The tooltip's "your blocks" counts a block that stops the whole hit.
 	trigger.RequireDamageDealt = false
 	trigger.TriggerImmediately = true
-	paladin.MakeProcTriggerAura(trigger)
+	paladin.MakeProcTriggerAura(trigger).MenuGroup = menuPaladinTank
+
+	// The mana a Shieldsworn Holy Strike restores reports apart, tagged with the talent.
+	if paladin.Talents.Shieldsworn {
+		paladin.MakeProcTriggerAura(core.ProcTrigger{
+			Name:               "Shield Specialization - Shieldsworn" + paladin.Label,
+			Callback:           core.CallbackOnSpellHitDealt,
+			ClassSpellMask:     SpellMaskHolyStrike,
+			Outcome:            core.OutcomeLanded,
+			ProcChance:         trigger.ProcChance,
+			ExtraCondition:     paladin.strikesWithShield,
+			TriggerImmediately: true,
+			Handler:            restoreMana(shieldswornTag()),
+		})
+	}
 }
 
-// Sacred Duty - Increases your total Stamina by 2/4% and reduces the cooldown of your Divine
-// Shield, Divine Protection, and Templar's Bulwark spells by 30/60 sec.
+// Sacred Duty - Reduces the cooldown of your Divine Shield, Divine Protection, and Templar's Bulwark
+// spells by 30/60 sec, and reduces the duration of Forbearance by 5/10 sec.
 func (paladin *Paladin) applySacredDuty() {
 	if paladin.Talents.SacredDuty == 0 {
 		return
 	}
 
-	spelldata.ParseStatic(&paladin.Character, spellData.SacredDuty.Rank(paladin.Talents.SacredDuty))
-}
-
-// One-Handed Weapon Specialization - Increases the damage you deal with one-handed melee weapons
-// by 3/7/10%.
-func (paladin *Paladin) applyOneHandedWeaponSpecialization() {
-	if paladin.Talents.OneHandedWeaponSpecialization == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&paladin.Character,
-		spellData.OneHandedWeaponSpecialization.Rank(paladin.Talents.OneHandedWeaponSpecialization))
+	rank := spellData.SacredDuty.Rank(paladin.Talents.SacredDuty)
+	// Forbearance is an aura built by hand, which no spell modifier reaches, so it reads the
+	// duration cut as Initialize registers it.
+	paladin.forbearanceReduction -= rank.Effect(dbcenums.A_ADD_FLAT_MODIFIER, int32(dbcenums.SPELLMOD_DURATION)).TimeValue()
+	spelldata.ParseStatic(&paladin.Character, rank, spelldata.Effects(2))
 }
 
 // Reckoning - Gives you a 8/16/24/32/40% chance after Blocking and a 20/40/60/80/100% chance after
 // receiving a non-periodic critical strike to gain an extra attack. Stores up to 4 extra attacks, which
-// the next main-hand swing spends. Cannot occur from Blocks more than once every 1.5 sec.
+// the next main-hand swing uses. Cannot occur from Blocks more than once every 1.5 sec.
 func (paladin *Paladin) applyReckoning() {
 	if paladin.Talents.Reckoning == 0 {
 		return
@@ -204,6 +202,7 @@ func (paladin *Paladin) applyReckoning() {
 	critChance := blockChance * 2.5
 
 	stored := paladin.RegisterAura(spelldata.AuraConfig(rank, spelldata.Label("Reckoning"+paladin.Label)))
+	stored.MenuGroup = menuPaladinTank
 	gain := func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 		stored.Activate(sim)
 		stored.AddStack(sim)
@@ -225,20 +224,23 @@ func (paladin *Paladin) applyReckoning() {
 		Handler:    gain,
 	})
 
-	// The next main-hand swing spends every stored charge as a copy of itself, tagged with
-	// Reckoning, at the same target. The copies spend none.
+	// Charge use in EV-0136.
 	var extraAttack *core.Spell
 	paladin.MakeProcTriggerAura(core.ProcTrigger{
 		Name:               "Reckoning - Swing" + paladin.Label,
 		Callback:           core.CallbackOnSpellHitDealt,
 		ProcMask:           core.ProcMaskMeleeMHAuto,
+		HearsCountedSwings: true,
 		TriggerImmediately: true,
 		ExtraCondition: func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 			return extraAttack != nil && spell != extraAttack && stored.IsActive()
 		},
-		Handler: func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
+		Handler: func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
 			count := stored.GetStacks()
 			stored.Deactivate(sim)
+			if spell.Flags.Matches(core.SpellFlagCountsAsSwing) {
+				return
+			}
 			target := result.Target
 			sim.RunAfterCurrentEvent(func(sim *core.Simulation) {
 				mainHand := paladin.AutoAttacks.MHAuto()
@@ -259,8 +261,10 @@ func (paladin *Paladin) applyReckoning() {
 	})
 }
 
-// Iron Creed - Increases the threat generated by your Holy Strike ability by 5/10/15/20/25%. While
-// Righteous Fury is active, Holy Strike also reduces your damage taken by 2/4/6/8/10% for 6 sec.
+// Iron Creed - Increases the threat generated by your Holy Strike ability by 10/20/30%. While
+// Righteous Fury is active, Holy Strike also reduces your damage taken by 2/4/6% for 6 sec.
+//
+// The reduction's own spell requires no aura, so it lasts its 6 sec after Righteous Fury drops.
 func (paladin *Paladin) applyIronCreed() {
 	if paladin.Talents.IronCreed == 0 {
 		return
@@ -269,22 +273,77 @@ func (paladin *Paladin) applyIronCreed() {
 	spelldata.ParseStatic(&paladin.Character, spellData.IronCreed.Rank(paladin.Talents.IronCreed), spelldata.Effects(1))
 
 	rank := spellData.IronCreedTriggered.Highest()
-	reduction := spellData.IronCreed.Effect(dbcenums.A_PROC_TRIGGER_SPELL_WITH_VALUE, 0).FractionAt(paladin.Talents.IronCreed)
+	// The game files state the reduction as -2 / -4 / -6, so MultiplierAt gives 0.98 / 0.96 / 0.94.
+	multiplier := spellData.IronCreed.Effect(dbcenums.A_PROC_TRIGGER_SPELL_WITH_VALUE, 0).MultiplierAt(paladin.Talents.IronCreed)
 
 	ironCreed := paladin.RegisterAura(core.Aura{
-		Label:    "Iron Creed" + paladin.Label,
-		ActionID: core.ActionID{SpellID: rank.ID},
-		Duration: rank.Duration(),
-	}).AttachMultiplicativePseudoStatBuff(&paladin.PseudoStats.DamageTakenMultiplier, 1-reduction)
+		Label:     "Iron Creed" + paladin.Label,
+		ActionID:  core.ActionID{SpellID: rank.ID},
+		Duration:  rank.Duration(),
+		MenuGroup: menuPaladinTank,
+	}).AttachMultiplicativePseudoStatBuff(&paladin.PseudoStats.DamageTakenMultiplier, multiplier)
 
-	// The row hears any melee special and names its ability only in the tooltip.
+	// The talent hears any melee special and names its ability only in the tooltip.
+	// Avoided strikes in EV-0057.
 	trigger := spelldata.ProcTrigger(&paladin.Character, spellData.IronCreed.Rank(paladin.Talents.IronCreed), func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 		ironCreed.Activate(sim)
 	})
 	trigger.Name = "Iron Creed - Trigger" + paladin.Label
 	trigger.ClassSpellMask = SpellMaskHolyStrike
+	trigger.Outcome = core.OutcomeEmpty
+	trigger.RequireDamageDealt = false
 	trigger.ExtraCondition = func(_ *core.Simulation, _ *core.Spell, _ *core.SpellResult) bool {
 		return paladin.RighteousFuryAura.IsActive()
 	}
 	paladin.MakeProcTriggerAura(trigger)
+}
+
+// Shieldsworn - Reduces the cooldown of your Holy Strike ability by 4 sec. Additionally, Holy Strike
+// now strikes with your shield, triggering your active Holy Shield and Shield Specialization talents
+// without consuming their charges or triggering their cooldowns, and allowing you to Block spells
+// for 6 sec.
+//
+// The spell block comes with every Holy Strike made with a shield, an avoided one too (EV-0022). It is the
+// triggered spell's A_ALLOW_BLOCKING_SPELLS, which the parser has no kind for. Blocked spells in EV-0228.
+func (paladin *Paladin) applyShieldsworn() {
+	if !paladin.Talents.Shieldsworn {
+		return
+	}
+
+	spelldata.ParseStatic(&paladin.Character, spellData.Shieldsworn.Rank(1))
+
+	spellBlock := paladin.RegisterAura(spelldata.AuraConfig(spellData.ShieldswornTriggered.Highest()))
+	spellBlock.MenuGroup = menuPaladinTank
+	spellBlock.ApplyOnGain(func(_ *core.Aura, _ *core.Simulation) {
+		paladin.PseudoStats.CanBlockSpells = true
+	})
+	spellBlock.ApplyOnExpire(func(_ *core.Aura, _ *core.Simulation) {
+		paladin.PseudoStats.CanBlockSpells = false
+	})
+
+	paladin.MakeProcTriggerAura(core.ProcTrigger{
+		Name:               "Shieldsworn - Trigger" + paladin.Label,
+		Callback:           core.CallbackOnSpellHitDealt,
+		ClassSpellMask:     SpellMaskHolyStrike,
+		ExtraCondition:     paladin.strikesWithShield,
+		TriggerImmediately: true,
+		Handler: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
+			spellBlock.Activate(sim)
+		},
+	})
+}
+
+// Whether a Shieldsworn Holy Strike strikes with a shield, which is what lets it trigger anything.
+func (paladin *Paladin) strikesWithShield(_ *core.Simulation, _ *core.Spell, _ *core.SpellResult) bool {
+	return paladin.PseudoStats.CanBlock
+}
+
+// The Holy Shield hit a Shieldsworn Holy Strike casts, which ShieldswornTriggered holds beside the
+// spell block 1328551.
+const shieldswornStrikeID int32 = 456544
+
+// The tag on the Shield Specialization mana a Shieldsworn Holy Strike causes, which the results name
+// apart from a block's.
+func shieldswornTag() int32 {
+	return spellData.Shieldsworn.Rank(1).ID
 }

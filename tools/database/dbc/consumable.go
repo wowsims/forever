@@ -3,8 +3,10 @@ package dbc
 import (
 	"slices"
 
+	"github.com/wowsims/forever/sim/common/shared"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
@@ -69,8 +71,8 @@ func (t TemporaryEnchant) ToProto() *proto.SimEnchant {
 	return simEnchant
 }
 
-func (c *Consumable) ToMap() map[string]interface{} {
-	return map[string]interface{}{
+func (c *Consumable) ToMap() map[string]any {
+	return map[string]any{
 		"Id":                 c.Id,
 		"Name":               c.Name,
 		"ItemLevel":          c.ItemLevel,
@@ -270,16 +272,35 @@ func (consumable *Consumable) GetStatModifiers() *stats.Stats {
 		effect := GetItemEffect(effectID)
 		if effect.ID != 0 {
 			if spellEffects, ok := dbcInstance.SpellEffects[effect.SpellID]; ok {
+				// A seated Drink or Food restores only while the user sits, so it lists only the buffs it
+				// triggers.
+				seated := spelldata.Find(int32(effect.SpellID)).WhileSeated()
 				for _, spellEffect := range spellEffects {
-					if stat, ok := spellEffect.ParseStatEffect(spellEffect.Coefficient != 0, 0); ok {
-						stats.AddInplace(&stat)
+					if !seated || spellEffect.EffectAura == dbcenums.A_PERIODIC_TRIGGER_SPELL {
+						if stat, ok := spellEffect.ParseStatEffect(spellEffect.Coefficient != 0, 0); ok {
+							stats.AddInplace(&stat)
+						}
 					}
+					if spellEffect.EffectTriggerSpell == 0 ||
+						!shared.LandsOnTheUser(spelldata.Find(int32(spellEffect.SpellID)).EffectAtIndex(uint8(spellEffect.EffectIndex))) {
+						continue
+					}
+					switch {
 					// A periodic trigger with a value hands its amount to every effect of the spell it
 					// triggers: Nutritious Food 1248401 states Well Fed 1248422's Strength that way.
-					if spellEffect.EffectAura == dbcenums.A_PERIODIC_TRIGGER_SPELL_WITH_VALUE {
+					case spellEffect.EffectAura == dbcenums.A_PERIODIC_TRIGGER_SPELL_WITH_VALUE:
 						for _, triggered := range dbcInstance.SpellEffects[spellEffect.EffectTriggerSpell] {
 							triggered.EffectBasePoints = spellEffect.EffectBasePoints
 							if stat, ok := triggered.ParseStatEffect(false, 0); ok {
+								stats.AddInplace(&stat)
+							}
+						}
+					// A trigger keeps the triggered spell's own amounts. The eating and drinking it
+					// triggers last only while seated, so they list nothing. A periodic trigger without a
+					// value every 10 s is ParseStatEffect's own.
+					case spellEffect.EffectType == dbcenums.E_TRIGGER_SPELL && !spelldata.Find(int32(spellEffect.EffectTriggerSpell)).WhileSeated():
+						for _, triggered := range dbcInstance.SpellEffects[spellEffect.EffectTriggerSpell] {
+							if stat, ok := triggered.ParseStatEffect(triggered.Coefficient != 0, 0); ok {
 								stats.AddInplace(&stat)
 							}
 						}

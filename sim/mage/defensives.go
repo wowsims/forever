@@ -7,24 +7,35 @@ import (
 
 var counterspellRank = spellData.Counterspell.Highest()
 
+// Rank 4 is the last rank the trainer teaches; rank 5 comes from the Tome of Frost Ward V book.
+var frostWardTrainerRank = spellData.FrostWard.ByID(10177)
+var frostWardBookRank = spellData.FrostWard.ByID(28609)
+
 func (mage *Mage) registerDefensiveSpells() {
-	// Only the highest rank is registered: the mage casts the rank configured here, not every rank
-	// spellData.FireWard lists.
-	mage.registerWardSpell(spellData.FireWard.Highest(), nil)
-	// Only the highest rank is registered: the mage casts the rank configured here, not every rank
-	// spellData.FrostWard lists.
-	mage.registerWardSpell(spellData.FrostWard.Highest(), nil)
-	// Only the highest rank is registered: the mage casts the rank configured here, not every rank
-	// spellData.ManaShield lists.
+	// Only the highest rank is registered.
+	mage.registerWardSpell(spellData.FireWard.Highest(), nil, nil)
+	mage.registerFrostWardSpell(frostWardTrainerRank)
+	mage.registerFrostWardSpell(frostWardBookRank)
+	// Only the highest rank is registered.
 	mage.registerManaShieldSpell(spellData.ManaShield.Len(), spellData.ManaShield.Highest())
 	mage.registerCounterspellSpell()
 }
 
-// An absorb shield on the row's effect 1, which takes only the school its misc names. Fire Ward and
-// Frost Ward ("Absorbs $s1 Fire damage. Lasts 30 sec.") share a category cooldown; their effect 2 is
-// the reflect Frost Warding and Improved Fire Ward give a chance to, which needs an enemy casting at
-// the mage, so it is not modelled.
-func (mage *Mage) registerWardSpell(rank *spelldata.Spell, onAbsorbed core.OnDamageAbsorbedCallback) *core.DamageAbsorptionAura {
+// "Absorbs ${$s1+($SPFR*0.1)*($11189s3/100+1)} Frost damage". The spell power share is the
+// tooltip's, since the game files state no coefficient, and Frost Warding's effect 3 raises the whole absorb.
+func (mage *Mage) registerFrostWardSpell(rank *spelldata.Spell) {
+	warding := 1 + spellData.FrostWarding.EffectAt(3).FractionAt(mage.Talents.FrostWarding)
+	base := rank.EffectN(1).Average()
+
+	mage.registerWardSpell(rank, func() float64 {
+		return warding * (base + 0.1*mage.frostSpellPower())
+	}, nil)
+}
+
+// An absorb shield on the spell's effect 1, which takes only the school its misc names. The wards'
+// effect 2 is the reflect or negate Improved Fire Ward and Frost Warding give a chance to, which needs
+// an enemy casting at the mage, so it is not modelled.
+func (mage *Mage) registerWardSpell(rank *spelldata.Spell, absorbAt func() float64, onAbsorbed core.OnDamageAbsorbedCallback) *core.DamageAbsorptionAura {
 	absorbEffect := rank.EffectN(1)
 	school := core.SpellSchool(absorbEffect.Misc)
 	strength := absorbEffect.Average()
@@ -44,6 +55,9 @@ func (mage *Mage) registerWardSpell(rank *spelldata.Spell, onAbsorbed core.OnDam
 	config.RelatedSelfBuff = shield.Aura
 
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
+		if absorbAt != nil {
+			strength = absorbAt()
+		}
 		shield.Activate(sim)
 	}
 
@@ -52,14 +66,13 @@ func (mage *Mage) registerWardSpell(rank *spelldata.Spell, onAbsorbed core.OnDam
 }
 
 // Mana Shield: "Absorbs $s1 physical damage, at the cost of 2 mana per damage absorbed. Lasts 1 min."
-// The school is effect 1's misc (1, physical) and the mana per point its amplitude. Arcane Shielding
-// lowers the mana per point (its effect 1). The shield breaks once the mana runs out; the hit that
+// The mana per point is effect 1's amplitude. The shield breaks once the mana runs out; the hit that
 // empties it is still absorbed whole.
 func (mage *Mage) registerManaShieldSpell(_ int32, rank *spelldata.Spell) {
 	manaPerPoint := float64(rank.EffectN(1).Amplitude) * (1 + spellData.ArcaneShielding.EffectAt(1).FractionAt(mage.Talents.ArcaneShielding))
 	manaMetrics := mage.NewManaMetrics(core.ActionID{SpellID: rank.ID})
 
-	mage.registerWardSpell(rank,
+	mage.registerWardSpell(rank, nil,
 		func(sim *core.Simulation, shield *core.DamageAbsorptionAura, _ *core.SpellResult, absorbed float64) {
 			cost := absorbed * manaPerPoint
 			if cost >= mage.CurrentMana() {
@@ -71,12 +84,14 @@ func (mage *Mage) registerManaShieldSpell(_ int32, rank *spelldata.Spell) {
 		})
 }
 
-// Counterspell interrupts the target's cast and locks it out of that school for 10 sec. The sim has
-// no enemy cast to stop, so the spell only takes its mana, global cooldown and cooldown.
+// The sim has no enemy cast to stop, so the spell takes its mana, global cooldown and cooldown and
+// rolls to hit; a landing is what a listener for landed harmful spells hears.
 func (mage *Mage) registerCounterspellSpell() {
-	config := spelldata.SpellConfig(&mage.Unit, counterspellRank, spelldata.Flags(core.SpellFlagAPL))
+	config := spelldata.SpellConfig(&mage.Unit, counterspellRank, spelldata.Magic(core.ProcMaskEmpty))
 
-	config.ApplyEffects = func(_ *core.Simulation, _ *core.Unit, _ *core.Spell) {}
+	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		spell.CalcAndDealOutcome(sim, target, spell.OutcomeMagicHit)
+	}
 
 	mage.RegisterSpell(config)
 }

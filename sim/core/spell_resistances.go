@@ -22,63 +22,104 @@ func (spell *Spell) ResistanceMultiplier(sim *Simulation, isPeriodic bool, attac
 	}
 
 	if spell.SpellSchool.Matches(SpellSchoolPhysical) {
-		// All physical dots (Bleeds) ignore armor.
-		if isPeriodic && !spell.Flags.Matches(SpellFlagApplyArmorReduction) {
-			return 1, OutcomeEmpty
+		// Periodic physical damage ignores armor unless flagged to meet all of it or a tenth of it.
+		switch {
+		case !isPeriodic || spell.Flags.Matches(SpellFlagApplyArmorReduction):
+			return attackTable.GetArmorDamageModifier(spell), OutcomeEmpty
+		case spell.Flags.Matches(SpellFlagTenthResistance):
+			return attackTable.armorDamageModifier(0.1), OutcomeEmpty
 		}
-
-		// Physical resistance (armor).
-		return attackTable.GetArmorDamageModifier(spell), OutcomeEmpty
+		return 1, OutcomeEmpty
 	}
 
-	// Magical resistance. A binary spell's hit roll already took its full resist, and the damage of
-	// one that lands rolls a partial resist like any other.
+	// Magical resistance.
 	if spell.Flags.Matches(SpellFlagNoPartialResist) {
 		return 1, OutcomeEmpty
 	}
 
 	averageResist := attackTable.Defender.averageResist(spell, attackTable.Attacker, isPeriodic)
-	if averageResist == 0 {
+	// A binary spell that lands takes no partial resist but still rolls its Spell Piercing bonus, unless
+	// the spell is flagged SpellFlagNoPartialResist (EV-0142).
+	if averageResist == 0 || averageResist > 0 && spell.Flags.Matches(SpellFlagBinary) {
 		return 1, OutcomeEmpty
 	}
 
-	tenths := rollResistTenths(sim, math.Abs(averageResist))
+	chances := resistTenthsChances(math.Abs(averageResist))
+
+	// An expected-damage call takes the roll's mean and draws nothing.
+	if spell.expecting {
+		share := 0.0
+		for tenths, chance := range chances {
+			share += chance * resistedShare(tenths)
+		}
+		return 1 - math.Copysign(share, averageResist), OutcomeEmpty
+	}
+
+	tenths := rollResistTenths(sim, chances)
 	if tenths == 0 {
 		return 1, OutcomeEmpty
 	}
+	share := resistedShare(tenths)
 	if averageResist < 0 {
-		return 1 + 0.1*float64(tenths), OutcomeEmpty
+		return 1 + share, partialResistOutcome(-share)
 	}
-	return 1 - 0.1*float64(tenths), partialResistOutcome(tenths)
+	return 1 - share, partialResistOutcome(share)
+}
+
+// Partial resist cap in EV-0142.
+func resistedShare(tenths int) float64 {
+	return min(0.1*float64(tenths), 0.75)
 }
 
 func (at *AttackTable) GetBinaryHitChance(spell *Spell) float64 {
 	return at.Defender.binaryHitChance(spell, at.Attacker)
 }
 
-// The average share of a spell's damage the target resists, R / (R + 9L) for the caster's level L,
-// with the caster's Spell Piercing taken off R. Piercing beyond the resistance makes the share negative,
-// and the roll pays it out as bonus damage. The target's own resistance stops at 0, so a debuff that
-// lowers it below 0 adds nothing. A target above the caster's level resists no more for its level.
+// The average share of a spell's damage the target resists, R / (R + 8L + 19) for the caster's level L,
+// with the caster's Spell Piercing taken off R unless the spell is flagged SpellFlagNoSpellPiercing.
+// Piercing beyond the resistance makes the share negative, and the roll pays it out as bonus damage
+// (EV-0142). The target's own resistance stops at 0, so a debuff that lowers it below 0 adds nothing. A
+// target above the caster's level resists no more for its level.
 func (unit *Unit) averageResist(spell *Spell, attacker *Unit, isPeriodic bool) float64 {
-	if spell.SchoolIndex <= stats.SchoolIndexPhysical {
+	// Holy has no resistance, so a spell with Holy among its schools meets none and takes no piercing.
+	if spell.SchoolIndex <= stats.SchoolIndexPhysical || spell.SpellSchool.Matches(SpellSchoolHoly) {
 		return 0
 	}
 
-	resistance := 0.0
-	if stat, ok := spell.SpellSchool.ResistanceStat(); ok {
-		piercing := attacker.stats[stats.SpellPiercing] + attacker.PseudoStats.SchoolSpellPiercing[spell.SchoolIndex]
-		resistance = max(0, unit.GetStat(stat)) - piercing
+	// A spell of several schools meets the lowest resistance among them, each school's after its own
+	// piercing.
+	// TODO: In-game testing required: the lowest resistance against a mob that resists one school of a
+	// Frostfire Bolt more than the other; the logs so far only show mobs with no resistance.
+	resistance := math.Inf(1)
+	for _, school := range singleSchools {
+		if !spell.SpellSchool.Matches(school) {
+			continue
+		}
+		stat, _ := school.ResistanceStat()
+		schoolResistance := max(0, unit.GetStat(stat))
+		if !spell.Flags.Matches(SpellFlagNoSpellPiercing) {
+			schoolResistance -= attacker.stats[stats.SpellPiercing] + attacker.PseudoStats.SchoolSpellPiercing[school.SchoolIndex()]
+		}
+		resistance = min(resistance, schoolResistance)
 	}
-	// TODO: 9L is a fit to the Spell Piercing logs at levels 20 to 30 (#76). Some ExpectedStat creature
-	// curves fit them as well and part from 9L above 30 (K at 60: 478 to 823 against 540); a log at
-	// level 40 to 60 decides.
-	resistanceConstant := 9 * float64(attacker.Level)
+	// TODO: 8L + 19 is a fit to the logs (EV-0091). ExpectedStat's ArmorConstant × 0.088 fits them nearly
+	// as well; a level 60 log tells the two apart only with a large sample of direct hits.
+	resistanceConstant := 8*float64(attacker.Level) + 19
 	averageResist := resistance / (math.Abs(resistance) + resistanceConstant)
 
-	// A DoT's tick, a hybrid's included, rolls its partial resist against a tenth of the resistance.
-	if isPeriodic && !spell.Flags.Matches(SpellFlagChanneled|SpellFlagFullResistanceTicks) {
-		averageResist /= 10
+	// TODO: In-game testing required: whether a resistance share under 1% resists anything. A level 60
+	// player with 5 resistance (0.99%) against one with 6 (1.19%), each taking a level 60 mob's plain
+	// spell, settles it; the sim keeps the share.
+	if averageResist < 0 && averageResist > -0.01 {
+		averageResist = 0
+	}
+
+	// Tick resistance in EV-0092, EV-0142.
+	// TODO: In-game testing required: whether piercing still lowers a positive resistance on a tick at a
+	// tenth; the sim lets it.
+	if isPeriodic && !spell.Flags.Matches(SpellFlagFullResistanceTicks) ||
+		spell.Flags.Matches(SpellFlagTenthResistance) {
+		averageResist = max(0, averageResist) / 10
 	}
 
 	return averageResist
@@ -89,35 +130,28 @@ func (unit *Unit) binaryHitChance(spell *Spell, attacker *Unit) float64 {
 	return 1 - max(0, unit.averageResist(spell, attacker, false))
 }
 
-// The partial resist roll, in tenths of the damage, around the average share a. Up to a = 10% it gives
-// 0, 1 or 2 tenths at 1 - 7.5a, 5a and 2.5a; from 90% the same mirrored from 10 tenths; in between each
-// 10% step x within 20% of a at 0.5 - 2.5|x - a|.
-func rollResistTenths(sim *Simulation, a float64) int {
-	roll := sim.RandomFloat("Partial Resist")
-	if a <= 0.1 {
-		switch {
-		case roll < 1-7.5*a:
-			return 0
-		case roll < 1-2.5*a:
-			return 1
-		default:
-			return 2
+// The chance of each step of the partial resist roll, in tenths of the damage, around the average
+// share a. Up to a = 10% it gives 0, 1 or 2 tenths at 1 - 7.5a, 5a and 2.5a; from 90% the same mirrored
+// from 10 tenths; in between each 10% step x within 20% of a at 0.5 - 2.5|x - a|.
+func resistTenthsChances(a float64) (chances [11]float64) {
+	switch {
+	case a <= 0.1:
+		chances[0], chances[1], chances[2] = 1-7.5*a, 5*a, 2.5*a
+	case a >= 0.9:
+		chances[10], chances[9], chances[8] = 1-7.5*(1-a), 5*(1-a), 2.5*(1-a)
+	default:
+		for tenths := range chances {
+			chances[tenths] = max(0, 0.5-2.5*math.Abs(float64(tenths)/10-a))
 		}
 	}
-	if a >= 0.9 {
-		switch {
-		case roll < 1-7.5*(1-a):
-			return 10
-		case roll < 1-2.5*(1-a):
-			return 9
-		default:
-			return 8
-		}
-	}
+	return chances
+}
 
+// One draw of the roll, taking the steps from 0 up.
+func rollResistTenths(sim *Simulation, chances [11]float64) int {
+	roll := sim.RandomFloat("Partial Resist")
 	cumulative, last := 0.0, 0
-	for tenths := 0; tenths <= 10; tenths++ {
-		chance := 0.5 - 2.5*math.Abs(float64(tenths)/10-a)
+	for tenths, chance := range chances {
 		if chance <= 0 {
 			continue
 		}
@@ -131,6 +165,12 @@ func rollResistTenths(sim *Simulation, a float64) int {
 }
 
 func (at *AttackTable) GetArmorDamageModifier(spell *Spell) float64 {
+	return at.armorDamageModifier(1)
+}
+
+// The share of a hit left after armorShare of the defender's armor, taken of what the attacker's ignore
+// factor and armor penetration leave.
+func (at *AttackTable) armorDamageModifier(armorShare float64) float64 {
 	if at.IgnoreArmor {
 		return 1.0
 	}
@@ -140,7 +180,7 @@ func (at *AttackTable) GetArmorDamageModifier(spell *Spell) float64 {
 	armorConstant := 400 + 85*float64(at.Attacker.Level)
 	defenderArmor := at.Defender.Armor() - (at.Defender.Armor() * ignoreArmorFactor)
 	// TODO: Forever possibly has different rules as there is Armor Piercing Flat and % values
-	defenderArmor = max(defenderArmor-at.Attacker.stats[stats.ArmorPenetration], 0)
+	defenderArmor = max(defenderArmor-at.Attacker.stats[stats.ArmorPenetration], 0) * armorShare
 	// Damage reduction from armor is capped at 75%.
 	return max(1-defenderArmor/(defenderArmor+armorConstant), 0.25)
 }

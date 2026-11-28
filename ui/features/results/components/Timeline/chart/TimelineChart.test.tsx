@@ -19,6 +19,8 @@ interface FakeChart {
 const charts = fakeCharts as Array<FakeChart>;
 
 vi.mock('chart.js', async () => (await import('@testing/chart-js-mock')).chartJsMock);
+// The chart draws on first render, without waiting on the lazy load the page does.
+vi.mock('../../../../../shared/lazy_charts', () => import('react-chartjs-2'));
 
 const dataset = (seriesId: string, label: string): TimelineDataset =>
 	({
@@ -99,8 +101,8 @@ describe('TimelineChart', () => {
 		expect(charts[0].destroyed).toBe(true);
 	});
 
-	// StrictMode replays the effect over the same options object the first chart was built from —
-	// the same path a second result takes, and chart.js keeps a reference to what it is handed.
+	// StrictMode replays the effect over the same options object the first chart was built from, and
+	// chart.js keeps a reference to what it is handed.
 	it('leaves exactly one live chart under StrictMode', () => {
 		render(
 			<StrictMode>

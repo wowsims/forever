@@ -2,10 +2,7 @@ package database
 
 // The proc shapes docs/spell_data/procs.md names, read off the game files database the way the store's rows
 // are. Which shape a spell has is a reading of its tooltip, and a reading is what silently changes
-// when a matcher is widened: Flurry states "$m1%" for its attack speed and Unbridled Wrath states
-// "$m1% chance" for its rage, and only the second is a roll.
-//
-// Skips when tools/database/wowsims.db is absent, which is why CI is unaffected.
+// when a matcher is widened.
 
 import (
 	"fmt"
@@ -65,7 +62,7 @@ func TestProcShapeOfNamedSpells(t *testing.T) {
 		{12322, "Unbridled Wrath", procChanceEffectN, 1, `"$m1% chance to generate Rage" is effect 1's ladder`,
 			0, `"when you deal melee damage with a weapon" is the mask's own shape`},
 		{12298, "Shield Specialization", procChanceEffectN, 2, `"$m2% chance to generate Rage", past the "$s1%" block value`,
-			core.ProcHintOutcomeTaken, `"when you Block" is an outcome no ProcTypeMask has a bit for`},
+			core.ProcHintBlocked, `"when you Block" names the block, which the decoder gives the listener as its outcome`},
 		{12319, "Flurry", procChanceAlways, 0, `"$m1%" is the attack speed, and a crit is the condition`,
 			0, `"after dealing a melee critical strike" is the crit the caller reads off the result, since the same listener has to see the white hits that spend a charge`},
 		{12834, "Deep Wounds", procChanceAlways, 0, `"$m1%" is the share of weapon damage, and a crit is the condition`,
@@ -77,7 +74,9 @@ func TestProcShapeOfNamedSpells(t *testing.T) {
 		{1308935, "Striking", procChanceColumn, 0, "no tooltip at all, so the column is all there is",
 			0, "no tooltip to read a hint off"},
 		{23548, "Battlegear of Wrath, the parry grant", procChanceColumn, 0, `the tooltip's "$h%" is the ProcChance column`,
-			core.ProcHintOutcomeTaken, `"after a block" is an outcome no ProcTypeMask has a bit for`},
+			core.ProcHintBlocked, `"after a block" names the block, which the decoder gives the listener as its outcome`},
+		{9784, "Iron Shield Spike, an enchant's equip aura", procChanceAlways, 0, "the row ships no tooltip, and the 100 in the column is the game files' no-roll",
+			core.ProcHintBlocked, `the grant reads "every time you block with it"`},
 		{23547, "Battlegear of Wrath, the parry buff", procChanceAlways, 0, "the 100 in the column is the game files' no-roll",
 			0, "the row ships no tooltip, so the parry it is spent on stays the caller's"},
 		{29626, "Shadowbolt Volley", procChancePPM, 0, `a column of 100 next to "Chance to strike" is a rate the game files keep elsewhere`,

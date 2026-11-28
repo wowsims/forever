@@ -2,8 +2,7 @@ package database
 
 // Resolves tools/database/buffmanifest against the spell store's captured game files
 // rows and renders sim/core/buffs/buffs_auto_gen.go and
-// sim/core/buffs/debuffs_auto_gen.go from the result, in the same pass that
-// renders the store.
+// sim/core/buffs/debuffs_auto_gen.go from the result.
 //
 // The manifest names the spell each proto field reads, and the generated file
 // states it as a buffs.Meta: which of its effects are which stats, what they are
@@ -15,6 +14,7 @@ package database
 
 import (
 	"bytes"
+	"cmp"
 	"errors"
 	"fmt"
 	"go/format"
@@ -48,8 +48,7 @@ type ResolvedBuff struct {
 	Kind buffmanifest.BuffKind
 
 	// Name is the game files' name for the spell the player learns, and AuraName the aura's where the
-	// manifest names a cast beside it. Both are "" for a spell no class family files, which is also
-	// when Owner is the manifest's rather than the family's.
+	// manifest names a cast beside it. Both are "" for a spell no class family files.
 	Name     string
 	AuraName string
 	Owner    proto.Class
@@ -60,9 +59,14 @@ type ResolvedBuff struct {
 	CooldownMs  int32 // 0 when the game files state none; read from the cast
 	Totem       bool  // the cast summons into a totem slot, so the owner's true pets stand under it too
 
-	// Spell is the row the store carries for SpellID, built from the same
-	// captured game files rows the store is rendered from.
+	// The row the store carries for SpellID.
 	Spell *spelldata.Spell
+	// ScopeSpell is the row whose targeting states who the aura reaches: Spell, or the group spell a
+	// raid input stands for.
+	ScopeSpell *spelldata.Spell
+
+	// A rank select's states, in the order the proto field counts them from 1.
+	RankStates []rankState
 
 	// SkipAuraTypes are the auras the row states at 0 beside the buff, which the parse leaves out.
 	SkipAuraTypes []dbcenums.EffectAuraType
@@ -80,15 +84,13 @@ type ResolvedBuff struct {
 	TalentRanks          int32
 	TalentScalesDuration bool
 
-	// TalentSpellID is the spell of the trait node that prices the improvement,
-	// which is the icon the UI shows for the improved state. TalentPosition is
+	// The spell of the trait node that prices the improvement. TalentPosition is
 	// the effect of that spell the improvement is read from, counted the way
 	// EffectN counts.
 	TalentSpellID  int32
 	TalentPosition int32
-	// TalentDivisor prices a row whose talent states its effect only in its tooltip, as
-	// ${$m1/-N*$<SpellID>m1}: rank m1 of N is worth m1/N of every amount the spell attaches. A row
-	// whose own tooltip shows the talent's $<Talent>s1 takes the node's ranks as N. 0 for a talent
+	// Prices a row whose talent states its effect only in its tooltip, as ${$m1/-N*$<SpellID>m1}. A
+	// row whose own tooltip shows the talent's $<Talent>s1 takes the node's ranks as N. 0 for a talent
 	// priced by a spell modifier.
 	TalentDivisor int32
 
@@ -99,6 +101,13 @@ type ResolvedBuff struct {
 	Supported bool
 	Reason    string
 	Warnings  []string
+}
+
+// One state of a rank select, as its row and its cast state it.
+type rankState struct {
+	SpellID     int32
+	CastSpellID int32
+	Label       string // the cast's name and rank
 }
 
 func (r *ResolvedBuff) warn(format string, args ...any) {
@@ -150,6 +159,9 @@ func resolveBuff(t *spellTables, nodes []traitNode, spec buffmanifest.Row) (Reso
 		row.Kind = buffmanifest.KindDamageShield
 	}
 	parseBuff(&row)
+	if err := resolveRankStates(t, &row); err != nil {
+		return row, err
+	}
 	if err := resolveTalent(t, nodes, &row); err != nil {
 		return row, err
 	}
@@ -166,16 +178,13 @@ func resolveBuff(t *spellTables, nodes []traitNode, spec buffmanifest.Row) (Reso
 // The spell's name, its row and duration, and the cooldown of a buff other
 // players cast on their own: the shared timer the sim hands the next source is
 // the cast's cooldown, and a totem's aura states neither how long the totem
-// stands nor when the next one may be dropped. Mana Tide is that row - 1325257
+// stands nor when the next one may be dropped. Mana Tide is that row: 1325257
 // carries the mana, the cast 1325256 the 13 seconds and the 5 minutes.
 func loadBuffSpell(t *spellTables, row *ResolvedBuff) error {
 	if row.SpellID = row.BuffSpec.SpellID; row.SpellID == 0 {
 		return fmt.Errorf("names no spell")
 	}
-	row.CastSpellID = row.SpellID
-	if row.CastID != 0 {
-		row.CastSpellID = row.CastID
-	}
+	row.CastSpellID = cmp.Or(row.CastID, row.SpellID)
 	for _, id := range []int32{row.SpellID, row.CastSpellID} {
 		if _, named := t.Names[id]; !named {
 			return fmt.Errorf("spell %d is no spell in the game files", id)
@@ -184,6 +193,10 @@ func loadBuffSpell(t *spellTables, row *ResolvedBuff) error {
 
 	spell := t.row(row.SpellID)
 	row.Spell = storeRowSpell(spell)
+	row.ScopeSpell = row.Spell
+	if group, ok := groupInputSpells[row.Field]; ok {
+		row.ScopeSpell = storeRowSpell(t.row(group))
+	}
 	row.DBName = spell.Name
 	row.DurationMs = spell.DurationMs
 	row.Totem = summonsTotem(t.row(row.CastSpellID))
@@ -273,10 +286,8 @@ func nameBuff(t *spellTables, row *ResolvedBuff) error {
 // behaviour is a driver's is written whatever the parse attaches, a damage
 // shield needs its shield, and every other kind needs an amount.
 func parseBuff(row *ResolvedBuff) {
-	// The value a debuff states per combo point is 0 on the spell itself. The
-	// raid config is one debuff that is simply on the target, which is the
-	// finisher at full combo points; a caster spending fewer of them takes its
-	// own value through a driver.
+	// The value a debuff states per combo point is 0 on the spell itself. The raid config is the
+	// finisher at full combo points; a caster using fewer of them takes its own value through a driver.
 	if row.Scope == buffmanifest.ScopeDebuff {
 		row.FullComboPoints = slices.ContainsFunc(row.Spell.Effects, func(e spelldata.Effect) bool {
 			return e.PointsPerResource != 0 && e.Average() == 0
@@ -284,8 +295,7 @@ func parseBuff(row *ResolvedBuff) {
 	}
 
 	// An aura the row states at 0 beside the buff attaches nothing but an
-	// aura, so the parse leaves it out: the healing-taken row every paladin
-	// aura carries is one.
+	// aura, so the parse leaves it out.
 	for _, applied := range spelldata.DryRun(row.Spell, row.parseOptions()...).Applied {
 		e := applied.Effect
 		if e.BasePoints == 0 && e.PointsPerResource == 0 && !slices.Contains(row.SkipAuraTypes, e.Aura) {
@@ -318,6 +328,41 @@ func parseBuff(row *ResolvedBuff) {
 	}
 }
 
+// The rank select's states. Each stands in for the row, so a state must attach the amounts the row
+// attaches, by kind, and a totem's must summon into a totem slot as the row's cast does.
+func resolveRankStates(t *spellTables, row *ResolvedBuff) error {
+	want := appliedKinds(row.Applied)
+	for _, rank := range row.Ranks {
+		state := rankState{SpellID: rank.SpellID, CastSpellID: cmp.Or(rank.CastID, rank.SpellID)}
+		for _, id := range []int32{state.SpellID, state.CastSpellID} {
+			if _, named := t.Names[id]; !named {
+				return fmt.Errorf("rank spell %d is no spell in the game files", id)
+			}
+		}
+
+		cast := t.row(state.CastSpellID)
+		state.Label = strings.TrimSpace(t.Names[state.CastSpellID] + " " + cast.Rank)
+		if summonsTotem(cast) != row.Totem {
+			return fmt.Errorf("rank spell %d summons a totem where the row's cast %d does not, or the other way round", state.CastSpellID, row.CastSpellID)
+		}
+		got := appliedKinds(spelldata.DryRun(storeRowSpell(t.row(state.SpellID)), row.parseOptions()...).Applied)
+		if !slices.Equal(got, want) {
+			return fmt.Errorf("rank spell %d attaches %v where the row attaches %v", state.SpellID, got, want)
+		}
+		row.RankStates = append(row.RankStates, state)
+	}
+	return nil
+}
+
+func appliedKinds(applied []spelldata.Applied) []string {
+	kinds := make([]string, len(applied))
+	for i, a := range applied {
+		kinds[i] = a.Kind
+	}
+	slices.Sort(kinds)
+	return kinds
+}
+
 // The options buffs.Meta.Options states for the row, less the talent's scaling,
 // which prices an amount and never changes what is attached. A damage shield's
 // own effect is left to newDamageShield, and an item-count row counts its
@@ -327,7 +372,7 @@ func (row *ResolvedBuff) parseOptions() []spelldata.ParseOpt {
 	if row.Kind == buffmanifest.KindDamageShield {
 		skip = append(slices.Clone(skip), dbcenums.A_DAMAGE_SHIELD)
 	}
-	opts := spelldata.RaidBuffOptions(skip, row.FullComboPoints)
+	opts := spelldata.RaidBuffOptions(skip, row.FullComboPoints, row.AllManaRegen)
 	if row.Kind == buffmanifest.KindItemCount {
 		opts = append(opts, spelldata.Count(1))
 	}
@@ -441,8 +486,16 @@ func raisesValue(misc int32) bool {
 	return false
 }
 
-// Who the game files say the aura reaches. The manifest wins - the sim's scopes are
-// a UI grouping as much as a game fact - but a disagreement is worth printing.
+// The group spell of each raid input that reads the single-target spell's numbers.
+var groupInputSpells = map[string]int32{
+	"mark_of_the_wild":     21850,
+	"power_word_fortitude": 21564,
+	"arcane_intellect":     23028,
+	"shadow_protection":    27683,
+}
+
+// Who the game files say the aura reaches. The manifest wins (the sim's scopes are
+// a UI grouping as much as a game fact), but a disagreement is worth printing.
 func validateScope(row *ResolvedBuff) {
 	scope, known := clientScope(*row)
 	if !known {
@@ -450,7 +503,7 @@ func validateScope(row *ResolvedBuff) {
 	}
 	row.ScopeFromClient = scope
 	if scope != row.Scope {
-		row.warn("scope mismatch: the manifest says %s, spell %d reads as %s", row.Scope, row.SpellID, scope)
+		row.warn("scope mismatch: the manifest says %s, spell %d reads as %s", row.Scope, row.ScopeSpell.ID, scope)
 	}
 }
 
@@ -458,10 +511,10 @@ func validateScope(row *ResolvedBuff) {
 // effect itself, and an aura the game files apply over an area or on one ally
 // names it in the effect's target.
 func clientScope(row ResolvedBuff) (buffmanifest.BuffScope, bool) {
-	if row.Spell == nil {
+	if row.ScopeSpell == nil {
 		return buffmanifest.ScopeIndividual, false
 	}
-	for _, effect := range row.Spell.Effects {
+	for _, effect := range row.ScopeSpell.Effects {
 		switch effect.Type {
 		case dbcenums.E_APPLY_AREA_AURA_RAID:
 			return buffmanifest.ScopeRaid, true
@@ -482,8 +535,7 @@ func clientScope(row ResolvedBuff) (buffmanifest.BuffScope, bool) {
 }
 
 // The repository root, found by walking up from the working directory until
-// go.mod appears. The generator runs from the root and the regeneration test
-// from tools/database, and both have to reach sim/core/buffs.
+// go.mod appears.
 func repoRoot() (string, error) {
 	dir, err := os.Getwd()
 	if err != nil {
@@ -507,10 +559,10 @@ func repoRoot() (string, error) {
 // whose proto field has not been retyped yet would otherwise generate code that
 // cannot compile.
 var buffScopeMessages = map[buffmanifest.BuffScope]reflect.Type{
-	buffmanifest.ScopeRaid:       reflect.TypeOf(proto.RaidBuffs{}),
-	buffmanifest.ScopeParty:      reflect.TypeOf(proto.PartyBuffs{}),
-	buffmanifest.ScopeIndividual: reflect.TypeOf(proto.IndividualBuffs{}),
-	buffmanifest.ScopeDebuff:     reflect.TypeOf(proto.Debuffs{}),
+	buffmanifest.ScopeRaid:       reflect.TypeFor[proto.RaidBuffs](),
+	buffmanifest.ScopeParty:      reflect.TypeFor[proto.PartyBuffs](),
+	buffmanifest.ScopeIndividual: reflect.TypeFor[proto.IndividualBuffs](),
+	buffmanifest.ScopeDebuff:     reflect.TypeFor[proto.Debuffs](),
 }
 
 var buffProtoTypeNames = map[buffmanifest.BuffProtoType]string{
@@ -586,6 +638,8 @@ type buffRow struct {
 	ApplyIf     string
 	ApplyBody   string
 	HasApply    bool
+	RanksVar    string
+	RankStates  []string
 }
 
 // Every file the manifest renders, by the path it is written to: the two Go
@@ -709,8 +763,7 @@ func renderRow(row ResolvedBuff) buffRow {
 		out.Kind = row.Kind.String()
 	}
 
-	// A row whose amounts are worth one item each takes the number of them, so
-	// that a party with three of the same staff gets three times the aura.
+	// A row whose amounts are worth one item each takes the number of them.
 	if row.Kind == buffmanifest.KindItemCount {
 		out.ExtraParams = ", count float64"
 	}
@@ -732,8 +785,18 @@ func renderRow(row ResolvedBuff) buffRow {
 	out.HasValue = len(row.Applied) > 0 || row.Kind == buffmanifest.KindDamageShield
 	out.HasCooldown = row.CooldownMs > 0
 	out.Constructor = buffConstructor(row, out)
+	if len(row.RankStates) > 0 {
+		out.RanksVar = buffRanksVar(row)
+		for _, state := range row.RankStates {
+			out.RankStates = append(out.RankStates, fmt.Sprintf("%s.atRank(spelldata.MustFind(%d)),", out.MetaVar, state.SpellID))
+		}
+	}
 	out.ApplyIf, out.ApplyBody, out.HasApply = buffApply(row, out.SpellVar)
 	return out
+}
+
+func buffRanksVar(row ResolvedBuff) string {
+	return lowerFirst(row.Go) + "Ranks"
 }
 
 // The constructor's name: the stem with the NewSpellData prefix, and Aura after it unless the stem
@@ -772,6 +835,9 @@ func buffMetaFields(row ResolvedBuff, rendered buffRow) string {
 	if row.SharedCategory != "" {
 		fmt.Fprintf(&b, "SharedCategory: %s,\n", sharedCategoryVar(row.SharedCategory))
 	}
+	if row.ElixirCategory != "" {
+		fmt.Fprintf(&b, "ElixirCategory: %q,\n", row.ElixirCategory)
+	}
 	if row.SingleAura {
 		b.WriteString("SingleAura: true,\n")
 	}
@@ -795,6 +861,9 @@ func buffMetaFields(row ResolvedBuff, rendered buffRow) string {
 	}
 	if row.FullComboPoints {
 		b.WriteString("FullComboPoints: true,\n")
+	}
+	if row.AllManaRegen {
+		b.WriteString("AllManaRegen: true,\n")
 	}
 	return b.String()
 }
@@ -820,13 +889,22 @@ func buffConstructor(row ResolvedBuff, rendered buffRow) string {
 // scope message rather than its own field, because a driven buff often reads a
 // second one: Flametongue Totem does nothing under Windfury Totem. Any other totem
 // stands through standTotem, which puts it on the character's true pets too
-// unless the row's spell says only a player can carry it.
+// unless the row's spell says only a player can carry it. A rank select applies
+// the state its field holds in place of the row.
 func buffApply(row ResolvedBuff, spellVar string) (string, string, bool) {
 	unit, field := "char", buffScopeField(row.Scope)
 	if row.Scope == buffmanifest.ScopeDebuff {
 		unit = "target"
 	}
 	access := field + "." + row.GoField()
+
+	if len(row.RankStates) > 0 {
+		state := fmt.Sprintf("%s.at(%s)", buffRanksVar(row), access)
+		if row.Totem {
+			return access + " > 0", fmt.Sprintf("standRankedTotem(char, %s)", state), true
+		}
+		return access + " > 0", fmt.Sprintf("core.MakePermanent(newBuff(&char.Unit, %s, false, 0))", state), true
+	}
 
 	var cond, points string
 	switch row.Proto {

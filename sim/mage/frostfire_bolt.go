@@ -5,19 +5,19 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Only the highest rank is registered: the mage casts the rank configured here, not every rank
-// spellData.FrostfireBolt lists.
+// Only the highest rank is registered.
 func (mage *Mage) registerFrostfireBoltSpell() {
 	mage.registerFrostfireBoltRank(spellData.FrostfireBolt.Len(), spellData.FrostfireBolt.Highest())
 }
 
-// The DoT (effect 3) is its own spell, like Fireball's.
+// Tick resistance in EV-0092.
 // The slow (effect 1) does nothing to a boss.
 func (mage *Mage) registerFrostfireBoltRank(_ int32, rank *spelldata.Spell) {
 	damage := rank.DamageEffect()
 
 	dotConfig := spelldata.SpellConfig(&mage.Unit, rank,
-		spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Tag(1))
+		spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Tag(1),
+		spelldata.Flags(core.SpellFlagFullResistanceTicks))
 	dotConfig.ClassSpellMask = MageSpellFrostfireBoltDot
 	tick := rank.PeriodicEffect()
 	dotConfig.Dot = spelldata.DotConfig(rank, tick)
@@ -27,10 +27,7 @@ func (mage *Mage) registerFrostfireBoltRank(_ int32, rank *spelldata.Spell) {
 	}
 	dotSpell := mage.RegisterSpell(dotConfig)
 
-	// Binary: a spell with a non-damage effect (the slow) is resisted whole or not at all, which the
-	// row does not state.
-	config := spelldata.SpellConfig(&mage.Unit, rank,
-		spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Flags(core.SpellFlagBinary))
+	config := spelldata.SpellConfig(&mage.Unit, rank, spelldata.Magic(core.ProcMaskSpellDamage))
 	config.ClassSpellMask = MageSpellFrostfireBolt
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {

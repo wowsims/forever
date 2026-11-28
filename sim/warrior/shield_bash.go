@@ -7,12 +7,16 @@ import (
 
 var shieldBashRank = spellData.ShieldBash.Highest()
 
-func (warrior *Warrior) registerShieldBash() {
-	// TODO: Manual review needed -- the game files state no threat coefficient; 1 until measured in game.
-	config := spelldata.SpellConfig(&warrior.Unit, shieldBashRank, spelldata.Melee(core.ProcMaskMeleeOHSpecial))
+// Threat multiplier in EV-0044, EV-0220.
+// Rank 1's crits for 8, 8, 9, 10 and 11 read as 12.0, 12.2, 13.5, 15.0 and 16.7 threat; a factor of 1.5
+// predicts 12, 12, 13.5, 15 and 16.5, where a flat +2 would predict 10, 10, 11, 12 and 13.
+const shieldBashThreatMultiplier = 1.5
 
-	// TODO: In-game test required
-	config.FlatThreatBonus = 0
+func (warrior *Warrior) registerShieldBash() {
+	// A main-hand special, though the spell requires the shield: the main-hand weapon skill sets its miss
+	// and parry.
+	config := spelldata.SpellConfig(&warrior.Unit, shieldBashRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial))
+	config.ThreatMultiplier = shieldBashThreatMultiplier
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		baseDamage := shieldBashRank.DamageEffect().Roll(sim)

@@ -1,29 +1,106 @@
 import * as PresetUtils from '@app/preset_utils';
-import * as Consumables from '@features/settings/model/consumables_auto_gen';
-import { Debuffs, IndividualBuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
-import { ConsumesSpec, Profession, Race, Spec, TristateEffect } from '@generated/proto/common';
-import {
-	Hunter_Options as HunterOptions,
-	Hunter_Rotation,
-	Hunter_Rotation_Playstyle as Playstyle,
-	HunterOptions_Ammo,
-	HunterOptions_PetAttackSpeed,
-	HunterOptions_PetType as PetType,
-	HunterOptions_QuiverBonus,
-} from '@generated/proto/hunter';
-import { SavedTalents } from '@generated/proto/ui';
+import { PseudoStat, Spec, Stat } from '@generated/proto/common';
+import { Hunter_Rotation_Playstyle as Playstyle } from '@generated/proto/hunter';
+import { Stats } from '@sim/proto/stats';
 
-import WeaveAPL from './apls/default.apl.json';
-import MeleeAPL from './apls/melee.apl.json';
-import TurretAPL from './apls/turret.apl.json';
-import TurretHawkAPL from './apls/turret_hawk.apl.json';
-import P1GearJson from './gear_sets/p1.gear.json';
-import P1MeleeGearJson from './gear_sets/p1_melee.gear.json';
+import CleanWeaveAPL from './apls/clean_weave.apl.siml';
+import WeaveAPL from './apls/default.apl.siml';
+import MeleeAPL from './apls/melee.apl.siml';
+import NormalWeaveAPL from './apls/normal_weave.apl.siml';
+import TurretAPL from './apls/turret.apl.siml';
+import TurretHawkAPL from './apls/turret_hawk.apl.siml';
+import TurretMultiAPL from './apls/turret_multi.apl.siml';
+import BmBuild from './builds/bm.siml';
+import MmBuild from './builds/mm.siml';
+import SvBuild from './builds/sv.siml';
+import SvMeleeBuild from './builds/sv_melee.siml';
+import SvWeaveBuild from './builds/sv_weave.siml';
+import DefaultsJson from './defaults.siml';
+import PreBisMeleeGearJson from './gear_sets/prebis_melee.gear.siml';
+import PreBisMeleeCheapGearJson from './gear_sets/prebis_melee_cheap.gear.siml';
+import PreBisTurretGearJson from './gear_sets/prebis_turret.gear.siml';
+import PreBisTurretCheapGearJson from './gear_sets/prebis_turret_cheap.gear.siml';
+import PreBisWeaveGearJson from './gear_sets/prebis_weave.gear.siml';
+import PreBisWeaveCheapGearJson from './gear_sets/prebis_weave_cheap.gear.siml';
 
-// The same armor twice, with the weapons each playstyle swings: a two-hander to weave with, which
-// is also the better pair of stats at range, and two one-handers to stand in melee with.
-export const P1Gear = PresetUtils.makePresetGear('P1', P1GearJson, { devOnly: true });
-export const P1MeleeGear = PresetUtils.makePresetGear('P1 Dual Wield', P1MeleeGearJson, { devOnly: true });
+// The spec's defaults, from defaults.siml.
+export const Defaults = PresetUtils.specDefaultsFromSettings(Spec.SpecHunter, DefaultsJson);
+
+// The best Phase 1 gear outside raids for each playstyle.
+// Cheap leaves out exalted reputation, battleground quartermaster gear, epic crafts, the Beastmaster vendor pieces and
+// world drops other than random-suffix ones, Sword of Zeal and Eaglehorn Long Bow. Max takes Exalted with one faction,
+// Alterac Valley's, for Don Julio's Band, and no Warsong Gulch gear that needs Exalted. The weave's two-hander and bow
+// come as a pair: the melee swing resets Auto Shot, so each weave lasts as long as the slower of the two swings, and a
+// slow two-hander only pays with a slow bow.
+// The turret sets keep a two-hander for its stats, so under the Auto rotation, which weaves with any two-hander, they
+// need a turret rotation.
+export const PreBisWeaveGear = PresetUtils.makePresetGear('Pre-BiS', PreBisWeaveGearJson, { group: 'Weave' });
+export const PreBisWeaveCheapGear = PresetUtils.makePresetGear('Pre-BiS (Cheap)', PreBisWeaveCheapGearJson, { group: 'Weave' });
+export const PreBisTurretGear = PresetUtils.makePresetGear('Pre-BiS', PreBisTurretGearJson, { group: 'Turret' });
+export const PreBisTurretCheapGear = PresetUtils.makePresetGear('Pre-BiS (Cheap)', PreBisTurretCheapGearJson, { group: 'Turret' });
+export const PreBisMeleeGear = PresetUtils.makePresetGear('Pre-BiS', PreBisMeleeGearJson, { group: 'Melee' });
+export const PreBisMeleeCheapGear = PresetUtils.makePresetGear('Pre-BiS (Cheap)', PreBisMeleeCheapGearJson, { group: 'Melee' });
+
+// Measured in Agility on each playstyle's Pre-BiS set and build over a three minute fight. The sets sit at the 8% hit
+// cap, so hit is measured with 20 hit rating taken off, for its value below the cap.
+export const WeaveEpWeights = PresetUtils.makePresetEpWeights(
+	'Weave',
+	Stats.fromMap(
+		{
+			[Stat.StatAgility]: 1,
+			[Stat.StatStrength]: 0.22,
+			[Stat.StatIntellect]: 0.44,
+			[Stat.StatAttackPower]: 0.2,
+			[Stat.StatRangedAttackPower]: 0.2,
+			[Stat.StatHitRating]: 1.43,
+			[Stat.StatCritRating]: 0.83,
+			[Stat.StatHasteRating]: 0.82,
+			[Stat.StatMP5]: 0.12,
+		},
+		{
+			[PseudoStat.PseudoStatMainHandDps]: 2.93,
+			[PseudoStat.PseudoStatRangedDps]: 1.69,
+		},
+	),
+);
+export const TurretEpWeights = PresetUtils.makePresetEpWeights(
+	'Turret',
+	Stats.fromMap(
+		{
+			[Stat.StatAgility]: 1,
+			[Stat.StatIntellect]: 0.64,
+			[Stat.StatRangedAttackPower]: 0.34,
+			[Stat.StatHitRating]: 1.26,
+			[Stat.StatCritRating]: 0.87,
+			[Stat.StatHasteRating]: 0.75,
+			[Stat.StatMP5]: 0.41,
+		},
+		{
+			[PseudoStat.PseudoStatRangedDps]: 3.29,
+		},
+	),
+);
+export const MeleeEpWeights = PresetUtils.makePresetEpWeights(
+	'Melee',
+	Stats.fromMap(
+		{
+			[Stat.StatAgility]: 1,
+			[Stat.StatStrength]: 0.41,
+			[Stat.StatIntellect]: 0.7,
+			[Stat.StatAttackPower]: 0.37,
+			[Stat.StatRangedAttackPower]: 0.15,
+			[Stat.StatHitRating]: 2.48,
+			[Stat.StatCritRating]: 1,
+			[Stat.StatHasteRating]: 0.91,
+			[Stat.StatMP5]: 0.23,
+		},
+		{
+			[PseudoStat.PseudoStatMainHandDps]: 4.86,
+			[PseudoStat.PseudoStatOffHandDps]: 1.18,
+			[PseudoStat.PseudoStatRangedDps]: 0.27,
+		},
+	),
+);
 
 // The priority list of each playstyle. Their "Use ..." variables are the simple rotation's toggles.
 export const PlaystyleAPLs: Record<Playstyle, any> = {
@@ -34,127 +111,35 @@ export const PlaystyleAPLs: Record<Playstyle, any> = {
 // At range with hawks out, the hawks go ahead of Serpent Sting and Aimed Shot.
 export const TurretHawkPlaystyleAPL: any = TurretHawkAPL;
 
-// An APL with some of its variables set, so one priority list serves several presets.
-const withVariables = (apl: any, values: Record<string, boolean>) => ({
-	...apl,
-	valueVariables: apl.valueVariables.map((variable: any) =>
-		variable.name in values ? { ...variable, value: { const: { val: String(values[variable.name]) } } } : variable,
-	),
-});
-
 export const TurretAPLRotation = PresetUtils.makePresetAPLRotation('Turret', TurretAPL);
-export const TurretMultiAPLRotation = PresetUtils.makePresetAPLRotation(
-	'Turret (Multi-Shot)',
-	withVariables(TurretAPL, { 'Use Aimed Shot': false, 'Use Multi-Shot': true }),
-);
+export const TurretMultiAPLRotation = PresetUtils.makePresetAPLRotation('Turret (Multi-Shot)', TurretMultiAPL);
 export const TurretHawkAPLRotation = PresetUtils.makePresetAPLRotation('Turret (Hawks)', TurretHawkAPL);
-export const WeaveAPLRotation = PresetUtils.makePresetAPLRotation('Melee Weave', WeaveAPL);
-export const WeaveHawkAPLRotation = PresetUtils.makePresetAPLRotation('Melee Weave (Hawks)', withVariables(WeaveAPL, { 'Use Summon Hawk': true }));
+// The max weave walks in after every Auto Shot; the normal weave walks in only once the shots are cooling and stays
+// for the melee cooldowns.
+export const WeaveAPLRotation = PresetUtils.makePresetAPLRotation('Melee Weave (Max)', WeaveAPL);
+export const NormalWeaveAPLRotation = PresetUtils.makePresetAPLRotation('Melee Weave (Normal)', NormalWeaveAPL);
+// The weave with no toggles: every shot goes ahead of the weave, which walks in once Auto Shot has gone off and back
+// out once the hunter has swung.
+export const CleanWeaveAPLRotation = PresetUtils.makePresetAPLRotation('Clean Weave', CleanWeaveAPL);
 export const MeleeAPLRotation = PresetUtils.makePresetAPLRotation('Melee', MeleeAPL);
 
 export const DefaultRotation = WeaveAPLRotation;
 
-export const DefaultSimpleRotation = Hunter_Rotation.create({
-	playstyle: Playstyle.Weave,
-	timeToWeave: 200,
-	useMulti: true,
-	useArcane: true,
-});
-export const SimpleRotation = PresetUtils.makePresetSimpleRotation('Simple', Spec.SpecHunter, DefaultSimpleRotation);
+// The simple rotation of the spec's defaults.
+export const SimpleRotation = PresetUtils.makePresetSimpleRotation('Simple', Spec.SpecHunter, Defaults.simpleRotation!);
 
-const talents = (name: string, talentsString: string) => ({ name, data: SavedTalents.create({ talentsString }) });
+const build = (name: string, json: any, gear: PresetUtils.PresetGear): PresetUtils.PresetBuild =>
+	PresetUtils.makePresetBuildFromSiml(name, Spec.SpecHunter, json, { gear });
 
-// The best build found for each tree and playstyle, on the P1 gear over a three minute fight.
-export const SurvivalWeaveTalents = talents('SV Weave', '-00530501114-550200030050220151');
-export const MarksmanshipWeaveTalents = talents('MM Weave', '-205305031150001-5502000300502201');
-export const BeastMasteryWeaveTalents = talents('BM Weave', '5320001505101251-0053250001-4');
-export const MarksmanshipTalents = talents('MM', '5-005355251152205-5');
-export const BeastMasteryTalents = talents('BM', '5320001505101251-0053250001-4');
-export const SurvivalTalents = talents('SV', '1-00531500114-52225303000021005');
-export const SurvivalMeleeTalents = talents('SV Melee', '53200005021-005005-5502000300500201');
-
-const classOptions = {
-	ammo: HunterOptions_Ammo.ThoriumHeadedArrow,
-	quiverBonus: HunterOptions_QuiverBonus.AncientSinewWrappedLamina,
-	petUptime: 1,
-	petAttackSpeed: HunterOptions_PetAttackSpeed.FasterAttackII,
-	cobraReflexes: true,
-	petAggression: 5,
-};
-
-// Lone Wolf wants no pet out; the Beast Mastery builds bring the raptor.
-export const NoPetOptions = HunterOptions.create({ classOptions: { ...classOptions, petType: PetType.PetNone } });
-export const PetOptions = HunterOptions.create({ classOptions: { ...classOptions, petType: PetType.Raptor } });
-
-export const DefaultOptions = NoPetOptions;
-
-export const DefaultIndividualBuffs = IndividualBuffs.create({
-	greaterBlessingOfKings: true,
-});
-
-export const DefaultPartyBuffs = PartyBuffs.create({});
-
-export const DefaultRaidBuffs = RaidBuffs.create({
-	arcaneBrilliance: true,
-	prayerOfSpirit: true,
-	giftOfTheWild: true,
-	graceOfAirTotem: true,
-	strengthOfEarthTotem: true,
-	battleShout: TristateEffect.TristateEffectRegular,
-	leaderOfThePack: true,
-});
-
-export const DefaultDebuffs = Debuffs.create({
-	curseOfElements: true,
-	curseOfRecklessness: true,
-	exposeArmor: true,
-	faerieFire: true,
-	giftOfArthas: true,
-	insectSwarm: true,
-	judgementOfLight: true,
-	judgementOfWisdom: true,
-	sunderArmor: true,
-});
-
-export const DefaultConsumables = ConsumesSpec.create({
-	elixirIds: [Consumables.ElixirOfTheMongoose.id, Consumables.GreaterMagebloodElixir.id],
-	foodId: Consumables.SwiftstrikeSteak.id,
-	resourcePotId: Consumables.MajorManaPotion.id,
-	conjuredId: Consumables.DemonicRune.id,
-	explosiveId: Consumables.EzThroDynamiteII.id,
-	extraIds: [Consumables.GoblinSapperCharge.id, Consumables.ScrollOfStrengthIV.id],
-});
-
-export const OtherDefaults = {
-	distanceFromTarget: 11,
-	iterationCount: 25000,
-	profession1: Profession.Engineering,
-	profession2: Profession.Blacksmithing,
-	race: Race.RaceOrc,
-};
-
-const build = (
-	name: string,
-	gear: PresetUtils.PresetGear,
-	talentPreset: { name: string; data: SavedTalents },
-	rotation: PresetUtils.PresetRotation,
-	options: HunterOptions,
-	distanceFromTarget: number,
-) =>
-	PresetUtils.makePresetBuild(name, {
-		gear,
-		talents: talentPreset,
-		rotation,
-		settings: { name, specOptions: options, playerOptions: { distanceFromTarget } },
-	});
-
-// Gear, talents, rotation, pet and distance together, one per tree and playstyle.
+// Only Survival has a weave build: Beast Mastery deals more damage shooting from range, and a weave's talents put most
+// points into Survival.
 export const Builds = [
-	build('SV Weave', P1Gear, SurvivalWeaveTalents, WeaveAPLRotation, NoPetOptions, 11),
-	build('MM Weave', P1Gear, MarksmanshipWeaveTalents, WeaveAPLRotation, NoPetOptions, 11),
-	build('BM Weave', P1Gear, BeastMasteryWeaveTalents, WeaveHawkAPLRotation, PetOptions, 11),
-	build('MM', P1Gear, MarksmanshipTalents, TurretAPLRotation, NoPetOptions, 11),
-	build('BM', P1Gear, BeastMasteryTalents, TurretHawkAPLRotation, PetOptions, 11),
-	build('SV', P1Gear, SurvivalTalents, TurretMultiAPLRotation, NoPetOptions, 11),
-	build('SV Melee', P1MeleeGear, SurvivalMeleeTalents, MeleeAPLRotation, PetOptions, 5),
+	build('SV Weave', SvWeaveBuild, PreBisWeaveGear),
+	build('MM', MmBuild, PreBisTurretGear),
+	build('BM', BmBuild, PreBisTurretGear),
+	build('SV', SvBuild, PreBisTurretGear),
+	build('SV Melee', SvMeleeBuild, PreBisMeleeGear),
 ];
+
+// Each build's talents, under its name.
+export const BuildTalents = Builds.map(build => build.talents!);

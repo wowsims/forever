@@ -2,6 +2,7 @@ import { APLAction, APLPrepullAction, APLRotation, APLRotation_Type } from '@gen
 import { ActionID as ActionIdProto, Cooldowns, Spec } from '@generated/proto/common';
 
 import { Player } from '../player/player';
+import { simpleSpecRotationFromJson } from './spec_functions';
 
 type APLRenameTarget =
 	| { type: 'variable'; oldName: string; newName: string }
@@ -87,12 +88,12 @@ export const isEqualAPLRotation = (player: Player<Spec>, rotation?: APLRotation,
 
 	const matchable = matchableRotation(rotation);
 	const otherMatchable = matchableRotation(otherRotation);
-	if (otherMatchable?.type === APLRotation_Type.TypeSimple && otherMatchable?.simple?.specRotationJson) {
+	if (otherMatchable?.type === APLRotation_Type.TypeSimple && otherMatchable.simple) {
 		return (
 			!!matchable?.simple &&
 			player.specTypeFunctions.rotationEquals(
-				player.specTypeFunctions.rotationFromJson(JSON.parse(otherMatchable.simple.specRotationJson)),
-				player.specTypeFunctions.rotationFromJson(JSON.parse(matchable.simple.specRotationJson)),
+				simpleSpecRotationFromJson(player.specTypeFunctions, otherMatchable.simple.specRotationJson),
+				simpleSpecRotationFromJson(player.specTypeFunctions, matchable.simple.specRotationJson),
 			) &&
 			// Cooldown timings are part of a Simple rotation, so two that differ only there are not
 			// the same rotation. Without this the mage mana-gem and Serpent-Coil builds report as
@@ -173,6 +174,32 @@ function rawIdKey(id: ActionIdProto | undefined): string | null {
 		default:
 			return null;
 	}
+}
+
+/**
+ * A copy of the rotation with every spell id `ids` maps swapped for the id it maps to, wherever an action or
+ * value names it: a cast, a queued cast (tag 1), a dot or an aura. An id with tag -1 is an external buff copy,
+ * such as the raid's Battle Shout, which stands for the rank the raid applies, so it is never swapped.
+ * A spec's simple rotation uses it to pick between a trainer rank and the rank a class book teaches. A swapped id
+ * drops its rank, which belonged to the old id, and an id with no rank matches its spell at any rank.
+ */
+export function withSpellIds(rotation: APLRotation, ids: Map<number, number>): APLRotation {
+	const copy = APLRotation.clone(rotation);
+	const visit = (node: unknown) => {
+		if (!node || typeof node !== 'object') return;
+		const id = node as Partial<ActionIdProto>;
+		if (id.rawId?.oneofKind === 'spellId') {
+			const swapped = id.tag === -1 ? undefined : ids.get(id.rawId.spellId);
+			if (swapped !== undefined) {
+				id.rawId.spellId = swapped;
+				id.rank = 0;
+			}
+			return;
+		}
+		for (const child of Object.values(node)) visit(child);
+	};
+	visit(copy);
+	return copy;
 }
 
 export function standardCooldownDefaults(cooldowns: Cooldowns, prepotAt?: string, startAutocastCDsAt?: string): [Array<APLPrepullAction>, Array<APLAction>] {

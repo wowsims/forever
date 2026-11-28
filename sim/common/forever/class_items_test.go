@@ -3,6 +3,7 @@
 package forever_test
 
 import (
+	"maps"
 	"math"
 	"testing"
 	"time"
@@ -13,6 +14,8 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 	"github.com/wowsims/forever/sim/core/testagent"
+	"github.com/wowsims/forever/sim/druid"
+	"github.com/wowsims/forever/sim/druid/feralbear"
 	_ "github.com/wowsims/forever/sim/hunter" // registers the hunter's item effects.
 	"github.com/wowsims/forever/sim/priest"
 	"github.com/wowsims/forever/sim/shaman"
@@ -20,8 +23,7 @@ import (
 	_ "github.com/wowsims/forever/sim/warrior" // registers the warrior's item effects.
 )
 
-// The stand-ins' spells, under the class flags of the spells the items name: Hamstring (family 4
-// bit 1), Arcane Shot (family 9 bit 11), Multi-Shot (family 9 bit 12), and the pet's claw.
+// The stand-ins' spells, under the class flags of the spells the items name.
 var (
 	stubHamstring  = core.ActionID{SpellID: 993101}
 	stubArcaneShot = core.ActionID{SpellID: 993102}
@@ -30,11 +32,11 @@ var (
 )
 
 func init() {
+	feralbear.RegisterFeralBearDruid()
 	enhancement.RegisterEnhancementShaman()
 	priest.RegisterPriest()
 
-	// The warrior stand-in: a rage bar, which the game files' tenths of rage are read against, and a
-	// Hamstring costing 10 rage.
+	// The warrior stand-in: a rage bar, which the game files' tenths of rage are read against.
 	testagent.Register(proto.Player_ProtectionWarrior{}, proto.Spec_SpecProtectionWarrior, func(player *proto.Player, spec any) {
 		player.Spec = spec.(*proto.Player_ProtectionWarrior)
 	}, func(agent *testagent.Agent) {
@@ -44,8 +46,7 @@ func init() {
 		agent.RegisterSpell(hamstring)
 	})
 
-	// The hunter stand-in, on the warlock's spec because the hunter's is taken by the shot stand-in:
-	// an Arcane Shot costing 100 mana, a Multi-Shot, and a pet.
+	// The hunter stand-in, on the warlock's spec because the hunter's is taken by the shot stand-in.
 	testagent.Register(proto.Player_Warlock{}, proto.Spec_SpecWarlock, func(player *proto.Player, spec any) {
 		player.Spec = spec.(*proto.Player_Warlock)
 	}, func(agent *testagent.Agent) {
@@ -100,11 +101,20 @@ func flatHit(id core.ActionID, school core.SpellSchool, mask core.ProcMask, fami
 // The class's stand-in wearing one item, or nothing for item 0, against a level 60 target.
 func modWearer(t *testing.T, class proto.Class, slot proto.ItemSlot, itemID int32) (*core.Simulation, *core.Character) {
 	t.Helper()
+	var spec any = &proto.Player_Warlock{Warlock: &proto.Warlock{}}
+	if class == proto.Class_ClassWarrior {
+		spec = &proto.Player_ProtectionWarrior{ProtectionWarrior: &proto.ProtectionWarrior{}}
+	}
+	return wearing(t, class, spec, map[proto.ItemSlot]int32{slot: itemID})
+}
+
+// The class on the spec's stand-in wearing the items, against a level 60 target.
+func wearing(t *testing.T, class proto.Class, spec any, worn map[proto.ItemSlot]int32) (*core.Simulation, *core.Character) {
+	t.Helper()
 	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
 	for i := range items {
-		items[i] = &proto.ItemSpec{}
+		items[i] = &proto.ItemSpec{Id: worn[proto.ItemSlot(i)]}
 	}
-	items[slot].Id = itemID
 	player := &proto.Player{
 		Name: "Wearer", Class: class, Race: proto.Race_RaceOrc,
 		Equipment:   &proto.EquipmentSpec{Items: items},
@@ -112,11 +122,7 @@ func modWearer(t *testing.T, class proto.Class, slot proto.ItemSlot, itemID int3
 		Buffs:       &proto.IndividualBuffs{},
 		Rotation:    &proto.APLRotation{},
 	}
-	if class == proto.Class_ClassWarrior {
-		core.WithSpec(player, &proto.Player_ProtectionWarrior{ProtectionWarrior: &proto.ProtectionWarrior{}})
-	} else {
-		core.WithSpec(player, &proto.Player_Warlock{Warlock: &proto.Warlock{}})
-	}
+	core.WithSpec(player, spec)
 	sim := core.NewSim(&proto.RaidSimRequest{
 		SimOptions: &proto.SimOptions{RandomSeed: 1},
 		Raid:       &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}},
@@ -203,7 +209,7 @@ func enhancementShamanWithTotem(t *testing.T, totemID int32) (*core.Simulation, 
 		Consumables:   &proto.ConsumesSpec{},
 		Buffs:         &proto.IndividualBuffs{},
 		Rotation:      &proto.APLRotation{},
-		TalentsString: "050533102-053030031005112251",
+		TalentsString: "050533102-053030310051012251",
 		Spec: &proto.Player_EnhancementShaman{EnhancementShaman: &proto.EnhancementShaman{
 			Options: &proto.EnhancementShaman_Options{ClassOptions: &proto.ShamanOptions{}}}},
 	}
@@ -243,8 +249,7 @@ func priestWearing(t *testing.T, worn map[proto.ItemSlot]int32) (*core.Simulatio
 	return sim, sim.Raid.Parties[0].Players[0].(priest.PriestAgent).GetPriest()
 }
 
-// Finery of Infinite Wisdom's 3-piece bonus 26172 raises Shadow Word: Pain's ticks by the row's
-// percentage and leaves Mind Blast alone.
+// Finery of Infinite Wisdom's 3-piece bonus 26172 raises Shadow Word: Pain's ticks and leaves Mind Blast alone.
 func TestFineryOfInfiniteWisdomRaisesShadowWordPain(t *testing.T) {
 	sim, wearer := priestWearing(t, map[proto.ItemSlot]int32{
 		proto.ItemSlot_ItemSlotMainHand: 21410,
@@ -270,11 +275,11 @@ func TestFineryOfInfiniteWisdomRaisesShadowWordPain(t *testing.T) {
 	}
 }
 
-// Raiments of Conviction's 4-piece bonus 1301087 adds its amount to the priest's spell damage against
-// the creature types its effect names, Undead, and nothing against a Humanoid. Three pieces add none.
+// Raiments of Conviction's 4-piece bonus 1301087 adds spell damage against Undead and nothing against
+// a Humanoid.
 func TestRaimentsOfConvictionAddSpellDamageAgainstUndead(t *testing.T) {
 	versus := func(wearer *priest.Priest, target *core.Unit) float64 {
-		return wearer.AttackTables[target.UnitIndex].MobTypeBonusStats[target.MobType][stats.SpellDamage]
+		return wearer.AttackTables[target.UnitIndex].VersusStats[stats.SpellDamage]
 	}
 	worn := map[proto.ItemSlot]int32{
 		proto.ItemSlot_ItemSlotShoulder: 273922,
@@ -298,9 +303,8 @@ func TestRaimentsOfConvictionAddSpellDamageAgainstUndead(t *testing.T) {
 	}
 }
 
-// Arcane Infused Gem 19336 grants Arcane Infused 23721 for the row's duration, on the cooldowns its
-// on-use effect states. A landed Aimed Shot leaves it; the next landed Arcane Shot fires Arcane
-// Detonation 23722, its whole amount rolled by the row's variance, at every target, and spends it.
+// Arcane Infused Gem 19336 grants Arcane Infused 23721. A landed Aimed Shot leaves it; the next landed
+// Arcane Shot fires Arcane Detonation 23722 at every target and uses it.
 func TestArcaneInfusedGemDetonatesOnTheNextArcaneShot(t *testing.T) {
 	const gem = 19336
 	infused, damage := spelldata.MustFind(23721), spelldata.MustFind(23722).DamageEffect()
@@ -343,8 +347,8 @@ func TestArcaneInfusedGemDetonatesOnTheNextArcaneShot(t *testing.T) {
 	}
 }
 
-// Renataki's Charm of Beasts 19953 resets the shots' cooldowns, on the cooldowns its on-use effect
-// states, and is only worth using while a shot is cooling down.
+// Renataki's Charm of Beasts 19953 resets the shots' cooldowns, and is only worth using while a shot
+// is cooling down.
 func TestRenatakisCharmOfBeastsResetsTheShots(t *testing.T) {
 	const charm = 19953
 	sim, hunter := hunterTrinketWearer(t, charm)
@@ -365,6 +369,38 @@ func TestRenatakisCharmOfBeastsResetsTheShots(t *testing.T) {
 	useTrinket(t, sim, character, charm, core.CooldownTypeDPS, cooldown, category, categoryCooldown)
 	if !hunter.aimedShot.IsReady(sim) {
 		t.Errorf("Aimed Shot is ready in %v after the charm, want now", hunter.aimedShot.TimeToReady(sim))
+	}
+}
+
+// Old Guard Retaliator 208222's 418509 hears a killing blow, and the next attack gets the crit chance
+// its dummy effect states.
+func TestOldGuardRetaliatorCritsTheAttackAfterAKill(t *testing.T) {
+	sim, warrior := modWearer(t, proto.Class_ClassWarrior, proto.ItemSlot_ItemSlotMainHand, 208222)
+	target := sim.Encounter.AllTargets[0]
+	bonus := spelldata.MustFind(418509).EffectN(1).BaseValue()
+	buff := warrior.GetAuraByID(core.ActionID{SpellID: 418509})
+	if buff == nil || bonus <= 0 {
+		t.Fatalf("208222 registers no buff, or the row states a crit chance of %v", bonus)
+	}
+	base := warrior.GetStat(stats.PhysicalCritPercent)
+
+	target.Die(sim, 0)
+	stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
+	if buff.IsActive() {
+		t.Error("a death with no kill credit put up the buff")
+	}
+
+	target.Enable(sim)
+	target.Die(sim, 1)
+	stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
+	if got := warrior.GetStat(stats.PhysicalCritPercent) - base; !buff.IsActive() || got != bonus {
+		t.Errorf("after a killing blow the buff is up %v and adds %v crit, want up and %v", buff.IsActive(), got, bonus)
+	}
+
+	target.Enable(sim)
+	dealHit(t, sim, warrior, meleeSwing(&warrior.Unit))
+	if got := warrior.GetStat(stats.PhysicalCritPercent); buff.IsActive() || got != base {
+		t.Errorf("after the next attack the buff is up %v at %v crit, want gone and %v", buff.IsActive(), got, base)
 	}
 }
 
@@ -429,8 +465,72 @@ func TestFerrasCollarRaisesThePetsDamage(t *testing.T) {
 	}
 }
 
-// Burning Totem 272433's equip spell 1291077 states a flat duration on Flame Shock, family 11 mask
-// 0x10000000: every rank's dot lasts that much longer.
+// Cryptstalker Armor's 4-piece bonus gives the hunter and the pet Stalker's Ally 28758's attack power
+// and ranged attack power while the pet is out.
+func TestCryptstalkerArmorGivesAttackPowerWhileThePetIsOut(t *testing.T) {
+	const stalkersAlly = 28758
+	row := spelldata.MustFind(stalkersAlly)
+	want := stats.Stats{stats.AttackPower: row.EffectN(1).BaseValue(), stats.RangedAttackPower: row.EffectN(2).BaseValue()}
+	if want[stats.AttackPower] == 0 || want[stats.RangedAttackPower] == 0 {
+		t.Fatalf("Stalker's Ally states attack power %v and ranged attack power %v, want both above 0",
+			want[stats.AttackPower], want[stats.RangedAttackPower])
+	}
+	attackPowers := func(unit *core.Character) stats.Stats {
+		return stats.Stats{stats.AttackPower: unit.GetStat(stats.AttackPower), stats.RangedAttackPower: unit.GetStat(stats.RangedAttackPower)}
+	}
+	threePieces := map[proto.ItemSlot]int32{
+		proto.ItemSlot_ItemSlotHead:     22438,
+		proto.ItemSlot_ItemSlotShoulder: 22439,
+		proto.ItemSlot_ItemSlotChest:    22436,
+	}
+	fourPieces := maps.Clone(threePieces)
+	fourPieces[proto.ItemSlot_ItemSlotLegs] = 22437
+	withPet := &proto.Player_Warlock{Warlock: &proto.Warlock{}}
+
+	// What the hunter and the pet lose when the pet is dismissed, and gain when it is summoned again.
+	dismissAndSummon := func(sim *core.Simulation, hunter *core.Character) (lost, gained [2]stats.Stats) {
+		pet := hunter.Pets[0]
+		if !pet.IsEnabled() {
+			t.Fatalf("the pet is not out at the start")
+		}
+		out := [2]stats.Stats{attackPowers(hunter), attackPowers(&pet.Character)}
+		pet.Disable(sim)
+		dismissed := [2]stats.Stats{attackPowers(hunter), attackPowers(&pet.Character)}
+		pet.Enable(sim, hunter.PetAgents[0])
+		back := [2]stats.Stats{attackPowers(hunter), attackPowers(&pet.Character)}
+		for i := range out {
+			lost[i], gained[i] = out[i].Subtract(dismissed[i]), back[i].Subtract(dismissed[i])
+		}
+		return lost, gained
+	}
+
+	sim, four := wearing(t, proto.Class_ClassHunter, withPet, fourPieces)
+	lost, gained := dismissAndSummon(sim, four)
+	for i, unit := range []string{"hunter", "pet"} {
+		if lost[i] != want {
+			t.Errorf("with four pieces, the %s loses %v when the pet is dismissed, want %v", unit, lost[i], want)
+		}
+		if gained[i] != want {
+			t.Errorf("with four pieces, the %s gains %v when the pet returns, want %v", unit, gained[i], want)
+		}
+	}
+
+	sim, three := wearing(t, proto.Class_ClassHunter, withPet, threePieces)
+	lost, _ = dismissAndSummon(sim, three)
+	for i, unit := range []string{"hunter", "pet"} {
+		if lost[i] != (stats.Stats{}) {
+			t.Errorf("with three pieces, the %s loses %v when the pet is dismissed, want nothing", unit, lost[i])
+		}
+	}
+
+	_, petless := wearing(t, proto.Class_ClassHunter, &proto.Player_Hunter{Hunter: &proto.Hunter{}}, fourPieces)
+	if aura := petless.GetAuraByID(core.ActionID{SpellID: stalkersAlly}); aura != nil && aura.IsActive() {
+		t.Errorf("with four pieces and no pet, the hunter has Stalker's Ally")
+	}
+}
+
+// Burning Totem 272433's equip spell 1291077 states a flat duration on Flame Shock: every rank's dot
+// lasts that much longer.
 func TestBurningTotemExtendsFlameShock(t *testing.T) {
 	_, without := enhancementShamanWithTotem(t, 0)
 	_, with := enhancementShamanWithTotem(t, 272433)
@@ -448,8 +548,7 @@ func TestBurningTotemExtendsFlameShock(t *testing.T) {
 }
 
 // Totem of the Storm 272432 lets a landed Lightning Bolt grant a Maelstrom Weapon stack at the share
-// of the talent's rate per minute its dummy 1291078 states, priced on the bolt's cast time. Chain
-// Lightning and the copy Lightning Overload casts never do.
+// of a main-hand hit's chance its dummy 1291078 states.
 func TestTotemOfTheStormLetsLightningBoltGrantMaelstromWeapon(t *testing.T) {
 	sim, wearer := enhancementShamanWithTotem(t, 272432)
 	if wearer.Talents.MaelstromWeapon == 0 {
@@ -497,18 +596,332 @@ func TestTotemOfTheStormLetsLightningBoltGrantMaelstromWeapon(t *testing.T) {
 		t.Errorf("Chain Lightning and the overload granted Maelstrom Weapon %d times, want never", got)
 	}
 
-	// The talent's own rate per minute, measured on main-hand hits at the main hand's speed.
+	// The talent's own chance, measured on main-hand hits.
 	const swings = 60000
 	swung := gains(swings, func() { dealHit(t, sim, &wearer.Character, meleeSwing(&wearer.Unit)) })
-	talentPPM := float64(swung) / swings / (wearer.AutoAttacks.MH().SwingSpeed / 60)
+	hitChance := float64(swung) / swings
 
 	// Against a level 63 target about one bolt in six misses, so a miss that rolled would show.
 	granted := gains(20000, cast(bolt))
 	m := bolt.SpellMetrics[target.UnitIndex]
 	landed := m.Hits + m.Crits
-	want := talentPPM * spelldata.MustFind(1291078).EffectN(1).Percent() * bolt.DefaultCast.CastTime.Minutes()
+	want := hitChance * spelldata.MustFind(1291078).EffectN(1).Percent()
 	if got := float64(granted) / float64(landed); math.Abs(got-want) > 0.015 {
-		t.Errorf("%d of %d landed Lightning Bolts (%v cast) granted a stack, %.3f a bolt, want %.3f",
-			granted, landed, bolt.DefaultCast.CastTime, got, want)
+		t.Errorf("%d of %d landed Lightning Bolts granted a stack, %.3f a bolt, want %.3f of a main-hand hit's %.3f",
+			granted, landed, got, want, hitChance)
+	}
+}
+
+func bearItemRequest() *proto.RaidSimRequest {
+	return &proto.RaidSimRequest{
+		SimOptions: &proto.SimOptions{RandomSeed: 1, Iterations: 1, IsTest: true},
+		Raid: core.SinglePlayerRaidProto(&proto.Player{
+			Name: "Bear", Class: proto.Class_ClassDruid, Race: proto.Race_RaceNightElf,
+			TalentsString: "000000-0000000000010000001",
+			Equipment:     &proto.EquipmentSpec{Items: bearItemSlots()},
+			Consumables:   &proto.ConsumesSpec{}, Buffs: &proto.IndividualBuffs{}, Rotation: &proto.APLRotation{},
+			Spec: &proto.Player_FeralBearDruid{FeralBearDruid: &proto.FeralBearDruid{Options: &proto.FeralBearDruid_Options{}}},
+		}, &proto.PartyBuffs{}, nil, nil),
+		Encounter: &proto.Encounter{Duration: 60, Targets: []*proto.Target{{Name: "target", Level: 60}}},
+	}
+}
+
+func equippedBear(t *testing.T, items []*proto.ItemSpec) (*core.Simulation, *druid.Druid) {
+	t.Helper()
+	req := bearItemRequest()
+	req.Raid.Parties[0].Players[0].Equipment.Items = items
+	return bearFromRequest(t, req)
+}
+
+// The request's bear, which swings only when a test deals its hit.
+func bearFromRequest(t *testing.T, req *proto.RaidSimRequest) (*core.Simulation, *druid.Druid) {
+	t.Helper()
+	sim := core.NewSim(req, simsignals.CreateSignals())
+	sim.Reset()
+	bear := sim.Raid.Parties[0].Players[0].(druid.DruidAgent).GetDruid()
+	bear.AutoAttacks.CancelAutoSwing(sim)
+	return sim, bear
+}
+
+func bearItemSlots() []*proto.ItemSpec {
+	items := make([]*proto.ItemSpec, 17)
+	for i := range items {
+		items[i] = &proto.ItemSpec{}
+	}
+	items[proto.ItemSlot_ItemSlotMainHand].Id = 21188
+	return items
+}
+
+func TestUrsendrisScalesOnlyItemArmorAcrossForms(t *testing.T) {
+	items := bearItemSlots()
+	items[proto.ItemSlot_ItemSlotChest].Id = 252484
+	items[proto.ItemSlot_ItemSlotRanged].Id = 263435
+	sim, bear := equippedBear(t, items)
+	aura := bear.GetAuraByID(core.ActionID{SpellID: 1270490})
+	if aura == nil || !aura.IsActive() {
+		t.Fatal("armor idol is inactive")
+	}
+	for _, form := range []druid.DruidForm{druid.DireBear, druid.Cat, druid.Humanoid, druid.Bear} {
+		bear.ClearForm(sim)
+		switch form {
+		case druid.DireBear:
+			bear.DireBearFormAura.Activate(sim)
+		case druid.Bear:
+			bear.BearFormAura.Activate(sim)
+		case druid.Cat:
+			bear.CatFormAura.Activate(sim)
+		}
+		armor := bear.GetStat(stats.Armor)
+		aura.Deactivate(sim)
+		equip := bear.EquipStats()
+		want := equip[stats.Armor]*spelldata.MustFind(1270490).EffectN(1).Percent() + equip[stats.BonusArmor]*spelldata.MustFind(1270490).EffectN(2).Percent()
+		if got := armor - bear.GetStat(stats.Armor); math.Abs(got-want) > 1e-8 {
+			t.Errorf("form %v armor delta %g, want %g", form, got, want)
+		}
+		aura.Activate(sim)
+		if math.Abs(bear.GetStat(stats.Armor)-armor) > 1e-8 {
+			t.Fatal("idol activation accumulated armor")
+		}
+	}
+	sim.Cleanup()
+	sim.Reset()
+	if !aura.IsActive() {
+		t.Fatal("idol did not reset")
+	}
+}
+
+func TestUrsendrisReportedArmorMatchesCombat(t *testing.T) {
+	req := bearItemRequest()
+	player := req.Raid.Parties[0].Players[0]
+	player.Equipment.Items[proto.ItemSlot_ItemSlotChest].Id = 252484
+	player.Equipment.Items[proto.ItemSlot_ItemSlotRanged].Id = 263435
+	sheet := core.ComputeStats(&proto.ComputeStatsRequest{Raid: req.Raid, Encounter: req.Encounter})
+	sim := core.NewSim(req, simsignals.CreateSignals())
+	sim.Reset()
+	bear := sim.Raid.Parties[0].Players[0].GetCharacter()
+	want := bear.GetStats().FloorGameStats()[stats.Armor]
+	got := sheet.RaidStats.Parties[0].Players[0].FinalStats.Stats[stats.Armor]
+	if math.Abs(got-want) > 1e-8 {
+		t.Errorf("reported armor %g, combat armor %g", got, want)
+	}
+}
+
+// Idol of Shifting Tides takes its flat amount off the mana cost of every shapeshift.
+func TestIdolOfShiftingTidesCheapensEveryShapeshift(t *testing.T) {
+	costs := func(idol int32) []float64 {
+		items := bearItemSlots()
+		items[proto.ItemSlot_ItemSlotRanged].Id = idol
+		_, bear := equippedBear(t, items)
+		var formCosts []float64
+		for _, form := range []*druid.DruidSpell{bear.CatForm, bear.BearForm, bear.DireBearForm} {
+			formCosts = append(formCosts, form.Cost.GetCurrentCost())
+		}
+		return formCosts
+	}
+	flat := spelldata.MustFind(1270470).EffectN(1).BaseValue()
+	if flat >= 0 {
+		t.Fatalf("the idol's row states %v, want a cost cut", flat)
+	}
+	without, with := costs(0), costs(263411)
+	for i := range without {
+		if want := without[i] + flat; with[i] != want {
+			t.Errorf("shapeshift %d costs %v with the idol, want %v", i, with[i], want)
+		}
+	}
+}
+
+func TestBearItemEffectsFollowEquipmentSwaps(t *testing.T) {
+	req := bearItemRequest()
+	player := req.Raid.Parties[0].Players[0]
+	player.Equipment.Items[proto.ItemSlot_ItemSlotChest].Id = 252484
+	player.Equipment.Items[proto.ItemSlot_ItemSlotRanged].Id = 263435
+	swapped := bearItemSlots()
+	swapped[proto.ItemSlot_ItemSlotRanged].Id = 279251
+	player.EnableItemSwap = true
+	player.ItemSwap = &proto.ItemSwap{Items: swapped}
+	sim := core.NewSim(req, simsignals.CreateSignals())
+	sim.Reset()
+	bear := sim.Raid.Parties[0].Players[0].(druid.DruidAgent).GetDruid()
+	armor := bear.GetAuraByID(core.ActionID{SpellID: 1270490})
+	reset := bear.GetAura(spelldata.MustFind(1306483).Name)
+	if armor == nil || reset == nil {
+		t.Fatal("an equipped or swap effect was not registered")
+	}
+	if !armor.IsActive() || reset.IsActive() {
+		t.Fatal("main equipment activated the wrong effects")
+	}
+	initialArmor := bear.GetStat(stats.Armor)
+	for range 3 {
+		bear.ItemSwap.SwapItems(sim, proto.APLActionItemSwap_Swap1, false)
+		if armor.IsActive() || !reset.IsActive() {
+			t.Fatal("swapped equipment activated the wrong effects")
+		}
+		if bear.GetStat(stats.Armor) >= initialArmor {
+			t.Fatal("removing the armor idol did not reduce armor")
+		}
+		bear.ItemSwap.SwapItems(sim, proto.APLActionItemSwap_Main, false)
+		if !armor.IsActive() || reset.IsActive() {
+			t.Fatal("restoring main equipment activated the wrong effects")
+		}
+		if math.Abs(bear.GetStat(stats.Armor)-initialArmor) > 1e-8 {
+			t.Fatal("repeated swaps accumulated armor")
+		}
+	}
+}
+
+// Enraged Idol's 1291060 states its rage as a flat modifier on Enrage's first effect, in tenths of rage.
+func TestEnragedIdolRaisesEveryEnrageTick(t *testing.T) {
+	enrage := spelldata.MustFind(5229)
+	ticks := float64(rowTickCount(enrage, enrage.PeriodicEffect()))
+	gained := func(items []*proto.ItemSpec) float64 {
+		sim, bear := equippedBear(t, items)
+		before := bear.CurrentRage()
+		if !bear.Enrage.Cast(sim, bear.CurrentTarget) {
+			t.Fatal("Enrage did not cast")
+		}
+		stepTo(t, sim, sim.CurrentTime+enrage.Duration()+time.Second)
+		return bear.CurrentRage() - before
+	}
+	bare := gained(bearItemSlots())
+	items := bearItemSlots()
+	items[proto.ItemSlot_ItemSlotRanged].Id = 272428
+	want := ticks * spelldata.MustFind(1291060).EffectN(1).Tenths()
+	if got := gained(items) - bare; math.Abs(got-want) > 1e-9 {
+		t.Errorf("the idol adds %v rage to Enrage, want %v", got, want)
+	}
+}
+
+// Feral Combat skill on gear stands in for the weapon's skill while the druid is in an animal form.
+func TestFeralCombatSkillOnGearRaisesTheFormsSkill(t *testing.T) {
+	skill := spelldata.MustFind(1320726).EffectN(1).BaseValue()
+	items := bearItemSlots()
+	items[proto.ItemSlot_ItemSlotChest].Id = 280016
+	sim, bear := equippedBear(t, items)
+	mh := bear.GetMHWeapon()
+	if got := core.GetWeaponSkill(&bear.Unit, mh, proto.ItemSlot_ItemSlotMainHand); got != skill {
+		t.Errorf("in Dire Bear Form the skill bonus is %v, want %v", got, skill)
+	}
+	bear.ClearForm(sim)
+	if got := core.GetWeaponSkill(&bear.Unit, mh, proto.ItemSlot_ItemSlotMainHand); got != 0 {
+		t.Errorf("out of form the skill bonus is %v, want the weapon's own 0", got)
+	}
+}
+
+func TestUrsineTwinsResetsOnlyFromLandedDirectLacerates(t *testing.T) {
+	const lacerateHitID = 414647
+	for _, kind := range []string{"hit", "zero", "miss", "periodic", "swipe"} {
+		t.Run(kind, func(t *testing.T) {
+			items := bearItemSlots()
+			items[proto.ItemSlot_ItemSlotRanged].Id = 279251
+			sim, bear := equippedBear(t, items)
+			resets := 0
+			const trials = 1000
+			for range trials {
+				bear.PrimalBite.CD.Set(sim.CurrentTime + time.Hour)
+				result := &core.SpellResult{Target: bear.CurrentTarget, Outcome: core.OutcomeHit, Damage: 100}
+				if kind == "miss" {
+					result.Outcome = core.OutcomeMiss
+					result.Damage = 0
+				}
+				if kind == "zero" {
+					result.Damage = 0
+				}
+				switch kind {
+				case "periodic":
+					bear.Unit.OnPeriodicDamageDealt(sim, bear.Lacerate.Spell, result)
+				case "swipe":
+					bear.Unit.OnSpellHitDealt(sim, bear.Swipe.Spell, result)
+				default:
+					bear.Unit.OnSpellHitDealt(sim, bear.GetSpell(core.ActionID{SpellID: lacerateHitID}), result)
+				}
+				until := sim.CurrentTime + 2*core.SpellBatchWindow
+				sim.AddPendingAction(&core.PendingAction{NextActionAt: until, OnAction: func(*core.Simulation) {}})
+				for sim.CurrentTime < until {
+					sim.Step()
+				}
+				if bear.PrimalBite.CD.IsReady(sim) {
+					resets++
+				}
+			}
+			if kind == "hit" || kind == "zero" {
+				chance := float64(spelldata.MustFind(1306483).ProcChance) / 100
+				want := trials * chance
+				if math.Abs(float64(resets)-want) > 5*math.Sqrt(trials*chance*(1-chance)) {
+					t.Errorf("Lacerate resets %d, expected around %g", resets, want)
+				}
+			} else if resets != 0 {
+				t.Errorf("%s caused %d resets", kind, resets)
+			}
+		})
+	}
+}
+
+func TestFeralCostIdolsFollowEquipment(t *testing.T) {
+	_, unmodified := equippedBear(t, bearItemSlots())
+	ids := []core.ActionID{
+		{SpellID: 9850}, {SpellID: 9904}, {SpellID: 9881, Tag: 1}, {SpellID: 9908},
+		{SpellID: 9830}, {SpellID: 9896}, {SpellID: 22829}, {SpellID: 1235827},
+	}
+	costs := make(map[core.ActionID]float64)
+	for _, id := range ids {
+		spell := unmodified.GetSpell(id)
+		if spell == nil || spell.Cost == nil {
+			t.Fatalf("spell %s has no resource cost", id)
+		}
+		costs[id] = spell.Cost.GetCurrentCost()
+	}
+	for _, item := range []int32{22397, 23198} {
+		t.Run(core.ActionID{ItemID: item}.String(), func(t *testing.T) {
+			req := bearItemRequest()
+			player := req.Raid.Parties[0].Players[0]
+			player.EnableItemSwap = true
+			swapped := bearItemSlots()
+			swapped[proto.ItemSlot_ItemSlotRanged].Id = item
+			player.ItemSwap = &proto.ItemSwap{Items: swapped}
+			sim := core.NewSim(req, simsignals.CreateSignals())
+			sim.Reset()
+			bear := sim.Raid.Parties[0].Players[0].GetCharacter()
+			rowID := int32(27851)
+			if item == 23198 {
+				rowID = 28855
+			}
+			row := spelldata.MustFind(rowID)
+			aura := bear.GetAuraByID(core.ActionID{SpellID: rowID})
+			if aura == nil {
+				t.Fatal("swap idol aura was not registered")
+			}
+			check := func(equipped bool) {
+				t.Helper()
+				if aura.IsActive() != equipped {
+					t.Fatal("idol aura does not match equipment")
+				}
+				for _, id := range ids {
+					spell := bear.GetSpell(id)
+					want := costs[id]
+					affected := item == 22397 && (id.SpellID == 9850 || id.SpellID == 9904) || item == 23198 && (id.SpellID == 9881 || id.SpellID == 9908)
+					if equipped && affected {
+						amount := row.EffectN(1).BasePoints
+						if item == 23198 {
+							amount /= 10
+						}
+						want += float64(amount)
+					}
+					if got := spell.Cost.GetCurrentCost(); math.Abs(got-want) > 1e-9 {
+						t.Errorf("spell %s cost %g, want %g", id, got, want)
+					}
+				}
+			}
+			check(false)
+			for range 3 {
+				bear.ItemSwap.SwapItems(sim, proto.APLActionItemSwap_Swap1, false)
+				check(true)
+				bear.ItemSwap.SwapItems(sim, proto.APLActionItemSwap_Main, false)
+				check(false)
+			}
+			bear.ItemSwap.SwapItems(sim, proto.APLActionItemSwap_Swap1, false)
+			sim.Cleanup()
+			sim.Reset()
+			check(false)
+		})
 	}
 }

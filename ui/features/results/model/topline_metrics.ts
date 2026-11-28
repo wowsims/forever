@@ -1,9 +1,7 @@
-// The topline metric list, as data. One model, two renderers: the sidebar panel draws it as a
-// column of `.results-metric` divs, the three detailed-results panes draw it as a one-row table.
-// Neither layout lives here — both are `components/ResultMetricList`, picked by its `layout` prop.
+// The topline metric list, as data. Both layouts that draw it, the sidebar's column and the detailed
+// results' one-row table, live in `components/ResultMetricList`.
 import { Spec } from '@generated/proto/common';
 import i18n from '@i18n/config';
-import { Hunter } from '@sim/player/classes/hunter';
 import { Rogue } from '@sim/player/classes/rogue';
 import { Warrior } from '@sim/player/classes/warrior';
 import { PlayerSpecs } from '@sim/player/specs/index';
@@ -30,11 +28,10 @@ export type ToplineMetricsOptions = {
 	displayMetrics?: ToplineDisplayMetrics;
 };
 
-const NO_MANA_CLASSES = [Rogue, Warrior, Hunter];
+const NO_MANA_CLASSES = [Rogue, Warrior];
 
 // The two specs whose topline drops Time-to-OOM and HPS. The list is narrower than the set of
-// tank specs: a protection warrior and a feral bear both tank, but only the bear's sheet drops
-// the mana rows.
+// tank specs.
 const TANK_SPECS = [Spec.SpecFeralBearDruid, Spec.SpecProtectionPaladin];
 
 const column = (
@@ -73,6 +70,7 @@ export const toplineResultMetrics = (simResult: SimResult, filter?: SimResultFil
 
 		resultColumns.push(column('dps', dpsMetrics.avg, { stdev: dpsMetrics.stdev }));
 		resultColumns.push(column('tps', tpsMetrics.avg, { stdev: tpsMetrics.stdev }));
+		resultColumns.push(column('apm', playerMetrics.actionsPerMinute(filter)));
 		resultColumns.push(column('dtps', dtpsMetrics.avg, { stdev: dtpsMetrics.stdev }));
 
 		resultColumns.push(column('tmi', tmiMetrics.avg, { stdev: tmiMetrics.stdev, unit: 'percentage' }));
@@ -87,6 +85,7 @@ export const toplineResultMetrics = (simResult: SimResult, filter?: SimResultFil
 			const { dps, tps } = ActionMetrics.merge(actions);
 			resultColumns.push(column('dps', dps));
 			resultColumns.push(column('tps', tps));
+			resultColumns.push(column('apm', playerMetrics.actionsPerMinute(filter)));
 		}
 
 		const targetActions = simResult
@@ -105,10 +104,6 @@ export const toplineResultMetrics = (simResult: SimResult, filter?: SimResultFil
 		resultColumns.push(column('hps', playerMetrics.hps.avg, { stdev: playerMetrics.hps.stdev }));
 	}
 
-	if (simResult.request.encounter?.useHealth) {
-		resultColumns.push(column('dur', simResult.result.avgIterationDuration, { unit: 'seconds' }));
-	}
-
 	if (showOutOfMana) {
 		const secondsOOM = players[0].secondsOomAvg;
 		const percentOOM = secondsOOM / simResult.encounterMetrics.durationSeconds;
@@ -119,9 +114,9 @@ export const toplineResultMetrics = (simResult: SimResult, filter?: SimResultFil
 
 	if (!displayMetrics) return resultColumns;
 
-	// Threat per second is the one threat metric every spec shows; the rest follow the setting.
+	// Threat per second and actions per minute are the metrics every spec shows; the rest follow the setting.
 	return resultColumns.filter(({ metric }) => {
-		if (metric === 'tps') return true;
+		if (metric === 'tps' || metric === 'apm') return true;
 		const category = resultMetricCategories[metric];
 		return category !== 'damage' && category !== 'threat' && category !== 'healing' ? true : displayMetrics[category];
 	});

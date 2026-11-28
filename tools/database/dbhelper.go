@@ -33,7 +33,7 @@ func (d *DBHelper) Close() error {
 	return d.db.Close()
 }
 
-func LoadRows[T any](db *sql.DB, query string, scanFunc func(*sql.Rows) (T, error), args ...interface{}) ([]T, error) {
+func LoadRows[T any](db *sql.DB, query string, scanFunc func(*sql.Rows) (T, error), args ...any) ([]T, error) {
 	rows, err := db.Query(query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("query error: %w", err)
@@ -108,9 +108,8 @@ func RunOverrides(dbHelper *DBHelper, overridesFolder string) error {
 	return nil
 }
 
-// tableExists reports whether the extracted game files database carries a table.
-// Which tables a build ships varies between game builds, so loaders for optional
-// data check before querying instead of failing the whole generation run.
+// Reports whether the extracted game files database carries a table. Which tables a build
+// ships varies between game builds.
 func (helper *DBHelper) tableExists(name string) bool {
 	var found string
 	err := helper.db.QueryRow(

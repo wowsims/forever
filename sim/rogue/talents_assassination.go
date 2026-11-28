@@ -1,26 +1,25 @@
 package rogue
 
 import (
-	"time"
-
 	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
 func (rogue *Rogue) registerAssassinationTalents() {
 	// Tier 1
 	// Gouge NYI
-	// Remorseless Attacks NYI
+	rogue.registerRemorselessAttacks()
 	rogue.registerMalice()
 
 	// Tier 2
 	// Ruthlessness modeled in rogue.go ApplyFinisher
-	rogue.registerMurder()
+	rogue.registerImprovedExposeArmor()
 	// Improved Slice modeled in Slice and Dice directly
 
 	// Tier 3
-	// Relentless Strikes modeled in rogue.go ApplyFinisher
-	rogue.registerImprovedExposeArmor()
+	// Vigor modeled in rogue.go during initialization
+	rogue.registerBloodSplatter()
 	rogue.registerLethality()
 
 	// Tier 4
@@ -29,24 +28,57 @@ func (rogue *Rogue) registerAssassinationTalents() {
 	rogue.registerImprovedPoisons()
 
 	// Tier 5
-	// Vigor modeled in rogue.go during initialization
-	rogue.registerMutilate()
+	// Relentless Strikes modeled in rogue.go ApplyFinisher
+	// Venom modeled in shank.go
 	// Kidney Shot NYI
 
 	// Tier 6
 	rogue.registerSealFate()
 
 	// Tier 7
-	rogue.registerVenom()
+	rogue.registerMutilate()
 }
 
-func (rogue *Rogue) registerImprovedEviscerate() {
-	if rogue.Talents.ImprovedEviscerate == 0 {
+func (rogue *Rogue) registerCoupDeGrace() {
+	if rogue.Talents.CoupDeGrace == 0 {
 		return
 	}
 
+	// Effect 2, on Death Mark, is read in death_mark.go.
 	spelldata.ParseStatic(&rogue.Character,
-		spellData.ImprovedEviscerate.Rank(rogue.Talents.ImprovedEviscerate))
+		spellData.CoupDeGrace.Rank(rogue.Talents.CoupDeGrace), spelldata.Effects(1))
+}
+
+var remorselessRank = spellData.RemorselessAttacksTriggered.Highest()
+
+// The talent hears the killing blow, and a credited kill grants Remorseless. The buff spell states a flat
+// 40% crit where the talent's effect 1 is 20/40% by rank, so the amount is scaled by the ranks taken.
+func (rogue *Rogue) registerRemorselessAttacks() {
+	if rogue.Talents.RemorselessAttacks == 0 {
+		return
+	}
+
+	buff := rogue.RegisterAura(spelldata.AuraConfig(remorselessRank))
+	spelldata.ParseEffects(&rogue.Character, buff, remorselessRank,
+		spelldata.ScaledByRanks(rogue.Talents.RemorselessAttacks, spellData.RemorselessAttacks.Len()), spelldata.IgnoreStacks())
+	buff.ApplyOnGain(func(aura *core.Aura, sim *core.Simulation) {
+		aura.SetStacks(sim, aura.MaxStacks)
+	})
+	// A miss, dodge or parry of a qualifying strike uses the charge as a landed one does.
+	spelldata.AttachChargeSpender(&rogue.Character, buff, remorselessRank, "Remorseless Attacks - Spend",
+		func(_ *core.Character, trigger *core.ProcTrigger) {
+			trigger.Callback = core.CallbackOnCastResult
+			trigger.Outcome = core.OutcomeEmpty
+			trigger.RequireDamageDealt = false
+			trigger.RequireDamageComponent = false
+			trigger.TriggerImmediately = true
+		})
+
+	rogue.MakeProcTriggerAura(spelldata.ProcTrigger(&rogue.Character,
+		spellData.RemorselessAttacks.Rank(rogue.Talents.RemorselessAttacks),
+		func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
+			buff.Activate(sim)
+		}))
 }
 
 func (rogue *Rogue) registerMalice() {
@@ -58,13 +90,13 @@ func (rogue *Rogue) registerMalice() {
 		spellData.Malice.Rank(rogue.Talents.Malice))
 }
 
-func (rogue *Rogue) registerMurder() {
-	if rogue.Talents.Murder == 0 {
+func (rogue *Rogue) registerBloodSplatter() {
+	if !rogue.Talents.BloodSplatter {
 		return
 	}
 
 	spelldata.ParseStatic(&rogue.Character,
-		spellData.Murder.Rank(rogue.Talents.Murder))
+		spellData.BloodSplatter.Rank(1))
 }
 
 func (rogue *Rogue) registerImprovedExposeArmor() {
@@ -144,7 +176,7 @@ func (rogue *Rogue) registerSealFate() {
 	trigger := spelldata.ProcTrigger(&rogue.Character, sfRank,
 		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
 			if result.Outcome.Matches(core.OutcomeCrit) {
-				rogue.AddComboPoints(sim, 1, sfMetrics)
+				rogue.AddComboPoints(sim, result.Target, 1, sfMetrics)
 			}
 		})
 	trigger.Name = "Seal Fate - Trigger"
@@ -161,11 +193,13 @@ func (rogue *Rogue) registerMutilate() {
 		return
 	}
 
-	rogue.MutilateMH = rogue.newMutilateHitSpell(true)
-	rogue.MutilateOH = rogue.newMutilateHitSpell(false)
+	// Poison bonus timing in EV-0223.
+	var poisoned bool
+	rogue.MutilateMH = rogue.newMutilateHitSpell(true, &poisoned)
+	rogue.MutilateOH = rogue.newMutilateHitSpell(false, &poisoned)
 
-	// TODO: Verify if Mutilate (Cast) can proc MH poisons itself (detected as a double MH poison proc)
-	config := spelldata.SpellConfig(&rogue.Unit, mutilateCastRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial))
+	// Proc rolls in EV-0155.
+	config := spelldata.SpellConfig(&rogue.Unit, mutilateCastRank, spelldata.Melee(core.ProcMaskEmpty))
 	pointGen := mutilateCastRank.EnergizeEffect().Average()
 	config.ExtraCastCondition = func(sim *core.Simulation, target *core.Unit) bool {
 		return rogue.HasDagger(core.MainHand) && rogue.HasDagger(core.OffHand)
@@ -175,7 +209,9 @@ func (rogue *Rogue) registerMutilate() {
 		rogue.BreakStealth(sim)
 		result := spell.CalcOutcome(sim, target, spell.OutcomeMeleeSpecialHit) // Miss/Dodge/Parry/Hit
 		if result.Landed() {
-			rogue.AddComboPoints(sim, int32(pointGen), spell.ComboPointMetrics())
+			rogue.AddComboPoints(sim, target, int32(pointGen), spell.ComboPointMetrics())
+			// TODO: Detect any poison on the target, not just rogue poisons
+			poisoned = (rogue.DeadlyPoison != nil && rogue.DeadlyPoison.Dot(target).IsActive()) || rogue.WoundPoisonDebuffAuras.Get(target).IsActive()
 			rogue.MutilateOH.Cast(sim, target)
 			rogue.MutilateMH.Cast(sim, target)
 		} else {
@@ -187,7 +223,7 @@ func (rogue *Rogue) registerMutilate() {
 	rogue.Mutilate = rogue.RegisterSpell(config)
 }
 
-func (rogue *Rogue) newMutilateHitSpell(isMH bool) *core.Spell {
+func (rogue *Rogue) newMutilateHitSpell(isMH bool, poisoned *bool) *core.Spell {
 	hitRank := mutilateCastRank.EffectN(3).Trigger() // 1241590, off hand
 	spellOpt := spelldata.Melee(core.ProcMaskMeleeOHSpecial)
 	if isMH {
@@ -197,12 +233,12 @@ func (rogue *Rogue) newMutilateHitSpell(isMH bool) *core.Spell {
 	mutilateHitBaseDamage := hitRank.DamageEffect().Average()
 	config := spelldata.SpellConfig(&rogue.Unit, hitRank, spellOpt)
 	// Part of the Mutilate cast: its spell id, so metrics see one cast, and its class flags, so whatever
-	// names the cast reaches the strikes, Eureka!'s damage modifier and Head Rush alike.
+	// names the cast reaches the strikes.
 	// TODO: Ingame test needed: whether Eureka! raises Mutilate's strikes.
 	config.Flags |= SpellFlagBuilder | SpellFlagColdBlooded | core.SpellFlagPassiveSpell
 	config.Flags &^= core.SpellFlagAPL
 	config.SpellID = mutilateCastRank.ID
-	config.Tag = core.TernaryInt32(isMH, 1, 2)
+	config.ActionID = config.ActionID.WithHand(core.Ternary(isMH, proto.ItemSlot_ItemSlotMainHand, proto.ItemSlot_ItemSlotOffHand))
 	for i := range config.ClassFlags.Mask {
 		config.ClassFlags.Mask[i] |= mutilateCastRank.ClassFlags.Mask[i]
 	}
@@ -217,8 +253,7 @@ func (rogue *Rogue) newMutilateHitSpell(isMH bool) *core.Spell {
 		}
 
 		oldMultiplier := spell.DamageMultiplier
-		// TODO: Detect any poison on the target, not just rogue poisons
-		if (rogue.DeadlyPoison != nil && rogue.DeadlyPoison.Dot(target).IsActive()) || rogue.WoundPoisonDebuffAuras.Get(target).IsActive() {
+		if *poisoned {
 			spell.DamageMultiplier *= 1 + mutilateCastRank.EffectN(4).Percent()
 		}
 
@@ -227,26 +262,4 @@ func (rogue *Rogue) newMutilateHitSpell(isMH bool) *core.Spell {
 	}
 
 	return rogue.RegisterSpell(config)
-}
-
-var venomRank = spellData.Venom.Highest()
-
-func (rogue *Rogue) registerVenom() {
-	if !rogue.Talents.Venom {
-		return
-	}
-
-	config := spelldata.SpellConfig(&rogue.Unit, venomRank, spelldata.Melee(core.ProcMaskEmpty))
-	venomAura := rogue.RegisterAura(spelldata.AuraConfig(venomRank))
-	spelldata.ParseEffects(&rogue.Character, venomAura, venomRank)
-	config.ExtraCastCondition = rogue.FinisherExtraCastCondition
-
-	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		rogue.BreakStealth(sim) // As this finisher deals no damage, it may or may not break stealth. To be tested.
-		venomAura.Duration = venomRank.Duration() + time.Second*3*time.Duration(rogue.ComboPoints())
-		rogue.ApplyFinisher(sim, spell)
-		venomAura.Activate(sim)
-	}
-
-	rogue.RegisterSpell(config)
 }

@@ -50,6 +50,11 @@ A few facts that shape the code: several classes have one spec page (`mage/dps`,
 `en` is the only locale, talents are three trees with tier and prerequisite rules (the picker lets a point be taken back
 anyway and marks what that breaks, see `references/talents.md`), and there is no raid sim UI.
 
+The gear tab's proc rate line (`ui/features/gear/item_notices.tsx`) reads `procRate` on the item or enchant and the
+database's `setBonusProcRates` (`proto/ui.proto`), which `gen_db` writes into `db.json`. Never add or correct a rate in
+the UI: a missing or wrong one is fixed in an override, for hand-written gear in
+`tools/database/overrides/gear_proc_rates.go`, as `wowsims-procs` `## Measuring a rate` says.
+
 ## Which file to open
 
 | You are…                                                                                                     | Open                            |
@@ -77,25 +82,11 @@ or use `rtk proxy` when you grep output for a count, because a summarised line g
 
 ## Keeping this skill true
 
-Every reference opens with a _Source of truth_ line naming the code that defines the behaviour and a command that
-re-derives the claim. When the reference and the code disagree, the code is right; fix the reference in the same commit
-as the code change. Copy no code and no counts that the command can print.
+The code is right where this skill and the code disagree; fix the skill in the same change. The "You changed →
+Update" table and the path check are in `references/maintenance.md`. Every reference opens with a _Source of truth_
+line naming the code that defines the behaviour and a command that re-derives the claim. Copy no code and no counts
+that the command can print.
 
-| You changed…                                                                                                  | Update                                         |
-| ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `.oxlintrc.json`, `tsconfig.json` `paths`, or a top-level `ui/` directory                                     | `references/layers.md` and the layer map above |
-| `ui/sim/state/sim_store.ts`, `subscriptions.ts`, `batch.ts`, `events.ts`, `ui/sim/hooks/*`, `ui/sim/context/` | `references/state.md`                          |
-| `ui/features/inputs/**`, the binding layer between the store and the kit's pickers                            | `references/state.md`                          |
-| `ui/sim/state/persistence.ts`, `serialization.ts`, `sim_links.ts`, `stat_filter_sharing.ts`                   | `references/persistence.md`                    |
-| a `package.json` script or `.github/workflows/run_tests.yml`                                                  | `references/verification.md`                   |
-| `vite.config.mts`, `vite.build-workers.mts`, `tools/vite/spec_pages.mts`, the makefile's dist targets         | `references/running-locally.md`                |
-| `.storybook/**`                                                                                               | `references/running-locally.md`                |
-| `.oxfmtrc.json`, how a spec is authored, or a decision recorded as settled                                    | `references/conventions.md`                    |
-| `ui/sim/talents/*.ts`, `ui/features/talents/**`, the broken-talent warning in `default_warnings.ts`           | `references/talents.md`                        |
-
-Then run the path check, which fails on any path this skill names that no longer exists and on any reference that
-`SKILL.md` does not route to:
-
-```
-.github/skills/wowsims-ui/check_paths.sh
-```
+A ruling, trap or workflow fact learned while using this skill is written down in the same change that uses it, where
+`AGENTS.md` says: a comment at the code when one file owns the rule, this skill otherwise. A memory file is a pointer
+to this skill, not a second copy.

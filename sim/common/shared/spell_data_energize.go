@@ -5,13 +5,13 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
+	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// An on-use item whose spell restores the wearer's mana, rage or energy, at once or over time, on the
-// item's cooldowns with the cast time and global cooldown the row states. A character without that
-// bar does not register it. The cooldown manager uses it once the whole gain fits under the bar's
-// maximum.
+// An on-use item whose spell restores the wearer's mana, rage or energy, at once or over time. Each aura
+// the spell triggers on the wearer goes up with the gain. The cooldown manager uses it once the whole
+// gain fits under the bar's maximum.
 func NewSpellDataEnergizeOnUse(itemID int32) {
 	registerSpellDataOnUseCooldown(itemID, func(character *core.Character, row *spelldata.Spell) (core.SpellConfig, core.MajorCooldown, bool) {
 		effect := row.ProcEnergizeEffect()
@@ -21,8 +21,23 @@ func NewSpellDataEnergizeOnUse(itemID int32) {
 			return core.SpellConfig{}, core.MajorCooldown{}, false
 		}
 
+		amountBonus, _ := row.AreaBonus()
+		area := character.RegisterArea(core.ActionID{ItemID: itemID}, proto.VersusEffectKind_VersusEffectKindRestore, amountBonus)
 		amount := func(sim *core.Simulation) float64 {
-			return barAmount(power, effect.Roll(sim))
+			return barAmount(power, effect.Roll(sim)*area)
+		}
+
+		var triggered []*core.Aura
+		for _, trigger := range WearerAuraTriggers(row) {
+			buff := trigger.Trigger()
+			aura := character.RegisterAura(spelldata.AuraConfig(buff))
+			spelldata.ParseEffects(character, aura, buff)
+			triggered = append(triggered, aura)
+		}
+		activateTriggered := func(sim *core.Simulation) {
+			for _, aura := range triggered {
+				aura.Activate(sim)
+			}
 		}
 
 		config := spelldata.SpellConfig(&character.Unit, row)
@@ -35,15 +50,17 @@ func NewSpellDataEnergizeOnUse(itemID int32) {
 			}
 			config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
 				spell.SelfHot().Apply(sim)
+				activateTriggered(sim)
 			}
 			ticks = float64(config.Hot.NumberOfTicks)
 		} else {
 			config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
 				bar.add(sim, amount(sim), bar.metrics)
+				activateTriggered(sim)
 			}
 		}
 
-		whole := barAmount(power, effect.Max()*ticks)
+		whole := barAmount(power, effect.Max()*area*ticks)
 
 		return config, core.MajorCooldown{
 			Type: bar.cdType,
@@ -52,6 +69,18 @@ func NewSpellDataEnergizeOnUse(itemID int32) {
 			},
 		}, true
 	})
+}
+
+// The on-use spell's E_TRIGGER_SPELL effects whose spell puts auras on the wearer.
+func WearerAuraTriggers(row *spelldata.Spell) []*spelldata.Effect {
+	var triggers []*spelldata.Effect
+	for i := range row.Effects {
+		e := &row.Effects[i]
+		if e.Type == dbcenums.E_TRIGGER_SPELL && LandsOnTheUser(e) && putsAurasOnTheUser(e.Trigger()) {
+			triggers = append(triggers, e)
+		}
+	}
+	return triggers
 }
 
 // The bar a gain fills: the room left in it, the character's own gain on it metered under the item,
@@ -90,6 +119,31 @@ func energizedBarOf(character *core.Character, power dbcenums.PowerType, actionI
 	return energizedBar{}, false
 }
 
+// One roll of the effect's gain into the bar its misc value names, metered under the action, or false
+// where there is no effect or the character has no such bar.
+func effectGain(character *core.Character, gain *spelldata.Effect, actionID core.ActionID) (func(*core.Simulation), bool) {
+	restore, ok := scaledEffectGain(character, gain, actionID)
+	if !ok {
+		return nil, false
+	}
+	return func(sim *core.Simulation) { restore(sim, 1) }, true
+}
+
+// One roll of the effect's gain, multiplied by a factor, into the bar its misc value names.
+func scaledEffectGain(character *core.Character, gain *spelldata.Effect, actionID core.ActionID) (func(*core.Simulation, float64), bool) {
+	if gain == spelldata.NilEffect {
+		return nil, false
+	}
+	power := dbcenums.PowerType(gain.Misc)
+	bar, ok := energizedBarOf(character, power, actionID)
+	if !ok {
+		return nil, false
+	}
+	return func(sim *core.Simulation, factor float64) {
+		bar.add(sim, barAmount(power, gain.Roll(sim)*factor), bar.metrics)
+	}, true
+}
+
 // Whether the power type is one of the bars a gain fills: mana, rage or energy.
 func EnergizesABar(power dbcenums.PowerType) bool {
 	switch power {
@@ -99,15 +153,38 @@ func EnergizesABar(power dbcenums.PowerType) bool {
 	return false
 }
 
-// Why the spell a proc row fires cannot be built, or nil where it can: the row states no effect
-// beside its proc, and the spell it fires puts mana, rage or energy into the wearer's bar at once or
-// changes the cooldown of one of the wearer's spell categories.
+// An item or enchant proc whose trigger fires a spell that restores the wearer's mana, rage or
+// energy, read off the trigger alone the way FiredSpellUnsupported reads it.
+func NewSpellDataEnergizeProc(cfg SpellDataProc, variants []ItemVariant) {
+	forEachSpellDataVariant(cfg, variants, registerSpellDataEnergizeProc)
+}
+
+func registerSpellDataEnergizeProc(cfg SpellDataProc) {
+	refuses := func(trigger *spelldata.Spell) bool { return len(FiredSpellUnsupported(trigger)) > 0 }
+	registerSpellDataRowProc(cfg, refuses, func(agent core.Agent, source effectSource, trigger *spelldata.Spell, _ *spelldata.Spell) {
+		character := agent.GetCharacter()
+		var versus *core.VersusBonus
+		handler := firedSpellHandler(character, source.actionID(), trigger, func(target *core.Unit) float64 { return versus.Against(target) })
+		if handler == nil {
+			return
+		}
+		// Kept for the stats sheet only once the wearer has the bar the gain fills.
+		versus = RegisterVersus(character, source.versusSource(trigger), proto.VersusEffectKind_VersusEffectKindRestore, trigger)
+		config := spellDataProcListener(character, cfg, source, trigger)
+		config.Handler = handler
+		source.registerTrigger(character, config)
+	})
+}
+
+// Why the spell a proc fires cannot be built, or nil where it can: the proc's spell states no effect
+// beside its trigger, and the spell it fires (FiredSpell) puts mana, rage or energy into the wearer's
+// bar at once or changes the cooldown of one of the wearer's spell categories.
 func FiredSpellUnsupported(row *spelldata.Spell) []string {
 	var unsupported []string
 	if len(row.Effects) > 1 {
 		unsupported = append(unsupported, fmt.Sprintf("%d states effects beside its proc, which the listener leaves out", row.ID))
 	}
-	fired := row.FirstAura(dbcenums.A_PROC_TRIGGER_SPELL).Trigger()
+	fired := row.FiredSpell()
 	gain, cooldown := fired.EnergizeEffect(), fired.CategoryCooldownEffect()
 
 	switch {
@@ -130,20 +207,30 @@ func FiredSpellUnsupported(row *spelldata.Spell) []string {
 	return unsupported
 }
 
-// What the spell a proc row fires does, or nil where the wearer has no bar its gain fills. A
+// What the spell a proc fires does, or nil where the wearer has no bar its gain fills. A
 // cooldown change moves the whole category's timer, which is where a spell whose only recovery is
 // its category's keeps its cooldown; the game files state a reduction as a negative time, Spark's
 // 1306610 -100000.
 func FiredSpellHandler(character *core.Character, actionID core.ActionID, row *spelldata.Spell) core.ProcHandler {
-	fired := row.FirstAura(dbcenums.A_PROC_TRIGGER_SPELL).Trigger()
+	return firedSpellHandler(character, actionID, row, nil)
+}
+
+// The same, with the gain multiplied by factor of the hit's target where factor is set.
+func firedSpellHandler(character *core.Character, actionID core.ActionID, row *spelldata.Spell, factor func(target *core.Unit) float64) core.ProcHandler {
+	fired := row.FiredSpell()
 	if gain := fired.EnergizeEffect(); gain != spelldata.NilEffect {
 		power := dbcenums.PowerType(gain.Misc)
 		bar, ok := energizedBarOf(character, power, actionID)
 		if !ok {
 			return nil
 		}
-		return func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			bar.add(sim, barAmount(power, gain.Roll(sim)), bar.metrics)
+		return func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
+			amount := gain.Roll(sim)
+			// A cast listener hears no hit, so no target.
+			if factor != nil && result != nil {
+				amount *= factor(result.Target)
+			}
+			bar.add(sim, barAmount(power, amount), bar.metrics)
 		}
 	}
 

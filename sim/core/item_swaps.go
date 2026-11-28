@@ -48,7 +48,7 @@ func (character *Character) enableItemSwap(itemSwap *proto.ItemSwap) {
 	for idx, itemSpec := range itemSwap.Items {
 		itemSlot := proto.ItemSlot(idx)
 		hasItemSwap[itemSlot] = itemSpec != nil && itemSpec.Id != 0
-		swapItems[itemSlot] = toItem(itemSpec).inArea(character.Party.areaTypes())
+		swapItems[itemSlot] = toItem(itemSpec)
 	}
 	swapConsumables := character.Consumables
 	applyTemporaryEnchants(swapConsumables.SwapMhImbueId, swapConsumables.SwapOhImbueId, swapConsumables.SwapMhWeaponImbueId, swapConsumables.SwapOhWeaponImbueId, &swapItems)
@@ -148,7 +148,6 @@ func (character *Character) RegisterWeaponChangeCallback(callback func(*Simulati
 }
 
 // Helper for handling Item Effects that use the itemID to toggle the aura on and off
-// This will also get the eligible slots for the item
 func (swap *ItemSwap) RegisterProc(itemID int32, aura *Aura) {
 	slots := swap.EligibleSlotsForItem(itemID)
 	swap.RegisterProcWithSlots(itemID, aura, slots)
@@ -234,7 +233,12 @@ func (swap *ItemSwap) RegisterActive(itemID int32) {
 			return
 		}
 
+		// The spell's ActionID is the item. The aura it applies is keyed by its spell, so the item
+		// id lookup misses it (Manual Crowd Pummeler's haste, spell 13494).
 		aura := character.GetAuraByID(spell.ActionID)
+		if aura == nil {
+			aura = spell.RelatedSelfBuff
+		}
 		if aura.IsActive() {
 			aura.Deactivate(sim)
 		}
@@ -331,7 +335,7 @@ func (swap *ItemSwap) EligibleSlotsForItem(itemID int32) []proto.ItemSlot {
 func (swap *ItemSwap) EligibleSlotsForEffect(effectID int32) []proto.ItemSlot {
 	var eligibleSlots []proto.ItemSlot
 
-	for itemSlot := proto.ItemSlot(0); itemSlot < NumItemSlots; itemSlot++ {
+	for itemSlot := range NumItemSlots {
 		if !swap.IsEnabled() {
 			if swap.character.Equipment.containsEnchantInSlot(effectID, itemSlot) {
 				eligibleSlots = append(eligibleSlots, itemSlot)
@@ -354,13 +358,13 @@ func (swap *ItemSwap) SwapItems(sim *Simulation, swapSet proto.APLActionItemSwap
 	character := swap.character
 	weaponSlotSwapped := false
 	isPrepull := sim.CurrentTime < 0
-	weapons := swap.weaponIDs()
+	weapons, weaponSkills := swap.weaponIDs(), character.PseudoStats.WeaponSkills
 
 	for _, slot := range swap.slots {
 		if slot == proto.ItemSlot_ItemSlotMainHand || slot == proto.ItemSlot_ItemSlotOffHand || slot == proto.ItemSlot_ItemSlotRanged {
 			weaponSlotSwapped = true
 		} else if !isReset && !isPrepull {
-			continue
+			continue // Armor swaps only before the pull, so a set swapped in then keeps its armor on for the fight.
 		}
 
 		swap.swapItem(sim, slot, isPrepull, isReset)
@@ -370,8 +374,11 @@ func (swap *ItemSwap) SwapItems(sim *Simulation, swapSet proto.APLActionItemSwap
 		}
 	}
 
-	if swap.weaponIDs() != weapons {
+	weaponsChanged := swap.weaponIDs() != weapons
+	if weaponsChanged || character.PseudoStats.WeaponSkills != weaponSkills {
 		character.UpdateAttackTableWeapons()
+	}
+	if weaponsChanged {
 		for _, onWeaponChange := range swap.onWeaponChange {
 			onWeaponChange(sim)
 		}
@@ -423,11 +430,12 @@ func (swap *ItemSwap) swapItem(sim *Simulation, slot proto.ItemSlot, isPrepull b
 
 	swap.unEquippedItems[slot] = oldItem
 
-	if isPrepull {
-		return
-	}
-
 	character := swap.character
+	character.addItemWeaponSkills(&oldItem, -1)
+	character.addItemWeaponSkills(&character.Equipment[slot], 1)
+	character.addItemMobTypeStats(&oldItem, -1)
+	character.addItemMobTypeStats(&character.Equipment[slot], 1)
+	character.swapItemAreaStats(sim, &oldItem, &character.Equipment[slot])
 
 	switch slot {
 	case proto.ItemSlot_ItemSlotRanged:
@@ -444,14 +452,16 @@ func (swap *ItemSwap) swapItem(sim *Simulation, slot proto.ItemSlot, isPrepull b
 			character.AutoAttacks.SetMH(character.WeaponFromMainHand())
 		}
 	case proto.ItemSlot_ItemSlotOffHand:
-		// OH slot handling is more involved because we need to dynamically toggle the OH weapon attack on/off
-		// depending on the updated DW status after the swap.
 		if character.AutoAttacks.AutoSwingMelee {
 			weapon := character.WeaponFromOffHand()
 			character.AutoAttacks.SetOH(weapon)
 			character.AutoAttacks.IsDualWielding = weapon.SwingSpeed != 0
-			if !isReset {
+			if !isReset && !isPrepull {
 				character.AutoAttacks.EnableMeleeSwing(sim)
+			}
+			// An off hand first equipped before the pull opens as one held from the start does.
+			if isPrepull && character.AutoAttacks.IsDualWielding && character.AutoAttacks.OffhandSwingAt() == NeverExpires {
+				character.AutoAttacks.resetOffHandSwing()
 			}
 			character.PseudoStats.CanBlock = character.OffHand().WeaponType == proto.WeaponType_WeaponTypeShield
 		}

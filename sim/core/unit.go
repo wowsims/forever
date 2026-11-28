@@ -2,6 +2,7 @@ package core
 
 import (
 	"math"
+	"slices"
 	"time"
 
 	"github.com/wowsims/forever/sim/core/dbcenums"
@@ -36,7 +37,7 @@ type DynamicHealingTakenModifier func(sim *Simulation, spell *Spell, result *Spe
 type GetSpellDamageValue func(spell *Spell, target *Unit) float64
 type GetAttackPowerValue func(spell *Spell, target *Unit) float64
 
-// Unit is an abstraction of a Character/Boss/Pet/etc, containing functionality
+// An abstraction of a Character/Boss/Pet/etc, containing functionality
 // shared by all of them.
 type Unit struct {
 	Type UnitType
@@ -56,18 +57,23 @@ type Unit struct {
 
 	Level int32 // Level of Unit, e.g. Bosses are 83.
 
+	MenuGroupOrder []string // The order of the unit's APL menu groups, by full path; a group not listed follows them.
+
 	MobType        proto.MobType
+	BleedImmune    bool // A bleed misses this unit, and its Dot does not land (SpellFlagBleed).
+	StunImmune     bool // A stun misses this unit whole (SpellFlagStun), and stun auras do not land: a raid boss.
 	CreatureFamily proto.CreatureFamily
 
 	// Amount of time it takes for the human agent to react to in-game events.
-	// Used by certain APL values and actions.
-	ReactionTime time.Duration
+	ReactionTime    time.Duration
+	reactionTimeMax time.Duration // Above the reaction the settings give, ReactionTime is drawn evenly between the two.
+	reactionTimeMin time.Duration // The reaction the settings give.
+	reactionDrawnAt time.Duration // The instant ReactionTime was drawn at.
 
 	// Amount of time following a post-GCD channel tick, to when the next action can be performed.
 	ChannelClipDelay time.Duration
 
-	// How far this unit is from its target(s). Measured in yards, this is used
-	// for calculating spell travel time for certain spells.
+	// How far this unit is from its target(s). Measured in yards.
 	StartDistanceFromTarget float64
 	DistanceFromTarget      float64
 	Moving                  bool
@@ -82,6 +88,13 @@ type Unit struct {
 
 	// Whether this unit is able to perform actions.
 	enabled bool
+
+	// A pet its owner set on the target before the pull: its rotation and swings run before 0.
+	engagedBeforePull bool
+
+	executePhase int32 // 35, 25 or 20 for the execute phase a target is in, 0 above them and for players and pets.
+
+	raidDebuffsHeld bool // A target's only: the raid's debuffs stay off it, its reset included, until Target.ApplyRaidDebuffsAt lands them.
 
 	// Stats this Unit will have at the very start of each Sim iteration.
 	// Includes all equipment / buffs / permanent effects but not temporary
@@ -150,7 +163,7 @@ type Unit struct {
 	DynamicCastSpeedPets   []*Pet
 	RegenInheritancePets   []*Pet
 
-	// AutoAttacks is the manager for auto attack swings.
+	// The manager for auto attack swings.
 	// Must be enabled to use, with "EnableAutoAttacks()".
 	AutoAttacks AutoAttacks
 	Wand        *Wand // Set by EnableWand for a unit that can shoot a wand.
@@ -167,6 +180,9 @@ type Unit struct {
 	dotRankGroups map[string]*dotRankGroup
 
 	AttackTables                 []*AttackTable
+	mobTypeBonuses               map[proto.MobType]*mobTypeBonus
+	versusSources                []*versusSource
+	versusEffects                []*proto.VersusEffect // The versus effects of the unit's sources, for the stats sheet.
 	DynamicDamageTakenModifiers  []DynamicDamageTakenModifier
 	DynamicHealingTakenModifiers []DynamicHealingTakenModifier
 	Blockhandler                 func(sim *Simulation, spell *Spell, result *SpellResult)
@@ -179,7 +195,8 @@ type Unit struct {
 	// Used for applying the effect of a hardcast spell when casting finishes.
 	//  For channeled spells, only Expires is set.
 	// No more than one cast may be active at any given time.
-	Hardcast Hardcast
+	Hardcast         Hardcast
+	pickingAtCastEnd bool // The rotation is picking what follows the hardcast at its end, before it lands.
 	// Aura that reduces dodge/parry/block to 0 while casting.
 	HardcastAvoidanceAura *Aura
 
@@ -205,6 +222,7 @@ type Unit struct {
 
 	// The currently-channeled DOT spell, otherwise nil.
 	ChanneledDot       *Dot
+	endedChannel       *Dot // The channel a lookahead reads the rotation without; its aura reads as down meanwhile.
 	channelEndHandlers []func(sim *Simulation, dot *Dot)
 
 	// Data about the most recently queued spell, otherwise nil.
@@ -236,6 +254,9 @@ type Unit struct {
 	GetAttackPowerValue GetAttackPowerValue
 
 	SpellsInFlight map[*Spell]int32
+
+	// The path of the APL entry the rotation cast runs for, set only while the sim logs and until its Cast returns.
+	rotationCastEntryPath string
 }
 
 func (unit *Unit) getSpellDamageValueImpl(spell *Spell, _ *Unit) float64 {
@@ -243,7 +264,7 @@ func (unit *Unit) getSpellDamageValueImpl(spell *Spell, _ *Unit) float64 {
 }
 
 func (unit *Unit) getAttackPowerValueImpl(spell *Spell, target *Unit) float64 {
-	return unit.GetStat(stats.AttackPower) + target.PseudoStats.BonusAttackPower + spell.Unit.AttackTables[target.UnitIndex].MobTypeBonusStats[target.MobType][stats.AttackPower]
+	return unit.GetStat(stats.AttackPower) + target.PseudoStats.BonusAttackPower + spell.VersusStat(target, stats.AttackPower)
 }
 
 // Units can be disabled for several reasons:
@@ -274,7 +295,7 @@ func (unit *Unit) LogLabel() string {
 	return "[" + unit.Label + "]"
 }
 
-func (unit *Unit) Log(sim *Simulation, message string, vals ...interface{}) {
+func (unit *Unit) Log(sim *Simulation, message string, vals ...any) {
 	sim.Log(unit.LogLabel()+" "+message, vals...)
 }
 
@@ -323,8 +344,7 @@ func (unit *Unit) AddDynamicHealingTakenModifier(dhtm DynamicHealingTakenModifie
 	unit.DynamicHealingTakenModifiers = append(unit.DynamicHealingTakenModifiers, dhtm)
 }
 
-// AddReducedCritTakenPercent adds to the base crit reduction and recalculates the total.
-// Use this for dynamic changes during simulation (e.g., auras).
+// Adds to the base crit reduction and recalculates the total.
 func (unit *Unit) AddReducedCritTakenPercent(amount float64) {
 	unit.PseudoStats.BaseReducedCritTakenPercent += amount
 	unit.updateReducedCritTakenPercent()
@@ -387,9 +407,7 @@ func (unit *Unit) addStatsDynamic(sim *Simulation, bonus *stats.Stats) {
 
 	if !unit.Env.MeasuringStats || unit.Env.State == Finalized {
 		// Recompute the full total rather than applying dependencies to the
-		// delta: floored stats are only path-independent as floor(newTotal) -
-		// floor(oldTotal), while flooring per-delta would drift on every
-		// aura gain/expire cycle.
+		// delta: flooring per-delta would drift on every aura gain/expire cycle.
 		old := &unit.stats
 		*bonus = unit.statsWithoutDeps
 		unit.StatDependencyManager.ApplyStatDependenciesInPlace(bonus)
@@ -605,8 +623,9 @@ func (unit *Unit) Armor() float64 {
 	return unit.PseudoStats.ArmorMultiplier * unit.stats[stats.Armor]
 }
 
+// Block value in EV-0045.
 func (unit *Unit) BlockDamageReduction() float64 {
-	return max(0, unit.stats[stats.Strength]*unit.PseudoStats.BlockValuePerStrength-1) + unit.stats[stats.BlockValue]*unit.PseudoStats.BlockValueMultiplier
+	return math.Floor(max(0, unit.stats[stats.Strength]*unit.PseudoStats.BlockValuePerStrength-1) + unit.stats[stats.BlockValue]*unit.PseudoStats.BlockValueMultiplier)
 }
 
 func (unit *Unit) TotalRangedHasteMultiplier() float64 {
@@ -792,6 +811,18 @@ var RatingChannelTable = []RatingChannels{
 	},
 }
 
+// The classes whose Ranged Hit % never falls back to hit rating: a warrior's Thunder Clap rolls spell hit, a shaman has
+// no ranged attack, and the paladin specs weigh the ranged hit Judgement of Righteousness, Judgement of Fury and Hammer
+// of Wrath roll as Ranged Hit % of its own. CLASSES_WITHOUT_RANGED_HIT_FALLBACK in ui/sim/proto/stats.ts is the UI's copy; the two are kept in sync
+// by hand.
+var ClassesWithoutRangedHitFallback = []proto.Class{proto.Class_ClassWarrior, proto.Class_ClassPaladin, proto.Class_ClassShaman}
+
+// Whether EP falls back to a rating's weight for a channel percent the weights leave at 0. For a class in
+// ClassesWithoutRangedHitFallback, hit that reaches ranged attacks alone is worth only the Ranged Hit % weight.
+func ChannelHasEPFallback(pseudoStat proto.PseudoStat, class proto.Class) bool {
+	return pseudoStat != proto.PseudoStat_PseudoStatRangedHitPercent || !slices.Contains(ClassesWithoutRangedHitFallback, class)
+}
+
 // The channels of a rating, and whether RatingChannelTable lists it.
 func RatingChannelsOf(rating stats.Stat) (RatingChannels, bool) {
 	for _, channels := range RatingChannelTable {
@@ -800,6 +831,50 @@ func RatingChannelsOf(rating stats.Stat) (RatingChannels, bool) {
 		}
 	}
 	return RatingChannels{}, false
+}
+
+// The rating behind a stat and how much of it one unit of the stat costs: a stat is its own rating at 1, a
+// percent pseudo stat costs its rating per percent. hasRating is false for any other pseudo stat, which costs 1.
+// A percent's cost matches UnitStat.convertPercentToRating(1) in the UI; the two are kept in sync by hand.
+func ratingBehindStat(stat stats.UnitStat) (rating stats.Stat, ratingPerUnit float64, hasRating bool) {
+	if stat.IsStat() {
+		return stats.Stat(stat.StatIdx()), 1, true
+	}
+	switch proto.PseudoStat(stat.PseudoStatIdx()) {
+	case proto.PseudoStat_PseudoStatMeleeHitPercent,
+		proto.PseudoStat_PseudoStatRangedHitPercent,
+		proto.PseudoStat_PseudoStatSpellHitPercent,
+		proto.PseudoStat_PseudoStatSchoolHitPercentArcane,
+		proto.PseudoStat_PseudoStatSchoolHitPercentFire,
+		proto.PseudoStat_PseudoStatSchoolHitPercentFrost,
+		proto.PseudoStat_PseudoStatSchoolHitPercentHoly,
+		proto.PseudoStat_PseudoStatSchoolHitPercentNature,
+		proto.PseudoStat_PseudoStatSchoolHitPercentShadow:
+		return stats.HitRating, HitRatingPerHitPercent, true
+	case proto.PseudoStat_PseudoStatExpertisePercent:
+		return stats.ExpertiseRating, ExpertiseRatingPerExpertisePercent, true
+	case proto.PseudoStat_PseudoStatMeleeCritPercent,
+		proto.PseudoStat_PseudoStatRangedCritPercent,
+		proto.PseudoStat_PseudoStatSpellCritPercent:
+		return stats.CritRating, CritRatingPerCritPercent, true
+	}
+	return 0, 1, false
+}
+
+// The rating that buys one percent of a stat. Defense rating buys levels, so it has none and takes the default step like any stat without a percent.
+func ratingPerPercent(stat stats.Stat) (float64, bool) {
+	if channels, ok := RatingChannelsOf(stat); ok {
+		return channels.RatingPerPercent, true
+	}
+	if stat == stats.DefenseRating {
+		return 0, false
+	}
+	for _, conversion := range RatingConversions {
+		if conversion.Rating == stat {
+			return conversion.RatingPerPercent, true
+		}
+	}
+	return 0, false
 }
 
 // The pseudo stat each magic school's hit percent travels as. None and Physical have none and hold
@@ -870,6 +945,7 @@ func (unit *Unit) finalize() {
 	if unit.ReactionTime == 0 {
 		panic("Unset unit.ReactionTime")
 	}
+	unit.reactionTimeMin = unit.ReactionTime
 
 	unit.defaultTarget = unit.CurrentTarget
 	unit.applyParryHaste()
@@ -914,10 +990,16 @@ func (unit *Unit) reset(sim *Simulation, _ Agent) {
 
 	unit.resetCDs(sim)
 	unit.Hardcast.Expires = startingCDTime
+	unit.pickingAtCastEnd = false
 	unit.ChanneledDot = nil
 	unit.QueuedSpell = nil
 	unit.endRotationCast()
 	unit.DistanceFromTarget = unit.StartDistanceFromTarget
+	if unit.reactionTimeMax > unit.reactionTimeMin {
+		unit.ReactionTime = (unit.reactionTimeMin + unit.reactionTimeMax) / 2
+		unit.reactionDrawnAt = NeverExpires
+	}
+	unit.engagedBeforePull = false
 	unit.Metrics.reset()
 	unit.ResetStatDeps()
 	unit.statsWithoutDeps = unit.initialStatsWithoutDeps
@@ -1015,7 +1097,8 @@ func (unit *Unit) GetMetadata() *proto.UnitMetadata {
 // casters are the units whose spells can cast this unit's auras, which decides an aura's category.
 func (unit *Unit) metadata(casters ...*Unit) *proto.UnitMetadata {
 	metadata := &proto.UnitMetadata{
-		Name: unit.Label,
+		Name:           unit.Label,
+		MenuGroupOrder: unit.MenuGroupOrder,
 	}
 
 	// The rank rides on the id so the UI can group a spell's ranks; the tooltips the UI fetches do not
@@ -1036,35 +1119,47 @@ func (unit *Unit) metadata(casters ...*Unit) *proto.UnitMetadata {
 		return &proto.SpellStats{
 			Id: rankedID(spell.ActionID),
 
-			IsCastable:      spell.Flags.Matches(SpellFlagAPL),
-			IsChanneled:     spell.Flags.Matches(SpellFlagChanneled),
-			IsMajorCooldown: spell.Flags.Matches(SpellFlagMCD),
-			HasDot:          spell.dots != nil || spell.aoeDot != nil || (spell.RelatedDotSpell != nil && (spell.RelatedDotSpell.dots != nil || spell.RelatedDotSpell.aoeDot != nil)),
-			HasShield:       spell.shields != nil || spell.selfShield != nil,
-			PrepullOnly:     spell.Flags.Matches(SpellFlagPrepullOnly),
-			EncounterOnly:   spell.Flags.Matches(SpellFlagEncounterOnly),
-			HasCastTime:     spell.DefaultCast.CastTime > 0,
-			IsFriendly:      spell.Flags.Matches(SpellFlagHelpful),
-			IsPotion:        spell.Flags.Matches(SpellFlagPotion),
-			IsConjured:      spell.Flags.Matches(SpellFlagConjured),
-			HasExpectedTick: spell.expectedTickDamageInternal != nil,
-			HasMissileSpeed: spell.MissileSpeed > 0.0 || spell.MissileMinDuration > 0,
-			HasRanks:        spell.Rank > 0,
-			Category:        spell.category(),
+			IsCastable:         spell.Flags.Matches(SpellFlagAPL),
+			IsChanneled:        spell.Flags.Matches(SpellFlagChanneled),
+			IsMajorCooldown:    spell.Flags.Matches(SpellFlagMCD),
+			HasDot:             spell.dots != nil || spell.aoeDot != nil || (spell.RelatedDotSpell != nil && (spell.RelatedDotSpell.dots != nil || spell.RelatedDotSpell.aoeDot != nil)),
+			HasShield:          spell.shields != nil || spell.selfShield != nil,
+			PrepullOnly:        spell.Flags.Matches(SpellFlagPrepullOnly),
+			EncounterOnly:      spell.Flags.Matches(SpellFlagEncounterOnly),
+			HasCastTime:        spell.DefaultCast.CastTime > 0,
+			IsFriendly:         spell.Flags.Matches(SpellFlagHelpful),
+			IsPotion:           spell.Flags.Matches(SpellFlagPotion),
+			IsConjured:         spell.Flags.Matches(SpellFlagConjured),
+			HasExpectedTick:    spell.expectedTickDamageInternal != nil,
+			HasExpectedInitial: spell.expectedInitialDamageInternal != nil,
+			HasMissileSpeed:    spell.MissileSpeed > 0.0 || spell.MissileMinDuration > 0,
+			HasRanks:           spell.Rank > 0,
+			Category:           spell.category(),
+			MenuGroup:          spell.MenuGroup,
 		}
 	})
 
-	aplAuras := FilterSlice(unit.auras, func(aura *Aura) bool {
-		return !aura.ActionID.IsEmptyAction()
-	})
-	metadata.Auras = MapSlice(aplAuras, func(aura *Aura) *proto.AuraStats {
+	auraStats := func(aura *Aura, id ActionID) *proto.AuraStats {
 		return &proto.AuraStats{
-			Id:                 rankedID(aura.ActionID),
+			Id:                 rankedID(id),
 			MaxStacks:          aura.MaxStacks,
 			HasIcd:             aura.Icd != nil,
 			HasExclusiveEffect: len(aura.ExclusiveEffects) > 0,
 			Category:           auraCategory(aura, casters),
+			MenuGroup:          aura.MenuGroup,
 		}
+	}
+	aplAuras := FilterSlice(unit.auras, func(aura *Aura) bool {
+		return !aura.ActionID.IsEmptyAction() && !aura.HideFromAPL
+	})
+	metadata.Auras = MapSlice(aplAuras, func(aura *Aura) *proto.AuraStats {
+		return auraStats(aura, aura.ActionID)
+	})
+	icdAuras := FilterSlice(unit.auras, func(aura *Aura) bool {
+		return aura.ActionID.IsEmptyAction() && aura.Icd != nil && !aura.ActionIDForProc.IsEmptyAction()
+	})
+	metadata.IcdAuras = MapSlice(icdAuras, func(aura *Aura) *proto.AuraStats {
+		return auraStats(aura, aura.ActionIDForProc)
 	})
 
 	return metadata
@@ -1085,6 +1180,9 @@ func (unit *Unit) GetBlockFromRating() float64 {
 }
 
 func (unit *Unit) GetTotalDodgeChanceAsDefender(spell *Spell, atkTable *AttackTable) float64 {
+	if spell.Flags.Matches(SpellFlagNoActiveDefense) {
+		return 0
+	}
 	chance := unit.PseudoStats.BaseDodgeChance +
 		atkTable.Hand(spell).BaseDodgeChance +
 		unit.GetDodgeFromRating() -
@@ -1094,6 +1192,9 @@ func (unit *Unit) GetTotalDodgeChanceAsDefender(spell *Spell, atkTable *AttackTa
 }
 
 func (unit *Unit) GetTotalParryChanceAsDefender(spell *Spell, atkTable *AttackTable) float64 {
+	if spell.Flags.Matches(SpellFlagNoActiveDefense) {
+		return 0
+	}
 	chance := unit.PseudoStats.BaseParryChance +
 		atkTable.Hand(spell).BaseParryChance +
 		unit.GetParryFromRating() -
@@ -1111,6 +1212,9 @@ func (unit *Unit) GetTotalChanceToBeMissedAsDefender(spell *Spell, atkTable *Att
 }
 
 func (unit *Unit) GetTotalBlockChanceAsDefender(spell *Spell, atkTable *AttackTable) float64 {
+	if spell.Flags.Matches(SpellFlagNoActiveDefense) {
+		return 0
+	}
 	chance := unit.PseudoStats.BaseBlockChance +
 		atkTable.Hand(spell).BaseBlockChance +
 		unit.GetBlockFromRating()

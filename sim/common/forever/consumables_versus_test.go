@@ -48,11 +48,11 @@ func warriorWithConsumes(t *testing.T, consumes *proto.ConsumesSpec, mainHand, o
 
 func bonusAgainstTarget(character *core.Character) stats.Stats {
 	target := character.CurrentTarget
-	return character.AttackTables[target.UnitIndex].MobTypeBonusStats[target.MobType]
+	return character.AttackTables[target.UnitIndex].VersusStats
 }
 
-// Potion of Demon Slaying 9224 casts 11406: attack power against Demons for the spell's duration. The item states no cooldown of its own, so the potion runs on the spell's
-// category timer and category cooldown.
+// Potion of Demon Slaying 9224 casts 11406. The item states no cooldown of its own, so the potion runs on the
+// spell's category timer and category cooldown.
 func TestPotionOfDemonSlayingIsAPotion(t *testing.T) {
 	sim, character := warriorWithConsumes(t, &proto.ConsumesSpec{OffensivePotId: 9224}, 0, 0, proto.MobType_MobTypeDemon)
 	row := spelldata.MustFind(11406)
@@ -97,11 +97,10 @@ func TestPotionOfDemonSlayingIsAPotion(t *testing.T) {
 	}
 }
 
-// Consecrated Sharpening Stone 23122 casts 28891, which puts enchant 2684 on a weapon of the
-// subclasses its SpellEquippedItems mask names; the enchant's equip spell 28893 grants melee and
-// ranged attack power against Undead, once per enchanted hand.
+// Consecrated Sharpening Stone 23122 casts 28891, which puts enchant 2684 on a weapon; the enchant's
+// equip spell 28893 grants melee and ranged attack power against Undead, once per enchanted hand.
 func TestConsecratedSharpeningStoneCountsOncePerHandItTakes(t *testing.T) {
-	const sword, dagger, shield = 727, 816, 1203
+	const sword, dagger, shield = 2078, 4571, 1276
 	row := spelldata.MustFind(28893)
 	melee := row.FirstAura(dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS).Average()
 	ranged := row.FirstAura(dbcenums.A_MOD_RANGED_ATTACK_POWER_VERSUS).Average()
@@ -134,7 +133,7 @@ func TestConsecratedSharpeningStoneCountsOncePerHandItTakes(t *testing.T) {
 // Blessed Wizard Oil 23123 puts enchant 2685 on the weapon, whose equip spell 28890 grants spell
 // damage against Undead.
 func TestBlessedWizardOilGrantsSpellDamageAgainstUndead(t *testing.T) {
-	const sword = 727
+	const sword = 2078
 	spellDamage := spelldata.MustFind(28890).FirstAura(dbcenums.A_MOD_FLAT_SPELL_DAMAGE_VERSUS).Average()
 	if spellDamage == 0 {
 		t.Fatal("28890 states no spell damage against a creature type")

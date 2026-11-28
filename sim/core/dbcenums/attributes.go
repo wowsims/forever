@@ -3,11 +3,17 @@ package dbcenums
 // Spell attribute flags, named after the Attributes column they live in: ATTR_EX_3 is a flag
 // in Attributes[3]. Read them through the Spell helpers rather than indexing Attributes.
 const (
+	// The spell goes off in place of the next main-hand swing: Heroic Strike.
+	ATTR_ON_NEXT_SWING uint32 = 0x4
+
 	// The spell is never cast: a stance's passive, a talent that only modifies other spells.
 	ATTR_PASSIVE uint32 = 0x40
 
 	// The spell cannot be cast while the caster is in any shapeshift form.
 	ATTR_NOT_SHAPESHIFTED uint32 = 0x10000
+
+	// The spell cannot be dodged, parried or blocked (No Active Defense).
+	ATTR_NO_ACTIVE_DEFENSE uint32 = 0x200000
 
 	// The two bits the game files mark a channel with. Arcane Missiles and Blizzard carry the first,
 	// Evocation and Tranquility only the second, so a channel check has to read both.
@@ -15,7 +21,7 @@ const (
 	ATTR_EX_1_IS_SELF_CHANNELLED uint32 = 0x40
 
 	// The server refunds 80% of the power cost when the spell misses: every rage special that
-	// costs rage up front, Heroic Strike and Rend among them. Cleave and Whirlwind lack it.
+	// costs rage up front. Cleave and Whirlwind lack it.
 	ATTR_EX_1_DISCOUNT_POWER_ON_MISS uint32 = 0x8000000
 
 	ATTR_EX_2_CANT_CRIT uint32 = 0x20000000
@@ -28,26 +34,26 @@ const (
 	ATTR_EX_2_CASTABLE_IN_CASTER_FORM uint32 = 0x80000
 
 	// Only a player can carry the aura: a target that is not a player, such as a pet, is invalid.
-	// Strength of Earth and Grace of Air Totem carry it at every rank.
 	ATTR_EX_3_ONLY_ON_PLAYER uint32 = 0x100
 
-	// On a triggered spell: aura listeners treat its hits like a normal ability hit. Seal of
-	// Command damage, every Judgement, Stormstrike's bonus hits and Sweeping Strikes carry it.
+	// On a triggered spell: aura listeners treat its hits like a normal ability hit.
 	ATTR_EX_3_NOT_A_PROC          uint32 = 0x200
 	ATTR_EX_3_CAN_PROC_FROM_PROCS uint32 = 0x4000000
 
 	// Weapon procs (Player::CastItemCombatSpell) ignore hits of this spell, as do auras marked
-	// ATTR_EX_6_AURA_IS_WEAPON_PROC. In TBC that is the Seal of Blood, Righteousness and Martyr
-	// damage spells plus Gouge, Sap, Scatter Shot and Maim.
+	// ATTR_EX_6_AURA_IS_WEAPON_PROC.
 	ATTR_EX_4_SUPPRESS_WEAPON_PROCS uint32 = 0x800000
 
-	// An aura proc that honours ATTR_EX_4_SUPPRESS_WEAPON_PROCS anyway: Black Bow of the Betrayer
-	// and the Sunwell melee neck.
+	// An aura proc that honours ATTR_EX_4_SUPPRESS_WEAPON_PROCS anyway.
 	ATTR_EX_6_AURA_IS_WEAPON_PROC uint32 = 0x80
 
-	// A periodic effect whose ticks roll a critical strike: Rend, Corruption, Rupture and the
-	// other bleeds and DoTs the game files mark, 225 spells in this build.
+	// A periodic effect whose ticks roll a critical strike.
 	ATTR_EX_8_PERIODIC_CAN_CRIT uint32 = 0x200
+
+	// Two bits that decide how much armor a spell's periodic physical damage meets, though neither
+	// name says so (EV-0194).
+	ATTR_DO_NOT_SHEATHE uint32 = 0x40000
+	ATTR_EX_6_BIT_21    uint32 = 0x200000
 
 	ATTR_EX_11_SCALES_WITH_ITEM_LEVEL uint32 = 0x4
 
@@ -62,7 +68,6 @@ const (
 	ATTR_HIDDEN                             uint32 = 0x80
 	ATTR_REQ_STEALTH                        uint32 = 0x20000
 	ATTR_CANCEL_AUTO_ATTACK                 uint32 = 0x100000
-	ATTR_NO_D_P_B                           uint32 = 0x200000
 	ATTR_NOT_IN_COMBAT                      uint32 = 0x10000000
 	ATTR_NO_CANCEL                          uint32 = 0x80000000
 	ATTR_EX_1_NO_STEALTH_BREAK              uint32 = 0x20
@@ -80,6 +85,7 @@ const (
 	ATTR_EX_5_TICK_ON_APPLICATION           uint32 = 0x200
 	ATTR_EX_5_DOT_HASTED                    uint32 = 0x2000
 	ATTR_EX_5_TREAT_AS_AREA_EFFECT          uint32 = 0x8000
+	ATTR_EX_5_NOT_JUST_REQ_EQUIPPED_ITEM    uint32 = 0x10000
 	ATTR_EX_5_REQ_LINE_OF_SIGHT             uint32 = 0x4000000
 	ATTR_EX_6_IGNORE_FOR_MOD_TIME_RATE      uint32 = 0x10
 	ATTR_EX_6_NO_PUSHBACK                   uint32 = 0x8000
@@ -116,8 +122,10 @@ const (
 	ATTR_INDEX_EX_2  int = 2
 	ATTR_INDEX_EX_3  int = 3
 	ATTR_INDEX_EX_4  int = 4
+	ATTR_INDEX_EX_5  int = 5
 	ATTR_INDEX_EX_6  int = 6
 	ATTR_INDEX_EX_8  int = 8
+	ATTR_INDEX_EX_9  int = 9
 	ATTR_INDEX_EX_11 int = 11
 	ATTR_INDEX_EX_12 int = 12
 )

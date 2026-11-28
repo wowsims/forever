@@ -49,7 +49,7 @@ func (r *ConsumableRouting) Reason() string {
 }
 
 // The consumables the catalogue takes by id, whatever ConsumableItemFilter says: those
-// ConsumableAllowList names and those an exclusive group names, such as the Quest-class Jujus.
+// ConsumableAllowList names, such as the Quest-class Jujus, and those an exclusive group names.
 func catalogueConsumableIDs() []int32 {
 	ids := slices.Clone(ConsumableAllowList)
 	for _, group := range ConsumableExclusiveGroups {
@@ -68,13 +68,14 @@ func ShipsConsumable(routing *ConsumableRouting) bool {
 }
 
 // The catalogue's consumable as db.json carries it, typed an explosive where IsExplosive says so, with
-// its exclusive group.
+// its exclusive group and whether its stats count with the elixirs'.
 func ShippedConsumable(c *dbc.Consumable, routing *ConsumableRouting, instance *dbc.DBC) *proto.Consumable {
 	consumable := c.ToProto()
 	if IsExplosive(c, routing) {
 		consumable.Type = proto.ConsumableType_ConsumableTypeExplosive
 	}
 	setConsumableGroup(c, consumable, routing, instance)
+	consumable.CountsWithElixirs = slices.Contains(ConsumablesCountWithElixirs, consumable.Id)
 	consumable.Holiday = consumableHoliday(c)
 	return consumable
 }
@@ -119,7 +120,8 @@ func KeepConsumable(consumable *proto.Consumable) bool {
 }
 
 // Routes the spell the consumable's first on-use row casts: as damage, a heal or an absorb where the
-// on-use routing takes it, and otherwise by the first of its effects, or of the spells it triggers on
+// on-use routing takes it, as damage where its missile leaves a cloud that deals it
+// (shared.DamageCloudOf), and otherwise by the first of its effects, or of the spells it triggers on
 // the user, that fits a consumable shape. A heal, an absorb or a gain of a resource is supported only
 // where the potion builder runs the spell.
 func RouteConsumable(c *dbc.Consumable, instance *dbc.DBC) *ConsumableRouting {
@@ -131,23 +133,29 @@ func RouteConsumable(c *dbc.Consumable, instance *dbc.DBC) *ConsumableRouting {
 	}
 	routing.SpellID = onUses[0].BuffId
 
+	row := spelldata.Find(routing.SpellID)
 	onUse := routeOnUseSpell(c.Id, routing.SpellID, instance)
 	switch {
 	case onUse.Supported() && onUse.Shape == ShapeDamage:
 		routing.Kind = ConsumableDamage
-		routing.Unsupported = shared.DamageConsumableUnsupported(spelldata.Find(routing.SpellID))
+		routing.Unsupported = shared.DamageConsumableUnsupported(row)
 		return routing
 	case onUse.Supported() && onUse.Shape == ShapeHeal:
 		routing.Kind = ConsumableHeal
-		routing.Unsupported = shared.ConsumableUnsupported(spelldata.Find(routing.SpellID))
+		routing.Unsupported = shared.ConsumableUnsupported(row)
 		return routing
 	case onUse.Shape == ShapeAbsorb:
 		routing.Kind = ConsumableAbsorb
-		routing.Unsupported = append(onUse.Unsupported, shared.ConsumableUnsupported(spelldata.Find(routing.SpellID))...)
+		routing.Unsupported = append(onUse.Unsupported, shared.ConsumableUnsupported(row)...)
+		return routing
+	}
+	if cloud, _ := shared.DamageCloudOf(row); cloud != spelldata.Nil {
+		routing.Kind = ConsumableDamage
+		routing.Unsupported = shared.DamageConsumableUnsupported(row)
 		return routing
 	}
 
-	routing.Kind, routing.Unsupported = consumableShape(c, spelldata.Find(routing.SpellID))
+	routing.Kind, routing.Unsupported = consumableShape(c, row)
 	if routing.Kind == "" {
 		routing.Unsupported = onUse.Unsupported
 		if onUse.Supported() {
@@ -210,7 +218,7 @@ func temporaryEnchantUnsupported(enchant dbc.TemporaryEnchant) []string {
 		switch effect {
 		case dbc.ITEM_ENCHANTMENT_NONE, dbc.ITEM_ENCHANTMENT_DAMAGE, dbc.ITEM_ENCHANTMENT_RESISTANCE, dbc.ITEM_ENCHANTMENT_STAT:
 		case dbc.ITEM_ENCHANTMENT_COMBAT_SPELL:
-			if !dealsDamageToAnEnemy(spelldata.Find(spellID)) {
+			if !spelldata.Find(spellID).DamagesAnEnemy() {
 				unsupported = append(unsupported, fmt.Sprintf("enchant %d casts %d, which deals no damage to an enemy", enchant.ID, spellID))
 			}
 			if enchant.Points[slot] <= 0 {
@@ -229,15 +237,6 @@ func temporaryEnchantUnsupported(enchant dbc.TemporaryEnchant) []string {
 		unsupported = append(unsupported, fmt.Sprintf("enchant %d's spells work only in area group %d", enchant.ID, enchant.RequiredAreasID))
 	}
 	return unsupported
-}
-
-func dealsDamageToAnEnemy(s *spelldata.Spell) bool {
-	for _, e := range []*spelldata.Effect{s.DamageEffect(), s.PeriodicDamageEffect()} {
-		if e != spelldata.NilEffect && e.HitsAnEnemy() {
-			return true
-		}
-	}
-	return false
 }
 
 func equipSpellUnsupported(enchantID int, s *spelldata.Spell, spellID int32) []string {
@@ -259,8 +258,8 @@ func equipSpellUnsupported(enchantID int, s *spelldata.Spell, spellID int32) []s
 	return unsupported
 }
 
-// Puts every consumable db.json ships into the item icon table, which is where the UI looks a
-// consumable's icon up: the game files' icon for an item the catalogue or the item table carries, and
+// Puts every consumable db.json ships into the item icon table: the game files' icon for an item
+// the catalogue or the item table carries, and
 // the icon an override states for one the game files do not ship.
 func AddConsumableIcons(db *WowDatabase, catalogue []dbc.Consumable, instance *dbc.DBC, artPaths map[int]string) {
 	fileDataIDs := map[int32]int{}

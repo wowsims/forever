@@ -1,6 +1,6 @@
-import { addBulkItem, hasBulkItem, removeBulkItem } from '@features/bulk/model/items';
-import { type ItemQuality, ItemSpec } from '@generated/proto/common';
-import type { UIItem as Item } from '@generated/proto/ui';
+import { addBulkItem, hasBulkItem, removeBulkItem } from '@features/bulk/model/gear/items';
+import { type Faction, type ItemQuality, ItemSpec } from '@generated/proto/common';
+import type { UIEnchant as Enchant, UIItem as Item } from '@generated/proto/ui';
 import { useSimHost } from '@sim/context/SimHostContext';
 import { useActionId } from '@sim/hooks/useActionId';
 import { isIndividualSimHost } from '@sim/sim_host';
@@ -12,11 +12,15 @@ import { type ReactNode, useMemo } from 'react';
 import { useStore } from 'zustand';
 
 import { trackEvent } from '../../../../tracking/utils';
+import { BEST_RANDOM_SUFFIX_INFO } from '../../item_notices';
+import { discoveredLabel, isNewlyDiscovered } from '../../model/item_first_seen';
 import { tabHasLevel } from '../../model/item_sort';
 import type { ItemData, ItemListType } from '../../types';
 import { SelectorModalTabs } from '../../types';
 import { ItemNoticeIcon } from '../GearPicker/ItemNoticeIcon';
 import { NameDescriptionLabel } from '../ItemCell';
+import { VersusChips } from '../VersusChips';
+import { DiscoveredDot } from './DiscoveredDot';
 import { EpCell, type EpCellProps } from './EpCell';
 import { ItemSource } from './ItemSource';
 import { RowActions, type RowActionsProps } from './RowActions';
@@ -31,8 +35,12 @@ export interface ItemListRowViewProps extends RowActionsProps {
 	ilvl?: number;
 	active: boolean;
 	onEquip: () => void;
+	/** The day an item discovered within the last week was discovered; set, it puts a dot on the icon. */
+	discovered?: string;
 	notice?: ReactNode;
-	/** The source column; the items tab alone has one. */
+	/** The chips for the kinds of target and area the item's effects name. */
+	versus?: ReactNode;
+	/** The source column; the items and enchants tabs have one. */
 	source?: ReactNode;
 	/** Omitted for a slot the list computes no EP for. */
 	ep?: EpCellProps;
@@ -47,7 +55,9 @@ export const ItemListRowView = ({
 	ilvl,
 	active,
 	onEquip,
+	discovered,
 	notice,
+	versus,
 	source,
 	ep,
 	...actions
@@ -58,7 +68,7 @@ export const ItemListRowView = ({
 				{ilvl || null}
 			</div>
 		)}
-		<div className="flex flex-1 items-center gap-1" data-testid="selector-modal-list-label-cell" data-active={active ? '' : undefined}>
+		<div className="ui-selector-modal-list-label-cell" data-testid="selector-modal-list-label-cell" data-active={active ? '' : undefined}>
 			<WowheadAnchor className="ui-selector-modal-list-item-link" testId="selector-modal-list-item-link" href={href || undefined} onActivate={onEquip}>
 				<img className="ui-selector-modal-list-item-icon" data-testid="selector-modal-list-item-icon" src={iconUrl || undefined} alt="" />
 				<span
@@ -69,10 +79,17 @@ export const ItemListRowView = ({
 					{!!nameDescription && <NameDescriptionLabel nameDescription={nameDescription} />}
 				</span>
 			</WowheadAnchor>
-			{notice}
+			<div className="ui-selector-modal-list-item-notice">{notice}</div>
+			<div className="ui-selector-modal-list-item-versus">{versus}</div>
+			{discovered && (
+				// The icon's box, outside the link, so hovering the dot opens its own tooltip and not the item's.
+				<div className="pointer-events-none absolute top-1/2 left-0 z-1 size-12 -translate-y-1/2">
+					<DiscoveredDot label={discovered} />
+				</div>
+			)}
 		</div>
 		{source !== undefined && (
-			<div className="w-64" data-testid="selector-modal-list-item-source-container">
+			<div className="w-64 max-md:hidden" data-testid="selector-modal-list-item-source-container">
 				{source}
 			</div>
 		)}
@@ -90,6 +107,10 @@ export interface ItemListRowProps {
 	favourited: boolean;
 	favouriteTooltipId: string;
 	compareTooltipId: string;
+	/** The character's side, whose quests and vendors the source column shows. */
+	faction?: Faction;
+	/** The unix second the sim's database first held the item; unset when unknown. */
+	firstSeen?: number;
 	onEquip: () => void;
 	onToggleFavourite: () => void;
 }
@@ -102,6 +123,8 @@ export const ItemListRow = ({
 	favourited,
 	favouriteTooltipId,
 	compareTooltipId,
+	faction,
+	firstSeen,
 	onEquip,
 	onToggleFavourite,
 }: ItemListRowProps) => {
@@ -109,7 +132,12 @@ export const ItemListRow = ({
 	const { iconUrl, href } = useActionId(itemData.actionId);
 	const isItemsTab = label === SelectorModalTabs.Items;
 	const isEnchantsTab = label === SelectorModalTabs.Enchants;
-	const level = tabHasLevel(label) ? itemData.ilvl || (isItemsTab ? (itemData.item as unknown as Item).ilvl : 0) : undefined;
+	const item = isItemsTab ? (itemData.item as unknown as Item) : undefined;
+	const level = tabHasLevel(label) ? itemData.ilvl || (item?.ilvl ?? 0) : undefined;
+	const enchant = itemData.item as unknown as Enchant;
+	const sourceItem = item ?? (isEnchantsTab ? { id: enchant.itemId, sources: enchant.sources } : undefined);
+	const hasRandomSuffix = !!item?.randomSuffixOptions?.length;
+	const discovered = isItemsTab && firstSeen !== undefined && isNewlyDiscovered(firstSeen) ? discoveredLabel(firstSeen) : undefined;
 
 	const batchPlayer = isIndividualSimHost(host) ? host.player : null;
 	const batchSpec = useMemo(() => ItemSpec.create({ id: itemData.id }), [itemData.id]);
@@ -133,8 +161,16 @@ export const ItemListRow = ({
 			ilvl={level}
 			active={active}
 			onEquip={onEquip}
-			notice={<ItemNoticeIcon itemId={isEnchantsTab ? undefined : itemData.id} enchantId={isEnchantsTab ? itemData.id : undefined} />}
-			source={isItemsTab ? <ItemSource item={itemData.item as unknown as Item} sim={host.sim} /> : undefined}
+			discovered={discovered}
+			notice={
+				<ItemNoticeIcon
+					itemId={isItemsTab ? itemData.id : undefined}
+					enchantId={isEnchantsTab ? itemData.id : undefined}
+					additionalInfo={hasRandomSuffix ? BEST_RANDOM_SUFFIX_INFO : undefined}
+				/>
+			}
+			versus={item && <VersusChips item={item} />}
+			source={sourceItem && <ItemSource item={sourceItem} sim={host.sim} faction={faction} />}
 			ep={ep}
 			favourited={favourited}
 			favouriteTooltipId={favouriteTooltipId}

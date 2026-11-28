@@ -28,7 +28,7 @@ exist for tests and debugging; a sim names its spells by id.
 To read an id in hand-written code without grepping the table, run `go run ./tools/spelldata 11574`. It
 prints the row's header and one line per effect, each worded and then followed by the game files' own
 columns. The header names the school, the times and the cost, the stances by name, the weapon or slot
-the row requires, the range, the target cap, the stacks and charges, the internal cooldown, the
+the row requires, the range, the target cap, the stacks and charges, the ICD, the
 attributes `attributes.go` exposes, the proc's rate and flags, the spells the tooltip references and
 the row's labels. The title line names the ladder through which a class file reaches the id (`warrior
 spellData.Rend.Highest()`), scanned out of `sim/*/spell_data_auto_gen.go`. For a class the generator
@@ -39,8 +39,8 @@ also reads a pick followed by the store's own accessors: `-expr
 'spellData.Execute.Highest().EffectN(1).Average()'` answers the value, the doc comment that accessor
 carries and the row, with the effect it read marked `(read)`.
 
-The worded line states each number in the unit the sim spends it in, written as the accessor that reads
-it: a plain amount is `Average(60)` and a range is `Min`/`Max`, a percentage is `Percent()`, rage is
+The worded line states each number in the unit the sim uses it in, written as the accessor that reads
+it: a plain amount is `Average()` and a range is `Min`/`Max`, a percentage is `Percent()`, rage is
 `Tenths()`, a time is `TimeValue()`, and a share of spell or attack power is `Coeff()`/`APCoeff()`. A
 dummy line states the row's number and says nothing about its meaning; it is the one shape that always
 needs the tooltip. When the printer has no wording for an effect's type or aura, the line says
@@ -53,7 +53,7 @@ resolver builds for that call. Each field shows the step that filled it (the row
 the row pick is substituted through the package's declarations.
 
 The same reading is available as an editor hover. `go run ./tools/spelldata -lsp` is a language server
-on stdio. A hover on an id in any of the forms Go, APL JSON and TS state it (`MustFind(11574)`,
+on stdio. A hover on an id in any of the forms Go, JSON and TS state it (`MustFind(11574)`,
 `SpellID: 11574`, `"spellId": 11574`, `fromSpellId(23563)`) shows the row, with the header and the
 effects as tables. In Go, a `spellData.<Family>` token shows the ladder, a name bound to a ladder chain
 shows the rank or the value it reads (substituted through the names it stands on, read from the open
@@ -111,7 +111,7 @@ Each also comes in an `At` form taking a level (`AverageAt(level)`, `RollAt(sim,
 pinning an in-game tooltip at a lower level and for `ParseEffects`' level option.
 
 `AverageAt(level)` folds the amount: the base points plus `EffectRealPointsPerLevel` for each level
-between the spell's `BaseLevel` and the caster's, stopped at `MaxLevel` where the row states one.
+between the spell's `BaseLevel` and the caster's, stopped at `MaxLevel` where the spell states one.
 `BaseLevel` equals `SpellLevel` on most ranks. Where it does not (Vindication's debuff states 0 and
 1), the in-game amount counts from `BaseLevel`. The arithmetic is float32 on purpose: the game files'
 per-level gain is a float32 widened into the database, and folding it in float64 moves six rows off
@@ -120,8 +120,7 @@ the tooltip.
 A damage or heal amount keeps its fraction: a direct hit or heal, a weapon strike's flat damage, a
 leech, a periodic damage, heal or leech tick, and a damage shield. In game the amount dealt is the
 exact value, power and multipliers included, rounded up with a chance equal to its fraction and down
-otherwise, so it averages the exact value: Flame Shock rank 1's 20.8 at level 11 landed 21 on 21 of
-26 hits and 20 on the rest. Every other amount (a stat, a resource gain, an absorb, a threat, a dummy's value) is the whole
+otherwise, so it averages the exact value (EV-0095). Every other amount (a stat, a resource gain, an absorb, a threat, a dummy's value) is the whole
 number the tooltip shows, floored.
 
 `EffectVariance` is the full width of the roll, and what it spreads depends on the effect.
@@ -131,8 +130,9 @@ number the tooltip shows, floored.
   `Variance/2` of itself. Core applies that roll, so the spell takes `DirectVariance()` into
   `core.SpellConfig.DirectVariance` and the call site hands `CalcDamage` or `CalcHealing` the
   unrolled `Average()`; `Mean()` answers the same.
-- A physical hit rolls its base points alone by `|BasePoints| * Variance` either side, and attack
-  power is added on top unspread.
+- A physical hit rolls its base points alone by `|BasePoints| * Variance/2` either side and rounds the
+  roll to a whole number, and attack power is added on top unspread: Revenge rank 1's 22 ± 1.69 lands
+  on 20 to 24 in game, the two ends rarer than the three between (EV-0045, EV-0106).
 - Any other effect (an energize, an absorb, an aura's amount) rolls its base points by
   `|BasePoints| * Variance/2` either side.
 
@@ -140,9 +140,9 @@ The base-point ends are rounded to a whole number, a base end on a half rounding
 per-level gain is then added to both ends, and `Min` is rounded down and `Max` rounded up, in float32
 for the same reason; an effect that does not roll answers its floored amount at both. For a
 spell-school hit or a heal those are the ends the game files state, not
-where a cast lands. `Roll` rolls the base points where the row states a spread and answers the average
+where a cast lands. `Roll` rolls the base points where the spell states a spread and answers the average
 where it does not; `DirectAmount` answers the average where core rolls the whole amount and `Roll`
-otherwise, so a call site that serves physical and spell-school rows alike never has to ask which it
+otherwise, so a call site that serves physical spells and spell-school ones alike never has to ask which it
 holds.
 
 ## Attributes, edges and class flags
@@ -151,13 +151,13 @@ holds.
 end answers unset instead of panicking. `sim/core/spelldata/attributes.go` names the ones the sim acts
 on: `IsPassive`, `IsChanneled`, `RefundsOnMiss` with `MissRefund()` (the 0.8 a
 `RageCostOptions.Refund` takes), `PeriodicCanCrit`, `CanProcFromProcs`, `ClassSpellsOnly`,
-`CannotCrit`, `AlwaysHits`, `IsAProc`, `SuppressesWeaponProcs` and `IsWeaponProcAura`; `IsBleed` reads
+`CannotCrit`, `AlwaysHits`, `NoActiveDefense`, `IsAProc`, `SuppressesWeaponProcs`, `SuppressesCasterProcs`, `SuppressesTargetProcs` and `IsWeaponProcAura`; `IsBleed` reads
 `SpellCategories.Mechanic` instead.
 
 |                     |                                                                                                        |
 | ------------------- | ------------------------------------------------------------------------------------------------------ |
 | `effect.Trigger()`  | the spell `EffectTriggerSpell` names                                                                   |
-| `spell.Triggered()` | every spell the row's effects fire, deduped, in effect order                                           |
+| `spell.Triggered()` | every spell its effects fire, deduped, in effect order                                                 |
 | `spell.Drivers()`   | the spells whose effects fire this one, and the ones whose actionbar override replaces a spell with it |
 | `spell.Refs()`      | the spells the tooltip names (`$12880d`, `$12966n`), in the order it names them                        |
 
@@ -169,7 +169,7 @@ reference.
 `Spell.ClassFlags` is `SpellClassSet` with `SpellClassMask_0..3`: the family a spell files under and
 its bit in it. `Effect.ClassFlags` is the same for `EffectSpellClassMask`, which is the set of spells a
 modifier effect reaches, and `spell.AffectedBy(effect)` asks whether this spell is one of them.
-`core.SpellConfig.ClassFlags` carries the row's own flags, and those put a registered spell inside the
+`core.SpellConfig.ClassFlags` carries the spell's own flags, and those put a registered spell inside the
 talents that name it.
 
 Class flags name the spells a modifier reaches, not one ability each: Mortal Strike and Bloodthirst
@@ -195,22 +195,21 @@ as one spell whose per-rank numbers live in a curve. Each rank is that spell wit
 the effects the curve covers; an effect the curve has no row for keeps the spell's own base value. Both
 `MustFind` every id, so a family that loses a spell fails at startup rather than registering nothing.
 
-The curve's value keeps the sign the game files state, also where the row's base points and the tooltip
-state the opposite. Instrument of Law's threat (effect 2: row -20, curve 10/20) raises the threat the
-paladin generates by 20% at 2/2 while Righteous Fury is off, where the tooltip says it reduces it. Iron
-Will's Stun and Fear duration has the same shape, a positive curve under a reducing tooltip, and reads the
-curve too.
+The curve's value keeps the sign the game files state, also where the spell's base points and the tooltip
+state the opposite. Iron Will 12962's first mechanic duration mod (effect 0: base points -15, curve 3/6/9/12/15)
+lengthens that mechanic's duration by 15% at 5/5, where the tooltip says the talent reduces Stun and
+Fear. Its second effect has no curve row and keeps its -15.
 
-|                                          |                                                                                          |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `Rank(n)`                                | the spell at rank n. Rank 0 is untaken and answers `Nil`, so no `if rank > 0` guard      |
-| `Highest()`                              | the top rank                                                                             |
-| `ByID(id)`                               | the rank with this spell id; panics on one the ladder does not carry                     |
-| `Len()`, `Each(fn)`                      | how many ranks, and each of them with its number                                         |
-| `Contains(spell)`                        | whether a registered spell's id is one of the ladder's ranks                             |
-| `ValueAt(rank)`                          | the rank's only effect in the game files' units; panics where the rank has more than one |
-| `FractionAt`, `MultiplierAt`, `TenthsAt` | the same over 100, as `1 +` that, and over 10                                            |
-| `EffectAt(n)`, `Effect(aura, misc)`      | one named effect across the ranks, carrying the same four readers                        |
+|                                          |                                                                                         |
+| ---------------------------------------- | --------------------------------------------------------------------------------------- |
+| `Rank(n)`                                | the spell at rank n. Rank 0 is untaken and answers `Nil`, so no `if rank > 0` guard     |
+| `Highest()`                              | the ladder's last entry, which is not always its top rank                               |
+| `ByID(id)`                               | the rank with this spell id; panics on one the ladder does not carry                    |
+| `Len()`, `Each(fn)`                      | how many ranks, and each of them with its number                                        |
+| `Contains(spell)`                        | whether a registered spell's id is one of the ladder's ranks                            |
+| `ValueAt(rank)`                          | the rank's only effect in the game files' units; panics unless the rank has exactly one |
+| `FractionAt`, `MultiplierAt`, `TenthsAt` | the same over 100, as `1 +` that, and over 10                                           |
+| `EffectAt(n)`, `Effect(aura, misc)`      | one named effect across the ranks, carrying the same four readers                       |
 
 `MultiplierAt` takes its sign from the data: a talent the game files state as -2/-4/-6 gives 0.94 at rank
 3 and nobody writes the minus.

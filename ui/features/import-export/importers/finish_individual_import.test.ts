@@ -1,7 +1,7 @@
-// The tail three importers share. Two things here are behaviour rather than plumbing: the class
-// guard, which now reaches the caller instead of becoming an unhandled rejection, and which of the
-// two closing toasts is shown.
+// The tail three importers share.
+import { APLRotation, APLRotation_Type } from '@generated/proto/apl';
 import { Class, EquipmentSpec, Profession, Race } from '@generated/proto/common';
+import { SimSettingCategories } from '@sim/constants/sim_settings';
 import { fakeHost } from '@testing/sim/fake_host';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -25,6 +25,8 @@ vi.mock('@ui-kit/Toast', async importOriginal => ({
 	},
 }));
 
+const fromProto = vi.fn();
+
 const player = {
 	getClass: () => Class.ClassWarrior,
 	getPlayerClass: () => ({ friendlyName: 'Warrior' }),
@@ -33,13 +35,13 @@ const player = {
 	setTalentsString: vi.fn(),
 	setProfessions: vi.fn(),
 };
-const host = fakeHost({ player, sim: { db: { lookupEquipmentSpec: vi.fn(() => 'the gear') } } });
+const host = fakeHost({ player, sim: { db: { lookupEquipmentSpec: vi.fn(() => 'the gear') } }, fromProto });
 
 const parsed = (overrides: Partial<Parameters<typeof finishIndividualImport>[1]> = {}) => ({
 	charClass: Class.ClassWarrior,
 	race: Race.RaceHuman,
 	equipmentSpec: EquipmentSpec.create(),
-	talentsStr: '05002001-0550000502-05032',
+	talentsStr: '05002001-055000025-05032',
 	professions: [],
 	...overrides,
 });
@@ -47,7 +49,7 @@ const parsed = (overrides: Partial<Parameters<typeof finishIndividualImport>[1]>
 describe('finishIndividualImport', () => {
 	beforeEach(() => {
 		toasts.length = 0;
-		for (const setter of [player.setRace, player.setGear, player.setTalentsString, player.setProfessions]) setter.mockClear();
+		for (const setter of [player.setRace, player.setGear, player.setTalentsString, player.setProfessions, fromProto, loadLeftovers]) setter.mockClear();
 	});
 
 	it('rejects when the export is for another class, before touching the player', async () => {
@@ -65,9 +67,7 @@ describe('finishIndividualImport', () => {
 		expect(toasts).toEqual([{ variant: 'success', body: 'import.success' }]);
 	});
 
-	// A talent string indexes the exporter's trees by position, and no exporter targets these
-	// trees, so applying one would spend the points on different talents.
-	it('never applies an imported talent string, and says so', async () => {
+	it('does not apply a talent string unless it is marked as built from these trees, and says so', async () => {
 		await finishIndividualImport(host, parsed({}));
 
 		expect(player.setTalentsString).not.toHaveBeenCalled();
@@ -75,16 +75,21 @@ describe('finishIndividualImport', () => {
 		expect(toasts[0].body).toBe('import.talents_not_imported');
 	});
 
-	// The Armory import builds its string against these trees, so that one is applied.
-	it('applies a talent string built against these trees, without the warning', async () => {
-		await finishIndividualImport(host, parsed({ talentsForTheseTrees: true }));
+	it('applies a talent string built from these trees, without a warning', async () => {
+		await finishIndividualImport(host, parsed({ talentsMatchTrees: true }));
 
-		expect(player.setTalentsString).toHaveBeenCalledWith('05002001-0550000502-05032');
+		expect(player.setTalentsString).toHaveBeenCalledWith('05002001-055000025-05032');
 		expect(toasts).toEqual([{ variant: 'success', body: 'import.success' }]);
 	});
 
-	// `--` is what an empty three-tree talent string looks like: the import carried no talents, so
-	// there is nothing to warn about either.
+	it('sets nothing for a marked export that carried no talents', async () => {
+		await finishIndividualImport(host, parsed({ talentsMatchTrees: true, talentsStr: '--' }));
+
+		expect(player.setTalentsString).not.toHaveBeenCalled();
+		expect(toasts.every(toast => toast.variant !== 'warning')).toBe(true);
+	});
+
+	// `--` is what an empty three-tree talent string looks like.
 	it('says nothing when the export carried no talents at all', async () => {
 		await finishIndividualImport(host, parsed({ talentsStr: '--' }));
 
@@ -100,6 +105,26 @@ describe('finishIndividualImport', () => {
 				body: 'import.missing_ids.title\n\nimport.missing_ids.items 1, 2\n\nimport.missing_ids.enchants 3\n\nimport.missing_ids.talents spell 4',
 			},
 		]);
+	});
+
+	it('applies only the sections it is given', async () => {
+		await finishIndividualImport(host, { charClass: Class.ClassWarrior, race: Race.RaceHuman });
+
+		expect(player.setRace).toHaveBeenCalledWith(Race.RaceHuman);
+		expect(player.setGear).not.toHaveBeenCalled();
+		expect(player.setProfessions).not.toHaveBeenCalled();
+		expect(fromProto).not.toHaveBeenCalled();
+		expect(loadLeftovers).not.toHaveBeenCalled();
+		expect(toasts).toEqual([{ variant: 'success', body: 'import.success' }]);
+	});
+
+	it('hands a rotation to the host as the rotation category only', async () => {
+		const rotation = APLRotation.create({ type: APLRotation_Type.TypeAPL });
+		await finishIndividualImport(host, { charClass: Class.ClassWarrior, rotation });
+
+		expect(fromProto).toHaveBeenCalledTimes(1);
+		expect(fromProto.mock.calls[0][0].player.rotation).toEqual(rotation);
+		expect(fromProto.mock.calls[0][1]).toEqual([SimSettingCategories.Rotation]);
 	});
 
 	it('warns about a character below max level', async () => {

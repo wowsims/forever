@@ -4,9 +4,8 @@ type HighsLoader = typeof import('highs').default;
 type Highs = Awaited<ReturnType<HighsLoader>>;
 
 // highs's own solution type is a union whose every member allows Status: 'Infeasible', so it
-// cannot be narrowed to the variants that carry Primal. Read the columns through this structural
-// type instead; a variable missing from the result is already an error on the Go side (see
-// sim/core/reforge_optimizer/highs_js.go).
+// cannot be narrowed to the variants that carry Primal. A variable missing from the result is
+// already an error on the Go side (see sim/core/reforge_optimizer/highs_js.go).
 type HighsSolutionColumns = Record<string, { Primal: number }>;
 
 type SimRequestAsync = (data: Uint8Array, progress: (result: Uint8Array) => void, id: string) => Uint8Array;
@@ -86,7 +85,32 @@ declare global {
 	const bulkCandidates: SimRequestSync;
 	const raidSimRequestSplit: SimRequestSync;
 	const abortById: SimRequestSync;
+	const simlNames: (table: Uint8Array) => string;
+	const simlParse: SimRequestSync;
+	const simlPrint: SimRequestSync;
 }
+
+// The name table SIML is read and written with, fetched and handed to the sim on the first SIML request: lib.wasm
+// holds none of its own.
+let simlNamesLoad: Promise<void> | null = null;
+const loadSimlNames = (): Promise<void> =>
+	(simlNamesLoad ??= (async () => {
+		// Copied next to this worker by the makefile; the query is a hash of its contents (vite.build-workers.mts).
+		const response = await fetch(`siml_names.json?v=${import.meta.env.VITE_SIML_NAMES_VERSION}`);
+		if (!response.ok) throw new Error(`Failed to fetch the SIML name table: HTTP ${response.status}`);
+		const error = simlNames(new Uint8Array(await response.arrayBuffer()));
+		if (error) throw new Error(`The SIML name table does not read: ${error}`);
+	})().catch(error => {
+		simlNamesLoad = null;
+		throw error;
+	}));
+
+const withSimlNames =
+	(request: SimRequestSync) =>
+	async (inputData: Uint8Array): Promise<Uint8Array> => {
+		await loadSimlNames();
+		return request(inputData);
+	};
 
 // Wasm binary calls this function when its done loading.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -96,38 +120,41 @@ globalThis.wasmready = function () {
 };
 
 function setupWorkerInterface() {
-	new WorkerInterface({
-		computeStats: computeStats,
-		computeStatsJson: computeStatsJson,
-		reforgeOptimizeAsync: async (inputData, progress, id) => {
-			await initHiGHS();
-			reforgeOptimizeAsync(inputData, progress, id);
-			return new Uint8Array();
+	new WorkerInterface(
+		{
+			computeStats: computeStats,
+			computeStatsJson: computeStatsJson,
+			reforgeOptimizeAsync: async (inputData, progress, id) => {
+				await initHiGHS();
+				reforgeOptimizeAsync(inputData, progress, id);
+				return new Uint8Array();
+			},
+			raidSim: raidSim,
+			raidSimJson: raidSimJson,
+			raidSimAsync: raidSimAsync,
+			bulkSimAsync: unsupportedBulkSimAsync,
+			bulkCombinationCount: bulkCombinationCount,
+			bulkCandidates: bulkCandidates,
+			statWeights: statWeights,
+			statWeightsAsync: statWeightsAsync,
+			statWeightRequests: statWeightRequests,
+			statWeightCompute: statWeightCompute,
+			statWeightTopUpPlan: statWeightTopUpPlan,
+			raidSimRequestSplit: raidSimRequestSplit,
+			raidSimResultCombination: raidSimResultCombination,
+			abortById: abortById,
+			simlParse: withSimlNames(simlParse),
+			simlPrint: withSimlNames(simlPrint),
 		},
-		raidSim: raidSim,
-		raidSimJson: raidSimJson,
-		raidSimAsync: raidSimAsync,
-		bulkSimAsync: unsupportedBulkSimAsync,
-		bulkCombinationCount: bulkCombinationCount,
-		bulkCandidates: bulkCandidates,
-		statWeights: statWeights,
-		statWeightsAsync: statWeightsAsync,
-		statWeightRequests: statWeightRequests,
-		statWeightCompute: statWeightCompute,
-		statWeightTopUpPlan: statWeightTopUpPlan,
-		raidSimRequestSplit: raidSimRequestSplit,
-		raidSimResultCombination: raidSimResultCombination,
-		abortById: abortById,
-	}).ready(true);
+		() => go.exited,
+	).ready(true);
 }
 
 const go = new Go();
 let inst: WebAssembly.Instance | null = null;
 
 // The sim module is fetched and compiled ONCE on the main thread and shared with every
-// wasm worker as a compiled WebAssembly.Module (structured clone) - spawning N workers
-// costs one download and one compile instead of N of each. See getSharedWasmModule in
-// ui/core/worker_pool.ts.
+// wasm worker (see getSharedWasmModule).
 const requestWasmModule = (): Promise<WebAssembly.Module> =>
 	new Promise(resolve => {
 		const onModule = ({ data }: MessageEvent<{ msg: string; module?: WebAssembly.Module }>) => {

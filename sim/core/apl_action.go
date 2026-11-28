@@ -9,6 +9,9 @@ import (
 type APLAction struct {
 	condition APLValue
 	impl      APLActionImpl
+	spell     *Spell // The spell a cast action casts or queues, whose queue check runs before the condition.
+	entryPath string // The path of the config entry the action runs for; empty outside APL rotations.
+	rot       *APLRotation
 }
 
 func (action *APLAction) Finalize(rot *APLRotation) {
@@ -27,8 +30,38 @@ func (action *APLAction) IsReady(sim *Simulation) bool {
 	return (action.condition == nil || action.condition.GetBool(sim)) && action.impl.IsReady(sim)
 }
 
+// Whether a queued spell holds back the action's cast, which is then not ready whatever its condition says.
+func (action *APLAction) heldByQueuedSpell(sim *Simulation) bool {
+	return action.spell != nil && action.spell.heldByQueuedSpell(sim)
+}
+
+// Whether the action casts spell, itself or one its class spell mask names.
+func (action *APLAction) casts(spell *Spell) bool {
+	return action.spell != nil && (action.spell == spell || action.spell.Matches(spell.ClassSpellMask))
+}
+
 func (action *APLAction) Execute(sim *Simulation) {
+	if sim.aplActionExecuted != nil {
+		sim.aplActionExecuted(sim, action)
+	}
+	if sim.Log != nil {
+		action.executeLogged(sim)
+		return
+	}
 	action.impl.Execute(sim)
+}
+
+// While the sim logs, the action's entry path is the rotation's running entry path until the action returns.
+func (action *APLAction) executeLogged(sim *Simulation) {
+	rot := action.rot
+	if rot == nil {
+		action.impl.Execute(sim)
+		return
+	}
+	outer := rot.runningEntryPath
+	rot.runningEntryPath = action.entryPath
+	action.impl.Execute(sim)
+	rot.runningEntryPath = outer
 }
 
 // Returns this Action, along with all inner Actions.
@@ -117,8 +150,8 @@ type APLActionImpl interface {
 	// Called only while this action is controlling the rotation.
 	GetNextAction(sim *Simulation) *APLAction
 
-	// Re-resolve variable references with updated group variables.
-	ReResolveVariableRefs(*APLRotation, map[string]*proto.APLValue)
+	// Swaps each value this action holds in its own fields for what replace gives for it.
+	ReplaceAPLValues(replace func(APLValue) APLValue)
 
 	// Pretty-print string for debugging.
 	String() string
@@ -128,13 +161,13 @@ type APLActionImpl interface {
 type defaultAPLActionImpl struct {
 }
 
-func (impl defaultAPLActionImpl) GetInnerActions() []*APLAction                                  { return nil }
-func (impl defaultAPLActionImpl) GetAPLValues() []APLValue                                       { return nil }
-func (impl defaultAPLActionImpl) Finalize(*APLRotation)                                          {}
-func (impl defaultAPLActionImpl) PostFinalize(*APLRotation)                                      {}
-func (impl defaultAPLActionImpl) Reset(*Simulation)                                              {}
-func (impl defaultAPLActionImpl) GetNextAction(*Simulation) *APLAction                           { return nil }
-func (impl defaultAPLActionImpl) ReResolveVariableRefs(*APLRotation, map[string]*proto.APLValue) {}
+func (impl defaultAPLActionImpl) GetInnerActions() []*APLAction            { return nil }
+func (impl defaultAPLActionImpl) GetAPLValues() []APLValue                 { return nil }
+func (impl defaultAPLActionImpl) Finalize(*APLRotation)                    {}
+func (impl defaultAPLActionImpl) PostFinalize(*APLRotation)                {}
+func (impl defaultAPLActionImpl) Reset(*Simulation)                        {}
+func (impl defaultAPLActionImpl) GetNextAction(*Simulation) *APLAction     { return nil }
+func (impl defaultAPLActionImpl) ReplaceAPLValues(func(APLValue) APLValue) {}
 
 func (rot *APLRotation) newAPLAction(config *proto.APLAction) *APLAction {
 	if config == nil {
@@ -152,7 +185,6 @@ func (rot *APLRotation) newAPLAction(config *proto.APLAction) *APLAction {
 		rot.ValidationMessage(proto.LogLevel_Warning, "Condition could not be resolved and will be treated as always true. Add an 'Aura Known' check if this action should be skipped when the aura is absent.")
 	}
 
-	// If condition is const false, this action can never fire — prune it.
 	// Track the impl so its spells are still removed from MCD auto-casting.
 	if condition != nil {
 		if constVal, ok := condition.(*APLValueConst); ok && constVal.valType == proto.APLValueType_ValueTypeBool {
@@ -165,19 +197,30 @@ func (rot *APLRotation) newAPLAction(config *proto.APLAction) *APLAction {
 		}
 	}
 
+	return newAPLActionEntry(condition, impl)
+}
+
+// Builds a rotation entry and hands it to the actions that read their own entry's condition.
+func newAPLActionEntry(condition APLValue, impl APLActionImpl) *APLAction {
 	action := &APLAction{
 		condition: condition,
 		impl:      impl,
+		spell:     castSpellOf(impl),
 	}
-
+	switch impl := impl.(type) {
+	case *APLActionStrictMultidot:
+		impl.entry = action
+	case *APLActionGroupReference:
+		impl.entry = action
+	case *APLActionMove:
+		impl.entry = action
+	}
 	return action
 }
 
 func removeFromMajorCooldowns(action APLActionImpl, character *Character) {
-	if castSpellAction, ok := action.(*APLActionCastSpell); ok {
-		character.removeInitialMajorCooldown(castSpellAction.spell.ActionID)
-	} else if castFriendlySpellAction, ok := action.(*APLActionCastFriendlySpell); ok {
-		character.removeInitialMajorCooldown(castFriendlySpellAction.spell.ActionID)
+	if spell := castSpellOf(action); spell != nil {
+		character.removeInitialMajorCooldown(spell.ActionID)
 	}
 }
 
@@ -246,6 +289,10 @@ func (rot *APLRotation) newAPLActionImpl(config *proto.APLAction) APLActionImpl 
 		return rot.newActionMove(config.GetMove())
 	case *proto.APLAction_MoveDuration:
 		return rot.newActionMoveDuration(config.GetMoveDuration())
+	case *proto.APLAction_PetAttack:
+		return rot.newActionPetAttack(config.GetPetAttack())
+	case *proto.APLAction_StartAttack:
+		return rot.newActionStartAttack(config.GetStartAttack())
 	case *proto.APLAction_CustomRotation:
 		return rot.newActionCustomRotation(config.GetCustomRotation())
 	case *proto.APLAction_GroupReference:

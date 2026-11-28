@@ -1,9 +1,6 @@
 package warlock
 
 import (
-	"strconv"
-	"strings"
-
 	"github.com/wowsims/forever/sim/common/shared"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
@@ -22,7 +19,7 @@ type Warlock struct {
 	DrainLife   *core.Spell
 	DrainSoul   *core.Spell
 	Hellfire    *core.Spell
-	Immolate    *core.Spell
+	Immolate    []*core.Spell // Every registered rank
 	Incinerate  *core.Spell
 	RainOfFire  *core.Spell
 	SearingPain *core.Spell
@@ -89,9 +86,11 @@ type Warlock struct {
 	SoulShardsAura *core.Aura      // the Soul Shards left this iteration, as its stacks
 	reagentWaivers []reagentWaiver // the effects that lift the reagents of some spells while up
 
-	petActiveAuras  []*core.Aura                // the warlock's effects that last while a demon is out
-	sacrificedDemon proto.WarlockOptions_Summon // the demon whose Demonic Sacrifice effect is up, NoSummon for none
-	lifeTapPetShare float64                     // Demonic Energies: the share of Life Tap's mana the demon gains
+	afflictionDots   []*core.Spell               // Corruption at every rank, Siphon Life and Bane of Agony: what Soul Siphon counts and Wrack adds half points to
+	petActiveAuras   []*core.Aura                // the warlock's effects that last while a demon is out
+	sacrificedDemon  proto.WarlockOptions_Summon // the demon whose Demonic Sacrifice effect is up, NoSummon for none
+	lifeTapPetShare  float64                     // Demonic Energies: the share of Life Tap's mana the demon gains
+	lifeTapManaBonus float64                     // Demonheart Raiment's 5pc: the share of mana Life Tap gains, added to Improved Life Tap's, at no more health
 }
 
 func (warlock *Warlock) GetCharacter() *core.Character {
@@ -109,7 +108,7 @@ func RegisterWarlock() {
 		func(character *core.Character, options *proto.Player, raid *proto.Raid) core.Agent {
 			return NewWarlock(character, options, options.GetWarlock().Options.ClassOptions, raid)
 		},
-		func(player *proto.Player, spec interface{}) {
+		func(player *proto.Player, spec any) {
 			playerSpec, ok := spec.(*proto.Player_Warlock)
 			if !ok {
 				panic("Invalid spec value for Warlock!")
@@ -167,13 +166,12 @@ func NewWarlock(character *core.Character, options *proto.Player, warlockOptions
 		Options:   warlockOptions,
 	}
 
-	core.FillTalentsProto(warlock.Talents.ProtoReflect(), options.TalentsString, TalentTreeSizes)
+	warlock.FillTalentsProto(warlock.Talents.ProtoReflect(), options.TalentsString, TalentTreeSizes)
 
 	warlock.resolveSacrifice()
 
 	if raid.Debuffs != nil {
-		// The assigned curse replaces the raid's copy of it, which is turned off. Matches GetAssignedCurse:
-		// NoCurse turns off none, and any value it does not name is Elements.
+		// The assigned curse replaces the raid's copy of it, which is turned off. Matches GetAssignedCurse.
 		switch warlock.Options.CurseOptions {
 		case proto.WarlockOptions_NoCurse:
 		case proto.WarlockOptions_Recklessness:
@@ -194,7 +192,7 @@ func NewWarlock(character *core.Character, options *proto.Player, warlockOptions
 	return warlock
 }
 
-// Settles which demon is sacrificed and which is out, once, so everything after reads them as settled:
+// Settles which demon is sacrificed and which is out:
 //   - Without Demonic Sacrifice, nothing is sacrificed.
 //   - Without Demonic Pact, summoning any demon cancels the effect, so no demon is out.
 //   - With it, the demon out may be another; resummoning the sacrificed one still cancels the effect.
@@ -211,25 +209,13 @@ func (warlock *Warlock) resolveSacrifice() {
 	}
 }
 
-// Returns the number of this warlock's affliction effects active on the target, for Soul Siphon.
-// Dots are tagged "Affliction"; the tag is shared by every caster, but core labels each caster's dot aura
-// "<label>-<caster unit index>", so the suffix picks out this warlock's own.
-// Curses are the exception: their debuff's Tag is its exclusive category, so they cannot carry the tag,
-// and are read through the Curses list instead.
-// TODO: Confirm in-game that curses count toward Soul Siphon.
+// The number of this warlock's Corruption, Siphon Life and Bane of Agony effects active on the target, the
+// effects Soul Siphon's tooltip counts. One rank of Corruption is up at a time, so the count is at most three.
 func (warlock *Warlock) AfflictionCount(target *core.Unit) float64 {
-	own := "-" + strconv.Itoa(int(warlock.UnitIndex))
 	count := 0.0
-	for _, aura := range target.GetAurasWithTag("Affliction") {
-		if aura.IsActive() && strings.HasSuffix(aura.Label, own) {
+	for _, spell := range warlock.afflictionDots {
+		if spell.Dot(target).IsActive() {
 			count++
-		}
-	}
-	for _, curse := range warlock.Curses {
-		for _, auras := range curse.RelatedAuraArrays {
-			if aura := auras.Get(target); aura != nil && aura.IsActive() {
-				count++
-			}
 		}
 	}
 	return count
@@ -262,28 +248,25 @@ func deactivateOthersOnTarget(sim *core.Simulation, group []*core.Spell, landing
 	}
 }
 
-// Slots in a target's per-caster damage multipliers (core.EnableDamageDoneByCaster / AttachDDBC), one per
-// warlock debuff that raises only this warlock's damage against the target. Each needs its own slot so one
+// Slots in a target's per-caster damage multipliers, one per warlock debuff. Each needs its own slot so one
 // debuff's expiry cannot clear another's, and every caller passes DDBC_Total so the slice is sized alike.
 const (
 	DDBC_ShadowVulnerability int = iota
-	DDBC_Wrack
 	DDBC_Total
 )
 
-// Scales a result already calculated - a ramp, a per-target bonus - and keeps its threat in step with
-// the damage, which the calculation set from the damage before the scaling.
+// Scales a result already calculated and keeps its threat in step with the damage, which the calculation
+// set from the damage before the scaling.
 //
-// Landed warlock dots tick through spelldata's TickOutcome: they tested hit once, when applied,
-// so a tick rolls only the crit the row's Periodic Can Crit allows (the Forever beta log has no
-// SPELL_PERIODIC_MISSED). Area effects that tick, Hellfire and Rain of Fire, roll hit on every tick.
+// Landed warlock dots tested hit once, when applied, so a tick rolls only the crit the spell's Periodic
+// Can Crit allows (EV-0084). Area effects that tick, Hellfire
+// and Rain of Fire, roll hit on every tick.
 func scaleResult(sim *core.Simulation, spell *core.Spell, result *core.SpellResult, multiplier float64) {
 	result.Damage *= multiplier
 	result.Threat = spell.ThreatFromDamage(sim, result.Outcome, result.Damage, spell.Unit.AttackTables[result.Target.UnitIndex])
 }
 
 // Combines the class flags of several spells into one set, for filters the data doesn't name the spells for.
-// All of them must share a family, as a warlock's spells do.
 func combineClassFlags(flags ...core.ClassFlags) core.ClassFlags {
 	var combined core.ClassFlags
 	for _, f := range flags {

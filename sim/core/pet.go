@@ -31,12 +31,12 @@ type PetConfig struct {
 	StatInheritance                  PetStatInheritance
 	EnabledOnStart                   bool
 	IsGuardian                       bool
-	IsDynamic                        bool
-	HasDynamicMeleeSpeedInheritance  bool
+	IsDynamic                        bool // The pet's stats follow its owner's; the speed inheritances hold whether or not they do.
+	HasDynamicMeleeSpeedInheritance  bool // The owner's melee and attack speed, each change at the next pet heartbeat.
 	HasDynamicRangedSpeedInheritance bool // The owner's ranged speed, as the pet's melee speed.
 	HasDynamicCastSpeedInheritance   bool
 	HasResourceRegenInheritance      bool
-	StartsAtOwnerDistance            bool
+	StartsInMeleeRange               bool // For a pet summoned at the enemy, which never walks in.
 }
 
 // Pet is an extension of Character, for any entity created by a player that can
@@ -87,14 +87,13 @@ type Pet struct {
 	// the pet on expiration.
 	timeoutAction *PendingAction
 
-	// Examples:
-	// DK Raise Dead is doing its whole RP thing by climbing out of the ground before attacking.
-	// Monk clones Rush towards targets before attacking.
 	startAttackDelay time.Duration
 }
 
 func NewPet(config PetConfig) Pet {
-	distanceFromTarget := TernaryFloat64(config.StartsAtOwnerDistance, config.Owner.StartDistanceFromTarget, MaxMeleeRange)
+	// A pet starts where its owner stands, and its rotation walks it in before it acts: a melee pet to
+	// MaxMeleeRange - 1, a demon to its reach - 1.
+	distanceFromTarget := TernaryFloat64(config.StartsInMeleeRange, MaxMeleeRange, config.Owner.StartDistanceFromTarget)
 
 	pet := Pet{
 		Character: Character{
@@ -110,6 +109,7 @@ func NewPet(config PetConfig) Pet {
 				StatDependencyManager: stats.NewStatDependencyManager(),
 
 				ReactionTime:    config.Owner.ReactionTime,
+				reactionTimeMax: config.Owner.reactionTimeMax,
 				procChanceOwner: &config.Owner.Unit,
 
 				StartDistanceFromTarget: distanceFromTarget,
@@ -123,11 +123,11 @@ func NewPet(config PetConfig) Pet {
 		Owner:                            config.Owner,
 		statInheritance:                  makeStatInheritanceFunc(config.StatInheritance),
 		isDynamic:                        config.IsDynamic,
-		hasDynamicMeleeSpeedInheritance:  config.HasDynamicMeleeSpeedInheritance && config.IsDynamic,
+		hasDynamicMeleeSpeedInheritance:  config.HasDynamicMeleeSpeedInheritance,
 		inheritedMeleeSpeedMultiplier:    1,
-		hasDynamicRangedSpeedInheritance: config.HasDynamicRangedSpeedInheritance && config.IsDynamic,
+		hasDynamicRangedSpeedInheritance: config.HasDynamicRangedSpeedInheritance,
 		inheritedRangedSpeedMultiplier:   1,
-		hasDynamicCastSpeedInheritance:   config.HasDynamicCastSpeedInheritance && config.IsDynamic,
+		hasDynamicCastSpeedInheritance:   config.HasDynamicCastSpeedInheritance,
 		inheritedCastSpeedMultiplier:     1,
 		hasResourceRegenInheritance:      config.HasResourceRegenInheritance,
 		enabledOnStart:                   config.EnabledOnStart,
@@ -241,6 +241,20 @@ func (pet *Pet) IsGuardian() bool {
 
 func (pet *Pet) EnabledOnStart() bool {
 	return pet.enabledOnStart
+}
+
+// Sets the pet on the target before the pull: its rotation runs from now on, and it swings once in reach.
+// Its damage before 0 is not counted.
+func (pet *Pet) AttackBeforePull(sim *Simulation) {
+	if sim.CurrentTime >= 0 || pet.engagedBeforePull {
+		return
+	}
+	pet.engagedBeforePull = true
+	// A pet summoned before the pull has its first swing queued at 0
+	pet.AutoAttacks.CancelMeleeSwing(sim)
+	pet.AutoAttacks.mh.swingAt = sim.CurrentTime
+	pet.AutoAttacks.EnableMeleeSwing(sim)
+	pet.SetGCDTimer(sim, sim.CurrentTime)
 }
 
 // Runs enableEffect on every summon, after OnPetEnable, for a caller that does not own the pet.

@@ -2,6 +2,7 @@ package warrior
 
 import (
 	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -19,21 +20,22 @@ func (warrior *Warrior) registerFuryTalents() {
 	warrior.registerFuriousPrecision()
 	warrior.registerPiercingHowl()
 	warrior.registerBloodCraze()
+	warrior.registerEnrage()
 
 	// Tier 4
 	warrior.registerDualWieldSpecialization()
-	warrior.registerRagingBlows()
-	warrior.registerEnrage()
+	warrior.registerRecklessSwings()
 	warrior.registerImprovedExecute()
 
 	// Tier 5
 	// Improved Berserker Rage: berserker_rage.go
 	warrior.registerDeathWish()
+	warrior.registerGoreDrinker()
 	warrior.registerImprovedIntercept()
 
 	// Tier 6
+	warrior.registerImprovedWhirlwind()
 	warrior.registerFlurry()
-	warrior.registerGoreDrinker()
 
 	// Tier 7
 	warrior.registerBloodthirst()
@@ -44,7 +46,7 @@ func (warrior *Warrior) registerBoomingVoice() {
 		return
 	}
 
-	// The shout radius has no sim kind, so only the shouts' rage cost comes off the row.
+	// The shout radius has no sim kind, so only the rage cost comes off the talent.
 	spelldata.ParseStatic(&warrior.Character, spellData.BoomingVoice.Rank(warrior.Talents.BoomingVoice))
 }
 
@@ -65,14 +67,21 @@ func (warrior *Warrior) registerUnbridledWrath() {
 	}
 
 	rageMetrics := warrior.NewRageMetrics(core.ActionID{SpellID: unbridledWrathRank.ID})
+	// Threat per rage in EV-0174.
+	// TODO: Ingame test needed -- Battle and Berserker Stance, and whether a threat buff scales it.
+	rageMetrics.UnscaledThreat = true
 
-	// The rate is the effect ladder the tooltip's $m1 names - 12/24/36/48/60 by rank, where the
-	// proc chance column reads 100 - and the row's mask is the white hits the tooltip means.
-	warrior.MakeProcTriggerAura(spelldata.ProcTrigger(&warrior.Character,
+	// Hits that roll in EV-0136, EV-0138, EV-0148.
+	trigger := spelldata.ProcTrigger(&warrior.Character,
 		spellData.UnbridledWrath.Rank(warrior.Talents.UnbridledWrath),
 		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
 			warrior.AddRage(sim, unbridledWrathRage, rageMetrics)
-		}))
+		})
+	trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
+		return !spell.ProcMask.Matches(core.ProcMaskMeleeSpecial) || spell.Flags.Matches(core.SpellFlagCountsAsSwing) ||
+			spellData.HeroicStrike.Contains(spell) || spellData.Cleave.Contains(spell)
+	}
+	warrior.MakeProcTriggerAura(trigger)
 }
 
 func (warrior *Warrior) registerFuriousPrecision() {
@@ -80,8 +89,6 @@ func (warrior *Warrior) registerFuriousPrecision() {
 		return
 	}
 
-	// The row requires a one-handed weapon in the off hand, so its hit is a mod on the attacks the
-	// off-hand weapon makes.
 	spelldata.ParseStatic(&warrior.Character, spellData.FuriousPrecision.Rank(warrior.Talents.FuriousPrecision))
 }
 
@@ -115,10 +122,8 @@ func (warrior *Warrior) registerEnrage() {
 
 	warrior.EnrageAura = warrior.GetOrRegisterAura(spelldata.AuraConfig(enrageBuff))
 
-	// 12880 states the bucket and the duration, and the sim's only Enrage buff row states a flat
-	// 10; the percentage per rank is the talent's own ladder, which is what 12317's tooltip reads
-	// as $m1%. So the value is the talent's and only the bucket - the physical school's damage
-	// dealt multiplier, not a per-spell mod - comes off the buff row.
+	// The sim's only Enrage buff spell states a flat 10; the percentage per rank is the talent's own
+	// ladder, which is what 12317's tooltip reads as $m1%.
 	warrior.EnrageAura.AttachMultiplicativePseudoStatBuff(
 		&warrior.PseudoStats.SchoolDamageDealtMultiplier[stats.SchoolIndexPhysical],
 		spellData.Enrage.MultiplierAt(warrior.Talents.Enrage),
@@ -126,14 +131,23 @@ func (warrior *Warrior) registerEnrage() {
 
 	warrior.EnrageAura.NewExclusiveEffect("Enrage", true, core.ExclusiveEffect{Priority: spellData.Enrage.ValueAt(warrior.Talents.Enrage)})
 
-	// The rate is the shape where the tooltip carries $h%: a real 30% roll on damage taken, which
-	// is the proc chance column.
-	trigger := spelldata.ProcTrigger(&warrior.Character, spellData.Enrage.Rank(warrior.Talents.Enrage),
+	// Proc chance measurement in EV-0050. A landed spell hit of any school but physical rolls 25%, though the
+	// game files state 30% for it too. A swing rolls the talent's rate whatever its school. Chance(1) leaves
+	// core no roll of its own, so the one draw is made here. Damaging hits in EV-0123.
+	row := spellData.Enrage.Rank(warrior.Talents.Enrage)
+	trigger := spelldata.ProcTrigger(&warrior.Character, row,
 		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
 			warrior.EnrageAura.Activate(sim)
 			warrior.activateGoreDrinker(sim)
-		})
+		}, spelldata.Chance(1))
 	trigger.Name = "Enrage - Trigger"
+	trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
+		chance := row.StatedChance()
+		if spell.SpellSchool != core.SpellSchoolPhysical && !spell.ProcMask.Matches(core.ProcMaskWhiteHit) {
+			chance = 0.25
+		}
+		return sim.Proc(warrior.ModifiedProcChance(trigger.ProcSpellClassFlags, chance), trigger.Name)
+	}
 
 	warrior.MakeProcTriggerAura(trigger)
 }
@@ -145,24 +159,28 @@ func (warrior *Warrior) registerFlurry() {
 		return
 	}
 
-	// 12966 supplies the duration and the three charges. The haste is the talent's own ladder:
-	// 12319 reads "Increases your melee attack speed by $m1% for your next $12966n swings", so the
-	// buff row is named for the swing count alone.
-	//
-	// TODO: Ingame test needed: the talent ladder gives 5% per point (25% at rank 5) while the
-	// applied buff 12966 carries a flat 30%.
+	// The haste is the talent's 10% per point; the buff's flat 30% does not apply.
 	flurryAura := warrior.RegisterAura(spelldata.AuraConfig(flurryBuff)).
 		AttachMultiplyMeleeSpeed(spellData.Flurry.MultiplierAt(warrior.Talents.Flurry))
 
-	// The proc shape with no roll: 12319 states its rate as "always" and the crit is the
-	// condition, which this handler reads off the result rather than the trigger because the same
-	// listener has to see the white hits that spend a charge. The row's mask reaches ranged and
-	// spell hits too; the tooltip says a melee critical strike, so the mask stays the caller's.
+	// Charge use in EV-0054, EV-0138, EV-0140. The talent's proc flags reach ranged and spell hits too; the
+	// tooltip says a melee critical strike, so the mask stays ProcMaskMelee. firstHit runs before the crit
+	// branch: a Heroic Strike or Cleave uses its one charge on its first hit, so a cast whose first hit crits
+	// ends with every charge.
+	firstHit, resetFirstHit := core.OncePerCast()
+	warrior.RegisterResetEffect(func(_ *core.Simulation) {
+		resetFirstHit()
+	})
 	trigger := spelldata.ProcTrigger(&warrior.Character, spellData.Flurry.Rank(warrior.Talents.Flurry),
 		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-			if spellData.Whirlwind.Contains(spell) && spell.ProcMask.Matches(core.ProcMaskMeleeOH) {
+			// Sweeping Strikes' normalized strike (26654) never starts Flurry, an owner ruling: no log
+			// shows Flurry from its crit (EV-0213).
+			if spell == warrior.SweepingStrikesNormalizedAttack {
 				return
 			}
+
+			spendsForCast := (spellData.HeroicStrike.Contains(spell) || spellData.Cleave.Contains(spell)) &&
+				firstHit(sim, spell)
 
 			if result.Outcome.Matches(core.OutcomeCrit) {
 				flurryAura.Activate(sim)
@@ -170,12 +188,18 @@ func (warrior *Warrior) registerFlurry() {
 				return
 			}
 
-			if flurryAura.IsActive() && spell.ProcMask.Matches(core.ProcMaskMeleeWhiteHit) {
+			if !flurryAura.IsActive() {
+				return
+			}
+
+			if spell.ProcMask.Matches(core.ProcMaskMeleeWhiteHit) || spendsForCast {
 				flurryAura.RemoveStack(sim)
 			}
 		})
 	trigger.Name = "Flurry - Trigger"
 	trigger.ProcMask = core.ProcMaskMelee
+	trigger.Outcome = core.OutcomeEmpty
+	trigger.RequireDamageDealt = false
 	trigger.TriggerImmediately = true
 
 	warrior.MakeProcTriggerAura(trigger)
@@ -192,7 +216,7 @@ func (warrior *Warrior) registerGoreDrinker() {
 	charges := int32(spellData.GoreDrinker.EffectAt(1).ValueAt(warrior.Talents.GoreDrinker))
 	healthFraction := spellData.GoreDrinker.EffectAt(2).FractionAt(warrior.Talents.GoreDrinker)
 
-	// The heal row states no amount: the buff's trigger carries it as a value, which is the talent's
+	// The heal spell states no amount: the buff's trigger carries it as a value, which is the talent's
 	// share of maximum health.
 	healConfig := spelldata.SpellConfig(&warrior.Unit, goreDrinkerHeal, spelldata.Proc())
 	healConfig.ProcMask = core.ProcMaskSpellHealing
@@ -203,18 +227,14 @@ func (warrior *Warrior) registerGoreDrinker() {
 	}
 	heal := warrior.RegisterSpell(healConfig)
 
-	firstAoeHit, resetFirstAoeHit := core.OncePerCast()
-
 	buffConfig := spelldata.AuraConfig(goreDrinkerBuff)
 	buffConfig.MaxStacks = charges
-	buffConfig.OnReset = func(_ *core.Aura, _ *core.Simulation) {
-		resetFirstAoeHit()
-	}
 	warrior.GoreDrinkerAura = warrior.RegisterAura(buffConfig)
 
-	// TODO: Ingame test needed: a melee hit that deals no damage spends no charge.
-	// TODO: Ingame test needed: Cleave and Whirlwind spend one charge and heal once per cast, however
-	// many targets they hit.
+	// Charge use in EV-0054. spelldata.AttachChargeSpender
+	// uses one charge a cast, so the buff builds its own spender.
+	//
+	// TODO: Ingame test needed: a melee hit that deals no damage uses no charge.
 	consume := spelldata.ProcTrigger(&warrior.Character, goreDrinkerBuff,
 		func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 			// The hits of one spell batch each queue a handler, which can outnumber the charges left.
@@ -226,26 +246,18 @@ func (warrior *Warrior) registerGoreDrinker() {
 		})
 	consume.Name = "Gore Drinker - Heal"
 	consume.Outcome = core.OutcomeLanded
-	consume.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
-		if !spell.ProcMask.Matches(core.ProcMaskMeleeSpecial) {
-			return true
-		}
-		if !spellData.Cleave.Contains(spell) && !spellData.Whirlwind.Contains(spell) {
-			return true
-		}
-		return firstAoeHit(sim, spell)
-	}
 	warrior.GoreDrinkerAura.AttachProcTrigger(consume)
 
-	// The talent's effects name no spells, so the abilities are the tooltip's: Berserker Rage,
-	// Bloodrage and Death Wish when cast, Bloodthirst when it lands, and Enrage from its own trigger.
+	// The talent's effects name no spells, so the abilities are the tooltip's, and Enrage starts it from
+	// its own trigger.
 	warrior.MakeProcTriggerAura(core.ProcTrigger{
 		Name:     "Gore Drinker - Trigger",
 		Callback: core.CallbackOnCastComplete | core.CallbackOnSpellHitDealt,
 		Outcome:  core.OutcomeLanded,
 		ExtraCondition: func(_ *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
 			if result == nil {
-				return spellData.BerserkerRage.Contains(spell) || spellData.Bloodrage.Contains(spell) || spellData.DeathWish.Contains(spell)
+				return spellData.BerserkerRage.Contains(spell) || spellData.Bloodrage.Contains(spell) ||
+					spellData.DeathWish.Contains(spell) || spellData.RecklessSwings.Contains(spell)
 			}
 			return spell.ProcMask.Matches(core.ProcMaskMeleeMHSpecial) && spellData.Bloodthirst.Contains(spell)
 		},
@@ -288,7 +300,7 @@ func (warrior *Warrior) registerBloodthirst() {
 
 var piercingHowlRank = spellData.PiercingHowl.Highest()
 
-// TODO: In-game test required if there's any threat interaction
+// A Piercing Howl makes no threat (EV-0204).
 func (warrior *Warrior) registerPiercingHowl() {
 	if !warrior.Talents.PiercingHowl {
 		return
@@ -325,9 +337,8 @@ func (warrior *Warrior) registerBloodCraze() {
 
 	bloodCraze := warrior.RegisterSpell(config)
 
-	// 16487 decodes to hits taken, and its crit hint covers only half of the tooltip's condition - a
-	// crit taken or a hit over a share of maximum health - so the trigger takes the landed outcome
-	// and the condition by hand.
+	// 16487's crit hint covers only half of the tooltip's condition, so the trigger takes the landed
+	// outcome and the condition by hand.
 	taken := spelldata.ProcTrigger(&warrior.Character, spellData.BloodCraze.Rank(warrior.Talents.BloodCraze),
 		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
 			bloodCraze.SelfHot().Apply(sim)
@@ -340,12 +351,64 @@ func (warrior *Warrior) registerBloodCraze() {
 	warrior.MakeProcTriggerAura(taken)
 }
 
-func (warrior *Warrior) registerRagingBlows() {
-	if !warrior.Talents.RagingBlows {
+var recklessSwingsRank = spellData.RecklessSwings.Highest()
+var recklessSwingsEnergize = recklessSwingsRank.EffectN(1).Trigger()
+
+func (warrior *Warrior) registerRecklessSwings() {
+	if !warrior.Talents.RecklessSwings {
 		return
 	}
 
-	spelldata.ParseStatic(&warrior.Character, spellData.RagingBlows.Rank(1))
+	rageMetrics := warrior.NewRageMetrics(core.ActionID{SpellID: recklessSwingsEnergize.ID})
+	rage := recklessSwingsEnergize.EnergizeEffect().Tenths()
+	// The spell's cost is a share of base health, which applyCost leaves to the caller, as on Bloodrage.
+	healthCost := warrior.BaseHealth() * float64(recklessSwingsRank.Power(dbcenums.POWER_HEALTH).CostPct) / 100
+
+	aura := warrior.RegisterAura(spelldata.AuraConfig(recklessSwingsRank))
+
+	// Charge use in EV-0136, EV-0138.
+	firstAbilityHit, resetFirstAbilityHit := core.OncePerCast()
+	aura.ApplyOnGain(func(_ *core.Aura, _ *core.Simulation) {
+		resetFirstAbilityHit()
+	})
+	trigger := spelldata.ProcTrigger(&warrior.Character, recklessSwingsRank,
+		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
+			// The hits of one spell batch each queue a handler, which can outnumber the charges left.
+			if !aura.IsActive() {
+				return
+			}
+			warrior.AddRage(sim, rage, rageMetrics)
+			aura.RemoveStack(sim)
+		})
+	trigger.Name = "Reckless Swings - Trigger"
+	trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
+		if !spell.ProcMask.Matches(core.ProcMaskMeleeSpecial) || spell.Flags.Matches(core.SpellFlagCountsAsSwing) {
+			return true
+		}
+		return (spellData.HeroicStrike.Contains(spell) || spellData.Cleave.Contains(spell)) && firstAbilityHit(sim, spell)
+	}
+	aura.AttachProcTriggerCallback(&warrior.Unit, trigger)
+
+	config := spelldata.SpellConfig(&warrior.Unit, recklessSwingsRank, spelldata.Flags(core.SpellFlagAPL))
+
+	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
+		warrior.SpendHealth(sim, healthCost, spell.HealthMetrics(&warrior.Unit))
+		aura.Activate(sim)
+		aura.SetStacks(sim, aura.MaxStacks)
+	}
+
+	config.RelatedSelfBuff = aura
+
+	warrior.RegisterSpell(config)
+}
+
+func (warrior *Warrior) registerImprovedWhirlwind() {
+	if warrior.Talents.ImprovedWhirlwind == 0 {
+		return
+	}
+
+	// The cooldown comes off the talent; the damage to the closest enemy is the dummy whirlwind.go reads.
+	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedWhirlwind.Rank(warrior.Talents.ImprovedWhirlwind))
 }
 
 var deathWishRank = spellData.DeathWish.Highest()
@@ -358,7 +421,7 @@ func (warrior *Warrior) registerDeathWish() {
 	deathWishAura := warrior.RegisterAura(spelldata.AuraConfig(deathWishRank))
 	spelldata.ParseEffects(&warrior.Character, deathWishAura, deathWishRank)
 
-	// Grants immunity to Fear effects, which the row states as A_MECHANIC_IMMUNITY and the parse
+	// Grants immunity to Fear effects, which the spell states as A_MECHANIC_IMMUNITY and the parse
 	// skips.
 	deathWishAura.AttachFearImmunity()
 

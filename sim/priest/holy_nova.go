@@ -19,7 +19,7 @@ func (priest *Priest) registerHolyNovaSpell(_ int32, rank *spelldata.Spell) {
 	healSpell := priest.RegisterSpell(healConfig)
 
 	config := spelldata.SpellConfig(&priest.Unit, rank, spelldata.Magic(core.ProcMaskSpellDamage))
-	config.ThreatMultiplier = 0 // The tooltip: "These effects cause no threat." No row field states it.
+	config.ThreatMultiplier = 0 // The tooltip: "These effects cause no threat." Not in game files.
 	config.ClassSpellMask = PriestSpellHolyNova
 
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
@@ -34,7 +34,7 @@ func (priest *Priest) registerHolyNovaSpell(_ int32, rank *spelldata.Spell) {
 			targets = append(targets, &member.GetCharacter().Unit)
 		}
 		healCount := min(int(priest.HolyNovaHealTargets), len(targets))
-		for i := 0; i < healCount; i++ {
+		for i := range healCount {
 			j := i + int(sim.RandomFloat("Holy Nova heal target selection")*float64(len(targets)-i))
 			targets[i], targets[j] = targets[j], targets[i]
 		}
@@ -44,7 +44,7 @@ func (priest *Priest) registerHolyNovaSpell(_ int32, rank *spelldata.Spell) {
 	}
 
 	config.ExpectedInitialDamage = func(sim *core.Simulation, target *core.Unit, spell *core.Spell, _ bool) *core.SpellResult {
-		return spell.CalcDamage(sim, target, baseDamage.Average(), spell.OutcomeExpectedMagicHitAndCrit)
+		return spell.CalcDamage(sim, target, baseDamage.Average(), spell.OutcomeExpectedMagicCrit)
 	}
 
 	priest.RegisterSpell(config)

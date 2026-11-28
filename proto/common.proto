@@ -15,12 +15,20 @@ extend google.protobuf.MessageOptions {
 	int32 current_version_number = 50000;
 }
 
+extend google.protobuf.FieldOptions {
+	// The spell a talent field stands for, which every rank of the talent shares. An APL condition
+	// names a talent by this id, so it outlives a rename of the field.
+	int32 talent_spell_id = 50001;
+	// The most points the talent takes. A talents string saved before a tree was reworked can carry
+	// more, and the sim caps the field at this many.
+	int32 talent_max_rank = 50002;
+}
+
 message ProtoVersion {
-	// The version the UI stamps every api_version field with. The sim is not
-	// deployed anywhere, so no saved browser data or sim link predates this
-	// number and nothing converts one: a breaking proto change simply breaks
-	// whatever a browser still holds.
-	option (current_version_number) = 2;
+	// The version the UI stamps every api_version field with. TestProtoVersioning
+	// fails a breaking proto change that does not raise it. A raise comes with
+	// a UI migration for payloads saved under the older number (AGENTS.md).
+	option (current_version_number) = 3;
 
 	// The actual field value is only used within unit tests.
 	int32 saved_version_number = 1;
@@ -30,20 +38,30 @@ message ScalingItemProperties {
     int32 rand_prop_points = 1;
     double weapon_damage_min = 2;
     double weapon_damage_max = 3;
-    double unrounded_dps = 8;
+    float unrounded_dps = 8;
     map<int32, double> stats = 4; // for compactness
+
+	// Stats that only apply while the encounter is in that kind of area.
+	repeated AreaStats area_stats = 7;
+
+	// Stats that only apply against a target of the mob type, one entry per mob type.
+	repeated MobTypeStats mob_type_stats = 5;
+
 	int32 ilvl = 6;
 	// The damage the weapon deals with a random suffix that reduces caster DPS; unset on items with no such suffix option.
 	ReducedCasterWeaponDamage reduced_caster_weapon_damage = 9;
 
-	// Stats that only apply while the encounter is in that kind of area.
-	repeated AreaStats area_stats = 7;
+	// The weapon skill the item adds; each value is the bonus on top of the level-based skill, not the full skill.
+	repeated WeaponSkillValue weapon_skills = 10;
+
+	// Health restored every 5 seconds. Nothing reads it yet, since the sim does not regenerate health.
+	int32 hp5 = 11;
 }
 
 message ReducedCasterWeaponDamage {
 	double weapon_damage_min = 1;
 	double weapon_damage_max = 2;
-	double unrounded_dps = 3;
+	float unrounded_dps = 3;
 }
 
 message AreaStats {
@@ -283,7 +301,7 @@ enum Stat {
 // between the UI and backend. It's also OK to include things here which aren't
 // in the PseudoStats struct.
 //
-// NextIndex: 42;
+// NextIndex: 39;
 enum PseudoStat {
 	PseudoStatMainHandDps = 0;
 	PseudoStatOffHandDps = 1;
@@ -324,7 +342,7 @@ enum PseudoStat {
 	// (the tier 1 4P bonuses) and converts into this at 10 rating per percent.
 	PseudoStatExpertisePercent = 27;
 
-	// Character sheet values per attack; the sim never reads them back.
+	// Character sheet values per attack; the sim never reads them back, and the UI does not read the *Rating ones either.
 	PseudoStatOffHandHitPercent = 28;
 	PseudoStatOffHandCritPercent = 29;
 	PseudoStatMainHandHitRating = 30;
@@ -333,13 +351,13 @@ enum PseudoStat {
 	PseudoStatOffHandCritRating = 33;
 	PseudoStatRangedHitRating = 34;
 	PseudoStatRangedCritRating = 35;
-	PseudoStatMeleeCritSuppressionPercent = 36;
-	PseudoStatRangedCritSuppressionPercent = 37;
-	// The main-hand auto attack's table against the current target, 0 before the attack tables exist.
-	PseudoStatMainHandMissPercent = 38; // The miss hit has to cover.
-	PseudoStatMainHandDodgePercent = 39;
-	PseudoStatMainHandParryPercent = 40; // The target's parry against attacks from in front, not the character's own.
-	PseudoStatMainHandGlancePercent = 41;
+	PseudoStatRangedCritSuppressionPercent = 36;
+	PseudoStatFeralCombatSkill = 37;
+
+	// Weapon skill points for whatever weapon the hand holds, on top of that weapon's skill; a feral
+	// form ignores them. Only stat weights set them, to weigh weapon skill per hand.
+	PseudoStatMainHandWeaponSkill = 38;
+	PseudoStatOffHandWeaponSkill = 39;
 }
 
 message UnitStats {
@@ -435,6 +453,7 @@ enum WeaponSkill {
 	WeaponSkillGuns = 13;
 	WeaponSkillThrown = 14;
 	WeaponSkillWands = 15;
+	WeaponSkillFeralCombat = 16;
 }
 
 message WeaponSkillValue {
@@ -533,7 +552,7 @@ enum MobType {
 	MobTypeUndead = 8;
 }
 
-// The groups of creatures item effects deal extra damage to. None of them is a creature type or a
+// The groups of creatures item effects count against. None of them is a creature type or a
 // creature family in the game files, whose CreatureFamily table holds the hunter and warlock pet families.
 enum CreatureFamily {
 	CreatureFamilyUnknown = 0;
@@ -543,6 +562,18 @@ enum CreatureFamily {
 	CreatureFamilyEarthElemental = 4;
 	CreatureFamilyFireElemental = 5;
 	CreatureFamilyMountainGiant = 6;
+	CreatureFamilySwine = 7;
+	CreatureFamilyPlant = 8;
+	CreatureFamilyTroll = 9;
+	CreatureFamilyOrc = 10;
+	CreatureFamilyOgre = 11;
+	CreatureFamilyWolf = 12;
+	CreatureFamilyWorgen = 13;
+	CreatureFamilyMurloc = 14;
+	CreatureFamilyFurbolg = 15;
+	CreatureFamilyDwarf = 16;
+	CreatureFamilyDinosaur = 17;
+	CreatureFamilySerpentine = 18;
 }
 
 // The game files' terrain area groups (SpellCastingRequirements.RequiredAreasID).
@@ -576,6 +607,9 @@ message TargetInput {
 
 	int32 enum_value = 6;
 	repeated string enum_options = 7;
+
+	// The label of the target's Bool input that shows this one while it is on; empty shows it always.
+	string shown_by = 8;
 }
 
 message Target {
@@ -597,6 +631,7 @@ message Target {
         bool parry_haste = 12;
         bool suppress_dodge = 16; // Sunwell Radiance
         bool can_crush = 17; // Whether this enemy can land Crushing Blows. Defaults on for level 63 targets.
+        bool bleed_immune = 21; // Whether bleeds fail to land on this enemy.
         SpellSchool spell_school = 13; // Allows elemental attacks.
 
         // Index in Raid.tanks indicating the player tanking this mob at the
@@ -627,24 +662,14 @@ message Encounter {
 	double duration_variation = 2;
 
 	// The ratio of the encounter duration, between 0 and 1, for which the targets
-	// will be in execute range (<= 20%) for the purposes of Warrior Execute, Mage Molten
-	// Fury, etc.
+	// will be in execute range (<= 20%), e.g. for Execute and Hammer of Wrath.
 	double execute_proportion_20 = 3;
 
-	// Key for Affliction warlock Drain Soul
-	double execute_proportion_25 = 7;
-
-	// Same as execute_proportion but for 35%.
+	// Same as execute_proportion_20 but for 35%, e.g. for Quietus and Decimation.
 	double execute_proportion_35 = 4;
 
-	// Same as execute_proportion but for 45%.
-	double execute_proportion_45 = 10;
-
-	// Same as execute_proportion but for > 90%.
-	double execute_proportion_90 = 8;
-
-	// If set, will use the targets health value instead of a duration for fight length.
-	bool use_health = 5;
+	reserved 7, 8, 10;
+	reserved "execute_proportion_25", "execute_proportion_45", "execute_proportion_90";
 
 	// If type != Simple or Custom, then this may be empty.
 	repeated Target targets = 6;
@@ -713,7 +738,7 @@ enum PotionClass {
 	PotionClassUnknown = 0;
 	PotionClassResource = 1; // Restores mana, rage or energy, or buffs only mana regen.
 	PotionClassDefensive = 2; // Heals, absorbs, or buffs armor, avoidance, health or a resistance.
-	PotionClassOffensive = 3; // Buffs anything else, such as spell power or attack power.
+	PotionClassOffensive = 3; // Buffs anything else, such as spell power or attack power, or deals damage.
 }
 
 

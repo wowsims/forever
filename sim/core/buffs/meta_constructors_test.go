@@ -143,8 +143,8 @@ func statsAdded(unit *core.Unit, add map[stats.Stat]float64) map[string]float64 
 	return statsDiff(before, unit.SortAndApplyStatDependencies(unit.GetStats().Add(added)))
 }
 
-// The amount the row's effect states, read past the parse so that a parse that drops the effect or
-// flips its sign shows. A row worth 0 would let either pass, so the test stops there.
+// The amount the spell's effect states, read past the parse so that a parse that drops the effect or
+// flips its sign shows. An effect worth 0 would let either pass, so the test stops there.
 func rowAmount(t *testing.T, e *spelldata.Effect) float64 {
 	t.Helper()
 	v := e.Average()
@@ -154,7 +154,7 @@ func rowAmount(t *testing.T, e *spelldata.Effect) float64 {
 	return v
 }
 
-// The row's armor effect: a resistance on the physical school, or an armor aura no armor modifier scales.
+// The spell's armor effect: a resistance on the physical school, or an armor aura no armor modifier scales.
 func armorEffect(t *testing.T, s *spelldata.Spell) *spelldata.Effect {
 	t.Helper()
 	for i := range s.Effects {
@@ -238,7 +238,8 @@ func TestGeneratedRowsBuildTheirShapes(t *testing.T) {
 	bloodPact := row(bloodPactSpell, dbcenums.A_MOD_STAT)
 	darkspear := row(darkspearSpell, dbcenums.A_MOD_CRIT_PCT)
 	admiralsHat := row(admiralsHatSpell, dbcenums.A_MOD_STAT)
-	arcaneBrilliance := row(arcaneBrillianceSpell, dbcenums.A_MOD_STAT)
+	headmastersCharge := row(headmastersChargeSpell, dbcenums.A_MOD_STAT)
+	arcaneIntellect := row(arcaneIntellectSpell, dbcenums.A_MOD_STAT)
 	fireResistanceAura := row(fireResistanceAuraSpell, dbcenums.A_MOD_RESISTANCE)
 	concentration := -row(concentrationAuraSpell, dbcenums.A_REDUCE_PUSHBACK) / 100
 	thorns := row(thornsSpell, dbcenums.A_DAMAGE_SHIELD)
@@ -249,14 +250,14 @@ func TestGeneratedRowsBuildTheirShapes(t *testing.T) {
 	coeResistance := row(curseOfElementsSpell, dbcenums.A_MOD_RESISTANCE)
 	coeTaken := row(curseOfElementsSpell, dbcenums.A_MOD_DAMAGE_PERCENT_TAKEN) / 100
 
-	// Gift of the Wild states its armor, its five stats and each school's resistance as effects of
+	// Mark of the Wild states its armor, its five stats and each school's resistance as effects of
 	// their own, the resistances keyed by the game files' school mask.
-	gotwStat := rowAmount(t, giftOfTheWildSpell.Effect(dbcenums.A_MOD_STAT, -1))
-	gotwAdded := map[stats.Stat]float64{stats.ArmorNoMods: rowAmount(t, armorEffect(t, giftOfTheWildSpell))}
+	motwStat := rowAmount(t, markOfTheWildSpell.Effect(dbcenums.A_MOD_STAT, -1))
+	motwAdded := map[stats.Stat]float64{stats.ArmorNoMods: rowAmount(t, armorEffect(t, markOfTheWildSpell))}
 	for _, stat := range []stats.Stat{stats.Strength, stats.Agility, stats.Stamina, stats.Intellect, stats.Spirit} {
-		gotwAdded[stat] = gotwStat
+		motwAdded[stat] = motwStat
 	}
-	var gotwBids []string
+	var motwBids []string
 	for _, school := range []struct {
 		stat stats.Stat
 		mask int32
@@ -268,9 +269,9 @@ func TestGeneratedRowsBuildTheirShapes(t *testing.T) {
 		{stats.ShadowResistance, 32, "ResistanceShadowShadowResistanceAdd"},
 		{stats.ArcaneResistance, 64, "ResistanceArcaneArcaneResistanceAdd"},
 	} {
-		resistance := rowAmount(t, giftOfTheWildSpell.Effect(dbcenums.A_MOD_RESISTANCE, school.mask))
-		gotwAdded[school.stat] = resistance
-		gotwBids = append(gotwBids, bid(school.bid, false, resistance))
+		resistance := rowAmount(t, markOfTheWildSpell.Effect(dbcenums.A_MOD_RESISTANCE, school.mask))
+		motwAdded[school.stat] = resistance
+		motwBids = append(motwBids, bid(school.bid, false, resistance))
 	}
 
 	resistances := []string{"ArcaneResistance", "FireResistance", "FrostResistance", "NatureResistance", "ShadowResistance"}
@@ -310,17 +311,23 @@ func TestGeneratedRowsBuildTheirShapes(t *testing.T) {
 			Bids:   []string{bid("AdmiralsHat", true, math.Abs(admiralsHat))},
 			Stacks: statsOnly(onCharacter(map[stats.Stat]float64{stats.Stamina: admiralsHat})),
 		}},
-		{"ArcaneBrilliance", false, false, NewSpellDataArcaneBrillianceAura, auraShape{
-			Label: "Arcane Brilliance (External)", ActionID: external(23028), Tag: "StatBuff", Duration: ArcaneBrillianceDuration(0),
-			BuildPhase: core.CharacterBuildPhaseBuffs,
-			Bids:       []string{bid("StatBuffIntellectAdd", false, arcaneBrilliance)},
-			Stacks:     statsOnly(onCharacter(map[stats.Stat]float64{stats.Intellect: arcaneBrilliance})),
+		{"HeadmastersCharge", false, false, NewSpellDataHeadmastersChargeAura, auraShape{
+			Label: "Headmaster's Charge (External)", ActionID: external(18264), Tag: "HeadmastersCharge",
+			Duration: HeadmastersChargeDuration(0), BuildPhase: core.CharacterBuildPhaseBuffs,
+			Bids:   []string{bid("HeadmastersCharge", true, math.Abs(headmastersCharge))},
+			Stacks: statsOnly(onCharacter(map[stats.Stat]float64{stats.Intellect: headmastersCharge})),
 		}},
-		{"GiftOfTheWild", false, false, NewSpellDataGiftOfTheWildAura, auraShape{
-			Label: "Gift of the Wild (External)", ActionID: external(21850), Duration: GiftOfTheWildDuration(0),
+		{"ArcaneIntellect", false, false, NewSpellDataArcaneIntellectAura, auraShape{
+			Label: "Arcane Intellect (External)", ActionID: external(10157), Tag: "StatBuff", Duration: ArcaneIntellectDuration(0),
 			BuildPhase: core.CharacterBuildPhaseBuffs,
-			Bids:       gotwBids,
-			Stacks:     statsOnly(onCharacter(gotwAdded)),
+			Bids:       []string{bid("StatBuffIntellectAdd", false, arcaneIntellect), bid("ElixirStatIntellectAdd", false, arcaneIntellect)},
+			Stacks:     statsOnly(onCharacter(map[stats.Stat]float64{stats.Intellect: arcaneIntellect})),
+		}},
+		{"MarkOfTheWild", false, false, NewSpellDataMarkOfTheWildAura, auraShape{
+			Label: "Mark of the Wild (External)", ActionID: external(9885), Duration: MarkOfTheWildDuration(0),
+			BuildPhase: core.CharacterBuildPhaseBuffs,
+			Bids:       motwBids,
+			Stacks:     statsOnly(onCharacter(motwAdded)),
 		}},
 		{"FireResistanceAura", false, true, NewSpellDataFireResistanceAura, auraShape{
 			Label: "Fire Resistance Aura (Player)", ActionID: core.ActionID{SpellID: 19900}, Tag: "FireResistanceAura",
@@ -431,9 +438,8 @@ func TestInspirationReadsTheStore(t *testing.T) {
 	}
 }
 
-// A flat bonus the game files' buff data does not state raises two numbers that a
-// non-stacking buff keeps apart: what the aura applies and what it bids for its
-// category. A stacking buff prices the one off the other, so it refuses one.
+// A flat bonus the game files' buff data does not state raises two numbers that a non-stacking buff
+// keeps apart: what the aura applies and what it bids for its category.
 func TestAddGeneratedFlatBonusRaisesTheBidAndTheAmount(t *testing.T) {
 	meta := &Meta{Label: "Battle Shout", Spell: spelldata.MustFind(25289), Category: "BattleShout", SingleAura: true}
 	character := shapeCharacter()
@@ -487,10 +493,9 @@ func TestAddGeneratedFlatBonusRefusesAnAuraThatCannotCarryOne(t *testing.T) {
 		AddGeneratedFlatBonus(contested, stats.AttackPower, contestedMeta.Value(0)+1, 30)
 	})
 
-	// A category that holds several auras at once never deactivates the one it
-	// outbids, so an amount attached to the aura would apply while the effect
-	// holding it did not. No generated row has that shape; the guard is for a
-	// hand-written one that does.
+	// A category that holds several auras at once never deactivates the one it outbids, so an amount
+	// attached to the aura would apply while the effect holding it did not. No generated row has that
+	// shape; the guard is for a hand-written one that does.
 	shared := char.GetOrRegisterAura(core.Aura{
 		Label:    "Hand-Written Shout",
 		Tag:      "GeneratedSharedCategory",

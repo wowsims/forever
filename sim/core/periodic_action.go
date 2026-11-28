@@ -16,8 +16,7 @@ type DelayedActionOptions struct {
 
 // Use this only when your code requires persistent access to the returned
 // *PendingAction pointer. For "fire and forget" delayed actions, use
-// sim.GetConsumedPendingActionFromPool() instead, so that the PendingAction
-// struct will be re-used rather than re-allocated on each call.
+// sim.GetConsumedPendingActionFromPool() instead.
 func NewDelayedAction(options DelayedActionOptions) *PendingAction {
 	if options.OnAction == nil {
 		panic("NewDelayedAction: OnAction must not be nil")
@@ -34,6 +33,9 @@ func NewDelayedAction(options DelayedActionOptions) *PendingAction {
 type PeriodicActionOptions struct {
 	// How often the action should be performed.
 	Period time.Duration
+
+	// The delay before the first action when it differs from Period; zero means Period.
+	FirstTickAfter time.Duration
 
 	// Number of times to perform the action before stopping.
 	// 0 indicates a permanent periodic action.
@@ -55,7 +57,7 @@ func NewPeriodicAction(sim *Simulation, options PeriodicActionOptions) *PendingA
 	}
 
 	pa := &PendingAction{
-		NextActionAt: sim.CurrentTime + options.Period,
+		NextActionAt: sim.CurrentTime + TernaryDuration(options.FirstTickAfter != 0, options.FirstTickAfter, options.Period),
 		Priority:     options.Priority,
 		CleanUp:      options.CleanUp,
 	}

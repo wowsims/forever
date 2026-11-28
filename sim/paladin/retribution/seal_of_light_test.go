@@ -11,14 +11,14 @@ import (
 	"github.com/wowsims/forever/sim/paladin"
 )
 
-// Seal of Light heals on a landed melee hit at the row's procs per minute on the main hand's speed.
+// Seal of Light heals on a landed melee hit at the spell's procs per minute on the main hand's speed.
 func TestSealOfLightHealsAtTheRowsRate(t *testing.T) {
 	player := &proto.Player{
 		Name:          "Seal of Light",
 		Race:          proto.Race_RaceHuman,
 		Class:         proto.Class_ClassPaladin,
-		Equipment:     core.GetGearSet("../../../ui/specs/paladin/retribution/gear_sets", "twist_of_light").GearSet,
-		TalentsString: TwistOfLightTalents,
+		Equipment:     core.GetGearSet("../../../ui/specs/paladin/retribution/gear_sets", "default").GearSet,
+		TalentsString: UnsealedWrathTalents,
 		Spec: &proto.Player_RetributionPaladin{RetributionPaladin: &proto.RetributionPaladin{
 			Options: &proto.RetributionPaladin_Options{ClassOptions: &proto.PaladinOptions{}},
 		}},

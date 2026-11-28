@@ -33,6 +33,8 @@ export const REPO_NEW_ISSUE_URL = `https://github.com/${ISSUES_REPO}/issues/new`
 export const REPO_CHOOSE_NEW_ISSUE_URL = `${REPO_NEW_ISSUE_URL}/choose`;
 
 export const WOWSIMS_URL = 'https://www.wowsims.com/';
+// The site list and footer content every WoWSims site shares, published by wowsims/wowsims.github.io
+export const VERSIONS_MANIFEST_URL = `${WOWSIMS_URL}versions.json`;
 export const DISCORD_URL = 'https://discord.gg/p3DgvmnDCS';
 export const GITHUB_ORG_URL = 'https://github.com/wowsims/';
 export const ADDON_URL = 'https://www.curseforge.com/wow/addons/wowsimsexporter';
@@ -57,11 +59,11 @@ export const SOCIALS = [
 export type Social = (typeof SOCIALS)[number];
 
 // Root-relative path of the individual sim page for the given spec. Resolve it
-// against the page origin at the point of use (see SimTitleDropdown) — this
-// layer has no `window`. Lives here rather than in proto/utils so that
-// player/specs/<class>.ts (which calls it at module scope) does not import the
-// proto <-> player/specs cycle; the evaluation order of that cycle decides
-// whether PlayerSpecs' lookup table is populated.
+// against the page origin at the point of use; this layer has no `window`.
+// Lives here rather than in proto/utils so that player/specs/<class>.ts (which
+// calls it at module scope) does not import the proto <-> player/specs cycle;
+// the evaluation order of that cycle decides whether PlayerSpecs' lookup table
+// is populated.
 export function getSpecSitePath(classString: string, specString: string): string {
 	return `/${REPO_NAME}/${classString}/${specString}/`;
 }

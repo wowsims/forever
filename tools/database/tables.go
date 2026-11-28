@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/tools/database/dbc"
@@ -20,8 +21,6 @@ import (
 )
 
 // Loading tables
-// Below is the definition and loading of tables
-//
 
 // Raw Item Data
 
@@ -40,6 +39,7 @@ func ScanRawItemData(rows *sql.Rows) (dbc.Item, error) {
 		&raw.OverallQuality,
 		&raw.DmgVariance,
 		&raw.ItemLevel,
+		&raw.RequiredLevel,
 		&statValue,
 		&bonusStatString,
 		&raw.ArmorValue,
@@ -100,9 +100,7 @@ func ScanRawItemData(rows *sql.Rows) (dbc.Item, error) {
 }
 
 // The gear the sim ships: weapons, armour and relics of a quality the game hands out, at or below
-// the level the sim plays. RequiredLevel 0 means "no level requirement", so <= keeps those. Written
-// here rather than at the call site because the spell data store selects the item procs it carries
-// through the same predicate.
+// the level the sim plays. RequiredLevel 0 means "no level requirement", so <= keeps those.
 func SimItemFilter(maxLevel int32) string {
 	return fmt.Sprintf("s.OverallQualityId != 7 AND s.OverallQualityId != 0 AND (i.ClassID = 2 OR i.ClassID = 4 OR (i.ClassID = 7 AND i.InventoryType = 12)) AND s.Display_lang != '' AND s.RequiredLevel <= %d AND (s.ID != 34219 AND s.Display_lang NOT LIKE '%%Test%%' AND s.Display_lang NOT LIKE 'QA%%' AND s.Display_lang != 'unused')", maxLevel)
 }
@@ -117,6 +115,7 @@ func LoadAndWriteRawItems(dbHelper *DBHelper, filter string, inputsDir string) (
 			s.OverallQualityID,
 			s.DmgVariance,
 			s.ItemLevel,
+			s.RequiredLevel,
 			s.StatPercentEditor as StatValue,
 			s.StatModifier_bonusStat as bonusStat,
 			0 as ArmorValue, -- Item.Resistances_* is absent from the game files: GetArmorValue computes
@@ -133,7 +132,7 @@ func LoadAndWriteRawItems(dbHelper *DBHelper, filter string, inputsDir string) (
 			COALESCE(itemset.Name_lang, '') as ItemSetName,
 			COALESCE(itemset.ID, 0) as ItemSetID,
 			s.AllowableClass as ClassMask,
-			s.AllowableRace_0 as RaceMask,
+			(s.AllowableRace_1 << 32) | (s.AllowableRace_0 & 0xFFFFFFFF) as RaceMask,
 			s.QualityModifier,
 			s.DamageType,
 			(SELECT group_concat(DISTINCT n.ChildItemBonusListID) ` + randomSuffixNodes + ` AND x.ItemID = i.ID) AS RandomSuffixOptions,
@@ -187,9 +186,9 @@ func LoadAndWriteRawItems(dbHelper *DBHelper, filter string, inputsDir string) (
 }
 
 // The class mask of each soulbound item the game files leave open to every class while only class
-// spells create it, such as the warlock's Firestone and the mage's mana gems: the creating spells'
-// SkillLineAbility class bits, ORed. A soulbound item never leaves the character who made it. A
-// tradable one (Healthstone, Conjured Water, Blinding Powder) stays open to every class.
+// spells create it, such as the warlock's Firestone: the creating spells' SkillLineAbility class
+// bits, ORed. A soulbound item never leaves the character who made it. A tradable one (Healthstone)
+// stays open to every class.
 func LoadCreatorClassMasks(dbHelper *DBHelper) (map[int]int, error) {
 	type creator struct{ itemID, classMask int }
 	creators, err := LoadRows(dbHelper.db, fmt.Sprintf(`
@@ -388,6 +387,7 @@ func ScanEnchantsTable(rows *sql.Rows) (dbc.Enchant, error) {
 	var spellItemEnchantmentFlags dbc.SpellItemEnchantmentFlags
 	var spellItemLevel int
 	var itemClassMasks string
+	var recipeItemIds string
 	err := rows.Scan(
 		&raw.EffectId,
 		&raw.Name,
@@ -409,15 +409,27 @@ func ScanEnchantsTable(rows *sql.Rows) (dbc.Enchant, error) {
 		&spellItemEnchantmentFlags,
 		&raw.IsLive,
 		&spellItemLevel,
+		&recipeItemIds,
 	)
 	if err != nil {
 		return raw, fmt.Errorf("scanning enchant data for effect ID %d: %w", raw.EffectId, err)
 	}
 	raw.Lvl = enchantLvl(spellItemLevel)
 
+	if recipeItemIds != "" {
+		for field := range strings.SplitSeq(recipeItemIds, ",") {
+			id, err := strconv.Atoi(field)
+			if err != nil {
+				return raw, fmt.Errorf("parsing recipe items for enchant %d (%s): %w", raw.EffectId, recipeItemIds, err)
+			}
+			raw.RecipeItemIds = append(raw.RecipeItemIds, id)
+		}
+		slices.Sort(raw.RecipeItemIds)
+	}
+
 	// A class may use the enchant when it may use any item that applies it; AllowableClass -1 is every class.
 	if itemClassMasks != "" {
-		for _, field := range strings.Split(itemClassMasks, ",") {
+		for field := range strings.SplitSeq(itemClassMasks, ",") {
 			mask, err := strconv.Atoi(field)
 			if err != nil {
 				return raw, fmt.Errorf("parsing item class masks for enchant %d (%s): %w", raw.EffectId, itemClassMasks, err)
@@ -470,6 +482,14 @@ const (
 	sodItemIDMax = 244460
 )
 
+// The SQL condition that an item effect, its ItemXItemEffect row and its item's ItemSparse row teach the effect's spell
+// from an item the game files ship. Trigger type 6 is a learn effect; a Season of Discovery item or a placeholder ([PH])
+// item ships nothing.
+func shippedRecipeItem(effect, itemXEffect, sparse string) string {
+	return effect + ".TriggerType = 6 AND " + sparse + ".ID IS NOT NULL AND NOT " + sodItemID(itemXEffect+".ItemID") +
+		" AND " + notPlaceholderItemName(sparse+".Display_lang")
+}
+
 // The SQL condition that the item id in column is in the Season of Discovery range.
 func sodItemID(column string) string {
 	return column + ` BETWEEN ` + strconv.Itoa(sodItemIDMin) + ` AND ` + strconv.Itoa(sodItemIDMax)
@@ -498,7 +518,7 @@ func LoadAndWriteRawEnchants(dbHelper *DBHelper, inputsDir string) ([]dbc.Enchan
 				ELSE se.SpellID
 			END AS spellId,
 			-- The lowest item the game files ship (it has an ItemSparse row), else the lowest item, an item in
-			-- the Season of Discovery range last. This is the query's only aggregate, so the bare columns (icon
+			-- the Season of Discovery range last. This is the query's only MIN or MAX, so the bare columns (icon
 			-- and quality among them) come from its row.
 			COALESCE(MIN(
 				CASE WHEN ` + sodItemID("ixie.ItemID") + ` THEN 2000000000 ELSE 0 END
@@ -542,7 +562,14 @@ func LoadAndWriteRawEnchants(dbHelper *DBHelper, inputsDir string) ([]dbc.Enchan
 					JOIN ItemXItemEffect lixie ON lixie.ItemEffectID = lie.ID
 					JOIN ItemSparse lisp ON lisp.ID = lixie.ItemID
 				WHERE lie.SpellID = se.SpellID AND NOT ` + sodItemID("lixie.ItemID") + `
-			), 0) AS SpellItemLevel
+			), 0) AS SpellItemLevel,
+			-- The shipped items that teach this row's spell. Trigger type 6 is a learn effect; an enchant scroll
+			-- casts the spell on use. Joining through the effect id alone would hand a recipe to every slot
+			-- sharing the effect, as a boots recipe to the bracer enchant of the same stat.
+			COALESCE(group_concat(DISTINCT CASE
+				WHEN ` + shippedRecipeItem("ie", "ixie", "isp") + `
+				THEN ixie.ItemID
+			END), '') AS RecipeItemIds
 		FROM SpellEffect se
 			JOIN Spell s ON se.SpellID = s.ID
 			JOIN SpellName sn ON se.SpellID = sn.ID
@@ -578,8 +605,7 @@ func LoadAndWriteRawEnchants(dbHelper *DBHelper, inputsDir string) ([]dbc.Enchan
 }
 
 // RandPropPoints
-// TBC ANNI: This table exists and contains data, so removing it seems bad, BUT item stats do not match MoP+.
-// Stats come from two places - ItemSparse inside of StatModifier, and ItemEffect as Static (effectDuration = -1) and Proc/On-Use (effectDuration > 0)
+// Stats come from two places: ItemSparse inside of StatModifier, and ItemEffect as Static (effectDuration = -1) and Proc/On-Use (effectDuration > 0)
 type RandPropAllocationRow struct {
 	Ilvl       int32
 	Allocation dbc.RandomPropAllocation
@@ -624,10 +650,13 @@ func LoadAndWriteRandomPropAllocations(dbHelper *DBHelper, inputsDir string) (ma
 
 	randProps := make(dbc.RandomPropAllocationsByIlvl)
 	for _, r := range processed {
+		epic := [5]int32{r.Allocation.Epic0, r.Allocation.Epic1, r.Allocation.Epic2, r.Allocation.Epic3, r.Allocation.Epic4}
 		randProps[int(r.Ilvl)] = dbc.RandomPropAllocationMap{
-			proto.ItemQuality_ItemQualityEpic:     [5]int32{r.Allocation.Epic0, r.Allocation.Epic1, r.Allocation.Epic2, r.Allocation.Epic3, r.Allocation.Epic4},
+			proto.ItemQuality_ItemQualityEpic:     epic,
 			proto.ItemQuality_ItemQualityRare:     [5]int32{r.Allocation.Superior0, r.Allocation.Superior1, r.Allocation.Superior2, r.Allocation.Superior3, r.Allocation.Superior4},
 			proto.ItemQuality_ItemQualityUncommon: [5]int32{r.Allocation.Good0, r.Allocation.Good1, r.Allocation.Good2, r.Allocation.Good3, r.Allocation.Good4},
+			// The table has no legendary column. The epic one reproduces the stats on every legendary's tooltip.
+			proto.ItemQuality_ItemQualityLegendary: epic,
 		}
 	}
 	json, _ := json.Marshal(randProps)
@@ -892,10 +921,9 @@ func notPlaceholderItemName(column string) string {
 // Consumable-class item but the permanent enhancements of subclass 6, which the enchant table
 // carries; the Trade Goods explosives; and any item whose on-use shares the explosives' category or
 // casts a temporary enchant (Effect 54, or the imbue Effect 360, as IsTemporaryEnchantEffect reads
-// it), whatever class the game files put it under: Crystal Charge 11566 is a Quest item and Lesser
-// Mana Oil 20747 an Enchanting trade good. The item has to state an on-use spell, and one that also
-// teaches a spell is an Engrave rune rather than a consumable. Test, QA, UNUSED, placeholder ([PH])
-// and deprecated ([DEP]) names are left out: UNUSED Flask of Merciless Pursuit 215126.
+// it), whatever class the game files put it under: Crystal Charge 11566 is a Quest item. The item
+// has to state an on-use spell, and one that also teaches a spell is an Engrave rune rather than a
+// consumable. Test, QA, UNUSED, placeholder ([PH]) and deprecated ([DEP]) names are left out.
 func ConsumableItemFilter() string {
 	onUse := func(condition string) string {
 		return fmt.Sprintf(`EXISTS (SELECT 1 FROM ItemXItemEffect cx JOIN ItemEffect ce ON ce.ID = cx.ItemEffectID
@@ -1101,6 +1129,7 @@ func ScanItemSetSpell(rows *sql.Rows) (dbc.ItemSetSpell, error) {
 		&spell.ItemSetID,
 		&spell.Threshold,
 		&spell.SpellID,
+		&spell.RequiredSkill,
 	)
 	if err != nil {
 		return spell, fmt.Errorf("scanning item set spell data: %w", err)
@@ -1113,8 +1142,10 @@ const itemSetSpellsQuery = `
 	SELECT
 		iss.ItemSetID,
 		iss.Threshold,
-		iss.SpellID
+		iss.SpellID,
+		COALESCE(s.RequiredSkill, 0)
 	FROM ItemSetSpell iss
+	LEFT JOIN ItemSet s ON s.ID = iss.ItemSetID
 	ORDER BY iss.ID
 	`
 
@@ -1219,20 +1250,18 @@ ORDER BY tb.Name_lang;
 
 // Trait-driven talent loading.
 //
-// The Forever game files keep the talent trees in the Trait* tables instead of
-// the legacy Talent/TalentTab pair. A tree is per class and holds all three
-// specs side by side on a pixel lattice, so the generator has to recover the
-// class, the tab and the grid coordinates that the picker and the protos still
-// expect. LoadTraitTalents does that and hands back the same RawTalent rows the
-// legacy loader produced, leaving everything downstream untouched.
+// The Forever game files keep the talent trees in the Trait* tables. A tree is
+// per class and holds all three specs side by side on a pixel lattice, so the
+// generator has to recover the class, the tab and the grid coordinates that the
+// picker and the protos expect.
 
-// traitGridPitch is the spacing between two neighbouring nodes in TraitNode
-// pixel coordinates. Both axes use it.
+// The spacing between two neighbouring nodes in TraitNode pixel coordinates.
+// Both axes use it.
 const traitGridPitch = 600
 
-// traitTabGap is the smallest horizontal distance that separates two spec
-// blocks inside a tree. Blocks sit at least 2200 apart while nodes inside a
-// block are 600 apart, so any gap above this splits tabs.
+// The smallest horizontal distance that separates two spec blocks inside a
+// tree. Blocks sit at least 2200 apart while nodes inside a block are 600
+// apart, so any gap above this splits tabs.
 const traitTabGap = 2 * traitGridPitch
 
 type traitNodeRow struct {
@@ -1291,24 +1320,24 @@ type traitTab struct {
 	Name       string
 }
 
-// traitGridPos is a node's place in the picker grid: which tab it belongs to
-// and its cell inside that tab.
+// A node's place in the picker grid: which tab it belongs to and its cell
+// inside that tab.
 type traitGridPos struct {
 	TabIdx int
 	Row    int
 	Col    int
 }
 
-// traitPlacedNode is a node with its grid cell and the pixel distance between
-// the node and the centre of that cell.
+// A node with its grid cell and the pixel distance between the node and the
+// centre of that cell.
 type traitPlacedNode struct {
 	Node     traitNodeRow
 	Pos      traitGridPos
 	Residual int
 }
 
-// filterTraitCandidates keeps a single node per key, preferring the one closest
-// to its grid cell, and reports every node it drops.
+// Keeps a single node per key, preferring the one closest to its grid cell, and
+// reports every node it drops.
 func filterTraitCandidates(candidates []traitPlacedNode, key func(traitPlacedNode) any, onDrop func(loser, winner traitPlacedNode)) []traitPlacedNode {
 	winners := map[any]traitPlacedNode{}
 	for _, candidate := range candidates {
@@ -1334,11 +1363,11 @@ func filterTraitCandidates(candidates []traitPlacedNode, key func(traitPlacedNod
 	return kept
 }
 
-// selectTraitTrees picks one tree per class. The class comes from the class
-// mask on the SkillLineAbility rows of the tree's spells (the mask is 0 for
-// spells shared across classes, so the non-zero majority wins). Several trees
-// can carry the same class - the game files keep stale drafts around - so the tree
-// with the most nodes is taken as the live one.
+// Picks one tree per class. The class comes from the class mask on the
+// SkillLineAbility rows of the tree's spells (the mask is 0 for spells shared
+// across classes, so the non-zero majority wins). Several trees can carry the
+// same class (the game files keep stale drafts around), so the tree with the
+// most nodes is taken as the live one.
 func selectTraitTrees(dbHelper *DBHelper) (map[int]int, error) {
 	votes, err := LoadRows(dbHelper.db, `
 SELECT tn.TraitTreeID, sla.ClassMask, COUNT(DISTINCT tn.ID)
@@ -1389,12 +1418,10 @@ ORDER BY tn.TraitTreeID, sla.ClassMask
 	return live, nil
 }
 
-// parkedTraitNodes names the nodes the game files park off their tree's canvas. A retired talent
-// stays in its tree with one coordinate ten times a lattice one - Lightning Reflexes 1091/104982 at
-// PosX 102800, Improved Serpent Sting 1091/105003 at PosY 39300, Holy Specialization 1114/105865 at
-// PosY 21300 - while the talent that replaced it, if any, sits on the lattice. A node is parked when a
-// coordinate is off the lattice and a tenth of it lands back on it, so a node placed by hand is never
-// one.
+// The nodes the game files park off their tree's canvas. A retired talent stays in its tree with one
+// coordinate ten times a lattice one (Lightning Reflexes 1091/104982 at PosX 102800), while the
+// talent that replaced it, if any, sits on the lattice. A node is parked when a coordinate is off the
+// lattice and a tenth of it lands back on it, so a node placed by hand is never one.
 func parkedTraitNodes(db *sql.DB) (map[int]bool, error) {
 	nodes, err := LoadRows(db, `SELECT TraitTreeID, ID, PosX, PosY FROM TraitNode`,
 		func(rows *sql.Rows) (traitNodeRow, error) {
@@ -1458,8 +1485,8 @@ func abs(value int) int {
 	return value
 }
 
-// LoadTraitTalents reads the class trees out of the Trait* tables and returns
-// them as RawTalent rows, so the proto/json generators keep working unchanged.
+// Reads the class trees out of the Trait* tables and returns them as RawTalent
+// rows.
 func LoadTraitTalents(dbHelper *DBHelper) ([]RawTalent, error) {
 	live, err := selectTraitTrees(dbHelper)
 	if err != nil {
@@ -1524,9 +1551,9 @@ ORDER BY x.TraitNodeID, sl.DisplayName_lang
 	}
 
 	// TraitEdge.Type is the game files' gating kind: 2 makes the left node sufficient for the right,
-	// 3 makes it required, and 0 only draws a line. Reading every row as a prerequisite turned
-	// those drawn-only links into hard gates -- six node pairs carry one in each direction, and two
-	// nodes cannot each gate the other.
+	// 3 makes it required, and 0 only draws a line. Reading every row as a prerequisite turns those
+	// drawn-only links into hard gates: six node pairs carry one in each direction, and two nodes
+	// cannot each gate the other.
 	edges, err := LoadRows(dbHelper.db, `SELECT LeftTraitNodeID, RightTraitNodeID FROM TraitEdge WHERE Type IN (2, 3) ORDER BY RightTraitNodeID, LeftTraitNodeID`,
 		func(rows *sql.Rows) (traitEdge, error) {
 			var e traitEdge
@@ -1547,10 +1574,9 @@ ORDER BY x.TraitNodeID, sl.DisplayName_lang
 		return nil, fmt.Errorf("error loading talent tabs: %w", err)
 	}
 	tabBackground := map[[2]int]int{}
-	// TalentTab.Name_lang is the label the talent frame shows ("Elemental", "Shadow").
+	// TalentTab.Name_lang is the label the talent frame shows ("Elemental").
 	// SkillLine.DisplayName_lang, which the block's majority vote yields, is the skill
-	// line behind it ("Elemental Combat", "Shadow Magic"). Prefer the frame label and
-	// fall back to the skill line where no tab row matches.
+	// line behind it ("Elemental Combat").
 	tabLabel := map[[2]int]string{}
 	for _, t := range tabs {
 		tabBackground[[2]int{t.ClassMask, t.OrderIndex}] = t.ID
@@ -1585,7 +1611,7 @@ ORDER BY x.TraitNodeID, sl.DisplayName_lang
 	}
 
 	// Three pairs are joined by a sufficient edge in each direction, which the single-parent model
-	// below reads as each node requiring the other -- a cycle leaving both unreachable. Collapse
+	// below reads as each node requiring the other: a cycle leaving both unreachable. Collapse
 	// such a pair onto the half that runs down the tree.
 	hasEdge := map[[2]int]bool{}
 	for _, e := range edges {
@@ -1699,11 +1725,9 @@ ORDER BY x.TraitNodeID, sl.DisplayName_lang
 			candidates = append(candidates, candidate)
 		}
 
-		// A tree can hold a talent twice, and two nodes can land on the same
-		// cell when one of them is authored off the lattice. The first breaks protoc, which rejects the
-		// repeated field name, the second breaks the picker, which rejects
-		// duplicate locations, so the node sitting closest to its cell wins and
-		// the other one is dropped.
+		// A tree can hold a talent twice, and two nodes can land on the same cell when one of them is
+		// authored off the lattice. The first breaks protoc, which rejects the repeated field name, the
+		// second breaks the picker, which rejects duplicate locations.
 		candidates = filterTraitCandidates(candidates, func(p traitPlacedNode) any { return p.Node.SpellID },
 			func(loser, winner traitPlacedNode) {
 				fmt.Fprintf(os.Stderr, "[traits] tree %d node %d (%s at %d/%d): skipped, spell %d is already used by node %d\n",
@@ -2125,14 +2149,12 @@ func LoadAndWriteEnchantDescriptions(outputPath string, db *WowDatabase, instanc
 
 func ScanDropRow(rows *sql.Rows) (itemID int, ds *proto.DropSource, instanceName string, err error) {
 	var (
-		mask         int
 		dropSource   proto.DropSource
 		jiName       string
 		instanceType int
 	)
 	err = rows.Scan(
 		&itemID,
-		&mask,
 		&dropSource.NpcId,
 		&dropSource.ZoneId,
 		&dropSource.OtherName,
@@ -2143,7 +2165,7 @@ func ScanDropRow(rows *sql.Rows) (itemID int, ds *proto.DropSource, instanceName
 		return 0, nil, "", fmt.Errorf("scanning drop row: %w", err)
 	}
 
-	dropSource.Difficulty = parseDungeonDifficultyMask(mask, instanceType == 2)
+	dropSource.Difficulty = ParseDungeonDifficulty(instanceType == 2)
 	return itemID, &dropSource, jiName, nil
 }
 
@@ -2155,7 +2177,6 @@ func LoadAndWriteDropSources(dbHelper *DBHelper, inputsDir string) (
 	const query = `
 		SELECT DISTINCT
 		jei.ItemID,
-		jei.DifficultyMask,
 		je.ID                               AS NpcId,
 		COALESCE(COALESCE(
 			NULLIF(ji.AreaID, 0),
@@ -2273,13 +2294,7 @@ func ScanRepItems(rows *sql.Rows) (itemID int, factionName string, ds *proto.Rep
 
 	// A side's faction names that side's races in its first race mask (the other side starts Hated in the
 	// second); a first mask naming races of both sides is every race's faction.
-	alliance := dbc.AlliedRaces.Matches(reputationRaceMask)
-	horde := dbc.HordeRaces.Matches(reputationRaceMask)
-	if alliance && !horde {
-		rep.FactionId = proto.Faction_Alliance
-	} else if horde && !alliance {
-		rep.FactionId = proto.Faction_Horde
-	}
+	rep.FactionId = factionOfRaceMask(reputationRaceMask)
 
 	rep.RepLevel = dbc.GetRepLevel(minReputation)
 	return itemID, factionName, &rep, nil
@@ -2372,11 +2387,122 @@ func LoadItemUpgradePath(dbHelper *DBHelper) (upgradePath map[int][]int, err err
 	return upgradePath, nil
 }
 
-// tabDisplayName prefers the talent frame's own label for a tree, falling back to the
-// skill-line name derived from the block's spells when no TalentTab row matches.
+// Prefers the talent frame's own label for a tree, falling back to the skill-line name
+// derived from the block's spells when no TalentTab row matches.
 func tabDisplayName(labels map[[2]int]string, classMask, tabIdx int, fallback string) string {
 	if name, ok := labels[[2]int{classMask, tabIdx}]; ok && name != "" {
 		return name
 	}
 	return fallback
+}
+
+// The raid map of each raid zone. A raid zone is the zone a Map with InstanceType 2 names in AreaTableID, or an area
+// whose ContinentID is such a Map. The first path finds each vanilla raid, Onyxia's Lair included, whose ContinentID
+// is Kalimdor. The second adds the raids' sub-areas, such as Zul'Gurub's, and the raid maps that leave
+// AreaTableID 0.
+func LoadRaidZoneMaps(dbHelper *DBHelper) (map[int32]int32, error) {
+	return loadIDMap(dbHelper, `
+		SELECT at.ID, Map.ID FROM AreaTable AS at
+		JOIN Map ON Map.InstanceType = 2 AND (at.ID = Map.AreaTableID OR at.ContinentID = Map.ID)
+	`, "raid zone maps")
+}
+
+// The reagent items of each spell, read as the spell store reads them.
+func LoadSpellReagents(dbHelper *DBHelper) (map[int32][]int32, error) {
+	tables := newSpellTables()
+	if err := tables.loadReagents(dbHelper.db); err != nil {
+		return nil, fmt.Errorf("loading spell reagents: %w", err)
+	}
+	return core.MapMap(tables.Reagents, func(spell int32, reagents []storeReagent) (int32, []int32) {
+		return spell, core.MapSlice(reagents, func(reagent storeReagent) int32 { return reagent.Item })
+	}), nil
+}
+
+// The shipped items that teach each spell.
+func LoadSpellRecipes(dbHelper *DBHelper) (map[int32][]int32, error) {
+	return loadIDLists(dbHelper, `
+		SELECT DISTINCT ie.SpellID, ixie.ItemID FROM ItemEffect AS ie
+		JOIN ItemXItemEffect AS ixie ON ixie.ItemEffectID = ie.ID
+		JOIN ItemSparse AS isp ON isp.ID = ixie.ItemID
+		WHERE `+shippedRecipeItem("ie", "ixie", "isp")+`
+		ORDER BY ie.SpellID, ixie.ItemID
+	`, "spell recipes")
+}
+
+// The dungeons' zones, found the way LoadRaidZoneMaps finds the raids'.
+func LoadDungeonZoneIDs(dbHelper *DBHelper) (map[int32]bool, error) {
+	return loadIDSet(dbHelper, `
+		SELECT ID FROM AreaTable
+		WHERE ID IN (SELECT AreaTableID FROM Map WHERE InstanceType = 1)
+		OR ContinentID IN (SELECT ID FROM Map WHERE InstanceType = 1)
+	`, "dungeon zones")
+}
+
+// The item ids the ItemSet rows list as their sets' pieces.
+func LoadItemSetListedItems(dbHelper *DBHelper) (map[int32]bool, error) {
+	return loadIDSet(dbHelper, `
+		SELECT piece.value FROM ItemSet, json_each(ItemSet.ItemID) piece
+		WHERE piece.value > 0
+	`, "item set pieces")
+}
+
+// Every AreaTable id in the game files, with its name.
+func LoadAreaTableNames(dbHelper *DBHelper) (map[int32]string, error) {
+	areas, err := LoadRows(dbHelper.db, `SELECT ID, AreaName_lang FROM AreaTable`, func(rows *sql.Rows) (*proto.UIZone, error) {
+		zone := &proto.UIZone{}
+		return zone, rows.Scan(&zone.Id, &zone.Name)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("loading AreaTable names: %w", err)
+	}
+	names := make(map[int32]string, len(areas))
+	for _, area := range areas {
+		names[area.Id] = area.Name
+	}
+	return names, nil
+}
+
+func loadIDSet(dbHelper *DBHelper, query, what string) (map[int32]bool, error) {
+	ids, err := LoadRows(dbHelper.db, query, func(rows *sql.Rows) (int32, error) {
+		var id int32
+		return id, rows.Scan(&id)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("loading %s: %w", what, err)
+	}
+	set := make(map[int32]bool, len(ids))
+	for _, id := range ids {
+		set[id] = true
+	}
+	return set, nil
+}
+
+// The rows of a query that selects two ids.
+func loadIDPairs(dbHelper *DBHelper, query, what string) ([][2]int32, error) {
+	pairs, err := LoadRows(dbHelper.db, query, func(rows *sql.Rows) ([2]int32, error) {
+		var pair [2]int32
+		return pair, rows.Scan(&pair[0], &pair[1])
+	})
+	if err != nil {
+		return nil, fmt.Errorf("loading %s: %w", what, err)
+	}
+	return pairs, nil
+}
+
+func loadIDMap(dbHelper *DBHelper, query, what string) (map[int32]int32, error) {
+	pairs, err := loadIDPairs(dbHelper, query, what)
+	result := make(map[int32]int32, len(pairs))
+	for _, pair := range pairs {
+		result[pair[0]] = pair[1]
+	}
+	return result, err
+}
+
+func loadIDLists(dbHelper *DBHelper, query, what string) (map[int32][]int32, error) {
+	pairs, err := loadIDPairs(dbHelper, query, what)
+	result := make(map[int32][]int32)
+	for _, pair := range pairs {
+		result[pair[0]] = append(result[pair[0]], pair[1])
+	}
+	return result, err
 }

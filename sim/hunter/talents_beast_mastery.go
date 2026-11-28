@@ -7,14 +7,18 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
-// Endurance Training, Improved Aspect of the Monkey, Pathfinding, Improved Revive Pet, Bestial
-// Swiftness, Improved Mend Pet, Spirit Bond and Intimidation change nothing the sim measures.
+// Endurance Training (the pet's health and armor), Improved Aspect of the Monkey, Improved Revive
+// Pet, Improved Mend Pet and Spirit Bond change nothing the sim measures.
 func (hunter *Hunter) registerBeastMasteryTalents() {
 	// Tier 1
 	// Deadly Aspects: aspects.go
 	hunter.registerFocusedFire()
 
+	// Tier 2
+	// Pathfinding: aspects.go
+
 	// Tier 3
+	hunter.registerBestialSwiftness()
 	hunter.registerUnleashedFury()
 
 	// Tier 4
@@ -22,6 +26,7 @@ func (hunter *Hunter) registerBeastMasteryTalents() {
 	hunter.registerSummonHawk()
 
 	// Tier 5
+	hunter.registerIntimidation()
 	hunter.registerBestialDiscipline()
 	hunter.registerFrenzy()
 
@@ -29,8 +34,7 @@ func (hunter *Hunter) registerBeastMasteryTalents() {
 	hunter.registerBestialWrath()
 }
 
-// A dummy the tooltip reads as damage done by the hunter and the pet, the hunter's share only
-// while the pet is up.
+// A dummy the tooltip reads as damage done by the hunter and the pet.
 func (hunter *Hunter) registerFocusedFire() {
 	if hunter.Talents.FocusedFire == 0 || hunter.Pet == nil {
 		return
@@ -50,7 +54,8 @@ func (hunter *Hunter) registerFocusedFire() {
 }
 
 // Effect 1 scales the damage done of Tamed Pet Passive (8875), which states 0: the talent's
-// amount is the whole bonus. It names Summon Hawk too, which the store carries.
+// amount is the whole bonus. Its class flags match the Summon Hawk dive too, which the store carries;
+// the tooltip names the hawks, which take it as the pet does.
 func (hunter *Hunter) registerUnleashedFury() {
 	if hunter.Talents.UnleashedFury == 0 {
 		return
@@ -62,8 +67,8 @@ func (hunter *Hunter) registerUnleashedFury() {
 	}
 }
 
-// Effect 1 adds to the crit chance of Tamed Pet Passive (19591), which states 0. It names Summon
-// Hawk's damage too, which the store carries.
+// Effect 1 adds to the crit chance of Tamed Pet Passive (19591), which states 0. Its class flags
+// match the Summon Hawk dive too, which the store carries. Hawk crit in EV-0074.
 func (hunter *Hunter) registerFerocity() {
 	if hunter.Talents.Ferocity == 0 {
 		return
@@ -104,18 +109,26 @@ func (hunter *Hunter) registerFrenzy() {
 
 var bestialWrathRank = spellData.BestialWrath.Highest()
 
-// Effect 2, the pet's damage, is the one the sim measures: effect 1 is its size and the rest its
-// immunities.
+// Effect 2, the pet's damage, is the one the sim measures.
 func (hunter *Hunter) registerBestialWrath() {
 	if !hunter.Talents.BestialWrath || hunter.Pet == nil {
 		return
 	}
 
-	pet := hunter.Pet
-	aura := pet.RegisterAura(spelldata.AuraConfig(bestialWrathRank))
-	spelldata.ParseEffects(&pet.Character, aura, bestialWrathRank, spelldata.Effects(2))
+	_, spell := hunter.registerPetBuff(bestialWrathRank)
+	hunter.AddMajorCooldown(core.MajorCooldown{
+		Spell: spell,
+		Type:  core.CooldownTypeDPS,
+	})
+}
 
-	config := spelldata.SpellConfig(&hunter.Unit, bestialWrathRank, spelldata.Flags(core.SpellFlagAPL))
+// A buff on the pet and the hunter's spell that puts it up.
+func (hunter *Hunter) registerPetBuff(rank *spelldata.Spell) (*core.Aura, *core.Spell) {
+	pet := hunter.Pet
+	aura := pet.RegisterAura(spelldata.AuraConfig(rank))
+	spelldata.ParseEffects(&pet.Character, aura, rank, spelldata.Effects(2))
+
+	config := spelldata.SpellConfig(&hunter.Unit, rank, spelldata.Flags(core.SpellFlagAPL))
 	config.ExtraCastCondition = func(sim *core.Simulation, _ *core.Unit) bool {
 		return pet.IsEnabled()
 	}
@@ -123,10 +136,34 @@ func (hunter *Hunter) registerBestialWrath() {
 		aura.Activate(sim)
 	}
 
-	hunter.AddMajorCooldown(core.MajorCooldown{
-		Spell: hunter.RegisterSpell(config),
-		Type:  core.CooldownTypeDPS,
+	return aura, hunter.RegisterSpell(config)
+}
+
+// The talent raises the speed Tamed Pet Passive (19582) gives the pet, which the store lacks: a
+// speed of the kind Dash and Dive give, so the higher of them holds.
+func (hunter *Hunter) registerBestialSwiftness() {
+	if !hunter.Talents.BestialSwiftness || hunter.Pet == nil {
+		return
+	}
+
+	rank := spellData.BestialSwiftness.Highest()
+	aura := hunter.Pet.RegisterAura(spelldata.AuraConfig(rank, spelldata.Permanent()))
+	aura.NewActiveMovementSpeedEffect(rank.EffectN(1).Percent())
+}
+
+var intimidationRank = spellData.Intimidation.Highest()
+
+// The pet's next attack crits, effect 2, and uses the spell's one charge.
+func (hunter *Hunter) registerIntimidation() {
+	if !hunter.Talents.Intimidation || hunter.Pet == nil {
+		return
+	}
+
+	aura, _ := hunter.registerPetBuff(intimidationRank)
+	aura.ApplyOnGain(func(aura *core.Aura, sim *core.Simulation) {
+		aura.SetStacks(sim, aura.MaxStacks)
 	})
+	spelldata.AttachChargeSpender(&hunter.Pet.Character, aura, intimidationRank, "Intimidation - Spend")
 }
 
 // Effect 1 is the pet's focus regeneration. Effect 2 is the hunter's own mana regeneration while

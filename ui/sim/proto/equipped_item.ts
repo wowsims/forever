@@ -1,4 +1,4 @@
-import { type AreaType, ItemRandomSuffix, ItemSlot, ItemSpec, Profession, PseudoStat, ScalingItemProperties } from '@generated/proto/common';
+import { Class, ItemRandomSuffix, ItemSlot, ItemSpec, Profession, PseudoStat, ScalingItemProperties } from '@generated/proto/common';
 import { UIEnchant as Enchant, UIItem as Item } from '@generated/proto/ui';
 
 import { distinct } from '../utils/collections';
@@ -35,8 +35,8 @@ export const getWeaponDpsStatsBySlot = (weaponDps: number, slot: ItemSlot): Stat
 export const enchantWeaponDamageEP = (enchant: Enchant, weaponSpeed: number, epPerWeaponDps: number): number =>
 	enchant.weaponDamage && weaponSpeed ? (enchant.weaponDamage / weaponSpeed) * epPerWeaponDps : 0;
 
-export const enchantEP = (enchant: Enchant, weights: Stats, weaponSpeed: number, epPerWeaponDps: number): number =>
-	new Stats(enchant.stats, enchant.pseudoStats).computeEP(weights) + enchantWeaponDamageEP(enchant, weaponSpeed, epPerWeaponDps);
+export const enchantEP = (enchant: Enchant, weights: Stats, playerClass: Class, weaponSpeed: number, epPerWeaponDps: number): number =>
+	new Stats(enchant.stats, enchant.pseudoStats).computeEP(weights, playerClass) + enchantWeaponDamageEP(enchant, weaponSpeed, epPerWeaponDps);
 
 export const getWeaponStatsBySlot = (item: Item, slot: ItemSlot, upgradeStep: 0, randomSuffix?: ItemRandomSuffix | null) => {
 	if (item.weaponSpeed > 0) {
@@ -64,6 +64,7 @@ export class EquippedItem {
 	constructor({ item, enchant, randomSuffix }: EquippedItemOptions) {
 		this._item = item;
 		this._enchant = enchant || null;
+		// Nothing picks a default for an item with suffix options: only a suffix the item spec names applies.
 		this._randomSuffix = randomSuffix || null;
 	}
 
@@ -141,8 +142,8 @@ export class EquippedItem {
 		});
 	}
 
-	// Folds in the stats of the given areas, as the sim does.
-	withDynamicStats(areaTypes: readonly AreaType[] = []) {
+	// The stats the item adds everywhere. Those it adds only in an area stay out, as they stay out of the sheet's totals.
+	withDynamicStats() {
 		const item = this.item;
 		const scalingOptions = item.scalingOptions[0];
 
@@ -154,10 +155,6 @@ export class EquippedItem {
 			const suffixStats = this._randomSuffix.stats;
 			// The game rounds each suffix stat to the nearest point and adds it to the item's own.
 			item.stats = item.stats.map((stat, index) => stat + Math.round(((suffixStats[index] || 0) * item.randPropPoints) / 10000));
-		}
-
-		for (const areaStats of scalingOptions.areaStats.filter(bonus => areaTypes.includes(bonus.areaType))) {
-			item.stats = item.stats.map((stat, index) => stat + (areaStats.stats[index] || 0));
 		}
 
 		return new EquippedItem({

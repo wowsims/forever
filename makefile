@@ -5,20 +5,31 @@
 OUT_DIR := dist/forever
 # Windows won't launch an extensionless binary -- air just pops a file-association prompt.
 BIN_EXT := $(shell go env GOEXE)
-ASSETS_INPUT := $(shell find assets/ -type f)
+# assets/icons is gitignored and copied whole by the .dirstamp recipe below.
+ASSETS_INPUT := $(shell find assets/ -type f -not -path 'assets/icons/*')
 ASSETS := $(patsubst assets/%,$(OUT_DIR)/assets/%,$(ASSETS_INPUT))
 # Recursive wildcard function. Needs to be '=' instead of ':=' because of recursion.
 rwildcard = $(foreach d,$(wildcard $(1:=/*)),$(call rwildcard,$d,$2) $(filter $(subst *,%,$2),$d))
 GOROOT := $(shell go env GOROOT)
-UI_SRC := $(shell find ui -name "*.ts" -o -name "*.tsx" -o -name "*.css" -o -name "*.html" -o -name "*.json")
+UI_SRC := $(shell find ui -name '*.ts' -o -name '*.tsx' -o -name '*.css' -o -name '*.html' -o -name '*.json' -o -name '*.siml')
+# The bundle names the commit it is built from and the last changes to each spec (tools/vite/build_info.mts),
+# so a commit or checkout rebuilds it: index changes on every commit and checkout, HEAD on a branch switch,
+# and --git-dir names a worktree's own folder.
+GIT_DIR := $(shell git rev-parse --git-dir 2>/dev/null)
 AUTO_GEN_FILES_TS := ui/sim/player/classes/capabilities_auto_gen.ts ui/sim/bulk/constants_auto_gen.ts ui/sim/wasm/bulk_sim/constants_auto_gen.ts ui/sim/proto/sim_tables_auto_gen.ts ui/sim/wasm/stat_weights_constants_auto_gen.ts
-AUTO_GEN_FILES_TS_DEPS := sim/core/base_stats.go sim/core/bulk/candidates.go sim/core/bulk/statistics.go sim/core/consumes_imbues.go sim/core/database.go sim/core/statweight.go tools/database/gen_character_constants_ts.go tools/database/gen_bulksim_constants.ts.go tools/database/gen_sim_tables_ts.go tools/database/gen_stat_weight_constants_ts.go sim/core/proto/api.pb.go
+AUTO_GEN_FILES_TS_DEPS := sim/core/base_stats.go sim/core/constants.go sim/core/target.go sim/core/versus.go sim/core/bulk/candidates.go sim/core/bulk/statistics.go sim/core/consumes_imbues.go sim/core/database.go sim/core/itemfit/itemfit.go sim/core/statweight.go tools/database/gen_character_constants_ts.go tools/database/gen_bulksim_constants.ts.go tools/database/gen_sim_tables_ts.go tools/database/gen_stat_weight_constants_ts.go sim/core/proto/api.pb.go
 
+# The icons `make icons` decoded, if any, are copied whole when this recipe runs; a newer manifest.json from a
+# later `make icons` reruns it.
 $(OUT_DIR)/.dirstamp: \
   $(OUT_DIR)/lib.wasm.gz \
+  $(OUT_DIR)/siml_names.json \
   ui/generated/proto/api.ts \
   $(ASSETS) \
+  $(wildcard assets/icons/manifest.json) \
   $(OUT_DIR)/bundle/.dirstamp
+	rm -rf $(OUT_DIR)/assets/icons
+	if [ -d assets/icons ]; then cp -r assets/icons $(OUT_DIR)/assets/; fi
 	touch $@
 
 $(OUT_DIR)/bundle/.dirstamp: \
@@ -27,11 +38,19 @@ $(OUT_DIR)/bundle/.dirstamp: \
   vite.config.mts \
   vite.build-workers.mts \
   tools/vite/spec_pages.mts \
+  tools/vite/siml.mts \
+  tools/vite/build_info.mts \
+  assets/db_inputs/spell_store_inputs.json \
+  $(if $(GIT_DIR),$(GIT_DIR)/HEAD $(GIT_DIR)/index) \
   node_modules \
   tsconfig.json \
-  ui/generated/proto/api.ts
+  ui/generated/proto/api.ts \
+  sim/siml/names.json \
+  sim/siml/forms.json \
+  $(filter-out %_test.go,$(wildcard sim/siml/*.go)) \
+  $(if $(WOWSIMCLI),,| bin/wowsimcli$(BIN_EXT))
 	node_modules/typescript/bin/tsc --noEmit
-	npx tsx vite.build-workers.mts
+	node vite.build-workers.mts
 	npx vite build
 	touch $@
 
@@ -40,11 +59,9 @@ clean:
 	rm -rf ui/generated/proto/*.ts \
 	  sim/core/proto/*.pb.go \
 	  wowsimforever$(BIN_EXT) \
-	  wowsimforever-windows.exe \
-	  wowsimforever-amd64-darwin \
-	  wowsimforever-arm64-darwin \
-	  wowsimforever-amd64-linux \
+	  .goreleaser-dist \
 	  dist \
+	  bin/wowsimcli$(BIN_EXT) \
 	  binary_dist \
 	  ui/generated/proto/*.ts \
 	  node_modules
@@ -55,6 +72,13 @@ ui/generated/proto/api.ts: proto/*.proto node_modules
 	npx protoc --ts_opt generate_dependencies --ts_out ui/generated/proto --proto_path proto proto/api.proto
 	npx protoc --ts_out ui/generated/proto --proto_path proto proto/test.proto
 	npx protoc --ts_out ui/generated/proto --proto_path proto proto/ui.proto
+
+# The SIML name table, generated from what the sim registers and the database. The build reads the committed table;
+# make siml-names regenerates it. The generator keeps every name the committed table holds and adds the new ones, so
+# commit the table with the change that adds them.
+.PHONY: siml-names
+siml-names: sim/core/proto/api.pb.go
+	go run --tags=with_db ./sim/siml/cmd/simlnames -w
 
 .PHONY: package.json
 
@@ -81,6 +105,20 @@ package-lock.json:
 node_modules: package-lock.json
 	npm ci
 
+# What tools/vite/siml.mts reads .siml imports with when $WOWSIMCLI is unset. It is built with the database and the name
+# table, so every siml command runs on it too. It stays out of dist: the pull request preview uploads all of dist to
+# Cloudflare Pages, which refuses a file over 25 MiB.
+bin/wowsimcli$(BIN_EXT): sim/core/proto/api.pb.go sim/siml/forms.json sim/siml/llm_head.txt sim/siml/names.json assets/database/db.bin assets/database/leftover_db.bin $(filter-out %_test.go,$(call rwildcard,sim,*.go) $(call rwildcard,cmd/wowsimcli,*.go) $(call rwildcard,tools/spelldata,*.go))
+	go build --tags=with_db -o $@ ./cmd/wowsimcli
+
+# Run before committing, and after a change to proto/apl.proto: refresh the SIML name table and the wowsims-siml
+# skill, then check the files under ui/specs read and are canonical. When the skill changes, npm run skills:install
+# records its hash in skills-lock.json, which is committed with it.
+.PHONY: siml
+siml: siml-names
+	go run ./cmd/wowsimcli siml llm -o .github/skills/wowsims-siml/SKILL.md
+	go run --tags=with_db ./cmd/wowsimcli siml fmt -check ui/specs
+
 # Generic rule for hosting any class directory
 .PHONY: host_%
 host_%: $(OUT_DIR) node_modules $(AUTO_GEN_FILES_TS)
@@ -94,9 +132,9 @@ wasm: $(OUT_DIR)/lib.wasm.gz
 # The main thread decompresses and compiles it once (see getSharedWasmModule in
 # ui/sim/workers/worker_pool.ts) and shares the compiled module with every worker.
 WASM_FEATURES := --enable-sign-ext --enable-nontrapping-float-to-int --enable-mutable-globals --enable-bulk-memory
-$(OUT_DIR)/lib.wasm.gz: sim/wasm/* sim/core/proto/api.pb.go $(filter-out sim/core/items/all_items.go, $(call rwildcard,sim,*.go))
+$(OUT_DIR)/lib.wasm.gz: sim/wasm/* sim/core/proto/api.pb.go sim/siml/forms.json $(filter-out sim/core/items/all_items.go, $(call rwildcard,sim,*.go))
 	@echo "Starting webassembly compile now..."
-	@if GOWASM=satconv,signext GOOS=js GOARCH=wasm go build -ldflags "-w -s" -o ./$(OUT_DIR)/lib.wasm ./sim/wasm/; then \
+	@if GOOS=js GOARCH=wasm go build -ldflags "-w -s" -o ./$(OUT_DIR)/lib.wasm ./sim/wasm/; then \
 		printf "\033[1;32mWASM compile successful.\033[0m\n"; \
 	else \
 		printf "\033[1;31mWASM COMPILE FAILED\033[0m\n"; \
@@ -109,6 +147,12 @@ $(OUT_DIR)/lib.wasm.gz: sim/wasm/* sim/core/proto/api.pb.go $(filter-out sim/cor
 		printf "\033[1;33mwasm-opt not found -- skipping optimization (install binaryen to enable).\033[0m\n"; \
 	fi
 	gzip -9 -f -n $(OUT_DIR)/lib.wasm
+
+# The SIML name table, which the site's workers and the web server read SIML with: lib.wasm and the server are built
+# without the with_db tag, so neither holds one.
+$(OUT_DIR)/siml_names.json: sim/siml/names.json
+	mkdir -p $(@D)
+	cp $< $@
 
 $(OUT_DIR)/assets/%: assets/%
 	mkdir -p $(@D)
@@ -146,7 +190,7 @@ buffs-proto:
 wowsimforever: binary_dist devserver
 
 .PHONY: devserver
-devserver: sim/core/proto/api.pb.go sim/web/*.go binary_dist/dist.go
+devserver: sim/core/proto/api.pb.go sim/web/*.go binary_dist/dist.go sim/siml/names.json $(OUT_DIR)/siml_names.json
 	@echo "Starting server compile now..."
 	@if go build -o wowsimforever$(BIN_EXT) ./sim/web ; then \
 		printf "\033[1;32mBuild Completed Successfully\033[0m\n"; \
@@ -166,35 +210,29 @@ endif
 
 rundevserver: air devserver $(AUTO_GEN_FILES_TS)
 ifeq ($(WATCH), 1)
-	npx tsx vite.build-workers.mts & npx vite build -m development --watch &
+	node vite.build-workers.mts & npx vite build -m development --watch &
 	ulimit -n 10240 && air -tmp_dir "/tmp" -build.include_ext "go,proto" -build.args_bin "--usefs=true --launch=false" -build.bin "./wowsimforever$(BIN_EXT)" -build.cmd "make devserver" -build.exclude_dir "assets,dist,node_modules,ui,tools"
 else
 	./wowsimforever$(BIN_EXT) --usefs=true --launch=false --host=":3333"
 endif
 
-wowsimforever-windows.exe: wowsimforever
-# go build only considers syso files when invoked without specifying .go files: https://github.com/golang/go/issues/16090
-	cp ./assets/favicon_io/icon-windows_amd64.syso ./sim/web/icon-windows_amd64.syso
-	cd ./sim/web/ && GOOS=windows GOARCH=amd64 GOAMD64=v2 go build -o wowsimforever-windows.exe -ldflags="-X 'main.Version=$(VERSION)' -s -w"
-	cd ./cmd/wowsimcli && GOOS=windows GOARCH=amd64 GOAMD64=v2 go build -o wowsimcli-windows.exe --tags=with_db -ldflags="-X 'main.Version=$(VERSION)' -s -w"
-	rm ./sim/web/icon-windows_amd64.syso
-	mv ./sim/web/wowsimforever-windows.exe ./wowsimforever-windows.exe
-	mv ./cmd/wowsimcli/wowsimcli-windows.exe ./wowsimcli-windows.exe
+# A local dry run of the release: every archive and checksums.txt go into .goreleaser-dist, and nothing is published.
+# release.yml publishes with the same .goreleaser.yaml on this goreleaser version; check-goreleaser accepts any installed one.
+GORELEASER_VERSION := v2.20.3
 
-release: wowsimforever wowsimforever-windows.exe
-	GOOS=darwin GOARCH=amd64 GOAMD64=v2 go build -o wowsimforever-amd64-darwin -ldflags="-X 'main.Version=$(VERSION)' -s -w" ./sim/web
-	GOOS=darwin GOARCH=arm64 go build -o wowsimforever-arm64-darwin -ldflags="-X 'main.Version=$(VERSION)' -s -w" ./sim/web
-	GOOS=darwin GOARCH=arm64 go build -o wowsimcli-arm64-darwin --tags=with_db -ldflags="-X 'main.Version=$(VERSION)' -s -w" ./cmd/wowsimcli/cli_main.go
-	GOOS=linux GOARCH=amd64 GOAMD64=v2 go build -o wowsimforever-amd64-linux   -ldflags="-X 'main.Version=$(VERSION)' -s -w" ./sim/web
-	GOOS=linux GOARCH=amd64 GOAMD64=v2 go build -o wowsimcli-amd64-linux --tags=with_db -ldflags="-X 'main.Version=$(VERSION)' -s -w" ./cmd/wowsimcli/cli_main.go
-# Now compress into a zip because the files are getting large.
-	zip wowsimforever-windows.exe.zip wowsimforever-windows.exe
-	zip wowsimforever-amd64-darwin.zip wowsimforever-amd64-darwin
-	zip wowsimforever-arm64-darwin.zip wowsimforever-arm64-darwin
-	zip wowsimforever-amd64-linux.zip wowsimforever-amd64-linux
-	zip wowsimcli-amd64-linux.zip wowsimcli-amd64-linux
-	zip wowsimcli-arm64-darwin.zip wowsimcli-arm64-darwin
-	zip wowsimcli-windows.exe.zip wowsimcli-windows.exe
+.PHONY: check-goreleaser
+check-goreleaser:
+	@if ! command -v goreleaser > /dev/null; then \
+		echo "Missing goreleaser. Install it with:"; \
+		echo "  go install github.com/goreleaser/goreleaser/v2@$(GORELEASER_VERSION)"; \
+		echo "and make sure $$(go env GOPATH)/bin is on your PATH."; \
+		exit 1; \
+	fi
+
+.PHONY: release
+release: check-goreleaser binary_dist binary_dist/dist.go
+	goreleaser release --snapshot --clean
+	rm -f ./sim/web/icon_windows_amd64.syso
 
 sim/core/proto/api.pb.go: proto/*.proto
 	@if go version -m "$$(command -v protoc-gen-go)" 2>/dev/null | grep -qE '^[[:space:]]+mod[[:space:]]+github\.com/golang/protobuf[[:space:]]'; then \
@@ -277,6 +315,12 @@ db:
 	@echo "Running DBC generation tool"
 	go run tools/database/gen_db/*.go -outDir=./assets -gen=db $(GEN_DB_FLAGS)
 
+# Decodes the icon of every item, enchant, consumable and spell the database names from the game files into the
+# gitignored assets/icons, which the build copies beside the site. Reads the current build off Blizzard's CDN.
+.PHONY: icons
+icons: sim/core/proto/api.pb.go
+	go run ./tools/icons
+
 # Regenerates sim/<class>/spell_data_auto_gen.go from tools/database/wowsims.db, so it
 # runs after `make db` and from the repo root.
 .PHONY: spelldata
@@ -339,6 +383,11 @@ update-tests:
 spelldata-check:
 	go run ./tools/database/gen_spelldata -check
 
+.PHONY: skills-check
+skills-check:
+	@fail=0; for d in .github/skills/*/; do sh .github/skills/check_paths.sh "$$d" || fail=1; done; \
+		sh .github/skills/check_evidence.sh || fail=1; exit $$fail
+
 .PHONY: fmt
 fmt: tsfmt
 	gofmt -w ./sim
@@ -353,6 +402,7 @@ setup:
 	cp pre-commit .git/hooks
 	chmod +x .git/hooks/pre-commit
 	! command -v air && curl -sSfL https://raw.githubusercontent.com/cosmtrek/air/master/install.sh | sh -s -- -b $(shell go env GOPATH)/bin || true
+	npm run skills:install
 
 # Host a local server, for dev testing
 .PHONY: host
@@ -367,15 +417,38 @@ endif
 
 devmode: air devserver $(AUTO_GEN_FILES_TS)
 ifeq ($(WATCH), 1)
-	npx tsx vite.build-workers.mts & npx vite serve --host &
+	node vite.build-workers.mts & npx vite serve --host &
 	air -tmp_dir "/tmp" -build.include_ext "go,proto" -build.args_bin "--usefs=true --launch=false --wasm=false" -build.bin "./wowsimforever$(BIN_EXT)" -build.cmd "make devserver" -build.exclude_dir "assets,dist,node_modules,ui,tools"
 else
 	./wowsimforever$(BIN_EXT) --usefs=true --launch=false --host=":3333"
 endif
 
+# `--watch` goes only when WATCH is set: util.parseArgs rejects `--watch=false` on a boolean option.
 webworkers:
-	npx tsx vite.build-workers.mts --watch=$(if $(WATCH),true,false)
+	node vite.build-workers.mts $(if $(WATCH),--watch,)
 
 .PHONY: vscode-spelldata
 vscode-spelldata:
 	cd tools/vscode-spelldata && npm ci --no-audit --no-fund && npm run build
+
+# The SIML extension: its panel bundles the site's APL model with the generated protos and tables and the root
+# packages, and wowsimcli writes its grammar. The language server it starts, `wowsimcli siml lsp`, reads the name
+# table at run time.
+tools/vscode-apl/node_modules: tools/vscode-apl/package-lock.json
+	cd tools/vscode-apl && npm ci --no-audit --no-fund
+	touch $@
+
+.PHONY: vscode-apl
+vscode-apl: ui/generated/proto/api.ts $(AUTO_GEN_FILES_TS) sim/siml/names.json node_modules tools/vscode-apl/node_modules
+	cd tools/vscode-apl && npm run build
+	go run ./cmd/wowsimcli siml grammar -o .vscode/extensions/wowsims-apl/syntaxes/siml.tmLanguage.json
+
+# The tree-sitter grammar of SIML, which the Zed extension (tools/zed-siml) colours with: regenerates the parser from
+# grammar.js. `cd tools/tree-sitter-siml && npm run check` is CI's check of it.
+tools/tree-sitter-siml/node_modules: tools/tree-sitter-siml/package-lock.json
+	cd tools/tree-sitter-siml && npm ci --no-audit --no-fund
+	touch $@
+
+.PHONY: tree-sitter-siml
+tree-sitter-siml: tools/tree-sitter-siml/node_modules
+	cd tools/tree-sitter-siml && npm run generate

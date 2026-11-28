@@ -1,9 +1,10 @@
 import { APLListItem, APLRotation, APLRotation_Type } from '@generated/proto/apl';
 import { ActionID, Cooldowns, type Spec } from '@generated/proto/common';
+import type { JsonValue } from '@protobuf-ts/runtime';
 import { describe, expect, it } from 'vitest';
 
 import type { Player } from '../player/player';
-import { hideScheduledCooldownCasts, isEqualAPLRotation, renameAPLReference } from './apl_utils';
+import { hideScheduledCooldownCasts, isEqualAPLRotation, renameAPLReference, withSpellIds } from './apl_utils';
 
 // Only the TypeSimple branch reaches the player, and none of these cases take it.
 const player = null as unknown as Player<Spec>;
@@ -39,13 +40,17 @@ describe('isEqualAPLRotation', () => {
 		expect(isEqualAPLRotation(player, undefined, undefined)).toBe(true);
 	});
 
-	// The Simple branch does reach the player, so it needs the two codec hooks it calls.
+	// The Simple branch does reach the player, so it needs the three codec hooks it calls.
 	const simplePlayer = {
-		specTypeFunctions: { rotationFromJson: (json: unknown) => json, rotationEquals: (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b) },
+		specTypeFunctions: {
+			rotationCreate: () => ({}),
+			rotationFromJson: (json: unknown) => json,
+			rotationEquals: (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b),
+		},
 	} as unknown as Player<Spec>;
 
-	const simple = (cooldowns: Cooldowns) =>
-		APLRotation.create({ type: APLRotation_Type.TypeSimple, simple: { specRotationJson: '{"spec":"Fury"}', cooldowns } });
+	const simple = (cooldowns: Cooldowns, specRotationJson = '{"spec":"Fury"}') =>
+		APLRotation.create({ type: APLRotation_Type.TypeSimple, simple: { specRotationJson, cooldowns } });
 
 	it('separates Simple rotations that differ only in cooldown timings', () => {
 		const a = simple(Cooldowns.create({ cooldowns: [{ id: ActionID.create(), timings: [10] }] }));
@@ -53,6 +58,15 @@ describe('isEqualAPLRotation', () => {
 
 		expect(isEqualAPLRotation(simplePlayer, a, b)).toBe(false);
 		expect(isEqualAPLRotation(simplePlayer, a, simple(Cooldowns.clone(a.simple!.cooldowns!)))).toBe(true);
+	});
+
+	it('reads an empty spec json as the default spec rotation', () => {
+		const picked = Cooldowns.create({ cooldowns: [{ id: ActionID.create() }] });
+		const current = simple(picked, '');
+
+		expect(isEqualAPLRotation(simplePlayer, current, simple(picked))).toBe(false);
+		expect(isEqualAPLRotation(simplePlayer, current, simple(picked, '{}'))).toBe(true);
+		expect(isEqualAPLRotation(simplePlayer, simple(picked, '{}'), current)).toBe(true);
 	});
 });
 
@@ -130,5 +144,54 @@ describe('hideScheduledCooldownCasts', () => {
 
 	it('is a no-op for a scheduled cooldown the preset never casts directly', () => {
 		expect(hide(Cooldowns.create({ cooldowns: [cd(spell(ARCANE_POWER), [15])] }))).toEqual(preset());
+	});
+});
+
+describe('withSpellIds', () => {
+	const id = (spellId: number, tag = 0) => ({ spellId, tag });
+	const rotationJson = (from: number, external: number, other: number): JsonValue => ({
+		prepullActions: [{ action: { castSpell: { spellId: id(from) } }, doAtValue: { const: { val: '-1s' } } }],
+		priorityList: [
+			{
+				action: {
+					condition: {
+						and: {
+							vals: [
+								{ not: { val: { dotIsActive: { spellId: id(from) } } } },
+								{ auraIsActive: { auraId: id(from) } },
+								{ auraIsKnown: { auraId: id(external, -1) } },
+								{ spellIsReady: { spellId: id(other) } },
+							],
+						},
+					},
+					castSpell: { spellId: id(from, 1) },
+				},
+			},
+		],
+		groups: [{ name: 'Group', actions: [{ action: { castSpell: { spellId: id(from) } } }] }],
+	});
+	const rotation = (from: number, external: number, other: number) => APLRotation.fromJson(rotationJson(from, external, other));
+
+	it('swaps casts, queued casts, dots and auras, and leaves tag -1 and unmapped ids alone', () => {
+		const preset = rotation(100, 100, 300);
+		const swapped = withSpellIds(preset, new Map([[100, 200]]));
+
+		expect(APLRotation.toJson(swapped)).toEqual(APLRotation.toJson(rotation(200, 100, 300)));
+		expect(APLRotation.toJson(preset)).toEqual(APLRotation.toJson(rotation(100, 100, 300)));
+	});
+
+	it('drops the rank of a swapped id and keeps the rank of an unmapped one', () => {
+		const ranked = (from: number, other: number) =>
+			APLRotation.fromJson({
+				priorityList: [
+					{ action: { castSpell: { spellId: { spellId: from, rank: 8 } } } },
+					{ action: { castSpell: { spellId: { spellId: other, rank: 3 } } } },
+				],
+			});
+		const swapped = APLRotation.toJson(withSpellIds(ranked(100, 300), new Map([[100, 200]])));
+
+		expect(swapped).toEqual({
+			priorityList: [{ action: { castSpell: { spellId: { spellId: 200 } } } }, { action: { castSpell: { spellId: { spellId: 300, rank: 3 } } } }],
+		});
 	});
 });

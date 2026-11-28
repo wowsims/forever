@@ -18,12 +18,10 @@ import (
 // The mirror is not what keeps a generated file that does not compile from stopping the generator
 // that rewrites it: this package imports the store for the item-proc routing in gen_effects.go, so
 // a store that does not build takes gen_spelldata down with it. What keeps one out of the tree is
-// the overlay gate in spelldata_write.go, which writes nothing until the sim compiles against the
-// rendered files.
+// the overlay gate in spelldata_write.go.
 //
-// Every value is the game files' own column, in the game files' units - the conversions live in the
-// store's accessors - and the float fields are kept as the DB states them so the emitted number is
-// the one the tooltip resolves from in game.
+// Every value is the game files' own column, in the game files' units, and the float fields are kept
+// as the DB states them so the emitted number is the one the tooltip resolves from in game.
 type storeSpell struct {
 	ID   int32
 	Name string
@@ -35,6 +33,7 @@ type storeSpell struct {
 	Attr        [17]uint32
 
 	SpellLevel, BaseLevel, MaxLevel int16
+	NoSpellLevels                   bool
 
 	CastTimeMs, DurationMs int32
 	MinRange, MaxRange     float64
@@ -51,7 +50,7 @@ type storeSpell struct {
 	ProcFlags   [2]uint32
 	ICDMs       int32
 
-	// Procs per minute, which no game files row states: it is here only when an override supplies it.
+	// Procs per minute, which the game files do not state: it is here only when an override supplies it.
 	RPPM float64
 
 	// A flat threat bonus for a spell the game files state no E_THREAT effect on, from an override.
@@ -60,6 +59,11 @@ type storeSpell struct {
 	// An area bonus, from an override.
 	AreaBonusGroups                        []int32
 	AreaMultiplier, AreaDurationMultiplier float64
+
+	// A factor against some targets, from an override.
+	VersusEffectIndex              uint8
+	VersusMultiplier               float64
+	VersusMobTypes, VersusFamilies []int32
 
 	ClassFlags core.ClassFlags
 
@@ -82,9 +86,9 @@ type storeSpell struct {
 	Labels []int16
 	RefIDs []int32
 
-	// Read off Spell.Description_lang by spelldata_hints.go rather than out of a column: the
-	// tooltip's wording is what says whether ProcChance is a roll at all, which effect holds it, and
-	// whether the damage is split among the targets.
+	// Read off Spell.Description_lang by spelldata_hints.go: the tooltip's wording is what says
+	// whether ProcChance is a roll at all, which effect holds it, and whether the damage is split
+	// among the targets.
 	ProcChanceSource storeProcChanceSource
 	ProcChanceEffect int8
 	ProcHint         core.ProcHint
@@ -276,8 +280,8 @@ func newSpellTables() *spellTables {
 	}
 }
 
-// A spell's rows exist once per difficulty on a few hundred spells - 29213 caps 20 targets at
-// difficulty 0 and 10 at 186 - and difficulty 0 is the one the sim plays.
+// A spell's rows exist once per difficulty on a few hundred spells, and difficulty 0 is the one the
+// sim plays.
 func loadSpellTables(db *sql.DB) (*spellTables, error) {
 	t := newSpellTables()
 	for _, load := range []func(*sql.DB) error{
@@ -310,6 +314,7 @@ func (t *spellTables) row(id int32) storeSpell {
 		s.SpellLevel, s.BaseLevel, s.MaxLevel = l.SpellLevel, l.BaseLevel, l.MaxLevel
 	} else {
 		s.SpellLevel, s.BaseLevel = RankLevel, RankLevel
+		s.NoSpellLevels = true
 	}
 
 	c := t.Cooldowns[id]
@@ -352,9 +357,6 @@ func (t *spellTables) row(id int32) storeSpell {
 	// nothing, since the same bit is a different spell in each family. The family is carried only
 	// where the effect states a mask, because Matches needs an overlapping mask word as well and a
 	// family on its own can never produce one.
-	//
-	// The spell's levels go onto every effect for the same reason the family does: the amount an
-	// effect scales to is priced from them, and the effect is what the caller holds.
 	s.Effects = make([]storeEffect, len(t.Effects[id]))
 	copy(s.Effects, t.Effects[id])
 	for i := range s.Effects {
@@ -677,10 +679,12 @@ func (t *spellTables) loadReagents(db *sql.DB) error {
 	})
 }
 
-// EffectMiscValue_0/_1, EffectSpellClassMask_0..3, EffectRadiusIndex_0 and ImplicitTarget_0/_1 are
+// EffectMiscValue_0/_1, EffectSpellClassMask_0..3, EffectRadiusIndex_0/_1 and ImplicitTarget_0/_1 are
 // generated columns over the JSON arrays, so each is named rather than reached through SELECT *.
-// RadiusMin and RadiusMax are SpellRadius' own columns: two radius rows state a Radius with no
-// maximum, and those read as zero here rather than as a radius the game files do not state there.
+// RadiusMin and RadiusMax are SpellRadius' own columns, both from the radius slot with the larger
+// maximum, the first on a tie: most areas around the caster state theirs in the second slot only
+// (Arcane Explosion's [22,15]). Two radius rows state a Radius with no maximum, and those read as
+// zero here rather than as a radius the game files do not state there.
 func (t *spellTables) loadEffects(db *sql.DB) error {
 	return eachRow(db, `
 		SELECT e.SpellID, e.ID, e.EffectIndex, e.Effect, e.EffectAura,
@@ -688,7 +692,9 @@ func (t *spellTables) loadEffects(db *sql.DB) error {
 		       COALESCE(e.Variance, 0), COALESCE(e.EffectBonusCoefficient, 0),
 		       COALESCE(e.BonusCoefficientFromAP, 0), COALESCE(e.PvpMultiplier, 0),
 		       COALESCE(e.EffectAmplitude, 0), COALESCE(e.EffectAuraPeriod, 0),
-		       COALESCE(r.RadiusMin, 0), COALESCE(r.RadiusMax, 0),
+		       CASE WHEN COALESCE(r1.RadiusMax, 0) > COALESCE(r0.RadiusMax, 0)
+		            THEN COALESCE(r1.RadiusMin, 0) ELSE COALESCE(r0.RadiusMin, 0) END,
+		       MAX(COALESCE(r0.RadiusMax, 0), COALESCE(r1.RadiusMax, 0)),
 		       COALESCE(e.EffectMiscValue_0, 0), COALESCE(e.EffectMiscValue_1, 0),
 		       COALESCE(e.EffectSpellClassMask_0, 0), COALESCE(e.EffectSpellClassMask_1, 0),
 		       COALESCE(e.EffectSpellClassMask_2, 0), COALESCE(e.EffectSpellClassMask_3, 0),
@@ -698,7 +704,8 @@ func (t *spellTables) loadEffects(db *sql.DB) error {
 		       COALESCE(e.ImplicitTarget_0, 0), COALESCE(e.ImplicitTarget_1, 0),
 		       COALESCE(e.EffectAttributes, 0)
 		FROM SpellEffect e
-		LEFT JOIN SpellRadius r ON r.ID = e.EffectRadiusIndex_0
+		LEFT JOIN SpellRadius r0 ON r0.ID = e.EffectRadiusIndex_0
+		LEFT JOIN SpellRadius r1 ON r1.ID = e.EffectRadiusIndex_1
 		WHERE e.DifficultyID = 0
 		ORDER BY e.SpellID, e.EffectIndex, e.ID`, func(rows *sql.Rows) error {
 		var e storeEffect
@@ -740,9 +747,8 @@ const enchantSlotsCTE = `
 		UNION ALL SELECT ID, Effect_2, EffectPointsMin_2, EffectArg_2 FROM SpellItemEnchantment)`
 
 // The equip spells (Effect 3) of each SpellItemEnchantment row that answer a hit, with the
-// E_ENCHANT_ITEM spell granting the enchant. Several spells can grant one enchant - a recipe
-// re-taught by a later expansion - and several enchants can share an equip spell; the lowest grant
-// is the one kept, as enchantGrantEffects keeps it.
+// E_ENCHANT_ITEM spell granting the enchant. Several spells can grant one enchant and several
+// enchants can share an equip spell; the lowest grant is the one kept, as enchantGrantEffects keeps it.
 func (t *spellTables) loadEnchantGrants(db *sql.DB) error {
 	auras := make([]string, len(dbc.EnchantProcAuras))
 	for i, aura := range dbc.EnchantProcAuras {

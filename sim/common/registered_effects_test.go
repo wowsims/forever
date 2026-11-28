@@ -1,9 +1,6 @@
 //go:build with_db
 
 // Which items and enchants the sim simulates an effect for, as a local baseline that is not tracked.
-// The generated registrations are a hundred lines of ids; the baseline answers the only question a
-// regeneration has to answer - what became live, and what stopped being live. A checkout without it
-// writes it on the first run.
 //
 // Needs the database: an effect registered for an item the game files do not ship is skipped, so
 // without it the list would name items no sim can equip.
@@ -87,20 +84,20 @@ func registered(shipped []int32, hasEffect func(int32) bool) []int32 {
 // what vanished.
 func changedLines(committed string, registered string) []string {
 	was := map[string]bool{}
-	for _, line := range strings.Split(committed, "\n") {
+	for line := range strings.SplitSeq(committed, "\n") {
 		was[line] = true
 	}
 
 	var changed []string
 	now := map[string]bool{}
-	for _, line := range strings.Split(registered, "\n") {
+	for line := range strings.SplitSeq(registered, "\n") {
 		now[line] = true
 		if !was[line] && line != "" && !strings.HasPrefix(line, "#") {
 			changed = append(changed, "now registered: "+line)
 		}
 	}
 
-	for _, line := range strings.Split(committed, "\n") {
+	for line := range strings.SplitSeq(committed, "\n") {
 		if !now[line] && line != "" && !strings.HasPrefix(line, "#") {
 			changed = append(changed, "no longer registered: "+line)
 		}

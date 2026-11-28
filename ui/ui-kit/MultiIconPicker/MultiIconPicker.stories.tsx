@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { KEPT_TOOLTIP } from '@testing/storybook/fixtures/kept';
 import type { ResolvedIcon } from '@ui-kit/Field/types';
+import { IconEnumPickerDirection } from '@ui-kit/IconEnumPicker';
 import { IconPicker } from '@ui-kit/IconPicker';
 import { useState } from 'react';
 import { expect, fn, userEvent, within } from 'storybook/test';
@@ -20,7 +21,13 @@ const BUFFS = [
 	icon('spell_nature_lightningshield', 'Trueshot Aura', 20906),
 ];
 
-const MultiIconPickerStory = ({ onClear, keptTooltip, initial }: Pick<MultiIconPickerProps, 'onClear' | 'keptTooltip'> & { initial: Array<number> }) => {
+const MultiIconPickerStory = ({
+	onClear,
+	keptTooltip,
+	direction,
+	numColumns,
+	initial,
+}: Pick<MultiIconPickerProps, 'onClear' | 'keptTooltip' | 'direction' | 'numColumns'> & { initial: Array<number> }) => {
 	const [values, setValues] = useState(initial);
 	const first = values.findIndex(value => value > 0);
 	return (
@@ -29,6 +36,8 @@ const MultiIconPickerStory = ({ onClear, keptTooltip, initial }: Pick<MultiIconP
 			icon={first >= 0 ? BUFFS[first] : undefined}
 			active={first >= 0}
 			keptTooltip={keptTooltip}
+			direction={direction}
+			numColumns={numColumns}
 			onClear={() => {
 				setValues(values.map(() => 0));
 				onClear();
@@ -46,6 +55,28 @@ const MultiIconPickerStory = ({ onClear, keptTooltip, initial }: Pick<MultiIconP
 	);
 };
 
+const BATTLE_SHOUT = icon('ability_warrior_battleshout', 'Battle Shout', 25289);
+const IMPROVED_BATTLE_SHOUT = icon('ability_warrior_battleshout', 'Improved Battle Shout', 12861);
+const ENHANCED_BATTLE_SHOUT = icon('ability_warrior_battleshout', 'Enhanced Battle Shout', 23563);
+
+const QuadstateStory = ({ onClear, initial }: Pick<MultiIconPickerProps, 'onClear'> & { initial: number }) => {
+	const [value, setValue] = useState(initial);
+	const state = { states: 4, value, improvedIcon: IMPROVED_BATTLE_SHOUT, improvedIcon2: ENHANCED_BATTLE_SHOUT };
+	return (
+		<MultiIconPicker
+			label="Attack Power"
+			icon={BATTLE_SHOUT}
+			active={value > 0}
+			state={value > 0 ? state : undefined}
+			onClear={() => {
+				setValue(0);
+				onClear();
+			}}>
+			<IconPicker {...state} icon={BATTLE_SHOUT} onChange={setValue} />
+		</MultiIconPicker>
+	);
+};
+
 const meta = {
 	title: 'Kit/MultiIconPicker',
 	component: MultiIconPicker,
@@ -58,6 +89,7 @@ const meta = {
 	},
 	argTypes: {
 		icon: { control: false },
+		state: { control: false },
 		children: { control: false },
 	},
 	render: ({ onClear }) => <MultiIconPickerStory onClear={onClear} initial={[0, 0, 0]} />,
@@ -87,4 +119,13 @@ export const Active: Story = {
 export const Kept: Story = {
 	args: { keptTooltip: KEPT_TOOLTIP },
 	render: ({ onClear, keptTooltip }) => <MultiIconPickerStory onClear={onClear} keptTooltip={keptTooltip} initial={[0, 1, 0]} />,
+};
+export const Vertical: Story = {
+	args: { direction: IconEnumPickerDirection.Vertical, numColumns: 2 },
+	render: ({ onClear, direction, numColumns }) => (
+		<MultiIconPickerStory onClear={onClear} direction={direction} numColumns={numColumns} initial={[1, 0, 0]} />
+	),
+};
+export const Quadstate: Story = {
+	render: ({ onClear }) => <QuadstateStory onClear={onClear} initial={2} />,
 };

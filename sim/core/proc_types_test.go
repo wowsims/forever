@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// Masks taken from the game files rows named in each case.
+// Masks taken from the game files for the spells named in each case.
 func TestDecodeProcTypeMask(t *testing.T) {
 	cases := []struct {
 		name               string
@@ -110,11 +110,51 @@ func TestDecodeProcTypeMask(t *testing.T) {
 			outcome:  OutcomeLanded,
 		},
 		{
+			name:               "Cursed Murloc Eye 1292674, the harmful-spell bit beside melee and ranged hits",
+			mask:               [2]uint32{0x11154, 0},
+			callback:           CallbackOnSpellHitDealt,
+			procMask:           ProcMaskMeleeWhiteHit | ProcMaskMeleeSpecial | ProcMaskRangedAuto | ProcMaskRangedSpecial | ProcMaskSpellDamage,
+			outcome:            OutcomeLanded,
+			requireDamageDealt: true,
+		},
+		{
+			name:               "Grounded Electroshocks 1311505, the same with periodic damage",
+			mask:               [2]uint32{0x51154, 0},
+			callback:           CallbackOnSpellHitDealt | CallbackOnPeriodicDamageDealt,
+			procMask:           ProcMaskMeleeWhiteHit | ProcMaskMeleeSpecial | ProcMaskRangedAuto | ProcMaskRangedSpecial | ProcMaskSpellDamage,
+			outcome:            OutcomeLanded,
+			requireDamageDealt: true,
+		},
+		{
+			name:     "Demonic Energies 1225214, the harmful-spell bit beside periodic damage alone",
+			mask:     [2]uint32{0x50000, 0},
+			callback: CallbackOnSpellHitDealt | CallbackOnPeriodicDamageDealt,
+			procMask: ProcMaskSpellDamage,
+			outcome:  OutcomeLanded,
+		},
+		{
 			name:     "the helpful bits with a healing-spells tooltip",
 			mask:     [2]uint32{0x204000, 0},
 			hint:     ProcHintHeals | ProcHintPureHeal,
 			callback: CallbackOnHealDealt | CallbackOnPeriodicHealDealt,
 			procMask: ProcMaskSpellHealing,
+			outcome:  OutcomeLanded,
+		},
+		{
+			name:               "Teachings of the Furbolgs 1294087, melee and ranged hits beside a healing-spells tooltip",
+			mask:               [2]uint32{0x154, 0},
+			hint:               ProcHintHeals | ProcHintPureHeal,
+			callback:           CallbackOnSpellHitDealt,
+			procMask:           ProcMaskMeleeWhiteHit | ProcMaskMeleeSpecial | ProcMaskRangedAuto | ProcMaskRangedSpecial,
+			outcome:            OutcomeLanded,
+			requireDamageDealt: true,
+		},
+		{
+			name:     "Ancestral Healing 16176, the any-spell-or-ability mask with a healing-spells tooltip",
+			mask:     [2]uint32{0x15550, 0},
+			hint:     ProcHintHeals | ProcHintPureHeal,
+			callback: CallbackOnHealDealt,
+			procMask: ProcMaskMeleeSpecial | ProcMaskRangedAuto | ProcMaskRangedSpecial | ProcMaskSpellDamage | ProcMaskSpellHealing,
 			outcome:  OutcomeLanded,
 		},
 		{
@@ -130,6 +170,14 @@ func TestDecodeProcTypeMask(t *testing.T) {
 			mask:               [2]uint32{0x4000, 0},
 			outcome:            OutcomeLanded,
 			requireDamageDealt: true,
+		},
+		{
+			name:     "Idol of Longevity 28847, the helpful-spell bit alone with a cast tooltip",
+			mask:     [2]uint32{0x4000, 0},
+			hint:     ProcHintCastTrigger,
+			callback: CallbackOnCastComplete,
+			procMask: ProcMaskSpellHealing,
+			outcome:  OutcomeEmpty,
 		},
 		{
 			name:               "periodic damage taken",
@@ -157,10 +205,10 @@ func TestDecodeProcTypeMask(t *testing.T) {
 		{
 			name:     "Battlegear of Wrath 23548, whose trigger is a block",
 			mask:     [2]uint32{0x2A8, 0},
-			hint:     ProcHintOutcomeTaken,
+			hint:     ProcHintBlocked,
 			callback: CallbackOnSpellHitTaken,
 			procMask: ProcMaskMeleeWhiteHit | ProcMaskMeleeSpecial | ProcMaskRangedAuto | ProcMaskRangedSpecial,
-			outcome:  OutcomeLanded,
+			outcome:  OutcomeBlock,
 		},
 		{
 			name:     "Recovery 1248761, whose trigger is the wearer's melee attack dodged or parried",
@@ -216,11 +264,38 @@ func TestDecodeProcTypeMask(t *testing.T) {
 			requireDamageDealt: true,
 		},
 		{
-			name:               "a word-1 bit",
-			mask:               [2]uint32{0, 0x4},
+			name:     "Siphon the Grave 1321560, the cast-successful bit alone",
+			mask:     [2]uint32{0, 0x4},
+			callback: CallbackOnCastComplete,
+			outcome:  OutcomeEmpty,
+		},
+		{
+			name:               "a word-1 bit the sim does not model",
+			mask:               [2]uint32{0, 0x2},
 			outcome:            OutcomeLanded,
 			requireDamageDealt: true,
-			unsupported:        []string{"bit 34"},
+			unsupported:        []string{"bit 33"},
+		},
+		{
+			name:               "Spinal Reaper 21185, a killing blow",
+			mask:               [2]uint32{0x2, 0},
+			callback:           CallbackOnKill,
+			outcome:            OutcomeLanded,
+			requireDamageDealt: true,
+		},
+		{
+			name:               "Lunar Idol 419288, a killing blow and a target dying",
+			mask:               [2]uint32{0x2, 0x1},
+			callback:           CallbackOnKill | CallbackOnTargetDies,
+			outcome:            OutcomeLanded,
+			requireDamageDealt: true,
+		},
+		{
+			name:               "the caster dying",
+			mask:               [2]uint32{0x1000000, 0},
+			outcome:            OutcomeLanded,
+			requireDamageDealt: true,
+			unsupported:        []string{"DEATH"},
 		},
 	}
 
@@ -244,6 +319,51 @@ func TestDecodeProcTypeMask(t *testing.T) {
 		}
 		if !slices.Equal(info.Unsupported, tc.unsupported) {
 			t.Errorf("%s: Unsupported = %v, want %v", tc.name, info.Unsupported, tc.unsupported)
+		}
+	}
+}
+
+// The kill bit fires on a credited death alone, the target-dies bit on every death, and a mask carrying
+// both fires once for each.
+func TestDecodedDeathFlagsFireOnDie(t *testing.T) {
+	for _, tc := range []struct {
+		name                 string
+		mask                 [2]uint32
+		uncredited, credited int
+	}{
+		{name: "the kill bit", mask: [2]uint32{0x2, 0}, uncredited: 0, credited: 1},
+		{name: "the target-dies bit", mask: [2]uint32{0, 0x1}, uncredited: 1, credited: 1},
+		{name: "both bits", mask: [2]uint32{0x2, 0x1}, uncredited: 1, credited: 2},
+	} {
+		fired := 0
+		var trigger *Aura
+		sim, target := setupTargetDeathSim(func(char *Character) {
+			decoded := DecodeProcTypeMask(tc.mask, 0)
+			trigger = char.MakeProcTriggerAura(ProcTrigger{
+				Name:               "Decoded Death Trigger",
+				Callback:           decoded.Callback,
+				ProcMask:           decoded.ProcMask,
+				Outcome:            decoded.Outcome,
+				RequireDamageDealt: decoded.RequireDamageDealt,
+				ProcChance:         1,
+				TriggerImmediately: true,
+				Handler: func(_ *Simulation, _ *Spell, _ *SpellResult) {
+					fired++
+				},
+			})
+		})
+		trigger.Activate(sim)
+
+		target.Die(sim, 0)
+		if fired != tc.uncredited {
+			t.Errorf("%s: fired %d times on a death with no kill credit, want %d", tc.name, fired, tc.uncredited)
+		}
+
+		fired = 0
+		target.Enable(sim)
+		target.Die(sim, 1)
+		if fired != tc.credited {
+			t.Errorf("%s: fired %d times on a credited kill, want %d", tc.name, fired, tc.credited)
 		}
 	}
 }

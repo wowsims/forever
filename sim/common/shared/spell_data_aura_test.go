@@ -2,6 +2,7 @@ package shared
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -17,20 +18,18 @@ const (
 	auraBoltID     int32 = 992001
 	auraStrikeID   int32 = 992002
 	auraManaBoltID int32 = 992003
+	auraChannelID  int32 = 992030
 
 	// Nature Aligned, Natural Alignment Crystal 19344's on-use: magic spell damage, healing and the mana
-	// cost of magic spells (A_MOD_POWER_COST_SCHOOL_PCT) raised on the wearer. The test's on-use puts
-	// it on a 5 min cooldown in category 1141 for 20 s.
+	// cost of magic spells (A_MOD_POWER_COST_SCHOOL_PCT) raised on the wearer.
 	natureAligned int32 = 23734
 
 	// Obsidian Mail Tunic 22191's equip spell: A_MOD_DAMAGE_TAKEN of magic schools, on the wearer.
 	spellDamageReduction int32 = 27518
 
-	// Beastmaster's Boots 22061 and Treads 226881: 27206 periodically casts 27205,
-	// A_MOD_DAMAGE_PERCENT_DONE on the pet. Beastmaster's Tunic 22060 and 226886: 27225 casts 27208,
-	// A_MOD_BASE_RESISTANCE_PCT of armor on the pet, the same way. Beastmaster's Cap 22013: 27038 casts
-	// 27039, A_MOD_INCREASE_HEALTH_PERCENT, and Beastmaster's Gloves 22015: 27043 casts 27042,
-	// A_MOD_WEAPON_CRIT_PERCENT, both on the pet the same way.
+	// Beastmaster's Treads 226881: 27206 periodically casts 27205 on the pet. Beastmaster's Tunic 226886:
+	// 27225 casts 27208, the same way. Beastmaster's Cap 226887: 27038 casts 27039, and Beastmaster's
+	// Gauntlets 226883: 27043 casts 27042, both the same way.
 	increasedPetDamage int32 = 27206
 	increasedPetArmor  int32 = 27225
 	increasedPetHealth int32 = 27038
@@ -40,13 +39,9 @@ const (
 	// target. The tests hand the proc a chance of their own.
 	spellVulnerability int32 = 23605
 
-	// Sword of Zeal 6622's chance on hit: 8191, physical damage done (A_MOD_DAMAGE_DONE) and armor
-	// (A_MOD_ARMOR_NO_MODS), which the test's item effect carries as 10 and 150. The tests hand the proc
-	// a chance of their own.
-	zeal int32 = 8191
-
-	// Savior's Sacrifice, Ring of Saviors 1447's on-use: armor on the wearer (A_MOD_ARMOR_NO_MODS).
-	saviorsSacrifice int32 = 18826
+	// Heart of the Mountain, Smoking Heart of the Mountain 11811's on-use: armor on the wearer
+	// (A_MOD_ARMOR_NO_MODS). The tests that make it a proc hand it a chance of their own.
+	heartOfTheMountain int32 = 1300752
 
 	// Lesser Arcane Amalgamation 1504's equip spell: armor on the wearer (A_MOD_ARMOR_NO_MODS).
 	arcaneAmalgamationArmor int32 = 15390
@@ -66,7 +61,7 @@ func init() {
 			})
 			return tester
 		},
-		func(player *proto.Player, spec interface{}) {
+		func(player *proto.Player, spec any) {
 			player.Spec = spec.(*proto.Player_RestorationShaman)
 		},
 	)
@@ -83,18 +78,19 @@ func init() {
 			owner.AddPet(owner.pet)
 			return owner
 		},
-		func(player *proto.Player, spec interface{}) {
+		func(player *proto.Player, spec any) {
 			player.Spec = spec.(*proto.Player_Hunter)
 		},
 	)
 }
 
 // A wearer with an arcane bolt, a physical strike and an arcane bolt costing 100 mana, each dealing
-// 100 that no resistance or armor reduces, and a pet where the class has one.
+// 100 that no resistance or armor reduces, a channel of three one-second ticks that deal nothing, and
+// a pet where the class has one.
 type auraTester struct {
 	core.Character
-	bolt, strike, manaBolt *core.Spell
-	pet                    *testPet
+	bolt, strike, manaBolt, channel *core.Spell
+	pet                             *testPet
 }
 
 // A pet with 1000 health whose claw deals 100 physical damage that armor does not reduce.
@@ -111,7 +107,7 @@ func (p *testPet) ExecuteCustomRotation(_ *core.Simulation) {}
 
 func (p *testPet) Initialize() {
 	p.Pet.Initialize()
-	p.claw = p.RegisterSpell(testHit(petClawID, core.SpellSchoolPhysical, core.ProcMaskMeleeMHSpecial))
+	p.claw = p.RegisterSpell(testStrike(petClawID))
 }
 
 func (c *auraTester) GetCharacter() *core.Character       { return &c.Character }
@@ -122,11 +118,27 @@ func (c *auraTester) OnEncounterStart(_ *core.Simulation) {}
 
 func (c *auraTester) Initialize() {
 	c.bolt = c.RegisterSpell(testHit(auraBoltID, core.SpellSchoolArcane, core.ProcMaskSpellDamage))
-	c.strike = c.RegisterSpell(testHit(auraStrikeID, core.SpellSchoolPhysical, core.ProcMaskMeleeMHSpecial))
+	c.strike = c.RegisterSpell(testStrike(auraStrikeID))
 
 	manaBolt := testHit(auraManaBoltID, core.SpellSchoolArcane, core.ProcMaskSpellDamage)
 	manaBolt.ManaCost = core.ManaCostOptions{FlatCost: 100}
 	c.manaBolt = c.RegisterSpell(manaBolt)
+
+	c.channel = c.RegisterSpell(core.SpellConfig{
+		ActionID:    core.ActionID{SpellID: auraChannelID},
+		SpellSchool: core.SpellSchoolArcane,
+		DefenseType: core.DefenseTypeMagic,
+		ProcMask:    core.ProcMaskSpellDamage,
+		Flags:       core.SpellFlagChanneled,
+		Dot: core.DotConfig{
+			Aura:          core.Aura{Label: "Test Channel"},
+			NumberOfTicks: 3,
+			TickLength:    time.Second,
+		},
+		ApplyEffects: func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+			spell.Dot(target).Apply(sim)
+		},
+	})
 }
 
 func testHit(id int32, school core.SpellSchool, mask core.ProcMask) core.SpellConfig {
@@ -143,6 +155,13 @@ func testHit(id int32, school core.SpellSchool, mask core.ProcMask) core.SpellCo
 	}
 }
 
+// A main-hand melee special that weapon procs hear, which takes melee DefenseType.
+func testStrike(id int32) core.SpellConfig {
+	config := testHit(id, core.SpellSchoolPhysical, core.ProcMaskMeleeMHSpecial)
+	config.DefenseType = core.DefenseTypeMelee
+	return config
+}
+
 func withAuraItem(id int32, itemType proto.ItemType, effects ...*proto.ItemEffect) {
 	item := &proto.SimItem{Id: id, Name: "Test Aura Item", Type: itemType,
 		ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {}}, ItemEffects: effects}
@@ -153,7 +172,7 @@ func withAuraItem(id int32, itemType proto.ItemType, effects ...*proto.ItemEffec
 	core.AddToDatabase(&proto.SimDatabase{Items: []*proto.SimItem{item}})
 }
 
-func auraPlayer(name string, class proto.Class, spec interface{}, slotted map[proto.ItemSlot]int32) *proto.Player {
+func auraPlayer(name string, class proto.Class, spec any, slotted map[proto.ItemSlot]int32) *proto.Player {
 	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
 	for i := range items {
 		items[i] = &proto.ItemSpec{}
@@ -225,7 +244,7 @@ func percentMultiplier(t *testing.T, e *spelldata.Effect) float64 {
 }
 
 // Natural Alignment Crystal raises the wearer's spell damage, healing and its spells' mana cost by the
-// row's shares for the row's duration, and leaves a physical hit alone.
+// spell's shares for the spell's duration, and leaves a physical hit alone.
 func TestNaturalAlignmentCrystal(t *testing.T) {
 	const itemID int32 = 992101
 	withAuraItem(itemID, proto.ItemType_ItemTypeTrinket, testOnUse(natureAligned, 300000, 1141, 20000))
@@ -279,7 +298,7 @@ func hunter(name string, slotted map[proto.ItemSlot]int32) *proto.Player {
 	return auraPlayer(name, proto.Class_ClassHunter, &proto.Player_Hunter{}, slotted)
 }
 
-// The bolt of auraTester, 100, once the wearer of 27518 has taken its row's amount off it.
+// The bolt of auraTester, 100, once the wearer of 27518 has taken its spell's amount off it.
 func reducedBolt(t *testing.T) float64 {
 	t.Helper()
 	reduction := spelldata.MustFind(spellDamageReduction).FirstAura(dbcenums.A_MOD_DAMAGE_TAKEN).Mean()
@@ -287,7 +306,7 @@ func reducedBolt(t *testing.T) float64 {
 	return 100 + reduction
 }
 
-// Obsidian Mail Tunic takes its row's amount off every magic hit its wearer takes, and nothing off a
+// Obsidian Mail Tunic takes its spell's amount off every magic hit its wearer takes, and nothing off a
 // physical one or off a hit on anyone else.
 func TestObsidianMailTunicReducesAMagicHit(t *testing.T) {
 	const itemID int32 = 992201
@@ -312,8 +331,8 @@ func TestObsidianMailTunicReducesAMagicHit(t *testing.T) {
 	}
 }
 
-// A row restricted to an area applies in an encounter there and nowhere else. 27518 states no area,
-// so a copy requiring Forest and Grassland (group 9161) stands in for the rows that do.
+// A spell restricted to an area applies in an encounter there and nowhere else. A copy requiring Forest
+// and Grassland (group 9161) stands in for the spells that do.
 func TestEquipAuraAppliesOnlyInItsArea(t *testing.T) {
 	const itemID int32 = 992204
 	editRow(t, spellDamageReduction, func(s *spelldata.Spell) { s.RequiredAreas = 9161 })
@@ -339,7 +358,7 @@ func TestEquipAuraAppliesOnlyInItsArea(t *testing.T) {
 	}
 }
 
-// Beastmaster's Boots raise the pet's damage by the share their triggered row states, and do nothing
+// Beastmaster's Boots raise the pet's damage by the share their triggered spell states, and do nothing
 // for a wearer with no pet. The Tunic's pet armor share has no equipment share on a pet to scale, so it
 // registers nothing.
 func TestBeastmastersBootsRaiseThePetsDamage(t *testing.T) {
@@ -374,7 +393,7 @@ func TestBeastmastersBootsRaiseThePetsDamage(t *testing.T) {
 }
 
 // Beastmaster's Cap raises the pet's maximum health and Beastmaster's Gloves its crit by what their
-// triggered rows state, leaving the wearer's own alone, and do nothing for a wearer with no pet.
+// triggered spells state, leaving the wearer's own alone, and do nothing for a wearer with no pet.
 func TestBeastmastersCapAndGlovesRaiseThePetsHealthAndCrit(t *testing.T) {
 	const capID, glovesID int32 = 992205, 992206
 	withAuraItem(capID, proto.ItemType_ItemTypeHead)
@@ -422,7 +441,7 @@ func strikeAndStep(t *testing.T, sim *core.Simulation, wielder *auraTester, targ
 	stepPast(t, sim, sim.CurrentTime+core.SpellBatchWindow+time.Millisecond)
 }
 
-// Nightfall's debuff raises the spell damage the target takes by the row's share for the row's
+// Nightfall's debuff raises the spell damage the target takes by the spell's share for the spell's
 // duration, whoever casts at it, and leaves physical hits alone.
 func TestNightfallRaisesTheTargetsSpellDamageTaken(t *testing.T) {
 	const itemID int32 = 992301
@@ -475,22 +494,22 @@ func TestNightfallRaisesTheTargetsSpellDamageTaken(t *testing.T) {
 	}
 }
 
-// Sword of Zeal's buff adds the item effect's 10 to each physical hit and 150 armor for its row's
-// duration.
-func TestSwordOfZealAddsPhysicalDamageAndArmor(t *testing.T) {
-	duration := spelldata.MustFind(zeal).Duration()
+// A weapon proc's buff on Heart of the Mountain's spell adds the item effect's 10 to each physical hit
+// and 150 armor for the spell's duration.
+func TestItemProcBuffAddsPhysicalDamageAndArmor(t *testing.T) {
+	duration := spelldata.MustFind(heartOfTheMountain).Duration()
 	const itemID int32 = 992302
 	withAuraItem(itemID, proto.ItemType_ItemTypeWeapon, &proto.ItemEffect{
-		BuffId:           zeal,
-		EffectDurationMs: 15000,
+		BuffId:           heartOfTheMountain,
+		EffectDurationMs: 20000,
 		Effect:           &proto.ItemEffect_Proc{Proc: &proto.ProcEffect{}},
 		ScalingOptions: map[int32]*proto.ScalingItemEffectProperties{0: {Stats: map[int32]float64{
 			int32(proto.Stat_StatArmorNoMods): 150, int32(proto.Stat_StatPhysicalDamage): 10,
 		}}},
 	})
-	everyHit(t, zeal)
-	NewSpellDataProc(SpellDataProc{TriggerSpellID: zeal, IsWeaponProc: true},
-		[]ItemVariant{{ItemID: itemID, ItemName: "Test Sword of Zeal"}})
+	everyHit(t, heartOfTheMountain)
+	NewSpellDataProc(SpellDataProc{TriggerSpellID: heartOfTheMountain, IsWeaponProc: true},
+		[]ItemVariant{{ItemID: itemID, ItemName: "Test Buff Weapon"}})
 
 	sim := newAuraSim(shaman("Wielder", map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotMainHand: itemID}))
 	wielder := auraTesterAt(sim, 0)
@@ -500,26 +519,26 @@ func TestSwordOfZealAddsPhysicalDamageAndArmor(t *testing.T) {
 	strikeAndStep(t, sim, wielder, target)
 	procTime := sim.CurrentTime
 	if got := wielder.GetStat(stats.Armor) - armor; !core.WithinToleranceFloat64(150, got, 1e-6) {
-		t.Errorf("Zeal added %v armor, want 150", got)
+		t.Errorf("the buff added %v armor, want 150", got)
 	}
 	if got := dealt(sim, wielder.strike, target); !core.WithinToleranceFloat64(110, got, 1e-6) {
-		t.Errorf("with Zeal up a physical strike dealt %v, want 110", got)
+		t.Errorf("with the buff up a physical strike dealt %v, want 110", got)
 	}
 	if got := dealt(sim, wielder.bolt, target); !core.WithinToleranceFloat64(100, got, 1e-6) {
-		t.Errorf("with Zeal up an arcane bolt dealt %v, want 100", got)
+		t.Errorf("with the buff up an arcane bolt dealt %v, want 100", got)
 	}
 
 	stepPast(t, sim, procTime+duration-time.Millisecond)
 	if got := wielder.GetStat(stats.Armor) - armor; !core.WithinToleranceFloat64(150, got, 1e-6) {
-		t.Errorf("Zeal's armor is %v just before its %v run out, want 150", got, duration)
+		t.Errorf("the buff's armor is %v just before its %v run out, want 150", got, duration)
 	}
 	// The strike above procced again, a batch window after it landed.
 	stepPast(t, sim, procTime+duration+core.SpellBatchWindow+time.Millisecond)
 	if got := wielder.GetStat(stats.Armor) - armor; got != 0 {
-		t.Errorf("Zeal's armor is %v after its %v, want none", got, duration)
+		t.Errorf("the buff's armor is %v after its %v, want none", got, duration)
 	}
 	if got := dealt(sim, wielder.bolt, target); !core.WithinToleranceFloat64(100, got, 1e-6) {
-		t.Errorf("after Zeal an arcane bolt dealt %v, want 100", got)
+		t.Errorf("after the buff an arcane bolt dealt %v, want 100", got)
 	}
 }
 
@@ -540,16 +559,15 @@ func checkBuffArmor(t *testing.T, sim *core.Simulation, wearer *auraTester, buff
 	}
 }
 
-// An item buff's ArmorNoMods, the stat the generator writes for a buff row's A_MOD_ARMOR_NO_MODS armor,
-// stays outside the wearer's percent armor modifiers on an on-use, a proc and a stacking proc alike: the
-// wearer gains it whole for each stack and loses as much when the buff fades. The same amount of Armor
-// gains armor the modifiers scale. The wearer's neck doubles its armor.
+// An item buff's ArmorNoMods, the stat the generator writes for a buff spell's A_MOD_ARMOR_NO_MODS armor,
+// stays outside the wearer's percent armor modifiers on an on-use, a proc and a stacking proc alike. The
+// same amount of Armor gains armor the modifiers scale.
 func TestNoModsArmorFromAnItemStaysOutOfThePercentArmorModifiers(t *testing.T) {
 	noModsArmorFixtures(t)
-	armor := spelldata.MustFind(saviorsSacrifice).FirstAura(dbcenums.A_MOD_ARMOR_NO_MODS).BasePoints
-	needAmount(t, "18826's armor", armor)
+	armor := spelldata.MustFind(heartOfTheMountain).FirstAura(dbcenums.A_MOD_ARMOR_NO_MODS).BasePoints
+	needAmount(t, "1300752's armor", armor)
 
-	// The stacking cases come last: they give the row a stack count for the rest of the test.
+	// The stacking cases come last: they give the spell a stack count for the rest of the test.
 	const stacks = 3
 	for i, tc := range []struct {
 		stat   proto.Stat
@@ -566,17 +584,17 @@ func TestNoModsArmorFromAnItemStaysOutOfThePercentArmorModifiers(t *testing.T) {
 	} {
 		itemID := 992312 + int32(i)
 		label := fmt.Sprintf("Test Armor %d", i)
-		entry := &proto.ItemEffect{BuffId: saviorsSacrifice, BuffName: label, EffectDurationMs: 20000,
+		entry := &proto.ItemEffect{BuffId: heartOfTheMountain, BuffName: label, EffectDurationMs: 20000,
 			ScalingOptions: map[int32]*proto.ScalingItemEffectProperties{0: {Stats: map[int32]float64{int32(tc.stat): armor}}}}
 		slot := proto.ItemSlot_ItemSlotTrinket1
 		if tc.proc {
 			entry.Effect = &proto.ItemEffect_Proc{Proc: &proto.ProcEffect{}}
 			withAuraItem(itemID, proto.ItemType_ItemTypeWeapon, entry)
-			everyHit(t, saviorsSacrifice)
+			everyHit(t, heartOfTheMountain)
 			if tc.stacks > 0 {
-				editRow(t, saviorsSacrifice, func(s *spelldata.Spell) { s.MaxStack = int16(tc.stacks) })
+				editRow(t, heartOfTheMountain, func(s *spelldata.Spell) { s.MaxStack = int16(tc.stacks) })
 			}
-			NewSpellDataProc(SpellDataProc{TriggerSpellID: saviorsSacrifice, IsWeaponProc: true},
+			NewSpellDataProc(SpellDataProc{TriggerSpellID: heartOfTheMountain, IsWeaponProc: true},
 				[]ItemVariant{{ItemID: itemID, ItemName: label}})
 			label += " Proc"
 			slot = proto.ItemSlot_ItemSlotMainHand
@@ -598,11 +616,11 @@ func TestNoModsArmorFromAnItemStaysOutOfThePercentArmorModifiers(t *testing.T) {
 
 // A stacking on-use item's ArmorNoMods stays outside the percent armor modifiers for each stack, and
 // the wearer loses it whole when the buff fades. The same amount of Armor gains armor the modifiers
-// scale. The wearer's neck doubles its armor.
+// scale.
 func TestNoModsArmorFromAStackingOnUseStaysOutOfThePercentArmorModifiers(t *testing.T) {
 	noModsArmorFixtures(t)
-	armor := spelldata.MustFind(saviorsSacrifice).FirstAura(dbcenums.A_MOD_ARMOR_NO_MODS).BasePoints
-	needAmount(t, "18826's armor", armor)
+	armor := spelldata.MustFind(heartOfTheMountain).FirstAura(dbcenums.A_MOD_ARMOR_NO_MODS).BasePoints
+	needAmount(t, "1300752's armor", armor)
 
 	const stacks = 3
 	for i, tc := range []struct {
@@ -615,7 +633,7 @@ func TestNoModsArmorFromAStackingOnUseStaysOutOfThePercentArmorModifiers(t *test
 		itemID := 992331 + int32(i)
 		name := fmt.Sprintf("Test Stacking Armor %d", i)
 		withAuraItem(itemID, proto.ItemType_ItemTypeTrinket, &proto.ItemEffect{
-			BuffId: saviorsSacrifice, BuffName: name, EffectDurationMs: 20000, MaxCumulativeStacks: stacks,
+			BuffId: heartOfTheMountain, BuffName: name, EffectDurationMs: 20000, MaxCumulativeStacks: stacks,
 			Effect:         &proto.ItemEffect_OnUse{OnUse: &proto.OnUseEffect{CooldownMs: 120000}},
 			ScalingOptions: map[int32]*proto.ScalingItemEffectProperties{0: {Stats: map[int32]float64{int32(tc.stat): armor}}},
 		})
@@ -644,8 +662,7 @@ const (
 )
 
 // A test chest, an enchant for it of ArmorNoMods and one of the same Armor, and a neck that doubles
-// the wearer's armor from items and then doubles its armor. The amount is the armor Lesser Arcane
-// Amalgamation's equip spell states with A_MOD_ARMOR_NO_MODS.
+// the wearer's armor from items and then doubles its armor.
 func noModsArmorFixtures(t *testing.T) float64 {
 	t.Helper()
 	armor := spelldata.MustFind(arcaneAmalgamationArmor).FirstAura(dbcenums.A_MOD_ARMOR_NO_MODS).BasePoints
@@ -682,9 +699,8 @@ func chestWearer(enchantID int32) *proto.Player {
 	return player
 }
 
-// An enchant's ArmorNoMods, the stat the generator writes for an equip spell's A_MOD_ARMOR_NO_MODS
-// armor, reaches the wearer whole past both the scaling of armor from items and a percent armor
-// modifier, while the same amount of Armor is scaled by both.
+// An enchant's ArmorNoMods reaches the wearer whole past both the scaling of armor from items and a
+// percent armor modifier, while the same amount of Armor is scaled by both.
 func TestNoModsArmorFromAnEnchantStaysOutOfEveryArmorScaling(t *testing.T) {
 	armor := noModsArmorFixtures(t)
 	armorWith := func(enchantID int32) float64 {
@@ -733,5 +749,129 @@ func TestItemSwapMovesArmorNoModsWhole(t *testing.T) {
 	stepPast(t, sim, -500*time.Millisecond)
 	if got := wearer.GetStat(stats.Armor); !core.WithinToleranceFloat64(enchanted, got, 1e-6) {
 		t.Errorf("after the swap back the wearer has %v armor, want the %v it started with", got, enchanted)
+	}
+}
+
+// An item's spell that states a factor against some targets, Smokey's Lighter 17283 against Plants
+// at its second effect, deals that factor times as much to a target of them. The wearer's stats sheet
+// lists the item's factor against them, and lists nothing while the item is only in the item swap set.
+func TestItemSpellDealsTheRowsFactorAgainstItsTargets(t *testing.T) {
+	const itemID int32 = 992090
+	factor := spelldata.MustFind(17283).EffectAtIndex(1).BaseValue()
+	if factor <= 1 {
+		t.Fatalf("the row states a factor of %v, want one above 1 to tell the targets apart", factor)
+	}
+	use := func(family proto.CreatureFamily) (float64, []*proto.VersusEffect) {
+		sim, caster := newOnUseSim(t, NewSpellDataDamageOnUse, map[int32]*proto.ItemEffect{itemID: testOnUse(17283, 60000, 0, 0)})
+		target := sim.Encounter.ActiveTargetUnits[0]
+		target.CreatureFamily = family
+		spell := onUseSpell(t, caster, itemID)
+		if !spell.Cast(sim, target) {
+			t.Fatal("the on-use could not be used")
+		}
+		stepPast(t, sim, sim.CurrentTime+time.Second)
+		playerStats := &proto.PlayerStats{}
+		caster.FillPlayerStats(playerStats)
+		return spell.SpellMetrics[target.UnitIndex].TotalDamage, playerStats.VersusEffects
+	}
+
+	plant, sheet := use(proto.CreatureFamily_CreatureFamilyPlant)
+	other, _ := use(proto.CreatureFamily_CreatureFamilyUnknown)
+	if other <= 0 {
+		t.Fatalf("the spell dealt %v to a target of no family, want some damage", other)
+	}
+	if !core.WithinToleranceFloat64(plant, factor*other, 1e-6) {
+		t.Errorf("the spell dealt %v to a Plant, want %v times the %v it dealt to a target of no family", plant, factor, other)
+	}
+	if len(sheet) != 1 || sheet[0].ItemId != itemID || sheet[0].Multiplier != factor ||
+		len(sheet[0].CreatureFamilies) != 1 || sheet[0].CreatureFamilies[0] != proto.CreatureFamily_CreatureFamilyPlant {
+		t.Errorf("the stats sheet lists %v, want the item's factor of %v against Plants", sheet, factor)
+	}
+
+	equipped, swapped := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotTrinket2+1), make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotTrinket2+1)
+	for i := range swapped {
+		equipped[i], swapped[i] = &proto.ItemSpec{}, &proto.ItemSpec{}
+	}
+	swapped[proto.ItemSlot_ItemSlotTrinket1] = &proto.ItemSpec{Id: itemID}
+	sim := newTestCasterSim(equipped, swapped)
+	playerStats := &proto.PlayerStats{}
+	sim.Raid.Parties[0].Players[0].GetCharacter().FillPlayerStats(playerStats)
+	if len(playerStats.VersusEffects) != 0 {
+		t.Errorf("with the item only in the item swap set the stats sheet lists %v, want none", playerStats.VersusEffects)
+	}
+}
+
+// An item's damage over time that states a factor against some targets, Rend 14118 against
+// Dragonkin at its second effect, ticks for that factor times as much against them.
+func TestItemDotDealsTheRowsFactorAgainstItsTargets(t *testing.T) {
+	row := spelldata.MustFind(14118)
+	factor := row.EffectAtIndex(1).BaseValue()
+	if factor <= 1 {
+		t.Fatalf("the row states a factor of %v, want one above 1 to tell the targets apart", factor)
+	}
+	ticked := func(itemID int32, mobType proto.MobType) float64 {
+		sim, caster := newOnUseSim(t, NewSpellDataDamageOnUse, map[int32]*proto.ItemEffect{itemID: testOnUse(14118, 60000, 0, 0)})
+		target := sim.Encounter.ActiveTargetUnits[0]
+		target.MobType = mobType
+		spell := onUseSpell(t, caster, itemID)
+		if !spell.Cast(sim, target) {
+			t.Fatal("the on-use could not be used")
+		}
+		stepPast(t, sim, sim.CurrentTime+row.Duration()+time.Second)
+		return spell.SpellMetrics[target.UnitIndex].TotalDamage
+	}
+
+	dragonkin := ticked(992091, proto.MobType_MobTypeDragonkin)
+	other := ticked(992092, proto.MobType_MobTypeMechanical)
+	if other <= 0 {
+		t.Fatalf("the spell dealt %v to a Mechanical target, want some damage", other)
+	}
+	if !core.WithinToleranceFloat64(dragonkin, factor*other, 1e-6) {
+		t.Errorf("the spell dealt %v to a Dragonkin, want %v times the %v it dealt to a Mechanical target", dragonkin, factor, other)
+	}
+}
+
+// Seal of the Dawn 13209's equip spell: attack power and ranged attack power against Undead.
+const sealOfTheDawnVersus int32 = 23930
+
+// The combat log names an item's equip spell's bonus against mob types by the item, and an enchant's
+// by the spell. The row's mask is narrowed to Demon, the test target's creature type.
+func TestEquipAuraNamesItsVersusBonusByTheItem(t *testing.T) {
+	const itemID, swordID, enchantID int32 = 992270, 992271, 992272
+	editRow(t, sealOfTheDawnVersus, func(s *spelldata.Spell) {
+		for i := range s.Effects {
+			s.Effects[i].Misc = 1 << 2 // Demon
+		}
+	})
+	needAmount(t, "23930's attack power", spelldata.MustFind(sealOfTheDawnVersus).FirstAura(dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS).Average())
+	withAuraItem(itemID, proto.ItemType_ItemTypeTrinket)
+	NewSpellDataEquipAura(SpellDataProc{TriggerSpellID: sealOfTheDawnVersus},
+		[]ItemVariant{{ItemID: itemID, ItemName: "Test Seal"}})
+	core.AddToDatabase(&proto.SimDatabase{
+		Items:    []*proto.SimItem{testOneHander(swordID)},
+		Enchants: []*proto.SimEnchant{{EffectId: enchantID, Name: "Test Slayer Enchant", Type: proto.ItemType_ItemTypeWeapon}},
+	})
+	registerSpellDataEquipAura(SpellDataProc{Name: "Test Slayer Enchant", EnchantID: enchantID, TriggerSpellID: sealOfTheDawnVersus})
+
+	enchanted := shaman("Enchanted", nil)
+	enchanted.Equipment.Items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: swordID, Enchant: enchantID}
+	sim := newAuraSim(shaman("Wearer", map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotTrinket1: itemID}), enchanted)
+	var lines []string
+	sim.Log = func(message string, vals ...any) { lines = append(lines, fmt.Sprintf(message, vals...)) }
+
+	for i, want := range []string{fmt.Sprintf("{ItemID: %d} +", itemID), fmt.Sprintf("{SpellID: %d} +", sealOfTheDawnVersus)} {
+		lines = nil
+		tester := auraTesterAt(sim, i)
+		// The test strike's own effects deal flat damage, so this hit adds the attack power the tag names by hand.
+		tester.strike.CalcAndDealDamage(sim, tester.CurrentTarget, 100+tester.strike.MeleeAttackPower(tester.CurrentTarget)/14, tester.strike.OutcomeAlwaysHit)
+		var tag string
+		for _, line := range lines {
+			if _, after, found := strings.Cut(line, " [Versus Demon: "); found {
+				tag = after
+			}
+		}
+		if !strings.HasPrefix(tag, want) || !strings.HasSuffix(tag, " AttackPower]") {
+			t.Errorf("%s's strike is tagged %q, want the attack power under %q", tester.Label, tag, want)
+		}
 	}
 }

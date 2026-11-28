@@ -9,8 +9,11 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strconv"
 	"testing"
 
+	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/buffs"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/tools/database/buffmanifest"
@@ -63,6 +66,9 @@ func TestResolvedBuffInvariants(t *testing.T) {
 		if want, pinned := pinnedCategories[row.Field]; pinned && row.Category != want {
 			t.Errorf("%s: the aura competes under %q, want %q", row.Field, row.Category, want)
 		}
+		if row.ElixirCategory != "" && row.ElixirCategory != core.ElixirStatCategory {
+			t.Errorf("%s: overwrites %q, want the elixirs' stat category %q", row.Field, row.ElixirCategory, core.ElixirStatCategory)
+		}
 		if amounts, pinned := pinnedAmounts[row.Field]; pinned {
 			want := amounts(row.Spell)
 			got := map[string]float64{}
@@ -76,11 +82,29 @@ func TestResolvedBuffInvariants(t *testing.T) {
 	}
 }
 
+// A rank select's state stands in for the row, so the generator refuses a state that attaches other
+// amounts: a stamina row under an attack power field here.
+func TestRankStateMustAttachWhatTheRowAttaches(t *testing.T) {
+	inRepositoryRoot(t)
+	in := committedInputs(t)
+	for _, row := range buffmanifest.All() {
+		if row.Field != "greater_blessing_of_might" {
+			continue
+		}
+		row.Ranks = []buffmanifest.BuffRank{{SpellID: 10938}, {SpellID: row.SpellID}}
+		if _, err := resolveBuff(in.tables(), in.TraitNodes, row); err == nil {
+			t.Error("the row resolved with a state that attaches another stat")
+		}
+		return
+	}
+	t.Fatal("no greater_blessing_of_might row")
+}
+
 // Every raid and individual row names the group it reaches, so each is checked two ways: that the
 // game files agree with the scope, and that they state a group at all. A party or debuff row the
 // game files state nothing for is exempt, because its scope is then the sim's grouping rather than
-// a game fact: the buff Windfury's proc lands on its wielder, a debuff the game files reach by the
-// area around its caster.
+// a game fact: the buff Windfury's proc lands on its wielder. A raid input that reads the
+// single-target spell is checked on its group spell.
 func TestScopeMatchesTheGameFilesTargeting(t *testing.T) {
 	for _, row := range resolveCommittedBuffs(t) {
 		if row.SpellID == 0 {
@@ -90,7 +114,7 @@ func TestScopeMatchesTheGameFilesTargeting(t *testing.T) {
 		if reason, exempt := scopeExemptions[row.Field]; exempt {
 			if complaint == "" {
 				t.Errorf("%s: spell %d now states %s, so the exemption %q is stale",
-					row.Field, row.SpellID, row.Scope, reason)
+					row.Field, row.ScopeSpell.ID, row.Scope, reason)
 			}
 			continue
 		}
@@ -102,9 +126,7 @@ func TestScopeMatchesTheGameFilesTargeting(t *testing.T) {
 
 // The rows whose spell the game files target somewhere else than the scope reaches,
 // each with the reason the scope is still what the sim wants.
-var scopeExemptions = map[string]string{
-	"windfury_totem": "10610 is the attack power the proc grants; the totem's aura 10612, which hands the proc out, applies to the raid",
-}
+var scopeExemptions = map[string]string{}
 
 // What the game files say against the scope the manifest files the row under, and
 // "" when the two agree or the row is one the game files may state nothing for.
@@ -114,15 +136,74 @@ func scopeComplaint(row ResolvedBuff) string {
 	case stated && scope == row.Scope:
 		return ""
 	case stated:
-		return fmt.Sprintf("the manifest says %s, spell %d states %s", row.Scope, row.SpellID, scope)
+		return fmt.Sprintf("the manifest says %s, spell %d states %s", row.Scope, row.ScopeSpell.ID, scope)
 	case row.Scope == buffmanifest.ScopeRaid || row.Scope == buffmanifest.ScopeIndividual:
-		return fmt.Sprintf("the manifest says %s, spell %d states no group it reaches", row.Scope, row.SpellID)
+		return fmt.Sprintf("the manifest says %s, spell %d states no group it reaches", row.Scope, row.ScopeSpell.ID)
 	}
 	return ""
 }
 
-// What the parse attaches for a row, by the kind it attaches as. Leader of the
-// Pack's crit is melee and ranged only, and Moonkin Aura's spell only.
+// A raid input that reads the single-target spell stands for the group spell, so both must attach the
+// same amounts: a game files change to one side of a pair fails here.
+func TestGroupInputsAttachWhatTheirGroupSpellAttaches(t *testing.T) {
+	amounts := func(applied []spelldata.Applied) map[string]float64 {
+		out := map[string]float64{}
+		for _, a := range applied {
+			out[a.Kind] = a.Value
+		}
+		return out
+	}
+	found := 0
+	for _, row := range resolveCommittedBuffs(t) {
+		if _, group := groupInputSpells[row.Field]; !group {
+			continue
+		}
+		found++
+		got := amounts(spelldata.DryRun(row.ScopeSpell, row.parseOptions()...).Applied)
+		if want := amounts(row.Applied); len(want) == 0 || !maps.Equal(got, want) {
+			t.Errorf("%s: spell %d attaches %v, the row's spell %d attaches %v", row.Field, row.ScopeSpell.ID, got, row.SpellID, want)
+		}
+	}
+	if found != len(groupInputSpells) {
+		t.Errorf("found %d of the %d group inputs among the manifest's rows", found, len(groupInputSpells))
+	}
+}
+
+// The amount the settings dim a scroll or an elixir by is the one the sim's raid input applies, at the
+// talent points 0 the apply block passes.
+func TestOverwritingBuffAmountsAreWhatTheRaidInputApplies(t *testing.T) {
+	wants := map[string]func(int32) float64{
+		"arcane_intellect":     buffs.ArcaneIntellectValue,
+		"prayer_of_spirit":     buffs.PrayerOfSpiritValue,
+		"power_word_fortitude": buffs.PowerWordFortitudeValue,
+	}
+	found := 0
+	for _, row := range resolveCommittedBuffs(t) {
+		if !overwritesConsumables(row) {
+			continue
+		}
+		value, listed := wants[row.Field]
+		if !listed {
+			t.Errorf("%s overwrites consumables, but the test lists no Value function for it", row.Field)
+			continue
+		}
+		found++
+		entry, err := overwritingBuffEntry(row, &tsBuffInput{Const: row.Go})
+		if err != nil {
+			t.Errorf("%s: %v", row.Field, err)
+			continue
+		}
+		applied := strconv.FormatFloat(value(0), 'f', -1, 64)
+		if len(entry.Stats) == 0 || slices.ContainsFunc(entry.Stats, func(a tsStatAmount) bool { return a.Amount != applied }) {
+			t.Errorf("%s: the settings read %v, the raid input applies %s", row.Field, entry.Stats, applied)
+		}
+	}
+	if found != len(wants) {
+		t.Errorf("found %d of the %d listed rows that overwrite consumables", found, len(wants))
+	}
+}
+
+// What the parse attaches for a row, by the kind it attaches as.
 //
 // Expose Armor states nothing on the effect itself: its armor is per combo
 // point, and the raid config's debuff is the five-point finisher.
@@ -130,8 +211,8 @@ func scopeComplaint(row ResolvedBuff) string {
 // The paladin auras state a healing-taken row of 0 beside the aura, which the
 // parse leaves out.
 var pinnedAmounts = map[string]func(spell *spelldata.Spell) map[string]float64{
-	"leader_of_the_pack": physicalCrit,
-	"moonkin_aura":       spellCrit,
+	"leader_of_the_pack": allCrit,
+	"moonkin_aura":       allCrit,
 	"expose_armor":       fiveComboPointArmor,
 	"devotion_aura":      flatArmor,
 	"concentration_aura": lessPushback,
@@ -148,12 +229,9 @@ func auraEffect(spell *spelldata.Spell, auras ...dbcenums.EffectAuraType) *spell
 	return spelldata.NilEffect
 }
 
-func physicalCrit(spell *spelldata.Spell) map[string]float64 {
-	return map[string]float64{"stat PhysicalCritPercent": auraEffect(spell, dbcenums.A_MOD_WEAPON_CRIT_PERCENT).Mean()}
-}
-
-func spellCrit(spell *spelldata.Spell) map[string]float64 {
-	return map[string]float64{"stat SpellCritPercent": auraEffect(spell, dbcenums.A_MOD_SPELL_CRIT_CHANCE).Mean()}
+func allCrit(spell *spelldata.Spell) map[string]float64 {
+	crit := auraEffect(spell, dbcenums.A_MOD_CRIT_PCT).Mean()
+	return map[string]float64{"stat PhysicalCritPercent": crit, "stat SpellCritPercent": crit}
 }
 
 func fiveComboPointArmor(spell *spelldata.Spell) map[string]float64 {
@@ -193,20 +271,18 @@ func talentNodeRanks(t *testing.T, talent int32) int32 {
 }
 
 // What a pinned row competes under, as (stats, own aura). A resistance source
-// that has no exclusivity beyond the school itself keeps no category of its own,
-// which is how every totem, Aspect of the Wild and Shadow Protection read; a
-// paladin aura also holds its own slot. Armor is not a school, so Devotion Aura
-// has only the slot. Furious Howl holds a category of its own, and the attack
-// power reductions bid in Demoralizing Shout's.
+// that has no exclusivity beyond the school itself keeps no category of its own;
+// a paladin aura also holds its own slot. Armor is not a school, so Devotion Aura
+// has only the slot.
 var pinnedCategories = map[string]string{
-	"frost_resistance_totem":      "",
-	"aspect_of_the_wild":          "",
-	"prayer_of_shadow_protection": "",
-	"frost_resistance_aura":       "FrostResistanceAura",
-	"shadow_resistance_aura":      "ShadowResistanceAura",
-	"devotion_aura":               "DevotionAura",
-	"furious_howl":                "BattleShout",
-	"hex_of_weakness":             "Demoralizing",
-	"demoralizing_screech":        "Demoralizing",
-	"vindication":                 "Demoralizing",
+	"frost_resistance_totem": "",
+	"aspect_of_the_wild":     "",
+	"shadow_protection":      "",
+	"frost_resistance_aura":  "FrostResistanceAura",
+	"shadow_resistance_aura": "ShadowResistanceAura",
+	"devotion_aura":          "DevotionAura",
+	"furious_howl":           "BattleShout",
+	"hex_of_weakness":        "Demoralizing",
+	"demoralizing_screech":   "Demoralizing",
+	"vindication":            "Demoralizing",
 }

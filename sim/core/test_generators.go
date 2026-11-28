@@ -89,7 +89,7 @@ type TalentsCombo struct {
 }
 type SpecOptionsCombo struct {
 	Label       string
-	SpecOptions interface{}
+	SpecOptions any
 }
 type RotationCombo struct {
 	Label    string
@@ -122,6 +122,9 @@ type SettingsCombos struct {
 	IsTank            bool
 	StartingDistances []float64
 	Cooldowns         *proto.Cooldowns
+	Profession1       proto.Profession
+	Profession2       proto.Profession
+	ReactionTimeMs    int32 // 100 when unset.
 }
 
 func (combos *SettingsCombos) NumTests() int {
@@ -197,13 +200,14 @@ func (combos *SettingsCombos) GetTest(testIdx int) (string, *proto.ComputeStatsR
 				TalentsString:      talentSetCombo.Talents,
 				Consumables:        buffsCombo.Consumables,
 				Buffs:              buffsCombo.Player,
-				Profession1:        proto.Profession_Engineering,
+				Profession1:        combos.Profession1,
+				Profession2:        combos.Profession2,
 				Cooldowns:          combos.Cooldowns,
 				Rotation:           rotationsCombo.Rotation,
 				ItemSwap:           itemSwapSetCombo.ItemSwap,
 				EnableItemSwap:     enableItemSwap,
 				DistanceFromTarget: startingDistance,
-				ReactionTimeMs:     100,
+				ReactionTimeMs:     TernaryInt32(combos.ReactionTimeMs != 0, combos.ReactionTimeMs, 100),
 				ChannelClipDelayMs: 50,
 			}, specOptionsCombo.SpecOptions),
 			buffsCombo.Party,
@@ -251,6 +255,12 @@ func (filter *ItemFilter) Matches(item Item, equipChecksOnly bool) bool {
 	}
 
 	if item.Type == proto.ItemType_ItemTypeWeapon {
+		if filter.Class != proto.Class_ClassUnknown {
+			capability, ok := ClassWeaponTypeCapabilities[filter.Class][item.WeaponType]
+			if !ok || (item.HandType == proto.HandType_HandTypeTwoHand && !capability.CanUseTwoHand) {
+				return false
+			}
+		}
 		if len(filter.WeaponTypes) > 0 && !slices.Contains(filter.WeaponTypes, item.WeaponType) {
 			return false
 		}
@@ -258,6 +268,9 @@ func (filter *ItemFilter) Matches(item Item, equipChecksOnly bool) bool {
 			return false
 		}
 	} else if item.Type == proto.ItemType_ItemTypeRanged {
+		if filter.Class != proto.Class_ClassUnknown && !slices.Contains(ClassRangedWeaponTypeCapabilities[filter.Class], item.RangedWeaponType) {
+			return false
+		}
 		if len(filter.RangedWeaponTypes) > 0 && !slices.Contains(filter.RangedWeaponTypes, item.RangedWeaponType) {
 			return false
 		}
@@ -270,7 +283,7 @@ func (filter *ItemFilter) Matches(item Item, equipChecksOnly bool) bool {
 	}
 
 	if !equipChecksOnly {
-		if !HasItemEffect(item.ID) {
+		if !HasItemEffect(item.ID) || item.ScalingOptions[0].GetIlvl() < MinEffectItemLevel {
 			return false
 		}
 
@@ -301,7 +314,7 @@ func (filter *ItemFilter) FindAllSets() []*ItemSet {
 
 	for _, set := range sets {
 		if setItems := set.Items(); len(setItems) > 0 {
-			if filter.Matches(setItems[0], true) {
+			if filter.Matches(setItems[0], true) && setItems[0].ScalingOptions[0].GetIlvl() >= MinEffectItemLevel {
 				filteredSets = append(filteredSets, set)
 			}
 		}
@@ -366,6 +379,12 @@ func (generator *ItemsTestGenerator) init() {
 	}
 
 	generator.items = generator.ItemFilter.FindAllItems()
+	// A character whose default gear is a two-hander has no row for a shield or an off-hand item.
+	if defaultGear := ProtoToEquipment(generator.Player.Equipment); defaultGear.MainHand().HandType == proto.HandType_HandTypeTwoHand {
+		generator.items = FilterSlice(generator.items, func(item Item) bool {
+			return item.Type != proto.ItemType_ItemTypeWeapon || item.HandType != proto.HandType_HandTypeOffHand
+		})
+	}
 	generator.sets = generator.ItemFilter.FindAllSets()
 	generator.enchants = generator.ItemFilter.FindAllEnchants()
 }
@@ -383,14 +402,17 @@ func (generator *ItemsTestGenerator) GetTest(testIdx int) (string, *proto.Comput
 	equipment := ProtoToEquipment(playerCopy.Equipment)
 	if testIdx < len(generator.items) {
 		testItem := generator.items[testIdx]
-		equipment.EquipItem(generator.items[testIdx])
+		equipTestItem(&equipment, testItem)
 		label = fmt.Sprintf("%s-%d", strings.ReplaceAll(testItem.Name, " ", ""), testItem.ID)
 	} else if testIdx < len(generator.items)+len(generator.sets) {
 		testSet := generator.sets[testIdx-len(generator.items)]
 		for _, setItem := range testSet.Items() {
-			equipment.EquipItem(setItem)
+			equipTestItem(&equipment, setItem)
 		}
 		label = strings.ReplaceAll(testSet.Name, " ", "")
+		if slices.ContainsFunc(generator.sets, func(other *ItemSet) bool { return other != testSet && other.Name == testSet.Name }) {
+			label = fmt.Sprintf("%s-%d", label, testSet.ID)
+		}
 	} else {
 		testEnchant := generator.enchants[testIdx-len(generator.items)-len(generator.sets)]
 		equipment.EquipEnchant(testEnchant)
@@ -415,6 +437,25 @@ func (generator *ItemsTestGenerator) GetTest(testIdx int) (string, *proto.Comput
 	}
 
 	return label, nil, nil, rsr
+}
+
+// A test weapon takes the first slot a player wears it in, and a two-hander empties the off hand.
+// EquipItem fills the first empty hand instead, which is how an equipment spec lists a dual wielder's
+// two weapons.
+func equipTestItem(equipment *Equipment, item Item) {
+	slots := EligibleSlotsForItem(&item)
+	if item.Type != proto.ItemType_ItemTypeWeapon || len(slots) == 0 {
+		equipment.EquipItem(item)
+		return
+	}
+	// The replaced weapon's enchant stays where it fits the test weapon, so the row measures the weapon.
+	if worn := equipment[slots[0]]; worn.Enchant.EffectID != 0 && enchantRowAppliesToItem(worn.Enchant, item) {
+		item.Enchant = worn.Enchant
+	}
+	equipment[slots[0]] = item
+	if item.HandType == proto.HandType_HandTypeTwoHand {
+		*equipment.OffHand() = Item{}
+	}
 }
 
 type SubGenerator struct {
@@ -494,7 +535,7 @@ type CharacterSuiteConfig struct {
 	EPReferenceStat    proto.Stat
 }
 
-// defaultPlayerAndRaid builds the suite's default setup: the default race, gear, talents, spec
+// Builds the suite's default setup: the default race, gear, talents, spec
 // options and rotation, with full buffs unless the config sets its own.
 func (config CharacterSuiteConfig) defaultPlayerAndRaid() (*proto.Player, *proto.Raid) {
 	individualBuffs := Ternary(config.IndividualBuffs != nil, config.IndividualBuffs, FullIndividualBuffs)
@@ -545,9 +586,7 @@ func (config CharacterSuiteConfig) defaultPlayerAndRaid() (*proto.Player, *proto
 	return defaultPlayer, defaultRaid
 }
 
-// FullCharacterTestSuiteGenerator generates a full test suite for a character.
-// Also accepts JSON build config, Example:
-// core.GetTestBuildFromJSON(proto.Class_ClassWarrior, "../../../ui/specs/warrior/arms/builds", "default", ItemFilter, proto.Stat_StatStrength, nil)
+// Generates a full test suite for a character.
 func FullCharacterTestSuiteGenerator(configs []CharacterSuiteConfig) []TestGenerator {
 	testIndex := 0
 	return MapSlice(configs, func(config CharacterSuiteConfig) TestGenerator {
@@ -611,6 +650,9 @@ func FullCharacterTestSuiteGenerator(configs []CharacterSuiteConfig) []TestGener
 				SimOptions:        DefaultSimTestOptions,
 				Cooldowns:         config.Cooldowns,
 				StartingDistances: allStartingDistances,
+				Profession1:       Ternary(config.Profession1 != proto.Profession_ProfessionUnknown, config.Profession1, proto.Profession_Engineering),
+				Profession2:       config.Profession2,
+				ReactionTimeMs:    config.ReactionTimeMs,
 			},
 		})
 		// We only run these tests for the first test
@@ -671,7 +713,6 @@ func FullCharacterTestSuiteGenerator(configs []CharacterSuiteConfig) []TestGener
 
 		// Add this separately, so it's always last, which makes it easy to find in the
 		// displayed test results.
-		// We only run this for the first test
 		if testIndex == 0 {
 			generator.subgenerators = append(generator.subgenerators, SubGenerator{
 				name: "Average",

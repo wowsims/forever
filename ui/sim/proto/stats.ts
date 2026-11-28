@@ -29,13 +29,15 @@ const RATING_PER_PERCENT = new Map<Stat, number>([
 	[Stat.StatBlockRating, Mechanics.BLOCK_RATING_PER_BLOCK_PERCENT],
 ]);
 
+// Rows the back end reads 0 for while the character cannot block or parry, whatever rating it has.
+const GATED_PERCENT_PSEUDO_STATS = [PseudoStat.PseudoStatBlockPercent, PseudoStat.PseudoStatParryPercent];
+
 export class UnitStat {
 	private readonly stat: Stat | null;
 	private readonly pseudoStat: PseudoStat | null;
 
-	// Used to link a "child" PseudoStat like PhysicalHitPercent to a
-	// "parent" Stat like HitRating, so that both values can be displayed
-	// together in the character sheet.
+	// Links a "child" PseudoStat like MeleeHitPercent to its "parent" Stat like HitRating:
+	// the bonus stats store the rating, and the percent follows from it.
 	private readonly rootStat: Stat | null;
 
 	private constructor(stat: Stat | null, pseudoStat: PseudoStat | null, rootStat: Stat | null) {
@@ -101,7 +103,13 @@ export class UnitStat {
 
 	getShortName(playerClass: Class): string {
 		const fullName = this.getFullName(playerClass);
-		return fullName.replace(' Rating', '').replace(' Percent', '');
+		return fullName.replace(' Percent', '');
+	}
+
+	// The name of a stat weight row: a weight shown per 1% says so, "1% Hit" beside Agility's plain name.
+	getWeightName(playerClass: Class): string {
+		const perPercent = (this.isStat() && this.isPercentRating()) || this.isRatingBackedPercent();
+		return perPercent ? `1% ${this.getShortName(playerClass)}` : this.getFullName(playerClass);
 	}
 
 	getKey(): string {
@@ -124,6 +132,11 @@ export class UnitStat {
 	// its rating buys defense skill.
 	isPercentRating(): boolean {
 		return this.rootStat !== null && RATING_PER_PERCENT.has(this.rootStat);
+	}
+
+	// Whether the stat is a percent pseudo-stat that a rating buys, so its EP is stored per percentage point.
+	isRatingBackedPercent(): boolean {
+		return this.isPseudoStat() && (this.isPercentRating() || this.isSchoolHitPercent());
 	}
 
 	// Convert a UnitStat value from its Rating representation to a percentage representation
@@ -185,12 +198,19 @@ export class UnitStat {
 		}
 	}
 
-	convertEpToRatingScale(epValue: number): number {
-		if (this.isPseudoStat() && PseudoStat[this.pseudoStat!].includes('Percent')) {
-			return this.convertRatingToPercent(epValue) ?? epValue;
-		} else {
-			return epValue;
-		}
+	// The stored weight of a rating is per rating point and of a percent pseudo-stat per percentage point; a rating
+	// with a percent (hit, crit, haste, expertise, dodge, parry, block) shows per percentage point, so its shown
+	// weight is the stored one times the rating points one percent takes. Every other stat shows as stored.
+	private epShownScale(): number {
+		return this.isStat() && this.isPercentRating() ? this.convertPercentToRating(1)! : 1;
+	}
+
+	storedEpToShown(storedEp: number): number {
+		return storedEp * this.epShownScale();
+	}
+
+	shownEpToStored(shownEp: number): number {
+		return shownEp / this.epShownScale();
 	}
 
 	getProtoValue(proto: UnitStats): number {
@@ -275,8 +295,7 @@ export class UnitStat {
 		const pseudoStatName = PseudoStat[pseudoStat];
 
 		if (pseudoStatName.endsWith('Rating')) {
-			// The per-attack hit and crit ratings are already in rating units; the character sheet
-			// pairs each with its percent row.
+			// The per-attack hit and crit ratings are already in rating units.
 			return null;
 		} else if (pseudoStatName.includes('Expertise')) {
 			return Stat.StatExpertiseRating;
@@ -350,6 +369,17 @@ const RATING_CHANNELS = new Map<Stat, { channels: [PseudoStat, PseudoStat, Pseud
 	],
 ]);
 const CHANNEL_PSEUDO_STATS = new Set([...RATING_CHANNELS.values()].flatMap(({ channels }) => channels));
+
+// The classes whose Ranged Hit % never falls back to hit rating, so hit that reaches ranged attacks alone is worth the
+// weight the weights give Ranged Hit % and nothing when they leave it out. A warrior's Thunder Clap rolls spell hit and
+// a shaman has no ranged attack. A paladin's Judgement of Righteousness, Judgement of Fury and Hammer of Wrath roll
+// ranged hit on top of melee hit, a small share of what hit rating is worth, which the paladin specs weigh as Ranged
+// Hit % of its own.
+// ClassesWithoutRangedHitFallback in sim/core/unit.go is the back end's copy; the two are kept in sync by hand.
+const CLASSES_WITHOUT_RANGED_HIT_FALLBACK: ReadonlySet<Class> = new Set([Class.ClassWarrior, Class.ClassPaladin, Class.ClassShaman]);
+
+const channelHasEPFallback = (pseudoStat: PseudoStat, playerClass: Class): boolean =>
+	pseudoStat !== PseudoStat.PseudoStatRangedHitPercent || !CLASSES_WITHOUT_RANGED_HIT_FALLBACK.has(playerClass);
 
 const displayStatOrder: Array<UnitStat> = [
 	UnitStat.fromStat(Stat.StatHealth),
@@ -519,8 +549,8 @@ export class Stats {
 	// What a channel holds beyond it is worth that percent's own weight. A channel the weights leave at
 	// 0 falls back to what the rating is worth past the channels they weigh, and any other percent to
 	// its rating's weight. The fallbacks of one rating count once, as the largest, since the one rating
-	// raises them all.
-	computeEP(epWeights: Stats): number {
+	// raises them all. A class in CLASSES_WITHOUT_RANGED_HIT_FALLBACK gets no fallback for Ranged Hit %.
+	computeEP(epWeights: Stats, playerClass: Class): number {
 		let total = 0;
 		this.stats.forEach((stat, idx) => {
 			total += stat * epWeights.stats[idx];
@@ -549,7 +579,9 @@ export class Stats {
 			const common = Math.max(0, Math.min(...values));
 			total += common * (perPercent || weighted);
 			const residual = Math.max(0, perPercent - weighted);
-			channels.forEach((pseudoStat, i) => addPercent(rating, pseudoStat, values[i] - common, residual));
+			channels.forEach((pseudoStat, i) =>
+				addPercent(rating, pseudoStat, values[i] - common, channelHasEPFallback(pseudoStat, playerClass) ? residual : 0),
+			);
 		});
 
 		this.pseudoStats.forEach((value, idx) => {
@@ -816,6 +848,17 @@ export function computeStatAttribution(
 		.subtract(baseStats)
 		.subtract(bonusStats)
 		.add(statMods.gear || new Stats());
+	// The back end's gear stage holds the bonus rating's percent in each percent pseudo stat, which the bonus stats do not
+	// carry, so Gear is the measured delta minus that percent and the stage lines still sum to the total. A block or parry row
+	// whose cumulative gear stage reads 0 is gated (no shield, cannot parry) and keeps Gear at 0. Haste is multiplicative, so
+	// its Gear line is approximate. A residue under 1e-9 is a float error and reads as 0.
+	for (const pseudoStat of UnitStat.getAllPseudoStats()) {
+		const root = UnitStat.getRootStat(pseudoStat.getPseudoStat());
+		if (root === null || !pseudoStat.isPercentRating()) continue;
+		const gated = GATED_PERCENT_PSEUDO_STATS.includes(pseudoStat.getPseudoStat()) && gearStats.getPseudoStat(pseudoStat.getPseudoStat()) === 0;
+		const gearPercent = gated ? 0 : gearDelta.getPseudoStat(pseudoStat.getPseudoStat()) - pseudoStat.convertRatingToPercent(bonusStats.getStat(root))!;
+		gearDelta = gearDelta.withPseudoStat(pseudoStat.getPseudoStat(), Math.abs(gearPercent) < 1e-9 ? 0 : gearPercent);
+	}
 	let talentsDelta = talentsStats.subtract(gearStats).add(statMods.talents || new Stats());
 	let buffsDelta = buffsStats.subtract(talentsStats).add(statMods.buffs || new Stats());
 	let consumesDelta = consumesStats.subtract(buffsStats).add(statMods.consumes || new Stats());
@@ -835,3 +878,11 @@ export function computeStatAttribution(
 
 	return { base: baseDelta, gear: gearDelta, talents: talentsDelta, buffs: buffsDelta, consumes: consumesDelta, debuffs: debuffsDelta, final: finalStats };
 }
+
+// A stat bonus as the UI shows it, with its sign. A rating the game shows as a percent reads as that percent.
+export const signedStatAmount = (stat: Stat, value: number): string => {
+	const unitStat = UnitStat.fromStat(stat);
+	const percent = unitStat.isPercentRating();
+	const shown = percent ? unitStat.convertRatingToPercent(value)! : value;
+	return `${shown > 0 ? '+' : ''}${Number(shown.toFixed(2))}${percent ? '%' : ''}`;
+};

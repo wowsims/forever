@@ -5,24 +5,26 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Only the highest rank is registered: the mage casts the rank configured here, not every rank
-// spellData.ArcaneMissiles lists.
+// Rank 7 is the last rank the trainer teaches; rank 8 comes from the Tome of Arcane Missiles VIII book.
+var arcaneMissilesTrainerRank = spellData.ArcaneMissiles.ByID(10212)
+var arcaneMissilesBookRank = spellData.ArcaneMissiles.ByID(25345)
+
 func (mage *Mage) registerArcaneMissilesSpell() {
-	//Rank 7 is last trainer taught spell
-	mage.registerArcaneMissilesRank(spellData.ArcaneMissiles.Len(), spellData.ArcaneMissiles.Rank(7))
+	mage.registerArcaneMissilesRank(arcaneMissilesTrainerRank)
+	mage.registerArcaneMissilesRank(arcaneMissilesBookRank)
 }
 
 // The channel's periodic effect names the missile it fires each tick, a rank of
 // spellData.ArcaneMissilesTriggered.
-func (mage *Mage) registerArcaneMissilesRank(_ int32, rank *spelldata.Spell) {
+func (mage *Mage) registerArcaneMissilesRank(rank *spelldata.Spell) {
 	missile := spelldata.MustFind(rank.PeriodicEffect().TriggerID)
 	missileDamage := missile.DamageEffect()
 
 	tickConfig := spelldata.SpellConfig(&mage.Unit, missile, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.RemoveFlags(core.SpellFlagAPL))
 	tickConfig.ClassSpellMask = MageSpellArcaneMissilesTick
-	// Each missile rolls when the tick fires it and lands after flying at the row's speed.
+	// Each missile rolls when the tick fires it and lands after flying at the spell's speed.
 	tickConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcDamage(sim, target, missileDamage.Average(), spell.OutcomeTickMagicHitAndCrit)
+		result := spell.CalcDamage(sim, target, missileDamage.Average(), spell.OutcomeMagicHitAndCrit)
 		spell.DealDamageAfterTravel(sim, result)
 		spell.SpellMetrics[target.UnitIndex].Casts--
 	}
@@ -46,7 +48,6 @@ func (mage *Mage) registerArcaneMissilesRank(_ int32, rank *spelldata.Spell) {
 		spell.Dot(target).Apply(sim)
 
 		tickSpell.SpellMetrics[target.UnitIndex].Casts++
-		tickSpell.SpellMetrics[target.UnitIndex].Hits++
 	}
 
 	mage.RegisterSpell(spellConfig)

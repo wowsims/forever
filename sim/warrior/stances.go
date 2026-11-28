@@ -19,13 +19,15 @@ var battleStancePassive = spellData.BattleStancePassive.Highest()
 var defensiveStancePassive = spellData.DefensiveStancePassive.Highest()
 var berserkerStancePassive = spellData.BerserkerStancePassive.Highest()
 
-// The three stance rows share category 47, so their 1 s category cooldown runs off one timer.
+// The three stance spells share category 47, so their 1 s category cooldown runs off one timer.
 func (warrior *Warrior) makeStanceSpell(rank *spelldata.Spell, aura *core.Aura) *core.Spell {
 	form := rank.ShapeshiftForm()
 	rageMetrics := warrior.NewRageMetrics(aura.ActionID)
 	maxRetainedRage := spellData.TacticalMastery.ValueAt(1) + spellData.ImprovedTacticalMastery.ValueAt(warrior.Talents.ImprovedTacticalMastery)
 
 	config := spelldata.SpellConfig(&warrior.Unit, rank, spelldata.Flags(core.SpellFlagNoOnCastComplete|core.SpellFlagAPL))
+	config.MenuGroup = "stances"
+	aura.MenuGroup = "stances"
 
 	config.ExtraCastCondition = func(sim *core.Simulation, target *core.Unit) bool {
 		return warrior.ShapeshiftForm != form
@@ -34,7 +36,6 @@ func (warrior *Warrior) makeStanceSpell(rank *spelldata.Spell, aura *core.Aura) 
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
 		if warrior.WarriorInputs.StanceSnapshot {
 			// Delayed, so same-GCD casts are affected by the current aura.
-			// Alternatively, those casts could just (artificially) happen before the stance change.
 			pa := sim.GetConsumedPendingActionFromPool()
 			pa.NextActionAt = sim.CurrentTime + 10*time.Millisecond
 			pa.OnAction = aura.Activate
@@ -75,9 +76,8 @@ func (warrior *Warrior) registerDefensiveStanceAura() *core.Aura {
 	spelldata.ParseEffects(&warrior.Character, aura, defensiveStancePassive)
 
 	if warrior.Talents.Defiance > 0 {
-		// The stance the talent's threat applies in is the aura it hangs on. The row states the
-		// shield, but the parse never scopes to a shield, so it is the caller's condition, re-read
-		// on an off-hand swap.
+		// The stance the talent's threat applies in is the aura it hangs on. The spell states the shield,
+		// but the parse never scopes to a shield, so it is the caller's condition.
 		defiance := spelldata.ParseEffects(&warrior.Character, aura,
 			spellData.Defiance.Rank(warrior.Talents.Defiance),
 			spelldata.Conditional(func() bool { return warrior.PseudoStats.CanBlock }))
@@ -97,7 +97,7 @@ func (warrior *Warrior) registerBerserkerStanceAura() *core.Aura {
 	config.BuildPhase = core.Ternary(warrior.DefaultStance == proto.WarriorStance_WarriorStanceBerserker, core.CharacterBuildPhaseBuffs, core.CharacterBuildPhaseNone)
 
 	aura := warrior.RegisterAura(config)
-	// The row's fourth effect is an attack power percentage of 0, which has no sim kind and nothing
+	// The spell's fourth effect is an attack power percentage of 0, which has no sim kind and nothing
 	// to apply either way.
 	spelldata.ParseEffects(&warrior.Character, aura, berserkerStancePassive)
 

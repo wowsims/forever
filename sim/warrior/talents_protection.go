@@ -71,15 +71,14 @@ func (warrior *Warrior) registerShieldSpecialization() {
 	warrior.registerRageOnAvoid(talent, talent.EffectN(2).Trigger(), core.OutcomeBlock, nil)
 }
 
-// A chance to gain rage when an incoming attack is blocked, dodged or parried. The rate is the
-// effect ladder the tooltip's $m names, and the 100 in the proc chance column is noise; the
-// energize the triggered spell states is on the game files' 0-1000 rage bar.
-//
-// No proc mask states an outcome, so which of the three it is stays the caller's; that the hit
-// carries no damage is the row's, off its outcome hint.
+// A chance to gain rage when an incoming attack is blocked, dodged or parried. No proc mask states
+// an outcome, so the caller names it.
 func (warrior *Warrior) registerRageOnAvoid(driver *spelldata.Spell, energize *spelldata.Spell, outcome core.HitOutcome, extra core.ProcExtraCondition) {
 	rage := energize.EnergizeEffect().Tenths()
 	rageMetrics := warrior.NewRageMetrics(core.ActionID{SpellID: energize.ID})
+	// Threat per rage in EV-0045.
+	// TODO: Ingame test needed -- whether a threat buff scales it.
+	rageMetrics.UnscaledThreat = true
 
 	trigger := spelldata.ProcTrigger(&warrior.Character, driver,
 		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
@@ -155,7 +154,7 @@ func (warrior *Warrior) registerImprovedShieldWall() {
 
 var concussionBlowRank = spellData.ConcussionBlow.Highest()
 
-// TODO: In-game testing if this generates threat
+// Concussion Blow generates no threat (EV-0048).
 func (warrior *Warrior) registerConcussionBlow() {
 	if !warrior.Talents.ConcussionBlow {
 		return
@@ -181,12 +180,13 @@ func (warrior *Warrior) registerShieldSlam() {
 		return
 	}
 
-	config := spelldata.SpellConfig(&warrior.Unit, shieldSlamRank, spelldata.Melee(core.ProcMaskMeleeOHSpecial))
-	// TODO: In-game testing needed for threat multiplier / flat threat
-	config.FlatThreatBonus = 0
+	// A main-hand special, though the spell requires the shield: the main-hand weapon skill sets its miss
+	// and parry.
+	config := spelldata.SpellConfig(&warrior.Unit, shieldSlamRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial))
 
+	// The hit adds twice the block value to the roll, and the target's armor applies to the whole of it.
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		baseDamage := shieldSlamRank.DamageEffect().Roll(sim) + warrior.BlockDamageReduction()
+		baseDamage := shieldSlamRank.DamageEffect().Roll(sim) + 2*warrior.BlockDamageReduction()
 		result := spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeSpecialHitAndCrit)
 
 		if !result.Landed() {
@@ -212,7 +212,7 @@ func (warrior *Warrior) registerMasterOfDefense() {
 
 	talent := spellData.MasterOfDefense.Rank(warrior.Talents.MasterOfDefense)
 
-	// A shield has to be equipped, which the row does not state.
+	// A shield has to be equipped, which the game files do not state.
 	warrior.registerRageOnAvoid(talent, talent.EffectN(1).Trigger(), core.OutcomeDodge|core.OutcomeParry,
 		func(_ *core.Simulation, _ *core.Spell, _ *core.SpellResult) bool {
 			return warrior.PseudoStats.CanBlock
@@ -248,9 +248,6 @@ func (warrior *Warrior) registerImprovedShieldBash() {
 		return target.GetOrRegisterAura(spelldata.AuraConfig(silence, spelldata.Label("Shield Bash - Silence")))
 	})
 
-	// The rate is the effect ladder the tooltip's $m1 names, and the 100 in the proc chance column
-	// is noise. The one ability it fires on is a shape no proc mask states, so the row's listener
-	// is narrowed to Shield Bash by hand.
 	trigger := spelldata.ProcTrigger(&warrior.Character, talent,
 		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
 			silenceAuras.Get(result.Target).Activate(sim)
@@ -268,8 +265,8 @@ func (warrior *Warrior) registerBastion() {
 		return
 	}
 
-	// The row raises the physical school and states the shield, but the parse never scopes to a
-	// shield, so it is the caller's condition, re-read on an off-hand swap.
+	// The parse never scopes to the shield the talent states, so it is the caller's condition, re-read on
+	// an off-hand swap.
 	parsed := spelldata.ParseStatic(&warrior.Character, spellData.Bastion.Rank(warrior.Talents.Bastion),
 		spelldata.Conditional(func() bool { return warrior.PseudoStats.CanBlock }))
 

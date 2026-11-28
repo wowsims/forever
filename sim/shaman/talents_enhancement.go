@@ -41,7 +41,7 @@ func (shaman *Shaman) registerEnhancementTalents() {
 	shaman.applyRageOfTheFarseer()
 }
 
-// The row requires a melee weapon, so the crit is a mod on what the equipped weapon allows.
+// The talent requires a melee weapon, so the crit is a mod on what the equipped weapon allows.
 func (shaman *Shaman) applyThunderingStrikes() {
 	if shaman.Talents.ThunderingStrikes == 0 {
 		return
@@ -82,7 +82,7 @@ func (shaman *Shaman) applyElementalWeapons() {
 	rank := spellData.ElementalWeapons.Rank(shaman.Talents.ElementalWeapons)
 
 	// Effect 2 is the Flametongue and Frostbrand damage. Effects 1 and 3 raise effect 1 of Rockbiter
-	// Weapon (Passive) and Windfury Weapon, which is attack power on both rows; the parse would read
+	// Weapon (Passive) and Windfury Weapon, which is attack power on both spells; the parse would read
 	// them as damage, so the imbues read them instead.
 	spelldata.ParseStatic(&shaman.Character, rank, spelldata.Effects(2))
 
@@ -90,7 +90,7 @@ func (shaman *Shaman) applyElementalWeapons() {
 	shaman.windfuryWeaponMultiplier = 1 + rank.EffectN(3).Percent()
 }
 
-// The cost reduction is permanent; the row states no proc.
+// The cost reduction is permanent. No proc in game files.
 func (shaman *Shaman) applyShamanisticFocus() {
 	if !shaman.Talents.ShamanisticFocus {
 		return
@@ -119,9 +119,8 @@ func (shaman *Shaman) applyFlurry() {
 		return
 	}
 
-	// 16257 supplies the duration, the three charges and the 0.5 s between charges spent. The
-	// haste is the talent's ranked dummy, 5% a point, which the tooltip of 16256 reads as $m1; the
-	// buff's own 10% is replaced in game, its tooltip reading the applied $w1.
+	// The haste is the talent's ranked dummy, which the tooltip of 16256 reads as $m1; the buff's own
+	// 10% is replaced in game, its tooltip reading the applied $w1.
 	flurryAura := shaman.RegisterAura(spelldata.AuraConfig(flurryBuff)).
 		AttachMultiplyMeleeSpeed(spellData.Flurry.MultiplierAt(shaman.Talents.Flurry))
 
@@ -130,25 +129,36 @@ func (shaman *Shaman) applyFlurry() {
 		Duration: flurryBuff.ICD(),
 	}
 
-	// The row has no roll and the crit is the condition, read off the result here because the same
-	// listener has to see the white hits that spend a charge. Windfury Weapon's strikes are white in
-	// name only and spend none.
+	// The talent has no roll and the crit is the condition, read off the result here because the same
+	// listener has to see the swings that use a charge. Any melee crit sets three charges. 16257's
+	// proc flags name swings alone. Charge use in EV-0010. A white swing in the instant the charges
+	// are gained uses none.
+	var gainedByImbue bool
 	trigger := spelldata.ProcTrigger(&shaman.Character, spellData.Flurry.Rank(shaman.Talents.Flurry),
 		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
+			imbueHit := spell.SpellID == windfuryWeaponStrike.ID
 			if result.Outcome.Matches(core.OutcomeCrit) {
 				flurryAura.Activate(sim)
 				flurryAura.SetStacks(sim, flurryAura.MaxStacks)
+				gainedByImbue = imbueHit
 				return
 			}
 
-			if flurryAura.IsActive() && spell.ProcMask.Matches(core.ProcMaskMeleeWhiteHit) &&
-				spell != shaman.windfuryWeaponStrike && chargeICD.IsReady(sim) {
+			if !flurryAura.IsActive() {
+				return
+			}
+			spends := spell.ProcMask.Matches(core.ProcMaskMeleeWhiteHit) || imbueHit
+			gainedNow := flurryAura.RemainingDuration(sim) == flurryAura.Duration
+			blocked := gainedNow && (!imbueHit || gainedByImbue)
+			if spends && !blocked && chargeICD.IsReady(sim) {
 				chargeICD.Use(sim)
 				flurryAura.RemoveStack(sim)
 			}
 		})
 	trigger.Name = "Flurry - Trigger"
 	trigger.ProcMask = core.ProcMaskMelee
+	trigger.Outcome = core.OutcomeEmpty
+	trigger.RequireDamageDealt = false
 	trigger.TriggerImmediately = true
 
 	shaman.MakeProcTriggerAura(trigger)
@@ -172,8 +182,7 @@ func (shaman *Shaman) applySpiritWeapons() {
 	rank := spellData.SpiritWeapons.Highest()
 
 	// Effect 1 cuts threat always, and effect 2 raises Rockbiter Weapon (Passive)'s own threat
-	// effect, which the imbue reads. Effect 3 is the dummy stating the result under Rockbiter,
-	// 0.7 x 1.86, the tooltip's 30% more.
+	// effect, which the imbue reads. Effect 3 is the dummy stating the result under Rockbiter.
 	spelldata.ParseStatic(&shaman.Character, rank, spelldata.Effects(1))
 	shaman.spiritWeaponsRockbiterThreat = rank.EffectN(2).Percent()
 }
@@ -195,8 +204,7 @@ func (shaman *Shaman) applyImprovedStormstrike() {
 	rank := spellData.ImprovedStormstrike.Rank(shaman.Talents.ImprovedStormstrike)
 
 	// The tooltip's $m1 is the chance on a Stormstrike to gain the regen and $m2 the chance a dodge
-	// or parry resets the cooldown, both 50/100 by rank. Effect 3, a flat 20 the tooltip does not
-	// name, is unused.
+	// or parry resets the cooldown. Effect 3, a flat 20 the tooltip does not name, is unused.
 	regenAura := shaman.RegisterAura(spelldata.AuraConfig(improvedStormstrikeBuff))
 	spelldata.ParseEffects(&shaman.Character, regenAura, improvedStormstrikeBuff)
 
@@ -211,8 +219,8 @@ func (shaman *Shaman) applyImprovedStormstrike() {
 		},
 	})
 
-	// The row hears melee attacks taken; the dodge or parry is the outcome, which no ProcTypeMask
-	// has a bit for. The generator reads the row's chance off effect 1, where the tooltip names $m2.
+	// The talent hears melee attacks taken; the dodge or parry is the outcome, which no ProcTypeMask
+	// has a bit for. The generator reads the talent's chance off effect 1, where the tooltip names $m2.
 	trigger := spelldata.ProcTrigger(&shaman.Character, rank,
 		func(_ *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 			if shaman.Stormstrike != nil {
@@ -229,7 +237,10 @@ func (shaman *Shaman) applyImprovedStormstrike() {
 
 var maelstromWeaponBuff = spellData.MaelstromWeaponTriggered.Highest()
 
-const maelstromWeaponPPM = 10.0
+// The talent's effect 2, the tooltip's $s2, is the rate per minute.
+func maelstromWeaponPPM(rank *spelldata.Spell) float64 {
+	return rank.EffectN(2).BaseValue()
+}
 
 func (shaman *Shaman) applyMaelstromWeapon() {
 	if shaman.Talents.MaelstromWeapon == 0 {
@@ -238,8 +249,6 @@ func (shaman *Shaman) applyMaelstromWeapon() {
 
 	rank := spellData.MaelstromWeapon.Rank(shaman.Talents.MaelstromWeapon)
 
-	// 408505 supplies the duration, the five stacks and the spells its two mods reach. The amount
-	// per stack is the talent's ranked effect 1, -4% a point; the buff row states rank 5's -20%.
 	perStack := rank.EffectN(1).Percent()
 	castTimeMod := shaman.AddDynamicMod(core.SpellModConfig{
 		Kind:       core.SpellMod_CastTime_Pct,
@@ -251,18 +260,37 @@ func (shaman *Shaman) applyMaelstromWeapon() {
 	})
 	consumes := maelstromWeaponBuff.EffectN(1).ClassFlags
 
+	// Maelstrom Ready! (408501) goes up as the stacks reach five and comes off with them or at the
+	// next Chain Lightning. Clearcasting kept in EV-0180. Maelstrom Ready!'s row, a dummy with one charge
+	// and no duration, is in the game files but not in the spell store, so the aura is built here. The
+	// Healing Wave and Lesser Healing Wave that also take it off are not in the sim.
+	readyAura := shaman.RegisterAura(core.Aura{
+		Label:    "Maelstrom Ready!",
+		ActionID: core.ActionID{SpellID: 408501},
+		Duration: core.NeverExpires,
+		OnCastComplete: func(aura *core.Aura, sim *core.Simulation, spell *core.Spell) {
+			if spell.Matches(SpellMaskChainLightning) {
+				aura.Deactivate(sim)
+			}
+		},
+	})
+
 	config := spelldata.AuraConfig(maelstromWeaponBuff)
 	config.OnGain = func(_ *core.Aura, _ *core.Simulation) {
 		castTimeMod.Activate()
 		costMod.Activate()
 	}
-	config.OnExpire = func(_ *core.Aura, _ *core.Simulation) {
+	config.OnExpire = func(_ *core.Aura, sim *core.Simulation) {
 		castTimeMod.Deactivate()
 		costMod.Deactivate()
+		readyAura.Deactivate(sim)
 	}
-	config.OnStacksChange = func(_ *core.Aura, _ *core.Simulation, _ int32, newStacks int32) {
+	config.OnStacksChange = func(aura *core.Aura, sim *core.Simulation, _ int32, newStacks int32) {
 		castTimeMod.UpdateFloatValue(perStack * float64(newStacks))
 		costMod.UpdateFloatValue(perStack * float64(newStacks))
+		if newStacks == aura.MaxStacks {
+			readyAura.Activate(sim)
+		}
 	}
 	config.OnCastComplete = func(aura *core.Aura, sim *core.Simulation, spell *core.Spell) {
 		if consumes.Reaches(spell) {
@@ -270,13 +298,11 @@ func (shaman *Shaman) applyMaelstromWeapon() {
 		}
 	}
 	maelstromAura := shaman.RegisterAura(config)
+	shaman.maelstromWeaponAura, shaman.maelstromReadyAura = maelstromAura, readyAura
 
-	// The tooltip's $s3 is the stack count, which the buff row's five also states. The row's chance
-	// column is the "no roll" 100 and it names no procs per minute, while the tooltip says "a
-	// chance". In game the chance per hit rises with the main hand's speed, so it is a rate per
-	// minute; a proc at five stacks refreshes the buff.
-	//
-	// TODO: 10 fits the 3.6 s weapon; a 2.4 s weapon measured about 6.6.
+	// The talent's chance column is the "no roll" 100; the tooltip prices the chance per hit on the main
+	// hand's speed, so the rate per minute is effect 2. Totem hit procs in EV-0009. A Windfury Weapon hit,
+	// whose spell differs only in its class flags, does proc it.
 	trigger := spelldata.ProcTrigger(&shaman.Character, rank,
 		func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 			maelstromAura.Activate(sim)
@@ -284,8 +310,11 @@ func (shaman *Shaman) applyMaelstromWeapon() {
 		},
 		func(_ *core.Character, trigger *core.ProcTrigger) {
 			trigger.ProcMask = core.ProcMaskMelee
+			trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
+				return spell.SpellID != windfuryTotemStrike.ID
+			}
 		},
-		spelldata.PPM(maelstromWeaponPPM))
+		spelldata.PPM(maelstromWeaponPPM(rank)))
 	trigger.Name = "Maelstrom Weapon - Trigger"
 
 	shaman.MakeProcTriggerAura(trigger)
@@ -298,8 +327,7 @@ func (shaman *Shaman) applyRageOfTheFarseer() {
 		return
 	}
 
-	// Effect 1 is the melee and ranged attack speed, which the parse does not read. Effect 2 is the
-	// model's size.
+	// Effect 1 is the melee and ranged attack speed, which the parse does not read.
 	rageAura := shaman.RegisterAura(spelldata.AuraConfig(rageOfTheFarseerRank)).
 		AttachMultiplyAttackSpeed(1 + rageOfTheFarseerRank.EffectN(1).Percent())
 

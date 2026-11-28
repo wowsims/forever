@@ -1,6 +1,5 @@
-// The gear-planner hash is Wowhead's own format. Nothing about it is readable, so the test that
-// means anything is a round trip: the *exporter* beside it carries an independent writer, and every
-// field the importer hands on has to come back out of the link the exporter built.
+// The gear-planner hash is Wowhead's own format, so the test is a round trip: every field the
+// importer hands on has to come back out of the link the exporter built.
 import { Class, ItemSlot, ItemSpec, Race } from '@generated/proto/common';
 import { WOWHEAD_DOMAIN } from '@sim/proto/wowhead';
 import { fakeHost } from '@testing/sim/fake_host';
@@ -67,7 +66,7 @@ const importLink = async (url: string): Promise<IndividualImport> => {
 	return imported[0];
 };
 
-const roundTrip = (exported: Exported) => importLink(exportLink(exported));
+const roundTrip = async (exported: Exported) => importLink(await exportLink(exported));
 
 describe('the Wowhead gear planner link', () => {
 	it('carries class and race in the path', async () => {
@@ -81,8 +80,8 @@ describe('the Wowhead gear planner link', () => {
 	});
 
 	it('round-trips the three-tree talent string', async () => {
-		const parsed = await roundTrip({ talents: '05002001-0550000502-05032' });
-		expect(parsed.talentsStr).toBe('05002001-0550000502-05032');
+		const parsed = await roundTrip({ talents: '05002001-055000025-05032' });
+		expect(parsed.talentsStr).toBe('05002001-055000025-05032');
 	});
 
 	// An empty talent string writes three separators and nothing else, and must not come back as '---'.
@@ -96,11 +95,10 @@ describe('the Wowhead gear planner link', () => {
 			talents: '05002001',
 			gear: { [ItemSlot.ItemSlotHead]: { id: 29011, enchantSpellId: 28909, randomSuffix: -5 } },
 		});
-		expect(parsed.equipmentSpec.items).toEqual([ItemSpec.create({ id: 29011, enchant: 28910, randomSuffix: -5 })]);
+		expect(parsed.equipmentSpec?.items).toEqual([ItemSpec.create({ id: 29011, enchant: 28910, randomSuffix: -5 })]);
 	});
 
-	// A Wowhead link can carry gem ids, three bytes each, after an item: they are skipped, and the
-	// item after them still parses.
+	// A Wowhead link can carry gem ids, three bytes each, after an item.
 	it('skips the gem ids an item carries', async () => {
 		const id3 = (id: number, high = 0) => [high | (id >> 16), (id >> 8) & 255, id & 255];
 		const enchantOffset = 128;
@@ -124,12 +122,12 @@ describe('the Wowhead gear planner link', () => {
 
 		const parsed = await importLink(`https://www.wowhead.com/${WOWHEAD_DOMAIN}/gear-planner/warrior/human/${hash}`);
 
-		expect(parsed.equipmentSpec.items).toEqual([ItemSpec.create({ id: 29011, enchant: 28910 }), ItemSpec.create({ id: 28773 })]);
+		expect(parsed.equipmentSpec?.items).toEqual([ItemSpec.create({ id: 29011, enchant: 28910 }), ItemSpec.create({ id: 28773 })]);
 	});
 
 	it('round-trips a bare item, leaving the optional fields off', async () => {
 		const parsed = await roundTrip({ talents: '05002001', gear: { [ItemSlot.ItemSlotMainHand]: { id: 28773 } } });
-		expect(parsed.equipmentSpec.items).toEqual([ItemSpec.create({ id: 28773 })]);
+		expect(parsed.equipmentSpec?.items).toEqual([ItemSpec.create({ id: 28773 })]);
 	});
 
 	// The ranged slot is slot id 18, and the last one the picker offers.
@@ -138,7 +136,7 @@ describe('the Wowhead gear planner link', () => {
 		const gear = Object.fromEntries(slots.map((slot, index) => [slot, { id: 28000 + index * 37 }]));
 		const parsed = await roundTrip({ talents: '05002001', gear });
 		expect(slots).toHaveLength(17);
-		expect(parsed.equipmentSpec.items.map(item => item.id)).toEqual(slots.map((_, index) => 28000 + index * 37));
+		expect(parsed.equipmentSpec?.items.map(item => item.id)).toEqual(slots.map((_, index) => 28000 + index * 37));
 	});
 
 	it('rejects a link that is not a gear planner link', async () => {

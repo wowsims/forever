@@ -6,13 +6,13 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
-// Converts the row's amount + Spirit of health into as much mana, 1:1, with Improved Life Tap raising
-// the mana alone.
-// Improved Life Tap's row is a dummy only this formula reads, so the talent is read here rather than parsed.
+// Converts the spell's amount + Spirit of health into as much mana, 1:1, with Improved Life Tap and Demonheart
+// Raiment's 5pc each raising the mana alone. Improved Life Tap's effect is a dummy only this formula reads,
+// so the talent is read here.
 func (warlock *Warlock) registerLifeTap() {
 	rankedSpell := spellData.LifeTap.ByID(11689)
 	baseAmount := rankedSpell.EffectN(1).Average()
-	improvedLifeTapMult := 1 + spellData.ImprovedLifeTap.FractionAt(warlock.Talents.ImprovedLifeTap)
+	improvedLifeTap := spellData.ImprovedLifeTap.FractionAt(warlock.Talents.ImprovedLifeTap)
 
 	manaMetrics := warlock.NewManaMetrics(core.ActionID{SpellID: rankedSpell.ID})
 
@@ -28,13 +28,14 @@ func (warlock *Warlock) registerLifeTap() {
 	config.ClassSpellMask = WarlockSpellLifeTap
 
 	// Pay the health and gain the mana, both base + Spirit read at the cast
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
+	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
 		amount := baseAmount + warlock.GetStat(stats.Spirit)
-		warlock.RemoveHealth(sim, amount)
-		warlock.AddMana(sim, amount*improvedLifeTapMult, manaMetrics)
+		warlock.SpendHealth(sim, amount, spell.HealthMetrics(&warlock.Unit))
+		mana := amount * (1 + improvedLifeTap + warlock.lifeTapManaBonus)
+		warlock.AddMana(sim, mana, manaMetrics)
 
 		if pet := warlock.ActivePet; pet != nil && petManaMetrics[pet] != nil && pet.IsEnabled() {
-			pet.AddMana(sim, amount*improvedLifeTapMult*warlock.lifeTapPetShare, petManaMetrics[pet])
+			pet.AddMana(sim, mana*warlock.lifeTapPetShare, petManaMetrics[pet])
 		}
 	}
 

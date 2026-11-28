@@ -18,10 +18,10 @@ func init() {
 }
 
 const (
-	notchedShortsword  = 727  // a one-hand sword
-	smallHandBlade     = 816  // a one-hand dagger
-	aegisOfStormwind   = 1203 // a shield
-	elementalSharpener = 18262
+	northernShortsword  = 2078 // a one-hand sword
+	warKnife            = 4571 // a one-hand dagger
+	fireHardenedBuckler = 1276 // a shield
+	elementalSharpener  = 18262
 )
 
 func weaponSlots(mainHand, offHand int32) []*proto.ItemSpec {
@@ -52,7 +52,7 @@ func stonedRaid(consumes *proto.ConsumesSpec, swapped []*proto.ItemSpec) *proto.
 		Name: "Consumer", Class: proto.Class_ClassWarrior, Race: proto.Race_RaceOrc,
 		Spec: &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{Options: &proto.DpsWarrior_Options{
 			ClassOptions: &proto.WarriorOptions{DefaultStance: proto.WarriorStance_WarriorStanceBerserker}}}},
-		Equipment:   &proto.EquipmentSpec{Items: weaponSlots(notchedShortsword, smallHandBlade)},
+		Equipment:   &proto.EquipmentSpec{Items: weaponSlots(northernShortsword, warKnife)},
 		Consumables: consumes,
 		Buffs:       &proto.IndividualBuffs{},
 		Rotation:    &proto.APLRotation{},
@@ -75,9 +75,8 @@ func stoneCrit(t *testing.T) float64 {
 	return crit
 }
 
-// Elemental Sharpening Stone 18262's 22755 states A_MOD_WEAPON_CRIT_PERCENT on the melee weapon
-// subclasses its mask names, and each weapon carries its own copy: the crit reaches the attacks made
-// with the hand the stone is on, and no other attack.
+// Each weapon carries its own copy of Elemental Sharpening Stone 18262's 22755, and its crit reaches the
+// attacks made with the hand the stone is on, and no other attack.
 func TestElementalSharpeningStoneCritReachesItsOwnHand(t *testing.T) {
 	_, bare := stonedWarrior(t, &proto.ConsumesSpec{}, nil)
 	crit := stoneCrit(t)
@@ -106,8 +105,7 @@ func TestElementalSharpeningStoneCritReachesItsOwnHand(t *testing.T) {
 	}
 }
 
-// The stone's crit on the main hand shows on the character sheet as a consumable: the consumes
-// column gains it over the buffs column, and the gear column is a bare warrior's.
+// The stone's crit on the main hand shows on the character sheet as a consumable.
 func TestElementalSharpeningStoneCritShowsAsAConsumableOnTheSheet(t *testing.T) {
 	sheet := func(consumes *proto.ConsumesSpec) *proto.PlayerStats {
 		request := &proto.ComputeStatsRequest{Raid: stonedRaid(consumes, nil), Encounter: stonedEncounter}
@@ -148,9 +146,9 @@ func TestElementalSharpeningStoneTurnsOffWhenTheStonedWeaponSwapsAway(t *testing
 		name    string
 		swapped []*proto.ItemSpec
 	}{
-		{"swapped to a shield", weaponSlots(aegisOfStormwind, smallHandBlade)},
-		{"swapped to an empty hand", weaponSlots(0, smallHandBlade)},
-		{"swapped to a bare sword the stone fits", weaponSlots(notchedShortsword, smallHandBlade)},
+		{"swapped to a shield", weaponSlots(fireHardenedBuckler, warKnife)},
+		{"swapped to an empty hand", weaponSlots(0, warKnife)},
+		{"swapped to a bare sword the stone fits", weaponSlots(northernShortsword, warKnife)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			sim, character := stonedWarrior(t, &proto.ConsumesSpec{MhImbueId: elementalSharpener}, tc.swapped)
@@ -171,7 +169,7 @@ func TestElementalSharpeningStoneTurnsOffWhenTheStonedWeaponSwapsAway(t *testing
 // A stone the spec names for the item swap set's main hand reaches the main-hand attacks while that
 // weapon is worn, and no attack of the main set's.
 func TestElementalSharpeningStoneOnTheSwapWeaponTurnsOnWhenSwappedIn(t *testing.T) {
-	sim, character := stonedWarrior(t, &proto.ConsumesSpec{SwapMhImbueId: elementalSharpener}, weaponSlots(notchedShortsword, smallHandBlade))
+	sim, character := stonedWarrior(t, &proto.ConsumesSpec{SwapMhImbueId: elementalSharpener}, weaponSlots(northernShortsword, warKnife))
 	mhAuto, ohAuto := character.AutoAttacks.MHAuto(), character.AutoAttacks.OHAuto()
 	if mhAuto.BonusCritPercent != 0 || ohAuto.BonusCritPercent != 0 {
 		t.Fatalf("the main set's autos gain %v%% and %v%% crit, want none", mhAuto.BonusCritPercent, ohAuto.BonusCritPercent)
@@ -191,10 +189,9 @@ func TestElementalSharpeningStoneOnTheSwapWeaponTurnsOnWhenSwappedIn(t *testing.
 
 // Scroll of Imbue Baleflame 277487 puts enchant 8706 on a staff, which states the fire spell
 // penetration stat 119, and Scroll of Imbue Balefrost 277496 puts 8714 on it, which states the frost
-// one, 121. Each pierces its own school's resistance and neither adds SpellPiercing, which would
-// reach every school.
+// one, 121. Neither adds SpellPiercing, which would reach every school.
 func TestBaleImbuesPierceOneSchool(t *testing.T) {
-	const staff = 873
+	const staff = 1613
 	pierces := func(amount float64, want bool) bool {
 		if want {
 			return amount > 0
@@ -223,17 +220,16 @@ func TestBaleImbuesPierceOneSchool(t *testing.T) {
 	}
 }
 
-// Scroll of Imbue Spark 277489 takes a one-hand sword and Scroll of Imbue Manablade 277498 a dagger.
-// Spark's listener, which moves a spell category's cooldown, registers on any wearer; Manablade's,
-// which restores mana, only on a wearer with a mana bar, which a warrior lacks.
+// Scroll of Imbue Spark 277489's listener registers on any wearer; Scroll of Imbue Manablade 277498's
+// only on a wearer with a mana bar, which a warrior lacks.
 func TestProcImbuesRegisterTheirListeners(t *testing.T) {
 	for _, c := range []struct {
 		imbue, weapon int32
 		name          string
 		listens       bool
 	}{
-		{277489, notchedShortsword, "Scroll of Imbue Spark", true},
-		{277498, smallHandBlade, "Scroll of Imbue Manablade", false},
+		{277489, northernShortsword, "Scroll of Imbue Spark", true},
+		{277498, warKnife, "Scroll of Imbue Manablade", false},
 	} {
 		_, character := warriorWithConsumes(t, &proto.ConsumesSpec{MhWeaponImbueId: c.imbue}, c.weapon, 0, proto.MobType_MobTypeUnknown)
 

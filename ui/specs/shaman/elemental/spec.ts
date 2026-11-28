@@ -1,10 +1,12 @@
 import * as OtherInputs from '@features/settings/model/other_inputs';
 import { APLRotation } from '@generated/proto/apl';
 import { ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
+import i18n from '@i18n/config';
 import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
 import { Stats, UnitStat } from '@sim/proto/stats';
 import { defineSpec } from '@sim/spec_config';
+import { subscribePlayerField } from '@sim/state/subscriptions';
 
 import * as ShamanInputs from '../shared/inputs';
 import * as Presets from './presets';
@@ -16,7 +18,12 @@ export default defineSpec<Spec.SpecElementalShaman>({
 	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Shaman),
 	// List any known bugs / issues here and they'll be shown on the site.
 	knownIssues: [],
-	warnings: [],
+	warnings: [
+		simUI => ({
+			updateOn: subscribePlayerField(simUI.player, 'talentsString'),
+			getContent: () => (simUI.player.getTalents().stormstrike ? i18n.t('sidebar.warnings.elemental_stormstrike') : ''),
+		}),
+	],
 
 	// All stats for which EP should be calculated.
 	epStats: [
@@ -49,25 +56,12 @@ export default defineSpec<Spec.SpecElementalShaman>({
 		[PseudoStat.PseudoStatSpellCritPercent, PseudoStat.PseudoStatSpellHastePercent, PseudoStat.PseudoStatSpellHitPercent],
 	),
 	defaults: {
-		// Default equipped gear.
-		gear: Presets.DefaultGear.gear,
+		...Presets.Defaults,
 		// Default EP weights for sorting gear in the gear picker.
 		epWeights: Presets.DefaultEpWeights.epWeights,
 		statCaps: (() => {
 			return new Stats().withPseudoStat(PseudoStat.PseudoStatSchoolHitPercentNature, 17);
 		})(),
-		// Default consumes settings.
-		consumables: Presets.DefaultConsumables,
-		// Default talents.
-		talents: Presets.StandardTalents.data,
-		// Default spec-specific settings.
-		specOptions: Presets.DefaultOptions,
-		other: Presets.OtherDefaults,
-		// Default raid/party buffs settings.
-		raidBuffs: Presets.DefaultRaidBuffs,
-		partyBuffs: Presets.DefaultPartyBuffs,
-		individualBuffs: Presets.DefaultIndividualBuffs,
-		debuffs: Presets.DefaultDebuffs,
 	},
 	// IconInputs to include in the 'Player' section on the settings tab.
 	playerIconInputs: [],
@@ -87,13 +81,13 @@ export default defineSpec<Spec.SpecElementalShaman>({
 	presets: {
 		epWeights: [Presets.DefaultEpWeights],
 		// Preset talents that the user can quickly select.
-		talents: [Presets.StandardTalents],
+		talents: [Presets.StandardTalents, Presets.ManaTideTalents],
 		// Preset rotations that the user can quickly select.
 		rotations: [Presets.ROTATION_PRESET_DEFAULT],
 		// Preset gear configurations that the user can quickly select.
-		gear: [Presets.DefaultGear],
+		gear: [Presets.DefaultGear, Presets.BudgetGear],
 		// Preset builds that the user can quickly select.
-		builds: [Presets.TestingBuild],
+		builds: [Presets.DefaultBuild],
 	},
 
 	autoRotation: (_player: Player<Spec.SpecElementalShaman>): APLRotation => {

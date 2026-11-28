@@ -21,16 +21,16 @@ var judgementOfLightHealIDs = map[int32]int32{1: 20267, 2: 20341, 3: 20342, 4: 2
 // spell's duration. Only one Judgement per Paladin can be active at any one time.
 func (paladin *Paladin) registerSealOfLight(_ int32, rank *spelldata.Spell) {
 	judgementID := int32(rank.EffectN(2).BaseValue())
-	healRank := spellData.SealOfLightTriggered.ByID(judgementOfLightHealIDs[rank.RankNumber()])
+	healID := judgementOfLightHealIDs[rank.RankNumber()]
 	judgementAuras := paladin.newJudgementAuras(func(target *core.Unit) *core.Aura {
 		return buffs.NewSpellDataJudgementOfLightAuraRank(target, &paladin.Unit, buffs.JudgementRank{
 			SpellID: judgementID,
 			Rank:    rank.RankNumber(),
-			Value:   healRank.HealEffect().Average(),
+			HealID:  healID,
 		})
 	})
 
-	// Melee in SpellCategories and Always Hit: the debuff lands without a roll.
+	// Ranged in SpellCategories and Always Hit: the debuff lands without a roll.
 	judgementConfig := spelldata.SpellConfig(&paladin.Unit, spelldata.MustFind(judgementID), spelldata.Melee(core.ProcMaskEmpty), spelldata.RemoveFlags(core.SpellFlagAPL))
 	judgementConfig.ClassSpellMask = SpellMaskJudgementOfLight
 	judgementConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
@@ -50,7 +50,7 @@ func (paladin *Paladin) registerSealOfLight(_ int32, rank *spelldata.Spell) {
 	}
 	procSpell := paladin.RegisterSpell(procConfig)
 
-	// The row hears melee swings and abilities; its rate is an override.
+	// The spell hears melee swings and abilities; its rate is an override.
 	trigger := spelldata.ProcTrigger(&paladin.Character, rank, func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 		procSpell.Cast(sim, &paladin.Unit)
 	})
@@ -64,5 +64,12 @@ func (paladin *Paladin) registerSealOfLight(_ int32, rank *spelldata.Spell) {
 		classMask: SpellMaskSealOfLight,
 		aura:      aura,
 		judgement: judgement,
+		echoID:    echoOfLightID,
+		// A stored copy rolls the seal's own rate for a main-hand swing.
+		echo: func(sim *core.Simulation, _ *core.Unit) {
+			if trigger.DPM.Proc(sim, core.ProcMaskMeleeMHAuto, "Seal of Light") {
+				procSpell.Cast(sim, &paladin.Unit)
+			}
+		},
 	})
 }

@@ -7,11 +7,10 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 )
 
-// A cast corresponds to any action which causes the in-game castbar to be
-// shown, and activates the GCD. Note that a cast can also be instant, i.e.
+// A cast corresponds to any action which activates the GCD. Note that a cast can also be instant, i.e.
 // the effects are applied immediately even though the GCD is still activated.
 
-// Callback for when a cast is finished, i.e. when the in-game castbar reaches full.
+// Callback for when a cast is finished.
 type OnCastComplete func(aura *Aura, sim *Simulation, spell *Spell)
 
 type Hardcast struct {
@@ -25,6 +24,8 @@ type Hardcast struct {
 	Pushback    bool
 	ResetsSwing bool // The melee swing waits out the cast, then starts a full swing when it completes.
 	CastTime    time.Duration
+	start       time.Duration // When the cast began; a hit before then does not push it back.
+	spell       *Spell        // The spell being cast, whose cooldowns start when it lands.
 }
 
 // A hit pushes a cast back by SpellPushbackDuration, but never leaves more than the full cast time to
@@ -38,13 +39,17 @@ func (hc *Hardcast) pushBack(currentTime time.Duration) time.Duration {
 	return pushback
 }
 
+func (hc *Hardcast) timeLeft(currentTime time.Duration) time.Duration {
+	return max(0, hc.Expires-currentTime)
+}
+
 // Input for constructing the CastSpell function for a spell.
 type CastConfig struct {
 	// Default cast values with all static effects applied.
 	DefaultCast Cast
 
 	// Dynamic modifications for each cast.
-	ModifyCast func(*Simulation, *Spell, *Cast)
+	ModifyCast func(*Simulation, *Spell, *Cast, *Unit)
 
 	// Ignores haste when calculating the GCD and cast time for this cast.
 	// Automatically set if GCD and cast times are all 0, e.g. for empty casts.
@@ -98,12 +103,10 @@ type CastFunc func(*Simulation, *Unit)
 type CastSuccessFunc func(*Simulation, *Unit) bool
 
 func (spell *Spell) castFailureHelper(sim *Simulation, message string, vals ...any) bool {
-	formatString := spell.ActionID.String() + " failed to cast: " + message
-
 	if sim.CurrentTime < 0 && spell.Unit.Rotation != nil {
-		spell.Unit.Rotation.ValidationMessage(proto.LogLevel_Warning, formatString, vals)
+		spell.Unit.Rotation.ValidationMessage(proto.LogLevel_Warning, spell.ActionID.String()+" failed to cast: "+message, vals)
 	} else if sim.Log != nil && !spell.Flags.Matches(SpellFlagNoLogs) {
-		spell.Unit.Log(sim, fmt.Sprintf(formatString, vals...))
+		spell.Unit.Log(sim, fmt.Sprintf(spell.ActionID.String()+" failed to cast: "+message, vals...))
 	}
 
 	return false
@@ -114,7 +117,7 @@ func (spell *Spell) makeCastFunc(config CastConfig) CastSuccessFunc {
 		spell.CurCast = spell.DefaultCast
 
 		if config.ModifyCast != nil {
-			config.ModifyCast(sim, spell, &spell.CurCast)
+			config.ModifyCast(sim, spell, &spell.CurCast, target)
 			if spell.CurCast.Cost != spell.DefaultCast.Cost {
 				// Costs need to be modified using the unit and spell multipliers, so that
 				// their affects are also visible in the spell.CanCast() function, which
@@ -177,7 +180,8 @@ func (spell *Spell) makeCastFunc(config CastConfig) CastSuccessFunc {
 			return spell.castFailureHelper(sim, "GCD on cooldown for %s, curTime = %s", spell.Unit.GCD.TimeToReady(sim), sim.CurrentTime)
 		}
 
-		if hc := spell.Unit.Hardcast; hc.Expires > sim.CurrentTime {
+		if spell.Unit.hardcastRuns(sim) {
+			hc := &spell.Unit.Hardcast
 			return spell.castFailureHelper(sim, "casting/channeling %v for %s, curTime = %s", hc.ActionID, hc.Expires-sim.CurrentTime, sim.CurrentTime)
 		}
 
@@ -194,6 +198,10 @@ func (spell *Spell) makeCastFunc(config CastConfig) CastSuccessFunc {
 			if _, ok := spell.Cost.ResourceCostImpl.(*ManaCost); ok {
 				manaCost = spell.CurCast.Cost
 			}
+		}
+
+		if spell.Flags.Matches(SpellFlagDropsQueuedSwing) {
+			spell.Unit.AutoAttacks.CancelQueuedSwing(sim)
 		}
 
 		if unshift {
@@ -214,8 +222,8 @@ func (spell *Spell) makeCastFunc(config CastConfig) CastSuccessFunc {
 		// Hardcasts
 		if spell.CurCast.CastTime > 0 {
 			if sim.Log != nil && !spell.Flags.Matches(SpellFlagNoLogs) {
-				spell.Unit.Log(sim, "Casting %s (Cost = %0.03f, Cast Time = %s, GCD = %s, Effective Time = %s)",
-					spell.ActionID, max(0, spell.CurCast.Cost), spell.CurCast.CastTime, max(0, spell.CurCast.GCDTime()), spell.CurCast.EffectiveTime())
+				spell.Unit.Log(sim, "Casting %s (Cost = %0.03f, Cast Time = %s, GCD = %s, Effective Time = %s)%s",
+					spell.ActionID, max(0, spell.CurCast.Cost), spell.CurCast.CastTime, max(0, spell.CurCast.GCDTime()), spell.CurCast.EffectiveTime(), spell.aplEntrySuffix())
 			}
 
 			spell.Unit.Hardcast = Hardcast{
@@ -270,15 +278,18 @@ func (spell *Spell) makeCastFunc(config CastConfig) CastSuccessFunc {
 				Pushback:    spell.Flags.Matches(SpellFlagPushback),
 				ResetsSwing: !isChanneled && !spell.Flags.Matches(SpellFlagKeepsSwingTimer),
 				CastTime:    spell.CurCast.CastTime,
+				start:       sim.CurrentTime,
+				spell:       spell,
 			}
 
 			spell.Unit.newHardcastAction(sim)
 			return true
 		}
 
+		// An instant cast leaves the swing timer running (EV-0037).
 		if sim.Log != nil && !spell.Flags.Matches(SpellFlagNoLogs) {
-			spell.Unit.Log(sim, "Casting %s (Cost = %0.03f, Cast Time = %s, GCD = %s, Effective Time = %s)",
-				spell.ActionID, max(0, spell.CurCast.Cost), spell.CurCast.CastTime, max(0, spell.CurCast.GCDTime()), spell.CurCast.EffectiveTime())
+			spell.Unit.Log(sim, "Casting %s (Cost = %0.03f, Cast Time = %s, GCD = %s, Effective Time = %s)%s",
+				spell.ActionID, max(0, spell.CurCast.Cost), spell.CurCast.CastTime, max(0, spell.CurCast.GCDTime()), spell.CurCast.EffectiveTime(), spell.aplEntrySuffix())
 			spell.Unit.Log(sim, "Completed cast %s", spell.ActionID)
 		}
 
@@ -375,8 +386,8 @@ func (spell *Spell) makeCastFuncSimple() CastSuccessFunc {
 		if sim.Log != nil && !spell.Flags.Matches(SpellFlagNoLogs) {
 			// The ranged auto's windup already logged its cast start.
 			if spell != spell.Unit.AutoAttacks.ranged.spell {
-				spell.Unit.Log(sim, "Casting %s (Cost = %0.03f, Cast Time = %s, GCD = %s, Effective Time = %s)",
-					spell.ActionID, 0.0, "0s", "0s", "0s")
+				spell.Unit.Log(sim, "Casting %s (Cost = %0.03f, Cast Time = %s, GCD = %s, Effective Time = %s)%s",
+					spell.ActionID, 0.0, "0s", "0s", "0s", spell.aplEntrySuffix())
 			}
 			spell.Unit.Log(sim, "Completed cast %s", spell.ActionID)
 		}
@@ -408,8 +419,8 @@ func (spell *Spell) makeCastFuncAutosOrProcs() CastSuccessFunc {
 		if sim.Log != nil && !spell.Flags.Matches(SpellFlagNoLogs) {
 			// The ranged auto's windup already logged its cast start.
 			if spell != spell.Unit.AutoAttacks.ranged.spell {
-				spell.Unit.Log(sim, "Casting %s (Cost = %0.03f, Cast Time = %s, GCD = %s, Effective Time = %s)",
-					spell.ActionID, 0.0, "0s", "0s", "0s")
+				spell.Unit.Log(sim, "Casting %s (Cost = %0.03f, Cast Time = %s, GCD = %s, Effective Time = %s)%s",
+					spell.ActionID, 0.0, "0s", "0s", "0s", spell.aplEntrySuffix())
 			}
 			spell.Unit.Log(sim, "Completed cast %s", spell.ActionID)
 		}
@@ -425,12 +436,10 @@ func (spell *Spell) makeCastFuncAutosOrProcs() CastSuccessFunc {
 }
 
 // Procs a spell, circumventing all checks, cooldowns, gcd's and so on
-// Simply logging the cast and applying the effect
-// Can be used for spells that proc off other spells and are the same spell id
 func (spell *Spell) Proc(sim *Simulation, target *Unit) {
 	if sim.Log != nil && !spell.Flags.Matches(SpellFlagNoLogs) {
-		spell.Unit.Log(sim, "Casting %s (Cost = %0.03f, Cast Time = %s, GCD = %s, Effective Time = %s)",
-			spell.ActionID, 0.0, "0s", "0s", "0s")
+		spell.Unit.Log(sim, "Casting %s (Cost = %0.03f, Cast Time = %s, GCD = %s, Effective Time = %s)%s",
+			spell.ActionID, 0.0, "0s", "0s", "0s", spell.aplEntrySuffix())
 		spell.Unit.Log(sim, "Completed cast %s", spell.ActionID)
 	}
 

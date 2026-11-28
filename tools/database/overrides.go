@@ -2,6 +2,7 @@ package database
 
 import (
 	"regexp"
+	"slices"
 
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
@@ -51,34 +52,37 @@ var IgnoreSpellEffectBySpellEffectType = map[dbc.SpellEffectType][]int{
 // Spells that are flavour rather than mechanics, keyed by spell ID so that reporting them as
 // missing effects can be suppressed without hiding anything real.
 //
-// Keyed per spell on purpose. The obvious shortcut - treat an effect made only of A_DUMMY auras
-// as noise, which is what MoP does - does not hold in TBC, where A_DUMMY is how a whole class of
-// real item effects is encoded: every relic, idol, libram and totem bonus, plus Zandalarian Hero
-// Medallion, Thick Obsidian Breastplate and Ashtongue Talisman of Zeal. That rule removed 48
-// entries here and only a handful of them were noise.
+// Keyed per spell on purpose. The shortcut, treating an effect made only of A_DUMMY auras as noise,
+// does not hold: A_DUMMY is how a whole class of real item effects is encoded, every relic, idol,
+// libram and totem bonus.
 var IgnoreMissingEffectBySpellID = map[int]string{
-	16372: "Seal of Ascension - no tooltip and no mechanic",
+	16372:   "Seal of Ascension - no tooltip and no mechanic",
+	1298517: "Book of the Dead - a dummy aura with no tooltip; whatever it does in game, the skeleton's measured numbers hold it (EV-0217)",
+	1318846: "Eye of the Beast - no tooltip and no mechanic; the item's crit and its on-use are its other two effects",
 }
 
 // Absorbs a server script restricts to spells the game files do not list, keyed by spell ID with the
-// reason the generated file gives. 1287808, Onyxia Blood Talisman's, states 10000000000 beside the
-// A_DUMMY that names the Dragon Breath spells.
-var UnsupportedAbsorbBySpellID = map[int32]string{
-	1287808: "the absorb of 10000000000 beside an A_DUMMY absorbs only the spells a script names, which the game files do not list",
-}
+// reason the generated file gives.
+var UnsupportedAbsorbBySpellID = map[int32]string{}
 
-// Items below MIN_EFFECT_ILVL whose effects are generated anyway, keyed by item ID with the reason a
-// level 60 character still uses them.
+// Items below core.MinEffectItemLevel whose effects are generated anyway, keyed by item ID with the reason
+// players still wear them.
 var EffectFloorExemptions = map[int32]string{
-	9449: "Manual Crowd Pummeler: a level 60 melee swaps it in for its on-use attack speed",
+	899:    "Venom Web Fang: melee players wear it for the Poison proc (EV-0183)",
+	3336:   "Flesh Piercer: melee players wear it for the Rend proc (EV-0183)",
+	3822:   "Runic Darkblade: melee players wear it for the Shadow Bolt proc (EV-0183)",
+	4449:   "Naraxis' Fang: melee players wear it for the Poison proc (EV-0183)",
+	5752:   "Wyvern Tailspike: melee players wear it for the Poison proc (EV-0153)",
+	7284:   "Red Whelp Gloves: melee players wear them for the Firebolt proc (EV-0177)",
+	9449:   "Manual Crowd Pummeler: a level 60 melee swaps it in for its on-use attack speed",
+	282703: "Needletooth's Needletooth: melee players wear it for the Puncture proc (EV-0183)",
 }
 
 var OtherItemIdsToFetch = []string{}
 var ConsumableOverrides = []*proto.Consumable{}
 
-// Each Atiesh comes from its own class's quest, and nothing in the game files ties a staff to a class:
-// AllowableClass is -1 on all four, and no spell creates them. The class follows the party aura each
-// one carries.
+// Each Atiesh comes from its own class's quest, and nothing in the game files ties a staff to a class.
+// The class follows the party aura each one carries.
 var ItemOverrides = []*proto.UIItem{
 	{
 		Id:             22589, // Atiesh, Greatstaff of the Guardian: party spell crit
@@ -99,8 +103,8 @@ var ItemOverrides = []*proto.UIItem{
 }
 
 // Each Naxxramas tier 3 armor piece comes from its own class's quest, and the game files open every
-// one to every class: AllowableClass is 32767, or 1535 on Dreadnaught's and most of Bonescythe's. Only
-// the set's ring names the class, so each piece of the set takes it. Keyed by item set id.
+// one to every class. Only the set's ring names the class, so each piece of the set takes it. Keyed by
+// item set id.
 var ItemSetClasses = map[int32]proto.Class{
 	521: proto.Class_ClassDruid,   // Dreamwalker Raiment
 	523: proto.Class_ClassWarrior, // Dreadnaught's Battlegear
@@ -113,6 +117,12 @@ var ItemSetClasses = map[int32]proto.Class{
 	530: proto.Class_ClassHunter,  // Cryptstalker Armor
 }
 
+// NPCs QuestieDB lists as vendors that sell nothing in game, keyed by NPC id.
+var NotVendorNpcs = map[int32]string{
+	230565: "Ironforge Guard",
+	230566: "Kor'kron Elite",
+}
+
 // Every item of a set in ItemSetClasses gets that class as its whole allowlist. It replaces the list
 // rather than merging, so the ring, which already names the class, does not name it twice.
 func ApplyItemSetClasses(db *WowDatabase) {
@@ -123,15 +133,89 @@ func ApplyItemSetClasses(db *WowDatabase) {
 	}
 }
 
+// Where two sets with items share a name, a piece of the lower set id ships only when the higher set has no piece of
+// its type, and then joins the higher set and takes the classes its pieces allow; an ItemAllowList item stays. The
+// Classic pieces allow every class, while their quests and the reissued pieces name one.
+// Reissued set pieces in EV-0144.
+func DropLowerSameNameSets(db *WowDatabase) {
+	highest := map[string]int32{}
+	for _, item := range db.Items {
+		if item.SetId > highest[item.SetName] {
+			highest[item.SetName] = item.SetId
+		}
+	}
+	type setPiece struct {
+		set      string
+		itemType proto.ItemType
+	}
+	reissued := map[setPiece]bool{}
+	classes := map[string][]proto.Class{}
+	for _, item := range db.Items {
+		if item.SetId > 0 && item.SetId == highest[item.SetName] {
+			reissued[setPiece{item.SetName, item.Type}] = true
+			for _, class := range item.ClassAllowlist {
+				if !slices.Contains(classes[item.SetName], class) {
+					classes[item.SetName] = append(classes[item.SetName], class)
+				}
+			}
+		}
+	}
+	for id, item := range db.Items {
+		if _, ok := ItemAllowList[id]; ok {
+			continue
+		}
+		if item.SetId > 0 && item.SetId < highest[item.SetName] {
+			if reissued[setPiece{item.SetName, item.Type}] {
+				delete(db.Items, id)
+			} else {
+				item.SetId = highest[item.SetName]
+				if len(item.ClassAllowlist) == 0 {
+					item.ClassAllowlist = slices.Sorted(slices.Values(classes[item.SetName]))
+				}
+			}
+		}
+	}
+}
+
+// Where a set ships a piece its ItemSet row does not list, a piece the row does list for that slot is dropped.
+// Reissued set pieces in EV-0144.
+func DropListedSetPiecesBesideUnlistedOnes(db *WowDatabase, listed map[int32]bool) {
+	type setPiece struct {
+		set      int32
+		itemType proto.ItemType
+	}
+	unlisted := map[setPiece]bool{}
+	for id, item := range db.Items {
+		if item.SetId > 0 && !listed[id] {
+			unlisted[setPiece{item.SetId, item.Type}] = true
+		}
+	}
+	for id, item := range db.Items {
+		if _, ok := ItemAllowList[id]; ok {
+			continue
+		}
+		if item.SetId > 0 && listed[id] && unlisted[setPiece{item.SetId, item.Type}] {
+			delete(db.Items, id)
+		}
+	}
+}
+
 // Keep these sorted by item ID.
 var ItemAllowList = map[int32]struct{}{
-	1168:  {}, // Skullflame Shield
-	2140:  {},
-	2505:  {},
-	8345:  {}, // Wolfshead Helm
-	11815: {}, // Hand of Justice
-	18168: {}, // Force Reactive Disk
-	19337: {}, // The Black Book
+	899:    {}, // Venom Web Fang
+	1168:   {}, // Skullflame Shield
+	2140:   {},
+	2505:   {},
+	3336:   {}, // Flesh Piercer
+	3822:   {}, // Runic Darkblade
+	4449:   {}, // Naraxis' Fang
+	5752:   {}, // Wyvern Tailspike
+	7284:   {}, // Red Whelp Gloves
+	8345:   {}, // Wolfshead Helm
+	11815:  {}, // Hand of Justice
+	18168:  {}, // Force Reactive Disk
+	19337:  {}, // The Black Book
+	282703: {}, // Needletooth's Needletooth
 }
 
 // Keep these sorted by item ID.
@@ -147,7 +231,7 @@ var ItemDenyList = map[int32]struct{}{
 	22736: {},
 	23363: {}, // Titanic Breastplate
 	24265: {},
-	// Season of Discovery items the game files still carry. Forever gives what it keeps a new id.
+	// Season of Discovery items the game files still carry. Forever gives most of what it keeps a new id; SoD ids whose rows Forever re-budgeted itself are not listed.
 	202256: {}, // Privateer's Ornate Pistol
 	205218: {}, // Libram of Discovery
 	205420: {}, // Libram of Judgement
@@ -164,7 +248,6 @@ var ItemDenyList = map[int32]struct{}{
 	206390: {}, // Ichthyan Icon
 	206391: {}, // Syzygic Icon
 	206954: {}, // Idol of Ursine Rage
-	208222: {}, // Old Guard Retaliator
 	208414: {}, // Lunar Idol
 	208689: {}, // Ferocious Idol
 	208849: {}, // Libram of Blessings
@@ -176,7 +259,6 @@ var ItemDenyList = map[int32]struct{}{
 	211500: {}, // Resilient Cloth Headband
 	211856: {}, // Resilient Mail Coif
 	211857: {}, // Resilient Leather Mask
-	211940: {}, // Ecks'av's Tribal Guardian
 	211941: {}, // Windwalker's Yari
 	212580: {}, // Lorekeeper's Staff
 	212581: {}, // Outrunner's Bow
@@ -186,7 +268,6 @@ var ItemDenyList = map[int32]struct{}{
 	212585: {}, // Outrider's Bow
 	212586: {}, // Legionnaire's Sword
 	212587: {}, // Scout's Blade
-	213105: {}, // Shawarmageddon
 	213391: {}, // UNUSED Electrified Mithril Gauntlets
 	213513: {}, // Libram of Deliverance
 	213594: {}, // Idol of the Heckler
@@ -198,9 +279,7 @@ var ItemDenyList = map[int32]struct{}{
 	217273: {}, // Golden Scale Gauntlets
 	217287: {}, // Greater Mystic Wand
 	217314: {}, // Moonsight Rifle
-	217315: {}, // Precision Bow
 	219345: {}, // Infernal Lasso
-	220606: {}, // Idol of the Dream
 	220794: {}, // Knight's Plate Hauberk
 	220795: {}, // Knight-Lieutenant's Plate Pauldrons
 	220796: {}, // Blood Guard's Plate Pauldrons
@@ -316,8 +395,6 @@ var ItemDenyList = map[int32]struct{}{
 	220908: {}, // First Sergeant's Dreadweave Gloves
 	220909: {}, // First Sergeant's Dreadweave Boots
 	220915: {}, // Idol of the Raging Shambler
-	221344: {}, // Personal Spellbook
-	221518: {}, // Whisper
 	223073: {}, // Knight-Lieutenant's Mail Epaulets
 	223074: {}, // Knight's Mail Legplates
 	223075: {}, // Knight-Lieutenant's Mail Helmet
@@ -325,150 +402,6 @@ var ItemDenyList = map[int32]struct{}{
 	223077: {}, // Sergeant Major's Mail Sabatons
 	223078: {}, // Knight's Mail Armor
 	225838: {}, // Voltaic Icon
-	226772: {}, // Feralheart Sash
-	226773: {}, // Feralheart Cowl
-	226774: {}, // Feralheart Galoshes
-	226775: {}, // Feralheart Wraps
-	226776: {}, // Feralheart Vest
-	226777: {}, // Feralheart Hands
-	226778: {}, // Feralheart Spaulders
-	226779: {}, // Feralheart Kilt
-	226780: {}, // Feralheart Cord
-	226781: {}, // Feralheart Sandals
-	226782: {}, // Feralheart Bindings
-	226783: {}, // Feralheart Embrace
-	226784: {}, // Feralheart Gauntlets
-	226785: {}, // Feralheart Mantle
-	226786: {}, // Feralheart Headdress
-	226787: {}, // Feralheart Pants
-	226788: {}, // Feralheart Bands
-	226789: {}, // Feralheart Girdle
-	226790: {}, // Feralheart Epaulets
-	226791: {}, // Feralheart Trousers
-	226792: {}, // Feralheart Cap
-	226793: {}, // Feralheart Fists
-	226794: {}, // Feralheart Walkers
-	226795: {}, // Feralheart Tunic
-	226796: {}, // Feralheart Wristguards
-	226797: {}, // Feralheart Waistguard
-	226798: {}, // Feralheart Pauldrons
-	226799: {}, // Feralheart Legguards
-	226801: {}, // Feralheart Faceguard
-	226802: {}, // Feralheart Grips
-	226803: {}, // Feralheart Treads
-	226804: {}, // Feralheart Armor
-	226825: {}, // Darkmantle Tunic
-	226826: {}, // Darkmantle Spaulders
-	226827: {}, // Darkmantle Pants
-	226828: {}, // Darkmantle Grips
-	226829: {}, // Darkmantle Cap
-	226830: {}, // Darkmantle Bracers
-	226831: {}, // Darkmantle Footpads
-	226832: {}, // Darkmantle Belt
-	226857: {}, // Battleboots of Heroism
-	226858: {}, // Spaulders of Heroism
-	226859: {}, // Legplates of Heroism
-	226860: {}, // Crown of Heroism
-	226861: {}, // Gauntlets of Heroism
-	226862: {}, // Breastplate of Heroism
-	226863: {}, // Bracers of Heroism
-	226864: {}, // Belt of Heroism
-	226865: {}, // Wristguards of Heroism
-	226866: {}, // Waistguard of Heroism
-	226867: {}, // Pauldrons of Heroism
-	226868: {}, // Legguards of Heroism
-	226869: {}, // Faceguard of Heroism
-	226870: {}, // Handguards of Heroism
-	226871: {}, // Sabatons of Heroism
-	226872: {}, // Chestguard of Heroism
-	226881: {}, // Beastmaster's Treads
-	226882: {}, // Beastmaster's Pants
-	226883: {}, // Beastmaster's Gauntlets
-	226884: {}, // Beastmaster's Mantle
-	226885: {}, // Beastmaster's Bindings
-	226886: {}, // Beastmaster's Tunic
-	226887: {}, // Beastmaster's Cap
-	226888: {}, // Beastmaster's Belt
-	226905: {}, // Deathmist Belt
-	226906: {}, // Deathmist Robe
-	226907: {}, // Deathmist Bracers
-	226908: {}, // Deathmist Sandals
-	226909: {}, // Deathmist Mask
-	226910: {}, // Deathmist Leggings
-	226911: {}, // Deathmist Wraps
-	226912: {}, // Deathmist Mantle
-	226929: {}, // Sorcerer's Bindings
-	226930: {}, // Sorcerer's Gauntlets
-	226931: {}, // Sorcerer's Sandals
-	226932: {}, // Sorcerer's Robes
-	226933: {}, // Sorcerer's Leggings
-	226934: {}, // Sorcerer's Belt
-	226935: {}, // Sorcerer's Crown
-	226936: {}, // Sorcerer's Mantle
-	226945: {}, // Virtuous Robe
-	226946: {}, // Virtuous Skirt
-	226947: {}, // Virtuous Crown
-	226948: {}, // Virtuous Belt
-	226949: {}, // Virtuous Bracers
-	226950: {}, // Virtuous Mitts
-	226951: {}, // Virtuous Mantle
-	226952: {}, // Virtuous Sandals
-	226953: {}, // Virtuous Wraps
-	226954: {}, // Virtuous Cord
-	226955: {}, // Virtuous Epaulets
-	226956: {}, // Virtuous Leggings
-	226957: {}, // Virtuous Cowl
-	226958: {}, // Virtuous Hands
-	226959: {}, // Virtuous Slippers
-	226960: {}, // Virtuous Gown
-	226969: {}, // Soulforge Spaulders
-	226970: {}, // Soulforge Bracers
-	226971: {}, // Soulforge Belt
-	226972: {}, // Soulforge Legplates
-	226973: {}, // Soulforge Breastplate
-	226974: {}, // Soulforge Warboots
-	226975: {}, // Soulforge Gauntlets
-	226976: {}, // Soulforge Greathelm
-	226977: {}, // Soulforge Bindings
-	226978: {}, // Soulforge Cord
-	226979: {}, // Soulforge Epaulets
-	226980: {}, // Soulforge Leggings
-	226981: {}, // Soulforge Crown
-	226982: {}, // Soulforge Fists
-	226983: {}, // Soulforge Treads
-	226984: {}, // Soulforge Embrace
-	226985: {}, // Soulforge Wristguards
-	226986: {}, // Soulforge Waistguard
-	226987: {}, // Soulforge Pauldrons
-	226988: {}, // Soulforge Legguards
-	226989: {}, // Soulforge Faceguard
-	226990: {}, // Soulforge Handguards
-	226991: {}, // Soulforge Sabatons
-	226992: {}, // Soulforge Chestguards
-	227001: {}, // Bindings of The Five Thunders
-	227002: {}, // Coif of The Five Thunders
-	227003: {}, // Pauldrons of The Five Thunders
-	227004: {}, // Vest of The Five Thunders
-	227005: {}, // Kilt of The Five Thunders
-	227006: {}, // Gauntlets of The Five Thunders
-	227007: {}, // Slippers of The Five Thunders
-	227008: {}, // Cord of The Five Thunders
-	227009: {}, // Bracers of The Five Thunders
-	227010: {}, // Sash of The Five Thunders
-	227011: {}, // Mantle of The Five Thunders
-	227012: {}, // Leggings of The Five Thunders
-	227013: {}, // Crown of The Five Thunders
-	227014: {}, // Grasp of The Five Thunders
-	227015: {}, // Greaves of The Five Thunders
-	227016: {}, // Tunic of The Five Thunders
-	227017: {}, // Bands of The Five Thunders
-	227018: {}, // Girdle of The Five Thunders
-	227019: {}, // Spaulders of The Five Thunders
-	227020: {}, // Legplates of The Five Thunders
-	227021: {}, // Face of The Five Thunders
-	227022: {}, // Fists of The Five Thunders
-	227023: {}, // Treads of The Five Thunders
-	227024: {}, // Chain of The Five Thunders
 	227042: {}, // Champion's Plate Shoulders
 	227043: {}, // Champion's Plate Helm
 	227044: {}, // Lieutenant Commander's Plate Helm
@@ -650,8 +583,6 @@ var ItemDenyList = map[int32]struct{}{
 	227862: {}, // Incandescent Mooncloth Boots
 	227888: {}, // Argent Elite Shoulders
 	227947: {}, // Golem Fitted Pauldrons
-	228175: {}, // Libram of Holy Alacrity
-	228176: {}, // Totem of Thunder
 	228190: {}, // Knowledge of the Timbermaw
 	231530: {}, // Warlord's Plate Armor
 	231531: {}, // General's Plate Boots
@@ -1105,6 +1036,13 @@ var ItemDenyList = map[int32]struct{}{
 	241090: {}, // Scarlet Great Axe
 	// Forever test items the game files carry
 	280304: {}, // Invisible Dagger
+	// End of Beta event weapons: level 1 copies of raid weapons at item level 35 to 45
+	289292: {}, // Hammer of Bestial Fury
+	289294: {}, // Thunderfury, Blessed Blade of the Windseeker
+	289295: {}, // Sulfuras, Hand of Ragnaros
+	289296: {}, // Benediction
+	289297: {}, // Anathema
+	289303: {}, // Rhok'delar, Longbow of the Ancient Keepers
 }
 
 // Item Ids of consumables to allow
@@ -1117,7 +1055,9 @@ var ConsumableAllowList = []int32{
 	13452, // Elixir of the Mongoose
 	13454, // Greater Arcane Elixir
 	12662, // Demonic Rune
-	5206,  // Bogling Root
+	12217, // Dragonbreath Chili, whose proc sim/common/forever registers by hand
+	12451, // Juju Power, a Quest-class item
+	12460, // Juju Might, a Quest-class item
 	// The Natural flasks, whose zone bonus sim/common/forever registers by hand
 	274273, // Flask of Natural Accuracy
 	274274, // Flask of Natural Aggression
@@ -1150,6 +1090,17 @@ var ConsumableDenyList = []int32{
 	23794, // Permanent Sheen of Zanza
 	23795, // Permanent Spirit of Zanza
 	23796, // Permanent Swiftness of Zanza
+	// End of Beta event elixirs and scrolls
+	289082, // Elixir of Endless Intellect
+	289083, // Elixir of Endless Power
+	289084, // Elixir of Endless Healing
+	289086, // Elixir of Endless Rapidity
+	289087, // Elixir of Endless Opportunity
+	289088, // Scroll of Endless Fortitude
+	289321, // Elixir of Endless Mana
+	289329, // Elixir of Endless Growth
+	289330, // Scroll of Endless Speed
+	289334, // Elixir of Endless Experience
 	// Mage familiar summons, which the settings leave out
 	275069, // Scroll of Rat Familiar
 	277483, // Scroll of Frog Familiar
@@ -1180,18 +1131,31 @@ var ConsumableDenyList = []int32{
 	238637, // Prowler Steak
 	238638, // Filet o' Flank
 	238639, // Sunrise Omelette
+	// Elixirs that stack to five by drinking more, which the sim has no stack ruling for
+	289082, // Elixir of Endless Intellect
+	289083, // Elixir of Endless Power
+	289084, // Elixir of Endless Healing
+	289087, // Elixir of Endless Opportunity
+}
+
+// Consumables the game files do not type as elixirs or scrolls whose stats count with the elixirs'
+// all the same (R-0054). The generator sets their counts_with_elixirs.
+var ConsumablesCountWithElixirs = []int32{
+	5206,  // Bogling Root
+	12451, // Juju Power
+	12460, // Juju Might
 }
 
 // Exclusive groups the server keeps that the rows do not state: the game files carry no stacking
-// table, and these items share no aura with their group and no category whose cooldown outlasts
-// their buffs. A consumable named here takes this group instead of the one its rows give it.
+// table, the rows group by aura only elixirs and scrolls, and by category only the stat consumables
+// whose category cooldown lasts as long as their buffs. A consumable named here takes this group
+// instead of the one its rows give it.
+//
+// TODO: check in game whether these count with the elixirs that grant the same stat, the strongest
+// alone, and add each one that does to ConsumablesCountWithElixirs: Oil of Olaf 1177
+// (A_MOD_ARMOR_NO_MODS), Call of the Raptor 4546 (A_MOD_STAT Agility), Very Berry Cream 22238 and
+// Midsummer Sausage 23326 (A_MOD_DAMAGE_DONE every school).
 var ConsumableExclusiveGroups = []ConsumableGroup{
-	{Group: ElixirGroup(dbcenums.A_MOD_STAT, 0), Items: []int32{
-		12451, // Juju Power
-	}},
-	{Group: ElixirGroup(dbcenums.A_MOD_ATTACK_POWER, 0), Items: []int32{
-		12460, // Juju Might
-	}},
 	{Group: ConsumableGroupKey{Key: "Zanza", Name: "Zanza"}, Items: []int32{
 		8410,  // R.O.I.D.S.
 		8411,  // Lung Juice Cocktail
@@ -1199,6 +1163,14 @@ var ConsumableExclusiveGroups = []ConsumableGroup{
 		8423,  // Cerebral Cortex Compound
 		8424,  // Gizzard Gum
 		20079, // Spirit of Zanza
+	}},
+	{Group: ConsumableGroupKey{Key: "Rum", Name: "Rum"}, Items: []int32{
+		17048, // Rumsey Rum
+		18269, // Gordok Green Grog
+		18284, // Kreeg's Stout Beatdown
+		20709, // Rumsey Rum Light
+		21114, // Rumsey Rum Dark
+		21151, // Rumsey Rum Black Label
 	}},
 	{Group: ConsumableGroupKey{Key: "Hit food", Name: "Hit food"}, Items: []int32{
 		22237, // Dark Desire
@@ -1298,7 +1270,10 @@ var SharedSpellsIcons = []int32{
 	8024,  // Flametongue Weapon
 	8033,  // Frostbrand Weapon
 	8232,  // Windfury Weapon
+	9885,  // Mark of the Wild
 	10538, // Fire Resistance Totem
+	10938, // Power Word: Fortitude
+	10958, // Shadow Protection
 	12470, // Fire Nova
 	13339, // Fire Blast
 	13376, // Fire Shield
@@ -1316,6 +1291,8 @@ var SharedSpellsIcons = []int32{
 	23563, // Enhanced Battle Shout
 	25076, // Cobra Reflexes
 	21564, // Prayer of Fortitude
+	25782, // Greater Blessing of Might
+	25894, // Greater Blessing of Wisdom
 	25895, // Mass Salvation
 	25916, // Greater Blessing of Might
 	25918, // Greater Blessing of Wisdom
@@ -1328,7 +1305,7 @@ var SharedSpellsIcons = []int32{
 
 	1259686, // Skysight
 	1259688, // Elemental Blessing
-	1259705, // Read Ley Line
+	1259705, // Read Leyline
 	1259719, // Earth Fury
 	1259799, // Elune's Light
 	1259812, // Eureka!
@@ -1408,8 +1385,8 @@ var EnchantAllowList = []int32{
 // Note: ItemId, SpellId and Name are part of the enchant DB key, so they must
 // match the generated enchant or the override is added as a separate entry.
 var EnchantOverrides = []*proto.UIEnchant{
-	// The head/leg resistance kits grant their stats through an equip spell that no
-	// longer exists in the game files, so they have to be filled in by hand.
+	// The head/leg resistance kits grant their stats through an equip spell the game
+	// files lack, so they have to be filled in by hand.
 	{EffectId: 2681, ItemId: 22635, SpellId: 28162, Name: "Savage Guard", Stats: stats.Stats{stats.NatureResistance: 10}.ToProtoArray()},
 	{EffectId: 2682, ItemId: 22636, SpellId: 28164, Name: "Ice Guard", Stats: stats.Stats{stats.FrostResistance: 10}.ToProtoArray()},
 	{EffectId: 2683, ItemId: 22638, SpellId: 28166, Name: "Shadow Guard", Stats: stats.Stats{stats.ShadowResistance: 10}.ToProtoArray()},

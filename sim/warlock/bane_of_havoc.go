@@ -7,7 +7,7 @@ import (
 
 // Granted by the Bane of Havoc talent: while the Bane is on a target, 15% of the damage the warlock deals
 // to other targets is dealt to it as well. The effect is a dummy, so the share is read off its value. It
-// holds one target at a time, and is a Bane: landing it takes any other Bane of this warlock's off the target.
+// holds one target at a time.
 func (warlock *Warlock) registerBaneOfHavoc() {
 	rankedSpell := spellData.BaneOfHavoc.ByID(1225228)
 	havocShare := rankedSpell.EffectN(1).Percent()
@@ -57,7 +57,6 @@ func (warlock *Warlock) registerBaneOfHavoc() {
 	config.ProcMask = core.ProcMaskEmpty
 	config.ThreatMultiplier = 1
 	config.RelatedAuraArrays = warlock.BaneOfHavocAuras.ToMap()
-	// TODO: 1225228 has no SpellCooldowns row, so it is off the GCD where the other Banes have a 1.5 s one; confirm in game.
 
 	// Roll to hit, and move the Bane onto the target in place of any other Bane there
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {

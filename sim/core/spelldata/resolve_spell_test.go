@@ -6,13 +6,13 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
+	"github.com/wowsims/forever/sim/core/stats"
 )
 
 // The category two of the rows below share, as SpellCategories.Category states it.
 const testCategory int16 = 971
 
-// Rows in the shapes the resolvers have to answer for: the four power bars, the three cooldown
-// shapes, and the attributes and targets the flags come from.
+// Rows in the shapes the resolvers have to answer for.
 func resolverRows() []Spell {
 	return []Spell{
 		{
@@ -111,6 +111,34 @@ func testUnit() *core.Unit {
 	return &core.Unit{}
 }
 
+// A spell flagged Fixed Travel Time states its flight time in seconds as its Speed, so its missile has no
+// speed and flies that long at any distance, unless its MinDuration is longer.
+func TestAFixedTravelTimeRowFliesForItsSpeedInSeconds(t *testing.T) {
+	var fixed [17]uint32
+	fixed[dbcenums.ATTR_INDEX_EX_9] = dbcenums.ATTR_EX_9_FIXED_TRAVEL_TIME
+	withRows(t, []Spell{
+		{ID: 1, Name: "Fixed", Speed: 4, Attr: fixed},
+		{ID: 2, Name: "Fixed Under Its Minimum", Speed: 4, MinDuration: 5, Attr: fixed},
+		{ID: 3, Name: "Flying", Speed: 4, MinDuration: 1},
+	})
+
+	for _, tc := range []struct {
+		id      int32
+		speed   float64
+		minimum time.Duration
+	}{
+		{1, 0, 4 * time.Second},
+		{2, 0, 5 * time.Second},
+		{3, 4, time.Second},
+	} {
+		config := SpellConfig(testUnit(), Find(tc.id))
+		if config.MissileSpeed != tc.speed || config.MissileMinDuration != tc.minimum {
+			t.Errorf("%s: MissileSpeed %v, MissileMinDuration %v; want %v and %v", Find(tc.id).Name,
+				config.MissileSpeed, config.MissileMinDuration, tc.speed, tc.minimum)
+		}
+	}
+}
+
 func TestSpellConfigFromARow(t *testing.T) {
 	withRows(t, resolverRows())
 	config := SpellConfig(testUnit(), Find(400))
@@ -179,6 +207,33 @@ func TestSpellConfigBleedMultipliers(t *testing.T) {
 	}
 }
 
+func TestSpellConfigMarksBleedDots(t *testing.T) {
+	for _, check := range []struct {
+		name string
+		row  Spell
+		want bool
+	}{
+		{"mechanic on the spell", Spell{ID: 1, Mechanic: dbcenums.MECHANIC_BLEED}, true},
+		{"mechanic on the periodic effect", Spell{ID: 1, Effects: []Effect{{Type: dbcenums.E_WEAPON_DAMAGE}, {Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PERIODIC_DAMAGE, Mechanic: dbcenums.MECHANIC_BLEED}}}, true},
+		{"mechanic on another effect", Spell{ID: 1, Effects: []Effect{{Mechanic: dbcenums.MECHANIC_BLEED}}}, false},
+		{"periodic effect with no mechanic", Spell{ID: 1, Effects: []Effect{{Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PERIODIC_DAMAGE}}}, false},
+	} {
+		t.Run(check.name, func(t *testing.T) {
+			if got := check.row.AppliesBleed(); got != check.want {
+				t.Errorf("AppliesBleed = %t, want %t", got, check.want)
+			}
+		})
+	}
+
+	withRows(t, resolverRows())
+	if !SpellConfig(testUnit(), Find(800)).Flags.Matches(core.SpellFlagBleed) {
+		t.Error("the bleed row's config carries no SpellFlagBleed")
+	}
+	if SpellConfig(testUnit(), Find(100)).Flags.Matches(core.SpellFlagBleed) {
+		t.Error("a row with no bleed carries SpellFlagBleed")
+	}
+}
+
 func TestSpellConfigRageCostAndRefund(t *testing.T) {
 	withRows(t, resolverRows())
 
@@ -209,7 +264,7 @@ func TestSpellConfigEnergyAndFocusCosts(t *testing.T) {
 	}
 }
 
-// A spell the row states no cost for leaves every cost option empty.
+// A spell that states no cost leaves every cost option empty.
 func TestSpellConfigWithoutAPowerRow(t *testing.T) {
 	withRows(t, resolverRows())
 	config := SpellConfig(testUnit(), Find(300))
@@ -293,7 +348,7 @@ func TestSpellConfigBothCooldowns(t *testing.T) {
 	}
 }
 
-// Only the game files' global cooldown category spends the GCD.
+// Only the game files' global cooldown category uses the GCD.
 func TestSpellConfigGCDGate(t *testing.T) {
 	withRows(t, resolverRows())
 
@@ -305,8 +360,8 @@ func TestSpellConfigGCDGate(t *testing.T) {
 	}
 }
 
-// A cast that spends a resource without a GCD or a cast time reads as a cast rather than as the empty
-// one core takes for a proc, whether the row states the cost flat or as a share of the bar.
+// A cast that uses a resource without a GCD or a cast time reads as a cast rather than as the empty
+// one core takes for a proc, whether the spell states the cost flat or as a share of the bar.
 func TestSpellConfigMarksACostedOffGCDCastNonEmpty(t *testing.T) {
 	withRows(t, resolverRows())
 
@@ -321,7 +376,7 @@ func TestSpellConfigMarksACostedOffGCDCastNonEmpty(t *testing.T) {
 	}
 }
 
-// Haste shortens a cast and its GCD by school, not by the hit table the row files the spell under:
+// Haste shortens a cast and its GCD by school, not by the hit table the spell is filed under:
 // the game files' shouts are physical spells with the magic defense type.
 func TestSpellConfigIgnoreHasteFollowsTheSchool(t *testing.T) {
 	withRows(t, resolverRows())
@@ -364,6 +419,94 @@ func TestSpellConfigFlagsFromTheRow(t *testing.T) {
 	}
 }
 
+// A magic damage spell on the magic hit table is binary when it carries, beside the damage, an aura
+// other than a dummy on an enemy, an interrupt, or a dummy, script, energize or area trigger effect
+// on any target.
+func TestSpellConfigBinaryFromTheRow(t *testing.T) {
+	enemy := [2]dbcenums.ImplicitTarget{dbcenums.TARGET_UNIT_TARGET_ENEMY, 0}
+	caster := [2]dbcenums.ImplicitTarget{dbcenums.TARGET_UNIT_CASTER, 0}
+	damage := Effect{Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 100, Target: enemy}
+	dot := Effect{Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PERIODIC_DAMAGE, BasePoints: 10, Target: enemy}
+	aura := func(a dbcenums.EffectAuraType, target [2]dbcenums.ImplicitTarget) Effect {
+		return Effect{Type: dbcenums.E_APPLY_AURA, Aura: a, Target: target}
+	}
+	beside := func(e dbcenums.SpellEffectType) Effect { return Effect{Type: e} }
+
+	for _, tc := range []struct {
+		name        string
+		school      core.SpellSchool
+		defenseType core.DefenseType
+		effects     []Effect
+		want        bool
+	}{
+		{"a slow on the enemy", core.SpellSchoolFrost, core.DefenseTypeMagic, []Effect{damage, aura(dbcenums.A_MOD_DECREASE_SPEED, enemy)}, true},
+		{"a periodic damage beside a slow", core.SpellSchoolShadow, core.DefenseTypeMagic, []Effect{dot, aura(dbcenums.A_MOD_DECREASE_SPEED, enemy)}, true},
+		{"an interrupt", core.SpellSchoolNature, core.DefenseTypeMagic, []Effect{damage, beside(dbcenums.E_INTERRUPT_CAST)}, true},
+		{"a dummy effect with no target", core.SpellSchoolFire, core.DefenseTypeMagic, []Effect{damage, beside(dbcenums.E_DUMMY)}, true},
+		{"a script effect", core.SpellSchoolFire, core.DefenseTypeMagic, []Effect{damage, dot, beside(dbcenums.E_SCRIPT_EFFECT)}, true},
+		{"an energize", core.SpellSchoolShadow, core.DefenseTypeMagic, []Effect{damage, beside(dbcenums.E_ENERGIZE)}, true},
+		{"an area trigger", core.SpellSchoolFire, core.DefenseTypeMagic, []Effect{damage, beside(dbcenums.E_CREATE_AREATRIGGER)}, true},
+		{"the damage alone", core.SpellSchoolFire, core.DefenseTypeMagic, []Effect{damage, dot}, false},
+		{"a dummy aura on the enemy", core.SpellSchoolFire, core.DefenseTypeMagic, []Effect{damage, dot, aura(dbcenums.A_DUMMY, enemy)}, false},
+		{"an aura on the caster", core.SpellSchoolFire, core.DefenseTypeMagic, []Effect{damage, aura(dbcenums.A_MOD_DECREASE_SPEED, caster)}, false},
+		{"E_NONE", core.SpellSchoolFire, core.DefenseTypeMagic, []Effect{damage, beside(dbcenums.E_NONE)}, false},
+		{"a dummy effect with no damage", core.SpellSchoolNature, core.DefenseTypeMagic, []Effect{beside(dbcenums.E_DUMMY), aura(dbcenums.A_MOD_DECREASE_SPEED, enemy)}, false},
+		{"a physical slow", core.SpellSchoolPhysical, core.DefenseTypeMagic, []Effect{damage, aura(dbcenums.A_MOD_DECREASE_SPEED, enemy)}, false},
+		{"a dummy effect on the ranged table", core.SpellSchoolHoly, core.DefenseTypeRanged, []Effect{damage, beside(dbcenums.E_DUMMY)}, false},
+	} {
+		withRows(t, []Spell{{ID: 1, Name: "Row", School: tc.school, DefenseType: tc.defenseType, Effects: tc.effects}})
+		if got := SpellConfig(testUnit(), Find(1)).Flags.Matches(core.SpellFlagBinary); got != tc.want {
+			t.Errorf("a damage row with %s resolved binary %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+// A spell with Suppress Weapon Procs, Suppress Caster Procs or Suppress Target Procs resolves to the matching
+// flag when one of its effects acts itself. A spell of dummies and casts of other spells keeps none of them.
+func TestSpellConfigSuppressProcFlagsFromTheRow(t *testing.T) {
+	enemy := [2]dbcenums.ImplicitTarget{dbcenums.TARGET_UNIT_TARGET_ENEMY, 0}
+	damage := Effect{Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 100, Target: enemy}
+	slow := Effect{Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_DECREASE_SPEED, Target: enemy}
+	dummyAura := Effect{Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_DUMMY, Target: enemy}
+	beside := func(e dbcenums.SpellEffectType) Effect { return Effect{Type: e, Target: enemy} }
+	caster := dbcenums.ATTR_EX_3_SUPPRESS_CASTER_PROCS
+	target := dbcenums.ATTR_EX_3_SUPPRESS_TARGET_PROCS
+	weapon := dbcenums.ATTR_EX_4_SUPPRESS_WEAPON_PROCS
+
+	for _, tc := range []struct {
+		name       string
+		attr3      uint32
+		attr4      uint32
+		effects    []Effect
+		wantCaster bool
+		wantTarget bool
+		wantWeapon bool
+	}{
+		{"damage suppressing both sides", caster | target, 0, []Effect{damage}, true, true, false},
+		{"damage suppressing the caster's procs", caster, 0, []Effect{damage}, true, false, false},
+		{"an aura suppressing the target's procs", target, 0, []Effect{slow}, false, true, false},
+		{"damage suppressing weapon procs", 0, weapon, []Effect{damage}, false, false, true},
+		{"a dummy beside a slow", caster | target, weapon, []Effect{beside(dbcenums.E_DUMMY), slow}, true, true, true},
+		{"only dummies, scripts and casts of other spells", caster | target, weapon, []Effect{beside(dbcenums.E_DUMMY),
+			beside(dbcenums.E_SCRIPT_EFFECT), dummyAura, beside(dbcenums.E_NONE), beside(dbcenums.E_TRIGGER_SPELL),
+			beside(dbcenums.E_TRIGGER_MISSILE), beside(dbcenums.E_FORCE_CAST)}, false, false, false},
+		{"damage without any of the attributes", 0, 0, []Effect{damage}, false, false, false},
+	} {
+		withRows(t, []Spell{{ID: 1, Name: "Row", School: 16, DefenseType: 2,
+			Attr: [17]uint32{dbcenums.ATTR_INDEX_EX_3: tc.attr3, dbcenums.ATTR_INDEX_EX_4: tc.attr4}, Effects: tc.effects}})
+		flags := SpellConfig(testUnit(), Find(1)).Flags
+		if got := flags.Matches(core.SpellFlagSuppressWeaponProcs); got != tc.wantWeapon {
+			t.Errorf("a row with %s resolved SpellFlagSuppressWeaponProcs %v, want %v", tc.name, got, tc.wantWeapon)
+		}
+		if got := flags.Matches(core.SpellFlagSuppressCasterProcs); got != tc.wantCaster {
+			t.Errorf("a row with %s resolved SpellFlagSuppressCasterProcs %v, want %v", tc.name, got, tc.wantCaster)
+		}
+		if got := flags.Matches(core.SpellFlagSuppressTargetProcs); got != tc.wantTarget {
+			t.Errorf("a row with %s resolved SpellFlagSuppressTargetProcs %v, want %v", tc.name, got, tc.wantTarget)
+		}
+	}
+}
+
 func TestSpellConfigMeleeOption(t *testing.T) {
 	withRows(t, resolverRows())
 	config := SpellConfig(testUnit(), Find(100), Melee(core.ProcMaskMeleeMHSpecial))
@@ -381,7 +524,7 @@ func TestSpellConfigMeleeOption(t *testing.T) {
 		t.Error("a melee ability should ignore haste")
 	}
 	if config.BonusCoefficient != 0 {
-		t.Errorf("bonus coefficient = %v, want none on a melee ability", config.BonusCoefficient)
+		t.Errorf("bonus coefficient = %v, want none on a weapon strike", config.BonusCoefficient)
 	}
 }
 
@@ -405,6 +548,42 @@ func TestSpellConfigMagicOption(t *testing.T) {
 	}
 }
 
+// School damage takes the flat physical bonus at its coefficient; a weapon strike takes it whole.
+func TestFlatPhysicalBonusFollowsTheSchoolDamageCoefficient(t *testing.T) {
+	caster, _, target := casterScene()
+	damage := func(spell *core.Spell) float64 {
+		return spell.CalcDamage(&core.Simulation{}, &target.Unit, 0, spell.OutcomeAlwaysHitNoHitCounter).Damage
+	}
+
+	for i, tc := range []struct {
+		name      string
+		effect    dbcenums.SpellEffectType
+		coeff     float64
+		takesFlat bool
+	}{
+		{"school damage at a coefficient of 1", dbcenums.E_SCHOOL_DAMAGE, 1, true},
+		{"school damage at a coefficient of 0", dbcenums.E_SCHOOL_DAMAGE, 0, false},
+		{"a weapon strike at a coefficient of 0", dbcenums.E_WEAPON_DAMAGE_NOSCHOOL, 0, true},
+	} {
+		id := int32(900 + i)
+		row := &Spell{ID: id, Name: "Strike", School: 1, Effects: []Effect{{SpellID: id, Type: tc.effect, SPCoef: tc.coeff}}}
+		spell := caster.RegisterSpell(SpellConfig(&caster.Unit, row, Melee(core.ProcMaskMeleeMHSpecial)))
+		spell.BonusBaseDamage = 3
+
+		without := damage(spell)
+		caster.AddStat(stats.PhysicalDamage, 10)
+		with := damage(spell)
+		caster.AddStat(stats.PhysicalDamage, -10)
+
+		if without == 0 {
+			t.Errorf("%s left out its own flat bonus", tc.name)
+		}
+		if got := with > without; got != tc.takesFlat {
+			t.Errorf("%s deals %v with a flat physical bonus and %v without, want the bonus taken %v", tc.name, with, without, tc.takesFlat)
+		}
+	}
+}
+
 func TestSpellConfigNoThreatRow(t *testing.T) {
 	withRows(t, []Spell{{
 		ID: 1100, Name: "Silent Bolt", School: 8, DefenseType: 1,
@@ -420,17 +599,78 @@ func TestSpellConfigNoThreatRow(t *testing.T) {
 	}
 }
 
-func TestSpellConfigAreaAroundACasterOrPointHasNoRange(t *testing.T) {
-	centres := []dbcenums.ImplicitTarget{dbcenums.TARGET_DEST_CASTER, dbcenums.TARGET_SRC_CASTER, dbcenums.TARGET_DEST_DEST}
-	for _, centre := range centres {
+// Area damage drops the spell's range to the target: around the caster it reaches its radius, as a
+// cast and not as a proc, and around the point the triggering spell chose it reaches anywhere.
+func TestSpellConfigAreaAroundACasterOrPointReachesItsRadiusOrAnywhere(t *testing.T) {
+	for _, tc := range []struct {
+		centre       dbcenums.ImplicitTarget
+		cast, asProc float64
+	}{
+		{dbcenums.TARGET_DEST_CASTER, 8, 0},
+		{dbcenums.TARGET_SRC_CASTER, 8, 0},
+		{dbcenums.TARGET_DEST_DEST, 0, 0},
+	} {
 		withRows(t, []Spell{{
 			ID: 1200, Name: "Nova", School: 4, DefenseType: 1, MaxRange: 30,
-			Effects: []Effect{{SpellID: 1200, Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 100,
-				Target: [2]dbcenums.ImplicitTarget{centre, dbcenums.TARGET_UNIT_DEST_AREA_ENEMY}}},
+			Effects: []Effect{{SpellID: 1200, Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 100, RadiusMax: 8,
+				Target: [2]dbcenums.ImplicitTarget{tc.centre, dbcenums.TARGET_UNIT_DEST_AREA_ENEMY}}},
 		}})
-		if got := SpellConfig(testUnit(), Find(1200)).MaxRange; got != 0 {
-			t.Errorf("max range of area damage centred on target %d = %v, want 0", centre, got)
+		if got := SpellConfig(testUnit(), Find(1200)).MaxRange; got != tc.cast {
+			t.Errorf("max range of area damage centred on target %d = %v, want %v", tc.centre, got, tc.cast)
 		}
+		if got := SpellConfig(testUnit(), Find(1200), Proc()).MaxRange; got != tc.asProc {
+			t.Errorf("max range of a proc's area damage centred on target %d = %v, want %v", tc.centre, got, tc.asProc)
+		}
+	}
+}
+
+// The spells' own areas: a cast centred on the caster reaches its radius even where the spell states a
+// range, and a cone from it reaches its radius where the spell states none. A proc of one has no range.
+func TestSpellConfigReachOfTheGameFilesAreas(t *testing.T) {
+	withGeneratedStore(t)
+
+	for _, tc := range []struct {
+		id, areaRow int32
+		effect      int
+	}{
+		{10202, 10202, 1}, // Arcane Explosion, [22,15], radius in the second slot
+		{10161, 10161, 2}, // Cone of Cold, a cone
+		{20924, 20924, 1}, // Consecration, a dummy at [18,16]
+		{18818, 18818, 1}, // Flamestrike, [18,16], states 30 yd
+		{11684, 11682, 1}, // Hellfire, whose periodic trigger aura fires Hellfire Effect
+	} {
+		row := MustFind(tc.id)
+		radius := float64(MustFind(tc.areaRow).EffectN(tc.effect).RadiusMax)
+		if radius == 0 {
+			t.Fatalf("%d effect %d states no radius", tc.areaRow, tc.effect)
+		}
+		if got := SpellConfig(testUnit(), row).MaxRange; got != radius {
+			t.Errorf("%d %s cast reaches %v yd, want its %v yd radius", tc.id, row.Name, got, radius)
+		}
+		if got := SpellConfig(testUnit(), row, Proc()).MaxRange; got != 0 {
+			t.Errorf("%d %s as a proc reaches %v yd, want no range", tc.id, row.Name, got)
+		}
+	}
+
+	t.Run("a cone on a row with a range of its own", func(t *testing.T) {
+		forkedLightning := Find(11828) // a 45 yd cone on a spell stating 30 yd
+		if forkedLightning == Nil {
+			t.Skip("spell 11828 is not in the store; this case runs again once the live game files hold it")
+		}
+		if got := SpellConfig(testUnit(), forkedLightning).MaxRange; got != 30 {
+			t.Errorf("%d %s reaches %v yd, want its row's own 30", forkedLightning.ID, forkedLightning.Name, got)
+		}
+	})
+
+	fireNova := MustFind(408428) // around the totem's point (DEST_DEST)
+	if fireNova.MaxRange == 0 {
+		t.Fatalf("%d %s states no range of its own", fireNova.ID, fireNova.Name)
+	}
+	if got := SpellConfig(testUnit(), fireNova).MaxRange; got != 0 {
+		t.Errorf("%d %s reaches %v yd, want no range", fireNova.ID, fireNova.Name, got)
+	}
+	if got := SpellConfig(testUnit(), MustFind(20511)).MaxRange; got != 10 {
+		t.Errorf("Intimidating Shout reaches %v yd, want its row's own 10", got)
 	}
 }
 
@@ -457,8 +697,7 @@ func TestSpellConfigProcFlagsAndTag(t *testing.T) {
 	}
 }
 
-// Melee and Magic put a spell in the rotation, and Proc takes the sub-spell they resolve back out of
-// it: the flags the warrior's own proc sub-spells carry today.
+// Melee and Magic put a spell in the rotation, and Proc takes the sub-spell they resolve back out of it.
 func TestSpellConfigProcLeavesTheRotation(t *testing.T) {
 	withRows(t, resolverRows())
 	config := SpellConfig(testUnit(), Find(100), Melee(core.ProcMaskMeleeMHSpecial), Proc())
@@ -469,9 +708,8 @@ func TestSpellConfigProcLeavesTheRotation(t *testing.T) {
 	}
 }
 
-// SpellEquippedItems and the not-in-combat attribute go into the cast requirement: Spearing Strike
-// 1310222's two-handers in the main hand, Shield Bash 1672's shield, Charge 11578's out of combat.
-// Armor that is not a shield asks nothing of a cast.
+// SpellEquippedItems and the not-in-combat attribute go into the cast requirement. Armor that is not
+// a shield asks nothing of a cast.
 func TestSpellConfigCastRequirementFromEquipment(t *testing.T) {
 	twoHanders := int32(dbcenums.ITEM_SUBCLASS_BIT_WEAPON_2H_AXE | dbcenums.ITEM_SUBCLASS_BIT_WEAPON_MACE_2H |
 		dbcenums.ITEM_SUBCLASS_BIT_WEAPON_POLEARM | dbcenums.ITEM_SUBCLASS_BIT_WEAPON_SWORD_2H | dbcenums.ITEM_SUBCLASS_BIT_WEAPON_STAFF)

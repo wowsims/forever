@@ -1,17 +1,26 @@
 package spelldata
 
 // The generated store as the package loads it, rather than the fixture the rest of the tests run
-// against: the shape every accessor depends on (ids in search order, effects in position order) and
-// the links, masks and effect kinds of a handful of rows; no amount is pinned.
+// against; no amount is pinned.
 
 import (
-	"github.com/wowsims/forever/sim/core/dbcenums"
+	"math"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
 )
+
+// Installs a copy of Revenge rank 1, whose 22 ± 1.69 is a physical roll.
+func withRevengeRank1Row(t *testing.T) {
+	t.Helper()
+	withRows(t, []Spell{{ID: 6572, Name: "Revenge", School: 1, Effects: []Effect{
+		{SpellID: 6572, Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 22, Variance: 0.1538461595773697, BaseLevel: 14},
+	}}})
+}
 
 // Installs the generated data for one test and puts the fixture back afterwards, since TestMain
 // swaps the fixture in for the whole package.
@@ -24,8 +33,7 @@ func TestGeneratedStoreShape(t *testing.T) {
 	withGeneratedStore(t)
 
 	// The bounds are wide enough that a regeneration adding a class or a patch's spells does not fail
-	// the gate. Whether the committed store is the one the committed inputs produce is
-	// TestStoreRegeneratesFromTheCommittedInputs' job.
+	// the gate.
 	rows := All()
 	if len(rows) < 5000 || len(rows) > 12000 {
 		t.Fatalf("the store holds %d spells, which is outside the [5000, 12000] a whole store has",
@@ -101,8 +109,7 @@ func TestAverageCountsLevelsFromBaseLevel(t *testing.T) {
 			t.Errorf("Vindication's debuff at %d is %v, want %v", c.level, got, c.want)
 		}
 	}
-	// BaseLevel equals SpellLevel on ordinary ranks, so their amounts do not move: Demoralizing Shout
-	// 11556's.
+	// BaseLevel equals SpellLevel on ordinary ranks, so their amounts do not move.
 	demoralizingShout := &Effect{SpellID: 11556, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_ATTACK_POWER,
 		BasePoints: -196, PPL: -1.399999976158142, BaseLevel: 54, MaxLevel: 64}
 	if got := demoralizingShout.AverageAt(60); got != -205 {
@@ -177,16 +184,11 @@ func TestRollEndsMatchTheTooltip(t *testing.T) {
 	}
 }
 
-// A physical hit rolls its base points by the whole Variance either side: the copy of Revenge rank 1
-// below, 22 ± 3.4, rolls 19 to 25. A spell-school hit and a heal of any school, Healing Potion's
-// included, leave their roll to core, which spreads the whole amount by DirectVariance; an energize
-// keeps the half-width roll.
+// A physical hit rolls its base points itself; a spell-school hit and a heal hand core a DirectVariance, an energize none.
 func TestRollWidthByEffectKind(t *testing.T) {
-	withRows(t, []Spell{{ID: 6572, Name: "Revenge", School: 1, Effects: []Effect{
-		{SpellID: 6572, Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 22, Variance: 0.1538461595773697, BaseLevel: 14},
-	}}})
+	withRevengeRank1Row(t)
 	copied := MustFind(6572).DamageEffect()
-	if got, want := [2]float64{copied.MinAt(60), copied.MaxAt(60)}, [2]float64{19, 25}; got != want {
+	if got, want := [2]float64{copied.MinAt(60), copied.MaxAt(60)}, [2]float64{20, 24}; got != want {
 		t.Errorf("Revenge rank 1 rolls %v at 60, want %v", got, want)
 	}
 
@@ -207,9 +209,44 @@ func TestRollWidthByEffectKind(t *testing.T) {
 	}
 }
 
+// A physical roll is a whole number from end to end, the ends rarer than the numbers between, averaging the middle.
+func TestPhysicalRollIsAWholeNumber(t *testing.T) {
+	withRevengeRank1Row(t)
+	revenge := MustFind(6572).DamageEffect()
+	const level, low, high = 60, 20.0, 24.0
+
+	sim, _ := core.NewWeaponTestSim(t, proto.Race_RaceUndead, nil, nil, nil)
+
+	const rolls = 20000
+	counts := map[float64]int{}
+	sum := 0.0
+	for range rolls {
+		roll := revenge.RollAt(sim, level)
+		if roll != math.Trunc(roll) || roll < low || roll > high {
+			t.Fatalf("a physical roll gave %v, want a whole number from %v to %v", roll, low, high)
+		}
+		counts[roll]++
+		sum += roll
+	}
+
+	for v := low; v <= high; v++ {
+		if counts[v] == 0 {
+			t.Errorf("a physical roll never gave %v in %d rolls", v, rolls)
+		}
+	}
+	for v := low + 1; v < high; v++ {
+		if counts[low] >= counts[v] || counts[high] >= counts[v] {
+			t.Errorf("the ends came up %d and %d times, %v %d times, want the ends rarer", counts[low], counts[high], v, counts[v])
+		}
+	}
+	if got, want := sum/rolls, revenge.MeanAt(level); math.Abs(got-want) > 0.05 {
+		t.Errorf("a physical roll averaged %v, want %v", got, want)
+	}
+}
+
 // Lightning Shield rank 1: the proc columns, and the two edges a proc row is read through. The aura
-// triggers the shared dispatcher 26545, which every rank triggers; the rank's own damage spell is
-// named by the tooltip instead, which is what RefIDs carries.
+// triggers the shared dispatcher 26545; the rank's own damage spell is named by the tooltip, which is
+// what RefIDs carries.
 func TestGeneratedLightningShield(t *testing.T) {
 	withGeneratedStore(t)
 
@@ -232,7 +269,7 @@ func TestGeneratedLightningShield(t *testing.T) {
 	}
 }
 
-// Stolen Power's companion row requires Forest and Grassland; Staff of Westfall's group is a single zone.
+// Stolen Power's companion spell requires Forest and Grassland; Staff of Westfall's group is a single zone.
 func TestGeneratedRequiredAreas(t *testing.T) {
 	withGeneratedStore(t)
 
@@ -242,9 +279,15 @@ func TestGeneratedRequiredAreas(t *testing.T) {
 	if s := MustFind(1287561); s.RequiredAreas != 0 || s.AreaType() != proto.AreaType_AreaTypeUnknown {
 		t.Errorf("Stolen Power 1287561 requires area group %d, want none", s.RequiredAreas)
 	}
-	if s := MustFind(1292011); s.RequiredAreas != 9071 || s.AreaType() != proto.AreaType_AreaTypeUnknown {
-		t.Errorf("Staff of Westfall requires area group %d (%v), want 9071 (Unknown)", s.RequiredAreas, s.AreaType())
-	}
+	t.Run("Staff of Westfall", func(t *testing.T) {
+		s := Find(1292011)
+		if s == Nil {
+			t.Skip("spell 1292011 is not in the live game files; this runs again once they hold it")
+		}
+		if s.RequiredAreas != 9071 || s.AreaType() != proto.AreaType_AreaTypeUnknown {
+			t.Errorf("Staff of Westfall requires area group %d (%v), want 9071 (Unknown)", s.RequiredAreas, s.AreaType())
+		}
+	})
 }
 
 // Area bonuses come from the override table, not the game files.
@@ -256,6 +299,32 @@ func TestGeneratedAreaBonus(t *testing.T) {
 	}
 	if s := MustFind(1287571); s.AreaMultiplier != 2 || s.AreaDurationMultiplier != 2 {
 		t.Errorf("Monkey Business's area bonus reads x%v (duration x%v), want x2 (duration x2)", s.AreaMultiplier, s.AreaDurationMultiplier)
+	}
+}
+
+// Versus bonuses come from the override table: a factor on one of the spell's effects, or one of the
+// override's own.
+func TestGeneratedVersusBonus(t *testing.T) {
+	withGeneratedStore(t)
+
+	stone := MustFind(12731)
+	if bonus, ok := stone.VersusBonus(); !ok || bonus.Multiplier != stone.EffectAtIndex(1).BaseValue() || len(bonus.MobTypes) != 0 ||
+		!slices.Equal(bonus.Families, []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyEarthElemental}) {
+		t.Errorf("Strength of Stone's versus bonus reads %v (%v), want effect 1's points against Earth Elementals", bonus, ok)
+	}
+	if e := stone.VersusFactorEffect(); e.Index != 1 || e.Type != dbcenums.E_DUMMY {
+		t.Errorf("Strength of Stone's factor is on effect %d (%v), want the E_DUMMY at 1", e.Index, e.Type)
+	}
+	gloves := MustFind(1325229)
+	if bonus, ok := gloves.VersusBonus(); !ok || bonus.Multiplier != 3 || len(bonus.Families) != 0 ||
+		!slices.Equal(bonus.MobTypes, []proto.MobType{proto.MobType_MobTypeUndead}) {
+		t.Errorf("Gloves of Holy Might's versus bonus reads %v (%v), want x3 against Undead", bonus, ok)
+	}
+	if e := gloves.VersusFactorEffect(); e != NilEffect {
+		t.Errorf("Gloves of Holy Might's factor is on effect %d, want none", e.Index)
+	}
+	if _, ok := MustFind(1330855).VersusBonus(); ok {
+		t.Error("Gloves of Holy Might's trigger 1330855 reads a versus bonus, want none")
 	}
 }
 
@@ -290,16 +359,16 @@ func TestGeneratedHandLink(t *testing.T) {
 	}
 }
 
-// Flurry is a trait talent: one spell, five ranks, and the per-rank numbers on a curve.
+// Flurry is a trait talent: one spell, three ranks, and the per-rank numbers on a curve.
 func TestGeneratedTalentCurve(t *testing.T) {
 	withGeneratedStore(t)
 
 	curve := curves[12319]
-	if len(curve) != 1 || len(curve[0]) != 5 {
-		t.Fatalf("Flurry's curve is %v, want one effect row of five ranks", curve)
+	if len(curve) != 1 || len(curve[0]) != 3 {
+		t.Fatalf("Flurry's curve is %v, want one effect row of three ranks", curve)
 	}
 
-	ladder := Talent(12319, 5)
+	ladder := Talent(12319, 3)
 	if got := ladder.Rank(3).EffectN(1).BaseValue(); got != curve[0][2] {
 		t.Errorf("Flurry rank 3 states %v, want the curve's third value %v", got, curve[0][2])
 	}
@@ -322,7 +391,7 @@ func TestGeneratedOverrideRow(t *testing.T) {
 	}
 }
 
-// Frostbolt and Slam state the flag that pushes the cast back, and Slam's row also carries the
+// Frostbolt and Slam state the flag that pushes the cast back, and Slam also carries the
 // attribute that keeps it from being pushed back. EZ-Thro Bronze Mortar states neither.
 func TestGeneratedInterruptFlags(t *testing.T) {
 	withGeneratedStore(t)

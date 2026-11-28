@@ -7,7 +7,7 @@ import {
 	APLValueIsExecutePhase_ExecutePhaseThreshold as ExecutePhaseThreshold,
 	APLValueMath_MathOperator as MathOperator,
 } from '@generated/proto/apl';
-import { ActionID, AreaType, MobType, RangedWeaponType, Stat } from '@generated/proto/common';
+import { ActionID, AreaType, MobType, OtherAction, RangedWeaponType, Stat } from '@generated/proto/common';
 import { ShamanTotems_TotemType as TotemType } from '@generated/proto/shaman';
 import { WarlockOptions_CurseOptions as CurseOptions, WarlockOptions_Summon as Summon } from '@generated/proto/warlock';
 import i18n from '@i18n/config';
@@ -50,10 +50,6 @@ interface FieldBase {
 
 /**
  * A field descriptor resolved to the picker shape the view has to build.
- *
- * The descriptor types collapse to thirteen kinds: the fixed-enum types are one
- * `enum`, the three alias descriptors (`minIcd`, `reactionTime`, `useDotBaseValue`) are a `number`
- * and two `boolean`s, and `variableName`/`groupName` are one `rotationName` over two sources.
  */
 export type AplFieldSpec =
 	| (FieldBase & { kind: 'boolean' })
@@ -139,6 +135,16 @@ const ITEM_SWAP_SETS: EnumTable = {
 	],
 };
 
+const POTION_SLOTS: EnumTable = {
+	defaultLabel: none(),
+	options: [
+		{ value: OtherAction.OtherActionNone, label: i18n.t('common.any') },
+		{ value: OtherAction.OtherActionOffensivePotion, label: i18n.t('settings_tab.consumables.potions.offensive') },
+		{ value: OtherAction.OtherActionDefensivePotion, label: i18n.t('settings_tab.consumables.potions.defensive') },
+		{ value: OtherAction.OtherActionResourcePotion, label: i18n.t('settings_tab.consumables.potions.resource') },
+	],
+};
+
 const COMPARISON_OPERATORS: EnumTable = {
 	defaultLabel: none(),
 	options: [
@@ -165,10 +171,7 @@ const EXECUTE_PHASE_THRESHOLDS: EnumTable = {
 	defaultLabel: none(),
 	options: [
 		{ value: ExecutePhaseThreshold.E20, label: i18n.t('rotation_tab.apl.execute_phases.e20') },
-		{ value: ExecutePhaseThreshold.E25, label: i18n.t('rotation_tab.apl.execute_phases.e25') },
 		{ value: ExecutePhaseThreshold.E35, label: i18n.t('rotation_tab.apl.execute_phases.e35') },
-		{ value: ExecutePhaseThreshold.E45, label: i18n.t('rotation_tab.apl.execute_phases.e45') },
-		{ value: ExecutePhaseThreshold.E90, label: i18n.t('rotation_tab.apl.execute_phases.e90') },
 	],
 };
 
@@ -200,8 +203,7 @@ const newAplValue = () => APLValue.create({ uuid: { value: randomUUID() } });
  * Resolves one DOM-free descriptor to the picker shape, its label and its unset-field default.
  *
  * One quirk is preserved rather than corrected, because the rotations users have saved were
- * built against it: **`booleanFieldConfig`'s `label` argument wins over `options.label`**, because
- * it is assigned after the options object is spread. No caller passes both, but that is the rule.
+ * built against it: **`booleanFieldConfig`'s `label` argument wins over `options.label`**.
  */
 export const resolveField = (descriptor: APLFieldDescriptor, player: Player<any>): AplFieldSpec => {
 	const options = 'options' in descriptor ? descriptor.options : undefined;
@@ -260,6 +262,10 @@ export const resolveField = (descriptor: APLFieldDescriptor, player: Player<any>
 			return asEnum(descriptor.field, STAT_TYPES, () => 0, i18n.t('rotation_tab.apl.helpers.field_configs.buff_type'));
 		case 'itemSwapSet':
 			return asEnum(descriptor.field, ITEM_SWAP_SETS, () => ItemSwapSet.Swap1);
+		case 'potionSlot':
+			// None is 0, which fieldInputConfig reads as unset and replaces with this default, so the
+			// default has to be None for every slot to stay selectable.
+			return asEnum(descriptor.field, POTION_SLOTS, () => OtherAction.OtherActionNone);
 		case 'comparisonOperator':
 			return asEnum(descriptor.field, COMPARISON_OPERATORS, () => ComparisonOperator.OpEq);
 		case 'mathOperator':
@@ -301,9 +307,8 @@ export const resolveField = (descriptor: APLFieldDescriptor, player: Player<any>
 			return { ...base, kind: 'value', field: descriptor.field, newValue: newAplValue };
 		case 'valueList':
 			return { kind: 'valueList', field: descriptor.field, newValue: () => [] };
-		// `actionFieldConfig` mints an `APLValue`, not an `APLAction`, for an unset inner action. Only
-		// `schedule.innerAction` uses it and the message is replaced the moment a kind is picked, so the
-		// mismatch never reaches the sim — it is left as it is.
+		// `actionFieldConfig` mints an `APLValue`, not an `APLAction`, for an unset inner action. The
+		// message is replaced the moment a kind is picked, so the mismatch never reaches the sim.
 		case 'action':
 			return { kind: 'action', field: descriptor.field, newValue: newAplValue };
 		case 'actionList':

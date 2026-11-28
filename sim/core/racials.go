@@ -12,17 +12,8 @@ func applyRaceEffects(agent Agent) {
 
 	switch character.Race {
 	case proto.Race_RaceDwarf:
-		// Earth Fury 1259719 holds while any weapon slot holds a mace, one- or two-handed, and follows
-		// item swaps.
-		earthFuryActive := false
-		character.NewEquipGate(EquipRequirement{SubclassMask: WeaponSubclassMask(proto.WeaponType_WeaponTypeMace)}, func(_ *Simulation, level float64) {
-			if (level > 0) == earthFuryActive {
-				return
-			}
-			earthFuryActive = level > 0
-			character.PseudoStats.CritDamageMultiplier *= Ternary(earthFuryActive, 1.02, 1/1.02)
-		}).SetLevel(nil, 1)
-		applyCreatureTypeSlaying(character, proto.MobType_MobTypeBeast)
+		character.AddStats(stats.Stats{stats.PhysicalHitPercent: 1, stats.SpellHitPercent: 1}) // Artisan's Precision
+		applyDamageVersus(character, 1259721, proto.MobType_MobTypeBeast)                      // Big Game Hunter
 
 		actionID := ActionID{SpellID: 20594}
 
@@ -59,8 +50,8 @@ func applyRaceEffects(agent Agent) {
 		applyExpansiveMind(character)
 		applyEureka(character)
 	case proto.Race_RaceHuman:
-		character.MultiplyStat(stats.Spirit, 1.05)
-		character.AddStats(stats.Stats{stats.PhysicalCritPercent: 2, stats.SpellCritPercent: 2}) // Ruthless 20597
+		character.MultiplyStat(stats.Spirit, 1.1)
+		character.AddStats(stats.Stats{stats.PhysicalCritPercent: 1, stats.SpellCritPercent: 1})
 	case proto.Race_RaceNightElf:
 		character.PseudoStats.BaseDodgeChance += 0.01
 		character.PseudoStats.MovementSpeedMultiplier *= 1.02
@@ -82,7 +73,7 @@ func applyRaceEffects(agent Agent) {
 				},
 			})
 	case proto.Race_RaceOrc:
-		character.AddStats(stats.Stats{stats.PhysicalCritPercent: 1, stats.SpellCritPercent: 1}) // Savage 20574
+		applyCommand(character)
 
 		bloodFuryID := ActionID{SpellID: 20572}
 
@@ -99,7 +90,7 @@ func applyRaceEffects(agent Agent) {
 
 		bloodFuryCD := Cooldown{
 			Timer:    character.NewTimer(),
-			Duration: time.Minute * 3,
+			Duration: time.Minute * 2,
 		}
 		bloodFuryAura.Icd = &bloodFuryCD
 
@@ -164,17 +155,17 @@ func applyRaceEffects(agent Agent) {
 			Type:  CooldownTypeSurvival,
 		})
 	case proto.Race_RaceTauren:
+		// Endurance 20550 scales all health, flat health added later included (EV-0037).
 		character.MultiplyStat(stats.Health, 1.05)
-		character.PseudoStats.CritDamageMultiplier *= 1.02 // Endurance 20550
 	case proto.Race_RaceTroll:
-		applyCreatureTypeSlaying(character, proto.MobType_MobTypeBeast)
+		applyDamageVersus(character, 20557, proto.MobType_MobTypeBeast) // Beast Slaying
 
 		actionID := ActionID{SpellID: 20554}
 
 		berserkingAura := character.RegisterAura(Aura{
 			Label:    "Berserking",
 			ActionID: actionID,
-			Duration: time.Second * 10,
+			Duration: time.Second * 15,
 		}).
 			AttachMultiplyAttackSpeed(1.1).
 			AttachMultiplyCastSpeed(1.1)
@@ -204,89 +195,104 @@ func applyRaceEffects(agent Agent) {
 	case proto.Race_RaceHighOrderSkyborne:
 		applySkyborneSharedRacials(character)
 
-		energizedAura := character.RegisterAura(Aura{
-			Label:    "Energized",
-			ActionID: ActionID{SpellID: 1270842},
-			Duration: time.Second * 30, // SpellMisc 1270842 DurationIndex 9, 30000 ms
-			OnGain: func(aura *Aura, sim *Simulation) {
-				if aura.Unit.HasManaBar() {
-					aura.Unit.MultiplyManaRegenSpeed(sim, 2)
-				}
-			},
-			OnExpire: func(aura *Aura, sim *Simulation) {
-				if aura.Unit.HasManaBar() {
-					aura.Unit.MultiplyManaRegenSpeed(sim, 0.5)
-				}
-			},
+		// The sim tracks no health regeneration, so Energized raises mana regeneration only. Innervate
+		// takes its place: Read Leyline cannot be cast under it, and an Innervate that lands ends Energized.
+		energizedAura := registerSkyborneCasts(character, 1259705, time.Millisecond*500, Aura{Label: "Energized", ActionID: ActionID{SpellID: 1270842}}, 1.5, 2, func(sim *Simulation, multiplier float64) {
+			if character.HasManaBar() {
+				character.MultiplyManaRegenSpeed(sim, multiplier)
+			}
+		}, func(_ *Simulation, _ *Unit) bool {
+			return !character.HasActiveAuraWithTag(innervateTag)
 		})
-
-		character.RegisterSpell(SpellConfig{
-			ActionID: ActionID{SpellID: 1259705},
-			Flags:    SpellFlagAPL | SpellFlagNoOnCastComplete,
-			Cast: CastConfig{
-				DefaultCast: Cast{
-					GCD:      GCDDefault,
-					CastTime: DurationFromMillis(2000.0),
-				},
-				CD: Cooldown{
-					Timer:    character.NewTimer(),
-					Duration: time.Minute * 2,
-				},
-			},
-			ApplyEffects: func(sim *Simulation, _ *Unit, _ *Spell) {
-				energizedAura.Activate(sim)
-			},
-
-			RelatedSelfBuff: energizedAura,
+		character.Env.RegisterPostFinalizeEffect(func() {
+			for _, innervate := range character.GetAurasWithTag(innervateTag) {
+				innervate.ApplyOnGain(func(_ *Aura, sim *Simulation) {
+					energizedAura.Deactivate(sim)
+				})
+			}
 		})
 	case proto.Race_RaceWindshaperSkyborne:
 		applySkyborneSharedRacials(character)
 
-		elementalBlessingAura := character.RegisterAura(Aura{
-			Label:    "Elemental Blessing",
-			ActionID: ActionID{SpellID: 1259688},
-			Duration: time.Second * 30,
-			OnGain: func(aura *Aura, sim *Simulation) {
-				aura.Unit.MultiplyMovementSpeed(sim, 1.1)
-			},
-			OnExpire: func(aura *Aura, sim *Simulation) {
-				aura.Unit.MultiplyMovementSpeed(sim, 1/1.1)
-			},
-		})
+		// TODO: the 15 s is from the 26 October development notes; the game build states 30 s for 1259688.
+		registerSkyborneCasts(character, 1259686, time.Millisecond*500, Aura{Label: "Elemental Blessing", ActionID: ActionID{SpellID: 1259688}}, 1.15, 1.3, character.MultiplyMovementSpeed, nil)
+	}
+}
 
+// The tag every Innervate aura carries, the buffs package's InnervatesCategory.
+const innervateTag = "Innervate"
+
+func applySkyborneSharedRacials(character *Character) {
+	applyDamageVersus(character, 1259707, proto.MobType_MobTypeElemental) // Elemental Insight
+
+	character.PseudoStats.AttackSpeedMultiplier *= 1.02
+	character.PseudoStats.CastSpeedMultiplier *= 1.02
+}
+
+// Read Leyline and Skysight each register twice on one cooldown: the plain cast, and tag 1 for a
+// character under the hour-long buff a cast at a Ley Line (Attuned) or at an elemental convergence
+// (Charged) grants, which doubles the effect. The buff lasts through death, so the APL picks the cast
+// the player holds for the whole fight. The aura lasts 15 s at the cast's multiplier, and an activation
+// with no cast takes the plain one.
+func registerSkyborneCasts(character *Character, spellID int32, castTime time.Duration, config Aura, plain, buffed float64, multiply func(sim *Simulation, multiplier float64), castCondition CanCastCondition) *Aura {
+	value, applied := plain, plain
+	config.Duration = time.Second * 15
+	config.OnGain = func(_ *Aura, sim *Simulation) {
+		applied = value
+		multiply(sim, applied)
+	}
+	config.OnExpire = func(_ *Aura, sim *Simulation) {
+		multiply(sim, 1/applied)
+		value = plain
+	}
+	aura := character.RegisterAura(config)
+
+	timer := character.NewTimer()
+	for tag, multiplier := range []float64{plain, buffed} {
 		character.RegisterSpell(SpellConfig{
-			ActionID: ActionID{SpellID: 1259686},
+			ActionID: ActionID{SpellID: spellID, Tag: int32(tag)},
 			Flags:    SpellFlagAPL | SpellFlagNoOnCastComplete,
 			Cast: CastConfig{
 				DefaultCast: Cast{
 					GCD:      GCDDefault,
-					CastTime: DurationFromMillis(500.0),
+					CastTime: castTime,
 				},
 				CD: Cooldown{
-					Timer:    character.NewTimer(),
+					Timer:    timer,
 					Duration: time.Minute * 2,
 				},
 			},
+			ExtraCastCondition: castCondition,
 			ApplyEffects: func(sim *Simulation, _ *Unit, _ *Spell) {
-				elementalBlessingAura.Activate(sim)
+				value = multiplier
+				aura.Activate(sim)
 			},
 
-			RelatedSelfBuff: elementalBlessingAura,
+			RelatedSelfBuff: aura,
 		})
+	}
+	return aura
+}
+
+// Command's rows, 20576 for the hunter and 20575 for the warlock, add a flat 5 to every effect of Tamed
+// Pet Passive (8875 hunter, 18727 to 18730 warlock), whose one effect is A_MOD_DAMAGE_PERCENT_DONE 0 on
+// every school. The spell store carries neither the rows nor the passives, so the 5% is applied here.
+// The pets exist from construction, and a pet's PseudoStats set after finalize do not survive a reset.
+func applyCommand(character *Character) {
+	if character.Class != proto.Class_ClassHunter && character.Class != proto.Class_ClassWarlock {
+		return
+	}
+	for _, pet := range character.Pets {
+		pet.PseudoStats.DamageDealtMultiplier *= 1.05
 	}
 }
 
-func applySkyborneSharedRacials(character *Character) {
-	applyCreatureTypeSlaying(character, proto.MobType_MobTypeElemental)
-
-	character.PseudoStats.AttackSpeedMultiplier *= 1.03 // Wind Blessed 1259710
-	character.PseudoStats.CastSpeedMultiplier *= 1.03
-}
-
-func applyCreatureTypeSlaying(character *Character, mobType proto.MobType) {
+// Beast Slaying 20557, Big Game Hunter 1259721 and Elemental Insight 1259707 state one effect, aura 168:
+// 5% damage against the creature type. They state no aura 547, the critical damage half that
+// Humanoid Slaying 19151 states.
+func applyDamageVersus(character *Character, spellID int32, mobType proto.MobType) {
 	character.Env.RegisterPostFinalizeEffect(func() {
-		character.MultiplyDamageVersus(1.05, mobType)
-		character.MultiplyCritDamageVersus(1.05, mobType)
+		character.MultiplyDamageVersus(ActionID{SpellID: spellID}, 1.05, mobType)
 	})
 }
 
@@ -301,8 +307,8 @@ func applyExpansiveMind(character *Character) {
 	}
 }
 
-// One class's Eureka! row: the class mask and the fraction of its idx0 SPELLMOD_COST, idx1
-// SPELLMOD_DAMAGE and idx2 SPELLMOD_DOT, zero where the row states no SPELLMOD_DOT, and the row's
+// One class's Eureka! spell: the class mask and the fraction of its idx0 SPELLMOD_COST, idx1
+// SPELLMOD_DAMAGE and idx2 SPELLMOD_DOT, zero where the spell states no SPELLMOD_DOT, and its
 // duration and cooldown.
 type EurekaMods struct {
 	CostFlags, DamageFlags, ChannelFlags ClassFlags
@@ -319,8 +325,8 @@ func RegisterEurekaMods(read func(spellID int32) EurekaMods) {
 }
 
 // Eureka! scopes its mods to each class's abilities by the game files' class masks, for as long as
-// the buff is up: idx0 of each row names the spells whose cost it lowers, idx1 the ones whose direct
-// damage it raises, and idx2, on the warlock and priest rows only, the channels whose ticks it raises.
+// the buff is up: idx0 of each spell names the spells whose cost it lowers, idx1 the ones whose direct
+// damage it raises, and idx2, on the warlock and priest spells only, the channels whose ticks it raises.
 // Other periodic damage takes no bonus. A tick takes the bonus when Eureka! is up as it lands, so a
 // channel started before the buff gains it and one running past its end loses it.
 // TODO: Ingame test needed: whether a channel still running when the buff runs out keeps the bonus to
@@ -401,6 +407,9 @@ func applyEureka(character *Character) {
 	})
 }
 
+// The drain takes no downrank scaling from a low-level trigger and no Shadow modifiers. Its amount (5%
+// of max health), chance and 15 s cooldown are the game files' values, typed in here; the logs agree with
+// the cooldown (EV-0022).
 func applyTouchOfTheGrave(character *Character) {
 	auraID, procChance := int32(1260201), 0.3
 	switch character.Class {
@@ -436,7 +445,7 @@ func applyTouchOfTheGrave(character *Character) {
 		ProcMask:   ProcMaskMelee | ProcMaskRanged | ProcMaskSpellDamage,
 		Outcome:    OutcomeLanded,
 		ProcChance: procChance,
-		ICD:        time.Second * 25,
+		ICD:        time.Second * 15,
 
 		RequireDamageComponent: true,
 

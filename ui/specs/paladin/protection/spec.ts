@@ -1,7 +1,7 @@
 import * as OtherInputs from '@features/settings/model/other_inputs';
 import { StatCapType } from '@generated/proto/api';
-import { APLRotation, APLRotation_Type } from '@generated/proto/apl';
-import { PseudoStat, Spec, Stat } from '@generated/proto/common';
+import { APLRotation } from '@generated/proto/apl';
+import { ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
 import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
 import { WeaponSkillGroup } from '@sim/player/weapon_skill_groups';
@@ -18,13 +18,14 @@ export default defineSpec<Spec.SpecProtectionPaladin>({
 	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Paladin),
 	// List any known bugs / issues here and they'll be shown on the site.
 	knownIssues: [],
-	consumableStats: [Stat.StatStamina, Stat.StatHealth, Stat.StatMana, Stat.StatMP5, Stat.StatSpellDamage, Stat.StatHolyDamage],
+	consumableStats: [Stat.StatStamina, Stat.StatHealth, Stat.StatMana, Stat.StatMP5, Stat.StatSpellDamage],
 
 	// All stats for which EP should be calculated.
 	epStats: [
 		Stat.StatStamina,
 		Stat.StatStrength,
 		Stat.StatSpellDamage,
+		Stat.StatHolyDamage,
 		Stat.StatAgility,
 		Stat.StatAttackPower,
 		Stat.StatHitRating,
@@ -41,7 +42,7 @@ export default defineSpec<Spec.SpecProtectionPaladin>({
 		Stat.StatBonusArmor,
 		Stat.StatArmorNoMods,
 	],
-	epPseudoStats: [PseudoStat.PseudoStatMainHandDps],
+	epPseudoStats: [PseudoStat.PseudoStatMainHandDps, PseudoStat.PseudoStatRangedHitPercent],
 	// Reference stat against which to calculate EP. I think all classes use either spell power or attack power.
 	epReferenceStat: Stat.StatStrength,
 	// Which stats to display in the Character Stats section, at the bottom of the left-hand sidebar.
@@ -81,8 +82,7 @@ export default defineSpec<Spec.SpecProtectionPaladin>({
 	displayWeaponSkillGroups: [WeaponSkillGroup.Melee],
 
 	defaults: {
-		// Default equipped gear.
-		gear: Presets.GEAR_DEFAULT.gear,
+		...Presets.Defaults,
 		softCapBreakpoints: [
 			StatCap.fromPseudoStat(PseudoStat.PseudoStatReducedCritTakenPercent, {
 				breakpoints: [5.6],
@@ -92,20 +92,6 @@ export default defineSpec<Spec.SpecProtectionPaladin>({
 		],
 		// Default EP weights for sorting gear in the gear picker.
 		epWeights: new Stats(),
-		// Default consumes settings.
-		consumables: Presets.DefaultConsumables,
-		// Default talents.
-		talents: Presets.DefaultTalents.data,
-		// Default spec-specific settings.
-		specOptions: Presets.DefaultOptions,
-		other: Presets.OtherDefaults,
-		// Default raid/party buffs settings.
-		raidBuffs: Presets.DefaultRaidBuffs,
-		partyBuffs: Presets.DefaultPartyBuffs,
-		individualBuffs: Presets.DefaultIndividualBuffs,
-		debuffs: Presets.DefaultDebuffs,
-		rotationType: APLRotation_Type.TypeAPL,
-		aplRotation: Presets.APL_PRESET.rotation.rotation!,
 	},
 
 	// IconInputs to include in the 'Player' section on the settings tab.
@@ -128,6 +114,7 @@ export default defineSpec<Spec.SpecProtectionPaladin>({
 			OtherInputs.InFrontOfTarget,
 		],
 	},
+	itemSwapSlots: [ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand],
 	encounterPicker: {
 		// Whether to include 'Execute Duration (%)' in the 'Encounter' section of the settings tab.
 		showExecuteProportion: false,

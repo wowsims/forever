@@ -1,6 +1,6 @@
 // FDID resolution: a static path→FDID map for the configured tables/gametables
 // (primary; FDIDs are stable per path), with the community listfile.csv as the
-// fallback for paths not in the map. Lookups use plain case-normalized paths.
+// fallback for paths not in the map.
 
 package tact
 
@@ -99,8 +99,8 @@ var staticFDIDs = map[string]uint32{
 }
 
 // GetFDID resolves a game path (e.g. "dbfilesclient/Spell.db2") to its file
-// data id: static map first, then the listfile (loaded lazily). The lookup
-// key is the raw game path, lowercased — never a filesystem-resolved path.
+// data id: static map first, then the listfile. The lookup key is the raw
+// game path, lowercased, never a filesystem-resolved path.
 func (l *Listfile) GetFDID(path string) (uint32, error) {
 	key := strings.ToLower(path)
 	if fdid, ok := staticFDIDs[key]; ok {
@@ -130,15 +130,15 @@ func (l *Listfile) load() error {
 	scanner.Buffer(make([]byte, 1<<20), 1<<20)
 	for scanner.Scan() {
 		line := scanner.Text()
-		sep := strings.IndexByte(line, ';')
-		if sep < 0 {
+		before, after, ok := strings.Cut(line, ";")
+		if !ok {
 			continue
 		}
-		fdid, err := strconv.ParseUint(line[:sep], 10, 32)
+		fdid, err := strconv.ParseUint(before, 10, 32)
 		if err != nil {
 			continue
 		}
-		l.byPath[strings.ToLower(line[sep+1:])] = uint32(fdid)
+		l.byPath[strings.ToLower(after)] = uint32(fdid)
 	}
 	return scanner.Err()
 }

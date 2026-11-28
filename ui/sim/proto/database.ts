@@ -1,7 +1,7 @@
 import { EquipmentSpec, ItemRandomSuffix, ItemSlot, ItemSpec, ItemSwap, PresetEncounter, PresetTarget } from '@generated/proto/common';
 import { Consumable, ItemEffectRandPropPoints, SimDatabase } from '@generated/proto/db';
 import { SpellEffect } from '@generated/proto/spell';
-import { IconData, UIDatabase, UIEnchant as Enchant, UIFaction, UIItem as Item, UINPC as Npc, UIZone as Zone } from '@generated/proto/ui';
+import { IconData, SetBonusProcRate, UIDatabase, UIEnchant as Enchant, UIFaction, UIItem as Item, UINPC as Npc, UIZone as Zone } from '@generated/proto/ui';
 
 import { CacheHandler } from '../cache/cache_handler';
 import { CHARACTER_LEVEL } from '../constants/mechanics';
@@ -10,12 +10,13 @@ import { EquippedItem } from './equipped_item';
 import { Gear, ItemSwapGear } from './gear';
 import { enchantAppliesToItem, getEligibleEnchantSlots, getEligibleItemSlots } from './items';
 import { Stats } from './stats';
-import { WOWHEAD_DOMAIN, WOWHEAD_EXPANSION_ENV } from './wowhead';
+import { loadLocalIcons, WOWHEAD_DOMAIN, WOWHEAD_EXPANSION_ENV } from './wowhead';
 
 const dbUrlJson = '/forever/assets/database/db.json';
 const dbUrlBin = '/forever/assets/database/db.bin';
 const leftoversUrlJson = '/forever/assets/database/leftover_db.json';
 const leftoversUrlBin = '/forever/assets/database/leftover_db.bin';
+const itemFirstSeenUrl = '/forever/assets/database/item_first_seen.json';
 // When changing this value, don't forget to change the html <link> for preloading!
 const READ_JSON = true;
 const RANK_REGEX = /Rank ([0-9]+)/g;
@@ -30,8 +31,9 @@ export class Database {
 	static async get(): Promise<Database> {
 		if (!Database.loadPromise) {
 			Database.loadPromise = (async () => {
-				const dbData = await Database.loadWithRetry();
-				const db = new Database(dbData);
+				// Every icon url is built after the database loads, so the local icon manifest loads with it.
+				const [dbData, itemFirstSeen] = await Promise.all([Database.loadWithRetry(), Database.loadItemFirstSeen(), loadLocalIcons()]);
+				const db = new Database(dbData, itemFirstSeen);
 				Database.instance = db;
 				return db;
 			})().catch(error => {
@@ -57,6 +59,20 @@ export class Database {
 				console.warn(`Database load attempt ${attempt} failed, retrying:`, error);
 				await new Promise(resolve => setTimeout(resolve, backoffMs * attempt));
 			}
+		}
+	}
+
+	// The stamps beside db.json. A missing or failing file leaves every item unstamped rather than
+	// failing the load, and the next Database.get retry fetches it again.
+	private static async loadItemFirstSeen(): Promise<ReadonlyMap<number, number>> {
+		try {
+			const response = await fetch(itemFirstSeenUrl);
+			if (!response.ok) throw new Error(`HTTP ${response.status}`);
+			const entries: Array<{ id: number; firstSeen: number }> = await response.json();
+			return new Map(entries.map(({ id, firstSeen }) => [id, firstSeen]));
+		} catch (error) {
+			console.warn(`Item first-seen stamps failed to load from ${itemFirstSeenUrl}:`, error);
+			return new Map();
 		}
 	}
 
@@ -109,10 +125,14 @@ export class Database {
 	private readonly spellIcons: Record<number, IconData> = {};
 	private readonly consumables = new Map<number, Consumable>();
 	private readonly spellEffects = new Map<number, SpellEffect>();
+	private readonly setBonusProcRates: SetBonusProcRate[] = [];
 
 	private loadedLeftovers = false;
 
-	private constructor(db: UIDatabase) {
+	private constructor(
+		db: UIDatabase,
+		private readonly itemFirstSeen: ReadonlyMap<number, number> = new Map(),
+	) {
 		this.loadProto(db);
 	}
 
@@ -167,6 +187,7 @@ export class Database {
 		db.spellIcons.forEach(data => (this.spellIcons[data.id] = data));
 		db.consumables.forEach(consumable => this.consumables.set(consumable.id, consumable));
 		db.spellEffects.forEach(spellEffect => this.spellEffects.set(spellEffect.id, spellEffect));
+		this.setBonusProcRates.push(...db.setBonusProcRates);
 	}
 
 	getAllItems(): Array<Item> {
@@ -183,6 +204,11 @@ export class Database {
 
 	getItemById(id: number): Item | undefined {
 		return this.items.get(id);
+	}
+
+	/** The unix second the sim's database first held the item; undefined when unknown. */
+	getItemFirstSeen(id: number): number | undefined {
+		return this.itemFirstSeen.get(id);
 	}
 
 	getItemIdsForSet(setId: number): Array<number> {
@@ -211,6 +237,14 @@ export class Database {
 
 	getEnchantsByEffectId(effectId: number): Array<Enchant> {
 		return this.enchantsByEffectId.get(effectId) ?? [];
+	}
+
+	getAllEnchants(): Array<Enchant> {
+		return [...this.enchantsByEffectId.values()].flat();
+	}
+
+	getSetBonusProcRates(): Array<SetBonusProcRate> {
+		return this.setBonusProcRates;
 	}
 
 	getNpc(npcId: number): Npc | null {

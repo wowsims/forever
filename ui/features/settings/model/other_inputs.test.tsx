@@ -4,7 +4,7 @@ import { fakeHost } from '@testing/sim/fake_host';
 import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DistanceFromTarget, RetributionAuraSpellPower } from './other_inputs';
+import { DistanceFromTarget, RetributionAuraSpellPower, ThornsSpellPower } from './other_inputs';
 
 const source = vi.hoisted(() => {
 	const listeners = new Set<() => void>();
@@ -41,7 +41,7 @@ const mount = () => {
 const input = () => screen.getByRole('textbox') as HTMLInputElement;
 
 // A real `change` Event, not `fireEvent`, because the picker reads the native value the user
-// typed — and going around `fireEvent` goes around act too. The commit notifies the source, which
+// typed, and going around `fireEvent` goes around act too. The commit notifies the source, which
 // re-renders the picker, so the dispatch is wrapped rather than the assertions that follow it.
 const commit = (text: string) => {
 	input().value = text;
@@ -73,8 +73,7 @@ describe('DistanceFromTarget', () => {
 	});
 });
 
-// The number only means something on a tank that has the aura ticked, and it lives on the party's
-// buffs so the sim reads it next to the aura itself.
+// The number only means something on a tank that has the aura ticked.
 describe('RetributionAuraSpellPower', () => {
 	const fakePlayer = (isTankSpec: boolean, retributionAura: boolean) => {
 		let buffs = { retributionAura, retributionAuraSpellPower: 0 } as any;
@@ -100,5 +99,32 @@ describe('RetributionAuraSpellPower', () => {
 		RetributionAuraSpellPower.setValue(player, 450);
 		expect(player.getParty().getBuffs().retributionAuraSpellPower).toBe(450);
 		expect(RetributionAuraSpellPower.getValue(player)).toBe(450);
+	});
+});
+
+// The same rule for Thorns, whose number lives on the player's own buffs next to the Thorns toggle.
+describe('ThornsSpellPower', () => {
+	const fakePlayer = (isTankSpec: boolean, thorns: boolean) => {
+		let buffs = { thorns, thornsSpellPower: 0 } as any;
+		return {
+			getPlayerSpec: () => ({ isTankSpec }),
+			getBuffs: () => buffs,
+			setBuffs: (next: any) => {
+				buffs = next;
+			},
+		} as any;
+	};
+
+	it('shows only for a tank with Thorns selected', () => {
+		expect(ThornsSpellPower.showWhen(fakePlayer(true, true))).toBe(true);
+		expect(ThornsSpellPower.showWhen(fakePlayer(true, false))).toBe(false);
+		expect(ThornsSpellPower.showWhen(fakePlayer(false, true))).toBe(false);
+	});
+
+	it('stores the value on the individual buffs', () => {
+		const player = fakePlayer(true, true);
+		ThornsSpellPower.setValue(player, 450);
+		expect(player.getBuffs().thornsSpellPower).toBe(450);
+		expect(ThornsSpellPower.getValue(player)).toBe(450);
 	});
 });

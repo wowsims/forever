@@ -2,25 +2,100 @@ package shared
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/wowsims/forever/sim/core"
-	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Why the explosives builder cannot run the damage spell, or nil where it can: it puts a damage over
-// time on the one target the spell is used on, so a row whose damage over time lands on every enemy
-// in an area is not what it builds.
+// Why the damage builders cannot run the spell, or nil where they can.
 func DamageConsumableUnsupported(s *spelldata.Spell) []string {
-	if periodic := s.PeriodicDamageEffect(); periodic != spelldata.NilEffect && periodic.HitsAnArea() {
-		return []string{fmt.Sprintf("%d's damage over time lands on an area, which the damage builder applies to one target", s.ID)}
+	cloud, damage := DamageCloudOf(s)
+	if cloud == spelldata.Nil {
+		return nil
 	}
-	return nil
+	var unsupported []string
+	periodic := damage.PeriodicDamageEffect()
+	if cloud.DurationMs <= 0 {
+		unsupported = append(unsupported, fmt.Sprintf("the cloud %d states no duration", cloud.ID))
+	}
+	if periodic.PeriodMs <= 0 {
+		unsupported = append(unsupported, fmt.Sprintf("%d states no period for its damage over time", damage.ID))
+	}
+	if !periodic.HitsAnEnemy() {
+		unsupported = append(unsupported, fmt.Sprintf("%d's damage over time lands on implicit target %d, not an enemy", damage.ID, periodic.Target[0]))
+	}
+	if !damage.AlwaysHits() {
+		unsupported = append(unsupported, fmt.Sprintf("%d rolls a hit, which the cloud does not roll", damage.ID))
+	}
+	return unsupported
+}
+
+// The cloud a consumable's missile leaves where it lands, and the damage over time the cloud puts on
+// the enemies inside it (Caustic Smog Potion's 1252525 fires 1252526, which puts 1252543 on the
+// enemies).
+func DamageCloudOf(row *spelldata.Spell) (cloud, damage *spelldata.Spell) {
+	for i := range row.Effects {
+		if row.Effects[i].Type != dbcenums.E_TRIGGER_MISSILE {
+			continue
+		}
+		trigger := row.Effects[i].Trigger()
+		if !slices.ContainsFunc(trigger.Effects, func(e spelldata.Effect) bool { return e.Type == dbcenums.E_CREATE_AREATRIGGER }) {
+			continue
+		}
+		for _, s := range trigger.Triggered() {
+			if s.PeriodicDamageEffect() != spelldata.NilEffect {
+				return trigger, s
+			}
+		}
+	}
+	return spelldata.Nil, spelldata.Nil
+}
+
+// Whether a consumable's spell deals damage to enemies: a hit or a damage over time of its own, or a
+// cloud's.
+func ConsumableDamages(row *spelldata.Spell) bool {
+	if cloud, _ := DamageCloudOf(row); cloud != spelldata.Nil {
+		return true
+	}
+	return row.DamagesAnEnemy()
+}
+
+// The spell a consumable that damages enemies registers: its cloud's, or the damage its own spell deals.
+func consumableDamageSpell(character *core.Character, itemID int32, row *spelldata.Spell) core.SpellConfig {
+	if cloud, damage := DamageCloudOf(row); cloud != spelldata.Nil {
+		return cloudDamageSpell(character, itemID, row, cloud, damage)
+	}
+
+	return spellDataOnUseDamageSpell(character, row)
+}
+
+// A cloud's damage, on every enemy for as long as the cloud lasts. The damage states Always Hit
+// (DamageConsumableUnsupported), so it goes on each enemy unrolled. The ticks count under the item,
+// tagged 2 apart from the damage to the user's tag 1 (registerCasterDamageSpell).
+func cloudDamageSpell(character *core.Character, itemID int32, row, cloud, damage *spelldata.Spell) core.SpellConfig {
+	lasting := *damage
+	lasting.DurationMs = cloud.DurationMs
+	tickConfig := spelldata.SpellConfig(&character.Unit, &lasting, damageShape(&lasting), castBy(true))
+	tickConfig.ActionID = core.ActionID{ItemID: itemID}.WithTag(2)
+	tickConfig.DefenseType = damageDefenseType(tickConfig.DefenseType, tickConfig.SpellSchool, false)
+	tickConfig.Dot = spelldata.DotConfig(&lasting, lasting.PeriodicDamageEffect())
+	tickSpell := character.RegisterSpell(tickConfig)
+
+	config := spelldata.SpellConfig(&character.Unit, row, castBy(false))
+	config.ProcMask = core.ProcMaskEmpty
+	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
+		spell.WaitTravelTime(sim, tickSpell.ApplyAllDots)
+	}
+	return config
 }
 
 // An explosive used from the bar: the damage its on-use spell deals, on the item's cooldown and the
-// category cooldown every explosive shares, and the damage the spell deals to the thrower where the
-// row states one. Only a character with the profession and skill the item requires can use it.
+// category cooldown every explosive shares.
+//
+// Throwing one leaves the melee swing timer running (EV-0088). A bomb or grenade whose spell's mechanic
+// is stun is a stun as a whole: a stun-immune target is immune to its damage too.
 func NewSpellDataExplosive(itemID int32) {
 	core.NewSpellDataConsumableEffect(itemID, func(agent core.Agent) {
 		character := agent.GetCharacter()
@@ -31,16 +106,16 @@ func NewSpellDataExplosive(itemID int32) {
 
 		for _, itemEffect := range consumable.OnUseEffects() {
 			row := spelldata.MustFind(itemEffect.BuffId)
-			config := spellDataOnUseDamageSpell(character, row)
+			config := consumableDamageSpell(character, itemID, row)
 			config.ActionID = core.ActionID{ItemID: itemID}
-			config.Flags |= core.SpellFlagExplosive
-			// The row of every Engineering explosive but Goblin Sapper Charge's 13241 marks it not usable
-			// in a shapeshift form, which the row's cast requirement already carries. In game the sapper
-			// cannot be used in one either: a druid leaves the form to throw it.
-			if consumable.RequiredProfession == proto.Profession_Engineering {
-				config.CastRequirement.NotShapeshifted = true
+			config.Flags |= core.SpellFlagExplosive | core.SpellFlagKeepsSwingTimer
+			if row.IsStun() {
+				config.Flags |= core.SpellFlagStun
 			}
 			config.Cast = consumableCast(character, itemEffect, row)
+			if config.Cast.DefaultCast.CastTime > 0 {
+				config.Flags |= core.SpellFlagDropsQueuedSwing
+			}
 			if self := row.CasterDamageEffect(); self != spelldata.NilEffect {
 				selfSpell := registerCasterDamageSpell(character, core.SpellConfig{
 					ActionID:         config.ActionID,
@@ -73,9 +148,8 @@ func NewSpellDataExplosive(itemID int32) {
 	})
 }
 
-// The damage a consumable's spell deals its user, rolled from e, as a spell of its own under config,
-// tagged 1, so that it reaches the character as a harmful spell hit, which is what a listener on spell
-// damage taken hears.
+// The damage a consumable's spell deals its user, as a spell of its own tagged 1, so that it reaches
+// the character as a harmful spell hit, which is what a listener on spell damage taken hears.
 func registerCasterDamageSpell(character *core.Character, config core.SpellConfig, e *spelldata.Effect) *core.Spell {
 	config.ActionID = config.ActionID.WithTag(1)
 	config.DirectVariance = e.DirectVariance()
@@ -89,7 +163,7 @@ func registerCasterDamageSpell(character *core.Character, config core.SpellConfi
 }
 
 // Damage a spell deals to its own caster always lands; it can still crit, on the crit of its defense
-// type, unless the row says it cannot.
+// type, unless the spell says it cannot.
 func casterDamageOutcome(spell *core.Spell, cannotCrit bool) core.OutcomeApplier {
 	switch {
 	case cannotCrit:

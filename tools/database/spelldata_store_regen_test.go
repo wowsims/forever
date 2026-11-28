@@ -5,10 +5,9 @@ package database
 // hand-edited or stale store fails here. No game files database and no build tag: this is the one gate
 // over the store that CI can run, since tools/database/wowsims.db is gitignored.
 //
-// It re-runs everything the generator derives - the closure over triggers, overrides and tooltip
-// references, the hand links, the talent curves, the tooltip hints, the overrides and the emitter -
-// against rows it did not derive. A change to any of those fails until the store is regenerated with
-// `go run ./tools/database/gen_spelldata`, which rewrites both files together.
+// It re-runs everything the generator derives against rows it did not derive. A change to any of
+// those fails until the store is regenerated with `go run ./tools/database/gen_spelldata`, which
+// rewrites both files together.
 
 import (
 	"bufio"
@@ -20,8 +19,7 @@ import (
 	"testing"
 )
 
-// The generator reads its paths from the repository root - the captured inputs, and the proc audit's
-// list beside this file - and a test runs in its own package's directory.
+// The generator reads its paths from the repository root, and a test runs in its own package's directory.
 const repositoryRoot = "../.."
 
 func TestStoreRegeneratesFromTheCommittedInputs(t *testing.T) {
@@ -32,6 +30,35 @@ func TestStoreRegeneratesFromTheCommittedInputs(t *testing.T) {
 		t.Fatalf("rendering the store: %v", err)
 	}
 	assertRendersCommitted(t, "sim/core/spelldata/spells_auto_gen.go", rendered)
+}
+
+func TestEveryClassSpellExportRendersTheGameFilesValues(t *testing.T) {
+	inRepositoryRoot(t)
+
+	const noHandTrigger = "var generatedHandTriggers = map[int32][]int32{}\n"
+	sim, err := renderStore(committedInputs(t), newRankEnumNamer())
+	if err != nil {
+		t.Fatalf("rendering the store: %v", err)
+	}
+	if !bytes.Contains(sim, []byte("// override:")) || bytes.Contains(sim, []byte(noHandTrigger)) {
+		t.Fatalf("the store the sim is built against renders no override or no hand trigger, so this test checks nothing")
+	}
+
+	EveryClassSpell = true
+	t.Cleanup(func() { EveryClassSpell = false })
+	export, err := renderStore(committedInputs(t), newRankEnumNamer())
+	if err != nil {
+		t.Fatalf("rendering the export: %v", err)
+	}
+	for i, line := range lines(export) {
+		if strings.Contains(line, "// override:") {
+			t.Errorf("the export renders an override at line %d: %s", i+1, line)
+			break
+		}
+	}
+	if !bytes.Contains(export, []byte(noHandTrigger)) {
+		t.Errorf("the export renders a hand trigger")
+	}
 }
 
 // The committed inputs, read once for every test that renders from them: nothing a rendering does

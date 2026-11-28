@@ -4,14 +4,13 @@ import { renderWithHost } from '@testing/react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { WowheadAnchor } from '@ui-kit/WowheadAnchor';
 import type { ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ItemData, ItemListType } from '../../types';
 import { SelectorModalTabs } from '../../types';
 import type { ItemListRowViewProps } from './ItemListRow';
 
-// The batch seam is mocked rather than driven: the row only asks whether the item is in the batch
-// and calls one of two writes, and both are plain functions over the player now.
+// The batch seam is mocked: the row only asks whether the item is in the batch and calls one of two writes.
 const batch = vi.hoisted(() => ({
 	hasItem: vi.fn((_spec?: unknown) => false),
 	addItem: vi.fn((_spec?: unknown) => undefined),
@@ -28,6 +27,7 @@ const store = vi.hoisted(() => {
 		},
 		getState: () => state,
 		getInitialState: () => state,
+		notify: () => listeners.forEach(listener => listener()),
 	};
 });
 
@@ -35,17 +35,25 @@ vi.mock('@sim/hooks/useActionId', () => ({
 	useActionId: () => ({ iconUrl: 'icon-url.png', name: 'item-name', href: 'https://example.com/item', ready: true }),
 }));
 vi.mock('@sim/state/subscriptions', async () => (await import('@testing/sim/subscriptions')).mockSubscriptions(store.subscribe));
-vi.mock('@features/bulk/model/items', () => ({
+vi.mock('@features/bulk/model/gear/items', () => ({
 	hasBulkItem: (_player: unknown, spec: ItemSpec) => batch.hasItem(spec),
 	addBulkItem: (_player: unknown, spec: ItemSpec) => batch.addItem(spec),
 	removeBulkItem: (_player: unknown, spec: ItemSpec) => batch.removeItem(spec),
 }));
 vi.mock('../../../../tracking/utils', () => ({ trackEvent: vi.fn() }));
-vi.mock('./ItemSource', () => ({ ItemSource: () => <div data-testid="item-source-marker" /> }));
-vi.mock('../GearPicker/ItemNoticeIcon', () => ({
-	ItemNoticeIcon: ({ itemId, enchantId }: { itemId?: number; enchantId?: number }) => (
-		<div data-testid="item-notice-marker" data-item-id={itemId} data-enchant-id={enchantId} />
+vi.mock('./ItemSource', () => ({
+	ItemSource: ({ item, faction }: { item: Pick<Item, 'id' | 'sources'>; faction?: number }) => (
+		<div data-testid="item-source-marker" data-item-id={item.id} data-source-count={item.sources?.length} data-faction={faction} />
 	),
+}));
+vi.mock('../GearPicker/ItemNoticeIcon', () => ({
+	ItemNoticeIcon: ({ itemId, enchantId, additionalInfo }: { itemId?: number; enchantId?: number; additionalInfo?: ReactNode }) => (
+		<div data-testid="item-notice-marker" data-item-id={itemId} data-enchant-id={enchantId} data-info={additionalInfo ? '' : undefined} />
+	),
+}));
+
+vi.mock('../VersusChips', () => ({
+	VersusChips: ({ item }: { item: Pick<Item, 'id'> }) => <div data-testid="versus-chips-marker" data-item-id={item.id} />,
 }));
 
 const { ItemListRow, ItemListRowView } = await import('./ItemListRow');
@@ -84,7 +92,7 @@ const renderRow = (
 		...overrides,
 	};
 
-	const { container, rerender } = renderWithHost(<ItemListRow {...props} />, { sim: { store } });
+	const { container, rerender } = renderWithHost(<ItemListRow {...props} />, { sim: { store }, player: {} });
 
 	return {
 		container,
@@ -107,7 +115,6 @@ describe('ItemListRow', () => {
 		const { container } = renderRow({
 			label: SelectorModalTabs.Enchants,
 			itemData: makeItemData({ ilvl: lvl, item: Enchant.create({ effectId: 1894, lvl }) as unknown as ItemListType }),
-			ep: undefined,
 		});
 		expect(container.querySelector('[data-testid="selector-modal-list-item-ilvl-container"]')?.textContent).toBe(shown);
 	});
@@ -120,24 +127,100 @@ describe('ItemListRow', () => {
 		expect(container.querySelector('[data-testid="selector-modal-list-item-ilvl-container"]')?.textContent).toBe(shown);
 	});
 
-	it('renders the item source cell only on the items tab', () => {
-		const items = renderRow({ label: SelectorModalTabs.Items });
-		expect(items.container.querySelector('[data-testid="selector-modal-list-item-source-container"]')).not.toBeNull();
-
-		const enchants = renderRow({ label: SelectorModalTabs.Enchants });
-		expect(enchants.container.querySelector('[data-testid="selector-modal-list-item-source-container"]')).toBeNull();
+	it('renders the source cell on the items and enchants tabs alone', () => {
+		const sourceCell = '[data-testid="selector-modal-list-item-source-container"]';
+		expect(renderRow({ label: SelectorModalTabs.Items }).container.querySelector(sourceCell)).not.toBeNull();
+		expect(renderRow({ label: SelectorModalTabs.Enchants }).container.querySelector(sourceCell)).not.toBeNull();
+		expect(renderRow({ label: SelectorModalTabs.RandomSuffixes }).container.querySelector(sourceCell)).toBeNull();
 	});
 
-	it('looks the notice up by enchant id on the enchants tab and by item id elsewhere', () => {
-		const enchants = renderRow({ label: SelectorModalTabs.Enchants, itemData: makeItemData({ id: 1894 }) });
-		const enchantNotice = enchants.container.querySelector('[data-testid="item-notice-marker"]')!;
-		expect(enchantNotice.getAttribute('data-enchant-id')).toBe('1894');
-		expect(enchantNotice.hasAttribute('data-item-id')).toBe(false);
+	it('hands the versus chips the item on the items tab alone', () => {
+		const chips = '[data-testid="versus-chips-marker"]';
+		expect(renderRow({ label: SelectorModalTabs.Items }).container.querySelector(chips)?.getAttribute('data-item-id')).toBe('1');
+		expect(renderRow({ label: SelectorModalTabs.Enchants }).container.querySelector(chips)).toBeNull();
+		expect(renderRow({ label: SelectorModalTabs.RandomSuffixes }).container.querySelector(chips)).toBeNull();
+	});
 
-		const items = renderRow({ label: SelectorModalTabs.Items, itemData: makeItemData({ id: 17182 }) });
-		const itemNotice = items.container.querySelector('[data-testid="item-notice-marker"]')!;
-		expect(itemNotice.getAttribute('data-item-id')).toBe('17182');
-		expect(itemNotice.hasAttribute('data-enchant-id')).toBe(false);
+	it.each([
+		['items', SelectorModalTabs.Items],
+		['enchants', SelectorModalTabs.Enchants],
+	])("hands the %s tab's source cell the faction it is given", (_tab, label) => {
+		const { container } = renderRow({ label, faction: 2, itemData: makeItemData({ item: Enchant.create({ effectId: 1 }) as unknown as ItemListType }) });
+		expect(container.querySelector('[data-testid="item-source-marker"]')?.getAttribute('data-faction')).toBe('2');
+	});
+
+	it('shows an enchant row the sources of the enchant, under its own item id', () => {
+		const enchant = Enchant.create({
+			effectId: 1900,
+			itemId: 16252,
+			sources: [{ source: { oneofKind: 'drop', drop: { zoneId: 28, npcId: 4494, difficulty: 0, otherName: '', category: '' } } }],
+		});
+		const { container } = renderRow({ label: SelectorModalTabs.Enchants, itemData: makeItemData({ id: 1900, item: enchant as unknown as ItemListType }) });
+		const marker = container.querySelector('[data-testid="item-source-marker"]');
+
+		expect(marker?.getAttribute('data-item-id')).toBe('16252');
+		expect(marker?.getAttribute('data-source-count')).toBe('1');
+	});
+
+	it('shows an item row the sources of the item itself', () => {
+		const item = { id: 7, ilvl: 0, sources: [{}, {}] } as unknown as Item;
+		const { container } = renderRow({ label: SelectorModalTabs.Items, itemData: makeItemData({ id: 7, item: item as unknown as ItemListType }) });
+		const marker = container.querySelector('[data-testid="item-source-marker"]');
+
+		expect(marker?.getAttribute('data-item-id')).toBe('7');
+		expect(marker?.getAttribute('data-source-count')).toBe('2');
+	});
+
+	// Suffix ids and item ids share one number space, so a suffix id read as an item id finds another item's notice.
+	it.each([
+		['by enchant id on the enchants tab', SelectorModalTabs.Enchants, 1894, null, '1894'],
+		['by item id on the items tab', SelectorModalTabs.Items, 17182, '17182', null],
+		['by neither id on the random suffix tab', SelectorModalTabs.RandomSuffixes, 13057, null, null],
+	])('looks the notice up %s', (_name, label, id, itemId, enchantId) => {
+		const { container } = renderRow({ label, itemData: makeItemData({ id }) });
+		const notice = container.querySelector('[data-testid="item-notice-marker"]')!;
+		expect(notice.getAttribute('data-item-id')).toBe(itemId);
+		expect(notice.getAttribute('data-enchant-id')).toBe(enchantId);
+	});
+
+	it.each([
+		['an item with random suffixes', SelectorModalTabs.Items, [1, 2], true],
+		['an item without them', SelectorModalTabs.Items, [], false],
+		['a row outside the items tab', SelectorModalTabs.RandomSuffixes, [1, 2], false],
+	])('tells whether it equips with its best suffix on %s', (_name, label, randomSuffixOptions, info) => {
+		const item = { id: 10267, ilvl: 0, randomSuffixOptions } as unknown as Item;
+		const { container } = renderRow({ label, itemData: makeItemData({ item }) });
+		expect(container.querySelector('[data-testid="item-notice-marker"]')!.hasAttribute('data-info')).toBe(info);
+	});
+
+	describe('the discovered dot', () => {
+		const NOW_MS = Date.UTC(2026, 10, 8, 12);
+		const DAY_SECONDS = 24 * 60 * 60;
+		const dot = () => screen.queryByTestId('selector-modal-list-item-discovered');
+
+		beforeEach(() => {
+			vi.spyOn(Date, 'now').mockReturnValue(NOW_MS);
+		});
+
+		afterEach(() => {
+			vi.restoreAllMocks();
+		});
+
+		it('shows on an item first seen inside the last seven days, named and with a tooltip by its day', async () => {
+			renderRow({ firstSeen: NOW_MS / 1000 - 3 * DAY_SECONDS });
+			expect(dot()?.textContent).toBe('gear_tab.item_notices.discovered_on');
+			fireEvent.mouseEnter(dot()!);
+			expect((await screen.findByRole('tooltip')).textContent).toBe('gear_tab.item_notices.discovered_on');
+		});
+
+		it.each([
+			['an item first seen before the last seven days', SelectorModalTabs.Items, NOW_MS / 1000 - 8 * DAY_SECONDS],
+			['an item with no first-seen date', SelectorModalTabs.Items, undefined],
+			['an enchant whose row has a recent date', SelectorModalTabs.Enchants, NOW_MS / 1000 - 3 * DAY_SECONDS],
+		])('stays off %s', (_name, label, firstSeen) => {
+			renderRow({ label, firstSeen });
+			expect(dot()).toBeNull();
+		});
 	});
 
 	it('hands the ep and equipped ep to the ep cell', () => {

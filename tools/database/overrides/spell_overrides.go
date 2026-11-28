@@ -1,13 +1,15 @@
 // Package overrides holds the numbers the spelldata store carries that the game files do
 // not state. Each row names the spell, the field, the value and where the value comes from, and the
-// generator refuses to run when the game files start stating one themselves - a value kept by hand
-// after the data grew a column for it is a wrong number nobody would notice.
+// generator refuses to run when the game files start stating one themselves.
 //
 // A leaf package on purpose: tools/database imports it, it imports nothing back, and the folder it
 // shares with the SQL overrides is read for *.sql alone.
 package overrides
 
-import "github.com/wowsims/forever/sim/core"
+import (
+	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/proto"
+)
 
 // Which field of the row the value belongs on. Every one of them names a rule the generator checks
 // before it writes the value, so an override outlives its reason no longer than the next
@@ -54,14 +56,19 @@ const (
 	// Fails when the game files state a BonusCoefficientFromAP there.
 	APCoefThreat
 
-	// A flat threat bonus of Value times the spell's level, onto Spell.FlatThreat, for a family whose
-	// ranks scale their threat with their level. Fails like FlatThreat, and beside a FlatThreat
+	// A flat threat bonus of Value times the spell's level, onto Spell.FlatThreat, for a rank that
+	// carries a measured rank's share per spell level. Fails like FlatThreat, and beside a FlatThreat
 	// override on the same spell.
 	ThreatPerSpellLevel
 
-	// The internal cooldown between two procs in milliseconds, onto Spell.ICDMs. Fails when the game
+	// The ICD between two procs in milliseconds, onto Spell.ICDMs. Fails when the game
 	// files state a SpellAuraOptions.ProcCategoryRecovery.
 	ICDMs
+
+	// The first word of the proc effect's class mask, onto its Effect.ClassFlags, for a mask the game
+	// files state under a bit no spell of the family is filed under. Fails when the effect states
+	// the same word itself.
+	ProcClassMask
 )
 
 func (f Field) String() string {
@@ -90,6 +97,8 @@ func (f Field) String() string {
 		return "ThreatPerSpellLevel"
 	case ICDMs:
 		return "ICDMs"
+	case ProcClassMask:
+		return "ProcClassMask"
 	}
 	return "unknown field"
 }
@@ -101,7 +110,7 @@ type Override struct {
 	Field   Field
 	Value   float64
 	Reason  string
-	Source  string // "tbc-carryover", "tooltip", "wcl:<report>/<fight>", "issue #N", "combat log, <spell and rank>, <date>"
+	Source  string // "EV-<n>" (docs/evidence), "tbc-carryover", "vanilla-carryover", "observed", "tooltip", "owner decision", "estimate"
 }
 
 // Tooltip-only area bonuses ("doubled in X areas"). Groups are AreaGroup ids; any counts.
@@ -155,13 +164,303 @@ var AreaBonuses = []AreaBonus{
 		Reason:             "Toy Soldier: 'This effect is doubled in Strongholds and Cities'; no companion row",
 		Source:             "tooltip",
 	},
+	{
+		SpellID:            1321558,
+		Groups:             []int32{9163, 9202},
+		Multiplier:         2,
+		DurationMultiplier: 1,
+		Reason:             "Siphon the Grave (Rotmender's Raiment 4pc): 'Restores twice as much Mana in Haunted and Wasteland areas'; no companion row",
+		Source:             "tooltip",
+	},
+	{
+		SpellID:            15604,
+		Groups:             []int32{9165},
+		Multiplier:         2,
+		DurationMultiplier: 1,
+		Reason:             "Second Wind: 'This effect is doubled in Mountainous areas'; no companion row",
+		Source:             "tooltip",
+	},
+	{
+		SpellID:            24865,
+		Groups:             []int32{9163, 9202},
+		Multiplier:         2,
+		DurationMultiplier: 1,
+		Reason:             "Sanctified Orb: 'This effect is doubled in Wasteland and Haunted areas'; no companion row",
+		Source:             "tooltip",
+	},
+	{
+		SpellID:            1287842,
+		Groups:             []int32{9326},
+		Multiplier:         2,
+		DurationMultiplier: 1,
+		Reason:             "Bastion of Tyranny (Mark of Tyranny): 'This effect is doubled in Strongholds and Cities'; no companion row",
+		Source:             "tooltip",
+	},
+}
+
+// A factor a spell deals, restores, procs or adds against some targets, which only its tooltip names ("Deals
+// $s2 times as much damage to Plants", "Attacks against Dwarves are $s2 times as likely to activate
+// this effect"). A target of any of the mob types or families counts.
+type VersusBonus struct {
+	SpellID     int32
+	EffectIndex uint8   // The effect whose base points are the factor: the tooltip's $s<index+1>.
+	Multiplier  float64 // A factor no effect states; 0 reads EffectIndex's base points.
+	MobTypes    []proto.MobType
+	Families    []proto.CreatureFamily
+	Reason      string
+	Source      string
+}
+
+// No CreatureFamily holds Golems or Titan-forged, which the tooltips of 12731, 1302279 and 1294794
+// name, so those rows count Earth Elementals alone.
+var VersusBonuses = []VersusBonus{
+	{
+		SpellID:     1293674,
+		EffectIndex: 0,
+		MobTypes:    []proto.MobType{proto.MobType_MobTypeUndead},
+		Reason:      "Enraging Light (Chain of the Scarlet Crusade 4pc): 'Deals $s1 times as much damage to Undead'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     12731,
+		EffectIndex: 1,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyEarthElemental},
+		Reason:      "Strength of Stone: 'Deals $s2 times as much damage to Earth Elementals, Golems, and Titan-forged'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1302279,
+		EffectIndex: 1,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyEarthElemental},
+		Reason:      "Stoneshatter: 'Deals $s2 times as much damage to Earth Elementals, Golems, and Titan-forged'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1294794,
+		EffectIndex: 0,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyEarthElemental},
+		Reason:      "Fist of Stone: 'Restores $s1 times as much if attacking an Earth Elemental, Golem, or Titan-forged enemy'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1293568,
+		EffectIndex: 1,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyPlant},
+		Reason:      "Grass Killer: 'Deals $s2 times as much damage to Plants'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     12257,
+		EffectIndex: 1,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyPlant},
+		Reason:      "Breath of Fire: 'Deals $s2 times as much damage to Plants'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     17283,
+		EffectIndex: 1,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyPlant},
+		Reason:      "Smokey's Lighter: 'Deals $s2 times as much damage to Plants'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1295270,
+		EffectIndex: 1,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyPlant},
+		Reason:      "Prototype Pathcarver: 'Deals $s2 times as much damage to Plants'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1300782,
+		EffectIndex: 1,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyPlant},
+		Reason:      "Kindling Stave: 'Deals $s2 times as much damage to Plants'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1302344,
+		EffectIndex: 1,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyPlant},
+		Reason:      "Hedgecutter: 'Deals $s2 times as much damage to Plants'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1302166,
+		EffectIndex: 1,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyAquatic},
+		Reason:      "Waveslicer: 'Deals $s2 times as much damage to Aquatic enemies'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1293518,
+		EffectIndex: 1,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyPlant},
+		Reason:      "Grass Killer (Brush Cutter, Deadhead Blade): 'Deals $s2 times as much damage to Plants'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1299869,
+		EffectIndex: 1,
+		MobTypes:    []proto.MobType{proto.MobType_MobTypeUndead},
+		Reason:      "Corpse Eater (Eater of the Dead): 'Deals $s2 times as much damage to Undead'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1293787,
+		EffectIndex: 1,
+		MobTypes:    []proto.MobType{proto.MobType_MobTypeUndead},
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilySwine},
+		Reason:      "Holy Cleaver (X'caliboar): 'Deals $s2 times as much damage to Undead and Swine'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1295039,
+		EffectIndex: 2,
+		MobTypes:    []proto.MobType{proto.MobType_MobTypeBeast},
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilySerpentine},
+		Reason:      "Serpentbane: 'Inflicts $s3 times as much damage to Beast and Serpentine targets'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1318159,
+		EffectIndex: 0,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyNaga, proto.CreatureFamily_CreatureFamilySatyr},
+		Reason:      "Ancient Power: 'Deals $s1 times as much damage to Naga and Satyrs'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1311505,
+		EffectIndex: 1,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyDinosaur},
+		Reason:      "Grounded Electroshocks: 'Deals $s2 times as much damage to Dinosaurs'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     14118,
+		EffectIndex: 1,
+		MobTypes:    []proto.MobType{proto.MobType_MobTypeDragonkin},
+		Reason:      "Rend: 'Deals $s2 times as much damage to Dragonkin'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1299631,
+		EffectIndex: 1,
+		MobTypes:    []proto.MobType{proto.MobType_MobTypeUndead},
+		Reason:      "Smite: 'Deals $s2 times as much damage to Undead'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     16414,
+		EffectIndex: 1,
+		MobTypes:    []proto.MobType{proto.MobType_MobTypeUndead},
+		Reason:      "Drain Life: 'Deals $s2 times as much damage to Undead'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:    1325229,
+		Multiplier: 3,
+		MobTypes:   []proto.MobType{proto.MobType_MobTypeUndead},
+		Reason:     "Gloves of Holy Might: 'Damage is tripled against Undead'; neither 1325229 nor 1330855 states the 3",
+		Source:     "tooltip",
+	},
+	{
+		SpellID:     27656,
+		EffectIndex: 1,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyOrc},
+		Reason:      "Flame Lash: 'Deals 3 times as much damage to Orcs'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1295744,
+		EffectIndex: 1,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyAquatic},
+		Reason:      "Rot: 'Deals $s2 times as much damage to Aquatic enemies'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     3742,
+		EffectIndex: 1,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyAquatic},
+		Reason:      "Gahz'rilla Fang: 'Deals $s2 times as much damage to Aquatic enemies'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     23686,
+		EffectIndex: 1,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyAquatic},
+		Reason:      "Darkmoon Card: Maelstrom: 'Deals $s2 times as much damage to Aquatic enemies'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1294430,
+		EffectIndex: 4,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyTroll},
+		Reason:      "Rage of Sul'thraze: 'This additional Shadow damage deals $s5 times as much damage to Trolls'; Shadow Lash 1294431 deals it",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1294339,
+		EffectIndex: 1,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyTroll},
+		Reason:      "Farraki Enforcement: 'Trolls take $s2 times as much damage and stun duration'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1300783,
+		EffectIndex: 1,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyTroll, proto.CreatureFamily_CreatureFamilyOrc},
+		Reason:      "Slaughter: 'Trolls and Orcs take $s2 times as much damage'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1317432,
+		EffectIndex: 1,
+		Families: []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyEarthElemental,
+			proto.CreatureFamily_CreatureFamilyFireElemental, proto.CreatureFamily_CreatureFamilyMountainGiant},
+		Reason: "Forging Strike: 'Deals $s2 times as much damage to Earth Elementals, Fire Elementals, and Mountain Giants'",
+		Source: "tooltip",
+	},
+	{
+		SpellID:     15600,
+		EffectIndex: 1,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyDwarf},
+		Reason:      "Hand of Justice: 'Attacks against Dwarves are $s2 times as likely to activate this effect'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1301046,
+		EffectIndex: 1,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyOrc},
+		Reason:      "Fury of Forgewright: 'Attacks against Orcs are $s2 times as likely to activate this effect'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     17350,
+		EffectIndex: 1,
+		MobTypes:    []proto.MobType{proto.MobType_MobTypeUndead},
+		Reason:      "Argent Defender: 'Undead that strike you are $s2 times as likely to activate this effect'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1300240,
+		EffectIndex: 1,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyTroll},
+		Reason:      "Cloud of Chained Essence (Chained Essence of Eranikus): 'Deals $1300240s2 times as much damage to Trolls'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:    1318944,
+		Multiplier: 2,
+		Families:   []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyOrc, proto.CreatureFamily_CreatureFamilyOgre},
+		Reason:     "Blackhand's Breadth: 'This effect is doubled against Orcs and Ogres' on its crit chance; neither 1318944 nor 1318945 states the 2",
+		Source:     "tooltip",
+	},
 }
 
 // The procs whose rate the game files keep outside the spell data and that belong to the spell
 // rather than to one weapon: a chance-on-hit weapon's rate is its own and lives in WeaponProcs. The
 // ProcChance column reads the 100 or 101 sentinel, which the store would otherwise take for "fires
-// on every hit", or the spell has no proc row at all. Each row's Source says where its number came
-// from.
+// on every hit", or the spell has no proc row at all.
 var Spells = []Override{
 	{
 		SpellID: 23686,
@@ -183,6 +482,15 @@ var Spells = []Override{
 		Value:   9, // TODO: Vanilla value - verify in-game
 		Reason:  "Frostbrand Weapon: enchant 1668 casts 16353 with 0 in its amount, and 16353 has no proc row",
 		Source:  "vanilla-carryover",
+	},
+
+	// A relic's lock stated under a bit no spell of its class is filed under.
+	{
+		SpellID: 28849,
+		Field:   ProcClassMask,
+		Value:   128,
+		Reason:  "Totem of Flowing Water: the dummy's mask is bit 5 of the shaman family, under which no spell is filed; Lesser Healing Wave, which the tooltip names, is bit 7",
+		Source:  "tooltip",
 	},
 
 	// Melee procs whose tooltips name no trigger condition, ruled to hear only hits with a damage
@@ -226,442 +534,847 @@ var Spells = []Override{
 		SpellID: 350026,
 		Field:   ICDMs,
 		Value:   10000,
-		Reason:  "Shadow Oil: no proc on 425 landed hits within 10 s of the last one, 80 on 633 after; procs at least 10.26 s apart, none on hits from 9.98 s",
-		Source:  "wcl:Y4mTwRvPtqAn36CB/1-9, 2026-10-07",
+		Reason:  "Shadow Oil: no proc on a hit within 10 s of the last one",
+		Source:  "EV-0016",
 	},
 
 	// A spell-power coefficient the damage effect does not state.
 	{
 		SpellID: 1240047,
 		Field:   SPCoefDirect,
-		Value:   1.0 / 7, // TODO: Measure Ice Lance's spell power coefficient in game.
-		Reason:  "Ice Lance: the damage effect states no coefficient, but the spell scales with spell power in game; TBC's 1/7 until measured",
-		Source:  "tbc-carryover",
+		Value:   0.115,
+		Reason:  "Ice Lance: the damage effect states no coefficient, but the spell scales with spell power in game (EV-0171)",
+		Source:  "EV-0171",
 	},
 
-	// Seal of Light and Judgement of Light, measured in game at level 30 on Rank 1 across two combat
-	// logs, one with a 1.6 s weapon and one with a 3.7 s one. The seal healed on 463 of 1101 and 509
-	// of 554 landed melee hits while it was up, which only a per-minute rate fits, and the judgement
-	// on 825 of the 1693 landed while it was up, 534 of 1090 at 1.6 s and 256 of 537 at 3.7 s, which
-	// is a flat chance. Neither fired on a dodge, a parry or a miss. The other ranks carry Rank 1's
-	// numbers until a log at their level says otherwise, and Judgement of Wisdom carries Judgement of
-	// Light's chance until a log measures it.
+	// PPM measurement in EV-0017, EV-0018, EV-0212.
 	{
 		SpellID: 20165,
 		Field:   PPM,
 		Value:   15,
-		Reason:  "Seal of Light Rank 1: 463 of 1101 landed hits at 1.6 s and 509 of 554 at 3.7 s; 15 per minute fits both, 14 fits neither and 16 fails the 3.7 s log",
-		Source:  "combat log, Seal of Light Rank 1, 2026-10-14 and 2026-10-15",
+		Reason:  "Seal of Light Rank 1: a per-minute rate fits both weapon speeds",
+		Source:  "EV-0017",
 	},
 	{
 		SpellID: 20347,
 		Field:   PPM,
-		Value:   15, // TODO: Measure Seal of Light Rank 2 in game.
-		Reason:  "Seal of Light Rank 2: Rank 1's measured rate",
-		Source:  "combat log, Seal of Light Rank 1, 2026-10-14 and 2026-10-15",
+		Value:   15,
+		Reason:  "Seal of Light Rank 2: the measured rate, not a per-swing share of 15 per minute",
+		Source:  "EV-0018",
 	},
 	{
 		SpellID: 20348,
 		Field:   PPM,
-		Value:   15, // TODO: Measure Seal of Light Rank 3 in game.
-		Reason:  "Seal of Light Rank 3: Rank 1's measured rate",
-		Source:  "combat log, Seal of Light Rank 1, 2026-10-14 and 2026-10-15",
+		Value:   15,
+		Reason:  "Seal of Light Rank 3: the measured rate, not a per-swing share of 15 per minute",
+		Source:  "EV-0212",
 	},
 	{
 		SpellID: 20349,
 		Field:   PPM,
-		Value:   15, // TODO: Measure Seal of Light Rank 4 in game.
-		Reason:  "Seal of Light Rank 4: Rank 1's measured rate",
-		Source:  "combat log, Seal of Light Rank 1, 2026-10-14 and 2026-10-15",
+		Value:   15,
+		Reason:  "Seal of Light Rank 4: the measured rate, not a per-swing share of 15 per minute",
+		Source:  "EV-0212",
 	},
+	// PPM measurement in EV-0018, EV-0212.
+	{
+		SpellID: 20166,
+		Field:   PPM,
+		Value:   15,
+		Reason:  "Seal of Wisdom Rank 1: the measured rate, not a per-swing share of 15 per minute",
+		Source:  "EV-0018",
+	},
+	{
+		SpellID: 20356,
+		Field:   PPM,
+		Value:   15,
+		Reason:  "Seal of Wisdom Rank 2: the measured rate, not a per-swing share of 15 per minute",
+		Source:  "EV-0212",
+	},
+	{
+		SpellID: 20357,
+		Field:   PPM,
+		Value:   15,
+		Reason:  "Seal of Wisdom Rank 3: the measured rate, not a per-swing share of 15 per minute",
+		Source:  "EV-0212",
+	},
+	// Proc chance measurement in EV-0017, EV-0018, EV-0212.
 	{
 		SpellID: 20185,
 		Field:   ProcChancePct,
 		Value:   50,
-		Reason:  "Judgement of Light Rank 1: 825 of 1693 landed hits, 534 of 1090 at 1.6 s and 256 of 537 at 3.7 s",
-		Source:  "combat log, Judgement of Light Rank 1, 2026-10-14 and 2026-10-15",
+		Reason:  "Judgement of Light Rank 1: a flat chance on every landed hit, whatever the weapon speed",
+		Source:  "EV-0017",
 	},
 	{
 		SpellID: 20344,
 		Field:   ProcChancePct,
-		Value:   50, // TODO: Measure Judgement of Light Rank 2 in game.
-		Reason:  "Judgement of Light Rank 2: Rank 1's measured chance",
-		Source:  "combat log, Judgement of Light Rank 1, 2026-10-14 and 2026-10-15",
+		Value:   50,
+		Reason:  "Judgement of Light Rank 2: the measured chance on landed melee swings; ranged and spell hits never heal",
+		Source:  "EV-0018",
 	},
 	{
 		SpellID: 20345,
 		Field:   ProcChancePct,
-		Value:   50, // TODO: Measure Judgement of Light Rank 3 in game.
-		Reason:  "Judgement of Light Rank 3: Rank 1's measured chance",
-		Source:  "combat log, Judgement of Light Rank 1, 2026-10-14 and 2026-10-15",
+		Value:   50,
+		Reason:  "Judgement of Light Rank 3: the measured chance on landed melee swings",
+		Source:  "EV-0212",
 	},
 	{
 		SpellID: 20346,
 		Field:   ProcChancePct,
-		Value:   50, // TODO: Measure Judgement of Light Rank 4 in game.
-		Reason:  "Judgement of Light Rank 4: Rank 1's measured chance",
-		Source:  "combat log, Judgement of Light Rank 1, 2026-10-14 and 2026-10-15",
+		Value:   50,
+		Reason:  "Judgement of Light Rank 4: the measured chance on landed melee swings",
+		Source:  "EV-0212",
 	},
 	{
 		SpellID: 20186,
 		Field:   ProcChancePct,
-		Value:   50, // TODO: Measure Judgement of Wisdom Rank 1 in game.
-		Reason:  "Judgement of Wisdom Rank 1: Judgement of Light Rank 1's measured chance",
-		Source:  "estimate",
+		Value:   50,
+		Reason:  "Judgement of Wisdom Rank 1: the measured chance on landed melee swings, direct spells and ranged shots",
+		Source:  "EV-0018",
 	},
 	{
 		SpellID: 20354,
 		Field:   ProcChancePct,
-		Value:   50, // TODO: Measure Judgement of Wisdom Rank 2 in game.
-		Reason:  "Judgement of Wisdom Rank 2: Judgement of Light Rank 1's measured chance",
-		Source:  "estimate",
+		Value:   50,
+		Reason:  "Judgement of Wisdom Rank 2: the measured chance on landed melee swings",
+		Source:  "EV-0212",
 	},
 	{
 		SpellID: 20355,
 		Field:   ProcChancePct,
-		Value:   50, // TODO: Measure Judgement of Wisdom Rank 3 in game.
-		Reason:  "Judgement of Wisdom Rank 3: Judgement of Light Rank 1's measured chance",
-		Source:  "estimate",
+		Value:   50,
+		Reason:  "Judgement of Wisdom Rank 3: the measured chance on landed melee swings",
+		Source:  "EV-0212",
+	},
+	// Proc chance measurement in EV-0115.
+	{
+		SpellID: 1318931,
+		Field:   ProcChancePct,
+		Value:   8,
+		Reason:  "Draconic Infused Emblem: 8% on each landed harmful spell hit; column reads 100, tooltip says 'Chance on harmful spellcast'",
+		Source:  "EV-0115",
+	},
+	{
+		SpellID: 1294668,
+		Field:   ProcChancePct,
+		Value:   5,
+		Reason:  "Zealot Plate: 5% on each landed melee swing taken outside the 15 s cooldown; column reads 100, tooltip says 'When struck in combat, has a chance'",
+		Source:  "EV-0115",
+	},
+	// The owner rules 0.5 from the pooled fit (EV-0126). The "observed" Source keeps the gear tab's notice
+	// up until more wearers validate it.
+	{
+		SpellID: 17350,
+		Field:   PPM,
+		Value:   0.5,
+		Reason:  "Argent Defender: the owner's 0.5 procs per minute on the attacker's swing interval, twice that when an Undead strikes, outside the 20 s cooldown; column reads 100, tooltip says 'Has a chance when struck'; a log fit not yet validated (EV-0126)",
+		Source:  "observed",
 	},
 
-	// Attack Power shares measured in game at levels 13 and 14, against the sheet's Attack Power from
-	// 99 to 154. Only Rend Rank 2 and Thunder Clap Rank 1 were measured; the other ranks carry the
-	// same share until a log at their level says otherwise.
+	// Attack Power shares in EV-0019, EV-0048, EV-0203. Rend Rank 7 carries the same share until a log
+	// at its level says otherwise.
 	{
 		SpellID: 772,
 		Field:   APCoefPeriodic,
 		Value:   0.02,
-		Reason:  "Rend Rank 1: Rank 2's measured share per tick",
-		Source:  "combat log, Rend Rank 2, 2026-10-01",
+		Reason:  "Rend Rank 1: ticks take 0.02 x Attack Power",
+		Source:  "EV-0203",
 	},
 	{
 		SpellID: 6546,
 		Field:   APCoefPeriodic,
 		Value:   0.02,
 		Reason:  "Rend Rank 2: ticks average 7 + 0.02 x Attack Power, read on every tick",
-		Source:  "combat log, Rend Rank 2, 2026-10-01",
+		Source:  "EV-0019",
 	},
 	{
 		SpellID: 6547,
 		Field:   APCoefPeriodic,
 		Value:   0.02,
-		Reason:  "Rend Rank 3: Rank 2's measured share per tick",
-		Source:  "combat log, Rend Rank 2, 2026-10-01",
+		Reason:  "Rend Rank 3: ticks take 0.02 x Attack Power",
+		Source:  "EV-0203",
 	},
 	{
 		SpellID: 6548,
 		Field:   APCoefPeriodic,
 		Value:   0.02,
-		Reason:  "Rend Rank 4: Rank 2's measured share per tick",
-		Source:  "combat log, Rend Rank 2, 2026-10-01",
+		Reason:  "Rend Rank 4: ticks take 0.02 x Attack Power, read on every tick",
+		Source:  "EV-0048",
 	},
 	{
 		SpellID: 11572,
 		Field:   APCoefPeriodic,
 		Value:   0.02,
-		Reason:  "Rend Rank 5: Rank 2's measured share per tick",
-		Source:  "combat log, Rend Rank 2, 2026-10-01",
+		Reason:  "Rend Rank 5: ticks take 0.02 x Attack Power, read on every tick",
+		Source:  "EV-0048",
 	},
 	{
 		SpellID: 11573,
 		Field:   APCoefPeriodic,
 		Value:   0.02,
-		Reason:  "Rend Rank 6: Rank 2's measured share per tick",
-		Source:  "combat log, Rend Rank 2, 2026-10-01",
+		Reason:  "Rend Rank 6: ticks take 0.02 x Attack Power, read on every tick",
+		Source:  "EV-0203",
 	},
 	{
 		SpellID: 11574,
 		Field:   APCoefPeriodic,
 		Value:   0.02,
 		Reason:  "Rend Rank 7: Rank 2's measured share per tick",
-		Source:  "combat log, Rend Rank 2, 2026-10-01",
+		Source:  "EV-0019",
 	},
 	{
 		SpellID: 6343,
 		Field:   APCoefDirect,
 		Value:   0.07,
 		Reason:  "Thunder Clap Rank 1: hits deal 10 + 0.07 x Attack Power, rounded down, before armor",
-		Source:  "combat log, Thunder Clap Rank 1, 2026-10-01",
+		Source:  "EV-0019",
 	},
 	{
 		SpellID: 8198,
 		Field:   APCoefDirect,
 		Value:   0.07,
-		Reason:  "Thunder Clap Rank 2: Rank 1's measured share",
-		Source:  "combat log, Thunder Clap Rank 1, 2026-10-01",
+		Reason:  "Thunder Clap Rank 2: hits deal 0.07 x Attack Power, measured",
+		Source:  "EV-0203",
 	},
 	{
 		SpellID: 8204,
 		Field:   APCoefDirect,
 		Value:   0.07,
-		Reason:  "Thunder Clap Rank 3: Rank 1's measured share",
-		Source:  "combat log, Thunder Clap Rank 1, 2026-10-01",
+		Reason:  "Thunder Clap Rank 3: hits deal 0.07 x Attack Power, measured",
+		Source:  "EV-0203",
 	},
 	{
 		SpellID: 8205,
 		Field:   APCoefDirect,
 		Value:   0.07,
-		Reason:  "Thunder Clap Rank 4: Rank 1's measured share",
-		Source:  "combat log, Thunder Clap Rank 1, 2026-10-01",
+		Reason:  "Thunder Clap Rank 4: hits deal 0.07 x Attack Power, measured",
+		Source:  "EV-0048",
 	},
 	{
 		SpellID: 11580,
 		Field:   APCoefDirect,
 		Value:   0.07,
-		Reason:  "Thunder Clap Rank 5: Rank 1's measured share",
-		Source:  "combat log, Thunder Clap Rank 1, 2026-10-01",
+		Reason:  "Thunder Clap Rank 5: hits deal 0.07 x Attack Power, measured",
+		Source:  "EV-0203",
 	},
 	{
 		SpellID: 11581,
 		Field:   APCoefDirect,
 		Value:   0.07,
-		Reason:  "Thunder Clap Rank 6: Rank 1's measured share",
-		Source:  "combat log, Thunder Clap Rank 1, 2026-10-01",
+		Reason:  "Thunder Clap Rank 6: hits deal 0.07 x Attack Power, measured",
+		Source:  "EV-0203",
 	},
 	{
 		SpellID: 16864,
 		Field:   PPM,
 		Value:   2,
-		Reason:  "Omen of Clarity: 2.0 procs per minute, measured in combat logs; the game files state none",
-		Source:  "issue #225",
+		Reason:  "Omen of Clarity: 2.0 procs per minute, measured; the game files state none",
+		Source:  "EV-0020",
+	},
+	{
+		SpellID: 1318159,
+		Field:   PPM,
+		Value:   2.95,
+		Reason:  "Highborne Research Tablet: 2.95 procs per minute on landed damaging hits, a weapon hit on its weapon's speed and a spell hit on its cast time; the game files state none",
+		Source:  "EV-0131",
+	},
+	{
+		SpellID: 27656,
+		Field:   PPM,
+		Value:   1.95,
+		Reason:  "Heart of Wyrmthalak: 1.95 procs per minute on landed melee and ranged hits, on the attacking weapon's speed; the game files state none",
+		Source:  "EV-0133",
+	},
+	{
+		SpellID: 15594,
+		Field:   ProcChancePct,
+		Value:   6, // TODO: Find what moves the chance between attackers (EV-0154).
+		Reason:  "Force of Will: 6% on each melee hit taken that deals damage, the measured chance to the whole percent; the game files state none",
+		Source:  "EV-0154",
+	},
+	{
+		SpellID: 1318323,
+		Field:   PPM,
+		Value:   1.2,
+		Reason:  "Scented Runewood Brooch: 1.2 procs per minute on landed hits against Furbolg, a log fit not yet validated (EV-0136); the game files state none",
+		Source:  "observed",
+	},
+	{
+		SpellID: 1309550,
+		Field:   PPM,
+		Value:   1.35,
+		Reason:  "Claymore of Two Moons: 1.35 procs per minute on landed melee hits, read off paladins alone (EV-0163); the game files state none",
+		Source:  "observed",
+	},
+	{
+		SpellID: 450587,
+		Field:   PPM,
+		Value:   1,
+		Reason:  "Battlegear of Valor 5-piece, Battlegear of Heroism 4-piece: 1 proc per minute on landed white swings; the game files state none",
+		Source:  "EV-0136, EV-0144",
+	},
+	{
+		SpellID: 27787,
+		Field:   PPM,
+		Value:   0.8,
+		Reason:  "Shadowcraft Armor 5-piece, Darkmantle Armor reissue 4-piece: 0.8 procs per minute on landed white swings; the game files state none",
+		Source:  "EV-0144",
+	},
+	{
+		SpellID: 450625,
+		Field:   PPM,
+		Value:   0.9,
+		Reason:  "Lightforge Armor 5-piece, Soulforge Armor reissue 4-piece: 0.9 procs per minute on landed white swings and on spell casts priced on their cast time, the one rate that fits both, a log fit not yet validated (EV-0144); the game files state none",
+		Source:  "observed",
+	},
+	{
+		SpellID: 450626,
+		Field:   PPM,
+		Value:   1,
+		Reason:  "The Elements 5-piece, The Five Thunders reissue 4-piece: 1 proc per minute on landed white swings and on spell casts priced on their cast time, a log fit not yet validated (EV-0144); the game files state none",
+		Source:  "observed",
+	},
+	{
+		SpellID: 450608,
+		Field:   PPM,
+		Value:   1,
+		Reason:  "Wildheart Raiment 5-piece, Feralheart Raiment reissue 4-piece: 1 proc per minute on landed white swings, on spell casts priced on their cast time and on landed melee swings taken priced on the attacker's swing interval, a log fit not yet validated (EV-0144); the game files state none and the dummy effect's 5 is no chance",
+		Source:  "observed",
+	},
+	{
+		SpellID: 1324318,
+		Field:   PPM,
+		Value:   1,
+		Reason:  "Violet Sorcerer's Vestments 4-piece: 1 proc per minute on each target a damaging spell lands on, priced on its cast time with instants at 1.5 s; the game files state none",
+		Source:  "EV-0169",
+	},
+	{
+		SpellID: 1324323,
+		Field:   PPM,
+		Value:   0.95,
+		Reason:  "Violet Sorcerer's Vestments 5-piece: 0.95 procs per minute on each target a damaging spell lands on, priced on its cast time with instants at 1.5 s; the game files state none",
+		Source:  "EV-0169",
+	},
+	{
+		SpellID: 1324684,
+		Field:   PPM,
+		Value:   1,
+		Reason:  "Defias Enforcer's Garb 5-piece: 1 proc per minute on landed melee hits of either hand, priced on the weapon that hit; the game files state none",
+		Source:  "EV-0170",
+	},
+	{
+		SpellID: 21978,
+		Field:   PPM,
+		Value:   1.8,
+		Reason:  "Blade of Eternal Darkness: 1.8 procs per minute on the cast time of each landed harmful spell's cast, at least 1.5 s; the game files state none",
+		Source:  "EV-0025",
+	},
+	{
+		SpellID: 1300435,
+		Field:   PPM,
+		Value:   1.6,
+		Reason:  "Moonshadow Stave: 1.6 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Harmful spell casts have a chance'",
+		Source:  "EV-0115",
+	},
+	{
+		SpellID: 1300781,
+		Field:   PPM,
+		Value:   1.85,
+		Reason:  "Kindling Stave: 1.85 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Harmful spell casts have a chance'",
+		Source:  "EV-0219",
+	},
+	{
+		SpellID: 1079,
+		Field:   APCoefPeriodic,
+		Value:   0.0114,
+		Reason:  "Rip Rank 1: attack power share per tick per combo point, measured",
+		Source:  "EV-0031",
+	},
+	{
+		SpellID: 9492,
+		Field:   APCoefPeriodic,
+		Value:   0.0114,
+		Reason:  "Rip Rank 2: 0.0114 * attack power * min(combo points, 4) per tick",
+		Source:  "EV-0032",
+	},
+	{
+		SpellID: 9493,
+		Field:   APCoefPeriodic,
+		Value:   0.0114,
+		Reason:  "Rip Rank 3: attack power share per tick per combo point up to 4",
+		Source:  "EV-0033",
+	},
+	{
+		SpellID: 9752,
+		Field:   APCoefPeriodic,
+		Value:   0.0114,
+		Reason:  "Rip Rank 4: attack power share per tick per combo point up to 4, not on all 5 points",
+		Source:  "EV-0034",
+	},
+	{
+		SpellID: 9894,
+		Field:   APCoefPeriodic,
+		Value:   0.0114,
+		Reason:  "Rip Rank 5: attack power share per tick per combo point up to 4, not on all 5 points",
+		Source:  "EV-0036",
 	},
 	{
 		SpellID: 9896,
 		Field:   APCoefPeriodic,
-		Value:   0.01,
-		Reason:  "Rip: 0.06 attack power per combo point over six ticks, capped at four points; higher-rank verification remains open",
-		Source:  "Rip AP Scaling Testing, 2026-09-26, https://docs.google.com/spreadsheets/d/1fQiaAQzz1r_wS-2pD5e1Y6wZLxajru2R8GK5Uw1Lo60",
+		Value:   0.0114,
+		Reason:  "Rip Rank 6: measured attack power share per tick per combo point up to 4",
+		Source:  "EV-0210",
+	},
+	{
+		SpellID: 1822,
+		Field:   APCoefDirect,
+		Value:   0.065,
+		Reason:  "Rake Rank 1: measured direct hit share; one share fits the hit and the tick",
+		Source:  "EV-0031",
 	},
 	{
 		SpellID: 1822,
 		Field:   APCoefPeriodic,
-		Value:   0.055,
-		Reason:  "Rake Rank 1: periodic attack power share fitted to 136, 162, 217 and 237 AP with reported damage modifiers",
-		Source:  "Aus and Chalkie, Rake and swipe AP scaling tests, 2026-10-01; PR #149 evidence notes",
+		Value:   0.065,
+		Reason:  "Rake Rank 1: measured periodic share; one share fits the hit and the tick",
+		Source:  "EV-0031",
+	},
+	{
+		SpellID: 1823,
+		Field:   APCoefDirect,
+		Value:   0.065,
+		Reason:  "Rake Rank 2: measured direct hit share",
+		Source:  "EV-0033",
 	},
 	{
 		SpellID: 1823,
 		Field:   APCoefPeriodic,
-		Value:   0.055,
-		Reason:  "Rake Rank 2: Rank 1's measured periodic share; TODO: verify at this rank",
-		Source:  "Aus and Chalkie, Rake and swipe AP scaling tests, 2026-10-01; PR #149 evidence notes",
+		Value:   0.065,
+		Reason:  "Rake Rank 2: measured periodic share",
+		Source:  "EV-0033",
+	},
+	{
+		SpellID: 1824,
+		Field:   APCoefDirect,
+		Value:   0.065,
+		Reason:  "Rake Rank 3: measured direct hit share",
+		Source:  "EV-0034",
 	},
 	{
 		SpellID: 1824,
 		Field:   APCoefPeriodic,
-		Value:   0.055,
-		Reason:  "Rake Rank 3: Rank 1's measured periodic share; TODO: verify at this rank",
-		Source:  "Aus and Chalkie, Rake and swipe AP scaling tests, 2026-10-01; PR #149 evidence notes",
+		Value:   0.065,
+		Reason:  "Rake Rank 3: measured periodic share",
+		Source:  "EV-0034",
+	},
+	{
+		SpellID: 9904,
+		Field:   APCoefDirect,
+		Value:   0.065,
+		Reason:  "Rake Rank 4: measured direct hit share",
+		Source:  "EV-0036",
 	},
 	{
 		SpellID: 9904,
 		Field:   APCoefPeriodic,
-		Value:   0.055,
-		Reason:  "Rake Rank 4: Rank 1's measured periodic share; TODO: verify at this rank",
-		Source:  "Aus and Chalkie, Rake and swipe AP scaling tests, 2026-10-01; PR #149 evidence notes",
+		Value:   0.065,
+		Reason:  "Rake Rank 4: measured periodic share",
+		Source:  "EV-0036",
+	},
+	{
+		SpellID: 9007,
+		Field:   APCoefPeriodic,
+		Value:   0.025,
+		Reason:  "Pounce Bleed Rank 1: measured periodic share, fits every tick; the game files state none",
+		Source:  "EV-0033",
+	},
+	{
+		SpellID: 9824,
+		Field:   APCoefPeriodic,
+		Value:   0.025,
+		Reason:  "Pounce Bleed Rank 2: measured periodic share, fits every tick; the game files state none",
+		Source:  "EV-0034",
+	},
+	{
+		SpellID: 9826,
+		Field:   APCoefPeriodic,
+		Value:   0.025,
+		Reason:  "Pounce Bleed Rank 3: measured periodic share, fits every tick; the game files state none",
+		Source:  "EV-0036",
+	},
+	{
+		SpellID: 779,
+		Field:   APCoefDirect,
+		Value:   0.03,
+		Reason:  "Swipe Rank 1: 3% of attack power on each hit, measured; the game files state none",
+		Source:  "EV-0031",
+	},
+	{
+		SpellID: 780,
+		Field:   APCoefDirect,
+		Value:   0.03,
+		Reason:  "Swipe Rank 2: 3% of attack power on each hit, measured; the game files state none",
+		Source:  "EV-0031",
+	},
+	{
+		SpellID: 769,
+		Field:   APCoefDirect,
+		Value:   0.03,
+		Reason:  "Swipe Rank 3: 3% of attack power on each hit, measured; the game files state none",
+		Source:  "EV-0033",
+	},
+	{
+		SpellID: 9754,
+		Field:   APCoefDirect,
+		Value:   0.03,
+		Reason:  "Swipe Rank 4: 3% of attack power on each hit, measured; the game files state none",
+		Source:  "EV-0034",
 	},
 	{
 		SpellID: 9908,
 		Field:   APCoefDirect,
 		Value:   0.03,
 		Reason:  "Swipe Rank 5: 3% of attack power on each hit; the game files state none",
-		Source:  "Aus and Chalkie, Rake and swipe AP scaling tests, 2026-10-01; PR #149 evidence notes",
+		Source:  "EV-0038",
+	},
+	{
+		SpellID: 1328618,
+		Field:   APCoefDirect,
+		Value:   0.037,
+		Reason:  "Ferocious Bite Rank 1: attack power share per combo point, measured; the game files state none",
+		Source:  "EV-0032",
+	},
+	{
+		SpellID: 22568,
+		Field:   APCoefDirect,
+		Value:   0.037,
+		Reason:  "Ferocious Bite Rank 2: attack power share per combo point, measured with Rank 3; the game files state none",
+		Source:  "EV-0032",
+	},
+	{
+		SpellID: 22827,
+		Field:   APCoefDirect,
+		Value:   0.037,
+		Reason:  "Ferocious Bite Rank 3: attack power share per combo point, measured with Rank 2; the game files state none",
+		Source:  "EV-0032",
+	},
+	{
+		SpellID: 22828,
+		Field:   APCoefDirect,
+		Value:   0.037,
+		Reason:  "Ferocious Bite Rank 4: attack power share per combo point, measured; the game files state none",
+		Source:  "EV-0034",
 	},
 	{
 		SpellID: 22829,
 		Field:   APCoefDirect,
-		Value:   0.03,
-		Reason:  "Placeholder: Ferocious Bite attack power per combo point; the game files state none",
-		Source:  "classic-carryover",
+		Value:   0.037,
+		Reason:  "Ferocious Bite Rank 5: attack power share per combo point, measured; the game files state none",
+		Source:  "EV-0036",
+	},
+	{
+		SpellID: 31018,
+		Field:   APCoefDirect,
+		Value:   0.037, // TODO: Measure Ferocious Bite Rank 6 in game.
+		Reason:  "Ferocious Bite Rank 6: Ranks 1 to 3's measured share per combo point; the game files state none",
+		Source:  "EV-0032",
 	},
 
-	// Revenge's Attack Power shares, read off how its non-crit hits move with Attack Power inside each
-	// log, with Defensive Stance's 10% and Improved Revenge taken out. Only Ranks 1 and 2 were measured;
-	// the other ranks carry their share until a log at their level says otherwise.
+	// Revenge's Attack Power share, the $APR its tooltip states: 0.225 in Defensive Stance is the stance's
+	// own 10%, which stays out of these values. Attack Power shares in EV-0048, EV-0049, EV-0203.
 	{
 		SpellID: 6572,
 		Field:   APCoefDirect,
-		Value:   0.28,
-		Reason:  "Revenge Rank 1: hits deal 22 +/- 15% + 0.28 x Attack Power, before armor",
-		Source:  "combat logs, Revenge Rank 1, 2026-09-25 and 2026-09-29",
+		Value:   0.25,
+		Reason:  "Revenge Rank 1: 0.25 of attack power outside Defensive Stance, measured",
+		Source:  "EV-0203",
 	},
 	{
 		SpellID: 6574,
 		Field:   APCoefDirect,
-		Value:   0.28,
-		Reason:  "Revenge Rank 2: 0.24 to 0.30 x Attack Power with Improved Revenge 3/3 taken out, Rank 1's 0.28 within it",
-		Source:  "combat log, Revenge Rank 2, 2026-10-03",
+		Value:   0.25,
+		Reason:  "Revenge Rank 2: 0.25 of attack power outside Defensive Stance, measured",
+		Source:  "EV-0203",
 	},
 	{
 		SpellID: 7379,
 		Field:   APCoefDirect,
-		Value:   0.28, // TODO: Measure Revenge Rank 3 in game.
-		Reason:  "Revenge Rank 3: Ranks 1 and 2's measured share",
-		Source:  "combat logs, Revenge Ranks 1 and 2, 2026-09-25 to 2026-10-03",
+		Value:   0.25,
+		Reason:  "Revenge Rank 3: 0.25 of attack power outside Defensive Stance, measured",
+		Source:  "EV-0203",
 	},
 	{
 		SpellID: 11600,
 		Field:   APCoefDirect,
-		Value:   0.28, // TODO: Measure Revenge Rank 4 in game.
-		Reason:  "Revenge Rank 4: Ranks 1 and 2's measured share",
-		Source:  "combat logs, Revenge Ranks 1 and 2, 2026-09-25 to 2026-10-03",
+		Value:   0.25,
+		Reason:  "Revenge Rank 4: 0.25 of attack power outside Defensive Stance, measured",
+		Source:  "EV-0048",
 	},
 	{
 		SpellID: 11601,
 		Field:   APCoefDirect,
-		Value:   0.28, // TODO: Measure Revenge Rank 5 in game.
-		Reason:  "Revenge Rank 5: Ranks 1 and 2's measured share",
-		Source:  "combat logs, Revenge Ranks 1 and 2, 2026-09-25 to 2026-10-03",
+		Value:   0.25,
+		Reason:  "Revenge Rank 5: 0.25 of attack power outside Defensive Stance, measured",
+		Source:  "EV-0203",
 	},
 	{
 		SpellID: 25288,
 		Field:   APCoefDirect,
-		Value:   0.28, // TODO: Measure Revenge Rank 6 in game.
-		Reason:  "Revenge Rank 6: Ranks 1 and 2's measured share",
-		Source:  "combat logs, Revenge Ranks 1 and 2, 2026-09-25 to 2026-10-03",
+		Value:   0.25, // TODO: Measure Revenge Rank 6 in game.
+		Reason:  "Revenge Rank 6: the tooltip's $APR outside Defensive Stance",
+		Source:  "tooltip",
 	},
 
-	// Sunder Armor's threat grows with the sheet's Attack Power: measured on Rank 1 at 132, 158, 170 and
-	// 180 Attack Power, in Battle and Defensive Stance. The other ranks carry its share until a capture
-	// at their level says otherwise.
+	// Sunder Armor's threat grows with Attack Power (EV-0042, EV-0048, EV-0211). Rank 2 carries
+	// Rank 1's share until a capture at its level says otherwise.
 	{
 		SpellID: 7386,
 		Field:   APCoefThreat,
 		Value:   0.05,
 		Reason:  "Sunder Armor Rank 1: threat is 34 + 0.05 x Attack Power, times the stance, rounded down",
-		Source:  "threat capture, Sunder Armor Rank 1, 2026-10-07",
+		Source:  "EV-0042",
 	},
 	{
 		SpellID: 7405,
 		Field:   APCoefThreat,
 		Value:   0.05, // TODO: Measure Sunder Armor Rank 2 in game.
 		Reason:  "Sunder Armor Rank 2: Rank 1's measured share",
-		Source:  "threat capture, Sunder Armor Rank 1, 2026-10-07",
+		Source:  "EV-0042",
 	},
 	{
 		SpellID: 8380,
 		Field:   APCoefThreat,
-		Value:   0.05, // TODO: Measure Sunder Armor Rank 3 in game.
-		Reason:  "Sunder Armor Rank 3: Rank 1's measured share",
-		Source:  "threat capture, Sunder Armor Rank 1, 2026-10-07",
+		Value:   0.05,
+		Reason:  "Sunder Armor Rank 3: measured 117 + 0.05 * sheet attack power",
+		Source:  "EV-0048",
 	},
 	{
 		SpellID: 11596,
 		Field:   APCoefThreat,
-		Value:   0.05, // TODO: Measure Sunder Armor Rank 4 in game.
-		Reason:  "Sunder Armor Rank 4: Rank 1's measured share",
-		Source:  "threat capture, Sunder Armor Rank 1, 2026-10-07",
+		Value:   0.05,
+		Reason:  "Sunder Armor Rank 4: measured share of the attack power on the cast line",
+		Source:  "EV-0211",
 	},
 	{
 		SpellID: 11597,
 		Field:   APCoefThreat,
-		Value:   0.05, // TODO: Measure Sunder Armor Rank 5 in game.
-		Reason:  "Sunder Armor Rank 5: Rank 1's measured share",
-		Source:  "threat capture, Sunder Armor Rank 1, 2026-10-07",
+		Value:   0.05,
+		Reason:  "Sunder Armor Rank 5: measured share of the attack power on the cast line",
+		Source:  "EV-0211",
 	},
 
-	// Heroic Strike and Cleave add threat beyond their damage in proportion to the rank's spell level,
-	// as Sunder Armor's game files threat does (34 to 206, 3.4 to 3.55 per level), and none with
-	// Attack Power: Heroic Strike Rank 3 held its bonus from 132 to 170 Attack Power. The bonus is
-	// multiplied by the stance with the damage, and Cleave splits it between the targets it hits.
-	// Ranks not measured carry the measured share.
+	// Flat threat in EV-0042, EV-0043, EV-0045, EV-0048, EV-0050, EV-0174. Heroic Strike Ranks 7 and 9
+	// carry 2.5 a level. Each rank's bonus is a whole number: a measured bonus rounds to the nearest one, and
+	// each share times its spell level is whole.
 	{
 		SpellID: 78,
-		Field:   ThreatPerSpellLevel,
-		Value:   2.54, // TODO: Measure Heroic Strike Rank 1 in game.
-		Reason:  "Heroic Strike Rank 1: Ranks 3 and 4's measured share",
-		Source:  "threat capture, Heroic Strike Ranks 3 and 4, 2026-10-07",
+		Field:   FlatThreat,
+		Value:   17,
+		Reason:  "Heroic Strike Rank 1: threat is the damage plus a measured flat bonus, times the stance",
+		Source:  "EV-0043",
 	},
 	{
 		SpellID: 284,
-		Field:   ThreatPerSpellLevel,
-		Value:   2.54, // TODO: Measure Heroic Strike Rank 2 in game.
-		Reason:  "Heroic Strike Rank 2: Ranks 3 and 4's measured share",
-		Source:  "threat capture, Heroic Strike Ranks 3 and 4, 2026-10-07",
+		Field:   FlatThreat,
+		Value:   28,
+		Reason:  "Heroic Strike Rank 2: threat is the damage plus a measured flat bonus, times the stance",
+		Source:  "EV-0043",
 	},
 	{
 		SpellID: 285,
-		Field:   ThreatPerSpellLevel,
-		Value:   2.54,
-		Reason:  "Heroic Strike Rank 3: threat is the damage + 40 to 40.6 at spell level 16, times the stance",
-		Source:  "threat capture, Heroic Strike Rank 3, 2026-10-07",
+		Field:   FlatThreat,
+		Value:   40,
+		Reason:  "Heroic Strike Rank 3: threat is the damage + 40, times the stance",
+		Source:  "EV-0043",
 	},
 	{
 		SpellID: 1608,
-		Field:   ThreatPerSpellLevel,
-		Value:   2.54,
-		Reason:  "Heroic Strike Rank 4: threat is the damage + 61 at spell level 24, times the stance",
-		Source:  "threat capture, Heroic Strike Rank 4, 2026-10-07",
+		Field:   FlatThreat,
+		Value:   60,
+		Reason:  "Heroic Strike Rank 4: threat is the damage + 60, times the stance",
+		Source:  "EV-0004",
 	},
 	{
 		SpellID: 11564,
 		Field:   ThreatPerSpellLevel,
-		Value:   2.54, // TODO: Measure Heroic Strike Rank 5 in game.
-		Reason:  "Heroic Strike Rank 5: Ranks 3 and 4's measured share",
-		Source:  "threat capture, Heroic Strike Ranks 3 and 4, 2026-10-07",
+		Value:   2.5,
+		Reason:  "Heroic Strike Rank 5: Rank 4's share per spell level, measured",
+		Source:  "EV-0048",
 	},
 	{
 		SpellID: 11565,
-		Field:   ThreatPerSpellLevel,
-		Value:   2.54, // TODO: Measure Heroic Strike Rank 6 in game.
-		Reason:  "Heroic Strike Rank 6: Ranks 3 and 4's measured share",
-		Source:  "threat capture, Heroic Strike Ranks 3 and 4, 2026-10-07",
+		Field:   FlatThreat,
+		Value:   100,
+		Reason:  "Heroic Strike Rank 6: threat is the damage + 100, times the stance",
+		Source:  "EV-0174",
 	},
 	{
 		SpellID: 11566,
 		Field:   ThreatPerSpellLevel,
-		Value:   2.54, // TODO: Measure Heroic Strike Rank 7 in game.
-		Reason:  "Heroic Strike Rank 7: Ranks 3 and 4's measured share",
-		Source:  "threat capture, Heroic Strike Ranks 3 and 4, 2026-10-07",
+		Value:   2.5, // TODO: Measure Heroic Strike Rank 7 in game.
+		Reason:  "Heroic Strike Rank 7: Rank 4's measured share per spell level",
+		Source:  "EV-0004",
 	},
 	{
 		SpellID: 11567,
-		Field:   ThreatPerSpellLevel,
-		Value:   2.54, // TODO: Measure Heroic Strike Rank 8 in game.
-		Reason:  "Heroic Strike Rank 8: Ranks 3 and 4's measured share",
-		Source:  "threat capture, Heroic Strike Ranks 3 and 4, 2026-10-07",
+		Field:   FlatThreat,
+		Value:   145,
+		Reason:  "Heroic Strike Rank 8: threat is the damage + 145, times the stance",
+		Source:  "EV-0050",
 	},
 	{
 		SpellID: 25286,
 		Field:   ThreatPerSpellLevel,
-		Value:   2.54, // TODO: Measure Heroic Strike Rank 9 in game.
-		Reason:  "Heroic Strike Rank 9: Ranks 3 and 4's measured share",
-		Source:  "threat capture, Heroic Strike Ranks 3 and 4, 2026-10-07",
+		Value:   2.5, // TODO: Measure Heroic Strike Rank 9 in game.
+		Reason:  "Heroic Strike Rank 9: Rank 4's measured share per spell level",
+		Source:  "EV-0004",
 	},
 	{
 		SpellID: 845,
-		Field:   ThreatPerSpellLevel,
-		Value:   1.53, // TODO: Measure Cleave Rank 1 in game.
-		Reason:  "Cleave Rank 1: Rank 2's measured share",
-		Source:  "threat capture, Cleave Rank 2, 2026-10-07",
+		Field:   FlatThreat,
+		Value:   30,
+		Reason:  "Cleave Rank 1: adds 30 beyond its damage, split over the targets it lands on, times the stance",
+		Source:  "EV-0045",
 	},
 	{
 		SpellID: 7369,
-		Field:   ThreatPerSpellLevel,
-		Value:   1.53,
-		Reason:  "Cleave Rank 2: adds ~46 beyond its damage at spell level 30 on one target, ~23 on each of two, times the stance",
-		Source:  "threat capture, Cleave Rank 2, 2026-10-07",
+		Field:   FlatThreat,
+		Value:   46,
+		Reason:  "Cleave Rank 2: adds 46 beyond its damage at spell level 30, split over the targets it lands on, times the stance",
+		Source:  "EV-0042",
 	},
 	{
 		SpellID: 11608,
-		Field:   ThreatPerSpellLevel,
-		Value:   1.53, // TODO: Measure Cleave Rank 3 in game.
-		Reason:  "Cleave Rank 3: Rank 2's measured share",
-		Source:  "threat capture, Cleave Rank 2, 2026-10-07",
+		Field:   FlatThreat,
+		Value:   62,
+		Reason:  "Cleave Rank 3: adds 62 beyond its damage, split over the targets it lands on, times the stance",
+		Source:  "EV-0050",
 	},
 	{
 		SpellID: 11609,
-		Field:   ThreatPerSpellLevel,
-		Value:   1.53, // TODO: Measure Cleave Rank 4 in game.
-		Reason:  "Cleave Rank 4: Rank 2's measured share",
-		Source:  "threat capture, Cleave Rank 2, 2026-10-07",
+		Field:   FlatThreat,
+		Value:   80,
+		Reason:  "Cleave Rank 4: adds 80 beyond its damage, split over the targets it lands on, times the stance",
+		Source:  "EV-0050",
 	},
 	{
 		SpellID: 20569,
+		Field:   FlatThreat,
+		Value:   100,
+		Reason:  "Cleave Rank 5: adds 100 beyond its damage, split over the targets it lands on, times the stance",
+		Source:  "EV-0050",
+	},
+
+	// Flat threat in EV-0004.
+	{
+		SpellID: 1240193,
 		Field:   ThreatPerSpellLevel,
-		Value:   1.53, // TODO: Measure Cleave Rank 5 in game.
-		Reason:  "Cleave Rank 5: Rank 2's measured share",
-		Source:  "threat capture, Cleave Rank 2, 2026-10-07",
+		Value:   1.5, // TODO: Measure Slam Rank 1 in game.
+		Reason:  "Slam Rank 1: threat is the damage + 30, times the stance",
+		Source:  "EV-0004",
+	},
+	{
+		SpellID: 1464,
+		Field:   ThreatPerSpellLevel,
+		Value:   1.5, // TODO: Measure Slam Rank 2 in game.
+		Reason:  "Slam Rank 2: Rank 1's measured share per spell level",
+		Source:  "EV-0004",
+	},
+	{
+		SpellID: 8820,
+		Field:   ThreatPerSpellLevel,
+		Value:   1.5, // TODO: Measure Slam Rank 3 in game.
+		Reason:  "Slam Rank 3: Rank 1's measured share per spell level",
+		Source:  "EV-0004",
+	},
+	{
+		SpellID: 11604,
+		Field:   ThreatPerSpellLevel,
+		Value:   1.5, // TODO: Measure Slam Rank 4 in game.
+		Reason:  "Slam Rank 4: Rank 1's measured share per spell level",
+		Source:  "EV-0004",
+	},
+	{
+		SpellID: 11605,
+		Field:   ThreatPerSpellLevel,
+		Value:   1.5, // TODO: Measure Slam Rank 5 in game.
+		Reason:  "Slam Rank 5: Rank 1's measured share per spell level",
+		Source:  "EV-0004",
+	},
+	{
+		SpellID: 1310196,
+		Field:   ThreatPerSpellLevel,
+		Value:   1.5, // TODO: Measure Improved Slam's Rank 1 in game.
+		Reason:  "Slam Rank 1 under Improved Slam: Slam Rank 1's measured share per spell level",
+		Source:  "EV-0004",
+	},
+	{
+		SpellID: 1310197,
+		Field:   ThreatPerSpellLevel,
+		Value:   1.5, // TODO: Measure Improved Slam's Rank 2 in game.
+		Reason:  "Slam Rank 2 under Improved Slam: Slam Rank 1's measured share per spell level",
+		Source:  "EV-0004",
+	},
+	{
+		SpellID: 1310198,
+		Field:   ThreatPerSpellLevel,
+		Value:   1.5, // TODO: Measure Improved Slam's Rank 3 in game.
+		Reason:  "Slam Rank 3 under Improved Slam: Slam Rank 1's measured share per spell level",
+		Source:  "EV-0004",
+	},
+	{
+		SpellID: 1310199,
+		Field:   ThreatPerSpellLevel,
+		Value:   1.5, // TODO: Measure Improved Slam's Rank 4 in game.
+		Reason:  "Slam Rank 4 under Improved Slam: Slam Rank 1's measured share per spell level",
+		Source:  "EV-0004",
+	},
+	{
+		SpellID: 1310200,
+		Field:   ThreatPerSpellLevel,
+		Value:   1.5, // TODO: Measure Improved Slam's Rank 5 in game.
+		Reason:  "Slam Rank 5 under Improved Slam: Slam Rank 1's measured share per spell level",
+		Source:  "EV-0004",
+	},
+
+	// Shield Slam adds flat threat beyond its damage, once on a crit too (EV-0004, EV-0050). Every
+	// rank's flat is measured, rounded to the nearest whole number.
+	{
+		SpellID: 23922,
+		Field:   FlatThreat,
+		Value:   178,
+		Reason:  "Shield Slam Rank 1: threat is the damage + 178, times the stance",
+		Source:  "EV-0004",
+	},
+	{
+		SpellID: 23923,
+		Field:   FlatThreat,
+		Value:   203,
+		Reason:  "Shield Slam Rank 2: threat is the damage + 203, times the stance",
+		Source:  "EV-0050",
+	},
+	{
+		SpellID: 23924,
+		Field:   FlatThreat,
+		Value:   229,
+		Reason:  "Shield Slam Rank 3: threat is the damage + 229, times the stance",
+		Source:  "EV-0050",
+	},
+	{
+		SpellID: 23925,
+		Field:   FlatThreat,
+		Value:   254,
+		Reason:  "Shield Slam Rank 4: threat is the damage + 254, times the stance",
+		Source:  "EV-0050",
+	},
+	{
+		SpellID: 1324298,
+		Field:   ProcChancePct,
+		Value:   100,
+		Reason:  "Krol'dok Resolve, Krol'dok Battlegear 4pc: 'Chance on block' heals on every blocked melee or ranged hit off its cooldown",
+		Source:  "EV-0160",
 	},
 }
 

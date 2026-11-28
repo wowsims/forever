@@ -1,47 +1,150 @@
 {
   "apiVersion": 2,
   "raidBuffs": {
-    "arcaneBrilliance": true,
-    "giftOfTheWild": true,
-    "prayerOfFortitude": true,
+    "arcaneIntellect": true,
     "prayerOfSpirit": true,
+    "markOfTheWild": true,
+    "powerWordFortitude": true,
+    "graceOfAirTotem": 1,
+    "windfuryTotem": true,
+    "leaderOfThePack": true,
     "moonkinAura": true
   },
-  "partyBuffs": {
-    "manaSpringTotem": "TristateEffectRegular"
-  },
+  "partyBuffs": {},
   "debuffs": {
     "judgementOfWisdom": true,
-    "sunderArmor": true,
     "faerieFire": true,
+    "exposeArmor": true,
+    "sunderArmor": true,
     "giftOfArthas": true,
-    "exposeArmor": true
+    "curseOfWeakness": true
   },
   "player": {
     "apiVersion": 2,
     "name": "Player",
     "race": "RaceOrc",
     "class": "ClassWarlock",
+    "equipment": {
+      "items": [
+        {"id":22267,"enchant":2544},
+        {"id":22403,"enchant":8218},
+        {"id":18681},
+        {"id":272411,"enchant":2621},
+        {"id":14153,"enchant":8492},
+        {"id":18497,"enchant":7665},
+        {"id":14146,"enchant":8492},
+        {"id":18405},
+        {"id":226910,"enchant":2544},
+        {"id":11822,"enchant":8492},
+        {"id":272406},
+        {"id":22339},
+        {"id":272438},
+        {"id":13968},
+        {"id":22383,"enchant":8217},
+        {"id":19315},
+        {"id":13938}
+      ]
+    },
     "consumables": {
       "flaskId": 13512,
-      "foodId": 13931,
+      "foodId": 13935,
       "conjuredId": 12662,
-      "mhImbueId": 20749,
-      "offensivePotId": 250937,
-      "explosiveId": 18588
+      "mhImbueId": 20750,
+      "potions": [
+        118,
+        858,
+        929,
+        1072,
+        1710,
+        2455,
+        2456,
+        3087,
+        3384,
+        3385,
+        3827,
+        3928,
+        6048,
+        6049,
+        6050,
+        6051,
+        6052,
+        6149,
+        9036,
+        9144,
+        13443,
+        13444,
+        13446,
+        13456,
+        13457,
+        13458,
+        13459,
+        13460,
+        13461,
+        14894,
+        17348,
+        17349,
+        17351,
+        17352,
+        18253,
+        18839,
+        18841,
+        250932,
+        250933,
+        250934,
+        250935,
+        250936,
+        250937,
+        250951,
+        250953,
+        250954,
+        255663,
+        268881,
+        268882,
+        268883,
+        274935,
+        282011,
+        282013
+      ],
+      "conjuredItems": [
+        1703,
+        5509,
+        5510,
+        5511,
+        5512,
+        9421,
+        11951,
+        11952,
+        12662,
+        15723,
+        17747
+      ],
+      "extraIds": [
+        18269,
+        10309
+      ],
+      "elixirIds": [
+        250341,
+        250335,
+        13454,
+        250337,
+        9264,
+        6373
+      ],
+      "mhWeaponImbueId": 13603,
+      "resourcePotId": 13444,
+      "offensivePotId": 250937
     },
     "buffs": {
       "greaterBlessingOfKings": true,
-      "greaterBlessingOfWisdom": true
+      "greaterBlessingOfWisdom": 1
     },
     "warlock": {
       "options": {
         "classOptions": {
           "summon": "Succubus",
           "armor": "DemonArmor",
-          "curseOptions": "Elements",
-          "soulShards": 32,
-          "sacrificedDemon": "Imp"
+          "sacrificedDemon": "Imp",
+          "soulShards": 32
         }
       }
     },
@@ -50,10 +153,222 @@
     "profession2": "Tailoring",
     "rotation": {
       "type": "TypeAPL",
+      "prepullActions": [
+        {
+          "action": {
+            "castSpell": {
+              "spellId": {
+                "spellId": 11661
+              }
+            }
+          },
+          "doAtValue": {
+            "math": {
+              "op": "OpMul",
+              "lhs": {
+                "math": {
+                  "op": "OpAdd",
+                  "lhs": {
+                    "spellCastTime": {
+                      "spellId": {
+                        "spellId": 11661
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "spellTravelTime": {
+                      "spellId": {
+                        "spellId": 11661
+                      }
+                    }
+                  }
+                }
+              },
+              "rhs": {
+                "const": {
+                  "val": "-0.9"
+                }
+              }
+            }
+          }
+        },
+        {
+          "action": {
+            "petAttack": {}
+          },
+          "doAtValue": {
+            "const": {
+              "val": "-1s"
+            }
+          }
+        },
+        {
+          "action": {
+            "castSpell": {
+              "spellId": {
+                "spellId": 11672
+              }
+            }
+          },
+          "doAtValue": {
+            "const": {
+              "val": "-0.1s"
+            }
+          }
+        }
+      ],
       "priorityList": [
         {
           "action": {
             "autocastOtherCooldowns": {}
+          }
+        },
+        {
+          "action": {
+            "groupReference": {
+              "groupName": "SIngle/Multi Target Curse Logic"
+            }
+          }
+        },
+        {
+          "action": {
+            "condition": {
+              "and": {
+                "vals": [
+                  {
+                    "cmp": {
+                      "op": "OpGe",
+                      "lhs": {
+                        "numberTargets": {}
+                      },
+                      "rhs": {
+                        "const": {
+                          "val": "3"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "cmp": {
+                      "op": "OpGt",
+                      "lhs": {
+                        "unitDistance": {
+                          "sourceUnit": {
+                            "type": "CurrentTarget"
+                          }
+                        }
+                      },
+                      "rhs": {
+                        "const": {
+                          "val": "5"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "not": {
+                      "val": {
+                        "unitIsMoving": {
+                          "sourceUnit": {
+                            "type": "CurrentTarget"
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "move": {
+              "rangeFromTarget": {
+                "const": {
+                  "val": "5"
+                }
+              },
+              "recheckWhileMoving": true
+            }
+          }
+        },
+        {
+          "action": {
+            "condition": {
+              "cmp": {
+                "op": "OpGt",
+                "lhs": {
+                  "remainingTime": {}
+                },
+                "rhs": {
+                  "variableRef": {
+                    "name": "Doom tick"
+                  }
+                }
+              }
+            },
+            "castSpell": {
+              "spellId": {
+                "spellId": 603
+              },
+              "target": {
+                "type": "Target"
+              }
+            }
+          }
+        },
+        {
+          "action": {
+            "condition": {
+              "variableRef": {
+                "name": "Searing Pain for Brand"
+              }
+            },
+            "castSpell": {
+              "spellId": {
+                "spellId": 17923
+              },
+              "target": {
+                "type": "Target"
+              }
+            }
+          }
+        },
+        {
+          "action": {
+            "condition": {
+              "cmp": {
+                "op": "OpEq",
+                "lhs": {
+                  "numberTargets": {}
+                },
+                "rhs": {
+                  "const": {
+                    "val": "1"
+                  }
+                }
+              }
+            },
+            "groupReference": {
+              "groupName": "Single Target DoT Logic"
+            }
+          }
+        },
+        {
+          "action": {
+            "condition": {
+              "cmp": {
+                "op": "OpGt",
+                "lhs": {
+                  "numberTargets": {}
+                },
+                "rhs": {
+                  "const": {
+                    "val": "1"
+                  }
+                }
+              }
+            },
+            "groupReference": {
+              "groupName": "Multi Target DoT Logic"
+            }
           }
         },
         {
@@ -65,124 +380,149 @@
                     "and": {
                       "vals": [
                         {
+                          "cmp": {
+                            "op": "OpLt",
+                            "lhs": {
+                              "variableRef": {
+                                "name": "Amount of Dooms left"
+                              }
+                            },
+                            "rhs": {
+                              "const": {
+                                "val": "1"
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "not": {
+                            "val": {
+                              "dotIsActive": {
+                                "targetUnit": {
+                                  "type": "Target"
+                                },
+                                "spellId": {
+                                  "spellId": 603
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "or": {
+                      "vals": [
+                        {
                           "dotIsActive": {
+                            "targetUnit": {
+                              "type": "Target"
+                            },
                             "spellId": {
                               "spellId": 603
                             }
                           }
                         },
                         {
-                          "cmp": {
-                            "op": "OpLe",
-                            "lhs": {
-                              "dotRemainingTime": {
-                                "spellId": {
-                                  "spellId": 603
-                                }
-                              }
-                            },
-                            "rhs": {
-                              "variableRef": {
-                                "name": "Boost window"
-                              }
-                            }
+                          "variableRef": {
+                            "name": "in 5y range of 3T"
                           }
                         }
                       ]
                     }
+                  }
+                ]
+              }
+            },
+            "groupReference": {
+              "groupName": "Cooldowns"
+            }
+          }
+        },
+        {
+          "action": {
+            "condition": {
+              "and": {
+                "vals": [
+                  {
+                    "variableRef": {
+                      "name": "Improved Shadow Bolt Known"
+                    }
                   },
                   {
-                    "and": {
+                    "auraIsKnown": {
+                      "auraId": {
+                        "spellId": 1323392
+                      }
+                    }
+                  },
+                  {
+                    "auraIsActive": {
+                      "auraId": {
+                        "spellId": 1323392
+                      },
+                      "includeReactionTime": true
+                    }
+                  },
+                  {
+                    "or": {
                       "vals": [
                         {
-                          "not": {
-                            "val": {
-                              "dotIsActive": {
-                                "spellId": {
-                                  "spellId": 603
-                                }
-                              }
-                            }
+                          "auraIsInactive": {
+                            "sourceUnit": {
+                              "type": "CurrentTarget"
+                            },
+                            "auraId": {
+                              "spellId": 17794
+                            },
+                            "includeReactionTime": true
                           }
                         },
                         {
                           "cmp": {
                             "op": "OpLt",
                             "lhs": {
-                              "remainingTime": {}
+                              "auraRemainingTime": {
+                                "sourceUnit": {
+                                  "type": "CurrentTarget"
+                                },
+                                "auraId": {
+                                  "spellId": 17794
+                                }
+                              }
                             },
                             "rhs": {
-                              "variableRef": {
-                                "name": "Doom tick"
+                              "math": {
+                                "op": "OpAdd",
+                                "lhs": {
+                                  "spellCastTime": {
+                                    "spellId": {
+                                      "spellId": 11661
+                                    }
+                                  }
+                                },
+                                "rhs": {
+                                  "spellTravelTime": {
+                                    "spellId": {
+                                      "spellId": 11661
+                                    }
+                                  }
+                                }
                               }
                             }
                           }
                         }
                       ]
                     }
-                  }
-                ]
-              }
-            },
-            "groupReference": {
-              "groupName": "Boosts"
-            }
-          }
-        },
-        {
-          "action": {
-            "condition": {
-              "and": {
-                "vals": [
-                  {
-                    "dotIsActive": {
-                      "spellId": {
-                        "spellId": 603
-                      }
-                    }
                   },
                   {
                     "not": {
                       "val": {
-                        "variableRef": {
-                          "name": "In execute"
-                        }
-                      }
-                    }
-                  }
-                ]
-              }
-            },
-            "groupReference": {
-              "groupName": "Split Boosts"
-            }
-          }
-        },
-        {
-          "action": {
-            "condition": {
-              "and": {
-                "vals": [
-                  {
-                    "not": {
-                      "val": {
-                        "dotIsActive": {
+                        "spellIsCasting": {
                           "spellId": {
-                            "spellId": 603
+                            "spellId": 11661
                           }
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "cmp": {
-                      "op": "OpGe",
-                      "lhs": {
-                        "remainingTime": {}
-                      },
-                      "rhs": {
-                        "variableRef": {
-                          "name": "Doom tick"
                         }
                       }
                     }
@@ -192,7 +532,7 @@
             },
             "castSpell": {
               "spellId": {
-                "spellId": 603
+                "spellId": 11661
               }
             }
           }
@@ -200,16 +540,43 @@
         {
           "action": {
             "condition": {
-              "not": {
-                "val": {
-                  "auraIsActive": {
-                    "sourceUnit": {
-                      "type": "CurrentTarget"
+              "variableRef": {
+                "name": "in 5y range of 3T"
+              }
+            },
+            "castSpell": {
+              "spellId": {
+                "spellId": 11684
+              }
+            }
+          }
+        },
+        {
+          "action": {
+            "condition": {
+              "cmp": {
+                "op": "OpGt",
+                "lhs": {
+                  "math": {
+                    "op": "OpAdd",
+                    "lhs": {
+                      "spellCastTime": {
+                        "spellId": {
+                          "spellId": 11661
+                        }
+                      }
                     },
-                    "auraId": {
-                      "spellId": 1293696
+                    "rhs": {
+                      "spellTravelTime": {
+                        "spellId": {
+                          "spellId": 11661
+                        }
+                      }
                     }
                   }
+                },
+                "rhs": {
+                  "remainingTime": {}
                 }
               }
             },
@@ -223,106 +590,59 @@
         {
           "action": {
             "condition": {
+              "cmp": {
+                "op": "OpGt",
+                "lhs": {
+                  "spellCastTime": {
+                    "spellId": {
+                      "spellId": 17923
+                    }
+                  }
+                },
+                "rhs": {
+                  "remainingTime": {}
+                }
+              }
+            },
+            "castSpell": {
+              "spellId": {
+                "spellId": 17926
+              }
+            }
+          }
+        },
+        {
+          "action": {
+            "condition": {
               "and": {
                 "vals": [
                   {
-                    "not": {
-                      "val": {
-                        "dotIsActive": {
-                          "spellId": {
-                            "spellId": 603
-                          }
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "not": {
-                      "val": {
-                        "dotIsActive": {
-                          "spellId": {
-                            "spellId": 11713
-                          }
+                    "cmp": {
+                      "op": "OpLt",
+                      "lhs": {
+                        "currentManaPercent": {}
+                      },
+                      "rhs": {
+                        "const": {
+                          "val": "30%"
                         }
                       }
                     }
                   },
                   {
                     "cmp": {
-                      "op": "OpLt",
+                      "op": "OpGt",
                       "lhs": {
                         "remainingTime": {}
                       },
                       "rhs": {
-                        "variableRef": {
-                          "name": "Doom tick"
+                        "const": {
+                          "val": "60s"
                         }
                       }
                     }
                   }
                 ]
-              }
-            },
-            "castSpell": {
-              "spellId": {
-                "spellId": 11713
-              }
-            }
-          }
-        },
-        {
-          "action": {
-            "condition": {
-              "not": {
-                "val": {
-                  "dotIsActive": {
-                    "spellId": {
-                      "spellId": 25309
-                    }
-                  }
-                }
-              }
-            },
-            "castSpell": {
-              "spellId": {
-                "spellId": 25309
-              }
-            }
-          }
-        },
-        {
-          "action": {
-            "condition": {
-              "not": {
-                "val": {
-                  "warlockAssignedCurseIsActive": {}
-                }
-              }
-            },
-            "castWarlockAssignedCurse": {}
-          }
-        },
-        {
-          "action": {
-            "condition": {
-              "cmp": {
-                "op": "OpLt",
-                "lhs": {
-                  "currentMana": {
-                    "sourceUnit": {
-                      "type": "Pet",
-                      "index": 2,
-                      "owner": {
-                        "type": "Self"
-                      }
-                    }
-                  }
-                },
-                "rhs": {
-                  "variableRef": {
-                    "name": "Lash of Pain cost"
-                  }
-                }
               }
             },
             "castSpell": {
@@ -334,59 +654,9 @@
         },
         {
           "action": {
-            "condition": {
-              "auraIsActive": {
-                "auraId": {
-                  "spellId": 440873
-                }
-              }
-            },
-            "groupReference": {
-              "groupName": "Split Boosts"
-            }
-          }
-        },
-        {
-          "action": {
-            "condition": {
-              "auraIsActive": {
-                "auraId": {
-                  "spellId": 440873
-                }
-              }
-            },
             "castSpell": {
               "spellId": {
-                "spellId": 17924
-              }
-            }
-          }
-        },
-        {
-          "action": {
-            "condition": {
-              "not": {
-                "val": {
-                  "dotIsActive": {
-                    "spellId": {
-                      "spellId": 25311
-                    }
-                  }
-                }
-              }
-            },
-            "castSpell": {
-              "spellId": {
-                "spellId": 25311
-              }
-            }
-          }
-        },
-        {
-          "action": {
-            "castSpell": {
-              "spellId": {
-                "spellId": 25307
+                "spellId": 11661
               }
             }
           }
@@ -403,10 +673,1120 @@
       ],
       "groups": [
         {
-          "name": "Boosts",
+          "name": "SIngle/Multi Target Curse Logic",
           "actions": [
             {
               "action": {
+                "condition": {
+                  "and": {
+                    "vals": [
+                      {
+                        "not": {
+                          "val": {
+                            "warlockAssignedCurseIsActive": {}
+                          }
+                        }
+                      },
+                      {
+                        "not": {
+                          "val": {
+                            "warlockIsAssignedCurse": {
+                              "curseType": "NoCurse"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "castWarlockAssignedCurse": {}
+              }
+            },
+            {
+              "action": {
+                "condition": {
+                  "and": {
+                    "vals": [
+                      {
+                        "warlockAssignedCurseIsActive": {}
+                      },
+                      {
+                        "not": {
+                          "val": {
+                            "warlockAssignedCurseIsActiveOnAllTargets": {}
+                          }
+                        }
+                      },
+                      {
+                        "cmp": {
+                          "op": "OpGt",
+                          "lhs": {
+                            "numberTargets": {}
+                          },
+                          "rhs": {
+                            "const": {
+                              "val": "1"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "changeTarget": {
+                  "newTarget": {
+                    "type": "NextTarget"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Multi Target DoT Logic",
+          "actions": [
+            {
+              "action": {
+                "condition": {
+                  "and": {
+                    "vals": [
+                      {
+                        "not": {
+                          "val": {
+                            "dotIsActive": {
+                              "spellId": {
+                                "spellId": 603
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "not": {
+                          "val": {
+                            "dotIsActive": {
+                              "spellId": {
+                                "spellId": 11713
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "cmp": {
+                          "op": "OpLt",
+                          "lhs": {
+                            "numberTargets": {}
+                          },
+                          "rhs": {
+                            "const": {
+                              "val": "5"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "castSpell": {
+                  "spellId": {
+                    "spellId": 11713
+                  }
+                }
+              }
+            },
+            {
+              "action": {
+                "condition": {
+                  "and": {
+                    "vals": [
+                      {
+                        "and": {
+                          "vals": [
+                            {
+                              "or": {
+                                "vals": [
+                                  {
+                                    "dotIsActive": {
+                                      "spellId": {
+                                        "spellId": 11713
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "dotIsActive": {
+                                      "spellId": {
+                                        "spellId": 603
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "not": {
+                                "val": {
+                                  "warlockBaneIsActiveOnAllTargets": {}
+                                }
+                              }
+                            },
+                            {
+                              "or": {
+                                "vals": [
+                                  {
+                                    "warlockAssignedCurseIsActive": {}
+                                  },
+                                  {
+                                    "warlockIsAssignedCurse": {
+                                      "curseType": "NoCurse"
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "cmp": {
+                          "op": "OpLt",
+                          "lhs": {
+                            "numberTargets": {}
+                          },
+                          "rhs": {
+                            "const": {
+                              "val": "5"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "changeTarget": {
+                  "newTarget": {
+                    "type": "NextTarget"
+                  }
+                }
+              }
+            },
+            {
+              "action": {
+                "condition": {
+                  "and": {
+                    "vals": [
+                      {
+                        "not": {
+                          "val": {
+                            "dotIsActive": {
+                              "spellId": {
+                                "spellId": 11672
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "cmp": {
+                          "op": "OpGt",
+                          "lhs": {
+                            "remainingTime": {}
+                          },
+                          "rhs": {
+                            "dotBaseDuration": {
+                              "spellId": {
+                                "spellId": 11672
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "not": {
+                          "val": {
+                            "variableRef": {
+                              "name": "in 5y range of 3T"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "castSpell": {
+                  "spellId": {
+                    "spellId": 11672
+                  }
+                }
+              }
+            },
+            {
+              "action": {
+                "condition": {
+                  "and": {
+                    "vals": [
+                      {
+                        "and": {
+                          "vals": [
+                            {
+                              "dotIsActive": {
+                                "spellId": {
+                                  "spellId": 11672
+                                }
+                              }
+                            },
+                            {
+                              "not": {
+                                "val": {
+                                  "dotIsActiveOnAllTargets": {
+                                    "spellId": {
+                                      "spellId": 11672
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "and": {
+                                "vals": [
+                                  {
+                                    "or": {
+                                      "vals": [
+                                        {
+                                          "warlockAssignedCurseIsActive": {}
+                                        },
+                                        {
+                                          "warlockIsAssignedCurse": {
+                                            "curseType": "NoCurse"
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  {
+                                    "or": {
+                                      "vals": [
+                                        {
+                                          "or": {
+                                            "vals": [
+                                              {
+                                                "dotIsActive": {
+                                                  "spellId": {
+                                                    "spellId": 11713
+                                                  }
+                                                }
+                                              },
+                                              {
+                                                "dotIsActive": {
+                                                  "spellId": {
+                                                    "spellId": 603
+                                                  }
+                                                }
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        {
+                                          "not": {
+                                            "val": {
+                                              "cmp": {
+                                                "op": "OpLt",
+                                                "lhs": {
+                                                  "numberTargets": {}
+                                                },
+                                                "rhs": {
+                                                  "const": {
+                                                    "val": "5"
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "and": {
+                          "vals": [
+                            {
+                              "cmp": {
+                                "op": "OpGt",
+                                "lhs": {
+                                  "remainingTime": {}
+                                },
+                                "rhs": {
+                                  "dotBaseDuration": {
+                                    "spellId": {
+                                      "spellId": 11672
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "not": {
+                                "val": {
+                                  "variableRef": {
+                                    "name": "in 5y range of 3T"
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                },
+                "changeTarget": {
+                  "newTarget": {
+                    "type": "NextTarget"
+                  }
+                }
+              }
+            },
+            {
+              "action": {
+                "condition": {
+                  "and": {
+                    "vals": [
+                      {
+                        "not": {
+                          "val": {
+                            "dotIsActive": {
+                              "spellId": {
+                                "spellId": 11668
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "cmp": {
+                          "op": "OpGt",
+                          "lhs": {
+                            "remainingTime": {}
+                          },
+                          "rhs": {
+                            "dotBaseDuration": {
+                              "spellId": {
+                                "spellId": 11668
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "not": {
+                          "val": {
+                            "variableRef": {
+                              "name": "in 5y range of 3T"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "castSpell": {
+                  "spellId": {
+                    "spellId": 11668
+                  }
+                }
+              }
+            },
+            {
+              "action": {
+                "condition": {
+                  "and": {
+                    "vals": [
+                      {
+                        "and": {
+                          "vals": [
+                            {
+                              "dotIsActive": {
+                                "spellId": {
+                                  "spellId": 11668
+                                }
+                              }
+                            },
+                            {
+                              "not": {
+                                "val": {
+                                  "dotIsActiveOnAllTargets": {
+                                    "spellId": {
+                                      "spellId": 11668
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "and": {
+                                "vals": [
+                                  {
+                                    "or": {
+                                      "vals": [
+                                        {
+                                          "warlockAssignedCurseIsActive": {}
+                                        },
+                                        {
+                                          "warlockIsAssignedCurse": {
+                                            "curseType": "NoCurse"
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  {
+                                    "or": {
+                                      "vals": [
+                                        {
+                                          "or": {
+                                            "vals": [
+                                              {
+                                                "dotIsActive": {
+                                                  "spellId": {
+                                                    "spellId": 11713
+                                                  }
+                                                }
+                                              },
+                                              {
+                                                "dotIsActive": {
+                                                  "spellId": {
+                                                    "spellId": 603
+                                                  }
+                                                }
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        {
+                                          "not": {
+                                            "val": {
+                                              "cmp": {
+                                                "op": "OpLt",
+                                                "lhs": {
+                                                  "numberTargets": {}
+                                                },
+                                                "rhs": {
+                                                  "const": {
+                                                    "val": "5"
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  {
+                                    "dotIsActive": {
+                                      "spellId": {
+                                        "spellId": 11672
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "and": {
+                          "vals": [
+                            {
+                              "cmp": {
+                                "op": "OpGt",
+                                "lhs": {
+                                  "remainingTime": {}
+                                },
+                                "rhs": {
+                                  "dotBaseDuration": {
+                                    "spellId": {
+                                      "spellId": 11668
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "not": {
+                                "val": {
+                                  "variableRef": {
+                                    "name": "in 5y range of 3T"
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                },
+                "changeTarget": {
+                  "newTarget": {
+                    "type": "NextTarget"
+                  }
+                }
+              }
+            },
+            {
+              "action": {
+                "condition": {
+                  "and": {
+                    "vals": [
+                      {
+                        "or": {
+                          "vals": [
+                            {
+                              "warlockAssignedCurseIsActiveOnAllTargets": {}
+                            },
+                            {
+                              "warlockIsAssignedCurse": {
+                                "curseType": "NoCurse"
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "or": {
+                          "vals": [
+                            {
+                              "warlockBaneIsActiveOnAllTargets": {}
+                            },
+                            {
+                              "not": {
+                                "val": {
+                                  "cmp": {
+                                    "op": "OpLt",
+                                    "lhs": {
+                                      "numberTargets": {}
+                                    },
+                                    "rhs": {
+                                      "const": {
+                                        "val": "5"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "or": {
+                          "vals": [
+                            {
+                              "dotIsActiveOnAllTargets": {
+                                "spellId": {
+                                  "spellId": 11672
+                                }
+                              }
+                            },
+                            {
+                              "not": {
+                                "val": {
+                                  "and": {
+                                    "vals": [
+                                      {
+                                        "cmp": {
+                                          "op": "OpGt",
+                                          "lhs": {
+                                            "remainingTime": {}
+                                          },
+                                          "rhs": {
+                                            "dotBaseDuration": {
+                                              "spellId": {
+                                                "spellId": 11672
+                                              }
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "not": {
+                                          "val": {
+                                            "variableRef": {
+                                              "name": "in 5y range of 3T"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "or": {
+                          "vals": [
+                            {
+                              "dotIsActiveOnAllTargets": {
+                                "spellId": {
+                                  "spellId": 11668
+                                }
+                              }
+                            },
+                            {
+                              "not": {
+                                "val": {
+                                  "and": {
+                                    "vals": [
+                                      {
+                                        "cmp": {
+                                          "op": "OpGt",
+                                          "lhs": {
+                                            "remainingTime": {}
+                                          },
+                                          "rhs": {
+                                            "dotBaseDuration": {
+                                              "spellId": {
+                                                "spellId": 11668
+                                              }
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "not": {
+                                          "val": {
+                                            "variableRef": {
+                                              "name": "in 5y range of 3T"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                },
+                "changeTarget": {
+                  "newTarget": {
+                    "type": "Target"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Single Target DoT Logic",
+          "actions": [
+            {
+              "action": {
+                "condition": {
+                  "and": {
+                    "vals": [
+                      {
+                        "not": {
+                          "val": {
+                            "dotIsActive": {
+                              "spellId": {
+                                "spellId": 603
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "not": {
+                          "val": {
+                            "dotIsActive": {
+                              "spellId": {
+                                "spellId": 11713
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "cmp": {
+                          "op": "OpGt",
+                          "lhs": {
+                            "remainingTime": {}
+                          },
+                          "rhs": {
+                            "dotBaseDuration": {
+                              "spellId": {
+                                "spellId": 11713
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "castSpell": {
+                  "spellId": {
+                    "spellId": 11713
+                  }
+                }
+              }
+            },
+            {
+              "action": {
+                "condition": {
+                  "and": {
+                    "vals": [
+                      {
+                        "not": {
+                          "val": {
+                            "dotIsActive": {
+                              "spellId": {
+                                "spellId": 11672
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "cmp": {
+                          "op": "OpGt",
+                          "lhs": {
+                            "remainingTime": {}
+                          },
+                          "rhs": {
+                            "dotBaseDuration": {
+                              "spellId": {
+                                "spellId": 11672
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "castSpell": {
+                  "spellId": {
+                    "spellId": 11672
+                  }
+                }
+              }
+            },
+            {
+              "action": {
+                "condition": {
+                  "and": {
+                    "vals": [
+                      {
+                        "not": {
+                          "val": {
+                            "dotIsActive": {
+                              "spellId": {
+                                "spellId": 11668
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "cmp": {
+                          "op": "OpGt",
+                          "lhs": {
+                            "remainingTime": {}
+                          },
+                          "rhs": {
+                            "dotBaseDuration": {
+                              "spellId": {
+                                "spellId": 11668
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "castSpell": {
+                  "spellId": {
+                    "spellId": 11668
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cooldowns",
+          "actions": [
+            {
+              "action": {
+                "condition": {
+                  "or": {
+                    "vals": [
+                      {
+                        "and": {
+                          "vals": [
+                            {
+                              "cmp": {
+                                "op": "OpLt",
+                                "lhs": {
+                                  "dotRemainingTime": {
+                                    "targetUnit": {
+                                      "type": "Target"
+                                    },
+                                    "spellId": {
+                                      "spellId": 603
+                                    }
+                                  }
+                                },
+                                "rhs": {
+                                  "const": {
+                                    "val": "15s"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "dotIsActive": {
+                                "targetUnit": {
+                                  "type": "Target"
+                                },
+                                "spellId": {
+                                  "spellId": 603
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "not": {
+                          "val": {
+                            "dotIsActive": {
+                              "targetUnit": {
+                                "type": "Target"
+                              },
+                              "spellId": {
+                                "spellId": 603
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "castSpell": {
+                  "spellId": {
+                    "itemId": 18820
+                  }
+                }
+              }
+            },
+            {
+              "action": {
+                "condition": {
+                  "or": {
+                    "vals": [
+                      {
+                        "and": {
+                          "vals": [
+                            {
+                              "cmp": {
+                                "op": "OpLt",
+                                "lhs": {
+                                  "dotRemainingTime": {
+                                    "targetUnit": {
+                                      "type": "Target"
+                                    },
+                                    "spellId": {
+                                      "spellId": 603
+                                    }
+                                  }
+                                },
+                                "rhs": {
+                                  "const": {
+                                    "val": "30s"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "dotIsActive": {
+                                "targetUnit": {
+                                  "type": "Target"
+                                },
+                                "spellId": {
+                                  "spellId": 603
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "not": {
+                          "val": {
+                            "dotIsActive": {
+                              "targetUnit": {
+                                "type": "Target"
+                              },
+                              "spellId": {
+                                "spellId": 603
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "castSpell": {
+                  "spellId": {
+                    "itemId": 250937
+                  }
+                }
+              }
+            },
+            {
+              "action": {
+                "condition": {
+                  "or": {
+                    "vals": [
+                      {
+                        "and": {
+                          "vals": [
+                            {
+                              "cmp": {
+                                "op": "OpLt",
+                                "lhs": {
+                                  "dotRemainingTime": {
+                                    "targetUnit": {
+                                      "type": "Target"
+                                    },
+                                    "spellId": {
+                                      "spellId": 603
+                                    }
+                                  }
+                                },
+                                "rhs": {
+                                  "const": {
+                                    "val": "8s"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "dotIsActive": {
+                                "targetUnit": {
+                                  "type": "Target"
+                                },
+                                "spellId": {
+                                  "spellId": 603
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "not": {
+                          "val": {
+                            "dotIsActive": {
+                              "targetUnit": {
+                                "type": "Target"
+                              },
+                              "spellId": {
+                                "spellId": 603
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "castSpell": {
+                  "spellId": {
+                    "spellId": 1259821
+                  }
+                }
+              }
+            },
+            {
+              "action": {
+                "condition": {
+                  "or": {
+                    "vals": [
+                      {
+                        "and": {
+                          "vals": [
+                            {
+                              "cmp": {
+                                "op": "OpLt",
+                                "lhs": {
+                                  "dotRemainingTime": {
+                                    "targetUnit": {
+                                      "type": "Target"
+                                    },
+                                    "spellId": {
+                                      "spellId": 603
+                                    }
+                                  }
+                                },
+                                "rhs": {
+                                  "const": {
+                                    "val": "15s"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "dotIsActive": {
+                                "targetUnit": {
+                                  "type": "Target"
+                                },
+                                "spellId": {
+                                  "spellId": 603
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "not": {
+                          "val": {
+                            "dotIsActive": {
+                              "targetUnit": {
+                                "type": "Target"
+                              },
+                              "spellId": {
+                                "spellId": 603
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
                 "castSpell": {
                   "spellId": {
                     "spellId": 20572
@@ -416,39 +1796,55 @@
             },
             {
               "action": {
-                "castSpell": {
-                  "spellId": {
-                    "itemId": 250937
-                  }
-                }
-              }
-            }
-          ]
-        },
-        {
-          "name": "Split Boosts",
-          "actions": [
-            {
-              "action": {
                 "condition": {
                   "or": {
                     "vals": [
                       {
-                        "variableRef": {
-                          "name": "In execute"
+                        "and": {
+                          "vals": [
+                            {
+                              "cmp": {
+                                "op": "OpLt",
+                                "lhs": {
+                                  "dotRemainingTime": {
+                                    "targetUnit": {
+                                      "type": "Target"
+                                    },
+                                    "spellId": {
+                                      "spellId": 603
+                                    }
+                                  }
+                                },
+                                "rhs": {
+                                  "const": {
+                                    "val": "15s"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "dotIsActive": {
+                                "targetUnit": {
+                                  "type": "Target"
+                                },
+                                "spellId": {
+                                  "spellId": 603
+                                }
+                              }
+                            }
+                          ]
                         }
                       },
                       {
-                        "cmp": {
-                          "op": "OpGe",
-                          "lhs": {
-                            "variableRef": {
-                              "name": "Time to execute"
-                            }
-                          },
-                          "rhs": {
-                            "const": {
-                              "val": "3m"
+                        "not": {
+                          "val": {
+                            "dotIsActive": {
+                              "targetUnit": {
+                                "type": "Target"
+                              },
+                              "spellId": {
+                                "spellId": 603
+                              }
                             }
                           }
                         }
@@ -466,24 +1862,47 @@
             {
               "action": {
                 "condition": {
-                  "or": {
+                  "and": {
                     "vals": [
                       {
-                        "variableRef": {
-                          "name": "In execute"
-                        }
-                      },
-                      {
                         "cmp": {
-                          "op": "OpGe",
+                          "op": "OpLt",
                           "lhs": {
-                            "variableRef": {
-                              "name": "Time to execute"
+                            "dotRemainingTime": {
+                              "targetUnit": {
+                                "type": "Target"
+                              },
+                              "spellId": {
+                                "spellId": 603
+                              }
                             }
                           },
                           "rhs": {
                             "const": {
-                              "val": "2m"
+                              "val": "15s"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "dotIsActive": {
+                          "targetUnit": {
+                            "type": "Target"
+                          },
+                          "spellId": {
+                            "spellId": 603
+                          }
+                        }
+                      },
+                      {
+                        "cmp": {
+                          "op": "OpEq",
+                          "lhs": {
+                            "numberTargets": {}
+                          },
+                          "rhs": {
+                            "const": {
+                              "val": "1"
                             }
                           }
                         }
@@ -493,7 +1912,94 @@
                 },
                 "castSpell": {
                   "spellId": {
-                    "spellId": 1259821
+                    "spellId": 11661
+                  }
+                }
+              }
+            },
+            {
+              "action": {
+                "condition": {
+                  "and": {
+                    "vals": [
+                      {
+                        "or": {
+                          "vals": [
+                            {
+                              "cmp": {
+                                "op": "OpLt",
+                                "lhs": {
+                                  "dotRemainingTime": {
+                                    "targetUnit": {
+                                      "type": "Target"
+                                    },
+                                    "spellId": {
+                                      "spellId": 603
+                                    }
+                                  }
+                                },
+                                "rhs": {
+                                  "const": {
+                                    "val": "22s"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "not": {
+                                "val": {
+                                  "dotIsActive": {
+                                    "targetUnit": {
+                                      "type": "Target"
+                                    },
+                                    "spellId": {
+                                      "spellId": 603
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "and": {
+                          "vals": [
+                            {
+                              "cmp": {
+                                "op": "OpLt",
+                                "lhs": {
+                                  "currentMana": {}
+                                },
+                                "rhs": {
+                                  "const": {
+                                    "val": "2600"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "cmp": {
+                                "op": "OpGt",
+                                "lhs": {
+                                  "remainingTime": {}
+                                },
+                                "rhs": {
+                                  "const": {
+                                    "val": "60s"
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                },
+                "castSpell": {
+                  "spellId": {
+                    "spellId": 11689
                   }
                 }
               }
@@ -503,39 +2009,37 @@
       ],
       "valueVariables": [
         {
-          "name": "Execute at",
+          "name": "Doom tick",
           "value": {
-            "const": {
-              "val": "35%"
+            "dotBaseDuration": {
+              "spellId": {
+                "spellId": 603
+              }
             }
           }
         },
         {
-          "name": "Time to execute",
+          "name": "Amount of Dooms left",
           "value": {
             "math": {
-              "op": "OpSub",
+              "op": "OpDiv",
               "lhs": {
-                "remainingTime": {}
-              },
-              "rhs": {
                 "math": {
-                  "op": "OpMul",
+                  "op": "OpSub",
                   "lhs": {
-                    "math": {
-                      "op": "OpAdd",
-                      "lhs": {
-                        "currentTime": {}
-                      },
-                      "rhs": {
-                        "remainingTime": {}
-                      }
-                    }
+                    "remainingTime": {}
                   },
                   "rhs": {
-                    "variableRef": {
-                      "name": "Execute at"
+                    "const": {
+                      "val": "5s"
                     }
+                  }
+                }
+              },
+              "rhs": {
+                "dotBaseDuration": {
+                  "spellId": {
+                    "spellId": 603
                   }
                 }
               }
@@ -543,44 +2047,158 @@
           }
         },
         {
-          "name": "In execute",
+          "name": "Improved Shadow Bolt Known",
           "value": {
-            "cmp": {
-              "op": "OpLe",
-              "lhs": {
-                "variableRef": {
-                  "name": "Time to execute"
-                }
+            "auraIsKnown": {
+              "sourceUnit": {
+                "type": "CurrentTarget"
               },
-              "rhs": {
-                "const": {
-                  "val": "0s"
-                }
+              "auraId": {
+                "spellId": 17794
               }
             }
           }
         },
         {
-          "name": "Doom tick",
+          "name": "in 5y range of 3T",
           "value": {
-            "const": {
-              "val": "60s"
+            "and": {
+              "vals": [
+                {
+                  "cmp": {
+                    "op": "OpGe",
+                    "lhs": {
+                      "numberTargets": {}
+                    },
+                    "rhs": {
+                      "const": {
+                        "val": "3"
+                      }
+                    }
+                  }
+                },
+                {
+                  "cmp": {
+                    "op": "OpLe",
+                    "lhs": {
+                      "unitDistance": {
+                        "sourceUnit": {
+                          "type": "CurrentTarget"
+                        }
+                      }
+                    },
+                    "rhs": {
+                      "const": {
+                        "val": "5"
+                      }
+                    }
+                  }
+                },
+                {
+                  "cmp": {
+                    "op": "OpLe",
+                    "lhs": {
+                      "unitDistance": {
+                        "sourceUnit": {
+                          "type": "NextTarget"
+                        }
+                      }
+                    },
+                    "rhs": {
+                      "const": {
+                        "val": "5"
+                      }
+                    }
+                  }
+                },
+                {
+                  "cmp": {
+                    "op": "OpLe",
+                    "lhs": {
+                      "unitDistance": {
+                        "sourceUnit": {
+                          "type": "PreviousTarget"
+                        }
+                      }
+                    },
+                    "rhs": {
+                      "const": {
+                        "val": "5"
+                      }
+                    }
+                  }
+                }
+              ]
             }
           }
         },
         {
-          "name": "Boost window",
+          "name": "Searing Pain for Brand",
           "value": {
-            "const": {
-              "val": "14s"
-            }
-          }
-        },
-        {
-          "name": "Lash of Pain cost",
-          "value": {
-            "const": {
-              "val": "160"
+            "and": {
+              "vals": [
+                {
+                  "or": {
+                    "vals": [
+                      {
+                        "not": {
+                          "val": {
+                            "auraIsActive": {
+                              "sourceUnit": {
+                                "type": "Target"
+                              },
+                              "auraId": {
+                                "spellId": 1293696
+                              },
+                              "includeReactionTime": true
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "cmp": {
+                          "op": "OpLt",
+                          "lhs": {
+                            "auraRemainingTime": {
+                              "sourceUnit": {
+                                "type": "Target"
+                              },
+                              "auraId": {
+                                "spellId": 1293696
+                              }
+                            }
+                          },
+                          "rhs": {
+                            "const": {
+                              "val": "2.5s"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "not": {
+                    "val": {
+                      "spellIsCasting": {
+                        "spellId": {
+                          "spellId": 17923
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "not": {
+                    "val": {
+                      "variableRef": {
+                        "name": "in 5y range of 3T"
+                      }
+                    }
+                  }
+                }
+              ]
             }
           }
         }

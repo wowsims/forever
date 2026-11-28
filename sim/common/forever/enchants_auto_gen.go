@@ -12,52 +12,6 @@ func RegisterAllEnchants() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
-	// Attaches an Iron Spike to your shield that deals damage every time you block with it.
-	// https://www.wowhead.com/forever/spell=7216
-	// unsupported: an outcome the proc mask has no bit for; the damage spell's row states no damage
-	// trigger 9784 (every time, core.CallbackOnSpellHitTaken, core.ProcMaskMeleeMHAuto | core.ProcMaskMeleeOHAuto | core.ProcMaskMeleeMHSpecial | core.ProcMaskMeleeOHSpecial)
-	// shared.NewSpellDataDamageProc(shared.SpellDataProc{
-	//	Name:           "Iron Shield Spike",
-	//	EnchantID:      43,
-	//	TriggerSpellID: 9784,
-	//	BuffSpellID:    9784,
-	// }, nil)
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
-	// Attaches a Mithril Spike to your shield that deals damage every time you block with it.
-	// https://www.wowhead.com/forever/spell=9781
-	// unsupported: an outcome the proc mask has no bit for; the damage spell's row states no damage
-	// trigger 9782 (every time, core.CallbackOnSpellHitTaken, core.ProcMaskMeleeMHAuto | core.ProcMaskMeleeOHAuto | core.ProcMaskMeleeMHSpecial | core.ProcMaskMeleeOHSpecial)
-	// shared.NewSpellDataDamageProc(shared.SpellDataProc{
-	//	Name:           "Mithril Shield Spike",
-	//	EnchantID:      463,
-	//	TriggerSpellID: 9782,
-	//	BuffSpellID:    9782,
-	// }, nil)
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
-	// Permanently enchant a melee weapon to often strike for 40 additional fire damage.
-	// https://www.wowhead.com/forever/spell=13898
-	// unsupported: states no rate
-	// trigger 13897 (0%, core.CallbackEmpty, core.ProcMaskUnknown)
-	// shared.NewSpellDataDamageProc(shared.SpellDataProc{
-	//	Name:           "Enchant Weapon - Fiery Weapon",
-	//	EnchantID:      803,
-	//	TriggerSpellID: 13897,
-	//	BuffSpellID:    13897,
-	//	IsWeaponProc:   true,
-	// }, nil)
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
 	// Permanently enchant a melee weapon to have a chance of stunning and doing heavy damage to demons.
 	// https://www.wowhead.com/forever/spell=13915
 	// unsupported: states no rate; the damage spell hits demons (TargetCreatureType 4) only
@@ -74,21 +28,6 @@ func RegisterAllEnchants() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
-	// Attaches a Thorium Spike to your shield that deals damage every time you block with it.
-	// https://www.wowhead.com/forever/spell=16623
-	// unsupported: an outcome the proc mask has no bit for; the damage spell's row states no damage
-	// trigger 16624 (every time, core.CallbackOnSpellHitTaken, core.ProcMaskMeleeMHAuto | core.ProcMaskMeleeOHAuto | core.ProcMaskMeleeMHSpecial | core.ProcMaskMeleeOHSpecial)
-	// shared.NewSpellDataDamageProc(shared.SpellDataProc{
-	//	Name:           "Thorium Shield Spike",
-	//	EnchantID:      1704,
-	//	TriggerSpellID: 16624,
-	//	BuffSpellID:    16624,
-	// }, nil)
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
 	// Permanently enchant a melee weapon to often chill the target reducing their movement and attack speed.
 	// https://www.wowhead.com/forever/spell=20029
 	// unsupported: states no rate
@@ -97,22 +36,6 @@ func RegisterAllEnchants() {
 	//	Name:           "Enchant Weapon - Icy Chill",
 	//	EnchantID:      1894,
 	//	TriggerSpellID: 20005,
-	//	IsWeaponProc:   true,
-	// }, nil)
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
-	// Permanently enchant a melee weapon to often steal life from the enemy and give it to the wielder.
-	// https://www.wowhead.com/forever/spell=20032
-	// unsupported: states no rate; the damage spell's row states no damage
-	// trigger 20004 (0%, core.CallbackEmpty, core.ProcMaskUnknown)
-	// shared.NewSpellDataDamageProc(shared.SpellDataProc{
-	//	Name:           "Enchant Weapon - Lifestealing",
-	//	EnchantID:      1898,
-	//	TriggerSpellID: 20004,
-	//	BuffSpellID:    20004,
 	//	IsWeaponProc:   true,
 	// }, nil)
 
@@ -167,22 +90,6 @@ func RegisterAllEnchants() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
-	// Teaches you how to permanently enchant a piece of chest armor to reflect 9 damage back to the attacker
-	// when the bearer is struck in Melee.
-	//
-	// https://www.wowhead.com/forever/spell=435903
-	// unsupported: the enchant's effect entry resolves no stats from 435901 (A_DAMAGE_SHIELD)
-	// trigger 435901 (every time, core.CallbackOnSpellHitTaken, core.ProcMaskMeleeMHAuto | core.ProcMaskMeleeOHAuto | core.ProcMaskMeleeMHSpecial | core.ProcMaskMeleeOHSpecial)
-	// shared.NewSpellDataProc(shared.SpellDataProc{
-	//	Name:           "Enchant Chest - Retricutioner",
-	//	EnchantID:      7223,
-	//	TriggerSpellID: 435901,
-	// }, nil)
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
 	// Permanently enchant a melee weapon so that often when attacking in melee it heals for 400 and increases
 	// Strength by 120 for 20s.
 	// https://www.wowhead.com/forever/spell=1231128
@@ -226,6 +133,21 @@ func RegisterAllEnchants() {
 	//	TriggerSpellID: 1294053,
 	// }, nil)
 
+	// TODO: Manual implementation required
+	//       This can be ignored if the effect has already been implemented.
+	//       With next db run the item will be removed if implemented.
+	//
+	// Permanently enchants an item to allow the binding of ancient spirits to an unfinished masterwork.
+	//
+	// https://www.wowhead.com/forever/spell=1314331
+	// unsupported: no callback in the proc mask; states no rate; the enchant's effect entry resolves no stats from 1314330 (A_DUMMY)
+	// trigger 1314330 (0%, core.CallbackEmpty, core.ProcMaskUnknown)
+	// shared.NewSpellDataProc(shared.SpellDataProc{
+	//	Name:           "Arcanum of Binding",
+	//	EnchantID:      8726,
+	//	TriggerSpellID: 1314330,
+	// }, nil)
+
 	// Enchants a weapon to have a 15% chance to inflict 11 Fire damage to all enemies within 3 yards.
 	// https://www.wowhead.com/forever/spell=6296
 	// trigger 6297 (15%, core.CallbackEmpty, core.ProcMaskUnknown)
@@ -235,6 +157,16 @@ func RegisterAllEnchants() {
 		TriggerSpellID: 6297,
 		BuffSpellID:    6297,
 		IsWeaponProc:   true,
+	}, nil)
+
+	// Attaches an Iron Spike to your shield that deals damage every time you block with it.
+	// https://www.wowhead.com/forever/spell=7216
+	// trigger 9784 (every time, core.CallbackOnSpellHitTaken, core.ProcMaskMeleeMHAuto | core.ProcMaskMeleeOHAuto | core.ProcMaskMeleeMHSpecial | core.ProcMaskMeleeOHSpecial)
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{
+		Name:           "Iron Shield Spike",
+		EnchantID:      43,
+		TriggerSpellID: 9784,
+		BuffSpellID:    9784,
 	}, nil)
 
 	// Enchant a piece of chest armor so it has a 2% chance per hit of giving you 10 points of damage absorption.
@@ -257,6 +189,64 @@ func RegisterAllEnchants() {
 		EnchantID:      63,
 		TriggerSpellID: 7446,
 		BuffSpellID:    7447,
+	}, nil)
+
+	// Permanently enchant a Melee Weapon to do 2 additional points of damage to Beasts.
+	// https://www.wowhead.com/forever/spell=7786
+	// equip: 7784 (A_MOD_DAMAGE_DONE_CREATURE)
+	shared.NewSpellDataEquipAura(shared.SpellDataProc{
+		Name:           "Enchant Weapon - Minor Beastslayer",
+		EnchantID:      249,
+		TriggerSpellID: 7784,
+	}, nil)
+
+	// Attaches a Mithril Spike to your shield that deals damage every time you block with it.
+	// https://www.wowhead.com/forever/spell=9781
+	// trigger 9782 (every time, core.CallbackOnSpellHitTaken, core.ProcMaskMeleeMHAuto | core.ProcMaskMeleeOHAuto | core.ProcMaskMeleeMHSpecial | core.ProcMaskMeleeOHSpecial)
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{
+		Name:           "Mithril Shield Spike",
+		EnchantID:      463,
+		TriggerSpellID: 9782,
+		BuffSpellID:    9782,
+	}, nil)
+
+	// Permanently enchant a Melee Weapon to do 6 additional points of damage to Beasts.
+	// https://www.wowhead.com/forever/spell=13653
+	// equip: 13650 (A_MOD_DAMAGE_DONE_CREATURE)
+	shared.NewSpellDataEquipAura(shared.SpellDataProc{
+		Name:           "Enchant Weapon - Lesser Beastslayer",
+		EnchantID:      853,
+		TriggerSpellID: 13650,
+	}, nil)
+
+	// Permanently enchant a Melee Weapon to do 6 additional damage against Elementals.
+	// https://www.wowhead.com/forever/spell=13655
+	// equip: 13651 (A_MOD_DAMAGE_DONE_CREATURE)
+	shared.NewSpellDataEquipAura(shared.SpellDataProc{
+		Name:           "Enchant Weapon - Lesser Elemental Slayer",
+		EnchantID:      854,
+		TriggerSpellID: 13651,
+	}, nil)
+
+	// Attaches a Thorium Spike to your shield that deals damage every time you block with it.
+	// https://www.wowhead.com/forever/spell=16623
+	// trigger 16624 (every time, core.CallbackOnSpellHitTaken, core.ProcMaskMeleeMHAuto | core.ProcMaskMeleeOHAuto | core.ProcMaskMeleeMHSpecial | core.ProcMaskMeleeOHSpecial)
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{
+		Name:           "Thorium Shield Spike",
+		EnchantID:      1704,
+		TriggerSpellID: 16624,
+		BuffSpellID:    16624,
+	}, nil)
+
+	// Teaches you how to permanently enchant a piece of chest armor to reflect 9 damage back to the attacker
+	// when the bearer is struck in Melee.
+	//
+	// https://www.wowhead.com/forever/spell=435903
+	// equip: 435901 (A_DAMAGE_SHIELD)
+	shared.NewSpellDataEquipAura(shared.SpellDataProc{
+		Name:           "Enchant Chest - Retricutioner",
+		EnchantID:      7223,
+		TriggerSpellID: 435901,
 	}, nil)
 
 	// Permanently enchant a two-handed melee weapon so that often when striking with a spell it restores 400

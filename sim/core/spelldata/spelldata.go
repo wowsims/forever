@@ -1,12 +1,10 @@
 // Package spelldata is the game files' spell rows as the sim reads them: one Spell per spell ID, with
 // its effects and power costs, and accessors that turn the game files' units into core's.
 //
-// Values are stored in the units the game files state them in - a percentage is the integer 16,
-// rage is on a 0-1000 bar, times are milliseconds - and the conversion happens in the accessors, so
-// a row always matches what the DBC says.
+// Values are stored in the units the game files state them in, and the conversion happens in the
+// accessors, so a row always matches what the DBC says.
 //
-// Every accessor answers on the zero value, so Nil and NilEffect are safe to chain: an unknown spell
-// reads as zeroes rather than crashing the registration that asked for it.
+// Every accessor answers on the zero value, so Nil and NilEffect are safe to chain.
 //
 // sim/core must never import this package: tools/database imports core, and a cycle there would stop
 // the generator that writes this package's data.
@@ -28,8 +26,8 @@ type Spell struct {
 	// SpellMisc.SchoolMask, which core.SpellSchool states in the same bits.
 	School core.SpellSchool
 
-	// SpellMisc.Speed: how fast the missile flies, in yards per second. Zero, with no MinDuration,
-	// hits on cast.
+	// SpellMisc.Speed: how fast the missile flies, in yards per second, or its flight time in seconds
+	// where the row states Fixed Travel Time (FixedTravelTime). Zero, with no MinDuration, hits on cast.
 	Speed float32
 
 	// SpellMisc.MinDuration: the shortest the missile flies, in seconds, however close the target.
@@ -40,8 +38,9 @@ type Spell struct {
 
 	// SpellLevels: the level the rank is taught at, the level its per-level scaling counts from, and
 	// the level that scaling stops at. A spell with no SpellLevels row carries SpellLevel and BaseLevel
-	// 60 and MaxLevel 0, which is what the generator writes for "no level scaling".
+	// 60 and MaxLevel 0, which is what the generator writes for "no level scaling", and NoSpellLevels.
 	SpellLevel, BaseLevel, MaxLevel int16
+	NoSpellLevels                   bool
 
 	// SpellCastTimes.Base through SpellMisc.CastingTimeIndex.
 	CastTimeMs int32
@@ -72,8 +71,7 @@ type Spell struct {
 
 	// SpellAuraOptions.ProcChance as the game files state it, which is not always a roll: 100 and 101
 	// both read as "fires on its own condition". It is the chance only where ProcChanceSource is
-	// ProcChanceColumn; under any other source the column means nothing and the source says where
-	// the rate is.
+	// ProcChanceColumn.
 	ProcChance uint8
 
 	// SpellAuraOptions.ProcCharges: how many times the aura acts before it drops. Zero is unlimited.
@@ -82,10 +80,10 @@ type Spell struct {
 	// SpellAuraOptions.ProcTypeMask_0/_1, decoded by the dbcenums.PROC_FLAG_ names.
 	ProcFlags [2]uint32
 
-	// SpellAuraOptions.ProcCategoryRecovery: the internal cooldown between two procs, in ms.
+	// SpellAuraOptions.ProcCategoryRecovery: the ICD between two procs, in ms.
 	ICDMs int32
 
-	// Procs per minute. The game files carry none - SpellProcsPerMinuteID is 0 on every row - so
+	// Procs per minute. The game files carry none (SpellProcsPerMinuteID is 0 on every row), so
 	// this is zero unless an override fills it.
 	RPPM float32
 
@@ -97,6 +95,13 @@ type Spell struct {
 	// An area bonus from an override: AreaGroup ids (any counts), amount and duration factors.
 	AreaBonusGroups                        []int32
 	AreaMultiplier, AreaDurationMultiplier float32
+
+	// A factor against some targets from an override, read through VersusBonus: the effect whose base
+	// points are the factor, or a factor of the override's own, and the targets as proto.MobType and
+	// proto.CreatureFamily numbers.
+	VersusEffectIndex              uint8
+	VersusMultiplier               float32
+	VersusMobTypes, VersusFamilies []int32
 
 	// SpellClassOptions.SpellClassSet and SpellClassMask_0..3: the set of spells a talent effect
 	// naming this family reaches.
@@ -124,7 +129,7 @@ type Spell struct {
 	MaxTargets int16
 
 	// SpellTargetRestrictions.TargetCreatureType: the creature types the spell can hit, as a mask of
-	// 1 << (CreatureType - 1), so 4 is demons and 256 mechanicals. Zero is any.
+	// 1 << (CreatureType - 1), so 4 is demons. Zero is any.
 	TargetCreatureType int32
 
 	// SpellCastingRequirements.RequiredAreasID. Zero is anywhere.
@@ -207,9 +212,9 @@ type Effect struct {
 	BaseLevel, MaxLevel int16
 
 	// EffectVariance, the full width of the roll: a spell-school hit or a heal lands within
-	// Variance/2 of its whole amount, power included (DirectVariance); a physical hit rolls
-	// |BasePoints| * Variance either side of the base points and any other effect half that, plus
-	// the per-level gain (Min, Max). Zero on an effect that does not roll.
+	// Variance/2 of its whole amount, power included (DirectVariance); any other effect rolls
+	// |BasePoints| * Variance/2 either side of the base points, a physical hit rounded to a whole
+	// number, plus the per-level gain (Min, Max). Zero on an effect that does not roll.
 	Variance float64
 
 	// EffectBonusCoefficient and BonusCoefficientFromAP: the share of spell power and attack power the
@@ -224,12 +229,11 @@ type Effect struct {
 	Amplitude float32
 	PeriodMs  int32
 
-	// SpellRadius through EffectRadiusIndex_0.
+	// SpellRadius through EffectRadiusIndex_0 or _1, whichever has the larger maximum.
 	RadiusMin, RadiusMax float32
 
 	// EffectMiscValue_0/_1. What they mean is the aura's business: a stat for A_MOD_STAT, a stat
-	// mask in the second for A_MOD_TOTAL_STAT_PERCENTAGE (TotalStatPercentStats reads it), a school
-	// mask for A_MOD_DAMAGE_DONE, a modifier op for A_ADD_PCT_MODIFIER.
+	// mask in the second for A_MOD_TOTAL_STAT_PERCENTAGE (TotalStatPercentStats reads it).
 	Misc, Misc2 int32
 
 	// EffectSpellClassMask_0..3 with the owning spell's family: the spells this effect modifies.
@@ -245,7 +249,7 @@ type Effect struct {
 	// EffectMechanic.
 	Mechanic dbcenums.Mechanic
 
-	// EffectPointsPerResource: what the amount gains per point of the resource spent.
+	// EffectPointsPerResource: what the amount gains per point of the resource used.
 	PointsPerResource float32
 
 	// ImplicitTarget_0/_1.

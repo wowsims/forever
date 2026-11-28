@@ -1,7 +1,7 @@
 import { showsEpRatios } from '@features/results/model/sim_results';
 import { StatFilterPopover, useStatFilter } from '@features/stat-filters';
 import { ErrorOutcomeType, type ProgressMetrics, type StatWeightsResult } from '@generated/proto/api';
-import { Stat } from '@generated/proto/common';
+import { ItemSlot, Stat } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { useSimHost, useSpecConfig } from '@sim/context/SimHostContext';
 import { useDisplayMetrics } from '@sim/hooks/useDisplayMetrics';
@@ -12,13 +12,20 @@ import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
 import { Stats } from '@sim/proto/stats';
 import { precisionRunnable } from '@sim/settings/precision';
 import type { StatWeightActionSettings } from '@sim/settings/stat_weight_settings';
-import { subscribePlayerField, subscribeStatWeightsChange } from '@sim/state/subscriptions';
+import { subscribeAll, subscribePlayerField, subscribeStatWeightsChange } from '@sim/state/subscriptions';
+import { timeRemainingAtRate } from '@sim/utils/math';
 import { Button } from '@ui-kit/Button';
 import { ContentBlock } from '@ui-kit/ContentBlock';
 import { Dialog } from '@ui-kit/Dialog';
 import { DialogColumns } from '@ui-kit/DialogColumns';
 import { Icon } from '@ui-kit/Icon';
-import { ProgressTrackerDialog, type ProgressTrackerHandle, type ProgressTrackerProgress, type ProgressTrackerState } from '@ui-kit/ProgressTrackerDialog';
+import {
+	ProgressTrackerDialog,
+	type ProgressTrackerHandle,
+	type ProgressTrackerProgress,
+	type ProgressTrackerState,
+	TimeLeft,
+} from '@ui-kit/ProgressTrackerDialog';
 import { toastManager } from '@ui-kit/Toast';
 import { Tooltip } from '@ui-kit/Tooltip';
 import { useCallback, useMemo, useRef, useState } from 'react';
@@ -31,8 +38,9 @@ import {
 	emptyStatWeightsResult,
 	epWeightsWithoutExcluded,
 	precisionRunOptions,
+	withUnmeasuredWeaponSkillsKept,
 } from '../../model/ep_math';
-import { epFilterScope } from '../../model/ep_unit_stats';
+import { epFilterScope, withWeaponSkillEpPseudoStats } from '../../model/ep_unit_stats';
 import { statsTableColumns } from '../../model/stats_table';
 import { PrecisionOptions } from '../PrecisionOptions';
 import { SavedEpWeights } from '../SavedEpWeights';
@@ -63,7 +71,16 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 
 	const epStats = individualConfig.epStats;
 	const epReferenceStat = individualConfig.epReferenceStat;
-	const epPseudoStats = useMemo(() => individualConfig.epPseudoStats || [], [individualConfig]);
+	const gearChange = subscribeAll([subscribePlayerField(player, 'gear'), subscribePlayerField(player, 'itemSwap')]);
+	const mainHandArmed = useStoreSubscribe(gearChange, () => player.holdsWeaponIn(ItemSlot.ItemSlotMainHand));
+	const offHandArmed = useStoreSubscribe(gearChange, () => player.holdsWeaponIn(ItemSlot.ItemSlotOffHand));
+	const epPseudoStats = useMemo(
+		() =>
+			withWeaponSkillEpPseudoStats(individualConfig.epPseudoStats || [], individualConfig.displayWeaponSkillGroups, slot =>
+				slot === ItemSlot.ItemSlotMainHand ? mainHandArmed : offHandArmed,
+			),
+		[individualConfig, mainHandArmed, offHandArmed],
+	);
 	const epStatSet = useMemo(() => ({ epStats, epPseudoStats }), [epStats, epPseudoStats]);
 	const scope = useMemo(() => epFilterScope(epStatSet), [epStatSet]);
 	const statFilter = useStatFilter('ep', scope);
@@ -73,16 +90,28 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 	const [simResult, setSimResult] = useState<StatWeightsResult | null>(null);
 	const [progress, setProgress] = useState<ProgressTrackerState>({ stage: 'initializing' });
 	const progressRef = useRef<ProgressTrackerHandle>(null);
+	// When the run started and its iterations as last reported; Target ± raises the total as it plans each top-up pass.
+	const runCounts = useRef({ startedAt: 0, completed: 0, total: 0 });
 	const {
 		isRunning,
 		isAborting,
 		abort,
 		start: startStatWeights,
-	} = useStatWeights({ onProgress: metrics => progressRef.current?.setProgress(trackerProgress(metrics)) });
+	} = useStatWeights({
+		onProgress: metrics => {
+			progressRef.current?.setProgress(trackerProgress(metrics));
+			// The result and error reports carry no counts.
+			if (metrics.totalIterations) Object.assign(runCounts.current, { completed: metrics.completedIterations, total: metrics.totalIterations });
+		},
+	});
+	const secondsRemaining = () => {
+		const { startedAt, completed, total } = runCounts.current;
+		return timeRemainingAtRate((Date.now() - startedAt) / 1000, completed, total);
+	};
 
 	const simDisplayMetrics = useDisplayMetrics(sim);
 	// A gear planner never computes weights, so none of the computed columns apply: only the
-	// editable Current EP column is left (and the calculate button below is dropped).
+	// editable Current EP column is left.
 	const editOnly = !!host.simDisabled;
 	const displayMetrics = useMemo(() => (editOnly ? { damage: false, healing: false, threat: false } : simDisplayMetrics), [editOnly, simDisplayMetrics]);
 	const { threat: showThreatMetrics } = displayMetrics;
@@ -107,6 +136,10 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 		(newWeights: Stats) => player.setEpWeights(epWeightsWithoutExcluded(newWeights, player.getEpWeights(), settings)),
 		[player, settings],
 	);
+	const applyResultWeights = useCallback(
+		(newWeights: Stats) => applyWeights(withUnmeasuredWeaponSkillsKept(newWeights, player.getEpWeights(), prevSimResult)),
+		[player, prevSimResult, applyWeights],
+	);
 
 	const columns = useMemo(
 		() =>
@@ -118,16 +151,16 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 					getHealEpRefStat: () => hpsReferenceStat,
 					getTankEpRefStat: () => refStats.tank ?? Stat.StatArmor,
 				}),
-				weights => applyWeights(Stats.fromProto(weights)),
+				(weights, column) => (column.type === 'action' ? applyWeights : applyResultWeights)(Stats.fromProto(weights)),
 			),
-		[prevSimResult, individualConfig, dpsReferenceStat, hpsReferenceStat, refStats, applyWeights],
+		[prevSimResult, individualConfig, dpsReferenceStat, hpsReferenceStat, refStats, applyWeights, applyResultWeights],
 	);
 	const visibleColumns = useMemo(() => columns.filter(column => !column.metric || displayMetrics[column.metric]), [columns, displayMetrics]);
 
 	const onComputeEp = useCallback(() => {
 		const combine = statsType === StatsType.Ep ? combineScaledEpValues : combineScaledWeights;
-		applyWeights(combine(prevSimResult, player.getEpRatios()));
-	}, [statsType, prevSimResult, player, applyWeights]);
+		applyResultWeights(combine(prevSimResult, player.getEpRatios()));
+	}, [statsType, prevSimResult, player, applyResultWeights]);
 
 	const handleOpenChange = useCallback(
 		(next: boolean) => {
@@ -149,6 +182,7 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 		trackEvent({ action: 'sim', category: 'stat_weights', label: 'calculate' });
 		if (isRunning) return;
 		setProgress({ stage: 'initializing' });
+		runCounts.current = { startedAt: Date.now(), completed: 0, total: 0 };
 
 		let result: StatWeightsResult | null = null;
 		let runIterations = 0;
@@ -228,6 +262,15 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 						showUpdateColumn={!editOnly}
 						statAction={<StatFilterPopover {...statFilter} ariaLabel={i18n.t('stat_filters.triggers.ep')} testId="ep-stat-filter" />}
 					/>
+					<p className="mt-2 mb-0 text-muted">
+						{i18n.t('sidebar.buttons.stat_weights.modal.percent_weights_description')}
+						{!editOnly && (
+							<>
+								<br />
+								{i18n.t('sidebar.buttons.stat_weights.modal.simulated_step_description')}
+							</>
+						)}
+					</p>
 				</DialogColumns.Main>
 				<DialogColumns.Sidebar className="ui-ep-weights-sidebar">
 					<SavedEpWeights />
@@ -266,6 +309,7 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 					title={i18n.t('sidebar.buttons.stat_weights.modal.title')}
 					state={progress}
 					hasProgressBar
+					afterElapsed={<TimeLeft secondsRemaining={secondsRemaining} />}
 					onCancel={onCancel}
 				/>
 			)}

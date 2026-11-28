@@ -96,12 +96,11 @@ func MapBonusStatIndexToStat(index int) (proto.Stat, bool) {
 		return proto.Stat_StatHealingPower, true
 	case ITEM_MOD_SPELL_DAMAGE_DONE:
 		return proto.Stat_StatSpellDamage, true
-	case ITEM_MOD_EXTRA_ARMOR: // ExtraArmor maps to BonusArmor (green armor)
+	case ITEM_MOD_EXTRA_ARMOR: // The only bonus armor an item gives; its QualityModifier gives none (R-0052).
 		return proto.Stat_StatBonusArmor, true
 
-	// Forever moved the five resistances out of Item.Resistances_* and onto the item
-	// stat array, which is why the schema no longer carries those columns. Index 53
-	// (Holy Resistance) has no proto.Stat counterpart and stays unmapped.
+	// The five resistances sit on the item stat array. Index 53 (Holy Resistance) has no
+	// proto.Stat counterpart and stays unmapped.
 	case ITEM_MOD_FIRE_RESISTANCE:
 		return proto.Stat_StatFireResistance, true
 	case ITEM_MOD_FROST_RESISTANCE:
@@ -113,8 +112,7 @@ func MapBonusStatIndexToStat(index int) (proto.Stat, bool) {
 	case ITEM_MOD_ARCANE_RESISTANCE:
 		return proto.Stat_StatArcaneResistance, true
 
-	// The school-damage block. 83 is vanilla's "+N Weapon Damage"; StatPhysicalDamage
-	// is slightly broader (sim/core/spell_result.go adds it to every physical spell,
+	// 83 is "+N Weapon Damage"; StatPhysicalDamage is slightly broader (every physical spell,
 	// not swings only), but the magnitudes involved are single digits.
 	case ITEM_MOD_WEAPON_DAMAGE:
 		return proto.Stat_StatPhysicalDamage, true
@@ -141,10 +139,7 @@ func MapBonusStatIndexToStat(index int) (proto.Stat, bool) {
 	}
 }
 
-// allResistanceStats is what ItemModType 124 ("All Resistances") expands to. Confirmed
-// from three independent tooltips: 22197 Heavy Obsidian Belt and 22198 Jagged Obsidian
-// Shield both read "+5 All Resistances", and 12252 Staff of Protection spells out
-// "+6 Arcane/Fire/Nature/Frost/Shadow".
+// What ItemModType 124 ("All Resistances") expands to (EV-0113).
 var allResistanceStats = []proto.Stat{
 	proto.Stat_StatArcaneResistance,
 	proto.Stat_StatFireResistance,
@@ -153,7 +148,7 @@ var allResistanceStats = []proto.Stat{
 	proto.Stat_StatShadowResistance,
 }
 
-// spellPowerStats is what ItemModType 45 expands to: 7655 Enchant Bracer - Spell Power reads
+// What ItemModType 45 expands to: 7655 Enchant Bracer - Spell Power reads
 // "+12 Spell Power" for 45 = 12, damage and healing alike. Healing items state their extra
 // healing as a separate 41 on top of it (Atiesh 22631: 45 and 41).
 var spellPowerStats = []proto.Stat{
@@ -161,11 +156,22 @@ var spellPowerStats = []proto.Stat{
 	proto.Stat_StatHealingPower,
 }
 
-// MapBonusStatIndexToStats is MapBonusStatIndexToStat for callers that have to cope with
-// one index granting several stats. Every index maps to exactly one stat except 45 and 124.
-// An enchant row whose argument is wrong is corrected before it gets here (enchantEffectArgFixes).
+// What ItemModType 38 ("Attack Power") expands to: attack power on gear raises ranged attack
+// power by the same amount, as the equip spells that read "+N Attack Power" state both auras
+// (18537 Counterattack Lodestone: 99 and 124 at 30). 39 raises ranged attack power alone.
+var attackPowerStats = []proto.Stat{
+	proto.Stat_StatAttackPower,
+	proto.Stat_StatRangedAttackPower,
+}
+var spellDamageStats = []proto.Stat{proto.Stat_StatSpellDamage} // Spell damage against a creature type is damage alone, as A_MOD_FLAT_SPELL_DAMAGE_VERSUS is.
+
+// The stats an index grants, for callers that have to cope with one index granting several;
+// MapBonusStatIndexToStat answers the single stat. Every index maps to exactly one stat except 38, 45
+// and 124. An enchant row whose argument is wrong is corrected before it gets here (enchantEffectArgFixes).
 func MapBonusStatIndexToStats(index int) ([]proto.Stat, bool) {
 	switch index {
+	case ITEM_MOD_ATTACK_POWER:
+		return attackPowerStats, true
 	case ITEM_MOD_ALL_RESISTANCES:
 		return allResistanceStats, true
 	case ITEM_MOD_SPELL_POWER:
@@ -186,6 +192,40 @@ func MapBonusStatIndexToPiercingSchool(index int) (stats.SchoolIndex, bool) {
 		return stats.SchoolIndexFrost, true
 	}
 	return stats.SchoolIndexNone, false
+}
+
+// The weapon skill each weapon skill stat raises, which the sim keeps outside the stat array.
+var weaponSkillByBonusStat = map[int]proto.WeaponSkill{
+	ITEM_MOD_TWO_HANDED_AXES_SKILL:   proto.WeaponSkill_WeaponSkillTwoHandedAxes,
+	ITEM_MOD_TWO_HANDED_MACES_SKILL:  proto.WeaponSkill_WeaponSkillTwoHandedMaces,
+	ITEM_MOD_TWO_HANDED_SWORDS_SKILL: proto.WeaponSkill_WeaponSkillTwoHandedSwords,
+	ITEM_MOD_AXES_SKILL:              proto.WeaponSkill_WeaponSkillAxes,
+	ITEM_MOD_BOWS_SKILL:              proto.WeaponSkill_WeaponSkillBows,
+	ITEM_MOD_DAGGERS_SKILL:           proto.WeaponSkill_WeaponSkillDaggers,
+	ITEM_MOD_FIST_WEAPONS_SKILL:      proto.WeaponSkill_WeaponSkillFistWeapons,
+	ITEM_MOD_MACES_SKILL:             proto.WeaponSkill_WeaponSkillMaces,
+	ITEM_MOD_POLEARMS_SKILL:          proto.WeaponSkill_WeaponSkillPolearms,
+	ITEM_MOD_SWORDS_SKILL:            proto.WeaponSkill_WeaponSkillSwords,
+}
+
+// The mob type each creature type stat counts against and the stats it grants there, which the sim
+// keeps on the attack tables.
+var mobTypeStatByBonusStat = map[int]struct {
+	mobType proto.MobType
+	stats   []proto.Stat
+}{
+	ITEM_MOD_ATTACK_POWER_VS_HUMANOID:   {proto.MobType_MobTypeHumanoid, attackPowerStats},
+	ITEM_MOD_ATTACK_POWER_VS_ELEMENTAL:  {proto.MobType_MobTypeElemental, attackPowerStats},
+	ITEM_MOD_ATTACK_POWER_VS_DEMON:      {proto.MobType_MobTypeDemon, attackPowerStats},
+	ITEM_MOD_ATTACK_POWER_VS_UNDEAD:     {proto.MobType_MobTypeUndead, attackPowerStats},
+	ITEM_MOD_ATTACK_POWER_VS_DRAGONKIN:  {proto.MobType_MobTypeDragonkin, attackPowerStats},
+	ITEM_MOD_ATTACK_POWER_VS_BEAST:      {proto.MobType_MobTypeBeast, attackPowerStats},
+	ITEM_MOD_ATTACK_POWER_VS_MECHANICAL: {proto.MobType_MobTypeMechanical, attackPowerStats},
+	ITEM_MOD_SPELL_DAMAGE_VS_HUMANOID:   {proto.MobType_MobTypeHumanoid, spellDamageStats},
+	ITEM_MOD_SPELL_DAMAGE_VS_ELEMENTAL:  {proto.MobType_MobTypeElemental, spellDamageStats},
+	ITEM_MOD_SPELL_DAMAGE_VS_DEMON:      {proto.MobType_MobTypeDemon, spellDamageStats},
+	ITEM_MOD_SPELL_DAMAGE_VS_UNDEAD:     {proto.MobType_MobTypeUndead, spellDamageStats},
+	ITEM_MOD_SPELL_DAMAGE_VS_DRAGONKIN:  {proto.MobType_MobTypeDragonkin, spellDamageStats},
 }
 
 var MapProfessionIdToProfession = map[int]proto.Profession{

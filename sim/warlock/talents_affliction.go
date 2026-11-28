@@ -57,7 +57,7 @@ func (warlock *Warlock) applyImprovedCorruption() {
 
 // --- Tier 2 ---
 
-// Grim Reach raises the range of the Affliction spells by 10/20%, read from its row.
+// Grim Reach raises the range of the Affliction spells by 10/20%, read from the talent.
 func (warlock *Warlock) applyGrimReach() {
 	if warlock.Talents.GrimReach == 0 {
 		return
@@ -66,12 +66,29 @@ func (warlock *Warlock) applyGrimReach() {
 	spelldata.ParseStatic(&warlock.Character, spellData.GrimReach.Rank(warlock.Talents.GrimReach))
 }
 
-// TODO: Not implemented due to lack of a kill event: adds "leave" the encounter on a set timer rather
-// than dying. Requires a Drain Soul kill to trigger.
+// Soul Harvest's talent states no proc, so the trigger is the kill Drain Soul's PROC_FLAG_KILL hears:
+// the raid's kill roll decides it. The buff spell states the 2/2 value; the talent's dummies price it at each
+// rank.
 func (warlock *Warlock) applySoulHarvest() {
 	if warlock.Talents.SoulHarvest == 0 {
 		return
 	}
+
+	buffRow := spellData.SoulHarvestTriggered.ByID(1242853)
+	buff := warlock.RegisterAura(spelldata.AuraConfig(buffRow))
+	spelldata.ParseEffects(&warlock.Character, buff, buffRow,
+		spelldata.ScaledByRanks(warlock.Talents.SoulHarvest, spellData.SoulHarvest.Len()))
+
+	warlock.MakeProcTriggerAura(core.ProcTrigger{
+		Name:     "Soul Harvest - Trigger",
+		Callback: core.CallbackOnKill,
+		ExtraCondition: func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) bool {
+			return warlock.DrainSoul.Dot(result.Target).IsActive()
+		},
+		Handler: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
+			buff.Activate(sim)
+		},
+	})
 }
 
 func (warlock *Warlock) applyImprovedDrains() {
@@ -91,13 +108,14 @@ func (warlock *Warlock) applyImprovedBaneOfAgony() {
 	spelldata.ParseStatic(&warlock.Character, spellData.ImprovedBaneOfAgony.Rank(warlock.Talents.ImprovedBaneOfAgony))
 }
 
-// TODO: Not implemented, as it does not affect sims for now.
-// The row is SPELLMOD_NOT_LOSE_CASTING_TIME (pushback protection) on the drains and Wrack,
-// which the parse skips; it matters only once the sim models pushback from damage taken.
+// The chance a hit does not push back the drains and Wrack. The mod lands on the spells the class flags
+// name, but a channel runs as a dot and no hit shortens it, so it changes nothing.
 func (warlock *Warlock) applyFelConcentration() {
 	if warlock.Talents.FelConcentration == 0 {
 		return
 	}
+
+	spelldata.ParseStatic(&warlock.Character, spellData.FelConcentration.Rank(warlock.Talents.FelConcentration))
 }
 
 func (warlock *Warlock) registerAmplifyCurse() {
@@ -108,13 +126,17 @@ func (warlock *Warlock) registerAmplifyCurse() {
 	rankedSpell := spellData.AmplifyCurse.ByID(18288)
 	warlock.AmplifyCurseMultiplier = 1 + rankedSpell.EffectN(1).Percent()
 
-	// Effect 1 names the curses it amplifies, Bane of Agony and Curse of Weakness, which are the ones that spend it.
-	amplifiedCurses := rankedSpell.EffectN(1).ClassFlags
+	// The curses the tooltip names use it. Effect 1 names Curse of Weakness and effect 2 Curse of Exhaustion;
+	// Bane of Agony is in neither class mask in the game files, so it is matched by its own spell mask.
+	ampWeakness, ampExhaustion := rankedSpell.EffectN(1).ClassFlags, rankedSpell.EffectN(2).ClassFlags
 
-	// TODO: Confirm that the amp is consumed on cast, regardless of hit.
+	// Charge use in EV-0200.
 	auraConfig := spelldata.AuraConfig(rankedSpell)
-	auraConfig.OnCastComplete = func(aura *core.Aura, sim *core.Simulation, spell *core.Spell) {
-		if spell.MatchesFlags(amplifiedCurses) {
+	auraConfig.OnSpellHitDealt = func(aura *core.Aura, sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
+		if !result.Landed() {
+			return
+		}
+		if spell.MatchesFlags(ampWeakness) || spell.MatchesFlags(ampExhaustion) || spell.Matches(WarlockSpellBaneOfAgony) {
 			aura.Deactivate(sim)
 		}
 	}
@@ -128,9 +150,9 @@ func (warlock *Warlock) registerAmplifyCurse() {
 
 	// Never cast on its own: the APL decides which curse takes the amp.
 	warlock.AddMajorCooldown(core.MajorCooldown{
-		Spell:          warlock.AmplifyCurse,
-		Type:           core.CooldownTypeDPS,
-		ShouldActivate: func(*core.Simulation, *core.Character) bool { return false },
+		Spell:           warlock.AmplifyCurse,
+		Type:            core.CooldownTypeDPS,
+		DisableAutocast: true,
 	})
 }
 
@@ -143,12 +165,17 @@ func (warlock *Warlock) applyPandemic() {
 }
 
 // --- Tier 4 ---
+
+// The class flags also name Lash of Pain, which the Succubus casts, so the talent is parsed on the
+// Succubus too.
 func (warlock *Warlock) applyMalevolence() {
 	if warlock.Talents.Malevolence == 0 {
 		return
 	}
 
-	spelldata.ParseStatic(&warlock.Character, spellData.Malevolence.Rank(warlock.Talents.Malevolence))
+	rank := spellData.Malevolence.Rank(warlock.Talents.Malevolence)
+	spelldata.ParseStatic(&warlock.Character, rank)
+	spelldata.ParseStatic(&warlock.Succubus.Character, rank)
 }
 
 func (warlock *Warlock) applyNightfall() {
@@ -157,7 +184,7 @@ func (warlock *Warlock) applyNightfall() {
 	}
 
 	shadowTrance := spellData.NightfallTriggered.ByID(17941)
-	// Effect 1 names the spells it makes instant, which are the ones that spend it.
+	// Effect 1 names the spells it makes instant, which are the ones that use it.
 	instant := shadowTrance.EffectN(1).ClassFlags
 
 	auraConfig := spelldata.AuraConfig(shadowTrance)
@@ -175,7 +202,7 @@ func (warlock *Warlock) applyNightfall() {
 		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
 			warlock.NightfallProcAura.Activate(sim)
 		})
-	// The talent row names no spells, so the triggering ones are gathered from their own rows.
+	// The talent names no spells, so the trigger takes the class flags of each triggering spell.
 	trigger.ClassFlags = combineClassFlags(
 		spellData.Corruption.Highest().ClassFlags,
 		spellData.DrainSoul.Highest().ClassFlags,
@@ -208,32 +235,26 @@ func (warlock *Warlock) soulSiphonPerEffect() float64 {
 	return spellData.SoulSiphon.FractionAt(warlock.Talents.SoulSiphon)
 }
 
-// Soul Siphon's cap, from its tooltip: "4/8/12% per each of your other Affliction effects active on the
-// target, up to a maximum increase of 12/24/36%", three effects at every rank. Row 17804 is a single
-// A_DUMMY stating the per-effect share only: no cap and no class flags.
-const soulSiphonMaxEffects = 3
-
-// The multiplier a Soul Siphon spell's tick takes. The spells are the tooltip's, since the row names none:
-// Drain Life, Drain Soul and Wrack, each of which calls this.
-// TODO: Appears to count any "affliction effect", confirm this includes curses in-game.
+// The multiplier a Soul Siphon spell's tick takes. Row 17804 is a single A_DUMMY stating the per-effect
+// share only, with no class flags and no cap, so the spells and effects are the tooltip's: Drain Life,
+// Drain Soul and Wrack gain the share per Corruption, Siphon Life and Bane of Agony of this warlock's on
+// the target. The tooltip's cap of three shares is those three effects.
 func (warlock *Warlock) soulSiphonMultiplier(target *core.Unit, multiplierPerEffect float64) float64 {
 	if multiplierPerEffect == 0 {
 		return 1
 	}
-	return 1 + multiplierPerEffect*min(warlock.AfflictionCount(target), soulSiphonMaxEffects)
+	return 1 + multiplierPerEffect*warlock.AfflictionCount(target)
 }
 
-// Builds a Soul Siphon channel: Drain Life, Drain Soul and Wrack share the tick, hit roll and expected
-// damage, and differ in the tick effect and what each adds on top. afterTick, when given, runs on each
-// tick's result once it is dealt (Drain Life's heal).
+// Builds a Soul Siphon channel. afterTick, when given, runs on each tick's result once it is dealt.
 func (warlock *Warlock) soulSiphonChannelConfig(rankedSpell *spelldata.Spell, tick *spelldata.Effect,
 	afterTick func(sim *core.Simulation, result *core.SpellResult)) core.SpellConfig {
 	soulSiphonMult := warlock.soulSiphonPerEffect()
 
 	config := spelldata.SpellConfig(&warlock.Unit, rankedSpell, spelldata.Magic(core.ProcMaskSpellDamage))
 
-	// TODO: Confirm no snapshot from Soul Siphon.
-	// TODO: Confirm in game whether spell haste shortens the ticks; the rows carry no haste attribute, so
+	// Multiplier timing in EV-0205.
+	// TODO: Confirm in game whether spell haste shortens the ticks; the spells carry no haste attribute, so
 	// neither AffectedByCastSpeed nor HasteReducesDuration is set.
 	config.Dot = spelldata.DotConfig(rankedSpell, tick)
 	config.Dot.OnTick = func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
@@ -256,7 +277,7 @@ func (warlock *Warlock) soulSiphonChannelConfig(rankedSpell *spelldata.Spell, ti
 
 	// Calculate expected damage, scaled by Soul Siphon multiplier.
 	config.ExpectedTickDamage = func(sim *core.Simulation, target *core.Unit, spell *core.Spell, _ bool) *core.SpellResult {
-		result := spell.CalcPeriodicDamage(sim, target, tick.Average(), spell.OutcomeExpectedMagicAlwaysHit)
+		result := spell.CalcPeriodicDamage(sim, target, tick.Average(), rankedSpell.ExpectedMagicTickOutcome(spell))
 		result.Damage *= warlock.soulSiphonMultiplier(target, soulSiphonMult)
 		return result
 	}

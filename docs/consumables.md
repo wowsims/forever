@@ -38,8 +38,10 @@ An item that also teaches a spell is an Engrave rune and is left out, and so is 
 spell store.
 
 **Routing.** `RouteConsumable` in `tools/database/gen_consumables.go` reads the spell the consumable's
-first on-use row casts. Damage, heals and absorbs are routed the way an item's on-use is; otherwise the
-first effect of the spell, or of a spell it triggers on the user, that fits a shape decides it:
+first on-use row casts. Damage, heals and absorbs are routed the way an item's on-use is, and a
+missile that leaves a cloud dealing damage over time (`shared.DamageCloudOf`) routes as damage;
+otherwise the first effect of the spell, or of a spell it triggers on the user, that fits a shape
+decides it:
 
 | kind                | what the spell does                                                    |
 | ------------------- | ---------------------------------------------------------------------- |
@@ -105,9 +107,8 @@ data-driven ones, for one id panic. An id db.json does not carry registers nothi
 data-driven registrations into `sim/common/forever`, one file per family, and
 `common.RegisterAllEffects` runs them. It picks each consumable's builder once, by its type, the
 category its on-use shares and how its spell routes, in the order of the table. The explosive and
-potion files keep a consumable their builder refuses, commented out with the reason: Ez-Thro
-Radiation Bomb 215168's damage over time lands on an area. Each builder states what it
-refuses beside itself (`shared.ConsumableUnsupported`, `DamageConsumableUnsupported`,
+potion files keep a consumable their builder refuses, commented out with the reason. Each builder
+states what it refuses beside itself (`shared.ConsumableUnsupported`, `DamageConsumableUnsupported`,
 `StatConsumableUnsupported`), and the router reads the same checks.
 
 | family                                                         | file                                 | builder                        |
@@ -119,7 +120,12 @@ refuses beside itself (`shared.ConsumableUnsupported`, `DamageConsumableUnsuppor
 | other consumables that route as `stat aura`                    | `consumable_stats_auto_gen.go`       | `NewSpellDataStatConsumable`   |
 
 The potion builder runs one spell on the user: a heal, an absorb, a gain of mana, rage or energy, damage
-to the user and the auras the parser attaches. A potion shares category 4's timer and is a major
+to the user and the auras the parser attaches. A spell that damages enemies goes through the damage
+builders instead (`consumableDamageSpell`, which the explosives use too), with nothing beside it on
+the user; the potion is a DPS cooldown and never an explosive. A cone or an area around the user that
+states no range reaches as far as its radius. A row with Fixed Travel Time lands after its Speed in
+seconds at any distance (`docs/spell_data/building-an-ability.md`), and `cloudDamageSpell` puts a
+cloud's damage over time on every enemy. A potion shares category 4's timer and is a major
 cooldown only as one of the spec's three potion picks (`resource_pot_id`, `defensive_pot_id`,
 `offensive_pot_id`), which the APL's Resource, Defensive and Offensive Potion placeholders cast; a
 conjured item is one only as the spec's conjured item; any
@@ -132,7 +138,7 @@ Every builder reads an item's cooldowns the same way (`consumableCooldownsOf`): 
 cooldown and the category it shares, where the item row states -1 or no category, the spell row's.
 `consumableCast` puts them on the spell a builder registers; a stat consumable that is up from the
 pull registers no spell and no cooldown. Which consumables stack is their
-[exclusive group](#exclusive-groups).
+[exclusive group](#exclusive-groups), and for the elixirs and scrolls which stats they grant.
 
 A bonus against creature types is an aura the parser attaches like any other (see
 [Spell Data](spell_data/README.md)): Potion of Demon Slaying 9224's spell 11406 grants 180 attack power
@@ -147,7 +153,8 @@ oil's equip spell is already the enchant's spell damage, and is not named. Eleme
 18262's enchant 2506 names 22755, 2% crit (`A_MOD_WEAPON_CRIT_PERCENT`) on the melee weapons its mask
 42483 names; the generated entry parses it once per stoned hand with `spelldata.OnHand`, so the crit
 reaches only the attacks of the hand carrying the stone.
-`consumables_gift_of_arthas.go` registers Gift of Arthas 9088.
+`consumables_gift_of_arthas.go` registers Gift of Arthas 9088, and `consumables_dragonbreath_chili.go`
+Dragonbreath Chili 12217, whose 15852 rolls on melee hits and casts 15851's fire damage.
 
 A pet takes no consumables of its own; the scrolls the game files mark `ONLY_TARGET_PLAYERS` cannot be
 used on one.
@@ -161,19 +168,39 @@ The game files carry no stacking table, so the generator resolves each consumabl
 `ShippedConsumable` writes it into db.json as `group_key` and `group_name`. The sim reads only the key
 (`selectedConsumableIDs` in `sim/core/consumes.go`), the settings the key and the name.
 
+**Across the groups, each stat of the elixirs and scrolls counts once.** Of each elixir or scroll group
+only the first applies, and each stat the elixirs and scrolls picked across the groups grant counts only
+the strongest one's amount, the 2% crit only one elixir's (R-0054). The sim counts them so:
+`consumableAura` in `sim/common/shared/consumable_stats.go` bids each stat of an elixir or a scroll under
+the `ElixirStat` per-stat category and an elixir's crit under `ElixirCrit`. Elixir of Ferocity 250350 (Strength and Agility) beside
+Elixir of the Mongoose 13452 adds its Strength alone, since Mongoose's Agility is larger, and beside
+Elixir of the Grizzly 250351 and Elixir of Greater Agility 9187 it adds nothing. Juju Power 12451, Juju
+Might 12460 and Bogling Root 5206, which the game files do not type as elixirs, bid with them: their
+`counts_with_elixirs` is set, which the generator writes from `ConsumablesCountWithElixirs` in
+`tools/database/overrides.go`, and they belong to no group. Spell damage of every school and one school's are two stats, so Arcane
+Elixir 9155 and Elixir of Fire Power 6373 stack. Arcane Intellect, Prayer of Spirit and Power Word:
+Fortitude bid their stat in `ElixirStat` too, without counting there (`spelldata.Overwrites`, set by the
+buff manifest's `ElixirCategory`), so an elixir or a scroll that grants no more adds nothing under them:
+under Arcane Intellect, Elixir of Cunning 250328 adds its Agility alone and Scroll of Intellect IV 10308
+nothing, and under Power Word: Fortitude, Elixir of Brute Force 13453 its Strength alone. Every other
+raid buff stacks with the elixirs and the scrolls: Mark of the Wild, and Moonkin Aura and Leader of the
+Pack beside an elixir's crit.
+
 **From the rows** (`rowGroupOf` in `tools/database/consumable_groups.go`):
 
-- an elixir's or a scroll's group is the aura type and misc value of the first aura its on-use spell
-  applies, keyed `<aura>/<misc>`. Elixir of Agility 8949 and Elixir of the Mongoose 13452 both open on
+- an elixir's group is the aura type and misc value of the first aura its on-use spell applies, keyed
+  `<aura>/<misc>` (`ElixirGroup`). Elixir of Agility 8949 and Elixir of Greater Agility 9187 both open on
   `A_MOD_STAT` Agility (29/1), so only one of them applies; Elixir of the Sages 13447 (29/3, Intellect
-  then Spirit) and Elixir of the Whale 250348 (29/4, Spirit) stack, and so do Arcane Elixir 9155
-  (`A_MOD_DAMAGE_DONE` every school, 13/126) and Elixir of Fire Power 6373 (13/4);
-- a scroll therefore joins the elixirs of the same key: Scroll of Agility 3012 to IV 10309 (29/1) join
-  the Agility elixirs, the Strength scrolls the Strength elixirs and Juju Power, Protection the Armor
-  elixirs, Intellect and Spirit theirs. A scroll whose key no elixir has shares its group with its
-  ranks alone: Scroll of Stamina 1180 to IV 10307 (29/2), and Scroll of Minor Evocation 213564
-  (`A_PERIODIC_ENERGIZE`, 24/0), whose Mageblood elixirs open on `A_MOD_POWER_REGEN` (85/0). A scroll
-  still yields to the raid buff of its stat;
+  then Spirit) and Elixir of Greater Spirit 250347 (29/4, Spirit) are two groups, and so are Arcane
+  Elixir 9155 (`A_MOD_DAMAGE_DONE` every school, 13/126) and Elixir of Fire Power 6373 (13/4);
+- an elixir whose spells grant a crit chance (`shared.GrantsCrit`, the effects `consumableAura` bids
+  under `ElixirCrit`) goes into the Critical Strike group instead, keyed 290/0 (`ElixirCritGroup`):
+  Elixir of the Mongoose 13452, of the Grizzly 250351, of the Owl 250337, of Sages 250338 and of the
+  Whale 250348. Each then goes beside an elixir of its first stat, the Grizzly beside Elixir of Greater Strength and the
+  Mongoose beside Elixir of Greater Agility, and only one of the five applies;
+- a scroll's group is keyed the same way with a `scroll` prefix (`ScrollGroup`), so it shares its group with
+  its ranks alone and never with an elixir: Scroll of Agility 3012 to IV 10309 (`scroll 29/1`), Scroll
+  of Stamina 1180 to IV 10307 (`scroll 29/2`), Scroll of Protection 3013 to IV 10305 (`scroll 674/1`);
 - a stat consumable whose on-use category cooldown lasts as long as each of its buffs, which are up
   from the pull, is used one at a time with the others of the category (`shared.OneAtATimeCategory`),
   keyed `category <id>`. Only the Blasted Lands buffs (R.O.I.D.S. 8410, Lung Juice Cocktail 8411,
@@ -184,21 +211,15 @@ Anything else has no group from its rows: a flask stacks with every elixir, sinc
 category 79 they share is shorter than any of their buffs.
 
 The label of a row group comes from its aura (`auraGroupName`): "Strength", "Spell Power", "Fire Spell
-Power", "Armor", "Mana Regeneration", and so on.
+Power", "Armor", "Mana Regeneration", "Critical Strike", and so on.
 
 **From the override table.** `ConsumableExclusiveGroups` in `tools/database/overrides.go` holds the
 server rules the rows do not state, and a consumable it names takes that group instead of its rows'.
-An entry's `Group` either is a row group (`ElixirGroup(aura, misc)`, which carries that group's key and
-label) or a group of its own, with a key and a label of its own:
+An entry's `Group` either is a row group (`ElixirGroup(aura, misc)` or `ScrollGroup(aura, misc)`, which
+carries that group's key and label) or a group of its own, with a key and a label of its own:
 
 ```go
 var ConsumableExclusiveGroups = []ConsumableGroup{
-	{Group: ElixirGroup(dbcenums.A_MOD_STAT, 0), Items: []int32{
-		12451, // Juju Power
-	}},
-	{Group: ElixirGroup(dbcenums.A_MOD_ATTACK_POWER, 0), Items: []int32{
-		12460, // Juju Might
-	}},
 	{Group: ConsumableGroupKey{Key: "Zanza", Name: "Zanza"}, Items: []int32{
 		8410,  // R.O.I.D.S.
 		8411,  // Lung Juice Cocktail
@@ -207,6 +228,14 @@ var ConsumableExclusiveGroups = []ConsumableGroup{
 		8424,  // Gizzard Gum
 		20079, // Spirit of Zanza
 	}},
+	{Group: ConsumableGroupKey{Key: "Rum", Name: "Rum"}, Items: []int32{
+		17048, // Rumsey Rum
+		18269, // Gordok Green Grog
+		18284, // Kreeg's Stout Beatdown
+		20709, // Rumsey Rum Light
+		21114, // Rumsey Rum Dark
+		21151, // Rumsey Rum Black Label
+	}},
 	{Group: ConsumableGroupKey{Key: "Hit food", Name: "Hit food"}, Items: []int32{
 		22237, // Dark Desire
 		23327, // Fire-toasted Bun
@@ -214,15 +243,17 @@ var ConsumableExclusiveGroups = []ConsumableGroup{
 }
 ```
 
-The Jujus are Quest-class items the catalogue filter leaves out; naming them here brings them into
-the catalogue as well. The Blasted Lands buffs leave their category group for Zanza. The permanent
-Zanza items (23794, 23795, 23796) are not obtainable and `ConsumableDenyList` keeps them out. The two
+The Jujus are Quest-class items the catalogue filter leaves out, so `ConsumableAllowList` brings them
+into the catalogue. The Blasted Lands buffs leave their category group for Zanza. The permanent
+Zanza items (23794, 23795, 23796) are not obtainable and `ConsumableDenyList` keeps them out. The rums
+stack with the food and not with each other; the three the game files type as food leave the food pick
+for the Rum group. The two
 hit foods' 2% hit is listed outside the stat parse, as [below](#stats-dbjson-lists-outside-the-parse).
 
-**Adding a group.** Add an entry to `ConsumableExclusiveGroups`: `ElixirGroup` to put items into a row
-group, or a new key and label for a group of their own, and every item id with its name. An item the
-catalogue filter leaves out joins the catalogue through the entry; one whose spell routes to no shape
-needs `ConsumableAllowList` as well to ship. Then regenerate (store first, then
+**Adding a group.** Add an entry to `ConsumableExclusiveGroups`: `ElixirGroup` or `ScrollGroup` to put
+items into a row group, or a new key and label for a group of their own, and every item id with its name.
+An item the catalogue filter leaves out joins the catalogue through the entry; one whose spell routes
+to no shape needs `ConsumableAllowList` as well to ship. Then regenerate (store first, then
 db.json). `TestEveryExclusiveGroupOverrideShips` fails for an id that does not ship or sits in two
 groups; `TestAConsumableTakesItsExclusiveGroup`
 pins the groups of the consumables it names. The settings pick the new group up by its key with no
@@ -232,7 +263,14 @@ change of their own.
 
 The settings offer and order a consumable by the stats db.json lists for it. `AddUnparsedStats`
 (`tools/database/consumable_unparsed_stats.go`) adds what the on-use grants that the stat parse leaves
-out.
+out. Both read the on-use spell and the spells it triggers on the user, since a food's Well Fed is often a
+spell of its own. The stat parse (`GetStatModifiers` in `tools/database/dbc/consumable.go`) takes the
+amount a periodic trigger with a value hands on, and a plain trigger's own amounts (Blessed Sunfruit 13810's
+18125: 10 Strength). It leaves out what a seated Drink or Food restores, whether that is the on-use spell
+or one a trigger puts up: Blessed Sunfruit Juice 13813 lists the 10 Spirit of its 18141 and none of the
+mana its seated 18140 restores. `AddUnparsedStats` reads
+`shared.ConsumableSpells`, so Grilled Squid 13928 and Hot Smoked Bass 13929, whose Well Fed applies
+`A_MOD_CRIT_PCT` 1, list 1% melee, ranged and spell crit.
 
 **One-channel percents.** The two hit foods apply `A_MOD_HIT_CHANCE` 2, which the stat parse does not
 list and which reaches melee and ranged attacks alone, so their db.json `pseudoStats` carry 2
@@ -248,8 +286,9 @@ spell crit alike: Elixir of the Mongoose 13452 and the 250337/250338/250348/2503
 whatever hit or crit rating it weighs, so by default the Hit food picker shows for the melee and
 ranged specs and not for the casters.
 
-**Mob type stats.** A versus aura (`spelldata.VersusStat`: `A_MOD_MELEE_ATTACK_POWER_VERSUS`,
-`A_MOD_RANGED_ATTACK_POWER_VERSUS` or `A_MOD_FLAT_SPELL_DAMAGE_VERSUS`) grants its stat only against
+**Mob type stats.** A versus aura (`spelldata.VersusAura`: `A_MOD_MELEE_ATTACK_POWER_VERSUS`,
+`A_MOD_RANGED_ATTACK_POWER_VERSUS`, `A_MOD_FLAT_SPELL_DAMAGE_VERSUS` or
+`A_MOD_DAMAGE_DONE_CREATURE`, the last both physical and spell damage) grants its stats only against
 the creature types its misc value masks. Its amount goes into `mob_type_stats` (`mobTypeStats` in
 db.json, `MobTypeStats` in `proto/common.proto`) under the mob types that mask names
 (`spelldata.MobTypes`): Potion of Demon Slaying 9224 lists 180 attack power under Demon, Potion of
@@ -320,8 +359,8 @@ flask's `zone_stats` (`zoneStats` in db.json) at the rating one percent takes (A
 Aggression 56 crit rating, Precision 50 expertise rating at
 `core.ExpertiseRatingPerExpertisePercent` (10), Swiftness 50 haste rating), under the zones of
 `naturalFlaskZones`: Mount Hyjal 616 and Hyjal Summit 3606, which only the tooltip names; the Barrow
-Deeps has no AreaTable row. The pickers count those stats toward a flask's EP only while the
-encounter's zone is one of them. One rating feeds the physical and the spell percent alike, so a flask
+Deeps has no AreaTable row. The pickers count those stats toward a flask's EP in every fight, as the
+sim applies them. One rating feeds the physical and the spell percent alike, so a flask
 that grants both lists the rating once. The sim reads the rows, not those stats, and applies the bonus
 in every fight.
 
@@ -396,28 +435,64 @@ should not take is a hand-written effect for the consumable.
   .results files.
 - `TestAConsumableTakesItsExclusiveGroup`, `TestTheRowsGroupEveryElixirAndByCategoryOnlyWhereTheCategoryOutlastsTheBuff`
   and `TestEveryExclusiveGroupOverrideShips` (`tools/database`) pin the groups; the stat builder's
-  tests which consumables of one group apply and which stack.
+  tests which consumables of one group apply, which stats of the elixirs and scrolls count, and which
+  stack.
 - `ui/sim/settings/consumables.test.ts` pins the pickers and the relevance rules below, and
   `ConsumesPicker/utils.test.ts` the settings rows.
 
 ## What the settings offer
 
-The settings render every consumable db.json ships from its own fields; nothing in the UI names a
-consumable. `buildConsumeConfigs` (`ui/features/settings/components/ConsumesPicker/utils.ts`) puts
+The settings render every consumable db.json ships from its own fields; the UI names one consumable,
+Dragonbreath Chili 12217, a food that stacks with the food pick. It is a toggle beside the food picker,
+picked into `extra_ids`, offered to melee DPS and tank specs whatever the stat filter shows. `buildConsumeConfigs` (`ui/features/settings/components/ConsumesPicker/utils.ts`) puts
 each in a picker by its type (`consumableSlot` in `ui/sim/settings/consumables.ts`): `ConsumableTypeConjured`
 the conjured item, `ConsumableTypePotion` the potion pickers, then the flask, `ConsumableTypeFood` the
 food, the explosive, the imbues and, beside each hand's imbue, `ConsumableTypeWeaponImbue` the weapon
 imbue. An ungrouped consumable with a `holiday` goes into the Holiday row. A consumable with an [exclusive group](#exclusive-groups) goes into
 its group's picker instead (`makeConsumableGroupInput`), which writes at most one of the group's ids:
-into `elixir_ids` for an elixir, into `extra_ids` for anything else (Juju Power beside the Strength
-elixirs). The pickers are labelled with `group_name` and ordered by `group_key`: a group holding an
-elixir in the Elixirs row after the flask (a scroll of that group among them), one holding a scroll and
-no elixir as a column of the Scrolls row, and the rest (Hit food, Zanza) after the food. A group, a column or a row that offers the player nothing hides.
+into `elixir_ids` for an elixir, into `extra_ids` for anything else, and reads its pick from either
+list. A toggle (`makeIdListInput`) picks into `extra_ids` and reads the elixir ids as well, so a saved
+setting with Juju Might among the elixir ids loads as picked. Juju Power, Juju Might and Bogling Root,
+ungrouped, are toggles in the Miscellaneous row's Offensive menu. The pickers are labelled with
+`group_name`. A group holding an elixir goes into the Flask & Elixirs row after the flask, the groups in
+the order the spec's character stats panel shows the stat every consumable of the group grants
+(`inDisplayOrder`, which reads `STAT_GROUPS` and the spec's `displayStats`): the panel's headed groups
+first, then its Health, and last the groups whose stat the spec does not show, in key order. Either
+kind of armor counts as the panel's Armor. A warrior sees Strength, Agility, Attack Power and the
+Critical Strike group where melee crit sits. The other rows order their groups by `group_key`: a group
+holding a scroll as a column of the Scrolls row, one holding a holiday consumable in the Holiday row
+(Hit food), one holding a food after the food and the chili (Rum), and the rest at the head of the
+Miscellaneous row (Zanza). A group, a column or a row that offers the player nothing hides. The Flask &
+Elixirs row keeps its label on one line.
+
+A pick another overwrites carries a corner badge (`overwrittenTooltips` in
+`ui/features/settings/model/consumables.ts`). Its tooltip has one line per pick or raid buff that
+outbids it, naming the stats the pick loses there by the character stats panel's labels, the three crit
+percents as one Crit (`lostTo`). A pick that adds nothing is dimmed as well, and one that keeps some of
+what it grants shows the badge on a lit swatch; the player can clear either. An open menu badges its
+options the same way, each as if picked in place of the group's pick.
+
+An elixir or scroll pick reads as the sim counts it (R-0054): the first pick of each group, and each stat
+and percent at the largest amount among the picks and the raid buffs that overwrite the elixirs
+(`elixirOverwrites`). A consumable whose `counts_with_elixirs` is set counts among the picks
+(`countsWithTheElixirs`), and its toggle carries the same badge. Of two picks that grant the same, the
+one later in the spec's lists (the elixir ids, then the extra ids) is dimmed. A raid buff outbids an
+equal amount, and so does a pick earlier in the lists. A pick granting nothing the picker reads is never
+marked. Elixir of Ferocity 250350 beside Elixir of the Mongoose 13452 shows "Agility overwritten by
+Elixir of the Mongoose" on a lit swatch, and Scroll of Strength IV 10310 beside Juju Power 12451 is dimmed
+with "Strength overwritten by Juju Power".
+
+The badges read the raid buffs the buff generator writes into `GENERATED_OVERWRITING_BUFFS`
+(`ui/features/settings/model/buffs_debuffs_auto_gen.ts`), each with the amounts the raid input applies.
+Arcane Intellect counts as on for every mage whatever the input says, since the sim turns it on
+(`turnedOnBySim`, `AddRaidBuffs` in `sim/mage/mage.go`). The inputs with a badge follow the raid buffs
+(`OVERWRITTEN_PICKER_FIELDS`).
 
 A potion has three pickers, Offensive, Defensive and Resource, and each offers the
 potions whose `potion_classes` hold its class. `AddPotionClasses` (`tools/database/consumable_potion_classes.go`) fills
 them after `AddUnparsedStats`: a gain of mana, rage or energy the potion builder models is resource, a
-heal or absorb defensive, the stats the potion grants, its mob type stats among them, of the class the
+heal or absorb defensive, damage to enemies offensive (`shared.ConsumableDamages`: Dragonfire
+Potion, Caustic Smog Potion), the stats the potion grants, its mob type stats among them, of the class the
 major cooldown manager files the buff under (`core.CooldownTypeOf`: any of `core.SurvivalStats`
 defensive, only `core.ManaStats` resource, anything else offensive), and a hit or crit percent
 offensive. A potion of several classes, such as Major Rejuvenation Potion or
@@ -426,6 +501,14 @@ potion already picked, so a pick outside its class can be seen and cleared.
 Everything else is picked any number at a time into the spec's `extra_ids`: in the miscellaneous row,
 and an explosive with a cooldown of its own beside the shared one (Goblin Sapper Charge 10646) beside
 the explosive picker.
+
+The miscellaneous row holds two icons, Offensive and Defensive, each opening below on a menu of its
+consumables. `AddPotionClasses` classes the miscellaneous types (`ConsumableTypeOther`, `Device`,
+`Herb`, `Bandage` and `Unknown`) as it classes a potion, with three differences: Stamina counts as
+the health it brings, an aura of dodge, parry or block chance or of Defense skill counts as
+defensive (Bloodkelp Elixir of Dodging 22192, Elderberry Pie 23435), and one the rest leave with no
+class is offensive (Swiftfeather Token 1400's melee haste). A consumable whose classes are Defensive
+alone sits under Defensive, any other under Offensive.
 
 The generator writes the type (`Consumable.ToProto` in `tools/database/dbc/consumable.go`) from the
 category the first on-use row shares, which is also the consumable's `category_id`: the item row's, or
@@ -452,16 +535,19 @@ A picker offers a consumable when all of these hold (`offeredTo` in
 - for an imbue, the hand's item fits the enchant's weapon subclass and inventory type masks
   (`handTakesImbue`), so a shield coating shows on a shield.
 
-The stat filter starts from the stats the spec weighs consumables by (`consumableStatsOf`: its
-`epStats` and `consumableStats`; Stamina brings health and the resistances, Attack Power flat
-physical damage) and the percents `consumablePseudoStatsOf` names, and the player can show or hide
-any stat some consumable grants. A consumable already picked stays offered below the minimum level or
-with its stats hidden, so it can be seen and cleared; with its stats hidden, it is marked as kept.
+The stat filter starts from the stats the spec weighs consumables by and the stats it displays, as
+the buffs' filter does (`consumableFilterScope`: `consumableStatsOf` over its `epStats`, its
+displayed stats and `consumableStats`; Stamina brings health and the resistances, Attack Power flat
+physical damage), and the percents `consumablePseudoStatsOf` names, and the player can show or hide
+any stat some consumable grants. A warrior weighs no Stamina but displays it, so the Stamina scrolls
+and the rums start shown. The potions and conjured items a sim request lists
+(`relevantConsumableIds`) still follow the weighed stats alone. A consumable already picked stays offered below the minimum level or
+with its stats hidden, so it can be seen and cleared, and it is marked as kept.
 
 Each picker and each row of toggles lists its consumables by the EP their stats and percents add at
 the player's EP weights, highest first (`orderedByEp`). A mob type stat counts only while the
-encounter's first target is of one of its mob types, and a zone stat only while the encounter's zone
-is one of its zones. A consumable that grants nothing countable there (a proc, a restore, damage, a
+encounter's first target is of one of its mob types, and a zone stat in every fight, as the sim takes
+every fight to be in the Natural flasks' zones. A consumable that grants nothing countable there (a proc, a restore, damage, a
 stat against other mob types) comes after every one that does. Ties go by required level, highest
 first, then by name.
 

@@ -3,6 +3,7 @@ package paladin
 import (
 	"time"
 
+	"github.com/wowsims/forever/sim/common/shared"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
@@ -10,8 +11,8 @@ import (
 )
 
 // The six slots of a Justice set. The game files ship the sets' current pieces under encryption, so
-// the slots follow the older pieces the game files have seen: shoulders, hands, legs and feet, with
-// head and chest for the two the ItemSet row still lists.
+// the slots follow the older pieces the game files have seen, with head and chest for the two the
+// ItemSet row still lists.
 var justiceSetSlots = []proto.ItemSlot{
 	proto.ItemSlot_ItemSlotHead,
 	proto.ItemSlot_ItemSlotShoulder,
@@ -38,8 +39,7 @@ var ItemSetJusticeBattlegear = core.NewItemSet(core.ItemSet{
 				ExposeToAPL(1300951)
 		},
 		4: func(agent core.Agent, setBonusAura *core.Aura) {
-			// +36 Attack Power against Undead. The game files' text says Demons; the effect's
-			// creature-type mask is Undead.
+			// +36 Attack Power against Undead.
 			spelldata.ParseEffects(agent.GetCharacter(), setBonusAura, spelldata.MustFind(1301084))
 			setBonusAura.ExposeToAPL(1301084)
 		},
@@ -117,6 +117,39 @@ var ItemSetJusticeBattleplate = core.NewItemSet(core.ItemSet{
 			// Reduces the duration of Forbearance any time you gain it by 10 sec.
 			agent.(PaladinAgent).GetPaladin().forbearanceReduction += time.Second * 10
 			setBonusAura.ExposeToAPL(1301697)
+		},
+	},
+})
+
+// Ruins of Ahn'Qiraj
+// https://www.wowhead.com/forever/item-set=506/battlegear-of-eternal-justice
+var ItemSetBattlegearOfEternalJustice = core.NewItemSet(core.ItemSet{
+	ID:   506,
+	Name: "Battlegear of Eternal Justice",
+	Slots: []proto.ItemSlot{
+		proto.ItemSlot_ItemSlotBack,
+		proto.ItemSlot_ItemSlotFinger1,
+		proto.ItemSlot_ItemSlotFinger2,
+		proto.ItemSlot_ItemSlotMainHand,
+	},
+	Bonuses: map[int32]core.ApplySetBonus{
+		3: func(agent core.Agent, setBonusAura *core.Aura) {
+			// 20% chance to regain 100 mana when you cast a Judgement.
+			//
+			// 26135 hears every harmful spell cast and names none of the paladin's spells, so the
+			// listener keeps to Judgement's own cast. The judgement it unleashes rolls nothing.
+			// TODO: Ingame test needed -- whether a Swift Judgement cast rolls it too.
+			character := agent.GetCharacter()
+			row := spelldata.MustFind(26135)
+			trigger := spelldata.ProcTrigger(character, row, nil)
+			trigger.Handler = shared.FiredSpellHandler(character, trigger.ActionID, row)
+			trigger.Name = "Battlegear of Eternal Justice - 3PC"
+			// Judgement's cast carries no proc mask.
+			trigger.ProcMask = core.ProcMaskUnknown
+			trigger.ClassSpellMask = SpellMaskJudgement
+
+			setBonusAura.AttachProcTrigger(trigger)
+			setBonusAura.ExposeToAPL(row.ID)
 		},
 	},
 })

@@ -8,22 +8,22 @@ import "common.proto";
 // Buffs that affect the entire raid.
 // Next index: 22
 message RaidBuffs {
-	bool arcane_brilliance = 1;
+	bool arcane_intellect = 1;
 	bool prayer_of_spirit = 2;
-	bool gift_of_the_wild = 3;
-	bool prayer_of_fortitude = 4;
-	bool prayer_of_shadow_protection = 5;
+	bool mark_of_the_wild = 3;
+	bool power_word_fortitude = 4;
+	bool shadow_protection = 5;
 	bool fire_resistance_aura = 6;
 	bool frost_resistance_aura = 7;
 	bool shadow_resistance_aura = 8;
 	bool fire_resistance_totem = 9;
 	bool frost_resistance_totem = 10;
 	bool nature_resistance_totem = 11;
-	bool strength_of_earth_totem = 12;
-	bool grace_of_air_totem = 13;
+	int32 strength_of_earth_totem = 12;
+	int32 grace_of_air_totem = 13;
 	bool windfury_totem = 14;
 	bool flametongue_totem = 15;
-	TristateEffect battle_shout = 16;
+	int32 battle_shout = 16;
 	bool trueshot_aura = 17;
 	bool furious_howl = 18;
 	bool aspect_of_the_wild = 19;
@@ -32,7 +32,7 @@ message RaidBuffs {
 }
 
 // Buffs that affect a single party.
-// Next index: 16
+// Next index: 17
 message PartyBuffs {
 	bool blood_pact = 1;
 	bool devotion_aura = 2;
@@ -49,25 +49,27 @@ message PartyBuffs {
 	bool darkspear = 13;
 	bool admirals_hat = 14;
 	int32 dark_inspiration = 15;
+	bool headmasters_charge = 16;
 }
 
 // These are usually individual actions taken by other Characters.
-// Next index: 9
+// Next index: 10
 message IndividualBuffs {
 	bool greater_blessing_of_kings = 1;
-	bool greater_blessing_of_might = 2;
-	bool greater_blessing_of_wisdom = 3;
+	int32 greater_blessing_of_might = 2;
+	int32 greater_blessing_of_wisdom = 3;
 	bool greater_blessing_of_salvation = 4;
 	bool greater_blessing_of_light = 5;
 	int32 innervates = 6;
 	int32 power_infusions = 7;
 	bool thorns = 8;
+	double thorns_spell_power = 9;
 }
 
-// Next index: 23
+// Next index: 24
 message Debuffs {
 	bool hunters_mark = 1;
-	bool judgement_of_the_crusader = 2;
+	TristateEffect judgement_of_the_crusader = 2;
 	bool judgement_of_light = 3;
 	bool judgement_of_wisdom = 4;
 	bool curse_of_elements = 5;
@@ -88,4 +90,5 @@ message Debuffs {
 	bool armor_shatter = 20;
 	bool vindication = 21;
 	bool thunderfury = 22;
+	int32 puncture_armor = 23;
 }

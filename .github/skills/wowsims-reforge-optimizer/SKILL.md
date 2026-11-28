@@ -50,7 +50,9 @@ change.
   whose item takes enchants but none the presets list is skipped as unlisted; a listed proc the sim implements,
   combat or survival, skips the slot for every spec; otherwise the candidates are exactly the listed static
   enchants, with no EP filter. With the option on and no preset checked, Optimize Enchants is disabled.
-- `proc_kind` comes from gen_db (`tools/database/dbc/enchant.go`, overrides in `enchantProcKindOverrides`).
+- `proc_kind` comes from gen_db (`tools/database/dbc/enchant.go`, overrides in `enchantProcKindOverrides`). Go
+  (`sim/core/reforge_optimizer/enchants.go`) applies the same static-or-proc rule as `enchant_options.ts`, so the two
+  change together, and a spec with empty EP weights gets almost no picks.
 
 ## Candidates and baseline: the Go side
 
@@ -76,9 +78,25 @@ change.
 - Objective and caps live in separate coefficient spaces (`model.go`). The objective is EP: stats through
   `applyReforgeStat`; percent pseudo-stats as `Stats.computeEP` (`ui/sim/proto/stats.ts`) values them, by the
   percent's own weight or else as rating under the root rating's weight, with the part a rating's three hit, crit
-  or haste channels share counted once and a rating's fallbacks counted once, as the largest; flat weapon damage as
-  main-hand, off-hand or ranged DPS at the weapon's speed. The cap coefficients push the raw stat delta through
-  the baseline's stat dependency manager (`resolveStatDelta`), so Agility counts toward Crit% and Dodge%.
+  or haste channels share counted once and a rating's fallbacks counted once, as the largest. Ranged Hit % has no
+  fallback for the classes in `core.ClassesWithoutRangedHitFallback` (warrior, paladin, shaman), so ranged-only hit is
+  worth only its own weight to them. Flat weapon damage counts as main-hand, off-hand or ranged DPS at the weapon's
+  speed. The cap coefficients push the raw stat delta through the baseline's stat dependency manager
+  (`resolveStatDelta`), so Agility counts toward Crit% and Dodge%.
+- A rating stat's EP is stored per rating point, and the model, presets and `Stats.computeEP` read it in that unit. The
+  UI shows and takes it per 1%, through `UnitStat.storedEpToShown` and `shownEpToStored` (`ui/sim/proto/stats.ts`).
+  Defense rating buys skill and has no percent, so its EP stays per point. A percent pseudo-stat's EP is stored and
+  shown per percentage point.
+- Weapon skill is weighed per melee hand, per skill point: `PseudoStatMainHandWeaponSkill` and
+  `PseudoStatOffHandWeaponSkill` raise the skill of whatever weapon that hand holds. Stat weights run them two points
+  above the character's current skill, gear included, and above the baseline only, so the weight is the average per
+  point over the next two: one point changes too few attack rolls to measure cheaply, and most items grant one or two
+  points, so a wider step would average over breakpoints past what an item reaches. A hand with no weapon in the gear
+  or the enabled item swap (empty, a shield or a held-in-off-hand item) gets no run. The EP dialog adds a hand's row where a spec showing melee weapon skill weighs that hand's weapon DPS and the hand holds a
+  weapon (`withWeaponSkillEpPseudoStats`), and applying a result keeps the weight of a row it did not measure. Item EP
+  in the gear picker (`Player.computeItemEP`) gives an item's weapon skill to each hand whose weapon uses that skill,
+  at that hand's weight; in a weapon slot the item itself is that hand's weapon. The optimizer leaves weapon skill
+  out, as no enchant grants it.
 - `enchantTieBreak` (twice for the slot's input enchant, none where the input enchant stays in the baseline) keeps
   the input enchant on an EP tie and fills a slot whose candidates are all worth 0. The solve passes an explicit
   `mipRelGap` far below HiGHS's default, which would otherwise swamp the tie-break.
@@ -130,3 +148,7 @@ The optimizer's Go tests use the class-free `sim/core/testagent` (registered as 
 `sheet_delta_test.go`, with that spec's gear sets from `ui/specs`); the ones that build gear need the `with_db`
 tag. For a change to
 what the request carries, run the optimizer against the dev server as well.
+
+A ruling, trap or workflow fact learned while using this skill is written down in the same change that uses it, where
+`AGENTS.md` says: a comment at the code when one file owns the rule, this skill otherwise. A memory file is a pointer
+to this skill, not a second copy.

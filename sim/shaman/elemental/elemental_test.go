@@ -6,6 +6,7 @@ import (
 	"github.com/wowsims/forever/sim/common"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/siml"
 )
 
 func init() {
@@ -17,8 +18,8 @@ func TestElemental(t *testing.T) {
 	core.RunTestSuite(t, t.Name(), core.FullCharacterTestSuiteGenerator([]core.CharacterSuiteConfig{
 		{
 			Class:      proto.Class_ClassShaman,
-			Race:       proto.Race_RaceTroll,
-			OtherRaces: []proto.Race{proto.Race_RaceOrc, proto.Race_RaceDwarf},
+			Race:       proto.Race_RaceWindshaperSkyborne,
+			OtherRaces: []proto.Race{proto.Race_RaceTroll, proto.Race_RaceOrc, proto.Race_RaceDwarf},
 			SpecOptions: core.SpecOptionsCombo{Label: "Standard", SpecOptions: &proto.Player_ElementalShaman{
 				ElementalShaman: &proto.ElementalShaman{
 					Options: &proto.ElementalShaman_Options{
@@ -28,12 +29,12 @@ func TestElemental(t *testing.T) {
 					},
 				},
 			}},
-			GearSet:     testingBuild.GearSet,
+			GearSet:     core.GearSetCombo{Label: "default", GearSet: defaults.Equipment()},
 			Talents:     DefaultTalents,
-			Consumables: DefaultConsumables,
+			Consumables: defaults.Settings.GetPlayer().GetConsumables(),
 			Profession1: proto.Profession_Leatherworking,
 			Profession2: proto.Profession_Enchanting,
-			Rotation:    core.RotationCombo{Label: "default", Rotation: testingBuild.Rotation.Rotation},
+			Rotation:    core.RotationCombo{Label: "default", Rotation: defaults.Rotation()},
 			ItemFilter: core.ItemFilter{
 				WeaponTypes:       DefaultWeaponTypes,
 				ArmorType:         DefaultArmorType,
@@ -43,20 +44,17 @@ func TestElemental(t *testing.T) {
 	}))
 }
 
-// The Testing build's gear, talents and rotation, which the UI's Testing gear set, Standard talents and
-// Default rotation read too.
-var testingBuild = core.GetTestBuildFromJSON(proto.Class_ClassShaman, "../../../ui/specs/shaman/elemental/builds", "testing",
-	core.ItemFilter{}, nil, nil)
+// The page's defaults, whose gear, talents, consumables and rotation the suite sims.
+var defaults = readDefaults()
 
-var DefaultTalents = testingBuild.Talents
+var DefaultTalents = defaults.Settings.GetPlayer().GetTalentsString()
 
-// The UI's Elemental defaults: Major Mana Potion, Flask of Supreme Power, Demonic Rune and Brilliant
-// Wizard Oil.
-var DefaultConsumables = &proto.ConsumesSpec{
-	ResourcePotId: 13444,
-	FlaskId:       13512,
-	ConjuredId:    12662,
-	MhImbueId:     20749,
+func readDefaults() *siml.File {
+	f, err := siml.ReadFile("../../../ui/specs/shaman/elemental/defaults.siml")
+	if err != nil {
+		panic(err)
+	}
+	return f
 }
 
 const DefaultArmorType = proto.ArmorType_ArmorTypeMail

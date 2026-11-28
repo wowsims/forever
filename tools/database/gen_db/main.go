@@ -10,6 +10,7 @@ import (
 	"runtime/debug"
 	"slices"
 	"strings"
+	"time"
 
 	"golang.org/x/sync/errgroup"
 
@@ -20,14 +21,16 @@ import (
 	"github.com/wowsims/forever/tools"
 	"github.com/wowsims/forever/tools/database"
 	"github.com/wowsims/forever/tools/database/dbc"
+	googleProto "google.golang.org/protobuf/proto"
 )
 
 // To do a full re-scrape, delete the previous output file first.
 // go run ./tools/database/gen_db -outDir=assets -gen=atlasloot
+// go run ./tools/database/gen_db -outDir=assets -gen=questie
 // go run ./tools/database/gen_db -outDir=assets -gen=db
 
 var outDir = flag.String("outDir", "assets", "Path to output directory for writing generated .go files.")
-var genAsset = flag.String("gen", "", "Asset to generate. Valid values are 'db', 'atlasloot' and 'go-to-ts'")
+var genAsset = flag.String("gen", "", "Asset to generate. Valid values are 'db', 'atlasloot', 'questie' and 'go-to-ts'")
 var dbPath = flag.String("dbPath", "./tools/database/wowsims.db", "Location of the wowsims.db file produced by tools/db2tool")
 var classes = flag.String("classes", "", "Write the talent files of these classes only (comma-separated package names, all or none, as gen_spelldata -classes); the item database is always written")
 
@@ -71,6 +74,21 @@ func main() {
 		db := database.ReadAtlasLootData(helper)
 		db.WriteJson(fmt.Sprintf("%s/atlasloot_db.json", inputsDir))
 		return
+	} else if *genAsset == "questie" {
+		helper, err := database.NewDBHelper()
+		if err != nil {
+			log.Fatalf("failed to initialize database: %v", err)
+		}
+		defer helper.Close()
+
+		placement, err := database.LoadNpcPlacement(helper)
+		if err != nil {
+			log.Fatalf("failed to load the NPC placement: %v", err)
+		}
+		questieDB, questieQuests := database.ReadQuestieData(placement)
+		questieDB.WriteJson(fmt.Sprintf("%s/questie_db.json", inputsDir))
+		database.WriteQuestieQuests(fmt.Sprintf("%s/questie_quests.json", inputsDir), questieQuests)
+		return
 	} else if *genAsset != "db" {
 		panic("Invalid gen value")
 	}
@@ -99,8 +117,7 @@ func main() {
 	}
 
 	// The extractions below only read the (post-override) database and write
-	// disjoint files, so they run concurrently; everything after the Wait
-	// consumes their results.
+	// disjoint files, so they run concurrently.
 	var (
 		consumables     []dbc.Consumable
 		dropSources     map[int][]*proto.DropSource
@@ -109,6 +126,14 @@ func main() {
 		repSources      map[int][]*proto.RepSource
 		factionNames    map[int32]string
 		atlaslootDB     *database.WowDatabase
+		questieDB       *database.WowDatabase
+		questieQuests   map[int32]*database.QuestieQuest
+		raidZoneMaps    map[int32]int32
+		spellReagents   map[int32][]int32
+		spellRecipes    map[int32][]int32
+		dungeonZones    map[int32]bool
+		areaNames       map[int32]string
+		setListedItems  map[int32]bool
 		iconsMap        map[int]string
 		icons           map[int]database.SpellIcon
 	)
@@ -142,10 +167,26 @@ func main() {
 		atlaslootDB = database.ReadDatabaseFromJson(tools.ReadFile(fmt.Sprintf("%s/atlasloot_db.json", inputsDir)))
 		return nil
 	})
+	g.Go(func() error {
+		questieDB = database.ReadDatabaseFromJson(tools.ReadFile(fmt.Sprintf("%s/questie_db.json", inputsDir)))
+		questieQuests = database.ReadQuestieQuests(fmt.Sprintf("%s/questie_quests.json", inputsDir))
+		return nil
+	})
+	g.Go(func() (err error) { raidZoneMaps, err = database.LoadRaidZoneMaps(helper); return })
+	g.Go(func() (err error) { spellReagents, err = database.LoadSpellReagents(helper); return })
+	g.Go(func() (err error) { spellRecipes, err = database.LoadSpellRecipes(helper); return })
+	g.Go(func() (err error) { dungeonZones, err = database.LoadDungeonZoneIDs(helper); return })
+	g.Go(func() (err error) { areaNames, err = database.LoadAreaTableNames(helper); return })
+	g.Go(func() (err error) { setListedItems, err = database.LoadItemSetListedItems(helper); return })
 	g.Go(func() (err error) { iconsMap, err = database.LoadArtTexturePaths(database.ListfilePath); return })
 	if err := g.Wait(); err != nil {
 		panic(fmt.Sprintf("Error loading DBC data %v", err))
 	}
+
+	raidZones := core.MapMap(raidZoneMaps, func(zone, _ int32) (int32, bool) { return zone, true })
+	pruneAtlasLootDrops(atlaslootDB, raidZones, areaNames)
+	database.PruneQuestieSources(questieDB, raidZones, dungeonZones, areaNames)
+	database.ApplyQuestZones(questieDB, questieQuests, areaNames)
 
 	db := database.NewWowDatabase()
 	db.Encounters = core.PresetEncounters
@@ -157,6 +198,7 @@ func main() {
 
 	processItems(instance, iconsMap, names, dropSources, craftingSources, repSources, db)
 
+	enchantRecipes := map[database.EnchantDBKey][]int{}
 	for _, enchant := range instance.Enchants {
 		parsed := enchant.ToProto()
 
@@ -166,28 +208,17 @@ func main() {
 		if !enchant.IsLive {
 			nonLiveEnchants[database.EnchantToDBKey(parsed)] = struct{}{}
 		}
+		enchantRecipes[database.EnchantToDBKey(parsed)] = enchant.RecipeItemIds
 		db.MergeEnchant(parsed)
 	}
 
 	for _, atlaslootItem := range atlaslootDB.Items {
 		if dbItem, ok := db.Items[atlaslootItem.Id]; ok {
-			firstDBRepFaction := int32(-1)
-
-			for _, dbItemSource := range dbItem.Sources {
-				if dbRepSource := dbItemSource.GetRep(); dbRepSource != nil {
-					firstDBRepFaction = dbRepSource.RepFactionId
-					break
-				}
-			}
-
-			atlaslootItem.Sources = core.FilterSlice(atlaslootItem.Sources, func(atlaslootItemSource *proto.UIItemSource) bool {
-				atlaslootRepSource := atlaslootItemSource.GetRep()
-				return (atlaslootRepSource == nil) || (atlaslootRepSource.RepFactionId != firstDBRepFaction)
-			})
-
+			atlaslootItem.Sources = database.AtlasLootSourcesBeside(dbItem.Sources, atlaslootItem.Sources)
 			db.MergeItem(atlaslootItem)
 		}
 	}
+	database.AppendQuestieSources(db, questieDB)
 
 	consumableRoutes := map[int]*database.ConsumableRouting{}
 	for _, consumable := range consumables {
@@ -211,16 +242,37 @@ func main() {
 
 	db.MergeItems(database.ItemOverrides)
 	database.ApplyItemSetClasses(db)
+	database.ApplyQuestClasses(db, questieQuests, instance.Items)
 	db.MergeEnchants(database.EnchantOverrides)
 	ApplyGlobalFilters(db)
+	database.DropListedSetPiecesBesideUnlistedOnes(db, setListedItems)
 	database.AddConsumableIcons(db, consumables, instance, iconsMap)
+	// The PvP source follows from the item's name, so the names must be final here.
+	for _, item := range db.Items {
+		database.InferPvpSource(item)
+	}
+	sourceInputs := database.ItemSourceInputs{
+		Crafted: craftingSources,
+		Rep:     repSources,
+		Atlas:   atlaslootDB,
+		Questie: questieDB,
+	}
+	database.AddEnchantSources(db.Enchants, enchantRecipes, sourceInputs)
+	database.InferPhases(db, database.PhaseInputs{
+		Sources:        database.PhaseSources(sourceInputs),
+		Reagents:       spellReagents,
+		Recipes:        spellRecipes,
+		EnchantRecipes: enchantRecipes,
+		Quests:         questieQuests,
+		RaidMaps:       raidZoneMaps,
+	})
 	leftovers := db.Clone()
 	ApplyNonSimmableFilters(leftovers)
 	applyRepSources(leftovers, factionNames)
 	leftovers.WriteBinaryAndJson(fmt.Sprintf("%s/leftover_db.bin", dbDir), fmt.Sprintf("%s/leftover_db.json", dbDir))
 	ApplySimmableFilters(db)
 
-	database.GenerateItemEffects(instance, db, dropSources)
+	database.GenerateItemEffects(instance, db)
 	database.GenerateEnchantEffects(instance, db)
 	if err := database.GenerateConsumableRegistrations(instance, db, consumableRoutes); err != nil {
 		log.Fatalf("failed to generate the consumable registrations: %v", err)
@@ -228,9 +280,18 @@ func main() {
 	if err := database.GenerateConsumablesTSFile(db); err != nil {
 		log.Fatalf("failed to generate the consumables TS file: %v", err)
 	}
-	if err := database.GenerateMissingEffectsFile(instance, db); err != nil {
+	generatedSets, err := database.GenerateSetBonuses(instance, db)
+	if err != nil {
+		log.Fatalf("failed to generate the set bonuses: %v", err)
+	}
+	if err := database.GenerateItemGuardians(instance, db); err != nil {
+		log.Fatalf("failed to generate the item guardians: %v", err)
+	}
+	knownRates, unvalidatedRates, err := database.GenerateMissingEffectsFile(instance, db, generatedSets)
+	if err != nil {
 		log.Fatalf("failed to generate the missing effects TS file: %v", err)
 	}
+	database.StampProcRates(db, knownRates, unvalidatedRates)
 	database.GenerateItemEffectRandomPropPoints(instance, db)
 
 	// Disbabled due to duplicate SpellIDs
@@ -283,9 +344,6 @@ func main() {
 				}
 			}
 		}
-
-		// Forever's content phases are not known yet, so every item is phase 1.
-		item.Phase = 1
 	}
 	addSpellIcons(db, craftedSpellIds, icons, iconsMap)
 
@@ -294,11 +352,50 @@ func main() {
 	atlasDBProto := atlaslootDB.ToUIProto()
 	db.MergeZones(atlasDBProto.Zones)
 	db.MergeNpcs(atlasDBProto.Npcs)
+	// The UI looks up every zone and NPC in db.json, the leftovers' as well.
+	database.AddSourceZonesAndNpcs(db, db, areaNames, questieDB)
+	database.AddSourceZonesAndNpcs(db, leftovers, areaNames, questieDB)
 	if err := database.LoadZoneAreas(db, helper); err != nil {
 		log.Fatal(err)
 	}
+	database.AddQuestZones(db, db, areaNames)
+	database.AddQuestZones(db, leftovers, areaNames)
 	applyRepSources(db, factionNames)
 	db.WriteBinaryAndJson(fmt.Sprintf("%s/db.bin", dbDir), fmt.Sprintf("%s/db.json", dbDir))
+	database.UpdateItemFirstSeen(fmt.Sprintf("%s/item_first_seen.json", dbDir), db.Items, time.Now().Unix())
+}
+
+// Drop sources from NPCs that are not in Forever although their zone is.
+var dropNpcsNotInForever = map[int32]bool{
+	36296: true, // Apothecary Hummel, Shadowfang Keep.
+}
+
+// pruneAtlasLootDrops removes the zones, NPCs and drop sources of AtlasLoot that are not in the game files or
+// are in dropNpcsNotInForever, sets the remaining drops to Raid in a raid zone and Dungeon elsewhere, and
+// removes the exact duplicates this leaves.
+func pruneAtlasLootDrops(atlas *database.WowDatabase, raidZones map[int32]bool, areaNames map[int32]string) {
+	maps.DeleteFunc(atlas.Zones, func(id int32, _ *proto.UIZone) bool { return areaNames[id] == "" })
+	maps.DeleteFunc(atlas.Npcs, func(id int32, npc *proto.UINPC) bool {
+		return areaNames[npc.ZoneId] == "" || dropNpcsNotInForever[id]
+	})
+	for _, item := range atlas.Items {
+		var drops []*proto.DropSource
+		item.Sources = core.FilterSlice(item.Sources, func(source *proto.UIItemSource) bool {
+			drop := source.GetDrop()
+			if drop == nil {
+				return true
+			}
+			if areaNames[drop.ZoneId] == "" || dropNpcsNotInForever[drop.NpcId] {
+				return false
+			}
+			drop.Difficulty = database.ParseDungeonDifficulty(raidZones[drop.ZoneId])
+			if slices.ContainsFunc(drops, func(seen *proto.DropSource) bool { return googleProto.Equal(seen, drop) }) {
+				return false
+			}
+			drops = append(drops, drop)
+			return true
+		})
+	}
 }
 
 func applyRepSources(db *database.WowDatabase, factionNames map[int32]string) {
@@ -314,6 +411,13 @@ func applyRepSources(db *database.WowDatabase, factionNames map[int32]string) {
 		if len(sides) == 1 && !sides[proto.Faction_Unknown] {
 			for side := range sides {
 				item.FactionRestriction = database.AtlasLootFactionRestrictions[side]
+			}
+		}
+	}
+	for _, enchant := range db.Enchants {
+		for _, source := range enchant.Sources {
+			if rep := source.GetRep(); rep != nil {
+				db.MergeFaction(&proto.UIFaction{Id: rep.RepFactionId, Name: factionNames[rep.RepFactionId]})
 			}
 		}
 	}
@@ -463,6 +567,8 @@ func ApplyGlobalFilters(db *database.WowDatabase) {
 		return true
 	})
 
+	database.DropLowerSameNameSets(db)
+
 	db.ItemIcons = core.FilterMap(db.ItemIcons, func(_ int32, icon *proto.IconData) bool {
 		return icon.Name != "" && icon.Icon != ""
 	})
@@ -509,14 +615,13 @@ func simmableItemFilter(_ int32, item *proto.UIItem) bool {
 		return false
 	} else if item.Quality >= proto.ItemQuality_ItemQualityHeirloom {
 		return false
-	} else if item.Quality <= proto.ItemQuality_ItemQualityEpic {
-		// TODO: Figure out the appropriate filter
-		// if item.ScalingOptions[0].Ilvl < 60 {
-		// 	return false
-		// }
 	}
 	if item.ScalingOptions[0].Ilvl == 0 {
 		fmt.Printf("Missing ilvl: %s\n", item.Name)
+	}
+	// A level 60 character wears no green below the item effect floor; rares and epics stay at every level.
+	if item.Quality < proto.ItemQuality_ItemQualityRare && item.ScalingOptions[0].Ilvl < core.MinEffectItemLevel {
+		return false
 	}
 
 	return true
@@ -563,11 +668,10 @@ func getSpellIdsFromTalentJson(infile *string) []int32 {
 
 var talentTreesDir string
 
-// rotationTalentsString is the talent string GetAllRotationSpellIds registers each spec
-// with, purely to reach the rotation spells whose icons the database needs: every talent of
-// the class at its maximum, built from the same tree JSON the UI reads. An unmodelled talent
-// returns rather than panics, so a maxed build registers every ability a talent grants; an
-// ability that is itself still a stub panics, which CreateTempAgent reports and skips.
+// The talent string GetAllRotationSpellIds registers each spec with, to reach the rotation
+// spells whose icons the database needs: every talent of the class at its maximum. An
+// unmodelled talent returns rather than panics, so a maxed build registers every ability a
+// talent grants.
 func rotationTalentsString(class string) string {
 	return database.MaxedTalentsString(loadTalentTrees(fmt.Sprintf("%s/%s.json", talentTreesDir, class)))
 }
@@ -599,8 +703,7 @@ func GetAllTalentSpellIds(inputsDir *string) map[string][]int32 {
 
 // Returns nil rather than dying when the spec cannot be built. Every class has abilities
 // still stubbed as panic("To be implemented"), and building an agent runs its registrars,
-// so a stubbed spec takes the whole database build down with it. The rotation spell ids
-// this feeds are a UI convenience; a spec that cannot start simply contributes none.
+// so a stubbed spec takes the whole database build down with it.
 func CreateTempAgent(r *proto.Raid) (agent core.Agent) {
 	defer func() {
 		if err := recover(); err != nil {

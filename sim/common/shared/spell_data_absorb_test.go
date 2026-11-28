@@ -13,8 +13,8 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
-// Mark of Resolution 17759's on-use spell 21956, A_SCHOOL_ABSORB with Misc 1 (Physical) on the caster.
-// The test trinkets carrying it run on a cooldown and in a category of the tests' own.
+// Mark of Resolution 17759's on-use spell 21956. The test trinkets carrying it run on a cooldown and in a
+// category of the tests' own.
 const (
 	resolutionSpell    int32 = 21956
 	resolutionCategory int32 = 2554
@@ -30,8 +30,7 @@ func withoutSpread(t *testing.T, spellID int32) {
 	editRow(t, spellID, func(s *spelldata.Spell) { s.Effects[0].Variance = 0 })
 }
 
-// The amount the row's absorb effect shields for, once its spread is gone, after checking the effect
-// absorbs Physical and not Fire, which the tests below hit it with.
+// The amount the spell's absorb effect shields for, once its spread is gone.
 func physicalAbsorb(t *testing.T, spellID int32) float64 {
 	t.Helper()
 	withoutSpread(t, spellID)
@@ -61,9 +60,7 @@ func absorbAura(t *testing.T, caster *testCaster, row int32, sourceID int32) *co
 	return aura
 }
 
-// The shield takes the row's amount off the physical damage the wearer takes: a hit of twice that
-// lands for the other half, and the shield it used up is gone. A fire hit before it is not absorbed
-// and leaves the shield whole.
+// The shield takes the spell's amount off the physical damage the wearer takes. A fire hit is not absorbed.
 func TestOnUseAbsorbTakesPhysicalDamageOffItsShield(t *testing.T) {
 	const itemID int32 = 991201
 	amount := physicalAbsorb(t, resolutionSpell)
@@ -95,7 +92,7 @@ func TestOnUseAbsorbTakesPhysicalDamageOffItsShield(t *testing.T) {
 	}
 }
 
-// Unused, the shield drops at the end of the row's duration and absorbs nothing after.
+// Unused, the shield drops at the end of the spell's duration and absorbs nothing after.
 func TestOnUseAbsorbExpiresWithItsRow(t *testing.T) {
 	const itemID int32 = 991202
 	physicalAbsorb(t, resolutionSpell)
@@ -147,7 +144,7 @@ func TestOnUseAbsorbRunsOnTheItemsCooldownAndCategory(t *testing.T) {
 	}
 }
 
-// With the row's spread the shield rolls within its effect's ends.
+// With the spell's spread the shield rolls within its effect's ends.
 func TestOnUseAbsorbRollsTheRowsSpread(t *testing.T) {
 	const itemID int32 = 991205
 	effect := spelldata.MustFind(resolutionSpell).AbsorbEffect()
@@ -163,12 +160,13 @@ func TestOnUseAbsorbRollsTheRowsSpread(t *testing.T) {
 	}
 }
 
-// Blazing Emblem 2802's on-use casts 13744, A_SCHOOL_ABSORB of Fire beside A_MOD_RESISTANCE of Fire for
-// the row's duration; its effect entry carries the resistance as a stat. The resistance is up with the
-// shield and stays while a hit eats part of it; the hit that uses the shield up removes it, resistance
-// and all.
+// Blazing Emblem 2802's on-use casts 13744, A_SCHOOL_ABSORB of Fire beside A_MOD_RESISTANCE of Fire; the
+// hit that uses the shield up removes it, resistance and all.
 func TestOnUseAbsorbCarriesTheStatsItsEffectStates(t *testing.T) {
 	const itemID, emblemSpell int32 = 991208, 13744
+	if spelldata.Find(emblemSpell) == spelldata.Nil {
+		t.Skip("spell 13744 is not in the live game files; this runs again once they hold it")
+	}
 	withoutSpread(t, emblemSpell)
 	row := spelldata.MustFind(emblemSpell)
 	amount, resistance := row.AbsorbEffect().Average(), row.FirstAura(dbcenums.A_MOD_RESISTANCE).Average()
@@ -208,8 +206,7 @@ func TestOnUseAbsorbCarriesTheStatsItsEffectStates(t *testing.T) {
 }
 
 // Enchant Chest - Absorption 8220: its equip aura 1249072 rolls a chance on a melee hit taken, at most
-// once per its internal cooldown, and casts 1249073, A_SCHOOL_ABSORB of Physical until used up. A copy
-// of the trigger rolling 100% stands in, so every hit taken outside the lockout procs.
+// once per its ICD, and casts 1249073, A_SCHOOL_ABSORB of Physical until used up.
 func TestAbsorbProcShieldsTheWearerOnAMeleeHitTaken(t *testing.T) {
 	const chestID, enchantID int32 = 991206, 991207
 	const trigger, absorb int32 = 1249072, 1249073
@@ -267,21 +264,22 @@ func TestAbsorbProcShieldsTheWearerOnAMeleeHitTaken(t *testing.T) {
 	}
 }
 
-// Uther's Strength 11302's equip aura 8397 states one chance on an effect and another in its ProcChance
-// column. The item's proc rolls the column; a class spell stating both, Hack and Slash 13960, is not an
-// item proc and keeps the effect's.
+// Twin Blades of the Hakkari's equip aura 468256 states one chance on an effect and another in its
+// ProcChance column. A test item's proc on it rolls the column; a class spell stating both, Hack and
+// Slash 13960, is not an item proc and keeps the effect's.
 func TestItemProcRollsTheColumnOverAnEffectsChance(t *testing.T) {
 	_, caster := newOnUseSim(t, NewSpellDataAbsorbOnUse, nil)
 	column := func(s *spelldata.Spell) float64 { return float64(s.ProcChance) / 100 }
 
-	uther := spelldata.MustFind(8397)
-	if uther.StatedChance() == column(uther) || uther.StatedChance() <= 0 {
-		t.Fatalf("8397 states %v on its effect and %v in its column, want two chances", uther.StatedChance(), column(uther))
+	const itemID int32 = 992801
+	twinBlades := spelldata.MustFind(468256)
+	if twinBlades.StatedChance() == column(twinBlades) || twinBlades.StatedChance() <= 0 {
+		t.Fatalf("468256 states %v on its effect and %v in its column, want two chances", twinBlades.StatedChance(), column(twinBlades))
 	}
-	config := spellDataProcListener(&caster.Character, SpellDataProc{Name: "Uther's Strength", ItemID: 11302, TriggerSpellID: 8397},
-		effectSource{id: 11302}, uther)
-	if config.ProcChance != column(uther) || config.DPM != nil {
-		t.Errorf("the proc rolls %v (manager %v), want the column's %v", config.ProcChance, config.DPM != nil, column(uther))
+	config := spellDataProcListener(&caster.Character, SpellDataProc{Name: "Twin Blades of the Hakkari", ItemID: itemID, TriggerSpellID: 468256},
+		effectSource{id: itemID}, twinBlades)
+	if config.ProcChance != column(twinBlades) || config.DPM != nil {
+		t.Errorf("the proc rolls %v (manager %v), want the column's %v", config.ProcChance, config.DPM != nil, column(twinBlades))
 	}
 
 	hackAndSlash := spelldata.MustFind(13960)
@@ -290,5 +288,37 @@ func TestItemProcRollsTheColumnOverAnEffectsChance(t *testing.T) {
 	}
 	if got := spelldata.ProcTrigger(&caster.Character, hackAndSlash, nil).ProcChance; got != hackAndSlash.StatedChance() {
 		t.Errorf("a class spell's trigger rolls %v, want its effect's %v over its column's %v", got, hackAndSlash.StatedChance(), column(hackAndSlash))
+	}
+}
+
+// An on-use shield whose spell also restores mana every period does so while the shield holds, and stops
+// once the shield is used up: Mark of the Dragon Lord's 17252 on a test trinket.
+func TestOnUseShieldRestoresManaWhileItHolds(t *testing.T) {
+	const itemID int32 = 992901
+	row := spelldata.MustFind(17252)
+	gain := row.FirstAura(dbcenums.A_PERIODIC_ENERGIZE)
+	if gain == spelldata.NilEffect || gain.Period() <= 0 || gain.Average() <= 0 || row.Duration() < 4*gain.Period() {
+		t.Fatal("17252 restores no mana every period over four of them, nothing to check")
+	}
+	sim, caster := newOnUseSimAgainst(t, NewSpellDataAbsorbOnUse, map[int32]*proto.ItemEffect{itemID: testOnUse(17252, 60000, 0, 0)},
+		&proto.ItemSpec{}, 1, asManaUser)
+	caster.SpendMana(sim, caster.CurrentMana(), caster.NewManaMetrics(core.ActionID{SpellID: 1}))
+	shield := absorbAura(t, caster, 17252, itemID)
+
+	onUseSpell(t, caster, itemID).Cast(sim, &caster.Unit)
+	start := sim.CurrentTime
+	stepPast(t, sim, start+2*gain.Period()+time.Millisecond)
+	if got, want := manaGainedBy(caster, itemID), 2*gain.Average(); got != want {
+		t.Errorf("two periods under the shield restored %v mana, want %v", got, want)
+	}
+
+	takenAfterAbsorbs(sim, caster, core.SpellSchoolPhysical, 100*row.AbsorbEffect().Max())
+	if shield.IsActive() {
+		t.Fatal("the shield held a hit far past its amount")
+	}
+	before := manaGainedBy(caster, itemID)
+	stepPast(t, sim, start+4*gain.Period()+time.Millisecond)
+	if got := manaGainedBy(caster, itemID) - before; got != 0 {
+		t.Errorf("two periods after the shield broke restored %v mana, want none", got)
 	}
 }

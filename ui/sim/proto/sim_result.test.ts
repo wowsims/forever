@@ -114,6 +114,45 @@ describe('damage done and damage taken from self-inflicted damage', () => {
 // This proto calls a blocked critical hit `blockedCrit*` where MoP's names the same three fields
 // `critBlock*`. Both names exist in the two codebases and neither is a type error against the
 // other's proto, so pin this one's.
+// makeSimRun() runs 100 iterations of 180 seconds, so 600 presses in total are 6 per iteration, 2 a minute.
+describe('actions per minute', () => {
+	const press = (unitIndex: number, manualCasts: number) => TargetedActionMetricsProto.create({ unitIndex, hits: 1, casts: manualCasts * 2, manualCasts });
+
+	const withPresses = async () => {
+		const { request, result } = makeSimRun();
+		const warrior = result.raidMetrics!.parties[0].players[0];
+		warrior.actions[0].targets = [press(TARGET, 600), press(PLAYER, 0)];
+		warrior.actions.push(ActionMetricsProto.create({ id: warrior.actions[0].id, isPassive: true, targets: [press(TARGET, 300), press(PLAYER, 0)] }));
+		warrior.actions.push(ActionMetricsProto.create({ id: warrior.actions[0].id, targets: [press(TARGET, 0), press(PLAYER, 0)] }));
+		warrior.pets = [
+			UnitMetricsProto.create({
+				name: 'Pet',
+				unitIndex: 2,
+				actions: [ActionMetricsProto.create({ id: warrior.actions[0].id, targets: [press(TARGET, 6000), press(PLAYER, 0)] })],
+			}),
+		];
+		return (await SimResult.makeNew(request, result)).getFirstPlayer()!;
+	};
+
+	it('sums the presses of every action of the player, a passive-flagged one among them, and leaves the pets out', async () => {
+		expect((await withPresses()).actionsPerMinute()).toBeCloseTo(3);
+	});
+
+	it('counts only the presses on the filtered target', async () => {
+		const player = await withPresses();
+
+		expect(player.actionsPerMinute({ target: TARGET })).toBeCloseTo(3);
+		expect(player.actionsPerMinute({ target: PLAYER })).toBe(0);
+	});
+
+	it('lists the actions with presses on the filtered target as the ones APM counts', async () => {
+		const player = await withPresses();
+
+		expect(player.apmActions({ target: TARGET }).map(action => action.manualCastsPerMinute)).toEqual([2, 1]);
+		expect(player.apmActions({ target: PLAYER })).toEqual([]);
+	});
+});
+
 describe('TargetedActionMetrics blocked-crit and crush getters', () => {
 	const metrics = async (over: Partial<TargetedActionMetricsProto>) => {
 		const { request, result } = makeSimRun();
@@ -300,5 +339,35 @@ describe('per-value ranges', () => {
 		expect(done.shield.percentage).toBeCloseTo(100);
 		expect(done.heal.value).toBe(0);
 		expect(done.critHeal.value).toBe(0);
+	});
+});
+
+describe('miss percent of ticks that roll their own hit', () => {
+	it('takes the tick rolls of a spell that lands only ticks as its miss attempts, not its casts', async () => {
+		const [action] = await rangedActions([{ casts: 10, ticks: 80, critTicks: 10, tickMisses: 10 }]);
+
+		expect(action.missPercent).toBe(10);
+		expect(action.totalMissesPercent).toBe(10);
+		expect(action.misses).toBe(5);
+		expect(action.landedRolls).toBe(45);
+		expect(action.critPercent).toBe(0);
+	});
+
+	it('joins direct and tick rolls in the miss percent and keeps the crit percent over the direct rolls', async () => {
+		const [blast, ticks] = await rangedActions([{ casts: 10, hits: 7, crits: 2, misses: 1 }], [{ ticks: 27, critTicks: 3, tickMisses: 10 }]);
+		const merged = ActionMetrics.merge([blast, ticks]);
+
+		expect(ticks.missPercent).toBe(25);
+		expect(merged.missPercent).toBe(22);
+		expect(merged.misses).toBe(5.5);
+		expect(merged.landedRolls).toBe(19.5);
+		expect(merged.critPercent).toBe(20);
+	});
+
+	it('keeps the casts of a DoT whose ticks roll no hit as its miss attempts', async () => {
+		const [action] = await rangedActions([{ casts: 10, misses: 1, ticks: 50, critTicks: 5 }]);
+
+		expect(action.missPercent).toBe(10);
+		expect(action.landedRolls).toBe(0);
 	});
 });

@@ -15,9 +15,8 @@ export interface ListItemsConfig<M, T> extends InputConfig<M, Array<T>> {
  * Binds a list to a config: every operation reads the list off the source, writes one fresh array
  * through `config.setValue` and leaves the source array alone.
  *
- * `itemConfig` hands a row a binding to its own item. Its `getValue` re-reads the source and finds
- * the item by key, so a binding made before a reorder, or before the source replaced every row with
- * a clone, still reads its own row.
+ * `itemConfig`'s `getValue` finds the item by key, so a binding made before a reorder, or before the
+ * source replaced every row with a clone, still reads its own row.
  */
 export const useListItems = <M, T>(modObject: M, config: ListItemsConfig<M, T>) => {
 	const configRef = useRef(config);
@@ -44,7 +43,8 @@ export const useListItems = <M, T>(modObject: M, config: ListItemsConfig<M, T>) 
 
 	const canRemove = (index: number) => canDeleteAt(index, configRef.current.minimumItems);
 
-	const create = () => setValue(read().concat([configRef.current.newItem()]));
+	const append = (item: T) => setValue(read().concat([item]));
+	const create = () => append(configRef.current.newItem());
 
 	const remove = (index: number) => {
 		const list = read().slice();
@@ -96,5 +96,5 @@ export const useListItems = <M, T>(modObject: M, config: ListItemsConfig<M, T>) 
 		};
 	};
 
-	return { items: value, itemConfig, create, remove, copy, move, canRemove, hidden, disabled, frameProps };
+	return { items: value, itemConfig, create, append, remove, copy, move, canRemove, hidden, disabled, frameProps };
 };

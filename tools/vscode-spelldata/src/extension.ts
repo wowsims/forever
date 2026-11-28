@@ -1,42 +1,15 @@
-import { existsSync, statSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { delimiter, join } from 'node:path';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 
 import * as vscode from 'vscode';
 import { ExecuteCommandRequest, LanguageClient, LanguageClientOptions, ServerOptions, TransportKind } from 'vscode-languageclient/node';
 
+import { findGo } from '../../vscode-common/go';
+
 // The languages package.json activates the extension on.
-const LANGUAGES = ['go', 'json', 'typescript', 'typescriptreact'];
+const LANGUAGES = ['go', 'json', 'typescript', 'typescriptreact', 'markdown'];
 
 let client: LanguageClient | undefined;
-
-// VS Code started from a desktop launcher or a WSL/remote server does not read the shell profile,
-// so a Go install the terminal finds is often missing from its PATH.
-function findGo(configured: string): string | undefined {
-	if (configured !== 'go') {
-		return configured;
-	}
-	const exe = process.platform === 'win32' ? 'go.exe' : 'go';
-	const candidates = [
-		...(process.env.PATH ?? '').split(delimiter).map(dir => join(dir, exe)),
-		...(process.env.GOROOT ? [join(process.env.GOROOT, 'bin', exe)] : []),
-		'/usr/local/go/bin/go',
-		'/usr/lib/go/bin/go',
-		'/opt/homebrew/bin/go',
-		join(homedir(), 'go', 'bin', exe),
-		'C:\\Program Files\\Go\\bin\\go.exe',
-	];
-
-	return candidates.find(path => path !== exe && isFile(path));
-}
-
-function isFile(path: string): boolean {
-	try {
-		return statSync(path).isFile();
-	} catch {
-		return false;
-	}
-}
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
 	const changeRank = vscode.commands.registerCommand('wowsims-spelldata.changeRank', async (args?: { parameter: string; function: string; rank: number }) => {
@@ -77,7 +50,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 	}
 	const serverOptions: ServerOptions = {
 		command: go,
-		args: ['run', './tools/spelldata', '-lsp'],
+		args: ['run', './tools/spelldata/launch', '-lsp'],
 		options: { cwd: root },
 		transport: TransportKind.stdio,
 	};
@@ -89,13 +62,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 		initializationOptions: { trace: settings.get<string>('trace', 'on'), rankLinks: true },
 		outputChannel,
 		middleware: {
-			// The effects table breaks each wording from its game files row with <br>, which VS
-			// Code renders only where the markdown allows HTML.
+			// VS Code runs a command link in a hover only where the markdown trusts that command.
 			provideHover: async (document, position, token, next) => {
 				const hover = await next(document, position, token);
 				for (const content of hover?.contents ?? []) {
 					if (content instanceof vscode.MarkdownString) {
-						content.supportHtml = true;
 						content.isTrusted = {
 							enabledCommands: ['wowsims-spelldata.changeRank'],
 						};

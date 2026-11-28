@@ -8,20 +8,32 @@ import (
 
 var hurricaneRank = spellData.Hurricane.Highest()
 
-// The damage each second is its own row, which the channel casts on every tick.
+// The damage each second is its own spell, which the channel casts on every tick.
 var hurricaneTickRank = spellData.HurricaneTriggered.Highest()
 var hurricaneTickDamage = hurricaneTickRank.DamageEffect()
 
 func (druid *Druid) registerHurricaneSpell() {
+	cannotCrit := hurricaneTickRank.CannotCrit()
+
 	tickConfig := spelldata.SpellConfig(&druid.Unit, hurricaneTickRank,
-		spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc())
+		spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered())
+	// Spell Piercing in EV-0142.
+	tickConfig.Flags |= core.SpellFlagNoPartialResist
 	tickConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealAoeDamage(sim, hurricaneTickDamage.Average(), spell.OutcomeMagicHit)
+		outcome := spell.OutcomeMagicHitAndCrit
+		if cannotCrit {
+			outcome = spell.OutcomeMagicHit
+		}
+		spell.CalcAndDealAoeDamage(sim, hurricaneTickDamage.Average(), outcome)
 	}
 	tickSpell := druid.RegisterSpell(tickConfig)
 
 	// The channel ticks on an A_PERIODIC_DUMMY, which DotConfig does not read, so the dot is by hand.
 	tickLength := hurricaneRank.Effect(dbcenums.A_PERIODIC_DUMMY, 0).Period()
+
+	// The cast lands on every enemy in the area as the channel starts. Omen of Clarity rolls at the cast
+	// itself, in registerOmenOfClarity (EV-0115, EV-0219).
+	land := spelldata.RegisterAreaCastLanding(&druid.Unit, hurricaneRank)
 
 	config := spelldata.SpellConfig(&druid.Unit, hurricaneRank, spelldata.Magic(core.ProcMaskSpellDamage))
 	config.Dot = core.DotConfig{
@@ -35,6 +47,7 @@ func (druid *Druid) registerHurricaneSpell() {
 		},
 	}
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
+		land(sim)
 		spell.AOEDot().Apply(sim)
 	}
 

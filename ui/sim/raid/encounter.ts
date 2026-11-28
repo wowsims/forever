@@ -62,9 +62,8 @@ export class Encounter {
 		this.set({ targets: newTargets === this.enc.targets ? newTargets.slice() : newTargets });
 	}
 
-	// Target mutation with a single change event — the write path for the
-	// encounter picker's per-field edits. Replace-on-write: the callback gets a
-	// clone, which then replaces the original in a new targets array.
+	// Target mutation with a single change event. Replace-on-write: the callback
+	// gets a clone, which then replaces the original in a new targets array.
 	modifyTarget(index: number, modify: (target: TargetProto) => void) {
 		const targets = this.enc.targets.slice();
 		if (!targets[index]) {
@@ -102,40 +101,12 @@ export class Encounter {
 		if (newExecuteProportion20 == this.enc.executeProportion20) return;
 		this.set({ executeProportion20: newExecuteProportion20 });
 	}
-	getExecuteProportion25(): number {
-		return this.enc.executeProportion25;
-	}
-	setExecuteProportion25(newExecuteProportion25: number) {
-		if (newExecuteProportion25 == this.enc.executeProportion25) return;
-		this.set({ executeProportion25: newExecuteProportion25 });
-	}
 	getExecuteProportion35(): number {
 		return this.enc.executeProportion35;
 	}
 	setExecuteProportion35(newExecuteProportion35: number) {
 		if (newExecuteProportion35 == this.enc.executeProportion35) return;
 		this.set({ executeProportion35: newExecuteProportion35 });
-	}
-	getExecuteProportion45(): number {
-		return this.enc.executeProportion45;
-	}
-	setExecuteProportion45(newExecuteProportion45: number) {
-		if (newExecuteProportion45 == this.enc.executeProportion45) return;
-		this.set({ executeProportion45: newExecuteProportion45 });
-	}
-	getExecuteProportion90(): number {
-		return this.enc.executeProportion90;
-	}
-	setExecuteProportion90(newExecuteProportion90: number) {
-		if (newExecuteProportion90 == this.enc.executeProportion90) return;
-		this.set({ executeProportion90: newExecuteProportion90 });
-	}
-	getUseHealth(): boolean {
-		return this.enc.useHealth;
-	}
-	setUseHealth(newUseHealth: boolean) {
-		if (newUseHealth == this.enc.useHealth) return;
-		this.set({ useHealth: newUseHealth });
 	}
 
 	getAreaTypes(): Array<AreaType> {
@@ -184,11 +155,7 @@ export class Encounter {
 			duration: enc.duration,
 			durationVariation: enc.durationVariation,
 			executeProportion20: enc.executeProportion20,
-			executeProportion25: enc.executeProportion25,
 			executeProportion35: enc.executeProportion35,
-			executeProportion45: enc.executeProportion45,
-			executeProportion90: enc.executeProportion90,
-			useHealth: enc.useHealth,
 			areaTypes: enc.areaTypes,
 			zoneId: enc.zoneId,
 			targets: enc.targets,
@@ -201,11 +168,7 @@ export class Encounter {
 			this.setDuration(proto.duration);
 			this.setDurationVariation(proto.durationVariation);
 			this.setExecuteProportion20(proto.executeProportion20);
-			this.setExecuteProportion25(proto.executeProportion25);
 			this.setExecuteProportion35(proto.executeProportion35);
-			this.setExecuteProportion45(proto.executeProportion45);
-			this.setExecuteProportion90(proto.executeProportion90);
-			this.setUseHealth(proto.useHealth);
 			this.setAreaTypes(proto.areaTypes, proto.zoneId);
 			// Clone so edits in the Advanced Encounter picker cannot mutate the
 			// saved entry's (or the config default's) own target protos.
@@ -232,7 +195,7 @@ export class Encounter {
 			id: 31146,
 			name: 'Raid Target',
 			level: Mechanics.BOSS_LEVEL,
-			mobType: MobType.MobTypeMechanical,
+			mobType: MobType.MobTypeUnknown,
 			stats: Stats.fromMap({
 				[Stat.StatArmor]: 3731,
 				[Stat.StatAttackPower]: 320,

@@ -49,6 +49,26 @@ func TestResolvableRowsNameASpell(t *testing.T) {
 	}
 }
 
+// The settings input shows a rank select's first state as its icon and the second as its badge, and
+// offers each state once.
+func TestRankSelectsHaveTwoDistinctStatesOpeningOnTheRowsSpell(t *testing.T) {
+	for _, row := range All() {
+		if len(row.Ranks) == 0 {
+			continue
+		}
+		if len(row.Ranks) != 2 {
+			t.Errorf("%s has %d ranks, want two", row.Field, len(row.Ranks))
+			continue
+		}
+		if row.Ranks[0].SpellID != row.SpellID {
+			t.Errorf("%s opens on spell %d, want the row's %d", row.Field, row.Ranks[0].SpellID, row.SpellID)
+		}
+		if row.Ranks[0].SpellID == row.Ranks[1].SpellID {
+			t.Errorf("%s lists spell %d twice", row.Field, row.Ranks[0].SpellID)
+		}
+	}
+}
+
 func TestProtoType(t *testing.T) {
 	cases := []struct {
 		spec BuffSpec
@@ -59,6 +79,7 @@ func TestProtoType(t *testing.T) {
 		{BuffSpec{ImpAction: &ActionRef{SpellID: 23563}}, ProtoTristate},
 		{BuffSpec{Kind: KindExternalCD}, ProtoInt32},
 		{BuffSpec{Kind: KindItemCount}, ProtoInt32},
+		{BuffSpec{Ranks: []BuffRank{{SpellID: 1}, {SpellID: 2}}}, ProtoInt32},
 		{BuffSpec{Kind: KindFlag, Proto: ProtoDouble}, ProtoDouble},
 	}
 	for _, c := range cases {
@@ -105,10 +126,9 @@ func TestFieldNamesRoundTrip(t *testing.T) {
 	}
 }
 
-// proto/buffs.proto is rendered from this manifest, so this test is not an independent oracle for
-// the field set: it catches a hand edit to the committed proto drifting from the manifest, and
-// nothing more. What the numbers and types are checked against is tools/database's
-// TestBuffFilesRegenerateFromTheCommittedInputs: the committed file is what the manifest renders.
+// proto/buffs.proto is rendered from this manifest, so this test catches a hand edit to the
+// committed proto drifting from the manifest, and nothing more. What the numbers and types are
+// checked against is tools/database's TestBuffFilesRegenerateFromTheCommittedInputs.
 func TestBuffsMatchProto(t *testing.T) {
 	messages := map[string]BuffScope{
 		"RaidBuffs":       ScopeRaid,
@@ -180,7 +200,7 @@ func parseProtoMessage(t *testing.T, message string) map[string]protoField {
 
 	fields := map[string]protoField{}
 	inMessage := false
-	for _, line := range strings.Split(string(raw), "\n") {
+	for line := range strings.SplitSeq(string(raw), "\n") {
 		if !inMessage {
 			inMessage = strings.HasPrefix(strings.TrimSpace(line), "message "+message+" {")
 			continue

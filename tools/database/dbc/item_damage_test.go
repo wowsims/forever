@@ -1,7 +1,9 @@
 package dbc
 
 import (
+	"maps"
 	"math"
+	"slices"
 	"testing"
 
 	"github.com/wowsims/forever/sim/core/proto"
@@ -47,8 +49,8 @@ func TestUnroundedDPS(t *testing.T) {
 			if field == nil {
 				t.Fatal("scaling properties discard unrounded weapon table DPS")
 			}
-			if got := generated.ProtoReflect().Get(field).Float(); got != c.dps {
-				t.Fatalf("unrounded DPS = %.9f, want %.9f", got, c.dps)
+			if got, want := generated.UnroundedDps, float32(c.dps); got != want {
+				t.Fatalf("unrounded DPS = %.9f, want %.9f", got, want)
 			}
 			if generated.WeaponDamageMin != c.low || generated.WeaponDamageMax != c.high {
 				t.Fatalf("equipped endpoints = %v-%v, want %v-%v", generated.WeaponDamageMin, generated.WeaponDamageMax, c.low, c.high)
@@ -98,10 +100,8 @@ func TestWeaponDPSIsZeroWhenSourceTableIsMissing(t *testing.T) {
 	}
 }
 
-// The level 60 rare budget's first column is 100 and its one-hand weapon column 50. A healing weapon
-// adds 3.76 healing and a third of that as spell damage per point of the first column, rounded down;
-// a spell power weapon 2 spell power per point; both on top of the weapon's own stats. Reduced damage
-// alone adds none.
+// A healing weapon adds 3.76 healing and a third of that as spell damage per point of the level 60 rare
+// budget's first column, rounded down; a spell power weapon 2 spell power per point.
 func TestCasterWeaponSpellPower(t *testing.T) {
 	once.Do(func() {})
 	previous := dbcInstance
@@ -128,6 +128,93 @@ func TestCasterWeaponSpellPower(t *testing.T) {
 		stats := item.GetStats(item.ItemLevel)
 		if got, want := [2]float64{stats[proto.Stat_StatHealingPower], stats[proto.Stat_StatSpellDamage]}, [2]float64{tc.healing, tc.damage}; got != want {
 			t.Errorf("%s: healing %v, spell damage %v, want %v and %v", tc.name, got[0], got[1], want[0], want[1])
+		}
+	}
+}
+
+// A weapon skill stat is budgeted like the other stats and rounded to nearest, and it goes to the item's
+// weapon skills, never its stats. An id between them that no item states raises nothing.
+func TestWeaponSkillStats(t *testing.T) {
+	once.Do(func() {})
+	previous := dbcInstance
+	dbcInstance = NewDBC()
+	t.Cleanup(func() { dbcInstance = previous })
+	dbcInstance.RandomPropertiesByIlvl[60] = RandomPropAllocationMap{proto.ItemQuality_ItemQualityRare: {10, 10, 10, 10, 10}}
+
+	item := Item{Id: 1, ItemClass: ITEM_CLASS_WEAPON, ItemSubClass: ITEM_SUBCLASS_WEAPON_MACE, InventoryType: INVTYPE_WEAPON,
+		ItemLevel: 60, OverallQuality: RARE,
+		BonusStat: []int{ITEM_MOD_DAGGERS_SKILL, ITEM_MOD_TWO_HANDED_AXES_SKILL, 95}, StatAlloc: []float64{1850, 1000, 1000}}
+	got := map[proto.WeaponSkill]int32{}
+	for _, skill := range item.GetWeaponSkills(item.ItemLevel) {
+		got[skill.Skill] += skill.Value
+	}
+	if want := map[proto.WeaponSkill]int32{proto.WeaponSkill_WeaponSkillDaggers: 2, proto.WeaponSkill_WeaponSkillTwoHandedAxes: 1}; !maps.Equal(got, want) {
+		t.Errorf("weapon skills %v, want %v", got, want)
+	}
+	if got := item.GetStats(item.ItemLevel).ToProtoMap(); len(got) != 0 {
+		t.Errorf("stats %v, want none from weapon skill", got)
+	}
+
+	item.BonusStat, item.StatAlloc = []int{ITEM_MOD_STAMINA}, []float64{1000}
+	if got := item.GetWeaponSkills(item.ItemLevel); got != nil {
+		t.Errorf("an item with no weapon skill stat lists %v, want nil", got)
+	}
+}
+
+// Creature type stats and HP5 are budgeted like the other stats and go to their own fields, never the
+// item's stats. Attack power against a creature type raises ranged attack power too, and every stat
+// against one creature type shares its entry. An id between them that no item states raises nothing.
+func TestCreatureTypeAndHP5Stats(t *testing.T) {
+	once.Do(func() {})
+	previous := dbcInstance
+	dbcInstance = NewDBC()
+	t.Cleanup(func() { dbcInstance = previous })
+	dbcInstance.RandomPropertiesByIlvl[60] = RandomPropAllocationMap{proto.ItemQuality_ItemQualityRare: {10, 10, 10, 10, 10}}
+
+	item := Item{Id: 1, ItemClass: ITEM_CLASS_ARMOR, InventoryType: INVTYPE_FINGER, ItemLevel: 60, OverallQuality: RARE,
+		BonusStat: []int{ITEM_MOD_ATTACK_POWER_VS_UNDEAD, ITEM_MOD_ATTACK_POWER_VS_BEAST, ITEM_MOD_SPELL_DAMAGE_VS_UNDEAD,
+			ITEM_MOD_HEALTH_REGEN, 130},
+		StatAlloc: []float64{10000, 20000, 5000, 30000, 10000}}
+
+	ap, rap, sd := int32(proto.Stat_StatAttackPower), int32(proto.Stat_StatRangedAttackPower), int32(proto.Stat_StatSpellDamage)
+	want := []*proto.MobTypeStats{
+		{MobTypes: []proto.MobType{proto.MobType_MobTypeUndead}, Stats: map[int32]float64{ap: 10, rap: 10, sd: 5}},
+		{MobTypes: []proto.MobType{proto.MobType_MobTypeBeast}, Stats: map[int32]float64{ap: 20, rap: 20}},
+	}
+	if got := item.GetMobTypeStats(item.ItemLevel); !slices.EqualFunc(got, want, func(a, b *proto.MobTypeStats) bool { return googleProto.Equal(a, b) }) {
+		t.Errorf("mob type stats %v, want %v", got, want)
+	}
+	if got := item.GetHP5(item.ItemLevel); got != 30 {
+		t.Errorf("hp5 = %d, want 30", got)
+	}
+	if got := item.GetStats(item.ItemLevel).ToProtoMap(); len(got) != 0 {
+		t.Errorf("stats %v, want none from these stats", got)
+	}
+}
+
+// Bonus armor in R-0052.
+func TestBonusArmorFromExtraArmorStatOnly(t *testing.T) {
+	once.Do(func() {})
+	previous := dbcInstance
+	dbcInstance = NewDBC()
+	t.Cleanup(func() { dbcInstance = previous })
+	dbcInstance.RandomPropertiesByIlvl[60] = RandomPropAllocationMap{proto.ItemQuality_ItemQualityRare: {10, 10, 10, 10, 10}}
+
+	for _, tc := range []struct {
+		name       string
+		extraArmor bool
+		want       float64
+	}{
+		{"a QualityModifier alone", false, 0},
+		{"the extra armor stat beside a larger QualityModifier", true, 8},
+	} {
+		item := Item{Id: 1, ItemClass: ITEM_CLASS_ARMOR, InventoryType: INVTYPE_FINGER, ItemLevel: 60, OverallQuality: RARE,
+			QualityModifier: 14}
+		if tc.extraArmor {
+			item.BonusStat, item.StatAlloc = []int{ITEM_MOD_EXTRA_ARMOR}, []float64{8000}
+		}
+		if got := item.GetStats(item.ItemLevel)[proto.Stat_StatBonusArmor]; got != tc.want {
+			t.Errorf("%s: bonus armor %v, want %v", tc.name, got, tc.want)
 		}
 	}
 }

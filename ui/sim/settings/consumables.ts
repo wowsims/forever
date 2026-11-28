@@ -1,6 +1,6 @@
 // Which consumables the settings offer a spec, and in which picker, from the fields db.json carries
 // for each. `Player.getConsumes(true)` sends the potions and conjured items this finds, so it sits
-// below the view layer; the pickers in the settings feature read the same functions.
+// below the view layer.
 import {
 	Class,
 	ConsumableType,
@@ -23,6 +23,7 @@ import type { StoreField } from '../hooks/useStoreField';
 import type { Player, SpecConfigData } from '../player/player';
 import type { EquippedItem } from '../proto/equipped_item';
 import { Stats, type StatSets, type UnitStat, unitStatsOf } from '../proto/stats';
+import { targetMobType } from '../proto/target';
 import { memoLast } from '../utils/misc';
 
 export enum ConsumableSlot {
@@ -131,8 +132,7 @@ export function handTakesImbue(consumable: Consumable, item: Item | undefined): 
 	return maskAllows(consumable.weaponSubclassMask, clientWeaponSubclass(item)) && maskAllows(consumable.weaponInventoryTypeMask, clientInventoryType(item));
 }
 
-// The stats a spec weighs consumables by. Stamina brings health and the resistances with it, and
-// Attack Power the flat physical damage a Frenzy Potion or Bogling Root adds.
+// The stats a spec weighs consumables by.
 export function consumableStatsOf(specConfig: Pick<SpecConfigData<any>, 'epStats' | 'consumableStats'>): Set<Stat> {
 	const stats = new Set([...(specConfig.consumableStats ?? []), ...specConfig.epStats]);
 	if (stats.has(Stat.StatAttackPower)) stats.add(Stat.StatPhysicalDamage);
@@ -163,9 +163,8 @@ type EnchantRelevanceSpec = Pick<SpecConfigData<any>, 'epStats' | 'epPseudoStats
 
 const enchantRelevanceCache = new WeakMap<EnchantRelevanceSpec, StatSets>();
 
-// The consumables' rule on the stats the spec weighs: an enchant counts when it grants one of them or a percent the
-// spec shows or weighs, flat weapon damage counting as physical damage. One that grants none of these (a proc) counts.
-// Enchants are weighed by the spec's EP stats alone, not by its consumableStats.
+// Whether an enchant counts under the consumables' rule on the stats the spec weighs. Enchants are weighed by the
+// spec's EP stats alone, not by its consumableStats.
 export function isEnchantRelevantFor(enchant: Enchant, specConfig: EnchantRelevanceSpec): boolean {
 	const grantedStats: Stat[] = enchant.stats.flatMap((value, stat) => (value ? [stat] : []));
 	if (enchant.weaponDamage) grantedStats.push(Stat.StatPhysicalDamage);
@@ -243,9 +242,7 @@ export function consumableAllowed(consumable: Consumable, user: ConsumableUser):
 }
 
 // Whether the consumable does something for these stats: a stat among them, a percent among them, a
-// resource they spend, or, for a consumable that grants none of these, an effect of another kind
-// (damage, an absorb, a weapon enchant). A temporary enchant is checked against a hand with
-// handTakesImbue.
+// resource they use, or, for a consumable that grants none of these, an effect of another kind.
 function isConsumableRelevant(consumable: Consumable, db: SpellEffectSource, stats: Set<Stat>, pseudoStats: Set<PseudoStat>): boolean {
 	const { grantedStats, grantedPseudoStats, restores } = factsOf(consumable, db);
 	if (
@@ -317,39 +314,35 @@ export function consumableUniverse(consumables: ReadonlyArray<Consumable>, db: S
 	return unitStatsOf({ stats, pseudoStats });
 }
 
-// What the pickers order consumables by: the EP weights, and the target's mob type and the
-// encounter's zone, which decide the stats a consumable grants only against some targets or in some zones.
+// What the pickers order consumables by: the EP weights, the class they value percents for, and the target's mob
+// type, which decides the stats a consumable grants only against some targets.
 export interface ConsumableOrder {
 	weights: Stats;
+	playerClass: Class;
 	mobType: MobType | undefined;
-	zoneId: number;
 }
 
-export const consumableOrderOf = (player: Player<any>): ConsumableOrder => ({
-	weights: player.getEpWeights(),
-	mobType: player.sim.encounter.getTarget(0)?.mobType,
-	zoneId: player.sim.encounter.getZoneId(),
-});
+export const consumableOrderOf = (player: Player<any>): ConsumableOrder => {
+	const target = player.sim.encounter.getTarget(0);
+	return { weights: player.getEpWeights(), playerClass: player.getClass(), mobType: target && targetMobType(target) };
+};
 
 // The store fields consumableOrderOf reads.
-export const CONSUMABLE_ORDER_FIELDS: ReadonlyArray<StoreField> = ['epWeights', 'encounter:targets', 'encounter:zoneId'];
+export const CONSUMABLE_ORDER_FIELDS: ReadonlyArray<StoreField> = ['epWeights', 'encounter:targets'];
 
 // The items by the EP their consumables' stats and percents add at the order's weights, highest
-// first. A mob type stat counts against a target of one of its mob types, a zone stat in one of its
-// zones; zone 0, an area set edited by hand, is none of them. One that grants neither here (a proc, a
-// restore, damage, a stat against other mob types) comes after every one that does. Ties go by
-// required level, highest first, then by name.
-export function orderedByEp<T>(items: ReadonlyArray<T>, consumableOf: (item: T) => Consumable, { weights, mobType, zoneId }: ConsumableOrder): Array<T> {
+// first. A zone stat always counts: the sim takes every fight to be in the Natural flasks' zones.
+export function orderedByEp<T>(items: ReadonlyArray<T>, consumableOf: (item: T) => Consumable, { weights, playerClass, mobType }: ConsumableOrder): Array<T> {
 	return items
 		.map(item => {
 			const consumable = consumableOf(item);
 			const conditional = [
 				...consumable.mobTypeStats.filter(({ mobTypes }) => mobType !== undefined && mobTypes.includes(mobType)),
-				...consumable.zoneStats.filter(({ zoneIds }) => zoneIds.includes(zoneId)),
+				...consumable.zoneStats,
 			];
 			const stats = statsWith(consumable, conditional);
 			const grants = stats.asProtoArray().some(value => value > 0) || consumable.pseudoStats.some(value => value > 0);
-			return { item, consumable, grants, ep: grants ? stats.computeEP(weights) : 0 };
+			return { item, consumable, grants, ep: grants ? stats.computeEP(weights, playerClass) : 0 };
 		})
 		.sort(
 			(a, b) =>

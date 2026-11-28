@@ -1,9 +1,6 @@
-// The per-page Zustand store that is becoming the single source of truth for
-// sim state. One Sim = one store; facade classes (Sim/Raid/Encounter/Player)
-// write it via store.setState(...); consumers subscribe through the helpers in
-// subscriptions.ts (batched by batch.ts) — there is no separate event system.
-//
-// Slices are added here as each facade is converted; a slice absent from this
+// The per-page Zustand store for sim state. One Sim = one store; facade classes
+// (Sim/Raid/Encounter/Player) write it via store.setState(...); consumers
+// subscribe through the helpers in subscriptions.ts. A slice absent from this
 // file still lives in its class.
 import type { PlayerStats } from '@generated/proto/api';
 import { Debuffs, IndividualBuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
@@ -19,7 +16,7 @@ import {
 	type WeaponSkillValue,
 	type WeaponType,
 } from '@generated/proto/common';
-import { type BulkEnchantPreset, type BulkEncounterRef, DatabaseFilters } from '@generated/proto/ui';
+import { type BulkBuildBundle, type BulkEnchantPreset, type BulkEncounterRef, DatabaseFilters } from '@generated/proto/ui';
 import { subscribeWithSelector } from 'zustand/middleware';
 import { createStore } from 'zustand/vanilla';
 
@@ -44,18 +41,13 @@ export interface UISlice {
 	language: string;
 }
 
-// Encounter settings (owned by Encounter). `targets` is replace-on-write:
-// Encounter.modifyTarget/setTargets store a new array, and the pickers copy
-// before mutating, so subscribers can use reference equality.
+// Encounter settings (owned by Encounter). `targets` is replace-on-write, so
+// subscribers can use reference equality.
 export interface EncounterSlice {
 	duration: number;
 	durationVariation: number;
 	executeProportion20: number;
-	executeProportion25: number;
 	executeProportion35: number;
-	executeProportion45: number;
-	executeProportion90: number;
-	useHealth: boolean;
 	areaTypes: Array<AreaType>;
 	zoneId: number;
 	targets: Array<TargetProto>;
@@ -89,8 +81,7 @@ export interface SimSettingsSlice {
 	// subscribers watch the version counter, not the value.
 	lastUsedRngSeed: number;
 	lastUsedRngSeedVersion: number;
-	// Bumped when any unit's metadata (spells/auras) changed after a
-	// compute-stats round trip; drives subscribeUnitMetadata().
+	// Bumped when any unit's metadata (spells/auras) changed after a compute-stats round trip.
 	metadataVersion: number;
 }
 
@@ -113,6 +104,8 @@ export interface PlayerSlice {
 	// Per-spec proto; the generic is only known on Player<SpecType>.
 	specOptions: unknown;
 	reactionTime: number;
+	// Above reactionTime, each reaction the sim draws lies between the two; 0 keeps every one at reactionTime.
+	reactionTimeMax: number;
 	channelClipDelay: number;
 	inFrontOfTarget: boolean;
 	distanceFromTarget: number;
@@ -147,6 +140,7 @@ export const PLAYER_FIELDS = [
 	'talentsString',
 	'specOptions',
 	'reactionTime',
+	'reactionTimeMax',
 	'channelClipDelay',
 	'inFrontOfTarget',
 	'distanceFromTarget',
@@ -165,8 +159,6 @@ export const PLAYER_FIELDS = [
 export type PlayerField = (typeof PLAYER_FIELDS)[number];
 
 // Gear-optimizer settings, one slice per player (keyed by storeKey).
-// Values are the source of truth; `v` counters are what subscribers watch
-// (bumped exactly where a change counts).
 export const REFORGE_FIELDS = [
 	'statCaps',
 	'useCustomEPValues',
@@ -212,8 +204,8 @@ export type StatSweepMetric = 'dps' | 'hps' | 'tps' | 'dtps' | 'tmi';
 // Stat sweep settings, one slice per player (keyed by storeKey).
 export interface StatSweepSlice {
 	stats: UnitStat[] | null; // null, or only ones the spec does not offer, means the first one offered, and [] means none.
-	range: number;
-	step: number;
+	range: number; // In percent.
+	step: number; // In percent.
 	metric: StatSweepMetric; // Plotted when offered, else DPS; a run's Target ± follows the one plotted when it starts.
 	showSpread: boolean; // Shades ± 1 standard deviation around each line.
 	precisionMode: PrecisionMode;
@@ -222,6 +214,9 @@ export interface StatSweepSlice {
 	maxIterationMultiplier: number; // Caps a step's iterations at this multiple of its first pass; 0 means no cap.
 	v: { settings: number };
 }
+
+// Gear runs the current encounter and talents alone; Builds runs the ticked bundles on the ticked encounters.
+export type BulkMode = 'gear' | 'builds';
 
 // Bulk (batch) sim tab, one slice per player. The autosave and the combination
 // count react to the `v` counters, never to the entry: the run fields are
@@ -234,15 +229,30 @@ export interface BulkSlice {
 	frozenWeaponSlot: ItemSlot.ItemSlotMainHand | ItemSlot.ItemSlotOffHand | undefined;
 	weaponTypeFilters: ReadonlyMap<ItemSlot.ItemSlotMainHand | ItemSlot.ItemSlotOffHand, WeaponType[]>;
 	enchantPresets: readonly BulkEnchantPreset[];
-	// The checked saved encounters, in list order; the current encounter is read live and never stored here.
+	// The names of the enchant presets Builds mode runs every gear set with, in list order; not the Gear mode's checked ones.
+	buildEnchantPresets: readonly string[];
+	// The bundles Builds mode lists below the Current bundle, in list order.
+	bundles: readonly BulkBuildBundle[];
+	// Whether the Current bundle runs; unticked, each encounter's best row stands as the reference.
+	currentBundleChecked: boolean;
+	// The checked encounters Builds mode runs, in list order; the current one, read live, is checked by its empty-name ref.
 	encounters: readonly BulkEncounterRef[];
+	// Picked in the top navigation; Builds counts only with power tools on.
+	mode: BulkMode;
+	// How many results each mode ranks per encounter while power tools are on; 0 is All. Without power tools Gear ranks 5.
+	gearTopResults: number;
+	buildsTopResults: number;
 	combinations: number;
-	iterations: number;
+	// Why the selection gives no combination (the engine's reason), or null when it gives some.
+	combinationsError: string | null;
 	combinationsPending: boolean;
 	isRunning: boolean;
-	started: boolean;
-	// One per finished encounter of the last run, the current one first.
-	results: readonly BulkEncounterResults[] | null;
+	// Whether each mode has started a run. Each mode keeps its own, and the Results pane shows those of the mode the batch runs in.
+	gearStarted: boolean;
+	buildsStarted: boolean;
+	// One per finished encounter of each mode's last run, the current one first.
+	gearResults: readonly BulkEncounterResults[] | null;
+	buildsResults: readonly BulkEncounterResults[] | null;
 	// The gear the last batch started from. The set-bonus feasibility check judges against it, not
 	// against the candidate gear a run swaps in and out of the player.
 	runGear: Gear | null;
@@ -251,7 +261,7 @@ export interface BulkSlice {
 
 // One user-visible operation, not one worker request: the combustion calculator
 // issues ten requests under one bar and one stop button. The values are in-memory store keys only,
-// so they are free to change; they read as they do to stay legible in a devtools store dump.
+// so they are free to change.
 export enum SimRunKind {
 	IndividualSim = 'individual-sim',
 	BulkSim = 'bulk-sim',
@@ -317,7 +327,6 @@ const initialState = (): SimState => ({
 	// Encounter constructor writes the default target on construction.
 	encounter: {
 		...ENCOUNTER_DEFAULTS,
-		useHealth: false,
 		areaTypes: [],
 		zoneId: 0,
 		targets: [],
@@ -340,8 +349,7 @@ export function createSimStore() {
 // subscribers see it once.
 
 // A one-slice state update. Computed keys widen to `{ [x: string]: ... }`, so the
-// cast back to Partial<SimState> is unavoidable; it lives here once instead of at
-// every call site.
+// cast back to Partial<SimState> is unavoidable.
 function sliceUpdate<N extends keyof SimState>(slice: N, value: SimState[N]): Partial<SimState> {
 	return { [slice]: value } as Partial<SimState>;
 }
@@ -355,9 +363,7 @@ export function patchSlice<N extends UnkeyedSlice>(store: SimStore, slice: N, pa
 	store.setState(s => sliceUpdate(slice, { ...s[slice], ...patch }));
 }
 
-// The slices keyed by a player's storeKey. Single source of truth: `KeyedSlice`
-// is derived from it, and deleteKeyed iterates it, so adding a keyed slice
-// cannot leave the disposal path behind.
+// The slices keyed by a player's storeKey.
 export const KEYED_SLICES = ['players', 'reforge', 'statWeights', 'statSweep', 'bulk'] as const;
 type KeyedSlice = (typeof KEYED_SLICES)[number];
 type KeyedEntry<N extends KeyedSlice> = SimState[N][number];
@@ -392,8 +398,8 @@ export function patchKeyed<N extends KeyedSlice>(
 	store.setState(s => {
 		const cur = s[slice][key] as KeyedEntry<N> | undefined;
 		// The entry is gone (deleteKeyed ran for a disposed player). A late write from an
-		// in-flight callback must be a no-op, not a TypeError. Returning the current state
-		// object unchanged makes Zustand skip the notification entirely.
+		// in-flight callback must be a no-op. Returning the current state object unchanged
+		// makes Zustand skip the notification entirely.
 		if (!cur) return s;
 		return sliceUpdate(slice, { ...s[slice], [key]: { ...cur, ...patch, v: bumpVersions<N>(cur.v, bumps) } });
 	});

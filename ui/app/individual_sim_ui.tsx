@@ -2,7 +2,7 @@ import { SidebarRegistry } from '@app/sidebar_registry';
 import { initBulk } from '@features/bulk/model/init';
 import { watchTargetDummies } from '@features/encounter/model/target_dummies';
 import { repairTargetInputs } from '@features/encounter/model/target_inputs';
-import { registerAreaStatsNotices, registerSetBonusNotices } from '@features/gear/item_notices';
+import { registerAreaStatsNotices, registerProcRateNotices, registerSetBonusNotices } from '@features/gear/item_notices';
 import { createLink } from '@features/import-export';
 import { ReforgeSidebarGroup } from '@features/reforge/components/ReforgePanel';
 import { createReforgeOptimizer, type ReforgeOptimizerModel, type ReforgeOptimizerOptions } from '@features/reforge/model/reforge_optimizer';
@@ -132,6 +132,7 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 		// This needs to go before all the UI components so that gear loading is the
 		// first callback invoked from waitForInit().
 		this.sim.waitForInit().then(() => {
+			registerProcRateNotices(this.sim.db);
 			registerSetBonusNotices(this.sim.db);
 			registerAreaStatsNotices(this.sim.db);
 			this.loadSettings();
@@ -261,7 +262,11 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 	}
 
 	applyDefaultConfigOptions(config: IndividualSimUIConfig<SpecType>): IndividualSimUIConfig<SpecType> {
-		config.otherInputs.inputs = [...(this.player.getPlayerSpec().isTankSpec ? [OtherInputs.RetributionAuraSpellPower] : []), ...config.otherInputs.inputs];
+		config.otherInputs.inputs = [
+			...(this.player.getPlayerSpec().isTankSpec ? [OtherInputs.RetributionAuraSpellPower, OtherInputs.ThornsSpellPower] : []),
+			// Every page with an Input Delay also takes its slowest one, which makes the reaction a range.
+			...config.otherInputs.inputs.flatMap(input => (input === OtherInputs.InputDelay ? [input, OtherInputs.InputDelayMax] : [input])),
+		];
 
 		return config;
 	}
@@ -293,18 +298,23 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 		return individualSimSettingsToProto(this.serializationContext(), exportCategories);
 	}
 
-	toLink(): string {
+	toLink(): Promise<string> {
 		return createLink(this);
 	}
 
 	fromProto(settings: IndividualSimSettings, includeCategories?: Array<SimSettingCategories>) {
 		// A gear planner hides the encounter settings, so the default target applied by `applyDefaults`
 		// stays whatever the saved settings or the link carried: stats and the gear optimizer always
-		// have a full environment to build, without a second ComputeStats to put it back.
-		const categories = this.simDisabled
-			? (includeCategories?.length ? includeCategories : ALL_SETTING_CATEGORIES).filter(category => category !== SimSettingCategories.Encounter)
-			: includeCategories;
-		applyIndividualSimSettings(this.serializationContext(), settings, categories);
+		// have a full environment to build.
+		if (!this.simDisabled) {
+			applyIndividualSimSettings(this.serializationContext(), settings, includeCategories);
+			return;
+		}
+		const categories = (includeCategories?.length ? includeCategories : ALL_SETTING_CATEGORIES).filter(
+			category => category !== SimSettingCategories.Encounter,
+		);
+		// An import of the encounter alone loads nothing, where the empty list it leaves would read as every category.
+		if (categories.length) applyIndividualSimSettings(this.serializationContext(), settings, categories);
 	}
 
 	getSavedGearStorageKey(): string {

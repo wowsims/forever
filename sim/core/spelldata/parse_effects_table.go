@@ -13,11 +13,12 @@ import (
 
 // The misc values the stat and school auras key on.
 const (
-	miscAllSchools  int32 = 127 // every school bit, which the sim states as one multiplier
-	miscMagicSchool int32 = 126 // every school but physical, which is what spell damage covers
-	miscArmor       int32 = 1   // A_MOD_RESISTANCE, A_MOD_ARMOR_NO_MODS and the two resistance percentages state armor as school 1
-	miscAllStats    int32 = -1  // A_MOD_STAT, A_MOD_PERCENT_STAT and A_MOD_TOTAL_STAT_PERCENTAGE: all five at once
-	miscDefense     int32 = 95  // A_MOD_SKILL on the Defense skill line
+	miscAllSchools  int32 = 127  // every school bit, which the sim states as one multiplier
+	miscMagicSchool int32 = 126  // every school but physical, which is what spell damage covers
+	miscArmor       int32 = 1    // A_MOD_RESISTANCE, A_MOD_ARMOR_NO_MODS and the two resistance percentages state armor as school 1
+	miscAllStats    int32 = -1   // A_MOD_STAT, A_MOD_PERCENT_STAT and A_MOD_TOTAL_STAT_PERCENTAGE: all five at once
+	miscDefense     int32 = 95   // A_MOD_SKILL on the Defense skill line
+	miscFeralCombat int32 = 3014 // A_MOD_SKILL on the Feral Combat skill line
 )
 
 // The weapon skill each of the game files' weapon skill lines is. Unarmed (162) is fist weapons: Devilsaur
@@ -41,6 +42,12 @@ var weaponSkillLines = map[int32]proto.WeaponSkill{
 	473: proto.WeaponSkill_WeaponSkillFistWeapons,
 }
 
+// The weapon skill an A_MOD_SKILL effect on the skill line raises; false for a line that is no weapon skill.
+func WeaponSkillOfLine(line int32) (proto.WeaponSkill, bool) {
+	skill, ok := weaponSkillLines[line]
+	return skill, ok
+}
+
 // The five stats the game files count in their own order, which is what A_MOD_STAT, A_MOD_PERCENT_STAT
 // and A_MOD_TOTAL_STAT_PERCENTAGE index by.
 var clientStats = [5]stats.Stat{stats.Strength, stats.Agility, stats.Stamina, stats.Intellect, stats.Spirit}
@@ -51,7 +58,7 @@ type parser struct {
 	spell *Spell
 
 	// The character the unit belongs to, for the rows whose helper is a character's rather than a
-	// unit's. An aura on a unit with no character of its own - an enemy's debuff - leaves it nil,
+	// unit's. An aura on a unit with no character of its own (an enemy's debuff) leaves it nil,
 	// and those rows are skipped there.
 	character *core.Character
 
@@ -63,7 +70,7 @@ type parser struct {
 	// skipped instead of attached.
 	conditional bool
 
-	// The row states CumulativeAura, or the caller counts the aura more than once, so a value follows
+	// The spell states CumulativeAura, or the caller counts the aura more than once, so a value follows
 	// a level other than 1. The rows whose value cannot be scaled are skipped while this is set;
 	// IgnoreStacks clears the stacks' share of it.
 	stacking bool
@@ -75,7 +82,7 @@ type parser struct {
 	// DryRun: the rows are read for what they would attach, and nothing is registered on the unit.
 	dry bool
 
-	// OnHand: the weapon the row sits on.
+	// OnHand: the weapon the spell sits on.
 	hand core.ProcMask
 
 	// The slot FromCaster names, which the rows that reach only the caster's attacks share. Nil
@@ -85,6 +92,12 @@ type parser struct {
 	// ShowAsSchoolHit: the schools the hit mods are shown under, and whether a row stamped them.
 	showAsSchoolHit        core.SpellSchool
 	showAsSchoolHitStamped bool
+
+	// AllManaRegen: a mana regen percent is Innervate's multiplier on the mana regen.
+	allManaRegen bool
+
+	// The item or spell the combat log names for the spell's bonuses against mob types (ForItem).
+	versusSource core.ActionID
 }
 
 // One attachment made for one effect: the sim kind it became, the value in the sim's own units, and
@@ -128,9 +141,9 @@ func skipped(reason string) *attachment {
 type row func(p *parser, e *Effect, v float64) *attachment
 
 // The auras the parser knows, keyed the way the game files store them. A_ADD_FLAT_MODIFIER and
-// A_ADD_PCT_MODIFIER name a spell property in their misc value and read the two tables below it;
-// the percentage table is handed its value as a fraction. A percentage crit chance is the same
-// percentage points the flat one adds, so it reads the flat row with the game files' own number.
+// A_ADD_PCT_MODIFIER name a spell property in their misc value and read the two tables below it.
+// A percentage crit chance is the same percentage points the flat one adds, so it reads the flat row
+// with the game files' own number.
 var auraTable = map[dbcenums.EffectAuraType]row{
 	dbcenums.A_ADD_FLAT_MODIFIER: func(p *parser, e *Effect, v float64) *attachment {
 		return lookup(flatModTable, dbcenums.SpellModOp(e.Misc))(p, e, v)
@@ -144,32 +157,45 @@ var auraTable = map[dbcenums.EffectAuraType]row{
 	},
 
 	// The damage the unit deals and takes, by school mask. A row that names ranged weapons alone is a
-	// mod on the attacks made with them; one that names a melee weapon holds while it is equipped, and
-	// also reaches the melee-defense spells of the schools its mask leaves out.
+	// mod on the attacks made with them; one that names a melee weapon holds while it is equipped. A
+	// melee weapon's row of every school is one multiplier. Any other gives its Physical as a school
+	// multiplier and every other school the percent on its melee-defense spells only, whether the mask
+	// names that school or leaves it out; the game files hold no such row with a school past Physical. A
+	// row whose aura reaches beyond its weapon (WeaponDamageSchools) gives every school of its mask as a
+	// school multiplier (EV-0022), and the schools past the mask the percent on their melee-defense spells.
 	dbcenums.A_MOD_DAMAGE_PERCENT_DONE: func(p *parser, e *Effect, v float64) *attachment {
 		rule, scope, ok := p.weaponScope(e)
 		switch {
-		case !ok, rule == WeaponRuleWhileEquipped && p.character == nil && !p.dry:
+		case !ok:
 			return nil
 		case rule == WeaponRulePerWeapon:
 			scope.School = core.SpellSchool(e.Misc)
 			return p.scopedMod("SpellMod_DamageDone_Pct", core.SpellMod_DamageDone_Pct, scope, v/100)
 		}
 
-		a := p.schoolMultiplier("damage-dealt", "DamageDealtMultiplier", e.Misc, core.MultiplierFromPercent(v),
-			&p.unit.PseudoStats.DamageDealtMultiplier, &p.unit.PseudoStats.SchoolDamageDealtMultiplier)
+		multiplier := func(mask int32) *attachment {
+			return p.schoolMultiplier("damage-dealt", "DamageDealtMultiplier", mask, core.MultiplierFromPercent(v),
+				&p.unit.PseudoStats.DamageDealtMultiplier, &p.unit.PseudoStats.SchoolDamageDealtMultiplier)
+		}
+		a := multiplier(e.Misc)
 		if a == nil || rule != WeaponRuleWhileEquipped {
 			return a
 		}
 		if !scope.ProcMask.Matches(core.ProcMaskMelee) || e.Misc&miscAllSchools == miscAllSchools {
 			return p.whileEquipped(scope.Equip(), a)
 		}
+
+		full := int32(WeaponDamageSchools(p.spell, e))
 		melee := p.modFloat("damage-dealt-melee", core.SpellModConfig{
 			Kind:             core.SpellMod_DamageDone_Pct,
 			DefenseType:      core.DefenseTypeMelee,
-			MultiplierSchool: core.SpellSchool(miscAllSchools &^ e.Misc),
+			MultiplierSchool: core.SpellSchool(miscAllSchools &^ full),
 		}, v/100)
-		return p.whileEquipped(scope.Equip(), combined(a.kind+"+"+melee.kind, a, melee))
+		school := multiplier(full)
+		if school == nil {
+			return p.whileEquipped(scope.Equip(), melee)
+		}
+		return p.whileEquipped(scope.Equip(), joined(school, melee))
 	},
 	dbcenums.A_MOD_DAMAGE_PERCENT_TAKEN: func(p *parser, e *Effect, v float64) *attachment {
 		return p.schoolMultiplier("damage-taken", "DamageTakenMultiplier", e.Misc, core.MultiplierFromPercent(v),
@@ -230,9 +256,19 @@ var auraTable = map[dbcenums.EffectAuraType]row{
 			[]*float64{&p.unit.PseudoStats.BonusRangedDamageTaken}, v)
 	},
 
+	// The threat the unit generates, by school mask. A row that names a weapon holds while one is
+	// equipped, as its damage done does.
 	dbcenums.A_MOD_THREAT: func(p *parser, e *Effect, v float64) *attachment {
-		return p.schoolMultiplier("threat", "ThreatMultiplier", e.Misc, core.MultiplierFromPercent(v),
+		rule, scope, ok := p.weaponScope(e)
+		if !ok {
+			return nil
+		}
+		a := p.schoolMultiplier("threat", "ThreatMultiplier", e.Misc, core.MultiplierFromPercent(v),
 			&p.unit.PseudoStats.ThreatMultiplier, &p.unit.PseudoStats.SchoolThreatMultiplier)
+		if a == nil || rule != WeaponRuleWhileEquipped {
+			return a
+		}
+		return p.whileEquipped(scope.Equip(), a)
 	},
 
 	dbcenums.A_MOD_ATTACK_POWER: func(p *parser, e *Effect, v float64) *attachment {
@@ -244,6 +280,7 @@ var auraTable = map[dbcenums.EffectAuraType]row{
 	dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS:  mobTypeStatRow,
 	dbcenums.A_MOD_RANGED_ATTACK_POWER_VERSUS: mobTypeStatRow,
 	dbcenums.A_MOD_FLAT_SPELL_DAMAGE_VERSUS:   mobTypeStatRow,
+	dbcenums.A_MOD_DAMAGE_DONE_CREATURE:       mobTypeStatRow,
 	dbcenums.A_MOD_DAMAGE_DONE_VERSUS:         damageVersusRow,
 	dbcenums.A_MOD_CRIT_PERCENT_VERSUS:        critDamageVersusRow,
 
@@ -290,6 +327,11 @@ var auraTable = map[dbcenums.EffectAuraType]row{
 		return p.statBuff(stats.PhysicalHitPercent, v)
 	},
 	dbcenums.A_MOD_SPELL_HIT_CHANCE: func(p *parser, e *Effect, v float64) *attachment {
+		if rule, scope, ok := p.weaponScope(e); !ok {
+			return nil
+		} else if rule == WeaponRuleWhileEquipped {
+			return p.statsWhileEquipped([]stats.Stat{stats.SpellHitPercent}, v, scope.Equip())
+		}
 		return p.statBuff(stats.SpellHitPercent, v)
 	},
 	dbcenums.A_MOD_WEAPON_CRIT_PERCENT: func(p *parser, e *Effect, v float64) *attachment {
@@ -362,18 +404,37 @@ var auraTable = map[dbcenums.EffectAuraType]row{
 		}
 		return p.statBuff(stats.MP5, v)
 	},
-	// The share of spirit regen that continues while casting, which core caps at all of it, and a
-	// multiplier on spirit regen. The energy bar's regen is a speed, which needs the Simulation an
-	// aura's gain hands over.
+	// The share of spirit regen that continues while casting, and a multiplier on spirit regen, or under
+	// AllManaRegen Innervate's multiplier on the mana regen. The energy bar's regen and Innervate's are
+	// speeds, which need the Simulation an aura's gain hands over.
+	// On an aura whose spell also raises the mana regen by a percent (Innervate, Evocation), each change
+	// is told to the aura's boost too, so core credits the regen the aura adds to its own metrics.
 	dbcenums.A_MOD_MANA_REGEN_INTERRUPT: func(p *parser, e *Effect, v float64) *attachment {
-		return p.refreshingManaRegen(p.pseudoAdd("spirit-regen-casting", "SpiritRegenRateCasting",
-			[]*float64{&p.unit.PseudoStats.SpiritRegenRateCasting}, v/100))
+		fields := []*float64{&p.unit.PseudoStats.SpiritRegenRateCasting}
+		if boost := p.manaRegenBoost(); boost != nil {
+			fields = append(fields, &boost.CastingShare)
+		}
+		return p.refreshingManaRegen(p.pseudoAdd("spirit-regen-casting", "SpiritRegenRateCasting", fields, v/100))
 	},
 	dbcenums.A_MOD_POWER_REGEN_PERCENT: func(p *parser, e *Effect, v float64) *attachment {
 		switch e.Misc {
 		case int32(dbcenums.POWER_MANA):
-			return p.refreshingManaRegen(p.pseudoMultiplier("spirit-regen", "SpiritRegenMultiplier",
-				[]*float64{&p.unit.PseudoStats.SpiritRegenMultiplier}, core.MultiplierFromPercent(v)))
+			boost := p.manaRegenBoost()
+			if p.allManaRegen {
+				apply := (*core.Unit).MultiplyInnervateManaRegenSpeed
+				if boost != nil {
+					apply = func(unit *core.Unit, sim *core.Simulation, factor float64) {
+						boost.Innervate *= factor
+						unit.MultiplyInnervateManaRegenSpeed(sim, factor)
+					}
+				}
+				return p.speed("mana-regen", "ManaRegenMultiplier", apply, core.MultiplierFromPercent(v))
+			}
+			fields := []*float64{&p.unit.PseudoStats.SpiritRegenMultiplier}
+			if boost != nil {
+				fields = append(fields, &boost.SpiritMult)
+			}
+			return p.refreshingManaRegen(p.pseudoMultiplier("spirit-regen", "SpiritRegenMultiplier", fields, core.MultiplierFromPercent(v)))
 		case int32(dbcenums.POWER_ENERGY):
 			if !p.unit.HasEnergyBar() {
 				return nil
@@ -407,13 +468,17 @@ var auraTable = map[dbcenums.EffectAuraType]row{
 		return p.statsBuff(sts, v)
 	},
 
-	// The game files state the armor ladder twice, once on base armor and once on bonus armor, and the
-	// tooltip states armor from items, which is the equipment share the sim scales.
+	// The tooltip's "armor from items" is stated twice: this effect scales the items' base armor, and
+	// A_MOD_BONUS_ARMOR_PCT beside it scales their bonus armor ("+N Armor"), a stat of its own. In game each
+	// applies once (EV-0037).
 	dbcenums.A_MOD_BASE_RESISTANCE_PCT: func(p *parser, e *Effect, v float64) *attachment {
 		if e.Misc&miscArmor == 0 {
 			return nil
 		}
 		return p.equipScaling(stats.Armor, core.MultiplierFromPercent(v))
+	},
+	dbcenums.A_MOD_BONUS_ARMOR_PCT: func(p *parser, _ *Effect, v float64) *attachment {
+		return p.equipScaling(stats.BonusArmor, core.MultiplierFromPercent(v))
 	},
 	// The resistance percentage multiplies the whole of the stat but the A_MOD_ARMOR_NO_MODS armor,
 	// which it leaves alone. Armor alone is taken: no row states it for a magic resistance.
@@ -492,17 +557,23 @@ var auraTable = map[dbcenums.EffectAuraType]row{
 		return p.statBuff(stats.ParryPercent, v)
 	},
 
-	// Skill points: Defense as defense rating, and a weapon skill on top of the skill the player states.
-	// A profession skill is skipped.
+	// Skill points: Defense as defense rating, a weapon skill on top of the skill the player states, and
+	// Feral Combat, which stands in for the weapon's skill in an animal form. A profession skill is skipped.
 	dbcenums.A_MOD_SKILL: func(p *parser, e *Effect, v float64) *attachment {
 		if e.Misc == miscDefense {
 			return p.statBuff(stats.DefenseRating, v*core.DefenseRatingPerDefenseLevel)
 		}
-		skill, ok := weaponSkillLines[e.Misc]
-		if !ok || p.character == nil {
+		if p.character == nil {
 			return nil
 		}
-		return p.weaponSkill(skill, v)
+		if e.Misc == miscFeralCombat {
+			return p.skillPoints("FeralCombatSkill", &p.unit.PseudoStats.FeralCombatSkill, v)
+		}
+		skill, ok := weaponSkillLines[e.Misc]
+		if !ok {
+			return nil
+		}
+		return p.skillPoints(fmt.Sprintf("WeaponSkills%d", skill), &p.unit.PseudoStats.WeaponSkills[skill], v)
 	},
 
 	// The off-hand bonus is a damage modifier on the off-hand's own hits rather than on a family of
@@ -599,9 +670,8 @@ var flatModTable = map[dbcenums.SpellModOp]row{
 	dbcenums.SPELLMOD_RANGE: func(p *parser, e *Effect, v float64) *attachment {
 		return p.rangeMod("SpellMod_Range_Flat", p.modConfig(e, core.SpellMod_Range_Flat), v)
 	},
-	// The chance of the procs the class mask names, in percentage points: the rows the mask names are
-	// the proc auras themselves, and a trigger built from one rolls at the raised chance, wherever it
-	// sits: on the caster, on a pet or on the target.
+	// The chance of the procs the class mask names, in percentage points: the rows the mask names are the
+	// proc auras themselves, and a trigger built from one rolls at the raised chance, wherever it sits.
 	dbcenums.SPELLMOD_CHANCE_OF_SUCCESS: func(p *parser, e *Effect, v float64) *attachment {
 		return p.modFloat("SpellMod_ProcChance_Flat", p.modConfig(e, core.SpellMod_ProcChance_Flat), v)
 	},
@@ -610,7 +680,11 @@ var flatModTable = map[dbcenums.SpellModOp]row{
 	dbcenums.SPELLMOD_EFFECT3: flatEffectAmount,
 }
 
-// A_ADD_PCT_MODIFIER: a percentage the game files state as an integer, handed over as a fraction.
+// A_ADD_PCT_MODIFIER: a percentage the game files state as an integer, handed over as a fraction. Two such
+// rows on one spell multiply, for cost, direct damage and periodic damage alike, and a flat
+// A_ADD_FLAT_MODIFIER on the same spell applies before any percent. The aura type decides which table a
+// row takes, whatever its tooltip reads: Unleashed Fury 19616 describes a percent and the game files state a
+// flat 107 modifier.
 var pctModTable = map[dbcenums.SpellModOp]row{
 	dbcenums.SPELLMOD_DAMAGE: func(p *parser, e *Effect, v float64) *attachment {
 		// Direct hits only: ticks take SPELLMOD_DOT, which a talent states beside it when it raises both.
@@ -651,6 +725,10 @@ var pctModTable = map[dbcenums.SpellModOp]row{
 	dbcenums.SPELLMOD_RANGE: func(p *parser, e *Effect, v float64) *attachment {
 		return p.rangeMod("SpellMod_Range_Pct", p.modConfig(e, core.SpellMod_Range_Pct), v)
 	},
+	// The chance a hit does not push back a hardcast of the spells the class mask names.
+	dbcenums.SPELLMOD_NOT_LOSE_CASTING_TIME: func(p *parser, e *Effect, v float64) *attachment {
+		return p.modFloat("SpellMod_PushbackProtection_Pct", p.modConfig(e, core.SpellMod_PushbackProtection_Pct), v)
+	},
 	dbcenums.SPELLMOD_EFFECT1: pctEffectAmount,
 	dbcenums.SPELLMOD_EFFECT2: pctEffectAmount,
 	dbcenums.SPELLMOD_EFFECT3: pctEffectAmount,
@@ -663,9 +741,8 @@ func pctDamageDone(p *parser, e *Effect, v float64) *attachment {
 }
 
 // SPELLMOD_EFFECT1/2/3 name one effect of the target spell, and which effect carries the damage is a
-// property of that spell rather than of this one. Reading it would mean resolving every spell the
-// class mask names, so the parser assumes the named effect is the damage and says so in the kind: a
-// caller whose spell states something else there has to wire that effect by hand.
+// property of that spell rather than of this one. The parser assumes the named effect is the damage
+// and says so in the kind.
 func flatEffectAmount(p *parser, e *Effect, v float64) *attachment {
 	return p.modFloat(effectAssumedKind(e.Misc, "SpellMod_BaseDamage_Flat"),
 		p.modConfig(e, core.SpellMod_BaseDamage_Flat), v)
@@ -797,9 +874,13 @@ func addFlatCost(spell *core.Spell, v int32) {
 }
 
 // WeaponScope, narrowed to the hand OnHand names for a row bound to a weapon. Answers false for a row
-// that hand cannot carry.
+// that hand cannot carry, and for a row held while equipped on a unit with no character, which wears
+// no weapon.
 func (p *parser) weaponScope(e *Effect) (WeaponRule, core.SpellModConfig, bool) {
 	rule, scope := WeaponScope(p.spell, e)
+	if rule == WeaponRuleWhileEquipped && p.character == nil && !p.dry {
+		return rule, scope, false
+	}
 	if p.hand == 0 || (rule != WeaponRulePerWeapon && rule != WeaponRuleWhileEquipped) {
 		return rule, scope, true
 	}
@@ -841,6 +922,11 @@ func (p *parser) scopedRatings(mask int32, scope core.SpellModConfig, v float64)
 	case 1:
 		return parts[0]
 	}
+	return joined(parts...)
+}
+
+// One attachment for parts that apply together, named after each of them.
+func joined(parts ...*attachment) *attachment {
 	kinds := make([]string, len(parts))
 	for i, part := range parts {
 		kinds[i] = part.kind
@@ -956,13 +1042,9 @@ func (p *parser) statsBuff(sts []stats.Stat, v float64) *attachment {
 }
 
 // Flat stats that hold only while a weapon meeting the requirement is equipped, as well as while the
-// parse is on. They follow item swaps. A unit with no character wears no weapon, so the row is skipped
-// there.
+// parse is on. They follow item swaps. The row's weaponScope has checked that there is a character to
+// wear the weapon.
 func (p *parser) statsWhileEquipped(sts []stats.Stat, v float64, req core.EquipRequirement) *attachment {
-	if p.character == nil && !p.dry {
-		return nil
-	}
-
 	a := &attachment{kind: "stat-while-equipped " + statNames(sts), value: v, stats: sts}
 	var gated *core.EquipGatedStats
 	if !p.dry {
@@ -1009,19 +1091,25 @@ func statShareRow(p *parser, e *Effect, v float64) *attachment {
 // A stat the unit has against the mob types a creature type mask names, which the sim keeps on the
 // attack tables.
 func mobTypeStatRow(p *parser, e *Effect, v float64) *attachment {
-	stat := versusStats[e.Aura]
+	versus := VersusAura(e.Aura)
 	mobTypes := MobTypes(e.Misc)
 	if len(mobTypes) == 0 {
 		return nil
 	}
 
-	a := additive("mob-type-stat "+stat.StatName(), v, p.onAttackTables(func(_ *core.Simulation, delta float64) {
-		var bonus stats.Stats
-		bonus[stat] = delta
-		p.unit.AddMobTypeBonusStats(bonus, mobTypes...)
+	var names []string
+	for _, stat := range versus.Stats {
+		names = append(names, stat.StatName())
+	}
+	name := strings.Join(names, "+")
+	if p.aura != nil {
+		p.aura.RegisterVersusStats(p.versusSource, versus.Bonus(v), mobTypes)
+	}
+	a := additive("mob-type-stat "+name, v, p.onAttackTables(func(_ *core.Simulation, delta float64) {
+		p.unit.AddMobTypeBonusStats(p.versusSource, versus.Bonus(delta), mobTypes...)
 	}))
 	// A bonus against other creature types does not compete with this one.
-	a.key = fmt.Sprintf("%sVersus%d", stat.StatName(), e.Misc)
+	a.key = fmt.Sprintf("%sVersus%d", name, e.Misc)
 	return a
 }
 
@@ -1039,7 +1127,7 @@ func critDamageVersusRow(p *parser, e *Effect, v float64) *attachment {
 
 // A multiplier against the mob types a creature type mask names, on the attack tables. Whether a
 // second stack multiplies again is not stated, so a stacking row is skipped.
-func (p *parser) versusMultiplier(kind string, key string, e *Effect, v float64, multiply func(mult float64, mobTypes ...proto.MobType)) *attachment {
+func (p *parser) versusMultiplier(kind string, key string, e *Effect, v float64, multiply func(source core.ActionID, mult float64, mobTypes ...proto.MobType)) *attachment {
 	mobTypes := MobTypes(e.Misc)
 	mult := core.MultiplierFromPercent(v)
 	if p.stacking || len(mobTypes) == 0 || mult <= 0 {
@@ -1047,7 +1135,7 @@ func (p *parser) versusMultiplier(kind string, key string, e *Effect, v float64,
 	}
 
 	a := multiplier(kind, mult, p.onAttackTables(func(_ *core.Simulation, factor float64) {
-		multiply(factor, mobTypes...)
+		multiply(p.versusSource, factor, mobTypes...)
 	}))
 	a.key = fmt.Sprintf("%s%d", key, e.Misc)
 	return a
@@ -1249,9 +1337,9 @@ func (p *parser) pseudoAdd(kind string, key string, fields []*float64, v float64
 	return a
 }
 
-// Weapon skill, which the attack tables read when they are built, so a change rebuilds them.
-func (p *parser) weaponSkill(skill proto.WeaponSkill, v float64) *attachment {
-	a := p.pseudoAdd("weapon-skill", fmt.Sprintf("WeaponSkills%d", skill), []*float64{&p.unit.PseudoStats.WeaponSkills[skill]}, v)
+// Skill points, which the attack tables read when they are built, so a change rebuilds them.
+func (p *parser) skillPoints(key string, field *float64, v float64) *attachment {
+	a := p.pseudoAdd("weapon-skill", key, []*float64{field}, v)
 	set := a.set
 	character := p.character
 	a.set = func(sim *core.Simulation, level float64) {
@@ -1323,8 +1411,8 @@ func multiplier(kind string, mult float64, apply func(sim *core.Simulation, fact
 }
 
 // The attachment, or each of its parts, holds only while a weapon meeting the requirement is equipped,
-// as well as while the parse is on, and follows item swaps. The row's caller checks that there is a
-// character to wear the weapon.
+// as well as while the parse is on, and follows item swaps. The row's weaponScope has checked that
+// there is a character to wear the weapon.
 func (p *parser) whileEquipped(req core.EquipRequirement, a *attachment) *attachment {
 	if p.dry {
 		return a
@@ -1393,7 +1481,7 @@ func (e *Effect) TotalStatPercentStats() []stats.Stat {
 // The stats a flat damage mask names: the sim keeps one stat for physical damage and one for magic,
 // plus a stat per magic school, so a mask of every school is the first two together, a mask of every
 // magic school is the second alone, and any other mask names a stat for each school it states: the
-// Spellstones' 36 is fire and shadow damage. The item generator reads the aura's stats by the same rule.
+// Spellstones' 36 is fire and shadow damage.
 func DamageDoneStats(mask int32) []stats.Stat {
 	switch mask {
 	case miscAllSchools:
@@ -1432,8 +1520,7 @@ func resistanceStats(mask int32) []stats.Stat {
 	return out
 }
 
-// The stats an A_MOD_ARMOR_NO_MODS mask names: ArmorNoMods for school 1 alone, nothing for any other
-// mask. The item generator reads the aura's armor by the same rule.
+// The stats an A_MOD_ARMOR_NO_MODS mask names: ArmorNoMods for school 1 alone, nothing for any other mask.
 func ArmorNoModsStats(mask int32) []stats.Stat {
 	if mask == miscArmor {
 		return []stats.Stat{stats.ArmorNoMods}
@@ -1488,12 +1575,12 @@ func isOneSchool(mask int32) bool {
 }
 
 func statNames(sts []stats.Stat) string {
-	out := ""
+	var out strings.Builder
 	for i, stat := range sts {
 		if i > 0 {
-			out += "+"
+			out.WriteString("+")
 		}
-		out += stat.StatName()
+		out.WriteString(stat.StatName())
 	}
-	return out
+	return out.String()
 }

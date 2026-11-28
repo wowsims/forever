@@ -18,37 +18,45 @@ import (
 // 422 if the target is stunned or incapacitated.
 //
 // The game files state the stunned number, and the game halves it otherwise. The judgement's damage
-// sits on the spell its own dummy names, which the family's triggered ladder carries one rank above
-// the proc. The proc spell 20424 has no rank subtext and heads that ladder: its 70% of weapon damage
-// and the 0.29 coefficient on that same effect are read from it, and 7 procs per minute is the
-// number the Classic sim carries.
+// sits on the spell its dummy names, one rank above the proc on the family's triggered ladder, which
+// the proc spell 20424 heads with no rank subtext. 7 procs per minute is the Classic sim's number.
 //
-// The coefficient sits on the weapon-percent effect, and the percent applies to the paladin's own
-// spell power as well as the weapon: at 27 spell power the Forever beta measured 5.5 of each proc
-// coming from spell power, 20.4%, against the 29% the coefficient states. Improved Seals raises the
-// percent itself (the tooltip reads 80% with the talent, 70 * 1.15). The Holy damage the target
-// takes extra, Judgement of the Crusader and the damage-against-mob-type gear, is added after the
-// percent at the full coefficient, so it scales at 29% whatever the talent.
+// Spell power share in EV-0061. Judgement of the Crusader and the spell damage gear adds against the
+// target's creature type are added after the percent at the full coefficient, so Improved Seals
+// leaves them at 29%.
 func (paladin *Paladin) registerSealOfCommand(_ int32, rank *spelldata.Spell) {
 	judgeRank := spellData.JudgementOfCommand.Rank(rank.RankNumber())
 	judgeDamageRank := spellData.SealOfCommandTriggered.ByID(int32(judgeRank.EffectN(1).BaseValue()))
 	judgeDamage := judgeDamageRank.DamageEffect()
 
-	// Melee in SpellCategories with No Active Defense: hit and crit on the melee table, never
-	// dodged, parried or blocked.
+	// Melee in SpellCategories with No Active Defense: hit and crit on the melee table, never dodged,
+	// parried or blocked.
 	judgementConfig := spelldata.SpellConfig(&paladin.Unit, judgeRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial), spelldata.RemoveFlags(core.SpellFlagAPL))
 	judgementConfig.ClassSpellMask = SpellMaskJudgementOfCommand
-	// The judgement's dummy states no class flags; the damage spell it names does, and modifiers find
-	// the judgement by those.
+	// The dummy states no class flags; modifiers find the judgement by the damage spell's.
 	judgementConfig.ClassFlags = judgeDamageRank.ClassFlags
 	judgementConfig.BonusCoefficient = judgeDamage.Coeff()
 	judgementConfig.DirectVariance = judgeDamage.DirectVariance()
+	// The dummy lands on the enemy before the damage it names. Proc rolls in EV-0155, EV-0156. The dummy
+	// carries Suppress Weapon Procs, which spelldata.SpellConfig sets only on a spell that acts itself, so
+	// it is set here.
+	dummyConfig := spelldata.SpellConfig(&paladin.Unit, judgeRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial),
+		spelldata.Proc(), spelldata.Tag(1), spelldata.Flags(core.SpellFlagNoMetrics|core.SpellFlagNoLogs), spelldata.Triggered())
+	if judgeRank.SuppressesWeaponProcs() {
+		dummyConfig.Flags |= core.SpellFlagSuppressWeaponProcs
+	}
+	dummyLanding := paladin.RegisterSpell(dummyConfig)
+
 	judgementConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		baseDamage := judgeDamage.Average()
 		if !target.PseudoStats.Stunned {
 			baseDamage /= 2
 		}
-		spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeSpecialNoBlockDodgeParry)
+		result := spell.CalcDamage(sim, target, baseDamage, spell.OutcomeMeleeSpecialHitAndCrit)
+		if result.Landed() {
+			dummyLanding.CalcAndDealOutcome(sim, target, dummyLanding.OutcomeAlwaysHit)
+		}
+		spell.DealDamage(sim, result)
 	}
 	judgement := paladin.RegisterSpell(judgementConfig)
 
@@ -56,10 +64,9 @@ func (paladin *Paladin) registerSealOfCommand(_ int32, rank *spelldata.Spell) {
 	procEffect := procRank.EffectN(1)
 	weaponPercent := procEffect.Percent() * spellData.ImprovedSeals.MultiplierAt(paladin.Talents.ImprovedSeals)
 	coefficient := procEffect.Coeff()
-	// 20424 carries Not a Proc: it is an ability hit to every listener, weapon procs included. No
-	// BonusCoefficient: the spell power goes through the weapon percent, so the proc adds it by hand
-	// below rather than letting CalcDamage add it on top. The Holy damage the target takes extra is
-	// taken at the full coefficient after the done multipliers, where core adds it.
+	// 20424 carries Not a Proc: an ability hit to every listener, weapon procs included. No
+	// BonusCoefficient: spell power goes through the weapon percent, and core adds the Holy damage the
+	// target takes extra at the full coefficient.
 	procConfig := spelldata.SpellConfig(&paladin.Unit, procRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial), spelldata.Proc())
 	procConfig.ClassSpellMask = SpellMaskSealOfCommandProc
 	procConfig.TakenBonusCoefficient = coefficient
@@ -67,22 +74,20 @@ func (paladin *Paladin) registerSealOfCommand(_ int32, rank *spelldata.Spell) {
 		weaponDamage := spell.Unit.MHWeaponDamage(sim, spell.MeleeAttackPower(target))
 		baseDamage := (weaponDamage + coefficient*spell.SpellDamage(target)) * weaponPercent
 
-		baseDamage += coefficient * spell.Unit.AttackTables[target.UnitIndex].MobTypeBonusStats[target.MobType][stats.SpellDamage]
+		baseDamage += coefficient * spell.VersusStat(target, stats.SpellDamage)
 
 		result := spell.CalcDamage(sim, target, baseDamage, spell.OutcomeMeleeSpecialHitAndCrit)
 		dealAfterBatch(sim, spell, result)
 	}
 	procSpell := paladin.RegisterSpell(procConfig)
+	echoSpell := paladin.registerEchoHit(procConfig, echoOfCommandID)
 
-	// The seal and its Echo roll the same chance: an Echo of Command "empowers your next melee
-	// attack with a chance to activate Seal of Command".
+	// The Echo rolls the seal's chance ("a chance to activate Seal of Command"); its stored copies ignore
+	// the seal's 1 sec ICD and do not start it.
 	dpm := paladin.NewLegacyPPMManager(7, core.ProcMaskMeleeWhiteHit)
 	icd := core.Cooldown{Timer: paladin.NewTimer(), Duration: time.Second}
-	tryProc := func(sim *core.Simulation, target *core.Unit) {
-		if icd.IsReady(sim) && dpm.Proc(sim, core.ProcMaskMeleeMHAuto, "Seal of Command") {
-			icd.Use(sim)
-			procSpell.Cast(sim, target)
-		}
+	rollProc := func(sim *core.Simulation) bool {
+		return dpm.Proc(sim, core.ProcMaskMeleeMHAuto, "Seal of Command")
 	}
 
 	aura := paladin.makeSealExclusive(paladin.RegisterAura(core.Aura{
@@ -90,11 +95,15 @@ func (paladin *Paladin) registerSealOfCommand(_ int32, rank *spelldata.Spell) {
 		ActionID: core.ActionID{SpellID: rank.ID},
 		Duration: sealDuration,
 	}).AttachProcTrigger(core.ProcTrigger{
-		Callback: core.CallbackOnSpellHitDealt,
-		ProcMask: core.ProcMaskMeleeWhiteHit,
-		Outcome:  core.OutcomeLanded,
+		Callback:       core.CallbackOnSpellHitDealt,
+		ProcMask:       swingMask,
+		Outcome:        core.OutcomeLanded,
+		ExtraCondition: hearsSwing,
 		Handler: func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-			tryProc(sim, result.Target)
+			if icd.IsReady(sim) && rollProc(sim) {
+				procSpell.Cast(sim, result.Target)
+				icd.Use(sim)
+			}
 		},
 	}))
 
@@ -104,6 +113,10 @@ func (paladin *Paladin) registerSealOfCommand(_ int32, rank *spelldata.Spell) {
 		aura:      aura,
 		judgement: judgement,
 		echoID:    echoOfCommandID,
-		echo:      tryProc,
+		echo: func(sim *core.Simulation, target *core.Unit) {
+			if rollProc(sim) {
+				echoSpell.Cast(sim, target)
+			}
+		},
 	})
 }

@@ -10,14 +10,14 @@ import (
 
 // What the generator states about one manifest row: the spell the aura reads, how the sim names it
 // and what it bids in. Which effects are which stats, what they are worth and how they stack is read
-// off the row at runtime by spelldata.ParseEffects, with the options Options answers.
+// off the spell at runtime by spelldata.ParseEffects, with the options Options answers.
 type Meta struct {
 	// The buff's name in the UI. The aura's label adds " (Player)" or " (External)".
 	Label string
-	// The row the aura's numbers are read from.
+	// The spell the aura's numbers are read from.
 	Spell *spelldata.Spell
-	// The cast, for a row whose aura states no duration of its own and whose cooldown is the cast's.
-	// Nil where the spell's own row times the buff.
+	// The cast, for a spell whose aura states no duration of its own and whose cooldown is the cast's.
+	// Nil where the spell itself times the buff.
 	Cast *spelldata.Spell
 
 	// The aura's own exclusive category, which is also its Tag; "" for none.
@@ -26,13 +26,15 @@ type Meta struct {
 	SharedCategory string
 	// The category holds one aura at a time, and the aura bids in it as a whole.
 	SingleAura bool
+	// The elixirs' category the buff's stats overwrite (spelldata.Overwrites); "" for none.
+	ElixirCategory string
 
 	// The improving talent, and the effect of it that prices the buff, counted the way EffectN
 	// counts. TalentScalesDuration says the talent prices the duration rather than the amount.
 	Talent               spelldata.Ladder
 	TalentEffect         int32
 	TalentScalesDuration bool
-	// TalentDivisor prices the buff at talentPoints/TalentDivisor of the spell's amount, for a talent
+	// Prices the buff at talentPoints/TalentDivisor of the spell's amount, for a talent
 	// a tooltip prices by rank; 0 for a talent priced by a spell modifier.
 	TalentDivisor int32
 
@@ -40,11 +42,13 @@ type Meta struct {
 	SkipAuras []dbcenums.EffectAuraType
 	// The finisher the raid config puts on the target is cast at full combo points.
 	FullComboPoints bool
+	// The mana regen percent is Innervate's multiplier on the mana regen.
+	AllManaRegen bool
 }
 
 // The parse options the row states, for a caster with these talent points.
 func (m *Meta) Options(talentPoints int32) []spelldata.ParseOpt {
-	opts := spelldata.RaidBuffOptions(m.SkipAuras, m.FullComboPoints)
+	opts := spelldata.RaidBuffOptions(m.SkipAuras, m.FullComboPoints, m.AllManaRegen)
 	switch {
 	case m.TalentDivisor > 0:
 		opts = append(opts, spelldata.ScaledByRanks(talentPoints, m.TalentDivisor))
@@ -101,15 +105,38 @@ func (m *Meta) label(isPlayer bool) string {
 	return m.Label + " (" + core.Ternary(isPlayer, "Player", "External") + ")"
 }
 
+// A rank of a generated buff is its row on the rank's own spell, labelled with the rank so that two ranks on one unit
+// never share an aura. Both bid in the row's category.
+func (m *Meta) atRank(rank *spelldata.Spell) *Meta {
+	return m.atState(rank, m.Label+" "+rank.Rank)
+}
+
+// The row on another spell under the label given, bidding in the row's categories.
+func (m *Meta) atState(spell *spelldata.Spell, label string) *Meta {
+	state := *m
+	state.Label = label
+	state.Spell = spell
+	return &state
+}
+
+// The states of a rank select, in the order the proto field counts them from 1.
+type rankStates []*Meta
+
+// A state past the last reads as the last.
+func (r rankStates) at(state int32) *Meta {
+	return r[min(int(state), len(r))-1]
+}
+
 func (m *Meta) actionID(isPlayer bool) core.ActionID {
 	return core.ActionID{SpellID: m.Spell.ID}.WithTag(core.TernaryInt32(isPlayer, 0, -1))
 }
 
 // The aura a generated buff registers on a player: labelled and tagged by label and actionID, with
-// Tag set to the category, MaxStacks the row's own stacks (not its charges), the external copy in
+// Tag set to the category, MaxStacks the spell's own stacks (not its charges), the external copy in
 // CharacterBuildPhaseBuffs, and the effects read by spelldata.ParseEffects with Options plus
 // SchoolResistances, and where Category is set, Exclusive(Category, true) for a single-aura one or
-// ExclusivePerStat(Category) for any other. Only the player's own copy joins SharedCategory.
+// ExclusivePerStat(Category) for any other, plus Overwrites(ElixirCategory) where that is set. Only
+// the player's own copy joins SharedCategory.
 func newBuff(unit *core.Unit, m *Meta, isPlayer bool, talentPoints int32) *core.Aura {
 	return m.buff(unit, isPlayer, m.label(isPlayer), talentPoints, m.Options(talentPoints))
 }
@@ -134,6 +161,9 @@ func (m *Meta) buff(unit *core.Unit, isPlayer bool, label string, talentPoints i
 			opts = append(opts, spelldata.ExclusivePerStat(m.Category))
 		}
 	}
+	if m.ElixirCategory != "" {
+		opts = append(opts, spelldata.Overwrites(m.ElixirCategory))
+	}
 
 	buildPhase := core.Ternary(isPlayer, core.CharacterBuildPhaseNone, core.CharacterBuildPhaseBuffs)
 	return m.parsedAura(unit, isPlayer, label, m.Category, talentPoints, buildPhase, opts)
@@ -154,6 +184,9 @@ func newCasterDebuff(target *core.Unit, m *Meta, caster *core.Unit, tag string, 
 	return m.debuff(target, true, m.Label+"-"+caster.Label, tag, talentPoints)
 }
 
+// Every debuff lands and only the strongest in its category counts, so debuff rows leave SingleAura
+// false. Curse of Recklessness, Faerie Fire, Dust Cloud, Armor Shatter and Puncture Armor share
+// MinorArmorReduction this way.
 func (m *Meta) debuff(target *core.Unit, isPlayer bool, label string, tag string, talentPoints int32) *core.Aura {
 	opts := m.Options(talentPoints)
 	if m.Category != "" {
@@ -190,6 +223,32 @@ func (m *Meta) parsedAura(unit *core.Unit, isPlayer bool, label string, tag stri
 func newDamageShield(unit *core.Unit, m *Meta, isPlayer bool, talentPoints int32) *core.Aura {
 	aura := NewDamageShield(unit, m.label(isPlayer), m.actionID(isPlayer), m.Duration(talentPoints),
 		m.Category, m.SingleAura, m.Spell.School, m.Value(talentPoints), 0)
+	joinSharedCategory(aura, m.SharedCategory, isPlayer)
+	return aura
+}
+
+// Retribution Aura and Thorns scale with their caster's spell power in Forever even though the
+// game files state no coefficient for them. The coefficient is the 1.5 s cast-time floor over 3.5, the
+// AoE divisor because the shield hits every attacker, and the 0.42 penalty for the aura effect.
+// Spell power scaling in EV-0067.
+const DamageShieldSpellPowerCoefficient = 1.5 / 3.5 / 3 * 0.42
+
+// A damage shield that scales with its caster's spell power. The player's copy reads its own spell
+// power through the proc spell; the external copy cannot see the caster, so externalSpellPower
+// stands in for it, folded into the damage it bids and deals, and the recipient's own stats stay
+// out of the damage.
+func newSpellPowerDamageShield(unit *core.Unit, m *Meta, isPlayer bool, damage float64, externalSpellPower float64) *core.Aura {
+	label := m.label(isPlayer)
+	if unit.HasAura(label) {
+		return unit.GetAura(label)
+	}
+
+	coefficient := DamageShieldSpellPowerCoefficient
+	if !isPlayer {
+		damage, coefficient = damage+coefficient*externalSpellPower, 0
+	}
+	aura := NewDamageShield(unit, label, m.actionID(isPlayer), m.Duration(0), m.Category, m.SingleAura,
+		m.Spell.School, damage, coefficient)
 	joinSharedCategory(aura, m.SharedCategory, isPlayer)
 	return aura
 }

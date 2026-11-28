@@ -1,42 +1,14 @@
 package forever
 
 import (
+	"github.com/wowsims/forever/sim/common/shared"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
+	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
 func init() {
-	// Aegis of the Scarlet Commander
-	// https://www.wowhead.com/forever/item=7726/aegis-of-the-scarlet-commander
-	//
-	// Deals 14 Holy damage every time you block.
-	core.NewItemEffect(7726, func(agent core.Agent) {
-		character := agent.GetCharacter()
-		row := spelldata.MustFind(1293539)
-		damage := row.FirstAura(dbcenums.A_PROC_TRIGGER_DAMAGE)
-
-		config := procSpellConfig(character, row)
-		// The row states no defense type; a Holy hit rolls on the spell table.
-		config.DefenseType = core.DefenseTypeMagic
-		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
-		}
-		retribution := character.RegisterSpell(config)
-
-		// The row's ProcTypeMask hears melee and ranged hits taken; the block is the tooltip's. The
-		// row's 5 s RecoveryTime is the internal cooldown between two procs.
-		trigger := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {
-			retribution.Cast(sim, spell.Unit)
-		})
-		trigger.Name = "Aegis of the Scarlet Commander"
-		trigger.ActionID = core.ActionID{ItemID: 7726}
-		trigger.ICD = row.Cooldown()
-		trigger.Outcome = core.OutcomeBlock
-		trigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(7726, character.MakeProcTriggerAura(trigger))
-	})
-
 	// Force Reactive Disk
 	// https://www.wowhead.com/forever/item=18168/force-reactive-disk
 	//
@@ -57,8 +29,7 @@ func init() {
 		}
 		charge := character.RegisterSpell(config)
 
-		// The row's ProcTypeMask hears melee and ranged hits taken; the block is the tooltip's, and a
-		// block that leaves no damage still fires it.
+		// The block is the tooltip's, and full blocks still fire it.
 		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(22618), func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {
 			charge.Cast(sim, spell.Unit)
 		})
@@ -92,15 +63,72 @@ func init() {
 		character.ItemSwap.RegisterProc(22194, character.MakeProcTriggerAura(trigger))
 	})
 
+	// Swine Fists
+	// https://www.wowhead.com/forever/item=10760/swine-fists
+	//
+	// Spells and attacks against Swine deal 2 Nature damage.
+	//
+	// The spells deal the Nature damage to any target; the tooltip limits it to Swine. The tooltip reads
+	// its amount from Cursed Murloc Eye's 1292675; the damage dealt is 1293782's own.
+	core.NewItemEffect(10760, func(agent core.Agent) {
+		character := agent.GetCharacter()
+		row := spelldata.MustFind(1293782)
+		damage := row.DamageEffect()
+
+		config := procSpellConfig(character, row)
+		swine := core.VersusTargets{Families: []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilySwine}}
+		config.VersusProc = character.RegisterVersusProc(core.ActionID{ItemID: 10760}, swine)
+		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+			spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
+		}
+		swineFists := character.RegisterSpell(config)
+
+		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1293783), func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
+			swineFists.Cast(sim, result.Target)
+		}, shared.OnlyAgainst(swine))
+		trigger.Name = "Swine Fists"
+		trigger.ActionID = core.ActionID{ItemID: 10760}
+		trigger.TriggerImmediately = true
+		character.ItemSwap.RegisterProc(10760, character.MakeProcTriggerAura(trigger))
+	})
+
+	// Gloves of Holy Might
+	// https://www.wowhead.com/forever/item=867/gloves-of-holy-might
+	//
+	// Smite your target for 112 Holy damage. Damage is tripled against Undead.
+	//
+	// No power coefficient in game files, so tripling the amount triples the hit. Its defense type is
+	// ranged, so it rolls on the ranged hit table.
+	core.NewItemEffect(867, func(agent core.Agent) {
+		character := agent.GetCharacter()
+		row := spelldata.MustFind(1325229)
+		damage := row.DamageEffect()
+
+		config := procSpellConfig(character, row)
+		// The tooltip's tripling, which the game files do not state, is an override on 1325229.
+		config.VersusBonus = shared.RegisterVersus(character, core.ActionID{ItemID: 867}, proto.VersusEffectKind_VersusEffectKindDamage, row)
+		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+			spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeRangedHitAndCrit)
+		}
+		smite := character.RegisterSpell(config)
+
+		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1330855), func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
+			smite.Cast(sim, result.Target)
+		})
+		trigger.Name = "Gloves of Holy Might"
+		trigger.ActionID = core.ActionID{ItemID: 867}
+		trigger.TriggerImmediately = true
+		character.ItemSwap.RegisterProc(867, character.MakeProcTriggerAura(trigger))
+	})
+
 	// Thick Obsidian Breastplate
 	// https://www.wowhead.com/forever/item=22196/thick-obsidian-breastplate
 	//
 	// When struck by a non-periodic damage spell you have a 30% chance of getting a 6s spell shield
 	// that absorbs 400 of that school of damage.
 	//
-	// 27539 is a scripted dummy carrying the chance, the 10 s internal cooldown and the spell hits
-	// taken it hears. The shield is one row per school; only the Fire one, 27533, is in the spell
-	// store, and the other five state the same absorb, roll and duration on their own school.
+	// The shield is one row per school; only the Fire one, 27533, is in the spell store, and the other
+	// five state the same absorb, roll and duration on their own school.
 	core.NewItemEffect(22196, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		fire := spelldata.MustFind(27533)
@@ -154,7 +182,7 @@ func init() {
 		})
 		trigger.Name = "Thick Obsidian Breastplate"
 		trigger.ActionID = core.ActionID{ItemID: 22196}
-		// A Physical spell has no shield, and does not spend the chance or the cooldown.
+		// A Physical spell has no shield, and does not use the chance or the cooldown.
 		trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 			return shieldFor(spell) != nil
 		}
@@ -191,25 +219,7 @@ func init() {
 	// When struck has a 3% chance of stealing 240 life from the attacker over 4s.
 	core.NewItemEffect(12628, func(agent core.Agent) {
 		character := agent.GetCharacter()
-		row := spelldata.MustFind(16608)
-		leech := row.FirstAura(dbcenums.A_PERIODIC_LEECH)
-		healthMetrics := character.NewHealthMetrics(core.ActionID{SpellID: row.ID})
-
-		config := procSpellConfig(character, row)
-		config.Dot = spelldata.DotConfig(row, leech, spelldata.Label("Demon Forged Breastplate"))
-		config.Dot.OnTick = func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
-			result := dot.Spell.CalcAndDealPeriodicDamage(sim, target, leech.Average(), row.TickOutcome(dot))
-			// EffectAmplitude is the share of the damage the wearer gains as health.
-			character.GainHealth(sim, result.Damage*float64(leech.Amplitude), healthMetrics)
-		}
-		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			result := spell.CalcOutcome(sim, target, spell.OutcomeMagicHit)
-			if result.Landed() {
-				spell.Dot(target).Apply(sim)
-			}
-			spell.DealOutcome(sim, result)
-		}
-		drain := character.RegisterSpell(config)
+		drain := registerLeechDrain(character, spelldata.MustFind(16608), "Demon Forged Breastplate")
 
 		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(16611), func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {
 			drain.Cast(sim, spell.Unit)
@@ -219,18 +229,157 @@ func init() {
 		trigger.TriggerImmediately = true
 		character.ItemSwap.RegisterProc(12628, character.MakeProcTriggerAura(trigger))
 	})
+
+	// Skullflame Shield
+	// https://www.wowhead.com/forever/item=1168/skullflame-shield
+	//
+	// When struck in melee combat, has a 3% chance of stealing 270 life from target enemy.
+	// When struck in combat has a 2% chance of dealing 115 Fire damage to all targets around you.
+	//
+	// Both roll on each landed melee hit taken. The sim has no attacker facing, so Drain Life takes the
+	// attacker's life only while the wearer is In Front of Target, an owner ruling; Flamestrike hits every
+	// enemy around the wearer (EV-0227).
+	core.NewItemEffect(1168, func(agent core.Agent) {
+		character := agent.GetCharacter()
+
+		drainRow := spelldata.MustFind(18817)
+		leech := drainRow.DamageEffect()
+		healthMetrics := character.NewHealthMetrics(core.ActionID{SpellID: drainRow.ID})
+		drainConfig := procSpellConfig(character, drainRow)
+		drainConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+			result := spell.CalcAndDealDamage(sim, target, leech.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
+			shared.GainLeechHealth(sim, character, result.Damage, leech, healthMetrics)
+		}
+		drainLife := character.RegisterSpell(drainConfig)
+
+		drainTrigger := spelldata.ProcTrigger(character, spelldata.MustFind(18815), func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {
+			drainLife.Cast(sim, spell.Unit)
+		})
+		drainTrigger.Name = "Skullflame Shield - Drain Life"
+		drainTrigger.ActionID = core.ActionID{ItemID: 1168}
+		drainTrigger.TriggerImmediately = true
+		drainTrigger.ExtraCondition = func(_ *core.Simulation, _ *core.Spell, _ *core.SpellResult) bool {
+			return character.PseudoStats.InFrontOfTarget
+		}
+		character.ItemSwap.RegisterProc(1168, character.MakeProcTriggerAura(drainTrigger))
+
+		flameRow := spelldata.MustFind(18818)
+		flame := flameRow.DamageEffect()
+		flameConfig := procSpellConfig(character, flameRow)
+		flameConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
+			spell.CalcAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, func(sim *core.Simulation, _ *core.Spell) float64 {
+				return flame.DirectAmount(sim) * sim.Encounter.AOECapMultiplier()
+			})
+			spell.DealBatchedAoeDamage(sim)
+		}
+		flamestrike := character.RegisterSpell(flameConfig)
+
+		flameTrigger := spelldata.ProcTrigger(character, spelldata.MustFind(18816), func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {
+			flamestrike.Cast(sim, spell.Unit)
+		})
+		flameTrigger.Name = "Skullflame Shield - Flamestrike"
+		flameTrigger.ActionID = core.ActionID{ItemID: 1168}
+		flameTrigger.TriggerImmediately = true
+		character.ItemSwap.RegisterProc(1168, character.MakeProcTriggerAura(flameTrigger))
+	})
+
+	// Stoneform Shoulders
+	// https://www.wowhead.com/forever/item=13955/stoneform-shoulders
+	//
+	// After entering combat, reduce the next instance of Physical damage taken within 20s by 60.
+	//
+	// 1298230 applies 1298231 on entering combat, which is the encounter start in the sim. 1298231
+	// states no charges: the first Physical hit taken that deals damage takes the 60 off, half of the hit
+	// at most, and removes it.
+	core.NewItemEffect(13955, func(agent core.Agent) {
+		character := agent.GetCharacter()
+		row := spelldata.MustFind(1298231)
+		buff := character.RegisterAura(spelldata.AuraConfig(row))
+		spelldata.ParseEffects(character, buff, row)
+
+		spend := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
+			buff.Deactivate(sim)
+		})
+		spend.Name = "Stoneform Shoulders - Spend"
+		spend.TriggerImmediately = true
+		spend.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
+			return spell.SpellSchool.Matches(core.SpellSchoolPhysical)
+		}
+		buff.AttachProcTriggerCallback(&character.Unit, spend)
+
+		equip := core.MakePermanent(character.RegisterAura(core.Aura{
+			Label:    "Stoneform Shoulders - Enter Combat",
+			ActionID: core.ActionID{ItemID: 13955},
+			OnEncounterStart: func(_ *core.Aura, sim *core.Simulation) {
+				buff.Activate(sim)
+			},
+		}))
+		character.ItemSwap.RegisterProc(13955, equip)
+	})
+
+	// Zealot Plate
+	// https://www.wowhead.com/forever/item=274651/zealot-plate
+	//
+	// When struck in combat, has a chance to energize you for 88 mana. This effect cannot occur more
+	// than once every 15 sec.
+	//
+	// The item's effect names Zealotry 1294666, the mana gain, so the stat-bonus route cannot build it.
+	// Proc chance measurement in EV-0115.
+	shared.NewSpellDataEnergizeProc(shared.SpellDataProc{TriggerSpellID: 1294668},
+		[]shared.ItemVariant{
+			{ItemID: 274651, ItemName: "Zealot Plate"},
+		})
+
+	// Argent Defender
+	// https://www.wowhead.com/forever/item=13243/argent-defender
+	//
+	// Has a chance when struck in combat to increase your chance to block by 18% for 10s. Undead that
+	// strike you are 2 times as likely to activate this effect.
+	//
+	// Rate and versus bonus in EV-0126.
+	shared.NewSpellDataAuraProc(shared.SpellDataProc{TriggerSpellID: 17350, BuffSpellID: 17351,
+		Rate: func(character *core.Character, trigger *core.ProcTrigger) {
+			row := spelldata.MustFind(17350)
+			undead := shared.RegisterVersus(character, core.ActionID{ItemID: 13243}, proto.VersusEffectKind_VersusEffectKindProcChance, row)
+			trigger.ProcChance = 0
+			trigger.DPM = character.NewAttackerSwingPPMManager(float64(row.RPPM), trigger.ProcMask, undead.Against)
+		}},
+		[]shared.ItemVariant{
+			{ItemID: 13243, ItemName: "Argent Defender"},
+		})
 }
 
 // TODO: The game files state no rate for Depleted Eye of Influence's 1297085, and none is measured on
 // Forever.
 // const depletedEyeOfInfluenceChance = 0 // TODO: waiting for PPM data
 
-// The spell an item proc casts, as its row states it: out of the rotation, no cast or cost of its
-// own, and a proc unless the row says it is not.
+// The spell an item proc casts, as the spell states it.
 func procSpellConfig(character *core.Character, row *spelldata.Spell) core.SpellConfig {
-	config := spelldata.SpellConfig(&character.Unit, row, spelldata.Magic(core.ProcMaskEmpty), spelldata.Proc())
-	if row.IsAProc() {
-		config.Flags |= core.SpellFlagProc
-	}
+	return procSpellConfigAs(character, row, spelldata.Magic(core.ProcMaskEmpty))
+}
+
+// The same for a spell of the kind given, such as spelldata.Melee.
+func procSpellConfigAs(character *core.Character, row *spelldata.Spell, kind spelldata.SpellOpt) core.SpellConfig {
+	config := spelldata.SpellConfig(&character.Unit, row, kind, spelldata.Proc(), spelldata.Triggered())
 	return config
+}
+
+// A proc's A_PERIODIC_LEECH drain.
+func registerLeechDrain(character *core.Character, row *spelldata.Spell, label string) *core.Spell {
+	leech := row.FirstAura(dbcenums.A_PERIODIC_LEECH)
+	healthMetrics := character.NewHealthMetrics(core.ActionID{SpellID: row.ID})
+	config := procSpellConfig(character, row)
+	config.Dot = spelldata.DotConfig(row, leech, spelldata.Label(label))
+	config.Dot.OnTick = func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
+		result := dot.Spell.CalcAndDealPeriodicDamage(sim, target, leech.Average(), row.TickOutcome(dot))
+		shared.GainLeechHealth(sim, character, result.Damage, leech, healthMetrics)
+	}
+	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		result := spell.CalcOutcome(sim, target, spell.OutcomeMagicHit)
+		if result.Landed() {
+			spell.Dot(target).Apply(sim)
+		}
+		spell.DealOutcome(sim, result)
+	}
+	return character.RegisterSpell(config)
 }

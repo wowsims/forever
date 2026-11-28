@@ -11,8 +11,7 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
-// One row per shape the proc resolver has to answer for: the four chance sources, an override-baked
-// procs-per-minute rate with and without a mask to measure it on, and a mask the decoder reads past.
+// One row per shape the proc resolver has to answer for.
 func procRows() []Spell {
 	return []Spell{
 		{
@@ -55,7 +54,7 @@ func procRows() []Spell {
 		},
 		{
 			ID: 2600, Name: "Named Ability", ProcChance: 101, ProcChanceSource: ProcChanceAlways,
-			ProcFlags: [2]uint32{0: dbcenums.PROC_FLAG_DEAL_MELEE_SWING | dbcenums.PROC_FLAG_KILL},
+			ProcFlags: [2]uint32{0: dbcenums.PROC_FLAG_DEAL_MELEE_SWING | dbcenums.PROC_FLAG_DEATH},
 			ProcHint:  core.ProcHintNamedAbility,
 		},
 		{
@@ -72,6 +71,27 @@ func procRows() []Spell {
 			Effects: []Effect{
 				{SpellID: 2800, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PROC_TRIGGER_SPELL,
 					TriggerID: 2900, ClassFlags: core.ClassFlags{Family: 13, Mask: [4]uint32{0: 0x1}}},
+			},
+		},
+		{
+			ID: 2810, Name: "Main-Hand Every Hit", ProcChance: 100, ProcChanceSource: ProcChanceAlways,
+			ProcFlags: [2]uint32{dbcenums.PROC_FLAG_DEAL_MELEE_SWING | dbcenums.PROC_FLAG_DEAL_MELEE_ABILITY, dbcenums.PROC_FLAG_2_MAIN_HAND_ONLY},
+		},
+		{
+			ID: 2820, Name: "Main-Hand Rolled", ProcChance: 6, ProcChanceSource: ProcChanceColumn,
+			ProcFlags: [2]uint32{dbcenums.PROC_FLAG_DEAL_MELEE_SWING | dbcenums.PROC_FLAG_DEAL_MELEE_ABILITY, dbcenums.PROC_FLAG_2_MAIN_HAND_ONLY},
+		},
+		{
+			ID: 2830, Name: "Either Hand Every Hit", ProcChance: 100, ProcChanceSource: ProcChanceAlways,
+			ProcFlags: [2]uint32{0: dbcenums.PROC_FLAG_DEAL_MELEE_SWING | dbcenums.PROC_FLAG_DEAL_MELEE_ABILITY},
+		},
+		{
+			ID: 2950, Name: "Block Damage", ProcChance: 100, ProcChanceSource: ProcChanceAlways, ProcHint: core.ProcHintBlocked,
+			ProcFlags:  [2]uint32{0: dbcenums.PROC_FLAG_TAKE_MELEE_SWING | dbcenums.PROC_FLAG_TAKE_MELEE_ABILITY},
+			CooldownMs: 5000,
+			Effects: []Effect{
+				{SpellID: 2950, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PROC_TRIGGER_DAMAGE, BasePoints: 25, Variance: 0.4,
+					Target: [2]dbcenums.ImplicitTarget{dbcenums.TARGET_UNIT_CASTER}},
 			},
 		},
 	}
@@ -124,8 +144,7 @@ func TestProcTriggerFromARow(t *testing.T) {
 	}
 }
 
-// A weapon proc rolls off any hit of its weapon that lands, a special that deals no damage
-// included, and off nothing that misses or is avoided.
+// A weapon proc rolls off any hit of its weapon that lands, a special that deals no damage included.
 func TestWeaponProcHearsALandedHitThatDealsNoDamage(t *testing.T) {
 	withRows(t, procRows())
 
@@ -139,7 +158,7 @@ func TestWeaponProcHearsALandedHitThatDealsNoDamage(t *testing.T) {
 	aura.AttachProcTriggerCallback(&core.Unit{}, trigger)
 
 	sim := &core.Simulation{}
-	special := &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial}
+	special := &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial, DefenseType: core.DefenseTypeMelee}
 	for _, row := range []struct {
 		name    string
 		outcome core.HitOutcome
@@ -155,6 +174,70 @@ func TestWeaponProcHearsALandedHitThatDealsNoDamage(t *testing.T) {
 		if procs != row.want {
 			t.Errorf("%s rolled the proc %d times, want %d", row.name, procs, row.want)
 		}
+	}
+}
+
+// A spell that fires on every main-hand hit hears a landed hit that deals no damage. A rolled
+// main-hand spell and an every-hit spell without the main-hand bit still need damage.
+func TestEveryHitMainHandRowHearsALandedHitThatDealsNoDamage(t *testing.T) {
+	withRows(t, procRows())
+
+	for _, row := range []struct {
+		id   int32
+		want bool
+	}{{2810, false}, {2820, true}, {2830, true}} {
+		if got := ProcTrigger(testCharacter(), Find(row.id), noopHandler).RequireDamageDealt; got != row.want {
+			t.Errorf("%s: RequireDamageDealt = %v, want %v", Find(row.id).Name, got, row.want)
+		}
+	}
+}
+
+// A listener built from a spell's melee swing bit hears a hit flagged as a counted swing, a Windfury
+// Totem hit, and still no other main-hand special.
+func TestSwingBitHearsCountedSwings(t *testing.T) {
+	withRows(t, procRows())
+
+	procs := 0
+	count := func(*core.Simulation, *core.Spell, *core.SpellResult) { procs++ }
+	hears := func(trigger core.ProcTrigger, spell *core.Spell) bool {
+		trigger.TriggerImmediately = true
+		aura := &core.Aura{}
+		aura.AttachProcTriggerCallback(&core.Unit{}, trigger)
+		procs = 0
+		aura.OnSpellHitDealt(aura, &core.Simulation{}, spell, &core.SpellResult{Outcome: core.OutcomeHit, Damage: 100})
+		return procs > 0
+	}
+
+	counted := &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial, Flags: core.SpellFlagCountsAsSwing, DefenseType: core.DefenseTypeMelee}
+	special := &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial, DefenseType: core.DefenseTypeMelee}
+	swingRow := ProcTrigger(testCharacter(), Find(2100), count)
+	optedOut := swingRow
+	optedOut.HearsCountedSwings = false
+	specialsOnly := swingRow
+	specialsOnly.ProcMask = core.ProcMaskMeleeMHSpecial
+	handTyped := core.ProcTrigger{Callback: core.CallbackOnSpellHitDealt, ProcMask: core.ProcMaskMeleeWhiteHit, Handler: count}
+
+	for _, row := range []struct {
+		name    string
+		trigger core.ProcTrigger
+		spell   *core.Spell
+		want    bool
+	}{
+		{"the swing bit on a counted swing", swingRow, counted, true},
+		{"the swing bit on another main-hand special", swingRow, special, false},
+		{"a caller that opts out", optedOut, counted, false},
+		{"the swing bit narrowed to main-hand specials", specialsOnly, counted, true},
+		{"a hand-typed white-hit listener", handTyped, counted, false},
+	} {
+		if got := hears(row.trigger, row.spell); got != row.want {
+			t.Errorf("%s: heard %v, want %v", row.name, got, row.want)
+		}
+	}
+	if ProcTrigger(testCharacter(), Find(2100), count, WeaponProc()).HearsCountedSwings {
+		t.Error("a weapon proc's shape keeps the counted swing flag, want the weapon's rules alone")
+	}
+	if core.DecodeProcTypeMask([2]uint32{0: dbcenums.PROC_FLAG_DEAL_MELEE_ABILITY}, 0).HearsCountedSwings {
+		t.Error("a row that hears melee abilities alone hears counted swings, want only the swing bit to")
 	}
 }
 
@@ -174,8 +257,7 @@ func TestProcTriggerChanceBySource(t *testing.T) {
 	}
 }
 
-// A row that states no rate is the shape whose real rate lives outside the spell data, so it has to
-// be given one rather than firing on every hit.
+// A spell that states no rate has to be given one rather than firing on every hit.
 func TestProcTriggerUnstatedRatePanics(t *testing.T) {
 	withRows(t, procRows())
 
@@ -196,7 +278,7 @@ func TestProcTriggerRateOptions(t *testing.T) {
 		t.Errorf("PPM() left a chance of %v behind, which would gate the manager", ppm.ProcChance)
 	}
 
-	// The options run after the fill, so they win over whatever the row stated.
+	// The options run after the fill, so they win over whatever the spell stated.
 	if got := ProcTrigger(character, Find(2000), noopHandler, Chance(0.25)).ProcChance; got != 0.25 {
 		t.Errorf("chance = %v, want the caller's 25%%", got)
 	}
@@ -222,9 +304,8 @@ func TestProcTriggerOverriddenProcsPerMinute(t *testing.T) {
 	})
 }
 
-// The manager measures the mask the trigger ends on. An option that blanks it - the weapon-proc
-// shape, where the weapon says which hits count - leaves nothing to measure, so the row's own rate
-// cannot stand in for one.
+// The manager measures the mask the trigger ends on. An option that blanks it leaves nothing to
+// measure.
 func TestProcTriggerRateFollowsTheOptionsMask(t *testing.T) {
 	withRows(t, procRows())
 
@@ -243,7 +324,7 @@ func TestProcTriggerRateFollowsTheOptionsMask(t *testing.T) {
 	}
 }
 
-// A weapon proc's mask comes from the weapon rather than from the row, so the caller supplies the
+// A weapon proc's mask comes from the weapon rather than from the spell, so the caller supplies the
 // manager and the rate check is satisfied by it.
 func TestProcTriggerMasklessRateFromTheCaller(t *testing.T) {
 	withRows(t, procRows())
@@ -258,6 +339,38 @@ func TestProcTriggerMasklessRateFromTheCaller(t *testing.T) {
 	}
 }
 
+// A death rolls the spell's plain chance, which a rated trigger does not keep, so a spell hearing hits and
+// killing blows keeps the kill only where it states a chance: a rate from the spell or the caller drops it.
+func TestRatedTriggerHearsNoDeath(t *testing.T) {
+	rows := procRows()
+	for i := range rows {
+		if rows[i].ID == 2100 || rows[i].ID == 2400 {
+			rows[i].ProcFlags[0] |= dbcenums.PROC_FLAG_KILL
+			rows[i].ProcFlags[1] |= dbcenums.PROC_FLAG_2_TARGET_DIES
+		}
+	}
+	withRows(t, rows)
+	character := testCharacter()
+	deaths := core.CallbackOnKill | core.CallbackOnTargetDies
+
+	for _, tc := range []struct {
+		name      string
+		trigger   core.ProcTrigger
+		hearsDies bool
+	}{
+		{"a stated chance", ProcTrigger(character, Find(2100), noopHandler), true},
+		{"a rate the row states", ProcTrigger(character, Find(2400), noopHandler), false},
+		{"a rate the caller states", ProcTrigger(character, Find(2100), noopHandler, PPM(2)), false},
+	} {
+		if !tc.trigger.Callback.Matches(core.CallbackOnSpellHitDealt) {
+			t.Errorf("%s: callback = %d, want the hit listener kept", tc.name, tc.trigger.Callback)
+		}
+		if got := tc.trigger.Callback&deaths == deaths; got != tc.hearsDies {
+			t.Errorf("%s: hears deaths %v, want %v", tc.name, got, tc.hearsDies)
+		}
+	}
+}
+
 // The trigger is still built for a row the decode reads past.
 func TestProcTriggerBuildsPastUnsupportedBitsAndHints(t *testing.T) {
 	withRows(t, procRows())
@@ -269,8 +382,7 @@ func TestProcTriggerBuildsPastUnsupportedBitsAndHints(t *testing.T) {
 }
 
 // A class mask is a filter inside one family, so a mask from another family names no spell the
-// character can cast. The row is Dreadnaught's 8pc 28845, whose proc effect sits in the warlock's
-// family 5 and is worn by every class.
+// character can cast. The spell is Dreadnaught's 8pc 28845.
 func TestProcTriggerDropsAClassMaskOfAnotherFamily(t *testing.T) {
 	withRows(t, procRows())
 
@@ -290,8 +402,8 @@ func TestProcTriggerDropsAClassMaskOfAnotherFamily(t *testing.T) {
 	}
 }
 
-// A family no class files its spells under names spells everyone can use - 13 is the potions - so
-// the mask stays whatever the wearer's class is.
+// A family no class files its spells under names spells everyone can use, so the mask stays
+// whatever the wearer's class is.
 func TestProcTriggerKeepsAMaskOutsideEveryClassFamily(t *testing.T) {
 	withRows(t, procRows())
 
@@ -331,9 +443,9 @@ func TestClassSpellFamilies(t *testing.T) {
 	}
 }
 
-// A trigger carries its row's own class flags, which is what a SPELLMOD_CHANCE_OF_SUCCESS names:
-// Improved Poisons 14113 raises the chance Instant Poison 8680 rolls by the points it states, and
-// Moonkin Form 24858 raises the chance of Omen of Clarity 16864 by its percent while the form is up.
+// A trigger carries its spell's own class flags, which is what a SPELLMOD_CHANCE_OF_SUCCESS names:
+// Improved Poisons 14113 raises the chance Instant Poison 8680 rolls, and Moonkin Form 24858 the
+// chance of Omen of Clarity 16864 while the form is up.
 func TestAProcChanceModReachesTheTriggerBuiltFromTheRowItNames(t *testing.T) {
 	withGeneratedStore(t)
 

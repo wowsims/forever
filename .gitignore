@@ -6,19 +6,29 @@ ui/**/*_auto_gen.ts
 !ui/features/settings/model/buffs_debuffs_auto_gen.ts
 !ui/features/settings/model/consumables_auto_gen.ts
 .dirstamp
+# What a simlnames run killed before it renames its output into place leaves behind.
+sim/siml/names-*.json
+sim/siml/gen/repinned-*.txt
 
 # IDE folders
 .idea
 .history
+# The SIML extension's panel page, which make vscode-apl builds.
+/.vscode/extensions/wowsims-apl/out/webview.*
 
 # binaries
 dist
+/bin/wowsimcli*
 binary_dist
 storybook-static
 *storybook.log
 sim/web/__debug_bin
 /wowsimcli*
 /wowsimforever*
+/wasm
+# What goreleaser builds, and the Windows icon its before hook copies into sim/web.
+/.goreleaser-dist/
+/sim/web/icon_windows_amd64.syso
 
 # temporary files
 *.results.tmp
@@ -57,6 +67,8 @@ tools/db2tool/DBDCache
 tools/db2tool/dbfilesclient/
 tools/db2tool/caches/
 tools/db2tool/cdncache/
+# Icons `make icons` decodes from the game files; deploy and the previews make their own.
+assets/icons/
 
 # Client-extracted databases and caches. Output of `make db` from a local WoW
 # install, tens of MB each, and rebuildable - the same reason wowsims.db is here.
@@ -68,3 +80,13 @@ __pycache__/
 sim/common/forever/registered_effects.txt
 tools/database/unsupported_procs.txt
 tools/database/unsupported_consumables.txt
+
+# Specs and plans agents write while working; they stay local to each checkout.
+docs/superpowers/
+
+# Where `npm run skills:install` puts the skills for the agents on this machine; the sources are
+# .github/skills/ and skills-lock.json.
+.agents/
+.*/skills/
+!.github/skills/
+.vitest/

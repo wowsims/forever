@@ -7,17 +7,18 @@
 // community listfile are fetched/cached over plain HTTPS. The game files'
 // DBCache.bin hotfixes for the extracted build are applied to the decoded
 // rows; --dbcache <file> pins specific cache files instead of the default
-// scan and --no-hotfixes disables the overlay. Encrypted sections are
+// scan and --no-hotfixes disables the overlay. --carry-hotfixes also applies
+// the given caches of older builds (rules in README.md). Encrypted sections are
 // decrypted with every TACT key the game files ship, the server pushed into
 // DBCache.bin, or the community list carries (--keys <file>, default
 // tools/db2tool/TACTKeys.txt, refreshed from wowdev/TACTKeys).
 //
 // With --cdn, the same pipeline reads the product's current build straight
-// off Blizzard's CDN (--region picks the version service, default us) — no
+// off Blizzard's CDN (--region picks the version service, default us); no
 // install required, and hotfixes come from --dbcache or tools/db2tool/caches.
 //
 // With --build (and optionally --db2dir/--dbddir), the offline mode decodes
-// pre-extracted .db2 files instead — no install required and no hotfixes
+// pre-extracted .db2 files instead; no install required and no hotfixes
 // unless --dbcache is given.
 package main
 
@@ -44,22 +45,23 @@ func main() {
 }
 
 type options struct {
-	settingsFile string
-	databaseFile string
-	baseDir      string   // overrides the settings' BaseDir when set
-	db2Dir       string   // offline mode only
-	dbdDir       string   // offline mode override
-	buildNumber  uint32   // nonzero → offline mode
-	buildArg     string   // the --build value as given, recorded as the game version in offline mode
-	dbCaches     []string // explicit DBCache files, overriding the default scan
-	noHotfixes   bool     // skip hotfix application entirely
-	keyFile      string   // community TACT key list; empty → tools/db2tool/TACTKeys.txt
-	cdn          bool     // read the current build from Blizzard's CDN instead of BaseDir
-	region       string   // version service region for --cdn
+	settingsFile  string
+	databaseFile  string
+	baseDir       string   // overrides the settings' BaseDir when set
+	db2Dir        string   // offline mode only
+	dbdDir        string   // offline mode override
+	buildNumber   uint32   // nonzero → offline mode
+	buildArg      string   // the --build value as given, recorded as the game version in offline mode
+	dbCaches      []string // explicit DBCache files, overriding the default scan
+	noHotfixes    bool     // skip hotfix application entirely
+	carryHotfixes bool     // also apply caches of older builds, under the layout guard
+	keyFile       string   // community TACT key list; empty → tools/db2tool/TACTKeys.txt
+	cdn           bool     // read the current build from Blizzard's CDN instead of BaseDir
+	region        string   // version service region for --cdn
 }
 
-// parseArgs scans the args pairwise. --settings/-s and --output/-output/-o
-// are aliases, plus the offline-mode and hotfix flags.
+// Scans the args pairwise. --settings/-s and --output/-output/-o are aliases,
+// plus the offline-mode and hotfix flags.
 func parseArgs(args []string) (options, error) {
 	opts := options{
 		settingsFile: "appsettings.json",
@@ -93,6 +95,8 @@ func parseArgs(args []string) (options, error) {
 			}
 		case "--no-hotfixes":
 			opts.noHotfixes = true
+		case "--carry-hotfixes":
+			opts.carryHotfixes = true
 		case "--keys":
 			opts.keyFile, err = next()
 		case "--cdn":
@@ -102,9 +106,6 @@ func parseArgs(args []string) (options, error) {
 		case "--build":
 			var v string
 			if v, err = next(); err == nil {
-				// Accept either a bare build number (68571) or a full version
-				// string (5.5.4.68571), of which only the trailing component
-				// identifies the build.
 				n := v
 				if dot := strings.LastIndexByte(n, '.'); dot >= 0 {
 					n = n[dot+1:]
@@ -123,12 +124,16 @@ func parseArgs(args []string) (options, error) {
 			return opts, err
 		}
 	}
+	// The default scan finds every game's DBCache.bin under the install (retail, Classic, Era), and
+	// carried, any of them would overlay Forever's tables; carrying takes only the caches named.
+	if opts.carryHotfixes && len(opts.dbCaches) == 0 {
+		return opts, fmt.Errorf("--carry-hotfixes needs --dbcache <file>: it carries only the caches named")
+	}
 	return opts, nil
 }
 
-// resolvePath resolves a possibly-relative settings path against the tool
-// home directory tools/db2tool — relative settings values like
-// "../../assets/db_inputs/basestats" are anchored there.
+// Resolves a possibly-relative settings path against the tool home directory
+// tools/db2tool.
 func resolvePath(toolHome, value string) string {
 	if filepath.IsAbs(value) {
 		return value
@@ -158,8 +163,7 @@ func run(args []string) error {
 	}
 
 	// The tool home is resolved from the working directory, which must be the
-	// repo root — the same invariant gen_db already has (its ./tools/... and
-	// ./assets literals). Fail loud otherwise.
+	// repo root.
 	toolHome, err := filepath.Abs(filepath.Join("tools", "db2tool"))
 	if err != nil {
 		return err
@@ -262,12 +266,11 @@ func run(args []string) error {
 	}
 
 	// Hotfixes: overlay the game files' DBCache.bin records on every decoded
-	// table. Only a cache for this exact build applies; having none is not an
-	// error. --dbcache pins specific cache files (deterministic runs); with no
-	// override, local-CASC mode scans tools/db2tool/caches plus
-	// <BaseDir>/**/DBCache.bin, CDN mode only tools/db2tool/caches, and the
-	// offline --build mode stays hotfix-free.
-	var hotfixReader *wdc.HotfixReader
+	// table. By default only a cache for this exact build applies; having none
+	// is not an error. --carry-hotfixes adds older builds' caches, in
+	// OrderHotfixReaders' order.
+	var carried []*wdc.HotfixReader
+	var own *wdc.HotfixReader
 	if !opts.noHotfixes {
 		var readers map[uint32]*wdc.HotfixReader
 		if len(opts.dbCaches) > 0 {
@@ -283,28 +286,30 @@ func run(args []string) error {
 				return err
 			}
 		}
-		hotfixReader = readers[buildNumber]
+		var newer []uint32
+		carried, own, newer = wdc.OrderHotfixReaders(readers, buildNumber, opts.carryHotfixes)
+		for _, b := range newer {
+			fmt.Fprintf(os.Stderr, "db2tool: warning: not carrying hotfixes from build %d: newer than build %d\n", b, buildNumber)
+		}
+		for _, r := range carried {
+			fmt.Printf("Carrying hotfixes from build %d onto build %d\n", r.BuildID, buildNumber)
+		}
 		// A hotfix-free run is easy to miss in the output, and it also means
 		// no server-pushed TACT keys were picked up, so say so.
+		noReaders := len(carried) == 0 && own == nil
 		switch {
-		case hotfixReader == nil && len(opts.dbCaches) > 0:
+		case noReaders && len(opts.dbCaches) > 0:
 			fmt.Fprintf(os.Stderr, "db2tool: warning: none of the given --dbcache files hold hotfixes for build %d; continuing without the overlay\n", buildNumber)
-		case hotfixReader == nil && opts.cdn:
+		case noReaders && opts.cdn:
 			fmt.Fprintf(os.Stderr, "db2tool: warning: no DBCache.bin for build %d found under %s; continuing without the overlay\n", buildNumber, filepath.Join(toolHome, "caches"))
-		case hotfixReader == nil && opts.buildNumber == 0:
+		case noReaders && opts.buildNumber == 0:
 			fmt.Fprintf(os.Stderr, "db2tool: warning: no DBCache.bin for build %d found under %s or %s; continuing without the overlay\n", buildNumber, settings.Settings.BaseDir, filepath.Join(toolHome, "caches"))
 		}
 	}
-	var hotfixPush int32
-	if hotfixReader != nil {
-		hotfixPush = hotfixReader.HighestPush()
-		fmt.Printf("Hotfixes: build %d up to push %d\n", buildNumber, hotfixPush)
-	} else {
-		fmt.Printf("Hotfixes: none applied for build %d\n", buildNumber)
-	}
+	carriedApplied := make(map[*wdc.HotfixReader]bool)
 
-	// decodeTable opens a table, decodes it against its definition for this
-	// build and overlays the hotfixes.
+	// Opens a table, decodes it against its definition for this build and
+	// overlays the hotfixes.
 	decodeTable := func(tableName string) (*wdc.Table, sqlite.TableDef, *wdc.Decoded, error) {
 		var td sqlite.TableDef
 		table, err := openTable(tableName)
@@ -327,8 +332,21 @@ func run(args []string) error {
 		if err != nil {
 			return nil, td, nil, fmt.Errorf("table %s: %w", tableName, err)
 		}
-		if hotfixReader != nil {
-			if err := hotfixReader.ApplyHotfixes(table, def, version, buildNumber, decoded); err != nil {
+		for _, r := range carried {
+			applied, layoutSkipped, err := r.ApplyHotfixes(table, def, version, buildNumber, decoded)
+			if err != nil {
+				return nil, td, nil, fmt.Errorf("table %s: applying hotfixes: %w", tableName, err)
+			}
+			if layoutSkipped {
+				fmt.Fprintf(os.Stderr, "db2tool: warning: table %s: build %d does not share build %d's layout; not carrying its hotfixes into this table\n",
+					tableName, r.BuildID, buildNumber)
+			}
+			if applied {
+				carriedApplied[r] = true
+			}
+		}
+		if own != nil {
+			if _, _, err := own.ApplyHotfixes(table, def, version, buildNumber, decoded); err != nil {
 				return nil, td, nil, fmt.Errorf("table %s: applying hotfixes: %w", tableName, err)
 			}
 		}
@@ -378,6 +396,29 @@ func run(args []string) error {
 		tableDefs = append(tableDefs, td)
 	}
 
+	// The push counts this build's own reader and each carried reader that
+	// applied to at least one table. The workflows read the Hotfixes line.
+	var hotfixPush int32
+	applied := own != nil
+	if own != nil {
+		hotfixPush = own.HighestPush()
+	}
+	var carriedFrom strings.Builder
+	for _, r := range carried {
+		if !carriedApplied[r] {
+			fmt.Fprintf(os.Stderr, "db2tool: warning: the cache for build %d applied to no table\n", r.BuildID)
+			continue
+		}
+		hotfixPush = max(hotfixPush, r.HighestPush())
+		fmt.Fprintf(&carriedFrom, ", carried from build %d", r.BuildID)
+		applied = true
+	}
+	if applied {
+		fmt.Printf("Hotfixes: build %d up to push %d%s\n", buildNumber, hotfixPush, carriedFrom.String())
+	} else {
+		fmt.Printf("Hotfixes: none applied for build %d\n", buildNumber)
+	}
+
 	db, err := sqlite.Open(opts.databaseFile)
 	if err != nil {
 		return err
@@ -401,7 +442,7 @@ func run(args []string) error {
 	return nil
 }
 
-// loadClientKeys decodes TactKeyLookup (key id → 64-bit name) and TactKey
+// Decodes TactKeyLookup (key id → 64-bit name) and TactKey
 // (key id → key) and adds every pair to keys. Both tables take the hotfix
 // overlay, which is how a key the server pushes into DBCache.bin arrives.
 func loadClientKeys(keys *tact.KeyStore, decodeTable func(string) (*wdc.Table, sqlite.TableDef, *wdc.Decoded, error)) (int, error) {
@@ -447,8 +488,8 @@ func columnIndex(td sqlite.TableDef, name string) int {
 	panic(fmt.Sprintf("table %s has no column %s", td.Name, name))
 }
 
-// byteArray flattens a decoded u8 array column, which the decoder hands back
-// as []int64 (or []uint64 for 64-bit unsigned elements).
+// Flattens a decoded u8 array column, which the decoder hands back as []int64
+// (or []uint64 for 64-bit unsigned elements).
 func byteArray(v any) []byte {
 	switch a := v.(type) {
 	case []int64:
@@ -467,9 +508,8 @@ func byteArray(v any) []byte {
 	return nil
 }
 
-// reportLockedSections names every key a table's encrypted sections still
-// need, so a run says what it could not read instead of silently dropping
-// rows.
+// Names every key a table's encrypted sections still need, so a run says what
+// it could not read instead of silently dropping rows.
 func reportLockedSections(tableName string, t *wdc.Table, keys *tact.KeyStore) {
 	locked := make(map[uint64]int32)
 	for _, s := range t.Sections {

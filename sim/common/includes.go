@@ -10,9 +10,11 @@ import (
 func RegisterAllEffects() {
 	forever.RegisterAllOnUseCds()
 	forever.RegisterAllProcs()
+	forever.RegisterAllSetBonuses()
 	forever.RegisterAllEnchants()
 	forever.RegisterAllExplosives()
 	forever.RegisterPotionsAndConjured()
 	forever.RegisterAllTemporaryEnchantConsumables()
 	forever.RegisterAllStatConsumables()
+	forever.RegisterAllItemGuardians()
 }

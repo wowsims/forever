@@ -128,15 +128,15 @@ describe('importArmoryCharacter', () => {
 
 	it('equips known items in slot order, without the tabard', async () => {
 		const parsed = await imported();
-		expect(parsed.equipmentSpec.items.map(item => item.id)).toEqual([1, 8, 12, 13]);
-		expect(parsed.equipmentSpec.items[0].enchant).toBe(2588);
+		expect(parsed.equipmentSpec!.items.map(item => item.id)).toEqual([1, 8, 12, 13]);
+		expect(parsed.equipmentSpec!.items[0].enchant).toBe(2588);
 		expect(parsed.missingItems).toEqual([404]);
 	});
 
 	// 2588 exists for the head, so the legs' copy is one the gear lookup would drop without a word.
 	it('reports an enchant the item cannot take, and leaves it off', async () => {
 		const parsed = await imported();
-		expect(parsed.equipmentSpec.items[1].enchant).toBe(0);
+		expect(parsed.equipmentSpec!.items[1].enchant).toBe(0);
 		expect(parsed.missingEnchants).toEqual([2588]);
 	});
 
@@ -148,14 +148,14 @@ describe('importArmoryCharacter', () => {
 				{ slot: 'OFF_HAND', id: 20 },
 			],
 		});
-		expect(parsed.equipmentSpec.items).toEqual([]);
+		expect(parsed.equipmentSpec!.items).toEqual([]);
 		expect(parsed.missingItems).toEqual([405, 20]);
 	});
 
 	it('places talents by spell id or definition id, with the rank clamped to the talent', async () => {
 		const parsed = await imported();
 		expect(parsed.talentsStr).toBe(`${wandSpecialization.maxPoints}3-1`);
-		expect(parsed.talentsForTheseTrees).toBe(true);
+		expect(parsed.talentsMatchTrees).toBe(true);
 		expect(parsed.missingTalents).toEqual(['spell 424242', 'talent 7']);
 	});
 
@@ -167,7 +167,7 @@ describe('importArmoryCharacter', () => {
 
 	it('leaves the saved talents alone when the Armory gave none', async () => {
 		const parsed = await imported({ talents: [] });
-		expect(parsed.talentsForTheseTrees).toBe(false);
+		expect(parsed.talentsMatchTrees).toBe(false);
 	});
 
 	it('keeps the professions the sim knows', async () => {

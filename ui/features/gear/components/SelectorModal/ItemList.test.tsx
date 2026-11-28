@@ -1,10 +1,11 @@
-import { Class, ItemQuality, ItemSlot, ItemType, ScalingItemProperties, Stat } from '@generated/proto/common';
+import { Class, EnchantType, Faction, HandType, ItemQuality, ItemSlot, ItemType, Race, ScalingItemProperties, Stat } from '@generated/proto/common';
 import { ItemEffect } from '@generated/proto/spell';
-import { DatabaseFilters, UIEnchant as Enchant, UIItem as Item } from '@generated/proto/ui';
+import { ContentPhase, DatabaseFilters, UIEnchant as Enchant, UIItem as Item } from '@generated/proto/ui';
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import type { EquippedItem } from '@sim/proto/equipped_item';
+import { Sim } from '@sim/sim';
 import type { IndividualSimHost } from '@sim/sim_host';
-import { createSimStore, patchSlice, type SimStore } from '@sim/state/sim_store';
+import { createSimStore, patchKeyed, patchSlice, PLAYER_FIELDS, seedKeyed, type SimStore, zeroVersions } from '@sim/state/sim_store';
 import { storeSource as store } from '@testing/gear';
 import { fakeHost } from '@testing/sim/fake_host';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
@@ -33,9 +34,10 @@ vi.mock('@ui-kit/VirtualList', () => ({
 }));
 
 vi.mock('./ItemListRow', () => ({
-	ItemListRow: ({ itemData, active, ep, favourited, onToggleFavourite }: any) => (
+	ItemListRow: ({ itemData, active, ep, favourited, faction, onToggleFavourite }: any) => (
 		<span
 			data-row={itemData.name}
+			data-faction={faction}
 			data-active={active ? '' : undefined}
 			data-ep={ep?.ep}
 			data-equipped-ep={String(ep?.equippedEP)}
@@ -121,10 +123,11 @@ describe('ItemList', () => {
 		slot = ItemSlot.ItemSlotHead,
 		equipped = null as EquippedItem | null,
 		over = {} as Partial<SelectorTab>,
+		itemSlots = undefined as readonly ItemSlot[] | undefined,
 	} = {}) =>
 		render(
 			<SimHostProvider host={host}>
-				<ItemList tab={tab(label, over)} slot={slot} equippedItem={equipped} />
+				<ItemList tab={tab(label, over)} slot={slot} itemSlots={itemSlots} equippedItem={equipped} />
 			</SimHostProvider>,
 		);
 
@@ -145,19 +148,41 @@ describe('ItemList', () => {
 			player: {
 				sim: {
 					store: realStore,
-					db: { getNpc: () => undefined },
+					db: { getNpc: () => undefined, getItemFirstSeen: () => undefined },
 					getFilters: () => DatabaseFilters.clone(filters),
 					setFilters,
 					getPhase: () => 5,
 					getShowEPValues: () => showEPValues,
 				},
-				getEquippedItem: () => null,
 				getPlayerClass: () => ({ weaponTypes: [{ weaponType: 1 }] }),
 				getClass: () => Class.ClassWarrior,
 				filterItemData: (idxs: number[]) => idxs,
 				filterEnchantData: (idxs: number[]) => idxs,
+				getFaction: () => (realStore.getState().players[0]?.race == Race.RaceOrc ? Faction.Horde : Faction.Alliance),
 			},
 		});
+	});
+
+	it('keeps a row of a list over several slots when it passes the filters in a slot it fits', () => {
+		const weapon = (id: number, name: string, handType: HandType) => ({
+			...row(id, name, 500),
+			item: Item.create({ id, name, type: ItemType.ItemTypeWeapon, handType, scalingOptions: { 0: ScalingItemProperties.create({ ilvl: 500 }) } }),
+		});
+		(host.player as any).filterItemData = (idxs: number[], _itemAt: unknown, slot: ItemSlot) => (slot === ItemSlot.ItemSlotMainHand ? [] : idxs);
+
+		const { container } = setup({
+			slot: ItemSlot.ItemSlotMainHand,
+			itemSlots: [ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand],
+			over: {
+				itemData: [
+					weapon(1, 'Right Claw', HandType.HandTypeMainHand),
+					weapon(2, 'Left Claw', HandType.HandTypeOffHand),
+					weapon(3, 'Dagger', HandType.HandTypeOneHand),
+				],
+			},
+		});
+
+		expect(names(container)?.sort()).toEqual(['Dagger', 'Left Claw']);
 	});
 
 	it('offers the filters button and its dialog only on the items tab', () => {
@@ -169,6 +194,18 @@ describe('ItemList', () => {
 		const enchants = setup({ label: SelectorModalTabs.Enchants });
 		expect(enchants.container.querySelector('[data-testid="selector-modal-filters-button"]')).toBeNull();
 		expect(enchants.container.querySelector('[data-filters-menu]')).toBeNull();
+	});
+
+	it('shows the count of filters off their default on the filters button, and none while all stand on it', () => {
+		const button = (container: HTMLElement) => container.querySelector('[data-testid="selector-modal-filters-button"]')!.textContent;
+		const defaults = { sources: Sim.ALL_SOURCES.slice(), raids: Sim.ALL_RAIDS.slice() };
+		filters = DatabaseFilters.create(defaults);
+		const plain = setup();
+		expect(button(plain.container)).toBe('gear_tab.gear_picker.filters_button');
+		plain.unmount();
+
+		filters = DatabaseFilters.create({ ...defaults, raids: defaults.raids.slice(2), newlyDiscoveredOnly: true });
+		expect(button(setup().container)).toBe('gear_tab.gear_picker.filters_button_active');
 	});
 
 	it('opens the filters dialog from the filters button', () => {
@@ -185,43 +222,77 @@ describe('ItemList', () => {
 	it('withholds the EP option and the EP column from a trinket slot, which it computes no EP for', () => {
 		const { container, unmount } = setup({ slot: ItemSlot.ItemSlotTrinket1 });
 		expect(container.querySelector('[data-testid="selector-modal-show-ep-values"]')).toBeNull();
-		expect(container.querySelector('#show-ep-values-selector')).toBeNull();
+		expect(container.querySelector('#show-ep-values-selector-items')).toBeNull();
 		unmount();
 
 		const head = setup();
 		expect(head.container.querySelector('[data-testid="selector-modal-show-ep-values"]')).not.toBeNull();
-		expect(head.container.querySelector('#show-ep-values-selector')).not.toBeNull();
+		expect(head.container.querySelector('#show-ep-values-selector-items')).not.toBeNull();
 		expect(head.container.querySelector('[data-testid="ep-label"]')).not.toBeNull();
 	});
 
-	it('lists enchants by lvl, highest first with ties in the order given, and offers no EP on the enchants tab', () => {
+	it('lists enchants by EP, highest first, with the EP column and toggle, and sorts by level from its header', () => {
 		const enchants = [
-			Enchant.create({ effectId: 1, name: 'Low', lvl: 20 }),
-			Enchant.create({ effectId: 2, name: 'HighFirst', lvl: 60 }),
-			Enchant.create({ effectId: 3, name: 'Mid', lvl: 40 }),
-			Enchant.create({ effectId: 4, name: 'HighSecond', lvl: 60 }),
+			Enchant.create({ effectId: 1, name: 'Low', lvl: 60 }),
+			Enchant.create({ effectId: 2, name: 'High', lvl: 20 }),
+			Enchant.create({ effectId: 3, name: 'TieFirst', lvl: 40 }),
+			Enchant.create({ effectId: 4, name: 'TieSecond', lvl: 40 }),
 		];
-		const computeEP = vi.fn((candidate: any) => (candidate.effectId === 1 ? 100 : 0));
+		const eps: Record<number, number> = { 1: 5, 2: 90, 3: 30, 4: 30 };
 		const { container } = setup({
 			label: SelectorModalTabs.Enchants,
 			slot: ItemSlot.ItemSlotMainHand,
-			over: { itemData: enchants.map(enchantRow), computeEP },
+			over: { itemData: enchants.map(enchantRow), computeEP: (candidate: any) => eps[candidate.effectId] },
 		});
-		expect(names(container)).toEqual(['HighFirst', 'HighSecond', 'Mid', 'Low']);
-		expect(computeEP).not.toHaveBeenCalled();
-		expect(container.querySelector('[data-testid="ep-label"]')).toBeNull();
-		expect(container.querySelector('[data-testid="selector-modal-show-ep-values"]')).toBeNull();
+		expect(names(container)).toEqual(['High', 'TieFirst', 'TieSecond', 'Low']);
+		expect(container.querySelector('[data-testid="ep-label"]')).not.toBeNull();
+		expect(Array.from(container.querySelectorAll<HTMLElement>('[data-row]')).map(node => node.dataset.ep)).toEqual(['90', '30', '30', '5']);
+		expect(container.querySelector('[data-testid="selector-modal-show-ep-values"]')).not.toBeNull();
 		expect(container.querySelector('[data-testid="selector-modal-show-all-enchants"]')).not.toBeNull();
 
 		act(() => container.querySelector<HTMLElement>('[data-testid="ilvl-label"] button')!.click());
-		expect(names(container)).toEqual(['Low', 'Mid', 'HighFirst', 'HighSecond']);
+		expect(names(container)).toEqual(['Low', 'TieFirst', 'TieSecond', 'High']);
+	});
+
+	it('gives the toggles of the items and enchants panes ids of their own, each label pointing into its pane', () => {
+		const items = setup({ slot: ItemSlot.ItemSlotMainHand });
+		const enchants = setup({ label: SelectorModalTabs.Enchants, slot: ItemSlot.ItemSlotMainHand });
+		const ids = Array.from(document.querySelectorAll('[id]')).map(node => node.id);
+		expect(new Set(ids).size).toBe(ids.length);
+
+		for (const [pane, { container }] of [
+			['items', items],
+			['enchants', enchants],
+		] as const) {
+			const toggle = container.querySelector('[data-testid="selector-modal-show-ep-values"]')!;
+			expect(toggle.querySelector('input')!.id).toBe(`show-ep-values-selector-${pane}`);
+			expect(toggle.querySelector('label')!.getAttribute('for')).toBe(`show-ep-values-selector-${pane}`);
+		}
+	});
+
+	it('shows an EP difference only between two rows whose EP is their whole worth', () => {
+		const first = Enchant.create({ effectId: 1, name: 'Static', lvl: 60 });
+		const second = Enchant.create({ effectId: 2, name: 'Proc', lvl: 60 });
+		const comparable = (candidate: any) => candidate.effectId === 1;
+		const equippedEps = (equipped: Enchant) =>
+			Array.from(
+				setup({
+					label: SelectorModalTabs.Enchants,
+					slot: ItemSlot.ItemSlotMainHand,
+					equipped: { enchant: equipped } as unknown as EquippedItem,
+					over: { itemData: [first, second].map(enchantRow), computeEP: () => 10, equippedToItem: (e: any) => e?.enchant, epComparable: comparable },
+				}).container.querySelectorAll<HTMLElement>('[data-row]'),
+			).map(node => node.dataset.equippedEp);
+
+		expect(equippedEps(first)).toEqual(['10', 'null']);
+		expect(equippedEps(second)).toEqual(['null', 'null']);
 	});
 
 	it('offers the weapon options in a main hand and, for a warrior, an off hand — never in another slot', () => {
 		const shown = (slot: ItemSlot, label = SelectorModalTabs.Items) => {
 			const { container, unmount } = setup({ slot, label });
 			const box = !!container.querySelector('[data-testid="selector-modal-show-1h-weapons"]');
-			expect(!!container.querySelector('#show-1h-weapons-selector')).toBe(box);
+			expect(!!container.querySelector('#show-1h-weapons-selector-items')).toBe(box);
 			unmount();
 			return box;
 		};
@@ -274,6 +345,32 @@ describe('ItemList', () => {
 		expect(names(container)).toEqual(['Alpha']);
 	});
 
+	it('lists the rows again when the race changes, since the faction filter follows the race', () => {
+		const STORE_KEY = 0;
+		seedKeyed(realStore, 'players', STORE_KEY, { race: Race.RaceOrc, v: zeroVersions(PLAYER_FIELDS) } as never);
+		Object.assign(host.player, {
+			storeKey: STORE_KEY,
+			filterItemData: (idxs: number[]) => (realStore.getState().players[STORE_KEY].race == Race.RaceOrc ? idxs.slice(1) : idxs),
+		});
+		const { container } = setup();
+		expect(names(container)).toEqual(['Beta', 'Gamma']);
+
+		act(() => patchKeyed(realStore, 'players', STORE_KEY, { race: Race.RaceHuman }, ['race']));
+		expect(names(container)).toEqual(['Beta', 'Gamma', 'Alpha']);
+	});
+
+	it("hands every row the character's faction, and follows a race change", () => {
+		const STORE_KEY = 0;
+		seedKeyed(realStore, 'players', STORE_KEY, { race: Race.RaceOrc, v: zeroVersions(PLAYER_FIELDS) } as never);
+		Object.assign(host.player, { storeKey: STORE_KEY });
+		const { container } = setup();
+		const factions = () => Array.from(container.querySelectorAll('[data-row]')).map(node => (node as HTMLElement).dataset.faction);
+		expect(factions()).toEqual([String(Faction.Horde), String(Faction.Horde), String(Faction.Horde)]);
+
+		act(() => patchKeyed(realStore, 'players', STORE_KEY, { race: Race.RaceHuman }, ['race']));
+		expect(factions()).toEqual([String(Faction.Alliance), String(Faction.Alliance), String(Faction.Alliance)]);
+	});
+
 	it('marks the equipped row active and hands the row its EP against the equipped one', () => {
 		const equipped = { item: item(2, 'Beta', 520) } as unknown as EquippedItem;
 		const { container } = setup({ equipped });
@@ -303,6 +400,27 @@ describe('ItemList', () => {
 		expect(container.querySelector('[data-testid="selector-modal-list"]')!.hasAttribute('data-hide-ep')).toBe(true);
 	});
 
+	it('lists the enchants that fit the item the open gear set holds, not the one the main gear holds', () => {
+		const weapon = (effectId: number, name: string, enchantType: EnchantType) =>
+			Enchant.create({ effectId, name, type: ItemType.ItemTypeWeapon, enchantType });
+		const twoHand = weapon(1, 'Two-Hand', EnchantType.EnchantTypeTwoHand);
+		const anyWeapon = weapon(2, 'Any Weapon', EnchantType.EnchantTypeNormal);
+		const held = (handType: HandType) => ({ item: Item.create({ type: ItemType.ItemTypeWeapon, handType }), enchant: null }) as unknown as EquippedItem;
+		Object.assign(host.player, {
+			getEquippedItem: () => held(HandType.HandTypeMainHand),
+			filterEnchantData: Player.prototype.filterEnchantData,
+			isEnchantRelevant: () => true,
+		});
+
+		const { container } = setup({
+			label: SelectorModalTabs.Enchants,
+			slot: ItemSlot.ItemSlotMainHand,
+			equipped: held(HandType.HandTypeTwoHand),
+			over: { itemData: [twoHand, anyWeapon].map(enchantRow) },
+		});
+		expect(names(container).sort()).toEqual(['Any Weapon', 'Two-Hand']);
+	});
+
 	it('lists the enchants worth something to the spec, the procs and the equipped one, and every enchant once Show All is ticked', () => {
 		const head = (effectId: number, name: string, over: Partial<Enchant> = {}) => Enchant.create({ effectId, name, type: ItemType.ItemTypeHead, ...over });
 		const granting = (stat: Stat) => ({ stats: new Stats().withStat(stat, 3).asProtoArray() });
@@ -311,15 +429,18 @@ describe('ItemList', () => {
 		const proc = head(3, 'Proc', { enchantEffects: [ItemEffect.create()] });
 		const equipped = head(4, 'Equipped', granting(Stat.StatIntellect));
 		Object.assign(host.player, {
-			getEquippedItem: () => ({ item: Item.create({ type: ItemType.ItemTypeHead }), enchant: equipped }),
 			filterEnchantData: Player.prototype.filterEnchantData,
 			isEnchantRelevant: (enchant: Enchant) => isEnchantRelevantFor(enchant, { epStats: [Stat.StatStrength], epPseudoStats: [], displayStats: [] }),
 		});
 
-		const { container } = setup({ label: SelectorModalTabs.Enchants, over: { itemData: [relevant, worthless, proc, equipped].map(enchantRow) } });
+		const { container } = setup({
+			label: SelectorModalTabs.Enchants,
+			equipped: { item: Item.create({ type: ItemType.ItemTypeHead }), enchant: equipped } as unknown as EquippedItem,
+			over: { itemData: [relevant, worthless, proc, equipped].map(enchantRow) },
+		});
 		expect(names(container).sort()).toEqual(['Equipped', 'Proc', 'Relevant']);
 
-		act(() => container.querySelector<HTMLElement>('#show-all-enchants-selector')!.click());
+		act(() => container.querySelector<HTMLElement>('#show-all-enchants-selector-enchants')!.click());
 		expect(setFilters.mock.calls[0][0].showAllEnchants).toBe(true);
 		act(() => store.notify());
 		expect(names(container).sort()).toEqual(['Equipped', 'Proc', 'Relevant', 'Worthless']);
@@ -384,13 +505,13 @@ describe('ItemListToolbarView', () => {
 	});
 
 	it('shows the phase and writes a pick back', async () => {
-		const { props } = renderView({ phase: 3 });
+		const { props } = renderView({ phase: ContentPhase.ContentPhaseUnknown });
 		await userEvent.click(within(screen.getByTestId('selector-modal-phase-selector')).getByRole('combobox'));
 		const options = screen.getAllByRole('option');
-		expect(options.map(option => option.getAttribute('aria-selected'))).toEqual(['false', 'false', 'true', 'false', 'false']);
+		expect(options.map(option => option.getAttribute('aria-selected'))).toEqual(['false', 'true']);
 
-		await userEvent.click(options[4]);
-		expect(props.onPhaseChange).toHaveBeenCalledWith(5);
+		await userEvent.click(options[0]);
+		expect(props.onPhaseChange).toHaveBeenCalledWith(ContentPhase.ContentPhase1);
 	});
 
 	it('renders one checkbox per toggle, in order, under its own id and test id', () => {

@@ -4,14 +4,23 @@ import (
 	"time"
 
 	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/buffs"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
 // Only one seal is up at a time.
 const SealCategory = "PaladinSeal"
 
-// One rank of one seal: the castable spell's row, the aura the cast puts up, the judgement it
-// unleashes, and the per-hit effect Twist of Light's Echo can replay.
+// A white swing, with a Windfury Totem hit as one more swing: what Seal of Command, Seal of Fury
+// and Seal of Righteousness fire off (EV-0002), and what refreshes the judgement debuffs (EV-0117).
+// Seal of Light and Seal of Wisdom hear melee abilities through their spells, the Windfury Totem hit among them.
+const swingMask = core.ProcMaskMeleeWhiteHit | core.ProcMaskMeleeMHSpecial
+
+func hearsSwing(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
+	return spell.ProcMask.Matches(core.ProcMaskMeleeWhiteHit) || buffs.IsWindfuryTotemStrike(spell)
+}
+
+// One rank of one seal.
 type sealConfig struct {
 	rank      *spelldata.Spell
 	classMask int64
@@ -19,31 +28,40 @@ type sealConfig struct {
 	aura      *core.Aura
 	judgement *core.Spell
 
-	// Twist of Light: the Echo this seal leaves when replaced (0 for the seals that leave none),
-	// and what the Echo does to the target of the next melee attack (nil where the seal's effect
-	// has no place in the sim).
+	// Unsealed Wrath: the Echo that stores this seal (0 for the seals none stores), and what one
+	// stored copy does to the target when it is used, with the seal's own chance (nil where the
+	// seal's effect has no place in the sim).
 	echoID int32
 	echo   func(sim *core.Simulation, target *core.Unit)
 }
 
-// Only one Twist of Light Echo is up at a time.
-const EchoCategory = "PaladinEcho"
-
-// The Echoes Twist of Light names, one per seal.
+// The Echoes Unsealed Wrath stores, one per seal.
 const (
 	echoOfCommandID       = 1311703
 	echoOfFuryID          = 1311701
 	echoOfRighteousnessID = 1311704
 	echoOfJusticeID       = 1311705
+	echoOfLightID         = 1328198
+	echoOfWisdomID        = 1328206
 )
 
-// One Echo: its aura on the paladin, and the seal rank whose effect it holds.
+// Unsealed Wrath: the copy of a seal's hit that a used Echo casts.
+func (paladin *Paladin) registerEchoHit(config core.SpellConfig, echoID int32) *core.Spell {
+	if !paladin.Talents.UnsealedWrath {
+		return nil
+	}
+	config.ActionID = config.ActionID.WithTag(echoID)
+	return paladin.RegisterSpell(config)
+}
+
+// One Echo: its spell id, its aura on the paladin, and the seal rank whose effect it holds.
 type sealEcho struct {
+	id   int32
 	aura *core.Aura
 	seal *sealConfig
 }
 
-// The seals' rows as the game files state them. Seal of Command is a talent and registers from
+// The seal spells as the game files state them. Seal of Command is a talent and registers from
 // registerTalentSpells.
 var (
 	SealOfRighteousnessRankMap = spellData.SealOfRighteousness
@@ -69,7 +87,7 @@ func (paladin *Paladin) makeSealExclusive(aura *core.Aura) *core.Aura {
 	return aura
 }
 
-// The castable seal spell: instant, on the GCD, priced as the row says.
+// The castable seal spell: instant, on the GCD, priced as the spell says.
 func (paladin *Paladin) registerSealSpell(cfg *sealConfig) *core.Spell {
 	config := spelldata.SpellConfig(&paladin.Unit, cfg.rank, spelldata.Flags(core.SpellFlagAPL))
 	config.ProcMask = core.ProcMaskEmpty
@@ -86,20 +104,6 @@ func (paladin *Paladin) registerSealSpell(cfg *sealConfig) *core.Spell {
 }
 
 func (paladin *Paladin) applySeal(sim *core.Simulation, cfg *sealConfig) {
-	previous := paladin.currentSeal
-	if previous != nil && previous != cfg && previous.echoID != cfg.echoID && previous.aura.IsActive() {
-		if echo := paladin.echoes[previous.echoID]; echo != nil {
-			echo.seal = previous
-			echo.aura.Activate(sim)
-		}
-	}
-
-	// A seal and its own Echo are never up together: putting the seal back up drops its Echo.
-	if echo := paladin.echoes[cfg.echoID]; echo != nil && echo.aura.IsActive() {
-		echo.seal = nil
-		echo.aura.Deactivate(sim)
-	}
-
 	paladin.currentSeal = cfg
 	// The seal category drops whatever seal was up; recasting the same seal refreshes it.
 	cfg.aura.Activate(sim)
@@ -130,16 +134,14 @@ func afterBatch(sim *core.Simulation, priority core.ActionPriority, onAction fun
 	}))
 }
 
-// The judgement debuffs Light, Wisdom and the Crusader put up: the paladin's melee strikes
-// refresh them, and Judgement has to find the aura for the target it judges.
+// The judgement debuffs Light, Wisdom, Justice and the Crusader put up.
 func (paladin *Paladin) newJudgementAuras(makeAura func(target *core.Unit) *core.Aura) core.AuraArray {
 	auras := paladin.NewEnemyAuraArray(makeAura)
 	paladin.JudgementAuras = append(paladin.JudgementAuras, auras)
 	return auras
 }
 
-// Refreshes every judgement debuff this paladin has on the target, which the game does on every
-// melee strike that lands.
+// Refreshes every judgement debuff this paladin has on the target.
 func (paladin *Paladin) refreshJudgements(sim *core.Simulation, target *core.Unit) {
 	for _, auras := range paladin.JudgementAuras {
 		if aura := auras.Get(target); aura.IsActive() {

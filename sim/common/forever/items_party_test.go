@@ -18,9 +18,13 @@ import (
 // The warrior stand-in of class class wearing one item, in a party with these party buffs.
 func partyItemWearer(t *testing.T, seed int64, class proto.Class, slot proto.ItemSlot, itemID int32, party *proto.PartyBuffs) (*core.Simulation, *core.Character) {
 	t.Helper()
+	return partyItemSim(seed, partyItemRaid(class, slot, itemID, party))
+}
+
+func partyItemSim(seed int64, raid *proto.Raid) (*core.Simulation, *core.Character) {
 	sim := core.NewSim(&proto.RaidSimRequest{
 		SimOptions: &proto.SimOptions{RandomSeed: seed},
-		Raid:       partyItemRaid(class, slot, itemID, party),
+		Raid:       raid,
 		Encounter:  &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 180},
 	}, simsignals.CreateSignals())
 	sim.Reset()
@@ -54,9 +58,7 @@ func partyItemRaid(class proto.Class, slot proto.ItemSlot, itemID int32, party *
 	return &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: party}}}
 }
 
-// Darkspear 12802's 1314143 grants 16939's crit, physical and spell, for 16939's duration, on the
-// chance of melee hits 1314143 states and with its time between procs. Over 300 wielders the first
-// proc takes one over the chance hits on average.
+// Darkspear 12802's 1314143 grants 16939's crit on the chance 1314143 states, with its time between procs.
 func TestDarkspearGrantsItsPartyCritOnItsChance(t *testing.T) {
 	trigger, crit := spelldata.MustFind(1314143), spelldata.MustFind(16939)
 	chance := trigger.StatedChance()
@@ -118,8 +120,7 @@ func TestDarkspearGrantsItsPartyCritOnItsChance(t *testing.T) {
 	hitsToProc(sim, character, buff)
 }
 
-// The party's Darkspear and the wielder's own bid in one category: with both up, the wielder has
-// 16939's crit once, not twice.
+// The party's Darkspear and the wielder's own bid in one category: the wielder has 16939's crit once.
 func TestDarkspearAndThePartysDarkspearDoNotStack(t *testing.T) {
 	sim, character := partyItemWearer(t, 1, proto.Class_ClassWarrior, proto.ItemSlot_ItemSlotMainHand, 12802, &proto.PartyBuffs{Darkspear: true})
 	own, party := character.GetAura("Darkspear (Player)"), character.GetAura("Darkspear (External)")
@@ -137,8 +138,7 @@ func TestDarkspearAndThePartysDarkspearDoNotStack(t *testing.T) {
 	}
 }
 
-// Admiral's Hat 10030 uses 12022 on the cooldown its on-use effect states: 12022's Stamina for
-// 12022's duration. Used beside the party's Admiral's Hat it adds nothing more.
+// Admiral's Hat 10030 uses 12022; used beside the party's Admiral's Hat it adds nothing more.
 func TestAdmiralsHatGrantsItsStaminaOnce(t *testing.T) {
 	const hat = 10030
 	buff := spelldata.MustFind(12022)
@@ -156,7 +156,7 @@ func TestAdmiralsHatGrantsItsStaminaOnce(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			sim, character := partyItemWearer(t, 1, proto.Class_ClassWarrior, proto.ItemSlot_ItemSlotHead, hat, tc.party)
 			before := character.GetStats()
-			useTrinket(t, sim, character, hat, core.CooldownTypeDPS, cooldown, category, categoryCooldown)
+			useTrinket(t, sim, character, hat, core.CooldownTypeSurvival, cooldown, category, categoryCooldown)
 			if got := gained(character, before, stats.Stamina); got != tc.want {
 				t.Errorf("the hat adds %v Stamina, want %v", got, tc.want)
 			}
@@ -170,6 +170,68 @@ func TestAdmiralsHatGrantsItsStaminaOnce(t *testing.T) {
 	_, buffed := partyItemWearer(t, 1, proto.Class_ClassWarrior, proto.ItemSlot_ItemSlotHead, 0, &proto.PartyBuffs{AdmiralsHat: true})
 	if got := buffed.GetStat(stats.Stamina) - bare.GetStat(stats.Stamina); got != stamina {
 		t.Errorf("the party's Admiral's Hat adds %v Stamina, want %v", got, stamina)
+	}
+}
+
+// Headmaster's Charge 13937 uses 18264; used beside the party's Headmaster's Charge it adds nothing more.
+func TestHeadmastersChargeGrantsItsIntellectOnce(t *testing.T) {
+	const staff = 13937
+	buff := spelldata.MustFind(18264)
+	intellect := buff.EffectN(1).Average()
+	cooldown, category, categoryCooldown := classItemOnUse(t, staff)
+
+	for _, tc := range []struct {
+		name  string
+		party *proto.PartyBuffs
+		want  float64
+	}{
+		{"alone", &proto.PartyBuffs{}, intellect},
+		{"beside the party's", &proto.PartyBuffs{HeadmastersCharge: true}, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sim, character := partyItemWearer(t, 1, proto.Class_ClassMage, proto.ItemSlot_ItemSlotMainHand, staff, tc.party)
+			before := character.GetStats()
+			useTrinket(t, sim, character, staff, core.CooldownTypeDPS, cooldown, category, categoryCooldown)
+			if got := gained(character, before, stats.Intellect); got != tc.want {
+				t.Errorf("the staff adds %v Intellect, want %v", got, tc.want)
+			}
+			if got := character.GetAura("Headmaster's Charge (Player)").Duration; got != buff.Duration() {
+				t.Errorf("the staff's buff lasts %v, want %v", got, buff.Duration())
+			}
+		})
+	}
+
+	_, bare := partyItemWearer(t, 1, proto.Class_ClassMage, proto.ItemSlot_ItemSlotMainHand, 0, &proto.PartyBuffs{})
+	_, buffed := partyItemWearer(t, 1, proto.Class_ClassMage, proto.ItemSlot_ItemSlotMainHand, 0, &proto.PartyBuffs{HeadmastersCharge: true})
+	if got := buffed.GetStat(stats.Intellect) - bare.GetStat(stats.Intellect); got != intellect {
+		t.Errorf("the party's Headmaster's Charge adds %v Intellect, want %v", got, intellect)
+	}
+}
+
+// The wearer's copy of 18264 falls off when an item swap takes Headmaster's Charge 13937 off.
+func TestHeadmastersChargeFallsOffWhenSwappedOut(t *testing.T) {
+	const staff = 13937
+	raid := partyItemRaid(proto.Class_ClassMage, proto.ItemSlot_ItemSlotMainHand, staff, &proto.PartyBuffs{})
+	player := raid.Parties[0].Players[0]
+	player.EnableItemSwap = true
+	// Night Watch Shortsword 935 is a one-hand weapon with no item effect.
+	player.ItemSwap = &proto.ItemSwap{Items: weaponSlots(935, 0)}
+	sim, character := partyItemSim(1, raid)
+
+	cooldown, category, categoryCooldown := classItemOnUse(t, staff)
+	before := character.GetStats()
+	useTrinket(t, sim, character, staff, core.CooldownTypeDPS, cooldown, category, categoryCooldown)
+	buff := character.GetAura("Headmaster's Charge (Player)")
+	if !buff.IsActive() {
+		t.Fatal("using the staff left its buff down")
+	}
+
+	character.ItemSwap.SwapItems(sim, proto.APLActionItemSwap_Swap1, false)
+	if buff.IsActive() {
+		t.Error("the staff's buff stays up after the staff is swapped out")
+	}
+	if got := gained(character, before, stats.Intellect); got != 0 {
+		t.Errorf("the swapped-out staff still adds %v Intellect, want none", got)
 	}
 }
 

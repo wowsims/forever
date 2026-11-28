@@ -159,7 +159,7 @@ const armoryToImport = (db: Database, character: ArmoryCharacter): IndividualImp
 		equipmentSpec,
 		talentsStr: serializeTalentsString(points),
 		// No talents at all is a profile the API did not serve, and would reset every talent of the saved settings.
-		talentsForTheseTrees: character.talents.length > 0,
+		talentsMatchTrees: character.talents.length > 0,
 		professions: character.professions.map(nameToProfession).filter(profession => profession != Profession.ProfessionUnknown),
 		level: character.level,
 		missingItems,

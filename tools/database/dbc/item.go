@@ -17,6 +17,7 @@ type Item struct {
 	OverallQuality        ItemQuality
 	DmgVariance           float64
 	ItemLevel             int
+	RequiredLevel         int
 	ItemClass             int
 	ItemSubClass          int
 	StatAlloc             []float64
@@ -36,7 +37,7 @@ type Item struct {
 	ItemSetName           string
 	ItemSetId             int
 	ClassMask             int
-	RaceMask              int
+	RaceMask              int64
 	QualityModifier       float64
 	DamageType            int // ItemSparse.DamageType, the weapon's school in the game files' order.
 	RandomSuffixOptions   []int32
@@ -46,6 +47,7 @@ type Item struct {
 	UpgradePath           []int
 	LimitCategory         int
 	Bonding               int
+	EquipWeaponSkills     []*proto.WeaponSkillValue // The weapon skills of the equip spells folded into the item (foldEquipWeaponSkills).
 }
 
 func (item *Item) ToUIItem() *proto.UIItem {
@@ -70,6 +72,7 @@ func (item *Item) ToScaledUIItem(itemLevel int) *proto.UIItem {
 		WeaponSpeed:         float64(item.ItemDelay) / 1000,
 		NameDescription:     item.NameDescription,
 		LimitCategory:       int32(item.LimitCategory),
+		ReqLvl:              int32(item.RequiredLevel),
 		QualityModifier:     item.GetWeaponQualityModifier(),
 	}
 
@@ -95,14 +98,18 @@ func (item *Item) ToScaledUIItem(itemLevel int) *proto.UIItem {
 		Stats:           item.GetStats(item.ItemLevel).ToProtoMap(),
 		RandPropPoints:  item.GetRandPropPoints(item.ItemLevel),
 		Ilvl:            int32(item.ItemLevel),
+		WeaponSkills:    item.GetWeaponSkills(item.ItemLevel),
+		MobTypeStats:    item.GetMobTypeStats(item.ItemLevel),
+		Hp5:             item.GetHP5(item.ItemLevel),
 	}
 	if item.ItemClass == ITEM_CLASS_WEAPON {
 		// Equipped damage is rounded; a form that swings at its own speed needs the table cell itself.
-		scalingProperties[0].UnroundedDps, _ = dbcInstance.WeaponDPS(item, item.ItemLevel)
+		dps, _ := dbcInstance.WeaponDPS(item, item.ItemLevel)
+		scalingProperties[0].UnroundedDps = float32(dps)
 		if item.hasReducedCasterDpsSuffix() {
 			dps, _ := dbcInstance.ReducedCasterWeaponDPS(item, item.ItemLevel)
 			low, high := item.WeaponDamage(dps)
-			scalingProperties[0].ReducedCasterWeaponDamage = &proto.ReducedCasterWeaponDamage{WeaponDamageMin: low, WeaponDamageMax: high, UnroundedDps: dps}
+			scalingProperties[0].ReducedCasterWeaponDamage = &proto.ReducedCasterWeaponDamage{WeaponDamageMin: low, WeaponDamageMax: high, UnroundedDps: float32(dps)}
 		}
 	}
 
@@ -117,6 +124,10 @@ func (item *Item) ParseItemFlags(uiItem *proto.UIItem) {
 
 	if item.Flags1.Has(ALLIANCE_SPECIFIC) {
 		uiItem.FactionRestriction = proto.UIItem_FACTION_RESTRICTION_ALLIANCE_ONLY
+	}
+
+	if uiItem.FactionRestriction == proto.UIItem_FACTION_RESTRICTION_UNSPECIFIED {
+		uiItem.FactionRestriction = GetFactionRestrictionFromRaceMask(item.RaceMask)
 	}
 
 	if item.Flags0.Has(UNIQUE_EQUIPPABLE) {
@@ -162,10 +173,6 @@ func (item *Item) GetStats(itemLevel int) *stats.Stats {
 		stats[proto.Stat_StatArcaneResistance] = float64(item.ArcaneResistance)
 	}
 
-	if item.ItemClass == ITEM_CLASS_ARMOR && item.QualityModifier > 0 {
-		stats[proto.Stat_StatBonusArmor] = item.QualityModifier
-	}
-
 	blockValue := item.GetBlockValue(itemLevel)
 	if blockValue > 0 {
 		stats[proto.Stat_StatBlockValue] += blockValue
@@ -176,11 +183,69 @@ func (item *Item) GetStats(itemLevel int) *stats.Stats {
 	return stats
 }
 
+func (item *Item) GetWeaponSkills(itemLevel int) []*proto.WeaponSkillValue {
+	var skills []*proto.WeaponSkillValue
+	for i, stat := range item.BonusStat {
+		if skill, ok := weaponSkillByBonusStat[stat]; ok {
+			if value := int32(item.GetScaledStat(i, itemLevel)); value != 0 {
+				skills = append(skills, &proto.WeaponSkillValue{Skill: skill, Value: value})
+			}
+		}
+	}
+	for _, folded := range item.EquipWeaponSkills {
+		if folded.Value != 0 {
+			skills = append(skills, &proto.WeaponSkillValue{Skill: folded.Skill, Value: folded.Value})
+		}
+	}
+	return skills
+}
+
+// One entry per mob type, in the order the item first states each.
+func (item *Item) GetMobTypeStats(itemLevel int) []*proto.MobTypeStats {
+	var out []*proto.MobTypeStats
+	for i, stat := range item.BonusStat {
+		versus, ok := mobTypeStatByBonusStat[stat]
+		if !ok {
+			continue
+		}
+		value := item.GetScaledStat(i, itemLevel)
+		if value == 0 {
+			continue
+		}
+		bonus := mobTypeEntryStats(&out, versus.mobType)
+		for _, granted := range versus.stats {
+			bonus[int32(granted)] += value
+		}
+	}
+	return out
+}
+
+// The stats of the entry for the mob type, appending one when the entries hold none.
+func mobTypeEntryStats(entries *[]*proto.MobTypeStats, mobType proto.MobType) map[int32]float64 {
+	for _, entry := range *entries {
+		if entry.MobTypes[0] == mobType {
+			return entry.Stats
+		}
+	}
+	entry := &proto.MobTypeStats{MobTypes: []proto.MobType{mobType}, Stats: map[int32]float64{}}
+	*entries = append(*entries, entry)
+	return entry.Stats
+}
+
+func (item *Item) GetHP5(itemLevel int) int32 {
+	var total int32
+	for i, stat := range item.BonusStat {
+		if stat == ITEM_MOD_HEALTH_REGEN {
+			total += int32(item.GetScaledStat(i, itemLevel))
+		}
+	}
+	return total
+}
+
 // Caster weapons carry spell power that no stat slot states, worked out from the first column of the
 // item level budget with the allocations of the "of Magic" and "of Healing" bonus lists: 20000 spell
-// power, or on a healing weapon 37600 healing (1.88 times the spell power) and a third of that as spell
-// damage, each rounded down. It adds to the weapon's own stats; the rule reproduces the in-game tooltip
-// of every weapon with one of the two flags.
+// power, or on a healing weapon 37600 healing and a third of that as spell damage. It adds to the
+// weapon's own stats. Caster weapon power in EV-0112.
 const (
 	casterSpellPowerAllocation   = 20000
 	casterHealingPowerAllocation = 37600
@@ -206,8 +271,7 @@ func (item *Item) addCasterSpellPower(stats *stats.Stats, itemLevel int) {
 	add(ITEM_MOD_SPELL_POWER, casterSpellPowerAllocation*budget/10000)
 }
 
-// GetWeaponQualityModifier returns the per-item damage offset for weapons.
-// For armor the value is repurposed as bonus armor (see GetStats), so don't expose it as a weapon quality modifier.
+// The per-item damage offset for weapons. Armor carries a QualityModifier too, which gives no armor in game (R-0052).
 func (item *Item) GetWeaponQualityModifier() float64 {
 	if item.ItemClass != ITEM_CLASS_WEAPON {
 		return 0
@@ -224,6 +288,11 @@ func (item *Item) GetRandPropPoints(itemLevel int) int32 {
 	return randomProperty[item.OverallQuality.ToProto()][suffixType]
 }
 func (item *Item) GetScaledStat(index int, itemLevel int) float64 {
+	return GetDBC().scaledStat(item, index, itemLevel)
+}
+
+// On the DBC itself, so InitDBC can read item stats: GetDBC there deadlocks inside its own once.Do.
+func (d *DBC) scaledStat(item *Item, index int, itemLevel int) float64 {
 	//Todo check if overflow array
 
 	// The game files ship no precomputed StatModifier_bonusAmount, so the allocation
@@ -233,7 +302,7 @@ func (item *Item) GetScaledStat(index int, itemLevel int) float64 {
 
 	if slotType != -1 && item.OverallQuality > 0 {
 
-		randomProperty := GetDBC().RandomPropertiesByIlvl[itemLevel]
+		randomProperty := d.RandomPropertiesByIlvl[itemLevel]
 		itemBudget = float64(randomProperty[item.OverallQuality.ToProto()][slotType])
 
 		if item.StatAlloc[index] > 0 && itemBudget > 0 {
@@ -283,7 +352,7 @@ func (item *Item) ApproximateScaleCoeff(currIlvl int, newIlvl int) float64 {
 	return 1.0 / math.Pow(1.15, diff/15.0)
 }
 
-// GetArmorValue computes base armor from the item level tables, since the game files carry no armor
+// Computes base armor from the item level tables, since the game files carry no armor
 // value on the item: ItemArmorShield by quality for a shield, otherwise ItemArmorTotal for the armor
 // type, scaled by ItemArmorQuality and the slot's ArmorLocation modifier. A robe takes the chest row.
 func (item *Item) GetArmorValue(itemLevel int) int {

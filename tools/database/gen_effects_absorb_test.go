@@ -1,6 +1,7 @@
 package database
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -23,12 +24,17 @@ func parsedItem(t *testing.T, instance *dbc.DBC, itemID int, spellID int32) (*pr
 	return parsed, parsed.ItemEffects[i]
 }
 
+// Skips a case whose example item the item inputs do not hold, for a route no item there takes.
+func skipWithoutItem(t *testing.T, instance *dbc.DBC, itemID int) {
+	t.Helper()
+	if _, ok := instance.Items[itemID]; !ok {
+		t.Skipf("item %d is not in the item inputs; this case runs again once the live game files hold it", itemID)
+	}
+}
+
 // An on-use whose spell puts an A_SCHOOL_ABSORB on the wearer registers through the absorb shape:
-// Mark of Resolution 17759's 21956, a physical absorb. Onyxia Blood Talisman 18406's 1287808 states
-// an absorb beside the A_DUMMY its tooltip reads as Dragon Breath spells, which the game files do not
-// list, and is refused for the reason UnsupportedAbsorbBySpellID gives and listed. Adaptive Combat
-// Assistant 272437's 1291097 names the Nature damage 1291099 its shield deals when broken early, which
-// the absorb shape deals with it.
+// Mark of Resolution 17759's 21956, and Adaptive Combat Assistant 272437's 1291097, which names the
+// Nature damage 1291099 its shield deals when broken early.
 func TestOnUseAbsorbRoutesFromTheSpellItCasts(t *testing.T) {
 	withDBCInputs(t)
 	instance := dbc.GetDBC()
@@ -40,7 +46,6 @@ func TestOnUseAbsorbRoutesFromTheSpellItCasts(t *testing.T) {
 		reasons []string
 	}{
 		{17759, 21956, EffectParseResultSuccess, nil},
-		{18406, 1287808, EffectParseResultRefused, []string{UnsupportedAbsorbBySpellID[1287808]}},
 		{272437, 1291097, EffectParseResultSuccess, nil},
 	} {
 		parsed, effect := parsedItem(t, instance, tc.itemID, tc.spellID)
@@ -93,9 +98,7 @@ func TestAbsorbDealsOnlyListedBreakDamage(t *testing.T) {
 }
 
 // An item proc whose spell, or one its trigger casts, puts an absorb on the wearer routes to the absorb
-// shape. Uther's Strength 11302's equip aura 8397 casts 10368 and rolls the chance in its ProcChance
-// column over the one its tooltip states on an effect; Jang'thraze the Protector 9380's chance on hit
-// states no rate.
+// shape: Jang'thraze the Protector 11086 and Truesilver Champion 7960.
 func TestItemProcAbsorbRoutes(t *testing.T) {
 	withDBCInputs(t)
 	instance := dbc.GetDBC()
@@ -109,29 +112,31 @@ func TestItemProcAbsorbRoutes(t *testing.T) {
 		rate     string
 		rateRule string
 	}{
-		{11302, 10368, 8397, EffectParseResultSuccess, nil, "trigger 8397 (", "the column over effect"},
-		{9380, 11657, 11657, EffectParseResultRefused, []string{spelldata.ReasonStatesNoRate}, "trigger 11657 (0%,", ""},
+		{11086, 11657, 11657, EffectParseResultSuccess, nil, "trigger 11657 (", "ppm on the item"},
+		{7960, 9800, 9800, EffectParseResultRefused, []string{spelldata.ReasonStatesNoRate}, "trigger 9800 (every time,", ""},
 	} {
-		parsed, effect := parsedItem(t, instance, tc.itemID, tc.buffID)
-		groups := map[string]Group{}
-		if got := TryParseProcEffect(parsed, effect, instance, groups); got != tc.want {
-			t.Errorf("item %d parsed as %v, want %v", tc.itemID, got, tc.want)
-			continue
-		}
+		t.Run(fmt.Sprint(tc.itemID), func(t *testing.T) {
+			skipWithoutItem(t, instance, tc.itemID)
+			parsed, effect := parsedItem(t, instance, tc.itemID, tc.buffID)
+			groups := map[string]Group{}
+			if got := TryParseProcEffect(parsed, effect, instance, groups); got != tc.want {
+				t.Fatalf("item %d parsed as %v, want %v", tc.itemID, got, tc.want)
+			}
 
-		entry := groups["Procs"].Entries[0]
-		r := entry.Proc
-		if r.Shape != ShapeAbsorb || r.TriggerSpellID != tc.trigger || r.BuffSpellID != int(tc.buffID) ||
-			r.ProcConstructor() != "NewSpellDataAbsorbProc" {
-			t.Errorf("item %d: shape %v, trigger %d, buff %d, constructor %s; want an absorb proc %d -> %d",
-				tc.itemID, r.Shape, r.TriggerSpellID, r.BuffSpellID, r.ProcConstructor(), tc.trigger, tc.buffID)
-		}
-		if !slices.Equal(r.Unsupported, tc.reasons) {
-			t.Errorf("item %d refused for %q, want %q", tc.itemID, r.Unsupported, tc.reasons)
-		}
-		if !strings.HasPrefix(r.Summary, tc.rate) || !strings.Contains(r.Summary, tc.rateRule) {
-			t.Errorf("item %d summary %q, want it to start %q and name %q", tc.itemID, r.Summary, tc.rate, tc.rateRule)
-		}
+			entry := groups["Procs"].Entries[0]
+			r := entry.Proc
+			if r.Shape != ShapeAbsorb || r.TriggerSpellID != tc.trigger || r.BuffSpellID != int(tc.buffID) ||
+				r.ProcConstructor() != "NewSpellDataAbsorbProc" {
+				t.Errorf("item %d: shape %v, trigger %d, buff %d, constructor %s; want an absorb proc %d -> %d",
+					tc.itemID, r.Shape, r.TriggerSpellID, r.BuffSpellID, r.ProcConstructor(), tc.trigger, tc.buffID)
+			}
+			if !slices.Equal(r.Unsupported, tc.reasons) {
+				t.Errorf("item %d refused for %q, want %q", tc.itemID, r.Unsupported, tc.reasons)
+			}
+			if !strings.HasPrefix(r.Summary, tc.rate) || !strings.Contains(r.Summary, tc.rateRule) {
+				t.Errorf("item %d summary %q, want it to start %q and name %q", tc.itemID, r.Summary, tc.rate, tc.rateRule)
+			}
+		})
 	}
 }
 

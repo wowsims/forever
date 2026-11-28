@@ -92,6 +92,15 @@ const dragEvent = (type: 'dragOver' | 'drop', target: HTMLElement, y: number) =>
 	return fireEvent(target, event);
 };
 
+it('shows Immune to Bleeds without threat metrics', () => {
+	const encounter = new FakeEncounter();
+	encounter.sim.getShowThreatMetrics = () => false;
+	mount(encounter);
+
+	expect(idsIn(root()).some(id => id.endsWith('bleed-immune'))).toBe(true);
+	expect(idsIn(root()).some(id => id.endsWith('parry-haste'))).toBe(false);
+});
+
 beforeEach(() => {
 	source.listeners.clear();
 	trackEvent.mockClear();
@@ -213,17 +222,26 @@ describe('TargetsPicker', () => {
 		expect(penalty().hasAttribute('data-disabled')).toBe(false);
 	});
 
-	it('offers only the creature families the mob type holds, and drops one a new mob type does not', async () => {
+	it('offers only the creature families the mob type holds, disabled when it holds none, and drops one a new mob type does not', async () => {
 		const encounter = new FakeEncounter([TargetProto.create({ mobType: MobType.MobTypeMechanical })]);
 		mount(encounter);
-		const family = () => document.getElementById('target-0-picker-creature-family');
-		expect(family()).toBeNull();
+		const family = () => document.getElementById('target-0-picker-creature-family') as HTMLButtonElement;
+		expect(family().disabled).toBe(true);
 
 		act(() => encounter.modifyTarget(0, target => (target.mobType = MobType.MobTypeHumanoid)));
-		await userEvent.click(family()!);
+		expect(family().disabled).toBe(false);
+		await userEvent.click(family());
 		expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual([
 			`family-${CreatureFamily.CreatureFamilyUnknown}`,
+			`family-${CreatureFamily.CreatureFamilyDwarf}`,
+			`family-${CreatureFamily.CreatureFamilyFurbolg}`,
+			`family-${CreatureFamily.CreatureFamilyMurloc}`,
 			`family-${CreatureFamily.CreatureFamilyNaga}`,
+			`family-${CreatureFamily.CreatureFamilyOgre}`,
+			`family-${CreatureFamily.CreatureFamilyOrc}`,
+			`family-${CreatureFamily.CreatureFamilySerpentine}`,
+			`family-${CreatureFamily.CreatureFamilyTroll}`,
+			`family-${CreatureFamily.CreatureFamilyWorgen}`,
 			`family-${CreatureFamily.CreatureFamilyAquatic}`,
 		]);
 		await userEvent.click(screen.getByRole('option', { name: `family-${CreatureFamily.CreatureFamilyNaga}` }));
@@ -235,8 +253,7 @@ describe('TargetsPicker', () => {
 		expect(encounter.targets[0].creatureFamily).toBe(CreatureFamily.CreatureFamilyUnknown);
 	});
 
-	// Encounters register a preset per raid size and difficulty, all sharing one npc id — which is
-	// this picker's value, and all the sim resolves an AI from.
+	// Encounters register a preset per raid size and difficulty, all sharing one npc id, which is this picker's value.
 	describe('AI options', () => {
 		const preset = (path: string, id: number) => PresetTarget.create({ path, target: TargetProto.create({ id }) });
 		const aiOptions = async () => {
@@ -301,6 +318,31 @@ describe('TargetsPicker', () => {
 			act(() => void fireEvent.change(numberInput, { target: { value: '7' } }));
 
 			expect(encounter.targets[0].targetInputs.map(input => input.numberValue)).toEqual([7, 0, 0]);
+		});
+
+		it('shows an input with shownBy only while the Bool input it names is on, and writes it back to its own index', () => {
+			const encounter = new FakeEncounter([
+				TargetProto.create({
+					targetInputs: [
+						TargetInput.create({ label: 'Apply', inputType: InputType.Bool, boolValue: false }),
+						TargetInput.create({ label: 'Delay', inputType: InputType.Number, numberValue: 2, shownBy: 'Apply' }),
+						TargetInput.create({ label: 'Stacks', inputType: InputType.Number, numberValue: 3 }),
+					],
+				}),
+			]);
+			mount(encounter);
+			const numberInputs = () => [
+				...document.querySelectorAll<HTMLInputElement>('[data-testid="target-input-picker-root"] input:not([type="checkbox"])'),
+			];
+
+			expect(numberInputs().map(input => input.value)).toEqual(['3.00']);
+
+			act(() => void fireEvent.click(document.querySelector('[data-testid="target-input-picker-root"] input[type="checkbox"]')!));
+
+			expect(encounter.targets[0].targetInputs[0].boolValue).toBe(true);
+			expect(numberInputs().map(input => input.value)).toEqual(['2.00', '3.00']);
+			act(() => void fireEvent.change(numberInputs()[0], { target: { value: '5' } }));
+			expect(encounter.targets[0].targetInputs.map(input => input.numberValue)).toEqual([0, 5, 3]);
 		});
 
 		it('renders no list for a target that declares no input', () => {

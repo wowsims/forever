@@ -9,7 +9,7 @@ func (mage *Mage) registerFrostTalents() {
 	// Tier 1
 	mage.registerFrostWarding()
 	mage.registerImprovedFrostbolt()
-	mage.registerElementalPrecision()
+	mage.registerPrecision()
 
 	// Tier 2
 	mage.registerIceShards()
@@ -18,7 +18,6 @@ func (mage *Mage) registerFrostTalents() {
 	mage.registerFrostbite()
 
 	// Tier 3
-	mage.registerPiercingIce()
 	mage.registerFrostChanneling()
 	mage.registerIceLance()
 	mage.registerImprovedBlizzard()
@@ -48,11 +47,12 @@ func (mage *Mage) registerColdSnapTalent() {
 	mage.registerColdSnapSpell()
 }
 
-// "Increases the Armor and resistance given by your Frost Armor and Ice Armor spells by 30%. In
-// addition, gives your Frost Ward a 20% chance to reflect Frost spells and effects while active."
+// "Increases the Armor and resistances granted by your Frost Armor and Ice Armor spells by $s1%, gives
+// your Frost Ward a $s2% chance to negate the warded damage spell, and increases the amount absorbed
+// by your Ice Barrier and Frost Ward by $s3%."
 //
-// The armor half is applied in armors.go. The reflect needs an enemy casting Frost at the mage, so
-// it is not modelled.
+// The armor is applied in armors.go and the absorb in ice_barrier.go and defensives.go. The negate
+// needs an enemy casting Frost at the mage, so it is not modelled.
 func (mage *Mage) registerFrostWarding() {
 	if mage.Talents.FrostWarding == 0 {
 		return
@@ -68,15 +68,13 @@ func (mage *Mage) registerImprovedFrostbolt() {
 	spelldata.ParseStatic(&mage.Character, spellData.ImprovedFrostbolt.Rank(mage.Talents.ImprovedFrostbolt))
 }
 
-// "Improves your chance to hit with Frost and Fire spells by 5%." The row's mask names the Fire and
-// Frost spells, Frostfire Bolt included.
-func (mage *Mage) registerElementalPrecision() {
-	if mage.Talents.ElementalPrecision == 0 {
+// "Improves your chance to hit with all spells by $s1%."
+func (mage *Mage) registerPrecision() {
+	if mage.Talents.Precision == 0 {
 		return
 	}
 
-	spelldata.ParseStatic(&mage.Character, spellData.ElementalPrecision.Rank(mage.Talents.ElementalPrecision),
-		spelldata.ShowAsSchoolHit(core.SpellSchoolFire|core.SpellSchoolFrost))
+	spelldata.ParseStatic(&mage.Character, spellData.Precision.Rank(mage.Talents.Precision))
 }
 
 func (mage *Mage) registerIceShards() {
@@ -108,21 +106,12 @@ func (mage *Mage) registerImprovedFrostNova() {
 
 // "Gives your Chill effects a 15% chance to Freeze the target for 5 sec."
 //
-// The freeze (12494) is not modelled: it is a root, which a boss the sim fights is immune to, the
-// same reason Frost Nova's root is not modelled. A target is only ever Frozen through Fingers of
-// Frost, whose charges this talent's roll grants (registerFingersOfFrost).
+// The freeze (12494) is not modelled: it is a root, which a boss the sim fights is immune to. This
+// talent's roll grants Fingers of Frost charges (registerFingersOfFrost).
 func (mage *Mage) registerFrostbite() {
 	if mage.Talents.Frostbite == 0 {
 		return
 	}
-}
-
-func (mage *Mage) registerPiercingIce() {
-	if mage.Talents.PiercingIce == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&mage.Character, spellData.PiercingIce.Rank(mage.Talents.PiercingIce))
 }
 
 // Reduces the mana cost of your Frost spells by 5/10/15% and their threat by 10/20/30%.
@@ -131,8 +120,6 @@ func (mage *Mage) registerFrostChanneling() {
 		return
 	}
 
-	// Effect 1 is the mana cost, on the row's mask of Frost spells; effect 2 the threat, on misc 16, the
-	// Frost school.
 	spelldata.ParseStatic(&mage.Character, spellData.FrostChanneling.Rank(mage.Talents.FrostChanneling))
 }
 
@@ -147,16 +134,16 @@ func (mage *Mage) registerIceLance() {
 // "Adds a Chill effect to your Blizzard spell. This effect lowers the target's movement speed by 40%
 // for 1.5 sec."
 //
-// The slow (12484) does nothing to a boss; what the talent changes is that Blizzard becomes a Chill
-// effect, which isChill reads for Fingers of Frost.
+// The slow (12484) does nothing to a boss; the talent makes Blizzard a Chill effect, which isChill reads.
 func (mage *Mage) registerImprovedBlizzard() {
 	if mage.Talents.ImprovedBlizzard == 0 {
 		return
 	}
 }
 
-// "Increases the range of your Frostbolt and Blizzard spells and the radius of your Frost Nova and
-// Cone of Cold spells by 20%."
+// "Increases the range of your Frostbolt, Frost Blast, Ice Lance, and Blizzard spells and the radius of
+// your Frost Nova and Cone of Cold spells by 20%." The tooltip names Frost Blast, which the game files
+// do not ship.
 func (mage *Mage) registerArcticReach() {
 	if mage.Talents.ArcticReach == 0 {
 		return
@@ -173,8 +160,10 @@ func (mage *Mage) registerIceBlock() {
 	mage.registerIceBlockSpell()
 }
 
-// "Increases the critical strike chance of all your spells against Frozen targets by 50%." The
-// amount is the talent's dummy effect, 17/33/50.
+// "Increases the critical strike chance of all your spells against Frozen targets by 50%."
+//
+// Fingers of Frost's charges give Blizzard's ticks no bonus (EV-0029). They are the only way a target is
+// Frozen here, so the ticks are left out, and Flamestrike's ground ticks with them.
 func (mage *Mage) registerShatter() {
 	if mage.Talents.Shatter == 0 {
 		return
@@ -184,7 +173,7 @@ func (mage *Mage) registerShatter() {
 
 	mage.addTargetCritBonus(
 		func(spell *core.Spell) bool {
-			return spell.ProcMask.Matches(core.ProcMaskSpellDamage)
+			return spell.ProcMask.Matches(core.ProcMaskSpellDamage) && !spell.Matches(MageSpellBlizzard|MageSpellFlamestrikeDot)
 		},
 		func(target *core.Unit) float64 {
 			if mage.isFrozen(target) {
@@ -205,10 +194,8 @@ func (mage *Mage) registerImprovedConeOfCold() {
 // "Gives your Chill effects a 15% chance to grant you the Fingers of Frost effect, which treats your
 // next 2 spells cast as if the target were Frozen. Lasts 15 sec."
 //
-// The chance is effect 2 (15 at both ranks), which the resolver reads; with Frostbite it is split
-// between Frostbite's roll and the talent's own. The charges are effect 1 (1 and 2). The buff's own
-// row (400669) names only Deep Freeze, which is not in Forever, so what "as if Frozen" reaches is the
-// tooltip's: every spell reading isFrozen, Shatter and Ice Lance.
+// The buff spell (400669) names only Deep Freeze, which is not in Forever, so what "as if Frozen" reaches
+// is the tooltip's: every spell reading isFrozen, Shatter and Ice Lance.
 func (mage *Mage) registerFingersOfFrost() {
 	if mage.Talents.FingersOfFrost == 0 {
 		return
@@ -220,16 +207,13 @@ func (mage *Mage) registerFingersOfFrost() {
 	config := spelldata.AuraConfig(spellData.FingersOfFrostTriggered.Highest())
 	config.MaxStacks = charges
 
-	// A cast that granted the charges from inside its own effects, which spends none of them.
+	// A cast that granted the charges from inside its own effects, which uses none of them.
 	var grantedBy *core.Spell
-	// Counts the grants, so a spend can tell whether charges were granted after it was cast.
+	// Counts the grants, so a use can tell whether charges were granted after it was cast.
 	var grants int
 
-	// Every damage spell the rotation casts spends a charge, except a channel and the cast that
-	// granted them: in the logs, Blizzard casts made with charges up spent none. The charge goes a
-	// spell batch after the cast, so a spell queued in the same batch still reads the target as
-	// Frozen and spends the same charge. A grant inside that batch leaves the charges full: the
-	// spend came before it.
+	// Charge use in EV-0030. The charge goes a spell batch after the cast: a spell queued in that
+	// batch uses the same charge, and a grant inside that batch leaves the charges full.
 	config.OnCastComplete = func(aura *core.Aura, sim *core.Simulation, spell *core.Spell) {
 		if spell == grantedBy {
 			grantedBy = nil
@@ -249,9 +233,8 @@ func (mage *Mage) registerFingersOfFrost() {
 			sim.AddPendingAction(pa)
 		}
 	}
-	// Arcane Missiles' channel spends no charge; each missile that lands spends one, and a miss
-	// keeps it. The charge goes on the missile's cast result, right after its damage is rolled, so
-	// the roll that read the target as Frozen is the one that spends it, whatever the travel time.
+	// Each Arcane Missiles missile that lands uses a charge, and a miss keeps it. The charge goes on
+	// the cast result, so the roll that read the target as Frozen uses it, whatever the travel time.
 	config.OnCastResult = func(aura *core.Aura, sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
 		if spell.Matches(MageSpellArcaneMissilesTick) && result.Landed() {
 			aura.RemoveStack(sim)
@@ -262,7 +245,7 @@ func (mage *Mage) registerFingersOfFrost() {
 
 	grant := func(atCast bool) core.ProcHandler {
 		return func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {
-			// Charges granted inside a rotation spell's own cast spend none on it.
+			// Charges granted inside a rotation spell's own cast use none on it.
 			if spell.Flags.Matches(core.SpellFlagAPL) && (atCast || spell.MissileSpeed == 0) {
 				grantedBy = spell
 			}
@@ -272,8 +255,7 @@ func (mage *Mage) registerFingersOfFrost() {
 		}
 	}
 
-	// The talent's own roll, on the landed hit, with the charges up at once. A miss or full resist
-	// grants none.
+	// The talent's own roll, on the landed hit, with the charges up at once.
 	trigger := spelldata.ProcTrigger(&mage.Character, talentRank, grant(false))
 	trigger.Name = "Fingers of Frost - Trigger"
 	trigger.Callback = core.CallbackOnSpellHitDealt
@@ -283,12 +265,20 @@ func (mage *Mage) registerFingersOfFrost() {
 		return mage.isChill(spell)
 	}
 
-	// With Frostbite a Chill rolls twice, independently. Frostbite's roll grants the charges at its
-	// rank's chance whether or not the freeze lands; it is on the cast result, so a missile grants
-	// at its cast (a spell queued behind it is already Frozen) and a Chill without travel time
-	// (Cone of Cold, a Blizzard tick) rolls on each hit. The talent's own roll keeps what is left of
-	// its chance, so a Chill still grants at least once at that chance; at Frostbite's top rank
-	// nothing is left and the roll is gone. A second grant only refreshes the charges.
+	// Manaflare Regalia's 5pc adds effect 3's points to Frostfire Bolt's chance: an independent roll on the
+	// landed hit, sized so the two grant at their sum.
+	if mage.manaflareAura != nil {
+		manaflareTrigger := trigger
+		manaflareTrigger.Name = "Fingers of Frost - Manaflare Trigger"
+		manaflareTrigger.ProcChance = manaflareFrostfireBolt.EffectN(3).Percent() / (1 - trigger.ProcChance)
+		manaflareTrigger.ClassSpellMask = MageSpellFrostfireBolt
+		manaflareTrigger.ExtraCondition = nil
+		mage.manaflareAura.AttachProcTrigger(manaflareTrigger)
+	}
+
+	// With Frostbite a Chill rolls twice. Frostbite's roll grants the charges at its rank's chance whether
+	// or not the freeze lands, on the cast result, so a missile grants at its cast. The talent's own roll
+	// keeps what is left of its chance, so a Chill still grants at least once at that chance.
 	if mage.Talents.Frostbite > 0 {
 		chance := trigger.ProcChance
 		freezeChance := spellData.Frostbite.FractionAt(mage.Talents.Frostbite)
@@ -311,14 +301,10 @@ func (mage *Mage) registerFingersOfFrost() {
 
 // "Gives your Frostbolt, Frost Blast, and Fingers of Frost empowered Ice Lance spells a 20/40/60/80/100%
 // chance to apply Winter's Chill, increasing the target's damage taken from your next Cone of Cold by
-// 5% and it gains an additional 7% of your spell damage, stacking up to 5 times."
+// 20% and it gains an additional 7% of your spell damage, stacking up to 5 times."
 //
-// The talent (11180) names no class mask, so the spells are checked here; its chance is effect 2,
-// which the resolver reads, and its stack cap effect 1. The debuff's (12579) damage taken is
-// A_MOD_SPELL_DAMAGE_FROM_CASTER on Cone of Cold's class flags, so it is parsed onto this mage's
-// attack table against the target; its spell damage is a dummy (effect 2), which Cone of Cold adds
-// to its coefficient per stack (wintersChillCoefficient). Cone of Cold spends the stacks on each
-// target it lands on (consumeWintersChill). Each mage's debuff carries its own label.
+// The tooltip names Frost Blast, which the game files do not ship. The talent (11180) names no class
+// mask, so the spells are checked here.
 func (mage *Mage) registerWinterChill() {
 	if mage.Talents.WintersChill == 0 {
 		return
@@ -357,7 +343,7 @@ func (mage *Mage) registerWinterChill() {
 	trigger.Callback = core.CallbackOnSpellHitDealt
 	trigger.Outcome = core.OutcomeLanded
 	trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
-		return spellData.Frostbolt.Contains(spell) || spellData.FrostBlast.Contains(spell)
+		return spellData.Frostbolt.Contains(spell)
 	}
 	mage.MakeProcTriggerAura(trigger)
 
@@ -372,15 +358,14 @@ func (mage *Mage) registerWinterChill() {
 	mage.MakeProcTriggerAura(iceLanceTrigger)
 }
 
-// The spell power coefficient Winter's Chill adds to this mage's Cone of Cold on the target: 7% of
-// spell damage per stack (12579 effect 2), which the talent states as "an additional 7% of your spell
-// damage", a share added to the coefficient.
+// The spell power coefficient Winter's Chill adds to this mage's Cone of Cold on the target: the talent's
+// "additional 7% of your spell damage" per stack, a share added to the coefficient.
 func (mage *Mage) wintersChillCoefficient(target *core.Unit) float64 {
 	stacks := mage.WintersChillAuras.Get(target).GetStacks()
 	return float64(stacks) * spellData.WintersChillTriggered.Highest().EffectN(2).Percent()
 }
 
-// Cone of Cold spends every stack on a target it lands on.
+// Cone of Cold uses every stack on a target it lands on.
 func (mage *Mage) consumeWintersChill(sim *core.Simulation, target *core.Unit) {
 	mage.WintersChillAuras.Get(target).Deactivate(sim)
 }
@@ -393,8 +378,7 @@ func (mage *Mage) registerIceBarrier() {
 	mage.registerIceBarrierSpell()
 }
 
-// The Chill effects Permafrost's mask names (family 3, mask 0x100000): Frostbolt, Frost Blast, Cone
-// of Cold, Frostfire Bolt and the armors' Chilled.
+// The Chill effects Permafrost's mask names: Frostbolt, Cone of Cold, Frostfire Bolt and the armors' Chilled.
 var chillFlags = spellData.Permafrost.Highest().EffectN(1).ClassFlags
 
 // Whether the spell applies a Chill effect: one the Chill mask names, or Blizzard with Improved
@@ -406,17 +390,14 @@ func (mage *Mage) isChill(spell *core.Spell) bool {
 	return mage.Talents.ImprovedBlizzard > 0 && spell.Matches(MageSpellBlizzard)
 }
 
-// Whether this mage's spells treat the target as Frozen. A boss the sim fights is immune to Frost
-// Nova's and Frostbite's roots, so the only way there is Fingers of Frost, which does not look at
-// the target.
+// Whether this mage's spells treat the target as Frozen. A boss the sim fights is immune to Frost Nova's
+// and Frostbite's roots, so the only way there is Fingers of Frost, which does not look at the target.
 func (mage *Mage) isFrozen(_ *core.Unit) bool {
 	return mage.FingersOfFrostAura.IsActive()
 }
 
-// Raises the crit chance of the spells matches accepts by what bonus reads for the target, for
-// Shatter, whose bonus is a dummy effect with no aura on the target to parse onto. Each matching
-// spell carries the bonus for the duration of its own effects: the crit is rolled there, travel time
-// or not. Spells are matched once every one is registered.
+// Raises matching spells' crit by bonus for the target during their effects, where the crit rolls whatever
+// the travel time; Shatter's bonus is a dummy effect with no aura on the target to parse onto.
 func (mage *Mage) addTargetCritBonus(matches func(*core.Spell) bool, bonus func(target *core.Unit) float64) {
 	mage.Env.RegisterPreFinalizeEffect(func() {
 		for _, spell := range mage.Spellbook {

@@ -10,6 +10,7 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/stats"
 	"google.golang.org/protobuf/encoding/protowire"
+	googleproto "google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
@@ -52,6 +53,8 @@ type Character struct {
 	//Item Swap Handler
 	ItemSwap ItemSwap
 
+	areaStatsAura *Aura // Unset unless an item worn or in the swap set has stats in the encounter's area types.
+
 	// Consumables this Character will be using.
 	Consumables *proto.ConsumesSpec
 
@@ -85,6 +88,8 @@ type Character struct {
 
 	Pets []*Pet // cached in AddPet, for advance()
 
+	talents []*proto.ActionID // Every talent with points in it, at its talent_spell_id and held rank.
+
 	// Used for manually modifying a rotation before it's constructed
 	rotationTransformations []RotationTransformation
 }
@@ -106,6 +111,7 @@ func NewCharacter(party *Party, partyIndex int, player *proto.Player) Character 
 			StatDependencyManager: stats.NewStatDependencyManager(),
 
 			ReactionTime:            time.Duration(max(player.ReactionTimeMs, 10)) * time.Millisecond,
+			reactionTimeMax:         time.Duration(player.ReactionTimeMaxMs) * time.Millisecond,
 			ChannelClipDelay:        max(0, time.Duration(player.ChannelClipDelayMs)*time.Millisecond),
 			StartDistanceFromTarget: player.DistanceFromTarget,
 			DistanceFromTarget:      player.DistanceFromTarget,
@@ -116,7 +122,7 @@ func NewCharacter(party *Party, partyIndex int, player *proto.Player) Character 
 		Class: player.Class,
 		Spec:  PlayerProtoToSpec(player),
 
-		Equipment: ProtoToEquipment(player.Equipment).inArea(party.areaTypes()),
+		Equipment: ProtoToEquipment(player.Equipment),
 
 		professions: [2]proto.Profession{
 			player.Profession1,
@@ -165,6 +171,8 @@ func NewCharacter(party *Party, partyIndex int, player *proto.Player) Character 
 			character.bonusOHDps = ps[proto.PseudoStat_PseudoStatOffHandDps]
 			character.bonusRangedDps = ps[proto.PseudoStat_PseudoStatRangedDps]
 			character.PseudoStats.BaseReducedCritTakenPercent = ps[proto.PseudoStat_PseudoStatReducedCritTakenPercent] / 100
+			character.PseudoStats.MHWeaponSkill = stats.PseudoStatValue(ps, proto.PseudoStat_PseudoStatMainHandWeaponSkill)
+			character.PseudoStats.OHWeaponSkill = stats.PseudoStatValue(ps, proto.PseudoStat_PseudoStatOffHandWeaponSkill)
 			for school := stats.SchoolIndexArcane; school < stats.SchoolLen; school++ {
 				character.PseudoStats.SchoolBonusHitChance[school] = ps[SchoolHitPseudoStats[school]]
 			}
@@ -181,6 +189,15 @@ func NewCharacter(party *Party, partyIndex int, player *proto.Player) Character 
 	}
 	character.PseudoStats.InFrontOfTarget = player.InFrontOfTarget
 	character.applyWeaponSkills(player.WeaponSkills)
+	if character.Class == proto.Class_ClassDruid && player.BonusStats != nil {
+		ps := player.BonusStats.PseudoStats
+		if len(ps) > int(proto.PseudoStat_PseudoStatFeralCombatSkill) {
+			character.PseudoStats.FeralCombatSkill += ps[proto.PseudoStat_PseudoStatFeralCombatSkill]
+		}
+	}
+	for slot := range character.Equipment {
+		character.addItemWeaponSkills(&character.Equipment[slot], 1)
+	}
 
 	if player.EnableItemSwap && player.ItemSwap != nil {
 		character.enableItemSwap(player.ItemSwap)
@@ -356,7 +373,9 @@ func (character *Character) applyItemEffects(agent Agent) {
 	character.Equipment.applyItemEffects(agent, registeredItemEffects, registeredItemEnchantEffects)
 
 	if character.ItemSwap.IsEnabled() {
-		character.ItemSwap.unEquippedItems.applyItemEffects(agent, registeredItemEffects, registeredItemEnchantEffects)
+		character.registerSwapOnly(func() {
+			character.ItemSwap.unEquippedItems.applyItemEffects(agent, registeredItemEffects, registeredItemEnchantEffects)
+		})
 	}
 
 	character.registerEquipSpeedAuras()
@@ -380,24 +399,52 @@ func (character *Character) AddRaidBuffs(_ *proto.RaidBuffs) {
 func (character *Character) AddPartyBuffs(partyBuffs *proto.PartyBuffs) {
 }
 
+// Gear stats for the encounter's area types are on from the reset to the end of the fight. No build phase applies
+// them, so the sheet's totals leave them out.
+func (character *Character) registerAreaStatsAura() {
+	encounter := &character.Env.Encounter
+	if character.Equipment.areaStats(encounter) == (stats.Stats{}) && character.ItemSwap.swapEquip.areaStats(encounter) == (stats.Stats{}) {
+		return
+	}
+	character.areaStatsAura = MakePermanent(character.RegisterAura(Aura{
+		Label: "Area Stats",
+		OnGain: func(_ *Aura, sim *Simulation) {
+			character.AddStatsDynamic(sim, character.Equipment.areaStats(encounter))
+		},
+		OnExpire: func(_ *Aura, sim *Simulation) {
+			character.AddStatsDynamic(sim, character.Equipment.areaStats(encounter).Invert())
+		},
+	}))
+}
+
+// Trades the area stats of the item swapped off for those of the item swapped on while they apply.
+func (character *Character) swapItemAreaStats(sim *Simulation, oldItem *Item, newItem *Item) {
+	if !character.areaStatsAura.IsActive() {
+		return
+	}
+	encounter := &character.Env.Encounter
+	character.AddStatsDynamic(sim, newItem.areaStats(encounter).Subtract(oldItem.areaStats(encounter)))
+}
+
 func (character *Character) initialize(agent Agent) {
 	character.majorCooldownManager.initialize(character)
 	character.ItemSwap.initialize(character)
+	character.Env.RegisterPostFinalizeEffect(func() {
+		for slot := range character.Equipment {
+			character.addItemMobTypeStats(&character.Equipment[slot], 1)
+		}
+	})
 	character.RegisterWeaponChangeCallback(func(_ *Simulation) {
 		character.refilterEquipMods()
 	})
+	character.registerAreaStatsAura()
 
 	character.rotationAction = &PendingAction{
 		Priority: ActionPriorityGCD,
 		OnAction: func(sim *Simulation) {
-			if hc := &character.Hardcast; hc.Expires != startingCDTime && hc.Expires <= sim.CurrentTime {
-				hc.Expires = startingCDTime
-				if hc.OnComplete != nil {
-					hc.OnComplete(sim, hc.Target)
-				}
-			}
+			character.completeDueHardcast(sim)
 
-			if sim.CurrentTime < 0 {
+			if sim.CurrentTime < 0 && !character.engagedBeforePull {
 				return
 			}
 
@@ -437,49 +484,58 @@ func (character *Character) Finalize() {
 				aura.Unit.refreshIncapacitateState()
 			},
 		})
+	}
 
-		character.MakeProcTriggerAura(ProcTrigger{
-			Name:               "Pushback trigger",
-			Callback:           CallbackOnSpellHitTaken,
-			Outcome:            OutcomeLanded,
-			RequireDamageDealt: true,
+	// A hit that deals damage can push back the hardcast of any character, unless the character dealt it
+	// to itself, as a sapper charge does. The chance is the unit's PushbackChance, which auras covering
+	// every spell lower, less the hardcast spell's own PushbackProtection from the rows that name it.
+	character.MakeProcTriggerAura(ProcTrigger{
+		Name:               "Pushback trigger",
+		Callback:           CallbackOnSpellHitTaken,
+		Outcome:            OutcomeLanded,
+		RequireDamageDealt: true,
 
-			ExtraCondition: func(sim *Simulation, spell *Spell, result *SpellResult) bool {
-				return character.Hardcast.Expires > sim.CurrentTime &&
-					(character.Hardcast.IsChanneled || character.Hardcast.Pushback) &&
-					// Dots will not trigger pushback
-					!(spell.dots != nil || spell.aoeDot != nil || (spell.RelatedDotSpell != nil && (spell.RelatedDotSpell.dots != nil || spell.RelatedDotSpell.aoeDot != nil)))
-			},
+		ExtraCondition: func(sim *Simulation, spell *Spell, result *SpellResult) bool {
+			return character.Hardcast.Expires > sim.CurrentTime &&
+				spell.Unit != &character.Unit &&
+				(character.Hardcast.IsChanneled || character.Hardcast.Pushback) &&
+				// Dots will not trigger pushback
+				!(spell.dots != nil || spell.aoeDot != nil || (spell.RelatedDotSpell != nil && (spell.RelatedDotSpell.dots != nil || spell.RelatedDotSpell.aoeDot != nil)))
+		},
 
-			Handler: func(sim *Simulation, spell *Spell, result *SpellResult) {
-				if !sim.Proc(character.PseudoStats.PushbackChance, "Pushback") {
+		Handler: func(sim *Simulation, spell *Spell, result *SpellResult) {
+			// The handler runs a spell batch window after the hit, by which time the cast may have ended
+			// and another may have begun.
+			if character.Hardcast.Expires <= sim.CurrentTime || character.Hardcast.start > sim.CurrentTime-SpellBatchWindow {
+				return
+			}
+			if !sim.Proc(character.PseudoStats.PushbackChance-character.Hardcast.spell.PushbackProtection, "Pushback") {
+				return
+			}
+
+			if character.Hardcast.IsChanneled {
+				// Channeled spells will lose 25% of their total duration
+				pushback := character.Hardcast.CastTime / 4
+				character.Hardcast.Expires = max(sim.CurrentTime, character.Hardcast.Expires-pushback)
+
+				if sim.Log != nil {
+					character.Log(sim, "%s pushed back %s while channeling", character.Hardcast.ActionID, pushback)
+				}
+			} else {
+				pushback := character.Hardcast.pushBack(sim.CurrentTime)
+				if pushback <= 0 {
 					return
 				}
 
-				if character.Hardcast.IsChanneled {
-					// Channeled spells will lose 25% of their total duration
-					pushback := character.Hardcast.CastTime / 4
-					character.Hardcast.Expires = max(sim.CurrentTime, character.Hardcast.Expires-pushback)
-
-					if sim.Log != nil {
-						character.Log(sim, "%s pushed back %s while channeling", character.Hardcast.ActionID, pushback)
-					}
-				} else {
-					pushback := character.Hardcast.pushBack(sim.CurrentTime)
-					if pushback <= 0 {
-						return
-					}
-
-					if sim.Log != nil {
-						character.Log(sim, "%s pushed back %s while casting", character.Hardcast.ActionID, pushback)
-					}
+				if sim.Log != nil {
+					character.Log(sim, "%s pushed back %s while casting", character.Hardcast.ActionID, pushback)
 				}
+			}
 
-				// Re-schedule the cast at the new Expires time
-				character.newHardcastAction(sim)
-			},
-		})
-	}
+			// Re-schedule the cast at the new Expires time
+			character.newHardcastAction(sim)
+		},
+	})
 
 	character.Unit.finalize()
 	character.basePhysicalCritPercent = character.baseStats[stats.PhysicalCritPercent]
@@ -500,11 +556,16 @@ func (character *Character) FillPlayerStats(playerStats *proto.PlayerStats) {
 		ApiVersion:  GetCurrentProtoVersion(),
 	}
 	playerStats.WeaponSkills = character.weaponSkillsProto()
+	playerStats.MeleeCritCap = character.meleeCritCapProto(playerStats.FinalStats.PseudoStats[proto.PseudoStat_PseudoStatMeleeCritPercent])
+	playerStats.MobTypeBonuses = character.mobTypeBonusesProto()
+	playerStats.AreaStats = character.Equipment.areaStatsProto()
+	playerStats.VersusEffects = character.versusEffectsProto()
 
 	character.clearBuildPhaseAuras(CharacterBuildPhaseAll)
 	playerStats.Sets = character.GetActiveSetBonusNames()
 
 	playerStats.Metadata = character.GetMetadata()
+	playerStats.Metadata.Talents = character.talents
 	for _, pet := range character.Pets {
 		playerStats.Pets = append(playerStats.Pets, &proto.PetStats{
 			Metadata: pet.GetMetadata(),
@@ -768,11 +829,16 @@ func (character *Character) GetMatchingItemProcAuras(statTypesToMatch []stats.St
 	})
 }
 
-// Uses proto reflection to set fields in a talents proto (e.g. MageTalents,
-// WarriorTalents) based on a talentsStr.
-func FillTalentsProto(data protoreflect.Message, talentsStr string, treeSizes [3]int) {
+// Uses proto reflection to set fields in a talents proto based on a talentsStr. The character
+// keeps every talent with points in it.
+//
+// A digit above the talent's talent_max_rank is capped there, and any digit above 0 takes a
+// one-point talent: a string saved before a tree was reworked can put five points where the talent
+// now takes three, and the class reads the field as a rank of the talent's ladder.
+func (character *Character) FillTalentsProto(data protoreflect.Message, talentsStr string, treeSizes [3]int) {
 	treeStrs := strings.Split(talentsStr, "-")
 	fieldDescriptors := data.Descriptor().Fields()
+	character.talents = nil
 
 	var offset int
 	for treeIdx, treeStr := range treeStrs {
@@ -783,14 +849,34 @@ func FillTalentsProto(data protoreflect.Message, talentsStr string, treeSizes [3
 			if fd == nil {
 				panic(fmt.Sprintf("Couldn't find proto field for talent #%d, full string: %s", talentOffset, talentsStr))
 			}
+			rank := int32(talentVal)
 			if fd.Kind() == protoreflect.BoolKind {
-				data.Set(fd, protoreflect.ValueOfBool(talentVal == 1))
+				rank = TernaryInt32(talentVal >= 1, 1, 0)
+				data.Set(fd, protoreflect.ValueOfBool(rank == 1))
 			} else { // Int32Kind
-				data.Set(fd, protoreflect.ValueOfInt32(int32(talentVal)))
+				if maxRank := googleproto.GetExtension(fd.Options(), proto.E_TalentMaxRank).(int32); maxRank > 0 {
+					rank = min(rank, maxRank)
+				}
+				data.Set(fd, protoreflect.ValueOfInt32(rank))
+			}
+			if spellID := googleproto.GetExtension(fd.Options(), proto.E_TalentSpellId).(int32); spellID != 0 && rank > 0 {
+				id := ActionID{SpellID: spellID}.ToProto()
+				id.Rank = rank
+				character.talents = append(character.talents, id)
 			}
 		}
 		offset += treeSizes[treeIdx]
 	}
+}
+
+// The points held in the talent whose field carries this talent_spell_id, or 0.
+func (character *Character) TalentRank(spellID int32) int32 {
+	for _, talent := range character.talents {
+		if talent.GetSpellId() == spellID {
+			return talent.Rank
+		}
+	}
+	return 0
 }
 
 func (character *Character) RegisterRotationTransformation(transformation RotationTransformation) {

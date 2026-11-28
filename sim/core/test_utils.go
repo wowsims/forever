@@ -1,14 +1,19 @@
 package core
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"log"
 	"os"
 	"testing"
 
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/stats"
+	"github.com/wowsims/forever/sim/siml"
 	"google.golang.org/protobuf/encoding/protojson"
+	googleProto "google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
 var DefaultSimTestOptions = &proto.SimOptions{
@@ -40,7 +45,7 @@ func FreshDefaultTargetConfig() *proto.Target {
 			stats.Armor:       3731,
 			stats.AttackPower: 320,
 		}.ToProtoArray(),
-		MobType: proto.MobType_MobTypeMechanical,
+		MobType: proto.MobType_MobTypeUnknown,
 
 		SwingSpeed:    2,
 		MinBaseDamage: 2601,
@@ -53,16 +58,16 @@ func FreshDefaultTargetConfig() *proto.Target {
 var DefaultTargetProto = FreshDefaultTargetConfig()
 
 var FullRaidBuffs = &proto.RaidBuffs{
-	ArcaneBrilliance:         true,
-	PrayerOfFortitude:        true,
-	PrayerOfSpirit:           true,
-	GiftOfTheWild:            true,
-	PrayerOfShadowProtection: true,
+	ArcaneIntellect:    true,
+	PowerWordFortitude: true,
+	PrayerOfSpirit:     true,
+	MarkOfTheWild:      true,
+	ShadowProtection:   true,
 
-	GraceOfAirTotem:      true,
-	StrengthOfEarthTotem: true,
+	GraceOfAirTotem:      1,
+	StrengthOfEarthTotem: 1,
 	WindfuryTotem:        true,
-	BattleShout:          proto.TristateEffect_TristateEffectRegular,
+	BattleShout:          1, // Rank 6
 	TrueshotAura:         true,
 	LeaderOfThePack:      true,
 	MoonkinAura:          true,
@@ -83,26 +88,23 @@ var FullPartyBuffs = &proto.PartyBuffs{
 }
 
 var FullIndividualBuffs = &proto.IndividualBuffs{
-	GreaterBlessingOfKings:     true,
-	GreaterBlessingOfSalvation: true,
-	GreaterBlessingOfWisdom:    true,
-	GreaterBlessingOfMight:     true,
-	GreaterBlessingOfLight:     true,
-	Thorns:                     true,
+	GreaterBlessingOfKings:  true,
+	GreaterBlessingOfWisdom: 1,
+	GreaterBlessingOfMight:  1,
+	Thorns:                  true,
 }
 
 var FullTankIndividualBuffs = &proto.IndividualBuffs{
 	GreaterBlessingOfKings:  true,
-	GreaterBlessingOfWisdom: true,
-	GreaterBlessingOfMight:  true,
-	GreaterBlessingOfLight:  true,
+	GreaterBlessingOfWisdom: 1,
+	GreaterBlessingOfMight:  1,
 	Thorns:                  true,
 }
 
 var FullDebuffs = &proto.Debuffs{
 	JudgementOfWisdom:      true,
 	JudgementOfLight:       true,
-	JudgementOfTheCrusader: true,
+	JudgementOfTheCrusader: proto.TristateEffect_TristateEffectRegular,
 	CurseOfElements:        true,
 	GiftOfArthas:           true,
 	ExposeArmor:            true,
@@ -141,10 +143,7 @@ func MakeDefaultEncounterCombos() []EncounterCombo {
 			Encounter: &proto.Encounter{
 				Duration:             ShortDuration,
 				ExecuteProportion_20: 0.2,
-				ExecuteProportion_25: 0.25,
 				ExecuteProportion_35: 0.35,
-				ExecuteProportion_45: 0.45,
-				ExecuteProportion_90: 0.90,
 				Targets: []*proto.Target{
 					DefaultTarget,
 				},
@@ -155,10 +154,7 @@ func MakeDefaultEncounterCombos() []EncounterCombo {
 			Encounter: &proto.Encounter{
 				Duration:             LongDuration,
 				ExecuteProportion_20: 0.2,
-				ExecuteProportion_25: 0.25,
 				ExecuteProportion_35: 0.35,
-				ExecuteProportion_45: 0.45,
-				ExecuteProportion_90: 0.90,
 				Targets: []*proto.Target{
 					DefaultTarget,
 				},
@@ -169,10 +165,7 @@ func MakeDefaultEncounterCombos() []EncounterCombo {
 			Encounter: &proto.Encounter{
 				Duration:             LongDuration,
 				ExecuteProportion_20: 0.2,
-				ExecuteProportion_25: 0.25,
 				ExecuteProportion_35: 0.35,
-				ExecuteProportion_45: 0.45,
-				ExecuteProportion_90: 0.90,
 				Targets:              multipleTargets,
 			},
 		},
@@ -184,10 +177,7 @@ func MakeSingleTargetEncounter(variation float64) *proto.Encounter {
 		Duration:             LongDuration,
 		DurationVariation:    variation,
 		ExecuteProportion_20: 0.2,
-		ExecuteProportion_25: 0.25,
 		ExecuteProportion_35: 0.35,
-		ExecuteProportion_45: 0.45,
-		ExecuteProportion_90: 0.90,
 		Targets: []*proto.Target{
 			NewDefaultTarget(),
 		},
@@ -216,7 +206,7 @@ func RaidBenchmark(b *testing.B, rsr *proto.RaidSimRequest) {
 	// Set to false because IsTest adds a lot of computation.
 	rsr.SimOptions.IsTest = false
 
-	for i := 0; i < b.N; i++ {
+	for i := 0; b.Loop(); i++ {
 		result := RunRaidSim(rsr)
 		if result.Error != nil {
 			b.Fatalf("RaidBenchmark() at iteration %d failed: %v", i, result.Error.Message)
@@ -224,7 +214,7 @@ func RaidBenchmark(b *testing.B, rsr *proto.RaidSimRequest) {
 	}
 }
 
-// CharacterBenchmark sims a suite config's default setup against one target. The seed is fixed,
+// Sims a suite config's default setup against one target. The seed is fixed,
 // so the reported dps only moves when a change alters results.
 func CharacterBenchmark(b *testing.B, config CharacterSuiteConfig) {
 	_, raid := config.defaultPlayerAndRaid()
@@ -246,11 +236,25 @@ func CharacterBenchmark(b *testing.B, config CharacterSuiteConfig) {
 	b.ReportMetric(dps, "dps")
 }
 
-// The gear sets and encounter builds were removed with the rest of the TBC presets, so a
-// missing file is now an expected state rather than a broken checkout. log.Fatalf killed
-// the whole process and took the test output with it; returning an empty combo lets the
-// suite run and report a normal failure instead.
+// Reads a preset under ui/specs that a spec writes in SIML, with the files its use lines name: nil when there is no
+// such file, and the spec's JSON is read instead. One that does not read panics with its diagnostics.
+func readSIMLPreset(path string) *siml.File {
+	f, err := siml.ReadFile(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		panic(err)
+	}
+	return f
+}
+
+// A missing file is an expected state. Returning an empty combo lets the suite run and
+// report a normal failure.
 func GetAplRotation(dir string, file string) RotationCombo {
+	if f := readSIMLPreset(dir + "/" + file + ".apl.siml"); f != nil {
+		return RotationCombo{Label: file, Rotation: f.Rotation()}
+	}
 	filePath := dir + "/" + file + ".apl.json"
 	data, err := os.ReadFile(filePath)
 	if err != nil {
@@ -261,7 +265,47 @@ func GetAplRotation(dir string, file string) RotationCombo {
 	return RotationCombo{Label: file, Rotation: APLRotationFromJsonString(string(data))}
 }
 
+// The rotation with a spell's rank moved to another rank by spell id, so the other rank reaches the results.
+func RotationWithSpellIds(label string, combo RotationCombo, ids map[int32]int32) RotationCombo {
+	rotation := googleProto.Clone(combo.Rotation).(*proto.APLRotation)
+	swapped := map[int32]bool{}
+	swapSpellIds(rotation.ProtoReflect(), ids, swapped)
+	for from := range ids {
+		if !swapped[from] {
+			panic(fmt.Sprintf("the %s rotation does not name spell %d", combo.Label, from))
+		}
+	}
+	return RotationCombo{Label: label, Rotation: rotation}
+}
+
+// Swaps every spell id that ids maps for the id it maps to, except an external buff copy (tag -1), and marks each id
+// it swapped. A swapped id drops its rank, which belonged to the old id.
+func swapSpellIds(message protoreflect.Message, ids map[int32]int32, swapped map[int32]bool) {
+	if id, ok := message.Interface().(*proto.ActionID); ok {
+		if to, ok := ids[id.GetSpellId()]; ok && id.Tag != -1 {
+			swapped[id.GetSpellId()] = true
+			id.RawId = &proto.ActionID_SpellId{SpellId: to}
+			id.Rank = 0
+		}
+		return
+	}
+	message.Range(func(field protoreflect.FieldDescriptor, value protoreflect.Value) bool {
+		switch {
+		case field.IsList() && field.Message() != nil:
+			for i := 0; i < value.List().Len(); i++ {
+				swapSpellIds(value.List().Get(i).Message(), ids, swapped)
+			}
+		case field.Message() != nil && !field.IsMap():
+			swapSpellIds(value.Message(), ids, swapped)
+		}
+		return true
+	})
+}
+
 func GetGearSet(dir string, file string) GearSetCombo {
+	if f := readSIMLPreset(dir + "/" + file + ".gear.siml"); f != nil {
+		return GearSetCombo{Label: file, GearSet: f.Equipment()}
+	}
 	filePath := dir + "/" + file + ".gear.json"
 	data, err := os.ReadFile(filePath)
 	if err != nil {
@@ -273,6 +317,9 @@ func GetGearSet(dir string, file string) GearSetCombo {
 }
 
 func GetItemSwapGearSet(dir string, file string) ItemSwapSetCombo {
+	if f := readSIMLPreset(dir + "/" + file + ".gear.siml"); f != nil {
+		return ItemSwapSetCombo{Label: file, ItemSwap: &proto.ItemSwap{Items: f.Equipment().Items}}
+	}
 	filePath := dir + "/" + file + ".gear.json"
 	data, err := os.ReadFile(filePath)
 	if err != nil {
@@ -396,7 +443,7 @@ func GetTestBuildFromJSON(class proto.Class, dir string, file string, itemFilter
 	return config
 }
 
-func getPlayerSpecOptions(player *proto.Player) interface{} {
+func getPlayerSpecOptions(player *proto.Player) any {
 	if playerSpec, ok := player.Spec.(*proto.Player_BalanceDruid); ok {
 		return playerSpec
 	}

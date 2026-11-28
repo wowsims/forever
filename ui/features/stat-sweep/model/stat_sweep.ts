@@ -1,11 +1,12 @@
 import type { AggregatorData, DistributionMetrics } from '@generated/proto/api';
+import { Stat } from '@generated/proto/common';
 import type { MetricSummary, StatSweepPoint, StatSweepRecord } from '@sim/cache/stat_sweep_history';
 import type { UnitStat } from '@sim/proto/stats';
 import { precisionRunnable, type PrecisionSettings } from '@sim/settings/precision';
 import type { StatSweepMetric } from '@sim/state/sim_store';
 import { distinct } from '@sim/utils/collections';
 import { toCsv } from '@sim/utils/csv';
-import { mergeAggregates, sum, timeRemainingAtRate, Z_90 } from '@sim/utils/math';
+import { mergeAggregates, roundFloat, sum, timeRemainingAtRate, Z_90 } from '@sim/utils/math';
 import { STAT_WEIGHT_MAX_TOP_UP_PASSES, STAT_WEIGHT_TARGET_PROBE_ITERATIONS } from '@sim/wasm/stat_weights_constants_auto_gen';
 
 export type StatSweepStep = Pick<StatSweepPoint, 'offset' | 'bonus' | 'statValue'>;
@@ -26,9 +27,6 @@ export const offeredSweepMetrics = ({ healing, threat }: { healing: boolean; thr
 export const shownSweepMetric = (stored: StatSweepMetric, offered: ReadonlyArray<StatSweepMetric>): StatSweepMetric =>
 	offered.includes(stored) ? stored : 'dps';
 
-// Rounds away float noise like 3 × 0.1 = 0.30000000000000004, which would otherwise label an axis tick.
-const roundFloat = (value: number) => Math.round(value * 1e6) / 1e6;
-
 /**
  * Multiples of `step` from −`range` to +`range`, ascending, always with 0. ±`range` itself is left out when `range` is
  * not a multiple of `step`.
@@ -45,9 +43,13 @@ export function buildSweepOffsets(range: number, step: number): number[] {
 }
 
 /**
- * The bonus a step adds to `unitStat`. Range and step are rating, so a % stat moves by the % that rating gives (10 hit rating
- * = 1% hit), as the EP calculation scales them; a stat with no rating form takes the offset as is.
+ * Whether `unitStat` has a total to show. A gear stat's own total is its gear points, without talents and flat bonuses, so it is
+ * not the percent a player has. Defense's is gear points too, without the base skill the character sheet adds.
  */
+export const sweepHasTotal = (unitStat: UnitStat): boolean =>
+	!(unitStat.isStat() && (unitStat.isPercentRating() || unitStat.equalsStat(Stat.StatDefenseRating)));
+
+/** The bonus a step of `offset` points adds to `unitStat`: the points themselves, or for a percent stat the percent they give. */
 export const sweepBonus = (unitStat: UnitStat, offset: number): number => unitStat.convertRatingToDefaultUnits(offset) ?? offset;
 
 /** Each offset with the bonus it adds to `unitStat` and the stat total it reaches, `totals` in the same order; an offset whose total falls below 0 is dropped. */
@@ -170,7 +172,7 @@ export interface StatSweepStatRun {
  * it. One such repeat can be a step too small to change any roll, so the stat stops going up after two in a row: the step
  * before the first repeat is the capped step, and the steps above the second are skipped, with `onSkip` told how many.
  * The steps below 0 always all run. `measure` hears each step with the count of steps run before it and whether a first
- * pass would make that step the second repeat, and `onUpdate` hears the run after each step.
+ * pass would make that step the second repeat.
  */
 export async function runSweepStat(
 	steps: readonly StatSweepStep[],
@@ -268,6 +270,7 @@ export function displayColorSlots(runs: readonly { id: string; colorSlot: number
 
 export interface StatSweepCsvRun {
 	label: string;
+	unitStat: UnitStat;
 	/** Empty for a run saved with no batch. */
 	batchLabel: string;
 	statLabel: string;
@@ -281,26 +284,25 @@ export const STAT_SWEEP_CSV_COLUMNS = [
 	'stat',
 	'base_total',
 	'added',
-	'bonus',
 	'total',
 	...STAT_SWEEP_METRICS.flatMap(metric => [metric, `${metric}_stdev`]),
 	'samples',
 ] as const;
 
 export function statSweepCsv(runs: ReadonlyArray<StatSweepCsvRun>): string {
-	const rows = runs.flatMap(run =>
-		run.points.map(point => [
+	const rows = runs.flatMap(run => {
+		const hasTotal = sweepHasTotal(run.unitStat);
+		return run.points.map(point => [
 			run.label,
 			run.batchLabel,
 			run.statLabel,
-			run.baseStatValue,
+			hasTotal ? run.baseStatValue : '',
 			point.offset,
-			point.bonus,
-			point.statValue,
+			hasTotal ? point.statValue : '',
 			...STAT_SWEEP_METRICS.flatMap(metric => [point.metrics[metric].avg, point.metrics[metric].stdev]),
 			// Every metric comes from the same iterations.
 			point.metrics.dps.n,
-		]),
-	);
+		]);
+	});
 	return toCsv([STAT_SWEEP_CSV_COLUMNS, ...rows]);
 }

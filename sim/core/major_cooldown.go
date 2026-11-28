@@ -21,6 +21,7 @@ const (
 	CooldownTypeDPS
 	CooldownTypeExplosive
 	CooldownTypeSurvival
+	CooldownTypeHealing
 )
 
 func (ct CooldownType) Matches(other CooldownType) bool {
@@ -32,7 +33,6 @@ func (ct CooldownType) Matches(other CooldownType) bool {
 type CooldownActivationCondition func(*Simulation, *Character) bool
 
 // Function for activating a cooldown.
-// Returns whether the activation was successful.
 type CooldownActivation func(*Simulation, *Character)
 
 type MajorCooldown struct {
@@ -46,19 +46,18 @@ type MajorCooldown struct {
 	// cooldowns have a non-zero cast time, which should go before an instant one.
 	Priority int32
 
-	// Internal category, used for filtering. For example, mages want to disable
-	// all DPS cooldowns during their regen rotation.
+	// Internal category, used for filtering.
 	Type CooldownType
 
 	// If False, the MCD will not be queued up before the GCD has fully expired.
-	// This is desirable for auto-chaining multiple MCDs just before a GCD ability.
 	AllowSpellQueueing bool
 
 	// Whether the cooldown meets all optional conditions for activation. These
 	// conditions will be ignored when the user specifies their own activation time.
-	// This is for things like mana thresholds, which are optimizations for better
-	// automatic timing.
 	ShouldActivate CooldownActivationCondition
+
+	// Autocast Other Cooldowns uses it only at a timing set in the cooldown settings; otherwise only the APL casts it.
+	DisableAutocast bool
 
 	// Fixed timings at which to use this cooldown. If these are specified, they
 	// are used instead of ShouldActivate.
@@ -66,9 +65,11 @@ type MajorCooldown struct {
 
 	// Number of times this MCD was used so far in the current iteration.
 	numUsages int
+}
 
-	// Whether this MCD is currently disabled.
-	disabled bool
+// Whether Autocast Other Cooldowns can still cast it: at a timing not yet used, or on its own.
+func (mcd *MajorCooldown) autocasts() bool {
+	return mcd.numUsages < len(mcd.timings) || !mcd.DisableAutocast
 }
 
 func (mcd *MajorCooldown) ReadyAt() time.Duration {
@@ -92,37 +93,12 @@ func (mcd *MajorCooldown) TimeToNextCast(sim *Simulation) time.Duration {
 	return timeToReady
 }
 
-func (mcd *MajorCooldown) IsEnabled() bool {
-	return !mcd.disabled
-}
-
-func (mcd *MajorCooldown) Enable() {
-	if mcd != nil && mcd.disabled {
-		mcd.disabled = false
-	}
-}
-
-func (mcd *MajorCooldown) Disable() {
-	if mcd != nil && !mcd.disabled {
-		mcd.disabled = true
-	}
-}
-
 func (mcd *MajorCooldown) GetTimings() []time.Duration {
 	return mcd.timings
 }
 
-// Public version of TryActivate for manual activation by Agent code.
-// Note that this version will work even if the MCD is disabled.
+// Uses this cooldown if its conditions pass, and returns whether it did.
 func (mcd *MajorCooldown) TryActivate(sim *Simulation, character *Character) bool {
-	return mcd.tryActivateHelper(sim, character)
-}
-
-func (mcd *MajorCooldown) tryActivateInternal(sim *Simulation, character *Character) bool {
-	if mcd.disabled {
-		return false
-	}
-
 	return mcd.tryActivateHelper(sim, character)
 }
 
@@ -157,6 +133,7 @@ func (mcd *MajorCooldown) tryActivateHelper(sim *Simulation, character *Characte
 	shouldActivate := mcd.shouldActivateHelper(sim, character)
 
 	if shouldActivate {
+		character.setRotationCastEntryPath(character.currentEntryPath())
 		if mcd.Spell.Flags.Matches(SpellFlagHelpful) {
 			mcd.Spell.castForRotation(sim, &character.Unit, nil)
 		} else {
@@ -255,6 +232,10 @@ func (mcdm *majorCooldownManager) AddMajorCooldown(mcd MajorCooldown) {
 	if mcdm.character.Env.IsFinalized() {
 		panic("Major cooldowns may not be added once finalized!")
 	}
+	// The tank rule below reads the raid's tank slots, which the environment fills during construction.
+	if mcdm.character.Env.State < Constructed {
+		panic("Major cooldowns may not be added before the environment is constructed!")
+	}
 	if mcd.Spell == nil {
 		panic("Major cooldown must have a Spell!")
 	}
@@ -269,18 +250,14 @@ func (mcdm *majorCooldownManager) AddMajorCooldown(mcd MajorCooldown) {
 		mcd.Spell.Flags |= SpellFlagReactive
 	}
 
-	// A defensive cooldown that adds no damage or mana fires on its own only for a tank; a timing or
-	// an APL action still uses it for anyone.
+	// A defensive cooldown that adds no damage or mana goes on its own only for a tank; a timing or an APL
+	// action still uses it for anyone.
+	defensiveOnly := mcd.Type.Matches(CooldownTypeSurvival) && !mcd.Type.Matches(CooldownTypeDPS|CooldownTypeMana)
+	if defensiveOnly && !mcdm.character.isTank {
+		mcd.DisableAutocast = true
+	}
 	if mcd.ShouldActivate == nil {
-		if mcd.Type.Matches(CooldownTypeSurvival) && !mcd.Type.Matches(CooldownTypeDPS|CooldownTypeMana) {
-			mcd.ShouldActivate = func(_ *Simulation, character *Character) bool {
-				return character.isTank
-			}
-		} else {
-			mcd.ShouldActivate = func(sim *Simulation, character *Character) bool {
-				return true
-			}
-		}
+		mcd.ShouldActivate = func(_ *Simulation, _ *Character) bool { return true }
 	}
 
 	mcdm.initialMajorCooldowns = append(mcdm.initialMajorCooldowns, mcd)
@@ -316,8 +293,6 @@ func (mcdm *majorCooldownManager) removeInitialMajorCooldown(actionID ActionID) 
 	// Also remove any other MCDs that share the same CD timer pointer (e.g.
 	// Berserking 10%/15%/20%/25%/30% all share one timer).  This prevents
 	// auto-casting a different variant while the player controls one manually.
-	// Spells with independent timers (e.g. two trinkets that share no cooldown)
-	// are left alone.
 	for i := len(mcdm.initialMajorCooldowns) - 1; i >= 0; i-- {
 		mcd := &mcdm.initialMajorCooldowns[i]
 		if mcd.Spell.CD.Timer == removedTimer && mcd.Spell.SameActionIgnoreTag(actionID) {
@@ -381,13 +356,33 @@ func (mcdm *majorCooldownManager) GetMatchingStatBuffCooldownAuras(statTypesToMa
 	return matchingAuras
 }
 
+// The first ready cooldown, by ready time and then priority, whose own conditions pass and that may
+// fire at this point of the GCD: an explosive only while it runs and, when the shortest GCD would cover
+// its cast, only while what is left of it does, any other once it is ready, a reactive one either way.
 func (mcdm *majorCooldownManager) getFirstReadyMCD(sim *Simulation) *MajorCooldown {
 	if sim.CurrentTime < mcdm.minReady {
 		return nil
 	}
 
+	gcdLeft := mcdm.character.GCD.TimeToReady(sim)
 	for _, mcd := range mcdm.majorCooldowns {
-		if !mcd.IsReady(sim) {
+		if !mcd.autocasts() || !mcd.IsReady(sim) {
+			continue
+		}
+		// Explicitly check for GCD because MCDs are usually desired to be cast immediately
+		// before the next spell, rather than immediately after the previous spell. This is
+		// true even for MCDs which do not require the GCD. The one exception to this rule
+		// is explosives, which should instead be cast right *after* incurring a GCD, since
+		// they are off-GCD but have small cast times. One whose cast fits in the shortest GCD
+		// also waits while less of the GCD is left than its cast, so it never delays the next
+		// spell; a longer one goes whenever the GCD runs.
+		switch {
+		case mcd.Spell.Flags.Matches(SpellFlagReactive):
+		case mcd.Type.Matches(CooldownTypeExplosive):
+			if castTime := mcd.Spell.CastTime(); gcdLeft == 0 || gcdLeft < castTime && castTime <= GCDMin {
+				continue
+			}
+		case gcdLeft > 0:
 			continue
 		}
 		if mcd.shouldActivateHelper(sim, mcdm.character) {
@@ -398,15 +393,14 @@ func (mcdm *majorCooldownManager) getFirstReadyMCD(sim *Simulation) *MajorCooldo
 	return nil
 }
 
-// This function should be called if the CD for a major cooldown changes outside
-// of the TryActivate() call.
+// Re-sorts the cooldowns and caches the earliest time autocast can use one. Autocast calls it after each
+// use, and anything else that changes a major cooldown's ready time must call it too.
 func (mcdm *majorCooldownManager) UpdateMajorCooldowns() {
-	if len(mcdm.majorCooldowns) == 0 {
-		mcdm.minReady = NeverExpires
-		return
-	}
 	mcdm.sort()
-	mcdm.minReady = mcdm.majorCooldowns[0].ReadyAt()
+	mcdm.minReady = NeverExpires
+	if i := slices.IndexFunc(mcdm.majorCooldowns, (*MajorCooldown).autocasts); i >= 0 {
+		mcdm.minReady = mcdm.majorCooldowns[i].ReadyAt()
+	}
 }
 
 func (mcdm *majorCooldownManager) sort() {
@@ -419,7 +413,6 @@ func (mcdm *majorCooldownManager) sort() {
 }
 
 // Add a major cooldown to the given agent, which provides a temporary boost to a single stat.
-// This is use for effects like Icon of the Silver Crescent and Bloodlust Brooch.
 func RegisterTemporaryStatsOnUseCD(character *Character, auraLabel string, tempStats stats.Stats, duration time.Duration, config SpellConfig) *StatBuffAura {
 	aura := character.NewTemporaryStatsAura(auraLabel, config.ActionID, tempStats, duration)
 	cdType := aura.InferCDType()

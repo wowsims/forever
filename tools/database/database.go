@@ -3,13 +3,13 @@ package database
 import (
 	"bytes"
 	"log"
+	"maps"
 	"os"
 	"slices"
 	"strings"
 
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/tools"
-	"golang.org/x/exp/maps"
 	"google.golang.org/protobuf/encoding/protojson"
 	googleProto "google.golang.org/protobuf/proto"
 )
@@ -65,6 +65,8 @@ type WowDatabase struct {
 
 	Consumables map[int32]*proto.Consumable
 	Effects     map[int32]*proto.SpellEffect
+
+	SetBonusProcRates []*proto.SetBonusProcRate
 }
 
 func NewWowDatabase() *WowDatabase {
@@ -100,6 +102,8 @@ func (db *WowDatabase) Clone() *WowDatabase {
 
 		Consumables: maps.Clone(db.Consumables),
 		Effects:     maps.Clone(db.Effects),
+
+		SetBonusProcRates: slices.Clone(db.SetBonusProcRates),
 	}
 }
 
@@ -288,6 +292,7 @@ func (db *WowDatabase) ToUIProto() *proto.UIDatabase {
 		ItemEffectRandPropPoints: mapToSliceByIlvl(db.ItemEffectRandPropPoints),
 		Consumables:              mapToSlice(db.Consumables),
 		SpellEffects:             mapToSlice(db.Effects),
+		SetBonusProcRates:        db.SetBonusProcRates,
 	}
 }
 
@@ -328,15 +333,15 @@ func ReadDatabaseFromJson(jsonStr string) *WowDatabase {
 		ItemEffectRandPropPoints: iLvlKeyedSliceToMap(dbProto.ItemEffectRandPropPoints),
 		Consumables:              sliceToMap(dbProto.Consumables),
 		Effects:                  sliceToMap(dbProto.SpellEffects),
+		SetBonusProcRates:        dbProto.SetBonusProcRates,
 	}
 }
 
 func (db *WowDatabase) WriteBinaryAndJson(binFilePath, jsonFilePath string) {
 	jsonBytes := db.toJsonBytes()
 	// The JSON covers every UIDatabase field, so unchanged JSON means unchanged
-	// contents — worth skipping because the binary's proto encoding is not
-	// byte-stable and would otherwise churn on every run. A missing binary must
-	// still be regenerated, though, so check for it before skipping.
+	// contents, worth skipping because the binary's proto encoding is not
+	// byte-stable and would otherwise churn on every run.
 	if existing, err := os.ReadFile(jsonFilePath); err == nil && bytes.Equal(existing, jsonBytes) {
 		if _, err := os.Stat(binFilePath); err == nil {
 			log.Printf("No changes detected, skipping write of %s and %s", binFilePath, jsonFilePath)
@@ -400,6 +405,11 @@ func (db *WowDatabase) toJsonBytes() []byte {
 	tools.WriteProtoArrayToBuffer(uidb.Consumables, buffer, "consumables")
 	buffer.WriteString(",\n")
 	tools.WriteProtoArrayToBuffer(uidb.SpellEffects, buffer, "spellEffects")
+	// Left out when empty, as protojson leaves out an empty list: the leftovers carry no set bonus rates.
+	if len(uidb.SetBonusProcRates) > 0 {
+		buffer.WriteString(",\n")
+		tools.WriteProtoArrayToBuffer(uidb.SetBonusProcRates, buffer, "setBonusProcRates")
+	}
 	buffer.WriteString("\n")
 	buffer.WriteString("}")
 	return buffer.Bytes()
