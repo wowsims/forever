@@ -113,6 +113,7 @@ const CONSUMABLES = [
 ];
 
 const db = { getConsumables: () => CONSUMABLES, getSpellEffect: () => undefined } as unknown as Database;
+const dbOf = (consumables: Array<Consumable>) => ({ getConsumables: () => consumables, getSpellEffect: () => undefined }) as unknown as Database;
 
 interface PlayerState {
 	cls: Class;
@@ -240,7 +241,6 @@ describe('consumeConfigs', () => {
 	describe('order', () => {
 		const potion = (id: number, name: string, lvl: number, stats: Array<number> = []) =>
 			Consumable.create({ id, name, type: ConsumableType.ConsumableTypePotion, lvl, stats, potionClasses: [PotionClass.PotionClassOffensive] });
-		const dbOf = (consumables: Array<Consumable>) => ({ getConsumables: () => consumables, getSpellEffect: () => undefined }) as unknown as Database;
 		const agility = (value: number) => statArray(Stat.StatAgility, value);
 		const epStats = [Stat.StatStrength, Stat.StatAgility];
 
@@ -694,6 +694,84 @@ describe('consumeConfigs under the consumables stat filter', () => {
 		expect(agilityElixirs(player)).toEqual([]);
 		state.filters = withSelection(DatabaseFilters.create(), 'consumables', [UnitStat.fromStat(Stat.StatAgility)]);
 		expect(agilityElixirs(player)).toEqual([9187]);
+	});
+});
+
+describe('consumeConfigs on outclassed foods', () => {
+	const meal = (id: number, name: string, lvl: number, granted: Array<number>, rest: Partial<Consumable> = {}) =>
+		Consumable.create({ id, name, type: ConsumableType.ConsumableTypeFood, lvl, stats: granted, ...rest });
+	const eater = (state: Partial<PlayerState> = {}) => playerOf({ epStats: [Stat.StatStrength, Stat.StatStamina, Stat.StatAttackPower], ...state });
+	const showingAll = DatabaseFilters.create({ showAllFood: true });
+	const hearty = meal(1, 'Hearty Stew', 20, Object.assign(strength(10), { [Stat.StatStamina]: 10 }));
+	const plain = meal(2, 'Plain Steak', 30, strength(10));
+	const tough = meal(3, 'Tough Jerky', 10, statArray(Stat.StatStamina, 12));
+	const keen = meal(4, 'Keen Fish', 5, strength(5), {
+		pseudoStats: Object.assign(new Array<number>(36).fill(0), { [PseudoStat.PseudoStatMeleeHitPercent]: 1 }),
+	});
+	const foods = dbOf([hearty, plain, tough, keen]);
+
+	it('hides a food another offered food grants as much or more of every stat and percent as, and offers every food with the toggle on', () => {
+		const { player, state } = eater();
+		const config = consumeConfigs(player, foods).food;
+		expect(offered(config, player)).toEqual([1, 3, 4]);
+
+		state.filters = showingAll;
+		expect(offered(config, player)).toEqual([2, 1, 3, 4]);
+	});
+
+	it('offers every food of those granting exactly the same, and hides them all beside one granting more', () => {
+		const bravo = meal(1, 'Bravo', 30, strength(10));
+		const alpha = meal(2, 'Alpha', 20, strength(10));
+		const { player } = eater();
+		expect(offered(consumeConfigs(player, dbOf([bravo, alpha])).food, player)).toEqual([1, 2]);
+		const other = eater().player;
+		expect(offered(consumeConfigs(other, dbOf([bravo, alpha, meal(3, 'Charlie', 10, strength(11))])).food, other)).toEqual([3]);
+	});
+
+	it('keeps a picked outclassed food offered and marked as kept until the toggle shows it, and hides it once unpicked', () => {
+		const { player, state } = eater({ consumes: ConsumesSpec.create({ foodId: 2 }) });
+		const config = consumeConfigs(player, foods).food;
+		expect(offered(config, player)).toEqual([2, 1, 3, 4]);
+		expect(marked(config, player)).toBe(true);
+
+		state.filters = showingAll;
+		expect(marked(config, player)).toBe(false);
+
+		state.filters = DatabaseFilters.create();
+		config.setValue(player, 0);
+		expect(offered(config, player)).toEqual([1, 3, 4]);
+	});
+
+	it('hides no food for an upgrade that is not offered, by class or by the level filter', () => {
+		const mageOnly = Consumable.create({ ...hearty, classAllowlist: [Class.ClassMage] });
+		const { player } = eater();
+		expect(offered(consumeConfigs(player, dbOf([mageOnly, plain])).food, player)).toEqual([2]);
+
+		const { player: leveled, state } = eater({ minLvl: { [ConsumableType.ConsumableTypeFood]: 25 } });
+		const config = consumeConfigs(leveled, foods).food;
+		expect(offered(config, leveled)).toEqual([2]);
+
+		state.consumes = ConsumesSpec.create({ foodId: 1 });
+		expect(offered(config, leveled)).toEqual([1]);
+		expect(marked(config, leveled)).toBe(true);
+	});
+
+	it('neither hides nor is hidden by a food granting a stat only against some mob types or in some zones', () => {
+		const slaying = meal(5, 'Slaying Pie', 40, strength(20), {
+			mobTypeStats: [MobTypeStats.create({ mobTypes: [MobType.MobTypeDemon], stats: { [Stat.StatStrength]: 20 } })],
+		});
+		const local = meal(6, 'Local Bread', 1, strength(5), { zoneStats: [ZoneStats.create({ zoneIds: [101], stats: { [Stat.StatStrength]: 20 } })] });
+		const { player } = eater();
+		expect(offered(consumeConfigs(player, dbOf([slaying, plain, local])).food, player)).toEqual([5, 2, 6]);
+	});
+
+	it('leaves the other pickers offering what another of theirs outclasses', () => {
+		const flask = (id: number, name: string, granted: Array<number>) =>
+			Consumable.create({ id, name, type: ConsumableType.ConsumableTypeFlask, stats: granted });
+		const { player } = eater();
+		expect(offered(consumeConfigs(player, dbOf([flask(1, 'Great Flask', strength(20)), flask(2, 'Small Flask', strength(10))])).flask, player)).toEqual([
+			1, 2,
+		]);
 	});
 });
 
