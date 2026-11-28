@@ -51,7 +51,7 @@ The options, the fields the row fills and the three shapes a registration takes 
   `GCDMin`, so a spell with a shorter GCD sets both `GCD` and `GCDMin`.
 - **`Magic()` already sets the row's `DirectVariance`.** Code registered through it passes `Average()` or
   `DirectAmount` to the damage call, never `Roll(sim)`, or the damage spreads twice (PR #267).
-- **A cast spell plus a bolt spell casts the bolt as its own spell.** On Penance, hit and crit talents name the bolt's
+- **A bolt a cast triggers is cast as its own spell.** On Penance, hit and crit talents name the bolt's
   class flags and the cost talent names the cast's.
 - **Shadowform (form 28) is a stance in the game files** (`stanceForms` bit 27), and its tooltip bars only healing
   spells.

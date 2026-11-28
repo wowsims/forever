@@ -84,7 +84,7 @@ func (paladin *Paladin) applyConviction() {
 // 68/136/204 for 30 sec.
 //
 // No rate in game files. In game it is 5 procs a minute (EV-0062). Melee specials roll the
-// same chance (EV-0156); the spell's proc mask also hears them.
+// same chance (EV-0156); the talent's proc mask also hears them.
 const vindicationPPM = 5
 
 func (paladin *Paladin) applyVindication() {
@@ -225,7 +225,7 @@ func (paladin *Paladin) applySacredArbiter() {
 // Two-Handed Weapon Specialization - Increases the Physical and Holy damage you deal by 2/4/6%, and
 // reduces all threat you generate by 7/14/20% while a two-handed melee weapon is equipped.
 //
-// The spell's aura reaches beyond its weapon, so the parse gives all Physical and Holy damage the
+// The talent's aura reaches beyond its weapon, so the parse gives all Physical and Holy damage the
 // percent while a two-hander is equipped, magic-defense and ranged-defense Holy spells included
 // (EV-0022). Healing takes none.
 func (paladin *Paladin) applyTwoHandedWeaponSpecialization() {
@@ -280,7 +280,7 @@ func (paladin *Paladin) applyVengeance() {
 		})
 	})
 	trigger.Name = "Vengeance - Trigger" + paladin.Label
-	// The spell's harmful-spell bit hears every spell, item spells too, and the sim registers an on-use
+	// The talent's harmful-spell bit hears every spell, item spells too, and the sim registers an on-use
 	// item's or an explosive's spell under ProcMaskEmpty, so the listener hears any hit.
 	trigger.ProcMask = core.ProcMaskUnknown
 	paladin.MakeProcTriggerAura(trigger)
@@ -361,7 +361,7 @@ func (paladin *Paladin) applyUnsealedWrath() {
 		}
 	})
 	trigger.Name = "Unsealed Wrath" + paladin.Label
-	// The spell's proc cooldown is shorter than any swing timer, so it turns away only a swing dealt in
+	// The talent's proc cooldown is shorter than any swing timer, so it turns away only a swing dealt in
 	// the instant of another, which is an extra attack such as Hand of Justice's: that one neither
 	// stores nor uses a copy.
 	trigger.Outcome = core.OutcomeLanded

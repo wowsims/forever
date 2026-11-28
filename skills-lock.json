@@ -10,7 +10,7 @@
     "wowsims-abilities-auras": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "4826642f64302d4b7825bd4f1c0dec7c1078452224bdd11e93bad6c1a34d74eb"
+      "computedHash": "a2f0de022c84e1fa33a8a1ef0e7e2dd2d25bda150a89658e9a42df3516e199ce"
     },
     "wowsims-apl": {
       "source": "./.github/skills",
@@ -20,12 +20,12 @@
     "wowsims-bulk-sim": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "94db9cf438f494ecdbfce2eac4161542cc63d94bfed5cb86d989ee033e7a2aa7"
+      "computedHash": "ed5640ccc79ad922fa21010fcdc4c183df1b67e81574f863e12a4c943124b12e"
     },
     "wowsims-comments": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "0939bd079a8d80c0e87db4acedcfed95feac7c549023f1b0c433be97ced493ff"
+      "computedHash": "50320cbb36289793efe0d93be6f63b963ff8b71d8b09a6d895bf0ec8c5169710"
     },
     "wowsims-consumables-items": {
       "source": "./.github/skills",
@@ -35,12 +35,12 @@
     "wowsims-conventions": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "2863c40af416d0ede54e1bacaafd2b2cc542bb46878232b44b707d54c9d630fa"
+      "computedHash": "08b3133c417ce1b38cb1b7907239a1c03833a3de6229279f5e1411080d45d559"
     },
     "wowsims-core-mechanics": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "428602c00577cc0f0e952fbfa8b82d6dc2ff99b09263d98ee71e5771ee9d57d4"
+      "computedHash": "6e1f8e780f25ecb885e77919d228fdfd66e0423f0cc385a27895ae746ab8082e"
     },
     "wowsims-db-pipeline": {
       "source": "./.github/skills",
@@ -80,7 +80,7 @@
     "wowsims-spec-implementation": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "29a0753095ac53e01b4e544f589b293a19f5995424ecda34ec73301e61bc88fc"
+      "computedHash": "d23b860a36820fb8f82f9833651d86ccfffb7456c0d1036b375f906fc00b708c"
     },
     "wowsims-spell-store": {
       "source": "./.github/skills",

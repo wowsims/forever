@@ -403,7 +403,7 @@ func (warrior *Warrior) registerImprovedSlam() {
 		return
 	}
 
-	// The spell's five rank-swap effects have no sim kind and are reported as skipped.
+	// The talent's five rank-swap effects have no sim kind and are reported as skipped.
 	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedSlam.Rank(warrior.Talents.ImprovedSlam))
 }
 

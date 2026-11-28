@@ -284,7 +284,7 @@ var (
 
 // The energize proc of Wildheart Raiment and of the Feralheart Raiment reissue; the dummy effect's 5 is
 // not a chance.
-// PPM measurement in EV-0144.
+// Observed PPM in EV-0144.
 // Which casts roll in EV-0144.
 func wildheartEnergize(name string) core.ApplySetBonus {
 	return func(agent core.Agent, setBonusAura *core.Aura) {
@@ -429,7 +429,7 @@ var ItemSetBeaststalkerArmor = core.NewItemSet(core.ItemSet{
 // Dungeon Set 1
 // https://www.wowhead.com/forever/item-set=187/the-elements
 //
-// PPM measurement in EV-0144.
+// Observed PPM in EV-0144.
 // The 4-piece bonus disarms an attacker when struck, which a boss fight does not test.
 var ItemSetTheElements = core.NewItemSet(core.ItemSet{
 	ID:    187,
@@ -446,7 +446,7 @@ var ItemSetTheElements = core.NewItemSet(core.ItemSet{
 // Dungeon Set 1
 // https://www.wowhead.com/forever/item-set=188/lightforge-armor
 //
-// PPM measurement in EV-0144.
+// Observed PPM in EV-0144.
 // The 4-piece bonus silences a caster when struck by a spell, which a boss fight does not test.
 var ItemSetLightforgeArmor = core.NewItemSet(core.ItemSet{
 	ID:    188,
@@ -596,7 +596,7 @@ var ItemSetBeastmasterArmorReissue = core.NewItemSet(core.ItemSet{
 
 // Dungeon Set 2, Season of Discovery reissue
 //
-// PPM measurement in EV-0144.
+// Observed PPM in EV-0144.
 // The 4-piece bonus is Lightforge Armor's 5-piece proc (450625). The 5-piece bonus silences a caster when
 // struck by a spell, which a boss fight does not test.
 var ItemSetSoulforgeArmorReissue = core.NewItemSet(core.ItemSet{
@@ -613,7 +613,7 @@ var ItemSetSoulforgeArmorReissue = core.NewItemSet(core.ItemSet{
 
 // Dungeon Set 2, Season of Discovery reissue
 //
-// PPM measurement in EV-0144.
+// Observed PPM in EV-0144.
 // The 4-piece bonus is The Elements' 5-piece proc (450626). The 5-piece bonus disarms an attacker when
 // struck, which a boss fight does not test.
 var ItemSetTheFiveThundersReissue = core.NewItemSet(core.ItemSet{
@@ -630,7 +630,7 @@ var ItemSetTheFiveThundersReissue = core.NewItemSet(core.ItemSet{
 
 // Dungeon Set 2, Season of Discovery reissue
 //
-// PPM measurement in EV-0144.
+// PPM measurement in EV-0136, EV-0144.
 // The 4-piece bonus is Battlegear of Valor's 5-piece proc (450587). The 3-piece bonus restores health over
 // time and the 5-piece bonus removes a disarm when struck, neither of which has a place in the sim.
 var ItemSetBattlegearOfHeroismReissue = core.NewItemSet(core.ItemSet{
@@ -986,7 +986,7 @@ var (
 	roarOfTheCrowd     = spelldata.MustFind(1301124) // 4pc: Roar of the Crowd, the haste it puts up
 )
 
-// Proc chance measurement in EV-0166.
+// Observed proc chance in EV-0166.
 // No chance in game files.
 const roarOfTheCrowdChance = 0.072
 
@@ -1028,7 +1028,7 @@ var (
 	windfuryWeaponStrike = spelldata.MustFind(439440)  // Windfury Weapon hit
 )
 
-// Proc chance measurement in EV-0167.
+// Observed proc chance in EV-0167.
 // No chance in game files.
 const bloodmailChance = 0.107
 
@@ -1080,7 +1080,7 @@ var (
 	necropileDrain     = spelldata.MustFind(1299735) // 3pc: Necropile Drain, the leech it casts
 )
 
-// Proc chance measurement in EV-0168.
+// Observed proc chance in EV-0168.
 // No chance in game files.
 const necropileDrainChance = 0.139
 

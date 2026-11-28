@@ -166,7 +166,8 @@ func (warlock *Warlock) applyPandemic() {
 
 // --- Tier 4 ---
 
-// The class flags also name Lash of Pain, which the Succubus casts, so the spell is parsed on the Succubus too.
+// The class flags also name Lash of Pain, which the Succubus casts, so the talent is parsed on the
+// Succubus too.
 func (warlock *Warlock) applyMalevolence() {
 	if warlock.Talents.Malevolence == 0 {
 		return
@@ -201,7 +202,7 @@ func (warlock *Warlock) applyNightfall() {
 		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
 			warlock.NightfallProcAura.Activate(sim)
 		})
-	// The talent names no spells, so the triggering ones are gathered from their own spells.
+	// The talent names no spells, so the trigger takes the class flags of each triggering spell.
 	trigger.ClassFlags = combineClassFlags(
 		spellData.Corruption.Highest().ClassFlags,
 		spellData.DrainSoul.Highest().ClassFlags,

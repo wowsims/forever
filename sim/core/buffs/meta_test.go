@@ -178,7 +178,7 @@ func TestVindicationRankReadsLikeItsTooltip(t *testing.T) {
 }
 
 // Each state puts up the external copy of its own spell, worth what that spell states and bidding in
-// its category. Off puts up nothing, and a state past the last reads as the last.
+// the manifest row's category. Off puts up nothing, and a state past the last reads as the last.
 func TestRankSelectStatesGrantTheirOwnRows(t *testing.T) {
 	stated := func(aura dbcenums.EffectAuraType) func(*testing.T, *spelldata.Spell) float64 {
 		return func(t *testing.T, s *spelldata.Spell) float64 { return rowAmount(t, firstAura(t, s, aura)) }

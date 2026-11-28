@@ -720,7 +720,7 @@ func withProcEnergize(character *core.Character, row *spelldata.Spell, handler c
 	}
 }
 
-// The spell the proc casts, as the spell states it. It is a proc's spell: out of the rotation and not a
+// The spell the proc casts, built from the game files. It is a proc's spell: out of the rotation and not a
 // cast of its own, and its hits reach the damage listeners as a proc's do. A spell that states Always Hit
 // rolls no miss, dodge or parry (EV-0164), and crits the way damage to its own caster does.
 func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell, asProc bool) core.SpellConfig {

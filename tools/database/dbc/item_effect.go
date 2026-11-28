@@ -216,7 +216,8 @@ func (w *chainWalker) resolveStatsSpell(spellID int) int {
 		}
 	}
 
-	// A proc that deals its own damage names no spell below it, so it is its own.
+	// Otherwise follow the proc trigger down. A proc that deals its own damage names no spell below it,
+	// so it is its own stats spell.
 	for _, se := range effects {
 		if se.IsProcTrigger() && se.CastsItsTrigger() {
 			return w.resolveStatsSpell(se.EffectTriggerSpell)

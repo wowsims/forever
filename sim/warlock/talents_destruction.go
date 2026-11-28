@@ -41,7 +41,7 @@ func (warlock *Warlock) registerDestructionTalents() {
 
 // --- Tier 1 ---
 
-// TODO: Not implemented, as it does not affect sims for now: the spell raises range only.
+// TODO: Not implemented, as it does not affect sims for now: the talent raises range only.
 func (warlock *Warlock) applyDestructiveReach() {
 	if warlock.Talents.DestructiveReach == 0 {
 		return
@@ -49,7 +49,7 @@ func (warlock *Warlock) applyDestructiveReach() {
 }
 
 // Shadow Bolt crits leave Shadow Vulnerability (17794) on the target. It has no charges, so another crit
-// refreshes it. The spell states rank 1; the talent prices the rank.
+// refreshes it. The debuff states rank 1; the talent prices the rank.
 func (warlock *Warlock) applyImprovedShadowBolt() {
 	if warlock.Talents.ImprovedShadowBolt == 0 {
 		return
@@ -164,7 +164,7 @@ func (warlock *Warlock) applyConflagrate() {
 
 // --- Tier 5 ---
 
-// TODO: Not implemented, as it does not affect sims for now: the spell stuns (18093).
+// TODO: Not implemented, as it does not affect sims for now: the talent stuns (18093).
 func (warlock *Warlock) applyPyroclasm() {
 	if warlock.Talents.Pyroclasm == 0 {
 		return
@@ -190,7 +190,7 @@ func (warlock *Warlock) applyFireAndBrimstone() {
 
 // --- Tier 6 ---
 
-// The spell's effects are dummies the tooltip reads.
+// The talent's effects are dummies the tooltip reads.
 func (warlock *Warlock) applyShadowAndFlame() {
 	if warlock.Talents.ShadowAndFlame == 0 {
 		return

@@ -648,6 +648,7 @@ var Spells = []Override{
 		Reason:  "Judgement of Wisdom Rank 3: the measured chance on landed melee swings",
 		Source:  "EV-0212",
 	},
+	// Proc chance measurement in EV-0115.
 	{
 		SpellID: 1318931,
 		Field:   ProcChancePct,

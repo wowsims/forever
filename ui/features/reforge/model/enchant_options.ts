@@ -17,8 +17,9 @@ export type EnchantSlot = SkippedEnchantSlot | FittingEnchants;
 
 const ENCHANTABLE_SLOTS = [...ENCHANT_PRESET_SLOTS, ItemSlot.ItemSlotFinger2].sort((a, b) => a - b);
 
-// A slot whose item can take a proc enchant the sim implements is left to the sim. With a preset pool, a slot draws
-// only on the enchants the checked presets list for it.
+// A slot whose item can take a combat proc enchant the sim implements is left to the sim, and one that can take a
+// survival proc enchant too for a tank or under a preset pool. With a preset pool, a slot draws only on the enchants the
+// checked presets list for it, and a slot that can take an enchant but none the presets list is left alone.
 export const classifyEnchantSlots = (
 	player: Player<any>,
 	gear: Gear,

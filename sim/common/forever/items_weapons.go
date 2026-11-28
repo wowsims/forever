@@ -302,7 +302,7 @@ func init() {
 	//
 	// Chance on hit: Transfers 10 health every 1.0 seconds from the target to the caster for 5s.
 	//
-	// PPM measurement in EV-0228.
+	// Observed PPM in EV-0228.
 	// A proc refreshes the drain.
 	newEntryRateItemEffect(12621, 16603, func(character *core.Character, ppm float64) {
 		row := spelldata.MustFind(16603)
@@ -339,7 +339,8 @@ func init() {
 	//
 	// Felstriker 16551 goes up in the instant of the hit that procs it, so the Windfury Totem hit the same
 	// hit sets off rolls under it (EV-0225). An extra swing that hit sets off rolls under it too; that swing
-	// is not measured.
+	// is not measured. The buff lasts one spell batch window past its 3 s, which the owner rules is server
+	// rounding (EV-0225).
 	shared.ProcTriggerExtras[12590] = func(trigger *core.ProcTrigger) {
 		trigger.TriggerImmediately = true
 	}
@@ -479,7 +480,7 @@ func init() {
 	//
 	// Chance on hit: Wounds the target for 42 damage. Naga are Stunned for 2 sec.
 	//
-	// PPM measurement in EV-0136.
+	// Observed PPM in EV-0136.
 	// Missed shots in EV-0206. The proc rolls on the shot's cast result at its release, and Pierce Heart
 	// 1292647 strikes then, physical on the melee table. The sim leaves the stun on Naga out.
 	newEntryRateItemEffect(3078, 1292647, func(character *core.Character, ppm float64) {
@@ -841,7 +842,7 @@ func init() {
 	// Chance on hit to restore 65 mana.
 	//
 	// PPM measurement in EV-0136.
-	// The mana is not the tooltip's 65 (EV-0136).
+	// Each proc restores 1302350's mana; the tooltip's 65 is 1302348's (EV-0136).
 	newEntryRateItemEffect(18483, 1302350, func(character *core.Character, ppm float64) {
 		row := spelldata.MustFind(1302348)
 		handler := shared.FiredSpellHandler(character, core.ActionID{ItemID: 18483}, row)
@@ -918,7 +919,9 @@ func harmfulSpells(character *core.Character, trigger *core.ProcTrigger) {
 	}
 }
 
-// PPM measurement in EV-0025, EV-0219.
+// Cast-time pricing in EV-0025, EV-0219.
+// A spell with no defense type rolls nothing, so the landing that starts Arcane Missiles' channel rolls
+// no proc and its missiles do (EV-0025, EV-0219).
 // The cast time is read where the cast deals its result, a missile's at cast end, so one still in flight
 // keeps it when the next cast of the spell starts. The chance depends on the hit, so Chance(1) leaves
 // core no roll and the condition draws it after the cooldown check and before the cooldown starts.

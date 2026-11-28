@@ -79,7 +79,7 @@ func init() {
 	// EffectID: 1898, Proc SpellID: 20004
 	// Permanently enchant a melee weapon to often steal life from the enemy and give it to the wielder.
 	// https://www.wowhead.com/forever/spell=20032
-	// PPM measurement in EV-0228.
+	// Observed PPM in EV-0228.
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{
 		Name:           "Enchant Weapon - Lifestealing",
 		EnchantID:      1898,

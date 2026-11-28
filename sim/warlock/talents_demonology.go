@@ -72,7 +72,7 @@ func (warlock *Warlock) applyDemonicEmbrace() {
 	spelldata.ParseStatic(&warlock.Character, spellData.DemonicEmbrace.Rank(warlock.Talents.DemonicEmbrace), spelldata.Effects(1))
 }
 
-// The spell's modifier names no spell the sim registers, so it is the pet's own damage multiplier.
+// The talent's modifier names no spell the sim registers, so it is the pet's own damage multiplier.
 func (warlock *Warlock) applyUnholyPower() {
 	if warlock.Talents.UnholyPower == 0 {
 		return
@@ -350,7 +350,7 @@ func (warlock *Warlock) applySoulLink() {
 }
 
 // While a demon is out, the warlock and the demon gain spell damage of up to the rank's share of the
-// warlock's level. The spell's value is a dummy only the tooltip reads.
+// warlock's level. The talent's value is a dummy only the tooltip reads.
 func (warlock *Warlock) applyDemonicKnowledge() {
 	if warlock.Talents.DemonicKnowledge == 0 {
 		return

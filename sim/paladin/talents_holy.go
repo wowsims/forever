@@ -75,7 +75,7 @@ func (paladin *Paladin) applyImprovedSeals() {
 		return
 	}
 
-	// The spell names the Righteousness and Fury hits and the damaging Judgements only. The Seal of Command
+	// The talent names the Righteousness and Fury hits and the damaging Judgements only. The Seal of Command
 	// proc takes the talent through its weapon percent, see registerSealOfCommand.
 	paladin.AddStaticMod(core.SpellModConfig{
 		ClassMask: SpellMaskSealOfRighteousnessProc | SpellMaskSealOfFuryProc |
@@ -132,7 +132,7 @@ func (paladin *Paladin) applyInfusionOfLight() {
 		},
 	})
 
-	// The spell hears every spell crit and states no class flags; the tooltip names Holy Shock and
+	// The talent hears every spell crit and states no class flags; the tooltip names Holy Shock and
 	// Flash of Light.
 	trigger := spelldata.ProcTrigger(&paladin.Character, spellData.InfusionOfLight.Rank(paladin.Talents.InfusionOfLight), func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 		infusion.Activate(sim)
@@ -153,7 +153,7 @@ func (paladin *Paladin) applyIllumination() {
 	manaMetrics := paladin.NewManaMetrics(core.ActionID{SpellID: spellData.Illumination.Highest().ID})
 	refund := spellData.Illumination.EffectAt(3).FractionAt(paladin.Talents.Illumination)
 
-	// The spell hears every heal crit and states no class flags; the tooltip names the healing spells.
+	// The talent hears every heal crit and states no class flags; the tooltip names the healing spells.
 	trigger := spelldata.ProcTrigger(&paladin.Character, spellData.Illumination.Rank(paladin.Talents.Illumination), func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {
 		paladin.AddMana(sim, float64(spell.Cost.BaseCost)*refund, manaMetrics)
 	})

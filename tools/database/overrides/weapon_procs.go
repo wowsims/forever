@@ -159,6 +159,7 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Thrash Blade: no proc row",
 		Source:  "EV-0022",
 	},
+	// PPM measurement in EV-0050.
 	{
 		ItemID:  279852,
 		SpellID: 1309967,
@@ -296,8 +297,7 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Waveslicer: no proc row",
 		Source:  "EV-0136",
 	},
-	// The rate is a log fit, not yet final (EV-0136). The "observed" Source keeps the gear tab's notice up until more
-	// wearers validate it.
+	// Observed PPM in EV-0136. The "observed" Source keeps the gear tab's notice up until more wearers validate it.
 	{
 		ItemID:  6660,
 		SpellID: 8348,
@@ -405,7 +405,7 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Toofbreaker: no proc row",
 		Source:  "EV-0136",
 	},
-	// The rate is a log fit, not yet final (EV-0132, EV-0136, EV-0153).
+	// Observed PPM in EV-0132, EV-0136, EV-0153.
 	{
 		ItemID:  647,
 		SpellID: 17152,
@@ -882,8 +882,7 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Spellsever Crossbow: no proc row",
 		Source:  "EV-0136",
 	},
-	// The rate is a log fit, not yet final (EV-0120, EV-0136, EV-0146, EV-0153, EV-0157, EV-0177, EV-0178, EV-0183,
-	// EV-0209).
+	// Observed PPM in EV-0120, EV-0136, EV-0146, EV-0153, EV-0157, EV-0177, EV-0178, EV-0183, EV-0209.
 	{
 		ItemID:  810,
 		SpellID: 13439,
@@ -1220,7 +1219,7 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Darkmist Dirk: column reads 101; a log fit not yet validated (EV-0183)",
 		Source:  "observed",
 	},
-	// The rate is a log fit, not yet final (EV-0177).
+	// Observed PPM in EV-0177.
 	{
 		ItemID:  19324,
 		SpellID: 1290950,
@@ -1228,8 +1227,7 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "The Lobotomizer: column reads 101; a log fit not yet validated (EV-0177)",
 		Source:  "observed",
 	},
-	// The rate is a log fit with paladins included: their rolls are EV-0155's and EV-0156's. Too few
-	// wearers and too wide an interval to call final (EV-0184).
+	// Observed PPM in EV-0184, paladins included: their rolls are EV-0155's and EV-0156's.
 	{
 		ItemID:  12794,
 		SpellID: 16921,
@@ -1253,7 +1251,7 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Seeping Willow: column reads 101; a log fit not yet validated (EV-0003)",
 		Source:  "observed",
 	},
-	// The rate is a log fit, not yet final (EV-0183, EV-0186).
+	// Observed PPM in EV-0183, EV-0186.
 	{
 		ItemID:  10626,
 		SpellID: 12686,
@@ -1275,7 +1273,7 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Whipfang's Skinsearer: no proc row; a log fit not yet validated (EV-0186)",
 		Source:  "observed",
 	},
-	// The rate is a log fit, not yet final (EV-0136, EV-0177, EV-0183, EV-0221).
+	// Observed PPM in EV-0136, EV-0177, EV-0183, EV-0221.
 	{
 		ItemID:  2163,
 		SpellID: 18138,
@@ -1304,7 +1302,7 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Electrified Dagger: no proc row; a log fit not yet validated (EV-0183)",
 		Source:  "observed",
 	},
-	// The rate is a log fit, not yet final (EV-0136).
+	// Observed PPM in EV-0136.
 	{
 		ItemID:  1726,
 		SpellID: 16401,

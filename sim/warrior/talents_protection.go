@@ -265,7 +265,7 @@ func (warrior *Warrior) registerBastion() {
 		return
 	}
 
-	// The parse never scopes to the shield the spell states, so it is the caller's condition, re-read on
+	// The parse never scopes to the shield the talent states, so it is the caller's condition, re-read on
 	// an off-hand swap.
 	parsed := spelldata.ParseStatic(&warrior.Character, spellData.Bastion.Rank(warrior.Talents.Bastion),
 		spelldata.Conditional(func() bool { return warrior.PseudoStats.CanBlock }))

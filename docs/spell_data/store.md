@@ -196,9 +196,9 @@ the effects the curve covers; an effect the curve has no row for keeps the spell
 `MustFind` every id, so a family that loses a spell fails at startup rather than registering nothing.
 
 The curve's value keeps the sign the game files state, also where the spell's base points and the tooltip
-state the opposite. Iron Will 12962's first mechanic duration mod (effect 0: spell -15, curve 3/6/9/12/15)
+state the opposite. Iron Will 12962's first mechanic duration mod (effect 0: base points -15, curve 3/6/9/12/15)
 lengthens that mechanic's duration by 15% at 5/5, where the tooltip says the talent reduces Stun and
-Fear. Its second effect has no curve row and keeps the spell's -15.
+Fear. Its second effect has no curve row and keeps its -15.
 
 |                                          |                                                                                         |
 | ---------------------------------------- | --------------------------------------------------------------------------------------- |

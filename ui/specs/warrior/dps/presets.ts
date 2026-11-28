@@ -65,7 +65,8 @@ const ARMS_PRESET_OPTIONS = {
 };
 
 // Dungeon and world drops, quest rewards, vendor items and crafted items whose reagents include no raid
-// materials; no raid, raid quest, reputation or PvP rewards, except Alterac Valley's.
+// materials; no raid, raid quest, reputation or PvP rewards, except Alterac Valley's. Furbolg Berserker's Boots have
+// no known source.
 export const PreBiSFuryGear = PresetUtils.makePresetGear('Pre-BiS', PreBiSFuryGearJson, FURY_PRESET_OPTIONS);
 
 // The Fury build for fights of 60 to 300 s.

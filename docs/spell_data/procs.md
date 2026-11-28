@@ -88,7 +88,7 @@ a Windfury Totem hit, reaches a listener whose mask would not hear it as a main-
 and a procs-per-minute manager prices it on the main hand's speed (EV-0136). `WeaponProc()` clears it,
 since a weapon proc hears the Windfury hit by its own rule. A caller whose spell hears swings but not the
 Windfury hit clears it by hand, as Unsealed Wrath does (`sim/paladin/talents_retribution.go`). A
-`core.ProcTrigger` typed by hand hears the Windfury hit only if it sets the field, as Reckoning's use does.
+`core.ProcTrigger` typed by hand hears the Windfury hit only if it sets the field, as Reckoning's swing trigger does.
 
 The mask states which hits reach the listener; it cannot state the condition around them, so the
 generator reads that off the tooltip into `core.ProcHint`:

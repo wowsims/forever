@@ -63,9 +63,10 @@ func ProcTrigger(character *core.Character, s *Spell, handler core.ProcHandler, 
 
 	settleProcRate(character, s, &trigger)
 
-	// No-roll main-hand spells, such as Iceblade Hacker's and Dreadfrost Saber's Frost, in EV-0195.
+	// A main-hand trigger that fires on every hit with no roll hears a landed hit that deals no damage,
+	// as Iceblade Hacker's and Dreadfrost Saber's do (EV-0195).
 	// TODO: Ingame test needed -- whether Death Mark, which lands for no damage and suppresses weapon procs,
-	// casts these spells' Frost. The sim lets it.
+	// casts these triggers' Frost. The sim lets it.
 	if s.ProcFlags[1]&dbcenums.PROC_FLAG_2_MAIN_HAND_ONLY != 0 && trigger.DPM == nil && trigger.ProcChance >= 1 {
 		trigger.RequireDamageDealt = false
 	}

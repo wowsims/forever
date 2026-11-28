@@ -21,8 +21,9 @@ import (
 // the cast counts a channeled cast as the channel only while the channel runs, so one that starts none
 // uses the charge like any other cast. A tick that is a proc the buff cannot proc from is not heard,
 // so a channel of such ticks the class flags do not name leaves the charge up. Wand Shoot is no such
-// channel: each shot uses a charge like any hit, and so do other hits while wanding. Charge use
-// in EV-0162.
+// channel: each shot uses a charge like any hit, and so do other hits while wanding. A buff that names
+// no spells keeps nothing for a channel: the first hit it hears uses the charge as it lands, a
+// channel's missile included (EV-0162).
 // TODO: For a buff that names its spells, a tick that lands after its channel ends, a missile still in
 // flight, misses the charge. For one that names none, a missile in flight when a crit uses the charge
 // keeps the crit it rolled with the buff up.

@@ -19,8 +19,8 @@ const ThreatPerRageGained = 5
 const DamageTakenRageFactor = 2.5
 
 // Damage of a school other than physical, and every periodic tick, grants twice a physical melee auto
-// attack's rage on the same damage (EV-0052). Every other physical direct hit (Shoot, a ranged auto
-// attack) grants twice that rule too, read on the damage left after armor and the block (EV-0118), and
+// attack's rage on the same damage (EV-0052). Every other physical direct hit (Shoot, Shield Slam, a
+// ranged auto attack) grants twice that rule too, read on the damage left after armor and the block (EV-0118), and
 // after damage taken multipliers and flat damage taken bonuses, before absorbs.
 // TODO: Ingame test needed -- the logs behind EV-0118 hold no absorbed special and no attacker above level 40, so
 // whether an absorb takes rage off and whether the landed reading keeps the (1 - A) of higher attackers is not measured.

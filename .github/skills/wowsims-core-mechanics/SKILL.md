@@ -47,12 +47,12 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
 
 ## What a cast uses
 
-- **Core uses the cost at the cast; a refund is the spell's own call.** `spell.IssueRefund(sim)` gives back the cost's
+- **Core takes the cost at the cast; a refund is the spell's own call.** `spell.IssueRefund(sim)` gives back the cost's
   `Refund` share and a mana cost refunds nothing (`mana.go`). `SpellConfig` sets the share from the row's `MissRefund()`
   (0.8 where the spell flags Discount Power On Miss), the default unless verified spell-specific behaviour differs.
 - **Combo points are not part of the cost.** The spell uses them through `SpendComboPoints` (`energy.go`), each
   resource on its own: a failed Ferocious Bite gets 80% of its base cost back and keeps its points and its extra
-  energy. The points sit on one unit: a gain on another unit drops them (used on the gain's metrics), a target swap
+  energy. The points sit on one unit: a gain on another unit drops them (booked as a loss on the gain's metrics), a target swap
   alone keeps them, and finishers and Current Combo Points read the points on their cast or given target.
 - **A one-charge buff is used by the cast it modifies**; the spender is `wowsims-procs`. A spell's own charges
   (`MaxCharges`) are used by `ConsumeCharge` and refuse the cast at zero.

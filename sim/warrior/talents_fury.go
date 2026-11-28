@@ -46,7 +46,7 @@ func (warrior *Warrior) registerBoomingVoice() {
 		return
 	}
 
-	// The shout radius has no sim kind, so only the rage cost comes off the spell.
+	// The shout radius has no sim kind, so only the rage cost comes off the talent.
 	spelldata.ParseStatic(&warrior.Character, spellData.BoomingVoice.Rank(warrior.Talents.BoomingVoice))
 }
 
@@ -131,8 +131,8 @@ func (warrior *Warrior) registerEnrage() {
 
 	warrior.EnrageAura.NewExclusiveEffect("Enrage", true, core.ExclusiveEffect{Priority: spellData.Enrage.ValueAt(warrior.Talents.Enrage)})
 
-	// Proc chance measurement in EV-0050. The game files state 30% for a spell hit of any
-	// school but physical as well. A swing rolls the spell's rate whatever its school. Chance(1) leaves
+	// Proc chance measurement in EV-0050. A landed spell hit of any school but physical rolls 25%, though the
+	// game files state 30% for it too. A swing rolls the talent's rate whatever its school. Chance(1) leaves
 	// core no roll of its own, so the one draw is made here. Damaging hits in EV-0123.
 	row := spellData.Enrage.Rank(warrior.Talents.Enrage)
 	trigger := spelldata.ProcTrigger(&warrior.Character, row,
@@ -404,7 +404,7 @@ func (warrior *Warrior) registerImprovedWhirlwind() {
 		return
 	}
 
-	// The cooldown comes off the spell; the damage to the closest enemy is the dummy whirlwind.go reads.
+	// The cooldown comes off the talent; the damage to the closest enemy is the dummy whirlwind.go reads.
 	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedWhirlwind.Rank(warrior.Talents.ImprovedWhirlwind))
 }
 

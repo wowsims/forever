@@ -34,14 +34,14 @@ copy, and the lockfile records each skill's hash.
 | Skill                         | Use it for                                                                                      |
 | ----------------------------- | ----------------------------------------------------------------------------------------------- |
 | `wowsims-conventions`         | How comments, docs, commits and PR text are written; "game files", not "client"; banned terms   |
-| `wowsims-comments`            | How much of a comment stays: what one may hold, sizes, cutting long ones down to their EV- id   |
+| `wowsims-comments`            | How much of a comment stays: what one may hold, sizes, EV- and R- citation shapes, the proof    |
 | `wowsims-spells`              | The map: which spell data skill to read, where things live, when sim and game files disagree    |
 | `wowsims-spell-store`         | Reading the spell store: ladders, ranks, effects, hand reads and resolvers                      |
 | `wowsims-abilities-auras`     | Building abilities, auras, dots, talents and buffs from the game files                          |
 | `wowsims-procs`               | Proc triggers: chances, PPM, ICDs, charges, item, enchant and set procs                         |
 | `wowsims-consumables-items`   | Items, enchants and consumables in the database, and the effects registered for them            |
 | `wowsims-db-pipeline`         | Regenerating the store and the database, overrides, hotfixes, a database behind master          |
-| `wowsims-core-mechanics`      | What `sim/core` does around a spell: cast order, uses, scaling, targets, hooks, auras, state    |
+| `wowsims-core-mechanics`      | What `sim/core` does around a spell: cast order, costs, scaling, targets, hooks, auras, state   |
 | `wowsims-apl`                 | Rotations (APL): preset lines, timing, values, why a cast never fires                           |
 | `wowsims-testing`             | Proving Go work: the CI gates, .results files, what a test asserts, runtime proofs              |
 | `wowsims-spec-implementation` | Picking up a `[Spec]` tracking issue and porting a class                                        |

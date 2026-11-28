@@ -90,7 +90,7 @@ func (mage *Mage) registerMagicAbsorption() {
 
 // "Gives you a 10% chance of entering a Clearcasting state after any damage spell hits a target. The
 // Clearcasting state reduces the mana cost of your next damage spell by 100%."
-// Chance split in EV-0098. The missile carries Not a Proc, so the listener hears it.
+// Chance split in EV-0098. An Arcane Missiles missile carries Not a Proc, so the listener hears it.
 func (mage *Mage) registerArcaneConcentration() {
 	if mage.Talents.ArcaneConcentration == 0 {
 		return
@@ -112,7 +112,7 @@ func (mage *Mage) registerArcaneConcentration() {
 		aura.Deactivate(sim)
 	}
 	mage.ClearCasting = mage.RegisterAura(config)
-	// The spell's -1000% cost makes the cost 0 whatever other cost mods are up.
+	// The buff's -1000% cost makes the cost 0 whatever other cost mods are up.
 	spelldata.ParseEffects(&mage.Character, mage.ClearCasting, clearcastingRank)
 
 	trigger := spelldata.ProcTrigger(&mage.Character, spellData.ArcaneConcentration.Rank(mage.Talents.ArcaneConcentration),
@@ -275,7 +275,7 @@ func (mage *Mage) registerMissileBarrage() {
 
 	// Missiles every 0.5 sec (effect 2) and the mana cost (effect 3). The sim counts a DoT's
 	// duration as its ticks times their length, so the halved tick alone halves the channel and the
-	// spell's -50% duration (effect 1) is not applied again. Effect 2 is an A_DUMMY the server scripts,
+	// buff's -50% duration (effect 1) is not applied again. Effect 2 is an A_DUMMY the server scripts,
 	// so it applies here under effect 1's flags.
 	buffAura.AttachSpellMod(core.SpellModConfig{
 		Kind:       core.SpellMod_DotTickLength_Flat,

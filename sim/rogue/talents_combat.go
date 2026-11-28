@@ -89,7 +89,7 @@ func (rogue *Rogue) registerPrecision() {
 
 var riposteRank = spellData.Riposte.Highest()
 
-// The window a parry opens. The spell requires caster aura state 1 and names no aura, so this is the aura the
+// The window a parry opens. Riposte requires caster aura state 1 and names no aura, so this is the aura the
 // rogue's own passive (16092) fires, and Riposte's tooltip narrows it to a parry.
 var riposteWindow = spellData.DefensiveStateTriggered.Highest()
 

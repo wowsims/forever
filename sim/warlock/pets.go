@@ -414,7 +414,7 @@ func (pet *WarlockPet) registerLashOfPain() {
 // --- Demonic Brand ---
 
 // Each of the demon's hits on a target the warlock branded consumes a charge and deals the brand's damage.
-// The game files state no amount; their description variables do: ((level - 26) * 1.5 + 14 to 17 + 0.078 * the
+// The brand spells state no amount; their description variables do: ((level - 26) * 1.5 + 14 to 17 + 0.078 * the
 // warlock's spell power of the spell's school), times the demon's damage multipliers. The demon's own
 // multipliers apply them: Master Demonologist, Unholy Power, Soul Link and the base damage modifier. The 1
 // Physical damage spell (1293699), a threat marker, is left out.

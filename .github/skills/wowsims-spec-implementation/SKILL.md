@@ -160,7 +160,7 @@ change, dump each constructed row against the literal it replaced, field by fiel
 finds the bugs.
 
 **Run the `wowsims-review` pass over your own diff before committing**, ideally from a fresh agent: every
-number and hand-built config against the game files and its tooltip, the rules the game files cannot show, and every
+number and hand-built config against the game files and the tooltip, the rules the game files cannot show, and every
 finding verified before it is fixed. The PR body carries its "checked, not findings" and "hand numbers
 that stay" lists.
 

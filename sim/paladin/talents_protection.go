@@ -283,7 +283,7 @@ func (paladin *Paladin) applyIronCreed() {
 		MenuGroup: menuPaladinTank,
 	}).AttachMultiplicativePseudoStatBuff(&paladin.PseudoStats.DamageTakenMultiplier, multiplier)
 
-	// The spell hears any melee special and names its ability only in the tooltip.
+	// The talent hears any melee special and names its ability only in the tooltip.
 	// Avoided strikes in EV-0057.
 	trigger := spelldata.ProcTrigger(&paladin.Character, spellData.IronCreed.Rank(paladin.Talents.IronCreed), func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 		ironCreed.Activate(sim)
@@ -303,8 +303,8 @@ func (paladin *Paladin) applyIronCreed() {
 // without consuming their charges or triggering their cooldowns, and allowing you to Block spells
 // for 6 sec.
 //
-// Spell block uptime in EV-0022. The spell block is the triggered spell's A_ALLOW_BLOCKING_SPELLS, which
-// the parser has no kind for. Blocked spells in EV-0228.
+// The spell block comes with every Holy Strike made with a shield, an avoided one too (EV-0022). It is the
+// triggered spell's A_ALLOW_BLOCKING_SPELLS, which the parser has no kind for. Blocked spells in EV-0228.
 func (paladin *Paladin) applyShieldsworn() {
 	if !paladin.Talents.Shieldsworn {
 		return

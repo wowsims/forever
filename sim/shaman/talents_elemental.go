@@ -87,7 +87,7 @@ func (shaman *Shaman) applyElementalDevastation() {
 	critAura := shaman.RegisterAura(spelldata.AuraConfig(elementalDevastationBuff)).
 		AttachStatBuff(stats.PhysicalCritPercent, shaman.ElementalDevastationCritPercent())
 
-	// The spell hears harmful spells with no roll, and the tooltip makes the crit the outcome.
+	// The talent hears harmful spells with no roll, and the tooltip makes the crit the outcome.
 	trigger := spelldata.ProcTrigger(&shaman.Character, spellData.ElementalDevastation.Rank(shaman.Talents.ElementalDevastation),
 		func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 			critAura.Activate(sim)
@@ -154,7 +154,7 @@ func (shaman *Shaman) applyElementalFocus() {
 			clearcastingAura.Activate(sim)
 		})
 	trigger.Name = "Elemental Focus - Trigger"
-	// The tooltip's "after casting" is one roll per cast, a miss included. The spell's helpful-spell
+	// The tooltip's "after casting" is one roll per cast, a miss included. The talent's helpful-spell
 	// bit adds heals, which the tooltip's damage spells leave out.
 	trigger.Callback = core.CallbackOnCastComplete
 	trigger.ProcMask &^= core.ProcMaskSpellHealing
@@ -200,7 +200,7 @@ func (shaman *Shaman) applyEyeOfTheStorm() {
 	spelldata.ParseStatic(&shaman.Character, spellData.EyeOfTheStorm.Rank(shaman.Talents.EyeOfTheStorm))
 }
 
-// The range the spell states reaches the spells' range checks only. Effect 3 is a dummy.
+// The range the talent states reaches the spells' range checks only. Effect 3 is a dummy.
 func (shaman *Shaman) applyElementalReach() {
 	if shaman.Talents.ElementalReach == 0 {
 		return

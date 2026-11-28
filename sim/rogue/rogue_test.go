@@ -1061,8 +1061,8 @@ func newRogueWearingWith(t *testing.T, worn map[proto.ItemSlot]int32, consumes *
 	return sim, rogue, target
 }
 
-// Bonescythe Armor's 4-piece bonus: a crit of Sinister Strike or Backstab regains the energy of the spell it
-// casts, while a crit of Shank, which the spell's class flags also name, regains none.
+// Bonescythe Armor's 4-piece bonus: a crit of Sinister Strike or Backstab regains the energy of the spell the
+// bonus casts, while a crit of Shank, which the bonus's class flags also name, regains none.
 func TestBonescytheHeadRushRegainsEnergyOnTheTooltipsCrits(t *testing.T) {
 	sim, rogue, target := newRogueWearing(t, map[proto.ItemSlot]int32{
 		proto.ItemSlot_ItemSlotHead:     22478, // Bonescythe Helmet
@@ -1124,7 +1124,7 @@ func TestBonescytheHeadRushRegainsEnergyOnTheTooltipsCrits(t *testing.T) {
 }
 
 // Bonescythe Armor's 8-piece bonus: a landed Eviscerate grants Revealed Flaw 28815 at 28814's chance per combo point
-// it used. Its charge raises the crit of Sinister Strike and Backstab and leaves Shank's, which the spell's class flags
+// it used. Its charge raises the crit of Sinister Strike and Backstab and leaves Shank's, which 28815's class flags
 // also name, alone. 28815's cooldown does not hold a second grant back.
 func TestBonescytheRevealedFlawFollowsEviscerate(t *testing.T) {
 	sim, rogue, target := newRogueWearing(t, map[proto.ItemSlot]int32{

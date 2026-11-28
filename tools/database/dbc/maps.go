@@ -165,9 +165,9 @@ var attackPowerStats = []proto.Stat{
 }
 var spellDamageStats = []proto.Stat{proto.Stat_StatSpellDamage} // Spell damage against a creature type is damage alone, as A_MOD_FLAT_SPELL_DAMAGE_VERSUS is.
 
-// For callers that have to cope with one index granting several stats. Every index maps to exactly
-// one stat except 38, 45 and 124. An enchant row whose argument is wrong is corrected before it gets
-// here (enchantEffectArgFixes).
+// The stats an index grants, for callers that have to cope with one index granting several;
+// MapBonusStatIndexToStat answers the single stat. Every index maps to exactly one stat except 38, 45
+// and 124. An enchant row whose argument is wrong is corrected before it gets here (enchantEffectArgFixes).
 func MapBonusStatIndexToStats(index int) ([]proto.Stat, bool) {
 	switch index {
 	case ITEM_MOD_ATTACK_POWER:

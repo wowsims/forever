@@ -12,7 +12,7 @@
 - Date: 2026-11-12 for the weapon rates; not recorded for the rest
 - Pull request: #982
 - Later count: Bigger Rock on Bigger Stick, §Count of the 2026-11-14 to 2026-11-15 reports
-- Later count: Two-Handed Weapon Specialization's Holy part, §Count of the 2026-11-21 to 2026-11-28 reports
+- Later count: Two-Handed Weapon Specialization's Holy part, §Count of the 2026-11-21 to 2026-11-27 reports
 
 The #958 log of the same date is a different pass (EV-0021).
 
@@ -70,7 +70,7 @@ strikes.
 
 ## Two-Handed Weapon Specialization's Holy part
 
-- Count: §Count of the 2026-11-21 to 2026-11-28 reports
+- Count: §Count of the 2026-11-21 to 2026-11-27 reports
 
 ## Count of the 2026-11-14 to 2026-11-15 reports
 
@@ -109,12 +109,12 @@ Face.
 | Bigger Rock on Bigger Stick | Warrior | white  | 270 / 3474            | 7.8%   | 1.37 [1.22, 1.54] | 7       |
 | Bigger Rock on Bigger Stick | all     | pooled | 3395 / 38766          | 8.76%  | 1.55 [1.50, 1.60] | –       |
 
-## Count of the 2026-11-21 to 2026-11-28 reports
+## Count of the 2026-11-21 to 2026-11-27 reports
 
-- Sources: public reports on forever.warcraftlogs.com, zone 3000, the paladin streams of the 580 reports listed under
+- Sources: public reports on forever.warcraftlogs.com, zone 3000, the paladin streams of the 1,083 reports listed under
   §Reports, all starting at or after 2026-11-21 00:00 UTC
 - Game build: 1.60.1.71037 to 1.60.1.71139 by report date; the hotfix each player ran is not recorded
-- Date: 2026-11-21 to 2026-11-28
+- Date: 2026-11-21 to 2026-11-27
 - Pull request: #1287
 
 The count starts after hotfix push 114094, which gave 20111 the attribute that lets its aura reach beyond the weapon.
@@ -130,11 +130,8 @@ amount the game files state reads:
 | ---------------- | ------------------ | ------------------------- |
 | 7294             | 1.000, 18 paladins | 1.050, 1 paladin, 84 hits |
 | 10298            | 1.000, 12 paladins | 1.054, 5 paladins         |
-| 10299            | 0.93 to 1.00, 12   | 1.054, 1 paladin          |
-| 10300            | 0.94 to 1.00, 7    | 1.074, 1 paladin          |
-
-With up to 10 spell power on gear, none of 14 paladins with the talent reads under 1.045, against 55 of 100 without
-it. Two points read 1.021 to 1.054 at 10298 and one point 1.008 at 7294.
+| 10299            | 0.932, 12 paladins | 1.054, 1 paladin          |
+| 10300            | 0.943, 7 paladins  | 1.074, 1 paladin          |
 
 Exorcism, Hammer of Wrath and Judgement of Righteousness scale with spell power, which the reports do not carry. Each
 paladin's spell power is taken from its own Retribution Aura 10301 hits, and the hit is set against the amount the
@@ -155,6 +152,8 @@ Consecration's flat tick 1280349, which took the bonus before the push as well, 
 paladins with the talent and 236 without.
 
 ### Reports
+
+The Retribution Aura reading and the three spells' rest on these 580 reports:
 
 17qJwWpzKx93dNQF, 1DphBamzGfHvMnC9, 1GzyVFrPntN4wqT3, 1Kn7qmzVA8jtMHyk, 1LdQV84zhktHAaTp, 1NxTCjDZWd2gqkAn,
 1TKGMnB8ctmLpP7N, 1Tpq8grAPKV7FRt6, 1ZfhArNnJX3gtPcB, 1xQMcH6aTWzCJ8XZ, 1xqRkXMpVBW82CHY, 1xvcXyZ8q2KhrjtP,
@@ -253,3 +252,90 @@ y7TJp42XGtDcRWbq, y7qaY9Hrc4QxgCFW, yMbqGLNh6X2fHC3D, yPJ6pm4Q8M9qfLag, yTF7wAJ8
 yaLC4tG2WN9wr8JT, yaWvJ4Fj7YCQZT8N, ygMZKDTYd4qCQ9mP, z4DmgHWGP8RFr36q, z7gjr82BtZCmLQvX, zDjbNBLmTKqy27QP,
 zKNw1PR6Bg84ZqjT, zPGf2QWgj4rhZXvL, zQV8vpGTDNr7j6YC, zRHK2GChqwxZW9VB, zW8FZL4Q9gjJT2X1, zXpWRQjwqZ1xn946,
 zY7HNRDbc8ACwLp6, zdXvb4R2NtpVJ3fk, zmb3Ddp2ftWgXZvk, zqDZF1raYfbp8m47
+
+Consecration's reading rests on 902 reports: 399 of those above and these 503:
+
+13zHb8c9LtRhkMYr, 14tADW8fNJVQXHrc, 16BYdxwbpcHjryCh, 18rGgL2wPx7qmdFJ, 1CPRqfXVdkxnvTcD, 1DLQRC687z3ZrdPJ,
+1MdJNWwkzCP42a3n, 1MyCXrhHbDB3RWFJ, 1YNQGtxavZV8bn3f, 1jAJ2pgtxkfLdhWq, 1k6M4r7mhz3wN8DK, 1r6gcjKk9VRGLW8J,
+26WkGHdCc8BJVQmY, 28zNQK6a3ht9WPLG, 2NXchLjKqyQCanG8, 2NZxVQF3zjpkPLB8, 2d69FD7QXBaVmNtH, 2gw3GJC8H9Wac7VN,
+2mH6cWdbnJCrptTZ, 2mqWBQ1ZnFdMw6Lk, 2qbMfC7Hg4wPXGVJ, 2zgQcv3AZRGm4MP7, 36Phf2K4BA9Jwrdc, 3X9ychCWZz1vTVxA,
+3XfvJLYxcjGkg4Vb, 3acmGYqFhJRr2Qy9, 3akrHZT21hBmvQ8y, 3bLGXJxjMayZzgKB, 3qWHZBcKabFCxhzQ, 3rVjZ4gfbQm12Y6F,
+3wnhGaBAmXpFk9Pz, 43z1gkhLftpc2VDA, 46jDKG8RZ9kWmdBN, 4GqKWrXd38Ag2wCJ, 4JfTm67hHAkgFwKB, 4NPTQjzHdJXV2k3C,
+4ZNgpQTt89WPbjr1, 4ZX2AmrDnwGpd8WN, 4rHAVy3Ldbx2CJT1, 4zkBMtWVxb6HLnZN, 68B7qNxMZLtRAh9j, 6LY9avWMhZnmBFwb,
+6MGyXhNF8gBj1a4C, 6NamK8QR3rCnhjxd, 6cYXnPWar1RwZK9D, 6fxJHmdyR8DTLhBt, 6g8WbNn9GT1XmDLx, 6j39DT4FKvcfCzQr,
+6xygv7QnbRjLXGVf, 71RnmWvJ8Vkgrwy3, 79thcj6D2Ly1graw, 7CtxrXhp9vNAQHq2, 7GQH4fq8B2nRbtwL, 7JFdHpjVavhgNPRr,
+7Tjny9D2bBpC3v8r, 7WhVamJDw1Ljvn8b, 7YcB9haxNGD463Cj, 7ZBmLpGN4VzH8yhc, 7bjXHQLvh123AtF4, 7rT1HbgmL9FDXvVP,
+7tbPVvTkC6JYgyMa, 7xgA8aQCKXwB4kNr, 7ycTLwMgDBZ1z3Hr, 87b1gQfKRmdXM94x, 893b4Q7YMpDzNjxd, 8FczyNZC1bdp6w3P,
+8HamhRy6wjgBzYr3, 8Xwf7YLnZcGHx6Np, 8ZjXWMvdhzwb1T6g, 8fpFjB7AdCVrPm9D, 9HZyfzQWVjB84Jrh, 9K8tJGrwBM3ZyVAC,
+9WNwMp4QmchzHCk2, 9mWvTABwdH1KP73L, 9vGdVxzTMhKbXwZY, AB2wHk1PRbcXYhx9, ABmV4xfYvHKQNTgJ, AWDftL9aJZmMBxHp,
+AYpMTHNX7y9vwDWf, Ac362Zxk9XKjbpfC, AdGw8Zz2hBPmJrap, Ah2pbDJqBXNtrF9d, AkaD9BMXTvRZj3fw, AzC64VwWcap9mNkZ,
+AzmTJFgQ1rBPwMxv, B1wqgdmvzbnj6yGX, B3HVn4JQrhLdawxZ, BA3j69YLxpDP7Fkb, BXLbtpMR6j7fYyKq, BZaYpb9RcnKwDXtv,
+BpPK1dqgHmabYhzX, BqrLfbNgtGDTcAhk, C4xBDqkhFGfnMHw1, CDdGfqmvn3HkMWtR, CXNKZaGRcHkg1VLx, CbmhaRgpvDHNX4fA,
+ChazYDLAj8rnxVdw, Cvky42NQqX7bmxwz, Cx9qMztn78vjWAQh, CyNXHdAzDWvQZ6aR, D82hkm93KVGdfFMC, D9Fkx617XvGNA4Yf,
+DA47QHNxLKkTMZW3, DKHYfqCj81yaNc4k, DLAGvQh8bd9MTmCj, DTGwzYd9jvHVmQNb, DnzJyMTBN1krtY6x, F3JdMzcTY8NX2LPQ,
+F7p2MZCnTdYJ36Q1, FBPLVZp2gjGf9HyR, FBTAPRnfg6Gmj9bX, FBYV8WKrcvpGj1z4, FdmJ1jrcPg3bHtzC, FnQyGZLWmNhgJz9V,
+Fqa2PczWH8YfXCd9, FrKL89R7QdV4AhjB, G91hAB8gPKqFRwvy, GCTBJQDqh1RywZ2M, GFbA7pqrf4C2mcYB, GJKwWba3fDrPyj2Q,
+GJyYKLgQVH4b3fWx, GT7k4DdPbY3t6pAa, GXAQ2PhtzbkZ74Ng, GZWPrbJVN37dkH1D, GftnZTy6PMKBzYNg, GgyA7z9tVMNqX43h,
+GkbhZnVD7T4r1tBM, GrbTp2FYqw8aC67j, GvBdKFbyLQnH76Jz, GxKNW36ZdkLBDzhf, H4Mra9t3CKQXmPpT, HBh1mZXVkKDPfynF,
+HDMJ3rqcmLWPaGZ1, HJV8mW7rQ4DNj3kL, HKWTCMt2FqgnackY, HTfBj1ztqYcbpRvr, HTkMr7BAN3acwjRv, HYGjphRQ6ctFfg17,
+HZV6hxmMYvqbz13T, HfRP1vZaV2YCM6Wq, HgfPRCaVm2JjwkLA, Hj738YfrZ1anAdxJ, HjTJVp93ZQvBbDKw, HmZRwXDp3qKNbzQB,
+J19aNAxc2qHLp6Cf, J1zXHRfCw384bAyG, J6MXbPQ84dDx1fYj, JArgtvKmpXFGCyPD, JCKxQ1PgBdv3T4z9, JG89gCcma1Lbxrfn,
+JZT2zp76A9HanMFm, Jc6AGf2bhLyqWRFj, JxBnpdT2j86qzLA9, JxCtX3QvY2ALnNf4, K3bAXnqxy1p2HDka, K6xF3DcnyajMVCN4,
+K7RmXfaMTjbGwzcQ, KD9rkAV2THwZXzGj, KH8YAd72PWfMJN3V, KVzqPncy1HNFRMkp, KWAqhdrnxDYb2BT3, KZAyNqgzHQ8VwtdB,
+KaDHpG7jWZq9Mbrv, Kdp4ArYMTxCZWHcX, KgZMjvNmcWPBXGfx, KkgF1hCnZG4f6pyb, KrDG4wFNQpdVR1kv, KtkDR4XrTMhPFbBp,
+Kzawj3nrLN8FtJ1C, L1HV6DZB8gYwKja4, L6rP2DgBtTG4KHv3, L8wfArCJdjpR4NGg, LBZWap49jNFyD3VP, LBcP63bfFnmJzC9Y,
+LF7bMxdTH13ZYaGp, LJKatxPjfDqWwFhQ, LwVQz8aXFHmgdZND, Lyt7P3VHpzC14dmZ, Lz7yajnTJRH1P3rG, M4Hnv3DBGYy7K6Ta,
+M6xCmY3Pd4wgkaZQ, MAf2yzqWt6knxGhN, MJBrZgnwHK8RYA1d, MPnk2pB91WVZTrgD, MYNnaPpDFAZVvzGr, MtLkrVv8whNAdK2C,
+Mtqz1p49BfvnGyAd, MygGCx7pWTn6bKh1, NCtdmkZ6qXvxA2Vz, NJ2xDHnCAR8BXLMt, Nf3yxkm6XQrF2LAq, NgxjrYwAtDTnzKJM,
+Nj4JHgdzAC7tXxhF, NnzKjcv4MJ8pW1QZ, NqzkyL6jhaZKJXwC, NwnQXD6tLAMx2yJG, NxBmWtLrhjHKMF1Y, NzhLWx6baZkXTVFv,
+P1A8hzZfTGxaNv2g, PAx7fVrv6dZ9cNKC, PG3aKBnDJtpwdjfv, PJL3nYkF4hHAZ8jb, PMqKcQyA6ak7Lb9Z, PYLvhN2G31nMHxVB,
+PfyTD632r9nXGbFv, PmQ8aYbMfhxctC6k, Pn4VmwMyJBALQZTc, PpTcnbZ4zqtkmgNf, PyjdHqGZ319xFvMf, Q1NWw3LGjptDgz4F,
+Q1Vaghd6b4Mcn78D, QL67hAdbrGV23Jp9, QVdbpPYcLJmhjxqF, QY7qXWwt896A2GpH, Qw2akVCYKBFfqHvd, QwDMY8PBx2KgJby6,
+R4y92czhFrkmtfYA, R6nwtk9bJLpWQ7zT, R8m3xZ19bHTGrP4M, RBzLxAJH7kfThy69, RDzYNLwKPBkaGqAy, RFWrmtvz3gAhPkjZ,
+RG7VfaxzJFtKH9Tj, RPMvL1HC8n4AdTwW, RQpaX7B8PYVhD3vy, Rb6m7grDXTKv1Wnx, RbDj8htnZCBaWzr2, RjxBmPQTMq9ZahNb,
+RpWmra2VMtH173kn, RtK3z4a9D7F2Zbd1, Rw4FAdzMD7Vp6na3, T3a8ZkW2dJ6jrMvN, T3tYRyr7WAQFjd2H, TY8hRktpNaCnDXM2,
+Tb1347Ydh9cgMFw8, Tmbn84VwC13A7kDr, TmpqMftny1hV6akj, TnktYFprB2WdvRgZ, TtxDArM917n3kvqC, TwML1maJHcVt4nr3,
+TyLX62gKGVbJQq4W, TzkJ7c9dKqwxDLWA, V3FnJHrq7NWyDfx2, V4FWBAJKbHZN1cG9, V7AMDmcZWBYFpQx4, V7rWM1fCGc9jHQKt,
+VDxG26HRdgamMr8J, VPjL78AzYRkbpKr4, VQ9cjWYDRqFHwTvn, Vaw2xM7Cg8BAQWHq, Vc1NqHTMg7kwrCZ9, W42QvP9xzZGhNqgD,
+WG8mDbR6Ffwj7gMc, WGHjMwrZKdXVvR8L, WPK7fkNR1QXJmnab, WT3Jd6tHr78YZD91, WYjHkp62XwC4PNVr, WbnaLTZy3Xdcz6qg,
+WdbKG4RkmjxA7YV3, Whwg8QmTVK1JNXac, WkDMPfz92g4xaYqR, WtPgjyzN6Y9wfMrX, Ww7g2kXh3ZMYHLcd, X6VrbmcFnw9P8qpt,
+XN9vKF1yL4zr87GP, XNZGPQjVvk2BtACR, XVGLhJMyQgzbF4rH, XfzKn3A1xVM2c7Pa, XjYJfR93hFqrxdC6, XqCjzDTyx7VdQHGF,
+XqCydHNfMbG8PxW3, XwnjqRN4ZzLvg6Hh, Xxdp4CwDkaP9b7Jg, XyAJzNWLYK6vZcgG, XzhAtaMyC7bv1ZGg, YJk2gqQRyHtmCG67,
+YLdrGB6ygJ3aqxkD, YTfZ8ygqFncjWtPJ, YVMcL1DBkbNC9hxH, YfMyHA28Wq4h6Zmw, YhjAfbXmTJr1w6aP, YpBzGKLbAVq6Dr43,
+Z9MAbRgxBtQTN6wG, ZB4q27cwCW1xMDyL, ZDWf9phdnbVJHgc8, ZNHL8xW3Kz1tDrwG, ZNnVbJTgDQvAmkj1, Zt4Rqa6zLWXbFB2m,
+ZtmLFqCnr9MABpcx, a7BhrgyQtXKvD3fw, a7VDZcCkGArwj9Nn, a87AtKXBVGz9kHfT, a8bVYw4zgT3NMpZG, a9D4j3MTzB1Lyhfm,
+aAZ12KcHvhgGBXPY, aArB7Nt1fvDdKn3z, aLbKnMpWdh3TgrtV, aQWT6p3GM7C4VAYq, aT6n7KM3N2zV4HvP, aTqvhfLVtnrj36Ag,
+aYFy3jKM1n9ZT2pv, aZpGJT1d8kfLFxN9, acMDjXZRNFzvP9C4, akbgxr4CdvnwXcyK, ap4mkNjTcXDA6zqH, b3ny2awfxjWHqBFQ,
+b7A2GwV6LX1py8an, bBjn8atJXLpZK16A, bK7gCYxWA2cMmt4F, bNxzM64QYFGnh2TA, bTxQgcYFKBRztv9H, bVCar7hZYNDT64pM,
+ba9Xj6JFCyM12YTx, bcA4thgFNvTp7fJ8, bhG6AgnxKYpRaLy4, bhQYN6cjvq2tg39x, bjw3fxTzarpPRWM4, br9J72jyxwK1vPDt,
+c4C7HaT2WdfFnJNx, c6jzx4GN8RWJV2rF, cDqA68wHMpG9XtvQ, cXGKwPDbh9myrQTB, cY12RCrHq9Dv67Tx, cZ9B6Ay3RDTWgq4K,
+caACJQLHpMW63wFK, cf9LwRYktpgvZdH8, cpNH4V8G9PDWZA6Q, d6V8hWkNFQ1yKPTt, dDnjV4YFPmHtvW9g, dF3NTmwQ6YBZxg2p,
+dPJwm1Bj7rQTxg6p, dPYjVg2Mw7ftmp6X, dQq4Y8AXDh67nCf1, dkrFLhPZwtxnDgfp, dnmhxPyrQj71vpZ9, f2caBgzHkKRbN3F7,
+f32xyDMjJvAdBHa9, fA2BqFcawjW6KkNx, fFLqRBygmYJKPvzn, fLjb6AkMvG7RXZpW, fM4nQ2tKmpyWBLXj, fMBa8pz9tn2jFNg1,
+fQBvKMVdw1RNZHpJ, fRbxm7XVTNw8CYhK, fWTHCc7tQvLDA1xV, fkJYbVK4tnT7mCx2, fnXdvVwPqFQh7C6t, frGARNWFpvzMwkQx,
+g1Z7RMA63HBCLtdD, g4XLpB9NAJPw8r76, g7xGQA9Pd3Da8k1F, gLJ4YfQMWrdVXNPx, gW3Lq6KYRfTaCAX7, gZ4JNBfHzL6C8cPK,
+gZxQ7pwnNrya3zhj, gbPJcNvHG6ydWazX, gpqyFGB3MXWcdjQK, gt2k1FTHwybp948h, gy2JmzwBj6MTKcqD, h3bXNZAL1BFC76PW,
+h76zTrwcRQmWYvVH, h7nvgWkjYN6watz8, h9f6AZtxCaKRG4k7, hCjR7DZrwf9T8Hpk, hDWb67AqHCYF4nGg, hV9G7gfAjyrckqXN,
+hZwnNYgLKGMbXkFD, hmACT7MGjPKNrbnF, hwBvpVCGWtH7gKXf, hxkaznrQZLPwM9CT, j6avdVGFPHQLpXnB, j7x2dX9DCc16kw4H,
+jAqXz8PN92ZbG3nc, jGdntFWfrzT4qNcA, jMmXg1YJzHT4pZ8b, jTYMFPGQwLXVqRag, jZKRVvhCXWwMcATb, jhFx2XRzg9t7bnqN,
+jnRgAW43cLfTdpaC, jrzv4GRTAdfa9ZnH, k9VyMhnXLHBWdv4p, kB9pVaYtb3C4GHA6, kTMRVFyAtgDpWH39, kYhH4d13pTFMLGBX,
+kYvf6GwJ7BAThRXL, khnPbGzBX3xrTaAq, kjGgzv6mnQxRw9WF, kv824Q6wrtHbjWcC, kzRvV8MCX4qjDr6G, m3VkZ1hWgYQFBA28,
+mByrn4hLG8pFbK17, mC4grGRVQt7bWzaq, mP7DvAt8gTNYGh96, mQG9BbgMHTWhcfrw, mQxY8pRvq6GZykDj, mVTX89qHahAvYG7d,
+mXv9TLrc73JbCjKy, mawfVDYkcCTXJrgx, mdqwXZT98yF24fhG, mn4rDtPhMbBjRFCv, mprAaDbTyH7Pvj9R, mtZQYWVLd9J2FA4z,
+n2vGkQhMjbrVaf7X, nNaMPcDkxp8tFBzG, nf7Vka8WJQdLP9yq, nfC91mcXzG4Dq8rd, nrb6jT9M8wvZGNzK, ntb9cBmQDyVAr4Hp,
+p62vxGtyAqhgB31a, p7JF1WtkqdGmTz6x, p7yNQBqAHGbX3DMw, pAfkcXGzqbKBMyx3, pC4NWrygnRVYtLMb, pWkGJH9gh7Rjw2DM,
+pYcgRJndKxf7mkCG, phDrLBTt2Z4RWm9a, pnJhFXBQWN3aZTfL, prC4b1DB9TncPJXa, q7WCbM43jVX2hkBY, qJM3g8h9ac2KmbdL,
+qNW6chZ3xKJyzDpQ, qRp4hAPFGCyf6d91, qd4Jz7prt1XgD9Nm, qg8hFPkMNXKWV12m, qpRrg3FTZd7KWmbf, r9YyDGd8Mpk264mF,
+rK4xzdAWtHvc6La9, rQ9Td4BFRxjXwLCA, rTJ2d6QwfypanWhv, rTzFjbtDqY4xVC6f, rV3PvW4Ybd968Hhq, rW7LgCmD2wy6pJRt,
+rYj7BxLKmAN8t2fv, rbLjaDMTJ4R8yW3X, rgGzYpRAq2Lc1TZN, rvYCKmDXywQhfd1c, rxMg2qay9DcpAZP6, tBhGz9pPL4wAHKRC,
+tCycqZ3AjPMDwpBH, tGBNadZg7VYMnXKA, tLqczFYa1QHZAky7, tMd916zx3Tb8KQXF, tPpHCJ7ZQj3DnFf6, tXwZJ3YMpg6vDGK9,
+tdgRQcrLDf7qbWjY, tfVvJR3aZFgz2CXn, tfdhHTZx8B6azF24, tnvK918jwD7ZaqQd, tr4wnmvhKCJ2786R, twN4W6cRgDyMA2vT,
+v3wnGDTZQ1FW7gcA, v3zFR4Kkfq7McbwC, v8WDNj6fQKk4XGYB, vA1pV97CnHNrLgM4, vATykarB32KzHJpj, vBa18pAWbDVKcCPY,
+vGxLrFDkg823p9qK, vNTdcYygrDPFWXk1, vPtbzZL1fXFKqYNV, vXtCnFpq63c8QrxD, vgP3mBXfNjqWbJVh, vkDNAZwPx1GaTbhy,
+vpmnQy1gjYD89JtB, w4PmGQYKqZBcxT6r, wB2TRPGLVM1kj3g8, wKD36vgyhPBMrVRq, wM6tJNAgXHK1mZ2r, wVFNjbyzkTJK7Xt6,
+wXtjcA9ZVxFDmRGL, wdRZpaVcAtDkGPNx, wrZMkKa4BFHqPLAb, wxG7DfAyJWTR1BYQ, x3D6b9cH4jk2YBJm, x6h24RZfAkVNDjJG,
+x8hDWm6Ly3vr9c1Y, xCX8YjaRrvKq6tfg, xD4PmaJMrFkz1cH6, xDwFaXG9nCqjmKHQ, xLW6ctd18fKZ4Vqn, xYvZt3LdKCwz8H7T,
+xaJmwfck4bKqpQrG, xt7BwRzWVvbKJTXp, y9mBZDJ2pqWwkcRH, yMYVXpTNcxLJGBCz, yRYx2r7cb1w8nmtG, yTazAKXYtPhpN2mZ,
+yatjYw6fLr7Zkdg1, yfJRHLFGZ8vpkM4A, yhq2JbVLM1H4CfmF, yjQ4JrR9bXZ1aWPk, ytYxDTd1Q8pW7CBX, yw6Hzd1mphGk8vTJ,
+ywQgk4DtJLRWKYq3, yzB2n7cmdAGgV3Rw, zFrw1PcLAV79KDxH, zN3XLGdycR9QkMFb, zV8jZwTtD6PfRaMB, zYjf8K7Xvw2QhNAg,
+zaL39HNqKXDA6gMd, zcxQyPkdpqf9LRhA, zp62Nc3GRYfVPtJA, zr6R4LyA29ZJN3T7, ztGLgnRx3MwrdPDX
