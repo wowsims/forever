@@ -23,8 +23,8 @@ note that tracks the same numbers links the id.
   the file that holds each part.
 - Every citation names the home: an override row's `Source` and `Reason`, a comment, a skill, a ruling, another
   evidence file and issue #964.
-- A comment cites the id after the rule it backs: `// A Pyroblast consumes every stack (EV-0005).` The rule stays in
-  the comment; the counts, logs and method move here.
+- A comment cites the id after the rule it backs, `// A Pyroblast consumes every stack (EV-0005).`, or in a label or
+  topic shape from `wowsims-comments` (`// PPM measurement in EV-0130.`). The counts, logs and method stay here.
 - An override row's `Source` is the bare id, or several separated by commas when the row rests on claims with different
   homes: `Source: "EV-0003"`, `Source: "EV-0017, EV-0018"`. The generator reads such a Source as a measured rate. A
   rate fitted from too few logs to call final has the Source `observed`, and its `Reason` cites the id.
