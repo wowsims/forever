@@ -516,6 +516,9 @@ func (csd *concurrentSimData) MakeProgressMetrics() *proto.ProgressMetrics {
 
 // Run sim on multiple threads concurrently by splitting interations over multiple sims, transparently combining results into the progress channel.
 func runSimConcurrent(request *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, signals simsignals.Signals) (result *proto.RaidSimResult) {
+	if request.SimOptions.GetPrecision().GetTargetErrorPct() > 0 {
+		return runSimChunked(request, progress, signals, TernaryInt(request.SimOptions.IsTest, 3, runtime.NumCPU()))
+	}
 	defer func() {
 		if !request.SimOptions.IsTest {
 			if err := recover(); err != nil {

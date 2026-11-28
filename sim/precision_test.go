@@ -1,7 +1,9 @@
 package sim
 
 import (
+	"math"
 	"testing"
+	"time"
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
@@ -122,5 +124,198 @@ func TestResolvePresimsLeavesZeroDamageUnresolved(t *testing.T) {
 	got := core.RunRaidSim(resolved).RaidMetrics.Parties[0].Players[0]
 	if want.Dps.Avg != got.Dps.Avg {
 		t.Errorf("DPS avg = %v, want %v", got.Dps.Avg, want.Dps.Avg)
+	}
+}
+
+func chunkedWarriorRequest() *proto.RaidSimRequest {
+	player := core.WithSpec(&proto.Player{
+		Class:         proto.Class_ClassWarrior,
+		Race:          proto.Race_RaceOrc,
+		Equipment:     core.GetGearSet("../ui/specs/warrior/dps/gear_sets", "p1_fury").GearSet,
+		Rotation:      core.GetAplRotation("../ui/specs/warrior/dps/apls", "fury").Rotation,
+		TalentsString: "30303213002-050530045122100231",
+		Buffs:         core.FullIndividualBuffs,
+	}, &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{
+		Options: &proto.DpsWarrior_Options{ClassOptions: &proto.WarriorOptions{
+			UseBattleShout: true,
+			DefaultStance:  proto.WarriorStance_WarriorStanceBerserker,
+		}},
+	}})
+	return &proto.RaidSimRequest{
+		Raid:      core.SinglePlayerRaidProto(player, core.FullPartyBuffs, core.FullRaidBuffs, core.FullDebuffs),
+		Encounter: &proto.Encounter{Duration: 180, DurationVariation: 5, Targets: []*proto.Target{StandardTarget}},
+		SimOptions: &proto.SimOptions{
+			Iterations: 100000,
+			RandomSeed: 101,
+			IsTest:     true,
+			Precision:  &proto.SimPrecision{TargetErrorPct: 0.5},
+		},
+	}
+}
+
+// The same request at a fixed iteration count.
+func fixedAt(request *proto.RaidSimRequest, iterations int32) *proto.RaidSimRequest {
+	fixed := googleProto.Clone(request).(*proto.RaidSimRequest)
+	fixed.SimOptions.Precision = nil
+	fixed.SimOptions.Iterations = iterations
+	return fixed
+}
+
+// A Target ± run that stopped on its target, before the cap.
+func checkStoppedEarly(t *testing.T, result *proto.RaidSimResult, cap int32) {
+	t.Helper()
+	if result.Error != nil {
+		t.Fatalf("sim error: %v", result.Error)
+	}
+	if result.ErrorPct <= 0 || result.IterationsDone >= cap {
+		t.Fatalf("ErrorPct %v after %d iterations, want above 0 and under the cap %d", result.ErrorPct, result.IterationsDone, cap)
+	}
+}
+
+func TestChunkedMatchesFixedAtSameCount(t *testing.T) {
+	request := chunkedWarriorRequest()
+	got := core.RunRaidSimConcurrent(request)
+	checkStoppedEarly(t, got, request.SimOptions.Iterations)
+	if got.IterationsDone%100 != 0 {
+		t.Fatalf("IterationsDone %d is not a whole number of chunks", got.IterationsDone)
+	}
+	want := core.RunRaidSimConcurrent(fixedAt(request, got.IterationsDone))
+	gotDps, wantDps := got.RaidMetrics.Parties[0].Players[0].Dps, want.RaidMetrics.Parties[0].Players[0].Dps
+	if math.Abs(gotDps.Avg-wantDps.Avg) > 1e-9 || math.Abs(gotDps.Stdev-wantDps.Stdev) > 1e-9 {
+		t.Fatalf("DPS %v ± %v, want the fixed run's %v ± %v", gotDps.Avg, gotDps.Stdev, wantDps.Avg, wantDps.Stdev)
+	}
+}
+
+// 0.5 stops at the floor; 0.2 stops past it, where the chunks finish out of order before the prefix check.
+func TestChunkedReproducibleAcrossWorkers(t *testing.T) {
+	for _, target := range []float64{0.5, 0.2} {
+		request := chunkedWarriorRequest()
+		request.SimOptions.IsTest = false
+		request.SimOptions.Precision.TargetErrorPct = target
+		one := core.RunRaidSim(googleProto.Clone(request).(*proto.RaidSimRequest))
+		many := core.RunRaidSimConcurrent(googleProto.Clone(request).(*proto.RaidSimRequest))
+		checkStoppedEarly(t, one, request.SimOptions.Iterations)
+		checkStoppedEarly(t, many, request.SimOptions.Iterations)
+		oneDps, manyDps := one.RaidMetrics.Parties[0].Players[0].Dps.Avg, many.RaidMetrics.Parties[0].Players[0].Dps.Avg
+		if one.IterationsDone != many.IterationsDone || oneDps != manyDps {
+			t.Fatalf("target %v: 1 worker: %d iterations at %v DPS; many workers: %d at %v", target, one.IterationsDone, oneDps, many.IterationsDone, manyDps)
+		}
+	}
+}
+
+func TestChunkedStopsUnderTarget(t *testing.T) {
+	request := chunkedWarriorRequest()
+	result := core.RunRaidSimConcurrent(request)
+	checkStoppedEarly(t, result, request.SimOptions.Iterations)
+	if result.ErrorPct > 0.5 || result.IterationsDone < 1000 {
+		t.Fatalf("ErrorPct %v after %d iterations, want at most 0.5 after at least 1000", result.ErrorPct, result.IterationsDone)
+	}
+}
+
+func TestChunkedChecksTheChosenMetric(t *testing.T) {
+	for _, metric := range []proto.PrecisionMetric{proto.PrecisionMetric_PrecisionMetricDps, proto.PrecisionMetric_PrecisionMetricTps} {
+		request := chunkedWarriorRequest()
+		request.SimOptions.Precision.Metric = metric
+		result := core.RunRaidSimConcurrent(request)
+		checkStoppedEarly(t, result, request.SimOptions.Iterations)
+		player := result.RaidMetrics.Parties[0].Players[0]
+		m := core.Ternary(metric == proto.PrecisionMetric_PrecisionMetricTps, player.Threat, player.Dps)
+		want := 1.96 * m.Stdev / math.Sqrt(float64(result.IterationsDone)) / m.Avg * 100
+		if math.Abs(result.ErrorPct-want) > 1e-9 {
+			t.Errorf("%v: ErrorPct %v, want %v from the metric's ±", metric, result.ErrorPct, want)
+		}
+	}
+}
+
+func TestChunkedStopsAtCap(t *testing.T) {
+	for _, cap := range []int32{1500, 1550, 50} {
+		request := chunkedWarriorRequest()
+		request.SimOptions.Precision.TargetErrorPct = 0.001
+		request.SimOptions.Iterations = cap
+		result := core.RunRaidSimConcurrent(request)
+		if result.Error != nil {
+			t.Fatalf("cap %d: sim error: %v", cap, result.Error)
+		}
+		if result.IterationsDone != cap || result.ErrorPct <= 0.001 {
+			t.Errorf("cap %d: ErrorPct %v after %d iterations, want above 0.001 after %d", cap, result.ErrorPct, result.IterationsDone, cap)
+		}
+	}
+}
+
+func TestChunkedAbort(t *testing.T) {
+	request := chunkedWarriorRequest()
+	request.SimOptions.Precision.TargetErrorPct = 0.001
+	signals := simsignals.CreateSignals()
+	progress := make(chan *proto.ProgressMetrics, 10)
+	returned := make(chan *proto.RaidSimResult, 1)
+	go func() { returned <- core.RunRaidSimConcurrentWithSignals(request, progress, signals) }()
+
+	timeout := time.After(2 * time.Minute)
+	var final *proto.RaidSimResult
+	for open := true; open; {
+		select {
+		case msg, ok := <-progress:
+			if !ok {
+				open = false
+				break
+			}
+			signals.Abort.Trigger()
+			if msg.FinalRaidResult != nil {
+				final = msg.FinalRaidResult
+			}
+		case <-timeout:
+			t.Fatal("the progress channel did not close after the abort")
+		}
+	}
+	select {
+	case result := <-returned:
+		if result.Error == nil || result.Error.Type != proto.ErrorOutcomeType_ErrorOutcomeAborted {
+			t.Fatalf("result error %v, want an abort", result.Error)
+		}
+		if final != result {
+			t.Fatal("the last progress message does not carry the returned result")
+		}
+	case <-timeout:
+		t.Fatal("the run did not return after the abort")
+	}
+}
+
+func TestChunkedChunkErrorEndsRun(t *testing.T) {
+	request := chunkedWarriorRequest()
+	request.SimOptions.IsTest = false
+	request.Raid.Parties[0].Players[0].Equipment.Items[0].Id = 999999999
+	returned := make(chan *proto.RaidSimResult, 1)
+	go func() { returned <- core.RunRaidSimConcurrent(request) }()
+	select {
+	case result := <-returned:
+		if result.Error == nil || result.Error.Message == "" {
+			t.Fatalf("result error %v, want the sim's error", result.Error)
+		}
+	case <-time.After(2 * time.Minute):
+		t.Fatal("the run did not return after the error")
+	}
+}
+
+func TestChunkedFirstIterationLogs(t *testing.T) {
+	request := chunkedWarriorRequest()
+	request.SimOptions.DebugFirstIteration = true
+	got := core.RunRaidSimConcurrent(request)
+	checkStoppedEarly(t, got, request.SimOptions.Iterations)
+	want := core.RunRaidSim(fixedAt(request, got.IterationsDone))
+	if got.Logs == "" || got.Logs != want.Logs {
+		t.Fatalf("first iteration logs: %d bytes, want the fixed run's %d", len(got.Logs), len(want.Logs))
+	}
+}
+
+func TestChunkedTankPresimMatchesFixed(t *testing.T) {
+	request := presimTankRequest()
+	request.SimOptions.Iterations = 100000
+	request.SimOptions.Precision = &proto.SimPrecision{TargetErrorPct: 0.5}
+	got := core.RunRaidSimConcurrent(request)
+	checkStoppedEarly(t, got, request.SimOptions.Iterations)
+	want := core.RunRaidSimConcurrent(fixedAt(request, got.IterationsDone))
+	gotPlayer, wantPlayer := got.RaidMetrics.Parties[0].Players[0], want.RaidMetrics.Parties[0].Players[0]
+	if math.Abs(gotPlayer.Dps.Avg-wantPlayer.Dps.Avg) > 1e-9 || math.Abs(gotPlayer.Dtps.Avg-wantPlayer.Dtps.Avg) > 1e-9 {
+		t.Fatalf("DPS %v and DTPS %v, want the fixed run's %v and %v", gotPlayer.Dps.Avg, gotPlayer.Dtps.Avg, wantPlayer.Dps.Avg, wantPlayer.Dtps.Avg)
 	}
 }
