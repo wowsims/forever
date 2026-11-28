@@ -17,8 +17,7 @@ const ThreatPerManaGained = 0.5
 // tick at or before it, and a change of the rate the bar regenerates at credits it up to the moment itself.
 const manaTickDuration = time.Second / 10
 
-// The tail of a regen gain's log line, which the timeline reads (ui/sim/proto/combat_log/parse.ts): the
-// stretch credited, the ticks that show it and the first of them.
+// The tail of a regen gain's log line, which the timeline reads (ui/sim/proto/combat_log/parse.ts).
 const regenStretchFormat = "regenerating from %0.6fs to %0.6fs in %d ticks from %0.6fs"
 
 type manaBar struct {
@@ -107,7 +106,7 @@ func (unit *Unit) MaxMana() float64 {
 	return unit.stats[stats.Mana]
 }
 
-// The mana with the regen up to the last tick, as the 100 ms ticks show it.
+// The mana with the regen up to the last tick.
 func (unit *Unit) CurrentMana() float64 {
 	unit.creditManaTicks()
 	return unit.currentMana
@@ -316,9 +315,8 @@ func (mb *manaBar) creditManaRegen(sim *Simulation) {
 	}
 }
 
-// Credits the regen up to the last tick at or before now, which is what a read of the mana sees. A change of
-// what the regen reads (the mana, max mana, a channel) credits it first too, so the regen before the
-// change counts as it stood.
+// Credits the regen up to the last tick at or before now. A change of what the regen reads (the mana,
+// max mana, a channel) credits it first, so the regen before the change counts as it stood.
 func (mb *manaBar) creditManaTicks() {
 	if mb.sim == nil {
 		return
@@ -353,7 +351,7 @@ func (mb *manaBar) creditRegenUntil(sim *Simulation, until time.Duration) {
 	}
 }
 
-// Adds the regen from from to until as one gain, capped at max mana once, and splits what it records:
+// Adds the regen between from and until as one gain, capped at max mana once, and splits what it records:
 // each active boost's addition to its metrics and the rest to the regen row, each with its share of
 // what the cap let through. Each row counts the ticks the stretch shows as its events. Regen makes no
 // threat.
@@ -398,10 +396,9 @@ func (mb *manaBar) addRegen(sim *Simulation, from, until time.Duration, casting 
 	unit.Metrics.ManaGained += newMana - oldMana
 }
 
-// Logs a regen gain with the stretch it covers, so the timeline can show the mana at every tick in it:
-// the stretch's first tick, and how many ticks show it. Each but the last shows the regen up to its
-// own time, capped at max mana. The last, at the end of the stretch or at the log time if that comes
-// first, shows the mana after the gain.
+// Logs a regen gain with the stretch it covers, so the timeline can show the mana at every tick in it.
+// The last tick, at the end of the stretch or at the log time if that comes first, shows the mana after
+// the gain.
 func (mb *manaBar) logRegen(sim *Simulation, from, until time.Duration, amount, boosted, oldMana, newMana float64, metrics *ResourceMetrics) {
 	first, last := sim.manaTicks.after(from), until
 	if (until-sim.manaTicks.first)%manaTickDuration != 0 {
@@ -428,7 +425,7 @@ func (unit *Unit) channelPaidMana() bool {
 }
 
 // Whether the starting channel's cast paid mana: its own spell's, or the spell whose RelatedDotSpell it is.
-// The regen up to the channel comes as it stood before it.
+// The regen up to the channel counts as it stood before the channel.
 func (mb *manaBar) claimChannelPayment(dot *Dot) bool {
 	mb.creditManaTicks()
 	paidBy := mb.paidBy
@@ -472,7 +469,6 @@ type manaTicks struct {
 	first time.Duration // The start of the prepull, where the grid starts.
 }
 
-// Starts the grid over.
 func (mt *manaTicks) reset(sim *Simulation) {
 	mt.first = sim.Environment.PrepullStartTime()
 }

@@ -402,7 +402,7 @@ func (unit *Unit) addStatsDynamic(sim *Simulation, bonus *stats.Stats) {
 		panic("Not finalized, use AddStats instead!")
 	}
 
-	// The regen so far meets the max mana it had.
+	// The regen so far is capped at the max mana from before the change.
 	unit.creditManaTicks()
 	unit.statsWithoutDeps.AddInplace(bonus)
 

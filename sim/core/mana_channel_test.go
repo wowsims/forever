@@ -270,8 +270,7 @@ func TestManaBarResetMidFightKeepsTicking(t *testing.T) {
 	ct.wantManaAt(t, manaAt{3 * time.Second, 1000 + 10*2})
 }
 
-// A logged regen gain: the mana before and after it, what it adds before max mana caps it, and the
-// stretch it covers with the ticks that show it.
+// A logged regen gain, whose amount is what it adds before max mana caps it.
 type regenLine struct {
 	before, after, amount float64
 	from, to, firstTick   time.Duration
@@ -280,9 +279,9 @@ type regenLine struct {
 
 var regenLinePattern = regexp.MustCompile(`Gained ([\d.]+) mana from .*\(([\d.]+) --> ([\d.]+)\) of \d+ total, regenerating from (-?[\d.]+)s to (-?[\d.]+)s in (\d+) ticks from (-?[\d.]+)s\.`)
 
-// Runs a fight of 10 s with 10 mana per second of MP5 on top of the spirit regen: a paid instant at
-// 1.25 s opens the five-second rule, and the regen speed doubles at 2.05 s. The mana is read at every
-// multiple of every up to 10 s. Returns the mana read at each 100 ms tick and the regen lines logged.
+// Runs a 10 s fight in which a paid instant opens the five-second rule window and the regen speed
+// changes, reading the mana at every multiple of every. Returns the mana at each read and the regen
+// lines logged.
 func regenFight(every time.Duration) (map[time.Duration]float64, []regenLine) {
 	ct := newManaTickTest(func(char *Character) *Spell { return char.RegisterSpell(paidSpellConfig(910302, 0)) })
 	var lines []regenLine
@@ -328,9 +327,8 @@ func regenFight(every time.Duration) (map[time.Duration]float64, []regenLine) {
 	return mana, lines
 }
 
-// The regen lines of a fight read only twice tile it from the start of the prepull to its end with no
-// gap and no overlap, each naming the ticks inside its stretch. Rebuilt from those lines, the mana at
-// every tick is what a fight read at every tick shows.
+// The regen lines of a fight read only twice tile it from start to end with no gap and no overlap, and
+// the mana rebuilt from them at every tick is what a fight read at every tick shows.
 func TestManaRegenLinesTileTheFight(t *testing.T) {
 	ticked, _ := regenFight(manaTestStep)
 	_, lines := regenFight(5 * time.Second)
