@@ -334,8 +334,8 @@ func (paladin *Paladin) applyShieldsworn() {
 }
 
 // Whether a Shieldsworn Holy Strike strikes with a shield, which is what lets it trigger anything.
-func (paladin *Paladin) strikesWithShield(_ *core.Simulation, _ *core.Spell, _ *core.SpellResult) bool {
-	return paladin.PseudoStats.CanBlock
+func (paladin *Paladin) strikesWithShield(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
+	return spell.StrikesWithShield()
 }
 
 // The Holy Shield hit a Shieldsworn Holy Strike casts, which ShieldswornTriggered holds beside the

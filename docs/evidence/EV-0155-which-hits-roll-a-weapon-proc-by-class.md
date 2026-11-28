@@ -8,16 +8,20 @@
   Tough Love and the Rend procs among them; magic procs never do. Mongoose Bite and Mocking Blow are not settled: thin
   samples here read above one roll, a larger separate count reads one. Summon Hawk's hits roll the ranged weapon once. A
   rogue's Shank rolls the off-hand weapon and equip procs once, the main-hand weapon never and Windfury Totem once;
-  Torturing Poker, which procs only from its own hand's hits, never procs from it.
+  Torturing Poker, which procs only from its own hand's hits, never procs from it. A paladin's Holy Strike rolls the
+  main-hand weapon's chance-on-hit procs and its combat enchant once, at about a white swing's chance, also when
+  Shieldsworn makes it strike with the shield; Shield Slam and Shield Bash roll neither.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), every indexed wearer run of the 24 census weapons: 2,670
   runs in 2,361 reports, too many to list; the examples below name report, fight and time
 - Game build: 1.60.1.70790 to 1.60.1.70959 by report date; the sim's database is 1.60.1.70959, push 114196; the hotfix
   each player ran is not recorded
-- Date: 2026-11-05 to 2026-11-19; the sections After hotfix push 114313, Judgement of Command after hotfix push 114399
-  and Count of the 2026-11-20 to 2026-11-27 reports have their own build and dates
+- Date: 2026-11-05 to 2026-11-19; the sections After hotfix push 114313, Judgement of Command after hotfix push
+  114399, Count of the 2026-11-20 to 2026-11-27 reports and Count of the 2026-11-25 to 2026-11-27 reports: Holy Strike
+  under Shieldsworn have their own build and dates
 - Pull request: #1108; #1151 added the section After hotfix push 114313, #1208 the section Judgement of Command after
   hotfix push 114399
 - Later count: Shank, Execute, Judgement of Command, Mutilate, §Count of the 2026-11-20 to 2026-11-27 reports
+- Later count: Holy Strike, §Count of the 2026-11-25 to 2026-11-27 reports: Holy Strike under Shieldsworn
 
 ## Method
 
@@ -368,3 +372,146 @@ Shank and Sinister Strike alike.
 Scripts and output, in `forever-sweep-auto`: `roll_watch.py` (its main-hand Shank row) and the run
 `runs/2026-11-27-shank` (`roll_watch.md`, `shank_rows.json`, `all_rows.json`); in `forever-venom-1127`:
 `shank_wf_ctl.py` (`shank_wf_ctl_out.txt`).
+
+## Count of the 2026-11-25 to 2026-11-27 reports: Holy Strike under Shieldsworn
+
+- Sources: public reports on forever.warcraftlogs.com, zone 3000: the paladin and warrior streams of the 428 reports
+  listed under §Reports, starting from 2026-11-25 02:02 to 2026-11-27 09:54 UTC
+- Game build: 1.60.1.71037 to 1.60.1.71139 by report date (71091 from 2026-11-24 15:21 UTC in the US and 2026-11-25
+  02:19 UTC in the EU, 71139 from 2026-11-25 19:14 UTC), in reports starting after hotfix push 114399 (2026-11-25 about
+  01:15 UTC); the hotfix each player ran is not recorded
+- Date: 2026-11-25 to 2026-11-27
+- Pull request: #1292
+
+Each hit takes the player's last combatant info before it, or the run's first when none comes before: the main hand,
+its permanent enchant, the off hand and the talent tree. A two-hander is an item of InventoryType 17, a shield an item
+of class 4 and subclass 6, and Shieldsworn (1328544) is TraitNodeEntry 137873 in the talent tree; every hit counted had
+its gear and talents read. The combat enchants are Crusader (1900, Holy Strength 20007) and Fiery Weapon (803, 13897);
+no paladin here wore Lifestealing. A main hand's chance-on-hit procs are its item effects of trigger type 2 and the
+spells they trigger, its equip procs those of type 1. Revelation and Recovery, the other enchants these paladins wear,
+roll on spells and on avoided attacks and are left out.
+
+A unit is a landed Holy Strike, Shield Slam, Shield Bash or main-hand white swing of a player with no off-hand weapon,
+killing blows left out. It stands alone when the player logs no other melee hit, melee cast, seal hit, Judgement cast,
+Judgement of Command hit, Windfury Totem hit or extra attack grant from 300 ms before it to 300 ms after it; the proc
+spells' own events and the white swings within 400 ms after an extra attack grant do not count against it. A unit procs
+a kind when an event of its spells logs from 20 ms before it to 100 ms after it, 300 ms for a missile. A unit with an
+extra attack grant in that window counts only for an extra attack weapon. The late window, 180 to 300 ms after the
+unit, has the same length and counts the procs that land with no hit of the player near them. One roll gives the procs
+each run's own lone white swings predict for its units, so a weapon's speed cancels, and the interval comes from 2,000
+draws of whole runs. A run logged in two reports counts once.
+
+Isolation kept 16,815 of the 28,117 landed Holy Strikes of paladins with a shield and Shieldsworn, 14,099 of 20,968 of
+paladins with a two-hander, 1,676 of 2,652 of paladins with a shield and no Shieldsworn, and 19,559 of 30,199 Shield
+Slams and 2,097 of 3,132 Shield Bashes of warriors with a shield. A unit counts in each kind its gear carries.
+
+| Hit                                 | Proc                                        | Players | Procs                  | Same runs' white swings | One roll gives | Ratio             |
+| ----------------------------------- | ------------------------------------------- | ------: | ---------------------- | ----------------------- | -------------: | ----------------- |
+| Holy Strike, shield and Shieldsworn | Combat enchants                             |      14 | 189 of 1,735 (10.9%)   | 107 of 959 (11.2%)      |          206.6 | 0.91 [0.67, 1.27] |
+| Holy Strike, shield and Shieldsworn | Fiery Weapon                                |       7 | 161 of 870 (18.5%)     | 91 of 514 (17.7%)       |          177.5 | 0.91 [0.64, 1.27] |
+| Holy Strike, shield and Shieldsworn | Crusader                                    |       7 | 28 of 865 (3.2%)       | 16 of 445 (3.6%)        |           29.2 | 0.96 [0.58, 2.56] |
+| Holy Strike, shield and Shieldsworn | Chance-on-hit procs, extra attacks left out |      41 | 429 of 5,816 (7.4%)    | 275 of 3,921 (7.0%)     |          461.9 | 0.93 [0.80, 1.08] |
+| Holy Strike, shield and Shieldsworn | Wraith Scythe                               |       3 | 69 of 550 (12.5%)      | 42 of 270 (15.6%)       |           78.6 | 0.88 [0.78, 0.96] |
+| Holy Strike, shield and Shieldsworn | Iceblade Hacker's Frostbolt                 |       5 | 47 of 911 (5.2%)       | 13 of 394 (3.3%)        |           34.2 | 1.38 [0.90, 2.23] |
+| Holy Strike, shield and Shieldsworn | Hand of Edward the Odd                      |       6 | 20 of 609 (3.3%)       | 10 of 476 (2.1%)        |           12.8 | 1.56 [0.73, 3.41] |
+| Holy Strike, shield and Shieldsworn | Sang'thraze the Deflector                   |       3 | 20 of 442 (4.5%)       | 18 of 335 (5.4%)        |           25.9 | 0.77 [0.37, 1.26] |
+| Holy Strike, shield and Shieldsworn | The Cruel Hand of Timmy                     |       3 | 23 of 411 (5.6%)       | 22 of 572 (3.8%)        |           19.9 | 1.16 [0.24, 2.50] |
+| Holy Strike, shield and Shieldsworn | Flurry Axe and Thrash Blade, extra attacks  |       4 | 2 of 317 (0.6%)        | 5 of 238 (2.1%)         |            9.9 | 0.20, open        |
+| Holy Strike, two-hander             | Combat enchants                             |      36 | 640 of 3,516 (18.2%)   | 1,001 of 5,361 (18.7%)  |          635.6 | 1.01 [0.86, 1.14] |
+| Holy Strike, two-hander             | Chance-on-hit procs                         |     132 | 1,083 of 12,755 (8.5%) | 2,173 of 24,793 (8.8%)  |        1,083.0 | 1.00 [0.93, 1.08] |
+| Holy Strike, shield, no Shieldsworn | Chance-on-hit procs                         |      18 | 88 of 1,082 (8.1%)     | 73 of 899 (8.1%)        |           81.3 | 1.08 [0.77, 1.48] |
+| Shield Slam                         | Combat enchants                             |      21 | 0 of 2,802             | 740 of 10,914 (6.8%)    |          201.2 | 0                 |
+| Shield Slam                         | Chance-on-hit procs                         |     125 | 84 of 16,869 (0.5%)    | 5,214 of 74,717 (7.0%)  |        1,213.8 | late window 101   |
+| Shield Bash                         | Combat enchants                             |      20 | 0 of 226               | 740 of 10,914 (6.8%)    |           16.2 | 0                 |
+| Shield Bash                         | Chance-on-hit procs                         |     144 | 10 of 1,890 (0.5%)     | 5,214 of 74,717 (7.0%)  |          133.5 | late window 9     |
+
+Under Shieldsworn with a shield, a Holy Strike rolls the combat enchant and the main hand's chance-on-hit procs at
+about a white swing's chance: the pooled ratios sit at 0.91 and 0.93 with intervals that reach above 1, so a small
+shortfall is not excluded, and at 500 ms isolation they read 0.89 [0.60, 1.26] and 0.89 [0.76, 1.05]. The late window
+holds 0 of 1,735 enchant units and 2 of 4,530 chance-on-hit units, so these procs come from the Holy Strike. The extra
+attack weapons read low on four players and stay open. A Holy Strike with a two-hander reads one roll on both kinds.
+
+Shield Slam and Shield Bash roll no combat enchant, 0 where 201 and 16 were due. Their few chance-on-hit procs are no
+rolls: the late window, with no hit of the warrior near it, holds as many (101 of 14,957 Shield Slams and 9 of 1,545
+Shield Bashes, against 84 and 10 in the window after the hit). Rock on Stick, the weapon most of them wear, reads 78 of
+3,452 after a Shield Slam and 97 in the late window. Equip procs are not settled here: Iceblade Hacker's chill, the
+only one worn in numbers, reads about twice the white chance after a Shieldsworn Holy Strike and a Shield Slam at
+300 ms isolation, and its late window fills at 500 ms.
+
+Scripts and output, in `forever-shieldsworn-procs-1128`: `extract2.py` (the streams), `weapon_procs.py`
+(`weapon_procs_300.txt`, `weapon_procs_500.txt`; the argument is the isolation in ms).
+
+### Reports
+
+16kchwqKn3rpyGMz, 18rGgL2wPx7qmdFJ, 1A9qN3vFnLPM4akZ, 1cMJgKPz4L9mjCDR, 1jAJ2pgtxkfLdhWq, 1KFxYa6Ctp32dZrH,
+1KYLnP3wNVTmRAjF, 1Lc9A3GxD6bZnT7P, 1rHf72FJjaRyhZCG, 1VDma8QZ4cJFjYhR, 1xQMcH6aTWzCJ8XZ, 1xQzTJaPd92LMHXn,
+1xvcXyZ8q2KhrjtP, 1ZG2C74YX9wyadPr, 26WkGHdCc8BJVQmY, 2fHzBmjCqXwyJLxQ, 2gw3GJC8H9Wac7VN, 2hcGL8FdDgK9xbrn,
+2kvTfQHXr7VM1ZzR, 2NdqPDAnRkcYKymT, 2NZxVQF3zjpkPLB8, 2pGV3JHtvhzLQwby, 2Q7GvzJNyALBRYmK, 2RTQkMVPrZJGj4Xb,
+34VCpxDkA67yXMRh, 39jmzGHYTCqphDAV, 3bGgymXALvdPQkjT, 3bLGXJxjMayZzgKB, 3bzCJLdDhwKmYa8j, 3GDkvFaVHyPwZBbT,
+4mbrWXzJVH6PCLkQ, 4nNpQ8LTWJVmK9zC, 4rmpzxaNB1nVLGvX, 4wD1phdc7fQtg3xK, 4zkBMtWVxb6HLnZN, 64QdwCYnxRWfyzhK,
+6AQy17cKmDxqRLj8, 6bc8TJd7rCkamNKG, 6NT37KRMBAVDahcm, 6qKXWBx1QvcpkTDt, 72PvpmHhQMGDcNK8, 7bJ2HDncV16ZkMwN,
+7dgQ1JGLAwNMc6rn, 7JFdHpjVavhgNPRr, 7kKrXdhgtRQADfCv, 7rT1HbgmL9FDXvVP, 7Wg6Atvb2z9FPTak, 81DqGMFYnZyRaVtH,
+8aL7KHXdJAyqjc6Z, 8vXQDZKGARW9n6gH, 8wRgnQyar4NCtZF2, 8XtTB1zQfNWvgRmG, 96hcF3zPjVJK74Xp, 9bk4hDg2LJCYGMqw,
+9CgtkpAYqGjxP34Q, 9fgQdMHVxmrz4KCp, 9FR6h1P7gXBw8DL3, 9PRCFnY1cLqm84bt, 9XkAmDgfYzxMdNR2, a32fzrNFmdv8ncHW,
+a36XDh1PGn7AZRBQ, A3fPr6hC8yNjz4TL, a7BhrgyQtXKvD3fw, a8bVYw4zgT3NMpZG, A9tLGgVcCBbDhJ7v, aBvFq1QP3fVJ8jLn,
+Ac362Zxk9XKjbpfC, acxCjQkL7NT92fFn, AdGw8Zz2hBPmJrap, AgLGDpdPrCNbXQ1m, AHGxgqZT7wPvkDat, AHkpwbv6Kz7j1Rmn,
+aL7VmXZxPdgcBtjG, am18k4AHTdGfPY6p, AMz3V19cYJDPRGxd, Ap49agwB2DjCqTKX, ApkFaxd9VJ2WKHC1, AvK3jpb1JBt2wyYQ,
+AWvBhzGQwrC2q8Dd, Axc8F6bfLaqg7BM2, aYf4hdAQgHjxtnC2, bcA4thgFNvTp7fJ8, bFBk93mWvrMYTzP1, bgA1jqYmzZy7prnt,
+bhG6AgnxKYpRaLy4, bPNtwrC3hqWZnHaL, BPyrpNdvM4GDXAH2, bqdXhYMkWrHVKvpf, BrqpdcJZWn87kzKQ, BTGkdCFrYaMXcK6j,
+bVCar7hZYNDT64pM, BX9WctQ6nhvpNwAz, c3nMG74zrqKfbkYg, CbmhaRgpvDHNX4fA, CDpJm842TqvMHWK1, cDqA68wHMpG9XtvQ,
+cf9LwRYktpgvZdH8, CgzyA6KP9dqr4f7N, ChXdtwa6PfVnj72H, CJN8KVYhdBc1ZzL2, CqcHPGbT2rdtzBDR, CqghDQa4Wck6xn9R,
+CTN4P9mnJQKWGF23, cwHmTyG2hjPJZCFd, CWq8ZHKawhRxmd2J, CWzTr4MJ3kaLFv6Q, cXL1Zp2FjNDnPdTH, CXxJY7qTBQj6zrb8,
+D7v8drx9f2tzPX1Y, d9zp84MZF32VcjCa, DAJ7pn9bctvgQZBk, DF8QypnPhWAVd9cH, DfMFk4WnxwYQ9Jjy, dfMxt9wB7TyDg64F,
+dgxVz1N6JjLk87Hm, djZxw6JQNvF3p9tb, dnmhxPyrQj71vpZ9, dQ7kXBZLzRDxrHbT, DqPN3xRwpcgkyMd7, DRyzwVQch9aGtJFZ,
+dtCm3xkDnZ69GAzy, DVXTdwtYgJRNZBnG, DwZCWLXGBpKHraRT, DxtGXzKBj4RYhbWA, DYqacPrZX7xtWwdv, dZ9XapFTVWH14MJ8,
+F21G7zcLnZtjqh8X, f3nGB2Fqc9zgQaWD, F4XV6AnYhjK1zfqR, f9TXacGhzMwHJtWQ, FafG81gcXR74xmLd, FBTAPRnfg6Gmj9bX,
+fC7DRtA3rHc9PWmX, fGN4YpAdHJgVTy8D, fHbWMNakvtpV8yhg, fjqGhPJdTmDxwH4V, fKdVnWAbtYXFmJZQ, fNB1YKqMvkmnw49L,
+fraG7Rvw1MyzCcdB, FwDTMNvjC6gyhaqm, fWTHCc7tQvLDA1xV, fYKd9Zjagvh6zcT2, fZ32DA6v4wgqMcdY, g4XLpB9NAJPw8r76,
+G6MWpNTHgJ8hZjty, g6ZRhL7TwK1BJWxb, G91hAB8gPKqFRwvy, GfaZ4ARcmFjpMtb2, GFbA7pqrf4C2mcYB, GgBQFDAdZV69L1vn,
+Gh6TaJX7DpHPW84r, GJVpXkRPWjd8F4L6, GkbhZnVD7T4r1tBM, GMthXkLVzn71wdAJ, Gp4FkNwgRtQm9Jav, gpd9AcbwzXrN3BGY,
+gQbyHxYXPahG6rL4, Gqvf8dNR3mpJQg2b, gt2k1FTHwybp948h, GtR3T8NAhXxWdQZ6, GWd6KzRDNgc387yt, gwfJ2jaXtz9nRp3q,
+gZD846abxYNmL9dt, h2FHr9mngGdYNwf8, H38bqGc41KVfnXDR, H3PBcWNzjfC6KY7M, H4Mra9t3CKQXmPpT, H4NKJ8b712tZTYzj,
+h78XbgTK2zvrjfkH, h9f6AZtxCaKRG4k7, HAwYkyW7cGRdzJKC, HBTaRJQbMr2xpcN8, hbw1zxZQnTAWvFyV, HdZVFxP8BNrA9LKm,
+Hfr4C7dw8QK6P9qa, HgfPRCaVm2JjwkLA, hjGbJ79AtwMCRYLr, hL3KvFkVCtpRNfHw, HmZRwXDp3qKNbzQB, hpJ76MALKN43Ttdn,
+hq6L4vDAgjyR13Gz, hRA8aFDXMVrw4gbq, HTL64xpkqPQFaBnK, HTxwDrGLQFZ63h14, hV9G7gfAjyrckqXN, HvKhpmJaD63Ytzgk,
+HYgxLwn9ZfqyVBN7, j2cdX4Bvbma7k3DF, J4dfDTPhZbYwNRWV, J6WraQRyLD9THGkb, jbf4G97PX8DQzRWF, JCKxQ1PgBdv3T4z9,
+jGdntFWfrzT4qNcA, jhFx2XRzg9t7bnqN, jK12XRAwkxhv39LJ, JKHvn8ZpcQkMWwm3, JqznAcxDtY4TrGH8, jY9zAXQnLkGqwh8P,
+jZKRVvhCXWwMcATb, K69R4GZ3xdnwcMFf, K6tZDmGCzM8b9Wgk, KaDHpG7jWZq9Mbrv, KBnjRA8TXQxJwNtk, kBq6hmt8xCAvZrJy,
+kbtPNGaFfWDVvAqX, kCNHrTjyxW6ZFftM, KD9rkAV2THwZXzGj, KDyzAXpCHg3tPhMv, KgDQzYMVakC8dpR2, kgWaLCVTJMmKRfG8,
+kGwp4jfcRqWdA8V7, KkgF1hCnZG4f6pyb, KL9mjTYDkwMztf8r, KnbcNJh9LVMQyYB8, KPdB143Mbq298kWX, Kpw8VjAGfJgtDaqn,
+KPz6dmYkQM1B7tNC, KtCLXc89TmRk2jaV, kTKH1qFZYJhWvXVQ, kTMRVFyAtgDpWH39, KTPmpLFv2arCZQM1, KVg6aCmnTLcFjvXR,
+kW2VAcCKXaQgj6nB, KwjmXy3CfMxzqJrQ, kwQ1nydNBr9bPGLR, Kx6vZYQbq4MhRV9r, Kzawj3nrLN8FtJ1C, KZAyNqgzHQ8VwtdB,
+L1gGVavzmRA3BykK, L8wfArCJdjpR4NGg, L9BdJqGgZFpkCtnr, L9fXHdaK3cPt7VvZ, LBcP63bfFnmJzC9Y, LF7bMxdTH13ZYaGp,
+LhvnPw6gN3kK8dxr, LJKatxPjfDqWwFhQ, LKnyVGdWXqZtj7wJ, LTd7z9pbrXRByA8m, LyKAJnGMhRFqCH8f, LYWtXNDA416fbZyQ,
+M6xCmY3Pd4wgkaZQ, m9zxdnrNXJVAhC1R, MAJ6TzxHPZFbC3Vk, mdqwXZT98yF24fhG, mDtg7CTxPqhKzGvQ, mdW4tkwpqQbcATFj,
+mdwkArzCj27X41DZ, mj1kGdT2tJNrqR8K, MJBrZgnwHK8RYA1d, MKjXLWxn7t2maqd9, mkP4ZBTpfjAhHqVR, mQG9BbgMHTWhcfrw,
+mQxY8pRvq6GZykDj, mRgyBZKjhvaF8Wtc, MTzwyCkcBmGF1qW4, MYNnaPpDFAZVvzGr, mYxwpkdVhRQ68Z14, mZXLCcMDA83pvwVy,
+n2vGkQhMjbrVaf7X, NBJvV6WCg9ktZrHD, ndDgRyA8w3QHqk7C, ndH6bMf2zmGgxrZQ, nf7Vka8WJQdLP9yq, NGDTVLr7vzQjnCYt,
+ngXG7k6ARBfty24Z, NgxjrYwAtDTnzKJM, NhDkmyTawZRn2zJK, NHhZcBYyCgPwbRta, NJ2xDHnCAR8BXLMt, nmpJaTF61zPqWckG,
+NnzKjcv4MJ8pW1QZ, nP9qA6CvcZmzJVkM, nRawyr8fVmPg1z2K, nTz1vgfdJYW8XpKF, NZ8jY4wW6vTAcPCJ, p8Y6VTazjFfQMBZb,
+pAfkcXGzqbKBMyx3, pcbBrJWZxyH1va7D, PD74RWzd1vAmYV23, PdFynjQZ8aA6hgqJ, pJhzfKdkqxjXyaQZ, Pkrxv1WL3ahfdmtN,
+pmtHqLd9ywK6BJPg, PR1XaHMzYL6m47Gq, pVzJm3PND6jYx7Cn, PZtg3RQp7qWmc2aC, q68AFBTfRrJzjNYZ, Q6HafNPz8WkKRDtg,
+q71W6NGyBK93cp2m, q7T9JnbPApvNmBxF, QC9dD3haHPWAFwzB, qcN8ZYVRbvG4k7AK, qg8hFPkMNXKWV12m, qJM3g8h9ac2KmbdL,
+qm9TLQKfh4XkxdtW, qmYP9J6HByRKFWvX, qNW6chZ3xKJyzDpQ, Qp2a1dPzyYw9C6Bn, qQJPwYDvVcmWnh4z, QqLkgPf3Z4dznBtr,
+QrLCfbaKnc32mVHF, QtgCbHWcFXN6jMAn, QXGDnWtCRzmbHw4r, QY7qXWwt896A2GpH, r2cPbQ8qypm4dwYC, R6DjACTxt3vqJXm8,
+R7h2av1qtVcnA6yF, rakK3JgWVztdnMfR, Rb6m7grDXTKv1Wnx, RBzLxAJH7kfThy69, rdKvh7BR63YzwNWg, rdMX6KAbzaC79mjq,
+rdq9znPJg486tAXj, rfgDYKah8wpGbxnX, Rfkdb89YQNxyL62M, rMCmp4hHbNaxdQTZ, rMJvdb67naghfNkY, rnKfzhvWQ9CM3x87,
+rV3PvW4Ybd968Hhq, rvPn71AMTwajKNdG, rWBmvP13XFZ6DfkH, rxMg2qay9DcpAZP6, RYKPNmj3HBV24g8M, RYQGH6mT8xPc9FBf,
+t1pnrqdgKGYmA7Mz, T6j83ZBPkmzxJVXa, T8WbQNzjkqx2YP79, tBhGz9pPL4wAHKRC, thc8yrNbjHD9dJLP, ThHx7jwtbZY2pNK4,
+tMd916zx3Tb8KQXF, TPXWz9HmxZj8wnKq, tRTGP7BMrC98hmpj, TXwZBQHj1Y2LPM4C, TY8hRktpNaCnDXM2, V276MGyQBN8JmYrP,
+v2t1VkGxK4Dm9Yp3, V36ydB94tQmvxPaM, V3FnJHrq7NWyDfx2, V4WTrpqvBwRMNZtL, V7rWM1fCGc9jHQKt, vA1pV97CnHNrLgM4,
+vAkRP7hp3xXH1fWq, vBkH8W6NVg17DnPX, vGxLrFDkg823p9qK, VmgqPWGND3RztJBc, vmRgWLTFK1CxjGM2, vmX8qtd2LFG4cHgW,
+vNJaB1t9d2hTPxAC, Vnv8MY4q3ZKmypg9, vTBYZ8k1CXgM3VtJ, VtvCpR9TK4jHhNwc, VY1qcrJ4HxjCFnfX, vzHdwR2nB4qNjXLg,
+VZqWMdBmg3pnbtFr, W1ACVjTzY7nHXy3R, w2F1fVA9cY3djhNJ, W42QvP9xzZGhNqgD, W94a1YzLCMXdJ3wZ, wADJ74mV2NdcCLpX,
+WAgc1Ch3jdGt6JbP, waT1V3RrycKLP6CY, wBL8JWmnbtr3zyNa, WCTzNAKM2PgDdFJj, WdxKGFrAmHcLbTBY, wFgnz9tGRTMYK4Pr,
+WGHjMwrZKdXVvR8L, wHcgYtWPzXmNrZTd, Whwg8QmTVK1JNXac, Wq4XVPGA6CvpZwxR, WqxNdrjvLgaJ2YGt, WVj7gKrz2tT6yfwa,
+wvtyBRzc7mXfbZV6, WX9qwgrB3xGph7mJ, wxG7DfAyJWTR1BYQ, X6VrbmcFnw9P8qpt, X73w8hANRMqvam4k, xaJmwfck4bKqpQrG,
+XDbgChj31NzFTJwR, xf4bq7vFwWgQntLC, XfzKn3A1xVM2c7Pa, Xj6hP8qyw4nmCKc7, xnBJyRFkApr1ctWC, XqCjzDTyx7VdQHGF,
+XQDYTCwN8JkqgVWa, XqQYd9BpCGFmcjJK, XqTtb8M2gAf7RGdw, xR16gKqWMv4FbAnt, XwnjqRN4ZzLvg6Hh, XyAJzNWLYK6vZcgG,
+XYpdqWNbcZ7aHhVg, xYvZt3LdKCwz8H7T, Xyz6phDgHdfc8KCt, Y36rGfA2c7d1RWzH, y8wCFmfk3BvLZjqR, Ydbat6hRBJgDy9G2,
+YFkDQLjn13b8vyfr, yfxNhYX2pDJMdBTP, yHJAqFPmfY2V8GCc, yjQ4JrR9bXZ1aWPk, yMbqGLNh6X2fHC3D, YpBzGKLbAVq6Dr43,
+yPJ6pm4Q8M9qfLag, yRYx2r7cb1w8nmtG, YTfZ8ygqFncjWtPJ, YVbMgp3K2wryW9ZC, ywbmc8BFrWtxCgqD, YwcQahFjZqmA7y3d,
+yWVHtaqpD2rLjxTG, YZ1wNWbFA9H68Xrp, Z1g3F9A8GTDm7Nyz, z7gjr82BtZCmLQvX, zb4Bm2r9cGLDPjgM, ZcC6xT3QhDgrHdKL,
+ZdQAV3Dy12W8vB6R, ZDyW1Xq2C9NxTwjk, zJGBk1PfQmZ4Rqvj, zKTvB4djaJLt7MDm, ZMgK1d7ky8vfJTP4, ZNHL8xW3Kz1tDrwG,
+zp62Nc3GRYfVPtJA, Zr8AN2fKMWdFCg3R, ZrYG8vXWTC6F4yQh, Zt4Rqa6zLWXbFB2m, ztGLgnRx3MwrdPDX, zvamNJhAKbWxjqyr,
+zW8FZL4Q9gjJT2X1, zYRdmG1MkH9ThjZV.
