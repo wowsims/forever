@@ -108,7 +108,7 @@ c1WPVLQ6Xw29RTCZ, vGJMahXtgTzFRmCQ, 6CN9XfdkHq148yZQ, Hwq97xLh6gv8ZPrY, qQ4BrAY1
 - Game build: 1.60.1.70862 to 1.60.1.71139 by each report's region and start, against the time the CDN first listed
   each build (EV-0226 lists them). The hotfix each player ran is not recorded.
 - Date: 2026-11-10 to 2026-11-28
-- Pull request: PRNUM
+- Pull request: #1289
 
 Insight on an imbue's hit. After each gain of 1299796 the 45 s lockout runs; from its end every one of the wearer's
 events that could roll it is a roll until the next gain: a landed direct damage or heal line, one per ability and

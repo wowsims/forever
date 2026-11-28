@@ -5,7 +5,7 @@
   `sim/paladin/holy_shield.go`, Shieldsworn's strike; `sim/mage/combustion.go`, the charges' listener;
   `sim/rogue/poisons.go`, `sim/shaman/weapon_imbues.go`, `sim/core/buffs/drivers.go`, the poisons' and imbues' hits;
   `sim/common/forever/items_armor.go`, `procDotConfig`, an item proc's hand-built dot
-- Pull request: #1135, PRNUM
+- Pull request: #1135, #1289
 - Evidence: EV-0149, EV-0161, EV-0226
 
 The spell an item, enchant or set proc casts, built from its row by the shared builders (`NewSpellDataDamageProc`, a set

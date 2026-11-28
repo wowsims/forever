@@ -127,7 +127,7 @@ bit.
 - Game build: 1.60.1.70862 to 1.60.1.71139, as above; the reports by build at their start: 2, 13, 135, 117, 280, 134
   and 407. The hotfix each player ran is not recorded.
 - Date: 2026-11-10 to 2026-11-28
-- Pull request: PRNUM
+- Pull request: #1289
 
 A roll is a landed tick of the wearer's with no other landed hit of the wearer within 300 ms, past the Eyeball's
 cooldown (no shock in the 3.1 s before it), with a shock within 60 s before it, another within 60 s after it other

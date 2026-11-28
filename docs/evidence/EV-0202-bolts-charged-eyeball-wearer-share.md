@@ -12,7 +12,7 @@
   raidbots hotfix cache up to 71139's push 114448 holds a record of 1311505 or 1315996 (EV-0226). The hotfix each
   player ran is not recorded.
 - Date: 2026-11-10 to 2026-11-28
-- Pull request: PRNUM
+- Pull request: #1289
 
 ## Method
 
