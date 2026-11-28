@@ -1016,6 +1016,7 @@
 				"trigger": "Filter consumables",
 				"min_lvl": "Minimum level",
 				"reset": "Reset to defaults",
+				"show_all_food": "Show all food",
 				"types": {
 					"potion": "Potions",
 					"conjured": "Conjured",
@@ -3873,6 +3874,6 @@
 			"other": "Other"
 		},
 		"group_count": "{{group}} ({{shown}}/{{total}})",
-		"kept_tooltip": "This item is showing because you have it selected. Use the filters to permanently show it."
+		"kept_tooltip": "This item is showing because you have it selected. Otherwise a filter or a better item hides it."
 	}
 }
