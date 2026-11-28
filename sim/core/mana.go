@@ -12,9 +12,9 @@ import (
 
 const ThreatPerManaGained = 0.5
 
-// Mana regenerates continuously in game and shows on a 100 ms grid of ticks from the start of the
-// prepull. The ticks are not events: a read or a change of the mana credits the regen up to the last
-// tick at or before it, and a change of the rate the bar regenerates at credits it up to the moment itself.
+// Mana regenerates in 100 ms ticks (R-0036), on a grid from the start of the prepull. The ticks are not
+// events: a read or a change of the mana credits the regen up to the last tick at or before it, and a
+// change of the rate the bar regenerates at credits it up to the moment itself.
 const manaTickDuration = time.Second / 10
 
 // The tail of a regen gain's log line, which the timeline reads (ui/sim/proto/combat_log/parse.ts).
