@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { BooleanPicker } from '@ui-kit/BooleanPicker';
 import type { ResolvedIcon } from '@ui-kit/Field/types';
 import { type Ref, useImperativeHandle, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -312,6 +313,42 @@ describe('IconEnumPicker', () => {
 		rerender(<IconEnumPicker options={OPTIONS} equals={(a, b) => a === b} zeroValue={0} value={0} onChange={() => {}} />);
 		expect(items()).toHaveLength(3);
 		expect(optionAnchor(2).getAttribute('href')).toBe('https://www.wowhead.com/spell=30482');
+	});
+
+	it('puts the footer below the options, where a click selects nothing and leaves the menu open while the options change', () => {
+		// A caller's "show all" row: it shows the hidden option and widens the menu to fit it.
+		const ShowAll = ({ onChange }: { onChange: (next: number) => void }) => {
+			const [all, setAll] = useState(false);
+			return (
+				<Harness
+					onChange={onChange}
+					options={OPTIONS.map(option => (option.value === 2 ? { ...option, hidden: !all } : option))}
+					numColumns={all ? 2 : 1}
+					footer={<BooleanPicker label="Show all" value={all} onChange={setAll} />}
+				/>
+			);
+		};
+		const onChange = vi.fn();
+		render(<ShowAll onChange={onChange} />);
+		open();
+		const footer = screen.getByTestId('icon-enum-picker-footer');
+		expect(items()).toHaveLength(3);
+		expect(items().at(-1)).toBe(footer);
+
+		act(() => {
+			fireEvent.click(within(footer).getByRole('checkbox'));
+		});
+		expect(onChange).not.toHaveBeenCalled();
+		expect(button().getAttribute('aria-expanded')).toBe('true');
+		expect(items()).toHaveLength(4);
+		expect(menu()!.style.gridTemplateColumns).toBe('repeat(2, 1fr)');
+
+		act(() => {
+			fireEvent.click(within(screen.getByTestId('icon-enum-picker-footer')).getByRole('checkbox'));
+		});
+		expect(button().getAttribute('aria-expanded')).toBe('true');
+		expect(items()).toHaveLength(3);
+		expect(onChange).not.toHaveBeenCalled();
 	});
 
 	it('shows a selected value whose option is hidden as no selection', () => {

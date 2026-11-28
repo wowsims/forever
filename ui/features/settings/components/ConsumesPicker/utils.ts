@@ -176,7 +176,10 @@ const buildConsumeConfigs = (player: Player<any>, db: Database): ConsumeConfigs 
 		scrolls: groupsIn('scrolls').map(badged),
 		foodGroups: groupInputs('food'),
 		miscGroups: groupInputs('miscellaneous'),
-		food: input(ConsumableSlot.Food, { consumesFieldName: 'foodId' }),
+		food: input(ConsumableSlot.Food, {
+			consumesFieldName: 'foodId',
+			hideBeatenWhen: p => !p.sim.store.getState().sim.filters.showBeatenFoods,
+		}),
 		// Its worth is damage, which no stat the filter shows speaks to.
 		dragonbreathChili: chili && makeIdListInput(chili, { relevant: () => true }, hitsInMelee),
 		holidayGroups: groupInputs('holiday'),

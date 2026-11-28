@@ -5,12 +5,14 @@ import type { MultiIconPickerConfig } from '@features/inputs/configs';
 import { consumableColumns, OVERWRITTEN_PICKER_FIELDS } from '@features/settings/model/consumables';
 import { clearMultiIconInputs } from '@features/settings/model/multi_icon';
 import i18n from '@i18n/config';
-import { usePlayer } from '@sim/context/SimHostContext';
+import { usePlayer, useSim } from '@sim/context/SimHostContext';
+import { useSimStore } from '@sim/hooks/useSimStore';
 import { useStoreField } from '@sim/hooks/useStoreField';
 import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
 import type { Player } from '@sim/player/player';
 import { Database } from '@sim/proto/database';
 import { CONSUMABLE_ORDER_FIELDS, consumableOrderOf, orderedByEp } from '@sim/settings/consumables';
+import { BooleanPicker } from '@ui-kit/BooleanPicker';
 import { IconEnumPickerDirection } from '@ui-kit/IconEnumPicker';
 import { IconRow } from '@ui-kit/IconRow';
 import { useMemo } from 'react';
@@ -65,6 +67,20 @@ const MultiToggle = ({ player, toggles, tooltip, testId }: MultiToggleProps) => 
 	);
 };
 
+// The food menu's last row, which offers the foods another food beats as well.
+const ShowBeatenFoods = () => {
+	const sim = useSim();
+	return (
+		<BooleanPicker
+			label={i18n.t('settings_tab.consumables.filters.show_beaten_foods')}
+			layout="inline"
+			size="xs"
+			value={useSimStore('filters').showBeatenFoods}
+			onChange={showBeatenFoods => sim.setFilters({ ...sim.getFilters(), showBeatenFoods })}
+		/>
+	);
+};
+
 const Pickers = ({ player, configs }: { player: Player<any>; configs: ReadonlyArray<ConsumeConfig> }) =>
 	configs.map((config, i) => <ConnectedIconEnumPicker key={i} modObject={player} config={config} />);
 
@@ -95,6 +111,7 @@ export const ImbueRows = ({ player, imbues, weaponImbues, imbueTestId, weaponImb
 export const ConsumesPicker = ({ encounterConsumes = true }: ConsumesPickerProps) => {
 	const player = usePlayer() as Player<any>;
 	const configs = useMemo(() => consumeConfigs(player, Database.getSync()), [player]);
+	const food = useMemo(() => ({ ...configs.food, footer: <ShowBeatenFoods /> }), [configs]);
 
 	return (
 		<div className="grid gap-2 max-lg:grid-cols-3 max-md:grid-cols-1">
@@ -121,7 +138,7 @@ export const ConsumesPicker = ({ encounterConsumes = true }: ConsumesPickerProps
 			</ConsumeRow>
 			<ConsumeRow name="food" configs={[configs.food, ...(configs.dragonbreathChili ? [configs.dragonbreathChili] : []), ...configs.foodGroups]}>
 				<IconRow className="justify-end" data-testid="consumes-food">
-					<ConnectedIconEnumPicker modObject={player} config={configs.food} />
+					<ConnectedIconEnumPicker modObject={player} config={food} />
 					{configs.dragonbreathChili && <ConnectedIconPicker modObject={player} config={configs.dragonbreathChili} />}
 					<Pickers player={player} configs={configs.foodGroups} />
 				</IconRow>

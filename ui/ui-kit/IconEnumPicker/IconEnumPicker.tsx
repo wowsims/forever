@@ -3,7 +3,7 @@ import type { ControlledProps, FieldFrameProps, ResolvedIcon } from '@ui-kit/Fie
 import { IconMenu, type IconSwatchProps } from '@ui-kit/IconSwatch';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
 import clsx from 'clsx';
-import { useId, useRef } from 'react';
+import { type ReactNode, useId, useRef } from 'react';
 
 import { resolvedIconStyle } from '../utils/icons';
 import { IconEnumOptionItem } from './IconEnumOption';
@@ -24,6 +24,8 @@ export interface IconEnumPickerProps<T>
 	/** The side the menu opens on. */
 	direction?: IconEnumPickerDirection;
 	numColumns?: number;
+	/** A last row of the menu across all its columns, which stays in view while the options scroll: a control over what the menu offers, say. A click in it selects nothing and leaves the menu open. */
+	footer?: ReactNode;
 	onOpenChange?: (open: boolean) => void;
 }
 
@@ -36,6 +38,7 @@ export const IconEnumPicker = <T,>({
 	tooltip,
 	direction,
 	numColumns,
+	footer,
 	onOpenChange,
 	keptTooltip,
 	overwrittenTooltip,
@@ -94,6 +97,11 @@ export const IconEnumPicker = <T,>({
 			{options.map((option, index) => (
 				<IconEnumOptionItem key={index} option={option} tooltipId={tooltipId} onSelect={() => onChange(option.value)} />
 			))}
+			{footer && (
+				<li role="none" className="sticky bottom-0 col-span-full bg-grey px-2 py-1" data-testid="icon-enum-picker-footer">
+					{footer}
+				</li>
+			)}
 		</IconMenu>
 	);
 	const optionTooltip = tooltips && <Tooltip id={tooltipId} />;
