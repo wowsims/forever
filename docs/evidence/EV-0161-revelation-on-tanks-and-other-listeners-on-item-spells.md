@@ -3,12 +3,14 @@
 - Claim: On a paladin tank, Shieldsworn's strike (Holy Shield 456544, spell level 30) rolls Enchant Weapon - Revelation
   (8217) at the level ramp's share and Blessing of Sacrifice's moved damage rolls it; shield spikes, Holy Shield's
   damage on a block, Retribution Aura and Consecration roll nothing, and no warrior gains a Revelation buff. An item's
-  magic spell also rolls the paladin's Vengeance, as it rolls Revelation (EV-0149). It rolls no Insight (enchant 8216),
-  which rolls when the wearer casts a spell that costs something, a channel or an on-use item's spell, never a melee
-  or ranged attack, and on the hits of what the wearer's spells set off (a channel's ticks, Lightning Shield's orb,
-  Touch of Weakness, Prayer of Mending's bounces). A spell's own landing, a periodic tick, a damage shield, a trap,
-  Shadowguard, Lightning Overload's copy, a shapeshift, a consumable and anything an item or an enchantment casts roll
-  none of it.
+  magic spell also rolls the paladin's Vengeance, as it rolls Revelation (EV-0149). It rolls no Insight (enchant 8216), which rolls when the wearer casts a spell of a school other than physical, an
+  on-use item's use included, and no melee or ranged attack, at the share of its chance the spell's level gives, as
+  Revelation's does (EV-0149). A buff of ten minutes or more, a permanent one, a spell with no level, a consumable's
+  use, Life Tap and a spell that suppresses caster procs (Hunter's Mark) roll none, and a spell's own landing rolls
+  nothing past its cast. Holy Strike, a melee attack of the Holy school, rolls at its landing. Insight also rolls on
+  the hits of what the wearer's spells set off (a channel's ticks, Lightning Shield's orb, Touch of Weakness, Prayer
+  of Mending's bounces), and not on a periodic tick, a damage shield, a trap, Shadowguard, Lightning Overload's copy
+  or anything an item or an enchantment casts.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000): the paladins and warriors wearing 8217 in either hand
   or gaining a Revelation buff in 110 reports, the paladins with Crest of Retribution damage and Vengeance in 4 reports,
   and the wearers of 8216 in 6 reports; one report is in the first two sets, so the Reports section lists 119. All
@@ -176,15 +178,38 @@ rolls it reads near it. A cast's own landing at the same moment counts as the ca
 | On-use item's cast, not a consumable                                   | 4,144   | 179    | 4.3%  | 0%      |
 | On-use consumable's cast                                               | 2,917   | 26     | 0.89% | 0%      |
 
-A melee or ranged attack's cast rolls none: Swipe 0 of 664, Maul 0 of 357, Raptor Strike 0 of 212, Arcane Shot 0 of 334,
-Multi-Shot 0 of 197, Auto Shot 9 of 2,930. Holy Strike, of the melee defense type, reads 67 of 350. Of the free casts,
-Barkskin reads 51 of 344, Dark Sacrifice 25 of 145 and Life Tap 65 of 1,433, and the racials, Nature's Swiftness and
-Totemic Recall read none. A shapeshift reads none though it costs mana: Cat Form 3 of 818, Travel Form 0 of 567, Dire
-Bear Form 0 of 93, Ghost Wolf 4 of 2,117, Shadowform 0 of 317. Some other costed casts read none too: Hunter's Mark 0 of
-1,132, Tremor Totem 1 of 635, Mind Soothe 0 of 1,686 and the resurrections, and the long buffs read about 1% (Power
-Word: Fortitude 35 of 3,065, Mark of the Wild 20 of 1,457, Inner Fire 66 of 3,533), in combat and out alike; in combat
-and out, Renew reads 26% and 20%. The heals the wearer casts whose cast the log does not show read as casts (Chain Heal
-144 of 605, Prayer of Healing 37 of 178).
+The cast rule, by the spell's row, over the costed and free casts with 100 lone casts or more: a rule by school
+(physical none), defense type (ranged none, melee at its landing), duration (ten minutes or more none) and the level
+share agrees with the logs on 261 spells and differs on 40. Of those 40, 19 are low ranks the wearers below 60 cast,
+which the level share at the wearer's own level rolls; 3 are long buffs reading 7% to 9% (Aspect of the Hawk, a rank of
+Mark of the Wild, a rank of Thorns); and 18 are Hunter's Mark and spells the sim never casts (resurrections, Mind
+Soothe, Mind Vision, Levitate, weapon oils, potions, quest items); the rule that tested a cost agreed on 217 and
+differed on 84. Physical spells read none: the forms (Cat Form 3 of 818, Dire Bear Form 0 of 93), Dash, Prowl and the
+racials; a melee or ranged attack reads none (Swipe 0 of 664, Maul 0 of 357, Raptor Strike 0 of 212, Arcane Shot 0 of
+334, Multi-Shot 0 of 197), and Holy Strike reads 57 of 299 when it lands and 0 of 42 when it does not. A free spell
+rolls as a costed one does: Barkskin 51 of 344, Dark Sacrifice 25 of 145, Power Infusion (spell level 40) 87 of 583.
+Life Tap reads 65 of 1,433 and Hunter's Mark 0 of 1,132, whose row suppresses caster procs. The heals the wearer casts
+whose cast the log does not show read as casts (Chain Heal 144 of 605, Prayer of Healing 37 of 178).
+
+By the cast spell's level, the wearers at level 60, costed casts that land:
+
+| Spell level | Gains  | Casts   | Rate  | Level share |
+| ----------- | ------ | ------- | ----- | ----------- |
+| 0 to 27     | 42     | 12,858  | 0.3%  | 0           |
+| 28 to 31    | 12     | 1,043   | 1.2%  | 0.1         |
+| 32 to 35    | 709    | 8,893   | 8.0%  | 0.3         |
+| 36 to 39    | 188    | 1,551   | 12.1% | 0.5         |
+| 40 to 43    | 1,282  | 7,417   | 17.3% | 0.7         |
+| 44 to 47    | 1,369  | 6,297   | 21.7% | 0.9         |
+| 48 to 63    | 33,748 | 134,403 | 25.1% | 1           |
+
+By the buff's duration, magic casts at the full level share:
+
+| Duration         | Examples                                                                                                     | Rate         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------ | ------------ |
+| 2 to 5 minutes   | Hex of Weakness 111 of 328, Windfury Totem 638 of 4,287, Mana Spring Totem 453 of 2,889                      | 8% to 34%    |
+| 10 to 60 minutes | Inner Fire 66 of 3,533, Thorns 132 of 2,745, Power Word: Fortitude 35 of 3,065, Mark of the Wild 20 of 1,457 | 0% to 5%     |
+| Permanent        | Devotion Aura 1 of 69, Ghost Wolf 4 of 2,117                                                                 | 0.2% to 1.4% |
 
 At an on-use item's cast, counted as the lone hits above (nothing else of the wearer's within 400 ms, a gain within 75
 ms after, the lockout ready), 241 gains fall in 7,768 casts (3.1%). The trinkets read as the wearer's own casts do

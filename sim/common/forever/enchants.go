@@ -285,23 +285,23 @@ func init() {
 		trigger.Callback |= core.CallbackOnCastComplete
 		trigger.ProcMask = core.ProcMaskUnknown // a buff's cast carries no mask; the condition picks
 		trigger.SpellFlagsExclude |= core.SpellFlagNotCastByWearer
-		heardCasts := map[*core.Spell]bool{} // a spell's cast verdict depends on the spell alone
+		castShares, hitShares := map[*core.Spell]float64{}, map[*core.Spell]float64{} // each depends on the spell alone
 		lastRoll := time.Duration(math.MinInt64)
 		character.RegisterResetEffect(func(_ *core.Simulation) { lastRoll = math.MinInt64 })
 		trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
-			if lastRoll == sim.CurrentTime {
+			if lastRoll == sim.CurrentTime || result != nil && !result.Landed() {
 				return false
 			}
-			if result == nil {
-				heard, known := heardCasts[spell]
-				if !known {
-					heard = insightHearsCast(spell)
-					heardCasts[spell] = heard
-				}
-				if !heard {
-					return false
-				}
-			} else if !insightHearsHit(spell) {
+			shares, share := castShares, insightCastShare
+			if result != nil {
+				shares, share = hitShares, insightHitShare
+			}
+			chance, known := shares[spell]
+			if !known {
+				chance = share(character, spell)
+				shares[spell] = chance
+			}
+			if chance <= 0 || chance < 1 && !sim.Proc(chance, "Insight Level Share") {
 				return false
 			}
 			lastRoll = sim.CurrentTime
@@ -490,28 +490,41 @@ func enchantProcChance(effectID int32, spellID int32) float64 {
 	panic(fmt.Sprintf("enchant %d states no proc chance for spell %d", effectID, spellID))
 }
 
-// Whether the wearer's cast of the spell rolls Insight: a costed spell, a channel or an on-use item's, and no
-// attack, consumable or shapeshift (EV-0161).
-// TODO: Some casts read differently in the logs (EV-0161) than this rule gives. Barkskin, Dark Sacrifice and Life
-// Tap roll though free. Hunter's Mark and the long buffs (Power Word: Fortitude, Mark of the Wild, Inner Fire) roll
-// none though costed. An on-use stat trinket rolls, but its use completes no cast here
-// (core.RegisterTemporaryStatsOnUseCD and the other on-use stat builders set SpellFlagNoOnCastComplete).
-func insightHearsCast(spell *core.Spell) bool {
+// The share of Insight's chance the wearer's cast of the spell rolls: an on-use item's use other than a consumable's,
+// or a spell of a school other than physical that is no proc or attack (EV-0161).
+func insightCastShare(character *core.Character, spell *core.Spell) float64 {
+	if spell.ActionID.ItemID != 0 {
+		return core.TernaryFloat64(core.GetConsumableByID(spell.ActionID.ItemID).Id == 0, 1, 0)
+	}
 	if spell.Flags.Matches(core.SpellFlagProc) || spell.DefenseType == core.DefenseTypeMelee ||
-		spell.DefenseType == core.DefenseTypeRanged || spell.ProcMask.Matches(core.ProcMaskWhiteHit) {
-		return false
+		spell.DefenseType == core.DefenseTypeRanged || spell.ProcMask.Matches(core.ProcMaskWhiteHit) ||
+		spell.SpellSchool == core.SpellSchoolPhysical {
+		return 0
 	}
-	onUse := spell.ActionID.ItemID != 0
-	if onUse && core.GetConsumableByID(spell.ActionID.ItemID).Id != 0 {
-		return false
-	}
-	if !onUse && !spell.Flags.Matches(core.SpellFlagChanneled) && (spell.Cost == nil || spell.Cost.BaseCost <= 0) {
-		return false
-	}
-	return spelldata.Find(spell.ActionID.SpellID).ShapeshiftForm() == 0
+	return insightLevelShare(character, spell)
 }
 
-// Whether a hit or heal of the spell rolls Insight: a proc one of the wearer's spells set off (EV-0161).
-func insightHearsHit(spell *core.Spell) bool {
-	return spell.Flags.Matches(core.SpellFlagProc) && spell.ProcMask.Matches(core.ProcMaskSpellDamage|core.ProcMaskSpellHealing)
+// The share a hit or heal of the spell rolls: a proc one of the wearer's spells set off, or the landing of a melee
+// attack of a school other than physical, Holy Strike's, which rolls at its landing and not its cast (EV-0161).
+func insightHitShare(character *core.Character, spell *core.Spell) float64 {
+	proc := spell.Flags.Matches(core.SpellFlagProc)
+	setOff := proc && spell.ProcMask.Matches(core.ProcMaskSpellDamage|core.ProcMaskSpellHealing)
+	strike := !proc && spell.DefenseType == core.DefenseTypeMelee && spell.SpellSchool != core.SpellSchoolPhysical
+	if !setOff && !strike {
+		return 0
+	}
+	return insightLevelShare(character, spell)
 }
+
+// The spell level's share, Revelation's (EV-0149): none for a spell of no level, a buff of ten minutes or more or
+// one the logs read rolling none (EV-0161).
+func insightLevelShare(character *core.Character, spell *core.Spell) float64 {
+	row := spelldata.Find(spell.ActionID.SpellID)
+	if row.NoSpellLevels || insightRollsNone[row.Name] || row.Duration() >= 10*time.Minute {
+		return 0
+	}
+	return revelationLevelShare(character.Level, int32(row.SpellLevel))
+}
+
+// The spells the logs read rolling no Insight, though the rule above gives them a roll (EV-0161).
+var insightRollsNone = map[string]bool{"Life Tap": true, "Shadowguard": true}

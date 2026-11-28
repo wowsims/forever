@@ -1751,7 +1751,6 @@ func NewStackingStatBonusCD(config StackingStatBonusCD) {
 
 			spell := character.RegisterSpell(core.SpellConfig{
 				ActionID: core.ActionID{ItemID: config.ID},
-				Flags:    core.SpellFlagNoOnCastComplete,
 
 				Cast: core.CastConfig{
 					CD: core.Cooldown{

@@ -42,10 +42,7 @@ func init() {
 		proto.Player_Mage{},
 		proto.Spec_SpecMage,
 		func(character *core.Character, _ *proto.Player, _ *proto.Raid) core.Agent {
-			mage := &testMage{Character: *character}
-			mage.EnableManaBar() // for the casts that cost mana, which the bare character has none of
-			mage.AddStat(stats.Mana, 100000)
-			return mage
+			return &testMage{Character: *character}
 		},
 		func(player *proto.Player, spec any) {
 			player.Spec = spec.(*proto.Player_Mage)
@@ -221,7 +218,7 @@ func (h *testHunter) Initialize() {
 type testMage struct {
 	core.Character
 	fireBlast, frostbolt, firstRank, fireball, explosion, missiles, missile, stalled, echo *core.Spell
-	armor, freeBuff                                                                        *core.Spell // buffs that land nothing, one costing mana
+	armor                                                                                  *core.Spell // a buff that lands nothing
 	crits                                                                                  map[*core.Spell][]bool
 }
 
@@ -266,16 +263,13 @@ func (m *testMage) Initialize() {
 		},
 	})
 	m.explosion = spell(core.ActionID{SpellID: 10202}, 12, core.SpellConfig{
-		ManaCost: core.ManaCostOptions{FlatCost: 1},
 		ApplyEffects: func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
 			for _, result := range spell.CalcAndDealAoeDamage(sim, 100, spell.OutcomeMagicCrit) {
 				m.crits[spell] = append(m.crits[spell], result.DidCrit())
 			}
 		},
 	})
-	buff := func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {}
-	m.armor = spell(core.ActionID{SpellID: 10220}, 13, core.SpellConfig{ManaCost: core.ManaCostOptions{FlatCost: 1}, ApplyEffects: buff})
-	m.freeBuff = spell(core.ActionID{SpellID: 12043}, 14, core.SpellConfig{ApplyEffects: buff})
+	m.armor = spell(core.ActionID{SpellID: 10220}, 13, core.SpellConfig{ApplyEffects: func(*core.Simulation, *core.Unit, *core.Spell) {}})
 	m.missile = spell(core.ActionID{SpellID: 25345, Tag: 1}, 11, core.SpellConfig{ApplyEffects: hit})
 	m.stalled = spell(core.ActionID{SpellID: 25345, Tag: 2}, 11, core.SpellConfig{Flags: core.SpellFlagChanneled})
 	m.missiles = spell(core.ActionID{SpellID: 25345}, 11, core.SpellConfig{
@@ -816,8 +810,9 @@ func TestInsightHearsNoSpellAnItemCasts(t *testing.T) {
 	}
 }
 
-// Insight 8216 rolls on a costed cast, not on a free one or a cast spell's own landing (EV-0161).
-func TestInsightRollsOnTheWearersCostedCasts(t *testing.T) {
+// Insight 8216 rolls on a cast at its spell level's share: Fireball rank 12, not Frostbolt rank 1, nor Ice Armor, a
+// buff of 30 minutes, nor a cast spell's own landing (EV-0161).
+func TestInsightRollsOnACastByItsLevelAndDuration(t *testing.T) {
 	const casts = 400
 	sim, character := enchantWearerFacing(t, 8216, proto.Class_ClassMage, &proto.Player_Mage{Mage: &proto.Mage{}}, 1)
 	mage := sim.Raid.Parties[0].Players[0].(*testMage)
@@ -836,11 +831,13 @@ func TestInsightRollsOnTheWearersCostedCasts(t *testing.T) {
 		return n
 	}
 	chance := spelldata.MustFind(1248758).StatedChance()
-	if got, want := procs(func() { mage.armor.Cast(sim, character.CurrentTarget) }), casts*chance; float64(got) < want*0.75 || float64(got) > want*1.25 {
-		t.Errorf("%d casts of a buff costing mana procced Insight %d times, want about %.0f", casts, got, want)
+	if got, want := procs(func() { mage.fireball.Cast(sim, character.CurrentTarget) }), casts*chance; float64(got) < want*0.75 || float64(got) > want*1.25 {
+		t.Errorf("%d Fireball casts procced Insight %d times, want about %.0f", casts, got, want)
 	}
-	if got := procs(func() { mage.freeBuff.Cast(sim, character.CurrentTarget) }); got != 0 {
-		t.Errorf("%d casts of a free buff procced Insight %d times, want none", casts, got)
+	for name, spell := range map[string]*core.Spell{"Frostbolt rank 1": mage.firstRank, "Ice Armor": mage.armor} {
+		if got := procs(func() { spell.Cast(sim, character.CurrentTarget) }); got != 0 {
+			t.Errorf("%d %s casts procced Insight %d times, want none", casts, name, got)
+		}
 	}
 	if got := procs(func() {
 		character.OnSpellHitDealt(sim, mage.explosion, &core.SpellResult{Target: character.CurrentTarget, Outcome: core.OutcomeHit, Damage: 1})
@@ -1121,5 +1118,45 @@ func TestGrandArcanistRestoresItsBuffsManaWithEachProc(t *testing.T) {
 	hitUntil(t, func() { dealHit(t, sim, character, spell) }, buff.IsActive)
 	if got := spellGain(character, 1231138); got.Events != 1 || got.Gain < gain.Min() || got.Gain > gain.Max() {
 		t.Errorf("the proc restored %v mana over %d gains, want one gain of %v to %v", got.Gain, got.Events, gain.Min(), gain.Max())
+	}
+}
+
+// Insight 8216 rolls on an on-use stat trinket's use, Talisman of Ephemeral Power's (EV-0161).
+func TestInsightRollsOnAStatTrinketsUse(t *testing.T) {
+	const uses = 400
+	items := weaponSlots(1613, 0)
+	items[proto.ItemSlot_ItemSlotMainHand].Enchant = 8216
+	for len(items) <= int(proto.ItemSlot_ItemSlotTrinket1) {
+		items = append(items, &proto.ItemSpec{})
+	}
+	items[proto.ItemSlot_ItemSlotTrinket1] = &proto.ItemSpec{Id: 18820}
+	sim, character := itemWearerInEncounter(t, proto.Class_ClassWarrior, &proto.EquipmentSpec{Items: items},
+		&proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 3600})
+	character.AutoAttacks.CancelAutoSwing(sim)
+	buff := character.GetAuraByID(core.ActionID{SpellID: 1299796})
+	trigger := character.GetAura("Enchant Weapon - Insight")
+	talisman := character.GetSpell(core.ActionID{ItemID: 18820})
+	if buff == nil || trigger == nil || trigger.Icd == nil || talisman == nil {
+		t.Fatal("8216 registers no buff or trigger with a cooldown, or 18820 no use")
+	}
+	procs := 0
+	for i := range uses {
+		buff.Deactivate(sim)
+		trigger.Icd.Reset()
+		talisman.CD.Reset()
+		if talisman.SharedCD.Timer != nil {
+			talisman.SharedCD.Reset()
+		}
+		if !talisman.Cast(sim, character.CurrentTarget) {
+			t.Fatalf("use %d failed", i)
+		}
+		stepTo(t, sim, sim.CurrentTime+2*core.SpellBatchWindow)
+		if buff.IsActive() {
+			procs++
+		}
+	}
+	chance := spelldata.MustFind(1248758).StatedChance()
+	if want := uses * chance; float64(procs) < want*0.75 || float64(procs) > want*1.25 {
+		t.Errorf("%d uses of Talisman of Ephemeral Power procced Insight %d times, want about %.0f", uses, procs, want)
 	}
 }

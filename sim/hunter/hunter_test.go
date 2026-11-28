@@ -889,8 +889,8 @@ func TestMultiShotTakesEachTargetsOwnVersusRangedAttackPower(t *testing.T) {
 	}
 }
 
-// Insight 8216 rolls on no trap's hit and no Dense Dynamite throw (EV-0161).
-func TestInsightHearsNoTrapHitNorExplosive(t *testing.T) {
+// Insight 8216 rolls on no trap's hit, Dense Dynamite throw or Hunter's Mark, which suppresses caster procs (EV-0161).
+func TestInsightRollsOnNoTrapExplosiveOrMark(t *testing.T) {
 	const hits = 200
 	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
 	for slot := range items {
@@ -961,6 +961,26 @@ func TestInsightHearsNoTrapHitNorExplosive(t *testing.T) {
 	}
 	if procs != 0 {
 		t.Errorf("%d Dense Dynamite throws procced Insight %d times, want none", hits, procs)
+	}
+
+	mark := hunter.GetSpell(core.ActionID{SpellID: huntersMarkRank.ID})
+	manaMetrics := hunter.NewManaMetrics(core.ActionID{SpellID: huntersMarkRank.ID, Tag: 99})
+	procs = 0
+	for i := range hits {
+		buff.Deactivate(sim)
+		trigger.Icd.Reset()
+		hunter.AddMana(sim, hunter.MaxMana(), manaMetrics)
+		hunter.SetGCDTimer(sim, sim.CurrentTime)
+		if !mark.Cast(sim, target) {
+			t.Fatalf("Hunter's Mark %d did not cast", i)
+		}
+		stepFor(t, sim, time.Second)
+		if buff.IsActive() {
+			procs++
+		}
+	}
+	if procs != 0 {
+		t.Errorf("%d Hunter's Marks procced Insight %d times, want none", hits, procs)
 	}
 }
 

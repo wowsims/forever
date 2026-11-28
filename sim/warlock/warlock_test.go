@@ -1465,3 +1465,43 @@ func TestHellfireBurnTakesFireModifiersAndCrits(t *testing.T) {
 		t.Errorf("a crit burn is %.4f times the plain burn with Ruin and %.4f without, want more with Ruin", ruinCrit, plainCrit)
 	}
 }
+
+// Insight 8216 rolls on no Life Tap, though the rule for casts gives it one (EV-0161).
+func TestInsightRollsOnNoLifeTap(t *testing.T) {
+	const taps = 200
+	player := warlockPlayer("Warlock", "", &proto.WarlockOptions{})
+	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
+	for slot := range items {
+		items[slot] = &proto.ItemSpec{}
+	}
+	items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: 1613, Enchant: 8216}
+	player.Equipment = &proto.EquipmentSpec{Items: items}
+	encounter := core.MakeSingleTargetEncounter(0)
+	encounter.Duration = 3600
+	sim := newWarlockRaidSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), encounter)
+	warlock := sim.Raid.Parties[0].Players[0].(*Warlock)
+	warlock.AutoAttacks.CancelAutoSwing(sim)
+	buff := warlock.GetAuraByID(core.ActionID{SpellID: 1299796})
+	trigger := warlock.GetAura("Enchant Weapon - Insight")
+	if buff == nil || trigger == nil || trigger.Icd == nil || warlock.LifeTap == nil {
+		t.Fatal("8216 registers no buff or trigger with a cooldown, or the warlock no Life Tap")
+	}
+	healthMetrics := warlock.NewHealthMetrics(core.ActionID{SpellID: warlock.LifeTap.ActionID.SpellID, Tag: 99})
+	procs := 0
+	for i := range taps {
+		buff.Deactivate(sim)
+		trigger.Icd.Reset()
+		warlock.GainHealth(sim, warlock.MaxHealth(), healthMetrics)
+		warlock.SetGCDTimer(sim, sim.CurrentTime)
+		if !warlock.LifeTap.Cast(sim, &warlock.Unit) {
+			t.Fatalf("Life Tap %d did not cast", i)
+		}
+		stepFor(sim, 2*time.Second)
+		if buff.IsActive() {
+			procs++
+		}
+	}
+	if procs != 0 {
+		t.Errorf("%d Life Taps procced Insight %d times, want none", taps, procs)
+	}
+}

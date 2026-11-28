@@ -17,16 +17,17 @@ Revelation and the paladin's Vengeance roll on it in game. A spell with no defen
 shield spike's, keeps `ProcMaskEmpty`, and so does Holy Shield's damage on a block, which `holy_shield.go` builds; none
 of those listeners rolls on them. A heal a proc casts takes `ProcMaskSpellHealing` and is heard the same way.
 
-Insight (8216) hears none of it. It rolls when the wearer casts a spell that costs something, a channel or an on-use
-item's spell, never a melee or ranged attack, a consumable or a shapeshift, and a spell's own landing, a travel spell's
-included, rolls nothing more. It also rolls on the hits and heals of what the wearer's spells set off: a channel's
-ticks, Lightning Shield's orb, Touch of Weakness, Prayer of Mending's bounces. Nothing an item, an enchantment, a set
-bonus, a totem, a trap or a passive talent casts rolls it, nor Shadowguard's strike or a periodic tick: such spells
-carry `SpellFlagNotCastByWearer`, which the shared builders, `procSpellConfigAs`, the imbues, the poisons, the totems'
-attacks, the traps, Lightning Overload's copy and Shadowguard set, and Insight's listener skips (EV-0161). No Insight
-wearer's poison hit is in the reports; the poisons take the flag as the weapon enchantments they are, by the owner's
-ruling. The casts the rule reads differently from the logs are a TODO at `insightHearsCast`: a few free casts that roll,
-Hunter's Mark and the long buffs that roll none, and the on-use stat trinkets, whose use completes no cast in the sim.
+Insight (8216) hears none of it. It rolls when the wearer casts a spell of a school other than physical, an on-use
+item's use included, and no melee or ranged attack, at the share of its chance the spell's level gives, as Revelation's
+does (EV-0149). A buff of ten minutes or more or a permanent one, a spell with no level, a consumable's use, Life Tap
+and a spell that suppresses caster procs roll none, and a spell's own landing rolls nothing past its cast. A melee
+attack of another school, Holy Strike, rolls at its landing. It also rolls on the hits and heals of what the wearer's
+spells set off: a channel's ticks, Lightning Shield's orb, Touch of Weakness, Prayer of Mending's bounces, Shadowguard's
+strike aside. Nothing an item, an enchantment, a set bonus, a totem, a trap or a passive talent casts rolls it, nor a
+periodic tick: such spells carry `SpellFlagNotCastByWearer`, which the shared builders, `procSpellConfigAs`, the imbues,
+the poisons, the totems' attacks, the traps and Lightning Overload's copy set, and Insight's listener skips (EV-0161).
+No Insight wearer's poison hit is in the reports; the poisons take the flag as the weapon enchantments they are, by the
+owner's ruling. An on-use item's use completes a cast for it to hear, which no other cast listener matches.
 
 A proc's damage over time is spell damage whatever defense type its row states: the shared builder gives a row of no
 defense type `ProcMaskSpellDamage` when it deals its spell school's damage over time (Barovian Family Sword's Siphon
