@@ -38,7 +38,9 @@ type PresimOptions struct {
 // request with each presimmer's outcome written into its player config, so sims
 // of the clone run no presim. The second result is the presim's error result when
 // one failed, nil otherwise. A request with nothing to presim comes back
-// unchanged, and no sim runs.
+// unchanged, and no sim runs. A presimmer's outcome is applied only when it leaves
+// its config presim-free (a written Hps above 0); otherwise that player keeps its
+// original config and presims again in every sim of the clone.
 func ResolvePresims(request *proto.RaidSimRequest, signals simsignals.Signals) (*proto.RaidSimRequest, *proto.RaidSimResult) {
 	type resolvedPlayer struct {
 		partyIdx, playerIdx int

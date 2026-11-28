@@ -317,7 +317,19 @@ func (character *Character) GetPresimOptions(playerConfig *proto.Player) *Presim
 			return true
 		},
 		ApplyToConfig: func(player *proto.Player) {
-			player.HealingModel = googleProto.Clone(presimmed).(*proto.HealingModel)
+			// A presimmed Hps of 0 leaves the config presimming, and the in-sim path would
+			// still register the cadence action for it, so the config stays as it was.
+			if presimmed.Hps <= 0 {
+				return
+			}
+			// The in-sim path keeps the rest of the config's model (the burst window and
+			// the Inspiration uptime) and applies only Hps and the cadence, with no
+			// cadence variation and no absorb.
+			resolved := googleProto.Clone(player.HealingModel).(*proto.HealingModel)
+			resolved.Hps = presimmed.Hps
+			resolved.CadenceVariation = 0
+			resolved.AbsorbFrac = 0
+			player.HealingModel = resolved
 		},
 	}
 }

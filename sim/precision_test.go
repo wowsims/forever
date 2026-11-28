@@ -18,7 +18,14 @@ func presimTankRequest() *proto.RaidSimRequest {
 		TalentsString: "05-05050005-150531120300001351",
 		Profession1:   proto.Profession_Engineering,
 		Buffs:         core.FullTankIndividualBuffs,
-		HealingModel:  &proto.HealingModel{Hps: 0, CadenceSeconds: 2},
+		HealingModel: &proto.HealingModel{
+			Hps:               0,
+			CadenceSeconds:    0.3,
+			CadenceVariation:  0.64,
+			AbsorbFrac:        0.015,
+			BurstWindow:       6,
+			InspirationUptime: 0.25,
+		},
 
 		InFrontOfTarget: true,
 		ReactionTimeMs:  100,
@@ -62,8 +69,8 @@ func TestResolvedPresimMatchesPresim(t *testing.T) {
 	if hps <= 0 {
 		t.Fatalf("resolved Hps = %v, want > 0", hps)
 	}
-	if got := resolved.Raid.Parties[0].Players[0].HealingModel.CadenceSeconds; got != 2 {
-		t.Fatalf("resolved CadenceSeconds = %v, want 2", got)
+	if got := resolved.Raid.Parties[0].Players[0].HealingModel.CadenceSeconds; got != 0.3 {
+		t.Fatalf("resolved CadenceSeconds = %v, want 0.3", got)
 	}
 
 	want := core.RunRaidSim(request)
@@ -75,6 +82,12 @@ func TestResolvedPresimMatchesPresim(t *testing.T) {
 	gotMetrics := got.RaidMetrics.Parties[0].Players[0]
 	if wantMetrics.Dtps.Avg != gotMetrics.Dtps.Avg {
 		t.Errorf("DTPS avg = %v, want %v", gotMetrics.Dtps.Avg, wantMetrics.Dtps.Avg)
+	}
+	if wantMetrics.Tmi.Avg != gotMetrics.Tmi.Avg {
+		t.Errorf("TMI avg = %v, want %v", gotMetrics.Tmi.Avg, wantMetrics.Tmi.Avg)
+	}
+	if wantMetrics.ChanceOfDeath != gotMetrics.ChanceOfDeath {
+		t.Errorf("chance of death = %v, want %v", gotMetrics.ChanceOfDeath, wantMetrics.ChanceOfDeath)
 	}
 	if wantMetrics.Dps.Avg != gotMetrics.Dps.Avg {
 		t.Errorf("DPS avg = %v, want %v", gotMetrics.Dps.Avg, wantMetrics.Dps.Avg)
@@ -88,5 +101,26 @@ func TestResolvePresimsNothingToPresim(t *testing.T) {
 	resolved, failed := core.ResolvePresims(request, simsignals.CreateSignals())
 	if failed != nil || !googleProto.Equal(resolved, request) {
 		t.Fatal("a request with nothing to presim should come back unchanged")
+	}
+}
+
+// A tank that takes no damage presims to Hps 0, which leaves the config unresolved.
+func TestResolvePresimsLeavesZeroDamageUnresolved(t *testing.T) {
+	request := presimTankRequest()
+	request.Encounter.Targets[0].SwingSpeed = 0
+	request.Encounter.Targets[0].MinBaseDamage = 0
+	original := googleProto.Clone(request).(*proto.RaidSimRequest)
+
+	resolved, failed := core.ResolvePresims(request, simsignals.CreateSignals())
+	if failed != nil {
+		t.Fatalf("presim failed: %v", failed.Error)
+	}
+	if !googleProto.Equal(resolved.Raid.Parties[0].Players[0].HealingModel, original.Raid.Parties[0].Players[0].HealingModel) {
+		t.Fatalf("resolved model = %v, want the original %v", resolved.Raid.Parties[0].Players[0].HealingModel, original.Raid.Parties[0].Players[0].HealingModel)
+	}
+	want := core.RunRaidSim(original).RaidMetrics.Parties[0].Players[0]
+	got := core.RunRaidSim(resolved).RaidMetrics.Parties[0].Players[0]
+	if want.Dps.Avg != got.Dps.Avg {
+		t.Errorf("DPS avg = %v, want %v", got.Dps.Avg, want.Dps.Avg)
 	}
 }
