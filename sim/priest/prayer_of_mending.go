@@ -9,8 +9,7 @@ func (priest *Priest) registerPrayerOfMending(_ int32, rank *spelldata.Spell) {
 	heal := rank.EffectN(1)
 	triggerAura := spellData.PrayerOfMendingTriggered.ByID(401877)
 
-	// Each heal is a proc the buff casts on a hit taken, not the cast's own landing, so a listener that hears
-	// what the priest's spells set off hears it, as Insight does (EV-0161).
+	// Each heal is a proc the buff casts, not the cast's own landing, so Insight hears the bounces (EV-0161).
 	bounceConfig := spelldata.SpellConfig(&priest.Unit, rank, spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Proc(),
 		spelldata.Flags(core.SpellFlagProc))
 	bounceConfig.ActionID.Tag = 1
