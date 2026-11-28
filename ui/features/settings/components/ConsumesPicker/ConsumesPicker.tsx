@@ -111,7 +111,12 @@ export const ImbueRows = ({ player, imbues, weaponImbues, imbueTestId, weaponImb
 export const ConsumesPicker = ({ encounterConsumes = true }: ConsumesPickerProps) => {
 	const player = usePlayer() as Player<any>;
 	const configs = useMemo(() => consumeConfigs(player, Database.getSync()), [player]);
-	const food = useMemo(() => ({ ...configs.food, footer: <ShowBeatenFoods /> }), [configs]);
+	// Three columns at least, so the checkbox label fits beside its box.
+	const food = useMemo(() => {
+		const { numColumns } = configs.food;
+		const columns = (p: Player<any>) => (typeof numColumns === 'function' ? numColumns(p) : (numColumns ?? 1));
+		return { ...configs.food, numColumns: (p: Player<any>) => Math.max(3, columns(p)), footer: <ShowBeatenFoods /> };
+	}, [configs]);
 
 	return (
 		<div className="grid gap-2 max-lg:grid-cols-3 max-md:grid-cols-1">

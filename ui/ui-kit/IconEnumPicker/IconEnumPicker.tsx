@@ -98,7 +98,8 @@ export const IconEnumPicker = <T,>({
 				<IconEnumOptionItem key={index} option={option} tooltipId={tooltipId} onSelect={() => onChange(option.value)} />
 			))}
 			{footer && (
-				<li role="none" className="sticky bottom-0 col-span-full bg-grey px-2 py-1" data-testid="icon-enum-picker-footer">
+				// No inline size of its own, so the menu stays as wide as its icons and the text wraps to fit.
+				<li role="none" className="sticky bottom-0 col-span-full bg-overlay px-2 py-1 contain-inline-size" data-testid="icon-enum-picker-footer">
 					{footer}
 				</li>
 			)}
