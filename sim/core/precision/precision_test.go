@@ -16,9 +16,23 @@ func chunks(k int, avg, sd float64) []Chunk {
 }
 
 func TestCheckBeforeFloorContinues(t *testing.T) {
-	d := Check(Input{TargetPct: 0.1, MaxIterations: 1<<31 - 1, Prefix: chunks(9, 100, 10)})
-	if d.Stop || d.ProjectedIterations != 1000 {
-		t.Fatalf("got %+v, want Stop false and 1000 projected", d)
+	for _, tc := range []struct {
+		target float64
+		prefix []Chunk
+		want   int
+	}{
+		{0.1, chunks(9, 100, 10), 38500},
+		{0.7, chunks(9, 100, 10), 1000},
+		{0.1, chunks(9, 100, 0), 1000},
+		{0.1, nil, 1000},
+	} {
+		d := Check(Input{TargetPct: tc.target, MaxIterations: 1<<31 - 1, Prefix: tc.prefix})
+		if d.Stop || d.ProjectedIterations != tc.want {
+			t.Errorf("target %v, %d chunks: got %+v, want Stop false and %d projected", tc.target, len(tc.prefix), d, tc.want)
+		}
+	}
+	if d := Check(Input{TargetPct: 0.001, MaxIterations: 50000, Prefix: chunks(1, 100, 10)}); d.Stop || d.ProjectedIterations != 50000 {
+		t.Errorf("got %+v, want the projection held at the cap", d)
 	}
 }
 

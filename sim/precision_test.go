@@ -3,6 +3,7 @@ package sim
 import (
 	"math"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -61,12 +62,13 @@ func TestResolvedPresimMatchesPresim(t *testing.T) {
 	request := presimTankRequest()
 	original := googleProto.Clone(request).(*proto.RaidSimRequest)
 
-	resolved, failed := core.ResolvePresims(request, simsignals.CreateSignals())
-	if failed != nil {
-		t.Fatalf("presim failed: %v", failed.Error)
+	result := core.ResolvePresimsProto(request)
+	if result.Error != nil {
+		t.Fatalf("presim failed: %v", result.Error.Error)
 	}
+	resolved := result.Request
 	if !googleProto.Equal(request, original) {
-		t.Fatal("ResolvePresims changed the request it was given")
+		t.Fatal("resolving the presims changed the request it was given")
 	}
 	hps := resolved.Raid.Parties[0].Players[0].HealingModel.Hps
 	if hps <= 0 {
@@ -101,9 +103,17 @@ func TestResolvedPresimMatchesPresim(t *testing.T) {
 func TestResolvePresimsNothingToPresim(t *testing.T) {
 	request := presimTankRequest()
 	request.Raid.Parties[0].Players[0].HealingModel.Hps = 1000
-	resolved, failed := core.ResolvePresims(request, simsignals.CreateSignals())
-	if failed != nil || !googleProto.Equal(resolved, request) {
+	if result := core.ResolvePresimsProto(request); result.Error != nil || !googleProto.Equal(result.Request, request) {
 		t.Fatal("a request with nothing to presim should come back unchanged")
+	}
+}
+
+// A setup that panics comes back with the panic as the result's error and no request.
+func TestResolvePresimsPanicIsTheError(t *testing.T) {
+	request := presimTankRequest()
+	request.Raid.Parties[0].Players[0].Equipment.Items[0].Id = 999999999
+	if result := core.ResolvePresimsProto(request); !strings.HasPrefix(result.Error.GetError().GetMessage(), "No item with id: 999999999") || result.Request != nil {
+		t.Fatalf("got %v, want the setup's panic as the error", result)
 	}
 }
 
@@ -114,10 +124,11 @@ func TestResolvePresimsLeavesZeroDamageUnresolved(t *testing.T) {
 	request.Encounter.Targets[0].MinBaseDamage = 0
 	original := googleProto.Clone(request).(*proto.RaidSimRequest)
 
-	resolved, failed := core.ResolvePresims(request, simsignals.CreateSignals())
-	if failed != nil {
-		t.Fatalf("presim failed: %v", failed.Error)
+	result := core.ResolvePresimsProto(request)
+	if result.Error != nil {
+		t.Fatalf("presim failed: %v", result.Error.Error)
 	}
+	resolved := result.Request
 	if !googleProto.Equal(resolved.Raid.Parties[0].Players[0].HealingModel, original.Raid.Parties[0].Players[0].HealingModel) {
 		t.Fatalf("resolved model = %v, want the original %v", resolved.Raid.Parties[0].Players[0].HealingModel, original.Raid.Parties[0].Players[0].HealingModel)
 	}
@@ -298,7 +309,8 @@ func TestChunkedSetupErrorEndsRun(t *testing.T) {
 	}
 }
 
-// Progress never reads past its total or the cap, and only a run with a presimmer reports a presim.
+// Progress never goes back, never reads past its total or the cap, and only a run with a presimmer reports a presim.
+// The one-worker run reports from its first chunks on, while the projection still moves at each check.
 func TestChunkedProgress(t *testing.T) {
 	tank := presimTankRequest()
 	tank.SimOptions.Iterations = 1550
@@ -306,27 +318,44 @@ func TestChunkedProgress(t *testing.T) {
 	warrior := chunkedWarriorRequest()
 	warrior.SimOptions.Iterations = 1550
 	warrior.SimOptions.Precision.TargetErrorPct = 0.001
+	oneWorker := chunkedWarriorRequest()
+	oneWorker.SimOptions.Precision.TargetErrorPct = 0.2
 	for name, tc := range map[string]struct {
 		request *proto.RaidSimRequest
+		run     func(*proto.RaidSimRequest, chan *proto.ProgressMetrics, simsignals.Signals) *proto.RaidSimResult
 		presim  bool
-	}{"tank": {tank, true}, "warrior": {warrior, false}} {
+	}{
+		"tank":       {tank, core.RunRaidSimConcurrentWithSignals, true},
+		"warrior":    {warrior, core.RunRaidSimConcurrentWithSignals, false},
+		"one worker": {oneWorker, core.RunSim, false},
+	} {
+		cap := tc.request.SimOptions.Iterations
 		progress := make(chan *proto.ProgressMetrics, 10)
-		go core.RunRaidSimConcurrentWithSignals(tc.request, progress, simsignals.CreateSignals())
+		go tc.run(tc.request, progress, simsignals.CreateSignals())
 		var presimFlags []bool
 		var final *proto.RaidSimResult
+		lastFraction := 0.0
 		for msg := range progress {
 			if msg.FinalRaidResult != nil {
 				final = msg.FinalRaidResult
 				continue
 			}
-			if msg.CompletedIterations > msg.TotalIterations || msg.TotalIterations > 1550 {
-				t.Errorf("%s: progress %d of %d, want at most the total and the cap 1550", name, msg.CompletedIterations, msg.TotalIterations)
+			if msg.CompletedIterations > msg.TotalIterations || msg.TotalIterations > cap {
+				t.Errorf("%s: progress %d of %d, want at most the total and the cap %d", name, msg.CompletedIterations, msg.TotalIterations, cap)
 			}
 			if msg.CompletedIterations == 0 {
 				presimFlags = append(presimFlags, msg.PresimRunning)
+				continue
 			}
+			fraction := float64(msg.CompletedIterations) / float64(msg.TotalIterations)
+			if fraction < lastFraction {
+				t.Errorf("%s: progress %d of %d went back from %v", name, msg.CompletedIterations, msg.TotalIterations, lastFraction)
+			}
+			lastFraction = fraction
 		}
-		if final == nil || final.Error != nil || final.IterationsDone != 1550 {
+		if name == "one worker" {
+			checkStoppedEarly(t, final, cap)
+		} else if final == nil || final.Error != nil || final.IterationsDone != 1550 {
 			t.Fatalf("%s: final result %v, want 1550 iterations", name, final)
 		}
 		wantFlags := map[bool][]bool{true: {true, false}, false: nil}[tc.presim]

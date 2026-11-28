@@ -29,25 +29,19 @@ type PresimOptions struct {
 	// Should return true if this Agent is done running presims, and false otherwise.
 	OnPresimResult func(presimResult *proto.UnitMetrics, iterations int32, duration time.Duration) bool
 
-	// Called by ResolvePresims once OnPresimResult reported this Agent done.
+	// Called once OnPresimResult reported this Agent done, when the presims are
+	// resolved once for a whole run.
 	//
 	// Writes the presim's outcome into the player config, so a later sim of that
 	// config needs no presim. Nil when the Agent has nothing to write.
 	ApplyToConfig func(player *proto.Player)
 }
 
-// ResolvePresims runs the request's presims once and returns a clone of the
-// request with each presimmer's outcome written into its player config, so sims
-// of the clone run no presim. The second result is the presim's error result when
-// one failed, nil otherwise. A request with nothing to presim comes back
-// unchanged, and no sim runs. A presimmer's outcome is applied only when it leaves
-// its config presim-free (a written Hps above 0); otherwise that player keeps its
-// original config and presims again in every sim of the clone.
-func ResolvePresims(request *proto.RaidSimRequest, signals simsignals.Signals) (*proto.RaidSimRequest, *proto.RaidSimResult) {
-	return resolvePresims(request, signals, nil)
-}
-
-// ResolvePresims for a worker call or a server route: a panic comes back as the result's error, as a sim's does.
+// Runs the request's presims once, for the wasm worker call. The result's request is a clone with each presimmer's
+// outcome written into its player config, so sims of the clone run no presim; a request with nothing to presim comes
+// back unchanged, and no sim runs. An outcome is applied only when it leaves its config presim-free (a written Hps
+// above 0); otherwise that player keeps its original config and presims again in every sim of the clone. A failed
+// presim, or a panic, comes back as the result's error, as a sim's does.
 func ResolvePresimsProto(request *proto.RaidSimRequest) (result *proto.PresimResolveResult) {
 	defer func() {
 		if err := recover(); err != nil {
@@ -56,7 +50,7 @@ func ResolvePresimsProto(request *proto.RaidSimRequest) (result *proto.PresimRes
 			}}}
 		}
 	}()
-	resolved, failed := ResolvePresims(request, simsignals.CreateSignals())
+	resolved, failed := resolvePresims(request, simsignals.CreateSignals(), nil)
 	if failed != nil {
 		return &proto.PresimResolveResult{Error: failed}
 	}
@@ -94,8 +88,8 @@ func (sim *Simulation) runPresims(request *proto.RaidSimRequest) *proto.RaidSimR
 	return sim.runPresimsWith(request, nil, nil)
 }
 
-// runPresimsWith runs the presims, calling onStart once before the first round when there is anything to presim, and
-// onDone with each Agent's party and player index and options once it is done.
+// onStart is called once before the first round when there is anything to presim, and onDone with each Agent's party
+// and player index and options once that Agent is done.
 func (sim *Simulation) runPresimsWith(request *proto.RaidSimRequest, onStart func(), onDone func(partyIdx, playerIdx int, options *PresimOptions)) *proto.RaidSimResult {
 	const numPresimIterations = 100
 

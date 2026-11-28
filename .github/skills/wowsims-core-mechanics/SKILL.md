@@ -229,8 +229,8 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
   target percent, or at the cap (`SimOptions.iterations`).** Nothing stops before 1,000 iterations.
 - **The stop is a pure function of the in-order prefix of chunks.** A chunk's error counts only once every earlier
   chunk has joined, so the same seed gives the same stop point and result whatever the worker count.
-- **Presims resolve once per run** (`ResolvePresims` in `sim/core/presim.go`, `WorkerPool.resolvePresims` in the
-  browser), not once per chunk.
+- **Presims resolve once per run** (`resolvePresims` in `sim/core/presim.go` natively; in the browser
+  `WorkerPool.resolvePresims`, which reaches `ResolvePresimsProto` through the wasm worker), not once per chunk.
 - **The code is `runSimChunked` in `sim/core/sim_chunked.go` natively and `runChunkedSim` in
   `ui/sim/wasm/chunked_sim.ts` in the browser,** which asks the engine through `WorkerPool.precisionCheck`.
 

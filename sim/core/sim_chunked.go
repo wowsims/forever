@@ -119,6 +119,12 @@ func runSimChunked(request *proto.RaidSimRequest, progress chan *proto.ProgressM
 				case <-quit:
 					return
 				}
+				// A chunk's sim never yields, and wasm returns to the JS event loop, which delivers an abort, only while every
+				// goroutine waits and no timer is due. The sleep has to outlast the coordinator's turn with the chunk: a
+				// microsecond is past due before the scheduler idles unless the clock is coarse.
+				if IsRunningInWasm() {
+					time.Sleep(time.Millisecond)
+				}
 			}
 		}()
 	}
@@ -149,12 +155,16 @@ func runSimChunked(request *proto.RaidSimRequest, progress chan *proto.ProgressM
 	prefixDps, prefixHps := 0.0, 0.0
 	var decision precision.Decision
 	var lastProgress time.Time
+	shownCompleted, shownTotal := 0, 0
 	for {
 		var f chunkResult
 		select {
 		case <-abortPoll.C:
 			if signals.Abort.IsTriggered() {
 				return aborted()
+			}
+			if IsRunningInWasm() {
+				time.Sleep(time.Millisecond)
 			}
 			continue
 		case f = <-finished:
@@ -200,9 +210,15 @@ func runSimChunked(request *proto.RaidSimRequest, progress chan *proto.ProgressM
 
 		if progress != nil && len(prefix) > 0 && time.Since(lastProgress) > 100*time.Millisecond {
 			total := min(decision.ProjectedIterations, maxIterations)
+			completed := min(doneChunks*C, total)
+			// The bar only moves forward: a projection that rises holds the total at the last fraction shown.
+			if shownCompleted > 0 {
+				total = min(total, completed*shownTotal/shownCompleted)
+			}
+			shownCompleted, shownTotal = completed, total
 			progress <- &proto.ProgressMetrics{
 				TotalIterations:     int32(total),
-				CompletedIterations: int32(min(doneChunks*C, total)),
+				CompletedIterations: int32(completed),
 				Dps:                 prefixDps,
 				Hps:                 prefixHps,
 			}
