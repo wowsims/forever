@@ -340,3 +340,36 @@ func TestHealthRegenMaxHealthRaiseFades(t *testing.T) {
 		}
 	}
 }
+
+// Regen on a tank lowers its TMI: healing counts against damage taken.
+func TestTmiCountsHealthRegen(t *testing.T) {
+	tmi := func(hp5 float64) float64 {
+		result := core.RunRaidSim(&proto.RaidSimRequest{
+			SimOptions: &proto.SimOptions{RandomSeed: 100, Iterations: 20},
+			Raid: &proto.Raid{
+				Parties: []*proto.Party{{Players: []*proto.Player{{
+					Name:         "Tank",
+					Race:         proto.Race_RaceHuman,
+					Class:        proto.Class_ClassHunter,
+					Spec:         &proto.Player_Hunter{},
+					Equipment:    &proto.EquipmentSpec{},
+					BonusStats:   &proto.UnitStats{Stats: stats.Stats{stats.HP5: hp5, stats.Health: 100000}.ToProtoArray()},
+					HealingModel: &proto.HealingModel{BurstWindow: 6},
+				}}}},
+				Tanks: []*proto.UnitReference{{Type: proto.UnitReference_Player, Index: 0}},
+			},
+			Encounter: &proto.Encounter{Duration: 60, Targets: []*proto.Target{{
+				Name: "target", Level: 60, MinBaseDamage: 200, SwingSpeed: 2,
+				Stats: stats.Stats{stats.Health: 1e6}.ToProtoArray(),
+			}}},
+		})
+		if result.Error != nil {
+			t.Fatal(result.Error.Message)
+		}
+		return result.RaidMetrics.Parties[0].Players[0].Tmi.Avg
+	}
+	without, with := tmi(0), tmi(500)
+	if without <= 0 || with >= without {
+		t.Errorf("TMI %v with 500 HP5, want below %v without", with, without)
+	}
+}

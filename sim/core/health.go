@@ -109,7 +109,18 @@ func (hb *healthBar) SetCurrentHealthPercent(percent float64) {
 	hb.currentHealth = percent * hb.MaxHealth()
 }
 
+// Health healed, regen included. On a tanking unit the health it restores, overheal left out, offsets damage taken in TMI.
 func (hb *healthBar) GainHealth(sim *Simulation, amount float64, metrics *ResourceMetrics) {
+	gained := hb.addHealth(sim, amount, metrics)
+	if hb.unit.Metrics.isTanking && gained > 0 {
+		hb.unit.Metrics.tmiList = append(hb.unit.Metrics.tmiList, tmiListItem{
+			Timestamp:      sim.CurrentTime,
+			WeightedDamage: -gained / hb.MaxHealth(),
+		})
+	}
+}
+
+func (hb *healthBar) addHealth(sim *Simulation, amount float64, metrics *ResourceMetrics) float64 {
 	if amount < 0 {
 		panic("Trying to gain negative health!")
 	}
@@ -123,6 +134,7 @@ func (hb *healthBar) GainHealth(sim *Simulation, amount float64, metrics *Resour
 	}
 
 	hb.currentHealth = newHealth
+	return newHealth - oldHealth
 }
 
 // Health lost to damage taken, booked under Damage Taken and counted in TMI on a tanking unit.
@@ -174,8 +186,9 @@ func (character *Character) BaseHealth() float64 {
 // at the lower maximum, with no damage taken, so it never kills.
 func (hb *healthBar) UpdateMaxHealth(sim *Simulation, bonusHealth float64, metrics *ResourceMetrics) {
 	hb.unit.AddStatsDynamic(sim, stats.Stats{stats.Health: bonusHealth})
+	// A raise in max health is no heal, so TMI does not see it.
 	if bonusHealth >= 0 {
-		hb.GainHealth(sim, bonusHealth, metrics)
+		hb.addHealth(sim, bonusHealth, metrics)
 	}
 }
 

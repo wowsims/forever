@@ -27,6 +27,7 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 	// All stats for which EP should be calculated.
 	epStats: [
 		Stat.StatStamina,
+		Stat.StatHP5,
 		Stat.StatAgility,
 		Stat.StatStrength,
 		Stat.StatAttackPower,

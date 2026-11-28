@@ -29,6 +29,8 @@ export const BearEp = Stats.fromMap(
 		[Stat.StatStrength]: 0.4860504938346992,
 		[Stat.StatAgility]: 0.4334793978220709,
 		[Stat.StatStamina]: 1.0028749432917183,
+		// TestDefaultEp's survival EP with TMI net of healing; the other survival weights were calibrated before it.
+		[Stat.StatHP5]: 0.021,
 		[Stat.StatAttackPower]: 0.22093229824112756,
 		[Stat.StatFeralAttackPower]: 0.22093229824112756,
 		[Stat.StatHitRating]: 0.6879449708049289,

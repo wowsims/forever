@@ -23,6 +23,7 @@ export default defineSpec<Spec.SpecProtectionPaladin>({
 	// All stats for which EP should be calculated.
 	epStats: [
 		Stat.StatStamina,
+		Stat.StatHP5,
 		Stat.StatStrength,
 		Stat.StatSpellDamage,
 		Stat.StatHolyDamage,
