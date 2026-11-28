@@ -232,6 +232,31 @@ describe('runChunkedSim', () => {
 		expect(onProgress.mock.calls[0][0]).toMatchObject({ totalIterations: 2200, completedIterations: 200 });
 	});
 
+	it('only moves the progress forward when the projection rises', async () => {
+		const { pool, workerPool, held } = makePool(1, 20);
+		for (const projectedIterations of [1000, 400, 6000, 500])
+			pool.precisionCheck.mockResolvedValueOnce(PrecisionCheckResult.create({ projectedIterations }));
+		let now = 0;
+		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+		const onProgress = vi.fn();
+
+		runChunkedSim(targetRequest(10_000), workerPool, onProgress, newSignals());
+		for (let k = 0; k < 4; k++) {
+			await vi.waitFor(() => expect(held).toHaveLength(k + 1));
+			held[k].end();
+			await vi.waitFor(() => expect(onProgress).toHaveBeenCalledTimes(k + 1));
+		}
+		clock.mockRestore();
+
+		const shown = onProgress.mock.calls.map(([{ completedIterations, totalIterations }]) => [completedIterations, totalIterations]);
+		expect(shown).toEqual([
+			[100, 1000],
+			[200, 400],
+			[300, 600],
+			[400, 500],
+		]);
+	});
+
 	it('runs the chunks on the request with its presims resolved', async () => {
 		const { pool, workerPool, held } = makePool(2, 20);
 		pool.resolvePresims.mockImplementation(async request => {

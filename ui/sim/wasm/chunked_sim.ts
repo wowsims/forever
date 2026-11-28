@@ -79,6 +79,8 @@ export const runChunkedSim = async (
 		let settled = false;
 		let checks = Promise.resolve();
 		let lastProgress = 0;
+		let shownCompleted = 0;
+		let shownTotal = 0;
 		let decision = PrecisionCheckResult.create();
 		// For display in the progress only; the check reads the chunks.
 		let prefixIterations = 0;
@@ -141,15 +143,13 @@ export const runChunkedSim = async (
 				}
 
 				if (!settled && prefix.length && Date.now() - lastProgress > PROGRESS_INTERVAL_MS) {
-					const total = Math.min(decision.projectedIterations, maxIterations);
-					onProgress(
-						ProgressMetrics.create({
-							totalIterations: total,
-							completedIterations: Math.min(doneChunks * C, total),
-							dps: prefixDps,
-							hps: prefixHps,
-						}),
-					);
+					let total = Math.min(decision.projectedIterations, maxIterations);
+					const completed = Math.min(doneChunks * C, total);
+					// The bar only moves forward: a projection that rises holds the total at the last fraction shown.
+					if (shownCompleted > 0) total = Math.min(total, Math.floor((completed * shownTotal) / shownCompleted));
+					shownCompleted = completed;
+					shownTotal = total;
+					onProgress(ProgressMetrics.create({ totalIterations: total, completedIterations: completed, dps: prefixDps, hps: prefixHps }));
 					lastProgress = Date.now();
 				}
 			} catch (error) {
