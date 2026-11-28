@@ -43,6 +43,21 @@ func simmedIterations(result *proto.BulkGearResult) int32 {
 	return result.DpsMetrics.AggregatorData.N
 }
 
+// A Target ± run of this zero-damage setup would stop at the 1,000 iteration floor.
+func TestBulkSimRunsAtFixedCountsWhenTheBaseRequestCarriesPrecision(t *testing.T) {
+	request := bulkSimTestRequest(12500, 1)
+	request.BaseRequest.SimOptions.Precision = &proto.SimPrecision{TargetErrorPct: 0.2}
+	result := runBulkSim(request, nil, simsignals.CreateSignals())
+	if result.Error != nil {
+		t.Fatalf("bulk sim failed: %s", result.Error.Message)
+	}
+	for _, simmed := range append([]*proto.BulkGearResult{result.Baseline}, result.TopResults...) {
+		if got := simmedIterations(simmed); got != 10000 {
+			t.Fatalf("simmed %d iterations, want the high stage minimum 10000", got)
+		}
+	}
+}
+
 func TestShouldUseSingleStageBulkSimTakesTheCheaperPlanAtTheStageMinimums(t *testing.T) {
 	cases := []struct {
 		name       string

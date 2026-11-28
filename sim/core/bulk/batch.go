@@ -100,6 +100,8 @@ func runSingleBulkSimCandidate(request *proto.BulkSimRequest, candidate BulkSimC
 	// Every candidate runs the same seed sequence, so keeping the per-iteration values
 	// lets culling compare paired differences instead of marginal errors.
 	simRequest.SimOptions.SaveAllValues = true
+	// The pairing needs every candidate at its exact count, which a Target ± request would not keep.
+	simRequest.SimOptions.Precision = nil
 
 	player, err := getBulkSimPlayer(simRequest.Raid)
 	if err != "" {

@@ -281,6 +281,28 @@ func TestStatWeightsReportEachStatsSteps(t *testing.T) {
 	}
 }
 
+func TestStatWeightsRunEveryRequestAtAFixedCount(t *testing.T) {
+	requests := buildStatWeightRequests(&proto.StatWeightsRequest{
+		Player:          &proto.Player{},
+		Encounter:       &proto.Encounter{},
+		SimOptions:      &proto.SimOptions{Iterations: 1000, RandomSeed: 1, Precision: &proto.SimPrecision{TargetErrorPct: 0.2}},
+		StatsToWeigh:    []proto.Stat{proto.Stat_StatStrength, proto.Stat_StatHitRating},
+		EpReferenceStat: proto.Stat_StatStrength,
+	})
+	sims := []*proto.RaidSimRequest{requests.BaseRequest}
+	for _, request := range requests.StatSimRequests {
+		sims = append(sims, request.RequestHigh)
+		if request.RequestLow != nil {
+			sims = append(sims, request.RequestLow)
+		}
+	}
+	for _, sim := range sims {
+		if sim.SimOptions.Precision != nil {
+			t.Fatalf("a stat weight request carries precision %v, want none", sim.SimOptions.Precision)
+		}
+	}
+}
+
 // A rating with a percent steps by its rating per percent and a percent pseudo stat by 1; defense, agility, armor penetration and weapon DPS keep their own steps.
 func TestStatWeightsStepEachPercentStatByOnePercent(t *testing.T) {
 	requests := buildStatWeightRequests(&proto.StatWeightsRequest{

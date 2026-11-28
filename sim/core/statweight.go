@@ -176,6 +176,8 @@ func buildStatWeightRequests(swr *proto.StatWeightsRequest) *proto.StatWeightReq
 	raidProto.Tanks = swr.Tanks
 
 	swr.SimOptions.SaveAllValues = true
+	// The pairing needs every run at its exact count, which a Target ± request would not keep.
+	swr.SimOptions.Precision = nil
 
 	if swr.Target != nil {
 		swr.SimOptions.Iterations = StatWeightTargetProbeIterations
