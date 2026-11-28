@@ -211,8 +211,9 @@ func (ability *planBossAbility) registerSpellHit() {
 		ActionID:    ActionID{SpellID: planSpellHitSpellID, Tag: ability.tag()},
 		SpellSchool: SpellSchoolFromProto(config.School),
 		DefenseType: DefenseTypeMagic,
-		ProcMask:    ProcMaskEmpty,
-		Flags:       SpellFlagBinary | castFlags,
+		// The tank's listeners on harmful spells taken hear it, Shield Specialization's on a block among them.
+		ProcMask: ProcMaskSpellDamage,
+		Flags:    SpellFlagBinary | castFlags,
 
 		Cast: cast,
 
@@ -223,7 +224,7 @@ func (ability *planBossAbility) registerSpellHit() {
 				return // Cast at a tank the sim does not model.
 			}
 			baseDamage := sim.RollWithLabel(config.MinDamage, config.MaxDamage, label)
-			spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeAlwaysHit)
+			spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeEnemySpellHit)
 		},
 	})
 }

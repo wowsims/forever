@@ -11,7 +11,6 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 	_ "github.com/wowsims/forever/sim/encounters"
 	"github.com/wowsims/forever/sim/paladin"
-	googleproto "google.golang.org/protobuf/proto"
 )
 
 // A Holy Strike puts up Shieldsworn's spell block, whether or not it lands. While it is up a Fire swing
@@ -113,14 +112,15 @@ func TestShieldswornBlocksNonPhysicalSwings(t *testing.T) {
 
 // Spell blocks in EV-0228.
 func TestShieldswornBlocksEnemySpells(t *testing.T) {
-	boss := googleproto.Clone(core.GetPresetTargetWithPath("Default/Boss").Config).(*proto.Target)
-	for _, input := range boss.TargetInputs {
-		if input.Label == "Has Magic spell" {
-			input.BoolValue = true
-		}
-	}
+	plan := &proto.EncounterPlan{BossAbilities: []*proto.PlanBossAbility{{
+		Kind:      proto.PlanBossAbility_SpellHit,
+		Start:     &proto.PlanTime{At: 0.5},
+		School:    proto.SpellSchool_SpellSchoolFire,
+		MinDamage: 1000,
+		MaxDamage: 1000,
+	}}}
 	gear := core.GetGearSet("../../../ui/specs/paladin/protection/gear_sets", "default").GearSet
-	sim, pally, target := shieldswornPaladin(gear, &proto.Encounter{Duration: core.LongDuration, Targets: []*proto.Target{boss}})
+	sim, pally, target := shieldswornPaladin(gear, &proto.Encounter{Duration: core.LongDuration, Targets: []*proto.Target{core.FreshDefaultTargetConfig()}, Plan: plan})
 
 	var magic *core.Spell
 	for _, spell := range target.Spellbook {
