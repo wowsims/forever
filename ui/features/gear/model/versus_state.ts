@@ -1,7 +1,9 @@
 import { type VersusEffect, VersusEffectKind } from '@generated/proto/api';
-import { type AreaType, CreatureFamily, MobType, type Target } from '@generated/proto/common';
+import { type AreaType, CreatureFamily, MobType, type Stat, type Target } from '@generated/proto/common';
 import type { UIItem } from '@generated/proto/ui';
 import i18n from '@i18n/config';
+import { translateStat } from '@i18n/localization';
+import { signedStatAmount } from '@sim/proto/stats';
 import { targetMobType } from '@sim/proto/target';
 import type { PillTone } from '@ui-kit/Pill';
 
@@ -61,10 +63,18 @@ const EFFECT_KEYS: Record<VersusEffectKind, string> = {
 	[VersusEffectKind.VersusEffectKindEffect]: 'effect_amount',
 	[VersusEffectKind.VersusEffectKindFlatHeal]: 'effect_flat_heal',
 	[VersusEffectKind.VersusEffectKindHitsNeeded]: 'effect_hits_needed',
+	[VersusEffectKind.VersusEffectKindStats]: 'effect_stats',
 };
 
 /** A factor worded by its `sidebar.character_stats.versus` key, rounded to two decimals. */
 export const versusFactorText = (key: string, multiplier: number, amount = 0): string =>
 	i18n.t(`sidebar.character_stats.versus.${key}`, { factor: Number(multiplier.toFixed(2)), amount: Number(amount.toFixed(2)) });
 
-export const versusEffectFactor = (effect: VersusEffect): string => versusFactorText(EFFECT_KEYS[effect.kind], effect.multiplier, effect.amount);
+/** Each stat as "+35 Spell Damage". */
+export const versusStatLines = (stats: { [key: number]: number }): Array<string> =>
+	Object.entries(stats).map(([key, amount]) => `${signedStatAmount(Number(key) as Stat, amount)} ${translateStat(Number(key) as Stat)}`);
+
+export const versusEffectFactor = (effect: VersusEffect): string =>
+	effect.kind === VersusEffectKind.VersusEffectKindStats
+		? i18n.t('sidebar.character_stats.versus.effect_stats', { stats: versusStatLines(effect.stats).join(', ') })
+		: versusFactorText(EFFECT_KEYS[effect.kind], effect.multiplier, effect.amount);

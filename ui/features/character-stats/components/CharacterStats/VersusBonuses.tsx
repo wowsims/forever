@@ -157,11 +157,12 @@ const GroupRows = ({ group }: { group: VersusGroup }) => (
 			// One cell per line, so a long value widens its own line and not the whole table's value column.
 			<TableRow key={line.key} className="ui-character-stats-row ui-character-stats-versus-line">
 				<TableCell colSpan={2}>
-					<span className="flex items-start justify-between gap-2">
-						<span className="ui-character-stats-label flex min-w-0 items-center gap-2">
+					{/* A value too long to sit beside its source wraps below it, right aligned, so the source keeps one line. */}
+					<span className="flex flex-wrap items-start justify-between gap-x-2">
+						<span className="ui-character-stats-label flex max-w-full min-w-0 items-center gap-2">
 							{line.actionId ? <SourceLabel actionId={line.actionId} label={line.label} /> : line.label}
 						</span>
-						<span className="ui-character-stats-value shrink-0 text-right">
+						<span className="ui-character-stats-value ml-auto shrink-0 text-right">
 							{line.values.map(value => (
 								<span key={value} className="block whitespace-nowrap">
 									{value}

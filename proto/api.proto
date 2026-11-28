@@ -785,6 +785,7 @@ message VersusEffect {
 	ActionID source = 7; // The item, or the spell of a set bonus or an enchant.
 	repeated AreaType area_types = 8; // Set for an area factor, which names no mob type or family.
 	double amount = 9; // The flat amount of a FlatHeal, which states no multiplier.
+	map<int32, double> stats = 10; // The stats of a Stats effect, which states no multiplier.
 }
 enum VersusEffectKind {
 	VersusEffectKindDamage = 0;
@@ -796,6 +797,7 @@ enum VersusEffectKind {
 	VersusEffectKindEffect = 6; // How strong the source's effect is: the stats, regeneration or heal it states.
 	VersusEffectKindFlatHeal = 7; // The source's heal is the flat amount, whatever it rolls elsewhere.
 	VersusEffectKindHitsNeeded = 8; // The source's proc needs the hits it states divided by the multiplier.
+	VersusEffectKindStats = 9; // The stats the source's proc or on-use buff gives while it is up.
 }
 message PartyStats {
 	repeated PlayerStats players = 1;

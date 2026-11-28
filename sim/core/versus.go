@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/stats"
 )
 
 // The mob type each creature family belongs to. A target of a family and no mob type of its own counts
@@ -103,6 +104,21 @@ func (character *Character) RegisterVersus(source ActionID, kind proto.VersusEff
 func (character *Character) RegisterVersusProc(source ActionID, targets VersusTargets) *VersusProc {
 	bonus := character.RegisterVersus(source, proto.VersusEffectKind_VersusEffectKindProcOnly, VersusBonus{VersusTargets: targets})
 	return &VersusProc{Source: source, VersusBonus: *bonus}
+}
+
+// The stats a buff of the source gives against the mob types while it is up, kept for the stats sheet
+// once per source and mob types: a proc's or an on-use effect's, which the sheet's own versus stats
+// leave out while the buff is down.
+func (unit *Unit) RegisterVersusStats(source ActionID, bonus stats.Stats, mobTypes []proto.MobType) {
+	statMap := versusStatMap(bonus)
+	if len(statMap) == 0 || len(mobTypes) == 0 || slices.ContainsFunc(unit.versusEffects, func(effect *proto.VersusEffect) bool {
+		return effect.Kind == proto.VersusEffectKind_VersusEffectKindStats && source.SameAction(ProtoToActionID(effect.Source)) &&
+			slices.Equal(effect.MobTypes, mobTypes)
+	}) {
+		return
+	}
+	unit.versusEffects = append(unit.versusEffects, &proto.VersusEffect{Source: source.ToProto(), Kind: proto.VersusEffectKind_VersusEffectKindStats,
+		MobTypes: mobTypes, Stats: statMap})
 }
 
 // Runs apply, which registers the effects of a set bonus or of items only the item swap set holds, and

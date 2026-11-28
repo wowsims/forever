@@ -1105,6 +1105,9 @@ func mobTypeStatRow(p *parser, e *Effect, v float64) *attachment {
 		names = append(names, stat.StatName())
 	}
 	name := strings.Join(names, "+")
+	if p.aura != nil && !p.dry && p.aura.Duration != core.NeverExpires {
+		p.unit.RegisterVersusStats(p.versusSource, versus.Bonus(v), mobTypes)
+	}
 	a := additive("mob-type-stat "+name, v, p.onAttackTables(func(_ *core.Simulation, delta float64) {
 		p.unit.AddMobTypeBonusStats(p.versusSource, versus.Bonus(delta), mobTypes...)
 	}))
