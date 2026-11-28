@@ -259,6 +259,31 @@ describe('runChunkedSim', () => {
 		expect(pool.raidSimAsync).not.toHaveBeenCalled();
 	});
 
+	it('ends with an error when resolving the presims returns no request', async () => {
+		const { pool, workerPool } = makePool(2, 20);
+		pool.resolvePresims.mockResolvedValue(PresimResolveResult.create());
+
+		const result = await runChunkedSim(targetRequest(10_000), workerPool, noop, newSignals());
+
+		expect(result.error?.message).toBe('Resolving the presims returned no request.');
+		expect(pool.raidSimAsync).not.toHaveBeenCalled();
+	});
+
+	it('ends with an error when the progress callback throws', async () => {
+		const { workerPool, held, aborted } = makePool(2, 20);
+		const onProgress = vi.fn(() => {
+			throw new Error('progress failed');
+		});
+
+		const run = runChunkedSim(targetRequest(10_000), workerPool, onProgress, newSignals());
+		await vi.waitFor(() => expect(held).toHaveLength(2));
+		held[0].end();
+		const result = await run;
+
+		expect(result.error?.message).toBe('progress failed');
+		expect(aborted).toEqual([held[1].request.requestId]);
+	});
+
 	it('fixes a seed when the request has none', async () => {
 		const { workerPool, held } = makePool(2, 20);
 		const request = targetRequest(10_000);

@@ -40,9 +40,17 @@ export const runChunkedSim = async (
 	signals: SimSignals,
 ): Promise<RaidSimResult> => {
 	const C = PRECISION_CHUNK_ITERATIONS;
-	const aborted = () => makeAndSendRaidSimError(ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeAborted }), onProgress);
+	// Every error ends the run with its result, even when onProgress throws on the way.
+	const failure = (error: string | ErrorOutcome): RaidSimResult => {
+		try {
+			return makeAndSendRaidSimError(error, onProgress);
+		} catch {
+			return RaidSimResult.create({ error: typeof error === 'string' ? ErrorOutcome.create({ message: error }) : error });
+		}
+	};
+	const aborted = () => failure(ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeAborted }));
 	const { iterations: maxIterations, precision, debug } = request.simOptions!;
-	if (maxIterations <= 0) return makeAndSendRaidSimError("Iterations can't be 0 or negative!", onProgress);
+	if (maxIterations <= 0) return failure("Iterations can't be 0 or negative!");
 
 	const base = RaidSimRequest.clone(request);
 	base.simOptions!.precision = undefined;
@@ -52,10 +60,11 @@ export const runChunkedSim = async (
 	let resolved: RaidSimRequest;
 	try {
 		const presim = await workerPool.resolvePresims(base);
-		if (presim.error) return makeAndSendRaidSimError(presim.error.error!, onProgress);
-		resolved = presim.request!;
+		if (presim.error) return failure(presim.error.error!);
+		if (!presim.request) return failure('Resolving the presims returned no request.');
+		resolved = presim.request;
 	} catch (error) {
-		return makeAndSendRaidSimError(messageOf(error), onProgress);
+		return failure(messageOf(error));
 	}
 	if (signals.abort.isTriggered()) return aborted();
 
@@ -83,13 +92,16 @@ export const runChunkedSim = async (
 			for (const chunkSignals of inFlight.values()) chunkSignals.abort.trigger();
 			resolve(result);
 		};
+		const fail = (error: unknown) => {
+			if (!settled) settle(failure(messageOf(error)));
+		};
 		const unsubscribeAbort = signals.abort.onTrigger(async () => {
 			if (!settled) settle(aborted());
 		});
 
 		const combine = async (): Promise<RaidSimResult> => {
 			const result = await workerPool.raidSimResultCombination(RaidSimResultCombinationRequest.create({ results: prefix, debug }));
-			if (result.error) return makeAndSendRaidSimError(result.error, onProgress);
+			if (result.error) return failure(result.error);
 			result.errorPct = decision.errorPct;
 			result.iterationsDone = prefixIterations;
 			onProgress(
@@ -112,7 +124,7 @@ export const runChunkedSim = async (
 					const result = waiting.get(prefix.length)!;
 					waiting.delete(prefix.length);
 					// A chunk's error counts only once the chunk joins the prefix, so a chunk past the stop never fails the run.
-					if (result.error) return settle(makeAndSendRaidSimError(result.error, onProgress));
+					if (result.error) return settle(failure(result.error));
 					prefix.push(result);
 					prefixChunks.push(precisionChunk(result, precision!.metric));
 					const n = result.iterationsDone;
@@ -125,19 +137,23 @@ export const runChunkedSim = async (
 						workerIndex,
 					);
 					if (settled) return;
-					if (decision.stop) return settle(combine().catch(error => makeAndSendRaidSimError(messageOf(error), onProgress)));
+					if (decision.stop) return settle(combine().catch(error => failure(messageOf(error))));
+				}
+
+				if (!settled && prefix.length && Date.now() - lastProgress > PROGRESS_INTERVAL_MS) {
+					const total = Math.min(decision.projectedIterations, maxIterations);
+					onProgress(
+						ProgressMetrics.create({
+							totalIterations: total,
+							completedIterations: Math.min(doneChunks * C, total),
+							dps: prefixDps,
+							hps: prefixHps,
+						}),
+					);
+					lastProgress = Date.now();
 				}
 			} catch (error) {
-				if (!settled) settle(makeAndSendRaidSimError(messageOf(error), onProgress));
-				return;
-			}
-
-			if (!settled && prefix.length && Date.now() - lastProgress > PROGRESS_INTERVAL_MS) {
-				const total = Math.min(decision.projectedIterations, maxIterations);
-				onProgress(
-					ProgressMetrics.create({ totalIterations: total, completedIterations: Math.min(doneChunks * C, total), dps: prefixDps, hps: prefixHps }),
-				);
-				lastProgress = Date.now();
+				fail(error);
 			}
 		};
 
@@ -161,11 +177,11 @@ export const runChunkedSim = async (
 				if (settled) return;
 				doneChunks++;
 				waiting.set(k, result);
-				checks = checks.then(() => advance(workerIndex));
+				checks = checks.then(() => advance(workerIndex)).catch(fail);
 				await checks;
 			}
 		};
 
-		for (let workerIndex = 0; workerIndex < workerPool.getNumWorkers(); workerIndex++) runWorker(workerIndex);
+		for (let workerIndex = 0; workerIndex < workerPool.getNumWorkers(); workerIndex++) runWorker(workerIndex).catch(fail);
 	});
 };
