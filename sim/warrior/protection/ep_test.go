@@ -56,19 +56,20 @@ func TestPreBiSEp(t *testing.T) {
 		}
 		tpsRef := result.Tps.Weights.Stats[proto.Stat_StatStrength]
 		tmiRef := result.Tmi.Weights.Stats[proto.Stat_StatStamina]
-		root := math.Sqrt(float64(iterations))
-		ep := func(tps, tpsSd, tmi, tmiSd float64) (float64, float64) {
+		// HP5, hit and expertise are weighed above the baseline only, on half the iterations.
+		ep := func(n, tps, tpsSd, tmi, tmiSd float64) (float64, float64) {
+			root := math.Sqrt(n)
 			a, b := 0.6*tps/tpsRef, 1.15*tmi/tmiRef
 			sa, sb := 0.6*tpsSd/math.Abs(tpsRef)/root, 1.15*tmiSd/math.Abs(tmiRef)/root
 			return a + b, math.Sqrt(sa*sa + sb*sb)
 		}
 		fmt.Printf("%s\n%-18s %9s %8s\n", build.name, "stat", "ep", "± se")
 		for _, s := range weigh {
-			v, se := ep(result.Tps.Weights.Stats[s], result.Tps.WeightsStdev.Stats[s], result.Tmi.Weights.Stats[s], result.Tmi.WeightsStdev.Stats[s])
+			v, se := ep(result.SampleCounts.Stats[s], result.Tps.Weights.Stats[s], result.Tps.WeightsStdev.Stats[s], result.Tmi.Weights.Stats[s], result.Tmi.WeightsStdev.Stats[s])
 			fmt.Printf("%-18s %9.4f %8.4f\n", stats.Stat(s).StatName(), v, se)
 		}
 		i := int(proto.PseudoStat_PseudoStatMainHandDps)
-		v, se := ep(result.Tps.Weights.PseudoStats[i], result.Tps.WeightsStdev.PseudoStats[i], result.Tmi.Weights.PseudoStats[i], result.Tmi.WeightsStdev.PseudoStats[i])
+		v, se := ep(result.SampleCounts.PseudoStats[i], result.Tps.Weights.PseudoStats[i], result.Tps.WeightsStdev.PseudoStats[i], result.Tmi.Weights.PseudoStats[i], result.Tmi.WeightsStdev.PseudoStats[i])
 		fmt.Printf("%-18s %9.4f %8.4f\n", "MainHandDps", v, se)
 	}
 }

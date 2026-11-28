@@ -6,8 +6,8 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Demon Armor (11735), parsed from its row. Demonic Aegis raises every amount it states by its row's 15% or 30%;
-// logs read HP5 at 2/2 a little under ×1.3 (EV-0158), and the row's value stays.
+// Demon Armor (11735), parsed from its effects. Demonic Aegis raises each by the talent's 15% or 30%, HP5 included,
+// which the sim keeps against the logs (EV-0158).
 func (warlock *Warlock) registerArmors() {
 	rankedSpell := spellData.DemonArmor.ByID(11735)
 

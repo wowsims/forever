@@ -1,7 +1,6 @@
 package core
 
 import (
-	"slices"
 	"time"
 
 	"github.com/wowsims/forever/sim/core/proto"
@@ -11,8 +10,7 @@ import (
 // Threat per point of health a heal restores, before the spell's and the unit's threat multipliers.
 const ThreatPerHealingDone = 0.5
 
-// The game's regen tick, counted from the pull; logs fit 2.025 s about as well, and 2.02 stays. No base health
-// regenerates in combat (EV-0158).
+// The game's regen tick, counted from the pull and kept at 2.02 s; no base health regenerates in combat (EV-0158).
 const healthRegenTickDuration = time.Millisecond * 2020
 
 type healthBar struct {
@@ -40,8 +38,7 @@ func (hb *healthBar) RunTask(sim *Simulation) time.Duration {
 	if hb.canRegenerate() {
 		hb.GainHealth(sim, hb.unit.GetStat(stats.HP5)*healthRegenTickDuration.Seconds()/5, hb.healthRegenMetrics)
 	}
-	// A tick is an advance point for aura expiry, so one that has nothing to heal sleeps. The game's
-	// timer runs on through full health, so a wake keeps the grid (EV-0158).
+	// A tick is an advance point for aura expiry, so one that has nothing to heal sleeps.
 	if hb.canRegenerate() {
 		hb.nextHealthTick += healthRegenTickDuration
 	} else {
@@ -50,24 +47,25 @@ func (hb *healthBar) RunTask(sim *Simulation) time.Duration {
 	return hb.nextHealthTick
 }
 
-// A pet that is away is not enabled.
+// Whether a tick credits health; a pet that is away is not enabled.
 func (hb *healthBar) canRegenerate() bool {
 	return hb.unit.GetStat(stats.HP5) > 0 && hb.unit.IsEnabled() && !hb.unit.Metrics.Died && hb.currentHealth < hb.MaxHealth()
 }
 
 func (hb *healthBar) enable(sim *Simulation) {
+	sim.AddTask(hb)
 	hb.nextHealthTick = NeverExpires
-	hb.wakeHealthRegen(sim)
+	if hb.canRegenerate() {
+		hb.nextHealthTick = healthRegenTickDuration
+		sim.RescheduleTask(hb.nextHealthTick)
+	}
 }
 
-// Wakes at the next tick boundary; the part of a tick before it earns nothing. A wake can come while
-// the sim resets, before enableHealthTicks, so the check is against the tasks.
+// Wakes on the grid from the pull, which runs on through full health (EV-0158); the part of a tick before
+// the wake earns nothing. A wake while the sim resets reads the last iteration's health, so enable decides then.
 func (hb *healthBar) wakeHealthRegen(sim *Simulation) {
-	if hb.nextHealthTick != NeverExpires || !hb.canRegenerate() {
+	if sim.isResetting || hb.nextHealthTick != NeverExpires || !hb.canRegenerate() {
 		return
-	}
-	if !slices.Contains(sim.tasks, Task(hb)) {
-		sim.AddTask(hb)
 	}
 	hb.nextHealthTick = (max(sim.CurrentTime, 0)/healthRegenTickDuration + 1) * healthRegenTickDuration
 	sim.RescheduleTask(hb.nextHealthTick)
@@ -183,11 +181,10 @@ func (character *Character) BaseHealth() float64 {
 	return character.baseStats[stats.Health] + 20 + (stamina-20)*10
 }
 
-// A raise of maximum health heals by its amount. Its fade only caps current health
-// at the lower maximum, with no damage taken, so it never kills.
+// A raise of maximum health adds as much current health, which TMI does not count as healing. Its fade
+// only caps current health at the lower maximum, with no damage taken, so it never kills.
 func (hb *healthBar) UpdateMaxHealth(sim *Simulation, bonusHealth float64, metrics *ResourceMetrics) {
 	hb.unit.AddStatsDynamic(sim, stats.Stats{stats.Health: bonusHealth})
-	// A raise in max health is no heal, so TMI does not see it.
 	if bonusHealth >= 0 {
 		hb.addHealth(sim, bonusHealth, metrics)
 	}

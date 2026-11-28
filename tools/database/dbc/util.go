@@ -273,7 +273,7 @@ func EquipSpellFolds(spellID int) bool {
 // school is each of the five resistances, a spell whose description says "forms only" gives feral
 // attack power, flat damage done is each stat spelldata.DamageDoneStats names for its mask, and armor
 // penetration and spell piercing count as positive. The effect's type and target are not checked, so a
-// party area aura counts as the wearer's own stat.
+// party area aura counts as the wearer's own stat (R-0059).
 func addEquipAuraStat(out *stats.Stats, effect SpellEffect, value float64) bool {
 	if EquipEffectFold(effect) != FoldStats {
 		return false

@@ -4,8 +4,8 @@ import { Stats } from '@sim/proto/stats';
 // Hybrid reference build, four races, 180s ±120s, and Adaptive rotations.
 // Hit uses 7–8% and expertise uses 5.5–6.5%; rating weights are per point.
 // Cat is DPS per stat. Bear is 0.2541 x its DPS weights plus, on the survival stats (Stamina, HP5, armor, Defense,
-// Dodge), 0.9823 x TestDefaultEp's survival EP (Stamina = 1, TMI net of healing, 200k iterations); 0.9823 keeps Stamina
-// at its earlier weight. Dodge measures within noise of zero.
+// Dodge), 0.9823 x TestDefaultEp's survival EP (Stamina = 1); 0.9823 puts Stamina at 1.0029. Dodge measures within
+// noise of zero.
 // Feral Combat Skill uses the next point from base skill at 7% hit.
 export const CatEp = Stats.fromMap(
 	{
