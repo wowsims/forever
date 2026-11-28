@@ -3,7 +3,9 @@
 - Claim: On a paladin tank, Shieldsworn's strike (Holy Shield 456544, spell level 30) rolls Enchant Weapon - Revelation
   (8217) at the level ramp's share and Blessing of Sacrifice's moved damage rolls it; shield spikes, Holy Shield's
   damage on a block, Retribution Aura and Consecration roll nothing, and no warrior gains a Revelation buff. An item's
-  magic spell also rolls Insight (enchant 8216) and the paladin's Vengeance, as it rolls Revelation (EV-0149).
+  magic spell also rolls the paladin's Vengeance, as it rolls Revelation (EV-0149). It rolls no Insight (enchant 8216),
+  and neither does a weapon imbue's hit: Insight hears what the wearer's own spells cast, Lightning Shield's orb among
+  them, and nothing an item or an enchantment casts.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000): the paladins and warriors wearing 8217 in either hand
   or gaining a Revelation buff in 110 reports, the paladins with Crest of Retribution damage and Vengeance in 4 reports,
   and the wearers of 8216 in 6 reports; one report is in the first two sets, so the Reports section lists 119. All
@@ -13,7 +15,8 @@
   hotfix each player ran is not recorded.
 - Date: 2026-11-11 to 2026-11-20
 - Pull request: #1135
-- Later count: Insight on imbue hits and Lightning Shield's orb, §Count of the 2026-11-10 to 2026-11-28 reports
+- Later count: Insight on an item's spells, imbue hits and Lightning Shield's orb, §Count of the 2026-11-10 to
+  2026-11-28 reports
 
 The proc, the roll and the level ramp are EV-0149's: a proc is an application or a refresh of the class's Revelation
 buff on the wearer, and a roll a landed hit of the wearer that does not crit.
@@ -64,19 +67,15 @@ Warriors: 7 wear 8217, one of them a tank, and none gains a Revelation buff of a
 
 ## Other listeners on an item's spell
 
-Two more listeners that can proc from procs and hear spell hits roll on an item's magic spell.
+Vengeance, which can proc from procs and hears spell hits, rolls on an item's magic spell.
 
 - Vengeance (talent 20049, buff 20050, logged as Conviction) on the 4 paladins in 222 reports with Crest of Retribution
   damage who have the talent. Only an application and a new stack are logged, so the count keeps crits with the buff
   at 1 to 4 stacks and no other crit of the wearer within 300 ms, and a stack within 60 ms after. White swings 77 of
   77, Flame Wrath 16559 14 of 14, Shadow Bolt 17483 8 of 8, Flame Lash 27655 4 of 4, Smokey's Lighter 17283 3 of 3,
   Consecration 0 of 319. No Crest of Retribution crit falls with the buff at 1 to 4 stacks.
-- Insight (enchant 8216, trigger 1248758, buff 1299796) on its wearers in 847 reports: 16 gains have only an item
-  spell's hit of the wearer in the 400 ms before them: Flame Lash 27655 6 on hunters, Fireball 18796 7 on shamans and
-  Firebolt 18083 3 on priests. A per-hit chance read the same way gave 5.4% on the wearers' own damage spells and 9.5%
-  on their heals against the row's 35%, so only the windows are used.
-- Insight on Flametongue and Frostbrand Attack and on Lightning Shield's orb: §Count of the 2026-11-10 to 2026-11-28
-  reports.
+- Insight (enchant 8216, trigger 1248758, buff 1299796) on an item's spells, Flametongue and Frostbrand Attack and
+  Lightning Shield's orb: §Count of the 2026-11-10 to 2026-11-28 reports.
 
 ## Reports
 
@@ -110,23 +109,34 @@ c1WPVLQ6Xw29RTCZ, vGJMahXtgTzFRmCQ, 6CN9XfdkHq148yZQ, Hwq97xLh6gv8ZPrY, qQ4BrAY1
 - Date: 2026-11-10 to 2026-11-28
 - Pull request: #1289
 
-Insight on an imbue's hit. After each gain of 1299796 the 45 s lockout runs; from its end every one of the wearer's
+Insight on an item's spell and an imbue's hit. After each gain of 1299796 the 45 s lockout runs; from its end every one of the wearer's
 events that could roll it is a roll until the next gain: a landed direct damage or heal line, one per ability and
 millisecond, or a cast other than a white swing. A gain goes to the roll within 75 ms before it, and the stretch is
 left out when that millisecond holds rolls of two kinds or another roll falls within 75 ms after the gain. A stretch
 with no gain counts its rolls as misses to the fight's end, in a fight where the wearer gains Insight. Melee and
 ranged attacks, which Insight's row does not hear, read the false credit this leaves.
 
-| Roll                                                    | Gains | Rolls  | Rate  | 95% range      |
-| ------------------------------------------------------- | ----- | ------ | ----- | -------------- |
-| Melee or ranged hit (no roll, the false credit)         | 1,059 | 71,918 | 1.47% | 1.39% to 1.56% |
-| Flametongue Attack (spell level 1), wearers at 60       | 7     | 6,756  | 0.10% | 0.05% to 0.21% |
-| Flametongue Attack, wearers under 60                    | 7     | 818    | 0.86% | 0.42% to 1.76% |
-| Frostbrand Attack 16353 (spell level 58), wearers at 60 | 0     | 50     | 0%    | 0% to 7.1%     |
-| Frostbrand Attack, lower ranks, wearers under 60        | 0     | 17     | 0%    | 0% to 18.4%    |
-| Lightning Shield's orb 26363 (spell level 56), at 60    | 25    | 277    | 9.0%  | 6.2% to 13.0%  |
+| Roll                                                          | Gains | Rolls  | Rate  | 95% range      |
+| ------------------------------------------------------------- | ----- | ------ | ----- | -------------- |
+| Melee or ranged hit (no roll, the false credit)               | 1,059 | 71,918 | 1.47% | 1.39% to 1.56% |
+| Flametongue Attack (spell level 1), wearers at 60             | 7     | 6,756  | 0.10% | 0.05% to 0.21% |
+| Flametongue Attack, wearers under 60                          | 7     | 818    | 0.86% | 0.42% to 1.76% |
+| Frostbrand Attack 16353 (spell level 58), wearers at 60       | 0     | 50     | 0%    | 0% to 7.1%     |
+| Frostbrand Attack, lower ranks, wearers under 60              | 0     | 17     | 0%    | 0% to 18.4%    |
+| Lightning Shield's orb 26363 (spell level 56), at 60          | 25    | 277    | 9.0%  | 6.2% to 13.0%  |
+| Flame Lash 27655, an item's spell                             | 5     | 187    | 2.7%  | 1.2% to 6.1%   |
+| Flame Wrath 16559 and 16560                                   | 0     | 389    | 0%    | 0% to 1.0%     |
+| Grounded Electroshock 1315996 (Bolt's Charged Eyeball)        | 0     | 253    | 0%    | 0% to 1.5%     |
+| Firebolt 18083                                                | 1     | 69     | 1.4%  | 0.3% to 7.8%   |
+| Fireball 18796, Crest of Retribution 17496, Shadow Bolt 17483 | 0     | 25     | 0%    | 0% to 13.3%    |
 
 The orb's hits with nothing else of the wearer within 400 ms, the lockout ready, read 12 gains in 220 (5.5%, 3.1% to
 9.3%), where the wearer's lone heals read 25% (Chain Heal 2,862 of 11,212); that count has no gate on the enchant
-being worn. No Insight wearer's poison hit, and no Insight wearer with Barovian Family Sword, Skullforge Reaver,
-Demonfork, Sul'thraze the Lasher or Demon Forged Breastplate, is in the reports.
+being worn. Counted the same way, the hits and heals of spells the wearer never casts split by where they come
+from: the spells of items and enchantments roll 1 gain in 897, the class's 3,378 in 124,557. Of the class's, what
+the wearer's casts set off rolls it, Blizzard's ticks 65 of 826, Hellfire Effect 46 of 575, Prayer of Mending's
+bounces 2,981 of 27,218, Vampiric Embrace's heals 35 of 695 and Touch of Weakness 4 of 44, and passive damage and
+heals roll nothing: Retribution Aura 5 of 7,051, Thorns 0 of 312, Consecration 1 of 3,560, Shadowguard 0 of 74,
+Explosive Trap Effect 0 of 178 and Frenzied Regeneration 0 of 249. No Insight wearer's poison hit, and no Insight
+wearer with Barovian Family Sword, Skullforge Reaver, Demonfork, Sul'thraze the Lasher or Demon Forged Breastplate,
+is in the reports.

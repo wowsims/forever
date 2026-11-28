@@ -4,7 +4,8 @@
 - Code: `sim/common/shared/shared_utils.go`, `spellDataProcDamageSpell` and `attachProcDamage`;
   `sim/paladin/holy_shield.go`, Shieldsworn's strike; `sim/mage/combustion.go`, the charges' listener;
   `sim/rogue/poisons.go`, `sim/shaman/weapon_imbues.go`, `sim/core/buffs/drivers.go`, the poisons' and imbues' hits;
-  `sim/common/forever/items_armor.go`, `procDotConfig`, an item proc's hand-built dot
+  `sim/common/forever/items_armor.go`, `procDotConfig`, an item proc's hand-built dot; `sim/core/flags.go`,
+  `SpellFlagItemCast`, and `sim/common/forever/enchants.go`, Insight's listener
 - Pull request: #1135, #1289
 - Evidence: EV-0149, EV-0161, EV-0226
 
@@ -12,9 +13,16 @@ The spell an item, enchant or set proc casts, built from its row by the shared b
 bonus proc, a consumable's combat spell, an absorb's break damage), takes `ProcMaskSpellDamage` when its row has the
 magic defense type and deals its damage as a spell of its own, whether a weapon proc or an equip proc cast it. A
 listener on spell damage hears it only when the listener can proc from procs, since the spell keeps `SpellFlagProc`:
-Revelation, Insight and the paladin's Vengeance roll on it in game. A row with no defense type of its own, such as a
+Revelation and the paladin's Vengeance roll on it in game. A row with no defense type of its own, such as a
 shield spike's, keeps `ProcMaskEmpty`, and so does Holy Shield's damage on a block, which `holy_shield.go` builds; none
 of those listeners rolls on them. A heal a proc casts takes `ProcMaskSpellHealing` and is heard the same way.
+
+Insight (8216) hears none of it. It rolls on what the wearer's own spells cast, Lightning Shield's orb, a channel's
+ticks and Prayer of Mending's bounces among them, and on nothing an item, an enchantment or a set bonus casts: an
+item proc's spell, a weapon imbue's hit and a poison's hit carry `SpellFlagItemCast`, which its listener skips. The
+shared builders and `procSpellConfigAs` set the flag, and the imbues, the poisons and the totems' strikes set it where
+they are built (EV-0161). No Insight wearer's poison hit is in the reports; the poisons take the flag as the weapon
+enchantments they are, by the owner's ruling.
 
 A proc's damage over time is spell damage whatever defense type its row states: the shared builder gives a row of no
 defense type `ProcMaskSpellDamage` when it deals its spell school's damage over time (Barovian Family Sword's Siphon
@@ -35,9 +43,5 @@ A hand-written listener that tests `ProcMaskSpellDamage` itself, rather than thr
 `SpellFlagProc` spells when its row cannot proc from procs, as Combustion's does.
 
 Not settled: an on-use item's direct spell, an explosive's and a hand-written item spell (`NewProcDamageEffect`, Force
-Reactive Disk), which keep the mask their code gives them; a modifier keyed on the mask (Shatter, Fire Power), which
-reaches an item's magic proc or an imbue's hit with no measurement behind it; Insight (8216) on an imbue's hit, which
-the sim rolls at its row's chance, where the reports show none on Flametongue Attack at level 60 or on Frostbrand Attack
-and fewer on Lightning Shield's orb than on the wearer's heals, and no poison hit of an Insight wearer (EV-0161); and
-Insight on a proc's landing that deals nothing, such as a dot's application, which the sim rolls and no Insight wearer
-of those items shows.
+Reactive Disk), which keep the mask their code gives them; and a modifier keyed on the mask (Shatter, Fire Power), which
+reaches an item's magic proc or an imbue's hit with no measurement behind it.

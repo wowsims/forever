@@ -290,12 +290,13 @@ func init() {
 	// https://www.wowhead.com/forever/spell=1248757
 	// A chance to grant Insight when you cast a spell, increasing Spirit by 100% for 10s.
 	// The registration is generated; a cast rolls once, on its first heal or hit, however many targets it
-	// reaches (EV-0229).
+	// reaches (EV-0229). Only what the wearer's own spells cast rolls it, never a spell an item, an enchantment
+	// or a set bonus casts: an item proc's spell, a weapon imbue's or a poison's hit (EV-0161).
 	shared.EnchantProcTriggerExtras[8216] = func(character *core.Character, trigger *core.ProcTrigger) {
 		firstHit, resetFirstHit := core.OncePerCast()
 		character.RegisterResetEffect(func(_ *core.Simulation) { resetFirstHit() })
 		trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
-			return firstHit(sim, spell)
+			return !spell.Flags.Matches(core.SpellFlagItemCast) && firstHit(sim, spell)
 		}
 	}
 

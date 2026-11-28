@@ -318,12 +318,18 @@ func revelationWearerFacing(t *testing.T, class proto.Class, spec any, enemies i
 
 func enchantWearerFacing(t *testing.T, enchant int32, class proto.Class, spec any, enemies int) (*core.Simulation, *core.Character) {
 	t.Helper()
+	items := weaponSlots(1613, 0)
+	items[proto.ItemSlot_ItemSlotMainHand].Enchant = enchant
+	return wearerOf(t, items, class, spec, enemies)
+}
+
+// The same wearer in the item specs, one per slot.
+func wearerOf(t *testing.T, items []*proto.ItemSpec, class proto.Class, spec any, enemies int) (*core.Simulation, *core.Character) {
+	t.Helper()
 	targets := make([]*proto.Target, enemies)
 	for i := range targets {
 		targets[i] = &proto.Target{Name: "target", Level: 60}
 	}
-	items := weaponSlots(1613, 0)
-	items[proto.ItemSlot_ItemSlotMainHand].Enchant = enchant
 	player := &proto.Player{
 		Name: "Wearer", Class: class, Race: proto.Race_RaceTauren,
 		Equipment: &proto.EquipmentSpec{Items: items},
@@ -752,6 +758,60 @@ func TestInsightRollsOncePerCast(t *testing.T) {
 	chance := spelldata.MustFind(1248758).StatedChance()
 	if want := casts * chance; float64(procs) < want*0.75 || float64(procs) > want*1.25 {
 		t.Errorf("%d casts on %d enemies procced Insight %d times, want about %.0f, one roll a cast", casts, enemies, procs, want)
+	}
+}
+
+// Enchant Weapon - Insight 8216 hears no spell an item casts, whether its hit deals damage or lands for nothing:
+// Bolt's Charged Eyeball's shock and Skullforge Brand's application and hit roll none of it, where the wearer's own
+// Arcane Explosion does (EV-0161).
+func TestInsightHearsNoSpellAnItemCasts(t *testing.T) {
+	const rolls = 200
+	items := weaponSlots(13361, 0)
+	items[proto.ItemSlot_ItemSlotMainHand].Enchant = 8216
+	for len(items) <= int(proto.ItemSlot_ItemSlotTrinket1) {
+		items = append(items, &proto.ItemSpec{})
+	}
+	items[proto.ItemSlot_ItemSlotTrinket1] = &proto.ItemSpec{Id: 280032}
+	sim, character := wearerOf(t, items, proto.Class_ClassMage, &proto.Player_Mage{Mage: &proto.Mage{}}, 1)
+	mage := sim.Raid.Parties[0].Players[0].(*testMage)
+	character.AutoAttacks.CancelAutoSwing(sim)
+	target := character.CurrentTarget
+	buff := character.GetAuraByID(core.ActionID{SpellID: 1299796})
+	trigger := character.GetAura("Enchant Weapon - Insight")
+	shock := character.GetSpell(core.ActionID{SpellID: 1315996})
+	brand := character.GetSpell(core.ActionID{SpellID: 17484})
+	if buff == nil || trigger == nil || trigger.Icd == nil || shock == nil || brand == nil {
+		t.Fatal("8216 registers no buff or trigger with a cooldown, or the items no shock 1315996 or brand 17484")
+	}
+	procs := func(roll func()) (n int) {
+		for range rolls {
+			buff.Deactivate(sim)
+			trigger.Icd.Reset()
+			roll()
+			stepTo(t, sim, sim.CurrentTime+2*core.SpellBatchWindow)
+			if buff.IsActive() {
+				n++
+			}
+		}
+		return n
+	}
+	hit := func(spell *core.Spell, damage float64) func() {
+		return func() {
+			character.OnSpellHitDealt(sim, spell, &core.SpellResult{Target: target, Outcome: core.OutcomeHit, Damage: damage})
+		}
+	}
+
+	for name, roll := range map[string]func(){
+		"Grounded Electroshock hits":      hit(shock, 1),
+		"Skullforge Brand hits":           hit(brand, 1),
+		"Skullforge Brand's applications": func() { brand.Cast(sim, target) },
+	} {
+		if got := procs(roll); got != 0 {
+			t.Errorf("%d %s procced Insight %d times, want none", rolls, name, got)
+		}
+	}
+	if procs(func() { mage.explosion.Cast(sim, target) }) == 0 {
+		t.Errorf("%d Arcane Explosions procced Insight none of the time, want some", rolls)
 	}
 }
 

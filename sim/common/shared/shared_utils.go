@@ -1565,10 +1565,12 @@ func castBy(asProc bool) spelldata.SpellOpt {
 
 // The game casts a proc's spell off the hit that caused it. It spends neither the player's global
 // cooldown nor the resource bar the row prices the spell at, both of which belong to casting it from
-// the bar, it has no cast time to spend either, and it is a proc unless the row says it is not.
+// the bar, it has no cast time to spend either, and it is a proc unless the row says it is not. The item or
+// enchantment casts it, not the wearer.
 func procSpell(config *core.SpellConfig, row *spelldata.Spell) {
 	spelldata.Proc()(config, row)
 	spelldata.Triggered()(config, row)
+	config.Flags |= core.SpellFlagItemCast
 }
 
 func itemUseSpell(config *core.SpellConfig, _ *spelldata.Spell) {

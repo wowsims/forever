@@ -240,6 +240,7 @@ const (
 	SpellFlagNoDamageVersus                                 // The caster's damage against a creature type (aura 168, e.g. Beast Slaying) adds nothing to the spell's hits, though its other damage done multipliers apply: a totem's attack.
 	SpellFlagCountsAsSwing                                  // Its hits count as main-hand melee swings: landed ones grant rage as an auto attack's do, and a listener with HearsCountedSwings hears them, e.g. a Windfury Totem hit.
 	SpellFlagTicksAreCasts                                  // Its ticks are the hits of a spell its aura casts each period, so they reach a listener as casts do (canProcFrom). spelldata.SpellConfig sets it from the row (EV-0226).
+	SpellFlagItemCast                                       // An item, an enchantment or a set bonus casts it rather than the wearer: an item or enchant proc's spell, a weapon imbue's or a poison's hit. Insight hears none of them (EV-0161).
 
 	// Used to let agents categorize their spells.
 	SpellFlagAgentReserved1
