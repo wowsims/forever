@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { KEPT_TOOLTIP } from '@testing/storybook/fixtures/kept';
 import { OVERWRITTEN_TOOLTIP, PARTLY_OVERWRITTEN_TOOLTIP } from '@testing/storybook/fixtures/overwritten';
-import { BooleanPicker } from '@ui-kit/BooleanPicker';
 import type { ResolvedIcon } from '@ui-kit/Field/types';
 import { useState } from 'react';
 import { fn } from 'storybook/test';
 
 import { IconEnumPicker, type IconEnumPickerProps } from './IconEnumPicker';
+import { IconMenuCheckbox } from './IconMenuCheckbox';
 import { type IconEnumOption, IconEnumPickerDirection } from './types';
 
 const ICONS = 'https://wow.zamimg.com/images/wow/icons/large';
@@ -52,7 +52,11 @@ const ShowAllStory = ({ options, ...props }: IconEnumPickerProps<number>) => {
 		<IconEnumPickerStory
 			{...props}
 			options={options.map(option => (option.value > 2 ? { ...option, hidden: !all } : option))}
-			footer={<BooleanPicker label="Show all flasks" layout="inline" size="xs" value={all} onChange={setAll} />}
+			footer={
+				<IconMenuCheckbox checked={all} onCheckedChange={setAll}>
+					Show all flasks
+				</IconMenuCheckbox>
+			}
 		/>
 	);
 };

@@ -49,8 +49,8 @@ export interface ConsumableInputOptions {
 }
 
 // The class, race and profession decide whether a consumable is offered at all, picked or not. The
-// minimum level, the stat rule and, where the picker hides them, the consumables another one beats
-// only trim what is offered: a consumable already picked stays offered, marked as kept.
+// minimum level and the stat rule only trim what is offered: a consumable already picked stays
+// offered below the level or with its stats hidden, marked as kept.
 const trimmed = (consumable: Consumable, relevance: ConsumableRelevance, player: Player<any>) =>
 	consumable.lvl < player.sim.getMinConsumableLvl(consumable.type) || !relevance.relevant(consumable, player);
 
@@ -164,13 +164,14 @@ function consumablePicker(
 	const offered = new Map(consumables.map(consumable => [consumable, offeredTo(consumable, relevance, pickedOf(consumable), options.includeIf)]));
 	const { hideBeatenWhen } = options;
 	const beaters = hideBeatenWhen ? beatersOf(consumables) : new Map<Consumable, Array<Consumable>>();
+	// A trim like the level and the stat rule, so a picked beaten consumable stays offered, marked as kept.
 	const beaten = (consumable: Consumable, player: Player<any>) =>
 		!!hideBeatenWhen?.(player) && !!beaters.get(consumable)?.some(beater => offered.get(beater)!(player));
 	const values: Array<IconEnumValueConfig<Player<any>, number>> = consumables.map(consumable => ({
 		value: consumable.id,
 		actionId: ActionId.fromItemId(consumable.id),
 		tooltip: consumable.name,
-		showWhen: player => offered.get(consumable)!(player) && (!beaten(consumable, player) || pickedOf(consumable)(player)),
+		showWhen: player => offered.get(consumable)!(player) && (pickedOf(consumable)(player) || !beaten(consumable, player)),
 	}));
 	const none: IconEnumValueConfig<Player<any>, number> = { value: 0, iconUrl: '', tooltip: i18n.t('common.none') };
 	const ordered = memoLast<Array<IconEnumValueConfig<Player<any>, number>>>();

@@ -1,10 +1,10 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { BooleanPicker } from '@ui-kit/BooleanPicker';
 import type { ResolvedIcon } from '@ui-kit/Field/types';
 import { type Ref, useImperativeHandle, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { IconEnumPicker, type IconEnumPickerProps } from './IconEnumPicker';
+import { IconMenuCheckbox } from './IconMenuCheckbox';
 import { type IconEnumOption, IconEnumPickerDirection } from './types';
 
 const frostIcon: ResolvedIcon = { iconUrl: 'frost.jpg', name: 'Frost Armor', href: 'https://www.wowhead.com/spell=7302' };
@@ -69,6 +69,23 @@ const iconText = () => button().textContent || null;
 const iconOf = (element: HTMLElement) => element.style.backgroundImage.replace(/^url\(['"]?|['"]?\)$/g, '');
 
 describe('IconEnumPicker', () => {
+	// A caller's "show all" row: it shows the hidden option and widens the menu to fit it.
+	const ShowAll = ({ onChange }: { onChange: (next: number) => void }) => {
+		const [all, setAll] = useState(false);
+		return (
+			<Harness
+				onChange={onChange}
+				options={OPTIONS.map(option => (option.value === 2 ? { ...option, hidden: !all } : option))}
+				numColumns={all ? 2 : 1}
+				footer={
+					<IconMenuCheckbox checked={all} onCheckedChange={setAll}>
+						Show all
+					</IconMenuCheckbox>
+				}
+			/>
+		);
+	};
+
 	it('renders the bare trigger swatch, and mounts the options against the viewport when the menu opens', async () => {
 		const { container } = mount();
 
@@ -316,18 +333,6 @@ describe('IconEnumPicker', () => {
 	});
 
 	it('puts the footer below the options, where a click selects nothing and leaves the menu open while the options change', () => {
-		// A caller's "show all" row: it shows the hidden option and widens the menu to fit it.
-		const ShowAll = ({ onChange }: { onChange: (next: number) => void }) => {
-			const [all, setAll] = useState(false);
-			return (
-				<Harness
-					onChange={onChange}
-					options={OPTIONS.map(option => (option.value === 2 ? { ...option, hidden: !all } : option))}
-					numColumns={all ? 2 : 1}
-					footer={<BooleanPicker label="Show all" value={all} onChange={setAll} />}
-				/>
-			);
-		};
 		const onChange = vi.fn();
 		render(<ShowAll onChange={onChange} />);
 		open();
@@ -336,7 +341,7 @@ describe('IconEnumPicker', () => {
 		expect(items().at(-1)).toBe(footer);
 
 		act(() => {
-			fireEvent.click(within(footer).getByRole('checkbox'));
+			fireEvent.click(within(footer).getByRole('menuitemcheckbox'));
 		});
 		expect(onChange).not.toHaveBeenCalled();
 		expect(button().getAttribute('aria-expanded')).toBe('true');
@@ -344,11 +349,37 @@ describe('IconEnumPicker', () => {
 		expect(menu()!.style.gridTemplateColumns).toBe('repeat(2, 1fr)');
 
 		act(() => {
-			fireEvent.click(within(screen.getByTestId('icon-enum-picker-footer')).getByRole('checkbox'));
+			fireEvent.click(within(screen.getByTestId('icon-enum-picker-footer')).getByRole('menuitemcheckbox'));
 		});
 		expect(button().getAttribute('aria-expanded')).toBe('true');
 		expect(items()).toHaveLength(3);
 		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it('reaches the footer toggle by ArrowDown from the last option, and toggles it from the keyboard with the menu open', async () => {
+		render(<ShowAll onChange={vi.fn()} />);
+		act(() => button().focus());
+		act(() => {
+			fireEvent.keyDown(button(), { key: 'ArrowDown' });
+		});
+		await act(async () => {});
+		const highlighted = () => document.activeElement as HTMLElement;
+		act(() => {
+			fireEvent.keyDown(highlighted(), { key: 'ArrowDown' });
+		});
+		expect(highlighted()).toBe(optionAnchor(1));
+		act(() => {
+			fireEvent.keyDown(highlighted(), { key: 'ArrowDown' });
+		});
+		const toggle = within(screen.getByTestId('icon-enum-picker-footer')).getByRole('menuitemcheckbox');
+		expect(highlighted()).toBe(toggle);
+		expect(toggle.hasAttribute('data-highlighted')).toBe(true);
+
+		act(() => {
+			fireEvent.keyDown(toggle, { key: 'Enter' });
+		});
+		expect(toggle.getAttribute('aria-checked')).toBe('true');
+		expect(button().getAttribute('aria-expanded')).toBe('true');
 	});
 
 	it('shows a selected value whose option is hidden as no selection', () => {

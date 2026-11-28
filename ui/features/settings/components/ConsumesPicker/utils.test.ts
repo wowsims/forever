@@ -113,6 +113,7 @@ const CONSUMABLES = [
 ];
 
 const db = { getConsumables: () => CONSUMABLES, getSpellEffect: () => undefined } as unknown as Database;
+const dbOf = (consumables: Array<Consumable>) => ({ getConsumables: () => consumables, getSpellEffect: () => undefined }) as unknown as Database;
 
 interface PlayerState {
 	cls: Class;
@@ -240,7 +241,6 @@ describe('consumeConfigs', () => {
 	describe('order', () => {
 		const potion = (id: number, name: string, lvl: number, stats: Array<number> = []) =>
 			Consumable.create({ id, name, type: ConsumableType.ConsumableTypePotion, lvl, stats, potionClasses: [PotionClass.PotionClassOffensive] });
-		const dbOf = (consumables: Array<Consumable>) => ({ getConsumables: () => consumables, getSpellEffect: () => undefined }) as unknown as Database;
 		const agility = (value: number) => statArray(Stat.StatAgility, value);
 		const epStats = [Stat.StatStrength, Stat.StatAgility];
 
@@ -698,13 +698,11 @@ describe('consumeConfigs under the consumables stat filter', () => {
 });
 
 describe('consumeConfigs on beaten foods', () => {
-	const stats = (amounts: Partial<Record<Stat, number>>) => Object.assign(new Array<number>(42).fill(0), amounts);
 	const meal = (id: number, name: string, lvl: number, granted: Array<number>, rest: Partial<Consumable> = {}) =>
 		Consumable.create({ id, name, type: ConsumableType.ConsumableTypeFood, lvl, stats: granted, ...rest });
-	const dbOf = (consumables: Array<Consumable>) => ({ getConsumables: () => consumables, getSpellEffect: () => undefined }) as unknown as Database;
 	const eater = (state: Partial<PlayerState> = {}) => playerOf({ epStats: [Stat.StatStrength, Stat.StatStamina, Stat.StatAttackPower], ...state });
 	const showingAll = DatabaseFilters.create({ showBeatenFoods: true });
-	const hearty = meal(1, 'Hearty Stew', 20, stats({ [Stat.StatStrength]: 10, [Stat.StatStamina]: 10 }));
+	const hearty = meal(1, 'Hearty Stew', 20, Object.assign(strength(10), { [Stat.StatStamina]: 10 }));
 	const plain = meal(2, 'Plain Steak', 30, strength(10));
 	const tough = meal(3, 'Tough Jerky', 10, statArray(Stat.StatStamina, 12));
 	const keen = meal(4, 'Keen Fish', 5, strength(5), {
@@ -719,17 +717,6 @@ describe('consumeConfigs on beaten foods', () => {
 
 		state.filters = showingAll;
 		expect(offered(config, player)).toEqual([2, 1, 3, 4]);
-	});
-
-	it('lays the food menu out by the foods it offers, with the toggle off and on', () => {
-		const weaker = [1, 2, 3, 4, 5, 6].map(amount => meal(10 + amount, `Snack ${amount}`, 1, strength(amount)));
-		const { player, state } = eater();
-		const config = consumeConfigs(player, dbOf([plain, ...weaker])).food;
-		const columns = () => (config.numColumns as (p: Player<any>) => number)(player);
-		expect(columns()).toBe(1);
-
-		state.filters = showingAll;
-		expect(columns()).toBe(2);
 	});
 
 	it('offers every food of those granting exactly the same, and hides them all beside one granting more', () => {

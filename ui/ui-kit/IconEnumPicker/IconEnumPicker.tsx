@@ -24,7 +24,7 @@ export interface IconEnumPickerProps<T>
 	/** The side the menu opens on. */
 	direction?: IconEnumPickerDirection;
 	numColumns?: number;
-	/** A last row of the menu across all its columns, which stays in view while the options scroll: a control over what the menu offers, say. A click in it selects nothing and leaves the menu open. */
+	/** A last row across all the columns that stays in view while the options scroll. */
 	footer?: ReactNode;
 	onOpenChange?: (open: boolean) => void;
 }
@@ -99,7 +99,7 @@ export const IconEnumPicker = <T,>({
 			))}
 			{footer && (
 				// No inline size of its own, so the menu stays as wide as its icons and the text wraps to fit.
-				<li role="none" className="sticky bottom-0 col-span-full bg-overlay px-2 py-1 contain-inline-size" data-testid="icon-enum-picker-footer">
+				<li role="none" className="sticky bottom-0 col-span-full bg-overlay contain-inline-size" data-testid="icon-enum-picker-footer">
 					{footer}
 				</li>
 			)}

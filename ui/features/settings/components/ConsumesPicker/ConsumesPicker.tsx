@@ -12,8 +12,7 @@ import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
 import type { Player } from '@sim/player/player';
 import { Database } from '@sim/proto/database';
 import { CONSUMABLE_ORDER_FIELDS, consumableOrderOf, orderedByEp } from '@sim/settings/consumables';
-import { BooleanPicker } from '@ui-kit/BooleanPicker';
-import { IconEnumPickerDirection } from '@ui-kit/IconEnumPicker';
+import { IconEnumPickerDirection, IconMenuCheckbox } from '@ui-kit/IconEnumPicker';
 import { IconRow } from '@ui-kit/IconRow';
 import { useMemo } from 'react';
 
@@ -71,13 +70,11 @@ const MultiToggle = ({ player, toggles, tooltip, testId }: MultiToggleProps) => 
 const ShowBeatenFoods = () => {
 	const sim = useSim();
 	return (
-		<BooleanPicker
-			label={i18n.t('settings_tab.consumables.filters.show_beaten_foods')}
-			layout="inline"
-			size="xs"
-			value={useSimStore('filters').showBeatenFoods}
-			onChange={showBeatenFoods => sim.setFilters({ ...sim.getFilters(), showBeatenFoods })}
-		/>
+		<IconMenuCheckbox
+			checked={useSimStore('filters').showBeatenFoods}
+			onCheckedChange={showBeatenFoods => sim.setFilters({ ...sim.getFilters(), showBeatenFoods })}>
+			{i18n.t('settings_tab.consumables.filters.show_beaten_foods')}
+		</IconMenuCheckbox>
 	);
 };
 
@@ -111,12 +108,8 @@ export const ImbueRows = ({ player, imbues, weaponImbues, imbueTestId, weaponImb
 export const ConsumesPicker = ({ encounterConsumes = true }: ConsumesPickerProps) => {
 	const player = usePlayer() as Player<any>;
 	const configs = useMemo(() => consumeConfigs(player, Database.getSync()), [player]);
-	// Three columns at least, so the checkbox label fits beside its box.
-	const food = useMemo(() => {
-		const { numColumns } = configs.food;
-		const columns = (p: Player<any>) => (typeof numColumns === 'function' ? numColumns(p) : (numColumns ?? 1));
-		return { ...configs.food, numColumns: (p: Player<any>) => Math.max(3, columns(p)), footer: <ShowBeatenFoods /> };
-	}, [configs]);
+	// Three columns, so the checkbox label fits beside its box.
+	const food = useMemo(() => ({ ...configs.food, numColumns: 3, footer: <ShowBeatenFoods /> }), [configs]);
 
 	return (
 		<div className="grid gap-2 max-lg:grid-cols-3 max-md:grid-cols-1">

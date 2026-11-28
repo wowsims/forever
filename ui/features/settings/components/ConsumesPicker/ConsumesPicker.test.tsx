@@ -126,7 +126,7 @@ describe('ConsumesPicker', () => {
 		const menu = screen.getByTestId('icon-enum-picker-menu');
 		const foods = () => within(menu).getAllByTestId('icon-enum-option').length;
 		const hiding = foods();
-		const toggle = () => within(menu).getByRole('checkbox', { name: 'Show all foods' });
+		const toggle = () => within(menu).getByRole('menuitemcheckbox', { name: 'Show all foods' });
 
 		act(() => {
 			fireEvent.click(toggle());
