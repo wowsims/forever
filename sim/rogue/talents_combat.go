@@ -165,12 +165,17 @@ func (rogue *Rogue) registerBladeFlurry() {
 		return
 	}
 
+	// The copy is the hit it copies with the first target's armor taken out, priced again on the second
+	// target's armor (EV-0233). Its row (1230700) deals school damage at a bonus coefficient of 0, so the flat
+	// physical damage bonus the hit already holds is not added again (EV-0196).
+	// TODO: Ingame test needed: the logged copies land about 10% below that on targets of the same armor, which no
+	// target, debuff, buff, weapon, level, trigger ability or date in the logs explains, and the sim does not model.
 	var curDmg float64
 	bfHit := rogue.GetOrRegisterSpell(core.SpellConfig{
 		ActionID:    core.ActionID{SpellID: 22482},
 		SpellSchool: core.SpellSchoolPhysical,
 		ProcMask:    core.ProcMaskEmpty, // No proc mask, so it won't proc itself.
-		Flags:       core.SpellFlagIgnoreResists | core.SpellFlagIgnoreModifiers | core.SpellFlagMeleeMetrics | core.SpellFlagPassiveSpell | core.SpellFlagNoOnCastComplete,
+		Flags:       core.SpellFlagIgnoreModifiers | core.SpellFlagPhysicalSchoolDamage | core.SpellFlagMeleeMetrics | core.SpellFlagPassiveSpell | core.SpellFlagNoOnCastComplete,
 
 		DamageMultiplier: 1,
 		ThreatMultiplier: 1,
@@ -189,7 +194,7 @@ func (rogue *Rogue) registerBladeFlurry() {
 		if result.Damage == 0 || !spell.ProcMask.Matches(core.ProcMaskMelee) || spell.Flags.Matches(core.SpellFlagSuppressCasterProcs) {
 			return
 		}
-		curDmg = result.Damage
+		curDmg = result.Damage / result.ArmorAndResistanceMultiplier
 		next := rogue.Env.NextActiveTargetUnit(result.Target)
 		bfHit.Cast(sim, next)
 		bfHit.SpellMetrics[next.UnitIndex].Casts--
