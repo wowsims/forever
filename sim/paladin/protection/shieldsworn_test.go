@@ -2,7 +2,9 @@ package protection
 
 import (
 	"math"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
@@ -279,6 +281,60 @@ func TestShieldswornStrikeCritsAndBlockDamageDoesNot(t *testing.T) {
 	}
 	if blocks := blockDamage.SpellMetrics[target.UnitIndex]; blocks.Hits == 0 || blocks.Crits != 0 {
 		t.Errorf("Holy Shield's damage on a block landed %d hits and %d crits, want hits and no crits", blocks.Hits, blocks.Crits)
+	}
+}
+
+// Windfury Totem rolls on a shield-bearing Holy Strike without Shieldsworn and never with it (EV-0008).
+func TestWindfuryTotemSkipsShieldswornHolyStrikes(t *testing.T) {
+	gear := core.GetGearSet("../../../ui/specs/paladin/protection/gear_sets", "default").GearSet
+	withoutShieldsworn := strings.TrimSuffix(DefaultProtectionTalents, "1-502") + "-502"
+
+	rolls := func(talents string, shieldsworn bool) (landed, totemHits int32) {
+		t.Helper()
+		player := core.WithSpec(&proto.Player{
+			Class:         proto.Class_ClassPaladin,
+			Race:          proto.Race_RaceHuman,
+			Equipment:     gear,
+			TalentsString: talents,
+			Rotation:      &proto.APLRotation{Type: proto.APLRotation_TypeAPL},
+		}, DefaultOptions)
+		sim := core.NewSim(&proto.RaidSimRequest{
+			Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{WindfuryTotem: true}, &proto.Debuffs{}),
+			Encounter:  core.MakeSingleTargetEncounter(0),
+			SimOptions: &proto.SimOptions{RandomSeed: 1},
+		}, simsignals.CreateSignals())
+		sim.Reset()
+		pally := sim.Raid.Parties[0].Players[0].(paladin.PaladinAgent).GetPaladin()
+		target := sim.Encounter.ActiveTargetUnits[0]
+
+		holyStrike := pally.GetSpell(core.ActionID{SpellID: paladin.HolyStrikeRankMap.Highest().ID})
+		totemStrike := pally.GetSpell(core.ActionID{SpellID: spelldata.MustFind(10610).ID})
+		if holyStrike == nil || totemStrike == nil || !pally.PseudoStats.CanBlock || pally.Talents.Shieldsworn != shieldsworn {
+			t.Fatalf("Holy Strike %v, Windfury Totem hit %v, shield equipped %t, Shieldsworn %t; want all registered, a shield and Shieldsworn %t",
+				holyStrike, totemStrike, pally.PseudoStats.CanBlock, pally.Talents.Shieldsworn, shieldsworn)
+		}
+		pally.AutoAttacks.CancelAutoSwing(sim)
+		target.AutoAttacks.CancelAutoSwing(sim)
+		pally.AddStatDynamic(sim, stats.PhysicalHitPercent, 100)
+		target.PseudoStats.BaseDodgeChance, target.PseudoStats.BaseParryChance, target.PseudoStats.BaseBlockChance = 0, 0, 0
+
+		// Each strike steps past the totem's 100 ms ICD, so every one of them rolls.
+		for range 300 {
+			holyStrike.SkipCastAndApplyEffects(sim, target)
+			for at := sim.CurrentTime + 150*time.Millisecond; sim.CurrentTime <= at; {
+				sim.AddPendingAction(&core.PendingAction{NextActionAt: at + 1, OnAction: func(*core.Simulation) {}})
+				sim.Step()
+			}
+		}
+		metrics := holyStrike.SpellMetrics[target.UnitIndex]
+		return metrics.Hits + metrics.Crits, totemStrike.SpellMetrics[target.UnitIndex].Casts
+	}
+
+	if landed, got := rolls(DefaultProtectionTalents, true); landed == 0 || got != 0 {
+		t.Errorf("%d landed Shieldsworn Holy Strikes brought %d Windfury Totem hits, want some landed and none", landed, got)
+	}
+	if landed, got := rolls(withoutShieldsworn, false); landed == 0 || got == 0 {
+		t.Errorf("%d landed Holy Strikes without Shieldsworn brought %d Windfury Totem hits, want some of each, so the check above proves nothing", landed, got)
 	}
 }
 
