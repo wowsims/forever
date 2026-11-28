@@ -101,7 +101,10 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
   `ui/sim/proto/target.ts`). A source's factor goes through
   `character.RegisterVersus` or `shared.RegisterVersus` with its `VersusEffectKind` (`Damage`, `Restore`,
   `ProcChance`, `CritChance`, `Duration`), or `RegisterVersusProc` for a proc against the targets alone (`ProcOnly`),
-  which list it on the stats sheet. Each
+  which list it on the stats sheet. A buff's stats against mob types, attached with `AttachMobTypeBonusStats` or
+  parsed onto an aura that expires, are listed through `Aura.RegisterVersusStats` as `VersusEffectKindStats`
+  ("+35 Spell Damage while active"); a permanent aura's, or one the build phase turns on, show in the sheet's own
+  versus stats instead. Each
   helper takes the `ActionID` the bonus is credited to (the item for an item's stats and spells, the spell for an
   enchant with no item, a set bonus, a talent or a racial); the stats sheet's Versus bonuses group shows one row per
   credited source. An item's factor is listed only while the item is worn, and in its gear chip's tooltip; an

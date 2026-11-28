@@ -91,6 +91,18 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 	areaStats: [{ areaType: AreaType.AreaTypeForestGrassland, stats: { [Stat.StatAttackPower]: 28, [Stat.StatHitRating]: 10 } }],
 	versusEffects: [
 		{
+			itemId: 22268,
+			source: itemSource(22268),
+			itemName: 'Draconic Infused Emblem',
+			mobTypes: [MobType.MobTypeDragonkin],
+			creatureFamilies: [],
+			multiplier: 0,
+			kind: VersusEffectKind.VersusEffectKindStats,
+			areaTypes: [],
+			amount: 0,
+			stats: { [Stat.StatSpellDamage]: 35 },
+		},
+		{
 			itemId: 280032,
 			source: itemSource(280032),
 			itemName: "Bolt's Charged Eyeball",
@@ -100,6 +112,7 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 			kind: VersusEffectKind.VersusEffectKindDamage,
 			areaTypes: [],
 			amount: 0,
+			stats: {},
 		},
 		{
 			itemId: 274609,
@@ -111,6 +124,7 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 			kind: VersusEffectKind.VersusEffectKindDamage,
 			areaTypes: [],
 			amount: 0,
+			stats: {},
 		},
 		{
 			itemId: 17943,
@@ -122,6 +136,7 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 			kind: VersusEffectKind.VersusEffectKindRestore,
 			areaTypes: [],
 			amount: 0,
+			stats: {},
 		},
 		{
 			itemId: 11815,
@@ -133,6 +148,7 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 			kind: VersusEffectKind.VersusEffectKindProcChance,
 			areaTypes: [],
 			amount: 0,
+			stats: {},
 		},
 		{
 			itemId: 13965,
@@ -144,6 +160,7 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 			kind: VersusEffectKind.VersusEffectKindCritChance,
 			areaTypes: [],
 			amount: 0,
+			stats: {},
 		},
 		{
 			itemId: 10760,
@@ -155,6 +172,7 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 			kind: VersusEffectKind.VersusEffectKindProcOnly,
 			areaTypes: [],
 			amount: 0,
+			stats: {},
 		},
 		{
 			itemId: 9477,
@@ -166,6 +184,7 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 			kind: VersusEffectKind.VersusEffectKindDamage,
 			areaTypes: [],
 			amount: 0,
+			stats: {},
 		},
 		{
 			itemId: 9477,
@@ -177,6 +196,7 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 			kind: VersusEffectKind.VersusEffectKindDuration,
 			areaTypes: [],
 			amount: 0,
+			stats: {},
 		},
 		{
 			itemId: 0,
@@ -188,6 +208,7 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 			kind: VersusEffectKind.VersusEffectKindDamage,
 			areaTypes: [],
 			amount: 0,
+			stats: {},
 		},
 		{
 			itemId: 270226,
@@ -199,6 +220,7 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 			kind: VersusEffectKind.VersusEffectKindEffect,
 			areaTypes: [AreaType.AreaTypeForestGrassland],
 			amount: 0,
+			stats: {},
 		},
 		{
 			itemId: 270226,
@@ -210,6 +232,7 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 			kind: VersusEffectKind.VersusEffectKindDuration,
 			areaTypes: [AreaType.AreaTypeForestGrassland],
 			amount: 0,
+			stats: {},
 		},
 		{
 			itemId: 274760,
@@ -221,6 +244,7 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 			kind: VersusEffectKind.VersusEffectKindHitsNeeded,
 			areaTypes: [AreaType.AreaTypeSnowy],
 			amount: 0,
+			stats: {},
 		},
 		{
 			itemId: 19287,
@@ -232,6 +256,7 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 			kind: VersusEffectKind.VersusEffectKindProcChance,
 			areaTypes: [AreaType.AreaTypeStrongholdsCities],
 			amount: 0,
+			stats: {},
 		},
 		{
 			itemId: 0,
@@ -243,6 +268,7 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 			kind: VersusEffectKind.VersusEffectKindFlatHeal,
 			areaTypes: [AreaType.AreaTypeStrongholdsCities],
 			amount: 44,
+			stats: {},
 		},
 	],
 };
