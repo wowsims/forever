@@ -202,8 +202,8 @@ describe('a slice deleted under a mounted subscriber', () => {
 			ungated: renders.ungated - baseline.ungated,
 			useStore: renders.useStore - baseline.useStore,
 		}).toEqual({ gated: 1, ungated: 1, useStore: 1 });
-		// The gap is observable in the render body, so a facade getter that would throw on a missing
-		// slice needs the same care under every binding.
+		// Each binding reads the missing slice once in its render body, so a facade getter that would
+		// throw on a missing slice needs its `?.` under every binding.
 		expect(readMisses).toEqual({ gated: 1, ungated: 1, useStore: 1 });
 		// The one place the bindings differ. subscribeWithSelector evaluates a source's selector
 		// exactly once per setState; zustand's useStore rebuilds getSnapshot every render, so React

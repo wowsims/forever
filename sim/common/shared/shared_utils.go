@@ -213,8 +213,8 @@ func factory_StatBonusEffect(config ProcStatBonusEffect, extraSpell func(agent c
 
 			attachStackTrigger(character, config, effect, procAura, windowAura)
 
-			// This gates nothing: GetMatchingItemProcAuras drops an aura whose Icd is nil, and with it
-			// every ICD-aware APL value.
+			// Nothing in the stacking path reads this Icd. It keeps the aura in GetMatchingItemProcAuras, which
+			// drops an aura whose Icd is nil, and with it every ICD-aware APL value.
 			if proc.IcdMs != 0 {
 				procAura.Icd = triggerAura.Icd
 			}
@@ -643,8 +643,8 @@ func procBuffDuration(cfg SpellDataProc, trigger *spelldata.Spell, buff *spellda
 
 // What uses a charge: the hits the buff's own spell states. A buff whose spell states no listener or no
 // rate keeps its charges and runs out its duration. Where the buff is the trigger, the spell's flags are
-// the ones that granted it, so a spender built from them would take a charge on the hit that handed
-// them over.
+// the ones that granted it, so a spender built from them would take a charge on the very hit that grants
+// the charges, and the count would never run down.
 func attachChargeSpender(character *core.Character, cfg SpellDataProc, trigger *spelldata.Spell, buff *spelldata.Spell, procAura *core.StatBuffAura) {
 	if buff.ID == trigger.ID || buff.ProcCharges <= 0 || buff.MaxStack > 0 || !statesATrigger(buff) {
 		return

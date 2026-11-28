@@ -163,7 +163,10 @@ func (warrior *Warrior) registerFlurry() {
 	flurryAura := warrior.RegisterAura(spelldata.AuraConfig(flurryBuff)).
 		AttachMultiplyMeleeSpeed(spellData.Flurry.MultiplierAt(warrior.Talents.Flurry))
 
-	// Charge use in EV-0054, EV-0138, EV-0140.
+	// Charge use in EV-0054, EV-0138, EV-0140. The talent's proc flags reach ranged and spell hits too; the
+	// tooltip says a melee critical strike, so the mask stays ProcMaskMelee. firstHit runs before the crit
+	// branch: a Heroic Strike or Cleave uses its one charge on its first hit, so a cast whose first hit crits
+	// ends with every charge.
 	firstHit, resetFirstHit := core.OncePerCast()
 	warrior.RegisterResetEffect(func(_ *core.Simulation) {
 		resetFirstHit()

@@ -587,6 +587,7 @@ func init() {
 	// Chance on hit: Deals 49 Shadow damage every 1.0 sec for 5s. All damage done is then transferred to
 	// the caster.
 	//
+	// Each tick heals the wearer for the amount the drain states, whatever the tick dealt.
 	// Tick heals in EV-0179.
 	// TODO: the heal crits several times as often as the tick in the logs (EV-0179), and the sim rolls both
 	// on the wearer's spell crit. Measure which chance each rolls.
@@ -642,7 +643,7 @@ func init() {
 	// Chance on hit: Delivers a fatal wound for 448 Physical damage. Deals 50% increased damage to
 	// targets below 25% health.
 	//
-	// Health threshold in EV-0136.
+	// The logs hold no target health, so the health threshold is the game files' alone (EV-0136).
 	fatalWound := func(_ *core.Character, config *core.SpellConfig) {
 		row := spelldata.MustFind(config.ActionID.SpellID)
 		bonus := 1 + row.EffectN(2).Average()/100

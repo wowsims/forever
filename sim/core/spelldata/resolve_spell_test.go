@@ -624,8 +624,8 @@ func TestSpellConfigAreaAroundACasterOrPointReachesItsRadiusOrAnywhere(t *testin
 	}
 }
 
-// The spells' own areas: a cast centred on the caster or a cone from it reaches its radius. A proc of
-// one has no range.
+// The spells' own areas: a cast centred on the caster reaches its radius even where the spell states a
+// range, and a cone from it reaches its radius where the spell states none. A proc of one has no range.
 func TestSpellConfigReachOfTheGameFilesAreas(t *testing.T) {
 	withGeneratedStore(t)
 

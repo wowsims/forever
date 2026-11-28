@@ -300,8 +300,9 @@ func (shaman *Shaman) applyMaelstromWeapon() {
 	maelstromAura := shaman.RegisterAura(config)
 	shaman.maelstromWeaponAura, shaman.maelstromReadyAura = maelstromAura, readyAura
 
-	// The row's chance column is the "no roll" 100; the tooltip prices the chance per hit on the main
-	// hand's speed, so the rate per minute is effect 2. Totem hit procs in EV-0009.
+	// The talent's chance column is the "no roll" 100; the tooltip prices the chance per hit on the main
+	// hand's speed, so the rate per minute is effect 2. Totem hit procs in EV-0009. A Windfury Weapon hit,
+	// whose spell differs only in its class flags, does proc it.
 	trigger := spelldata.ProcTrigger(&shaman.Character, rank,
 		func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 			maelstromAura.Activate(sim)

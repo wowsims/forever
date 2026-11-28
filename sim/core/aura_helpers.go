@@ -689,7 +689,8 @@ func (character *Character) NewTemporaryStatMultiplierAura(config Aura, multipli
 	return &StatBuffAura{Aura: character.GetOrRegisterAura(config), BuffedStatTypes: buffed}
 }
 
-// Creates a new ProcTriggerAura that is dependent on a parent Aura being active
+// Creates a new ProcTriggerAura that is dependent on a parent Aura being active. Only for a proc aura
+// on another unit than the parent's, or one of several on the same unit; AttachProcTrigger otherwise.
 func (parentAura *Aura) MakeDependentProcTriggerAura(unit *Unit, config ProcTrigger) *Aura {
 	oldExtraCondition := config.ExtraCondition
 	config.ExtraCondition = func(sim *Simulation, spell *Spell, result *SpellResult) bool {

@@ -48,8 +48,8 @@ const defaultPlayerSlice = (): PlayerSlice => ({
 });
 
 /**
- * A host that answers the reads every stateful container makes on mount: `useSimReady`, the store
- * hooks and `useSpecPresets`. The `player` and `sim` parts are spread over those defaults, so they
+ * A host that answers with defaults the reads every stateful container makes on mount: `useSimReady`, the
+ * store hooks and `useSpecPresets`. The `player` and `sim` parts are spread over those defaults, so they
  * must be plain objects; any other part replaces its default whole.
  */
 export const makeStubHost = ({ player, sim, playerSlice, ...parts }: StubHostParts = {}): IndividualSimHost<any> => {

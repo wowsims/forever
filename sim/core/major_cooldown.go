@@ -373,7 +373,9 @@ func (mcdm *majorCooldownManager) getFirstReadyMCD(sim *Simulation) *MajorCooldo
 		// before the next spell, rather than immediately after the previous spell. This is
 		// true even for MCDs which do not require the GCD. The one exception to this rule
 		// is explosives, which should instead be cast right *after* incurring a GCD, since
-		// they are off-GCD but have small cast times.
+		// they are off-GCD but have small cast times. One whose cast fits in the shortest GCD
+		// also waits while less of the GCD is left than its cast, so it never delays the next
+		// spell; a longer one goes whenever the GCD runs.
 		switch {
 		case mcd.Spell.Flags.Matches(SpellFlagReactive):
 		case mcd.Type.Matches(CooldownTypeExplosive):

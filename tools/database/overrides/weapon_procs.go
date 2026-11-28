@@ -175,7 +175,7 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Sword of Dismemberment: no proc row",
 		Source:  "EV-0024",
 	},
-	// PPM measurement in EV-0003, EV-0022, EV-0119.
+	// PPM measurement in EV-0119.
 	{
 		ItemID:  6220,
 		SpellID: 1292152,
@@ -197,6 +197,7 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Bite of Serra'kis: column reads 101",
 		Source:  "EV-0119",
 	},
+	// The owner rules 1 from the pooled fit (EV-0119).
 	{
 		ItemID:  7717,
 		SpellID: 9632,
@@ -204,6 +205,7 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Ravager: no proc row",
 		Source:  "EV-0119",
 	},
+	// PPM measurement in EV-0003, EV-0119.
 	{
 		ItemID:  9418,
 		SpellID: 12731,
@@ -239,6 +241,7 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "White Obsidian Wand: equip trigger, column reads 100; wand shots roll it",
 		Source:  "EV-0119",
 	},
+	// The owner rules 1.5 from the pooled fit (EV-0022).
 	{
 		ItemID:  279480,
 		SpellID: 1306816,

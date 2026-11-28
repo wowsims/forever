@@ -1037,8 +1037,8 @@ func TestBladeOfEternalDarknessRestoresManaWithEachProc(t *testing.T) {
 	}
 }
 
-// Moonshadow Stave 22458 rolls 1300435 on each landed harmful spell at the spell's procs per minute on the
-// cast time of the spell's cast. Each proc casts Shadow 1300437 or Arcane 1300438, one in two each.
+// Moonshadow Stave 22458 rolls 1300435 on each landed harmful spell at 1300435's procs per minute on the
+// cast time of that spell's cast. Each proc casts Shadow 1300437 or Arcane 1300438, one in two each.
 func TestMoonshadowStaveRollsLandedHarmfulSpellsOnTheirCastTime(t *testing.T) {
 	const hurricaneTick, flamestrikeTick = 1278759, 1279990
 	if !spelldata.MustFind(hurricaneTick).IsAProc() || spelldata.MustFind(flamestrikeTick).IsAProc() {

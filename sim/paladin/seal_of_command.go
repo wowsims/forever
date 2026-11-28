@@ -35,8 +35,9 @@ func (paladin *Paladin) registerSealOfCommand(_ int32, rank *spelldata.Spell) {
 	judgementConfig.ClassFlags = judgeDamageRank.ClassFlags
 	judgementConfig.BonusCoefficient = judgeDamage.Coeff()
 	judgementConfig.DirectVariance = judgeDamage.DirectVariance()
-	// The dummy lands on the enemy before the damage it names. Proc rolls in EV-0155, EV-0156. The
-	// spell's flags leave the suppress bits off a dummy, so they are set here.
+	// The dummy lands on the enemy before the damage it names. Proc rolls in EV-0155, EV-0156. The dummy
+	// carries Suppress Weapon Procs, which spelldata.SpellConfig sets only on a spell that acts itself, so
+	// it is set here.
 	dummyConfig := spelldata.SpellConfig(&paladin.Unit, judgeRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial),
 		spelldata.Proc(), spelldata.Tag(1), spelldata.Flags(core.SpellFlagNoMetrics|core.SpellFlagNoLogs), spelldata.Triggered())
 	if judgeRank.SuppressesWeaponProcs() {

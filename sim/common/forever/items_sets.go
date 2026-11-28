@@ -310,7 +310,8 @@ func wildheartEnergize(name string) core.ApplySetBonus {
 	}
 }
 
-// The energy listener.
+// The energy listener. A tick fills a rogue's bar and a druid's in Cat Form and in a bear form, whose gain
+// comes back with Cat Form; in caster form a tick is left out.
 // Swings and ticks in EV-0144.
 // TODO: The manager reads the main hand's speed when it is built, so a druid that shifts between Cat Form
 // and a bear form keeps the paw of the form it started in.
@@ -770,7 +771,7 @@ var ItemSetDefiasLeather = core.NewItemSet(core.ItemSet{
 func deviousStrike(agent core.Agent, setBonusAura *core.Aura) {
 	character := agent.GetCharacter()
 	config := procSpellConfigAs(character, deviousStrikeBleed, spelldata.Melee(core.ProcMaskEmpty))
-	// Armor on ticks in EV-0194.
+	// The bleed's ticks ignore armor, though its spell's attributes name a tenth of it (EV-0194).
 	config.Flags &^= core.SpellFlagTenthResistance | core.SpellFlagApplyArmorReduction
 	config.Dot = spelldata.DotConfig(deviousStrikeBleed, deviousStrikeBleed.PeriodicDamageEffect())
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {

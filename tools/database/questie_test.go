@@ -374,8 +374,8 @@ func TestAppendQuestieSources(t *testing.T) {
 	}
 }
 
-// Item 1 is the Sunken Temple case: a warrior quest's bind-on-pickup reward. Item 4 also comes from a
-// quest any class may take, and item 9's two quests together allow every class.
+// Item 1 is the Sunken Temple case: a warrior quest's bind-on-pickup reward. Item 4 comes from that warrior
+// quest and from one any class may take, and item 9's two quests together allow every class.
 func TestApplyQuestClasses(t *testing.T) {
 	quest := func(id int32) *proto.UIItemSource {
 		return &proto.UIItemSource{Source: &proto.UIItemSource_Quest{Quest: &proto.QuestSource{Id: id}}}

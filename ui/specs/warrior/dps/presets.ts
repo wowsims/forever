@@ -102,7 +102,7 @@ export const PreBiSFuryEpWeights = PresetUtils.makePresetEpWeights(
 );
 
 // The Fury 2H set with Blackhand's Breadth in place of Hand of Justice and the Strength necklace enchant in place of
-// Agility. Destiny's Strength proc rate comes from logs (EV-0132).
+// Agility. Destiny has no known source, and its Strength proc rate comes from logs (EV-0132).
 export const PreBiSArmsGear = PresetUtils.makePresetGear('Pre-BiS', PreBiSArmsGearJson, ARMS_PRESET_OPTIONS);
 
 // The Battle Stance build: Rend keeps Bloodthrill's Overpower procs coming, and Spearing Strike fills the
@@ -146,8 +146,8 @@ const FURY_2H_PRESET_OPTIONS = {
 	},
 };
 
-// The Pre-BiS Fury sources with Destiny in place of the dual-wield pair. Destiny's Strength proc rate comes from logs
-// (EV-0132).
+// The Pre-BiS Fury sources with Destiny in place of the dual-wield pair. Destiny has no known source, and its Strength
+// proc rate comes from logs (EV-0132).
 export const PreBiSFury2HGear = PresetUtils.makePresetGear('Pre-BiS', PreBiSFury2HGearJson, FURY_2H_PRESET_OPTIONS);
 
 // The Fury build for a two-hander: Two-Handed Weapon Specialization, Blood Craze, a Gore Drinker point and a fifth

@@ -97,7 +97,8 @@ func TestVolcanicArmorProcsItsFirebolt(t *testing.T) {
 }
 
 // Battlegear of Valor's 5-piece 450587 and the Battlegear of Heroism reissue's 4-piece roll the spell's procs
-// per minute on landed white swings and Windfury Totem hits, never on a main-hand special, and heal for 450589.
+// per minute on landed white swings and Windfury Totem hits, never on a main-hand special, and each proc
+// heals the wearer for 450589's heal.
 func TestWarriorsResolveHealsAndRestoresRageOnSwings(t *testing.T) {
 	row := spelldata.MustFind(450587)
 	resolve := spelldata.MustFind(450589)

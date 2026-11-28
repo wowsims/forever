@@ -22,7 +22,8 @@ export interface BulkBundleListProps {
 
 const t = (key: string, bundle: string) => i18n.t(`bulk_tab.builds.bundles.${key}`, { bundle });
 
-// A disabled row's reason, and a named row's parts after it, show below the row, clear of the row's own buttons.
+// A disabled row's reason, and a named row's parts after it, show below the row, clear of the row's own buttons, on
+// the label's hover, and on the box's focus when the row is disabled.
 export const BulkBundleList = ({ current, rows, onCheckedChange, onEdit, onDelete, testIds }: BulkBundleListProps) => {
 	const idPrefix = useId();
 	const [confirming, setConfirming] = useState<string | null>(null);

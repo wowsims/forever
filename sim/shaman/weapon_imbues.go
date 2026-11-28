@@ -141,8 +141,8 @@ func (shaman *Shaman) newWindfuryImbueSpell() *core.Spell {
 }
 
 // 439431 rolls off a main-hand melee hit's cast result, and the Windfury hits follow once that hit has
-// been dealt, in the same instant. The spell hears abilities, the Windfury hits among them, but they land inside
-// the 1.5 s the proc has just started, so they never roll.
+// been dealt, in the same instant. The spell hears abilities, the Windfury hits among them, but they land
+// inside the 1.5 s ICD the proc has just started, so they never roll.
 func (shaman *Shaman) RegisterWindfuryImbue() {
 	strike := shaman.newWindfuryImbueSpell()
 	count := int(windfuryWeaponAttack.ExtraAttacksEffect().BaseValue())
