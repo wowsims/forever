@@ -11,6 +11,7 @@ import {
 	ComputeStatsResult,
 	PrecisionCheckRequest,
 	PrecisionCheckResult,
+	PresimResolveResult,
 	ProgressMetrics,
 	RaidSimRequest,
 	RaidSimRequestSplitRequest,
@@ -171,9 +172,16 @@ export class WorkerPool {
 		return StatWeightsTopUpPlan.fromBinary(result);
 	}
 
-	async precisionCheck(request: PrecisionCheckRequest): Promise<PrecisionCheckResult> {
-		const result = await this.makeApiCall(SimRequest.precisionCheck, PrecisionCheckRequest.toBinary(request));
-		return PrecisionCheckResult.fromBinary(result);
+	/** Runs on the worker at workerIndex when given and the pool still has it, else on the least busy worker. */
+	async precisionCheck(request: PrecisionCheckRequest, workerIndex?: number): Promise<PrecisionCheckResult> {
+		const worker = (workerIndex !== undefined && this.concurrencyPool.getWorkers()[workerIndex]) || this.getLeastBusyWorker();
+		const id = generateRequestId(SimRequest.precisionCheck);
+		return PrecisionCheckResult.fromBinary(await worker.doApiCall(SimRequest.precisionCheck, PrecisionCheckRequest.toBinary(request), id));
+	}
+
+	async resolvePresims(request: RaidSimRequest): Promise<PresimResolveResult> {
+		const result = await this.makeApiCall(SimRequest.resolvePresims, RaidSimRequest.toBinary(request));
+		return PresimResolveResult.fromBinary(result);
 	}
 
 	/** Runs on the worker at workerIndex when given and the pool still has it, else on the least busy worker. */

@@ -171,6 +171,9 @@ var handlers = map[string]apiHandler{
 	"/precisionCheck": {msg: func() googleProto.Message { return &proto.PrecisionCheckRequest{} }, handle: func(msg googleProto.Message) googleProto.Message {
 		return precision.CheckProto(msg.(*proto.PrecisionCheckRequest))
 	}},
+	"/resolvePresims": {msg: func() googleProto.Message { return &proto.RaidSimRequest{} }, handle: func(msg googleProto.Message) googleProto.Message {
+		return core.ResolvePresimsProto(msg.(*proto.RaidSimRequest))
+	}},
 	"/computeStats": {msg: func() googleProto.Message { return &proto.ComputeStatsRequest{} }, handle: func(msg googleProto.Message) googleProto.Message {
 		return core.ComputeStats(msg.(*proto.ComputeStatsRequest))
 	}},

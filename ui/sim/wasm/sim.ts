@@ -157,7 +157,7 @@ const runSims = (
 	});
 };
 
-const makeAndSendRaidSimError = (err: string | ErrorOutcome, onProgress: WorkerProgressCallback): RaidSimResult => {
+export const makeAndSendRaidSimError = (err: string | ErrorOutcome, onProgress: WorkerProgressCallback): RaidSimResult => {
 	const errRes = RaidSimResult.create();
 	if (typeof err === 'string') {
 		console.error(err);

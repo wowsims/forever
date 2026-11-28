@@ -45,6 +45,7 @@ func main() {
 	js.Global().Set("statWeightCompute", js.FuncOf(statWeightCompute))
 	js.Global().Set("statWeightTopUpPlan", js.FuncOf(statWeightTopUpPlan))
 	js.Global().Set("precisionCheck", js.FuncOf(precisionCheck))
+	js.Global().Set("resolvePresims", js.FuncOf(resolvePresims))
 	js.Global().Set("abortById", js.FuncOf(abortById))
 	js.Global().Set("simlNames", js.FuncOf(setSimlNames))
 	js.Global().Set("simlParse", js.FuncOf(func(_ js.Value, args []js.Value) any {
@@ -394,6 +395,26 @@ func precisionCheck(this js.Value, args []js.Value) any {
 	}
 
 	res := precision.CheckProto(req)
+
+	outbytes, err := googleProto.Marshal(res)
+	if err != nil {
+		log.Printf("[ERROR] Failed to marshal result: %s", err.Error())
+		return nil
+	}
+	outArray := js.Global().Get("Uint8Array").New(len(outbytes))
+	js.CopyBytesToJS(outArray, outbytes)
+
+	return outArray
+}
+
+func resolvePresims(this js.Value, args []js.Value) any {
+	req := &proto.RaidSimRequest{}
+	if err := googleProto.Unmarshal(getArgsBinary(args[0]), req); err != nil {
+		log.Printf("Failed to parse request: %s", err)
+		return nil
+	}
+
+	res := core.ResolvePresimsProto(req)
 
 	outbytes, err := googleProto.Marshal(res)
 	if err != nil {

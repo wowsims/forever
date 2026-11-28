@@ -178,6 +178,12 @@ message PrecisionCheckResult {
 	int32 projected_iterations = 3; // The progress bar's total.
 }
 
+// The request with its presims run and their outcomes written into the player configs, or the presim's error.
+message PresimResolveResult {
+	RaidSimRequest request = 1;
+	RaidSimResult error = 2;
+}
+
 // The aggregated results from all uses of a particular action.
 message ActionMetrics {
 	ActionID id = 1;

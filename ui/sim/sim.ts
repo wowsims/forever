@@ -92,7 +92,7 @@ import { normalizedTalentsString } from './talents/factory';
 import { getEnumValues } from './utils/collections';
 import { environmentOf } from './utils/env';
 import { hashString, noop } from './utils/misc';
-import { runConcurrentBulkSim, runConcurrentSim, runConcurrentStatWeights } from './wasm';
+import { runChunkedSim, runConcurrentBulkSim, runConcurrentSim, runConcurrentStatWeights } from './wasm';
 import { generateRequestId, WorkerPool, WorkerProgressCallback } from './workers/worker_pool';
 
 export const WASM_CONCURRENCY_STORAGE_KEY = `${LOCAL_STORAGE_PREFIX}_wasmconcurrency`;
@@ -351,11 +351,15 @@ export class Sim {
 	// An aborted run comes back with its error set; any other error throws.
 	private async simulate(request: RaidSimRequest, onProgress: WorkerProgressCallback, signals: SimSignals): Promise<RaidSimResult> {
 		// Only use worker based concurrency when running wasm (local sim has native threading),
-		// and never for a lone iteration, which has nothing to split.
-		const result =
-			request.simOptions!.iterations > 1 && (await this.shouldUseWasmConcurrency())
-				? await runConcurrentSim(request, this.workerPool, onProgress, signals)
-				: await this.workerPool.raidSimAsync(request, onProgress, signals);
+		// and never for a lone iteration, which has nothing to split. A Target ± run's iterations are its cap, and without
+		// worker concurrency the sim runs its chunks itself.
+		const precise = (request.simOptions!.precision?.targetErrorPct ?? 0) > 0;
+		const concurrent = (precise || request.simOptions!.iterations > 1) && (await this.shouldUseWasmConcurrency());
+		const result = !concurrent
+			? await this.workerPool.raidSimAsync(request, onProgress, signals)
+			: precise
+				? await runChunkedSim(request, this.workerPool, onProgress, signals)
+				: await runConcurrentSim(request, this.workerPool, onProgress, signals);
 		if (result.error && result.error.type == ErrorOutcomeType.ErrorOutcomeError) throw new SimError(result.error.message);
 		return result;
 	}

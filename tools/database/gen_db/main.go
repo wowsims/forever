@@ -63,6 +63,9 @@ func main() {
 		if err := database.GenerateStatWeightConstantsTSFile(); err != nil {
 			log.Fatalf("failed to generate stat weight constants TS file: %v", err)
 		}
+		if err := database.GeneratePrecisionConstantsTSFile(); err != nil {
+			log.Fatalf("failed to generate precision constants TS file: %v", err)
+		}
 		return
 	} else if *genAsset == "atlasloot" {
 		helper, err := database.NewDBHelper()

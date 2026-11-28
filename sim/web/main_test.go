@@ -206,3 +206,43 @@ func TestPrecisionCheckRoute(t *testing.T) {
 		t.Errorf("/precisionCheck gave %v, want Stop false and 38500 projected", result)
 	}
 }
+
+// A request with nothing to presim comes back unchanged, and one whose sim panics comes back with the panic as its error.
+func TestResolvePresimsRoute(t *testing.T) {
+	post := func(req *proto.RaidSimRequest) *proto.PresimResolveResult {
+		t.Helper()
+		msgBytes, err := googleProto.Marshal(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r, err := http.Post("http://localhost:3339/resolvePresims", "application/x-protobuf", bytes.NewReader(msgBytes))
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		result := &proto.PresimResolveResult{}
+		if err := googleProto.Unmarshal(body, result); err != nil {
+			t.Fatalf("/resolvePresims answered %d %q: %v", r.StatusCode, body, err)
+		}
+		return result
+	}
+
+	req := &proto.RaidSimRequest{
+		Raid: core.SinglePlayerRaidProto(
+			&proto.Player{Race: proto.Race_RaceTroll, Class: proto.Class_ClassShaman, Equipment: &proto.EquipmentSpec{}, Spec: basicSpec},
+			&proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		Encounter:  &proto.Encounter{Duration: 120, Targets: []*proto.Target{{}}},
+		SimOptions: &proto.SimOptions{Iterations: 100, RandomSeed: 1},
+	}
+	if result := post(req); result.Error != nil || !googleProto.Equal(result.Request, req) {
+		t.Errorf("/resolvePresims gave %v, want the request back", result)
+	}
+
+	req.Raid.Parties[0].Players[0].Equipment = p1Equip
+	if result := post(req); !strings.HasPrefix(result.Error.GetError().GetMessage(), "No item with id: 40516") || result.Request != nil {
+		t.Errorf("/resolvePresims of a request with an unknown item gave %v, want the sim's error", result)
+	}
+}

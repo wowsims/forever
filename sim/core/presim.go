@@ -1,6 +1,8 @@
 package core
 
 import (
+	"fmt"
+	"runtime/debug"
 	"time"
 
 	"github.com/wowsims/forever/sim/core/proto"
@@ -43,6 +45,22 @@ type PresimOptions struct {
 // original config and presims again in every sim of the clone.
 func ResolvePresims(request *proto.RaidSimRequest, signals simsignals.Signals) (*proto.RaidSimRequest, *proto.RaidSimResult) {
 	return resolvePresims(request, signals, nil)
+}
+
+// ResolvePresims for a worker call or a server route: a panic comes back as the result's error, as a sim's does.
+func ResolvePresimsProto(request *proto.RaidSimRequest) (result *proto.PresimResolveResult) {
+	defer func() {
+		if err := recover(); err != nil {
+			result = &proto.PresimResolveResult{Error: &proto.RaidSimResult{Error: &proto.ErrorOutcome{
+				Message: fmt.Sprint(err) + "\nStack Trace:\n" + string(debug.Stack()),
+			}}}
+		}
+	}()
+	resolved, failed := ResolvePresims(request, simsignals.CreateSignals())
+	if failed != nil {
+		return &proto.PresimResolveResult{Error: failed}
+	}
+	return &proto.PresimResolveResult{Request: resolved}
 }
 
 func resolvePresims(request *proto.RaidSimRequest, signals simsignals.Signals, onStart func()) (*proto.RaidSimRequest, *proto.RaidSimResult) {
