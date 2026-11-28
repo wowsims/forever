@@ -317,10 +317,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-Bolt'sChargedEyeball-280032"
  value: {
-  dps: 957.49592
-  tps: 779.59365
-  dtps: 3.77413
-  hps: 25.79148
+  dps: 956.52503
+  tps: 778.728
+  dtps: 3.82377
+  hps: 25.79504
  }
 }
 dps_results: {
@@ -741,7 +741,7 @@ dps_results: {
  key: "TestRetribution-AllItems-EnchantWeapon-Insight-8216"
  value: {
   dps: 940.19814
-  tps: 765.7662
+  tps: 765.76299
   dtps: 4.19422
   hps: 26.19204
  }
@@ -762,6 +762,15 @@ dps_results: {
   tps: 766.28873
   dtps: 4.57785
   hps: 26.19204
+ }
+}
+dps_results: {
+ key: "TestRetribution-AllItems-EnchantWeapon-Lifestealing-1898"
+ value: {
+  dps: 946.48807
+  tps: 771.17172
+  dtps: 4.77251
+  hps: 26.22254
  }
 }
 dps_results: {
@@ -1055,10 +1064,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-GlovesofHolyMight-867"
  value: {
-  dps: 960.17722
-  tps: 781.77911
-  dtps: 3.99179
-  hps: 26.22627
+  dps: 955.39656
+  tps: 778.66434
+  dtps: 4.73728
+  hps: 26.19035
  }
 }
 dps_results: {
@@ -1755,15 +1764,6 @@ dps_results: {
  }
 }
 dps_results: {
- key: "TestRetribution-AllItems-RuneoftheDawn-19812"
- value: {
-  dps: 950.66231
-  tps: 774.15622
-  dtps: 3.95435
-  hps: 25.77979
- }
-}
-dps_results: {
  key: "TestRetribution-AllItems-SanctifiedOrb-20512"
  value: {
   dps: 956.7312
@@ -1791,15 +1791,6 @@ dps_results: {
  }
 }
 dps_results: {
- key: "TestRetribution-AllItems-SealoftheDawn-13209"
- value: {
-  dps: 950.66231
-  tps: 774.15622
-  dtps: 3.95435
-  hps: 25.77979
- }
-}
-dps_results: {
  key: "TestRetribution-AllItems-SecondWind-11819"
  value: {
   dps: 952.59861
@@ -1811,10 +1802,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-SeepingWillow-12969"
  value: {
-  dps: 920.42833
-  tps: 750.09146
-  dtps: 4.04194
-  hps: 26.19611
+  dps: 927.98336
+  tps: 756.58289
+  dtps: 4.48464
+  hps: 26.19103
  }
 }
 dps_results: {

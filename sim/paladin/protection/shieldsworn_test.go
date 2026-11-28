@@ -9,12 +9,14 @@ import (
 	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
+	_ "github.com/wowsims/forever/sim/encounters"
 	"github.com/wowsims/forever/sim/paladin"
+	googleproto "google.golang.org/protobuf/proto"
 )
 
-// A Holy Strike puts up Shieldsworn's 6 sec spell block, whether or not it lands. While it is up a Fire swing
-// rolls the paladin's block chance, and a blocked Fire swing is a block to Holy Shield, which spends
-// a charge, and to Shield Specialization, which restores mana.
+// A Holy Strike puts up Shieldsworn's spell block, whether or not it lands. While it is up a Fire swing
+// rolls the paladin's block chance, and a blocked Fire swing is a block to Holy Shield and to Shield
+// Specialization.
 func TestShieldswornBlocksNonPhysicalSwings(t *testing.T) {
 	encounter := core.MakeSingleTargetEncounter(0)
 	encounter.Targets[0].SpellSchool = proto.SpellSchool_SpellSchoolFire
@@ -109,8 +111,77 @@ func TestShieldswornBlocksNonPhysicalSwings(t *testing.T) {
 	}
 }
 
-// Shieldsworn's strike 456544 rolls Enchant Weapon - Revelation 8217 at the share of spell level 30 under a
-// level 60 wearer, a tenth of the chance, and Holy Shield's damage on a block rolls nothing (EV-0161).
+// Spell blocks in EV-0228.
+func TestShieldswornBlocksEnemySpells(t *testing.T) {
+	boss := googleproto.Clone(core.GetPresetTargetWithPath("Default/Boss").Config).(*proto.Target)
+	for _, input := range boss.TargetInputs {
+		if input.Label == "Has Magic spell" {
+			input.BoolValue = true
+		}
+	}
+	gear := core.GetGearSet("../../../ui/specs/paladin/protection/gear_sets", "default").GearSet
+	sim, pally, target := shieldswornPaladin(gear, &proto.Encounter{Duration: core.LongDuration, Targets: []*proto.Target{boss}})
+
+	var magic *core.Spell
+	for _, spell := range target.Spellbook {
+		if spell.DefenseType == core.DefenseTypeMagic {
+			magic = spell
+		}
+	}
+	spellBlock := pally.GetAuraByID(core.ActionID{SpellID: 1328551})
+	holyShield := pally.GetAuraByID(core.ActionID{SpellID: paladin.HolyShieldRankMap.Highest().ID})
+	if magic == nil || spellBlock == nil || holyShield == nil {
+		t.Fatal("the boss's magic spell, Shieldsworn's spell block or Holy Shield is not registered")
+	}
+	blockDamage := pally.GetSpell(holyShield.ActionID.WithTag(2))
+	metrics := func() core.SpellMetrics {
+		return magic.SpellMetrics[pally.UnitIndex]
+	}
+
+	for range 200 {
+		magic.SkipCastAndApplyEffects(sim, &pally.Unit)
+	}
+	if blocks := metrics().Blocks; blocks != 0 {
+		t.Fatalf("%d of 200 spells were blocked without Shieldsworn's spell block up", blocks)
+	}
+
+	spellBlock.Activate(sim)
+	pally.SpendMana(sim, pally.CurrentMana()/2, pally.NewManaMetrics(core.ActionID{OtherID: proto.OtherAction_OtherActionNone}))
+	manaBefore := pally.CurrentMana()
+	holyShield.Activate(sim)
+	holyShield.SetStacks(sim, holyShield.MaxStacks)
+	blocksBefore := metrics().Blocks
+	for range 200 {
+		magic.SkipCastAndApplyEffects(sim, &pally.Unit)
+		if metrics().Blocks > blocksBefore {
+			break
+		}
+	}
+	if metrics().Blocks == blocksBefore {
+		t.Fatal("none of 200 spells were blocked with the spell block and Holy Shield up")
+	}
+	if holyShield.GetStacks() != holyShield.MaxStacks-1 || blockDamage.SpellMetrics[target.UnitIndex].Casts != 1 {
+		t.Fatalf("a blocked spell left Holy Shield at %d of %d charges and cast its damage %d times, want one charge and one cast",
+			holyShield.GetStacks(), holyShield.MaxStacks, blockDamage.SpellMetrics[target.UnitIndex].Casts)
+	}
+	restore := pally.MaxMana() * spelldata.MustFind(1310925).EffectN(1).Percent()
+	if got := pally.CurrentMana() - manaBefore; math.Abs(got-restore) > 1e-6 {
+		t.Fatalf("a blocked spell restored %.2f mana, want Shield Specialization's %.2f", got, restore)
+	}
+
+	holyShield.Deactivate(sim)
+	blocksBefore = metrics().Blocks
+	const casts = 4000
+	for range casts {
+		magic.SkipCastAndApplyEffects(sim, &pally.Unit)
+	}
+	want := pally.GetTotalBlockChanceAsDefender(magic, target.AttackTables[pally.UnitIndex])
+	if got := float64(metrics().Blocks-blocksBefore) / casts; want <= 0 || math.Abs(got-want) > 0.03 {
+		t.Fatalf("%v of the spells were blocked with the spell block up, want the block chance %v", got, want)
+	}
+}
+
+// Proc rolls by level in EV-0161.
 func TestShieldswornStrikeRollsRevelationAtItsSpellLevel(t *testing.T) {
 	gear := core.GetGearSet("../../../ui/specs/paladin/protection/gear_sets", "default").GearSet
 	gear.Items[proto.ItemSlot_ItemSlotMainHand].Enchant = 8217
@@ -170,8 +241,7 @@ func TestShieldswornStrikeRollsRevelationAtItsSpellLevel(t *testing.T) {
 	}
 }
 
-// Shieldsworn's strike 456544 crits for 1.5 times, and Holy Shield's damage on a block never crits
-// (EV-0189).
+// Strike and block crits in EV-0189.
 func TestShieldswornStrikeCritsAndBlockDamageDoesNot(t *testing.T) {
 	gear := core.GetGearSet("../../../ui/specs/paladin/protection/gear_sets", "default").GearSet
 	sim, pally, target := shieldswornPaladin(gear, core.MakeSingleTargetEncounter(0))

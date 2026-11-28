@@ -21,7 +21,7 @@ func TestProcTriggerClassFlags(t *testing.T) {
 	}
 
 	for _, test := range tests {
-		if got := config.matchesSpell(test.spell); got != test.want {
+		if got := config.matchesSpell(test.spell, false); got != test.want {
 			t.Errorf("%s: matchesSpell = %v, want %v", test.name, got, test.want)
 		}
 	}
@@ -45,7 +45,7 @@ func TestProcTriggerWithBothMasksRequiresBoth(t *testing.T) {
 	}
 
 	for _, test := range tests {
-		if got := config.matchesSpell(test.spell); got != test.want {
+		if got := config.matchesSpell(test.spell, false); got != test.want {
 			t.Errorf("%s: matchesSpell = %v, want %v", test.name, got, test.want)
 		}
 	}
@@ -67,13 +67,42 @@ func TestProcTriggerClassSpellsOnly(t *testing.T) {
 	}
 
 	for _, test := range tests {
-		if got := config.matchesSpell(test.spell); got != test.want {
+		if got := config.matchesSpell(test.spell, false); got != test.want {
 			t.Errorf("%s: matchesSpell = %v, want %v", test.name, got, test.want)
 		}
 	}
 }
 
-// A proc cooldown mod scales the internal cooldown a proc starts on the triggers whose own class flags
+// Dot ticks in EV-0226.
+func TestProcTriggerHearsAProcsTicksButNotItsHits(t *testing.T) {
+	proc := &Spell{Flags: SpellFlagProc}
+	castTicks := &Spell{Flags: SpellFlagProc | SpellFlagTicksAreCasts}
+	notAProc := &Spell{Flags: SpellFlagTicksAreCasts}
+
+	tests := []struct {
+		name             string
+		canProcFromProcs bool
+		spell            *Spell
+		tick             bool
+		want             bool
+	}{
+		{"a proc's hit", false, proc, false, false},
+		{"a proc's dot's tick", false, proc, true, true},
+		{"a proc's tick that its aura casts", false, castTicks, true, false},
+		{"a tick its aura casts, not a proc", false, notAProc, true, true},
+		{"a proc's hit, can proc from procs", true, proc, false, true},
+		{"a proc's tick that its aura casts, can proc from procs", true, castTicks, true, true},
+	}
+
+	for _, test := range tests {
+		config := ProcTrigger{CanProcFromProcs: test.canProcFromProcs}
+		if got := config.matchesSpell(test.spell, test.tick); got != test.want {
+			t.Errorf("%s: matchesSpell = %v, want %v", test.name, got, test.want)
+		}
+	}
+}
+
+// A proc cooldown mod scales the ICD a proc starts on the triggers whose own class flags
 // it names, and leaves every other trigger and every proc chance alone.
 func TestProcCooldownModScalesTheICDsItNames(t *testing.T) {
 	omen := ClassFlags{Family: 7, Mask: [4]uint32{3: 0x40000}}
@@ -168,8 +197,6 @@ func TestProcChanceModReachesTheTriggersItNames(t *testing.T) {
 		}
 	}
 
-	// A pet's trigger reads its owner's mods, and a trigger on the target reads the ones of the unit
-	// it names.
 	pet := &Unit{procChanceOwner: unit}
 	target := &Unit{}
 	for _, test := range []struct {

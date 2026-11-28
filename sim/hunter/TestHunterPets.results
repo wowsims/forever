@@ -408,9 +408,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-Bolt'sChargedEyeball-280032"
  value: {
-  dps: 762.81539
-  tps: 485.33831
-  dtps: 4.83594
+  dps: 762.60406
+  tps: 485.12698
+  dtps: 4.86937
  }
 }
 dps_results: {
@@ -650,6 +650,14 @@ dps_results: {
   dps: 756.52685
   tps: 479.04977
   dtps: 4.87034
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-Demonfork-12621"
+ value: {
+  dps: 732.31544
+  tps: 463.62864
+  dtps: 4.84232
  }
 }
 dps_results: {
@@ -910,6 +918,14 @@ dps_results: {
 }
 dps_results: {
  key: "TestHunterPets-AllItems-EnchantWeapon-LesserElementalSlayer-854"
+ value: {
+  dps: 750.72044
+  tps: 473.1938
+  dtps: 4.84232
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-EnchantWeapon-Lifestealing-1898"
  value: {
   dps: 750.72044
   tps: 473.1938
@@ -1199,9 +1215,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-GlovesofHolyMight-867"
  value: {
-  dps: 748.06029
-  tps: 475.571
-  dtps: 5.19331
+  dps: 745.46945
+  tps: 473.67528
+  dtps: 4.74286
  }
 }
 dps_results: {
@@ -1837,14 +1853,6 @@ dps_results: {
  }
 }
 dps_results: {
- key: "TestHunterPets-AllItems-RuneoftheDawn-19812"
- value: {
-  dps: 756.52685
-  tps: 479.04977
-  dtps: 4.87034
- }
-}
-dps_results: {
  key: "TestHunterPets-AllItems-Sang'thrazetheDeflector-9379"
  value: {
   dps: 730.01688
@@ -1862,14 +1870,6 @@ dps_results: {
 }
 dps_results: {
  key: "TestHunterPets-AllItems-ScentedRunewoodBrooch-269741"
- value: {
-  dps: 756.52685
-  tps: 479.04977
-  dtps: 4.87034
- }
-}
-dps_results: {
- key: "TestHunterPets-AllItems-SealoftheDawn-13209"
  value: {
   dps: 756.52685
   tps: 479.04977
