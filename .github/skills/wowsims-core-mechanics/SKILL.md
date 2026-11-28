@@ -221,6 +221,19 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
 - **Fights are time-based**: there is no health-based fight length, and no damage taken moves a target's execute
   phases.
 
+## Target ± runs
+
+- **A request with `SimOptions.precision.target_error_pct > 0` runs as 100-iteration chunks.** Chunk `k` uses seed
+  `RandomSeed + k·100`, and the chunks are not split across workers.
+- **`precision.Check` (`sim/core/precision`) stops the run once the 95 % ± of the role metric's mean is at most the
+  target percent, or at the cap (`SimOptions.iterations`).** Nothing stops before 1,000 iterations.
+- **The stop is a pure function of the in-order prefix of chunks.** A chunk's error counts only once every earlier
+  chunk has joined, so the same seed gives the same stop point and result whatever the worker count.
+- **Presims resolve once per run** (`ResolvePresims` in `sim/core/presim.go`, `WorkerPool.resolvePresims` in the
+  browser), not once per chunk.
+- **The code is `runSimChunked` in `sim/core/sim_chunked.go` natively and `runChunkedSim` in
+  `ui/sim/wasm/chunked_sim.ts` in the browser,** which asks the engine through `WorkerPool.precisionCheck`.
+
 ## Protos
 
 - **On a merge, master keeps its field numbers and the branch renumbers its own new fields.** No saved setting holds
