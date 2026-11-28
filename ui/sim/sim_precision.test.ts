@@ -39,7 +39,7 @@ describe('Sim precision settings', () => {
 		expect(await loaded({ precisionMode: PrecisionMode.PrecisionModeUnknown, iterations: 3000 })).toMatchObject({ mode: 'iterations', iterations: 3000 });
 	});
 
-	it('loads a saved mode as saved, and a target of 0 as 0.2 %', async () => {
+	it('loads a saved mode as saved, and a target of 0 or less as 0.2 %', async () => {
 		expect(await loaded({ precisionMode: PrecisionMode.PrecisionModeIterations, iterations: 12500, targetErrorPct: 0.5 })).toMatchObject({
 			mode: 'iterations',
 			target: 0.5,
@@ -49,6 +49,7 @@ describe('Sim precision settings', () => {
 			target: 0.2,
 			max: 4,
 		});
+		expect(await loaded({ precisionMode: PrecisionMode.PrecisionModeTarget, targetErrorPct: -0.5 })).toMatchObject({ target: 0.2 });
 	});
 
 	it('defaults to Target ± 0.2 % with no Max', async () => {

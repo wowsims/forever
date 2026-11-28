@@ -385,7 +385,7 @@ export class Sim {
 	runSim(options?: RunSimOptions & { raw?: false }): Promise<SimResult | ErrorOutcome>;
 	runSim(options: RunSimOptions = {}): Promise<SimResult | ErrorOutcome | [RaidSimRequest, RaidSimResult]> {
 		return this.runRegistered(RequestTypes.IndividualSim, async (signals): Promise<SimResult | ErrorOutcome | [RaidSimRequest, RaidSimResult]> => {
-			const request = this.makeRaidSimRequest({ ...options, precision: true });
+			const request = this.makeRaidSimRequest(options);
 			const player = request.raid!.parties[0].players[0];
 
 			if (options.gear) {
@@ -1099,8 +1099,8 @@ export class Sim {
 						: 'target'
 					: precisionModeFromProto(proto.precisionMode),
 			);
-			// Proto3 cannot tell an unset field from 0, so a zero target reads as the default.
-			this.setTargetErrorPct(proto.targetErrorPct || Sim.DEFAULT_TARGET_ERROR_PCT);
+			// Proto3 cannot tell an unset field from 0, so a target of 0 or less reads as the default.
+			this.setTargetErrorPct(proto.targetErrorPct > 0 ? proto.targetErrorPct : Sim.DEFAULT_TARGET_ERROR_PCT);
 			this.setMaxIterationMultiplier(proto.maxIterationMultiplier);
 			// A phase saved past Unknown, the last one the database holds, reads as Unknown, which lists the same items.
 			this.setPhase(Math.min(proto.phase || CURRENT_PHASE, ContentPhase.ContentPhaseUnknown));

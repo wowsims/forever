@@ -40,11 +40,12 @@ export const SimulateAction = () => {
 	};
 
 	const simulate = async () => {
+		const target = host.sim.getPrecisionMode() === 'target';
 		trackEvent({
 			action: 'sim',
 			category: 'simulate',
-			label: 'simulate',
-			value: host.sim.getIterations(),
+			label: target ? 'simulate_target' : 'simulate',
+			value: target ? host.sim.getTargetErrorPct() : host.sim.getIterations(),
 		});
 		if (runs.isRunning(SimRunKind.IndividualSim)) return;
 		setRunning(true);

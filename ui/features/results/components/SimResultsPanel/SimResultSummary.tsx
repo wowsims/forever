@@ -2,7 +2,6 @@ import i18n from '@i18n/config';
 import { useSim } from '@sim/context/SimHostContext';
 import { useDisplayMetrics } from '@sim/hooks/useDisplayMetrics';
 import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
-import { formatToNumber } from '@sim/utils/format';
 import { Button } from '@ui-kit/Button';
 import { ButtonGroup } from '@ui-kit/ButtonGroup';
 import { Icon } from '@ui-kit/Icon';
@@ -14,7 +13,7 @@ import { useResultFreshness } from '../../hooks/useResultFreshness';
 import { type ReferenceDiffs, referenceDiffs as computeReferenceDiffs } from '../../model/reference_diffs';
 import type { ResultFreshness } from '../../model/result_freshness';
 import type { SimResultsManager } from '../../model/results_manager';
-import { type TargetPrecision, targetPrecision } from '../../model/target_precision';
+import { formatTargetPrecision, type TargetPrecision, targetPrecision } from '../../model/target_precision';
 import { type ResultMetric, toplineResultMetrics } from '../../model/topline_metrics';
 import { ResultMetricList } from '../ResultMetricList';
 
@@ -75,7 +74,7 @@ export const SimResultSummaryView = ({
 			</div>
 			{precision && (
 				<span className="text-xs text-muted tabular-nums" data-testid="results-sim-precision">
-					{i18n.t('sidebar.precision.result', { iterations: formatToNumber(precision.iterations), error: precision.errorPct.toFixed(2) })}
+					{i18n.t('sidebar.precision.result', formatTargetPrecision(precision))}
 				</span>
 			)}
 			<div

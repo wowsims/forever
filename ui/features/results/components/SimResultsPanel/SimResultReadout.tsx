@@ -2,7 +2,7 @@ import i18n from '@i18n/config';
 import { useSim } from '@sim/context/SimHostContext';
 import { useDisplayMetrics } from '@sim/hooks/useDisplayMetrics';
 import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
-import { formatToNumber, formatToPercent } from '@sim/utils/format';
+import { formatToPercent } from '@sim/utils/format';
 import { Icon } from '@ui-kit/Icon';
 import clsx from 'clsx';
 import { useSyncExternalStore } from 'react';
@@ -10,7 +10,7 @@ import { useSyncExternalStore } from 'react';
 import { useResultFreshness } from '../../hooks/useResultFreshness';
 import type { ResultFreshness } from '../../model/result_freshness';
 import type { SimResultsManager } from '../../model/results_manager';
-import { type TargetPrecision, targetPrecision } from '../../model/target_precision';
+import { formatTargetPrecision, type TargetPrecision, targetPrecision } from '../../model/target_precision';
 import { type ResultMetric, toplineResultMetrics } from '../../model/topline_metrics';
 import { formatAverage, formatStdev } from '../ResultMetricList/utils';
 import { isRunStage, ResultsPanelStage, type ResultsPanelStore } from './results_panel_store';
@@ -70,10 +70,7 @@ export const SimResultReadoutView = ({ metric, freshness, precision, run }: SimR
 				</span>
 				{precision && (
 					<span className="truncate text-xs font-normal text-muted tabular-nums" data-testid="sim-result-readout-precision">
-						{i18n.t('sidebar.precision.result_short', {
-							iterations: formatToNumber(precision.iterations),
-							error: precision.errorPct.toFixed(2),
-						})}
+						{i18n.t('sidebar.precision.result_short', formatTargetPrecision(precision))}
 					</span>
 				)}
 			</span>

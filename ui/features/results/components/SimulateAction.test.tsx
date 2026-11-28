@@ -6,7 +6,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { SimulateAction } from './SimulateAction';
 
-vi.mock('../../../tracking/utils', () => ({ trackEvent: () => {} }));
+const tracked = vi.hoisted(() => vi.fn());
+vi.mock('../../../tracking/utils', () => ({ trackEvent: tracked }));
 
 const setup = ({ sidebarDisabled = false } = {}) => {
 	let finishRun = () => {};
@@ -62,6 +63,14 @@ describe('SimulateAction', () => {
 		const { view } = setup({ sidebarDisabled: true });
 
 		expect(cog(view).disabled).toBe(true);
+	});
+
+	it('reports a Target ± run with its target', () => {
+		const { view } = setup();
+
+		fireEvent.click(view.getByTestId('dps-action'));
+
+		expect(tracked).toHaveBeenLastCalledWith(expect.objectContaining({ label: 'simulate_target', value: 0.2 }));
 	});
 
 	it('disables and relabels Stop before it asks the run to abort', async () => {
