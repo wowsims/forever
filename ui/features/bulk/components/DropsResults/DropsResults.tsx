@@ -28,8 +28,8 @@ import {
 	dropsOrderedGroups,
 	dropsResultItems,
 	dropsSourceGroups,
-	isProvenCombined,
 	dropsSummary,
+	isProvenCombined,
 	runSourceKeys,
 	topUpgrade,
 } from '../../model/drops/results';
@@ -156,7 +156,7 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 	const view = useBulkState(slice => slice.dropsView);
 	const storedOrder = useBulkState(slice => slice.dropsOrder);
 	const [source, setSource] = useState<string | null>(null);
-	// A new run's results open unfiltered,
+	// A new run's results open unfiltered.
 	const [shownResults, setShownResults] = useState(results);
 	if (shownResults !== results) {
 		setShownResults(results);
@@ -179,7 +179,6 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 	// A copy: the summary takes its first card from `groups` in the Recommended order, whatever this one is.
 	const ordered = useMemo(() => dropsOrderedGroups(groups, order, iterations, combined), [groups, order, iterations, combined]);
 	const chains = useMemo(() => dropsItemChains(results, items, { source, groups }), [results, items, source, groups]);
-	// Per row: the item it adds, the slot that item sits in and the run's sources that drop it.
 	const rowDetails = useMemo(() => {
 		const worn = wornIdSet(currentGear);
 		return new Map(
@@ -203,8 +202,7 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 		setSource(key);
 		setDropsView(player, 'items');
 	};
-	// The equip stays on the Upgrades side, and its announcement offers the same run again, which takes the gear it starts
-	// on as its baseline.
+	// The equip stays on the Upgrades side; its announcement offers the same run again, with the gear it starts on as baseline.
 	const equip = (row: BulkRankedResult) => {
 		const toastId = equipAndToast(host, row, text => ({
 			delay: RERUN_TOAST_DELAY,

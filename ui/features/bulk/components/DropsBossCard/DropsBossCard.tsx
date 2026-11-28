@@ -42,9 +42,8 @@ const t = (key: string, options: { count?: number; name?: string; items?: string
 	i18n.t(`bulk_tab.drops.results.${key}`, options);
 
 // "N / M upgrades", plural on M: N counts the strip's upgrades, M its items, worn ones included.
-// Each strip entry is a fixed column, its icon a fixed tile with a surface fill and the item level, so an icon that fails to
-// load keeps its place over its %. The card selects through a button laid under its content, so each icon's [+] equip
-// button can sit on top of it.
+// Each strip icon is a fixed tile, so an icon that fails to load keeps its place over its %.
+// The card selects through a button laid under its content, so each icon's [+] equip button can sit on top of it.
 export const DropsBossCardView = ({ rank, label, strip, best, combined, selected, onSelect }: DropsBossCardViewProps) => {
 	const tooltipId = useId();
 	const combinedTooltipId = useId();
@@ -162,7 +161,7 @@ export const DropsBossCardView = ({ rank, label, strip, best, combined, selected
 						content={
 							<span className="grid max-w-xs gap-1" data-testid="drops-boss-combined-tooltip">
 								<span>{t('combined_tooltip')}</span>
-								{!combined.proven && <span data-testid="drops-boss-combined-unproven">{t('combined_unproven')}</span>}
+								{!combined.proven && <span>{t('combined_unproven')}</span>}
 								<span>{t('combined_items', { items: combined.items.join(', ') })}</span>
 								{combined.leftOut.length > 0 && <span>{t('combined_left_out', { items: combined.leftOut.join(', ') })}</span>}
 							</span>
