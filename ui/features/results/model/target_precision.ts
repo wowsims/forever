@@ -1,16 +1,21 @@
+import i18n from '@i18n/config';
 import type { SimResult } from '@sim/proto/sim_result';
 import { formatToNumber } from '@sim/utils/format';
 
 export interface TargetPrecision {
 	iterations: number;
 	errorPct: number; // The 95% ± reached, in percent of the average.
+	capReached: boolean; // The cap ended the run above its target.
 }
 
-export const targetPrecision = ({ result }: SimResult): TargetPrecision | undefined =>
-	result.errorPct > 0 ? { iterations: result.iterationsDone, errorPct: result.errorPct } : undefined;
+export const targetPrecision = ({ request, result }: SimResult): TargetPrecision | undefined => {
+	const precision = request.simOptions?.precision;
+	return precision && { iterations: result.iterationsDone, errorPct: result.errorPct, capReached: result.errorPct > precision.targetErrorPct };
+};
 
-// The count and the ± as the readout strings interpolate them, in the page's number format.
-export const formatTargetPrecision = ({ iterations, errorPct }: TargetPrecision) => ({
-	iterations: formatToNumber(iterations),
-	error: formatToNumber(errorPct, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-});
+// The ± leads, so a truncated line keeps it and the cap mark beside it. The numbers take the page's number format.
+export const formatTargetPrecision = ({ iterations, errorPct, capReached }: TargetPrecision) =>
+	i18n.t(capReached ? 'sidebar.precision.result_cap_reached' : 'sidebar.precision.result', {
+		iterations: formatToNumber(iterations),
+		error: formatToNumber(errorPct, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+	});

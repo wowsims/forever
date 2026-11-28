@@ -44,5 +44,10 @@ export const Outdated: Story = {
 
 export const TargetResult: Story = {
 	...Result,
-	args: { freshness: 'fresh', precision: { iterations: 8400, errorPct: 0.1987 } },
+	args: { freshness: 'fresh', precision: { iterations: 8400, errorPct: 0.1987, capReached: false } },
+};
+
+export const TargetCapReached: Story = {
+	...Result,
+	args: { freshness: 'fresh', precision: { iterations: 50000, errorPct: 0.0612, capReached: true } },
 };

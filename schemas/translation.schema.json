@@ -11775,12 +11775,12 @@
 						"result": {
 							"type": "string"
 						},
-						"result_short": {
+						"result_cap_reached": {
 							"type": "string"
 						}
 					},
 					"additionalProperties": false,
-					"required": ["settings", "target", "target_tooltip", "iterations_tooltip", "max_multiplier_tooltip", "result", "result_short"]
+					"required": ["settings", "target", "target_tooltip", "iterations_tooltip", "max_multiplier_tooltip", "result", "result_cap_reached"]
 				},
 				"warnings": {
 					"type": "object",

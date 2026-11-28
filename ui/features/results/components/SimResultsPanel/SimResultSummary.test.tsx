@@ -17,7 +17,7 @@ const dist = (avg: number, stdev = 0) => ({ avg, stdev });
 
 // Both accessor sets the reference bar reads: the raid's for dps and hps, the first player's for the
 // other five.
-const result = (dps: number, iterations = 1000, errorPct = 0) =>
+const result = (dps: number, iterations = 1000, errorPct = 0, targetErrorPct?: number) =>
 	({
 		iterations,
 		raidMetrics: { dps: dist(dps, 10), hps: dist(20, 2) },
@@ -25,7 +25,11 @@ const result = (dps: number, iterations = 1000, errorPct = 0) =>
 		getRaidIndexedPlayers: () => [player],
 		getRaidIndexedActionMetrics: () => [],
 		getTargets: () => [],
-		request: { raid: RaidProto.create(), encounter: EncounterProto.create() },
+		request: {
+			raid: RaidProto.create(),
+			encounter: EncounterProto.create(),
+			simOptions: targetErrorPct === undefined ? undefined : { precision: { targetErrorPct } },
+		},
 		result: { avgIterationDuration: 300, errorPct, iterationsDone: iterations },
 		encounterMetrics: { durationSeconds: 300 },
 		toProto: () => ({}),
@@ -86,13 +90,20 @@ describe('SimResultSummary', () => {
 		expect(strip(container).hasAttribute('data-has-reference')).toBe(false);
 	});
 
-	it('reads out the iterations and the ± of a Target ± run, and nothing for a fixed count', () => {
-		act(() => results.setSimResult(result(1000, 8400, 0.2)));
+	it('reads out the iterations and the ± of a Target ± run, marks one the cap ended, and reads nothing for a fixed count', () => {
+		const line = () => container.querySelector('[data-testid="results-sim-precision"]')?.textContent;
+		act(() => results.setSimResult(result(1000, 8400, 0.2, 0.2)));
 		const { container } = mount(results);
-		expect(container.querySelector('[data-testid="results-sim-precision"]')!.textContent).toBe('sidebar.precision.result');
+		expect(line()).toBe('sidebar.precision.result');
 
-		act(() => results.setSimResult(result(1000, 8400, 0)));
-		expect(container.querySelector('[data-testid="results-sim-precision"]')).toBeNull();
+		act(() => results.setSimResult(result(1000, 8400, 0, 0.2)));
+		expect(line()).toBe('sidebar.precision.result');
+
+		act(() => results.setSimResult(result(1000, 8400, 0.35, 0.2)));
+		expect(line()).toBe('sidebar.precision.result_cap_reached');
+
+		act(() => results.setSimResult(result(1000, 8400, 0.2)));
+		expect(line()).toBeUndefined();
 	});
 
 	it('fills the deltas in and flags the bar the moment the reference is set', () => {

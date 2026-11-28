@@ -70,7 +70,7 @@ export const SimResultReadoutView = ({ metric, freshness, precision, run }: SimR
 				</span>
 				{precision && (
 					<span className="truncate text-xs font-normal text-muted tabular-nums" data-testid="sim-result-readout-precision">
-						{i18n.t('sidebar.precision.result_short', formatTargetPrecision(precision))}
+						{formatTargetPrecision(precision)}
 					</span>
 				)}
 			</span>

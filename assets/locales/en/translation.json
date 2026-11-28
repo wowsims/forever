@@ -3437,8 +3437,8 @@
 			"target_tooltip": "Keeps simulating until the 95% ± of the DPS is at most this percent of the average DPS. A tank's run follows TPS and a healer's HPS.",
 			"iterations_tooltip": "The iterations each run takes.",
 			"max_multiplier_tooltip": "The most iterations a run may take, in thousands. Empty sets no cap.",
-			"result": "{{iterations}} iterations · ±{{error}} %",
-			"result_short": "±{{error}} % · {{iterations}} iterations"
+			"result": "±{{error}}% · {{iterations}} iterations",
+			"result_cap_reached": "±{{error}}% · cap reached · {{iterations}} iterations"
 		},
 		"warnings": {
 			"label": "Warnings",

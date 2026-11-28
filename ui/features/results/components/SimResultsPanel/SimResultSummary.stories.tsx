@@ -45,5 +45,9 @@ export const WithReference: Story = {
 };
 
 export const TargetRun: Story = {
-	args: { precision: { iterations: 8400, errorPct: 0.1987 } },
+	args: { precision: { iterations: 8400, errorPct: 0.1987, capReached: false } },
+};
+
+export const TargetCapReached: Story = {
+	args: { precision: { iterations: 50000, errorPct: 0.0612, capReached: true } },
 };

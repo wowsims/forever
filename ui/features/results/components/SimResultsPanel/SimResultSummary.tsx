@@ -74,7 +74,7 @@ export const SimResultSummaryView = ({
 			</div>
 			{precision && (
 				<span className="text-xs text-muted tabular-nums" data-testid="results-sim-precision">
-					{i18n.t('sidebar.precision.result', formatTargetPrecision(precision))}
+					{formatTargetPrecision(precision)}
 				</span>
 			)}
 			<div

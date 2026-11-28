@@ -1,4 +1,4 @@
-import { Raid as RaidProto } from '@generated/proto/api';
+import { PrecisionMetric, Raid as RaidProto } from '@generated/proto/api';
 import { Encounter as EncounterProto } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { SimResult } from '@sim/proto/sim_result';
@@ -13,7 +13,7 @@ import { SimResultsManager } from '../../model/results_manager';
 import { ResultsPanelStore } from './results_panel_store';
 import { SimResultReadout } from './SimResultReadout';
 
-const finished = async (errorPct: number) => {
+const finished = async (errorPct: number, targetErrorPct?: number) => {
 	const store = createSimStore();
 	const sim = {
 		store,
@@ -24,6 +24,7 @@ const finished = async (errorPct: number) => {
 		getShowHealingMetrics: () => false,
 	};
 	const { request, result } = makeSimRun();
+	if (targetErrorPct !== undefined) request.simOptions!.precision = { targetErrorPct, metric: PrecisionMetric.PrecisionMetricDps };
 	result.errorPct = errorPct;
 	result.iterationsDone = 8400;
 	const results = new SimResultsManager(sim as never);
@@ -38,9 +39,21 @@ describe('SimResultReadout', () => {
 	afterAll(() => i18n.removeResourceBundle('en', 'translation'));
 
 	it('reads out the iterations and the ± a Target ± run reached', async () => {
-		await finished(0.1987);
+		await finished(0.1987, 0.2);
 
-		expect(screen.getByTestId('sim-result-readout-precision').textContent).toBe('±0.20 % · 8,400 iterations');
+		expect(screen.getByTestId('sim-result-readout-precision').textContent).toBe('±0.20% · 8,400 iterations');
+	});
+
+	it('marks a Target ± run the cap ended above its target', async () => {
+		await finished(0.35, 0.2);
+
+		expect(screen.getByTestId('sim-result-readout-precision').textContent).toBe('±0.35% · cap reached · 8,400 iterations');
+	});
+
+	it('reads out a Target ± run with no spread', async () => {
+		await finished(0, 0.2);
+
+		expect(screen.getByTestId('sim-result-readout-precision').textContent).toBe('±0.00% · 8,400 iterations');
 	});
 
 	it('reads out neither for a fixed count', async () => {
