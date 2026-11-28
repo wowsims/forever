@@ -52,8 +52,9 @@ Execute and Sweeping Strikes, per landed or cast hit:
 
 Rank 3 adds 246 attack power and ranks 1 and 2 add none, as EV-0008 reads it; the driver's comment once gave about 248.
 
-The shares of the triggered hits that carry Not a Proc are recorded in the comments at the driver only, with no report or
-count: Windfury Weapon hits 28%, Seal of Command 14%, Judgement of Command 22% and Retaliation 17%.
+Of the triggered hits that carry Not a Proc, the Seal of Command hit, Judgement of Command and Retaliation roll the totem
+at about a white swing's chance, and Windfury Weapon hits never roll it (EV-0008, §Count of the 2026-11-25 to
+2026-11-27 reports).
 
 - The Windfury hit takes armor as a white hit does, rolls the weapon special's table of miss, dodge, parry and crit, and
   never glances.
