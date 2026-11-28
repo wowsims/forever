@@ -80,8 +80,9 @@ values; each hypothesis predicts its share from the fraction of x × HP5. p is a
 - The 16 HP5 warrior reads 6.505 a tick, 0.4066 × HP5, above both hypotheses; HP5 the logs do not list would explain
   it. Several wearers read 0.405 to 0.41 × HP5; the sim keeps 0.404 and counts them as server variance (owner ruling,
   2026-11-28).
-- Both shamans' histograms hold ticks well off the modal pair (1 to 3 for the 12 HP5 one, 1 to 6 for the 9 HP5 one), so
-  their counts are mixed.
+- Every shaman wearer's histogram holds ticks well off the modal pair (1 to 3 for the 12 HP5 one, 1 to 6 for the 9 HP5
+  one), so their counts are mixed. Shamans take the same 0.404 × HP5 as every class, and the mixed ticks are left out
+  (owner ruling, 2026-11-28).
 - At 5 HP5, 0.400 × HP5 is a whole 2 and allows no tick of 3. Two rogues and a warrior read 3 on 4 of 219, 5 of 274 and
   5 of 567 ticks, 14 of 1,060 in all against 21 for 0.404. The hunter above reads none of an expected 2, and a second 5
   HP5 hunter reads 3 on 6 of 127 ticks.
