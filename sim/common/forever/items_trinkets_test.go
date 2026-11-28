@@ -112,6 +112,15 @@ func TestDraconicInfusedEmblemBuffGrantsSpellDamageAgainstDragonkin(t *testing.T
 		if got := bonusAgainstTarget(character); got != (stats.Stats{}) {
 			t.Errorf("against %v the bonus after the buff is %v, want none", c.against, got)
 		}
+
+		// The stats sheet lists the buff's stats under the item whether or not the buff is up.
+		playerStats := &proto.PlayerStats{}
+		character.FillPlayerStats(playerStats)
+		if sheet := playerStats.VersusEffects; len(sheet) != 1 || sheet[0].Kind != proto.VersusEffectKind_VersusEffectKindStats ||
+			sheet[0].ItemId != 22268 || !slices.Equal(sheet[0].MobTypes, []proto.MobType{proto.MobType_MobTypeDragonkin}) ||
+			sheet[0].Stats[int32(stats.SpellDamage)] != row.EffectN(3).Average() {
+			t.Errorf("the stats sheet lists %v, want 22268's %v spell damage against Dragonkin", sheet, row.EffectN(3).Average())
+		}
 	}
 }
 

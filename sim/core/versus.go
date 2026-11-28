@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/stats"
 )
 
 // The mob type each creature family belongs to. A target of a family and no mob type of its own counts
@@ -103,6 +104,18 @@ func (character *Character) RegisterVersusProc(source ActionID, targets VersusTa
 	return &VersusProc{Source: source, VersusBonus: *bonus}
 }
 
+// Lists an expiring aura's stats against the mob types on the stats sheet, whose own versus stats show
+// them only while it is up; a build-phase aura shows there already. Each stat is listed, also two
+// against the same mob types.
+func (aura *Aura) RegisterVersusStats(source ActionID, bonus stats.Stats, mobTypes []proto.MobType) {
+	statMap := versusStatMap(bonus)
+	if aura.Duration == NeverExpires || aura.BuildPhase != CharacterBuildPhaseNone || len(statMap) == 0 || len(mobTypes) == 0 {
+		return
+	}
+	aura.Unit.versusEffects = append(aura.Unit.versusEffects, &proto.VersusEffect{Source: source.ToProto(),
+		Kind: proto.VersusEffectKind_VersusEffectKindStats, MobTypes: mobTypes, Stats: statMap})
+}
+
 // Runs apply, which registers the effects of a set bonus or of items only the item swap set holds, and
 // leaves the factors it registers off the stats sheet.
 func (character *Character) registerSwapOnly(apply func()) {
@@ -111,7 +124,7 @@ func (character *Character) registerSwapOnly(apply func()) {
 	character.versusEffects = character.versusEffects[:start]
 }
 
-// The registered factors of the gear the character wears, each item source named by its worn item.
+// The registered versus effects, leaving out an item source the character does not wear and naming each worn one.
 func (character *Character) versusEffectsProto() []*proto.VersusEffect {
 	var effects []*proto.VersusEffect
 	for _, effect := range character.versusEffects {
