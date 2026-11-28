@@ -48,8 +48,7 @@ export interface DropsItemsDialogViewProps {
 	onIncludedChange: (ids: readonly number[], included: boolean) => void;
 }
 
-// The rows a list of every slot can use: no source, raid, faction or required level row, which the Sources tree and the
-// level 45 cutoff decide.
+// No source, raid, faction or required level row: the Sources tree and the level 45 cutoff decide those.
 const FILTER_ROWS: ReadonlyArray<FiltersMenuRow> = ['ilvl', 'stats', 'bonus', 'armor', 'weapons', 'ranged'];
 
 const ALL = 'all';
@@ -175,10 +174,8 @@ interface ItemRowProps {
 	onIncludedChange: DropsItemsDialogViewProps['onIncludedChange'];
 }
 
-// Box, icon and name share one field, so the name ticks the box and a worn row dims once, through the field's disabled look. The name
-// stretches over the free space, and a press on the sources or the tags ticks the box too; the box stays the keyboard's way in.
-// The sources sit beside the name from md up and under it below. The other sources open in the dialog's one tooltip, which a tap
-// opens on a touch screen.
+// Box, icon and name share one field, so the name ticks the box and a worn row dims once, through the field's disabled look.
+// A press on the sources or the tags ticks the box too, and the box stays the keyboard's way in.
 const ItemRow = ({ entry, sources, sourcesTooltipId, onIncludedChange }: ItemRowProps) => {
 	const { item, worn, included, tags } = entry;
 	const { iconUrl, href } = useActionId(ActionId.fromItem(item));
@@ -231,12 +228,9 @@ const ItemRow = ({ entry, sources, sourcesTooltipId, onIncludedChange }: ItemRow
 	);
 };
 
-// Search, the filters and the rail pick live here and reach nothing that runs. The rail is built from the items search and
-// the filters leave, so its counts and boxes follow them and a group they empty leaves it; a pick whose group leaves
-// the rail reads as All. From md up each rail row has a box, and by source a parent only opens, its sources being what a
-// press picks. Below md the rail is one row of chips that scrolls sideways above the list, by source one per parent with
-// a second row of the picked parent's sources; the chips have no boxes, so Select all and Clear selection sit above the
-// list, which fills the rest of the dialog.
+// Search, the filters and the rail pick live here and reach nothing that runs; the rail is built from the items search
+// and the filters leave. From md up each rail row has a box and by source a parent only opens; below md the rail is a
+// row of chips with no boxes, so Select all and Clear selection sit above the list.
 export const DropsItemsDialogView = ({
 	open,
 	onOpenChange,
@@ -281,9 +275,8 @@ export const DropsItemsDialogView = ({
 		<RailEntry key={group.key} group={group} active={group.key === picked.key} onClick={() => setPick(group.key)} {...extra} />
 	);
 
-	// The entries a press can pick, in rail order: by source, from md up the sources of the open parents, below md the
-	// parents of the chip row. The pick keeps its place among them when its row is hidden, a source under a closed
-	// parent or in the row of sources below md, so the keys step on from it.
+	// The entries a press can pick, in rail order.
+	// The pick keeps its place among them when its row is hidden, so the keys step on from it.
 	const listed = (group: RailGroup) =>
 		grouping === 'slot' ||
 		group.key === ALL ||

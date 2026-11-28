@@ -103,9 +103,7 @@ const resultsOf = (rows: TopGearResult[]) =>
 		0,
 	);
 
-// Rend drops two rings (the better one upgrades in either slot), Felstriker, which moves the worn main hand across, a
-// two-hander, gloves, two trinkets of one limit category and a chest that loses. Rivendare drops Felstriker and the
-// two-hander, and Wyrmthalak only the belt.
+// Rend drops every candidate but the belt; Felstriker moves the worn main hand across, and the two trinkets share a limit category.
 const RESULTS = resultsOf([
 	row(wearing({ [ItemSlot.ItemSlotFinger1]: RING }), 20),
 	row(wearing({ [ItemSlot.ItemSlotFinger2]: RING }), 18),

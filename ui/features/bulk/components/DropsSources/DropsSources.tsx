@@ -22,8 +22,7 @@ interface SourceRowProps extends Pick<DropsSourcesViewProps, 'ticked' | 'onTick'
 }
 
 // A partly ticked node passes `value={false}` with `indeterminate`, so pressing it reports `true` and ticks the rest.
-// Children mount only while the node is open, indented under a guide line. The row reads like an accordion header: box, name, count badge, chevron on the right.
-// On a node with children the name, badge and chevron are one button that opens it, apart from the box; a leaf's name ticks its box.
+// Children mount only while the node is open, and a parent's name, badge and chevron are one button that opens it.
 const SourceRow = ({ node, ticked, onTick }: SourceRowProps) => {
 	const [open, setOpen] = useState(false);
 	const state = dropsNodeState(node, ticked);

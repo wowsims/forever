@@ -110,9 +110,8 @@ const rank = (rows: TopGearResult[]) =>
 		0,
 	);
 
-// Rend drops the ring, Felstriker and the gloves, which are culled but above the current gear, and the worn gloves.
-// Felstriker drops from Rivendare too, as does a two-hander that loses. Drakkisath's chest sits inside its paired error,
-// Wyrmthalak's belt is a small upgrade, and Barthilas' helm upgrades but its source was not ticked when the run started.
+// The gloves are culled but above the current gear, Drakkisath's chest sits inside its paired error, and Barthilas' helm
+// upgrades but its source was not ticked when the run started.
 const RESULTS = rank([
 	paired(wearing({ [ItemSlot.ItemSlotFinger1]: RING }), 767.5, { backendRank: 0 }),
 	paired(FELSTRIKER_GEAR, 765, { backendRank: 1 }),
@@ -323,8 +322,8 @@ describe('dropsItemLookup', () => {
 });
 
 describe('dropsOrderedGroups', () => {
-	// A card whose items gain `gains` over the current gear, upgrades where `upgrade` holds, in the zone `detail`. Each
-	// item's best row is paired with the baseline; with no backend rank, two cards' best rows compare unpaired at ±1 DPS.
+	// A card in the zone `detail` whose items gain `gains` over the current gear and whose first `upgrades` items upgrade.
+	// With no backend rank, two cards' best rows compare unpaired at ±1 DPS.
 	const card = (key: string, detail: string, gains: number[], upgrades: number, extra: Partial<TopGearResult> = {}): DropsSourceGroup => ({
 		key,
 		label: { label: key, detail },

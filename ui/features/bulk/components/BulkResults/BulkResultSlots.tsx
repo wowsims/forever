@@ -31,10 +31,7 @@ export const BulkResultSlots = ({ gear, currentGear, label, changedOnly = false 
 			? !itemSpecPairsEqualUnordered(resultAsSpec.items, originalEquipmentSpec.items, swappableItemSlotPair)
 			: !ItemSpec.equals(spec, originalEquipmentSpec.items[idx]);
 
-		// Three display states per slot:
-		// 1. Unchanged -  slots stay empty
-		// 2. Same - Item with a different enchant shows the compact change icon (enchant marker);
-		// 3. New - The item appearing at all already says the slot changed.
+		// An unchanged slot stays empty, the same item with another enchant shows the change icon, and a new item showing at all says the slot changed.
 		return itemChanged && spec.id !== 0 && spec.id === originalEquipmentSpec.items[idx]?.id ? (
 			<div key={idx} className="ui-bulk-result-item ui-bulk-item-cell" data-testid="bulk-result-item">
 				<GearChangeIcon

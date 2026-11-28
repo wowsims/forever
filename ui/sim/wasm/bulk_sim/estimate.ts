@@ -17,7 +17,7 @@ export const shouldUseSingleStageBulkSim = (candidateCount: number, topResults: 
 	return getBulkSimOptimisationIterationsUpperBound(candidateCount, topResults) >= bulkSimSingleStageIterations(candidateCount);
 };
 
-// Under cullToBaseline the stages plan for the default top results, so neither topResults nor allResults is read.
+// Under cullToBaseline the stages plan for the default top results.
 export const resolveBulkSimTopResults = (request: BulkSimRequest, candidateCount: number): number => {
 	if (request.cullToBaseline) return BULK_SIM_DEFAULT_TOP_RESULTS;
 	if (request.allResults) return candidateCount;

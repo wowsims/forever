@@ -46,7 +46,7 @@ const useDockSheet = (hidden: boolean) => {
 	return { open, setOpen, barProps, sheetProps };
 };
 
-// Base UI's trigger props (the press handler, the ref, the expanded state) pass through to the button.
+// Base UI's trigger props pass through to the button.
 const SheetToggle = ({ open, testId, children, ...trigger }: ComponentPropsWithRef<'button'> & { open: boolean; testId: string }) => (
 	<Button {...trigger} variant="unstyled" className="flex h-full min-w-0 flex-1 items-center gap-2" data-testid={testId}>
 		<Icon name={open ? 'chevron-down' : 'chevron-up'} size="xs" className="shrink-0 text-link" />

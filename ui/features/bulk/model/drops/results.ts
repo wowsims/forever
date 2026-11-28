@@ -13,10 +13,7 @@ import { dropsItemSourceKeys, type DropsNames, type DropsSourceLabel, dropsSourc
 /** Resolves through the faction filter but not the phase filter, as `dropsItemLookup` builds it. */
 export type DropsItemLookup = (id: number) => UIItem | undefined;
 
-/**
- * Each item as the faction filter leaves it, phase ignored: a run's rows and the worn gear stay resolvable after a phase
- * switch. Resolved on first use, so only the ids asked for are filtered.
- */
+/** Each item as the faction filter leaves it, phase ignored, so a run's rows and the worn gear stay resolvable after a phase switch. */
 export const dropsItemLookup = (itemById: (id: number) => UIItem | undefined, faction: Faction): DropsItemLookup => {
 	const resolved = new Map<number, UIItem | undefined>();
 	return id => {
@@ -106,7 +103,7 @@ const bestGain = (group: DropsSourceGroup) => (topUpgrade(group.items) ?? group.
 // Best gain first, groups with no upgrade last.
 const byBestGain = (a: DropsSourceGroup, b: DropsSourceGroup) => Number(b.upgrades > 0) - Number(a.upgrades > 0) || bestGain(b) - bestGain(a);
 
-/** One card per ticked leaf the run's rows reach, best gain first, groups with no upgrade last. `itemById` is a `DropsItemLookup`. */
+/** One card per ticked leaf the run's rows reach, best gain first, groups with no upgrade last. */
 export const dropsSourceGroups = (
 	items: readonly DropsResultItem[],
 	runSources: ReadonlySet<string>,
@@ -139,10 +136,9 @@ const upgradeShare = (group: DropsSourceGroup) => group.upgrades / (group.items.
 const byShare = (a: DropsSourceGroup, b: DropsSourceGroup) => upgradeShare(b) - upgradeShare(a) || bestGain(b) - bestGain(a);
 
 /**
- * Best gain first, groups with no upgrade last. The cards whose best upgrade the results cannot tell apart from the best
- * upgrade of the card leading them, by the test that brackets two rows as tied (`buildTieChains` on the pair), go by
- * upgrade share and then best gain. Each tie is with the leader, never chained through a neighbour, so a card can only
- * pass cards within the error of its own gain.
+ * Best gain first, groups with no upgrade last. Cards whose best upgrade ties with the best upgrade of the card leading
+ * them go by upgrade share, then best gain. Each tie is with the leader, never chained through a neighbour, so a card can
+ * only pass cards within the error of its own gain.
  */
 const recommendedOrder = (groups: readonly DropsSourceGroup[], iterations: number): DropsSourceGroup[] => {
 	const sorted = [...groups].sort(byBestGain);
@@ -160,10 +156,7 @@ const recommendedOrder = (groups: readonly DropsSourceGroup[], iterations: numbe
 export const isProvenCombined = (set: BulkDropsCombined): boolean => set.margin > 0 && set.gain > set.margin;
 
 /**
- * The cards in the Bosses view's order. `recommended` is `recommendedOrder`; `gain` is `dropsSourceGroups`' own order;
- * `upgrades` goes by upgrade count, then share, then best gain; `zone` by the label's detail (a drop's zone, any other
- * source's category), `recommended` within one; `combined` by Combined gain, proven ones first, the cards without one after
- * by best gain.
+ * The cards in the Bosses view's order; `zone` goes by the label's detail, a drop's zone or any other source's category.
  * Groups with no upgrade come last under every order but `zone`, where they come last in their zone.
  */
 export const dropsOrderedGroups = (
@@ -193,9 +186,8 @@ export const dropsOrderedGroups = (
 };
 
 /**
- * The Items view's chains: the current gear's row and, for each item, every row that is a proven upgrade (a ring that
- * upgrades in both slots lists both) or its best row when none is; one source's items only when given, as its card in
- * `groups` holds them.
+ * The Items view's chains: the current gear's row and each item's proven upgrade rows, or its best row when it has none;
+ * one source's items only when `source` is given, as its card in `groups` holds them.
  */
 export const dropsItemChains = (
 	results: BulkResults,

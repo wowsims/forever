@@ -20,8 +20,8 @@ export const BulkRankingList = <T,>({ chains, renderRow }: BulkRankingListProps<
 	const scroller = useScrollParent(listRef);
 	const scrollMargin = useScrollMargin(listRef, scroller);
 
-	// Each ranking sits alone in its list entry, so the gap and the rule the rows draw between siblings go on the entry: a
-	// row before a tie group keeps the gap without the rule. The rows inside a tie group are siblings and draw their own.
+	// Each ranking sits alone in its list entry, so the gap and the rule the rows draw between siblings go on the entry.
+	// The rows inside a tie group are siblings and draw their own.
 	const renderRanking = (index: number) => {
 		const chain = chains[index];
 		if (chain.length > 1) {

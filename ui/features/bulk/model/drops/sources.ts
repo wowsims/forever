@@ -56,7 +56,7 @@ const dropsSourceKey = (source: UIItemSource, names: DropsNames): string | null 
 	}
 };
 
-/** Each key of the item once, in item order; the tests read the keys here. */
+/** Each key of the item once, in item order. */
 export const dropsItemSourceKeys = (item: UIItem, names: DropsNames): string[] => {
 	const keys = new Set<string>();
 	for (const source of item.sources) {

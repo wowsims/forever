@@ -77,8 +77,8 @@ export const LogRunner = ({ active }: LogRunnerProps) => {
 
 	const listRef = useRef<HTMLDivElement>(null);
 
-	// Resolves to `.sim-ui`, the one element above the pane with `overflow-y: auto`. The walk skips
-	// the `log-runner-scroll` box, which hides vertical overflow and only carries a long line's sideways overflow.
+	// Resolves to `.sim-ui`. The walk skips the `log-runner-scroll` box, which hides vertical overflow and
+	// only carries a long line's sideways overflow.
 	const scroller = useScrollParent(listRef);
 	const scrollMargin = useScrollMargin(listRef, scroller, stickySlot?.parentElement ?? null);
 

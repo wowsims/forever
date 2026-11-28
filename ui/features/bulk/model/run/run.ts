@@ -353,12 +353,9 @@ const buildsModePlan = (host: IndividualSimHost<any>, current: CurrentBuild, top
 	});
 };
 
-// One request for every Drops card's combined set, a set two cards share sent once, after the run's own steps. Every set
-// counts among the top results, so the request goes straight to the high stage and culls none. It sims every set at the
-// run's own iteration count, its finalists' when that stage ran, and skips the finalist stage, so a combined gain is as
-// precise as the run's best rows. Its seed differs from the run's, so each gain is the paired difference to this
-// request's own baseline. On the progress bar it follows the run's one step under its own title, the step's time left
-// cleared.
+// One request for every Drops card's combined set, after the run's own steps. Every set counts among the top results, so
+// none is culled, and each runs at the run's own iteration count, so a combined gain is as precise as the run's best rows.
+// The request's seed differs from the run's, so each gain is the paired difference to this request's own baseline.
 const runDropsCombined = async (
 	host: IndividualSimHost<any>,
 	signal: AbortSignal,

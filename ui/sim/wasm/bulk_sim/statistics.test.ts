@@ -227,8 +227,8 @@ const candidateResult = (index: number, allValues: number[]): ConcurrentBulkSimC
 	dpsMetrics: DistributionMetrics.create({ avg: allValues.reduce((sum, value) => sum + value, 0) / allValues.length, stdev: 10, allValues }),
 });
 
-// Candidate i sits 50 - 10i above the high-stage baseline, plus (i + 1) x 1, -1, 2, -2: its offset to the baseline, and to
-// candidate i + 1, varies per iteration, so both pair with an error above zero.
+// A candidate's offset to the high-stage baseline, and to the next candidate, varies per iteration, so both pair with
+// an error above zero.
 const highValues = (index: number) => HIGH_BASELINE_VALUES.map((value, valueIdx) => value + 50 - 10 * index + (index + 1) * NOISE[valueIdx]);
 
 describe('appendBulkSimNonFinalists', () => {

@@ -473,8 +473,7 @@ func TestCullBulkSimStageGivesEachCulledRowItsMeanPairedDifferenceToTheStageBase
 	}
 }
 
-// Each non-finalist sits on fixed per-iteration offsets to the high stage's baseline, so its paired difference is their
-// mean: 2 for candidate 1 and -8 for candidate 2.
+// Each non-finalist's paired difference to the high stage's baseline is the mean of its per-iteration offsets.
 func TestAppendBulkSimNonFinalistsPairsEachRowWithTheHighStageBaseline(t *testing.T) {
 	highBaselineValues := []float64{1000, 1010, 990, 1000}
 	result := func(index int32, offsets []float64) *BulkSimCandidateResult {
@@ -758,8 +757,8 @@ func TestBulkSimCullToBaselineReturnsASmallRunWhollyInTheTopResults(t *testing.T
 	}
 }
 
-// Twelve chests of 700 attack power and 10 x (idx + 1) crit rating, ids 932000 + their crit rating. Crit rating changes
-// which swings crit, so neighbours pair with an error wide enough that the high stage leaves the top five unresolved.
+// Crit rating changes which swings crit, so neighbouring chests pair with an error wide enough that the high stage
+// leaves the top five unresolved.
 func TestBulkSimCullToBaselineRefinesOnlyTheDefaultTopResults(t *testing.T) {
 	useCheapBulkSimStages(t)
 	request := chestBulkSimRequest(670, nil)

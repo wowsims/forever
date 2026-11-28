@@ -55,6 +55,5 @@ export const Filtered: Story = {
 	args: { filters: DatabaseFilters.create({ ...filters, armorTypes: [ArmorType.ArmorTypeMail] }), activeFilters: 1 },
 };
 
-// A phone's width: the rail is a row of chips that scrolls sideways, the list fills the dialog, and each row's sources
-// sit under its name.
+// A phone's width: the rail is a row of chips that scrolls sideways, and each row's sources sit under its name.
 export const Phone: Story = { globals: { viewport: { value: 'mobile1', isRotated: false } } };

@@ -32,10 +32,7 @@ export const dropsMatchesSearch = (entry: DropsItem, search: string, names: Drop
 	return words.every(word => texts.some(text => text.includes(word)));
 };
 
-/**
- * How many of the dialog's filter rows narrow the list: each level bound set, the stat, area, mob type and creature group
- * picks, an armor, weapon or ranged type of the class left unticked, and any weapon speed bound, each once.
- */
+/** How many of the dialog's filter rows narrow the list. */
 export const dropsActiveFilterCount = (filters: DatabaseFilters, playerClass: DropsFilterTypes): number =>
 	[
 		filters.minIlvl,

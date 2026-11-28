@@ -123,13 +123,13 @@ export const equipBulkResult = (host: IndividualSimHost<any>, result: BulkRanked
 const equippedToast = (equipped: BulkEquipped): string =>
 	equipped === 'build' ? i18n.t('bulk_tab.results.build_equipped') : i18n.t('bulk_tab.results.gear_equipped');
 
-// Applies the row and toasts what it applied, as `toast` builds the toast from that text when given. Returns the toast's id.
+// Applies the row and toasts what it applied, as `toast` builds the toast from that text when given.
 export const equipAndToast = (host: IndividualSimHost<any>, result: BulkRankedResult, toast?: (text: string) => Omit<ToastOptions, 'variant'>): string => {
 	const text = equippedToast(equipBulkResult(host, result));
 	return toastManager.add({ variant: 'success', ...(toast ? toast(text) : { body: text }) });
 };
 
-// Equip on a Gear or Builds result row: applies the row, opens the gear tab and toasts what it applied.
+// What Equip does on a Gear or Builds result row.
 export const equipAndAnnounce = (host: IndividualSimHost<any>, result: BulkRankedResult, onActivateTab: (id: string) => void) => {
 	onActivateTab('gear-tab');
 	equipAndToast(host, result);

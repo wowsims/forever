@@ -9,8 +9,7 @@ import { createContext, type KeyboardEventHandler, type ReactNode, type RefObjec
 
 export type DialogSize = 'sm' | 'md' | 'lg' | 'xl' | 'full';
 
-// True inside a dialog's popup, so a dialog opened from it is elevated without being told: Base UI nests the two but
-// draws no backdrop for the inner one.
+// True inside a dialog's popup, so a dialog opened from it is elevated without being told.
 const DialogNestedContext = createContext(false);
 
 export interface DialogProps {

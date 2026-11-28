@@ -161,10 +161,8 @@ const DROPS_ITERATIONS = 10_000;
 const dropsMetrics = (avg: number) => DistributionMetrics.create({ avg, stdev: 100, aggregatorData: { n: DROPS_ITERATIONS, sumSq: 0 } });
 
 /**
- * A finished Drops run with the dungeon bosses ticked, for a warrior wearing Blackhand Doomsaw. Felstriker tops Rend's
- * and Rivendare's cards, Mark of the Dragon Lord has a row per ring slot, and Reiver Claws was culled with an average
- * below the current gear's but a paired difference of +3, an upgrade. Dracorian Gauntlets was culled below the current
- * gear, and Drakkisath's Blackblade of Shahram loses, so his card has no upgrade.
+ * A finished Drops run with the dungeon bosses ticked, for a warrior wearing Blackhand Doomsaw. Reiver Claws was culled
+ * with an average below the current gear's but a paired difference of +3, an upgrade.
  */
 export const dropsResultsFixture = (): { dropsResults: BulkEncounterResults[]; dropsRunSources: string[] } => {
 	const items = new Map(dropsItemsFixture().map(item => [item.id, item]));

@@ -165,9 +165,8 @@ describe('VirtualList', () => {
 		});
 	});
 
-	// A measured row reports its own height, and the rows after it move down by what it adds over the estimate. The
-	// virtualiser reads `offsetHeight` on a row's first render and then trusts its ResizeObserver, which happy-dom answers
-	// with 0 for every box, so the observer is stubbed out and the first measurement stands.
+	// The virtualiser reads `offsetHeight` on a row's first render and then trusts its ResizeObserver, which happy-dom
+	// answers with 0 for every box, so the observer is stubbed out and the first measurement stands.
 	it('lays measured rows out at the heights they render at', () => {
 		vi.stubGlobal(
 			'ResizeObserver',

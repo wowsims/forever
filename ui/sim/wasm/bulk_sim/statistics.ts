@@ -197,9 +197,8 @@ const bulkSimCandidateIsBelowBaseline = (metrics: DistributionMetrics, baselineM
 	return baselineMetrics.avg - metrics.avg > Z_95 * pairedError;
 };
 
-// Under cullToBaseline, drops the candidates clearly below the baseline, runs the top-results cull on the rest, and returns
-// every dropped candidate as a culled row, mirroring cullBulkSimStage in sim/core/bulk/statistics.go. Each row's paired
-// error is taken against this stage's baseline: a later stage's baseline carries more values and no longer pairs with it.
+// Mirrors cullBulkSimStage in sim/core/bulk/statistics.go. Each culled row's paired error is taken against this stage's
+// baseline: a later stage's baseline carries more values and no longer pairs with it.
 export const cullBulkSimStage = (
 	request: BulkSimRequest,
 	results: ConcurrentBulkSimCandidateResult[],
@@ -228,9 +227,8 @@ export const cullBulkSimStage = (
 	return { survivors, culled };
 };
 
-// Appends every high-stage result outside the finalists at its high-stage numbers, by mean, high to low, mirroring
-// appendBulkSimNonFinalists in sim/core/bulk/merge.go. Each row pairs with the high stage's baseline: the finalist stage's
-// baseline carries more values and no longer pairs with it.
+// Mirrors appendBulkSimNonFinalists in sim/core/bulk/merge.go. Each appended row pairs with the high stage's baseline:
+// the finalist stage's baseline carries more values and no longer pairs with it.
 export const appendBulkSimNonFinalists = (
 	rows: BulkGearResult[],
 	finalists: ConcurrentBulkSimCandidateResult[],

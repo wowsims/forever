@@ -9,9 +9,9 @@ export interface VirtualListProps {
 	// Every row is exactly this tall, unless `measured`, where it is the estimate a row keeps until it
 	// has rendered once.
 	rowHeight?: number;
-	// For rows whose heights differ: each mounted row is measured, through the virtualiser's own
-	// `measureElement`, and re-measured when it resizes. A row's height must not depend on where the
-	// list places it, or a measurement moves the row and the next one measures it again.
+	// For rows whose heights differ: each mounted row is measured, and re-measured when it resizes. A
+	// row's height must not depend on where the list places it, or a measurement moves the row and the
+	// next one measures it again.
 	measured?: boolean;
 	// The element that scrolls. May be an ancestor the list shares with other content, or `window`
 	// when the list scrolls with the page. Returning `window` switches the list into window mode.

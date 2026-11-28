@@ -25,10 +25,9 @@ const excludesEachOther = (item: UIItem, other: UIItem) =>
 
 /**
  * The card's upgrades worn together, null when fewer than two fit. Each upgrade, largest gain first, takes its row with the
- * largest gain whose changed slots no earlier pick took, so a ring that upgrades in both slots can take the other, and whose
- * items no item left in the set excludes by Unique-Equipped or limit category. A row brings every slot it changed, so a
- * two-hander brings its empty off hand and a weapon moved to the other hand comes along. The set starts from the first
- * pick's gear, which keys as the sim will return it.
+ * largest gain whose changed slots no earlier pick took and whose items no item left in the set excludes by Unique-Equipped
+ * or limit category. A row brings every slot it changed, so a two-hander brings its empty off hand. The set starts from
+ * the first pick's gear, which keys as the sim will return it.
  */
 const dropsCombinedSet = (group: DropsSourceGroup, results: BulkResults): DropsCombinedSet | null => {
 	const { currentGear, originalGearResults: current } = results;

@@ -22,7 +22,7 @@ func shouldUseSingleStageBulkSim(candidateCount int, topResults int) bool {
 	return getBulkSimOptimisationIterationsUpperBound(candidateCount, topResults) >= bulkSimSingleStageIterations(candidateCount)
 }
 
-// Under cull_to_baseline the stages plan for the default top results, so neither top_results nor all_results is read.
+// Under cull_to_baseline the stages plan for the default top results.
 func resolveBulkSimTopResults(request *proto.BulkSimRequest, candidateCount int) int {
 	if request.CullToBaseline {
 		return BulkSimDefaultTopResults

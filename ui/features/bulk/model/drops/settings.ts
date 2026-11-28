@@ -108,8 +108,8 @@ export const dropsLevelItemById =
 	(id: number): UIItem | undefined =>
 		dropsLevelLayer(db, db.getAllItems()).byId.get(id) ?? db.getItemById(id);
 
-// The part of the setup that only the database, the phase, the side and the class decide, kept until one of them
-// changes. The item count is part of the key for the same reason as in `dropsLevelLayer`.
+// The part of the setup that only the database, the phase, the side and the class decide. The item count is part of the
+// key for the same reason as in `dropsLevelLayer`.
 const dropsSourceLayer = (db: Database, context: DropsItemContext): DropsSourceLayer => {
 	const all = db.getAllItems();
 	const { playerSpec, phase, faction } = context;

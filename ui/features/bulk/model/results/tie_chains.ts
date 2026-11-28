@@ -12,10 +12,8 @@ export const isCulled = (row: TopGearResult): boolean => row.culledStage !== und
 /** The row's own iteration count, `fallback` when its metrics carry none. */
 export const rowIterations = (row: TopGearResult, fallback: number): number => row.dpsMetrics.aggregatorData?.n ?? fallback;
 
-/** How far a row sits from the baseline in errors, and whether that tells them apart: its pairedDpsDiffToBaseline over its
- * pairedErrorToBaseline when it has both, else the unpaired zTest at each row's `rowIterations`, `iterations` for one with
- * none. The pairing can be against an earlier stage's baseline than `baseline`, so a paired row never reads the shown
- * baseline's mean. */
+/** How far a row sits from the baseline in errors, and whether that tells them apart. A row's pairing can be against an
+ * earlier stage's baseline than `baseline`, so a paired row never reads the shown baseline's mean. */
 export const baselineSignificance = (row: TopGearResult, baseline: TopGearResult, iterations: number): { z: number; isDiff: boolean } => {
 	if (hasPairedDiffToBaseline(row)) {
 		const gap = Math.abs(row.pairedDpsDiffToBaseline);

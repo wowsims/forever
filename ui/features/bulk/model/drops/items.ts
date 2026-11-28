@@ -170,9 +170,9 @@ export const dropsPickedItemIds = (list: DropsItemList): number[] =>
 		.sort((a, b) => a - b);
 
 /**
- * The picked items a worn two-hander skips, 0 under any other main hand. An item goes in each slot it fits that the class
- * can equip it in, as `single_change` places it, and under a worn two-hander only a two-hander makes a candidate: any
- * other item in either hand would leave the other hand empty.
+ * The picked items a worn two-hander skips, 0 under any other main hand. An item goes in each slot it fits, as
+ * `single_change` places it, and under a worn two-hander only a two-hander makes a candidate: any other item in either
+ * hand would leave the other hand empty.
  */
 export const dropsTwoHanderSkipped = (list: DropsItemList, gear: Gear, playerSpec: PlayerSpec<any>): number => {
 	if (gear.getEquippedItem(ItemSlot.ItemSlotMainHand)?.item.handType !== HandType.HandTypeTwoHand) return 0;

@@ -119,8 +119,7 @@ func registerSingleChangeFixtures() {
 	}})
 }
 
-// Builds the generator, checks the count and the indices against the candidates, and returns each
-// candidate's gear.
+// Each candidate's gear, after checking the count and the indices against the candidates.
 func singleChangeGear(t *testing.T, spec proto.Spec, class proto.Class, isEnchanter bool, equipment core.Equipment, settings *proto.BulkSettings) (*bulkSimCandidateGenerator, []*proto.EquipmentSpec) {
 	t.Helper()
 	generator, err := newBulkSimCandidateGeneratorForSpec(settings, class, spec, isEnchanter, equipment)
@@ -201,7 +200,7 @@ func TestSingleChangeCountIsASum(t *testing.T) {
 
 	generator, gear := singleChangeGear(t, proto.Spec_SpecDpsWarrior, proto.Class_ClassWarrior, true, scWornArmorRingsTrinkets(), settings)
 
-	// Two heads, a cloak, and a ring and a trinket in either slot; the cross product would be 3*2*3*3 = 54.
+	// Two heads, a cloak, and a ring and a trinket in either slot.
 	if len(gear) != 7 {
 		t.Fatalf("%d candidates, want 7", len(gear))
 	}
