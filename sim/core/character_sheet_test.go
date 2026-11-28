@@ -1,8 +1,10 @@
 package core
 
 import (
+	"maps"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
@@ -539,6 +541,40 @@ func TestSheetListsEachAreaFactorInEveryEncounter(t *testing.T) {
 			last.Amount != 44 || !slices.Equal(last.AreaTypes, areas.Areas) {
 			t.Errorf("%s: the sheet lists %v last, want the flat heal of 44 in Wasteland and Haunted areas", tc.name, last)
 		}
+	}
+}
+
+// The stats a buff gives against mob types while it is up are listed when the buff expires: each stat, also two
+// against the same mob types. A buff that never expires or that the build phase turns on is left out.
+func TestSheetListsAnExpiringBuffsVersusStats(t *testing.T) {
+	undead := []proto.MobType{proto.MobType_MobTypeUndead}
+	weaponTestTalents = func(character *Character) {
+		buff := func(label string, duration time.Duration, phase CharacterBuildPhase, id int32) {
+			aura := character.RegisterAura(Aura{Label: label, ActionID: ActionID{SpellID: id}, Duration: duration, BuildPhase: phase})
+			aura.AttachMobTypeBonusStats(ActionID{SpellID: id}, stats.Stats{stats.AttackPower: 30}, undead...)
+			aura.AttachMobTypeBonusStats(ActionID{SpellID: id}, stats.Stats{stats.RangedAttackPower: 30}, undead...)
+		}
+		buff("Test Versus Proc", 10*time.Second, CharacterBuildPhaseNone, 990940)
+		buff("Test Versus Equip", NeverExpires, CharacterBuildPhaseNone, 990941)
+		buff("Test Versus Elixir", time.Hour, CharacterBuildPhaseConsumes, 990942)
+	}
+	defer func() { weaponTestTalents = nil }()
+	sim := NewSim(&proto.RaidSimRequest{SimOptions: &proto.SimOptions{RandomSeed: 1},
+		Raid: weaponTestRaid(proto.Race_RaceHuman, WeaponTestSlots(WeaponTestSwordID, 0, 0), nil), Encounter: weaponTestEncounter()}, simsignals.CreateSignals())
+	character := sim.Raid.Parties[0].Players[0].GetCharacter()
+
+	var listed []map[int32]float64
+	for _, effect := range character.versusEffectsProto() {
+		if effect.Kind == proto.VersusEffectKind_VersusEffectKindStats {
+			if source := ProtoToActionID(effect.Source); source != (ActionID{SpellID: 990940}) || !slices.Equal(effect.MobTypes, undead) {
+				t.Errorf("the sheet lists stats of %v against %v, want only the expiring buff's against Undead", source, effect.MobTypes)
+			}
+			listed = append(listed, effect.Stats)
+		}
+	}
+	want := []map[int32]float64{{int32(stats.AttackPower): 30}, {int32(stats.RangedAttackPower): 30}}
+	if !slices.EqualFunc(listed, want, maps.Equal) {
+		t.Errorf("the sheet lists %v, want %v", listed, want)
 	}
 }
 

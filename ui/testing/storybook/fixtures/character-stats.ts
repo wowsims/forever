@@ -91,6 +91,18 @@ export const VERSUS_BONUSES: VersusBonusSet = {
 	areaStats: [{ areaType: AreaType.AreaTypeForestGrassland, stats: { [Stat.StatAttackPower]: 28, [Stat.StatHitRating]: 10 } }],
 	versusEffects: [
 		{
+			itemId: 22268,
+			source: itemSource(22268),
+			itemName: 'Draconic Infused Emblem',
+			mobTypes: [MobType.MobTypeDragonkin],
+			creatureFamilies: [],
+			multiplier: 0,
+			kind: VersusEffectKind.VersusEffectKindStats,
+			areaTypes: [],
+			amount: 0,
+			stats: { [Stat.StatSpellDamage]: 35 },
+		},
+		{
 			itemId: 280032,
 			source: itemSource(280032),
 			itemName: "Bolt's Charged Eyeball",

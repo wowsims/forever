@@ -774,7 +774,7 @@ message MobTypeBonusSource {
 }
 // The factor one source's spell deals, restores or adds against a target of any of the mob types or
 // creature families, once however many of them the target is, or while the encounter is in any of the
-// area types.
+// area types, or the stats its buff gives against them while it is up.
 message VersusEffect {
 	int32 item_id = 1; // The worn item, for an item source; 0 for a spell source.
 	string item_name = 2;
@@ -782,7 +782,7 @@ message VersusEffect {
 	repeated CreatureFamily creature_families = 4;
 	double multiplier = 5;
 	VersusEffectKind kind = 6;
-	ActionID source = 7; // The item, or the spell of a set bonus or an enchant.
+	ActionID source = 7; // The item, or the spell of a set bonus, an enchant or a consumable.
 	repeated AreaType area_types = 8; // Set for an area factor, which names no mob type or family.
 	double amount = 9; // The flat amount of a FlatHeal, which states no multiplier.
 	map<int32, double> stats = 10; // The stats of a Stats effect, which states no multiplier.

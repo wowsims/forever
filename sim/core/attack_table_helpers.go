@@ -137,13 +137,11 @@ func (unit *Unit) AddArmorIgnoreFactor(delta float64) {
 	}
 }
 
-// The stats against the mob types while the aura is up, named in the combat log by the source, and
-// on the stats sheet where the aura expires.
+// The stats against the mob types while the aura is up, named in the combat log by the source and
+// listed on the stats sheet.
 // Returns parent aura for chaining
 func (parentAura *Aura) AttachMobTypeBonusStats(source ActionID, bonus stats.Stats, mobTypes ...proto.MobType) *Aura {
-	if parentAura.Duration != NeverExpires {
-		parentAura.Unit.RegisterVersusStats(source, bonus, mobTypes)
-	}
+	parentAura.RegisterVersusStats(source, bonus, mobTypes)
 	parentAura.ApplyOnGain(func(aura *Aura, _ *Simulation) {
 		aura.Unit.AddMobTypeBonusStats(source, bonus, mobTypes...)
 	})

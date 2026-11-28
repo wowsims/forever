@@ -72,7 +72,10 @@ export const versusFactorText = (key: string, multiplier: number, amount = 0): s
 
 /** Each stat as "+35 Spell Damage". */
 export const versusStatLines = (stats: { [key: number]: number }): Array<string> =>
-	Object.entries(stats).map(([key, amount]) => `${signedStatAmount(Number(key) as Stat, amount)} ${translateStat(Number(key) as Stat)}`);
+	Object.entries(stats).map(([key, amount]) => {
+		const stat = Number(key) as Stat;
+		return `${signedStatAmount(stat, amount)} ${translateStat(stat)}`;
+	});
 
 export const versusEffectFactor = (effect: VersusEffect): string =>
 	effect.kind === VersusEffectKind.VersusEffectKindStats
