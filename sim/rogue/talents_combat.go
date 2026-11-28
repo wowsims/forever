@@ -165,11 +165,10 @@ func (rogue *Rogue) registerBladeFlurry() {
 		return
 	}
 
-	// The copy is the hit it copies with the first target's armor taken out, priced again on the second
-	// target's armor (EV-0233). Its row (1230700) deals school damage at a bonus coefficient of 0, so the flat
-	// physical damage bonus the hit already holds is not added again (EV-0196).
-	// TODO: Ingame test needed: the logged copies land about 10% below that on targets of the same armor, which no
-	// target, debuff, buff, weapon, level, trigger ability or date in the logs explains, and the sim does not model.
+	// The copy is the hit with the first target's armor taken out and the second target's put in (EV-0233).
+	// Its row (1230700) deals school damage at a bonus coefficient of 0, so the flat physical damage bonus
+	// the hit holds is not added again (EV-0196).
+	// TODO: Ingame test needed: the logged copies land below that, a loss the sim does not model (EV-0233).
 	var curDmg float64
 	bfHit := rogue.GetOrRegisterSpell(core.SpellConfig{
 		ActionID:    core.ActionID{SpellID: 22482},

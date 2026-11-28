@@ -1240,7 +1240,8 @@ func TestBoltsChargedEyeballHearsPoisonTicksButNotPoisonHits(t *testing.T) {
 	}
 }
 
-// Blade Flurry's copy takes the first target's armor out of the hit and pays the second target's.
+// Blade Flurry's copy takes the first target's armor out of the hit and pays the second target's, and adds no
+// flat physical damage of its own.
 func TestBladeFlurryCopyPaysTheSecondTargetsArmor(t *testing.T) {
 	player := &proto.Player{
 		Name:          "Rogue",
@@ -1269,6 +1270,7 @@ func TestBladeFlurryCopyPaysTheSecondTargetsArmor(t *testing.T) {
 	tables := rogue.AttackTables[first.UnitIndex]
 	tables.MH.BaseMissChance, tables.MH.BaseDodgeChance, tables.MH.BaseParryChance, tables.MH.BaseBlockChance = 0, 0, 0, 0
 	rogue.BladeFlurryAura.Activate(sim)
+	rogue.AddStatDynamic(sim, stats.PhysicalDamage, 10)
 
 	firstArmor := tables.GetArmorDamageModifier(rogue.SinisterStrike)
 	secondArmor := rogue.AttackTables[second.UnitIndex].GetArmorDamageModifier(copied)
@@ -1280,9 +1282,9 @@ func TestBladeFlurryCopyPaysTheSecondTargetsArmor(t *testing.T) {
 		copyBefore := copied.SpellMetrics[second.UnitIndex].TotalDamage
 		rogue.SinisterStrike.SkipCastAndApplyEffects(sim, first)
 		hit := rogue.SinisterStrike.SpellMetrics[first.UnitIndex].TotalDamage - hitBefore
-		copy := copied.SpellMetrics[second.UnitIndex].TotalDamage - copyBefore
-		if want := hit / firstArmor * secondArmor; hit == 0 || math.Abs(copy-want) > 1e-6*want {
-			t.Fatalf("a Sinister Strike of %v brings a copy of %v, want %v", hit, copy, want)
+		copyDamage := copied.SpellMetrics[second.UnitIndex].TotalDamage - copyBefore
+		if want := hit / firstArmor * secondArmor; hit == 0 || math.Abs(copyDamage-want) > 1e-6*want {
+			t.Fatalf("a Sinister Strike of %v brings a copy of %v, want %v", hit, copyDamage, want)
 		}
 	}
 }
