@@ -7,8 +7,9 @@
   StatLedger addon where a ledger covers the log
 - Game build: 1.60.1 builds by log date: not recorded for the logs of 2026-09-27 to 2026-10-13, then 70245, 70532,
   70630 to 70707, 70755, 70790, 70840, 70862, 70888, 70938, 70959 (the logs of 2026-11-17 on US servers and of
-  2026-11-18 to 11-20) and 71037 (the logs from the evening of 2026-11-20); the hotfix each player ran is not recorded
-- Date: 2026-09-27 to 2026-11-23
+  2026-11-18 to 11-20), 71037 (the logs from the evening of 2026-11-20) and 71091 (the group logs of 2026-11-24 and
+  11-25); the hotfix each player ran is not recorded
+- Date: 2026-09-27 to 2026-11-25
 - Pull request: #655
 
 ## Method
@@ -65,6 +66,11 @@ values; each hypothesis predicts its share from the fraction of x × HP5. p is a
 | 9 (gear)             | shaman, 55            |   480 |   278 |          0.600 |          0.636 | 0.38 / 0.012, mixed     |
 | 5 (gear), 3 players  | rogues, warrior 52–56 | 1,060 |    14 |              0 |          0.020 | none allowed / 0.12     |
 | 5 (gear)             | hunter, 51            |   108 |     0 |              0 |          0.020 | 1 / 0.23                |
+| 12 (gear)            | warrior               |   831 |   717 |          0.800 |          0.848 | 2.9e-6 / 0.25           |
+| 8 (gear), 3 players  | warriors              | 1,831 |   413 |          0.200 |          0.232 | 0.09–0.20 / 0.68–0.85   |
+| 8 (gear)             | druid                 |    35 |     8 |          0.200 |          0.232 | 0.80 / 1                |
+| 5 (gear)             | paladin, 60           |   287 |    13 |              0 |          0.020 | none allowed / 0.012    |
+| 8, 5 (gear)          | shamans, 60           |   450 |    59 |       0.200, 0 |   0.232, 0.020 | mixed                   |
 
 - The 31 HP5 priest's ticks of 12 or 13 average 12.51 over 288 intervals, 263 of them single (0.404 gives 12.52,
   0.400 gives 12.40). Of 173
@@ -80,6 +86,12 @@ values; each hypothesis predicts its share from the fraction of x × HP5. p is a
   HP5 hunter reads 3 on 6 of 127 ticks.
 - Minor and Lesser Troll's Blood (2 and 6 HP5) read 0.822 and 2.419 a tick, and Demon Armor, Demon Skin and two gear
   pieces read about 0.4 × HP5 on fewer ticks.
+- The 5 HP5 paladin of the 2026-11-24 group reads 3 on 13 of 287 ticks, more than 0.404 predicts (5.7); 0.400 allows
+  none. The table leaves out levels the logs give only as the gear's required level.
+- Demon Armor reads its row's 15 HP5 without Demonic Aegis: three level 60 warlocks of the 2026-11-19 and 11-25 groups
+  regenerate 1.505 to 1.539 × the out-of-combat table rate once 15 × 0.404 a tick comes out. With Demonic Aegis 2/2
+  it reads 18.5 and 18.6 HP5 on two warlocks with no Spirit part and 19.5 by that subtraction on a third, so the
+  talent's factor (×1.3 by its row) is not settled.
 
 ## Base regen in combat
 
