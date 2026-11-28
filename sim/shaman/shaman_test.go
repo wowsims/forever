@@ -426,6 +426,50 @@ func TestMaelstromWeaponSkipsTheWindfuryTotemStrike(t *testing.T) {
 	}
 }
 
+// Windfury Totem never rolls on a landed Windfury Weapon hit, and rolls on a landed Stormstrike (EV-0008).
+func TestWindfuryTotemSkipsWindfuryWeaponHits(t *testing.T) {
+	player := windfuryShaman(&proto.APLRotation{})
+	player.TalentsString = enhancementTalents
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{WindfuryTotem: true}, &proto.Debuffs{}),
+		Encounter:  core.MakeSingleTargetEncounter(0),
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+
+	sham := sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
+	strike := sham.GetSpell(windfuryWeaponStrike)
+	totemStrike := sham.GetSpell(windfuryTotemStrike)
+	if strike == nil || totemStrike == nil || sham.Stormstrike == nil {
+		t.Fatalf("Windfury Weapon hit %v, Windfury Totem hit %v, Stormstrike %v; want all registered", strike, totemStrike, sham.Stormstrike)
+	}
+
+	sham.AutoAttacks.CancelAutoSwing(sim)
+	target := sham.CurrentTarget
+	sham.AddStatDynamic(sim, stats.PhysicalHitPercent, 100)
+	target.PseudoStats.BaseDodgeChance, target.PseudoStats.BaseParryChance = 0, 0
+
+	// Each hit steps past the totem's 100 ms ICD, so every one of them rolls.
+	rolls := func(spell *core.Spell) (landed, totemHits int32) {
+		hits, before := spell.SpellMetrics[target.UnitIndex], totemStrike.SpellMetrics[target.UnitIndex].Casts
+		for range 300 {
+			spell.SkipCastAndApplyEffects(sim, target)
+			for at := sim.CurrentTime + 150*time.Millisecond; sim.CurrentTime <= at; {
+				sim.AddPendingAction(&core.PendingAction{NextActionAt: at + 1, OnAction: func(*core.Simulation) {}})
+				sim.Step()
+			}
+		}
+		after := spell.SpellMetrics[target.UnitIndex]
+		return after.Hits + after.Crits - hits.Hits - hits.Crits, totemStrike.SpellMetrics[target.UnitIndex].Casts - before
+	}
+	if landed, got := rolls(strike); landed == 0 || got != 0 {
+		t.Errorf("%d landed Windfury Weapon hits brought %d Windfury Totem hits, want some landed and none", landed, got)
+	}
+	if landed, got := rolls(sham.Stormstrike); landed == 0 || got == 0 {
+		t.Errorf("%d landed Stormstrikes brought %d Windfury Totem hits, want some of each, so the check above proves nothing", landed, got)
+	}
+}
+
 // A Lightning Overload's launch rolls Elemental Focus once, a Chain Lightning overload's included
 // however many targets it hits.
 func TestLightningOverloadRollsElementalFocusOnce(t *testing.T) {
