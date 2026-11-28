@@ -28,6 +28,10 @@ jobs:
     # restore-keys pick the newest Go cache of each job, so the older ones only take space.
     prune-go-caches:
         needs: tests
+        # Two runs at once would list the same caches, and the second delete of one fails.
+        concurrency:
+            group: go-cache-prune
+            cancel-in-progress: false
         runs-on: ubuntu-latest
         permissions:
             actions: write
