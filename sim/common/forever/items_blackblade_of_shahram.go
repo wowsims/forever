@@ -196,7 +196,8 @@ func registerMightOfShahram(character *core.Character) *core.Spell {
 	return character.RegisterSpell(config)
 }
 
-// Mana targets in EV-0125. Its heal is left out.
+// Mana targets in EV-0125. Each cast ticks on its own, so two Blessings tick side by side (EV-0125).
+// Its heal is left out.
 func registerBlessingOfShahram(character *core.Character) *core.Spell {
 	row := spelldata.MustFind(16599)
 	mana := row.FirstAura(dbcenums.A_PERIODIC_ENERGIZE)

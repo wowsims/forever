@@ -100,8 +100,8 @@ func TestWeaponDPSIsZeroWhenSourceTableIsMissing(t *testing.T) {
 	}
 }
 
-// A healing weapon adds 3.76 healing and a third of that as spell damage per point of the first
-// column, rounded down; a spell power weapon 2 spell power per point.
+// A healing weapon adds 3.76 healing and a third of that as spell damage per point of the level 60 rare
+// budget's first column, rounded down; a spell power weapon 2 spell power per point.
 func TestCasterWeaponSpellPower(t *testing.T) {
 	once.Do(func() {})
 	previous := dbcInstance

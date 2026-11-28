@@ -21,6 +21,9 @@ const LIST_PAIR: Record<keyof typeof LIST_KINDS, keyof typeof LIST_KINDS> = { an
 
 /**
  * The value to store when the kind picker moves from `oldKind` to `newKind`.
+ *
+ * The caller assigns `.value` onto the existing message when there is one, so its uuid survives, and stores the
+ * returned message only when there is none.
  */
 export const swapValueKind = (source: APLValue | undefined, newKind: ValidAPLValueKind, freshImpl: () => unknown): APLValue => {
 	const oldKind = source?.value.oneofKind as APLValueKind;

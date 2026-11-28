@@ -1123,9 +1123,9 @@ func TestMoonshadowStaveRollsLandedHarmfulSpellsOnTheirCastTime(t *testing.T) {
 	}
 }
 
-// Kindling Stave 11750 rolls 1300781 on each landed harmful spell at the spell's procs per minute on the
-// cast time of the spell's cast. A spell the game files state no defense type for never rolls it, such as the
-// landing that starts Arcane Missiles' channel. Each proc casts 1300782 at the enemy hit.
+// Kindling Stave 11750 rolls 1300781 on each landed harmful spell at 1300781's procs per minute, priced
+// on the cast time of the landing spell's cast. A spell the game files state no defense type for never
+// rolls it, such as the landing that starts Arcane Missiles' channel. Each proc casts 1300782 at the enemy hit.
 func TestKindlingStaveRollsLandedHarmfulSpellsOnTheirCastTime(t *testing.T) {
 	const hurricaneTick, flamestrikeTick, flamestrikeCast = 1278759, 1279990, 10216
 	if !spelldata.MustFind(flamestrikeCast).IsAProc() {
@@ -2003,7 +2003,8 @@ func TestClaymoreOfTwoMoonsWaxesOrWanesOnEachProc(t *testing.T) {
 }
 
 // White Obsidian Wand 274425 rolls 1294058 on a caster's wand shots and on nothing else, and Shoot
-// leaves it up. The next spell of a school the spell names that pays mana uses it; a free cast keeps it.
+// leaves it up. The next spell that pays mana, of a school 1294058 names, costs its amount less and
+// uses the buff; a free cast keeps it.
 func TestWhiteObsidianWandProcsOnLandedShotsAndCheapensTheNextSpell(t *testing.T) {
 	sim, wearer := priestWearing(t, map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotRanged: 274425})
 	character := &wearer.Character

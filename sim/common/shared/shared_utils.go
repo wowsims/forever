@@ -677,7 +677,8 @@ func registerSpellDataDamageProc(cfg SpellDataProc) {
 func applySpellDataDamageProc(agent core.Agent, cfg SpellDataProc, source effectSource, trigger *spelldata.Spell, damage *spelldata.Spell) {
 	character := agent.GetCharacter()
 	config := spellDataProcListener(character, cfg, source, trigger)
-	// Spell cooldown in EV-0145. A spell that deals its damage as the listener's own aura casts nothing.
+	// The listener waits out the cast spell's own cooldown where it has no ICD: Toofbreak's 100 ms
+	// brings no second (EV-0145). A spell that deals its damage as the listener's own aura casts nothing.
 	if config.ICD == 0 && damage.ProcDamageEffect().Aura != dbcenums.A_PROC_TRIGGER_DAMAGE {
 		config.ICD = damage.Cooldown()
 	}
@@ -1170,8 +1171,9 @@ func registerSpellDataSelfProc(cfg SpellDataProc, spellConfig func(*core.Charact
 	})
 }
 
-// A proc read from its trigger and the spell it applies, BuffSpellID's or the trigger's own. A
-// listener with no callback never fires, and the spell says so before any character exists.
+// A proc read from its trigger and the spell it applies, BuffSpellID's or the trigger's own. A trigger
+// that names no callback is left unregistered: its listener would never fire, and the spell says so
+// before any character exists.
 func registerSpellDataRowProc(cfg SpellDataProc, refuses func(row *spelldata.Spell) bool,
 	apply func(agent core.Agent, source effectSource, trigger *spelldata.Spell, row *spelldata.Spell)) {
 	source := cfg.effectSource()
@@ -1538,8 +1540,8 @@ func itemUseSpell(config *core.SpellConfig, _ *spelldata.Spell) {
 	config.FocusCost = core.FocusCostOptions{}
 }
 
-// The spell a proc of the same spell would cast, used from the item instead, on the item's cooldowns
-// with the cast time and global cooldown the spell states. The player casts it, so it is not a proc.
+// What a proc of the on-use spell would cast, used from the item instead: on the item's cooldowns, with
+// the cast time and global cooldown the spell states. The player casts it, so it is not a proc.
 func registerSpellDataOnUse(itemID int32, cdType core.CooldownType, spellConfig func(*core.Character, *spelldata.Spell) core.SpellConfig) {
 	registerSpellDataOnUseCooldown(itemID, func(character *core.Character, row *spelldata.Spell) (core.SpellConfig, core.MajorCooldown, bool) {
 		return spellConfig(character, row), core.MajorCooldown{Type: cdType}, true

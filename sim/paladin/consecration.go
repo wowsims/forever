@@ -74,7 +74,8 @@ func (paladin *Paladin) registerConsecration(n int32, rank *spelldata.Spell) {
 		NumberOfTicks:    numberOfTicks,
 		TickLength:       tickLength,
 		BonusCoefficient: tick.Coeff(),
-		// Bonus on marked enemies in EV-0143.
+		// The dot's coefficient is raised for a marked enemy's hit alone, so core adds that hit's spell damage
+		// under the done multipliers and Judgement of the Crusader after them. Bonus on marked enemies in EV-0143.
 		OnTick: func(sim *core.Simulation, _ *core.Unit, dot *core.Dot) {
 			markTargets(sim, dot.RemainingDuration(sim))
 			coefficient := dot.BonusCoefficient

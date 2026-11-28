@@ -10,7 +10,7 @@ import (
 	googleProto "google.golang.org/protobuf/proto"
 )
 
-// Rows as the game files hold them, and Blackwing Lair a raid given the Forever dungeon difficulty here.
+// Rows as the game files hold them. Blackwing Lair is a raid given the Forever dungeon difficulty here.
 func testNpcPlacement() *NpcPlacement {
 	return newNpcPlacement(
 		[]instanceMapRow{

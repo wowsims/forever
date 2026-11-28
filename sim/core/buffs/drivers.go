@@ -251,8 +251,9 @@ func NewWindfuryTotemProcTrigger(char *core.Character) *core.Aura {
 	}
 	strike := newWindfuryTotemStrike(char)
 
-	// Off-hand hits in EV-0155. The spell's mask names both hands; off-hand swings never roll the totem
-	// (EV-0008). The sim holds Whirlwind's off-hand strike to the same rule (no log measures it).
+	// An off-hand special the character casts itself, a rogue's Shank, rolls the totem (EV-0155). The
+	// spell's mask names both hands; off-hand swings never roll the totem (EV-0008). The sim holds
+	// Whirlwind's off-hand strike to the same rule (no log measures it).
 	// Ranged attacks and spells never roll it, and neither does the hit of a proc without Not a Proc,
 	// since the spell lacks Can Proc From Procs. An auto attack, another proc's extra swing included,
 	// always rolls it.
@@ -274,7 +275,8 @@ func NewWindfuryTotemProcTrigger(char *core.Character) *core.Aura {
 	trigger.TriggerImmediately = true
 	// Triggered hits with Not a Proc roll the totem as abilities do (EV-0002).
 	// A hit with no defense type is no melee attack and never rolls it.
-	// Off-hand specials in EV-0155.
+	// An off-hand special rolls it only when the rotation casts it, never as another spell's strike:
+	// Mutilate's off-hand strike does not (EV-0155).
 	trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 		return spell.DefenseType != core.DefenseTypeNone &&
 			(spell.IsMH() || spell.Flags.Matches(core.SpellFlagAPL))

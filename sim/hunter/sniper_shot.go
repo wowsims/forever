@@ -12,8 +12,8 @@ func (hunter *Hunter) registerSniperShot() {
 		return
 	}
 
-	// The buff is the spell's own aura: the range its second effect adds to the Shots its class flags
-	// name, Auto Shot among them. Sniper Shot is not one of them.
+	// The buff is the spell's own aura, whose second effect adds range to the Shots its class flags name,
+	// Auto Shot among them. Sniper Shot is not one of them.
 	buff := hunter.RegisterAura(spelldata.AuraConfig(sniperShotRank))
 	spelldata.ParseEffects(&hunter.Character, buff, sniperShotRank)
 

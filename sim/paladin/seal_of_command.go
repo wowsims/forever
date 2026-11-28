@@ -21,7 +21,9 @@ import (
 // sits on the spell its dummy names, one rank above the proc on the family's triggered ladder, which
 // the proc spell 20424 heads with no rank subtext. 7 procs per minute is the Classic sim's number.
 //
-// Spell power share in EV-0061. The Holy damage the target takes extra is added after the percent.
+// Spell power share in EV-0061. Judgement of the Crusader and the spell damage gear adds against the
+// target's creature type are added after the percent at the full coefficient, so Improved Seals
+// leaves them at 29%.
 func (paladin *Paladin) registerSealOfCommand(_ int32, rank *spelldata.Spell) {
 	judgeRank := spellData.JudgementOfCommand.Rank(rank.RankNumber())
 	judgeDamageRank := spellData.SealOfCommandTriggered.ByID(int32(judgeRank.EffectN(1).BaseValue()))

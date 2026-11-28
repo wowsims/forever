@@ -56,9 +56,9 @@ func shapeOfSetBonusProc(row *spelldata.Spell) setBonusProcShape {
 }
 
 // Why a generated set cannot register the spell, or nil where it can. A proc spell of a class family whose
-// proc effect names none of the family's spells is refused: the spells its tooltip names are not in the
-// spell, so its listener would hear every spell (Symbols of Unending Life's 26107 refunds on finishing
-// moves that miss).
+// proc effect names none of the family's spells is refused: the spells its tooltip names are missing from
+// that effect's class flags, so its listener would hear every spell (Symbols of Unending Life's 26107
+// refunds on finishing moves that miss).
 func SetBonusUnsupported(row *spelldata.Spell) []string {
 	if !IsSetBonusProc(row) {
 		return spelldata.SetBonusUnsupported(row)

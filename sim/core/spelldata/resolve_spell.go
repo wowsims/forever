@@ -435,10 +435,10 @@ func categoryTimer(unit *core.Unit, s *Spell) *core.Timer {
 
 // The cost out of the first bar the spell states, and NonEmpty where the cast would otherwise read as
 // an empty one. It is not what keeps core's "Empty DefaultCast with a cost" panic away: core fills
-// DefaultCast.Cost from the resolved cost before it tests for an empty cast. A spell that uses
+// DefaultCast.Cost from the resolved cost before it tests for an empty cast. A spell that costs
 // nothing is left empty on purpose, so a passive or a proc spell keeps the cast path core gives those.
 //
-// Only the first bar: the sim has one cost per spell, so the caller uses the rest itself. A bar
+// Only the first bar: the sim has one cost per spell, so the caller charges the rest itself. A bar
 // the sim does not model, which is the game files' -2 health on Bloodrage, resolves to no cost at
 // all and leaves the cast as it found it.
 func applyCost(config *core.SpellConfig, s *Spell) {

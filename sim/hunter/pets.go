@@ -106,7 +106,7 @@ func (hunter *Hunter) NewHunterPet() *HunterPet {
 	return hp
 }
 
-// Focus regeneration haste in EV-0072.
+// Focus regeneration haste in EV-0072; the quiver's haste does not count.
 func (hunter *Hunter) speedPetFocusWith(aura *core.Aura, multiplier float64) {
 	if hunter.Pet == nil {
 		return
@@ -267,7 +267,8 @@ func (hp *HunterPet) ExecuteCustomRotation(sim *core.Simulation) {
 		return
 	}
 
-	// Autocast steps and picks in EV-0187.
+	// Autocast decides in 0.8 s steps, and the 1.5 s global cooldown puts the next cast two steps after a
+	// cast. Steps and picks in EV-0187.
 	if sim.CurrentTime >= hp.nextAutocast {
 		hp.nextAutocast = sim.CurrentTime + petAutocastStep
 		if hp.castRandomReady(sim, target) {

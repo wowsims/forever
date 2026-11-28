@@ -286,7 +286,8 @@ func (warlock *Warlock) applyFelDomination() {
 }
 
 // Searing Pain brands the target; the demon's next attacks against it each consume a charge (pets.go).
-// The brand spell has no charges of its own; the ladder's effect 2 gives them. Charge count in EV-0083.
+// The brand spell has no charges of its own; the talent's effect 2 gives them, 6 at 3/3 though the
+// tooltip reads 3 (EV-0083).
 func (warlock *Warlock) applyDemonicBrand() {
 	if warlock.Talents.DemonicBrand == 0 {
 		return

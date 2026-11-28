@@ -498,8 +498,8 @@ func TestRevelationChannelOfPeriodicTicksSpendsTheChargeOnItsFirstTick(t *testin
 	}
 }
 
-// A ranged attack never rolls Revelation (EV-0149). With the buff up, a shot the mask names crits and
-// leaves the charge.
+// A ranged attack never rolls Revelation (EV-0149). With the hunter's buff 1323410 up, a shot its class
+// flags name crits and leaves the charge.
 func TestRevelationHearsNoRangedAttack(t *testing.T) {
 	sim, character := revelationWearer(t, proto.Class_ClassHunter, &proto.Player_Hunter{Hunter: &proto.Hunter{}})
 	hunter := sim.Raid.Parties[0].Players[0].(*testHunter)
