@@ -1,0 +1,76 @@
+package precision
+
+import (
+	"math"
+	"testing"
+
+	"github.com/wowsims/forever/sim/core/proto"
+)
+
+func chunks(k int, avg, sd float64) []Chunk {
+	out := make([]Chunk, k)
+	for i := range out {
+		out[i] = Chunk{Avg: avg, N: 100, SumSq: 100 * (sd*sd + avg*avg)}
+	}
+	return out
+}
+
+func TestCheckBeforeFloorContinues(t *testing.T) {
+	d := Check(Input{TargetPct: 0.1, MaxIterations: 1<<31 - 1, Prefix: chunks(9, 100, 10)})
+	if d.Stop || d.ProjectedIterations != 1000 {
+		t.Fatalf("got %+v, want Stop false and 1000 projected", d)
+	}
+}
+
+func TestCheckStopsUnderTarget(t *testing.T) {
+	d := Check(Input{TargetPct: 0.7, MaxIterations: 1<<31 - 1, Prefix: chunks(10, 100, 10)})
+	want := 1.96 * 10 / math.Sqrt(1000) / 100 * 100
+	if !d.Stop || math.Abs(d.ErrorPct-want) > 1e-9 {
+		t.Fatalf("got %+v, want Stop true and ErrorPct %v", d, want)
+	}
+}
+
+func TestCheckProjects(t *testing.T) {
+	d := Check(Input{TargetPct: 0.1, MaxIterations: 1<<31 - 1, Prefix: chunks(10, 100, 10)})
+	if d.Stop || d.ProjectedIterations != 38500 {
+		t.Fatalf("got %+v, want Stop false and 38500 projected", d)
+	}
+}
+
+func TestCheckCapStops(t *testing.T) {
+	d := Check(Input{TargetPct: 0.01, MaxIterations: 2000, Prefix: chunks(20, 100, 10)})
+	if !d.Stop || d.ErrorPct <= 0.01 {
+		t.Fatalf("got %+v, want Stop true above the target", d)
+	}
+	d = Check(Input{TargetPct: 0.1, MaxIterations: 30000, Prefix: chunks(10, 100, 10)})
+	if d.Stop || d.ProjectedIterations != 30000 {
+		t.Fatalf("got %+v, want the projection capped at 30000", d)
+	}
+}
+
+func TestCheckZeroSpreadStopsAtFloor(t *testing.T) {
+	d := Check(Input{TargetPct: 0.1, MaxIterations: 1 << 20, Prefix: chunks(10, 100, 0)})
+	if !d.Stop || d.ErrorPct != 0 {
+		t.Fatalf("got %+v, want Stop true and ErrorPct 0", d)
+	}
+}
+
+func TestCheckZeroMeanStopsAtFloor(t *testing.T) {
+	d := Check(Input{TargetPct: 0.1, MaxIterations: 1 << 20, Prefix: chunks(10, 0, 0)})
+	if !d.Stop || d.ErrorPct != 0 {
+		t.Fatalf("got %+v, want Stop true and ErrorPct 0", d)
+	}
+}
+
+func TestCheckProtoMatchesCheck(t *testing.T) {
+	in := Input{TargetPct: 0.1, MaxIterations: 1<<31 - 1, Prefix: chunks(10, 100, 10)}
+	want := Check(in)
+	req := &proto.PrecisionCheckRequest{TargetErrorPct: in.TargetPct, MaxIterations: int32(in.MaxIterations)}
+	for _, c := range in.Prefix {
+		req.Prefix = append(req.Prefix, &proto.PrecisionChunk{Avg: c.Avg, N: int32(c.N), SumSq: c.SumSq})
+	}
+	got := CheckProto(req)
+	if got.Stop != want.Stop || got.ErrorPct != want.ErrorPct || int(got.ProjectedIterations) != want.ProjectedIterations {
+		t.Fatalf("got %+v, want %+v", got, want)
+	}
+}

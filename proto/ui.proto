@@ -389,6 +389,9 @@ message SimSettings {
 	string language = 9;
 	Faction faction = 6;
 	DatabaseFilters filters = 10;
+	PrecisionMode precision_mode = 15;
+	double target_error_pct = 16;
+	int32 max_iteration_multiplier = 17;
 }
 
 // Contains all information that is imported/exported from an individual sim.
