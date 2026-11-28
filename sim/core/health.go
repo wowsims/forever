@@ -11,9 +11,7 @@ import (
 // Threat per point of health a heal restores, before the spell's and the unit's threat multipliers.
 const ThreatPerHealingDone = 0.5
 
-// Regen ticks every 2.02 s, the game's timer, counted from the pull and never in the prepull. HP5 is
-// a rate of HP5 / 5 health a second, so each tick credits the 2.02 s since the last; in combat no base
-// health regenerates (EV-0158).
+// The game's regen tick, counted from the pull. No base health regenerates in combat (EV-0158).
 const healthRegenTickDuration = time.Millisecond * 2020
 
 type healthBar struct {
@@ -51,22 +49,18 @@ func (hb *healthBar) RunTask(sim *Simulation) time.Duration {
 	return hb.nextHealthTick
 }
 
-// A unit regenerates while it has HP5, is enabled (a pet is summoned), is alive and is below its
-// maximum health.
+// A pet that is away is not enabled.
 func (hb *healthBar) canRegenerate() bool {
 	return hb.unit.GetStat(stats.HP5) > 0 && hb.unit.IsEnabled() && !hb.unit.Metrics.Died && hb.currentHealth < hb.MaxHealth()
 }
 
-// Starts the ticks asleep and wakes them at the pull's first tick if the unit can regenerate.
 func (hb *healthBar) enable(sim *Simulation) {
 	hb.nextHealthTick = NeverExpires
 	hb.wakeHealthRegen(sim)
 }
 
-// Wakes sleeping ticks at the next tick boundary; the part of a tick before it earns nothing. The
-// unit joins the sim's tasks at its first wake of an iteration, so a unit without HP5 or never hurt
-// adds none. A wake can come while the sim resets, before enableHealthTicks, so the check is against
-// the tasks.
+// Wakes at the next tick boundary; the part of a tick before it earns nothing. A wake can come while
+// the sim resets, before enableHealthTicks, so the check is against the tasks.
 func (hb *healthBar) wakeHealthRegen(sim *Simulation) {
 	if hb.nextHealthTick != NeverExpires || !hb.canRegenerate() {
 		return
@@ -109,9 +103,8 @@ func (hb *healthBar) CurrentHealthPercent() float64 {
 	return hb.currentHealth / hb.unit.stats[stats.Health]
 }
 
-// Puts current health at a share of the maximum with no healing or damage, so no metrics or TMI entry
-// move. A druid's change of form moves the maximum and keeps the share. It wakes no sleeping regen
-// ticks, so health it puts below the maximum regenerates only after the next loss.
+// Puts current health at a share of the maximum with no healing or damage, so no metrics or TMI entry move.
+// It wakes no sleeping regen ticks, so health it puts below the maximum regenerates only after the next loss.
 func (hb *healthBar) SetCurrentHealthPercent(percent float64) {
 	hb.currentHealth = percent * hb.MaxHealth()
 }
@@ -177,7 +170,7 @@ func (character *Character) BaseHealth() float64 {
 	return character.baseStats[stats.Health] + 20 + (stamina-20)*10
 }
 
-// A raise of maximum health ("Last Stand" effects) heals by its amount. Its fade only caps current health
+// A raise of maximum health heals by its amount. Its fade only caps current health
 // at the lower maximum, with no damage taken, so it never kills.
 func (hb *healthBar) UpdateMaxHealth(sim *Simulation, bonusHealth float64, metrics *ResourceMetrics) {
 	hb.unit.AddStatsDynamic(sim, stats.Stats{stats.Health: bonusHealth})

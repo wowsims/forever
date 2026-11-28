@@ -47,6 +47,7 @@ type Item struct {
 	UpgradePath           []int
 	LimitCategory         int
 	Bonding               int
+	EquipWeaponSkills     []*proto.WeaponSkillValue // The weapon skills of the equip spells folded into the item (foldEquipWeaponSkills).
 }
 
 func (item *Item) ToUIItem() *proto.UIItem {
@@ -172,10 +173,6 @@ func (item *Item) GetStats(itemLevel int) *stats.Stats {
 		stats[proto.Stat_StatArcaneResistance] = float64(item.ArcaneResistance)
 	}
 
-	if item.ItemClass == ITEM_CLASS_ARMOR && item.QualityModifier > 0 {
-		stats[proto.Stat_StatBonusArmor] = item.QualityModifier
-	}
-
 	blockValue := item.GetBlockValue(itemLevel)
 	if blockValue > 0 {
 		stats[proto.Stat_StatBlockValue] += blockValue
@@ -193,6 +190,11 @@ func (item *Item) GetWeaponSkills(itemLevel int) []*proto.WeaponSkillValue {
 			if value := int32(item.GetScaledStat(i, itemLevel)); value != 0 {
 				skills = append(skills, &proto.WeaponSkillValue{Skill: skill, Value: value})
 			}
+		}
+	}
+	for _, folded := range item.EquipWeaponSkills {
+		if folded.Value != 0 {
+			skills = append(skills, &proto.WeaponSkillValue{Skill: folded.Skill, Value: folded.Value})
 		}
 	}
 	return skills
@@ -242,9 +244,8 @@ func (item *Item) GetHP5(itemLevel int) int32 {
 
 // Caster weapons carry spell power that no stat slot states, worked out from the first column of the
 // item level budget with the allocations of the "of Magic" and "of Healing" bonus lists: 20000 spell
-// power, or on a healing weapon 37600 healing (1.88 times the spell power) and a third of that as spell
-// damage, each rounded down. It adds to the weapon's own stats; the rule reproduces the in-game tooltip
-// of every weapon with one of the two flags (EV-0112).
+// power, or on a healing weapon 37600 healing and a third of that as spell damage. It adds to the
+// weapon's own stats. Caster weapon power in EV-0112.
 const (
 	casterSpellPowerAllocation   = 20000
 	casterHealingPowerAllocation = 37600
@@ -270,8 +271,7 @@ func (item *Item) addCasterSpellPower(stats *stats.Stats, itemLevel int) {
 	add(ITEM_MOD_SPELL_POWER, casterSpellPowerAllocation*budget/10000)
 }
 
-// GetWeaponQualityModifier returns the per-item damage offset for weapons.
-// For armor the value is repurposed as bonus armor (see GetStats), so don't expose it as a weapon quality modifier.
+// The per-item damage offset for weapons. Armor carries a QualityModifier too, which gives no armor in game (R-0052).
 func (item *Item) GetWeaponQualityModifier() float64 {
 	if item.ItemClass != ITEM_CLASS_WEAPON {
 		return 0
@@ -352,7 +352,7 @@ func (item *Item) ApproximateScaleCoeff(currIlvl int, newIlvl int) float64 {
 	return 1.0 / math.Pow(1.15, diff/15.0)
 }
 
-// GetArmorValue computes base armor from the item level tables, since the game files carry no armor
+// Computes base armor from the item level tables, since the game files carry no armor
 // value on the item: ItemArmorShield by quality for a shield, otherwise ItemArmorTotal for the armor
 // type, scaled by ItemArmorQuality and the slot's ArmorLocation modifier. A robe takes the chest row.
 func (item *Item) GetArmorValue(itemLevel int) int {

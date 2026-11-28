@@ -7,8 +7,7 @@ import (
 )
 
 // The taken bits that name a direct hit arriving on the character. The two helpful takes are out
-// because the sim models neither - one comes back as unsupported, the other is ignored - and the
-// any-damage take has a rule of its own below.
+// because the sim models neither, and the any-damage take has a rule of its own below.
 const procFlagAnyDirectTaken = dbcenums.PROC_FLAG_TAKE_MELEE_SWING |
 	dbcenums.PROC_FLAG_TAKE_MELEE_ABILITY |
 	dbcenums.PROC_FLAG_TAKE_RANGED_ATTACK |
@@ -16,12 +15,14 @@ const procFlagAnyDirectTaken = dbcenums.PROC_FLAG_TAKE_MELEE_SWING |
 	dbcenums.PROC_FLAG_TAKE_HARMFUL_ABILITY |
 	dbcenums.PROC_FLAG_TAKE_HARMFUL_SPELL
 
-// Every direct hit dealt.
-const procFlagAnyDirectDealt = dbcenums.PROC_FLAG_DEAL_MELEE_SWING |
+// Every direct melee or ranged hit dealt.
+const procFlagAnyAttackDealt = dbcenums.PROC_FLAG_DEAL_MELEE_SWING |
 	dbcenums.PROC_FLAG_DEAL_MELEE_ABILITY |
 	dbcenums.PROC_FLAG_DEAL_RANGED_ATTACK |
-	dbcenums.PROC_FLAG_DEAL_RANGED_ABILITY |
-	dbcenums.PROC_FLAG_DEAL_HARMFUL_SPELL
+	dbcenums.PROC_FLAG_DEAL_RANGED_ABILITY
+
+// Every direct hit dealt.
+const procFlagAnyDirectDealt = procFlagAnyAttackDealt | dbcenums.PROC_FLAG_DEAL_HARMFUL_SPELL
 
 // What the mask alone cannot say, read off the spell's tooltip by the caller. The mask states
 // which hits reach the listener; the wording around it states the trigger condition and, for the
@@ -29,8 +30,7 @@ const procFlagAnyDirectDealt = dbcenums.PROC_FLAG_DEAL_MELEE_SWING |
 type ProcHint uint16
 
 const (
-	// The tooltip names the cast itself as the trigger: "each time you cast a spell", "chance on
-	// spell cast".
+	// The tooltip names the cast itself as the trigger: "each time you cast a spell".
 	ProcHintCastTrigger ProcHint = 1 << iota
 	// The tooltip names a critical strike as the trigger.
 	ProcHintCrit
@@ -40,7 +40,7 @@ const (
 	ProcHintHeals
 	// The tooltip restricts the trigger to healing spells.
 	ProcHintPureHeal
-	// The trigger clause names one ability: "Your Shock spells", "Your Moonfire ability".
+	// The trigger clause names one ability: "Your Moonfire ability".
 	ProcHintNamedAbility
 	// The trigger clause states an attack outcome the mask has no bit for: a resist, a dodge or a
 	// parry.
@@ -51,10 +51,10 @@ const (
 	// The same for the wearer's own attack being parried.
 	ProcHintAttackParried
 	// The trigger clause restricts the proc to spells with a damage component: "your damaging
-	// spells", "your next 5 damage or healing spells".
+	// spells".
 	ProcHintDamage
-	// The trigger clause names the wearer blocking: "every time you block", "after a block". A
-	// blocked hit is an outcome the listener can be given, so the decoder names it.
+	// The trigger clause names the wearer blocking: "every time you block". A blocked hit is an
+	// outcome the listener can be given, so the decoder names it.
 	ProcHintBlocked
 )
 
@@ -88,8 +88,7 @@ func DecodeProcTypeMask(mask [2]uint32, hint ProcHint) ProcTypeInfo {
 	info := ProcTypeInfo{RequireDamageDealt: true}
 	word := mask[0]
 
-	// Windfury Totem's strike counts as a melee swing for the swing bit, priced as a main-hand one
-	// (EV-0136).
+	// Counted swings in EV-0136.
 	if word&dbcenums.PROC_FLAG_DEAL_MELEE_SWING != 0 {
 		info.ProcMask |= ProcMaskMeleeWhiteHit
 		info.HearsCountedSwings = true
@@ -140,7 +139,7 @@ func DecodeProcTypeMask(mask [2]uint32, hint ProcHint) ProcTypeInfo {
 	}
 
 	// Damage of any kind, however it arrived, which is both of the taken callbacks. The bit names
-	// damage rather than a hit, so a landed hit dealing none does not count - the default this
+	// damage rather than a hit, so a landed hit dealing none does not count: the default this
 	// decode starts from, and no game files mask pairs this bit with one that clears it.
 	if word&dbcenums.PROC_FLAG_TAKE_ANY_DAMAGE != 0 {
 		info.Callback |= CallbackOnSpellHitTaken | CallbackOnPeriodicDamageTaken
@@ -148,7 +147,7 @@ func DecodeProcTypeMask(mask [2]uint32, hint ProcHint) ProcTypeInfo {
 
 	// The damage-class-none bit beside the magic one names the same casts a second way and says
 	// nothing about the trigger, so the cast question is asked of the mask without it: 0x11000 is
-	// the same shape as 0x10000, which is what unsupportedProcFlags says of that bit too.
+	// the same shape as 0x10000.
 	castWord := word &^ dbcenums.PROC_FLAG_DEAL_HARMFUL_ABILITY
 
 	// A mask made of nothing but the spell-cast bits, one of them at least.
@@ -156,13 +155,8 @@ func DecodeProcTypeMask(mask [2]uint32, hint ProcHint) ProcTypeInfo {
 		castWord&^(dbcenums.PROC_FLAG_DEAL_HARMFUL_SPELL|dbcenums.PROC_FLAG_DEAL_HELPFUL_SPELL) == 0
 
 	// Whether the cast itself is the trigger. A mask of only the harmful-spell bit does not care
-	// whether the spell landed. Any other spell-bit mask is a cast on the tooltip's word alone. The
-	// two items that pin that down disagree despite carrying the identical mask: Memento of Tyrande
-	// procs off resists, while Band of the Eternal Restorer does not proc on a miss or a
-	// full resist (EV-0094). What separates them is that the first names the cast as the trigger and the
-	// second does not, so for that pair the tooltip decides. The helpful bit alone is the same
-	// shape: Idol of Longevity's 28847 refunds mana "each time you cast Healing Touch", while Holy
-	// Power 28789 carries the bit with no cast tooltip and states no trigger at all.
+	// whether the spell landed. Any other spell-bit mask is a cast on the tooltip's word alone. Cast
+	// triggers in EV-0094.
 	castOnly := spellCastMask && (castWord == dbcenums.PROC_FLAG_DEAL_HARMFUL_SPELL || hint.Matches(ProcHintCastTrigger))
 
 	// A tooltip naming an outcome is the exception to all of it: a crit is only known once the
@@ -173,13 +167,20 @@ func DecodeProcTypeMask(mask [2]uint32, hint ProcHint) ProcTypeInfo {
 	} else if word&procFlagAnyDirectDealt != 0 {
 		info.Callback |= CallbackOnSpellHitDealt
 
-		if word&dbcenums.PROC_FLAG_DEAL_HARMFUL_SPELL != 0 {
+		// Damage requirement in EV-0021, EV-0226.
+		if word&dbcenums.PROC_FLAG_DEAL_HARMFUL_SPELL != 0 && word&procFlagAnyAttackDealt == 0 {
 			info.RequireDamageDealt = false
 		}
 	}
 
 	if word&dbcenums.PROC_FLAG_DEAL_HARMFUL_PERIODIC != 0 {
 		info.Callback |= CallbackOnPeriodicDamageDealt
+	}
+
+	// The cast-successful bit names the cast itself as the trigger, whatever the cast lands on.
+	if mask[1]&dbcenums.PROC_FLAG_2_CAST_SUCCESSFUL != 0 {
+		info.Callback |= CallbackOnCastComplete
+		info.RequireDamageDealt = false
 	}
 
 	// The helpful-spell bit beside the harmful one is the game files' "any spell", heals included,
@@ -213,8 +214,7 @@ func DecodeProcTypeMask(mask [2]uint32, hint ProcHint) ProcTypeInfo {
 	}
 
 	// A mask naming one hand hears that hand's melee hits only. The bit restricts melee and
-	// nothing else: a mask pairing it with a spell or ranged bit keeps those hits, so this drops
-	// the other hand's melee bits rather than intersecting the whole proc mask. Naming both hands
+	// nothing else: a mask pairing it with a spell or ranged bit keeps those hits. Naming both hands
 	// is the same as naming neither, so only a mask with exactly one of the two restricts
 	// anything.
 	switch word & (dbcenums.PROC_FLAG_MAIN_HAND_WEAPON_SWING | dbcenums.PROC_FLAG_OFF_HAND_WEAPON_SWING) {
@@ -227,7 +227,7 @@ func DecodeProcTypeMask(mask [2]uint32, hint ProcHint) ProcTypeInfo {
 		info.ProcMask &= ^ProcMaskMeleeOH
 	}
 
-	// An avoidance outcome - a dodge, a parry, a miss, a full block or a resist - is a hit that
+	// An avoidance outcome (a dodge, a parry, a miss, a full block or a resist) is a hit that
 	// landed on nothing, so a listener whose trigger is one hears a hit that dealt no damage.
 	// Which of them it is stays the caller's, except a block, which the hint below names: no
 	// ProcTypeMask has a bit for any of them.
@@ -266,7 +266,13 @@ func DecodeProcTypeMask(mask [2]uint32, hint ProcHint) ProcTypeInfo {
 		info.Outcome = OutcomeLanded
 	}
 
-	if hint.Matches(ProcHintPureHeal) {
+	// A trigger clause naming healing alone takes the damage listeners off, unless the mask states
+	// melee or ranged hits dealt and no harmful spell: then the clause speaks for the spells, and the
+	// attacks the mask names still trigger, as Teachings of the Furbolgs' "your attacks" next to "your
+	// healing spells" does. A mask naming harmful spells too is the game files' any-spell-or-ability
+	// mask, which the clause narrows to heals, as Ancestral Healing's does.
+	keepsAttacks := word&procFlagAnyAttackDealt != 0 && word&dbcenums.PROC_FLAG_DEAL_HARMFUL_SPELL == 0
+	if hint.Matches(ProcHintPureHeal) && !keepsAttacks {
 		info.Callback &= ^CallbackOnSpellHitDealt
 		info.Callback &= ^CallbackOnPeriodicDamageDealt
 	}
@@ -301,7 +307,7 @@ var unsupportedProcFlagNames = map[uint32]string{
 // says, and on their own they leave the callback empty, which the caller refuses anyway.
 func unsupportedProcFlags(mask [2]uint32) []string {
 	// Everything from the death bit up is a state change rather than a hit, and of word 1 the sim
-	// models the target-dies bit and the main-hand restriction alone.
+	// models the target-dies bit, the cast-successful bit and the main-hand restriction alone.
 	unsupported := mask[0] & (dbcenums.PROC_FLAG_HEARTBEAT | dbcenums.PROC_FLAG_TAKE_HELPFUL_SPELL | ^(dbcenums.PROC_FLAG_DEATH - 1))
 
 	var names []string
@@ -317,7 +323,7 @@ func unsupportedProcFlags(mask [2]uint32) []string {
 		}
 	}
 
-	word1 := mask[1] &^ (dbcenums.PROC_FLAG_2_TARGET_DIES | dbcenums.PROC_FLAG_2_MAIN_HAND_ONLY)
+	word1 := mask[1] &^ (dbcenums.PROC_FLAG_2_TARGET_DIES | dbcenums.PROC_FLAG_2_CAST_SUCCESSFUL | dbcenums.PROC_FLAG_2_MAIN_HAND_ONLY)
 	for bit := range 32 {
 		if word1&(1<<bit) != 0 {
 			names = append(names, fmt.Sprintf("bit %d", 32+bit))

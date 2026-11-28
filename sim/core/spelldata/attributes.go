@@ -52,6 +52,16 @@ func (s *Spell) AppliesBleed() bool {
 	return s.IsBleed() || s.PeriodicDamageEffect().Mechanic == dbcenums.MECHANIC_BLEED
 }
 
+// Whether the spell's periodic physical damage ignores armor, which wins over TicksMeetATenthOfArmor; with
+// neither, it meets the target's armor whole (EV-0194).
+func (s *Spell) TicksIgnoreArmor() bool {
+	return s.HasAttr(dbcenums.ATTR_INDEX_EX_6, dbcenums.ATTR_EX_6_BIT_21)
+}
+
+func (s *Spell) TicksMeetATenthOfArmor() bool {
+	return s.HasAttr(dbcenums.ATTR_INDEX_BASE, dbcenums.ATTR_DO_NOT_SHEATHE)
+}
+
 func (s *Spell) RefundsOnMiss() bool {
 	return s.HasAttr(dbcenums.ATTR_INDEX_EX_1, dbcenums.ATTR_EX_1_DISCOUNT_POWER_ON_MISS)
 }
@@ -71,6 +81,12 @@ func (s *Spell) CanProcFromProcs() bool {
 // Whether only a player can carry the spell's aura, which leaves a pet without it.
 func (s *Spell) OnlyOnPlayers() bool {
 	return s.HasAttr(dbcenums.ATTR_INDEX_EX_3, dbcenums.ATTR_EX_3_ONLY_ON_PLAYER)
+}
+
+// Whether the aura reaches every spell and attack of its schools while the required weapon is equipped,
+// beyond the attacks made with that weapon.
+func (s *Spell) AuraReachesBeyondItsWeapon() bool {
+	return s.HasAttr(dbcenums.ATTR_INDEX_EX_5, dbcenums.ATTR_EX_5_NOT_JUST_REQ_EQUIPPED_ITEM)
 }
 
 func (s *Spell) ClassSpellsOnly() bool {
@@ -105,8 +121,30 @@ func (s *Spell) IsAProc() bool {
 	return !s.HasAttr(dbcenums.ATTR_INDEX_EX_3, dbcenums.ATTR_EX_3_NOT_A_PROC)
 }
 
+// Whether the spell's periodic damage is the hits of a spell its aura casts each period, which reach a
+// listener as casts do, where a dot's own ticks are no cast: a Treat As Periodic row is such a hit
+// itself, and a row whose periodic effect is a periodic dummy or trigger, with no periodic damage of its
+// own, casts one, as Consecration, Ignite and Deep Wounds do (EV-0226).
+func (s *Spell) TicksAreCasts() bool {
+	if s.HasAttr(dbcenums.ATTR_INDEX_EX_3, dbcenums.ATTR_EX_3_TREAT_AS_PERIODIC) {
+		return true
+	}
+	if s.FirstAura(dbcenums.A_PERIODIC_DAMAGE, dbcenums.A_PERIODIC_DAMAGE_PERCENT, dbcenums.A_PERIODIC_LEECH, dbcenums.A_PERIODIC_HEAL) != NilEffect {
+		return false
+	}
+	return s.FirstAura(dbcenums.A_PERIODIC_DUMMY, dbcenums.A_PERIODIC_TRIGGER_SPELL) != NilEffect
+}
+
 func (s *Spell) SuppressesWeaponProcs() bool {
 	return s.HasAttr(dbcenums.ATTR_INDEX_EX_4, dbcenums.ATTR_EX_4_SUPPRESS_WEAPON_PROCS)
+}
+
+func (s *Spell) SuppressesCasterProcs() bool {
+	return s.HasAttr(dbcenums.ATTR_INDEX_EX_3, dbcenums.ATTR_EX_3_SUPPRESS_CASTER_PROCS)
+}
+
+func (s *Spell) SuppressesTargetProcs() bool {
+	return s.HasAttr(dbcenums.ATTR_INDEX_EX_3, dbcenums.ATTR_EX_3_SUPPRESS_TARGET_PROCS)
 }
 
 // Whether the spell's aura hears hits the way a weapon proc does, which means skipping the hits of

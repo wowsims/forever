@@ -44,8 +44,7 @@ func TestAverageResistIgnoresTargetLevel(t *testing.T) {
 }
 
 // Spell Piercing beyond the target's resistance is a negative average resist, which the roll pays out
-// as bonus damage in 10% steps, with an outcome carrying the negative percent. A hit at a tenth of the
-// share takes no bonus, and one at the full share takes it whole.
+// as bonus damage in 10% steps, with an outcome carrying the negative percent.
 func TestSpellPiercingBeyondResistanceAddsDamage(t *testing.T) {
 	attacker := &Unit{Type: PlayerUnit, Level: 60, PseudoStats: stats.NewPseudoStats()}
 	attacker.stats[stats.SpellPiercing] = 15
@@ -98,6 +97,50 @@ func TestSpellPiercingBeyondResistanceAddsDamage(t *testing.T) {
 	}
 	if len(counts) != 3 {
 		t.Errorf("multipliers rolled: %v, want only 1, 1.1 and 1.2", counts)
+	}
+}
+
+// Spell Piercing beyond the resistance gives no bonus while its share is under 1%, binary spells
+// included, and from 1% on the share takes the piercing in full.
+func TestSpellPiercingUnderAOnePercentShareGivesNoBonus(t *testing.T) {
+	defender := &Unit{Type: EnemyUnit, Level: 60, PseudoStats: stats.NewPseudoStats()}
+	sim := &Simulation{rand: NewSplitMix(1)}
+	for _, tc := range []struct {
+		piercing float64
+		flags    SpellFlag
+		want     float64
+	}{
+		{5, 0, 0},
+		{5, SpellFlagBinary, 0},
+		{6, 0, -6.0 / (6 + 499)},
+	} {
+		attacker := &Unit{Type: PlayerUnit, Level: 60, PseudoStats: stats.NewPseudoStats()}
+		attacker.stats[stats.SpellPiercing] = tc.piercing
+		spell := &Spell{Unit: attacker, SpellSchool: SpellSchoolArcane, SchoolIndex: stats.SchoolIndexArcane, Flags: tc.flags}
+		if got := defender.averageResist(spell, attacker, false); math.Abs(got-tc.want) > 1e-12 {
+			t.Errorf("flags %v: average resist with %v piercing and no resistance = %v, want %v", tc.flags, tc.piercing, got, tc.want)
+		}
+		if tc.want != 0 {
+			continue
+		}
+		if multiplier, outcome := spell.ResistanceMultiplier(sim, false, NewAttackTable(attacker, defender)); multiplier != 1 || outcome != OutcomeEmpty {
+			t.Errorf("flags %v: a hit with %v piercing and no resistance came at x%v with outcome %v, want x1 and none", tc.flags, tc.piercing, multiplier, outcome)
+		}
+	}
+}
+
+// A spell flagged SpellFlagNoSpellPiercing takes none of the caster's Spell Piercing.
+func TestSpellFlaggedNoSpellPiercingMeetsTheWholeResistance(t *testing.T) {
+	attacker := &Unit{Type: PlayerUnit, Level: 60, PseudoStats: stats.NewPseudoStats()}
+	attacker.stats[stats.SpellPiercing] = 15
+	spell := &Spell{Unit: attacker, SpellSchool: SpellSchoolFire, SchoolIndex: stats.SchoolIndexFire, Flags: SpellFlagNoSpellPiercing}
+
+	for _, resistance := range []float64{0, 100} {
+		defender := &Unit{Type: EnemyUnit, Level: 60, PseudoStats: stats.NewPseudoStats()}
+		defender.stats[stats.FireResistance] = resistance
+		if got, want := defender.averageResist(spell, attacker, false), resistance/(resistance+499); math.Abs(got-want) > 1e-12 {
+			t.Errorf("average resist with 15 piercing against %v resistance = %v, want %v", resistance, got, want)
+		}
 	}
 }
 

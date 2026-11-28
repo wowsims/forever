@@ -1,23 +1,22 @@
-# EV-0146: Proc rates of six weapons from the 2026-11-17 Warcraft Logs reports
+# EV-0146: Proc rates of Axe of the Deep Woods, Barman Shanker and Blunderflame Bone Bow
 
-EV-0153 replaces the Killmaim rate with the reports up to 2026-11-19, counted on the hits EV-0155 finds rolling a weapon
-proc.
-
-- Claim: Killmaim procs at 1 and Waveslicer at 1.95 procs per minute; Julie's Dagger at about 1.05, Axe of the Deep
-  Woods at about 1.7, Barman Shanker at about 2.05 and Blunderflame Bone Bow at about 2.1, too few wearers, too wide
-  an interval or wearers of one class only to call final; each priced on each landed hit's weapon base speed. Barman
-  Shanker's Rend deals twice its damage when applied from behind the target.
-- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights each section's table names; 66
-  reports in all
+- Claim: Axe of the Deep Woods procs at 1.9, Barman Shanker at 1.95 and Blunderflame Bone Bow at 1.95 procs per minute,
+  each priced on each landed hit's weapon base speed; Axe of the Deep Woods' rate is measured, and the other two are
+  observed, from wearers of one class only. Barman Shanker's Rend deals twice its damage when applied from behind the
+  target.
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), 66 reports in all
 - Game build: 1.60.1.70938 by report date; the hotfix each player ran is not recorded
 - Date: 2026-11-13 to 2026-11-17
 - Pull request: #1091
+- Later count: the rates of Axe of the Deep Woods and Blunderflame Bone Bow, §Count of the 2026-11-06 to 2026-11-22
+  reports
+- Later count: Barman Shanker's rate and its Rend ticks, §Count of the 2026-11-14 to 2026-11-25 reports
 
 ## Method
 
 EV-0136's method on its reports and 1,003 more listed up to 2026-11-17: a proc is an event of the item's proc spell,
 counted once when it logs several events within 50 ms; the hits are the wearer's landed, non-periodic hits of the item's
-hand (white swings, melee-defense abilities, seals and Windfury Totem strikes on the main hand; white swings on the off
+hand (white swings, melee-defense abilities, seals and Windfury Totem hits on the main hand; white swings on the off
 hand; Auto Shot and ranged-defense hits on the ranged weapon); a dual wielder's swings are split between the hands by
 swing timing; a run logged in two reports counts once and a stretch where the item was swapped away is dropped. The
 interval is the wider of the per-hit Wilson interval and 2,000 bootstrap draws of whole wearers. A rate is measured when
@@ -26,120 +25,136 @@ otherwise. The hits a dual wielder's split gives are fractional, so each table's
 few hits of its total.
 
 Julie's Dagger leaves out its one warrior run, since a warrior's off-hand Whirlwind rolls the dagger and is not counted
-as a hit here (EV-0136); with it the rate reads 1.10. Axe of the Deep Woods reads 1.94 on its rogue and hunter runs and
-1.55 on its warrior runs. Barman Shanker has only rogue wearers and Blunderflame Bone Bow only hunters.
+as a hit here (EV-0136). Barman Shanker has only rogue wearers and Blunderflame Bone Bow only hunters.
 
-## Killmaim (item 13016, spell 13318): 1, measured
+## Axe of the Deep Woods (item 811, spell 18104): 1.9, measured
 
-700 procs on 12,890 landed hits, 29 wearers, 32 runs: 1.02 [0.94, 1.10]. Dropping the stretches where it was swapped
-away (2,194 hits in 8 runs) moves the rate from 0.87 to 1.02.
+- Count: §Count of the 2026-11-06 to 2026-11-22 reports
 
-| Report           | Fights    | Class   | Hand      | Procs |  Hits | Rate |
-| ---------------- | --------- | ------- | --------- | ----: | ----: | ---: |
-| 9b1wvaKGpHdNJCZT | 2-4       | Paladin | main hand |    62 | 1,146 | 1.01 |
-| pDRxq6wJynmhgdjL | 1-9       | Warrior | main hand |    57 |   944 | 1.13 |
-| MrW6JCFZTDzdtYpH | 1-4       | Warrior | main hand |    40 |   910 | 0.82 |
-| QhYmjJ4bHZXcgfk1 | 1-2, 4-27 | Shaman  | main hand |    42 |   889 | 0.89 |
-| bdL8j9KGMR6r2xmk | 1-3       | Warrior | main hand |    41 |   736 | 1.04 |
-| nyhMJLqBYxPpRaXf | 1-2       | Warrior | main hand |    44 |   572 | 1.44 |
-| P16dx3VLmRyaDJZQ | 1-18      | Shaman  | main hand |    31 |   561 | 1.04 |
-| G3VKdgR2aLAkNqWy | 1-3       | Shaman  | main hand |    34 |   556 | 1.15 |
-| d7DFtXL2jfNa8Bw4 | 1-5       | Shaman  | main hand |    28 |   529 | 0.99 |
-| ghzjGKVBvJbRZnMr | 1-2       | Shaman  | main hand |    34 |   458 | 1.39 |
-| 3xgPkwfn8yQ9BqAW | 1-4       | Warrior | main hand |    29 |   449 | 1.21 |
-| pqr4HxC3vWJhfG7B | 13-20     | Shaman  | main hand |    23 |   412 | 1.05 |
-| hbW1zgMXyRv8JAVL | 1-6       | Shaman  | main hand |    28 |   403 | 1.30 |
-| acHy1fNktP2m47pd | 1-2       | Shaman  | main hand |    15 |   398 | 0.71 |
-| 8RFv6Xyr43dLpJ7h | 1-2       | Warrior | main hand |    24 |   371 | 1.21 |
-| 2aVnTxFzfckdXpBy | 1-7       | Warrior | main hand |    17 |   351 | 0.91 |
-| tMxrNWC6qPVzgwAv | 7-8       | Shaman  | main hand |    20 |   340 | 1.10 |
-| zJ6C2148dTYfaXHb | 2-4       | Shaman  | main hand |    10 |   315 | 0.60 |
-| jKJPF16ZnWLkrR2d | 1-2       | Shaman  | main hand |    17 |   315 | 1.01 |
-| P7cV2HjLgxGpmZQk | 1-7       | Shaman  | main hand |    14 |   313 | 0.84 |
-| gdKNPjVvcQt2LJnq | 1-3       | Shaman  | main hand |    15 |   304 | 0.93 |
-| aQwNVCPHWmzDLXqk | 1-2       | Warrior | main hand |    16 |   221 | 1.36 |
-| 3vDf6TMYBX9LK7bz | 1-2       | Shaman  | main hand |     6 |   216 | 0.52 |
-| zhj69Dt2X1b3fvMT | 1         | Shaman  | main hand |     8 |   172 | 0.87 |
-| grFA3BHxtCNyzR7v | 1-2       | Shaman  | main hand |    13 |   170 | 1.43 |
-| fn2Dc941K63CNvmj | 3-4       | Warrior | main hand |     3 |   170 | 0.33 |
-| QqKcMJwHjxNPkgRT | 1-3       | Shaman  | main hand |     7 |   152 | 0.86 |
-| 7hNgRwMfkQZ2Yv4b | 1-3       | Hunter  | main hand |     5 |   138 | 0.68 |
-| vJGT19YL26XFQpNB | 1-2       | Shaman  | main hand |     6 |   129 | 0.87 |
-| 29A3dKwPgpRNnWvc | 7-11      | Shaman  | main hand |     6 |   125 | 0.90 |
-| 8GW16QY9BmFHJXLb | 1         | Hunter  | main hand |     1 |    76 | 0.25 |
-| 6v4wTWQkjb3Xd7mM | 6         | Warrior | main hand |     4 |    49 | 1.53 |
+8,754 procs on 101,721 rolling hits, 45 wearers, 64 runs, in the main hand: all hits 1.91 [1.87, 1.94]. The rate is all
+hits, which the one-hand white and specials rates agree with. One-hand white: 1.83 [1.39, 2.36], 58 procs on 705 lone
+units, 2 wearers (a Poisson interval: under 5 wearers). Dual-wield white, which sets no rate: 1.79 [1.64, 1.95], 499
+procs on 6,180 lone units, 41 wearers. Specials: 1.93 [1.80, 2.05], 802 procs on 9,217 lone units, 44 wearers; Sinister
+Strike gives 394 procs on 4,606 of them. Two-roll abilities, priced as one roll: 3.60, 65 procs on 401 lone units
+(Execute 57 on 318 and Mongoose Bite 8 on 83), left out of the rate. Travel time: the proc lands a median 146 ms after
+its hit, 98th percentile 350 ms, window [-20, 360] ms (1,052 isolated hits). Report D46Xm8ncR9WbTFrL logs the same run
+as DdKN3mXj6gH9yvpc and counts once. Reports from 2026-11-14 to 2026-11-22.
 
-## Waveslicer (item 18324, spell 1302166): 1.95, measured
+| Class   | Wearers | Procs |   Hits |  PPM |
+| ------- | ------: | ----: | -----: | ---: |
+| Rogue   |      26 | 5,903 | 67,208 | 1.95 |
+| Warrior |      14 | 2,415 | 29,277 | 1.83 |
+| Hunter  |       5 |   436 |  5,237 | 1.85 |
 
-1,688 procs on 16,901 landed hits, 5 wearers, 7 runs: 1.93 [1.84, 2.04].
+Reports and fights: 38kdWHmLZKVgTPqb 2; 3BWcJRwaMgH92h81 1-12; 3HpcAMkBxbJmVWzR 1-11; 3d87Zat9RLCnwDBm 1;
+4ChPnBrVK2fJLMaX 1-2, 4; 8hBd9Wz3AXHwZf21 1-2; 8vwhgRM9FTLBD2rN 1-3; 9kb8p2jZ4YXmGQCc 1; B4QqHnGXwzpRfaYW 1-4;
+BYXH4tk9GMW2C6Z7 1; BfYZrMW4xdLvk36F 2-5; D46Xm8ncR9WbTFrL 1-71; DAgp7nkzcLBXV3GM 1; DdKN3mXj6gH9yvpc 1-71, 73-75;
+G6tcKk2rJvQnA3gP 1-3; GB6fVLkvzPhxYJcZ 1-2; GpXLwmPhVY8rxHgR 1-5; HB362hQ7pWVGLFCM 1-2; HwyJMCLKfbY1PkmG 3-8, 10-38;
+LbPgnwx637h8JypD 1-2; McPvpTAN6jzKWxrt 1; NB4ag2CcKryDT91x 1-5; P4g9TMQX1axN8WwD 1-2; PJW2CGRQ8BAqVyag 1-2;
+PW8YHxXM2mCaT63q 1; V8F7qLQXzpPAmcyG 1-4; VMfN97kLXxyTpCwW 1-10; WkrD6xYbcp8JZQBm 1-2; Xagb2QHKCf6rDwA9 1-5;
+Xjrt9FRMWqJyKdpa 2-3; Z1d98D2CFxk3cyh6 1-3; a6t8yQpMdJRwDvhj 1; aArB7Nt1fvDdKn3z 1-2; c8mjK4TdzV2M7XLF 1-5, 7-46;
+cAP3RrZDxBW8d67V 1-3; caR1K8kYbCxvzthT 1; dHBxA1mTK3jwtR7q 1-2; fcghxMTW4VXFQNHk 13-24, 26-53; gtJRYfmNcKLj9XTv 1;
+hMKNVdYbX483ZvHw 1-9, 11-16, 18-19; kcy8pLfPGDgQ3dAX 1-3; nYXJNRv9ZBjGKtkV 1-4; nfC91mcXzG4Dq8rd 8; pFH4amZPxkBhyTtV
+1-2, 4, 6-34; pVaLq4TbGH2QFtfM 1-7; qKtgYkmZMVjnLBfr 1; qWhzDXTB1nKxk9JH 41-46; t9rhYHPwgcv1fpZb 1; tHmvawdXAzRC72qD
+1-12; tfVvJR3aZFgz2CXn 2-3; twbKV4fgDyW3XHmn 1-2; vGp9HFWy2ka1nzP6 1-3, 5-6, 8-12; vHp9QagZGFLBM7PC 1-2;
+vZqVmLYQa6jwP3A9 2-16, 18-21; wHt1n2qzvCgkJ7KR 1; xX7APTmCNb3qY4Q8 1; xqnmW3BDpFb28cJ1 1-44, 46, 48-50, 52-53;
+xyGf9QY4dwT8JHMp 1, 3-5; xzHZV7MFgNhWj9n4 1; yHz8gXWV2pmvM7Yr 1-9; ycMCt3n9ZqP2bhaH 1-2, 4-8; zBx9XMQPdpW36a2D 1-4;
+zVAHZcQtTdbhMfLN 7-8; zaF4hYrwjyCqHKpv 1-2.
 
-| Report           | Fights | Class   | Hand      | Procs |  Hits | Rate |
-| ---------------- | ------ | ------- | --------- | ----: | ----: | ---: |
-| VYBjgJx8aZtRhmpy | 1-43   | Shaman  | main hand |   691 | 6,951 | 1.92 |
-| AyTmpNtxB9jbnJ2H | 4-44   | Shaman  | main hand |   318 | 3,245 | 1.90 |
-| q23Tz8hnZGkvbLx6 | 1-18   | Shaman  | main hand |   200 | 1,887 | 2.05 |
-| NrpM7DJQBKWqbzVF | 1-7    | Paladin | main hand |   164 | 1,784 | 1.78 |
-| DpVmH4WRxL72nGwd | 3      | Shaman  | main hand |   127 | 1,275 | 1.93 |
-| H2Zg1jRm93PpTqK4 | 1-3    | Shaman  | main hand |   135 | 1,225 | 2.13 |
-| KCYXdTfNgGHczbLw | 5-6    | Shaman  | main hand |    53 |   534 | 1.92 |
+## Barman Shanker (item 12791, spell 1300787): 1.95, observed
 
-## Julie's Dagger (item 6660, spell 8348): 1.05, observed
+- Count: §Count of the 2026-11-14 to 2026-11-25 reports
 
-218 procs on 9,524 landed hits, 9 wearers, 9 runs, the warrior run left out (its off-hand Whirlwind rolls the
-dagger): 1.06 [0.92, 1.20], the per-hit interval.
+8,668 procs on 132,617 rolling hits, 65 wearers, 100 runs, in the main hand: all hits 1.96 [1.92, 2.00]. The rate is all
+hits, which the specials rate agrees with. Observed: every wearer is a rogue. One-hand white: none. Dual-wield white,
+which sets no rate: 1.81 [1.72, 1.90], 2,556 procs on 42,262 lone units, 64 wearers. Specials: 1.87 [1.75, 2.02], 675
+procs on 10,817 lone units, 64 wearers; Eviscerate gives 1.91 (392 procs on 6,162 of them), Sinister Strike 1.89 (237 on
+3,770) and Kick 1.56 (46 on 884). Shank rolls none: 0 procs on 8,491 lone units. All hits by period: 1.97 [1.89, 2.04]
+before hotfix push 114313, 1.93 [1.89, 1.97] from it to the 2026-11-23 hotfix, and 1.99 [1.92, 2.06] after. Direct:
+window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 1,835 isolated hits. Dropping the swapped stretches (129 active
+minutes, 3.6% of hits, in 8 runs) moved the read from 1.89 to 1.96. bWH41fw8CDQAch3K holds two wearers' runs. Six
+reports log a run another report holds and count once: qTKRwYLvxgJp8Hkt as gbGpK6hx7Xq2rVdn, bV7Tcp3DBzFLrwtk as
+BPVxqXWLc3FJTpMh, ZyCMmR2WgKGra3xv as VFTC9hrLqm7RJAat, 9C2rP4Hkqwtv7RdQ as 4VphDGkmWdbTcB7P, VW6NT73MXFw8r4CQ as
+LNbjwpJhRTZzGP3C, and NRF9y6Mv3gTYfw4j as f1VTcBRNpybavLwD. Reports from 2026-11-14 to 2026-11-25.
 
-| Report           | Fights  | Class              | Hand     | Procs |  Hits | Rate |
-| ---------------- | ------- | ------------------ | -------- | ----: | ----: | ---: |
-| JMnDtLGxf4FqCV6w | 1-3     | Rogue              | off hand |    42 | 2,252 | 0.86 |
-| nyAx3XNDVmYWGdrh | 1-6     | Rogue              | off hand |    40 | 1,672 | 1.10 |
-| 4nNqbfmrCT2Q9PpH | 1-2     | Rogue              | off hand |    29 | 1,345 | 0.99 |
-| N3mrMbX8TJyz1pxq | 1-4     | Warrior (left out) | off hand |    38 | 1,212 | 1.45 |
-| nCDZQNWKX3twHhyY | 1-8, 10 | Rogue              | off hand |    28 | 1,089 | 1.19 |
-| 7qPHR6cLn3zGptvN | 1-3     | Rogue              | off hand |    26 | 1,052 | 1.14 |
-| ApJhHfRkMDqFj3rb | 4-5     | Rogue              | off hand |    22 |   929 | 1.09 |
-| dJa2G7PHZg9wt6QX | 1-4     | Rogue              | off hand |    11 |   604 | 0.84 |
-| DmjBrYd7M9VZwCHF | 22      | Rogue              | off hand |    19 |   520 | 1.69 |
-| 6kN78G2xfqy3vwTP | 6       | Rogue              | off hand |     1 |    57 | 0.80 |
+| Class | Wearers | Procs |    Hits |  PPM |
+| ----- | ------: | ----: | ------: | ---: |
+| Rogue |      65 | 8,668 | 132,617 | 1.96 |
 
-## Axe of the Deep Woods (item 811, spell 18104): 1.7, observed
+Reports and fights: 13WH2NcCdqJD7L6X 1-2; 1Wc4yTf2MQPxwXDa 1-4; 1b7NrqACw9FkV3aQ 1-2; 2mZB3p9bwQdxz6M7 1-24;
+4VphDGkmWdbTcB7P 8; 6QZLXm7VfRT8jdH3 4-20, 22; 76zPrWdBawDjnfYk 2; 7GFpkLqrZh9TBb8Y 1-4; 7J3gB2PzrMykZQvh 2-5;
+9C2rP4Hkqwtv7RdQ 8; 9HRYgfq8DdPLFhtZ 40-43; 9zxHaWbYT3gqDQvF 12-18; APf76npVbQzxydrq 1-11, 13-23, 25-30, 32;
+AgQXzkmVdFcDCJjR 1; BPVxqXWLc3FJTpMh 7-10, 12-14; BcXxkd4J8ACDvgQa 1-65; Bz2NMjHnY7PD6ykX 1-4; CGnwN8KYjxfL6ZrF 1;
+CJ8PQgzXn14wdBh6 1, 3; CYbWPp6K1Tq7cVRF 1; DhyxXqwHQJYFnCaW 1; DmjBrYd7M9VZwCHF 22; Dr8kfAv94CKQdtXm 3; F7yPwbhrCaLYV8pN
+2-5; FK2TQv9HJyhmLjBa 1-2; FzXGfVJr679TcNRB 2; G1dJbncV4KXCTg69 1-3; G921gkqV4PQzjHfp 1; GbNrpkt9fVKv74wQ 1-2, 4-33;
+JPLDVkNF7Y43nyfp 1; JYxQXLkWCqGdjg2c 1-13; KDaNT2AhXZ8xymqH 2; KHDZjxmTvG32bpJc 1-2; KLPVXDZxFW2marcn 1-2;
+KfgyHLbX6Zr4QTFa 1-5; KgZMjvNmcWPBXGfx 1; LNbjwpJhRTZzGP3C 8; NRF9y6Mv3gTYfw4j 69-71; Nkq1WZc8gATJRHnF 1-3;
+PH47TVZMd3Bh8Jmr 2-4, 6; PJpRmw7bf8WvDxA9 1-3; PcJyYBT7WGMqpLm8 1-3, 5-6; QbagXw1hDWFLkyfB 1; Qjxg7zvYFnKGDBWZ 1-2;
+QzjNR43MZh6XWDkP 1-2; RT1Nz9qP7b3LJdW6 2; T6vkgVaD8YqhyLzf 1-4; THQkMvRt3FnZ8wL7 7-8; TN2bP8zQdyxVBDgR 1;
+TR2zbj9hk4FGyMxK 3; VFTC9hrLqm7RJAat 2-6; VGXLwZaQNTDg91dR 1; VHd1WvxAF7myMDaf 1-2; VW6NT73MXFw8r4CQ 8; VcKtXwqDkgpx4Gvr
+9, 11-64; WXgrtaGqh73PRNZJ 1-2; WfKv2TphtRrzNA3d 7-10; XLgaA9MNDHZRcWdk 26; XVGLhJMyQgzbF4rH 10-48; YVMcL1DBkbNC9hxH
+5-40; Z8zMfCBNnbxLwX1y 1; ZMp73LDNGr26hAqc 3-18, 20-34, 36, 39-40; ZyCMmR2WgKGra3xv 2-6; a9Z32rABdTN6Vmqf 1-2;
+b9VpCT4QgYDqxNKH 1-4; bV7Tcp3DBzFLrwtk 7-10, 12-14; bWH41fw8CDQAch3K 6; ba9Xj6JFCyM12YTx 25, 27-28; bp8jCcfTa7g2P3xX 1;
+dtqaDCLhXYb6BM1r 1-4; f1VTcBRNpybavLwD 1-3; fFNJ7HtK49hLDvCd 1-5, 7-9; fGCQVctRYK6g7LXx 1; fprTQwWyDJK7gamC 1-5;
+gbGpK6hx7Xq2rVdn 1, 4-8, 11-13, 15-17, 19-21, 23-34; hFd38mrtGvzTXMWV 1-4; hzQRLkBxWCcdPvD1 1-5; j3dqRfHCL86cN4Fg 1-2;
+jT9kHabVqcFvdQyR 1-12; jdrpwKPZAh6TYqy2 6-38, 40; k12z7AdtHvrNga4K 1-2; k4K3LG9jNv1YhJmb 1; m7FyYPBwvMngHbDk 6-11;
+mw1VHbFfXWyPLqk7 1-7, 10, 12; nGCXxajMD47AQVFf 1-2; nZBfMADvjgVrWwz3 1; nazpht9wm4NYxGW3 3; nqNJVadK4vRh6pLW 1-4;
+nqymxDJzKcQGbB7W 1-2; p6mVRBzvWMqnQZFc 2-12; pDFrB9xgKcNVRWqj 2; qA612gBzDRyHt7mP 5-37, 41; qKrbykwYfnMcBZ2V 1-2;
+qTKRwYLvxgJp8Hkt 1, 4-8, 11-13, 15-17, 19-21, 23-34; tB6pZ1YcqAJ9NjRH 6, 8-35; tFDk4nKWQB67y1z3 4-8, 10;
+thqTyPArmkxfMnK7 5-36, 38; vH9PnJDV81wrthRj 2-5; vfBK4pHa9TtyG67w 1-3; wWC7rvKj98knXZDt 5; wafLQr31X6VYCmNZ 1-3;
+wjxdJBMkD8N3Z6c4 1-26; z6tKVbjgWGpdm3Yc 1; zp9yVrtfTNZJCv7g 5-7, 9-10; zy3r8qhGAH2BRp41 2.
 
-867 procs on 11,417 landed hits, 6 wearers, 7 runs: 1.69 [1.55, 1.98].
+Its non-crit Rend ticks with no overkill, absorb or block fall in two groups before mitigation: 15,517 read 28 and
+7,359 read 14 (a few hundred read 26 or 13). The doubled ticks are the Rends applied from behind the target, as
+1300787's second effect states. Of 10,184 Rend strikes, 1,433 (14%) land on targets immune to the Rend (elementals,
+golems, constructs, skeletons and ghosts).
 
-| Report           | Fights                 | Class   | Hand      | Procs |  Hits | Rate |
-| ---------------- | ---------------------- | ------- | --------- | ----: | ----: | ---: |
-| pFH4amZPxkBhyTtV | 1-2, 4, 6-34           | Warrior | main hand |   246 | 3,635 | 1.50 |
-| NB4ag2CcKryDT91x | 1-5                    | Warrior | main hand |   170 | 2,499 | 1.51 |
-| zVAHZcQtTdbhMfLN | 7-8                    | Rogue   | main hand |   155 | 1,697 | 2.03 |
-| xqnmW3BDpFb28cJ1 | 1-44, 46, 48-50, 52-53 | Hunter  | main hand |   133 | 1,653 | 1.79 |
-| vZqVmLYQa6jwP3A9 | 2-16, 18-21            | Rogue   | main hand |    70 |   749 | 2.07 |
-| 4ChPnBrVK2fJLMaX | 1-2, 4                 | Warrior | main hand |    39 |   592 | 1.46 |
-| 9kb8p2jZ4YXmGQCc | 1                      | Warrior | main hand |    54 |   590 | 2.03 |
+EV-0194 holds how much of the target's armor its ticks meet.
 
-## Barman Shanker (item 12791, spell 1300787): 2.05, observed
+## Blunderflame Bone Bow (item 275439, spell 1296730): 1.95, observed
 
-681 procs on 9,923 landed hits, 5 wearers, 5 runs: 2.06 [1.88, 2.23]. Observed, since every wearer is a rogue.
+- Count: §Count of the 2026-11-06 to 2026-11-22 reports
 
-Its Rend ticks before mitigation fall in two groups, 12 to 14 and 26 to 28: 669 and 761 ticks in GbNrpkt9fVKv74wQ,
-9zxHaWbYT3gqDQvF and zp9yVrtfTNZJCv7g. The doubled ticks are the Rends applied from behind the target, as 1300787's
-second effect states.
+914 procs on 9,962 rolling hits, 13 wearers, 15 runs, in the ranged slot: all hits 1.97 [1.86, 2.10]. Its lone-unit
+rates of 50 or more procs read on a travel window past 400 ms, so none checks the all-hits rate. Observed: no lone-unit
+rate checks it; every wearer is a hunter. Lone Auto Shots: 1.86 [1.76, 2.12], 136 procs on 1,568 lone units, 13 wearers.
+Specials: 2.17 [1.73, 2.91], 107 procs on 1,059 lone units, 12 wearers; Multi-Shot gives 78 procs on 827 of them. Travel
+time: the proc lands a median 639 ms after its hit, 98th percentile 1146 ms, window [-20, 1156] ms (132 isolated hits).
+Dropping the swapped stretches (6.0 active minutes, 2% of hits, in 1 run) moved the read from 1.93 to 1.97. Reports from
+2026-11-15 to 2026-11-22.
 
-| Report           | Fights    | Class | Hand      | Procs |  Hits | Rate |
-| ---------------- | --------- | ----- | --------- | ----: | ----: | ---: |
-| GbNrpkt9fVKv74wQ | 1-2, 4-33 | Rogue | main hand |   185 | 2,758 | 2.01 |
-| 9zxHaWbYT3gqDQvF | 12-18     | Rogue | main hand |   176 | 2,407 | 2.19 |
-| zp9yVrtfTNZJCv7g | 5-7, 9-10 | Rogue | main hand |   143 | 2,010 | 2.13 |
-| p6mVRBzvWMqnQZFc | 2-12      | Rogue | main hand |   108 | 1,902 | 1.70 |
-| DmjBrYd7M9VZwCHF | 22        | Rogue | main hand |    69 |   844 | 2.45 |
+| Class  | Wearers | Procs |  Hits |  PPM |
+| ------ | ------: | ----: | ----: | ---: |
+| Hunter |      13 |   914 | 9,962 | 1.97 |
 
-## Blunderflame Bone Bow (item 275439, spell 1296730): 2.1, observed
+Reports and fights: 1B7XZcx2mgRaDJVn 1-44; GxgMyQYRHX7f1cFT 1-9, 12; HqYP86CdQZtkB2Gf 5-10; KdQtvTWfGpD97NMc 1;
+QRCgnhck3KVq6vBT 1-2; QwpTdtmLyRcZCDW2 1-10; VK83G7MdBhLRFAfa 1-42; cL3KMWpnXyvDrqa2 1-38; ch87CPWVqaxZYfz3 1, 4;
+dMxyPfarzTc3tLbk 6; jJca4GYpvxmbWR13 1-3; nqDNvyMgVh2xfQtF 1; qD3YA6bC4jhfFHnB 1-8; tfVvJR3aZFgz2CXn 2-3;
+x9v27CNzhRgMkXG6 9, 11-12.
 
-376 procs on 3,874 landed hits, 5 wearers, 6 runs: 2.08 [1.87, 2.37].
+## Count of the 2026-11-06 to 2026-11-22 reports
 
-| Report           | Fights   | Class  | Hand   | Procs |  Hits | Rate |
-| ---------------- | -------- | ------ | ------ | ----: | ----: | ---: |
-| cL3KMWpnXyvDrqa2 | 1-38     | Hunter | ranged |   195 | 2,008 | 2.08 |
-| HqYP86CdQZtkB2Gf | 5-10     | Hunter | ranged |   120 | 1,136 | 2.26 |
-| x9v27CNzhRgMkXG6 | 9, 11-12 | Hunter | ranged |    23 |   290 | 1.70 |
-| dMxyPfarzTc3tLbk | 6        | Hunter | ranged |     8 |   193 | 0.89 |
-| QRCgnhck3KVq6vBT | 1-2      | Hunter | ranged |    15 |   133 | 2.42 |
-| VK83G7MdBhLRFAfa | 1-42     | Hunter | ranged |    15 |   114 | 2.82 |
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights each section naming this count
+  lists, from every wearer stream on disk for its weapon; 3,714 reports in all for the count, 78 of them for these
+  weapons
+- Game build: 1.60.1.70938 to 1.60.1.71037 by report date (70959 from 2026-11-17 15:19 UTC, 71037 from 2026-11-20 18:23
+  UTC); 748 reports of the count start after hotfix push 114313 (2026-11-20 23:47 UTC), 22 of them for these weapons.
+  The sim's database is 1.60.1.71037, push 114332; the hotfix each player ran is not recorded
+- Date: 2026-11-06 to 2026-11-22
+- Pull request: #1180
+
+The count is EV-0183 §Method, run on these weapons.
+
+## Count of the 2026-11-14 to 2026-11-25 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights the Barman Shanker section lists,
+  from every wearer stream on disk for it; 105 reports
+- Game build: 1.60.1.70938 to 1.60.1.71091 by report date (70959 from 2026-11-17 15:19 UTC, 71037 from 2026-11-20 18:23
+  UTC, 71091 from 2026-11-24 15:21 UTC in the US and 2026-11-25 02:19 UTC in the EU); 85 reports start after hotfix push
+  114313 (2026-11-20 23:47 UTC). The sim's database is 1.60.1.71091, push 114405; the hotfix each player ran is not
+  recorded
+- Date: 2026-11-14 to 2026-11-25 07:55 UTC
+- Pull request: #1214
+
+The count is EV-0186 §Method, run on this weapon alone by the sweep of 2026-11-25, `runs/2026-11-25-barman` in
+`forever-sweep-auto`, whose `barman_results.json` holds the count.

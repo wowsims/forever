@@ -1,6 +1,7 @@
 package shaman_test
 
 import (
+	"maps"
 	"math"
 	"testing"
 	"time"
@@ -42,7 +43,7 @@ func enhancementRaid(talents string) *proto.Raid {
 	return core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{})
 }
 
-// A totem's trainer rank grants its own row's amount and takes the book rank's slot, and the book rank takes it back.
+// A totem's trainer rank grants its own amount and takes the book rank's slot, and the book rank takes it back.
 func TestTrainerTotemRanksBesideBookRanks(t *testing.T) {
 	sim := core.NewSim(&proto.RaidSimRequest{
 		Raid:       enhancementRaid(enhancementTalents),
@@ -131,8 +132,8 @@ func TestMeleeCritCapCountsElementalDevastation(t *testing.T) {
 
 }
 
-// Fire Nova's hits are a spell the cast triggers, and the row lacks Not a Proc, so Elemental
-// Devastation, which cannot proc from procs, never hears their crits. It hears an Earth Shock's.
+// Fire Nova's hits are a spell the cast triggers, and the spell lacks Not a Proc, so Elemental
+// Devastation, which cannot proc from procs, never hears their crits.
 func TestFireNovaHitsAreProcs(t *testing.T) {
 	sim := core.NewSim(&proto.RaidSimRequest{
 		Raid:       enhancementRaid(enhancementTalents),
@@ -178,8 +179,8 @@ func TestFireNovaHitsAreProcs(t *testing.T) {
 	}
 }
 
-// The cast deals no damage, so the results show Fire Nova as its hit's row, which holds every cast
-// and its GCD; the cast's row holds neither, so no table counts a Fire Nova twice.
+// The cast deals no damage, so the results show Fire Nova as its hit's row; no table counts a Fire Nova
+// twice.
 func TestFireNovaHitsHoldTheCastsAndCastTime(t *testing.T) {
 	const fireNova, searingTotem = 408345, 10438
 	castSpell := func(id int32) *proto.APLListItem {
@@ -233,8 +234,7 @@ func TestFireNovaHitsHoldTheCastsAndCastTime(t *testing.T) {
 	}
 }
 
-// A Dwarf's beast bonus reaches the shaman's own Fire Nova but not a fire totem's attack, which deals
-// the same damage to a beast as to any other creature.
+// A Dwarf's beast bonus reaches the shaman's own Fire Nova but not a fire totem's attack.
 func TestTotemAttacksTakeNoCreatureTypeBonus(t *testing.T) {
 	raid := enhancementRaid(enhancementTalents)
 	raid.Parties[0].Players[0].Race = proto.Race_RaceDwarf
@@ -266,8 +266,8 @@ func TestTotemAttacksTakeNoCreatureTypeBonus(t *testing.T) {
 	}
 }
 
-// Water Shield's tooltip: a hit taken or one of the shaman's spell crits spends a globe for 2% of
-// maximum mana, one globe every few seconds; a spell that does not crit spends none.
+// Water Shield's tooltip: a hit taken or one of the shaman's spell crits uses a globe for 2% of
+// maximum mana, one globe every few seconds.
 func TestWaterShieldSpendsAGlobeOnAHitTakenOrASpellCrit(t *testing.T) {
 	player := &proto.Player{
 		Name:          "Water Shield",
@@ -307,7 +307,7 @@ func TestWaterShieldSpendsAGlobeOnAHitTakenOrASpellCrit(t *testing.T) {
 			}
 		}
 	}
-	// Regen over a batch window is a fraction of a globe, so a spent globe is told apart by the
+	// Regen over a batch window is a fraction of a globe, so a used globe is told apart by the
 	// mana it adds.
 	expect := func(when string, hit func(), globes int32, spends bool) {
 		t.Helper()
@@ -340,7 +340,7 @@ func TestWaterShieldSpendsAGlobeOnAHitTakenOrASpellCrit(t *testing.T) {
 	}, 1, true)
 }
 
-// Totemic Recall takes down the shaman's standing totems and returns the row's share of their base
+// Totemic Recall takes down the shaman's standing totems and returns the spell's share of their base
 // mana costs.
 func TestTotemicRecallReturnsAShareOfTheStandingTotemsBaseCosts(t *testing.T) {
 	sim := core.NewSim(&proto.RaidSimRequest{
@@ -377,8 +377,8 @@ func TestTotemicRecallReturnsAShareOfTheStandingTotemsBaseCosts(t *testing.T) {
 	}
 }
 
-// Maelstrom Weapon procs off main-hand swings and Windfury Weapon's strike, never off Windfury
-// Totem's strike.
+// Maelstrom Weapon procs off main-hand swings and Windfury Weapon hits, never off Windfury
+// Totem hits.
 func TestMaelstromWeaponSkipsTheWindfuryTotemStrike(t *testing.T) {
 	player := windfuryShaman(&proto.APLRotation{})
 	player.TalentsString = enhancementTalents
@@ -395,7 +395,7 @@ func TestMaelstromWeaponSkipsTheWindfuryTotemStrike(t *testing.T) {
 	strike := sham.GetSpell(windfuryWeaponStrike)
 	totemStrike := sham.GetSpell(windfuryTotemStrike)
 	if maelstrom == nil || trigger == nil || strike == nil || totemStrike == nil {
-		t.Fatalf("Maelstrom Weapon %v, its trigger %v, Windfury Weapon's strike %v, Windfury Totem's strike %v; want all registered",
+		t.Fatalf("Maelstrom Weapon %v, its trigger %v, Windfury Weapon hit %v, Windfury Totem hit %v; want all registered",
 			maelstrom, trigger, strike, totemStrike)
 	}
 
@@ -419,18 +419,15 @@ func TestMaelstromWeaponSkipsTheWindfuryTotemStrike(t *testing.T) {
 		return gains
 	}
 	if got := procs(totemStrike); got != 0 {
-		t.Errorf("Windfury Totem's strike procced Maelstrom Weapon %d times in 300 hits, want none", got)
+		t.Errorf("a Windfury Totem hit procced Maelstrom Weapon %d times in 300 hits, want none", got)
 	}
 	if procs(sham.AutoAttacks.MHAuto()) == 0 || procs(strike) == 0 {
-		t.Error("a main-hand swing or Windfury Weapon's strike never procced Maelstrom Weapon in 300 hits, so the check above proves nothing")
+		t.Error("a main-hand swing or Windfury Weapon hit never procced Maelstrom Weapon in 300 hits, so the check above proves nothing")
 	}
 }
 
 // A Lightning Overload's launch rolls Elemental Focus once, a Chain Lightning overload's included
-// however many targets it hits. The Chain Lightning that launched the overload keeps the charge the
-// overload procced as it completes, and an Earth Shock in that instant spends it. A Lightning Bolt
-// overload launches after its bolt's cast has completed, so a Lightning Bolt of the same rank in that
-// instant spends the charge.
+// however many targets it hits.
 func TestLightningOverloadRollsElementalFocusOnce(t *testing.T) {
 	encounter := core.MakeSingleTargetEncounter(0)
 	encounter.Targets = append(encounter.Targets, core.FreshDefaultTargetConfig(), core.FreshDefaultTargetConfig())
@@ -489,7 +486,7 @@ func TestLightningOverloadRollsElementalFocusOnce(t *testing.T) {
 		launch(sim, target, spell)
 		gainedAtLaunch = clearcasting.IsActive()
 	}
-	// Earth Shock's own roll can refresh the charge it spends, so one spend over the loop is enough.
+	// Earth Shock's own roll can refresh the charge it uses, so one use over the loop is enough.
 	earthShock := sham.EarthShock[len(sham.EarthShock)-1]
 	kept, spent := 0, false
 	for range launches {
@@ -526,5 +523,310 @@ func TestLightningOverloadRollsElementalFocusOnce(t *testing.T) {
 	}
 	if !boltSpent {
 		t.Error("a Lightning Bolt in the instant a Lightning Bolt overload procced Clearcasting never spent the charge")
+	}
+}
+
+// A Lightning Bolt that consumes five Maelstrom Weapon stacks keeps Clearcasting, and so does a
+// Chain Lightning cast while Maelstrom Ready! is up.
+func TestMaelstromWeaponAtFiveStacksKeepsClearcasting(t *testing.T) {
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       enhancementRaid(enhancementTalents),
+		Encounter:  core.MakeSingleTargetEncounter(0),
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+
+	sham := sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
+	target := sham.CurrentTarget
+	clearcasting := sham.GetAuraByID(core.ActionID{SpellID: 16246})
+	maelstrom := sham.GetAuraByID(core.ActionID{SpellID: 408505})
+	ready := sham.GetAuraByID(core.ActionID{SpellID: 408501})
+	bolt := sham.GetSpell(core.ActionID{SpellID: 15208})
+	chainLightning := sham.GetSpell(core.ActionID{SpellID: 10605})
+	if clearcasting == nil || maelstrom == nil || ready == nil || bolt == nil || chainLightning == nil {
+		t.Fatalf("Clearcasting %v, Maelstrom Weapon %v, Maelstrom Ready! %v, Lightning Bolt %v, Chain Lightning %v; want all registered",
+			clearcasting, maelstrom, ready, bolt, chainLightning)
+	}
+
+	withStacks := func(stacks int32) {
+		clearcasting.Activate(sim)
+		maelstrom.Deactivate(sim)
+		maelstrom.Activate(sim)
+		maelstrom.SetStacks(sim, stacks)
+	}
+
+	withStacks(maelstrom.MaxStacks)
+	if !ready.IsActive() {
+		t.Fatal("Maelstrom Ready! is not up at five Maelstrom Weapon stacks")
+	}
+	bolt.Proc(sim, target)
+	if !clearcasting.IsActive() || maelstrom.IsActive() || ready.IsActive() {
+		t.Errorf("after a Lightning Bolt at five stacks: Clearcasting up %v, Maelstrom Weapon up %v, Maelstrom Ready! up %v; want true, false, false",
+			clearcasting.IsActive(), maelstrom.IsActive(), ready.IsActive())
+	}
+
+	withStacks(maelstrom.MaxStacks)
+	chainLightning.Proc(sim, target)
+	if !clearcasting.IsActive() || ready.IsActive() || maelstrom.GetStacks() != maelstrom.MaxStacks {
+		t.Errorf("after a Chain Lightning with Maelstrom Ready! up: Clearcasting up %v, Maelstrom Ready! up %v, %d stacks; want true, false, %d",
+			clearcasting.IsActive(), ready.IsActive(), maelstrom.GetStacks(), maelstrom.MaxStacks)
+	}
+	// The next Chain Lightning uses the charge; its own roll can refresh it, so one use is enough.
+	spent := false
+	for range 100 {
+		clearcasting.Activate(sim)
+		chainLightning.Proc(sim, target)
+		spent = spent || !clearcasting.IsActive()
+	}
+	if !spent {
+		t.Error("a Chain Lightning at five stacks with Maelstrom Ready! gone never spent Clearcasting")
+	}
+
+	spent = false
+	for range 100 {
+		withStacks(maelstrom.MaxStacks - 1)
+		bolt.Proc(sim, target)
+		spent = spent || !clearcasting.IsActive()
+	}
+	if !spent {
+		t.Error("a Lightning Bolt below five stacks never spent Clearcasting")
+	}
+}
+
+// An untalented Elemental shaman wearing the items, at the start of the encounter.
+func shamanWearing(t *testing.T, encounter *proto.Encounter, worn map[proto.ItemSlot]int32) (*core.Simulation, *shaman.Shaman) {
+	t.Helper()
+	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
+	for i := range items {
+		items[i] = &proto.ItemSpec{Id: worn[proto.ItemSlot(i)]}
+	}
+	return shamanWearingSpecs(t, encounter, items)
+}
+
+// The same shaman wearing the item specs, one per slot.
+func shamanWearingSpecs(t *testing.T, encounter *proto.Encounter, items []*proto.ItemSpec) (*core.Simulation, *shaman.Shaman) {
+	t.Helper()
+	player := &proto.Player{
+		Name:      "Wearer",
+		Race:      proto.Race_RaceOrc,
+		Class:     proto.Class_ClassShaman,
+		Equipment: &proto.EquipmentSpec{Items: items},
+		Spec:      &proto.Player_ElementalShaman{ElementalShaman: &proto.ElementalShaman{Options: &proto.ElementalShaman_Options{ClassOptions: &proto.ShamanOptions{}}}},
+		Rotation:  &proto.APLRotation{},
+	}
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		Encounter:  encounter,
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	return sim, sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
+}
+
+// Gift of the Gathering Storm's 3-piece bonus multiplies the share of the damage each Chain Lightning
+// jump keeps by its percent.
+func TestGiftOfTheGatheringStormRaisesEachChainLightningJump(t *testing.T) {
+	const bonusRow, chainRank = 26123, 10605
+	multiplier := 1 + spelldata.MustFind(bonusRow).EffectN(1).Percent()
+	if multiplier <= 1 {
+		t.Fatalf("the bonus multiplies the jumps' share by %v, want above 1", multiplier)
+	}
+	worn := map[proto.ItemSlot]int32{
+		proto.ItemSlot_ItemSlotBack:     21400,
+		proto.ItemSlot_ItemSlotFinger1:  21399,
+		proto.ItemSlot_ItemSlotMainHand: 21398,
+	}
+
+	// The sims with the bonus up and taken down draw the same rolls, so the jumps' share alone sets them
+	// apart.
+	dealt := func(bonusUp bool) [3]float64 {
+		t.Helper()
+		encounter := core.MakeSingleTargetEncounter(0)
+		encounter.Targets = append(encounter.Targets, core.FreshDefaultTargetConfig(), core.FreshDefaultTargetConfig())
+		sim, sham := shamanWearing(t, encounter, worn)
+		bonus := sham.GetAuraByID(core.ActionID{SpellID: bonusRow})
+		chainLightning := sham.GetSpell(core.ActionID{SpellID: chainRank})
+		if bonus == nil || !bonus.IsActive() || chainLightning == nil {
+			t.Fatalf("the set bonus %v, Chain Lightning %v; want both registered and the bonus up", bonus, chainLightning)
+		}
+		if !bonusUp {
+			bonus.Deactivate(sim)
+		}
+		for range 50 {
+			chainLightning.Proc(sim, sham.CurrentTarget)
+		}
+		var damage [3]float64
+		for i, target := range sim.Encounter.ActiveTargetUnits {
+			damage[i] = chainLightning.SpellMetrics[target.UnitIndex].TotalDamage
+		}
+		return damage
+	}
+
+	with, without := dealt(true), dealt(false)
+	for i, want := range []float64{1, multiplier, multiplier * multiplier} {
+		if without[i] <= 0 {
+			t.Fatalf("target %d takes no damage without the bonus", i)
+		}
+		if got := with[i] / without[i]; math.Abs(got-want) > 1e-9 {
+			t.Errorf("target %d takes %v times its damage with the bonus, want %v", i, got, want)
+		}
+	}
+}
+
+// Stormcaller's Garb's 3-piece bonus grants Stormcaller's Wrath off the spells its tooltip names, and
+// never off Fire Nova, another harmful shaman spell the buff's listener would hear on its own.
+func TestStormcallersGarbProcsOnlyOffTheSpellsItsTooltipNames(t *testing.T) {
+	const boltRank, chainRank, wrathRow = 15208, 10605, 26121
+	sim, sham := shamanWearing(t, core.MakeSingleTargetEncounter(0), map[proto.ItemSlot]int32{
+		proto.ItemSlot_ItemSlotHead:  21372,
+		proto.ItemSlot_ItemSlotFeet:  21373,
+		proto.ItemSlot_ItemSlotChest: 21374,
+	})
+	wrath := sham.GetAuraByID(core.ActionID{SpellID: wrathRow})
+	if wrath == nil {
+		t.Fatal("Stormcaller's Wrath is not registered with three pieces worn")
+	}
+
+	// A trigger's handler runs a spell batch window after the cast.
+	const casts = 200
+	grants := func(spell *core.Spell) bool {
+		t.Helper()
+		for range casts {
+			wrath.Deactivate(sim)
+			spell.Proc(sim, sham.CurrentTarget)
+			for end := sim.CurrentTime + core.SpellBatchWindow; sim.CurrentTime <= end; {
+				if sim.Step() {
+					t.Fatal("the encounter ended")
+				}
+			}
+			if wrath.IsActive() {
+				return true
+			}
+		}
+		return false
+	}
+
+	named := []*core.Spell{
+		sham.GetSpell(core.ActionID{SpellID: boltRank}),
+		sham.GetSpell(core.ActionID{SpellID: chainRank}),
+		sham.EarthShock[len(sham.EarthShock)-1],
+		sham.FlameShock[len(sham.FlameShock)-1],
+		sham.FrostShock[len(sham.FrostShock)-1],
+	}
+	for _, spell := range named {
+		if spell == nil {
+			t.Fatal("a spell the tooltip names is not registered")
+		}
+		if !grants(spell) {
+			t.Errorf("%v never granted Stormcaller's Wrath in %d casts", spell.ActionID, casts)
+		}
+	}
+	if grants(sham.FireNova) {
+		t.Error("a Fire Nova granted Stormcaller's Wrath")
+	}
+}
+
+// The Earthshatterer's 8-piece bonus gives the shaman its mana per 5 sec while Lightning Shield is up.
+func TestEarthshattererGivesManaWhileLightningShieldIsUp(t *testing.T) {
+	want := spelldata.MustFind(28820).EffectN(1).BaseValue()
+	if want <= 0 {
+		t.Fatalf("the bonus states %v mana per 5 sec, want above 0", want)
+	}
+	eight := map[proto.ItemSlot]int32{
+		proto.ItemSlot_ItemSlotHead:     22466,
+		proto.ItemSlot_ItemSlotShoulder: 22467,
+		proto.ItemSlot_ItemSlotChest:    22464,
+		proto.ItemSlot_ItemSlotWrist:    22471,
+		proto.ItemSlot_ItemSlotHands:    22469,
+		proto.ItemSlot_ItemSlotWaist:    22470,
+		proto.ItemSlot_ItemSlotLegs:     22465,
+		proto.ItemSlot_ItemSlotFeet:     22468,
+	}
+
+	// The mana per 5 sec the shaman gains with the shield up, and still has once it falls.
+	shieldMP5 := func(worn map[proto.ItemSlot]int32) (up, fallen float64) {
+		t.Helper()
+		sim, sham := shamanWearing(t, core.MakeSingleTargetEncounter(0), worn)
+		before := sham.GetStat(stats.MP5)
+		sham.LightningShield.SkipCastAndApplyEffects(sim, &sham.Unit)
+		up = sham.GetStat(stats.MP5) - before
+		sham.LightningShieldAura.Deactivate(sim)
+		return up, sham.GetStat(stats.MP5) - before
+	}
+
+	if up, fallen := shieldMP5(eight); up != want || fallen != 0 {
+		t.Errorf("with eight pieces, Lightning Shield gives %v mana per 5 sec and leaves %v when it falls, want %v and 0", up, fallen, want)
+	}
+	seven := maps.Clone(eight)
+	delete(seven, proto.ItemSlot_ItemSlotFeet)
+	if up, _ := shieldMP5(seven); up != 0 {
+		t.Errorf("with seven pieces, Lightning Shield gives %v mana per 5 sec, want 0", up)
+	}
+}
+
+// A Magma Totem that stands its full 40 s pulses every 2 s and once more as it ends, 20 pulses.
+func TestMagmaTotemPulsesAsItEnds(t *testing.T) {
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       enhancementRaid(enhancementTalents),
+		Encounter:  core.MakeSingleTargetEncounter(0),
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+
+	sham := sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
+	target := sham.CurrentTarget
+	pulse := sham.GetSpell(core.ActionID{SpellID: sham.MagmaTotem.ActionID.SpellID, Tag: 1})
+	sham.MagmaTotem.SkipCastAndApplyEffects(sim, target)
+	for sham.MagmaTotem.RelatedSelfBuff.IsActive() {
+		if sim.Step() {
+			t.Fatal("the encounter ended before the totem")
+		}
+	}
+	if got := pulse.SpellMetrics[target.UnitIndex].Casts; got != 20 {
+		t.Errorf("a 40 s Magma Totem pulsed %d times, want 20", got)
+	}
+}
+
+// Proc spell hits in R-0051, EV-0149.
+func TestLightningShieldOrbRollsRevelation(t *testing.T) {
+	const hits = 300
+	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
+	for i := range items {
+		items[i] = &proto.ItemSpec{}
+	}
+	items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: 2244, Enchant: 8217} // Revelation
+	sim, sham := shamanWearingSpecs(t, &proto.Encounter{Duration: hits, Targets: []*proto.Target{core.NewDefaultTarget()}}, items)
+	sham.AutoAttacks.CancelAutoSwing(sim)
+	target := sim.Encounter.ActiveTargetUnits[0]
+	buff := sham.GetAuraByID(core.ActionID{SpellID: 1323418})
+	orb := sham.GetSpell(core.ActionID{SpellID: spelldata.MustFind(10432).Refs()[0].ID})
+	if buff == nil || orb == nil {
+		t.Fatal("the shaman's Revelation buff or Lightning Shield's orb is not registered")
+	}
+
+	procs := 0
+	for range hits {
+		buff.Deactivate(sim)
+		sham.OnSpellHitDealt(sim, orb, &core.SpellResult{Target: target, Outcome: core.OutcomeHit, Damage: 1})
+		stepFor(t, sim, 5*core.SpellBatchWindow)
+		if buff.IsActive() {
+			procs++
+		}
+	}
+	if procs == 0 {
+		t.Errorf("%d Lightning Shield orb hits procced Revelation none of the time, want some", hits)
+	}
+}
+
+// Runs the sim for d, failing the test if the encounter ends first. An empty action at the end keeps the queue from
+// running dry.
+func stepFor(t *testing.T, sim *core.Simulation, d time.Duration) {
+	t.Helper()
+	end := sim.CurrentTime + d
+	sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: end, OnAction: func(*core.Simulation) {}}))
+	for sim.CurrentTime < end {
+		if sim.Step() {
+			t.Fatal("the encounter ended early")
+		}
 	}
 }

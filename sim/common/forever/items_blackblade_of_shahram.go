@@ -12,29 +12,26 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
-// Shahram 10718, whom 16602 summons, casts one of his six spells and nothing else, picked by these
-// weights, which round his picks in the logs (EV-0125). Fist of Shahram 16601 hastes Shahram himself,
-// so its pick does nothing for the wearer and registers no spell.
+// Spell weights in EV-0125.
 var shahramPicks = []struct {
 	spellID  int32
 	weight   float64
 	register func(*core.Character) *core.Spell
 }{
-	{16596, 3, registerFlamesOfShahram},
-	{16598, 3, registerWillOfShahram},
-	{16597, 1, registerCurseOfShahram},
-	{16599, 1, registerBlessingOfShahram},
-	{16600, 1, registerMightOfShahram},
-	{16601, 1, nil},
+	{16596, 7, registerFlamesOfShahram},
+	{16598, 5, registerWillOfShahram},
+	{16597, 2, registerCurseOfShahram},
+	{16599, 2, registerBlessingOfShahram},
+	{16600, 2, registerMightOfShahram},
+	{16601, 2, registerFistOfShahram},
 }
 
-// Shahram begins his hardcast 1.03 to 1.83 s after the summon (EV-0125); the sim draws the delay
-// uniformly over that range.
+// Hardcast start in EV-0125.
 const shahramCastStartMin = 1030 * time.Millisecond
 const shahramCastStartMax = 1830 * time.Millisecond
 
-// The most Will of Shahram stacks the wearer can carry. The game files state no cap, so this one is
-// the sim's own. With every stack up, a new Will replaces the stack closest to fading.
+// The most Will of Shahram stacks the wearer can carry. No cap in game files, so this one is
+// the sim's own.
 const shahramWillMaxStacks = 5
 
 func init() {
@@ -43,11 +40,8 @@ func init() {
 	//
 	// Chance on hit: Summons the infernal spirit of Shahram.
 	//
-	// The game files state no rate for 16602; the item's chance-on-hit entry carries the one measured
-	// on the sword's speed. The sim summons no Shahram: each proc picks one of his spells, which lands
-	// after his cast start and the picked row's hardcast. His spells take nothing from the wearer's
-	// damage modifiers, never crit and put no threat on the wearer, and they roll the wearer's spell
-	// hit table.
+	// PPM measurement in EV-0125.
+	// The sim summons no Shahram: each proc picks one of his spells.
 	newEntryRateItemEffect(12592, 16602, func(character *core.Character, ppm float64) {
 		type pickedSpell struct {
 			spell    *core.Spell
@@ -55,9 +49,7 @@ func init() {
 		}
 		spells := make([]pickedSpell, len(shahramPicks))
 		for i, pick := range shahramPicks {
-			if pick.register != nil {
-				spells[i] = pickedSpell{pick.register(character), spelldata.MustFind(pick.spellID).CastTime()}
-			}
+			spells[i] = pickedSpell{pick.register(character), spelldata.MustFind(pick.spellID).CastTime()}
 		}
 		var total float64
 		for _, pick := range shahramPicks {
@@ -78,9 +70,6 @@ func init() {
 				}
 			}
 			pick := spells[picked]
-			if pick.spell == nil {
-				return
-			}
 			pa := sim.GetConsumedPendingActionFromPool()
 			pa.NextActionAt = sim.CurrentTime + castStart + pick.hardcast
 			pa.OnAction = func(sim *core.Simulation) {
@@ -103,29 +92,26 @@ func init() {
 	})
 }
 
-// One of Shahram's spells as the wearer casts it: out of the rotation, with no cast of its own, and
-// with Shahram's threat, which is not the wearer's.
+// One of Shahram's spells as the wearer casts it, with Shahram's threat, which is not the wearer's.
 func shahramSpellConfig(character *core.Character, row *spelldata.Spell) core.SpellConfig {
 	config := procSpellConfig(character, row)
 	config.ThreatMultiplier = 0
 	return config
 }
 
-// Flames of Shahram 16596 burns every enemy around Shahram.
+// Crit rolls in EV-0125.
 func registerFlamesOfShahram(character *core.Character) *core.Spell {
 	row := spelldata.MustFind(16596)
 	damage := row.DamageEffect()
 	config := shahramSpellConfig(character, row)
 	config.Flags |= core.SpellFlagIgnoreAttackerModifiers
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealAoeDamage(sim, damage.DirectAmount(sim)*sim.Encounter.AOECapMultiplier(), spell.OutcomeMagicHit)
+		spell.CalcAndDealAoeDamage(sim, damage.DirectAmount(sim)*sim.Encounter.AOECapMultiplier(), spell.OutcomeMagicHitAndCrit)
 	}
 	return character.RegisterSpell(config)
 }
 
-// Will of Shahram 16598 lands on Shahram's master, the wearer, as one more stack of the row's stats.
-// Each stack fades the row's duration after its own landing (EV-0125), and the aura lasts until the
-// latest one does.
+// Stack fades in EV-0125.
 func registerWillOfShahram(character *core.Character) *core.Spell {
 	row := spelldata.MustFind(16598)
 	effect := row.EffectN(1)
@@ -137,8 +123,8 @@ func registerWillOfShahram(character *core.Character) *core.Spell {
 	config.MaxStacks = shahramWillMaxStacks
 	aura := core.MakeStackingAura(character, core.StackingStatAura{Aura: config, BonusPerStack: perStack})
 
-	// When each stack fades, oldest first. A stack's fade is a pending action of its own, which drops
-	// every stack due by then, so the action of a stack already replaced or expired drops nothing.
+	// When each stack fades, oldest first. Each fade is a pending action that drops every stack due by
+	// then, so the fade of a stack already replaced or expired drops nothing.
 	var fades []time.Duration
 	aura.ApplyOnReset(func(_ *core.Aura, _ *core.Simulation) {
 		fades = fades[:0]
@@ -171,8 +157,7 @@ func registerWillOfShahram(character *core.Character) *core.Spell {
 	return character.RegisterSpell(spell)
 }
 
-// Curse of Shahram 16597 slows the attacks of every enemy around Shahram it lands on; the movement
-// slow does nothing in the sim.
+// Slows the attacks of every enemy around Shahram it lands on; the movement slow does nothing in the sim.
 func registerCurseOfShahram(character *core.Character) *core.Spell {
 	row := spelldata.MustFind(16597)
 	debuffs := shared.EnemyDebuffAuras(character, row, row.Duration(), row.DebuffEffects())
@@ -187,8 +172,7 @@ func registerCurseOfShahram(character *core.Character) *core.Spell {
 	return character.RegisterSpell(config)
 }
 
-// Might of Shahram 16600 stuns every enemy around Shahram it lands on, which a stun-immune enemy
-// misses in full.
+// Stuns every enemy around Shahram it lands on.
 func registerMightOfShahram(character *core.Character) *core.Spell {
 	row := spelldata.MustFind(16600)
 	label := fmt.Sprintf("%s %d", row.Name, row.ID)
@@ -212,8 +196,8 @@ func registerMightOfShahram(character *core.Character) *core.Spell {
 	return character.RegisterSpell(config)
 }
 
-// Blessing of Shahram 16599 restores mana to each member of the wearer's party, pets included, every
-// period for the row's duration; two Blessings tick side by side (EV-0125). Its heal is left out.
+// Mana targets in EV-0125. Each cast ticks on its own, so two Blessings tick side by side (EV-0125).
+// Its heal is left out.
 func registerBlessingOfShahram(character *core.Character) *core.Spell {
 	row := spelldata.MustFind(16599)
 	mana := row.FirstAura(dbcenums.A_PERIODIC_ENERGIZE)
@@ -223,7 +207,7 @@ func registerBlessingOfShahram(character *core.Character) *core.Spell {
 	}
 	var members []member
 	character.Env.RegisterPreFinalizeEffect(func() {
-		for _, agent := range character.Party.PlayersAndPets {
+		for _, agent := range character.Party.Players {
 			if unit := &agent.GetCharacter().Unit; unit.HasManaBar() {
 				members = append(members, member{unit, unit.NewManaMetrics(core.ActionID{SpellID: row.ID})})
 			}
@@ -242,6 +226,21 @@ func registerBlessingOfShahram(character *core.Character) *core.Spell {
 				}
 			},
 		})
+	}
+	return character.RegisterSpell(config)
+}
+
+// Two Fists run side by side (EV-0125), and their speed counts once, an owner ruling. Every copy lasts
+// the spell's duration, so the newest fades last and one aura refreshed by each Fist holds the same
+// speed for the same time.
+func registerFistOfShahram(character *core.Character) *core.Spell {
+	row := spelldata.MustFind(16601)
+	aura := character.RegisterAura(spelldata.AuraConfig(row))
+	spelldata.ParseEffects(character, aura, row)
+	config := shahramSpellConfig(character, row)
+	config.RelatedSelfBuff = aura
+	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
+		aura.Activate(sim)
 	}
 	return character.RegisterSpell(config)
 }

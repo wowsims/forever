@@ -38,8 +38,7 @@ func enchantSlotKey(slot proto.ItemSlot) string {
 // The static enchants that fit each listed, unfrozen, occupied slot, in slot then effect id order.
 // The fitting row gives the stats, since an effect id can carry rows for different items. Makes the
 // gear the baseline: a slot with candidates loses its enchant when that is a static row fitting the
-// item. Any other enchant (Minor Speed, a proc, one with no fitting row) stays, so a slot with no
-// pick keeps it.
+// item. Any other enchant stays, so a slot with no pick keeps it.
 func (o *reforgeOptimizer) enchantCandidates(gear *proto.EquipmentSpec) []enchantCandidate {
 	options := slices.Clone(o.request.GetEnchantOptions())
 	slices.SortFunc(options, func(a, b *proto.BulkEnchantSlotOptions) int { return cmp.Compare(a.GetSlot(), b.GetSlot()) })
@@ -108,7 +107,7 @@ func (o *reforgeOptimizer) buildEnchantModel(weights core.UnitStats) (*lpVariabl
 				o.applyReforgeStat(objCoeffs, stats.Stat(statIdx), value, weights)
 			}
 		}
-		applyPseudoStats(objCoeffs, pseudoStats, weights)
+		applyPseudoStats(objCoeffs, pseudoStats, weights, o.player.GetClass())
 
 		key := enchantVariableKey(candidate.slot, candidate.enchant.EffectID)
 		variables.set(key, capCoeffs)
@@ -127,8 +126,9 @@ func (o *reforgeOptimizer) buildEnchantModel(weights core.UnitStats) (*lpVariabl
 //     for a channel, what the rating is worth beyond the channels' weights; for any other percent,
 //     the rating's full worth.
 //   - One rating's fallbacks count once, as the largest, under the rating's key.
+//   - Ranged Hit % has no fallback for a class in core.ClassesWithoutRangedHitFallback.
 //   - Any other pseudo-stat counts under its own key.
-func applyPseudoStats(coeffs map[string]float64, pseudoStats []float64, weights core.UnitStats) {
+func applyPseudoStats(coeffs map[string]float64, pseudoStats []float64, weights core.UnitStats, class proto.Class) {
 	fallbacks := map[stats.Stat]float64{}
 	addPercent := func(rating stats.Stat, pseudoStat proto.PseudoStat, value float64, fallbackPerPercent float64) {
 		if value == 0 {
@@ -163,7 +163,11 @@ func applyPseudoStats(coeffs map[string]float64, pseudoStats []float64, weights 
 		}
 		residual := max(0, perPercent-weighted)
 		for i, pseudoStat := range channelStats {
-			addPercent(channels.Rating, pseudoStat, values[i]-common, residual)
+			fallback := 0.0
+			if core.ChannelHasEPFallback(pseudoStat, class) {
+				fallback = residual
+			}
+			addPercent(channels.Rating, pseudoStat, values[i]-common, fallback)
 		}
 	}
 

@@ -1,10 +1,10 @@
 package druid
 
 import (
+	"github.com/wowsims/forever/sim/common/shared"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
-	"github.com/wowsims/forever/sim/core/stats"
 )
 
 func parsedSetBonus(rows ...*spelldata.Spell) core.ApplySetBonus {
@@ -37,14 +37,43 @@ var ItemSetGrovekeeperEclipse = core.NewItemSet(core.ItemSet{
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: parsedSetBonus(spelldata.MustFind(1300940)), // +1% hit
 		4: func(_ core.Agent, setBonusAura *core.Aura) {
-			// The parse table reads A_MOD_DAMAGE_DONE_CREATURE as physical and spell damage; this
-			// bonus keeps the spell damage alone, its amount and creature type mask read off the row.
 			row := spelldata.MustFind(1301073)
-			setBonusAura.
-				AttachMobTypeBonusStats(stats.Stats{stats.SpellDamage: row.EffectN(1).BaseValue()}, spelldata.MobTypes(row.EffectN(1).Misc)...).
-				ExposeToAPL(row.ID)
+			shared.AttachSpellDamageVersus(setBonusAura, row).ExposeToAPL(row.ID)
 		},
 		5: parsedSetBonus(spelldata.MustFind(1301242)), // Insect Swarm lasts 3 sec longer
+	},
+})
+
+// Tier 1 - Feral
+// https://www.wowhead.com/forever/item-set=2115/grovekeeper-ferocity
+//
+// The game files ship four of the six pieces (shoulders, hands, legs, feet), so the 5-piece bonus
+// waits on the head and chest the ItemSet row lists. The 3-piece bonus lets Hibernate be cast in Cat
+// Form, which the sim does not cast.
+var ItemSetGrovekeeperFerocity = core.NewItemSet(core.ItemSet{
+	ID:    2115,
+	Name:  "Grovekeeper Ferocity",
+	Slots: sixPieceSlots,
+	Bonuses: map[int32]core.ApplySetBonus{
+		2: shared.ParsedSetBonus(spelldata.MustFind(1300934)), // +1% attack and casting speed
+		4: shared.ParsedSetBonus(spelldata.MustFind(1301075)), // +36 melee attack power against Demons
+		5: shared.ParsedSetBonus(spelldata.MustFind(1301247)), // Shifting Power cooldown -1 sec
+	},
+})
+
+// Tier 1 - Guardian
+// https://www.wowhead.com/forever/item-set=2113/grovekeeper-rage
+//
+// The game files ship four of the six pieces (shoulders, hands, legs, feet), so the 5-piece bonus
+// waits on the head and chest the ItemSet row lists. The 3-piece bonus lets Rebirth be cast in Bear
+// Form, and the 5-piece takes 15 sec off Berserk; the sim casts neither.
+var ItemSetGrovekeeperRage = core.NewItemSet(core.ItemSet{
+	ID:    2113,
+	Name:  "Grovekeeper Rage",
+	Slots: sixPieceSlots,
+	Bonuses: map[int32]core.ApplySetBonus{
+		2: shared.ParsedSetBonus(spelldata.MustFind(1300942)), // +7 Defense skill
+		4: shared.ParsedSetBonus(spelldata.MustFind(1301076)), // +12 expertise rating
 	},
 })
 
@@ -65,6 +94,46 @@ var ItemSetHaruspexsGarb = core.NewItemSet(core.ItemSet{
 		2: parsedSetBonus(spelldata.MustFind(21618)), // 4 mana per 5 sec
 		3: parsedSetBonus(spelldata.MustFind(24479)), // Faerie Fire lasts 5 sec longer
 		5: parsedSetBonus(spelldata.MustFind(24480)), // Starfire crit +3%
+	},
+})
+
+// Ruins of Ahn'Qiraj
+// https://www.wowhead.com/forever/item-set=494/symbols-of-unending-life
+var ItemSetSymbolsOfUnendingLife = core.NewItemSet(core.ItemSet{
+	ID:   494,
+	Name: "Symbols of Unending Life",
+	Slots: []proto.ItemSlot{
+		proto.ItemSlot_ItemSlotBack,
+		proto.ItemSlot_ItemSlotFinger1,
+		proto.ItemSlot_ItemSlotFinger2,
+		proto.ItemSlot_ItemSlotMainHand,
+	},
+	Bonuses: map[int32]core.ApplySetBonus{
+		// TODO: Ingame test needed -- whether the 30 energy adds to the usual refund on Rip and Ferocious Bite.
+		3: func(agent core.Agent, setBonusAura *core.Aura) {
+			// Your finishing moves now refund 30 energy on a Miss, Dodge, Block, or Parry.
+			//
+			// 26107 hears every melee ability and names none of the druid's spells, so the listener
+			// keeps to the finishers, Rip and Ferocious Bite, and to the outcomes the tooltip names.
+			// 26976's energy comes on top of the finisher's own miss refund.
+			character := agent.GetCharacter()
+			row := spelldata.MustFind(26107)
+			setBonusAura.ExposeToAPL(row.ID)
+			trigger := spelldata.ProcTrigger(character, row, nil)
+			trigger.Handler = shared.FiredSpellHandler(character, trigger.ActionID, row)
+			if trigger.Handler == nil {
+				// The wearer has no energy bar.
+				return
+			}
+			trigger.Name = "Symbols of Unending Life - 3PC"
+			trigger.Outcome = core.OutcomeMiss | core.OutcomeDodge | core.OutcomeBlock | core.OutcomeParry
+			trigger.RequireDamageDealt = false
+			trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
+				return spellData.Rip.Contains(spell) || spellData.FerociousBite.Contains(spell)
+			}
+
+			setBonusAura.AttachProcTrigger(trigger)
+		},
 	},
 })
 

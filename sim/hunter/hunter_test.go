@@ -94,9 +94,9 @@ var DefaultOptions = &proto.Player_Hunter{
 	},
 }
 
-// Every pet family, fully trained, on one race, talent set and rotation: the pet's own suite, so
-// that each family's abilities run without multiplying the hunter's. The talents are Beast Mastery,
-// the pet's tree, and the rotation sends two hawks for each Arcane Shot, the two spells sharing a cooldown.
+// Every pet family, fully trained: the pet's own suite, so that each family's abilities run without
+// multiplying the hunter's. The rotation sends two hawks for each Arcane Shot, the two spells sharing a
+// cooldown.
 func TestHunterPets(t *testing.T) {
 	turretRotation := core.GetAplRotation("../../ui/specs/hunter/dps/apls", "default")
 	turretRotation.Label = "turret"
@@ -121,8 +121,8 @@ func TestHunterPets(t *testing.T) {
 	}))
 }
 
-// Auto Shot needs the bow, gun or crossbow its row names: a thrown weapon in the ranged slot fires
-// none and starts no windup, the weave set's bow fires them.
+// Auto Shot needs the bow, gun or crossbow its spell names: a thrown weapon in the ranged slot fires
+// none and starts no windup.
 func TestAutoShotNeedsABowGunOrCrossbow(t *testing.T) {
 	const thrown = 20814 // Master's Throwing Dagger
 	if item := core.GetItemByID(thrown); item == nil || item.RangedWeaponType != proto.RangedWeaponType_RangedWeaponTypeThrown {
@@ -171,9 +171,7 @@ func TestAutoShotNeedsABowGunOrCrossbow(t *testing.T) {
 	}
 }
 
-// Sniper Shot's buff carries Auto Shot's reach past the 41 yards Hawk Eye gives it, for three Shots: a
-// hunter at 45 yards fires no Auto Shot until Sniper Shot lands, then lands at most three per Sniper
-// Shot, since a miss keeps its charge.
+// Sniper Shot's buff carries Auto Shot's reach past the 41 yards Hawk Eye gives it, for three Shots.
 func TestSniperShotExtendsAutoShotRange(t *testing.T) {
 	shots := func(castSniperShot bool) (sniperShots, autoShots, landed int32) {
 		rotation := &proto.APLRotation{Type: proto.APLRotation_TypeAPL}
@@ -380,8 +378,8 @@ func TestLaceratingStrikesReplacesTheBleedOnTheNextBite(t *testing.T) {
 	}
 }
 
-// Strider Kick's 30% speed lasts the row's 3 seconds, and a walk that outlasts it ends where it was
-// going: a walk out to range started 2.5 seconds after the kick runs its first half second at 130%.
+// Strider Kick's 30% speed lasts the spell's 3 seconds, and a walk that outlasts it ends where it was
+// going.
 func TestStriderKickSpeedRunsOutMidWalk(t *testing.T) {
 	player := &proto.Player{
 		Name:               "Kick",
@@ -436,7 +434,7 @@ func TestStriderKickSpeedRunsOutMidWalk(t *testing.T) {
 // The run speed, in yards a second, of a hunter with nothing but Enchant Boots - Minor Speed raising it.
 var minorSpeedRun = 7 * (1 + spelldata.MustFind(13889).EffectN(1).Percent())
 
-// Enchant Boots - Minor Speed, the boots enchant Forever offers, runs the hunter faster by its row's share.
+// Enchant Boots - Minor Speed, the boots enchant Forever offers, runs the hunter faster by its share.
 func TestMinorSpeedBootsRunFaster(t *testing.T) {
 	gear := core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "prebis_weave").GearSet
 	gear = googleProto.Clone(gear).(*proto.EquipmentSpec)
@@ -462,8 +460,7 @@ func TestMinorSpeedBootsRunFaster(t *testing.T) {
 	}
 }
 
-// Survivalist's Discipline shortens the traps' shared cooldown by 20% a rank: a placed Explosive Trap
-// holds Immolation Trap back 30, 24 or 18 seconds.
+// Survivalist's Discipline shortens the traps' shared cooldown by 20% a rank.
 func TestSurvivalistsDisciplineShortensTheTrapCooldown(t *testing.T) {
 	for points, want := range []time.Duration{30 * time.Second, 24 * time.Second, 18 * time.Second} {
 		player := &proto.Player{
@@ -706,7 +703,7 @@ func TestTrainerRanksBesideBookRanks(t *testing.T) {
 	}
 }
 
-// Under Aspect of the Beast and Deadly Aspects, Windfury Totem's strike rolls Quick Strikes as a melee
+// Under Aspect of the Beast and Deadly Aspects, a Windfury Totem hit rolls Quick Strikes as a melee
 // swing does, and a main-hand special that is no counted swing never does.
 func TestWindfuryTotemsStrikeRollsQuickStrikes(t *testing.T) {
 	sim, hunter := newTalentSim("5", proto.HunterOptions_PetNone)
@@ -732,7 +729,7 @@ func TestWindfuryTotemsStrikeRollsQuickStrikes(t *testing.T) {
 	strike := &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial, Flags: core.SpellFlagCountsAsSwing, DefenseType: core.DefenseTypeMelee, Unit: &hunter.Unit}
 	special := &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial, DefenseType: core.DefenseTypeMelee, Unit: &hunter.Unit}
 	if got := procs(strike); got == 0 {
-		t.Error("500 Windfury Totem strikes procced no Quick Strikes")
+		t.Error("500 Windfury Totem hits procced no Quick Strikes")
 	}
 	if got := procs(special); got != 0 {
 		t.Errorf("500 main-hand specials procced Quick Strikes %d times, want none", got)
@@ -789,6 +786,105 @@ var DefaultConsumables = &proto.ConsumesSpec{
 	OffensivePotId: 250943,                 // Major Frenzy Potion
 	ConjuredId:     12662,                  // Demonic Rune
 	ExplosiveId:    18588,                  // Ez-Thro Dynamite II
-	// Goblin Sapper Charge, Scroll of Agility IV, Scroll of Strength IV
-	ExtraIds: []int32{10646, 10309, 10310},
+	// Goblin Sapper Charge, Scroll of Strength IV
+	ExtraIds: []int32{10646, 10310},
+}
+
+// A Shot the range modifier names uses a Sniper Shot charge at its cast, a miss included; Serpent Sting,
+// which it does not name, uses none.
+func TestSniperShotChargeGoesAtTheShotsCast(t *testing.T) {
+	sim, hunter := newTalentSim(DefaultMMTalents, proto.HunterOptions_PetNone)
+	target := hunter.CurrentTarget
+	buff := hunter.GetAura(sniperShotRank.Name)
+	hunter.AttackTables[target.UnitIndex].Ranged.BaseMissChance = 1
+
+	for _, tc := range []struct {
+		name  string
+		spell *core.Spell
+		spent int32
+	}{
+		{"a missed Arcane Shot", hunter.GetSpell(core.ActionID{SpellID: arcaneShotRank.ID}), 1},
+		{"a missed Auto Shot", hunter.AutoAttacks.RangedAuto(), 1},
+		{"a Serpent Sting", hunter.GetSpell(core.ActionID{SpellID: serpentStingBookRank.ID}), 0},
+	} {
+		buff.Activate(sim)
+		buff.SetStacks(sim, buff.MaxStacks)
+		tc.spell.SkipCastAndApplyEffects(sim, target)
+		if got := buff.MaxStacks - buff.GetStacks(); got != tc.spent {
+			t.Errorf("%s spent %d Sniper Shot charges, want %d", tc.name, got, tc.spent)
+		}
+	}
+}
+
+// Multi-Shot reads ranged attack power once, on its first target, and each target's hit takes its own
+// ranged attack power against its mob type. With the same seed, a Humanoid second takes the same damage
+// after a Beast as after another Humanoid, which pins the damage each point adds.
+func TestMultiShotTakesEachTargetsOwnVersusRangedAttackPower(t *testing.T) {
+	humanoid, beast := proto.MobType_MobTypeHumanoid, proto.MobType_MobTypeBeast
+	damage := func(mobTypes []proto.MobType, humanoidRangedAttackPower float64) []float64 {
+		encounter := core.MakeSingleTargetEncounter(0)
+		encounter.Targets = nil
+		for _, mobType := range mobTypes {
+			target := core.FreshDefaultTargetConfig()
+			target.MobType = mobType
+			encounter.Targets = append(encounter.Targets, target)
+		}
+		player := &proto.Player{
+			Name:          "Versus",
+			Race:          proto.Race_RaceOrc,
+			Class:         proto.Class_ClassHunter,
+			Equipment:     core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "prebis_weave").GearSet,
+			TalentsString: DefaultMMTalents,
+			Spec: &proto.Player_Hunter{Hunter: &proto.Hunter{Options: &proto.Hunter_Options{
+				ClassOptions: &proto.HunterOptions{PetType: proto.HunterOptions_PetNone},
+			}}},
+			Rotation: &proto.APLRotation{},
+		}
+		sim := core.NewSim(&proto.RaidSimRequest{
+			Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+			Encounter:  encounter,
+			SimOptions: &proto.SimOptions{RandomSeed: 1},
+		}, simsignals.CreateSignals())
+		sim.Reset()
+		hunter := sim.Raid.Parties[0].Players[0].(*Hunter)
+		hunter.AutoAttacks.CancelAutoSwing(sim)
+		hunter.AddMobTypeBonusStats(core.ActionID{ItemID: 1}, stats.Stats{stats.RangedAttackPower: humanoidRangedAttackPower}, humanoid)
+		spell := hunter.GetSpell(core.ActionID{SpellID: multiShotRank.ID})
+		if spell == nil {
+			t.Fatal("the hunter has no Multi-Shot")
+		}
+
+		for range 50 {
+			spell.SkipCastAndApplyEffects(sim, sim.Encounter.ActiveTargetUnits[0])
+			landed := sim.CurrentTime + 3*time.Second
+			sim.AddPendingAction(&core.PendingAction{NextActionAt: landed, OnAction: func(*core.Simulation) {}})
+			for sim.CurrentTime < landed {
+				sim.Step()
+			}
+		}
+		var dealt []float64
+		for _, target := range sim.Encounter.ActiveTargetUnits {
+			dealt = append(dealt, spell.SpellMetrics[target.UnitIndex].TotalDamage)
+		}
+		return dealt
+	}
+
+	readOnBeast, readOnHumanoid := damage([]proto.MobType{beast, humanoid}, 300)[1], damage([]proto.MobType{humanoid, humanoid}, 300)[1]
+	if math.Abs(readOnBeast-readOnHumanoid) > 1e-9*readOnHumanoid {
+		t.Errorf("Multi-Shot dealt the second Humanoid %.6f after a Beast, want the %.6f it takes after a Humanoid", readOnBeast, readOnHumanoid)
+	}
+	for _, mobTypes := range [][]proto.MobType{{humanoid, beast}, {beast, humanoid}} {
+		without, with := damage(mobTypes, 0), damage(mobTypes, 300)
+		for i, mobType := range mobTypes {
+			if without[i] == 0 {
+				t.Fatalf("Multi-Shot on %v dealt no damage to its %v target, so the check proves nothing", mobTypes, mobType)
+			}
+			if mobType == beast && math.Abs(with[i]-without[i]) > 1e-6*without[i] {
+				t.Errorf("Multi-Shot on %v dealt the Beast %.4f with ranged attack power against Humanoids, want its %.4f without", mobTypes, with[i], without[i])
+			}
+			if mobType == humanoid && with[i] <= without[i] {
+				t.Errorf("Multi-Shot on %v dealt the Humanoid %.4f with ranged attack power against Humanoids, want above its %.4f without", mobTypes, with[i], without[i])
+			}
+		}
+	}
 }

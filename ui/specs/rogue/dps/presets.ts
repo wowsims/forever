@@ -12,8 +12,6 @@ import MutiGear from './gear_sets/muti.gear.json';
 import SinisterGear from './gear_sets/sinister.gear.json';
 
 // Preset options for this spec.
-// Eventually we will import these values for the raid sim too, so its good to
-// keep them in a separate file.
 
 export const TALENTS_MUTILATE_ASN = {
 	name: 'Asn Muti',
@@ -36,7 +34,7 @@ export const TALENTS_COMBAT_BS = {
 export const TALENTS_SUB_HEMO = {
 	name: 'Subtlety Hemo',
 	data: SavedTalents.create({
-		talentsString: '00530301-320003-305230031321001151',
+		talentsString: '00530301-320003-005233031321001151',
 	}),
 };
 export const TALENTS_COMBAT_VENOM = {
@@ -48,7 +46,7 @@ export const TALENTS_COMBAT_VENOM = {
 export const TALENTS_HEMO_SF = {
 	name: 'Hemo Seal Fate',
 	data: SavedTalents.create({
-		talentsString: '0053031121135102-02-0352000313210001',
+		talentsString: '0053031121135102-02-0052030313210001',
 	}),
 };
 
@@ -165,7 +163,8 @@ export const DefaultOptions = RogueOptions.create({
 });
 
 export const DefaultConsumables = ConsumesSpec.create({
-	elixirIds: [Consumables.ElixirOfTheMongoose.id, Consumables.ElixirOfGreaterFortitude.id, Consumables.ElixirOfFerocity.id, Consumables.JujuMight.id],
+	elixirIds: [Consumables.ElixirOfTheMongoose.id, Consumables.ElixirOfGreaterFortitude.id, Consumables.ElixirOfGreaterStrength.id],
+	extraIds: [Consumables.JujuMight.id, Consumables.GroundScorpokAssay.id, Consumables.DragonbreathChili.id],
 	foodId: Consumables.SwiftstrikeSteak.id,
 	offensivePotId: Consumables.MajorFrenzyPotion.id,
 	conjuredId: Consumables.ThistleTea.id,

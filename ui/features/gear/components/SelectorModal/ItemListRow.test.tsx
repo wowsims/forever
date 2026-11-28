@@ -10,8 +10,7 @@ import type { ItemData, ItemListType } from '../../types';
 import { SelectorModalTabs } from '../../types';
 import type { ItemListRowViewProps } from './ItemListRow';
 
-// The batch seam is mocked rather than driven: the row only asks whether the item is in the batch
-// and calls one of two writes, and both are plain functions over the player now.
+// The batch seam is mocked: the row only asks whether the item is in the batch and calls one of two writes.
 const batch = vi.hoisted(() => ({
 	hasItem: vi.fn((_spec?: unknown) => false),
 	addItem: vi.fn((_spec?: unknown) => undefined),
@@ -48,9 +47,13 @@ vi.mock('./ItemSource', () => ({
 	),
 }));
 vi.mock('../GearPicker/ItemNoticeIcon', () => ({
-	ItemNoticeIcon: ({ itemId, enchantId }: { itemId?: number; enchantId?: number }) => (
-		<div data-testid="item-notice-marker" data-item-id={itemId} data-enchant-id={enchantId} />
+	ItemNoticeIcon: ({ itemId, enchantId, additionalInfo }: { itemId?: number; enchantId?: number; additionalInfo?: ReactNode }) => (
+		<div data-testid="item-notice-marker" data-item-id={itemId} data-enchant-id={enchantId} data-info={additionalInfo ? '' : undefined} />
 	),
+}));
+
+vi.mock('../VersusChips', () => ({
+	VersusChips: ({ item }: { item: Pick<Item, 'id'> }) => <div data-testid="versus-chips-marker" data-item-id={item.id} />,
 }));
 
 const { ItemListRow, ItemListRowView } = await import('./ItemListRow');
@@ -131,6 +134,13 @@ describe('ItemListRow', () => {
 		expect(renderRow({ label: SelectorModalTabs.RandomSuffixes }).container.querySelector(sourceCell)).toBeNull();
 	});
 
+	it('hands the versus chips the item on the items tab alone', () => {
+		const chips = '[data-testid="versus-chips-marker"]';
+		expect(renderRow({ label: SelectorModalTabs.Items }).container.querySelector(chips)?.getAttribute('data-item-id')).toBe('1');
+		expect(renderRow({ label: SelectorModalTabs.Enchants }).container.querySelector(chips)).toBeNull();
+		expect(renderRow({ label: SelectorModalTabs.RandomSuffixes }).container.querySelector(chips)).toBeNull();
+	});
+
 	it.each([
 		['items', SelectorModalTabs.Items],
 		['enchants', SelectorModalTabs.Enchants],
@@ -152,6 +162,15 @@ describe('ItemListRow', () => {
 		expect(marker?.getAttribute('data-source-count')).toBe('1');
 	});
 
+	it('shows an item row the sources of the item itself', () => {
+		const item = { id: 7, ilvl: 0, sources: [{}, {}] } as unknown as Item;
+		const { container } = renderRow({ label: SelectorModalTabs.Items, itemData: makeItemData({ id: 7, item: item as unknown as ItemListType }) });
+		const marker = container.querySelector('[data-testid="item-source-marker"]');
+
+		expect(marker?.getAttribute('data-item-id')).toBe('7');
+		expect(marker?.getAttribute('data-source-count')).toBe('2');
+	});
+
 	// Suffix ids and item ids share one number space, so a suffix id read as an item id finds another item's notice.
 	it.each([
 		['by enchant id on the enchants tab', SelectorModalTabs.Enchants, 1894, null, '1894'],
@@ -162,6 +181,16 @@ describe('ItemListRow', () => {
 		const notice = container.querySelector('[data-testid="item-notice-marker"]')!;
 		expect(notice.getAttribute('data-item-id')).toBe(itemId);
 		expect(notice.getAttribute('data-enchant-id')).toBe(enchantId);
+	});
+
+	it.each([
+		['an item with random suffixes', SelectorModalTabs.Items, [1, 2], true],
+		['an item without them', SelectorModalTabs.Items, [], false],
+		['a row outside the items tab', SelectorModalTabs.RandomSuffixes, [1, 2], false],
+	])('tells whether it equips with its best suffix on %s', (_name, label, randomSuffixOptions, info) => {
+		const item = { id: 10267, ilvl: 0, randomSuffixOptions } as unknown as Item;
+		const { container } = renderRow({ label, itemData: makeItemData({ item }) });
+		expect(container.querySelector('[data-testid="item-notice-marker"]')!.hasAttribute('data-info')).toBe(info);
 	});
 
 	describe('the discovered dot', () => {

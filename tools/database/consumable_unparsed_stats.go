@@ -17,13 +17,10 @@ var naturalFlaskZones = []int32{616, 3606}
 
 // Adds to the stats, pseudo stats, mob type stats and zone stats db.json lists for a consumable,
 // which the settings offer and order it by, what its on-use grants that the stat parse leaves out:
-// the stats against creature types as mob type stats under the mob types the aura's mask names
-// (Potion of Demon Slaying 9224's 11406: attack power against Demons), or as plain stats where the
-// mask names none, the hit and crit of one channel (Fire-toasted Bun 23327's 29332:
-// A_MOD_HIT_CHANCE 2 as 2% melee and ranged hit), an all-channel crit (Elixir of the Mongoose
-// 13452's 17538: A_MOD_CRIT_PCT 2 as 2% melee, ranged and spell crit), and a Natural flask's zone
-// bonus as zone stats under naturalFlaskZones, at the rating one percent takes, attack and casting
-// speed as haste.
+// the stats against creature types as mob type stats under the mob types the aura's mask names, or
+// as plain stats where the mask names none, the hit and crit of one channel, an all-channel crit,
+// and a Natural flask's zone bonus as zone stats under naturalFlaskZones, at the rating one percent
+// takes, attack and casting speed as haste.
 func AddUnparsedStats(db *WowDatabase) error {
 	for id, consumable := range db.Consumables {
 		if len(consumable.ItemEffects) == 0 {
@@ -36,16 +33,17 @@ func AddUnparsedStats(db *WowDatabase) error {
 	return nil
 }
 
-// One consumable's share of AddUnparsedStats, read off its on-use buff's row.
+// One consumable's share of AddUnparsedStats, read off its on-use buff's row and the spells it
+// triggers on the user: food's Well Fed is a spell of its own (Grilled Squid 13928's 1249522
+// triggers 1249523, A_MOD_CRIT_PCT 1).
 func addUnparsedStats(id int32, consumable *proto.Consumable, row *spelldata.Spell) error {
 	var versus, percents stats.Stats
 	var allCrit float64
-	for i := range row.Effects {
-		e := &row.Effects[i]
+	for _, e := range consumableEffects(row) {
 		if e.Type != dbcenums.E_APPLY_AURA {
 			continue
 		}
-		if bonus := spelldata.VersusBonus(e.Aura, e.Average()); bonus != (stats.Stats{}) {
+		if bonus := spelldata.VersusAura(e.Aura).Bonus(e.Average()); bonus != (stats.Stats{}) {
 			if mobTypes := spelldata.MobTypes(e.Misc); len(mobTypes) > 0 {
 				consumable.MobTypeStats = append(consumable.MobTypeStats, &proto.MobTypeStats{MobTypes: mobTypes, Stats: bonus.ToProtoMap()})
 			} else {

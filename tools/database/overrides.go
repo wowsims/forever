@@ -52,13 +52,12 @@ var IgnoreSpellEffectBySpellEffectType = map[dbc.SpellEffectType][]int{
 // Spells that are flavour rather than mechanics, keyed by spell ID so that reporting them as
 // missing effects can be suppressed without hiding anything real.
 //
-// Keyed per spell on purpose. The obvious shortcut - treat an effect made only of A_DUMMY auras
-// as noise, which is what MoP does - does not hold in TBC, where A_DUMMY is how a whole class of
-// real item effects is encoded: every relic, idol, libram and totem bonus, plus Zandalarian Hero
-// Medallion, Thick Obsidian Breastplate and Ashtongue Talisman of Zeal. That rule removed 48
-// entries here and only a handful of them were noise.
+// Keyed per spell on purpose. The shortcut, treating an effect made only of A_DUMMY auras as noise,
+// does not hold: A_DUMMY is how a whole class of real item effects is encoded, every relic, idol,
+// libram and totem bonus.
 var IgnoreMissingEffectBySpellID = map[int]string{
 	16372:   "Seal of Ascension - no tooltip and no mechanic",
+	1298517: "Book of the Dead - a dummy aura with no tooltip; whatever it does in game, the skeleton's measured numbers hold it (EV-0217)",
 	1318846: "Eye of the Beast - no tooltip and no mechanic; the item's crit and its on-use are its other two effects",
 }
 
@@ -66,18 +65,24 @@ var IgnoreMissingEffectBySpellID = map[int]string{
 // reason the generated file gives.
 var UnsupportedAbsorbBySpellID = map[int32]string{}
 
-// Items below core.MinEffectItemLevel whose effects are generated anyway, keyed by item ID with the reason a
-// level 60 character still uses them.
+// Items below core.MinEffectItemLevel whose effects are generated anyway, keyed by item ID with the reason
+// players still wear them.
 var EffectFloorExemptions = map[int32]string{
-	9449: "Manual Crowd Pummeler: a level 60 melee swaps it in for its on-use attack speed",
+	899:    "Venom Web Fang: melee players wear it for the Poison proc (EV-0183)",
+	3336:   "Flesh Piercer: melee players wear it for the Rend proc (EV-0183)",
+	3822:   "Runic Darkblade: melee players wear it for the Shadow Bolt proc (EV-0183)",
+	4449:   "Naraxis' Fang: melee players wear it for the Poison proc (EV-0183)",
+	5752:   "Wyvern Tailspike: melee players wear it for the Poison proc (EV-0153)",
+	7284:   "Red Whelp Gloves: melee players wear them for the Firebolt proc (EV-0177)",
+	9449:   "Manual Crowd Pummeler: a level 60 melee swaps it in for its on-use attack speed",
+	282703: "Needletooth's Needletooth: melee players wear it for the Puncture proc (EV-0183)",
 }
 
 var OtherItemIdsToFetch = []string{}
 var ConsumableOverrides = []*proto.Consumable{}
 
-// Each Atiesh comes from its own class's quest, and nothing in the game files ties a staff to a class:
-// AllowableClass is -1 on all four, and no spell creates them. The class follows the party aura each
-// one carries.
+// Each Atiesh comes from its own class's quest, and nothing in the game files ties a staff to a class.
+// The class follows the party aura each one carries.
 var ItemOverrides = []*proto.UIItem{
 	{
 		Id:             22589, // Atiesh, Greatstaff of the Guardian: party spell crit
@@ -98,8 +103,8 @@ var ItemOverrides = []*proto.UIItem{
 }
 
 // Each Naxxramas tier 3 armor piece comes from its own class's quest, and the game files open every
-// one to every class: AllowableClass is 32767, or 1535 on Dreadnaught's and most of Bonescythe's. Only
-// the set's ring names the class, so each piece of the set takes it. Keyed by item set id.
+// one to every class. Only the set's ring names the class, so each piece of the set takes it. Keyed by
+// item set id.
 var ItemSetClasses = map[int32]proto.Class{
 	521: proto.Class_ClassDruid,   // Dreamwalker Raiment
 	523: proto.Class_ClassWarrior, // Dreadnaught's Battlegear
@@ -130,8 +135,8 @@ func ApplyItemSetClasses(db *WowDatabase) {
 
 // Where two sets with items share a name, a piece of the lower set id ships only when the higher set has no piece of
 // its type, and then joins the higher set and takes the classes its pieces allow; an ItemAllowList item stays. The
-// Classic pieces allow every class, while their quests and the reissued pieces name one. In game a reissued piece counts
-// toward its own set and takes that row's bonuses, never the Classic set's (EV-0144).
+// Classic pieces allow every class, while their quests and the reissued pieces name one.
+// Reissued set pieces in EV-0144.
 func DropLowerSameNameSets(db *WowDatabase) {
 	highest := map[string]int32{}
 	for _, item := range db.Items {
@@ -172,10 +177,8 @@ func DropLowerSameNameSets(db *WowDatabase) {
 	}
 }
 
-// Where a set ships a piece its ItemSet row does not list, a piece the row does list for that slot is dropped. The row
-// of each reissued dungeon set 2 lists eight pieces no player wears, beside the pieces players wear, which carry the
-// set's id and are not on its list (EV-0144). A set whose row lists the pieces it ships loses nothing, so this drops
-// nothing once the game files list the worn pieces.
+// Where a set ships a piece its ItemSet row does not list, a piece the row does list for that slot is dropped.
+// Reissued set pieces in EV-0144.
 func DropListedSetPiecesBesideUnlistedOnes(db *WowDatabase, listed map[int32]bool) {
 	type setPiece struct {
 		set      int32
@@ -199,13 +202,20 @@ func DropListedSetPiecesBesideUnlistedOnes(db *WowDatabase, listed map[int32]boo
 
 // Keep these sorted by item ID.
 var ItemAllowList = map[int32]struct{}{
-	1168:  {}, // Skullflame Shield
-	2140:  {},
-	2505:  {},
-	8345:  {}, // Wolfshead Helm
-	11815: {}, // Hand of Justice
-	18168: {}, // Force Reactive Disk
-	19337: {}, // The Black Book
+	899:    {}, // Venom Web Fang
+	1168:   {}, // Skullflame Shield
+	2140:   {},
+	2505:   {},
+	3336:   {}, // Flesh Piercer
+	3822:   {}, // Runic Darkblade
+	4449:   {}, // Naraxis' Fang
+	5752:   {}, // Wyvern Tailspike
+	7284:   {}, // Red Whelp Gloves
+	8345:   {}, // Wolfshead Helm
+	11815:  {}, // Hand of Justice
+	18168:  {}, // Force Reactive Disk
+	19337:  {}, // The Black Book
+	282703: {}, // Needletooth's Needletooth
 }
 
 // Keep these sorted by item ID.
@@ -1046,6 +1056,8 @@ var ConsumableAllowList = []int32{
 	13454, // Greater Arcane Elixir
 	12662, // Demonic Rune
 	12217, // Dragonbreath Chili, whose proc sim/common/forever registers by hand
+	12451, // Juju Power, a Quest-class item
+	12460, // Juju Might, a Quest-class item
 	// The Natural flasks, whose zone bonus sim/common/forever registers by hand
 	274273, // Flask of Natural Accuracy
 	274274, // Flask of Natural Aggression
@@ -1126,25 +1138,24 @@ var ConsumableDenyList = []int32{
 	289087, // Elixir of Endless Opportunity
 }
 
+// Consumables the game files do not type as elixirs or scrolls whose stats count with the elixirs'
+// all the same (R-0054). The generator sets their counts_with_elixirs.
+var ConsumablesCountWithElixirs = []int32{
+	5206,  // Bogling Root
+	12451, // Juju Power
+	12460, // Juju Might
+}
+
 // Exclusive groups the server keeps that the rows do not state: the game files carry no stacking
 // table, the rows group by aura only elixirs and scrolls, and by category only the stat consumables
 // whose category cooldown lasts as long as their buffs. A consumable named here takes this group
 // instead of the one its rows give it.
 //
-// TODO: check in game whether these stack with the elixir group of the aura they open on, and add
-// each one that does not: Oil of Olaf 1177 (A_MOD_ARMOR_NO_MODS), Call of the Raptor 4546
-// (A_MOD_STAT Agility), Very Berry Cream 22238 and Midsummer Sausage 23326 (A_MOD_DAMAGE_DONE every
-// school).
+// TODO: check in game whether these count with the elixirs that grant the same stat, the strongest
+// alone, and add each one that does to ConsumablesCountWithElixirs: Oil of Olaf 1177
+// (A_MOD_ARMOR_NO_MODS), Call of the Raptor 4546 (A_MOD_STAT Agility), Very Berry Cream 22238 and
+// Midsummer Sausage 23326 (A_MOD_DAMAGE_DONE every school).
 var ConsumableExclusiveGroups = []ConsumableGroup{
-	{Group: ElixirGroup(dbcenums.A_MOD_STAT, 0), Items: []int32{
-		12451, // Juju Power
-	}},
-	{Group: ElixirGroup(dbcenums.A_MOD_ATTACK_POWER, 0), Items: []int32{
-		12460, // Juju Might
-	}},
-	{Group: ElixirGroup(dbcenums.A_MOD_DAMAGE_DONE, 1), Items: []int32{
-		5206, // Bogling Root
-	}},
 	{Group: ConsumableGroupKey{Key: "Zanza", Name: "Zanza"}, Items: []int32{
 		8410,  // R.O.I.D.S.
 		8411,  // Lung Juice Cocktail
@@ -1374,8 +1385,8 @@ var EnchantAllowList = []int32{
 // Note: ItemId, SpellId and Name are part of the enchant DB key, so they must
 // match the generated enchant or the override is added as a separate entry.
 var EnchantOverrides = []*proto.UIEnchant{
-	// The head/leg resistance kits grant their stats through an equip spell that no
-	// longer exists in the game files, so they have to be filled in by hand.
+	// The head/leg resistance kits grant their stats through an equip spell the game
+	// files lack, so they have to be filled in by hand.
 	{EffectId: 2681, ItemId: 22635, SpellId: 28162, Name: "Savage Guard", Stats: stats.Stats{stats.NatureResistance: 10}.ToProtoArray()},
 	{EffectId: 2682, ItemId: 22636, SpellId: 28164, Name: "Ice Guard", Stats: stats.Stats{stats.FrostResistance: 10}.ToProtoArray()},
 	{EffectId: 2683, ItemId: 22638, SpellId: 28166, Name: "Shadow Guard", Stats: stats.Stats{stats.ShadowResistance: 10}.ToProtoArray()},

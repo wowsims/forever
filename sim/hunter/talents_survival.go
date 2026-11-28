@@ -2,13 +2,12 @@ package hunter
 
 import (
 	"github.com/wowsims/forever/sim/core"
-	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
 func (hunter *Hunter) registerSurvivalTalents() {
 	// Tier 1
-	hunter.registerImprovedTracking()
+	hunter.registerTracking()
 	hunter.registerDeflection()
 
 	// Tier 2
@@ -46,23 +45,37 @@ var trackCreatureSpells = []spelldata.Ladder{
 	spellData.TrackGiants, spellData.TrackHumanoids, spellData.TrackUndead,
 }
 
-// The talent raises effect 2 of the Track spells, A_MOD_DAMAGE_DONE_VERSUS the tracked creature
-// type, by 1% a rank. The sim does not track; a hunter is taken to track the target's type when a
-// Track spell names it, so the bonus is on the damage done to those types only. A mechanical
-// target, which no Track spell names, gets none.
-func (hunter *Hunter) registerImprovedTracking() {
-	if hunter.Talents.ImprovedTracking == 0 {
-		return
-	}
-
-	var mobTypes []proto.MobType
-	for _, track := range trackCreatureSpells {
-		mobTypes = append(mobTypes, spelldata.MobTypes(track.Highest().EffectN(2).Misc)...)
-	}
+// One tracking at a time: a permanent self-buff, and the spell that swaps to it. Improved Tracking
+// raises effect 2, A_MOD_DAMAGE_DONE_VERSUS the tracked creature type; a target of no type or a
+// mechanical one, which no Track names, gets no bonus.
+func (hunter *Hunter) registerTracking() {
 	mult := spellData.ImprovedTracking.MultiplierAt(hunter.Talents.ImprovedTracking)
-	hunter.Env.RegisterPostFinalizeEffect(func() {
-		hunter.MultiplyDamageVersus(mult, mobTypes...)
-	})
+	versusSource := core.ActionID{SpellID: spellData.ImprovedTracking.Highest().ID}
+	for _, track := range trackCreatureSpells {
+		row := track.Highest()
+		targets := spelldata.TargetCreatures(row.EffectN(2).Misc)
+
+		aura := hunter.RegisterAura(spelldata.AuraConfig(row))
+		aura.NewExclusiveEffect("Tracking", true, core.ExclusiveEffect{})
+		if mult != 1 {
+			aura.OnGain = func(_ *core.Aura, _ *core.Simulation) {
+				hunter.MultiplyDamageVersus(versusSource, mult, targets.MobTypes...)
+			}
+			aura.OnExpire = func(_ *core.Aura, _ *core.Simulation) {
+				hunter.MultiplyDamageVersus(versusSource, 1/mult, targets.MobTypes...)
+			}
+		}
+
+		config := spelldata.SpellConfig(&hunter.Unit, row, spelldata.Flags(core.SpellFlagAPL))
+		config.ExtraCastCondition = func(_ *core.Simulation, _ *core.Unit) bool {
+			return !aura.IsActive() && targets.Matches(hunter.CurrentTarget)
+		}
+		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
+			aura.Activate(sim)
+		}
+		config.RelatedSelfBuff = aura
+		hunter.RegisterSpell(config)
+	}
 }
 
 func (hunter *Hunter) registerDeflection() {
@@ -118,8 +131,8 @@ func (hunter *Hunter) registerResourcefulness() {
 	buff := hunter.RegisterAura(spelldata.AuraConfig(resourcefulnessBuff))
 	spelldata.ParseEffects(&hunter.Character, buff, resourcefulnessBuff)
 
-	// The row states the chance on effect 2. Its proc flags (0x110) state melee and ranged abilities
-	// and no crit; the tooltip limits the trigger to those abilities' crits.
+	// The talent's proc flags (0x110) state melee and ranged abilities and no crit; the tooltip limits the
+	// trigger to those abilities' crits.
 	trigger := spelldata.ProcTrigger(&hunter.Character, rank,
 		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
 			buff.Activate(sim)
@@ -130,8 +143,8 @@ func (hunter *Hunter) registerResourcefulness() {
 	hunter.MakeProcTriggerAura(trigger)
 }
 
-// The cooldown mod matches every trap's placement spell and Deterrence; the sim registers only the
-// Immolation and Explosive Trap placements, and their shared category cooldown shortens with them.
+// The cooldown mod matches every trap's placement spell; the sim registers only the Immolation and
+// Explosive Trap placements, and their shared category cooldown shortens with them.
 func (hunter *Hunter) registerSurvivalistsDiscipline() {
 	if hunter.Talents.SurvivalistsDiscipline == 0 {
 		return
@@ -152,8 +165,7 @@ func (hunter *Hunter) registerStriderKick() {
 
 	config := spelldata.SpellConfig(&hunter.Unit, striderKickRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial))
 
-	// Effect 3 is the hunter's own movement speed for the row's duration.
-	// TODO: In-game testing required. The speed is taken to come with a kick that misses too.
+	// Speed on avoided kicks in EV-0206.
 	speed := hunter.RegisterAura(spelldata.AuraConfig(striderKickRank))
 	speed.NewActiveMovementSpeedEffect(striderKickRank.EffectN(3).Percent())
 
@@ -187,11 +199,11 @@ func (hunter *Hunter) registerLaceratingStrikes() {
 
 	config := spelldata.SpellConfig(&hunter.Unit, laceratingStrikesBleed, spelldata.Proc())
 	config.ProcMask = core.ProcMaskEmpty
-	// A share of the damage the bite dealt, which has every modifier on it already.
-	config.Flags |= core.SpellFlagIgnoreModifiers
+	// A share of the damage the bite dealt, which has every modifier and the target's armor on it already.
+	config.Flags |= core.SpellFlagIgnoreModifiers | core.SpellFlagIgnoreResists
 
-	// The tick is a share of the bite that landed, not the row's amount: 1310536's periodic effect
-	// states one base point, so the amount is snapshot from the bite and the resolver's tick replaced.
+	// 1310536's periodic effect states one base point, so the amount is snapshot from the bite and
+	// the resolver's tick replaced.
 	var bleedDamage float64
 	config.Dot = spelldata.DotConfig(laceratingStrikesBleed, tick)
 	config.Dot.OnTick = func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
@@ -208,9 +220,9 @@ func (hunter *Hunter) registerLaceratingStrikes() {
 
 	bleed := hunter.RegisterSpell(config)
 
-	// The proc shape with no roll: 1310533 fires on a melee ability and names Mongoose Bite only in
-	// its tooltip, so the listener is narrowed to it by hand. Raptor Strike carries the bite's class
-	// flags, so the flags alone would let it start the bleed too.
+	// 1310533 fires on a melee ability and names Mongoose Bite only in its tooltip, so the listener
+	// is narrowed to it by hand. Raptor Strike carries the bite's class flags, so the flags alone
+	// would let it start the bleed too.
 	trigger := spelldata.ProcTrigger(&hunter.Character, spellData.LaceratingStrikes.Rank(1),
 		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
 			bleedDamage = result.Damage * share
@@ -225,8 +237,7 @@ func (hunter *Hunter) registerLaceratingStrikes() {
 	hunter.MakeProcTriggerAura(trigger)
 }
 
-// Effect 1 lengthens Freezing and Frost Trap, which the sim does not place; effect 2 raises the
-// Immolation and Explosive Trap damage.
+// Effect 1 lengthens Freezing and Frost Trap, which the sim does not place.
 func (hunter *Hunter) registerCleverTraps() {
 	if hunter.Talents.CleverTraps == 0 {
 		return
@@ -235,8 +246,7 @@ func (hunter *Hunter) registerCleverTraps() {
 	spelldata.ParseStatic(&hunter.Character, spellData.CleverTraps.Rank(hunter.Talents.CleverTraps), spelldata.Effects(2))
 }
 
-// Hit with Immolation and Explosive Trap. The talent also names Freezing Trap, Frost Trap and Feign
-// Death, which the sim does not cast.
+// Hit with Immolation and Explosive Trap.
 func (hunter *Hunter) registerSurvivalTactics() {
 	if hunter.Talents.SurvivalTactics == 0 {
 		return

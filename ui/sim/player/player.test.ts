@@ -4,6 +4,7 @@ import { Debuffs } from '@generated/proto/buffs';
 import {
 	ActionID as ActionIdProto,
 	AreaType,
+	Class,
 	ConsumesSpec,
 	HandType,
 	ItemRandomSuffix,
@@ -11,6 +12,7 @@ import {
 	PseudoStat,
 	ScalingItemProperties,
 	Stat,
+	TristateEffect,
 	WeaponSkill,
 	WeaponSkillValue,
 	WeaponType,
@@ -18,6 +20,7 @@ import {
 import { UIItem as Item } from '@generated/proto/ui';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import * as Mechanics from '../constants/mechanics';
 import { ActionId } from '../proto/action_id';
 import { EquippedItem } from '../proto/equipped_item';
 import { Gear } from '../proto/gear';
@@ -28,7 +31,7 @@ import { Player, UnitMetadata } from './player';
 import { PlayerSpecs } from './specs';
 
 // getDebuffStats reads nothing but the raid's debuffs, so the method is called against that one
-// dependency rather than against a constructed Player, which needs a whole sim behind it.
+// dependency.
 const debuffStats = (debuffs: Partial<Debuffs>): Stats =>
 	Player.prototype.getDebuffStats.call({
 		sim: { raid: { getDebuffs: () => Debuffs.create(debuffs) } },
@@ -119,7 +122,7 @@ describe('Player.getDebuffStats', () => {
 	// Crusader, the crit half, has no node in any Forever trait tree, so the sheet credits no crit.
 	// Faerie Fire stands for a debuff that moves no stat on the sheet at all.
 	it.each<[string, Partial<Debuffs>]>([
-		['Judgement of the Crusader', { judgementOfTheCrusader: true }],
+		['Judgement of the Crusader', { judgementOfTheCrusader: TristateEffect.TristateEffectRegular }],
 		['Faerie Fire', { faerieFire: true }],
 	])('credits %s with no crit', (_name, debuffs) => {
 		const stats = debuffStats(debuffs);
@@ -157,6 +160,40 @@ describe('Player.getRandomSuffixes', () => {
 	});
 });
 
+describe('Player.getBestRandomSuffix', () => {
+	// Each suffix rated at the EP the map gives its id; the item's random property points are 16.
+	const bestOf = (epById: Record<number, number>) => {
+		const ratedAt: number[] = [];
+		const best = Player.prototype.getBestRandomSuffix.call(
+			{
+				getRandomSuffixes: (item: Item) => item.randomSuffixOptions.map(id => ItemRandomSuffix.create({ id })),
+				computeRandomSuffixEP: (suffix: ItemRandomSuffix, randPropPoints: number) => {
+					ratedAt.push(randPropPoints);
+					return epById[suffix.id];
+				},
+			} as unknown as Player<any>,
+			Item.create({ randomSuffixOptions: Object.keys(epById).map(Number), scalingOptions: { 0: ScalingItemProperties.create({ randPropPoints: 16 }) } }),
+		);
+		return { id: best?.id, ratedAt };
+	};
+
+	it('picks the suffix rated highest, at the random property points of the item', () => {
+		expect(bestOf({ 1: 3, 2: 7, 3: 5 })).toEqual({ id: 2, ratedAt: [16, 16, 16] });
+	});
+
+	it('picks the highest when every suffix rates below zero', () => {
+		expect(bestOf({ 1: -3, 2: -1 }).id).toBe(2);
+	});
+
+	it('keeps the first of suffixes rated alike', () => {
+		expect(bestOf({ 1: 4, 2: 4 }).id).toBe(1);
+	});
+
+	it('has none for an item without suffixes', () => {
+		expect(bestOf({}).id).toBeUndefined();
+	});
+});
+
 describe('Player.computeItemEP on weapon skill', () => {
 	const MH_WEIGHT = 10;
 	const OH_WEIGHT = 4;
@@ -176,6 +213,7 @@ describe('Player.computeItemEP on weapon skill', () => {
 			sim: { encounter: { getAreaTypes: () => [] } },
 			itemEPCache: Array.from({ length: ItemSlot.ItemSlotRanged + 1 }, () => new Map<string, number>()),
 			getEpWeights: () => weights,
+			getClass: () => Class.ClassWarrior,
 			getEquippedItem: (slot: ItemSlot) => (equipped[slot] ? new EquippedItem({ item: equipped[slot] }) : null),
 		}) as Player<any>;
 	const itemEP = (gear: Item, slot: ItemSlot, equipped: Partial<Record<ItemSlot, Item>>) => playerWearing(equipped).computeItemEP(gear, slot);
@@ -407,8 +445,50 @@ describe('Player.computeItemEP', () => {
 			sim: { encounter: { getAreaTypes: () => [AreaType.AreaTypeForestGrassland] } },
 			itemEPCache: Array.from({ length: ItemSlot.ItemSlotRanged + 1 }, () => new Map<string, number>()),
 			getEpWeights: () => Stats.fromMap({ [Stat.StatAttackPower]: 1 }),
+			getClass: () => Class.ClassWarrior,
 		};
 
 		expect(Player.prototype.computeItemEP.call(player as unknown as Player<any>, rune, ItemSlot.ItemSlotFinger1)).toBe(15);
+	});
+
+	it('prices a random suffix item with its best suffix, the one it equips with', () => {
+		const cape = Item.create({
+			id: 10267,
+			randomSuffixOptions: [1, 2],
+			scalingOptions: { 0: { ilvl: 61, randPropPoints: 16, weaponDamageMin: 0, weaponDamageMax: 0, stats: { [Stat.StatArmor]: 39 }, areaStats: [] } },
+		});
+		const owl = ItemRandomSuffix.create({ id: 2 });
+		const player = {
+			sim: { encounter: { getAreaTypes: () => [] } },
+			itemEPCache: Array.from({ length: ItemSlot.ItemSlotRanged + 1 }, () => new Map<string, number>()),
+			getEpWeights: () => Stats.fromMap({ [Stat.StatArmor]: 1 }),
+			getClass: () => Class.ClassWarrior,
+			getBestRandomSuffix: () => owl,
+			computeRandomSuffixEP: (suffix: ItemRandomSuffix, randPropPoints: number) => (suffix === owl && randPropPoints === 16 ? 20 : 0),
+		};
+
+		expect(Player.prototype.computeItemEP.call(player as unknown as Player<any>, cape, ItemSlot.ItemSlotBack)).toBe(59);
+	});
+
+	// 13255 Trueaim Gauntlets: 3% hit with ranged weapons, priced at weights that leave Ranged Hit % out.
+	it.each([
+		[Class.ClassWarrior, 0],
+		[Class.ClassPaladin, 0],
+		[Class.ClassShaman, 0],
+		[Class.ClassHunter, 3 * Mechanics.HIT_RATING_PER_HIT_PERCENT * 2],
+	])('prices ranged-only hit for class %i at %f', (playerClass, ep) => {
+		const gauntlets = Item.create({
+			id: 13255,
+			scalingOptions: { 0: { ilvl: 59, randPropPoints: 0, weaponDamageMin: 0, weaponDamageMax: 0, stats: {}, areaStats: [] } },
+			pseudoStats: Stats.fromMap({}, { [PseudoStat.PseudoStatRangedHitPercent]: 3 }).toProto().pseudoStats,
+		});
+		const player = {
+			sim: { encounter: { getAreaTypes: () => [] } },
+			itemEPCache: Array.from({ length: ItemSlot.ItemSlotRanged + 1 }, () => new Map<string, number>()),
+			getEpWeights: () => Stats.fromMap({ [Stat.StatHitRating]: 2 }),
+			getClass: () => playerClass,
+		};
+
+		expect(Player.prototype.computeItemEP.call(player as unknown as Player<any>, gauntlets, ItemSlot.ItemSlotHands)).toBeCloseTo(ep);
 	});
 });

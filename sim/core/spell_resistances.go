@@ -22,23 +22,25 @@ func (spell *Spell) ResistanceMultiplier(sim *Simulation, isPeriodic bool, attac
 	}
 
 	if spell.SpellSchool.Matches(SpellSchoolPhysical) {
-		// All physical dots (Bleeds) ignore armor.
-		if isPeriodic && !spell.Flags.Matches(SpellFlagApplyArmorReduction) {
-			return 1, OutcomeEmpty
+		// Periodic physical damage ignores armor unless flagged to meet all of it or a tenth of it.
+		switch {
+		case !isPeriodic || spell.Flags.Matches(SpellFlagApplyArmorReduction):
+			return attackTable.GetArmorDamageModifier(spell), OutcomeEmpty
+		case spell.Flags.Matches(SpellFlagTenthResistance):
+			return attackTable.armorDamageModifier(0.1), OutcomeEmpty
 		}
-
-		// Physical resistance (armor).
-		return attackTable.GetArmorDamageModifier(spell), OutcomeEmpty
+		return 1, OutcomeEmpty
 	}
 
-	// Magical resistance. A binary spell's hit roll takes its whole resist, so one that lands loses no
-	// damage to a partial resist and gains none from Spell Piercing, on its hits and its ticks (EV-0142).
-	if spell.Flags.Matches(SpellFlagBinary | SpellFlagNoPartialResist) {
+	// Magical resistance.
+	if spell.Flags.Matches(SpellFlagNoPartialResist) {
 		return 1, OutcomeEmpty
 	}
 
 	averageResist := attackTable.Defender.averageResist(spell, attackTable.Attacker, isPeriodic)
-	if averageResist == 0 {
+	// A binary spell that lands takes no partial resist but still rolls its Spell Piercing bonus, unless
+	// the spell is flagged SpellFlagNoPartialResist (EV-0142).
+	if averageResist == 0 || averageResist > 0 && spell.Flags.Matches(SpellFlagBinary) {
 		return 1, OutcomeEmpty
 	}
 
@@ -64,8 +66,7 @@ func (spell *Spell) ResistanceMultiplier(sim *Simulation, isPeriodic bool, attac
 	return 1 - share, partialResistOutcome(share)
 }
 
-// A partial resist never takes more than 75% of a hit: the roll's 80, 90 and 100% steps land on 75%
-// (EV-0142).
+// Partial resist cap in EV-0142.
 func resistedShare(tenths int) float64 {
 	return min(0.1*float64(tenths), 0.75)
 }
@@ -75,28 +76,45 @@ func (at *AttackTable) GetBinaryHitChance(spell *Spell) float64 {
 }
 
 // The average share of a spell's damage the target resists, R / (R + 8L + 19) for the caster's level L,
-// with the caster's Spell Piercing taken off R. Piercing beyond the resistance makes the share negative,
-// and the roll pays it out as bonus damage. The target's own resistance stops at 0, so a debuff that
-// lowers it below 0 adds nothing. A target above the caster's level resists no more for its level.
+// with the caster's Spell Piercing taken off R unless the spell is flagged SpellFlagNoSpellPiercing.
+// Piercing beyond the resistance makes the share negative, and the roll pays it out as bonus damage
+// (EV-0142). The target's own resistance stops at 0, so a debuff that lowers it below 0 adds nothing. A
+// target above the caster's level resists no more for its level.
 func (unit *Unit) averageResist(spell *Spell, attacker *Unit, isPeriodic bool) float64 {
-	if spell.SchoolIndex <= stats.SchoolIndexPhysical {
+	// Holy has no resistance, so a spell with Holy among its schools meets none and takes no piercing.
+	if spell.SchoolIndex <= stats.SchoolIndexPhysical || spell.SpellSchool.Matches(SpellSchoolHoly) {
 		return 0
 	}
 
-	resistance := 0.0
-	if stat, ok := spell.SpellSchool.ResistanceStat(); ok {
-		piercing := attacker.stats[stats.SpellPiercing] + attacker.PseudoStats.SchoolSpellPiercing[spell.SchoolIndex]
-		resistance = max(0, unit.GetStat(stat)) - piercing
+	// A spell of several schools meets the lowest resistance among them, each school's after its own
+	// piercing.
+	// TODO: In-game testing required: the lowest resistance against a mob that resists one school of a
+	// Frostfire Bolt more than the other; the logs so far only show mobs with no resistance.
+	resistance := math.Inf(1)
+	for _, school := range singleSchools {
+		if !spell.SpellSchool.Matches(school) {
+			continue
+		}
+		stat, _ := school.ResistanceStat()
+		schoolResistance := max(0, unit.GetStat(stat))
+		if !spell.Flags.Matches(SpellFlagNoSpellPiercing) {
+			schoolResistance -= attacker.stats[stats.SpellPiercing] + attacker.PseudoStats.SchoolSpellPiercing[school.SchoolIndex()]
+		}
+		resistance = min(resistance, schoolResistance)
 	}
-	// TODO: 8L + 19 is a fit to Spell Piercing logs and to mobs casting at players of known resistance
-	// (EV-0091). ExpectedStat's ArmorConstant × 0.088 fits them nearly as well; a level 60 log tells the
-	// two apart only with a large sample of direct hits.
+	// TODO: 8L + 19 is a fit to the logs (EV-0091). ExpectedStat's ArmorConstant × 0.088 fits them nearly
+	// as well; a level 60 log tells the two apart only with a large sample of direct hits.
 	resistanceConstant := 8*float64(attacker.Level) + 19
 	averageResist := resistance / (math.Abs(resistance) + resistanceConstant)
 
-	// A periodic tick, a hybrid's or a channel's included, rolls its partial resist against a tenth of the
-	// share, as do the hits of a spell flagged for it, and takes no Spell Piercing bonus. A tick at the
-	// full share takes the bonus in full (EV-0092, EV-0142).
+	// TODO: In-game testing required: whether a resistance share under 1% resists anything. A level 60
+	// player with 5 resistance (0.99%) against one with 6 (1.19%), each taking a level 60 mob's plain
+	// spell, settles it; the sim keeps the share.
+	if averageResist < 0 && averageResist > -0.01 {
+		averageResist = 0
+	}
+
+	// Tick resistance in EV-0092, EV-0142.
 	// TODO: In-game testing required: whether piercing still lowers a positive resistance on a tick at a
 	// tenth; the sim lets it.
 	if isPeriodic && !spell.Flags.Matches(SpellFlagFullResistanceTicks) ||
@@ -147,6 +165,12 @@ func rollResistTenths(sim *Simulation, chances [11]float64) int {
 }
 
 func (at *AttackTable) GetArmorDamageModifier(spell *Spell) float64 {
+	return at.armorDamageModifier(1)
+}
+
+// The share of a hit left after armorShare of the defender's armor, taken of what the attacker's ignore
+// factor and armor penetration leave.
+func (at *AttackTable) armorDamageModifier(armorShare float64) float64 {
 	if at.IgnoreArmor {
 		return 1.0
 	}
@@ -156,7 +180,7 @@ func (at *AttackTable) GetArmorDamageModifier(spell *Spell) float64 {
 	armorConstant := 400 + 85*float64(at.Attacker.Level)
 	defenderArmor := at.Defender.Armor() - (at.Defender.Armor() * ignoreArmorFactor)
 	// TODO: Forever possibly has different rules as there is Armor Piercing Flat and % values
-	defenderArmor = max(defenderArmor-at.Attacker.stats[stats.ArmorPenetration], 0)
+	defenderArmor = max(defenderArmor-at.Attacker.stats[stats.ArmorPenetration], 0) * armorShare
 	// Damage reduction from armor is capped at 75%.
 	return max(1-defenderArmor/(defenderArmor+armorConstant), 0.25)
 }

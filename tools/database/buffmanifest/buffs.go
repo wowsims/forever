@@ -13,17 +13,19 @@ import "github.com/wowsims/forever/sim/core/proto"
 
 var Raid = []BuffSpec{
 	{
-		Field:    "arcane_intellect",
-		SpellID:  10157,
-		Category: "StatBuff",
+		Field:          "arcane_intellect",
+		SpellID:        10157,
+		Category:       "StatBuff",
+		ElixirCategory: "ElixirStat",
 		Stats: []proto.Stat{
 			proto.Stat_StatIntellect,
 		},
 	},
 	{
-		Field:    "prayer_of_spirit",
-		SpellID:  27681,
-		Category: "StatBuff",
+		Field:          "prayer_of_spirit",
+		SpellID:        27681,
+		Category:       "StatBuff",
+		ElixirCategory: "ElixirStat",
 		Stats: []proto.Stat{
 			proto.Stat_StatSpirit,
 		},
@@ -41,9 +43,10 @@ var Raid = []BuffSpec{
 		},
 	},
 	{
-		Field:    "power_word_fortitude",
-		SpellID:  10938,
-		Category: "StatBuff",
+		Field:          "power_word_fortitude",
+		SpellID:        10938,
+		Category:       "StatBuff",
+		ElixirCategory: "ElixirStat",
 		Stats: []proto.Stat{
 			proto.Stat_StatStamina,
 		},
@@ -129,7 +132,7 @@ var Raid = []BuffSpec{
 			proto.Stat_StatAgility,
 		},
 	},
-	// The totem's raid aura procs the strike 10610 off main-hand hits; the strike is the driver's.
+	// The totem's raid aura procs the Windfury Totem hit 10610 off main-hand hits; the hit is the driver's.
 	{
 		Field:    "windfury_totem",
 		SpellID:  10612,
@@ -176,7 +179,7 @@ var Raid = []BuffSpec{
 		},
 	},
 	// A pet ability the hunter class family does not file, so the owner is stated. It does not stack
-	// with Battle Shout: the two share one category and the stronger applies.
+	// with Battle Shout: the stronger applies.
 	{
 		Field:      "furious_howl",
 		SpellID:    24597,
@@ -379,6 +382,18 @@ var Party = []BuffSpec{
 			proto.Stat_StatSpirit,
 		},
 	},
+	// Headmaster's Charge 13937's use lasts 15 min on a 10 min cooldown, so a party member using it
+	// keeps it up. The wearer's own copy joins the category.
+	{
+		Field:         "headmasters_charge",
+		SpellID:       18264,
+		TooltipItemID: 13937,
+		Category:      "HeadmastersCharge",
+		SingleAura:    true,
+		Stats: []proto.Stat{
+			proto.Stat_StatIntellect,
+		},
+	},
 }
 
 var Individual = []BuffSpec{
@@ -409,8 +424,6 @@ var Individual = []BuffSpec{
 			proto.Stat_StatMP5,
 		},
 	},
-	// The game files no longer have Greater Blessing of Salvation 25895 or Greater Blessing of Light
-	// 25890, so the two fields stay in saved settings and do nothing.
 	{
 		Field:  "greater_blessing_of_salvation",
 		Kind:   KindFlag,
@@ -475,12 +488,14 @@ var Debuffs = []BuffSpec{
 			proto.Stat_StatRangedAttackPower,
 		},
 	},
-	// The Holy damage taken is applied by NewSpellDataJudgementOfTheCrusaderAuraRank in debuffs.go,
-	// which the paladin's own ranks share.
+	// The Holy damage taken is applied by NewSpellDataJudgementOfTheCrusaderAuraRank in debuffs.go.
+	// The improved state is a paladin wearing Libram of Fervor, whose equip spell adds a flat 33 to
+	// every effect of the judgement.
 	{
 		Field:     "judgement_of_the_crusader",
 		SpellID:   20303,
 		TooltipID: 20308,
+		ImpAction: &ActionRef{ItemID: 23203, SpellID: 28852},
 		Category:  "Judgement of the Crusader",
 		Stats: []proto.Stat{
 			proto.Stat_StatHolyDamage,
@@ -530,7 +545,7 @@ var Debuffs = []BuffSpec{
 		},
 	},
 	// The -450 armor is per combo point, so the raid config's debuff is the five-point finisher. A
-	// rogue spending fewer needs a driver that prices the aura, and there is none.
+	// rogue using fewer needs a driver that prices the aura, and there is none.
 	{
 		Field:    "expose_armor",
 		SpellID:  11198,
@@ -644,11 +659,9 @@ var Debuffs = []BuffSpec{
 			proto.Stat_StatAttackPower,
 		},
 	},
-	// The raid's copy is one wielder's Annihilator proccing it, which the driver rolls on the wielder's
-	// swings and its other landed hits.
-	// In game it never lands while Curse of Recklessness or Faerie Fire is on the target, and either
-	// one landing removes it (EV-0147). It is weaker than either even at full stacks, so bidding in
-	// their slot gives the target the same armor.
+	// The raid's copy is one wielder's Annihilator proccing it. In game it never lands while Curse of
+	// Recklessness or Faerie Fire is on the target (EV-0147). It is weaker than either even at full
+	// stacks, so bidding in their slot gives the target the same armor.
 	{
 		Field:    "armor_shatter",
 		SpellID:  16928,
@@ -685,11 +698,9 @@ var Debuffs = []BuffSpec{
 		},
 	},
 	// The state is the weapon one wielder procs it with: 1 Bashguuder and 2 Rivenspike land 17315,
-	// 3 Vibroblade its own 1293005. The driver rolls the weapon's proc on the wielder's swings and its
-	// other landed hits, and the target dodges some of the strikes the proc casts. In game it
-	// never lands while Curse of Recklessness or Faerie Fire is on the target, and either one landing
-	// removes it (EV-0147). It is weaker than either even at full stacks, so bidding in their slot
-	// gives the target the same armor.
+	// 3 Vibroblade its own 1293005. The target dodges some of the strikes the proc casts. In game it
+	// never lands while Curse of Recklessness or Faerie Fire is on the target (EV-0147). It is weaker
+	// than either even at full stacks, so bidding in their slot gives the target the same armor.
 	{
 		Field:    "puncture_armor",
 		SpellID:  17315,

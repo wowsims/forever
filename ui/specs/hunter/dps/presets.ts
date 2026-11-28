@@ -26,12 +26,14 @@ import PreBisWeaveCheapGearJson from './gear_sets/prebis_weave_cheap.gear.siml';
 // The spec's defaults, from defaults.siml.
 export const Defaults = PresetUtils.specDefaultsFromSettings(Spec.SpecHunter, DefaultsJson);
 
-// The best Phase 1 gear outside raids for each playstyle, from batch sims of the SV Weave, MM and SV Melee builds.
+// The best Phase 1 gear outside raids for each playstyle.
 // Cheap leaves out exalted reputation, battleground quartermaster gear, epic crafts, the Beastmaster vendor pieces and
-// world drops other than random-suffix ones. Neither takes Warsong Gulch or Alterac Valley gear that needs Exalted.
-// The weave's two-hander and bow come as a pair: the melee swing resets Auto Shot, so each weave lasts as long as the
-// slower of the two swings, and a slow two-hander only pays with a slow bow. The turret sets keep a two-hander for its
-// stats and a fast bow, so under the Auto rotation, which weaves with any two-hander, they need a turret rotation.
+// world drops other than random-suffix ones, Sword of Zeal and Eaglehorn Long Bow. Max takes Exalted with one faction,
+// Alterac Valley's, for Don Julio's Band, and no Warsong Gulch gear that needs Exalted. The weave's two-hander and bow
+// come as a pair: the melee swing resets Auto Shot, so each weave lasts as long as the slower of the two swings, and a
+// slow two-hander only pays with a slow bow.
+// The turret sets keep a two-hander for its stats, so under the Auto rotation, which weaves with any two-hander, they
+// need a turret rotation.
 export const PreBisWeaveGear = PresetUtils.makePresetGear('Pre-BiS', PreBisWeaveGearJson, { group: 'Weave' });
 export const PreBisWeaveCheapGear = PresetUtils.makePresetGear('Pre-BiS (Cheap)', PreBisWeaveCheapGearJson, { group: 'Weave' });
 export const PreBisTurretGear = PresetUtils.makePresetGear('Pre-BiS', PreBisTurretGearJson, { group: 'Turret' });
@@ -39,26 +41,25 @@ export const PreBisTurretCheapGear = PresetUtils.makePresetGear('Pre-BiS (Cheap)
 export const PreBisMeleeGear = PresetUtils.makePresetGear('Pre-BiS', PreBisMeleeGearJson, { group: 'Melee' });
 export const PreBisMeleeCheapGear = PresetUtils.makePresetGear('Pre-BiS (Cheap)', PreBisMeleeCheapGearJson, { group: 'Melee' });
 
-// Measured in Agility on each playstyle's Pre-BiS set and build (SV Weave, MM, SV Melee) over a three minute fight. The
-// sets sit at the 8% hit cap, so hit is measured with 20 hit rating taken off, for its value below the cap. Intellect
-// is mana and, through Careful Aim, attack power and ranged attack power.
+// Measured in Agility on each playstyle's Pre-BiS set and build over a three minute fight. The sets sit at the 8% hit
+// cap, so hit is measured with 20 hit rating taken off, for its value below the cap.
 export const WeaveEpWeights = PresetUtils.makePresetEpWeights(
 	'Weave',
 	Stats.fromMap(
 		{
 			[Stat.StatAgility]: 1,
-			[Stat.StatStrength]: 0.21,
-			[Stat.StatIntellect]: 0.43,
-			[Stat.StatAttackPower]: 0.19,
+			[Stat.StatStrength]: 0.22,
+			[Stat.StatIntellect]: 0.44,
+			[Stat.StatAttackPower]: 0.2,
 			[Stat.StatRangedAttackPower]: 0.2,
-			[Stat.StatHitRating]: 1.35,
-			[Stat.StatCritRating]: 0.8,
-			[Stat.StatHasteRating]: 0.51,
-			[Stat.StatMP5]: 0.07,
+			[Stat.StatHitRating]: 1.43,
+			[Stat.StatCritRating]: 0.83,
+			[Stat.StatHasteRating]: 0.82,
+			[Stat.StatMP5]: 0.12,
 		},
 		{
-			[PseudoStat.PseudoStatMainHandDps]: 2.75,
-			[PseudoStat.PseudoStatRangedDps]: 1.72,
+			[PseudoStat.PseudoStatMainHandDps]: 2.93,
+			[PseudoStat.PseudoStatRangedDps]: 1.69,
 		},
 	),
 );
@@ -67,15 +68,15 @@ export const TurretEpWeights = PresetUtils.makePresetEpWeights(
 	Stats.fromMap(
 		{
 			[Stat.StatAgility]: 1,
-			[Stat.StatIntellect]: 0.38,
+			[Stat.StatIntellect]: 0.64,
 			[Stat.StatRangedAttackPower]: 0.34,
-			[Stat.StatHitRating]: 1.14,
-			[Stat.StatCritRating]: 0.84,
-			[Stat.StatHasteRating]: 0.8,
-			[Stat.StatMP5]: 0.04,
+			[Stat.StatHitRating]: 1.26,
+			[Stat.StatCritRating]: 0.87,
+			[Stat.StatHasteRating]: 0.75,
+			[Stat.StatMP5]: 0.41,
 		},
 		{
-			[PseudoStat.PseudoStatRangedDps]: 2.87,
+			[PseudoStat.PseudoStatRangedDps]: 3.29,
 		},
 	),
 );
@@ -84,18 +85,18 @@ export const MeleeEpWeights = PresetUtils.makePresetEpWeights(
 	Stats.fromMap(
 		{
 			[Stat.StatAgility]: 1,
-			[Stat.StatStrength]: 0.4,
+			[Stat.StatStrength]: 0.41,
 			[Stat.StatIntellect]: 0.7,
 			[Stat.StatAttackPower]: 0.37,
 			[Stat.StatRangedAttackPower]: 0.15,
-			[Stat.StatHitRating]: 2.41,
-			[Stat.StatCritRating]: 0.98,
-			[Stat.StatHasteRating]: 0.96,
-			[Stat.StatMP5]: 0.28,
+			[Stat.StatHitRating]: 2.48,
+			[Stat.StatCritRating]: 1,
+			[Stat.StatHasteRating]: 0.91,
+			[Stat.StatMP5]: 0.23,
 		},
 		{
-			[PseudoStat.PseudoStatMainHandDps]: 4.53,
-			[PseudoStat.PseudoStatOffHandDps]: 1.19,
+			[PseudoStat.PseudoStatMainHandDps]: 4.86,
+			[PseudoStat.PseudoStatOffHandDps]: 1.18,
 			[PseudoStat.PseudoStatRangedDps]: 0.27,
 		},
 	),
@@ -114,7 +115,7 @@ export const TurretAPLRotation = PresetUtils.makePresetAPLRotation('Turret', Tur
 export const TurretMultiAPLRotation = PresetUtils.makePresetAPLRotation('Turret (Multi-Shot)', TurretMultiAPL);
 export const TurretHawkAPLRotation = PresetUtils.makePresetAPLRotation('Turret (Hawks)', TurretHawkAPL);
 // The max weave walks in after every Auto Shot; the normal weave walks in only once the shots are cooling and stays
-// for the melee cooldowns, which suits a dual wielder.
+// for the melee cooldowns.
 export const WeaveAPLRotation = PresetUtils.makePresetAPLRotation('Melee Weave (Max)', WeaveAPL);
 export const NormalWeaveAPLRotation = PresetUtils.makePresetAPLRotation('Melee Weave (Normal)', NormalWeaveAPL);
 // The weave with no toggles: every shot goes ahead of the weave, which walks in once Auto Shot has gone off and back
@@ -130,8 +131,8 @@ export const SimpleRotation = PresetUtils.makePresetSimpleRotation('Simple', Spe
 const build = (name: string, json: any, gear: PresetUtils.PresetGear): PresetUtils.PresetBuild =>
 	PresetUtils.makePresetBuildFromSiml(name, Spec.SpecHunter, json, { gear });
 
-// Gear, talents, rotation, pet and distance together, each with its playstyle's Pre-BiS set. Only Survival has a weave
-// build: Beast Mastery deals more damage shooting from range, and a weave's talents put most points into Survival.
+// Only Survival has a weave build: Beast Mastery deals more damage shooting from range, and a weave's talents put most
+// points into Survival.
 export const Builds = [
 	build('SV Weave', SvWeaveBuild, PreBisWeaveGear),
 	build('MM', MmBuild, PreBisTurretGear),

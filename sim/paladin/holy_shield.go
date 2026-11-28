@@ -22,13 +22,14 @@ func (paladin *Paladin) registerHolyShield(_ int32, rank *spelldata.Spell) {
 	blockPercent := rank.Effect(dbcenums.A_MOD_BLOCK_PERCENT, 0).BaseValue()
 	charges := int32(rank.ProcCharges)
 
-	// The per-block damage has no row of its own: it is the shield's own proc-trigger-damage effect.
+	// The per-block damage has no spell of its own: it is the shield's own proc-trigger-damage effect.
 	procConfig := spelldata.SpellConfig(&paladin.Unit, rank, spelldata.Magic(core.ProcMaskEmpty), spelldata.Proc(),
 		spelldata.Tag(2))
 	procConfig.ClassSpellMask = SpellMaskHolyShieldProc
-	procConfig.Flags &^= core.SpellFlagHelpful // The row's first effect is the block chance on the paladin.
+	procConfig.Flags &^= core.SpellFlagHelpful // The spell's first effect is the block chance on the paladin.
 	procConfig.BonusCoefficient = damageEffect.Coeff()
 	procConfig.ThreatMultiplier = 1.2 // The tooltip's 20% additional threat.
+	// Crits on block damage in EV-0189. No Can't Crit in game files.
 	procConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		spell.CalcAndDealDamage(sim, target, damage, spell.OutcomeMagicHit)
 	}
@@ -50,12 +51,21 @@ func (paladin *Paladin) registerHolyShield(_ int32, rank *spelldata.Spell) {
 		},
 	}).AttachStatBuff(stats.BlockPercent, blockPercent)
 
-	// Shieldsworn: a Holy Strike that lands with a shield deals the shield's damage and spends no charge.
-	// That damage reports as its own copy of the spell, tagged with the talent.
+	// Shieldsworn: a Holy Strike that lands with a shield deals the shield's damage and uses no charge.
+	// The game casts that hit as 456544, a spell of its own at spell level 30 with no base points of its
+	// own, so the amount is the active rank's. Strike crits in EV-0189.
+	// Proc rolls in EV-0161.
 	if paladin.Talents.Shieldsworn {
-		shieldswornConfig := procConfig
-		shieldswornConfig.ActionID = actionID.WithTag(shieldswornTag())
-		shieldswornSpell := paladin.RegisterSpell(shieldswornConfig)
+		if paladin.shieldswornStrike == nil {
+			strike := spellData.ShieldswornTriggered.ByID(shieldswornStrikeID)
+			strikeConfig := spelldata.SpellConfig(&paladin.Unit, strike, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered())
+			strikeConfig.ClassSpellMask = SpellMaskHolyShieldProc
+			strikeConfig.ThreatMultiplier = procConfig.ThreatMultiplier
+			strikeConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+				spell.CalcAndDealDamage(sim, target, paladin.shieldswornStrikeDamage, spell.OutcomeMagicHitAndCrit)
+			}
+			paladin.shieldswornStrike = paladin.RegisterSpell(strikeConfig)
+		}
 		holyShieldAura.AttachProcTrigger(core.ProcTrigger{
 			Callback:           core.CallbackOnSpellHitDealt,
 			ClassSpellMask:     SpellMaskHolyStrike,
@@ -63,7 +73,8 @@ func (paladin *Paladin) registerHolyShield(_ int32, rank *spelldata.Spell) {
 			ExtraCondition:     paladin.strikesWithShield,
 			TriggerImmediately: true,
 			Handler: func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-				shieldswornSpell.Cast(sim, result.Target)
+				paladin.shieldswornStrikeDamage = damage
+				paladin.shieldswornStrike.Cast(sim, result.Target)
 			},
 		})
 	}
@@ -73,7 +84,7 @@ func (paladin *Paladin) registerHolyShield(_ int32, rank *spelldata.Spell) {
 		holyShieldAura.AttachMultiplicativePseudoStatBuff(&paladin.PseudoStats.BlockValueMultiplier, paladin.holyShieldBlockValueMultiplier)
 	}
 
-	// The row requires a shield, which the cast requirement checks.
+	// The spell requires a shield, which the cast requirement checks.
 	config := spelldata.SpellConfig(&paladin.Unit, rank, spelldata.Flags(core.SpellFlagAPL))
 	config.ProcMask = core.ProcMaskEmpty
 	config.ClassSpellMask = SpellMaskHolyShield

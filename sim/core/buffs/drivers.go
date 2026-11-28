@@ -22,15 +22,13 @@ import (
 // debuffs and the raid. The driver reads its own field out of the message, and
 // any other field it needs: Flametongue Totem does nothing under Windfury Totem.
 
-// Three pieces of Battlegear of Wrath are worth 30 more attack power on Battle
-// Shout: item set 218's ItemSetSpell at three pieces is 23563, which adds a flat
+// Battlegear of Wrath: item set 218's ItemSetSpell at three pieces is 23563, which adds a flat
 // 30 to every effect of the Battle Shout family.
 var BattleShoutT2Bonus = spelldata.MustFind(23563).EffectN(1).BaseValue()
 
 // The raid's Battle Shout is the external caster's copy, which chains behind
-// the player's own shout rather than being up from the start. Its state is the
-// shout that warrior casts: 1 the trainer's Rank 6, 2 Rank 7 from Manual of
-// Battle Shout VII, 3 Rank 7 with the set on.
+// the player's own shout. Its state is the shout that warrior casts: 1 the
+// trainer's Rank 6, 2 Rank 7 from Manual of Battle Shout VII, 3 Rank 7 with the set on.
 func driveBattleShout(char *core.Character, raid *proto.RaidBuffs) {
 	rank := core.Ternary(raid.BattleShout == 1, battleShoutSpell, battleShoutBookRank)
 	aura := NewSpellDataBattleShoutRankAura(&char.Unit, false, rank)
@@ -126,33 +124,13 @@ func applyFixedUptimeAura(aura *core.Aura, uptime float64, tickLength time.Durat
 }
 
 // A druid innervates a character who is nearly out of mana, so that every other
-// mana cooldown is spent first. The row's auras raise the mana regen while it
-// is up, and the metrics record what the character gains from it.
+// mana cooldown is used first.
 func driveInnervates(char *core.Character, individual *proto.IndividualBuffs) {
 	aura := NewSpellDataInnervatesAura(&char.Unit, false, 0)
-	manaMetrics := char.NewManaMetrics(aura.ActionID)
 
-	threshold, expectedMana := 0.0, 0.0
+	threshold := 0.0
 	char.Env.RegisterPostFinalizeEffect(func() {
 		threshold = innervateManaThreshold(char)
-		// Spell 29166 states +400% mana regen on the mana bar (aura 110), Spirit and MP5 alike, which
-		// prices the mana the metrics record. MP5 runs while casting without Innervate and Spirit regen
-		// does not, so Innervate adds the whole multiplied Spirit regen and the MP5 above its own.
-		multiplier := core.MultiplierFromPercent(innervatesSpell.Effect(dbcenums.A_MOD_POWER_REGEN_PERCENT, int32(dbcenums.POWER_MANA)).BaseValue())
-		expectedMana = (char.SpiritManaRegenPerSecond()*multiplier + char.MP5ManaRegenPerSecond()*(multiplier-1)) *
-			aura.Duration.Seconds()
-	})
-
-	const ticks = 10
-	aura.ApplyOnGain(func(aura *core.Aura, sim *core.Simulation) {
-		perTick := expectedMana / ticks
-		core.StartPeriodicAction(sim, core.PeriodicActionOptions{
-			Period:   aura.Duration / ticks,
-			NumTicks: ticks,
-			OnAction: func(sim *core.Simulation) {
-				manaMetrics.AddEvent(perTick, perTick)
-			},
-		})
 	})
 
 	newGeneratedExternalCD(char, aura, generatedExternalCD{
@@ -205,10 +183,10 @@ func driveManaTideTotems(char *core.Character, party *proto.PartyBuffs) {
 	})
 }
 
-// The strike the totem's raid aura procs, the main hand's weapon damage.
+// The Windfury Totem hit the raid aura procs, the main hand's weapon damage.
 var windfuryTotemStrike = spelldata.MustFind(10610)
 
-// For the procs that hear the strike apart from other main-hand specials, as a paladin's seals do.
+// For the procs that hear Windfury Totem hits apart from other main-hand specials, as a paladin's seals do.
 func IsWindfuryTotemStrike(spell *core.Spell) bool {
 	return spell.SpellID == windfuryTotemStrike.ID
 }
@@ -216,9 +194,7 @@ func IsWindfuryTotemStrike(spell *core.Spell) bool {
 // The totem's summon, which names the totem aura in the metrics.
 var windfuryTotemCast = spelldata.MustFind(10614)
 
-// The totem hands the proc out as its raid aura, whose row states the chance,
-// what it hears and its 100 ms cooldown. The driver keeps the strike the proc
-// lands, and the totem aura that holds the category.
+// The driver keeps the Windfury Totem hit the proc lands, and the totem aura that holds the category.
 func driveWindfuryTotem(char *core.Character, _ *proto.RaidBuffs) {
 	inheritWeaponTotem(char, windfuryTotemSpell, standWindfuryTotem)
 }
@@ -235,7 +211,7 @@ func standWindfuryTotem(char *core.Character) *core.Aura {
 	return totemAura
 }
 
-// A Windfury Totem bids the attack power its strike adds, the raid aura's
+// A Windfury Totem bids the attack power its hits add, the raid aura's
 // dummy effect, for the category.
 func WindfuryTotemPriority() float64 {
 	return windfuryTotemSpell.Effect(dbcenums.A_DUMMY, 0).BaseValue()
@@ -245,27 +221,19 @@ const windfuryTotemTriggerLabel = "Windfury Totem Trigger"
 
 // Windfury Totem does not stack with Flametongue Totem: while it stands, it
 // outbids Flametongue Totem's proc, whoever stands each totem. Grace of Air
-// Totem stacks with it as of 1.60.1.70425.
+// Totem stacks with it (EV-0102).
 var windfuryTotemHoldsOver = []string{
 	FlametongueTotemCategory,
 }
 
-// The strike's row is Windfury Weapon's strike 439440 in every column but the
-// class mask: weapon damage on the target, Not a Proc, main hand required. It
-// deals the main hand's weapon damage with the raid aura's attack power added,
-// on the weapon special's table of miss, dodge, parry and crit, never a
-// glancing blow, and it is reduced by armor as a white hit is. Rank 3 adds
-// attack power and ranks 1 and 2 add none (EV-0002); the sim stands rank 3
-// only. It counts as a main-hand swing for the procs that hear melee swings
-// (EV-0136). A landed strike grants the rage a main-hand swing does (EV-0138).
+// The Windfury Totem hit deals the main hand's weapon damage, after a Shank too (EV-0230). Rank 3 adds
+// attack power and ranks 1 and 2 add none (EV-0002). The sim stands rank 3 only. Swing counting
+// in EV-0136. Swing rage in EV-0138.
 func newWindfuryTotemStrike(char *core.Character) *core.Spell {
 	attackPower := WindfuryTotemPriority()
 	config := spelldata.SpellConfig(&char.Unit, windfuryTotemStrike,
 		spelldata.Melee(core.ProcMaskMeleeMHSpecial), spelldata.Proc(),
-		spelldata.Flags(core.SpellFlagCountsAsSwing))
-	if windfuryTotemStrike.IsAProc() {
-		config.Flags |= core.SpellFlagProc
-	}
+		spelldata.Flags(core.SpellFlagCountsAsSwing), spelldata.Triggered())
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		weaponDamage := char.MHWeaponDamage(sim, spell.MeleeAttackPower(target)+attackPower)
 		baseDamage := windfuryTotemStrike.WeaponStrike(sim, spell, weaponDamage, 0)
@@ -274,7 +242,7 @@ func newWindfuryTotemStrike(char *core.Character) *core.Spell {
 	return char.RegisterSpell(config)
 }
 
-// The Windfury Totem proc on the character's main hand, inactive until a totem
+// The Windfury Totem proc, inactive until a totem
 // aura holding WindfuryTotemCategory turns it on. A character under both the
 // party buff and a totem of its own casting has one proc, built once.
 func NewWindfuryTotemProcTrigger(char *core.Character) *core.Aura {
@@ -283,18 +251,15 @@ func NewWindfuryTotemProcTrigger(char *core.Character) *core.Aura {
 	}
 	strike := newWindfuryTotemStrike(char)
 
-	// The totem rolls on what the raid aura's row hears: a main-hand melee
-	// swing or melee ability that lands, whether or not it deals damage. The
-	// row's mask names both hands, and the tooltip's main-hand rule is the
-	// server's. Ranged attacks and spells never roll it, and neither does the
-	// hit of a proc without Not a Proc, since the row lacks Can Proc From
-	// Procs. Holy Strike, Stormstrike, Shred, Rake, Ferocious Bite, Claw and
-	// bear Swipe roll it, and triggered spells never: Seal of Fury, poisons,
-	// Consecration ticks (EV-0008). An auto attack, another proc's
-	// extra swing included, always rolls it. The proc rolls off the hit's cast
-	// result, and the strike follows once that hit has been dealt, in the same
-	// instant. The strike requires a main hand, but it lands inside the 100 ms
-	// cooldown its proc has just started, so it never rolls.
+	// An off-hand special the character casts itself, a rogue's Shank, rolls the totem (EV-0155). The
+	// spell's mask names both hands; off-hand swings never roll the totem (EV-0008). The sim holds
+	// Whirlwind's off-hand strike to the same rule (no log measures it).
+	// Ranged attacks and spells never roll it, and neither does the hit of a proc without Not a Proc,
+	// since the spell lacks Can Proc From Procs. An auto attack, another proc's extra swing included,
+	// always rolls it.
+	// The proc rolls off the hit's cast result, and the Windfury Totem hit follows once that hit has
+	// been dealt, in the same instant. It requires a main hand, but it lands inside the 100 ms cooldown
+	// its proc has just started, so it never rolls.
 	trigger := spelldata.ProcTrigger(char, windfuryTotemSpell, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
 		target := result.Target
 		sim.RunAfterCurrentEvent(func(sim *core.Simulation) {
@@ -308,14 +273,18 @@ func NewWindfuryTotemProcTrigger(char *core.Character) *core.Aura {
 	trigger.Duration = core.NeverExpires
 	trigger.Callback = core.CallbackOnCastResult
 	trigger.TriggerImmediately = true
-	// Triggered hits with Not a Proc roll it as abilities do: Windfury Weapon's
-	// strikes, Seal of Command, Judgement of Command and Retaliation (EV-0002).
-	// A hit with no defense type is no melee attack and never rolls it:
-	// Sweeping Strikes' copied hit 12723. Its normalized hit 26654 rolls it once.
+	// Triggered hits with Not a Proc roll the totem as abilities do: the Seal of Command hit, Judgement
+	// of Command and Retaliation (EV-0008).
+	// TODO: Windfury Weapon hits and shield strikes (Shield Slam, Shield Bash, a Shieldsworn Holy Strike)
+	// pass this condition, and in the logs they never roll the totem (EV-0008).
+	// A hit with no defense type is no melee attack and never rolls it.
+	// An off-hand special rolls it only when the rotation casts it, never as another spell's strike:
+	// Mutilate's off-hand strike does not (EV-0155).
 	trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
-		return spell.DefenseType != core.DefenseTypeNone
+		return spell.DefenseType != core.DefenseTypeNone &&
+			(spell.IsMH() || spell.Flags.Matches(core.SpellFlagAPL))
 	}
-	trigger.ProcMask &= core.ProcMaskMeleeMH
+	trigger.ProcMask &= core.ProcMaskMeleeMH | core.ProcMaskMeleeOHSpecial
 	trigger.RequireDamageDealt = false
 	return char.MakeProcTriggerAura(trigger)
 }
@@ -363,11 +332,8 @@ func FlametongueTotemDamage(weaponSpeed float64) float64 {
 	return flametongueTotemProc.EffectN(1).BaseValue() * weaponSpeed / 100
 }
 
-// The totem hands its proc out as the raid aura 15036, whose row hears auto
-// attacks at 100%. Every main-hand auto attack that lands adds fire damage
-// priced by the weapon's speed.
-//
-// The two totems do not stack: under both, Windfury Totem's proc holds and
+// Every main-hand auto attack that lands adds fire damage priced by the
+// weapon's speed. The two totems do not stack: under both, Windfury Totem's proc holds and
 // Flametongue Totem does nothing.
 func driveFlametongueTotem(char *core.Character, raid *proto.RaidBuffs) {
 	if raid.WindfuryTotem {
@@ -396,12 +362,9 @@ func NewFlametongueTotemProcTrigger(char *core.Character) *core.Aura {
 		return procTrigger
 	}
 
-	config := spelldata.SpellConfig(&char.Unit, flametongueTotemAttack, spelldata.Proc())
+	config := spelldata.SpellConfig(&char.Unit, flametongueTotemAttack, spelldata.Proc(), spelldata.Triggered())
 	config.ActionID = core.ActionID{SpellID: flametongueTotemCast.ID, Tag: 1}
-	config.ProcMask = core.ProcMaskSpellDamageProc
-	if flametongueTotemAttack.IsAProc() {
-		config.Flags |= core.SpellFlagProc
-	}
+	config.ProcMask = core.ProcMaskSpellDamage
 	config.DamageMultiplier = 1
 	config.ThreatMultiplier = 1
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
@@ -457,7 +420,7 @@ var darkspearTrigger = spelldata.MustFind(1314143)
 const darkspearItemID = 12802
 
 // The party's copy is up for the share of the fight the wielder keeps it up: 16939's 20 s out of each
-// 60 s internal cooldown plus the 64 s a 5% chance takes to land one 3.2 s swing on average, 16%.
+// 60 s ICD plus the 64 s a 5% chance takes to land one 3.2 s swing on average, 16%.
 // The wielder is assumed to land one melee hit per swing and nothing else.
 func driveDarkspear(char *core.Character, _ *proto.PartyBuffs) {
 	aura := NewSpellDataDarkspearAura(&char.Unit, false, 0)
@@ -523,7 +486,7 @@ func raidHasClass(raid *proto.Raid, class proto.Class) bool {
 const annihilatorItemID = 12798
 
 // The weapon each state of the raid's Puncture Armor names, from 1, and the debuff its proc lands:
-// Bashguuder and Rivenspike land the row's 17315, Vibroblade its own 1293005.
+// Bashguuder and Rivenspike land 17315, Vibroblade its own 1293005.
 var punctureArmorWeapons = []struct {
 	itemID int32
 	meta   *Meta
@@ -542,7 +505,7 @@ func driveArmorShatter(target *core.Unit, _ *proto.Debuffs, raid *proto.Raid) {
 // Bashguuder and Rivenspike both land 17315, so with the player wielding either, the raid's copy of
 // either is the player's own, which the player's procs stack and refresh. Vibroblade's copy
 // stays the raid's: its 1293005 shares the label, so a player copy of it would take the 17315 procs
-// on a row they do not land.
+// on a spell they do not land.
 func drivePunctureArmor(target *core.Unit, debuffs *proto.Debuffs, raid *proto.Raid) {
 	weapon := punctureArmorWeapons[min(int(debuffs.PunctureArmor), len(punctureArmorWeapons))-1]
 	isPlayer := weapon.meta == punctureArmorMeta && playerWields(raid, 13204, 13286)
@@ -563,23 +526,17 @@ func playerWields(raid *proto.Raid, itemIDs ...int32) bool {
 	return slices.ContainsFunc(items, func(item *proto.ItemSpec) bool { return slices.Contains(itemIDs, item.GetId()) })
 }
 
-// The landed hits a minute a main-hand wielder makes beside its own swings: specials, Windfury strikes
-// and Whirlwind, each of which rolls the weapon's proc (EV-0147).
+// Wielder hits in EV-0147.
 const wielderOtherHitsPerMinute = 48
 
-// The share of its proc's strikes a wielder's target dodges, whatever the target's level: the hit table's
-// dodge for an attacker behind a target three levels above it, with no weapon skill past its level's. The
-// wielder has the hit its strikes need to never miss, as the sim's pre-BiS Fury warrior has (EV-0152).
+// The share of its proc's strikes a wielder's target dodges, whatever the target's level. The wielder
+// has the hit its strikes need to never miss (EV-0152).
 const wielderStrikeDodgeChance = 0.065
 
 // A weapon's proc debuff from one main-hand wielder. Every target the raid's debuffs land on has a
 // wielder of its own, and the player wielding the weapon stacks the same aura. The wielder lands its
 // swings at the item's base speed and wielderOtherHitsPerMinute more hits, each rolling the item's
-// procs per minute, a chance of PPM × speed / 60, which refreshes the aura and adds a stack up to its
-// max. A row on the melee hit table is cast as a strike, as the player's proc casts it (R-0040): the
-// target dodges wielderStrikeDodgeChance of them, and one that lands off a swing rolls the proc once
-// more. A landing of the raid's debuffs (Target.ApplyRaidDebuffsAt) starts the rolls over, and a roll
-// on a target with the raid's debuffs disabled lands nothing.
+// procs per minute; a proc refreshes the aura and adds a stack up to its max. Proc strikes in R-0040.
 func rollWielderHits(aura *core.Aura, itemID int32) {
 	item := core.GetItemByID(itemID)
 	if item == nil {
@@ -640,7 +597,7 @@ func holdMaxStacks(aura *core.Aura) {
 
 var thunderfuryCycloneSpell = spelldata.MustFind(27648)
 
-// The resistance aura is the row's; the triggered slow is an aura of its own in the attack-speed
+// The resistance aura is the spell's; the triggered slow is an aura of its own in the attack-speed
 // category, so the strongest slow on the target wins without touching the resistance.
 func driveThunderfury(target *core.Unit, _ *proto.Debuffs, _ *proto.Raid) {
 	core.MakePermanent(NewSpellDataThunderfuryAura(target, false, 0))

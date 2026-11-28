@@ -236,9 +236,8 @@ func TestHealthRegenPetSummonedMidFight(t *testing.T) {
 	}
 }
 
-// At full health the ticks sleep, so none is an advance point: with the pets, whose rotations step
-// every 10 ms, sent away, an aura due to expire at 3 s runs its expiry at the next thing the sim does,
-// here at 10 s.
+// At full health the ticks sleep and are no advance point, so with the pets away an aura due at 3 s
+// expires at 10 s, the next thing the sim does.
 func TestHealthRegenSleepsAtFullHealth(t *testing.T) {
 	var aura *core.Aura
 	expiredAt := time.Duration(-1)
@@ -310,8 +309,7 @@ func TestHealthRegenAfterMaxHealthDrops(t *testing.T) {
 	}
 }
 
-// A raise of 3000 maximum health that fades caps current health at the old maximum and books no damage
-// taken: hit for 0 or 2000 in between, the unit ends at its old maximum; hit for 3500, 500 below it.
+// A raise of maximum health that fades caps current health at the old maximum and books no damage taken.
 func TestHealthRegenMaxHealthRaiseFades(t *testing.T) {
 	for _, tc := range []struct {
 		hit   float64

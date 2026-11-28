@@ -14,8 +14,7 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
-// Prints DPS EP for the UI's default cat: the Pre-raid set, Cat talents and Monocat APL, its buffs,
-// debuffs and consumables, a level 63 target, 180s, normalized to agility. The UI default is over the
+// Prints DPS EP for the UI's default cat, normalized to agility. The UI default is over the
 // special-attack hit cap, so hit is weighed again with the hit taken 2% below the cap.
 // Pass the UI's iteration count; stat weights then split it above and below the baseline.
 // EP_GEAR names another of the UI's gear sets (default is the Level 60 set).
@@ -132,7 +131,7 @@ func catEPRequest(talents string, rotation *proto.APLRotation, duration, variati
 			Debuffs: &proto.Debuffs{JudgementOfWisdom: true, FaerieFire: true, SunderArmor: true, GiftOfArthas: true},
 		},
 		Encounter: &proto.Encounter{Duration: duration, DurationVariation: variation, Targets: []*proto.Target{{
-			Id: 31146, Name: "Raid Target", Level: 63, MobType: proto.MobType_MobTypeMechanical, Stats: target,
+			Id: 31146, Name: "Raid Target", Level: 63, Stats: target,
 			MinBaseDamage: 15113, DamageSpread: 0.5, SwingSpeed: 2, ParryHaste: true, CanCrush: true,
 		}}},
 	}

@@ -100,10 +100,8 @@ func TestWeaponDPSIsZeroWhenSourceTableIsMissing(t *testing.T) {
 	}
 }
 
-// The level 60 rare budget's first column is 100 and its one-hand weapon column 50. A healing weapon
-// adds 3.76 healing and a third of that as spell damage per point of the first column, rounded down;
-// a spell power weapon 2 spell power per point; both on top of the weapon's own stats. Reduced damage
-// alone adds none.
+// A healing weapon adds 3.76 healing and a third of that as spell damage per point of the level 60 rare
+// budget's first column, rounded down; a spell power weapon 2 spell power per point.
 func TestCasterWeaponSpellPower(t *testing.T) {
 	once.Do(func() {})
 	previous := dbcInstance
@@ -164,8 +162,9 @@ func TestWeaponSkillStats(t *testing.T) {
 }
 
 // Creature type stats and HP5 are budgeted like the other stats. Creature type stats go to their own
-// field, never the item's stats; HP5 goes to the item's stats and repeats in its own field. Attack power against a creature type raises ranged attack power too, and every stat
-// against one creature type shares its entry. An id between them that no item states raises nothing.
+// field, never the item's stats; HP5 goes to the item's stats and repeats in its own field. Attack power
+// against a creature type raises ranged attack power too, and every stat against one creature type shares
+// its entry. An id between them that no item states raises nothing.
 func TestCreatureTypeAndHP5Stats(t *testing.T) {
 	once.Do(func() {})
 	previous := dbcInstance
@@ -191,6 +190,33 @@ func TestCreatureTypeAndHP5Stats(t *testing.T) {
 	}
 	if got, want := item.GetStats(item.ItemLevel).ToProtoMap(), map[int32]float64{int32(proto.Stat_StatHP5): 30}; !maps.Equal(got, want) {
 		t.Errorf("stats %v, want %v", got, want)
+	}
+}
+
+// Bonus armor in R-0052.
+func TestBonusArmorFromExtraArmorStatOnly(t *testing.T) {
+	once.Do(func() {})
+	previous := dbcInstance
+	dbcInstance = NewDBC()
+	t.Cleanup(func() { dbcInstance = previous })
+	dbcInstance.RandomPropertiesByIlvl[60] = RandomPropAllocationMap{proto.ItemQuality_ItemQualityRare: {10, 10, 10, 10, 10}}
+
+	for _, tc := range []struct {
+		name       string
+		extraArmor bool
+		want       float64
+	}{
+		{"a QualityModifier alone", false, 0},
+		{"the extra armor stat beside a larger QualityModifier", true, 8},
+	} {
+		item := Item{Id: 1, ItemClass: ITEM_CLASS_ARMOR, InventoryType: INVTYPE_FINGER, ItemLevel: 60, OverallQuality: RARE,
+			QualityModifier: 14}
+		if tc.extraArmor {
+			item.BonusStat, item.StatAlloc = []int{ITEM_MOD_EXTRA_ARMOR}, []float64{8000}
+		}
+		if got := item.GetStats(item.ItemLevel)[proto.Stat_StatBonusArmor]; got != tc.want {
+			t.Errorf("%s: bonus armor %v, want %v", tc.name, got, tc.want)
+		}
 	}
 }
 

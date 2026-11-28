@@ -43,9 +43,40 @@ func TestSchoolSpellPiercingLowersOnlyItsSchool(t *testing.T) {
 	}
 }
 
-// Against 150 resistance a plain spell is often partially resisted. A binary spell's hits and ticks never
-// are once it lands, and gain no Spell Piercing bonus either; nor does a spell flagged
-// SpellFlagNoPartialResist.
+// A Frostfire spell meets the lower of the target's fire and frost resistance after each school's
+// piercing, so piercing beyond both makes the share negative; a mask with Holy meets none.
+func TestMultiSchoolSpellMeetsItsLowestResistance(t *testing.T) {
+	defender := Unit{Type: EnemyUnit, Level: 60, PseudoStats: stats.NewPseudoStats()}
+	defender.stats[stats.FireResistance] = 100
+	defender.stats[stats.FrostResistance] = 40
+	attacker := Unit{Type: PlayerUnit, Level: 60, PseudoStats: stats.NewPseudoStats()}
+	frostfire := &Spell{SpellSchool: SpellSchoolFrostfire, SchoolIndex: stats.SchoolIndexFire}
+	holyfire := &Spell{SpellSchool: SpellSchoolHoly | SpellSchoolFire, SchoolIndex: stats.SchoolIndexFire}
+
+	cases := []struct {
+		name                   string
+		piercing, firePiercing float64
+		want                   float64
+	}{
+		{"no piercing", 0, 0, 40.0 / (40 + 499)},
+		{"fire after piercing below frost", 0, 70, 30.0 / (30 + 499)},
+		{"piercing beyond both", 50, 0, -10.0 / (10 + 499)},
+	}
+	for _, c := range cases {
+		attacker.stats[stats.SpellPiercing] = c.piercing
+		attacker.PseudoStats.SchoolSpellPiercing[stats.SchoolIndexFire] = c.firePiercing
+		if got := defender.averageResist(frostfire, &attacker, false); !WithinToleranceFloat64(c.want, got, 1e-9) {
+			t.Errorf("%s: Frostfire average resist = %v, want %v", c.name, got, c.want)
+		}
+		if got := defender.averageResist(holyfire, &attacker, false); got != 0 {
+			t.Errorf("%s: Holy and Fire average resist = %v, want 0", c.name, got)
+		}
+	}
+}
+
+// A binary spell's hits and ticks are never partially resisted once it lands, nor is a spell flagged
+// SpellFlagNoPartialResist. Spell Piercing beyond the resistance gives a binary spell's hits and
+// full-share ticks the bonus, and its tenth-share ticks and a spell flagged SpellFlagNoPartialResist none.
 func TestBinaryAndNoPartialResistKeepTheWholeHit(t *testing.T) {
 	attacker := &Unit{Type: PlayerUnit, Level: 60, PseudoStats: stats.NewPseudoStats()}
 	defender := &Unit{Type: EnemyUnit, Level: 60, PseudoStats: stats.NewPseudoStats()}
@@ -86,8 +117,23 @@ func TestBinaryAndNoPartialResistKeepTheWholeHit(t *testing.T) {
 	if n := partials(0, false); n == 0 {
 		t.Errorf("a plain shadow spell never gained a Spell Piercing bonus in 1000 hits at 100 piercing")
 	}
-	if n := partials(SpellFlagBinary, false); n != 0 {
-		t.Errorf("a binary spell's hit gained a Spell Piercing bonus %d times in 1000 at 100 piercing, want 0", n)
+	if n := partials(SpellFlagBinary, false); n == 0 {
+		t.Errorf("a binary spell's hit never gained a Spell Piercing bonus in 1000 hits at 100 piercing")
+	}
+	if n := partials(SpellFlagBinary|SpellFlagFullResistanceTicks, true); n == 0 {
+		t.Errorf("a binary spell's full-share tick never gained a Spell Piercing bonus in 1000 ticks at 100 piercing")
+	}
+	for _, tc := range []struct {
+		name       string
+		flags      SpellFlag
+		isPeriodic bool
+	}{
+		{"a binary spell's tick at a tenth", SpellFlagBinary, true},
+		{"a binary spell flagged SpellFlagNoPartialResist", SpellFlagBinary | SpellFlagNoPartialResist, false},
+	} {
+		if n := partials(tc.flags, tc.isPeriodic); n != 0 {
+			t.Errorf("%s gained a Spell Piercing bonus %d times in 1000 at 100 piercing, want 0", tc.name, n)
+		}
 	}
 }
 

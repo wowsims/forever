@@ -62,9 +62,8 @@ export class Encounter {
 		this.set({ targets: newTargets === this.enc.targets ? newTargets.slice() : newTargets });
 	}
 
-	// Target mutation with a single change event — the write path for the
-	// encounter picker's per-field edits. Replace-on-write: the callback gets a
-	// clone, which then replaces the original in a new targets array.
+	// Target mutation with a single change event. Replace-on-write: the callback
+	// gets a clone, which then replaces the original in a new targets array.
 	modifyTarget(index: number, modify: (target: TargetProto) => void) {
 		const targets = this.enc.targets.slice();
 		if (!targets[index]) {
@@ -196,7 +195,7 @@ export class Encounter {
 			id: 31146,
 			name: 'Raid Target',
 			level: Mechanics.BOSS_LEVEL,
-			mobType: MobType.MobTypeMechanical,
+			mobType: MobType.MobTypeUnknown,
 			stats: Stats.fromMap({
 				[Stat.StatArmor]: 3731,
 				[Stat.StatAttackPower]: 320,

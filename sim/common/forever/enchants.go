@@ -25,8 +25,7 @@ var revelationBuffs = map[proto.Class]int32{
 	proto.Class_ClassPaladin: 1323419,
 }
 
-// Spells the class's buff row does not name whose cast spends the charge all the same and crits on
-// its direct hit. Each has a periodic part, which the buff leaves alone (EV-0149).
+// Charge spenders in EV-0149.
 var revelationDirectHits = map[proto.Class]core.ClassFlags{
 	proto.Class_ClassMage:    {Family: 3, Mask: [4]uint32{0x400001, 0x1000}}, // Fireball, Pyroblast, Frostfire Bolt
 	proto.Class_ClassWarlock: {Family: 5, Mask: [4]uint32{0x4}},              // Immolate
@@ -34,18 +33,20 @@ var revelationDirectHits = map[proto.Class]core.ClassFlags{
 	proto.Class_ClassShaman:  {Family: 11, Mask: [4]uint32{0x10000000}},      // Flame Shock
 }
 
-// Judgement of Light's heal at each rank, which whoever strikes the judged target casts. It rolls
-// nothing for Revelation, where Seal of Light's heal rolls; the rows show no cause (EV-0149).
-var judgementOfLightHeals = []int32{20267, 20341, 20342, 20343}
+// Heals that never roll Revelation's chance: Judgement of Light's at each rank (EV-0149), and Vampiric
+// Embrace's party heal 15290.
+var revelationSkippedHeals = []int32{20267, 20341, 20342, 20343, 15290}
 
-// The share of Revelation's chance a spell keeps for its level: all of it down to 12 levels under
-// the wearer, none from 32 levels under, and a straight line between (EV-0149).
+// Charge use in EV-0149.
+var revelationPenanceHeal = core.ClassFlags{Family: 6, Mask: [4]uint32{0, 0x10000}}
+
+// Level share in EV-0149.
 func revelationLevelShare(wearerLevel int32, spellLevel int32) float64 {
 	return max(0, min(1, float64(spellLevel+32-wearerLevel)/20))
 }
 
-// The buff's row with the given class flags added to the spells its crit modifier names, which are
-// the spells its charge is spent by.
+// The buff spell with the given class flags added to the spells its crit modifier names, which are
+// the spells its charge is used by.
 func revelationSpentBy(row *spelldata.Spell, flags core.ClassFlags) *spelldata.Spell {
 	widened := *row
 	widened.Effects = slices.Clone(row.Effects)
@@ -65,12 +66,25 @@ func init() {
 	// EffectID: 803, Proc SpellID: 13897
 	// Permanently enchant a melee weapon to often strike for 40 additional fire damage.
 	// https://www.wowhead.com/forever/spell=13898
-	// The game files state no rate; the enchant's effect entry carries its procs per minute (EV-0130).
+	// PPM measurement in EV-0130.
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{
 		Name:           "Enchant Weapon - Fiery Weapon",
 		EnchantID:      803,
 		TriggerSpellID: 13897,
 		BuffSpellID:    13897,
+		IsWeaponProc:   true,
+	}, nil)
+
+	// Enchant Weapon - Lifestealing
+	// EffectID: 1898, Proc SpellID: 20004
+	// Permanently enchant a melee weapon to often steal life from the enemy and give it to the wielder.
+	// https://www.wowhead.com/forever/spell=20032
+	// Observed PPM in EV-0228.
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{
+		Name:           "Enchant Weapon - Lifestealing",
+		EnchantID:      1898,
+		TriggerSpellID: 20004,
+		BuffSpellID:    20004,
 		IsWeaponProc:   true,
 	}, nil)
 
@@ -97,7 +111,6 @@ func init() {
 
 	// Mongoose
 	// EffectID: 2673, Proc SpellID: 28093
-	// PPM: 1, ICD: 0
 	// Permanently enchant a Melee Weapon to occasionally increase Agility by 120 and attack speed slightly (2%).
 	core.NewEnchantEffect(2673, func(agent core.Agent) {
 		character := agent.GetCharacter()
@@ -172,7 +185,6 @@ func init() {
 
 	// Deathfrost
 	// EffectID: 3273, Proc SpellID: 46579, Damage SpellID: 46579, Debuff SpellID: 46629
-	// Proc Chance: 50%, ICD: 25s
 	// Permanently enchant a weapon so your damaging spells and melee weapon hits occasionally inflict an additional 150 Frost damage
 	// and reduce the target's melee, ranged, and casting speed by 15% for 8 sec.  Requires a level 60 or higher item.
 	core.NewEnchantEffect(3273, func(agent core.Agent) {
@@ -213,15 +225,11 @@ func init() {
 			},
 		})
 
-		// Enchant 3273 carries two effects: a combat spell (Effect 1) that rolls on melee hits, and an
-		// Equip aura 46662 (Effect 3) that rolls on spell damage, direct and periodic (ProcTypeMask
-		// 2424832), without Can Proc From Procs. Both cast 46579. The 25 s lockout is 46662's proc
-		// recovery; the combat half has none in the DBC, so the two halves share one here rather than
-		// doubling the rate the old single trigger had.
-		//
-		// The roll and the lockout are taken in ExtraCondition, which runs synchronously in the
-		// callback. The handler runs a batch window later, and hits landing on the same timestamp
-		// (both hands, extra attacks, multiple targets) would all pass a lockout consumed there.
+		// Enchant 3273 has two halves that both cast 46579, a combat spell and the Equip aura 46662. The
+		// 25 s lockout is 46662's proc recovery; the combat half has none in the game files, so the two
+		// halves share one.
+		// The roll and the lockout are taken in ExtraCondition: the handler runs a batch window later,
+		// and hits landing on the same timestamp would all pass a lockout consumed there.
 		lockout := core.Cooldown{
 			Timer:    character.NewTimer(),
 			Duration: time.Second * 25,
@@ -268,14 +276,24 @@ func init() {
 		})
 	})
 
+	// Enchant Weapon - Insight
+	// https://www.wowhead.com/forever/spell=1248757
+	// A chance to grant Insight when you cast a spell, increasing Spirit by 100% for 10s.
+	// The registration is generated.
+	// Rolls per cast in EV-0229.
+	shared.EnchantProcTriggerExtras[8216] = func(character *core.Character, trigger *core.ProcTrigger) {
+		firstHit, resetFirstHit := core.OncePerCast()
+		character.RegisterResetEffect(func(_ *core.Simulation) { resetFirstHit() })
+		trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
+			return firstHit(sim, spell)
+		}
+	}
+
 	// Enchant Weapon - Revelation
 	// EffectID: 8217, Proc SpellID: 1248806
 	// The proc spell names no buff: each class with spells to crit has a Revelation of its own, and the
-	// wearer gets its class's, with that row's class flags and charge. The game files state no rate,
-	// only that a direct spell or heal landing without a crit rolls it, and that the chance falls as
-	// the wearer's crit chance rises; the enchant's effect entry carries the chance. Only a hit that
-	// deals damage or heals rolls it: a landing for nothing, such as a channel's start or an aura's
-	// application, does not. The spell a channel casts each tick (Blizzard's) rolls it too.
+	// wearer gets its class's, with that spell's class flags and charge. No rate in game files; the
+	// enchant's effect entry carries the chance.
 	core.NewEnchantEffect(8217, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		buffID, ok := revelationBuffs[character.Class]
@@ -288,14 +306,9 @@ func init() {
 		spelldata.ParseEffects(character, buff, row)
 		character.ItemSwap.RegisterWeaponEnchantBuff(buff, 8217)
 
-		// The charge goes as a cast the buff reaches completes, on every class, and a spell still in
-		// flight keeps the crit it rolled. A channel the mask names (Blizzard, Hurricane) keeps the
-		// charge to its end. A melee or ranged attack the mask names, a paladin's judgement or Hammer
-		// of Wrath, crits and leaves the charge (EV-0028, EV-0149).
-		// TODO: Holy Shock's and Light's Vigil's heals crit here on every cast with the buff up, and
-		// in the logs mostly do not, landing after the charge is gone (EV-0149).
-		// TODO: A charge gained while a hunter channels Volley, a ranged attack, is still spent as the
-		// channel ends. EV-0149 does not record what spends a hunter's charge.
+		// Charge use in EV-0028, EV-0149.
+		// TODO: Holy Shock's and Light's Vigil's heals crit on every cast here, and mostly not in the logs (EV-0149).
+		// TODO: A charge gained during Volley or Penance's heal is used as the channel ends (R-0048).
 		isAttack := func(spell *core.Spell) bool {
 			return spell.DefenseType == core.DefenseTypeMelee || spell.DefenseType == core.DefenseTypeRanged
 		}
@@ -304,17 +317,51 @@ func init() {
 		if critsDirectHits {
 			spends = revelationSpentBy(row, direct)
 		}
-		spelldata.AttachChargeSpender(character, buff, spends, "Revelation Charge",
+		spender := spelldata.AttachChargeSpender(character, buff, spends, "Revelation Charge",
 			func(_ *core.Character, trigger *core.ProcTrigger) {
 				trigger.ProcMask = core.ProcMaskUnknown
 				trigger.Callback = core.CallbackOnCastComplete
 				trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
-					return !isAttack(spell)
+					return !isAttack(spell) && !(spell.Flags.Matches(core.SpellFlagChanneled) && character.IsChanneling())
 				}
 			})
 
-		// The direct hit of a spell in revelationDirectHits crits for the one cast that spends the
-		// charge, and its ticks never do.
+		spendCharge := func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
+			buff.RemoveStack(sim)
+		}
+
+		// Channel crit ticks in EV-0149.
+		firstTickHit, _ := core.OncePerCast()
+		buff.AttachProcTriggerCallback(&character.Unit, core.ProcTrigger{
+			Name:               "Revelation Charge - Channel Tick",
+			Callback:           core.CallbackOnSpellHitDealt | core.CallbackOnHealDealt,
+			ClassFlags:         spender.ClassFlags,
+			CanProcFromProcs:   true,
+			Outcome:            core.OutcomeCrit,
+			RequireDamageDealt: true,
+			ExtraCondition: func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
+				channel := character.ChanneledDot
+				return channel != nil && channel.Spell.MatchesFlags(spender.ClassFlags) &&
+					!spell.Flags.Matches(core.SpellFlagChanneled) && !isAttack(spell) &&
+					!spell.MatchesFlags(revelationPenanceHeal) && firstTickHit(sim, spell)
+			},
+			Handler: spendCharge,
+		})
+
+		// Periodic channel ticks in EV-0149.
+		buff.AttachProcTriggerCallback(&character.Unit, core.ProcTrigger{
+			Name:       "Revelation Charge - Periodic Channel Tick",
+			Callback:   core.CallbackOnPeriodicDamageDealt | core.CallbackOnPeriodicHealDealt,
+			ClassFlags: spender.ClassFlags,
+			Outcome:    core.OutcomeCrit,
+			ExtraCondition: func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
+				channel := character.ChanneledDot
+				return channel != nil && channel.Spell == spell
+			},
+			Handler: spendCharge,
+		})
+
+		// The direct hit of a spell in revelationDirectHits crits for the one cast that uses the charge.
 		if critsDirectHits {
 			crit := row.Effect(dbcenums.A_ADD_FLAT_MODIFIER, int32(dbcenums.SPELLMOD_CRITICAL_CHANCE)).BaseValue()
 			var critting *core.Spell
@@ -344,24 +391,30 @@ func init() {
 		trigger.Name = "Enchant Weapon - Revelation"
 		trigger.Outcome = core.OutcomeLanded
 		trigger.RequireDamageDealt = true
-		// The row's listener hears direct spells and heals. A melee or ranged attack rolls nothing, even
-		// one the buff's class flags name, and neither does Judgement of Light's heal. A spell far under
-		// the wearer's level rolls a share of the chance (EV-0149). A spell with no SpellLevels row reads
-		// level 60 and keeps the whole chance. A spell the store has no row for, such as an item's spell
-		// registered under its item id, reads level 0 and keeps none.
+		// Level share in EV-0149.
+		// A spell the store has no row for, such as an item's spell registered under its item id, reads
+		// level 0 and keeps no share of the chance.
 		// TODO: Read an item spell's own row, so one near the wearer's level rolls.
-		// TODO: A spell with no SpellLevels row rolls nothing in the logs (EV-0149). The store reads it as level 60.
 		// TODO: A hunter's trap rolls nothing in the logs and rolls here (EV-0149).
+		// Hit event rolls in EV-0149. The roll is keyed by spell, not by spell id, because the sim registers
+		// Lightning Overload's copy under its bolt's id.
 		shares := map[*core.Spell]float64{}
+		var lastSpell *core.Spell
+		var lastAt time.Duration
 		trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
+			if isAttack(spell) {
+				return false
+			}
+			first := spell != lastSpell || sim.CurrentTime != lastAt
+			lastSpell, lastAt = spell, sim.CurrentTime
 			// A landing while the buff is up rolls too and refreshes it.
-			if result.DidCrit() || isAttack(spell) {
+			if !first || result.DidCrit() {
 				return false
 			}
 			share, ok := shares[spell]
 			if !ok {
-				if !slices.Contains(judgementOfLightHeals, spell.SpellID) {
-					share = revelationLevelShare(character.Level, int32(spelldata.Find(spell.SpellID).SpellLevel))
+				if row := spelldata.Find(spell.SpellID); !row.NoSpellLevels && !slices.Contains(revelationSkippedHeals, spell.SpellID) {
+					share = revelationLevelShare(character.Level, int32(row.SpellLevel))
 				}
 				shares[spell] = share
 			}
@@ -394,8 +447,8 @@ func init() {
 	for _, enchantID := range movementSpeedEnchants {
 		core.NewEnchantEffect(enchantID, func(agent core.Agent) {
 			character := agent.GetCharacter()
-			// The game files state the run speed as A_MOD_INCREASE_SPEED, as Strider Kick and Dash do,
-			// and only the highest of those counts, so it bids in the active category with them.
+			// The game files state the run speed as A_MOD_INCREASE_SPEED, and only the highest of those
+			// counts, so it bids in the active category.
 			aura := core.MakePermanent(character.GetOrRegisterAura(core.Aura{
 				Label:    "Minor Run Speed",
 				ActionID: core.ActionID{SpellID: 13889},

@@ -104,7 +104,7 @@ func newWindowSim(t *testing.T) (*core.Simulation, *dps.DpsWarrior, *core.Unit) 
 const (
 	mainHandSlot        = 14
 	crusader            = 1900
-	windfuryTotemStrike = 10610 // The strike Windfury Totem's proc casts.
+	windfuryTotemStrike = 10610 // The hit Windfury Totem's proc casts.
 	sweepingStrikesHit  = 12723 // The spell both of Sweeping Strikes' hits report under.
 )
 
@@ -156,8 +156,7 @@ const (
 	battleShoutBookRank    = 25289
 )
 
-// The warrior's own shout with three pieces of Battlegear of Wrath on, through
-// the class option: it raises what either rank bids for its category by the 30
+// Three pieces of Battlegear of Wrath, through the class option, raise either rank's bid by the 30
 // spell 23563 states.
 func TestWarriorShoutsForTheTierTwoBonus(t *testing.T) {
 	bidOf := func(hasT2 bool, label string) float64 {
@@ -273,11 +272,8 @@ func battleShoutSpell(t *testing.T, war *dps.DpsWarrior, spellID int32) *core.Sp
 	return spell
 }
 
-// How the warrior treats the Battle Shout category. The buff belongs to the
-// unit, so the raid's shout with the set and one from the warrior standing
-// next to this one fill the same category. Casting a weaker
-// shout the category would turn away wastes a global and rage, and so does
-// refreshing a copy with most of its three minutes left.
+// Casting a weaker shout the Battle Shout category would turn away wastes a global and rage, and so
+// does refreshing a copy with most of its three minutes left.
 func TestWarriorShoutsOnlyWhenTheCategoryWillTakeIt(t *testing.T) {
 	warriorProto := func(name string, hasT2 bool) *proto.Player {
 		return &proto.Player{
@@ -338,9 +334,8 @@ func TestWarriorShoutsOnlyWhenTheCategoryWillTakeIt(t *testing.T) {
 		}
 	})
 
-	// The copy holding the category is the warrior's own, shared with a raid
-	// member wearing the set, so it bids the set's 30 more than this warrior is
-	// worth. What decides the cast is how long it has left, not what it bids.
+	// The copy holding the category is the warrior's own, shared with a raid member wearing the set.
+	// What decides the cast is how long it has left, not what it bids.
 	for _, row := range []struct {
 		name      string
 		remaining time.Duration
@@ -378,8 +373,7 @@ func TestWarriorShoutsOnlyWhenTheCategoryWillTakeIt(t *testing.T) {
 }
 
 // A warrior that never shouts shares the raid's copy of the rank the raid's state names, which keeps
-// the build phase the raid gave it so the character sheet shows it. The warrior registers the other
-// rank's copy itself, and that one stays off the sheet.
+// the build phase the raid gave it; the other rank's copy stays off the sheet.
 func TestRaidShoutKeepsItsBuildPhaseOnAWarriorThatNeverShouts(t *testing.T) {
 	const rank6, rank7 = "Battle Shout Rank 6 (External)", "Battle Shout Rank 7 (External)"
 	for _, row := range []struct {
@@ -428,9 +422,8 @@ func TestRaidShoutKeepsItsBuildPhaseOnAWarriorThatNeverShouts(t *testing.T) {
 	}
 }
 
-// Sunder Armor is one debuff on the target: with a warrior in the raid, the raid's Sunder is the
-// player's copy, which the warrior's cast stacks and the rotation reads by the spell's id, up to five,
-// and the armor counts once.
+// With a warrior in the raid, the raid's Sunder is the player's copy, which the warrior's cast stacks
+// up to five, and the armor counts once.
 func TestWarriorSunderStacksTheRaidsSunder(t *testing.T) {
 	player := &proto.Player{
 		Name:          "Sunder",
@@ -488,7 +481,7 @@ func TestWarriorSunderStacksTheRaidsSunder(t *testing.T) {
 	}
 }
 
-// A Retaliation counterattack is a main-hand special, so it spends no Flurry charge: a crit sets
+// A Retaliation counterattack is a main-hand special, so it uses no Flurry charge: a crit sets
 // the charges to three, and anything else leaves the two the buff holds.
 func TestRetaliationCounterattackSpendsNoFlurryCharge(t *testing.T) {
 	sim, warrior := orcWarriorSim(t, "p1_fury", furyTalents)
@@ -567,6 +560,35 @@ func TestFlurryChargesFollowTheSwingOutcome(t *testing.T) {
 	}
 }
 
+// A critical main-hand Whirlwind strike starts Flurry, and a critical Sweeping Strikes normalized
+// strike (26654) does not.
+func TestSweepingStrikesNormalizedStrikeStartsNoFlurry(t *testing.T) {
+	const armsWithFlurry = "30303213032215201-00000000000000003"
+	for _, c := range []struct {
+		name  string
+		spell core.ActionID
+		want  bool
+	}{
+		{"main-hand Whirlwind strike", core.ActionID{SpellID: 1680}.WithHand(proto.ItemSlot_ItemSlotMainHand), true},
+		{"Sweeping Strikes normalized strike", core.ActionID{SpellID: sweepingStrikesHit, Tag: 1}, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			sim, warrior := orcWarriorSim(t, "p1_arms", armsWithFlurry)
+			flurry := warrior.GetAura("Flurry")
+			spell := warrior.GetSpell(c.spell)
+			if flurry == nil || spell == nil {
+				t.Fatalf("Flurry %v, spell %v; want both registered", flurry, spell)
+			}
+
+			warrior.OnSpellHitDealt(sim, spell, &core.SpellResult{Target: warrior.CurrentTarget, Outcome: core.OutcomeCrit, Damage: 1})
+
+			if got := flurry.IsActive(); got != c.want {
+				t.Errorf("a critical %s left Flurry active %v, want %v", c.name, got, c.want)
+			}
+		})
+	}
+}
+
 // A Cleave uses one Flurry charge and one Reckless Swings charge however many targets it hits, and
 // Whirlwind and Bloodthirst use no Reckless Swings charge.
 func TestChargesSpentPerCast(t *testing.T) {
@@ -616,7 +638,7 @@ func TestChargesSpentPerCast(t *testing.T) {
 	}
 }
 
-// Windfury Totem's strike uses no Flurry charge, landed or not, and a critical strike sets the
+// A Windfury Totem hit uses no Flurry charge, landed or not, and a critical strike sets the
 // charges again.
 func TestWindfuryTotemsStrikeUsesNoFlurryCharge(t *testing.T) {
 	for _, c := range []struct {
@@ -632,7 +654,7 @@ func TestWindfuryTotemsStrikeUsesNoFlurryCharge(t *testing.T) {
 		flurry := warrior.GetAura("Flurry")
 		strike := warrior.GetSpell(core.ActionID{SpellID: windfuryTotemStrike})
 		if flurry == nil || strike == nil {
-			t.Fatalf("Flurry %v, Windfury Totem's strike %v; want both registered", flurry, strike)
+			t.Fatalf("Flurry %v, Windfury Totem hit %v; want both registered", flurry, strike)
 		}
 		flurry.Activate(sim)
 		flurry.SetStacks(sim, c.start)
@@ -640,16 +662,15 @@ func TestWindfuryTotemsStrikeUsesNoFlurryCharge(t *testing.T) {
 		warrior.OnSpellHitDealt(sim, strike, &core.SpellResult{Target: warrior.CurrentTarget, Outcome: c.outcome})
 
 		if got := flurry.GetStacks(); got != c.want {
-			t.Errorf("a strike with outcome %v left Flurry at %d charges, want %d", c.outcome, got, c.want)
+			t.Errorf("a Windfury Totem hit with outcome %v left Flurry at %d charges, want %d", c.outcome, got, c.want)
 		}
 	}
 }
 
 const unbridledWrathEnergize = 12964 // The rage Unbridled Wrath's proc grants.
 
-// A Fury warrior with no gear and no rotation against the given number of targets, its auto attacks
-// stopped, so every Unbridled Wrath proc comes from the hits the test deals. The returned func counts
-// the procs so far.
+// A Fury warrior with its auto attacks stopped, so every Unbridled Wrath proc comes from the hits the
+// test deals.
 func unbridledWrathSim(t *testing.T, targets int, raidBuffs *proto.RaidBuffs) (*core.Simulation, *dps.DpsWarrior, func() int32) {
 	t.Helper()
 
@@ -693,7 +714,7 @@ func unbridledWrathSim(t *testing.T, targets int, raidBuffs *proto.RaidBuffs) (*
 	return sim, war, procs
 }
 
-// Unbridled Wrath rolls on landed white swings, Windfury Totem's strike, Heroic Strike and Cleave, and
+// Unbridled Wrath rolls on landed white swings, Windfury Totem hits, Heroic Strike and Cleave, and
 // on no other melee ability.
 func TestUnbridledWrathRollsOnSwingsAlone(t *testing.T) {
 	swing := core.ActionID{OtherID: proto.OtherAction_OtherActionAttack}.WithHand(proto.ItemSlot_ItemSlotMainHand)
@@ -705,7 +726,7 @@ func TestUnbridledWrathRollsOnSwingsAlone(t *testing.T) {
 	}{
 		{"a landed main-hand swing", swing, core.OutcomeHit, true},
 		{"a dodged main-hand swing", swing, core.OutcomeDodge, false},
-		{"Windfury Totem's strike", core.ActionID{SpellID: windfuryTotemStrike}, core.OutcomeHit, true},
+		{"Windfury Windfury hit", core.ActionID{SpellID: windfuryTotemStrike}, core.OutcomeHit, true},
 		{"Heroic Strike", core.ActionID{SpellID: 11567}, core.OutcomeHit, true},
 		{"Cleave", core.ActionID{SpellID: 20569}, core.OutcomeHit, true},
 		{"Bloodthirst", core.ActionID{SpellID: 23894}, core.OutcomeHit, false},
@@ -716,7 +737,7 @@ func TestUnbridledWrathRollsOnSwingsAlone(t *testing.T) {
 
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			// Windfury Totem joins only for its own strike: a strike rolled off an ability would roll
+			// Windfury Totem joins only for its own case: a Windfury hit rolled off an ability would roll
 			// Unbridled Wrath itself.
 			raidBuffs := &proto.RaidBuffs{WindfuryTotem: c.spell.SpellID == windfuryTotemStrike}
 			sim, war, procs := unbridledWrathSim(t, 1, raidBuffs)
@@ -770,7 +791,7 @@ func TestUnbridledWrathRollsOnEachCleaveTarget(t *testing.T) {
 }
 
 // A Deep Wounds application is sized from the average damage of the weapon whose crit cast it, so an off-hand
-// crit ticks for the off hand's share and Windfury Totem's strike for the main hand's.
+// crit ticks for the off hand's share and a Windfury Totem hit's for the main hand's.
 func TestDeepWoundsTakesTheCrittingHandsWeapon(t *testing.T) {
 	swing := core.ActionID{OtherID: proto.OtherAction_OtherActionAttack}
 	var want float64
@@ -782,7 +803,7 @@ func TestDeepWoundsTakesTheCrittingHandsWeapon(t *testing.T) {
 		{"main-hand swing", swing.WithHand(proto.ItemSlot_ItemSlotMainHand), false},
 		{"off-hand swing", swing.WithHand(proto.ItemSlot_ItemSlotOffHand), true},
 		{"off-hand Whirlwind strike", core.ActionID{SpellID: 1680}.WithHand(proto.ItemSlot_ItemSlotOffHand), true},
-		{"Windfury Totem strike", core.ActionID{SpellID: windfuryTotemStrike}, false},
+		{"Windfury Windfury hit", core.ActionID{SpellID: windfuryTotemStrike}, false},
 	} {
 		sim, war := orcWarriorSimWith(t, "p1_fury", armsTalents, &proto.RaidBuffs{WindfuryTotem: true})
 		bleed := war.GetSpell(core.ActionID{SpellID: 412609})
@@ -794,7 +815,7 @@ func TestDeepWoundsTakesTheCrittingHandsWeapon(t *testing.T) {
 			t.Fatalf("both hands average %0.1f damage; the test needs two different weapons", mh)
 		}
 
-		war.OnSpellHitDealt(sim, spell, &core.SpellResult{Target: war.CurrentTarget, Outcome: core.OutcomeCrit})
+		war.OnSpellHitDealt(sim, spell, &core.SpellResult{Target: war.CurrentTarget, Outcome: core.OutcomeCrit, Damage: 1})
 
 		weapon := war.AutoAttacks.MH()
 		if c.offHand {
@@ -821,7 +842,7 @@ func TestThunderClapCritStartsNoDeepWounds(t *testing.T) {
 		t.Fatalf("Deep Wound %v, Thunder Clap %v; want both registered", bleed, clap)
 	}
 
-	war.OnSpellHitDealt(sim, clap, &core.SpellResult{Target: war.CurrentTarget, Outcome: core.OutcomeCrit})
+	war.OnSpellHitDealt(sim, clap, &core.SpellResult{Target: war.CurrentTarget, Outcome: core.OutcomeCrit, Damage: 1})
 
 	if bleed.Dot(war.CurrentTarget).IsActive() {
 		t.Error("a Thunder Clap crit started Deep Wounds, want no bleed")
@@ -838,7 +859,7 @@ func TestDeepWoundsTicksIgnoreTheWarriorsDamageBonuses(t *testing.T) {
 			t.Fatalf("Deep Wound %v, main-hand swing %v; want both registered", bleed, swing)
 		}
 		war.PseudoStats.SchoolDamageDealtMultiplier[stats.SchoolIndexPhysical] *= bonus
-		war.OnSpellHitDealt(sim, swing, &core.SpellResult{Target: war.CurrentTarget, Outcome: core.OutcomeCrit})
+		war.OnSpellHitDealt(sim, swing, &core.SpellResult{Target: war.CurrentTarget, Outcome: core.OutcomeCrit, Damage: 1})
 		bleed.Dot(war.CurrentTarget).TickOnce(sim)
 		return bleed.SpellMetrics[war.CurrentTarget.UnitIndex].TotalDamage
 	}
@@ -852,7 +873,7 @@ func TestDeepWoundsTicksIgnoreTheWarriorsDamageBonuses(t *testing.T) {
 	}
 }
 
-// Death Wish takes the global cooldown its row states and does not hold the rotation beyond it, so
+// Death Wish takes the global cooldown its spell states and does not hold the rotation beyond it, so
 // an off-GCD ability can follow it at once.
 func TestDeathWishLeavesTheRotationFree(t *testing.T) {
 	sim, warrior := orcWarriorSim(t, "p1_fury", furyTalents)
@@ -914,8 +935,7 @@ func TestOverpowerAndRevengeWindowsOpenOnAvoidedMeleeHits(t *testing.T) {
 }
 
 // Furious Precision 3/3 gives the off-hand axe's attacks 10% hit and the main hand's none.
-// Cruelty 5/5 gives each axe 5% crit, and a two-handed axe also takes Weaponmaster's 5%, whose aura is
-// up.
+// Cruelty 5/5 gives each axe 5% crit, and a two-handed axe also takes Weaponmaster's 5%.
 func TestTalentsReachTheirWeapons(t *testing.T) {
 	for _, c := range []struct {
 		name     string
@@ -963,6 +983,7 @@ func landEveryCast(sim *core.Simulation, war *core.Character, target *core.Unit,
 // A shield's hit is a main-hand special, so a landed Shield Slam or Shield Bash rolls Windfury Totem
 // as any melee ability does. It never rolls the main-hand weapon's combat enchant; the same casts
 // without the shield requirement do.
+// TODO: in the logs Shield Slam and Shield Bash never roll Windfury Totem (EV-0008).
 func TestShieldHitsProcWindfuryTotemButNotTheMainHandEnchant(t *testing.T) {
 	for _, name := range []string{"Shield Bash", "Shield Slam"} {
 		t.Run(name, func(t *testing.T) {
@@ -984,14 +1005,13 @@ func TestShieldHitsProcWindfuryTotemButNotTheMainHandEnchant(t *testing.T) {
 				return windfury.SpellMetrics[target.UnitIndex].Casts
 			}
 
-			// Each cast's procs go off by the end of its spell batch, and the auto attacks stay stopped
-			// so that every proc comes from the casts.
+			// Each cast's procs go off by the end of its spell batch.
 			cast := func() {
 				spell.SkipCastAndApplyEffects(sim, target)
 				stepPastBatch(t, sim)
 			}
-			// The totem's strike is a main-hand weapon hit that rolls Crusader itself, so only a cast
-			// whose batch brought no strike shows Crusader rolling on the cast.
+			// A Windfury Totem hit is a main-hand weapon hit that rolls Crusader itself, so only a cast
+			// whose batch brought no Windfury hit shows Crusader rolling on the cast.
 			castProcsCrusader := func() bool {
 				holyStrength.Deactivate(sim)
 				before := strikes()
@@ -1029,9 +1049,8 @@ func TestShieldHitsProcWindfuryTotemButNotTheMainHandEnchant(t *testing.T) {
 	}
 }
 
-// Sweeping Strikes' copied hit 12723 states no DefenseType, so it rolls neither Nightblade's
-// chance-on-hit bolt nor the main-hand weapon's Crusader; the normalized hit 26654, a melee hit, rolls both.
-// The copied hit with melee DefenseType rolls them too.
+// Sweeping Strikes' copied hit 12723 rolls neither Nightblade's bolt nor Crusader and the normalized
+// hit 26654 rolls both; the copied hit with melee DefenseType rolls them too.
 func TestSweepingStrikesCopiedHitRollsNoWeaponProc(t *testing.T) {
 	sim, war, _ := swordSpecSim(t, 1, &proto.RaidBuffs{}, crusader)
 	target := war.CurrentTarget
@@ -1101,10 +1120,54 @@ func TestSweepingStrikesCopiedHitRollsNoWindfuryTotem(t *testing.T) {
 		return windfury.SpellMetrics[target.UnitIndex].Casts - before
 	}
 	if got := strikes(copied); got != 0 {
-		t.Errorf("1000 copied hits brought %d Windfury Totem strikes, want 0", got)
+		t.Errorf("1000 copied hits brought %d Windfury Totem hits, want 0", got)
 	}
 	if got := strikes(normalized); got == 0 {
-		t.Error("1000 normalized hits brought no Windfury Totem strike, so the check above proves nothing")
+		t.Error("1000 normalized hits brought no Windfury Totem hit, so the check above proves nothing")
+	}
+}
+
+// Sweeping Strikes' copied hit equals the hit under Two-Handed Weapon Specialization alone, and a 10%
+// physical damage bonus raises the copy by 10% more.
+func TestSweepingStrikesCopiedHitTakesDamageBonusesAgain(t *testing.T) {
+	sim, war, _ := swordSpecSim(t, 2, &proto.RaidBuffs{}, 0)
+	// No Sword Specialization swing lands in the batch, so the copy measured is the Mortal Strike's.
+	war.GetAura("Weaponmaster (Sword)").Deactivate(sim)
+	if war.PseudoStats.SchoolDamageDealtMultiplier[stats.SchoolIndexPhysical] <= 1 {
+		t.Fatal("Two-Handed Weapon Specialization raises no physical damage, so the first check proves nothing")
+	}
+	copied := war.GetSpell(core.ActionID{SpellID: sweepingStrikesHit})
+	if war.MortalStrike == nil || copied == nil || war.SweepingStrikesAura == nil {
+		t.Fatal("the warrior lacks Mortal Strike or Sweeping Strikes")
+	}
+	first := war.CurrentTarget
+	second := war.Env.NextActiveTargetUnit(first)
+
+	// The copy's damage over the damage of the Mortal Strike it copies, on the first one that lands.
+	ratio := func() float64 {
+		t.Helper()
+		for range 100 {
+			war.SweepingStrikesAura.Activate(sim)
+			war.SweepingStrikesAura.SetStacks(sim, war.SweepingStrikesAura.MaxStacks)
+			hitBefore := war.MortalStrike.SpellMetrics[first.UnitIndex].TotalDamage
+			copyBefore := copied.SpellMetrics[second.UnitIndex].TotalDamage
+			war.MortalStrike.SkipCastAndApplyEffects(sim, first)
+			stepPastBatch(t, sim)
+			if hit := war.MortalStrike.SpellMetrics[first.UnitIndex].TotalDamage - hitBefore; hit > 0 {
+				return (copied.SpellMetrics[second.UnitIndex].TotalDamage - copyBefore) / hit
+			}
+		}
+		t.Fatal("100 Mortal Strikes never landed")
+		return 0
+	}
+
+	without := ratio()
+	if math.Abs(without-1) > 1e-9 {
+		t.Fatalf("with Two-Handed Weapon Specialization alone the copy is %.6f of its hit, want 1", without)
+	}
+	war.PseudoStats.SchoolDamageDealtMultiplier[stats.SchoolIndexPhysical] *= 1.1
+	if got := ratio() / without; math.Abs(got-1.1) > 1e-9 {
+		t.Errorf("a 10%% physical damage bonus raises the copy against its hit by a factor of %.6f, want 1.1", got)
 	}
 }
 
@@ -1126,7 +1189,7 @@ func TestHeroicStrikeCountsItsQueuingPressAsAManualCast(t *testing.T) {
 		SimOptions: &proto.SimOptions{Iterations: 5, RandomSeed: 1},
 	})
 
-	const heroicStrike = 25286 // The class book's rank, the one the Fury preset presses.
+	const heroicStrike = 11567 // The trainer's rank, the one the Fury preset presses.
 	for _, action := range result.RaidMetrics.Parties[0].Players[0].Actions {
 		if action.Id.GetSpellId() != heroicStrike || action.Id.Tag != 0 {
 			continue
@@ -1159,7 +1222,7 @@ func stepPastBatch(t *testing.T, sim *core.Simulation) {
 }
 
 // Victorious State hears the killing blow: a credited kill lets Victory Rush be cast, a death the
-// raid gets no kill for does not, and Victory Rush spends the buff.
+// raid gets no kill for does not, and Victory Rush uses the buff.
 func TestAKillingBlowEnablesVictoryRush(t *testing.T) {
 	sim, war, unit := newWindowSim(t)
 	target := sim.Encounter.AllTargets[0]
@@ -1273,12 +1336,11 @@ func TestExplosiveDropsTheCleavePressInsideTheQueueDelay(t *testing.T) {
 	}
 }
 
-// In Defensive Stance, the rage a block grants through Shield Specialization, the rage a dodge grants
-// through Master of Defense and Bloodrage's instant rage make ThreatPerRageGained threat per rage
-// without the warrior's threat multiplier, Bloodrage's rage over time makes it times the multiplier,
-// and rage gained before the pull makes none.
+// In Defensive Stance, the rage of Shield Specialization, Master of Defense and Bloodrage's instant
+// rage make ThreatPerRageGained threat per rage without the warrior's threat multiplier, Bloodrage's
+// rage over time makes it times the multiplier, and rage gained before the pull makes none.
 func TestRageThreatFollowsItsSource(t *testing.T) {
-	// No rotation: AddRage wakes the rotation, and the default one spends the rage at once.
+	// No rotation: AddRage wakes the rotation, and the default one uses the rage at once.
 	player := &proto.Player{
 		Name:          "Rage Threat",
 		Race:          proto.Race_RaceOrc,
@@ -1351,7 +1413,7 @@ func TestRageThreatFollowsItsSource(t *testing.T) {
 	}
 }
 
-// Reckless Swings and Bloodrage each cost their row's share of base health, booked under their own
+// Reckless Swings and Bloodrage each cost their share of base health, booked under their own
 // action and not as damage taken.
 func TestHealthCostsSpendAShareOfBaseHealthUnderTheirOwnAction(t *testing.T) {
 	sim, war := orcWarriorSim(t, "p1_fury", recklessSwingsTalents)
@@ -1381,15 +1443,22 @@ func TestHealthCostsSpendAShareOfBaseHealthUnderTheirOwnAction(t *testing.T) {
 	}
 }
 
-// An Arms warrior with a two-handed sword, Nightblade, against the given number of targets, with
-// its auto attacks stopped so every swing the test counts comes from the hits it deals. The main
-// hand carries the given enchant, 0 for none. The returned
-// func counts the Sword Specialization swings so far.
+// swordSpecSimWith with a two-handed sword, Nightblade.
 func swordSpecSim(t *testing.T, targets int, raidBuffs *proto.RaidBuffs, mainHandEnchant int32) (*core.Simulation, *dps.DpsWarrior, func() int32) {
+	t.Helper()
+	return swordSpecSimWith(t, targets, raidBuffs, mainHandEnchant, 1982, 0)
+}
+
+// An Arms warrior with its auto attacks stopped, so every swing the test counts comes from the hits it
+// deals. An off-hand item of 0 keeps the gear set's.
+func swordSpecSimWith(t *testing.T, targets int, raidBuffs *proto.RaidBuffs, mainHandEnchant, mainHand, offHand int32) (*core.Simulation, *dps.DpsWarrior, func() int32) {
 	t.Helper()
 
 	gear := googleProto.Clone(core.GetGearSet("../../ui/specs/warrior/dps/gear_sets", "p1_arms").GearSet).(*proto.EquipmentSpec)
-	gear.Items[mainHandSlot] = &proto.ItemSpec{Id: 1982, Enchant: mainHandEnchant}
+	gear.Items[mainHandSlot] = &proto.ItemSpec{Id: mainHand, Enchant: mainHandEnchant}
+	if offHand != 0 {
+		gear.Items[mainHandSlot+1] = &proto.ItemSpec{Id: offHand}
+	}
 	encounter := core.MakeSingleTargetEncounter(0)
 	for len(encounter.Targets) < targets {
 		encounter.Targets = append(encounter.Targets, core.NewDefaultTarget())
@@ -1431,18 +1500,22 @@ func swordSpecSim(t *testing.T, targets int, raidBuffs *proto.RaidBuffs, mainHan
 	return sim, war, swings
 }
 
-// Whirlwind and Cleave roll Sword Specialization once a cast, however many targets they land on, so
-// no cast brings more than one extra swing.
-func TestSwordSpecializationRollsOnceAWhirlwindOrCleave(t *testing.T) {
+// Whirlwind rolls Sword Specialization on every landed strike and Cleave once a cast, and neither
+// cast brings more than one extra swing.
+func TestSwordSpecializationBringsOneSwingAWhirlwindOrCleave(t *testing.T) {
 	for _, c := range []struct {
-		name  string
-		spell core.ActionID
+		name              string
+		spell             core.ActionID
+		mainHand, offHand int32
+		targets           int
+		perStrike         bool
 	}{
-		{"Whirlwind", core.ActionID{SpellID: 1680}.WithHand(proto.ItemSlot_ItemSlotMainHand)},
-		{"Cleave", core.ActionID{SpellID: 20569}},
+		{"Whirlwind", core.ActionID{SpellID: 1680}.WithHand(proto.ItemSlot_ItemSlotMainHand), 1982, 0, 4, true},
+		{"Whirlwind, a sword in each hand", core.ActionID{SpellID: 1680}.WithHand(proto.ItemSlot_ItemSlotMainHand), 15806, 6829, 4, true},
+		{"Cleave", core.ActionID{SpellID: 20569}, 1982, 0, 3, false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			sim, war, swings := swordSpecSim(t, 3, &proto.RaidBuffs{}, 0)
+			sim, war, swings := swordSpecSimWith(t, c.targets, &proto.RaidBuffs{}, 0, c.mainHand, c.offHand)
 			spell := war.GetSpell(c.spell)
 			if spell == nil {
 				t.Fatalf("the warrior has no %s", c.name)
@@ -1462,12 +1535,19 @@ func TestSwordSpecializationRollsOnceAWhirlwindOrCleave(t *testing.T) {
 			if total == 0 {
 				t.Fatalf("1000 casts of %s brought no extra swing, so the check above proves nothing", c.name)
 			}
+			if c.perStrike {
+				const weaponmaster = 1290261
+				onceACast := 1000 * spelldata.Talent(weaponmaster, 5).EffectAt(3).FractionAt(war.Talents.Weaponmaster)
+				if float64(total) < 1.5*onceACast {
+					t.Errorf("1000 casts of %s on %d targets brought %d extra swings, want well above the %.0f one roll a cast brings", c.name, c.targets, total, onceACast)
+				}
+			}
 		})
 	}
 }
 
-// Sweeping Strikes' hits bring no Sword Specialization swing. The warrior's own main-hand swing and
-// Windfury Totem's strike do bring them.
+// Sweeping Strikes' hits bring no Sword Specialization swing. The warrior's own main-hand swings and
+// Windfury Totem hits do bring them.
 func TestSwordSpecializationSkipsSweepingStrikesHits(t *testing.T) {
 	sim, war, swings := swordSpecSim(t, 1, &proto.RaidBuffs{WindfuryTotem: true}, 0)
 
@@ -1496,10 +1576,10 @@ func TestSwordSpecializationSkipsSweepingStrikesHits(t *testing.T) {
 
 	strike := war.GetSpell(core.ActionID{SpellID: windfuryTotemStrike})
 	if strike == nil {
-		t.Fatal("the warrior has no Windfury Totem strike")
+		t.Fatal("the warrior has no Windfury Totem hit")
 	}
 	if got := hits(strike); got == 0 {
-		t.Error("2000 landed Windfury Totem strikes brought no Sword Specialization swing, want some")
+		t.Error("2000 landed Windfury Totem hits brought no Sword Specialization swing, want some")
 	}
 	if got := hits(war.AutoAttacks.MHAuto()); got == 0 {
 		t.Error("2000 landed main-hand swings brought no Sword Specialization swing, so the checks above prove nothing")
@@ -1532,7 +1612,7 @@ func TestSwordSpecializationSwingIsLostWhenItsTargetDies(t *testing.T) {
 	}
 }
 
-// Victory Rush heals on its own row, and its heal makes ThreatPerHealingDone threat for each point of
+// Victory Rush heals on its own spell, and its heal makes ThreatPerHealingDone threat for each point of
 // health it restores, overheal left out, times the warrior's threat multiplier.
 func TestVictoryRushHealMakesThreat(t *testing.T) {
 	sim, war, target := shieldTestSim(t)
@@ -1577,7 +1657,7 @@ func TestVictoryRushHealMakesThreat(t *testing.T) {
 	}
 }
 
-// The block that spends Shield Block's last charge leaves the aura up to the end of its spell batch:
+// The block that uses Shield Block's last charge leaves the aura up to the end of its spell batch:
 // another attack in that batch meets the raised block chance, one in a later batch does not.
 func TestShieldBlockLastChargeCoversItsBatch(t *testing.T) {
 	const shieldBlockID = 2565
@@ -1651,9 +1731,8 @@ func TestShieldBlockLastChargeCoversItsBatch(t *testing.T) {
 	}
 }
 
-// Shield Slam adds twice the block value to its roll. Two sims on one seed roll the same damage, and
-// with the outcome forced to a plain hit the casts differ only by the block value they add, taken
-// through the same multipliers.
+// Shield Slam adds twice the block value to its roll. Two sims on one seed roll the same damage, so
+// the casts differ only by the block value they add.
 func TestShieldSlamAddsTwiceTheBlockValue(t *testing.T) {
 	slam := func(extraBlockValue float64) (*core.Simulation, *core.Unit, *core.Spell, float64) {
 		sim, war, target := shieldTestSim(t)
@@ -1683,8 +1762,8 @@ func TestShieldSlamAddsTwiceTheBlockValue(t *testing.T) {
 	}
 }
 
-// An Execute that misses, is dodged or is parried spends none of the rage above its cost and refunds
-// nothing; a landed one spends all of it. The casts skip the cost, so only the extra rage moves.
+// An Execute that misses, is dodged or is parried uses none of the rage above its cost and refunds
+// nothing; a landed one uses all of it. The casts skip the cost, so only the extra rage moves.
 func TestExecuteSpendsItsExtraRageOnlyWhenItLands(t *testing.T) {
 	const executeID = 20662 // The top rank.
 	for _, c := range []struct {
@@ -1730,7 +1809,7 @@ func TestExecuteSpendsItsExtraRageOnlyWhenItLands(t *testing.T) {
 }
 
 // Execute's cast makes an attack of its own before the damage, and that attack rolls Windfury Totem
-// when it lands, so a cast whose damage is dodged can still bring a strike.
+// when it lands, so a cast whose damage is dodged can still bring a Windfury Totem hit.
 func TestExecuteCastAttackRollsWindfuryTotem(t *testing.T) {
 	const executeID = 20662 // The top rank.
 	sim, war, target := shieldTestSim(t)
@@ -1760,12 +1839,12 @@ func TestExecuteCastAttackRollsWindfuryTotem(t *testing.T) {
 		t.Fatal("no Execute damage was dodged, so the check below proves nothing")
 	}
 	if dodgedStrikes == 0 {
-		t.Errorf("%d casts whose damage was dodged brought no Windfury Totem strike, want some from the cast's own attack", dodged)
+		t.Errorf("%d casts whose damage was dodged brought no Windfury Totem hit, want some from the cast's own attack", dodged)
 	}
 }
 
 // Sweeping Strikes gives a landed Whirlwind one strike for one charge, against two targets or more.
-// Thunder Clap spends no charge and brings no strike, and Whirlwind against a single target spends none.
+// Thunder Clap uses no charge and brings no strike, and Whirlwind against a single target uses none.
 func TestSweepingStrikesSpendsOneChargeAWhirlwindAndNoneAThunderClap(t *testing.T) {
 	const thunderClapID = 11581 // The top rank.
 	whirlwindID := core.ActionID{SpellID: 1680}.WithHand(proto.ItemSlot_ItemSlotMainHand)
@@ -1833,8 +1912,8 @@ func TestSweepingStrikesSpendsOneChargeAWhirlwindAndNoneAThunderClap(t *testing.
 	}
 }
 
-// Every landed strike of Whirlwind and Cleave, each hand and each target, spends a Gore Drinker
-// charge and heals once, until the charges run out.
+// Every landed strike of Whirlwind and Cleave uses a Gore Drinker charge and heals once, until the
+// charges run out.
 func TestGoreDrinkerSpendsOneChargePerLandedStrike(t *testing.T) {
 	const goreDrinkerHeal = 1323968
 	whirlwind := core.ActionID{SpellID: 1680}.WithHand(proto.ItemSlot_ItemSlotMainHand)
@@ -1901,5 +1980,87 @@ func TestGoreDrinkerSpendsOneChargePerLandedStrike(t *testing.T) {
 				t.Errorf("%d heals, want %d", heals, c.wantHeals)
 			}
 		})
+	}
+}
+
+// A Fury warrior with no rotation and no auto attacks against a target of each mob type in order,
+// with the given attack power against Humanoids.
+func versusCleaveSim(t *testing.T, mobTypes []proto.MobType, humanoidAttackPower float64) (*core.Simulation, *dps.DpsWarrior) {
+	t.Helper()
+	encounter := core.MakeSingleTargetEncounter(0)
+	encounter.Targets = nil
+	for _, mobType := range mobTypes {
+		target := core.FreshDefaultTargetConfig()
+		target.MobType = mobType
+		encounter.Targets = append(encounter.Targets, target)
+	}
+	player := &proto.Player{
+		Name:          "Versus",
+		Race:          proto.Race_RaceOrc,
+		Class:         proto.Class_ClassWarrior,
+		Equipment:     core.GetGearSet("../../ui/specs/warrior/dps/gear_sets", "p1_fury").GearSet,
+		TalentsString: furyTalents,
+		Spec:          dpsOptions,
+		Rotation:      &proto.APLRotation{},
+	}
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		Encounter:  encounter,
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	war := sim.Raid.Parties[0].Players[0].(*dps.DpsWarrior)
+	war.AutoAttacks.CancelAutoSwing(sim)
+	war.AddMobTypeBonusStats(core.ActionID{ItemID: 1}, stats.Stats{stats.AttackPower: humanoidAttackPower}, proto.MobType_MobTypeHumanoid)
+	return sim, war
+}
+
+// Whirlwind, Thunder Clap and Cleave read attack power once, on their first target, and each target's
+// hit takes its own attack power against its mob type. With the same seed, a Humanoid second takes the
+// same damage after a Beast as after another Humanoid, which pins the damage each point adds.
+func TestCleavesTakeEachTargetsOwnVersusAttackPower(t *testing.T) {
+	humanoid, beast := proto.MobType_MobTypeHumanoid, proto.MobType_MobTypeBeast
+	for _, c := range []struct {
+		name  string
+		spell core.ActionID
+	}{
+		{"Whirlwind", core.ActionID{SpellID: 1680}.WithHand(proto.ItemSlot_ItemSlotMainHand)},
+		{"Whirlwind's off-hand strike", core.ActionID{SpellID: 1680}.WithHand(proto.ItemSlot_ItemSlotOffHand)},
+		{"Thunder Clap", core.ActionID{SpellID: 11581}},
+		{"Cleave", core.ActionID{SpellID: 20569}},
+	} {
+		damage := func(mobTypes []proto.MobType, humanoidAttackPower float64) []float64 {
+			sim, war := versusCleaveSim(t, mobTypes, humanoidAttackPower)
+			spell := war.GetSpell(c.spell)
+			if spell == nil {
+				t.Fatalf("the warrior has no %s", c.name)
+			}
+			for range 50 {
+				spell.SkipCastAndApplyEffects(sim, sim.Encounter.ActiveTargetUnits[0])
+			}
+			var dealt []float64
+			for _, target := range sim.Encounter.ActiveTargetUnits {
+				dealt = append(dealt, spell.SpellMetrics[target.UnitIndex].TotalDamage)
+			}
+			return dealt
+		}
+		readOnBeast, readOnHumanoid := damage([]proto.MobType{beast, humanoid}, 300)[1], damage([]proto.MobType{humanoid, humanoid}, 300)[1]
+		if math.Abs(readOnBeast-readOnHumanoid) > 1e-9*readOnHumanoid {
+			t.Errorf("%s dealt the second Humanoid %.6f after a Beast, want the %.6f it takes after a Humanoid", c.name, readOnBeast, readOnHumanoid)
+		}
+		for _, mobTypes := range [][]proto.MobType{{humanoid, beast}, {beast, humanoid}} {
+			without, with := damage(mobTypes, 0), damage(mobTypes, 300)
+			for i, mobType := range mobTypes {
+				if without[i] == 0 {
+					t.Fatalf("%s on %v dealt no damage to its %v target, so the check proves nothing", c.name, mobTypes, mobType)
+				}
+				if mobType == beast && math.Abs(with[i]-without[i]) > 1e-6*without[i] {
+					t.Errorf("%s on %v dealt the Beast %.4f with attack power against Humanoids, want its %.4f without", c.name, mobTypes, with[i], without[i])
+				}
+				if mobType == humanoid && with[i] <= without[i] {
+					t.Errorf("%s on %v dealt the Humanoid %.4f with attack power against Humanoids, want above its %.4f without", c.name, mobTypes, with[i], without[i])
+				}
+			}
+		}
 	}
 }

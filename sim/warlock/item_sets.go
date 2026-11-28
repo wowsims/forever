@@ -5,10 +5,9 @@ import (
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
-	"github.com/wowsims/forever/sim/core/stats"
 )
 
-// The rows ItemSetSpell names for each set's thresholds. None of them is a warlock class spell, so the
+// The spells ItemSetSpell names for each set's thresholds. None of them is a warlock class spell, so the
 // generated table carries no reference to them.
 var (
 	pvpSpellDamage    = spelldata.MustFind(14047)   // spell damage
@@ -22,6 +21,7 @@ var (
 	unspokenPets      = spelldata.MustFind(26118)   // 3pc: the demons' damage
 	demonheartHit     = spelldata.MustFind(1300966) // 2pc: hit
 	demonheartDemons  = spelldata.MustFind(1301094) // 4pc: spell damage against Demons
+	demonheartLifeTap = spelldata.MustFind(1301715) // 5pc: Life Tap's mana
 )
 
 // The six slots of a cloth PvP set, and of Demonheart Raiment.
@@ -34,14 +34,14 @@ var sixPieceSlots = []proto.ItemSlot{
 	proto.ItemSlot_ItemSlotFeet,
 }
 
-// A bonus that is the row's parse and nothing else.
+// A bonus that is the spell's parse and nothing else.
 func parsedSetBonus(row *spelldata.Spell) core.ApplySetBonus {
 	return func(agent core.Agent, setBonusAura *core.Aura) {
 		spelldata.ParseEffects(agent.GetCharacter(), setBonusAura, row)
 	}
 }
 
-// The PvP sets share their three rows; the sets differ only in the piece counts they grant them at.
+// The PvP sets share their three spells; the sets differ only in the piece counts they grant them at.
 func pvpSetBonuses(spellDamageAt, immolateAt, staminaAt int32) map[int32]core.ApplySetBonus {
 	return map[int32]core.ApplySetBonus{
 		spellDamageAt: parsedSetBonus(pvpSpellDamage),
@@ -166,8 +166,7 @@ var ItemSetPlagueheartRaiment = core.NewItemSet(core.ItemSet{
 	Bonuses: map[int32]core.ApplySetBonus{
 		// 2pc (28831) heals the wearer off Shadow Bolt hits, which does not affect sims.
 		4: shared.ParsedSetBonus(plagueCorruption),
-		// Effect 2 lowers the threat of Corruption, Immolate, Curse of Agony and Siphon Life. Effect 1,
-		// 25% less threat from spell crits, has no place in the sim's threat.
+		// Effect 1, 25% less threat from spell crits, has no place in the sim's threat.
 		6: shared.ParsedSetBonus(plagueThreat),
 		// 8pc (28830) takes 12% off Life Tap's health cost, which does not affect sims.
 	},
@@ -183,23 +182,16 @@ var ItemSetDemonheartRaiment = core.NewItemSet(core.ItemSet{
 	Slots: sixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: parsedSetBonus(demonheartHit),
-		// The parse table reads A_MOD_DAMAGE_DONE_CREATURE as physical and spell damage; this bonus
-		// keeps the spell damage the sim holds against the mob types the effect's mask names.
-		4: func(agent core.Agent, setBonusAura *core.Aura) {
-			warlock := agent.(WarlockAgent).GetWarlock()
-			effect := demonheartDemons.EffectN(1)
-			bonus := stats.Stats{stats.SpellDamage: effect.BaseValue()}
-			mobTypes := spelldata.MobTypes(effect.Misc)
-
-			setBonusAura.
-				ApplyOnGain(func(_ *core.Aura, _ *core.Simulation) {
-					warlock.AddMobTypeBonusStats(bonus, mobTypes...)
-				}).
-				ApplyOnExpire(func(_ *core.Aura, _ *core.Simulation) {
-					warlock.AddMobTypeBonusStats(bonus.Invert(), mobTypes...)
-				})
+		4: func(_ core.Agent, setBonusAura *core.Aura) {
+			shared.AttachSpellDamageVersus(setBonusAura, demonheartDemons)
 		},
-		// TODO: 5pc (1301715) is a dummy holding Life Tap's 20% more mana at no more health, which Life
-		// Tap does not read yet.
+		// "Your Life Tap generates 20% more Mana at no additional Health cost." No test wears it, since only
+		// four of the six pieces ship.
+		// TODO: Ingame test needed -- whether the 20% adds to Improved Life Tap or multiplies with it, and
+		// whether the demon's Demonic Energies share grows with it.
+		5: func(agent core.Agent, setBonusAura *core.Aura) {
+			warlock := agent.(WarlockAgent).GetWarlock()
+			setBonusAura.AttachAdditivePseudoStatBuff(&warlock.lifeTapManaBonus, demonheartLifeTap.EffectN(1).Percent())
+		},
 	},
 })

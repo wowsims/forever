@@ -1,7 +1,6 @@
 // Package overrides holds the numbers the spelldata store carries that the game files do
 // not state. Each row names the spell, the field, the value and where the value comes from, and the
-// generator refuses to run when the game files start stating one themselves - a value kept by hand
-// after the data grew a column for it is a wrong number nobody would notice.
+// generator refuses to run when the game files start stating one themselves.
 //
 // A leaf package on purpose: tools/database imports it, it imports nothing back, and the folder it
 // shares with the SQL overrides is read for *.sql alone.
@@ -62,7 +61,7 @@ const (
 	// override on the same spell.
 	ThreatPerSpellLevel
 
-	// The internal cooldown between two procs in milliseconds, onto Spell.ICDMs. Fails when the game
+	// The ICD between two procs in milliseconds, onto Spell.ICDMs. Fails when the game
 	// files state a SpellAuraOptions.ProcCategoryRecovery.
 	ICDMs
 
@@ -165,9 +164,41 @@ var AreaBonuses = []AreaBonus{
 		Reason:             "Toy Soldier: 'This effect is doubled in Strongholds and Cities'; no companion row",
 		Source:             "tooltip",
 	},
+	{
+		SpellID:            1321558,
+		Groups:             []int32{9163, 9202},
+		Multiplier:         2,
+		DurationMultiplier: 1,
+		Reason:             "Siphon the Grave (Rotmender's Raiment 4pc): 'Restores twice as much Mana in Haunted and Wasteland areas'; no companion row",
+		Source:             "tooltip",
+	},
+	{
+		SpellID:            15604,
+		Groups:             []int32{9165},
+		Multiplier:         2,
+		DurationMultiplier: 1,
+		Reason:             "Second Wind: 'This effect is doubled in Mountainous areas'; no companion row",
+		Source:             "tooltip",
+	},
+	{
+		SpellID:            24865,
+		Groups:             []int32{9163, 9202},
+		Multiplier:         2,
+		DurationMultiplier: 1,
+		Reason:             "Sanctified Orb: 'This effect is doubled in Wasteland and Haunted areas'; no companion row",
+		Source:             "tooltip",
+	},
+	{
+		SpellID:            1287842,
+		Groups:             []int32{9326},
+		Multiplier:         2,
+		DurationMultiplier: 1,
+		Reason:             "Bastion of Tyranny (Mark of Tyranny): 'This effect is doubled in Strongholds and Cities'; no companion row",
+		Source:             "tooltip",
+	},
 }
 
-// A factor a row deals, restores or procs against some targets, which only its tooltip names ("Deals
+// A factor a spell deals, restores, procs or adds against some targets, which only its tooltip names ("Deals
 // $s2 times as much damage to Plants", "Attacks against Dwarves are $s2 times as likely to activate
 // this effect"). A target of any of the mob types or families counts.
 type VersusBonus struct {
@@ -183,6 +214,13 @@ type VersusBonus struct {
 // No CreatureFamily holds Golems or Titan-forged, which the tooltips of 12731, 1302279 and 1294794
 // name, so those rows count Earth Elementals alone.
 var VersusBonuses = []VersusBonus{
+	{
+		SpellID:     1293674,
+		EffectIndex: 0,
+		MobTypes:    []proto.MobType{proto.MobType_MobTypeUndead},
+		Reason:      "Enraging Light (Chain of the Scarlet Crusade 4pc): 'Deals $s1 times as much damage to Undead'",
+		Source:      "tooltip",
+	},
 	{
 		SpellID:     12731,
 		EffectIndex: 1,
@@ -230,6 +268,49 @@ var VersusBonuses = []VersusBonus{
 		EffectIndex: 1,
 		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyPlant},
 		Reason:      "Prototype Pathcarver: 'Deals $s2 times as much damage to Plants'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1300782,
+		EffectIndex: 1,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyPlant},
+		Reason:      "Kindling Stave: 'Deals $s2 times as much damage to Plants'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1302344,
+		EffectIndex: 1,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyPlant},
+		Reason:      "Hedgecutter: 'Deals $s2 times as much damage to Plants'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1302166,
+		EffectIndex: 1,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyAquatic},
+		Reason:      "Waveslicer: 'Deals $s2 times as much damage to Aquatic enemies'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1293518,
+		EffectIndex: 1,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyPlant},
+		Reason:      "Grass Killer (Brush Cutter, Deadhead Blade): 'Deals $s2 times as much damage to Plants'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1299869,
+		EffectIndex: 1,
+		MobTypes:    []proto.MobType{proto.MobType_MobTypeUndead},
+		Reason:      "Corpse Eater (Eater of the Dead): 'Deals $s2 times as much damage to Undead'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:     1293787,
+		EffectIndex: 1,
+		MobTypes:    []proto.MobType{proto.MobType_MobTypeUndead},
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilySwine},
+		Reason:      "Holy Cleaver (X'caliboar): 'Deals $s2 times as much damage to Undead and Swine'",
 		Source:      "tooltip",
 	},
 	{
@@ -360,13 +441,26 @@ var VersusBonuses = []VersusBonus{
 		Reason:      "Argent Defender: 'Undead that strike you are $s2 times as likely to activate this effect'",
 		Source:      "tooltip",
 	},
+	{
+		SpellID:     1300240,
+		EffectIndex: 1,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyTroll},
+		Reason:      "Cloud of Chained Essence (Chained Essence of Eranikus): 'Deals $1300240s2 times as much damage to Trolls'",
+		Source:      "tooltip",
+	},
+	{
+		SpellID:    1318944,
+		Multiplier: 2,
+		Families:   []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyOrc, proto.CreatureFamily_CreatureFamilyOgre},
+		Reason:     "Blackhand's Breadth: 'This effect is doubled against Orcs and Ogres' on its crit chance; neither 1318944 nor 1318945 states the 2",
+		Source:     "tooltip",
+	},
 }
 
 // The procs whose rate the game files keep outside the spell data and that belong to the spell
 // rather than to one weapon: a chance-on-hit weapon's rate is its own and lives in WeaponProcs. The
 // ProcChance column reads the 100 or 101 sentinel, which the store would otherwise take for "fires
-// on every hit", or the spell has no proc row at all. Each row's Source says where its number came
-// from.
+// on every hit", or the spell has no proc row at all.
 var Spells = []Override{
 	{
 		SpellID: 23686,
@@ -448,14 +542,12 @@ var Spells = []Override{
 	{
 		SpellID: 1240047,
 		Field:   SPCoefDirect,
-		Value:   1.0 / 7, // TODO: Measure Ice Lance's spell power coefficient in game.
-		Reason:  "Ice Lance: the damage effect states no coefficient, but the spell scales with spell power in game; TBC's 1/7 until measured",
-		Source:  "tbc-carryover",
+		Value:   0.115,
+		Reason:  "Ice Lance: the damage effect states no coefficient, but the spell scales with spell power in game (EV-0171)",
+		Source:  "EV-0171",
 	},
 
-	// Seal of Light procs 15 a minute and Judgement of Light rolls a flat 50% (EV-0017, EV-0018). Neither
-	// fires on a dodge, a parry or a miss. The ranks no log has measured carry the nearest measured rank's
-	// numbers until one at their level says otherwise.
+	// PPM measurement in EV-0017, EV-0018, EV-0212.
 	{
 		SpellID: 20165,
 		Field:   PPM,
@@ -473,19 +565,18 @@ var Spells = []Override{
 	{
 		SpellID: 20348,
 		Field:   PPM,
-		Value:   15, // TODO: Measure Seal of Light Rank 3 in game.
-		Reason:  "Seal of Light Rank 3: Ranks 1 and 2's measured rate",
-		Source:  "EV-0017, EV-0018",
+		Value:   15,
+		Reason:  "Seal of Light Rank 3: the measured rate, not a per-swing share of 15 per minute",
+		Source:  "EV-0212",
 	},
 	{
 		SpellID: 20349,
 		Field:   PPM,
-		Value:   15, // TODO: Measure Seal of Light Rank 4 in game.
-		Reason:  "Seal of Light Rank 4: Ranks 1 and 2's measured rate",
-		Source:  "EV-0017, EV-0018",
+		Value:   15,
+		Reason:  "Seal of Light Rank 4: the measured rate, not a per-swing share of 15 per minute",
+		Source:  "EV-0212",
 	},
-	// Seal of Wisdom Rank 1 measured the same rate as Seal of Light (EV-0018), and its other ranks carry it
-	// until a log at their level says otherwise.
+	// PPM measurement in EV-0018, EV-0212.
 	{
 		SpellID: 20166,
 		Field:   PPM,
@@ -496,17 +587,18 @@ var Spells = []Override{
 	{
 		SpellID: 20356,
 		Field:   PPM,
-		Value:   15, // TODO: Measure Seal of Wisdom Rank 2 in game.
-		Reason:  "Seal of Wisdom Rank 2: Rank 1's measured rate",
-		Source:  "EV-0018",
+		Value:   15,
+		Reason:  "Seal of Wisdom Rank 2: the measured rate, not a per-swing share of 15 per minute",
+		Source:  "EV-0212",
 	},
 	{
 		SpellID: 20357,
 		Field:   PPM,
-		Value:   15, // TODO: Measure Seal of Wisdom Rank 3 in game.
-		Reason:  "Seal of Wisdom Rank 3: Rank 1's measured rate",
-		Source:  "EV-0018",
+		Value:   15,
+		Reason:  "Seal of Wisdom Rank 3: the measured rate, not a per-swing share of 15 per minute",
+		Source:  "EV-0212",
 	},
+	// Proc chance measurement in EV-0017, EV-0018, EV-0212.
 	{
 		SpellID: 20185,
 		Field:   ProcChancePct,
@@ -524,16 +616,16 @@ var Spells = []Override{
 	{
 		SpellID: 20345,
 		Field:   ProcChancePct,
-		Value:   50, // TODO: Measure Judgement of Light Rank 3 in game.
-		Reason:  "Judgement of Light Rank 3: Ranks 1 and 2's measured chance",
-		Source:  "EV-0017, EV-0018",
+		Value:   50,
+		Reason:  "Judgement of Light Rank 3: the measured chance on landed melee swings",
+		Source:  "EV-0212",
 	},
 	{
 		SpellID: 20346,
 		Field:   ProcChancePct,
-		Value:   50, // TODO: Measure Judgement of Light Rank 4 in game.
-		Reason:  "Judgement of Light Rank 4: Ranks 1 and 2's measured chance",
-		Source:  "EV-0017, EV-0018",
+		Value:   50,
+		Reason:  "Judgement of Light Rank 4: the measured chance on landed melee swings",
+		Source:  "EV-0212",
 	},
 	{
 		SpellID: 20186,
@@ -545,17 +637,18 @@ var Spells = []Override{
 	{
 		SpellID: 20354,
 		Field:   ProcChancePct,
-		Value:   50, // TODO: Measure Judgement of Wisdom Rank 2 in game.
-		Reason:  "Judgement of Wisdom Rank 2: Rank 1's measured chance",
-		Source:  "EV-0018",
+		Value:   50,
+		Reason:  "Judgement of Wisdom Rank 2: the measured chance on landed melee swings",
+		Source:  "EV-0212",
 	},
 	{
 		SpellID: 20355,
 		Field:   ProcChancePct,
-		Value:   50, // TODO: Measure Judgement of Wisdom Rank 3 in game.
-		Reason:  "Judgement of Wisdom Rank 3: Rank 1's measured chance",
-		Source:  "EV-0018",
+		Value:   50,
+		Reason:  "Judgement of Wisdom Rank 3: the measured chance on landed melee swings",
+		Source:  "EV-0212",
 	},
+	// Proc chance measurement in EV-0115.
 	{
 		SpellID: 1318931,
 		Field:   ProcChancePct,
@@ -570,8 +663,8 @@ var Spells = []Override{
 		Reason:  "Zealot Plate: 5% on each landed melee swing taken outside the 15 s cooldown; column reads 100, tooltip says 'When struck in combat, has a chance'",
 		Source:  "EV-0115",
 	},
-	// Fitted from logs on landed melee hits taken that deal damage; the owner rules 0.5 from the pooled
-	// fit (EV-0126). The "observed" Source keeps the gear tab's notice up until more wearers validate it.
+	// The owner rules 0.5 from the pooled fit (EV-0126). The "observed" Source keeps the gear tab's notice
+	// up until more wearers validate it.
 	{
 		SpellID: 17350,
 		Field:   PPM,
@@ -580,15 +673,14 @@ var Spells = []Override{
 		Source:  "observed",
 	},
 
-	// Attack Power shares measured against the sheet's Attack Power. Rend Ranks 2, 4 and 5 and Thunder Clap
-	// Ranks 1 and 4 were measured; the other ranks carry the same share until a log at their level says
-	// otherwise (EV-0019, EV-0048).
+	// Attack Power shares in EV-0019, EV-0048, EV-0203. Rend Rank 7 carries the same share until a log
+	// at its level says otherwise.
 	{
 		SpellID: 772,
 		Field:   APCoefPeriodic,
 		Value:   0.02,
-		Reason:  "Rend Rank 1: Rank 2's measured share per tick",
-		Source:  "EV-0019",
+		Reason:  "Rend Rank 1: ticks take 0.02 x Attack Power",
+		Source:  "EV-0203",
 	},
 	{
 		SpellID: 6546,
@@ -601,8 +693,8 @@ var Spells = []Override{
 		SpellID: 6547,
 		Field:   APCoefPeriodic,
 		Value:   0.02,
-		Reason:  "Rend Rank 3: Rank 2's measured share per tick",
-		Source:  "EV-0019",
+		Reason:  "Rend Rank 3: ticks take 0.02 x Attack Power",
+		Source:  "EV-0203",
 	},
 	{
 		SpellID: 6548,
@@ -622,8 +714,8 @@ var Spells = []Override{
 		SpellID: 11573,
 		Field:   APCoefPeriodic,
 		Value:   0.02,
-		Reason:  "Rend Rank 6: Rank 2's measured share per tick",
-		Source:  "EV-0019",
+		Reason:  "Rend Rank 6: ticks take 0.02 x Attack Power, read on every tick",
+		Source:  "EV-0203",
 	},
 	{
 		SpellID: 11574,
@@ -643,15 +735,15 @@ var Spells = []Override{
 		SpellID: 8198,
 		Field:   APCoefDirect,
 		Value:   0.07,
-		Reason:  "Thunder Clap Rank 2: Rank 1's measured share",
-		Source:  "EV-0019",
+		Reason:  "Thunder Clap Rank 2: hits deal 0.07 x Attack Power, measured",
+		Source:  "EV-0203",
 	},
 	{
 		SpellID: 8204,
 		Field:   APCoefDirect,
 		Value:   0.07,
-		Reason:  "Thunder Clap Rank 3: Rank 1's measured share",
-		Source:  "EV-0019",
+		Reason:  "Thunder Clap Rank 3: hits deal 0.07 x Attack Power, measured",
+		Source:  "EV-0203",
 	},
 	{
 		SpellID: 8205,
@@ -664,15 +756,15 @@ var Spells = []Override{
 		SpellID: 11580,
 		Field:   APCoefDirect,
 		Value:   0.07,
-		Reason:  "Thunder Clap Rank 5: Rank 1's measured share",
-		Source:  "EV-0019",
+		Reason:  "Thunder Clap Rank 5: hits deal 0.07 x Attack Power, measured",
+		Source:  "EV-0203",
 	},
 	{
 		SpellID: 11581,
 		Field:   APCoefDirect,
 		Value:   0.07,
-		Reason:  "Thunder Clap Rank 6: Rank 1's measured share",
-		Source:  "EV-0019",
+		Reason:  "Thunder Clap Rank 6: hits deal 0.07 x Attack Power, measured",
+		Source:  "EV-0203",
 	},
 	{
 		SpellID: 16864,
@@ -684,15 +776,15 @@ var Spells = []Override{
 	{
 		SpellID: 1318159,
 		Field:   PPM,
-		Value:   2.6,
-		Reason:  "Highborne Research Tablet: 2.6 procs per minute on landed damaging melee hits; the game files state none",
-		Source:  "EV-0021",
+		Value:   2.95,
+		Reason:  "Highborne Research Tablet: 2.95 procs per minute on landed damaging hits, a weapon hit on its weapon's speed and a spell hit on its cast time; the game files state none",
+		Source:  "EV-0131",
 	},
 	{
 		SpellID: 27656,
 		Field:   PPM,
-		Value:   2,
-		Reason:  "Heart of Wyrmthalak: 2.0 procs per minute on landed melee and ranged hits, on the attacking weapon's speed; the game files state none",
+		Value:   1.95,
+		Reason:  "Heart of Wyrmthalak: 1.95 procs per minute on landed melee and ranged hits, on the attacking weapon's speed; the game files state none",
 		Source:  "EV-0133",
 	},
 	{
@@ -707,6 +799,13 @@ var Spells = []Override{
 		Field:   PPM,
 		Value:   1.2,
 		Reason:  "Scented Runewood Brooch: 1.2 procs per minute on landed hits against Furbolg, a log fit not yet validated (EV-0136); the game files state none",
+		Source:  "observed",
+	},
+	{
+		SpellID: 1309550,
+		Field:   PPM,
+		Value:   1.35,
+		Reason:  "Claymore of Two Moons: 1.35 procs per minute on landed melee hits, read off paladins alone (EV-0163); the game files state none",
 		Source:  "observed",
 	},
 	{
@@ -741,8 +840,29 @@ var Spells = []Override{
 		SpellID: 450608,
 		Field:   PPM,
 		Value:   1,
-		Reason:  "Wildheart Raiment 5-piece, Feralheart Raiment reissue 4-piece: 1 proc per minute on spell casts priced on their cast time, a log fit not yet validated (EV-0144); the game files state none and the dummy effect's 5 is no chance",
+		Reason:  "Wildheart Raiment 5-piece, Feralheart Raiment reissue 4-piece: 1 proc per minute on landed white swings, on spell casts priced on their cast time and on landed melee swings taken priced on the attacker's swing interval, a log fit not yet validated (EV-0144); the game files state none and the dummy effect's 5 is no chance",
 		Source:  "observed",
+	},
+	{
+		SpellID: 1324318,
+		Field:   PPM,
+		Value:   1,
+		Reason:  "Violet Sorcerer's Vestments 4-piece: 1 proc per minute on each target a damaging spell lands on, priced on its cast time with instants at 1.5 s; the game files state none",
+		Source:  "EV-0169",
+	},
+	{
+		SpellID: 1324323,
+		Field:   PPM,
+		Value:   0.95,
+		Reason:  "Violet Sorcerer's Vestments 5-piece: 0.95 procs per minute on each target a damaging spell lands on, priced on its cast time with instants at 1.5 s; the game files state none",
+		Source:  "EV-0169",
+	},
+	{
+		SpellID: 1324684,
+		Field:   PPM,
+		Value:   1,
+		Reason:  "Defias Enforcer's Garb 5-piece: 1 proc per minute on landed melee hits of either hand, priced on the weapon that hit; the game files state none",
+		Source:  "EV-0170",
 	},
 	{
 		SpellID: 21978,
@@ -754,9 +874,16 @@ var Spells = []Override{
 	{
 		SpellID: 1300435,
 		Field:   PPM,
-		Value:   1.5,
-		Reason:  "Moonshadow Stave: 1.5 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Harmful spell casts have a chance'",
+		Value:   1.6,
+		Reason:  "Moonshadow Stave: 1.6 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Harmful spell casts have a chance'",
 		Source:  "EV-0115",
+	},
+	{
+		SpellID: 1300781,
+		Field:   PPM,
+		Value:   1.85,
+		Reason:  "Kindling Stave: 1.85 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Harmful spell casts have a chance'",
+		Source:  "EV-0219",
 	},
 	{
 		SpellID: 1079,
@@ -796,9 +923,9 @@ var Spells = []Override{
 	{
 		SpellID: 9896,
 		Field:   APCoefPeriodic,
-		Value:   0.0114, // TODO: Measure Rip Rank 6 in game.
-		Reason:  "Rip Rank 6: Rank 1's measured share per tick per combo point",
-		Source:  "EV-0031",
+		Value:   0.0114,
+		Reason:  "Rip Rank 6: measured attack power share per tick per combo point up to 4",
+		Source:  "EV-0210",
 	},
 	{
 		SpellID: 1822,
@@ -943,9 +1070,9 @@ var Spells = []Override{
 	{
 		SpellID: 22829,
 		Field:   APCoefDirect,
-		Value:   0.037, // TODO: Measure Ferocious Bite Rank 5 in game.
-		Reason:  "Ferocious Bite Rank 5: Ranks 1 to 3's measured share per combo point; the game files state none",
-		Source:  "EV-0032",
+		Value:   0.037,
+		Reason:  "Ferocious Bite Rank 5: attack power share per combo point, measured; the game files state none",
+		Source:  "EV-0036",
 	},
 	{
 		SpellID: 31018,
@@ -956,27 +1083,27 @@ var Spells = []Override{
 	},
 
 	// Revenge's Attack Power share, the $APR its tooltip states: 0.225 in Defensive Stance is the stance's
-	// own 10%, which stays out of these values. Logs on Ranks 1 and 2 taken before that tooltip fit 0.28 (EV-0049).
+	// own 10%, which stays out of these values. Attack Power shares in EV-0048, EV-0049, EV-0203.
 	{
 		SpellID: 6572,
 		Field:   APCoefDirect,
-		Value:   0.25, // TODO: Measure Revenge Rank 1 in game.
-		Reason:  "Revenge Rank 1: the tooltip's $APR outside Defensive Stance",
-		Source:  "tooltip",
+		Value:   0.25,
+		Reason:  "Revenge Rank 1: 0.25 of attack power outside Defensive Stance, measured",
+		Source:  "EV-0203",
 	},
 	{
 		SpellID: 6574,
 		Field:   APCoefDirect,
-		Value:   0.25, // TODO: Measure Revenge Rank 2 in game.
-		Reason:  "Revenge Rank 2: the tooltip's $APR outside Defensive Stance",
-		Source:  "tooltip",
+		Value:   0.25,
+		Reason:  "Revenge Rank 2: 0.25 of attack power outside Defensive Stance, measured",
+		Source:  "EV-0203",
 	},
 	{
 		SpellID: 7379,
 		Field:   APCoefDirect,
-		Value:   0.25, // TODO: Measure Revenge Rank 3 in game.
-		Reason:  "Revenge Rank 3: the tooltip's $APR outside Defensive Stance",
-		Source:  "tooltip",
+		Value:   0.25,
+		Reason:  "Revenge Rank 3: 0.25 of attack power outside Defensive Stance, measured",
+		Source:  "EV-0203",
 	},
 	{
 		SpellID: 11600,
@@ -988,9 +1115,9 @@ var Spells = []Override{
 	{
 		SpellID: 11601,
 		Field:   APCoefDirect,
-		Value:   0.25, // TODO: Measure Revenge Rank 5 in game.
-		Reason:  "Revenge Rank 5: the tooltip's $APR outside Defensive Stance",
-		Source:  "tooltip",
+		Value:   0.25,
+		Reason:  "Revenge Rank 5: 0.25 of attack power outside Defensive Stance, measured",
+		Source:  "EV-0203",
 	},
 	{
 		SpellID: 25288,
@@ -1000,8 +1127,8 @@ var Spells = []Override{
 		Source:  "tooltip",
 	},
 
-	// Sunder Armor's threat grows with the sheet's Attack Power (EV-0042). The other ranks carry its share
-	// until a capture at their level says otherwise.
+	// Sunder Armor's threat grows with Attack Power (EV-0042, EV-0048, EV-0211). Rank 2 carries
+	// Rank 1's share until a capture at its level says otherwise.
 	{
 		SpellID: 7386,
 		Field:   APCoefThreat,
@@ -1026,25 +1153,21 @@ var Spells = []Override{
 	{
 		SpellID: 11596,
 		Field:   APCoefThreat,
-		Value:   0.05, // TODO: Measure Sunder Armor Rank 4 in game.
-		Reason:  "Sunder Armor Rank 4: Rank 1's measured share",
-		Source:  "EV-0042",
+		Value:   0.05,
+		Reason:  "Sunder Armor Rank 4: measured share of the attack power on the cast line",
+		Source:  "EV-0211",
 	},
 	{
 		SpellID: 11597,
 		Field:   APCoefThreat,
-		Value:   0.05, // TODO: Measure Sunder Armor Rank 5 in game.
-		Reason:  "Sunder Armor Rank 5: Rank 1's measured share",
-		Source:  "EV-0042",
+		Value:   0.05,
+		Reason:  "Sunder Armor Rank 5: measured share of the attack power on the cast line",
+		Source:  "EV-0211",
 	},
 
-	// Heroic Strike and Cleave add flat threat beyond their damage, and none with Attack Power (EV-0042).
-	// The bonus is multiplied by the stance with the damage, and Cleave splits it between the targets it
-	// hits. Heroic Strike Ranks 1 to 4's measured bonuses fit no single share per spell level (EV-0043);
-	// Ranks 5 to 9 carry Rank 4's 2.5 a level. Cleave's measured Ranks 1 and 2 fit 1.5 a level (EV-0042,
-	// EV-0045), Rank 3 carries the 1.5 and Rank 5 Rank 4's measured 1.6 (EV-0050). Each rank's bonus is a
-	// whole number: a measured bonus rounds to the nearest one, and each share times its spell level is
-	// whole.
+	// Flat threat in EV-0042, EV-0043, EV-0045, EV-0048, EV-0050, EV-0174. Heroic Strike Ranks 7 and 9
+	// carry 2.5 a level. Each rank's bonus is a whole number: a measured bonus rounds to the nearest one, and
+	// each share times its spell level is whole.
 	{
 		SpellID: 78,
 		Field:   FlatThreat,
@@ -1082,10 +1205,10 @@ var Spells = []Override{
 	},
 	{
 		SpellID: 11565,
-		Field:   ThreatPerSpellLevel,
-		Value:   2.5, // TODO: Measure Heroic Strike Rank 6 in game.
-		Reason:  "Heroic Strike Rank 6: Rank 4's measured share per spell level",
-		Source:  "EV-0004",
+		Field:   FlatThreat,
+		Value:   100,
+		Reason:  "Heroic Strike Rank 6: threat is the damage + 100, times the stance",
+		Source:  "EV-0174",
 	},
 	{
 		SpellID: 11566,
@@ -1096,10 +1219,10 @@ var Spells = []Override{
 	},
 	{
 		SpellID: 11567,
-		Field:   ThreatPerSpellLevel,
-		Value:   2.5, // TODO: Measure Heroic Strike Rank 8 in game.
-		Reason:  "Heroic Strike Rank 8: Rank 4's measured share per spell level",
-		Source:  "EV-0004",
+		Field:   FlatThreat,
+		Value:   145,
+		Reason:  "Heroic Strike Rank 8: threat is the damage + 145, times the stance",
+		Source:  "EV-0050",
 	},
 	{
 		SpellID: 25286,
@@ -1124,10 +1247,10 @@ var Spells = []Override{
 	},
 	{
 		SpellID: 11608,
-		Field:   ThreatPerSpellLevel,
-		Value:   1.5, // TODO: Measure Cleave Rank 3 in game.
-		Reason:  "Cleave Rank 3: the 1.5 a spell level Ranks 1 and 2 share",
-		Source:  "EV-0042, EV-0045",
+		Field:   FlatThreat,
+		Value:   62,
+		Reason:  "Cleave Rank 3: adds 62 beyond its damage, split over the targets it lands on, times the stance",
+		Source:  "EV-0050",
 	},
 	{
 		SpellID: 11609,
@@ -1139,13 +1262,12 @@ var Spells = []Override{
 	{
 		SpellID: 20569,
 		Field:   FlatThreat,
-		Value:   96, // TODO: Measure Cleave Rank 5 in game.
-		Reason:  "Cleave Rank 5: Rank 4's measured 1.6 a spell level at spell level 60",
+		Value:   100,
+		Reason:  "Cleave Rank 5: adds 100 beyond its damage, split over the targets it lands on, times the stance",
 		Source:  "EV-0050",
 	},
 
-	// Slam adds flat threat beyond its damage, times the stance: Rank 1's 30 at spell level 20, carried
-	// as 1.5 a level to every rank and to the instant ranks Improved Slam swaps in (EV-0004).
+	// Flat threat in EV-0004.
 	{
 		SpellID: 1240193,
 		Field:   ThreatPerSpellLevel,
@@ -1217,9 +1339,8 @@ var Spells = []Override{
 		Source:  "EV-0004",
 	},
 
-	// Shield Slam adds flat threat beyond its damage, times the stance, once on a crit too (EV-0004,
-	// EV-0050). Rank 4 extends the line through Ranks 2 and 3 (4.33 a spell level from 48 to 54) to spell
-	// level 60, rounded to the nearest whole number.
+	// Shield Slam adds flat threat beyond its damage, once on a crit too (EV-0004, EV-0050). Every
+	// rank's flat is measured, rounded to the nearest whole number.
 	{
 		SpellID: 23922,
 		Field:   FlatThreat,
@@ -1244,9 +1365,16 @@ var Spells = []Override{
 	{
 		SpellID: 23925,
 		Field:   FlatThreat,
-		Value:   255, // TODO: Measure Shield Slam Rank 4 in game.
-		Reason:  "Shield Slam Rank 4: the line through the measured Ranks 2 and 3 at spell level 60",
+		Value:   254,
+		Reason:  "Shield Slam Rank 4: threat is the damage + 254, times the stance",
 		Source:  "EV-0050",
+	},
+	{
+		SpellID: 1324298,
+		Field:   ProcChancePct,
+		Value:   100,
+		Reason:  "Krol'dok Resolve, Krol'dok Battlegear 4pc: 'Chance on block' heals on every blocked melee or ranged hit off its cooldown",
+		Source:  "EV-0160",
 	},
 }
 

@@ -24,8 +24,7 @@ type Paladin struct {
 	// The seal the paladin is under, and the ranks it has cast so far this iteration.
 	currentSeal *sealConfig
 
-	// The judgement effects this paladin can put on enemies; its white swings and Windfury Totem's
-	// strike refresh them.
+	// The judgement effects this paladin can put on enemies.
 	JudgementAuras []core.AuraArray
 
 	// Unsealed Wrath: one Echo per seal that leaves one.
@@ -40,6 +39,11 @@ type Paladin struct {
 	lightsVigils []*lightsVigil
 	// Oath of Light: nil without the talent.
 	oathOfLight *oathOfLight
+
+	// Shieldsworn's strike, one spell for every Holy Shield rank, and the damage of the rank whose
+	// shield is up; nil without the talent.
+	shieldswornStrike       *core.Spell
+	shieldswornStrikeDamage float64
 
 	// What gear adds to numbers the spells read as they register. Item effects and set bonuses
 	// apply before Initialize, so the spells pick these up.

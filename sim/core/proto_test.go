@@ -32,11 +32,6 @@ func readExpectedProtoVersion(fileName string, allowMissingFile bool) (int32, er
 }
 
 func TestProtoVersioning(t *testing.T) {
-	// TODO: re-enable once the sim is launched. Until then the protos are not deployed
-	// anywhere, so there is nothing to keep compatible with and every restructuring
-	// would fail this gate for no one's benefit.
-	t.Skip("proto versioning is not enforced before the sim is launched")
-
 	// First run the "buf breaking" utility to determine whether any breaking proto changes have been made compared to the
 	// remote master, or to the commit named by PROTO_BASELINE_REF. The deploy workflow sets that to the master tip
 	// before the push it is testing: on master itself, master is the change under test and diffing against it finds
@@ -63,8 +58,6 @@ func TestProtoVersioning(t *testing.T) {
 		}
 	}
 
-	// Next, determine the value of the current_version_number custom option
-	// for the ProtoVersion message.
 	newVersionNumber := GetCurrentProtoVersion()
 
 	// Compare this to the currently deployed version number, which is written to a text file
@@ -82,8 +75,7 @@ func TestProtoVersioning(t *testing.T) {
 	}
 
 	// If the above checks passed, then read in the actual results file for this test, which
-	// stores the local (pre-deployment) value of the version number. If necessary, force the
-	// developer to run make update-tests to keep this file in sync with proto/common.proto .
+	// stores the local (pre-deployment) value of the version number.
 	// This results file will be automatically copied into .deployedprotoversion as part of
 	// the build-and-deploy workflow.
 	localVersionNumber, err := readExpectedProtoVersion("TestProtoVersioning.results", false)

@@ -51,15 +51,14 @@ func init() {
 }
 
 // A caster with three druid spells at the wearer's level: Wrath, which Revelation's druid buff 1323400
-// names (family 7 bit 0), Moonfire, which it does not name and reaches all the same (bit 1), and one it
-// does not reach (bit 4). Hurricane is a three-tick channel whose ticks cast a spell of their own, both
-// under Wrath's flags. Drain is a channel under Wrath's flags whose own hit lands before its dot starts
-// and whose ticks hit nothing. Bolt, under Wrath's flags, rolls at the cast and lands a second later.
+// names, Moonfire, which it does not name and reaches all the same, and one it does not reach. Hurricane's
+// ticks cast a spell of their own on every enemy. Drain is a channel whose ticks are its own periodic
+// damage. Swarm is the same dot cast with no channel.
 type testDruid struct {
 	core.Character
-	wrath, moonfire, outside, hurricane, drain, bolt *core.Spell
-	last                                             *core.SpellResult
-	tickCrits                                        []bool
+	wrath, moonfire, outside, hurricane, drain, swarm, bolt *core.Spell
+	last                                                    *core.SpellResult
+	tickCrits, drainCrits                                   []bool
 }
 
 func (d *testDruid) GetCharacter() *core.Character       { return &d.Character }
@@ -107,12 +106,15 @@ func (d *testDruid) Initialize() {
 		SpellSchool:      core.SpellSchoolNature,
 		DefenseType:      core.DefenseTypeMagic,
 		ProcMask:         core.ProcMaskSpellDamage,
+		Flags:            core.SpellFlagNoOnCastComplete | core.SpellFlagPassiveSpell,
 		ClassFlags:       wrathFlags,
 		DamageMultiplier: 1,
 		ThreatMultiplier: 1,
-		ApplyEffects: func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			result := spell.CalcAndDealDamage(sim, target, 100, spell.OutcomeMagicHitAndCrit)
-			d.tickCrits = append(d.tickCrits, result.DidCrit())
+		ApplyEffects: func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
+			for _, target := range sim.Encounter.ActiveTargetUnits {
+				result := spell.CalcAndDealDamage(sim, target, 100, spell.OutcomeMagicCrit)
+				d.tickCrits = append(d.tickCrits, result.DidCrit())
+			}
 		},
 	})
 	channel := func(id int32, label string, ownHit bool, onTick core.OnTick) *core.Spell {
@@ -140,12 +142,32 @@ func (d *testDruid) Initialize() {
 	d.hurricane = channel(17402, "Hurricane", false, func(sim *core.Simulation, target *core.Unit, _ *core.Dot) {
 		tick.Cast(sim, target)
 	})
-	d.drain = channel(17401, "Drain", true, nil)
+	drainTick := func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
+		result := dot.Spell.CalcAndDealPeriodicDamage(sim, target, 100, dot.Spell.OutcomeTickMagicCrit)
+		d.drainCrits = append(d.drainCrits, result.DidCrit())
+	}
+	d.drain = channel(17401, "Drain", true, drainTick)
+	d.swarm = d.RegisterSpell(core.SpellConfig{
+		ActionID:    core.ActionID{SpellID: 24976},
+		SpellSchool: core.SpellSchoolNature,
+		DefenseType: core.DefenseTypeMagic,
+		ProcMask:    core.ProcMaskSpellDamage,
+		ClassFlags:  wrathFlags,
+		Dot: core.DotConfig{
+			Aura:          core.Aura{Label: "Swarm"},
+			NumberOfTicks: 3,
+			TickLength:    time.Second,
+			OnTick:        drainTick,
+		},
+		ApplyEffects: func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+			spell.Dot(target).Apply(sim)
+		},
+	})
 }
 
-// A hunter with two ranged shots: Arcane Shot, which Revelation's hunter buff 1323410 names (family 9
-// bit 11), and Aimed Shot, which it does not (bit 17). Volley's wave is a ranged attack with a spell
-// proc mask, so only its defense type keeps it from rolling.
+// A hunter with two ranged shots: Arcane Shot, which Revelation's hunter buff 1323410 names, and Aimed
+// Shot, which it does not. Volley's wave is a ranged attack with a spell proc mask, so only its defense
+// type keeps it from rolling.
 type testHunter struct {
 	core.Character
 	arcaneShot, aimedShot, wave *core.Spell
@@ -189,15 +211,14 @@ func (h *testHunter) Initialize() {
 	})
 }
 
-// A mage with spells Revelation's mage buff 1248808 names: Fire Blast (family 3 bit 1), Frostbolt
-// (bit 5), which rolls at the cast and lands a second later, with its first rank beside it, Arcane
-// Explosion (bit 12), which hits every target, and Arcane Missiles (bit 11), a three-tick channel, with
-// a second channeled cast under its flags that starts no channel. Fireball (bit 0) is not named. None
-// rolls to miss, and each keeps the crits of its landings.
+// A mage with spells Revelation's mage buff 1248808 names: Fire Blast, Frostbolt with its first rank
+// beside it, Arcane Explosion, and Arcane Missiles, with a second channeled cast under its flags that
+// starts no channel. Fireball is not named. Echo copies Fire Blast under its spell id with a tag of its
+// own, as Lightning Overload copies its bolt.
 type testMage struct {
 	core.Character
-	fireBlast, frostbolt, firstRank, fireball, explosion, missiles, missile, stalled *core.Spell
-	crits                                                                            map[*core.Spell][]bool
+	fireBlast, frostbolt, firstRank, fireball, explosion, missiles, missile, stalled, echo *core.Spell
+	crits                                                                                  map[*core.Spell][]bool
 }
 
 func (m *testMage) GetCharacter() *core.Character       { return &m.Character }
@@ -226,6 +247,10 @@ func (m *testMage) Initialize() {
 		return m.RegisterSpell(config)
 	}
 	m.fireBlast = spell(core.ActionID{SpellID: 10199}, 1, core.SpellConfig{ApplyEffects: hit})
+	m.echo = spell(core.ActionID{SpellID: 10199, Tag: 6}, 1, core.SpellConfig{
+		Flags:        core.SpellFlagProc | core.SpellFlagPassiveSpell | core.SpellFlagNoOnCastComplete,
+		ApplyEffects: hit,
+	})
 	m.firstRank = spell(core.ActionID{SpellID: 116}, 5, core.SpellConfig{ApplyEffects: hit})
 	m.fireball = spell(core.ActionID{SpellID: 25306}, 0, core.SpellConfig{ApplyEffects: hit})
 	m.frostbolt = spell(core.ActionID{SpellID: 25304}, 5, core.SpellConfig{
@@ -265,14 +290,35 @@ func revelationWearer(t *testing.T, class proto.Class, spec any) (*core.Simulati
 	return revelationWearerFacing(t, class, spec, 1)
 }
 
+// Takes the character's spell crit to zero.
+func withoutSpellCrit(sim *core.Simulation, character *core.Character) {
+	character.AddStatsDynamic(sim, stats.Stats{stats.SpellCritPercent: -character.GetStat(stats.SpellCritPercent)})
+}
+
+// The proc chance the enchant's entry states for Revelation's buff 1248806, or 0 when it states none.
+func revelationProcChance() float64 {
+	chance := 0.0
+	for _, effect := range core.GetEnchantByEffectID(revelationEnchant).EnchantEffects {
+		if effect.BuffId == 1248806 {
+			chance = effect.GetProc().GetProcChance()
+		}
+	}
+	return chance
+}
+
 func revelationWearerFacing(t *testing.T, class proto.Class, spec any, enemies int) (*core.Simulation, *core.Character) {
+	t.Helper()
+	return enchantWearerFacing(t, revelationEnchant, class, spec, enemies)
+}
+
+func enchantWearerFacing(t *testing.T, enchant int32, class proto.Class, spec any, enemies int) (*core.Simulation, *core.Character) {
 	t.Helper()
 	targets := make([]*proto.Target, enemies)
 	for i := range targets {
 		targets[i] = &proto.Target{Name: "target", Level: 60}
 	}
 	items := weaponSlots(1613, 0)
-	items[proto.ItemSlot_ItemSlotMainHand].Enchant = revelationEnchant
+	items[proto.ItemSlot_ItemSlotMainHand].Enchant = enchant
 	player := &proto.Player{
 		Name: "Wearer", Class: class, Race: proto.Race_RaceTauren,
 		Equipment: &proto.EquipmentSpec{Items: items},
@@ -298,10 +344,7 @@ func chargeRevelation(sim *core.Simulation, buff *core.Aura) {
 	buff.SetStacks(sim, buff.MaxStacks)
 }
 
-// Enchant Weapon - Revelation 8217 gives a druid its class's buff 1323400 on a direct spell that lands
-// without a crit: a charge of crit for the row's duration on the spells its mask names, spent by the
-// next of them and not by a spell the buff does not reach. Moonfire, which the mask does not name, crits
-// on its direct hit and spends the charge too (EV-0149). A warrior has no Revelation buff.
+// Enchant Weapon - Revelation 8217 gives a druid its class's buff 1323400. Charge use in EV-0149.
 func TestRevelationGrantsTheWearersClassBuff(t *testing.T) {
 	sim, character := revelationWearer(t, proto.Class_ClassDruid, &proto.Player_BalanceDruid{BalanceDruid: &proto.BalanceDruid{}})
 	druid := sim.Raid.Parties[0].Players[0].(*testDruid)
@@ -316,10 +359,11 @@ func TestRevelationGrantsTheWearersClassBuff(t *testing.T) {
 		t.Errorf("buff lasts %v with %d charges, want 1323400's %v and %d", buff.Duration, buff.MaxStacks, row.Duration(), row.ProcCharges)
 	}
 
-	// A proc's handler runs one spell batch window after the hit, so each cast is followed by a step.
+	// A proc's handler runs one spell batch window after the hit, so each cast is followed by a wait past
+	// it, which also puts each cast at a moment of its own.
 	castAndStep := func(spell *core.Spell) *core.SpellResult {
 		spell.Cast(sim, target)
-		sim.Step()
+		stepTo(t, sim, sim.CurrentTime+2*core.SpellBatchWindow)
 		return druid.last
 	}
 
@@ -368,12 +412,12 @@ func TestRevelationGrantsTheWearersClassBuff(t *testing.T) {
 	}
 }
 
-// A channel's ticks roll Revelation, but do not spend it tick by tick: every tick crits with the buff
-// up, and the charge goes when the channel ends, run out or cut short.
-func TestRevelationLastsTheWholeChannel(t *testing.T) {
-	sim, character := revelationWearer(t, proto.Class_ClassDruid, &proto.Player_BalanceDruid{BalanceDruid: &proto.BalanceDruid{}})
+// A channel uses the charge on its first tick (EV-0149).
+func TestRevelationChannelSpendsTheChargeOnItsFirstTick(t *testing.T) {
+	sim, character := revelationWearerFacing(t, proto.Class_ClassDruid, &proto.Player_BalanceDruid{BalanceDruid: &proto.BalanceDruid{}}, 3)
 	druid := sim.Raid.Parties[0].Players[0].(*testDruid)
 	target := character.CurrentTarget
+	withoutSpellCrit(sim, character)
 	buff := character.GetAuraByID(core.ActionID{SpellID: 1323400})
 	channel := druid.hurricane.Dot(target)
 
@@ -382,65 +426,80 @@ func TestRevelationLastsTheWholeChannel(t *testing.T) {
 		if casts > 40 {
 			t.Fatal("40 channels and no tick procced Revelation")
 		}
-		druid.hurricane.SkipCastAndApplyEffects(sim, target)
+		druid.hurricane.Cast(sim, target)
 		stepWhile(t, sim, func() bool {
 			procced = procced || buff.IsActive()
 			return channel.IsActive()
 		})
 	}
-	sim.Step()
+	stepTo(t, sim, sim.CurrentTime+time.Second)
 	buff.Deactivate(sim)
 
-	channelFor := func(ticks int) {
-		druid.tickCrits = nil
-		druid.hurricane.SkipCastAndApplyEffects(sim, target)
-		stepWhile(t, sim, func() bool { return len(druid.tickCrits) < ticks })
-	}
-
+	druid.tickCrits = nil
 	chargeRevelation(sim, buff)
-	channelFor(2)
-	if !buff.IsActive() {
-		t.Fatal("two ticks into the channel, Revelation's charge is spent")
+	druid.hurricane.Cast(sim, target)
+	if !channel.IsActive() || !buff.IsActive() {
+		t.Fatal("Hurricane started and Revelation's charge is gone before its first tick")
 	}
-	stepWhile(t, sim, channel.IsActive)
-	sim.Step()
-	if len(druid.tickCrits) != 3 || slices.Contains(druid.tickCrits, false) {
-		t.Errorf("ticks crit %v, want all three", druid.tickCrits)
+	stepWhile(t, sim, func() bool { return len(druid.tickCrits) < 3 })
+	if first := druid.tickCrits; len(first) != 3 || slices.Contains(first, false) {
+		t.Errorf("the first tick crit %v, want every one of the 3 targets", first)
 	}
+	stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
 	if buff.IsActive() {
-		t.Error("the channel ended and Revelation's charge is still up")
+		t.Fatal("the first tick landed and Revelation's charge is still up")
 	}
-
-	chargeRevelation(sim, buff)
-	channelFor(1)
-	channel.Deactivate(sim)
-	if buff.IsActive() {
-		t.Error("the channel was cut short and Revelation's charge is still up")
-	}
-
-	chargeRevelation(sim, buff)
-	druid.drain.Cast(sim, target)
-	druid.drain.Dot(target).Deactivate(sim)
-	if buff.IsActive() {
-		t.Error("a channel whose own hit landed was cut short before its first tick and Revelation's charge is still up")
-	}
-
-	drain := druid.drain.Dot(target)
-	druid.drain.SkipCastAndApplyEffects(sim, target)
-	chargeRevelation(sim, buff)
-	sim.Step()
-	if !drain.IsActive() || !buff.IsActive() {
-		t.Fatal("the charge came while a channel it covers was running, and it is gone before that channel ended")
-	}
-	stepWhile(t, sim, drain.IsActive)
-	if buff.IsActive() {
-		t.Error("the charge came while a channel it covers was running, the channel ended and the charge is still up")
+	// A later tick that lands without a crit may proc a new charge, which is taken away before the next.
+	stepWhile(t, sim, func() bool {
+		buff.Deactivate(sim)
+		return channel.IsActive()
+	})
+	if later := druid.tickCrits[3:]; len(later) != 6 || slices.Contains(later, true) {
+		t.Errorf("the ticks after the first crit %v, want 6 hits and none crit", later)
 	}
 }
 
-// A ranged attack rolls nothing, so no shot procs a hunter's buff 1323410, not even Arcane Shot, which
-// its mask names, nor a wave with a spell's proc mask. With the buff up, a shot the mask names crits and
-// leaves the charge, as a paladin's judgement does (EV-0149).
+// A channel's first periodic tick uses the charge (EV-0149); the same dot cast with no channel leaves it.
+func TestRevelationChannelOfPeriodicTicksSpendsTheChargeOnItsFirstTick(t *testing.T) {
+	sim, character := revelationWearer(t, proto.Class_ClassDruid, &proto.Player_BalanceDruid{BalanceDruid: &proto.BalanceDruid{}})
+	druid := sim.Raid.Parties[0].Players[0].(*testDruid)
+	target := character.CurrentTarget
+	withoutSpellCrit(sim, character)
+	buff := character.GetAuraByID(core.ActionID{SpellID: 1323400})
+	drain := druid.drain.Dot(target)
+
+	druid.drainCrits = nil
+	chargeRevelation(sim, buff)
+	druid.drain.Cast(sim, target)
+	if !drain.IsActive() || !buff.IsActive() {
+		t.Fatal("Drain started and Revelation's charge is gone before its first tick")
+	}
+	stepWhile(t, sim, func() bool { return len(druid.drainCrits) == 0 })
+	stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
+	if buff.IsActive() {
+		t.Fatal("Drain's first tick landed and Revelation's charge is still up")
+	}
+	stepWhile(t, sim, drain.IsActive)
+	if got := druid.drainCrits; len(got) != 3 || !got[0] || got[1] || got[2] {
+		t.Errorf("Drain's ticks crit %v, want the first only", got)
+	}
+
+	druid.drainCrits = nil
+	swarm := druid.swarm.Dot(target)
+	druid.swarm.Cast(sim, target)
+	chargeRevelation(sim, buff)
+	stepWhile(t, sim, swarm.IsActive)
+	stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
+	if got := druid.drainCrits; len(got) != 3 || slices.Contains(got, false) {
+		t.Errorf("Swarm's ticks with Revelation up crit %v, want all three", got)
+	}
+	if !buff.IsActive() {
+		t.Error("Swarm's ticks spent Revelation's charge")
+	}
+}
+
+// A ranged attack never rolls Revelation (EV-0149). With the hunter's buff 1323410 up, a shot its class
+// flags name crits and leaves the charge.
 func TestRevelationHearsNoRangedAttack(t *testing.T) {
 	sim, character := revelationWearer(t, proto.Class_ClassHunter, &proto.Player_Hunter{Hunter: &proto.Hunter{}})
 	hunter := sim.Raid.Parties[0].Players[0].(*testHunter)
@@ -453,7 +512,7 @@ func TestRevelationHearsNoRangedAttack(t *testing.T) {
 
 	castAndStep := func(spell *core.Spell) *core.SpellResult {
 		spell.Cast(sim, target)
-		sim.Step()
+		stepTo(t, sim, sim.CurrentTime+2*core.SpellBatchWindow)
 		return hunter.last
 	}
 
@@ -477,16 +536,63 @@ func TestRevelationHearsNoRangedAttack(t *testing.T) {
 	}
 }
 
-// A mage's buff 1248808 spends its charge as the cast it reaches completes. Every target of an area
-// cast crits and the next cast does not; a missile rolled at the cast keeps its crit in flight, a
-// spell cast while it flies gets none, and its landing spends no charge. A channel keeps the charge
-// for every tick and spends it at the channel's end, and a channeled cast that starts no channel
-// spends it as it completes.
+// An item's magic proc rolls Revelation: Crest of Retribution 13375's 17496 (EV-0149).
+func TestRevelationRollsOnAnItemsMagicProc(t *testing.T) {
+	items := weaponSlots(2244, 13375)
+	items[proto.ItemSlot_ItemSlotMainHand].Enchant = revelationEnchant
+	sim, character := itemWearerWithEquipment(t, proto.Class_ClassPaladin, &proto.EquipmentSpec{Items: items})
+	enemy := sim.Encounter.ActiveTargetUnits[0]
+	buff := character.GetAuraByID(core.ActionID{SpellID: 1323419})
+	crest := character.GetSpell(core.ActionID{SpellID: 17496})
+	if buff == nil || crest == nil {
+		t.Fatal("the paladin's Revelation buff or Crest of Retribution's strike is not registered")
+	}
+
+	procs := revelationProcsOnBlocks(t, sim, character, buff, 400, core.SpellBatchWindow)
+	if landed := crest.SpellMetrics[enemy.UnitIndex].Hits; landed < 300 || procs == 0 {
+		t.Errorf("400 blocks landed %d Crest of Retribution strikes and procced Revelation %d times, want most of them to land and some to proc", landed, procs)
+	}
+}
+
+// An item's heal rolls Revelation too (EV-0149).
+func TestRevelationRollsOnAnItemsHeal(t *testing.T) {
+	equipment := setPieces(kroldokPieces(4))
+	equipment.Items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: 2244, Enchant: revelationEnchant}
+	sim, character := itemWearerWithEquipment(t, proto.Class_ClassPaladin, equipment)
+	buff := character.GetAuraByID(core.ActionID{SpellID: 1323419})
+	heal := character.GetSpell(core.ActionID{SpellID: 1324296})
+	if buff == nil || heal == nil {
+		t.Fatal("the paladin's Revelation buff or Krol'dok Resolve's heal is not registered")
+	}
+
+	procs := revelationProcsOnBlocks(t, sim, character, buff, 150, spelldata.MustFind(1324298).ICD())
+	if heals := heal.SpellMetrics[character.UnitIndex].Casts; heals != 150 || procs == 0 {
+		t.Errorf("150 blocks a cooldown apart healed %d times and procced Revelation %d times, want a heal each and some procs", heals, procs)
+	}
+}
+
+// The blocks out of n that leave the buff up, each a blocked melee swing with the buff down and a wait after.
+func revelationProcsOnBlocks(t *testing.T, sim *core.Simulation, character *core.Character, buff *core.Aura, n int, wait time.Duration) int {
+	t.Helper()
+	enemy := sim.Encounter.ActiveTargetUnits[0]
+	procs := 0
+	for range n {
+		buff.Deactivate(sim)
+		takeOutcome(t, sim, character, meleeSwing(enemy), core.OutcomeHit|core.OutcomeBlock, 50)
+		stepTo(t, sim, sim.CurrentTime+wait)
+		if buff.IsActive() {
+			procs++
+		}
+	}
+	return procs
+}
+
+// A mage's buff uses its charge as the cast completes (EV-0149).
 func TestRevelationMageSpendsTheChargeAtTheCast(t *testing.T) {
 	sim, character := revelationWearerFacing(t, proto.Class_ClassMage, &proto.Player_Mage{Mage: &proto.Mage{}}, 3)
 	mage := sim.Raid.Parties[0].Players[0].(*testMage)
 	target := character.CurrentTarget
-	character.AddStatsDynamic(sim, stats.Stats{stats.SpellCritPercent: -character.GetStat(stats.SpellCritPercent)})
+	withoutSpellCrit(sim, character)
 
 	buff := character.GetAuraByID(core.ActionID{SpellID: 1248808})
 	if buff == nil {
@@ -540,14 +646,20 @@ func TestRevelationMageSpendsTheChargeAtTheCast(t *testing.T) {
 	mage.missiles.Cast(sim, target)
 	channel := mage.missiles.Dot(target)
 	if !channel.IsActive() || !buff.IsActive() {
-		t.Fatal("Arcane Missiles started and Revelation's charge is gone before the channel ends")
+		t.Fatal("Arcane Missiles started and Revelation's charge is gone before its first missile")
 	}
-	stepWhile(t, sim, channel.IsActive)
-	if got := crits(mage.missile); len(got) != 3 || slices.Contains(got, false) {
-		t.Errorf("Arcane Missiles' ticks crit %v, want all three", got)
-	}
+	stepWhile(t, sim, func() bool { return len(mage.crits[mage.missile]) == 0 })
+	stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
 	if buff.IsActive() {
-		t.Error("Arcane Missiles ended and Revelation's charge is still up")
+		t.Error("Arcane Missiles' first missile landed and Revelation's charge is still up")
+	}
+	// A later missile that lands without a crit may proc a new charge, which is taken away before the next.
+	stepWhile(t, sim, func() bool {
+		buff.Deactivate(sim)
+		return channel.IsActive()
+	})
+	if got := crits(mage.missile); len(got) != 3 || !got[0] || got[1] || got[2] {
+		t.Errorf("Arcane Missiles' ticks crit %v, want the first only", got)
 	}
 	settle()
 
@@ -561,8 +673,134 @@ func TestRevelationMageSpendsTheChargeAtTheCast(t *testing.T) {
 	}
 }
 
-// The charge goes as the cast completes on a class other than the mage too: a druid's bolt spends it as
-// it is cast and keeps the crit it rolled while it flies (EV-0149).
+// A hit event rolls Revelation once however many enemies it strikes (EV-0149).
+func TestRevelationRollsOncePerHitEvent(t *testing.T) {
+	const casts, enemies = 600, 5
+	sim, character := revelationWearerFacing(t, proto.Class_ClassMage, &proto.Player_Mage{Mage: &proto.Mage{}}, enemies)
+	mage := sim.Raid.Parties[0].Players[0].(*testMage)
+	withoutSpellCrit(sim, character)
+	buff := character.GetAuraByID(core.ActionID{SpellID: 1248808})
+
+	chance := revelationProcChance()
+	if chance <= 0 || chance >= 0.5 {
+		t.Fatalf("the enchant's entry states a chance of %v for 1248806, want one between none and a half", chance)
+	}
+
+	procs := 0
+	for range casts {
+		buff.Deactivate(sim)
+		mage.explosion.Cast(sim, character.CurrentTarget)
+		stepTo(t, sim, sim.CurrentTime+2*core.SpellBatchWindow)
+		if buff.IsActive() {
+			procs++
+		}
+	}
+	if hits := len(mage.crits[mage.explosion]); hits != casts*enemies || slices.Contains(mage.crits[mage.explosion], true) {
+		t.Fatalf("%d casts landed %d hits with crits among them, want %d and none crit", casts, hits, casts*enemies)
+	}
+	if want := casts * chance; float64(procs) < want/2 || float64(procs) > 2*want {
+		t.Errorf("%d casts on %d enemies procced Revelation %d times, want about %.0f, one roll a cast", casts, enemies, procs, want)
+	}
+}
+
+// Enchant Weapon - Insight 8216 rolls once per cast (EV-0229).
+func TestInsightRollsOncePerCast(t *testing.T) {
+	const casts, enemies = 600, 5
+	sim, character := enchantWearerFacing(t, 8216, proto.Class_ClassMage, &proto.Player_Mage{Mage: &proto.Mage{}}, enemies)
+	mage := sim.Raid.Parties[0].Players[0].(*testMage)
+	buff := character.GetAuraByID(core.ActionID{SpellID: 1299796})
+	trigger := character.GetAura("Enchant Weapon - Insight")
+	if buff == nil || trigger == nil || trigger.Icd == nil {
+		t.Fatal("8216 registers no buff 1299796 or no trigger with a cooldown")
+	}
+
+	procs := 0
+	for range casts {
+		buff.Deactivate(sim)
+		trigger.Icd.Reset()
+		mage.explosion.Cast(sim, character.CurrentTarget)
+		stepTo(t, sim, sim.CurrentTime+2*core.SpellBatchWindow)
+		if buff.IsActive() {
+			procs++
+		}
+	}
+	if hits := len(mage.crits[mage.explosion]); hits != casts*enemies {
+		t.Fatalf("%d casts landed %d hits, want %d", casts, hits, casts*enemies)
+	}
+	chance := spelldata.MustFind(1248758).StatedChance()
+	if want := casts * chance; float64(procs) < want*0.75 || float64(procs) > want*1.25 {
+		t.Errorf("%d casts on %d enemies procced Insight %d times, want about %.0f, one roll a cast", casts, enemies, procs, want)
+	}
+}
+
+// The first result of a hit event is its one chance to proc Revelation (EV-0149).
+func TestRevelationRollsNothingWhenAnEventsFirstResultCrits(t *testing.T) {
+	const casts, enemies = 600, 5
+	sim, character := revelationWearerFacing(t, proto.Class_ClassMage, &proto.Player_Mage{Mage: &proto.Mage{}}, enemies)
+	mage := sim.Raid.Parties[0].Players[0].(*testMage)
+	character.AddStatsDynamic(sim, stats.Stats{stats.SpellCritPercent: 50 - character.GetStat(stats.SpellCritPercent)})
+	buff := character.GetAuraByID(core.ActionID{SpellID: 1248808})
+
+	critFirst, mixed := 0, 0
+	procsAfter := map[bool]int{}
+	for range casts {
+		buff.Deactivate(sim)
+		mage.crits[mage.explosion] = nil
+		mage.explosion.Cast(sim, character.CurrentTarget)
+		stepTo(t, sim, sim.CurrentTime+2*core.SpellBatchWindow)
+		got := mage.crits[mage.explosion]
+		if got[0] {
+			critFirst++
+			if slices.Contains(got, false) {
+				mixed++
+			}
+		}
+		if buff.IsActive() {
+			procsAfter[got[0]]++
+		}
+	}
+	if critFirst < casts/4 || mixed < casts/4 {
+		t.Fatalf("%d of %d casts crit their first target and %d of those left another uncrit, want a fair share of each", critFirst, casts, mixed)
+	}
+	if procsAfter[true] != 0 {
+		t.Errorf("%d casts whose first target crit procced Revelation, want none", procsAfter[true])
+	}
+	if procsAfter[false] == 0 {
+		t.Errorf("none of the %d casts whose first target did not crit procced Revelation", casts-critFirst)
+	}
+}
+
+// A copy registered under its spell's id rolls apart from the spell, as Lightning Overload's does (EV-0149).
+func TestRevelationRollsACopyApartFromTheSpellItCopies(t *testing.T) {
+	const casts = 600
+	sim, character := revelationWearer(t, proto.Class_ClassMage, &proto.Player_Mage{Mage: &proto.Mage{}})
+	mage := sim.Raid.Parties[0].Players[0].(*testMage)
+	target := character.CurrentTarget
+	withoutSpellCrit(sim, character)
+	mage.fireBlast.BonusCritPercent += 100
+	buff := character.GetAuraByID(core.ActionID{SpellID: 1248808})
+
+	procs := 0
+	for range casts {
+		buff.Deactivate(sim)
+		mage.fireBlast.Cast(sim, target)
+		mage.echo.Cast(sim, target)
+		stepTo(t, sim, sim.CurrentTime+2*core.SpellBatchWindow)
+		if buff.IsActive() {
+			procs++
+		}
+	}
+	if blasts, echoes := mage.crits[mage.fireBlast], mage.crits[mage.echo]; len(blasts) != casts || slices.Contains(blasts, false) ||
+		len(echoes) != casts || slices.Contains(echoes, true) {
+		t.Fatalf("%d casts landed %d Fire Blasts and %d Echoes, want every Fire Blast to crit and no Echo", casts, len(blasts), len(echoes))
+	}
+	chance := revelationProcChance()
+	if want := casts * chance; want <= 0 || float64(procs) < want/2 || float64(procs) > 2*want {
+		t.Errorf("%d Echoes landing beside a critting Fire Blast procced Revelation %d times, want about %.0f", casts, procs, want)
+	}
+}
+
+// The charge goes as the cast completes on a class other than the mage too (EV-0149).
 func TestRevelationDruidSpendsTheChargeAtTheCast(t *testing.T) {
 	sim, character := revelationWearer(t, proto.Class_ClassDruid, &proto.Player_BalanceDruid{BalanceDruid: &proto.BalanceDruid{}})
 	druid := sim.Raid.Parties[0].Players[0].(*testDruid)
@@ -578,8 +816,7 @@ func TestRevelationDruidSpendsTheChargeAtTheCast(t *testing.T) {
 	}
 }
 
-// A spell far under the wearer's level rolls nothing: Frostbolt's first rank never procs Revelation at
-// 60, and a Fire Blast rank near the wearer's level does (EV-0149).
+// A spell far under the wearer's level never procs Revelation (EV-0149).
 func TestRevelationRollsNothingOffASpellFarUnderTheWearer(t *testing.T) {
 	sim, character := revelationWearer(t, proto.Class_ClassMage, &proto.Player_Mage{Mage: &proto.Mage{}})
 	if low, high := spelldata.MustFind(116).SpellLevel, spelldata.MustFind(10199).SpellLevel; int32(low)+32 > character.Level || int32(high)+12 < character.Level {
@@ -591,7 +828,7 @@ func TestRevelationRollsNothingOffASpellFarUnderTheWearer(t *testing.T) {
 
 	for range 400 {
 		mage.firstRank.Cast(sim, target)
-		sim.Step()
+		stepTo(t, sim, sim.CurrentTime+2*core.SpellBatchWindow)
 	}
 	if buff.IsActive() {
 		t.Fatal("Frostbolt's first rank procced Revelation at level 60")
@@ -601,13 +838,12 @@ func TestRevelationRollsNothingOffASpellFarUnderTheWearer(t *testing.T) {
 			t.Fatal("300 Fire Blasts and Revelation never procced")
 		}
 		mage.fireBlast.Cast(sim, target)
-		sim.Step()
+		stepTo(t, sim, sim.CurrentTime+2*core.SpellBatchWindow)
 	}
 }
 
-// Fireball has a periodic part and the mage's buff 1248808 does not name it. Its cast spends the charge
-// all the same and its direct hit crits, while the spell's own crit chance, which a tick on the same
-// spell would roll, stays where it was (EV-0149).
+// The mage's buff 1248808 does not name Fireball. Its cast uses the charge all the same and its direct
+// hit crits (EV-0149).
 func TestRevelationCritsTheDirectHitOfASpellItsRowDoesNotName(t *testing.T) {
 	sim, character := revelationWearer(t, proto.Class_ClassMage, &proto.Player_Mage{Mage: &proto.Mage{}})
 	mage := sim.Raid.Parties[0].Players[0].(*testMage)
@@ -694,12 +930,11 @@ func TestFieryWeaponRollsOnTheHandThatCarriesIt(t *testing.T) {
 }
 
 // Enchant Chest - Retricutioner 7223 keeps 435901's damage shield up while the enchant is worn, read
-// from the generated registrations: the row's amount lands whole on the attacker of a melee hit taken,
-// through the target's armor and with no roll to miss, once per the row's 5 s, and nothing on a ranged
-// shot or a spell. The row's proc flags name the melee hits and its cooldown the lockout.
+// from the generated registrations: the spell's amount lands whole on the attacker of a melee hit taken,
+// once per the spell's cooldown.
 func TestRetricutionerKeepsItsDamageShieldUp(t *testing.T) {
 	sim, character := itemSpecWearer(t, proto.Class_ClassWarrior, proto.ItemSlot_ItemSlotChest, &proto.ItemSpec{Id: 8245, Enchant: 7223})
-	character.AddStatsDynamic(sim, stats.Stats{stats.SpellCritPercent: -character.GetStat(stats.SpellCritPercent)})
+	withoutSpellCrit(sim, character)
 	enemy := sim.Encounter.ActiveTargetUnits[0]
 	enemy.AddStatDynamic(sim, stats.Armor, 5000)
 	row := spelldata.MustFind(435901)
@@ -747,5 +982,28 @@ func TestLesserBeastslayerAddsDamageAgainstBeasts(t *testing.T) {
 		if got, want := character.AutoAttacks.MHAuto().BonusDamage(attackTable), character.GetStat(stats.PhysicalDamage)+c.want; got != want {
 			t.Errorf("a main-hand swing at a target of %v deals %v bonus damage, want %v", c.against, got, want)
 		}
+	}
+}
+
+// Enchant 2H Weapon - Grand Arcanist 7941 puts up 1231138, whose spell power rides on the buff while
+// its E_ENERGIZE restores the spell's mana with each proc.
+func TestGrandArcanistRestoresItsBuffsManaWithEachProc(t *testing.T) {
+	gain := spelldata.MustFind(1231138).EnergizeEffect()
+	if gain == spelldata.NilEffect || gain.Max() <= 0 {
+		t.Fatal("1231138 restores no mana, nothing to check")
+	}
+	items := weaponSlots(1613, 0)
+	items[proto.ItemSlot_ItemSlotMainHand].Enchant = 7941
+	sim, character := itemWearerWithEquipment(t, proto.Class_ClassPaladin, &proto.EquipmentSpec{Items: items})
+	character.SpendMana(sim, character.CurrentMana(), character.NewManaMetrics(core.ActionID{SpellID: instantSpellID}))
+	buff := character.GetAura("Enchant 2H Weapon - Grand Arcanist Proc")
+	if buff == nil {
+		t.Fatal("7941 registers no buff")
+	}
+
+	spell := fireSpell(&character.Unit)
+	hitUntil(t, func() { dealHit(t, sim, character, spell) }, buff.IsActive)
+	if got := spellGain(character, 1231138); got.Events != 1 || got.Gain < gain.Min() || got.Gain > gain.Max() {
+		t.Errorf("the proc restored %v mana over %d gains, want one gain of %v to %v", got.Gain, got.Events, gain.Min(), gain.Max())
 	}
 }

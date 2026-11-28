@@ -10,14 +10,18 @@ import (
 func applyDebuffs(target *core.Unit, debuffs *proto.Debuffs, raid *proto.Raid) {
 	applyGeneratedDebuffs(target, debuffs, raid)
 
-	if debuffs.JudgementOfTheCrusader {
-		core.MakePermanent(NewSpellDataJudgementOfTheCrusaderAuraRank(target, JudgementOfTheCrusaderMaxRank))
+	if debuffs.JudgementOfTheCrusader != proto.TristateEffect_TristateEffectMissing {
+		rank := JudgementOfTheCrusaderMaxRank
+		if debuffs.JudgementOfTheCrusader == proto.TristateEffect_TristateEffectImproved {
+			rank.Value += LibramOfFervorJudgementBonus
+		}
+		core.MakePermanent(NewSpellDataJudgementOfTheCrusaderAuraRank(target, rank))
 	}
 }
 
-// The player's copy of the generated debuff that reads the spell, or nil where none does. An item
-// proc whose debuff is a raid debuff lands this copy, which bids in the raid debuff's category, and
-// stacks the raid's own where its driver made that the player's copy.
+// The player's copy of the generated debuff that reads the spell, or nil where none does. When the
+// debuff is a raid debuff, this copy bids in the raid debuff's category, and stacks the raid's own
+// where its driver made that the player's copy.
 func NewSpellDataDebuffAuraBySpell(target *core.Unit, spellID int32) *core.Aura {
 	m := debuffMetas[spellID]
 	if m == nil {

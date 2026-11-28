@@ -5,7 +5,8 @@
 OUT_DIR := dist/forever
 # Windows won't launch an extensionless binary -- air just pops a file-association prompt.
 BIN_EXT := $(shell go env GOEXE)
-ASSETS_INPUT := $(shell find assets/ -type f)
+# assets/icons is gitignored and copied whole by the .dirstamp recipe below.
+ASSETS_INPUT := $(shell find assets/ -type f -not -path 'assets/icons/*')
 ASSETS := $(patsubst assets/%,$(OUT_DIR)/assets/%,$(ASSETS_INPUT))
 # Recursive wildcard function. Needs to be '=' instead of ':=' because of recursion.
 rwildcard = $(foreach d,$(wildcard $(1:=/*)),$(call rwildcard,$d,$2) $(filter $(subst *,%,$2),$d))
@@ -16,14 +17,19 @@ UI_SRC := $(shell find ui -name '*.ts' -o -name '*.tsx' -o -name '*.css' -o -nam
 # and --git-dir names a worktree's own folder.
 GIT_DIR := $(shell git rev-parse --git-dir 2>/dev/null)
 AUTO_GEN_FILES_TS := ui/sim/player/classes/capabilities_auto_gen.ts ui/sim/bulk/constants_auto_gen.ts ui/sim/wasm/bulk_sim/constants_auto_gen.ts ui/sim/proto/sim_tables_auto_gen.ts ui/sim/wasm/stat_weights_constants_auto_gen.ts
-AUTO_GEN_FILES_TS_DEPS := sim/core/base_stats.go sim/core/constants.go sim/core/bulk/candidates.go sim/core/bulk/statistics.go sim/core/consumes_imbues.go sim/core/database.go sim/core/itemfit/itemfit.go sim/core/statweight.go tools/database/gen_character_constants_ts.go tools/database/gen_bulksim_constants.ts.go tools/database/gen_sim_tables_ts.go tools/database/gen_stat_weight_constants_ts.go sim/core/proto/api.pb.go
+AUTO_GEN_FILES_TS_DEPS := sim/core/base_stats.go sim/core/constants.go sim/core/target.go sim/core/versus.go sim/core/bulk/candidates.go sim/core/bulk/statistics.go sim/core/consumes_imbues.go sim/core/database.go sim/core/itemfit/itemfit.go sim/core/statweight.go tools/database/gen_character_constants_ts.go tools/database/gen_bulksim_constants.ts.go tools/database/gen_sim_tables_ts.go tools/database/gen_stat_weight_constants_ts.go sim/core/proto/api.pb.go
 
+# The icons `make icons` decoded, if any, are copied whole when this recipe runs; a newer manifest.json from a
+# later `make icons` reruns it.
 $(OUT_DIR)/.dirstamp: \
   $(OUT_DIR)/lib.wasm.gz \
   $(OUT_DIR)/siml_names.json \
   ui/generated/proto/api.ts \
   $(ASSETS) \
+  $(wildcard assets/icons/manifest.json) \
   $(OUT_DIR)/bundle/.dirstamp
+	rm -rf $(OUT_DIR)/assets/icons
+	if [ -d assets/icons ]; then cp -r assets/icons $(OUT_DIR)/assets/; fi
 	touch $@
 
 $(OUT_DIR)/bundle/.dirstamp: \
@@ -53,10 +59,7 @@ clean:
 	rm -rf ui/generated/proto/*.ts \
 	  sim/core/proto/*.pb.go \
 	  wowsimforever$(BIN_EXT) \
-	  wowsimforever-windows.exe \
-	  wowsimforever-amd64-darwin \
-	  wowsimforever-arm64-darwin \
-	  wowsimforever-amd64-linux \
+	  .goreleaser-dist \
 	  dist \
 	  bin/wowsimcli$(BIN_EXT) \
 	  binary_dist \
@@ -213,29 +216,23 @@ else
 	./wowsimforever$(BIN_EXT) --usefs=true --launch=false --host=":3333"
 endif
 
-wowsimforever-windows.exe: wowsimforever
-# go build only considers syso files when invoked without specifying .go files: https://github.com/golang/go/issues/16090
-	cp ./assets/favicon_io/icon-windows_amd64.syso ./sim/web/icon-windows_amd64.syso
-	cd ./sim/web/ && GOOS=windows GOARCH=amd64 GOAMD64=v2 go build -o wowsimforever-windows.exe -ldflags="-X 'main.Version=$(VERSION)' -s -w"
-	cd ./cmd/wowsimcli && GOOS=windows GOARCH=amd64 GOAMD64=v2 go build -o wowsimcli-windows.exe --tags=with_db -ldflags="-X 'main.Version=$(VERSION)' -s -w"
-	rm ./sim/web/icon-windows_amd64.syso
-	mv ./sim/web/wowsimforever-windows.exe ./wowsimforever-windows.exe
-	mv ./cmd/wowsimcli/wowsimcli-windows.exe ./wowsimcli-windows.exe
+# A local dry run of the release: every archive and checksums.txt go into .goreleaser-dist, and nothing is published.
+# release.yml publishes with the same .goreleaser.yaml on this goreleaser version; check-goreleaser accepts any installed one.
+GORELEASER_VERSION := v2.20.3
 
-release: wowsimforever wowsimforever-windows.exe
-	GOOS=darwin GOARCH=amd64 GOAMD64=v2 go build -o wowsimforever-amd64-darwin -ldflags="-X 'main.Version=$(VERSION)' -s -w" ./sim/web
-	GOOS=darwin GOARCH=arm64 go build -o wowsimforever-arm64-darwin -ldflags="-X 'main.Version=$(VERSION)' -s -w" ./sim/web
-	GOOS=darwin GOARCH=arm64 go build -o wowsimcli-arm64-darwin --tags=with_db -ldflags="-X 'main.Version=$(VERSION)' -s -w" ./cmd/wowsimcli/cli_main.go
-	GOOS=linux GOARCH=amd64 GOAMD64=v2 go build -o wowsimforever-amd64-linux   -ldflags="-X 'main.Version=$(VERSION)' -s -w" ./sim/web
-	GOOS=linux GOARCH=amd64 GOAMD64=v2 go build -o wowsimcli-amd64-linux --tags=with_db -ldflags="-X 'main.Version=$(VERSION)' -s -w" ./cmd/wowsimcli/cli_main.go
-# Now compress into a zip because the files are getting large.
-	zip wowsimforever-windows.exe.zip wowsimforever-windows.exe
-	zip wowsimforever-amd64-darwin.zip wowsimforever-amd64-darwin
-	zip wowsimforever-arm64-darwin.zip wowsimforever-arm64-darwin
-	zip wowsimforever-amd64-linux.zip wowsimforever-amd64-linux
-	zip wowsimcli-amd64-linux.zip wowsimcli-amd64-linux
-	zip wowsimcli-arm64-darwin.zip wowsimcli-arm64-darwin
-	zip wowsimcli-windows.exe.zip wowsimcli-windows.exe
+.PHONY: check-goreleaser
+check-goreleaser:
+	@if ! command -v goreleaser > /dev/null; then \
+		echo "Missing goreleaser. Install it with:"; \
+		echo "  go install github.com/goreleaser/goreleaser/v2@$(GORELEASER_VERSION)"; \
+		echo "and make sure $$(go env GOPATH)/bin is on your PATH."; \
+		exit 1; \
+	fi
+
+.PHONY: release
+release: check-goreleaser binary_dist binary_dist/dist.go
+	goreleaser release --snapshot --clean
+	rm -f ./sim/web/icon_windows_amd64.syso
 
 sim/core/proto/api.pb.go: proto/*.proto
 	@if go version -m "$$(command -v protoc-gen-go)" 2>/dev/null | grep -qE '^[[:space:]]+mod[[:space:]]+github\.com/golang/protobuf[[:space:]]'; then \
@@ -317,6 +314,12 @@ db:
 	go run ./tools/database/gen_spelldata $(SPELLDATA_FLAGS)
 	@echo "Running DBC generation tool"
 	go run tools/database/gen_db/*.go -outDir=./assets -gen=db $(GEN_DB_FLAGS)
+
+# Decodes the icon of every item, enchant, consumable and spell the database names from the game files into the
+# gitignored assets/icons, which the build copies beside the site. Reads the current build off Blizzard's CDN.
+.PHONY: icons
+icons: sim/core/proto/api.pb.go
+	go run ./tools/icons
 
 # Regenerates sim/<class>/spell_data_auto_gen.go from tools/database/wowsims.db, so it
 # runs after `make db` and from the repo root.

@@ -9,7 +9,7 @@ import { isRightClick } from '@ui-kit/utils/dom';
 import clsx from 'clsx';
 import { Children, type MouseEvent, type ReactNode, useId, useRef } from 'react';
 
-export interface MultiIconPickerProps extends Pick<IconSwatchProps, 'keptTooltip'> {
+export interface MultiIconPickerProps extends Pick<IconSwatchProps, 'keptTooltip' | 'overwrittenTooltip' | 'overwrittenPartly'> {
 	label?: string;
 	icon?: ResolvedIcon;
 	active: boolean;
@@ -40,6 +40,8 @@ export const MultiIconPicker = ({
 	tooltip,
 	children,
 	keptTooltip,
+	overwrittenTooltip,
+	overwrittenPartly,
 	testId,
 }: MultiIconPickerProps) => {
 	const labelId = useId();
@@ -53,14 +55,15 @@ export const MultiIconPicker = ({
 				icon,
 				active,
 				keptTooltip,
+				overwrittenTooltip,
+				overwrittenPartly,
 				text: overlay?.text,
 				badges: overlay?.badges,
 				className: clsx(!active && 'grayscale'),
 				testId: testId ?? 'multi-icon-picker-root',
 				// The trigger is a bare anchor carrying a background image, so it announces nothing without this. Base UI
 				// points the popup's `aria-labelledby` at the trigger, and accessible-name resolution does not chase a
-				// second `aria-labelledby` hop through that id, so this literal string is what names the popup,
-				// independently of the trigger's own `aria-labelledby` below.
+				// second `aria-labelledby` hop through that id, so this literal string is what names the popup.
 				'aria-label': label ?? tooltip,
 				...(label ? { ref: controlRef, 'aria-labelledby': labelId } : {}),
 				...tooltipAnchorProps(tooltip ? tooltipId : undefined, tooltip),

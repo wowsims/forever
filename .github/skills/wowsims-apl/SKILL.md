@@ -93,8 +93,9 @@ A value or action reaches the rotation and the kind picker in five places, all i
 - **An option is a hidden group.** The priority list holds a Group Reference with `hide: true`, and the spec's
   `simpleRotation` finds it by group name and sets `hide` (`ui/specs/warrior/dps/spec.ts`). A group renamed in the JSON
   alone breaks its toggle without an error.
-- **A suite runs a hidden group only when it un-hides it**, as `armsStanceDanceRotation` does in
-  `sim/warrior/dps/dps_test.go`; a group no suite un-hides never reaches the `.results`.
+- **A suite runs a group's other state only through a copy that flips its `hide`**, as
+  `armsWithoutStanceDanceRotation` does in `sim/warrior/dps/dps_test.go`; a state no suite runs never reaches the
+  `.results`.
 - **A line is written against the pick at the cast end** (`docs/rotation.md`). After an edit, dump the validations
   (below) and judge the preset's cast counts from a debug log, not from the line as written.
 - **A rotation the owner hands over goes in as exported.** A review that finds a branch dead reports it and leaves it
@@ -155,7 +156,7 @@ for another race's racial or an untaken talent.
 - **`Aura Is Inactive` with reaction time is the refresh check** for an aura the rotation keeps up:
   `not(Aura Is Active)` with reaction time reads a fresh landing as inactive and recasts (`APLValueAuraIsInactive`).
 - **`Aura Num Stacks` with reaction time returns the previous stacks for a full reaction time after any change**, the
-  player's own spend included, so a stack-gated line can re-cast right after its own cast; add an `Aura Is Active`
+  player's own use included, so a stack-gated line can re-cast right after its own cast; add an `Aura Is Active`
   check without reaction time (`APLValueAuraNumStacks`).
 - **A prepull Do At is read once, when the rotation is built** (`newAPLRotation` in `sim/core/apl.go`), at the start
   distance and before any prepull buff, so a `Spell Travel Time` there is the travel from the start distance, even
@@ -164,6 +165,12 @@ for another race's racial or an untaken talent.
   that comes that early is queued for the cast end (`QueueSpell` in `sim/core/spell_queueing.go`), so an action timed
   at a cast end still goes after the cast lands. A Do At that reads the encounter (`Current Time`, a unit's health)
   has no sim to read then: the line is left out with a warning that names the panic (`prepullTime`).
+- **The earliest prepull line the rotation keeps starts the prepull, even when it casts nothing**
+  (`PrepullStartTime` in `sim/core/environment.go`), and mana regen counts from that start (`sim/core/mana.go`). A
+  cast of a spell the character does not know drops its own line, but a group reference line stays when every cast
+  in the group drops; give such a line an `if spell(x).is_known` (Balance's Read Leyline line). A prepull hardcast
+  whose GCD outlasts its cast, as Read Leyline's does, blocks the next prepull cast with no validation warning, so
+  time that cast after the GCD (`spell(x).gcd_hasted_duration`).
 - **A rotation with a Move line looks every reaction time (10 ms) through the GCD**, not once at its end
   (`hasMove` in `sim/core/apl.go`). Change Target costs nothing and has no GCD, so every Change Target line whose
   condition holds fires again on each look: a multi-target APL cycled targets 20 to 40 times a second (PR #734). Gate a

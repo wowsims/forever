@@ -6,8 +6,7 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Demon Armor (11735), parsed from its row: armor, Shadow resistance and in-combat health regen. Demonic
-// Aegis raises every amount it states.
+// Demon Armor (11735), parsed from its row. Demonic Aegis raises every amount it states.
 func (warlock *Warlock) registerArmors() {
 	rankedSpell := spellData.DemonArmor.ByID(11735)
 

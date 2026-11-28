@@ -9,9 +9,13 @@ import { CHARACTER_LEVEL } from '../../constants/mechanics';
 import { Database } from '../database';
 import { buildWowheadTooltipDataset, wowheadEntityUrl, wowheadIconUrl, WowheadTooltipItemParams, WowheadTooltipSpellParams } from '../wowhead';
 
-// Shieldsworn's talent id, the tag on the Holy Shield damage and Shield Specialization mana its Holy Strike causes.
+// Shieldsworn's talent id, the tag on the Shield Specialization mana its Holy Strike causes.
 const SHIELDSWORN_TAG = 1328544;
-// The Echo Unsealed Wrath stores for each seal that deals damage. A seal's hit that a spent Echo casts is
+// The tag on the mana a regen boost adds (manaRegenBoostTag in sim/core/mana.go); it names no source.
+const MANA_REGEN_BOOST_TAG = 99997;
+// The Holy Shield hit a Shieldsworn Holy Strike casts, a spell of its own.
+const SHIELDSWORN_STRIKE_ID = 456544;
+// The Echo Unsealed Wrath stores for each seal that deals damage. A seal's hit that a used Echo casts is
 // tagged with the Echo's spell id.
 const UNSEALED_WRATH_ECHO_TAGS: Record<string, number> = {
 	'Seal of Command': 1311703,
@@ -440,6 +444,7 @@ export class ActionId {
 			case 'Mana Tide Totem':
 			case 'Unholy Frenzy':
 			case 'Power Infusion':
+				if (tag === MANA_REGEN_BOOST_TAG) break;
 				if (tag != -1) {
 					if (tag === playerIndex || playerIndex == undefined) {
 						name += ` (${i18n.t('common.action_tags.self')})`;
@@ -565,7 +570,7 @@ export class ActionId {
 					name += ` (${i18n.t('common.action_tags.hit')})`;
 				} else if (tag === -1) {
 					name += ` (${i18n.t('common.action_tags.external')})`;
-				} else if (tag === SHIELDSWORN_TAG) {
+				} else if (this.spellId === SHIELDSWORN_STRIKE_ID) {
 					name += ` (${i18n.t('common.action_tags.shieldsworn')})`;
 				}
 				break;
@@ -585,7 +590,7 @@ export class ActionId {
 				}
 				break;
 			case 'Windfury Totem':
-				// The totem, its raid aura and the strike its proc lands (10610) share one name.
+				// The totem, its raid aura and the Windfury Totem hit its proc lands (10610) share one name.
 				if (this.spellId === 10610) {
 					name += ` (${i18n.t('common.action_names.attack')})`;
 				} else if (tag === -1) {
@@ -714,7 +719,7 @@ export class ActionId {
 					name += ` (${i18n.t('common.action_tags.self')})`;
 				} else if (this.itemId && tag === 2) {
 					name += ` (${i18n.t('common.action_tags.dot')})`;
-				} else if (tag) {
+				} else if (tag && tag !== MANA_REGEN_BOOST_TAG) {
 					name += ' (??)';
 				}
 				break;

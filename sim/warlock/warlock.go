@@ -86,10 +86,11 @@ type Warlock struct {
 	SoulShardsAura *core.Aura      // the Soul Shards left this iteration, as its stacks
 	reagentWaivers []reagentWaiver // the effects that lift the reagents of some spells while up
 
-	afflictionDots  []*core.Spell               // Corruption at every rank, Siphon Life and Bane of Agony: what Soul Siphon counts and Wrack speeds up
-	petActiveAuras  []*core.Aura                // the warlock's effects that last while a demon is out
-	sacrificedDemon proto.WarlockOptions_Summon // the demon whose Demonic Sacrifice effect is up, NoSummon for none
-	lifeTapPetShare float64                     // Demonic Energies: the share of Life Tap's mana the demon gains
+	afflictionDots   []*core.Spell               // Corruption at every rank, Siphon Life and Bane of Agony: what Soul Siphon counts and Wrack adds half points to
+	petActiveAuras   []*core.Aura                // the warlock's effects that last while a demon is out
+	sacrificedDemon  proto.WarlockOptions_Summon // the demon whose Demonic Sacrifice effect is up, NoSummon for none
+	lifeTapPetShare  float64                     // Demonic Energies: the share of Life Tap's mana the demon gains
+	lifeTapManaBonus float64                     // Demonheart Raiment's 5pc: the share of mana Life Tap gains, added to Improved Life Tap's, at no more health
 }
 
 func (warlock *Warlock) GetCharacter() *core.Character {
@@ -170,8 +171,7 @@ func NewWarlock(character *core.Character, options *proto.Player, warlockOptions
 	warlock.resolveSacrifice()
 
 	if raid.Debuffs != nil {
-		// The assigned curse replaces the raid's copy of it, which is turned off. Matches GetAssignedCurse:
-		// NoCurse turns off none, and any value it does not name is Elements.
+		// The assigned curse replaces the raid's copy of it, which is turned off. Matches GetAssignedCurse.
 		switch warlock.Options.CurseOptions {
 		case proto.WarlockOptions_NoCurse:
 		case proto.WarlockOptions_Recklessness:
@@ -192,7 +192,7 @@ func NewWarlock(character *core.Character, options *proto.Player, warlockOptions
 	return warlock
 }
 
-// Settles which demon is sacrificed and which is out, once, so everything after reads them as settled:
+// Settles which demon is sacrificed and which is out:
 //   - Without Demonic Sacrifice, nothing is sacrificed.
 //   - Without Demonic Pact, summoning any demon cancels the effect, so no demon is out.
 //   - With it, the demon out may be another; resummoning the sacrificed one still cancels the effect.
@@ -248,21 +248,18 @@ func deactivateOthersOnTarget(sim *core.Simulation, group []*core.Spell, landing
 	}
 }
 
-// Slots in a target's per-caster damage multipliers (core.EnableDamageDoneByCaster / AttachDDBC), one per
-// warlock effect that raises only this warlock's damage against the target: a debuff, or Decimation's bonus
-// against a target below 35%. Each needs its own slot so one debuff's expiry cannot clear another's, and every
-// caller passes DDBC_Total so the slice is sized alike.
+// Slots in a target's per-caster damage multipliers, one per warlock debuff. Each needs its own slot so one
+// debuff's expiry cannot clear another's, and every caller passes DDBC_Total so the slice is sized alike.
 const (
 	DDBC_ShadowVulnerability int = iota
-	DDBC_Decimation
 	DDBC_Total
 )
 
-// Scales a result already calculated - a ramp, a per-target bonus - and keeps its threat in step with
-// the damage, which the calculation set from the damage before the scaling.
+// Scales a result already calculated and keeps its threat in step with the damage, which the calculation
+// set from the damage before the scaling.
 //
-// Landed warlock dots tick through spelldata's TickOutcome: they tested hit once, when applied,
-// so a tick rolls only the crit the row's Periodic Can Crit allows (EV-0084). Area effects that tick, Hellfire
+// Landed warlock dots tested hit once, when applied, so a tick rolls only the crit the spell's Periodic
+// Can Crit allows (EV-0084). Area effects that tick, Hellfire
 // and Rain of Fire, roll hit on every tick.
 func scaleResult(sim *core.Simulation, spell *core.Spell, result *core.SpellResult, multiplier float64) {
 	result.Damage *= multiplier
@@ -270,7 +267,6 @@ func scaleResult(sim *core.Simulation, spell *core.Spell, result *core.SpellResu
 }
 
 // Combines the class flags of several spells into one set, for filters the data doesn't name the spells for.
-// All of them must share a family, as a warlock's spells do.
 func combineClassFlags(flags ...core.ClassFlags) core.ClassFlags {
 	var combined core.ClassFlags
 	for _, f := range flags {

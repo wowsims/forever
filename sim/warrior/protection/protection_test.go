@@ -28,12 +28,13 @@ func protectionWarriorSuite() core.CharacterSuiteConfig {
 		Class:      proto.Class_ClassWarrior,
 		Race:       proto.Race_RaceOrc,
 		OtherRaces: []proto.Race{proto.Race_RaceHuman},
-		GearSet:    core.GetGearSet("../../../ui/specs/warrior/protection/gear_sets", "prebis"),
+		GearSet:    core.GetGearSet("../../../ui/specs/warrior/protection/gear_sets", "prebis_balanced"),
 		OtherGearSets: []core.GearSetCombo{
-			core.GetGearSet("../../../ui/specs/warrior/protection/gear_sets", "prebis_threat"),
+			core.GetGearSet("../../../ui/specs/warrior/protection/gear_sets", "prebis_offensive"),
 			core.GetGearSet("../../../ui/specs/warrior/protection/gear_sets", "p1_bis"),
 		},
 		Talents:          DefaultProtectionTalents,
+		OtherTalentSets:  []core.TalentsCombo{{Label: "Offensive", Talents: OffensiveProtectionTalents}},
 		Consumables:      DefaultConsumables,
 		SpecOptions:      core.SpecOptionsCombo{Label: "Protection", SpecOptions: DefaultOptions},
 		StartingDistance: 0,
@@ -42,7 +43,7 @@ func protectionWarriorSuite() core.CharacterSuiteConfig {
 
 		Rotation: preset,
 		OtherRotations: []core.RotationCombo{
-			core.RotationWithSpellIds("default_trainer_ranks", preset, map[int32]int32{25286: 11567, 25289: 11551, 25288: 11601}),
+			core.RotationWithSpellIds("default_book_ranks", preset, map[int32]int32{11567: 25286, 11551: 25289, 11601: 25288}),
 		},
 
 		IndividualBuffs: core.FullTankIndividualBuffs,
@@ -84,14 +85,16 @@ var DefaultOptions = &proto.Player_ProtectionWarrior{
 }
 
 var DefaultProtectionTalents = "05-05050005-150531120300001351"
+var OffensiveProtectionTalents = "3-0505000501-050032120331021351"
 
 var DefaultConsumables = &proto.ConsumesSpec{
 	OffensivePotId: 250943, // Major Frenzy Potion
 	FoodId:         20452,  // Smoked Desert Dumplings
 	ExplosiveId:    260814, // SAF-T Clever Dynamite
-	MhImbueId:      12404,  // Dense Sharpening Stone
+	MhImbueId:      3241,   // Heavy Weightstone
 	ConjuredId:     9421,   // Major Healthstone
-	// Elixir of Ferocity, Elixir of the Mongoose, Winterfall Firewater, Elixir of Greater Defense, Elixir of the Phalanx
-	ElixirIds: []int32{250350, 13452, 12820, 13445, 250329},
-	ExtraIds:  []int32{10646, 17048}, // Goblin Sapper Charge, Rumsey Rum
+	// Elixir of the Mongoose, Gift of Arthas, Elixir of Greater Fortitude, Elixir of Greater Defense
+	ElixirIds: []int32{13452, 9088, 250335, 13445},
+	// Goblin Sapper Charge, Rumsey Rum, Juju Power, Juju Might, Bogling Root, R.O.I.D.S.
+	ExtraIds: []int32{10646, 17048, 12451, 12460, 5206, 8410},
 }

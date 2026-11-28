@@ -639,8 +639,6 @@ const (
 	SpellMod_Range_Flat
 
 	// Will add / subtract % amount from the range multiplier. +10% = 0.1
-	// Only spells registered with a range constraint check their range at all, so the mod is inert
-	// on the others.
 	// Uses: FloatValue
 	SpellMod_Range_Pct
 
@@ -665,7 +663,7 @@ const (
 	// Uses: FloatValue
 	SpellMod_GlobalCooldown_Pct
 
-	// Scales the internal cooldown of the proc triggers whose own class flags the mod names: -50% = -0.5
+	// Scales the ICD of the proc triggers whose own class flags the mod names: -50% = -0.5
 	// halves it. A cooldown already running keeps its length. It changes no spell.
 	// Uses FloatValue
 	SpellMod_ProcCooldown_Pct
@@ -675,6 +673,10 @@ const (
 	// SPELLMOD_DAMAGE (misc 0) rows are in game.
 	// Uses FloatValue
 	SpellMod_DirectDamageDone_Pct
+
+	// Adds to the chance a hit does not push back the spell's hardcast: 0.7 is 70%. Two mods add.
+	// Uses FloatValue
+	SpellMod_PushbackProtection_Pct
 )
 
 // The kinds the unit's proc triggers read when they roll or start their cooldown, rather than spells.
@@ -864,6 +866,11 @@ var spellModMap = map[SpellModType]*SpellModFunctions{
 	SpellMod_DirectDamageDone_Pct: {
 		Apply:  applyDirectDamageDonePercent,
 		Remove: removeDirectDamageDonePercent,
+	},
+
+	SpellMod_PushbackProtection_Pct: {
+		Apply:  applyPushbackProtectionPercent,
+		Remove: removePushbackProtectionPercent,
 	},
 
 	// buildMod hands these to the unit's proc triggers, which read them when they roll, and to no
@@ -1366,7 +1373,7 @@ func modBuffMaxStacksFlat(spell *Spell, value int32, claim func(*Aura) bool) {
 }
 
 // Both loops above skip an aura at 0 stacks, so a mod that took one there could not give them back
-// when it is removed. Refusing it keeps apply and remove symmetric, the way applyModChargesFlat does.
+// when it is removed. Refusing it keeps apply and remove symmetric.
 func addBuffMaxStacks(aura *Aura, value int32) int32 {
 	stacks := aura.MaxStacks + value
 	if stacks <= 0 {
@@ -1440,10 +1447,18 @@ func removeDirectDamageDonePercent(mod *SpellMod, spell *Spell) {
 	spell.DirectDamageMultiplier /= 1 + mod.floatValue
 }
 
+func applyPushbackProtectionPercent(mod *SpellMod, spell *Spell) {
+	spell.PushbackProtection += mod.floatValue
+}
+
+func removePushbackProtectionPercent(mod *SpellMod, spell *Spell) {
+	spell.PushbackProtection -= mod.floatValue
+}
+
 // The chance a proc trigger with these class flags of its own rolls, once the unit's active proc
 // chance mods that name them are counted: the flat points are added first and the percentage
-// multiplies the sum. A trigger that states no class flags of its own is named by no mod, and a
-// chance no mod names comes back unchanged. A pet counts its owner's mods with its own.
+// multiplies the sum. A trigger that states no class flags of its own is named by no mod. A pet
+// counts its owner's mods with its own.
 func (unit *Unit) ModifiedProcChance(flags ClassFlags, chance float64) float64 {
 	if flags.IsZero() {
 		return chance
@@ -1466,7 +1481,7 @@ func (unit *Unit) ModifiedProcChance(flags ClassFlags, chance float64) float64 {
 	return (chance + flat/100) * (1 + pct)
 }
 
-// The internal cooldown a proc trigger with these class flags of its own starts, once the unit's
+// The ICD a proc trigger with these class flags of its own starts, once the unit's
 // active proc cooldown mods that name them are counted, the same way as ModifiedProcChance.
 func (unit *Unit) ModifiedProcCooldown(flags ClassFlags, icd time.Duration) time.Duration {
 	if flags.IsZero() {
