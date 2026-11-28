@@ -74,3 +74,24 @@ func TestCheckProtoMatchesCheck(t *testing.T) {
 		t.Fatalf("got %+v, want %+v", got, want)
 	}
 }
+
+func TestCheckCapBelowFloorStops(t *testing.T) {
+	d := Check(Input{TargetPct: 0.1, MaxIterations: 500, Prefix: chunks(5, 100, 10)})
+	if !d.Stop {
+		t.Fatalf("got %+v, want Stop true at the cap", d)
+	}
+}
+
+func TestCheckEmptyChunksStop(t *testing.T) {
+	d := Check(Input{TargetPct: 0.1, MaxIterations: 1 << 20, Prefix: make([]Chunk, 10)})
+	if !d.Stop || d.ErrorPct != 0 {
+		t.Fatalf("got %+v, want Stop true and ErrorPct 0", d)
+	}
+}
+
+func TestChunkOfReadsAggregator(t *testing.T) {
+	m := &proto.DistributionMetrics{Avg: 5, Stdev: 9, AggregatorData: &proto.AggregatorData{N: 100, SumSq: 7}}
+	if got, want := ChunkOf(m), (Chunk{Avg: 5, N: 100, SumSq: 7}); got != want {
+		t.Fatalf("got %+v, want %+v", got, want)
+	}
+}

@@ -425,7 +425,7 @@ message SavedGearSet {
 enum PrecisionMode {
 	PrecisionModeUnknown = 0;
 	PrecisionModeIterations = 1;
-	PrecisionModeTarget = 2; // Simulates each stat or step until its ± reaches a target.
+	PrecisionModeTarget = 2; // Simulates until the ± reaches a target: the sim's metric, or each stat or step.
 }
 
 message SavedStatWeightSettings {

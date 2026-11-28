@@ -144,7 +144,7 @@ message SimOptions {
 	bool save_all_values = 7; // Only used internally.
 	bool interactive = 8; // Enables interactive mode.
 	bool use_labeled_rands = 9; // Use test level RNG.
-	SimPrecision precision = 10; // Set, the run stops once the target is reached, with iterations as the cap.
+	SimPrecision precision = 10; // When set, the run stops once the target is reached; iterations is the cap.
 }
 
 enum PrecisionMetric {

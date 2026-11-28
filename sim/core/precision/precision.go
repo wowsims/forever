@@ -35,7 +35,9 @@ type Decision struct {
 
 // The Go and TS runners both stop through this rule, so a change here changes both.
 func Check(in Input) Decision {
-	if len(in.Prefix)*ChunkIterations < FloorIterations {
+	done := len(in.Prefix) * ChunkIterations
+	capped := done > 0 && done >= in.MaxIterations
+	if done < FloorIterations && !capped {
 		return Decision{ProjectedIterations: FloorIterations}
 	}
 	n, sum, sumSq := 0, 0.0, 0.0
@@ -44,14 +46,16 @@ func Check(in Input) Decision {
 		sum += c.Avg * float64(c.N)
 		sumSq += c.SumSq
 	}
+	if n == 0 {
+		return Decision{Stop: true}
+	}
 	mean := sum / float64(n)
 	sd := math.Sqrt(math.Max(0, sumSq/float64(n)-mean*mean))
 	if mean <= 0 || sd == 0 {
 		return Decision{Stop: true}
 	}
 	errPct := Z95 * sd / math.Sqrt(float64(n)) / mean * 100
-	done := len(in.Prefix) * ChunkIterations
-	if errPct <= in.TargetPct || done >= in.MaxIterations {
+	if errPct <= in.TargetPct || capped {
 		return Decision{Stop: true, ErrorPct: errPct}
 	}
 	needed := math.Ceil(float64(n) * (errPct / in.TargetPct) * (errPct / in.TargetPct))
