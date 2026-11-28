@@ -529,11 +529,7 @@ func TestInsightHearsTouchOfWeaknessButNotShadowguard(t *testing.T) {
 			buff.Deactivate(sim)
 			trigger.Icd.Reset()
 			priest.OnSpellHitDealt(sim, strike, &core.SpellResult{Target: target, Outcome: core.OutcomeHit, Damage: 1})
-			end := sim.CurrentTime + time.Second
-			sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: end, OnAction: func(*core.Simulation) {}}))
-			for sim.CurrentTime < end {
-				sim.Step()
-			}
+			stepFor(t, sim, time.Second)
 			if buff.IsActive() {
 				n++
 			}
@@ -590,11 +586,7 @@ func TestInsightHearsPrayerOfMendingsBounces(t *testing.T) {
 	if !cast.Cast(sim, &priest.Unit) {
 		t.Fatal("Prayer of Mending did not cast")
 	}
-	end := sim.CurrentTime + 30*time.Second
-	sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: end, OnAction: func(*core.Simulation) {}}))
-	for sim.CurrentTime < end {
-		sim.Step()
-	}
+	stepFor(t, sim, 30*time.Second)
 	if bounce.SpellMetrics[priest.UnitIndex].Hits == 0 {
 		t.Fatal("Prayer of Mending's heals landed none through its bounce spell")
 	}
@@ -604,16 +596,25 @@ func TestInsightHearsPrayerOfMendingsBounces(t *testing.T) {
 		buff.Deactivate(sim)
 		trigger.Icd.Reset()
 		priest.OnHealDealt(sim, bounce, &core.SpellResult{Target: &priest.Unit, Outcome: core.OutcomeHit, Damage: 1})
-		end := sim.CurrentTime + time.Second
-		sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: end, OnAction: func(*core.Simulation) {}}))
-		for sim.CurrentTime < end {
-			sim.Step()
-		}
+		stepFor(t, sim, time.Second)
 		if buff.IsActive() {
 			procs++
 		}
 	}
 	if procs == 0 {
 		t.Errorf("%d Prayer of Mending bounces procced Insight none of the time, want some", heals)
+	}
+}
+
+// Runs the sim for d, failing the test if the encounter ends first. An empty action at the end keeps the queue from
+// running dry.
+func stepFor(t *testing.T, sim *core.Simulation, d time.Duration) {
+	t.Helper()
+	end := sim.CurrentTime + d
+	sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: end, OnAction: func(*core.Simulation) {}}))
+	for sim.CurrentTime < end {
+		if sim.Step() {
+			t.Fatal("the encounter ended early")
+		}
 	}
 }

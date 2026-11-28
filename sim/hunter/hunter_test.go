@@ -922,12 +922,7 @@ func TestInsightHearsNoTrapHitNorExplosive(t *testing.T) {
 		t.Fatal("8216 registers no buff 1299796 or no trigger with a cooldown")
 	}
 	for _, id := range []int32{immolationTrapEffectRank.ID, explosiveTrapEffectRank.ID} {
-		var effect *core.Spell
-		for _, spell := range hunter.Spellbook {
-			if spell.ActionID.SpellID == id {
-				effect = spell
-			}
-		}
+		effect := hunter.GetSpell(core.ActionID{SpellID: id})
 		if effect == nil {
 			t.Fatalf("the hunter registers no trap effect %d", id)
 		}
@@ -936,11 +931,7 @@ func TestInsightHearsNoTrapHitNorExplosive(t *testing.T) {
 			buff.Deactivate(sim)
 			trigger.Icd.Reset()
 			hunter.OnSpellHitDealt(sim, effect, &core.SpellResult{Target: target, Outcome: core.OutcomeHit, Damage: 1})
-			end := sim.CurrentTime + time.Second
-			sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: end, OnAction: func(*core.Simulation) {}}))
-			for sim.CurrentTime < end {
-				sim.Step()
-			}
+			stepFor(t, sim, time.Second)
 			if buff.IsActive() {
 				procs++
 			}
@@ -950,12 +941,7 @@ func TestInsightHearsNoTrapHitNorExplosive(t *testing.T) {
 		}
 	}
 
-	var dynamite *core.Spell
-	for _, spell := range hunter.Spellbook {
-		if spell.ActionID.ItemID == 18641 {
-			dynamite = spell
-		}
-	}
+	dynamite := hunter.GetSpell(core.ActionID{ItemID: 18641})
 	if dynamite == nil {
 		t.Fatal("the consumes register no Dense Dynamite 18641")
 	}
@@ -973,16 +959,25 @@ func TestInsightHearsNoTrapHitNorExplosive(t *testing.T) {
 		if !dynamite.Cast(sim, target) {
 			t.Fatalf("throw %d failed", i)
 		}
-		end := sim.CurrentTime + 2500*time.Millisecond // past the throw's 1 s cast
-		sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: end, OnAction: func(*core.Simulation) {}}))
-		for sim.CurrentTime < end {
-			sim.Step()
-		}
+		stepFor(t, sim, 2500*time.Millisecond) // past the throw's 1 s cast
 		if buff.IsActive() {
 			procs++
 		}
 	}
 	if procs != 0 {
 		t.Errorf("%d Dense Dynamite throws procced Insight %d times, want none", hits, procs)
+	}
+}
+
+// Runs the sim for d, failing the test if the encounter ends first. An empty action at the end keeps the queue from
+// running dry.
+func stepFor(t *testing.T, sim *core.Simulation, d time.Duration) {
+	t.Helper()
+	end := sim.CurrentTime + d
+	sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: end, OnAction: func(*core.Simulation) {}}))
+	for sim.CurrentTime < end {
+		if sim.Step() {
+			t.Fatal("the encounter ended early")
+		}
 	}
 }

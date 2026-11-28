@@ -1316,16 +1316,25 @@ func TestInsightRollsOnNoShapeshift(t *testing.T) {
 		if !form.Cast(sim, cat.CurrentTarget) {
 			t.Fatalf("cast %d of %v failed", i, form.ActionID)
 		}
-		end := sim.CurrentTime + 2*time.Second
-		sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: end, OnAction: func(*core.Simulation) {}}))
-		for sim.CurrentTime < end {
-			sim.Step()
-		}
+		stepFor(t, sim, 2*time.Second)
 		if buff.IsActive() {
 			procs++
 		}
 	}
 	if procs != 0 {
 		t.Errorf("%d shapeshifts procced Insight %d times, want none", casts, procs)
+	}
+}
+
+// Runs the sim for d, failing the test if the encounter ends first. An empty action at the end keeps the queue from
+// running dry.
+func stepFor(t *testing.T, sim *core.Simulation, d time.Duration) {
+	t.Helper()
+	end := sim.CurrentTime + d
+	sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: end, OnAction: func(*core.Simulation) {}}))
+	for sim.CurrentTime < end {
+		if sim.Step() {
+			t.Fatal("the encounter ended early")
+		}
 	}
 }
