@@ -1044,9 +1044,15 @@ func TestFurorPausesEnergyInBear(t *testing.T) {
 	}
 }
 
-// Schedules a no-op action at the time, so stepping stops there however little else is queued.
-func wakeAt(sim *core.Simulation, at time.Duration) {
+// Steps to at, with a no-op action there so stepping stops however little else is queued.
+func stepTo(t *testing.T, sim *core.Simulation, at time.Duration, form string) {
+	t.Helper()
 	sim.AddPendingAction(&core.PendingAction{NextActionAt: at, OnAction: func(*core.Simulation) {}})
+	for sim.CurrentTime < at {
+		if sim.Step() {
+			t.Fatalf("simulation ended in %s", form)
+		}
+	}
 }
 
 func TestFurorBearTicksAndDirectTransitions(t *testing.T) {
@@ -1055,12 +1061,7 @@ func TestFurorBearTicksAndDirectTransitions(t *testing.T) {
 	if !cat.BearForm.Cast(sim, cat.CurrentTarget) {
 		t.Fatal("Bear entry failed")
 	}
-	wakeAt(sim, 2*time.Second)
-	for sim.CurrentTime < 2*time.Second {
-		if sim.Step() {
-			t.Fatal("simulation ended in Bear")
-		}
-	}
+	stepTo(t, sim, 2*time.Second, "Bear")
 	if cat.CurrentEnergy() != 30 {
 		t.Fatalf("Bear regenerated energy: %v", cat.CurrentEnergy())
 	}
@@ -1068,12 +1069,7 @@ func TestFurorBearTicksAndDirectTransitions(t *testing.T) {
 	if !cat.DireBearForm.Cast(sim, cat.CurrentTarget) {
 		t.Fatal("Dire Bear entry failed")
 	}
-	wakeAt(sim, 4*time.Second)
-	for sim.CurrentTime < 4*time.Second {
-		if sim.Step() {
-			t.Fatal("simulation ended in Dire Bear")
-		}
-	}
+	stepTo(t, sim, 4*time.Second, "Dire Bear")
 	if cat.CurrentEnergy() != 30 {
 		t.Fatalf("Dire Bear regenerated energy: %v", cat.CurrentEnergy())
 	}
@@ -1085,12 +1081,7 @@ func TestFurorBearTicksAndDirectTransitions(t *testing.T) {
 		t.Fatalf("Cat energy = %v, want 30", cat.CurrentEnergy())
 	}
 	returned := sim.CurrentTime
-	wakeAt(sim, returned+time.Second)
-	for sim.CurrentTime < returned+time.Second {
-		if sim.Step() {
-			t.Fatal("simulation ended in Cat")
-		}
-	}
+	stepTo(t, sim, returned+time.Second, "Cat")
 	if math.Abs(cat.CurrentEnergy()-40) > 1e-9 {
 		t.Fatalf("Cat regeneration = %v, want 40", cat.CurrentEnergy())
 	}

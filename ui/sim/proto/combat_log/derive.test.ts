@@ -128,8 +128,8 @@ const regen = (time: number, amount: number, before: number, after: number, from
 const spend = (time: number, amount: number, before: number) =>
 	`[${time.toFixed(2)}] [Player (#1)] Spent ${amount.toFixed(3)} mana from {SpellID: 25346} (${before.toFixed(3)} --> ${(before - amount).toFixed(3)}) of 1000 total.`;
 
-const manaStepsOf = async (lines: Array<string>) =>
-	buildResourceGroups(await parseAll(RaidSimResult.create({ logs: lines.join('\n') })))[ResourceType.ResourceTypeMana].map(group => [
+const stepsOf = async (lines: Array<string>, type = ResourceType.ResourceTypeMana) =>
+	buildResourceGroups(await parseAll(RaidSimResult.create({ logs: lines.join('\n') })))[type].map(group => [
 		group.timestamp,
 		Number(group.valueAfter.toFixed(3)),
 	]);
@@ -140,7 +140,7 @@ describe('buildResourceGroups', () => {
 	it('gives a regen stretch a step per tick, split at the five-second rule and capped at max mana', async () => {
 		const lines = [regen(1.25, 1.5, 990, 991.5, 0.3, 1.05, 8, 0.4, 1), regen(1.25, 15, 991.5, 1000, 1.05, 1.2, 2, 1.1), spend(1.25, 100, 1000)];
 
-		expect(await manaStepsOf(lines)).toEqual([
+		expect(await stepsOf(lines)).toEqual([
 			[0.4, 990.2],
 			[0.5, 990.4],
 			[0.6, 990.6],
@@ -156,7 +156,7 @@ describe('buildResourceGroups', () => {
 
 	// A rate change at 1.37 credits the regen up to that moment, past the tick at 1.3.
 	it('puts the last step of a stretch that ends between two ticks at the line', async () => {
-		expect(await manaStepsOf([regen(1.37, 17, 900, 917, 1.2, 1.37, 2, 1.3)])).toEqual([
+		expect(await stepsOf([regen(1.37, 17, 900, 917, 1.2, 1.37, 2, 1.3)])).toEqual([
 			[1.3, 910],
 			[1.37, 917],
 		]);
@@ -167,9 +167,8 @@ describe('buildResourceGroups', () => {
 		const line =
 			'[1.30] [Player (#1)] Gained 3.000 energy from {OtherID: 5} (98.000 --> 100.000) of 100 total, ' +
 			'regenerating from 0.950000s to 1.250000s in 3 ticks from 1.050000s.';
-		const groups = buildResourceGroups(await parseAll(RaidSimResult.create({ logs: line })))[ResourceType.ResourceTypeEnergy];
 
-		expect(groups.map(group => [group.timestamp, Number(group.valueAfter.toFixed(3))])).toEqual([
+		expect(await stepsOf([line], ResourceType.ResourceTypeEnergy)).toEqual([
 			[1.05, 99],
 			[1.15, 100],
 			[1.25, 100],

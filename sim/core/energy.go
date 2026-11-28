@@ -17,7 +17,7 @@ type energyBar struct {
 	comboPoints      int32
 	comboPointTarget *Unit
 	nextEnergyTick   time.Duration // The first tick not yet credited.
-	sim              *Simulation   // The sim whose clock the ticks follow; nil while the bar does not regenerate.
+	sim              *Simulation   // The sim whose clock the ticks follow; nil until the regen first starts.
 
 	// Time between Energy ticks.
 	EnergyTickDuration time.Duration
@@ -174,7 +174,7 @@ func (eb *energyBar) ResetEnergyTick(sim *Simulation) {
 		return
 	}
 
-	timeSinceLastTick := max(sim.CurrentTime-(eb.NextEnergyTickAt()-eb.EnergyTickDuration), 0)
+	timeSinceLastTick := max(sim.CurrentTime-(eb.nextEnergyTick-eb.EnergyTickDuration), 0)
 	partialTickAmount := eb.EnergyPerTick * eb.energyRegenMultiplier * (float64(timeSinceLastTick) / float64(eb.EnergyTickDuration))
 	eb.AddEnergy(sim, partialTickAmount, eb.regenMetrics)
 	eb.nextEnergyTick = sim.CurrentTime + eb.EnergyTickDuration
@@ -282,7 +282,7 @@ func (eb *energyBar) SetEnergyPerTick(energyPerTick float64) {
 // before it first. During the sim's reset the clock still reads 0 while the ticks start at the prepull, so
 // none are due yet.
 func (eb *energyBar) creditEnergyTicks() {
-	if eb.sim != nil && !eb.sim.isResetting {
+	if eb.sim != nil && !eb.sim.isResetting && eb.nextEnergyTick <= eb.sim.CurrentTime {
 		eb.creditEnergyTicksUntil(eb.sim.CurrentTime)
 	}
 }
@@ -303,16 +303,16 @@ func (eb *energyBar) creditEnergyTicksUntil(until time.Duration) {
 	eb.regenMetrics.addEvents(int32(ticks), amount, newEnergy-eb.currentEnergy)
 	if sim.Log != nil {
 		last := first + (ticks-1)*eb.EnergyTickDuration
-		eb.unit.Log(sim, "Gained %0.3f energy from %s (%0.3f --> %0.3f) of %0.0f total, regenerating from %0.6fs to %0.6fs in %d ticks from %0.6fs.",
+		eb.unit.Log(sim, "Gained %0.3f energy from %s (%0.3f --> %0.3f) of %0.0f total, "+regenStretchFormat+".",
 			amount, eb.regenMetrics.ActionID, eb.currentEnergy, newEnergy, eb.maxEnergy, (first - eb.EnergyTickDuration).Seconds(), last.Seconds(), ticks, first.Seconds())
 	}
 	eb.currentEnergy = newEnergy
 }
 
-// Credits the ticks the fight held; a fight cut short by its targets dying ends before the sim's duration.
+// Credits the ticks up to the end of the fight.
 func (eb *energyBar) doneIteration(sim *Simulation) {
 	if eb.sim != nil {
-		eb.creditEnergyTicksUntil(min(sim.CurrentTime, sim.endOfCombatDuration))
+		eb.creditEnergyTicksUntil(sim.CurrentTime)
 	}
 }
 

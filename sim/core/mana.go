@@ -13,9 +13,13 @@ import (
 const ThreatPerManaGained = 0.5
 
 // Mana regenerates continuously in game and shows on a 100 ms grid of ticks from the start of the
-// prepull. The ticks are no events: a read or a change of the mana credits the regen up to the last
+// prepull. The ticks are not events: a read or a change of the mana credits the regen up to the last
 // tick at or before it, and a change of the rate the bar regenerates at credits it up to the moment itself.
 const manaTickDuration = time.Second / 10
+
+// The tail of a regen gain's log line, which the timeline reads (ui/sim/proto/combat_log/parse.ts): the
+// stretch credited, the ticks that show it and the first of them.
+const regenStretchFormat = "regenerating from %0.6fs to %0.6fs in %d ticks from %0.6fs"
 
 type manaBar struct {
 	unit     *Unit
@@ -45,7 +49,7 @@ type manaBar struct {
 
 	ReplenishmentAura *Aura
 
-	sim          *Simulation   // The sim whose ticks the regen follows; nil while the bar does not regenerate.
+	sim          *Simulation   // The sim whose ticks the regen follows; nil until the regen first starts.
 	lastManaTick time.Duration // The regen is credited up to here.
 	paidBy       *Spell        // The spell that last paid mana, until a channel it starts claims the payment.
 
@@ -407,15 +411,13 @@ func (mb *manaBar) logRegen(sim *Simulation, from, until time.Duration, amount, 
 	if (until-sim.manaTicks.first)%manaTickDuration != 0 {
 		last = sim.manaTicks.after(until)
 	}
-	stretch := fmt.Sprintf("regenerating from %0.6fs to %0.6fs in %d ticks from %0.6fs",
-		from.Seconds(), until.Seconds(), (last-first)/manaTickDuration+1, first.Seconds())
+	boosts := ""
 	if boosted > 0 {
-		mb.unit.Log(sim, "Gained %0.3f mana from %s, %0.3f of it from regen boosts (%0.3f --> %0.3f) of %0.0f total, %s.",
-			amount, metrics.ActionID, boosted, oldMana, newMana, mb.unit.MaxMana(), stretch)
-		return
+		boosts = fmt.Sprintf(", %0.3f of it from regen boosts", boosted)
 	}
-	mb.unit.Log(sim, "Gained %0.3f mana from %s (%0.3f --> %0.3f) of %0.0f total, %s.",
-		amount, metrics.ActionID, oldMana, newMana, mb.unit.MaxMana(), stretch)
+	mb.unit.Log(sim, "Gained %0.3f mana from %s%s (%0.3f --> %0.3f) of %0.0f total, "+regenStretchFormat+".",
+		amount, metrics.ActionID, boosts, oldMana, newMana, mb.unit.MaxMana(),
+		from.Seconds(), until.Seconds(), (last-first)/manaTickDuration+1, first.Seconds())
 }
 
 // Starts the regen over at the current time, as a summoned pet's bar does; the regen before it is lost.
@@ -438,7 +440,7 @@ func (mb *manaBar) claimChannelPayment(dot *Dot) bool {
 	return paidBy != nil && (paidBy == dot.Spell || paidBy.RelatedDotSpell == dot.Spell)
 }
 
-// Returns how long the unit waits for its regen to reach desiredMana, up to the tick that credits it,
+// Returns how long the unit waits for its regen to reach desiredMana, up to the tick that shows it,
 // assuming it spends no mana in the meantime. The regen runs at the casting rate for the rest of the
 // five-second rule window or of a paid channel, whichever ends later, and at the full rate after it.
 func (unit *Unit) TimeUntilManaRegen(sim *Simulation, desiredMana float64) time.Duration {
@@ -469,8 +471,7 @@ func (unit *Unit) TimeUntilManaRegen(sim *Simulation, desiredMana float64) time.
 	return nextTick + ticks*manaTickDuration - sim.CurrentTime
 }
 
-// The grid the mana bars show their regen on. A tick is a point in time, not an event: a read of the
-// mana credits the regen up to the last tick at or before it.
+// The grid the mana bars show their regen on.
 type manaTicks struct {
 	first time.Duration // The start of the prepull, where the grid starts.
 }

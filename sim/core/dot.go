@@ -414,11 +414,12 @@ func newDot(config Dot) *Dot {
 				running.stopTicking(sim)
 				running.Deactivate(sim)
 			}
+			// The claim credits the regen up to the channel, so it runs before the channel counts as up.
+			dot.paidMana = dot.Spell.Unit.claimChannelPayment(dot)
 			dot.Spell.Unit.ChanneledDot = dot
 			if rotation := dot.Spell.Unit.Rotation; rotation != nil {
 				rotation.adoptChannelAction(dot)
 			}
-			dot.paidMana = dot.Spell.Unit.claimChannelPayment(dot)
 		}
 	})
 	dot.ApplyOnExpire(func(aura *Aura, sim *Simulation) {
