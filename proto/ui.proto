@@ -319,7 +319,7 @@ message StatFilters {
 	StatSelection consumables = 5;
 }
 
-// NextIndex: 34
+// NextIndex: 35
 message DatabaseFilters {
 	repeated ArmorType armor_types = 1;
 	repeated WeaponType weapon_types = 2;
@@ -335,6 +335,8 @@ message DatabaseFilters {
 	// The consumable pickers hide a consumable below the level set for its ConsumableType (keyed by
 	// ConsumableType; Consumable.lvl). A type with no entry takes Sim.DEFAULT_MIN_CONSUMABLE_LVL.
 	map<int32, int32> min_consumable_lvl = 24;
+	// The food picker also offers an outclassed food: one with an offered upgrade granting as much of every stat and percent, and more of one.
+	bool show_all_food = 34;
 
 	double min_mh_weapon_speed = 4;
 	double max_mh_weapon_speed = 5;
