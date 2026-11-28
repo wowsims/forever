@@ -5,6 +5,7 @@ import (
 
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/stats"
+	googleProto "google.golang.org/protobuf/proto"
 )
 
 // Threat per point of health a heal restores, before the spell's and the unit's threat multipliers.
@@ -302,16 +303,21 @@ func (character *Character) GetPresimOptions(playerConfig *proto.Player) *Presim
 		// Tank sims should always have nonzero Cadence set, even if disabled
 		return nil
 	}
+	var presimmed *proto.HealingModel
 	return &PresimOptions{
 		SetPresimPlayerOptions: func(player *proto.Player) {
 			player.HealingModel = nil
 		},
 		OnPresimResult: func(presimResult *proto.UnitMetrics, iterations int32, duration time.Duration) bool {
-			character.applyHealingModel(&proto.HealingModel{
+			presimmed = &proto.HealingModel{
 				Hps:            presimResult.Dtps.Avg * 1.50,
 				CadenceSeconds: healingModel.CadenceSeconds,
-			})
+			}
+			character.applyHealingModel(presimmed)
 			return true
+		},
+		ApplyToConfig: func(player *proto.Player) {
+			player.HealingModel = googleProto.Clone(presimmed).(*proto.HealingModel)
 		},
 	}
 }

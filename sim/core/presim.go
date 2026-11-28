@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/simsignals"
 	googleProto "google.golang.org/protobuf/proto"
 )
 
@@ -25,9 +26,52 @@ type PresimOptions struct {
 	//
 	// Should return true if this Agent is done running presims, and false otherwise.
 	OnPresimResult func(presimResult *proto.UnitMetrics, iterations int32, duration time.Duration) bool
+
+	// Called by ResolvePresims once OnPresimResult reported this Agent done.
+	//
+	// Writes the presim's outcome into the player config, so a later sim of that
+	// config needs no presim. Nil when the Agent has nothing to write.
+	ApplyToConfig func(player *proto.Player)
+}
+
+// ResolvePresims runs the request's presims once and returns a clone of the
+// request with each presimmer's outcome written into its player config, so sims
+// of the clone run no presim. The second result is the presim's error result when
+// one failed, nil otherwise. A request with nothing to presim comes back
+// unchanged, and no sim runs.
+func ResolvePresims(request *proto.RaidSimRequest, signals simsignals.Signals) (*proto.RaidSimRequest, *proto.RaidSimResult) {
+	type resolvedPlayer struct {
+		partyIdx, playerIdx int
+		apply               func(player *proto.Player)
+	}
+	var done []resolvedPlayer
+
+	sim := NewSim(request, signals)
+	result := sim.runPresimsWith(request, func(partyIdx, playerIdx int, options *PresimOptions) {
+		if options.ApplyToConfig != nil {
+			done = append(done, resolvedPlayer{partyIdx, playerIdx, options.ApplyToConfig})
+		}
+	})
+	if result != nil && result.Error != nil {
+		return request, result
+	}
+	if len(done) == 0 {
+		return request, nil
+	}
+
+	resolved := googleProto.Clone(request).(*proto.RaidSimRequest)
+	for _, d := range done {
+		d.apply(resolved.Raid.Parties[d.partyIdx].Players[d.playerIdx])
+	}
+	return resolved, nil
 }
 
 func (sim *Simulation) runPresims(request *proto.RaidSimRequest) *proto.RaidSimResult {
+	return sim.runPresimsWith(request, nil)
+}
+
+// runPresimsWith runs the presims, calling onDone with each Agent's party and player index and options once it is done.
+func (sim *Simulation) runPresimsWith(request *proto.RaidSimRequest, onDone func(partyIdx, playerIdx int, options *PresimOptions)) *proto.RaidSimResult {
 	const numPresimIterations = 100
 
 	// Run presims if requested.
@@ -111,6 +155,9 @@ func (sim *Simulation) runPresims(request *proto.RaidSimRequest) *proto.RaidSimR
 				if presimOptions != nil {
 					done := presimOptions.OnPresimResult(playerMetrics, numPresimIterations, duration)
 					if done {
+						if onDone != nil {
+							onDone(partyIdx, player.GetCharacter().PartyIndex, presimOptions)
+						}
 						raidPresimOptions[player.GetCharacter().Index] = nil
 						remainingAgents--
 					}
