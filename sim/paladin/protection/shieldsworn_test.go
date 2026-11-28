@@ -338,6 +338,121 @@ func TestWindfuryTotemSkipsShieldswornHolyStrikes(t *testing.T) {
 	}
 }
 
+// A Shieldsworn Holy Strike rolls the main hand's Crusader and no Windfury Totem while the off hand holds a shield
+// (R-0010), and with a two-hander rolls both, through item swaps and into the next iteration.
+func TestShieldswornHolyStrikeFollowsTheOffHand(t *testing.T) {
+	const crusader = 1900
+	mainHand, offHand := proto.ItemSlot_ItemSlotMainHand, proto.ItemSlot_ItemSlotOffHand
+	shieldGear := googleproto.Clone(core.GetGearSet("../../../ui/specs/paladin/protection/gear_sets", "default").GearSet).(*proto.EquipmentSpec)
+	shieldGear.Items[mainHand].Enchant = crusader
+	twoHanderGear := googleproto.Clone(shieldGear).(*proto.EquipmentSpec)
+	twoHanderGear.Items[mainHand] = &proto.ItemSpec{
+		Id:      core.GetItemSwapGearSet("../../../ui/specs/paladin/retribution/gear_sets", "holy_shock_item_swap").ItemSwap.Items[mainHand].Id,
+		Enchant: crusader,
+	}
+	twoHanderGear.Items[offHand] = &proto.ItemSpec{}
+
+	for _, c := range []struct {
+		name        string
+		start, swap *proto.EquipmentSpec
+	}{
+		{"starts with the shield", shieldGear, twoHanderGear},
+		{"starts with a two-hander", twoHanderGear, shieldGear},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			swapItems := make([]*proto.ItemSpec, len(c.swap.Items))
+			swapItems[mainHand], swapItems[offHand] = c.swap.Items[mainHand], c.swap.Items[offHand]
+			player := core.WithSpec(&proto.Player{
+				Class:          proto.Class_ClassPaladin,
+				Race:           proto.Race_RaceHuman,
+				Equipment:      c.start,
+				EnableItemSwap: true,
+				ItemSwap:       &proto.ItemSwap{Items: swapItems},
+				TalentsString:  DefaultProtectionTalents,
+				Rotation:       &proto.APLRotation{Type: proto.APLRotation_TypeAPL},
+			}, DefaultOptions)
+			sim := core.NewSim(&proto.RaidSimRequest{
+				Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{WindfuryTotem: true}, &proto.Debuffs{}),
+				Encounter:  core.MakeSingleTargetEncounter(0),
+				SimOptions: &proto.SimOptions{RandomSeed: 1},
+			}, simsignals.CreateSignals())
+			sim.Reset()
+			pally := sim.Raid.Parties[0].Players[0].(paladin.PaladinAgent).GetPaladin()
+			target := sim.Encounter.ActiveTargetUnits[0]
+
+			holyStrike := pally.GetSpell(core.ActionID{SpellID: paladin.HolyStrikeRankMap.Highest().ID})
+			totemStrike := pally.GetSpell(core.ActionID{SpellID: spelldata.MustFind(10610).ID})
+			holyStrength := pally.GetAura("Holy Strength (MH)")
+			if holyStrike == nil || totemStrike == nil || holyStrength == nil || !pally.Talents.Shieldsworn {
+				t.Fatalf("Holy Strike %v, Windfury Totem hit %v, Crusader %v, Shieldsworn %t; want all registered and Shieldsworn",
+					holyStrike, totemStrike, holyStrength, pally.Talents.Shieldsworn)
+			}
+			wait := func(d time.Duration) {
+				at := sim.CurrentTime + d
+				sim.AddPendingAction(&core.PendingAction{NextActionAt: at + 1, OnAction: func(*core.Simulation) {}})
+				for sim.CurrentTime <= at {
+					sim.Step()
+				}
+			}
+			landEveryStrike := func() {
+				pally.AddStatDynamic(sim, stats.PhysicalHitPercent, 100)
+				target.PseudoStats.BaseDodgeChance, target.PseudoStats.BaseParryChance, target.PseudoStats.BaseBlockChance = 0, 0, 0
+			}
+
+			// A swap restarts the swings and holds the GCD, so each check stops them and waits. Each strike steps
+			// past the totem's 100 ms ICD, and a Windfury Totem hit rolls Crusader itself, so only a strike that
+			// brought none counts toward Crusader.
+			check := func(state string, holdsShield bool) {
+				t.Helper()
+				pally.AutoAttacks.CancelAutoSwing(sim)
+				target.AutoAttacks.CancelAutoSwing(sim)
+				wait(2 * time.Second)
+				if !holyStrike.Cast(sim, target) {
+					t.Errorf("%s: Holy Strike was not cast", state)
+				}
+				wait(150 * time.Millisecond)
+
+				landedBefore := holyStrike.SpellMetrics[target.UnitIndex].Hits + holyStrike.SpellMetrics[target.UnitIndex].Crits
+				totemBefore := totemStrike.SpellMetrics[target.UnitIndex].Casts
+				var crusaderProcs int
+				for range 200 {
+					holyStrength.Deactivate(sim)
+					before := totemStrike.SpellMetrics[target.UnitIndex].Casts
+					holyStrike.SkipCastAndApplyEffects(sim, target)
+					wait(150 * time.Millisecond)
+					if holyStrength.IsActive() && totemStrike.SpellMetrics[target.UnitIndex].Casts == before {
+						crusaderProcs++
+					}
+				}
+				landed := holyStrike.SpellMetrics[target.UnitIndex].Hits + holyStrike.SpellMetrics[target.UnitIndex].Crits - landedBefore
+				totemHits := totemStrike.SpellMetrics[target.UnitIndex].Casts - totemBefore
+				if holdsShield && (landed == 0 || totemHits != 0 || crusaderProcs == 0) {
+					t.Errorf("%s: %d landed Holy Strikes made with the shield brought %d Windfury Totem hits and %d Crusader procs, want some landed, no Windfury Totem hit and some Crusader procs",
+						state, landed, totemHits, crusaderProcs)
+				}
+				if !holdsShield && (landed == 0 || totemHits == 0 || crusaderProcs == 0) {
+					t.Errorf("%s: %d landed Holy Strikes made with the weapon brought %d Windfury Totem hits and %d Crusader procs, want some of each",
+						state, landed, totemHits, crusaderProcs)
+				}
+			}
+
+			startsWithShield := c.start == shieldGear
+			landEveryStrike()
+			check("starting gear", startsWithShield)
+			pally.ItemSwap.SwapItems(sim, proto.APLActionItemSwap_Swap1, false)
+			check("swapped", !startsWithShield)
+			pally.ItemSwap.SwapItems(sim, proto.APLActionItemSwap_Main, false)
+			check("swapped back", startsWithShield)
+
+			pally.ItemSwap.SwapItems(sim, proto.APLActionItemSwap_Swap1, false)
+			sim.Cleanup()
+			sim.Reset()
+			landEveryStrike()
+			check("next iteration after ending swapped", startsWithShield)
+		})
+	}
+}
+
 // A protection paladin with the default talents in the given gear, ready to act by hand, and its target.
 func shieldswornPaladin(gear *proto.EquipmentSpec, encounter *proto.Encounter) (*core.Simulation, *paladin.Paladin, *core.Unit) {
 	player := core.WithSpec(&proto.Player{

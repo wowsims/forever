@@ -980,7 +980,8 @@ func landEveryCast(sim *core.Simulation, war *core.Character, target *core.Unit,
 	hand.BaseDodgeChance, hand.BaseParryChance, hand.BaseBlockChance = 0, 0, 0
 }
 
-// Shield Slam and Shield Bash roll Windfury Totem (EV-0008) and Crusader only without their shield requirement.
+// Landed Shield Slams and Shield Bashes roll neither Windfury Totem (EV-0008) nor the main hand's Crusader,
+// and roll both without their shield requirement.
 func TestShieldHitsRollNeitherWindfuryTotemNorTheMainHandEnchant(t *testing.T) {
 	for _, name := range []string{"Shield Bash", "Shield Slam"} {
 		t.Run(name, func(t *testing.T) {

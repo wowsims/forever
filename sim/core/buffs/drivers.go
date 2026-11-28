@@ -194,13 +194,6 @@ func IsWindfuryTotemStrike(spell *core.Spell) bool {
 // The hit Windfury Weapon's proc casts.
 var windfuryWeaponStrike = spelldata.MustFind(439440)
 
-// Whether the hit strikes with the shield: its spell requires one, or it carries SpellFlagStrikesWithShield and
-// the off hand holds one.
-func strikesWithShield(spell *core.Spell) bool {
-	return spell.CastRequirement.Shield ||
-		spell.Flags.Matches(core.SpellFlagStrikesWithShield) && spell.Unit.PseudoStats.CanBlock
-}
-
 // The totem's summon, which names the totem aura in the metrics.
 var windfuryTotemCast = spelldata.MustFind(10614)
 
@@ -285,15 +278,16 @@ func NewWindfuryTotemProcTrigger(char *core.Character) *core.Aura {
 	trigger.TriggerImmediately = true
 	// Triggered hits with Not a Proc roll the totem as abilities do: the Seal of Command hit, Judgement
 	// of Command and Retaliation (EV-0008).
-	// Windfury Weapon hits and hits made with the shield never roll it (EV-0008). No attribute of the
-	// game files sets Windfury Weapon's hit apart from the triggered hits that roll, so it is named.
+	// Windfury Weapon hits and hits made with the shield never roll it (EV-0008). Of the triggered hits, only
+	// Windfury Weapon's and Windfury Totem's spells carry attribute word 10's 0x2000000, a bit with no known
+	// meaning, so 439440 is named.
 	// A hit with no defense type is no melee attack and never rolls it.
 	// An off-hand special rolls it only when the rotation casts it, never as another spell's strike:
 	// Mutilate's off-hand strike does not (EV-0155).
 	trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 		return spell.DefenseType != core.DefenseTypeNone &&
 			(spell.IsMH() || spell.Flags.Matches(core.SpellFlagAPL)) &&
-			spell.SpellID != windfuryWeaponStrike.ID && !strikesWithShield(spell)
+			spell.SpellID != windfuryWeaponStrike.ID && !spell.StrikesWithShield()
 	}
 	trigger.ProcMask &= core.ProcMaskMeleeMH | core.ProcMaskMeleeOHSpecial
 	trigger.RequireDamageDealt = false

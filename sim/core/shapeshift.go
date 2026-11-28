@@ -63,7 +63,7 @@ func anyAuraActive(auras []*Aura) bool {
 // Whether the equipment meets the weapon and shield the requirement names, read at cast time so it
 // follows item swaps. Nil equipment, a unit that is not a player, meets neither.
 func (r *CastRequirement) equipped(equipment *Equipment) bool {
-	if r.Shield && (equipment == nil || equipment[proto.ItemSlot_ItemSlotOffHand].WeaponType != proto.WeaponType_WeaponTypeShield) {
+	if r.Shield && !equipment.offHandHoldsShield() {
 		return false
 	}
 	req := r.Weapon

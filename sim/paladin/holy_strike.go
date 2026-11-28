@@ -25,6 +25,7 @@ func (paladin *Paladin) registerHolyStrike(_ int32, rank *spelldata.Spell) {
 	config := spelldata.SpellConfig(&paladin.Unit, rank, spelldata.Melee(core.ProcMaskMeleeMHSpecial))
 	config.ClassSpellMask = SpellMaskHolyStrike
 	config.TakenBonusCoefficient = coefficient
+	// Shieldsworn makes the strike hit with the shield, which the spell does not require, so the talent marks it.
 	if paladin.Talents.Shieldsworn {
 		config.Flags |= core.SpellFlagStrikesWithShield
 	}
