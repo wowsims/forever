@@ -2,7 +2,7 @@ name: Restore the Go cache
 description: Restores the Go module and build caches a master run of the same job saved last. The job saves them with actions/cache/save under the key this outputs.
 inputs:
     name:
-        description: The job the cache belongs to; jobs that build different packages keep apart caches.
+        description: The job the cache belongs to; jobs that build different packages keep separate caches.
         required: true
 outputs:
     key:
@@ -28,14 +28,12 @@ runs:
               } >> "$GITHUB_OUTPUT"
               echo "version=$(go env GOVERSION)" >> "$GITHUB_OUTPUT"
 
-        # Each master run saves under its own commit, so the next run starts from the newest build cache. Go trims
-        # the entries no build used for five days.
+        # Each master run of master's tip saves under its commit, so the next run starts from the newest build cache.
+        # Go trims the entries no build used for five days, and deploy.yml deletes all but the newest cache of each job.
         - name: Restore the Go caches
           id: restore
           uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
           with:
               path: ${{ steps.paths.outputs.path }}
-              key: go-${{ runner.os }}-${{ inputs.name }}-${{ steps.paths.outputs.version }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
-              restore-keys: |
-                  go-${{ runner.os }}-${{ inputs.name }}-${{ steps.paths.outputs.version }}-${{ hashFiles('go.sum') }}-
-                  go-${{ runner.os }}-${{ inputs.name }}-${{ steps.paths.outputs.version }}-
+              key: go-${{ runner.os }}-${{ inputs.name }}-${{ steps.paths.outputs.version }}-${{ github.sha }}
+              restore-keys: go-${{ runner.os }}-${{ inputs.name }}-${{ steps.paths.outputs.version }}-

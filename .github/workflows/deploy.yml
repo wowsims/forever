@@ -20,10 +20,26 @@ jobs:
             # The master tip before this push: what is deployed, and what the protos must stay
             # compatible with unless the version is bumped.
             proto_baseline: ${{ github.event.before || inputs.proto_baseline }}
-            # The site this job deploys, built by the tests' build-ui job with the icons and an optimized lib.wasm.
+            # The site build-and-deploy deploys, built by build-ui with the icons and an optimized lib.wasm.
             site-artifact: true
             wasm-opt: true
             icons: true
+
+    # restore-keys pick the newest Go cache of each job, so the older ones only take space.
+    prune-go-caches:
+        needs: tests
+        runs-on: ubuntu-latest
+        permissions:
+            actions: write
+        steps:
+            - name: Delete the older Go caches
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
+              run: |
+                  gh cache list --ref refs/heads/master --key go- --limit 1000 --sort created_at --order desc --json id,key \
+                      --jq 'group_by(.key | sub("-[0-9a-f]{40}$"; "")) | .[] | .[1:][] | .id' \
+                    | xargs -r -n1 gh cache delete
 
     build-and-deploy:
         needs: tests
@@ -50,10 +66,6 @@ jobs:
               with:
                   name: site
                   path: dist/forever
-
-            # The deploy action copies the build with rsync.
-            - name: Install rsync
-              run: sudo apt-get update && sudo apt-get install -y rsync
 
             - name: Update proto version file
               run: |

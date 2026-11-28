@@ -94,8 +94,8 @@ jobs:
               uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
               with:
                   ref: ${{ needs.check-tag.outputs.sha }}
-                  # The full history, so the build can name each spec's last change (tools/vite/build_info.mts).
-                  # git log over paths reads commits and trees only, so the file contents stay out of it.
+                  # The full history and tags, for the tag check below and the previous tag the release notes start from.
+                  # Those read commits and refs only, so the file contents stay out of it.
                   fetch-depth: 0
                   filter: blob:none
                   persist-credentials: false
@@ -131,7 +131,7 @@ jobs:
                   path: dist/forever
 
             # -o keeps make from rebuilding the downloaded site. GoReleaser builds against the generated protos, which
-            # the site build would otherwise have made. The check stops a release that would embed the empty stub.
+            # make generates here. The check stops a release that would embed the empty stub.
             - name: Copy the site into binary_dist 🔧
               run: |
                   make -o dist/forever/.dirstamp sim/core/proto/api.pb.go binary_dist binary_dist/dist.go
