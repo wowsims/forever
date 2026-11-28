@@ -9,10 +9,18 @@ func (priest *Priest) registerPrayerOfMending(_ int32, rank *spelldata.Spell) {
 	heal := rank.EffectN(1)
 	triggerAura := spellData.PrayerOfMendingTriggered.ByID(401877)
 
+	// Each heal is a proc the buff casts on a hit taken, not the cast's own landing, so a listener that hears
+	// what the priest's spells set off hears it, as Insight does (EV-0161).
+	bounceConfig := spelldata.SpellConfig(&priest.Unit, rank, spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Proc(),
+		spelldata.Flags(core.SpellFlagProc))
+	bounceConfig.ActionID.Tag = 1
+	bounceConfig.ClassSpellMask = PriestSpellPrayerOfMending
+	bounceConfig.BonusCoefficient = heal.Coeff()
+	bounce := priest.RegisterSpell(bounceConfig)
+
 	config := spelldata.SpellConfig(&priest.Unit, rank, spelldata.Magic(core.ProcMaskSpellHealing))
 	config.ClassSpellMask = PriestSpellPrayerOfMending
 	config.BonusCoefficient = heal.Coeff()
-	var spell *core.Spell
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, _ *core.Spell) {
 		isPartyMember := false
@@ -43,7 +51,7 @@ func (priest *Priest) registerPrayerOfMending(_ int32, rank *spelldata.Spell) {
 			pa := sim.GetConsumedPendingActionFromPool()
 			pa.NextActionAt = sim.CurrentTime + core.DurationFromSeconds(delay)
 			pa.OnAction = func(sim *core.Simulation) {
-				spell.CalcAndDealHealing(sim, healTarget, heal.Average(), spell.OutcomeHealingCrit)
+				bounce.CalcAndDealHealing(sim, healTarget, heal.Average(), bounce.OutcomeHealingCrit)
 				if remainingJumps <= 0 || priest.Party == nil {
 					return
 				}
@@ -68,5 +76,5 @@ func (priest *Priest) registerPrayerOfMending(_ int32, rank *spelldata.Spell) {
 		scheduleHeal(sim, target, charges-1)
 	}
 
-	spell = priest.RegisterSpell(config)
+	priest.RegisterSpell(config)
 }

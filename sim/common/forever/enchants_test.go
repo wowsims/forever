@@ -767,6 +767,23 @@ func TestInsightRollsOncePerCast(t *testing.T) {
 	if want := casts * chance; float64(procs) < want*0.75 || float64(procs) > want*1.25 {
 		t.Errorf("%d casts on %d enemies procced Insight %d times, want about %.0f, one roll a cast", casts, enemies, procs, want)
 	}
+
+	// Hits of a proc that land on every enemy at one moment roll once too.
+	procs = 0
+	for range casts {
+		buff.Deactivate(sim)
+		trigger.Icd.Reset()
+		for _, target := range sim.Encounter.ActiveTargetUnits {
+			character.OnSpellHitDealt(sim, mage.echo, &core.SpellResult{Target: target, Outcome: core.OutcomeHit, Damage: 1})
+		}
+		stepTo(t, sim, sim.CurrentTime+2*core.SpellBatchWindow)
+		if buff.IsActive() {
+			procs++
+		}
+	}
+	if want := casts * chance; float64(procs) < want*0.75 || float64(procs) > want*1.25 {
+		t.Errorf("%d moments of %d proc hits procced Insight %d times, want about %.0f, one roll a moment", casts, enemies, procs, want)
+	}
 }
 
 // Enchant Weapon - Insight 8216 hears no spell an item casts, whether its hit deals damage or lands for nothing:

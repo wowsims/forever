@@ -7,7 +7,8 @@
   which rolls when the wearer casts a spell that costs something, a channel or an on-use item's spell, never a melee
   or ranged attack, and on the hits of what the wearer's spells set off (a channel's ticks, Lightning Shield's orb,
   Touch of Weakness, Prayer of Mending's bounces). A spell's own landing, a periodic tick, a damage shield, a trap,
-  Shadowguard, Lightning Overload's copy, a consumable and anything an item or an enchantment casts roll none of it.
+  Shadowguard, Lightning Overload's copy, a shapeshift, a consumable and anything an item or an enchantment casts roll
+  none of it.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000): the paladins and warriors wearing 8217 in either hand
   or gaining a Revelation buff in 110 reports, the paladins with Crest of Retribution damage and Vengeance in 4 reports,
   and the wearers of 8216 in 6 reports; one report is in the first two sets, so the Reports section lists 119. All
@@ -176,14 +177,18 @@ rolls it reads near it. A cast's own landing at the same moment counts as the ca
 | On-use consumable's cast                                               | 2,917   | 26     | 0.89% | 0%      |
 
 A melee or ranged attack's cast rolls none: Swipe 0 of 664, Maul 0 of 357, Raptor Strike 0 of 212, Arcane Shot 0 of 334,
-Multi-Shot 0 of 197, Auto Shot 9 of 2,930; Holy Strike reads 67 of 350. Of the free casts, Barkskin reads 51 of 344,
-Dark Sacrifice 25 of 145 and Life Tap 65 of 1,433; the racials, forms, Nature's Swiftness and Totemic Recall read none.
-The heals the wearer casts whose cast the log does not show read as casts (Chain Heal 144 of 605, Prayer of Healing 37
-of 178).
+Multi-Shot 0 of 197, Auto Shot 9 of 2,930. Holy Strike, of the melee defense type, reads 67 of 350. Of the free casts,
+Barkskin reads 51 of 344, Dark Sacrifice 25 of 145 and Life Tap 65 of 1,433, and the racials, Nature's Swiftness and
+Totemic Recall read none. A shapeshift reads none though it costs mana: Cat Form 3 of 818, Travel Form 0 of 567, Dire
+Bear Form 0 of 93, Ghost Wolf 4 of 2,117, Shadowform 0 of 317. Some other costed casts read none too: Hunter's Mark 0 of
+1,132, Tremor Totem 1 of 635, Mind Soothe 0 of 1,686 and the resurrections, and the long buffs read about 1% (Power
+Word: Fortitude 35 of 3,065, Mark of the Wild 20 of 1,457, Inner Fire 66 of 3,533), in combat and out alike; in combat
+and out, Renew reads 26% and 20%. The heals the wearer casts whose cast the log does not show read as casts (Chain Heal
+144 of 605, Prayer of Healing 37 of 178).
 
-At an on-use item's cast, with the cast as the roll and the same gates, 241 gains fall in 7,768 casts (3.1%). The
-trinkets read as the wearer's own casts do (Burst of Knowledge 38 of 138, Second Wind 54 of 205, Serenity 63 of 278),
-and so do the runes and Healthstones (Demonic Rune 6 of 20, Dark Rune 2 of 7, Major Healthstone 3 of 12). Potions, oils
-and explosives read none: Restore Mana 1 of 626, Lesser Mana Oil 0 of 592, Healing Potion 1 of 83, and the grenades,
-dynamite, bombs and Sapper Charges 0 of 54. The wearer's own casts with a cost read 18.3% (83,695 of 457,712) the same
-way, those without one 8.4% (11,779 of 139,502).
+At an on-use item's cast, counted as the lone hits above (nothing else of the wearer's within 400 ms, a gain within 75
+ms after, the lockout ready), 241 gains fall in 7,768 casts (3.1%). The trinkets read as the wearer's own casts do
+(Burst of Knowledge 38 of 138, Second Wind 54 of 205, Serenity 63 of 278), and so do the runes and Healthstones (Demonic
+Rune 6 of 20, Dark Rune 2 of 7, Major Healthstone 3 of 12). Potions, oils and explosives read none: Restore Mana 1 of
+626, Lesser Mana Oil 0 of 592, Healing Potion 1 of 83, and the grenades, dynamite, bombs and Sapper Charges 0 of 54. The
+wearer's own casts with a cost read 18.3% (83,695 of 457,712) the same way, those without one 8.4% (11,779 of 139,502).

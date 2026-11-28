@@ -893,8 +893,9 @@ func TestMultiShotTakesEachTargetsOwnVersusRangedAttackPower(t *testing.T) {
 	}
 }
 
-// Enchant Weapon - Insight 8216 hears no hit a trap deals: the trap casts it, not the hunter (EV-0161).
-func TestInsightHearsNoTrapHit(t *testing.T) {
+// Enchant Weapon - Insight 8216 hears no hit a trap deals, which the trap casts, not the hunter, and no throw of a
+// consumable's explosive (EV-0161).
+func TestInsightHearsNoTrapHitNorExplosive(t *testing.T) {
 	const hits = 200
 	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
 	for slot := range items {
@@ -905,7 +906,8 @@ func TestInsightHearsNoTrapHit(t *testing.T) {
 	encounter.Duration = 3600
 	sim := core.NewSim(&proto.RaidSimRequest{
 		Raid: core.SinglePlayerRaidProto(&proto.Player{Name: "Insight", Race: proto.Race_RaceOrc, Class: proto.Class_ClassHunter,
-			Equipment: &proto.EquipmentSpec{Items: items}, Spec: DefaultOptions, Rotation: &proto.APLRotation{}},
+			Equipment: &proto.EquipmentSpec{Items: items}, Spec: DefaultOptions, Rotation: &proto.APLRotation{},
+			Consumables: &proto.ConsumesSpec{ExplosiveId: 18641}, Profession1: proto.Profession_Engineering},
 			&proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
 		Encounter:  encounter,
 		SimOptions: &proto.SimOptions{RandomSeed: 1},
@@ -946,5 +948,41 @@ func TestInsightHearsNoTrapHit(t *testing.T) {
 		if procs != 0 {
 			t.Errorf("%d hits of trap effect %d procced Insight %d times, want none", hits, id, procs)
 		}
+	}
+
+	var dynamite *core.Spell
+	for _, spell := range hunter.Spellbook {
+		if spell.ActionID.ItemID == 18641 {
+			dynamite = spell
+		}
+	}
+	if dynamite == nil {
+		t.Fatal("the consumes register no Dense Dynamite 18641")
+	}
+	procs := 0
+	for i := range hits {
+		buff.Deactivate(sim)
+		trigger.Icd.Reset()
+		if dynamite.CD.Timer != nil {
+			dynamite.CD.Reset()
+		}
+		if dynamite.SharedCD.Timer != nil {
+			dynamite.SharedCD.Reset()
+		}
+		hunter.SetGCDTimer(sim, sim.CurrentTime)
+		if !dynamite.Cast(sim, target) {
+			t.Fatalf("throw %d failed", i)
+		}
+		end := sim.CurrentTime + 2500*time.Millisecond // past the throw's 1 s cast
+		sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: end, OnAction: func(*core.Simulation) {}}))
+		for sim.CurrentTime < end {
+			sim.Step()
+		}
+		if buff.IsActive() {
+			procs++
+		}
+	}
+	if procs != 0 {
+		t.Errorf("%d Dense Dynamite throws procced Insight %d times, want none", hits, procs)
 	}
 }

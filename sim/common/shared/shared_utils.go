@@ -429,7 +429,7 @@ var DamageProcExtras = map[int32]func(character *core.Character, config *core.Sp
 // from init, so the item's effect stays generated.
 var ProcTriggerExtras = map[int32]func(trigger *core.ProcTrigger){}
 
-// The same for an enchant's generated proc, by enchant id, given the wearer: Insight rolls once per cast.
+// The same for an enchant's generated proc, by enchant id, given the wearer: Insight's rule for casts and hits.
 var EnchantProcTriggerExtras = map[int32]func(character *core.Character, trigger *core.ProcTrigger){}
 
 // How much longer than its rows state the buff of an item's generated proc lasts, by item id:

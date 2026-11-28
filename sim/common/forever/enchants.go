@@ -290,8 +290,8 @@ func init() {
 	// https://www.wowhead.com/forever/spell=1248757
 	// A chance to grant Insight when you cast a spell, increasing Spirit by 100% for 10s.
 	// The registration is generated. Insight rolls when the wearer casts a spell that costs something, a
-	// channel or an on-use item's spell, never a melee or ranged attack, buffs and totems included; a spell's
-	// own landing rolls nothing more, a travel spell's included. It also rolls on the hits and heals of what
+	// channel or an on-use item's spell, never a melee or ranged attack, a consumable or a shapeshift, buffs and
+	// totems included; a spell's own landing rolls nothing more, a travel spell's included. It also rolls on the hits and heals of what
 	// the wearer's spells set off: a channel's ticks, Lightning Shield's orb, Touch of Weakness, Prayer of
 	// Mending's bounces. Nothing an item, an enchantment, a totem, a trap or a passive talent casts rolls it,
 	// nor a periodic tick. One moment rolls once, however many targets it reaches (EV-0161, EV-0229).
@@ -506,10 +506,21 @@ func enchantProcChance(effectID int32, spellID int32) float64 {
 }
 
 // Whether Insight rolls on the wearer's cast of the spell: one that costs something, a channel or an on-use
-// item's spell, and no melee or ranged attack, white swings and wand shots included (EV-0161).
+// item's spell, and no melee or ranged attack (white swings and wand shots included), no consumable's use and no
+// shapeshift (EV-0161).
+// TODO: Some casts read differently in the logs (EV-0161) than this rule gives. Barkskin, Dark Sacrifice and Life
+// Tap roll though free. Hunter's Mark and the long buffs (Power Word: Fortitude, Mark of the Wild, Inner Fire) roll
+// none though costed. An on-use stat trinket rolls, but its use completes no cast here
+// (core.RegisterTemporaryStatsOnUseCD and the other on-use stat builders set SpellFlagNoOnCastComplete).
 func insightHearsCast(spell *core.Spell) bool {
 	if spell.Flags.Matches(core.SpellFlagProc) || spell.DefenseType == core.DefenseTypeMelee ||
 		spell.DefenseType == core.DefenseTypeRanged || spell.ProcMask.Matches(core.ProcMaskWhiteHit) {
+		return false
+	}
+	if spell.ActionID.ItemID != 0 && core.GetConsumableByID(spell.ActionID.ItemID).Id != 0 {
+		return false
+	}
+	if row := spelldata.Find(spell.ActionID.SpellID); row != nil && row.FirstAura(dbcenums.A_MOD_SHAPESHIFT) != spelldata.NilEffect {
 		return false
 	}
 	costs := spell.Cost != nil && spell.Cost.BaseCost > 0

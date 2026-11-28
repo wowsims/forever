@@ -547,3 +547,73 @@ func TestInsightHearsTouchOfWeaknessButNotShadowguard(t *testing.T) {
 		t.Errorf("%d Shadowguard strikes procced Insight %d times, want none", hits, got)
 	}
 }
+
+// Prayer of Mending heals through a proc of its own, so Enchant Weapon - Insight 8216 rolls on its bounces as on what
+// the priest's other spells set off, apart from the cast's own roll (EV-0161).
+func TestInsightHearsPrayerOfMendingsBounces(t *testing.T) {
+	const heals = 200
+	encounter := core.MakeSingleTargetEncounter(0)
+	encounter.Duration = 3600
+	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
+	for slot := range items {
+		items[slot] = &proto.ItemSpec{}
+	}
+	items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: 1613, Enchant: 8216}
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid: core.SinglePlayerRaidProto(&proto.Player{
+			Name:          "Insight",
+			Race:          proto.Race_RaceHuman,
+			Class:         proto.Class_ClassPriest,
+			Equipment:     &proto.EquipmentSpec{Items: items},
+			TalentsString: "-00000000000000001",
+			Spec: &proto.Player_DpsPriest{
+				DpsPriest: &proto.DpsPriest{Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}}},
+			},
+			Rotation: &proto.APLRotation{},
+		}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		Encounter:  encounter,
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	priest := sim.Raid.Parties[0].Players[0].(*Priest)
+	priest.AutoAttacks.CancelAutoSwing(sim)
+	buff := priest.GetAuraByID(core.ActionID{SpellID: 1299796})
+	trigger := priest.GetAura("Enchant Weapon - Insight")
+	rank := spellData.PrayerOfMending.Highest()
+	cast := priest.GetSpell(core.ActionID{SpellID: rank.ID})
+	bounce := priest.GetSpell(core.ActionID{SpellID: rank.ID, Tag: 1})
+	if buff == nil || trigger == nil || trigger.Icd == nil || cast == nil || bounce == nil {
+		t.Fatalf("8216 registers no buff or trigger with a cooldown, or Prayer of Mending %d no cast or bounce", rank.ID)
+	}
+
+	priest.AddMana(sim, priest.MaxMana(), priest.NewManaMetrics(core.ActionID{SpellID: 1}))
+	if !cast.Cast(sim, &priest.Unit) {
+		t.Fatal("Prayer of Mending did not cast")
+	}
+	end := sim.CurrentTime + 30*time.Second
+	sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: end, OnAction: func(*core.Simulation) {}}))
+	for sim.CurrentTime < end {
+		sim.Step()
+	}
+	if bounce.SpellMetrics[priest.UnitIndex].Hits == 0 {
+		t.Fatal("Prayer of Mending's heals landed none through its bounce spell")
+	}
+
+	procs := 0
+	for range heals {
+		buff.Deactivate(sim)
+		trigger.Icd.Reset()
+		priest.OnHealDealt(sim, bounce, &core.SpellResult{Target: &priest.Unit, Outcome: core.OutcomeHit, Damage: 1})
+		end := sim.CurrentTime + time.Second
+		sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: end, OnAction: func(*core.Simulation) {}}))
+		for sim.CurrentTime < end {
+			sim.Step()
+		}
+		if buff.IsActive() {
+			procs++
+		}
+	}
+	if procs == 0 {
+		t.Errorf("%d Prayer of Mending bounces procced Insight none of the time, want some", heals)
+	}
+}

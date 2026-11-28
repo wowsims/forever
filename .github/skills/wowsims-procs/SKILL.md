@@ -175,9 +175,9 @@ snapshot lists are in `procs.md` §Item and enchant procs; which builder an item
   bolt, a poison's hit) adds the flag from its row with `spelldata.Triggered()`, as Volley's waves, Hellfire Effect,
   Blizzard's tick and Consecration's pulses do. A spell built on the player's own cast row leaves it off.
 - **What neither the wearer nor a spell the wearer cast casts carries `core.SpellFlagNotCastByWearer`.** An item's,
-  an enchantment's or a set bonus's proc, a weapon imbue's or a poison's hit, a totem's strike, a trap's, a passive
-  talent's copy (Lightning Overload). The shared builders' `procSpell` and `procSpellConfigAs` in `sim/common/forever`
-  set it, and the class code sets it where it builds the rest; an on-use item's own spell does not, though the spell
+  an enchantment's or a set bonus's proc, a weapon imbue's or a poison's hit, a totem's attack, a trap's, a passive
+  talent's copy (Lightning Overload). The shared builders' `procSpell` (`sim/common/shared`) and forever's
+  `procSpellConfigAs` set it, and the class code sets it where it builds the rest; an on-use item's own spell does not, though the spell
   its periodic aura casts does. Insight's listener skips it (R-0051). A new item proc built by hand goes through
   `procSpellConfigAs`, or `procDotConfig` for a dot, so it gets the flag.
 - **A dot's tick is no cast, but a tick its aura casts is.** A listener that cannot proc from procs hears every dot's
