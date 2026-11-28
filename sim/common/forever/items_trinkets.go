@@ -13,6 +13,8 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
+var furbolgs = core.VersusTargets{Families: []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyFurbolg}}
+
 func init() {
 	// Jom Gabbar
 	// Use: Increases attack power by 65 and an additional 65 every 2 sec. Lasts 20 sec. (2 Min Cooldown)
@@ -73,7 +75,7 @@ func init() {
 	// Lifegiving Gem: Gift of Life 23725 raises maximum health by 15% for 20 s (23782) and heals for as
 	// much (23783). Both are scripted: the dummy states neither, and 23782 states 0 for its
 	// A_MOD_INCREASE_HEALTH and is not in the spell store, so the 15% is the tooltip's and the 20 s is
-	// 23782's duration. When the raise fades, only health above the lower maximum goes.
+	// 23782's duration.
 	core.NewItemEffect(19341, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		actionID := core.ActionID{SpellID: 23725}
@@ -105,14 +107,12 @@ func init() {
 		})
 	})
 
-	// The four buffs below go on at full strength and lose a stack each time their trigger fires. Each
-	// takes its trigger and duration from the on-use row; the stacks are a second, scripted row. Where
-	// the spell store lacks that row, the count and the amount a stack carries are stated here with
-	// the row they come from.
+	// Each of the four buffs below takes its trigger and duration from the on-use spell; the stacks are a
+	// second, scripted spell. Where the spell store lacks that row, the count and the amount a stack carries
+	// are stated here with the spell they come from.
 
 	// Zandalarian Hero Badge: 2000 armor and 30 defense, less 200 armor and 3 defense for each melee
-	// or ranged hit taken. Brittle Armor 24575 states the armor (A_MOD_ARMOR_NO_MODS), the defense
-	// and the count of a stack.
+	// or ranged hit taken.
 	core.NewItemEffect(19948, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(24574)
@@ -135,8 +135,8 @@ func init() {
 	})
 
 	// Zandalarian Hero Charm: 204 spell damage and 408 healing, less 17 and 34 for each spell cast.
-	// Unstable Power 24659: 17 spell damage and 34 healing a stack, 12 stacks. The on-use row states
-	// no trigger; the stacks' row states its ProcTypeMask, whose melee and ranged bits the tooltip's
+	// Unstable Power 24659: 17 spell damage and 34 healing a stack, 12 stacks. The on-use spell states
+	// no trigger; the stacks' spell states its ProcTypeMask, whose melee and ranged bits the tooltip's
 	// "every time you cast a spell" leaves out, so the trigger is a damage or healing spell's cast.
 	core.NewItemEffect(19950, func(agent core.Agent) {
 		character := agent.GetCharacter()
@@ -167,21 +167,17 @@ func init() {
 
 	// Everlook Delivery Bot: 1295271 marks the target, and once as many spells or attacks as its first
 	// two effects bound have landed on it, 1295633 deals its Fire damage to it and the mark goes. The
-	// count is rolled when the mark goes on, and the mark's ProcFlags state what counts. The tooltip
-	// halves both bounds in Snowy areas, which the row names no area for.
+	// tooltip halves both bounds in Snowy areas, which the game files name no area for.
 	core.NewItemEffect(274760, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		markRow := spelldata.MustFind(1295271)
 		deliveryRow := spelldata.MustFind(1295633)
-		fewest, most := int32(markRow.EffectN(1).BaseValue()), int32(markRow.EffectN(2).BaseValue())
-		if character.Env.Encounter.InArea(proto.AreaType_AreaTypeSnowy) {
-			fewest, most = fewest/2, most/2
-		}
+		// Each bound is halved and rounded down, which the sheet lists as half the hits a delivery needs.
+		divisor := int32(character.RegisterArea(core.ActionID{ItemID: 274760}, proto.VersusEffectKind_VersusEffectKindHitsNeeded,
+			core.AreaBonus{AreaTargets: core.AreaTargets{Areas: []proto.AreaType{proto.AreaType_AreaTypeSnowy}}, Multiplier: 2}))
+		fewest, most := int32(markRow.EffectN(1).BaseValue())/divisor, int32(markRow.EffectN(2).BaseValue())/divisor
 
-		deliveryConfig := spelldata.SpellConfig(&character.Unit, deliveryRow, spelldata.Magic(core.ProcMaskEmpty), spelldata.Proc())
-		if deliveryRow.IsAProc() {
-			deliveryConfig.Flags |= core.SpellFlagProc
-		}
+		deliveryConfig := spelldata.SpellConfig(&character.Unit, deliveryRow, spelldata.Magic(core.ProcMaskEmpty), spelldata.Proc(), spelldata.Triggered())
 		damage := deliveryRow.DamageEffect()
 		cannotCrit := deliveryRow.CannotCrit()
 		deliveryConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
@@ -228,20 +224,14 @@ func init() {
 	//
 	// Sometimes heals bearer of 158 to 238 damage when damaging an enemy in melee. This effect occurs
 	// twice as often in Strongholds and Cities.
-	//
-	// 23689's rate is the item entry's, twice that in Strongholds and Cities.
 	newEntryRateItemEffect(19287, 23682, func(character *core.Character, ppm float64) {
-		if character.Env.Encounter.InArea(proto.AreaType_AreaTypeStrongholdsCities) {
-			ppm *= 2
-		}
+		ppm *= character.RegisterArea(core.ActionID{ItemID: 19287}, proto.VersusEffectKind_VersusEffectKindProcChance,
+			core.AreaBonus{AreaTargets: core.AreaTargets{Areas: []proto.AreaType{proto.AreaType_AreaTypeStrongholdsCities}}, Multiplier: 2})
 		row := spelldata.MustFind(23682)
 		heal := row.HealEffect()
 
-		config := spelldata.SpellConfig(&character.Unit, row, spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Proc())
-		if row.IsAProc() {
-			config.Flags |= core.SpellFlagProc
-		}
-		// The row states no defense type; a heal crits for the magic multiplier.
+		config := spelldata.SpellConfig(&character.Unit, row, spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Proc(), spelldata.Triggered())
+		// No defense type in game files; a heal crits for the magic multiplier.
 		config.DefenseType = core.DefenseTypeMagic
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 			spell.CalcAndDealHealing(sim, target, heal.DirectAmount(sim), spell.OutcomeHealingCrit)
@@ -270,16 +260,14 @@ func init() {
 		damage := row.DamageEffect()
 
 		config := procSpellConfig(character, row)
-		config.VersusBonus = shared.ItemVersusBonus(character, 260205, proto.VersusEffectKind_VersusEffectKindDamage, triggerRow)
+		config.VersusBonus = shared.RegisterVersus(character, core.ActionID{ItemID: 260205}, proto.VersusEffectKind_VersusEffectKindDamage, triggerRow)
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 			spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
 		}
 		ancientPower := character.RegisterSpell(config)
 
-		// Weapon hits roll the row's procs per minute on their weapon's speed, Auto Shot and ranged
-		// specials on the ranged weapon's. The row's harmful-spell bit makes spell hits roll the same rate,
-		// each priced on its cast time and 1.5 s at least. An area spell rolls it once per target, which is
-		// unmeasured. Thunder Clap never rolls it (EV-0131).
+		// Which spells roll in EV-0131.
+		// An area spell rolls the proc once per target, which is unmeasured.
 		trigger := spelldata.ProcTrigger(character, triggerRow, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
 			ancientPower.Cast(sim, result.Target)
 		}, func(character *core.Character, trigger *core.ProcTrigger) {
@@ -289,9 +277,6 @@ func init() {
 		trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 			return !spell.MatchesFlags(thunderClap)
 		}
-		// The row's harmful-spell bit lets any landed hit roll, one that deals no damage included; in game
-		// only a hit that dealt damage rolls (EV-0021).
-		trigger.RequireDamageDealt = true
 		trigger.Name = "Highborne Research Tablet"
 		trigger.ActionID = core.ActionID{ItemID: 260205}
 		trigger.TriggerImmediately = true
@@ -303,23 +288,22 @@ func init() {
 	//
 	// Harmful spell casts and attacks against Furbolg have a chance to deal 105 Nature damage.
 	//
-	// 1318323 rolls the procs per minute an override puts on the row on the landed melee, ranged and
-	// harmful spell hits its row names, and casts 1318324 on the target (EV-0136). A weapon hit rolls on
-	// its weapon's speed. A spell hit rolls on the main-hand weapon's speed, a caster's who never swings
-	// included, by the owner's ruling: the logs do not settle how a spell hit is priced. Only a hit on a
-	// Furbolg rolls it: no row limits the target, the tooltip does. Its on-use, Irresistible Scent
-	// 1296664, charms the target, which the sim does not model.
+	// Observed PPM in EV-0136.
+	// A spell hit rolls on the main-hand weapon's speed, a caster's who never swings included, by the
+	// owner's ruling (EV-0136).
+	// Its on-use, Irresistible Scent 1296664, charms the target, which the sim does not model.
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1318323, BuffSpellID: 1318324,
 		Rate: func(character *core.Character, trigger *core.ProcTrigger) {
 			trigger.ProcChance = 0
 			trigger.DPM = character.NewLegacyPPMManagerWithMainHandSpells(float64(spelldata.MustFind(1318323).RPPM), trigger.ProcMask)
-			trigger.ExtraCondition = func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) bool {
-				return result.Target.CreatureFamily == proto.CreatureFamily_CreatureFamilyFurbolg
-			}
+			shared.OnlyAgainst(furbolgs)(character, trigger)
 		}},
 		[]shared.ItemVariant{
 			{ItemID: 269741, ItemName: "Scented Runewood Brooch"},
 		})
+	shared.DamageProcExtras[269741] = func(character *core.Character, config *core.SpellConfig) {
+		config.VersusProc = character.RegisterVersusProc(core.ActionID{ItemID: 269741}, furbolgs)
+	}
 
 	// Blackhand's Breadth
 	// https://www.wowhead.com/forever/item=13965/blackhands-breadth
@@ -327,26 +311,25 @@ func init() {
 	// Use: Marks your target, increasing your Critical Strike chance against them by 5% for 20 sec. This
 	// effect is doubled against Orcs and Ogres.
 	//
-	// 1318944's A_MOD_CRIT_CHANCE_FOR_CASTER raises the crit chance of the wearer's attacks and spells
-	// against the marked target, and no one else's. The doubling is the tooltip's alone: the equip dummy
-	// 1318945 states no amount.
+	// The doubling is the tooltip's alone, so an override puts it on 1318944: the equip dummy 1318945
+	// states no amount.
 	core.NewItemEffect(13965, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(1318944)
 		crit := row.EffectN(1).BaseValue()
+		versusSource := core.ActionID{ItemID: 13965}
+		orcsAndOgres := shared.RegisterVersus(character, versusSource, proto.VersusEffectKind_VersusEffectKindCritChance, row)
 
 		marks := character.NewEnemyAuraArray(func(target *core.Unit) *core.Aura {
-			var bonus float64
 			return target.RegisterAura(core.Aura{
 				Label:    fmt.Sprintf("%s %s", row.Name, character.Label),
 				ActionID: core.ActionID{SpellID: row.ID},
 				Duration: row.Duration(),
 				OnGain: func(aura *core.Aura, _ *core.Simulation) {
-					bonus = crit * creatureFamilyMultiplier(aura.Unit, 2, proto.CreatureFamily_CreatureFamilyOrc, proto.CreatureFamily_CreatureFamilyOgre)
-					character.AttackTables[aura.Unit.UnitIndex].BonusCritPercent += bonus
+					character.AddCritChanceVersus(versusSource, aura.Unit, crit, orcsAndOgres)
 				},
 				OnExpire: func(aura *core.Aura, _ *core.Simulation) {
-					character.AttackTables[aura.Unit.UnitIndex].BonusCritPercent -= bonus
+					character.AddCritChanceVersus(versusSource, aura.Unit, -crit, orcsAndOgres)
 				},
 			})
 		})
@@ -363,9 +346,8 @@ func init() {
 	// every 2 sec. Deals 2 times as much damage to Trolls. Lasts for 20 sec.
 	//
 	// The cloud puts 1300240 on every enemy active at the use and none that comes later. It is a ground
-	// effect, so the debuff always lands and each tick rolls its own spell hit and crit. Its end takes the
-	// debuff just before the last tick, so each enemy takes one tick fewer than the cloud has periods, with no
-	// spell power (EV-0191).
+	// effect, so the debuff always lands and each tick rolls its own spell hit and crit.
+	// Tick count in EV-0191.
 	core.NewItemEffect(10455, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		cloud := spelldata.MustFind(12766)
@@ -374,7 +356,7 @@ func init() {
 
 		config := procSpellConfig(character, row)
 		config.DefenseType = core.DefenseTypeMagic
-		config.VersusBonus = shared.ItemVersusBonus(character, 10455, proto.VersusEffectKind_VersusEffectKindDamage, row)
+		config.VersusBonus = shared.RegisterVersus(character, core.ActionID{ItemID: 10455}, proto.VersusEffectKind_VersusEffectKindDamage, row)
 		config.Dot = core.DotConfig{
 			Aura:             spelldata.AuraConfig(row),
 			TickLength:       tick.Period(),
@@ -400,9 +382,9 @@ func init() {
 	// Equip: Dealing damage has a chance to deal 60 Nature damage to you or your current target. Deals 3
 	// times as much damage to Dinosaurs.
 	//
-	// 1311505's first effect casts 1315996, and its second holds the 3. The game files state no split between
-	// the wearer and the target. About a quarter of the shocks hit the wearer (EV-0202), and by the owner's
-	// ruling the sim sends one in four there; a shock on the wearer deals nothing the sim counts.
+	// 1311505's second effect holds the 3. The game files state no split between the wearer and the
+	// target. About a quarter of the shocks hit the wearer (EV-0202), and by the owner's ruling the sim
+	// sends one in four there; a shock on the wearer deals nothing the sim counts.
 	core.NewItemEffect(280032, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(1315996)
@@ -410,7 +392,7 @@ func init() {
 		damage := row.DamageEffect()
 
 		config := procSpellConfig(character, row)
-		config.VersusBonus = shared.ItemVersusBonus(character, 280032, proto.VersusEffectKind_VersusEffectKindDamage, triggerRow)
+		config.VersusBonus = shared.RegisterVersus(character, core.ActionID{ItemID: 280032}, proto.VersusEffectKind_VersusEffectKindDamage, triggerRow)
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 			spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
 		}
@@ -434,7 +416,7 @@ func init() {
 	// damage for 15s.
 	//
 	// The tooltip names the wearer's class's heal: Greater Heal, Healing Touch, Healing Wave or Holy
-	// Light. 1249118's row names none of them, so the heals are matched by their ranks.
+	// Light. 1249118 names none of them, so the heals are matched by their ranks.
 	core.NewItemEffect(249473, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		buffRow := spelldata.MustFind(1249119)
@@ -459,8 +441,8 @@ func init() {
 	//
 	// Use: Increases your chance to Dodge by 20% for 20s or until you Dodge 3 attacks.
 	//
-	// Vigilant 1302264 goes up with its 3 charges, and each attack the wearer dodges spends one. Its
-	// ProcTypeMask names the melee and ranged attacks taken and no outcome; the dodge is the tooltip's.
+	// Vigilant 1302264's ProcTypeMask names the melee and ranged attacks taken and no outcome; the dodge
+	// is the tooltip's.
 	core.NewItemEffect(18370, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(1302264)
@@ -484,9 +466,8 @@ func init() {
 	// 1% chance on Melee hit to gain 1 extra attack. Attacks against Dwarves are 3 times as likely to
 	// activate this effect.
 	//
-	// The tooltip states the chance as ${$h/3}%. 15600's ProcChance is the chance against a Dwarf and its
-	// second effect, a dummy, is the "3 times as likely". The chance against a Dwarf holds whatever
-	// the wearer's race (EV-0007).
+	// The tooltip states the chance as ${$h/3}%. The chance against a Dwarf holds whatever the wearer's
+	// race (EV-0007).
 	core.NewItemEffect(11815, func(agent core.Agent) {
 		registerExtraAttackVersus(agent.GetCharacter(), 11815, "Hand of Justice", 15600)
 	})
@@ -496,8 +477,7 @@ func init() {
 	//
 	// Has a 2% chance when struck in combat of increasing all stats by 21 for 1min.
 	//
-	// 21969's ProcTypeMask also names helpful spells taken, but every measured proc followed a
-	// hit taken, so it hears the melee, ranged and harmful spell hits taken alone (EV-0036).
+	// 21969 hears the melee, ranged and harmful spell hits taken alone (EV-0036).
 	shared.NewSpellDataProc(shared.SpellDataProc{TriggerSpellID: 21969, BuffSpellID: 21970},
 		[]shared.ItemVariant{
 			{ItemID: 17774, ItemName: "Mark of the Chosen"},
@@ -510,11 +490,9 @@ func init() {
 	// chance is doubled in Strongholds and Cities.
 	//
 	// The tooltip states the chance as ${$h/2}%: 20847's ProcChance is the chance doubled in Strongholds
-	// and Cities, so by the owner's ruling an encounter there rolls the whole column and any other
-	// encounter half of it. The sim fixes the encounter's area for the run, so the chance is fixed when
-	// the trigger is built.
+	// and Cities, and any other encounter rolls half of it (R-0057).
 	shared.NewSpellDataProc(shared.SpellDataProc{TriggerSpellID: 20847, BuffSpellID: 18946,
-		Rate: halvedOutside(proto.AreaType_AreaTypeStrongholdsCities)},
+		Rate: halvedOutside(14557, proto.AreaType_AreaTypeStrongholdsCities)},
 		[]shared.ItemVariant{
 			{ItemID: 14557, ItemName: "The Lion Horn of Stormwind"},
 		})
@@ -526,10 +504,9 @@ func init() {
 	// doubled in Wasteland and Haunted areas.
 	//
 	// 8397's ProcChance is the chance doubled in Wasteland and Haunted areas, its first effect the 2%, so
-	// an encounter there rolls the whole column and any other encounter half of it, as The Lion Horn of
-	// Stormwind does.
+	// any other encounter rolls half of it (R-0057).
 	shared.NewSpellDataAbsorbProc(shared.SpellDataProc{TriggerSpellID: 8397, BuffSpellID: 10368,
-		Rate: halvedOutside(proto.AreaType_AreaTypeWasteland, proto.AreaType_AreaTypeHaunted)},
+		Rate: halvedOutside(11302, proto.AreaType_AreaTypeWasteland, proto.AreaType_AreaTypeHaunted)},
 		[]shared.ItemVariant{
 			{ItemID: 11302, ItemName: "Uther's Strength"},
 		})
@@ -540,12 +517,13 @@ func init() {
 	// Use: Increase your agility by 33 for 30 sec. If there is an elemental nearby, gain an additional 33.
 	//
 	// 1315878's second effect is the additional Agility. By the owner's ruling an elemental is nearby
-	// when any enemy in the encounter is one: an Elemental, or of the Earth or Fire Elemental family.
+	// when any enemy in the encounter is an Elemental, an Earth or Fire Elemental among them.
+	elementals := core.VersusTargets{MobTypes: []proto.MobType{proto.MobType_MobTypeElemental}}
 	core.NewItemEffect(280071, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(1315878)
 		agility := row.EffectN(1).BaseValue()
-		if slices.ContainsFunc(character.Env.Encounter.AllTargetUnits, isElemental) {
+		if elementals.AnyIn(character.Env.Encounter.AllTargetUnits) {
 			agility += row.EffectN(2).BaseValue()
 		}
 		onUse := itemOnUseEffect(280071)
@@ -559,13 +537,9 @@ func init() {
 	// Chance on harmful spellcast to increase your spell damage and healing by up to 35 for 10 sec.
 	// This spell damage increase is doubled against Dragonkin.
 	//
-	// The row's lone harmful-spell bit decodes to a cast, so the listener is moved to landed spell hits
-	// by hand: 1318931 rolls once for each enemy a harmful spell lands on (harmfulSpells), an area spell
-	// once per target and each Arcane Missiles missile on its own. A spell that applies a damage over
-	// time effect or a debuff rolls too, a curse included. Damage over time ticks never roll, and
-	// neither does a spell fired as a proc, such as Hellfire Effect. The 8% is the row's ProcChance,
-	// which an override sets; most hardcasts roll it like instants. Misses are undetermined, so only
-	// landed spells roll (EV-0115).
+	// The spell's lone harmful-spell bit decodes to a cast, so the listener is moved to landed spell hits
+	// by hand. Misses are undetermined, so only landed spells roll.
+	// Proc chance measurement in EV-0115.
 	shared.NewSpellDataProc(shared.SpellDataProc{TriggerSpellID: 1318931, BuffSpellID: 1318930,
 		Rate: func(character *core.Character, trigger *core.ProcTrigger) {
 			trigger.Callback = core.CallbackOnSpellHitDealt
@@ -586,7 +560,7 @@ var eternalPowerHeals = []spelldata.Ladder{
 	spelldata.Ranked(635, 639, 647, 1026, 1042, 3472, 10328, 10329, 25292),              // Holy Light
 }
 
-// A buff that goes on with all its stacks, each worth perStack, for the row's duration, and loses one
+// A buff that goes on with all its stacks, each worth perStack, for the spell's duration, and loses one
 // each time the trigger fires while it is up.
 func registerCountdownOnUse(character *core.Character, itemID int32, row *spelldata.Spell, stacks int32, perStack stats.Stats,
 	cdType core.CooldownType, trigger core.ProcTrigger) {
@@ -611,20 +585,12 @@ func registerCountdownOnUse(character *core.Character, itemID int32, row *spelld
 	})
 }
 
-// Half the row's chance in an encounter in none of the areas, whose doubled chance the column states.
-func halvedOutside(areas ...proto.AreaType) spelldata.ProcOpt {
+// Half the spell's chance in an encounter in none of the areas (R-0057).
+func halvedOutside(itemID int32, areas ...proto.AreaType) spelldata.ProcOpt {
 	return func(character *core.Character, trigger *core.ProcTrigger) {
-		if !slices.ContainsFunc(areas, character.Env.Encounter.InArea) {
-			trigger.ProcChance /= 2
-		}
+		trigger.ProcChance *= character.RegisterArea(core.ActionID{ItemID: itemID}, proto.VersusEffectKind_VersusEffectKindProcChance,
+			core.AreaBonus{AreaTargets: core.AreaTargets{Areas: areas}, Multiplier: 2}) / 2
 	}
-}
-
-// Whether the enemy is an elemental: of the Elemental type, or of an elemental family.
-func isElemental(target *core.Unit) bool {
-	return target.MobType == proto.MobType_MobTypeElemental ||
-		target.CreatureFamily == proto.CreatureFamily_CreatureFamilyEarthElemental ||
-		target.CreatureFamily == proto.CreatureFamily_CreatureFamilyFireElemental
 }
 
 // The item's on-use effect; an item with none panics.

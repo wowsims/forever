@@ -15,7 +15,7 @@ import (
 	"github.com/wowsims/forever/sim/paladin/retribution"
 )
 
-// A neck no game files row holds, whose effect gives its wearer the listeners below.
+// A neck the game files do not hold, whose effect gives its wearer the listeners below.
 const listenerNeck int32 = 9_990_001
 
 // How often each kind of listener heard a main-hand melee ability, counted by the neck's wearer.
@@ -99,9 +99,7 @@ func paladinWearingAgainst(t *testing.T, worn map[proto.ItemSlot]int32, encounte
 	return sim, pal, pal.CurrentTarget
 }
 
-// A landed Judgement of Command rolls a weapon proc once, on its damage: its dummy's landing
-// suppresses weapon procs (EV-0155). A listener that is no weapon proc hears the damage alone, on the
-// hit and on the cast result, and a judgement that misses rolls none of them (EV-0156).
+// Proc rolls in EV-0155, EV-0156.
 func TestJudgementOfCommandRollsAWeaponProcOnce(t *testing.T) {
 	const casts = 50
 	for _, c := range []struct {
@@ -141,9 +139,8 @@ func TestJudgementOfCommandRollsAWeaponProcOnce(t *testing.T) {
 	}
 }
 
-// Battlegear of Eternal Justice's 3-piece bonus restores the mana of its spell 26975 on its row's
-// share of Judgement casts, once a cast at most: the judgement each cast unleashes rolls nothing. A
-// paladin without the set regains none.
+// Battlegear of Eternal Justice's 3-piece bonus restores the mana of its spell 26975 on its
+// share of Judgement casts, once a cast at most.
 func TestBattlegearOfEternalJusticeRestoresManaOnJudgement(t *testing.T) {
 	gain := spelldata.MustFind(26975).EnergizeEffect().BaseValue()
 	chance := spelldata.MustFind(26135).StatedChance()
@@ -152,8 +149,7 @@ func TestBattlegearOfEternalJusticeRestoresManaOnJudgement(t *testing.T) {
 	}
 	const casts = 1000
 
-	// How many Judgement casts restored the mana once, and how many more than once. Each cast starts
-	// at half mana and reads the mana a moment after the cast, once a proc's batch window has passed.
+	// How many Judgement casts restored the mana once, and how many more than once.
 	restores := func(t *testing.T, worn map[proto.ItemSlot]int32) (once, more int) {
 		t.Helper()
 		sim, pal, target := paladinWearing(t, worn)
@@ -172,11 +168,7 @@ func TestBattlegearOfEternalJusticeRestoresManaOnJudgement(t *testing.T) {
 				t.Fatal("Judgement did not cast")
 			}
 			before := pal.CurrentMana()
-			// An empty action at the end of the window keeps the step from running past it.
-			until := sim.CurrentTime + 5*core.SpellBatchWindow
-			sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: until, OnAction: func(*core.Simulation) {}}))
-			for sim.CurrentTime < until && !sim.Step() {
-			}
+			stepFor(t, sim, 5*core.SpellBatchWindow)
 			switch regained := pal.CurrentMana() - before; {
 			case regained >= 2*gain-1e-6:
 				more++
@@ -203,13 +195,10 @@ func TestBattlegearOfEternalJusticeRestoresManaOnJudgement(t *testing.T) {
 	}
 }
 
-// A white swing that crits adds its Vengeance stack after the hits it procs, so its Seal of
-// Righteousness hit is priced on the stacks from before the crit, like the hit a swing without a crit
-// procs at those stacks (EV-0224).
+// Stack timing in EV-0224.
 func TestSealOfRighteousnessHitIsPricedOnVengeanceBeforeTheCrit(t *testing.T) {
 	// The damage of the Seal of Righteousness hit a white swing procs under Vengeance at the stacks
-	// given, from a swing that crits or from one that lands without a crit. The seal's hit never crits,
-	// so it adds no stack of its own and the amounts compare.
+	// given. The seal's hit never crits, so it adds no stack of its own and the amounts compare.
 	sealHit := func(t *testing.T, stacks int32, crit bool) float64 {
 		t.Helper()
 		sim, pal, target := paladinWearing(t, map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotMainHand: 21395})
@@ -255,11 +244,7 @@ func TestSealOfRighteousnessHitIsPricedOnVengeanceBeforeTheCrit(t *testing.T) {
 			if !swing.Cast(sim, target) {
 				t.Fatal("the white swing did not cast")
 			}
-			// An empty action at the end of the window keeps the step from running past it.
-			until := sim.CurrentTime + 5*core.SpellBatchWindow
-			sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: until, OnAction: func(*core.Simulation) {}}))
-			for sim.CurrentTime < until && !sim.Step() {
-			}
+			stepFor(t, sim, 5*core.SpellBatchWindow)
 
 			hit := dealt() - before
 			critted := swing.SpellMetrics[target.UnitIndex].Crits > crits
@@ -286,8 +271,7 @@ func TestSealOfRighteousnessHitIsPricedOnVengeanceBeforeTheCrit(t *testing.T) {
 	}
 }
 
-// A Consecration cast rolls Draconic Infused Emblem 22268 once for each enemy in its area as the ground is
-// laid, and its ticks roll none (EV-0115).
+// Rolls per enemy in EV-0115.
 func TestConsecrationCastRollsDraconicInfusedEmblemPerEnemy(t *testing.T) {
 	const casts, enemies = 2000, 5
 	encounter := core.MakeSingleTargetEncounter(0)
@@ -340,8 +324,7 @@ func TestConsecrationCastRollsDraconicInfusedEmblemPerEnemy(t *testing.T) {
 	}
 }
 
-// An Undead paladin's Consecration cast sets off no Touch of the Grave, on one enemy or on many: its
-// landing on each enemy deals no damage and lays no dot (EV-0115).
+// Landing procs in EV-0115.
 func TestConsecrationCastSetsOffNoTouchOfTheGrave(t *testing.T) {
 	const casts = 100
 	for _, enemies := range []int{1, 5} {
@@ -382,6 +365,98 @@ func TestConsecrationCastSetsOffNoTouchOfTheGrave(t *testing.T) {
 		}
 		if drains != 0 {
 			t.Errorf("on %d enemies at a time, %d Consecration casts drained %d times, want none", enemies, casts, drains)
+		}
+	}
+}
+
+// Proc listeners in EV-0226.
+func TestConsecrationSetsOffNoBoltsChargedEyeball(t *testing.T) {
+	const casts, swings, enemies = 500, 400, 3
+	encounter := core.MakeSingleTargetEncounter(0)
+	encounter.Duration = casts*13 + swings*4
+	for range enemies - 1 {
+		encounter.Targets = append(encounter.Targets, core.NewDefaultTarget())
+	}
+	sim, pal, target := paladinWearingAgainst(t, map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotTrinket1: 280032}, encounter, proto.Race_RaceHuman)
+	shock := pal.GetSpell(core.ActionID{SpellID: 1315996})
+	if shock == nil {
+		t.Fatal("280032 registers no 1315996")
+	}
+	consecration := pal.GetSpell(core.ActionID{SpellID: paladin.ConsecrationRankMap.Highest().ID})
+	if consecration == nil {
+		t.Fatal("the paladin has no Consecration")
+	}
+	pal.AddStatDynamic(sim, stats.SpellHitPercent, 100)
+	shocks := func() int {
+		n := 0
+		for _, metrics := range shock.SpellMetrics {
+			n += int(metrics.Casts)
+		}
+		return n
+	}
+	for range casts {
+		consecration.SkipCastAndApplyEffects(sim, target)
+		for consecration.AOEDot().IsActive() {
+			if sim.Step() {
+				t.Fatal("the encounter ended before the casts did")
+			}
+		}
+		stepFor(t, sim, 4*time.Second) // past the trinket's 3 s cooldown, so every landing and tick could roll
+	}
+	if got := shocks(); got != 0 {
+		t.Errorf("%d Consecration casts on %d enemies cast %d shocks, want none", casts, enemies, got)
+	}
+
+	swing := pal.AutoAttacks.MHAuto()
+	for range swings {
+		pal.OnSpellHitDealt(sim, swing, &core.SpellResult{Target: target, Outcome: core.OutcomeHit, Damage: 1})
+		stepFor(t, sim, 4*time.Second) // past the trinket's 3 s cooldown
+	}
+	if shocks() == 0 {
+		t.Errorf("%d landed white hits cast no shock, want some", swings)
+	}
+}
+
+// Crits that give stacks in EV-0226.
+func TestConsecrationCritGivesNoVengeance(t *testing.T) {
+	sim, pal, target := paladinWearing(t, map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotMainHand: 21395})
+	vengeance := pal.GetAuraByID(core.ActionID{SpellID: 20050})
+	consecration := pal.GetSpell(core.ActionID{SpellID: paladin.ConsecrationRankMap.Highest().ID})
+	if vengeance == nil || consecration == nil || consecration.RelatedDotSpell == nil {
+		t.Fatal("the paladin has no Vengeance or no Consecration ticks")
+	}
+	pal.AddStatDynamic(sim, stats.SpellHitPercent, 100)
+	pal.AddStatDynamic(sim, stats.SpellCritPercent, 100)
+
+	consecration.SkipCastAndApplyEffects(sim, target)
+	for consecration.AOEDot().IsActive() {
+		if sim.Step() {
+			t.Fatal("the encounter ended before the ticks did")
+		}
+		if vengeance.IsActive() {
+			t.Fatal("a Consecration tick that crit gave Vengeance, want none")
+		}
+	}
+	if consecration.RelatedDotSpell.SpellMetrics[target.UnitIndex].CritTicks == 0 {
+		t.Fatal("no Consecration tick crit, so the check proves nothing")
+	}
+
+	pal.OnSpellHitDealt(sim, pal.AutoAttacks.MHAuto(), &core.SpellResult{Target: target, Outcome: core.OutcomeCrit, Damage: 1})
+	stepFor(t, sim, 5*core.SpellBatchWindow)
+	if !vengeance.IsActive() {
+		t.Error("a white swing that crit gave no Vengeance")
+	}
+}
+
+// Runs the sim for d, failing the test if the encounter ends first. An empty action at the end keeps the queue from
+// running dry.
+func stepFor(t *testing.T, sim *core.Simulation, d time.Duration) {
+	t.Helper()
+	end := sim.CurrentTime + d
+	sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: end, OnAction: func(*core.Simulation) {}}))
+	for sim.CurrentTime < end {
+		if sim.Step() {
+			t.Fatal("the encounter ended early")
 		}
 	}
 }

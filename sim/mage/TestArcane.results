@@ -189,8 +189,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-Bolt'sChargedEyeball-280032"
  value: {
-  dps: 841.4597
-  tps: 726.10794
+  dps: 844.67854
+  tps: 729.18314
  }
 }
 dps_results: {
@@ -511,6 +511,13 @@ dps_results: {
 }
 dps_results: {
  key: "TestArcane-AllItems-EnchantWeapon-LesserElementalSlayer-854"
+ value: {
+  dps: 822.79877
+  tps: 708.59126
+ }
+}
+dps_results: {
+ key: "TestArcane-AllItems-EnchantWeapon-Lifestealing-1898"
  value: {
   dps: 822.79877
   tps: 708.59126
@@ -1091,13 +1098,6 @@ dps_results: {
  }
 }
 dps_results: {
- key: "TestArcane-AllItems-RuneoftheDawn-19812"
- value: {
-  dps: 836.85786
-  tps: 721.60226
- }
-}
-dps_results: {
  key: "TestArcane-AllItems-Sang'thrazetheDeflector-9379"
  value: {
   dps: 780.54437
@@ -1113,13 +1113,6 @@ dps_results: {
 }
 dps_results: {
  key: "TestArcane-AllItems-ScentedRunewoodBrooch-269741"
- value: {
-  dps: 836.85786
-  tps: 721.60226
- }
-}
-dps_results: {
- key: "TestArcane-AllItems-SealoftheDawn-13209"
  value: {
   dps: 836.85786
   tps: 721.60226

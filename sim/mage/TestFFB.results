@@ -517,6 +517,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFFB-AllItems-EnchantWeapon-Lifestealing-1898"
+ value: {
+  dps: 853.26047
+  tps: 882.12738
+ }
+}
+dps_results: {
  key: "TestFFB-AllItems-EnchantWeapon-MinorBeastslayer-249"
  value: {
   dps: 853.26047
@@ -1091,13 +1098,6 @@ dps_results: {
  }
 }
 dps_results: {
- key: "TestFFB-AllItems-RuneoftheDawn-19812"
- value: {
-  dps: 877.87307
-  tps: 907.05694
- }
-}
-dps_results: {
  key: "TestFFB-AllItems-Sang'thrazetheDeflector-9379"
  value: {
   dps: 818.06406
@@ -1113,13 +1113,6 @@ dps_results: {
 }
 dps_results: {
  key: "TestFFB-AllItems-ScentedRunewoodBrooch-269741"
- value: {
-  dps: 877.87307
-  tps: 907.05694
- }
-}
-dps_results: {
- key: "TestFFB-AllItems-SealoftheDawn-13209"
  value: {
   dps: 877.87307
   tps: 907.05694

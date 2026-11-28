@@ -216,8 +216,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-Bolt'sChargedEyeball-280032"
  value: {
-  dps: 804.82416
-  tps: 597.44183
+  dps: 804.72333
+  tps: 597.37024
   hps: 45.98722
  }
 }
@@ -585,7 +585,7 @@ dps_results: {
  key: "TestFeralCat-AllItems-EnchantWeapon-Insight-8216"
  value: {
   dps: 794.45725
-  tps: 590.0386
+  tps: 590.06245
   hps: 46.03806
  }
 }
@@ -602,6 +602,14 @@ dps_results: {
  value: {
   dps: 794.16608
   tps: 589.87459
+  hps: 45.98722
+ }
+}
+dps_results: {
+ key: "TestFeralCat-AllItems-EnchantWeapon-Lifestealing-1898"
+ value: {
+  dps: 798.18429
+  tps: 592.72752
   hps: 45.98722
  }
 }
@@ -864,9 +872,9 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-GlovesofHolyMight-867"
  value: {
-  dps: 787.97449
-  tps: 585.81143
-  hps: 45.78389
+  dps: 787.71945
+  tps: 585.64195
+  hps: 45.73306
  }
 }
 dps_results: {
@@ -1478,14 +1486,6 @@ dps_results: {
  }
 }
 dps_results: {
- key: "TestFeralCat-AllItems-RuneoftheDawn-19812"
- value: {
-  dps: 794.16608
-  tps: 589.87459
-  hps: 45.98722
- }
-}
-dps_results: {
  key: "TestFeralCat-AllItems-Satyr'sLash-17752"
  value: {
   dps: 721.16359
@@ -1495,14 +1495,6 @@ dps_results: {
 }
 dps_results: {
  key: "TestFeralCat-AllItems-ScentedRunewoodBrooch-269741"
- value: {
-  dps: 794.16608
-  tps: 589.87459
-  hps: 45.98722
- }
-}
-dps_results: {
- key: "TestFeralCat-AllItems-SealoftheDawn-13209"
  value: {
   dps: 794.16608
   tps: 589.87459
@@ -1528,8 +1520,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-SeepingWillow-12969"
  value: {
-  dps: 763.84432
-  tps: 568.30078
+  dps: 769.6382
+  tps: 572.41444
   hps: 45.97028
  }
 }
