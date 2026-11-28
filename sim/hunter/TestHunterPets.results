@@ -56,9 +56,9 @@ character_stats_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-AdaptiveCombatAssistant-272437"
  value: {
-  dps: 759.32735
-  tps: 479.23023
-  dtps: 4.8857
+  dps: 758.63126
+  tps: 479.20382
+  dtps: 5.17287
  }
 }
 dps_results: {
@@ -623,9 +623,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-DefiasEnforcer'sGarb"
  value: {
-  dps: 687.19826
-  tps: 432.37484
-  dtps: 4.44225
+  dps: 686.20673
+  tps: 432.39558
+  dtps: 4.45533
  }
 }
 dps_results: {

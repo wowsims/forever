@@ -317,6 +317,101 @@ func TestPetHitIsTheHuntersRangedHit(t *testing.T) {
 	}
 }
 
+// The chances the unit's white swings miss, are dodged and are parried against the target.
+func whiteSwingAvoidance(unit *core.Unit, target *core.Unit) (miss, dodge, parry float64) {
+	spell, table := unit.AutoAttacks.MHAuto(), unit.AttackTables[target.UnitIndex]
+	return spell.GetPhysicalMissChance(table), target.GetTotalDodgeChanceAsDefender(spell, table), target.GetTotalParryChanceAsDefender(spell, table)
+}
+
+// The owner's expertise takes dodges off the tamed pet's swings and none off a hawk's.
+func TestHawkTakesNoneOfTheOwnersExpertise(t *testing.T) {
+	sim, pet, target := newPetSim(proto.HunterOptions_Cat, nil)
+	hunter := pet.hunterOwner
+	if len(hunter.Hawks) == 0 {
+		t.Fatalf("talents %s leave out Summon Hawk", DefaultBMTalents)
+	}
+	hawk := hunter.Hawks[0]
+	hawk.EnableWithTimeout(sim, hawk, time.Hour)
+	_, hawkDodge, _ := whiteSwingAvoidance(&hawk.Unit, target)
+	_, petDodge, _ := whiteSwingAvoidance(&pet.Unit, target)
+
+	hunter.AddStatDynamic(sim, stats.ExpertisePercent, 2)
+	hawk.RefreshInheritedStats(sim)
+	pet.RefreshInheritedStats(sim)
+	if _, got, _ := whiteSwingAvoidance(&hawk.Unit, target); got != hawkDodge {
+		t.Errorf("with 2%% owner expertise the hawk is dodged %.4f%%, want its %.4f%% without", got*100, hawkDodge*100)
+	}
+	if _, got, _ := whiteSwingAvoidance(&pet.Unit, target); math.Abs(got-(petDodge-0.02)) > 1e-9 {
+		t.Errorf("with 2%% owner expertise the tamed pet is dodged %.4f%%, want 2 points under its %.4f%%", got*100, petDodge*100)
+	}
+}
+
+// The owner's hit takes a hawk's misses, dodges and parries (where it can be parried) down by one share,
+// while the hawk is up and when it is summoned again.
+func TestOwnersHitTakesAHawksAvoidanceDownByOneShare(t *testing.T) {
+	for _, inFront := range []bool{false, true} {
+		sim, pet, target := newPetSim(proto.HunterOptions_Cat, nil)
+		hunter := pet.hunterOwner
+		if len(hunter.Hawks) == 0 {
+			t.Fatalf("talents %s leave out Summon Hawk", DefaultBMTalents)
+		}
+		if hit := inheritedHit(hunter.GetStats()); hit != 0 {
+			t.Fatalf("the bare hunter has %v%% hit, want 0", hit)
+		}
+		hawk := hunter.Hawks[0]
+		hawk.PseudoStats.InFrontOfTarget = inFront
+		hawk.EnableWithTimeout(sim, hawk, time.Hour)
+		miss, dodge, parry := whiteSwingAvoidance(&hawk.Unit, target)
+		pool := miss + dodge
+		if inFront {
+			pool += parry
+		}
+
+		check := func(when string, hit float64) {
+			t.Helper()
+			share := max(0, 1-hit/100/pool)
+			gotMiss, gotDodge, gotParry := whiteSwingAvoidance(&hawk.Unit, target)
+			chances := []struct {
+				name      string
+				got, base float64
+			}{{"missed", gotMiss, miss}, {"dodged", gotDodge, dodge}}
+			if inFront {
+				chances = append(chances, struct {
+					name      string
+					got, base float64
+				}{"parried", gotParry, parry})
+			}
+			for _, c := range chances {
+				if math.Abs(c.got-c.base*share) > 1e-9 {
+					t.Errorf("in front %v, %s with %.2f%% owner hit: the hawk is %s %.4f%%, want %.4f of its %.4f%%",
+						inFront, when, hit, c.name, c.got*100, share, c.base*100)
+				}
+			}
+		}
+		stepPastHeartbeat := func() {
+			at := sim.CurrentTime + core.PetUpdateInterval
+			for sim.CurrentTime < at {
+				sim.AddPendingAction(&core.PendingAction{NextActionAt: at, OnAction: func(*core.Simulation) {}})
+				sim.Step()
+			}
+		}
+
+		hunter.AddStatDynamic(sim, stats.PhysicalHitPercent, 2)
+		stepPastHeartbeat()
+		check("after the heartbeat", 2)
+
+		covering := 100 * pool
+		hunter.AddStatDynamic(sim, stats.PhysicalHitPercent, covering)
+		stepPastHeartbeat()
+		check("past the pool", 2+covering)
+
+		hawk.Disable(sim)
+		hunter.AddStatDynamic(sim, stats.PhysicalHitPercent, -2-covering)
+		hawk.EnableWithTimeout(sim, hawk, time.Hour)
+		check("summoned again", 0)
+	}
+}
+
 // A bite while Lacerating Strikes bleeds replaces the bleed: the unticked damage is lost, and the new bite's
 // share starts a full set of ticks on a new timer, even when it ticks for less.
 func TestLaceratingStrikesReplacesTheBleedOnTheNextBite(t *testing.T) {

@@ -21,6 +21,7 @@ var summonHawkAPShare = summonHawkRank.EffectN(4).Percent()
 // the enemy by the cast.
 type HawkPet struct {
 	core.Pet
+	hands []core.AttackTableHand // Each attack table's main hand before the owner's hit.
 }
 
 func (hawk *HawkPet) GetPet() *core.Pet                   { return &hawk.Pet }
@@ -60,9 +61,8 @@ var hawkSwing = core.Weapon{
 // A hawk's swing follows its owner's ranged speed while it is up, a quiver's and Quick Shots'
 // included; Berserking's attack speed does not reach it in game. Its crit is the tamed pet's, the
 // higher of the owner's melee and ranged crit (inheritedCrit) with none from Agility. Its melee hit is
-// the tamed pet's (EV-0074).
-// TODO: the hawk takes the owner's expertise here, and in the logs a hawk's dodges fall with the owner's
-// hit and not with the owner's expertise (EV-0074).
+// the tamed pet's and goes into its attack tables (takeHitOffAvoidance), so it carries no hit stat; it
+// takes none of the owner's expertise (EV-0074).
 func (hunter *Hunter) newHawks() []*HawkPet {
 	if !hunter.Talents.SummonHawk {
 		return nil
@@ -70,17 +70,18 @@ func (hunter *Hunter) newHawks() []*HawkPet {
 
 	hawks := make([]*HawkPet, int(summonHawkRank.EffectN(3).BaseValue()))
 	for i := range hawks {
-		hawk := &HawkPet{Pet: core.NewPet(core.PetConfig{
+		var hawk *HawkPet
+		hawk = &HawkPet{Pet: core.NewPet(core.PetConfig{
 			Name:      "Hawk " + strconv.Itoa(i+1),
 			Owner:     &hunter.Character,
 			BaseStats: hawkBaseStats,
+			// Runs at the summon and at each refresh, so the share follows the owner's hit.
 			StatInheritance: func(ownerStats stats.Stats) stats.Stats {
+				hawk.takeHitOffAvoidance(inheritedHit(ownerStats))
 				return stats.Stats{
 					stats.Armor:               ownerStats[stats.Armor] * 0.3,
 					stats.AttackPower:         (ownerStats[stats.RangedAttackPower] + hunter.hawkWeaponAP()) * 0.8,
 					stats.PhysicalCritPercent: hunter.inheritedCrit(ownerStats),
-					stats.PhysicalHitPercent:  inheritedHit(ownerStats),
-					stats.ExpertisePercent:    ownerStats[stats.ExpertisePercent],
 				}
 			},
 			IsGuardian:                       true,
@@ -105,6 +106,25 @@ func (hunter *Hunter) newHawks() []*HawkPet {
 		hawks[i] = hawk
 	}
 	return hawks
+}
+
+// The owner's hit comes off a hawk's misses, dodges and parries together, each down by the share of
+// their sum it leaves (EV-0074). Parries count in the sum only where the hawk can be parried.
+func (hawk *HawkPet) takeHitOffAvoidance(hitPercent float64) {
+	for i, hand := range hawk.hands {
+		table := hawk.AttackTables[i]
+		if table.Defender.Type != core.EnemyUnit {
+			continue
+		}
+		avoided := hand.BaseMissChance + hand.BaseDodgeChance
+		if hawk.PseudoStats.InFrontOfTarget {
+			avoided += hand.BaseParryChance
+		}
+		share := max(0, 1-hitPercent/100/avoided)
+		table.MH.BaseMissChance = hand.BaseMissChance * share
+		table.MH.BaseDodgeChance = hand.BaseDodgeChance * share
+		table.MH.BaseParryChance = hand.BaseParryChance * share
+	}
 }
 
 func (hunter *Hunter) hawkWeaponAP() float64 {
@@ -133,6 +153,14 @@ func (hunter *Hunter) registerSummonHawk() {
 	if !hunter.Talents.SummonHawk {
 		return
 	}
+
+	hunter.Env.RegisterPostFinalizeEffect(func() {
+		for _, hawk := range hunter.Hawks {
+			for _, table := range hawk.AttackTables {
+				hawk.hands = append(hawk.hands, table.MH)
+			}
+		}
+	})
 
 	config := spelldata.SpellConfig(&hunter.Unit, summonHawkRank, spelldata.Melee(core.ProcMaskRangedSpecial))
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
