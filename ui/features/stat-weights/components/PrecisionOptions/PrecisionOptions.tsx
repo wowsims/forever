@@ -3,6 +3,7 @@ import type { PrecisionSettings } from '@sim/settings/precision';
 import type { PrecisionMode } from '@sim/state/sim_store';
 import { NumberField } from '@ui-kit/TextField';
 import { ToggleGroup } from '@ui-kit/ToggleGroup';
+import type { ReactNode } from 'react';
 
 export interface PrecisionOptionsProps {
 	value: PrecisionSettings;
@@ -16,6 +17,8 @@ export interface PrecisionOptionsProps {
 	maxMultiplierTooltip: string;
 	/** The target's decimals. */
 	maxDecimalDigits: number;
+	/** On the iterations field's row, after it: presets, say. */
+	iterationsAside?: ReactNode;
 	disabled?: boolean;
 }
 
@@ -31,6 +34,7 @@ export const PrecisionOptions = ({
 	iterationsTooltip,
 	maxMultiplierTooltip,
 	maxDecimalDigits,
+	iterationsAside,
 	disabled,
 }: PrecisionOptionsProps) => (
 	<div className="flex flex-col gap-2">
@@ -74,17 +78,22 @@ export const PrecisionOptions = ({
 				/>
 			</div>
 		) : (
-			<NumberField
-				id={`${idPrefix}-iterations`}
-				label={t('iterations')}
-				labelTooltip={iterationsTooltip}
-				positive
-				showZeroes={false}
-				placeholder={String(defaultIterations)}
-				disabled={disabled}
-				value={value.iterations}
-				onChange={iterations => onChange({ iterations })}
-			/>
+			<div className="flex items-end gap-2">
+				<div className="min-w-0 flex-1">
+					<NumberField
+						id={`${idPrefix}-iterations`}
+						label={t('iterations')}
+						labelTooltip={iterationsTooltip}
+						positive
+						showZeroes={false}
+						placeholder={String(defaultIterations)}
+						disabled={disabled}
+						value={value.iterations}
+						onChange={iterations => onChange({ iterations })}
+					/>
+				</div>
+				{iterationsAside}
+			</div>
 		)}
 	</div>
 );

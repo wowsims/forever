@@ -46,22 +46,18 @@ export const SimPrecisionPopover = ({ sim }: SimPrecisionPopoverProps) => {
 				iterationsTooltip={t('iterations_tooltip')}
 				maxMultiplierTooltip={t('max_multiplier_tooltip')}
 				maxDecimalDigits={2}
+				iterationsAside={Sim.ITERATION_PRESETS.map(preset => (
+					<Button
+						key={preset}
+						size="sm"
+						variant={iterations === preset ? 'primary' : 'outline-primary'}
+						aria-pressed={iterations === preset}
+						data-testid="sim-precision-preset"
+						onClick={() => setIterations(sim, preset)}>
+						{formatToCompactNumber(preset)}
+					</Button>
+				))}
 			/>
-			{precisionMode === 'iterations' && (
-				<div className="flex gap-2">
-					{Sim.ITERATION_PRESETS.map(preset => (
-						<Button
-							key={preset}
-							size="sm"
-							variant={iterations === preset ? 'primary' : 'outline-primary'}
-							aria-pressed={iterations === preset}
-							data-testid="sim-precision-preset"
-							onClick={() => setIterations(sim, preset)}>
-							{formatToCompactNumber(preset)}
-						</Button>
-					))}
-				</div>
-			)}
 		</div>
 	);
 };
