@@ -3,6 +3,7 @@ package core
 import (
 	"fmt"
 	"runtime/debug"
+	"slices"
 	"time"
 
 	"github.com/wowsims/forever/sim/core/proto"
@@ -57,9 +58,23 @@ func ResolvePresimsProto(request *proto.RaidSimRequest) (result *proto.PresimRes
 	return &proto.PresimResolveResult{Request: resolved}
 }
 
+// Whether a player config of the request presims, read before any sim is built. Every presimmer is a Character, so
+// this is GetPresimOptions' own test.
+func requestPresims(request *proto.RaidSimRequest) bool {
+	for _, party := range request.Raid.GetParties() {
+		if slices.ContainsFunc(party.Players, presimsHealingModel) {
+			return true
+		}
+	}
+	return false
+}
+
 // The presims read the request only before their rounds and change only their own copy, so the request is cloned the
 // first time an outcome is written.
 func resolvePresims(request *proto.RaidSimRequest, signals simsignals.Signals, onStart func()) (*proto.RaidSimRequest, *proto.ErrorOutcome) {
+	if !requestPresims(request) {
+		return request, nil
+	}
 	resolved := request
 	sim := NewSim(request, signals)
 	result := sim.runPresims(request, onStart, func(partyIdx, playerIdx int, options *PresimOptions) {

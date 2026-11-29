@@ -299,13 +299,18 @@ func (character *Character) applyHealingModel(healingModel *proto.HealingModel) 
 	})
 }
 
+func presimsHealingModel(playerConfig *proto.Player) bool {
+	healingModel := playerConfig.GetHealingModel()
+	// If Hps is not 0, then we don't need to run the presim.
+	// Tank sims should always have nonzero Cadence set, even if disabled
+	return healingModel != nil && healingModel.Hps == 0 && healingModel.CadenceSeconds != 0
+}
+
 func (character *Character) GetPresimOptions(playerConfig *proto.Player) *PresimOptions {
-	healingModel := playerConfig.HealingModel
-	if healingModel == nil || healingModel.Hps != 0 || healingModel.CadenceSeconds == 0 {
-		// If Hps is not 0, then we don't need to run the presim.
-		// Tank sims should always have nonzero Cadence set, even if disabled
+	if !presimsHealingModel(playerConfig) {
 		return nil
 	}
+	healingModel := playerConfig.HealingModel
 	var presimmed *proto.HealingModel
 	return &PresimOptions{
 		SetPresimPlayerOptions: func(player *proto.Player) {

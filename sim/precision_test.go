@@ -504,7 +504,7 @@ func TestPrecisionAbort(t *testing.T) {
 	}
 }
 
-// An item the database lacks panics while the setup is built, before any block runs.
+// An item the database lacks panics in the first block's setup, and the run ends with that error.
 func TestPrecisionSetupErrorEndsRun(t *testing.T) {
 	request := precisionWarriorRequest()
 	request.SimOptions.IsTest = false
