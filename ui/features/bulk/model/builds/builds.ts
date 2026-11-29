@@ -1,3 +1,4 @@
+import { formatEncounterSummary } from '@features/encounter/model/encounter_list';
 import { APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import { Profession } from '@generated/proto/common';
 import type { SavedSettings } from '@generated/proto/ui';
@@ -13,7 +14,6 @@ import { estimateBulkSimIterations } from '@sim/wasm/bulk_sim/estimate';
 
 import type { BulkBundleRun } from './bundles';
 import type { BulkEnchantPick } from './enchant_picks';
-import { formatEncounterSummary } from './encounters';
 import type { BulkGearSetPick } from './gear_sets';
 import { bonusStatsKey, bulkGearSetups, gearSetupsSentWith, sentGearSetupKey } from './gear_setups';
 import { rotationLabel } from './rotations';

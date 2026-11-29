@@ -1,3 +1,4 @@
+import { formatEncounterDuration } from '@features/encounter/model/encounter_list';
 import i18n from '@i18n/config';
 import type { BulkEncounterResults } from '@sim/bulk/types';
 import { getBulkPlayerCanDualWield } from '@sim/bulk/utils';
@@ -8,7 +9,7 @@ import { Dialog } from '@ui-kit/Dialog';
 import { useMemo } from 'react';
 
 import { useBulkResults } from '../../hooks/useBulkResults';
-import { encounterLabel, formatEncounterDuration } from '../../model/builds/encounters';
+import { encounterLabel } from '../../model/builds/encounters';
 import { gearSetupLabel } from '../../model/builds/gear_setups';
 import { rotationLabel } from '../../model/builds/rotations';
 import { settingsLabel } from '../../model/builds/settings_entries';

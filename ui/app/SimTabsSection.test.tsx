@@ -1,4 +1,4 @@
-import { BULK_TAB_ID } from '@features/hooks/useActivateTab';
+import { BULK_TAB_ID, SETTINGS_TAB_ID } from '@features/hooks/useActivateTab';
 import { APLRotation } from '@generated/proto/apl';
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import type { Player } from '@sim/player/player';
@@ -128,7 +128,7 @@ describe('SimTabsSection side switch', () => {
 		expect(sideButton('upgrades').getAttribute('aria-pressed')).toBe('true');
 		expect(openPanelId()).toBe(BULK_TAB_ID);
 		expect(screen.queryByTestId('sim-tabs')).toBeNull();
-		expect(modeTabs()).toEqual(['bulk-mode-gear', 'bulk-mode-drops']);
+		expect(modeTabs()).toEqual(['bulk-mode-gear', 'bulk-mode-drops', 'bulk-mode-settings']);
 		expect(groups()).toEqual(['bulk-settings-group-enchants-trigger', 'bulk-settings-group-freezes-trigger']);
 	});
 
@@ -179,7 +179,7 @@ describe('SimTabsSection Upgrades modes', () => {
 	it('offers Builds with power tools on and opens the run card alone from it', async () => {
 		const player = mount({ powerTools: true });
 		await click(sideButton('upgrades'));
-		expect(modeTabs()).toEqual(['bulk-mode-gear', 'bulk-mode-drops', 'bulk-mode-builds']);
+		expect(modeTabs()).toEqual(['bulk-mode-gear', 'bulk-mode-drops', 'bulk-mode-builds', 'bulk-mode-settings']);
 
 		await click(screen.getByTestId('bulk-mode-builds'));
 
@@ -195,12 +195,65 @@ describe('SimTabsSection Upgrades modes', () => {
 		act(() => patchBulkState(player, { mode: 'builds' }));
 		await click(sideButton('upgrades'));
 
-		expect(modeTabs()).toEqual(['bulk-mode-gear', 'bulk-mode-drops']);
+		expect(modeTabs()).toEqual(['bulk-mode-gear', 'bulk-mode-drops', 'bulk-mode-settings']);
 		expect(groups()).toEqual(['bulk-settings-group-enchants-trigger', 'bulk-settings-group-freezes-trigger']);
 
 		act(() => patchSlice(player.sim.store, 'ui', { showPowerTools: true }));
 
 		expect(selectedMode()).toEqual(['bulk-mode-builds']);
 		expect(groups()).toEqual([]);
+	});
+});
+
+describe('SimTabsSection Upgrades settings', () => {
+	it('opens the settings pane from the Upgrades strip and stays on the Upgrades side', async () => {
+		mount({ powerTools: false });
+		await click(sideButton('upgrades'));
+
+		await click(screen.getByTestId('bulk-mode-settings'));
+
+		expect(openPanelId()).toBe(SETTINGS_TAB_ID);
+		expect(sideButton('upgrades').getAttribute('aria-pressed')).toBe('true');
+		expect(selectedMode()).toEqual(['bulk-mode-settings']);
+		expect(screen.queryByTestId('sim-tabs')).toBeNull();
+	});
+
+	it('returns to the batch pane from the mode that was already picked', async () => {
+		mount({ powerTools: false });
+		await click(sideButton('upgrades'));
+		await click(screen.getByTestId('bulk-mode-settings'));
+
+		await click(screen.getByTestId('bulk-mode-gear'));
+
+		expect(openPanelId()).toBe(BULK_TAB_ID);
+		expect(selectedMode()).toEqual(['bulk-mode-gear']);
+	});
+
+	it('returns to the batch pane in the mode picked from the settings pane', async () => {
+		const player = mount({ powerTools: false });
+		await click(sideButton('upgrades'));
+		await click(screen.getByTestId('bulk-mode-settings'));
+
+		await click(screen.getByTestId('bulk-mode-drops'));
+
+		expect(openPanelId()).toBe(BULK_TAB_ID);
+		expect(bulkState(player).mode).toBe('drops');
+		expect(selectedMode()).toEqual(['bulk-mode-drops']);
+	});
+
+	it('switches to the last single sim tab, not Settings, and back to the batch pane', async () => {
+		mount({ powerTools: false });
+		await click(header().getByTestId('rotation-tab'));
+		await click(sideButton('upgrades'));
+		await click(screen.getByTestId('bulk-mode-settings'));
+
+		await click(sideButton('single'));
+
+		expect(header().getByTestId('rotation-tab').getAttribute('aria-selected')).toBe('true');
+		expect(sideButton('single').getAttribute('aria-pressed')).toBe('true');
+
+		await click(sideButton('upgrades'));
+
+		expect(openPanelId()).toBe(BULK_TAB_ID);
 	});
 });

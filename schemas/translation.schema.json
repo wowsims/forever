@@ -4219,6 +4219,15 @@
 						"target": {
 							"type": "string"
 						},
+						"summary_targets": {
+							"type": "string"
+						},
+						"summary_targets_one": {
+							"type": "string"
+						},
+						"summary_targets_other": {
+							"type": "string"
+						},
 						"num_allies": {
 							"type": "object",
 							"properties": {
@@ -4440,6 +4449,9 @@
 						"area_types",
 						"advanced",
 						"target",
+						"summary_targets",
+						"summary_targets_one",
+						"summary_targets_other",
 						"num_allies",
 						"min_base_damage",
 						"npc",
@@ -5304,19 +5316,10 @@
 								},
 								"current": {
 									"type": "string"
-								},
-								"edit": {
-									"type": "string"
-								},
-								"edit_title": {
-									"type": "string"
-								},
-								"edit_note": {
-									"type": "string"
 								}
 							},
 							"additionalProperties": false,
-							"required": ["label", "tooltip", "current", "edit", "edit_title", "edit_note"]
+							"required": ["label", "tooltip", "current"]
 						},
 						"groups": {
 							"type": "object",
@@ -5348,19 +5351,10 @@
 								},
 								"duplicate": {
 									"type": "string"
-								},
-								"targets": {
-									"type": "string"
-								},
-								"targets_one": {
-									"type": "string"
-								},
-								"targets_other": {
-									"type": "string"
 								}
 							},
 							"additionalProperties": false,
-							"required": ["current", "presets", "saved", "empty", "duplicate", "targets", "targets_one", "targets_other"]
+							"required": ["current", "presets", "saved", "empty", "duplicate"]
 						},
 						"talents": {
 							"type": "object",
@@ -12192,6 +12186,19 @@
 				"iterations": {
 					"type": "string"
 				},
+				"encounter": {
+					"type": "object",
+					"properties": {
+						"label": {
+							"type": "string"
+						},
+						"tooltip": {
+							"type": "string"
+						}
+					},
+					"additionalProperties": false,
+					"required": ["label", "tooltip"]
+				},
 				"warnings": {
 					"type": "object",
 					"properties": {
@@ -13495,7 +13502,7 @@
 				}
 			},
 			"additionalProperties": false,
-			"required": ["iterations", "warnings", "buttons", "header", "results", "character_stats"]
+			"required": ["iterations", "encounter", "warnings", "buttons", "header", "results", "character_stats"]
 		},
 		"saved_data_transfer": {
 			"type": "object",

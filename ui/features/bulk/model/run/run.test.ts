@@ -348,9 +348,9 @@ const steps = (host: IndividualSimHost<any>) => bulkProgress(host.player)!.steps
 
 // Each encounter's length and target count as the step row words them: CURRENT, COUNCIL and PATCHWERK.
 const ENCOUNTER_SUMMARIES: Record<string, string> = {
-	'bulk_tab.settings.encounters.current': '3:00 ±5s · bulk_tab.settings.encounters.targets',
-	Council: '1:30 ±10s · bulk_tab.settings.encounters.targets',
-	Patchwerk: '5:00 ±30s · bulk_tab.settings.encounters.targets',
+	'bulk_tab.settings.encounters.current': '3:00 ±5s · settings_tab.encounter.summary_targets',
+	Council: '1:30 ±10s · settings_tab.encounter.summary_targets',
+	Patchwerk: '5:00 ±30s · settings_tab.encounter.summary_targets',
 };
 
 const step = (

@@ -1173,6 +1173,9 @@
 			},
 			"advanced": "Advanced",
 			"target": "Target",
+			"summary_targets": "{{count}} targets",
+			"summary_targets_one": "{{count}} target",
+			"summary_targets_other": "{{count}} targets",
 			"num_allies": {
 				"label": "Num Allies",
 				"tooltip": "Number of allied players in the raid."
@@ -1285,7 +1288,7 @@
 	},
 	"sim_sides": {
 		"label": "Single sim or upgrades",
-		"single": "Single sim",
+		"single": "Single",
 		"upgrades": "Upgrades"
 	},
 	"bulk_tab": {
@@ -1475,10 +1478,7 @@
 			"batch_encounter": {
 				"label": "Encounter",
 				"tooltip": "Runs on a preset or saved encounter and leaves the single sim's encounter as it is. Current encounter is the single sim's. Builds runs the encounters ticked in its Encounters column.",
-				"current": "Current encounter",
-				"edit": "Edit encounter",
-				"edit_title": "Edit encounter",
-				"edit_note": "This edits the Current encounter, which the single sim uses too. Save it under a name to keep it in the list."
+				"current": "Current encounter"
 			},
 			"groups": {
 				"enchants": "Enchants",
@@ -1489,10 +1489,7 @@
 				"presets": "Presets",
 				"saved": "Saved",
 				"empty": "No preset or saved encounters yet. Save one in Encounter to run it too.",
-				"duplicate": "Same as {{encounter}}",
-				"targets": "{{count}} targets",
-				"targets_one": "{{count}} target",
-				"targets_other": "{{count}} targets"
+				"duplicate": "Same as {{encounter}}"
 			},
 			"talents": {
 				"no_points": "No talent points"
@@ -3552,6 +3549,10 @@
 		},
 	"sidebar": {
 		"iterations": "Iterations",
+		"encounter": {
+			"label": "Encounter",
+			"tooltip": "Loads a preset or saved encounter into the Settings tab's encounter. Custom means it matches none of them."
+		},
 		"warnings": {
 			"label": "Warnings",
 			"profession_requirement": "{{itemName}} requires {{professionName}}, but it is not selected.",

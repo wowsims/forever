@@ -10,8 +10,6 @@ import {
 	bulkEncounterRuns,
 	CURRENT_ENCOUNTER_REF,
 	currentEncounterChecked,
-	formatEncounterDuration,
-	formatEncounterSummary,
 	pickableBulkEncounters,
 	setBulkEncounterChecked,
 } from './encounters';
@@ -36,25 +34,6 @@ const hostWith = (presets: Array<{ name: string; encounter?: Encounter }>, saved
 		getSavedEncounterStorageKey: () => SAVED_KEY,
 	} as unknown as IndividualSimHost<any>;
 };
-
-describe('formatEncounterDuration', () => {
-	it.each([
-		[{ duration: 90, durationVariation: 10 }, '1:30 ±10s'],
-		[{ duration: 300, durationVariation: null }, '5:00'],
-	])('formats %#', (length, label) => {
-		expect(formatEncounterDuration(length)).toBe(label);
-	});
-});
-
-describe('formatEncounterSummary', () => {
-	it.each([
-		[encounter(180), '3:00 ±5s · bulk_tab.settings.encounters.targets:1'],
-		[encounter(90, 10, 3), '1:30 ±10s · bulk_tab.settings.encounters.targets:3'],
-		[encounter(600, 30, 0), '10:00 ±30s · bulk_tab.settings.encounters.targets:1'],
-	])('formats %#', (proto, summary) => {
-		expect(formatEncounterSummary(proto)).toBe(summary);
-	});
-});
 
 describe('pickableBulkEncounters', () => {
 	it('leaves out a preset or a saved encounter with no target', () => {
