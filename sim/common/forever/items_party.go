@@ -43,11 +43,23 @@ func init() {
 // An item's use that puts the party buff's own copy on the wearer, on the cooldown the item's on-use
 // effect states. The item swap finds the buff through RelatedSelfBuff and drops it when the item
 // comes off.
+//
+// A wearer of the item in the main set starts each iteration with the buff up and the use on its
+// cooldown, as one who used it before the pull and drank to full: the buff is up before the reset
+// fills health and mana, so both start at the maximum it raises.
 func registerPartyItemUse(itemID, spellID int32, newAura func(*core.Unit, bool, int32) *core.Aura, cdType core.CooldownType) {
 	core.NewItemEffect(itemID, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		buff := newAura(&character.Unit, true, 0)
 		row := spelldata.MustFind(spellID)
+		slots := core.EligibleSlotsForItem(core.GetItemByID(itemID))
+		var use *core.Spell
+		buff.ApplyOnReset(func(aura *core.Aura, sim *core.Simulation) {
+			if character.HasItemEquipped(itemID, slots) {
+				aura.Activate(sim)
+				use.CD.Use(sim)
+			}
+		})
 
 		config := core.SpellConfig{
 			ActionID:        core.ActionID{ItemID: itemID},
@@ -66,8 +78,9 @@ func registerPartyItemUse(itemID, spellID int32, newAura func(*core.Unit, bool, 
 			}
 		}
 
+		use = character.RegisterSpell(config)
 		character.AddMajorCooldown(core.MajorCooldown{
-			Spell: character.RegisterSpell(config),
+			Spell: use,
 			Type:  cdType,
 		})
 	})

@@ -239,11 +239,13 @@ func (swap *ItemSwap) RegisterActive(itemID int32) {
 		if aura == nil {
 			aura = spell.RelatedSelfBuff
 		}
-		if aura.IsActive() {
+		// The reset swaps back to the main set after the auras reset, so an aura up then is one its own
+		// reset put up for an item the main set wears, and it stays.
+		hasItemEquipped := character.HasItemEquipped(itemID, slots)
+		if aura.IsActive() && !(sim.isResetting && hasItemEquipped) {
 			aura.Deactivate(sim)
 		}
 
-		hasItemEquipped := character.HasItemEquipped(itemID, slots)
 		if !hasItemEquipped {
 			spell.Flags |= SpellFlagSwapped
 			return

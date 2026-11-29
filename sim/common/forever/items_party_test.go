@@ -138,100 +138,116 @@ func TestDarkspearAndThePartysDarkspearDoNotStack(t *testing.T) {
 	}
 }
 
-// Admiral's Hat 10030 uses 12022; used beside the party's Admiral's Hat it adds nothing more.
-func TestAdmiralsHatGrantsItsStaminaOnce(t *testing.T) {
-	const hat = 10030
-	buff := spelldata.MustFind(12022)
-	stamina := buff.EffectN(1).Average()
-	cooldown, category, categoryCooldown := classItemOnUse(t, hat)
+// The party items whose use puts the party buff's own copy on the wearer.
+var partyItemUses = []struct {
+	name           string
+	itemID, buffID int32
+	class          proto.Class
+	slot           proto.ItemSlot
+	cdType         core.CooldownType
+	stat           stats.Stat
+	party          *proto.PartyBuffs // The party buff the item's buff shares a category with.
+}{
+	{"Admiral's Hat", 10030, 12022, proto.Class_ClassWarrior, proto.ItemSlot_ItemSlotHead, core.CooldownTypeSurvival, stats.Stamina, &proto.PartyBuffs{AdmiralsHat: true}},
+	{"Headmaster's Charge", 13937, 18264, proto.Class_ClassMage, proto.ItemSlot_ItemSlotMainHand, core.CooldownTypeDPS, stats.Intellect, &proto.PartyBuffs{HeadmastersCharge: true}},
+}
 
-	for _, tc := range []struct {
-		name  string
-		party *proto.PartyBuffs
-		want  float64
-	}{
-		{"alone", &proto.PartyBuffs{}, stamina},
-		{"beside the party's", &proto.PartyBuffs{AdmiralsHat: true}, 0},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			sim, character := partyItemWearer(t, 1, proto.Class_ClassWarrior, proto.ItemSlot_ItemSlotHead, hat, tc.party)
-			before := character.GetStats()
-			useTrinket(t, sim, character, hat, core.CooldownTypeSurvival, cooldown, category, categoryCooldown)
-			if got := gained(character, before, stats.Stamina); got != tc.want {
-				t.Errorf("the hat adds %v Stamina, want %v", got, tc.want)
+// Admiral's Hat 10030 and Headmaster's Charge 13937 in the main set start the iteration with the buff
+// up for its full duration and the use on its cooldown. Beside the party's own buff they add nothing
+// more, and a use once the cooldown is up refreshes the buff without adding to it.
+func TestPartyItemUsesStartUpAndAddTheirStatOnce(t *testing.T) {
+	for _, item := range partyItemUses {
+		t.Run(item.name, func(t *testing.T) {
+			buff := spelldata.MustFind(item.buffID)
+			amount := buff.EffectN(1).Average()
+			cooldown, category, categoryCooldown := classItemOnUse(t, item.itemID)
+			_, bare := partyItemWearer(t, 1, item.class, item.slot, 0, &proto.PartyBuffs{})
+			_, partyOnly := partyItemWearer(t, 1, item.class, item.slot, 0, item.party)
+			if got := partyOnly.GetStat(item.stat) - bare.GetStat(item.stat); got != amount {
+				t.Errorf("the party's buff adds %v %v, want %v", got, item.stat, amount)
 			}
-			if got := character.GetAura("Admiral's Hat (Player)").Duration; got != buff.Duration() {
-				t.Errorf("the hat's buff lasts %v, want %v", got, buff.Duration())
+
+			for _, tc := range []struct {
+				name  string
+				party *proto.PartyBuffs
+			}{
+				{"alone", &proto.PartyBuffs{}},
+				{"beside the party's", item.party},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					sim, character := partyItemWearer(t, 1, item.class, item.slot, item.itemID, tc.party)
+					if got := character.GetStat(item.stat) - bare.GetStat(item.stat); got != amount {
+						t.Errorf("the wearer starts with %v more %v than one without the item, want %v", got, item.stat.StatName(), amount)
+					}
+					use := character.GetSpell(core.ActionID{ItemID: item.itemID})
+					if use == nil || use.CD.ReadyAt() != cooldown {
+						t.Fatalf("the use is ready at %v, want %v", use.CD.ReadyAt(), cooldown)
+					}
+					aura := character.GetAura(item.name + " (Player)")
+					if tc.party.AdmiralsHat || tc.party.HeadmastersCharge {
+						return
+					}
+					if !aura.IsActive() || aura.ExpiresAt() != sim.CurrentTime+buff.Duration() {
+						t.Errorf("the buff is active %v until %v, want active until %v", aura.IsActive(), aura.ExpiresAt(), sim.CurrentTime+buff.Duration())
+					}
+
+					use.CD.Reset()
+					before := character.GetStats()
+					useTrinket(t, sim, character, item.itemID, item.cdType, cooldown, category, categoryCooldown)
+					if got := gained(character, before, item.stat); got != 0 {
+						t.Errorf("a use on the buff adds %v %v, want none", got, item.stat.StatName())
+					}
+				})
 			}
 		})
 	}
+}
 
-	_, bare := partyItemWearer(t, 1, proto.Class_ClassWarrior, proto.ItemSlot_ItemSlotHead, 0, &proto.PartyBuffs{})
-	_, buffed := partyItemWearer(t, 1, proto.Class_ClassWarrior, proto.ItemSlot_ItemSlotHead, 0, &proto.PartyBuffs{AdmiralsHat: true})
-	if got := buffed.GetStat(stats.Stamina) - bare.GetStat(stats.Stamina); got != stamina {
-		t.Errorf("the party's Admiral's Hat adds %v Stamina, want %v", got, stamina)
+// A wearer of Admiral's Hat 10030 starts at full health, and one of Headmaster's Charge 13937 at full
+// mana, at the maximum the buff raises.
+func TestPartyItemUsesStartTheWearerFull(t *testing.T) {
+	_, bare := itemWearer(t, proto.Class_ClassPaladin, proto.ItemSlot_ItemSlotHead, 0)
+	_, hat := itemWearer(t, proto.Class_ClassPaladin, proto.ItemSlot_ItemSlotHead, 10030)
+	if hat.MaxHealth() <= bare.MaxHealth() || hat.CurrentHealth() != hat.MaxHealth() {
+		t.Errorf("the hat's wearer starts at %v of %v health, want full above %v", hat.CurrentHealth(), hat.MaxHealth(), bare.MaxHealth())
+	}
+	_, staff := itemWearer(t, proto.Class_ClassPaladin, proto.ItemSlot_ItemSlotMainHand, 13937)
+	if staff.MaxMana() <= bare.MaxMana() || staff.CurrentMana() != staff.MaxMana() {
+		t.Errorf("the staff's wearer starts at %v of %v mana, want full above %v", staff.CurrentMana(), staff.MaxMana(), bare.MaxMana())
 	}
 }
 
-// Headmaster's Charge 13937 uses 18264; used beside the party's Headmaster's Charge it adds nothing more.
-func TestHeadmastersChargeGrantsItsIntellectOnce(t *testing.T) {
+// With an item swap set on, Headmaster's Charge 13937 in the main set starts the iteration with its
+// buff up, and the buff falls off when a swap takes the staff off. In the swap set alone it starts
+// with no buff.
+func TestHeadmastersChargeStartsUpOnlyFromTheMainSet(t *testing.T) {
 	const staff = 13937
-	buff := spelldata.MustFind(18264)
-	intellect := buff.EffectN(1).Average()
-	cooldown, category, categoryCooldown := classItemOnUse(t, staff)
-
-	for _, tc := range []struct {
-		name  string
-		party *proto.PartyBuffs
-		want  float64
-	}{
-		{"alone", &proto.PartyBuffs{}, intellect},
-		{"beside the party's", &proto.PartyBuffs{HeadmastersCharge: true}, 0},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			sim, character := partyItemWearer(t, 1, proto.Class_ClassMage, proto.ItemSlot_ItemSlotMainHand, staff, tc.party)
-			before := character.GetStats()
-			useTrinket(t, sim, character, staff, core.CooldownTypeDPS, cooldown, category, categoryCooldown)
-			if got := gained(character, before, stats.Intellect); got != tc.want {
-				t.Errorf("the staff adds %v Intellect, want %v", got, tc.want)
-			}
-			if got := character.GetAura("Headmaster's Charge (Player)").Duration; got != buff.Duration() {
-				t.Errorf("the staff's buff lasts %v, want %v", got, buff.Duration())
-			}
-		})
-	}
-
-	_, bare := partyItemWearer(t, 1, proto.Class_ClassMage, proto.ItemSlot_ItemSlotMainHand, 0, &proto.PartyBuffs{})
-	_, buffed := partyItemWearer(t, 1, proto.Class_ClassMage, proto.ItemSlot_ItemSlotMainHand, 0, &proto.PartyBuffs{HeadmastersCharge: true})
-	if got := buffed.GetStat(stats.Intellect) - bare.GetStat(stats.Intellect); got != intellect {
-		t.Errorf("the party's Headmaster's Charge adds %v Intellect, want %v", got, intellect)
-	}
-}
-
-// The wearer's copy of 18264 falls off when an item swap takes Headmaster's Charge 13937 off.
-func TestHeadmastersChargeFallsOffWhenSwappedOut(t *testing.T) {
-	const staff = 13937
-	raid := partyItemRaid(proto.Class_ClassMage, proto.ItemSlot_ItemSlotMainHand, staff, &proto.PartyBuffs{})
-	player := raid.Parties[0].Players[0]
-	player.EnableItemSwap = true
 	// Night Watch Shortsword 935 is a one-hand weapon with no item effect.
-	player.ItemSwap = &proto.ItemSwap{Items: weaponSlots(935, 0)}
-	sim, character := partyItemSim(1, raid)
+	swapRaid := func(mainHand, swapped int32) *proto.Raid {
+		raid := partyItemRaid(proto.Class_ClassMage, proto.ItemSlot_ItemSlotMainHand, mainHand, &proto.PartyBuffs{})
+		player := raid.Parties[0].Players[0]
+		player.EnableItemSwap = true
+		player.ItemSwap = &proto.ItemSwap{Items: weaponSlots(swapped, 0)}
+		return raid
+	}
 
-	cooldown, category, categoryCooldown := classItemOnUse(t, staff)
-	before := character.GetStats()
-	useTrinket(t, sim, character, staff, core.CooldownTypeDPS, cooldown, category, categoryCooldown)
+	sim, character := partyItemSim(1, swapRaid(staff, 935))
 	buff := character.GetAura("Headmaster's Charge (Player)")
 	if !buff.IsActive() {
-		t.Fatal("using the staff left its buff down")
+		t.Fatal("the iteration starts with the staff's buff down")
 	}
-
+	before := character.GetStats()
 	character.ItemSwap.SwapItems(sim, proto.APLActionItemSwap_Swap1, false)
 	if buff.IsActive() {
 		t.Error("the staff's buff stays up after the staff is swapped out")
 	}
-	if got := gained(character, before, stats.Intellect); got != 0 {
-		t.Errorf("the swapped-out staff still adds %v Intellect, want none", got)
+	if got := gained(character, before, stats.Intellect); got != -spelldata.MustFind(18264).EffectN(1).Average() {
+		t.Errorf("swapping the staff out moves Intellect by %v, want the buff's taken off", got)
+	}
+
+	_, swapOnly := partyItemSim(1, swapRaid(935, staff))
+	if aura := swapOnly.GetAura("Headmaster's Charge (Player)"); aura.IsActive() {
+		t.Error("a staff in the swap set alone starts with its buff up")
 	}
 }
 
