@@ -1,0 +1,507 @@
+import { ErrorOutcome, ErrorOutcomeType, PresimResolveResult, Raid, RaidSimRequest, RaidSimResult, SimOptions, SimPrecision } from '@generated/proto/api';
+import { Encounter } from '@generated/proto/common';
+import { describe, expect, it, vi } from 'vitest';
+
+import { newSignals, type SimSignals } from '../sim_signal_manager';
+import type { WorkerPool } from '../workers/worker_pool';
+import { type LanesDecision, type LanesProgress, runLanes } from './round_runner';
+
+const SEED = 1000n;
+
+// A lane is told apart by its encounter's duration, a block's round by its seed.
+const laneOf = (request: RaidSimRequest) => request.encounter!.duration;
+const roundOf = (request: RaidSimRequest) => Number(request.simOptions!.randomSeed - SEED) / 100;
+
+// A block's result carries lane·1000 + round in firstIterationDuration.
+const blockResult = (request: RaidSimRequest) =>
+	RaidSimResult.create({ iterationsDone: request.simOptions!.iterations, firstIterationDuration: laneOf(request) * 1000 + roundOf(request) });
+
+type HeldBlock = { request: RaidSimRequest; workerIndex: number; ended: boolean; end: (result?: RaidSimResult) => void };
+
+// A pool whose blocks end when the test ends them. An aborted block ends at once with the aborted error, as a worker
+// that hears abortById does, unless endOnAbort is off. With abortRejects, sending the abort fails.
+const makePool = (workers: number, { endOnAbort = true, abortRejects = false } = {}) => {
+	const held: HeldBlock[] = [];
+	const aborted: string[] = [];
+	const busy = new Set<number>();
+	let overlaps = 0;
+	const pool = {
+		getNumWorkers: () => workers,
+		resolvePresims: vi.fn(async (request: RaidSimRequest) => PresimResolveResult.create({ request })),
+		raidSimAsync: vi.fn(
+			(request: RaidSimRequest, _onProgress: unknown, signals: SimSignals, workerIndex: number) =>
+				new Promise<RaidSimResult>(resolve => {
+					if (busy.has(workerIndex)) overlaps++;
+					busy.add(workerIndex);
+					const block: HeldBlock = {
+						request,
+						workerIndex,
+						ended: false,
+						end: result => {
+							if (block.ended) return;
+							block.ended = true;
+							busy.delete(workerIndex);
+							unsubscribeAbort();
+							resolve(result ?? blockResult(request));
+						},
+					};
+					const unsubscribeAbort = signals.abort.onTrigger(async () => {
+						aborted.push(request.requestId);
+						if (endOnAbort) block.end(RaidSimResult.create({ error: ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeAborted }) }));
+						if (abortRejects) throw new Error('abortById failed');
+					});
+					held.push(block);
+				}),
+		),
+	};
+	return { pool, workerPool: pool as unknown as WorkerPool, held, aborted, busy, overlaps: () => overlaps };
+};
+
+const laneRequest = (lane: number, seed = SEED) =>
+	RaidSimRequest.create({
+		requestId: 'run',
+		encounter: Encounter.create({ duration: lane }),
+		simOptions: SimOptions.create({
+			iterations: 100_000,
+			randomSeed: seed,
+			debugFirstIteration: true,
+			precision: SimPrecision.create({ targetErrorPct: 0.1 }),
+		}),
+	});
+
+type StepCall = { round: number; live: number[]; blocks: number[]; workerIndex: number; workerBusy: boolean };
+
+// A step that records its calls and decides from the script, by round. A slow step answers a tick later, so blocks
+// finish while it runs.
+const makeStep = (script: Record<number, Partial<LanesDecision>>, busy: Set<number>, slow = false) => {
+	const calls: StepCall[] = [];
+	const step = vi.fn(async (round: number, live: readonly number[], blocks: readonly RaidSimResult[], workerIndex: number): Promise<LanesDecision> => {
+		calls.push({ round, live: [...live], blocks: blocks.map(block => block.firstIterationDuration), workerIndex, workerBusy: busy.has(workerIndex) });
+		if (slow) await settle();
+		return { leave: [], end: false, projectedIterations: 0, ...script[round] };
+	});
+	return { step, calls };
+};
+
+const run = (lanes: RaidSimRequest[], maxIterations: number, step: ReturnType<typeof makeStep>['step'], onProgress = vi.fn(), projectedIterations = 1000) => ({
+	lanes,
+	blockIterations: 100,
+	maxIterations,
+	projectedIterations,
+	step,
+	onProgress,
+});
+
+// Every pending microtask and the timers due now run.
+const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+
+const seededRandom = (seed: number) => () => {
+	seed = (seed + 0x6d2b79f5) | 0;
+	let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+	t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+	return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
+// Ends up to `perTurn` random running blocks a turn until the run returns, each with resultOf's result when it gives one.
+const driveShuffled = async (
+	held: HeldBlock[],
+	running: Promise<unknown>,
+	random: () => number,
+	perTurn = 1,
+	resultOf: (request: RaidSimRequest) => RaidSimResult | undefined = () => undefined,
+) => {
+	let returned = false;
+	running.then(() => (returned = true));
+	for (let turn = 0; !returned; turn++) {
+		if (turn > 10_000) throw new Error('the run did not return');
+		await settle();
+		for (let ends = 1 + Math.floor(random() * perTurn); ends > 0; ends--) {
+			const open = held.filter(block => !block.ended);
+			if (!open.length) break;
+			const block = open[Math.floor(random() * open.length)];
+			block.end(resultOf(block.request));
+		}
+	}
+};
+
+describe('runLanes', () => {
+	// The vectors of TestLedgerStepsInOrderUnderShuffle in sim/core/rounds/ledger_test.go.
+	const script = { 1: { leave: [2] }, 3: { leave: [1] }, 5: { end: true } };
+	const leavingSteps = [
+		'0 [0 1 2 3] [0 1000 2000 3000]',
+		'1 [0 1 2 3] [1 1001 2001 3001]',
+		'2 [0 1 3] [2 1002 3002]',
+		'3 [0 1 3] [3 1003 3003]',
+		'4 [0 3] [4 3004]',
+		'5 [0 3] [5 3005]',
+	];
+	const pastItsLane = (request: RaidSimRequest) =>
+		[
+			[2, 3],
+			[1, 4],
+			[0, 6],
+		].some(([lane, round]) => laneOf(request) === lane && roundOf(request) === round)
+			? RaidSimResult.create({ error: ErrorOutcome.create({ message: "past its lane's last round" }) })
+			: undefined;
+
+	it('steps rounds in order, live lanes in lane order, whatever order the blocks finish in', async () => {
+		for (const [shuffle, workers, slow, perTurn] of [
+			[1, 3, false, 1],
+			[2, 3, true, 3],
+			[3, 8, false, 1],
+			[4, 8, true, 3],
+			[5, 1, false, 1],
+			[6, 5, true, 2],
+			[7, 32, true, 3],
+		] as const) {
+			const { workerPool, held, busy, overlaps } = makePool(workers);
+			const { step, calls } = makeStep(script, busy, slow);
+			const lanes = [0, 1, 2, 3].map(lane => laneRequest(lane));
+
+			const running = runLanes(run(lanes, 800, step), workerPool, newSignals());
+			await driveShuffled(held, running, seededRandom(shuffle), perTurn, pastItsLane);
+
+			expect(await running).toBeUndefined();
+			expect(calls.map(({ round, live, blocks }) => `${round} [${live.join(' ')}] [${blocks.join(' ')}]`)).toEqual(leavingSteps);
+			// The worker that steps a round is free, so the call does not wait behind a block.
+			expect(calls.filter(({ workerBusy }) => workerBusy)).toEqual([]);
+			expect(overlaps()).toBe(0);
+			const issued = held.map(({ request }) => `${laneOf(request)}-${roundOf(request)}`);
+			expect(new Set(issued).size).toBe(issued.length);
+		}
+	});
+
+	it('ends the run when a decision leaves lanes out of order or twice', async () => {
+		for (const leave of [
+			[2, 1],
+			[1, 1],
+		]) {
+			const { workerPool, held } = makePool(3);
+			const { step } = makeStep({ 0: { leave } }, new Set());
+
+			const running = runLanes(
+				run(
+					[0, 1, 2].map(lane => laneRequest(lane)),
+					1000,
+					step,
+				),
+				workerPool,
+				newSignals(),
+			);
+			await vi.waitFor(() => expect(held).toHaveLength(3));
+			held.forEach(block => block.end());
+
+			expect((await running)?.message).toContain('not ascending');
+		}
+	});
+
+	it('aborts while a step is pending and takes nothing from it', async () => {
+		const { workerPool, held, aborted } = makePool(2);
+		const { step } = makeStep({}, new Set());
+		let answer = (_decision: LanesDecision) => {};
+		step.mockImplementationOnce(() => new Promise(resolve => (answer = resolve)));
+		const signals = newSignals();
+
+		const running = runLanes(run([laneRequest(0)], 10_000, step), workerPool, signals);
+		await vi.waitFor(() => expect(held).toHaveLength(2));
+		held[0].end();
+		await vi.waitFor(() => expect(step).toHaveBeenCalledTimes(1));
+		await signals.abort.trigger();
+
+		expect((await running)?.type).toBe(ErrorOutcomeType.ErrorOutcomeAborted);
+		expect(aborted).toEqual([held[1].request.requestId]);
+		answer({ leave: [], end: false, projectedIterations: 0 });
+		await settle();
+		expect(held).toHaveLength(2);
+		expect(step).toHaveBeenCalledTimes(1);
+	});
+
+	it('runs no block when the run is aborted before it starts', async () => {
+		const { pool, workerPool } = makePool(2);
+		const signals = newSignals();
+		await signals.abort.trigger();
+
+		const outcome = await runLanes(run([laneRequest(0)], 10_000, makeStep({}, new Set()).step), workerPool, signals);
+
+		expect(outcome?.type).toBe(ErrorOutcomeType.ErrorOutcomeAborted);
+		expect(pool.raidSimAsync).not.toHaveBeenCalled();
+	});
+
+	it("hands a rejected block to step as that block's error", async () => {
+		const { pool, workerPool, held } = makePool(2);
+		pool.raidSimAsync.mockImplementationOnce(async () => {
+			throw new Error('worker stopped');
+		});
+		const { step } = makeStep({}, new Set());
+		step.mockImplementation(async (_round, _live, blocks) => ({ leave: [], end: false, projectedIterations: 0, failed: blocks[0].error }));
+
+		const running = runLanes(run([laneRequest(0)], 10_000, step), workerPool, newSignals());
+
+		expect((await running)?.message).toBe('worker stopped');
+		expect(step).toHaveBeenCalledTimes(1);
+		expect(held.every(({ ended }) => ended)).toBe(true);
+	});
+
+	it('drops an errored block of a lane that has left: it is never stepped and never fails the run', async () => {
+		const { workerPool, held } = makePool(4, { endOnAbort: false });
+		const { step, calls } = makeStep({ 0: { leave: [1] }, 1: { end: true } }, new Set());
+
+		const running = runLanes(run([laneRequest(0), laneRequest(1)], 1000, step), workerPool, newSignals());
+		await vi.waitFor(() => expect(held).toHaveLength(4));
+		held[0].end();
+		held[1].end();
+		await vi.waitFor(() => expect(calls).toHaveLength(1));
+		held[3].end(RaidSimResult.create({ error: ErrorOutcome.create({ message: 'lane 1 failed after it left' }) }));
+		held[2].end();
+
+		expect(await running).toBeUndefined();
+		expect(calls.map(({ round, live, blocks }) => [round, live, blocks])).toEqual([
+			[0, [0, 1], [0, 1000]],
+			[1, [0], [1]],
+		]);
+	});
+
+	it('never lets a rejected abort escape the run', async () => {
+		const { workerPool, held } = makePool(3, { abortRejects: true });
+		const { step } = makeStep({ 0: { end: true } }, new Set());
+
+		const running = runLanes(run([laneRequest(0)], 10_000, step), workerPool, newSignals());
+		await vi.waitFor(() => expect(held).toHaveLength(3));
+		held[0].end();
+
+		expect(await running).toBeUndefined();
+		await settle();
+	});
+
+	it('takes the next rounds while a round runs, one block per worker, round first', async () => {
+		const { workerPool, held } = makePool(5);
+		const { step } = makeStep({}, new Set());
+
+		runLanes(run([laneRequest(0), laneRequest(1)], 1000, step), workerPool, newSignals());
+		await vi.waitFor(() => expect(held).toHaveLength(5));
+
+		expect(held.map(({ request }) => [laneOf(request), roundOf(request)])).toEqual([
+			[0, 0],
+			[1, 0],
+			[0, 1],
+			[1, 1],
+			[0, 2],
+		]);
+		expect(held.map(({ workerIndex }) => workerIndex)).toEqual([0, 1, 2, 3, 4]);
+		held[3].end();
+		await vi.waitFor(() => expect(held).toHaveLength(6));
+		expect(held[5]).toMatchObject({ workerIndex: 3, request: { simOptions: { randomSeed: SEED + 200n } } });
+		expect(laneOf(held[5].request)).toBe(1);
+		expect(step).not.toHaveBeenCalled();
+	});
+
+	it('runs each block at its seed, the last one short, with precision off and the first iteration logged once', async () => {
+		const { workerPool, held } = makePool(3);
+		const { step } = makeStep({}, new Set());
+
+		const running = runLanes(run([laneRequest(0)], 250, step), workerPool, newSignals());
+		await vi.waitFor(() => expect(held).toHaveLength(3));
+		held.forEach(block => block.end());
+
+		expect(await running).toBeUndefined();
+		expect(held.map(({ request }) => request.simOptions!.randomSeed)).toEqual([SEED, SEED + 100n, SEED + 200n]);
+		expect(held.map(({ request }) => request.simOptions!.iterations)).toEqual([100, 100, 50]);
+		expect(held.map(({ request }) => request.simOptions!.debugFirstIteration)).toEqual([true, false, false]);
+		expect(held.every(({ request }) => request.simOptions!.precision === undefined)).toBe(true);
+		expect(new Set(held.map(({ request }) => request.requestId)).size).toBe(3);
+		expect(step).toHaveBeenCalledTimes(3);
+	});
+
+	it('aborts the running blocks of a lane that leaves and drops its finished ones', async () => {
+		const { workerPool, held, aborted } = makePool(4);
+		const { step, calls } = makeStep({ 0: { leave: [1] } }, new Set());
+
+		runLanes(run([laneRequest(0), laneRequest(1)], 1000, step), workerPool, newSignals());
+		await vi.waitFor(() => expect(held).toHaveLength(4));
+		// Lane 1's round 1 finishes before the lane leaves.
+		held[3].end();
+		await vi.waitFor(() => expect(held).toHaveLength(5));
+		held[0].end();
+		held[1].end();
+		await vi.waitFor(() => expect(calls).toHaveLength(1));
+
+		const laneOneRunning = held.filter(({ request }) => laneOf(request) === 1 && roundOf(request) >= 2);
+		expect(laneOneRunning.length).toBeGreaterThan(0);
+		expect(aborted).toEqual(laneOneRunning.map(({ request }) => request.requestId));
+		held[2].end();
+		await vi.waitFor(() => expect(calls).toHaveLength(2));
+		expect(calls[1]).toMatchObject({ round: 1, live: [0], blocks: [1] });
+		expect(held.filter(({ request }) => laneOf(request) === 1)).toHaveLength(2 + laneOneRunning.length);
+	});
+
+	it('aborts every running block and steps no more on abort', async () => {
+		const { workerPool, held, aborted } = makePool(4);
+		const { step } = makeStep({}, new Set());
+		const signals = newSignals();
+
+		const running = runLanes(run([laneRequest(0)], 10_000, step), workerPool, signals);
+		await vi.waitFor(() => expect(held).toHaveLength(4));
+		held[0].end();
+		await vi.waitFor(() => expect(held).toHaveLength(5));
+		await signals.abort.trigger();
+
+		expect((await running)?.type).toBe(ErrorOutcomeType.ErrorOutcomeAborted);
+		expect(aborted.sort()).toEqual(
+			held
+				.slice(1)
+				.map(({ request }) => request.requestId)
+				.sort(),
+		);
+		held[1].end();
+		await settle();
+		expect(step).toHaveBeenCalledTimes(1);
+	});
+
+	it("hands a block's error to step only with its round, and ends the run with what step returns", async () => {
+		const { workerPool, held } = makePool(3);
+		const failure = ErrorOutcome.create({ message: 'block failed' });
+		const { step, calls } = makeStep({}, new Set());
+		step.mockImplementation(async (round, live, blocks) => {
+			calls.push({ round, live: [...live], blocks: blocks.map(block => block.firstIterationDuration), workerIndex: 0, workerBusy: false });
+			const error = blocks.find(block => block.error)?.error;
+			return { leave: [], end: false, projectedIterations: 0, failed: error };
+		});
+
+		const running = runLanes(run([laneRequest(0)], 10_000, step), workerPool, newSignals());
+		await vi.waitFor(() => expect(held).toHaveLength(3));
+		held[2].end(RaidSimResult.create({ error: failure }));
+		held[1].end();
+		await vi.waitFor(() => expect(held).toHaveLength(5));
+		expect(step).not.toHaveBeenCalled();
+		held[0].end();
+
+		expect(await running).toEqual(failure);
+		expect(calls.map(({ round }) => round)).toEqual([0, 1, 2]);
+	});
+
+	it('never fails on an error past the stop', async () => {
+		const { workerPool, held } = makePool(3);
+		const { step } = makeStep({ 0: { end: true } }, new Set());
+
+		const running = runLanes(run([laneRequest(0)], 10_000, step), workerPool, newSignals());
+		await vi.waitFor(() => expect(held).toHaveLength(3));
+		held[1].end(RaidSimResult.create({ error: ErrorOutcome.create({ message: 'later block failed' }) }));
+		held[0].end();
+
+		expect(await running).toBeUndefined();
+		expect(step).toHaveBeenCalledTimes(1);
+	});
+
+	it('ends with the error when step throws', async () => {
+		const { workerPool, held, aborted } = makePool(2);
+		const { step } = makeStep({}, new Set());
+		step.mockRejectedValueOnce(new Error('step failed'));
+
+		const running = runLanes(run([laneRequest(0)], 10_000, step), workerPool, newSignals());
+		await vi.waitFor(() => expect(held).toHaveLength(2));
+		held[0].end();
+
+		expect((await running)?.message).toBe('step failed');
+		expect(aborted).toEqual([held[1].request.requestId]);
+	});
+
+	it('returns once the last round is stepped when no decision ends the run', async () => {
+		const { workerPool, held } = makePool(2);
+		const { step, calls } = makeStep({}, new Set());
+
+		const running = runLanes(run([laneRequest(0), laneRequest(1)], 300, step), workerPool, newSignals());
+		await driveShuffled(held, running, seededRandom(9));
+
+		expect(await running).toBeUndefined();
+		expect(calls.map(({ round }) => round)).toEqual([0, 1, 2]);
+	});
+
+	it('reports progress that never falls, from the first projection on, as lanes leave and the projection moves', async () => {
+		const { workerPool, held, busy } = makePool(3);
+		const projections = [400, 6000, 900, 5000, 3000, 7000, 2000, 8000];
+		const { step } = makeStep(
+			Object.fromEntries(projections.map((projectedIterations, round) => [round, { projectedIterations, leave: round === 2 ? [1] : [] }])),
+			busy,
+		);
+		let now = 0;
+		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+		const reports: LanesProgress[] = [];
+
+		const running = runLanes(
+			run(
+				[laneRequest(0), laneRequest(1)],
+				1000,
+				step,
+				vi.fn(progress => reports.push(progress)),
+				1500,
+			),
+			workerPool,
+			newSignals(),
+		);
+		await driveShuffled(held, running, seededRandom(4));
+		clock.mockRestore();
+
+		expect(reports[0]).toMatchObject({ completed: 100, total: 1500, lanesDone: 0, lanes: 2 });
+		for (const [i, { completed, total }] of reports.entries()) {
+			expect(completed).toBeLessThanOrEqual(total);
+			if (i) expect(completed / total).toBeGreaterThanOrEqual(reports[i - 1].completed / reports[i - 1].total);
+		}
+		expect(reports.at(-1)!.lanesDone).toBe(1);
+	});
+
+	it("resolves lane 0's presims once and runs its blocks on the resolved request", async () => {
+		const { pool, workerPool, held } = makePool(4);
+		pool.resolvePresims.mockImplementation(async request => {
+			const resolved = RaidSimRequest.clone(request);
+			resolved.raid = Raid.create({ targetDummies: 77 });
+			return PresimResolveResult.create({ request: resolved });
+		});
+		const { step } = makeStep({}, new Set());
+
+		runLanes(run([laneRequest(0), laneRequest(1)], 10_000, step), workerPool, newSignals());
+		await vi.waitFor(() => expect(held).toHaveLength(4));
+
+		expect(pool.resolvePresims).toHaveBeenCalledTimes(1);
+		expect(laneOf(pool.resolvePresims.mock.calls[0][0])).toBe(0);
+		expect(pool.resolvePresims.mock.calls[0][0].simOptions!.precision).toBeUndefined();
+		expect(held.map(({ request }) => [laneOf(request), request.raid?.targetDummies])).toEqual([
+			[0, 77],
+			[1, undefined],
+			[0, 77],
+			[1, undefined],
+		]);
+	});
+
+	it('returns the presim error and runs no block', async () => {
+		for (const [presim, message] of [
+			[PresimResolveResult.create({ error: ErrorOutcome.create({ message: 'presim failed' }) }), 'presim failed'],
+			[PresimResolveResult.create(), 'Resolving the presims returned no request.'],
+		] as const) {
+			const { pool, workerPool } = makePool(2);
+			pool.resolvePresims.mockResolvedValue(presim);
+
+			const outcome = await runLanes(run([laneRequest(0)], 10_000, makeStep({}, new Set()).step), workerPool, newSignals());
+
+			expect(outcome?.message).toBe(message);
+			expect(pool.raidSimAsync).not.toHaveBeenCalled();
+		}
+	});
+
+	it('draws one seed for lanes that have none and rejects lanes it cannot pair', async () => {
+		const { workerPool, held } = makePool(2);
+		runLanes(run([laneRequest(0, 0n), laneRequest(1, 0n)], 10_000, makeStep({}, new Set()).step), workerPool, newSignals());
+		await vi.waitFor(() => expect(held).toHaveLength(2));
+		const [first, second] = held.map(({ request }) => request.simOptions!.randomSeed);
+		expect(first).not.toBe(0n);
+		expect(second).toBe(first);
+
+		for (const [lanes, maxIterations] of [
+			[[], 1000],
+			[[laneRequest(0), laneRequest(1, 7n)], 1000],
+			[[laneRequest(0)], 0],
+		] as const) {
+			const outcome = await runLanes(run([...lanes], maxIterations, makeStep({}, new Set()).step), makePool(1).workerPool, newSignals());
+			expect(outcome?.message).toBeTruthy();
+		}
+	});
+});

@@ -140,7 +140,7 @@ func TestResolvePresimsLeavesZeroDamageUnresolved(t *testing.T) {
 	}
 }
 
-func chunkedWarriorRequest() *proto.RaidSimRequest {
+func precisionWarriorRequest() *proto.RaidSimRequest {
 	player := core.WithSpec(&proto.Player{
 		Class:         proto.Class_ClassWarrior,
 		Race:          proto.Race_RaceOrc,
@@ -185,12 +185,12 @@ func checkStoppedEarly(t *testing.T, result *proto.RaidSimResult, cap int32) {
 	}
 }
 
-func TestChunkedMatchesFixedAtSameCount(t *testing.T) {
-	request := chunkedWarriorRequest()
+func TestPrecisionMatchesFixedAtSameCount(t *testing.T) {
+	request := precisionWarriorRequest()
 	got := core.RunRaidSimConcurrent(request)
 	checkStoppedEarly(t, got, request.SimOptions.Iterations)
 	if got.IterationsDone%100 != 0 {
-		t.Fatalf("IterationsDone %d is not a whole number of chunks", got.IterationsDone)
+		t.Fatalf("IterationsDone %d is not a whole number of blocks", got.IterationsDone)
 	}
 	want := core.RunRaidSimConcurrent(fixedAt(request, got.IterationsDone))
 	gotDps, wantDps := got.RaidMetrics.Parties[0].Players[0].Dps, want.RaidMetrics.Parties[0].Players[0].Dps
@@ -199,10 +199,10 @@ func TestChunkedMatchesFixedAtSameCount(t *testing.T) {
 	}
 }
 
-// 0.5 stops at the floor; 0.2 stops past it, where the chunks finish out of order before the prefix check.
-func TestChunkedReproducibleAcrossWorkers(t *testing.T) {
+// 0.5 stops at the floor; 0.2 stops past it, where the blocks finish out of order before their rounds are stepped.
+func TestPrecisionReproducibleAcrossWorkers(t *testing.T) {
 	for _, target := range []float64{0.5, 0.2} {
-		request := chunkedWarriorRequest()
+		request := precisionWarriorRequest()
 		request.SimOptions.IsTest = false
 		request.SimOptions.Precision.TargetErrorPct = target
 		one := core.RunRaidSim(googleProto.Clone(request).(*proto.RaidSimRequest))
@@ -217,18 +217,20 @@ func TestChunkedReproducibleAcrossWorkers(t *testing.T) {
 }
 
 // The Fury warrior at seed 101 and a 0.2 % target stops at these numbers on any worker count. IsTest changes the
-// sim's rolls, so each setting has its own.
+// sim's rolls, so each setting has its own; the first is the request's own setting.
+var precisionAnchors = []struct {
+	isTest     bool
+	iterations int32
+	errorPct   float64
+	dps        float64
+}{
+	{true, 3400, 0.1989439818893054, 415.5556591397861},
+	{false, 3700, 0.19942251536338526, 414.619256000147},
+}
+
 func TestPrecisionStopPinned(t *testing.T) {
-	for _, tc := range []struct {
-		isTest     bool
-		iterations int32
-		errorPct   float64
-		dps        float64
-	}{
-		{true, 3400, 0.1989439818893054, 415.5556591397861},
-		{false, 3700, 0.19942251536338526, 414.619256000147},
-	} {
-		request := chunkedWarriorRequest()
+	for _, tc := range precisionAnchors {
+		request := precisionWarriorRequest()
 		request.SimOptions.IsTest = tc.isTest
 		request.SimOptions.Precision.TargetErrorPct = 0.2
 		for name, run := range map[string]func(*proto.RaidSimRequest) *proto.RaidSimResult{
@@ -273,7 +275,7 @@ func sortActions(result *proto.RaidSimResult) {
 }
 
 func TestPrecisionOneWorkerEqualsThree(t *testing.T) {
-	request := chunkedWarriorRequest()
+	request := precisionWarriorRequest()
 	request.SimOptions.Precision.TargetErrorPct = 0.2
 	one := core.RunRaidSim(googleProto.Clone(request).(*proto.RaidSimRequest))
 	three := core.RunRaidSimConcurrent(googleProto.Clone(request).(*proto.RaidSimRequest))
@@ -311,7 +313,7 @@ func (r *laneRecorder) Step(round int32, live []int32, blocks []*proto.RaidSimRe
 // Three copies of one request at seed 0 sim the same block in every round, so the seed is drawn once and block k of
 // every lane runs at the same seed. Lane 2 leaves after round 1 and is in no later round.
 func TestRunLanesPairsSeeds(t *testing.T) {
-	lane := fixedAt(chunkedWarriorRequest(), 400)
+	lane := fixedAt(precisionWarriorRequest(), 400)
 	lane.SimOptions.RandomSeed = 0
 	rule := &laneRecorder{decisions: map[int32]rounds.Decision{1: {Leave: []int32{2}}}}
 	rounds, failed := core.RunLanes(core.LanesRun[*proto.RaidSimResult]{
@@ -343,7 +345,7 @@ func TestRunLanesPairsSeeds(t *testing.T) {
 }
 
 func TestRunLanesRejectsALaneSetItCannotPair(t *testing.T) {
-	lane := fixedAt(chunkedWarriorRequest(), 100)
+	lane := fixedAt(precisionWarriorRequest(), 100)
 	otherSeed := googleProto.Clone(lane).(*proto.RaidSimRequest)
 	otherSeed.SimOptions.RandomSeed = 7
 	for name, lanes := range map[string][]*proto.RaidSimRequest{
@@ -364,8 +366,69 @@ func TestRunLanesRejectsALaneSetItCannotPair(t *testing.T) {
 	}
 }
 
-func TestChunkedStopsUnderTarget(t *testing.T) {
-	request := chunkedWarriorRequest()
+type recordedSingle struct {
+	*rounds.Single
+	players   []*proto.UnitMetrics
+	decisions []rounds.Decision
+	errorPcts []float64
+}
+
+func (r *recordedSingle) Step(round int32, live []int32, blocks []rounds.SingleBlock) rounds.Decision {
+	r.players = append(r.players, blocks[0].Result.RaidMetrics.Parties[0].Players[0])
+	decision := r.Single.Step(round, live, blocks)
+	r.decisions = append(r.decisions, decision)
+	r.errorPcts = append(r.errorPcts, r.Single.ErrorPct)
+	return decision
+}
+
+// The pinned Fury warrior run's blocks, stepped through RoundStep with only the metrics the browser sends and the
+// state round-tripped as bytes, give the run's decision in every round and stop where the native run stops.
+func TestRoundStepReplaysTheNativeRun(t *testing.T) {
+	request := precisionWarriorRequest()
+	request.SimOptions.Precision.TargetErrorPct = 0.2
+	rule := &recordedSingle{Single: rounds.NewSingle(request.SimOptions.Precision, request.SimOptions.Iterations)}
+	stepped, failed := core.RunLanes(core.LanesRun[rounds.SingleBlock]{
+		Lanes:           []*proto.RaidSimRequest{request},
+		BlockIterations: rounds.BlockIterations,
+		MaxIterations:   request.SimOptions.Iterations,
+		Workers:         3,
+		Rule:            rule,
+		Signals:         simsignals.CreateSignals(),
+	})
+	anchor := precisionAnchors[0]
+	if failed != nil || stepped*rounds.BlockIterations != anchor.iterations || rule.ErrorPct != anchor.errorPct {
+		t.Fatalf("%d rounds at ± %v, failed %v; want the pinned %d iterations at ± %v", stepped, rule.ErrorPct, failed, anchor.iterations, anchor.errorPct)
+	}
+
+	stepRule := &proto.RoundRule{MaxIterations: request.SimOptions.Iterations, Sim: request.SimOptions.Precision}
+	var state *proto.RoundState
+	for round, player := range rule.players {
+		sent := &proto.UnitMetrics{Dps: player.Dps, Hps: player.Hps, Threat: player.Threat, Dtps: player.Dtps, Tmi: player.Tmi, ChanceOfDeath: player.ChanceOfDeath}
+		got := core.RoundStep(&proto.RoundStepRequest{
+			Rule:   stepRule,
+			State:  state,
+			Round:  int32(round),
+			Live:   []int32{0},
+			Blocks: []*proto.RoundBlock{{Lane: 0, Player: sent}},
+		})
+		want := rule.decisions[round]
+		if got.Failed != nil || got.End != want.End || got.ProjectedIterations != want.Projected || got.Error != rule.errorPcts[round] {
+			t.Fatalf("round %d: RoundStep ends %v, projects %d at ± %v, failed %v; the run ends %v, projects %d at ± %v",
+				round, got.End, got.ProjectedIterations, got.Error, got.Failed, want.End, want.Projected, rule.errorPcts[round])
+		}
+		bytes, err := googleProto.Marshal(got.State)
+		if err != nil {
+			t.Fatal(err)
+		}
+		state = &proto.RoundState{}
+		if err := googleProto.Unmarshal(bytes, state); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestPrecisionStopsUnderTarget(t *testing.T) {
+	request := precisionWarriorRequest()
 	result := core.RunRaidSimConcurrent(request)
 	checkStoppedEarly(t, result, request.SimOptions.Iterations)
 	if result.ErrorPct > 0.5 || result.IterationsDone < 1000 {
@@ -373,9 +436,9 @@ func TestChunkedStopsUnderTarget(t *testing.T) {
 	}
 }
 
-func TestChunkedChecksTheChosenMetric(t *testing.T) {
+func TestPrecisionStepsTheChosenMetric(t *testing.T) {
 	for _, metric := range []proto.PrecisionMetric{proto.PrecisionMetric_PrecisionMetricDps, proto.PrecisionMetric_PrecisionMetricTps} {
-		request := chunkedWarriorRequest()
+		request := precisionWarriorRequest()
 		request.SimOptions.Precision.Metric = metric
 		result := core.RunRaidSimConcurrent(request)
 		checkStoppedEarly(t, result, request.SimOptions.Iterations)
@@ -388,9 +451,9 @@ func TestChunkedChecksTheChosenMetric(t *testing.T) {
 	}
 }
 
-func TestChunkedStopsAtCap(t *testing.T) {
+func TestPrecisionStopsAtCap(t *testing.T) {
 	for _, cap := range []int32{1500, 1550, 50} {
-		request := chunkedWarriorRequest()
+		request := precisionWarriorRequest()
 		request.SimOptions.Precision.TargetErrorPct = 0.001
 		request.SimOptions.Iterations = cap
 		result := core.RunRaidSimConcurrent(request)
@@ -403,8 +466,8 @@ func TestChunkedStopsAtCap(t *testing.T) {
 	}
 }
 
-func TestChunkedAbort(t *testing.T) {
-	request := chunkedWarriorRequest()
+func TestPrecisionAbort(t *testing.T) {
+	request := precisionWarriorRequest()
 	request.SimOptions.Precision.TargetErrorPct = 0.001
 	signals := simsignals.CreateSignals()
 	progress := make(chan *proto.ProgressMetrics, 10)
@@ -441,9 +504,9 @@ func TestChunkedAbort(t *testing.T) {
 	}
 }
 
-// An item the database lacks panics while the setup is built, before any chunk runs.
-func TestChunkedSetupErrorEndsRun(t *testing.T) {
-	request := chunkedWarriorRequest()
+// An item the database lacks panics while the setup is built, before any block runs.
+func TestPrecisionSetupErrorEndsRun(t *testing.T) {
+	request := precisionWarriorRequest()
 	request.SimOptions.IsTest = false
 	request.Raid.Parties[0].Players[0].Equipment.Items[0].Id = 999999999
 	returned := make(chan *proto.RaidSimResult, 1)
@@ -459,15 +522,15 @@ func TestChunkedSetupErrorEndsRun(t *testing.T) {
 }
 
 // Progress never goes back, never reads past its total or the cap, and only a run with a presimmer reports a presim.
-// The one-worker run reports from its first chunks on, while the projection still moves at each check.
-func TestChunkedProgress(t *testing.T) {
+// The one-worker run reports from its first blocks on, while the projection still moves at each step.
+func TestPrecisionProgress(t *testing.T) {
 	tank := presimTankRequest()
 	tank.SimOptions.Iterations = 1550
 	tank.SimOptions.Precision = &proto.SimPrecision{TargetErrorPct: 0.001}
-	warrior := chunkedWarriorRequest()
+	warrior := precisionWarriorRequest()
 	warrior.SimOptions.Iterations = 1550
 	warrior.SimOptions.Precision.TargetErrorPct = 0.001
-	oneWorker := chunkedWarriorRequest()
+	oneWorker := precisionWarriorRequest()
 	oneWorker.SimOptions.Precision.TargetErrorPct = 0.2
 	for name, tc := range map[string]struct {
 		request    *proto.RaidSimRequest
@@ -515,8 +578,8 @@ func TestChunkedProgress(t *testing.T) {
 	}
 }
 
-func TestChunkedFirstIterationLogs(t *testing.T) {
-	request := chunkedWarriorRequest()
+func TestPrecisionFirstIterationLogs(t *testing.T) {
+	request := precisionWarriorRequest()
 	request.SimOptions.DebugFirstIteration = true
 	got := core.RunRaidSimConcurrent(request)
 	checkStoppedEarly(t, got, request.SimOptions.Iterations)
@@ -526,7 +589,7 @@ func TestChunkedFirstIterationLogs(t *testing.T) {
 	}
 }
 
-func TestChunkedTankPresimMatchesFixed(t *testing.T) {
+func TestPrecisionTankPresimMatchesFixed(t *testing.T) {
 	request := presimTankRequest()
 	request.SimOptions.Iterations = 100000
 	request.SimOptions.Precision = &proto.SimPrecision{TargetErrorPct: 0.5}

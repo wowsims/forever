@@ -43,7 +43,7 @@ import { hashString } from './utils/misc';
 const mocks = vi.hoisted(() => ({
 	raidSimAsync: vi.fn(),
 	runConcurrentSim: vi.fn(),
-	runChunkedSim: vi.fn(),
+	runSingleSim: vi.fn(),
 	isWasm: vi.fn(() => Promise.resolve(false)),
 	getNumWorkers: vi.fn(() => 1),
 	computeStats: vi.fn(() => new Promise(() => {})),
@@ -76,7 +76,7 @@ beforeEach(() => {
 vi.mock('./wasm', () => ({
 	runConcurrentBulkSim: mocks.runConcurrentBulkSim,
 	runConcurrentSim: mocks.runConcurrentSim,
-	runChunkedSim: mocks.runChunkedSim,
+	runSingleSim: mocks.runSingleSim,
 	runConcurrentStatWeights: vi.fn(),
 }));
 
@@ -122,7 +122,7 @@ describe('Sim.runSim', () => {
 	beforeEach(() => {
 		mocks.raidSimAsync.mockReset().mockResolvedValue(RaidSimResult.create());
 		mocks.runConcurrentSim.mockReset().mockResolvedValue(RaidSimResult.create());
-		mocks.runChunkedSim.mockReset().mockResolvedValue(RaidSimResult.create());
+		mocks.runSingleSim.mockReset().mockResolvedValue(RaidSimResult.create());
 	});
 
 	it('rejects before registering anything when the raid is empty', async () => {
@@ -231,7 +231,7 @@ describe('Sim.runSim', () => {
 		expect(mocks.raidSimAsync).not.toHaveBeenCalled();
 	});
 
-	it('runs a Target ± request in chunks when wasm concurrency is available', async () => {
+	it('runs a Target ± request in blocks when wasm concurrency is available', async () => {
 		const sim = makeSim({ concurrent: true });
 		const request = makeRequest(10_000);
 		request.simOptions!.precision = { targetErrorPct: 0.2, metric: PrecisionMetric.PrecisionMetricDps };
@@ -239,8 +239,8 @@ describe('Sim.runSim', () => {
 
 		await sim.runSim({ precision: true, raw: true });
 
-		expect(mocks.runChunkedSim).toHaveBeenCalledTimes(1);
-		expect(mocks.runChunkedSim.mock.calls[0][0]).toBe(request);
+		expect(mocks.runSingleSim).toHaveBeenCalledTimes(1);
+		expect(mocks.runSingleSim.mock.calls[0][0]).toBe(request);
 		expect(mocks.runConcurrentSim).not.toHaveBeenCalled();
 		expect(mocks.raidSimAsync).not.toHaveBeenCalled();
 	});
@@ -255,7 +255,7 @@ describe('Sim.runSim', () => {
 
 		expect(mocks.raidSimAsync).toHaveBeenCalledTimes(1);
 		expect(mocks.raidSimAsync.mock.calls[0][0].simOptions.precision).toEqual({ targetErrorPct: 0.2, metric: PrecisionMetric.PrecisionMetricDps });
-		expect(mocks.runChunkedSim).not.toHaveBeenCalled();
+		expect(mocks.runSingleSim).not.toHaveBeenCalled();
 		expect(mocks.runConcurrentSim).not.toHaveBeenCalled();
 	});
 

@@ -13,7 +13,6 @@ import (
 	"github.com/wowsims/forever/sim/core/bulk"
 	proto "github.com/wowsims/forever/sim/core/proto"
 	reforgeoptimizer "github.com/wowsims/forever/sim/core/reforge_optimizer"
-	"github.com/wowsims/forever/sim/core/rounds"
 	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/siml"
 	protojson "google.golang.org/protobuf/encoding/protojson"
@@ -44,8 +43,8 @@ func main() {
 	js.Global().Set("statWeightRequests", js.FuncOf(statWeightRequests))
 	js.Global().Set("statWeightCompute", js.FuncOf(statWeightCompute))
 	js.Global().Set("statWeightTopUpPlan", js.FuncOf(statWeightTopUpPlan))
-	js.Global().Set("precisionCheck", js.FuncOf(func(_ js.Value, args []js.Value) any {
-		return protoCall(args, &proto.PrecisionCheckRequest{}, rounds.Check)
+	js.Global().Set("roundStep", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		return protoCall(args, &proto.RoundStepRequest{}, core.RoundStep)
 	}))
 	js.Global().Set("resolvePresims", js.FuncOf(func(_ js.Value, args []js.Value) any {
 		return protoCall(args, &proto.RaidSimRequest{}, core.ResolvePresimsProto)

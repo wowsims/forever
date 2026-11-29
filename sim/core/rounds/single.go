@@ -29,8 +29,17 @@ func NewSingle(precision *proto.SimPrecision, maxIterations int32) *Single {
 	return &Single{target: precision.TargetErrorPct, metric: precision.Metric, maxIterations: maxIterations}
 }
 
+// What the rule needs to go on after the rounds it stepped. Rounds is left for the caller to set.
+func (s *Single) Save() *proto.RoundState {
+	return &proto.RoundState{Metric: s.sums.Proto()}
+}
+
+func (s *Single) Load(state *proto.RoundState) {
+	s.sums = SumsOf(state.GetMetric())
+}
+
 func (s *Single) Take(_ int32, result *proto.RaidSimResult) SingleBlock {
-	m := s.metricOf(result.RaidMetrics.Parties[0].Players[0])
+	m := s.MetricOf(result.RaidMetrics.Parties[0].Players[0])
 	return SingleBlock{Avg: m.Avg, N: m.AggregatorData.N, SumSq: m.AggregatorData.SumSq, Result: result}
 }
 
@@ -59,7 +68,7 @@ func (s *Single) projected() int64 {
 	return int64(math.Min(math.Ceil(needed/BlockIterations)*BlockIterations, float64(s.maxIterations)))
 }
 
-func (s *Single) metricOf(player *proto.UnitMetrics) *proto.DistributionMetrics {
+func (s *Single) MetricOf(player *proto.UnitMetrics) *proto.DistributionMetrics {
 	switch s.metric {
 	case proto.PrecisionMetric_PrecisionMetricHps:
 		return player.Hps

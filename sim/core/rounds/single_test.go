@@ -1,0 +1,129 @@
+package rounds
+
+import (
+	"math"
+	"testing"
+
+	"github.com/wowsims/forever/sim/core/proto"
+)
+
+func dpsBlock(avg, sd float64, n int32) *proto.RaidSimResult {
+	m := &proto.DistributionMetrics{Avg: avg, AggregatorData: &proto.AggregatorData{N: n, SumSq: float64(n) * (sd*sd + avg*avg)}}
+	return &proto.RaidSimResult{
+		IterationsDone: n,
+		RaidMetrics:    &proto.RaidMetrics{Parties: []*proto.PartyMetrics{{Players: []*proto.UnitMetrics{{Dps: m}}}}},
+	}
+}
+
+// Fails when a round before the k-th ends the run.
+func stepSingle(t *testing.T, target float64, maxIterations int32, k int, avg, sd float64) (*Single, Decision) {
+	t.Helper()
+	rule := NewSingle(&proto.SimPrecision{TargetErrorPct: target}, maxIterations)
+	var d Decision
+	for round := range int32(k) {
+		if d.End {
+			t.Fatalf("target %v, cap %d: the run ended at round %d of %d", target, maxIterations, round-1, k)
+		}
+		d = rule.Step(round, []int32{0}, []SingleBlock{rule.Take(0, dpsBlock(avg, sd, 100))})
+	}
+	return rule, d
+}
+
+func TestSingleBeforeFloorContinues(t *testing.T) {
+	for _, tc := range []struct {
+		target float64
+		sd     float64
+		want   int64
+	}{
+		{0.1, 10, 38500},
+		{0.7, 10, 1000},
+		{0.1, 0, 1000},
+	} {
+		_, d := stepSingle(t, tc.target, 1<<31-1, 9, 100, tc.sd)
+		if d.End || d.Projected != tc.want {
+			t.Errorf("target %v, spread %v: got %+v, want End false and %d projected", tc.target, tc.sd, d, tc.want)
+		}
+	}
+	if _, d := stepSingle(t, 0.001, 50000, 1, 100, 10); d.End || d.Projected != 50000 {
+		t.Errorf("got %+v, want the projection held at the cap", d)
+	}
+}
+
+func TestSingleStopsUnderTarget(t *testing.T) {
+	rule, d := stepSingle(t, 0.7, 1<<31-1, 10, 100, 10)
+	want := 1.96 * 10 / math.Sqrt(1000) / 100 * 100
+	if !d.End || math.Abs(rule.ErrorPct-want) > 1e-9 {
+		t.Fatalf("got %+v at ± %v, want End true at ± %v", d, rule.ErrorPct, want)
+	}
+}
+
+func TestSingleCapStops(t *testing.T) {
+	if rule, d := stepSingle(t, 0.01, 2000, 20, 100, 10); !d.End || rule.ErrorPct <= 0.01 {
+		t.Fatalf("got %+v at ± %v, want End true above the target", d, rule.ErrorPct)
+	}
+	if _, d := stepSingle(t, 0.1, 30000, 10, 100, 10); d.End || d.Projected != 30000 {
+		t.Fatalf("got %+v, want the projection capped at 30000", d)
+	}
+}
+
+// A run with no spread, a mean of 0 or no iterations has no ± and stops at the floor.
+func TestSingleNoErrorStopsAtFloor(t *testing.T) {
+	for name, block := range map[string]*proto.RaidSimResult{
+		"no spread":     dpsBlock(100, 0, 100),
+		"mean of 0":     dpsBlock(0, 0, 100),
+		"no iterations": dpsBlock(0, 0, 0),
+	} {
+		rule := NewSingle(&proto.SimPrecision{TargetErrorPct: 0.1}, 1<<20)
+		var d Decision
+		for round := range int32(10) {
+			if d.End {
+				t.Fatalf("%s: the run ended at round %d", name, round-1)
+			}
+			d = rule.Step(round, []int32{0}, []SingleBlock{rule.Take(0, block)})
+		}
+		if !d.End || rule.ErrorPct != 0 {
+			t.Errorf("%s: got %+v at ± %v, want End true at ± 0", name, d, rule.ErrorPct)
+		}
+	}
+}
+
+func TestSingleCapBelowFloorStops(t *testing.T) {
+	if _, d := stepSingle(t, 0.1, 500, 5, 100, 10); !d.End {
+		t.Fatalf("got %+v, want End true at the cap", d)
+	}
+}
+
+// The cap's last block is short, and the run ends with it.
+func TestSingleShortLastBlockEnds(t *testing.T) {
+	rule := NewSingle(&proto.SimPrecision{TargetErrorPct: 0.001}, 1550)
+	for round := range int32(16) {
+		n := min(BlockIterations, 1550-round*BlockIterations)
+		d := rule.Step(round, []int32{0}, []SingleBlock{rule.Take(0, dpsBlock(100, 10, n))})
+		if d.End != (round == 15) {
+			t.Fatalf("round %d: End %v, want it only at round 15", round, d.End)
+		}
+	}
+}
+
+func TestSingleFoldsTheChosenMetric(t *testing.T) {
+	metrics := func(avg, sd float64) *proto.DistributionMetrics {
+		return &proto.DistributionMetrics{Avg: avg, AggregatorData: &proto.AggregatorData{N: 100, SumSq: 100 * (sd*sd + avg*avg)}}
+	}
+	player := &proto.UnitMetrics{Dps: metrics(500, 50), Hps: metrics(300, 60), Threat: metrics(900, 20)}
+	result := &proto.RaidSimResult{RaidMetrics: &proto.RaidMetrics{Parties: []*proto.PartyMetrics{{Players: []*proto.UnitMetrics{player}}}}}
+	for metric, m := range map[proto.PrecisionMetric]*proto.DistributionMetrics{
+		proto.PrecisionMetric_PrecisionMetricDps: player.Dps,
+		proto.PrecisionMetric_PrecisionMetricHps: player.Hps,
+		proto.PrecisionMetric_PrecisionMetricTps: player.Threat,
+	} {
+		rule := NewSingle(&proto.SimPrecision{TargetErrorPct: 0.001, Metric: metric}, 1<<30)
+		var want Sums
+		for round := range int32(10) {
+			rule.Step(round, []int32{0}, []SingleBlock{rule.Take(0, result)})
+			want.AddBlock(m.Avg, m.AggregatorData.N, m.AggregatorData.SumSq)
+		}
+		if wantPct := want.HalfWidth(Z95) / want.Mean() * 100; rule.ErrorPct != wantPct {
+			t.Errorf("%v: ErrorPct %v, want %v from the metric's ±", metric, rule.ErrorPct, wantPct)
+		}
+	}
+}

@@ -1,6 +1,8 @@
 package core
 
 import (
+	"fmt"
+	"runtime/debug"
 	"time"
 
 	"github.com/wowsims/forever/sim/core/proto"
@@ -89,4 +91,71 @@ func RunLanes[B any](run LanesRun[B]) (int32, *proto.ErrorOutcome) {
 		Signals:   run.Signals,
 		InWasm:    IsRunningInWasm(),
 	})
+}
+
+// Steps one round of a run the browser schedules. The rule is rebuilt from the request and its state loaded on every
+// call, so it decides each round as the rule the Go runner holds does. As in the Ledger, the first block of the round
+// that holds an error, in live order, ends the run.
+func RoundStep(request *proto.RoundStepRequest) (result *proto.RoundStepResult) {
+	defer func() {
+		if err := recover(); err != nil {
+			result = &proto.RoundStepResult{Failed: &proto.ErrorOutcome{
+				Message: fmt.Sprint(err) + "\nStack Trace:\n" + string(debug.Stack()),
+			}}
+		}
+	}()
+	fail := func(format string, args ...any) *proto.RoundStepResult {
+		return &proto.RoundStepResult{Failed: &proto.ErrorOutcome{Message: fmt.Sprintf(format, args...)}}
+	}
+	rule := request.GetRule()
+	if rule.GetSim() == nil {
+		return fail("A round step needs the run's rule.")
+	}
+	if rule.MaxIterations <= 0 {
+		return fail("Iterations can't be 0 or negative!")
+	}
+	if rule.Sim.TargetErrorPct <= 0 {
+		return fail("A Target ± run needs a target above 0.")
+	}
+	if stepped := request.GetState().GetRounds(); request.Round != stepped {
+		return fail("Round %d can't be stepped after %d rounds.", request.Round, stepped)
+	}
+	if len(request.Live) == 0 {
+		return fail("Round %d has no live lane.", request.Round)
+	}
+	if len(request.Live) > 1 {
+		return fail("The single sim's rule steps one lane, where round %d has %d.", request.Round, len(request.Live))
+	}
+	if len(request.Blocks) != len(request.Live) {
+		return fail("Round %d has %d blocks for %d live lanes.", request.Round, len(request.Blocks), len(request.Live))
+	}
+	single := rounds.NewSingle(rule.Sim, rule.MaxIterations)
+	for i, block := range request.Blocks {
+		if block.Lane != request.Live[i] {
+			return fail("Round %d's block %d is lane %d's, where lane %d is live.", request.Round, i, block.Lane, request.Live[i])
+		}
+		if block.Error != nil {
+			return &proto.RoundStepResult{Failed: block.Error}
+		}
+		if block.Player == nil || single.MetricOf(block.Player).GetAggregatorData() == nil {
+			return fail("Round %d's block of lane %d has no %v.", request.Round, block.Lane, rule.Sim.Metric)
+		}
+	}
+
+	single.Load(request.State)
+	blocks := make([]rounds.SingleBlock, len(request.Blocks))
+	for i, block := range request.Blocks {
+		result := &proto.RaidSimResult{RaidMetrics: &proto.RaidMetrics{Parties: []*proto.PartyMetrics{{Players: []*proto.UnitMetrics{block.Player}}}}}
+		blocks[i] = single.Take(block.Lane, result)
+	}
+	decision := single.Step(request.Round, request.Live, blocks)
+	state := single.Save()
+	state.Rounds = request.Round + 1
+	return &proto.RoundStepResult{
+		State:               state,
+		Leave:               decision.Leave,
+		End:                 decision.End,
+		ProjectedIterations: decision.Projected,
+		Error:               single.ErrorPct,
+	}
 }

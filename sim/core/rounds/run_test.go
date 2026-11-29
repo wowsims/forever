@@ -205,46 +205,26 @@ func TestRunPanicInStepAbortsRunningBlocks(t *testing.T) {
 	}
 }
 
-// Lane 0 leaves at round 0 while its round 1 block waits in the queue, behind the 1 ms wasm sleep of both workers.
-// That block is handed back unrun. Timing decides whether it reaches the queue in time, so the run repeats until it
-// does, and a block never starts with its abort already triggered.
-func TestRunSkipsABlockAbortedInTheQueue(t *testing.T) {
-	skipped := false
-	for attempt := 0; attempt < 20 && !skipped; attempt++ {
-		var ranLeftLane, ranAborted atomic.Int32
-		zeroDone := make(chan struct{})
-		rounds, failed := runWithin(t, Plan[float64]{
-			Lanes:     2,
-			MaxRounds: 3,
-			Workers:   2,
-			Rule:      &scriptRule{decisions: map[int32]Decision{0: {Leave: []int32{0}}}},
-			Block: func(lane, round int32, abort simsignals.Signals, _ func(int32)) *proto.RaidSimResult {
-				if abort.Abort.IsTriggered() {
-					ranAborted.Add(1)
-				}
-				switch {
-				case lane == 0 && round == 0:
-					defer close(zeroDone)
-				case lane == 1 && round == 0:
-					<-zeroDone
-				case lane == 0:
-					ranLeftLane.Add(1)
-				}
-				return scriptedBlock(lane, round)
-			},
-			Signals: simsignals.CreateSignals(),
-			InWasm:  true,
-		})
-		if failed != nil || rounds != 3 {
-			t.Fatalf("%d rounds, failed %v; want 3 rounds", rounds, failed)
-		}
-		if ranAborted.Load() > 0 {
-			t.Fatalf("%d blocks started with their abort already triggered", ranAborted.Load())
-		}
-		skipped = ranLeftLane.Load() == 0
-	}
-	if !skipped {
-		t.Fatal("lane 0's round 1 block ran in every attempt")
+// In wasm the coordinator yields after it has handled a block and reads the run's abort before it issues the next
+// one, so an abort that lands while a block is handled (here from the progress callback) starts no further block.
+func TestRunInWasmChecksTheAbortBeforeTheNextBlock(t *testing.T) {
+	signals := simsignals.CreateSignals()
+	var started []int32
+	rounds, failed := runWithin(t, Plan[float64]{
+		Lanes:     1,
+		MaxRounds: 5,
+		Workers:   1,
+		Rule:      &scriptRule{decisions: map[int32]Decision{}},
+		Block: func(_, round int32, _ simsignals.Signals, _ func(int32)) *proto.RaidSimResult {
+			started = append(started, round)
+			return scriptedBlock(0, round)
+		},
+		Progress: func(Progress) { signals.Abort.Trigger() },
+		Signals:  signals,
+		InWasm:   true,
+	})
+	if failed.GetType() != proto.ErrorOutcomeType_ErrorOutcomeAborted || rounds != 1 || !slices.Equal(started, []int32{0}) {
+		t.Fatalf("%d rounds, blocks %v started, failed %v; want the abort after round 0 and no other block", rounds, started, failed)
 	}
 }
 

@@ -234,6 +234,10 @@ func runSimTarget(request *proto.RaidSimRequest, progress chan *proto.ProgressMe
 			}
 		}
 		onProgress = func(p rounds.Progress) {
+			// A later block can finish before block 0, and the bar shows no average until a round is stepped.
+			if len(rule.Results) == 0 {
+				return
+			}
 			dps, hps := averages()
 			progress <- &proto.ProgressMetrics{TotalIterations: int32(p.Total), CompletedIterations: int32(p.Completed), Dps: dps, Hps: hps}
 		}

@@ -9,8 +9,6 @@ import {
 	BulkSimResult,
 	ComputeStatsRequest,
 	ComputeStatsResult,
-	PrecisionCheckRequest,
-	PrecisionCheckResult,
 	PresimResolveResult,
 	ProgressMetrics,
 	RaidSimRequest,
@@ -20,6 +18,8 @@ import {
 	RaidSimResultCombinationRequest,
 	ReforgeOptimizeRequest,
 	ReforgeOptimizeResult,
+	RoundStepRequest,
+	RoundStepResult,
 	StatWeightRequestsData,
 	StatWeightsCalcRequest,
 	StatWeightsRequest,
@@ -177,10 +177,10 @@ export class WorkerPool {
 	}
 
 	/** Runs on the worker at workerIndex when given and the pool still has it, else on the least busy worker. */
-	async precisionCheck(request: PrecisionCheckRequest, workerIndex?: number): Promise<PrecisionCheckResult> {
+	async roundStep(request: RoundStepRequest, workerIndex?: number): Promise<RoundStepResult> {
 		const worker = this.workerAt(workerIndex);
-		const id = generateRequestId(SimRequest.precisionCheck);
-		return PrecisionCheckResult.fromBinary(await worker.doApiCall(SimRequest.precisionCheck, PrecisionCheckRequest.toBinary(request), id));
+		const id = generateRequestId(SimRequest.roundStep);
+		return RoundStepResult.fromBinary(await worker.doApiCall(SimRequest.roundStep, RoundStepRequest.toBinary(request), id));
 	}
 
 	async resolvePresims(request: RaidSimRequest): Promise<PresimResolveResult> {

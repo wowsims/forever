@@ -1,6 +1,10 @@
 package rounds
 
-import "math"
+import (
+	"math"
+
+	"github.com/wowsims/forever/sim/core/proto"
+)
 
 // Every product that feeds a sum is wrapped in float64(...), which Go defines as a rounding point, so no platform
 // fuses it into a multiply-add and native and wasm fold the same values to the same bits.
@@ -33,4 +37,12 @@ func (s Sums) Stdev() float64 {
 
 func (s Sums) HalfWidth(z float64) float64 {
 	return z * s.Stdev() / math.Sqrt(float64(s.N))
+}
+
+func (s Sums) Proto() *proto.RoundSums {
+	return &proto.RoundSums{N: s.N, Sum: s.Sum, SumSq: s.SumSq}
+}
+
+func SumsOf(p *proto.RoundSums) Sums {
+	return Sums{N: p.GetN(), Sum: p.GetSum(), SumSq: p.GetSumSq()}
 }

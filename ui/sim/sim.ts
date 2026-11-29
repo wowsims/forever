@@ -94,7 +94,7 @@ import { normalizedTalentsString } from './talents/factory';
 import { getEnumValues } from './utils/collections';
 import { environmentOf } from './utils/env';
 import { hashString, noop } from './utils/misc';
-import { runChunkedSim, runConcurrentBulkSim, runConcurrentSim, runConcurrentStatWeights } from './wasm';
+import { runConcurrentBulkSim, runConcurrentSim, runConcurrentStatWeights, runSingleSim } from './wasm';
 import { generateRequestId, WorkerPool, WorkerProgressCallback } from './workers/worker_pool';
 
 export const WASM_CONCURRENCY_STORAGE_KEY = `${LOCAL_STORAGE_PREFIX}_wasmconcurrency`;
@@ -372,12 +372,12 @@ export class Sim {
 
 	// Only use worker based concurrency when running wasm (local sim has native threading),
 	// and never for a lone iteration, which has nothing to split. A Target ± run's iterations are its cap, and without
-	// worker concurrency the sim runs its chunks itself.
+	// worker concurrency the sim runs its blocks itself.
 	private async dispatchSim(request: RaidSimRequest, onProgress: WorkerProgressCallback, signals: SimSignals): Promise<RaidSimResult> {
 		const precise = isTargetPrecisionRun(request.simOptions);
 		const concurrent = (precise || request.simOptions!.iterations > 1) && (await this.shouldUseWasmConcurrency());
 		if (!concurrent) return this.workerPool.raidSimAsync(request, onProgress, signals);
-		if (precise) return runChunkedSim(request, this.workerPool, onProgress, signals);
+		if (precise) return runSingleSim(request, this.workerPool, onProgress, signals);
 		return runConcurrentSim(request, this.workerPool, onProgress, signals);
 	}
 

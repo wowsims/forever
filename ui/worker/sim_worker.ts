@@ -79,7 +79,7 @@ declare global {
 	const statWeightRequests: SimRequestSync;
 	const statWeightCompute: SimRequestSync;
 	const statWeightTopUpPlan: SimRequestSync;
-	const precisionCheck: SimRequestSync;
+	const roundStep: SimRequestSync;
 	const resolvePresims: SimRequestSync;
 	var __wowsimsSolveHiGHSLP: (lp: string, timeoutSeconds: number, mipRelGap: number) => string;
 	const raidSimResultCombination: SimRequestSync;
@@ -142,7 +142,7 @@ function setupWorkerInterface() {
 			statWeightRequests: statWeightRequests,
 			statWeightCompute: statWeightCompute,
 			statWeightTopUpPlan: statWeightTopUpPlan,
-			precisionCheck: precisionCheck,
+			roundStep: roundStep,
 			resolvePresims: resolvePresims,
 			raidSimRequestSplit: raidSimRequestSplit,
 			raidSimResultCombination: raidSimResultCombination,

@@ -69,12 +69,6 @@ func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 					result = plan.Block(job.lane, job.round, job.abort, job.done.Store)
 				}
 				finished <- finishedBlock{job.blockKey, result}
-				// A block's sim never yields, and wasm returns to the JS event loop, which delivers an abort, only while
-				// every goroutine waits and no timer is due. The sleep has to outlast the coordinator's turn with the
-				// block: a microsecond is past due before the scheduler idles unless the clock is coarse.
-				if plan.InWasm {
-					time.Sleep(time.Millisecond)
-				}
 			}
 		}()
 	}
@@ -184,5 +178,17 @@ func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 			}
 		}
 		reportProgress()
+		// A block's sim never yields, and wasm returns to the JS event loop, which delivers an abort, only while every
+		// goroutine waits. So between two blocks the coordinator sleeps before it issues the next one, while the workers
+		// wait for a job, and reads the abort after. It sleeps twice: the first timer is set against the event loop's
+		// clock from before the block, so it is already due and fires before the loop reads its messages; the second
+		// is set against a fresh clock, and the messages that came in during the block are read before it fires.
+		if plan.InWasm {
+			time.Sleep(time.Millisecond)
+			time.Sleep(time.Millisecond)
+			if plan.Signals.Abort.IsTriggered() {
+				return ledger.Round(), abortedResult().Error
+			}
+		}
 	}
 }

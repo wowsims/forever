@@ -153,29 +153,51 @@ enum PrecisionMetric {
 	PrecisionMetricTps = 2;
 }
 
-// Runs until the metric's 95% ± is at most target_error_pct of its mean, in chunks; SimOptions.iterations caps it.
+// Runs until the metric's 95% ± is at most target_error_pct of its mean, in blocks; SimOptions.iterations caps it.
 message SimPrecision {
 	double target_error_pct = 1;
 	PrecisionMetric metric = 2;
 }
 
-// One chunk of iterations: the metric's average, the iteration count and the sum of squares.
-message PrecisionChunk {
-	double avg = 1;
-	int32 n = 2;
+message RoundSums {
+	int32 n = 1;
+	double sum = 2;
 	double sum_sq = 3;
 }
 
-message PrecisionCheckRequest {
-	double target_error_pct = 1; // The 95% ± to reach, in percent of the mean.
-	int32 max_iterations = 2;
-	repeated PrecisionChunk prefix = 3; // Every chunk run so far, in order.
+message RoundBlock {
+	int32 lane = 1;
+	UnitMetrics player = 2; // The first player's dps, hps, threat, dtps, tmi and chance_of_death; nothing else is read.
+	ErrorOutcome error = 3;
 }
 
-message PrecisionCheckResult {
-	bool stop = 1;
-	double error_pct = 2;
-	int32 projected_iterations = 3; // The progress bar's total.
+message RoundRule {
+	int32 max_iterations = 1; // Per lane.
+	SimPrecision sim = 2;
+}
+
+// A rule's state after a round. Only Go writes and reads it.
+message RoundState {
+	int32 rounds = 1;
+	RoundSums metric = 2;
+}
+
+// One round for the rule: block `round` of every lane in live, in the same order.
+message RoundStepRequest {
+	RoundRule rule = 1;
+	RoundState state = 2; // Unset before round 0.
+	int32 round = 3;
+	repeated int32 live = 4;
+	repeated RoundBlock blocks = 5;
+}
+
+message RoundStepResult {
+	RoundState state = 1;
+	repeated int32 leave = 2;
+	bool end = 3;
+	int64 projected_iterations = 4; // The progress bar's total, every lane together.
+	double error = 5; // The ± reached, in the rule's unit.
+	ErrorOutcome failed = 6;
 }
 
 // The request with its presims run and their outcomes written into the player configs, or the presim's error.
