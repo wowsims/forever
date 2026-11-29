@@ -1,8 +1,16 @@
+import type { SimOptions } from '@generated/proto/api';
 import { PrecisionMode as SavedPrecisionMode } from '@generated/proto/ui';
 
 import type { PrecisionMode, StatWeightsSlice } from '../state/sim_store';
 
 export type PrecisionSettings = Pick<StatWeightsSlice, 'precisionMode' | 'iterations' | 'targetCi' | 'maxIterationMultiplier'>;
+
+export const DEFAULT_TARGET_ERROR_PCT = 0.2;
+// The most a request's int32 iterations hold.
+export const MAX_ITERATIONS = 2 ** 31 - 1;
+
+/** Whether a request with these options runs Target ±, as the sim reads them: a target above 0. */
+export const isTargetPrecisionRun = (simOptions?: SimOptions) => (simOptions?.precision?.targetErrorPct ?? 0) > 0;
 
 /** Whether a run can start at `precision`: Target ± needs a target above 0. */
 export const precisionRunnable = ({ precisionMode, targetCi }: PrecisionSettings) => precisionMode !== 'target' || targetCi > 0;

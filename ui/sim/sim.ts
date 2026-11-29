@@ -81,7 +81,7 @@ import { isSameSpecArm } from './proto/spec_functions';
 import { StatCap, Stats } from './proto/stats';
 import { Encounter } from './raid/encounter';
 import { Raid } from './raid/raid';
-import { precisionModeFromProto, precisionModeToProto } from './settings/precision';
+import { DEFAULT_TARGET_ERROR_PCT, isTargetPrecisionRun, MAX_ITERATIONS, precisionModeFromProto, precisionModeToProto } from './settings/precision';
 import { SimRuns } from './sim_runs';
 import { RequestTypes, SimSignalManager, type SimSignals } from './sim_signal_manager';
 import { batch } from './state/batch';
@@ -96,6 +96,7 @@ import { getEnumValues } from './utils/collections';
 import { environmentOf } from './utils/env';
 import { hashString, noop } from './utils/misc';
 import { runChunkedSim, runConcurrentBulkSim, runConcurrentSim, runConcurrentStatWeights } from './wasm';
+import { PRECISION_FLOOR_ITERATIONS } from './wasm/precision_constants_auto_gen';
 import { generateRequestId, WorkerPool, WorkerProgressCallback } from './workers/worker_pool';
 
 export const WASM_CONCURRENCY_STORAGE_KEY = `${LOCAL_STORAGE_PREFIX}_wasmconcurrency`;
@@ -124,7 +125,7 @@ export type RunSimOptions = {
 	debug?: boolean;
 	singleIteration?: boolean; // If true, only run a single iteration (for testing purposes).
 	iterations?: number;
-	precision?: boolean; // In Target ± mode, runs until the setting's ± is reached; a single iteration or an explicit count stays fixed.
+	precision?: boolean; // In Target ± mode, runs until the setting's ± is reached, in place of singleIteration or iterations.
 	// Replaces the request player's equipment and database, rather than merging into them.
 	gear?: Gear;
 	onProgress?: WorkerProgressCallback;
@@ -312,9 +313,9 @@ export class Sim {
 		const raid = this.getModifiedRaidProto();
 		const encounter = this.encounter.toProto();
 
-		const precise = options.precision && !options.singleIteration && options.iterations === undefined && this.getPrecisionMode() === 'target';
+		const precise = options.precision && this.getPrecisionMode() === 'target';
 		const maxIterationMultiplier = this.getMaxIterationMultiplier();
-		const precisionCap = maxIterationMultiplier > 0 ? Math.min(maxIterationMultiplier * 1000, Sim.MAX_ITERATIONS) : Sim.MAX_ITERATIONS;
+		const precisionCap = maxIterationMultiplier > 0 ? Math.min(maxIterationMultiplier * PRECISION_FLOOR_ITERATIONS, MAX_ITERATIONS) : MAX_ITERATIONS;
 		const fixedIterations = options.singleIteration ? 1 : (options.iterations ?? this.getIterations());
 
 		// TODO: remove any replenishment from sim request here? probably makes more sense to do it inside the sim to protect against accidents
@@ -367,18 +368,20 @@ export class Sim {
 
 	// An aborted run comes back with its error set; any other error throws.
 	private async simulate(request: RaidSimRequest, onProgress: WorkerProgressCallback, signals: SimSignals): Promise<RaidSimResult> {
-		// Only use worker based concurrency when running wasm (local sim has native threading),
-		// and never for a lone iteration, which has nothing to split. A Target ± run's iterations are its cap, and without
-		// worker concurrency the sim runs its chunks itself.
-		const precise = (request.simOptions!.precision?.targetErrorPct ?? 0) > 0;
-		const concurrent = (precise || request.simOptions!.iterations > 1) && (await this.shouldUseWasmConcurrency());
-		const result = !concurrent
-			? await this.workerPool.raidSimAsync(request, onProgress, signals)
-			: precise
-				? await runChunkedSim(request, this.workerPool, onProgress, signals)
-				: await runConcurrentSim(request, this.workerPool, onProgress, signals);
+		const result = await this.dispatchSim(request, onProgress, signals);
 		if (result.error && result.error.type == ErrorOutcomeType.ErrorOutcomeError) throw new SimError(result.error.message);
 		return result;
+	}
+
+	// Only use worker based concurrency when running wasm (local sim has native threading),
+	// and never for a lone iteration, which has nothing to split. A Target ± run's iterations are its cap, and without
+	// worker concurrency the sim runs its chunks itself.
+	private async dispatchSim(request: RaidSimRequest, onProgress: WorkerProgressCallback, signals: SimSignals): Promise<RaidSimResult> {
+		const precise = isTargetPrecisionRun(request.simOptions);
+		const concurrent = (precise || request.simOptions!.iterations > 1) && (await this.shouldUseWasmConcurrency());
+		if (!concurrent) return this.workerPool.raidSimAsync(request, onProgress, signals);
+		if (precise) return runChunkedSim(request, this.workerPool, onProgress, signals);
+		return runConcurrentSim(request, this.workerPool, onProgress, signals);
 	}
 
 	runSim(options: RunSimOptions & { raw: true }): Promise<[RaidSimRequest, RaidSimResult] | ErrorOutcome>;
@@ -1046,9 +1049,8 @@ export class Sim {
 	static readonly ALL_SOURCES = (getEnumValues(SourceFilterOption) as Array<SourceFilterOption>).filter(v => v != 0);
 	static readonly ALL_RAIDS = (getEnumValues(RaidFilterOption) as Array<RaidFilterOption>).filter(v => v != 0);
 	static readonly DEFAULT_ITERATIONS = 12500;
-	static readonly DEFAULT_TARGET_ERROR_PCT = 0.2;
-	// The most a request's int32 iterations hold: a Target ± run's cap when Max is unset.
-	static readonly MAX_ITERATIONS = 2 ** 31 - 1;
+	// The fixed counts the Simulate cog offers as presets.
+	static readonly ITERATION_PRESETS = [Sim.DEFAULT_ITERATIONS, 2 * Sim.DEFAULT_ITERATIONS];
 
 	toProto(): SimSettingsProto {
 		const filters = this.getFilters();
@@ -1091,16 +1093,12 @@ export class Sim {
 		batch(() => {
 			this.setIterations(proto.iterations || 12500);
 			// Settings saved with no mode run Target ± unless they hold an iteration count of their own: not 0, a preset or a spec's default.
-			const ownCount = ![0, Sim.DEFAULT_ITERATIONS, 2 * Sim.DEFAULT_ITERATIONS].includes(proto.iterations);
-			this.setPrecisionMode(
-				proto.precisionMode === SavedPrecisionMode.PrecisionModeUnknown
-					? ownCount
-						? 'iterations'
-						: 'target'
-					: precisionModeFromProto(proto.precisionMode),
-			);
+			const ownCount = ![0, ...Sim.ITERATION_PRESETS].includes(proto.iterations);
+			const unsavedMode: PrecisionMode = ownCount ? 'iterations' : 'target';
+			const mode = proto.precisionMode === SavedPrecisionMode.PrecisionModeUnknown ? unsavedMode : precisionModeFromProto(proto.precisionMode);
+			this.setPrecisionMode(mode);
 			// Proto3 cannot tell an unset field from 0, so a target of 0 or less reads as the default.
-			this.setTargetErrorPct(proto.targetErrorPct > 0 ? proto.targetErrorPct : Sim.DEFAULT_TARGET_ERROR_PCT);
+			this.setTargetErrorPct(proto.targetErrorPct > 0 ? proto.targetErrorPct : DEFAULT_TARGET_ERROR_PCT);
 			this.setMaxIterationMultiplier(proto.maxIterationMultiplier);
 			// A phase saved past Unknown, the last one the database holds, reads as Unknown, which lists the same items.
 			this.setPhase(Math.min(proto.phase || CURRENT_PHASE, ContentPhase.ContentPhaseUnknown));

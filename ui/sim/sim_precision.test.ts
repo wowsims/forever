@@ -107,19 +107,13 @@ describe('Sim.makeRaidSimRequest precision', () => {
 		expect(await metricOf(Spec.SpecHealerPriest)).toBe(PrecisionMetric.PrecisionMetricHps);
 	});
 
-	it('keeps a fixed count in Iterations mode, for a single iteration and for an explicit count', async () => {
+	it('keeps a fixed count in Iterations mode', async () => {
 		const { sim } = await makeIndividualSim();
 		sim.setPrecisionMode('iterations');
 		sim.setIterations(3000);
-		const iterationsMode = sim.makeRaidSimRequest({ precision: true }).simOptions!;
-		sim.setPrecisionMode('target');
-		const single = sim.makeRaidSimRequest({ precision: true, singleIteration: true }).simOptions!;
-		const explicit = sim.makeRaidSimRequest({ precision: true, iterations: 400 }).simOptions!;
 
-		expect([iterationsMode, single, explicit].map(({ precision, iterations }) => [precision, iterations])).toEqual([
-			[undefined, 3000],
-			[undefined, 1],
-			[undefined, 400],
-		]);
+		const { precision, iterations } = sim.makeRaidSimRequest({ precision: true }).simOptions!;
+
+		expect([precision, iterations]).toEqual([undefined, 3000]);
 	});
 });

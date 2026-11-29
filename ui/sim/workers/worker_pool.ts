@@ -114,6 +114,10 @@ export class WorkerPool {
 		return this.concurrencyPool.getLeastBusyWorker();
 	}
 
+	private workerAt(workerIndex?: number): SimWorker {
+		return (workerIndex !== undefined && this.concurrencyPool.getWorkers()[workerIndex]) || this.getLeastBusyWorker();
+	}
+
 	async makeApiCall(requestName: SimRequest, request: Uint8Array): Promise<Uint8Array> {
 		return await this.getLeastBusyWorker().doApiCall(requestName, request, generateRequestId(requestName));
 	}
@@ -174,7 +178,7 @@ export class WorkerPool {
 
 	/** Runs on the worker at workerIndex when given and the pool still has it, else on the least busy worker. */
 	async precisionCheck(request: PrecisionCheckRequest, workerIndex?: number): Promise<PrecisionCheckResult> {
-		const worker = (workerIndex !== undefined && this.concurrencyPool.getWorkers()[workerIndex]) || this.getLeastBusyWorker();
+		const worker = this.workerAt(workerIndex);
 		const id = generateRequestId(SimRequest.precisionCheck);
 		return PrecisionCheckResult.fromBinary(await worker.doApiCall(SimRequest.precisionCheck, PrecisionCheckRequest.toBinary(request), id));
 	}
@@ -186,7 +190,7 @@ export class WorkerPool {
 
 	/** Runs on the worker at workerIndex when given and the pool still has it, else on the least busy worker. */
 	async raidSimAsync(request: RaidSimRequest, onProgress: WorkerProgressCallback, signals: SimSignals, workerIndex?: number): Promise<RaidSimResult> {
-		const worker = (workerIndex !== undefined && this.concurrencyPool.getWorkers()[workerIndex]) || this.getLeastBusyWorker();
+		const worker = this.workerAt(workerIndex);
 		// A bulk run issues one of these per candidate, and the request carries the merged
 		// database, so this must stay lazy.
 		worker.log(() => 'Raid sim request: ' + RaidSimRequest.toJsonString(request));

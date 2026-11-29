@@ -171,6 +171,7 @@ describe('TargetedActionMetrics blocked-crit and crush getters', () => {
 	const metrics = async (over: Partial<TargetedActionMetricsProto>) => {
 		const { request, result } = makeSimRun();
 		request.simOptions!.iterations = 2;
+		result.iterationsDone = 2;
 		result.raidMetrics!.parties[0].players[0].actions[0].targets = [TargetedActionMetricsProto.create({ unitIndex: TARGET, ...over })];
 		const [action] = (await SimResult.makeNew(request, result)).getFirstPlayer()!.actions;
 		return action.targets[0];
@@ -227,6 +228,7 @@ describe('TargetedActionMetrics blocked-crit and crush getters', () => {
 const rangedActions = async (...perAction: Array<Array<Entry>>) => {
 	const { request, result } = makeSimRun();
 	request.simOptions!.iterations = 2;
+	result.iterationsDone = 2;
 	const player = result.raidMetrics!.parties[0].players[0];
 	const template = player.actions[0];
 	player.actions = perAction.map(entries =>

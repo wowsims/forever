@@ -27,6 +27,7 @@ import { CURRENT_PHASE } from '../constants/other';
 import type { EquippedItem } from '../proto/equipped_item';
 import type { Gear, ItemSwapGear } from '../proto/gear';
 import type { StatCap, Stats, UnitStat } from '../proto/stats';
+import { DEFAULT_TARGET_ERROR_PCT } from '../settings/precision';
 
 // Presentation flags (owned by UISettings).
 export interface UISlice {
@@ -298,7 +299,7 @@ const initialState = (): SimState => ({
 	sim: {
 		iterations: 12500,
 		precisionMode: 'target',
-		targetErrorPct: 0.2,
+		targetErrorPct: DEFAULT_TARGET_ERROR_PCT,
 		maxIterationMultiplier: 0,
 		phase: CURRENT_PHASE,
 		faction: Faction.Alliance,

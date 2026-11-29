@@ -2,13 +2,11 @@ import { PrecisionOptions } from '@features/stat-weights/components/PrecisionOpt
 import i18n from '@i18n/config';
 import type { PrecisionSettings } from '@sim/settings/precision';
 import { Sim } from '@sim/sim';
-import { formatToNumber } from '@sim/utils/format';
+import { formatToCompactNumber } from '@sim/utils/format';
 import { Button } from '@ui-kit/Button';
 import { useStore } from 'zustand';
 
 import { trackEvent } from '../../../../tracking/utils';
-
-const PRESETS = [Sim.DEFAULT_ITERATIONS, 2 * Sim.DEFAULT_ITERATIONS];
 
 const t = (key: string) => i18n.t(`sidebar.precision.${key}`);
 
@@ -51,7 +49,7 @@ export const SimPrecisionPopover = ({ sim }: SimPrecisionPopoverProps) => {
 			/>
 			{precisionMode === 'iterations' && (
 				<div className="flex gap-2">
-					{PRESETS.map(preset => (
+					{Sim.ITERATION_PRESETS.map(preset => (
 						<Button
 							key={preset}
 							size="sm"
@@ -59,7 +57,7 @@ export const SimPrecisionPopover = ({ sim }: SimPrecisionPopoverProps) => {
 							aria-pressed={iterations === preset}
 							data-testid="sim-precision-preset"
 							onClick={() => setIterations(sim, preset)}>
-							{formatToNumber(preset, { notation: 'compact' })}
+							{formatToCompactNumber(preset)}
 						</Button>
 					))}
 				</div>

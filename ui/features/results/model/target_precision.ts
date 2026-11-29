@@ -1,5 +1,6 @@
 import i18n from '@i18n/config';
 import type { SimResult } from '@sim/proto/sim_result';
+import { isTargetPrecisionRun } from '@sim/settings/precision';
 import { formatToNumber } from '@sim/utils/format';
 
 export interface TargetPrecision {
@@ -9,8 +10,8 @@ export interface TargetPrecision {
 }
 
 export const targetPrecision = ({ request, result }: SimResult): TargetPrecision | undefined => {
-	const precision = request.simOptions?.precision;
-	return precision && { iterations: result.iterationsDone, errorPct: result.errorPct, capReached: result.errorPct > precision.targetErrorPct };
+	if (!isTargetPrecisionRun(request.simOptions)) return undefined;
+	return { iterations: result.iterationsDone, errorPct: result.errorPct, capReached: result.errorPct > request.simOptions!.precision!.targetErrorPct };
 };
 
 // The ± leads, so a truncated line keeps it and the cap mark beside it. The numbers take the page's number format.

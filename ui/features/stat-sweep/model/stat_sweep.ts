@@ -2,7 +2,7 @@ import type { AggregatorData, DistributionMetrics } from '@generated/proto/api';
 import { Stat } from '@generated/proto/common';
 import type { MetricSummary, StatSweepPoint, StatSweepRecord } from '@sim/cache/stat_sweep_history';
 import type { UnitStat } from '@sim/proto/stats';
-import { precisionRunnable, type PrecisionSettings } from '@sim/settings/precision';
+import { MAX_ITERATIONS, precisionRunnable, type PrecisionSettings } from '@sim/settings/precision';
 import type { StatSweepMetric } from '@sim/state/sim_store';
 import { distinct } from '@sim/utils/collections';
 import { toCsv } from '@sim/utils/csv';
@@ -83,8 +83,6 @@ const PROBE_ITERATIONS = STAT_WEIGHT_TARGET_PROBE_ITERATIONS;
 // Passes after the first in Target ± mode, as many as the EP calculation's Target ± runs: the first top-up, which sizes
 // from the first pass alone, and two that resize from the iterations so far.
 const MAX_TOP_UP_PASSES = STAT_WEIGHT_MAX_TOP_UP_PASSES;
-// The sim takes a request's iteration count as an int32.
-const MAX_ITERATIONS = 2 ** 31 - 1;
 
 // Two runs' metrics as one run over both runs' iterations reports them.
 const mergeSweepSamples = (a: StatSweepSample, b: StatSweepSample): StatSweepSample =>
