@@ -1,0 +1,153 @@
+{
+	"specialization_groups": [
+		{
+			"is_active": true,
+			"specializations": [
+				{
+					"specialization_name": "Elemental Combat",
+					"spent_points": 31,
+					"talents": [
+						{
+							"talent": {
+								"id": 134234,
+								"name": "Convection"
+							},
+							"talent_rank": 5
+						},
+						{
+							"talent": {
+								"id": 134233,
+								"name": "Concussion"
+							},
+							"talent_rank": 5
+						},
+						{
+							"talent": {
+								"id": 134232,
+								"name": "Elemental Alacrity"
+							},
+							"talent_rank": 3
+						},
+						{
+							"talent": {
+								"id": 134231,
+								"name": "Call of Flame"
+							},
+							"talent_rank": 3
+						},
+						{
+							"talent": {
+								"id": 134229,
+								"name": "Elemental Focus"
+							},
+							"talent_rank": 1
+						},
+						{
+							"talent": {
+								"id": 134224,
+								"name": "Eye of the Storm"
+							},
+							"talent_rank": 3
+						},
+						{
+							"talent": {
+								"id": 134223,
+								"name": "Earthbound"
+							},
+							"talent_rank": 1
+						},
+						{
+							"talent": {
+								"id": 134221,
+								"name": "Call of Thunder"
+							},
+							"talent_rank": 1
+						},
+						{
+							"talent": {
+								"id": 134220,
+								"name": "Lightning Overload"
+							},
+							"talent_rank": 3
+						},
+						{
+							"talent": {
+								"id": 134227,
+								"name": "Elemental Fury"
+							},
+							"talent_rank": 5
+						},
+						{
+							"talent": {
+								"id": 134219,
+								"name": "Lightning Mastery"
+							},
+							"talent_rank": 1
+						}
+					]
+				},
+				{
+					"specialization_name": "Enhancement",
+					"spent_points": 4,
+					"talents": [
+						{
+							"talent": {
+								"id": 134214,
+								"name": "Thundering Strikes"
+							},
+							"talent_rank": 4
+						}
+					]
+				},
+				{
+					"specialization_name": "Restoration",
+					"spent_points": 16,
+					"talents": [
+						{
+							"talent": {
+								"id": 134190,
+								"name": "Tidal Focus"
+							},
+							"talent_rank": 5
+						},
+						{
+							"talent": {
+								"id": 134195,
+								"name": "Mindfulness"
+							},
+							"talent_rank": 3
+						},
+						{
+							"talent": {
+								"id": 134197,
+								"name": "Natural Grace"
+							},
+							"talent_rank": 1
+						},
+						{
+							"talent": {
+								"id": 134196,
+								"name": "Totemic Focus"
+							},
+							"talent_rank": 5
+						},
+						{
+							"talent": {
+								"id": 134193,
+								"name": "Water Shield"
+							},
+							"talent_rank": 1
+						},
+						{
+							"talent": {
+								"id": 134189,
+								"name": "Mana Tide Totem"
+							},
+							"talent_rank": 1
+						}
+					]
+				}
+			]
+		}
+	]
+}

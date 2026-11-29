@@ -678,9 +678,9 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-EbonHiltofMarduk-14576"
  value: {
-  dps: 394.7308
-  tps: 932.30683
-  dtps: 338.58732
+  dps: 399.83539
+  tps: 941.03616
+  dtps: 338.61654
   hps: 16.97833
  }
 }
@@ -1578,9 +1578,9 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-Linken'sSwordofMastery-11902"
  value: {
-  dps: 411.83384
-  tps: 987.54806
-  dtps: 342.73332
+  dps: 411.91332
+  tps: 988.31869
+  dtps: 342.7072
   hps: 21.90917
  }
 }
@@ -2107,6 +2107,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtection-AllItems-SoulBreaker-13408"
+ value: {
+  dps: 409.31208
+  tps: 991.04833
+  dtps: 344.26177
+  hps: 23.34944
+ }
+}
+dps_results: {
  key: "TestProtection-AllItems-SoulforgeArmor"
  value: {
   dps: 396.75448
@@ -2181,9 +2190,9 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-SwordofZeal-6622"
  value: {
-  dps: 400.68233
-  tps: 954.8858
-  dtps: 336.07652
+  dps: 400.70524
+  tps: 954.91627
+  dtps: 336.05846
   hps: 16.52083
  }
 }
@@ -2667,9 +2676,9 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-WraithScythe-11920"
  value: {
-  dps: 401.52063
-  tps: 956.92215
-  dtps: 342.40217
+  dps: 401.16269
+  tps: 955.29325
+  dtps: 342.30261
   hps: 18.77444
  }
 }

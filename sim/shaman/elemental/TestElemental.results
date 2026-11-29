@@ -295,6 +295,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestElemental-AllItems-BludgeonoftheGrinningDog-10627"
+ value: {
+  dps: 816.8277
+  tps: 741.20519
+  dtps: 4.67295
+ }
+}
+dps_results: {
  key: "TestElemental-AllItems-BlueDragonMail"
  value: {
   dps: 815.36139
@@ -1741,6 +1749,14 @@ dps_results: {
   dps: 868.01946
   tps: 787.25175
   dtps: 4.49648
+ }
+}
+dps_results: {
+ key: "TestElemental-AllItems-SoulBreaker-13408"
+ value: {
+  dps: 776.15059
+  tps: 705.48537
+  dtps: 4.67295
  }
 }
 dps_results: {

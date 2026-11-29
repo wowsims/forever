@@ -488,6 +488,14 @@ Arcane Intellect counts as on for every mage whatever the input says, since the 
 (`turnedOnBySim`, `AddRaidBuffs` in `sim/mage/mage.go`). The inputs with a badge follow the raid buffs
 (`OVERWRITTEN_PICKER_FIELDS`).
 
+A stun explosive carries the same badge while the encounter holds a stun-immune target, which takes none
+of its damage (EV-0088): a target at level 63 or above, a level of 0 counting as 63, as the sim sets
+`StunImmune` (`sim/core/target.go`). The generator sets `stun` on an explosive when the spell of one of
+its on-use rows has the stun mechanic (`ShippedConsumable`), as `NewSpellDataExplosive` flags it.
+The tooltip names each immune target once (`stunImmuneOf`). The swatch is dimmed when every target is
+immune and stays lit when only some are. The explosive inputs follow the encounter's targets
+(`EXPLOSIVE_PICKER_FIELDS`).
+
 A potion has three pickers, Offensive, Defensive and Resource, and each offers the
 potions whose `potion_classes` hold its class. `AddPotionClasses` (`tools/database/consumable_potion_classes.go`) fills
 them after `AddUnparsedStats`: a gain of mana, rage or energy the potion builder models is resource, a

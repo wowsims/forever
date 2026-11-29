@@ -181,12 +181,18 @@ func (character *Character) BaseHealth() float64 {
 	return character.baseStats[stats.Health] + 20 + (stamina-20)*10
 }
 
-// A raise of maximum health adds as much current health, which TMI does not count as healing. Its fade
-// only caps current health at the lower maximum, with no damage taken, so it never kills.
+// A raise of maximum health adds as much current health, which TMI does not count as healing. Its fade takes
+// that health away again, down to 1 at the lowest (EV-0235), as a loss under the effect's own metrics: no damage
+// taken and no TMI entry.
 func (hb *healthBar) UpdateMaxHealth(sim *Simulation, bonusHealth float64, metrics *ResourceMetrics) {
+	// The gain or the loss below moves current health, so a change before the pull moves it once.
+	currentHealth := hb.currentHealth
 	hb.unit.AddStatsDynamic(sim, stats.Stats{stats.Health: bonusHealth})
+	hb.currentHealth = currentHealth
 	if bonusHealth >= 0 {
 		hb.addHealth(sim, bonusHealth, metrics)
+	} else {
+		hb.SpendHealth(sim, max(0, min(-bonusHealth, currentHealth-1)), metrics)
 	}
 }
 

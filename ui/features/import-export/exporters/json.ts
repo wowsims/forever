@@ -6,6 +6,7 @@ import { LINK_DEFAULT_CATEGORIES } from '@sim/state/sim_links';
 import { withoutStatFilters } from '@sim/state/stat_filter_sharing';
 import { jsonStringifyWithFlattenedPaths } from '@sim/utils/json';
 
+import { IMPORT_EXPORT_ICONS } from '../icons';
 import { selectedCategories } from './categories';
 import type { ExporterDefinition } from './types';
 
@@ -33,6 +34,7 @@ export const createSettingsJson = (host: IndividualSimHost<any>, exportCategorie
 
 export const JSON_EXPORTER: ExporterDefinition = {
 	title: i18n.t('export.json.title'),
+	icon: IMPORT_EXPORT_ICONS.json,
 	allowDownload: true,
 	selectCategories: true,
 	getData: (host, categories) => createSettingsJson(host, selectedCategories(categories)),

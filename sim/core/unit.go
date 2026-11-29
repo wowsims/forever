@@ -432,18 +432,35 @@ func (unit *Unit) AddStatDynamic(sim *Simulation, stat stats.Stat, amount float6
 	unit.addStatsDynamic(sim, &bonus)
 }
 
+var prepullActionID = ActionID{OtherID: proto.OtherAction_OtherActionPrepull}
+
+// The current amount of a resource after its maximum moved by change, capped at the new maximum. Before the
+// pull the current amount moves by as much, as the player tops up before the pull (R-0060), and the log
+// shows the move as a gain or spend from the prepull.
+func (unit *Unit) followMaxResource(sim *Simulation, name string, current, change, maximum float64) float64 {
+	if sim.CurrentTime >= 0 {
+		return min(current, maximum)
+	}
+	moved := min(max(0, current+change), maximum)
+	if sim.Log != nil && moved != current {
+		verb := Ternary(moved > current, "Gained", "Spent")
+		unit.Log(sim, "%s %0.3f %s from %s (%0.3f --> %0.3f) of %0.0f total.", verb, math.Abs(moved-current), name, prepullActionID, current, moved, maximum)
+	}
+	return moved
+}
+
 func (unit *Unit) processDynamicBonus(sim *Simulation, bonus *stats.Stats) {
 	if bonus[stats.MP5] != 0 || bonus[stats.Intellect] != 0 || bonus[stats.Spirit] != 0 {
 		unit.UpdateManaRegenRates(sim)
 	}
-	if (bonus[stats.Health] != 0 || bonus[stats.HP5] != 0) && unit.HasHealthBar() {
-		unit.currentHealth = min(unit.currentHealth, unit.MaxHealth())
-		unit.wakeHealthRegen(sim)
-	}
 	if bonus[stats.Mana] != 0 && unit.HasManaBar() {
-		if unit.CurrentMana() > unit.MaxMana() {
-			unit.currentMana = unit.MaxMana()
-		}
+		unit.currentMana = unit.followMaxResource(sim, "mana", unit.currentMana, bonus[stats.Mana], unit.MaxMana())
+	}
+	if bonus[stats.Health] != 0 && unit.HasHealthBar() {
+		unit.currentHealth = unit.followMaxResource(sim, "health", unit.currentHealth, bonus[stats.Health], unit.MaxHealth())
+	}
+	if (bonus[stats.Health] != 0 || bonus[stats.HP5] != 0) && unit.HasHealthBar() {
+		unit.wakeHealthRegen(sim)
 	}
 	if bonus[stats.HasteRating] != 0 {
 		unit.updateAttackSpeed()

@@ -2,6 +2,7 @@ import { PseudoStat, Stat } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { UnitStat } from '@sim/proto/stats';
 
+import { IMPORT_EXPORT_ICONS } from '../icons';
 import type { ExporterDefinition } from './types';
 
 const STAT_NAMES: Record<Stat, string> = {
@@ -60,6 +61,9 @@ const getScale = (stat: UnitStat): number => (stat.isStat() ? (stat.convertPerce
 
 export const SIXTY_UPGRADES_EP_EXPORTER: ExporterDefinition = {
 	title: i18n.t('export.sixty_upgrades_ep.title'),
+	icon: IMPORT_EXPORT_ICONS.sixtyUpgrades,
+	singleLine: true,
+	description: { keys: ['export.sixty_upgrades_ep.description', 'export.sixty_upgrades_ep.instructions'], link: 'https://sixtyupgrades.com/forever' },
 	allowDownload: true,
 	getData: host => {
 		const player = host.player;

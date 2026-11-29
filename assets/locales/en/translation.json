@@ -1018,6 +1018,7 @@
 				"trigger": "Filter consumables",
 				"min_lvl": "Minimum level",
 				"reset": "Reset to defaults",
+				"show_all_food": "Show all food",
 				"types": {
 					"potion": "Potions",
 					"conjured": "Conjured",
@@ -1074,7 +1075,8 @@
 				"offensive": "Offensive",
 				"defensive": "Defensive"
 			},
-			"overwritten_tooltip": "{{stats}} overwritten by {{name}}"
+			"overwritten_tooltip": "{{stats}} overwritten by {{name}}",
+			"stun_immune_tooltip": "Immune: {{name}} (level {{level}}) ignores stuns, which includes this explosive's damage"
 		},
 		"encounter": {
 			"title": "Encounter",
@@ -2305,6 +2307,10 @@
 					"label": "Active Pet Is",
 					"tooltip": "True while the specified demon is out. No Pet is true while no demon is."
 				},
+				"warlock_time_to_half_tick": {
+					"label": "Time To Half Tick",
+					"tooltip": "Time until your DoT on the target reaches its next half tick: the point halfway between two of its normal ticks, where it also ticks while Wrack is channelled on the target. <b>0</b> while the DoT is down or has no half tick left before it expires."
+				},
 				"protection_paladin_damage_taken_last_global": {
 					"label": "Damage Taken Last Global",
 					"tooltip": "Amount of damage taken in the last 1.5s."
@@ -2408,6 +2414,11 @@
 				"succubus": "Succubus",
 				"felhunter": "Felhunter",
 				"no_summon": "No Pet"
+			},
+			"wrack_dots": {
+				"corruption": "Corruption",
+				"siphon_life": "Siphon Life",
+				"bane_of_agony": "Bane of Agony"
 			},
 			"submenus": {
 				"logic": "Logic",
@@ -3063,19 +3074,20 @@
 			"title": "Wowhead Import",
 			"description": "Import settings from",
 			"gear_planner_link": "Wowhead Gear Planner",
+			"placeholder": "Gear Planner link",
 			"feature_description": "This feature imports gear, race, and (optionally) talents. It does NOT import buffs, debuffs, consumes, rotation, or custom stats.",
 			"instructions": "To import, paste the gear planner link below and click, 'Import'.",
 			"upload_button": "Upload File",
 			"import_button": "Import",
-			"error_invalid_url": "Invalid WCL URL {{url}}, must look like \"https://www.wowhead.com/forever/gear-planner/CLASS/RACE/XXXX\"",
+			"error_invalid_url": "Invalid Wowhead Gear Planner URL {{url}}, must look like \"https://www.wowhead.com/forever/gear-planner/CLASS/RACE/XXXX\"",
 			"error_cannot_parse_class": "Could not parse Class: {{classId}}",
 			"error_cannot_parse_race": "Could not parse Race: {{raceId}}",
-			"error_invalid_link": "Invalid Wowhead Gear Planner URL {{url}}, must look like \"{{example}}\""
+			"error_unknown_version": "The Wowhead Gear Planner link {{url}} uses a newer format than this sim reads"
 		},
 		"addon": {
 			"title": "Addon Import",
 			"description": "Import settings from the",
-			"addon_link": "WoWSims Exporter In-Game Addon",
+			"addon_link": "WoWSims Exporter Addon",
 			"feature_description": "This feature imports gear, race, professions and rotation. The class is required, and anything missing from the pasted text keeps its current value. It does NOT import buffs, debuffs, consumes, or custom stats.",
 			"instructions": "To import, paste the output from the addon below and click, 'Import'.",
 			"upload_button": "Upload File",
@@ -3083,8 +3095,22 @@
 			"error_invalid_export": "Please use a valid Addon export.",
 			"error_nothing_to_import": "The pasted text has no gear, race, professions or rotation to import.",
 			"error_invalid_rotation": "The rotation in the pasted text is not a valid rotation.",
-			"outdated": "Addon is not up to date. Addon version : '{{version}}', Latest version : '{{latest}}'",
-			"below_max_level": "The character you imported is level {{level}}. The Sim is intended to be used for max level only, so you might be missing certain items."
+			"outdated": "Addon is not up to date. Addon version : '{{version}}', Latest version : '{{latest}}'"
+		},
+		"armory": {
+			"title": "WoW Armory Import",
+			"description": "Look up a character on the <armory>official World of Warcraft Armory</armory> and import its gear, race, talents and professions. It does NOT import buffs, debuffs, consumes, rotation, or custom stats.",
+			"region": "Region",
+			"ruleset": "Ruleset",
+			"name": "Character name or Armory link",
+			"name_placeholder": "First Last",
+			"errors": {
+				"missing_fields": "Enter the character's first and last name, or paste its Armory link.",
+				"unreachable": "Could not reach the Armory service at {{url}}.",
+				"not_found": "The Armory has no character named {{name}} in {{region}}. A character shows up there once it reaches level 10 and logs out, and only if its account allows Community Sites and Apps in its privacy settings.",
+				"lookup_failed": "The Armory lookup failed ({{status}}): {{error}}",
+				"wrong_ruleset": "The Armory found {{name}} on {{found}}, not {{picked}}. It finds one character per name in a region, so a character of the same name on another ruleset cannot be imported yet."
+			}
 		},
 		"siml": {
 			"title": "SIML Import",
@@ -3105,11 +3131,13 @@
 		"error": "Import error:",
 		"file_too_large": "This file is too large to import.",
 		"success": "Import successful!",
+		"below_max_level": "The character you imported is level {{level}}. The Sim is intended to be used for max level only, so you might be missing certain items.",
 		"talents_not_imported": "The exported talents are for a different talent tree, so they were not imported. Set them on the Talents tab.",
 		"missing_ids": {
 			"title": "Import successful, but the following IDs were not found in the sim database:",
 			"items": "Items:",
-			"enchants": "Enchants:"
+			"enchants": "Enchants:",
+			"talents": "Talents:"
 		},
 		"errors": {
 			"cannot_parse_class": "Could not parse Class!",
@@ -3127,7 +3155,8 @@
 			"talents_not_imported": "Sixty Upgrades exports do not carry talent ranks, so talents were not imported. Set them on the Talents tab."
 		},
 		"menu": {
-			"addon": "Addon"
+			"addon": "Addon",
+			"armory": "WoW Armory"
 		}
 	},
 	"export": {
@@ -3149,15 +3178,15 @@
 			"download_button": "Download"
 		},
 		"wowhead": {
-			"title": "WoWHead Export",
-			"description": "Export settings to WoWHead Gear Planner.",
-			"instructions": "Copy the link below to open your gear setup in WoWHead.",
+			"title": "Wowhead Export",
+			"description": "Export settings to the <site>Wowhead Gear Planner</site>.",
+			"instructions": "Copy the link below to open your gear setup in Wowhead.",
 			"copy_button": "Copy",
 			"copy_tooltip": "Copy to clipboard"
 		},
 		"pawn_ep": {
 			"title": "Pawn EP Export",
-			"description": "Export EP weights for Pawn addon.",
+			"description": "Export EP weights for the <site>Pawn</site> addon.",
 			"instructions": "Copy the Pawn string below and import it into your Pawn addon.",
 			"copy_button": "Copy",
 			"copy_tooltip": "Copy to clipboard"
@@ -3207,11 +3236,13 @@
 			}
 		},
 		"sixty_upgrades_ep": {
-			"title": "Sixty Upgrades EP Export"
+			"title": "Sixty Upgrades EP Export",
+			"description": "Export EP weights to <site>Sixty Upgrades</site>.",
+			"instructions": "Open the link below to load these weights into Sixty Upgrades."
 		},
 		"menu": {
 			"link": "Link",
-			"sixty_upgrades_ep": "60U EP",
+			"sixty_upgrades_ep": "Sixty Upgrades EP",
 			"pawn_ep": "Pawn EP"
 		}
 	},
@@ -3867,6 +3898,6 @@
 			"other": "Other"
 		},
 		"group_count": "{{group}} ({{shown}}/{{total}})",
-		"kept_tooltip": "This item is showing because you have it selected. Use the filters to permanently show it."
+		"kept_tooltip": "This item is showing because you have it selected. Otherwise a filter or a better item hides it."
 	}
 }

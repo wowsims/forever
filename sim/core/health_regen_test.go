@@ -309,12 +309,11 @@ func TestHealthRegenAfterMaxHealthDrops(t *testing.T) {
 	}
 }
 
-// A raise of maximum health that fades caps current health at the old maximum and books no damage taken.
+// A raise of maximum health that fades takes its health away again, down to 1, and books no damage taken.
 func TestHealthRegenMaxHealthRaiseFades(t *testing.T) {
 	for _, tc := range []struct {
-		hit   float64
-		below float64
-	}{{0, 0}, {2000, 0}, {3500, 500}} {
+		hit float64
+	}{{0}, {2000}, {3500}} {
 		sim, owner := setupHealthRegenSim(t, 0)
 		metrics := owner.NewHealthMetrics(core.ActionID{SpellID: 910703})
 		baseMax := owner.MaxHealth()
@@ -328,7 +327,7 @@ func TestHealthRegenMaxHealthRaiseFades(t *testing.T) {
 		}
 
 		owner.UpdateMaxHealth(sim, -3000, metrics)
-		if got, want := owner.CurrentHealth(), baseMax-tc.below; got != want || owner.MaxHealth() != baseMax {
+		if got, want := owner.CurrentHealth(), max(baseMax-tc.hit, 1); got != want || owner.MaxHealth() != baseMax {
 			t.Errorf("hit for %v, health %v of %v once the raise fades, want %v of %v", tc.hit, got, owner.MaxHealth(), want, baseMax)
 		}
 		taken := otherActionMetrics(&owner.Unit, proto.OtherAction_OtherActionDamageTaken)

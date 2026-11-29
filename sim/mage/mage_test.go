@@ -809,7 +809,7 @@ var FrostTalents = "203205-5-053500011121331251"
 
 var DefaultConsumables = &proto.ConsumesSpec{
 	FlaskId: 13512, // Flask of Supreme Power
-	FoodId:  13931, // Nightfin Soup
+	FoodId:  13935, // Baked Salmon
 	ElixirIds: []int32{
 		13454,  // Greater Arcane Elixir
 		250348, // Elixir of the Whale

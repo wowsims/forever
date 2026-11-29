@@ -17,21 +17,22 @@
 - Later count: Bow of Searing Arrows, Coldrage Dagger, Cursed Felblade, Darkwater Talwar, Electrocutioner Leg, Glutton's
   Cleaver, Grimclaw, Hammer of Expertise, Hanzo Sword, Ironforge Greathammer, Lord General's Sword, Sang'thraze the
   Deflector, Satyr's Lash, Taran Icebreaker and Toofbreaker, §Count of the 2026-11-05 to 2026-11-19 reports
-- Later count: Bloodrazor, Cookie's Tenderizer, Kang the Decapitator, Pyromancer's Baton, Scorpion Sting, Searing Blade,
-  Serpent Slicer, Sliverblade, Sul'thraze the Lasher, Sword of Corruption and Twilight Forgehammer, §Count of the
-  2026-11-06 to 2026-11-21 reports
+- Later count: Bloodrazor, Cookie's Tenderizer, Pyromancer's Baton, Scorpion Sting, Searing Blade, Serpent Slicer,
+  Sliverblade, Sul'thraze the Lasher, Sword of Corruption and Twilight Forgehammer, §Count of the 2026-11-06 to
+  2026-11-21 reports
 - Later count: Burning War Axe and Shortsword of Vengeance, §Count of the 2026-11-09 to 2026-11-22 reports
 - Later count: Axe of Inevitable Ruin, Barbaric Crossbow, Bashguuder, Black Duskwood Staff, Black Malice, Blade of the
   Wretched, Bloodspiller, Bonechill Hammer, Boneslicer, Brush Cutter, Claw of Celebras, Claw of the Shadowmancer, Cobalt
   Crusher, Darrowspike, Dazzling Longsword, Deadhead Blade, Dwarven Hand Cannon, Eater of the Dead, Fang of the Crystal
   Spider, Fiery War Axe, Firebelcher, Firebreather, Fist of the Damned, Frightalon, Gahz'rilla Fang, Galgann's
   Fireblaster, Grim Reaper, Gryphon Rider's Stormhammer, Gut Ripper, Hameya's Slayer, Hammer of the Northern Wind,
-  Iceblade Hacker, Iron Knuckles, Jom-jom's Gabbar, Killmaim, Linken's Sword of Mastery, Loksey's Training Stick, Mana
-  Channeling Wand, Naga Heartpiercer, Night Reaver, Nightblade, Pendulum of Doom, Phantom Blade, Quillshooter,
-  Rivenspike, Skeletal Club, Spellsever Crossbow, Stalvan's Reaper, Strike of the Hydra, Supercharger Battle Axe, Sword
-  of Decay, Tainted Pierce, The Blackrock Slicer, The Ziggler, Thornspike, Twilight Maul, Venomstrike, Vibroblade and
-  X'caliboar, §Count of the 2026-11-06 to 2026-11-22 reports
+  Iceblade Hacker, Iron Knuckles, Jom-jom's Gabbar, Killmaim, Loksey's Training Stick, Mana Channeling Wand, Naga
+  Heartpiercer, Night Reaver, Nightblade, Phantom Blade, Quillshooter, Rivenspike, Skeletal Club, Spellsever Crossbow,
+  Stalvan's Reaper, Strike of the Hydra, Sword of Decay, Tainted Pierce, The Blackrock Slicer, The Ziggler, Thornspike,
+  Twilight Maul, Venomstrike, Vibroblade and X'caliboar, §Count of the 2026-11-06 to 2026-11-22 reports
 - Later count: Felstriker, Shadowblade and The Cruel Hand of Timmy, §Count of the 2026-11-13 to 2026-11-26 reports
+- Later count: Kang the Decapitator, Linken's Sword of Mastery, Pendulum of Doom and Supercharger Battle Axe, §Count of
+  the 2026-11-12 to 2026-11-29 reports
 
 ## Method
 
@@ -1851,29 +1852,44 @@ t6rWYq7yLgGnvNp4 1; tyFZPdH39kGq21An 3-25; wW6G8YxfRH2bhcgC 5, 8-11; xwKnW41M9cB
 
 ## Kang the Decapitator (2291)
 
-- Count: §Count of the 2026-11-06 to 2026-11-21 reports
+- Count: §Count of the 2026-11-12 to 2026-11-29 reports
 - Proc: weapon proc 17153
-- Rate: 0.95 PPM, measured
+- Rate: 1 PPM, measured
 
-1,200 procs on 21,014 rolling hits, 17 wearers, 22 runs, in the main hand: all hits 0.95 [0.90, 1.01]. The rate is all
-hits, which the one-hand white rate agrees with. The specials stay under 50 procs. One-hand white: 0.88 [0.73, 1.05],
-274 procs on 5,195 lone units, 17 wearers. Specials: 0.68 [0.00, 0.88], 6 procs on 146 lone units, 3 wearers. Two-roll
-abilities, priced as one roll: 2.73, 9 procs on 55 lone units. Direct: window [-11, 100] ms, median 0 ms, 98th
-percentile 1 ms, 253 isolated hits. The paladin check, which sets no rate: lone white swings 0.90, 34 procs on 628 lone
-units, 6 wearers. By report date: before 2026-11-18 0.94 (670 procs); from 2026-11-18 to push 114313 0.96 (530 procs).
-Reports from 2026-11-12 to 2026-11-20.
+3,955 procs on 67,251 rolling hits, 48 wearers, 70 runs, in the main hand: all hits 0.98 [0.95, 1.01]. The rate is all
+hits, which the one-hand white rate agrees with. The specials stay under 50 procs. One-hand white: 0.98 [0.93, 1.05],
+1,222 procs on 20,677 lone units, 48 wearers. Specials: 0.69 [0.50, 0.86], 30 procs on 724 lone units, 11 wearers.
+Two-roll abilities, priced as one roll: 1.27, 12 procs on 158 lone units (Execute), left out of the rate. The paladin
+check, which sets no rate: lone white swings 0.98 [0.84, 1.15], 197 procs on 3,334 lone units, 23 wearers, not apart
+from all hits; paladins in at that rate, on as many hits per lone unit as the other wearers', read 0.98, so the rate is
+1 either way. Direct: window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 1,159 isolated hits; lone units are
+isolated on the hit's own target. Dropping the swapped stretches (69 active minutes, 3% of hits, in 6 runs, one of them
+dropped whole) moved the read from 0.95 to 0.98. 2 runs logged in two reports count once. Reports from 2026-11-12 to
+2026-11-29.
+
+Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 0.97 [0.93, 1.01], 2,869
+procs, 37 wearers; the reports from then on 1.01 [0.96, 1.05], 1,086 procs, 14 wearers.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
-| Shaman  |      15 | 1,067 | 18,766 | 0.95 |
-| Warrior |       1 |   116 |  1,950 | 0.99 |
-| Hunter  |       1 |    17 |    298 | 0.95 |
+| Shaman  |      41 | 3,602 | 61,232 | 0.98 |
+| Warrior |       6 |   336 |  5,740 | 0.98 |
+| Hunter  |       1 |    17 |    279 | 1.02 |
 
-Reports and fights: 2FkYRHB1dWhra8vt 1-17; 38kdWHmLZKVgTPqb 2; 6kf3tMF4wCPNcRnh 1-33; 6wxzV4YyNCh1aqfd 1-9;
-9Z473MfXLYqcyWPg 1-2; aLw2pgPCyFKTVGYm 1-5, 7; C8Qd1LXMrGT62kpY 8-9; CNqm64YkTthB7V2g 1; DL9nAWQwcN3rvZ4K 1;
-F6AaCcJQvdP1nqRN 1-4; FMaAjHcwCQLkpV32 1-4; gALWqjdyncf8xVPa 1-2, 4-7; QA7aBZpK8hGJn9rf 1; qR2rnzfgPakD879W 1-2;
-r9Yj7KWkaqL4B3mp 1-12; RfT7K4v2jhY9FAzD 1-3; RpFQn1ftYCAgMW47 1-17; tBk9vLmJgqwX84ar 1-7; W78tmfknBKz46hRZ 1-2;
-xcPjNLDXa9nz1Vrd 1-7; YpxNGMXcf4PyTwt6 1-6; ZNyPLR2vkjMGptCJ 1-2.
+Reports and fights: 1NDxcVLPwR2pWCF7 1-6; 2FkYRHB1dWhra8vt 1-17; 38kdWHmLZKVgTPqb 2; 3H7tGVbMTnacBdjz 1;
+3JyHpQNTWYqd8hLg 1-2; 3TZL9XVNKfcrj7vn 1-12; 3pDvgdCnX86b1fHT 1-2; 6kf3tMF4wCPNcRnh 1-33; 6wxzV4YyNCh1aqfd 1-9;
+7BndvPamgz8VQcYq 1-5; 7dBrzHDjR38Mg4yA 1-2; 7rZ3cMdWXHwK2vn6 1-16; 9Z473MfXLYqcyWPg 1-2; 9dYmKrpxnv4bXPLq 1-4;
+B8JHDYfAhtCRbFLc 1-2; BMyngFz6W3Ja2Kqp 1-2; C8Qd1LXMrGT62kpY 8-9; CNqm64YkTthB7V2g 1; CQ7zyMgqZ28RH4YV 1-3, 5;
+CqBb2KNdpHmcZAGf 1-3; DL9nAWQwcN3rvZ4K 1; DVYJvWrBtQ1TzPyb 1; DbCx3kVZd4rhHctY 1; F6AaCcJQvdP1nqRN 1-4; FMaAjHcwCQLkpV32
+1-4; G1xQhPb7f4kdtAgV 1-2; HdWgaVGMxL2TzC8m 1; KywCq9PA4BMkVFga 1-2; LwNngyc6DQJKPt3G 2-3; MKYHka4RgWp63BNc 2-11;
+NJ7wY8nf1adxQP3k 4; QA7aBZpK8hGJn9rf 1; RG7VfaxzJFtKH9Tj 1-10; RfT7K4v2jhY9FAzD 1-3; RpFQn1ftYCAgMW47 1-17;
+Vf9T6NytBw1DCk48 1-2; W4Camp2bNcLrVQzJ 1; W78tmfknBKz46hRZ 1-2; WHDV4Y6ZTb3mdRpJ 1; WLb1qyhfkdgFtVDz 1-22;
+WdxKGFrAmHcLbTBY 3-9, 11-13; YkgVxzwHPWBvJht1 1; YpxNGMXcf4PyTwt6 1-6; Z1qxtd2kHzLGR7mY 1-3; ZNyPLR2vkjMGptCJ 1-2;
+aLw2pgPCyFKTVGYm 1-5, 7; aNGPnCyqMhr7fzg6 1-3; bzQdaJXx3gqHYWB7 1-9; dATj4ngH2tLxDNMZ 17-19; dbnxtWJ9F1fpNZk8 1;
+dt9JZmFcfW3PX1qM 1-4; fqVP9N1Cha8gGbdn 1; gALWqjdyncf8xVPa 1-2, 4-7; gqjBfFyzVLhR4W78 1; h8jpxyLQvWYXzM6F 1-3;
+hwA932cqrp4fXDBK 1; j8nHCBbFmfPXkL72 1; mjkGQfyqPYHNbVT8 1-3; n1bQY79hCWDKpLk8 1-2; p7XAn4NdqLBQjbtf 1-11;
+p8d9Hrc2L6ZmWn7t 48, 50; qCNznHXLGRfBbrWA 1-2; qR2rnzfgPakD879W 1-2; r9Yj7KWkaqL4B3mp 1-12; tBk9vLmJgqwX84ar 1-7;
+vmVPyf4kBZXAJqDK 5; wpRvHY4BC3PqzxK2 1; xcPjNLDXa9nz1Vrd 1-7; yq82bthCPpmTfLcA 1; zmgHQXYjpcnC8MrK 1-14.
 
 ## Killmaim (13016)
 
@@ -1911,26 +1927,39 @@ vJGT19YL26XFQpNB 1-2; x61fvm9RLMjXyDqB 1-4; zFR17VGkQKBPjab9 1-5; zJ6C2148dTYfaX
 
 ## Linken's Sword of Mastery (11902)
 
-- Count: §Count of the 2026-11-06 to 2026-11-22 reports
+- Count: §Count of the 2026-11-12 to 2026-11-29 reports
 - Proc: weapon proc 18089
-- Rate: 2 PPM, observed
+- Rate: 1.95 PPM, observed
 
-1,526 procs on 25,184 rolling hits, 13 wearers, 14 runs, in the main hand: all hits 2.02 [1.97, 2.08]. Its lone-unit
-rates of 50 or more procs read on a travel window past 400 ms, so none checks the all-hits rate. Observed: no lone-unit
-rate checks it. One-hand white: 2.13 [1.83, 2.43], 141 procs on 2,205 lone units, 6 wearers. Dual-wield white, which
-sets no rate: 1.87 [1.42, 2.20], 20 procs on 357 lone units, 6 wearers. Specials: 2.09 [1.83, 2.75], 161 procs on 2,570
-lone units, 13 wearers; Cleave gives 95 procs on 1,494 of them. Travel time: the proc lands a median 225 ms after its
-hit, 98th percentile 572 ms, window [-20, 582] ms (135 isolated hits). Reports from 2026-11-15 to 2026-11-22.
+3,711 procs on 63,514 rolling hits, 32 wearers, 37 runs, in the main hand: all hits 1.95 [1.90, 1.99]. Its lone-unit
+rates read on a travel window past 400 ms, so none checks the all-hits rate. Observed: no lone-unit rate checks it.
+One-hand white: 2.08 [1.79, 2.44], 259 procs on 4,150 lone units, 13 wearers. Dual-wield white, which sets no rate: 2.07
+[1.56, 2.46], 137 procs on 2,208 lone units, 17 wearers. Specials: 2.08 [1.86, 2.46], 261 procs on 4,182 lone units, 31
+wearers. Two-roll abilities, priced as one roll: 3.66, 10 procs on 91 lone units (Execute 8 on 68 and Mongoose Bite 2 on
+23), left out of the rate. The paladin check, which sets no rate: lone white swings 2.16 [1.40, 2.90], 22 procs on 340
+lone units, 14 wearers, not apart from all hits; paladins in at that rate, on as many hits per lone unit as the other
+wearers', read 1.96, so the rate is 1.95 either way. Travel time: the proc lands a median 218 ms after its hit, 98th
+percentile 579 ms, window [-20, 589] ms (273 isolated hits); lone units are isolated on the hit's own target. Dropping
+the swapped stretches (42 active minutes, 2% of hits, in 3 runs) moved the read from 1.91 to 1.95. Reports from
+2026-11-15 to 2026-11-28.
+
+Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 2.01 [1.92, 2.08], 1,939
+procs, 18 wearers; the reports from then on 1.89 [1.81, 1.95], 1,772 procs, 15 wearers.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
-| Warrior |       6 |   932 | 15,127 | 2.05 |
-| Rogue   |       5 |   529 |  9,065 | 1.95 |
-| Hunter  |       2 |    65 |    992 | 2.19 |
+| Warrior |      17 | 2,409 | 41,289 | 1.94 |
+| Rogue   |       8 |   905 | 15,532 | 1.94 |
+| Hunter  |       7 |   397 |  6,693 | 1.98 |
 
-Reports and fights: 17ymZpJ6xFPf4Raj 1; 4zQakdHFXwDYyTNK 1; 6DvQ2NMGgdj3cHk8 2; 8qKTwcCyPgd4B3xZ 162-179;
-CMGKZHRVPwzvFmqy 1, 3-5; DW4wrpGfc6Xzkt71 1-5; JLt4PFa2qTYKh3XZ 1-2; KVQAk9qhBwWvp26L 1; cJFDKjvMtrXyZY7p 1-7;
-myLBa1DdHY8K7Ppr 69; vwYj6cK8Xt24QLaN 1-22, 24-26, 29-32; xatzTjyc9GAh3MPC 1; yDgVQJwn2vd73WtR 1; zQYBA9vdKVkHapg2 1-2.
+Reports and fights: 17ymZpJ6xFPf4Raj 1; 1Kn7qmzVA8jtMHyk 1-2, 4-38; 1MgjwtCbadG2LynW 1; 4zQakdHFXwDYyTNK 1;
+6DvQ2NMGgdj3cHk8 2; 8qKTwcCyPgd4B3xZ 162-179; CMGKZHRVPwzvFmqy 1, 3-5; DPHwTCBzkb7gNMra 1; DVwbhvQXGHPJdLya 1-5;
+DW4wrpGfc6Xzkt71 1-5; Dng9vjk8Xy3phKCJ 1; FWXTJcHxnwRZakDj 1-2; HPWbDfXYdGhK8k3T 1-2, 4-8; HbCXk4FKcvpfhr6m 1-24;
+J87wpFLMkcqhaTf6 1-4; JLt4PFa2qTYKh3XZ 1-2; JmFMkvr9XtNQYL4j 1-2; KVQAk9qhBwWvp26L 1; M2xpqBZDbLt1VKvr 1;
+PM6fFGHYmQWjyqv3 1-2; PfrXYjaRCm29GkFd 1-4; XkM2vyJPhwQndtbp 1-15; Y2QCJyKxbnZkH4NF 1; cJFDKjvMtrXyZY7p 1-7;
+cKAhMjdaw97P1qFH 1; g29vtWGkLX6b7C8a 1; hG97mXtdPQrzTjKD 1-3; myLBa1DdHY8K7Ppr 69; qzY9wMPZ62bV38BH 2-5;
+tc2Ld9j7Vhy8KvNm 1; tdgRQcrLDf7qbWjY 61; vwYj6cK8Xt24QLaN 1-22, 24-26, 29-32; wQmjJnkh6yvtBq94 1; xatzTjyc9GAh3MPC 1;
+xhBFVY8LZA9DpgHt 1-2; yDgVQJwn2vd73WtR 1; zQYBA9vdKVkHapg2 1-2.
 
 ## Loksey's Training Stick (7710)
 
@@ -2169,28 +2198,35 @@ m1JkqnD4gjfLwAvP 1; nNmBkKp3J96FTGfg 1; vdwBDjmZRykqHaWL 7.
 
 ## Pendulum of Doom (9425)
 
-- Count: §Count of the 2026-11-06 to 2026-11-22 reports
+- Count: §Count of the 2026-11-12 to 2026-11-29 reports
 - Proc: weapon proc 10373
-- Rate: 1 PPM, measured
+- Rate: 0.95 PPM, measured
 
-1,119 procs on 17,111 rolling hits, 15 wearers, 17 runs, in the main hand: all hits 0.98 [0.93, 1.03]. The rate is all
-hits, which the one-hand white and specials rates agree with. One-hand white: 1.08 [0.95, 1.19], 317 procs on 4,383 lone
-units, 15 wearers. Specials: 1.12 [0.77, 1.38], 108 procs on 1,447 lone units, 6 wearers; Rend landings give 60 procs on
-785 of them. Two-roll abilities, priced as one roll: 1.78, 18 procs on 152 lone units (Execute 18 on 151 and Mocking
-Blow 0 on 1), left out of the rate. Direct: window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 443 isolated hits.
-Dropping the swapped stretches (19 active minutes, 3% of hits, in 3 runs) moved the read from 0.95 to 0.98. The paladin
-check, which sets no rate: lone white swings 1.20, 42 procs on 527 lone units, 4 wearers. Reports from 2026-11-13 to
-2026-11-22.
+1,485 procs on 23,589 rolling hits, 22 wearers, 25 runs, in the main hand: all hits 0.94 [0.89, 1.00]. The rate is all
+hits, which the one-hand white and specials rates agree with. One-hand white: 1.00 [0.91, 1.08], 500 procs on 7,472 lone
+units, 22 wearers. Specials: 1.03 [0.73, 1.21], 139 procs on 2,032 lone units, 7 wearers. Two-roll abilities, priced as
+one roll: 1.79, 21 procs on 176 lone units (Execute 21 on 175 and Mocking Blow 0 on 1), left out of the rate. The
+paladin check, which sets no rate: lone white swings 1.12 [0.99, 1.30], 126 procs on 1,683 lone units, 11 wearers, not
+apart from all hits; paladins in at that rate, on as many hits per lone unit as the other wearers', read 0.98. Direct:
+window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 660 isolated hits; lone units are isolated on the hit's own
+target. Dropping the swapped stretches (28 active minutes, 4% of hits, in 4 runs) moved the read from 0.91 to 0.94. One
+run logged in two reports counts once. The item's equip aura (1293881), which alternates the attack speed on each
+swing, rolls no chance and has no rate to count. Reports from 2026-11-13 to 2026-11-29.
 
-| Class   | Wearers | Procs |  Hits |  PPM |
-| ------- | ------: | ----: | ----: | ---: |
-| Warrior |       5 |   573 | 8,757 | 0.98 |
-| Shaman  |      10 |   546 | 8,354 | 0.98 |
+Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 0.96 [0.89, 1.03], 1,154
+procs, 15 wearers; the reports from then on 0.88 [0.75, 1.04], 331 procs, 7 wearers.
 
-Reports and fights: 9pMcvgxrQNfLZ7hd 1-15; AdD17hyxFtqfrQmC 1-4; AmWdCznPR1ZxD3yV 1-10; Pjz8kK2XvxyQrTCB 4-16;
-TQXGy2aJNdVvwCK7 1-9, 11; WBfhVMYkvLHmPQjx 6; X186Gx2gRBZChbVA 1-7; ga9Qk6DcjJmNTGVH 2-3; jC6FzGLJ2yn3kvw9 1-3;
-qw3ZzkBmQYW7pXVH 1-19; t6dr1MY8zTJBWnkg 1-5, 7; tcgDCfvmA1aknRZq 1; tkDRJpKXPf63gvdL 1; w9jRArgMBvnYt7JX 1;
-wTakYgvxcBQV9qRr 1-19; zXAnmG7MqPwBcyjK 1; zc1hygaCXjDAPxL6 1-2.
+| Class   | Wearers | Procs |   Hits |  PPM |
+| ------- | ------: | ----: | -----: | ---: |
+| Shaman  |      16 |   842 | 13,423 | 0.94 |
+| Warrior |       6 |   643 | 10,166 | 0.95 |
+
+Reports and fights: 17KBNnczqDJwbPCL 1; 19jyGhrLd32cw78k 1-14; 9pMcvgxrQNfLZ7hd 1-15; 9qvkBN71GDjwmzKP 1-9, 11-12,
+14-24; AdD17hyxFtqfrQmC 1-4; AmWdCznPR1ZxD3yV 1-10; NVzjvGHw4AYKCdy2 1; Pjz8kK2XvxyQrTCB 4-16; R6DZNJLYhac9GkQp 1;
+TQXGy2aJNdVvwCK7 1-9, 11; TtFpnDK4L8Y1RhBP 1; WBfhVMYkvLHmPQjx 6; X186Gx2gRBZChbVA 1-7; dNGxDQ9jaqp1gnbc 1-5;
+ga9Qk6DcjJmNTGVH 2-3; jC6FzGLJ2yn3kvw9 1-3; qw3ZzkBmQYW7pXVH 1-19; t6dr1MY8zTJBWnkg 1-5, 7; tcgDCfvmA1aknRZq 1;
+tkDRJpKXPf63gvdL 1; w9jRArgMBvnYt7JX 1; wTakYgvxcBQV9qRr 1-19; zNZJdAF829jyMCQq 1-2; zXAnmG7MqPwBcyjK 1;
+zc1hygaCXjDAPxL6 1-2.
 
 ## Phantom Blade (7961)
 
@@ -2854,25 +2890,31 @@ hCPLc2G7KAVX8Bby 1-6, 8-9; HT2qmWDJNfXVj1xA 1-2; mYaWhF4n8zRLDZtw 1-7, 11-12, 16
 
 ## Supercharger Battle Axe (9486)
 
-- Count: §Count of the 2026-11-06 to 2026-11-22 reports
+- Count: §Count of the 2026-11-12 to 2026-11-29 reports
 - Proc: weapon proc 13527
-- Rate: 1.8 PPM, measured
+- Rate: 1.85 PPM, measured
 
-384 procs on 4,532 rolling hits, 14 wearers, 14 runs, in the main hand: all hits 1.82 [1.66, 1.95]. The rate is all
-hits, which the one-hand white rate agrees with. One-hand white: 2.04 [1.71, 2.56], 111 procs on 1,164 lone units, 13
-wearers. Specials: 3.21 [0.66, 9.39], 3 procs on 20 lone units, 1 wearer (a Poisson interval: under 5 wearers). Travel
-time: the proc lands a median 100 ms after its hit, 98th percentile 196 ms, window [-20, 206] ms (108 isolated hits).
-Dropping the swapped stretches (16 active minutes, 6% of hits, in 1 run) moved the read from 1.71 to 1.82. Reports from
-2026-11-13 to 2026-11-22.
+452 procs on 5,167 rolling hits, 15 wearers, 15 runs, in the main hand: all hits 1.87 [1.70, 2.01]. The rate is all
+hits, which the one-hand white rate agrees with. The specials stay under 50 procs. One-hand white: 2.16 [1.76, 2.68],
+139 procs on 1,376 lone units, 14 wearers. Specials: 3.38 [0.70, 9.89], 3 procs on 19 lone units, 1 wearer (a Poisson
+interval: under 5 wearers). The paladin check, which sets no rate: lone white swings 2.96 [1.96, 4.27], 28 procs on 203
+lone units, 2 wearers (a Poisson interval: under 5 wearers), not apart from all hits; paladins in at that rate, on as
+many hits per lone unit as the other wearers', read 2.01. Travel time: the proc lands a median 101 ms after its hit,
+98th percentile 217 ms, window [-20, 227] ms (130 isolated hits). Dropping the swapped stretches (16 active minutes, 5%
+of hits, in 1 run) moved the read from 1.77 to 1.87. Reports from 2026-11-13 to 2026-11-28.
+
+Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 1.82 [1.67, 1.95], 384
+procs, 14 wearers; the reports from then on 2.29 (Poisson [1.78, 2.91]: under 5 wearers), 68 procs, 1 wearer.
 
 | Class  | Wearers | Procs |  Hits |  PPM |
 | ------ | ------: | ----: | ----: | ---: |
-| Shaman |      13 |   377 | 4,473 | 1.81 |
+| Shaman |      14 |   445 | 5,108 | 1.87 |
 | Hunter |       1 |     7 |    59 | 2.54 |
 
-Reports and fights: 1ZC4fDT2xKnHX6Wj 1-4; 2axJHNwqQdtW1jnF 1-3; 7kxNnWGw2FzfLJtR 1-8; Cc32w7hgMJQ4Tny9 1-2, 4;
-CyNXHdAzDWvQZ6aR 1-9; FRxmtWLHr3wvB8Q1 1-8; LK97QRMwtYNkxrX2 1-2; LjFr1v7pJKVcfhWB 1-11, 13-14; VhbQXPagDp81jtyY 1-7;
-argXcZydQj9tTHD4 1-2; fDycAFZWt4NkRX1x 1-3; rNwJc31qXfzWthQD 1-5; tBnv1kDbzHK6hAwg 7; tpfAmB8HCvDJRPjw 1.
+Reports and fights: 1ZC4fDT2xKnHX6Wj 1-4; 2axJHNwqQdtW1jnF 1-3; 7kxNnWGw2FzfLJtR 1-8; BJH3qywQGDd1gtb9 1-3;
+Cc32w7hgMJQ4Tny9 1-2, 4; CyNXHdAzDWvQZ6aR 1-9; FRxmtWLHr3wvB8Q1 1-8; LK97QRMwtYNkxrX2 1-2; LjFr1v7pJKVcfhWB 1-11, 13-14;
+VhbQXPagDp81jtyY 1-7; argXcZydQj9tTHD4 1-2; fDycAFZWt4NkRX1x 1-3; rNwJc31qXfzWthQD 1-5; tBnv1kDbzHK6hAwg 7;
+tpfAmB8HCvDJRPjw 1.
 
 ## Sword of Corruption (13032)
 
@@ -3545,8 +3587,8 @@ The count is EV-0153 §Method, run on these weapons.
 - Date: 2026-11-06 to 2026-11-21
 - Pull request: #1156
 
-The count is EV-0153 §Count of the 2026-11-06 to 2026-11-21 reports, run on these weapons. On Kang the Decapitator and
-Sul'thraze the Lasher every class past the first is one wearer.
+The count is EV-0153 §Count of the 2026-11-06 to 2026-11-21 reports, run on these weapons. On Sul'thraze the Lasher
+every class past the first is one wearer.
 
 ## Count of the 2026-11-09 to 2026-11-22 reports
 
@@ -3575,9 +3617,8 @@ The count is EV-0177 §Method, run on these weapons.
 
 The count is EV-0183 §Method, run on these weapons.
 
-On Axe of Inevitable Ruin, Barbaric Crossbow, Black Duskwood Staff, Mana Channeling Wand, Spellsever Crossbow,
-Supercharger Battle Axe, Twilight Maul and X'caliboar, measured, the classes past the first give under 3% of the rolling
-hits.
+On Axe of Inevitable Ruin, Barbaric Crossbow, Black Duskwood Staff, Mana Channeling Wand, Spellsever Crossbow, Twilight
+Maul and X'caliboar, measured, the classes past the first give under 3% of the rolling hits.
 
 ## Count of the 2026-11-13 to 2026-11-26 reports
 
@@ -3593,3 +3634,19 @@ hits.
 - Pull request: #1262
 
 The count is EV-0221 §Method, run on these weapons.
+
+## Count of the 2026-11-12 to 2026-11-29 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights each section naming this count
+  lists, from every wearer stream on disk for its weapon; 311 reports in all for the count, 147 of them for these
+  weapons
+- Game build: 1.60.1.70888 to 1.60.1.71139 by report date (70938 from 2026-11-13 01:36 UTC, 70959 from 2026-11-17 15:19
+  UTC, 71037 from 2026-11-20 18:23 UTC, 71091 from 2026-11-24 15:21 UTC in the US and 2026-11-25 02:19 UTC in the EU,
+  71139 from 2026-11-25 19:14 UTC in the US and the EU); 217 reports of the count start after hotfix push 114313
+  (2026-11-20 23:47 UTC), 86 of them for these weapons, and 120 after 2026-11-24 01:00 UTC, 43 of them for these
+  weapons. The sim's item database is 1.60.1.71139, push 114448; the hotfix each player ran is not recorded
+- Date: 2026-11-12 to 2026-11-29
+- Pull request: #1302
+
+The count is EV-0234 §Method, run on these weapons. On Supercharger Battle Axe, measured, the classes past the first
+give 1% of the rolling hits.

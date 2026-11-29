@@ -28,13 +28,15 @@ export interface InputFrame<ModObject> {
 }
 
 export interface KeptInput<ModObject, T> {
-	// Dims the swatch or trigger with the kept tooltip while it holds for the value the input shows: a selection the
-	// filters hide, still offered because it is selected. A multi icon's value is whether any of its inputs is on.
+	// Dims the swatch or trigger with the kept tooltip while it holds for the value the input shows: a selection a
+	// filter or a better offer hides, still offered because it is selected. A multi icon's value is whether any of its
+	// inputs is on.
 	keptBy?: (obj: ModObject, value: T) => boolean;
 }
 
 export interface OverwrittenInput<ModObject, T> {
-	// Badges the swatch or trigger with the tooltip it returns for the value: a selection another selection overwrites.
+	// Badges the swatch or trigger with the tooltip it returns for the value: a selection another selection overwrites,
+	// or one the encounter takes none of, such as a stun explosive against a stun-immune target.
 	// The swatch dims too unless `partly`, while the selection still adds something. An icon-enum picker asks it of the
 	// value it shows and, while its menu is open, of each option, as if that option were selected in place of the value.
 	overwritten?: (obj: ModObject, value: T) => { tooltip: string; partly: boolean } | undefined;

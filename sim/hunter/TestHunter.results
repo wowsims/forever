@@ -352,6 +352,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunter-AllItems-Blight-7959"
+ value: {
+  dps: 877.28363
+  tps: 899.73706
+  dtps: 8.78452
+  hps: 15.04667
+ }
+}
+dps_results: {
  key: "TestHunter-AllItems-BloodGuard'sChainGauntlets-16530"
  value: {
   dps: 876.83494
@@ -430,6 +439,15 @@ dps_results: {
   tps: 856.93446
   dtps: 8.91154
   hps: 14.97889
+ }
+}
+dps_results: {
+ key: "TestHunter-AllItems-BludgeonoftheGrinningDog-10627"
+ value: {
+  dps: 860.51357
+  tps: 883.06016
+  dtps: 8.47509
+  hps: 15.0975
  }
 }
 dps_results: {
@@ -885,9 +903,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-EbonHiltofMarduk-14576"
  value: {
-  dps: 790.754
-  tps: 805.56048
-  dtps: 8.69112
+  dps: 794.39289
+  tps: 809.01187
+  dtps: 8.12974
   hps: 15.04667
  }
 }
@@ -1623,10 +1641,10 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-KangtheDecapitator-2291"
  value: {
-  dps: 879.80107
-  tps: 902.57803
+  dps: 879.59983
+  tps: 902.37708
   dtps: 8.85686
-  hps: 15.06361
+  hps: 15.08056
  }
 }
 dps_results: {
@@ -1722,8 +1740,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Linken'sSwordofMastery-11902"
  value: {
-  dps: 757.60188
-  tps: 780.31162
+  dps: 757.85122
+  tps: 780.56095
   dtps: 8.28558
   hps: 15.63972
  }
@@ -1920,10 +1938,10 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-PendulumofDoom-9425"
  value: {
-  dps: 890.00132
-  tps: 912.63797
-  dtps: 9.00068
-  hps: 15.04667
+  dps: 887.89932
+  tps: 910.66119
+  dtps: 8.89926
+  hps: 15.0975
  }
 }
 dps_results: {
@@ -2242,6 +2260,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunter-AllItems-SoulBreaker-13408"
+ value: {
+  dps: 737.8608
+  tps: 760.93941
+  dtps: 8.92015
+  hps: 15.36861
+ }
+}
+dps_results: {
  key: "TestHunter-AllItems-SpireoftheStoneshaper-12532"
  value: {
   dps: 846.76947
@@ -2334,8 +2361,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-SwordofZeal-6622"
  value: {
-  dps: 803.10762
-  tps: 825.90234
+  dps: 803.14327
+  tps: 825.93799
   dtps: 8.72326
   hps: 15.04667
  }
@@ -2784,9 +2811,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-WraithScythe-11920"
  value: {
-  dps: 741.90879
-  tps: 763.90086
-  dtps: 8.87809
+  dps: 742.03866
+  tps: 764.04689
+  dtps: 8.96506
   hps: 15.99556
  }
 }
