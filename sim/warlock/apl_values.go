@@ -73,16 +73,16 @@ func (x *APLValueWarlockTimeToHalfTick) Type() proto.APLValueType {
 func (x *APLValueWarlockTimeToHalfTick) GetDuration(sim *core.Simulation) time.Duration {
 	for _, spell := range x.dots {
 		dot := spell.Dot(x.target.Get())
-		remaining, from := dot.RotationReading(sim)
+		remaining, upFrom := dot.RemainingWithHardcast(sim)
 		if remaining <= 0 {
 			continue
 		}
 		// An effect read from a hardcast's end ticks at the period it lands with, one up now at its own.
-		normal := core.TernaryDuration(from > sim.CurrentTime, dot.CalcTickPeriod(), dot.TickPeriod())
+		normal := core.TernaryDuration(upFrom > sim.CurrentTime, dot.CalcTickPeriod(), dot.TickPeriod())
 		fast := wrackHalfPeriod(dot, normal)
 		// Points from the expiry back: the half tick is j fast periods before it, j*fast short of the time
 		// left after the instant the dot is up from.
-		upFor := remaining - (from - sim.CurrentTime)
+		upFor := remaining - (upFrom - sim.CurrentTime)
 		for j := int64((upFor - 1) / fast); j > 0; j-- {
 			if back := time.Duration(j) * fast; back%normal != 0 {
 				return remaining - back

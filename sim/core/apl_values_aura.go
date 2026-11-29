@@ -31,9 +31,10 @@ func readDot(sim *Simulation, dot *Dot) auraReading {
 	return dot.Spell.Unit.readLanding(sim, dot.Aura, dot.freshDuration)
 }
 
-// The time until the dot expires and the instant it is up from, as its caster's rotation reads it: from now
-// while it is up, from the cast end while its caster hardcasts it on its target. The time is 0 while it is down.
-func (dot *Dot) RotationReading(sim *Simulation) (remaining time.Duration, from time.Duration) {
+// The time until the dot expires and the instant it is up from, counting its caster's hardcast of it on its target
+// as landed at the cast end: up from now while it is up, from the cast end while it is hardcast. The time is 0 while
+// it is down and not being hardcast.
+func (dot *Dot) RemainingWithHardcast(sim *Simulation) (remaining time.Duration, upFrom time.Duration) {
 	reading := readDot(sim, dot)
 	if !reading.active {
 		return 0, sim.CurrentTime
