@@ -102,12 +102,16 @@ describe('parseCharacterName', () => {
 		expect(parseCharacterName(input)).toEqual({ name: 'lucenia-stormsong', region });
 	});
 
-	it.each(['', '   ', 'Kayla', 'a-b-c-d', 'https://worldofwarcraft.blizzard.com/en-us/forever/xx/armory/character/lucenia-stormsong'])(
-		'rejects %j',
-		input => {
-			expect(parseCharacterName(input)).toBeNull();
-		},
-	);
+	it.each([
+		'',
+		'   ',
+		'Kayla',
+		'a-b-c-d',
+		'https://worldofwarcraft.blizzard.com/en-us/forever/xx/armory/character/lucenia-stormsong',
+		'https://worldofwarcraft.blizzard.com/en-us/forever/us/armory/character/lucenia-%E0',
+	])('rejects %j', input => {
+		expect(parseCharacterName(input)).toBeNull();
+	});
 });
 
 describe('importArmoryCharacter', () => {
@@ -221,11 +225,10 @@ describe('importArmoryFromLink', () => {
 		expect(fetchMock).toHaveBeenCalledWith('http://localhost:8787/character/us/Erlyn-Farthing');
 	});
 
-	it('still reads a link from before Forever dropped realms', async () => {
+	it('ignores a link whose middle part is not a ruleset', () => {
 		const fetchMock = stubWorker(character);
 		importArmoryFromLink(hostAt('?armory=us/ClassicBetaPvE2/Erlyn-Farthing'));
-		await vi.waitFor(() => expect(finishIndividualImport).toHaveBeenCalled());
-		expect(fetchMock).toHaveBeenCalledWith('http://localhost:8787/character/us/Erlyn-Farthing');
+		expect(fetchMock).not.toHaveBeenCalled();
 	});
 
 	it('checks the ruleset a link names', async () => {

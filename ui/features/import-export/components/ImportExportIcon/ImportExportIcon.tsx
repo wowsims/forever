@@ -2,19 +2,18 @@ import { Icon } from '@ui-kit/Icon';
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
 
-import type { ImportExportIcon as ImportExportIconSpec } from '../../icons';
+import type { ImportExportIconSpec } from '../../icons';
 
 export interface ImportExportIconProps {
 	icon: ImportExportIconSpec;
-	/** The square every glyph and logo fills, so a column of them lines up. */
-	className?: string;
 }
 
-export const ImportExportIcon = ({ icon, className = 'size-4' }: ImportExportIconProps) =>
+// Every glyph and logo fills the same square, so a column of them lines up.
+export const ImportExportIcon = ({ icon }: ImportExportIconProps) =>
 	'image' in icon ? (
-		<img src={icon.image} className={clsx('shrink-0 object-contain', className)} alt="" />
+		<img src={icon.image} className="size-4 shrink-0 object-contain" alt="" />
 	) : (
-		<Icon name={icon.name} className={clsx('shrink-0', className, icon.className)} />
+		<Icon name={icon.name} className={clsx('size-4 shrink-0', icon.className)} />
 	);
 
 /** A dialog title led by its source's icon, the size the menu shows it at. */

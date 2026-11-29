@@ -80,9 +80,8 @@ describe('ArmoryImporterDialog', () => {
 		expect(importArmoryCharacter).toHaveBeenCalledWith(expect.anything(), { region: 'kr', ruleset: 'rp', name: 'Lucenia-Stormsong' });
 	});
 
-	// One saved before the ruleset picker, or before Forever dropped realms.
-	it('reads an older saved lookup as PvE', async () => {
-		localStorage.setItem('armory-importer-last-lookup', JSON.stringify({ region: 'kr', realm: 'ClassicBetaPvE2' }));
+	it('reads a saved lookup without a ruleset as PvE', async () => {
+		localStorage.setItem('armory-importer-last-lookup', JSON.stringify({ region: 'kr' }));
 		renderWithHost(<ArmoryImporterDialog open onOpenChange={() => {}} />);
 		enter('armory-importer-name', 'Lucenia Stormsong');
 

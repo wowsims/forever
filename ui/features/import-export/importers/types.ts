@@ -1,12 +1,12 @@
 import type { IndividualSimHost } from '@sim/sim_host';
 import type { ReactNode } from 'react';
 
-import type { ImportExportIcon } from '../icons';
+import type { ImportExportIconSpec } from '../icons';
 
 interface ImporterOptions {
 	title: string;
 	/** Leads the title. */
-	icon?: ImportExportIcon;
+	icon?: ImportExportIconSpec;
 	allowFileUpload?: boolean;
 	/** The text is a link, which a plain box takes; a data file gets the code box. */
 	holdsLink?: boolean;

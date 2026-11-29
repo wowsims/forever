@@ -14,7 +14,7 @@ export type { ImporterDialogProps, ImporterProps } from './components/Importer';
 export { ImportExportIcon } from './components/ImportExportIcon';
 export { SimlRotationActions } from './components/SimlRotationActions';
 export { IMPORT_EXPORT_ICONS } from './icons';
-export type { ImportExportIcon as ImportExportIconSpec } from './icons';
+export type { ImportExportIconSpec } from './icons';
 export {
 	CLI_EXPORTER,
 	createLink,

@@ -19,8 +19,7 @@ import { toastImportError } from '../../importers/toast_import_error';
 import { ImportExportTitle } from '../ImportExportIcon';
 import type { ImporterDialogProps } from './types';
 
-// The last region and ruleset looked up, so the next lookup only needs a name. A lookup saved before Forever dropped
-// realms still carries one, which is ignored, and one saved before the ruleset picker has none.
+// The last region and ruleset looked up, so the next lookup only needs a name.
 const LAST_LOOKUP_KEY = 'armory-importer-last-lookup';
 
 type LastLookup = { region: ArmoryRegion; ruleset?: ArmoryRuleset };

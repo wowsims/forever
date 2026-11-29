@@ -69,7 +69,15 @@ export const parseCharacterName = (input: string): { name: string; region?: Armo
 	const region = page?.[1].toLowerCase() as ArmoryRegion | undefined;
 	if (region && !ARMORY_REGIONS.includes(region)) return null;
 
-	const parts = (page ? decodeURIComponent(page[2]) : input)
+	let typed = input;
+	if (page) {
+		try {
+			typed = decodeURIComponent(page[2]);
+		} catch {
+			return null;
+		}
+	}
+	const parts = typed
 		.trim()
 		.split(/[\s-]+/)
 		.filter(Boolean);
@@ -79,8 +87,7 @@ export const parseCharacterName = (input: string): { name: string; region?: Armo
 };
 
 // The query param a link uses to import a character on page load: `?armory=us/pve/Lucenia-Stormsong`, or without the
-// ruleset, `?armory=us/Lucenia-Stormsong`. A link from before Forever dropped realms (`us/<realm>/<name>`) still reads,
-// without its realm.
+// ruleset, `?armory=us/Lucenia-Stormsong`.
 const ARMORY_LINK_PARAM = 'armory';
 
 const parseArmoryParam = (search: string): ArmoryLookup | null => {
@@ -92,6 +99,7 @@ const parseArmoryParam = (search: string): ArmoryLookup | null => {
 	const parsed = parseCharacterName(segments[segments.length - 1]);
 	if (!ARMORY_REGIONS.includes(region) || !parsed) return null;
 	const ruleset = segments.length == 3 ? findRuleset(segments[1])?.key : parsed.ruleset;
+	if (segments.length == 3 && !ruleset) return null;
 	return { region, name: parsed.name, ...(ruleset ? { ruleset } : {}) };
 };
 

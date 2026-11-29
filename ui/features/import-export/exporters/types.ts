@@ -1,14 +1,14 @@
 import type { SimSettingCategories } from '@sim/constants/sim_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
 
-import type { ImportExportIcon } from '../icons';
+import type { ImportExportIconSpec } from '../icons';
 
 export type ExportCategories = Record<SimSettingCategories, boolean>;
 
 export interface ExporterDefinition {
 	title: string;
 	/** Leads the title. */
-	icon?: ImportExportIcon;
+	icon?: ImportExportIconSpec;
 	allowDownload?: boolean;
 	downloadFileName?: string;
 	downloadMimeType?: string;

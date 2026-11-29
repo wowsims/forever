@@ -44,7 +44,8 @@ const getAccessToken = async (env: Env): Promise<string> => {
 	return (await cachedToken).value;
 };
 
-// A 404 resolves to null, for the endpoints a character may lack (professions); any other failure throws.
+// A 404 resolves to null: an unknown character's summary, or a profile section the API does not serve for it. Any
+// other failure throws.
 export const fetchProfile = async <T>(env: Env, region: string, path: string): Promise<T | null> => {
 	const token = await getAccessToken(env);
 	const url = new URL(path, `https://${region}.api.blizzard.com`);
