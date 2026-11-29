@@ -124,7 +124,7 @@ describe('ConsumesPicker', () => {
 
 	it('badges a stun explosive while the encounter holds a stun-immune target, dimmed while every target is', async () => {
 		const { player, badge, engineering } = await renderPicker(ConsumesSpec.create({ explosiveId: CRYSTAL_CHARGE }));
-		const immune = 'Stun: Raid Target (level 63) is stun-immune and takes none of its damage';
+		const immune = "Immune: Raid Target (level 63) ignores stuns, which includes this explosive's damage";
 		expect(await badge(engineering, CRYSTAL_CHARGE)).toEqual({ tooltip: immune, dimmed: true });
 
 		const encounter = player.sim.encounter;

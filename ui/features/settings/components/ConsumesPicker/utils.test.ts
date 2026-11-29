@@ -1070,19 +1070,19 @@ describe('consumeConfigs on stun explosives', () => {
 
 	it('dims Crystal Charge against a level 63 target, which is stun-immune', () => {
 		expect(badgeOf(11566, [target('Raid Target', 63)])).toEqual({
-			tooltip: 'Stun: Raid Target (level 63) is stun-immune and takes none of its damage',
+			tooltip: "Immune: Raid Target (level 63) ignores stuns, which includes this explosive's damage",
 			partly: false,
 		});
 	});
 
 	it('counts a target of level 0 as level 63, and names a target with no name by its number', () => {
-		expect(badgeOf(11566, [target('', 0)])?.tooltip).toBe('Stun: Target 1 (level 63) is stun-immune and takes none of its damage');
+		expect(badgeOf(11566, [target('', 0)])?.tooltip).toBe("Immune: Target 1 (level 63) ignores stuns, which includes this explosive's damage");
 	});
 
 	it('badges Crystal Charge on a lit swatch when only some targets are stun-immune, naming each once', () => {
 		expect(badgeOf(11566, [target('Raid Target', 63), target('Son of Flame', 60), target('Raid Target', 63), target('Ragnaros', 63)])).toEqual({
 			tooltip:
-				'Stun: Raid Target (level 63) is stun-immune and takes none of its damage\nStun: Ragnaros (level 63) is stun-immune and takes none of its damage',
+				"Immune: Raid Target (level 63) ignores stuns, which includes this explosive's damage\nImmune: Ragnaros (level 63) ignores stuns, which includes this explosive's damage",
 			partly: true,
 		});
 	});
