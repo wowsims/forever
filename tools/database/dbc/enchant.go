@@ -16,6 +16,7 @@ type Enchant struct {
 	EffectId           int
 	Name               string
 	SpellId            int
+	ApplySpellIds      []int32 // The spells with an enchant item effect (53) that put it on an item.
 	ItemId             int
 	ProfessionId       int
 	Effects            []int
@@ -168,6 +169,7 @@ func (enchant *Enchant) ToProtoWithSlots() (*proto.UIEnchant, []EnchantProcSlot)
 		Name:               enchant.Name,
 		ItemId:             int32(enchant.ItemId),
 		SpellId:            int32(enchant.SpellId),
+		ApplySpellIds:      enchant.ApplySpellIds,
 		EffectId:           int32(enchant.EffectId),
 		ClassAllowlist:     GetClassesFromClassMask(enchant.ClassMask),
 		ExtraTypes:         []proto.ItemType{},

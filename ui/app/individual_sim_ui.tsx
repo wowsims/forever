@@ -19,7 +19,7 @@ import { type ErrorOutcome, ErrorOutcomeType } from '@generated/proto/api';
 import { Spec } from '@generated/proto/common';
 import { IndividualSimSettings } from '@generated/proto/ui';
 import i18n from '@i18n/config';
-import { LaunchStatus } from '@sim/constants/other';
+import { ARMORY_API_URL, LaunchStatus } from '@sim/constants/other';
 import { SimSettingCategories } from '@sim/constants/sim_settings';
 import { Player } from '@sim/player/player';
 import { Gear } from '@sim/proto/gear';
@@ -136,6 +136,9 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 			registerSetBonusNotices(this.sim.db);
 			registerAreaStatsNotices(this.sim.db);
 			this.loadSettings();
+			if (ARMORY_API_URL) {
+				import('@features/import-export/importers/armory').then(({ importArmoryFromLink }) => importArmoryFromLink(this));
+			}
 
 			// Gear planners never simulate, so the healing-sim disclaimer does not apply to them.
 			if (this.player.getPlayerSpec().isHealingSpec && !isDevMode() && !this.simDisabled) {
