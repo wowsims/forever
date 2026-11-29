@@ -1006,7 +1006,7 @@ zyF7WfbwGVCg68cH
   once where both hold a wearer, and a wearer's run that two reports log is read once.
 - Game build: 1.60.1.71037 on EU realms and 1.60.1.71091 on US realms. The hotfix each player ran is not recorded.
 - Date: 2026-11-24 21:00 UTC to 2026-11-29 08:00 UTC
-- Pull request: #PR
+- Pull request: #1304
 
 76 wearers and 1,330 procs. A group is a spell's landings within 20 ms of the first, and a proc is credited to the
 wearer's latest group 0 to 70 ms before it. A roll is a group whose first result does not crit; counted apart is as in
