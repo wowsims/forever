@@ -46,7 +46,7 @@ export const SimImportExport = () => {
 						{!!ARMORY_API_URL && (
 							<ImportExportItem label={i18n.t('import.menu.armory')} icon={IMPORT_EXPORT_ICONS.armory} dialog={ArmoryImporterDialog} />
 						)}
-						<ImportExportItem label="60 Upgrades" icon={IMPORT_EXPORT_ICONS.sixtyUpgrades} dialog={SixtyUpgradesImporterDialog} />
+						<ImportExportItem label="Sixty Upgrades" icon={IMPORT_EXPORT_ICONS.sixtyUpgrades} dialog={SixtyUpgradesImporterDialog} />
 						<ImportExportItem label="Wowhead" icon={IMPORT_EXPORT_ICONS.wowhead} dialog={WowheadImporterDialog} />
 						<ImportExportItem label="SIML" icon={IMPORT_EXPORT_ICONS.siml} dialog={SimlImporterDialog} />
 						<ImportExportItem label="JSON" icon={IMPORT_EXPORT_ICONS.json} dialog={JsonImporterDialog} />
