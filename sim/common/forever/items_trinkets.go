@@ -88,8 +88,7 @@ func init() {
 			Duration: time.Second * 20,
 			OnGain: func(aura *core.Aura, sim *core.Simulation) {
 				bonusHealth = character.MaxHealth() * 0.15
-				character.AddStatsDynamic(sim, stats.Stats{stats.Health: bonusHealth})
-				character.GainHealth(sim, bonusHealth, healthMetrics)
+				character.UpdateMaxHealth(sim, bonusHealth, healthMetrics)
 			},
 			OnExpire: func(aura *core.Aura, sim *core.Simulation) {
 				character.AddStatsDynamic(sim, stats.Stats{stats.Health: -bonusHealth})
