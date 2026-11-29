@@ -73,3 +73,27 @@ func TestOnlyADamagingExplosiveIsTypedAnExplosive(t *testing.T) {
 		}
 	}
 }
+
+// A stun-immune target takes none of a stun explosive's damage (EV-0088), which the settings mark.
+func TestAnExplosiveWhoseOnUseStunsShipsMarked(t *testing.T) {
+	withDBCInputs(t)
+	instance := dbc.GetDBC()
+
+	for _, tc := range []struct {
+		name string
+		id   int
+		stun bool
+	}{
+		{"Crystal Charge, a charge that stuns", 11566, true},
+		{"Iron Grenade, a grenade that stuns", 4390, true},
+		{"Goblin Sapper Charge, which stuns nothing", 10646, false},
+	} {
+		catalogued, ok := instance.Consumables[tc.id]
+		if !ok {
+			t.Fatalf("%s: %d is not in the catalogue", tc.name, tc.id)
+		}
+		if got := ShippedConsumable(&catalogued, RouteConsumable(&catalogued, instance), instance).Stun; got != tc.stun {
+			t.Errorf("%s: stun %v, want %v", tc.name, got, tc.stun)
+		}
+	}
+}

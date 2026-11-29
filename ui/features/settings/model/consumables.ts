@@ -6,6 +6,7 @@ import { Class, ConsumableType, ConsumesSpec, PseudoStat, Stat } from '@generate
 import { Consumable } from '@generated/proto/db';
 import i18n from '@i18n/config';
 import { translatePseudoStat, translateStat } from '@i18n/localization';
+import { BOSS_LEVEL } from '@sim/constants/mechanics';
 import type { StoreField } from '@sim/hooks/useStoreField';
 import { Player } from '@sim/player/player';
 import { ActionId } from '@sim/proto/action_id';
@@ -115,6 +116,9 @@ export const CONSUMABLE_PICKER_FIELDS: ReadonlyArray<StoreField> = [...STORE_FIE
 // The fields the inputs with an overwritten badge read. The badges follow the raid buffs' inputs, since a raid buff
 // turned on overwrites the scrolls and elixirs of its stat.
 export const OVERWRITTEN_PICKER_FIELDS: ReadonlyArray<StoreField> = [...CONSUMABLE_PICKER_FIELDS, 'raid:buffs'];
+
+// The fields the explosive inputs read. A stun explosive's badge follows the encounter's targets.
+export const EXPLOSIVE_PICKER_FIELDS: ReadonlyArray<StoreField> = [...CONSUMABLE_PICKER_FIELDS, 'encounter:targets'];
 
 // The columns a consumable menu lays its offers out in, by how many there are.
 export const consumableColumns = (offered: number): number => (offered > 10 ? 3 : offered > 5 ? 2 : 1);
@@ -414,3 +418,19 @@ export function overwrittenTooltips(counted: ReadonlyArray<Consumable>) {
 		toggle: (consumable: Consumable) => ({ overwritten: (player: Player<any>) => pick(player, consumable.id) }),
 	};
 }
+
+// The badge of a stun explosive, with one line per stun-immune target, which takes none of its damage. A target is
+// immune at the boss level or above, a level of 0 counting as the boss level, as the sim sets `StunImmune`
+// (sim/core/target.go, EV-0088). The swatch dims while every target is immune.
+export const stunImmuneOf = (consumable: Consumable | undefined, player: Player<any>): Overwritten | undefined => {
+	if (!consumable?.stun) return undefined;
+	const targets = player.sim.encounter.getTargets();
+	const lines = targets.flatMap((target, index) => {
+		const level = target.level || BOSS_LEVEL;
+		if (level < BOSS_LEVEL) return [];
+		const name = target.name || `${i18n.t('settings_tab.encounter.target')} ${index + 1}`;
+		return [i18n.t('settings_tab.consumables.stun_immune_tooltip', { name, level })];
+	});
+	if (!lines.length) return undefined;
+	return { tooltip: [...new Set(lines)].join('\n'), partly: lines.length < targets.length };
+};

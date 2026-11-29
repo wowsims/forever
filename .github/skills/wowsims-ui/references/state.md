@@ -165,7 +165,7 @@ inside a `useStoreSubscribe` read: the stat filter hands in a new config when it
 the snapshot would answer from the old config.
 
 **Overwritten selections.** The icon and icon-enum configs may implement `OverwrittenInput.overwritten(obj, value)`
-(`ui/features/inputs/input.ts`), which returns `{ tooltip, partly }` while another selection overwrites this one,
+(`ui/features/inputs/input.ts`), which returns `{ tooltip, partly }` while another selection overwrites this one or the encounter takes none of it,
 `partly` true while the selection still adds something, and undefined otherwise. The adapters spread `overwrittenOf`
 into the kit's `overwrittenTooltip` and `overwrittenPartly` props: the icon-enum adapter for the value it
 shows and, once its menu has opened, for each option on `IconEnumOption`, as if that option were selected, and the
@@ -173,7 +173,8 @@ multi-icon adapter for the input its trigger shows. `IconSwatch` shows a corner 
 and unless the selection is overwritten only partly it dims the swatch the way it dims a kept one, with a
 `data-overwritten` attribute on the swatch box. The selection stays a pick the player can clear. The consumables
 picker sets it on the elixir and scroll picks and on the miscellaneous toggles that count with the elixirs
-(`overwrittenTooltips` in `ui/features/settings/model/consumables.ts`). The adapters read it in the render body,
+(`overwrittenTooltips` in `ui/features/settings/model/consumables.ts`), and on the explosive inputs for a stun
+explosive against a stun-immune target (`stunImmuneOf`, which reads the encounter's targets). The adapters read it in the render body,
 like the kept tooltip, so they follow every notification of the fields the input subscribes to.
 
 **Text fields.** `TextField` (`ui/ui-kit/TextField/TextField.tsx`) and its presets hold an uncommitted edit in

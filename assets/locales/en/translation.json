@@ -1073,7 +1073,8 @@
 				"offensive": "Offensive",
 				"defensive": "Defensive"
 			},
-			"overwritten_tooltip": "{{stats}} overwritten by {{name}}"
+			"overwritten_tooltip": "{{stats}} overwritten by {{name}}",
+			"stun_immune_tooltip": "Stun: {{name}} (level {{level}}) is stun-immune and takes none of its damage"
 		},
 		"encounter": {
 			"title": "Encounter",

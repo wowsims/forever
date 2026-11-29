@@ -4,12 +4,14 @@ import {
 	type ConsumableRelevance,
 	type ConsumeToggle,
 	countsWithTheElixirs,
+	EXPLOSIVE_PICKER_FIELDS,
 	inDisplayOrder,
 	makeConsumableGroupInput,
 	makeConsumableInput,
 	makeIdListInput,
 	OVERWRITTEN_PICKER_FIELDS,
 	overwrittenTooltips,
+	stunImmuneOf,
 } from '@features/settings/model/consumables';
 import { DragonbreathChili } from '@features/settings/model/consumables_auto_gen';
 import { shownStatsReader, type StatFilterScope } from '@features/stat-filters/model/stat_filters';
@@ -141,6 +143,7 @@ const buildConsumeConfigs = (player: Player<any>, db: Database): ConsumeConfigs 
 		return countsWithTheElixirs(consumable) ? { ...toggle, storeField: OVERWRITTEN_PICKER_FIELDS, ...overwritten.toggle(consumable) } : toggle;
 	};
 	const explosives = inSlot(ConsumableSlot.Explosive);
+	const explosiveById = new Map(explosives.map(consumable => [consumable.id, consumable]));
 	const fitsHandOf = (itemIn: (p: Player<any>, slot: ItemSlot) => EquippedItem | null) => (slot: ItemSlot) => (consumable: Consumable, p: Player<any>) =>
 		handTakesImbue(consumable, itemIn(p, slot)?.item);
 	const fitsWeaponIn = fitsHandOf((p, slot) => p.getEquippedItem(slot));
@@ -184,12 +187,20 @@ const buildConsumeConfigs = (player: Player<any>, db: Database): ConsumeConfigs 
 		dragonbreathChili: chili && makeIdListInput(chili, { relevant: () => true }, hitsInMelee),
 		holidayGroups: groupInputs('holiday'),
 		holiday: holiday.map(consumable => makeIdListInput(consumable, relevance)),
-		explosive: input(
-			ConsumableSlot.Explosive,
-			{ consumesFieldName: 'explosiveId', tooltip: i18n.t('settings_tab.consumables.engineering.explosives') },
-			explosives.filter(consumable => !explosiveUsedBeside(consumable)),
-		),
-		explosiveExtras: explosives.filter(explosiveUsedBeside).map(consumable => makeIdListInput(consumable, relevance)),
+		explosive: {
+			...input(
+				ConsumableSlot.Explosive,
+				{ consumesFieldName: 'explosiveId', tooltip: i18n.t('settings_tab.consumables.engineering.explosives') },
+				explosives.filter(consumable => !explosiveUsedBeside(consumable)),
+			),
+			storeField: EXPLOSIVE_PICKER_FIELDS,
+			overwritten: (p, id) => stunImmuneOf(explosiveById.get(id), p),
+		},
+		explosiveExtras: explosives.filter(explosiveUsedBeside).map(consumable => ({
+			...makeIdListInput(consumable, relevance),
+			storeField: EXPLOSIVE_PICKER_FIELDS,
+			overwritten: (p: Player<any>) => stunImmuneOf(consumable, p),
+		})),
 		mhImbue: input(ConsumableSlot.Imbue, {
 			consumesFieldName: 'mhImbueId',
 			tooltip: i18n.t('settings_tab.consumables.imbue.mhImbue'),

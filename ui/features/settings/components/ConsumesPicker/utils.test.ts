@@ -15,6 +15,7 @@ import {
 	Race,
 	Spec,
 	Stat,
+	Target,
 	WeaponType,
 	ZoneStats,
 } from '@generated/proto/common';
@@ -135,6 +136,7 @@ interface PlayerState {
 	meleeDps: boolean;
 	tank: boolean;
 	raidBuffs: RaidBuffs;
+	targets: Array<Target>;
 }
 
 const playerOf = (state: Partial<PlayerState> = {}) => {
@@ -153,6 +155,7 @@ const playerOf = (state: Partial<PlayerState> = {}) => {
 		meleeDps: true,
 		tank: false,
 		raidBuffs: RaidBuffs.create(),
+		targets: [],
 		...state,
 	};
 	const inHand = (slot: ItemSlot, mainHand?: UIItem, offHand?: UIItem) => {
@@ -165,6 +168,7 @@ const playerOf = (state: Partial<PlayerState> = {}) => {
 			store: { getState: () => ({ sim: { filters: full.filters } }) },
 			encounter: {
 				getTarget: (index: number) => (index === 0 ? { mobType: full.mobType } : undefined),
+				getTargets: () => full.targets,
 			},
 		},
 		getClass: () => full.cls,
@@ -1041,5 +1045,51 @@ describe('consumeConfigs on picks that add nothing', () => {
 			'Strength overwritten by Elixir of the Grizzly\nStamina overwritten by Power Word: Fortitude',
 		);
 		expect(picking([13453, 250351]).overwrittenBy(13453)).toBe('Strength overwritten by Elixir of the Grizzly');
+	});
+});
+
+describe('consumeConfigs on stun explosives', () => {
+	const explosive = (id: number, name: string, stun: boolean) =>
+		Consumable.create({ id, name, type: ConsumableType.ConsumableTypeExplosive, categoryId: 24, itemEffects: [onUse(24)], stun });
+	const explosivesDb = dbOf([explosive(11566, 'Crystal Charge', true), explosive(18588, 'Ez-Thro Dynamite II', false)]);
+	const target = (name: string, level: number) => Target.create({ name, level });
+	// The badge of the explosive picked against the targets.
+	const badgeOf = (explosiveId: number, targets: Array<Target>) => {
+		const { player } = playerOf({ consumes: ConsumesSpec.create({ explosiveId }), targets });
+		const config = consumeConfigs(player, explosivesDb).explosive;
+		return config.overwritten!(player, config.getValue(player));
+	};
+
+	// The test setup loads no locale, so the tooltip would read as its key without the names.
+	beforeAll(() => {
+		i18n.addResourceBundle('en', 'translation', english, true, true);
+	});
+	afterAll(() => {
+		i18n.removeResourceBundle('en', 'translation');
+	});
+
+	it('dims Crystal Charge against a level 63 target, which is stun-immune', () => {
+		expect(badgeOf(11566, [target('Raid Target', 63)])).toEqual({
+			tooltip: 'Stun: Raid Target (level 63) is stun-immune and takes none of its damage',
+			partly: false,
+		});
+	});
+
+	it('counts a target of level 0 as level 63, and names a target with no name by its number', () => {
+		expect(badgeOf(11566, [target('', 0)])?.tooltip).toBe('Stun: Target 1 (level 63) is stun-immune and takes none of its damage');
+	});
+
+	it('badges Crystal Charge on a lit swatch when only some targets are stun-immune, naming each once', () => {
+		expect(badgeOf(11566, [target('Raid Target', 63), target('Son of Flame', 60), target('Raid Target', 63), target('Ragnaros', 63)])).toEqual({
+			tooltip:
+				'Stun: Raid Target (level 63) is stun-immune and takes none of its damage\nStun: Ragnaros (level 63) is stun-immune and takes none of its damage',
+			partly: true,
+		});
+	});
+
+	it('leaves Crystal Charge unbadged against level 60 targets, and an explosive that stuns nothing against any', () => {
+		expect(badgeOf(11566, [target('Son of Flame', 60), target('Lava Spawn', 62)])).toBeUndefined();
+		expect(badgeOf(18588, [target('Raid Target', 63)])).toBeUndefined();
+		expect(badgeOf(0, [target('Raid Target', 63)])).toBeUndefined();
 	});
 });

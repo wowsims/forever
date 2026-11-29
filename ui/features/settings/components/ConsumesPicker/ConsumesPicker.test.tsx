@@ -1,6 +1,6 @@
 import { APLRotation } from '@generated/proto/apl';
 import { RaidBuffs } from '@generated/proto/buffs';
-import { ConsumesSpec, Stat } from '@generated/proto/common';
+import { ConsumesSpec, Stat, Target } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { ActionId } from '@sim/proto/action_id';
 import { UnitStat } from '@sim/proto/stats';
@@ -23,6 +23,7 @@ const BOGLING_ROOT = 5206;
 const ELIXIR_OF_MINOR_FORCE = 247755;
 const SCROLL_OF_STRENGTH_IV = 10310;
 const SCROLL_OF_INTELLECT_IV = 10308;
+const CRYSTAL_CHARGE = 11566;
 const STRENGTH_AND_AGILITY = {
 	autoRotation: () => APLRotation.create(),
 	epStats: [Stat.StatStrength, Stat.StatAgility],
@@ -48,6 +49,7 @@ const renderPicker = async (consumes: ConsumesSpec) => {
 	const { container } = renderWithHost(<ConsumesPicker />, host as unknown as Record<string, unknown>);
 	const elixirs = () => screen.getByRole('group', { name: 'Flask & Elixirs' });
 	const scrolls = () => container.querySelector('[data-testid="consumes-scrolls"]')!;
+	const engineering = () => container.querySelector('[data-testid="consumes-engi"]')!;
 	const swatch = (scope: () => ParentNode, itemId: number) =>
 		waitFor(() => {
 			const anchor = scope().querySelector(`a[href="${ActionId.makeItemUrl(itemId)}"]`);
@@ -72,7 +74,7 @@ const renderPicker = async (consumes: ConsumesSpec) => {
 		});
 		return trigger;
 	};
-	return { player, elixirs, scrolls, swatch, badge, offensiveBadge, openFood };
+	return { player, elixirs, scrolls, engineering, swatch, badge, offensiveBadge, openFood };
 };
 
 describe('ConsumesPicker', () => {
@@ -118,6 +120,19 @@ describe('ConsumesPicker', () => {
 				dimmed: true,
 			}),
 		);
+	});
+
+	it('badges a stun explosive while the encounter holds a stun-immune target, dimmed while every target is', async () => {
+		const { player, badge, engineering } = await renderPicker(ConsumesSpec.create({ explosiveId: CRYSTAL_CHARGE }));
+		const immune = 'Stun: Raid Target (level 63) is stun-immune and takes none of its damage';
+		expect(await badge(engineering, CRYSTAL_CHARGE)).toEqual({ tooltip: immune, dimmed: true });
+
+		const encounter = player.sim.encounter;
+		act(() => encounter.setTargets([encounter.primaryTarget, Target.create({ ...encounter.primaryTarget, name: 'Son of Flame', level: 60 })]));
+		await waitFor(async () => expect(await badge(engineering, CRYSTAL_CHARGE)).toEqual({ tooltip: immune, dimmed: false }));
+
+		act(() => encounter.setTargets([Target.create({ name: 'Son of Flame', level: 60 })]));
+		await waitFor(async () => expect(await badge(engineering, CRYSTAL_CHARGE)).toBeUndefined());
 	});
 
 	it('offers the outclassed foods from the toggle at the foot of the food menu, which keeps the menu open and saves to the filters', async () => {
