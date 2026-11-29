@@ -493,7 +493,7 @@ func TestSpellConfigSuppressProcFlagsFromTheRow(t *testing.T) {
 		{"damage without any of the attributes", 0, 0, []Effect{damage}, false, false, false},
 	} {
 		withRows(t, []Spell{{ID: 1, Name: "Row", School: 16, DefenseType: 2,
-			Attr: [17]uint32{dbcenums.ATTR_INDEX_EX_3: tc.attr3,dbcenums.ATTR_INDEX_EX_4: tc.attr4}, Effects: tc.effects}})
+			Attr: [17]uint32{dbcenums.ATTR_INDEX_EX_3: tc.attr3, dbcenums.ATTR_INDEX_EX_4: tc.attr4}, Effects: tc.effects}})
 		flags := SpellConfig(testUnit(), Find(1)).Flags
 		if got := flags.Matches(core.SpellFlagSuppressWeaponProcs); got != tc.wantWeapon {
 			t.Errorf("a row with %s resolved SpellFlagSuppressWeaponProcs %v, want %v", tc.name, got, tc.wantWeapon)
