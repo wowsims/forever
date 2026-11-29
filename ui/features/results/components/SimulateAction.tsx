@@ -1,6 +1,7 @@
 import type { ProgressMetrics } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import { useSimHost } from '@sim/context/SimHostContext';
+import { useUiStore } from '@sim/hooks/useUiStore';
 import { SimRunKind } from '@sim/state/sim_store';
 import { Button } from '@ui-kit/Button';
 import { ButtonGroup } from '@ui-kit/ButtonGroup';
@@ -19,6 +20,7 @@ export const SimulateAction = () => {
 	const [running, setRunning] = useState(false);
 	const [stopping, setStopping] = useState(false);
 	const sidebarDisabled = useContext(SidebarDisabledContext);
+	const powerTools = useUiStore('showPowerTools');
 	// Not `runs.isAborting`: that tracks the kind's run, which the facade clears as the run settles,
 	// while this tracks whether *this click's* abort is still in flight. Substituting one for the
 	// other leaves the button on Stop after the next run completes.
@@ -40,12 +42,13 @@ export const SimulateAction = () => {
 	};
 
 	const simulate = async () => {
-		const target = host.sim.getPrecisionMode() === 'target';
+		const { precisionMode, targetErrorPct, iterations } = host.sim.getRunPrecision();
+		const target = precisionMode === 'target';
 		trackEvent({
 			action: 'sim',
 			category: 'simulate',
 			label: target ? 'simulate_target' : 'simulate',
-			value: target ? host.sim.getTargetErrorPct() : host.sim.getIterations(),
+			value: target ? targetErrorPct : iterations,
 		});
 		if (runs.isRunning(SimRunKind.IndividualSim)) return;
 		setRunning(true);
@@ -84,16 +87,19 @@ export const SimulateAction = () => {
 					{i18n.t('sidebar.buttons.simulate')}
 				</SidebarActionButton>
 			)}
-			<Popover
-				side="right"
-				align="start"
-				backdrop
-				triggerRender={<Button variant="primary" className="shrink-0" />}
-				triggerTestId="sim-precision-settings"
-				triggerProps={{ 'aria-label': i18n.t('sidebar.precision.settings'), disabled: running || sidebarDisabled }}
-				trigger={<Icon name="gear" />}>
-				<SimPrecisionPopover sim={host.sim} />
-			</Popover>
+			{/* A power tool; without it a run takes the defaults (`Sim.getRunPrecision`). */}
+			{powerTools && (
+				<Popover
+					side="right"
+					align="start"
+					backdrop
+					triggerRender={<Button variant="primary" className="shrink-0" />}
+					triggerTestId="sim-precision-settings"
+					triggerProps={{ 'aria-label': i18n.t('sidebar.precision.settings'), disabled: running || sidebarDisabled }}
+					trigger={<Icon name="gear" />}>
+					<SimPrecisionPopover sim={host.sim} />
+				</Popover>
+			)}
 		</ButtonGroup>
 	);
 };

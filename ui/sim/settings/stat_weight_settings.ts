@@ -10,13 +10,13 @@ import { subscribeStatWeightsChange } from '../state/subscriptions';
 import { isUnchangedPatch } from '../utils/collections';
 import { precisionModeFromProto, precisionModeToProto, type PrecisionSettings } from './precision';
 
-const PRECISION_DEFAULTS: PrecisionSettings = { precisionMode: 'target', iterations: 0, targetCi: 0.05, maxIterationMultiplier: 0 };
+export const STAT_WEIGHTS_PRECISION_DEFAULTS: PrecisionSettings = { precisionMode: 'target', iterations: 0, targetCi: 0.05, maxIterationMultiplier: 0 };
 
 // Proto3 cannot tell an unset field from 0, so a zero target reads as the default.
 const precisionFromProto = (saved: SavedStatWeightSettings): PrecisionSettings => ({
-	precisionMode: precisionModeFromProto(saved.precisionMode, PRECISION_DEFAULTS.precisionMode),
+	precisionMode: precisionModeFromProto(saved.precisionMode, STAT_WEIGHTS_PRECISION_DEFAULTS.precisionMode),
 	iterations: saved.iterations,
-	targetCi: saved.targetCi || PRECISION_DEFAULTS.targetCi,
+	targetCi: saved.targetCi || STAT_WEIGHTS_PRECISION_DEFAULTS.targetCi,
 	maxIterationMultiplier: saved.maxIterationMultiplier,
 });
 
@@ -38,7 +38,7 @@ export class StatWeightActionSettings {
 		seedKeyed(this.store, 'statWeights', this.storeKey, {
 			excludedStats: [],
 			excludedPseudoStats: [],
-			...PRECISION_DEFAULTS,
+			...STAT_WEIGHTS_PRECISION_DEFAULTS,
 			v: { settings: 0 },
 		});
 		subscribeStatWeightsChange(this)(() => {
@@ -73,7 +73,7 @@ export class StatWeightActionSettings {
 	}
 
 	applyDefaults() {
-		this.write({ excludedStats: [], excludedPseudoStats: [], ...PRECISION_DEFAULTS });
+		this.write({ excludedStats: [], excludedPseudoStats: [], ...STAT_WEIGHTS_PRECISION_DEFAULTS });
 	}
 
 	load() {

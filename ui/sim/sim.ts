@@ -311,9 +311,10 @@ export class Sim {
 		const raid = this.getModifiedRaidProto();
 		const encounter = this.encounter.toProto();
 
-		const precise = options.precision && this.getPrecisionMode() === 'target';
-		const precisionCap = iterationCap(this.getMaxIterationMultiplier(), 1000); // The Max field counts thousands.
-		const fixedIterations = options.singleIteration ? 1 : (options.iterations ?? this.getIterations());
+		const runPrecision = this.getRunPrecision();
+		const precise = options.precision && runPrecision.precisionMode === 'target';
+		const precisionCap = iterationCap(runPrecision.maxIterationMultiplier, 1000); // The Max field counts thousands.
+		const fixedIterations = options.singleIteration ? 1 : (options.iterations ?? runPrecision.iterations);
 
 		// TODO: remove any replenishment from sim request here? probably makes more sense to do it inside the sim to protect against accidents
 		return RaidSimRequest.create({
@@ -326,7 +327,7 @@ export class Sim {
 				randomSeed: BigInt(this.nextRngSeed()),
 				debugFirstIteration: true,
 				debug: options.debug ?? false,
-				precision: precise ? { targetErrorPct: this.getTargetErrorPct(), metric: this.precisionMetric() } : undefined,
+				precision: precise ? { targetErrorPct: runPrecision.targetErrorPct, metric: this.precisionMetric() } : undefined,
 			}),
 		});
 	}
@@ -787,7 +788,7 @@ export class Sim {
 				debuffs: this.raid.getDebuffs(),
 				encounter: this.encounter.toProto(),
 				simOptions: SimOptions.create({
-					iterations: options.iterations ?? this.getIterations(),
+					iterations: options.iterations ?? this.getRunPrecision().iterations,
 					randomSeed: BigInt(this.nextRngSeed()),
 					debug: false,
 				}),
@@ -1040,6 +1041,24 @@ export class Sim {
 		if (newMaxIterationMultiplier != this.getMaxIterationMultiplier()) this.set({ maxIterationMultiplier: newMaxIterationMultiplier });
 	}
 
+	/**
+	 * The precision a run takes. Its controls show only with power tools on; without them a run takes the defaults, and
+	 * the saved precision waits for power tools to come back. Those defaults hold a Max: a metric that is mostly 0 never
+	 * reaches its target, and with no control in sight only Stop would end the run.
+	 */
+	getRunPrecision(): Pick<SimSettingsSlice, 'precisionMode' | 'iterations' | 'targetErrorPct' | 'maxIterationMultiplier'> {
+		if (!this.getShowPowerTools()) {
+			return {
+				precisionMode: 'target',
+				iterations: Sim.DEFAULT_ITERATIONS,
+				targetErrorPct: DEFAULT_TARGET_ERROR_PCT,
+				maxIterationMultiplier: Sim.DEFAULT_MAX_WITHOUT_POWER_TOOLS,
+			};
+		}
+		const { precisionMode, iterations, targetErrorPct, maxIterationMultiplier } = this.store.getState().sim;
+		return { precisionMode, iterations, targetErrorPct, maxIterationMultiplier };
+	}
+
 	static readonly ALL_ARMOR_TYPES = (getEnumValues(ArmorType) as Array<ArmorType>).filter(v => v != 0);
 	static readonly ALL_WEAPON_TYPES = (getEnumValues(WeaponType) as Array<WeaponType>).filter(v => v != 0);
 	static readonly ALL_RANGED_WEAPON_TYPES = (getEnumValues(RangedWeaponType) as Array<RangedWeaponType>).filter(v => v != 0);
@@ -1048,6 +1067,8 @@ export class Sim {
 	static readonly DEFAULT_ITERATIONS = 12500;
 	// The fixed counts the Simulate cog offers as presets.
 	static readonly ITERATION_PRESETS = [Sim.DEFAULT_ITERATIONS, 2 * Sim.DEFAULT_ITERATIONS];
+	// In thousand iterations, as the Max field counts.
+	static readonly DEFAULT_MAX_WITHOUT_POWER_TOOLS = 100;
 
 	toProto(): SimSettingsProto {
 		const filters = this.getFilters();

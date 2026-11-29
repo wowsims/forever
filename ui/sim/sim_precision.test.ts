@@ -61,9 +61,15 @@ describe('Sim precision settings', () => {
 	});
 });
 
+const simWithPowerTools = async (spec?: Spec) => {
+	const { sim } = await makeIndividualSim({ spec });
+	sim.setShowPowerTools(true);
+	return sim;
+};
+
 describe('Sim.makeRaidSimRequest precision', () => {
 	it('sends no precision unless asked, even in Target ± mode', async () => {
-		const { sim } = await makeIndividualSim();
+		const sim = await simWithPowerTools();
 		sim.setPrecisionMode('target');
 
 		const { simOptions } = sim.makeRaidSimRequest();
@@ -73,7 +79,7 @@ describe('Sim.makeRaidSimRequest precision', () => {
 	});
 
 	it('runs Target ± up to the largest count with no Max, and up to Max thousand with one', async () => {
-		const { sim } = await makeIndividualSim();
+		const sim = await simWithPowerTools();
 		sim.setPrecisionMode('target');
 		sim.setTargetErrorPct(0.3);
 
@@ -87,7 +93,7 @@ describe('Sim.makeRaidSimRequest precision', () => {
 	});
 
 	it('holds a Max past the largest count at the largest count', async () => {
-		const { sim } = await makeIndividualSim();
+		const sim = await simWithPowerTools();
 		sim.setMaxIterationMultiplier(5_000_000);
 
 		const request = sim.makeRaidSimRequest({ precision: true });
@@ -98,7 +104,7 @@ describe('Sim.makeRaidSimRequest precision', () => {
 
 	it('targets TPS for a tank spec and HPS for a healing spec', async () => {
 		const metricOf = async (spec: Spec) => {
-			const { sim } = await makeIndividualSim({ spec });
+			const sim = await simWithPowerTools(spec);
 			sim.setPrecisionMode('target');
 			return sim.makeRaidSimRequest({ precision: true }).simOptions!.precision!.metric;
 		};
@@ -108,12 +114,31 @@ describe('Sim.makeRaidSimRequest precision', () => {
 	});
 
 	it('keeps a fixed count in Iterations mode', async () => {
-		const { sim } = await makeIndividualSim();
+		const sim = await simWithPowerTools();
 		sim.setPrecisionMode('iterations');
 		sim.setIterations(3000);
 
 		const { precision, iterations } = sim.makeRaidSimRequest({ precision: true }).simOptions!;
 
 		expect([precision, iterations]).toEqual([undefined, 3000]);
+	});
+
+	it('takes the defaults without power tools, up to 100,000 iterations, whatever is saved, and the saved precision again with them', async () => {
+		const sim = await simWithPowerTools();
+		sim.setPrecisionMode('iterations');
+		sim.setIterations(3000);
+		sim.setTargetErrorPct(0.05);
+		sim.setMaxIterationMultiplier(5);
+		const sent = () => {
+			const { precision, iterations } = sim.makeRaidSimRequest({ precision: true }).simOptions!;
+			return [precision?.targetErrorPct, iterations, sim.makeRaidSimRequest().simOptions!.iterations];
+		};
+
+		sim.setShowPowerTools(false);
+		expect(sent()).toEqual([0.2, 100_000, Sim.DEFAULT_ITERATIONS]);
+		expect([sim.getPrecisionMode(), sim.getIterations(), sim.getTargetErrorPct(), sim.getMaxIterationMultiplier()]).toEqual(['iterations', 3000, 0.05, 5]);
+
+		sim.setShowPowerTools(true);
+		expect(sent()).toEqual([undefined, 3000, 3000]);
 	});
 });

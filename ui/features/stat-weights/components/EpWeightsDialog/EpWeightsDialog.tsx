@@ -9,9 +9,10 @@ import { usePlayerStore } from '@sim/hooks/usePlayerStore';
 import { useSimStore } from '@sim/hooks/useSimStore';
 import { useStatWeights } from '@sim/hooks/useStatWeights';
 import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
+import { useUiStore } from '@sim/hooks/useUiStore';
 import { Stats } from '@sim/proto/stats';
 import { precisionRunnable } from '@sim/settings/precision';
-import type { StatWeightActionSettings } from '@sim/settings/stat_weight_settings';
+import { STAT_WEIGHTS_PRECISION_DEFAULTS, type StatWeightActionSettings } from '@sim/settings/stat_weight_settings';
 import { subscribeAll, subscribePlayerField, subscribeStatWeightsChange } from '@sim/state/subscriptions';
 import { timeRemainingAtRate } from '@sim/utils/math';
 import { Button } from '@ui-kit/Button';
@@ -125,7 +126,10 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 	const hpsReferenceStat = refStats.heal ?? epReferenceStat;
 	const epRatios = useStoreSubscribe(subscribePlayerField(player, 'epRatios'), () => player.getEpRatios());
 	const epWeights = usePlayerStore('epWeights');
-	const precision = useStoreSubscribe(subscribeStatWeightsChange(settings), () => settings.precision);
+	const powerTools = useUiStore('showPowerTools');
+	const savedPrecision = useStoreSubscribe(subscribeStatWeightsChange(settings), () => settings.precision);
+	// The precision block is a power tool; without it a calculation takes the defaults and leaves the saved precision alone.
+	const precision = powerTools ? savedPrecision : STAT_WEIGHTS_PRECISION_DEFAULTS;
 	const defaultIterations = useSimStore('iterations');
 
 	// `calculateEp` writes `epValues` from `weights`, which normalisation leaves alone.
@@ -187,7 +191,7 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 		let result: StatWeightsResult | null = null;
 		let runIterations = 0;
 		try {
-			runIterations = precision.iterations || sim.getIterations();
+			runIterations = precision.iterations || sim.getRunPrecision().iterations;
 			setProgress({ stage: 'running' });
 			result = await startStatWeights({
 				epStats: epStats.filter(stat => !settings.isStatExcludedFromCalc(stat)),
@@ -282,18 +286,20 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 							{!editOnly && (
 								<>
 									<EpReferenceOptions epStats={epStats} epReferenceStat={epReferenceStat} displayMetrics={displayMetrics} />
-									<PrecisionOptions
-										value={precision}
-										onChange={patch => settings.setPrecision(patch)}
-										defaultIterations={defaultIterations}
-										idPrefix="ep-precision"
-										targetLabel={precisionText('target_ci')}
-										targetTooltip={precisionText('target_ci_tooltip')}
-										iterationsTooltip={precisionText('iterations_tooltip')}
-										maxMultiplierTooltip={precisionText('max_multiplier_tooltip')}
-										maxDecimalDigits={4}
-										disabled={isRunning}
-									/>
+									{powerTools && (
+										<PrecisionOptions
+											value={precision}
+											onChange={patch => settings.setPrecision(patch)}
+											defaultIterations={defaultIterations}
+											idPrefix="ep-precision"
+											targetLabel={precisionText('target_ci')}
+											targetTooltip={precisionText('target_ci_tooltip')}
+											iterationsTooltip={precisionText('iterations_tooltip')}
+											maxMultiplierTooltip={precisionText('max_multiplier_tooltip')}
+											maxDecimalDigits={4}
+											disabled={isRunning}
+										/>
+									)}
 								</>
 							)}
 						</div>

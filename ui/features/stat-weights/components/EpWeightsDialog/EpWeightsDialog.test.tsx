@@ -227,6 +227,7 @@ const setup = () => {
 	source.listeners.clear();
 	toasts.length = 0;
 	const store = createSimStore();
+	patchSlice(store, 'ui', { showPowerTools: true });
 	player = new FakePlayer(store);
 	settings = new FakeSettings();
 	abortType = vi.fn().mockResolvedValue(undefined);
@@ -244,7 +245,7 @@ const setup = () => {
 			// `useDisplayMetrics` reads all three through one subscription; only threat varies here.
 			getShowDamageMetrics: () => true,
 			getShowHealingMetrics: () => true,
-			getIterations: () => 1000,
+			getRunPrecision: () => ({ iterations: 1000 }),
 			getFilters: () => DatabaseFilters.clone(store.getState().sim.filters),
 			setFilters: (filters: DatabaseFilters) => patchSlice(store, 'sim', { filters: DatabaseFilters.clone(filters) }),
 			store,
@@ -834,6 +835,22 @@ describe('EpWeightsDialog', () => {
 				},
 			);
 			expect(player.computeStatWeights.mock.calls[0][4]).not.toHaveProperty('iterations');
+		});
+
+		it('hides the precision block without power tools and runs to the default target, whatever is saved', async () => {
+			player.computeStatWeights.mockResolvedValue(weightsResult([[STRENGTH, 2]]));
+			patchSlice(host.sim.store, 'ui', { showPowerTools: false });
+			settings.precision = { precisionMode: 'iterations', iterations: 4000, targetCi: 0.02, maxIterationMultiplier: 4 };
+			renderDialog();
+
+			expect(popup().querySelector('#ep-precision-iterations, #ep-precision-target')).toBeNull();
+			await act(async () => {
+				fireEvent.click(calculate());
+			});
+
+			expect(player.computeStatWeights.mock.calls[0][4]).toMatchObject({ targetEpCi: 0.05, maxIterationMultiplier: 0 });
+			expect(player.computeStatWeights.mock.calls[0][4]).not.toHaveProperty('iterations');
+			expect(settings.precision.iterations).toBe(4000);
 		});
 
 		it('disables Calculate in Target ± mode while the target is empty, and enables it in iterations mode', () => {

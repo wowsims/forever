@@ -1,3 +1,4 @@
+import { patchSlice } from '@sim/state/sim_store';
 import { renderWithHost } from '@testing/react';
 import { makePrecisionSim } from '@testing/sim/precision_sim';
 import { act, fireEvent } from '@testing-library/react';
@@ -9,16 +10,18 @@ import { SimulateAction } from './SimulateAction';
 const tracked = vi.hoisted(() => vi.fn());
 vi.mock('../../../tracking/utils', () => ({ trackEvent: tracked }));
 
-const setup = ({ sidebarDisabled = false } = {}) => {
+const setup = ({ sidebarDisabled = false, powerTools = true } = {}) => {
 	let finishRun = () => {};
 	const runIndividualSim = vi.fn(() => new Promise<void>(resolve => (finishRun = resolve)));
 	const abort = vi.fn(async () => {});
+	const sim = makePrecisionSim({ precisionMode: 'target' });
+	patchSlice(sim.store, 'ui', { showPowerTools: powerTools });
 	const view = renderWithHost(
 		<SidebarDisabledContext value={sidebarDisabled}>
 			<SimulateAction />
 		</SidebarDisabledContext>,
 		{
-			sim: Object.assign(makePrecisionSim({ precisionMode: 'target' }), { runs: { isRunning: () => false, abort } }),
+			sim: Object.assign(sim, { runs: { isRunning: () => false, abort } }),
 			resultsViewer: { addAbortButton: () => {}, removeAbortButton: () => {}, setProgress: () => {}, hideAll: () => {} },
 			runIndividualSim,
 		},
@@ -40,6 +43,16 @@ describe('SimulateAction', () => {
 		fireEvent.click(cog(view));
 
 		expect(view.getByLabelText('sidebar.precision.target')).toBeTruthy();
+	});
+
+	it('has no cog without power tools, and still simulates', () => {
+		const { view, runIndividualSim } = setup({ powerTools: false });
+
+		expect(view.queryByRole('button', { name: 'sidebar.precision.settings' })).toBeNull();
+
+		fireEvent.click(view.getByTestId('dps-action'));
+
+		expect(runIndividualSim).toHaveBeenCalledTimes(1);
 	});
 
 	it('turns into Stop while its run is in flight, with the cog off, and back once the run settles', async () => {
