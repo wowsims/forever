@@ -345,7 +345,7 @@ func (sim *Simulation) run() *proto.RaidSimResult {
 			metrics := sim.Raid.GetMetrics()
 			sim.ProgressReport(&proto.ProgressMetrics{TotalIterations: sim.Options.Iterations, CompletedIterations: i, Dps: metrics.Dps.Avg, Hps: metrics.Hps.Avg})
 			if IsRunningInWasm() {
-				time.Sleep(time.Microsecond) // Need to sleep to escape the go scheduler in wasm to give the JS event loop a chance to process requests to the worker.
+				time.Sleep(time.Millisecond) // Go on wasm yields to the JS event loop only when no timer is due, so a sub-millisecond sleep never lets the worker see an abort.
 			} else {
 				runtime.Gosched() // ensure that reporting threads are given time to report, mostly only important in wasm (only 1 thread)
 			}
