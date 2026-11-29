@@ -226,11 +226,12 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
 - **A request with `SimOptions.precision.target_error_pct > 0` runs as 100-iteration chunks.** Chunk `k` uses seed
   `RandomSeed + k·100`, and the chunks are not split across workers.
 - **`precision.Check` (`sim/core/precision`) stops the run once the 95 % ± of the role metric's mean is at most the
-  target percent, or at the cap (`SimOptions.iterations`).** Nothing stops before 1,000 iterations.
+  target percent, or at the cap (`SimOptions.iterations`).** Below the cap, nothing stops before 1,000 iterations.
 - **The stop is a pure function of the in-order prefix of chunks.** A chunk's error counts only once every earlier
   chunk has joined, so the same seed gives the same stop point and result whatever the worker count.
 - **Presims resolve once per run** (`resolvePresims` in `sim/core/presim.go` natively; in the browser
-  `WorkerPool.resolvePresims`, which reaches `ResolvePresimsProto` through the wasm worker), not once per chunk.
+  `WorkerPool.resolvePresims`, which reaches `ResolvePresimsProto` through the wasm worker). A tank whose presim
+  comes to 0 healing per second keeps its config and presims again in every chunk.
 - **The code is `runSimChunked` in `sim/core/sim_chunked.go` natively and `runChunkedSim` in
   `ui/sim/wasm/chunked_sim.ts` in the browser,** which asks the engine through `WorkerPool.precisionCheck`.
 
