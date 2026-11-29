@@ -2,7 +2,7 @@
 
 - Skill: wowsims-core-mechanics
 - Code: `sim/core/unit.go`, `processDynamicBonus`
-- Pull request: pending
+- Pull request: #1301
 - Evidence: not needed: a sim design choice, the player tops up before the pull
 
 Mana and health start each iteration at their maximum. A gain in maximum mana or health before the pull, from a prepull
