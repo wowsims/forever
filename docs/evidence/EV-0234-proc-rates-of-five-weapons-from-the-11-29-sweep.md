@@ -1,0 +1,168 @@
+# EV-0234: Proc rates of five weapons from the 2026-11-29 sweep
+
+- Claim: each weapon below procs at the rate its section gives, priced on the weapon base speed of each hit that rolls
+  it; Ebon Hilt of Marduk's rate is measured, and Blight's, Bludgeon of the Grinning Dog's, Hand of Edward the Odd's and
+  Soul Breaker's observed.
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights each weapon's section lists, from
+  every wearer stream on disk for the five weapons; 58 reports in all for them, of the count's 311
+- Game build: 1.60.1.70888 to 1.60.1.71139 by report date (70938 from 2026-11-13 01:36 UTC, 70959 from 2026-11-17 15:19
+  UTC, 71037 from 2026-11-20 18:23 UTC, 71091 from 2026-11-24 15:21 UTC in the US and 2026-11-25 02:19 UTC in the EU,
+  71139 from 2026-11-25 19:14 UTC in the US and the EU); 217 reports of the count start after hotfix push 114313
+  (2026-11-20 23:47 UTC), 54 of them for these weapons, and 120 after 2026-11-24 01:00 UTC, 40 of them for these
+  weapons. The sim's item database is 1.60.1.71139, push 114448; the hotfix each player ran is not recorded
+- Date: 2026-11-12 to 2026-11-29
+- Pull request: #
+
+## Method
+
+The count is EV-0183 §Method, run again by the automated sweep of 2026-11-29 07:30 over every wearer stream on disk for
+eleven weapons: the five here; Kang the Decapitator, Linken's Sword of Mastery, Pendulum of Doom and Supercharger Battle
+Axe, whose home is EV-0136; Wraith Scythe, whose home is EV-0153; and Sword of Zeal, whose home is EV-0175. Analyzer
+version 19 leaves the side effects of a melee-table strike proc that lands with its hit out of every lone unit, procced
+or not. Two of the eleven procs are such strikes, Bludgeon of the Grinning Dog's Bludgeon (1300209) and Pendulum of
+Doom's Fatal Wound (10373), and the strike chain (EV-0145) gives each one more roll on the main-hand white swing that
+casts it. Paladins count in a rate by EV-0155's and EV-0156's rolls wherever their rate does not read apart from the
+other classes' (owner ruling, 2026-11-23; EV-0184). The sweep's counts leave paladins out and keep their lone white
+swings of one-hand wearers as a check, which each weapon's section gives; a check's "paladins in" read adds the
+paladins' lone units at their rate, on as many rolling hits per lone unit as the other wearers' lone one-hand white
+swings. A druid run that casts a form or a feral ability is left out whole.
+
+Scripts and inputs, in `forever-sweep-auto`: the run `runs/2026-11-29-0730`, whose `results.json` (`analyze.py`
+version 19, cache `cache_v18`) holds each weapon's count. The rate is each result's `all_hits`, matched on item and
+`effect_spell` and rounded to the nearest 0.05 at full precision; the result's `ppm`, a lone-unit rate where one has
+enough procs, sets no rate. A lone-unit rate from fewer than 5 wearers takes a Poisson interval on its procs.
+
+Each section also splits the count at 2026-11-24 01:00 UTC, the 2026-11-23 hotfix ("Fixed an issue where a few spells
+and abilities were causing more weapon procs than intended"), by report start: each side's read is its runs' procs over
+their expected procs at 1 PPM, with an interval of 2,000 bootstrap draws over runs, and a Poisson interval beside it
+under 5 wearers (`ev_sections.py` in the run, with report starts from the report index). On each of the eleven weapons
+the two sides' intervals overlap, so each weapon takes the whole count's rate.
+
+## Rates
+
+Rate is the override row's rate. The one-hand white and specials columns give the read and, in parentheses, the procs.
+
+| Weapon                       |  Item | Rate | Call     | All hits [95%]    |  Procs / hits | Wearers | One-hand white | Specials   |
+| ---------------------------- | ----: | ---: | -------- | ----------------- | ------------: | ------: | -------------- | ---------- |
+| Blight                       |  7959 |  0.9 | observed | 0.91 [0.52, 1.10] |   189 / 3,383 |       5 | 1.01 (59)      | 0.93 (34)  |
+| Bludgeon of the Grinning Dog | 10627 | 2.85 | observed | 2.87 [2.76, 2.96] | 1,514 / 9,315 |       5 | 2.78 (438)     | -          |
+| Ebon Hilt of Marduk          | 14576 | 1.95 | measured | 1.96 [1.84, 2.02] |   804 / 9,105 |       8 | -              | 2.02 (149) |
+| Hand of Edward the Odd       |  2243 | 1.15 | observed | 1.17 [1.02, 1.37] |   123 / 3,930 |      19 | -              | -          |
+| Soul Breaker                 | 13408 | 1.85 | observed | 1.87 [1.66, 2.04] |   380 / 7,617 |       7 | 1.64 (24)      | 1.71 (54)  |
+
+## Blight (item 7959, spell 9796): 0.9, observed
+
+189 procs on 3,383 rolling hits, 5 wearers, 5 runs, in the main hand: all hits 0.91 [0.52, 1.10]. The rate is all hits,
+which the one-hand white rate agrees with. The specials stay under 50 procs. Observed: the interval is wider than 10% of
+the rate. One warrior run reads 0.44 on 701 rolling hits, the other four 0.74 to 1.14. One-hand white: 1.01 [0.65,
+1.28], 59 procs on 947 lone units, 5 wearers. Specials: 0.93 [0.61, 1.24], 34 procs on 592 lone units, 5 wearers.
+Two-roll abilities, priced as one roll: 1.25, 2 procs on 26 lone units (Execute), left out of the rate. The paladin
+check, which sets no rate: lone white swings 0.87 [0.63, 1.13], 44 procs on 821 lone units, 8 wearers, not apart from
+all hits; paladins in at that rate, on as many hits per lone unit as the other wearers', read 0.89, so the rate is 0.9
+either way. Direct: window [-20, 100] ms, median 0 ms, 98th percentile 1 ms, 93 isolated hits; lone units are isolated
+on the hit's own target. Dropping the swapped stretches (12 active minutes, 10% of hits, in 1 run) moved the read from
+0.81 to 0.91. One run logged in two reports counts once. Left out: 5 of 10 runs in Cat or Bear Form. Reports from
+2026-11-19 to 2026-11-28.
+
+Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 0.83 [0.44, 0.99]
+(Poisson [0.69, 0.98]: under 5 wearers), 129 procs, 3 wearers; the reports from then on 1.13 [0.74, 1.14] (Poisson
+[0.87, 1.46]: under 5 wearers), 60 procs, 2 wearers.
+
+| Class   | Wearers | Procs |  Hits |  PPM |
+| ------- | ------: | ----: | ----: | ---: |
+| Warrior |       3 |   172 | 3,074 | 0.91 |
+| Hunter  |       2 |    17 |   309 | 0.89 |
+
+Reports and fights: 8Zp12yQdxz67MaDL 1-3; Dxr3CjhXMgWFmVPA 1-5; bxrzpqBVNQFZwjmT 1-3; hZ8LV7Q1aNBCkw6m 1-5;
+mcNGRaJKdFPDCtvh 1-2.
+
+## Bludgeon of the Grinning Dog (item 10627, spell 1300209): 2.85, observed
+
+1,514 procs on 9,315 rolling hits, 5 wearers, 9 runs, in the main hand: all hits 2.87 [2.76, 2.96]. The rate is all
+hits, which the one-hand white rate agrees with. Observed: every wearer is a shaman. One-hand white: 2.78 [2.52, 3.01],
+438 procs on 2,780 lone units, 5 wearers. Specials: none. No paladin wears it in the count. Direct: window [-12, 100]
+ms, median 0 ms, 98th percentile 1 ms, 366 isolated hits. Left out: 4 of 13 runs in Cat or Bear Form. Reports from
+2026-11-16 to 2026-11-29.
+
+Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 2.82 [2.58, 2.94]
+(Poisson [2.61, 3.05]: under 5 wearers), 650 procs, 3 wearers; the reports from then on 2.90 [2.71, 3.07] (Poisson
+[2.71, 3.10]: under 5 wearers), 864 procs, 2 wearers.
+
+| Class  | Wearers | Procs |  Hits |  PPM |
+| ------ | ------: | ----: | ----: | ---: |
+| Shaman |       5 | 1,514 | 9,315 | 2.87 |
+
+Reports and fights: 1CjmyXK6z4YBhGrb 1-10; CRGvcP3dBmbtkWV2 1-21; G7fZJ8PNbYmKzkB6 1; GpHW3Q8KDxnjwMgF 1-11;
+MDPTNtc39qbgJwxL 1-12, 15; Qyq2NwYhkXgbTJ1B 1; XndKhRQ81aYtBqGW 1-3; amqB4bYJCrdhFkAn 1-15; p4gCL23XyDQJ6nc1 1, 3-14.
+
+## Ebon Hilt of Marduk (item 14576, spell 18656): 1.95, measured
+
+804 procs on 9,105 rolling hits, 8 wearers, 9 runs, in the main hand: all hits 1.96 [1.84, 2.02]. The rate is all hits,
+which the specials rate agrees with. One-hand white: none. Dual-wield white, which sets no rate: 1.98 [1.86, 2.14], 151
+procs on 1,695 lone units, 8 wearers. Specials: 2.02 [1.66, 2.29], 149 procs on 1,641 lone units, 8 wearers. Two-roll
+abilities, priced as one roll: 0.79, 2 procs on 56 lone units (Execute 1 on 44 and Mongoose Bite 1 on 12), left out of
+the rate. No paladin wears it in the count. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 191
+isolated hits; lone units are isolated on the hit's own target. Reports from 2026-11-21 to 2026-11-28.
+
+Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 1.84 [1.48, 1.96]
+(Poisson [1.57, 2.16]: under 5 wearers), 156 procs, 3 wearers; the reports from then on 1.99 [1.90, 2.05], 648 procs, 5
+wearers.
+
+| Class   | Wearers | Procs |  Hits |  PPM |
+| ------- | ------: | ----: | ----: | ---: |
+| Rogue   |       6 |   676 | 7,645 | 1.96 |
+| Warrior |       1 |   107 | 1,221 | 1.95 |
+| Hunter  |       1 |    21 |   239 | 1.96 |
+
+Reports and fights: 91ZrDXTwWdMPFR7g 1-4; 9HYg2M68RZCfvTjF 1-2; CxpHYfFXgjPchnyb 3; Ghx9KMbWLCmTkDgA 2-3;
+L1rD4aNkQdxzcPyT 4; WxqYzDJghXcGm8T3 2; nKHFA8mk4TZCLD2x 6-30, 32-37; rYd6CTBtabD9NXVM 1-2; x1JXr8P6GnwtAf9L 4-8.
+
+## Hand of Edward the Odd (item 2243, spell 18803): 1.15, observed
+
+123 procs on 3,930 rolling hits, 19 wearers, 27 runs, in the main hand: all hits 1.17 [1.02, 1.37]. The analyzer finds
+no proc after an isolated hit, so it measures no window and no lone unit, and no lone-unit rate checks the all-hits
+rate. Observed: the interval is wider than 10% of the rate and no lone-unit rate checks it. The 3 druid wearers cast no
+form or feral ability; without them all hits read 1.16. The paladin check, which sets no rate: lone white swings 0.77
+[0.54, 0.99], 35 procs on 1,710 lone units, 36 wearers, apart from all hits, so paladins stay out of the rate. 3 runs
+logged in two reports count once. Left out: 6 of 33 runs in Cat or Bear Form. Reports from 2026-11-20 to 2026-11-29.
+
+Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 1.21 [0.84, 1.63]
+(Poisson [0.81, 1.74]: under 5 wearers), 29 procs, 3 wearers; the reports from then on 1.16 [0.97, 1.39], 94 procs, 17
+wearers.
+
+| Class  | Wearers | Procs |  Hits |  PPM |
+| ------ | ------: | ----: | ----: | ---: |
+| Shaman |      14 |   117 | 3,795 | 1.16 |
+| Druid  |       3 |     5 |   111 | 1.69 |
+| Priest |       2 |     1 |    24 | 1.56 |
+
+Reports and fights: 2rWKqk4JTd3bMPmN 2-5; 2xcrwLDmK93RpajH 1-2; 4A8RTXLg32nDkwhV 1-2; AMJNPry1zcfbhp9Y 3-17;
+AW94LzwTvkpbNfRJ 1, 3-11; CKXRHYFjDhMJN836 4-43, 45-58, 60-63, 65-71; GftnZTy6PMKBzYNg 1-16; H1XMrcwL8dqFQ3NB 1-4;
+H4k1pd8F2b9GmvKM 1-5; LC9GJ74H6cvDAN2Q 1, 3; NLgGJhYQZyPWvdFz 1-2; PVHbqvaXgcWGF6hf 2; QkwFgDBP8fvz1K6W 2-5;
+TWrFLYwN6tCK9fdm 2, 4-6; V46zckLwTBpMAYfC 2; VHTZCA9z6M4rNfgR 4-8; WaJ26QHRdywtZmhX 1-5, 7; XHkWdq9276tcTVap 2-3, 5-7;
+bjK4Cr6wmaWA2pYV 2; cPn3g4AVrzFC28Zp 26; dbJr4PQqyh93ADRX 1; ftqKjgaPmbNvM21n 1-3; hWvTxLktRGzfjqHJ 1-3;
+mKrkhp8GRAQPwVND 1-3; thDJ8pbqRLrW6QMw 24-26; vhHkwZ1cQJYnfLDt 1-2; xb49gaHAVryMZh2t 2, 4.
+
+## Soul Breaker (item 13408, spell 17506): 1.85, observed
+
+380 procs on 7,617 rolling hits, 7 wearers, 8 runs, in the main hand: all hits 1.87 [1.66, 2.04]. The rate is all hits,
+which the specials rate agrees with. Observed: the interval is wider than 10% of the rate. One-hand white: 1.64 [1.05,
+2.44], 24 procs on 548 lone units, 2 wearers (a Poisson interval: under 5 wearers). Dual-wield white, which sets no
+rate: 1.70 [1.34, 2.12], 78 procs on 1,724 lone units, 4 wearers (a Poisson interval: under 5 wearers). Specials: 1.71
+[1.50, 1.91], 54 procs on 1,182 lone units, 7 wearers. Two-roll abilities, priced as one roll: 2.01, 3 procs on 56 lone
+units (Execute 3 on 50, Mocking Blow 0 on 1 and Mongoose Bite 0 on 5), left out of the rate. No paladin wears it in the
+count. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 106 isolated hits; lone units are isolated on
+the hit's own target. Dropping the swapped stretches (30 active minutes, 9% of hits, in 2 runs) moved the read from 1.70
+to 1.87. Reports from 2026-11-20 to 2026-11-28.
+
+Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 1.74 [0.48, 1.87]
+(Poisson [1.24, 2.37]: under 5 wearers), 40 procs, 2 wearers; the reports from then on 1.89 [1.65, 2.07], 340 procs, 5
+wearers.
+
+| Class   | Wearers | Procs |  Hits |  PPM |
+| ------- | ------: | ----: | ----: | ---: |
+| Warrior |       5 |   340 | 6,756 | 1.89 |
+| Hunter  |       2 |    40 |   861 | 1.74 |
+
+Reports and fights: 1pXbtk2V8RYB36Ax 1-4; AbRPBd3nDF7CN9v1 1-5; LjwkKfDcGYXnmR1B 1-3; QN7nvZAP6Da8kGBF 1-2, 5;
+aKrfc3hJQ4FCR86w 1-2; apg4X7PYHzTKjv83 3; nqrRpBJx3b9Tw42Q 3; tA29NyM6arRXTJzL 1-2.
