@@ -33,17 +33,6 @@ var revelationDirectHits = map[proto.Class]core.ClassFlags{
 	proto.Class_ClassShaman:  {Family: 11, Mask: [4]uint32{0x10000000}},      // Flame Shock
 }
 
-// Revelation's chance on a class's own spells, read at level 60 and used at every level (EV-0149). A class
-// not listed, and an item's spell on any class, rolls the enchant's own chance.
-var revelationChances = map[proto.Class]float64{
-	proto.Class_ClassMage:    0.0894,
-	proto.Class_ClassWarlock: 0.0884,
-	proto.Class_ClassPriest:  0.0865,
-	proto.Class_ClassDruid:   0.0790,
-	proto.Class_ClassShaman:  0.0730,
-	proto.Class_ClassPaladin: 0.0702,
-}
-
 // Heals that never roll Revelation's chance: Judgement of Light's and Seal of Light's at each rank
 // (EV-0149), and Vampiric Embrace's party heal 15290.
 var revelationSkippedHeals = []int32{20267, 20341, 20342, 20343, 20167, 20333, 20334, 20340, 15290}
@@ -309,7 +298,7 @@ func init() {
 	// EffectID: 8217, Proc SpellID: 1248806
 	// The proc spell names no buff: each class with spells to crit has a Revelation of its own, and the
 	// wearer gets its class's, with that spell's class flags and charge. No rate in game files; the
-	// enchant's effect entry carries the chance that revelationChances does not set.
+	// enchant's effect entry carries the chance.
 	core.NewEnchantEffect(8217, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		buffID, ok := revelationBuffs[character.Class]
@@ -402,16 +391,10 @@ func init() {
 			buff.ApplyOnExpire(func(_ *core.Aura, _ *core.Simulation) { stopCritting() })
 		}
 
-		itemChance := enchantProcChance(8217, 1248806)
-		classChance, ok := revelationChances[character.Class]
-		if !ok {
-			classChance = itemChance
-		}
-		// The trigger passes every hit, and each spell's chance is rolled below.
 		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1248806), func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 			buff.Activate(sim)
 			buff.SetStacks(sim, buff.MaxStacks)
-		}, spelldata.Chance(1))
+		}, spelldata.Chance(enchantProcChance(8217, 1248806))) // TODO: Model how the chance falls with the wearer's crit from gear and intellect (EV-0149).
 		trigger.Name = "Enchant Weapon - Revelation"
 		trigger.Outcome = core.OutcomeLanded
 		trigger.RequireDamageDealt = true
@@ -435,19 +418,14 @@ func init() {
 			if !first || result.DidCrit() {
 				return false
 			}
-			chance, ok := shares[spell]
+			share, ok := shares[spell]
 			if !ok {
 				if row := spelldata.Find(spell.SpellID); !row.NoSpellLevels && !slices.Contains(revelationSkippedHeals, spell.SpellID) {
-					// TODO: Model how the chance falls with the wearer's crit from gear and intellect (EV-0149).
-					chance = classChance
-					if row.ClassFlags.Family == 0 {
-						chance = itemChance
-					}
-					chance *= revelationLevelShare(character.Level, int32(row.SpellLevel))
+					share = revelationLevelShare(character.Level, int32(row.SpellLevel))
 				}
-				shares[spell] = chance
+				shares[spell] = share
 			}
-			return sim.Proc(chance, "Enchant Weapon - Revelation")
+			return share >= 1 || (share > 0 && sim.Proc(share, "Revelation Level Share"))
 		}
 		character.ItemSwap.RegisterEnchantProc(8217, character.MakeProcTriggerAura(trigger))
 	})
