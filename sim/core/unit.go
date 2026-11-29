@@ -436,10 +436,18 @@ func (unit *Unit) processDynamicBonus(sim *Simulation, bonus *stats.Stats) {
 	if bonus[stats.MP5] != 0 || bonus[stats.Intellect] != 0 || bonus[stats.Spirit] != 0 {
 		unit.UpdateManaRegenRates(sim)
 	}
+	// A gain before the pull is topped up before the pull, so the current amount rises with the maximum
+	// (R-0060).
 	if bonus[stats.Mana] != 0 && unit.HasManaBar() {
+		if bonus[stats.Mana] > 0 && sim.CurrentTime < 0 {
+			unit.currentMana += bonus[stats.Mana]
+		}
 		if unit.CurrentMana() > unit.MaxMana() {
 			unit.currentMana = unit.MaxMana()
 		}
+	}
+	if bonus[stats.Health] > 0 && sim.CurrentTime < 0 && unit.HasHealthBar() {
+		unit.currentHealth = min(unit.currentHealth+bonus[stats.Health], unit.MaxHealth())
 	}
 	if bonus[stats.HasteRating] != 0 {
 		unit.updateAttackSpeed()
