@@ -491,8 +491,8 @@ Arcane Intellect counts as on for every mage whatever the input says, since the 
 A stun explosive carries the same badge while the encounter holds a stun-immune target, which takes none
 of its damage (EV-0088): a target at level 63 or above, a level of 0 counting as 63, as the sim sets
 `StunImmune` (`sim/core/target.go`). The generator sets `stun` on an explosive when the spell of one of
-its on-use rows has the stun mechanic (`ShippedConsumable`), the test `NewSpellDataExplosive` makes.
-The tooltip has one line per immune target (`stunImmuneOf`). The swatch is dimmed when every target is
+its on-use rows has the stun mechanic (`ShippedConsumable`), as `NewSpellDataExplosive` flags it.
+The tooltip names each immune target once (`stunImmuneOf`). The swatch is dimmed when every target is
 immune and stays lit when only some are. The explosive inputs follow the encounter's targets
 (`EXPLOSIVE_PICKER_FIELDS`).
 

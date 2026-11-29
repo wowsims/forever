@@ -143,7 +143,6 @@ const buildConsumeConfigs = (player: Player<any>, db: Database): ConsumeConfigs 
 		return countsWithTheElixirs(consumable) ? { ...toggle, storeField: OVERWRITTEN_PICKER_FIELDS, ...overwritten.toggle(consumable) } : toggle;
 	};
 	const explosives = inSlot(ConsumableSlot.Explosive);
-	const explosiveById = new Map(explosives.map(consumable => [consumable.id, consumable]));
 	const fitsHandOf = (itemIn: (p: Player<any>, slot: ItemSlot) => EquippedItem | null) => (slot: ItemSlot) => (consumable: Consumable, p: Player<any>) =>
 		handTakesImbue(consumable, itemIn(p, slot)?.item);
 	const fitsWeaponIn = fitsHandOf((p, slot) => p.getEquippedItem(slot));
@@ -194,13 +193,12 @@ const buildConsumeConfigs = (player: Player<any>, db: Database): ConsumeConfigs 
 				explosives.filter(consumable => !explosiveUsedBeside(consumable)),
 			),
 			storeField: EXPLOSIVE_PICKER_FIELDS,
-			overwritten: (p, id) => stunImmuneOf(explosiveById.get(id), p),
+			overwritten: (p, id) => stunImmuneOf(db.getConsumable(id), p),
 		},
-		explosiveExtras: explosives.filter(explosiveUsedBeside).map(consumable => ({
-			...makeIdListInput(consumable, relevance),
-			storeField: EXPLOSIVE_PICKER_FIELDS,
-			overwritten: (p: Player<any>) => stunImmuneOf(consumable, p),
-		})),
+		explosiveExtras: explosives.filter(explosiveUsedBeside).map(consumable => {
+			const toggle = makeIdListInput(consumable, relevance);
+			return consumable.stun ? { ...toggle, storeField: EXPLOSIVE_PICKER_FIELDS, overwritten: (p: Player<any>) => stunImmuneOf(consumable, p) } : toggle;
+		}),
 		mhImbue: input(ConsumableSlot.Imbue, {
 			consumesFieldName: 'mhImbueId',
 			tooltip: i18n.t('settings_tab.consumables.imbue.mhImbue'),

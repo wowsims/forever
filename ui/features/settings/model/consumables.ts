@@ -419,9 +419,9 @@ export function overwrittenTooltips(counted: ReadonlyArray<Consumable>) {
 	};
 }
 
-// The badge of a stun explosive, with one line per stun-immune target, which takes none of its damage. A target is
-// immune at the boss level or above, a level of 0 counting as the boss level, as the sim sets `StunImmune`
-// (sim/core/target.go, EV-0088). The swatch dims while every target is immune.
+// The badge of a stun explosive, one line for each stun-immune target by name and level. A target is immune at the boss
+// level or above, a level of 0 counting as the boss level, as the sim sets `StunImmune` (sim/core/target.go, EV-0088).
+// The swatch dims while every target is immune.
 export const stunImmuneOf = (consumable: Consumable | undefined, player: Player<any>): Overwritten | undefined => {
 	if (!consumable?.stun) return undefined;
 	const targets = player.sim.encounter.getTargets();

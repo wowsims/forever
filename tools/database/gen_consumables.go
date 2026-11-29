@@ -68,8 +68,8 @@ func ShipsConsumable(routing *ConsumableRouting) bool {
 }
 
 // The catalogue's consumable as db.json carries it, typed an explosive where IsExplosive says so, with
-// its exclusive group and whether its stats count with the elixirs'. An explosive is a stun where the
-// spell of one of its on-use rows is, the test NewSpellDataExplosive makes.
+// its exclusive group and whether its stats count with the elixirs'. An explosive is a stun when the spell of
+// one of its on-use rows has the stun mechanic, as NewSpellDataExplosive flags it.
 func ShippedConsumable(c *dbc.Consumable, routing *ConsumableRouting, instance *dbc.DBC) *proto.Consumable {
 	consumable := c.ToProto()
 	if IsExplosive(c, routing) {
