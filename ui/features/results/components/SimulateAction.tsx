@@ -85,8 +85,9 @@ export const SimulateAction = () => {
 				</SidebarActionButton>
 			)}
 			<Popover
-				side="top"
-				align="end"
+				side="right"
+				align="start"
+				backdrop
 				triggerRender={<Button variant="primary" className="shrink-0" />}
 				triggerTestId="sim-precision-settings"
 				triggerProps={{ 'aria-label': i18n.t('sidebar.precision.settings'), disabled: running || sidebarDisabled }}

@@ -17,7 +17,7 @@ import { SidebarActions } from './SidebarActions';
 export interface SimRunActionsProps {
 	host: SimHostObject<any>;
 	sim: Sim;
-	/** Wraps the row when it runs out of room, with Simulate on the top line. */
+	/** Wraps the row, with Simulate alone on the top line. */
 	wrap?: boolean;
 	className?: string;
 }
@@ -41,9 +41,9 @@ export const SimRunActions = ({ host, sim, wrap = false, className }: SimRunActi
 				testId="sim-run-card-run-row">
 				<StatWeightsAction />
 				<SidebarActions registry={host.sidebar} />
-				{/* Last although a registered action orders itself (`order-20`), and as wide as the row leaves it. */}
+				{/* Last although a registered action orders itself (`order-20`), and as wide as the row leaves it; on a line of its own where the row wraps. */}
 				{!host.simDisabled && (
-					<div className="order-last min-w-24 flex-1">
+					<div className={clsx('order-last min-w-24 flex-1', wrap && 'basis-full')}>
 						<SimulateAction />
 					</div>
 				)}
