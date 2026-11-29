@@ -7,7 +7,7 @@ import (
 )
 
 const ChunkIterations = 100  // Iterations per chunk; a chunk is the unit a run is checked after.
-const FloorIterations = 1000 // A run never stops before this many iterations.
+const FloorIterations = 1000 // A run stops before this many iterations only at its cap.
 const Z95 = 1.96
 
 // One chunk's metric: its average, iteration count and sum of squared per-iteration values.

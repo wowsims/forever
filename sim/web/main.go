@@ -28,7 +28,6 @@ import (
 	"github.com/wowsims/forever/sim"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/bulk"
-	"github.com/wowsims/forever/sim/core/precision"
 	proto "github.com/wowsims/forever/sim/core/proto"
 	reforgeoptimizer "github.com/wowsims/forever/sim/core/reforge_optimizer"
 	"github.com/wowsims/forever/sim/core/simsignals"
@@ -167,9 +166,6 @@ var handlers = map[string]apiHandler{
 	}},
 	"/statWeightTopUpPlan": {msg: func() googleProto.Message { return &proto.StatWeightsTopUpRequest{} }, handle: func(msg googleProto.Message) googleProto.Message {
 		return core.StatWeightTopUpPlan(msg.(*proto.StatWeightsTopUpRequest))
-	}},
-	"/precisionCheck": {msg: func() googleProto.Message { return &proto.PrecisionCheckRequest{} }, handle: func(msg googleProto.Message) googleProto.Message {
-		return precision.CheckProto(msg.(*proto.PrecisionCheckRequest))
 	}},
 	"/computeStats": {msg: func() googleProto.Message { return &proto.ComputeStatsRequest{} }, handle: func(msg googleProto.Message) googleProto.Message {
 		return core.ComputeStats(msg.(*proto.ComputeStatsRequest))
