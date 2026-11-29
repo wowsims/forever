@@ -2,8 +2,9 @@ package core
 
 import (
 	"fmt"
+	"runtime"
 	"runtime/debug"
-	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/wowsims/forever/sim/core/precision"
@@ -18,19 +19,11 @@ import (
 func runSimChunked(request *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, signals simsignals.Signals, workers int) (result *proto.RaidSimResult) {
 	const C = precision.ChunkIterations
 
-	var mu sync.Mutex
-	next, stopped := 0, false
-	inFlight := map[int]simsignals.Signals{}
+	var next atomic.Int64
+	chunkSignals := simsignals.CreateSignals()
 	quit := make(chan struct{})
-	// Aborts every chunk still running and issues no more; chunk signals are only triggered here, under mu.
-	stop := func() {
-		mu.Lock()
-		defer mu.Unlock()
-		stopped = true
-		for _, s := range inFlight {
-			s.Abort.Trigger()
-		}
-	}
+	// Aborts every chunk still running and issues no more.
+	stop := chunkSignals.Abort.Trigger
 
 	final := &proto.ProgressMetrics{}
 	defer func() {
@@ -65,27 +58,17 @@ func runSimChunked(request *proto.RaidSimRequest, progress chan *proto.ProgressM
 		presimRan = true
 		if progress != nil {
 			progress <- &proto.ProgressMetrics{TotalIterations: startTotal, PresimRunning: true}
+			runtime.Gosched() // Lets the message out before the presim runs.
 		}
 	})
 	if presimFailed != nil {
-		return presimFailed
+		return &proto.RaidSimResult{Error: presimFailed}
 	}
 	if presimRan && progress != nil {
 		progress <- &proto.ProgressMetrics{TotalIterations: startTotal, PresimRunning: false}
 	}
 
 	numChunks := (maxIterations + C - 1) / C
-	take := func() (int, simsignals.Signals, bool) {
-		mu.Lock()
-		defer mu.Unlock()
-		if stopped || next >= numChunks {
-			return 0, simsignals.Signals{}, false
-		}
-		k := next
-		next++
-		inFlight[k] = simsignals.CreateSignals()
-		return k, inFlight[k], true
-	}
 
 	type chunkResult struct {
 		k      int
@@ -95,8 +78,11 @@ func runSimChunked(request *proto.RaidSimRequest, progress chan *proto.ProgressM
 	for range workers {
 		go func() {
 			for {
-				k, chunkSignals, ok := take()
-				if !ok {
+				if chunkSignals.Abort.IsTriggered() {
+					return
+				}
+				k := int(next.Add(1) - 1)
+				if k >= numChunks {
 					return
 				}
 				chunk := googleProto.Clone(base).(*proto.RaidSimRequest)
@@ -104,10 +90,6 @@ func runSimChunked(request *proto.RaidSimRequest, progress chan *proto.ProgressM
 				chunk.SimOptions.RandomSeed = base.SimOptions.RandomSeed + int64(k*C)
 				chunk.SimOptions.DebugFirstIteration = k == 0 && base.SimOptions.DebugFirstIteration
 				r := runSim(chunk, nil, false, chunkSignals, nil)
-
-				mu.Lock()
-				delete(inFlight, k)
-				mu.Unlock()
 				select {
 				case finished <- chunkResult{k, r}:
 				case <-quit:
@@ -126,19 +108,8 @@ func runSimChunked(request *proto.RaidSimRequest, progress chan *proto.ProgressM
 	aborted := func() *proto.RaidSimResult {
 		return &proto.RaidSimResult{Error: &proto.ErrorOutcome{Type: proto.ErrorOutcomeType_ErrorOutcomeAborted}}
 	}
-	metric := func(r *proto.RaidSimResult) *proto.DistributionMetrics {
-		player := r.RaidMetrics.Parties[0].Players[0]
-		switch request.SimOptions.Precision.Metric {
-		case proto.PrecisionMetric_PrecisionMetricHps:
-			return player.Hps
-		case proto.PrecisionMetric_PrecisionMetricTps:
-			return player.Threat
-		default:
-			return player.Dps
-		}
-	}
 
-	// The sims of the chunks only watch their own signals, so the parent's abort is polled.
+	// The chunks' sims watch only the chunk signals, so the parent's abort is polled.
 	abortPoll := time.NewTicker(50 * time.Millisecond)
 	defer abortPoll.Stop()
 
@@ -158,7 +129,7 @@ func runSimChunked(request *proto.RaidSimRequest, progress chan *proto.ProgressM
 				return aborted()
 			}
 			if IsRunningInWasm() {
-				time.Sleep(time.Millisecond)
+				time.Sleep(time.Millisecond) // Parks the coordinator so that, with no chunk running, wasm returns to the JS event loop, which delivers an abort.
 			}
 			continue
 		case f = <-finished:
@@ -176,7 +147,7 @@ func runSimChunked(request *proto.RaidSimRequest, progress chan *proto.ProgressM
 				return r
 			}
 			prefix = append(prefix, r)
-			prefixChunks = append(prefixChunks, precision.ChunkOf(metric(r)))
+			prefixChunks = append(prefixChunks, precision.ChunkOf(r.RaidMetrics.Parties[0].Players[0], request.SimOptions.Precision.Metric))
 			dpsSum += r.RaidMetrics.Dps.Avg * float64(r.IterationsDone)
 			hpsSum += r.RaidMetrics.Hps.Avg * float64(r.IterationsDone)
 			prefixIterations += int(r.IterationsDone)

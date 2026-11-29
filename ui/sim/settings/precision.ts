@@ -9,6 +9,9 @@ export const DEFAULT_TARGET_ERROR_PCT = 0.2;
 // The most a request's int32 iterations hold.
 export const MAX_ITERATIONS = 2 ** 31 - 1;
 
+/** `multiplier` times `unit`, held to MAX_ITERATIONS; a multiplier of 0 means no cap. */
+export const iterationCap = (multiplier: number, unit: number) => (multiplier > 0 ? Math.min(multiplier * unit, MAX_ITERATIONS) : MAX_ITERATIONS);
+
 /** Whether a request with these options runs Target ±, as the sim reads them: a target above 0. */
 export const isTargetPrecisionRun = (simOptions?: SimOptions) => (simOptions?.precision?.targetErrorPct ?? 0) > 0;
 

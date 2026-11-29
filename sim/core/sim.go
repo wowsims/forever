@@ -161,7 +161,7 @@ func runSim(rsr *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, ski
 			}
 			runtime.Gosched() // allow time for message to make it back out.
 		}
-		presimResult := sim.runPresims(rsr)
+		presimResult := sim.runPresims(rsr, nil, nil)
 		if presimResult != nil && presimResult.Error != nil {
 			if progress != nil {
 				progress <- &proto.ProgressMetrics{

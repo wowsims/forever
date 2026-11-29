@@ -70,7 +70,7 @@ export const runChunkedSim = async (
 
 	return new Promise(resolve => {
 		const numChunks = Math.ceil(maxIterations / C);
-		const inFlight = new Map<number, SimSignals>();
+		const chunkSignals = newSignals();
 		const waiting = new Map<number, RaidSimResult>();
 		const prefix: RaidSimResult[] = [];
 		const prefixChunks: PrecisionChunk[] = [];
@@ -90,7 +90,7 @@ export const runChunkedSim = async (
 		const settle = (result: RaidSimResult | Promise<RaidSimResult>) => {
 			settled = true;
 			unsubscribeAbort();
-			for (const chunkSignals of inFlight.values()) chunkSignals.abort.trigger();
+			chunkSignals.abort.trigger();
 			resolve(result);
 		};
 		const fail = (error: unknown) => {
@@ -165,8 +165,6 @@ export const runChunkedSim = async (
 		const runWorker = async (workerIndex: number) => {
 			while (!settled && next < numChunks) {
 				const k = next++;
-				const chunkSignals = newSignals();
-				inFlight.set(k, chunkSignals);
 				// Shares every nested message with resolved but simOptions, and nothing writes to a request it sends.
 				const options = resolved.simOptions!;
 				const chunk: RaidSimRequest = {
@@ -183,7 +181,6 @@ export const runChunkedSim = async (
 				const result = await workerPool
 					.raidSimAsync(chunk, noop, chunkSignals, workerIndex)
 					.catch(error => RaidSimResult.create({ error: ErrorOutcome.create({ message: messageOf(error) }) }));
-				inFlight.delete(k);
 				if (settled) return;
 				waiting.set(k, result);
 				checks = checks.then(() => advance(workerIndex));

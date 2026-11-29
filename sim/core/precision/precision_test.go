@@ -84,8 +84,17 @@ func TestCheckCapBelowFloorStops(t *testing.T) {
 }
 
 func TestChunkOfReadsAggregator(t *testing.T) {
-	m := &proto.DistributionMetrics{Avg: 5, Stdev: 9, AggregatorData: &proto.AggregatorData{N: 100, SumSq: 7}}
-	if got, want := ChunkOf(m), (&proto.PrecisionChunk{Avg: 5, N: 100, SumSq: 7}); !googleProto.Equal(got, want) {
-		t.Fatalf("got %v, want %v", got, want)
+	metrics := func(avg float64) *proto.DistributionMetrics {
+		return &proto.DistributionMetrics{Avg: avg, Stdev: 9, AggregatorData: &proto.AggregatorData{N: 100, SumSq: avg + 2}}
+	}
+	player := &proto.UnitMetrics{Dps: metrics(5), Hps: metrics(6), Threat: metrics(7)}
+	for metric, avg := range map[proto.PrecisionMetric]float64{
+		proto.PrecisionMetric_PrecisionMetricDps: 5,
+		proto.PrecisionMetric_PrecisionMetricHps: 6,
+		proto.PrecisionMetric_PrecisionMetricTps: 7,
+	} {
+		if got, want := ChunkOf(player, metric), (&proto.PrecisionChunk{Avg: avg, N: 100, SumSq: avg + 2}); !googleProto.Equal(got, want) {
+			t.Fatalf("%v: got %v, want %v", metric, got, want)
+		}
 	}
 }

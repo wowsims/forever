@@ -10,7 +10,14 @@ const ChunkIterations = 100  // Iterations per chunk; a chunk is the unit a run 
 const FloorIterations = 1000 // A run stops before this many iterations only at its cap.
 const Z95 = 1.96
 
-func ChunkOf(m *proto.DistributionMetrics) *proto.PrecisionChunk {
+func ChunkOf(player *proto.UnitMetrics, metric proto.PrecisionMetric) *proto.PrecisionChunk {
+	m := player.Dps
+	switch metric {
+	case proto.PrecisionMetric_PrecisionMetricHps:
+		m = player.Hps
+	case proto.PrecisionMetric_PrecisionMetricTps:
+		m = player.Threat
+	}
 	return &proto.PrecisionChunk{Avg: m.Avg, N: m.AggregatorData.N, SumSq: m.AggregatorData.SumSq}
 }
 

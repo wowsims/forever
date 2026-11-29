@@ -1,3 +1,4 @@
+import i18n from '@i18n/config';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { loadTopline, type ToplineFixture } from '@testing/storybook/fixtures/results-views';
 import { expect, fn, userEvent, within } from 'storybook/test';
@@ -45,9 +46,9 @@ export const WithReference: Story = {
 };
 
 export const TargetRun: Story = {
-	args: { precision: { iterations: 8400, errorPct: 0.1987, capReached: false } },
+	args: { precision: i18n.t('sidebar.precision.result', { iterations: '8,400', error: '0.20' }) },
 };
 
 export const TargetCapReached: Story = {
-	args: { precision: { iterations: 50000, errorPct: 0.0612, capReached: true } },
+	args: { precision: i18n.t('sidebar.precision.result_cap_reached', { iterations: '50,000', error: '0.06' }) },
 };

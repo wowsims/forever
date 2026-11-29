@@ -10,7 +10,7 @@ import { useSyncExternalStore } from 'react';
 import { useResultFreshness } from '../../hooks/useResultFreshness';
 import type { ResultFreshness } from '../../model/result_freshness';
 import type { SimResultsManager } from '../../model/results_manager';
-import { formatTargetPrecision, type TargetPrecision, targetPrecision } from '../../model/target_precision';
+import { targetPrecisionLine } from '../../model/target_precision';
 import { type ResultMetric, toplineResultMetrics } from '../../model/topline_metrics';
 import { formatAverage, formatStdev } from '../ResultMetricList/utils';
 import { isRunStage, ResultsPanelStage, type ResultsPanelStore } from './results_panel_store';
@@ -29,8 +29,8 @@ export interface SimResultReadoutViewProps {
 	/** The finished run's primary metric. */
 	metric?: ResultMetric;
 	freshness?: ResultFreshness;
-	/** A finished Target ± run's iteration count and the ± it reached. */
-	precision?: TargetPrecision;
+	/** A finished Target ± run's line: its iteration count and the ± it reached. */
+	precision?: string;
 	/** A run in progress, which the readout shows over any finished one. */
 	run?: SimResultReadoutRun;
 }
@@ -70,7 +70,7 @@ export const SimResultReadoutView = ({ metric, freshness, precision, run }: SimR
 				</span>
 				{precision && (
 					<span className="truncate text-xs font-normal text-muted tabular-nums" data-testid="sim-result-readout-precision">
-						{formatTargetPrecision(precision)}
+						{precision}
 					</span>
 				)}
 			</span>
@@ -100,5 +100,5 @@ export const SimResultReadout = ({ panel, results }: SimResultReadoutProps) => {
 	if (isRunStage(stage)) return <RunReadout panel={panel} metric={displayMetrics.damage || !displayMetrics.healing ? 'dps' : 'hps'} />;
 	const shown = stage === ResultsPanelStage.Result ? current?.simResult : undefined;
 	const metric = shown ? toplineResultMetrics(shown, undefined, { displayMetrics })[0] : undefined;
-	return <SimResultReadoutView metric={metric} freshness={freshness} precision={shown && targetPrecision(shown)} />;
+	return <SimResultReadoutView metric={metric} freshness={freshness} precision={shown && targetPrecisionLine(shown)} />;
 };

@@ -1,3 +1,4 @@
+import i18n from '@i18n/config';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { loadTopline, type ToplineFixture } from '@testing/storybook/fixtures/results-views';
 import { expect, within } from 'storybook/test';
@@ -44,10 +45,10 @@ export const Outdated: Story = {
 
 export const TargetResult: Story = {
 	...Result,
-	args: { freshness: 'fresh', precision: { iterations: 8400, errorPct: 0.1987, capReached: false } },
+	args: { freshness: 'fresh', precision: i18n.t('sidebar.precision.result', { iterations: '8,400', error: '0.20' }) },
 };
 
 export const TargetCapReached: Story = {
 	...Result,
-	args: { freshness: 'fresh', precision: { iterations: 50000, errorPct: 0.0612, capReached: true } },
+	args: { freshness: 'fresh', precision: i18n.t('sidebar.precision.result_cap_reached', { iterations: '50,000', error: '0.06' }) },
 };

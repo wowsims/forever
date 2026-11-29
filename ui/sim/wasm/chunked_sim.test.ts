@@ -48,7 +48,8 @@ const makePool = (workers: number, stopAt: number) => {
 		raidSimAsync: vi.fn(
 			(request: RaidSimRequest, _onProgress: unknown, signals: SimSignals, workerIndex?: number) =>
 				new Promise<RaidSimResult>(resolve => {
-					signals.abort.onTrigger(async () => {
+					// As in the real pool, a chunk's abort subscription ends with the chunk.
+					const unsubscribeAbort = signals.abort.onTrigger(async () => {
 						aborted.push(request.requestId);
 					});
 					const chunk: HeldChunk = {
@@ -58,6 +59,7 @@ const makePool = (workers: number, stopAt: number) => {
 						ended: false,
 						end: result => {
 							chunk.ended = true;
+							unsubscribeAbort();
 							resolve(result ?? chunkResult(request));
 						},
 					};

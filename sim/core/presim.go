@@ -52,45 +52,34 @@ func ResolvePresimsProto(request *proto.RaidSimRequest) (result *proto.PresimRes
 	}()
 	resolved, failed := resolvePresims(request, simsignals.CreateSignals(), nil)
 	if failed != nil {
-		return &proto.PresimResolveResult{Error: failed.Error}
+		return &proto.PresimResolveResult{Error: failed}
 	}
 	return &proto.PresimResolveResult{Request: resolved}
 }
 
-func resolvePresims(request *proto.RaidSimRequest, signals simsignals.Signals, onStart func()) (*proto.RaidSimRequest, *proto.RaidSimResult) {
-	type resolvedPlayer struct {
-		partyIdx, playerIdx int
-		apply               func(player *proto.Player)
-	}
-	var done []resolvedPlayer
-
+// The presims read the request only before their rounds and change only their own copy, so the request is cloned the
+// first time an outcome is written.
+func resolvePresims(request *proto.RaidSimRequest, signals simsignals.Signals, onStart func()) (*proto.RaidSimRequest, *proto.ErrorOutcome) {
+	resolved := request
 	sim := NewSim(request, signals)
-	result := sim.runPresimsWith(request, onStart, func(partyIdx, playerIdx int, options *PresimOptions) {
-		if options.ApplyToConfig != nil {
-			done = append(done, resolvedPlayer{partyIdx, playerIdx, options.ApplyToConfig})
+	result := sim.runPresims(request, onStart, func(partyIdx, playerIdx int, options *PresimOptions) {
+		if options.ApplyToConfig == nil {
+			return
 		}
+		if resolved == request {
+			resolved = googleProto.Clone(request).(*proto.RaidSimRequest)
+		}
+		options.ApplyToConfig(resolved.Raid.Parties[partyIdx].Players[playerIdx])
 	})
 	if result != nil && result.Error != nil {
-		return request, result
-	}
-	if len(done) == 0 {
-		return request, nil
-	}
-
-	resolved := googleProto.Clone(request).(*proto.RaidSimRequest)
-	for _, d := range done {
-		d.apply(resolved.Raid.Parties[d.partyIdx].Players[d.playerIdx])
+		return request, result.Error
 	}
 	return resolved, nil
 }
 
-func (sim *Simulation) runPresims(request *proto.RaidSimRequest) *proto.RaidSimResult {
-	return sim.runPresimsWith(request, nil, nil)
-}
-
 // onStart is called once before the first round when there is anything to presim, and onDone with each Agent's party
 // and player index and options once that Agent is done.
-func (sim *Simulation) runPresimsWith(request *proto.RaidSimRequest, onStart func(), onDone func(partyIdx, playerIdx int, options *PresimOptions)) *proto.RaidSimResult {
+func (sim *Simulation) runPresims(request *proto.RaidSimRequest, onStart func(), onDone func(partyIdx, playerIdx int, options *PresimOptions)) *proto.RaidSimResult {
 	const numPresimIterations = 100
 
 	// Run presims if requested.
@@ -138,7 +127,6 @@ func (sim *Simulation) runPresimsWith(request *proto.RaidSimRequest, onStart fun
 	presimRequest.SimOptions.Debug = false
 	presimRequest.SimOptions.DebugFirstIteration = false
 	presimRequest.SimOptions.Iterations = numPresimIterations
-	presimRequest.SimOptions.Precision = nil
 	duration := DurationFromSeconds(presimRequest.Encounter.Duration)
 
 	var lastResult *proto.RaidSimResult

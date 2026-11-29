@@ -81,7 +81,7 @@ import { isSameSpecArm } from './proto/spec_functions';
 import { StatCap, Stats } from './proto/stats';
 import { Encounter } from './raid/encounter';
 import { Raid } from './raid/raid';
-import { DEFAULT_TARGET_ERROR_PCT, isTargetPrecisionRun, MAX_ITERATIONS, precisionModeFromProto, precisionModeToProto } from './settings/precision';
+import { DEFAULT_TARGET_ERROR_PCT, isTargetPrecisionRun, iterationCap, precisionModeFromProto, precisionModeToProto } from './settings/precision';
 import { SimRuns } from './sim_runs';
 import { RequestTypes, SimSignalManager, type SimSignals } from './sim_signal_manager';
 import { batch } from './state/batch';
@@ -96,7 +96,6 @@ import { getEnumValues } from './utils/collections';
 import { environmentOf } from './utils/env';
 import { hashString, noop } from './utils/misc';
 import { runChunkedSim, runConcurrentBulkSim, runConcurrentSim, runConcurrentStatWeights } from './wasm';
-import { PRECISION_FLOOR_ITERATIONS } from './wasm/precision_constants_auto_gen';
 import { generateRequestId, WorkerPool, WorkerProgressCallback } from './workers/worker_pool';
 
 export const WASM_CONCURRENCY_STORAGE_KEY = `${LOCAL_STORAGE_PREFIX}_wasmconcurrency`;
@@ -314,8 +313,7 @@ export class Sim {
 		const encounter = this.encounter.toProto();
 
 		const precise = options.precision && this.getPrecisionMode() === 'target';
-		const maxIterationMultiplier = this.getMaxIterationMultiplier();
-		const precisionCap = maxIterationMultiplier > 0 ? Math.min(maxIterationMultiplier * PRECISION_FLOOR_ITERATIONS, MAX_ITERATIONS) : MAX_ITERATIONS;
+		const precisionCap = iterationCap(this.getMaxIterationMultiplier(), 1000); // The Max field counts thousands.
 		const fixedIterations = options.singleIteration ? 1 : (options.iterations ?? this.getIterations());
 
 		// TODO: remove any replenishment from sim request here? probably makes more sense to do it inside the sim to protect against accidents

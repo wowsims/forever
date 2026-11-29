@@ -2,7 +2,7 @@ import type { AggregatorData, DistributionMetrics } from '@generated/proto/api';
 import { Stat } from '@generated/proto/common';
 import type { MetricSummary, StatSweepPoint, StatSweepRecord } from '@sim/cache/stat_sweep_history';
 import type { UnitStat } from '@sim/proto/stats';
-import { MAX_ITERATIONS, precisionRunnable, type PrecisionSettings } from '@sim/settings/precision';
+import { iterationCap, precisionRunnable, type PrecisionSettings } from '@sim/settings/precision';
 import type { StatSweepMetric } from '@sim/state/sim_store';
 import { distinct } from '@sim/utils/collections';
 import { toCsv } from '@sim/utils/csv';
@@ -129,7 +129,7 @@ export async function measureSweepStep(
 	if (!sample) return null;
 	const firstPass = averages(sample);
 	if (!precisionRunnable(precision) || confirmsCap?.(firstPass)) return { metrics: sample, firstPass };
-	const cap = Math.min(precision.maxIterationMultiplier > 0 ? PROBE_ITERATIONS * precision.maxIterationMultiplier : Infinity, MAX_ITERATIONS);
+	const cap = iterationCap(precision.maxIterationMultiplier, PROBE_ITERATIONS);
 	for (let pass = 0; sample && pass < MAX_TOP_UP_PASSES; pass++) {
 		const done = sample[metric].n;
 		const total = Math.min(iterationsForCi(sample[metric].stdev, precision.targetCi), cap);
