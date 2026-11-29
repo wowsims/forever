@@ -3,7 +3,9 @@ import i18n from '@i18n/config';
 import { translateSlotName } from '@i18n/localization';
 import type { BulkDropsCombined, BulkRankedResult, BulkResults } from '@sim/bulk/types';
 import { usePlayer, useSimHost } from '@sim/context/SimHostContext';
+import { useActionIds } from '@sim/hooks/useActionIds';
 import { useSimReady } from '@sim/hooks/useSimReady';
+import { ActionId } from '@sim/proto/action_id';
 import { wowheadIconUrl } from '@sim/proto/wowhead';
 import { BULK_DROPS_ORDERS, type BulkDropsOrder, type BulkDropsView } from '@sim/state/sim_store';
 import { formatDeltaText, formatSignificance } from '@sim/utils/format';
@@ -178,6 +180,12 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 	const order = orders.includes(storedOrder) ? storedOrder : 'recommended';
 	// A copy: the summary takes its first card from `groups` in the Recommended order, whatever this one is.
 	const ordered = useMemo(() => dropsOrderedGroups(groups, order, iterations, combined), [groups, order, iterations, combined]);
+	// An item the database names no icon for takes the one Wowhead's tooltip gives.
+	const unnamedIconIds = useMemo(
+		() => [...new Set(groups.flatMap(group => [...group.items.map(entry => entry.itemId), ...group.wornIds]))].filter(id => !itemById(id)?.icon),
+		[groups, itemById],
+	);
+	const fetchedIcons = useActionIds(useMemo(() => unnamedIconIds.map(id => ActionId.fromItemId(id)), [unnamedIconIds]));
 	const chains = useMemo(() => dropsItemChains(results, items, { source, groups }), [results, items, source, groups]);
 	const rowDetails = useMemo(() => {
 		const worn = wornIdSet(currentGear);
@@ -192,7 +200,10 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 	}, [results, currentGear, runKeys, names, itemById]);
 
 	const pct = (gain: number) => (gain / current.dpsMetrics.avg) * 100;
-	const iconOf = (id: number) => wowheadIconUrl(itemById(id)?.icon ?? '', 'medium');
+	const iconOf = (id: number) => {
+		const icon = itemById(id)?.icon;
+		return icon ? wowheadIconUrl(icon, 'medium') : (fetchedIcons[unnamedIconIds.indexOf(id)]?.iconUrl ?? '');
+	};
 	const nameOf = (id: number) => itemById(id)?.name ?? String(id);
 	const ilvlOf = (id: number) => {
 		const item = itemById(id);

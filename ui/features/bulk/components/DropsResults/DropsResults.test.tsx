@@ -37,7 +37,10 @@ vi.mock('@i18n/config', () => ({
 			options?.z ? `${key} ${options.z}` : options?.count === undefined ? key : `${key}#${options.count}`,
 	},
 }));
-vi.mock('@sim/hooks/useActionId', () => ({ useActionId: () => ({ iconUrl: 'icon.jpg', name: '', href: '', ready: true }) }));
+vi.mock('@sim/hooks/useActionId', async importOriginal => ({
+	...(await importOriginal<typeof import('@sim/hooks/useActionId')>()),
+	useActionId: () => ({ iconUrl: 'icon.jpg', name: '', href: '', ready: true }),
+}));
 vi.mock('@sim/proto/enchants', () => ({ getEnchantDescription: async (enchant: UIEnchant) => enchant.name }));
 const toastAdd = vi.hoisted(() => vi.fn(() => 'toast-1'));
 const toastClose = vi.hoisted(() => vi.fn());
