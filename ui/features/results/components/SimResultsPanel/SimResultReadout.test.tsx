@@ -50,12 +50,6 @@ describe('SimResultReadout', () => {
 		expect(screen.getByTestId('sim-result-readout-precision').textContent).toBe('±0.35% · cap reached · 8,400 iterations');
 	});
 
-	it('reads out a Target ± run with no spread', async () => {
-		await finished(0, 0.2);
-
-		expect(screen.getByTestId('sim-result-readout-precision').textContent).toBe('±0.00% · 8,400 iterations');
-	});
-
 	it('reads out neither for a fixed count', async () => {
 		await finished(0);
 

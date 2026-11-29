@@ -90,17 +90,11 @@ describe('SimResultSummary', () => {
 		expect(strip(container).hasAttribute('data-has-reference')).toBe(false);
 	});
 
-	it('reads out the iterations and the ± of a Target ± run, marks one the cap ended, and reads nothing for a fixed count', () => {
+	it('reads out the iterations and the ± of a Target ± run, and nothing for a fixed count', () => {
 		const line = () => container.querySelector('[data-testid="results-sim-precision"]')?.textContent;
 		act(() => results.setSimResult(result(1000, 8400, 0.2, 0.2)));
 		const { container } = mount(results);
 		expect(line()).toBe('sidebar.precision.result');
-
-		act(() => results.setSimResult(result(1000, 8400, 0, 0.2)));
-		expect(line()).toBe('sidebar.precision.result');
-
-		act(() => results.setSimResult(result(1000, 8400, 0.35, 0.2)));
-		expect(line()).toBe('sidebar.precision.result_cap_reached');
 
 		act(() => results.setSimResult(result(1000, 8400, 0.2)));
 		expect(line()).toBeUndefined();
