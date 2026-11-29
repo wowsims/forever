@@ -1,0 +1,16 @@
+{
+	"primaries": [
+		{
+			"profession": {
+				"id": 165,
+				"name": "Leatherworking"
+			}
+		},
+		{
+			"profession": {
+				"id": 393,
+				"name": "Skinning"
+			}
+		}
+	]
+}
