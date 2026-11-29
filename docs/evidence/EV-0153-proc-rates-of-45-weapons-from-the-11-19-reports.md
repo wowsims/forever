@@ -364,6 +364,6 @@ The count is EV-0183 §Method, run on these weapons.
   (2026-11-20 23:47 UTC), 25 of them for Wraith Scythe, and 120 after 2026-11-24 01:00 UTC, 16 of them for Wraith
   Scythe. The sim's item database is 1.60.1.71139, push 114448; the hotfix each player ran is not recorded
 - Date: 2026-11-12 to 2026-11-29
-- Pull request: #
+- Pull request: #1302
 
 The count is EV-0234 §Method, run on this weapon.
