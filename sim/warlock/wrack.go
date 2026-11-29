@@ -15,21 +15,10 @@ import (
 func (warlock *Warlock) registerWrackSpell() {
 	rankedSpell := spellData.Wrack.ByID(1316697)
 	wrackTick := rankedSpell.PeriodicEffect()
-	speedup := 1 + rankedSpell.Effect(dbcenums.A_DUMMY, 0).Percent()
 
 	config := warlock.soulSiphonChannelConfig(rankedSpell, wrackTick, nil)
 	config.ClassSpellMask = WarlockSpellWrack
 
-	// The half period under the channel must divide the effect's own. The effects register after this talent, so the
-	// check runs when a channel first starts over each effect.
-	fastPeriod := func(dot *core.Dot) time.Duration {
-		normal := dot.TickPeriod()
-		fast := time.Duration(float64(normal) / speedup).Round(time.Millisecond)
-		if normal%fast != 0 {
-			panic(fmt.Sprintf("Wrack ticks %s every %v, which does not divide its period of %v", dot.Spell.ActionID, fast, normal))
-		}
-		return fast
-	}
 	// Each effect's next half point under the channel, cleared each iteration as the clock starts over.
 	pending := map[*core.Dot]*core.PendingAction{}
 	var halfPointDot *core.Dot // the effect whose half point is ticking
@@ -40,7 +29,7 @@ func (warlock *Warlock) registerWrackSpell() {
 	// point is one of the effect's own ticks.
 	var queueHalfPoint func(sim *core.Simulation, channel *core.Aura, dot *core.Dot, points time.Duration)
 	queueHalfPoint = func(sim *core.Simulation, channel *core.Aura, dot *core.Dot, points time.Duration) {
-		fast, expiresAt := fastPeriod(dot), dot.ExpiresAt()
+		fast, expiresAt := wrackHalfPeriod(dot, dot.TickPeriod()), dot.ExpiresAt()
 		if (points*fast)%dot.TickPeriod() == 0 {
 			points--
 		}
@@ -66,7 +55,7 @@ func (warlock *Warlock) registerWrackSpell() {
 	config.Dot.Aura.OnGain = func(aura *core.Aura, sim *core.Simulation) {
 		for _, spell := range warlock.afflictionDots {
 			if dot := spell.Dot(aura.Unit); dot.IsActive() {
-				queueHalfPoint(sim, aura, dot, (dot.ExpiresAt()-sim.CurrentTime)/fastPeriod(dot))
+				queueHalfPoint(sim, aura, dot, (dot.ExpiresAt()-sim.CurrentTime)/wrackHalfPeriod(dot, dot.TickPeriod()))
 			}
 		}
 	}
@@ -91,4 +80,18 @@ func (warlock *Warlock) registerWrackSpell() {
 			}
 		},
 	}))
+}
+
+// How much faster Wrack's channel ticks the warlock's Corruption, Siphon Life and Bane of Agony.
+var wrackSpeedup = 1 + spellData.Wrack.ByID(1316697).Effect(dbcenums.A_DUMMY, 0).Percent()
+
+// The half period under the channel of an effect that ticks every normal, which must divide it. The effects
+// register after the talent, so the check runs when a channel first starts over an effect or a rotation value
+// reads it.
+func wrackHalfPeriod(dot *core.Dot, normal time.Duration) time.Duration {
+	fast := time.Duration(float64(normal) / wrackSpeedup).Round(time.Millisecond)
+	if normal%fast != 0 {
+		panic(fmt.Sprintf("Wrack ticks %s every %v, which does not divide its period of %v", dot.Spell.ActionID, fast, normal))
+	}
+	return fast
 }
