@@ -33,6 +33,16 @@ var revelationDirectHits = map[proto.Class]core.ClassFlags{
 	proto.Class_ClassShaman:  {Family: 11, Mask: [4]uint32{0x10000000}},      // Flame Shock
 }
 
+// Revelation's chance per class at level 60 (EV-0149). A class not listed rolls the enchant's own chance.
+var revelationChances = map[proto.Class]float64{
+	proto.Class_ClassMage:    0.0894,
+	proto.Class_ClassWarlock: 0.0884,
+	proto.Class_ClassPriest:  0.0865,
+	proto.Class_ClassDruid:   0.0790,
+	proto.Class_ClassShaman:  0.0730,
+	proto.Class_ClassPaladin: 0.0702,
+}
+
 // Heals that never roll Revelation's chance: Judgement of Light's and Seal of Light's at each rank
 // (EV-0149), and Vampiric Embrace's party heal 15290.
 var revelationSkippedHeals = []int32{20267, 20341, 20342, 20343, 20167, 20333, 20334, 20340, 15290}
@@ -392,10 +402,14 @@ func init() {
 			buff.ApplyOnExpire(func(_ *core.Aura, _ *core.Simulation) { stopCritting() })
 		}
 
+		chance, ok := revelationChances[character.Class]
+		if !ok {
+			chance = enchantProcChance(8217, 1248806)
+		}
 		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1248806), func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 			buff.Activate(sim)
 			buff.SetStacks(sim, buff.MaxStacks)
-		}, spelldata.Chance(enchantProcChance(8217, 1248806))) // TODO: Model how the chance falls with the wearer's crit from gear and intellect (EV-0149).
+		}, spelldata.Chance(chance)) // TODO: Model how the chance falls with the wearer's crit from gear and intellect (EV-0149).
 		trigger.Name = "Enchant Weapon - Revelation"
 		trigger.Outcome = core.OutcomeLanded
 		trigger.RequireDamageDealt = true

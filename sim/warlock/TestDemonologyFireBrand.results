@@ -626,8 +626,8 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-EnchantWeapon-Revelation-8217"
  value: {
-  dps: 966.90175
-  tps: 756.16889
+  dps: 968.24274
+  tps: 757.43049
   dtps: 8.3815
  }
 }

@@ -672,9 +672,9 @@ dps_results: {
 dps_results: {
  key: "TestBalance-AllItems-EnchantWeapon-Revelation-8217"
  value: {
-  dps: 868.20367
-  tps: 866.12863
-  dtps: 8.87807
+  dps: 869.61191
+  tps: 867.54148
+  dtps: 8.96369
  }
 }
 dps_results: {

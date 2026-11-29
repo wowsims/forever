@@ -626,8 +626,8 @@ dps_results: {
 dps_results: {
  key: "TestAfflictionWrack-AllItems-EnchantWeapon-Revelation-8217"
  value: {
-  dps: 941.70255
-  tps: 757.16617
+  dps: 941.33739
+  tps: 756.87988
   dtps: 9.37757
  }
 }
