@@ -10973,7 +10973,7 @@
 						"error_cannot_parse_race": {
 							"type": "string"
 						},
-						"error_invalid_link": {
+						"error_unknown_version": {
 							"type": "string"
 						}
 					},
@@ -10990,7 +10990,7 @@
 						"error_invalid_url",
 						"error_cannot_parse_class",
 						"error_cannot_parse_race",
-						"error_invalid_link"
+						"error_unknown_version"
 					]
 				},
 				"addon": {

@@ -235,6 +235,7 @@ message UIEnchant {
 	EnchantProcKind proc_kind = 18;
 	repeated UIItemSource sources = 19; // Of the enchant's own item and the items that teach it.
 	ProcRate proc_rate = 20;
+	repeated int32 apply_spell_ids = 21; // The spells that put the enchant on an item, which can differ from spell_id: Arcanum of Focus is put on by 22844 and grants 22843.
 }
 
 enum ProcRateKind {
