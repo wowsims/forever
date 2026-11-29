@@ -309,7 +309,7 @@ func init() {
 	// EffectID: 8217, Proc SpellID: 1248806
 	// The proc spell names no buff: each class with spells to crit has a Revelation of its own, and the
 	// wearer gets its class's, with that spell's class flags and charge. No rate in game files; the
-	// enchant's effect entry carries the chance.
+	// enchant's effect entry carries the chance that revelationChances does not set.
 	core.NewEnchantEffect(8217, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		buffID, ok := revelationBuffs[character.Class]
@@ -321,8 +321,8 @@ func init() {
 		buff := character.RegisterAura(spelldata.AuraConfig(row))
 		spelldata.ParseEffects(character, buff, row)
 		character.ItemSwap.RegisterWeaponEnchantBuff(buff, 8217)
+		crit := row.Effect(dbcenums.A_ADD_FLAT_MODIFIER, int32(dbcenums.SPELLMOD_CRITICAL_CHANCE)).BaseValue()
 		if heals, ok := revelationUncrittedHeals[character.Class]; ok {
-			crit := row.Effect(dbcenums.A_ADD_FLAT_MODIFIER, int32(dbcenums.SPELLMOD_CRITICAL_CHANCE)).BaseValue()
 			buff.AttachSpellMod(core.SpellModConfig{Kind: core.SpellMod_BonusCrit_Percent, FloatValue: -crit, ClassFlags: heals})
 		}
 
@@ -382,7 +382,6 @@ func init() {
 
 		// The direct hit of a spell in revelationDirectHits crits for the one cast that uses the charge.
 		if critsDirectHits {
-			crit := row.Effect(dbcenums.A_ADD_FLAT_MODIFIER, int32(dbcenums.SPELLMOD_CRITICAL_CHANCE)).BaseValue()
 			var critting *core.Spell
 			stopCritting := func() {
 				if critting != nil {
@@ -408,12 +407,11 @@ func init() {
 		if !ok {
 			classChance = itemChance
 		}
-		// The trigger rolls the higher chance, and each spell's share scales it down to its own.
-		topChance := max(classChance, itemChance)
+		// The trigger passes every hit, and each spell's chance is rolled below.
 		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1248806), func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 			buff.Activate(sim)
 			buff.SetStacks(sim, buff.MaxStacks)
-		}, spelldata.Chance(topChance)) // TODO: Model how the chance falls with the wearer's crit from gear and intellect (EV-0149).
+		}, spelldata.Chance(1))
 		trigger.Name = "Enchant Weapon - Revelation"
 		trigger.Outcome = core.OutcomeLanded
 		trigger.RequireDamageDealt = true
@@ -437,19 +435,19 @@ func init() {
 			if !first || result.DidCrit() {
 				return false
 			}
-			share, ok := shares[spell]
+			chance, ok := shares[spell]
 			if !ok {
 				if row := spelldata.Find(spell.SpellID); !row.NoSpellLevels && !slices.Contains(revelationSkippedHeals, spell.SpellID) {
-					share = revelationLevelShare(character.Level, int32(row.SpellLevel))
+					// TODO: Model how the chance falls with the wearer's crit from gear and intellect (EV-0149).
+					chance = classChance
+					if row.ClassFlags.Family == 0 {
+						chance = itemChance
+					}
+					chance *= revelationLevelShare(character.Level, int32(row.SpellLevel))
 				}
-				if spell.ClassFlags.Family == 0 {
-					share *= itemChance / topChance
-				} else {
-					share *= classChance / topChance
-				}
-				shares[spell] = share
+				shares[spell] = chance
 			}
-			return share >= 1 || (share > 0 && sim.Proc(share, "Revelation Level Share"))
+			return sim.Proc(chance, "Enchant Weapon - Revelation")
 		}
 		character.ItemSwap.RegisterEnchantProc(8217, character.MakeProcTriggerAura(trigger))
 	})

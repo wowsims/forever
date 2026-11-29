@@ -144,8 +144,8 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-BladeofEternalDarkness-17780"
  value: {
-  dps: 964.82055
-  tps: 786.03909
+  dps: 964.76166
+  tps: 786.00777
   dtps: 10.60601
  }
 }
@@ -344,8 +344,8 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-DeathmistRaiment"
  value: {
-  dps: 937.28217
-  tps: 766.02931
+  dps: 940.17278
+  tps: 768.7488
   dtps: 11.03398
   hps: 8.84269
  }
@@ -441,9 +441,9 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-DreadmistRaiment"
  value: {
-  dps: 870.48259
-  tps: 711.68183
-  dtps: 11.20108
+  dps: 868.05079
+  tps: 709.51714
+  dtps: 10.96608
   hps: 7.66513
  }
 }
@@ -1146,9 +1146,9 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-NecropileRaiment"
  value: {
-  dps: 943.73681
-  tps: 768.31591
-  dtps: 10.89746
+  dps: 942.35505
+  tps: 767.03556
+  dtps: 10.87512
  }
 }
 dps_results: {

@@ -144,8 +144,8 @@ dps_results: {
 dps_results: {
  key: "TestAffliction-AllItems-BladeofEternalDarkness-17780"
  value: {
-  dps: 859.67491
-  tps: 671.72377
+  dps: 861.17046
+  tps: 672.89843
   dtps: 8.40411
  }
 }
@@ -344,9 +344,9 @@ dps_results: {
 dps_results: {
  key: "TestAffliction-AllItems-DeathmistRaiment"
  value: {
-  dps: 804.0616
-  tps: 628.95489
-  dtps: 8.30939
+  dps: 801.34299
+  tps: 626.84057
+  dtps: 8.37525
   hps: 8.43016
  }
 }
@@ -441,9 +441,9 @@ dps_results: {
 dps_results: {
  key: "TestAffliction-AllItems-DreadmistRaiment"
  value: {
-  dps: 756.75791
-  tps: 594.06098
-  dtps: 8.29002
+  dps: 754.3426
+  tps: 592.16521
+  dtps: 8.31914
   hps: 7.14891
  }
 }
@@ -1146,9 +1146,9 @@ dps_results: {
 dps_results: {
  key: "TestAffliction-AllItems-NecropileRaiment"
  value: {
-  dps: 822.77576
-  tps: 643.34313
-  dtps: 8.39782
+  dps: 819.28827
+  tps: 640.88039
+  dtps: 8.57597
  }
 }
 dps_results: {
