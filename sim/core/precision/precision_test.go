@@ -5,107 +5,87 @@ import (
 	"testing"
 
 	"github.com/wowsims/forever/sim/core/proto"
+	googleProto "google.golang.org/protobuf/proto"
 )
 
-func chunks(k int, avg, sd float64) []Chunk {
-	out := make([]Chunk, k)
+func chunks(k int, avg, sd float64) []*proto.PrecisionChunk {
+	out := make([]*proto.PrecisionChunk, k)
 	for i := range out {
-		out[i] = Chunk{Avg: avg, N: 100, SumSq: 100 * (sd*sd + avg*avg)}
+		out[i] = &proto.PrecisionChunk{Avg: avg, N: 100, SumSq: 100 * (sd*sd + avg*avg)}
 	}
 	return out
+}
+
+func check(target float64, maxIterations int32, prefix []*proto.PrecisionChunk) *proto.PrecisionCheckResult {
+	return Check(&proto.PrecisionCheckRequest{TargetErrorPct: target, MaxIterations: maxIterations, Prefix: prefix})
 }
 
 func TestCheckBeforeFloorContinues(t *testing.T) {
 	for _, tc := range []struct {
 		target float64
-		prefix []Chunk
-		want   int
+		prefix []*proto.PrecisionChunk
+		want   int32
 	}{
 		{0.1, chunks(9, 100, 10), 38500},
 		{0.7, chunks(9, 100, 10), 1000},
 		{0.1, chunks(9, 100, 0), 1000},
 		{0.1, nil, 1000},
 	} {
-		d := Check(Input{TargetPct: tc.target, MaxIterations: 1<<31 - 1, Prefix: tc.prefix})
+		d := check(tc.target, 1<<31-1, tc.prefix)
 		if d.Stop || d.ProjectedIterations != tc.want {
-			t.Errorf("target %v, %d chunks: got %+v, want Stop false and %d projected", tc.target, len(tc.prefix), d, tc.want)
+			t.Errorf("target %v, %d chunks: got %v, want Stop false and %d projected", tc.target, len(tc.prefix), d, tc.want)
 		}
 	}
-	if d := Check(Input{TargetPct: 0.001, MaxIterations: 50000, Prefix: chunks(1, 100, 10)}); d.Stop || d.ProjectedIterations != 50000 {
-		t.Errorf("got %+v, want the projection held at the cap", d)
+	if d := check(0.001, 50000, chunks(1, 100, 10)); d.Stop || d.ProjectedIterations != 50000 {
+		t.Errorf("got %v, want the projection held at the cap", d)
 	}
 }
 
 func TestCheckStopsUnderTarget(t *testing.T) {
-	d := Check(Input{TargetPct: 0.7, MaxIterations: 1<<31 - 1, Prefix: chunks(10, 100, 10)})
+	d := check(0.7, 1<<31-1, chunks(10, 100, 10))
 	want := 1.96 * 10 / math.Sqrt(1000) / 100 * 100
 	if !d.Stop || math.Abs(d.ErrorPct-want) > 1e-9 {
-		t.Fatalf("got %+v, want Stop true and ErrorPct %v", d, want)
-	}
-}
-
-func TestCheckProjects(t *testing.T) {
-	d := Check(Input{TargetPct: 0.1, MaxIterations: 1<<31 - 1, Prefix: chunks(10, 100, 10)})
-	if d.Stop || d.ProjectedIterations != 38500 {
-		t.Fatalf("got %+v, want Stop false and 38500 projected", d)
+		t.Fatalf("got %v, want Stop true and ErrorPct %v", d, want)
 	}
 }
 
 func TestCheckCapStops(t *testing.T) {
-	d := Check(Input{TargetPct: 0.01, MaxIterations: 2000, Prefix: chunks(20, 100, 10)})
+	d := check(0.01, 2000, chunks(20, 100, 10))
 	if !d.Stop || d.ErrorPct <= 0.01 {
-		t.Fatalf("got %+v, want Stop true above the target", d)
+		t.Fatalf("got %v, want Stop true above the target", d)
 	}
-	d = Check(Input{TargetPct: 0.1, MaxIterations: 30000, Prefix: chunks(10, 100, 10)})
+	d = check(0.1, 30000, chunks(10, 100, 10))
 	if d.Stop || d.ProjectedIterations != 30000 {
-		t.Fatalf("got %+v, want the projection capped at 30000", d)
+		t.Fatalf("got %v, want the projection capped at 30000", d)
 	}
 }
 
-func TestCheckZeroSpreadStopsAtFloor(t *testing.T) {
-	d := Check(Input{TargetPct: 0.1, MaxIterations: 1 << 20, Prefix: chunks(10, 100, 0)})
-	if !d.Stop || d.ErrorPct != 0 {
-		t.Fatalf("got %+v, want Stop true and ErrorPct 0", d)
+// A prefix with no spread, a mean of 0 or no iterations has no ± and stops at the floor.
+func TestCheckNoErrorStopsAtFloor(t *testing.T) {
+	empty := make([]*proto.PrecisionChunk, 10)
+	for i := range empty {
+		empty[i] = &proto.PrecisionChunk{}
 	}
-}
-
-func TestCheckZeroMeanStopsAtFloor(t *testing.T) {
-	d := Check(Input{TargetPct: 0.1, MaxIterations: 1 << 20, Prefix: chunks(10, 0, 0)})
-	if !d.Stop || d.ErrorPct != 0 {
-		t.Fatalf("got %+v, want Stop true and ErrorPct 0", d)
-	}
-}
-
-func TestCheckProtoMatchesCheck(t *testing.T) {
-	in := Input{TargetPct: 0.1, MaxIterations: 1<<31 - 1, Prefix: chunks(10, 100, 10)}
-	want := Check(in)
-	req := &proto.PrecisionCheckRequest{TargetErrorPct: in.TargetPct, MaxIterations: int32(in.MaxIterations)}
-	for _, c := range in.Prefix {
-		req.Prefix = append(req.Prefix, &proto.PrecisionChunk{Avg: c.Avg, N: int32(c.N), SumSq: c.SumSq})
-	}
-	got := CheckProto(req)
-	if got.Stop != want.Stop || got.ErrorPct != want.ErrorPct || int(got.ProjectedIterations) != want.ProjectedIterations {
-		t.Fatalf("got %+v, want %+v", got, want)
+	for name, prefix := range map[string][]*proto.PrecisionChunk{
+		"no spread":     chunks(10, 100, 0),
+		"mean of 0":     chunks(10, 0, 0),
+		"no iterations": empty,
+	} {
+		if d := check(0.1, 1<<20, prefix); !d.Stop || d.ErrorPct != 0 {
+			t.Errorf("%s: got %v, want Stop true and ErrorPct 0", name, d)
+		}
 	}
 }
 
 func TestCheckCapBelowFloorStops(t *testing.T) {
-	d := Check(Input{TargetPct: 0.1, MaxIterations: 500, Prefix: chunks(5, 100, 10)})
-	if !d.Stop {
-		t.Fatalf("got %+v, want Stop true at the cap", d)
-	}
-}
-
-func TestCheckEmptyChunksStop(t *testing.T) {
-	d := Check(Input{TargetPct: 0.1, MaxIterations: 1 << 20, Prefix: make([]Chunk, 10)})
-	if !d.Stop || d.ErrorPct != 0 {
-		t.Fatalf("got %+v, want Stop true and ErrorPct 0", d)
+	if d := check(0.1, 500, chunks(5, 100, 10)); !d.Stop {
+		t.Fatalf("got %v, want Stop true at the cap", d)
 	}
 }
 
 func TestChunkOfReadsAggregator(t *testing.T) {
 	m := &proto.DistributionMetrics{Avg: 5, Stdev: 9, AggregatorData: &proto.AggregatorData{N: 100, SumSq: 7}}
-	if got, want := ChunkOf(m), (Chunk{Avg: 5, N: 100, SumSq: 7}); got != want {
-		t.Fatalf("got %+v, want %+v", got, want)
+	if got, want := ChunkOf(m), (&proto.PrecisionChunk{Avg: 5, N: 100, SumSq: 7}); !googleProto.Equal(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
 	}
 }

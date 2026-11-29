@@ -1,6 +1,7 @@
 package core
 
 import (
+	"fmt"
 	"runtime/debug"
 	"sync"
 	"time"
@@ -35,16 +36,9 @@ func runSimChunked(request *proto.RaidSimRequest, progress chan *proto.ProgressM
 	defer func() {
 		if !request.SimOptions.IsTest {
 			if err := recover(); err != nil {
-				errStr := ""
-				switch errt := err.(type) {
-				case string:
-					errStr = errt
-				case error:
-					errStr = errt.Error()
-				}
-				errStr += "\nStack Trace:\n" + string(debug.Stack())
-				result = &proto.RaidSimResult{Error: &proto.ErrorOutcome{Message: errStr}}
-				final = &proto.ProgressMetrics{}
+				result = &proto.RaidSimResult{Error: &proto.ErrorOutcome{
+					Message: fmt.Sprint(err) + "\nStack Trace:\n" + string(debug.Stack()),
+				}}
 			}
 		}
 		stop()
@@ -150,10 +144,10 @@ func runSimChunked(request *proto.RaidSimRequest, progress chan *proto.ProgressM
 
 	waiting := map[int]*proto.RaidSimResult{}
 	var prefix []*proto.RaidSimResult
-	var prefixChunks []precision.Chunk
-	doneChunks, prefixIterations := 0, 0
-	prefixDps, prefixHps := 0.0, 0.0
-	var decision precision.Decision
+	var prefixChunks []*proto.PrecisionChunk
+	prefixIterations := 0
+	dpsSum, hpsSum := 0.0, 0.0
+	decision := &proto.PrecisionCheckResult{}
 	var lastProgress time.Time
 	shownCompleted, shownTotal := 0, 0
 	for {
@@ -172,7 +166,6 @@ func runSimChunked(request *proto.RaidSimRequest, progress chan *proto.ProgressM
 		if signals.Abort.IsTriggered() {
 			return aborted()
 		}
-		doneChunks++
 		waiting[f.k] = f.result
 
 		for waiting[len(prefix)] != nil {
@@ -184,15 +177,14 @@ func runSimChunked(request *proto.RaidSimRequest, progress chan *proto.ProgressM
 			}
 			prefix = append(prefix, r)
 			prefixChunks = append(prefixChunks, precision.ChunkOf(metric(r)))
-			n := float64(r.IterationsDone)
-			prefixDps = (prefixDps*float64(prefixIterations) + r.RaidMetrics.Dps.Avg*n) / (float64(prefixIterations) + n)
-			prefixHps = (prefixHps*float64(prefixIterations) + r.RaidMetrics.Hps.Avg*n) / (float64(prefixIterations) + n)
+			dpsSum += r.RaidMetrics.Dps.Avg * float64(r.IterationsDone)
+			hpsSum += r.RaidMetrics.Hps.Avg * float64(r.IterationsDone)
 			prefixIterations += int(r.IterationsDone)
 
-			decision = precision.Check(precision.Input{
-				TargetPct:     request.SimOptions.Precision.TargetErrorPct,
-				MaxIterations: maxIterations,
-				Prefix:        prefixChunks,
+			decision = precision.Check(&proto.PrecisionCheckRequest{
+				TargetErrorPct: request.SimOptions.Precision.TargetErrorPct,
+				MaxIterations:  int32(maxIterations),
+				Prefix:         prefixChunks,
 			})
 			if decision.Stop {
 				stop()
@@ -201,16 +193,16 @@ func runSimChunked(request *proto.RaidSimRequest, progress chan *proto.ProgressM
 				final = &proto.ProgressMetrics{
 					TotalIterations:     result.IterationsDone,
 					CompletedIterations: result.IterationsDone,
-					Dps:                 prefixDps,
-					Hps:                 prefixHps,
+					Dps:                 dpsSum / float64(prefixIterations),
+					Hps:                 hpsSum / float64(prefixIterations),
 				}
 				return result
 			}
 		}
 
 		if progress != nil && len(prefix) > 0 && time.Since(lastProgress) > 100*time.Millisecond {
-			total := min(decision.ProjectedIterations, maxIterations)
-			completed := min(doneChunks*C, total)
+			total := min(int(decision.ProjectedIterations), maxIterations)
+			completed := min((len(prefix)+len(waiting))*C, total)
 			// The bar only moves forward: a projection that rises holds the total at the last fraction shown.
 			if shownCompleted > 0 {
 				total = min(total, completed*shownTotal/shownCompleted)
@@ -219,8 +211,8 @@ func runSimChunked(request *proto.RaidSimRequest, progress chan *proto.ProgressM
 			progress <- &proto.ProgressMetrics{
 				TotalIterations:     int32(total),
 				CompletedIterations: int32(completed),
-				Dps:                 prefixDps,
-				Hps:                 prefixHps,
+				Dps:                 dpsSum / float64(prefixIterations),
+				Hps:                 hpsSum / float64(prefixIterations),
 			}
 			lastProgress = time.Now()
 		}

@@ -276,7 +276,7 @@ describe('runChunkedSim', () => {
 	it('returns the presim error and runs no chunk', async () => {
 		const { pool, workerPool } = makePool(2, 20);
 		const failure = ErrorOutcome.create({ message: 'presim failed' });
-		pool.resolvePresims.mockResolvedValue(PresimResolveResult.create({ error: RaidSimResult.create({ error: failure }) }));
+		pool.resolvePresims.mockResolvedValue(PresimResolveResult.create({ error: failure }));
 
 		const result = await runChunkedSim(targetRequest(10_000), workerPool, noop, newSignals());
 

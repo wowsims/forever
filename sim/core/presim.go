@@ -45,14 +45,14 @@ type PresimOptions struct {
 func ResolvePresimsProto(request *proto.RaidSimRequest) (result *proto.PresimResolveResult) {
 	defer func() {
 		if err := recover(); err != nil {
-			result = &proto.PresimResolveResult{Error: &proto.RaidSimResult{Error: &proto.ErrorOutcome{
+			result = &proto.PresimResolveResult{Error: &proto.ErrorOutcome{
 				Message: fmt.Sprint(err) + "\nStack Trace:\n" + string(debug.Stack()),
-			}}}
+			}}
 		}
 	}()
 	resolved, failed := resolvePresims(request, simsignals.CreateSignals(), nil)
 	if failed != nil {
-		return &proto.PresimResolveResult{Error: failed}
+		return &proto.PresimResolveResult{Error: failed.Error}
 	}
 	return &proto.PresimResolveResult{Request: resolved}
 }
@@ -138,6 +138,7 @@ func (sim *Simulation) runPresimsWith(request *proto.RaidSimRequest, onStart fun
 	presimRequest.SimOptions.Debug = false
 	presimRequest.SimOptions.DebugFirstIteration = false
 	presimRequest.SimOptions.Iterations = numPresimIterations
+	presimRequest.SimOptions.Precision = nil
 	duration := DurationFromSeconds(presimRequest.Encounter.Duration)
 
 	var lastResult *proto.RaidSimResult

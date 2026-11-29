@@ -60,7 +60,7 @@ export const runChunkedSim = async (
 	let resolved: RaidSimRequest;
 	try {
 		const presim = await workerPool.resolvePresims(base);
-		if (presim.error) return failure(presim.error.error!);
+		if (presim.error) return failure(presim.error);
 		if (!presim.request) return failure('Resolving the presims returned no request.');
 		resolved = presim.request;
 	} catch (error) {
@@ -75,7 +75,6 @@ export const runChunkedSim = async (
 		const prefix: RaidSimResult[] = [];
 		const prefixChunks: PrecisionChunk[] = [];
 		let next = 0;
-		let doneChunks = 0;
 		let settled = false;
 		let checks = Promise.resolve();
 		let lastProgress = 0;
@@ -84,8 +83,8 @@ export const runChunkedSim = async (
 		let decision = PrecisionCheckResult.create();
 		// For display in the progress only; the check reads the chunks.
 		let prefixIterations = 0;
-		let prefixDps = 0;
-		let prefixHps = 0;
+		let dpsSum = 0;
+		let hpsSum = 0;
 
 		// Aborts every chunk still running and issues no more.
 		const settle = (result: RaidSimResult | Promise<RaidSimResult>) => {
@@ -105,13 +104,12 @@ export const runChunkedSim = async (
 			const result = await workerPool.raidSimResultCombination(RaidSimResultCombinationRequest.create({ results: prefix, debug }));
 			if (result.error) return failure(result.error);
 			result.errorPct = decision.errorPct;
-			result.iterationsDone = prefixIterations;
 			onProgress(
 				ProgressMetrics.create({
-					totalIterations: prefixIterations,
-					completedIterations: prefixIterations,
-					dps: prefixDps,
-					hps: prefixHps,
+					totalIterations: result.iterationsDone,
+					completedIterations: result.iterationsDone,
+					dps: dpsSum / prefixIterations,
+					hps: hpsSum / prefixIterations,
 					finalRaidResult: result,
 				}),
 			);
@@ -129,13 +127,12 @@ export const runChunkedSim = async (
 					if (result.error) return settle(failure(result.error));
 					prefix.push(result);
 					prefixChunks.push(precisionChunk(result, precision!.metric));
-					const n = result.iterationsDone;
-					prefixDps = (prefixDps * prefixIterations + result.raidMetrics!.dps!.avg * n) / (prefixIterations + n);
-					prefixHps = (prefixHps * prefixIterations + result.raidMetrics!.hps!.avg * n) / (prefixIterations + n);
-					prefixIterations += n;
+					dpsSum += result.raidMetrics!.dps!.avg * result.iterationsDone;
+					hpsSum += result.raidMetrics!.hps!.avg * result.iterationsDone;
+					prefixIterations += result.iterationsDone;
 
 					decision = await workerPool.precisionCheck(
-						PrecisionCheckRequest.create({ targetErrorPct: precision!.targetErrorPct, maxIterations, prefix: prefixChunks.slice() }),
+						PrecisionCheckRequest.create({ targetErrorPct: precision!.targetErrorPct, maxIterations, prefix: prefixChunks }),
 						workerIndex,
 					);
 					if (settled) return;
@@ -144,12 +141,19 @@ export const runChunkedSim = async (
 
 				if (!settled && prefix.length && Date.now() - lastProgress > PROGRESS_INTERVAL_MS) {
 					let total = Math.min(decision.projectedIterations, maxIterations);
-					const completed = Math.min(doneChunks * C, total);
+					const completed = Math.min((prefix.length + waiting.size) * C, total);
 					// The bar only moves forward: a projection that rises holds the total at the last fraction shown.
 					if (shownCompleted > 0) total = Math.min(total, Math.floor((completed * shownTotal) / shownCompleted));
 					shownCompleted = completed;
 					shownTotal = total;
-					onProgress(ProgressMetrics.create({ totalIterations: total, completedIterations: completed, dps: prefixDps, hps: prefixHps }));
+					onProgress(
+						ProgressMetrics.create({
+							totalIterations: total,
+							completedIterations: completed,
+							dps: dpsSum / prefixIterations,
+							hps: hpsSum / prefixIterations,
+						}),
+					);
 					lastProgress = Date.now();
 				}
 			} catch (error) {
@@ -163,21 +167,26 @@ export const runChunkedSim = async (
 				const k = next++;
 				const chunkSignals = newSignals();
 				inFlight.set(k, chunkSignals);
-				const chunk = RaidSimRequest.clone(resolved);
-				const options = chunk.simOptions!;
-				options.iterations = Math.min(C, maxIterations - k * C);
-				options.randomSeed += BigInt(k * C);
-				options.debugFirstIteration &&= k === 0;
-				chunk.requestId = `${resolved.requestId}-${k}`;
+				// Shares every nested message with resolved but simOptions, and nothing writes to a request it sends.
+				const options = resolved.simOptions!;
+				const chunk: RaidSimRequest = {
+					...resolved,
+					requestId: `${resolved.requestId}-${k}`,
+					simOptions: {
+						...options,
+						iterations: Math.min(C, maxIterations - k * C),
+						randomSeed: options.randomSeed + BigInt(k * C),
+						debugFirstIteration: options.debugFirstIteration && k === 0,
+					},
+				};
 
 				const result = await workerPool
 					.raidSimAsync(chunk, noop, chunkSignals, workerIndex)
 					.catch(error => RaidSimResult.create({ error: ErrorOutcome.create({ message: messageOf(error) }) }));
 				inFlight.delete(k);
 				if (settled) return;
-				doneChunks++;
 				waiting.set(k, result);
-				checks = checks.then(() => advance(workerIndex)).catch(fail);
+				checks = checks.then(() => advance(workerIndex));
 				await checks;
 			}
 		};

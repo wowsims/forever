@@ -356,8 +356,8 @@ func (rsrc *raidSimResultCombiner) combineUnitMetrics(base *proto.UnitMetrics, a
 	base.SecondsOomAvg += add.SecondsOomAvg * weight
 	base.ChanceOfDeath += add.ChanceOfDeath * weight
 
-	if add.DeathSeeds != nil {
-		base.DeathSeeds = append(base.DeathSeeds, add.DeathSeeds...)
+	base.DeathSeeds = append(base.DeathSeeds, add.DeathSeeds...)
+	if isLast {
 		slices.Sort(base.DeathSeeds)
 	}
 

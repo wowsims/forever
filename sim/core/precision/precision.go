@@ -10,36 +10,18 @@ const ChunkIterations = 100  // Iterations per chunk; a chunk is the unit a run 
 const FloorIterations = 1000 // A run stops before this many iterations only at its cap.
 const Z95 = 1.96
 
-// One chunk's metric: its average, iteration count and sum of squared per-iteration values.
-type Chunk struct {
-	Avg   float64
-	N     int
-	SumSq float64
+func ChunkOf(m *proto.DistributionMetrics) *proto.PrecisionChunk {
+	return &proto.PrecisionChunk{Avg: m.Avg, N: m.AggregatorData.N, SumSq: m.AggregatorData.SumSq}
 }
 
-func ChunkOf(m *proto.DistributionMetrics) Chunk {
-	return Chunk{Avg: m.Avg, N: int(m.AggregatorData.N), SumSq: m.AggregatorData.SumSq}
-}
-
-type Input struct {
-	TargetPct     float64 // The 95% ± to reach, in percent of the mean.
-	MaxIterations int
-	Prefix        []Chunk // Every chunk run so far, in order.
-}
-
-type Decision struct {
-	Stop                bool
-	ErrorPct            float64
-	ProjectedIterations int // The progress bar's total.
-}
-
-// The Go and TS runners both stop through this rule, so a change here changes both.
-func Check(in Input) Decision {
-	done := len(in.Prefix) * ChunkIterations
-	capped := done > 0 && done >= in.MaxIterations
+// The Go and TS runners both stop through this rule, so a change here changes both. Both reject a cap of 0 or less
+// before the first check, and check only a prefix of at least one chunk.
+func Check(req *proto.PrecisionCheckRequest) *proto.PrecisionCheckResult {
+	done := len(req.Prefix) * ChunkIterations
+	capped := done >= int(req.MaxIterations)
 	n, sum, sumSq := 0, 0.0, 0.0
-	for _, c := range in.Prefix {
-		n += c.N
+	for _, c := range req.Prefix {
+		n += int(c.N)
 		sum += c.Avg * float64(c.N)
 		sumSq += c.SumSq
 	}
@@ -53,31 +35,16 @@ func Check(in Input) Decision {
 	}
 	// Before the floor the run goes on whatever the error, and the error only sizes the progress bar.
 	if done < FloorIterations && !capped {
-		if errPct == 0 {
-			return Decision{ProjectedIterations: FloorIterations}
-		}
-		return Decision{ProjectedIterations: max(FloorIterations, projectedIterations(n, errPct, in))}
+		return &proto.PrecisionCheckResult{ProjectedIterations: max(FloorIterations, projectedIterations(n, errPct, req))}
 	}
-	if errPct == 0 {
-		return Decision{Stop: true}
+	if errPct <= req.TargetErrorPct || capped {
+		return &proto.PrecisionCheckResult{Stop: true, ErrorPct: errPct}
 	}
-	if errPct <= in.TargetPct || capped {
-		return Decision{Stop: true, ErrorPct: errPct}
-	}
-	return Decision{ErrorPct: errPct, ProjectedIterations: projectedIterations(n, errPct, in)}
+	return &proto.PrecisionCheckResult{ErrorPct: errPct, ProjectedIterations: projectedIterations(n, errPct, req)}
 }
 
 // The iterations at which n iterations' error would reach the target, in whole chunks, at most MaxIterations.
-func projectedIterations(n int, errPct float64, in Input) int {
-	needed := math.Ceil(float64(n) * (errPct / in.TargetPct) * (errPct / in.TargetPct))
-	return int(math.Min(math.Ceil(needed/ChunkIterations)*ChunkIterations, float64(in.MaxIterations)))
-}
-
-func CheckProto(req *proto.PrecisionCheckRequest) *proto.PrecisionCheckResult {
-	in := Input{TargetPct: req.TargetErrorPct, MaxIterations: int(req.MaxIterations)}
-	for _, c := range req.Prefix {
-		in.Prefix = append(in.Prefix, Chunk{Avg: c.Avg, N: int(c.N), SumSq: c.SumSq})
-	}
-	d := Check(in)
-	return &proto.PrecisionCheckResult{Stop: d.Stop, ErrorPct: d.ErrorPct, ProjectedIterations: int32(d.ProjectedIterations)}
+func projectedIterations(n int, errPct float64, req *proto.PrecisionCheckRequest) int32 {
+	needed := math.Ceil(float64(n) * (errPct / req.TargetErrorPct) * (errPct / req.TargetErrorPct))
+	return int32(math.Min(math.Ceil(needed/ChunkIterations)*ChunkIterations, float64(req.MaxIterations)))
 }

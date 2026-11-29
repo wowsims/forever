@@ -64,7 +64,7 @@ func TestResolvedPresimMatchesPresim(t *testing.T) {
 
 	result := core.ResolvePresimsProto(request)
 	if result.Error != nil {
-		t.Fatalf("presim failed: %v", result.Error.Error)
+		t.Fatalf("presim failed: %v", result.Error)
 	}
 	resolved := result.Request
 	if !googleProto.Equal(request, original) {
@@ -112,7 +112,7 @@ func TestResolvePresimsNothingToPresim(t *testing.T) {
 func TestResolvePresimsPanicIsTheError(t *testing.T) {
 	request := presimTankRequest()
 	request.Raid.Parties[0].Players[0].Equipment.Items[0].Id = 999999999
-	if result := core.ResolvePresimsProto(request); !strings.HasPrefix(result.Error.GetError().GetMessage(), "No item with id: 999999999") || result.Request != nil {
+	if result := core.ResolvePresimsProto(request); !strings.HasPrefix(result.Error.GetMessage(), "No item with id: 999999999") || result.Request != nil {
 		t.Fatalf("got %v, want the setup's panic as the error", result)
 	}
 }
@@ -126,7 +126,7 @@ func TestResolvePresimsLeavesZeroDamageUnresolved(t *testing.T) {
 
 	result := core.ResolvePresimsProto(request)
 	if result.Error != nil {
-		t.Fatalf("presim failed: %v", result.Error.Error)
+		t.Fatalf("presim failed: %v", result.Error)
 	}
 	resolved := result.Request
 	if !googleProto.Equal(resolved.Raid.Parties[0].Players[0].HealingModel, original.Raid.Parties[0].Players[0].HealingModel) {
@@ -321,13 +321,14 @@ func TestChunkedProgress(t *testing.T) {
 	oneWorker := chunkedWarriorRequest()
 	oneWorker.SimOptions.Precision.TargetErrorPct = 0.2
 	for name, tc := range map[string]struct {
-		request *proto.RaidSimRequest
-		run     func(*proto.RaidSimRequest, chan *proto.ProgressMetrics, simsignals.Signals) *proto.RaidSimResult
-		presim  bool
+		request    *proto.RaidSimRequest
+		run        func(*proto.RaidSimRequest, chan *proto.ProgressMetrics, simsignals.Signals) *proto.RaidSimResult
+		presim     bool
+		stopsEarly bool // Stops on its target, before the cap; the others run to the cap of 1550.
 	}{
-		"tank":       {tank, core.RunRaidSimConcurrentWithSignals, true},
-		"warrior":    {warrior, core.RunRaidSimConcurrentWithSignals, false},
-		"one worker": {oneWorker, core.RunSim, false},
+		"tank":       {tank, core.RunRaidSimConcurrentWithSignals, true, false},
+		"warrior":    {warrior, core.RunRaidSimConcurrentWithSignals, false, false},
+		"one worker": {oneWorker, core.RunSim, false, true},
 	} {
 		cap := tc.request.SimOptions.Iterations
 		progress := make(chan *proto.ProgressMetrics, 10)
@@ -353,7 +354,7 @@ func TestChunkedProgress(t *testing.T) {
 			}
 			lastFraction = fraction
 		}
-		if name == "one worker" {
+		if tc.stopsEarly {
 			checkStoppedEarly(t, final, cap)
 		} else if final == nil || final.Error != nil || final.IterationsDone != 1550 {
 			t.Fatalf("%s: final result %v, want 1550 iterations", name, final)

@@ -44,8 +44,12 @@ func main() {
 	js.Global().Set("statWeightRequests", js.FuncOf(statWeightRequests))
 	js.Global().Set("statWeightCompute", js.FuncOf(statWeightCompute))
 	js.Global().Set("statWeightTopUpPlan", js.FuncOf(statWeightTopUpPlan))
-	js.Global().Set("precisionCheck", js.FuncOf(precisionCheck))
-	js.Global().Set("resolvePresims", js.FuncOf(resolvePresims))
+	js.Global().Set("precisionCheck", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		return protoCall(args, &proto.PrecisionCheckRequest{}, precision.Check)
+	}))
+	js.Global().Set("resolvePresims", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		return protoCall(args, &proto.RaidSimRequest{}, core.ResolvePresimsProto)
+	}))
 	js.Global().Set("abortById", js.FuncOf(abortById))
 	js.Global().Set("simlNames", js.FuncOf(setSimlNames))
 	js.Global().Set("simlParse", js.FuncOf(func(_ js.Value, args []js.Value) any {
@@ -387,46 +391,6 @@ func statWeightTopUpPlan(this js.Value, args []js.Value) any {
 	return outArray
 }
 
-func precisionCheck(this js.Value, args []js.Value) any {
-	req := &proto.PrecisionCheckRequest{}
-	if err := googleProto.Unmarshal(getArgsBinary(args[0]), req); err != nil {
-		log.Printf("Failed to parse request: %s", err)
-		return nil
-	}
-
-	res := precision.CheckProto(req)
-
-	outbytes, err := googleProto.Marshal(res)
-	if err != nil {
-		log.Printf("[ERROR] Failed to marshal result: %s", err.Error())
-		return nil
-	}
-	outArray := js.Global().Get("Uint8Array").New(len(outbytes))
-	js.CopyBytesToJS(outArray, outbytes)
-
-	return outArray
-}
-
-func resolvePresims(this js.Value, args []js.Value) any {
-	req := &proto.RaidSimRequest{}
-	if err := googleProto.Unmarshal(getArgsBinary(args[0]), req); err != nil {
-		log.Printf("Failed to parse request: %s", err)
-		return nil
-	}
-
-	res := core.ResolvePresimsProto(req)
-
-	outbytes, err := googleProto.Marshal(res)
-	if err != nil {
-		log.Printf("[ERROR] Failed to marshal result: %s", err.Error())
-		return nil
-	}
-	outArray := js.Global().Get("Uint8Array").New(len(outbytes))
-	js.CopyBytesToJS(outArray, outbytes)
-
-	return outArray
-}
-
 func raidSimRequestSplit(this js.Value, args []js.Value) any {
 	splitRequest := &proto.RaidSimRequestSplitRequest{}
 	if err := googleProto.Unmarshal(getArgsBinary(args[0]), splitRequest); err != nil {
@@ -557,11 +521,16 @@ func setSimlNames(this js.Value, args []js.Value) any {
 
 // Answers the SIML request in args[0] with handle, or nil when the request does not unmarshal.
 func simlCall[Req, Res googleProto.Message](args []js.Value, req Req, handle func(Req, *siml.Names) Res) any {
+	return protoCall(args, req, func(req Req) Res { return handle(req, simlNames) })
+}
+
+// Answers the request in args[0] with handle as a Uint8Array, or nil when the request does not unmarshal.
+func protoCall[Req, Res googleProto.Message](args []js.Value, req Req, handle func(Req) Res) any {
 	if err := googleProto.Unmarshal(getArgsBinary(args[0]), req); err != nil {
 		log.Printf("Failed to parse request: %s", err)
 		return nil
 	}
-	result := handle(req, simlNames)
+	result := handle(req)
 	outbytes, err := googleProto.Marshal(result)
 	if err != nil {
 		log.Printf("[ERROR] Failed to marshal result: %s", err.Error())
