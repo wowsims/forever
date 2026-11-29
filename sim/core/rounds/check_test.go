@@ -1,11 +1,10 @@
-package precision
+package rounds
 
 import (
 	"math"
 	"testing"
 
 	"github.com/wowsims/forever/sim/core/proto"
-	googleProto "google.golang.org/protobuf/proto"
 )
 
 func chunks(k int, avg, sd float64) []*proto.PrecisionChunk {
@@ -80,21 +79,5 @@ func TestCheckNoErrorStopsAtFloor(t *testing.T) {
 func TestCheckCapBelowFloorStops(t *testing.T) {
 	if d := check(0.1, 500, chunks(5, 100, 10)); !d.Stop {
 		t.Fatalf("got %v, want Stop true at the cap", d)
-	}
-}
-
-func TestChunkOfReadsAggregator(t *testing.T) {
-	metrics := func(avg float64) *proto.DistributionMetrics {
-		return &proto.DistributionMetrics{Avg: avg, Stdev: 9, AggregatorData: &proto.AggregatorData{N: 100, SumSq: avg + 2}}
-	}
-	player := &proto.UnitMetrics{Dps: metrics(5), Hps: metrics(6), Threat: metrics(7)}
-	for metric, avg := range map[proto.PrecisionMetric]float64{
-		proto.PrecisionMetric_PrecisionMetricDps: 5,
-		proto.PrecisionMetric_PrecisionMetricHps: 6,
-		proto.PrecisionMetric_PrecisionMetricTps: 7,
-	} {
-		if got, want := ChunkOf(player, metric), (&proto.PrecisionChunk{Avg: avg, N: 100, SumSq: avg + 2}); !googleProto.Equal(got, want) {
-			t.Fatalf("%v: got %v, want %v", metric, got, want)
-		}
 	}
 }

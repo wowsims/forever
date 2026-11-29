@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/rounds"
 	"github.com/wowsims/forever/sim/core/simsignals"
 )
 
@@ -122,7 +123,7 @@ func RunSimWithAPLHook(rsr *proto.RaidSimRequest, signals simsignals.Signals, ex
 
 func runSim(rsr *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, skipPresim bool, signals simsignals.Signals, executed APLActionHook) (result *proto.RaidSimResult) {
 	if rsr.SimOptions.GetPrecision().GetTargetErrorPct() > 0 {
-		return runSimChunked(rsr, progress, signals, 1)
+		return runSimTarget(rsr, progress, signals, 1)
 	}
 	if !rsr.SimOptions.IsTest {
 		defer func() {
@@ -187,6 +188,75 @@ func runSim(rsr *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, ski
 	// using a variable here allows us to mutate it in the deferred recover, sending out error info
 	result = sim.run()
 
+	return result
+}
+
+// A Target ± run of one request on the single sim's rule, its blocks merged once at the stop.
+func runSimTarget(request *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, signals simsignals.Signals, workers int) (result *proto.RaidSimResult) {
+	final := &proto.ProgressMetrics{}
+	defer func() {
+		if !request.SimOptions.IsTest {
+			if err := recover(); err != nil {
+				result = &proto.RaidSimResult{Error: &proto.ErrorOutcome{
+					Message: fmt.Sprint(err) + "\nStack Trace:\n" + string(debug.Stack()),
+				}}
+			}
+		}
+		if progress != nil {
+			final.FinalRaidResult = result
+			progress <- final
+			close(progress)
+		}
+	}()
+
+	maxIterations := request.SimOptions.Iterations
+	rule := rounds.NewSingle(request.SimOptions.Precision, maxIterations)
+	averages := func() (dps, hps float64) {
+		iterations := 0.0
+		for _, r := range rule.Results {
+			dps += r.RaidMetrics.Dps.Avg * float64(r.IterationsDone)
+			hps += r.RaidMetrics.Hps.Avg * float64(r.IterationsDone)
+			iterations += float64(r.IterationsDone)
+		}
+		if iterations == 0 {
+			return 0, 0
+		}
+		return dps / iterations, hps / iterations
+	}
+	startTotal := min(rounds.FloorIterations, maxIterations)
+	var onProgress func(rounds.Progress)
+	var onPresim func(running bool)
+	if progress != nil {
+		onPresim = func(running bool) {
+			progress <- &proto.ProgressMetrics{TotalIterations: startTotal, PresimRunning: running}
+			if running {
+				runtime.Gosched() // Lets the message out before the presim runs.
+			}
+		}
+		onProgress = func(p rounds.Progress) {
+			dps, hps := averages()
+			progress <- &proto.ProgressMetrics{TotalIterations: int32(p.Total), CompletedIterations: int32(p.Completed), Dps: dps, Hps: hps}
+		}
+	}
+
+	_, failed := RunLanes(LanesRun[rounds.SingleBlock]{
+		Lanes:           []*proto.RaidSimRequest{request},
+		BlockIterations: rounds.BlockIterations,
+		MaxIterations:   maxIterations,
+		Workers:         workers,
+		Rule:            rule,
+		Progress:        onProgress,
+		Projected:       int64(startTotal),
+		OnPresim:        onPresim,
+		Signals:         signals,
+	})
+	if failed != nil {
+		return &proto.RaidSimResult{Error: failed}
+	}
+	result = CombineConcurrentSimResults(rule.Results, request.SimOptions.Debug)
+	result.ErrorPct = rule.ErrorPct
+	dps, hps := averages()
+	final = &proto.ProgressMetrics{TotalIterations: result.IterationsDone, CompletedIterations: result.IterationsDone, Dps: dps, Hps: hps}
 	return result
 }
 

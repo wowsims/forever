@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/wowsims/forever/sim/core/precision"
+	"github.com/wowsims/forever/sim/core/rounds"
 )
 
 const precisionConstantsTSOutputPath = "ui/sim/wasm/precision_constants_auto_gen.ts"
@@ -15,7 +15,7 @@ func GeneratePrecisionConstantsTSFile() error {
 
 export const PRECISION_CHUNK_ITERATIONS = %v;
 export const PRECISION_FLOOR_ITERATIONS = %v;
-`, precision.ChunkIterations, precision.FloorIterations)
+`, rounds.BlockIterations, rounds.FloorIterations)
 
 	if err := os.WriteFile(precisionConstantsTSOutputPath, []byte(content), 0644); err != nil {
 		return fmt.Errorf("failed to write generated precision constants TS file: %w", err)

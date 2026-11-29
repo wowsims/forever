@@ -29,7 +29,7 @@ const precisionChunk = (result: RaidSimResult, metric: PrecisionMetric): Precisi
 };
 
 /**
- * A Target ± run, as sim/core/sim_chunked.go runs it natively: chunks of PRECISION_CHUNK_ITERATIONS at seeds randomSeed + k·C,
+ * A Target ± run, as sim/core/round_runner.go runs it natively: chunks of PRECISION_CHUNK_ITERATIONS at seeds randomSeed + k·C,
  * one at a time on each worker, combined up to the first prefix length the precision check stops at. The prefix is checked
  * one length at a time, in chunk order, so the run stops at the chunk the native runner stops at for the same seed.
  */

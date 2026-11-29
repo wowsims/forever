@@ -9,6 +9,7 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/rounds"
 	"github.com/wowsims/forever/sim/core/simsignals"
 	googleProto "google.golang.org/protobuf/proto"
 )
@@ -211,6 +212,154 @@ func TestChunkedReproducibleAcrossWorkers(t *testing.T) {
 		oneDps, manyDps := one.RaidMetrics.Parties[0].Players[0].Dps.Avg, many.RaidMetrics.Parties[0].Players[0].Dps.Avg
 		if one.IterationsDone != many.IterationsDone || oneDps != manyDps {
 			t.Fatalf("target %v: 1 worker: %d iterations at %v DPS; many workers: %d at %v", target, one.IterationsDone, oneDps, many.IterationsDone, manyDps)
+		}
+	}
+}
+
+// The Fury warrior at seed 101 and a 0.2 % target stops at these numbers on any worker count. IsTest changes the
+// sim's rolls, so each setting has its own.
+func TestPrecisionStopPinned(t *testing.T) {
+	for _, tc := range []struct {
+		isTest     bool
+		iterations int32
+		errorPct   float64
+		dps        float64
+	}{
+		{true, 3400, 0.1989439818893054, 415.5556591397861},
+		{false, 3700, 0.19942251536338526, 414.619256000147},
+	} {
+		request := chunkedWarriorRequest()
+		request.SimOptions.IsTest = tc.isTest
+		request.SimOptions.Precision.TargetErrorPct = 0.2
+		for name, run := range map[string]func(*proto.RaidSimRequest) *proto.RaidSimResult{
+			"one worker":   core.RunRaidSim,
+			"many workers": core.RunRaidSimConcurrent,
+		} {
+			result := run(googleProto.Clone(request).(*proto.RaidSimRequest))
+			if result.Error != nil {
+				t.Fatalf("IsTest %v, %s: sim error: %v", tc.isTest, name, result.Error)
+			}
+			dps := result.RaidMetrics.Parties[0].Players[0].Dps.Avg
+			if result.IterationsDone != tc.iterations || result.ErrorPct != tc.errorPct || dps != tc.dps {
+				t.Errorf("IsTest %v, %s: %d iterations, ± %v, %v DPS; want %d, ± %v, %v DPS", tc.isTest, name,
+					result.IterationsDone, result.ErrorPct, dps, tc.iterations, tc.errorPct, tc.dps)
+			}
+		}
+	}
+}
+
+// A sim lists its actions in map order, so two runs of the same sim compare equal only once the actions are sorted.
+func sortActions(result *proto.RaidSimResult) {
+	marshal := googleProto.MarshalOptions{Deterministic: true}
+	key := func(action *proto.ActionMetrics) string {
+		id, _ := marshal.Marshal(action.Id)
+		return string(id)
+	}
+	var sortUnit func(unit *proto.UnitMetrics)
+	sortUnit = func(unit *proto.UnitMetrics) {
+		slices.SortFunc(unit.Actions, func(a, b *proto.ActionMetrics) int { return strings.Compare(key(a), key(b)) })
+		for _, pet := range unit.Pets {
+			sortUnit(pet)
+		}
+	}
+	for _, party := range result.RaidMetrics.Parties {
+		for _, player := range party.Players {
+			sortUnit(player)
+		}
+	}
+	for _, target := range result.EncounterMetrics.Targets {
+		sortUnit(target)
+	}
+}
+
+func TestPrecisionOneWorkerEqualsThree(t *testing.T) {
+	request := chunkedWarriorRequest()
+	request.SimOptions.Precision.TargetErrorPct = 0.2
+	one := core.RunRaidSim(googleProto.Clone(request).(*proto.RaidSimRequest))
+	three := core.RunRaidSimConcurrent(googleProto.Clone(request).(*proto.RaidSimRequest))
+	checkStoppedEarly(t, one, request.SimOptions.Iterations)
+	if !slices.Equal(sortedBytes(t, one), sortedBytes(t, three)) {
+		t.Fatalf("1 worker: %d iterations at %v DPS; 3 workers: %d at %v, or another field differs", one.IterationsDone,
+			one.RaidMetrics.Dps.Avg, three.IterationsDone, three.RaidMetrics.Dps.Avg)
+	}
+}
+
+func sortedBytes(t *testing.T, result *proto.RaidSimResult) []byte {
+	t.Helper()
+	sortActions(result)
+	bytes, err := googleProto.MarshalOptions{Deterministic: true}.Marshal(result)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return bytes
+}
+
+type laneRecorder struct {
+	decisions map[int32]rounds.Decision
+	live      [][]int32
+	blocks    [][]*proto.RaidSimResult
+}
+
+func (r *laneRecorder) Take(_ int32, result *proto.RaidSimResult) *proto.RaidSimResult { return result }
+
+func (r *laneRecorder) Step(round int32, live []int32, blocks []*proto.RaidSimResult) rounds.Decision {
+	r.live = append(r.live, live)
+	r.blocks = append(r.blocks, blocks)
+	return r.decisions[round]
+}
+
+// Three copies of one request at seed 0 sim the same block in every round, so the seed is drawn once and block k of
+// every lane runs at the same seed. Lane 2 leaves after round 1 and is in no later round.
+func TestRunLanesPairsSeeds(t *testing.T) {
+	lane := fixedAt(chunkedWarriorRequest(), 400)
+	lane.SimOptions.RandomSeed = 0
+	rule := &laneRecorder{decisions: map[int32]rounds.Decision{1: {Leave: []int32{2}}}}
+	rounds, failed := core.RunLanes(core.LanesRun[*proto.RaidSimResult]{
+		Lanes:           []*proto.RaidSimRequest{lane, lane, lane},
+		BlockIterations: rounds.BlockIterations,
+		MaxIterations:   400,
+		Workers:         3,
+		Rule:            rule,
+		Signals:         simsignals.CreateSignals(),
+	})
+	if failed != nil || rounds != 4 {
+		t.Fatalf("%d rounds, failed %v; want 4 rounds", rounds, failed)
+	}
+	wantLive := [][]int32{{0, 1, 2}, {0, 1, 2}, {0, 1}, {0, 1}}
+	if !slices.EqualFunc(rule.live, wantLive, slices.Equal) {
+		t.Fatalf("live lanes by round %v, want %v", rule.live, wantLive)
+	}
+	for round, blocks := range rule.blocks {
+		first := sortedBytes(t, blocks[0])
+		for i, block := range blocks[1:] {
+			if !slices.Equal(sortedBytes(t, block), first) {
+				t.Errorf("round %d: lane %d's block differs from lane 0's", round, rule.live[round][i+1])
+			}
+		}
+		if round > 0 && blocks[0].RaidMetrics.Dps.Avg == rule.blocks[round-1][0].RaidMetrics.Dps.Avg {
+			t.Errorf("round %d sims the same DPS as round %d, want the next seed", round, round-1)
+		}
+	}
+}
+
+func TestRunLanesRejectsALaneSetItCannotPair(t *testing.T) {
+	lane := fixedAt(chunkedWarriorRequest(), 100)
+	otherSeed := googleProto.Clone(lane).(*proto.RaidSimRequest)
+	otherSeed.SimOptions.RandomSeed = 7
+	for name, lanes := range map[string][]*proto.RaidSimRequest{
+		"no lanes":    nil,
+		"other seeds": {lane, otherSeed},
+	} {
+		_, failed := core.RunLanes(core.LanesRun[*proto.RaidSimResult]{
+			Lanes:           lanes,
+			BlockIterations: rounds.BlockIterations,
+			MaxIterations:   100,
+			Workers:         1,
+			Rule:            &laneRecorder{},
+			Signals:         simsignals.CreateSignals(),
+		})
+		if failed == nil || failed.Message == "" {
+			t.Errorf("%s: failed %v, want an error", name, failed)
 		}
 	}
 }
