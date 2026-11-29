@@ -23,9 +23,15 @@ names, so the importer checks it against the ruleset the player picked. The rule
 
 ## Deploy
 
-1. `npx wrangler secret put BLIZZARD_CLIENT_ID` and `npx wrangler secret put BLIZZARD_CLIENT_SECRET`.
-2. `npx wrangler deploy` serves it at `https://wowsims-armory.<account>.workers.dev`.
-3. Set that URL as the repository variable `ARMORY_API_URL`. The sim's build reads it, and shows the Armory import
+Run these in `workers/armory`. `--name` names the Worker each command acts on, which `wrangler.jsonc` also sets. The
+repo root has no wrangler config, so `wrangler deploy` there sets the whole sim site up as a new Cloudflare project:
+it rewrites `package.json` and `vite.config.mts`, then builds and serves the site.
+
+1. `npx wrangler login`
+2. `npx wrangler secret put BLIZZARD_CLIENT_ID --name wowsims-armory` and
+   `npx wrangler secret put BLIZZARD_CLIENT_SECRET --name wowsims-armory`.
+3. `npx wrangler deploy --name wowsims-armory` serves it at `https://wowsims-armory.<account>.workers.dev`.
+4. Set that URL as the repository variable `ARMORY_API_URL`. The sim's build reads it, and shows the Armory import
    only when it is set.
 
 CORS allows www.wowsims.com, the Cloudflare Pages previews (`*.wowsims-forever.pages.dev`) and localhost.
