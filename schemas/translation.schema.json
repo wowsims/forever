@@ -3867,6 +3867,9 @@
 						},
 						"overwritten_tooltip": {
 							"type": "string"
+						},
+						"stun_immune_tooltip": {
+							"type": "string"
 						}
 					},
 					"additionalProperties": false,
@@ -3882,7 +3885,8 @@
 						"weaponImbue",
 						"scrolls",
 						"miscellaneous",
-						"overwritten_tooltip"
+						"overwritten_tooltip",
+						"stun_immune_tooltip"
 					]
 				},
 				"encounter": {

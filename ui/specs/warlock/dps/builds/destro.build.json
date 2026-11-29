@@ -424,7 +424,7 @@
                     "dotIsActive": {
                       "spellId": {
                         "spellId": 11668,
-                        "rank": 8
+                        "rank": 7
                       }
                     }
                   },
@@ -648,7 +648,7 @@
                   "dotRemainingTime": {
                     "spellId": {
                       "spellId": 11668,
-                      "rank": 8
+                      "rank": 7
                     }
                   }
                 },
@@ -664,7 +664,7 @@
             "castSpell": {
               "spellId": {
                 "spellId": 11668,
-                "rank": 8
+                "rank": 7
               }
             }
           }
@@ -1028,7 +1028,7 @@
                             "dotBaseDuration": {
                               "spellId": {
                                 "spellId": 11668,
-                                "rank": 8
+                                "rank": 7
                               }
                             }
                           }
@@ -2105,7 +2105,7 @@
                             "dotRemainingTime": {
                               "spellId": {
                                 "spellId": 11668,
-                                "rank": 8
+                                "rank": 7
                               }
                             }
                           },
@@ -2124,7 +2124,7 @@
                 "castSpell": {
                   "spellId": {
                     "spellId": 11668,
-                    "rank": 8
+                    "rank": 7
                   }
                 }
               }

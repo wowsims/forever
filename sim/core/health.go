@@ -116,7 +116,10 @@ func (character *Character) BaseHealth() float64 {
 
 // Used for dynamic updates to maximum health from "Last Stand" effects
 func (hb *healthBar) UpdateMaxHealth(sim *Simulation, bonusHealth float64, metrics *ResourceMetrics) {
+	// The heal or the loss below moves current health, so a change before the pull moves it once.
+	currentHealth := hb.currentHealth
 	hb.unit.AddStatsDynamic(sim, stats.Stats{stats.Health: bonusHealth})
+	hb.currentHealth = min(currentHealth, hb.MaxHealth())
 
 	if bonusHealth >= 0 {
 		hb.GainHealth(sim, bonusHealth, metrics)
