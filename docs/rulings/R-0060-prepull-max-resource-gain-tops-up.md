@@ -1,12 +1,14 @@
-# R-0060: A maximum mana or health gain before the pull raises the current amount with it
+# R-0060: A maximum mana or health change before the pull moves the current amount with it
 
 - Skill: wowsims-core-mechanics
-- Code: `sim/core/unit.go`, `processDynamicBonus`
+- Code: `sim/core/unit.go`, `processDynamicBonus`; `sim/core/health.go`, `UpdateMaxHealth`
 - Pull request: #1301
 - Evidence: not needed: a sim design choice, the player tops up before the pull
 
-Mana and health start each iteration at their maximum. A gain in maximum mana or health before the pull, from a prepull
-item use (Headmaster's Charge, Admiral's Hat), a prepull item swap or a prepull buff, raises the current amount by the
-same amount, as a player who buffs before the pull drinks or eats back to full. What a prepull cast spent stays spent.
-From the pull on, a gain raises only the maximum, as in game. A druid's form change keeps its share of health either
-way.
+Mana and health start each iteration at their maximum. Before the pull, a change in maximum mana or health moves the
+current amount by as much, as a player who buffs before the pull drinks or eats back to full: a gain from a prepull item
+use (Headmaster's Charge, Admiral's Hat), a prepull item swap or a prepull buff raises it, and a loss before the pull,
+such as swapping that gear back off, takes it away again. Mana or health a prepull cast took stays lost. An effect that
+heals by its own gain (Last Stand, Mark of Tyranny, Lifegiving Gem) heals by that gain once. The sim log shows each such
+move. From the pull on, a gain raises only the maximum, as in game, and a loss caps the current amount at the new
+maximum. A druid's form change keeps its share of health either way.

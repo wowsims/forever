@@ -88,16 +88,10 @@ func init() {
 			Duration: time.Second * 20,
 			OnGain: func(aura *core.Aura, sim *core.Simulation) {
 				bonusHealth = character.MaxHealth() * 0.15
-				character.AddStatsDynamic(sim, stats.Stats{stats.Health: bonusHealth})
-				character.GainHealth(sim, bonusHealth, healthMetrics)
+				character.UpdateMaxHealth(sim, bonusHealth, healthMetrics)
 			},
 			OnExpire: func(aura *core.Aura, sim *core.Simulation) {
 				character.AddStatsDynamic(sim, stats.Stats{stats.Health: -bonusHealth})
-				if character.CurrentHealth() > character.MaxHealth() {
-					// Healing caps health at the maximum, so a heal of 0 trims the excess without
-					// counting it as damage taken.
-					character.GainHealth(sim, 0, healthMetrics)
-				}
 			},
 		})
 
