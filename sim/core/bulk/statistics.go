@@ -6,6 +6,7 @@ import (
 	"math"
 	"slices"
 
+	"github.com/wowsims/forever/sim/core/precision"
 	"github.com/wowsims/forever/sim/core/proto"
 )
 
@@ -136,7 +137,7 @@ func bulkSimCandidateIsCulled(metrics *proto.DistributionMetrics, bestMetrics *p
 
 // The two-sided 95% z threshold. gen_db -gen=go-to-ts writes it to the UI as BULK_SIM_Z95, so
 // backend separation decisions and frontend display agree on what counts as "different".
-const BulkSimZ95 = 1.96
+const BulkSimZ95 = precision.Z95
 
 func bulkSimUnresolvedFinalistPair(sortedFinalists []*BulkSimCandidateResult) bool {
 	for idx := 0; idx+1 < len(sortedFinalists); idx++ {

@@ -165,8 +165,8 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
 - Each top result ships `paired_error_to_next_result` and `paired_error_to_baseline`, computed before `AllValues`
   are stripped (0 = could not pair). Strip `AllValues` by detaching the slice before cloning
   (`bulkSimCandidateResultToProto`), never by cloning megabytes and discarding them.
-- `BulkSimZ95` in `sim/core/bulk/statistics.go` is the single significance threshold; `Z_95` and `zTest` in
-  `ui/sim/utils/math.ts` read the generated `BULK_SIM_Z95`.
+- `BulkSimZ95` in `sim/core/bulk/statistics.go` is the single significance threshold. It is `precision.Z95`, the
+  95 % z the Target ± check uses; `Z_95` and `zTest` in `ui/sim/utils/math.ts` read the generated `BULK_SIM_Z95`.
 
 ## Seed and results display
 
