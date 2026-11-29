@@ -1,12 +1,12 @@
 import { APLRotation } from '@generated/proto/apl';
 import { Class, EquipmentSpec, Profession, Race } from '@generated/proto/common';
 import i18n from '@i18n/config';
-import { CHARACTER_LEVEL } from '@sim/constants/mechanics';
 import { Database } from '@sim/proto/database';
 import { fromJsonLenient } from '@sim/proto/lenient_json';
 import { nameToClass, nameToProfession, nameToRace } from '@sim/proto/names';
 import { toastManager } from '@ui-kit/Toast';
 
+import { IMPORT_EXPORT_ICONS } from '../icons';
 import { finishIndividualImport } from './finish_individual_import';
 import type { ImporterDefinition } from './types';
 
@@ -26,6 +26,7 @@ const WSE_VERSION = getWSEVersion();
 
 export const ADDON_IMPORTER: ImporterDefinition = {
 	title: i18n.t('import.addon.title'),
+	icon: IMPORT_EXPORT_ICONS.addon,
 	allowFileUpload: true,
 	onImport: async (host, data) => {
 		let importJson: Record<string, any>;
@@ -53,16 +54,6 @@ export const ADDON_IMPORTER: ImporterDefinition = {
 			toastManager.add({
 				variant: 'warning',
 				body: i18n.t('import.addon.outdated', { version: importJson['version'], latest: addonVersion }),
-			});
-		}
-
-		// The sim only models max level, so anything below it is missing gear it cannot show.
-		const level = importJson['level'];
-		if (level < CHARACTER_LEVEL) {
-			toastManager.add({
-				variant: 'warning',
-				body: i18n.t('import.addon.below_max_level', { level }),
-				delay: 5000,
 			});
 		}
 
@@ -118,6 +109,7 @@ export const ADDON_IMPORTER: ImporterDefinition = {
 			talentsMatchTrees,
 			professions,
 			rotation,
+			level: importJson['level'],
 		});
 	},
 };

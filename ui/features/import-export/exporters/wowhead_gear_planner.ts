@@ -3,6 +3,7 @@ import { CHARACTER_LEVEL } from '@sim/constants/mechanics';
 import { raceNames } from '@sim/proto/names';
 import { WOWHEAD_GEAR_PLANNER_URL } from '@sim/proto/wowhead';
 
+import { IMPORT_EXPORT_ICONS } from '../icons';
 import { WOWHEAD_SLOT_IDS } from '../importers';
 import type { ExporterDefinition } from './types';
 
@@ -96,8 +97,10 @@ function createWowheadGearPlannerLink(data: WowheadGearPlannerData): string {
 
 export const WOWHEAD_GEAR_PLANNER_EXPORTER: ExporterDefinition = {
 	title: i18n.t('export.wowhead.title'),
+	icon: IMPORT_EXPORT_ICONS.wowhead,
+	singleLine: true,
+	description: { keys: ['export.wowhead.description', 'export.wowhead.instructions'], link: WOWHEAD_GEAR_PLANNER_URL },
 	allowDownload: true,
-	holdsLink: true,
 	getData: host => {
 		const player = host.player;
 

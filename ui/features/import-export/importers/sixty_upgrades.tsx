@@ -4,6 +4,7 @@ import { getEligibleItemSlots } from '@sim/proto/items';
 import { nameToClass, nameToRace } from '@sim/proto/names';
 import { toastManager } from '@ui-kit/Toast';
 
+import { IMPORT_EXPORT_ICONS } from '../icons';
 import { finishIndividualImport } from './finish_individual_import';
 import type { ImporterDefinition } from './types';
 
@@ -22,6 +23,7 @@ const removedSuffixesBody = (itemNames: string[]) => (
 
 export const SIXTY_UPGRADES_IMPORTER: ImporterDefinition = {
 	title: i18n.t('import.sixty_upgrades.title'),
+	icon: IMPORT_EXPORT_ICONS.sixtyUpgrades,
 	allowFileUpload: true,
 	onImport: async (host, data) => {
 		let importJson: any | null;

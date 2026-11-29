@@ -5,17 +5,20 @@ import { Button } from '@ui-kit/Button';
 import { CodeTextArea } from '@ui-kit/CodeTextArea';
 import { CopyButton } from '@ui-kit/CopyButton';
 import { Dialog } from '@ui-kit/Dialog';
-import { TextArea } from '@ui-kit/FormControl';
+import { Input, TextArea } from '@ui-kit/FormControl';
 import { Icon } from '@ui-kit/Icon';
 import { toastManager } from '@ui-kit/Toast';
 import { downloadString } from '@ui-kit/utils/dom';
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Trans } from 'react-i18next';
 
 import { trackPageView } from '../../../../tracking/utils';
 import { defaultExportCategories } from '../../exporters/categories';
 import type { ExporterDefinition } from '../../exporters/types';
+import { ImportExportTitle } from '../ImportExportIcon';
+import { textBoxHeight } from '../text_box_height';
 import { ExporterCategoryPickers } from './ExporterCategoryPickers';
 
 export interface ExporterProps extends ExporterDefinition {
@@ -29,11 +32,14 @@ export const Exporter = ({
 	open,
 	onOpenChange,
 	title,
+	icon,
 	allowDownload = false,
 	downloadFileName = 'wowsims.json',
 	downloadMimeType,
 	selectCategories = false,
 	holdsLink = false,
+	singleLine = false,
+	description,
 	getData,
 	children,
 }: ExporterProps) => {
@@ -78,15 +84,15 @@ export const Exporter = ({
 		trackPageView(title, `/export/${kebabCase(title)}`);
 	}, [open, title]);
 
-	// A fullscreen dialog below `lg` gives the text the rest of the screen, unless other content shares it.
-	const textHeight = children ? 'h-[30vh]' : 'h-[60vh] max-lg:h-auto max-lg:min-h-40 max-lg:flex-1';
+	const textHeight = textBoxHeight(!!children);
 
 	return (
 		<Dialog
 			open={open}
 			onOpenChange={onOpenChange}
 			testId="exporter"
-			title={title}
+			size="md"
+			title={<ImportExportTitle title={title} icon={icon} />}
 			footer={
 				<>
 					{/* An exporter whose text comes later has none until it arrives, and none at all when it fails. */}
@@ -106,9 +112,16 @@ export const Exporter = ({
 					)}
 				</>
 			}>
+			{description?.keys.map(key => (
+				<p key={key}>
+					<Trans i18n={i18n} i18nKey={key} components={{ site: <Button href={description.link} target="_blank" variant="unstyled" /> }} />
+				</p>
+			))}
 			{selectCategories && <ExporterCategoryPickers categories={categories.current} onChange={onCategoryChange} />}
 			{children}
-			{holdsLink ? (
+			{singleLine ? (
+				<Input className="w-full font-mono text-ui" data-testid="exporter-textarea" value={data} readOnly />
+			) : holdsLink ? (
 				<TextArea spellCheck={false} className={clsx(textHeight, 'w-full resize-none')} data-testid="exporter-textarea" value={data} readOnly />
 			) : (
 				<CodeTextArea className={textHeight} testId="exporter-textarea" value={data} readOnly />
