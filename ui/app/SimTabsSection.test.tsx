@@ -12,7 +12,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { SimHostObject } from './individual_sim_ui';
-import { SimTabsPanels, SimTabsStrip } from './SimTabs';
+import { SimSideSwitch, SimTabsPanels, SimTabsStrip } from './SimTabs';
 import { SimTabsSection } from './SimTabsSection';
 
 vi.mock('../tracking/utils', () => ({ trackPageView: () => {} }));
@@ -79,6 +79,9 @@ const mount = ({ powerTools }: { powerTools: boolean }) => {
 				<header>
 					<SimTabsStrip />
 				</header>
+				<aside>
+					<SimSideSwitch />
+				</aside>
 				<main>
 					<SimTabsPanels />
 				</main>

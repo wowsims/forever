@@ -7,7 +7,7 @@ import type { SimHostObject } from './individual_sim_ui';
 import { SpecReleaseInfo } from './ReleaseInfo';
 import { SimRunActions } from './SimRunCard';
 import { SimSidebarBody } from './SimSidebarBody';
-import { useSimSide } from './SimTabs';
+import { SimSideSwitch, useSimSide } from './SimTabs';
 import { useUpgradesSlotRefs } from './UpgradesSlots';
 
 export interface SimSidebarProps {
@@ -42,6 +42,7 @@ export const SimSidebar = ({ host, sim, spec, simReady }: SimSidebarProps) => {
 	return (
 		<aside className="sticky -top-px z-sidebar flex h-dvh max-w-100 flex-1 flex-col items-stretch bg-background" data-testid="sim-sidebar">
 			<SimTitleDropdown currentSpec={spec} />
+			<SimSideSwitch className="px-sidebar pt-sidebar" />
 			<SingleSidebar host={host} sim={sim} simReady={simReady} hidden={side !== 'single'} />
 			<UpgradesSidebar hidden={side !== 'upgrades'} />
 			{host && <SpecReleaseInfo spec={spec} className="border-t border-border px-sidebar py-2 text-xs text-muted" />}

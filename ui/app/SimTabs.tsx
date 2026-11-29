@@ -80,14 +80,20 @@ export interface SimTabsStripProps {
 }
 
 // Single sim or Upgrades. The Upgrades side is the batch tab alone, so the strip leaves it out and this switch opens it.
-// In the dock it shrinks to two icons at the start of the tab row, so it adds no row of its own.
-const SimSideSwitch = ({ side, singleTabId, dock }: { side: SimSide; singleTabId: string; dock: boolean }) => {
+// It sits at the top of the sidebar; in the dock it shrinks to two icons at the start of the tab row.
+export const SimSideSwitch = ({ dock = false, className }: { dock?: boolean; className?: string }) => {
+	const list = use(SimTabsListContext);
 	const activate = use(TabActivationContext);
+	const side = useSimSide();
+	const lastSingle = use(SimLastSingleTabContext);
+	const singleTabs = list?.tabs.filter(tab => tab.id !== BULK_TAB_ID) ?? [];
+	if (!singleTabs.length || singleTabs.length === list?.tabs.length) return null;
+	const singleTabId = lastSingle ?? singleTabs[0].id;
 	const label = (value: SimSide, icon: 'user' | 'arrow-up') =>
 		dock ? <Icon name={icon} title={i18n.t(`sim_sides.${value}`)} /> : i18n.t(`sim_sides.${value}`);
 	return (
 		<ToggleGroup<SimSide>
-			className={dock ? 'mx-2 shrink-0 self-center' : 'mr-6 shrink-0 self-center'}
+			className={clsx(dock ? 'mx-2 shrink-0 self-center' : 'flex w-full [&>*]:flex-1', className)}
 			size="sm"
 			aria-label={i18n.t('sim_sides.label')}
 			testId="sim-side-switch"
@@ -104,14 +110,12 @@ const SimSideSwitch = ({ side, singleTabId, dock }: { side: SimSide; singleTabId
 export const SimTabsStrip = ({ placement, className }: SimTabsStripProps) => {
 	const list = use(SimTabsListContext);
 	const side = useSimSide();
-	const lastSingle = use(SimLastSingleTabContext);
 	if (!list?.tabs.length) return null;
 	const singleTabs = list.tabs.filter(tab => tab.id !== BULK_TAB_ID);
-	const hasUpgrades = singleTabs.length < list.tabs.length;
 	const dock = placement === 'bottom';
 	const strip = (
 		<>
-			{hasUpgrades && <SimSideSwitch side={side} singleTabId={lastSingle ?? singleTabs[0].id} dock={dock} />}
+			{dock && <SimSideSwitch dock />}
 			{side === 'upgrades' && <BulkModeTabs placement={placement} className={dock ? 'min-w-0 flex-1' : undefined} />}
 			{side === 'single' && (
 				<TabNav
