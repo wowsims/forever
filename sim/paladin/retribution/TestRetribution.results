@@ -210,7 +210,7 @@ dps_results: {
  key: "TestRetribution-AllItems-BlackbladeofShahram-12592"
  value: {
   dps: 942.07675
-  tps: 769.73259
+  tps: 769.78529
   dtps: 6.52332
   hps: 26.71512
  }
