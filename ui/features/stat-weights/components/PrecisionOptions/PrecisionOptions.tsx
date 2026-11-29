@@ -40,8 +40,8 @@ export const PrecisionOptions = ({
 				size="sm"
 				aria-label={t('label')}
 				options={[
-					{ value: 'iterations', label: t('mode_iterations') },
 					{ value: 'target', label: t('mode_target') },
+					{ value: 'iterations', label: t('mode_iterations') },
 				]}
 				value={value.precisionMode}
 				onChange={precisionMode => onChange({ precisionMode })}

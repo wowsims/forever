@@ -60,6 +60,8 @@ const setup = (simDisabled = false) => {
 	abortType = vi.fn(async () => {});
 	simulatePass = vi.fn(async (options: SweepPass) => makeSweepSample(options.iterations, sweepStepDps(options)));
 	({ host, store, settings } = makeStatSweepHost({ simulatePass: simulatePass as never, abortType, simDisabled }));
+	// Most cases count fixed passes; the Target ± cases pick it themselves.
+	settings.set({ precisionMode: 'iterations' });
 };
 
 const renderAction = () => {

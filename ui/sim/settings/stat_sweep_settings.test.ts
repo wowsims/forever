@@ -16,7 +16,7 @@ const DEFAULTS = {
 	step: 10,
 	metric: 'dps',
 	showSpread: true,
-	precisionMode: 'iterations',
+	precisionMode: 'target',
 	iterations: 0,
 	targetCi: 1,
 	maxIterationMultiplier: 0,
@@ -34,7 +34,7 @@ const settingsOn = (storage: Map<string, string>) => {
 };
 
 describe('StatSweepSettings', () => {
-	it('starts with no stats, a range of 100, a step of 10, DPS, the global iterations and a target of 1 with no cap', () => {
+	it('starts with no stats, a range of 100, a step of 10, DPS, and on Target ± at 1 with no cap', () => {
 		expect(settingsOn(new Map()).values).toEqual(DEFAULTS);
 	});
 

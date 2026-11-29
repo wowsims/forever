@@ -52,7 +52,6 @@ import {
 import {
 	ContentPhase,
 	DatabaseFilters,
-	PrecisionMode as SavedPrecisionMode,
 	RaidFilterOption,
 	SavedSettings,
 	SimlParseRequest,
@@ -1092,9 +1091,7 @@ export class Sim {
 			this.setIterations(proto.iterations || 12500);
 			// Settings saved with no mode run Target ± unless they hold an iteration count of their own: not 0, a preset or a spec's default.
 			const ownCount = ![0, ...Sim.ITERATION_PRESETS].includes(proto.iterations);
-			const unsavedMode: PrecisionMode = ownCount ? 'iterations' : 'target';
-			const mode = proto.precisionMode === SavedPrecisionMode.PrecisionModeUnknown ? unsavedMode : precisionModeFromProto(proto.precisionMode);
-			this.setPrecisionMode(mode);
+			this.setPrecisionMode(precisionModeFromProto(proto.precisionMode, ownCount ? 'iterations' : 'target'));
 			// Proto3 cannot tell an unset field from 0, so a target of 0 or less reads as the default.
 			this.setTargetErrorPct(proto.targetErrorPct > 0 ? proto.targetErrorPct : DEFAULT_TARGET_ERROR_PCT);
 			this.setMaxIterationMultiplier(proto.maxIterationMultiplier);

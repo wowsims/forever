@@ -18,8 +18,11 @@ export const isTargetPrecisionRun = (simOptions?: SimOptions) => (simOptions?.pr
 /** Whether a run can start at `precision`: Target ± needs a target above 0. */
 export const precisionRunnable = ({ precisionMode, targetCi }: PrecisionSettings) => precisionMode !== 'target' || targetCi > 0;
 
-export const precisionModeFromProto = (saved: SavedPrecisionMode): PrecisionMode =>
-	saved === SavedPrecisionMode.PrecisionModeTarget ? 'target' : 'iterations';
+/** `unset` stands in for settings saved with no mode. */
+export const precisionModeFromProto = (saved: SavedPrecisionMode, unset: PrecisionMode): PrecisionMode => {
+	if (saved === SavedPrecisionMode.PrecisionModeUnknown) return unset;
+	return saved === SavedPrecisionMode.PrecisionModeTarget ? 'target' : 'iterations';
+};
 
 export const precisionModeToProto = (mode: PrecisionMode): SavedPrecisionMode =>
 	mode === 'target' ? SavedPrecisionMode.PrecisionModeTarget : SavedPrecisionMode.PrecisionModeIterations;
