@@ -89,19 +89,17 @@ export default defineSpec<Spec.SpecFeralCatDruid>({
 			prayerOfSpirit: true,
 			markOfTheWild: true,
 			powerWordFortitude: true,
-			strengthOfEarthTotem: 2,
-			graceOfAirTotem: 2,
+			strengthOfEarthTotem: 1,
+			graceOfAirTotem: 1,
 			windfuryTotem: true,
 			battleShout: 1,
-			leaderOfThePack: true,
 		}),
 		partyBuffs: PartyBuffs.create({
 			manaSpringTotem: TristateEffect.TristateEffectRegular,
 		}),
 		individualBuffs: IndividualBuffs.create({
 			greaterBlessingOfKings: true,
-			greaterBlessingOfMight: 2,
-			greaterBlessingOfSalvation: true,
+			greaterBlessingOfMight: 1,
 		}),
 		debuffs: Debuffs.create({
 			judgementOfWisdom: true,
@@ -142,7 +140,7 @@ export default defineSpec<Spec.SpecFeralCatDruid>({
 		builds: [],
 		encounters: [Presets.DefaultEncounter],
 		// Preset gear configurations that the user can quickly select.
-		gear: [Presets.CatGear, Presets.HybridGear, Presets.PreRaidGear, Presets.Level60Gear],
+		gear: [Presets.CatGear, Presets.HybridGear],
 	},
 
 	// Auto uses the adaptive rotation.

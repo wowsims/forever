@@ -4,7 +4,6 @@ package feralbear
 
 import (
 	"fmt"
-	"github.com/wowsims/forever/sim/core/stats"
 	"slices"
 	"strings"
 	"testing"
@@ -13,6 +12,7 @@ import (
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/simsignals"
+	"github.com/wowsims/forever/sim/core/stats"
 	googleProto "google.golang.org/protobuf/proto"
 )
 
@@ -51,6 +51,25 @@ func TestShippedAPLSwipesInPlaceOfLacerateOnABleedImmuneTarget(t *testing.T) {
 		if bearCastsOf(actions, spellSwipe) == 0 {
 			t.Fatalf("%s: no Swipe on a bleed-immune target", talents)
 		}
+	}
+}
+
+func TestShippedAPLSwipesWithoutLacerate(t *testing.T) {
+	req := bearNakedRequest()
+	player := req.Raid.Parties[0].Players[0]
+	trees := strings.Split(player.TalentsString, "-")
+	feral := []byte(trees[1])
+	feral[11] = '0'
+	trees[1] = string(feral)
+	player.TalentsString = strings.Join(trees, "-")
+	player.GetFeralBearDruid().Options.StartingRage = 80
+
+	result := core.RunSim(req, nil, simsignals.CreateSignals())
+	if result.Error != nil {
+		t.Fatal(result.Error.Message)
+	}
+	if bearCastsOf(result.RaidMetrics.Parties[0].Players[0].Actions, spellSwipe) == 0 {
+		t.Fatal("the rotation never uses Swipe without Lacerate")
 	}
 }
 
@@ -399,7 +418,7 @@ func bearRequest(rotation *proto.APLRotation, iterations int32) *proto.RaidSimRe
 					InFrontOfTarget: true,
 					Profession1:     proto.Profession_Engineering,
 					Profession2:     proto.Profession_Enchanting,
-					Equipment:       core.GetGearSet("../../../ui/specs/druid/feralbear/gear_sets", "default").GearSet,
+					Equipment:       core.GetGearSet("../../../ui/specs/druid/feralbear/gear_sets", "bear").GearSet,
 					Consumables:     bearTestConsumables,
 					Cooldowns:       &proto.Cooldowns{HpPercentForDefensives: 0.4},
 					Buffs: &proto.IndividualBuffs{
@@ -521,7 +540,7 @@ func TestAdaptiveBearKeepsSingleTargetPriority(t *testing.T) {
 	}
 }
 
-// Optional items and talents validate cleanly, with or without consumables.
+// Omitted utility items and debuffs produce availability warnings, not malformed rotation branches.
 func TestAdaptiveBearAvailabilityWarnings(t *testing.T) {
 	for _, consumes := range []bool{true, false} {
 		req := bearRequest(selectedAdaptiveBearAPL(), 20)
@@ -529,9 +548,26 @@ func TestAdaptiveBearAvailabilityWarnings(t *testing.T) {
 			req.Raid.Parties[0].Players[0].Consumables = &proto.ConsumesSpec{}
 			req.Raid.Parties[0].Players[0].Profession1 = proto.Profession_ProfessionUnknown
 		}
+		expected := map[string]bool{
+			"No swap set configured in Settings.":                       true,
+			"Bear (#1) does not know talent {SpellID: 17056} (Rank 1)":  true,
+			"Bear (#1) does not know spell {ItemID: 9449}":              true,
+			"Bear (#1) picks no potion for {OtherID: 26}":               true,
+			"No aura found on Target 1 for: {SpellID: 440667, Tag: -1}": true,
+		}
+		for _, id := range []int32{18370, 20071, 20072, 272437} {
+			expected[fmt.Sprintf("Bear (#1) does not know spell {ItemID: %d}", id)] = true
+		}
+		if !consumes {
+			expected["Bear (#1) does not know spell {ItemID: 10646}"] = true
+			expected["Bear (#1) does not know spell {ItemID: 9421}"] = true
+			expected["Bear (#1) picks no potion for {OtherID: 25}"] = true
+		}
 		for line, messages := range bearAPLWarnings(t, req) {
-			if len(messages) != 0 {
-				t.Errorf("consumes=%t line %d: %v", consumes, line, messages)
+			for _, message := range messages {
+				if !expected[message] {
+					t.Errorf("consumes=%t line %d: %s", consumes, line, message)
+				}
 			}
 		}
 		result := core.RunSim(req, nil, simsignals.CreateSignals())

@@ -70,7 +70,7 @@ export const OtherDefaults = {
 export const DefaultConsumables = ConsumesSpec.create({
 	flaskId: Consumables.FlaskOfSupremePower.id,
 	elixirIds: [Consumables.GreaterArcaneElixir.id, Consumables.ElixirOfTheWhale.id, Consumables.MagebloodElixir.id],
-	foodId: Consumables.NightfinSoup.id,
+	foodId: Consumables.BakedSalmon.id,
 	mhImbueId: Consumables.BrilliantWizardOil.id,
 	mhWeaponImbueId: Consumables.ScrollOfImbuePrecision.id,
 	resourcePotId: Consumables.MajorManaPotion.id,

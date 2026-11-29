@@ -7,7 +7,7 @@ import { UnitStat } from '@sim/proto/stats';
 import { renderWithHost } from '@testing/react';
 import { filled } from '@testing/sim/hooks';
 import { makeIndividualSim, serveRealDatabase } from '@testing/sim/individual_sim';
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import english from '../../../../../assets/locales/en/translation.json';
@@ -63,7 +63,16 @@ const renderPicker = async (consumes: ConsumesSpec) => {
 	const badge = async (scope: () => ParentNode, itemId: number) => badgeOn(await swatch(scope, itemId));
 	// The badge of the miscellaneous row's Offensive icon, which shows its first picked consumable.
 	const offensiveBadge = async () => badgeOn(await screen.findByTestId('consumes-misc-offensive'));
-	return { player, elixirs, scrolls, swatch, badge, offensiveBadge };
+	// Opens the food menu from its trigger, the first swatch of the food row.
+	const openFood = () => {
+		const trigger = within(container.querySelector<HTMLElement>('[data-testid="consumes-food"]')!).getAllByTestId('icon-enum-picker-root')[0];
+		act(() => {
+			fireEvent.mouseEnter(trigger);
+			fireEvent.mouseMove(trigger);
+		});
+		return trigger;
+	};
+	return { player, elixirs, scrolls, swatch, badge, offensiveBadge, openFood };
 };
 
 describe('ConsumesPicker', () => {
@@ -109,5 +118,27 @@ describe('ConsumesPicker', () => {
 				dimmed: true,
 			}),
 		);
+	});
+
+	it('offers the outclassed foods from the toggle at the foot of the food menu, which keeps the menu open and saves to the filters', async () => {
+		const { player, openFood } = await renderPicker(ConsumesSpec.create());
+		const trigger = openFood();
+		const menu = screen.getByTestId('icon-enum-picker-menu');
+		const foods = () => within(menu).getAllByTestId('icon-enum-option').length;
+		const hiding = foods();
+		const toggle = () => within(menu).getByRole('menuitemcheckbox', { name: 'Show all food' });
+
+		act(() => {
+			fireEvent.click(toggle());
+		});
+		expect(player.sim.getFilters().showAllFood).toBe(true);
+		expect(trigger.getAttribute('aria-expanded')).toBe('true');
+		expect(foods()).toBeGreaterThan(hiding);
+
+		act(() => {
+			fireEvent.click(toggle());
+		});
+		expect(player.sim.getFilters().showAllFood).toBe(false);
+		expect(foods()).toBe(hiding);
 	});
 });

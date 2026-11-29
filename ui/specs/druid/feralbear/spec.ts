@@ -97,8 +97,8 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 			markOfTheWild: true,
 			powerWordFortitude: true,
 			shadowProtection: true,
-			strengthOfEarthTotem: 2,
-			graceOfAirTotem: 2,
+			strengthOfEarthTotem: 1,
+			graceOfAirTotem: 1,
 			windfuryTotem: true,
 			battleShout: 1,
 		}),
@@ -109,7 +109,7 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 		}),
 		individualBuffs: IndividualBuffs.create({
 			greaterBlessingOfKings: true,
-			greaterBlessingOfMight: 2,
+			greaterBlessingOfMight: 1,
 			thorns: true,
 		}),
 		debuffs: Debuffs.create({
@@ -151,7 +151,7 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 		epWeights: [Presets.DefaultEpWeights, Presets.HybridEpWeights],
 		talents: [Presets.HybridTalents, Presets.BearTalents],
 		rotations: [Presets.ROTATION_ADAPTIVE],
-		gear: [Presets.BearGear, Presets.HybridGear, Presets.Level60Gear],
+		gear: [Presets.BearGear, Presets.HybridGear],
 		encounters: [Presets.DefaultEncounter],
 	},
 

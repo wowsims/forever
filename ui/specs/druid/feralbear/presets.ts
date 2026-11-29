@@ -9,17 +9,11 @@ import { OtherDefaults as SimUIOtherDefaults } from '@sim/spec_config';
 import { BearEp, HybridEp } from '../feral_ep';
 import AdaptiveApl from './apls/adaptive.apl.siml';
 import RoleGearSet from './gear_sets/bear.gear.siml';
-import Level60GearSet from './gear_sets/default.gear.siml';
 import HybridGearSet from './gear_sets/hybrid.gear.siml';
 export const ROTATION_ADAPTIVE = PresetUtils.makePresetAPLRotation('Adaptive Bear', AdaptiveApl);
 
 export const BearTalents = PresetUtils.makePresetTalents('Bear', SavedTalents.create({ talentsString: '050022-5023030212310112501-055' }));
 export const HybridTalents = PresetUtils.makePresetTalents('Hybrid', SavedTalents.create({ talentsString: '050012-50230302123110125011-055' }));
-
-export const Level60Gear = PresetUtils.makePresetGear('Level 60', Level60GearSet, {
-	devOnly: true,
-	tooltip: 'Leather at level 60 with no set bonus and no proc. The idol slot is empty: every idol has an effect.',
-});
 
 const encounter = Encounter.defaultEncounterProto();
 encounter.duration = 180;
@@ -82,7 +76,9 @@ export const OtherDefaults: Partial<SimUIOtherDefaults> = {
 };
 
 export const BearGear = PresetUtils.makePresetGear('Bear', RoleGearSet);
-export const HybridGear = PresetUtils.makePresetGear('Hybrid', HybridGearSet);
+export const HybridGear = PresetUtils.makePresetGear('Hybrid', HybridGearSet, {
+	tooltip: 'Shared Hybrid gear for this role, with Unyielding Maul with Weapon Recovery and Idol of Brutality equipped before the pull.',
+});
 
 export const DefaultBuild = PresetUtils.makePresetBuild('Default', {
 	gear: BearGear,

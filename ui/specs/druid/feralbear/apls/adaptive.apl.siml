@@ -71,9 +71,11 @@ priority:
   /// Use Primal Bite before spending rage on filler
   cast primal_bite if spell(primal_bite).is_known
   /// Build or refresh Lacerate when no higher-priority attack needs the global and bleeds can land
-  cast lacerate if not target_is_bleed_immune
-  /// Bleeds cannot land on this target: Swipe takes Lacerate's global when rage allows
-  cast swipe if target_is_bleed_immune and current_rage >= $bleed_immune_swipe_minimum_rage
+  cast lacerate if spell(lacerate).is_known and not target_is_bleed_immune
+  /// Use Swipe when Lacerate is unavailable, or against bleed-immune targets with enough rage
+  cast swipe
+      if not spell(lacerate).is_known
+      or target_is_bleed_immune and current_rage >= $bleed_immune_swipe_minimum_rage
   /// Queue Maul when affordable, leaving rage for a nearby Primal Bite
   cast maul if $maul_leaves_rage_for_a_nearby_primal_bite
 

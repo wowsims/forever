@@ -8,9 +8,7 @@ import { Encounter } from '@sim/raid/encounter';
 import { CatEp, HybridEp } from '../feral_ep';
 import AdaptiveApl from './apls/adaptive.apl.siml';
 import RoleGearSet from './gear_sets/cat.gear.siml';
-import Level60GearSet from './gear_sets/default.gear.siml';
 import HybridGearSet from './gear_sets/hybrid.gear.siml';
-import PreRaidGearSet from './gear_sets/pre_raid.gear.siml';
 
 // Another raid member's bleed keeps Rend and Tear up.
 export const DefaultOptions = FeralDruidOptions.create({ assumeBleedActive: true });
@@ -51,17 +49,6 @@ export const OtherDefaults = {
 	reactionTime: 250,
 };
 
-// Leather at 60 with no set bonus and no proc.
-export const Level60Gear = PresetUtils.makePresetGear('Level 60', Level60GearSet, {
-	devOnly: true,
-	tooltip: 'Leather at level 60 with no set bonus and no proc. Fist of Cenarius and the Howling Idol.',
-});
-
-export const PreRaidGear = PresetUtils.makePresetGear('Pre-raid', PreRaidGearSet, {
-	devOnly: true,
-	tooltip: 'Pre-raid leather with The Unstoppable Force, Wolfshead Helm and full enchants.',
-});
-
 export const DefaultEp = CatEp;
 export const DefaultEpWeights = PresetUtils.makePresetEpWeights('Cat', DefaultEp);
 export const HybridEpWeights = PresetUtils.makePresetEpWeights('Hybrid', HybridEp);
@@ -75,7 +62,9 @@ export const CatTalents = PresetUtils.makePresetTalents('Cat', SavedTalents.crea
 export const HybridTalents = PresetUtils.makePresetTalents('Hybrid', SavedTalents.create({ talentsString: '050012-50230302123110125011-055' }));
 
 export const CatGear = PresetUtils.makePresetGear('Cat', RoleGearSet);
-export const HybridGear = PresetUtils.makePresetGear('Hybrid', HybridGearSet);
+export const HybridGear = PresetUtils.makePresetGear('Hybrid', HybridGearSet, {
+	tooltip: 'Shared Hybrid gear for this role, with The Unstoppable Force with Superior Impact and Idol of Ferocity equipped before the pull.',
+});
 
 const encounter = Encounter.defaultEncounterProto();
 encounter.duration = 180;

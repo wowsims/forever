@@ -1031,6 +1031,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestElemental-AllItems-GlimmeringMithrilInsignia-10418"
+ value: {
+  dps: 868.01946
+  tps: 787.25175
+  dtps: 4.59457
+ }
+}
+dps_results: {
  key: "TestElemental-AllItems-GlovesofHolyMight-867"
  value: {
   dps: 837.31054

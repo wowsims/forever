@@ -339,7 +339,7 @@ func TestRipAttackPowerCapsAtFourComboPoints(t *testing.T) {
 
 func TestCatShippedPresetRuns(t *testing.T) {
 	req := catPowershiftRequest(powershiftTalents, core.GetAplRotation("../../../ui/specs/druid/feralcat/apls", "adaptive").Rotation, false)
-	req.Raid.Parties[0].Players[0].Equipment = core.GetGearSet("../../../ui/specs/druid/feralcat/gear_sets", "default").GearSet
+	req.Raid.Parties[0].Players[0].Equipment = core.GetGearSet("../../../ui/specs/druid/feralcat/gear_sets", "cat").GearSet
 	player := runCat(t, req)
 	for _, id := range []int32{9830, 9904, 9896, 1322605} {
 		if castsOf(player.Actions, id) == 0 {
@@ -358,7 +358,7 @@ func TestCatStealthOpenersRun(t *testing.T) {
 			rotation.PrepullActions = []*proto.APLPrepullAction{{DoAtValue: konst("-1s"), Action: spellAction(spellProwl)}}
 			rotation.PriorityList = append([]*proto.APLListItem{castWhen(opener, auraUp(spellProwl))}, rotation.PriorityList...)
 			req := catPowershiftRequest(powershiftTalents, rotation, false)
-			req.Raid.Parties[0].Players[0].Equipment = core.GetGearSet("../../../ui/specs/druid/feralcat/gear_sets", "default").GearSet
+			req.Raid.Parties[0].Players[0].Equipment = core.GetGearSet("../../../ui/specs/druid/feralcat/gear_sets", "cat").GearSet
 			player := runCat(t, req)
 			if castsOf(player.Actions, opener) != 1 || castsOf(player.Actions, 9830) == 0 {
 				t.Fatalf("%s must open once then continue with Shred", name)
