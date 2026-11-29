@@ -76,7 +76,7 @@ func TestRevelationReachesHolyLight(t *testing.T) {
 }
 
 // Heal rolls in EV-0149.
-func TestRevelationHearsSealOfLightsHealAndNotJudgementOfLights(t *testing.T) {
+func TestRevelationHearsNeitherLightHeal(t *testing.T) {
 	gear := core.GetGearSet("../../../ui/specs/paladin/holy/gear_sets", "default").GearSet
 	gear.Items[proto.ItemSlot_ItemSlotMainHand].Enchant = 8217
 	player := core.WithSpec(&proto.Player{
@@ -117,7 +117,56 @@ func TestRevelationHearsSealOfLightsHealAndNotJudgementOfLights(t *testing.T) {
 	if procs(judgementHeal) {
 		t.Error("Judgement of Light's heal procced Revelation")
 	}
-	if !procs(sealHeal) {
-		t.Error("Seal of Light's heal procced no Revelation in 300 heals")
+	if procs(sealHeal) {
+		t.Error("Seal of Light's heal procced Revelation")
+	}
+}
+
+// Charge use in EV-0149.
+func TestRevelationLeavesHolyShocksHealCrit(t *testing.T) {
+	gear := core.GetGearSet("../../../ui/specs/paladin/holy/gear_sets", "default").GearSet
+	gear.Items[proto.ItemSlot_ItemSlotMainHand].Enchant = 8217
+	player := core.WithSpec(&proto.Player{
+		Class:         proto.Class_ClassPaladin,
+		Race:          proto.Race_RaceHuman,
+		Equipment:     gear,
+		TalentsString: StandardTalents,
+		Rotation:      &proto.APLRotation{Type: proto.APLRotation_TypeAPL},
+	}, PlayerOptions)
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		Encounter:  core.MakeSingleTargetEncounter(0),
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	pally := sim.Raid.Parties[0].Players[0].GetCharacter()
+
+	buff := pally.GetAuraByID(core.ActionID{SpellID: 1323419})
+	refs := paladin.HolyShockRankMap.Highest().Refs()
+	damage := pally.GetSpell(core.ActionID{SpellID: refs[0].ID})
+	heal := pally.GetSpell(core.ActionID{SpellID: refs[1].ID})
+	if buff == nil || damage == nil || heal == nil {
+		t.Fatal("the Revelation buff or Holy Shock's damage or heal is not registered")
+	}
+	target := sim.Encounter.AllTargetUnits[0]
+
+	baseHeal, baseDamage := heal.HealingCritChance(), damage.SpellCritChance(target)
+	buff.Activate(sim)
+	buff.SetStacks(sim, buff.MaxStacks)
+	if got := heal.HealingCritChance(); got != baseHeal {
+		t.Errorf("Holy Shock's heal crits at %v with Revelation up and %v without", got, baseHeal)
+	}
+	if got := damage.SpellCritChance(target); got <= baseDamage {
+		t.Errorf("Holy Shock's damage crits at %v with Revelation up and %v without", got, baseDamage)
+	}
+
+	if !heal.Cast(sim, &pally.Unit) {
+		t.Fatal("Holy Shock's heal could not be cast")
+	}
+	for at := sim.CurrentTime; sim.CurrentTime <= at+core.SpellBatchWindow; {
+		sim.Step()
+	}
+	if buff.IsActive() {
+		t.Error("Holy Shock's heal did not use Revelation's charge")
 	}
 }

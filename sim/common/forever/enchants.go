@@ -33,12 +33,17 @@ var revelationDirectHits = map[proto.Class]core.ClassFlags{
 	proto.Class_ClassShaman:  {Family: 11, Mask: [4]uint32{0x10000000}},      // Flame Shock
 }
 
-// Heals that never roll Revelation's chance: Judgement of Light's at each rank (EV-0149), and Vampiric
-// Embrace's party heal 15290.
-var revelationSkippedHeals = []int32{20267, 20341, 20342, 20343, 15290}
+// Heals that never roll Revelation's chance: Judgement of Light's and Seal of Light's at each rank
+// (EV-0149), and Vampiric Embrace's party heal 15290.
+var revelationSkippedHeals = []int32{20267, 20341, 20342, 20343, 20167, 20333, 20334, 20340, 15290}
 
 // Charge use in EV-0149.
 var revelationPenanceHeal = core.ClassFlags{Family: 6, Mask: [4]uint32{0, 0x10000}}
+
+// Heals the class's buff names that use the charge and take no crit from it (EV-0149).
+var revelationUncrittedHeals = map[proto.Class]core.ClassFlags{
+	proto.Class_ClassPaladin: {Family: 10, Mask: [4]uint32{0, 0x10000}}, // Holy Shock's heal
+}
 
 // Level share in EV-0149.
 func revelationLevelShare(wearerLevel int32, spellLevel int32) float64 {
@@ -305,9 +310,12 @@ func init() {
 		buff := character.RegisterAura(spelldata.AuraConfig(row))
 		spelldata.ParseEffects(character, buff, row)
 		character.ItemSwap.RegisterWeaponEnchantBuff(buff, 8217)
+		if heals, ok := revelationUncrittedHeals[character.Class]; ok {
+			crit := row.Effect(dbcenums.A_ADD_FLAT_MODIFIER, int32(dbcenums.SPELLMOD_CRITICAL_CHANCE)).BaseValue()
+			buff.AttachSpellMod(core.SpellModConfig{Kind: core.SpellMod_BonusCrit_Percent, FloatValue: -crit, ClassFlags: heals})
+		}
 
 		// Charge use in EV-0028, EV-0149.
-		// TODO: Holy Shock's and Light's Vigil's heals crit on every cast here, and mostly not in the logs (EV-0149).
 		// TODO: A charge gained during Volley or Penance's heal is used as the channel ends (R-0048).
 		isAttack := func(spell *core.Spell) bool {
 			return spell.DefenseType == core.DefenseTypeMelee || spell.DefenseType == core.DefenseTypeRanged
