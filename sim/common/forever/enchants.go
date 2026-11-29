@@ -33,7 +33,8 @@ var revelationDirectHits = map[proto.Class]core.ClassFlags{
 	proto.Class_ClassShaman:  {Family: 11, Mask: [4]uint32{0x10000000}},      // Flame Shock
 }
 
-// Revelation's chance per class at level 60 (EV-0149). A class not listed rolls the enchant's own chance.
+// Revelation's chance on a class's own spells, read at level 60 and used at every level (EV-0149). A class
+// not listed, and an item's spell on any class, rolls the enchant's own chance.
 var revelationChances = map[proto.Class]float64{
 	proto.Class_ClassMage:    0.0894,
 	proto.Class_ClassWarlock: 0.0884,
@@ -52,7 +53,7 @@ var revelationPenanceHeal = core.ClassFlags{Family: 6, Mask: [4]uint32{0, 0x1000
 
 // Heals the class's buff names that use the charge and take no crit from it (EV-0149).
 var revelationUncrittedHeals = map[proto.Class]core.ClassFlags{
-	proto.Class_ClassPaladin: {Family: 10, Mask: [4]uint32{0, 0x10000}}, // Holy Shock's heal
+	proto.Class_ClassPaladin: {Family: 10, Mask: [4]uint32{0, 0x10000, 0, 0x4000000}}, // Holy Shock's and Light's Vigil's heals
 }
 
 // Level share in EV-0149.
@@ -402,14 +403,17 @@ func init() {
 			buff.ApplyOnExpire(func(_ *core.Aura, _ *core.Simulation) { stopCritting() })
 		}
 
-		chance, ok := revelationChances[character.Class]
+		itemChance := enchantProcChance(8217, 1248806)
+		classChance, ok := revelationChances[character.Class]
 		if !ok {
-			chance = enchantProcChance(8217, 1248806)
+			classChance = itemChance
 		}
+		// The trigger rolls the higher chance, and each spell's share scales it down to its own.
+		topChance := max(classChance, itemChance)
 		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1248806), func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 			buff.Activate(sim)
 			buff.SetStacks(sim, buff.MaxStacks)
-		}, spelldata.Chance(chance)) // TODO: Model how the chance falls with the wearer's crit from gear and intellect (EV-0149).
+		}, spelldata.Chance(topChance)) // TODO: Model how the chance falls with the wearer's crit from gear and intellect (EV-0149).
 		trigger.Name = "Enchant Weapon - Revelation"
 		trigger.Outcome = core.OutcomeLanded
 		trigger.RequireDamageDealt = true
@@ -437,6 +441,11 @@ func init() {
 			if !ok {
 				if row := spelldata.Find(spell.SpellID); !row.NoSpellLevels && !slices.Contains(revelationSkippedHeals, spell.SpellID) {
 					share = revelationLevelShare(character.Level, int32(row.SpellLevel))
+				}
+				if spell.ClassFlags.Family == 0 {
+					share *= itemChance / topChance
+				} else {
+					share *= classChance / topChance
 				}
 				shares[spell] = share
 			}

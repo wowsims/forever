@@ -18,9 +18,10 @@
   channel crit on every tick with the buff up and left the charge to the next spell the buff affects. Until 20:54 a
   channel kept the buff to its end and every hit of it crit. Another spell's periodic ticks never spend it. Lightning
   Overload's bolt rolls apart from the bolt it copies. The paladin's judgements and Hammer of Wrath crit and leave the
-  charge. Holy Shock's cast spends it, and its damage crits while its heal takes no crit from it. Seal of Light's heal
-  rolled until 2026-11-24 20:54 UTC and rolls nothing since. The buff reaches spells its row does not name: Fireball,
-  Pyroblast, Frostfire Bolt, Immolate, Flame Shock, Moonfire and Regrowth spend it and crit on their direct hit, and their ticks do not crit.
+  charge. Holy Shock's cast spends it, and its damage crits while its heal and the Light's Vigil heals it sets off take
+  no crit from it. Seal of Light's heal rolled until 2026-11-24 20:54 UTC and rolls nothing since. The buff reaches
+  spells its row does not name: Fireball, Pyroblast, Frostfire Bolt, Immolate, Flame Shock, Moonfire and Regrowth
+  spend it and crit on their direct hit, and their ticks do not crit.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), every character with enchant 8217 on the main hand in
   the 1,356 reports the Reports section lists; all fights.
 - Game build: 1.60.1.70862, 1.60.1.70888 and 1.60.1.70938 by event time against the time the CDN first listed each
@@ -1022,19 +1023,19 @@ wearer's latest group 0 to 70 ms before it. A roll is a group whose first result
 | Holy Wrath, damage        | 7 of 118       |  5.93% | 2 of 52       |
 | Lay on Hands, heal        | 4 of 41        |  9.76% | 2 of 26       |
 | Seal of Light, heal       | 0 of 389       |      0 | 0 of 116      |
-| Judgement of Light, heal  | 1 of 831       |      0 | 0 of 56       |
-| Consecration, damage      | 7 of 42,279    |      0 | 0 of 21,999   |
-| Seal of Fury, damage      | 4 of 33,340    |      0 | 0 of 7,616    |
+| Judgement of Light, heal  | 1 of 831       |  0.12% | 0 of 56       |
+| Consecration, damage      | 7 of 42,279    |  0.02% | 0 of 21,999   |
+| Seal of Fury, damage      | 4 of 33,340    |  0.01% | 0 of 7,616    |
 | Holy Strike, damage       | 0 of 9,643     |      0 | 0 of 2,473    |
-| Judgement of Fury, damage | 1 of 6,611     |      0 | 0 of 1,666    |
+| Judgement of Fury, damage | 1 of 6,611     |  0.02% | 0 of 1,666    |
 | Hammer of Wrath, damage   | 0 of 504       |      0 | 0 of 379      |
-| Retribution Aura, damage  | 164 of 38,393  |      0 | 0 of 4,634    |
-| Holy Shield, damage       | 47 of 19,609   |      0 | 0 of 702      |
+| Retribution Aura, damage  | 164 of 38,393  |  0.43% | 0 of 4,634    |
+| Holy Shield, damage       | 47 of 19,609   |  0.24% | 0 of 702      |
 
-Light's Vigil's heals land beside Holy Shock's and none counts apart; they read 10 of 280. The damage shields' procs
-belong to the spells beside them. On hits taken with no rolling spell from 400 ms before to 100 ms after, a group with
-a Crest of Retribution hit that does not crit procs 234 of 2,690 times (8.70%), one whose Crest hit crits 4 of 403,
-and one with no Crest hit 79 of 49,841.
+Light's Vigil's heals land beside Holy Shock's and none counts apart; they read 10 of 280. The rows under 1% proc
+nothing counted apart, so their procs belong to the spells beside them. On hits taken with no rolling spell from 400 ms
+before to 100 ms after, a group with a Crest of Retribution hit that does not crit procs 234 of 2,690 times (8.70%),
+one whose Crest hit crits 4 of 403, and one with no Crest hit 79 of 49,841.
 
 By cast with the buff up, the buff is gone within 60 ms of every Flash of Light (648 of 648), Holy Light (70 of 70),
 Holy Shock (56 of 56), Light's Vigil (25 of 25) and Holy Wrath (11 of 11), and of 2 of 42 Exorcisms, 4 of 700 Holy

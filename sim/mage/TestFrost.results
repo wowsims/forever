@@ -140,8 +140,8 @@ dps_results: {
 dps_results: {
  key: "TestFrost-AllItems-BladeofEternalDarkness-17780"
  value: {
-  dps: 829.44722
-  tps: 767.68582
+  dps: 830.78882
+  tps: 768.89326
  }
 }
 dps_results: {
@@ -378,8 +378,8 @@ dps_results: {
 dps_results: {
  key: "TestFrost-AllItems-DreadmistRaiment"
  value: {
-  dps: 724.01713
-  tps: 668.05914
+  dps: 724.25941
+  tps: 668.27718
   hps: 7.02311
  }
 }
@@ -1044,8 +1044,8 @@ dps_results: {
 dps_results: {
  key: "TestFrost-AllItems-NecropileRaiment"
  value: {
-  dps: 775.37225
-  tps: 715.74006
+  dps: 775.5515
+  tps: 715.90138
  }
 }
 dps_results: {

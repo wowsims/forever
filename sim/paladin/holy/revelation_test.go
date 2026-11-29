@@ -104,7 +104,7 @@ func TestRevelationHearsNeitherLightHeal(t *testing.T) {
 	// A proc's handler runs one spell batch window after the heal.
 	procs := func(heal *core.Spell) bool {
 		for range 300 {
-			heal.Cast(sim, &pally.Unit)
+			heal.SkipCastAndApplyEffects(sim, &pally.Unit)
 			for at := sim.CurrentTime; sim.CurrentTime <= at+core.SpellBatchWindow; {
 				sim.Step()
 			}
@@ -120,10 +120,13 @@ func TestRevelationHearsNeitherLightHeal(t *testing.T) {
 	if procs(sealHeal) {
 		t.Error("Seal of Light's heal procced Revelation")
 	}
+	if !procs(pally.GetSpell(core.ActionID{SpellID: paladin.FlashOfLightRankMap.Highest().ID})) {
+		t.Error("Flash of Light procced no Revelation in 300 heals")
+	}
 }
 
 // Charge use in EV-0149.
-func TestRevelationLeavesHolyShocksHealCrit(t *testing.T) {
+func TestRevelationLeavesThePaladinsHealCrits(t *testing.T) {
 	gear := core.GetGearSet("../../../ui/specs/paladin/holy/gear_sets", "default").GearSet
 	gear.Items[proto.ItemSlot_ItemSlotMainHand].Enchant = 8217
 	player := core.WithSpec(&proto.Player{
@@ -150,11 +153,19 @@ func TestRevelationLeavesHolyShocksHealCrit(t *testing.T) {
 	}
 	target := sim.Encounter.AllTargetUnits[0]
 
-	baseHeal, baseDamage := heal.HealingCritChance(), damage.SpellCritChance(target)
+	vigilHeal := pally.GetSpell(core.ActionID{SpellID: 1311596})
+	if vigilHeal == nil {
+		t.Fatal("Light's Vigil's heal is not registered")
+	}
+
+	baseHeal, baseDamage, baseVigil := heal.HealingCritChance(), damage.SpellCritChance(target), vigilHeal.HealingCritChance()
 	buff.Activate(sim)
 	buff.SetStacks(sim, buff.MaxStacks)
 	if got := heal.HealingCritChance(); got != baseHeal {
 		t.Errorf("Holy Shock's heal crits at %v with Revelation up and %v without", got, baseHeal)
+	}
+	if got := vigilHeal.HealingCritChance(); got != baseVigil {
+		t.Errorf("Light's Vigil's heal crits at %v with Revelation up and %v without", got, baseVigil)
 	}
 	if got := damage.SpellCritChance(target); got <= baseDamage {
 		t.Errorf("Holy Shock's damage crits at %v with Revelation up and %v without", got, baseDamage)
