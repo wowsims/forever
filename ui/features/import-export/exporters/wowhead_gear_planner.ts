@@ -31,7 +31,7 @@ export const WOWHEAD_GEAR_PLANNER_EXPORTER: ExporterDefinition = {
 				{
 					slotId: WOWHEAD_SLOT_IDS[itemSlot],
 					itemId: item.id,
-					enchantIds: enchantSpellId ? [enchantSpellId] : [],
+					enchantId: enchantSpellId || undefined,
 					randomEnchantId: item._randomSuffix?.id || undefined,
 				},
 			];

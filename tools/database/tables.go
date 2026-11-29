@@ -388,7 +388,7 @@ func ScanEnchantsTable(rows *sql.Rows) (dbc.Enchant, error) {
 	var spellItemLevel int
 	var itemClassMasks string
 	var recipeItemIds string
-	var applySpellIds string
+	var applySpellIds sql.NullString
 	err := rows.Scan(
 		&raw.EffectId,
 		&raw.Name,
@@ -418,12 +418,8 @@ func ScanEnchantsTable(rows *sql.Rows) (dbc.Enchant, error) {
 	}
 	raw.Lvl = enchantLvl(spellItemLevel)
 
-	for field := range strings.SplitSeq(applySpellIds, ",") {
-		id, err := strconv.Atoi(field)
-		if err != nil {
-			return raw, fmt.Errorf("parsing apply spells for enchant %d (%s): %w", raw.EffectId, applySpellIds, err)
-		}
-		raw.ApplySpellIds = append(raw.ApplySpellIds, int32(id))
+	if raw.ApplySpellIds, err = ParseRandomSuffixOptions(applySpellIds); err != nil {
+		return raw, fmt.Errorf("parsing apply spells for enchant %d: %w", raw.EffectId, err)
 	}
 	slices.Sort(raw.ApplySpellIds)
 

@@ -184,6 +184,16 @@ describe('the Wowhead gear planner link', () => {
 		expect(parsed.equipmentSpec?.items).toEqual([ItemSpec.create({ id: 227002, enchant: 22845 }), ItemSpec.create({ id: 13937 })]);
 	});
 
+	// The largest count five characters hold; reading that many empty items takes seconds.
+	it('stops reading items where the link ends, whatever count it states', { timeout: 1000 }, async () => {
+		const chars = [5, ...plannerNumber(16), 0, ...plannerNumber(60), 0, 0, 0, 0, 0, ...plannerNumber(34636830)];
+		chars.push(...[0, 16, 13937].flatMap(plannerNumber));
+
+		const parsed = await importLink(`https://www.wowhead.com/${WOWHEAD_DOMAIN}/gear-planner/shaman/windshaper-skyborne/${plannerHash(chars)}`);
+
+		expect(parsed.equipmentSpec?.items).toEqual([ItemSpec.create({ id: 13937 })]);
+	});
+
 	it('rejects a link in a format newer than version 5', async () => {
 		await expect(importLink(`https://www.wowhead.com/${WOWHEAD_DOMAIN}/gear-planner/warrior/human/GAAA`)).rejects.toThrow(
 			'import.wowhead.error_unknown_version',
