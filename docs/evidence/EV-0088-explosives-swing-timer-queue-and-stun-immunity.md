@@ -2,14 +2,18 @@
 
 - Claim: an explosive throw leaves the melee swing timer running, so the next swing lands on its old schedule and a swing
   due during the cast lands in it; no swing landing in a dynamite or grenade cast was a queued attack; and Iron and
-  Thorium Grenade, whose spells state the stun mechanic, come back immune on a stun-immune target, their damage
-  included, while dynamite and sapper charges, which state no mechanic, hit the same bosses.
+  Thorium Grenade and Crystal Charge (Era logs), whose spells state the stun mechanic, come back immune on a stun-immune
+  target, their damage included, while dynamite and sapper charges, which state no mechanic, hit the same bosses.
 - Sources: Forever combat logs of every explosive thrown by a player who was meleeing (six throwers across five logs);
   Warcraft Logs from outside Forever: Classic Era Molten Core and Blackwing Lair (for the queue, 50 reports, warrior
-  throws, duplicate events removed), a Fresh Naxxramas report, and TBC Hyjal and Black Temple; report codes not recorded
+  throws, duplicate events removed), a Fresh Naxxramas report, and TBC Hyjal and Black Temple; report codes not recorded;
+  for Crystal Charge, 680 Classic Era reports (partition 1) from the warrior rankings of Molten Core, Blackwing Lair and
+  Onyxia, which also held Ahn'Qiraj and Zul'Gurub fights; the boss uses are in vanilla.warcraftlogs.com reports
+  RfPqh4CzT7KL1Hya, KPmgfYj98dDTvXhB, 21CRNrbfYQVw8jmy, tcn4wx3fZjJTWpAX, na1kZpYgwhKc84Gq, 1tFjmXy4h6z7BrgQ,
+  yBb79RcN3kMYzv26, PB47WjbYtNXDcr3z and RHmhDMLPfnvykB2J
 - Game build: not recorded for the Forever logs; not Forever for the rest
 - Date: the Forever logs dated 2026-10-01 to 2026-10-12 in their names, and one named WoWCombatLog-091826_120108; the
-  reports from outside Forever are not recorded
+  reports from outside Forever are not recorded, and the Crystal Charge reports were fetched on 2026-11-29
 - Pull request: #783
 
 ## The swing timer and the queue
@@ -49,9 +53,20 @@ the sapper charge keeps it is the owner's ruling.
 
 ## Stun explosives on stun-immune targets
 
-| Reading                                                        | Measured                |
-| -------------------------------------------------------------- | ----------------------- |
-| Thorium Grenade on bosses                                      | 7 of 7 immune, 0 damage |
-| Iron Grenade and Thorium Grenade on stun-immune Naxxramas mobs | 5 of 5 immune           |
+| Reading                                                        | Measured                  |
+| -------------------------------------------------------------- | ------------------------- |
+| Thorium Grenade on bosses                                      | 7 of 7 immune, 0 damage   |
+| Iron Grenade and Thorium Grenade on stun-immune Naxxramas mobs | 5 of 5 immune             |
+| Crystal Charge on raid bosses (Era)                            | 17 of 17 immune, 0 damage |
+| Crystal Charge on adds in the same boss fights (Era)           | 67 of 68 landed, 1 resist |
+
+Of the 680 Era reports, 35 used Crystal Charge (spell 15239). A boss throw shows as hit type 10 (immune) with 0 damage.
+The 17 boss uses: Garr 2, Golemagg 1, Sulfuron Harbinger 2, Gehennas 1, Razorgore 1, Broodlord Lashlayer 1, Chromaggus 1,
+Nefarian 1, C'Thun 2, Eye of C'Thun 1, Fankriss 1, Viscidus 1, Hakkar 1, High Priest Thekal 1. The adds counted are the
+ones that landed at least once: Bone Construct 40 uses of 385 to 516, Yauj Brood 12 of 13 up to 828 and one full resist,
+Flamewaker Healer 5, the Broodlord whelps 4 (200 to 495), the Twin Emperors' bugs 2, the Zul'Gurub tigers 2, and Zealot
+Lor'Khan and Zealot Zath 1 each. The Molten Core adds (Firesworn, Core Rager, Flamewaker, Flamewaker Elite and
+Flamewaker Priest, 26 uses) and the Globs of Viscidus (4) came back immune: those mobs are immune to fire or to stuns,
+which the logs do not tell apart.
 
 The level at which targets are stun-immune by default (63) is the owner's ruling.
