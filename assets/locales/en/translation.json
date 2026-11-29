@@ -3070,7 +3070,8 @@
 			"error_invalid_url": "Invalid WCL URL {{url}}, must look like \"https://www.wowhead.com/forever/gear-planner/CLASS/RACE/XXXX\"",
 			"error_cannot_parse_class": "Could not parse Class: {{classId}}",
 			"error_cannot_parse_race": "Could not parse Race: {{raceId}}",
-			"error_invalid_link": "Invalid Wowhead Gear Planner URL {{url}}, must look like \"{{example}}\""
+			"error_invalid_link": "Invalid Wowhead Gear Planner URL {{url}}, must look like \"{{example}}\"",
+			"error_unknown_version": "The Wowhead Gear Planner link {{url}} uses a newer format than this sim reads"
 		},
 		"addon": {
 			"title": "Addon Import",

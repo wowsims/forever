@@ -1,5 +1,5 @@
-// The gear-planner hash is Wowhead's own format, so the test is a round trip: every field the
-// importer hands on has to come back out of the link the exporter built.
+// The gear planner hash is Wowhead's own format. A link the gear planner made pins the reader to it, and the round
+// trips check that every field the importer hands on comes back out of the link the exporter built.
 import { Class, ItemSlot, ItemSpec, Race } from '@generated/proto/common';
 import { WOWHEAD_DOMAIN } from '@sim/proto/wowhead';
 import { fakeHost } from '@testing/sim/fake_host';
@@ -21,6 +21,7 @@ vi.mock('./finish_individual_import', () => ({
 interface Equipped {
 	id: number;
 	enchantSpellId?: number;
+	applySpellIds?: number[];
 	randomSuffix?: number;
 }
 
@@ -45,7 +46,7 @@ const exportLink = ({ className = 'Warrior', race = Race.RaceHuman, talents = ''
 						if (!item) return null;
 						return {
 							id: item.id,
-							_enchant: item.enchantSpellId ? { spellId: item.enchantSpellId } : null,
+							_enchant: item.enchantSpellId ? { spellId: item.enchantSpellId, applySpellIds: item.applySpellIds ?? [] } : null,
 							_randomSuffix: item.randomSuffix ? { id: item.randomSuffix } : null,
 						};
 					},
@@ -65,6 +66,47 @@ const importLink = async (url: string): Promise<IndividualImport> => {
 	await WOWHEAD_GEAR_PLANNER_IMPORTER.onImport(importHost, url);
 	return imported[0];
 };
+
+const PLANNER_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+
+// A number as the gear planner writes it: its leading bits say how many characters follow.
+const plannerNumber = (value: number): number[] => {
+	let lead = 0;
+	for (let length = 1; ; length++) {
+		if (value < 1 << (5 * length)) {
+			const chars = Array.from({ length }, (_, n) => (value >> (6 * (length - 1 - n))) & 63);
+			chars[0] |= lead;
+			return chars;
+		}
+		value -= 1 << (5 * length);
+		lead = (64 | lead) >> 1;
+	}
+};
+
+const plannerHash = (chars: number[]) => chars.map(char => PLANNER_ALPHABET[char]).join('');
+
+// An Elemental Shaman in the sim's default gear, from the Forever gear planner.
+const ELEMENTAL_LINK = `https://www.wowhead.com/${WOWHEAD_DOMAIN}/gear-planner/shaman/windshaper-skyborne/FQBgcQ8Bfy54KvrgJI4kvgBDgLGvgakgdAQBB4vKa1UcBC1Nj8AosBAD4vKbBF48HZ8AqFSAG4vKgBH41Ym1UcBI4vKf8AqFSBJ4vKZ8AhvwBK4vKe8AollAL46P2AM1MjAN46QWAO0QHBP46P713cBQzJR8AhfcAS1Z_A`;
+
+// Item id and enchant spell, in slot id order.
+const ELEMENTAL_ITEMS: Array<[number, number?]> = [
+	[227002, 22844],
+	[22403, 1249057],
+	[227003],
+	[280057, 1254770],
+	[227008],
+	[252486, 22844],
+	[227007, 1254770],
+	[227001, 1220624],
+	[227006, 1248645],
+	[272406],
+	[22339],
+	[272438],
+	[18471],
+	[272411, 25084],
+	[13937, 1219580],
+	[23199],
+];
 
 const roundTrip = async (exported: Exported) => importLink(await exportLink(exported));
 
@@ -98,23 +140,38 @@ describe('the Wowhead gear planner link', () => {
 		expect(parsed.equipmentSpec?.items).toEqual([ItemSpec.create({ id: 29011, enchant: 28910, randomSuffix: -5 })]);
 	});
 
-	// A Wowhead link can carry gem ids, three bytes each, after an item.
-	it('skips the gem ids an item carries', async () => {
-		const id3 = (id: number, high = 0) => [high | (id >> 16), (id >> 8) & 255, id & 255];
-		const enchantOffset = 128;
-		const bytes = [
-			3, // format version
-			60, // level
-			0, // no talent bytes
-			WOWHEAD_SLOT_IDS[ItemSlot.ItemSlotHead] | enchantOffset,
-			...id3(29011, 2 << 5), // two gems
-			28909 >> 8,
-			28909 & 255,
-			...id3(24027, 0 << 5),
-			...id3(24061, 1 << 5),
-			WOWHEAD_SLOT_IDS[ItemSlot.ItemSlotMainHand],
-			...id3(28773),
-		];
+	it('writes the spell that puts an enchant on, where it differs from the one it grants', async () => {
+		const parsed = await roundTrip({ gear: { [ItemSlot.ItemSlotHead]: { id: 227002, enchantSpellId: 22843, applySpellIds: [22844] } } });
+		expect(parsed.equipmentSpec?.items).toEqual([ItemSpec.create({ id: 227002, enchant: 22845 })]);
+	});
+
+	it('reads the gear, talents and race of a link the Forever gear planner made', async () => {
+		const parsed = await importLink(ELEMENTAL_LINK);
+		expect(parsed.charClass).toBe(Class.ClassShaman);
+		expect(parsed.race).toBe(Race.RaceWindshaperSkyborne);
+		expect(parsed.level).toBe(60);
+		expect(parsed.talentsStr).toBe('5500331023001351-05500001-053');
+		expect(parsed.talentsMatchTrees).toBe(true);
+		expect(parsed.equipmentSpec?.items.map(item => [item.id, item.enchant])).toEqual(ELEMENTAL_ITEMS.map(([id, spell]) => [id, spell ? spell + 1 : 0]));
+		expect(parsed.missingEnchants).toEqual([]);
+	});
+
+	// Two gems and a second enchant, built as the gear planner writes them.
+	it('skips the gems, upgrade and reforge an item holds', async () => {
+		const flags = 128 | 64 | 32 | (2 << 2) | 2;
+		const chars = [5, ...plannerNumber(16), 0, ...plannerNumber(60), 0, 0, 0, 0, 0, ...plannerNumber(2)];
+		chars.push(...[flags, 1, 227002, (5 << 1) | 1, 3, 77, 24027, 24061, 22844, 1219580].flatMap(plannerNumber));
+		chars.push(...[0, 16, 13937].flatMap(plannerNumber));
+
+		const parsed = await importLink(`https://www.wowhead.com/${WOWHEAD_DOMAIN}/gear-planner/shaman/windshaper-skyborne/${plannerHash(chars)}`);
+
+		expect(parsed.equipmentSpec?.items).toEqual([ItemSpec.create({ id: 227002, enchant: 22845, randomSuffix: -5 }), ItemSpec.create({ id: 13937 })]);
+	});
+
+	// The byte form, which a link made before version 5 holds, at version 4 with three-byte ids.
+	it('reads a link in the byte form', async () => {
+		const id3 = (id: number) => [id >> 16, (id >> 8) & 255, id & 255];
+		const bytes = [4, 60, 2, 0x05, 0xff, 0, WOWHEAD_SLOT_IDS[ItemSlot.ItemSlotHead] | 128, ...id3(227002), ...id3(22844), 16, ...id3(13937)];
 		const hash = btoa(String.fromCharCode(...bytes))
 			.replace(/\+/g, '-')
 			.replace(/\//g, '_')
@@ -122,7 +179,15 @@ describe('the Wowhead gear planner link', () => {
 
 		const parsed = await importLink(`https://www.wowhead.com/${WOWHEAD_DOMAIN}/gear-planner/warrior/human/${hash}`);
 
-		expect(parsed.equipmentSpec?.items).toEqual([ItemSpec.create({ id: 29011, enchant: 28910 }), ItemSpec.create({ id: 28773 })]);
+		expect(parsed.talentsStr).toBe('05');
+		expect(parsed.talentsMatchTrees).toBe(false);
+		expect(parsed.equipmentSpec?.items).toEqual([ItemSpec.create({ id: 227002, enchant: 22845 }), ItemSpec.create({ id: 13937 })]);
+	});
+
+	it('rejects a link in a format newer than version 5', async () => {
+		await expect(importLink(`https://www.wowhead.com/${WOWHEAD_DOMAIN}/gear-planner/warrior/human/GAAA`)).rejects.toThrow(
+			'import.wowhead.error_unknown_version',
+		);
 	});
 
 	it('round-trips a bare item, leaving the optional fields off', async () => {

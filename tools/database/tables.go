@@ -388,10 +388,12 @@ func ScanEnchantsTable(rows *sql.Rows) (dbc.Enchant, error) {
 	var spellItemLevel int
 	var itemClassMasks string
 	var recipeItemIds string
+	var applySpellIds string
 	err := rows.Scan(
 		&raw.EffectId,
 		&raw.Name,
 		&raw.SpellId,
+		&applySpellIds,
 		&raw.ItemId,
 		&raw.ProfessionId,
 		&effectsString,
@@ -415,6 +417,15 @@ func ScanEnchantsTable(rows *sql.Rows) (dbc.Enchant, error) {
 		return raw, fmt.Errorf("scanning enchant data for effect ID %d: %w", raw.EffectId, err)
 	}
 	raw.Lvl = enchantLvl(spellItemLevel)
+
+	for field := range strings.SplitSeq(applySpellIds, ",") {
+		id, err := strconv.Atoi(field)
+		if err != nil {
+			return raw, fmt.Errorf("parsing apply spells for enchant %d (%s): %w", raw.EffectId, applySpellIds, err)
+		}
+		raw.ApplySpellIds = append(raw.ApplySpellIds, int32(id))
+	}
+	slices.Sort(raw.ApplySpellIds)
 
 	if recipeItemIds != "" {
 		for field := range strings.SplitSeq(recipeItemIds, ",") {
@@ -517,6 +528,7 @@ func LoadAndWriteRawEnchants(dbHelper *DBHelper, inputsDir string) ([]dbc.Enchan
 				WHEN sie.Effect_2 IN (1, 3) THEN sie.EffectArg_2
 				ELSE se.SpellID
 			END AS spellId,
+			group_concat(DISTINCT se.SpellID) AS ApplySpellIds,
 			-- The lowest item the game files ship (it has an ItemSparse row), else the lowest item, an item in
 			-- the Season of Discovery range last. This is the query's only MIN or MAX, so the bare columns (icon
 			-- and quality among them) come from its row.
