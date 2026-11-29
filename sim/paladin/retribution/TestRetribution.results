@@ -270,6 +270,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRetribution-AllItems-Blight-7959"
+ value: {
+  dps: 887.38086
+  tps: 723.34328
+  dtps: 4.1074
+  hps: 25.59763
+ }
+}
+dps_results: {
  key: "TestRetribution-AllItems-BloodTigerHarness"
  value: {
   dps: 923.04932
@@ -1253,10 +1262,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-KangtheDecapitator-2291"
  value: {
-  dps: 916.80948
-  tps: 747.00498
-  dtps: 4.07893
-  hps: 25.93313
+  dps: 918.96771
+  tps: 748.77961
+  dtps: 4.02661
+  hps: 26.06954
  }
 }
 dps_results: {
@@ -1613,10 +1622,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-PendulumofDoom-9425"
  value: {
-  dps: 917.21698
-  tps: 747.07212
-  dtps: 3.89854
-  hps: 24.96391
+  dps: 921.90868
+  tps: 751.2736
+  dtps: 4.26431
+  hps: 25.06134
  }
 }
 dps_results: {
