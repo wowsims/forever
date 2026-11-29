@@ -1073,7 +1073,8 @@
 				"offensive": "Offensive",
 				"defensive": "Defensive"
 			},
-			"overwritten_tooltip": "{{stats}} overwritten by {{name}}"
+			"overwritten_tooltip": "{{stats}} overwritten by {{name}}",
+			"stun_immune_tooltip": "Immune: {{name}} (level {{level}}) ignores stuns, which includes this explosive's damage"
 		},
 		"encounter": {
 			"title": "Encounter",
