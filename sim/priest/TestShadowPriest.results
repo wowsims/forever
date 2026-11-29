@@ -198,6 +198,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestShadowPriest-AllItems-BludgeonoftheGrinningDog-10627"
+ value: {
+  dps: 777.64112
+  tps: 554.85069
+  dtps: 6.59051
+ }
+}
+dps_results: {
  key: "TestShadowPriest-AllItems-Bolt'sChargedEyeball-280032"
  value: {
   dps: 822.70113
