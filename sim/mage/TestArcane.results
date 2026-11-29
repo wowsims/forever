@@ -757,8 +757,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-Headmaster'sCharge-13937"
  value: {
-  dps: 835.32927
-  tps: 717.76944
+  dps: 837.42564
+  tps: 719.79575
  }
 }
 dps_results: {

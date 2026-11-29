@@ -1319,9 +1319,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-Headmaster'sCharge-13937"
  value: {
-  dps: 753.93429
-  tps: 478.05463
-  dtps: 4.87136
+  dps: 754.38666
+  tps: 478.24128
+  dtps: 4.58935
  }
 }
 dps_results: {

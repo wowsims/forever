@@ -842,9 +842,9 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Headmaster'sCharge-13937"
  value: {
-  dps: 963.68682
-  tps: 784.26208
-  dtps: 11.04184
+  dps: 964.2633
+  tps: 785.14872
+  dtps: 10.78779
  }
 }
 dps_results: {

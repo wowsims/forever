@@ -56,10 +56,10 @@ character_stats_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Admiral'sHat-10030"
  value: {
-  dps: 551.07794
-  tps: 1779.17038
-  dtps: 335.17916
-  hps: 41.02952
+  dps: 550.45736
+  tps: 1776.50903
+  dtps: 335.85044
+  hps: 41.04646
  }
 }
 dps_results: {

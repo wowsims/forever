@@ -1001,7 +1001,7 @@ dps_results: {
  key: "TestFeralCat-AllItems-Headmaster'sCharge-13937"
  value: {
   dps: 731.76258
-  tps: 545.62651
+  tps: 545.24363
   hps: 46.15667
  }
 }

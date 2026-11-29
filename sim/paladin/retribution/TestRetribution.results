@@ -56,9 +56,9 @@ character_stats_results: {
 dps_results: {
  key: "TestRetribution-AllItems-Admiral'sHat-10030"
  value: {
-  dps: 912.21143
-  tps: 743.55965
-  dtps: 4.68104
+  dps: 912.42685
+  tps: 743.72587
+  dtps: 4.68257
   hps: 25.16928
  }
 }

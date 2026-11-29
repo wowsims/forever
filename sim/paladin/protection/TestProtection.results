@@ -66,7 +66,7 @@ dps_results: {
  key: "TestProtection-AllItems-Admiral'sHat-10030"
  value: {
   dps: 376.28146
-  tps: 899.17849
+  tps: 898.68538
   dtps: 351.41016
   hps: 17.41889
  }

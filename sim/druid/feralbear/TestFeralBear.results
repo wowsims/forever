@@ -120,10 +120,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-Admiral'sHat-10030"
  value: {
-  dps: 522.76184
-  tps: 2624.27658
-  dtps: 410.69757
-  hps: 83.93878
+  dps: 521.5095
+  tps: 2619.31631
+  dtps: 411.36736
+  hps: 84.51076
  }
 }
 dps_results: {

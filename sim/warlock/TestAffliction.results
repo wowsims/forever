@@ -842,9 +842,9 @@ dps_results: {
 dps_results: {
  key: "TestAffliction-AllItems-Headmaster'sCharge-13937"
  value: {
-  dps: 856.85448
-  tps: 669.12221
-  dtps: 8.78433
+  dps: 852.8081
+  tps: 665.48067
+  dtps: 8.23688
  }
 }
 dps_results: {
