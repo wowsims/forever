@@ -1,0 +1,120 @@
+import { BulkSimRequest } from '@generated/proto/api';
+import type { JsonValue } from '@protobuf-ts/runtime';
+import { type IDBPDatabase, openDB } from 'idb';
+
+import { BUILD_INFO } from '../constants/build_info';
+import { CURRENT_API_VERSION, LOCAL_STORAGE_PREFIX } from '../constants/other';
+import { hashString } from '../utils/misc';
+
+const DROPS_CACHE_DB_NAME = `${LOCAL_STORAGE_PREFIX}_drops-cache`;
+const DROPS_CACHE_DB_VERSION = 1;
+const DROPS_CACHE_STORE = 'items';
+const DROPS_CACHE_MAX_ENTRIES = 50_000;
+const DROPS_CACHE_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
+
+/** One result row of a cached Drops item: the slots it changes on the baseline as sent, and its own numbers. */
+export interface DropsCacheRow {
+	/** Each changed slot and its `ItemSpec` as JSON. */
+	slots: Array<[number, JsonValue]>;
+	avg: number;
+	stdev: number;
+	n: number;
+	sumSq: number;
+	pairedErrorToBaseline?: number;
+	pairedDpsDiffToBaseline?: number;
+	culledStage?: number;
+}
+
+interface DropsCacheRecord {
+	rows: DropsCacheRow[];
+	lastAccessedAt: number;
+}
+
+type DropsCacheDb = {
+	[DROPS_CACHE_STORE]: {
+		key: string;
+		value: DropsCacheRecord;
+		indexes: { byLastAccessedAt: number };
+	};
+};
+
+// A local dev flow (`vite serve`, or `vite build -m development` beside a rebuilt Go server) names the commit it started
+// on, which a Go edit does not move, so only a production build that names its commit keeps the cache.
+export const dropsCacheOn = (): boolean => import.meta.env.PROD && import.meta.env.MODE === 'production' && BUILD_INFO.commit !== '';
+
+/** The request as sent, its ids, the player's database and the picked items left out, with the API version and the build. */
+export const dropsCacheKey = (request: BulkSimRequest): string => {
+	const sent = BulkSimRequest.clone(request);
+	sent.requestId = '';
+	sent.baseRequest!.requestId = '';
+	sent.baseRequest!.raid!.parties[0].players[0].database = undefined;
+	// The stages set a batch's iterations, so the single sim's count is no part of its results.
+	if (sent.baseRequest!.simOptions) sent.baseRequest!.simOptions.iterations = 0;
+	if (sent.bulkSettings) sent.bulkSettings.items = [];
+	return `api-v${CURRENT_API_VERSION}:${BUILD_INFO.commit}:${hashString(BulkSimRequest.toJsonString(sent))}`;
+};
+
+const openDropsCacheDb = (): Promise<IDBPDatabase<DropsCacheDb>> =>
+	openDB<DropsCacheDb>(DROPS_CACHE_DB_NAME, DROPS_CACHE_DB_VERSION, {
+		upgrade(db) {
+			db.createObjectStore(DROPS_CACHE_STORE).createIndex('byLastAccessedAt', 'lastAccessedAt');
+		},
+	});
+
+/** The stored rows under each key the cache holds, read and marked used in one transaction; any failure reads as none held. */
+export const readDropsCache = async (keys: readonly string[]): Promise<Map<string, DropsCacheRow[]>> => {
+	const found = new Map<string, DropsCacheRow[]>();
+	if (!keys.length) return found;
+	let db: IDBPDatabase<DropsCacheDb> | null = null;
+	try {
+		db = await openDropsCacheDb();
+		const tx = db.transaction(DROPS_CACHE_STORE, 'readwrite');
+		const records = await Promise.all(keys.map(key => tx.store.get(key)));
+		const now = Date.now();
+		await Promise.all([...keys.flatMap((key, i) => (records[i] ? [tx.store.put({ ...records[i], lastAccessedAt: now }, key)] : [])), tx.done]);
+		keys.forEach((key, i) => {
+			if (records[i]) found.set(key, records[i].rows);
+		});
+	} catch (error) {
+		console.warn('[Drops Cache] Failed to read cached Drops results.', error);
+		found.clear();
+	} finally {
+		db?.close();
+	}
+	return found;
+};
+
+const pruneDropsCache = async (db: IDBPDatabase<DropsCacheDb>, now: number) => {
+	const tx = db.transaction(DROPS_CACHE_STORE, 'readwrite');
+	const index = tx.store.index('byLastAccessedAt');
+	let cursor = await index.openCursor(IDBKeyRange.upperBound(now - DROPS_CACHE_MAX_AGE_MS));
+	while (cursor) {
+		await cursor.delete();
+		cursor = await cursor.continue();
+	}
+	let excess = (await tx.store.count()) - DROPS_CACHE_MAX_ENTRIES;
+	cursor = excess > 0 ? await index.openCursor() : null;
+	while (cursor && excess > 0) {
+		await cursor.delete();
+		excess--;
+		cursor = await cursor.continue();
+	}
+	await tx.done;
+};
+
+/** Stores each entry's rows under its key; a failure stores nothing and is no error. */
+export const writeDropsCache = async (entries: ReadonlyArray<{ key: string; rows: DropsCacheRow[] }>): Promise<void> => {
+	if (!entries.length) return;
+	let db: IDBPDatabase<DropsCacheDb> | null = null;
+	try {
+		db = await openDropsCacheDb();
+		const now = Date.now();
+		await pruneDropsCache(db, now);
+		const tx = db.transaction(DROPS_CACHE_STORE, 'readwrite');
+		await Promise.all([...entries.map(entry => tx.store.put({ rows: entry.rows, lastAccessedAt: now }, entry.key)), tx.done]);
+	} catch (error) {
+		console.warn('[Drops Cache] Failed to store Drops results.', error);
+	} finally {
+		db?.close();
+	}
+};

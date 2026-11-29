@@ -23,6 +23,7 @@ import { bulkBuildPlan, type BulkBuildStep, bulkBuildStep, bulkBundlePlans, bulk
 import { bulkBundleRuns, pickableBulkBundleParts } from '../builds/bundles';
 import { bulkEnchantPickEntries, bulkEnchantPickRuns } from '../builds/enchant_picks';
 import { bulkEncounterRuns, pickableBulkEncounters } from '../builds/encounters';
+import { dropsCacheHits, dropsUncachedRequest, dropsUncachedSettings, storeDropsRows, withDropsCachedRows } from '../drops/cache';
 import { dropsCombinedSets } from '../drops/combined';
 import { dropsGap } from '../drops/results';
 import { dropsRequestSettings } from '../drops/settings';
@@ -121,15 +122,25 @@ const setSimProgress = (player: Player<any>, metrics: ProgressMetrics, config: B
 	emitProgress(player, simProgress(metrics, config, run.simStart, new Date().getTime()));
 };
 
-// A reply to an older request writes nothing: the workers can answer two overlapping counts out of order.
+// The Drops request's overrides as `gearModePlan` builds them: the count reads the cache under the run's key.
+const dropsOverrides = (host: IndividualSimHost<any>): BulkSimOverrides => ({
+	encounter: batchEncounterSetup(host).encounter,
+	topResults: bulkTopResults(host.sim.getShowPowerTools(), bulkState(host.player)),
+	cullToBaseline: true,
+});
+
+// A reply to an older request writes nothing: the workers can answer two overlapping counts out of order. Drops counts
+// only the picks the cache does not hold.
 const calculateBulkCombinations = async (host: IndividualSimHost<any>, requestVersion: number) => {
 	const { sim, player } = host;
 	try {
 		const runMode = bulkRunMode(sim.getShowPowerTools(), bulkState(player).mode);
 		// Builds counts off its plan; the stored count stays Gear's.
 		const bulkSettings = bulkRequestSettingsFor(runMode === 'builds' ? 'gear' : runMode, player);
-		const combinationCountResult = await sim.getBulkCombinationCount(bulkSettings);
+		const hits = runMode === 'drops' ? await dropsCacheHits(sim, bulkSettings, dropsOverrides(host)) : null;
+		const combinationCountResult = await sim.getBulkCombinationCount(hits ? dropsUncachedSettings(bulkSettings, hits) : bulkSettings);
 		if (requestVersion !== runOf(player).combinationsRequestVersion) return;
+		const dropsCached = hits ? [...hits.rows.values()].filter(rows => rows.length).length : 0;
 
 		// A selection that gives no combination is the user's to change, shown beside the count, not a crash: the count
 		// runs again on every edit, so a crash here would alert on each one.
@@ -137,6 +148,7 @@ const calculateBulkCombinations = async (host: IndividualSimHost<any>, requestVe
 			patchBulkState(player, {
 				combinations: 0,
 				combinationsError: combinationCountResult.error.message || i18n.t('bulk_tab.notifications.combinations_failed'),
+				dropsCached,
 			});
 			return;
 		}
@@ -144,6 +156,7 @@ const calculateBulkCombinations = async (host: IndividualSimHost<any>, requestVe
 		patchBulkState(player, {
 			combinations: combinationCountResult.combinations,
 			combinationsError: null,
+			dropsCached,
 		});
 	} catch (e) {
 		host.handleCrash(e);
@@ -463,6 +476,9 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 		patchBulkState(player, { runGear: baseGear, ...resultsPatch(null) });
 
 		if (!builds) await refreshBulkCombinations(host);
+		// Drops sims only the picks the cache does not hold, by its own read rather than the count's.
+		const dropsHits = drops ? await dropsCacheHits(sim, bulkSettings, plan[0].steps[0].requests[0].overrides) : null;
+		let dropsFinished: { sent: BulkSettings; result: CoreBulkSimResult } | null = null;
 
 		let stepIndex = 0;
 		for (const encounterPlan of plan) {
@@ -481,7 +497,14 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 					// the request's first tick, which moves the dialog at every request.
 					emitProgress(player, run.progress);
 					run.simStart = new Date().getTime();
-					finished.push({ ...request, result: await runCoreBulkSim(host, abortSignal, bulkSettings, overrides) });
+					if (dropsHits) {
+						const sent = dropsUncachedRequest(bulkSettings, overrides, dropsHits);
+						const result = await runCoreBulkSim(host, abortSignal, sent.bulkSettings, sent.overrides);
+						dropsFinished = { sent: sent.bulkSettings, result };
+						finished.push({ ...request, result: withDropsCachedRows(sim, result, dropsHits) });
+					} else {
+						finished.push({ ...request, result: await runCoreBulkSim(host, abortSignal, bulkSettings, overrides) });
+					}
 				}
 				run.steps = { ...run.steps, seconds: [...run.steps.seconds, (Date.now() - stepStartedAt) / 1000] };
 				stepIndex++;
@@ -495,6 +518,11 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 				// Drops ranks every row the sim returns, culled ones included.
 				results: rankEncounterResults(finished, baseGear, drops ? 0 : topResults),
 			});
+		}
+		// Only a finished Drops request is stored; the Combined gain request after it is not.
+		if (dropsHits && dropsFinished) {
+			await storeDropsRows(dropsHits, dropsFinished.sent, dropsFinished.result, baseGear);
+			await refreshBulkCombinations(host);
 		}
 		// After the push, so a cancel or error here keeps the run's own results.
 		if (dropsCombinedGain && entries.length) {

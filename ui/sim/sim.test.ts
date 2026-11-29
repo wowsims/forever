@@ -725,6 +725,52 @@ describe('Sim.runBulkSim', () => {
 		expect(await seedWith({ candidates: [cloakGear(30)] })).toBe(withCloakA);
 	});
 
+	it('draws one Drops seed whatever the picks, the baseline alone on an empty candidate list included, and another for other settings', async () => {
+		const sim = makeEmptyBulkSim();
+		const drops = (ids: number[], enchants: BulkEnchantSlotOptions[] = []) =>
+			BulkSettings.create({ singleChange: true, items: ids.map(id => ItemSpec.create({ id })), enchants });
+		const seedWith = async (settings: BulkSettings, overrides: BulkSimOverrides = {}) => {
+			await sim.runBulkSim(() => {}, settings, undefined, overrides);
+			return mocks.bulkSimAsync.mock.calls.at(-1)![0].baseRequest.simOptions.randomSeed;
+		};
+		const dropsHash = hashString(hashString(EquipmentSpec.toJsonString(new Gear({}).asSpec())) + hashString(BulkSettings.toJsonString(drops([]))));
+
+		const one = await seedWith(drops([30]));
+
+		expect(one).toBe(BigInt(Number(BigInt('0x' + dropsHash.slice(0, 8)))));
+		expect(sim.getLastUsedRngSeed()).toBe(Number(one));
+		expect(await seedWith(drops([30, 31]))).toBe(one);
+		expect(await seedWith(drops([]), { candidates: [] })).toBe(one);
+		expect(await seedWith(drops([30], [BulkEnchantSlotOptions.create({ slot: ItemSlot.ItemSlotBack, effectIds: [1889] })]))).not.toBe(one);
+		expect(await seedWith(BulkSettings.create({ items: [ItemSpec.create({ id: 30 })] }))).not.toBe(await seedWith(BulkSettings.create()));
+	});
+
+	it('runs Drops on the fixed seed when one is set', async () => {
+		const sim = makeEmptyBulkSim();
+		vi.spyOn(sim, 'getFixedRngSeed').mockReturnValue(42);
+		vi.spyOn(sim, 'makeRaidSimRequest').mockImplementation(() =>
+			RaidSimRequest.create({ ...makeRequest(100), simOptions: { iterations: 100, randomSeed: 42n } }),
+		);
+
+		await sim.runBulkSim(() => {}, BulkSettings.create({ singleChange: true, items: [ItemSpec.create({ id: 30 })] }));
+
+		expect(mocks.bulkSimAsync.mock.calls[0][0].baseRequest.simOptions.randomSeed).toBe(42n);
+	});
+
+	it('builds the request it runs, with the seed it runs on and without the bulk gear database', async () => {
+		const sim = makeEmptyBulkSim();
+		const settings = BulkSettings.create({ singleChange: true, items: [ItemSpec.create({ id: 30 })] });
+
+		const built = sim.makeBulkSimRequest(settings, { cullToBaseline: true, topResults: 5 });
+		await sim.runBulkSim(() => {}, settings, undefined, { cullToBaseline: true, topResults: 5 });
+
+		const sent = mocks.bulkSimAsync.mock.calls[0][0];
+		expect(built.baseRequest!.simOptions!.randomSeed).toBe(sent.baseRequest.simOptions.randomSeed);
+		expect({ ...built, baseRequest: undefined }).toEqual({ ...sent, baseRequest: undefined });
+		expect(built.baseRequest!.raid!.parties[0].players[0].database).toBeUndefined();
+		expect(sent.baseRequest.raid.parties[0].players[0].database).toBeDefined();
+	});
+
 	const armsGear = (enchant?: UIEnchant) => cloakGear(50, enchant);
 
 	const makeLiveGearBulkSim = (liveGear: Gear, profession = Profession.ProfessionUnknown) => {

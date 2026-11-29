@@ -45,7 +45,8 @@ mirror of the stage loop because the WASM sim cannot run `bulkSimAsync`.
 - Drops mode, `ui/features/bulk/model/drops/`: `sources.ts` (the source leaf keys, labels and tree), `items.ts` (the
   pickable list), `filters.ts` (the items dialog's search and filters), `settings.ts` (the setters and
   `dropsRequestSettings`), `results.ts` (`dropsGap`, rows grouped by
-  item and by source), `combined.ts` (the Combined gain sets). Components under `ui/features/bulk/components/`: `DropsSetup` (`DropsSources` tree,
+  item and by source), `combined.ts` (the Combined gain sets), `cache.ts` (the run's cache read, merge and write; the
+  store and its key are `ui/sim/cache/drops_cache.ts`). Components under `ui/features/bulk/components/`: `DropsSetup` (`DropsSources` tree,
   `DropsItemsCard` summary, `DropsItemsDialog`), `DropsRunCount`, `DropsResults` (`DropsSummary`, `DropsBossCard`,
   `DropsItemLabel`). `TotalIterations` is the run card's iterations row, shared by Gear, Builds and Drops, and
   `BulkDpsCell` the DPS, margin and difference of a Gear, Builds or Drops result row. A Drops result row is Gear's
@@ -220,8 +221,11 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   when one is passed, the explicit candidate list (each serialized and hashed, the digests combined) into
   `simOptions.randomSeed`: the same setup reproduces bit-identical results, any change draws a fresh sample. The
   encounter, settings and build overrides stay out of the hash, but a settings entry without Enchanting strips the
-  ring enchants from the baseline and the candidates, which are hashed, so the seed moves with it. A fixed RNG seed
-  takes precedence, and `lastUsedRngSeed` records the seed actually used.
+  ring enchants from the baseline and the candidates, which are hashed, so the seed moves with it. Under
+  `single_change` (Drops) the hash takes `BulkSettings` without its `items` and no candidate list, so adding a pick
+  reseeds no other pick, and a cached pick's rows, a new pick's and a baseline simmed alone share one seed. A fixed RNG
+  seed takes precedence, and `lastUsedRngSeed` records the seed actually used. `Sim.makeBulkSimRequest` builds the
+  request `runBulkSim` sends, seed included, without the generated candidates and the bulk gear database.
 - `buildTieChains` groups adjacent rows the paired test cannot separate, using the backend rank for "next result" and
   falling back to an unpaired `zTest` where no paired error exists. The unpaired test reads each row's own iteration
   count (`rowIterations`), the run's count for a row that carries none; against the baseline the same rule holds for the
@@ -247,7 +251,8 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   encounter", and the run uses the Encounter tab. A picked preset or saved encounter from `pickableBulkEncounters`
   runs as `BulkSimOverrides.encounter` and is named in the results. A ref whose encounter is gone reads as Current
   encounter and stays stored. Builds shows no block (`BulkSettings` passes none while the Builds plan exists) and its
-  plan never reads the ref. The block never writes the Encounter tab.
+  plan never reads the ref. The block never writes the Encounter tab. A pick bumps `settings`, since the Drops count
+  leaves out the picks the cache holds for the encounter.
 - **Drops** answers which drop from the ticked sources beats the worn gear. The Setup pane (`DropsSetup`) holds the
   Sources tree (`dropsSourceTree`) and the Items card; the run card holds `DropsRunCount` and the Batch encounter block,
   with no Top results field. Gear's Enchant presets group (`EnchantPresets`) is the one settings group under the run
@@ -299,9 +304,12 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   and Gear's enchant pool (`enchantPresetPool`). It sends `BulkSimOverrides.cullToBaseline` with
   `BULK_SIM_DEFAULT_TOP_RESULTS` (`bulkTopResults` returns it in Drops), so every candidate comes back once, in
   `top_results` or `culled_results`, and the run ranks every returned row, never All (`rankEncounterResults` with 0).
-  The run card counts candidates, not combinations: the count leaves out the current gear, an all-worn pick counts 0 and
-  Simulate stays off, while one candidate is enough to run (`canRunDropsBatch`, `canRunBatch` with a minimum of 1). Its
-  iterations are the estimate at the default top results (`bulkDropsIterations`, `bulkGearIterations` at
+  The run card counts candidates, not combinations: the count leaves out the current gear and the picks the cache holds
+  (`BulkSlice.dropsCached` counts those with rows), an all-worn pick counts 0 and Simulate stays off, while one
+  candidate is enough to run, and none while the cache holds rows for a pick (`canRunDropsBatch`, `canRunBatch` with a
+  minimum of 1, or 0).
+  In Drops the count reruns on every sim change (`subscribeSimChange`), as any input of the request moves the cache
+  key. Its iterations are the estimate at the default top results (`bulkDropsIterations`, `bulkGearIterations` at
   `BULK_SIM_DEFAULT_TOP_RESULTS`). The row for the iterations, `TotalIterations`, is shared with the Gear and Builds
   cards and carries the limit warning. Under a worn two-hander one note counts the picked one-handers and off-hand
   items it skips, which make no candidate (`dropsTwoHanderSkipped`, which places each pick in every slot
@@ -327,6 +335,24 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   Farm first tile is `DropsSummary.farmFirst`, the Recommended order's first card whatever order the view shows, with
   "N of M drops" as the card counts them. It is null when no card holds an upgrade, and the tile then shows a dash
   beside a best drop. M in "N / M" counts the card's strip, the source's worn items too.
+- The Drops cache (`ui/sim/cache/drops_cache.ts`, its own IndexedDB database `__forever_drops-cache`, apart from the
+  reforge cache's): a rerun sims only the picks no earlier run under the same request simmed. A pick's candidates hold
+  no other pick (`single_change` places one new item against the worn gear), so the cache is per pick. The key
+  (`dropsCacheKey`) is the request `Sim.makeBulkSimRequest` builds, with its request ids, the player's database and
+  `BulkSettings.items` cleared, seed included, plus `CURRENT_API_VERSION` and `BUILD_INFO.commit`, then `:<item id>`.
+  A local dev flow (`vite serve` in `make devmode`, `vite build -m development --watch` beside the air-rebuilt Go
+  server in `make rundevserver`) names the commit it started on, which a Go edit does not move, so the cache holds only
+  in a production build (`import.meta.env.PROD` and mode `production`) that names its commit (`dropsCacheOn`). A
+  production build from a dirty tree still names its HEAD. Each entry holds the pick's rows: the slots each
+  changes on the baseline as sent, avg, stdev, its own `n` and `sumSq`, the paired error and difference to the baseline
+  and `culledStage`; a pick that made no candidate holds an empty list. `runBulkBatch` reads every pick in one
+  transaction (`dropsCacheHits`), sends the rest (`dropsUncachedRequest`), with every pick held an empty candidate list
+  that sims the baseline alone and sends no bulk settings, and puts the held rows after the sim's
+  (`withDropsCachedRows`). A held row has no `backendRank` and no `pairedErrorToNextResult`, which pair it with rows of
+  the run that stored it, so it ties with the baseline by its paired error and with any other row by the unpaired test
+  at its own `n`. Only a finished Drops request is stored (`storeDropsRows`), never a cancelled or failed one and never
+  the Combined gain request; entries unused for 14 days go, and past 50 000 the least recently used. A failing database
+  reads as nothing held and stores nothing.
 - Combined gain (`dropsCombinedGain`, opt-in): once the Drops request finishes, `runBulkBatch` sends one more request
   with a set for every card with more than one upgrade (`dropsCombinedSets` in `model/drops/combined.ts`, which groups
   the cards as `DropsResults` does). A set is the card's upgrades worn together: each upgrade, largest gain first, takes
@@ -564,7 +590,7 @@ make go-to-ts   # after changing an exported constant or slot map in sim/core/bu
 go test -tags with_db -count=1 ./sim/core/bulk ./sim/web
 npx vitest run ui/features/bulk ui/features/bulk/model/drops ui/sim/bulk ui/sim/wasm/bulk_sim/estimate.test.ts \
   ui/sim/wasm/bulk_sim/statistics.test.ts ui/sim/proto/buff_items.test.ts ui/features/enchant-presets \
-  ui/sim/sim.test.ts ui/app/tabs/BulkTabBody.test.tsx ui/app/tabs/BulkTabBody.builds.test.tsx \
+  ui/sim/sim.test.ts ui/sim/cache/drops_cache.test.ts ui/app/tabs/BulkTabBody.test.tsx ui/app/tabs/BulkTabBody.builds.test.tsx \
   ui/app/SimTabsSection.test.tsx
 npm run type-check
 ```

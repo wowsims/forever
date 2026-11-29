@@ -66,6 +66,7 @@ const initialBulkSlice = (): BulkSlice => ({
 	combinations: 0,
 	combinationsError: null,
 	combinationsPending: false,
+	dropsCached: 0,
 	isRunning: false,
 	gearStarted: false,
 	dropsStarted: false,

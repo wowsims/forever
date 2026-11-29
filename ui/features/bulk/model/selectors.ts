@@ -33,6 +33,8 @@ export const canRunBuildsBatch = (isRunning: boolean, count: BulkBuildsCount, co
 /** The Drops run's minimum iterations, at the default top results; 0 while the count reports an error. */
 export const bulkDropsIterations = (slice: BulkSlice): number => bulkGearIterations(slice, BULK_SIM_DEFAULT_TOP_RESULTS);
 
-// One candidate is enough to run. Every pick worn counts 0.
+// One candidate is enough to run, and none while the cache holds a pick. Every pick worn counts 0.
 export const canRunDropsBatch = (slice: BulkSlice, picked: number, combinationsLimit: number, iterationsLimit: number): boolean =>
-	picked > 0 && canRunBatch(slice, combinationsLimit, iterationsLimit, BULK_SIM_DEFAULT_TOP_RESULTS, 1);
+	picked > 0 &&
+	!slice.combinationsError &&
+	canRunBatch(slice, combinationsLimit, iterationsLimit, BULK_SIM_DEFAULT_TOP_RESULTS, slice.dropsCached > 0 ? 0 : 1);

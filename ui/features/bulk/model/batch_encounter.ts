@@ -19,8 +19,8 @@ export const batchEncounterSetup = (host: IndividualSimHost<any>): BulkEncounter
 		: { name: '', isCurrent: true, encounter: host.sim.encounter.toProto() };
 };
 
-// No `settings` bump: the encounter changes neither the combination count nor the stored BulkSettings.
+// Bumps `settings`: the Drops count leaves out the picks the cache holds for the encounter.
 export const setBatchEncounter = (player: Player<any>, ref: BulkEncounterRef) => {
-	patchBulkState(player, { batchEncounter: ref });
+	patchBulkState(player, { batchEncounter: ref }, ['settings']);
 	storeBatchEncounter(player, ref);
 };

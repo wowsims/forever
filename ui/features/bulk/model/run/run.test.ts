@@ -1,5 +1,5 @@
 import { saveEnchantPreset, setEnchantPresetChecked } from '@features/enchant-presets/model/enchant_presets';
-import { BulkEnchantSlotOptions, BulkSettings, BulkSimStage, ProgressMetrics } from '@generated/proto/api';
+import { BulkEnchantSlotOptions, BulkSettings, BulkSimRequest, BulkSimStage, ProgressMetrics, RaidSimRequest } from '@generated/proto/api';
 import { APLListItem, APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import { Encounter, type EquipmentSpec, Faction, ItemSlot, ItemSpec, ItemType, Profession, Race, Stat, Target } from '@generated/proto/common';
 import {
@@ -31,21 +31,32 @@ import { bulkState, patchBulkState } from '@sim/settings/bulk_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { type BulkMode, patchKeyed, patchSlice, PLAYER_FIELDS, seedKeyed, type SimStore, zeroVersions } from '@sim/state/sim_store';
 import { Z_95 } from '@sim/utils/math';
+import { RELEASE, withRelease } from '@testing/build_info';
 import { makeBulkPlayer } from '@testing/sim/bulk_player';
 import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
 import { makeUIEnchant, makeUIItem } from '@testing/storybook/fixtures/protos';
-import { beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 
 import { setDropsCombinedGain, setDropsFilters, setDropsSources } from '../drops/settings';
 import { initBulk } from '../init';
 import { setBulkMode } from '../mode';
 import { compareMatrix } from '../results/compare';
+import { canRunDropsBatch } from '../selectors';
 import { runCoreBulkSim } from './core_sim';
 import { bulkProgress, cancelBulkBatch, refreshBulkCombinations, runBulkBatch } from './run';
 import { setBulkTopResults } from './top_results';
 
 // i18n is not mocked: the test loader has no resources, so every label reads as its key.
 vi.mock('./core_sim', () => ({ runCoreBulkSim: vi.fn() }));
+// The test DOM has no IndexedDB; the Drops cache's key and switch stay real.
+const cachedRows = vi.hoisted(() => new Map<string, unknown>());
+vi.mock('@sim/cache/drops_cache', async importOriginal => ({
+	...(await importOriginal<object>()),
+	readDropsCache: async (keys: readonly string[]) => new Map(keys.flatMap(key => (cachedRows.has(key) ? [[key, cachedRows.get(key)]] : []))),
+	writeDropsCache: async (entries: ReadonlyArray<{ key: string; rows: unknown }>) => {
+		for (const { key, rows } of entries) cachedRows.set(key, rows);
+	},
+}));
 vi.mock('../../../../tracking/utils', () => ({ trackEvent: () => {} }));
 // The stub host has none of the getters the live settings are read from, so they read as the defaults.
 vi.mock('@features/settings/model/saved_settings', async importOriginal => {
@@ -296,6 +307,9 @@ const batchHost = ({
 	});
 	patchSlice(player.sim.store, 'ui', { showPowerTools: powerTools });
 	patchSlice(player.sim.store, 'sim', { phase: ContentPhase.ContentPhase1 });
+	// The player sits in the raid, as on a spec page, so a change to it is a sim change.
+	const { composition } = player.sim.store.getState().raid;
+	patchSlice(player.sim.store, 'raid', { composition: [[player.storeKey, ...composition[0].slice(1)], ...composition.slice(1)] });
 	seedKeyed(player.sim.store, 'players', player.storeKey, { race: Race.RaceHuman, v: zeroVersions(PLAYER_FIELDS) } as never);
 	patchBulkState(player, { mode, bundles, currentBundleChecked, encounters, batchEncounter, enchantPresets: [AGILITY_PRESET], buildEnchantPresets });
 	const host = {
@@ -1222,5 +1236,162 @@ describe('the Drops count', () => {
 		Object.assign(host.player, { getGear: () => new Gear({ [ItemSlot.ItemSlotBack]: cloak(), [ItemSlot.ItemSlotChest]: chest() }) });
 		patchKeyed(store, 'players', host.player.storeKey, {}, ['gear']);
 		await vi.waitFor(() => expect(sentItems(host)).toEqual([103, 104]));
+	});
+});
+
+describe('the Drops cache', () => {
+	let restoreRelease: () => void;
+
+	beforeEach(() => {
+		vi.mocked(runCoreBulkSim).mockReset();
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		cachedRows.clear();
+		vi.stubEnv('PROD', true);
+		vi.stubEnv('MODE', 'production');
+		restoreRelease = withRelease(RELEASE);
+	});
+
+	afterEach(() => {
+		restoreRelease();
+		vi.unstubAllEnvs();
+	});
+
+	const wearing = (slot: ItemSlot, id: number, type: ItemType) =>
+		new Gear({ ...CURRENT_GEAR.asMap(), [slot]: makeEquippedItem({ item: { id, type, unique: false } }) });
+	const CHEST_GEAR = wearing(ItemSlot.ItemSlotChest, 102, ItemType.ItemTypeChest);
+	const RING_GEAR = wearing(ItemSlot.ItemSlotFinger1, 103, ItemType.ItemTypeFinger);
+	const CHEST_ROW = {
+		gear: CHEST_GEAR,
+		dpsMetrics: { avg: 1050, stdev: 4, aggregatorData: { n: 300, sumSq: 9 } },
+		backendRank: 0,
+		pairedErrorToNextResult: 2,
+		pairedErrorToBaseline: 1,
+		pairedDpsDiffToBaseline: 48,
+	};
+	const RING_ROW = {
+		gear: RING_GEAR,
+		dpsMetrics: { avg: 990, stdev: 6, aggregatorData: { n: 80, sumSq: 4 } },
+		culledStage: BulkSimStage.BulkSimStageLow,
+		pairedErrorToBaseline: 3,
+		pairedDpsDiffToBaseline: -11,
+	};
+
+	// The sim's request reads the encounter and the settings it is given, on one seed and a fresh request id each time.
+	const cacheHost = () => {
+		const host = batchHost({ mode: 'drops' });
+		setDropsSources(host.player, [DRAKKISATH]);
+		const known = [CURRENT_GEAR, CHEST_GEAR, RING_GEAR];
+		Object.assign(host.sim, {
+			db: { lookupEquipmentSpec: (spec: EquipmentSpec) => known.find(gear => getGearIdentityKey(gear.asSpec()) === getGearIdentityKey(spec)) },
+			makeBulkSimRequest: (bulkSettings: BulkSettings, overrides: BulkSimOverrides) =>
+				BulkSimRequest.create({
+					requestId: `${Math.random()}`,
+					baseRequest: RaidSimRequest.create({
+						raid: { parties: [{ players: [{ equipment: CURRENT_GEAR.asSpec() }] }] },
+						encounter: overrides.encounter,
+						simOptions: { randomSeed: 7n },
+					}),
+					bulkSettings,
+					topResults: overrides.topResults ?? 0,
+					cullToBaseline: overrides.cullToBaseline ?? false,
+				}),
+			getBulkCombinationCount: vi.fn(async (settings: BulkSettings) => ({ combinations: settings.items.length })),
+		});
+		return host;
+	};
+	// The Unknown phase lists the ring beside the chest.
+	const pickRing = (host: IndividualSimHost<any>) => patchSlice(host.player.sim.store, 'sim', { phase: ContentPhase.ContentPhaseUnknown });
+	const rows = (host: IndividualSimHost<any>) => bulkState(host.player).dropsResults![0].results.chains.flat();
+	const rowOf = (host: IndividualSimHost<any>, gear: Gear) =>
+		rows(host).find(row => getGearIdentityKey(row.gear.asSpec()) === getGearIdentityKey(gear.asSpec()));
+
+	it('sims only the picks it holds no rows for, and ranks the held rows with their own numbers and no tie to another run’s rows', async () => {
+		const host = cacheHost();
+		vi.mocked(runCoreBulkSim).mockResolvedValueOnce({ ...CORE_RESULT, topGearResults: [CHEST_ROW] } as never);
+		await runBulkBatch(host);
+		pickRing(host);
+		vi.mocked(runCoreBulkSim).mockResolvedValueOnce({ ...CORE_RESULT, topGearResults: [RING_ROW] } as never);
+
+		await runBulkBatch(host);
+
+		expect(calls()[1][2].items.map(spec => spec.id)).toEqual([103]);
+		expect(calls()[1][3]).toEqual({ encounter: CURRENT, topResults: 5, cullToBaseline: true });
+		expect(rows(host)).toHaveLength(3);
+		const chest = rowOf(host, CHEST_GEAR)!;
+		expect(chest).toMatchObject({ pairedErrorToBaseline: 1, pairedDpsDiffToBaseline: 48, culledStage: undefined });
+		expect(chest.dpsMetrics).toMatchObject({ avg: 1050, stdev: 4, aggregatorData: { n: 300, sumSq: 9 } });
+		expect(chest.backendRank).toBeUndefined();
+		expect(chest.pairedErrorToNextResult).toBeUndefined();
+		expect(rowOf(host, RING_GEAR)!.culledStage).toBe(BulkSimStage.BulkSimStageLow);
+	});
+
+	it('sims the baseline alone on an empty candidate list when it holds every pick, keeping the held culled row', async () => {
+		const host = cacheHost();
+		pickRing(host);
+		vi.mocked(runCoreBulkSim).mockResolvedValueOnce({ ...CORE_RESULT, topGearResults: [CHEST_ROW, RING_ROW] } as never);
+		await runBulkBatch(host);
+		vi.mocked(runCoreBulkSim).mockResolvedValueOnce({ ...CORE_RESULT, referenceDpsMetrics: { avg: 1001, stdev: 1 } } as never);
+
+		await runBulkBatch(host);
+
+		expect(calls()[1][2].items).toEqual([]);
+		expect(calls()[1][3]).toEqual({ encounter: CURRENT, topResults: 5, cullToBaseline: true, candidates: [] });
+		expect(bulkState(host.player).dropsResults![0].results.originalGearResults.dpsMetrics.avg).toBe(1001);
+		expect(rowOf(host, RING_GEAR)).toMatchObject({ culledStage: BulkSimStage.BulkSimStageLow, pairedDpsDiffToBaseline: -11 });
+		expect(rowOf(host, CHEST_GEAR)!.dpsMetrics.avg).toBe(1050);
+	});
+
+	it('holds a pick that made no candidate, so it is not sent again', async () => {
+		const host = cacheHost();
+		vi.mocked(runCoreBulkSim).mockResolvedValue(CORE_RESULT as never);
+		await runBulkBatch(host);
+
+		await runBulkBatch(host);
+
+		expect(calls()[1][3].candidates).toEqual([]);
+	});
+
+	it('sims every pick again on another encounter or another enchant pool', async () => {
+		const host = cacheHost();
+		vi.mocked(runCoreBulkSim).mockResolvedValue({ ...CORE_RESULT, topGearResults: [CHEST_ROW] } as never);
+		await runBulkBatch(host);
+
+		patchBulkState(host.player, { batchEncounter: COUNCIL_REF });
+		await runBulkBatch(host);
+		patchBulkState(host.player, { batchEncounter: CURRENT_ENCOUNTER_REF });
+		setEnchantPresetChecked(host.player, 'Agility', true);
+		await runBulkBatch(host);
+
+		expect(calls().map(call => call[2].items.map(spec => spec.id))).toEqual([[102], [102], [102]]);
+	});
+
+	it('stores nothing from a cancelled or failed run', async () => {
+		const host = cacheHost();
+		vi.mocked(runCoreBulkSim).mockImplementationOnce(async () => {
+			await cancelBulkBatch(host);
+			throw new Error('Bulk Sim Aborted');
+		});
+		await runBulkBatch(host);
+		vi.mocked(runCoreBulkSim).mockRejectedValueOnce(new Error('boom'));
+		await runBulkBatch(host);
+
+		expect(cachedRows.size).toBe(0);
+	});
+
+	it('counts only the picks it holds no rows for, and runs with every pick held while one holds a row', async () => {
+		const host = cacheHost();
+		pickRing(host);
+		vi.mocked(runCoreBulkSim).mockResolvedValue({ ...CORE_RESULT, topGearResults: [CHEST_ROW] } as never);
+		await refreshBulkCombinations(host);
+		expect(bulkState(host.player)).toMatchObject({ combinations: 2, dropsCached: 0 });
+
+		await runBulkBatch(host);
+
+		expect(vi.mocked(host.sim.getBulkCombinationCount).mock.calls.at(-1)![0].items).toEqual([]);
+		// The ring made no candidate: held with no rows, it counts as neither.
+		expect(bulkState(host.player)).toMatchObject({ combinations: 0, dropsCached: 1 });
+		expect(canRunDropsBatch(bulkState(host.player), 2, 100, 1_000_000)).toBe(true);
+		patchBulkState(host.player, { dropsCached: 0 });
+		expect(canRunDropsBatch(bulkState(host.player), 2, 100, 1_000_000)).toBe(false);
 	});
 });

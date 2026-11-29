@@ -33,12 +33,12 @@ describe('batchEncounterEntry', () => {
 });
 
 describe('setBatchEncounter', () => {
-	it('stores the pick per spec without bumping the settings counter', () => {
+	it('stores the pick per spec and bumps the settings counter, so the Drops count rereads the cache', () => {
 		const player = makeBulkPlayer();
 		setBatchEncounter(player, ref('Council'));
 		expect(bulkState(player).batchEncounter).toEqual(ref('Council'));
 		expect(loadStoredBatchEncounter(player)).toEqual(ref('Council'));
-		expect(bulkState(player).v.settings).toBe(0);
+		expect(bulkState(player).v.settings).toBe(1);
 	});
 });
 
