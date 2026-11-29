@@ -19,13 +19,14 @@ The count is EV-0183 §Method, run again by the automated sweep of 2026-11-29 07
 eleven weapons: the five here; Kang the Decapitator, Linken's Sword of Mastery, Pendulum of Doom and Supercharger Battle
 Axe, whose home is EV-0136; Wraith Scythe, whose home is EV-0153; and Sword of Zeal, whose home is EV-0175. Analyzer
 version 19 leaves the side effects of a melee-table strike proc that lands with its hit out of every lone unit, procced
-or not. Two of the eleven procs are such strikes, Bludgeon of the Grinning Dog's Bludgeon (1300209) and Pendulum of
-Doom's Fatal Wound (10373), and the strike chain (EV-0145) gives each one more roll on the main-hand white swing that
-casts it. Paladins count in a rate by EV-0155's and EV-0156's rolls wherever their rate does not read apart from the
-other classes' (owner ruling, 2026-11-23; EV-0184). The sweep's counts leave paladins out and keep their lone white
-swings of one-hand wearers as a check, which each weapon's section gives; a check's "paladins in" read adds the
-paladins' lone units at their rate, on as many rolling hits per lone unit as the other wearers' lone one-hand white
-swings. A druid run that casts a form or a feral ability is left out whole.
+or not. Three of the eleven procs are such strikes, Kang the Decapitator's Rend (17153), Bludgeon of the Grinning Dog's
+Bludgeon (1300209) and Pendulum of Doom's Fatal Wound (10373), and the strike chain (EV-0145) gives each one more roll
+on the main-hand white swing that casts it. Paladins count in a rate by EV-0155's and EV-0156's rolls wherever their
+rate does not read apart from the other classes' (owner ruling, 2026-11-23; EV-0184), but this count keeps the sweep's
+rates, which leave paladins out (owner decision, PR #1302). Each weapon's section gives the paladins' lone white swings
+of one-hand wearers as a check, which sets no rate; a check's "paladins in" read adds the paladins' lone units at their
+rate, on as many rolling hits per lone unit as the other wearers' lone one-hand white swings. A druid run that casts a
+form or a feral ability is left out whole.
 
 Scripts and inputs, in `forever-sweep-auto`: the run `runs/2026-11-29-0730`, whose `results.json` (`analyze.py`
 version 19, cache `cache_v18`) holds each weapon's count. The rate is each result's `all_hits`, matched on item and
