@@ -10261,7 +10261,6 @@
 {"id":258774,"sources":[{"drop":{"npcId":255003,"zoneId":405}}]},
 {"id":258882,"sources":[{"quest":{"id":92470,"name":"Foul Matriarch"}}]},
 {"id":259461,"sources":[{"drop":{"npcId":255207,"zoneId":16651}}]},
-{"id":259890,"sources":[{"quest":{"id":91610,"name":"Winter Frontier Fishery","faction":2}}]},
 {"id":259892,"sources":[{"quest":{"id":86777,"name":"Master Feardred"}}]},
 {"id":259893,"sources":[{"drop":{"npcId":253394,"zoneId":16651}}]},
 {"id":260166,"sources":[{"quest":{"id":86777,"name":"Master Feardred"}}]},

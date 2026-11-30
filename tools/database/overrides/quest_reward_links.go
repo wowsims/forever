@@ -1,15 +1,16 @@
 package overrides
 
 // Reward links QuestieDB lacks, as item id to the ids of the quests that reward it. Each quest's name, zone, side and
-// classes come from its QuestieDB row as for QuestieDB's own links, so a quest with no row adds nothing, and an item
-// QuestieDB has no row for takes none.
+// classes come from its QuestieDB row as for QuestieDB's own links. gen_db -gen=questie refuses an entry whose item or
+// quest QuestieDB has no row for, and one QuestieDB already links, so an entry goes once QuestieDB holds it.
 //
-// Left out: 18807 Helm of Latent Power until checked in game, since its one listed quest, 7668, is the Horde one while
-// Skyfury Gauntlets from a quest of the same name lists both sides; 13811, 13812 and 19065, whose listed quests (5530,
-// 5532, 7741) are marked not implemented; and 191481, whose listing is an achievement (15637), not a quest.
+// Left out until checked in game, since only one side's quest is listed while the other side has a quest of the same
+// name: 18807 Helm of Latent Power (Horde 7668; Skyfury Gauntlets lists both sides) and 259890 Deep-Sea Waders (Horde
+// 91610; the Alliance 89228 more likely rewards 259891 Berdun's Trusty Rifle). Also left out: 13811, 13812 and 19065,
+// whose listed quests (5530, 5532, 7741) are marked not implemented, and 191481, whose listing is an achievement
+// (15637), not a quest.
 var QuestRewardLinks = map[int32][]int32{
 	20133:  {8258, 97169},  // Skyfury Gauntlets
-	259890: {91610},        // Deep-Sea Waders
 	259892: {86777},        // Feardred's Cleansed Amulet
 	260166: {86777},        // Rageroar's Best Club
 	260168: {86813},        // Mourner's Shroud

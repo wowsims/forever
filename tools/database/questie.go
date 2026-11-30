@@ -65,7 +65,21 @@ func ReadQuestieData(placement *NpcPlacement) (*WowDatabase, map[int32]*QuestieQ
 	if err != nil {
 		log.Fatalf("parsing the QuestieDB data: %v", err)
 	}
+	if err := rewardLinksHaveItems(db); err != nil {
+		log.Fatal(err)
+	}
 	return db, quests
+}
+
+// An overrides.QuestRewardLinks entry always yields a quest source on an item QuestieDB has a row for, so an entry
+// whose item db lacks names an item QuestieDB does not know.
+func rewardLinksHaveItems(db *WowDatabase) error {
+	for itemID := range overrides.QuestRewardLinks {
+		if db.Items[itemID] == nil {
+			return fmt.Errorf("overrides.QuestRewardLinks: QuestieDB has no item %d", itemID)
+		}
+	}
+	return nil
 }
 
 // Writes quests one per line, by id.
@@ -251,9 +265,15 @@ func parseQuestieData(toc, itemMeta, questMeta, npcMeta string, placement *NpcPl
 			return nil, nil, err
 		}
 		for _, questID := range overrides.QuestRewardLinks[int32(id)] {
-			if !slices.Contains(questIDs, int(questID)) {
-				questIDs = append(questIDs, int(questID))
+			if slices.Contains(questIDs, int(questID)) {
+				return nil, nil, fmt.Errorf("overrides.QuestRewardLinks: QuestieDB links item %d to quest %d, so its entry goes", id, questID)
 			}
+			if quest, err := quests.row(int(questID)); err != nil {
+				return nil, nil, err
+			} else if quest == nil {
+				return nil, nil, fmt.Errorf("overrides.QuestRewardLinks: QuestieDB has no quest %d for item %d", questID, id)
+			}
+			questIDs = append(questIDs, int(questID))
 		}
 		npcIDs, err := item.ids(vendors)
 		if err != nil {

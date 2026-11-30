@@ -114,10 +114,10 @@ go test ./sim/core/spelldata/ ./tools/database/ -count=1     # no database neede
 - **Reward links QuestieDB lacks are a hand-kept table.** QuestieDB has many Forever quests without the items they
   reward (quest 7862 rewards 270225). `QuestRewardLinks` (`tools/database/overrides/quest_reward_links.go`) maps an item
   to those quests, one line per item with its name, and `parseQuestieData` adds them to the reward quests of the item's
-  row, so each quest's name, side, zone and classes come from its QuestieDB row as for QuestieDB's own links. A quest
-  QuestieDB has no row for adds nothing, and an item it has no row for takes none. Season of Discovery items stay
-  out: the quests listed for them are Season of Discovery's and not observed in Forever. A new entry needs a
-  `-gen=questie` run before `-gen=db`.
+  row, so each quest's name, side, zone and classes come from its QuestieDB row as for QuestieDB's own links.
+  `-gen=questie` stops on an entry whose item or quest QuestieDB has no row for, and on a link QuestieDB already has,
+  so an entry goes once a QuestieDB release holds it. Season of Discovery items stay out: the quests listed for them
+  are Season of Discovery's and not observed in Forever. A new entry needs a `-gen=questie` run before `-gen=db`.
 
 ## Overrides
 

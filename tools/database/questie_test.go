@@ -269,14 +269,31 @@ func TestParseQuestieData(t *testing.T) {
 	}
 }
 
-// A reward link QuestieDB lacks takes the quest's name, side and zone from its row, one QuestieDB has is not added
-// twice, and one to a quest with no row adds nothing.
+// A reward link QuestieDB lacks takes the quest's name, side and zone from its row, after the item's own links. A link
+// QuestieDB already has and a quest it has no row for stop the parse, and an item it has no row for fails
+// rewardLinksHaveItems.
 func TestParseQuestieDataTakesRewardLinks(t *testing.T) {
 	links := overrides.QuestRewardLinks
 	t.Cleanup(func() { overrides.QuestRewardLinks = links })
-	overrides.QuestRewardLinks = map[int32][]int32{102: {9010, 9999}, 111: {9004, 8561}}
+	parse := func(table map[int32][]int32) (*WowDatabase, map[int32]*QuestieQuest, error) {
+		overrides.QuestRewardLinks = table
+		return parseQuestieData(questieTestTOC(), questieTestItemMeta, questieTestQuestMeta, questieTestNpcMeta, newNpcPlacement(nil, nil, nil))
+	}
+	for name, table := range map[string]map[int32][]int32{
+		"a link QuestieDB has": {111: {9004}},
+		"a quest with no row":  {102: {9999}},
+	} {
+		if _, _, err := parse(table); err == nil {
+			t.Errorf("%s: parsed without an error", name)
+		}
+	}
+	if db, _, err := parse(map[int32][]int32{999: {9010}}); err != nil {
+		t.Fatal(err)
+	} else if rewardLinksHaveItems(db) == nil {
+		t.Error("an item with no row: rewardLinksHaveItems found no error")
+	}
 
-	db, quests, err := parseQuestieData(questieTestTOC(), questieTestItemMeta, questieTestQuestMeta, questieTestNpcMeta, newNpcPlacement(nil, nil, nil))
+	db, quests, err := parse(map[int32][]int32{102: {9010}, 111: {8561}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -304,9 +321,6 @@ func TestParseQuestieDataTakesRewardLinks(t *testing.T) {
 				t.Errorf("item %d source %d = %v, want %v", id, i, got[i], want[i])
 			}
 		}
-	}
-	if quests[9999] != nil {
-		t.Errorf("quest 9999 = %+v, want none for a quest with no row", quests[9999])
 	}
 }
 
