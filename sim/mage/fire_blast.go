@@ -9,9 +9,8 @@ import (
 // the action bar. Overheat is an Engrave grant with no place in Forever, and the generator
 // drops its stand-ins.
 
-// Only the highest rank is registered.
 func (mage *Mage) registerFireBlastSpell() {
-	mage.registerFireBlastRank(spellData.FireBlast.Len(), spellData.FireBlast.Highest())
+	spellData.FireBlast.Each(mage.registerFireBlastRank)
 }
 
 func (mage *Mage) registerFireBlastRank(_ int32, rank *spelldata.Spell) {
