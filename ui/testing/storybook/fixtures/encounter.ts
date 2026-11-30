@@ -16,6 +16,7 @@ export const makeStoryEncounter = (targets: Array<TargetProto>, { threat = true 
 		sim: {
 			store,
 			db: { getAllPresetTargets: () => [] },
+			raid: { getPlayer: () => null },
 			getShowDamageMetrics: () => true,
 			getShowHealingMetrics: () => false,
 			getShowThreatMetrics: () => store.getState().ui.showThreatMetrics,

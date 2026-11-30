@@ -2,7 +2,8 @@
 
 - Claim: Blade of Eternal Darkness 17780 procs 1.8 times a minute on the cast time of the cast that launched each landed
   harmful spell, at least 1.5 s, whether or not the spell deals damage; damage over time ticks, Ignite, wand shots and
-  Hellfire Effect, a spell fired as a proc, never roll.
+  Hellfire Effect, a spell fired as a proc, never roll. An area channel's cast landing on each enemy is priced on 1 s,
+  as EV-0115 measures for Moonshadow Stave on Hurricane.
 - Sources: Warcraft Logs Nq3C7bVGnvmyh2Pw, cvRTFb1qhGBKNkCD and JK1z96cCrj28tpBV, Forever dungeon reports of one mage;
   Pjd9MWAXgCYTcn7Z fights 244, 245, 247 and 248 and VRrgQJFbdXckaZq7 fights 1 and 2, of two warlocks;
   NTJzVdMZBQDaqG83 fight 2, of a priest; the combat log of the warlock in VRrgQJFbdXckaZq7, Maraudon, 2026-11-17, level

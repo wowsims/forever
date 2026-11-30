@@ -325,6 +325,27 @@ func (dot *Dot) stopTicking(sim *Simulation) {
 	dot.tickAction.NextActionAt = NeverExpires
 }
 
+// Cuts a quarter of the channel's full duration off its end, with the ticks past the new end, and ends
+// it at once when no tick is left before the new end (EV-0240). Returns how much it cut.
+func (dot *Dot) pushBackChannel(sim *Simulation) time.Duration {
+	cut := min(dot.Duration/4, dot.ExpiresAt()-sim.CurrentTime)
+	end := dot.ExpiresAt() - cut
+	next := dot.tickAction.NextActionAt
+	if dot.remainingTicks == 0 || next > end {
+		dot.stopTicking(sim)
+		dot.Deactivate(sim)
+		return cut
+	}
+	dot.remainingTicks = int32((end-next)/dot.tickPeriod) + 1
+	dot.UpdateExpires(end)
+	// An aura's end is checked at its unit's earliest one, which a shorter end has to move.
+	if end < dot.Aura.Unit.minExpires {
+		dot.Aura.Unit.minExpires = end
+		sim.rescheduleTracker(end)
+	}
+	return cut
+}
+
 func (dot *Dot) periodicTick(sim *Simulation) {
 	dot.remainingTicks--
 	dot.ticksDone++
@@ -412,7 +433,8 @@ func newDot(config Dot) *Dot {
 	})
 	dot.ApplyOnExpire(func(aura *Aura, sim *Simulation) {
 		// the core scheduling fails to process ticks first so we need to apply the last tick
-		if dot.tickAction.NextActionAt == sim.CurrentTime {
+		// A channel whose last tick has run keeps its tick action at that time, as one cut short does.
+		if dot.tickAction.NextActionAt == sim.CurrentTime && !(dot.isChanneled && dot.remainingTicks == 0) {
 			dot.remainingTicks--
 			dot.ticksDone++
 			dot.TickOnce(sim)
