@@ -79,6 +79,7 @@ func (paladin *Paladin) registerConsecration(n int32, rank *spelldata.Spell) {
 		OnTick: func(sim *core.Simulation, _ *core.Unit, dot *core.Dot) {
 			markTargets(sim, dot.RemainingDuration(sim))
 			coefficient := dot.BonusCoefficient
+			dot.Spell.CapAreaDamage(sim.Encounter.AOECapMultiplier())
 			for _, target := range sim.Encounter.ActiveTargetUnits {
 				damage := tick.Average()
 				if paladin.consecrationMarks.Get(target).IsActive() {
@@ -89,6 +90,7 @@ func (paladin *Paladin) registerConsecration(n int32, rank *spelldata.Spell) {
 				dot.BonusCoefficient = coefficient
 				dot.Spell.DealPeriodicDamage(sim, result)
 			}
+			dot.Spell.UncapAreaDamage()
 		},
 	}
 	pulse := paladin.RegisterSpell(pulseConfig)
