@@ -526,8 +526,9 @@ func TestAreaHitsReadingAStatTakeEachTargetsOwnVersusShare(t *testing.T) {
 }
 
 // An area past 20 targets deals each of them 20 / targets of its damage, the power its coefficient adds
-// included, taken before the outcome roll, so a crit doubles the capped amount. A hit on units the
-// caller chose takes no cap unless the caller sets one.
+// included, taken before the outcome roll, so a crit doubles the capped amount, and its ticks take the
+// same. A hit on units the caller chose takes no cap unless the caller sets one, and a hit after the
+// area's takes none.
 func TestAreaHitsTakeTheAoECapBeforeTheOutcomeRoll(t *testing.T) {
 	type areaCalc func(sim *Simulation, spell *Spell, outcome OutcomeApplier) SpellResultSlice
 	area := func(sim *Simulation, spell *Spell, outcome OutcomeApplier) SpellResultSlice {
@@ -536,19 +537,16 @@ func TestAreaHitsTakeTheAoECapBeforeTheOutcomeRoll(t *testing.T) {
 	onEach := func(sim *Simulation, spell *Spell, outcome OutcomeApplier) SpellResultSlice {
 		return spell.CalcDamageOnEach(sim, sim.Encounter.ActiveTargetUnits, outcome, func(*Simulation, *Spell) float64 { return 100 })
 	}
+	areaTick := func(sim *Simulation, spell *Spell, outcome OutcomeApplier) SpellResultSlice {
+		return spell.CalcPeriodicAoeDamage(sim, 100, outcome)
+	}
 	onEachCapped := func(sim *Simulation, spell *Spell, outcome OutcomeApplier) SpellResultSlice {
 		spell.CapAreaDamage(AOECapMultiplierOf(25))
 		defer spell.UncapAreaDamage()
 		return onEach(sim, spell, outcome)
 	}
-	damageOn := func(targets int, calc areaCalc) (atRoll, dealt []float64) {
-		request := fakeRageSimRequest()
-		for n := len(request.Encounter.Targets); n < targets; n++ {
-			request.Encounter.Targets = append(request.Encounter.Targets, &proto.Target{Name: fmt.Sprintf("target %d", n+1), Level: 63, MobType: proto.MobType_MobTypeHumanoid, SwingSpeed: 2})
-		}
-		sim := setupFakeRageSimFrom(request)
-		unit := &sim.Raid.Parties[0].Players[0].(*FakeRageWarrior).Character
-		spell := unit.RegisterSpell(SpellConfig{
+	areaConfig := func(calc areaCalc, targets int, atRoll, dealt *[]float64) SpellConfig {
+		return SpellConfig{
 			ActionID:         ActionID{SpellID: 101},
 			SpellSchool:      SpellSchoolHoly,
 			ProcMask:         ProcMaskSpellDamage,
@@ -556,16 +554,37 @@ func TestAreaHitsTakeTheAoECapBeforeTheOutcomeRoll(t *testing.T) {
 			DamageMultiplier: 1,
 			ThreatMultiplier: 1,
 			BonusCoefficient: 1,
-			ApplyEffects: func(sim *Simulation, _ *Unit, spell *Spell) {
+			Dot: DotConfig{
+				IsAOE:            true,
+				Aura:             Aura{Label: "Area"},
+				NumberOfTicks:    1,
+				TickLength:       time.Second,
+				BonusCoefficient: 1,
+			},
+			ApplyEffects: func(sim *Simulation, target *Unit, spell *Spell) {
 				results := calc(sim, spell, func(_ *Simulation, result *SpellResult, _ *AttackTable) {
-					atRoll = append(atRoll, result.Damage)
+					*atRoll = append(*atRoll, result.Damage)
 					result.Outcome = OutcomeCrit
 					result.Damage *= 2
 				})
 				for _, result := range results {
-					dealt = append(dealt, result.Damage)
+					*dealt = append(*dealt, result.Damage)
+				}
+				if after := spell.CalcDamage(sim, target, 100, spell.OutcomeAlwaysHitNoHitCounter).Damage; after != 150 {
+					t.Errorf("a hit after the area's on %d targets deals %v, want the uncapped 150", targets, after)
 				}
 			},
+		}
+	}
+	damageOn := func(targets int, calc areaCalc) (atRoll, dealt []float64) {
+		request := fakeRageSimRequest()
+		for n := len(request.Encounter.Targets); n < targets; n++ {
+			request.Encounter.Targets = append(request.Encounter.Targets, &proto.Target{Name: fmt.Sprintf("target %d", n+1), Level: 63, MobType: proto.MobType_MobTypeHumanoid, SwingSpeed: 2})
+		}
+		var spell *Spell
+		sim, _, _ := setupFakeRageRotationFrom(request, func(unit *Character) {
+			spell = unit.RegisterSpell(areaConfig(calc, targets, &atRoll, &dealt))
+			spell.finalize()
 		})
 		spell.BonusBaseDamage = 50
 		spell.SkipCastAndApplyEffects(sim, sim.Encounter.ActiveTargetUnits[0])
@@ -585,6 +604,7 @@ func TestAreaHitsTakeTheAoECapBeforeTheOutcomeRoll(t *testing.T) {
 		{"an area on 20 targets", 20, area, 1},
 		{"an area on 21 targets", 21, area, 20.0 / 21},
 		{"an area on 40 targets", 40, area, 0.5},
+		{"an area's tick on 40 targets", 40, areaTick, 0.5},
 		{"a hit on 40 chosen units", 40, onEach, 1},
 		{"a hit on 40 chosen units capped for 25", 40, onEachCapped, 0.8},
 	} {

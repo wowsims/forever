@@ -138,7 +138,7 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
   the damage, spell power included, before its own crit and Spell Piercing rolls. `CalcAoeDamage` and the other
   `aoeIteration` helpers in `sim/core/spell_result.go` set it; a spell that loops over the targets itself calls
   `spell.CapAreaDamage(sim.Encounter.AOECapMultiplier())` before its hits and `spell.UncapAreaDamage()` after them,
-  as it does around `spell.CalcDamageOnEach`. A multiplier on the base damage argument would leave the power the
+  and a caller of `spell.CalcDamageOnEach` does the same. A multiplier on the base damage argument would leave the power the
   coefficient adds uncapped.
 
 ## What the row forbids

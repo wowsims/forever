@@ -521,6 +521,7 @@ func (spell *Spell) SelfShield() *Shield {
 	return spell.selfShield
 }
 
+// TODO: Each enemy's dot ticks on its own, so an area applied this way takes no AoE cap on its ticks (R-0061).
 func (spell *Spell) ApplyAllDots(sim *Simulation) {
 	for _, target := range sim.Encounter.ActiveTargetUnits {
 		spell.Dot(target).Apply(sim)

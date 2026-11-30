@@ -113,11 +113,7 @@ func (hunter *Hunter) registerExplosiveTrap() {
 		TickLength:    area.Period(),
 		OnTick: func(sim *core.Simulation, _ *core.Unit, dot *core.Dot) {
 			outcome := explosiveTrapEffectRank.TickOutcome(dot)
-			dot.Spell.CapAreaDamage(sim.Encounter.AOECapMultiplier())
-			for _, target := range sim.Encounter.ActiveTargetUnits {
-				dot.Spell.CalcAndDealPeriodicDamage(sim, target, tickDamage, outcome)
-			}
-			dot.Spell.UncapAreaDamage()
+			dot.Spell.CalcAndDealPeriodicAoeDamage(sim, tickDamage, outcome)
 		},
 	}
 

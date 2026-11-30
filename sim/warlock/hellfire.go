@@ -26,11 +26,7 @@ func (warlock *Warlock) registerHellfire() {
 		if cannotCrit {
 			outcome = spell.OutcomeMagicHit
 		}
-		spell.CapAreaDamage(sim.Encounter.AOECapMultiplier())
-		for _, target := range sim.Encounter.ActiveTargetUnits {
-			spell.CalcAndDealDamage(sim, target, effectHit.Average(), outcome)
-		}
-		spell.UncapAreaDamage()
+		spell.CalcAndDealAoeDamage(sim, effectHit.Average(), outcome)
 	}
 	hellfireEffect := warlock.RegisterSpell(effectConfig)
 

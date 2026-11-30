@@ -726,8 +726,8 @@ func (spell *Spell) aoeIteration(sim *Simulation, outcomeApplier OutcomeApplier,
 }
 
 // Each hit the spell calculates from here to UncapAreaDamage keeps this share of its damage, the power
-// its coefficient adds included, before its own crit and Spell Piercing rolls: the AoE cap of an area
-// that loops over its targets itself (R-0061).
+// its coefficient adds included, before its own crit and Spell Piercing rolls: the AoE cap of an area's
+// hits (R-0061).
 func (spell *Spell) CapAreaDamage(share float64) {
 	spell.areaDamageShare = share
 }
