@@ -99,8 +99,13 @@ func (encounter *Encounter) updateAOECapMultiplier() {
 	encounter.aoeCapMultiplier = AOECapMultiplierOf(len(encounter.ActiveTargets))
 }
 
-// The share of its damage an uncapped area deals each of the targets it reaches. With no target the
-// division gives +Inf, which the min keeps at 1.
+// The share of its damage an area with no MaxTargets deals each of the targets it reaches: all of it
+// up to 20 targets, 20 / targets past them (R-0061). With no target the division gives +Inf, which
+// the min keeps at 1.
+// TODO: In game each target's capped damage is rounded down to a whole number before its crit and
+// Spell Piercing (EV-0236); the sim keeps the fraction.
+// TODO: In-game testing required: whether a target the area misses counts among the targets. The
+// logs hold no miss past 20 targets (EV-0236).
 func AOECapMultiplierOf(targets int) float64 {
 	return min(20/float64(targets), 1)
 }

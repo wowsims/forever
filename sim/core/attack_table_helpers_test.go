@@ -525,6 +525,81 @@ func TestAreaHitsReadingAStatTakeEachTargetsOwnVersusShare(t *testing.T) {
 	}
 }
 
+// An area past 20 targets deals each of them 20 / targets of its damage, the power its coefficient adds
+// included, taken before the outcome roll, so a crit doubles the capped amount. A hit on units the
+// caller chose takes no cap unless the caller sets one.
+func TestAreaHitsTakeTheAoECapBeforeTheOutcomeRoll(t *testing.T) {
+	type areaCalc func(sim *Simulation, spell *Spell, outcome OutcomeApplier) SpellResultSlice
+	area := func(sim *Simulation, spell *Spell, outcome OutcomeApplier) SpellResultSlice {
+		return spell.CalcAoeDamage(sim, 100, outcome)
+	}
+	onEach := func(sim *Simulation, spell *Spell, outcome OutcomeApplier) SpellResultSlice {
+		return spell.CalcDamageOnEach(sim, sim.Encounter.ActiveTargetUnits, outcome, func(*Simulation, *Spell) float64 { return 100 })
+	}
+	onEachCapped := func(sim *Simulation, spell *Spell, outcome OutcomeApplier) SpellResultSlice {
+		spell.CapAreaDamage(AOECapMultiplierOf(25))
+		defer spell.UncapAreaDamage()
+		return onEach(sim, spell, outcome)
+	}
+	damageOn := func(targets int, calc areaCalc) (atRoll, dealt []float64) {
+		request := fakeRageSimRequest()
+		for n := len(request.Encounter.Targets); n < targets; n++ {
+			request.Encounter.Targets = append(request.Encounter.Targets, &proto.Target{Name: fmt.Sprintf("target %d", n+1), Level: 63, MobType: proto.MobType_MobTypeHumanoid, SwingSpeed: 2})
+		}
+		sim := setupFakeRageSimFrom(request)
+		unit := &sim.Raid.Parties[0].Players[0].(*FakeRageWarrior).Character
+		spell := unit.RegisterSpell(SpellConfig{
+			ActionID:         ActionID{SpellID: 101},
+			SpellSchool:      SpellSchoolHoly,
+			ProcMask:         ProcMaskSpellDamage,
+			DefenseType:      DefenseTypeMagic,
+			DamageMultiplier: 1,
+			ThreatMultiplier: 1,
+			BonusCoefficient: 1,
+			ApplyEffects: func(sim *Simulation, _ *Unit, spell *Spell) {
+				results := calc(sim, spell, func(_ *Simulation, result *SpellResult, _ *AttackTable) {
+					atRoll = append(atRoll, result.Damage)
+					result.Outcome = OutcomeCrit
+					result.Damage *= 2
+				})
+				for _, result := range results {
+					dealt = append(dealt, result.Damage)
+				}
+			},
+		})
+		spell.BonusBaseDamage = 50
+		spell.SkipCastAndApplyEffects(sim, sim.Encounter.ActiveTargetUnits[0])
+		return atRoll, dealt
+	}
+
+	uncapped, _ := damageOn(20, area)
+	if uncapped[0] != 150 {
+		t.Fatalf("an area on 20 targets rolls its outcome on %v, want the 100 base and the 50 its coefficient adds", uncapped[0])
+	}
+	for _, c := range []struct {
+		name    string
+		targets int
+		calc    areaCalc
+		share   float64
+	}{
+		{"an area on 20 targets", 20, area, 1},
+		{"an area on 21 targets", 21, area, 20.0 / 21},
+		{"an area on 40 targets", 40, area, 0.5},
+		{"a hit on 40 chosen units", 40, onEach, 1},
+		{"a hit on 40 chosen units capped for 25", 40, onEachCapped, 0.8},
+	} {
+		atRoll, dealt := damageOn(c.targets, c.calc)
+		if len(atRoll) != c.targets || len(dealt) != c.targets {
+			t.Fatalf("%s: %d rolls and %d hits, want %d of each", c.name, len(atRoll), len(dealt), c.targets)
+		}
+		for i := range atRoll {
+			if want := uncapped[0] * c.share; math.Abs(atRoll[i]-want) > 1e-9 || math.Abs(dealt[i]-2*want) > 1e-9 {
+				t.Errorf("%s: target %d rolls its outcome on %v and takes %v as a crit, want %v and %v", c.name, i+1, atRoll[i], dealt[i], want, 2*want)
+			}
+		}
+	}
+}
+
 func TestDamageLogNamesAnItemsStatsByTheItem(t *testing.T) {
 	vt := newVersusLogTest()
 	item := &Item{ID: 12345, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {MobTypeStats: []*proto.MobTypeStats{
