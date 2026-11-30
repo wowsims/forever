@@ -106,6 +106,19 @@ func TestBloodFuryIsPercentBased(t *testing.T) {
 	}
 }
 
+func TestBloodFuryScalesSchoolSpellDamage(t *testing.T) {
+	sim, fw := setupRacialSim(proto.Race_RaceOrc)
+	fw.AddStatsDynamic(sim, stats.Stats{stats.SpellDamage: 50, stats.FireDamage: 40, stats.ShadowDamage: 30})
+
+	castRacial(t, sim, fw, 20572)
+
+	for stat, want := range map[stats.Stat]float64{stats.SpellDamage: 55, stats.FireDamage: 44, stats.ShadowDamage: 33} {
+		if got := fw.GetStat(stat); !WithinToleranceFloat64(want, got, 0.01) {
+			t.Errorf("%s under Blood Fury is %0.2f, want %0.2f", stat.StatName(), got, want)
+		}
+	}
+}
+
 func TestShatterCurseCutsMagicDamageTaken(t *testing.T) {
 	sim, fw := setupRacialSim(proto.Race_RaceOrc)
 
