@@ -32,8 +32,7 @@ export const useDisplayMetrics = (sim: Sim): DisplayMetrics => {
 		subscribeUiField(sim, 'showThreatMetrics'),
 	]);
 
-	// A tank's healing shows with its threat. The rule lives here and not in `getShowHealingMetrics`,
-	// which `toProto` saves, so a tank's saved settings keep showHealingMetrics false.
+	// A tank's healing shows whenever its threat metrics do.
 	const showHealing = () => sim.getShowHealingMetrics() || (sim.getShowThreatMetrics() && !!sim.raid.getPlayer(0)?.playerSpec.isTankSpec);
 	const flags = useStoreSubscribe(
 		subscribe,

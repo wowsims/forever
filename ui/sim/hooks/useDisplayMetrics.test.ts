@@ -1,4 +1,3 @@
-import { Spec } from '@generated/proto/common';
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
@@ -7,10 +6,9 @@ import type { Sim } from '../sim';
 import { createSimStore, patchSlice, type SimStore } from '../state/sim_store';
 import { useDisplayMetrics } from './useDisplayMetrics';
 
-const fakeSim = (store: SimStore, specID: Spec) => {
+const fakeSim = (store: SimStore, isTankSpec: boolean) => {
 	const ui = () => store.getState().ui;
-	const isTankSpec = [Spec.SpecFeralBearDruid, Spec.SpecProtectionPaladin, Spec.SpecProtectionWarrior].includes(specID);
-	const raid = { getPlayer: () => ({ playerSpec: { specID, isTankSpec } }) } as unknown as Raid;
+	const raid = { getPlayer: () => ({ playerSpec: { isTankSpec } }) } as unknown as Raid;
 	return {
 		store,
 		raid,
@@ -23,7 +21,7 @@ const fakeSim = (store: SimStore, specID: Spec) => {
 describe('useDisplayMetrics', () => {
 	it('follows showThreatMetrics on a tank spec, with no write to showHealingMetrics', () => {
 		const store = createSimStore();
-		const sim = fakeSim(store, Spec.SpecProtectionWarrior);
+		const sim = fakeSim(store, true);
 		const { result } = renderHook(() => useDisplayMetrics(sim));
 
 		expect(result.current.healing).toBe(false);
@@ -36,7 +34,7 @@ describe('useDisplayMetrics', () => {
 
 	it('keeps healing hidden with threat on a spec that does not tank', () => {
 		const store = createSimStore();
-		const sim = fakeSim(store, Spec.SpecDpsWarrior);
+		const sim = fakeSim(store, false);
 		const { result } = renderHook(() => useDisplayMetrics(sim));
 
 		act(() => patchSlice(store, 'ui', { showThreatMetrics: true }));
