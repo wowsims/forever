@@ -33,7 +33,7 @@ func init() {
 		damage := arcaneDetonation.DamageEffect()
 		detonationConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
 			spell.CalcAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, func(sim *core.Simulation, _ *core.Spell) float64 {
-				return damage.DirectAmount(sim) * sim.Encounter.AOECapMultiplier()
+				return damage.DirectAmount(sim)
 			})
 			spell.DealBatchedAoeDamage(sim)
 		}

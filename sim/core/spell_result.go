@@ -368,10 +368,6 @@ func (spell *Spell) HealingCritCheck(sim *Simulation) bool {
 func (spell *Spell) ApplyPostOutcomeDamageModifiers(sim *Simulation, result *SpellResult, isPeriodic bool) {
 	result.PostOutcomeDamage = result.Damage
 
-	// TODO: Forever possibly has different rules
-	// if spell.Flags.Matches(SpellFlagAoE) {
-	// 	result.Damage *= sim.Encounter.AOECapMultiplier()
-	// }
 	for i := range result.Target.DynamicDamageTakenModifiers {
 		result.Target.DynamicDamageTakenModifiers[i](sim, spell, result, isPeriodic)
 	}
@@ -494,7 +490,14 @@ func (spell *Spell) CalcDamage(sim *Simulation, target *Unit, baseDamage float64
 	if spell.DirectVariance > 0 && !spell.expecting {
 		baseDamage *= sim.RollWithLabel(1-spell.DirectVariance/2, 1+spell.DirectVariance/2, "Damage Roll")
 	}
-	return spell.calcDamageInternal(sim, target, baseDamage, attackerMultiplier, false, outcomeApplier)
+	return spell.calcDamageInternal(sim, target, baseDamage, attackerMultiplier*spell.areaShare(), false, outcomeApplier)
+}
+
+func (spell *Spell) areaShare() float64 {
+	if spell.areaDamageShare == 0 {
+		return 1
+	}
+	return spell.areaDamageShare
 }
 func (spell *Spell) CalcPeriodicDamage(sim *Simulation, target *Unit, baseDamage float64, outcomeApplier OutcomeApplier) *SpellResult {
 	attackTable := spell.Unit.AttackTables[target.UnitIndex]
@@ -512,7 +515,7 @@ func (spell *Spell) CalcPeriodicDamage(sim *Simulation, target *Unit, baseDamage
 	}
 	attackerMultiplier *= dot.PeriodicDamageMultiplier
 
-	return spell.calcDamageInternal(sim, target, baseDamage, attackerMultiplier, true, outcomeApplier)
+	return spell.calcDamageInternal(sim, target, baseDamage, attackerMultiplier*spell.areaShare(), true, outcomeApplier)
 }
 func (dot *Dot) CalcSnapshotDamage(sim *Simulation, target *Unit, outcomeApplier OutcomeApplier) *SpellResult {
 	return dot.Spell.calcDamageInternal(sim, target, dot.SnapshotBaseDamage, dot.SnapshotAttackerMultiplier, true, outcomeApplier)
@@ -714,13 +717,28 @@ func (spell *Spell) ownVersusShare(readTarget *Unit, read StatRead) SpellResultI
 }
 
 // Every target's hit takes the versus stats read before the iteration, which the base damage they
-// share read once.
+// share read once, and the encounter's AoE cap (R-0061).
 func (spell *Spell) aoeIteration(sim *Simulation, outcomeApplier OutcomeApplier, baseDamageCalculator BaseDamageCalculator, singleResultCalculator SpellResultIteration) SpellResultSlice {
-	return spell.unitsIteration(sim, sim.Encounter.ActiveTargetUnits, outcomeApplier, baseDamageCalculator, singleResultCalculator)
+	spell.CapAreaDamage(sim.Encounter.AOECapMultiplier())
+	results := spell.unitsIteration(sim, sim.Encounter.ActiveTargetUnits, outcomeApplier, baseDamageCalculator, singleResultCalculator)
+	spell.UncapAreaDamage()
+	return results
+}
+
+// Each hit the spell calculates from here to UncapAreaDamage keeps this share of its damage, the power
+// its coefficient adds included, before its own crit and Spell Piercing rolls: the AoE cap of an area's
+// hits (R-0061).
+func (spell *Spell) CapAreaDamage(share float64) {
+	spell.areaDamageShare = share
+}
+
+func (spell *Spell) UncapAreaDamage() {
+	spell.areaDamageShare = 0
 }
 
 // The damage on each of the units in turn, each taking the versus stats read before the iteration, as
-// in aoeIteration.
+// in aoeIteration. It sets no AoE cap: a caller whose area has no MaxTargets calls CapAreaDamage for
+// the units it passes.
 func (spell *Spell) CalcDamageOnEach(sim *Simulation, units []*Unit, outcomeApplier OutcomeApplier, baseDamageCalculator BaseDamageCalculator) SpellResultSlice {
 	return spell.unitsIteration(sim, units, outcomeApplier, baseDamageCalculator, spell.CalcDamage)
 }
