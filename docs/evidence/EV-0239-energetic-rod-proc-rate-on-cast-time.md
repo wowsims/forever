@@ -3,7 +3,8 @@
 - Claim: Energetic Rod 18321's Demonic Energy 1302190 rolls once for each enemy a harmful spell the wearer casts lands
   on first, a debuff that deals no damage included, at 2 procs per minute on the cast time of the cast behind the
   landing, at least 1.5 s, with no ICD; periodic ticks, area pulses, melee hits, damage shields, auras and heals roll
-  nothing. The rate is observed: the spells that read apart from it are open.
+  nothing. An area channel's cast landing on each enemy is priced on 1 s, as EV-0115 measures for Moonshadow Stave on
+  Hurricane. The rate is observed: the spells that read apart from it are open.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), every wearer stream of the item in the report index and
   its meta database as of 2026-11-30, listed with the fights each wearer had it on under §Reports; 59 reports, 38
   players (20 others: 9 shamans, 6 druids, 5 priests; 18 paladins)
