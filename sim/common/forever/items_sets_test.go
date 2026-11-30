@@ -213,7 +213,7 @@ func wantCastTimeRate(t *testing.T, name string, rowID int32, castTime time.Dura
 
 // The set spells 450625 and 450626 each hear melee swings and spell casts at their procs per minute: a
 // landed white swing rolls the rate on its weapon's speed, a spell cast on the time it took; a cast that
-// costs nothing or only rage, and a melee ability, never roll it.
+// costs nothing or only rage, and a melee ability, never roll it, and neither does a Windfury Totem hit.
 func TestSwingAndCastSetProcsPriceASwingOnItsWeaponAndACastOnItsTime(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
@@ -262,6 +262,11 @@ func TestSwingAndCastSetProcsPriceASwingOnItsWeaponAndACastOnItsTime(t *testing.
 			t.Errorf("%s: a landed white swing on a certain roll put no %d up", tc.name, buff.ActionID.SpellID)
 		}
 		buff.Deactivate(sim)
+		totemHit := &core.Spell{ActionID: core.ActionID{SpellID: 10610}, ProcMask: core.ProcMaskMeleeMHSpecial, Flags: core.SpellFlagCountsAsSwing, SpellSchool: core.SpellSchoolPhysical, Unit: &wearer.Unit}
+		dealHit(t, sim, wearer, totemHit)
+		if buff.IsActive() {
+			t.Errorf("%s: a Windfury Totem hit on a certain roll put %d up, want none", tc.name, buff.ActionID.SpellID)
+		}
 
 		// Seven rounds of casts, one spell batch window each, fit the stand-in's fight.
 		const casts = 2000
@@ -459,8 +464,9 @@ func TestFeralheartRaimentEnergyInABearFormComesBackWithCatForm(t *testing.T) {
 	}
 }
 
-// The 4-piece's proc 450608 also restores 27783's rage on a landed melee swing taken, and only to a bear. The
-// test's copy of the spell has a higher rate, so a thousand hits tell the rate apart.
+// The 4-piece's proc 450608 also restores 27783's rage on a landed melee swing taken, and only to a bear, at
+// the row's rate on a 2.0 s swing whatever the attacker's speed. The test's copy of the spell has a higher
+// rate, so a thousand hits tell the chance apart.
 func TestFeralheartRaimentRestoresRageWhenStruck(t *testing.T) {
 	row := editSpellRow(t, 450608, func(s *spelldata.Spell) { s.RPPM *= 18 })
 	rage := spelldata.MustFind(27783).EffectN(1).Tenths()
@@ -490,8 +496,8 @@ func TestFeralheartRaimentRestoresRageWhenStruck(t *testing.T) {
 			takeHit(t, sim, wearer, meleeSwing(enemy))
 		}
 		got := restored()
-		wantRate(t, fmt.Sprintf("%v s attacker: landed swings taken, priced on the attacker's interval,", interval), hits,
-			float64(row.RPPM)*interval/60, float64(got.Events))
+		wantRate(t, fmt.Sprintf("%v s attacker: landed swings taken, priced on a 2.0 s swing,", interval), hits,
+			float64(row.RPPM)*2/60, float64(got.Events))
 		if got.Gain != float64(got.Events)*rage {
 			t.Errorf("%v s attacker: %d procs restored %v rage, want the row's %v each", interval, got.Events, got.Gain, rage)
 		}
