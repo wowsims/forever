@@ -78,7 +78,8 @@ go test ./sim/core/spelldata/ ./tools/database/ -count=1     # no database neede
   and only the boots has a recipe. The game files hold no trainers, so an enchant a trainer teaches has no source.
 - **QuestieDB's NPC drops reach items and recipes no vendor sells.** Its drop lists hold an item's vendors (Grunnda
   Wolfheart is both on 19083), so `parseQuestieData` drops the list of a sold item before counting it. An NPC with no
-  zone counts for neither list. An item with an AtlasLoot drop keeps it and skips QuestieDB's, which list every mob where
+  zone is never listed but counts toward the five, so 287005, dropped by 15 Drowned City NPCs of which one has a zone,
+  reads `Multiple NPCs` and not as that one NPC's drop. An item with an AtlasLoot drop keeps it and skips QuestieDB's, which list every mob where
   AtlasLoot names the boss or the trash. One to five NPCs are listed, each with its zone. More than five take one source:
   `Multiple NPCs` in their zone when they share one, else `World Drop` with no zone or NPC, since the lists run to 629
   mobs. Only QuestieDB's list makes either: an item with no drop data has no drop source. `PruneQuestieSources` removes a

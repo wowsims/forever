@@ -317,23 +317,29 @@ func parseQuestieData(toc, itemMeta, questMeta, npcMeta string, placement *NpcPl
 }
 
 // The drop sources of an item's dropping NPCs, which are added to db.Npcs: one source per NPC in a zone, or one
-// source in their place when over questieMaxListedDrops. An NPC with no zone counts for neither, since it is pruned.
+// source in their place when over questieMaxListedDrops. An NPC with no zone is never listed, since it is pruned, but
+// counts toward questieMaxListedDrops, so a long list never reads as the few NPCs that have a zone.
 func questieDropSources(db *WowDatabase, item *questieRow, npcDrops int, readNpc func(int) (*proto.UINPC, proto.Faction, error)) ([]*proto.UIItemSource, error) {
 	dropNpcIDs, err := item.ids(npcDrops)
 	if err != nil {
 		return nil, err
 	}
 	var dropNpcs []*proto.UINPC
+	droppers := 0
 	for _, npcID := range dropNpcIDs {
 		npc, _, err := readNpc(npcID)
 		if err != nil {
 			return nil, err
 		}
-		if npc != nil && npc.ZoneId != 0 {
+		if npc == nil {
+			continue
+		}
+		droppers++
+		if npc.ZoneId != 0 {
 			dropNpcs = append(dropNpcs, npc)
 		}
 	}
-	if len(dropNpcs) > questieMaxListedDrops {
+	if droppers > questieMaxListedDrops && len(dropNpcs) > 0 {
 		zone := dropNpcs[0].ZoneId
 		drop := &proto.DropSource{OtherName: worldDropName}
 		if !slices.ContainsFunc(dropNpcs, func(npc *proto.UINPC) bool { return npc.ZoneId != zone }) {

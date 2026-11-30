@@ -120,7 +120,7 @@ const questieTestQuestRow = "## X-Quest-8561-S: "
 // with a null zone, item 102 has no table fields, and item 103 has a vendors field its presence bits leave out. Item
 // 104 is dropped by the two NPCs that have rows and one that has none, and item 105 by more NPCs than are listed, in
 // two zones. A vendor sells items 106 and 107, whose drop lists name that vendor, the second with more NPCs than are
-// listed. More NPCs than are listed drop item 108, all in one zone. Item 109 lists eight NPCs, six with no zone, and
+// listed. More NPCs than are listed drop item 108, all in one zone. Item 109 lists eight NPCs in two zones, six of them with no zone, and
 // the only vendor of item 110 has no zone. Item 111 rewards the Alliance and Horde quests of Darkmantle Cap and one any
 // race may take, and item 112 is sold by a vendor of each kind of friendlyToFaction.
 func questieTestTOC() string {
@@ -227,10 +227,7 @@ func TestParseQuestieData(t *testing.T) {
 		106: {{Source: &proto.UIItemSource_SoldBy{SoldBy: &proto.SoldBySource{NpcId: 5, NpcName: `Grizzle "Rings, Bands" O'Hare`, ZoneId: 1519}}}},
 		107: {{Source: &proto.UIItemSource_SoldBy{SoldBy: &proto.SoldBySource{NpcId: 5, NpcName: `Grizzle "Rings, Bands" O'Hare`, ZoneId: 1519}}}},
 		108: {{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{OtherName: multipleNpcsName, ZoneId: 721}}}},
-		109: {
-			{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{NpcId: 5, ZoneId: 1519}}},
-			{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{NpcId: 7, ZoneId: 28}}},
-		},
+		109: {{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{OtherName: worldDropName}}}},
 		110: {
 			{Source: &proto.UIItemSource_SoldBy{SoldBy: &proto.SoldBySource{NpcId: 6, NpcName: "Nowhere Vendor"}}},
 			{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{NpcId: 7, ZoneId: 28}}},
