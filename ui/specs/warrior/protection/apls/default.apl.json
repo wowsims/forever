@@ -47,7 +47,7 @@
 		{"action":{"condition":{"cmp":{"op":"OpLt","lhs":{"currentRage":{}},"rhs":{"const":{"val":"90"}}}},"castSpell":{"spellId":{"spellId":2687}}}},
 		{"action":{"condition":{"const":{"val":"false"}},"castSpell":{"spellId":{"spellId":1719}}}},
 		{"action":{"condition":{"const":{"val":"false"}},"castSpell":{"spellId":{"spellId":20230}}}},
-		{"action":{"condition":{"spellCanCast":{"spellId":{"spellId":11597,"rank":5}}},"castSpell":{"spellId":{"spellId":11597,"rank":5}}}},
+		{"action":{"condition":{"or":{"vals":[{"not":{"val":{"variableRef":{"name":"Shield Equipped"}}}},{"variableRef":{"name":"Delay Check"}}]}},"castSpell":{"spellId":{"spellId":11597,"rank":5}}}},
 		{"hide":true,"action":{"autocastOtherCooldowns":{}}}
 	],
 	"groups": [
