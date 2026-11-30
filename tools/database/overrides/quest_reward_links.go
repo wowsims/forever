@@ -3,6 +3,10 @@ package overrides
 // Reward links QuestieDB lacks, as item id to the ids of the quests that reward it. Each quest's name, zone, side and
 // classes come from its QuestieDB row as for QuestieDB's own links, so a quest with no row adds nothing, and an item
 // QuestieDB has no row for takes none.
+//
+// Left out: 18807 Helm of Latent Power until checked in game, since its one listed quest, 7668, is the Horde one while
+// Skyfury Gauntlets from a quest of the same name lists both sides; 13811, 13812 and 19065, whose listed quests (5530,
+// 5532, 7741) are marked not implemented; and 191481, whose listing is an achievement (15637), not a quest.
 var QuestRewardLinks = map[int32][]int32{
 	20133:  {8258, 97169},  // Skyfury Gauntlets
 	259890: {91610},        // Deep-Sea Waders
