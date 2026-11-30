@@ -37213,7 +37213,7 @@ var generatedSpells = []Spell{
 	{ID: 1302190, Name: "Demonic Energy", School: 8, Attr: [17]uint32{0: 0x101c0, 15: 0x2000}, SpellLevel: 60, BaseLevel: 60, NoSpellLevels: true, MaxRange: 100, ProcChance: 100, ProcFlags: [2]uint32{0: 0x10000}, RPPM: 2, RefIDs: []int32{1302191}, ProcChanceSource: ProcChancePPM, ProcHint: core.ProcHintDamage,
 		Effects: []Effect{
 			{ID: 1327684, SpellID: 1302190, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PROC_TRIGGER_SPELL, BaseLevel: 60, PvpMult: 1, TriggerID: 1302191, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
-		}}, // override: PPM 2 -- Energetic Rod: 2 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on landing a damaging spell', a log fit not yet validated (EV-0239)
+		}}, // override: PPM 2 -- Energetic Rod: 2 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s, and on 1 s for an area channel's cast landing on each enemy; column reads 100, tooltip says 'Chance on landing a damaging spell', a log fit not yet validated (EV-0239)
 	{ID: 1302191, Name: "Demonic Energy", School: 8, Attr: [17]uint32{0: 0x10000, 15: 0x2000}, SpellLevel: 55, MaxRange: 100,
 		Effects: []Effect{
 			{ID: 1327685, SpellID: 1302191, Type: dbcenums.E_ENERGIZE, BasePoints: 48, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
