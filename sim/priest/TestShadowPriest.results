@@ -592,6 +592,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestShadowPriest-AllItems-EnergeticRod-18321"
+ value: {
+  dps: 779.73441
+  tps: 556.80474
+  dtps: 6.16124
+ }
+}
+dps_results: {
  key: "TestShadowPriest-AllItems-EssenceofthePureFlame-18815"
  value: {
   dps: 815.52576
@@ -773,6 +781,14 @@ dps_results: {
   dps: 745.21392
   tps: 532.15165
   dtps: 6.59051
+ }
+}
+dps_results: {
+ key: "TestShadowPriest-AllItems-GlimmeringMithrilInsignia-10418"
+ value: {
+  dps: 815.52576
+  tps: 582.56048
+  dtps: 8.06583
  }
 }
 dps_results: {

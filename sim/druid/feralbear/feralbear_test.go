@@ -20,7 +20,7 @@ func TestFeralBear(t *testing.T) {
 			Race:       proto.Race_RaceNightElf,
 			OtherRaces: []proto.Race{proto.Race_RaceTauren},
 
-			GearSet: core.GetGearSet("../../../ui/specs/druid/feralbear/gear_sets", "default"),
+			GearSet: core.GetGearSet("../../../ui/specs/druid/feralbear/gear_sets", "bear"),
 
 			Talents: DefaultTalents,
 			OtherTalentSets: []core.TalentsCombo{
@@ -84,7 +84,7 @@ func BenchmarkSimulate(b *testing.B) {
 				Class:         proto.Class_ClassDruid,
 				Race:          proto.Race_RaceNightElf,
 				TalentsString: DefaultTalents,
-				Equipment:     core.GetGearSet("../../../ui/specs/druid/feralbear/gear_sets", "default").GearSet,
+				Equipment:     core.GetGearSet("../../../ui/specs/druid/feralbear/gear_sets", "bear").GearSet,
 				Consumables:   DefaultConsumables,
 				Spec:          DefaultSpecOptions,
 				Rotation:      core.GetAplRotation("../../../ui/specs/druid/feralbear/apls", "adaptive").Rotation,

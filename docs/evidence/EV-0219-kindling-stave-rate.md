@@ -2,7 +2,8 @@
 
 - Claim: Kindling Stave 11750's Ignition 1300781 rolls once for each enemy a harmful spell the wearer casts lands on,
   at 1.85 procs per minute on the cast time of the cast behind the hit, at least 1.5 s, and its 10 ms cooldown lets
-  one cast proc it once. A killing blow shows no proc.
+  one cast proc it once. A killing blow shows no proc. An area channel's cast landing on each enemy is priced on 1 s, as
+  EV-0115 measures for Moonshadow Stave on Hurricane.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), every wearer stream of the item, listed with the fights
   each wearer had it on under §Reports; 389 reports, 397 wearers
 - Game build: 1.60.1.70888 to 1.60.1.71139 by report date (70938 from 2026-11-13 01:36 UTC, 70959 from 2026-11-17 15:19

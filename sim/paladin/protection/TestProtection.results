@@ -865,6 +865,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtection-AllItems-EnergeticRod-18321"
+ value: {
+  dps: 401.37263
+  tps: 979.94801
+  dtps: 338.78449
+  hps: 18.41861
+ }
+}
+dps_results: {
  key: "TestProtection-AllItems-EssenceofthePureFlame-18815"
  value: {
   dps: 404.04549
@@ -1123,6 +1132,15 @@ dps_results: {
   tps: 956.16937
   dtps: 348.88852
   hps: 17.87639
+ }
+}
+dps_results: {
+ key: "TestProtection-AllItems-GlimmeringMithrilInsignia-10418"
+ value: {
+  dps: 401.35752
+  tps: 959.34821
+  dtps: 345.00627
+  hps: 17.97806
  }
 }
 dps_results: {
@@ -1560,9 +1578,9 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-LightforgeArmor"
  value: {
-  dps: 392.83402
-  tps: 933.04293
-  dtps: 365.30358
+  dps: 392.80321
+  tps: 932.93805
+  dtps: 365.30701
   hps: 17.92722
  }
 }
@@ -2118,9 +2136,9 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-SoulforgeArmor"
  value: {
-  dps: 396.75448
-  tps: 962.32578
-  dtps: 327.61518
+  dps: 397.04336
+  tps: 963.1078
+  dtps: 327.60833
   hps: 18.04583
  }
 }
@@ -2334,9 +2352,9 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-TheElements"
  value: {
-  dps: 388.96299
-  tps: 938.34593
-  dtps: 428.17651
+  dps: 388.28895
+  tps: 936.52569
+  dtps: 428.23361
   hps: 17.80861
  }
 }

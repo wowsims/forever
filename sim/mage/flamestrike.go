@@ -6,9 +6,8 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Only the highest rank is registered.
 func (mage *Mage) registerFlamestrikeSpells() {
-	mage.registerFlamestrikeSpell(spellData.Flamestrike.Len(), spellData.Flamestrike.Highest())
+	spellData.Flamestrike.Each(mage.registerFlamestrikeSpell)
 }
 
 // The cast names no tick spell, only an area trigger, so the cast and

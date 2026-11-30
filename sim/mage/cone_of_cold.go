@@ -5,9 +5,8 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Only the highest rank is registered.
 func (mage *Mage) registerConeOfColdSpell() {
-	mage.registerConeOfColdRank(spellData.ConeOfCold.Len(), spellData.ConeOfCold.Highest())
+	spellData.ConeOfCold.Each(mage.registerConeOfColdRank)
 }
 
 // The slow (effect 1) does nothing to a boss.
@@ -20,6 +19,7 @@ func (mage *Mage) registerConeOfColdRank(_ int32, rank *spelldata.Spell) {
 	// Winter's Chill raises the coefficient against each target by that target's own stacks, which
 	// this hit then uses, so each target is calculated on its own.
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
+		spell.CapAreaDamage(sim.Encounter.AOECapMultiplier())
 		for _, aoeTarget := range sim.Encounter.ActiveTargetUnits {
 			bonusCoefficient := mage.wintersChillCoefficient(aoeTarget)
 
@@ -31,6 +31,7 @@ func (mage *Mage) registerConeOfColdRank(_ int32, rank *spelldata.Spell) {
 				mage.consumeWintersChill(sim, aoeTarget)
 			}
 		}
+		spell.UncapAreaDamage()
 	}
 
 	mage.RegisterSpell(config)

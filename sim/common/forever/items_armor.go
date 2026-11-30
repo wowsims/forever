@@ -20,7 +20,7 @@ func init() {
 
 		config := procSpellConfig(character, row)
 		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-			for _, result := range spell.CalcAoeDamage(sim, damage.Average()*sim.Encounter.AOECapMultiplier(), spell.OutcomeMagicHitAndCrit) {
+			for _, result := range spell.CalcAoeDamage(sim, damage.Average(), spell.OutcomeMagicHitAndCrit) {
 				spell.DealCastResult(sim, result)
 			}
 			spell.WaitTravelTime(sim, func(sim *core.Simulation) {
@@ -268,7 +268,7 @@ func init() {
 		flameConfig := procSpellConfig(character, flameRow)
 		flameConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
 			spell.CalcAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, func(sim *core.Simulation, _ *core.Spell) float64 {
-				return flame.DirectAmount(sim) * sim.Encounter.AOECapMultiplier()
+				return flame.DirectAmount(sim)
 			})
 			spell.DealBatchedAoeDamage(sim)
 		}

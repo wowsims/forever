@@ -707,6 +707,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestArcane-AllItems-GlimmeringMithrilInsignia-10418"
+ value: {
+  dps: 840.12274
+  tps: 724.25085
+ }
+}
+dps_results: {
  key: "TestArcane-AllItems-GlyphofDeflection-23040"
  value: {
   dps: 840.12274

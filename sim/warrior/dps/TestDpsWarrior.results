@@ -892,6 +892,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDpsWarrior-AllItems-EnergeticRod-18321"
+ value: {
+  dps: 556.90573
+  tps: 498.20505
+  dtps: 2.94293
+  hps: 42.95417
+ }
+}
+dps_results: {
  key: "TestDpsWarrior-AllItems-EssenceofthePureFlame-18815"
  value: {
   dps: 554.81663
@@ -1123,6 +1132,15 @@ dps_results: {
   tps: 499.45435
   dtps: 2.94293
   hps: 43.75056
+ }
+}
+dps_results: {
+ key: "TestDpsWarrior-AllItems-GlimmeringMithrilInsignia-10418"
+ value: {
+  dps: 554.81663
+  tps: 494.67345
+  dtps: 2.94293
+  hps: 43.4625
  }
 }
 dps_results: {
