@@ -268,6 +268,47 @@ func TestParseQuestieData(t *testing.T) {
 	}
 }
 
+// A reward link QuestieDB lacks takes the quest's name, side and zone from its row, one QuestieDB has is not added
+// twice, and one to a quest with no row adds nothing.
+func TestParseQuestieDataTakesRewardLinks(t *testing.T) {
+	links := QuestRewardLinks
+	t.Cleanup(func() { QuestRewardLinks = links })
+	QuestRewardLinks = map[int32][]int32{102: {9010, 9999}, 111: {9004, 8561}}
+
+	db, quests, err := parseQuestieData(questieTestTOC(), questieTestItemMeta, questieTestQuestMeta, questieTestNpcMeta, newNpcPlacement(nil, nil, nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ApplyQuestZones(db, quests, map[int32]string{})
+
+	quest := func(id int32, name string, zone int32, faction proto.Faction) *proto.UIItemSource {
+		return &proto.UIItemSource{Source: &proto.UIItemSource_Quest{Quest: &proto.QuestSource{Id: id, Name: name, ZoneId: zone, Faction: faction}}}
+	}
+	for id, want := range map[int32][]*proto.UIItemSource{
+		102: {quest(9010, "Saving the Best for Last", -364, proto.Faction_Horde)},
+		111: {
+			quest(9004, "Saving the Best for Last", 0, proto.Faction_Alliance),
+			quest(9010, "Saving the Best for Last", -364, proto.Faction_Horde),
+			quest(9011, "Any Race", 0, proto.Faction_Unknown),
+			quest(8561, "Conqueror's Crown", -15, proto.Faction_Unknown),
+		},
+	} {
+		got := db.Items[id].GetSources()
+		if len(got) != len(want) {
+			t.Errorf("item %d sources = %v, want %v", id, got, want)
+			continue
+		}
+		for i := range want {
+			if !googleProto.Equal(got[i], want[i]) {
+				t.Errorf("item %d source %d = %v, want %v", id, i, got[i], want[i])
+			}
+		}
+	}
+	if quests[9999] != nil {
+		t.Errorf("quest 9999 = %+v, want none for a quest with no row", quests[9999])
+	}
+}
+
 func TestParseQuestieDataRejectsMalformedData(t *testing.T) {
 	toc := questieTestTOC()
 	vendorsPart := "## X-Item-101-3-2: "

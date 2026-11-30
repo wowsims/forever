@@ -45,7 +45,8 @@ type QuestieQuest struct {
 }
 
 // Every item QuestieDB lists a reward quest, a vendor or a dropping NPC for, as Quest, SoldBy and Drop sources, with
-// the NPCs of the listed drops in Npcs, and each of those reward quests by id.
+// the NPCs of the listed drops in Npcs, and each of those reward quests by id. An item's reward quests include its
+// QuestRewardLinks.
 func ReadQuestieData(placement *NpcPlacement) (*WowDatabase, map[int32]*QuestieQuest) {
 	archive := tools.ReadWebRequired("https://github.com/Questie/QuestieDB/releases/download/v" + questieRelease + "/QuestieDB-" + questieRelease + "-Forever.zip")
 	reader, err := zip.NewReader(strings.NewReader(archive), int64(len(archive)))
@@ -247,6 +248,11 @@ func parseQuestieData(toc, itemMeta, questMeta, npcMeta string, placement *NpcPl
 		questIDs, err := item.ids(questRewards)
 		if err != nil {
 			return nil, nil, err
+		}
+		for _, questID := range QuestRewardLinks[int32(id)] {
+			if !slices.Contains(questIDs, int(questID)) {
+				questIDs = append(questIDs, int(questID))
+			}
 		}
 		npcIDs, err := item.ids(vendors)
 		if err != nil {
