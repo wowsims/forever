@@ -486,9 +486,15 @@ func (character *Character) Finalize() {
 		})
 	}
 
-	// A hit that deals damage can push back the hardcast of any character, unless the character dealt it
-	// to itself, as a sapper charge does. The chance is the unit's PushbackChance, which auras covering
-	// every spell lower, less the hardcast spell's own PushbackProtection from the rows that name it.
+	// A hit that deals damage can push back the hardcast or the channel of any character, unless the
+	// character dealt it to itself, as a sapper charge does. The chance is the unit's PushbackChance, which
+	// auras covering every spell lower, less the spell's own PushbackProtection from the rows that name it.
+	pushedChannel := func() *Dot {
+		if dot := character.ChanneledDot; dot != nil && dot.Spell.Flags.Matches(SpellFlagChannelPushback) {
+			return dot
+		}
+		return nil
+	}
 	character.MakeProcTriggerAura(ProcTrigger{
 		Name:               "Pushback trigger",
 		Callback:           CallbackOnSpellHitTaken,
@@ -496,40 +502,41 @@ func (character *Character) Finalize() {
 		RequireDamageDealt: true,
 
 		ExtraCondition: func(sim *Simulation, spell *Spell, result *SpellResult) bool {
-			return character.Hardcast.Expires > sim.CurrentTime &&
+			return ((character.Hardcast.Expires > sim.CurrentTime && character.Hardcast.Pushback) || pushedChannel() != nil) &&
 				spell.Unit != &character.Unit &&
-				(character.Hardcast.IsChanneled || character.Hardcast.Pushback) &&
 				// Dots will not trigger pushback
 				!(spell.dots != nil || spell.aoeDot != nil || (spell.RelatedDotSpell != nil && (spell.RelatedDotSpell.dots != nil || spell.RelatedDotSpell.aoeDot != nil)))
 		},
 
 		Handler: func(sim *Simulation, spell *Spell, result *SpellResult) {
-			// The handler runs a spell batch window after the hit, by which time the cast may have ended
-			// and another may have begun.
-			if character.Hardcast.Expires <= sim.CurrentTime || character.Hardcast.start > sim.CurrentTime-SpellBatchWindow {
+			// The handler runs a spell batch window after the hit, by which time the cast or channel may
+			// have ended and another may have begun.
+			if dot := pushedChannel(); dot != nil {
+				if dot.StartedAt() > sim.CurrentTime-SpellBatchWindow ||
+					!sim.Proc(character.PseudoStats.PushbackChance-dot.Spell.PushbackProtection, "Pushback") {
+					return
+				}
+				pushback := dot.pushBackChannel(sim)
+				if sim.Log != nil {
+					character.Log(sim, "%s pushed back %s while channeling", dot.Spell.ActionID, pushback)
+				}
+				return
+			}
+
+			if character.Hardcast.Expires <= sim.CurrentTime || !character.Hardcast.Pushback || character.Hardcast.start > sim.CurrentTime-SpellBatchWindow {
 				return
 			}
 			if !sim.Proc(character.PseudoStats.PushbackChance-character.Hardcast.spell.PushbackProtection, "Pushback") {
 				return
 			}
 
-			if character.Hardcast.IsChanneled {
-				// Channeled spells will lose 25% of their total duration
-				pushback := character.Hardcast.CastTime / 4
-				character.Hardcast.Expires = max(sim.CurrentTime, character.Hardcast.Expires-pushback)
+			pushback := character.Hardcast.pushBack(sim.CurrentTime)
+			if pushback <= 0 {
+				return
+			}
 
-				if sim.Log != nil {
-					character.Log(sim, "%s pushed back %s while channeling", character.Hardcast.ActionID, pushback)
-				}
-			} else {
-				pushback := character.Hardcast.pushBack(sim.CurrentTime)
-				if pushback <= 0 {
-					return
-				}
-
-				if sim.Log != nil {
-					character.Log(sim, "%s pushed back %s while casting", character.Hardcast.ActionID, pushback)
-				}
+			if sim.Log != nil {
+				character.Log(sim, "%s pushed back %s while casting", character.Hardcast.ActionID, pushback)
 			}
 
 			// Re-schedule the cast at the new Expires time
