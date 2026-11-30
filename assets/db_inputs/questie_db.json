@@ -5890,7 +5890,6 @@
 {"id":18803,"sources":[{"drop":{"npcId":11663,"zoneId":2717}},{"drop":{"npcId":11664,"zoneId":2717}}]},
 {"id":18805,"sources":[{"drop":{"npcId":11663,"zoneId":2717}},{"drop":{"npcId":11664,"zoneId":2717}}]},
 {"id":18806,"sources":[{"drop":{"npcId":11663,"zoneId":2717}},{"drop":{"npcId":11664,"zoneId":2717}}]},
-{"id":18807,"sources":[{"quest":{"id":7668,"name":"The Darkreaver Menace","faction":2}}]},
 {"id":18808,"sources":[{"drop":{"npcId":11663,"zoneId":2717}},{"drop":{"npcId":11664,"zoneId":2717}}]},
 {"id":18809,"sources":[{"drop":{"npcId":11663,"zoneId":2717}},{"drop":{"npcId":11664,"zoneId":2717}}]},
 {"id":18810,"sources":[{"drop":{"npcId":11663,"zoneId":2717}},{"drop":{"npcId":11664,"zoneId":2717}}]},

@@ -4,7 +4,6 @@ package database
 // classes come from its QuestieDB row as for QuestieDB's own links, so a quest with no row adds nothing, and an item
 // QuestieDB has no row for takes none.
 var QuestRewardLinks = map[int32][]int32{
-	18807:  {7668},         // Helm of Latent Power
 	20133:  {8258, 97169},  // Skyfury Gauntlets
 	259890: {91610},        // Deep-Sea Waders
 	259892: {86777},        // Feardred's Cleansed Amulet
