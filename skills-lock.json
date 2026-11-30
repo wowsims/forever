@@ -40,12 +40,12 @@
     "wowsims-core-mechanics": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "14fc4a7ae51d096d405f033575fe4c80b29cddc47abea50d044575cf1d96e808"
+      "computedHash": "a5d8229495b8de9afd5b09c779b232661451fde592a5ddbc72cd835130154b2e"
     },
     "wowsims-db-pipeline": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "bc769d221af497e98b4523561d1c2d5f416340a32c3bdcc0d62d3b6e85f55dbe"
+      "computedHash": "ddcc2fa91163d70c104953e6253915f3d77a5ef702603f222f6826b1133b622f"
     },
     "wowsims-dependencies": {
       "source": "./.github/skills",
@@ -60,7 +60,7 @@
     "wowsims-procs": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "efceffec8bebc1358116f2182899e4d5b032e1bebbf6e670355223f0746fa0c7"
+      "computedHash": "1c82887e44b889aa93ef4d5934c3cbc9757d4e65fdf710158547adb8f6f49210"
     },
     "wowsims-reforge-optimizer": {
       "source": "./.github/skills",

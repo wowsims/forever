@@ -678,6 +678,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestBalance-AllItems-EnergeticRod-18321"
+ value: {
+  dps: 817.18733
+  tps: 815.44113
+  dtps: 6.86391
+ }
+}
+dps_results: {
  key: "TestBalance-AllItems-EnragedIdol-272428"
  value: {
   dps: 873.67326
@@ -899,6 +907,14 @@ dps_results: {
   dps: 767.0281
   tps: 765.20981
   dtps: 6.20779
+ }
+}
+dps_results: {
+ key: "TestBalance-AllItems-GlimmeringMithrilInsignia-10418"
+ value: {
+  dps: 882.19948
+  tps: 879.43395
+  dtps: 8.67707
  }
 }
 dps_results: {

@@ -6,9 +6,8 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Only the highest rank is registered.
 func (mage *Mage) registerBlizzardSpell() {
-	mage.registerBlizzardRank(spellData.Blizzard.Len(), spellData.Blizzard.Highest())
+	spellData.Blizzard.Each(mage.registerBlizzardRank)
 }
 
 // Each tick casts the same rank of spellData.BlizzardTriggered. The cast names no tick spell,

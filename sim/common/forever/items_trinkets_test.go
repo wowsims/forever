@@ -557,6 +557,26 @@ func TestZandalarianHeroCharmLosesPowerPerSpellCast(t *testing.T) {
 	expectCountdown(t, "after a melee cast", character, before, full, stacks, 1)
 }
 
+func TestGlimmeringMithrilInsigniaGrantsTemporaryResistances(t *testing.T) {
+	sim, character := trinketWarrior(t, 10418)
+	before := character.GetStats()
+	useTrinketAsEntryStates(t, sim, character, 10418, core.CooldownTypeSurvival)
+	resistances := []stats.Stat{stats.ArcaneResistance, stats.FireResistance, stats.FrostResistance, stats.NatureResistance, stats.ShadowResistance}
+	row := spelldata.MustFind(12733)
+	bonus := row.EffectN(2).BaseValue()
+	for _, stat := range resistances {
+		if got := character.GetStat(stat); got != before[stat]+bonus {
+			t.Errorf("active %s is %v, want %v", stat.StatName(), got, before[stat]+bonus)
+		}
+	}
+	stepTo(t, sim, sim.CurrentTime+time.Duration(row.DurationMs)*time.Millisecond)
+	for _, stat := range resistances {
+		if got := character.GetStat(stat); got != before[stat] {
+			t.Errorf("expired %s is %v, want %v", stat.StatName(), got, before[stat])
+		}
+	}
+}
+
 // Petrified Scarab 21685 adds to every resistance on 26463's stacks for the spell's duration, one
 // stack's share less for each hostile spell that lands; a melee hit taken does not count.
 func TestPetrifiedScarabLosesResistancePerSpellTaken(t *testing.T) {

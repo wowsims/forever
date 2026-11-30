@@ -63,7 +63,7 @@ const SIMPLE_BACKSTAB_BUILD_ROTATION = PresetUtils.makePresetSimpleRotation(
 export const BACKSTAB_GEAR = PresetUtils.makePresetGear('Backstab Combat', BackstabGear);
 export const MUTI_GEAR = PresetUtils.makePresetGear('Mutilate', MutiGear);
 export const SINISTER_GEAR = PresetUtils.makePresetGear('Slow Main Hand', SinisterGear);
-export const HEMO_GEAR = PresetUtils.makePresetGear('Backstab Subtlety', HemoGear);
+export const HEMO_GEAR = PresetUtils.makePresetGear('Subtlety', HemoGear);
 
 // Preset options for EP weights
 export const EP_PRESET_COMBAT_SINISTER = PresetUtils.makePresetEpWeights(

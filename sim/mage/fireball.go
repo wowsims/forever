@@ -10,11 +10,10 @@ var fireballTrainerRank = spellData.Fireball.ByID(10151)
 var fireballBookRank = spellData.Fireball.ByID(25306)
 
 func (mage *Mage) registerFireballSpell() {
-	mage.registerFireballRank(fireballTrainerRank)
-	mage.registerFireballRank(fireballBookRank)
+	spellData.Fireball.Each(mage.registerFireballRank)
 }
 
-func (mage *Mage) registerFireballRank(rank *spelldata.Spell) {
+func (mage *Mage) registerFireballRank(_ int32, rank *spelldata.Spell) {
 	damage := rank.DamageEffect()
 
 	// The DoT's ranks share one rank group, so a mage keeps one burn on a target and the higher rank

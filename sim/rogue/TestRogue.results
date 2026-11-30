@@ -782,6 +782,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-EnergeticRod-18321"
+ value: {
+  dps: 739.8333
+  tps: 525.28164
+  hps: 53.29028
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-EssenceofthePureFlame-18815"
  value: {
   dps: 805.61477
@@ -987,6 +995,14 @@ dps_results: {
   dps: 803.49391
   tps: 570.48068
   hps: 58.67861
+ }
+}
+dps_results: {
+ key: "TestRogue-AllItems-GlimmeringMithrilInsignia-10418"
+ value: {
+  dps: 805.61477
+  tps: 571.98649
+  hps: 59.91556
  }
 }
 dps_results: {

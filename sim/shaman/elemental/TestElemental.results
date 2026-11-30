@@ -775,6 +775,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestElemental-AllItems-EnergeticRod-18321"
+ value: {
+  dps: 818.26331
+  tps: 743.80112
+  dtps: 4.50109
+ }
+}
+dps_results: {
  key: "TestElemental-AllItems-EssenceofthePureFlame-18815"
  value: {
   dps: 868.01946
@@ -1036,6 +1044,14 @@ dps_results: {
   dps: 776.15059
   tps: 705.48537
   dtps: 4.67295
+ }
+}
+dps_results: {
+ key: "TestElemental-AllItems-GlimmeringMithrilInsignia-10418"
+ value: {
+  dps: 868.01946
+  tps: 787.25175
+  dtps: 4.59457
  }
 }
 dps_results: {
@@ -2421,45 +2437,45 @@ dps_results: {
 dps_results: {
  key: "TestElemental-Settings-Orc-default-Standard-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 3126.38681
-  tps: 2990.8129
+  dps: 3127.18112
+  tps: 2991.49699
   dtps: 9.77726
  }
 }
 dps_results: {
  key: "TestElemental-Settings-Orc-default-Standard-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 874.19547
-  tps: 793.76527
+  dps: 874.806
+  tps: 794.29304
   dtps: 4.58474
  }
 }
 dps_results: {
  key: "TestElemental-Settings-Orc-default-Standard-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 908.4093
-  tps: 822.96987
+  dps: 909.46707
+  tps: 823.89302
  }
 }
 dps_results: {
  key: "TestElemental-Settings-Orc-default-Standard-default-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 626.32956
-  tps: 576.97992
+  dps: 626.52846
+  tps: 577.14862
  }
 }
 dps_results: {
  key: "TestElemental-Settings-Orc-default-Standard-default-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 291.22357
-  tps: 256.24118
+  dps: 291.33964
+  tps: 256.34248
  }
 }
 dps_results: {
  key: "TestElemental-Settings-Orc-default-Standard-default-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 561.32196
-  tps: 496.00747
+  dps: 561.62453
+  tps: 496.27154
  }
 }
 dps_results: {

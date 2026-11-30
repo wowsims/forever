@@ -824,7 +824,7 @@ func TestStatWeightsThroughRoundStepMatchNativeWithATarget(t *testing.T) {
 // through RoundStep.
 func TestStatWeightsThroughRoundStepMatchNativeForADyingTank(t *testing.T) {
 	tank := presimTankRequest()
-	tank.Encounter.Targets[0].MinBaseDamage = 8000
+	tank.Encounter.Targets[0].MinBaseDamage = 15000
 	calc := checkStatWeightsThroughRoundStep(t, &proto.StatWeightsRequest{
 		Player:           tank.Raid.Parties[0].Players[0],
 		PartyBuffs:       core.FullPartyBuffs,

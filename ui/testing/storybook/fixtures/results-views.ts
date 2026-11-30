@@ -62,7 +62,7 @@ export const resultsHostParts = (result: SimResult | null, { damage = true, thre
 	const resultChannel = new ResultChannel();
 	resultChannel.emit(result && { result, filter: simResultFilter(ALL_UNITS) });
 	return {
-		sim: { getShowDamageMetrics: () => damage, getShowThreatMetrics: () => threat, getShowHealingMetrics: () => healing },
+		sim: { raid: { getPlayer: () => null }, getShowDamageMetrics: () => damage, getShowThreatMetrics: () => threat, getShowHealingMetrics: () => healing },
 		resultChannel,
 	};
 };

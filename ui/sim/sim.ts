@@ -960,9 +960,8 @@ export class Sim {
 		if (newShowThreatMetrics != this.ui.showThreatMetrics) this.setUi({ showThreatMetrics: newShowThreatMetrics });
 	}
 
-	// A plain field read with no "threat metrics on, and the player is a tank" term: `toProto`
-	// serializes whatever this returns, so a derived form would write showHealingMetrics: true into
-	// every tank spec's saved settings.
+	// A plain field read: `toProto` serializes whatever this returns, so the "threat metrics on, and the
+	// player is a tank" term lives in `useDisplayMetrics`.
 	getShowHealingMetrics(): boolean {
 		return this.ui.showHealingMetrics;
 	}
