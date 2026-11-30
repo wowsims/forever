@@ -608,8 +608,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-EbonHiltofMarduk-14576"
  value: {
-  dps: 783.03244
-  tps: 550.3935
+  dps: 787.46624
+  tps: 553.51002
   hps: 51.00278
  }
 }
@@ -1296,8 +1296,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Linken'sSwordofMastery-11902"
  value: {
-  dps: 770.73512
-  tps: 547.22193
+  dps: 770.62422
+  tps: 547.1432
   hps: 58.66167
  }
 }
@@ -1694,6 +1694,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-SoulBreaker-13408"
+ value: {
+  dps: 769.66748
+  tps: 546.46391
+  hps: 61.01694
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-Spider'sKiss"
  value: {
   dps: 786.29569
@@ -1736,8 +1744,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-SwordofZeal-6622"
  value: {
-  dps: 808.64118
-  tps: 574.13524
+  dps: 808.79517
+  tps: 574.24457
   hps: 50.81639
  }
 }
@@ -2064,8 +2072,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-WraithScythe-11920"
  value: {
-  dps: 779.5453
-  tps: 553.47716
+  dps: 780.26698
+  tps: 553.98956
   hps: 53.96806
  }
 }

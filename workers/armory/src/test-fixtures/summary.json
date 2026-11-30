@@ -1,0 +1,17 @@
+{
+	"name": "Lucenia",
+	"surname": "Stormsong",
+	"level": 60,
+	"character_class": {
+		"id": 7,
+		"name": "Shaman"
+	},
+	"race": {
+		"id": 3,
+		"name": "Dwarf"
+	},
+	"ruleset": {
+		"id": 2,
+		"name": "Normal"
+	}
+}

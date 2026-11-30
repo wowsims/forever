@@ -183,6 +183,8 @@ export default defineConfig(({ command, mode }) => {
 		// release the landing page and the spec pages' sidebar show (tools/vite/build_info.mts).
 		define: {
 			'import.meta.env.VITE_GITHUB_REPOSITORY': JSON.stringify(process.env.GITHUB_REPOSITORY ?? ''),
+			// The deployed Armory Worker (workers/armory), from the repository variable of that name. Empty hides the import.
+			'import.meta.env.VITE_ARMORY_API_URL': JSON.stringify(process.env.ARMORY_API_URL ?? ''),
 			'import.meta.env.VITE_BUILD_INFO': JSON.stringify(buildInfo),
 		},
 		oxc: {
