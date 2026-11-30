@@ -483,7 +483,7 @@ from it 0.87 [0.75, 0.99], 0.88 [0.83, 0.92], 1.21 [1.16, 1.26] and 0.98 [0.94, 
 - Game build: 1.60.1.70938 to 1.60.1.71139 by each report's region and start, against the times EV-0226 lists; the
   hotfix each player ran is not recorded
 - Date: 2026-11-15 to 2026-11-30
-- Pull request: #PR
+- Pull request: #1307
 
 A wearer is a shaman whose gear snapshot in the report index holds 4 or more pieces of The Five Thunders reissue
 (227001 to 227024 and 227033 to 227040), 5 or more of The Elements or 6 or more of its reissue, and a fight counts when
