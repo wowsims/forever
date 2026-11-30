@@ -12,8 +12,9 @@ func (mage *Mage) registerScorchSpell() {
 		mage.ImprovedScorchAuras = mage.newFireVulnerabilityAuras()
 	}
 
-	// Only the highest rank is registered.
-	mage.registerScorchRank(spellData.Scorch.Highest(), procChance)
+	spellData.Scorch.Each(func(_ int32, rank *spelldata.Spell) {
+		mage.registerScorchRank(rank, procChance)
+	})
 }
 
 func (mage *Mage) registerScorchRank(rank *spelldata.Spell, procChance float64) {

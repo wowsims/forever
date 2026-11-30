@@ -5,9 +5,8 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Only the highest rank is registered.
 func (mage *Mage) registerConeOfColdSpell() {
-	mage.registerConeOfColdRank(spellData.ConeOfCold.Len(), spellData.ConeOfCold.Highest())
+	spellData.ConeOfCold.Each(mage.registerConeOfColdRank)
 }
 
 // The slow (effect 1) does nothing to a boss.

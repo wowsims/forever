@@ -196,9 +196,15 @@ describe("a spec's default picks at the default stat filters", () => {
 	};
 
 	it.each(specs)('%s: the consumables filter keeps exactly the picked consumables the minimum level or the stat rule leaves out', (_file, spec) => {
-		const { kept, expected } = consumablePicks(spec);
-
-		expect(kept).toEqual(expected);
+		const sim = players.get(spec)!.sim;
+		const filters = sim.getFilters();
+		sim.setFilters({ ...filters, showAllFood: true });
+		try {
+			const { kept, expected } = consumablePicks(spec);
+			expect(kept).toEqual(expected);
+		} finally {
+			sim.setFilters(filters);
+		}
 	});
 
 	it('picks a default consumable on some spec, so the rule above is exercised', () => {
