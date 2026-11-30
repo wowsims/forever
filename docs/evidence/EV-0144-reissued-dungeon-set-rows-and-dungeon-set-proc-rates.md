@@ -307,7 +307,7 @@ ticks added energy in the form. The sim adds every tick.
 - Game build: 1.60.1.70938 to 1.60.1.71139 by each report's region and start, against the times EV-0226 lists; the
   hotfix each player ran is not recorded
 - Date: 2026-11-13 to 2026-11-30
-- Pull request: #PR
+- Pull request: #1311
 
 A wearer is a druid whose gear snapshot in the report index holds 4 or more pieces of the Feralheart reissue (226772
 to 226803) or 5 or more of Wildheart Raiment, and a fight counts when that snapshot holds the set. A run two reports
