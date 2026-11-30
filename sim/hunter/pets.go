@@ -139,7 +139,8 @@ func (hunter *Hunter) makeStatInheritance() core.PetStatInheritance {
 			// https://github.com/ClassicWoWCommunity/forever-bugs/issues/394#issuecomment-6302980919
 			// TODO: Not yet read on a pet sheet in game.
 			stats.PhysicalHitPercent: hit,
-			stats.SpellHitPercent:    hit * 17 / 8,
+			// 17/8 of the owner's hit taken once: no log counts a pet's spells.
+			stats.SpellHitPercent: hit / 2 * 17 / 8,
 			// 415429 effect 17 (A_MOD_COMBAT_RESULT_CHANCE2, misc 4) states expertise without an amount;
 			// the pet takes the owner's in full (EV-0074).
 			stats.ExpertisePercent: ownerStats[stats.ExpertisePercent],
@@ -158,9 +159,11 @@ func (hunter *Hunter) inheritedCrit(ownerStats stats.Stats) float64 {
 	return max(0, melee, ranged)
 }
 
-// The owner's ranged hit, at least 0: its physical hit plus its ranged-only hit.
+// Twice the owner's ranged hit, at least 0: its physical hit plus its ranged-only hit. Gear hit and
+// Surefooted reach the tamed pet and the hawk at about double (EV-0074).
+// TODO: A ranged-only source, a scope, may count once; no log covers one.
 func inheritedHit(ownerStats stats.Stats) float64 {
-	return max(0, ownerStats[stats.PhysicalHitPercent]+ownerStats[stats.RangedHitPercent])
+	return 2 * max(0, ownerStats[stats.PhysicalHitPercent]+ownerStats[stats.RangedHitPercent])
 }
 
 // Summon stat snapshot in EV-0072.
