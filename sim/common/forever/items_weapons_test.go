@@ -1228,6 +1228,84 @@ func TestKindlingStaveDealsItsFactorToPlants(t *testing.T) {
 	}
 }
 
+// Energetic Rod 18321 rolls 1302190 on each landed harmful spell at 1302190's procs per minute, priced on
+// the cast time of the landing spell's cast, a landing that deals no damage included. Each proc restores
+// 1302191's mana to the wearer.
+func TestEnergeticRodRestoresManaOnLandedHarmfulSpellsOnTheirCastTime(t *testing.T) {
+	mana := spelldata.MustFind(1302191).EffectN(1).BaseValue()
+	if mana <= 0 {
+		t.Fatal("1302191 restores no mana, nothing to check")
+	}
+	sim, character := itemWearer(t, proto.Class_ClassPaladin, proto.ItemSlot_ItemSlotMainHand, 18321)
+	if proc := character.GetAura("Energetic Rod"); proc == nil || proc.Dpm != nil {
+		t.Fatal("18321 registers no proc that rolls its own chance")
+	}
+	character.SpendMana(sim, character.CurrentMana(), character.NewManaMetrics(core.ActionID{SpellID: instantSpellID}))
+	// The mana restored and the restores so far, once the procs a spell batch window out have landed.
+	restores := func() (float64, int32) {
+		stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
+		for _, r := range character.Metrics.ToProto().Resources {
+			if r.Id.GetItemId() == 18321 {
+				return r.ActualGain, r.Events
+			}
+		}
+		return 0, 0
+	}
+
+	// A landing that deals no damage, at an hour-long cast, a chance that cannot fail.
+	spell := fireSpell(&character.Unit)
+	spell.ProcMask = core.ProcMaskEmpty
+	result := &core.SpellResult{Target: character.CurrentTarget, Outcome: core.OutcomeHit}
+	spell.CurCast.CastTime = time.Hour
+	character.OnCastResult(sim, spell, result)
+	character.OnSpellHitDealt(sim, spell, result)
+	if gain, events := restores(); events != 1 || gain != mana {
+		t.Errorf("a landing that deals no damage restored %v mana over %d restores, want 1 of %v", gain, events, mana)
+	}
+
+	checkCastTimeRate(t, sim, character, 1302190, func() int32 {
+		_, events := restores()
+		return events
+	})
+}
+
+// A Judgement of Fury landing on an enemy rolls Energetic Rod 18321, which its ranged special attack
+// mask would otherwise leave out; Judgement of Righteousness, on the same mask, rolls nothing.
+func TestEnergeticRodRollsJudgementOfFuryAndNotJudgementOfRighteousness(t *testing.T) {
+	mana := spelldata.MustFind(1302191).EffectN(1).BaseValue()
+	restoresOf := func(t *testing.T, name string) (float64, int32) {
+		t.Helper()
+		ranks := spelldata.ByName(name)
+		if len(ranks) == 0 {
+			t.Fatalf("the game files carry no spell named %s", name)
+		}
+		sim, character := itemWearer(t, proto.Class_ClassPaladin, proto.ItemSlot_ItemSlotMainHand, 18321)
+		character.SpendMana(sim, character.CurrentMana(), character.NewManaMetrics(core.ActionID{SpellID: instantSpellID}))
+		spell := &core.Spell{
+			ActionID: core.ActionID{SpellID: ranks[0].ID}, ProcMask: core.ProcMaskRangedSpecial, SpellSchool: core.SpellSchoolHoly,
+			DefenseType: core.DefenseTypeRanged, Unit: &character.Unit,
+		}
+		result := &core.SpellResult{Target: character.CurrentTarget, Outcome: core.OutcomeHit, Damage: 100}
+		spell.CurCast.CastTime = time.Hour
+		character.OnCastResult(sim, spell, result)
+		character.OnSpellHitDealt(sim, spell, result)
+		stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow)
+		for _, r := range character.Metrics.ToProto().Resources {
+			if r.Id.GetItemId() == 18321 {
+				return r.ActualGain, r.Events
+			}
+		}
+		return 0, 0
+	}
+
+	if gain, events := restoresOf(t, "Judgement of Fury"); events != 1 || gain != mana {
+		t.Errorf("a Judgement of Fury landing restored %v mana over %d restores, want 1 of %v", gain, events, mana)
+	}
+	if gain, events := restoresOf(t, "Judgement of Righteousness"); events != 0 {
+		t.Errorf("a Judgement of Righteousness landing restored %v mana over %d restores, want none", gain, events)
+	}
+}
+
 // A hand-written proc that runs at its item entry's procs per minute registers nothing while the entry
 // states none (Hand of Edward the Odd 2243).
 func TestAnEntryRateProcRegistersNothingWhileTheEntryStatesNoRate(t *testing.T) {
