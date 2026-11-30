@@ -85,16 +85,20 @@ func TestMonocatBitesOnlyAtTheEnd(t *testing.T) {
 	}
 }
 
-// With Predatory Discipline, the extra combo points two points of Blood Frenzy give go to Ferocious Bite while Rip ticks.
 func TestMonocatBitesSpareComboPointsWithBloodFrenzy(t *testing.T) {
-	endOnly := defaultCatRotation()
-	endOnly.PriorityList = slices.DeleteFunc(endOnly.PriorityList, func(item *proto.APLListItem) bool {
-		return item.Action.GetCondition().GetVariableRef().GetName() == "Midfight Bite is worthwhile"
-	})
-	spare := runCat(t, sweepRequest(catTalents, defaultCatRotation(), false, 100))
-	without := runCat(t, sweepRequest(catTalents, endOnly, false, 100))
-	if got, want := castsOf(spare.Actions, 22829), castsOf(without.Actions, 22829); got <= want {
-		t.Errorf("Ferocious Bite casts = %d with the midfight line, %d without it, want more with it", got, want)
+	for _, rank := range []byte{'1', '2'} {
+		t.Run(string(rank), func(t *testing.T) {
+			talents := withFeralDigit(catTalents, 13, rank)
+			endOnly := defaultCatRotation()
+			endOnly.PriorityList = slices.DeleteFunc(endOnly.PriorityList, func(item *proto.APLListItem) bool {
+				return item.Action.GetCondition().GetVariableRef().GetName() == "Midfight Bite is worthwhile"
+			})
+			spare := runCat(t, sweepRequest(talents, defaultCatRotation(), false, 100))
+			without := runCat(t, sweepRequest(talents, endOnly, false, 100))
+			if got, want := castsOf(spare.Actions, 22829), castsOf(without.Actions, 22829); got <= want {
+				t.Errorf("Ferocious Bite casts = %d with the midfight line, %d without it, want more with it", got, want)
+			}
+		})
 	}
 }
 
@@ -763,6 +767,7 @@ func TestAdaptiveCatAvailabilityWarnings(t *testing.T) {
 	for _, consumes := range []bool{true, false} {
 		preset := defaultCatRotation()
 		req := catValidationRequest(preset)
+		req.Raid.Parties[0].Players[0].Equipment = core.GetGearSet("../../../ui/specs/druid/feralcat/gear_sets", "cat").GearSet
 		if !consumes {
 			req.Raid.Parties[0].Players[0].Profession1 = proto.Profession_ProfessionUnknown
 			req.Raid.Parties[0].Players[0].Consumables = &proto.ConsumesSpec{}
@@ -855,22 +860,25 @@ func TestAdaptiveInnervateWaitsForEnergized(t *testing.T) {
 func TestAdaptiveBitePoolsByComboPointsAndClearcasting(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
+		rank      byte
 		cp        int32
 		energy    float64
 		clearcast bool
 		ripLeft   time.Duration
 		want      int32
 	}{
-		{"four points below pool", 4, 74, false, 3 * time.Second, 0},
-		{"four points funded", 4, 75, false, 3 * time.Second, 1},
-		{"five points below pool", 5, 59, false, 3 * time.Second, 0},
-		{"five points funded", 5, 60, false, 3 * time.Second, 1},
-		{"four points clearcast below pool", 4, 44, true, 3 * time.Second, 0},
-		{"four points clearcast funded", 4, 45, true, 3 * time.Second, 1},
-		{"five points clearcast below pool", 5, 44, true, 3 * time.Second, 0},
-		{"five points clearcast funded", 5, 45, true, 3 * time.Second, 1},
-		{"Rip window too short", 5, 100, false, 1500 * time.Millisecond, 0},
-		{"Rip window funded", 5, 100, false, 3 * time.Second, 1},
+		{"one rank four points below pool", '1', 4, 84, false, 4 * time.Second, 0},
+		{"one rank four points funded", '1', 4, 85, false, 4 * time.Second, 1},
+		{"two ranks four points below pool", '2', 4, 64, false, 4 * time.Second, 0},
+		{"two ranks four points funded", '2', 4, 65, false, 4 * time.Second, 1},
+		{"five points below pool", '2', 5, 59, false, 4 * time.Second, 0},
+		{"five points funded", '2', 5, 60, false, 4 * time.Second, 1},
+		{"four points clearcast below pool", '2', 4, 44, true, 4 * time.Second, 0},
+		{"four points clearcast funded", '2', 4, 45, true, 4 * time.Second, 1},
+		{"five points clearcast below pool", '2', 5, 44, true, 4 * time.Second, 0},
+		{"five points clearcast funded", '2', 5, 45, true, 4 * time.Second, 1},
+		{"Rip window below minimum", '2', 5, 100, false, 3 * time.Second, 0},
+		{"Rip window funded", '2', 5, 100, false, 4 * time.Second, 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			rotation := defaultCatRotation()
@@ -878,7 +886,8 @@ func TestAdaptiveBitePoolsByComboPointsAndClearcasting(t *testing.T) {
 			catSingleTargetAction(t, rotation, func(item *proto.APLListItem) bool {
 				return item.Action.GetCondition().GetVariableRef().GetName() == "Midfight Bite is worthwhile"
 			})
-			sim := core.NewSim(sweepRequest(catTalents, rotation, false, 1), simsignals.CreateSignals())
+			talents := withFeralDigit(catTalents, 13, tc.rank)
+			sim := core.NewSim(sweepRequest(talents, rotation, false, 1), simsignals.CreateSignals())
 			sim.Reset()
 			cat := sim.Raid.Parties[0].Players[0].(*FeralDruid)
 			cat.AutoAttacks.CancelAutoSwing(sim)

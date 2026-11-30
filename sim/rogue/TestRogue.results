@@ -998,6 +998,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-GlimmeringMithrilInsignia-10418"
+ value: {
+  dps: 805.61477
+  tps: 571.98649
+  hps: 59.91556
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-GlovesofHolyMight-867"
  value: {
   dps: 789.21615

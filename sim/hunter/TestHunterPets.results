@@ -1229,6 +1229,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-GlimmeringMithrilInsignia-10418"
+ value: {
+  dps: 756.52685
+  tps: 479.04977
+  dtps: 4.87034
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-GlovesofHolyMight-867"
  value: {
   dps: 745.46945
