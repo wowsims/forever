@@ -326,22 +326,23 @@ func (dot *Dot) stopTicking(sim *Simulation) {
 }
 
 // Cuts a quarter of the channel's full duration off its end, with the ticks past the new end, and ends
-// it at once when the new end has passed (EV-0240). Returns how much it cut.
+// it at once when no tick is left before the new end (EV-0240). Returns how much it cut.
 func (dot *Dot) pushBackChannel(sim *Simulation) time.Duration {
-	cut := dot.Duration / 4
+	cut := min(dot.Duration/4, dot.ExpiresAt()-sim.CurrentTime)
 	end := dot.ExpiresAt() - cut
-	if end <= sim.CurrentTime {
-		cut = dot.ExpiresAt() - sim.CurrentTime
+	next := dot.tickAction.NextActionAt
+	if dot.remainingTicks == 0 || next > end {
 		dot.stopTicking(sim)
 		dot.Deactivate(sim)
 		return cut
 	}
-	if next := dot.tickAction.NextActionAt; dot.remainingTicks > 0 && next <= end {
-		dot.remainingTicks = int32((end-next)/dot.tickPeriod) + 1
-	} else {
-		dot.remainingTicks = 0
-	}
+	dot.remainingTicks = int32((end-next)/dot.tickPeriod) + 1
 	dot.UpdateExpires(end)
+	// An aura's end is checked at its unit's earliest one, which a shorter end has to move.
+	if end < dot.Aura.Unit.minExpires {
+		dot.Aura.Unit.minExpires = end
+		sim.rescheduleTracker(end)
+	}
 	return cut
 }
 

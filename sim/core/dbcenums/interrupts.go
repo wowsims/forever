@@ -9,6 +9,6 @@ const (
 
 // SpellInterrupts.ChannelInterruptFlags bits.
 const (
-	// Damage taken while channelling cuts the channel short.
+	// Damage taken while channeling cuts the channel short.
 	CHANNEL_INTERRUPT_FLAG_DAMAGE_CHANNEL_DURATION uint32 = 0x4000
 )

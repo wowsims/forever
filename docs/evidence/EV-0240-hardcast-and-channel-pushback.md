@@ -9,7 +9,7 @@
 - Game build: 1.60.1.71037, 1.60.1.71091 from the 2026-11-25 08:11 log on, 1.60.1.71139 from the 2026-11-26 08:49 log on;
   no rule moved across the hotfix pushes in the window. Every count below holds on each of the three builds
 - Date: 2026-11-24 to 2026-11-30
-- Pull request: not recorded
+- Pull request: #1316
 
 A hardcast runs from its cast start to its cast success, and its delay is its length less the length it would have
 had with no hit; e is how far into the cast the hit came. Two counts ran over the same logs, one from the damage rows

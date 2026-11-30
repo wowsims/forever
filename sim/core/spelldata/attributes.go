@@ -32,7 +32,7 @@ func (s *Spell) PushedBack() bool {
 		!s.HasAttr(dbcenums.ATTR_INDEX_EX_6, dbcenums.ATTR_EX_6_NO_PUSHBACK)
 }
 
-// Whether damage taken while channelling the spell cuts the channel short.
+// Whether damage taken while channeling the spell cuts the channel short.
 func (s *Spell) ChannelPushedBack() bool {
 	return s.IsChanneled() && s.ChannelInterrupt[0]&dbcenums.CHANNEL_INTERRUPT_FLAG_DAMAGE_CHANNEL_DURATION != 0 &&
 		!s.HasAttr(dbcenums.ATTR_INDEX_EX_6, dbcenums.ATTR_EX_6_NO_PUSHBACK)

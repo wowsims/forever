@@ -1,6 +1,7 @@
 package core
 
 import (
+	"cmp"
 	"testing"
 	"time"
 )
@@ -130,12 +131,13 @@ func TestAHitAtTheCastEndLeavesTheNextCastAlone(t *testing.T) {
 	}
 }
 
-// A channel of ten 1 s ticks, cast at 0 by a caster whose rotation does nothing else, and an enemy spell
-// that hits the caster.
-func setupChannelPushbackTest(flags SpellFlag) (*channelTest, *Spell) {
+// A channel of 1 s ticks (ten unless ticks says), cast at 0 by a caster whose rotation does nothing else,
+// and an enemy spell that hits the caster.
+func setupChannelPushbackTest(flags SpellFlag, ticks int32, gcd time.Duration) (*channelTest, *Spell) {
 	ct := newChannelTest(func(_ *channelTest, char *Character) *Spell {
-		config := manaChannelConfig(10, false)
+		config := manaChannelConfig(cmp.Or(ticks, 10), false)
 		config.Flags |= flags
+		config.Cast.DefaultCast.GCD = gcd
 		config.ClassSpellMask = 1
 		return char.RegisterSpell(config)
 	})
@@ -153,15 +155,19 @@ func TestHitsCutAChannelShort(t *testing.T) {
 		hits       []time.Duration
 		end        time.Duration
 		ticks      int32
+		channel    int32
+		gcd        time.Duration
 	}{
 		{name: "one hit cuts a quarter", flags: SpellFlagChannelPushback, hits: seconds(3.36), end: seconds(7.5)[0], ticks: 7},
 		{name: "two hits cut half", flags: SpellFlagChannelPushback, hits: seconds(1.5, 3), end: 5 * time.Second, ticks: 5},
 		{name: "a hit in the last quarter ends it", flags: SpellFlagChannelPushback, hits: seconds(8.2), end: seconds(8.2)[0] + SpellBatchWindow, ticks: 8},
 		{name: "full protection keeps the channel", flags: SpellFlagChannelPushback, protection: 1, hits: seconds(3.36), end: 10 * time.Second, ticks: 10},
 		{name: "a channel the game files leave uncut", hits: seconds(3.36), end: 10 * time.Second, ticks: 10},
+		{name: "a cut before the next tick ends it", flags: SpellFlagChannelPushback, hits: seconds(7.2), end: seconds(7.2)[0] + SpellBatchWindow, ticks: 7},
+		{name: "a cut end before the GCD ends the channel there", flags: SpellFlagChannelPushback, hits: seconds(0.2, 0.4), end: seconds(1.5)[0], ticks: 1, channel: 3, gcd: 1500 * time.Millisecond},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			ct, hit := setupChannelPushbackTest(tc.flags)
+			ct, hit := setupChannelPushbackTest(tc.flags, tc.channel, tc.gcd)
 			if tc.protection > 0 {
 				ct.fw.AddStaticMod(SpellModConfig{Kind: SpellMod_PushbackProtection_Pct, ClassMask: 1, FloatValue: tc.protection})
 			}
@@ -183,6 +189,7 @@ func TestHitsCutAChannelShort(t *testing.T) {
 				t.Errorf("channel end %v, want %v", got, tc.end)
 			}
 
+			ct.runUntil(start + tc.end)
 			ct.runUntil(start + 11*time.Second)
 			if len(ct.channelEnd) != 1 || ct.channelEnd[0]-start > tc.end {
 				t.Errorf("the channel ended at %v after %v, want once, by %v", ct.channelEnd, start, tc.end)

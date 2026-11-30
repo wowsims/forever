@@ -253,7 +253,7 @@ with the reports from 2026-11-24 01:00 UTC on), `area_1127.py` (`area_out_1127.t
   time); hotfix state of the first set not recorded; in the second set no rule moved across the hotfix pushes in the
   window
 - Date: 2026-11-18 to 2026-11-30
-- Pull request: not recorded
+- Pull request: #1316
 
 A Hurricane cast's enemies are the units its first tick hits. In the first set each bolt is matched to the
 latest landed cast of the wearer on its target within 3 s before it; 965 of 1,097 casts have first-tick enemies, and 108
