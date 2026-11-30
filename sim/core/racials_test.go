@@ -108,13 +108,23 @@ func TestBloodFuryIsPercentBased(t *testing.T) {
 
 func TestBloodFuryScalesSchoolSpellDamage(t *testing.T) {
 	sim, fw := setupRacialSim(proto.Race_RaceOrc)
-	fw.AddStatsDynamic(sim, stats.Stats{stats.SpellDamage: 50, stats.FireDamage: 40, stats.ShadowDamage: 30})
+	schools := []stats.Stat{stats.ArcaneDamage, stats.FireDamage, stats.FrostDamage, stats.HolyDamage, stats.NatureDamage, stats.ShadowDamage}
+	bonus := stats.Stats{stats.SpellDamage: 50}
+	for i, stat := range schools {
+		bonus[stat] = float64(10 * (i + 1))
+	}
+	fw.AddStatsDynamic(sim, bonus)
+	before := fw.GetStats()
 
 	castRacial(t, sim, fw, 20572)
 
-	for stat, want := range map[stats.Stat]float64{stats.SpellDamage: 55, stats.FireDamage: 44, stats.ShadowDamage: 33} {
-		if got := fw.GetStat(stat); !WithinToleranceFloat64(want, got, 0.01) {
-			t.Errorf("%s under Blood Fury is %0.2f, want %0.2f", stat.StatName(), got, want)
+	factor := fw.GetStat(stats.SpellDamage) / before[stats.SpellDamage]
+	if factor <= 1 {
+		t.Fatalf("Blood Fury leaves spell damage at %0.2f", before[stats.SpellDamage])
+	}
+	for _, stat := range schools {
+		if got, want := fw.GetStat(stat), before[stat]*factor; !WithinToleranceFloat64(want, got, 0.01) {
+			t.Errorf("%s under Blood Fury is %0.2f, want %0.2f, the factor spell damage rises by", stat.StatName(), got, want)
 		}
 	}
 }

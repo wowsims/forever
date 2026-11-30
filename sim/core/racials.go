@@ -77,7 +77,7 @@ func applyRaceEffects(agent Agent) {
 
 		bloodFuryID := ActionID{SpellID: 20572}
 
-		// Its spell power covers each school's spell damage too (EV-0237).
+		// Blood Fury's spell power part raises each school's spell damage too (EV-0238).
 		bloodFuryAura := character.NewTemporaryStatMultiplierAura(Aura{
 			Label:    "Blood Fury",
 			ActionID: bloodFuryID,
