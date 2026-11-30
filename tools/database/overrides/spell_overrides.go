@@ -833,8 +833,8 @@ var Spells = []Override{
 		SpellID: 450626,
 		Field:   PPM,
 		Value:   1,
-		Reason:  "The Elements 5-piece, The Five Thunders reissue 4-piece: 1 proc per minute on landed white swings and on spell casts priced on their cast time, a log fit not yet validated (EV-0144); the game files state none",
-		Source:  "observed",
+		Reason:  "The Elements 5-piece, The Five Thunders reissue 4-piece: 1 proc per minute on landed white swings and on casts that cost mana priced on their cast time; the game files state none",
+		Source:  "EV-0144",
 	},
 	{
 		SpellID: 450608,

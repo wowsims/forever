@@ -3,8 +3,9 @@
 - Claim: a reissued dungeon set 2 piece (226772 to 227023) counts toward its reissued set (1667 to 1681, 1778) and
   fires that row's bonuses, never the Classic set's (511 to 519); and the dungeon set procs whose rows state 100% and
   no rate fire at procs per minute, a white swing priced on its weapon's base speed and a spell cast on its cast time:
-  Warrior's Resolve at 1, Rogue Armor Energize at 0.8, Crusader's Wrath at about 0.9, The Furious Storm and Nature's
-  Bounty's mana at about 1. Nature's Bounty restores its energy off a landed white swing at about 0.9 a minute on the
+  Warrior's Resolve at 1, Rogue Armor Energize at 0.8, Crusader's Wrath at about 0.9, The Furious Storm at 1 and Nature's
+  Bounty's mana at about 1. The Furious Storm rolls on a landed white swing and on a cast that costs mana, and never on
+  a Windfury Weapon or Windfury Totem strike, a melee ability or a cast that costs nothing. Nature's Bounty restores its energy off a landed white swing at about 0.9 a minute on the
   form's paw speed, and its rage off a landed melee swing taken at a chance of about 3.3% to 4.0% that does not rise
   with the attacker's interval, 1.21 a minute on that interval; a cast that deals no damage rolls it only when its
   spell costs mana, and none follows a free or rage-costing one. The energy it restores in a bear form comes back with Cat Form. Wild Heart fires at its row's
@@ -19,6 +20,7 @@
 - Later count: the Feralheart reissue's groups, §Count of the 2026-11-22 combat log
 - Later count: Nature's Bounty's energy in a bear form, §Count of the 2026-11-23 combat log
 - Later count: Nature's Bounty's energy, rage and mana rates, §Count of the 2026-11-13 to 2026-11-25 reports
+- Later count: The Furious Storm, §Count of the 2026-11-15 to 2026-11-30 reports
 
 ## Method
 
@@ -31,7 +33,8 @@ The wearer's own damage, heal and cast events and the hits the wearer takes are 
 and a proc is credited to the nearest group, from 300 ms before it to 60 ms after it.
 
 A swing is a landed white swing or a landed Windfury Totem hit in a group with no spell cast, priced on the base
-speed of the main-hand weapon in the snapshot, or on the harmonic mean of both hands' speeds for a dual wielder, whose
+speed of the main-hand weapon in the snapshot (a Windfury Totem hit rolls no Furious Storm, §Count of the 2026-11-15 to
+2026-11-30 reports), or on the harmonic mean of both hands' speeds for a dual wielder, whose
 swings are not split by hand. A druid swings a form's paw whatever the weapon, so the one druid in Shadowcraft Armor is
 left out of the swing rates. A cast is a group holding exactly one cast of a spell with the magic defense type and no
 swing, priced on the time between its `begincast` and `cast` events and at least 1.5 s. The rate is the procs over the
@@ -80,26 +83,23 @@ Darkmantle rows, so its three wearers do not tell the rows apart, and no Deathmi
 | Proc                                           | Row    | Wearers | Swing procs | Swings | Per swing         | Swing PPM         | Cast procs | Casts | Per cast          | Cast PPM          |
 | ---------------------------------------------- | ------ | ------: | ----------: | -----: | ----------------- | ----------------- | ---------: | ----: | ----------------- | ----------------- |
 | Crusader's Wrath (Lightforge, Soulforge)       | 450625 |      12 |         334 |  9,299 | 3.59% (3.23–3.99) | 0.85 [0.76, 0.95] |        193 | 7,217 | 2.67% (2.33–3.07) | 1.06 [0.77, 1.22] |
-| The Furious Storm (Elements, Thunders)         | 450626 |       4 |          55 |  1,398 | 3.93% (3.03–5.09) | 0.66 [0.59, 1.29] |         70 | 2,654 | 2.64% (2.09–3.32) | 0.96 [0.78, 1.01] |
 | Warrior's Resolve (Valor, Heroism)             | 450587 |      16 |         720 | 21,667 | 3.32% (3.09–3.57) | 0.94 [0.87, 1.01] |          1 | 4,204 | 0.02%             |                   |
 | Rogue Armor Energize (Shadowcraft, Darkmantle) | 27787  |      26 |       1,900 | 70,840 | 2.68% (2.57–2.80) | 0.83 [0.80, 0.86] |          0 | 1,012 | 0%                |                   |
 
 The rows are procs per minute and no flat chance. On swings the chance rises with the weapon's speed while the rate
 holds: Crusader's Wrath rolls 2.79% on weapons under 2.2 s (0.92 a minute), 2.87% from 2.2 to 2.9 s (0.73), 4.75% from
 2.9 to 3.4 s (0.89) and 4.61% above (0.80); Rogue Armor Energize 0.84 a minute under 2.2 s and 0.81 from 2.2 to 2.9 s.
-On casts the chance rises with the cast time: The Furious Storm procs on 2.39% of instants (50 of 2,089) and 4.35% of
-casts from 2 to 2.75 s (13 of 299). An instant at 1 a minute on 1.5 s is 2.5%. Crusader's Wrath shows no such rise
-on its few hardcasts: 2.75% of instants (183 of 6,655) and 1.31% of casts under 2 s (6 of 458, 95% 0.60 to 2.83),
-nearly all Flash of Light.
+On casts the chance rises with the cast time (The Furious Storm, §Count of the 2026-11-15 to 2026-11-30 reports).
+Crusader's Wrath shows no such rise on its few hardcasts: 2.75% of instants (183 of 6,655) and 1.31% of casts under 2 s
+(6 of 458, 95% 0.60 to 2.83), nearly all Flash of Light.
 
 A cast that costs mana rolls the spell rows whether or not it deals damage. On the Lightforge wearers a seal cast is
 followed by Crusader's Wrath 2.0% to 3.3% of the time (Seal of Command 31 of 941, Seal of Righteousness 25 of 839,
 Seal of Fury 13 of 437), Holy Shield 4.42% (18 of 407) and Cleanse 3.91% (7 of 179), beside Consecration's 3.02%
-(50 of 1,658). One Judgement rolls once, off the global cooldown: 2.36% (66 of 2,800), an instant's chance. The
-Furious Storm follows 2.80% of Magma Totems (4 of 143) and 2 of 57 Windfury Totems. A cast that costs nothing rolls
-nothing, on the global cooldown or off it: Swift Judgement 0 of 65, Sanctified Orb 0 of 35, Water Shield 0 of 75.
+(50 of 1,658). One Judgement rolls once, off the global cooldown: 2.36% (66 of 2,800), an instant's chance. A cast
+that costs nothing rolls nothing, on the global cooldown or off it: Swift Judgement 0 of 65, Sanctified Orb 0 of 35.
 Melee and ranged abilities roll neither row: none of 2,796 Holy Strikes and 561 Hammers of Wrath is followed by
-Crusader's Wrath, and none of 444 Stormstrikes by The Furious Storm. Hits taken and avoided swings roll nothing
+Crusader's Wrath. Hits taken and avoided swings roll nothing
 (0 of 3,010 and 0 of 811 for Crusader's Wrath).
 
 The rows that state a chance draw the same line. On the Magister's Regalia wearers Sudden Insight follows 6.99% of
@@ -145,14 +145,8 @@ of Flash Heals (47 of 994).
 ## The Furious Storm (sets 187 and 1679)
 
 - Proc: 450626, logged as the buff 27775; The Elements' 5-piece and The Five Thunders reissue's 4-piece
-- Sim rate: 1 PPM, observed; four wearers
-
-| Report           | Fights                         | Date  | Class  | Set               | Swing procs | Swings | Swing PPM | Speeds | Cast procs | Casts | Cast PPM |
-| ---------------- | ------------------------------ | ----- | ------ | ----------------- | ----------: | -----: | --------: | ------ | ---------: | ----: | -------: |
-| 8zB1PhRQy64jHkXY | 1                              | 11-15 | Shaman | The Elements      |          10 |    201 |      0.83 | 3.6    |          5 |   219 |     0.88 |
-| 1bgXr3HRqG2cTnjQ | 1, 4                           | 11-17 | Shaman | The Elements      |           3 |     35 |      1.77 | 2.9    |          9 |   389 |     0.77 |
-| 63pnYPtNJk1X7HFB | 1                              | 11-16 | Shaman | The Five Thunders |           4 |     72 |      1.08 | 3.1    |         18 |   544 |     1.02 |
-| zM4Dd8QKwBATnJR9 | 1, 3, 5, 9, 14, 18, 29, 31, 33 | 11-17 | Shaman | The Five Thunders |          38 |   1090 |      0.58 | 3.6    |         38 |  1502 |     1.00 |
+- Sim rate: 1 PPM, measured
+- Count: §Count of the 2026-11-15 to 2026-11-30 reports
 
 ## Nature's Bounty (sets 185 and 1667)
 
@@ -479,3 +473,51 @@ players) and 1.10 [1.04, 1.16] for the Feralheart wearers (1,728 of 57,698, 227 
 Split at 1.60.1.71037 (2026-11-20 18:23 UTC), the reports before it read 0.97 [0.65, 1.02] for the energy in Cat Form,
 1.00 [0.90, 1.09] in a bear form, 1.18 [1.05, 1.31] for the rage and 0.99 [0.85, 1.11] for the mana, and the reports
 from it 0.87 [0.75, 0.99], 0.88 [0.83, 0.92], 1.21 [1.16, 1.26] and 0.98 [0.94, 1.02].
+
+## Count of the 2026-11-15 to 2026-11-30 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), every fight whose gear snapshot holds the set in 938
+  reports from 2026-11-15 23:21 to 2026-11-30 09:08 UTC; the report index lists 987 reports with a wearer, of which 8
+  are private and the others hold no fight the count kept. The report codes are in the scripts' inputs and are not
+  listed here
+- Game build: 1.60.1.70938 to 1.60.1.71139 by each report's region and start, against the times EV-0226 lists; the
+  hotfix each player ran is not recorded
+- Date: 2026-11-15 to 2026-11-30
+- Pull request: #PR
+
+A wearer is a shaman whose gear snapshot in the report index holds 4 or more pieces of The Five Thunders reissue
+(227001 to 227024 and 227033 to 227040), 5 or more of The Elements or 6 or more of its reissue, and a fight counts when
+that snapshot holds the set. A run two reports hold counts once, and an event a report logs more than once counts once,
+as in §Count of the 2026-11-13 to 2026-11-25 reports. A proc is an application or refresh of 27775 on the wearer,
+counted once when two land within 50 ms.
+
+The wearer's own events are grouped where less than 100 ms apart: white swings, Windfury Weapon (439440) and Windfury
+Totem (10610) strikes, and casts. A group is lone when no other group of the wearer's starts or ends within 600 ms of
+it, and a proc is credited to it when it lands from 10 ms before its first event to 60 ms after its last. A lone white
+swing is priced on its main-hand weapon's base speed; no wearer dual-wields. A lone cast is priced on its time from
+`begincast` to `cast`, at most the spell's base cast time plus 0.3 s (a cancelled hardcast leaves a `begincast` that the
+next instant cast of the spell would read as its own) and at least 1.5 s. A rate is the procs over the summed prices
+over 60; an interval is 2,000 bootstrap draws of whole players. The scripts are in
+`requests/forever-five-thunders-1130` in the log parser's folder.
+
+| Wearers                   | Players | Swing procs | Lone swings | Swing PPM         | Cast procs | Lone mana casts | Cast PPM          |
+| ------------------------- | ------: | ----------: | ----------: | ----------------- | ---------: | --------------: | ----------------- |
+| The Five Thunders reissue |     588 |       4,026 |      75,377 | 0.99 [0.96, 1.02] |      7,398 |         265,608 | 0.99 [0.96, 1.01] |
+| The Elements and reissue  |     116 |         499 |       8,775 | 1.07 [0.98, 1.17] |      1,167 |          41,205 | 0.99 [0.92, 1.06] |
+
+On The Five Thunders wearers the swing rate holds across weapon speeds: 0.93 [0.81, 1.05] under 2.6 s, 0.96
+[0.84, 1.08] from 2.6 to 3.3 s, 0.99 [0.95, 1.03] from 3.3 to 3.7 s and 1.01 [0.94, 1.07] above, while the chance per
+swing rises from 2.55% to 6.62%. The cast rate holds across cast times: 0.99 [0.96, 1.02] on instants (2.48% of
+175,541), 1.01 [0.95, 1.07] from 1.6 to 2.2 s and 0.94 [0.90, 0.99] from 2.2 to 2.75 s (Chain Heal, Healing Wave), the
+one cell a little under 1. Ancestral Spirit, a 10 s cast, procs on 17.46% of 733 lone casts against 16.7% at 1 a
+minute. One rate on the casts fits them better than one chance per cast, by 237 in log-likelihood (2.79% flat). The
+reports read the same in every period: 1.01 and 1.03 from push 114313 to the 2026-11-23 hotfix, 1.02 and 1.09 to push
+114399, and 0.98 and 0.96 after it (swings and casts); the reports before push 114313 hold 5 to 12 players.
+
+A cast that costs mana rolls whatever its defense type: Totemic Call 2.20% (270 of 12,255) and Searing Totem 2.59% (140
+of 5,410) beside Earth Shock 2.54% (1,122 of 44,099), Magma Totem 2.63% (346 of 13,140), Windfury Totem 2.47% (230 of
+9,319) and Ghost Wolf 2.52% (142 of 5,631). A cast that costs nothing rolls nothing: Water Shield 0 of 15,326, Totemic
+Recall 0 of 5,068, Nature's Swiftness 0 of 306. Stormstrike, a melee ability, rolls nothing (0 of 26,520), and neither
+do avoided white swings (0 of 8,803). Windfury strikes roll nothing: a lone white swing procs on 5.34% (4,064 of
+76,109), with one Windfury Totem strike beside it on 5.55% (570 of 10,262) and with two Windfury Weapon strikes on 5.75%
+(593 of 10,316), where each strike that rolled would add about 5%.
