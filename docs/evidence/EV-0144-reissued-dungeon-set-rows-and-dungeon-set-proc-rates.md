@@ -301,9 +301,9 @@ ticks added energy in the form. The sim adds every tick.
 ## Count of the 2026-11-13 to 2026-11-30 Nature's Bounty reports
 
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), every fight whose gear snapshot holds the set in 1,378
-  reports from 2026-11-13 14:59 to 2026-11-30 11:19 UTC; the report index lists 1,502 reports with a wearer, and the
-  others are private or hold no fight the count kept. The report codes are in the scripts' inputs and are not listed
-  here
+  reports, 952 druids, from 2026-11-13 14:59 to 2026-11-30 11:19 UTC; the report index lists 1,502 reports with a
+  wearer, and the others are private or hold no fight the count kept. The report codes are in the scripts' inputs and
+  are not listed here
 - Game build: 1.60.1.70938 to 1.60.1.71139 by each report's region and start, against the times EV-0226 lists; the
   hotfix each player ran is not recorded
 - Date: 2026-11-13 to 2026-11-30
@@ -314,7 +314,7 @@ to 226803) or 5 or more of Wildheart Raiment, and a fight counts when that snaps
 hold counts once: a fight of a player whose name matches a fight already counted and that starts within 2 minutes of it
 is left out. An event a report logs more than once counts once. The form comes from the druid's own applications and
 removals of Cat Form (768), Bear Form (5487), Dire Bear Form (9634), Moonkin Form (24858), Travel Form (783), Aquatic
-Form (1066) and Tree Form (775).
+Form (1066) and Tree Form (775); the casts in the last three count in the All row alone.
 
 The druid's own white swings and casts are grouped where less than 100 ms apart, and a group is lone when no other group
 of the druid's starts or ends within 600 ms of it. An energy proc is an application or refresh of 27784 (its ticks log

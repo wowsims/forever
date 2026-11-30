@@ -365,8 +365,8 @@ func attachWildheartStruckRage(character *core.Character, setBonusAura *core.Aur
 		func(_ *core.Character, trigger *core.ProcTrigger) {
 			trigger.Callback = core.CallbackOnSpellHitTaken
 			trigger.ProcMask = core.ProcMaskMeleeWhiteHit
-			trigger.DPM = character.NewFixedProcChanceManager(float64(wildheartProc.RPPM)*2/60, trigger.ProcMask)
-		})
+		},
+		spelldata.Chance(float64(wildheartProc.RPPM)*2/60))
 	trigger.Name = name + " - Struck"
 	setBonusAura.AttachProcTrigger(trigger)
 }
