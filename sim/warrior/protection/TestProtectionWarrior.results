@@ -992,10 +992,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EnergeticRod-18321"
  value: {
-  dps: 531.41822
-  tps: 1757.46879
-  dtps: 323.71485
-  hps: 40.81609
+  dps: 528.88367
+  tps: 1802.64534
+  dtps: 328.14353
+  hps: 41.67976
  }
 }
 dps_results: {
