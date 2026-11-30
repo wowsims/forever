@@ -213,29 +213,30 @@ func wantCastTimeRate(t *testing.T, name string, rowID int32, castTime time.Dura
 
 // The set spells 450625 and 450626 each hear melee swings and spell casts at their procs per minute: a
 // landed white swing rolls the rate on its weapon's speed, a spell cast on the time it took; a cast that
-// costs nothing or only rage, and a melee ability, never roll it.
+// costs nothing or only rage, and a melee ability, never roll it. 450626 hears no Windfury Totem hit.
 func TestSwingAndCastSetProcsPriceASwingOnItsWeaponAndACastOnItsTime(t *testing.T) {
 	for _, tc := range []struct {
-		name   string
-		row    int32
-		pieces map[proto.ItemSlot]int32
+		name        string
+		row         int32
+		pieces      map[proto.ItemSlot]int32
+		noTotemHits bool
 	}{
 		{"Lightforge Armor 5P", 450625, map[proto.ItemSlot]int32{
 			proto.ItemSlot_ItemSlotHead: 16727, proto.ItemSlot_ItemSlotShoulder: 16729, proto.ItemSlot_ItemSlotChest: 16726,
 			proto.ItemSlot_ItemSlotWrist: 16722, proto.ItemSlot_ItemSlotHands: 16724, proto.ItemSlot_ItemSlotMainHand: northernShortsword,
-		}},
+		}, false},
 		{"Soulforge Armor 4P", 450625, map[proto.ItemSlot]int32{
 			proto.ItemSlot_ItemSlotShoulder: 226969, proto.ItemSlot_ItemSlotWrist: 226970, proto.ItemSlot_ItemSlotWaist: 226971,
 			proto.ItemSlot_ItemSlotLegs: 226972, proto.ItemSlot_ItemSlotMainHand: northernShortsword,
-		}},
+		}, false},
 		{"The Elements 5P", 450626, map[proto.ItemSlot]int32{
 			proto.ItemSlot_ItemSlotHead: 16667, proto.ItemSlot_ItemSlotShoulder: 16669, proto.ItemSlot_ItemSlotChest: 16666,
 			proto.ItemSlot_ItemSlotWrist: 16671, proto.ItemSlot_ItemSlotHands: 16672, proto.ItemSlot_ItemSlotMainHand: northernShortsword,
-		}},
+		}, true},
 		{"The Five Thunders 4P", 450626, map[proto.ItemSlot]int32{
 			proto.ItemSlot_ItemSlotShoulder: 227003, proto.ItemSlot_ItemSlotWrist: 227001, proto.ItemSlot_ItemSlotWaist: 227008,
 			proto.ItemSlot_ItemSlotLegs: 227005, proto.ItemSlot_ItemSlotMainHand: northernShortsword,
-		}},
+		}, true},
 	} {
 		row := spelldata.MustFind(tc.row)
 		// The warrior stand-in swings its main hand, which a healer's stand-in does not.
@@ -262,6 +263,13 @@ func TestSwingAndCastSetProcsPriceASwingOnItsWeaponAndACastOnItsTime(t *testing.
 			t.Errorf("%s: a landed white swing on a certain roll put no %d up", tc.name, buff.ActionID.SpellID)
 		}
 		buff.Deactivate(sim)
+		if tc.noTotemHits {
+			totemHit := &core.Spell{ActionID: core.ActionID{SpellID: 10610}, ProcMask: core.ProcMaskMeleeMHSpecial, Flags: core.SpellFlagCountsAsSwing, SpellSchool: core.SpellSchoolPhysical, Unit: &wearer.Unit}
+			dealHit(t, sim, wearer, totemHit)
+			if buff.IsActive() {
+				t.Errorf("%s: a Windfury Totem hit on a certain roll put %d up, want none", tc.name, buff.ActionID.SpellID)
+			}
+		}
 
 		// Seven rounds of casts, one spell batch window each, fit the stand-in's fight.
 		const casts = 2000

@@ -2153,8 +2153,8 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-TheElements"
  value: {
-  dps: 834.84887
-  tps: 680.74632
+  dps: 833.96888
+  tps: 680.04233
   dtps: 4.13806
   hps: 24.71974
  }

@@ -430,7 +430,7 @@ var ItemSetBeaststalkerArmor = core.NewItemSet(core.ItemSet{
 // Dungeon Set 1
 // https://www.wowhead.com/forever/item-set=187/the-elements
 //
-// Measured PPM in EV-0144.
+// PPM measurement in EV-0144.
 // The 4-piece bonus disarms an attacker when struck, which a boss fight does not test.
 var ItemSetTheElements = core.NewItemSet(core.ItemSet{
 	ID:    187,
@@ -614,7 +614,7 @@ var ItemSetSoulforgeArmorReissue = core.NewItemSet(core.ItemSet{
 
 // Dungeon Set 2, Season of Discovery reissue
 //
-// Measured PPM in EV-0144.
+// PPM measurement in EV-0144.
 // The 4-piece bonus is The Elements' 5-piece proc (450626). The 5-piece bonus disarms an attacker when
 // struck, which a boss fight does not test.
 var ItemSetTheFiveThundersReissue = core.NewItemSet(core.ItemSet{

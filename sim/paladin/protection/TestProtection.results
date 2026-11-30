@@ -2333,9 +2333,9 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-TheElements"
  value: {
-  dps: 388.96299
-  tps: 938.34593
-  dtps: 428.17651
+  dps: 388.28895
+  tps: 936.52569
+  dtps: 428.23361
   hps: 17.80861
  }
 }
