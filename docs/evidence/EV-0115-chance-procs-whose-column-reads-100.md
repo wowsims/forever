@@ -182,7 +182,7 @@ H8hLvnkbazAcB16Y/1-2, yP8V12WGtDpjdcA4/1-5, BYaWg2t341pDvFTj/1-2
   2, 70938 53, 70959 205, 71037 502, 71091 222, 71139 1,720. The hotfix each player ran is not recorded; the 2,022
   reports from 2026-11-24 01:00 UTC on, after the 2026-11-23 hotfix, read inside every class's interval below
 - Date: 2026-11-11 to 2026-11-30
-- Pull request: #1268, PR_NEW
+- Pull request: #1268, #1318
 
 Only the fights whose combatant info shows the emblem count, and a run logged in two reports counts once. A proc is an
 apply or refresh of 1318930. A landing is a damage event that is no tick, or a debuff apply or refresh, of a spell with
