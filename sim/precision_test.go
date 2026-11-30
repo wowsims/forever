@@ -344,6 +344,39 @@ func TestRunLanesPairsSeeds(t *testing.T) {
 	}
 }
 
+// A block's sim reports its finished iterations as it runs, and each block is byte for byte the fixed sim at its seed,
+// which reports nothing.
+func TestRunLanesReportsRunningBlocks(t *testing.T) {
+	lane := fixedAt(precisionWarriorRequest(), 2000)
+	rule := &laneRecorder{decisions: map[int32]rounds.Decision{}}
+	var reports []rounds.Progress
+	if _, failed := core.RunLanes(core.LanesRun[*proto.RaidSimResult]{
+		Lanes:           []*proto.RaidSimRequest{lane},
+		BlockIterations: 1000,
+		MaxIterations:   2000,
+		Workers:         1,
+		Rule:            rule,
+		Progress:        func(p rounds.Progress) { reports = append(reports, p) },
+		Signals:         simsignals.CreateSignals(),
+	}); failed != nil {
+		t.Fatalf("failed %v", failed)
+	}
+	inBlock := slices.ContainsFunc(reports, func(p rounds.Progress) bool { return p.Completed%1000 != 0 })
+	if !inBlock || reports[len(reports)-1].Completed != 2000 {
+		t.Fatalf("reports %+v, want one inside a block and 2000 at the end", reports)
+	}
+	if len(rule.blocks) != 2 {
+		t.Fatalf("%d rounds stepped, want 2", len(rule.blocks))
+	}
+	for round, blocks := range rule.blocks {
+		fixed := fixedAt(lane, 1000)
+		fixed.SimOptions.RandomSeed += int64(round) * 1000
+		if !slices.Equal(sortedBytes(t, blocks[0]), sortedBytes(t, core.RunSim(fixed, nil, simsignals.CreateSignals()))) {
+			t.Errorf("block %d differs from the fixed sim at its seed", round)
+		}
+	}
+}
+
 func TestRunLanesRejectsALaneSetItCannotPair(t *testing.T) {
 	lane := fixedAt(precisionWarriorRequest(), 100)
 	otherSeed := googleProto.Clone(lane).(*proto.RaidSimRequest)

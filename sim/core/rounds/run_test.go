@@ -1,6 +1,7 @@
 package rounds
 
 import (
+	"fmt"
 	"math/rand/v2"
 	"slices"
 	"sync/atomic"
@@ -310,5 +311,240 @@ func TestRunErrorCountsWhenItsRoundSteps(t *testing.T) {
 		if !endAtRound0 && failed.GetMessage() != "round 1" {
 			t.Fatalf("running on: failed %v, want round 1's error", failed)
 		}
+	}
+}
+
+type timedProgress struct {
+	Progress
+	at time.Time
+}
+
+func checkProgressMovesForward(t *testing.T, name string, reports []timedProgress) {
+	t.Helper()
+	for i, p := range reports {
+		if p.Completed > p.Total {
+			t.Errorf("%s: report %d is %d of %d", name, i, p.Completed, p.Total)
+		}
+		if i == 0 {
+			continue
+		}
+		last := reports[i-1]
+		if p.Completed < last.Completed || float64(p.Completed)/float64(p.Total) < float64(last.Completed)/float64(last.Total) {
+			t.Errorf("%s: report %d is %d of %d, after %d of %d", name, i, p.Completed, p.Total, last.Completed, last.Total)
+		}
+		// The report at the end comes whenever the run ends.
+		if gap := p.at.Sub(last.at); i < len(reports)-1 && gap < 100*time.Millisecond {
+			t.Errorf("%s: report %d came %v after the one before, want at least 100ms", name, i, gap)
+		}
+	}
+	if end := reports[len(reports)-1]; end.Completed != end.Total {
+		t.Errorf("%s: the last report is %d of %d, want the run shown done", name, end.Completed, end.Total)
+	}
+}
+
+// Blocks that report part of their iterations as they run, finish in a random order and are aborted as their lane
+// leaves: the bar never goes back, reports come at most every 100 ms, and the last one shows every kept iteration.
+func TestRunProgressUnderShuffledPartialReports(t *testing.T) {
+	for _, workers := range []int{1, 3, 8} {
+		for seed := range uint64(3) {
+			decisions := leavingScript()
+			for round, projected := range []int64{1200, 4000, 900, 3000, 2500, 5000} {
+				d := decisions[int32(round)]
+				d.Projected = projected
+				decisions[int32(round)] = d
+			}
+			rng := rand.New(rand.NewPCG(seed, uint64(workers)))
+			delays := make([]time.Duration, 4*8)
+			for i := range delays {
+				delays[i] = time.Duration(rng.IntN(60)) * time.Millisecond
+			}
+			var reports []timedProgress
+			name := fmt.Sprintf("%d workers, seed %d", workers, seed)
+			rounds, failed := runWithin(t, Plan[float64]{
+				Lanes:     4,
+				MaxRounds: 8,
+				Workers:   workers,
+				Rule:      &scriptRule{decisions: decisions},
+				Block: func(lane, round int32, abort simsignals.Signals, report func(int32)) *proto.RaidSimResult {
+					for done := int32(10); done < 100; done += 10 {
+						if abort.Abort.IsTriggered() {
+							return abortedBlock()
+						}
+						report(done)
+						time.Sleep(delays[lane*8+round] / 9)
+					}
+					return scriptedBlock(lane, round)
+				},
+				Progress: func(p Progress) { reports = append(reports, timedProgress{p, time.Now()}) },
+				Signals:  simsignals.CreateSignals(),
+			})
+			if failed != nil || rounds != 6 {
+				t.Fatalf("%s: %d rounds, failed %v; want 6 rounds", name, rounds, failed)
+			}
+			if len(reports) == 0 {
+				t.Fatalf("%s: no progress", name)
+			}
+			checkProgressMovesForward(t, name, reports)
+			// The six stepped rounds keep 4, 4, 3, 3, 2 and 2 blocks, and no lane runs more than its 8 blocks.
+			if end := reports[len(reports)-1].Completed; end < 1800 || end > 3200 {
+				t.Errorf("%s: %d iterations at the end, want 1800 to 3200", name, end)
+			}
+		}
+	}
+}
+
+// A running block's reports count before it ends: the bar moves while one long block runs.
+func TestRunProgressCountsARunningBlock(t *testing.T) {
+	var reports []timedProgress
+	_, failed := runWithin(t, Plan[float64]{
+		Lanes:     1,
+		MaxRounds: 1,
+		Workers:   1,
+		Rule:      &scriptRule{decisions: map[int32]Decision{}},
+		Block: func(lane, round int32, _ simsignals.Signals, report func(int32)) *proto.RaidSimResult {
+			for done := int32(1); done < 100; done++ {
+				report(done)
+				time.Sleep(5 * time.Millisecond)
+			}
+			return scriptedBlock(lane, round)
+		},
+		Progress:  func(p Progress) { reports = append(reports, timedProgress{p, time.Now()}) },
+		Projected: 100,
+		Signals:   simsignals.CreateSignals(),
+	})
+	if failed != nil {
+		t.Fatalf("failed %v", failed)
+	}
+	if len(reports) < 3 || reports[0].Completed >= 100 {
+		t.Fatalf("reports %+v, want some while the block runs and one at its end", reports)
+	}
+	checkProgressMovesForward(t, "one block", reports)
+}
+
+type steppedRule struct {
+	*scriptRule
+	stepped bool
+}
+
+func (r *steppedRule) Step(round int32, live []int32, blocks []float64) Decision {
+	r.stepped = true
+	return r.scriptRule.Step(round, live, blocks)
+}
+
+// With the cap as the total until the first decision, what 16 running blocks report before it holds no fraction: the
+// first report after it shows the run against the rule's projection.
+func TestRunProgressHoldsNothingFromBeforeTheFirstDecision(t *testing.T) {
+	rule := &steppedRule{scriptRule: &scriptRule{decisions: map[int32]Decision{0: {Projected: 3900}, 1: {Projected: 3900}, 2: {End: true}}}}
+	reportedBefore, released := make(chan struct{}), make(chan struct{})
+	var sawBefore bool
+	var first *Progress
+	await := func(signal chan struct{}) {
+		select {
+		case <-signal:
+		case <-time.After(5 * time.Second):
+			t.Error("no report came")
+		}
+	}
+	_, failed := runWithin(t, Plan[float64]{
+		Lanes:     1,
+		MaxRounds: 100,
+		Workers:   16,
+		Rule:      rule,
+		Block: func(lane, round int32, _ simsignals.Signals, report func(int32)) *proto.RaidSimResult {
+			switch {
+			case round == 0:
+				await(reportedBefore)
+			case round < 16:
+				report(90)
+				await(released)
+			default:
+				await(released)
+			}
+			return scriptedBlock(lane, round)
+		},
+		Progress: func(p Progress) {
+			switch {
+			case !rule.stepped && !sawBefore && p.Completed == 15*90:
+				sawBefore = true
+				close(reportedBefore)
+			case rule.stepped && first == nil:
+				first = &p
+				close(released)
+			}
+		},
+		Projected: 100 * 100,
+		Signals:   simsignals.CreateSignals(),
+	})
+	if failed != nil {
+		t.Fatalf("failed %v", failed)
+	}
+	if first == nil || first.Completed != 100+15*90 || first.Total != 3900 {
+		t.Fatalf("first report after the decision %+v, want %d of 3900", first, 100+15*90)
+	}
+}
+
+// A projection that rises while no iteration comes in holds the total it showed, to the iteration: a total
+// recomputed from the fraction as a float lands one under for these counts.
+func TestRunProgressHoldsTheTotalExactly(t *testing.T) {
+	for _, tc := range []struct{ shown, total int64 }{{900, 3700}, {1700, 3700}, {6100, 12500}, {10300, 12500}} {
+		half := int32(tc.shown / 2)
+		var reports []timedProgress
+		// Round 1 ends once the fraction is shown, and round 2 once it is shown again after the projection rose.
+		shownOnce, shownTwice := make(chan struct{}), make(chan struct{})
+		atShown := 0
+		await := func(shown chan struct{}) {
+			select {
+			case <-shown:
+			case <-time.After(5 * time.Second):
+				t.Errorf("%d of %d: no report of %d", tc.shown, tc.total, tc.shown)
+			}
+		}
+		_, failed := runWithin(t, Plan[float64]{
+			Lanes:     1,
+			MaxRounds: 3,
+			Workers:   1,
+			Rule:      &scriptRule{decisions: map[int32]Decision{0: {Projected: tc.total}, 1: {Projected: 4 * tc.total}}},
+			Block: func(_, round int32, _ simsignals.Signals, report func(int32)) *proto.RaidSimResult {
+				switch round {
+				case 1:
+					report(half) // All of round 1 is reported before it ends, so its end adds nothing.
+					await(shownOnce)
+				case 2:
+					await(shownTwice)
+					return &proto.RaidSimResult{IterationsDone: 100}
+				}
+				return &proto.RaidSimResult{IterationsDone: half}
+			},
+			Progress: func(p Progress) {
+				reports = append(reports, timedProgress{p, time.Now()})
+				if p.Completed == tc.shown {
+					atShown++
+					switch atShown {
+					case 1:
+						close(shownOnce)
+					case 2:
+						close(shownTwice)
+					}
+				}
+			},
+			Projected: tc.total,
+			Signals:   simsignals.CreateSignals(),
+		})
+		if failed != nil {
+			t.Fatalf("%d of %d: failed %v", tc.shown, tc.total, failed)
+		}
+		held := 0
+		for _, p := range reports {
+			if p.Completed == tc.shown && p.Total != tc.total {
+				t.Errorf("%d of %d: reported %d of %d", tc.shown, tc.total, p.Completed, p.Total)
+			}
+			if p.Completed == tc.shown {
+				held++
+			}
+		}
+		if held < 2 {
+			t.Errorf("%d of %d: reports %+v, want the fraction shown before and after the projection rose", tc.shown, tc.total, reports)
+		}
+		checkProgressMovesForward(t, fmt.Sprintf("%d of %d", tc.shown, tc.total), reports)
 	}
 }

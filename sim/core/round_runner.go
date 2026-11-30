@@ -18,7 +18,7 @@ type LanesRun[B any] struct {
 	Workers         int
 	Rule            rounds.Rule[B]
 	Progress        func(rounds.Progress)
-	Projected       int64              // The progress bar's total until the rule's first decision.
+	Projected       int64              // The progress bar's total until the rule's first decision: exact or an upper bound, as a fraction shown against a lower total is held.
 	OnPresim        func(running bool) // Hears true before lane 0's presim runs and false once it is done; nothing when there is nothing to presim.
 	Signals         simsignals.Signals
 }
@@ -71,14 +71,14 @@ func RunLanes[B any](run LanesRun[B]) (int32, *proto.ErrorOutcome) {
 	}
 	bases[0] = resolved
 
-	block := func(lane, round int32, abort simsignals.Signals, _ func(done int32)) *proto.RaidSimResult {
+	block := func(lane, round int32, abort simsignals.Signals, report func(done int32)) *proto.RaidSimResult {
 		base := bases[lane]
 		start := round * run.BlockIterations
 		request := googleProto.Clone(base).(*proto.RaidSimRequest)
 		request.SimOptions.Iterations = min(run.BlockIterations, run.MaxIterations-start)
 		request.SimOptions.RandomSeed = seed + int64(start)
 		request.SimOptions.DebugFirstIteration = lane == 0 && round == 0 && base.SimOptions.DebugFirstIteration
-		return runSim(request, nil, false, abort, nil)
+		return runSimReporting(request, nil, false, abort, nil, report)
 	}
 	return rounds.Run(rounds.Plan[B]{
 		Lanes:     int32(len(run.Lanes)),

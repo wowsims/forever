@@ -1,4 +1,4 @@
-import { ErrorOutcome, ErrorOutcomeType, RaidSimRequest, RaidSimResult } from '@generated/proto/api';
+import { ErrorOutcome, ErrorOutcomeType, ProgressMetrics, RaidSimRequest, RaidSimResult } from '@generated/proto/api';
 import { SimRequest } from '@worker/types';
 
 import { newSignals, SimSignals } from '../sim_signal_manager';
@@ -31,7 +31,7 @@ export interface LanesRun {
 	blockIterations: number;
 	/** Per lane. */
 	maxIterations: number;
-	/** The progress bar's total until the first decision. */
+	/** The progress bar's total until the first decision: exact or an upper bound, as a fraction shown against a lower total is held. */
 	projectedIterations: number;
 	/**
 	 * One call per completed round, rounds in order: block `round` of every live lane, in lane order, a block's error
@@ -44,6 +44,8 @@ export interface LanesRun {
 interface RunningBlock {
 	lane: number;
 	signals: SimSignals;
+	/** The finished iterations the block's sim last reported. */
+	done: number;
 }
 
 export const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -111,13 +113,16 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 	let shownTotal = 0;
 	let projected = run.projectedIterations;
 	let lastProgress = 0;
-	const reportProgress = () => {
-		if (Date.now() - lastProgress < PROGRESS_INTERVAL_MS) return;
-		const done = completed;
+	// At most one report every 100 ms, and one at the end that shows the run done.
+	const reportProgress = (end = false) => {
+		if (!end && Date.now() - lastProgress < PROGRESS_INTERVAL_MS) return;
+		let done = completed;
+		for (const block of running.values()) done += block.done;
 		if (done === 0) return;
-		let total = Math.max(projected, done);
-		// The bar only moves forward: a projection that rises holds the total at the last fraction shown.
-		if (shownCompleted > 0) total = Math.max(done, Math.min(total, Math.trunc(done * (shownTotal / shownCompleted))));
+		let total = end ? done : Math.max(projected, done);
+		// The bar only moves forward: when the projection rises, the total is held at the last fraction shown. The
+		// products come before the division, so a fraction held with no new iterations keeps its total exactly.
+		if (shownCompleted > 0 && done * shownTotal < total * shownCompleted) total = Math.max(done, Math.floor((done * shownTotal) / shownCompleted));
 		shownCompleted = done;
 		shownTotal = total;
 		run.onProgress({ completed: done, total, lanesDone: lanes.length - live.length, lanes: lanes.length });
@@ -128,6 +133,7 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 		let settled = false;
 		const settle = (outcome?: ErrorOutcome) => {
 			if (settled) return;
+			if (!outcome) reportProgress(true);
 			settled = true;
 			unsubscribeAbort();
 			for (const block of running.values()) abortBlock(block);
@@ -168,9 +174,9 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 		// Handles one finished block. The calls are chained, so blocks are handled one at a time in the order they finish.
 		const finish = async (key: string, lane: number, blockRound: number, result: RaidSimResult, workerIndex: number) => {
 			if (settled) return;
+			// An aborted or failed block keeps what it reported, so Completed never falls.
+			completed += Math.max(result.iterationsDone, running.get(key)!.done);
 			running.delete(key);
-			// A block of a lane that left counts nothing; what is already counted stays, so Completed never falls.
-			if (liveSet.has(lane)) completed += result.iterationsDone;
 			await add(lane, blockRound, result, workerIndex);
 			if (settled) return;
 			reportProgress();
@@ -182,7 +188,7 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 			for (let next = takeBlock(); next && !settled; next = takeBlock()) {
 				const [lane, blockRound] = next;
 				const key = `${lane}-${blockRound}`;
-				const block: RunningBlock = { lane, signals: newSignals() };
+				const block: RunningBlock = { lane, signals: newSignals(), done: 0 };
 				running.set(key, block);
 				const base = bases[lane];
 				const options = base.simOptions!;
@@ -198,8 +204,19 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 					},
 				};
 
+				// A block's presim and abort messages report 0, so its count only rises. The pool calls this from its message
+				// handler, where a throw would leave the block's request pending, so it ends the run instead.
+				const onBlockProgress = ({ completedIterations }: ProgressMetrics) => {
+					if (settled || completedIterations <= block.done) return;
+					block.done = completedIterations;
+					try {
+						reportProgress();
+					} catch (error) {
+						settle(failedWith(messageOf(error)));
+					}
+				};
 				const result = await workerPool
-					.raidSimAsync(request, noop, block.signals, workerIndex)
+					.raidSimAsync(request, onBlockProgress, block.signals, workerIndex)
 					.catch(error => RaidSimResult.create({ error: failedWith(messageOf(error)) }));
 				if (settled) return;
 				handled = handled.then(() => finish(key, lane, blockRound, result, workerIndex)).catch(error => settle(failedWith(messageOf(error))));

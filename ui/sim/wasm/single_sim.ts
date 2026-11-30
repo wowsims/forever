@@ -14,7 +14,7 @@ import {
 import { SimSignals } from '../sim_signal_manager';
 import { WorkerPool, WorkerProgressCallback } from '../workers/worker_pool';
 import { LanesDecision, messageOf, runLanes } from './round_runner';
-import { ROUND_BLOCK_ITERATIONS, ROUND_FLOOR_ITERATIONS } from './rounds_constants_auto_gen';
+import { ROUND_BLOCK_ITERATIONS } from './rounds_constants_auto_gen';
 import { makeAndSendRaidSimError } from './sim';
 
 // The metrics a rule reads of a block, and the block's error.
@@ -75,11 +75,21 @@ export const runSingleSim = async (
 			lanes: [request],
 			blockIterations: ROUND_BLOCK_ITERATIONS,
 			maxIterations,
-			projectedIterations: Math.min(ROUND_FLOOR_ITERATIONS, maxIterations),
+			// The cap: a fraction the blocks report against a lower total before the first step would hold.
+			projectedIterations: maxIterations,
 			step,
 			// A later block can finish before block 0, and the bar shows no average until a round is stepped.
-			onProgress: ({ completed, total }) => {
-				if (iterations) onProgress(ProgressMetrics.create({ totalIterations: total, completedIterations: completed, ...averages() }));
+			onProgress: ({ completed, total, lanesDone, lanes }) => {
+				if (iterations)
+					onProgress(
+						ProgressMetrics.create({
+							totalIterations: total,
+							completedIterations: completed,
+							completedSims: lanesDone,
+							totalSims: lanes,
+							...averages(),
+						}),
+					);
 			},
 		},
 		workerPool,

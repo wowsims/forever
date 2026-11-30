@@ -46,6 +46,7 @@ type Simulation struct {
 	NeedsInput        bool          // Sim is in interactive mode and needs input
 
 	ProgressReport func(*proto.ProgressMetrics)
+	reportDone     func(done int32) // A block's report of its finished iterations to its runner, in place of ProgressReport.
 	Signals        simsignals.Signals
 
 	Log func(string, ...any)
@@ -121,7 +122,12 @@ func RunSimWithAPLHook(rsr *proto.RaidSimRequest, signals simsignals.Signals, ex
 	return runSim(rsr, nil, false, signals, executed)
 }
 
-func runSim(rsr *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, skipPresim bool, signals simsignals.Signals, executed APLActionHook) (result *proto.RaidSimResult) {
+func runSim(rsr *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, skipPresim bool, signals simsignals.Signals, executed APLActionHook) *proto.RaidSimResult {
+	return runSimReporting(rsr, progress, skipPresim, signals, executed, nil)
+}
+
+// runSim, with reportDone hearing the sim's finished iterations as its progress does.
+func runSimReporting(rsr *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, skipPresim bool, signals simsignals.Signals, executed APLActionHook, reportDone func(done int32)) (result *proto.RaidSimResult) {
 	if rsr.SimOptions.GetPrecision().GetTargetErrorPct() > 0 {
 		return runSimTarget(rsr, progress, signals, 1)
 	}
@@ -185,6 +191,7 @@ func runSim(rsr *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, ski
 	}
 
 	sim.aplActionExecuted = executed
+	sim.reportDone = reportDone
 	// using a variable here allows us to mutate it in the deferred recover, sending out error info
 	result = sim.run()
 
@@ -239,7 +246,15 @@ func runSimTarget(request *proto.RaidSimRequest, progress chan *proto.ProgressMe
 				return
 			}
 			dps, hps := averages()
-			progress <- &proto.ProgressMetrics{TotalIterations: int32(p.Total), CompletedIterations: int32(p.Completed), Dps: dps, Hps: hps}
+			completed, total := statWeightProgressCounts(p.Completed, p.Total)
+			progress <- &proto.ProgressMetrics{
+				TotalIterations:     total,
+				CompletedIterations: completed,
+				CompletedSims:       p.LanesDone,
+				TotalSims:           p.Lanes,
+				Dps:                 dps,
+				Hps:                 hps,
+			}
 		}
 	}
 
@@ -250,7 +265,7 @@ func runSimTarget(request *proto.RaidSimRequest, progress chan *proto.ProgressMe
 		Workers:         workers,
 		Rule:            rule,
 		Progress:        onProgress,
-		Projected:       int64(startTotal),
+		Projected:       int64(maxIterations), // The cap: a fraction the blocks report against a lower total before the first step would hold.
 		OnPresim:        onPresim,
 		Signals:         signals,
 	})
@@ -408,6 +423,10 @@ func (sim *Simulation) run() *proto.RaidSimResult {
 	}
 
 	var st time.Time
+	// A block reports from 100 ms in, so a short block reports nothing and counts when it ends.
+	if sim.reportDone != nil {
+		st = t0
+	}
 	for i := int32(1); i < sim.Options.Iterations; i++ {
 		if sim.Signals.Abort.IsTriggered() {
 			quitResult := &proto.RaidSimResult{Error: &proto.ErrorOutcome{Type: proto.ErrorOutcomeType_ErrorOutcomeAborted}}
@@ -418,9 +437,13 @@ func (sim *Simulation) run() *proto.RaidSimResult {
 		}
 
 		// fmt.Printf("Iteration: %d\n", i)
-		if sim.ProgressReport != nil && time.Since(st) > time.Millisecond*100 {
-			metrics := sim.Raid.GetMetrics()
-			sim.ProgressReport(&proto.ProgressMetrics{TotalIterations: sim.Options.Iterations, CompletedIterations: i, Dps: metrics.Dps.Avg, Hps: metrics.Hps.Avg})
+		if (sim.ProgressReport != nil || sim.reportDone != nil) && time.Since(st) > time.Millisecond*100 {
+			if sim.reportDone != nil {
+				sim.reportDone(i)
+			} else {
+				metrics := sim.Raid.GetMetrics()
+				sim.ProgressReport(&proto.ProgressMetrics{TotalIterations: sim.Options.Iterations, CompletedIterations: i, Dps: metrics.Dps.Avg, Hps: metrics.Hps.Avg})
+			}
 			if IsRunningInWasm() {
 				time.Sleep(time.Millisecond) // Go on wasm yields to the JS event loop only when no timer is due, so a sub-millisecond sleep never lets the worker see an abort.
 			} else {

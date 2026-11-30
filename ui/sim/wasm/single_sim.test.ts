@@ -3,6 +3,7 @@ import {
 	ErrorOutcomeType,
 	PrecisionMetric,
 	PresimResolveResult,
+	ProgressMetrics,
 	RaidSimRequest,
 	RaidSimResult,
 	RaidSimResultCombinationRequest,
@@ -17,7 +18,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { newSignals, type SimSignals } from '../sim_signal_manager';
 import { noop } from '../utils/misc';
-import type { WorkerPool } from '../workers/worker_pool';
+import type { WorkerPool, WorkerProgressCallback } from '../workers/worker_pool';
 import { runSingleSim } from './single_sim';
 
 const SEED = 1000n;
@@ -37,7 +38,15 @@ const blockResult = (request: RaidSimRequest) => {
 	});
 };
 
-type HeldBlock = { request: RaidSimRequest; workerIndex?: number; signals: SimSignals; ended: boolean; end: (result?: RaidSimResult) => void };
+type HeldBlock = {
+	request: RaidSimRequest;
+	workerIndex?: number;
+	signals: SimSignals;
+	ended: boolean;
+	end: (result?: RaidSimResult) => void;
+	/** Reports the block's finished iterations, as its sim's progress message does. */
+	report: (completedIterations: number) => void;
+};
 
 // A pool whose blocks end when the test ends them, and whose step ends the run once stopAt rounds or the cap are in. A
 // round with a block's error fails, as RoundStep does.
@@ -48,7 +57,7 @@ const makePool = (workers: number, stopAt: number) => {
 		getNumWorkers: () => workers,
 		resolvePresims: vi.fn(async (request: RaidSimRequest) => PresimResolveResult.create({ request })),
 		raidSimAsync: vi.fn(
-			(request: RaidSimRequest, _onProgress: unknown, signals: SimSignals, workerIndex?: number) =>
+			(request: RaidSimRequest, onProgress: WorkerProgressCallback, signals: SimSignals, workerIndex?: number) =>
 				new Promise<RaidSimResult>(resolve => {
 					// As in the real pool, a block's abort subscription ends with the block.
 					const unsubscribeAbort = signals.abort.onTrigger(async () => {
@@ -59,6 +68,8 @@ const makePool = (workers: number, stopAt: number) => {
 						workerIndex,
 						signals,
 						ended: false,
+						report: completedIterations =>
+							onProgress(ProgressMetrics.create({ totalIterations: request.simOptions!.iterations, completedIterations })),
 						end: result => {
 							block.ended = true;
 							unsubscribeAbort();
@@ -242,8 +253,33 @@ describe('runSingleSim', () => {
 		await vi.waitFor(() => expect(onProgress).toHaveBeenCalledTimes(1));
 		clock.mockRestore();
 
-		// The rule projects 2200, held to the fraction of the floor projection the runner had at 100 iterations.
-		expect(onProgress.mock.calls[0][0]).toMatchObject({ completedIterations: 200, totalIterations: 2000, dps: 1050, hps: 1050 });
+		// The pool's rule projects 2200; the 100 iterations before the first step were shown against the cap.
+		expect(onProgress.mock.calls[0][0]).toMatchObject({
+			completedIterations: 200,
+			totalIterations: 2200,
+			completedSims: 0,
+			totalSims: 1,
+			dps: 1050,
+			hps: 1050,
+		});
+	});
+
+	// The runner holds any fraction it has shown, so one shown against the floor while 16 blocks report would hold.
+	it('shows the first step against what the rule projects, however much the running blocks reported before it', async () => {
+		const { workerPool, held } = makePool(16, 37);
+		let now = 0;
+		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+		const onProgress = vi.fn();
+
+		runSingleSim(targetRequest(10_000), workerPool, onProgress, newSignals());
+		await vi.waitFor(() => expect(held).toHaveLength(16));
+		for (const block of held.slice(1)) block.report(90);
+		held[0].end();
+		await vi.waitFor(() => expect(onProgress).toHaveBeenCalledTimes(1));
+		clock.mockRestore();
+
+		// Block 0's 100 and the 15 running blocks' 90 each, of the 3900 the pool's rule projects.
+		expect(onProgress.mock.calls[0][0]).toMatchObject({ completedIterations: 1450, totalIterations: 3900 });
 	});
 
 	it('only moves the progress forward when the projection rises', async () => {

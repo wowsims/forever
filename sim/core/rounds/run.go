@@ -18,7 +18,7 @@ type Plan[B any] struct {
 	Block func(lane, round int32, abort simsignals.Signals, report func(done int32)) *proto.RaidSimResult
 	// Called on the goroutine that calls Run, the one that calls Take and Step.
 	Progress  func(Progress)
-	Projected int64 // The progress bar's total until the first decision.
+	Projected int64 // The progress bar's total until the first decision: exact or an upper bound, as a fraction shown against a lower total is held.
 	Signals   simsignals.Signals
 	InWasm    bool
 }
@@ -100,8 +100,9 @@ func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 	var completed, shownCompleted, shownTotal int64
 	projected := plan.Projected
 	var lastProgress time.Time
-	reportProgress := func() {
-		if plan.Progress == nil || time.Since(lastProgress) < 100*time.Millisecond {
+	// At most one report every 100 ms, and one at the end that shows the run done.
+	reportProgress := func(end bool) {
+		if plan.Progress == nil || (!end && time.Since(lastProgress) < 100*time.Millisecond) {
 			return
 		}
 		done := completed
@@ -112,10 +113,13 @@ func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 			return
 		}
 		total := max(projected, done)
-		// The bar only moves forward: a projection that rises holds the total at the last fraction shown.
-		if shownCompleted > 0 {
-			held := float64(done) * (float64(shownTotal) / float64(shownCompleted))
-			total = max(done, min(total, int64(held)))
+		if end {
+			total = done
+		}
+		// The bar only moves forward: when the projection rises, the total is held at the last fraction shown. The
+		// products come before the division, so a fraction held with no new iterations keeps its total exactly.
+		if shownCompleted > 0 && float64(done)*float64(shownTotal) < float64(total)*float64(shownCompleted) {
+			total = max(done, int64(float64(done)*float64(shownTotal)/float64(shownCompleted)))
 		}
 		shownCompleted, shownTotal = done, total
 		plan.Progress(Progress{Completed: done, Total: total, LanesDone: plan.Lanes - int32(len(ledger.Live())), Lanes: plan.Lanes})
@@ -133,6 +137,7 @@ func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 			jobs <- blockJob{key, block}
 		}
 		if len(inFlight) == 0 {
+			reportProgress(true)
 			return ledger.Round(), nil
 		}
 
@@ -146,25 +151,22 @@ func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 			if plan.InWasm {
 				time.Sleep(time.Millisecond)
 			}
-			reportProgress()
+			reportProgress(false)
 			continue
 		case f = <-finished:
 		}
 		if plan.Signals.Abort.IsTriggered() {
 			return ledger.Round(), abortedResult().Error
 		}
-		// A block of a lane that left keeps what it reported, so Completed never falls.
-		if ledger.IsLive(f.lane) {
-			completed += int64(f.result.IterationsDone)
-		} else {
-			completed += int64(inFlight[f.blockKey].done.Load())
-		}
+		// An aborted or failed block keeps what it reported, so Completed never falls.
+		completed += int64(max(f.result.IterationsDone, inFlight[f.blockKey].done.Load()))
 		delete(inFlight, f.blockKey)
 		decisions, failed := ledger.Add(f.lane, f.round, f.result)
 		if failed != nil {
 			return ledger.Round(), failed
 		}
 		if ledger.Ended() {
+			reportProgress(true)
 			return ledger.Round(), nil
 		}
 		for _, decision := range decisions {
@@ -177,9 +179,9 @@ func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 				}
 			}
 		}
-		reportProgress()
-		// A block's sim never yields, and wasm returns to the JS event loop, which delivers an abort, only while every
-		// goroutine waits. So between two blocks the coordinator sleeps before it issues the next one, while the workers
+		reportProgress(false)
+		// A block's sim yields only at its progress reports, 100 ms apart, and wasm returns to the JS event loop, which
+		// delivers an abort, only while every goroutine waits. So between two blocks the coordinator sleeps before it issues the next one, while the workers
 		// wait for a job, and reads the abort after. It sleeps twice: the first timer is set against the event loop's
 		// clock from before the block, so it is already due and fires before the loop reads its messages; the second
 		// is set against a fresh clock, and the messages that came in during the block are read before it fires.
