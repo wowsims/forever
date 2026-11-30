@@ -142,8 +142,8 @@ export interface SweepLaneRun {
 	seed: number;
 	/** The first player's bonus stats, the step's offset included. */
 	bonusStats: Stats;
-	/** The lane's own progress, which the fake reads across the stat's lanes. */
-	onProgress: (progress: Pick<ProgressMetrics, 'completedIterations'>) => void;
+	/** The lane's own progress, which the fake reads across the stat's lanes, and the stat's ± so far when it has one. */
+	onProgress: (progress: Pick<ProgressMetrics, 'completedIterations'> & Partial<Pick<ProgressMetrics, 'precisionError'>>) => void;
 }
 
 /** One DPS per bonus point of Strength or Agility, so every step's DPS differs. */
@@ -166,29 +166,46 @@ export interface StatSweepHostFixture {
 
 const firstPlayerBonus = (raid: RaidProto | undefined) => Stats.fromProto(raid!.parties[0].players[0].bonusStats);
 
-// A stat's run as the sim reports it: its lanes one after another, the iterations across every lane, and the lanes that
-// left so far with every message.
+// A stat's run as the sim reports it: its lanes one after another, the iterations across every lane, the lanes that
+// left so far with every message, with a target the target and the ± a lane last reported, and last a message that
+// carries the result alone.
 const runStat = async (request: StatSweepRequest, onProgress: (progress: ProgressMetrics) => void, simulateLane: StatSweepHostParts['simulateLane'] & {}) => {
+	const finish = (result: StatSweepResult) => {
+		onProgress(ProgressMetrics.create({ finalSweepResult: result }));
+		return result;
+	};
 	const options = request.baseRequest!.simOptions!;
 	const iterations = request.target ? 1000 : options.iterations;
 	const total = iterations * request.bonusStats.length;
 	const lanes: StatSweepLane[] = [];
+	let precisionError = 0;
 	for (const [lane, bonusStats] of request.bonusStats.entries()) {
 		const report = (completedIterations: number) =>
-			onProgress(ProgressMetrics.create({ completedIterations, totalIterations: total, sweepLanes: StatSweepResult.create({ lanes }) }));
+			onProgress(
+				ProgressMetrics.create({
+					completedIterations,
+					totalIterations: total,
+					sweepLanes: StatSweepResult.create({ lanes }),
+					precisionError,
+					precisionTarget: request.target?.ci ?? 0,
+				}),
+			);
 		const result = await simulateLane({
 			request,
 			lane,
 			iterations,
 			seed: Number(options.randomSeed),
 			bonusStats: Stats.fromProto(bonusStats),
-			onProgress: ({ completedIterations }) => report(lane * iterations + completedIterations),
+			onProgress: progress => {
+				precisionError = progress.precisionError ?? precisionError;
+				report(lane * iterations + progress.completedIterations);
+			},
 		});
-		if (!('dropped' in result)) return StatSweepResult.create({ lanes, error: result });
+		if (!('dropped' in result)) return finish(StatSweepResult.create({ lanes, error: result }));
 		lanes.push(result);
 		report((lane + 1) * iterations);
 	}
-	return StatSweepResult.create({ lanes });
+	return finish(StatSweepResult.create({ lanes }));
 };
 
 /** A host for the stat sweep: a warrior weighing Strength and Agility with no stats of its own, so a step's totals are its bonus. */

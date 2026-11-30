@@ -43,6 +43,8 @@ export interface LanesRun {
 	 */
 	step: (round: number, live: readonly number[], blocks: readonly RaidSimResult[], workerIndex: number) => Promise<LanesDecision>;
 	onProgress: (progress: LanesProgress) => void;
+	/** Hears true before lane 0's presim runs and false once it is done; nothing when there is nothing to presim. */
+	onPresim?: (running: boolean) => void;
 
 	/**
 	 * In place of `lanes`: `laneCount` lanes that `laneRequest` builds when a block is sent, so the run holds no request
@@ -70,6 +72,13 @@ interface RunningBlock {
 }
 
 export const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+// Whether a player of the request presims its healing model, which only Go resolves: requestPresims and
+// presimsHealingModel in sim/core, read here only so the presim is announced before the worker answers.
+const requestPresims = (request: RaidSimRequest) =>
+	request.raid?.parties.some(party =>
+		party.players.some(({ healingModel }) => !!healingModel && healingModel.hps === 0 && healingModel.cadenceSeconds !== 0),
+	) ?? false;
 const failedWith = (message: string) => ErrorOutcome.create({ message });
 // A block's abort only asks its worker to stop; a failed request changes nothing for the run.
 const abortBlock = (block: RunningBlock) => block.signals.abort.trigger().catch(noop);
@@ -103,6 +112,8 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 	const aborted = () => ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeAborted });
 
 	let presimRan = false;
+	const announcesPresim = !!run.onPresim && requestPresims(bases[0]!);
+	if (announcesPresim) run.onPresim!(true);
 	try {
 		const presim = await workerPool.resolvePresims(bases[0]!);
 		if (presim.error) return presim.error;
@@ -112,6 +123,7 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 	} catch (error) {
 		return failedWith(messageOf(error));
 	}
+	if (announcesPresim) run.onPresim!(false);
 	if (signals.abort.isTriggered()) return aborted();
 
 	// The lanes differ by gear or bonus stats alone, and the presims read only the healing model, so without a presim in

@@ -241,10 +241,7 @@ func runSimTarget(request *proto.RaidSimRequest, progress chan *proto.ProgressMe
 			}
 		}
 		onProgress = func(p rounds.Progress) {
-			// A later block can finish before block 0, and the bar shows no average until a round is stepped.
-			if len(rule.Results) == 0 {
-				return
-			}
+			// From the first block's count on. Until a round is stepped there is no average and no ±, so both read 0.
 			dps, hps := averages()
 			completed, total := statWeightProgressCounts(p.Completed, p.Total)
 			progress <- &proto.ProgressMetrics{
@@ -254,6 +251,8 @@ func runSimTarget(request *proto.RaidSimRequest, progress chan *proto.ProgressMe
 				TotalSims:           p.Lanes,
 				Dps:                 dps,
 				Hps:                 hps,
+				PrecisionError:      rule.ErrorPct,
+				PrecisionTarget:     request.SimOptions.Precision.TargetErrorPct,
 			}
 		}
 	}
@@ -275,7 +274,14 @@ func runSimTarget(request *proto.RaidSimRequest, progress chan *proto.ProgressMe
 	result = CombineConcurrentSimResults(rule.Results, request.SimOptions.Debug)
 	result.ErrorPct = rule.ErrorPct
 	dps, hps := averages()
-	final = &proto.ProgressMetrics{TotalIterations: result.IterationsDone, CompletedIterations: result.IterationsDone, Dps: dps, Hps: hps}
+	final = &proto.ProgressMetrics{
+		TotalIterations:     result.IterationsDone,
+		CompletedIterations: result.IterationsDone,
+		Dps:                 dps,
+		Hps:                 hps,
+		PrecisionError:      rule.ErrorPct,
+		PrecisionTarget:     request.SimOptions.Precision.TargetErrorPct,
+	}
 	return result
 }
 

@@ -1,4 +1,5 @@
 import { showsEpRatios } from '@features/results/model/sim_results';
+import { runningPrecisionLine } from '@features/results/model/target_precision';
 import { StatFilterPopover, useStatFilter } from '@features/stat-filters';
 import { ErrorOutcomeType, type ProgressMetrics, type StatWeightsResult } from '@generated/proto/api';
 import { ItemSlot, Stat } from '@generated/proto/common';
@@ -56,6 +57,7 @@ const precisionText = (key: string) => i18n.t(`sidebar.buttons.stat_weights.prec
 const trackerProgress = (metrics: ProgressMetrics): ProgressTrackerProgress => ({
 	current: metrics.completedIterations,
 	total: metrics.totalIterations,
+	readout: runningPrecisionLine(metrics, i18n.t('sidebar.buttons.stat_weights.modal.ep')),
 });
 
 export interface EpWeightsDialogProps {
@@ -99,7 +101,8 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 		start: startStatWeights,
 	} = useStatWeights({
 		onProgress: metrics => {
-			progressRef.current?.setProgress(trackerProgress(metrics));
+			// The result's message carries no counts and no ±, so the bar keeps the last report until the dialog closes.
+			if (!metrics.finalWeightResult) progressRef.current?.setProgress(trackerProgress(metrics));
 			// The result and error reports carry no counts.
 			if (metrics.totalIterations) Object.assign(runCounts.current, { completed: metrics.completedIterations, total: metrics.totalIterations });
 		},

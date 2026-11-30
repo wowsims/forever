@@ -1,6 +1,7 @@
 // Progress renders once per tick. A browser-level check waits for text to appear, so it passes on
 // tick two and can never see that tick one's numbers were dropped; that gap is what the "same commit" case below covers.
 import { ProgressMetrics } from '@generated/proto/api';
+import i18n from '@i18n/config';
 import { formatToNumber } from '@sim/utils/format';
 import { renderWithHost } from '@testing/react';
 import { mockSubscriptions } from '@testing/sim/subscriptions';
@@ -8,6 +9,7 @@ import { act } from '@testing-library/react';
 import { Profiler } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import english from '../../../../../assets/locales/en/translation.json';
 import type { SimResultsManager } from '../../model/results_manager';
 import { ResultsPanelStore } from './results_panel_store';
 import { SimResultsPanel } from './SimResultsPanel';
@@ -122,6 +124,33 @@ describe('SimResultsPanel', () => {
 		// And a stage change is still exactly one commit.
 		act(() => panel.showResult());
 		expect(commits.mock.calls.length).toBe(afterMount + 100);
+	});
+
+	it('walks a Target ± run from starting to its count with the target alone and no DPS, then its DPS and ±, then the result', async () => {
+		i18n.addResourceBundle('en', 'translation', english, true, true);
+		try {
+			const { view } = await mount(panel, false, {} as SimResultsManager);
+			const dps = () => zone(view, '[data-testid="results-sim-dps"] [data-testid="topline-result-avg"]').textContent;
+			const bar = () => zone(view, '[data-testid="results-sim-progress"] [role="progressbar"]').getAttribute('aria-valuenow');
+			act(() => panel.setPending());
+			expect(zone(view, READOUT).textContent).toBe(i18n.t('sidebar.results.progress.starting'));
+
+			// Before the rule's first step the blocks' count runs against the cap, with no average and no ± yet.
+			act(() => panel.setProgress(ProgressMetrics.create({ ...progress(0, 0, 300, 10_000), precisionTarget: 0.2 })));
+			expect(zone(view, READOUT).textContent).toBe('→ 0.20%');
+			expect(dps()).toBe('—');
+			expect(bar()).toBe('0.03');
+
+			act(() => panel.setProgress(ProgressMetrics.create({ ...progress(1234.5, 1, 500, 1000), precisionError: 0.3125, precisionTarget: 0.2 })));
+			expect(zone(view, READOUT).textContent).toBe('±0.31% → 0.20%');
+			expect(dps()).toBe('1234.50');
+			expect(bar()).toBe('0.5');
+
+			act(() => panel.showResult());
+			expect(zones(view)).toEqual({ pending: false, content: true });
+		} finally {
+			i18n.removeResourceBundle('en', 'translation');
+		}
 	});
 
 	it('shows the presim caption instead of the counter', async () => {

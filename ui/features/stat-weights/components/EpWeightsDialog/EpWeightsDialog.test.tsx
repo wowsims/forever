@@ -98,7 +98,8 @@ vi.mock('../SavedEpWeights', () => ({ SavedEpWeights: () => null }));
 vi.mock('@i18n/config', () => ({
 	default: {
 		t: (key: string, options?: Record<string, unknown>) => {
-			const shown = options?.refStatName ?? options?.time;
+			const precision = options?.target === undefined ? undefined : [options.error, options.target, options.unit].filter(Boolean).join(' ');
+			const shown = options?.refStatName ?? options?.time ?? precision;
 			return shown ? `${key}[${shown}]` : key;
 		},
 	},
@@ -635,6 +636,38 @@ describe('EpWeightsDialog', () => {
 			const stdevCells = [...strength.querySelectorAll('[data-testid="stdev-cell"]')];
 			expect(stdevCells[0].hasAttribute('data-unused')).toBe(false);
 			expect(stdevCells[2].hasAttribute('data-unused')).toBe(true);
+		});
+
+		it('reads out a Target ± run’s widest EP ± against the target under the bar, the target alone before a ±, with the bar on the iterations', async () => {
+			let report!: (metrics: object) => void;
+			let finish!: (result: StatWeightsResult) => void;
+			player.computeStatWeights.mockImplementation(
+				(_stats, _pseudo, _ref, onProgress) =>
+					new Promise(resolve => {
+						report = onProgress;
+						finish = resolve;
+					}),
+			);
+			renderDialog();
+			await act(async () => {
+				fireEvent.click(calculate());
+			});
+			const progress = rootElem.querySelector('[data-testid="progress-tracker-dialog"]')!;
+			const readout = () => progress.querySelector('[data-testid="progress-tracker-modal-progress-text"]')!.textContent;
+
+			act(() => report({ completedSims: 0, totalSims: 8, completedIterations: 300, totalIterations: 0, precisionTarget: 0.05 }));
+			expect(readout()).toBe('sidebar.precision.running_unit_target[0.05 sidebar.buttons.stat_weights.modal.ep]');
+
+			act(() =>
+				report({ completedSims: 2, totalSims: 8, completedIterations: 1000, totalIterations: 4000, precisionError: 0.1234, precisionTarget: 0.05 }),
+			);
+			expect(readout()).toBe('sidebar.precision.running_unit[0.12 0.05 sidebar.buttons.stat_weights.modal.ep]');
+			expect(progress.querySelector('[role="progressbar"]')!.getAttribute('aria-valuenow')).toBe('0.25');
+
+			act(() => report({ finalWeightResult: weightsResult([[STRENGTH, 2]]) }));
+			expect(readout()).toBe('sidebar.precision.running_unit[0.12 0.05 sidebar.buttons.stat_weights.modal.ep]');
+
+			await act(async () => finish(weightsResult([[STRENGTH, 2]])));
 		});
 
 		it('shows the time left beside the elapsed time once an iteration is done, and raises it when Target ± plans more', async () => {

@@ -29,6 +29,16 @@ type Story = StoryObj<typeof meta>;
 
 export const Bar: Story = {};
 
+/** A Target ± run: the readout is the ± reached against the target, while the fill follows the iterations. */
+export const TargetPrecision: Story = {
+	args: { title: undefined, progress: 0.67, readout: '±0.31% → 0.20%' },
+};
+
+/** A Target ± run before its first step, which has no ± yet: the target alone. */
+export const TargetPrecisionStarting: Story = {
+	args: { title: undefined, progress: 0.05, readout: '→ 0.20%' },
+};
+
 /** The fill glides from one report to the next; with reduced motion it steps. */
 export const Moving: Story = {
 	args: { title: 'Running' },

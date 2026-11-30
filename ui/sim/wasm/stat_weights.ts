@@ -76,6 +76,7 @@ export const runConcurrentStatWeights = async (
 	let state: RoundState | undefined;
 	let calc: StatWeightsCalcRequest | undefined;
 	let stepped = false;
+	let precisionError = 0;
 
 	const step = async (round: number, live: readonly number[], blocks: readonly RaidSimResult[], workerIndex: number): Promise<LanesDecision> => {
 		const result = await workerPool.roundStep(
@@ -86,6 +87,7 @@ export const runConcurrentStatWeights = async (
 		state = result.state;
 		calc = result.weightsCalc;
 		stepped = true;
+		precisionError = result.error;
 		return { leave: result.leave, end: result.end, projectedIterations: Number(result.projectedIterations) };
 	};
 
@@ -107,7 +109,15 @@ export const runConcurrentStatWeights = async (
 			projectedIterations: lanes.length * rule.maxIterations,
 			step,
 			onProgress: ({ completed, total, lanesDone, lanes }) =>
-				onProgress(ProgressMetrics.create({ ...iterationCounts(completed, total), completedSims: lanesDone, totalSims: lanes })),
+				onProgress(
+					ProgressMetrics.create({
+						...iterationCounts(completed, total),
+						completedSims: lanesDone,
+						totalSims: lanes,
+						precisionError,
+						precisionTarget: rule.weights?.target?.epCi ?? 0,
+					}),
+				),
 		},
 		workerPool,
 		signals,

@@ -132,6 +132,7 @@ describe('runConcurrentStatSweep', () => {
 
 		expect(result).toEqual(StatSweepResult.create({ lanes: lanes(2) }));
 		expect(onProgress.mock.calls.at(-1)![0]).toEqual(ProgressMetrics.create({ finalSweepResult: result }));
+		for (const [report] of onProgress.mock.calls) expect(report).toMatchObject({ precisionError: 0, precisionTarget: 0 });
 		const calls = pool.roundStep.mock.calls.map(([request]) => request);
 		expect(calls.map(({ round }) => round)).toEqual([0, 1, 2]);
 		const states = await Promise.all(pool.roundStep.mock.results.map(({ value }) => value as Promise<RoundStepResult>));
@@ -144,10 +145,11 @@ describe('runConcurrentStatSweep', () => {
 		expect(held.find(({ request }) => roundOf(request) === 2)!.request.simOptions!.iterations).toBe(50);
 	});
 
-	it('reports no total until the first step of a Target ± run, then the lanes that left with every message', async () => {
+	it('reports no total and the target with no ± until the first step of a Target ± run, then the lanes that left and the last step’s ± with every message', async () => {
 		const { workerPool, held } = makePool(sweepRequests(2 ** 31 - 1, 1), ({ round, live }) => ({
 			projectedIterations: 2000n,
 			sweep: StatSweepResult.create({ lanes: [leftLane(round)] }),
+			error: 4 / (round + 1),
 			...(round === 3 ? { end: true, leave: live } : {}),
 		}));
 		let now = 0;
@@ -157,13 +159,18 @@ describe('runConcurrentStatSweep', () => {
 		const running = runConcurrentStatSweep(StatSweepRequest.create(), workerPool, progress => reports.push(progress), newSignals());
 		await vi.waitFor(() => expect(held).toHaveLength(3));
 		held[0].report(40);
-		expect(reports.at(-1)).toMatchObject({ completedIterations: 40, totalIterations: 0 });
+		expect(reports.at(-1)).toMatchObject({ completedIterations: 40, totalIterations: 0, precisionError: 0, precisionTarget: 1 });
 		await drive(running, held);
 		clock.mockRestore();
 
 		const measured = reports.filter(({ finalSweepResult, totalIterations }) => !finalSweepResult && totalIterations);
 		expect(measured.length).toBeGreaterThan(0);
-		for (const report of measured) expect(report.sweepLanes!.lanes).toHaveLength(1);
+		for (const report of measured) {
+			expect(report.sweepLanes!.lanes).toHaveLength(1);
+			// Each step's lane carries its round as its DPS.
+			expect(report).toMatchObject({ precisionError: 4 / (report.sweepLanes!.lanes[0].dps!.avg + 1), precisionTarget: 1 });
+		}
+		expect(measured.at(-1)!.precisionError).toBe(1);
 	});
 
 	it('settles on Stop with the aborted outcome and the lanes Go reported before it, and leaves no block running', async () => {

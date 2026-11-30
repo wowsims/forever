@@ -18,6 +18,7 @@ type raceRound struct {
 	decision     rounds.Decision
 	stage        proto.BulkSimStage
 	ceilingDrops int32 // The ceiling's drops up to this round, this round's included.
+	errorPct     float64
 }
 
 // Steps the rule over the values until it ends, as the ledger would, and returns every round.
@@ -37,7 +38,7 @@ func runRace(t *testing.T, race *bulkRace, values raceValues) []raceRound {
 			blocks[i] = values(lane, round)
 		}
 		decision := race.Step(round, slices.Clone(live), blocks)
-		steps = append(steps, raceRound{live: slices.Clone(live), decision: decision, stage: race.stage, ceilingDrops: race.ceilingDrops})
+		steps = append(steps, raceRound{live: slices.Clone(live), decision: decision, stage: race.stage, ceilingDrops: race.ceilingDrops, errorPct: race.errorPct})
 		live = slices.DeleteFunc(live, func(lane int32) bool { return slices.Contains(decision.Leave, lane) })
 		if decision.End {
 			break
@@ -285,7 +286,7 @@ func TestBulkRaceTiesAPairWithinThePrecision(t *testing.T) {
 	}
 
 	request := bulkSimTestRequest(100, 2)
-	decisions, _ := runSession(t, "tie", request, values)
+	decisions, _, _ := runSession(t, "tie", request, values)
 	steps := runRace(t, newBulkRace(2, 2, request.BaseRequest.SimOptions), values)
 	if len(decisions) != len(steps) {
 		t.Fatalf("the session ran %d rounds, the rule %d", len(decisions), len(steps))
@@ -413,6 +414,48 @@ func swinging(offset, phase, amplitude float64) []float64 {
 		}
 		return 1000 + offset + swing
 	})
+}
+
+// With a Target ± the finalist part carries the widest ± of the shown rows and the baseline, narrowing to the result's;
+// the race part and a run with a count carry none.
+func TestBulkRaceCarriesTheFinalistPartsWidestError(t *testing.T) {
+	values := func(lane, _ int32) []float64 {
+		// Lane 3 trails lane 1 by 1 ± 20 and leaves after about 3,200 iterations; lane 2 trails by 55 and leaves at once.
+		return [][]float64{swinging(-100, 1, 10), swinging(5, 1, 10), swinging(-50, 1, 10), swinging(4, -1, 10)}[lane]
+	}
+	const target = 0.03
+	request := bulkSimTestRequest(100, 3)
+	for _, options := range []*proto.SimOptions{{Precision: &proto.SimPrecision{TargetErrorPct: target}}, {Iterations: 2000}} {
+		race := newBulkRace(3, 1, options)
+		steps := runRace(t, race, values)
+		last := len(steps) - 1
+		racing, previous := 0, math.Inf(1)
+		for round, step := range steps {
+			if step.stage == proto.BulkSimStage_BulkSimStageRace {
+				racing++
+			}
+			if step.stage == proto.BulkSimStage_BulkSimStageRace || options.Precision == nil {
+				if step.errorPct != 0 {
+					t.Fatalf("%v, round %d in stage %v: ± %v, want none", options, round, step.stage, step.errorPct)
+				}
+				continue
+			}
+			if step.errorPct <= 0 || step.errorPct > previous || (round < last && (round+1)*BulkRaceBlockIterations >= BulkRaceResultFloor && step.errorPct <= target) {
+				t.Fatalf("%v, round %d: ± %v after %v, want one that narrows and stays over the target %v until the end", options, round, step.errorPct, previous, target)
+			}
+			previous = step.errorPct
+		}
+		if racing == 0 {
+			t.Fatalf("%v: no round in the race part, so the check above proves little", options)
+		}
+		if options.Precision == nil {
+			continue
+		}
+		result := bulkRaceResult(race, GetBulkSimBaselineGear(request), bulkSimCandidates(request), 101, 1)
+		if observed := result.StageMetrics[len(result.StageMetrics)-1].ObservedErrorPct; steps[last].errorPct != observed {
+			t.Errorf("%v: the run ends at ± %v, the result's widest ± is %v", options, steps[last].errorPct, observed)
+		}
+	}
 }
 
 // Settled rows go on with the baseline until every one of them meets the request's Target ±, and leave in the first

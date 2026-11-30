@@ -14,7 +14,7 @@ import { targetPrecisionLine } from '../../model/target_precision';
 import { type ResultMetric, toplineResultMetrics } from '../../model/topline_metrics';
 import { formatAverage, formatStdev } from '../ResultMetricList/utils';
 import { isRunStage, ResultsPanelStage, type ResultsPanelStore } from './results_panel_store';
-import { useRunProgress } from './SimProgress';
+import { runningAverage, useRunProgress } from './SimProgress';
 import { FRESHNESS_TEXT } from './SimResultSummary';
 
 export interface SimResultReadoutRun {
@@ -88,7 +88,7 @@ export interface SimResultReadoutProps {
 // Mounted with the run, so it starts from the store's progress for that run rather than from the last one's.
 const RunReadout = ({ panel, metric }: { panel: ResultsPanelStore; metric: SimResultReadoutRun['metric'] }) => {
 	const { progress, fraction } = useRunProgress(panel);
-	return <SimResultReadoutView run={{ metric, value: progress?.completedIterations ? progress[metric] : undefined, fraction }} />;
+	return <SimResultReadoutView run={{ metric, value: runningAverage(progress, metric), fraction }} />;
 };
 
 export const SimResultReadout = ({ panel, results }: SimResultReadoutProps) => {

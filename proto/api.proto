@@ -241,7 +241,7 @@ message RoundStepResult {
 	repeated int32 leave = 2;
 	bool end = 3;
 	int64 projected_iterations = 4; // The progress bar's total, every lane together.
-	double error = 5; // The ± reached, in the rule's unit.
+	double error = 5; // The ± the rule stops on after this round, in the rule's unit: the single sim's, or the widest among the stats or lanes the round stepped.
 	ErrorOutcome failed = 6;
 	StatWeightsCalcRequest weights_calc = 7; // The stat weights rule's, set in the round that ends the run.
 	StatSweepResult sweep = 8; // The stat sweep rule's, every lane that has left by this round.
@@ -1121,6 +1121,8 @@ message ProgressMetrics {
 	BulkSimStage bulk_stage = 12;
 	StatSweepResult final_sweep_result = 14;
 	StatSweepResult sweep_lanes = 15; // A running stat sweep's lanes, every one that has left so far.
+	double precision_error = 16; // The ± the run's rule stops on, as its last step left it, in the target's unit; 0 before its first step.
+	double precision_target = 17; // The run's Target ±, in its unit; 0 for a run with no target, and for Batch outside its finalist part.
 }
 
 message BulkSettings {
@@ -1229,6 +1231,7 @@ message BulkRaceOpenResult {
 	int32 max_iterations = 3; // Per lane.
 	int64 projected_iterations = 4; // The progress bar's total until the first round is stepped.
 	BulkSimStage stage = 5; // Until the first round is stepped.
+	double target_error_pct = 6; // The Target ± the shown rows and the baseline finish on; 0 with a count.
 }
 message BulkRaceBlock {
 	int32 lane = 1;
@@ -1248,6 +1251,7 @@ message BulkRaceStepResult {
 	BulkSimResult result = 5; // Set when end is.
 	ErrorOutcome failed = 6; // Ends the run; the session is closed.
 	double baseline_dps = 7; // The baseline's mean so far.
+	double error_pct = 8; // In the finalist part with a Target ±, the widest 95 % ± among the shown rows and the baseline; 0 otherwise.
 }
 message BulkRaceCloseRequest {
 	string session = 1;

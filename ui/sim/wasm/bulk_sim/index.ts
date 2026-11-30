@@ -109,6 +109,7 @@ export const runConcurrentBulkSim = async (
 
 		let stage = opened.stage;
 		let baselineDps = 0;
+		let errorPct = 0;
 		let result: BulkSimResult | undefined;
 		const step = async (round: number, live: readonly number[], blocks: readonly RaidSimResult[]): Promise<LanesDecision> => {
 			const stepped = await workerPool.bulkRaceStep(
@@ -118,6 +119,7 @@ export const runConcurrentBulkSim = async (
 			if (stepped.failed) return { leave: [], end: true, projectedIterations: 0, failed: stepped.failed };
 			stage = stepped.stage;
 			baselineDps = stepped.baselineDps;
+			errorPct = stepped.errorPct;
 			result = stepped.result;
 			return { leave: stepped.leave, end: stepped.end, projectedIterations: Number(stepped.projectedIterations) };
 		};
@@ -138,6 +140,8 @@ export const runConcurrentBulkSim = async (
 				stepWorker: SESSION_WORKER,
 				onProgress: ({ completed, total, lanesDone, lanes }) => {
 					const scale = total > INT32_MAX ? INT32_MAX / total : 1;
+					// As the race's precisionProgress gives them natively: the finalist part's ± and target, none in the race part.
+					const finalist = stage === BulkSimStage.BulkSimStageFinalist;
 					onProgress(
 						ProgressMetrics.create({
 							bulkStage: stage,
@@ -146,6 +150,8 @@ export const runConcurrentBulkSim = async (
 							completedSims: lanesDone,
 							totalSims: lanes,
 							dps: baselineDps,
+							precisionError: finalist ? errorPct : 0,
+							precisionTarget: finalist ? opened.targetErrorPct : 0,
 						}),
 					);
 				},

@@ -14,7 +14,7 @@ import {
 import { SimSignals } from '../sim_signal_manager';
 import { WorkerPool, WorkerProgressCallback } from '../workers/worker_pool';
 import { LanesDecision, messageOf, runLanes } from './round_runner';
-import { ROUND_BLOCK_ITERATIONS } from './rounds_constants_auto_gen';
+import { ROUND_BLOCK_ITERATIONS, ROUND_FLOOR_ITERATIONS } from './rounds_constants_auto_gen';
 import { makeAndSendRaidSimError } from './sim';
 
 // The metrics a rule reads of a block, and the block's error.
@@ -78,19 +78,20 @@ export const runSingleSim = async (
 			// The cap: a fraction the blocks report against a lower total before the first step would hold.
 			projectedIterations: maxIterations,
 			step,
-			// A later block can finish before block 0, and the bar shows no average until a round is stepped.
-			onProgress: ({ completed, total, lanesDone, lanes }) => {
-				if (iterations)
-					onProgress(
-						ProgressMetrics.create({
-							totalIterations: total,
-							completedIterations: completed,
-							completedSims: lanesDone,
-							totalSims: lanes,
-							...averages(),
-						}),
-					);
-			},
+			onPresim: presimRunning => onProgress(ProgressMetrics.create({ totalIterations: Math.min(ROUND_FLOOR_ITERATIONS, maxIterations), presimRunning })),
+			// From the first block's count on. Until a round is stepped there is no average and no ±, so both read 0.
+			onProgress: ({ completed, total, lanesDone, lanes }) =>
+				onProgress(
+					ProgressMetrics.create({
+						totalIterations: total,
+						completedIterations: completed,
+						completedSims: lanesDone,
+						totalSims: lanes,
+						...averages(),
+						precisionError: errorPct,
+						precisionTarget: precision!.targetErrorPct,
+					}),
+				),
 		},
 		workerPool,
 		signals,
@@ -106,6 +107,8 @@ export const runSingleSim = async (
 				totalIterations: result.iterationsDone,
 				completedIterations: result.iterationsDone,
 				...averages(),
+				precisionError: errorPct,
+				precisionTarget: precision!.targetErrorPct,
 				finalRaidResult: result,
 			}),
 		);

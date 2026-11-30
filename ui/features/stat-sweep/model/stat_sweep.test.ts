@@ -130,7 +130,15 @@ describe('advanceSweepProgress', () => {
 	it("counts the stats done plus the running stat's share of its run, and estimates the rest at the rate so far", () => {
 		const progress = advanceSweepProgress(startSweepProgress(4), 1, 2500, 5000, 30);
 
-		expect(progress).toEqual({ statCount: 4, running: 1, completed: 1.5, iterationsPerStat: 5000, secondsRemaining: 50 });
+		expect(progress).toEqual({
+			statCount: 4,
+			running: 1,
+			completed: 1.5,
+			iterationsPerStat: 5000,
+			secondsRemaining: 50,
+			precisionError: 0,
+			precisionTarget: 0,
+		});
 	});
 
 	it('never falls back when a run projects more iterations than it did', () => {

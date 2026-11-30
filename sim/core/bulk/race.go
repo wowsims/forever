@@ -61,6 +61,7 @@ type bulkRace struct {
 	settledAt      int32             // The count at the first round from the result floor where the shown order was settled.
 	pairs          []racePair        // The shown rows' adjacent pairs as the last round left them.
 	race           raceStageSnapshot // At the round the race part ended, when there was one.
+	errorPct       float64           // In the finalist part with a Target ±, the widest ± among the shown rows and the baseline at the last round; 0 otherwise.
 }
 
 type raceStageSnapshot struct {
@@ -165,6 +166,9 @@ func (race *bulkRace) Step(_ int32, live []int32, blocks [][]float64) rounds.Dec
 			settled = settled && pair.settled()
 		}
 		race.pairs = pairs
+		if race.finish.targetPct > 0 {
+			race.errorPct = race.observedErrorPct()
+		}
 	}
 	if settled && n >= BulkRaceResultFloor && race.settledAt == 0 {
 		race.settledAt = n
@@ -345,6 +349,14 @@ func (race *bulkRace) observedErrorPct() float64 {
 		widest = max(widest, rounds.ErrorPct(race.lanes[lane].sums))
 	}
 	return widest
+}
+
+// The ± the finalist part stops on and its target, as progress carries them: both 0 in the race part and with a count.
+func (race *bulkRace) precisionProgress() (errorPct, target float64) {
+	if race.stage != proto.BulkSimStage_BulkSimStageFinalist {
+		return 0, 0
+	}
+	return race.errorPct, race.finish.targetPct
 }
 
 func (race *bulkRace) finishingLanes() []int32 {

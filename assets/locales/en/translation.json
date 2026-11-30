@@ -3466,7 +3466,11 @@
 			"iterations_tooltip": "The iterations each run takes.",
 			"max_multiplier_tooltip": "The most iterations a run may take, in thousands. Empty sets no cap.",
 			"result": "±{{error}}% · {{iterations}} iterations",
-			"result_cap_reached": "±{{error}}% · cap reached · {{iterations}} iterations"
+			"result_cap_reached": "±{{error}}% · cap reached · {{iterations}} iterations",
+			"running": "±{{error}}% → {{target}}%",
+			"running_target": "→ {{target}}%",
+			"running_unit": "±{{error}} → {{target}} {{unit}}",
+			"running_unit_target": "→ {{target}} {{unit}}"
 		},
 		"warnings": {
 			"label": "Warnings",

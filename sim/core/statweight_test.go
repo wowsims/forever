@@ -858,6 +858,9 @@ func TestStatWeightsProgressEndsWithEveryLaneDone(t *testing.T) {
 		var last *proto.ProgressMetrics
 		for metrics := range progress {
 			last = metrics
+			if target == nil && (metrics.PrecisionError != 0 || metrics.PrecisionTarget != 0) {
+				t.Fatalf("a run with no target reports ± %v against %v", metrics.PrecisionError, metrics.PrecisionTarget)
+			}
 		}
 		if last == nil || last.CompletedSims != last.TotalSims || last.CompletedIterations != last.TotalIterations {
 			t.Errorf("target %v: last progress %v, want every lane and iteration done", target, last)
@@ -865,8 +868,8 @@ func TestStatWeightsProgressEndsWithEveryLaneDone(t *testing.T) {
 	}
 }
 
-// Before its first round is stepped a Target ± run reports a rising count with no total, and from then on a fraction
-// that never falls.
+// Before its first round is stepped a Target ± run reports a rising count with no total and the target with no ±, and
+// from then on a fraction that never falls and the widest EP ± of the stats running, within the target at the end.
 func TestStatWeightsTargetRunCountsBeforeItsFirstStep(t *testing.T) {
 	request := weaponTesterStatWeightsRequest(StatWeightTargetProbeIterations)
 	request.StatsToWeigh = []proto.Stat{proto.Stat_StatAttackPower, proto.Stat_StatHitRating}
@@ -880,15 +883,26 @@ func TestStatWeightsTargetRunCountsBeforeItsFirstStep(t *testing.T) {
 
 	var counts []int32
 	var fractions []float64
+	var last *proto.ProgressMetrics
 	for metrics := range progress {
+		if metrics.PrecisionTarget != request.Target.EpCi {
+			t.Fatalf("a report against a target of %v, want %v", metrics.PrecisionTarget, request.Target.EpCi)
+		}
 		if metrics.TotalIterations == 0 {
-			if len(fractions) > 0 {
-				t.Fatalf("a report with no total after the first step: %v", metrics)
+			if len(fractions) > 0 || metrics.PrecisionError != 0 {
+				t.Fatalf("a report with no total after the first step, or with a ±: %v", metrics)
 			}
 			counts = append(counts, metrics.CompletedIterations)
 			continue
 		}
+		if metrics.PrecisionError <= 0 {
+			t.Fatalf("a report after the first step with no ±: %v", metrics)
+		}
 		fractions = append(fractions, float64(metrics.CompletedIterations)/float64(metrics.TotalIterations))
+		last = metrics
+	}
+	if last == nil || last.PrecisionError > request.Target.EpCi {
+		t.Errorf("the run ends at %v, want a ± within the target %v", last, request.Target.EpCi)
 	}
 	if len(counts) == 0 || counts[0] <= 0 || !slices.IsSorted(counts) {
 		t.Errorf("counts before the first step %v, want at least one, rising from above 0", counts)

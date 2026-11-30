@@ -249,6 +249,7 @@ func stepSweep(request *proto.RoundStepRequest) *proto.RoundStepResult {
 		Leave:               decision.Leave,
 		End:                 decision.End,
 		ProjectedIterations: decision.Projected,
+		Error:               rule.ErrorCi,
 		Sweep:               rule.Result(),
 	}
 }
@@ -332,6 +333,7 @@ func stepStatWeights(request *proto.RoundStepRequest) *proto.RoundStepResult {
 		Leave:               decision.Leave,
 		End:                 decision.End,
 		ProjectedIterations: decision.Projected,
+		Error:               rule.errorCi,
 	}
 	if decision.End {
 		result.WeightsCalc = rule.calc()

@@ -11868,10 +11868,34 @@
 						},
 						"result_cap_reached": {
 							"type": "string"
+						},
+						"running": {
+							"type": "string"
+						},
+						"running_target": {
+							"type": "string"
+						},
+						"running_unit": {
+							"type": "string"
+						},
+						"running_unit_target": {
+							"type": "string"
 						}
 					},
 					"additionalProperties": false,
-					"required": ["settings", "target", "target_tooltip", "iterations_tooltip", "max_multiplier_tooltip", "result", "result_cap_reached"]
+					"required": [
+						"settings",
+						"target",
+						"target_tooltip",
+						"iterations_tooltip",
+						"max_multiplier_tooltip",
+						"result",
+						"result_cap_reached",
+						"running",
+						"running_target",
+						"running_unit",
+						"running_unit_target"
+					]
 				},
 				"warnings": {
 					"type": "object",

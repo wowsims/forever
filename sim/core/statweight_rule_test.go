@@ -241,6 +241,66 @@ func TestStatWeightRuleWaitsForTheReferenceStats(t *testing.T) {
 	}
 }
 
+// Records the rule's ± after every step, and the widest EP ± of the round's stats from that step's weights.
+type statWeightErrorRecorder struct {
+	*statWeightRule
+	errors, widest []float64
+}
+
+func (r *statWeightErrorRecorder) Step(round int32, live []int32, blocks []statWeightBlock) rounds.Decision {
+	decision := r.statWeightRule.Step(round, live, blocks)
+	r.errors = append(r.errors, r.errorCi)
+	widest := 0.0
+	if r.target != nil {
+		weights, _ := calcStatWeights(r.calc())
+		for stat, lanes := range r.statLanes {
+			if !slices.Contains(live, lanes[0]) {
+				continue
+			}
+			unitStat := r.unitStat(stat)
+			for _, metric := range r.metrics {
+				epStdev := statWeightEpStdev(weights, r.precision.EpReferenceStat, r.precision.HpsReferenceStat, metric, unitStat)
+				widest = max(widest, StatWeightZ90*epStdev/math.Sqrt(weights.SampleCounts.Get(unitStat)))
+			}
+		}
+	}
+	r.widest = append(r.widest, widest)
+	return decision
+}
+
+// With a target the rule carries the widest EP ± of the stats each round stepped, over the target past the floor until
+// the run ends; without one, none.
+func TestStatWeightRuleCarriesTheWidestEpCiOfTheStatsItStepped(t *testing.T) {
+	requests := madeUpStatWeightRequests([]proto.Stat{proto.Stat_StatAgility, proto.Stat_StatHitRating, proto.Stat_StatStrength}, proto.Stat_StatAgility, proto.Stat_StatAgility)
+	madeUp := map[stats.UnitStat]madeUpStat{
+		agilityUnitStat:   {dps: 1, dpsNoise: noisy},
+		hitRatingUnitStat: {dps: 3, dpsNoise: quiet},
+		strengthUnitStat:  {dps: 2, dpsNoise: 2 * noisy},
+	}
+	for _, target := range []*proto.StatWeightsTarget{madeUpTarget, nil} {
+		rule := &statWeightErrorRecorder{statWeightRule: madeUpStatWeightRule(requests, target, math.MaxInt32)}
+		if target == nil {
+			rule.statWeightRule = statWeightRuleOver(requests, nil, 1250, 1250)
+		}
+		if rule.errorCi != 0 {
+			t.Fatalf("target %v: ± %v before the first round, want none", target, rule.errorCi)
+		}
+		stepped := stepMadeUpRun(t, rule.statWeightRule, madeUpRun{stats: madeUp, stepper: rule})
+		last := len(stepped.decisions) - 1
+		for round, got := range rule.errors {
+			if got != rule.widest[round] || (target == nil && got != 0) {
+				t.Fatalf("target %v, round %d: ± %v, want the widest of the round's stats, %v", target, round, got, rule.widest[round])
+			}
+			if target != nil && round > madeUpFloorRound && round < last && got <= target.EpCi {
+				t.Errorf("round %d: the run goes on at ± %v, within the target", round, got)
+			}
+		}
+		if target != nil && rule.errors[last] > target.EpCi {
+			t.Errorf("the run ends at ± %v, over the target %v", rule.errors[last], target.EpCi)
+		}
+	}
+}
+
 // A stat that left is in no later round, its sums stay as they were, and the EP ± the result shows is within the
 // target, judged against the reference stat's final weight.
 func TestStatWeightRuleReopensNothing(t *testing.T) {

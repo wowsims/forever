@@ -61,9 +61,10 @@ type statWeightRule struct {
 	refs          []bool    // By stat: a reference stat of a targeted metric.
 	done          []bool    // By stat: its lanes have left.
 	refsDone      bool
-	iterations    int32 // The baseline's.
-	deathRounds   int32 // The rounds whose deaths count: the floor's with a target, every round without.
-	deathIters    int32 // The iterations of the rounds whose deaths count.
+	iterations    int32   // The baseline's.
+	deathRounds   int32   // The rounds whose deaths count: the floor's with a target, every round without.
+	deathIters    int32   // The iterations of the rounds whose deaths count.
+	errorCi       float64 // With a target, the widest EP ± among the stats the last round stepped, in the targeted metrics; 0 before the first round.
 }
 
 func newStatWeightRule(roundRule *proto.RoundRule) *statWeightRule {
@@ -194,14 +195,18 @@ func (rule *statWeightRule) Step(round int32, live []int32, blocks []statWeightB
 	}
 
 	// The run ends by naming every lane that leaves, so the progress counts each of them done.
-	if rule.iterations >= rule.maxIterations {
-		return rounds.Decision{Leave: live, End: true}
-	}
 	if rule.target == nil {
+		if rule.iterations >= rule.maxIterations {
+			return rounds.Decision{Leave: live, End: true}
+		}
 		return rounds.Decision{Projected: int64(len(rule.lanes)) * int64(rule.maxIterations)}
 	}
 	weights, err := calcStatWeights(rule.calc())
 	if err != nil {
+		return rounds.Decision{Leave: live, End: true}
+	}
+	rule.errorCi = rule.widestEpCi(weights)
+	if rule.iterations >= rule.maxIterations {
 		return rounds.Decision{Leave: live, End: true}
 	}
 	var leave []int32
@@ -248,15 +253,36 @@ func (rule *statWeightRule) allRefsMet(weights *StatWeightsResult) bool {
 
 // Whether the stat's EP ± is within the target in every targeted metric. A ± that is not a number counts as within.
 func (rule *statWeightRule) met(weights *StatWeightsResult, stat int) bool {
-	unitStat := rule.unitStat(stat)
-	samples := weights.SampleCounts.Get(unitStat)
 	for _, metric := range rule.metrics {
-		epStdev := statWeightEpStdev(weights, rule.precision.EpReferenceStat, rule.precision.HpsReferenceStat, metric, unitStat)
-		if StatWeightZ90*epStdev/math.Sqrt(samples) > rule.target.EpCi {
+		if rule.epCi(weights, stat, metric) > rule.target.EpCi {
 			return false
 		}
 	}
 	return true
+}
+
+// The 90 % ± of the stat's EP in one metric, per point.
+func (rule *statWeightRule) epCi(weights *StatWeightsResult, stat int, metric proto.StatWeightsTargetMetric) float64 {
+	unitStat := rule.unitStat(stat)
+	epStdev := statWeightEpStdev(weights, rule.precision.EpReferenceStat, rule.precision.HpsReferenceStat, metric, unitStat)
+	return StatWeightZ90 * epStdev / math.Sqrt(weights.SampleCounts.Get(unitStat))
+}
+
+// The widest EP ± among the stats not done, in every targeted metric, leaving out a ± that is not a number, which met
+// counts as within the target.
+func (rule *statWeightRule) widestEpCi(weights *StatWeightsResult) float64 {
+	widest := 0.0
+	for stat, done := range rule.done {
+		if done {
+			continue
+		}
+		for _, metric := range rule.metrics {
+			if ci := rule.epCi(weights, stat, metric); !math.IsNaN(ci) {
+				widest = max(widest, ci)
+			}
+		}
+	}
+	return widest
 }
 
 func (rule *statWeightRule) weighsNothing(weights *StatWeightsResult, stat int) bool {

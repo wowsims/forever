@@ -1,4 +1,4 @@
-import { PrecisionMetric, Raid as RaidProto } from '@generated/proto/api';
+import { PrecisionMetric, ProgressMetrics, Raid as RaidProto } from '@generated/proto/api';
 import { Encounter as EncounterProto } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { SimResult } from '@sim/proto/sim_result';
@@ -48,6 +48,24 @@ describe('SimResultReadout', () => {
 		await finished(0.35, 0.2);
 
 		expect(screen.getByTestId('sim-result-readout-precision').textContent).toBe('±0.35% · cap reached · 8,400 iterations');
+	});
+
+	it('shows no DPS for a running Target ± run before its first step, then its average', async () => {
+		const sim = { store: createSimStore(), getShowDamageMetrics: () => true, getShowThreatMetrics: () => false, getShowHealingMetrics: () => false };
+		const panel = new ResultsPanelStore();
+		const results = new SimResultsManager(sim as never);
+		renderWithHost(<SimResultReadout panel={panel} results={results} />, { sim });
+		const run = () => screen.getByTestId('sim-result-readout-run').textContent;
+
+		act(() => panel.setPending());
+		act(() => panel.setProgress(ProgressMetrics.create({ completedIterations: 300, totalIterations: 10_000, precisionTarget: 0.2 })));
+		expect(run()).toBe('— DPS3%');
+		act(() =>
+			panel.setProgress(
+				ProgressMetrics.create({ completedIterations: 500, totalIterations: 1000, dps: 1234.5, precisionError: 0.3, precisionTarget: 0.2 }),
+			),
+		);
+		expect(run()).toBe('1234.50 DPS50%');
 	});
 
 	it('reads out neither for a fixed count', async () => {

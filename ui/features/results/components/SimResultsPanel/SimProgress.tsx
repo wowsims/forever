@@ -8,6 +8,7 @@ import clsx, { ClassValue } from 'clsx';
 import { useLayoutEffect, useState } from 'react';
 
 import { formatDurationSeconds, formatToNumber } from '../../../../sim/utils/format';
+import { runningPrecisionLine } from '../../model/target_precision';
 import type { ResultsPanelStore } from './results_panel_store';
 
 export interface SimProgressProps {
@@ -18,10 +19,14 @@ export interface SimProgressProps {
 const fractionDone = (progress: ProgressMetrics | null): number | undefined =>
 	progress && !progress.presimRunning && progress.totalIterations > 0 ? progress.completedIterations / progress.totalIterations : undefined;
 
+/** None before a report has averages: a presim's report, and a Target ± run's reports before its first step, carry neither. */
+export const runningAverage = (progress: ProgressMetrics | null, metric: 'dps' | 'hps'): number | undefined =>
+	progress?.completedIterations && (progress.dps || progress.hps) ? progress[metric] : undefined;
+
 const readoutOf = (progress: ProgressMetrics | null): string => {
 	if (progress?.presimRunning) return i18n.t('sidebar.results.progress.presim_running');
 	if (!progress?.completedIterations) return i18n.t('sidebar.results.progress.starting');
-	return `${formatToNumber(progress.completedIterations)} / ${formatToNumber(progress.totalIterations)}`;
+	return runningPrecisionLine(progress) ?? `${formatToNumber(progress.completedIterations)} / ${formatToNumber(progress.totalIterations)}`;
 };
 
 interface ProgressMetricProps {
@@ -67,8 +72,8 @@ export const SimProgress = ({ panel, className }: SimProgressProps) => {
 					)
 				)}
 			</div>
-			{showDamage && <ProgressMetric metric="dps" value={progress?.dps} compact={false} />}
-			{showHealing && <ProgressMetric metric="hps" value={progress?.hps} compact={showDamage} />}
+			{showDamage && <ProgressMetric metric="dps" value={runningAverage(progress, 'dps')} compact={false} />}
+			{showHealing && <ProgressMetric metric="hps" value={runningAverage(progress, 'hps')} compact={showDamage} />}
 			<ProgressTrackerBar running progress={fraction} readout={readoutOf(progress)} className="w-full max-w-full" testId="results-sim-progress" />
 		</div>
 	);

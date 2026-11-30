@@ -58,6 +58,16 @@ describe('simProgress', () => {
 		expect(progress?.secondsRemaining).toBeCloseTo(170);
 	});
 
+	it('reads out the finalist part’s ± against its target, the target alone before a ±, and nothing with a count', () => {
+		const at = (fields: Partial<ProgressMetrics>) =>
+			simProgress(metrics({ totalIterations: 100, completedIterations: 50, bulkStage: BulkSimStage.BulkSimStageFinalist, ...fields }), config(), 0, 1000)
+				?.precision;
+		// The test i18n stub answers with the key.
+		expect(at({ precisionError: 0.31, precisionTarget: 0.2 })).toBe('sidebar.precision.running');
+		expect(at({ precisionTarget: 0.2 })).toBe('sidebar.precision.running_target');
+		expect(at({})).toBeUndefined();
+	});
+
 	it('returns null on an unusable estimate, so the last frame stays up', () => {
 		const unusable = config({ aggregateCompletedIterations: 50, aggregateTotalIterations: 100, aggregateStartedAt: NaN });
 		expect(simProgress(metrics({ totalIterations: 100, completedIterations: 50 }), unusable, 0, 1000)).toBeNull();

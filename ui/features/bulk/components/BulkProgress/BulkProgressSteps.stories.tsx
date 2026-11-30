@@ -2,6 +2,7 @@ import i18n from '@i18n/config';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ProgressTrackerDialog, type ProgressTrackerHandle } from '@ui-kit/ProgressTrackerDialog';
 
+import { BulkIterationsView } from './BulkIterations';
 import { BulkProgressSteps } from './BulkProgressSteps';
 
 const CURRENT_ENCOUNTER = { encounter: i18n.t('bulk_tab.settings.encounters.current'), encounterSummary: '3:00 ±5s · 1 target' };
@@ -29,6 +30,30 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const MidRun: Story = {};
+
+/** A Gear batch with a Target ± settling its shown rows: the widest ± among them and the baseline in place of the iterations. */
+export const SettlingWithTargetDialog: Story = {
+	render: () => (
+		<ProgressTrackerDialog
+			open
+			title={i18n.t('bulk_tab.progress.title')}
+			state={{
+				stage: 'sim',
+				message: (
+					<BulkIterationsView
+						iterations={{ completed: 64_900, total: 116_900 }}
+						precision={i18n.t('sidebar.precision.running', { error: '0.31', target: '0.20' })}
+					/>
+				),
+			}}
+			hasProgressBar
+			onCancel={() => {}}
+			ref={handle =>
+				handle?.setProgress({ title: i18n.t('bulk_tab.progress.finalist_rounds', { count: 5 }), current: 0.6, total: 1, secondsRemaining: 42 })
+			}
+		/>
+	),
+};
 
 /** A Builds batch in the progress dialog, a row per encounter and bundle group: one done, one 40% through, the rest pending. */
 export const BuildsDialog: Story = {

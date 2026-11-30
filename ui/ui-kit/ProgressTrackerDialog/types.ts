@@ -12,6 +12,8 @@ export interface ProgressTrackerProgress {
 	current?: number;
 	/** 0 is a count whose end is not known yet: the fill stays hidden and the readout shows `current` alone. */
 	total?: number;
+	/** Shown under the bar in place of the count; the fill still follows `current` and `total`. */
+	readout?: string;
 	/** Shows the time left on a line of its own; null keeps the line empty until there is an estimate, so the dialog does not grow. */
 	secondsRemaining?: number | null;
 }

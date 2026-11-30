@@ -210,15 +210,15 @@ describe('runConcurrentStatWeights', () => {
 		expect(Math.max(...ran(1))).toBeLessThanOrEqual(5);
 	});
 
-	it("reports the iterations run with no total until the first step of a Target ± run, then the runner's fraction with the lanes that left", async () => {
+	it("reports the iterations run with no total and the target with no ± until the first step of a Target ± run, then the runner's fraction with the lanes that left and the last step's ±", async () => {
 		const requests = statWeightRequests(INT32_MAX, StatWeightsTarget.create({ epCi: 0.05 }));
 		const { workerPool, held } = makePool(
 			6,
 			requests,
 			({ round, live }) =>
 				round < 2
-					? { projectedIterations: BigInt([9000, 6000][round]), leave: round ? [3] : [] }
-					: { end: true, leave: live, weightsCalc: StatWeightsCalcRequest.create() },
+					? { projectedIterations: BigInt([9000, 6000][round]), leave: round ? [3] : [], error: [0.4, 0.2][round] }
+					: { end: true, leave: live, weightsCalc: StatWeightsCalcRequest.create(), error: 0.04 },
 			{ hold: true },
 		);
 		let now = 0;
@@ -228,7 +228,14 @@ describe('runConcurrentStatWeights', () => {
 		const running = runConcurrentStatWeights(StatWeightsRequest.create(), workerPool, progress => reports.push(progress), newSignals());
 		await vi.waitFor(() => expect(held).toHaveLength(6));
 		held[0].report(40);
-		expect(reports.at(-1)).toMatchObject({ completedIterations: 40, totalIterations: 0, completedSims: 0, totalSims: 6 });
+		expect(reports.at(-1)).toMatchObject({
+			completedIterations: 40,
+			totalIterations: 0,
+			completedSims: 0,
+			totalSims: 6,
+			precisionError: 0,
+			precisionTarget: 0.05,
+		});
 		for (let block = 0; !held.every(({ ended }) => ended) || held.length < 17; block++) {
 			if (block > 100) throw new Error('the run never ends');
 			await settle();
@@ -241,7 +248,11 @@ describe('runConcurrentStatWeights', () => {
 		expect(measured[0].totalIterations).toBeLessThanOrEqual(9000);
 		expectForward(measured);
 		expect(measured.some(({ completedSims }) => completedSims === 1)).toBe(true);
-		expect(measured.at(-1)).toMatchObject({ completedSims: 6, totalSims: 6 });
+		expect(measured.at(-1)).toMatchObject({ completedSims: 6, totalSims: 6, precisionError: 0.04, precisionTarget: 0.05 });
+		for (const { precisionError, precisionTarget } of measured) {
+			expect([0.4, 0.2, 0.04]).toContain(precisionError);
+			expect(precisionTarget).toBe(0.05);
+		}
 	});
 
 	it('reports a fixed run against its count from the first message, scaled past the int32 range', async () => {
@@ -271,6 +282,7 @@ describe('runConcurrentStatWeights', () => {
 			expect(first.completedIterations).toBe(total === INT32_MAX ? Math.trunc((60 * INT32_MAX) / all) : 60);
 			expect(stepped.totalIterations).toBe(total);
 			expect(stepped.completedIterations).toBe(total === INT32_MAX ? Math.trunc((600 * INT32_MAX) / projected) : 600);
+			for (const report of [first, stepped]) expect(report).toMatchObject({ precisionError: 0, precisionTarget: 0 });
 		}
 	});
 

@@ -189,6 +189,22 @@ describe('BulkProgressDialog', () => {
 		}
 	});
 
+	it('shows the finalist part’s ± against its target in place of the iterations in a batch of one step, and the iterations again without one', () => {
+		i18n.addResourceBundle('en', 'translation', english, true, true);
+		try {
+			mount([CURRENT]);
+			const sim = { ...progressAt([CURRENT], 0), stage: 'sim', current: 3, total: 8, secondsRemaining: 30, iterations: { completed: 400, total: 1000 } };
+
+			tick({ ...sim, precision: '±0.31% → 0.20%' });
+			expect(screen.getByTestId('results-sim').textContent).toBe('±0.31% → 0.20%');
+
+			tick(sim);
+			expect(screen.getByTestId('results-sim').textContent).toBe('400 / 1000iterations complete');
+		} finally {
+			i18n.removeResourceBundle('en', 'translation');
+		}
+	});
+
 	it('shows no iterations line in a batch of several steps', () => {
 		const rows = [CURRENT, LONG_FIGHT];
 		mount(rows);

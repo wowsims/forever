@@ -27,6 +27,7 @@ type Sweep struct {
 	precision     *proto.StatSweepPrecision
 	maxIterations int32
 	lanes         []sweepLane
+	ErrorCi       float64 // With a target, the widest 90 % ± among the lanes the last round stepped, those dropped at the capped step left out; 0 before the first round.
 }
 
 func NewSweep(rule *proto.RoundRule) *Sweep {
@@ -101,6 +102,14 @@ func (s *Sweep) Step(round int32, live []int32, blocks []SweepBlock) Decision {
 		}
 	}
 	slices.Sort(leave)
+	if s.precision.TargetCi > 0 {
+		s.ErrorCi = 0
+		for _, index := range live {
+			if lane := &s.lanes[index]; !lane.dropped {
+				s.ErrorCi = max(s.ErrorCi, s.ci(lane))
+			}
+		}
+	}
 	if !slices.ContainsFunc(s.lanes, func(lane sweepLane) bool { return !lane.left }) {
 		return Decision{Leave: leave, End: true}
 	}

@@ -108,6 +108,10 @@ const targetRequest = (iterations: number, metric = PrecisionMetric.PrecisionMet
 		}),
 	});
 
+// A tank whose healing model has no rate of its own, which the presim works out.
+const presimRequest = (iterations: number) =>
+	RaidSimRequest.create({ ...targetRequest(iterations), raid: { parties: [{ players: [{ healingModel: { hps: 0, cadenceSeconds: 2 } }] }] } });
+
 // Every pending microtask and the timers due now run.
 const settle = () => new Promise(resolve => setTimeout(resolve, 0));
 
@@ -222,8 +226,8 @@ describe('runSingleSim', () => {
 		expect(results.map(block => block.raidMetrics!.dps!.avg)).toEqual([1000, 1100, 1200, 1300, 1400, 1500]);
 		expect(debug).toBe(true);
 		expect(result).toMatchObject({ iterationsDone: 600, errorPct: 0.3 });
-		expect(onProgress.mock.calls.at(-2)![0]).toMatchObject({ completedIterations: 600, totalIterations: 600 });
-		expect(onProgress.mock.calls.at(-1)![0].finalRaidResult).toEqual(result);
+		expect(onProgress.mock.calls.at(-2)![0]).toMatchObject({ completedIterations: 600, totalIterations: 600, precisionError: 0.3, precisionTarget: 0.1 });
+		expect(onProgress.mock.calls.at(-1)![0]).toMatchObject({ finalRaidResult: result, precisionError: 0.3, precisionTarget: 0.1 });
 	});
 
 	it('runs the last block to the cap and no block past it', async () => {
@@ -239,7 +243,7 @@ describe('runSingleSim', () => {
 		expect(result.iterationsDone).toBe(250);
 	});
 
-	it('reports no progress until block 0 is stepped, then with its average', async () => {
+	it('reports the count against the cap with the target alone until block 0 is stepped, then its average and the last round’s ±', async () => {
 		const { pool, workerPool, held } = makePool(4, 20);
 		let now = 0;
 		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
@@ -247,28 +251,35 @@ describe('runSingleSim', () => {
 
 		runSingleSim(targetRequest(10_000), workerPool, onProgress, newSignals());
 		await vi.waitFor(() => expect(held).toHaveLength(4));
+		held[2].report(40);
+		expect(onProgress.mock.calls.at(-1)![0]).toEqual(
+			ProgressMetrics.create({ completedIterations: 40, totalIterations: 10_000, totalSims: 1, precisionTarget: 0.1 }),
+		);
 		held[1].end();
 		await vi.waitFor(() => expect(held).toHaveLength(5));
 		await settle();
-		expect(onProgress).not.toHaveBeenCalled();
+		expect(onProgress.mock.calls.at(-1)![0]).toMatchObject({ completedIterations: 140, totalIterations: 10_000, dps: 0, precisionError: 0 });
+		const beforeStep = onProgress.mock.calls.length;
 		held[0].end();
 		await vi.waitFor(() => expect(pool.roundStep).toHaveBeenCalledTimes(2));
-		await vi.waitFor(() => expect(onProgress).toHaveBeenCalledTimes(1));
+		await vi.waitFor(() => expect(onProgress).toHaveBeenCalledTimes(beforeStep + 1));
 		clock.mockRestore();
 
-		// The pool's rule projects 2200; the 100 iterations before the first step were shown against the cap.
-		expect(onProgress.mock.calls[0][0]).toMatchObject({
-			completedIterations: 200,
+		// The pool's rule projects 2200; block 2's 40 counts as it ran.
+		expect(onProgress.mock.calls.at(-1)![0]).toMatchObject({
+			completedIterations: 240,
 			totalIterations: 2200,
 			completedSims: 0,
 			totalSims: 1,
 			dps: 1050,
 			hps: 1050,
+			precisionError: 0.1,
+			precisionTarget: 0.1,
 		});
 	});
 
 	// The runner holds any fraction it has shown, so one shown against the floor while 16 blocks report would hold.
-	it('shows the first step against what the rule projects, however much the running blocks reported before it', async () => {
+	it('shows the first step against what the rule projects, however much the running blocks reported against the cap before it', async () => {
 		const { workerPool, held } = makePool(16, 37);
 		let now = 0;
 		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
@@ -277,12 +288,14 @@ describe('runSingleSim', () => {
 		runSingleSim(targetRequest(10_000), workerPool, onProgress, newSignals());
 		await vi.waitFor(() => expect(held).toHaveLength(16));
 		for (const block of held.slice(1)) block.report(90);
+		expect(onProgress.mock.calls.at(-1)![0]).toMatchObject({ completedIterations: 1350, totalIterations: 10_000 });
+		const beforeStep = onProgress.mock.calls.length;
 		held[0].end();
-		await vi.waitFor(() => expect(onProgress).toHaveBeenCalledTimes(1));
+		await vi.waitFor(() => expect(onProgress).toHaveBeenCalledTimes(beforeStep + 1));
 		clock.mockRestore();
 
 		// Block 0's 100 and the 15 running blocks' 90 each, of the 3900 the pool's rule projects.
-		expect(onProgress.mock.calls[0][0]).toMatchObject({ completedIterations: 1450, totalIterations: 3900 });
+		expect(onProgress.mock.calls.at(-1)![0]).toMatchObject({ completedIterations: 1450, totalIterations: 3900 });
 	});
 
 	it('only moves the progress forward when the projection rises', async () => {
@@ -328,15 +341,43 @@ describe('runSingleSim', () => {
 		expect(held.map(({ request }) => request.encounter?.duration)).toEqual([77, 77]);
 	});
 
+	it('announces the presim while the worker resolves it, as the native run does, and nothing for a request with none', async () => {
+		const { pool, workerPool, held } = makePool(2, 20);
+		let answer!: () => void;
+		pool.resolvePresims.mockImplementationOnce(
+			request => new Promise(resolve => (answer = () => resolve(PresimResolveResult.create({ request, hasPresim: true })))),
+		);
+		const onProgress = vi.fn();
+
+		runSingleSim(presimRequest(10_000), workerPool, onProgress, newSignals());
+		await vi.waitFor(() => expect(pool.resolvePresims).toHaveBeenCalledTimes(1));
+		expect(onProgress.mock.calls.map(([pm]) => pm)).toEqual([ProgressMetrics.create({ totalIterations: 1000, presimRunning: true })]);
+		answer();
+		await vi.waitFor(() => expect(held).toHaveLength(2));
+		expect(onProgress.mock.calls.map(([pm]) => pm.presimRunning)).toEqual([true, false]);
+
+		const plain = makePool(2, 20);
+		const plainProgress = vi.fn();
+		runSingleSim(targetRequest(10_000), plain.workerPool, plainProgress, newSignals());
+		await vi.waitFor(() => expect(plain.held).toHaveLength(2));
+		expect(plainProgress).not.toHaveBeenCalled();
+	});
+
 	it('returns the presim error and runs no block', async () => {
 		const { pool, workerPool } = makePool(2, 20);
 		const failure = ErrorOutcome.create({ message: 'presim failed' });
 		pool.resolvePresims.mockResolvedValue(PresimResolveResult.create({ error: failure }));
+		const onProgress = vi.fn();
 
-		const result = await runSingleSim(targetRequest(10_000), workerPool, noop, newSignals());
+		const result = await runSingleSim(presimRequest(10_000), workerPool, onProgress, newSignals());
 
 		expect(result.error).toEqual(failure);
 		expect(pool.raidSimAsync).not.toHaveBeenCalled();
+		// As natively, a presim that fails is never announced done: the error's message follows the announcement.
+		expect(onProgress.mock.calls.map(([pm]) => [pm.presimRunning, pm.finalRaidResult?.error])).toEqual([
+			[true, undefined],
+			[false, failure],
+		]);
 	});
 
 	it('ends with an error when resolving the presims returns no request', async () => {

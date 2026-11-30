@@ -228,6 +228,63 @@ func alternatingBlock(distances [5]float64) SweepBlock {
 	return block
 }
 
+// With a target the rule carries the widest 90 % ± of the lanes each round stepped, over the target until the run ends;
+// without one, none.
+func TestSweepCarriesTheWidestErrorOfTheLanesItStepped(t *testing.T) {
+	noisy, quiet := alternatingBlock([5]float64{40, 1, 1, 1, 1}), alternatingBlock([5]float64{20, 1, 1, 1, 1})
+	for _, target := range []float64{1.5, 0} {
+		rule := NewSweep(&proto.RoundRule{MaxIterations: 3000, Sweep: &proto.StatSweepPrecision{TargetCi: target, Lanes: 2, UpwardLanes: 2}})
+		if rule.ErrorCi != 0 {
+			t.Fatalf("target %v: ± %v before the first round, want none", target, rule.ErrorCi)
+		}
+		for round := int32(0); ; round++ {
+			live := rule.Live()
+			blocks := []SweepBlock{noisy, quiet}[:len(live)]
+			decision := rule.Step(round, live, blocks)
+			want := 0.0
+			if target > 0 {
+				want = Z90 * 40 / math.Sqrt(float64(round+1)*BlockIterations)
+			}
+			if math.Abs(rule.ErrorCi-want) > 1e-9 {
+				t.Fatalf("target %v, round %d: ± %v, want the noisy lane's %v", target, round, rule.ErrorCi, want)
+			}
+			if decision.End {
+				if target > 0 && (round != 19 || rule.ErrorCi > target) {
+					t.Errorf("target %v: the run ends in round %d at ± %v, want round 19 within the target", target, round, rule.ErrorCi)
+				}
+				break
+			}
+			if target > 0 && round >= 9 && rule.ErrorCi <= target {
+				t.Errorf("target %v, round %d: the run goes on at ± %v, within the target", target, round, rule.ErrorCi)
+			}
+		}
+	}
+
+	// Lane 5 is dropped at the capped step and takes no part from that round on.
+	spread := spreadFor(2500)
+	lanes := []madeUpLane{{0, spread}, {1, spread}, {2, spread}, {2, spread}, {2, spread}, {9, 100 * spread}}
+	rule := newSweepRule(lanes, 6, 1, math.MaxInt32)
+	for round := int32(0); round <= 9; round++ {
+		live := rule.Live()
+		blocks := make([]SweepBlock, len(live))
+		for i, lane := range live {
+			blocks[i] = lanes[lane].block(round, rule.maxIterations)
+		}
+		rule.Step(round, live, blocks)
+		widest := 0.0
+		for lane := range 5 {
+			widest = max(widest, rule.ci(&rule.lanes[lane]))
+		}
+		dropped := rule.ci(&rule.lanes[5])
+		if want := map[bool]float64{true: widest, false: dropped}[round == 9]; rule.ErrorCi != want {
+			t.Fatalf("round %d: ± %v, want %v (lanes 0 to 4 at %v, lane 5 at %v)", round, rule.ErrorCi, want, widest, dropped)
+		}
+	}
+	if !rule.lanes[5].dropped {
+		t.Fatal("lane 5 is not dropped, so the check above proves nothing")
+	}
+}
+
 // A lane leaves in the first round where the picked metric's 90 % ± is at most the target. At a target of 1.5, a stdev
 // of 40 needs (1.645 × 40 / 1.5)² = 1,925 iterations, so 2,000, and one of 80 needs 7,698, so 7,700; a stdev of 1 leaves
 // at the floor.

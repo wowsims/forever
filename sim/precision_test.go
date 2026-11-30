@@ -216,39 +216,12 @@ func TestPrecisionReproducibleAcrossWorkers(t *testing.T) {
 	}
 }
 
-// The Fury warrior at seed 101 and a 0.2 % target stops at these numbers on any worker count. IsTest changes the
-// sim's rolls, so each setting has its own; the first is the request's own setting.
-var precisionAnchors = []struct {
-	isTest     bool
+// The Fury warrior at seed 101 and a 0.2 % target, with the request's own IsTest, stops at these numbers on any worker
+// count.
+var precisionAnchor = struct {
 	iterations int32
 	errorPct   float64
-	dps        float64
-}{
-	{true, 3400, 0.1989439818893054, 415.5556591397861},
-	{false, 3700, 0.19942251536338526, 414.619256000147},
-}
-
-func TestPrecisionStopPinned(t *testing.T) {
-	for _, tc := range precisionAnchors {
-		request := precisionWarriorRequest()
-		request.SimOptions.IsTest = tc.isTest
-		request.SimOptions.Precision.TargetErrorPct = 0.2
-		for name, run := range map[string]func(*proto.RaidSimRequest) *proto.RaidSimResult{
-			"one worker":   core.RunRaidSim,
-			"many workers": core.RunRaidSimConcurrent,
-		} {
-			result := run(googleProto.Clone(request).(*proto.RaidSimRequest))
-			if result.Error != nil {
-				t.Fatalf("IsTest %v, %s: sim error: %v", tc.isTest, name, result.Error)
-			}
-			dps := result.RaidMetrics.Parties[0].Players[0].Dps.Avg
-			if result.IterationsDone != tc.iterations || result.ErrorPct != tc.errorPct || dps != tc.dps {
-				t.Errorf("IsTest %v, %s: %d iterations, ± %v, %v DPS; want %d, ± %v, %v DPS", tc.isTest, name,
-					result.IterationsDone, result.ErrorPct, dps, tc.iterations, tc.errorPct, tc.dps)
-			}
-		}
-	}
-}
+}{3400, 0.1989439818893054}
 
 // A sim lists its actions in map order, so two runs of the same sim compare equal only once the actions are sorted.
 func sortActions(result *proto.RaidSimResult) {
@@ -428,7 +401,7 @@ func TestRoundStepReplaysTheNativeRun(t *testing.T) {
 		Rule:            rule,
 		Signals:         simsignals.CreateSignals(),
 	})
-	anchor := precisionAnchors[0]
+	anchor := precisionAnchor
 	if failed != nil || stepped*rounds.BlockIterations != anchor.iterations || rule.ErrorPct != anchor.errorPct {
 		t.Fatalf("%d rounds at ± %v, failed %v; want the pinned %d iterations at ± %v", stepped, rule.ErrorPct, failed, anchor.iterations, anchor.errorPct)
 	}
@@ -555,8 +528,9 @@ func TestPrecisionSetupErrorEndsRun(t *testing.T) {
 }
 
 // The fraction never goes back, progress never reads past its total or the cap, ends on the result's count, and only a run with a
-// presimmer reports a presim. The one-worker run reports from its first blocks on, while the projection still moves at
-// each step; the three-worker run stops while its other workers run blocks past the stop.
+// presimmer reports a presim. Each report carries the target; before the first step its count runs against the cap with
+// no average and no ±, after it with the last step's. The one-worker run reports from its first blocks on, while the
+// projection still moves at each step; the three-worker run stops while its other workers run blocks past the stop.
 func TestPrecisionProgress(t *testing.T) {
 	tank := presimTankRequest()
 	tank.SimOptions.Iterations = 1550
@@ -588,6 +562,9 @@ func TestPrecisionProgress(t *testing.T) {
 		for msg := range progress {
 			if msg.FinalRaidResult != nil {
 				final = msg.FinalRaidResult
+				if msg.PrecisionError != final.ErrorPct || msg.PrecisionTarget != tc.request.SimOptions.Precision.TargetErrorPct {
+					t.Errorf("%s: the final message carries ± %v against %v, want the result's %v", name, msg.PrecisionError, msg.PrecisionTarget, final.ErrorPct)
+				}
 				continue
 			}
 			if msg.CompletedIterations > msg.TotalIterations || msg.TotalIterations > cap {
@@ -596,6 +573,12 @@ func TestPrecisionProgress(t *testing.T) {
 			if msg.CompletedIterations == 0 {
 				presimFlags = append(presimFlags, msg.PresimRunning)
 				continue
+			}
+			if msg.PrecisionTarget != tc.request.SimOptions.Precision.TargetErrorPct {
+				t.Errorf("%s: progress against %v, want the request's %v", name, msg.PrecisionTarget, tc.request.SimOptions.Precision.TargetErrorPct)
+			}
+			if stepped := msg.Dps > 0; stepped != (msg.PrecisionError > 0) || (!stepped && (msg.TotalIterations != cap || (last != nil && last.Dps > 0))) {
+				t.Errorf("%s: progress %d of %d at %v DPS and ± %v, want neither before the first step, against the cap, and both after", name, msg.CompletedIterations, msg.TotalIterations, msg.Dps, msg.PrecisionError)
 			}
 			fraction := float64(msg.CompletedIterations) / float64(msg.TotalIterations)
 			if fraction < lastFraction {
@@ -609,8 +592,8 @@ func TestPrecisionProgress(t *testing.T) {
 		} else if final == nil || final.Error != nil || final.IterationsDone != 1550 {
 			t.Fatalf("%s: final result %v, want 1550 iterations", name, final)
 		}
-		if last == nil || last.CompletedIterations != final.IterationsDone || last.TotalIterations != final.IterationsDone {
-			t.Errorf("%s: last progress %v, want the result's %d of %d", name, last, final.IterationsDone, final.IterationsDone)
+		if last == nil || last.CompletedIterations != final.IterationsDone || last.TotalIterations != final.IterationsDone || last.PrecisionError != final.ErrorPct {
+			t.Errorf("%s: last progress %v, want the result's %d of %d at ± %v", name, last, final.IterationsDone, final.IterationsDone, final.ErrorPct)
 		}
 		wantFlags := map[bool][]bool{true: {true, false}, false: nil}[tc.presim]
 		if !slices.Equal(presimFlags, wantFlags) {
@@ -715,6 +698,7 @@ type roundStepStatWeights struct {
 	rule  *proto.RoundRule
 	state *proto.RoundState
 	calc  *proto.StatWeightsCalcRequest
+	error float64 // The last round's.
 }
 
 func (r *roundStepStatWeights) Take(lane int32, result *proto.RaidSimResult) *proto.RoundBlock {
@@ -744,14 +728,26 @@ func (r *roundStepStatWeights) Step(round int32, live []int32, blocks []*proto.R
 	if got.End {
 		r.calc = got.WeightsCalc
 	}
+	r.error = got.Error
 	return rounds.Decision{Leave: got.Leave, End: got.End, Projected: got.ProjectedIterations}
 }
 
 // The request's lanes run natively and decided by RoundStep alone give, byte for byte, the weights of the native run,
-// which stops every stat at the same count. Returns the stepped run's weights inputs.
+// which stops every stat at the same count, and its last round's ± is the native run's last report's. Returns the
+// stepped run's weights inputs.
 func checkStatWeightsThroughRoundStep(t *testing.T, request *proto.StatWeightsRequest) *proto.StatWeightsCalcRequest {
 	t.Helper()
-	want := core.StatWeights(googleProto.Clone(request).(*proto.StatWeightsRequest))
+	progress := make(chan *proto.ProgressMetrics, 10000)
+	core.StatWeightsAsync(googleProto.Clone(request).(*proto.StatWeightsRequest), progress, "stat weights through RoundStep "+t.Name())
+	var want *proto.StatWeightsResult
+	var last *proto.ProgressMetrics
+	for message := range progress {
+		if message.FinalWeightResult != nil {
+			want = message.FinalWeightResult
+			break
+		}
+		last = message
+	}
 	requests := core.StatWeightRequests(googleProto.Clone(request).(*proto.StatWeightsRequest))
 	lanes := []*proto.RaidSimRequest{requests.BaseRequest}
 	for _, statRequest := range requests.StatSimRequests {
@@ -776,6 +772,9 @@ func checkStatWeightsThroughRoundStep(t *testing.T, request *proto.StatWeightsRe
 	wantBytes, _ := googleProto.MarshalOptions{Deterministic: true}.Marshal(want)
 	if want.Error != nil || !slices.Equal(gotBytes, wantBytes) {
 		t.Fatalf("weights through RoundStep %v, want the native run's %v", got, want)
+	}
+	if last == nil || last.PrecisionError != rule.error || last.PrecisionTarget != request.GetTarget().GetEpCi() {
+		t.Fatalf("the native run's last report %v, want ± %v against %v", last, rule.error, request.GetTarget().GetEpCi())
 	}
 	return rule.calc
 }

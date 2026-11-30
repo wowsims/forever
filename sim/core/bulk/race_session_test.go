@@ -2,6 +2,7 @@ package bulk
 
 import (
 	"fmt"
+	"math"
 	"math/rand/v2"
 	"slices"
 	"testing"
@@ -49,18 +50,23 @@ func overTheWire[M googleProto.Message](t *testing.T, message M) M {
 	return decoded
 }
 
-// Runs the session round by round on the values and returns each round's decision and the result.
-func runSession(t *testing.T, id string, request *proto.BulkSimRequest, values raceValues) ([]rounds.Decision, *proto.BulkSimResult) {
+// Runs the session round by round on the values and returns each round's decision and ±, and the result. Fails when
+// the session opens with another target than the rule's.
+func runSession(t *testing.T, id string, request *proto.BulkSimRequest, values raceValues) ([]rounds.Decision, []float64, *proto.BulkSimResult) {
 	t.Helper()
 	opened := BulkRaceOpen(overTheWire(t, &proto.BulkRaceOpenRequest{Session: id, Request: request, Workers: 4}))
 	if opened.Failed != nil {
 		t.Fatalf("open: %s", opened.Failed.Message)
+	}
+	if want := bulkRaceFinish(request.BaseRequest.SimOptions, opened.MaxIterations).targetPct; opened.TargetErrorPct != want {
+		t.Fatalf("the session opens with a target of %v, want the rule's %v", opened.TargetErrorPct, want)
 	}
 	live := make([]int32, opened.Lanes)
 	for i := range live {
 		live[i] = int32(i)
 	}
 	var decisions []rounds.Decision
+	var errorPcts []float64
 	for round := int32(0); ; round++ {
 		step := &proto.BulkRaceStepRequest{Session: id, Round: round}
 		for _, lane := range live {
@@ -71,9 +77,10 @@ func runSession(t *testing.T, id string, request *proto.BulkSimRequest, values r
 			t.Fatalf("round %d: %s", round, result.Failed.Message)
 		}
 		decisions = append(decisions, rounds.Decision{Leave: result.Leave, End: result.End, Projected: result.ProjectedIterations})
+		errorPcts = append(errorPcts, result.ErrorPct)
 		live = slices.DeleteFunc(live, func(lane int32) bool { return slices.Contains(result.Leave, lane) })
 		if result.End {
-			return decisions, result.Result
+			return decisions, errorPcts, result.Result
 		}
 	}
 }
@@ -84,45 +91,55 @@ func sessionTestRequest() *proto.BulkSimRequest {
 	return request
 }
 
-// The session fed over the wire round by round decides as the rule held in memory, round for round, and returns the
-// same result.
+// The session fed over the wire round by round decides as the rule held in memory, round for round, at the same ±, and
+// returns the same result, with a count and with a Target ±.
 func TestBulkRaceSessionMatchesTheRuleInMemory(t *testing.T) {
-	request := sessionTestRequest()
-	values := sessionTestValues()
-	race := newBulkRace(20, 3, request.BaseRequest.SimOptions)
-	steps := runRace(t, race, values)
-	want := bulkRaceResult(race, GetBulkSimBaselineGear(request), bulkSimCandidates(request), 101, 4)
-	if race.testDrops == 0 || race.race.iterations == 0 || !race.fixed {
-		t.Fatalf("the values drop nothing by test or never settle, so they prove little")
-	}
-
-	decisions, got := runSession(t, "match", request, values)
-	if len(decisions) != len(steps) {
-		t.Fatalf("the session ran %d rounds, the rule %d", len(decisions), len(steps))
-	}
-	for round, step := range steps {
-		if decision := decisions[round]; !slices.Equal(decision.Leave, step.decision.Leave) || decision.End != step.decision.End || decision.Projected != step.decision.Projected {
-			t.Fatalf("round %d: session decided %+v, the rule %+v", round, decision, step.decision)
+	for _, target := range []float64{0, 0.2} {
+		request := sessionTestRequest()
+		if target > 0 {
+			request.BaseRequest.SimOptions.Precision = &proto.SimPrecision{TargetErrorPct: target}
 		}
-	}
-	if !googleProto.Equal(withoutTimings(got), withoutTimings(want)) {
-		t.Fatalf("session result %v, want %v", withoutTimings(got), withoutTimings(want))
-	}
-	if bulkRaceSessions.byID["match"] != nil {
-		t.Errorf("the session is still open after the race ended")
-	}
-
-	// One value off in a shown row's first block moves the result, so the comparison above can fail.
-	shownLane := want.TopResults[0].CandidateIndex + 1
-	mutated := func(lane, round int32) []float64 {
-		block := values(lane, round)
-		if lane == shownLane && round == 0 {
-			block[17] += 500
+		values := sessionTestValues()
+		race := newBulkRace(20, 3, request.BaseRequest.SimOptions)
+		steps := runRace(t, race, values)
+		want := bulkRaceResult(race, GetBulkSimBaselineGear(request), bulkSimCandidates(request), 101, 4)
+		if race.testDrops == 0 || race.race.iterations == 0 || !race.fixed {
+			t.Fatalf("target %v: the values drop nothing by test or never settle, so they prove little", target)
 		}
-		return block
-	}
-	if _, moved := runSession(t, "mutated", request, mutated); googleProto.Equal(withoutTimings(moved), withoutTimings(want)) {
-		t.Errorf("a changed value left the result as it was")
+
+		id := fmt.Sprintf("match %v", target)
+		decisions, errorPcts, got := runSession(t, id, request, values)
+		if len(decisions) != len(steps) {
+			t.Fatalf("target %v: the session ran %d rounds, the rule %d", target, len(decisions), len(steps))
+		}
+		for round, step := range steps {
+			if decision := decisions[round]; !slices.Equal(decision.Leave, step.decision.Leave) || decision.End != step.decision.End || decision.Projected != step.decision.Projected ||
+				math.Float64bits(errorPcts[round]) != math.Float64bits(step.errorPct) {
+				t.Fatalf("target %v, round %d: session decided %+v at ± %v, the rule %+v at ± %v", target, round, decision, errorPcts[round], step.decision, step.errorPct)
+			}
+		}
+		if last := errorPcts[len(errorPcts)-1]; (last > 0) != (target > 0) {
+			t.Errorf("target %v: the session ends at ± %v", target, last)
+		}
+		if !googleProto.Equal(withoutTimings(got), withoutTimings(want)) {
+			t.Fatalf("target %v: session result %v, want %v", target, withoutTimings(got), withoutTimings(want))
+		}
+		if bulkRaceSessions.byID[id] != nil {
+			t.Errorf("target %v: the session is still open after the race ended", target)
+		}
+
+		// One value off in a shown row's first block moves the result, so the comparison above can fail.
+		shownLane := want.TopResults[0].CandidateIndex + 1
+		mutated := func(lane, round int32) []float64 {
+			block := values(lane, round)
+			if lane == shownLane && round == 0 {
+				block[17] += 500
+			}
+			return block
+		}
+		if _, _, moved := runSession(t, "mutated", request, mutated); googleProto.Equal(withoutTimings(moved), withoutTimings(want)) {
+			t.Errorf("target %v: a changed value left the result as it was", target)
+		}
 	}
 }
 

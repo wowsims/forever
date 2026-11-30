@@ -1,3 +1,4 @@
+import { runningPrecisionLine } from '@features/results/model/target_precision';
 import { ProgressMetrics } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import type { BulkSimProgressConfig } from '@sim/bulk/types';
@@ -56,6 +57,8 @@ export interface BulkProgress {
 	secondsRemaining?: number;
 	/** Only the sim stages carry these; the candidate stages report a time estimate alone. */
 	iterations?: { completed: number; total: number };
+	/** The finalist part's ± and its target with a Target ±, shown in place of the iterations. */
+	precision?: string;
 }
 
 export interface CandidateGearProgressInput {
@@ -108,5 +111,6 @@ export const simProgress = (progress: ProgressMetrics, config: BulkSimProgressCo
 		total: totalRounds,
 		secondsRemaining,
 		iterations: { completed: completedIterations, total: totalIterations },
+		precision: runningPrecisionLine(progress),
 	};
 };

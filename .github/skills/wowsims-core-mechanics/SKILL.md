@@ -236,7 +236,9 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
   `WorkerPool.resolvePresims`, which reaches `ResolvePresimsProto` through the wasm worker). `RunLanes` resolves
   lane 0 before the first block and, only when lane 0 had something to presim, every other lane on the worker that
   takes its first block. A tank whose presim comes to 0 healing per second keeps its config and presims again in every
-  block.
+  block. The single sim announces lane 0's presim in both runners (`OnPresim`, `onPresim`: a report with
+  `presim_running` before it and one without after); the browser reads whether the request presims from a copy of Go's
+  `requestPresims` in `round_runner.ts`, so a new presimmer changes both. Stat weights, the sweep and Batch announce none.
 - **The code is `RunLanes` in `sim/core/round_runner.go` over `rounds.Run` natively and `runLanes` in
   `ui/sim/wasm/round_runner.ts` in the browser,** where `runSingleSim` (`ui/sim/wasm/single_sim.ts`) steps each round
   through `WorkerPool.roundStep` on the worker whose block completed it.
@@ -248,6 +250,18 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
   lowered to hold it. The browser reports nothing while a step is pending and counts a
   block's last message only once the block is handed in, since Go steps a round before it reports again and a Go
   block's reports stop one iteration short of its count.
+- **Progress carries the ± the rule stops on and its target** (`ProgressMetrics.precision_error`, `precision_target`),
+  in the target's unit, so a Target ± run reads out the ± narrowing toward the target while the bar stays on the
+  iterations. The value is the rule's after its last step: the single sim's `ErrorPct`, the widest EP ± among the stats
+  the round stepped in the targeted metrics, the widest 90 % ± among a stat sweep's lanes the round stepped (lanes
+  dropped at the capped step left out), and in Batch's finalist part the widest ± among the shown rows and the baseline
+  (`BulkRaceStepResult.error_pct`, its target from `BulkRaceOpenResult.target_error_pct`), with both 0 in the race
+  part. Before the first step the ± is 0, and without a target both are. The single sim reports its count from the
+  first block's report on, against the cap until the first step and with no DPS or HPS until then (both 0, which the
+  sidebar shows as a dash, as it does for a presim's report), so the readout shows the target alone while the bar moves. In the browser `RoundStepResult.error`
+  carries it and each tool keeps the last stepped value; natively the progress closure reads the rule's field on the
+  goroutine that steps it. A ± that is not a number is left out of a widest, and the readout
+  (`runningPrecisionLine` in `ui/features/results/model/target_precision.ts`) shows the target alone for a ± of 0.
 - **Stat weights step the same way.** `statWeightRule` (`sim/core/statweight_rule.go`) decides natively inside
   `RunLanes`; in the browser `runConcurrentStatWeights` (`ui/sim/wasm/stat_weights.ts`) sends each round to
   `core.RoundStep` with the rule from `StatWeightRequestsData.rule`, and the round that ends the run returns the

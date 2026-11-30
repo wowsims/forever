@@ -64,6 +64,7 @@ export const runConcurrentStatSweep = async (
 	if (signals.abort.isTriggered()) return finish(ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeAborted }));
 	const rule = data.rule!;
 	let state: RoundState | undefined;
+	let precisionError = 0;
 
 	const step = async (round: number, live: readonly number[], blocks: readonly RaidSimResult[], workerIndex: number): Promise<LanesDecision> => {
 		const result = await workerPool.roundStep(
@@ -73,6 +74,7 @@ export const runConcurrentStatSweep = async (
 		if (result.failed) return { leave: [], end: true, projectedIterations: 0, failed: result.failed };
 		state = result.state;
 		lanes = result.sweep?.lanes ?? lanes;
+		precisionError = result.error;
 		return { leave: result.leave, end: result.end, projectedIterations: Number(result.projectedIterations) };
 	};
 
@@ -100,6 +102,8 @@ export const runConcurrentStatSweep = async (
 						completedSims: lanesDone,
 						totalSims: laneCount,
 						sweepLanes: StatSweepResult.create({ lanes }),
+						precisionError,
+						precisionTarget: rule.sweep!.targetCi,
 					}),
 				),
 		},

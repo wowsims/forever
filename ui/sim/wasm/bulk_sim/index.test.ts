@@ -161,6 +161,32 @@ describe('runConcurrentBulkSim', () => {
 		// The last report reads what the race kept: the four lanes' round 0, then the three left in rounds 1 and 2, and none
 		// of the blocks lane 3 ran ahead of its drop.
 		expect(progress.at(-2)).toMatchObject({ completedIterations: 1000, totalIterations: 1000, completedSims: 4, totalSims: 4 });
+		// The session opened with a count, so no report carries a ± or a target.
+		for (const pm of progress) expect(pm).toMatchObject({ precisionError: 0, precisionTarget: 0 });
+	});
+
+	it('carries the finalist part’s ± from the last step and the target the session opened with, and none in the race part', async () => {
+		const { workerPool, pool } = makePool(3, step => ({ ...threeRounds(step), errorPct: [0, 0.35, 0.18][step.round] }));
+		pool.bulkRaceOpen.mockResolvedValueOnce(
+			BulkRaceOpenResult.create({ lanes: 4, maxIterations: 300, projectedIterations: 1200n, stage: BulkSimStage.BulkSimStageRace, targetErrorPct: 0.2 }),
+		);
+		let now = 0;
+		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+		const progress: ProgressMetrics[] = [];
+		await runConcurrentBulkSim(bulkRequest(3), workerPool, pm => progress.push(pm), newSignals());
+		clock.mockRestore();
+
+		const running = progress.slice(0, -1);
+		const racing = running.filter(pm => pm.bulkStage === BulkSimStage.BulkSimStageRace);
+		const finalist = running.filter(pm => pm.bulkStage === BulkSimStage.BulkSimStageFinalist);
+		expect(racing.length).toBeGreaterThan(0);
+		expect(finalist.length).toBeGreaterThan(0);
+		for (const pm of racing) expect(pm).toMatchObject({ precisionError: 0, precisionTarget: 0 });
+		for (const pm of finalist) {
+			expect([0.35, 0.18]).toContain(pm.precisionError);
+			expect(pm.precisionTarget).toBe(0.2);
+		}
+		expect(finalist.at(-1)!.precisionError).toBe(0.18);
 	});
 
 	it('takes blocks of the next round for the lanes live while a step waits on worker 0', async () => {

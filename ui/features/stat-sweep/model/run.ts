@@ -96,7 +96,12 @@ export function runStatSweep({ sim, specId }: StatSweepDeps, args: StatSweepArgs
 			const offsets = buildSweepOffsets(args.range, args.step);
 			const batchId = randomUUID();
 			const startedAt = Date.now();
-			let progress = startSweepProgress(args.stats.length);
+			// A Target ± sweep shows its target from the start. The message that carries a stat's result has no ±, so the
+			// stat's last one stays until the next stat reports.
+			let progress: StatSweepProgress = {
+				...startSweepProgress(args.stats.length),
+				precisionTarget: precision.precisionMode === 'target' ? precision.targetCi : 0,
+			};
 			onProgress(progress);
 			for (const [statIndex, { unitStat, label, baseStatValue }] of args.stats.entries()) {
 				if (aborting()) break;
@@ -149,9 +154,10 @@ export function runStatSweep({ sim, specId }: StatSweepDeps, args: StatSweepArgs
 									? StatSweepTarget.create({ ci: precision.targetCi, maxIterationMultiplier: precision.maxIterationMultiplier })
 									: undefined,
 						}),
-						({ completedIterations, totalIterations, sweepLanes }) => {
+						({ completedIterations, totalIterations, sweepLanes, precisionError, precisionTarget, finalSweepResult }) => {
 							if (sweepLanes) show(sweepLanes.lanes);
 							progress = advanceSweepProgress(progress, statIndex, completedIterations, totalIterations, (Date.now() - startedAt) / 1000);
+							if (!finalSweepResult) progress = { ...progress, precisionError, precisionTarget };
 							onProgress(progress);
 						},
 					);

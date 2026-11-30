@@ -882,6 +882,72 @@ describe('StatSweepDialog', () => {
 			toast.mockRestore();
 		});
 
+		it('reads out a Target ± run’s widest ± against the target in the metric’s unit, the target alone before a ±, with the bar on the iterations', async () => {
+			let report!: (progress: { completedIterations: number; precisionError?: number }) => void;
+			let settleFirst!: (result: object) => void;
+			simulateLane.mockImplementationOnce(options => {
+				report = options.onProgress;
+				return new Promise(resolve => (settleFirst = resolve));
+			});
+			settings.set({ range: 10, step: 10, precisionMode: 'target', targetCi: 2 });
+			i18n.addResourceBundle('en', 'translation', english, true, true);
+			try {
+				await openDialog();
+				await run();
+				const readout = () => tracker()!.querySelector('[data-testid="progress-tracker-modal-progress-text"]')!.textContent;
+
+				act(() => report({ completedIterations: 0 }));
+				expect(readout()).toBe('→ 2.00 DPS');
+				act(() => report({ completedIterations: 300, precisionError: 3.456 }));
+				expect(readout()).toBe('±3.46 → 2.00 DPS');
+				// The first of two steps, 300 of its 1,000 iterations done.
+				expect(tracker()!.querySelector('[role="progressbar"]')!.getAttribute('aria-valuenow')).toBe('0.15');
+
+				await act(async () => {
+					fireEvent.click(tracker()!.querySelector('[data-testid="progress-tracker-modal-cancel-btn"]')!);
+				});
+				await act(async () => {
+					settleFirst({ type: ErrorOutcomeType.ErrorOutcomeAborted, message: '' });
+				});
+			} finally {
+				i18n.removeResourceBundle('en', 'translation');
+			}
+		});
+
+		it('reads out the target from the first frame of a Target ± sweep, and keeps a stat’s last ± until the next stat reports', async () => {
+			let reportFirst!: (progress: { completedIterations: number; precisionError?: number }) => void;
+			let settleFirst!: (result: object) => void;
+			let settleThird!: (result: object) => void;
+			simulateLane
+				.mockImplementationOnce(options => {
+					reportFirst = options.onProgress;
+					return new Promise(resolve => (settleFirst = resolve));
+				})
+				.mockResolvedValueOnce(makeSweepLane(1000))
+				.mockImplementationOnce(() => new Promise(resolve => (settleThird = resolve)));
+			settings.set({ stats: [AGILITY, STRENGTH], range: 10, step: 10, precisionMode: 'target', targetCi: 2 });
+			i18n.addResourceBundle('en', 'translation', english, true, true);
+			try {
+				await openDialog();
+				await run();
+				const readout = () => tracker()!.querySelector('[data-testid="progress-tracker-modal-progress-text"]')!.textContent;
+				expect(readout()).toBe('→ 2.00 DPS');
+
+				act(() => reportFirst({ completedIterations: 300, precisionError: 3.456 }));
+				await act(async () => settleFirst(makeSweepLane(1000)));
+				// The second stat's first lane runs and has reported nothing.
+				expect(simulateLane).toHaveBeenCalledTimes(3);
+				expect(readout()).toBe('±3.46 → 2.00 DPS');
+
+				await act(async () => {
+					fireEvent.click(tracker()!.querySelector('[data-testid="progress-tracker-modal-cancel-btn"]')!);
+				});
+				await act(async () => settleThird({ type: ErrorOutcomeType.ErrorOutcomeAborted, message: '' }));
+			} finally {
+				i18n.removeResourceBundle('en', 'translation');
+			}
+		});
+
 		it('shows the time left beside the elapsed time once an iteration is done, and counts it down each second', async () => {
 			let report!: (metrics: object) => void;
 			let settleFirst!: (result: object) => void;

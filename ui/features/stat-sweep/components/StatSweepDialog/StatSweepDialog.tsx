@@ -1,3 +1,4 @@
+import { runningPrecisionLine } from '@features/results/model/target_precision';
 import { PrecisionOptions } from '@features/stat-weights/components/PrecisionOptions';
 import { EP_UNIT_STATS, isEpStat } from '@features/stat-weights/model/ep_unit_stats';
 import i18n from '@i18n/config';
@@ -8,7 +9,7 @@ import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
 import { Stats } from '@sim/proto/stats';
 import { precisionRunnable } from '@sim/settings/precision';
 import type { StatSweepSettings } from '@sim/settings/stat_sweep_settings';
-import { SimRunKind } from '@sim/state/sim_store';
+import { SimRunKind, type StatSweepMetric } from '@sim/state/sim_store';
 import { subscribeStatSweepChange } from '@sim/state/subscriptions';
 import { Button } from '@ui-kit/Button';
 import { Dialog } from '@ui-kit/Dialog';
@@ -34,12 +35,15 @@ const t = (key: string, options: Record<string, unknown> = {}) => i18n.t(`sideba
 const CSV_FILE_NAME = 'wowsims-stat-sweep.csv';
 
 // The bar spans every stat, read out in iterations at the running stat's expected count; before a stat has one it counts stats.
-const trackerProgress = ({ statCount, running, completed, iterationsPerStat }: StatSweepProgress): ProgressTrackerProgress => {
+// A Target ± run reads out the running stat's ± and its target in the metric's unit instead.
+const trackerProgress = (progress: StatSweepProgress, metric: StatSweepMetric): ProgressTrackerProgress => {
+	const { statCount, running, completed, iterationsPerStat } = progress;
 	const scale = iterationsPerStat || 1;
 	return {
 		title: t('progress', { current: running + 1, total: statCount }),
 		current: completed * scale,
 		total: statCount * scale,
+		readout: runningPrecisionLine(progress, i18n.t(`sidebar.results.metrics.${metric}.label`)),
 	};
 };
 
@@ -119,7 +123,7 @@ const StatSweepBody = ({ settings, ref, onRunStateChange }: StatSweepBodyProps) 
 					},
 					progress => {
 						secondsRemaining.current = progress.secondsRemaining;
-						progressRef.current?.setProgress(trackerProgress(progress));
+						progressRef.current?.setProgress(trackerProgress(progress, metric));
 						statListRef.current?.setRunning(progress.running);
 					},
 				)

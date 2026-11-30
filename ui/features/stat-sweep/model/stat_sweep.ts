@@ -109,9 +109,19 @@ export interface StatSweepProgress {
 	/** The running stat's expected iterations, every step together; 0 until one is known. */
 	iterationsPerStat: number;
 	secondsRemaining?: number;
+	/** The running stat's ± and its target as its run reports them, in the metric's unit; both 0 without a target. */
+	precisionError: number;
+	precisionTarget: number;
 }
 
-export const startSweepProgress = (statCount: number): StatSweepProgress => ({ statCount, running: 0, completed: 0, iterationsPerStat: 0 });
+export const startSweepProgress = (statCount: number): StatSweepProgress => ({
+	statCount,
+	running: 0,
+	completed: 0,
+	iterationsPerStat: 0,
+	precisionError: 0,
+	precisionTarget: 0,
+});
 
 /**
  * `progress` with stat `index` (0-based) `done` iterations into the `total` its run reports, `elapsedSeconds` into the

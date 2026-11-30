@@ -203,9 +203,47 @@ func TestBulkSimRaceReportsItsStagesInOrder(t *testing.T) {
 		if message.CompletedIterations > message.TotalIterations || message.TotalSims != 13 || message.CompletedSims > 13 {
 			t.Fatalf("progress %v", message)
 		}
+		if message.PrecisionError != 0 || message.PrecisionTarget != 0 {
+			t.Fatalf("progress of a run with a count carries ± %v against %v", message.PrecisionError, message.PrecisionTarget)
+		}
 	}
 	if last := messages[len(messages)-1]; last.BulkStage != proto.BulkSimStage_BulkSimStageFinalist || last.CompletedSims != 13 || last.CompletedIterations != last.TotalIterations {
 		t.Errorf("the last progress is %v, want every lane done in the finalist stage", last)
+	}
+}
+
+// With a Target ±, progress in the race part carries no ±, and in the finalist part the widest ± among the shown rows and
+// the baseline with its target, the last report at the result's.
+func TestBulkSimRaceProgressCarriesTheFinalistPartsError(t *testing.T) {
+	const target = 1
+	request := bulkSimWeaponRequest(12, 10, 0)
+	request.BaseRequest.SimOptions.Precision = &proto.SimPrecision{TargetErrorPct: target}
+	progress := make(chan *proto.ProgressMetrics, 10000)
+	result := runBulkRace(request, bulkRaceCandidates(request), 3, 3, progress, simsignals.CreateSignals())
+	close(progress)
+	if result.Error != nil {
+		t.Fatalf("bulk sim failed: %s", result.Error.Message)
+	}
+	var racing, finalist []*proto.ProgressMetrics
+	for message := range progress {
+		if message.BulkStage == proto.BulkSimStage_BulkSimStageRace {
+			racing = append(racing, message)
+			if message.PrecisionError != 0 || message.PrecisionTarget != 0 {
+				t.Fatalf("progress in the race part carries ± %v against %v", message.PrecisionError, message.PrecisionTarget)
+			}
+			continue
+		}
+		finalist = append(finalist, message)
+		if message.PrecisionError <= 0 || message.PrecisionTarget != target {
+			t.Fatalf("progress in the finalist part carries ± %v against %v, want a ± against %v", message.PrecisionError, message.PrecisionTarget, target)
+		}
+	}
+	if len(racing) == 0 || len(finalist) == 0 {
+		t.Fatalf("%d reports in the race part and %d in the finalist part, want both", len(racing), len(finalist))
+	}
+	last := finalist[len(finalist)-1]
+	if observed := result.StageMetrics[len(result.StageMetrics)-1].ObservedErrorPct; last.PrecisionError != observed {
+		t.Errorf("the last report carries ± %v, the result's widest ± is %v", last.PrecisionError, observed)
 	}
 }
 

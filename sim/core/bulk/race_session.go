@@ -73,6 +73,7 @@ func BulkRaceOpen(request *proto.BulkRaceOpenRequest) (result *proto.BulkRaceOpe
 		MaxIterations:       session.race.maxIterations,
 		ProjectedIterations: estimateBulkSimIterations(len(candidates), shown),
 		Stage:               session.race.stage,
+		TargetErrorPct:      session.race.bulkRace.finish.targetPct,
 	}
 }
 
@@ -141,6 +142,7 @@ func BulkRaceStep(request *proto.BulkRaceStepRequest) (result *proto.BulkRaceSte
 		ProjectedIterations: decision.Projected,
 		Stage:               race.stage,
 		BaselineDps:         race.baselineAvg(),
+		ErrorPct:            race.errorPct,
 	}
 	if decision.End {
 		closeBulkRaceSession(request.Session)

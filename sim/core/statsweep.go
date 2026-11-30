@@ -68,6 +68,8 @@ func runStatSweep(request *proto.StatSweepRequest, progress chan *proto.Progress
 				CompletedSims:       p.LanesDone,
 				TotalSims:           p.Lanes,
 				SweepLanes:          rule.Result(),
+				PrecisionError:      rule.ErrorCi,
+				PrecisionTarget:     data.Rule.Sweep.TargetCi,
 			}
 		}
 	}

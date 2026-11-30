@@ -31,16 +31,18 @@ func furySweepRequest(stat stats.UnitStat, base float64, offsets []float64, iter
 	return sweep
 }
 
-// The native run's result, as the async route sends it last.
-func runFurySweep(id string, request *proto.StatSweepRequest) *proto.StatSweepResult {
+// The native run's result, as the async route sends it last, and the progress reports before it.
+func runFurySweep(id string, request *proto.StatSweepRequest) (*proto.StatSweepResult, []*proto.ProgressMetrics) {
 	progress := make(chan *proto.ProgressMetrics, 100)
 	core.StatSweepAsync(googleProto.Clone(request).(*proto.StatSweepRequest), progress, id)
+	var reports []*proto.ProgressMetrics
 	for message := range progress {
 		if message.FinalSweepResult != nil {
-			return message.FinalSweepResult
+			return message.FinalSweepResult, reports
 		}
+		reports = append(reports, message)
 	}
-	return nil
+	return nil, reports
 }
 
 var (
@@ -60,12 +62,15 @@ func furySweeps() map[string]*proto.StatSweepRequest {
 	}
 }
 
-// The native result of each of furySweeps, run once for every test that reads it.
-var furySweepResults = map[string]*proto.StatSweepResult{}
+// The native result and progress reports of each of furySweeps, run once for every test that reads them.
+var (
+	furySweepResults  = map[string]*proto.StatSweepResult{}
+	furySweepProgress = map[string][]*proto.ProgressMetrics{}
+)
 
 func furySweepResult(name string, request *proto.StatSweepRequest) *proto.StatSweepResult {
 	if furySweepResults[name] == nil {
-		furySweepResults[name] = runFurySweep("stat-sweep "+name, request)
+		furySweepResults[name], furySweepProgress[name] = runFurySweep("stat-sweep "+name, request)
 	}
 	return furySweepResults[name]
 }
@@ -86,6 +91,7 @@ type roundStepSweep struct {
 	rule   *proto.RoundRule
 	state  *proto.RoundState
 	result *proto.StatSweepResult
+	error  float64 // The last round's.
 }
 
 func (r *roundStepSweep) Take(_ int32, result *proto.RaidSimResult) *proto.UnitMetrics {
@@ -114,6 +120,7 @@ func (r *roundStepSweep) Step(round int32, live []int32, blocks []*proto.UnitMet
 		r.t.Fatal(err)
 	}
 	r.result = got.Sweep
+	r.error = got.Error
 	return rounds.Decision{Leave: got.Leave, End: got.End, Projected: got.ProjectedIterations}
 }
 
@@ -139,6 +146,10 @@ func TestStatSweepLanesAreRoundStepsAndPlainSims(t *testing.T) {
 		}
 		if !slices.Equal(sweepBytes(t, stepper.result), sweepBytes(t, native)) {
 			t.Errorf("%s: RoundStep's run gives %v, the native run %v", name, stepper.result, native)
+		}
+		reports := furySweepProgress[name]
+		if last := reports[len(reports)-1]; last.PrecisionError != stepper.error {
+			t.Errorf("%s: the native run's last report carries ± %v, RoundStep's last round %v", name, last.PrecisionError, stepper.error)
 		}
 
 		stops := map[int32]bool{}
@@ -169,6 +180,26 @@ func TestStatSweepLanesAreRoundStepsAndPlainSims(t *testing.T) {
 		}
 		if name == "Strength, Target ±" && len(stops) < 2 {
 			t.Errorf("%s: every kept lane stopped at %v, want lanes that stop apart", name, stops)
+		}
+	}
+}
+
+// A Target ± sweep reports its target throughout, no ± before its first step and the widest ± of its lanes after; a
+// fixed sweep reports neither.
+func TestStatSweepProgressCarriesTheWidestErrorOfTheLanes(t *testing.T) {
+	for name, request := range furySweeps() {
+		furySweepResult(name, request)
+		target := request.GetTarget().GetCi()
+		stepped := false
+		for i, report := range furySweepProgress[name] {
+			stepped = stepped || report.TotalIterations > 0
+			if report.PrecisionTarget != target || (report.PrecisionError > 0) != (target > 0 && stepped) {
+				t.Fatalf("%s, report %d of %d iterations: ± %v against %v, want the target %v and a ± from the first step on",
+					name, i, report.TotalIterations, report.PrecisionError, report.PrecisionTarget, target)
+			}
+		}
+		if !stepped {
+			t.Errorf("%s: no report after the first step", name)
 		}
 	}
 }

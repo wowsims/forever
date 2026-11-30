@@ -735,6 +735,38 @@ describe('runLanes', () => {
 		expectForward(reports.map(({ progress }) => progress));
 	});
 
+	it('reports as each round is stepped when blocks on two workers end without a message of their own', async () => {
+		const { workerPool, held, busy } = makePool(2);
+		let now = 0;
+		const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+		const reports: LanesProgress[] = [];
+		const running = runLanes(
+			run(
+				[laneRequest(0)],
+				600,
+				makeStep({}, busy).step,
+				vi.fn(progress => reports.push(progress)),
+				600,
+			),
+			workerPool,
+			newSignals(),
+		);
+		const seen: number[] = [];
+		for (let block = 0; block < 6; block++) {
+			await vi.waitFor(() => expect(held.length).toBeGreaterThan(block));
+			now += 150;
+			held[block].end();
+			await settle();
+			seen.push(reports.length);
+		}
+		expect(await running).toBeUndefined();
+		clock.mockRestore();
+
+		// A report follows every block but the last, before the run ends.
+		expect(seen.slice(0, 5)).toEqual([1, 2, 3, 4, 5]);
+		expect(reports.slice(0, 5).map(({ completed }) => completed)).toEqual([100, 200, 300, 400, 500]);
+	});
+
 	// A total recomputed from the fraction as a float lands one under for these counts.
 	it('holds the total it showed to the iteration when the projection rises with no new iteration', async () => {
 		for (const [shown, total] of [

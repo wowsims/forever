@@ -127,9 +127,10 @@ func (twin *statWeightsStepTwin) Step(round int32, live []int32, blocks []statWe
 	if got.Failed != nil {
 		t.Fatalf("round %d: RoundStep failed %v", round, got.Failed)
 	}
-	if got.End != want.End || got.ProjectedIterations != want.Projected || !slices.Equal(got.Leave, want.Leave) {
-		t.Fatalf("round %d: RoundStep ends %v, projects %d, leaves %v; the rule ends %v, projects %d, leaves %v",
-			round, got.End, got.ProjectedIterations, got.Leave, want.End, want.Projected, want.Leave)
+	if got.End != want.End || got.ProjectedIterations != want.Projected || !slices.Equal(got.Leave, want.Leave) ||
+		math.Float64bits(got.Error) != math.Float64bits(twin.held.errorCi) {
+		t.Fatalf("round %d: RoundStep ends %v, projects %d, leaves %v at ± %v; the rule ends %v, projects %d, leaves %v at ± %v",
+			round, got.End, got.ProjectedIterations, got.Leave, got.Error, want.End, want.Projected, want.Leave, twin.held.errorCi)
 	}
 	if (got.WeightsCalc != nil) != want.End {
 		t.Fatalf("round %d: RoundStep carries weights inputs %v where the run ends %v", round, got.WeightsCalc != nil, want.End)
@@ -364,9 +365,13 @@ func checkRoundStepMatchesTheSweepRule(t *testing.T, name string, rule *proto.Ro
 		if got.Failed != nil {
 			t.Fatalf("%s, round %d: RoundStep failed %v", name, round, got.Failed)
 		}
-		if got.End != want.End || got.ProjectedIterations != want.Projected || !slices.Equal(got.Leave, want.Leave) {
-			t.Fatalf("%s, round %d: RoundStep ends %v, projects %d, leaves %v; the rule ends %v, projects %d, leaves %v",
-				name, round, got.End, got.ProjectedIterations, got.Leave, want.End, want.Projected, want.Leave)
+		if got.End != want.End || got.ProjectedIterations != want.Projected || !slices.Equal(got.Leave, want.Leave) ||
+			math.Float64bits(got.Error) != math.Float64bits(held.ErrorCi) {
+			t.Fatalf("%s, round %d: RoundStep ends %v, projects %d, leaves %v at ± %v; the rule ends %v, projects %d, leaves %v at ± %v",
+				name, round, got.End, got.ProjectedIterations, got.Leave, got.Error, want.End, want.Projected, want.Leave, held.ErrorCi)
+		}
+		if (got.Error > 0) != (rule.Sweep.TargetCi > 0) {
+			t.Fatalf("%s, round %d: RoundStep carries ± %v at a target of %v", name, round, got.Error, rule.Sweep.TargetCi)
 		}
 		gotBytes, _ := googleProto.MarshalOptions{Deterministic: true}.Marshal(got.Sweep)
 		wantBytes, _ := googleProto.MarshalOptions{Deterministic: true}.Marshal(held.Result())
