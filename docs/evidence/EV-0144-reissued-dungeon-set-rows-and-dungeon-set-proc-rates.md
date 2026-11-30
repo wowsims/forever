@@ -5,8 +5,9 @@
   no rate fire at procs per minute, a white swing priced on its weapon's base speed and a spell cast on its cast time:
   Warrior's Resolve at 1, Rogue Armor Energize at 0.8, Crusader's Wrath and The Furious Storm at 1 and Nature's
   Bounty's mana at about 1. Crusader's Wrath and The Furious Storm roll on a landed white swing and on a cast that costs
-  mana, and never on a Windfury Weapon or Windfury Totem hit, a seal's strike, a melee or ranged ability or a cast that
-  costs nothing; Templar's Bulwark, which costs mana, rolls no Crusader's Wrath. Nature's Bounty restores its energy
+  mana, and never on a Windfury Totem hit, a melee or ranged ability or a cast that costs nothing; The Furious Storm
+  never on a Windfury Weapon hit, and Crusader's Wrath never on a seal's strike or on Templar's Bulwark, which costs
+  mana. Nature's Bounty restores its energy
   off a landed white swing at about 0.9 a minute on the form's paw speed, and its rage off a landed melee swing taken
   at a chance of about 3.3% to 4.0% that does not rise with the attacker's interval, 1.21 a minute on that interval; a cast that deals no damage rolls it only when its
   spell costs mana, and none follows a free or rage-costing one. The energy it restores in a bear form comes back with Cat Form. Wild Heart fires at its row's
@@ -82,17 +83,16 @@ Darkmantle rows, so its three wearers do not tell the rows apart, and no Deathmi
 
 ## Rates
 
-| Proc                                           | Row    | Wearers | Swing procs | Swings | Per swing         | Swing PPM         | Cast procs | Casts | Per cast | Cast PPM |
-| ---------------------------------------------- | ------ | ------: | ----------: | -----: | ----------------- | ----------------- | ---------: | ----: | -------- | -------- |
-| Warrior's Resolve (Valor, Heroism)             | 450587 |      16 |         720 | 21,667 | 3.32% (3.09–3.57) | 0.94 [0.87, 1.01] |          1 | 4,204 | 0.02%    |          |
-| Rogue Armor Energize (Shadowcraft, Darkmantle) | 27787  |      26 |       1,900 | 70,840 | 2.68% (2.57–2.80) | 0.83 [0.80, 0.86] |          0 | 1,012 | 0%       |          |
+| Proc                                           | Row    | Wearers | Swing procs | Swings | Per swing         | Swing PPM         | Cast procs | Casts | Per cast |
+| ---------------------------------------------- | ------ | ------: | ----------: | -----: | ----------------- | ----------------- | ---------: | ----: | -------- |
+| Warrior's Resolve (Valor, Heroism)             | 450587 |      16 |         720 | 21,667 | 3.32% (3.09–3.57) | 0.94 [0.87, 1.01] |          1 | 4,204 | 0.02%    |
+| Rogue Armor Energize (Shadowcraft, Darkmantle) | 27787  |      26 |       1,900 | 70,840 | 2.68% (2.57–2.80) | 0.83 [0.80, 0.86] |          0 | 1,012 | 0%       |
 
 The rows are procs per minute and no flat chance. On swings the chance rises with the weapon's speed while the rate
 holds: Rogue Armor Energize 0.84 a minute under 2.2 s and 0.81 from 2.2 to 2.9 s. On casts the chance rises with the
 cast time. A cast that costs mana rolls a spell row whether or not it deals damage, a cast that costs nothing rolls
 nothing, and melee and ranged abilities roll no spell row (Crusader's Wrath, §Count of the 2026-11-13 to 2026-11-30
-reports; The Furious Storm, §Count of the 2026-11-15 to 2026-11-30 reports). Hits taken roll nothing (0 of 3,010 for
-Crusader's Wrath).
+reports; The Furious Storm, §Count of the 2026-11-15 to 2026-11-30 reports).
 
 The rows that state a chance draw the same line. On the Magister's Regalia wearers Sudden Insight follows 6.99% of
 Counterspells (10 of 143), which cost mana off the global cooldown, and none of 160 Arcane Powers, 146 Presences of
@@ -509,24 +509,25 @@ hits on 5.75% (593 of 10,316), where each hit that rolled would add about 5%.
 The method is §Count of the 2026-11-15 to 2026-11-30 reports, run on the paladins whose gear snapshot holds 4 or more
 pieces of the Soulforge Armor reissue or 5 or more of Lightforge Armor, with 27499 as the proc. A seal's strike (a
 damage event of a spell named "Seal of ...") is marked, so a white swing with a seal's strike beside it is read apart
-from a lone white swing. A cast of a melee or ranged ability, or of a row whose `Attributes[0]` marks it an ability
+from a lone white swing. A cast of a melee or ranged ability, or of a spell whose `Attributes[0]` marks it an ability
 (0x10), is no cast. The scripts are in `requests/forever-crusaders-wrath-1130` in the log parser's folder.
 
 | Wearers                     | Players | Swing procs | Lone swings | Swing PPM         | Cast procs | Lone mana casts | Cast PPM          |
 | --------------------------- | ------: | ----------: | ----------: | ----------------- | ---------: | --------------: | ----------------- |
-| Both sets                   |   1,033 |       3,467 |      75,321 | 1.00 [0.96, 1.03] |     10,313 |         404,779 | 1.00 [0.98, 1.02] |
+| Either set                  |   1,033 |       3,467 |      75,321 | 1.00 [0.96, 1.03] |     10,313 |         404,779 | 1.00 [0.98, 1.02] |
 | The Soulforge Armor reissue |     748 |       2,300 |      51,748 | 1.00 [0.95, 1.04] |      7,788 |         306,731 | 0.99 [0.97, 1.01] |
 | Lightforge Armor            |     314 |       1,167 |      23,573 | 1.00 [0.95, 1.05] |      2,525 |          98,048 | 1.01 [0.97, 1.05] |
 
 The swing rate holds across weapon speeds: 0.98 [0.93, 1.03] under 2.6 s, 1.05 [0.86, 1.20] from 2.6 to 3.3 s, 1.01
 [0.96, 1.06] from 3.3 to 3.7 s and 0.98 [0.89, 1.06] above, while the chance per swing rises from 3.37% to 6.22%. A
-seal's strike rolls nothing: a white swing with one beside it reads 1.00 a minute on the swing alone (6,632 of
-182,387), and both kinds together 1.00 [0.98, 1.02] (10,611 of 266,445). A Windfury Totem hit rolls nothing either: a
-swing with one beside it reads 0.89 a minute on the swing alone (176 of 4,405), where a hit that rolled would double
-it. Avoided swings roll none (1 of 23,890). The cast rate holds across cast times: 1.00 [0.98, 1.02] on instants and
-0.97 [0.82, 1.13] from 2.2 to 2.75 s. One rate on the casts fits them better than one chance per cast, by 150 in
-log-likelihood (2.55% flat). The reports read close to 1 in every period: 0.97 and 0.98 from push 114313 to the
-2026-11-23 hotfix, 0.96 and 0.94 to push 114399, and 1.01 and 1.00 after it (swings and casts).
+seal's strike rolls nothing: a white swing with one beside it reads 1.00 a minute on the swing alone (6,632 of 182,387),
+and every lone white swing with or without seal strikes beside it 1.00 [0.98, 1.02] (10,611 of 266,445). A Windfury
+Totem hit rolls nothing either: a swing with one beside it reads 0.89 a minute on the swing alone (176 of 4,405), where
+a hit that rolled would double it. Avoided swings roll almost none (1 of 23,890). The cast rate holds across cast times:
+1.00 [0.98, 1.02] on instants and 0.97 [0.82, 1.13] from 2.2 to 2.75 s. One rate on the casts fits them better than one
+chance per cast, by 150 in log-likelihood (2.55% flat). The reports read close to 1 in every period: 0.93 and 0.99 to
+push 114281, 1.02 and 1.12 [0.97, 1.29] to push 114313, 0.97 and 0.98 to the 2026-11-23 hotfix, 0.96 and 0.94 to push
+114399, and 1.01 and 1.00 after it (swings and casts).
 
 On every wearer, a cast that costs mana rolls whatever its defense type: Judgement 2.48% (1,712 of 69,079) beside
 Consecration 2.45% (1,922 of 78,379), Holy Shield 2.48% (1,184 of 47,792), Seal of Fury 2.56% (1,021 of 39,894) and
@@ -534,4 +535,4 @@ Flash of Light 2.44% (1,029 of 42,206). Redemption, a 10 s cast, procs on 14.85%
 minute on its logged time. A cast that costs nothing rolls nothing: Swift Judgement 0 of 5,301, Retribution Aura 0 of
 1,046. Holy Strike, a melee ability, rolls nothing (0 of 88,222), nor does Hammer of Wrath, a ranged one (0 of
 20,945). Templar's Bulwark costs mana and rolls nothing (0 of 1,031, where 1 a minute gives about 26); it is the one
-cast in the count whose row marks it an ability.
+mana cast the wearers make whose spell's attributes mark it an ability.
