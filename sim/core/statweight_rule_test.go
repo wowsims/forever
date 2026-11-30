@@ -8,6 +8,7 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/rounds"
 	"github.com/wowsims/forever/sim/core/stats"
+	googleProto "google.golang.org/protobuf/proto"
 )
 
 var (
@@ -23,11 +24,13 @@ type madeUpStat struct {
 	repeatsBaseline    bool
 }
 
-// Each lane's noise is its own unless sharesNoiseWith names a stat whose lanes it copies.
+// Each lane's noise is its own unless sharesNoiseWith names a stat whose lanes it copies. The ledger steps stepper,
+// or the rule itself when it is nil.
 type madeUpRun struct {
 	stats           map[stats.UnitStat]madeUpStat
 	sharesNoiseWith map[stats.UnitStat]stats.UnitStat
 	chanceOfDeath   func(lane, round int32) float64
+	stepper         rounds.Rule[statWeightBlock]
 }
 
 // The round each lane left in, and every decision in round order.
@@ -52,15 +55,26 @@ func madeUpStatWeightRequests(statsToWeigh []proto.Stat, epReference, hpsReferen
 	})
 }
 
+// A rule over the requests' stats with the given target, floor and cap per lane.
+func statWeightRuleOver(requests *proto.StatWeightRequestsData, target *proto.StatWeightsTarget, floor, maxIterations int32) *statWeightRule {
+	precision := googleProto.Clone(requests.Rule.Weights).(*proto.StatWeightsPrecision)
+	precision.Target, precision.FloorIterations = target, floor
+	return newStatWeightRule(&proto.RoundRule{MaxIterations: maxIterations, Weights: precision})
+}
+
 // A rule over made-up requests with every lane at the floor of a Target ± run, capped at maxIterations per lane.
 func madeUpStatWeightRule(requests *proto.StatWeightRequestsData, target *proto.StatWeightsTarget, maxIterations int32) *statWeightRule {
-	return newStatWeightRule(requests, target, StatWeightTargetProbeIterations/2, maxIterations)
+	return statWeightRuleOver(requests, target, StatWeightTargetProbeIterations/2, maxIterations)
 }
 
 // Steps the rule through a Ledger, block by block in lane order, until the run ends.
 func stepMadeUpRun(t *testing.T, rule *statWeightRule, run madeUpRun) steppedRule {
 	t.Helper()
-	ledger := rounds.NewLedger(int32(len(rule.lanes)), rule)
+	stepper := run.stepper
+	if stepper == nil {
+		stepper = rule
+	}
+	ledger := rounds.NewLedger(int32(len(rule.lanes)), stepper)
 	stepped := steppedRule{leftIn: map[int32]int32{}}
 	for round := int32(0); !ledger.Ended(); round++ {
 		if round > 10000 {
@@ -82,12 +96,12 @@ func stepMadeUpRun(t *testing.T, rule *statWeightRule, run madeUpRun) steppedRul
 				if stat.repeatsBaseline {
 					continue
 				}
-				data := rule.requests.StatSimRequests[lane.stat].StatData
+				data := rule.precision.Stats[lane.stat]
 				mod := Ternary(lane.low, data.ModLow, data.ModHigh)
 				noiseLane := laneIndex
 				if other, ok := run.sharesNoiseWith[unitStat]; ok {
-					noiseLane = rule.statLanes[slices.IndexFunc(rule.requests.StatSimRequests, func(r *proto.StatWeightsStatRequestData) bool {
-						return r.StatData.UnitStat == int32(other)
+					noiseLane = rule.statLanes[slices.IndexFunc(rule.precision.Stats, func(data *proto.StatWeightsStatData) bool {
+						return data.UnitStat == int32(other)
 					})][TernaryInt(lane.low, 0, 1)]
 				}
 				dps[j] += stat.dps*mod + stat.dpsNoise*madeUpNoise(noiseLane, i)
@@ -123,7 +137,7 @@ func stepMadeUpRun(t *testing.T, rule *statWeightRule, run madeUpRun) steppedRul
 // The round a stat's lanes left in; fails when its lanes left in different rounds.
 func (stepped steppedRule) statLeftIn(t *testing.T, rule *statWeightRule, stat stats.UnitStat) int32 {
 	t.Helper()
-	index := slices.IndexFunc(rule.requests.StatSimRequests, func(r *proto.StatWeightsStatRequestData) bool { return r.StatData.UnitStat == int32(stat) })
+	index := slices.IndexFunc(rule.precision.Stats, func(data *proto.StatWeightsStatData) bool { return data.UnitStat == int32(stat) })
 	if index < 0 {
 		t.Fatalf("stat %d has no lanes", stat)
 	}
@@ -378,10 +392,39 @@ func TestStatWeightRuleDecidesIdenticalLanesAlike(t *testing.T) {
 	}
 }
 
+// A percent stat meets the target per rating point: crit percent, whose runs move the sim as far as crit rating's
+// percent worth of rating does, leaves in crit rating's round.
+func TestStatWeightRuleJudgesAPercentStatPerRatingPoint(t *testing.T) {
+	critRating := stats.UnitStatFromStat(stats.CritRating)
+	critPercent := stats.UnitStatFromPseudoStat(proto.PseudoStat_PseudoStatRangedCritPercent)
+	requests := buildStatWeightRequests(&proto.StatWeightsRequest{
+		Player:             &proto.Player{},
+		Encounter:          &proto.Encounter{},
+		SimOptions:         &proto.SimOptions{Iterations: StatWeightTargetProbeIterations, RandomSeed: 1},
+		StatsToWeigh:       []proto.Stat{proto.Stat_StatAgility, proto.Stat_StatCritRating},
+		PseudoStatsToWeigh: []proto.PseudoStat{proto.PseudoStat_PseudoStatRangedCritPercent},
+		EpReferenceStat:    proto.Stat_StatAgility,
+		HpsReferenceStat:   proto.Stat_StatAgility,
+	})
+	rule := madeUpStatWeightRule(requests, madeUpTarget, math.MaxInt32)
+	stepped := stepMadeUpRun(t, rule, madeUpRun{
+		stats: map[stats.UnitStat]madeUpStat{
+			agilityUnitStat: {dps: 1, dpsNoise: quiet},
+			critRating:      {dps: 3, dpsNoise: noisy},
+			critPercent:     {dps: 3 * CritRatingPerCritPercent, dpsNoise: noisy},
+		},
+		sharesNoiseWith: map[stats.UnitStat]stats.UnitStat{critPercent: critRating},
+	})
+	rating, percent := stepped.statLeftIn(t, rule, critRating), stepped.statLeftIn(t, rule, critPercent)
+	if rating != percent || rating <= madeUpFloorRound {
+		t.Errorf("crit rating left in round %d and crit percent in %d, want the same round after the floor", rating, percent)
+	}
+}
+
 // Without a target every lane runs the count and leaves in the last round, and every round projects that count.
 func TestStatWeightRuleRunsAFixedCount(t *testing.T) {
 	const iterations = 250
-	rule := newStatWeightRule(agilityHitRequests(), nil, iterations, iterations)
+	rule := statWeightRuleOver(agilityHitRequests(), nil, iterations, iterations)
 	stepped := stepMadeUpRun(t, rule, madeUpRun{stats: map[stats.UnitStat]madeUpStat{
 		agilityUnitStat:   {dps: 1, dpsNoise: noisy},
 		hitRatingUnitStat: {dps: 3, dpsNoise: noisy},
@@ -415,7 +458,7 @@ func TestStatWeightRuleCountsDeathsOverTheSharedRounds(t *testing.T) {
 		t.Errorf("Target ±: chances of death %v and %v past the floor, want the floor's 0.1 and 0.3", calc.BaseChanceOfDeath, calc.StatPairs[0].High.ChanceOfDeath)
 	}
 
-	fixed := newStatWeightRule(agilityHitRequests(), nil, 1000, 1000)
+	fixed := statWeightRuleOver(agilityHitRequests(), nil, 1000, 1000)
 	stepMadeUpRun(t, fixed, madeUpRun{stats: madeUp, chanceOfDeath: chance})
 	calc = fixed.calc()
 	if calc.BaseChanceOfDeath != 0.5 || calc.StatPairs[0].High.ChanceOfDeath != 0.6 {

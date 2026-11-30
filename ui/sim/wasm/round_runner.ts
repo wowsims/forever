@@ -1,4 +1,4 @@
-import { ErrorOutcome, ErrorOutcomeType, ProgressMetrics, RaidSimRequest, RaidSimResult } from '@generated/proto/api';
+import { ErrorOutcome, ErrorOutcomeType, PresimResolveResult, ProgressMetrics, RaidSimRequest, RaidSimResult } from '@generated/proto/api';
 import { SimRequest } from '@worker/types';
 
 import { newSignals, SimSignals } from '../sim_signal_manager';
@@ -75,16 +75,37 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 	const bases = lanes.map((lane): RaidSimRequest => ({ ...lane, simOptions: { ...lane.simOptions!, precision: undefined, randomSeed: seed } }));
 	const aborted = () => ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeAborted });
 
-	// The other lanes keep their configs and presim in every block, which gives the same sim as resolving them.
+	let presimRan = false;
 	try {
 		const presim = await workerPool.resolvePresims(bases[0]);
 		if (presim.error) return presim.error;
 		if (!presim.request) return failedWith('Resolving the presims returned no request.');
 		bases[0] = presim.request;
+		presimRan = presim.hasPresim;
 	} catch (error) {
 		return failedWith(messageOf(error));
 	}
 	if (signals.abort.isTriggered()) return aborted();
+
+	// The lanes differ by gear or bonus stats alone, and the presims read only the healing model, so without a presim in
+	// lane 0 no lane has one. With one, each other lane resolves once, on the worker that takes its first block, and its
+	// later blocks wait for that and use the resolved request. A failed presim fails each of the lane's blocks.
+	const lanePresims = new Map<number, Promise<PresimResolveResult>>();
+	const presimOf = (lane: number, workerIndex: number) => {
+		let presim = lanePresims.get(lane);
+		if (!presim) {
+			presim = workerPool
+				.resolvePresims(bases[lane], workerIndex)
+				.then(resolved =>
+					resolved.error || resolved.request
+						? resolved
+						: PresimResolveResult.create({ error: failedWith('Resolving the presims returned no request.') }),
+				)
+				.catch(error => PresimResolveResult.create({ error: failedWith(messageOf(error)) }));
+			lanePresims.set(lane, presim);
+		}
+		return presim;
+	};
 
 	const maxRounds = Math.ceil(maxIterations / blockIterations);
 	let live = lanes.map((_, lane) => lane);
@@ -190,7 +211,12 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 				const key = `${lane}-${blockRound}`;
 				const block: RunningBlock = { lane, signals: newSignals(), done: 0 };
 				running.set(key, block);
-				const base = bases[lane];
+				let presim: PresimResolveResult | undefined;
+				if (presimRan && lane > 0) {
+					presim = await presimOf(lane, workerIndex);
+					if (settled) return;
+				}
+				const base = presim?.request ?? bases[lane];
 				const options = base.simOptions!;
 				const start = blockRound * blockIterations;
 				const request: RaidSimRequest = {
@@ -215,9 +241,11 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 						settle(failedWith(messageOf(error)));
 					}
 				};
-				const result = await workerPool
-					.raidSimAsync(request, onBlockProgress, block.signals, workerIndex)
-					.catch(error => RaidSimResult.create({ error: failedWith(messageOf(error)) }));
+				const result = presim?.error
+					? RaidSimResult.create({ error: presim.error })
+					: await workerPool
+							.raidSimAsync(request, onBlockProgress, block.signals, workerIndex)
+							.catch(error => RaidSimResult.create({ error: failedWith(messageOf(error)) }));
 				if (settled) return;
 				handled = handled.then(() => finish(key, lane, blockRound, result, workerIndex)).catch(error => settle(failedWith(messageOf(error))));
 				await handled;

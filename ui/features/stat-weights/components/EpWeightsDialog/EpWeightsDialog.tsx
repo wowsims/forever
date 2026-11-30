@@ -91,7 +91,7 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 	const [simResult, setSimResult] = useState<StatWeightsResult | null>(null);
 	const [progress, setProgress] = useState<ProgressTrackerState>({ stage: 'initializing' });
 	const progressRef = useRef<ProgressTrackerHandle>(null);
-	// When the run started and its iterations as last reported; Target ± raises the total as it plans each top-up pass.
+	// When the run started and its iterations as last reported; Target ± moves the total as each round projects it.
 	const runCounts = useRef({ startedAt: 0, completed: 0, total: 0 });
 	const {
 		isRunning,

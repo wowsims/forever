@@ -167,19 +167,44 @@ message RoundSums {
 
 message RoundBlock {
 	int32 lane = 1;
-	UnitMetrics player = 2; // The first player's dps, hps, threat, dtps, tmi and chance_of_death; nothing else is read.
+	// The first player's dps, hps, threat, dtps, tmi and chance_of_death; nothing else is read. The single sim's rule
+	// reads a metric's avg and aggregator_data, the stat weights rule each metric's all_values.
+	UnitMetrics player = 2;
 	ErrorOutcome error = 3;
 }
 
+// Exactly one of sim and weights is set.
 message RoundRule {
 	int32 max_iterations = 1; // Per lane.
 	SimPrecision sim = 2;
+	StatWeightsPrecision weights = 3;
+}
+
+// What the stat weights rule is built from. Lane 0 is the baseline, then each stat in order adds its lane below the
+// baseline when its mod_low is not 0, then its lane above.
+message StatWeightsPrecision {
+	StatWeightsTarget target = 1; // Unset, or with an ep_ci of 0 or below, every lane runs max_iterations.
+	Stat ep_reference_stat = 2;
+	Stat hps_reference_stat = 3;
+	repeated StatWeightsStatData stats = 4;
+	int32 floor_iterations = 5; // Per lane: with a target, no lane leaves before it but at the cap.
 }
 
 // A rule's state after a round. Only Go writes and reads it.
 message RoundState {
 	int32 rounds = 1;
 	RoundSums metric = 2;
+	// The stat weights rule's, by lane, lane 0 first.
+	repeated StatWeightsLaneState lanes = 3;
+	repeated int32 done_stats = 4; // The stats whose lanes have left, ascending.
+	bool refs_done = 5;
+	int32 iterations = 6; // The baseline's.
+	int32 death_iterations = 7; // The iterations of the rounds whose deaths count.
+}
+
+message StatWeightsLaneState {
+	repeated RoundSums pairs = 1; // The paired differences to the baseline in DPS, HPS, TPS, DTPS and TMI; none for lane 0.
+	int32 deaths = 2;
 }
 
 // One round for the rule: block `round` of every lane in live, in the same order.
@@ -198,12 +223,14 @@ message RoundStepResult {
 	int64 projected_iterations = 4; // The progress bar's total, every lane together.
 	double error = 5; // The ± reached, in the rule's unit.
 	ErrorOutcome failed = 6;
+	StatWeightsCalcRequest weights_calc = 7; // The stat weights rule's, set in the round that ends the run.
 }
 
 // The request with its presims run and their outcomes written into the player configs, or the presim's error.
 message PresimResolveResult {
 	RaidSimRequest request = 1;
 	ErrorOutcome error = 2;
+	bool has_presim = 3; // A presim ran.
 }
 
 // The aggregated results from all uses of a particular action.
@@ -929,6 +956,7 @@ message StatWeightRequestsData {
 	Stat ep_reference_stat = 2;
 	repeated StatWeightsStatRequestData stat_sim_requests = 3;
 	Stat hps_reference_stat = 4;
+	RoundRule rule = 5; // The run's rule, the requests in its lane order.
 }
 
 // The differences of one metric between a stat run and the baseline at the same iterations, before
@@ -958,12 +986,13 @@ message StatWeightsStatPairs {
 message StatWeightsCalcRequest {
 	Stat ep_reference_stat = 2;
 	Stat hps_reference_stat = 4;
-	int32 probe_iterations = 5; // The count every run starts with, which the top-up plan's cap multiplies.
+	int32 probe_iterations = 5; // Not read.
 	int32 baseline_iterations = 6; // The baseline's iterations.
 	double base_chance_of_death = 7; // The baseline's, over the same iterations as each side's chance_of_death.
 	repeated StatWeightsStatPairs stat_pairs = 8;
 }
 
+// The three top-up messages below are not sent; they stay declared so their names and field numbers are not reused.
 message StatWeightsTopUpRequest {
 	StatWeightsCalcRequest calc = 1;
 	StatWeightsTarget target = 2;

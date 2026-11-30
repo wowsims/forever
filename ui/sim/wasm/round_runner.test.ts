@@ -13,6 +13,7 @@ import { Encounter } from '@generated/proto/common';
 import { describe, expect, it, vi } from 'vitest';
 
 import { newSignals, type SimSignals } from '../sim_signal_manager';
+import { noop } from '../utils/misc';
 import type { WorkerPool, WorkerProgressCallback } from '../workers/worker_pool';
 import { type LanesDecision, type LanesProgress, runLanes } from './round_runner';
 
@@ -489,6 +490,61 @@ describe('runLanes', () => {
 			[0, 77],
 			[1, undefined],
 		]);
+	});
+
+	it("hands a lane's failed presim to step as each of its blocks' error, resolving it once and sending none of its blocks", async () => {
+		for (const failed of [PresimResolveResult.create({ error: ErrorOutcome.create({ message: 'lane presim failed' }) }), 'rejected'] as const) {
+			const { pool, workerPool, held } = makePool(2);
+			pool.resolvePresims.mockImplementation(async request => {
+				if (laneOf(request) === 0) return PresimResolveResult.create({ request, hasPresim: true });
+				if (typeof failed === 'string') throw new Error(failed);
+				return failed;
+			});
+			const errors: string[][] = [];
+			const step = vi.fn(async (round: number, _live: readonly number[], blocks: readonly RaidSimResult[]): Promise<LanesDecision> => {
+				errors.push(blocks.map(block => block.error?.message ?? ''));
+				return { leave: [], end: round === 1, projectedIterations: 0 };
+			});
+
+			const running = runLanes(run([laneRequest(0), laneRequest(1)], 10_000, step), workerPool, newSignals());
+			for (let round = 0; round < 2; round++) {
+				await vi.waitFor(() => expect(held.length).toBeGreaterThan(round));
+				held[round].end();
+			}
+
+			expect(await running).toBeUndefined();
+			const message = typeof failed === 'string' ? failed : 'lane presim failed';
+			expect(errors).toEqual([
+				['', message],
+				['', message],
+			]);
+			expect(pool.resolvePresims.mock.calls.map(([request]) => laneOf(request))).toEqual([0, 1]);
+			expect(held.every(({ request }) => laneOf(request) === 0)).toBe(true);
+		}
+	});
+
+	it("settles on Stop while a lane's presim runs, and sends no block of that lane when the presim ends or fails after", async () => {
+		for (const ends of ['resolves', 'rejects'] as const) {
+			const { pool, workerPool, held } = makePool(2);
+			let endPresim = noop;
+			pool.resolvePresims.mockImplementation(async request => {
+				if (laneOf(request) === 0) return PresimResolveResult.create({ request, hasPresim: true });
+				return new Promise<PresimResolveResult>((resolve, reject) => {
+					endPresim = () => (ends === 'resolves' ? resolve(PresimResolveResult.create({ request })) : reject(new Error('presim failed')));
+				});
+			});
+			const signals = newSignals();
+
+			const running = runLanes(run([laneRequest(0), laneRequest(1)], 10_000, makeStep({}, new Set()).step), workerPool, signals);
+			await vi.waitFor(() => expect(pool.resolvePresims).toHaveBeenCalledTimes(2));
+			await signals.abort.trigger();
+			expect((await running)?.type).toBe(ErrorOutcomeType.ErrorOutcomeAborted);
+			endPresim();
+			await settle();
+
+			expect(held.some(({ request }) => laneOf(request) === 1)).toBe(false);
+			expect(held.every(({ ended }) => ended)).toBe(true);
+		}
 	});
 
 	it('returns the presim error and runs no block', async () => {

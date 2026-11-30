@@ -250,7 +250,7 @@ describe('measureSweepStep', () => {
 		expect(sample?.metrics.dps.n).toBe(4 * PROBE);
 	});
 
-	it('resizes each top-up from every iteration so far, and stops after the third, as the EP calculation does', async () => {
+	it('resizes each top-up from every iteration so far, and stops after the third', async () => {
 		// The spread grows with each pass, so every plan asks for more.
 		let stdev = 10;
 		const run = vi.fn<SweepPassRunner>(async iterations => {

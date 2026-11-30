@@ -42,7 +42,7 @@ type PresimOptions struct {
 // outcome written into its player config, so sims of the clone run no presim; a request with nothing to presim comes
 // back unchanged, and no sim runs. An outcome is applied only when it leaves its config presim-free (a written Hps
 // above 0); otherwise that player keeps its original config and presims again in every sim of the clone. A failed
-// presim, or a panic, comes back as the result's error, as a sim's does.
+// presim, or a panic, comes back as the result's error, as a sim's does. HasPresim tells whether a presim ran.
 func ResolvePresimsProto(request *proto.RaidSimRequest) (result *proto.PresimResolveResult) {
 	defer func() {
 		if err := recover(); err != nil {
@@ -51,11 +51,12 @@ func ResolvePresimsProto(request *proto.RaidSimRequest) (result *proto.PresimRes
 			}}
 		}
 	}()
-	resolved, failed := resolvePresims(request, simsignals.CreateSignals(), nil)
+	ran := false
+	resolved, failed := resolvePresims(request, simsignals.CreateSignals(), func() { ran = true })
 	if failed != nil {
 		return &proto.PresimResolveResult{Error: failed}
 	}
-	return &proto.PresimResolveResult{Request: resolved}
+	return &proto.PresimResolveResult{Request: resolved, HasPresim: ran}
 }
 
 // Whether a player config of the request presims, read before any sim is built. Every presimmer is a Character, so

@@ -699,3 +699,138 @@ func TestStatWeightsTankPresimsEachLane(t *testing.T) {
 		t.Errorf("weights %v, want %v", got, want)
 	}
 }
+
+// Decides each round through RoundStep alone, as the browser's runner does: the state round-tripped as bytes between
+// rounds and each block cut to the values and the chance of death the browser sends.
+type roundStepStatWeights struct {
+	t     *testing.T
+	rule  *proto.RoundRule
+	state *proto.RoundState
+	calc  *proto.StatWeightsCalcRequest
+}
+
+func (r *roundStepStatWeights) Take(lane int32, result *proto.RaidSimResult) *proto.RoundBlock {
+	player := result.RaidMetrics.Parties[0].Players[0]
+	values := func(metric *proto.DistributionMetrics) *proto.DistributionMetrics {
+		return &proto.DistributionMetrics{AllValues: metric.AllValues}
+	}
+	return &proto.RoundBlock{Lane: lane, Player: &proto.UnitMetrics{
+		Dps: values(player.Dps), Hps: values(player.Hps), Threat: values(player.Threat), Dtps: values(player.Dtps), Tmi: values(player.Tmi),
+		ChanceOfDeath: player.ChanceOfDeath,
+	}}
+}
+
+func (r *roundStepStatWeights) Step(round int32, live []int32, blocks []*proto.RoundBlock) rounds.Decision {
+	got := core.RoundStep(&proto.RoundStepRequest{Rule: r.rule, State: r.state, Round: round, Live: live, Blocks: blocks})
+	if got.Failed != nil {
+		r.t.Fatalf("round %d: %v", round, got.Failed)
+	}
+	bytes, err := googleProto.Marshal(got.State)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	r.state = &proto.RoundState{}
+	if err := googleProto.Unmarshal(bytes, r.state); err != nil {
+		r.t.Fatal(err)
+	}
+	if got.End {
+		r.calc = got.WeightsCalc
+	}
+	return rounds.Decision{Leave: got.Leave, End: got.End, Projected: got.ProjectedIterations}
+}
+
+// The request's lanes run natively and decided by RoundStep alone give, byte for byte, the weights of the native run,
+// which stops every stat at the same count. Returns the stepped run's weights inputs.
+func checkStatWeightsThroughRoundStep(t *testing.T, request *proto.StatWeightsRequest) *proto.StatWeightsCalcRequest {
+	t.Helper()
+	want := core.StatWeights(googleProto.Clone(request).(*proto.StatWeightsRequest))
+	requests := core.StatWeightRequests(googleProto.Clone(request).(*proto.StatWeightsRequest))
+	lanes := []*proto.RaidSimRequest{requests.BaseRequest}
+	for _, statRequest := range requests.StatSimRequests {
+		if statRequest.RequestLow != nil {
+			lanes = append(lanes, statRequest.RequestLow)
+		}
+		lanes = append(lanes, statRequest.RequestHigh)
+	}
+	rule := &roundStepStatWeights{t: t, rule: requests.Rule}
+	if _, failed := core.RunLanes(core.LanesRun[*proto.RoundBlock]{
+		Lanes:           lanes,
+		BlockIterations: rounds.BlockIterations,
+		MaxIterations:   requests.Rule.MaxIterations,
+		Workers:         3,
+		Rule:            rule,
+		Signals:         simsignals.CreateSignals(),
+	}); failed != nil {
+		t.Fatal(failed.Message)
+	}
+	got := core.StatWeightCompute(rule.calc)
+	gotBytes, _ := googleProto.MarshalOptions{Deterministic: true}.Marshal(got)
+	wantBytes, _ := googleProto.MarshalOptions{Deterministic: true}.Marshal(want)
+	if want.Error != nil || !slices.Equal(gotBytes, wantBytes) {
+		t.Fatalf("weights through RoundStep %v, want the native run's %v", got, want)
+	}
+	return rule.calc
+}
+
+func furyStatWeightsRequest(iterations int32, target *proto.StatWeightsTarget) *proto.StatWeightsRequest {
+	fury := precisionWarriorRequest()
+	fury.Encounter.Duration, fury.Encounter.DurationVariation = 60, 0
+	return &proto.StatWeightsRequest{
+		Player:           fury.Raid.Parties[0].Players[0],
+		PartyBuffs:       core.FullPartyBuffs,
+		RaidBuffs:        core.FullRaidBuffs,
+		Debuffs:          core.FullDebuffs,
+		Encounter:        fury.Encounter,
+		SimOptions:       &proto.SimOptions{Iterations: iterations, RandomSeed: 101, IsTest: true},
+		StatsToWeigh:     []proto.Stat{proto.Stat_StatStrength, proto.Stat_StatAgility, proto.Stat_StatHitRating, proto.Stat_StatCritRating},
+		EpReferenceStat:  proto.Stat_StatStrength,
+		HpsReferenceStat: proto.Stat_StatStrength,
+		Target:           target,
+	}
+}
+
+func TestStatWeightsThroughRoundStepMatchNativeAtAFixedCount(t *testing.T) {
+	calc := checkStatWeightsThroughRoundStep(t, furyStatWeightsRequest(2*450, nil))
+	if calc.BaselineIterations != 450 {
+		t.Errorf("the baseline ran %d iterations, want 450", calc.BaselineIterations)
+	}
+}
+
+// With a target the stats stop in different rounds, one of them past the floor and before the cap, each where the
+// native run stops it.
+func TestStatWeightsThroughRoundStepMatchNativeWithATarget(t *testing.T) {
+	const floor, multiplier = core.StatWeightTargetProbeIterations / 2, 4
+	calc := checkStatWeightsThroughRoundStep(t, furyStatWeightsRequest(0, &proto.StatWeightsTarget{EpCi: 0.3, MaxIterationMultiplier: multiplier}))
+	stops := map[int32]bool{}
+	between := false
+	for _, pairs := range calc.StatPairs {
+		n := pairs.High.Dps.N
+		stops[n] = true
+		between = between || (n > floor && n < multiplier*floor)
+	}
+	if len(stops) < 2 || !between {
+		t.Errorf("the stats stop at %v iterations per side, want two counts or more, one past %d and under %d", stops, floor, multiplier*floor)
+	}
+}
+
+// A tank whose healing model presims and who dies in some iterations, not all, weighs its chance of death the same
+// through RoundStep.
+func TestStatWeightsThroughRoundStepMatchNativeForADyingTank(t *testing.T) {
+	tank := presimTankRequest()
+	tank.Encounter.Targets[0].MinBaseDamage = 8000
+	calc := checkStatWeightsThroughRoundStep(t, &proto.StatWeightsRequest{
+		Player:           tank.Raid.Parties[0].Players[0],
+		PartyBuffs:       core.FullPartyBuffs,
+		RaidBuffs:        core.FullRaidBuffs,
+		Debuffs:          core.FullDebuffs,
+		Encounter:        tank.Encounter,
+		Tanks:            tank.Raid.Tanks,
+		SimOptions:       &proto.SimOptions{Iterations: 2 * 250, RandomSeed: 101, IsTest: true},
+		StatsToWeigh:     []proto.Stat{proto.Stat_StatStrength, proto.Stat_StatStamina, proto.Stat_StatArmor},
+		EpReferenceStat:  proto.Stat_StatStrength,
+		HpsReferenceStat: proto.Stat_StatStrength,
+	})
+	if !(calc.BaseChanceOfDeath > 0 && calc.BaseChanceOfDeath < 1) {
+		t.Errorf("the baseline dies in %v of its iterations, want some and not all", calc.BaseChanceOfDeath)
+	}
+}

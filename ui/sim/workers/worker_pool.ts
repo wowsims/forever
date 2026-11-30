@@ -24,8 +24,6 @@ import {
 	StatWeightsCalcRequest,
 	StatWeightsRequest,
 	StatWeightsResult,
-	StatWeightsTopUpPlan,
-	StatWeightsTopUpRequest,
 } from '@generated/proto/api';
 import { SimlParseRequest, SimlParseResult, SimlPrintRequest, SimlPrintResult } from '@generated/proto/ui';
 import i18n from '@i18n/config';
@@ -171,11 +169,6 @@ export class WorkerPool {
 		return StatWeightsResult.fromBinary(result);
 	}
 
-	async statWeightTopUpPlan(request: StatWeightsTopUpRequest): Promise<StatWeightsTopUpPlan> {
-		const result = await this.makeApiCall(SimRequest.statWeightTopUpPlan, StatWeightsTopUpRequest.toBinary(request));
-		return StatWeightsTopUpPlan.fromBinary(result);
-	}
-
 	/** Runs on the worker at workerIndex when given and the pool still has it, else on the least busy worker. */
 	async roundStep(request: RoundStepRequest, workerIndex?: number): Promise<RoundStepResult> {
 		const worker = this.workerAt(workerIndex);
@@ -183,9 +176,11 @@ export class WorkerPool {
 		return RoundStepResult.fromBinary(await worker.doApiCall(SimRequest.roundStep, RoundStepRequest.toBinary(request), id));
 	}
 
-	async resolvePresims(request: RaidSimRequest): Promise<PresimResolveResult> {
-		const result = await this.makeApiCall(SimRequest.resolvePresims, RaidSimRequest.toBinary(request));
-		return PresimResolveResult.fromBinary(result);
+	/** Runs on the worker at workerIndex when given and the pool still has it, else on the least busy worker. */
+	async resolvePresims(request: RaidSimRequest, workerIndex?: number): Promise<PresimResolveResult> {
+		const worker = this.workerAt(workerIndex);
+		const id = generateRequestId(SimRequest.resolvePresims);
+		return PresimResolveResult.fromBinary(await worker.doApiCall(SimRequest.resolvePresims, RaidSimRequest.toBinary(request), id));
 	}
 
 	/** Runs on the worker at workerIndex when given and the pool still has it, else on the least busy worker. */

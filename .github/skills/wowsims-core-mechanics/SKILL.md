@@ -240,6 +240,12 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
 - **The code is `RunLanes` in `sim/core/round_runner.go` over `rounds.Run` natively and `runLanes` in
   `ui/sim/wasm/round_runner.ts` in the browser,** where `runSingleSim` (`ui/sim/wasm/single_sim.ts`) steps each round
   through `WorkerPool.roundStep` on the worker whose block completed it.
+- **Stat weights step the same way.** `statWeightRule` (`sim/core/statweight_rule.go`) decides natively inside
+  `RunLanes`; in the browser `runConcurrentStatWeights` (`ui/sim/wasm/stat_weights.ts`) sends each round to
+  `core.RoundStep` with the rule from `StatWeightRequestsData.rule`, and the round that ends the run returns the
+  inputs `statWeightCompute` takes (`RoundStepResult.weights_calc`). TS adds no floats.
+- **TMI is not bit-equal across platforms** (owner, 2026-11-30): amd64 and wasm differ in the last digits of TMI and of
+  the TMI weights, while DPS, HPS, TPS, DTPS and chance of death are equal, and no stop reads TMI. Accepted as is.
 
 ## Protos
 

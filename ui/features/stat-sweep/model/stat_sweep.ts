@@ -78,10 +78,11 @@ export function sweepBatches<R extends Pick<StatSweepRecord, 'id' | 'batchId'>>(
 	return [...batches].map(([id, runs]) => ({ id, runs: runs.reverse() }));
 }
 
-// A step's first pass in Target ± mode, as many as the EP calculation's probe; the iterations setting plays no part there.
+// A step's first pass in Target ± mode, as many as the EP calculation's floor over both sides; the iterations setting
+// plays no part there.
 const PROBE_ITERATIONS = STAT_WEIGHT_TARGET_PROBE_ITERATIONS;
-// Passes after the first in Target ± mode, as many as the EP calculation's Target ± runs: the first top-up, which sizes
-// from the first pass alone, and two that resize from the iterations so far.
+// Passes after the first in Target ± mode: the first top-up, which sizes from the first pass alone, and two that resize
+// from the iterations so far.
 const MAX_TOP_UP_PASSES = STAT_WEIGHT_MAX_TOP_UP_PASSES;
 
 // Two runs' metrics as one run over both runs' iterations reports them.

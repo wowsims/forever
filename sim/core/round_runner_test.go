@@ -1,13 +1,16 @@
 package core
 
 import (
+	"maps"
 	"math"
 	"math/rand/v2"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/rounds"
+	"github.com/wowsims/forever/sim/core/stats"
 	googleProto "google.golang.org/protobuf/proto"
 )
 
@@ -90,6 +93,160 @@ func TestRoundStepMatchesTheRuleOnRandomBlocks(t *testing.T) {
 	}
 }
 
+// Steps the stat weights rule held in memory and, beside it, RoundStep with the state round-tripped as bytes and each
+// block cut to what the browser sends, and fails on the first round where the two decide apart. The run that drives it
+// hands in a round's blocks before it steps that round and none of the next.
+type statWeightsStepTwin struct {
+	t       *testing.T
+	held    *statWeightRule
+	rule    *proto.RoundRule
+	state   *proto.RoundState
+	players map[int32]*proto.UnitMetrics
+}
+
+func (twin *statWeightsStepTwin) Take(lane int32, result *proto.RaidSimResult) statWeightBlock {
+	player := result.RaidMetrics.Parties[0].Players[0]
+	values := func(metric *proto.DistributionMetrics) *proto.DistributionMetrics {
+		return &proto.DistributionMetrics{AllValues: metric.AllValues}
+	}
+	twin.players[lane] = &proto.UnitMetrics{
+		Dps: values(player.Dps), Hps: values(player.Hps), Threat: values(player.Threat), Dtps: values(player.Dtps), Tmi: values(player.Tmi),
+		ChanceOfDeath: player.ChanceOfDeath,
+	}
+	return twin.held.Take(lane, result)
+}
+
+func (twin *statWeightsStepTwin) Step(round int32, live []int32, blocks []statWeightBlock) rounds.Decision {
+	t := twin.t
+	request := &proto.RoundStepRequest{Rule: twin.rule, State: twin.state, Round: round, Live: live}
+	for _, lane := range live {
+		request.Blocks = append(request.Blocks, &proto.RoundBlock{Lane: lane, Player: twin.players[lane]})
+	}
+	got := RoundStep(request)
+	want := twin.held.Step(round, live, blocks)
+	if got.Failed != nil {
+		t.Fatalf("round %d: RoundStep failed %v", round, got.Failed)
+	}
+	if got.End != want.End || got.ProjectedIterations != want.Projected || !slices.Equal(got.Leave, want.Leave) {
+		t.Fatalf("round %d: RoundStep ends %v, projects %d, leaves %v; the rule ends %v, projects %d, leaves %v",
+			round, got.End, got.ProjectedIterations, got.Leave, want.End, want.Projected, want.Leave)
+	}
+	if (got.WeightsCalc != nil) != want.End {
+		t.Fatalf("round %d: RoundStep carries weights inputs %v where the run ends %v", round, got.WeightsCalc != nil, want.End)
+	}
+	if want.End {
+		gotBytes, _ := googleProto.MarshalOptions{Deterministic: true}.Marshal(got.WeightsCalc)
+		wantBytes, _ := googleProto.MarshalOptions{Deterministic: true}.Marshal(twin.held.calc())
+		if !slices.Equal(gotBytes, wantBytes) {
+			t.Fatalf("round %d: RoundStep's weights inputs %v, want the rule's %v", round, got.WeightsCalc, twin.held.calc())
+		}
+	}
+	twin.state = roundTrip(t, got.State)
+	return want
+}
+
+// Every round's decision, and the weights' inputs at the end, of the stateless step equal the rule's held in memory:
+// with a target, where stats leave in different rounds and the deaths count over the floor, and at a fixed count.
+func TestRoundStepMatchesTheStatWeightsRule(t *testing.T) {
+	intellect := stats.UnitStatFromStat(stats.Intellect)
+	requests := madeUpStatWeightRequests([]proto.Stat{proto.Stat_StatAgility, proto.Stat_StatIntellect, proto.Stat_StatHitRating, proto.Stat_StatStrength, proto.Stat_StatStamina}, proto.Stat_StatAgility, proto.Stat_StatIntellect)
+	madeUp := map[stats.UnitStat]madeUpStat{
+		agilityUnitStat:   {dps: 1, hps: 1, dpsNoise: noisy, hpsNoise: quiet},
+		intellect:         {hps: 2, hpsNoise: noisy},
+		hitRatingUnitStat: {dps: 3, dpsNoise: quiet},
+		strengthUnitStat:  {dps: 2, dpsNoise: 3 * noisy},
+		staminaUnitStat:   {repeatsBaseline: true},
+	}
+	chance := func(lane, round int32) float64 { return float64((lane*7+round*3)%10) / 100 }
+	targeted := &proto.StatWeightsTarget{EpCi: 0.05, Metrics: []proto.StatWeightsTargetMetric{
+		proto.StatWeightsTargetMetric_StatWeightsTargetMetricDps, proto.StatWeightsTargetMetric_StatWeightsTargetMetricHps,
+	}}
+	// Agility, the DPS reference, repeats the baseline, so it has no samples and its EP ± is not a number.
+	noReference := maps.Clone(madeUp)
+	noReference[agilityUnitStat] = madeUpStat{repeatsBaseline: true}
+	for _, c := range []struct {
+		name   string
+		rule   *statWeightRule
+		madeUp map[stats.UnitStat]madeUpStat
+	}{
+		{"Target ±", madeUpStatWeightRule(requests, targeted, math.MaxInt32), madeUp},
+		{"Target ± at the cap", madeUpStatWeightRule(requests, targeted, 1550), madeUp},
+		{"fixed", statWeightRuleOver(requests, nil, 1250, 1250), madeUp},
+		{"a ± that is not a number", madeUpStatWeightRule(requests, targeted, math.MaxInt32), noReference},
+	} {
+		name, rule := c.name, c.rule
+		roundRule := &proto.RoundRule{MaxIterations: rule.maxIterations, Weights: rule.precision}
+		twin := &statWeightsStepTwin{t: t, held: rule, rule: roundRule, players: map[int32]*proto.UnitMetrics{}}
+		stepped := stepMadeUpRun(t, rule, madeUpRun{stats: c.madeUp, chanceOfDeath: chance, stepper: twin})
+		if c.madeUp[agilityUnitStat].repeatsBaseline {
+			weights, _ := calcStatWeights(rule.calc())
+			epStdev := statWeightEpStdev(weights, rule.precision.EpReferenceStat, rule.precision.HpsReferenceStat, proto.StatWeightsTargetMetric_StatWeightsTargetMetricDps, agilityUnitStat)
+			if ci := StatWeightZ90 * epStdev / math.Sqrt(weights.SampleCounts.Get(agilityUnitStat)); !math.IsNaN(ci) {
+				t.Errorf("%s: agility's EP ± is %v, want one that is not a number", name, ci)
+			}
+		}
+		leftIn := map[int32]bool{}
+		for _, round := range stepped.leftIn {
+			leftIn[round] = true
+		}
+		if name == "Target ±" && len(leftIn) < 3 {
+			t.Errorf("%s: lanes left in rounds %v, want at least three rounds to compare", name, stepped.leftIn)
+		}
+		if calc := rule.calc(); calc.BaseChanceOfDeath == 0 {
+			t.Errorf("%s: no deaths counted, want some to compare", name)
+		}
+	}
+}
+
+// A stat weights round whose lanes are not lane 0 and the lanes of every stat not done, whose state is another run's,
+// whose rule or block lacks data, or whose block count is not the baseline's fails with a message.
+func TestRoundStepRejectsAStatWeightsRoundItCannotStep(t *testing.T) {
+	rule := agilityHitRequests().Rule
+	request := func(state *proto.RoundState, round int32, live []int32, counts ...int) *proto.RoundStepRequest {
+		request := &proto.RoundStepRequest{Rule: rule, State: state, Round: round, Live: live}
+		for i, lane := range live {
+			values := make([]float64, counts[i])
+			request.Blocks = append(request.Blocks, &proto.RoundBlock{Lane: lane, Player: statWeightRunWithHps(values, values).RaidMetrics.Parties[0].Players[0]})
+		}
+		return request
+	}
+	every := []int32{0, 1, 2, 3}
+	first := RoundStep(request(nil, 0, every, 100, 100, 100, 100))
+	if first.Failed != nil {
+		t.Fatalf("a whole round fails with %v", first.Failed)
+	}
+	// Hit rating, the second stat, has left: its lane 3 is not live in round 1.
+	hitDone := roundTrip(t, first.State)
+	hitDone.DoneStats = []int32{1}
+	if got := RoundStep(request(hitDone, 1, []int32{0, 1, 2}, 100, 100, 100)); got.Failed != nil {
+		t.Fatalf("the round after hit rating left fails with %v", got.Failed)
+	}
+	pastTheStats := roundTrip(t, first.State)
+	pastTheStats.DoneStats = []int32{7}
+	nilStat := request(nil, 0, every, 100, 100, 100, 100)
+	nilStat.Rule = googleProto.Clone(rule).(*proto.RoundRule)
+	nilStat.Rule.Weights.Stats[1] = nil
+	noTmi := request(nil, 0, every, 100, 100, 100, 100)
+	noTmi.Blocks[2].Player.Tmi = nil
+	for name, request := range map[string]*proto.RoundStepRequest{
+		"no baseline":                 request(nil, 0, []int32{1, 2, 3}, 100, 100, 100),
+		"a lane past the rule's":      request(nil, 0, []int32{0, 4}, 100, 100),
+		"a missing lane":              request(nil, 0, []int32{0, 1, 2}, 100, 100, 100),
+		"a lane twice":                request(nil, 0, []int32{0, 1, 1, 2, 3}, 100, 100, 100, 100, 100),
+		"a lane that left":            request(hitDone, 1, every, 100, 100, 100, 100),
+		"a done stat past the rule's": request(pastTheStats, 1, every, 100, 100, 100, 100),
+		"a stat with no data":         nilStat,
+		"a block with no TMI":         noTmi,
+		"another run's state":         request(&proto.RoundState{Rounds: 1, Lanes: make([]*proto.StatWeightsLaneState, 2)}, 1, every, 100, 100, 100, 100),
+		"a short block":               request(nil, 0, every, 100, 100, 99, 100),
+		"a baseline of 0 values":      request(nil, 0, every, 0, 0, 0, 0),
+	} {
+		if got := RoundStep(request); got.Failed.GetMessage() == "" || strings.Contains(got.Failed.GetMessage(), "Stack Trace") || got.State != nil {
+			t.Errorf("%s: got %v, want an error message", name, got)
+		}
+	}
+}
+
 func stepRequest(round int32, state *proto.RoundState, blocks ...*proto.RoundBlock) *proto.RoundStepRequest {
 	live := make([]int32, len(blocks))
 	for i, block := range blocks {
@@ -122,6 +279,10 @@ func TestRoundStepRejectsARoundItCannotStep(t *testing.T) {
 	block := &proto.RoundBlock{Lane: 0, Player: player}
 	noRule := stepRequest(0, nil, block)
 	noRule.Rule = nil
+	neitherRule := stepRequest(0, nil, block)
+	neitherRule.Rule.Sim = nil
+	bothRules := stepRequest(0, nil, block)
+	bothRules.Rule.Weights = agilityHitRequests().Rule.Weights
 	noIterations := stepRequest(0, nil, block)
 	noIterations.Rule.MaxIterations = 0
 	noTarget := stepRequest(0, nil, block)
@@ -134,6 +295,8 @@ func TestRoundStepRejectsARoundItCannotStep(t *testing.T) {
 	noHps.Rule.Sim.Metric = proto.PrecisionMetric_PrecisionMetricHps
 	for name, request := range map[string]*proto.RoundStepRequest{
 		"no rule":                 noRule,
+		"neither rule":            neitherRule,
+		"both rules":              bothRules,
 		"no iterations":           noIterations,
 		"no target":               noTarget,
 		"round 1 with no state":   stepRequest(1, nil, block),

@@ -667,7 +667,7 @@ describe('EpWeightsDialog', () => {
 				act(() => vi.advanceTimersByTime(1000));
 				expect(elapsedLine()).toBe(shown(3, 9));
 
-				// A top-up pass brings the total to 4000: 28 s left at that rate, which the shown time climbs toward.
+				// A higher projection brings the total to 4000: 28 s left at that rate, which the shown time climbs toward.
 				act(() => report({ completedSims: 8, totalSims: 14, completedIterations: 500, totalIterations: 4000 }));
 				act(() => vi.advanceTimersByTime(1000));
 				expect(elapsedLine()).toBe(shown(4, 14));

@@ -293,6 +293,7 @@ func buildStatWeightRequests(swr *proto.StatWeightsRequest) *proto.StatWeightReq
 			RequestHigh: highSimRequest,
 		})
 	}
+	swBaseResponse.Rule = statWeightRoundRule(swr.Target, swBaseResponse)
 
 	return swBaseResponse
 }
@@ -300,7 +301,7 @@ func buildStatWeightRequests(swr *proto.StatWeightsRequest) *proto.StatWeightReq
 // gen_db -gen=go-to-ts writes these to the UI as STAT_WEIGHT_*, which the stat sweep's Target ± also runs by.
 const (
 	StatWeightZ90                   = 1.645 // The two-sided 90% interval, the ± shown behind each EP.
-	StatWeightMaxTopUpPasses        = 3     // The first top-up, which sizes from the probe alone, and two that resize from the runs so far.
+	StatWeightMaxTopUpPasses        = 3     // The stat sweep's top-ups: the first, which sizes from the probe alone, and two that resize from the runs so far.
 	StatWeightTargetProbeIterations = 1000  // With a target, the iterations every stat runs first, both sides together, and the unit of Max; the request's own count plays no part.
 )
 
@@ -473,70 +474,6 @@ func statWeightEpStdev(result *StatWeightsResult, epReferenceStat, hpsReferenceS
 	return values.WeightsStdev.Get(stat) / math.Abs(refWeight) / ratingPerUnit
 }
 
-// Per-side iteration totals that bring each stat's shown EP ± down to the target in every targeted
-// metric, sized by the metric that needs the most. A metric is skipped for a stat whose weight or
-// reference weight in it is 0, a stat at or under the target in all of them is left out, and the
-// baseline runs as far as the furthest stat. The sides divide the total because the low and high
-// runs pool their samples. A set multiplier caps each run at that multiple of the first pass's
-// iterations, and the plan is empty once StatWeightMaxTopUpPasses passes have run or without a
-// target above 0.
-func planStatWeightTopUp(request *proto.StatWeightsTopUpRequest) *proto.StatWeightsTopUpPlan {
-	target := request.Target
-	calc := request.Calc
-	plan := &proto.StatWeightsTopUpPlan{
-		BaselineIterations: calc.BaselineIterations,
-	}
-	if target == nil || !(target.EpCi > 0) || request.Passes >= StatWeightMaxTopUpPasses {
-		return plan
-	}
-	result, err := calcStatWeights(calc)
-	if err != nil {
-		return plan
-	}
-
-	// Without a multiplier the int32 range still bounds the count, so the conversion below stays defined.
-	maxIterationsPerSide := float64(math.MaxInt32)
-	if target.MaxIterationMultiplier > 0 {
-		maxIterationsPerSide = min(maxIterationsPerSide, float64(calc.ProbeIterations)*float64(target.MaxIterationMultiplier))
-	}
-	targetMetrics := target.Metrics
-	if len(targetMetrics) == 0 {
-		targetMetrics = []proto.StatWeightsTargetMetric{proto.StatWeightsTargetMetric_StatWeightsTargetMetricDps}
-	}
-
-	for _, statPairs := range calc.StatPairs {
-		stat := stats.UnitStatFromIdx(int(statPairs.StatData.UnitStat))
-		samples := result.SampleCounts.Get(stat)
-		epStdev := 0.0
-		for _, metric := range targetMetrics {
-			metricEpStdev := statWeightEpStdev(result, calc.EpReferenceStat, calc.HpsReferenceStat, metric, stat)
-			if metricEpStdev == 0 {
-				continue
-			}
-			if StatWeightZ90*metricEpStdev/math.Sqrt(samples) > target.EpCi {
-				epStdev = max(epStdev, metricEpStdev)
-			}
-		}
-		if epStdev == 0 {
-			continue
-		}
-
-		sides := 1.0
-		if statPairs.Low != nil {
-			sides = 2
-		}
-		current := statPairs.High.Dps.N
-		needed := int32(math.Min(math.Ceil(math.Pow(StatWeightZ90*epStdev/target.EpCi, 2)/sides), maxIterationsPerSide))
-		if needed <= current {
-			continue
-		}
-
-		plan.Stats = append(plan.Stats, &proto.StatWeightsStatIterations{UnitStat: statPairs.StatData.UnitStat, Iterations: needed})
-		plan.BaselineIterations = max(plan.BaselineIterations, needed)
-	}
-	return plan
-}
-
 // The iteration counts a progress message carries as int32, both scaled by one factor once the total
 // passes the int32 range, which a run of up to MaxInt32 iterations per lane reaches over two lanes.
 func statWeightProgressCounts(done int64, total int64) (int32, int32) {
@@ -560,19 +497,9 @@ func statWeightWorkers(request *proto.StatWeightsRequest) int {
 // count buildStatWeightRequests sets.
 func runStatWeights(request *proto.StatWeightsRequest, progress chan *proto.ProgressMetrics, signals simsignals.Signals) *proto.StatWeightsResult {
 	requestData := buildStatWeightRequests(request)
-	iterations := requestData.BaseRequest.SimOptions.Iterations
-	var target *proto.StatWeightsTarget
-	maxIterations := iterations
-	if request.Target != nil && request.Target.EpCi > 0 {
-		target = request.Target
-		// Without a multiplier the int32 range still bounds the count.
-		maxIterations = math.MaxInt32
-		if target.MaxIterationMultiplier > 0 {
-			maxIterations = int32(min(int64(iterations)*int64(target.MaxIterationMultiplier), math.MaxInt32))
-		}
-	}
-	rule := newStatWeightRule(requestData, target, iterations, maxIterations)
-	lanes := rule.laneRequests()
+	maxIterations := requestData.Rule.MaxIterations
+	rule := newStatWeightRule(requestData.Rule)
+	lanes := statWeightLaneRequests(requestData)
 
 	var onProgress func(rounds.Progress)
 	if progress != nil {
@@ -580,7 +507,7 @@ func runStatWeights(request *proto.StatWeightsRequest, progress chan *proto.Prog
 			completed, total := statWeightProgressCounts(p.Completed, p.Total)
 			// Until the first round is stepped, a Target ± run's total is the cap, the int32 range without a Max, so the
 			// run reports its count with no total.
-			if target != nil && rule.iterations == 0 {
+			if rule.target != nil && rule.iterations == 0 {
 				completed, total = int32(min(p.Completed, math.MaxInt32)), 0
 			}
 			progress <- &proto.ProgressMetrics{
