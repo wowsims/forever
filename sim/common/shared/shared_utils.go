@@ -406,7 +406,7 @@ var DamageProcExtras = map[int32]func(character *core.Character, config *core.Sp
 // from init, so the item's effect stays generated.
 var ProcTriggerExtras = map[int32]func(trigger *core.ProcTrigger){}
 
-// The same for an enchant's generated proc, by enchant id, given the wearer: Insight's rule for casts and hits.
+// The same for an enchant's generated proc, by enchant id, given the wearer.
 var EnchantProcTriggerExtras = map[int32]func(character *core.Character, trigger *core.ProcTrigger){}
 
 // How much longer than its spells state the buff of an item's generated proc lasts, by item id:
@@ -734,7 +734,7 @@ func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell
 	alwaysHits := damage.AlwaysHits()
 	effect := damage.ProcDamageEffect()
 	// A proc's hit on the magic defense type is a spell hit, so a listener on spell damage that hears
-	// procs hears it. Defense types in EV-0149, EV-0161; a damage over time with none is spell damage (EV-0226).
+	// procs hears it. Defense types in EV-0149, EV-0161, a damage over time's in EV-0226.
 	periodicSpell := defenseType == core.DefenseTypeMagic && damage.PeriodicDamageEffect() != spelldata.NilEffect
 	if asProc && (damage.DefenseTypeCore() == core.DefenseTypeMagic || periodicSpell) {
 		config.ProcMask = core.ProcMaskSpellDamage
@@ -1527,7 +1527,7 @@ func castBy(asProc bool) spelldata.SpellOpt {
 }
 
 // The game casts a proc's spell off the hit that caused it: no global cooldown, cost or cast time, and
-// a proc unless the spell says it is not; the item or enchantment casts it, not the wearer.
+// a proc unless the spell says it is not.
 func procSpell(config *core.SpellConfig, row *spelldata.Spell) {
 	spelldata.Proc()(config, row)
 	spelldata.Triggered()(config, row)

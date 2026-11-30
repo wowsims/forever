@@ -461,8 +461,7 @@ func stepFor(t *testing.T, sim *core.Simulation, d time.Duration) {
 	}
 }
 
-// Insight 8216 rolls on a Holy Strike that lands and not on one that misses: a melee attack of the Holy school rolls at
-// its landing (EV-0161).
+// Insight 8216 rolls on a Holy Strike that lands and not on one that misses (EV-0161).
 func TestInsightRollsOnHolyStrikesLanding(t *testing.T) {
 	const strikes = 300
 	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)

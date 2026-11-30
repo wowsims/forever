@@ -285,7 +285,7 @@ func init() {
 	// Enchant Weapon - Insight
 	// https://www.wowhead.com/forever/spell=1248757
 	// A chance to grant Insight when you cast a spell, increasing Spirit by 100% for 10s.
-	// The registration is generated. What rolls it in R-0051; one roll a moment, however many targets (EV-0229).
+	// What rolls it in R-0051; one roll a moment, however many targets (EV-0229).
 	shared.EnchantProcTriggerExtras[8216] = func(character *core.Character, trigger *core.ProcTrigger) {
 		trigger.Callback |= core.CallbackOnCastComplete
 		trigger.ProcMask = core.ProcMaskUnknown // a buff's cast carries no mask; the condition picks
@@ -497,8 +497,7 @@ func enchantProcChance(effectID int32, spellID int32) float64 {
 	panic(fmt.Sprintf("enchant %d states no proc chance for spell %d", effectID, spellID))
 }
 
-// The share of Insight's chance the wearer's cast of the spell rolls: an on-use item's use other than a consumable's,
-// or a spell of a school other than physical that is no proc or attack (EV-0161).
+// The share of Insight's chance the wearer's cast of the spell rolls. Cast rule in EV-0161.
 func insightCastShare(character *core.Character, spell *core.Spell) float64 {
 	if spell.ActionID.ItemID != 0 {
 		return core.TernaryFloat64(core.GetConsumableByID(spell.ActionID.ItemID).Id == 0, 1, 0)
@@ -511,8 +510,7 @@ func insightCastShare(character *core.Character, spell *core.Spell) float64 {
 	return insightLevelShare(character, spell)
 }
 
-// The share a hit or heal of the spell rolls: a proc one of the wearer's spells set off, or the landing of a melee
-// attack of a school other than physical, Holy Strike's, which rolls at its landing and not its cast (EV-0161).
+// The share of Insight's chance a hit or heal of the spell rolls. Hit rule in EV-0161.
 func insightHitShare(character *core.Character, spell *core.Spell) float64 {
 	proc := spell.Flags.Matches(core.SpellFlagProc)
 	setOff := proc && spell.ProcMask.Matches(core.ProcMaskSpellDamage|core.ProcMaskSpellHealing)
@@ -523,8 +521,7 @@ func insightHitShare(character *core.Character, spell *core.Spell) float64 {
 	return insightLevelShare(character, spell)
 }
 
-// The spell level's share, Revelation's (EV-0149): none for a spell of no level, a buff of ten minutes or more or
-// one the logs read rolling none (EV-0161).
+// The spell level's share of Insight's chance: level ramp in EV-0149, the spells that roll none in EV-0161.
 func insightLevelShare(character *core.Character, spell *core.Spell) float64 {
 	row := spelldata.Find(spell.ActionID.SpellID)
 	if row.NoSpellLevels || insightRollsNone[row.Name] || row.Duration() >= 10*time.Minute {
@@ -533,5 +530,5 @@ func insightLevelShare(character *core.Character, spell *core.Spell) float64 {
 	return revelationLevelShare(character.Level, int32(row.SpellLevel))
 }
 
-// The spells the logs read rolling no Insight, though the rule above gives them a roll (EV-0161).
+// Spells that roll no Insight though the rule gives them a roll (EV-0161).
 var insightRollsNone = map[string]bool{"Life Tap": true, "Shadowguard": true}

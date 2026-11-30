@@ -889,7 +889,7 @@ func TestMultiShotTakesEachTargetsOwnVersusRangedAttackPower(t *testing.T) {
 	}
 }
 
-// Insight 8216 rolls on no trap's hit, Dense Dynamite throw or Hunter's Mark, which suppresses caster procs (EV-0161).
+// Insight 8216 rolls on no trap's hit, Dense Dynamite throw or Hunter's Mark (EV-0161).
 func TestInsightRollsOnNoTrapExplosiveOrMark(t *testing.T) {
 	const hits = 200
 	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)

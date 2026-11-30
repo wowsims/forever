@@ -810,8 +810,7 @@ func TestInsightHearsNoSpellAnItemCasts(t *testing.T) {
 	}
 }
 
-// Insight 8216 rolls on a cast at its spell level's share: Fireball rank 12, not Frostbolt rank 1, nor Ice Armor, a
-// buff of 30 minutes, nor a cast spell's own landing (EV-0161).
+// Insight 8216 rolls on Fireball rank 12, not Frostbolt rank 1, Ice Armor or Arcane Explosion's landing (EV-0161).
 func TestInsightRollsOnACastByItsLevelAndDuration(t *testing.T) {
 	const casts = 400
 	sim, character := enchantWearerFacing(t, 8216, proto.Class_ClassMage, &proto.Player_Mage{Mage: &proto.Mage{}}, 1)

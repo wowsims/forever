@@ -32,7 +32,7 @@ func (shaman *Shaman) newElectricSpellConfig(row *spelldata.Spell, isOverload bo
 		spelldata.Flags(SpellFlagShamanSpell | SpellFlagFocusable),
 	}
 	if isOverload {
-		// The talent's passive casts the copy, so Insight hears none of it (EV-0161).
+		// Insight on Lightning Overload in EV-0161.
 		opts = append(opts, spelldata.Proc(), spelldata.Flags(core.SpellFlagProc|core.SpellFlagNotCastByWearer))
 	}
 

@@ -1284,7 +1284,7 @@ func TestProwlSpeedChangePreservesMovementDestination(t *testing.T) {
 	}
 }
 
-// Insight 8216 rolls on no shapeshift, Cat or Dire Bear Form's, though each costs mana (EV-0161).
+// Insight 8216 rolls on no shapeshift, Cat or Dire Bear Form's (EV-0161).
 func TestInsightRollsOnNoShapeshift(t *testing.T) {
 	const casts = 200
 	player := catPlayer("Cat", "", nil, nil)
