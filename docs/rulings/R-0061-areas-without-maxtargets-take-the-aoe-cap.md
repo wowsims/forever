@@ -4,7 +4,7 @@
 - Code: `sim/core/target.go`, `AOECapMultiplierOf`; `sim/core/spell_result.go`, `aoeIteration` and `CapAreaDamage`;
   the area loops of Cone of Cold, Hellfire, Rain of Fire, Volley, Explosive Trap, Consecration, Holy Wrath and
   Dragonbreath Chili
-- Pull request: #PRNUM
+- Pull request: #1306
 - Evidence: EV-0236
 
 A damaging area whose spell states no MaxTargets deals each enemy it reaches min(1, 20 / enemies reached) of its
@@ -18,5 +18,5 @@ that loops over the targets itself, or passes its own units to `CalcDamageOnEach
 `Encounter.AOECapMultiplier()`, or with `AOECapMultiplierOf` for the units it reaches, and `UncapAreaDamage` after its
 hits.
 
-EV-0236 measures the cap on Blizzard ticks alone. The owner ruled on 2026-11-30 in #PRNUM that every area with no
+EV-0236 measures the cap on Blizzard ticks alone. The owner ruled on 2026-11-30 in #1306 that every area with no
 MaxTargets follows it.

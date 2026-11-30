@@ -6,7 +6,7 @@
 - Sources: two combat logs of a level 60 Frost mage alone, casting Blizzard rank 1 and rank 6 on level 38 to 42 mobs
 - Game build: 1.60.1.71139, after hotfix push 114399, relogged
 - Date: 2026-11-29 13:34 to 22:46 and 2026-11-30 09:06 to 13:25, the player's local time
-- Pull request: #PRNUM
+- Pull request: #1306
 
 A tick is the hits of one tick spell, 1279949 for rank 6 or 1279976 for rank 1, that fall within 50 ms; the log writes
 one tick over up to three adjacent milliseconds. Its targets are its damage lines. Each line states the amount dealt,
