@@ -678,6 +678,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestBalance-AllItems-EnergeticRod-18321"
+ value: {
+  dps: 817.18733
+  tps: 815.44113
+  dtps: 6.86391
+ }
+}
+dps_results: {
  key: "TestBalance-AllItems-EnragedIdol-272428"
  value: {
   dps: 873.67326

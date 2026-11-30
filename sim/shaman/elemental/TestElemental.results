@@ -775,6 +775,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestElemental-AllItems-EnergeticRod-18321"
+ value: {
+  dps: 818.26331
+  tps: 743.80112
+  dtps: 4.50109
+ }
+}
+dps_results: {
  key: "TestElemental-AllItems-EssenceofthePureFlame-18815"
  value: {
   dps: 868.01946
