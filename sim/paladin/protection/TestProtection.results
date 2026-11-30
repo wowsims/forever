@@ -1559,9 +1559,9 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-LightforgeArmor"
  value: {
-  dps: 392.83402
-  tps: 933.04293
-  dtps: 365.30358
+  dps: 392.80321
+  tps: 932.93805
+  dtps: 365.30701
   hps: 17.92722
  }
 }
@@ -2117,9 +2117,9 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-SoulforgeArmor"
  value: {
-  dps: 396.75448
-  tps: 962.32578
-  dtps: 327.61518
+  dps: 397.04336
+  tps: 963.1078
+  dtps: 327.60833
   hps: 18.04583
  }
 }

@@ -86,6 +86,7 @@ func SetBonusUnsupported(row *spelldata.Spell) []string {
 
 // Swing and cast set procs a Windfury Totem hit never rolls (EV-0144).
 var setBonusProcsDeafToCountedSwings = map[int32]bool{
+	450625: true, // Crusader's Wrath
 	450626: true, // The Furious Storm
 }
 

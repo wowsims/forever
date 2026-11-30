@@ -2747,10 +2747,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-WildheartRaiment"
  value: {
-  dps: 474.14702
-  tps: 1548.88563
-  dtps: 457.32699
-  hps: 38.86833
+  dps: 472.80204
+  tps: 1543.53861
+  dtps: 458.60446
+  hps: 38.90222
  }
 }
 dps_results: {

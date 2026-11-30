@@ -867,10 +867,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-FeralheartRaiment"
  value: {
-  dps: 502.50058
-  tps: 2527.19092
-  dtps: 377.32279
-  hps: 89.62991
+  dps: 499.33353
+  tps: 2519.02453
+  dtps: 377.39376
+  hps: 89.29433
  }
 }
 dps_results: {
@@ -2289,10 +2289,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-WildheartRaiment"
  value: {
-  dps: 459.44899
-  tps: 2308.63379
-  dtps: 462.33159
-  hps: 82.30928
+  dps: 458.60694
+  tps: 2308.15498
+  dtps: 461.68084
+  hps: 82.29234
  }
 }
 dps_results: {
