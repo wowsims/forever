@@ -318,6 +318,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-Blight-7959"
+ value: {
+  dps: 749.94969
+  tps: 474.57596
+  dtps: 4.88891
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-BloodGuard'sChainGauntlets-16530"
  value: {
   dps: 740.21035
@@ -387,6 +395,14 @@ dps_results: {
   dps: 706.1344
   tps: 444.18386
   dtps: 4.70296
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-BludgeonoftheGrinningDog-10627"
+ value: {
+  dps: 749.05962
+  tps: 474.57596
+  dtps: 4.88891
  }
 }
 dps_results: {
@@ -2002,6 +2018,14 @@ dps_results: {
   dps: 756.52685
   tps: 479.04977
   dtps: 4.75699
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-SoulBreaker-13408"
+ value: {
+  dps: 731.73868
+  tps: 463.62864
+  dtps: 4.84232
  }
 }
 dps_results: {

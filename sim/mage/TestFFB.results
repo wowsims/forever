@@ -187,6 +187,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFFB-AllItems-BludgeonoftheGrinningDog-10627"
+ value: {
+  dps: 805.98202
+  tps: 834.95473
+ }
+}
+dps_results: {
  key: "TestFFB-AllItems-Bolt'sChargedEyeball-280032"
  value: {
   dps: 888.34987

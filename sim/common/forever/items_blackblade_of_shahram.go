@@ -106,7 +106,7 @@ func registerFlamesOfShahram(character *core.Character) *core.Spell {
 	config := shahramSpellConfig(character, row)
 	config.Flags |= core.SpellFlagIgnoreAttackerModifiers
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealAoeDamage(sim, damage.DirectAmount(sim)*sim.Encounter.AOECapMultiplier(), spell.OutcomeMagicHitAndCrit)
+		spell.CalcAndDealAoeDamage(sim, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
 	}
 	return character.RegisterSpell(config)
 }

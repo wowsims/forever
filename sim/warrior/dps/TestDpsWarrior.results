@@ -704,8 +704,8 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-EbonHiltofMarduk-14576"
  value: {
-  dps: 587.36882
-  tps: 516.04771
+  dps: 591.8239
+  tps: 519.57613
   dtps: 2.94293
   hps: 40.98861
  }
@@ -1244,8 +1244,8 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-HandofEdwardtheOdd-2243"
  value: {
-  dps: 538.45207
-  tps: 483.31136
+  dps: 538.51226
+  tps: 483.55172
   dtps: 2.94293
   hps: 47.90194
  }
@@ -1397,10 +1397,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-KangtheDecapitator-2291"
  value: {
-  dps: 519.48997
-  tps: 456.75838
+  dps: 521.06673
+  tps: 457.88749
   dtps: 2.97628
-  hps: 23.79
+  hps: 23.87472
  }
 }
 dps_results: {
@@ -1451,10 +1451,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Linken'sSwordofMastery-11902"
  value: {
-  dps: 554.51001
-  tps: 495.61459
+  dps: 554.47105
+  tps: 495.59561
   dtps: 2.94293
-  hps: 46.10583
+  hps: 46.055
  }
 }
 dps_results: {
@@ -1658,10 +1658,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-PendulumofDoom-9425"
  value: {
-  dps: 509.69029
-  tps: 449.38839
+  dps: 510.20107
+  tps: 450.00571
   dtps: 2.97628
-  hps: 22.48528
+  hps: 22.57
  }
 }
 dps_results: {
@@ -1962,6 +1962,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDpsWarrior-AllItems-SoulBreaker-13408"
+ value: {
+  dps: 544.95516
+  tps: 488.33395
+  dtps: 2.94293
+  hps: 47.69861
+ }
+}
+dps_results: {
  key: "TestDpsWarrior-AllItems-Spider'sKiss"
  value: {
   dps: 530.49686
@@ -2054,8 +2063,8 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-SwordofZeal-6622"
  value: {
-  dps: 577.20571
-  tps: 511.14152
+  dps: 577.32899
+  tps: 511.23683
   dtps: 2.94293
   hps: 39.32806
  }
@@ -2459,8 +2468,8 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-WraithScythe-11920"
  value: {
-  dps: 558.81783
-  tps: 496.47693
+  dps: 559.138
+  tps: 496.70116
   dtps: 2.94293
   hps: 42.58139
  }

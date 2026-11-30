@@ -4,7 +4,9 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/tools/database/dbc"
 )
 
@@ -70,6 +72,32 @@ func TestOnlyADamagingExplosiveIsTypedAnExplosive(t *testing.T) {
 		got := ShippedConsumable(&catalogued, RouteConsumable(&catalogued, instance), instance).Type
 		if (got == proto.ConsumableType_ConsumableTypeExplosive) != tc.explosive {
 			t.Errorf("%s: typed %v", tc.name, got)
+		}
+	}
+}
+
+// An explosive ships as a stun when its on-use spell's mechanic is stun, as NewSpellDataExplosive flags it.
+func TestAnExplosiveShipsAsAStunByItsSpellsMechanic(t *testing.T) {
+	withDBCInputs(t)
+	instance := dbc.GetDBC()
+	const sapper = 10646 // Any damaging explosive: each case sets its spell's mechanic.
+	catalogued, ok := instance.Consumables[sapper]
+	if !ok {
+		t.Fatalf("%d is not in the catalogue", sapper)
+	}
+	spellID := catalogued.OnUseEffects()[0].BuffId
+	for _, tc := range []struct {
+		name     string
+		mechanic dbcenums.Mechanic
+		stun     bool
+	}{
+		{"the stun mechanic", dbcenums.MECHANIC_STUN, true},
+		{"another mechanic", dbcenums.MECHANIC_BLEED, false},
+		{"no mechanic", 0, false},
+	} {
+		editRow(t, spellID, func(s *spelldata.Spell) { s.Mechanic = tc.mechanic })
+		if got := ShippedConsumable(&catalogued, RouteConsumable(&catalogued, instance), instance).Stun; got != tc.stun {
+			t.Errorf("%s: stun %v, want %v", tc.name, got, tc.stun)
 		}
 	}
 }

@@ -198,6 +198,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralCat-AllItems-BludgeonoftheGrinningDog-10627"
+ value: {
+  dps: 828.03761
+  tps: 611.95487
+  hps: 44.93667
+ }
+}
+dps_results: {
  key: "TestFeralCat-AllItems-Bolt'sChargedEyeball-280032"
  value: {
   dps: 879.31142

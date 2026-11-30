@@ -114,6 +114,8 @@ snapshot lists are in `procs.md` §Item and enchant procs; which builder an item
   PPM override: the entry carries only the first, while the generator's missing check counts either as a rate.
 - **A measured procs per minute is rounded to the nearest 0.05** from the fit at full precision (1.7269 is 1.75), and
   the evidence file gives both. A fit printed on a finer grid (1.725) is not a rounded rate.
+- **A set proc whose pieces only one class can wear is measured on that class alone** (owner ruling, 2026-11-30):
+  its count needs no second class to call the rate final.
 - **An unstated rate follows the carry-over ruling** in `references/rulings.md`. Its `Source` sets the rate's
   `ProcRateStatus` (`proto/ui.proto`, set by `rateOrigin` and `knownRates` in `tools/database/gen_effects.go`), which the gear tab's notice shows
   (`ui/features/gear/item_notices.tsx`): `vanilla-carryover` and `tbc-carryover` name their origin, `observed` is a
