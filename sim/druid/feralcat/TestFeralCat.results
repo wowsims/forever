@@ -632,9 +632,9 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-EnergeticRod-18321"
  value: {
-  dps: 695.38721
-  tps: 519.60514
-  hps: 46.10583
+  dps: 762.77646
+  tps: 565.75462
+  hps: 45.03833
  }
 }
 dps_results: {

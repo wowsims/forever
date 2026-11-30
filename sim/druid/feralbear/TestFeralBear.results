@@ -759,10 +759,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-EnergeticRod-18321"
  value: {
-  dps: 414.66516
-  tps: 2115.15727
-  dtps: 393.47945
-  hps: 83.9845
+  dps: 392.77056
+  tps: 2028.17099
+  dtps: 336.49629
+  hps: 125.77035
  }
 }
 dps_results: {

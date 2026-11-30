@@ -866,9 +866,9 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-EnergeticRod-18321"
  value: {
-  dps: 401.3574
-  tps: 979.81224
-  dtps: 339.00048
+  dps: 401.37263
+  tps: 979.94801
+  dtps: 338.78449
   hps: 18.41861
  }
 }

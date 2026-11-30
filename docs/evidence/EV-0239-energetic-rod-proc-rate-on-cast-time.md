@@ -12,7 +12,7 @@
   71139 from 2026-11-25 19:14 UTC in the US and the EU). Reports per build: 70888 1, 70938 9, 70959 12, 71037 16, 71091
   2, 71139 19. The hotfix each player ran is not recorded
 - Date: 2026-11-11 to 2026-11-30
-- Pull request: not recorded
+- Pull request: #1314
 
 The proc is 1302191's energize, 48 mana to the wearer, logged 0 to 40 ms after the landing that rolled it. The game
 files state no rate: the spell's ProcChance reads 100 with no procs per minute row, and the tooltip reads "Chance on
@@ -22,10 +22,10 @@ landing a damaging spell to restore 48 mana to you."
 
 A roll is a landing on an enemy by an ability the wearer casts: direct damage or a debuff apply or refresh. One
 ability's landings on one target within 100 ms count once. Periodic ticks and hits logged as missed, dodged, parried or
-immune are left out, and so are the abilities the lone-unit pass below shows never rolling it. A cast's time runs from its begincast to
-its cast event, an instant's and a channel's is 0, and the chance is priced on the longer of that time and 1.5 s. Each
-proc is matched to the latest unmatched roll of the wearer in the 80 ms before it. A player logged in two reports
-starting within 2 minutes keeps one copy. Each interval is 2,000 bootstrap draws over players.
+immune are left out, and so are the abilities the lone-unit pass below shows never rolling it. A cast's time runs from
+its begincast to its cast event, an instant's and a channel's is 0, and the chance is priced on the longer of that time
+and 1.5 s. Each proc is matched to the latest unmatched roll of the wearer in the 80 ms before it. A player logged in
+two reports starting within 2 minutes keeps one copy. Each interval is 2,000 bootstrap draws over players.
 
 Scripts and inputs are in `forever-energetic-rod-1130`: `rod3d.py` counts the rolls per landing into `rod_rolls2.json`,
 `rod2.py` the lone units, `rod5b.py` the area casts, and `ppm_fit_out.txt` holds the fit.
@@ -43,10 +43,12 @@ Players other than paladins, per landing:
 19,847 landings, 1,029 procs; the fit on cast time is 1.8589 a minute. Cast time beats the flat chance by 3.3 to 40.7
 in log-likelihood (95 %), and pricing on the time since the previous roll fits far worse. Leaving out Mind Blast,
 Devouring Plague and Faerie Fire, which read low below, the fit is 2.0002 a minute (95 %: 1.78–2.16) over 17,386
-landings and 984 procs, which rounds to 2.0 at the nearest 0.05.
+landings and 984 procs, which rounds to 2.0 at the nearest 0.05. The rate the sim takes is 2.0, the fit without the
+three low spells, which sits inside the all-landings interval; the owner chose it.
 
-Paladins count where their rate agrees with the other classes' (EV-0184), and on the spells they land it does: Hammer
-of Justice reads 1.95. Holy Strike, which rolls almost never, takes most of their landings.
+Paladins are left out of the fit. Hammer of Justice (1.95) and Judgement of Fury (5.3 % a landing, 2.1 a minute on the
+1.5 s floor) read as the other classes do; Exorcism and Holy Wrath read apart (§Per spell), and Holy Strike, most of
+their landings, almost never rolls it.
 
 ## Per spell
 
@@ -94,7 +96,7 @@ Lone events, with no other wearer event within 300 ms, procs counted 0 to 80 ms 
 | Consecration pulses |      0 / 4,752 |
 | Melee hits          |        0 / 437 |
 
-Holy Strike rolls almost never (§Per spell). Damage shields and auras (Retribution Aura, Thorns, Holy Shield, Fire Shield), heals, heal ticks, buffs and totems
+Damage shields and auras (Retribution Aura, Thorns, Holy Shield, Fire Shield), heals, heal ticks, buffs and totems
 roll nothing either. The lone-unit pass saw about half of each wearer's events, so these counts are lower bounds.
 
 Per cast, area casts read high: Hurricane 17.8 % (145 of 828) and Consecration 14.4 % (775 of 5,569), whatever the

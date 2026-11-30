@@ -433,23 +433,28 @@ func init() {
 	//
 	// Chance on landing a damaging spell to restore 48 mana to you.
 	//
-	// Observed PPM and the spells that roll it in EV-0239.
-	core.NewItemEffect(18321, func(agent core.Agent) {
-		character := agent.GetCharacter()
-		if !character.HasManaBar() {
-			return
-		}
-		row := spelldata.MustFind(1302190)
-		gain := spelldata.MustFind(1302191).EnergizeEffect()
-		metrics := character.NewManaMetrics(core.ActionID{SpellID: 1302191})
-
-		trigger := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			character.AddMana(sim, gain.Average(), metrics)
-		}, castTimePPM(row), harmfulSpells)
-		trigger.Name = "Energetic Rod"
-		trigger.ActionID = core.ActionID{ItemID: 18321}
-		character.ItemSwap.RegisterProc(18321, character.MakeProcTriggerAura(trigger))
-	})
+	// Observed PPM and the spells that roll it, Judgement of Fury among them, in EV-0239.
+	energeticRod := spelldata.MustFind(1302190)
+	judgementOfFury := map[int32]bool{}
+	for _, rank := range spelldata.ByName("Judgement of Fury") {
+		judgementOfFury[rank.ID] = true
+	}
+	shared.NewSpellDataEnergizeProc(shared.SpellDataProc{TriggerSpellID: 1302190,
+		Rate: func(character *core.Character, trigger *core.ProcTrigger) {
+			castTimePPM(energeticRod)(character, trigger)
+			priced := trigger.ExtraCondition
+			harmfulSpells(character, trigger)
+			harmful := trigger.ExtraCondition
+			trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
+				if judgementOfFury[spell.ActionID.SpellID] {
+					return character.IsOpponent(result.Target) && priced(sim, spell, result)
+				}
+				return harmful(sim, spell, result)
+			}
+		}},
+		[]shared.ItemVariant{
+			{ItemID: 18321, ItemName: "Energetic Rod"},
+		})
 
 	// Spinal Reaper
 	// https://www.wowhead.com/forever/item=288901/spinal-reaper
