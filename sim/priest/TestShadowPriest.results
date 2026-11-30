@@ -775,6 +775,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestShadowPriest-AllItems-GlimmeringMithrilInsignia-10418"
+ value: {
+  dps: 815.52576
+  tps: 582.56048
+  dtps: 8.06583
+ }
+}
+dps_results: {
  key: "TestShadowPriest-AllItems-GlyphofDeflection-23040"
  value: {
   dps: 815.52576

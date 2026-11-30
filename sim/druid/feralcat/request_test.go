@@ -38,7 +38,7 @@ func withFeralDigit(talents string, index int, digit byte) string {
 }
 
 // A 180-second fight against a level-63 demon with the cat UI's default raid buffs and debuffs,
-// the Level 60 gear preset (ui/specs/druid/feralcat/gear_sets/default.gear.siml), and no consumables.
+// the Cat gear preset, and no consumables.
 func sweepRequest(talents string, rotation *proto.APLRotation, cannotShred bool, iterations int32) *proto.RaidSimRequest {
 	return &proto.RaidSimRequest{
 		SimOptions: &proto.SimOptions{RandomSeed: 101, Iterations: iterations, IsTest: true},
@@ -48,7 +48,7 @@ func sweepRequest(talents string, rotation *proto.APLRotation, cannotShred bool,
 					Name: "Cat", Class: proto.Class_ClassDruid, Race: proto.Race_RaceNightElf,
 					TalentsString:  talents,
 					ReactionTimeMs: 250,
-					Equipment:      core.GetGearSet("../../../ui/specs/druid/feralcat/gear_sets", "default").GearSet,
+					Equipment:      core.GetGearSet("../../../ui/specs/druid/feralcat/gear_sets", "cat").GearSet,
 					Consumables:    &proto.ConsumesSpec{},
 					Buffs: &proto.IndividualBuffs{
 						GreaterBlessingOfKings: true,
