@@ -208,7 +208,7 @@ caster who never swings too.
 
 A set bonus proc whose spell hears melee swings and spell casts at procs per minute gets a listener for each
 (`attachSetBonusProc` in `sim/common/shared/item_sets.go`). The swings roll the rate on their weapon's
-speed. A cast rolls it once on the time it took, at least 1.5 s (`shared.SpellCastPPMTrigger`), and a
+speed, and a Windfury Totem hit rolls nothing (EV-0144). A cast rolls it once on the time it took, at least 1.5 s (`shared.SpellCastPPMTrigger`), and a
 spell's hit or a heal's landing rolls nothing. The casts that roll are those of a damaging or healing
 spell and every other cast whose spell costs mana and is no melee or ranged ability: a seal, a totem,
 the paladin's Judgement. Any other cast rolls nothing, such as one that costs nothing or only rage or
