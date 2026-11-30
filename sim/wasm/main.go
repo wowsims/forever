@@ -52,6 +52,18 @@ func main() {
 	js.Global().Set("resolvePresims", js.FuncOf(func(_ js.Value, args []js.Value) any {
 		return protoCall(args, &proto.RaidSimRequest{}, core.ResolvePresimsProto)
 	}))
+	js.Global().Set("bulkRaceOpen", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		return protoCall(args, &proto.BulkRaceOpenRequest{}, bulk.BulkRaceOpen)
+	}))
+	js.Global().Set("bulkRaceStep", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		return protoCall(args, &proto.BulkRaceStepRequest{}, bulk.BulkRaceStep)
+	}))
+	js.Global().Set("bulkRaceClose", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		return protoCall(args, &proto.BulkRaceCloseRequest{}, func(request *proto.BulkRaceCloseRequest) *proto.BulkRaceCloseRequest {
+			bulk.BulkRaceClose(request)
+			return request
+		})
+	}))
 	js.Global().Set("abortById", js.FuncOf(abortById))
 	js.Global().Set("simlNames", js.FuncOf(setSimlNames))
 	js.Global().Set("simlParse", js.FuncOf(func(_ js.Value, args []js.Value) any {

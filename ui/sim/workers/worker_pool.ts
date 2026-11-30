@@ -5,6 +5,11 @@ import {
 	BulkCandidatesResult,
 	BulkCombinationCountRequest,
 	BulkCombinationCountResult,
+	BulkRaceCloseRequest,
+	BulkRaceOpenRequest,
+	BulkRaceOpenResult,
+	BulkRaceStepRequest,
+	BulkRaceStepResult,
 	BulkSimRequest,
 	BulkSimResult,
 	ComputeStatsRequest,
@@ -241,6 +246,22 @@ export class WorkerPool {
 	async bulkCandidates(request: BulkCandidatesRequest): Promise<BulkCandidatesResult> {
 		const result = await this.makeApiCall(SimRequest.bulkCandidates, BulkCandidatesRequest.toBinary(request));
 		return BulkCandidatesResult.fromBinary(result);
+	}
+
+	/** A Batch session lives in the worker at workerIndex, and every call of the run goes to that worker. */
+	async bulkRaceOpen(request: BulkRaceOpenRequest, workerIndex: number): Promise<BulkRaceOpenResult> {
+		const id = generateRequestId(SimRequest.bulkRaceOpen);
+		return BulkRaceOpenResult.fromBinary(await this.workerAt(workerIndex).doApiCall(SimRequest.bulkRaceOpen, BulkRaceOpenRequest.toBinary(request), id));
+	}
+
+	async bulkRaceStep(request: BulkRaceStepRequest, workerIndex: number): Promise<BulkRaceStepResult> {
+		const id = generateRequestId(SimRequest.bulkRaceStep);
+		return BulkRaceStepResult.fromBinary(await this.workerAt(workerIndex).doApiCall(SimRequest.bulkRaceStep, BulkRaceStepRequest.toBinary(request), id));
+	}
+
+	async bulkRaceClose(request: BulkRaceCloseRequest, workerIndex: number): Promise<void> {
+		const id = generateRequestId(SimRequest.bulkRaceClose);
+		await this.workerAt(workerIndex).doApiCall(SimRequest.bulkRaceClose, BulkRaceCloseRequest.toBinary(request), id);
 	}
 
 	/** Each split under its own id when the request has one, as a worker keys its runs by id and may be handed two splits of a sim. */

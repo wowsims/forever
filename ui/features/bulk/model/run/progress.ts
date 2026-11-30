@@ -1,4 +1,4 @@
-import { BulkSimStage, ProgressMetrics } from '@generated/proto/api';
+import { ProgressMetrics } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import type { BulkSimProgressConfig } from '@sim/bulk/types';
 import { timeRemainingAtRate } from '@sim/utils/math';
@@ -6,22 +6,17 @@ import { timeRemainingAtRate } from '@sim/utils/math';
 export interface BulkRequestIterations {
 	/** What the request is expected to sim, `estimateBulkSimIterations` of its candidates. */
 	expected: number;
-	simmed: number;
-	phase?: { stage: BulkSimStage; total: number; completed: number };
+	/** How far the request is, 0 to 1. */
+	fraction: number;
 }
 
-// A stage reports in phases, each with its own counts: the baseline probe, the main pass, each adaptive pass, and each
-// finalist pass. A tick whose stage or total differs, or whose count went down, starts a phase, and only sets where it
-// starts: the main pass starts at the probe's iterations, which are counted. A finalist stage with nothing to separate
-// reports nothing.
-/** How far the request is, 0 to 1: its simmed iterations over the estimate, or over what the phase in flight still adds when that is more. */
+/**
+ * How far the request is, 0 to 1: its run's completed iterations over its total. The runner holds the fraction it
+ * shows, and a tick that would read lower changes nothing, so this never falls.
+ */
 export const requestIterationsProgress = (request: BulkRequestIterations, metrics: ProgressMetrics): number => {
-	const { phase } = request;
-	const samePhase = phase?.stage === metrics.bulkStage && phase.total === metrics.totalIterations && metrics.completedIterations >= phase.completed;
-	if (samePhase) request.simmed += metrics.completedIterations - phase.completed;
-	request.phase = { stage: metrics.bulkStage, total: metrics.totalIterations, completed: metrics.completedIterations };
-	const phaseLeft = Math.max(0, metrics.totalIterations - metrics.completedIterations);
-	return Math.min(1, request.simmed / Math.max(request.expected, request.simmed + phaseLeft, 1));
+	if (metrics.totalIterations > 0) request.fraction = Math.max(request.fraction, Math.min(1, metrics.completedIterations / metrics.totalIterations));
+	return request.fraction;
 };
 
 export interface BulkStepsTiming {
@@ -100,13 +95,8 @@ export const simProgress = (progress: ProgressMetrics, config: BulkSimProgressCo
 			? (completedIterations / config.aggregateTotalIterations) * stageRounds
 			: stageCurrentRound - 1 + (progress.totalIterations > 0 ? progress.completedIterations / progress.totalIterations : 0),
 	);
-	const completedSimsFromIterations =
-		config.useSimCountProgress && progress.totalSims > 0 && progress.totalIterations > 0
-			? (progress.completedIterations / progress.totalIterations) * progress.totalSims
-			: 0;
-	const completedRounds =
-		config.useSimCountProgress && progress.totalSims > 0 ? Math.max(progress.completedSims, completedSimsFromIterations) : completedRoundsFromIterations;
-	const totalRounds = config.useSimCountProgress && progress.totalSims > 0 ? progress.totalSims : stageRounds;
+	const completedRounds = completedRoundsFromIterations;
+	const totalRounds = stageRounds;
 	const secondsRemaining = timeRemainingAtRate(totalElapsedSeconds, completedRounds, totalRounds) ?? 0;
 
 	if (isNaN(Number(secondsRemaining))) return null;

@@ -10,7 +10,7 @@ import {
 	BulkSimItemSlot,
 	ITEM_SLOT_TO_BULK_SIM_ITEM_SLOT,
 } from './constants_auto_gen';
-import { OptimisationStage } from './types';
+import type { BulkSimStageName } from './types';
 
 export { BulkSimItemSlot, ITEM_SLOT_TO_BULK_SIM_ITEM_SLOT, BULK_SIM_ITEM_SLOT_TO_SINGLE_ITEM_SLOT, BULK_SIM_ITEM_SLOT_TO_ITEM_SLOT_PAIRS };
 
@@ -71,14 +71,10 @@ export const dedupeGearSets = (gearSets: EquipmentSpec[], existingGearSets: Equi
 	return deduped;
 };
 
-export const bulkSimStageToOptimisationStage = (stage: BulkSimStage): OptimisationStage | 'finalist' | null => {
+export const bulkSimStageName = (stage: BulkSimStage): BulkSimStageName | null => {
 	switch (stage) {
-		case BulkSimStage.BulkSimStageLow:
-			return 'low';
-		case BulkSimStage.BulkSimStageMedium:
-			return 'medium';
-		case BulkSimStage.BulkSimStageHigh:
-			return 'high';
+		case BulkSimStage.BulkSimStageRace:
+			return 'race';
 		case BulkSimStage.BulkSimStageFinalist:
 			return 'finalist';
 		default:
@@ -92,12 +88,12 @@ export const getCoreBulkSimTrackingMetrics = (result: BulkSimResult): Record<str
 	};
 
 	for (const stage of result.stageMetrics) {
-		const stageName = bulkSimStageToOptimisationStage(stage.stage);
+		const stageName = bulkSimStageName(stage.stage);
 		if (!stageName) continue;
 		metrics[`${stageName}_input_gear_sets`] = stage.inputGearSets;
 		metrics[`${stageName}_survivors`] = stage.survivors;
 		metrics[`${stageName}_iterations`] = stage.iterations;
-		metrics[`${stageName}_target_error_pct`] = stage.targetErrorPct;
+		if (stage.targetErrorPct > 0) metrics[`${stageName}_target_error_pct`] = stage.targetErrorPct;
 		metrics[`${stageName}_concurrency`] = stage.concurrency;
 		metrics[`${stageName}_duration_seconds`] = Math.round(stage.durationSeconds);
 	}

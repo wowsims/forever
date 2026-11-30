@@ -263,6 +263,10 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
   before them is the capped step, the second repeat leaves with what it ran and every step above it leaves with none.
   `RoundStepResult.sweep` and `ProgressMetrics.sweep_lanes` carry every lane that has left, so the dialog draws a point
   as its lane leaves and a stopped sweep keeps them.
+- **Batch is a rule on the same runners.** The race (`sim/core/bulk/race.go`) decides natively inside `RunLanes`,
+  with its lanes built per block (`LanesRun.LaneRequest`); in the browser one wasm worker holds it as a session
+  (`race_session.go`) and gets each round's values from `runLanes`, which builds lanes per block too (`laneRequest`)
+  and holds no worker while the step waits (`stepWorker`). `wowsims-bulk-sim` §The race has the rule.
 - **TMI is not bit-equal across platforms** (owner, 2026-11-30): amd64 and wasm differ in the last digits of TMI and of
   the TMI weights, while DPS, HPS, TPS, DTPS and chance of death are equal. Accepted as is. Every stat sweep compares
   TMI with the other four metrics for the cap, and one that follows TMI stops on it, so a sweep's cap, stops and TMI

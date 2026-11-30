@@ -2,7 +2,7 @@ import { BulkSimStage, type ProgressMetrics } from '@generated/proto/api';
 import type { BulkSimProgressConfig } from '@sim/bulk/types';
 import { describe, expect, it } from 'vitest';
 
-import { batchSecondsRemaining, candidateGearProgress, simProgress } from './progress';
+import { batchSecondsRemaining, candidateGearProgress, requestIterationsProgress, simProgress } from './progress';
 
 const metrics = (fields: Partial<ProgressMetrics>) =>
 	({ completedIterations: 0, totalIterations: 0, completedSims: 0, totalSims: 0, bulkStage: BulkSimStage.BulkSimStageUnknown, ...fields }) as ProgressMetrics;
@@ -44,15 +44,18 @@ describe('simProgress', () => {
 		expect(progress?.iterations).toEqual({ completed: 50, total: 100 });
 	});
 
-	it('switches to sim counts when the caller asks for them', () => {
+	it('reads a one-round run by its iterations, not by its lanes that left', () => {
+		// The race's lanes leave long before its iterations are run: 91 of 97 gone at 15 % of the iterations.
 		const progress = simProgress(
-			metrics({ totalIterations: 100, completedIterations: 50, totalSims: 8, completedSims: 3 }),
-			config({ useSimCountProgress: true }),
+			metrics({ totalIterations: 100_000, completedIterations: 15_000, totalSims: 97, completedSims: 91 }),
+			config({ totalRounds: 1, aggregateStartedAt: 0 }),
 			0,
-			1000,
+			30_000,
 		);
-		expect(progress?.total).toBe(8);
-		expect(progress?.current).toBe(4);
+		expect(progress?.current).toBeCloseTo(0.15);
+		expect(progress?.total).toBe(1);
+		// 30 s for 15 %, so 170 s for the rest.
+		expect(progress?.secondsRemaining).toBeCloseTo(170);
 	});
 
 	it('returns null on an unusable estimate, so the last frame stays up', () => {
@@ -111,5 +114,17 @@ describe('batch time left', () => {
 	it('shows nothing for a single encounter or a Gear-mode batch, where no bundle group finishes before the last step', () => {
 		expect(replay(MEASURED.slice(0, 3), 3).every(point => point.estimate === undefined)).toBe(true);
 		expect(replay([12], 1).every(point => point.estimate === undefined)).toBe(true);
+	});
+});
+
+describe('requestIterationsProgress', () => {
+	it('reads the run’s completed iterations over its total and never falls', () => {
+		const request = { expected: 93_600, fraction: 0 };
+		expect(requestIterationsProgress(request, metrics({ completedIterations: 300, totalIterations: 1200 }))).toBe(0.25);
+		// A total raised to the count, as the runner reports it when the run passes its projection.
+		expect(requestIterationsProgress(request, metrics({ completedIterations: 400, totalIterations: 2000 }))).toBe(0.25);
+		expect(requestIterationsProgress(request, metrics({ completedIterations: 1500, totalIterations: 2000 }))).toBe(0.75);
+		expect(requestIterationsProgress(request, metrics({ totalIterations: 0 }))).toBe(0.75);
+		expect(requestIterationsProgress(request, metrics({ completedIterations: 2000, totalIterations: 2000 }))).toBe(1);
 	});
 });

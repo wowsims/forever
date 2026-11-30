@@ -71,7 +71,7 @@ const runOf = (player: Player<any>): BulkRun => {
 			progress: null,
 			listeners: new Set(),
 			steps: { rows: [], groups: [], weights: [], seconds: [], running: 0, progress: 0 },
-			request: { before: 0, expected: 0, stepExpected: 0, simmed: 0 },
+			request: { before: 0, expected: 0, stepExpected: 0, fraction: 0 },
 		};
 		runs.set(player, run);
 	}
@@ -274,8 +274,8 @@ const gearModePlan = (host: IndividualSimHost<any>, { talentsString, rotation }:
 
 // A request's setups are keyed by the gear as sent, which is the gear the sim's rows carry. Every request sends its
 // candidates, an empty list too: given a baseline gear and no candidates, the sim would generate them. Every request asks
-// for the batch's top results, every candidate with All, so a cap that covers a request's candidates sims them all at the
-// high stage and culls none.
+// for the batch's top results, every candidate with All, so a cap that covers a request's candidates shows them all and
+// culls none.
 const buildsModePlan = (host: IndividualSimHost<any>, current: CurrentBuild, topResults: number): BulkEncounterPlan[] => {
 	const { sim, player } = host;
 	const slice = bulkState(player);
@@ -394,7 +394,7 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 				for (const [index, { request, overrides }] of requests.entries()) {
 					throwIfBulkAborted(player, abortSignal);
 					run.steps = { ...run.steps, running: stepIndex, progress: before / stepExpected };
-					run.request = { before, expected: expected[index], stepExpected, simmed: 0 };
+					run.request = { before, expected: expected[index], stepExpected, fraction: 0 };
 					before += expected[index];
 					// The last frame with the moved steps, not a reset: an unmeasured frame drops the bar's readout line until
 					// the request's first tick, which moves the dialog at every request.

@@ -609,11 +609,13 @@ enum BulkSimStage {
 	BulkSimStageError = 1;
 	reserved 2;
 	reserved "BulkSimStageReforge";
+	// Low, Medium and High stay declared and are not sent; Batch sends Race, then Finalist.
 	BulkSimStageLow = 3;
 	BulkSimStageMedium = 4;
 	BulkSimStageHigh = 5;
 	BulkSimStageFinalist = 6;
 	BulkSimStageComplete = 7;
+	BulkSimStageRace = 8; // Candidates outside the shown rows still run.
 }
 
 message BulkSimRequest {
@@ -1162,7 +1164,7 @@ message BulkGearResult {
 	DistributionMetrics dps_metrics = 3;
 	// Standard error of the mean per-iteration DPS difference vs the next-ranked top result
 	// (candidates share seed sequences, so ranking questions use this paired error, which is
-	// far tighter than the per-result stdev). 0 when the runs could not be paired.
+	// far tighter than the per-result stdev). 0 when the pair's difference has no spread.
 	double paired_error_to_next_result = 4;
 	// Same, vs the baseline (currently equipped) gear.
 	double paired_error_to_baseline = 5;
@@ -1188,6 +1190,7 @@ message BulkSimTimings {
 	double medium_stage_seconds = 4;
 	double high_stage_seconds = 5;
 	double finalist_stage_seconds = 6;
+	double race_stage_seconds = 7;
 }
 
 message BulkCombinationCountRequest {
@@ -1211,5 +1214,42 @@ message BulkCandidatesResult {
 	int32 raw_combinations = 2;
 	int32 combinations = 3;
 	ErrorOutcome error = 4;
+}
+
+// A Batch race the browser schedules: one wasm worker holds the race's values for the run, and every round's values
+// go to it. Lane 0 is the baseline and lane i the request's i-th candidate.
+message BulkRaceOpenRequest {
+	string session = 1;
+	BulkSimRequest request = 2; // Its base request's seed is the run's, never 0; its precision or count sets the finish rule and the tie margin.
+	int32 workers = 3; // The workers the blocks run on, for the stage metrics.
+}
+message BulkRaceOpenResult {
+	ErrorOutcome failed = 1;
+	int32 lanes = 2;
+	int32 max_iterations = 3; // Per lane.
+	int64 projected_iterations = 4; // The progress bar's total until the first round is stepped.
+	BulkSimStage stage = 5; // Until the first round is stepped.
+}
+message BulkRaceBlock {
+	int32 lane = 1;
+	repeated double values = 2; // The raid's DPS by iteration.
+	ErrorOutcome error = 3;
+}
+message BulkRaceStepRequest {
+	string session = 1;
+	int32 round = 2;
+	repeated BulkRaceBlock blocks = 3; // Block `round` of every live lane, ascending.
+}
+message BulkRaceStepResult {
+	repeated int32 leave = 1;
+	bool end = 2;
+	int64 projected_iterations = 3;
+	BulkSimStage stage = 4;
+	BulkSimResult result = 5; // Set when end is.
+	ErrorOutcome failed = 6; // Ends the run; the session is closed.
+	double baseline_dps = 7; // The baseline's mean so far.
+}
+message BulkRaceCloseRequest {
+	string session = 1;
 }
 

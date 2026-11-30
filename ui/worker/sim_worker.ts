@@ -91,6 +91,10 @@ declare global {
 	const simlNames: (table: Uint8Array) => string;
 	const simlParse: SimRequestSync;
 	const simlPrint: SimRequestSync;
+
+	const bulkRaceOpen: SimRequestSync;
+	const bulkRaceStep: SimRequestSync;
+	const bulkRaceClose: SimRequestSync;
 }
 
 // The name table SIML is read and written with, fetched and handed to the sim on the first SIML request: lib.wasm
@@ -151,6 +155,10 @@ function setupWorkerInterface() {
 			abortById: abortById,
 			simlParse: withSimlNames(simlParse),
 			simlPrint: withSimlNames(simlPrint),
+
+			bulkRaceOpen: bulkRaceOpen,
+			bulkRaceStep: bulkRaceStep,
+			bulkRaceClose: bulkRaceClose,
 		},
 		() => go.exited,
 	).ready(true);

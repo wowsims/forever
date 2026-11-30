@@ -27,6 +27,7 @@ import { getSwappableItemSlotPair, itemSpecPairsEqualUnordered } from '../../mod
 import { changedEnchantLabels } from '../../model/results/compare';
 import { formatBulkDps } from '../../model/results/format';
 import { type BulkEquipped, bulkResultKey, equipBulkResult } from '../../model/results/results';
+import { rowIterations } from '../../model/results/tie_chains';
 import { BulkEnchantsDiffer } from '../BulkEnchantsDiffer';
 import { BulkSetupLabel, type BulkSetupLabels, BulkSetupLines, bulkSetupText } from '../BulkSetupLabel';
 import { BulkTalentsGrid, bulkTalentsText } from '../BulkTalentsGrid';
@@ -216,12 +217,19 @@ export const BulkResultRow = ({ result, results, beforeGroup, onActivateTab }: B
 
 	// Deliberately the UNPAIRED error: it describes this row's own mean; tie grouping uses the much tighter paired error of
 	// the difference between rows.
-	const plusMinusDps = stDevToConf95(result.dpsMetrics.stdev, iterations);
+	const plusMinusDps = stDevToConf95(result.dpsMetrics.stdev, rowIterations(result, iterations));
 	const isReference = bulkResultKey(result) === bulkResultKey(baseResult);
 	const isBaseResult = isReference && results.referenceIsCurrent;
 	const gearUnchanged = !isBaseResult && result.gear.equals(currentGear);
 
-	const test = zTest(iterations, result.dpsMetrics.avg, result.dpsMetrics.stdev, iterations, baseResult.dpsMetrics.avg, baseResult.dpsMetrics.stdev);
+	const test = zTest(
+		rowIterations(result, iterations),
+		result.dpsMetrics.avg,
+		result.dpsMetrics.stdev,
+		rowIterations(baseResult, iterations),
+		baseResult.dpsMetrics.avg,
+		baseResult.dpsMetrics.stdev,
+	);
 	const delta = formatDeltaText(baseResult.dpsMetrics.avg, result.dpsMetrics.avg, 2, undefined, !test.isDiff, true);
 
 	const canDualWield = getBulkPlayerCanDualWield(host.player);

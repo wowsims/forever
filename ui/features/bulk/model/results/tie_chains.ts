@@ -1,6 +1,9 @@
 import type { TopGearResult } from '@sim/bulk/types';
 import { Z_95, zTest } from '@sim/utils/math';
 
+/** A row's own iteration count, or `fallback` for a result that carries none. */
+export const rowIterations = (result: TopGearResult, fallback: number): number => result.dpsMetrics.aggregatorData?.n || fallback;
+
 /**
  * Whether two adjacent results are indistinguishable, which decides where the results table draws a
  * "tied" bracket.
@@ -25,7 +28,14 @@ const pairTied = (upper: TopGearResult, lower: TopGearResult, baseline: TopGearR
 	if (pairedError) {
 		return Math.abs(upper.dpsMetrics.avg - lower.dpsMetrics.avg) <= Z_95 * pairedError;
 	}
-	return !zTest(iterations, upper.dpsMetrics.avg, upper.dpsMetrics.stdev, iterations, lower.dpsMetrics.avg, lower.dpsMetrics.stdev).isDiff;
+	return !zTest(
+		rowIterations(upper, iterations),
+		upper.dpsMetrics.avg,
+		upper.dpsMetrics.stdev,
+		rowIterations(lower, iterations),
+		lower.dpsMetrics.avg,
+		lower.dpsMetrics.stdev,
+	).isDiff;
 };
 
 /**

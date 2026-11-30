@@ -28,7 +28,7 @@ export interface LanesProgress {
 
 export interface LanesRun {
 	/** Lane 0 first. Every lane runs at the same seed; a seed of 0 is drawn once for the run. */
-	lanes: RaidSimRequest[];
+	lanes?: RaidSimRequest[];
 	blockIterations: number;
 	/** Per lane. */
 	maxIterations: number;
@@ -43,6 +43,22 @@ export interface LanesRun {
 	 */
 	step: (round: number, live: readonly number[], blocks: readonly RaidSimResult[], workerIndex: number) => Promise<LanesDecision>;
 	onProgress: (progress: LanesProgress) => void;
+
+	/**
+	 * In place of `lanes`: `laneCount` lanes that `laneRequest` builds when a block is sent, so the run holds no request
+	 * per lane but lane 0's and a lane's resolved one when its presim runs. Every lane takes lane 0's seed.
+	 */
+	laneCount?: number;
+	laneRequest?: (lane: number) => RaidSimRequest;
+	/** What the run keeps of a finished block until its round is stepped; the whole result without it. */
+	take?: (lane: number, result: RaidSimResult) => RaidSimResult;
+	/**
+	 * The worker every step goes to. Without it a step goes to the worker whose block completed the round, which waits
+	 * for it before its next block. With it the step's worker waits for every pending step before its next block, as a
+	 * block posted ahead of a step holds the step until the block yields, and the other workers go on with blocks of the
+	 * lanes live meanwhile.
+	 */
+	stepWorker?: number;
 }
 
 interface RunningBlock {
@@ -65,24 +81,30 @@ const abortBlock = (block: RunningBlock) => block.signals.abort.trigger().catch(
  * block. A block of a lane that leaves is aborted, and every block still running is aborted when the run ends.
  */
 export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: SimSignals): Promise<ErrorOutcome | undefined> => {
-	const { lanes, blockIterations, maxIterations } = run;
+	const { blockIterations, maxIterations } = run;
+	// The lanes given up front, or an empty slot for each lane a block builds.
+	const lanes: ReadonlyArray<RaidSimRequest | undefined> = run.laneRequest ? Array.from({ length: run.laneCount ?? 0 }) : (run.lanes ?? []);
 	if (!lanes.length) return failedWith('A run needs at least one lane.');
 	if (maxIterations <= 0) return failedWith("Iterations can't be 0 or negative!");
-	let seed = 0n;
-	for (const lane of lanes) {
+	const firstLane = lanes[0] ?? run.laneRequest!(0);
+	let seed = run.laneRequest ? firstLane.simOptions!.randomSeed : 0n;
+	for (const lane of run.laneRequest ? [] : (run.lanes ?? [])) {
 		const laneSeed = lane.simOptions!.randomSeed;
 		if (laneSeed && seed && laneSeed !== seed) return failedWith('Every lane of a run takes the same seed.');
 		if (laneSeed) seed = laneSeed;
 	}
 	seed ||= BigInt(Date.now());
-	const runId = lanes[0].requestId || generateRequestId(SimRequest.raidSimAsync);
+	const runId = firstLane.requestId || generateRequestId(SimRequest.raidSimAsync);
 	// Shares every nested message with its lane but simOptions, and nothing writes to a request it sends.
-	const bases = lanes.map((lane): RaidSimRequest => ({ ...lane, simOptions: { ...lane.simOptions!, precision: undefined, randomSeed: seed } }));
+	const prepare = (lane: RaidSimRequest): RaidSimRequest => ({ ...lane, simOptions: { ...lane.simOptions!, precision: undefined, randomSeed: seed } });
+	// A built lane's slot is empty until its presim resolves it, and each of its blocks builds it again.
+	const bases = lanes.map((lane, i) => (lane ? prepare(lane) : i === 0 ? prepare(firstLane) : undefined));
+	const baseOf = (lane: number) => bases[lane] ?? prepare(run.laneRequest!(lane));
 	const aborted = () => ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeAborted });
 
 	let presimRan = false;
 	try {
-		const presim = await workerPool.resolvePresims(bases[0]);
+		const presim = await workerPool.resolvePresims(bases[0]!);
 		if (presim.error) return presim.error;
 		if (!presim.request) return failedWith('Resolving the presims returned no request.');
 		bases[0] = presim.request;
@@ -100,7 +122,7 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 		let presim = lanePresims.get(lane);
 		if (!presim) {
 			presim = workerPool
-				.resolvePresims(bases[lane], workerIndex)
+				.resolvePresims(baseOf(lane), workerIndex)
 				.then(resolved =>
 					resolved.error || resolved.request
 						? resolved
@@ -190,7 +212,7 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 		const add = async (lane: number, blockRound: number, result: RaidSimResult, workerIndex: number) => {
 			if (!liveSet.has(lane) || blockRound < round) return;
 			if (!pending.has(blockRound)) pending.set(blockRound, new Map());
-			pending.get(blockRound)!.set(lane, result);
+			pending.get(blockRound)!.set(lane, run.take ? run.take(lane, result) : result);
 			while (!settled) {
 				const inRound = pending.get(round);
 				if (!inRound || live.some(l => !inRound.has(l))) return;
@@ -200,7 +222,7 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 					round,
 					live,
 					live.map(l => inRound.get(l)!),
-					workerIndex,
+					run.stepWorker ?? workerIndex,
 				);
 				stepping = false;
 				if (settled) return;
@@ -208,7 +230,10 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 				if (decision.leave.some((leaving, i) => i > 0 && leaving <= decision.leave[i - 1])) {
 					return settle(failedWith(`Round ${round}'s decision leaves lanes ${decision.leave.join(', ')}, which are not ascending.`));
 				}
-				for (const leaving of decision.leave) leftIn.set(leaving, round);
+				for (const leaving of decision.leave) {
+					leftIn.set(leaving, round);
+					lanePresims.delete(leaving);
+				}
 				round++;
 				const leaving = new Set(decision.leave);
 				live = live.filter(l => !leaving.has(l));
@@ -255,7 +280,7 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 					presim = await presimOf(lane, workerIndex);
 					if (settled) return;
 				}
-				const base = presim?.request ?? bases[lane];
+				const base = presim?.request ?? baseOf(lane);
 				const options = base.simOptions!;
 				const start = blockRound * blockIterations;
 				const request: RaidSimRequest = {
@@ -288,7 +313,7 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 							.catch(error => RaidSimResult.create({ error: failedWith(messageOf(error)) }));
 				if (settled) return;
 				handled = handled.then(() => finish(key, lane, blockRound, result, workerIndex)).catch(error => settle(failedWith(messageOf(error))));
-				await handled;
+				if (run.stepWorker === undefined || run.stepWorker === workerIndex) await handled;
 			}
 		};
 

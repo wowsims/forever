@@ -61,11 +61,20 @@ func (s *Single) Step(round int32, _ []int32, blocks []SingleBlock) Decision {
 	return Decision{Projected: s.projected()}
 }
 
-// The iterations at which the error would reach the target, in whole blocks, at most the cap.
 func (s *Single) projected() int64 {
-	ratio := s.ErrorPct / s.target
-	needed := math.Ceil(float64(s.sums.N) * ratio * ratio)
-	return int64(math.Min(math.Ceil(needed/BlockIterations)*BlockIterations, float64(s.maxIterations)))
+	return ProjectedIterations(s.sums, s.target, s.maxIterations)
+}
+
+// The iterations at which the sums' error would reach the target, in whole blocks, at most maxIterations.
+func ProjectedIterations(sums Sums, target float64, maxIterations int32) int64 {
+	ratio := errorPct(sums) / target
+	needed := math.Ceil(float64(sums.N) * ratio * ratio)
+	return int64(math.Min(math.Ceil(needed/BlockIterations)*BlockIterations, float64(maxIterations)))
+}
+
+// The single sim's 95 % ± of the sums' mean, in percent of the mean.
+func ErrorPct(sums Sums) float64 {
+	return errorPct(sums)
 }
 
 func (s *Single) MetricOf(player *proto.UnitMetrics) *proto.DistributionMetrics {

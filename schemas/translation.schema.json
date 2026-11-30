@@ -5198,16 +5198,10 @@
 						"refining_rounds": {
 							"type": "string"
 						},
-						"low_iteration_rounds": {
+						"race_rounds": {
 							"type": "string"
 						},
-						"medium_iteration_rounds": {
-							"type": "string"
-						},
-						"high_iteration_rounds": {
-							"type": "string"
-						},
-						"finalist_iteration_rounds": {
+						"finalist_rounds": {
 							"type": "string"
 						},
 						"iterations_complete": {
@@ -5241,10 +5235,8 @@
 						"building_candidate_gear_sets",
 						"baseline_round",
 						"refining_rounds",
-						"low_iteration_rounds",
-						"medium_iteration_rounds",
-						"high_iteration_rounds",
-						"finalist_iteration_rounds",
+						"race_rounds",
+						"finalist_rounds",
 						"iterations_complete",
 						"seconds_remaining",
 						"title",

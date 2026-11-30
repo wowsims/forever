@@ -1,7 +1,7 @@
 import { BulkSettings, DistributionMetrics, ProgressMetrics } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import { BulkSimOverrides, BulkSimProgressConfig, TopGearResult } from '@sim/bulk/types';
-import { bulkSimStageToOptimisationStage, cleanBulkDpsMetrics, getCoreBulkSimTrackingMetrics } from '@sim/bulk/utils';
+import { bulkSimStageName, cleanBulkDpsMetrics, getCoreBulkSimTrackingMetrics } from '@sim/bulk/utils';
 import type { IndividualSimHost } from '@sim/sim_host';
 
 export interface CoreBulkSimContext {
@@ -15,10 +15,25 @@ export interface CoreBulkSimContext {
 export interface CoreBulkSimResult {
 	referenceDpsMetrics: DistributionMetrics;
 	topGearResults: TopGearResult[];
-	/** Iterations per displayed result, from the last stage that ran; 0 when none did. */
+	/** Iterations per displayed result, the count the race's last part ran to; 0 when no stage ran. Each row's own count is its `dpsMetrics.aggregatorData.n`. */
 	iterations: number;
 	metrics: Record<string, string | number>;
 }
+
+/** The progress dialog's title: the candidates still racing, then the shown rows being settled. Lane 0 is the baseline. */
+export const bulkSimStageTitle = ({ bulkStage, totalSims, completedSims }: ProgressMetrics): string => {
+	const candidates = Math.max(0, totalSims - 1);
+	const left = Math.max(0, totalSims - completedSims - 1);
+	if (!candidates) return i18n.t('bulk_tab.progress.baseline_round');
+	switch (bulkSimStageName(bulkStage)) {
+		case 'race':
+			return i18n.t('bulk_tab.progress.race_rounds', { left, count: candidates });
+		case 'finalist':
+			return i18n.t('bulk_tab.progress.finalist_rounds', { count: left });
+		default:
+			return i18n.t('bulk_tab.progress.refining_rounds');
+	}
+};
 
 export async function runCoreBulkSim(
 	context: CoreBulkSimContext,
@@ -29,23 +44,12 @@ export async function runCoreBulkSim(
 	context.throwIfBulkAborted(signal);
 	context.debugOptimisationRound('core bulk sim started');
 
-	let currentProgressStage: ProgressMetrics['bulkStage'] | undefined;
-	let currentProgressStageStartedAt = new Date().getTime();
+	// The bar and its time left follow the run's iterations from its start, as lanes leave the race long before its
+	// iterations are run.
+	const startedAt = new Date().getTime();
 	const updateProgress = (progress: ProgressMetrics) => {
 		if (progress.totalIterations <= 0) return;
-		if (progress.bulkStage !== currentProgressStage) {
-			currentProgressStage = progress.bulkStage;
-			currentProgressStageStartedAt = new Date().getTime();
-		}
-
-		const stageName = bulkSimStageToOptimisationStage(progress.bulkStage);
-		context.setSimProgress(progress, {
-			currentRound: 1,
-			totalRounds: 1,
-			title: stageName ? i18n.t(`bulk_tab.progress.${stageName}_iteration_rounds`) : i18n.t('bulk_tab.progress.refining_rounds'),
-			aggregateStartedAt: currentProgressStageStartedAt,
-			useSimCountProgress: true,
-		});
+		context.setSimProgress(progress, { currentRound: 1, totalRounds: 1, title: bulkSimStageTitle(progress), aggregateStartedAt: startedAt });
 	};
 
 	const result = await context.runWithBulkAbort(context.simUI.sim.runBulkSim(updateProgress, bulkSettings, signal, overrides), signal);

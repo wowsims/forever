@@ -204,12 +204,15 @@ func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 			reportProgress(true)
 			return ledger.Round(), nil
 		}
-		for key, iterations := range ran {
-			if left, gone := leftIn[key.lane]; gone && key.round > left {
-				delete(ran, key)
-			} else if key.round < ledger.Round() {
-				settled += iterations
-				delete(ran, key)
+		// A finished block settles or drops out only when a round is stepped or its lane leaves.
+		if len(decisions) > 0 {
+			for key, iterations := range ran {
+				if left, gone := leftIn[key.lane]; gone && key.round > left {
+					delete(ran, key)
+				} else if key.round < ledger.Round() {
+					settled += iterations
+					delete(ran, key)
+				}
 			}
 		}
 		for _, decision := range decisions {

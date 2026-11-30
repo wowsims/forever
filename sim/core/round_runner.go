@@ -23,19 +23,34 @@ type LanesRun[B any] struct {
 	Projected       int64              // The progress bar's total until the rule's first decision: exact or an upper bound, as a fraction shown against a lower total is held. A one-lane run counts only the blocks that start below it; 0 counts every block.
 	OnPresim        func(running bool) // Hears true before lane 0's presim runs and false once it is done; nothing when there is nothing to presim.
 	Signals         simsignals.Signals
+
+	// In place of Lanes, LaneCount lanes that LaneRequest builds, a new request on every call that the run may change,
+	// when a block needs one. The run takes lane 0's seed for every lane and holds no request per lane, except a lane's
+	// resolved request when its presim runs.
+	LaneCount   int32
+	LaneRequest func(lane int32) *proto.RaidSimRequest
 }
 
 // Runs each lane in blocks of BlockIterations, block k at seed RandomSeed + k·BlockIterations, and lets the rule decide
 // after every round, and returns the rounds the rule stepped. A seed of 0 is drawn once for the run, and a lane with a
 // seed of 0 takes the other lanes' seed.
 func RunLanes[B any](run LanesRun[B]) (int32, *proto.ErrorOutcome) {
-	if len(run.Lanes) == 0 {
+	laneCount := int32(len(run.Lanes))
+	if run.LaneRequest != nil {
+		laneCount = run.LaneCount
+	}
+	if laneCount <= 0 {
 		return 0, &proto.ErrorOutcome{Message: "A run needs at least one lane."}
 	}
 	if run.MaxIterations <= 0 {
 		return 0, &proto.ErrorOutcome{Message: "Iterations can't be 0 or negative!"}
 	}
+	var firstLane *proto.RaidSimRequest
 	seed := int64(0)
+	if run.LaneRequest != nil {
+		firstLane = run.LaneRequest(0)
+		seed = firstLane.SimOptions.RandomSeed
+	}
 	for _, lane := range run.Lanes {
 		laneSeed := lane.SimOptions.RandomSeed
 		if laneSeed != 0 && seed != 0 && laneSeed != seed {
@@ -48,13 +63,22 @@ func RunLanes[B any](run LanesRun[B]) (int32, *proto.ErrorOutcome) {
 	if seed == 0 {
 		seed = time.Now().UnixNano()
 	}
-	bases := make([]*proto.RaidSimRequest, len(run.Lanes))
-	for i, lane := range run.Lanes {
-		base := googleProto.Clone(lane).(*proto.RaidSimRequest)
-		// Without Precision a block, and the presim's own sim, runs as one fixed sim.
+	// Without Precision a block, and the presim's own sim, runs as one fixed sim.
+	prepare := func(base *proto.RaidSimRequest) *proto.RaidSimRequest {
 		base.SimOptions.Precision = nil
 		base.SimOptions.RandomSeed = seed
-		bases[i] = base
+		return base
+	}
+	// A built lane's slot stays nil until its presim resolves it.
+	bases := make([]*proto.RaidSimRequest, laneCount)
+	if run.LaneRequest != nil {
+		bases[0] = prepare(firstLane)
+	}
+	for i, lane := range run.Lanes {
+		bases[i] = prepare(googleProto.Clone(lane).(*proto.RaidSimRequest))
+	}
+	laneBase := func(lane int32) *proto.RaidSimRequest {
+		return prepare(run.LaneRequest(lane))
 	}
 
 	presimRan := false
@@ -83,21 +107,31 @@ func RunLanes[B any](run LanesRun[B]) (int32, *proto.ErrorOutcome) {
 	block := func(lane, round int32, abort simsignals.Signals, report func(done int32)) *proto.RaidSimResult {
 		if presimRan && lane > 0 {
 			presim := &lanePresims[lane]
-			presim.once.Do(func() { bases[lane], presim.failed = resolvePresims(bases[lane], abort, nil) })
+			presim.once.Do(func() {
+				base := bases[lane]
+				if base == nil {
+					base = laneBase(lane)
+				}
+				bases[lane], presim.failed = resolvePresims(base, abort, nil)
+			})
 			if presim.failed != nil {
 				return &proto.RaidSimResult{Error: presim.failed}
 			}
 		}
-		base := bases[lane]
+		var request *proto.RaidSimRequest
+		if base := bases[lane]; base != nil {
+			request = googleProto.Clone(base).(*proto.RaidSimRequest)
+		} else {
+			request = laneBase(lane)
+		}
 		start := round * run.BlockIterations
-		request := googleProto.Clone(base).(*proto.RaidSimRequest)
 		request.SimOptions.Iterations = min(run.BlockIterations, run.MaxIterations-start)
 		request.SimOptions.RandomSeed = seed + int64(start)
-		request.SimOptions.DebugFirstIteration = lane == 0 && round == 0 && base.SimOptions.DebugFirstIteration
+		request.SimOptions.DebugFirstIteration = lane == 0 && round == 0 && request.SimOptions.DebugFirstIteration
 		return runSimReporting(request, nil, false, abort, nil, report)
 	}
 	return rounds.Run(rounds.Plan[B]{
-		Lanes:           int32(len(run.Lanes)),
+		Lanes:           laneCount,
 		MaxRounds:       int32((int64(run.MaxIterations) + int64(run.BlockIterations) - 1) / int64(run.BlockIterations)),
 		BlockIterations: run.BlockIterations,
 		Workers:         run.Workers,

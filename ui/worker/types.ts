@@ -24,6 +24,11 @@ export enum SimRequest {
 	abortById = 'abortById',
 	simlParse = 'simlParse',
 	simlPrint = 'simlPrint',
+
+	// A Batch race's session, held in one wasm worker.
+	bulkRaceOpen = 'bulkRaceOpen',
+	bulkRaceStep = 'bulkRaceStep',
+	bulkRaceClose = 'bulkRaceClose',
 }
 
 // The endpoints that run asynchronously (progress-id handshake + progress polling).

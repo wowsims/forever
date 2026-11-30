@@ -566,20 +566,17 @@ describe('runBulkBatch', () => {
 				args[0].setSimProgress(ProgressMetrics.create({ bulkStage, completedIterations, totalIterations, totalSims: sims }), {
 					currentRound: 1,
 					totalRounds: 1,
-					useSimCountProgress: true,
 				});
 				record();
 			};
 			record();
-			// A high stage of 10,000 iterations a sim: the baseline probe, whose total counts every sim plus a spare, then
-			// the main pass from the probe's iterations on, then one finalist pass of 6,000 the estimate leaves out.
-			tick(BulkSimStage.BulkSimStageHigh, 0, (sims + 1) * 10_000);
-			tick(BulkSimStage.BulkSimStageHigh, 10_000, (sims + 1) * 10_000);
-			tick(BulkSimStage.BulkSimStageHigh, 10_000, sims * 10_000);
-			tick(BulkSimStage.BulkSimStageHigh, 20_000, sims * 10_000);
-			tick(BulkSimStage.BulkSimStageHigh, sims * 10_000, sims * 10_000);
-			tick(BulkSimStage.BulkSimStageFinalist, 0, 6_000);
-			tick(BulkSimStage.BulkSimStageFinalist, 6_000, 6_000);
+			// The runner's counts against the estimate's 30,000, then a total raised past it when the rows take longer to
+			// settle, whose first tick reads lower and leaves the progress where it was.
+			tick(BulkSimStage.BulkSimStageRace, 0, sims * 10_000);
+			tick(BulkSimStage.BulkSimStageRace, 7_500, sims * 10_000);
+			tick(BulkSimStage.BulkSimStageFinalist, 9_000, sims * 15_000);
+			tick(BulkSimStage.BulkSimStageFinalist, 30_000, sims * 15_000);
+			tick(BulkSimStage.BulkSimStageFinalist, sims * 15_000, sims * 15_000);
 			return echoCandidates(...args) as never;
 		});
 
@@ -591,18 +588,14 @@ describe('runBulkBatch', () => {
 			[running, 0],
 			[running, 0],
 			[running, 0.125],
-			[running, 0.167],
+			[running, 0.125],
 			[running, 0.333],
 			[running, 0.5],
 			[running, 0.5],
 			[running, 0.5],
-			[running, 0.5],
-			[running, 0.5],
 			[running, 0.625],
-			[running, 0.667],
+			[running, 0.625],
 			[running, 0.833],
-			[running, 1],
-			[running, 1],
 			[running, 1],
 		];
 		expect(seen).toEqual([...step(0), ...step(1)]);

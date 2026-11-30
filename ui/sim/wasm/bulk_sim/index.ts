@@ -1,37 +1,40 @@
 import {
-	BulkGearCandidate,
+	BulkRaceBlock,
+	BulkRaceCloseRequest,
+	BulkRaceOpenRequest,
+	BulkRaceStepRequest,
 	BulkSimRequest,
 	BulkSimResult,
 	BulkSimStage,
-	BulkSimTimings,
 	ErrorOutcome,
 	ErrorOutcomeType,
 	ProgressMetrics,
+	RaidSimRequest,
+	RaidSimResult,
 } from '@generated/proto/api';
+import { EquipmentSpec, ItemSlot } from '@generated/proto/common';
+import { SimRequest } from '@worker/types';
 
+import { Database } from '../../proto/database';
+import { adjustImbues } from '../../proto/utils';
 import { SimSignals } from '../../sim_signal_manager';
-import { isDevMode } from '../../utils/env';
-import { WorkerPool, WorkerProgressCallback } from '../../workers/worker_pool';
-import { BulkSimCandidateTransport, runSingleBulkSimCandidate } from './batch';
-import { ConcurrentBulkSimStageCarryOver, newBulkSimStageCarryOver } from './carry_over';
-import { BULK_SIM_DEFAULT_TOP_RESULTS } from './constants_auto_gen';
-import { bulkSimHighStageFloor, shouldUseSingleStageBulkSim } from './estimate';
-import { bulkSimCandidateResultToProto } from './merge';
-import { formatBulkSimStageSummary } from './progress';
-import { bulkSimStageConfigs, runConcurrentBulkSimFinalistStage, runConcurrentBulkSimStage, shouldRunBulkSimStage } from './stage';
-import { bulkSimPairedDpsError, selectBulkSimSurvivors, topBulkSimResults } from './statistics';
-import { ConcurrentBulkSimCandidateResult, getBulkSimBaselineGear } from './types';
+import { noop } from '../../utils/misc';
+import { generateRequestId, WorkerPool, WorkerProgressCallback } from '../../workers/worker_pool';
+import { LanesDecision, messageOf, runLanes } from '../round_runner';
+import { BULK_RACE_BLOCK_ITERATIONS } from './constants_auto_gen';
+
+const INT32_MAX = 2 ** 31 - 1;
+// The worker that holds the session. A resize never removes worker 0.
+const SESSION_WORKER = 0;
 
 const makeAndSendBulkSimError = (err: string | ErrorOutcome, onProgress: WorkerProgressCallback): BulkSimResult => {
-	const errRes = BulkSimResult.create();
-	if (typeof err === 'string') {
-		console.error(err);
-		errRes.error = ErrorOutcome.create({ message: err });
-	} else {
-		if (err.message) console.error(err.message);
-		errRes.error = err;
+	const errRes = BulkSimResult.create({ error: typeof err === 'string' ? ErrorOutcome.create({ message: err }) : err });
+	if (errRes.error?.message) console.error(errRes.error.message);
+	try {
+		onProgress(ProgressMetrics.create({ bulkStage: BulkSimStage.BulkSimStageError, finalBulkSimResult: errRes }));
+	} catch (error) {
+		console.error(messageOf(error));
 	}
-	onProgress(ProgressMetrics.create({ bulkStage: BulkSimStage.BulkSimStageError, finalBulkSimResult: errRes }));
 	return errRes;
 };
 
@@ -46,135 +49,118 @@ const validateBulkSimRequest = (request: BulkSimRequest): string => {
 	return '';
 };
 
+// A lane's request: the base request in the lane's gear, its imbues fitted to the gear's weapons. It shares every
+// nested message with the base request but the first player's, which shares its own but the gear and consumables.
+const laneRequestOf = (base: RaidSimRequest, gear: EquipmentSpec | undefined): RaidSimRequest => {
+	const raid = base.raid!;
+	const [party, ...parties] = raid.parties;
+	const [player, ...players] = party.players;
+	let consumables = player.consumables;
+	if (consumables && (consumables.mhImbueId || consumables.ohImbueId)) {
+		const db = Database.getSync();
+		const weapon = (slot: ItemSlot) => {
+			const itemSpec = gear?.items[slot];
+			return itemSpec ? db.getItemById(itemSpec.id) : undefined;
+		};
+		consumables = adjustImbues(consumables, weapon(ItemSlot.ItemSlotMainHand), weapon(ItemSlot.ItemSlotOffHand));
+	}
+	return { ...base, raid: { ...raid, parties: [{ ...party, players: [{ ...player, equipment: gear, consumables }, ...players] }, ...parties] } };
+};
+
+// What the race reads of a block: the raid's DPS by iteration, or the block's error.
+const raceBlockOf = (lane: number, result: RaidSimResult): BulkRaceBlock =>
+	BulkRaceBlock.create({ lane, values: result.error ? [] : result.raidMetrics?.dps?.allValues, error: result.error });
+
+/**
+ * Batch in the browser, as runBulkRace in sim/core/bulk/bulk_sim.go runs it natively: the baseline and every candidate
+ * as lanes of one run on runLanes, each round stepped by the race in a session that worker 0 holds for the run. The
+ * session gets each block's values alone, and the round that ends the race carries the result.
+ */
 export const runConcurrentBulkSim = async (
 	request: BulkSimRequest,
 	workerPool: WorkerPool,
 	onProgress: WorkerProgressCallback,
 	signals: SimSignals,
 ): Promise<BulkSimResult> => {
-	if (isDevMode()) {
-		console.log(`Running bulk sim using ${workerPool.getNumWorkers()} wasm workers per gear sim.`);
-	}
-
 	const validationError = validateBulkSimRequest(request);
 	if (validationError) return makeAndSendBulkSimError(validationError, onProgress);
+	const startedAt = Date.now();
 
-	const startedAt = new Date().getTime();
-	const simmingStartedAt = new Date().getTime();
-	let candidates = request.candidates
-		.filter(candidate => candidate.gear)
-		.map((candidate: BulkGearCandidate) => ({ index: candidate.index, gear: candidate.gear! }));
-	const topResults = request.allResults ? candidates.length : request.topResults > 0 ? request.topResults : BULK_SIM_DEFAULT_TOP_RESULTS;
-	const result = BulkSimResult.create({ timings: BulkSimTimings.create() });
+	// The session reads the run's seed from the request, so a seed of 0 is drawn here, once.
+	const simOptions = request.baseRequest!.simOptions!;
+	const base: RaidSimRequest = {
+		...request.baseRequest!,
+		requestId: request.requestId,
+		simOptions: { ...simOptions, randomSeed: simOptions.randomSeed || BigInt(Date.now()), debug: false, debugFirstIteration: false, saveAllValues: true },
+	};
+	const gears = [base.raid!.parties[0].players[0].equipment, ...request.candidates.flatMap(candidate => (candidate.gear ? [candidate.gear] : []))];
+	const session = generateRequestId(SimRequest.bulkRaceOpen);
+	const close = () => workerPool.bulkRaceClose(BulkRaceCloseRequest.create({ session }), SESSION_WORKER).catch(noop);
 
-	if (candidates.length == 0) {
-		const baseline = await runSingleBulkSimCandidate(
-			request,
-			{ index: -1, gear: getBulkSimBaselineGear(request) },
-			bulkSimHighStageFloor(),
+	try {
+		const opened = await workerPool.bulkRaceOpen(
+			BulkRaceOpenRequest.create({ session, request: { ...request, baseRequest: base }, workers: workerPool.getNumWorkers() }),
+			SESSION_WORKER,
+		);
+		if (opened.failed) return makeAndSendBulkSimError(opened.failed, onProgress);
+		if (opened.lanes !== gears.length)
+			return makeAndSendBulkSimError(`The session opened ${opened.lanes} lanes for ${gears.length} gear sets.`, onProgress);
+		if (signals.abort.isTriggered()) return makeAndSendBulkSimError(ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeAborted }), onProgress);
+
+		let stage = opened.stage;
+		let baselineDps = 0;
+		let result: BulkSimResult | undefined;
+		const step = async (round: number, live: readonly number[], blocks: readonly RaidSimResult[]): Promise<LanesDecision> => {
+			const stepped = await workerPool.bulkRaceStep(
+				BulkRaceStepRequest.create({ session, round, blocks: blocks.map((block, i) => raceBlockOf(live[i], block)) }),
+				SESSION_WORKER,
+			);
+			if (stepped.failed) return { leave: [], end: true, projectedIterations: 0, failed: stepped.failed };
+			stage = stepped.stage;
+			baselineDps = stepped.baselineDps;
+			result = stepped.result;
+			return { leave: stepped.leave, end: stepped.end, projectedIterations: Number(stepped.projectedIterations) };
+		};
+
+		const failed = await runLanes(
+			{
+				laneCount: gears.length,
+				laneRequest: lane => laneRequestOf(base, gears[lane]),
+				take: (_, block) =>
+					RaidSimResult.create({
+						error: block.error,
+						raidMetrics: block.error ? undefined : { dps: { allValues: block.raidMetrics?.dps?.allValues ?? [] } },
+					}),
+				blockIterations: BULK_RACE_BLOCK_ITERATIONS,
+				maxIterations: opened.maxIterations,
+				projectedIterations: Number(opened.projectedIterations),
+				step,
+				stepWorker: SESSION_WORKER,
+				onProgress: ({ completed, total, lanesDone, lanes }) => {
+					const scale = total > INT32_MAX ? INT32_MAX / total : 1;
+					onProgress(
+						ProgressMetrics.create({
+							bulkStage: stage,
+							completedIterations: Math.trunc(completed * scale),
+							totalIterations: Math.trunc(total * scale),
+							completedSims: lanesDone,
+							totalSims: lanes,
+							dps: baselineDps,
+						}),
+					);
+				},
+			},
 			workerPool,
 			signals,
-			BulkSimCandidateTransport.SplitAcrossWorkers,
 		);
-		if (baseline.error) return makeAndSendBulkSimError(baseline.error, onProgress);
-
-		result.baseline = bulkSimCandidateResultToProto(baseline);
-		result.timings!.totalSeconds = (new Date().getTime() - startedAt) / 1000;
-		result.timings!.simmingSeconds = (new Date().getTime() - simmingStartedAt) / 1000;
+		if (failed) return makeAndSendBulkSimError(failed, onProgress);
+		if (!result) return makeAndSendBulkSimError('The race ended with no result.', onProgress);
+		result.timings!.totalSeconds = (Date.now() - startedAt) / 1000;
 		onProgress(ProgressMetrics.create({ bulkStage: BulkSimStage.BulkSimStageComplete, finalBulkSimResult: result }));
 		return result;
+	} catch (error) {
+		return makeAndSendBulkSimError(messageOf(error), onProgress);
+	} finally {
+		close();
 	}
-
-	let latestBaseline: ConcurrentBulkSimCandidateResult | undefined;
-	let latestResults: ConcurrentBulkSimCandidateResult[] = [];
-	let carry: ConcurrentBulkSimStageCarryOver | undefined;
-	const singleStage = shouldUseSingleStageBulkSim(candidates.length, topResults);
-	// Culling intervals are corrected for how many candidates the run started with, not
-	// for how many are left: the survivors were themselves selected by the same noisy
-	// metric, so recomputing the correction on the shrinking set would weaken it exactly
-	// as the decisions become final. Iteration targeting deliberately keeps using the
-	// current stage's count; driving it from the original count inflates the final
-	// stage's iterations (measured +17.6%) without changing which gear set wins.
-	const originalCandidateCount = candidates.length;
-	for (const stageConfig of bulkSimStageConfigs) {
-		if (signals.abort.isTriggered()) return makeAndSendBulkSimError(ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeAborted }), onProgress);
-		if (singleStage && stageConfig.stage !== BulkSimStage.BulkSimStageHigh) continue;
-		if (!shouldRunBulkSimStage(stageConfig, candidates.length, topResults)) continue;
-
-		const stageResult = await runConcurrentBulkSimStage(request, candidates, stageConfig, workerPool, onProgress, signals, carry);
-		if (stageResult.baseline?.error) return makeAndSendBulkSimError(stageResult.baseline.error, onProgress);
-		const candidateError = stageResult.results.find(candidateResult => candidateResult.error)?.error;
-		if (candidateError) return makeAndSendBulkSimError(candidateError, onProgress);
-
-		latestBaseline = stageResult.baseline;
-		latestResults = stageResult.results;
-		carry = newBulkSimStageCarryOver(stageResult);
-		result.stageMetrics.push(stageResult.metrics);
-		switch (stageConfig.stage) {
-			case BulkSimStage.BulkSimStageLow:
-				result.timings!.lowStageSeconds = stageResult.metrics.durationSeconds;
-				break;
-			case BulkSimStage.BulkSimStageMedium:
-				result.timings!.mediumStageSeconds = stageResult.metrics.durationSeconds;
-				break;
-			case BulkSimStage.BulkSimStageHigh:
-				result.timings!.highStageSeconds = stageResult.metrics.durationSeconds;
-				break;
-		}
-
-		if (stageConfig.maxSurvivors !== undefined && latestBaseline) {
-			candidates = selectBulkSimSurvivors(stageResult.results, latestBaseline, stageResult.iterations, stageConfig, originalCandidateCount, topResults);
-			stageResult.metrics.survivors = candidates.length;
-		}
-		if (isDevMode()) {
-			console.log(`[Bulk Sim] ${formatBulkSimStageSummary('Finished', stageResult.metrics, stageResult.results.length)}`);
-		}
-	}
-
-	// A cancel that lands after the last stage finished would otherwise be reported as a
-	// completed run built from a partially simmed candidate set.
-	if (signals.abort.isTriggered()) return makeAndSendBulkSimError(ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeAborted }), onProgress);
-
-	if (!latestBaseline) {
-		latestBaseline = await runSingleBulkSimCandidate(
-			request,
-			{ index: -1, gear: getBulkSimBaselineGear(request) },
-			bulkSimHighStageFloor(),
-			workerPool,
-			signals,
-			BulkSimCandidateTransport.SplitAcrossWorkers,
-		);
-		if (latestBaseline.error) return makeAndSendBulkSimError(latestBaseline.error, onProgress);
-	}
-
-	// Finalist refinement: add lockstep iterations to the displayed top results until their
-	// ranking is statistically separated (or the budget runs out), so near-ties do not flip
-	// order between runs with different seeds.
-	const finalistResult = await runConcurrentBulkSimFinalistStage(request, latestBaseline, latestResults, topResults, workerPool, onProgress, signals);
-	latestBaseline = finalistResult.baseline;
-	latestResults = finalistResult.results;
-	if (finalistResult.metrics) {
-		result.stageMetrics.push(finalistResult.metrics);
-		result.timings!.finalistStageSeconds = finalistResult.metrics.durationSeconds;
-	}
-	if (signals.abort.isTriggered()) return makeAndSendBulkSimError(ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeAborted }), onProgress);
-
-	result.baseline = bulkSimCandidateResultToProto(latestBaseline);
-	// When the finalist stage ran, latestResults already IS the refined, sorted display set.
-	const top = topBulkSimResults(latestResults, topResults);
-	const finalBaseline = latestBaseline;
-	result.topResults = top.flatMap((candidateResult, idx) => {
-		const protoResult = bulkSimCandidateResultToProto(candidateResult);
-		if (!protoResult) return [];
-		if (idx + 1 < top.length) {
-			protoResult.pairedErrorToNextResult = bulkSimPairedDpsError(top[idx + 1].dpsMetrics, candidateResult.dpsMetrics) ?? 0;
-		}
-		protoResult.pairedErrorToBaseline = bulkSimPairedDpsError(candidateResult.dpsMetrics, finalBaseline.dpsMetrics) ?? 0;
-		return [protoResult];
-	});
-	result.timings!.simmingSeconds = (new Date().getTime() - simmingStartedAt) / 1000;
-	result.timings!.totalSeconds = (new Date().getTime() - startedAt) / 1000;
-
-	onProgress(ProgressMetrics.create({ bulkStage: BulkSimStage.BulkSimStageComplete, finalBulkSimResult: result }));
-	return result;
 };

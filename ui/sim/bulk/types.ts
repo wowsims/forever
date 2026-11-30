@@ -13,7 +13,8 @@ export const NATIVE_ITERATIONS_LIMIT = 10_000_000;
 export const WEB_COMBINATIONS_LIMIT = 5_000;
 export const NATIVE_COMBINATIONS_LIMIT = 100_000;
 
-export type OptimisationStage = 'low' | 'medium' | 'high';
+/** The race while candidates outside the shown rows run, then the finalist part. */
+export type BulkSimStageName = 'race' | 'finalist';
 
 export interface TopGearResult {
 	gear: Gear;
@@ -135,5 +136,4 @@ export interface BulkSimProgressConfig extends BulkSimRoundConfig {
 	aggregateCompletedIterations?: number;
 	aggregateTotalIterations?: number;
 	aggregateStartedAt?: number;
-	useSimCountProgress?: boolean;
 }

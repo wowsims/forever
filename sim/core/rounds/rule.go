@@ -9,6 +9,8 @@ const (
 	Z90             = 1.645
 )
 
+const DefaultTargetErrorPct = 0.2 // The single sim's Target ± when a run sets none; the UI's default reads it.
+
 type Decision struct {
 	Leave     []int32 // Lanes that take no block after this round, ascending.
 	End       bool    // No lane takes another block.
