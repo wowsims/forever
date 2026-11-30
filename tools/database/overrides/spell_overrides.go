@@ -546,6 +546,41 @@ var Spells = []Override{
 		Reason:  "Ice Lance: the damage effect states no coefficient, but the spell scales with spell power in game (EV-0171)",
 		Source:  "EV-0171",
 	},
+	{
+		SpellID: 1312002,
+		Field:   SPCoefDirect,
+		Value:   0.095,
+		Reason:  "Ice Lance Rank 1: the damage effect states no coefficient, but the spell scales with spell power in game (EV-0237)",
+		Source:  "EV-0237",
+	},
+	{
+		SpellID: 400640,
+		Field:   SPCoefDirect,
+		Value:   0.113,
+		Reason:  "Ice Lance Rank 2: the damage effect states no coefficient, but the spell scales with spell power in game (EV-0237)",
+		Source:  "EV-0237",
+	},
+	{
+		SpellID: 1240044,
+		Field:   SPCoefDirect,
+		Value:   0.115, // TODO: measure Rank 3 in game.
+		Reason:  "Ice Lance Rank 3: no coefficient in game files and none measured; takes Rank 6's (EV-0171)",
+		Source:  "owner decision",
+	},
+	{
+		SpellID: 1240045,
+		Field:   SPCoefDirect,
+		Value:   0.115, // TODO: measure Rank 4 in game.
+		Reason:  "Ice Lance Rank 4: no coefficient in game files and none measured; takes Rank 6's (EV-0171)",
+		Source:  "owner decision",
+	},
+	{
+		SpellID: 1240046,
+		Field:   SPCoefDirect,
+		Value:   0.115, // TODO: measure Rank 5 in game.
+		Reason:  "Ice Lance Rank 5: no coefficient in game files and none measured; takes Rank 6's (EV-0171)",
+		Source:  "owner decision",
+	},
 
 	// PPM measurement in EV-0017, EV-0018, EV-0212.
 	{

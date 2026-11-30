@@ -5,9 +5,8 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Only the highest rank is registered.
 func (mage *Mage) registerFrostfireBoltSpell() {
-	mage.registerFrostfireBoltRank(spellData.FrostfireBolt.Len(), spellData.FrostfireBolt.Highest())
+	spellData.FrostfireBolt.Each(mage.registerFrostfireBoltRank)
 }
 
 // Tick resistance in EV-0092.

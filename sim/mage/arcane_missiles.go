@@ -10,13 +10,12 @@ var arcaneMissilesTrainerRank = spellData.ArcaneMissiles.ByID(10212)
 var arcaneMissilesBookRank = spellData.ArcaneMissiles.ByID(25345)
 
 func (mage *Mage) registerArcaneMissilesSpell() {
-	mage.registerArcaneMissilesRank(arcaneMissilesTrainerRank)
-	mage.registerArcaneMissilesRank(arcaneMissilesBookRank)
+	spellData.ArcaneMissiles.Each(mage.registerArcaneMissilesRank)
 }
 
 // The channel's periodic effect names the missile it fires each tick, a rank of
 // spellData.ArcaneMissilesTriggered.
-func (mage *Mage) registerArcaneMissilesRank(rank *spelldata.Spell) {
+func (mage *Mage) registerArcaneMissilesRank(_ int32, rank *spelldata.Spell) {
 	missile := spelldata.MustFind(rank.PeriodicEffect().TriggerID)
 	missileDamage := missile.DamageEffect()
 
