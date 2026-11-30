@@ -7,7 +7,7 @@
   (2026-11-12 09:24 to 13:48 local time)
 - Game build: 1.60.1.70888, after hotfix push 114024 (2026-11-12), relogged
 - Date: 2026-11-12
-- Pull request: not recorded
+- Pull request: #1310
 
 ## Method
 
