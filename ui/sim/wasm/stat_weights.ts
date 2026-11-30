@@ -52,7 +52,7 @@ const chanceOfDeath = (splits: RaidSimResult[]): number => {
 };
 
 // Pairs each iteration of a stat run with the baseline's iteration offset + i, which ran at the same
-// seed, in the same order of operations as pairStatWeightRun in sim/core/statweight.go.
+// seed, in the same order of operations as statWeightPairs.add in sim/core/statweight_rule.go.
 const pairRun = (baseline: number[][], splits: RaidSimResult[], offset: number): StatWeightsSidePairs => {
 	const [dps, hps, tps, dtps, tmi] = RUN_METRICS.map((metric, m) => {
 		let i = 0;

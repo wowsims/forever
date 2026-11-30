@@ -3,11 +3,13 @@ package core
 import (
 	"fmt"
 	"math"
+	"runtime"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/rounds"
 	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/stats"
 	googleProto "google.golang.org/protobuf/proto"
@@ -299,7 +301,7 @@ func buildStatWeightRequests(swr *proto.StatWeightsRequest) *proto.StatWeightReq
 const (
 	StatWeightZ90                   = 1.645 // The two-sided 90% interval, the ± shown behind each EP.
 	StatWeightMaxTopUpPasses        = 3     // The first top-up, which sizes from the probe alone, and two that resize from the runs so far.
-	StatWeightTargetProbeIterations = 1000  // The probe's iterations with a target, both sides together; the request's own count plays no part.
+	StatWeightTargetProbeIterations = 1000  // With a target, the iterations every stat runs first, both sides together, and the unit of Max; the request's own count plays no part.
 )
 
 // The first player's per-iteration DPS, HPS, threat, DTPS and TMI of a run.
@@ -313,34 +315,6 @@ func statWeightValuesOf(run *proto.RaidSimResult) statWeightRunValues {
 // The side's sums in statWeightRunValues order.
 func statWeightSideSums(side *proto.StatWeightsSidePairs) [5]**proto.StatWeightsPairedSums {
 	return [5]**proto.StatWeightsPairedSums{&side.Dps, &side.Hps, &side.Tps, &side.Dtps, &side.Tmi}
-}
-
-func statWeightPairedSums(aggr *aggregator) *proto.StatWeightsPairedSums {
-	return &proto.StatWeightsPairedSums{N: int32(aggr.n), Sum: aggr.sum, SumSq: aggr.sumSq}
-}
-
-// Pairs each iteration of a stat run with the baseline's iteration offset+i, which ran at the same seed.
-func pairStatWeightRun(baseline statWeightRunValues, run *proto.RaidSimResult, offset int) *proto.StatWeightsSidePairs {
-	side := &proto.StatWeightsSidePairs{ChanceOfDeath: run.RaidMetrics.Parties[0].Players[0].ChanceOfDeath}
-	values := statWeightValuesOf(run)
-	for metric, sums := range statWeightSideSums(side) {
-		var aggr aggregator
-		for i, value := range values[metric] {
-			aggr.add(value - baseline[metric][offset+i])
-		}
-		*sums = statWeightPairedSums(&aggr)
-	}
-	return side
-}
-
-// Adds a later pass's pairs to a side's. The chance of death stays the first run's: one number per run
-// cannot pair by iteration, and the first runs of the baseline and of every stat share their iterations.
-func addStatWeightPairs(side *proto.StatWeightsSidePairs, pass *proto.StatWeightsSidePairs) {
-	passSums := statWeightSideSums(pass)
-	for metric, sums := range statWeightSideSums(side) {
-		aggr, passAggr := statWeightAggregator(*sums), statWeightAggregator(*passSums[metric])
-		*sums = statWeightPairedSums(aggr.merge(&passAggr))
-	}
 }
 
 func statWeightAggregator(sums *proto.StatWeightsPairedSums) aggregator {
@@ -466,6 +440,39 @@ func calcStatWeights(swcr *proto.StatWeightsCalcRequest) (*StatWeightsResult, *p
 	return result, nil
 }
 
+// The stat a targeted metric's EP divides by.
+func statWeightReference(epReferenceStat, hpsReferenceStat proto.Stat, metric proto.StatWeightsTargetMetric) stats.Stat {
+	if metric == proto.StatWeightsTargetMetric_StatWeightsTargetMetricHps {
+		return stats.Stat(hpsReferenceStat)
+	}
+	return stats.Stat(epReferenceStat)
+}
+
+func statWeightTargetValues(result *StatWeightsResult, epReferenceStat, hpsReferenceStat proto.Stat, metric proto.StatWeightsTargetMetric) (*StatWeightValues, stats.Stat) {
+	refStat := statWeightReference(epReferenceStat, hpsReferenceStat, metric)
+	switch metric {
+	case proto.StatWeightsTargetMetric_StatWeightsTargetMetricHps:
+		return &result.Hps, refStat
+	case proto.StatWeightsTargetMetric_StatWeightsTargetMetricTps:
+		return &result.Tps, refStat
+	default:
+		return &result.Dps, refStat
+	}
+}
+
+// The stdev of a stat's EP in a targeted metric, per rating point, or 0 when the stat's or the reference's weight in it
+// is 0. Every stat meets the target per rating point, a percent pseudo stat included, so the ± the dialog shows per 1%
+// is the target times the stat's rating per percent.
+func statWeightEpStdev(result *StatWeightsResult, epReferenceStat, hpsReferenceStat proto.Stat, metric proto.StatWeightsTargetMetric, stat stats.UnitStat) float64 {
+	values, refStat := statWeightTargetValues(result, epReferenceStat, hpsReferenceStat, metric)
+	refWeight := values.Weights.Stats[refStat]
+	if values.Weights.Get(stat) == 0 || refWeight == 0 {
+		return 0
+	}
+	_, ratingPerUnit, _ := ratingBehindStat(stat)
+	return values.WeightsStdev.Get(stat) / math.Abs(refWeight) / ratingPerUnit
+}
+
 // Per-side iteration totals that bring each stat's shown EP ± down to the target in every targeted
 // metric, sized by the metric that needs the most. A metric is skipped for a stat whose weight or
 // reference weight in it is 0, a stat at or under the target in all of them is left out, and the
@@ -496,31 +503,16 @@ func planStatWeightTopUp(request *proto.StatWeightsTopUpRequest) *proto.StatWeig
 	if len(targetMetrics) == 0 {
 		targetMetrics = []proto.StatWeightsTargetMetric{proto.StatWeightsTargetMetric_StatWeightsTargetMetricDps}
 	}
-	metricValues := func(metric proto.StatWeightsTargetMetric) (*StatWeightValues, stats.Stat) {
-		switch metric {
-		case proto.StatWeightsTargetMetric_StatWeightsTargetMetricHps:
-			return &result.Hps, stats.Stat(calc.HpsReferenceStat)
-		case proto.StatWeightsTargetMetric_StatWeightsTargetMetricTps:
-			return &result.Tps, stats.Stat(calc.EpReferenceStat)
-		default:
-			return &result.Dps, stats.Stat(calc.EpReferenceStat)
-		}
-	}
 
 	for _, statPairs := range calc.StatPairs {
 		stat := stats.UnitStatFromIdx(int(statPairs.StatData.UnitStat))
 		samples := result.SampleCounts.Get(stat)
 		epStdev := 0.0
 		for _, metric := range targetMetrics {
-			values, refStat := metricValues(metric)
-			refWeight := values.Weights.Stats[refStat]
-			if values.Weights.Get(stat) == 0 || refWeight == 0 {
+			metricEpStdev := statWeightEpStdev(result, calc.EpReferenceStat, calc.HpsReferenceStat, metric, stat)
+			if metricEpStdev == 0 {
 				continue
 			}
-			// Every stat meets the target per rating point, a percent pseudo stat included, so the ± the dialog
-			// shows per 1% is the target times the stat's rating per percent.
-			_, ratingPerUnit, _ := ratingBehindStat(stat)
-			metricEpStdev := values.WeightsStdev.Get(stat) / math.Abs(refWeight) / ratingPerUnit
 			if StatWeightZ90*metricEpStdev/math.Sqrt(samples) > target.EpCi {
 				epStdev = max(epStdev, metricEpStdev)
 			}
@@ -546,7 +538,7 @@ func planStatWeightTopUp(request *proto.StatWeightsTopUpRequest) *proto.StatWeig
 }
 
 // The iteration counts a progress message carries as int32, both scaled by one factor once the total
-// passes the int32 range, which a plan of up to MaxInt32 iterations per side reaches over two stats.
+// passes the int32 range, which a run of up to MaxInt32 iterations per lane reaches over two lanes.
 func statWeightProgressCounts(done int64, total int64) (int32, int32) {
 	if total <= math.MaxInt32 {
 		return int32(done), int32(total)
@@ -554,169 +546,63 @@ func statWeightProgressCounts(done int64, total int64) (int32, int32) {
 	return int32(float64(done) * math.MaxInt32 / float64(total)), math.MaxInt32
 }
 
-// Run stat weight sims and compute weights.
+// The goroutines a native stat weights run sims on: one in wasm, where goroutines only add overhead and make the worker
+// less responsive, and three in tests.
+func statWeightWorkers(request *proto.StatWeightsRequest) int {
+	if IsRunningInWasm() {
+		return 1
+	}
+	return TernaryInt(request.SimOptions.IsTest, 3, runtime.NumCPU())
+}
+
+// Runs the baseline and every stat's runs as lanes of one run and computes the weights. With a target above 0 each
+// stat runs until its EP ± reaches it (statWeightRule); without one, or with one at 0 or below, every lane runs the
+// count buildStatWeightRequests sets.
 func runStatWeights(request *proto.StatWeightsRequest, progress chan *proto.ProgressMetrics, signals simsignals.Signals) *proto.StatWeightsResult {
 	requestData := buildStatWeightRequests(request)
-
-	var iterationsTotal int64 = int64(requestData.BaseRequest.SimOptions.Iterations)
-	var iterationsDone int64 = 0
-	var simsTotal int32 = 1
-	var simsCompleted int32 = 0
-
-	for _, reqData := range requestData.StatSimRequests {
-		if reqData.RequestLow != nil {
-			iterationsTotal += int64(reqData.RequestLow.SimOptions.Iterations)
-			simsTotal += 1
+	iterations := requestData.BaseRequest.SimOptions.Iterations
+	var target *proto.StatWeightsTarget
+	maxIterations := iterations
+	if request.Target != nil && request.Target.EpCi > 0 {
+		target = request.Target
+		// Without a multiplier the int32 range still bounds the count.
+		maxIterations = math.MaxInt32
+		if target.MaxIterationMultiplier > 0 {
+			maxIterations = int32(min(int64(iterations)*int64(target.MaxIterationMultiplier), math.MaxInt32))
 		}
-		iterationsTotal += int64(reqData.RequestHigh.SimOptions.Iterations)
-		simsTotal += 1
 	}
+	rule := newStatWeightRule(requestData, target, iterations, maxIterations)
+	lanes := rule.laneRequests()
 
-	waitForResult := func(srcProgressChannel chan *proto.ProgressMetrics) *proto.RaidSimResult {
-		var lastCompleted int32 = 0
-		for metrics := range srcProgressChannel {
-			iterationsDone += int64(metrics.CompletedIterations - lastCompleted)
-			lastCompleted = metrics.CompletedIterations
-
-			if progress != nil {
-				completedIterations, totalIterations := statWeightProgressCounts(iterationsDone, iterationsTotal)
-				progress <- &proto.ProgressMetrics{
-					TotalIterations:     totalIterations,
-					CompletedIterations: completedIterations,
-					CompletedSims:       simsCompleted,
-					TotalSims:           simsTotal,
-				}
+	var onProgress func(rounds.Progress)
+	if progress != nil {
+		onProgress = func(p rounds.Progress) {
+			completed, total := statWeightProgressCounts(p.Completed, p.Total)
+			// Until the first round is stepped, a Target ± run's total is the cap, the int32 range without a Max, so the
+			// run reports its count with no total.
+			if target != nil && rule.iterations == 0 {
+				completed, total = int32(min(p.Completed, math.MaxInt32)), 0
 			}
-
-			if metrics.FinalRaidResult != nil {
-				simsCompleted++
-				return metrics.FinalRaidResult
-			}
-		}
-		return nil
-	}
-
-	simFunc := runSimConcurrent
-	// Don't use go threads in wasm, it just adds more overhead and makes the worker more unresponsive.
-	if IsRunningInWasm() {
-		simFunc = RunSim
-	}
-
-	baseProgress := make(chan *proto.ProgressMetrics, 100)
-	go simFunc(requestData.BaseRequest, baseProgress, signals)
-	baselineResult := waitForResult(baseProgress)
-	if baselineResult.Error != nil {
-		return &proto.StatWeightsResult{Error: baselineResult.Error}
-	}
-
-	// Only the baseline keeps its per-iteration values, for the stat runs of later passes to pair with.
-	baselineValues := statWeightValuesOf(baselineResult)
-	calc := &proto.StatWeightsCalcRequest{
-		EpReferenceStat:    requestData.EpReferenceStat,
-		HpsReferenceStat:   requestData.HpsReferenceStat,
-		ProbeIterations:    int32(len(baselineValues[0])),
-		BaselineIterations: int32(len(baselineValues[0])),
-		BaseChanceOfDeath:  baselineResult.RaidMetrics.Parties[0].Players[0].ChanceOfDeath,
-	}
-
-	// Iteration i runs at seed RandomSeed+i, so a run continued at the seed after its last iteration
-	// repeats what one longer run would have simulated.
-	continueRun := func(simRequest *proto.RaidSimRequest, done int32, iterations int32) *proto.RaidSimResult {
-		simOptions := googleProto.Clone(simRequest.SimOptions).(*proto.SimOptions)
-		simOptions.Iterations = iterations
-		simOptions.RandomSeed += int64(done)
-		continued := &proto.RaidSimRequest{
-			RequestId:  simRequest.RequestId,
-			Raid:       simRequest.Raid,
-			Encounter:  simRequest.Encounter,
-			SimOptions: simOptions,
-			Type:       simRequest.Type,
-		}
-		continuedProgress := make(chan *proto.ProgressMetrics, 100)
-		go simFunc(continued, continuedProgress, signals)
-		return waitForResult(continuedProgress)
-	}
-
-	type statWeightStatRun struct {
-		reqData *proto.StatWeightsStatRequestData
-		pairs   *proto.StatWeightsStatPairs
-	}
-	statRuns := make([]statWeightStatRun, 0, len(requestData.StatSimRequests))
-	statRunOf := func(unitStat int32) statWeightStatRun {
-		return statRuns[slices.IndexFunc(statRuns, func(run statWeightStatRun) bool { return run.reqData.StatData.UnitStat == unitStat })]
-	}
-
-	pairSide := func(simRequest *proto.RaidSimRequest, side **proto.StatWeightsSidePairs, done int32, iterations int32) *proto.ErrorOutcome {
-		result := continueRun(simRequest, done, iterations)
-		if result.Error != nil {
-			return result.Error
-		}
-		pass := pairStatWeightRun(baselineValues, result, int(done))
-		if *side == nil {
-			*side = pass
-		} else {
-			addStatWeightPairs(*side, pass)
-		}
-		return nil
-	}
-	runStat := func(run statWeightStatRun, done int32, iterations int32) *proto.ErrorOutcome {
-		if run.reqData.RequestLow != nil {
-			if err := pairSide(run.reqData.RequestLow, &run.pairs.Low, done, iterations); err != nil {
-				return err
-			}
-		}
-		return pairSide(run.reqData.RequestHigh, &run.pairs.High, done, iterations)
-	}
-
-	for _, reqData := range requestData.StatSimRequests {
-		run := statWeightStatRun{reqData: reqData, pairs: &proto.StatWeightsStatPairs{StatData: reqData.StatData}}
-		if err := runStat(run, 0, reqData.RequestHigh.SimOptions.Iterations); err != nil {
-			return &proto.StatWeightsResult{Error: err}
-		}
-		statRuns = append(statRuns, run)
-		calc.StatPairs = append(calc.StatPairs, run.pairs)
-	}
-
-	if request.Target == nil {
-		return computeStatWeights(calc)
-	}
-
-	for passes := int32(0); ; passes++ {
-		plan := planStatWeightTopUp(&proto.StatWeightsTopUpRequest{Calc: calc, Target: request.Target, Passes: passes})
-		if len(plan.Stats) == 0 {
-			break
-		}
-
-		baselineDelta := plan.BaselineIterations - calc.BaselineIterations
-		if baselineDelta > 0 {
-			iterationsTotal += int64(baselineDelta)
-			simsTotal++
-		}
-		for _, planned := range plan.Stats {
-			run := statRunOf(planned.UnitStat)
-			runs := TernaryInt32(run.reqData.RequestLow != nil, 2, 1)
-			iterationsTotal += int64(runs) * int64(planned.Iterations-run.pairs.High.Dps.N)
-			simsTotal += runs
-		}
-
-		if baselineDelta > 0 {
-			baseRes := continueRun(requestData.BaseRequest, calc.BaselineIterations, baselineDelta)
-			if baseRes.Error != nil {
-				return &proto.StatWeightsResult{Error: baseRes.Error}
-			}
-			for metric, values := range statWeightValuesOf(baseRes) {
-				baselineValues[metric] = append(baselineValues[metric], values...)
-			}
-			calc.BaselineIterations = int32(len(baselineValues[0]))
-		}
-		for _, planned := range plan.Stats {
-			run := statRunOf(planned.UnitStat)
-			done := run.pairs.High.Dps.N
-			if err := runStat(run, done, planned.Iterations-done); err != nil {
-				return &proto.StatWeightsResult{Error: err}
+			progress <- &proto.ProgressMetrics{
+				TotalIterations:     total,
+				CompletedIterations: completed,
+				CompletedSims:       p.LanesDone,
+				TotalSims:           p.Lanes,
 			}
 		}
 	}
-
-	return computeStatWeights(calc)
+	_, failed := RunLanes(LanesRun[statWeightBlock]{
+		Lanes:           lanes,
+		BlockIterations: rounds.BlockIterations,
+		MaxIterations:   maxIterations,
+		Workers:         statWeightWorkers(request),
+		Rule:            rule,
+		Progress:        onProgress,
+		Projected:       int64(len(lanes)) * int64(maxIterations), // Every lane at the cap, the most the run can reach.
+		Signals:         signals,
+	})
+	if failed != nil {
+		return &proto.StatWeightsResult{Error: failed}
+	}
+	return computeStatWeights(rule.calc())
 }

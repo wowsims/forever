@@ -895,7 +895,7 @@ message StatWeightsRequest {
 
 	// The stat HPS EP divides by, simulated like ep_reference_stat. Callers without an HPS reference send ep_reference_stat.
 	Stat hps_reference_stat = 11;
-	// Unset runs the request's iteration count once. Set, the first pass runs a fixed count the sim picks
+	// Unset runs the request's iteration count once. Set, every run starts with a fixed count the sim picks
 	// and the request's count plays no part.
 	StatWeightsTarget target = 12;
 }
@@ -903,7 +903,7 @@ message StatWeightsRequest {
 // The ± each targeted EP runs extra iterations to reach.
 message StatWeightsTarget {
 	double ep_ci = 1; // The 90% ± of each EP to reach; a percent pseudo stat's ± is per rating point.
-	int32 max_iteration_multiplier = 2; // Caps each run at this multiple of its first pass's iterations; 0 means no cap.
+	int32 max_iteration_multiplier = 2; // Caps each run at this multiple of the count it starts with; 0 means no cap.
 	repeated StatWeightsTargetMetric metrics = 3; // The metrics whose EP ± the target applies to; empty means DPS only.
 }
 
@@ -932,7 +932,7 @@ message StatWeightRequestsData {
 }
 
 // The differences of one metric between a stat run and the baseline at the same iterations, before
-// the stat's modifier scales them. Sums from several passes add up.
+// the stat's modifier scales them. Sums over consecutive iterations add up.
 message StatWeightsPairedSums {
 	int32 n = 1;
 	double sum = 2;
@@ -946,7 +946,7 @@ message StatWeightsSidePairs {
 	StatWeightsPairedSums tps = 3;
 	StatWeightsPairedSums dtps = 4;
 	StatWeightsPairedSums tmi = 5;
-	double chance_of_death = 6; // The first run's, which shares its iterations with the first baseline run.
+	double chance_of_death = 6; // Over the iterations every run shares with the baseline: all of them without a target, the starting count with one.
 }
 
 message StatWeightsStatPairs {
@@ -958,9 +958,9 @@ message StatWeightsStatPairs {
 message StatWeightsCalcRequest {
 	Stat ep_reference_stat = 2;
 	Stat hps_reference_stat = 4;
-	int32 probe_iterations = 5; // The first baseline run's.
-	int32 baseline_iterations = 6; // Every baseline run's together.
-	double base_chance_of_death = 7; // The first baseline run's.
+	int32 probe_iterations = 5; // The count every run starts with, which the top-up plan's cap multiplies.
+	int32 baseline_iterations = 6; // The baseline's iterations.
+	double base_chance_of_death = 7; // The baseline's, over the same iterations as each side's chance_of_death.
 	repeated StatWeightsStatPairs stat_pairs = 8;
 }
 

@@ -3,6 +3,7 @@ package core
 import (
 	"fmt"
 	"runtime/debug"
+	"sync"
 	"time"
 
 	"github.com/wowsims/forever/sim/core/proto"
@@ -55,7 +56,6 @@ func RunLanes[B any](run LanesRun[B]) (int32, *proto.ErrorOutcome) {
 		bases[i] = base
 	}
 
-	// The other lanes keep their configs and presim in every block, which gives the same sim as resolving them.
 	presimRan := false
 	resolved, presimFailed := resolvePresims(bases[0], run.Signals, func() {
 		presimRan = true
@@ -71,7 +71,22 @@ func RunLanes[B any](run LanesRun[B]) (int32, *proto.ErrorOutcome) {
 	}
 	bases[0] = resolved
 
+	// The lanes differ by gear or bonus stats alone, and the presims read only the healing model, so without a presim
+	// in lane 0 no lane has one. With one, each other lane resolves once, on the goroutine that takes its first block,
+	// and its later blocks wait for that and use the resolved request. A failed presim fails each of the lane's blocks.
+	type lanePresim struct {
+		once   sync.Once
+		failed *proto.ErrorOutcome
+	}
+	lanePresims := make([]lanePresim, len(bases))
 	block := func(lane, round int32, abort simsignals.Signals, report func(done int32)) *proto.RaidSimResult {
+		if presimRan && lane > 0 {
+			presim := &lanePresims[lane]
+			presim.once.Do(func() { bases[lane], presim.failed = resolvePresims(bases[lane], abort, nil) })
+			if presim.failed != nil {
+				return &proto.RaidSimResult{Error: presim.failed}
+			}
+		}
 		base := bases[lane]
 		start := round * run.BlockIterations
 		request := googleProto.Clone(base).(*proto.RaidSimRequest)

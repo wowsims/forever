@@ -634,3 +634,68 @@ func TestPrecisionTankPresimMatchesFixed(t *testing.T) {
 		t.Fatalf("DPS %v and DTPS %v, want the fixed run's %v and %v", gotPlayer.Dps.Avg, gotPlayer.Dtps.Avg, wantPlayer.Dps.Avg, wantPlayer.Dtps.Avg)
 	}
 }
+
+// Stat weights on a tank with a healing model presim every lane from its own stats, once, and give the weights of one
+// unsplit run per lane that presims itself, paired whole.
+func TestStatWeightsTankPresimsEachLane(t *testing.T) {
+	tank := presimTankRequest()
+	request := &proto.StatWeightsRequest{
+		Player:           tank.Raid.Parties[0].Players[0],
+		PartyBuffs:       core.FullPartyBuffs,
+		RaidBuffs:        core.FullRaidBuffs,
+		Debuffs:          core.FullDebuffs,
+		Encounter:        tank.Encounter,
+		Tanks:            tank.Raid.Tanks,
+		SimOptions:       &proto.SimOptions{Iterations: 2 * 150, RandomSeed: 101, IsTest: true},
+		StatsToWeigh:     []proto.Stat{proto.Stat_StatStrength, proto.Stat_StatArmor},
+		EpReferenceStat:  proto.Stat_StatStrength,
+		HpsReferenceStat: proto.Stat_StatStrength,
+	}
+	requests := core.StatWeightRequests(googleProto.Clone(request).(*proto.StatWeightsRequest))
+	armor := requests.StatSimRequests[slices.IndexFunc(requests.StatSimRequests, func(r *proto.StatWeightsStatRequestData) bool {
+		return r.StatData.UnitStat == int32(proto.Stat_StatArmor)
+	})]
+	presimHps := func(request *proto.RaidSimRequest) float64 {
+		return core.ResolvePresimsProto(request).Request.Raid.Parties[0].Players[0].HealingModel.Hps
+	}
+	if presimHps(requests.BaseRequest) == presimHps(armor.RequestHigh) {
+		t.Fatal("the baseline and the armor lane presim to the same healing, so a shared presim cannot be told apart")
+	}
+
+	runValues := func(run *proto.RaidSimResult) []*proto.DistributionMetrics {
+		player := run.RaidMetrics.Parties[0].Players[0]
+		return []*proto.DistributionMetrics{player.Dps, player.Hps, player.Threat, player.Dtps, player.Tmi}
+	}
+	baseline := core.RunRaidSim(requests.BaseRequest)
+	pair := func(simRequest *proto.RaidSimRequest) *proto.StatWeightsSidePairs {
+		run := core.RunRaidSim(simRequest)
+		sums := make([]*proto.StatWeightsPairedSums, 5)
+		for metric, values := range runValues(run) {
+			sums[metric] = &proto.StatWeightsPairedSums{}
+			for i, value := range values.AllValues {
+				diff := value - runValues(baseline)[metric].AllValues[i]
+				sums[metric].N++
+				sums[metric].Sum += diff
+				sums[metric].SumSq += float64(diff * diff)
+			}
+		}
+		return &proto.StatWeightsSidePairs{Dps: sums[0], Hps: sums[1], Tps: sums[2], Dtps: sums[3], Tmi: sums[4], ChanceOfDeath: run.RaidMetrics.Parties[0].Players[0].ChanceOfDeath}
+	}
+	calc := &proto.StatWeightsCalcRequest{
+		EpReferenceStat:    requests.EpReferenceStat,
+		HpsReferenceStat:   requests.HpsReferenceStat,
+		BaselineIterations: requests.BaseRequest.SimOptions.Iterations,
+		BaseChanceOfDeath:  baseline.RaidMetrics.Parties[0].Players[0].ChanceOfDeath,
+	}
+	for _, statRequest := range requests.StatSimRequests {
+		pairs := &proto.StatWeightsStatPairs{StatData: statRequest.StatData, High: pair(statRequest.RequestHigh)}
+		if statRequest.RequestLow != nil {
+			pairs.Low = pair(statRequest.RequestLow)
+		}
+		calc.StatPairs = append(calc.StatPairs, pairs)
+	}
+
+	if got, want := core.StatWeights(request), core.StatWeightCompute(calc); !googleProto.Equal(got, want) {
+		t.Errorf("weights %v, want %v", got, want)
+	}
+}

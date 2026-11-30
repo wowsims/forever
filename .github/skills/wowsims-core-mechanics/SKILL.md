@@ -232,9 +232,11 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
 - **The stop is a pure function of the in-order prefix of rounds.** A round is stepped only after every earlier one,
   and a block's error counts only when its round is stepped, so the same seed gives the same stop point and result
   whatever the worker count.
-- **Presims resolve once per run** (`resolvePresims` in `sim/core/presim.go` natively; in the browser
-  `WorkerPool.resolvePresims`, which reaches `ResolvePresimsProto` through the wasm worker). A tank whose presim
-  comes to 0 healing per second keeps its config and presims again in every block.
+- **Presims resolve once per lane** (`resolvePresims` in `sim/core/presim.go` natively; in the browser
+  `WorkerPool.resolvePresims`, which reaches `ResolvePresimsProto` through the wasm worker). `RunLanes` resolves
+  lane 0 before the first block and, only when lane 0 had something to presim, every other lane on the worker that
+  takes its first block. A tank whose presim comes to 0 healing per second keeps its config and presims again in every
+  block.
 - **The code is `RunLanes` in `sim/core/round_runner.go` over `rounds.Run` natively and `runLanes` in
   `ui/sim/wasm/round_runner.ts` in the browser,** where `runSingleSim` (`ui/sim/wasm/single_sim.ts`) steps each round
   through `WorkerPool.roundStep` on the worker whose block completed it.

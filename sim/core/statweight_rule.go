@@ -1,0 +1,283 @@
+package core
+
+import (
+	"math"
+	"slices"
+
+	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/rounds"
+	"github.com/wowsims/forever/sim/core/stats"
+)
+
+// A side's paired sums in statWeightRunValues order.
+type statWeightPairs [5]rounds.Sums
+
+// Folds a block's paired differences into the sums, per metric: each iteration's value less the baseline's at the
+// same seed, in iteration order. Folded block by block, the sums keep the bits of one fold over the whole run.
+func (pairs *statWeightPairs) add(baseline, values statWeightRunValues) {
+	for metric := range pairs {
+		for i, value := range values[metric] {
+			pairs[metric].Add(value - baseline[metric][i])
+		}
+	}
+}
+
+func (pairs *statWeightPairs) proto() *proto.StatWeightsSidePairs {
+	side := &proto.StatWeightsSidePairs{}
+	for metric, sums := range statWeightSideSums(side) {
+		*sums = &proto.StatWeightsPairedSums{N: pairs[metric].N, Sum: pairs[metric].Sum, SumSq: pairs[metric].SumSq}
+	}
+	return side
+}
+
+// What the rule keeps of a block: the first player's per-iteration values and the iterations it died in.
+type statWeightBlock struct {
+	values statWeightRunValues
+	deaths int32
+}
+
+type statWeightLane struct {
+	stat   int  // Index into the requests' StatSimRequests; the baseline's is -1.
+	low    bool // The run below the baseline.
+	pairs  statWeightPairs
+	deaths int32
+}
+
+// Lane 0 is the baseline, and each stat adds a lane below the baseline where it has one, then one above. Every lane
+// runs at least the floor. With a target, the reference stats of the targeted metrics leave
+// together once each of their EPs is within the target, and any other stat leaves once the reference stats have and
+// its own EP is within it; a stat whose weight is 0 in every targeted metric leaves without waiting, from the floor on,
+// as a stat whose runs repeat the baseline does at the floor. A stat never comes back, so the ± it leaves at is the ±
+// the result shows. The baseline leaves with the last stat, and every lane at the cap leaves. Without a target every
+// lane runs the request's count.
+type statWeightRule struct {
+	requests      *proto.StatWeightRequestsData
+	target        *proto.StatWeightsTarget // Nil runs every lane to maxIterations.
+	metrics       []proto.StatWeightsTargetMetric
+	floor         int32 // Per lane.
+	maxIterations int32 // Per lane.
+	lanes         []statWeightLane
+	statLanes     [][]int32 // Each stat's lanes, ascending.
+	refs          []bool    // By stat: a reference stat of a targeted metric.
+	done          []bool    // By stat: its lanes have left.
+	refsDone      bool
+	iterations    int32 // The baseline's.
+	deathRounds   int32 // The rounds whose deaths count: the floor's with a target, every round without.
+	deathIters    int32 // The iterations of the rounds whose deaths count.
+}
+
+func newStatWeightRule(requests *proto.StatWeightRequestsData, target *proto.StatWeightsTarget, floor, maxIterations int32) *statWeightRule {
+	rule := &statWeightRule{
+		requests:      requests,
+		target:        target,
+		floor:         floor,
+		maxIterations: maxIterations,
+		lanes:         []statWeightLane{{stat: -1}},
+		deathRounds:   math.MaxInt32,
+	}
+	if target != nil {
+		rule.metrics = target.Metrics
+		if len(rule.metrics) == 0 {
+			rule.metrics = []proto.StatWeightsTargetMetric{proto.StatWeightsTargetMetric_StatWeightsTargetMetricDps}
+		}
+		rule.deathRounds = int32((int64(floor) + rounds.BlockIterations - 1) / rounds.BlockIterations)
+	}
+	for stat, request := range requests.StatSimRequests {
+		var lanes []int32
+		if request.RequestLow != nil {
+			lanes = append(lanes, int32(len(rule.lanes)))
+			rule.lanes = append(rule.lanes, statWeightLane{stat: stat, low: true})
+		}
+		lanes = append(lanes, int32(len(rule.lanes)))
+		rule.lanes = append(rule.lanes, statWeightLane{stat: stat})
+		rule.statLanes = append(rule.statLanes, lanes)
+		rule.refs = append(rule.refs, slices.ContainsFunc(rule.metrics, func(metric proto.StatWeightsTargetMetric) bool {
+			return request.StatData.UnitStat == int32(statWeightReference(requests.EpReferenceStat, requests.HpsReferenceStat, metric))
+		}))
+	}
+	rule.done = make([]bool, len(rule.statLanes))
+	return rule
+}
+
+// The lanes' requests, lane 0 first.
+func (rule *statWeightRule) laneRequests() []*proto.RaidSimRequest {
+	requests := make([]*proto.RaidSimRequest, len(rule.lanes))
+	requests[0] = rule.requests.BaseRequest
+	for i, lane := range rule.lanes[1:] {
+		request := rule.requests.StatSimRequests[lane.stat]
+		requests[i+1] = Ternary(lane.low, request.RequestLow, request.RequestHigh)
+	}
+	return requests
+}
+
+func (rule *statWeightRule) Take(_ int32, result *proto.RaidSimResult) statWeightBlock {
+	values := statWeightValuesOf(result)
+	chanceOfDeath := result.RaidMetrics.Parties[0].Players[0].ChanceOfDeath
+	return statWeightBlock{values: values, deaths: int32(math.Round(chanceOfDeath * float64(len(values[0]))))}
+}
+
+func (rule *statWeightRule) Step(round int32, live []int32, blocks []statWeightBlock) rounds.Decision {
+	baseline := blocks[0]
+	n := int32(len(baseline.values[0]))
+	rule.iterations += n
+	countDeaths := round < rule.deathRounds
+	if countDeaths {
+		rule.deathIters += n
+	}
+	for i, laneIndex := range live {
+		lane := &rule.lanes[laneIndex]
+		if laneIndex != 0 {
+			lane.pairs.add(baseline.values, blocks[i].values)
+		}
+		if countDeaths {
+			lane.deaths += blocks[i].deaths
+		}
+	}
+
+	// The run ends by naming every lane that leaves, so the progress counts each of them done.
+	if rule.iterations >= rule.maxIterations {
+		return rounds.Decision{Leave: live, End: true}
+	}
+	if rule.target == nil {
+		return rounds.Decision{Projected: int64(len(rule.lanes)) * int64(rule.maxIterations)}
+	}
+	weights, err := calcStatWeights(rule.calc())
+	if err != nil {
+		return rounds.Decision{Leave: live, End: true}
+	}
+	var leave []int32
+	if rule.iterations >= rule.floor {
+		if !rule.refsDone && rule.allRefsMet(weights) {
+			rule.refsDone = true
+			for stat, isRef := range rule.refs {
+				if isRef {
+					leave = rule.finish(stat, leave)
+				}
+			}
+		}
+		for stat, isRef := range rule.refs {
+			if isRef || rule.done[stat] {
+				continue
+			}
+			if rule.weighsNothing(weights, stat) || (rule.refsDone && rule.met(weights, stat)) {
+				leave = rule.finish(stat, leave)
+			}
+		}
+	}
+	if !slices.Contains(rule.done, false) {
+		leave = append(leave, 0)
+		slices.Sort(leave)
+		return rounds.Decision{Leave: leave, End: true}
+	}
+	slices.Sort(leave)
+	return rounds.Decision{Leave: leave, Projected: rule.projected(weights)}
+}
+
+func (rule *statWeightRule) finish(stat int, leave []int32) []int32 {
+	rule.done[stat] = true
+	return append(leave, rule.statLanes[stat]...)
+}
+
+func (rule *statWeightRule) allRefsMet(weights *StatWeightsResult) bool {
+	for stat, isRef := range rule.refs {
+		if isRef && !rule.met(weights, stat) {
+			return false
+		}
+	}
+	return true
+}
+
+// Whether the stat's EP ± is within the target in every targeted metric. A ± that is not a number counts as within.
+func (rule *statWeightRule) met(weights *StatWeightsResult, stat int) bool {
+	unitStat := rule.unitStat(stat)
+	samples := weights.SampleCounts.Get(unitStat)
+	for _, metric := range rule.metrics {
+		epStdev := statWeightEpStdev(weights, rule.requests.EpReferenceStat, rule.requests.HpsReferenceStat, metric, unitStat)
+		if StatWeightZ90*epStdev/math.Sqrt(samples) > rule.target.EpCi {
+			return false
+		}
+	}
+	return true
+}
+
+func (rule *statWeightRule) weighsNothing(weights *StatWeightsResult, stat int) bool {
+	unitStat := rule.unitStat(stat)
+	for _, metric := range rule.metrics {
+		values, _ := statWeightTargetValues(weights, rule.requests.EpReferenceStat, rule.requests.HpsReferenceStat, metric)
+		if values.Weights.Get(unitStat) != 0 {
+			return false
+		}
+	}
+	return true
+}
+
+func (rule *statWeightRule) unitStat(stat int) stats.UnitStat {
+	return stats.UnitStatFromIdx(int(rule.requests.StatSimRequests[stat].StatData.UnitStat))
+}
+
+// The iterations every lane together is expected to reach: per stat, its sides times the iterations per side its EP ±
+// asks for, at least what it ran, at least what the reference stats ask for while they run, and held between the floor
+// and the cap; and the baseline as far as the furthest stat.
+func (rule *statWeightRule) projected(weights *StatWeightsResult) int64 {
+	perSide := make([]float64, len(rule.statLanes))
+	refsNeed := 0.0
+	for stat, lanes := range rule.statLanes {
+		ran := float64(rule.lanes[lanes[0]].pairs[0].N)
+		perSide[stat] = ran
+		if rule.done[stat] {
+			continue
+		}
+		unitStat := rule.unitStat(stat)
+		for _, metric := range rule.metrics {
+			epStdev := statWeightEpStdev(weights, rule.requests.EpReferenceStat, rule.requests.HpsReferenceStat, metric, unitStat)
+			if need := math.Ceil(math.Pow(StatWeightZ90*epStdev/rule.target.EpCi, 2) / float64(len(lanes))); need > perSide[stat] {
+				perSide[stat] = need
+			}
+		}
+		perSide[stat] = math.Min(math.Max(perSide[stat], float64(rule.floor)), float64(rule.maxIterations))
+		if rule.refs[stat] {
+			refsNeed = max(refsNeed, perSide[stat])
+		}
+	}
+	var total, furthest int64
+	for stat, lanes := range rule.statLanes {
+		if !rule.done[stat] && !rule.refs[stat] && !rule.refsDone {
+			perSide[stat] = max(perSide[stat], refsNeed)
+		}
+		total += int64(len(lanes)) * int64(perSide[stat])
+		furthest = max(furthest, int64(perSide[stat]))
+	}
+	return total + furthest
+}
+
+// The weights' inputs from the rounds stepped so far. Each side's chance of death is its deaths over the counted
+// rounds, which every lane ran.
+func (rule *statWeightRule) calc() *proto.StatWeightsCalcRequest {
+	chanceOfDeath := func(lane statWeightLane) float64 {
+		if rule.deathIters == 0 {
+			return 0
+		}
+		return float64(lane.deaths) / float64(rule.deathIters)
+	}
+	calc := &proto.StatWeightsCalcRequest{
+		EpReferenceStat:    rule.requests.EpReferenceStat,
+		HpsReferenceStat:   rule.requests.HpsReferenceStat,
+		BaselineIterations: rule.iterations,
+		BaseChanceOfDeath:  chanceOfDeath(rule.lanes[0]),
+	}
+	for stat, lanes := range rule.statLanes {
+		pairs := &proto.StatWeightsStatPairs{StatData: rule.requests.StatSimRequests[stat].StatData}
+		for _, laneIndex := range lanes {
+			lane := rule.lanes[laneIndex]
+			side := lane.pairs.proto()
+			side.ChanceOfDeath = chanceOfDeath(lane)
+			if lane.low {
+				pairs.Low = side
+			} else {
+				pairs.High = side
+			}
+		}
+		calc.StatPairs = append(calc.StatPairs, pairs)
+	}
+	return calc
+}

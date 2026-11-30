@@ -23,15 +23,16 @@ export const HandleProgressBar = ({ running, ref, testId }: HandleProgressBarPro
 
 	useImperativeHandle(ref, () => ({ setProgress }), [setProgress]);
 
-	const measured = current !== undefined && total !== undefined;
-	const rounded = measured ? Math.ceil(current) : 0;
+	const counted = current !== undefined && total !== undefined;
+	const measured = counted && total > 0;
+	const rounded = counted ? Math.ceil(current) : 0;
 
 	return (
 		<ProgressTrackerBar
 			running={running}
 			title={title}
 			progress={measured ? rounded / total : undefined}
-			readout={measured ? `${rounded}/${total}` : undefined}
+			readout={measured ? `${rounded}/${total}` : counted ? `${rounded}` : undefined}
 			secondsRemaining={secondsRemaining}
 			testId={testId}
 		/>
