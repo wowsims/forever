@@ -284,7 +284,7 @@ var (
 
 // The energize proc of Wildheart Raiment and of the Feralheart Raiment reissue; the dummy effect's 5 is
 // not a chance.
-// Observed PPM in EV-0144.
+// PPM measurement in EV-0144.
 // Which casts roll in EV-0144.
 func wildheartEnergize(name string) core.ApplySetBonus {
 	return func(agent core.Agent, setBonusAura *core.Aura) {
@@ -345,9 +345,10 @@ func attachWildheartSwingEnergy(character *core.Character, setBonusAura *core.Au
 	setBonusAura.AttachProcTrigger(trigger)
 }
 
-// The rage listener: a melee ability taken never rolls the proc, though the game files name it (EV-0144). The
-// rage fills the bar only while rage is the current one: a druid's in a bear form alone, since a shift
-// into a bear form empties the bar.
+// The rage listener: a landed melee swing taken rolls the row's procs per minute on a 2.0 s swing, 3.33%,
+// whatever the attacker's speed, and a melee ability taken never rolls it, though the game files name it
+// (EV-0144). The rage fills the bar only while rage is the current one: a druid's in a bear form alone,
+// since a shift into a bear form empties the bar.
 func attachWildheartStruckRage(character *core.Character, setBonusAura *core.Aura, name string) {
 	if !character.HasRageBar() {
 		return
@@ -364,8 +365,7 @@ func attachWildheartStruckRage(character *core.Character, setBonusAura *core.Aur
 		func(_ *core.Character, trigger *core.ProcTrigger) {
 			trigger.Callback = core.CallbackOnSpellHitTaken
 			trigger.ProcMask = core.ProcMaskMeleeWhiteHit
-			trigger.DPM = character.NewAttackerSwingPPMManager(float64(wildheartProc.RPPM), trigger.ProcMask,
-				func(*core.Unit) float64 { return 1 })
+			trigger.DPM = character.NewFixedProcChanceManager(float64(wildheartProc.RPPM)*2/60, trigger.ProcMask)
 		})
 	trigger.Name = name + " - Struck"
 	setBonusAura.AttachProcTrigger(trigger)
