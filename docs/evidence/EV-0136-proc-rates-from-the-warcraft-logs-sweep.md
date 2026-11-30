@@ -112,14 +112,13 @@ intervals per hit.
 | Seal of Righteousness                     | seal    |      36 |           821 |       255 | 31.1% (28.0–34.3) | 0.89%                  | 39.3% (38.6–40.1) |
 | Unsealed Wrath, an Echo stored            | 1310735 |      26 |           519 |        10 | 1.9% (1.1–3.5)    | 1.0%                   | 66.6% (65.5–67.7) |
 | Bloodthrill                               | 1289682 |       9 |         1,633 |        10 | 0.61% (0.33–1.12) | 0.74%                  | 3.5% (3.1–4.0)    |
-| Lightforge Armor, Crusader's Wrath        | 450625  |       2 |            33 |         0 | 0% (0–10.4)       | 0 of 375               | 3.4% (2.1–5.4)    |
 
 Every row whose proc flags hear melee swings and nothing else rolls the Windfury hit as a main-hand swing. Unbridled
 Wrath, the warrior's Flurry, Reckless Swings, Quick Strikes, Rogue Armor Energize and Battlegear of Valor roll it at the
 rate a white swing does; the shaman's Flurry and Reckoning hear it too. A seal's row is each rank's own. Unsealed
 Wrath is the exception: a Windfury hit stores an Echo no more often than the ability before it does alone. Bloodthrill,
 whose row also hears abilities but which procs on Heroic Strike and Cleave alone (EV-0056),
-does not hear it either. Lightforge Armor's two wearers are too few to say. The seals hear the Windfury hit as the sim
+does not hear it either. Crusader's Wrath hears no Windfury Totem hit (EV-0144). The seals hear the Windfury hit as the sim
 has them.
 
 A Windfury hit spends Reckoning's stored charges, landed (101 spends) or avoided (87), but it brings no extra attack:
