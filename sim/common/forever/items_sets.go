@@ -447,7 +447,7 @@ var ItemSetTheElements = core.NewItemSet(core.ItemSet{
 // Dungeon Set 1
 // https://www.wowhead.com/forever/item-set=188/lightforge-armor
 //
-// Observed PPM in EV-0144.
+// Measured PPM in EV-0144.
 // The 4-piece bonus silences a caster when struck by a spell, which a boss fight does not test.
 var ItemSetLightforgeArmor = core.NewItemSet(core.ItemSet{
 	ID:    188,
@@ -597,7 +597,7 @@ var ItemSetBeastmasterArmorReissue = core.NewItemSet(core.ItemSet{
 
 // Dungeon Set 2, Season of Discovery reissue
 //
-// Observed PPM in EV-0144.
+// Measured PPM in EV-0144.
 // The 4-piece bonus is Lightforge Armor's 5-piece proc (450625). The 5-piece bonus silences a caster when
 // struck by a spell, which a boss fight does not test.
 var ItemSetSoulforgeArmorReissue = core.NewItemSet(core.ItemSet{

@@ -3,11 +3,12 @@
 - Claim: a reissued dungeon set 2 piece (226772 to 227023) counts toward its reissued set (1667 to 1681, 1778) and
   fires that row's bonuses, never the Classic set's (511 to 519); and the dungeon set procs whose rows state 100% and
   no rate fire at procs per minute, a white swing priced on its weapon's base speed and a spell cast on its cast time:
-  Warrior's Resolve at 1, Rogue Armor Energize at 0.8, Crusader's Wrath at about 0.9, The Furious Storm at 1 and
-  Nature's Bounty's mana at about 1. The Furious Storm rolls on a landed white swing and on a cast that costs mana, and
-  never on a Windfury Weapon or Windfury Totem hit, a melee ability or a cast that costs nothing. Nature's Bounty
-  restores its energy off a landed white swing at about 0.9 a minute on the form's paw speed, and its rage off a landed melee swing taken at a chance of about 3.3% to 4.0% that does not rise
-  with the attacker's interval, 1.21 a minute on that interval; a cast that deals no damage rolls it only when its
+  Warrior's Resolve at 1, Rogue Armor Energize at 0.8, Crusader's Wrath and The Furious Storm at 1 and Nature's
+  Bounty's mana at about 1. Crusader's Wrath and The Furious Storm roll on a landed white swing and on a cast that costs
+  mana, and never on a Windfury Weapon or Windfury Totem hit, a seal's strike, a melee or ranged ability or a cast that
+  costs nothing; Templar's Bulwark, which costs mana, rolls no Crusader's Wrath. Nature's Bounty restores its energy
+  off a landed white swing at about 0.9 a minute on the form's paw speed, and its rage off a landed melee swing taken
+  at a chance of about 3.3% to 4.0% that does not rise with the attacker's interval, 1.21 a minute on that interval; a cast that deals no damage rolls it only when its
   spell costs mana, and none follows a free or rage-costing one. The energy it restores in a bear form comes back with Cat Form. Wild Heart fires at its row's
   5% per landed hit taken, at most once a minute. The Feralheart reissue's pieces count toward its bonuses whichever
   of its four groups they come from.
@@ -21,6 +22,7 @@
 - Later count: Nature's Bounty's energy in a bear form, §Count of the 2026-11-23 combat log
 - Later count: Nature's Bounty's energy, rage and mana rates, §Count of the 2026-11-13 to 2026-11-25 reports
 - Later count: The Furious Storm, §Count of the 2026-11-15 to 2026-11-30 reports
+- Later count: Crusader's Wrath, §Count of the 2026-11-13 to 2026-11-30 reports
 
 ## Method
 
@@ -82,25 +84,15 @@ Darkmantle rows, so its three wearers do not tell the rows apart, and no Deathmi
 
 | Proc                                           | Row    | Wearers | Swing procs | Swings | Per swing         | Swing PPM         | Cast procs | Casts | Per cast          | Cast PPM          |
 | ---------------------------------------------- | ------ | ------: | ----------: | -----: | ----------------- | ----------------- | ---------: | ----: | ----------------- | ----------------- |
-| Crusader's Wrath (Lightforge, Soulforge)       | 450625 |      12 |         334 |  9,299 | 3.59% (3.23–3.99) | 0.85 [0.76, 0.95] |        193 | 7,217 | 2.67% (2.33–3.07) | 1.06 [0.77, 1.22] |
 | Warrior's Resolve (Valor, Heroism)             | 450587 |      16 |         720 | 21,667 | 3.32% (3.09–3.57) | 0.94 [0.87, 1.01] |          1 | 4,204 | 0.02%             |                   |
 | Rogue Armor Energize (Shadowcraft, Darkmantle) | 27787  |      26 |       1,900 | 70,840 | 2.68% (2.57–2.80) | 0.83 [0.80, 0.86] |          0 | 1,012 | 0%                |                   |
 
 The rows are procs per minute and no flat chance. On swings the chance rises with the weapon's speed while the rate
-holds: Crusader's Wrath rolls 2.79% on weapons under 2.2 s (0.92 a minute), 2.87% from 2.2 to 2.9 s (0.73), 4.75% from
-2.9 to 3.4 s (0.89) and 4.61% above (0.80); Rogue Armor Energize 0.84 a minute under 2.2 s and 0.81 from 2.2 to 2.9 s.
-On casts the chance rises with the cast time (The Furious Storm, §Count of the 2026-11-15 to 2026-11-30 reports).
-Crusader's Wrath shows no such rise on its few hardcasts: 2.75% of instants (183 of 6,655) and 1.31% of casts under 2 s
-(6 of 458, 95% 0.60 to 2.83), nearly all Flash of Light.
-
-A cast that costs mana rolls the spell rows whether or not it deals damage. On the Lightforge wearers a seal cast is
-followed by Crusader's Wrath 2.0% to 3.3% of the time (Seal of Command 31 of 941, Seal of Righteousness 25 of 839,
-Seal of Fury 13 of 437), Holy Shield 4.42% (18 of 407) and Cleanse 3.91% (7 of 179), beside Consecration's 3.02%
-(50 of 1,658). One Judgement rolls once, off the global cooldown: 2.36% (66 of 2,800), an instant's chance. A cast
-that costs nothing rolls nothing, on the global cooldown or off it: Swift Judgement 0 of 65, Sanctified Orb 0 of 35.
-Melee and ranged abilities roll neither row: none of 2,796 Holy Strikes and 561 Hammers of Wrath is followed by
-Crusader's Wrath. Hits taken and avoided swings roll nothing
-(0 of 3,010 and 0 of 811 for Crusader's Wrath).
+holds: Rogue Armor Energize 0.84 a minute under 2.2 s and 0.81 from 2.2 to 2.9 s. On casts the chance rises with the
+cast time. A cast that costs mana rolls a spell row whether or not it deals damage, a cast that costs nothing rolls
+nothing, and melee and ranged abilities roll no spell row (Crusader's Wrath, §Count of the 2026-11-13 to 2026-11-30
+reports; The Furious Storm, §Count of the 2026-11-15 to 2026-11-30 reports). Hits taken roll nothing (0 of 3,010 for
+Crusader's Wrath).
 
 The rows that state a chance draw the same line. On the Magister's Regalia wearers Sudden Insight follows 6.99% of
 Counterspells (10 of 143), which cost mana off the global cooldown, and none of 160 Arcane Powers, 146 Presences of
@@ -111,10 +103,6 @@ minute [0.84, 1.07] on swings under Flurry (331 of 10,777) and 0.95 [0.83, 1.05]
 Armor Energize 0.84 [0.80, 0.88] under Slice and Dice (1,504 of 56,399) and 0.81 [0.73, 0.90] without it (396 of
 14,441).
 
-Crusader's Wrath's swings read below its casts, 0.85 against 1.06. The gap, 0.20, has a 95% interval of -0.11 to 0.37
-over whole wearer-reports, and five of the twelve read the other way, so the logs do not show two rates. One rate
-fitted to the swings and the casts together is 0.92 [0.79, 0.99].
-
 The sets whose rows state a chance fire at it. Sudden Insight follows 5.00% of Auto Shots fired (610 of 12,208,
 95% 4.62 to 5.40) and 4.75% of landed white swings (245 of 5,163) on the Beaststalker and Beastmaster wearers, whose
 row 450577 states 5%, and Vestments of the Devout's 450576 restores mana on 4.91% of Renews (188 of 3,832) and 4.73%
@@ -123,24 +111,8 @@ of Flash Heals (47 of 994).
 ## Crusader's Wrath (sets 188 and 1673)
 
 - Proc: 450625, logged as the buff 27499; Lightforge Armor's 5-piece and the Soulforge Armor reissue's 4-piece
-- Sim rate: 0.9 PPM, observed: one rate fitted to the swings and the casts reads 0.92 [0.79, 0.99], an interval
-  wider than 10% of it below
-
-| Report           | Fights                                             | Date  | Class   | Set              | Swing procs | Swings | Swing PPM | Speeds        | Cast procs | Casts | Cast PPM |
-| ---------------- | -------------------------------------------------- | ----- | ------- | ---------------- | ----------: | -----: | --------: | ------------- | ---------: | ----: | -------: |
-| NXMZV9xjvWpB7GtP | 10, 13                                             | 11-13 | Paladin | Lightforge Armor |          25 |    415 |      1.07 | 3.3, 3.5, 3.6 |         14 |   585 |     0.96 |
-| NXMZV9xjvWpB7GtP | 107                                                | 11-13 | Paladin | Lightforge Armor |          17 |    478 |      1.07 | 2             |          7 |   235 |     1.19 |
-| NXMZV9xjvWpB7GtP | 122                                                | 11-13 | Paladin | Lightforge Armor |          17 |    647 |      0.69 | 2.3           |         12 |   372 |     1.27 |
-| AYwLfvqh9QyNj6zJ | 1                                                  | 11-15 | Paladin | Lightforge Armor |           8 |    114 |      1.31 | 3, 3.3        |          2 |   133 |     0.52 |
-| zp9yVrtfTNZJCv7g | 9                                                  | 11-15 | Paladin | Lightforge Armor |           8 |    248 |      0.57 | 3.4           |         12 |   245 |     1.96 |
-| LR9WfMTdbr3ZNBFH | 1                                                  | 11-15 | Paladin | Lightforge Armor |          14 |    294 |      0.87 | 3.3           |          3 |   298 |     0.40 |
-| dnDg7j9kRw6WtbML | 5, 10, 26, 35-36, 48-49, 52, 55, 58, 61, 64, 67-68 | 11-16 | Paladin | Lightforge Armor |         150 |   4454 |      0.86 | 1.8, 3.3      |         92 |  2967 |     1.23 |
-| DNc6QALhxmGbCH3Y | 1                                                  | 11-16 | Paladin | Lightforge Armor |           0 |      6 |      0.00 | 2.7           |          7 |   530 |     0.49 |
-| 79QPzLcgZCKbJBkH | 1                                                  | 11-16 | Paladin | Lightforge Armor |          14 |    227 |      1.23 | 3             |         11 |   200 |     2.20 |
-| zM4Dd8QKwBATnJR9 | 1, 3                                               | 11-17 | Paladin | Lightforge Armor |          15 |    647 |      0.60 | 2.3           |          4 |   344 |     0.46 |
-| JBxW16RqGXMPYH3d | 6, 10, 12                                          | 11-17 | Paladin | Lightforge Armor |          32 |    767 |      0.83 | 3             |         19 |   739 |     1.03 |
-| zmDY4LVX7N8vh9aR | 1                                                  | 11-14 | Paladin | Soulforge Armor  |          12 |    496 |      0.60 | 2.4           |          4 |   224 |     0.71 |
-| Bg7J4jxckP6pdvrZ | 1, 5                                               | 11-16 | Paladin | Soulforge Armor  |          22 |    506 |      1.09 | 2.4           |          6 |   345 |     0.69 |
+- Sim rate: 1 PPM, measured
+- Count: §Count of the 2026-11-13 to 2026-11-30 reports
 
 ## The Furious Storm (sets 187 and 1679)
 
@@ -522,3 +494,44 @@ Recall 0 of 5,068, Nature's Swiftness 0 of 306. Stormstrike, a melee ability, ro
 do avoided white swings (0 of 8,803). On The Five Thunders wearers Windfury hits roll nothing: a lone white swing procs
 on 5.34% (4,064 of 76,109), with one Windfury Totem hit beside it on 5.55% (570 of 10,262) and with two Windfury Weapon
 hits on 5.75% (593 of 10,316), where each hit that rolled would add about 5%.
+
+## Count of the 2026-11-13 to 2026-11-30 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), every fight whose gear snapshot holds the set in 1,523
+  reports from 2026-11-13 17:56 to 2026-11-30 11:24 UTC; the report index lists 1,599 reports with a wearer, and the
+  others are private or hold no fight the count kept. The report codes are in the scripts' inputs and are not listed
+  here
+- Game build: 1.60.1.70938 to 1.60.1.71139 by each report's region and start, against the times EV-0226 lists; the
+  hotfix each player ran is not recorded
+- Date: 2026-11-13 to 2026-11-30
+- Pull request: #1308
+
+The method is §Count of the 2026-11-15 to 2026-11-30 reports, run on the paladins whose gear snapshot holds 4 or more
+pieces of the Soulforge Armor reissue or 5 or more of Lightforge Armor, with 27499 as the proc. A seal's strike (a
+damage event of a spell named "Seal of ...") is marked, so a white swing with a seal's strike beside it is read apart
+from a lone white swing. A cast of a melee or ranged ability, or of a row whose `Attributes[0]` marks it an ability
+(0x10), is no cast. The scripts are in `requests/forever-crusaders-wrath-1130` in the log parser's folder.
+
+| Wearers                     | Players | Swing procs | Lone swings | Swing PPM         | Cast procs | Lone mana casts | Cast PPM          |
+| --------------------------- | ------: | ----------: | ----------: | ----------------- | ---------: | --------------: | ----------------- |
+| Both sets                   |   1,033 |       3,467 |      75,321 | 1.00 [0.96, 1.03] |     10,313 |         404,779 | 1.00 [0.98, 1.02] |
+| The Soulforge Armor reissue |     748 |       2,300 |      51,748 | 1.00 [0.95, 1.04] |      7,788 |         306,731 | 0.99 [0.97, 1.01] |
+| Lightforge Armor            |     314 |       1,167 |      23,573 | 1.00 [0.95, 1.05] |      2,525 |          98,048 | 1.01 [0.97, 1.05] |
+
+The swing rate holds across weapon speeds: 0.98 [0.93, 1.03] under 2.6 s, 1.05 [0.86, 1.20] from 2.6 to 3.3 s, 1.01
+[0.96, 1.06] from 3.3 to 3.7 s and 0.98 [0.89, 1.06] above, while the chance per swing rises from 3.37% to 6.22%. A
+seal's strike rolls nothing: a white swing with one beside it reads 1.00 a minute on the swing alone (6,632 of
+182,387), and both kinds together 1.00 [0.98, 1.02] (10,611 of 266,445). A Windfury Totem hit rolls nothing either: a
+swing with one beside it reads 0.89 a minute on the swing alone (176 of 4,405), where a hit that rolled would double
+it. Avoided swings roll none (1 of 23,890). The cast rate holds across cast times: 1.00 [0.98, 1.02] on instants and
+0.97 [0.82, 1.13] from 2.2 to 2.75 s. One rate on the casts fits them better than one chance per cast, by 150 in
+log-likelihood (2.55% flat). The reports read close to 1 in every period: 0.97 and 0.98 from push 114313 to the
+2026-11-23 hotfix, 0.96 and 0.94 to push 114399, and 1.01 and 1.00 after it (swings and casts).
+
+On every wearer, a cast that costs mana rolls whatever its defense type: Judgement 2.48% (1,712 of 69,079) beside
+Consecration 2.45% (1,922 of 78,379), Holy Shield 2.48% (1,184 of 47,792), Seal of Fury 2.56% (1,021 of 39,894) and
+Flash of Light 2.44% (1,029 of 42,206). Redemption, a 10 s cast, procs on 14.85% of 956 lone casts against 16.2% at 1 a
+minute on its logged time. A cast that costs nothing rolls nothing: Swift Judgement 0 of 5,301, Retribution Aura 0 of
+1,046. Holy Strike, a melee ability, rolls nothing (0 of 88,222), nor does Hammer of Wrath, a ranged one (0 of
+20,945). Templar's Bulwark costs mana and rolls nothing (0 of 1,031, where 1 a minute gives about 26); it is the one
+cast in the count whose row marks it an ability.

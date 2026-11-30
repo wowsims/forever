@@ -825,9 +825,9 @@ var Spells = []Override{
 	{
 		SpellID: 450625,
 		Field:   PPM,
-		Value:   0.9,
-		Reason:  "Lightforge Armor 5-piece, Soulforge Armor reissue 4-piece: 0.9 procs per minute on landed white swings and on spell casts priced on their cast time, the one rate that fits both, a log fit not yet validated (EV-0144); the game files state none",
-		Source:  "observed",
+		Value:   1,
+		Reason:  "Lightforge Armor 5-piece, Soulforge Armor reissue 4-piece: 1 proc per minute on landed white swings and on casts that cost mana priced on their cast time; the game files state none",
+		Source:  "EV-0144",
 	},
 	{
 		SpellID: 450626,
