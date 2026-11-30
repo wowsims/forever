@@ -464,8 +464,9 @@ func TestFeralheartRaimentEnergyInABearFormComesBackWithCatForm(t *testing.T) {
 	}
 }
 
-// The 4-piece's proc 450608 also restores 27783's rage on a landed melee swing taken, and only to a bear. The
-// test's copy of the spell has a higher rate, so a thousand hits tell the rate apart.
+// The 4-piece's proc 450608 also restores 27783's rage on a landed melee swing taken, and only to a bear, at
+// the row's rate on a 2.0 s swing whatever the attacker's speed. The test's copy of the spell has a higher
+// rate, so a thousand hits tell the chance apart.
 func TestFeralheartRaimentRestoresRageWhenStruck(t *testing.T) {
 	row := editSpellRow(t, 450608, func(s *spelldata.Spell) { s.RPPM *= 18 })
 	rage := spelldata.MustFind(27783).EffectN(1).Tenths()
@@ -495,8 +496,8 @@ func TestFeralheartRaimentRestoresRageWhenStruck(t *testing.T) {
 			takeHit(t, sim, wearer, meleeSwing(enemy))
 		}
 		got := restored()
-		wantRate(t, fmt.Sprintf("%v s attacker: landed swings taken, priced on the attacker's interval,", interval), hits,
-			float64(row.RPPM)*interval/60, float64(got.Events))
+		wantRate(t, fmt.Sprintf("%v s attacker: landed swings taken, priced on a 2.0 s swing,", interval), hits,
+			float64(row.RPPM)*2/60, float64(got.Events))
 		if got.Gain != float64(got.Events)*rage {
 			t.Errorf("%v s attacker: %d procs restored %v rage, want the row's %v each", interval, got.Events, got.Gain, rage)
 		}
