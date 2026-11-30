@@ -1,4 +1,4 @@
-package database
+package overrides
 
 // Reward links QuestieDB lacks, as item id to the ids of the quests that reward it. Each quest's name, zone, side and
 // classes come from its QuestieDB row as for QuestieDB's own links, so a quest with no row adds nothing, and an item

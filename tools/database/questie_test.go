@@ -15,6 +15,7 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/tools"
 	"github.com/wowsims/forever/tools/database/dbc"
+	"github.com/wowsims/forever/tools/database/overrides"
 	googleProto "google.golang.org/protobuf/proto"
 )
 
@@ -271,9 +272,9 @@ func TestParseQuestieData(t *testing.T) {
 // A reward link QuestieDB lacks takes the quest's name, side and zone from its row, one QuestieDB has is not added
 // twice, and one to a quest with no row adds nothing.
 func TestParseQuestieDataTakesRewardLinks(t *testing.T) {
-	links := QuestRewardLinks
-	t.Cleanup(func() { QuestRewardLinks = links })
-	QuestRewardLinks = map[int32][]int32{102: {9010, 9999}, 111: {9004, 8561}}
+	links := overrides.QuestRewardLinks
+	t.Cleanup(func() { overrides.QuestRewardLinks = links })
+	overrides.QuestRewardLinks = map[int32][]int32{102: {9010, 9999}, 111: {9004, 8561}}
 
 	db, quests, err := parseQuestieData(questieTestTOC(), questieTestItemMeta, questieTestQuestMeta, questieTestNpcMeta, newNpcPlacement(nil, nil, nil))
 	if err != nil {
