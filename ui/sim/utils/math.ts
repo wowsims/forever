@@ -54,7 +54,7 @@ export const mergeAggregates = (a: Aggregate, b: Aggregate): Aggregate & { stdev
 };
 
 export const Z_95 = BULK_SIM_Z95;
-// The two-sided 90% interval, the ± shown behind each EP and the one Target ± sizes runs by.
+// The two-sided 90% interval, the ± shown behind each EP.
 export const Z_90 = STAT_WEIGHT_Z90;
 
 // The sim's standard two-sample significance test; every "are these two results actually

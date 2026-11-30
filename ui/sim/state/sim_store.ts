@@ -215,7 +215,7 @@ export interface StatSweepSlice {
 	precisionMode: PrecisionMode;
 	iterations: number; // 0 runs the global sim iteration count.
 	targetCi: number; // In the units of the run's metric.
-	maxIterationMultiplier: number; // Caps a step's iterations at this multiple of its first pass; 0 means no cap.
+	maxIterationMultiplier: number; // Caps a step's iterations at this many thousand; 0 means no cap.
 	v: { settings: number };
 }
 

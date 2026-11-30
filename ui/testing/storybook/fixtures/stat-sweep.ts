@@ -1,12 +1,13 @@
 import {
 	ComputeStatsResult,
-	DistributionMetrics,
 	type ErrorOutcome,
 	PlayerStats,
-	type ProgressMetrics,
+	ProgressMetrics,
 	type Raid as RaidProto,
 	RaidSimRequest,
-	RaidSimResult,
+	StatSweepLane,
+	type StatSweepRequest,
+	StatSweepResult,
 } from '@generated/proto/api';
 import { Class, Spec, Stat } from '@generated/proto/common';
 import type { MetricSummary, StatSweepPoint } from '@sim/cache/stat_sweep_history';
@@ -18,14 +19,7 @@ import { createSimStore, patchSlice, PLAYER_FIELDS, seedKeyed, type SimStore, ty
 
 import type { StatSweepSeries } from '../../../features/stat-sweep/components/StatSweepChart';
 import type { StatSweepHistoryEntry } from '../../../features/stat-sweep/components/StatSweepHistory';
-import {
-	buildSweepOffsets,
-	type MetricSample,
-	type StatSweepSample,
-	type SweepBatch,
-	sweepBonus,
-	sweepSteps,
-} from '../../../features/stat-sweep/model/stat_sweep';
+import { buildSweepOffsets, type SweepBatch, sweepBonus, sweepSteps } from '../../../features/stat-sweep/model/stat_sweep';
 
 export const HIT_RATING = UnitStat.fromStat(Stat.StatHitRating);
 export const CRIT_RATING = UnitStat.fromStat(Stat.StatCritRating);
@@ -129,31 +123,36 @@ export const SWEEP_HISTORY_BATCHES: SweepBatch<StatSweepHistoryEntry>[] = [
 	},
 ];
 
-const flatSample = (avg: number, stdev: number, n: number): MetricSample => ({ avg, stdev, n, sumSq: n * (stdev ** 2 + avg ** 2) });
+/** One sweep step's lane, left over `iterations`, each metric moving with `dps`; TPS has the widest spread. */
+export const makeSweepLane = (iterations: number, dps = 1000, tmi = dps / 100): StatSweepLane =>
+	StatSweepLane.create({
+		dps: { avg: dps, stdev: 100, n: iterations },
+		hps: { avg: 10, stdev: 5, n: iterations },
+		tps: { avg: 2 * dps, stdev: 400, n: iterations },
+		dtps: { avg: 3000 - dps, stdev: 300, n: iterations },
+		tmi: { avg: tmi, stdev: 2, n: iterations },
+	});
 
-/** One sweep step's metrics over `iterations`, each moving with `dps`; TPS has the widest spread. */
-export const makeSweepSample = (iterations: number, dps = 1000, tmi = dps / 100): StatSweepSample => ({
-	dps: flatSample(dps, 100, iterations),
-	hps: flatSample(10, 5, iterations),
-	tps: flatSample(2 * dps, 400, iterations),
-	dtps: flatSample(3000 - dps, 300, iterations),
-	tmi: flatSample(tmi, 2, iterations),
-});
-
-/** One pass of a sweep step, as the fake sim reads it off the request. */
-export interface SweepPass {
+/** One lane of a stat's run, as the fake sim reads it off the request. */
+export interface SweepLaneRun {
+	request: StatSweepRequest;
+	lane: number;
+	/** The count without a target, 1,000 with one. */
 	iterations: number;
 	seed: number;
 	/** The first player's bonus stats, the step's offset included. */
 	bonusStats: Stats;
-	onProgress: (progress: ProgressMetrics) => void;
+	/** The lane's own progress, which the fake reads across the stat's lanes. */
+	onProgress: (progress: Pick<ProgressMetrics, 'completedIterations'>) => void;
 }
 
 /** One DPS per bonus point of Strength or Agility, so every step's DPS differs. */
-export const sweepStepDps = ({ bonusStats }: SweepPass) => 1000 + bonusStats.getStat(Stat.StatStrength) + bonusStats.getStat(Stat.StatAgility);
+export const sweepStepDps = ({ bonusStats }: Pick<SweepLaneRun, 'bonusStats'>) =>
+	1000 + bonusStats.getStat(Stat.StatStrength) + bonusStats.getStat(Stat.StatAgility);
 
 export interface StatSweepHostParts {
-	simulatePass?: (pass: SweepPass) => Promise<StatSweepSample | ErrorOutcome>;
+	/** Each lane in lane order, one after another; an error ends the stat's run with the lanes before it. */
+	simulateLane?: (lane: SweepLaneRun) => Promise<StatSweepLane | ErrorOutcome>;
 	abortType?: (typeMask: number) => Promise<void>;
 	simDisabled?: boolean;
 	showPowerTools?: boolean;
@@ -167,21 +166,39 @@ export interface StatSweepHostFixture {
 
 const firstPlayerBonus = (raid: RaidProto | undefined) => Stats.fromProto(raid!.parties[0].players[0].bonusStats);
 
-const metricOf = ({ avg, stdev, n, sumSq }: MetricSample) => DistributionMetrics.create({ avg, stdev, aggregatorData: { n, sumSq } });
-
-const resultOf = ({ dps, hps, tps, dtps, tmi }: StatSweepSample) =>
-	RaidSimResult.create({
-		raidMetrics: { parties: [{ players: [{ dps: metricOf(dps), hps: metricOf(hps), threat: metricOf(tps), dtps: metricOf(dtps), tmi: metricOf(tmi) }] }] },
-	});
+// A stat's run as the sim reports it: its lanes one after another, the iterations across every lane, and the lanes that
+// left so far with every message.
+const runStat = async (request: StatSweepRequest, onProgress: (progress: ProgressMetrics) => void, simulateLane: StatSweepHostParts['simulateLane'] & {}) => {
+	const options = request.baseRequest!.simOptions!;
+	const iterations = request.target ? 1000 : options.iterations;
+	const total = iterations * request.bonusStats.length;
+	const lanes: StatSweepLane[] = [];
+	for (const [lane, bonusStats] of request.bonusStats.entries()) {
+		const report = (completedIterations: number) =>
+			onProgress(ProgressMetrics.create({ completedIterations, totalIterations: total, sweepLanes: StatSweepResult.create({ lanes }) }));
+		const result = await simulateLane({
+			request,
+			lane,
+			iterations,
+			seed: Number(options.randomSeed),
+			bonusStats: Stats.fromProto(bonusStats),
+			onProgress: ({ completedIterations }) => report(lane * iterations + completedIterations),
+		});
+		if (!('dropped' in result)) return StatSweepResult.create({ lanes, error: result });
+		lanes.push(result);
+		report((lane + 1) * iterations);
+	}
+	return StatSweepResult.create({ lanes });
+};
 
 /** A host for the stat sweep: a warrior weighing Strength and Agility with no stats of its own, so a step's totals are its bonus. */
-export const makeStatSweepHost = ({ simulatePass, abortType, simDisabled = false, showPowerTools = false }: StatSweepHostParts = {}): StatSweepHostFixture => {
+export const makeStatSweepHost = ({ simulateLane, abortType, simDisabled = false, showPowerTools = false }: StatSweepHostParts = {}): StatSweepHostFixture => {
 	const store = createSimStore();
 	patchSlice(store, 'ui', { showPowerTools });
 	const storage = new Map<string, string>();
 	const env = { storage: { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value) } };
 	seedKeyed(store, 'players', 0, { v: zeroVersions(PLAYER_FIELDS) } as never);
-	const simulate = simulatePass ?? (async (pass: SweepPass) => makeSweepSample(pass.iterations, sweepStepDps(pass)));
+	const simulate = simulateLane ?? (async (lane: SweepLaneRun) => makeSweepLane(lane.iterations, sweepStepDps(lane)));
 	const sim = {
 		store,
 		env,
@@ -198,15 +215,7 @@ export const makeStatSweepHost = ({ simulatePass, abortType, simDisabled = false
 			}),
 		computeRaidStats: async (raid: RaidProto) =>
 			ComputeStatsResult.create({ raidStats: { parties: [{ players: [{ finalStats: firstPlayerBonus(raid).toProto() }] }] } }),
-		runRaidSimRequest: async ({ raid, simOptions }: RaidSimRequest, _type: number, onProgress: (progress: ProgressMetrics) => void) => {
-			const sample = await simulate({
-				iterations: simOptions!.iterations,
-				seed: Number(simOptions!.randomSeed),
-				bonusStats: firstPlayerBonus(raid),
-				onProgress,
-			});
-			return 'dps' in sample ? resultOf(sample) : RaidSimResult.create({ error: sample });
-		},
+		statSweep: (request: StatSweepRequest, onProgress: (progress: ProgressMetrics) => void) => runStat(request, onProgress, simulate),
 	};
 	const player = {
 		storeKey: 0,

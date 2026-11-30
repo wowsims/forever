@@ -4,7 +4,7 @@ import "github.com/wowsims/forever/sim/core/proto"
 
 const (
 	BlockIterations = 100
-	FloorIterations = 1000 // The single sim stops before this many iterations only at its cap.
+	FloorIterations = 1000 // Below it the single sim and a stat sweep's lanes stop only at their cap; a sweep looks for its capped step at it and counts Max in it.
 	Z95             = 1.96
 	Z90             = 1.645
 )

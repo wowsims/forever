@@ -118,10 +118,10 @@ func roundBlockResult(block *proto.RoundBlock) *proto.RaidSimResult {
 	return &proto.RaidSimResult{RaidMetrics: &proto.RaidMetrics{Parties: []*proto.PartyMetrics{{Players: []*proto.UnitMetrics{block.Player}}}}}
 }
 
-// Steps one round of a run the browser schedules, by the single sim's rule or the stat weights rule, whichever the
-// request names. The rule is rebuilt from the request and its state loaded on every call, so it decides each round as
-// the rule the Go runner holds does. As in the Ledger, the first block of the round that holds an error, in live order,
-// ends the run.
+// Steps one round of a run the browser schedules, by the single sim's rule, the stat weights rule or the stat sweep
+// rule, whichever the request names. The rule is rebuilt from the request and its state loaded on every call, so it
+// decides each round as the rule the Go runner holds does. As in the Ledger, the first block of the round that holds an
+// error, in live order, ends the run.
 func RoundStep(request *proto.RoundStepRequest) (result *proto.RoundStepResult) {
 	defer func() {
 		if err := recover(); err != nil {
@@ -131,8 +131,14 @@ func RoundStep(request *proto.RoundStepRequest) (result *proto.RoundStepResult) 
 		}
 	}()
 	rule := request.GetRule()
-	if (rule.GetSim() == nil) == (rule.GetWeights() == nil) {
-		return roundStepFailed("A round step needs one rule, the single sim's or stat weights'.")
+	named := 0
+	for _, set := range []bool{rule.GetSim() != nil, rule.GetWeights() != nil, rule.GetSweep() != nil} {
+		if set {
+			named++
+		}
+	}
+	if named != 1 {
+		return roundStepFailed("A round step needs one rule, the single sim's, stat weights' or the stat sweep's.")
 	}
 	if rule.MaxIterations <= 0 {
 		return roundStepFailed("Iterations can't be 0 or negative!")
@@ -160,7 +166,57 @@ func RoundStep(request *proto.RoundStepRequest) (result *proto.RoundStepResult) 
 	if rule.Sim != nil {
 		return stepSingle(request)
 	}
+	if rule.Sweep != nil {
+		return stepSweep(request)
+	}
 	return stepStatWeights(request)
+}
+
+// A round's live lanes are the lanes the state has not seen leave, ascending, and every block holds the round's
+// iterations in each of the five metrics.
+func stepSweep(request *proto.RoundStepRequest) *proto.RoundStepResult {
+	precision := request.Rule.Sweep
+	if precision.Lanes <= 0 || precision.UpwardLanes <= 0 || precision.UpwardLanes > precision.Lanes {
+		return roundStepFailed("The stat sweep rule has %d upward lanes of %d.", precision.UpwardLanes, precision.Lanes)
+	}
+	rule := rounds.NewSweep(request.Rule)
+	if saved := int32(len(request.GetState().GetSweepLanes())); (request.Round > 0 || saved > 0) && saved != precision.Lanes {
+		return roundStepFailed("The state holds %d lanes, where the rule has %d.", saved, precision.Lanes)
+	}
+	for lane, saved := range request.GetState().GetSweepLanes() {
+		if len(saved.GetMetrics()) != 5 {
+			return roundStepFailed("The state's lane %d holds %d metrics, where the rule folds 5.", lane, len(saved.GetMetrics()))
+		}
+	}
+	rule.Load(request.State)
+	if live := rule.Live(); !slices.Equal(request.Live, live) {
+		return roundStepFailed("Round %d steps lanes %v, where lanes %v are live.", request.Round, request.Live, live)
+	}
+
+	iterations := min(int64(rounds.BlockIterations), int64(request.Rule.MaxIterations)-int64(request.Round)*rounds.BlockIterations)
+	blocks := make([]rounds.SweepBlock, len(request.Blocks))
+	for i, block := range request.Blocks {
+		if player := block.Player; player.Dps == nil || player.Hps == nil || player.Threat == nil || player.Dtps == nil || player.Tmi == nil {
+			return roundStepFailed("Round %d's block of lane %d lacks one of the five metrics.", request.Round, block.Lane)
+		}
+		blocks[i] = rule.Take(block.Lane, roundBlockResult(block))
+		for _, values := range blocks[i] {
+			if int64(len(values)) != iterations {
+				return roundStepFailed("Round %d's block of lane %d holds %d values in a metric, where the round runs %d.", request.Round, block.Lane, len(values), iterations)
+			}
+		}
+	}
+
+	decision := rule.Step(request.Round, request.Live, blocks)
+	state := rule.Save()
+	state.Rounds = request.Round + 1
+	return &proto.RoundStepResult{
+		State:               state,
+		Leave:               decision.Leave,
+		End:                 decision.End,
+		ProjectedIterations: decision.Projected,
+		Sweep:               rule.Result(),
+	}
 }
 
 func stepSingle(request *proto.RoundStepRequest) *proto.RoundStepResult {

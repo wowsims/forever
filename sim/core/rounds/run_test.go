@@ -230,8 +230,8 @@ func TestRunInWasmChecksTheAbortBeforeTheNextBlock(t *testing.T) {
 	}
 }
 
-// Lane 0's round 1 block has reported 90 iterations when lane 0 leaves; those stay in Completed, and the fraction
-// shown never falls.
+// Lane 0's round 1 block has reported 90 iterations when lane 0 leaves after round 0; those leave Completed with it,
+// the fraction shown never falls, and the last report reads the 10 + 3 × 100 iterations the run keeps.
 func TestRunProgressNeverFallsWhenALaneLeaves(t *testing.T) {
 	var reports []Progress
 	rounds, failed := runWithin(t, Plan[float64]{
@@ -267,7 +267,7 @@ func TestRunProgressNeverFallsWhenALaneLeaves(t *testing.T) {
 		}
 		if i > 0 {
 			last := reports[i-1]
-			if p.Completed < last.Completed || float64(p.Completed)/float64(p.Total) < float64(last.Completed)/float64(last.Total) {
+			if float64(p.Completed)/float64(p.Total) < float64(last.Completed)/float64(last.Total) {
 				t.Errorf("report %d: %d of %d fell from %d of %d", i, p.Completed, p.Total, last.Completed, last.Total)
 			}
 		}
@@ -276,6 +276,9 @@ func TestRunProgressNeverFallsWhenALaneLeaves(t *testing.T) {
 	}
 	if !sawBlockReport || !sawLeave {
 		t.Fatalf("reports %+v, want one counting the running block's 90 and one after lane 0 left", reports)
+	}
+	if end := reports[len(reports)-1]; end.Completed != 310 || end.Total != 310 {
+		t.Fatalf("the last report is %d of %d, want the 310 kept", end.Completed, end.Total)
 	}
 }
 
@@ -320,7 +323,7 @@ type timedProgress struct {
 	at time.Time
 }
 
-// The fraction never falls, and a run of many lanes never takes iterations back; a one-lane count steps back with a
+// The fraction never falls; the count steps back as a lane leaves with blocks run ahead, or with a one-lane run's
 // projection that falls.
 func checkProgressMovesForward(t *testing.T, name string, reports []timedProgress) {
 	t.Helper()
@@ -332,7 +335,7 @@ func checkProgressMovesForward(t *testing.T, name string, reports []timedProgres
 			continue
 		}
 		last := reports[i-1]
-		if (p.Lanes > 1 && p.Completed < last.Completed) || float64(p.Completed)/float64(p.Total) < float64(last.Completed)/float64(last.Total) {
+		if float64(p.Completed)/float64(p.Total) < float64(last.Completed)/float64(last.Total) {
 			t.Errorf("%s: report %d is %d of %d, after %d of %d", name, i, p.Completed, p.Total, last.Completed, last.Total)
 		}
 		// The report at the end comes whenever the run ends.
@@ -388,11 +391,43 @@ func TestRunProgressUnderShuffledPartialReports(t *testing.T) {
 				t.Fatalf("%s: no progress", name)
 			}
 			checkProgressMovesForward(t, name, reports)
-			// The six stepped rounds keep 4, 4, 3, 3, 2 and 2 blocks, and no lane runs more than its 8 blocks.
-			if end := reports[len(reports)-1].Completed; end < 1800 || end > 3200 {
-				t.Errorf("%s: %d iterations at the end, want 1800 to 3200", name, end)
+			// The six stepped rounds keep 4, 4, 3, 3, 2 and 2 blocks; the blocks run ahead of a lane's leave never count.
+			if end := reports[len(reports)-1].Completed; end != 1800 {
+				t.Errorf("%s: %d iterations at the end, want the 1800 kept", name, end)
 			}
 		}
+	}
+}
+
+// Lane 2 leaves after round 0 and lane 1 after round 2 while six workers have run every later block: a report before
+// they leave counts those blocks, the fraction shown never falls, and the last report reads the 100 + 300 + 500
+// iterations the run keeps.
+func TestRunProgressEndsOnTheKeptCountWhenLanesLeaveWhileWorkersRunAhead(t *testing.T) {
+	var reports []timedProgress
+	rounds, failed := runWithin(t, Plan[float64]{
+		Lanes:     3,
+		MaxRounds: 5,
+		Workers:   6,
+		Rule:      &scriptRule{decisions: map[int32]Decision{0: {Leave: []int32{2}, Projected: 1000}, 2: {Leave: []int32{1}, Projected: 900}}},
+		Block: func(lane, round int32, _ simsignals.Signals, _ func(int32)) *proto.RaidSimResult {
+			if lane == 0 && round == 0 {
+				time.Sleep(400 * time.Millisecond)
+			}
+			return scriptedBlock(lane, round)
+		},
+		Progress:  func(p Progress) { reports = append(reports, timedProgress{p, time.Now()}) },
+		Projected: 1500,
+		Signals:   simsignals.CreateSignals(),
+	})
+	if failed != nil || rounds != 5 {
+		t.Fatalf("%d rounds, failed %v; want 5 rounds", rounds, failed)
+	}
+	checkProgressMovesForward(t, "run ahead", reports)
+	if !slices.ContainsFunc(reports, func(p timedProgress) bool { return p.LanesDone == 0 && p.Completed > 900 }) {
+		t.Errorf("reports %+v, want one counting the blocks run ahead before any lane left", reports)
+	}
+	if end := reports[len(reports)-1]; end.Completed != 900 || end.Total != 900 {
+		t.Errorf("the last report is %d of %d, want the 900 kept", end.Completed, end.Total)
 	}
 }
 

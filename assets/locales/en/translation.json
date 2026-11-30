@@ -3606,7 +3606,7 @@
 				"range": "Range ± (points)",
 				"step": "Step (points)",
 				"run": "Run stat sweep",
-				"progress": "Step {{current}} / {{total}}",
+				"progress": "Stat {{current}} / {{total}}",
 				"run_label": "{{stat}} ±{{range}}",
 				"batch_label": "{{stats}} ±{{range}}",
 				"capped_label": "{{label}} (capped at {{added}})",
@@ -3638,7 +3638,7 @@
 					"iterations_tooltip": "Iterations per step. Empty uses the sim's iteration setting.",
 					"target_ci": "Target ± ({{metric}})",
 					"target_ci_tooltip": "Keeps simulating each step until the 90% ± of its {{metric}} is at most this value. A run follows the metric plotted when it starts.",
-					"max_multiplier_tooltip": "The most iterations a step may run, as a multiple of the automatic first pass. Empty sets no cap."
+					"max_multiplier_tooltip": "The most iterations a step may run, in thousands. Empty sets no cap."
 				}
 			},
 			"suggest_reforges": {

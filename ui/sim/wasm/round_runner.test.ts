@@ -588,21 +588,56 @@ describe('runLanes', () => {
 		}
 	});
 
-	// The fraction never falls, and a run of many lanes never takes iterations back; a one-lane count steps back with a
+	// The fraction never falls; the count steps back as a lane leaves with blocks run ahead, or with a one-lane run's
 	// projection that falls.
 	const expectForward = (reports: LanesProgress[]) => {
-		for (const [i, { completed, total, lanes }] of reports.entries()) {
+		for (const [i, { completed, total }] of reports.entries()) {
 			expect(completed).toBeLessThanOrEqual(total);
 			if (!i) continue;
 			const last = reports[i - 1];
-			if (lanes > 1) expect(completed).toBeGreaterThanOrEqual(last.completed);
 			expect(completed / total).toBeGreaterThanOrEqual(last.completed / last.total);
 		}
 		const end = reports.at(-1)!;
 		expect(end.completed).toBe(end.total);
 	};
 
-	it("counts what running blocks report, never takes a left lane's back, and ends with the run shown done", async () => {
+	it('ends on the kept count when lanes leave in different rounds while workers have run ahead', async () => {
+		const { workerPool, held, busy } = makePool(6);
+		const { step } = makeStep({ 0: { leave: [2], projectedIterations: 1000 }, 2: { leave: [1], projectedIterations: 900 } }, busy);
+		let now = 0;
+		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+		const reports: LanesProgress[] = [];
+		const running = runLanes(
+			run(
+				[0, 1, 2].map(lane => laneRequest(lane)),
+				500,
+				step,
+				vi.fn(progress => reports.push(progress)),
+				1500,
+			),
+			workerPool,
+			newSignals(),
+		);
+		// Every block but lane 0's first ends as it starts, so the workers run all 14 others before round 0 is stepped.
+		const first = (block: HeldBlock) => laneOf(block.request) === 0 && roundOf(block.request) === 0;
+		for (let turn = 0; held.length < 15 || held.some(block => !block.ended && !first(block)); turn++) {
+			if (turn > 1000) throw new Error('the blocks were never issued');
+			await settle();
+			held.find(block => !block.ended && !first(block))?.end();
+		}
+		await settle();
+		const ahead = reports.at(-1)!.completed;
+		held.find(first)!.end();
+		expect(await running).toBeUndefined();
+		clock.mockRestore();
+
+		expect(ahead).toBe(1400);
+		expectForward(reports);
+		// Lane 2 keeps round 0, lane 1 rounds 0 to 2, lane 0 all five.
+		expect(reports.at(-1)).toMatchObject({ completed: 900, total: 900 });
+	});
+
+	it("counts what running blocks report, takes a left lane's run-ahead blocks back out, and ends on the kept count shown done", async () => {
 		for (const [shuffle, workers] of [
 			[1, 1],
 			[2, 3],
@@ -648,9 +683,8 @@ describe('runLanes', () => {
 
 			expect(await running).toBeUndefined();
 			expectForward(reports);
-			// The six stepped rounds keep 4, 4, 3, 3, 2 and 2 blocks, and no lane runs more than its 8 blocks.
-			expect(reports.at(-1)!.completed).toBeGreaterThanOrEqual(1800);
-			expect(reports.at(-1)!.completed).toBeLessThanOrEqual(3200);
+			// The six stepped rounds keep 4, 4, 3, 3, 2 and 2 blocks; the blocks run ahead of a lane's leave never count.
+			expect(reports.at(-1)!.completed).toBe(1800);
 			expect(reports.some(({ completed }) => completed % 100)).toBe(true);
 		}
 	});

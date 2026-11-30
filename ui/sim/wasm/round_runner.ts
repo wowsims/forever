@@ -134,28 +134,34 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 		return next;
 	};
 
-	// The iterations of the finished blocks by round, every lane together.
-	const ranByRound: number[] = [];
+	// The finished blocks that may still count, by block.
+	const ran = new Map<string, { lane: number; round: number; iterations: number }>();
+	// The finished blocks of stepped rounds that count.
+	let counted = 0;
+	// The round each lane that left was stepped last in.
+	const leftIn = new Map<number, number>();
 	let shownCompleted = 0;
 	let shownTotal = 0;
 	let projected = run.projectedIterations;
 	let lastProgress = 0;
 	let stepping = false;
-	// As rounds.Run counts: a run of many lanes counts every block, finished, failed, aborted or running as far as it
-	// reported, and raises the total to its count. A one-lane run counts the blocks of the rounds it stepped and, until
-	// it ends, those that start below the projection (every block while there is none), so its last report reads its
-	// result's count and a projection that falls takes the count back with it.
-	const counts = (blockRound: number, end: boolean) =>
-		lanes.length > 1 || blockRound < round || (!end && (projected <= 0 || blockRound * blockIterations < projected));
+	// As rounds.Run counts: a block counts, finished, failed, aborted or running as far as it reported, unless its lane
+	// left before its round, so the last report reads the iterations the result keeps and a lane that leaves takes its
+	// run-ahead blocks back out. A run of many lanes counts every other block and raises the total to its count. A
+	// one-lane run counts the blocks of the rounds it stepped and, until it ends, those that start below the projection
+	// (every block while there is none), so a projection that falls takes the count back with it.
+	const counts = (lane: number, blockRound: number, end: boolean) => {
+		const left = leftIn.get(lane);
+		if (left !== undefined && blockRound > left) return false;
+		return lanes.length > 1 || blockRound < round || (!end && (projected <= 0 || blockRound * blockIterations < projected));
+	};
 	// At most one report every 100 ms, and one at the end that shows the run done. Completed never reads above total.
 	// Nothing reports while a step is pending, as rounds.Run steps a round before it reports again.
 	const reportProgress = (end = false) => {
 		if (!end && (stepping || Date.now() - lastProgress < PROGRESS_INTERVAL_MS)) return;
-		let done = 0;
-		ranByRound.forEach((iterations, blockRound) => {
-			if (counts(blockRound, end)) done += iterations;
-		});
-		for (const block of running.values()) if (counts(block.round, end)) done += block.done;
+		let done = counted;
+		for (const block of ran.values()) if (counts(block.lane, block.round, end)) done += block.iterations;
+		for (const block of running.values()) if (counts(block.lane, block.round, end)) done += block.done;
 		if (done === 0) return;
 		let total = end || projected <= 0 || (lanes.length > 1 && done > projected) ? done : projected;
 		done = Math.min(done, total);
@@ -202,12 +208,25 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 				if (decision.leave.some((leaving, i) => i > 0 && leaving <= decision.leave[i - 1])) {
 					return settle(failedWith(`Round ${round}'s decision leaves lanes ${decision.leave.join(', ')}, which are not ascending.`));
 				}
+				for (const leaving of decision.leave) leftIn.set(leaving, round);
 				round++;
 				const leaving = new Set(decision.leave);
 				live = live.filter(l => !leaving.has(l));
 				liveSet = new Set(live);
-				if (decision.end || !live.length) return settle();
+				if (decision.end || !live.length) {
+					// A run that ends leaves with every lane it did not name.
+					for (const l of live) if (!leftIn.has(l)) leftIn.set(l, round - 1);
+					return settle();
+				}
 				projected = decision.projectedIterations;
+				for (const [key, block] of ran) {
+					const left = leftIn.get(block.lane);
+					if (left !== undefined && block.round > left) ran.delete(key);
+					else if (block.round < round) {
+						counted += block.iterations;
+						ran.delete(key);
+					}
+				}
 				for (const block of running.values()) if (!liveSet.has(block.lane)) abortBlock(block);
 			}
 		};
@@ -216,7 +235,7 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 		const finish = async (key: string, lane: number, blockRound: number, result: RaidSimResult, workerIndex: number) => {
 			if (settled) return;
 			// An aborted or failed block keeps what it reported.
-			ranByRound[blockRound] = (ranByRound[blockRound] ?? 0) + Math.max(result.iterationsDone, running.get(key)!.done);
+			ran.set(key, { lane, round: blockRound, iterations: Math.max(result.iterationsDone, running.get(key)!.done) });
 			running.delete(key);
 			await add(lane, blockRound, result, workerIndex);
 			if (settled) return;

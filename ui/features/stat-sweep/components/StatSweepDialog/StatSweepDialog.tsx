@@ -10,7 +10,6 @@ import { precisionRunnable } from '@sim/settings/precision';
 import type { StatSweepSettings } from '@sim/settings/stat_sweep_settings';
 import { SimRunKind } from '@sim/state/sim_store';
 import { subscribeStatSweepChange } from '@sim/state/subscriptions';
-import { sum } from '@sim/utils/math';
 import { Button } from '@ui-kit/Button';
 import { Dialog } from '@ui-kit/Dialog';
 import {
@@ -25,7 +24,7 @@ import { downloadString } from '@ui-kit/utils/dom';
 import { type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 
 import { useStatSweep } from '../../hooks/useStatSweep';
-import { offeredSweepMetrics, shownSweepMetric, statSweepCsv, type StatSweepProgress, sweepStepPosition } from '../../model/stat_sweep';
+import { offeredSweepMetrics, shownSweepMetric, statSweepCsv, type StatSweepProgress } from '../../model/stat_sweep';
 import { StatSweepChart } from '../StatSweepChart';
 import { StatSweepHistory } from '../StatSweepHistory';
 import { StatSweepPanel } from '../StatSweepPanel';
@@ -34,14 +33,13 @@ const t = (key: string, options: Record<string, unknown> = {}) => i18n.t(`sideba
 
 const CSV_FILE_NAME = 'wowsims-stat-sweep.csv';
 
-// The bar spans every stat's steps, read out in iterations at the running step's expected count; before a step has one it counts steps.
-const trackerProgress = ({ stepCounts, running, completed, iterationsPerStep }: StatSweepProgress): ProgressTrackerProgress => {
-	const { stat, step } = sweepStepPosition(stepCounts, running);
-	const scale = iterationsPerStep || 1;
+// The bar spans every stat, read out in iterations at the running stat's expected count; before a stat has one it counts stats.
+const trackerProgress = ({ statCount, running, completed, iterationsPerStat }: StatSweepProgress): ProgressTrackerProgress => {
+	const scale = iterationsPerStat || 1;
 	return {
-		title: t('progress', { current: step + 1, total: stepCounts[stat] }),
+		title: t('progress', { current: running + 1, total: statCount }),
 		current: completed * scale,
-		total: sum(stepCounts) * scale,
+		total: statCount * scale,
 	};
 };
 
@@ -122,7 +120,7 @@ const StatSweepBody = ({ settings, ref, onRunStateChange }: StatSweepBodyProps) 
 					progress => {
 						secondsRemaining.current = progress.secondsRemaining;
 						progressRef.current?.setProgress(trackerProgress(progress));
-						statListRef.current?.setRunning(sweepStepPosition(progress.stepCounts, progress.running).stat);
+						statListRef.current?.setRunning(progress.running);
 					},
 				)
 				.catch(console.error);

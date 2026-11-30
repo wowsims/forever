@@ -109,12 +109,14 @@ func TestSingleFoldsTheChosenMetric(t *testing.T) {
 	metrics := func(avg, sd float64) *proto.DistributionMetrics {
 		return &proto.DistributionMetrics{Avg: avg, AggregatorData: &proto.AggregatorData{N: 100, SumSq: 100 * (sd*sd + avg*avg)}}
 	}
-	player := &proto.UnitMetrics{Dps: metrics(500, 50), Hps: metrics(300, 60), Threat: metrics(900, 20)}
+	player := &proto.UnitMetrics{Dps: metrics(500, 50), Hps: metrics(300, 60), Threat: metrics(900, 20), Dtps: metrics(700, 90), Tmi: metrics(40, 15)}
 	result := &proto.RaidSimResult{RaidMetrics: &proto.RaidMetrics{Parties: []*proto.PartyMetrics{{Players: []*proto.UnitMetrics{player}}}}}
 	for metric, m := range map[proto.PrecisionMetric]*proto.DistributionMetrics{
-		proto.PrecisionMetric_PrecisionMetricDps: player.Dps,
-		proto.PrecisionMetric_PrecisionMetricHps: player.Hps,
-		proto.PrecisionMetric_PrecisionMetricTps: player.Threat,
+		proto.PrecisionMetric_PrecisionMetricDps:  player.Dps,
+		proto.PrecisionMetric_PrecisionMetricHps:  player.Hps,
+		proto.PrecisionMetric_PrecisionMetricTps:  player.Threat,
+		proto.PrecisionMetric_PrecisionMetricDtps: player.Dtps,
+		proto.PrecisionMetric_PrecisionMetricTmi:  player.Tmi,
 	} {
 		rule := NewSingle(&proto.SimPrecision{TargetErrorPct: 0.001, Metric: metric}, 1<<30)
 		var want Sums

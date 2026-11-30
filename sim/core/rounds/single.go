@@ -74,6 +74,10 @@ func (s *Single) MetricOf(player *proto.UnitMetrics) *proto.DistributionMetrics 
 		return player.Hps
 	case proto.PrecisionMetric_PrecisionMetricTps:
 		return player.Threat
+	case proto.PrecisionMetric_PrecisionMetricDtps:
+		return player.Dtps
+	case proto.PrecisionMetric_PrecisionMetricTmi:
+		return player.Tmi
 	}
 	return player.Dps
 }

@@ -13,7 +13,7 @@ const defaultRequestOptions = {
 
 // ProgressMetrics final_* field numbers (proto/api.proto), mirroring WorkerPool.isFinalProgress. Scanning tags avoids
 // bundling every proto type into this worker.
-const FINAL_PROGRESS_FIELDS = new Set([6, 7, 10, 11]);
+const FINAL_PROGRESS_FIELDS = new Set([6, 7, 10, 11, 14]);
 
 const isFinalProgress = (progressMetrics: Uint8Array) => {
 	const reader = new BinaryReader(progressMetrics);

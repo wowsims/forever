@@ -22,6 +22,8 @@ import {
 	ReforgeSettings,
 	SimOptions,
 	SimType,
+	StatSweepRequest,
+	StatSweepResult,
 	StatWeightsRequest,
 	StatWeightsResult,
 	StatWeightsTarget,
@@ -94,7 +96,7 @@ import { normalizedTalentsString } from './talents/factory';
 import { getEnumValues } from './utils/collections';
 import { environmentOf } from './utils/env';
 import { hashString, noop } from './utils/misc';
-import { runConcurrentBulkSim, runConcurrentSim, runConcurrentStatWeights, runSingleSim } from './wasm';
+import { runConcurrentBulkSim, runConcurrentSim, runConcurrentStatSweep, runConcurrentStatWeights, runSingleSim } from './wasm';
 import { generateRequestId, WorkerPool, WorkerProgressCallback } from './workers/worker_pool';
 
 export const WASM_CONCURRENCY_STORAGE_KEY = `${LOCAL_STORAGE_PREFIX}_wasmconcurrency`;
@@ -411,9 +413,14 @@ export class Sim {
 		});
 	}
 
-	// Runs a request built by makeRaidSimRequest as `type`, emitting no result. An aborted run comes back with its error set.
-	runRaidSimRequest(request: RaidSimRequest, type: RequestTypes, onProgress: WorkerProgressCallback): Promise<RaidSimResult> {
-		return this.runRegistered(type, signals => this.simulate(request, onProgress, signals));
+	// One stat's sweep, as a stat sweep run. A run that fails or is aborted comes back with its error set and the lanes
+	// that left before it.
+	statSweep(request: StatSweepRequest, onProgress: WorkerProgressCallback): Promise<StatSweepResult> {
+		return this.runRegistered(RequestTypes.StatSweep, async signals =>
+			(await this.shouldUseWasmConcurrency())
+				? runConcurrentStatSweep(request, this.workerPool, onProgress, signals)
+				: this.workerPool.statSweepAsync(request, onProgress, signals),
+		);
 	}
 
 	// Normalizes gear for a sim/bulk/reforge request

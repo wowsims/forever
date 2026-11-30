@@ -91,6 +91,29 @@ func StatWeightCompute(request *proto.StatWeightsCalcRequest) *proto.StatWeights
 	return computeStatWeights(request)
 }
 
+func StatSweepAsync(request *proto.StatSweepRequest, progress chan *proto.ProgressMetrics, requestId string) {
+	signals, err := simsignals.RegisterWithId(requestId)
+	if err != nil {
+		progress <- &proto.ProgressMetrics{FinalSweepResult: &proto.StatSweepResult{
+			Error: &proto.ErrorOutcome{Message: "Couldn't register for signal API: " + err.Error()},
+		}}
+		return
+	}
+	go func() {
+		defer simsignals.UnregisterId(requestId)
+		progress <- &proto.ProgressMetrics{FinalSweepResult: runStatSweep(request, progress, signals)}
+	}()
+}
+
+// The lanes and rule of one stat's sweep, for a run the browser schedules.
+func StatSweepRequests(request *proto.StatSweepRequest) *proto.StatSweepRequestsData {
+	data, failed := buildStatSweepRequests(request)
+	if failed != nil {
+		return &proto.StatSweepRequestsData{Error: failed}
+	}
+	return data
+}
+
 /**
  * Runs multiple iterations of the sim with a full raid.
  */

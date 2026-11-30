@@ -240,18 +240,33 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
 - **The code is `RunLanes` in `sim/core/round_runner.go` over `rounds.Run` natively and `runLanes` in
   `ui/sim/wasm/round_runner.ts` in the browser,** where `runSingleSim` (`ui/sim/wasm/single_sim.ts`) steps each round
   through `WorkerPool.roundStep` on the worker whose block completed it.
-- **Both runners count progress the same way.** A one-lane run counts the blocks of its stepped rounds and the blocks
-  that start below the rule's projection, so the count steps back when the projection falls and the last report reads
-  the result's iterations. A run of many lanes counts every block and raises the total to the count. The fraction
-  shown never falls: the total is lowered to hold it. The browser reports nothing while a step is pending and counts a
+- **Both runners count progress the same way.** A block stops counting once its lane has left in an earlier round, so
+  the count steps back when a lane leaves with blocks run ahead, and the last report reads the iterations of the
+  rounds each lane was stepped in: what the result keeps, plus a stat sweep's dropped lanes up to the cap's round. A
+  one-lane run also counts only the blocks that start below the rule's projection, so its count steps back when the
+  projection falls; a run of many lanes raises the total to the count. The fraction shown never falls: the total is
+  lowered to hold it. The browser reports nothing while a step is pending and counts a
   block's last message only once the block is handed in, since Go steps a round before it reports again and a Go
   block's reports stop one iteration short of its count.
 - **Stat weights step the same way.** `statWeightRule` (`sim/core/statweight_rule.go`) decides natively inside
   `RunLanes`; in the browser `runConcurrentStatWeights` (`ui/sim/wasm/stat_weights.ts`) sends each round to
   `core.RoundStep` with the rule from `StatWeightRequestsData.rule`, and the round that ends the run returns the
   inputs `statWeightCompute` takes (`RoundStepResult.weights_calc`). TS adds no floats.
+- **A stat sweep runs each stat as one run whose lanes are its steps** (`rounds.Sweep` in `sim/core/rounds/sweep.go`;
+  `runStatSweep` in `sim/core/statsweep.go` natively and on `/statSweepAsync`, `runConcurrentStatSweep` in
+  `ui/sim/wasm/stat_sweep.ts` on two or more wasm workers). Lane 0 is change 0, then the steps above it going up, then
+  the steps below it going down, all at one seed. Each lane folds its five metrics one value at a time from `all_values`,
+  so a step's point is a plain sim's of its request at the same seed and count, bit for bit. Without a target every lane
+  runs the count; with one a lane leaves at 1,000 iterations or later once its metric's 90 % ± is at most the target
+  (a stdev that is not a number reads as 0), or at Max × 1,000. In the round where lanes reach 1,000 iterations, or the
+  count when lower, two upward steps in a row whose five sums equal the step below's bit for bit cap the stat: the step
+  before them is the capped step, the second repeat leaves with what it ran and every step above it leaves with none.
+  `RoundStepResult.sweep` and `ProgressMetrics.sweep_lanes` carry every lane that has left, so the dialog draws a point
+  as its lane leaves and a stopped sweep keeps them.
 - **TMI is not bit-equal across platforms** (owner, 2026-11-30): amd64 and wasm differ in the last digits of TMI and of
-  the TMI weights, while DPS, HPS, TPS, DTPS and chance of death are equal, and no stop reads TMI. Accepted as is.
+  the TMI weights, while DPS, HPS, TPS, DTPS and chance of death are equal. Accepted as is. Every stat sweep compares
+  TMI with the other four metrics for the cap, and one that follows TMI stops on it, so a sweep's cap, stops and TMI
+  points can differ between native and wasm.
 
 ## Protos
 

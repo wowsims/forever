@@ -98,30 +98,36 @@ func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 	poll := time.NewTicker(50 * time.Millisecond)
 	defer poll.Stop()
 
-	var ranByRound []int64 // The iterations of the finished blocks by round, every lane together.
+	ran := map[blockKey]int64{} // The finished blocks that may still count, by block.
+	var settled int64           // The finished blocks of stepped rounds that count.
+	leftIn := map[int32]int32{} // The round each lane that left was stepped last in.
 	var shownCompleted, shownTotal int64
 	projected := plan.Projected
 	var lastProgress time.Time
-	// A run of many lanes counts every block, finished, failed, aborted or running as far as it reported, and raises
-	// the total to its count. A one-lane run counts the blocks of the rounds it stepped and, until it ends, those that
-	// start below the projection (every block while there is none), so its last report reads its result's count and a
-	// projection that falls takes the count back with it.
-	counts := func(round int32, end bool) bool {
-		return plan.Lanes > 1 || round < ledger.Round() || (!end && (projected <= 0 || int64(round)*int64(plan.BlockIterations) < projected))
+	// A block counts, finished, failed, aborted or running as far as it reported, unless its lane left before its round,
+	// so the last report reads the iterations the result keeps and a lane that leaves takes its run-ahead blocks back
+	// out. A run of many lanes counts every other block and raises the total to its count. A one-lane run counts the
+	// blocks of the rounds it stepped and, until it ends, those that start below the projection (every block while there
+	// is none), so a projection that falls takes the count back with it.
+	counts := func(key blockKey, end bool) bool {
+		if left, gone := leftIn[key.lane]; gone && key.round > left {
+			return false
+		}
+		return plan.Lanes > 1 || key.round < ledger.Round() || (!end && (projected <= 0 || int64(key.round)*int64(plan.BlockIterations) < projected))
 	}
 	// At most one report every 100 ms, and one at the end that shows the run done. Completed never reads above Total.
 	reportProgress := func(end bool) {
 		if plan.Progress == nil || (!end && time.Since(lastProgress) < 100*time.Millisecond) {
 			return
 		}
-		var done int64
-		for round, iterations := range ranByRound {
-			if counts(int32(round), end) {
+		done := settled
+		for key, iterations := range ran {
+			if counts(key, end) {
 				done += iterations
 			}
 		}
 		for key, block := range inFlight {
-			if counts(key.round, end) {
+			if counts(key, end) {
 				done += int64(block.done.Load())
 			}
 		}
@@ -176,18 +182,35 @@ func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 			return ledger.Round(), abortedResult().Error
 		}
 		// An aborted or failed block keeps what it reported.
-		if grow := int(f.round) + 1 - len(ranByRound); grow > 0 {
-			ranByRound = append(ranByRound, make([]int64, grow)...)
-		}
-		ranByRound[f.round] += int64(max(f.result.IterationsDone, inFlight[f.blockKey].done.Load()))
+		ran[f.blockKey] += int64(max(f.result.IterationsDone, inFlight[f.blockKey].done.Load()))
 		delete(inFlight, f.blockKey)
 		decisions, failed := ledger.Add(f.lane, f.round, f.result)
 		if failed != nil {
 			return ledger.Round(), failed
 		}
+		first := ledger.Round() - int32(len(decisions))
+		for i, decision := range decisions {
+			for _, lane := range decision.Leave {
+				leftIn[lane] = first + int32(i)
+			}
+		}
 		if ledger.Ended() {
+			// A run that ends leaves with every lane it did not name.
+			for _, lane := range ledger.Live() {
+				if _, gone := leftIn[lane]; !gone {
+					leftIn[lane] = ledger.Round() - 1
+				}
+			}
 			reportProgress(true)
 			return ledger.Round(), nil
+		}
+		for key, iterations := range ran {
+			if left, gone := leftIn[key.lane]; gone && key.round > left {
+				delete(ran, key)
+			} else if key.round < ledger.Round() {
+				settled += iterations
+				delete(ran, key)
+			}
 		}
 		for _, decision := range decisions {
 			projected = decision.Projected

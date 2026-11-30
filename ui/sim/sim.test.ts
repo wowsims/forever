@@ -11,6 +11,8 @@ import {
 	RaidSimResult,
 	ReforgeOptimizeResult,
 	ReforgeSettings,
+	StatSweepRequest,
+	StatSweepResult,
 } from '@generated/proto/api';
 import { APLListItem, APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import {
@@ -51,6 +53,8 @@ const mocks = vi.hoisted(() => ({
 	runConcurrentBulkSim: vi.fn(),
 	bulkSimAsync: vi.fn(),
 	bulkCandidates: vi.fn(),
+	statSweepAsync: vi.fn(),
+	runConcurrentStatSweep: vi.fn(),
 	db: {} as Record<string, unknown>,
 }));
 
@@ -65,6 +69,7 @@ vi.mock('./workers/worker_pool', () => ({
 		reforgeOptimizeAsync = mocks.reforgeOptimizeAsync;
 		bulkSimAsync = mocks.bulkSimAsync;
 		bulkCandidates = mocks.bulkCandidates;
+		statSweepAsync = mocks.statSweepAsync;
 	},
 }));
 
@@ -78,6 +83,7 @@ vi.mock('./wasm', () => ({
 	runConcurrentSim: mocks.runConcurrentSim,
 	runSingleSim: mocks.runSingleSim,
 	runConcurrentStatWeights: vi.fn(),
+	runConcurrentStatSweep: mocks.runConcurrentStatSweep,
 }));
 
 vi.mock('./proto/database', () => ({
@@ -401,32 +407,38 @@ describe('Sim stats for an edited player', () => {
 	});
 });
 
-describe('Sim.runRaidSimRequest', () => {
+describe('Sim.statSweep', () => {
 	beforeEach(() => {
-		mocks.raidSimAsync.mockReset();
+		mocks.statSweepAsync.mockReset();
+		mocks.runConcurrentStatSweep.mockReset();
 	});
 
-	it('runs the request it is given and emits no result', async () => {
+	it('runs the request whole on one worker, on worker concurrency with two or more, and emits no result', async () => {
 		const sim = makeSim();
 		const emitted = vi.fn();
 		sim.simResultEmitter.on(emitted);
-		const result = RaidSimResult.create({ raidMetrics: { parties: [] } });
-		mocks.raidSimAsync.mockResolvedValue(result);
-		const request = makeRequest(2);
+		const result = StatSweepResult.create({ lanes: [{ dropped: true }] });
+		mocks.statSweepAsync.mockResolvedValue(result);
+		const request = StatSweepRequest.create({ baseRequest: makeRequest(2) });
 
-		expect(await sim.runRaidSimRequest(request, RequestTypes.StatSweep, vi.fn())).toBe(result);
-		expect(mocks.raidSimAsync.mock.calls[0][0]).toBe(request);
+		expect(await sim.statSweep(request, vi.fn())).toBe(result);
+		expect(mocks.statSweepAsync.mock.calls[0][0]).toBe(request);
 		expect(emitted).not.toHaveBeenCalled();
+
+		mocks.runConcurrentStatSweep.mockResolvedValue(result);
+		expect(await makeSim({ concurrent: true }).statSweep(request, vi.fn())).toBe(result);
+		expect(mocks.runConcurrentStatSweep.mock.calls[0][0]).toBe(request);
 	});
 
-	it('is stopped by an abort of its own type and not by an abort of the plain sims', async () => {
+	it('is stopped by an abort of its own type and not by an abort of the plain sims, and comes back with the abort', async () => {
 		const sim = makeSim();
 		const aborted = ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeAborted });
-		mocks.raidSimAsync.mockImplementation(
-			(_request, _onProgress, signals) => new Promise(resolve => signals.abort.onTrigger(async () => resolve(RaidSimResult.create({ error: aborted })))),
+		mocks.statSweepAsync.mockImplementation(
+			(_request, _onProgress, signals) =>
+				new Promise(resolve => signals.abort.onTrigger(async () => resolve(StatSweepResult.create({ error: aborted })))),
 		);
-		const run = sim.runRaidSimRequest(makeRequest(2), RequestTypes.StatSweep, vi.fn());
-		await vi.waitFor(() => expect(mocks.raidSimAsync).toHaveBeenCalled());
+		const run = sim.statSweep(StatSweepRequest.create({ baseRequest: makeRequest(2) }), vi.fn());
+		await vi.waitFor(() => expect(mocks.statSweepAsync).toHaveBeenCalled());
 
 		await sim.signalManager.abortType(RequestTypes.IndividualSim | RequestTypes.BulkSim);
 		let settled = false;
@@ -436,14 +448,6 @@ describe('Sim.runRaidSimRequest', () => {
 
 		await sim.signalManager.abortType(RequestTypes.StatSweep);
 		expect((await run).error).toEqual(aborted);
-	});
-
-	it('throws a run that failed', async () => {
-		mocks.raidSimAsync.mockResolvedValue(
-			RaidSimResult.create({ error: ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeError, message: 'boom' }) }),
-		);
-
-		await expect(makeSim().runRaidSimRequest(makeRequest(2), RequestTypes.StatSweep, vi.fn())).rejects.toThrow(new SimError('boom'));
 	});
 });
 

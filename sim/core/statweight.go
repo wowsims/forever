@@ -298,10 +298,8 @@ func buildStatWeightRequests(swr *proto.StatWeightsRequest) *proto.StatWeightReq
 	return swBaseResponse
 }
 
-// gen_db -gen=go-to-ts writes these to the UI as STAT_WEIGHT_*, which the stat sweep's Target ± also runs by.
 const (
-	StatWeightZ90                   = 1.645 // The two-sided 90% interval, the ± shown behind each EP.
-	StatWeightMaxTopUpPasses        = 3     // The stat sweep's top-ups: the first, which sizes from the probe alone, and two that resize from the runs so far.
+	StatWeightZ90                   = 1.645 // The two-sided 90% interval, the ± shown behind each EP; gen_db -gen=go-to-ts writes it to the UI as STAT_WEIGHT_Z90.
 	StatWeightTargetProbeIterations = 1000  // With a target, the iterations every stat runs first, both sides together, and the unit of Max; the request's own count plays no part.
 )
 
@@ -483,13 +481,13 @@ func statWeightProgressCounts(done int64, total int64) (int32, int32) {
 	return int32(float64(done) * math.MaxInt32 / float64(total)), math.MaxInt32
 }
 
-// The goroutines a native stat weights run sims on: one in wasm, where goroutines only add overhead and make the worker
-// less responsive, and three in tests.
-func statWeightWorkers(request *proto.StatWeightsRequest) int {
+// The goroutines a native run of many lanes, stat weights or a stat sweep, sims on: one in wasm, where goroutines only
+// add overhead and make the worker less responsive, and three in tests.
+func laneWorkers(options *proto.SimOptions) int {
 	if IsRunningInWasm() {
 		return 1
 	}
-	return TernaryInt(request.SimOptions.IsTest, 3, runtime.NumCPU())
+	return TernaryInt(options.IsTest, 3, runtime.NumCPU())
 }
 
 // Runs the baseline and every stat's runs as lanes of one run and computes the weights. With a target above 0 each
@@ -522,7 +520,7 @@ func runStatWeights(request *proto.StatWeightsRequest, progress chan *proto.Prog
 		Lanes:           lanes,
 		BlockIterations: rounds.BlockIterations,
 		MaxIterations:   maxIterations,
-		Workers:         statWeightWorkers(request),
+		Workers:         laneWorkers(request.SimOptions),
 		Rule:            rule,
 		Progress:        onProgress,
 		Projected:       int64(len(lanes)) * int64(maxIterations), // Every lane at the cap, the most the run can reach.
