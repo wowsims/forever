@@ -337,8 +337,6 @@ func RegisterAllOnUseCds() {
 	// https://www.wowhead.com/forever/spell=9515
 	// Not simulated: Ornate Mithril Boots: "Immune Root" (9774) - ignored aura type 77
 	// https://www.wowhead.com/forever/spell=9774
-	// Not simulated: Glimmering Mithril Insignia: "Fearless" (12733) - ignored aura type 77
-	// https://www.wowhead.com/forever/spell=12733
 	// Not simulated: Stealthblade: "Stealth" (1300180) - ignored aura type 16
 	// https://www.wowhead.com/forever/spell=1300180
 	// Not simulated: Book of the Dead: "Summon Skeleton" (17490) - ignored effect type 28
