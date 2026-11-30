@@ -979,7 +979,14 @@ func castTimePPM(row *spelldata.Spell) spelldata.ProcOpt {
 				castTime = spell.CurCast.CastTime
 			}
 			delete(castTimes, result)
-			return spell.DefenseType != core.DefenseTypeNone && shared.RollCastTimePPM(sim, character, row, flags, castTime)
+			if spell.DefenseType == core.DefenseTypeNone {
+				return false
+			}
+			// An area channel's cast prices each enemy's landing on 1 s, as Moonshadow Stave on Hurricane reads (EV-0115).
+			if spell.Flags.Matches(core.SpellFlagAreaCastLanding) {
+				return sim.Proc(character.ModifiedProcChance(flags, float64(row.RPPM)*time.Second.Minutes()), row.Name)
+			}
+			return shared.RollCastTimePPM(sim, character, row, flags, castTime)
 		}
 		spelldata.Chance(1)(character, trigger)
 	}

@@ -89,6 +89,7 @@ const renderPane = () =>
 	renderWithHost(<DetailedResults resultsManager={{ currentChangeEmitter, getRunData: () => runData } as never} />, {
 		sim: {
 			store: createSimStore(),
+			raid: { getPlayer: () => null },
 			getShowDamageMetrics: () => metrics.damage,
 			getShowThreatMetrics: () => metrics.threat,
 			getShowHealingMetrics: () => metrics.healing,

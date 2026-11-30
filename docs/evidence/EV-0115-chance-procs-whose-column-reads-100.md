@@ -4,7 +4,8 @@
   spell hit, and an area spell whose damage comes in pulses (Blizzard, Consecration, Hurricane, Rain of Fire) rolls it
   once for each enemy in its area at the cast and never on a pulse; Zealot Plate 274651 procs 5% on each landed melee
   swing taken outside its 15 s cooldown, and Moonshadow Stave 22458 procs 1.6 times a minute on the cast time of each
-  landed harmful spell, at least 1.5 s.
+  landed harmful spell, at least 1.5 s, while a Hurricane cast rolls it once for each enemy its first tick hits at
+  about 2.7 %, which 1.6 a minute priced on 1 s gives.
 - Sources: Forever dungeon reports on Warcraft Logs, listed per item below with the fights each wearer had the item on
 - Game build: 1.60.1.70862, 1.60.1.70888 and 1.60.1.70938, by report date (counts per item below); hotfix state not
   recorded. No hotfix changed 1318930, 1318931, 1294666, 1294668, 1300435, 1300437 or 1300438 on these builds.
@@ -12,6 +13,7 @@
 - Pull request: #1016
 - Later count: Moonshadow Stave's rate, §Count of the 2026-11-11 to 2026-11-26 reports
 - Later count: Draconic Infused Emblem, §Count of the 2026-11-11 to 2026-11-30 reports
+- Later count: Moonshadow Stave on a Hurricane cast, §Count of the 2026-11-18 to 2026-11-30 logs
 
 Wearers come from a search of 3,226 zone 3000 reports for each proc's spell ids. Combatant info gives the gear, once per
 dungeon run; a wearer's fights run from the first combatant info that shows the item to the first that does not. The
@@ -47,6 +49,7 @@ The shortest gap between two procs of one wearer is 14.97 s, so the row's 15 s c
 ## Moonshadow Stave
 
 - Count: §Count of the 2026-11-11 to 2026-11-26 reports
+- Count, a Hurricane cast: §Count of the 2026-11-18 to 2026-11-30 logs
 
 Reports, 10 druids: 24kgnZAXbKTW89x6/1-2, 7cpTkjaFB3mz6VgM/272-492, VqZ38vXydB7gn1J9/1-5, WKgT9mPJHnYa14Zy/1,
 cvRTFb1qhGBKNkCD/1-24, f36RaB12wyDcTCGY/1-3, hCfYgdqVk7QDRZGN/1-3, rPpHYfq3tNnwJRMd/5-19, x3njCmpkVYf7WDgh/1-39,
@@ -62,8 +65,8 @@ The chance is procs per minute times the cast time of the launching cast, at lea
 harmful spell lands on a target; the rate is in §Count of the 2026-11-11 to 2026-11-26 reports.
 
 Nothing else rolls it: Hurricane ticks 0 of 16,615, damage over time ticks 0.7 of 10,625, misses and resists 0 of 159,
-helpful casts 0 of 3,103, Thorns and melee 0 of 1,122. A Hurricane cast procs it on 85 of 591 casts and never twice, so
-it rolls once for each target until one procs. 18 procs stay unmatched.
+helpful casts 0 of 3,103, Thorns and melee 0 of 1,122. A Hurricane cast rolls it once for each enemy until one procs,
+at the chance §Count of the 2026-11-18 to 2026-11-30 logs gives. 18 procs stay unmatched.
 
 ## Count of the 2026-11-11 to 2026-11-26 reports
 
@@ -252,3 +255,40 @@ Scripts and output, in `forever-draconic-emblem`: `emblem_1127.py` (`out_1130.tx
 the reports from 2026-11-24 01:00 UTC on), `emblem_1130_all.py`, which lists every ability (`out_1130_all.txt`),
 `sp_rate_1130.py`, `area_1127.py` (`area_out_1130.txt`), `diag_1127.py` (`diag_1130_out.txt`) and `src_1127.py`, which
 names the event logged before each proc; in `forever-consecration-cast-1127`: `cast.py` (`cast_out.txt`).
+
+## Count of the 2026-11-18 to 2026-11-30 logs
+
+- Sources: combat log, druid, Balance, level 60, 2026-11-18 to 2026-11-21 (the first set); combat log, a second druid,
+  Balance and Restoration, levels 57–60, 2026-11-24 to 2026-11-30 (the second set); the Hurricane casts of each with
+  the bolts that follow them
+- Game build: the first set 1.60.1.70959 (953 casts) and 1.60.1.71037 (144 casts); the second set 1.60.1.71037,
+  1.60.1.71091 from the 2026-11-25 08:11 log on and 1.60.1.71139 from the 2026-11-26 08:49 log on (the logs' local
+  time); hotfix state of the first set not recorded; in the second set no rule moved across the hotfix pushes in the
+  window
+- Date: 2026-11-18 to 2026-11-30
+- Pull request: #1316
+
+A Hurricane cast's enemies are the units its first tick hits. In the first set each bolt is matched to the
+latest landed cast of the wearer on its target within 3 s before it; 965 of 1,097 casts have first-tick enemies, and 108
+of them a bolt. In the second set a cast procs when a bolt lands on any enemy 0 to 1.5 s after it; 103 casts, 16 with a
+bolt. No cast of the first set procced it twice.
+
+| Enemies the first tick hits | Casts | Procced     |
+| --------------------------: | ----: | ----------- |
+|                           1 |    15 | 2 (13 %)    |
+|                           2 |    81 | 7 (8.6 %)   |
+|                           3 |   277 | 21 (7.6 %)  |
+|                      4 to 5 |   436 | 51 (11.7 %) |
+|                   6 or more |   259 | 43 (16.6 %) |
+
+The share rises with the enemies, though less than at one roll for each enemy at the chance of an instant on 1.5 s
+(4.0 %), which expects 72 procs at four or five enemies and 64 at six or more. One roll for each enemy fits:
+
+| Count                                                                                 | Chance for each enemy, 95 %                         |
+| ------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| First set, 965 casts                                                                  | 2.6 % [2.15, 3.1]                                   |
+| Second set, 103 casts                                                                 | 2.9 % [1.8, 4.5]                                    |
+| Second set, the 83 with no other landing of the wearer from 3 s before to 1.5 s after | 2.6 % [1.4, 4.3]                                    |
+| Both sets                                                                             | about 2.75 %, misfit P 0.08 (one roll a cast: 0.02) |
+
+1.6 a minute priced on 1 s is 2.67 % for each enemy.

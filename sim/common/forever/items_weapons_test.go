@@ -1064,6 +1064,22 @@ func TestMoonshadowStaveRollsLandedHarmfulSpellsOnTheirCastTime(t *testing.T) {
 		checkCastTimeRate(t, sim, character, 1300435, func() int32 { return procs(sim, bolts) })
 	})
 
+	// An area channel's cast prices its landing on each enemy on 1 s (EV-0115).
+	t.Run("area channel's cast landing", func(t *testing.T) {
+		sim, character, bolts := wearer(t)
+		spell := fireSpell(&character.Unit)
+		spell.Flags |= core.SpellFlagAreaCastLanding
+		const landings = 6000
+		for range landings {
+			landCastHits(t, sim, character, spell, 0, 1300435)
+		}
+		want := float64(spelldata.MustFind(1300435).RPPM) * time.Second.Minutes()
+		mean, deviation := want*landings, math.Sqrt(want*(1-want)*landings)
+		if got := float64(procs(sim, bolts)); math.Abs(got-mean) > 4*deviation {
+			t.Errorf("%d landings of an area channel's cast procced it %v times, want about %.0f", landings, got, mean)
+		}
+	})
+
 	t.Run("school", func(t *testing.T) {
 		sim, character, bolts := wearer(t)
 		const certain = 400
