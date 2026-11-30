@@ -786,8 +786,8 @@ dps_results: {
 dps_results: {
  key: "TestAffliction-AllItems-GlimmeringMithrilInsignia-10418"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 689.46326
   dtps: 8.30372
  }
 }

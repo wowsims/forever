@@ -794,8 +794,8 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-AllItems-GlimmeringMithrilInsignia-10418"
  value: {
-  dps: 937.99399
-  tps: 736.16269
+  dps: 938.41499
+  tps: 736.49238
   dtps: 9.87054
  }
 }

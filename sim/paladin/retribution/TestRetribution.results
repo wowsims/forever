@@ -1073,8 +1073,8 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-GlimmeringMithrilInsignia-10418"
  value: {
-  dps: 950.66231
-  tps: 774.15622
+  dps: 950.51749
+  tps: 774.04037
   dtps: 3.95435
   hps: 25.77979
  }

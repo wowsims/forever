@@ -794,8 +794,8 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-GlimmeringMithrilInsignia-10418"
  value: {
-  dps: 985.89929
-  tps: 769.54353
+  dps: 986.30259
+  tps: 769.87816
   dtps: 8.25191
  }
 }
