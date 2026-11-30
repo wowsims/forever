@@ -11,6 +11,7 @@ export interface LanesDecision {
 	/** Ascending. */
 	leave: readonly number[];
 	end: boolean;
+	/** Sizes the progress bar, and a one-lane run counts only the blocks that start below it; 0 counts every block. */
 	projectedIterations: number;
 	/** Ends the run with this error. */
 	failed?: ErrorOutcome;
@@ -31,7 +32,10 @@ export interface LanesRun {
 	blockIterations: number;
 	/** Per lane. */
 	maxIterations: number;
-	/** The progress bar's total until the first decision: exact or an upper bound, as a fraction shown against a lower total is held. */
+	/**
+	 * The progress bar's total until the first decision: exact or an upper bound, as a fraction shown against a lower total
+	 * is held. A one-lane run counts only the blocks that start below it; 0 counts every block.
+	 */
 	projectedIterations: number;
 	/**
 	 * One call per completed round, rounds in order: block `round` of every live lane, in lane order, a block's error
@@ -43,6 +47,7 @@ export interface LanesRun {
 
 interface RunningBlock {
 	lane: number;
+	round: number;
 	signals: SimSignals;
 	/** The finished iterations the block's sim last reported. */
 	done: number;
@@ -129,19 +134,32 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 		return next;
 	};
 
-	let completed = 0;
+	// The iterations of the finished blocks by round, every lane together.
+	const ranByRound: number[] = [];
 	let shownCompleted = 0;
 	let shownTotal = 0;
 	let projected = run.projectedIterations;
 	let lastProgress = 0;
-	// At most one report every 100 ms, and one at the end that shows the run done.
+	let stepping = false;
+	// As rounds.Run counts: a run of many lanes counts every block, finished, failed, aborted or running as far as it
+	// reported, and raises the total to its count. A one-lane run counts the blocks of the rounds it stepped and, until
+	// it ends, those that start below the projection (every block while there is none), so its last report reads its
+	// result's count and a projection that falls takes the count back with it.
+	const counts = (blockRound: number, end: boolean) =>
+		lanes.length > 1 || blockRound < round || (!end && (projected <= 0 || blockRound * blockIterations < projected));
+	// At most one report every 100 ms, and one at the end that shows the run done. Completed never reads above total.
+	// Nothing reports while a step is pending, as rounds.Run steps a round before it reports again.
 	const reportProgress = (end = false) => {
-		if (!end && Date.now() - lastProgress < PROGRESS_INTERVAL_MS) return;
-		let done = completed;
-		for (const block of running.values()) done += block.done;
+		if (!end && (stepping || Date.now() - lastProgress < PROGRESS_INTERVAL_MS)) return;
+		let done = 0;
+		ranByRound.forEach((iterations, blockRound) => {
+			if (counts(blockRound, end)) done += iterations;
+		});
+		for (const block of running.values()) if (counts(block.round, end)) done += block.done;
 		if (done === 0) return;
-		let total = end ? done : Math.max(projected, done);
-		// The bar only moves forward: when the projection rises, the total is held at the last fraction shown. The
+		let total = end || projected <= 0 || (lanes.length > 1 && done > projected) ? done : projected;
+		done = Math.min(done, total);
+		// The bar only moves forward: where the fraction would fall, the total is held at the last fraction shown. The
 		// products come before the division, so a fraction held with no new iterations keeps its total exactly.
 		if (shownCompleted > 0 && done * shownTotal < total * shownCompleted) total = Math.max(done, Math.floor((done * shownTotal) / shownCompleted));
 		shownCompleted = done;
@@ -171,12 +189,14 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 				const inRound = pending.get(round);
 				if (!inRound || live.some(l => !inRound.has(l))) return;
 				pending.delete(round);
+				stepping = true;
 				const decision = await run.step(
 					round,
 					live,
 					live.map(l => inRound.get(l)!),
 					workerIndex,
 				);
+				stepping = false;
 				if (settled) return;
 				if (decision.failed) return settle(decision.failed);
 				if (decision.leave.some((leaving, i) => i > 0 && leaving <= decision.leave[i - 1])) {
@@ -195,8 +215,8 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 		// Handles one finished block. The calls are chained, so blocks are handled one at a time in the order they finish.
 		const finish = async (key: string, lane: number, blockRound: number, result: RaidSimResult, workerIndex: number) => {
 			if (settled) return;
-			// An aborted or failed block keeps what it reported, so Completed never falls.
-			completed += Math.max(result.iterationsDone, running.get(key)!.done);
+			// An aborted or failed block keeps what it reported.
+			ranByRound[blockRound] = (ranByRound[blockRound] ?? 0) + Math.max(result.iterationsDone, running.get(key)!.done);
 			running.delete(key);
 			await add(lane, blockRound, result, workerIndex);
 			if (settled) return;
@@ -209,7 +229,7 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 			for (let next = takeBlock(); next && !settled; next = takeBlock()) {
 				const [lane, blockRound] = next;
 				const key = `${lane}-${blockRound}`;
-				const block: RunningBlock = { lane, signals: newSignals(), done: 0 };
+				const block: RunningBlock = { lane, round: blockRound, signals: newSignals(), done: 0 };
 				running.set(key, block);
 				let presim: PresimResolveResult | undefined;
 				if (presimRan && lane > 0) {
@@ -230,10 +250,11 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 					},
 				};
 
-				// A block's presim and abort messages report 0, so its count only rises. The pool calls this from its message
-				// handler, where a throw would leave the block's request pending, so it ends the run instead.
-				const onBlockProgress = ({ completedIterations }: ProgressMetrics) => {
-					if (settled || completedIterations <= block.done) return;
+				// A block's presim and abort messages report 0, so its count only rises. Its final message counts once finish
+				// takes the block, as a Go block's reports stop one iteration short of its count. The pool calls this from its
+				// message handler, where a throw would leave the block's request pending, so it ends the run instead.
+				const onBlockProgress = ({ completedIterations, finalRaidResult }: ProgressMetrics) => {
+					if (settled || finalRaidResult || completedIterations <= block.done) return;
 					block.done = completedIterations;
 					try {
 						reportProgress();

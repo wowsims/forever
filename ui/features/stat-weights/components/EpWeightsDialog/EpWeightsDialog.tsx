@@ -54,7 +54,6 @@ import { buildEpColumns, EP_TOOLTIP_ID } from './utils';
 const precisionText = (key: string) => i18n.t(`sidebar.buttons.stat_weights.precision.${key}`);
 
 const trackerProgress = (metrics: ProgressMetrics): ProgressTrackerProgress => ({
-	title: `${metrics.completedSims} / ${metrics.totalSims} ${i18n.t('sidebar.buttons.stat_weights.modal.progress.simulations_complete')}`,
 	current: metrics.completedIterations,
 	total: metrics.totalIterations,
 });

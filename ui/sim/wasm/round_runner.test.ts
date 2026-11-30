@@ -34,6 +34,8 @@ type HeldBlock = {
 	end: (result?: RaidSimResult) => void;
 	/** Reports the block's finished iterations, as its sim's progress message does. */
 	report: (completedIterations: number) => void;
+	/** Sends the message a sim ends with, which carries its result and its whole count, ahead of the result itself. */
+	finalReport: () => void;
 };
 
 // A pool whose blocks end when the test ends them. An aborted block ends at once with the aborted error, as a worker
@@ -57,6 +59,12 @@ const makePool = (workers: number, { endOnAbort = true, abortRejects = false } =
 						ended: false,
 						report: completedIterations =>
 							onProgress(ProgressMetrics.create({ totalIterations: request.simOptions!.iterations, completedIterations })),
+						finalReport: () => {
+							const iterations = request.simOptions!.iterations;
+							onProgress(
+								ProgressMetrics.create({ totalIterations: iterations, completedIterations: iterations, finalRaidResult: blockResult(request) }),
+							);
+						},
 						end: result => {
 							if (block.ended) return;
 							block.ended = true;
@@ -580,12 +588,14 @@ describe('runLanes', () => {
 		}
 	});
 
+	// The fraction never falls, and a run of many lanes never takes iterations back; a one-lane count steps back with a
+	// projection that falls.
 	const expectForward = (reports: LanesProgress[]) => {
-		for (const [i, { completed, total }] of reports.entries()) {
+		for (const [i, { completed, total, lanes }] of reports.entries()) {
 			expect(completed).toBeLessThanOrEqual(total);
 			if (!i) continue;
 			const last = reports[i - 1];
-			expect(completed).toBeGreaterThanOrEqual(last.completed);
+			if (lanes > 1) expect(completed).toBeGreaterThanOrEqual(last.completed);
 			expect(completed / total).toBeGreaterThanOrEqual(last.completed / last.total);
 		}
 		const end = reports.at(-1)!;
@@ -732,5 +742,110 @@ describe('runLanes', () => {
 			for (const report of atShown) expect(report.total).toBe(total);
 			expectForward(reports);
 		}
+	});
+
+	it('counts a one-lane run only below the projected stop: the count steps back, blocks past it run uncounted, and the end reads the kept rounds', async () => {
+		const { workerPool, held, busy } = makePool(4);
+		const { step } = makeStep({ 0: { projectedIterations: 200 }, 1: { end: true } }, busy);
+		let now = 0;
+		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+		const reports: LanesProgress[] = [];
+		const running = runLanes(
+			run(
+				[laneRequest(0)],
+				10_000,
+				step,
+				vi.fn(progress => reports.push(progress)),
+				10_000,
+			),
+			workerPool,
+			newSignals(),
+		);
+		await vi.waitFor(() => expect(held).toHaveLength(4));
+		for (const block of held.slice(1)) block.report(90);
+		expect(reports.at(-1)).toMatchObject({ completed: 270, total: 10_000 });
+
+		held[0].end();
+		await vi.waitFor(() => expect(held).toHaveLength(5));
+		held[4].report(100);
+		expect(reports.at(-1)).toMatchObject({ completed: 190, total: 200 });
+
+		for (const block of held.slice(1, 4)) block.end();
+		expect(await running).toBeUndefined();
+		clock.mockRestore();
+
+		expect(reports.at(-1)).toMatchObject({ completed: 200, total: 200 });
+		expectForward(reports);
+	});
+
+	it('reports nothing while a step is pending, so a finished block counts with its round decided', async () => {
+		const { workerPool, held } = makePool(3);
+		let returnStep = noop;
+		const step = vi.fn(async (round: number): Promise<LanesDecision> => {
+			if (round === 1) await new Promise<void>(resolve => (returnStep = resolve));
+			return { leave: [], end: round === 2, projectedIterations: [200, 400][round] ?? 0 };
+		});
+		let now = 0;
+		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+		const reports: LanesProgress[] = [];
+		const running = runLanes(
+			run(
+				[laneRequest(0)],
+				10_000,
+				step,
+				vi.fn(progress => reports.push(progress)),
+				10_000,
+			),
+			workerPool,
+			newSignals(),
+		);
+		await vi.waitFor(() => expect(held).toHaveLength(3));
+		held[0].end();
+		await vi.waitFor(() => expect(held).toHaveLength(4));
+		held[1].end();
+		await vi.waitFor(() => expect(step).toHaveBeenCalledTimes(2));
+		const shown = reports.length;
+		held[2].report(50);
+		expect(reports).toHaveLength(shown);
+
+		returnStep();
+		await vi.waitFor(() => expect(held).toHaveLength(5));
+		expect(reports.at(-1)).toMatchObject({ completed: 250, total: 400 });
+		for (const block of held) block.end();
+		expect(await running).toBeUndefined();
+		clock.mockRestore();
+		expectForward(reports);
+	});
+
+	it("takes no count from a block's final message: the block counts once it is handed in", async () => {
+		const { workerPool, held, busy } = makePool(3);
+		const { step } = makeStep({ 0: { projectedIterations: 200 }, 1: { projectedIterations: 400 }, 2: { end: true } }, busy);
+		let now = 0;
+		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+		const reports: LanesProgress[] = [];
+		const running = runLanes(
+			run(
+				[laneRequest(0)],
+				10_000,
+				step,
+				vi.fn(progress => reports.push(progress)),
+				10_000,
+			),
+			workerPool,
+			newSignals(),
+		);
+		await vi.waitFor(() => expect(held).toHaveLength(3));
+		held[0].end();
+		await vi.waitFor(() => expect(held).toHaveLength(4));
+		held[1].report(90);
+		expect(reports.at(-1)).toMatchObject({ completed: 190, total: 200 });
+		held[1].finalReport();
+		expect(reports.at(-1)).toMatchObject({ completed: 190, total: 200 });
+
+		for (const block of held) block.end();
+		expect(await running).toBeUndefined();
+		clock.mockRestore();
+		expect(reports.slice(0, -1).every(({ completed, total }) => completed < total)).toBe(true);
+		expectForward(reports);
 	});
 });

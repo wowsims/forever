@@ -554,8 +554,9 @@ func TestPrecisionSetupErrorEndsRun(t *testing.T) {
 	}
 }
 
-// Progress never goes back, never reads past its total or the cap, and only a run with a presimmer reports a presim.
-// The one-worker run reports from its first blocks on, while the projection still moves at each step.
+// The fraction never goes back, progress never reads past its total or the cap, ends on the result's count, and only a run with a
+// presimmer reports a presim. The one-worker run reports from its first blocks on, while the projection still moves at
+// each step; the three-worker run stops while its other workers run blocks past the stop.
 func TestPrecisionProgress(t *testing.T) {
 	tank := presimTankRequest()
 	tank.SimOptions.Iterations = 1550
@@ -565,21 +566,24 @@ func TestPrecisionProgress(t *testing.T) {
 	warrior.SimOptions.Precision.TargetErrorPct = 0.001
 	oneWorker := precisionWarriorRequest()
 	oneWorker.SimOptions.Precision.TargetErrorPct = 0.2
+	threeWorkers := googleProto.Clone(oneWorker).(*proto.RaidSimRequest)
 	for name, tc := range map[string]struct {
 		request    *proto.RaidSimRequest
 		run        func(*proto.RaidSimRequest, chan *proto.ProgressMetrics, simsignals.Signals) *proto.RaidSimResult
 		presim     bool
 		stopsEarly bool // Stops on its target, before the cap; the others run to the cap of 1550.
 	}{
-		"tank":       {tank, core.RunRaidSimConcurrentWithSignals, true, false},
-		"warrior":    {warrior, core.RunRaidSimConcurrentWithSignals, false, false},
-		"one worker": {oneWorker, core.RunSim, false, true},
+		"tank":          {tank, core.RunRaidSimConcurrentWithSignals, true, false},
+		"warrior":       {warrior, core.RunRaidSimConcurrentWithSignals, false, false},
+		"one worker":    {oneWorker, core.RunSim, false, true},
+		"three workers": {threeWorkers, core.RunRaidSimConcurrentWithSignals, false, true},
 	} {
 		cap := tc.request.SimOptions.Iterations
 		progress := make(chan *proto.ProgressMetrics, 10)
 		go tc.run(tc.request, progress, simsignals.CreateSignals())
 		var presimFlags []bool
 		var final *proto.RaidSimResult
+		var last *proto.ProgressMetrics
 		lastFraction := 0.0
 		for msg := range progress {
 			if msg.FinalRaidResult != nil {
@@ -598,11 +602,15 @@ func TestPrecisionProgress(t *testing.T) {
 				t.Errorf("%s: progress %d of %d went back from %v", name, msg.CompletedIterations, msg.TotalIterations, lastFraction)
 			}
 			lastFraction = fraction
+			last = msg
 		}
 		if tc.stopsEarly {
 			checkStoppedEarly(t, final, cap)
 		} else if final == nil || final.Error != nil || final.IterationsDone != 1550 {
 			t.Fatalf("%s: final result %v, want 1550 iterations", name, final)
+		}
+		if last == nil || last.CompletedIterations != final.IterationsDone || last.TotalIterations != final.IterationsDone {
+			t.Errorf("%s: last progress %v, want the result's %d of %d", name, last, final.IterationsDone, final.IterationsDone)
 		}
 		wantFlags := map[bool][]bool{true: {true, false}, false: nil}[tc.presim]
 		if !slices.Equal(presimFlags, wantFlags) {

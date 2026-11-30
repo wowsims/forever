@@ -12,7 +12,7 @@ const (
 type Decision struct {
 	Leave     []int32 // Lanes that take no block after this round, ascending.
 	End       bool    // No lane takes another block.
-	Projected int64   // The iterations the run is expected to reach, every lane together. Sizes the progress bar.
+	Projected int64   // The iterations the run is expected to reach, every lane together. Sizes the progress bar, and a one-lane run counts only the blocks that start below it; 0 counts every block.
 }
 
 type Rule[B any] interface {

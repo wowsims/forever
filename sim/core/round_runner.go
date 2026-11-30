@@ -20,7 +20,7 @@ type LanesRun[B any] struct {
 	Workers         int
 	Rule            rounds.Rule[B]
 	Progress        func(rounds.Progress)
-	Projected       int64              // The progress bar's total until the rule's first decision: exact or an upper bound, as a fraction shown against a lower total is held.
+	Projected       int64              // The progress bar's total until the rule's first decision: exact or an upper bound, as a fraction shown against a lower total is held. A one-lane run counts only the blocks that start below it; 0 counts every block.
 	OnPresim        func(running bool) // Hears true before lane 0's presim runs and false once it is done; nothing when there is nothing to presim.
 	Signals         simsignals.Signals
 }
@@ -97,15 +97,16 @@ func RunLanes[B any](run LanesRun[B]) (int32, *proto.ErrorOutcome) {
 		return runSimReporting(request, nil, false, abort, nil, report)
 	}
 	return rounds.Run(rounds.Plan[B]{
-		Lanes:     int32(len(run.Lanes)),
-		MaxRounds: int32((int64(run.MaxIterations) + int64(run.BlockIterations) - 1) / int64(run.BlockIterations)),
-		Workers:   run.Workers,
-		Rule:      run.Rule,
-		Block:     block,
-		Progress:  run.Progress,
-		Projected: run.Projected,
-		Signals:   run.Signals,
-		InWasm:    IsRunningInWasm(),
+		Lanes:           int32(len(run.Lanes)),
+		MaxRounds:       int32((int64(run.MaxIterations) + int64(run.BlockIterations) - 1) / int64(run.BlockIterations)),
+		BlockIterations: run.BlockIterations,
+		Workers:         run.Workers,
+		Rule:            run.Rule,
+		Block:           block,
+		Progress:        run.Progress,
+		Projected:       run.Projected,
+		Signals:         run.Signals,
+		InWasm:          IsRunningInWasm(),
 	})
 }
 

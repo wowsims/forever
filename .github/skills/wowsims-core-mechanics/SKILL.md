@@ -240,6 +240,12 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
 - **The code is `RunLanes` in `sim/core/round_runner.go` over `rounds.Run` natively and `runLanes` in
   `ui/sim/wasm/round_runner.ts` in the browser,** where `runSingleSim` (`ui/sim/wasm/single_sim.ts`) steps each round
   through `WorkerPool.roundStep` on the worker whose block completed it.
+- **Both runners count progress the same way.** A one-lane run counts the blocks of its stepped rounds and the blocks
+  that start below the rule's projection, so the count steps back when the projection falls and the last report reads
+  the result's iterations. A run of many lanes counts every block and raises the total to the count. The fraction
+  shown never falls: the total is lowered to hold it. The browser reports nothing while a step is pending and counts a
+  block's last message only once the block is handed in, since Go steps a round before it reports again and a Go
+  block's reports stop one iteration short of its count.
 - **Stat weights step the same way.** `statWeightRule` (`sim/core/statweight_rule.go`) decides natively inside
   `RunLanes`; in the browser `runConcurrentStatWeights` (`ui/sim/wasm/stat_weights.ts`) sends each round to
   `core.RoundStep` with the rule from `StatWeightRequestsData.rule`, and the round that ends the run returns the

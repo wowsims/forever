@@ -59,7 +59,10 @@ export class ResultsPanelStore implements ResultsPanelHandle {
 
 	setProgress(progress: ProgressMetrics) {
 		this.latestProgress = progress;
-		if (!progress.presimRunning && !this.estimateFrom) this.estimateFrom = { at: Date.now(), completed: progress.completedIterations };
+		// A one-lane Target ± count steps back when its projection falls; the estimate starts again from there.
+		if (!progress.presimRunning && (!this.estimateFrom || progress.completedIterations < this.estimateFrom.completed)) {
+			this.estimateFrom = { at: Date.now(), completed: progress.completedIterations };
+		}
 		// A block that mounts on this stage change reads `latestProgress` instead; one already mounted while pending hears it here.
 		if (this.stage !== ResultsPanelStage.Running) this.setStage(ResultsPanelStage.Running);
 		this.progressListeners.forEach(listener => listener(progress));

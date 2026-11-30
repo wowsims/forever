@@ -12212,15 +12212,12 @@
 										"progress": {
 											"type": "object",
 											"properties": {
-												"simulations_complete": {
-													"type": "string"
-												},
 												"iterations_complete": {
 													"type": "string"
 												}
 											},
 											"additionalProperties": false,
-											"required": ["simulations_complete", "iterations_complete"]
+											"required": ["iterations_complete"]
 										},
 										"notifications": {
 											"type": "object",

@@ -86,6 +86,22 @@ describe('ResultsPanelStore', () => {
 		}
 	});
 
+	it('starts the estimate again from a count that steps back under where it started', () => {
+		vi.useFakeTimers();
+		try {
+			const at = (completed: number, total: number) => ProgressMetrics.create({ completedIterations: completed, totalIterations: total });
+			store.setPending();
+			store.setProgress(at(1600, 1800));
+			vi.advanceTimersByTime(1000);
+			store.setProgress(at(1400, 1500));
+			vi.advanceTimersByTime(1000);
+			// 50 iterations in 1s since the count stepped back, 50 to go.
+			expect(store.secondsRemaining(at(1450, 1500))).toBe(1);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it('sends each tick to every listener, and unsubscribing one leaves the other', () => {
 		const numbers: Array<number> = [];
 		const bar: Array<number> = [];

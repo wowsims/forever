@@ -615,7 +615,7 @@ describe('EpWeightsDialog', () => {
 
 			act(() => report!({ completedSims: 2, totalSims: 8, completedIterations: 250, totalIterations: 1000 }));
 			expect(progress.querySelector('[data-testid="progress-tracker-modal-progress-text"]')!.textContent).toBe('250/1000');
-			expect(progress.querySelector('[data-testid="progress-tracker-modal-progress-title"]')!.textContent).toContain('2 / 8');
+			expect(progress.querySelector('[data-testid="progress-tracker-modal-progress-title"]')).toBeNull();
 
 			await act(async () =>
 				finish!(

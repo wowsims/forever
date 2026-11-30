@@ -205,12 +205,14 @@ describe('runSingleSim', () => {
 		expect(pool.roundStep.mock.calls[0][0].rule!.sim).toMatchObject({ metric: PrecisionMetric.PrecisionMetricHps, targetErrorPct: 0.1 });
 	});
 
-	it('stops and combines only the stepped rounds', async () => {
+	it('stops and combines only the stepped rounds, and ends its progress on their count', async () => {
 		const { pool, workerPool, held } = makePool(8, 6);
 		const onProgress = vi.fn();
 
 		const run = runSingleSim(targetRequest(10_000), workerPool, onProgress, newSignals());
 		await vi.waitFor(() => expect(held).toHaveLength(8));
+		held[6].report(100);
+		held[7].report(100);
 		for (const k of [5, 4, 3, 2, 1, 0, 6]) held[k].end();
 		const result = await run;
 
@@ -220,6 +222,7 @@ describe('runSingleSim', () => {
 		expect(results.map(block => block.raidMetrics!.dps!.avg)).toEqual([1000, 1100, 1200, 1300, 1400, 1500]);
 		expect(debug).toBe(true);
 		expect(result).toMatchObject({ iterationsDone: 600, errorPct: 0.3 });
+		expect(onProgress.mock.calls.at(-2)![0]).toMatchObject({ completedIterations: 600, totalIterations: 600 });
 		expect(onProgress.mock.calls.at(-1)![0].finalRaidResult).toEqual(result);
 	});
 

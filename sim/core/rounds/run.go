@@ -10,15 +10,16 @@ import (
 )
 
 type Plan[B any] struct {
-	Lanes     int32
-	MaxRounds int32 // No lane runs block MaxRounds or later.
-	Workers   int
-	Rule      Rule[B]
+	Lanes           int32
+	MaxRounds       int32 // No lane runs block MaxRounds or later.
+	BlockIterations int32 // Block k starts at iteration k·BlockIterations.
+	Workers         int
+	Rule            Rule[B]
 	// Runs one block and returns its result. report hears the block's finished iterations as its sim reports them.
 	Block func(lane, round int32, abort simsignals.Signals, report func(done int32)) *proto.RaidSimResult
 	// Called on the goroutine that calls Run, the one that calls Take and Step.
 	Progress  func(Progress)
-	Projected int64 // The progress bar's total until the first decision: exact or an upper bound, as a fraction shown against a lower total is held.
+	Projected int64 // The progress bar's total until the first decision: exact or an upper bound, as a fraction shown against a lower total is held. A one-lane run counts only the blocks that start below it; 0 counts every block.
 	Signals   simsignals.Signals
 	InWasm    bool
 }
@@ -97,26 +98,42 @@ func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 	poll := time.NewTicker(50 * time.Millisecond)
 	defer poll.Stop()
 
-	var completed, shownCompleted, shownTotal int64
+	var ranByRound []int64 // The iterations of the finished blocks by round, every lane together.
+	var shownCompleted, shownTotal int64
 	projected := plan.Projected
 	var lastProgress time.Time
-	// At most one report every 100 ms, and one at the end that shows the run done.
+	// A run of many lanes counts every block, finished, failed, aborted or running as far as it reported, and raises
+	// the total to its count. A one-lane run counts the blocks of the rounds it stepped and, until it ends, those that
+	// start below the projection (every block while there is none), so its last report reads its result's count and a
+	// projection that falls takes the count back with it.
+	counts := func(round int32, end bool) bool {
+		return plan.Lanes > 1 || round < ledger.Round() || (!end && (projected <= 0 || int64(round)*int64(plan.BlockIterations) < projected))
+	}
+	// At most one report every 100 ms, and one at the end that shows the run done. Completed never reads above Total.
 	reportProgress := func(end bool) {
 		if plan.Progress == nil || (!end && time.Since(lastProgress) < 100*time.Millisecond) {
 			return
 		}
-		done := completed
-		for _, block := range inFlight {
-			done += int64(block.done.Load())
+		var done int64
+		for round, iterations := range ranByRound {
+			if counts(int32(round), end) {
+				done += iterations
+			}
+		}
+		for key, block := range inFlight {
+			if counts(key.round, end) {
+				done += int64(block.done.Load())
+			}
 		}
 		if done == 0 {
 			return
 		}
-		total := max(projected, done)
-		if end {
+		total := projected
+		if end || total <= 0 || (plan.Lanes > 1 && done > total) {
 			total = done
 		}
-		// The bar only moves forward: when the projection rises, the total is held at the last fraction shown. The
+		done = min(done, total)
+		// The bar only moves forward: where the fraction would fall, the total is held at the last fraction shown. The
 		// products come before the division, so a fraction held with no new iterations keeps its total exactly.
 		if shownCompleted > 0 && float64(done)*float64(shownTotal) < float64(total)*float64(shownCompleted) {
 			total = max(done, int64(float64(done)*float64(shownTotal)/float64(shownCompleted)))
@@ -158,8 +175,11 @@ func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 		if plan.Signals.Abort.IsTriggered() {
 			return ledger.Round(), abortedResult().Error
 		}
-		// An aborted or failed block keeps what it reported, so Completed never falls.
-		completed += int64(max(f.result.IterationsDone, inFlight[f.blockKey].done.Load()))
+		// An aborted or failed block keeps what it reported.
+		if grow := int(f.round) + 1 - len(ranByRound); grow > 0 {
+			ranByRound = append(ranByRound, make([]int64, grow)...)
+		}
+		ranByRound[f.round] += int64(max(f.result.IterationsDone, inFlight[f.blockKey].done.Load()))
 		delete(inFlight, f.blockKey)
 		decisions, failed := ledger.Add(f.lane, f.round, f.result)
 		if failed != nil {

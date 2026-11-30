@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"slices"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -319,6 +320,8 @@ type timedProgress struct {
 	at time.Time
 }
 
+// The fraction never falls, and a run of many lanes never takes iterations back; a one-lane count steps back with a
+// projection that falls.
 func checkProgressMovesForward(t *testing.T, name string, reports []timedProgress) {
 	t.Helper()
 	for i, p := range reports {
@@ -329,7 +332,7 @@ func checkProgressMovesForward(t *testing.T, name string, reports []timedProgres
 			continue
 		}
 		last := reports[i-1]
-		if p.Completed < last.Completed || float64(p.Completed)/float64(p.Total) < float64(last.Completed)/float64(last.Total) {
+		if (p.Lanes > 1 && p.Completed < last.Completed) || float64(p.Completed)/float64(p.Total) < float64(last.Completed)/float64(last.Total) {
 			t.Errorf("%s: report %d is %d of %d, after %d of %d", name, i, p.Completed, p.Total, last.Completed, last.Total)
 		}
 		// The report at the end comes whenever the run ends.
@@ -480,6 +483,62 @@ func TestRunProgressHoldsNothingFromBeforeTheFirstDecision(t *testing.T) {
 	}
 	if first == nil || first.Completed != 100+15*90 || first.Total != 3900 {
 		t.Fatalf("first report after the decision %+v, want %d of 3900", first, 100+15*90)
+	}
+}
+
+// A one-lane run counts only the blocks below the projected stop. Three workers run ahead while block 0 holds the
+// first decision; once it projects the stop at 200, the count steps back to block 0 and block 1's report, the blocks
+// past the stop run on uncounted, and the last report reads the 200 iterations the run keeps.
+func TestRunProgressOfOneLaneEndsOnTheKeptCount(t *testing.T) {
+	rule := &steppedRule{scriptRule: &scriptRule{decisions: map[int32]Decision{0: {Projected: 200}, 1: {End: true}}}}
+	ahead, stopShown := make(chan struct{}), make(chan struct{})
+	var closeAhead, closeStopShown sync.Once
+	await := func(signal chan struct{}) {
+		select {
+		case <-signal:
+		case <-time.After(5 * time.Second): // The checks on the reports name what never came.
+		}
+	}
+	var reports []timedProgress
+	_, failed := runWithin(t, Plan[float64]{
+		Lanes:           1,
+		MaxRounds:       100,
+		BlockIterations: 100,
+		Workers:         4,
+		Rule:            rule,
+		Block: func(lane, round int32, abort simsignals.Signals, report func(int32)) *proto.RaidSimResult {
+			switch {
+			case round == 0:
+				await(ahead)
+			case round < 4:
+				report(90)
+				await(stopShown)
+			default:
+				report(100)
+				waitForAbort(abort)
+				return abortedBlock()
+			}
+			return scriptedBlock(lane, round)
+		},
+		Progress: func(p Progress) {
+			reports = append(reports, timedProgress{p, time.Now()})
+			if !rule.stepped && p.Completed == 3*90 {
+				closeAhead.Do(func() { close(ahead) })
+			}
+			if rule.stepped && p.Total == 200 {
+				closeStopShown.Do(func() { close(stopShown) })
+			}
+		},
+		Projected: 100 * 100,
+		Signals:   simsignals.CreateSignals(),
+	})
+	if failed != nil {
+		t.Fatalf("failed %v", failed)
+	}
+	checkProgressMovesForward(t, "ahead of the stop", reports)
+	steppedBack := slices.ContainsFunc(reports, func(p timedProgress) bool { return p.Completed == 100+90 && p.Total == 200 })
+	if end := reports[len(reports)-1]; !steppedBack || end.Completed != 200 || end.Total != 200 {
+		t.Fatalf("reports %+v, want 190 of 200 after the decision and 200 of 200 at the end", reports)
 	}
 }
 
