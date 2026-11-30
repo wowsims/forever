@@ -886,6 +886,13 @@ var Spells = []Override{
 		Source:  "EV-0219",
 	},
 	{
+		SpellID: 1302190,
+		Field:   PPM,
+		Value:   2,
+		Reason:  "Energetic Rod: 2 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on landing a damaging spell', a log fit not yet validated (EV-0239)",
+		Source:  "observed",
+	},
+	{
 		SpellID: 1079,
 		Field:   APCoefPeriodic,
 		Value:   0.0114,

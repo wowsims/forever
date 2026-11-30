@@ -775,6 +775,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralBear-AllItems-EnergeticRod-18321"
+ value: {
+  dps: 414.66516
+  tps: 2115.15727
+  dtps: 393.47945
+  hps: 83.9845
+ }
+}
+dps_results: {
  key: "TestFeralBear-AllItems-EnragedIdol-272428"
  value: {
   dps: 532.95564

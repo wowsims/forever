@@ -646,6 +646,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralCat-AllItems-EnergeticRod-18321"
+ value: {
+  dps: 695.38721
+  tps: 519.60514
+  hps: 46.10583
+ }
+}
+dps_results: {
  key: "TestFeralCat-AllItems-EnragedIdol-272428"
  value: {
   dps: 785.25073

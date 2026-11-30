@@ -864,6 +864,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtection-AllItems-EnergeticRod-18321"
+ value: {
+  dps: 401.3574
+  tps: 979.81224
+  dtps: 339.00048
+  hps: 18.41861
+ }
+}
+dps_results: {
  key: "TestProtection-AllItems-EssenceofthePureFlame-18815"
  value: {
   dps: 404.04549

@@ -428,6 +428,29 @@ func init() {
 		character.ItemSwap.RegisterProc(11750, character.MakeProcTriggerAura(trigger))
 	})
 
+	// Energetic Rod
+	// https://www.wowhead.com/forever/item=18321/energetic-rod
+	//
+	// Chance on landing a damaging spell to restore 48 mana to you.
+	//
+	// Observed PPM and the spells that roll it in EV-0239.
+	core.NewItemEffect(18321, func(agent core.Agent) {
+		character := agent.GetCharacter()
+		if !character.HasManaBar() {
+			return
+		}
+		row := spelldata.MustFind(1302190)
+		gain := spelldata.MustFind(1302191).EnergizeEffect()
+		metrics := character.NewManaMetrics(core.ActionID{SpellID: 1302191})
+
+		trigger := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
+			character.AddMana(sim, gain.Average(), metrics)
+		}, castTimePPM(row), harmfulSpells)
+		trigger.Name = "Energetic Rod"
+		trigger.ActionID = core.ActionID{ItemID: 18321}
+		character.ItemSwap.RegisterProc(18321, character.MakeProcTriggerAura(trigger))
+	})
+
 	// Spinal Reaper
 	// https://www.wowhead.com/forever/item=288901/spinal-reaper
 	//
