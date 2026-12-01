@@ -32,6 +32,7 @@ func TestDefaultEp(t *testing.T) {
 	// The spec's epStats.
 	weigh := []proto.Stat{
 		proto.Stat_StatStamina,
+		proto.Stat_StatHP5,
 		proto.Stat_StatAgility,
 		proto.Stat_StatStrength,
 		proto.Stat_StatAttackPower,
