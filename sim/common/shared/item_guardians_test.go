@@ -95,6 +95,59 @@ func TestNewGuardianOnUsePutsTheGuardiansUpOnTheTargetForTheSummonsDuration(t *t
 	}
 }
 
+// The use's buff lasts the summon's 20 s and is up exactly while the guardians are.
+func TestNewGuardianOnUseHoldsABuffForAsLongAsTheGuardiansAreUp(t *testing.T) {
+	sim, wearer := newServantSim(t, 993110, map[int32]GuardianCreature{servantCreature: servant})
+	wearer.AutoAttacks.CancelAutoSwing(sim)
+	guardians := Guardians(&wearer.Character, spelldata.MustFind(servantSummon))
+	use := onUseSpell(t, wearer, 993110)
+	buff := use.RelatedSelfBuff
+	if buff == nil {
+		t.Fatal("the use has no related self buff")
+	}
+	if buff.Duration != 20*time.Second || buff.ActionID != (core.ActionID{SpellID: servantSummon}) {
+		t.Errorf("the use's buff is %s for %v, want the summon's 18307 for its 20 s", buff.ActionID, buff.Duration)
+	}
+
+	start := sim.CurrentTime
+	use.Cast(sim, wearer.CurrentTarget)
+	stepPast(t, sim, start+20*time.Second-time.Millisecond)
+	if !buff.IsActive() || !guardians[0].IsEnabled() {
+		t.Errorf("1 ms before the summon's 20 s run out, the buff is up %v and the guardian %v, want both up",
+			buff.IsActive(), guardians[0].IsEnabled())
+	}
+	stepPast(t, sim, start+20*time.Second)
+	if buff.IsActive() || guardians[0].IsEnabled() {
+		t.Errorf("as the summon's 20 s run out, the buff is up %v and the guardian %v, want both gone",
+			buff.IsActive(), guardians[0].IsEnabled())
+	}
+}
+
+// Barov Peasant Caller's two summons, 18307 and 18308, share their name, and a wearer of both holds a buff for each.
+func TestNewGuardianOnUseKeepsTheBuffsOfSummonsThatShareANameApart(t *testing.T) {
+	const otherSummon, otherCreature int32 = 18308, 11636
+	for summon, creature := range map[int32]int32{servantSummon: servantCreature, otherSummon: otherCreature} {
+		editRow(t, summon, func(row *spelldata.Spell) {
+			row.Name, row.Effects[0].Misc, row.Effects[0].BasePoints, row.DurationMs = "Death by Peasant", creature, 3, 20000
+		})
+	}
+	creatures := map[int32]GuardianCreature{servantCreature: servant, otherCreature: servant}
+	sim, wearer := newOnUseSim(t, func(id int32) {
+		NewGuardianOnUse(id, map[int32]int32{993111: servantSummon, 993112: otherSummon}[id], creatures)
+	}, map[int32]*proto.ItemEffect{993111: testOnUse(servantSummon, 300000, 0, 0), 993112: testOnUse(otherSummon, 300000, 0, 0)})
+	wearer.AutoAttacks.CancelAutoSwing(sim)
+
+	first, second := onUseSpell(t, wearer, 993111).RelatedSelfBuff, onUseSpell(t, wearer, 993112)
+	second.Cast(sim, wearer.CurrentTarget)
+	if first == nil || second.RelatedSelfBuff == nil || first == second.RelatedSelfBuff {
+		t.Fatal("the two uses do not each have a buff of their own")
+	}
+	if first.IsActive() || !second.RelatedSelfBuff.IsActive() {
+		t.Errorf("after the 18308 use, its buff is up %v and 18307's %v, want only its own up",
+			second.RelatedSelfBuff.IsActive(), first.IsActive())
+	}
+}
+
 // A use item whose creature has no measurement registers neither the use nor a guardian, and keeps only its stats.
 func TestNewGuardianOnUseRegistersNothingForAnUnmeasuredCreature(t *testing.T) {
 	_, wearer := newServantSim(t, 993103, map[int32]GuardianCreature{})

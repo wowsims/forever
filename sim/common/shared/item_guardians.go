@@ -97,6 +97,7 @@ func RegisterItemGuardian(itemID int32, summon *spelldata.Spell, creature Guardi
 }
 
 // A use item whose spell summons a guardian. The item keeps only its stats until the creature is measured.
+// The use's buff on the wearer lasts as long as the summon, so Multiple CD Usages can time the use.
 func NewGuardianOnUse(itemID int32, summonID int32, creatures map[int32]GuardianCreature) {
 	summon := spelldata.MustFind(summonID)
 	creature, measured := creatures[summon.SummonEffect().Misc]
@@ -106,10 +107,14 @@ func NewGuardianOnUse(itemID int32, summonID int32, creatures map[int32]Guardian
 	RegisterItemGuardian(itemID, summon, creature)
 	registerSpellDataOnUse(itemID, core.CooldownTypeDPS, func(character *core.Character, row *spelldata.Spell) core.SpellConfig {
 		guardians := Guardians(character, summon)
+		// Barov Peasant Caller's two summons share a name.
+		buff := character.RegisterAura(spelldata.AuraConfig(summon, spelldata.Label(fmt.Sprintf("%s (%d)", summon.Name, summon.ID))))
 		config := spelldata.SpellConfig(&character.Unit, row, castBy(false))
 		config.ProcMask = core.ProcMaskEmpty
+		config.RelatedSelfBuff = buff
 		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
 			SummonGuardians(sim, guardians, character.CurrentTarget)
+			buff.Activate(sim)
 		}
 		return config
 	})

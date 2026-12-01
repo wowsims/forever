@@ -1317,10 +1317,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-GnomishBattleChicken-10725"
  value: {
-  dps: 566.10113
-  tps: 1903.55111
-  dtps: 336.74992
-  hps: 42.59888
+  dps: 587.21499
+  tps: 1929.3889
+  dtps: 349.17422
+  hps: 43.45291
  }
 }
 dps_results: {

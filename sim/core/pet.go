@@ -48,6 +48,7 @@ type Pet struct {
 
 	isGuardian     bool
 	enabledOnStart bool
+	summonItemID   int32
 
 	OnPetEnable  OnPetEnable
 	OnPetDisable OnPetDisable
