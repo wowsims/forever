@@ -5,6 +5,7 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
@@ -210,3 +211,20 @@ const (
 	SpellMaskFireTotem  = SpellMaskMagmaTotem | SpellMaskSearingTotem
 	SpellMaskTotem      = SpellMaskFireTotem | SpellMaskBasicTotem
 )
+
+func (shaman *Shaman) healConfig(row *spelldata.Spell) core.SpellConfig {
+	config := spelldata.SpellConfig(&shaman.Unit, row, spelldata.Magic(core.ProcMaskSpellHealing))
+	config.ExtraCastCondition = func(_ *core.Simulation, target *core.Unit) bool {
+		return target != nil && target.Type != core.EnemyUnit
+	}
+	return config
+}
+
+func (shaman *Shaman) directHealSpellConfig(row *spelldata.Spell) core.SpellConfig {
+	heal := row.HealEffect()
+	config := shaman.healConfig(row)
+	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		spell.CalcAndDealHealing(sim, target, heal.Average(), spell.OutcomeHealingCrit)
+	}
+	return config
+}

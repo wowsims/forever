@@ -75,7 +75,8 @@ func (resto *RestorationShaman) Initialize() {
 	// resto.RegisterEarthlivingImbue(procMask)
 
 	resto.Shaman.Initialize()
-	resto.RegisterDirectHeals()
+	resto.RegisterHealingWave()
+	resto.RegisterLesserHealingWave()
 	resto.RegisterChainHeal()
 }
 
