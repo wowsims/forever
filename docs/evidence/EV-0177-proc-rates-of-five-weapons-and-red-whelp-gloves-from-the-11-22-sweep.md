@@ -1,8 +1,8 @@
 # EV-0177: Proc rates of five weapons and Red Whelp Gloves from the 2026-11-22 sweep
 
 - Claim: each weapon below procs at the rate its section gives, priced on the weapon base speed of each hit that rolls
-  it; every rate is observed but Hurd Smasher's, which a later count measures. Red Whelp Gloves cast Firebolt on 10% of
-  landed melee swings and damaging melee specials, the chance their row states.
+  it; every rate is observed but Hurd Smasher's and The Lobotomizer's, which later counts measure. Red Whelp Gloves cast
+  Firebolt on 10% of landed melee swings and damaging melee specials, the chance their row states.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights each item's section lists, from
   every wearer stream on disk for the six items; 51 reports in all
 - Game build: 1.60.1.70862 to 1.60.1.71037 by report date (70888 from 2026-11-10 15:11 UTC in the US and 2026-11-11
@@ -13,6 +13,7 @@
 - Pull request: #1168
 - Later count: Hookfang Shanker, Hurd Smasher and Siegebreaker's Blaster, §Count of the 2026-11-06 to 2026-11-22 reports
 - Later count: Shimmering Platinum Warhammer, §Count of the 2026-11-13 to 2026-11-26 reports
+- Later count: The Lobotomizer, §Count of the 2026-11-19 to 2026-12-01 reports
 
 ## Method
 
@@ -22,22 +23,11 @@ measured or observed. Each Mutilate strike rolls its own hand once (EV-0155); th
 push 114313 (2026-11-20 23:47 UTC) as those rolls and leaves out the ones before it with their procs, as it does the
 two-roll abilities. No two counted runs of one player overlap in time.
 
-The run counts no Shank as a roll, though Shank rolls the off-hand weapon (EV-0155). The Lobotomizer's read counts the
-off-hand wearers' Shanks from 2026-11-20 as off-hand rolls.
+The run counts no Shank as a roll, though Shank rolls the off-hand weapon (EV-0155).
 
 Scripts and inputs, in `forever-sweep-auto`: the run `runs/2026-11-22-1122`, whose `results.json` (`analyze.py` version
 12, cache `cache_v13`) holds the counts of the count's weapons in EV-0136 and EV-0175, and whose cached records give Red
-Whelp Gloves' lone units. The Lobotomizer's count comes from `analyze.py` version 14 (cache `cache_v14`), which counts
-Shank's off-hand roll, on the same wearer streams. The rate is each result's `all_hits`, matched on item and
-`effect_spell`.
-
-## Rates
-
-Rate is the override row's rate. The one-hand white and specials columns give the read and, in parentheses, the procs.
-
-| Weapon          |  Item | Rate | Call     | All hits [95%]    | Procs / hits | Wearers | One-hand white | Specials |
-| --------------- | ----: | ---: | -------- | ----------------- | -----------: | ------: | -------------- | -------- |
-| The Lobotomizer | 19324 | 0.55 | observed | 0.53 [0.49, 0.57] | 166 / 10,503 |       5 | -              | -        |
+Whelp Gloves' lone units. The rate is each result's `all_hits`, matched on item and `effect_spell`.
 
 ## Hookfang Shanker (item 11635, spell 13526): 1.95, observed
 
@@ -123,22 +113,79 @@ minutes, 8% of hits, in 2 runs) moved the read from 4.82 to 5.26. Reports from 2
 Reports and fights: 1LK3bmTvrNXhWcwk 1-20; 8ZBqNXCjPa7hKWdG 2; d1pRGTnZVvcfa7qK 1-8; pGBPWgMrL9KkQZRm 1-2;
 pQ32h46zWCF9wZGj 1-2; prCfHbFPmDAgqd3V 3-4, 6, 8; qfay2cPntA6brzWg 1-18; z2FDkRa8TbNBZmLc 1, 3-9.
 
-## The Lobotomizer (item 19324, spell 1290950): 0.55, observed
+## The Lobotomizer (item 19324, spell 1290950): 0.5, measured
 
-166 procs on 10,503 rolling hits, 5 wearers, 8 runs, in the main hand or the off hand: all hits 0.53 [0.49, 0.57], the
-off-hand wearers' 966 Shanks from 2026-11-20 among them; the run, which counts no Shank, reads 0.58 [0.52, 0.62] on
-9,537 hits. The off-hand runs read 0.53 (100 procs on 6,318 hits) and the main-hand runs 0.53 (66 on 4,185). Neither the
-one-hand white swings nor the specials reach 50 procs, so no lone-unit rate checks the all-hits rate. Observed: no
-lone-unit rate checks it; every wearer is a rogue. One-hand white: none. Dual-wield white, which sets no rate: 0.41
-[0.27, 0.60], 38 procs on 3,118 lone units, 5 wearers. Direct: window [-11, 100] ms, median 0 ms, 98th percentile 0 ms,
-31 isolated hits. Reports from 2026-11-19 to 2026-11-22.
+- Count: §Count of the 2026-11-19 to 2026-12-01 reports
 
-| Class | Wearers | Procs |   Hits |  PPM |
-| ----- | ------: | ----: | -----: | ---: |
-| Rogue |       5 |   166 | 10,503 | 0.53 |
+4,380 procs on 286,486 rolling hits, 198 wearers, 257 runs, in the main hand or the off hand: all hits 0.49 [0.48,
+0.51]. The rate is all hits, which the one-hand white and specials rates agree with. One-hand white: 0.53 [0.45, 0.60],
+67 procs on 4,105 lone units, 8 wearers. Dual-wield white, which sets no rate: 0.49 [0.45, 0.52], 1,030 procs on 68,546
+lone units, 179 wearers. Specials: 0.49 [0.43, 0.57], 213 procs on 13,985 lone units, 151 wearers. Two-roll abilities,
+priced as one roll: 0.00, 0 procs on 29 lone units (Execute 0 on 28 and Mocking Blow 0 on 1), left out of the rate. No
+paladin wears it in the count. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 865 isolated hits; lone
+units are isolated on the hit's own target. The swap drop (358 active minutes, 5% of hits, in 28 runs) moves the read
+from 0.486 to 0.510; procs drawn by chance on the same hits rise 3.1% under it, and with that rise taken back out the
+read is 0.494. 11 runs logged in two reports count once. Reports from 2026-11-19 to 2026-12-01.
 
-Reports and fights: 2x7ZjvdbRwFMWKTP 3-45; 4rTfkGxMwKWPAXng 1, 3; GD26JWT9QRqhCyFg 3-36; GXR7nt6ZCL4DQzxP 1;
-Gg9W1x7TFHNLyVck 1; WqfyDhVHxT93Q7Pt 25-30; ZfXrLy2MdY6kzah8 2-7; nrpTgLQdcNKAqk1R 1.
+Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 0.52 [0.46, 0.58], 341
+procs, 12 wearers; the reports from then on 0.49 [0.48, 0.51], 4,039 procs, 191 wearers.
+
+| Class   | Wearers | Procs |    Hits |  PPM |
+| ------- | ------: | ----: | ------: | ---: |
+| Rogue   |     184 | 4,109 | 268,556 | 0.49 |
+| Warrior |      12 |   254 |  17,126 | 0.48 |
+| Hunter  |       2 |    17 |     804 | 0.68 |
+
+Reports and fights: 19y3ApQMjLvhCG2r 1-2; 1HtGWYxpBvLXydaw 1-2; 1Tc274HafCPQNBqA 1; 1h9Dv2A7JwLrRGaF 1-5;
+1nxwvVTJHN9aDqXt 1-2; 26RK9CBMPd3hHLm1 1, 3; 2JrnWcCGxQXdLAHt 2; 2RPhk6zxZyLjgn4B 1-3; 2x7ZjvdbRwFMWKTP 3-45;
+31nFRtzc4A9Tybwh 1; 34JNTZ7DgF1GYqtQ 1; 3VHBZ4C9Jn8wFzPy 4; 3bfAxwkXgJ1mFcH4 1-2; 3gHx7hD6FAMPrpYf 15-71;
+43p9W1B8QdyYCRvK 1-7; 4WXdCNJarGLj3B9z 1; 4fTNAPgVLnyrvQxM 1-2; 4mcYKw2VBHyn8fWZ 1; 4pTaqAKVZMm6nx1G 1-3;
+4rTfkGxMwKWPAXng 1, 3; 6QJjgT371YCptaXf 13; 6QTwFvjXVNg4bxdR 2-4; 6RbXGyHh9fPkTp7W 4; 6RqzaWpYKx7XgjNr 1-6;
+6hGK4Dkv8CyMmfLw 2-3; 6qayD9Rb7fMZtP8K 2-5; 7wYtPKB8hT1HNf39 2-6; 83zLZQ4mYRPVrWaw 1-2; 8GgDdyp2wYAZF4fV 1-8;
+8LpqKPzDhA4GZcrC 12-13, 17-19, 21; 8Lza4qvAQKP3g9Hp 1; 8NwBX4RD1hQn6qfa 3; 8TQJcMxNa2jG7ZLf 2-8; 8VjNDt6mKxgGF7nH 1-2;
+8XCALGtvVfMKZh6d 1-2, 4-6; 8bXxyzQ4hptCjHnR 2; 8nMB4xbNfdT97tR2 1-3; 8nXchCmaArg1y9FD 1-4; 912BDkC3xq6z8GHg 1-2;
+94yFjnbBp7TfLkq8 2; 9FC2bGNPV3RTvDf1 1; 9JR2hvNX71aTbBp6 1; 9LckTdNztnCHqF26 1-2; 9MCgdywjfYt2pVJn 1-4; 9PQ6Ky82HG1MwD3A
+1-6; 9gVMwA17R4XkCNBc 1-5; 9h2R8xcdXzy7MbwT 3; 9zwNFJMLKHyntP2m 5-7; A8Qt2rwkBD1H6VbW 1-4; ABxp3gYZTjzytnC1 1-3;
+AHBqXJ1hdfxCDwnG 5; AMRxJXbnyvV1DCYK 1-5; ARnjT6hzfCKb1rQc 1-2, 4-9; AbCY8tfcJRP92p1W 1-7; AgFWnDmyNCpdqZha 3;
+AhDfrGpHkwvjNXKb 1-3; AkvJ2z9d6XyMcDH7 1-2; B7ZdkvgFyPxpYh9W 6; BACYmQ13942MgZwk 2-3; BAGmWcnTxrM9jHFa 50-51;
+BFQqx7zAtMmG2aCk 4; BTc4nMAGgxW12t8f 1-3; Bv1wAbztjpXh93Kf 1-4; C36Zp2qkFDHQAwR8 1-2; CWQ8BRa2t6pDydwY 20-22;
+CWzTr4MJ3kaLFv6Q 2-4; CmkgW9JDyGRv1ZMz 3-11; CvcfrFdkTgzy9ZWX 3; DH46zMyNxbfvRB3d 1; DK4x1XMzapTVmZh9 2-5;
+DWZHa2PNkYqbLGpQ 1; F6yAV7438vhWDGkf 1; FHfyD2Qcr4ZNKA3J 4; G3dqC8AQL2gp4zaj 1; GD26JWT9QRqhCyFg 3-36; GXR7nt6ZCL4DQzxP
+1; Gg9W1x7TFHNLyVck 1; GvRkWXzyf2Y9cbxn 1; HAL7kQat2dr9XMfK 1-2; HVqarzn6jBwXYN3v 1; HYgxLwn9ZfqyVBN7 1;
+JAcHMBm7Xt1vag3j 2-4; Jm2LgAWrMNw6V9pf 3-9; KWVaR8QxgXz6yMqY 3-34, 36-40; KZAyNqgzHQ8VwtdB 3-8; KZC69BgP8Gjbxn7r 1-13;
+KnzxGmaRq7M38P2v 1; KpQ8vgAqxTmPy2hJ 1; Ktd8vn3HhLT4cAmM 1; L3QdKRPvaThZzWFc 1-4; LQzF3wMDGkr6jgTn 6-7; LTCRQrHmB3W9bDaG
+2; La8TxdBfD4Gp1wKC 7; LhaGmHfR7qbn9v4C 3; LhvnPw6gN3kK8dxr 3-6; LkMa3vFjZgCJfph7 1, 3-20; LpFQTWXhVf6RNz7D 12-53;
+LyKAJnGMhRFqCH8f 2; LzT73X4Mqgn9FPN2 1-2; M3wk9GqyWRnr1ZYc 1; MFg6jz4KQkbmaYJX 1; MWjq6dZQGNbPAmCR 1-4, 6-10, 12-15;
+MczFaHhn4CNP6pRj 1-4; Mf3zQGxaBnmWCFhg 1-7; NBJ2GzLtpR14cvr3 12; NnxmWyAY9phDz6tP 1; NqzkyL6jhaZKJXwC 1;
+PHpZRvkJBDhX7wQA 2; PVX7qTpJNLFyArd2 2-4; PXq9wmfjgcMaDGvR 4; PgRz3qDkQpc74mbf 1-2; PmJTZCYWf6Acaw47 2; QZkjK37ypAFHa2Pq
+1-3; QnVK7qY6kN9GxtwA 1-3; QqLkgPf3Z4dznBtr 1-5; Qx47pDMPaJB3nFRm 2-4; R2FpPWLDb13f98VB 3; R41Yh3Kv9JZTDwcm 9;
+RBP41J3k2vKy8CaM 2; RC8VgPGvfrAJczYD 1; RPdNzZTGQcJMH9f7 5-6; RQFBGJLVmbYynrTh 6; RWwyfVn3azYgK96d 2-3; RcYWCrhqHmM9T4dV
+1; RcvBQDwjqyGK8ba2 2, 4-7; RfTKQrhNXbMaL63W 1-2; T3WLFkjMPtB6X2dw 2-5; TCx4XNwGDpfPq326 7; TGJ7Vx8Y6FLRdnbt 1-4;
+TH9PRmwvgj73Dfca 2-6; TMajqgX4r2hJwH6Z 1; TjnzxkJmyN726RK4 3, 6-7; TktzwhnXxAjp49yq 2-4; VHTZCA9z6M4rNfgR 4-8;
+VT4pwPGxKFZmnkfa 8-13; VZqWMdBmg3pnbtFr 1-2; VaXYWKZFt2NJpkb1 3; Vjq24knPLdX9GfBt 1-4; Vk876p1hMNjA4gCK 1-17;
+W4PdRBZpkfNDV23X 2-3; WLgVXBRP8KM69Z7G 2; WqfyDhVHxT93Q7Pt 25-30; WwGf64vDBAq1PpXt 1-3; XG3Mr9xmyq2WYQPR 1-2;
+XHAarkKdWGC3Zn1R 2-6; XMCPG2V3vcWBHxRN 2-5; XY9QH8jG72tgP1TJ 1-2; XYk1LZy3bPf87KJQ 1-3; XpZ7trV1BgkaJ9D3 1-2;
+XtnMNDgBdG1Typ9c 1-2; YHTjxgkzbQ4GAFaX 3-6; YLrzygKNBV1c2F8C 1-4; YTCQDdyMa32p1k8x 12-13; YmTFGMK1dg7XBz32 1;
+YrGxw1aAPf2pLctT 12; YtvMJ8fQLAqwXWra 1-3; YxycF8tWPjHRkfn3 5-12; ZVC27vNW9jTqkDwP 2-3; ZcBjLGJwQrNxMgt8 2-3;
+ZfXrLy2MdY6kzah8 2-7; ZrYG8vXWTC6F4yQh 2-4; Zvz9BQn4AfbGqwRJ 1-2; a8Yb2TZygdRnzDFL 2-5; a9HbmCBgQ7hkGfwj 2-4;
+aFJV3TvHpWLyP4rB 5; aVnHKfhJpqdZ7Gjv 290 fights from 58 to 385; aWP3MkfwDn6vK7Gt 1; athKdQ3FJnL2r1HW 1; bQGnKDRXYv8xMgh3
+1-3; bWjmzYhN8HtTGdnk 1-2; bc9mN8zCjvtwaMrf 3-4; bjgRvLyph2tY1Hk3 1; btX6cNLzvB1M9kp3 3-26; c4F6GCHrLbvPVQg8 2, 4;
+cMhywdvgt4NTLajZ 2-4; cqyxf1NPnC8WQJL9 1-2, 9, 12; dMDb1JH4VRP7kAXC 2; dh86yzDVk2wJTHXM 1; dhxq9RTWzH8AKYPt 4-11;
+dqnamBZYFTMx3XPy 1-3; dw2W31zrBtJK9kn4 1-18; fNB1YKqMvkmnw49L 1-3; fZAmdFnq7MLV9Bt3 2; fzJc8PRMZVbpwrAT 1-3;
+gCH7z2k6DnpjF4df 1-3; gHjaWn2pCzLrvB14 1; gLZ3CQrKAJvVXFY8 1; gMXbHq74Dtv9njcJ 3; gT3zDPraq8KMxH6b 1-5; hJ8Yq14BgCf7XbvN
+3; hQNTVkCGpb9t4X7j 3; hWG1cD4L3JNrFZwM 1-15; hyWfBn9qJjLb2aFH 1-3; hzRQBntbYvV9dqr2 3; jVPD7rvhAtXx2bpF 2-10, 12-15;
+jgHT432rKhv6Y9fQ 1; jyc42dzkJDxgNqaB 6-23; k3g24nmcWFZNvHx1 1; kNgBPvAdaCMWwqpc 2-3; kQ4NjPfKpv2zqGyF 2-3;
+m4fkcgFvj9zaAWBp 1-3; mDtg7CTxPqhKzGvQ 1; mHvPfB1k9Y3QWKdq 39, 41-104; mQAvYq6HaW2GJZKb 1-3; mQWh8M4J1CpkgnjX 1-3;
+mhayJtWNcDjBTGrY 2; mrwnNPGbaVW3A7yk 1-3; mvpgNjDRWKkXJ2tM 2; mxw7G9HPc28ZNX4d 3-16, 18-28, 30-39, 41-42, 44-45;
+nL69GbNg2vTpXK4M 1-4; npBvN7gZVMKmW1Pq 2-5; nrpTgLQdcNKAqk1R 1; nzAr3cF9XCktBqGw 2-3; p6AKJqxtnh92PfvX 1-3;
+pctHCx4hm3kfGbWX 3-6; pqTJFQv98mLjzNVg 1-3; prHna91xm6NyZbMt 4; q6xBh2K4jNmCRVd7 4-11, 13-15; qJhdzML6FBjrQPCb 7-8;
+qZ2VtY6AdfrWHhJB 1; qpJzvA34aYmRZ8df 1-2; r1M24NvZapmhnJc9 1-4; rfPRHgt7wnXyWMvC 1-2; rpgCv2NVZjAwtQHz 1-8;
+ryAbTchVNWtDLwna 2-7; tChTd6gaKBN1bXwr 4; tkDN8TXzRKHnA4VZ 1-3; txNajFT9hKv3WkHd 2-4; v1Ga73m8Fnqkyx2d 2-5;
+vLTBCy38YXr4GmH7 2-3; vLqFydDAQkKpmjH4 2; vzCa1fTnX8Q9D3Hw 2-14; w8C4ZWQva3Fj9m7p 2-7; wAqP1FvVRgrTMWzZ 6-7;
+wFC9WKxtBb1JXjAH 1; wTVaZ4XRmGM6dJrW 2-5; wZPjnb1RvGLhgp6C 1; wrkKXTMR7pxWzC4G 1-4; x4vVKBRGNzWahw6Q 1; xFWK7mn2AwBQJZd3
+1-7; xXcBvdwFnz2LW1JP 1-3; xmwrNL4QWaKd8zjJ 1; xnkRf7VZY2wJPbBL 20-21; xzf7BrRYC4WvJGP8 13-14; yDH3QrcqALk97a4F 1-5;
+yPvpYJzGwBMmN36L 1-2, 4-6; ytAkVpZLQWFDf72z 2-4; yvd6JgG3tkQDVw8b 1-4; zDqXtBfrVvHpZK8R 1-3, 5-8; zFadBfPncVwqt2YJ 1;
+zJgM3rTtmLkKxyd4 4; zrm12tJ7wn4p6VNh 1-3; zyF7WfbwGVCg68cH 6-8, 10-38, 40-41.
 
 ## Red Whelp Gloves (item 7284, spell 9233): 10%, the row's chance
 
@@ -191,3 +238,31 @@ The count is EV-0183 §Method, run on these weapons.
 - Pull request: #1262
 
 The count is EV-0221 §Method, run on this weapon.
+
+## Count of the 2026-11-19 to 2026-12-01 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights The Lobotomizer's section lists,
+  from every wearer stream of the weapon: 253 reports; one more report that lists a wearer is private
+- Game build: 1.60.1.70959 to 1.60.1.71139 by report date (71037 from 2026-11-20 18:23 UTC, 71091 from 2026-11-24 15:21
+  UTC in the US and 2026-11-25 02:19 UTC in the EU, 71139 from 2026-11-25 19:14 UTC in the US and the EU); 252 reports of
+  the count start after hotfix push 114313 (2026-11-20 23:47 UTC) and 236 after 2026-11-24 01:00 UTC. The sim's item
+  database is 1.60.1.71139, push 114497; the hotfix each player ran is not recorded
+- Date: 2026-11-19 to 2026-12-01
+- Pull request: #1330
+
+The count is EV-0221 §Method, run on The Lobotomizer alone over the stream of every indexed wearer, with `analyze.py`
+version 20. Version 20 is version 19 with one change to the swap drop. The drop removes a stretch of more than 300 s of
+activity with no proc where 5 or more were due, and chance alone leaves such stretches where 5 procs take longer than
+that, so a low rate reads high under it (EV-0136, Felstriker). Version 20 draws procs by chance on the item's own
+rolling hits at the read before the drop, 200 times, runs the drop on each draw, and divides the dropped read by the
+median rise of those draws, never to below the read with no drop. The lone-unit rates take the same factor. On version
+19 the count reads all hits 0.51 [0.50, 0.53], which rounds to the same rate.
+
+With procs drawn at a known rate on Felstriker's rolling hits, the version 19 read is 3.1% high with no stretch blanked
+and 2.9% high with 5% of the hits blanked in stretches of 7 expected procs; the version 20 read is 0.2% high and 0.1%
+low, and a drop at 10 expected procs instead of 5 is level and 4.2% low. No rule sees a blanked stretch of 3 expected
+procs.
+
+Scripts and results, in `forever-felstriker-1201`: `fel.py` extracts the weapon's runs, `v20check.py` measures them
+with version 20 (`19324/results_v20.json`; `19324/results.json` is version 19's), and `planted.py` is the check with
+known rates (`planted.json`).

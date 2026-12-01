@@ -1230,13 +1230,13 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Darkmist Dirk: column reads 101; a log fit not yet validated (EV-0183)",
 		Source:  "observed",
 	},
-	// Observed PPM in EV-0177.
+	// PPM measurement in EV-0177.
 	{
 		ItemID:  19324,
 		SpellID: 1290950,
-		PPM:     0.55,
-		Reason:  "The Lobotomizer: column reads 101; a log fit not yet validated (EV-0177)",
-		Source:  "observed",
+		PPM:     0.5,
+		Reason:  "The Lobotomizer: column reads 101",
+		Source:  "EV-0177",
 	},
 	// Observed PPM in EV-0184, paladins included: their rolls are EV-0155's and EV-0156's.
 	{
