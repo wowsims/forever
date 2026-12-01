@@ -212,6 +212,7 @@ var ItemAllowList = map[int32]struct{}{
 	5752:   {}, // Wyvern Tailspike
 	7284:   {}, // Red Whelp Gloves
 	8345:   {}, // Wolfshead Helm
+	10725:  {}, // Gnomish Battle Chicken: a common trinket whose Battle Chicken the sim summons (EV-0241)
 	11815:  {}, // Hand of Justice
 	18168:  {}, // Force Reactive Disk
 	19337:  {}, // The Black Book

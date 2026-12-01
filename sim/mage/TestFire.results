@@ -720,6 +720,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFire-AllItems-GnomishBattleChicken-10725"
+ value: {
+  dps: 964.13821
+  tps: 947.17743
+ }
+}
+dps_results: {
  key: "TestFire-AllItems-GoblinConstructionHelmet-10543"
  value: {
   dps: 900.2026

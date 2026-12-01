@@ -800,6 +800,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestAffliction-AllItems-GnomishBattleChicken-10725"
+ value: {
+  dps: 892.87891
+  tps: 685.71096
+  dtps: 8.02598
+ }
+}
+dps_results: {
  key: "TestAffliction-AllItems-GoblinConstructionHelmet-10543"
  value: {
   dps: 842.98226

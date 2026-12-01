@@ -1030,6 +1030,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-GnomishBattleChicken-10725"
+ value: {
+  dps: 840.89476
+  tps: 586.33219
+  hps: 62.42333
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-GnomishHarmPreventionBelt-10721"
  value: {
   dps: 798.68054

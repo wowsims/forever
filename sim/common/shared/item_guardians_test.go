@@ -191,3 +191,104 @@ func TestGuardianGlanceSetsTheChanceFromSkillAndTheDamageFromTheTargetsLevel(t *
 			guardian.Name, hand.GlanceMultiplierMin, hand.GlanceMultiplierMax)
 	}
 }
+
+// Gnomish Battle Chicken's summon, and the chicken's Battle Squawk, which targets the master, and Chicken Fury.
+const (
+	chickenSummon int32 = 13166
+	chickenSquawk int32 = 23060
+	chickenFury   int32 = 13168
+)
+
+// A caster wearing a test trinket whose use is the chicken's summon, with a test creature that takes the summon's base
+// points as its health, casts Battle Squawk once as it comes up and Chicken Fury every 15 to 20 s from then.
+func newChickenSim(t *testing.T, itemID int32) (*core.Simulation, *testCaster, *Guardian) {
+	t.Helper()
+	summon := spelldata.MustFind(chickenSummon)
+	chicken := GuardianCreature{
+		Name:         "Test Chicken",
+		SummonHealth: true,
+		Armor:        1,
+		Swing:        GuardianSwing{Damage: 1, Speed: 2.0},
+		Casts: []GuardianCast{
+			{FirstLabel: "Test Squawk", Config: GuardianBuff(chickenSquawk)},
+			{WaitMin: 15 * time.Second, WaitMax: 20 * time.Second, FirstLabel: "Test Fury", WaitLabel: "Test Fury Wait",
+				Config: GuardianBuff(chickenFury)},
+		},
+	}
+	sim, wearer := newOnUseSim(t, func(id int32) {
+		NewGuardianOnUse(id, chickenSummon, map[int32]GuardianCreature{summon.SummonEffect().Misc: chicken})
+	}, map[int32]*proto.ItemEffect{itemID: testOnUse(chickenSummon, 1800000, 0, 0)})
+	wearer.AutoAttacks.CancelAutoSwing(sim)
+	guardians := Guardians(&wearer.Character, summon)
+	if len(guardians) != 1 {
+		t.Fatalf("the wearer owns %d chickens, want 1", len(guardians))
+	}
+	return sim, wearer, guardians[0]
+}
+
+// A creature that takes 13166's base points as its health comes up alone with that health, and swings for its flat
+// damage at every level.
+func TestGuardianWithSummonHealthIsOneGuardianWithTheSummonsBasePointsAsHealth(t *testing.T) {
+	basePoints := spelldata.MustFind(chickenSummon).SummonEffect().BasePoints
+	if basePoints <= 1 {
+		t.Fatalf("13166's base points read %v, which bring one creature as a count too", basePoints)
+	}
+	_, _, chicken := newChickenSim(t, 993108)
+
+	if chicken.Name != "Test Chicken" {
+		t.Errorf("the chicken is named %q, want the creature's name unnumbered", chicken.Name)
+	}
+	if health := chicken.GetBaseStats()[stats.Health]; health != basePoints {
+		t.Errorf("the chicken has %v health, want the summon's base points, %v", health, basePoints)
+	}
+	if mh := chicken.AutoAttacks.MH(); mh.BaseDamageMin != 1 || mh.BaseDamageMax != 1 {
+		t.Errorf("the chicken swings for %v to %v, want its flat 1", mh.BaseDamageMin, mh.BaseDamageMax)
+	}
+}
+
+// Battle Squawk 23060 lands once on the chicken and its owner, who keeps it for its whole duration; Chicken Fury 13168
+// lands again and again on the chicken alone, with its attack speed and flat physical damage.
+func TestGuardianBuffLandsOnTheGuardianAndOnTheMasterItsSpellTargets(t *testing.T) {
+	squawk, fury := spelldata.MustFind(chickenSquawk), spelldata.MustFind(chickenFury)
+	squawkSpeed := squawk.FirstAura(dbcenums.A_MOD_MELEE_HASTE_3).Percent()
+	furySpeed := fury.FirstAura(dbcenums.A_MOD_MELEE_HASTE_3).Percent()
+	furyDamage := fury.FirstAura(dbcenums.A_MOD_DAMAGE_DONE).BaseValue()
+	needAmount(t, "23060's attack speed", squawkSpeed)
+	needAmount(t, "13168's attack speed", furySpeed)
+	needAmount(t, "13168's damage done", furyDamage)
+	sim, wearer, chicken := newChickenSim(t, 993109)
+	target := wearer.CurrentTarget
+	summon := spelldata.MustFind(chickenSummon)
+	ownerSpeed := wearer.PseudoStats.MeleeSpeedMultiplier
+
+	start := sim.CurrentTime
+	onUseSpell(t, wearer, 993109).Cast(sim, target)
+	stepPast(t, sim, start+time.Second)
+	if got, want := chicken.PseudoStats.MeleeSpeedMultiplier, (1+squawkSpeed)*(1+furySpeed); math.Abs(got-want) > 1e-9 {
+		t.Errorf("the chicken attacks %.4f times as fast under both spells, want %.4f", got, want)
+	}
+	if got := chicken.GetStat(stats.PhysicalDamage); got != furyDamage {
+		t.Errorf("the chicken adds %v physical damage under Chicken Fury, want %v", got, furyDamage)
+	}
+	if got, want := wearer.PseudoStats.MeleeSpeedMultiplier, ownerSpeed*(1+squawkSpeed); math.Abs(got-want) > 1e-9 {
+		t.Errorf("the owner attacks %.4f times as fast under Battle Squawk, want %.4f", got, want)
+	}
+	if wearer.GetAuraByID(core.ActionID{SpellID: chickenFury}) != nil {
+		t.Error("the owner has a Chicken Fury aura, which targets the chicken alone")
+	}
+
+	stepPast(t, sim, start+summon.Duration()+time.Millisecond)
+	if chicken.IsEnabled() {
+		t.Fatal("the chicken is still up after the summon's duration")
+	}
+	if casts := chicken.GetSpell(core.ActionID{SpellID: chickenSquawk}).SpellMetrics[target.UnitIndex].Casts; casts != 1 {
+		t.Errorf("the chicken cast Battle Squawk %d times in one summon, want once", casts)
+	}
+	if casts := chicken.GetSpell(core.ActionID{SpellID: chickenFury}).SpellMetrics[target.UnitIndex].Casts; casts < 2 {
+		t.Errorf("the chicken cast Chicken Fury %d times in one summon, want it again every 15 to 20 s", casts)
+	}
+	aura := wearer.GetAuraByID(core.ActionID{SpellID: chickenSquawk})
+	if aura == nil || !aura.IsActive() || aura.ExpiresAt()-aura.StartedAt() != squawk.Duration() {
+		t.Errorf("the owner does not keep Battle Squawk for the spell's %v after the chicken is gone", squawk.Duration())
+	}
+}

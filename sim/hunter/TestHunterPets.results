@@ -1261,6 +1261,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-GnomishBattleChicken-10725"
+ value: {
+  dps: 776.57264
+  tps: 476.32115
+  dtps: 4.65792
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-GnomishHarmPreventionBelt-10721"
  value: {
   dps: 748.23689

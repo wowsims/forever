@@ -118,12 +118,18 @@ is registered. Items and enchants work differently:
   the creature's entry in `forever.GuardianCreatures` (`sim/common/forever/item_guardians.go`), keyed by the creature id
   the `E_SUMMON` names: its health, armor and swing as shares of the creature numbers for its level
   (`core.CreatureStatsByLevel`; the owner's, or its own `Level` when the logs show it fixed, as the Emerald Dragon
-  Whelp's 57), its own glancing blows (`GuardianGlance`) where the logs read them apart from the attack table, and the
-  one spell it casts, measured in logs. A use whose creature has no entry registers nothing, and the generator lists the item as
+  Whelp's 57), a flat swing `Damage` where the logs read the same hit at every level, its own glancing blows
+  (`GuardianGlance`) where the logs read them apart from the attack table, and the spells it casts, each on its own
+  timer, measured in logs. `SummonHealth` marks a summon whose base points are the creature's health and not a count,
+  as the Battle Chicken's 800; the game files carry no SummonProperties table to tell the two apart. A creature's spells
+  reach the store through `overrides.ExtraSpells`, and `shared.GuardianBuff` casts one on the creature, and on its
+  owner too where the spell targets the master. A use whose creature has no entry registers nothing, and the generator lists the item as
   missing its effect until the next db run after the entry lands. A summon on a proc or a set bonus is wired by hand
   with `shared.RegisterItemGuardian`, `shared.Guardians` and `shared.SummonGuardians`: Dragon's Call's whelp in
   `sim/common/forever/items_weapons.go`, its creature in `sim/common/forever/items_dragons_call.go`, and the Violet
-  Sorcerer's Vestments elemental in `sim/common/forever/items_sets.go`. A summon that is no guardian (a companion, a
+  Sorcerer's Vestments elemental in `sim/common/forever/items_sets.go`. A use whose spell is a dummy that summons by
+  script calls `shared.NewGuardianOnUse` by hand, as Gnomish Battle Chicken's in
+  `sim/common/forever/item_guardians.go`. A summon that is no guardian (a companion, a
   sign, an area effect) goes in `overrides.NotGuardianSummons` with its reason; a totem stays out by its summon slot.
   Where the creature comes up, beside its owner to walk in or on the enemy, follows the summon spell (R-0055).
 - **The folder follows who can use the item**, as `references/rulings.md` states. A class test binary registers only
