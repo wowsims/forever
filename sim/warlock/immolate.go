@@ -8,12 +8,12 @@ import (
 // Tags every warlock's Immolate dot, so Incinerate can see any Immolate on the target.
 const immolateTag = "Immolate"
 
-// Every rank, for downranking. Rank 7 is the last rank the trainer teaches; rank 8 comes from the
-// Grimoire of Immolate VIII book.
+// Every trainer rank, for downranking, with rank 7 last. Rank 8 comes from the Grimoire of
+// Immolate VIII book and is not registered.
 func (warlock *Warlock) registerImmolate() {
-	spellData.Immolate.Each(func(_ int32, rankedSpell *spelldata.Spell) {
+	for _, rankedSpell := range trainerRanks(spellData.Immolate, 11668) {
 		warlock.Immolate = append(warlock.Immolate, warlock.registerImmolateRank(rankedSpell))
-	})
+	}
 }
 
 // The ranks share one rank group, so at most one of them burns on a target.

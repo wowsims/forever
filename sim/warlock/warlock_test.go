@@ -663,14 +663,19 @@ func TestDecimationBonusAtAnyHealthBuffBelow35(t *testing.T) {
 	}
 }
 
-// The trainer's top ranks of Shadow Bolt, Immolate and Corruption register beside the book ranks, as do
-// Shadow Bolt ranks 1 and 2, and Conflagrate consumes an Immolate of the trainer's rank.
-func TestTrainerRanksBesideBookRanks(t *testing.T) {
+// The trainer's ranks of Shadow Bolt, Immolate, Corruption and Searing Pain register and their book ranks
+// do not, and Conflagrate consumes an Immolate of the trainer's rank.
+func TestTrainerRanksWithoutBookRanks(t *testing.T) {
 	sim, warlock := newWarlockSim("--0050355103101351", &proto.WarlockOptions{}, core.MakeSingleTargetEncounter(0))
 	target := sim.Encounter.AllTargetUnits[0]
-	for _, id := range []int32{11661, 25307, 686, 695, 11668, 25309, 11672, 25311} {
+	for _, id := range []int32{11661, 686, 695, 11668, 348, 11672, 172, 17923, 5676} {
 		if warlock.GetSpell(core.ActionID{SpellID: id}) == nil {
 			t.Errorf("spell %d is not registered", id)
+		}
+	}
+	for _, id := range []int32{25307, 25309, 25311} {
+		if warlock.GetSpell(core.ActionID{SpellID: id}) != nil {
+			t.Errorf("book rank %d is registered", id)
 		}
 	}
 
