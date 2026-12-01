@@ -298,34 +298,43 @@ func TestBulkRaceTiesAPairWithinThePrecision(t *testing.T) {
 	}
 }
 
-// A pair tied within the precision shows as tied however far its gap is past Z95 paired standard errors: row 1 leads
-// row 2 by 0.8 ± 10 per iteration, which at the result floor is 2.5 paired standard errors, inside 3.0 with the whole
-// difference within the margin of 2.0. The rule's result and the session's carry the tie; a clear pair carries none.
+// A pair tied within the precision shows as tied however far its gap is past Z95 paired standard errors: the upper row
+// leads the lower by 0.8 ± 10 per iteration, which at the result floor is 2.5 paired standard errors, inside 3.0 with
+// the whole difference within the margin of 2.0. The rule's result and the session's carry the tie on the pair's upper
+// row, first or not; a clear pair carries none.
 func TestBulkRaceResultCarriesATieInsideTheSettleBand(t *testing.T) {
+	baseline := swinging(-100, 1, 10)
 	for _, tc := range []struct {
-		name string
-		gap  float64
-		tied bool
+		name  string
+		lanes [][]float64
+		tied  []bool
 	}{
-		{"tied past Z95", 0.8, true},
-		{"clear", 5, false},
+		{"tied past Z95", [][]float64{baseline, swinging(0.8, 1, 5), swinging(0, -1, 5)}, []bool{true, false}},
+		{"clear", [][]float64{baseline, swinging(5, 1, 5), swinging(0, -1, 5)}, []bool{false, false}},
+		{"tied below the first row", [][]float64{baseline, swinging(20, 1, 5), swinging(0.8, 1, 5), swinging(0, -1, 5)}, []bool{false, true, false}},
 	} {
-		values := func(lane, _ int32) []float64 {
-			return [][]float64{swinging(-100, 1, 10), swinging(tc.gap, 1, 5), swinging(0, -1, 5)}[lane]
-		}
-		request := bulkSimTestRequest(100, 2)
-		race := newBulkRace(2, 2, request.BaseRequest.SimOptions)
+		values := func(lane, _ int32) []float64 { return tc.lanes[lane] }
+		candidates := len(tc.lanes) - 1
+		request := bulkSimTestRequest(100, candidates)
+		race := newBulkRace(int32(candidates), candidates, request.BaseRequest.SimOptions)
 		runRace(t, race, values)
 		want := bulkRaceResult(race, GetBulkSimBaselineGear(request), bulkSimCandidates(request), 101, 1)
 		_, _, got := runSession(t, tc.name, request, values)
 		for source, result := range map[string]*proto.BulkSimResult{"rule": want, "session": got} {
-			upper := result.TopResults[0]
-			gap := upper.DpsMetrics.Avg - result.TopResults[1].DpsMetrics.Avg
-			if upper.TiedWithNextResult != tc.tied || result.TopResults[1].TiedWithNextResult {
-				t.Errorf("%s, %s: rows tied %v and %v, want %v and false", tc.name, source, upper.TiedWithNextResult, result.TopResults[1].TiedWithNextResult, tc.tied)
+			if len(result.TopResults) != len(tc.tied) {
+				t.Fatalf("%s, %s: %d rows, want %d", tc.name, source, len(result.TopResults), len(tc.tied))
 			}
-			if z := gap / upper.PairedErrorToNextResult; tc.tied && (z <= BulkSimZ95 || z >= BulkRaceSettleZ) {
-				t.Errorf("%s, %s: the gap is %v paired standard errors, want it between Z95 and the settle z", tc.name, source, z)
+			for i, row := range result.TopResults {
+				if row.TiedWithNextResult != tc.tied[i] {
+					t.Errorf("%s, %s: row %d tied %v, want %v", tc.name, source, i, row.TiedWithNextResult, tc.tied[i])
+				}
+				if !tc.tied[i] {
+					continue
+				}
+				gap := row.DpsMetrics.Avg - result.TopResults[i+1].DpsMetrics.Avg
+				if z := gap / row.PairedErrorToNextResult; z <= BulkSimZ95 || z >= BulkRaceSettleZ {
+					t.Errorf("%s, %s: the gap is %v paired standard errors, want it between Z95 and the settle z", tc.name, source, z)
+				}
 			}
 		}
 	}
