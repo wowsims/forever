@@ -11,9 +11,6 @@ import { isUnchangedPatch } from '../utils/collections';
 import { precisionModeFromProto, precisionModeToProto, type PrecisionSettings } from './precision';
 
 export const STAT_WEIGHTS_PRECISION_DEFAULTS: PrecisionSettings = { precisionMode: 'target', iterations: 0, targetCi: 0.05, maxIterationMultiplier: 0 };
-// What a calculation runs to without power tools, as Sim.getRunPrecision gives the single sim: the defaults with a Max,
-// so a stat that never reaches its target ends at 50,000 iterations a side, since without power tools only Stop would end it.
-export const STAT_WEIGHTS_PRECISION_WITHOUT_POWER_TOOLS: PrecisionSettings = { ...STAT_WEIGHTS_PRECISION_DEFAULTS, maxIterationMultiplier: 100 };
 
 // Proto3 cannot tell an unset field from 0, so a zero target reads as the default.
 const precisionFromProto = (saved: SavedStatWeightSettings): PrecisionSettings => ({

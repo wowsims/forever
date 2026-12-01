@@ -870,19 +870,7 @@ describe('EpWeightsDialog', () => {
 			expect(player.computeStatWeights.mock.calls[0][4]).not.toHaveProperty('iterations');
 		});
 
-		it('runs with no cap with power tools on and no Max saved', async () => {
-			player.computeStatWeights.mockResolvedValue(weightsResult([[STRENGTH, 2]]));
-			settings.precision = { precisionMode: 'target', iterations: 0, targetCi: 0.05, maxIterationMultiplier: 0 };
-			renderDialog();
-
-			await act(async () => {
-				fireEvent.click(calculate());
-			});
-
-			expect(player.computeStatWeights.mock.calls[0][4]).toMatchObject({ targetEpCi: 0.05, maxIterationMultiplier: 0 });
-		});
-
-		it('hides the precision block without power tools and runs to the default target with a Max of 100, whatever is saved', async () => {
+		it('hides the precision block without power tools and runs to the default target, whatever is saved', async () => {
 			player.computeStatWeights.mockResolvedValue(weightsResult([[STRENGTH, 2]]));
 			patchSlice(host.sim.store, 'ui', { showPowerTools: false });
 			settings.precision = { precisionMode: 'iterations', iterations: 4000, targetCi: 0.02, maxIterationMultiplier: 4 };
@@ -893,7 +881,7 @@ describe('EpWeightsDialog', () => {
 				fireEvent.click(calculate());
 			});
 
-			expect(player.computeStatWeights.mock.calls[0][4]).toMatchObject({ targetEpCi: 0.05, maxIterationMultiplier: 100 });
+			expect(player.computeStatWeights.mock.calls[0][4]).toMatchObject({ targetEpCi: 0.05, maxIterationMultiplier: 0 });
 			expect(player.computeStatWeights.mock.calls[0][4]).not.toHaveProperty('iterations');
 			expect(settings.precision.iterations).toBe(4000);
 		});

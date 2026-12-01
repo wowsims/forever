@@ -225,9 +225,10 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   encounter, settings and build overrides stay out of the hash, but a settings entry without Enchanting strips the
   ring enchants from the baseline and the candidates, which are hashed, so the seed moves with it. A fixed RNG seed
   takes precedence, and `lastUsedRngSeed` records the seed actually used.
-- `buildTieChains` groups adjacent rows the race tied within the precision or the paired test cannot separate, using
-  the backend rank for "next result" and falling back to an unpaired `zTest` where no paired error exists. Each row's ± is `stDevToConf95`, the
-  unpaired error of its own mean, a different quantity from the grouping test.
+- `buildTieChains` groups adjacent rows the race tied within the precision or the paired test cannot separate, and
+  the baseline row with both rows of a race tie it sits between. It uses the backend rank for "next result" and falls
+  back to an unpaired `zTest` where no paired error exists. Each row's ± is `stDevToConf95`, the unpaired error of its
+  own mean, a different quantity from the grouping test.
 - A slot holding the same item with another enchant renders `GearChangeIcon`; a new item renders plainly;
   unchanged slots stay empty. Starting a run clears its mode's results and returns to the Setup pane; a finished run
   opens Results. Switching modes leaves Setup or Results open as it is (`BulkTabBody`).

@@ -53,6 +53,20 @@ describe('buildTieChains', () => {
 		expect(shape(buildTieChains(separated, null, 100))).toEqual([[1010], [1000]]);
 	});
 
+	it('ties the baseline with both rows of a pair the backend settled as tied when it sits between them', () => {
+		// The paired errors against the baseline alone separate it from both rows.
+		const rows = (tiedWithNextResult: boolean, lowerRank: number) => {
+			const baseline = result(1005, 500);
+			const upper = result(1010, 500, { backendRank: 0, pairedErrorToBaseline: 1, tiedWithNextResult });
+			const lower = result(1000, 500, { backendRank: lowerRank, pairedErrorToBaseline: 1 });
+			return shape(buildTieChains([upper, baseline, lower], baseline, 100));
+		};
+		expect(rows(true, 1)).toEqual([[1010, 1005, 1000]]);
+		expect(rows(false, 1)).toEqual([[1010], [1005], [1000]]);
+		// The tie is the backend's adjacent pair's; a row it ranked further down is not part of it.
+		expect(rows(true, 2)).toEqual([[1010], [1005], [1000]]);
+	});
+
 	it('chains transitively through neighbours', () => {
 		// A ties B and B ties C, while A and C are far enough apart to separate on their own.
 		const results = [result(200, 500), result(150, 500), result(100, 500)];

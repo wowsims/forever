@@ -41,20 +41,40 @@ const pairTied = (upper: TopGearResult, lower: TopGearResult, baseline: TopGearR
 };
 
 /**
+ * Whether the row at `index` is the baseline between two rows the backend settled as tied within the run's precision.
+ * Its mean lies between theirs, so it is within the precision of both and ties with each.
+ */
+const baselineInsideTie = (results: readonly TopGearResult[], index: number, baseline: TopGearResult | null): boolean => {
+	const upper = results[index - 1];
+	const lower = results[index + 1];
+	return (
+		!!baseline &&
+		results[index] === baseline &&
+		!!upper?.tiedWithNextResult &&
+		upper.backendRank !== undefined &&
+		lower?.backendRank === upper.backendRank + 1
+	);
+};
+
+/**
  * The results split into runs of adjacent rows that cannot be told apart. Adjacency is deliberately
  * transitive-by-neighbour rather than all-pairs: A ties B and B ties C puts all three in one chain
  * even where A and C would separate.
  */
 export const buildTieChains = <T extends TopGearResult>(results: readonly T[], baseline: T | null, iterations: number): T[][] => {
 	const chains: T[][] = [];
-	for (const result of results) {
-		const currentChain = chains[chains.length - 1];
-		const previousResult = currentChain?.[currentChain.length - 1];
-		if (previousResult && pairTied(previousResult, result, baseline, iterations)) {
-			currentChain.push(result);
+	results.forEach((result, index) => {
+		const previousResult = results[index - 1];
+		const tied =
+			previousResult &&
+			(baselineInsideTie(results, index - 1, baseline) ||
+				baselineInsideTie(results, index, baseline) ||
+				pairTied(previousResult, result, baseline, iterations));
+		if (tied) {
+			chains[chains.length - 1].push(result);
 		} else {
 			chains.push([result]);
 		}
-	}
+	});
 	return chains;
 };

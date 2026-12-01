@@ -13,7 +13,7 @@ import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
 import { useUiStore } from '@sim/hooks/useUiStore';
 import { Stats } from '@sim/proto/stats';
 import { precisionRunnable } from '@sim/settings/precision';
-import { STAT_WEIGHTS_PRECISION_WITHOUT_POWER_TOOLS, type StatWeightActionSettings } from '@sim/settings/stat_weight_settings';
+import { STAT_WEIGHTS_PRECISION_DEFAULTS, type StatWeightActionSettings } from '@sim/settings/stat_weight_settings';
 import { subscribeAll, subscribePlayerField, subscribeStatWeightsChange } from '@sim/state/subscriptions';
 import { timeRemainingAtRate } from '@sim/utils/math';
 import { Button } from '@ui-kit/Button';
@@ -131,7 +131,7 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 	const powerTools = useUiStore('showPowerTools');
 	const savedPrecision = useStoreSubscribe(subscribeStatWeightsChange(settings), () => settings.precision);
 	// The precision block is a power tool; without it a calculation takes the defaults and leaves the saved precision alone.
-	const precision = powerTools ? savedPrecision : STAT_WEIGHTS_PRECISION_WITHOUT_POWER_TOOLS;
+	const precision = powerTools ? savedPrecision : STAT_WEIGHTS_PRECISION_DEFAULTS;
 	const defaultIterations = useSimStore('iterations');
 
 	// `calculateEp` writes `epValues` from `weights`, which normalisation leaves alone.
