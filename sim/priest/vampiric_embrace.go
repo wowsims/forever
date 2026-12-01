@@ -29,11 +29,12 @@ func (priest *Priest) registerVampiricEmbrace(_ int32, rank *spelldata.Spell) {
 	priest.MakeProcTriggerAura(core.ProcTrigger{
 		Name:               "Vampiric Embrace Heal",
 		Callback:           core.CallbackOnSpellHitDealt | core.CallbackOnPeriodicDamageDealt,
-		ClassSpellMask:     PriestShadowSpells, // The tooltip's "Shadow spell damage you deal"; the talent's listener names no spells.
+		ProcMaskExclude:    core.ProcMaskWhiteHit, // A Shadow wand's Shoot heals nothing (EV-0242).
 		RequireDamageDealt: true,
 		CanProcFromProcs:   true,
-		ExtraCondition: func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) bool {
-			return veAuras.Get(result.Target).IsActive()
+		// The tooltip's "Shadow spell damage you deal": every Shadow spell, racials and item procs included (EV-0242).
+		ExtraCondition: func(_ *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
+			return spell.SpellSchool.Matches(core.SpellSchoolShadow) && veAuras.Get(result.Target).IsActive()
 		},
 		// Each party member's heal is a heal of its own, which on-heal listeners hear one by one.
 		Handler: func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {

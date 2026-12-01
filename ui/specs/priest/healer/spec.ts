@@ -94,10 +94,10 @@ export default defineSpec<Spec.SpecHealerPriest>({
 			// 	values: oneToFiveValues,
 			// }),
 			// InputHelpers.makeSpecOptionsNumberInput<Spec.SpecHealerPriest>({
-			// 	fieldName: 'prayerOfMendingDelay',
+			// 	fieldName: 'prayerOfMendingJumpDelay',
 			// 	label: 'Prayer of Mending delay (seconds)',
-			// 	labelTooltip: 'Time between each heal and jump. The first heal occurs after this delay.',
-			// 	getValue: player => player.getSpecOptions().prayerOfMendingDelay ?? 2.5,
+			// 	labelTooltip: 'Time from one heal to the next.',
+			// 	getValue: player => player.getSpecOptions().prayerOfMendingJumpDelay || 1.55,
 			// 	float: true,
 			// 	positive: true,
 			// 	max: 5,

@@ -32,8 +32,13 @@ func NewHealerPriest(character *core.Character, options *proto.Player) *HealerPr
 	healerOptions := options.GetHealerPriest().GetOptions()
 	basePriest.PrayerOfHealingMode = healerOptions.GetPrayerOfHealingMode()
 	basePriest.PrayerOfMendingJumps = healerOptions.GetPrayerOfMendingJumps()
-	basePriest.PrayerOfMendingDelay = 2.5
-	if delay := healerOptions.GetPrayerOfMendingDelay(); delay > 0 {
+	// Delays in EV-0242.
+	basePriest.PrayerOfMendingFirstHealDelay = 0.87
+	if delay := healerOptions.GetPrayerOfMendingFirstHealDelay(); delay > 0 {
+		basePriest.PrayerOfMendingFirstHealDelay = delay
+	}
+	basePriest.PrayerOfMendingDelay = 1.55
+	if delay := healerOptions.GetPrayerOfMendingJumpDelay(); delay > 0 {
 		basePriest.PrayerOfMendingDelay = delay
 	}
 	basePriest.HolyNovaHealTargets = healerOptions.GetHolyNovaHealTargets()

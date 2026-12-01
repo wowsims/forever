@@ -30,9 +30,10 @@
   Heartpiercer, Night Reaver, Nightblade, Phantom Blade, Quillshooter, Rivenspike, Skeletal Club, Spellsever Crossbow,
   Stalvan's Reaper, Strike of the Hydra, Sword of Decay, Tainted Pierce, The Blackrock Slicer, The Ziggler, Thornspike,
   Twilight Maul, Venomstrike, Vibroblade and X'caliboar, §Count of the 2026-11-06 to 2026-11-22 reports
-- Later count: Felstriker, Shadowblade and The Cruel Hand of Timmy, §Count of the 2026-11-13 to 2026-11-26 reports
+- Later count: Shadowblade and The Cruel Hand of Timmy, §Count of the 2026-11-13 to 2026-11-26 reports
 - Later count: Kang the Decapitator, Linken's Sword of Mastery, Pendulum of Doom and Supercharger Battle Axe, §Count of
   the 2026-11-12 to 2026-11-29 reports
+- Later count: Felstriker, §Count of the 2026-11-15 to 2026-12-01 reports
 
 ## Method
 
@@ -1097,60 +1098,186 @@ y6D3jqgWt8TvpNYM 1; yMPtxfd1h84c7ART 5.
 
 ## Felstriker (12590)
 
-- Count: §Count of the 2026-11-13 to 2026-11-26 reports
+- Count: §Count of the 2026-11-15 to 2026-12-01 reports
 - Proc: weapon proc 16551
 - Rate: 0.5 PPM, measured
 
-3,197 procs on 217,803 rolling hits, 95 wearers, 153 runs, in the main hand or the off hand: all hits 0.52 [0.50, 0.53].
-The rate is all hits, which the one-hand white and specials rates agree with. One-hand white: 0.51 [0.45, 0.57], 166
-procs on 11,548 lone units, 18 wearers. Dual-wield white, which sets no rate: 0.46 [0.42, 0.49], 779 procs on 60,374
-lone units, 78 wearers. Specials: 0.52 [0.43, 0.62], 128 procs on 8,703 lone units, 58 wearers. Two-roll abilities,
-priced as one roll: 0.75, 1 proc on 47 lone units (Execute), left out of the rate. No paladin wears it in the count.
-Direct: window [-20, 100] ms, median 0 ms, 98th percentile 0 ms, 678 isolated hits. Dropping the swapped stretches (220
-active minutes, 4% of hits, in 19 runs) moved the read from 0.50 to 0.52. 2 runs logged in two reports count once.
-Reports from 2026-11-15 to 2026-11-26.
+10,971 procs on 743,591 rolling hits, 397 wearers, 657 runs, in the main hand or the off hand: all hits 0.52 [0.51,
+0.53]. The rate is all hits, which the one-hand white and specials rates agree with. One-hand white: 0.51 [0.47, 0.54],
+655 procs on 45,638 lone units, 91 wearers. Dual-wield white, which sets no rate: 0.47 [0.45, 0.49], 2,338 procs on
+174,497 lone units, 311 wearers. Specials: 0.52 [0.47, 0.57], 498 procs on 33,716 lone units, 237 wearers. Two-roll
+abilities, priced as one roll: 0.44, 1 proc on 81 lone units (Execute), left out of the rate. No paladin wears it in the
+count. Direct: window [-20, 100] ms, median 0 ms, 98th percentile 0 ms, 2,138 isolated hits. Dropping the swapped
+stretches (785 active minutes, 4% of hits, in 66 runs) moved the read from 0.50 to 0.52. 28 runs logged in two reports
+count once. Reports from 2026-11-15 to 2026-12-01.
 
-Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 0.52 [0.50, 0.54], 2,780
-procs, 84 wearers; the reports from then on 0.49 [0.44, 0.55], 417 procs, 14 wearers. The analyzer run on the reports
-from then on alone reads all hits 0.48 [0.43, 0.54], 417 procs, 14 wearers.
+At a rate this low the swap drop also takes stretches that chance alone leaves: 5 expected procs span more than the
+drop's 300 s of activity, and 0.7% of the gaps between procs run that long at any rate. With procs drawn at 0.50 PPM on
+the count's own rolling hits, 300 times, the same drop takes 3.0% [2.2, 3.7] of the expected procs in 56 [42, 70]
+stretches and lifts the read by 3.1% [2.3, 3.9]; in the count it takes 4.0% in 69 stretches. The read before the drop is
+0.500 [0.488, 0.510], and the dropped read with the chance share taken back out is 0.505; both round to 0.5. The lone-unit
+rates are counted on the hits the drop leaves and carry the same lift.
+
+Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 0.52 [0.50, 0.53], 3,340
+procs, 110 wearers; the reports from then on 0.52 [0.51, 0.53], 7,631 procs, 315 wearers.
+
+The analyzer run on the runs of one hand or one period alone, a period by the run's start:
+
+| Runs                                                            | Wearers | Procs |    Hits | All hits          | Before the swap drop |
+| --------------------------------------------------------------- | ------: | ----: | ------: | ----------------- | -------------------: |
+| One hand, no off-hand weapon                                    |      91 | 2,168 | 152,609 | 0.50 [0.48, 0.52] |                 0.48 |
+| Main hand of a dual wielder                                     |     148 | 5,082 | 346,796 | 0.52 [0.50, 0.53] |                 0.50 |
+| Off hand                                                        |     178 | 3,721 | 245,290 | 0.54 [0.52, 0.55] |                 0.51 |
+| Before 2026-11-20 00:00 UTC                                     |      32 | 1,138 |  74,922 | 0.54 [0.51, 0.56] |                 0.51 |
+| From 2026-11-20 00:00 UTC to push 114313 (23:47 UTC)            |      17 |   494 |  33,481 | 0.52 [0.47, 0.55] |                 0.50 |
+| From push 114313 to 2026-11-24 01:00 UTC                        |      76 | 1,708 | 119,078 | 0.51 [0.48, 0.53] |                 0.49 |
+| From 2026-11-24 01:00 UTC to push 114399 (2026-11-25 01:15 UTC) |      35 |   678 |  43,072 | 0.56 [0.51, 0.61] |                 0.54 |
+| From push 114399                                                |     294 | 6,953 | 473,416 | 0.52 [0.51, 0.53] |                 0.50 |
+
+Per lone unit against the same class's lone white swing, the weapon in the off hand rolls on Shank once from 2026-11-20
+on (142 procs on 9,067 lone Shanks, 1.16 of a dual wielder's white, which reads low by its hand labels) and never before
+it (0 on 1,124), and never on Bloodthirst (0 on 5,202). In the main hand it rolls on Sunder Armor's landing (72 on
+4,432, 1.14), Revenge (172 on 10,967, 1.10), Heroic Strike (62 on 3,886, 1.12), Eviscerate (193 on 12,535, 1.16) and
+Backstab (61 on 4,898, 0.94), and not on Shield Slam (0 on 14,044) or Shank (5 on 11,174). Sinister Strike reads 0.80 on
+40 procs and 3,786 lone units.
 
 | Class   | Wearers | Procs |    Hits |  PPM |
 | ------- | ------: | ----: | ------: | ---: |
-| Rogue   |      57 | 1,831 | 124,443 | 0.52 |
-| Warrior |      35 | 1,344 |  92,201 | 0.51 |
-| Hunter  |       3 |    22 |   1,159 | 0.67 |
+| Rogue   |     249 | 7,327 | 495,001 | 0.52 |
+| Warrior |     139 | 3,563 | 243,994 | 0.52 |
+| Hunter  |       9 |    81 |   4,596 | 0.62 |
 
-Reports and fights: 1ADrPJVmwgaxLqMc 1; 2aZ6C1vRF7DAHMBn 2-3; 2jJ1L8FPHzTB4fKG 1-5, 7-12; 2qAWx1L63KfkcJaD 1-9;
-2wMznDRvmkpbtHxA 5-7; 2wPQmVqbdCcZW9gv 528 fights from 1 to 629; 3DPvXKRnTJWxZCt8 5-6; 3bdcFvQtDZhnXHfg 15-28;
-3cabDLxwK71Gzq2Q 8-9, 11-12, 14-17; 43R1XHKpfLgybZqm 1-4; 4TxMfmFpzBJ6aN1j 5-7; 4ypMXT8RDZgcKVwf 1-12; 67fqCHN9ZManpxrk
-4-20; 6gnM4ThfQPLHkG83 1-11; 6ht4rB7GNxMFRbCJ 2-5; 6jvXHDwNAakZGBxF 1; 6vAwndj1FxBcDKq8 3; 7HpBD1Z9fJcbA6Ga 1-2;
-7ZWFDG4XBPKqf8zR 33-36; 7gW8baTzVZ9pYXFm 1; 7tbWfYqJFd4vzL3p 1-2; 8Gw7m39ZXFz1y2fv 1-32; 8JTGAcnFYvtmjLN7 5;
-8cqCXZHgpw9Px2hK 1-28; 9JqKQBY68twcR2hT 1; A6qcQ9jtTNXKbvYh 6-45; AfZHhcnwNaRJYpgT 1-3; B6bvH1fQ4kAcyRzt 1-2;
-BPVxqXWLc3FJTpMh 4-6; BfMQJT7g4mZL6taF 1-41, 43, 45-85; CApKmW3knZr8x4HR 34; CxbgQvRAL61MZdc4 1-4; D2nQcj6wFbmBgVyJ
-1-37, 39; F4JAb8gjwrQDCP2T 41; F9hmfgQHZbYTKyz4 1-3; FBLTNkwYgtPzjyfh 1; FDmvgpZLhVbcHqxK 1-5; FhG3AxYL9ZNP4RvV 1-15;
-Ft1rJVHX3kz7yLBZ 1-3; G1Q9MpkRF6BmhD2H 1-3; G29y3QBWV7XDR6mj 11; G7CL9NkZtpXWrBy4 2-19; G9NmY7ARvHKyb8Cn 51, 53-54;
-G9TVWxhmHjdc3Ptw 1-3; GXw2BAjbtRHv9Fr6 2-5; GhHZQDn4zgckNf2R 2-4; Gqvf8dNR3mpJQg2b 1; HLtZjNGzq9bQc6rd 2;
-HvtmnFTPNZQRWg86 1-3; HzKL2XB3rx1hk8Wy 1-4; JK6dgtv2N4QCqjnZ 1-2; JbQyngR8NWXKardc 60, 62-63; JyxTCZaVf2KznHw1 1-3;
-KkRW7Am81LaJqHYz 1-3; L6fHWjbn3NVqgpkr 1-5; LF63qnYybWDpCc12 1-4; LrNcfVvw3PqBQ9CA 1-10; M1tPx9DBZGYgCa4f 1-3;
-MnFgXa87WRKPmADy 1; MqzhQN9FPHL3fBvT 1-2; NjWKPpHgymCT832A 1-19; Nmv3nfLwY91hZy86 6; PKBd6Vz2Gkjwp9Zt 1-2;
-PMtHv3y76FCj8AWB 2-6; Pk6V914wLHJpxA7f 1-3; QMLY8q2XNVry7bpj 42; QNfaZ9MTnWpFrqb4 151 fights from 1 to 199;
-QZ3hRyAMbDrj9cHz 3-14; QkVRc329w8nLTzKp 1-3; QwmphLYJXT7GazMd 9-40; T2aWdxMQ4Bw9tLGv 43; TNW9rHBt3MD1X8Ag 1-2;
-TNak4bKY8JvLqXDF 1-3; TYnZqwA2av9z6jG7 4, 6; Tg1Hcb7z2qAXWkCx 1; TmxZ31fRPBhjApqg 1-4; VL7Yxg3ZmJkNFM1j 2-3;
-VY1qcrJ4HxjCFnfX 1-2; VZAm6yQkGwD3XPKn 1; XWaTVPCnmNAzD7FJ 12-13; XhVMPfc7mqNJt2Wn 1; Y31f7vWzA4nVF6rd 1-2;
-YAZ7thCmypcGBTN8 11-33; YFtvD87kznr1CThg 6-7; YHRv2c3QqWZaLnmh 1-4; YmTFGMK1dg7XBz32 1; ZBXTKqHYa3QfkNxM 1-17;
-ZLqKhFbkAypnaY9t 1-2; ZVf9tDamcR1hk6AP 1; ZhyVJcb2v1zaLx3j 50; ZpNAtvBLPMKmf7YF 1; aFtMHKAG1vjTCwcq 4-34;
-aL7VmXZxPdgcBtjG 2-6, 8; anAZd29rK3vCJ4wQ 1, 3-11, 14; bP2CFzkZTLJ8q6Dn 1-8, 10-16; bPWwqdBY3vn8Kz6H 1-2;
-bxWNdRVg4C3Jwaj2 1-2; cKvwPrNmjRCFzgpZ 1; cPkXNvDW4hnKqMJV 1-2; cgMGCdPJQ84wzaBV 12-13; dF3zbWfawRkZ2j6K 30-31;
-dnDg7j9kRw6WtbML 61, 63-69; fMPL97aCA1ngvKQk 16-20; fRbxm7XVTNw8CYhK 25-29; fq8RFwhABxm2GY7Q 1-2; ftqKjgaPmbNvM21n 1-3;
-gBrvVXRcGKFP6j89 1-2; gHmyrJdbAB2nGkvw 1-4; gRpyT8V4KkBc6fMw 1-2; gYm2HAtf4bnC8QZT 6-22; gnBdKW9myaxzNP3b 1;
-gv9V6Ty1Qa3MBZW7 1-8, 10-36; h4m98xKRPayTnW2X 1-3; hZLykw9dRnYbtvKP 1-2; jC6FzGLJ2yn3kvw9 1-3; jNVAY2Pav8GcbFWn 1-2;
-jXTVfy3ApWKPYwDG 1-22; jn3dwzWPZ6r2ky1K 1-3; kMftb1JGnDLjzPwm 1; kX7FtxzjfYnw69TB 1-3; mCNxAVQ4bj3tvqyJ 1-2;
-mpgnDQbLWXY8jJP1 1; n7hQW3NYzJwmDaG4 36; nX1qbatTzGZ3CAwB 4-7; pRA73YvkarFVLNCZ 1-3; pdKXzcQAHr3MNhCa 1-4, 6;
-qGMZVBwJfdtRxr6Q 1, 3-13; qpYKczLm83WFN7ZR 1; rFRYL1d4yZDcHgq7 1-5; rdcZKVykDFH4f7mn 1-4; t1yGxzP7L3Aa6CQr 1-5;
-t2z1VPDRbwZqfcKN 2-16; t4bYnDj8QMyacA2m 1-2; tPbh63Rc4J8xdv1Q 1-9; thqTyPArmkxfMnK7 5-36, 38; tkPZYqTRgCyWG3jM 22-23;
-tyrGHfnp3ghKNMz7 3; vZqVmLYQa6jwP3A9 5-16, 18-21; vazTdHkmWgA17pLc 1-2; wT6AKYHXqb3tMvGd 1-13; wfV2DJZaNtY8rAHM 1-2;
-x64Wd3Z8A2TKCDXL 1-2, 4-5; xRPN2jwhCg6abJVH 1-5; xbc7XGytaKACYVT9 1-16, 18-19; yPVkKpqtfJM27WFB 1-7; yZvwm7pRYDkAPGL4
-1-3; yfKb1MthLFDc4ANG 1-7; ygMZKDTYd4qCQ9mP 1-5; z9wcdxZaRLhWk1Qf 1-3; zVhC3bma8v4jTBp9 1; zqXGMvdTDmQaZgtL 1-2.
+Reports and fights: 17PDTrYNd6hvcMWg 3-9; 1ADrPJVmwgaxLqMc 1; 1DdnC73rJYKXVzvc 1-2; 1DtnwRVfJ26Ay9Lp 5; 1MH7nQwZ2Lmdj84R
+1-17; 1rq3RPb8WwBYcpXy 1-2; 1t47fgGwHD632PWB 11-17; 1tcLxmY4Nf6Cbhz8 1, 3; 1tgvXGqRfbaczr2p 1-24; 2LyBGFN6Qm1cTDh8 1-5,
+7-9, 11-12, 14-15, 18-19, 21-46; 2MvKXxZr8DjAmbqB 1-3; 2P96AtzDLQZKT3GN 1; 2QPMwDR4jg9tBVaW 5, 7; 2ZhaprQgqczPAkHy 1-3;
+2aZ6C1vRF7DAHMBn 2-3; 2jJ1L8FPHzTB4fKG 1-5, 7-12; 2kQ7ZMP4H6YWhtry 1-3; 2p8D947MRhyHFcWK 1; 2qAWx1L63KfkcJaD 1-9;
+2wMznDRvmkpbtHxA 5-7; 2wPQmVqbdCcZW9gv 528 fights from 1 to 629; 2wTkNVypZYWCz6aB 1-3, 5-11; 2xY9fcWgpnTGz36A 1-3;
+31gWhdkbYqJGzAcj 1; 32T1KMZz89kwdqFc 1; 38b2XhfvFd9PKBA4 1-3; 3DPvXKRnTJWxZCt8 5-6; 3JZN4YPchfdtvbLp 2-4;
+3JnAfWL9vDHQdmNM 1; 3VHBZ4C9Jn8wFzPy 1-4; 3bdcFvQtDZhnXHfg 15-28; 3cKm6NHrXMwW1tJ2 1-9; 3cabDLxwK71Gzq2Q 8-9, 11-12,
+14-17; 3hBxDZC7nz2cH6bf 2-3; 3ptcjmYPaBhQNkZX 1-3; 3qWHZBcKabFCxhzQ 1-9; 3yJLxWDbNF67qRYP 1; 43R1XHKpfLgybZqm 1-4;
+4BRyw7fL32krGDcM 1-2; 4HDnJ9qvKATWGFd1 2; 4HQ1Ng9xkazLf8rq 9-10; 4LVh8gpZv1Hc793R 10-11; 4TxMfmFpzBJ6aN1j 5-7;
+4WRCpdGAyKTQwbLa 1-15; 4ZhPK3JGMCz8BXFw 2; 4fndm1M9ZKJwxBPc 3-5; 4g3caTHr9tLYJmKP 1; 4ntRLypA6zd8YBQm 1-4;
+4pHYJFyjTP2CvL3t 1-2; 4wqmvnVDYr9Pd3tX 3; 4ypMXT8RDZgcKVwf 1-12; 61bADqPBd43TrcFh 1; 61zDx4XhPvnpZGFM 1;
+67fqCHN9ZManpxrk 4-20; 6Ndfy4nAap8M7hrD 1-3; 6YtZcBJGqLXa3nK8 1, 3-4; 6ZMH7tBVwGfaTQxL 1-2; 6bkNJ782QyqPvgLp 1;
+6gXr8KMpYNdHCDFB 2-3; 6gnM4ThfQPLHkG83 1-11; 6ht4rB7GNxMFRbCJ 2-5; 6jvXHDwNAakZGBxF 1; 6vAwndj1FxBcDKq8 3;
+6ydDMG7FZhWjXxPr 1; 73Xv4y9aHcGrxCP2 1; 74h9PQwZNdxGpbCk 3, 5-36, 38-42, 44-45, 47-50, 52-55; 76mwYCZTgrNQVPb8 1;
+76qywVpgxtR9GCkJ 2; 7HpBD1Z9fJcbA6Ga 1-2; 7K2GWg9T8kzDZ64n 1-3; 7KYNVh1cyzJMTfwt 1-2; 7QkP49vcqVMbHp82 1-4;
+7Wmtgj8PC2Gy6xhq 13-14; 7ZWFDG4XBPKqf8zR 33-36; 7gW8baTzVZ9pYXFm 1; 7nfGc4JPBjNTRQVa 1; 7tbWfYqJFd4vzL3p 1-2;
+7vF2J6zTWcp39Gdw 5; 7xD3CJ4kyjBwdngz 5; 7y9cg8p4hrqBwdjX 1-2; 7yQ8fxhYkcbFw42V 1-2; 8Gw7m39ZXFz1y2fv 1-32;
+8JTGAcnFYvtmjLN7 5; 8T97MVFGAjgfpYHK 1-13; 8cqCXZHgpw9Px2hK 1-28; 8dDFP2W76vHJV9QL 1; 8gLrhWz4ByDYdPcC 1-3;
+8nHD1ANaJjXrvm7k 1-4; 8nHNJDbjCtxqfy46 3-5; 8p7HnXv92M4Tgtdc 2; 8w2kbzjgXC6cVrdJ 1; 8ypbRjz71vkQfdJa 1-7;
+9D1RkwzGLQT8qtMJ 4; 9DB2ZPgTcVbmvtKW 1; 9JR2hvNX71aTbBp6 1; 9JqKQBY68twcR2hT 1; 9NdRBkwtaA6xYzZM 1, 3-6, 8-15;
+9XNPFtyC3cgk7jhp 8; 9gVMwA17R4XkCNBc 1-5; 9hjdA7VpQcamFq2P 2; 9qZbnzfHkXNpVDJ2 1-8; 9xDmvnbNBrLf7cAh 5, 7-8;
+9zwNFJMLKHyntP2m 5-7; A19grMDpRqV8nLaW 1-2; A6pmrCYMfGjWK12z 3; A6qcQ9jtTNXKbvYh 6-45; A7yNrWMa4HJTpG1X 1-3;
+A9gwm8aBX23Rj74V 10, 12; ABxp3gYZTjzytnC1 3; ADTV9fcjC8gwHnzd 1-3; APGB32HZgJWcywp6 2-3; AfZHhcnwNaRJYpgT 1-3;
+AhDfrGpHkwvjNXKb 1-3; AnhLFvGZrkxHQ6pz 3; AnkfDc6wQV3dJmNX 3; Aw9hkbjXPQdZ6rNW 2-5; Ax8P3ZkDjbgXVMRt 1-2;
+B6bvH1fQ4kAcyRzt 1-2; B718xTYkgcDaPwXr 4; B7ZdkvgFyPxpYh9W 6; B9y2JmgGw7F6PD4W 2-8; BHgXWV6NkM3bQF1q 2; BJbnWphdAxHkM4rZ
+1-2; BKPHFzqAwG68Y3jx 1-4, 6-8; BKYTDandNkLR38bV 1-2; BPVxqXWLc3FJTpMh 4-6; BPf3v6gTY7zmCkc9 1-4; BRayAtbpw6cVLFT8 1;
+BTXH2rqtR1jGQ6Kn 1-3; BfKWNtTzZ3kP26VJ 1-2; BfMQJT7g4mZL6taF 1-41, 43, 45-85; Bnz3NyWX82q9JfT4 1; Bv1wAbztjpXh93Kf 1-4;
+BzvhmwPdD2pa4nAX 1-7, 9-17; C1A4fcwFm28yK6Lt 9; C4Jk2BbWPL9cnQYq 3; CApKmW3knZr8x4HR 34; CAxcMrdzk8a3PVtN 2-3;
+CLVXp6wvYTNmhQ1H 2; CP43azxGMYVA9Kch 2; CVtJ7Fa39X1NTYwM 1-5; CWQ8BRa2t6pDydwY 12-22; CkVM3JfDAB6qLTtZ 1-2, 5, 8-10,
+12-20; Cm6RGvzfD9ZMVbjF 1-12, 14-16, 18-25; CpQmbG7JzMBZFgwx 2-10, 12-16, 18-19; Cx9ZvnbMgRGdtWN7 40-45, 47, 49-60;
+CxbgQvRAL61MZdc4 1-4; D2nQcj6wFbmBgVyJ 1-37, 39; D7GJ1ycZaAwb6rV2 1; D8drxw9vLqMjtN1X 1-3; DGB629mavXygkh8H 19-20;
+DJFzNLhfH4YTw6G3 1-2; DL2J1Zt8qwnQYHkC 4; DRdWhLx2rPj8yNBK 9, 11-15; Dhym3TX6aAz89CKV 2-4; Dk4GM9LTcWft6mFq 2;
+DnBT4HkRpP1Y9r8b 1-5; Dnmthqrvx6JY4wP7 1-2; DrcN6qy8fjJ3CFGV 2, 4; F4JAb8gjwrQDCP2T 41; F6tLG1rT872awVZd 7;
+F9hmfgQHZbYTKyz4 1-3; FBLTNkwYgtPzjyfh 1; FDh3C9kLKrnNRdzT 3-7; FDmvgpZLhVbcHqxK 1-5; FGCQTaDcwM3KPRjZ 2-3;
+FGnaHrCbkqfLypdw 1; FM8yNZxkR3vKTAJt 2; FNcgtRZ1MrYdDqQv 1; FXk428jbTW79nKBq 1-11; FhG3AxYL9ZNP4RvV 1-15;
+FnHyZAa6LhDGTm9X 3; Ft1rJVHX3kz7yLBZ 1-3; G1Q9MpkRF6BmhD2H 1-3; G29y3QBWV7XDR6mj 11; G4FtMLw63ABn8phK 2, 4;
+G7CL9NkZtpXWrBy4 1-19; G7X1CkT8z6PrfjWM 721 fights from 1 to 871; G9NmY7ARvHKyb8Cn 51, 53-54; G9TVWxhmHjdc3Ptw 1-3;
+GBJ6taVfgD4hkQHF 1-2; GCFQHvPhyBLtgW78 1-6; GKJg97XZzB3hPLmF 2-3; GM6Hgp3zdb1kFxyq 1-2; GNDw6W9VdYj3g8Kz 1-6;
+GQY8BrVJLw3mgdhM 1, 4-6, 8-10, 12-18; GRQ9cDT2xmpPaHzK 4-5; GXw2BAjbtRHv9Fr6 2-5; GcLFMVzHmqhYB1Q4 1-12;
+GhHZQDn4zgckNf2R 2-4; Gj7dyLnXwJ1B3VYT 1-2, 4-6; Gp4FkNwgRtQm9Jav 9; Gqvf8dNR3mpJQg2b 1; GyFk4DfxbY2QHK3n 1-17;
+HDwGaLJfYqd8ZjgW 1; HKQzFdBZ2kpWcgmy 1-8; HLtZjNGzq9bQc6rd 2; HVftpd8PvGBghZ9y 1-11; HXhAJYfgkv9RDcbq 1-2, 4-5;
+HYht7KpZjBcGJxgX 1-2; Hc8FwGVjXLYxzmPr 1-2; HgBCnFKprVhL3J2Y 3; Hj2cKVvnb4QykZJ7 5; HjA6NhRYmn7Wxwv2 2-3;
+Hnk8TFthVGPBfy1v 1-3; HpzXmMZCR2DYFbdL 4; HqwZG7rfy6dg9RL2 1, 3-11, 13-16, 18-19, 22, 25; HrRPLdZ4Acnmj6a1 3-10;
+HvtmnFTPNZQRWg86 1-3; HzKL2XB3rx1hk8Wy 1-4; JGXYvwQ6b9LDtzkg 1, 3; JK6dgtv2N4QCqjnZ 1-2; JMYwa6fGh9L3g4jQ 1-3;
+JPcRBzYZ9t1pgXdv 1-2; JQGhW8DNtPjyzLMx 2-3; JQkwMbWvrjfCXaDh 1-10; JYkPxpj8QwHNfmy1 14-18, 20-21, 23-49;
+JYqh1MBVc24GLCgn 1-2; JaBrPAdZxXywNMk4 3-8; JbQyngR8NWXKardc 60, 62-63; Jm2LgAWrMNw6V9pf 1-9; JngFMjRXmG47VDAy 2-6;
+Jr1vg97baDmWqKh6 2-4; JxGqRFyY6DLW2fNC 1; JyxTCZaVf2KznHw1 1-3; KNL46DyZrW89QbRf 1-3; KYLFaxzN8DWCXB6b 1-25;
+KjNvCw6fPxJgDt4B 4; KkRW7Am81LaJqHYz 1-3; KmFDyagnC2QTd3fv 1-2; KwktVrb6hBGfXpaA 2-3; KyAFadbJ6DLf1x92 1-8;
+L4gwpjXZhNbVRFaA 2-7; L6fHWjbn3NVqgpkr 1-5; L8HDxaznh4ktgjM2 1-5; L9YKG8TCAfJ7DPB3 1-4; L9fAZv6Yy3gCaXjP 5;
+LF63qnYybWDpCc12 1-4; LJK6dr9TCGkfmaZq 2-3; LTypDGQBr4xq261C 2; LdVWyCjXHwmDqGRt 5; LkMa3vFjZgCJfph7 1, 3-20;
+LrNcfVvw3PqBQ9CA 1-10; M1tPx9DBZGYgCa4f 1-3; M3wk9GqyWRnr1ZYc 1; M7AN2ncZtRT9BhfJ 2-3; M7WwNFdKbGXB8fVr 1;
+MGA4PWaXJHNpr8xz 1-7; MLnAvzaK1d2hC6RT 1-2; MgFWBJ1Pa6Zc2KGk 2; Mj74LdvhyKVxAFBn 1; MnFDbWt6VRPq7Cd9 1-3, 5;
+MnFgXa87WRKPmADy 1; MnvpVJzb8jtq1fTy 4; MqzhQN9FPHL3fBvT 1-2; MrktA8yCdbVhf1qW 2-3; Mwn2BJzFbjLcr6qR 2-4;
+MyHKBJADbxha9LWf 1-3; N1Wf6d7QhbZkc3Y4 1-3; N6AznPTpKVJ9Gd7F 1-3; NBtV6jvkAJfQb87a 25-36; NDFTVwyAmbMK12jk 2, 4-5;
+NDcvBqy3rgkdVCfA 2, 4, 6-12, 14-15; NDw9y8nMLgmcbfAj 2-4, 6-9; NFt6pYhw9rLAKg2z 1-7; NPjAyV6RBgca4pMZ 1;
+NQtDd92VRYqcLPXr 2-4; NTVQwrnfHBg2d6mj 1-3; NXZgqhBnLdcJmx7Y 1-12; NgZaHzd9qFBLmvw6 1; NjWKPpHgymCT832A 1-19;
+Nmv3nfLwY91hZy86 6; P9hRq84y1kfgnvMD 7-8; PG7FBvpZk4D6ThfV 1; PKBd6Vz2Gkjwp9Zt 1-2; PMtHv3y76FCj8AWB 2-6;
+PRaNzMDCBmgdyYZH 2-17; Pk6V914wLHJpxA7f 1-3; Q4gXm8bBrLF1tnC9 1; QCAkd2HtPwgDpX7T 2; QL6R2k9gnDw7FB1X 1-3;
+QMLY8q2XNVry7bpj 42; QZ3hRyAMbDrj9cHz 3-14; QZkjK37ypAFHa2Pq 1-3; QkVRc329w8nLTzKp 1-3; QkwRyB7X8gLWhn2q 2-6;
+QmX8yngwPpGTdRrB 1; QnVK7qY6kN9GxtwA 1-3; Qr2hVGLaFDydjxNC 1-2; QwmphLYJXT7GazMd 9-40; QygPDzCnAVLvaY2W 1-3;
+RGgLNQ3ADY6fq8Mm 2-4; RW91FgNq7MBXJjGt 2; RYKPNmj3HBV24g8M 1-3; RcvBQDwjqyGK8ba2 2, 4-7; RmhjwnrKdYqDf9k4 1-2;
+RnmwWtTP798AhJyG 4; RpBMdG3jANKJ8yLZ 2-3; Rr7Hf4wN13mxQTk8 2-5; RrBmMF1d7hc6HN3j 1-6; T1YP43D8Gqg7JdRK 3-8;
+T2aWdxMQ4Bw9tLGv 43; TAqPtYvWkgh7GrbV 1; TC7kgcFh1bvwPKYW 1-4; TNW9rHBt3MD1X8Ag 1-2; TNak4bKY8JvLqXDF 1-3;
+TY8hRktpNaCnDXM2 1-3, 6; TYnZqwA2av9z6jG7 4, 6; TdGFLx8npvJ6fZKM 1-4; Tg1Hcb7z2qAXWkCx 1; TmxZ31fRPBhjApqg 1-4;
+TwXmYcHWAkQNnMpJ 1; V1XQN8DmnyzRakKW 7; V43Rnk6qA8KY9FmL 5; VAcQnN2ZWrBFGDgf 1; VFgr4cv7ZxfJjhG3 1-2; VJHx2aFwjtRkc8Ap
+1-11; VL7Yxg3ZmJkNFM1j 2-3; VX6QqzCRBGvZjnkY 2; VY1qcrJ4HxjCFnfX 1-2; VZAm6yQkGwD3XPKn 1; VcZfyb8nrWNg6qAt 1-2;
+VhGrWFfmLZzvRjDa 1-4; Vjq24knPLdX9GfBt 1-4; Vk1pntZPL8qvazHj 1, 3-13; VvbZFQz7WdNyRBG8 2; Vy7gftxMDpBcWhZA 1-4, 6-8;
+Vz8yHpMbrJGkjZAa 1-2; VzKp4DjZ6cqRNQkX 2; W6qxzgdJLyDZFcYh 1-3; W8ZVwNhG1xb4Y3fK 2-5; WFmwBZxpdMP2JLAj 1;
+WJFwN6VBaAy1LZYh 1-8; WbKCaHRFG7xnQwZ8 3-4; WdqCzPM3TjNv697J 8, 10; Wn9tVQrwFb2MGChP 36; WpL8cvaMrbgFRYyn 42;
+WvkHYMPLg917jKwV 21-34; WwGf64vDBAq1PpXt 3; X1WdjM8qJR2ZhLG4 2-6; X4bZfKBqdyP1AGW7 1-38; XAgT7fnydpP1xhZY 1-5;
+XDL8NcW7bqvjdRwg 1; XJZQLAw1vgqMPBcT 1-3; XMQmBx3cDCYV9rkj 1-2; XWaTVPCnmNAzD7FJ 12-13; XfQ1JAMKF3VdyHqW 1-2;
+XgTkpMHrazRy14WA 1-3; XhVMPfc7mqNJt2Wn 1; XxnzVJ96KqtkvZ3m 52; Y1TMHpky2gCV4fNr 1-2; Y31f7vWzA4nVF6rd 1-2;
+Y36rGfA2c7d1RWzH 2-3; Y3kgJ48fZ6Lrhyzx 1-11; Y4dzjckXw1GpNqKB 1-17; Y7nwkahbXgLrvK6P 1-3; YAZ7thCmypcGBTN8 11-33;
+YD3jJrFt1NZQmwkq 1-7; YFtvD87kznr1CThg 6-7; YHRv2c3QqWZaLnmh 1-4; YKBWMVpyvNb7dwrj 1-3; YP8xAznhqvJRgLGp 2;
+YTCQDdyMa32p1k8x 12-13; YTcJFa7BXK3xZ9gr 1-3; Yb8hnV3RHCKdLzMW 9-10, 12-15, 17-20; YcFCX8r4pq1GBgwa 1-4;
+YhtmzvgjDBcaX2L6 21-27; YmTFGMK1dg7XBz32 1; YrBhdtMfnRjWm1HK 1-4; Z2QBPH3cRfYKT7Gn 2-3, 5; ZBPwrmvMAVqFY9Tt 1-3;
+ZBXTKqHYa3QfkNxM 1-17; ZGJAML2f9FmDtBRn 15-27; ZKFfkr1J4XaGP38Q 1-3; ZKazBd6RDqvhXHQG 5; ZLj2wtV7JAzbaYdP 1;
+ZLqKhFbkAypnaY9t 1-2; ZQ3W7Hv1rJ6PfAnx 2-6; ZVf9tDamcR1hk6AP 1; ZhRVvCPA3Y2Mrqf8 4; ZhyVJcb2v1zaLx3j 50;
+ZktRGKq82VWjL6nw 1-3; ZpNAtvBLPMKmf7YF 1; Zv792rzqLNa1KAT4 2-3; a3DcZ26pJdYwG89x 1; a6dCqgrjYDA1mb4k 1-5, 7;
+a9HbmCBgQ7hkGfwj 4; aFtMHKAG1vjTCwcq 4-34; aGAjdpw4gkvDBWKh 1-2; aKfgHrZ98R3T1tzq 1-3; aL7VmXZxPdgcBtjG 2-6, 8;
+aRLjZtJw2FrDCzmY 1-5; aWP3MkfwDn6vK7Gt 1; aZgLfcGbHQRCzxmM 1-2; am18k4AHTdGfPY6p 43, 45; anAZd29rK3vCJ4wQ 1, 3-11, 14;
+arZQGPmvw173Wc8j 4; ax2tcRNAP6vF49LK 1; axNq9JP1pkFyDBtT 1; aytX1nGCqHQz98AD 1-2; ayzTX2KCtfpcbJ4n 1-7; b4L7ndtGAyB6FxXr
+1-11; bKZ7YBnhvxpqjzgH 1; bLrXZB9Hk4tPNAjd 1-2; bP2CFzkZTLJ8q6Dn 1-8, 10-16; bPWwqdBY3vn8Kz6H 1-2; bQHP2YnwxjGWXFVh 1-2;
+bQwjBDTMAYzq3f84 1-3; bWjmzYhN8HtTGdnk 1-2; bhKfQj26zVmXA7Ta 2-6; bhNx6p7D23H8fnPM 1-3; bmxj4gKAywLMpBhr 2622 fights
+from 221 to 3219; brpW7tczP6BhXCJm 2; bwaGC7jVkhA2WF3m 2; bxHkVavTWhjm1cAY 1-2; bxWNdRVg4C3Jwaj2 1-2; c18YvwR3bQf6CykX
+1-2, 4-5; cGJgNwZrPn1yTXxf 1; cKvwPrNmjRCFzgpZ 1; cLHNq8zD4db91JpF 3; cNn8WyLQRqABdkFg 1; cPkXNvDW4hnKqMJV 1-2;
+cWVq4taHrzd2GMCP 1-7; cXwtdZnb3yv1jgGB 1; cf9LwRYktpgvZdH8 4; cgMGCdPJQ84wzaBV 12-13; cgwA23jWkC4R91Vm 1, 3;
+chZNz74LXd8rMbtB 1-2; cqyxf1NPnC8WQJL9 1-2, 9, 12; dF3zbWfawRkZ2j6K 30-31; dGqvzDH8CyrM3X1T 2-3, 5-13; dM1CAJaK2jBRcDV3
+2; dWf2j1DAgHzxyGQM 9-46; dYx7mJNP2TRXj4Kh 4-8; daC3pDBj1L2Nvfy4 2-4; dcQWwRZJY3kypXvx 2-3; dhxq9RTWzH8AKYPt 4-11;
+dnDg7j9kRw6WtbML 61, 63-69; f4xwmBqVWhGMcAkF 2-3; f84aptVyBXPJ3WFc 1-3; f8LDqTF9Gw31BvNg 1; fMPL97aCA1ngvKQk 16-20;
+fRGpdMYzPkvHDTV4 1-6; fRbxm7XVTNw8CYhK 25-29; fV9gT2y6rR7nzGaJ 1-2; fq8RFwhABxm2GY7Q 1-2; ftqKjgaPmbNvM21n 1-3;
+fx3ANYgdKwLXDbcq 1-2; fytFp6ATd47Pj9wR 1-12; fz1JyMAgY6paCmjx 1-16; g1YV283cxqG4pWm6 1; g3nP1tQ9HFGrfjaD 1, 3-5, 7-8,
+12, 16, 20, 23; gBrvVXRcGKFP6j89 1-2; gHmyrJdbAB2nGkvw 1-4; gMkPRxGJtdpaKYXm 1-2, 4-5; gN9n2FMxVkXdACJP 5-6;
+gNaBd7mHvTJPWLkj 3; gRpyT8V4KkBc6fMw 1-2; gVYF2vHGr3QNJZx4 1; gYH381XGfPjvqQch 1-22; gYm2HAtf4bnC8QZT 6-22;
+ghBykpfGZ6DKRnVL 4; gnBdKW9myaxzNP3b 1; gnqTHJVmBbDK2pFt 1; gtpw7dDWYBfZacz8 1-4; gv9V6Ty1Qa3MBZW7 1-8, 10-36;
+gwpDLdTAtcHFBzPb 3-8; h4m98xKRPayTnW2X 1-3; hBYCQW1rcDJFX7g9 1; hP61xWHjRdBNTfrY 1-3; hQLf7AwGzHyWn3Rt 1;
+hZLykw9dRnYbtvKP 1-2; hqpn4P92A1NFXxwZ 1; hyTPXdD4Z26w8Vgr 1; jAB8NXGnJHL4gbhD 2; jC6FzGLJ2yn3kvw9 1-3; jG4ctAQMv9TbrpkY
+1-4; jMgBAW6JrbYZGdaF 2-4; jNVAY2Pav8GcbFWn 1-2; jPLz6aKxbpktmAcH 2-3; jWfDCghpYJKy9G3N 3-8; jX4qQwT6C1WG3cDt 1-4;
+jXTVfy3ApWKPYwDG 1-22; jfNB6a8wchntJC7v 59, 61-63, 65-67; jr3d8GNpHwnavtPf 1-3; jx76r4NWPZGXDaBp 5; jyc42dzkJDxgNqaB
+1-23; k2TZKYWwvpx6BGhc 2-3; k8DpFwHKRaWn2ztg 2-4; k8dR1D2JxMAmvn6f 3; kA7wyW6LV8RFZ9a1 2; kFaWyDjqmQNCvZhT 1-4;
+kHDwmKa9Wpqbh7PR 1; kHVFKdjLv8TZ2DGx 2-3; kMftb1JGnDLjzPwm 1; kMvw4GpaDrtfKR1T 2-5; kT1PNbfgAKvY84rz 1; kTKH1qFZYJhWvXVQ
+4; kX7FtxzjfYnw69TB 1-3; kYJf8FQRG1gpZm4M 1-4; kZ1XRpYFA6QfxMB2 1-3; kmh9QbH3xA1XGyMT 1, 3-6; knHtf7F6LMVQdY1b 2-5;
+kpPbhHwmvqyjJAZN 1-4; mACwqFWbrYy96Zkd 1; mAbdR7Dq12BZYhv9 1-2; mCNxAVQ4bj3tvqyJ 1-2; mKHrRz98jX3vBDp7 2-6;
+mVcF1aYgvMzZ3DfB 1-2; mVvzjyrLd6b8wMJQ 1-6; mnVfMcAZkhW7B14w 1-12, 14-15; mpgnDQbLWXY8jJP1 1; myMX78JHcvYafn4B 2;
+n1qPK3LGhX9Bpcxd 1; n2Pw1hKYZvxD9yfH 1-2; n62chNMdR39kbPYF 1-2; n7LVAaxWpfdHvyRN 16; n7hQW3NYzJwmDaG4 36;
+nFkrjBtNZLRGq4V2 4; nHc3JFrV8dPMkDYW 4-6; nHhZyJ4MN6vK9c2x 2-4; nNyMJQwZ87ArxRXf 1-2; nPd63M1QctLJHVWZ 4;
+nX1qbatTzGZ3CAwB 4-7; ndgRGWw8KNXHhfYF 1-11; nyF4g2WDLKmZC7QM 1-5, 7, 10-30; p1bC8HKyQhV7vWzc 1; p1xfwNZDtPn4XRWj 2;
+p6AKJqxtnh92PfvX 1-3; p8d9Hrc2L6ZmWn7t 5, 7-21, 23-41, 43-48, 50; pBDHMzvhPmWFkQ41 2-6; pBvqAjYNb8CR1WkL 1-2;
+pRA73YvkarFVLNCZ 1-3; pWNg3GY9rKc6kX8P 4; pYM3qNCxA9aRHTfz 6-29, 31-34, 37-38, 40-45, 47, 49-55, 57-66, 68-71;
+pdKXzcQAHr3MNhCa 1-4, 6; phH3DBTyNrzV6CmL 2, 4-5; pmnBdtqAHjkQzcrR 2; q3WTPbHMn16Z4RKk 2; q6xBh2K4jNmCRVd7 15;
+qGMZVBwJfdtRxr6Q 1, 3-13; qHaFbJ6jLzwvtpr4 7-8; qTmwjdC3Qh4JR12f 1-3; qab9ZtVfnGh7FkcL 36; qh6J8QHBLvyTNP2R 2-5;
+qhLPdDCBJ4mbc12z 4; qk7K2G6TMDz3HFc4 1-2; qn3P6gvy4GdkNARr 1-2; qpJzvA34aYmRZ8df 1-2; qpYKczLm83WFN7ZR 1;
+qrhajtPRkxLKN786 1-3; r1M24NvZapmhnJc9 1-4; r2VGJkCP7RTpaczd 1; r2mRkyYHZvzjGB74 1-3; r3TQDhRcyA48vwfN 3-4;
+rFRYL1d4yZDcHgq7 1-5; rFhJptbV1zKAx49B 4; rGPR94chdTvAWbHn 1-2; rHQj9knwKgBDJYb4 1-4, 6-8; rLRMfaK1Ccq6nFtw 2-6;
+rdMX6KAbzaC79mjq 37; rdTtw6AN3zyB81mG 2-3; rdcZKVykDFH4f7mn 1-4; rhGw29P4WApnNTqF 1-3; rjMPpLXcgH31NCWa 3-4;
+rq7gYpm3bQRFcJDa 1; rwBpNyR1zdH7cQxV 3-5; t1yGxzP7L3Aa6CQr 1-5; t2z1VPDRbwZqfcKN 2-16; t4bYnDj8QMyacA2m 1-2;
+t74mhrC8fN3Zx6GY 3; t8rfHGhgxcF42XCD 5; tGmMYvxQADVcbJRK 1-2; tMvW6aVmdQFfLYhH 1; tN8DhYyLprnwHaXP 1-2; tPbh63Rc4J8xdv1Q
+1-9; tRF4WVLMj3wQD1qN 2-4; tW6aVGb4yAwcFjvd 1-2; tYQMjGH3qgXBwv26 3-7; tZb7gBpfJYTj9KFG 1-6; tbfL3QrNphnZ289g 1-4;
+thqTyPArmkxfMnK7 5-36, 38; tkPZYqTRgCyWG3jM 22-23; tpXGzTyaFYrcm8wd 1-4; txHCY2TcjVMKwv3z 1-3; tyrGHfnp3ghKNMz7 3;
+tzLPA1y9ZQWHXYnw 1; v1Ga73m8Fnqkyx2d 2-5; v69Lh8D4BwpY1ZmQ 1-2; v8aHLC9Df2tFwWqN 1-3; vB26kyqXx194RAVj 1-5;
+vGPYMmW2haydbK8w 2-3; vPLykz2qxW4R6gbc 2-6; vZqVmLYQa6jwP3A9 5-16, 18-21; vawQ68h1b9gP2tzn 2-4; vazTdHkmWgA17pLc 1-2;
+w3cTNK1JpDqgQ9ak 1; w6tWcJKGLqXrYgkx 1; w76Mpqxjam9fLF3d 5; wT6AKYHXqb3tMvGd 1-13; wbGCYKmXgZf9q3FQ 1-2;
+wda7m3n9LJDAjMBq 2; wfV2DJZaNtY8rAHM 1-2; wmthR48VFHBgpbWz 1, 3; wnqGdZh7PaTDbzBY 2-5; wrb2kjcx78yWMHV3 3-5;
+wrkKXTMR7pxWzC4G 1-4; x64Wd3Z8A2TKCDXL 1-2, 4-5; xFWK7mn2AwBQJZd3 1-7; xRPN2jwhCg6abJVH 1-5; xT7z8qZPwhCcNFGY 1-3;
+xbRZTD2aYhHFXmGB 1-5; xbc7XGytaKACYVT9 1-16, 18-19; xcDkr83GfCJMzvw2 1; xdjHkPZtaY1m3J9q 1-3; xfDhc8tnQyjMb1qd 2-3;
+xgCfQwdzY8b9mNpk 1-2; xjXJWhmtaVgYq3p4 1-2; xkcrVBYjXpn4gQza 1; xwBkvP23HCX6FnJg 1; xzM7mGvNJpWXPan9 12;
+yBHndGMmAjQT4WY9 6; yDH3QrcqALk97a4F 1-5; yHDbQJwLVzpqW1fn 1-3, 5; yMbqGLNh6X2fHC3D 1-4, 7-9, 11-22, 24-30;
+yPVkKpqtfJM27WFB 1-7; yPvpYJzGwBMmN36L 1-2, 4-6; yV1M6C48b9czNZHW 2-3; yWc8Kk3B6jfqFDmp 8-10; yZvwm7pRYDkAPGL4 1-3;
+yfKb1MthLFDc4ANG 1-7; ygMZKDTYd4qCQ9mP 1-5; ynzAXkm14pQDfvPJ 2-4; ytnhjvkP61Fmw8gL 2-3; yvgF8CYzxLKpV76j 8;
+yxCpTvMJ86tc3rVn 1-7; z6T1P9pcLMDk3FZm 2-3, 7-9; z9wcdxZaRLhWk1Qf 1-3; zBDkXqRtxAMhWYGQ 2; zPkaymJ6CphLjndr 1;
+zVhC3bma8v4jTBp9 1; zYAqrG6V2DZwWvkX 1; zdW1wHA7XLxDapZ8 1; zgpAZCYxDn7KR2f8 1-2; zqXGMvdTDmQaZgtL 1-2; zqvGA6XRK1L8f7WZ 3.
 
 ## Fiery War Axe (870)
 
@@ -3622,12 +3749,12 @@ Maul and X'caliboar, measured, the classes past the first give under 3% of the r
 ## Count of the 2026-11-13 to 2026-11-26 reports
 
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights each section naming this count
-  lists, from every wearer stream on disk for its weapon; 353 reports in all for the count, 310 of them for these
+  lists, from every wearer stream on disk for its weapon; 353 reports in all for the count, 165 of them for these
   weapons
 - Game build: 1.60.1.70938 to 1.60.1.71139 by report date (70959 from 2026-11-17 15:19 UTC, 71037 from 2026-11-20 18:23
   UTC, 71091 from 2026-11-24 15:21 UTC in the US and 2026-11-25 02:19 UTC in the EU, 71139 from 2026-11-25 19:14 UTC in
-  the US and the EU); 202 reports of the count start after hotfix push 114313 (2026-11-20 23:47 UTC), 167 of them for
-  these weapons, and 66 after 2026-11-24 01:00 UTC, 44 of them for these weapons. The sim's item database is
+  the US and the EU); 202 reports of the count start after hotfix push 114313 (2026-11-20 23:47 UTC), 90 of them for
+  these weapons, and 66 after 2026-11-24 01:00 UTC, 28 of them for these weapons. The sim's item database is
   1.60.1.71139, push 114448; the hotfix each player ran is not recorded
 - Date: 2026-11-13 to 2026-11-26
 - Pull request: #1262
@@ -3649,3 +3776,19 @@ The count is EV-0221 §Method, run on these weapons.
 
 The count is EV-0234 §Method, run on these weapons. On Supercharger Battle Axe, measured, the classes past the first
 give 1% of the rolling hits.
+
+## Count of the 2026-11-15 to 2026-12-01 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights Felstriker's section lists, from
+  every wearer stream of the weapon: 646 reports; 5 more reports that list a wearer are private or gone
+- Game build: 1.60.1.70938 to 1.60.1.71139 by report date (70959 from 2026-11-17 15:19 UTC, 71037 from 2026-11-20 18:23
+  UTC, 71091 from 2026-11-24 15:21 UTC in the US and 2026-11-25 02:19 UTC in the EU, 71139 from 2026-11-25 19:14 UTC in
+  the US and the EU); 570 reports of the count start after hotfix push 114313 (2026-11-20 23:47 UTC) and 471 after
+  2026-11-24 01:00 UTC. The sim's item database is 1.60.1.71139, push 114497; the hotfix each player ran is not recorded
+- Date: 2026-11-15 to 2026-12-01
+- Pull request: #1327
+
+The count is EV-0221 §Method, run on Felstriker alone with the analyzer of that count (`analyze.py` version 19) over the
+stream of every indexed wearer. Scripts and results, in `forever-felstriker-1201`: `fel.py` runs the analyzer on the
+weapon's reports and again on the runs of one hand, class or period (`results.json`, `cuts.json`), and `swapnull.py`
+draws procs by chance on the count's rolling hits and runs the analyzer's swap drop on each draw (`swapnull.json`).
