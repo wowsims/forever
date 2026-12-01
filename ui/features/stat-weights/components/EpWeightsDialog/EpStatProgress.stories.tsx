@@ -34,5 +34,7 @@ export const BeforeTheFirstRound: Story = {
 	args: { rows: ['Strength', 'Agility', 'Hit', 'Crit', 'Haste'].map(name => ({ name, done: false, progress: 0 })) },
 };
 
-/** A fixed count names no stat, and the list is not there. */
-export const FixedCount: Story = { args: { rows: [] } };
+/** A fixed count runs every stat through it in the same rounds, so the lines move in step. */
+export const FixedCount: Story = {
+	args: { rows: ['Strength', 'Agility', 'Hit', 'Crit', 'Haste'].map(name => ({ name, done: false, progress: 0.4 })) },
+};

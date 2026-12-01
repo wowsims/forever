@@ -292,20 +292,24 @@ func TestStatWeightRuleCarriesTheWidestEpCiOfTheStatsItStepped(t *testing.T) {
 				t.Fatalf("stat %d before the first round is %v, want its unit stat at no progress and not done", stat, row)
 			}
 		}
-		if wantRows := map[bool]int{true: len(rule.statLanes), false: 0}[target != nil]; len(rule.statProgress) != wantRows {
-			t.Fatalf("target %v: %d stats before the first round, want %d", target, len(rule.statProgress), wantRows)
+		if len(rule.statProgress) != len(rule.statLanes) {
+			t.Fatalf("target %v: %d stats before the first round, want %d", target, len(rule.statProgress), len(rule.statLanes))
 		}
 		stepped := stepMadeUpRun(t, rule.statWeightRule, madeUpRun{stats: madeUp, stepper: rule})
 		last := len(stepped.decisions) - 1
 		for round, rows := range rule.progress {
-			if target == nil {
-				if len(rows) != 0 {
-					t.Fatalf("round %d of a fixed count carries %d stats, want none", round, len(rows))
-				}
-				continue
-			}
 			if round > 0 && &rows[0] == &rule.progress[round-1][0] {
 				t.Fatalf("round %d reuses the list of the round before", round)
+			}
+			if target == nil {
+				// A fixed count: every stat is as far as the count is run, and done with the last round.
+				ran := min(float64(round+1)*rounds.BlockIterations/float64(rule.maxIterations), 1)
+				for stat, row := range rows {
+					if row.Progress != ran || row.Done != (round == last) {
+						t.Errorf("round %d of a fixed count: stat %d is %v, want %v of the count and done only in the last round", round, stat, row, ran)
+					}
+				}
+				continue
 			}
 			// No stat is further than the reference stat while that runs, and none is past the share of the floor the
 			// round has run.

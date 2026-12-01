@@ -216,7 +216,7 @@ describe('runConcurrentStatWeights', () => {
 		expect(Math.max(...ran(1))).toBeLessThanOrEqual(5);
 	});
 
-	it("reports the iterations run with no total, the target with no ± and every stat of the rule open until the first step of a Target ± run, then the runner's fraction with the lanes that left and the last step's ± and stats", async () => {
+	it("reports the iterations run with no total, the target with no ± and every stat of the rule at no progress until the first step of a Target ± run, then the runner's fraction with the lanes that left and the last step's ± and stats", async () => {
 		const requests = statWeightRequests(INT32_MAX, StatWeightsTarget.create({ epCi: 0.05 }));
 		// The stat above the baseline only is done in round 1, the others in the last.
 		const statsAfter = (round: number) => [
@@ -275,7 +275,14 @@ describe('runConcurrentStatWeights', () => {
 			[300, 1800, 1800],
 			[INT32_MAX, 3 * INT32_MAX, INT32_MAX],
 		]) {
-			const { workerPool, held } = makePool(6, statWeightRequests(maxIterations), () => ({ projectedIterations: BigInt(projected) }), { hold: true });
+			// Every stat is as far as the count is run.
+			const statsAt = (progress: number) => [1, 2, 3].map(unitStat => ({ unitStat, progress, done: false }));
+			const { workerPool, held } = makePool(
+				6,
+				statWeightRequests(maxIterations),
+				() => ({ projectedIterations: BigInt(projected), weightStats: statsAt(100 / maxIterations) }),
+				{ hold: true },
+			);
 			let now = 0;
 			const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
 			const reports: ProgressMetrics[] = [];
@@ -297,7 +304,9 @@ describe('runConcurrentStatWeights', () => {
 			expect(first.completedIterations).toBe(total === INT32_MAX ? Math.trunc((60 * INT32_MAX) / all) : 60);
 			expect(stepped.totalIterations).toBe(total);
 			expect(stepped.completedIterations).toBe(total === INT32_MAX ? Math.trunc((600 * INT32_MAX) / projected) : 600);
-			for (const report of [first, stepped]) expect(report).toMatchObject({ precisionError: 0, precisionTarget: 0, weightStats: [] });
+			for (const report of [first, stepped]) expect(report).toMatchObject({ precisionError: 0, precisionTarget: 0 });
+			expect(first.weightStats).toEqual(statsAt(0));
+			expect(stepped.weightStats).toEqual(statsAt(100 / maxIterations));
 		}
 	});
 

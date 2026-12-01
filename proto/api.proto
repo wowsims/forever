@@ -245,13 +245,13 @@ message RoundStepResult {
 	ErrorOutcome failed = 6;
 	StatWeightsCalcRequest weights_calc = 7; // The stat weights rule's, set in the round that ends the run.
 	StatSweepResult sweep = 8; // The stat sweep rule's, every lane that has left by this round.
-	repeated StatWeightsStatProgress weight_stats = 9; // The stat weights rule's with a target, every stat after this round.
+	repeated StatWeightsStatProgress weight_stats = 9; // The stat weights rule's, every stat after this round.
 }
 
-// A stat of a running stat weights run with a target.
+// A stat of a running stat weights run.
 message StatWeightsStatProgress {
 	int32 unit_stat = 1; // As StatWeightsStatData.unit_stat.
-	double progress = 2; // How far it is toward leaving, 0 to 1: the iterations per side it ran over those the rule expects it to reach, with the floor and the wait for the reference stats; 0 before the first round, 1 once done.
+	double progress = 2; // How far it is toward leaving, 0 to 1: the iterations per side it ran over those the rule expects it to reach, with the floor and the wait for the reference stats, or over the count of a run with no target; 0 before the first round, 1 once done.
 	bool done = 3; // Its lanes have left the run.
 }
 
@@ -1134,7 +1134,7 @@ message ProgressMetrics {
 	double precision_error = 16; // The ± the run's rule stops on, as its last step left it, in the target's unit; 0 before its first step.
 	double precision_target = 17; // The run's Target ±, in its unit; 0 for a run with no target, and for Batch outside its finalist part.
 	int32 projected_iterations = 18; // Batch: the total its rule projects, before it is lowered to hold the bar's fraction, scaled as total_iterations is; what the time left reads.
-	repeated StatWeightsStatProgress weight_stats = 19; // A running stat weights run's stats with a target, in the request's order; none without a target.
+	repeated StatWeightsStatProgress weight_stats = 19; // A running stat weights run's stats, in the rule's order.
 }
 
 message BulkSettings {

@@ -65,8 +65,8 @@ type statWeightRule struct {
 	deathRounds   int32   // The rounds whose deaths count: the floor's with a target, every round without.
 	deathIters    int32   // The iterations of the rounds whose deaths count.
 	errorCi       float64 // With a target, the widest EP ± among the stats the last round stepped, in the targeted metrics; 0 before the first round.
-	// With a target, every stat after the last round: a list of its own each round, as a progress message keeps the one
-	// it was sent with.
+	// Every stat after the last round: a list of its own each round, as a progress message keeps the one it was sent
+	// with.
 	statProgress []*proto.StatWeightsStatProgress
 }
 
@@ -105,24 +105,27 @@ func newStatWeightRule(roundRule *proto.RoundRule) *statWeightRule {
 	return rule
 }
 
-// Each stat's unit stat, whether it is done and how far it is toward that: the iterations per side it ran over those
-// perSide expects it to reach in weights, 0 without weights and 1 once done. No list without a target.
+// Each stat's unit stat, whether it is done and how far it is toward that. With a target: the iterations per side it
+// ran over those perSide expects it to reach in weights, 0 without weights and 1 once done. Without one every stat runs
+// the count in the same rounds, so each is as far as the baseline is through it.
 func (rule *statWeightRule) progressOf(weights *StatWeightsResult) []*proto.StatWeightsStatProgress {
-	if rule.target == nil {
-		return nil
-	}
 	var perSide []float64
 	if weights != nil {
 		perSide = rule.perSide(weights)
 	}
 	progress := make([]*proto.StatWeightsStatProgress, len(rule.done))
 	for stat, done := range rule.done {
-		progress[stat] = &proto.StatWeightsStatProgress{UnitStat: rule.precision.Stats[stat].UnitStat, Done: done}
-		if done {
-			progress[stat].Progress = 1
-		} else if weights != nil {
-			progress[stat].Progress = float64(rule.lanes[rule.statLanes[stat][0]].pairs[0].N) / perSide[stat]
+		row := &proto.StatWeightsStatProgress{UnitStat: rule.precision.Stats[stat].UnitStat, Done: done}
+		switch {
+		case rule.target == nil:
+			row.Progress = float64(rule.iterations) / float64(rule.maxIterations)
+			row.Done = rule.iterations >= rule.maxIterations
+		case done:
+			row.Progress = 1
+		case weights != nil:
+			row.Progress = float64(rule.lanes[rule.statLanes[stat][0]].pairs[0].N) / perSide[stat]
 		}
+		progress[stat] = row
 	}
 	return progress
 }
@@ -222,6 +225,7 @@ func (rule *statWeightRule) Step(round int32, live []int32, blocks []statWeightB
 
 	// The run ends by naming every lane that leaves, so the progress counts each of them done.
 	if rule.target == nil {
+		rule.statProgress = rule.progressOf(nil)
 		if rule.iterations >= rule.maxIterations {
 			return rounds.Decision{Leave: live, End: true}
 		}

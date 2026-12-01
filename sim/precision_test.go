@@ -918,19 +918,15 @@ func (r *roundStepStatWeights) Step(round int32, live []int32, blocks []*proto.R
 }
 
 // The request's lanes run natively and decided by RoundStep alone give, byte for byte, the weights of the native run,
-// which stops every stat at the same count, and its last round's ± and stats are the native run's last report's. With
-// a target the native run names every stat from its first report on, and without one it names none. Returns the
-// stepped run's weights inputs.
+// which stops every stat at the same count, and its last round's ± and stats are the native run's last report's. The
+// native run names every stat from its first report on. Returns the stepped run's weights inputs.
 func checkStatWeightsThroughRoundStep(t *testing.T, request *proto.StatWeightsRequest) *proto.StatWeightsCalcRequest {
 	t.Helper()
 	progress := make(chan *proto.ProgressMetrics, 10000)
 	core.StatWeightsAsync(googleProto.Clone(request).(*proto.StatWeightsRequest), progress, "stat weights through RoundStep "+t.Name())
 	var want *proto.StatWeightsResult
 	var last *proto.ProgressMetrics
-	statCount := 0
-	if request.GetTarget().GetEpCi() > 0 {
-		statCount = len(request.StatsToWeigh) + len(request.PseudoStatsToWeigh)
-	}
+	statCount := len(core.StatWeightRequests(googleProto.Clone(request).(*proto.StatWeightsRequest)).StatSimRequests)
 	for message := range progress {
 		if message.FinalWeightResult != nil {
 			want = message.FinalWeightResult

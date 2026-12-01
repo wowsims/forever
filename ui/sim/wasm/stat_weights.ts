@@ -59,9 +59,8 @@ export const runConcurrentStatWeights = async (
 	let state: RoundState | undefined;
 	let calc: StatWeightsCalcRequest | undefined;
 	let precisionError = 0;
-	// With a target, every stat as the last step left it, as the native run's progress names them: at no progress before
-	// the first.
-	let weightStats = rule.weights?.target ? rule.weights.stats.map(({ unitStat }) => StatWeightsStatProgress.create({ unitStat })) : [];
+	// Every stat as the last step left it, as the native run's progress names them: at no progress before the first.
+	let weightStats = rule.weights!.stats.map(({ unitStat }) => StatWeightsStatProgress.create({ unitStat }));
 
 	const step = async (round: number, live: readonly number[], blocks: readonly RaidSimResult[], workerIndex: number): Promise<LanesDecision> => {
 		const result = await workerPool.roundStep(

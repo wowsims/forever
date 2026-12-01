@@ -20,9 +20,9 @@ export interface EpStatProgressProps {
 const text = (key: string, options: Record<string, string> = {}) => i18n.t(`sidebar.buttons.stat_weights.modal.progress.${key}`, options);
 
 /**
- * A Target ± run's stats, which all run in the same rounds until each is within the target and leaves the run. A row
- * reads as a Batch step does: a spinner while it runs, a mark once it is done, and its own progress as a hairline over
- * its bottom border.
+ * A run's stats, which all run in the same rounds: with a Target ± until each is within the target and leaves the run,
+ * without one through the count, in step. A row reads as a Batch step does: a spinner while it runs, a mark once it is
+ * done, and its own progress as a hairline over its bottom border.
  */
 export const EpStatProgress = ({ rows }: EpStatProgressProps) =>
 	rows.length ? (
