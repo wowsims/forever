@@ -733,6 +733,37 @@ func TestInsightRollsOncePerCast(t *testing.T) {
 	}
 }
 
+// A spell far under the wearer's level never procs Insight (EV-0229).
+func TestInsightRollsNothingOffASpellFarUnderTheWearer(t *testing.T) {
+	const casts = 300
+	sim, character := enchantWearerFacing(t, 8216, proto.Class_ClassMage, &proto.Player_Mage{Mage: &proto.Mage{}}, 1)
+	mage := sim.Raid.Parties[0].Players[0].(*testMage)
+	if low, high := spelldata.MustFind(mage.firstRank.SpellID).SpellLevel, spelldata.MustFind(mage.fireBlast.SpellID).SpellLevel; int32(low)+32 > character.Level || int32(high)+12 < character.Level {
+		t.Fatalf("the two ranks no longer sit at the ramp's ends: spell levels %d and %d", low, high)
+	}
+	buff := character.GetAuraByID(core.ActionID{SpellID: 1299796})
+	trigger := character.GetAura("Enchant Weapon - Insight")
+
+	procs := map[*core.Spell]int{}
+	for _, spell := range []*core.Spell{mage.firstRank, mage.fireBlast} {
+		for range casts {
+			buff.Deactivate(sim)
+			trigger.Icd.Reset()
+			spell.Cast(sim, character.CurrentTarget)
+			stepTo(t, sim, sim.CurrentTime+2*core.SpellBatchWindow)
+			if buff.IsActive() {
+				procs[spell]++
+			}
+		}
+	}
+	if procs[mage.firstRank] != 0 {
+		t.Errorf("Frostbolt's first rank procced Insight on %d of %d casts at level %d", procs[mage.firstRank], casts, character.Level)
+	}
+	if procs[mage.fireBlast] == 0 {
+		t.Errorf("%d Fire Blasts and Insight never procced", casts)
+	}
+}
+
 // The first result of a hit event is its one chance to proc Revelation (EV-0149).
 func TestRevelationRollsNothingWhenAnEventsFirstResultCrits(t *testing.T) {
 	const casts, enemies = 600, 5
