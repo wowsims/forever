@@ -88,7 +88,7 @@ The four `ProcChanceSource` shapes, the decoder, the proc-chance talents and eve
 - **A chance that falls with the spell's level takes `core.SpellLevelShare(level, spellLevel)`** of it: all of it to
   12 levels under the caster and none from 32 under (EV-0149). Revelation and Insight take it on each spell (EV-0229),
   and Arcane Concentration on Blizzard's cast alone, since a direct spell keeps its full chance at any rank (EV-0116).
-  A spell with no SpellLevels row is each site's own call.
+  Revelation rolls nothing on a spell with no SpellLevels row (EV-0149), and Insight its full chance.
 
 ## Item and enchant procs
 

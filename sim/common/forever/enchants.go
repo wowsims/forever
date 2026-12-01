@@ -281,10 +281,11 @@ func init() {
 	// A chance to grant Insight when you cast a spell, increasing Spirit by 100% for 10s.
 	// The registration is generated.
 	// Rolls per cast and level share in EV-0229.
-	// TODO: Between 12 and 32 levels under the wearer the share is the line Revelation's logs fit;
-	// Insight's logs settle only its two ends (EV-0229).
-	// TODO: A spell with no SpellLevels row, or none in the store, rolls the full chance here; no log
-	// shows what it rolls.
+	// TODO: Insight's logs hold no spell between 7 and 39 levels under the wearer; the share there is
+	// the line Revelation's logs fit (EV-0149).
+	// TODO: Item and racial spells take the share as Revelation's do (EV-0149); Insight's logs hold none.
+	// TODO: A spell with no SpellLevels row, or none in the store, rolls the full chance here, where
+	// Revelation rolls nothing on one (EV-0149); no Insight log shows what it rolls.
 	shared.EnchantProcTriggerExtras[8216] = func(character *core.Character, trigger *core.ProcTrigger) {
 		firstHit, resetFirstHit := core.OncePerCast()
 		character.RegisterResetEffect(func(_ *core.Simulation) { resetFirstHit() })
@@ -293,11 +294,8 @@ func init() {
 				return false
 			}
 			row := spelldata.Find(spell.SpellID)
-			if row == spelldata.Nil || row.NoSpellLevels {
-				return true
-			}
-			share := core.SpellLevelShare(character.Level, int32(row.SpellLevel))
-			return share >= 1 || (share > 0 && sim.Proc(share, "Insight Level Share"))
+			return row == spelldata.Nil || row.NoSpellLevels ||
+				sim.Proc(core.SpellLevelShare(character.Level, int32(row.SpellLevel)), "Insight Level Share")
 		}
 	}
 

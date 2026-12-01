@@ -148,8 +148,10 @@ func (mage *Mage) registerArcaneConcentration() {
 	// share of the talent's chance its rank keeps for its level (EV-0116).
 	// Its landing deals no damage, which the hit trigger does not hear, so this trigger rolls at the
 	// cast. The buff comes a spell batch later, after the cast has used Clearcasting.
-	// TODO: Between 12 and 32 levels under the mage the share is the line Revelation's logs fit;
+	// TODO: Between 12 and 32 levels under the mage the share is the line Revelation's logs fit (EV-0149);
 	// Blizzard's logs settle only its two ends (EV-0116).
+	// TODO: In game a cast at the full share gains less often than one roll at the talent's chance gives
+	// (EV-0116).
 	icd := talentAura.Icd
 	talentAura.AttachProcTrigger(core.ProcTrigger{
 		Name:     "Arcane Concentration - Cast Trigger",
@@ -160,7 +162,7 @@ func (mage *Mage) registerArcaneConcentration() {
 				return false
 			}
 			share := core.SpellLevelShare(mage.Level, int32(spelldata.Find(spell.SpellID).SpellLevel))
-			if share == 0 || !sim.Proc(mage.ModifiedProcChance(trigger.ProcSpellClassFlags, trigger.ProcChance)*share, trigger.Name) {
+			if !sim.Proc(mage.ModifiedProcChance(trigger.ProcSpellClassFlags, trigger.ProcChance)*share, trigger.Name) {
 				return false
 			}
 			icd.Set(sim.CurrentTime + mage.ModifiedProcCooldown(trigger.ProcSpellClassFlags, trigger.ICD))

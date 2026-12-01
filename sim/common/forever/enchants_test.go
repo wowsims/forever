@@ -735,17 +735,18 @@ func TestInsightRollsOncePerCast(t *testing.T) {
 
 // A spell far under the wearer's level never procs Insight (EV-0229).
 func TestInsightRollsNothingOffASpellFarUnderTheWearer(t *testing.T) {
+	const casts = 300
 	sim, character := enchantWearerFacing(t, 8216, proto.Class_ClassMage, &proto.Player_Mage{Mage: &proto.Mage{}}, 1)
-	if low, high := spelldata.MustFind(116).SpellLevel, spelldata.MustFind(10199).SpellLevel; int32(low)+32 > character.Level || int32(high)+12 < character.Level {
+	mage := sim.Raid.Parties[0].Players[0].(*testMage)
+	if low, high := spelldata.MustFind(mage.firstRank.SpellID).SpellLevel, spelldata.MustFind(mage.fireBlast.SpellID).SpellLevel; int32(low)+32 > character.Level || int32(high)+12 < character.Level {
 		t.Fatalf("the two ranks no longer sit at the ramp's ends: spell levels %d and %d", low, high)
 	}
-	mage := sim.Raid.Parties[0].Players[0].(*testMage)
 	buff := character.GetAuraByID(core.ActionID{SpellID: 1299796})
 	trigger := character.GetAura("Enchant Weapon - Insight")
 
 	procs := map[*core.Spell]int{}
 	for _, spell := range []*core.Spell{mage.firstRank, mage.fireBlast} {
-		for range 300 {
+		for range casts {
 			buff.Deactivate(sim)
 			trigger.Icd.Reset()
 			spell.Cast(sim, character.CurrentTarget)
@@ -756,10 +757,10 @@ func TestInsightRollsNothingOffASpellFarUnderTheWearer(t *testing.T) {
 		}
 	}
 	if procs[mage.firstRank] != 0 {
-		t.Errorf("Frostbolt's first rank procced Insight on %d of 300 casts at level 60", procs[mage.firstRank])
+		t.Errorf("Frostbolt's first rank procced Insight on %d of %d casts at level %d", procs[mage.firstRank], casts, character.Level)
 	}
 	if procs[mage.fireBlast] == 0 {
-		t.Error("300 Fire Blasts and Insight never procced")
+		t.Errorf("%d Fire Blasts and Insight never procced", casts)
 	}
 }
 

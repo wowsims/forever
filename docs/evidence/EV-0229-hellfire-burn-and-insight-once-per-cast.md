@@ -3,7 +3,7 @@
 - Claim: Hellfire's burn on the caster (effect 2 of the channel row, 11684 at rank 3) takes the caster's Fire damage
   done modifiers and crits for the caster's spell crit damage, ×2 with Ruin and ×1.5 without. Enchant Weapon - Insight
   8216 rolls its trigger 1248758 once per cast, on a heal or a hit, however many targets the cast reaches, and a
-  spell 32 or more levels under the wearer rolls nothing.
+  hit of a spell 40 or more levels under the wearer rolls nothing.
 - Sources: a combat log of a group (Flexi): three warlocks at level 60 (Destruction and Demonology with Ruin 5,
   Affliction without Ruin, Affliction and Destruction with Ruin 5 on Hellfire rank 2), and three Insight wearers, a
   Restoration and Balance druid, a Restoration shaman and a Holy priest below level 60
@@ -56,9 +56,9 @@ Renews (6 of 47), and the druid on 70 of 292 Rejuvenations (24.0%); neither is e
 - Date: 2026-11-29 and 2026-11-30
 - Pull request: #1334
 
-Each landing of one spell within 50 ms counts once, and an Ice Lance or a Frostbolt counts as its cast with its hit.
-A landing rolls when no gain of buff 1299796 fell in the 45 s before it, and it gains when an apply of 1299796 falls
-from 40 ms before it to 40 ms after it.
+Each landing of one spell within 50 ms counts once, an Ice Lance's or a Frostbolt's cast and hit count as one
+landing, and each Blizzard tick is a landing of its own. A landing rolls when no gain of buff 1299796 fell in the 45 s
+before it, and it gains when an apply of 1299796 falls from 40 ms before it to 40 ms after it.
 
 | Spell                    | Spell level | Landings with the cooldown ready | Gains |
 | ------------------------ | ----------: | -------------------------------: | ----: |
@@ -75,7 +75,7 @@ from 40 ms before it to 40 ms after it.
 
 The spells within 6 levels of the mage gain on 267 of 658 landings (40.6% [36.9, 44.4]) and the spells 40 or more
 levels under on 0 of 1,217. The logs hold no hit or heal between those, so where the chance starts to fall is not
-read; EV-0149 has that line for Revelation. Each Blizzard tick is a landing of its own.
+read; EV-0149 has that line for Revelation.
 
 The casts that deal no damage do not fit either rate, and none is explained: a rank 6 Blizzard cast gains on 35 of
 149 with the cooldown ready and a rank 1 cast on 5 of 193, Ice Barrier's rank 4 (spell level 58) on 6 of 118 and its

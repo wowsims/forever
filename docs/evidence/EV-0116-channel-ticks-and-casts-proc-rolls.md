@@ -110,19 +110,19 @@ and counting all 15 still gives 15 against 383. Windows of 150, 300 and 500 ms g
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), every mage with Arcane Concentration whose damage
   and buff events were fetched: 222,522 Blizzard casts of 5,678 mages in 5,108 reports, all fights. The 405 reports
   with a cast from 2026-12-01 01:00 UTC are listed below
-- Game build: 1.60.1.70888 to 1.60.1.71139, by report date; the casts from 2026-12-01 01:00 UTC ran after hotfix push 114497. The hotfix each player ran is not recorded
+- Game build: 1.60.1.70888 to 1.60.1.71139, by report date; the casts from 2026-12-01 01:00 UTC ran after hotfix push 114497. Which earlier hotfix each player ran is not recorded
 - Date: 2026-11-11 to 2026-12-01
 - Pull request: #1334
 
 The events fetched hold damage and buffs and no casts, so a Blizzard cast is the channel's buff applied to the mage:
 10187 at rank 6, and 10, 6141, 8427, 10185 and 10186 at ranks 1 to 5. The mage's level is the talent points in the
 fight's combatantinfo plus 9, and the Arcane Concentration points are those of talent entry 130539 there. A cast gains
-when Clearcasting 12536 is applied or refreshed on the mage 0 to 2 ms or 5 to 45 ms after it. A cast that two reports
-hold counts once.
+when Clearcasting 12536 is applied or refreshed on the mage at the cast, from 1 ms before it to 2 ms after it, or
+later, 5 to 45 ms after it. A cast that two reports hold counts once.
 
-Until 2026-12-01 01:00 UTC a cast rolled a second time, at the cast, whatever its rank. The roll that remains gains
-5 to 45 ms after the cast on most mages and 0 to 2 ms after it on some, so the casts before that time are read in the
-5 to 45 ms window alone and as a share of the same window's rate on ranks within 11 levels of the mage.
+The roll gains in the later window on most mages and at the cast on some. Casts before 2026-12-01 01:00 UTC also gain
+at the cast from a roll the game no longer makes, so they are read in the later window alone and as a share of the
+same window's rate on ranks within 11 levels of the mage.
 
 Casts of rank 6 by level 60 mages from 2026-12-01 01:00 UTC, with a gain in either window:
 
@@ -134,14 +134,15 @@ Casts of rank 6 by level 60 mages from 2026-12-01 01:00 UTC, with a gain in eith
 | 4                           |    363 |    10 |    20 | 5.5% [3.6, 8.4]  |
 | 5                           | 11,580 |   366 | 1,014 | 8.76% [8.3, 9.3] |
 
-At 5 points 841 of the gains fall 5 to 45 ms after the cast and 173 fall 0 to 2 ms after it. The early gains are the
-same roll: 3 of the mages with 3 or more gains have all of them at the cast and none later, where chance gives 0.2
-such mages, and 81 have all of them later; casts in reports that began after the change gain at the cast as often
-(1.4% of 10,369). Level 60 mages with 5 points gain on 10.0% of 693,366 Arcane Explosions at rank 6 over the whole
+At 5 points 841 of the gains fall in the later window and 173 at the cast. The gains at the cast are the same roll:
+of the 150 mages with 3 or more gains, 3 have all of them at the cast and none later, where chance gives 0.2 such
+mages, and 81 have all of them later; casts in reports that began after 01:00 UTC gain at the cast as often (1.4% of
+10,369). Level 60 mages with 5 points gain on 10.0% of 693,366 Arcane Explosions at rank 6 over the whole
 count, so the cast's 8.76% sits under one roll at the talent's chance. Not explained.
 
-The roll is not one for each enemy. Casts of ranks 5 and 6 by level 60 mages before the change, by the enemies the
-first tick hits, gain in the later window at 0.74 of one roll at 2% a point with no enemy hit (2,751 casts), 0.78 with
+The roll is not one for each enemy. Casts of ranks 5 and 6 by level 60 mages before 2026-12-01 01:00 UTC, by the
+enemies the first tick hits, gain in the later window at 0.75 of one roll at 2% a point with no enemy hit (2,866
+casts), 0.78 with
 1 (2,949), 0.79 with 2 or 3 (69,224), 0.77 with 4 to 9 (103,138) and 0.76 with 10 or more (5,641).
 
 The share by the levels the mage is above the rank's spell level, every mage level and rank, the later window:
@@ -153,6 +154,7 @@ The share by the levels the mage is above the rank's spell level, every mage lev
 | 8 to 11                      |   7,379 | 0.79 [0.73, 0.86] |                   1.03 |               1.00 |
 | 12 to 15                     |     393 | 0.88 [0.54, 1.29] |                   1.14 |               0.93 |
 | 16 to 19                     |     294 | 0.56 [0.29, 0.91] |                   0.73 |               0.73 |
+| 20 to 23                     |      11 | 0.96 [0.00, 4.77] |                   1.25 |               0.53 |
 | 24 to 27                     |      71 | 0.57 [0.01, 1.42] |                   0.74 |               0.33 |
 | 28 to 31                     |      43 | 1.31 [0.03, 3.24] |                   1.70 |               0.13 |
 | 32 to 35                     |      89 | 0.00 [0.00, 0.24] |                   0.00 |               0.00 |
@@ -160,9 +162,9 @@ The share by the levels the mage is above the rank's spell level, every mage lev
 | 40 to 43                     |   2,981 | 0.03 [0.01, 0.05] |                   0.04 |               0.00 |
 
 The last column is the line fitted to Revelation's logs (EV-0149), at the middle of each row. The counts settle its
-two ends for this roll: the full share to 11 levels above the spell level and none from 32. The 801 casts in the
-rows between cannot tell that line from a step. At level 60 after the change rank 1 gains on 1 of 316 casts and rank 5 on 30 of 308
-with 5 points.
+two ends for this roll: the full share to 11 levels above the spell level and none from 32. The 812 casts in the
+rows between cannot tell that line from a step. The 847 casts whose level estimate is under the rank's spell level are
+left out. At level 60 with 5 points, from 2026-12-01 01:00 UTC, rank 1 gains on 1 of 302 casts and rank 5 on 30 of 308.
 
 A direct spell keeps the full chance at any rank. Level 60 mages with 5 points, each spell's landings within 50 ms
 counted as one cast and a gain taken from 30 ms before the first landing to 45 ms after it: Arcane Explosion rank 1
