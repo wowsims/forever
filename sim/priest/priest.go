@@ -168,6 +168,7 @@ func (priest *Priest) directHealSpellConfig(rank *spelldata.Spell, classSpellMas
 
 	config := spelldata.SpellConfig(&priest.Unit, rank, spelldata.Magic(core.ProcMaskSpellHealing))
 	config.ClassSpellMask = classSpellMask
+	config.BonusCoefficient *= priest.downrankMultiplier(rank)
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		target = priest.healTarget(target)
 		priest.withRenewedHope(sim, target, spell, func() {
@@ -176,6 +177,15 @@ func (priest *Priest) directHealSpellConfig(rank *spelldata.Spell, classSpellMas
 	}
 
 	return config
+}
+
+// The share of its +healing coefficient a heal rank keeps: 5% less for each level the caster is past the rank's
+// MaxLevel + 12, down to a tenth (EV-0243).
+func (priest *Priest) downrankMultiplier(rank *spelldata.Spell) float64 {
+	if rank.MaxLevel == 0 { // The game files' "no cap".
+		return 1
+	}
+	return min(max(float64(32+int32(rank.MaxLevel)-priest.Level)/20, 0.1), 1)
 }
 
 func (priest *Priest) healTarget(target *core.Unit) *core.Unit {
