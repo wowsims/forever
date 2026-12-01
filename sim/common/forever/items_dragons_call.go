@@ -35,14 +35,14 @@ var emeraldDragonWhelp = shared.GuardianCreature{
 			62: {0.01, 0.18},
 		},
 	}},
-	Cast: &shared.GuardianCast{
+	Casts: []shared.GuardianCast{{
 		FirstMax:   1800 * time.Millisecond,
 		WaitMin:    200 * time.Millisecond,
 		WaitMax:    3500 * time.Millisecond,
 		FirstLabel: "Whelp First Spit",
 		WaitLabel:  "Whelp Spit Idle",
 		Config:     acidSpit,
-	},
+	}},
 }
 
 // The base points are a percent of the creature dps for the caster's level (EV-0021), which is what the

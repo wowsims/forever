@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@i18n/localization', async () => (await import('@testing/sim/localization')).localizationStub);
 
+import { Database } from './database';
 import { ActionMetrics, SimResult } from './sim_result';
 
 // makeSimRun()'s warrior and its target.
@@ -108,6 +109,18 @@ describe('damage done and damage taken from self-inflicted damage', () => {
 		const [target] = (await SimResult.makeNew(request, result)).getTargets();
 
 		expect(target.getDamageActions().map(melee => melee.damage)).toEqual([800]);
+	});
+});
+
+describe('pets', () => {
+	it('shows a pet an item summons by its own name with the icon of the item', async () => {
+		vi.spyOn(Database, 'getItemIconData').mockImplementation(async id => ({ name: 'Gnomish Battle Chicken', icon: `item_${id}` }) as never);
+		const { request, result } = makeSimRun();
+		result.raidMetrics!.parties[0].players[0].pets = [UnitMetricsProto.create({ name: 'Battle Chicken', unitIndex: 2, summonItemId: 10725 })];
+		const [chicken] = (await SimResult.makeNew(request, result)).getFirstPlayer()!.pets;
+
+		expect(chicken.petActionId!.name).toBe('Battle Chicken');
+		expect(chicken.petActionId!.iconUrl).toContain('item_10725');
 	});
 });
 

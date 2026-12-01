@@ -721,6 +721,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFFB-AllItems-GnomishBattleChicken-10725"
+ value: {
+  dps: 905.35903
+  tps: 919.26092
+ }
+}
+dps_results: {
  key: "TestFFB-AllItems-GoblinConstructionHelmet-10543"
  value: {
   dps: 855.02668
