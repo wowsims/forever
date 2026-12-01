@@ -24,8 +24,12 @@ func (priest *Priest) registerVampiricEmbrace(_ int32, rank *spelldata.Spell) {
 			return
 		}
 
+		tag := sourceSpell.ActionID.SpellID
+		if tag == 0 {
+			tag = -sourceSpell.ActionID.ItemID // An item effect without a spell id.
+		}
 		healingBySource[sourceSpell] = priest.RegisterSpell(core.SpellConfig{
-			ActionID:         core.ActionID{SpellID: 15290, Tag: sourceSpell.ActionID.SpellID},
+			ActionID:         core.ActionID{SpellID: 15290, Tag: tag},
 			SourceActionID:   sourceSpell.ActionID,
 			SpellSchool:      core.SpellSchoolShadow,
 			DefenseType:      core.DefenseTypeMagic,
