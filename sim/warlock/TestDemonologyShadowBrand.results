@@ -801,6 +801,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDemonologyShadowBrand-AllItems-GnomishBattleChicken-10725"
+ value: {
+  dps: 1011.95337
+  tps: 814.6094
+  dtps: 10.83107
+ }
+}
+dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-GoblinConstructionHelmet-10543"
  value: {
   dps: 943.48552

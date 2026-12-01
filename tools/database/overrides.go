@@ -58,6 +58,8 @@ var IgnoreSpellEffectBySpellEffectType = map[dbc.SpellEffectType][]int{
 var IgnoreMissingEffectBySpellID = map[int]string{
 	16372:   "Seal of Ascension - no tooltip and no mechanic",
 	1298517: "Book of the Dead - a dummy aura with no tooltip; whatever it does in game, the skeleton's measured numbers hold it (EV-0217)",
+	1317479: "Gnomish Battle Chicken - a dummy aura with no tooltip; whatever it does in game, the chicken's measured numbers hold it (EV-0241)",
+	1317480: "Gnomish Battle Chicken's Battle Squawk - a dummy aura with no tooltip; whatever it does in game, the chicken's measured numbers hold it (EV-0241)",
 	1318846: "Eye of the Beast - no tooltip and no mechanic; the item's crit and its on-use are its other two effects",
 }
 
@@ -212,6 +214,7 @@ var ItemAllowList = map[int32]struct{}{
 	5752:   {}, // Wyvern Tailspike
 	7284:   {}, // Red Whelp Gloves
 	8345:   {}, // Wolfshead Helm
+	10725:  {}, // Gnomish Battle Chicken: a common trinket whose Battle Chicken the sim summons (EV-0241)
 	11815:  {}, // Hand of Justice
 	18168:  {}, // Force Reactive Disk
 	19337:  {}, // The Black Book

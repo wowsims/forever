@@ -1099,6 +1099,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRetribution-AllItems-GnomishBattleChicken-10725"
+ value: {
+  dps: 991.16319
+  tps: 794.93938
+  dtps: 4.55127
+  hps: 26.73884
+ }
+}
+dps_results: {
  key: "TestRetribution-AllItems-GnomishHarmPreventionBelt-10721"
  value: {
   dps: 928.39828

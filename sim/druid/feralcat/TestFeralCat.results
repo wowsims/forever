@@ -895,6 +895,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralCat-AllItems-GnomishBattleChicken-10725"
+ value: {
+  dps: 893.37703
+  tps: 648.54243
+  hps: 46.44472
+ }
+}
+dps_results: {
  key: "TestFeralCat-AllItems-GnomishHarmPreventionBelt-10721"
  value: {
   dps: 853.04834
