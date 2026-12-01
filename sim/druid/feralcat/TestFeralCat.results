@@ -1179,7 +1179,7 @@ dps_results: {
  value: {
   dps: 787.13544
   tps: 583.0495
-  hps: 46.70125
+  hps: 46.62181
  }
 }
 dps_results: {
@@ -1833,8 +1833,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-TheLobotomizer-19324"
  value: {
-  dps: 805.68689
-  tps: 596.22102
+  dps: 805.13302
+  tps: 595.82778
   hps: 45.03833
  }
 }

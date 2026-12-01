@@ -779,8 +779,8 @@ dps_results: {
 dps_results: {
  key: "TestFrost-AllItems-Headmaster'sCharge-13937"
  value: {
-  dps: 832.06181
-  tps: 769.09083
+  dps: 834.05658
+  tps: 770.40368
  }
 }
 dps_results: {

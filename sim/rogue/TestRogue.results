@@ -1251,7 +1251,7 @@ dps_results: {
  value: {
   dps: 770.57427
   tps: 547.10773
-  hps: 68.15458
+  hps: 68.15097
  }
 }
 dps_results: {
@@ -1905,8 +1905,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-TheLobotomizer-19324"
  value: {
-  dps: 803.67656
-  tps: 570.61036
+  dps: 803.34313
+  tps: 570.37362
   hps: 58.67861
  }
 }
