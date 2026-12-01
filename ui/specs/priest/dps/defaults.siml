@@ -86,8 +86,8 @@ apl:
   var $MF2 = spell(mind_flay).channeled_ticks == 2
 
 prepull:
+  -3s cast item.headmasters_charge
   -3s cast shadowguard if $Troll
-  -1.5s cast item.headmasters_charge
   -1.5s cast mind_blast
 
 priority:
