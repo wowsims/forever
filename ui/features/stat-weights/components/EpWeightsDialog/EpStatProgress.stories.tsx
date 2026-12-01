@@ -7,13 +7,12 @@ const meta = {
 	component: EpStatProgress,
 	tags: ['autodocs'],
 	args: {
-		target: 0.05,
 		rows: [
-			{ name: 'Strength', epCi: 0.03, done: true },
-			{ name: 'Agility', epCi: 0.04, done: true },
-			{ name: 'Hit', epCi: 1.28, done: false },
-			{ name: 'Crit', epCi: 0.41, done: false },
-			{ name: 'Haste', epCi: 0.22, done: false },
+			{ name: 'Strength', done: true, progress: 1 },
+			{ name: 'Agility', done: true, progress: 1 },
+			{ name: 'Hit', done: false, progress: 0.03 },
+			{ name: 'Crit', done: false, progress: 0.16 },
+			{ name: 'Haste', done: false, progress: 0.67 },
 		],
 	},
 	decorators: [
@@ -30,10 +29,10 @@ type Story = StoryObj<typeof meta>;
 
 export const Running: Story = {};
 
-/** Before the first round is stepped no stat has a ±. */
+/** Before the first round is stepped no stat has a ±, so no line has moved. */
 export const BeforeTheFirstRound: Story = {
-	args: { rows: ['Strength', 'Agility', 'Hit', 'Crit', 'Haste'].map(name => ({ name, epCi: 0, done: false })) },
+	args: { rows: ['Strength', 'Agility', 'Hit', 'Crit', 'Haste'].map(name => ({ name, done: false, progress: 0 })) },
 };
 
 /** A fixed count names no stat, and the list is not there. */
-export const FixedCount: Story = { args: { rows: [], target: 0 } };
+export const FixedCount: Story = { args: { rows: [] } };

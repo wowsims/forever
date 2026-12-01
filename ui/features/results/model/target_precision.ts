@@ -18,8 +18,8 @@ export const targetPrecisionLine = ({ request, result }: SimResult): string | un
 	});
 };
 
-/** A running ± with one decimal more than its target, so it reads as still above a target it rounds to. */
-export const precisionErrorText = (error: number, target: number) => formatPrecision(error, targetDigits(target) + 1);
+// A running ± takes one decimal more than its target, so it reads as still above a target it rounds to.
+const precisionErrorText = (error: number, target: number) => formatPrecision(error, targetDigits(target) + 1);
 
 /** A Target ± run's ± and target, in percent or in `unit`; the target alone with no ± (0), undefined with no target. */
 export const runningPrecisionLine = ({ precisionError, precisionTarget }: Pick<ProgressMetrics, 'precisionError' | 'precisionTarget'>, unit?: string) => {

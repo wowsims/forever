@@ -661,7 +661,7 @@ describe('EpWeightsDialog', () => {
 					row.getAttribute('data-state'),
 				]);
 			const open = [Stat.StatStrength, Stat.StatAgility].map(unitStat => ({ unitStat, epCi: 0, done: false }));
-			const names = [STRENGTH, AGILITY].map(stat => stat.getShortName(player.getClass()));
+			const names = [STRENGTH, AGILITY].map(stat => stat.getWeightName(player.getClass()));
 
 			act(() => report({ completedSims: 0, totalSims: 8, completedIterations: 300, totalIterations: 0, precisionTarget: 0.05, weightStats: open }));
 			expect(readout()).toBe('sidebar.precision.running_unit_target[0.05 sidebar.buttons.stat_weights.modal.ep]');

@@ -11877,9 +11877,6 @@
 						"result_cap_reached": {
 							"type": "string"
 						},
-						"error": {
-							"type": "string"
-						},
 						"running": {
 							"type": "string"
 						},
@@ -11902,7 +11899,6 @@
 						"max_multiplier_tooltip",
 						"result",
 						"result_cap_reached",
-						"error",
 						"running",
 						"running_target",
 						"running_unit",
@@ -11991,7 +11987,7 @@
 										"progress": {
 											"type": "object",
 											"properties": {
-												"error": {
+												"status": {
 													"type": "string"
 												},
 												"done": {
@@ -11999,10 +11995,13 @@
 												},
 												"running": {
 													"type": "string"
+												},
+												"stat_progress": {
+													"type": "string"
 												}
 											},
 											"additionalProperties": false,
-											"required": ["error", "done", "running"]
+											"required": ["status", "done", "running", "stat_progress"]
 										},
 										"reference_description": {
 											"type": "string"

@@ -322,8 +322,7 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 					title={i18n.t('sidebar.buttons.stat_weights.modal.title')}
 					state={progress}
 					hasProgressBar
-					// A row's ± is per point of its stat, as the target is, so it takes the plain name where the table's row says "1%".
-					belowBar={<HandleEpStatProgress ref={statProgressRef} nameOf={unitStat => UnitStat.fromIndex(unitStat).getShortName(player.getClass())} />}
+					belowBar={<HandleEpStatProgress ref={statProgressRef} nameOf={unitStat => UnitStat.fromIndex(unitStat).getWeightName(player.getClass())} />}
 					afterElapsed={<TimeLeft secondsRemaining={secondsRemaining} />}
 					onCancel={onCancel}
 				/>

@@ -1,42 +1,41 @@
-import i18n from '@i18n/config';
 import { act, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import english from '../../../../../assets/locales/en/translation.json';
 import { EpStatProgress, type EpStatProgressHandle, HandleEpStatProgress } from './EpStatProgress';
 
-const cells = () => screen.getAllByTestId('ep-stat-progress-row').map(row => [...row.querySelectorAll('td')].map(cell => cell.textContent));
-const states = () => screen.getAllByTestId('ep-stat-progress-row').map(row => row.getAttribute('data-state'));
+const rows = () => screen.getAllByTestId('ep-stat-progress-row');
+const names = () => rows().map(row => row.querySelector('td')!.textContent);
+const states = () => rows().map(row => row.getAttribute('data-state'));
+const marks = () =>
+	rows().map(row =>
+		row.querySelector('[data-testid="ep-stat-progress-done"]')
+			? 'done'
+			: row.querySelector('[data-testid="ep-stat-progress-spinner"]')
+				? 'spinner'
+				: 'none',
+	);
+const lines = () => screen.getAllByTestId('ep-stat-progress-line').map(line => line.querySelector('[role="progressbar"]')!.getAttribute('aria-valuenow'));
 
 describe('EpStatProgress', () => {
-	beforeAll(() => i18n.addResourceBundle('en', 'translation', english, true, true));
-	afterAll(() => i18n.removeResourceBundle('en', 'translation'));
-
-	it('shows a row per stat: its ± at one decimal more than the target while it runs, nothing before it has one, and a mark once it is done', () => {
+	it('shows a row per stat as a Batch step reads: a spinner while it runs, a mark once it is done, and its progress as a line', () => {
 		render(
 			<EpStatProgress
-				target={0.05}
 				rows={[
-					{ name: 'Strength', epCi: 0.0312, done: true },
-					{ name: 'Hit', epCi: 0.0541, done: false },
-					{ name: 'Crit', epCi: 0, done: false },
+					{ name: 'Strength', done: true, progress: 1 },
+					{ name: 'Hit', done: false, progress: 0.25 },
+					{ name: 'Crit', done: false, progress: 0 },
 				]}
 			/>,
 		);
-		expect(cells()).toEqual([
-			['Strength', ''],
-			['Hit', '±0.054'],
-			['Crit', ''],
-		]);
+		expect(names()).toEqual(['Strength', 'Hit', 'Crit']);
 		expect(states()).toEqual(['done', 'running', 'running']);
-		const [done, , pending] = screen.getAllByTestId('ep-stat-progress-row');
-		expect(done.querySelector('[data-testid="ep-stat-progress-done"]')).not.toBeNull();
-		expect(pending.querySelector('[data-testid="ep-stat-progress-pending"]')).not.toBeNull();
+		expect(marks()).toEqual(['done', 'spinner', 'spinner']);
+		expect(lines()).toEqual(['1', '0.25', '0']);
 	});
 
 	it('shows nothing for a run that names no stat', () => {
-		const { container } = render(<EpStatProgress target={0} rows={[]} />);
+		const { container } = render(<EpStatProgress rows={[]} />);
 		expect(container.querySelector('[data-testid="ep-stat-progress"]')).toBeNull();
 	});
 });
@@ -48,9 +47,28 @@ describe('HandleEpStatProgress', () => {
 		expect(screen.queryByTestId('ep-stat-progress')).toBeNull();
 
 		act(() => ref.current!.setStats([{ unitStat: 4, epCi: 0, done: false }], 0.05));
-		expect(cells()).toEqual([['stat 4', '']]);
+		expect(names()).toEqual(['stat 4']);
+		expect(marks()).toEqual(['spinner']);
 
 		act(() => ref.current!.setStats([{ unitStat: 4, epCi: 0.04, done: true }], 0.05));
-		expect(states()).toEqual(['done']);
+		expect(marks()).toEqual(['done']);
+	});
+
+	// A ± falls with the square root of the count, so at twice the target a stat has a quarter of its iterations.
+	it('fills a row by the share of its iterations the stat has run, holds it where its ± rises, and fills it once done', () => {
+		const ref = createRef<EpStatProgressHandle>();
+		render(<HandleEpStatProgress ref={ref} nameOf={unitStat => `stat ${unitStat}`} />);
+		const report = (epCi: number, done = false) => act(() => ref.current!.setStats([{ unitStat: 4, epCi, done }], 0.05));
+
+		report(0);
+		expect(lines()).toEqual(['0']);
+		report(0.1);
+		expect(lines()).toEqual(['0.25']);
+		report(0.2);
+		expect(lines()).toEqual(['0.25']);
+		report(0.01);
+		expect(lines()).toEqual(['1']);
+		report(0.2, true);
+		expect(lines()).toEqual(['1']);
 	});
 });
