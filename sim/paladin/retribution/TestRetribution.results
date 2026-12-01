@@ -751,7 +751,7 @@ dps_results: {
  key: "TestRetribution-AllItems-EnchantWeapon-Insight-8216"
  value: {
   dps: 940.48694
-  tps: 765.99403
+  tps: 765.99881
   dtps: 4.19422
   hps: 26.19204
  }
