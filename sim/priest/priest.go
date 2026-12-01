@@ -13,11 +13,12 @@ var TalentTreeSizes = [3]int{18, 17, 18}
 type Priest struct {
 	core.Character
 	SelfBuffs
-	Talents              *proto.PriestTalents
-	PrayerOfHealingMode  proto.PrayerOfHealingMode
-	PrayerOfMendingJumps int32
-	PrayerOfMendingDelay float64
-	HolyNovaHealTargets  int32
+	Talents                       *proto.PriestTalents
+	PrayerOfHealingMode           proto.PrayerOfHealingMode
+	PrayerOfMendingJumps          int32
+	PrayerOfMendingFirstHealDelay float64 // Seconds from the cast to the first heal.
+	PrayerOfMendingDelay          float64 // Seconds from one heal to the next.
+	HolyNovaHealTargets           int32
 
 	Latency float64
 
@@ -25,8 +26,9 @@ type Priest struct {
 
 	VampiricEmbrace *core.Spell
 
-	powerInLightAuras core.AuraArray
-	weakenedSoulAuras core.AuraArray
+	powerInLightAuras   core.AuraArray
+	weakenedSoulAuras   core.AuraArray
+	prayerOfMendingHeal *core.PendingAction
 }
 
 type SelfBuffs struct {
