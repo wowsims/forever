@@ -46,29 +46,26 @@ describe('HandleEpStatProgress', () => {
 		render(<HandleEpStatProgress ref={ref} nameOf={unitStat => `stat ${unitStat}`} />);
 		expect(screen.queryByTestId('ep-stat-progress')).toBeNull();
 
-		act(() => ref.current!.setStats([{ unitStat: 4, epCi: 0, done: false }], 0.05));
+		act(() => ref.current!.setStats([{ unitStat: 4, progress: 0, done: false }]));
 		expect(names()).toEqual(['stat 4']);
 		expect(marks()).toEqual(['spinner']);
 
-		act(() => ref.current!.setStats([{ unitStat: 4, epCi: 0.04, done: true }], 0.05));
+		act(() => ref.current!.setStats([{ unitStat: 4, progress: 1, done: true }]));
 		expect(marks()).toEqual(['done']);
 	});
 
-	// A ± falls with the square root of the count, so at twice the target a stat has a quarter of its iterations.
-	it('fills a row by the share of its iterations the stat has run, holds it where its ± rises, and fills it once done', () => {
+	it('fills a row to the progress the run reports for its stat, and holds it where that falls', () => {
 		const ref = createRef<EpStatProgressHandle>();
 		render(<HandleEpStatProgress ref={ref} nameOf={unitStat => `stat ${unitStat}`} />);
-		const report = (epCi: number, done = false) => act(() => ref.current!.setStats([{ unitStat: 4, epCi, done }], 0.05));
+		const report = (progress: number, done = false) => act(() => ref.current!.setStats([{ unitStat: 4, progress, done }]));
 
 		report(0);
 		expect(lines()).toEqual(['0']);
-		report(0.1);
+		report(0.25);
 		expect(lines()).toEqual(['0.25']);
 		report(0.2);
 		expect(lines()).toEqual(['0.25']);
-		report(0.01);
-		expect(lines()).toEqual(['1']);
-		report(0.2, true);
+		report(1, true);
 		expect(lines()).toEqual(['1']);
 	});
 });

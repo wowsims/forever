@@ -59,7 +59,7 @@ export const runConcurrentStatWeights = async (
 	let state: RoundState | undefined;
 	let calc: StatWeightsCalcRequest | undefined;
 	let precisionError = 0;
-	// With a target, every stat as the last step left it, as the native run's progress names them: open with no ± before
+	// With a target, every stat as the last step left it, as the native run's progress names them: at no progress before
 	// the first.
 	let weightStats = rule.weights?.target ? rule.weights.stats.map(({ unitStat }) => StatWeightsStatProgress.create({ unitStat })) : [];
 

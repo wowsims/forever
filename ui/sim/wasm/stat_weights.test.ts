@@ -220,9 +220,9 @@ describe('runConcurrentStatWeights', () => {
 		const requests = statWeightRequests(INT32_MAX, StatWeightsTarget.create({ epCi: 0.05 }));
 		// The stat above the baseline only is done in round 1, the others in the last.
 		const statsAfter = (round: number) => [
-			{ unitStat: 1, epCi: [0.4, 0.2, 0.04][round], done: round === 2 },
-			{ unitStat: 2, epCi: [0.3, 0.03, 0.03][round], done: round > 0 },
-			{ unitStat: 3, epCi: [0.1, 0.06, 0.02][round], done: round === 2 },
+			{ unitStat: 1, progress: [0.1, 0.4, 1][round], done: round === 2 },
+			{ unitStat: 2, progress: [0.5, 1, 1][round], done: round > 0 },
+			{ unitStat: 3, progress: [0.2, 0.6, 1][round], done: round === 2 },
 		];
 		const { workerPool, held } = makePool(
 			6,
@@ -247,7 +247,7 @@ describe('runConcurrentStatWeights', () => {
 			totalSims: 6,
 			precisionError: 0,
 			precisionTarget: 0.05,
-			weightStats: [1, 2, 3].map(unitStat => ({ unitStat, epCi: 0, done: false })),
+			weightStats: [1, 2, 3].map(unitStat => ({ unitStat, progress: 0, done: false })),
 		});
 		for (let block = 0; !held.every(({ ended }) => ended) || held.length < 17; block++) {
 			if (block > 100) throw new Error('the run never ends');

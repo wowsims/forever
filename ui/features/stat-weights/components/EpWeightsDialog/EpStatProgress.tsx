@@ -65,11 +65,8 @@ export const EpStatProgress = ({ rows }: EpStatProgressProps) =>
 	) : null;
 
 export interface EpStatProgressHandle {
-	setStats: (stats: readonly StatWeightsStatProgress[], target: number) => void;
+	setStats: (stats: readonly StatWeightsStatProgress[]) => void;
 }
-
-// The share of the iterations a stat needs that it has run: a ± falls with the square root of the count.
-const shareRun = (epCi: number, target: number) => (epCi > 0 ? Math.min(1, (target / epCi) ** 2) : 0);
 
 /** Takes the run's stats through `ref`, so a progress tick renders this leaf and never the dialog. */
 export const HandleEpStatProgress = ({ nameOf, ref }: { nameOf: (unitStat: number) => string; ref?: Ref<EpStatProgressHandle> }) => {
@@ -77,13 +74,14 @@ export const HandleEpStatProgress = ({ nameOf, ref }: { nameOf: (unitStat: numbe
 	useImperativeHandle(
 		ref,
 		() => ({
-			setStats: (stats, target) =>
-				// A ± is an estimate and can rise from one round to the next; a row's line holds what it has shown.
+			setStats: stats =>
+				// The rule's progress is an estimate from the ± so far and can fall from one round to the next; a row's line
+				// holds what it has shown.
 				setRows(last =>
-					stats.map(({ unitStat, epCi, done }, stat) => ({
+					stats.map(({ unitStat, progress, done }, stat) => ({
 						name: nameOf(unitStat),
 						done,
-						progress: done ? 1 : Math.max(last[stat]?.progress ?? 0, shareRun(epCi, target)),
+						progress: Math.max(last[stat]?.progress ?? 0, progress),
 					})),
 				),
 		}),

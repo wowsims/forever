@@ -105,16 +105,23 @@ func newStatWeightRule(roundRule *proto.RoundRule) *statWeightRule {
 	return rule
 }
 
-// Each stat's unit stat, EP ± in weights and whether it is done; no ± without weights, and no list without a target.
+// Each stat's unit stat, whether it is done and how far it is toward that: the iterations per side it ran over those
+// perSide expects it to reach in weights, 0 without weights and 1 once done. No list without a target.
 func (rule *statWeightRule) progressOf(weights *StatWeightsResult) []*proto.StatWeightsStatProgress {
 	if rule.target == nil {
 		return nil
 	}
+	var perSide []float64
+	if weights != nil {
+		perSide = rule.perSide(weights)
+	}
 	progress := make([]*proto.StatWeightsStatProgress, len(rule.done))
 	for stat, done := range rule.done {
 		progress[stat] = &proto.StatWeightsStatProgress{UnitStat: rule.precision.Stats[stat].UnitStat, Done: done}
-		if weights != nil {
-			progress[stat].EpCi = rule.widestEpCiOf(weights, stat)
+		if done {
+			progress[stat].Progress = 1
+		} else if weights != nil {
+			progress[stat].Progress = float64(rule.lanes[rule.statLanes[stat][0]].pairs[0].N) / perSide[stat]
 		}
 	}
 	return progress
@@ -294,19 +301,13 @@ func (rule *statWeightRule) epCi(weights *StatWeightsResult, stat int, metric pr
 func (rule *statWeightRule) widestEpCi(weights *StatWeightsResult) float64 {
 	widest := 0.0
 	for stat, done := range rule.done {
-		if !done {
-			widest = max(widest, rule.widestEpCiOf(weights, stat))
+		if done {
+			continue
 		}
-	}
-	return widest
-}
-
-// The widest EP ± of one stat among the targeted metrics, leaving out a ± that is not a number; 0 where none is.
-func (rule *statWeightRule) widestEpCiOf(weights *StatWeightsResult, stat int) float64 {
-	widest := 0.0
-	for _, metric := range rule.metrics {
-		if ci := rule.epCi(weights, stat, metric); !math.IsNaN(ci) {
-			widest = max(widest, ci)
+		for _, metric := range rule.metrics {
+			if ci := rule.epCi(weights, stat, metric); !math.IsNaN(ci) {
+				widest = max(widest, ci)
+			}
 		}
 	}
 	return widest
@@ -327,10 +328,22 @@ func (rule *statWeightRule) unitStat(stat int) stats.UnitStat {
 	return stats.UnitStatFromIdx(int(rule.precision.Stats[stat].UnitStat))
 }
 
-// The iterations every lane together is expected to reach: per stat, its sides times the iterations per side its EP ±
-// asks for, at least what it ran, at least what the reference stats ask for while they run, and held between the floor
-// and the cap; and the baseline as far as the furthest stat.
+// The iterations every lane together is expected to reach: per stat, its sides times its iterations per side, and the
+// baseline as far as the furthest stat.
 func (rule *statWeightRule) projected(weights *StatWeightsResult) int64 {
+	perSide := rule.perSide(weights)
+	var total, furthest int64
+	for stat, lanes := range rule.statLanes {
+		total += int64(len(lanes)) * int64(perSide[stat])
+		furthest = max(furthest, int64(perSide[stat]))
+	}
+	return total + furthest
+}
+
+// By stat, the iterations per side it is expected to reach: what its EP ± asks for, at least what it ran, at least
+// what the reference stats ask for while they run, and held between the floor and the cap. A stat that is done keeps
+// what it ran.
+func (rule *statWeightRule) perSide(weights *StatWeightsResult) []float64 {
 	perSide := make([]float64, len(rule.statLanes))
 	refsNeed := 0.0
 	for stat, lanes := range rule.statLanes {
@@ -351,15 +364,12 @@ func (rule *statWeightRule) projected(weights *StatWeightsResult) int64 {
 			refsNeed = max(refsNeed, perSide[stat])
 		}
 	}
-	var total, furthest int64
-	for stat, lanes := range rule.statLanes {
+	for stat := range rule.statLanes {
 		if !rule.done[stat] && !rule.refs[stat] && !rule.refsDone {
 			perSide[stat] = max(perSide[stat], refsNeed)
 		}
-		total += int64(len(lanes)) * int64(perSide[stat])
-		furthest = max(furthest, int64(perSide[stat]))
 	}
-	return total + furthest
+	return perSide
 }
 
 // The weights' inputs from the rounds stepped so far. Each side's chance of death is its deaths over the counted

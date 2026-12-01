@@ -246,17 +246,11 @@ type statWeightErrorRecorder struct {
 	*statWeightRule
 	errors, widest []float64
 	progress       [][]*proto.StatWeightsStatProgress // After each round.
-	steppedIn      [][]bool                           // By round and stat: the stat was live in the round.
 }
 
 func (r *statWeightErrorRecorder) Step(round int32, live []int32, blocks []statWeightBlock) rounds.Decision {
-	steppedIn := make([]bool, len(r.statLanes))
-	for stat, lanes := range r.statLanes {
-		steppedIn[stat] = slices.Contains(live, lanes[0])
-	}
 	decision := r.statWeightRule.Step(round, live, blocks)
 	r.progress = append(r.progress, r.statProgress)
-	r.steppedIn = append(r.steppedIn, steppedIn)
 	r.errors = append(r.errors, r.errorCi)
 	widest := 0.0
 	if r.target != nil {
@@ -294,8 +288,8 @@ func TestStatWeightRuleCarriesTheWidestEpCiOfTheStatsItStepped(t *testing.T) {
 			t.Fatalf("target %v: ± %v before the first round, want none", target, rule.errorCi)
 		}
 		for stat, row := range rule.statProgress {
-			if row.UnitStat != rule.precision.Stats[stat].UnitStat || row.EpCi != 0 || row.Done {
-				t.Fatalf("stat %d before the first round is %v, want its unit stat with no ± and not done", stat, row)
+			if row.UnitStat != rule.precision.Stats[stat].UnitStat || row.Progress != 0 || row.Done {
+				t.Fatalf("stat %d before the first round is %v, want its unit stat at no progress and not done", stat, row)
 			}
 		}
 		if wantRows := map[bool]int{true: len(rule.statLanes), false: 0}[target != nil]; len(rule.statProgress) != wantRows {
@@ -313,21 +307,18 @@ func TestStatWeightRuleCarriesTheWidestEpCiOfTheStatsItStepped(t *testing.T) {
 			if round > 0 && &rows[0] == &rule.progress[round-1][0] {
 				t.Fatalf("round %d reuses the list of the round before", round)
 			}
-			widest := 0.0
+			// No stat is further than the reference stat while that runs, and none is past the share of the floor the
+			// round has run.
+			reference, ofFloor := rows[slices.Index(rule.refs, true)], float64(round+1)*rounds.BlockIterations/float64(rule.floor)
 			for stat, row := range rows {
-				if rule.steppedIn[round][stat] {
-					widest = max(widest, row.EpCi)
-				}
 				left, gone := stepped.leftIn[rule.statLanes[stat][0]]
-				if done := gone && left <= int32(round); row.Done != done {
-					t.Errorf("round %d: stat %d done %v, want %v", round, stat, row.Done, done)
+				done := gone && left <= int32(round)
+				if row.Done != done || (done && row.Progress != 1) {
+					t.Errorf("round %d: stat %d is %v, want done %v, and 1 once done", round, stat, row, done)
 				}
-				if before := round > 0 && rule.progress[round-1][stat].Done; before && row.EpCi != rule.progress[round-1][stat].EpCi {
-					t.Errorf("round %d: stat %d, done before it, moved from ± %v to %v", round, stat, rule.progress[round-1][stat].EpCi, row.EpCi)
+				if !done && (row.Progress <= 0 || row.Progress > min(1, ofFloor) || (!reference.Done && row.Progress > reference.Progress)) {
+					t.Errorf("round %d: stat %d at %v, want above 0, at most the floor's share %v, and at most the reference stat's %v while that runs", round, stat, row.Progress, ofFloor, reference.Progress)
 				}
-			}
-			if widest != rule.errors[round] {
-				t.Fatalf("round %d: the widest ± of the stats it stepped is %v, and the run's is %v", round, widest, rule.errors[round])
 			}
 		}
 		for round, got := range rule.errors {

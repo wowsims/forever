@@ -106,7 +106,7 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 			// The result's message carries no counts and no ±, so the bar keeps the last report until the dialog closes.
 			if (!metrics.finalWeightResult) {
 				progressRef.current?.setProgress(trackerProgress(metrics));
-				statProgressRef.current?.setStats(metrics.weightStats, metrics.precisionTarget);
+				statProgressRef.current?.setStats(metrics.weightStats);
 			}
 			// The result and error reports carry no counts.
 			if (metrics.totalIterations) Object.assign(runCounts.current, { completed: metrics.completedIterations, total: metrics.totalIterations });

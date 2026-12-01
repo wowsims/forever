@@ -251,8 +251,8 @@ message RoundStepResult {
 // A stat of a running stat weights run with a target.
 message StatWeightsStatProgress {
 	int32 unit_stat = 1; // As StatWeightsStatData.unit_stat.
-	double ep_ci = 2; // The widest 90 % ± of its EP per point among the targeted metrics after the last round; 0 before the first, and where no metric gives a number.
-	bool done = 3; // Its lanes have left the run, at the ± the result shows.
+	double progress = 2; // How far it is toward leaving, 0 to 1: the iterations per side it ran over those the rule expects it to reach, with the floor and the wait for the reference stats; 0 before the first round, 1 once done.
+	bool done = 3; // Its lanes have left the run.
 }
 
 // The request with its presims run and their outcomes written into the player configs, or the presim's error.

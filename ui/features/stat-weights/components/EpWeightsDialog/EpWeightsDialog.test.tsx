@@ -660,7 +660,7 @@ describe('EpWeightsDialog', () => {
 					row.querySelector('td')!.textContent,
 					row.getAttribute('data-state'),
 				]);
-			const open = [Stat.StatStrength, Stat.StatAgility].map(unitStat => ({ unitStat, epCi: 0, done: false }));
+			const open = [Stat.StatStrength, Stat.StatAgility].map(unitStat => ({ unitStat, progress: 0, done: false }));
 			const names = [STRENGTH, AGILITY].map(stat => stat.getWeightName(player.getClass()));
 
 			act(() => report({ completedSims: 0, totalSims: 8, completedIterations: 300, totalIterations: 0, precisionTarget: 0.05, weightStats: open }));
@@ -676,8 +676,8 @@ describe('EpWeightsDialog', () => {
 					precisionError: 0.1234,
 					precisionTarget: 0.05,
 					weightStats: [
-						{ unitStat: Stat.StatStrength, epCi: 0.04, done: true },
-						{ unitStat: Stat.StatAgility, epCi: 0.1234, done: false },
+						{ unitStat: Stat.StatStrength, progress: 1, done: true },
+						{ unitStat: Stat.StatAgility, progress: 0.4, done: false },
 					],
 				}),
 			);

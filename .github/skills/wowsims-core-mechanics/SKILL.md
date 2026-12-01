@@ -286,12 +286,13 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
   `RunLanes`; in the browser `runConcurrentStatWeights` (`ui/sim/wasm/stat_weights.ts`) sends each round to
   `core.RoundStep` with the rule from `StatWeightRequestsData.rule`, and the round that ends the run returns the
   inputs `statWeightCompute` takes (`RoundStepResult.weights_calc`). TS adds no floats. With a target the rule lists
-  every stat after each round, its widest EP ± among the targeted metrics and whether it has left
-  (`RoundStepResult.weight_stats`, `ProgressMetrics.weight_stats`; a list of its own each round, as the progress
-  message keeps it on another goroutine), and the dialog shows a row per stat as a Batch step reads (`EpStatProgress`):
-  a spinner while it runs, a mark once it has left, and a line along its bottom edge filled to (target ÷ its ±)², the
-  share of the iterations it needs that it has run. The stats all run in the same rounds, so the run's ± is the widest
-  among the stats the round stepped. A fixed count computes no ± while it runs and names no stat.
+  every stat after each round, whether it has left and how far it is toward that: the iterations per side it ran over
+  those `perSide` expects it to reach, which holds the floor and the wait for the reference stats, the same count the
+  run's projection sums (`RoundStepResult.weight_stats`, `ProgressMetrics.weight_stats`; a list of its own each round,
+  as the progress message keeps it on another goroutine). The dialog shows a row per stat as a Batch step reads
+  (`EpStatProgress`): a spinner while it runs, a mark once it has left, and that progress as a line along its bottom
+  edge, held where it would fall. The stats all run in the same rounds, so the run's ± is the widest among the stats the
+  round stepped. A fixed count computes no ± while it runs and names no stat.
 - **A stat sweep runs each stat as one run whose lanes are its steps** (`rounds.Sweep` in `sim/core/rounds/sweep.go`;
   `runStatSweep` in `sim/core/statsweep.go` natively and on `/statSweepAsync`, `runConcurrentStatSweep` in
   `ui/sim/wasm/stat_sweep.ts` on two or more wasm workers). Lane 0 is change 0, then the steps above it going up, then
