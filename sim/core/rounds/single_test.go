@@ -129,3 +129,32 @@ func TestSingleFoldsTheChosenMetric(t *testing.T) {
 		}
 	}
 }
+
+// Before a round is stepped the sums of the blocks that have reported forecast the total by the rule's own
+// projection, held between the floor and the cap. They forecast none under AheadFloorIterations, with no spread, or
+// for a metric the blocks do not report while they run. ui/sim/wasm/single_sim.test.ts holds the same cases.
+func TestSingleProjectsAheadFromTheSumsOfTheBlocks(t *testing.T) {
+	// n iterations at a mean of 1000 and the given spread.
+	spread := func(n int32, stdev float64) Sums {
+		return Sums{N: n, Sum: float64(n) * 1000, SumSq: float64(n) * (stdev*stdev + 1000*1000)}
+	}
+	for name, tc := range map[string]struct {
+		metric        proto.PrecisionMetric
+		maxIterations int32
+		dps, hps      Sums
+		want          int64
+	}{
+		"the projection in whole blocks": {proto.PrecisionMetric_PrecisionMetricDps, 100000, spread(400, 100), Sums{}, 9700},
+		"held at the cap":                {proto.PrecisionMetric_PrecisionMetricDps, 5000, spread(400, 100), Sums{}, 5000},
+		"held at the floor":              {proto.PrecisionMetric_PrecisionMetricDps, 100000, spread(400, 1), Sums{}, FloorIterations},
+		"none under the ahead floor":     {proto.PrecisionMetric_PrecisionMetricDps, 100000, spread(AheadFloorIterations-1, 100), Sums{}, 0},
+		"none with no spread":            {proto.PrecisionMetric_PrecisionMetricDps, 100000, spread(400, 0), Sums{}, 0},
+		"the healing sums for HPS":       {proto.PrecisionMetric_PrecisionMetricHps, 100000, spread(400, 1), spread(400, 100), 9700},
+		"none for a metric not reported": {proto.PrecisionMetric_PrecisionMetricTps, 100000, spread(400, 100), spread(400, 100), 0},
+	} {
+		rule := NewSingle(&proto.SimPrecision{TargetErrorPct: 0.2, Metric: tc.metric}, tc.maxIterations)
+		if got := rule.ProjectAhead(tc.dps, tc.hps); got != tc.want {
+			t.Errorf("%s: forecast %d, want %d", name, got, tc.want)
+		}
+	}
+}

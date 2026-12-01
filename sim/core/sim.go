@@ -47,7 +47,7 @@ type Simulation struct {
 	NeedsInput        bool          // Sim is in interactive mode and needs input
 
 	ProgressReport func(*proto.ProgressMetrics)
-	reportDone     func(done int32, dps, hps float64) // A block's report of its finished iterations and its averages over them to its runner, in place of ProgressReport.
+	reportDone     func(done int32, dps, hps rounds.Sums) // A block's report of its finished iterations and the sums of its raid DPS and HPS over them to its runner, in place of ProgressReport.
 	Signals        simsignals.Signals
 
 	Log func(string, ...any)
@@ -127,8 +127,9 @@ func runSim(rsr *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, ski
 	return runSimReporting(rsr, progress, skipPresim, signals, executed, nil)
 }
 
-// runSim, with reportDone hearing the sim's finished iterations and its averages over them as its progress does.
-func runSimReporting(rsr *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, skipPresim bool, signals simsignals.Signals, executed APLActionHook, reportDone func(done int32, dps, hps float64)) (result *proto.RaidSimResult) {
+// runSim, with reportDone hearing the sim's finished iterations and the sums of its raid DPS and HPS over them as its
+// progress does.
+func runSimReporting(rsr *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, skipPresim bool, signals simsignals.Signals, executed APLActionHook, reportDone func(done int32, dps, hps rounds.Sums)) (result *proto.RaidSimResult) {
 	// A Target ± request runs as its rule's blocks, which resolve the presims once per lane and call no APL hook, so
 	// skipPresim and executed go unread.
 	if rsr.SimOptions.GetPrecision().GetTargetErrorPct() > 0 {
@@ -224,10 +225,10 @@ func runSimTarget(request *proto.RaidSimRequest, progress chan *proto.ProgressMe
 
 	maxIterations := request.SimOptions.Iterations
 	rule := rounds.NewSingle(request.SimOptions.Precision, maxIterations)
-	// The stepped rounds' averages, with those of ahead iterations of blocks counted past them.
-	averages := func(ahead int64, aheadDps, aheadHps float64) (dps, hps float64) {
-		iterations := float64(ahead)
-		dps, hps = aheadDps*iterations, aheadHps*iterations
+	// The stepped rounds' averages, with the blocks counted past them.
+	averages := func(aheadDps, aheadHps rounds.Sums) (dps, hps float64) {
+		iterations := float64(aheadDps.N)
+		dps, hps = aheadDps.Sum, aheadHps.Sum
 		for _, r := range rule.Results {
 			dps += r.RaidMetrics.Dps.Avg * float64(r.IterationsDone)
 			hps += r.RaidMetrics.Hps.Avg * float64(r.IterationsDone)
@@ -249,13 +250,19 @@ func runSimTarget(request *proto.RaidSimRequest, progress chan *proto.ProgressMe
 			}
 		}
 		onProgress = func(p rounds.Progress) {
-			// From the first block's count on. Until a round is stepped there is no ±, which reads 0. The averages read
+			// From the first block's count on. Until a round is stepped there is no ±, which reads 0, and the total is
+			// the cap until the blocks' spread forecasts it, which ProjectedIterations then says. The averages read
 			// every block counted, so they hold where the first rounds are stepped behind many blocks. One lane's count
 			// and total stay within its cap, an int32.
-			dps, hps := averages(p.Ahead, p.AheadDps, p.AheadHps)
+			dps, hps := averages(p.AheadDps, p.AheadHps)
+			forecast := int32(0)
+			if p.Forecast {
+				forecast = int32(p.Projected)
+			}
 			progress <- &proto.ProgressMetrics{
 				TotalIterations:     int32(p.Total),
 				CompletedIterations: int32(p.Completed),
+				ProjectedIterations: forecast,
 				CompletedSims:       p.LanesDone,
 				TotalSims:           p.Lanes,
 				Dps:                 dps,
@@ -275,6 +282,7 @@ func runSimTarget(request *proto.RaidSimRequest, progress chan *proto.ProgressMe
 		Rule:          rule,
 		Progress:      onProgress,
 		Projected:     int64(maxIterations), // The cap: a fraction the blocks report against a lower total before the first step would hold.
+		ProjectAhead:  rule.ProjectAhead,
 		OnPresim:      onPresim,
 		Signals:       signals,
 	})
@@ -283,7 +291,7 @@ func runSimTarget(request *proto.RaidSimRequest, progress chan *proto.ProgressMe
 	}
 	result = CombineConcurrentSimResults(rule.Results, request.SimOptions.Debug)
 	result.ErrorPct = rule.ErrorPct
-	dps, hps := averages(0, 0, 0)
+	dps, hps := averages(rounds.Sums{}, rounds.Sums{})
 	final = &proto.ProgressMetrics{
 		TotalIterations:     result.IterationsDone,
 		CompletedIterations: result.IterationsDone,
@@ -455,12 +463,14 @@ func (sim *Simulation) run() *proto.RaidSimResult {
 		// fmt.Printf("Iteration: %d\n", i)
 		if (sim.ProgressReport != nil || sim.reportDone != nil) && time.Since(st) > time.Millisecond*100 {
 			if sim.reportDone != nil {
-				dps, _ := sim.Raid.dpsMetrics.meanAndStdDev()
-				hps, _ := sim.Raid.hpsMetrics.meanAndStdDev()
-				sim.reportDone(i, dps, hps)
+				dps, hps := &sim.Raid.dpsMetrics, &sim.Raid.hpsMetrics
+				sim.reportDone(i, rounds.Sums{N: int32(dps.n), Sum: dps.sum, SumSq: dps.sumSq}, rounds.Sums{N: int32(hps.n), Sum: hps.sum, SumSq: hps.sumSq})
 			} else {
 				metrics := sim.Raid.GetMetrics()
-				sim.ProgressReport(&proto.ProgressMetrics{TotalIterations: sim.Options.Iterations, CompletedIterations: i, Dps: metrics.Dps.Avg, Hps: metrics.Hps.Avg})
+				sim.ProgressReport(&proto.ProgressMetrics{
+					TotalIterations: sim.Options.Iterations, CompletedIterations: i, Dps: metrics.Dps.Avg, Hps: metrics.Hps.Avg,
+					DpsSumSq: metrics.Dps.AggregatorData.SumSq, HpsSumSq: metrics.Hps.AggregatorData.SumSq,
+				})
 			}
 			if IsRunningInWasm() {
 				time.Sleep(time.Millisecond) // Go on wasm yields to the JS event loop only when no timer is due, so a sub-millisecond sleep never lets the worker see an abort.

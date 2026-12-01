@@ -57,8 +57,18 @@ const makePool = (workers: number, { endOnAbort = true, abortRejects = false } =
 						request,
 						workerIndex,
 						ended: false,
+						// A block at one value of each metric in every iteration.
 						report: (completedIterations, dps = 0, hps = 0) =>
-							onProgress(ProgressMetrics.create({ totalIterations: request.simOptions!.iterations, completedIterations, dps, hps })),
+							onProgress(
+								ProgressMetrics.create({
+									totalIterations: request.simOptions!.iterations,
+									completedIterations,
+									dps,
+									hps,
+									dpsSumSq: completedIterations * dps * dps,
+									hpsSumSq: completedIterations * hps * hps,
+								}),
+							),
 						finalReport: () => {
 							const iterations = request.simOptions!.iterations;
 							onProgress(
@@ -931,7 +941,7 @@ describe('runLanes', () => {
 		expectForward(reports);
 	});
 
-	it('reports the iterations and the averages of the counted blocks whose round is not stepped: a running block at its last report, a finished one at its result', async () => {
+	it('reports the raid sums of the counted blocks whose round is not stepped: a running block at its last report, a finished one at its result', async () => {
 		const { workerPool, held, busy } = makePool(3);
 		const { step } = makeStep({ 0: { projectedIterations: 10_000 }, 1: { end: true } }, busy);
 		let now = 0;
@@ -948,26 +958,82 @@ describe('runLanes', () => {
 			workerPool,
 			newSignals(),
 		);
-		const averaging = (dps: number, hps: number) => RaidSimResult.create({ iterationsDone: 100, raidMetrics: { dps: { avg: dps }, hps: { avg: hps } } });
+		const flat = (n: number, value: number) => ({ n, sum: n * value, sumSq: n * value * value });
+		const averaging = (dps: number, hps: number) =>
+			RaidSimResult.create({
+				iterationsDone: 100,
+				raidMetrics: {
+					dps: { avg: dps, aggregatorData: { n: 100, sumSq: 100 * dps * dps } },
+					hps: { avg: hps, aggregatorData: { n: 100, sumSq: 100 * hps * hps } },
+				},
+			});
+		const ahead = { n: 150, sum: 50 * 800 + 100 * 1100, sumSq: 50 * 800 * 800 + 100 * 1100 * 1100 };
 		await vi.waitFor(() => expect(held).toHaveLength(3));
 		held[1].report(50, 800, 80);
-		expect(reports.at(-1)).toMatchObject({ completed: 50, ahead: 50, aheadDps: 800, aheadHps: 80 });
+		expect(reports.at(-1)).toMatchObject({ completed: 50, aheadDps: flat(50, 800), aheadHps: flat(50, 80), forecast: false });
 
 		held[2].end(averaging(1100, 20));
 		await vi.waitFor(() => expect(held).toHaveLength(4));
 		await settle();
-		expect(reports.at(-1)).toMatchObject({ completed: 150, ahead: 150, aheadDps: 1000, aheadHps: 40 });
+		expect(reports.at(-1)).toMatchObject({ completed: 150, aheadDps: ahead });
+		expect(reports.at(-1)!.aheadHps.sum / 150).toBe(40);
 
-		// Round 0 is stepped, so block 0 counts and its averages are the rule's to show.
+		// Round 0 is stepped, so block 0 counts and its sums are the rule's to show.
 		held[0].end(averaging(5000, 5000));
 		await vi.waitFor(() => expect(step).toHaveBeenCalledTimes(1));
 		await settle();
-		expect(reports.at(-1)).toMatchObject({ completed: 250, ahead: 150, aheadDps: 1000, aheadHps: 40 });
+		expect(reports.at(-1)).toMatchObject({ completed: 250, aheadDps: ahead });
 
 		held[1].end(averaging(800, 80));
 		expect(await running).toBeUndefined();
 		clock.mockRestore();
-		expect(reports.at(-1)).toMatchObject({ completed: 200, total: 200, ahead: 0, aheadDps: 0, aheadHps: 0 });
+		expect(reports.at(-1)).toMatchObject({ completed: 200, total: 200, aheadDps: { n: 0, sum: 0, sumSq: 0 } });
+	});
+
+	it('forecasts the total from the sums of every block that has reported until round 0 is stepped, then takes the rule’s projection', async () => {
+		const { workerPool, held, busy } = makePool(4);
+		const { step } = makeStep({ 0: { projectedIterations: 700 }, 1: { end: true } }, busy);
+		let now = 0;
+		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+		const reports: LanesProgress[] = [];
+		const asked: number[] = [];
+		const running = runLanes(
+			{
+				...run(
+					[laneRequest(0)],
+					10_000,
+					step,
+					vi.fn(progress => reports.push(progress)),
+					10_000,
+				),
+				// Blocks 1 to 3 start at 100, 200 and 300; a total of 300 counts the first two of them.
+				projectAhead: dps => {
+					asked.push(dps.n);
+					return dps.n < 180 ? 0 : 300;
+				},
+			},
+			workerPool,
+			newSignals(),
+		);
+		await vi.waitFor(() => expect(held).toHaveLength(4));
+		held[1].report(60, 1);
+		expect(reports.at(-1)).toMatchObject({ completed: 60, total: 10_000, forecast: false });
+		held[2].report(60, 1);
+		expect(reports.at(-1)).toMatchObject({ completed: 120, total: 10_000, forecast: false });
+		held[3].report(60, 1);
+		expect(asked.at(-1)).toBe(180);
+		expect(reports.at(-1)).toMatchObject({ completed: 120, total: 300, projected: 300, forecast: true });
+
+		held[0].end();
+		await vi.waitFor(() => expect(step).toHaveBeenCalledTimes(1));
+		await settle();
+		expect(reports.at(-1)).toMatchObject({ projected: 700, forecast: false });
+
+		for (const block of held) block.end();
+		await vi.waitFor(() => expect(step).toHaveBeenCalledTimes(2));
+		expect(await running).toBeUndefined();
+		clock.mockRestore();
+		expectForward(reports);
 	});
 
 	it('reports nothing while a step is pending, so a finished block counts with its round decided', async () => {

@@ -1133,8 +1133,10 @@ message ProgressMetrics {
 	StatSweepResult sweep_lanes = 15; // A running stat sweep's lanes, every one that has left so far.
 	double precision_error = 16; // The ± the run's rule stops on, as its last step left it, in the target's unit; 0 before its first step.
 	double precision_target = 17; // The run's Target ±, in its unit; 0 for a run with no target, and for Batch outside its finalist part.
-	int32 projected_iterations = 18; // Batch: the total its rule projects, before it is lowered to hold the bar's fraction, scaled as total_iterations is; what the time left reads.
+	int32 projected_iterations = 18; // Batch: the total its rule projects, before it is lowered to hold the bar's fraction, scaled as total_iterations is; what the time left reads. A single sim with a target before its first step: the total its blocks' spread forecasts, 0 while they forecast none.
 	repeated StatWeightsStatProgress weight_stats = 19; // A running stat weights run's stats, in the rule's order.
+	double dps_sum_sq = 20; // A running sim's sum of squares of its raid DPS per iteration, which with the count and dps gives its spread so far.
+	double hps_sum_sq = 21; // The same of its raid HPS.
 }
 
 message BulkSettings {

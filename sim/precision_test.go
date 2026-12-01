@@ -2,6 +2,7 @@ package sim
 
 import (
 	"math"
+	"runtime"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -732,8 +733,10 @@ func TestPrecisionProgress(t *testing.T) {
 			if msg.PrecisionTarget != tc.request.SimOptions.Precision.TargetErrorPct {
 				t.Errorf("%s: progress against %v, want the request's %v", name, msg.PrecisionTarget, tc.request.SimOptions.Precision.TargetErrorPct)
 			}
-			if stepped := msg.PrecisionError > 0; (stepped && msg.Dps <= 0) || (!stepped && (msg.TotalIterations != cap || (last != nil && last.PrecisionError > 0))) {
-				t.Errorf("%s: progress %d of %d at %v DPS and ± %v, want no ± before the first step, against the cap, and both after", name, msg.CompletedIterations, msg.TotalIterations, msg.Dps, msg.PrecisionError)
+			// Before the first step the total is the cap, or what the blocks' spread forecasts once they say so.
+			unforecast := msg.ProjectedIterations == 0 && msg.TotalIterations != cap
+			if stepped := msg.PrecisionError > 0; (stepped && (msg.Dps <= 0 || msg.ProjectedIterations != 0)) || (!stepped && (unforecast || (last != nil && last.PrecisionError > 0))) {
+				t.Errorf("%s: progress %d of %d (forecast %d) at %v DPS and ± %v, want no ± before the first step, against the cap or a forecast, and a ± with no forecast after", name, msg.CompletedIterations, msg.TotalIterations, msg.ProjectedIterations, msg.Dps, msg.PrecisionError)
 			}
 			fraction := float64(msg.CompletedIterations) / float64(msg.TotalIterations)
 			if fraction < lastFraction {
@@ -757,21 +760,37 @@ func TestPrecisionProgress(t *testing.T) {
 	}
 }
 
-// A block that runs long reports before round 0 is stepped, and the run shows its average with no ± yet.
-func TestPrecisionProgressShowsTheBlocksAverageBeforeTheFirstStep(t *testing.T) {
+// Blocks that run long report before round 0 is stepped: the run shows their average with no ± yet, and once they
+// have run rounds.AheadFloorIterations between them it forecasts its total from their spread, between the floor and
+// the cap. From the forecast on the fraction shown never falls.
+func TestPrecisionProgressShowsTheBlocksAverageAndAForecastBeforeTheFirstStep(t *testing.T) {
 	request := precisionWarriorRequest()
-	request.Encounter.Duration = 1000 // The one block runs well past the 100 ms it first reports at.
+	request.Encounter.Duration = 1000 // A block runs well past the 100 ms it first reports at.
 	request.Encounter.DurationVariation = 0
-	request.SimOptions.Iterations = 100
-	progress := make(chan *proto.ProgressMetrics, 10)
-	go core.RunSim(request, progress, simsignals.CreateSignals())
-	var before *proto.ProgressMetrics
+	request.SimOptions.Iterations = 3000
+	request.SimOptions.Precision.TargetErrorPct = 5 // Ends at the floor.
+	progress := make(chan *proto.ProgressMetrics, 100)
+	go core.RunRaidSimConcurrentWithSignals(request, progress, simsignals.CreateSignals())
+	var before, forecast *proto.ProgressMetrics
 	var final *proto.RaidSimResult
+	shown := 0.0
 	for msg := range progress {
 		if msg.FinalRaidResult != nil {
 			final = msg.FinalRaidResult
-		} else if msg.CompletedIterations > 0 && msg.PrecisionError == 0 {
+			continue
+		}
+		if msg.CompletedIterations > 0 && msg.PrecisionError == 0 {
 			before = msg
+			if msg.ProjectedIterations > 0 {
+				forecast = msg
+			}
+		}
+		if msg.ProjectedIterations > 0 || msg.PrecisionError > 0 {
+			fraction := float64(msg.CompletedIterations) / float64(msg.TotalIterations)
+			if fraction < shown {
+				t.Errorf("progress %d of %d went back from %v", msg.CompletedIterations, msg.TotalIterations, shown)
+			}
+			shown = fraction
 		}
 	}
 	if final == nil || final.Error != nil {
@@ -781,7 +800,13 @@ func TestPrecisionProgressShowsTheBlocksAverageBeforeTheFirstStep(t *testing.T) 
 		t.Fatal("no progress came before the first step")
 	}
 	if average := final.RaidMetrics.Dps.Avg; math.Abs(before.Dps/average-1) > 0.1 {
-		t.Errorf("progress %d of %d before the first step shows %v DPS, want the block's average so far, near the result's %v", before.CompletedIterations, before.TotalIterations, before.Dps, average)
+		t.Errorf("progress %d of %d before the first step shows %v DPS, want the blocks' average so far, near the result's %v", before.CompletedIterations, before.TotalIterations, before.Dps, average)
+	}
+	if runtime.GOMAXPROCS(0) < 4 {
+		return // Too few blocks run at once to reach the ahead floor before block 0 ends.
+	}
+	if forecast == nil || forecast.ProjectedIterations < rounds.FloorIterations || forecast.ProjectedIterations > 3000 || forecast.TotalIterations > forecast.ProjectedIterations {
+		t.Errorf("the forecast before the first step is %v, want one between the floor and the cap that the total does not pass", forecast)
 	}
 }
 

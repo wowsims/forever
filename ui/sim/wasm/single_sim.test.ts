@@ -19,11 +19,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { newSignals, type SimSignals } from '../sim_signal_manager';
 import { noop } from '../utils/misc';
 import type { WorkerPool, WorkerProgressCallback } from '../workers/worker_pool';
-import { runSingleSim } from './single_sim';
+import { projectAhead, runSingleSim } from './single_sim';
 
 const SEED = 1000n;
 
 // A block's result, its metrics keyed by seed: dps avg is the seed, hps avg the seed plus 1, threat avg the seed plus 2.
+// The raid's DPS and HPS are the seed in every iteration.
 const blockResult = (request: RaidSimRequest) => {
 	const seed = Number(request.simOptions!.randomSeed);
 	const n = request.simOptions!.iterations;
@@ -31,8 +32,8 @@ const blockResult = (request: RaidSimRequest) => {
 	return RaidSimResult.create({
 		iterationsDone: n,
 		raidMetrics: {
-			dps: { avg: seed },
-			hps: { avg: seed },
+			dps: metric(seed),
+			hps: metric(seed),
 			parties: [{ players: [{ name: 'player', actions: [{}], dps: metric(seed), hps: metric(seed + 1), threat: metric(seed + 2) }] }],
 		},
 	});
@@ -45,7 +46,7 @@ type HeldBlock = {
 	ended: boolean;
 	end: (result?: RaidSimResult) => void;
 	/** Reports the block's finished iterations and its averages over them, as its sim's progress message does. */
-	report: (completedIterations: number, dps?: number, hps?: number) => void;
+	report: (completedIterations: number, dps?: number, hps?: number, dpsSumSq?: number) => void;
 };
 
 // A pool whose blocks end when the test ends them, and whose step ends the run once stopAt rounds or the cap are in. A
@@ -68,8 +69,8 @@ const makePool = (workers: number, stopAt: number) => {
 						workerIndex,
 						signals,
 						ended: false,
-						report: (completedIterations, dps = 0, hps = 0) =>
-							onProgress(ProgressMetrics.create({ totalIterations: request.simOptions!.iterations, completedIterations, dps, hps })),
+						report: (completedIterations, dps = 0, hps = 0, dpsSumSq = 0) =>
+							onProgress(ProgressMetrics.create({ totalIterations: request.simOptions!.iterations, completedIterations, dps, hps, dpsSumSq })),
 						end: result => {
 							block.ended = true;
 							unsubscribeAbort();
@@ -282,6 +283,32 @@ describe('runSingleSim', () => {
 		});
 	});
 
+	it('forecasts its total from the spread the running blocks report, before block 0 is stepped, and says so', async () => {
+		const { workerPool, held } = makePool(4, 20);
+		let now = 0;
+		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+		const onProgress = vi.fn();
+
+		runSingleSim(targetRequest(10_000), workerPool, onProgress, newSignals());
+		await vi.waitFor(() => expect(held).toHaveLength(4));
+		// 80 iterations at a mean of 1000 and a spread of 10: three such blocks pass the ahead floor of 200.
+		const sumSq = 80 * (10 * 10 + 1000 * 1000);
+		held[1].report(80, 1000, 0, sumSq);
+		held[2].report(80, 1000, 0, sumSq);
+		expect(onProgress.mock.calls.at(-1)![0]).toMatchObject({ completedIterations: 160, totalIterations: 10_000, projectedIterations: 0 });
+		held[3].report(80, 1000, 0, sumSq);
+		clock.mockRestore();
+
+		// ±0.127 % over 240 iterations against 0.1 % asks for 400, which the floor of 1,000 holds.
+		expect(onProgress.mock.calls.at(-1)![0]).toMatchObject({
+			completedIterations: 240,
+			totalIterations: 1000,
+			projectedIterations: 1000,
+			precisionError: 0,
+			dps: 1000,
+		});
+	});
+
 	// The runner holds any fraction it has shown, so one shown against the floor while 16 blocks report would hold.
 	it('shows the first step against what the rule projects, however much the running blocks reported against the cap before it', async () => {
 		const { workerPool, held } = makePool(16, 37);
@@ -477,5 +504,25 @@ describe('runSingleSim', () => {
 		expect(steppedRounds(pool)).toEqual([0, 1]);
 		expect(pool.roundStep.mock.calls[1][0].blocks[0]).toMatchObject({ lane: 0, error: failure });
 		expect(pool.raidSimResultCombination).not.toHaveBeenCalled();
+	});
+});
+
+// The cases of TestSingleProjectsAheadFromTheSumsOfTheBlocks in sim/core/rounds/single_test.go.
+describe('projectAhead', () => {
+	const NONE = { n: 0, sum: 0, sumSq: 0 };
+	// n iterations at a mean of 1000 and the given spread.
+	const spread = (n: number, stdev: number) => ({ n, sum: n * 1000, sumSq: n * (stdev * stdev + 1000 * 1000) });
+	const precision = (metric: PrecisionMetric) => SimPrecision.create({ targetErrorPct: 0.2, metric });
+
+	it.each([
+		['the projection in whole blocks', PrecisionMetric.PrecisionMetricDps, 100_000, spread(400, 100), NONE, 9700],
+		['held at the cap', PrecisionMetric.PrecisionMetricDps, 5000, spread(400, 100), NONE, 5000],
+		['held at the floor', PrecisionMetric.PrecisionMetricDps, 100_000, spread(400, 1), NONE, 1000],
+		['none under the ahead floor', PrecisionMetric.PrecisionMetricDps, 100_000, spread(199, 100), NONE, 0],
+		['none with no spread', PrecisionMetric.PrecisionMetricDps, 100_000, spread(400, 0), NONE, 0],
+		['the healing sums for HPS', PrecisionMetric.PrecisionMetricHps, 100_000, spread(400, 1), spread(400, 100), 9700],
+		['none for a metric not reported', PrecisionMetric.PrecisionMetricTps, 100_000, spread(400, 100), spread(400, 100), 0],
+	])('%s', (_name, metric, maxIterations, dps, hps, want) => {
+		expect(projectAhead(precision(metric), maxIterations, dps, hps)).toBe(want);
 	});
 });

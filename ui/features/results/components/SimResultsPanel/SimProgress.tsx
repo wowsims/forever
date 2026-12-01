@@ -27,8 +27,10 @@ export const runningAverage = (progress: ProgressMetrics | null, metric: 'dps' |
 const readoutOf = (progress: ProgressMetrics | null, powerTools: boolean): string => {
 	if (progress?.presimRunning) return i18n.t('sidebar.results.progress.presim_running');
 	if (!progress?.completedIterations) return i18n.t('sidebar.results.progress.starting');
-	// A Target ± run before its first ±: a count here would give way to the ± a moment later.
-	if (!forecastsEnd(progress)) return i18n.t('sidebar.results.progress.calculating');
+	// A Target ± run before its first ±: a count here would give way to the ± a moment later. With power tools the
+	// readout waits for that ±, while a forecast ahead of it already moves the bar.
+	const awaitsError = powerTools && progress.precisionTarget > 0 && !(progress.precisionError > 0);
+	if (!forecastsEnd(progress) || awaitsError) return i18n.t('sidebar.results.progress.calculating');
 	return (
 		runningReadout(progress, fractionDone(progress), powerTools) ??
 		`${formatToNumber(progress.completedIterations)} / ${formatToNumber(progress.totalIterations)}`

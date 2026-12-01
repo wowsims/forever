@@ -60,7 +60,7 @@ func TestRunDecidesIndependentOfWorkers(t *testing.T) {
 				MaxRounds: 8,
 				Workers:   workers,
 				Rule:      rule,
-				Block: func(lane, round int32, _ simsignals.Signals, _ func(int32, float64, float64)) *proto.RaidSimResult {
+				Block: func(lane, round int32, _ simsignals.Signals, _ func(int32, Sums, Sums)) *proto.RaidSimResult {
 					now := running.Add(1)
 					for seen := mostRunning.Load(); now > seen && !mostRunning.CompareAndSwap(seen, now); seen = mostRunning.Load() {
 					}
@@ -91,7 +91,7 @@ func TestRunStopsAtMaxRounds(t *testing.T) {
 		MaxRounds: 5,
 		Workers:   3,
 		Rule:      rule,
-		Block: func(lane, round int32, _ simsignals.Signals, _ func(int32, float64, float64)) *proto.RaidSimResult {
+		Block: func(lane, round int32, _ simsignals.Signals, _ func(int32, Sums, Sums)) *proto.RaidSimResult {
 			return scriptedBlock(lane, round)
 		},
 		Signals: simsignals.CreateSignals(),
@@ -109,7 +109,7 @@ func TestRunAbortsALeavingLane(t *testing.T) {
 		MaxRounds: 3,
 		Workers:   4,
 		Rule:      rule,
-		Block: func(lane, round int32, abort simsignals.Signals, _ func(int32, float64, float64)) *proto.RaidSimResult {
+		Block: func(lane, round int32, abort simsignals.Signals, _ func(int32, Sums, Sums)) *proto.RaidSimResult {
 			if lane == 1 && round > 0 {
 				waitForAbort(abort)
 				return abortedBlock()
@@ -132,7 +132,7 @@ func TestRunAbort(t *testing.T) {
 		MaxRounds: 1000,
 		Workers:   3,
 		Rule:      &scriptRule{decisions: map[int32]Decision{}},
-		Block: func(lane, round int32, abort simsignals.Signals, _ func(int32, float64, float64)) *proto.RaidSimResult {
+		Block: func(lane, round int32, abort simsignals.Signals, _ func(int32, Sums, Sums)) *proto.RaidSimResult {
 			if round == 5 {
 				signals.Abort.Trigger()
 			}
@@ -171,7 +171,7 @@ func TestRunPanicInStepAbortsRunningBlocks(t *testing.T) {
 		MaxRounds: 10,
 		Workers:   3,
 		Rule:      panicRule{},
-		Block: func(lane, round int32, abort simsignals.Signals, _ func(int32, float64, float64)) *proto.RaidSimResult {
+		Block: func(lane, round int32, abort simsignals.Signals, _ func(int32, Sums, Sums)) *proto.RaidSimResult {
 			if round == 0 {
 				for entered.Load() < 2 {
 					time.Sleep(100 * time.Microsecond)
@@ -217,7 +217,7 @@ func TestRunInWasmChecksTheAbortBeforeTheNextBlock(t *testing.T) {
 		MaxRounds: 5,
 		Workers:   1,
 		Rule:      &scriptRule{decisions: map[int32]Decision{}},
-		Block: func(_, round int32, _ simsignals.Signals, _ func(int32, float64, float64)) *proto.RaidSimResult {
+		Block: func(_, round int32, _ simsignals.Signals, _ func(int32, Sums, Sums)) *proto.RaidSimResult {
 			started = append(started, round)
 			return scriptedBlock(0, round)
 		},
@@ -239,13 +239,13 @@ func TestRunProgressNeverFallsWhenALaneLeaves(t *testing.T) {
 		MaxRounds: 3,
 		Workers:   3,
 		Rule:      &scriptRule{decisions: map[int32]Decision{0: {Leave: []int32{0}, Projected: 1000}, 1: {Projected: 1000}}},
-		Block: func(lane, round int32, abort simsignals.Signals, report func(int32, float64, float64)) *proto.RaidSimResult {
+		Block: func(lane, round int32, abort simsignals.Signals, report func(int32, Sums, Sums)) *proto.RaidSimResult {
 			switch {
 			case lane == 0 && round == 0:
 				time.Sleep(300 * time.Millisecond)
 				return &proto.RaidSimResult{IterationsDone: 10}
 			case lane == 0:
-				report(90, 0, 0)
+				report(90, Sums{}, Sums{})
 				waitForAbort(abort)
 				return abortedBlock()
 			case round > 0:
@@ -295,7 +295,7 @@ func TestRunErrorCountsWhenItsRoundSteps(t *testing.T) {
 			MaxRounds: 3,
 			Workers:   2,
 			Rule:      &scriptRule{decisions: decisions},
-			Block: func(lane, round int32, _ simsignals.Signals, _ func(int32, float64, float64)) *proto.RaidSimResult {
+			Block: func(lane, round int32, _ simsignals.Signals, _ func(int32, Sums, Sums)) *proto.RaidSimResult {
 				switch round {
 				case 0:
 					<-roundOneDone
@@ -371,12 +371,12 @@ func TestRunProgressUnderShuffledPartialReports(t *testing.T) {
 				MaxRounds: 8,
 				Workers:   workers,
 				Rule:      &scriptRule{decisions: decisions},
-				Block: func(lane, round int32, abort simsignals.Signals, report func(int32, float64, float64)) *proto.RaidSimResult {
+				Block: func(lane, round int32, abort simsignals.Signals, report func(int32, Sums, Sums)) *proto.RaidSimResult {
 					for done := int32(10); done < 100; done += 10 {
 						if abort.Abort.IsTriggered() {
 							return abortedBlock()
 						}
-						report(done, 0, 0)
+						report(done, Sums{}, Sums{})
 						time.Sleep(delays[lane*8+round] / 9)
 					}
 					return scriptedBlock(lane, round)
@@ -409,7 +409,7 @@ func TestRunProgressEndsOnTheKeptCountWhenLanesLeaveWhileWorkersRunAhead(t *test
 		MaxRounds: 5,
 		Workers:   6,
 		Rule:      &scriptRule{decisions: map[int32]Decision{0: {Leave: []int32{2}, Projected: 1000}, 2: {Leave: []int32{1}, Projected: 900}}},
-		Block: func(lane, round int32, _ simsignals.Signals, _ func(int32, float64, float64)) *proto.RaidSimResult {
+		Block: func(lane, round int32, _ simsignals.Signals, _ func(int32, Sums, Sums)) *proto.RaidSimResult {
 			if lane == 0 && round == 0 {
 				time.Sleep(400 * time.Millisecond)
 			}
@@ -439,9 +439,9 @@ func TestRunProgressCountsARunningBlock(t *testing.T) {
 		MaxRounds: 1,
 		Workers:   1,
 		Rule:      &scriptRule{decisions: map[int32]Decision{}},
-		Block: func(lane, round int32, _ simsignals.Signals, report func(int32, float64, float64)) *proto.RaidSimResult {
+		Block: func(lane, round int32, _ simsignals.Signals, report func(int32, Sums, Sums)) *proto.RaidSimResult {
 			for done := int32(1); done < 100; done++ {
-				report(done, 0, 0)
+				report(done, Sums{}, Sums{})
 				time.Sleep(5 * time.Millisecond)
 			}
 			return scriptedBlock(lane, round)
@@ -488,12 +488,12 @@ func TestRunProgressHoldsNothingFromBeforeTheFirstDecision(t *testing.T) {
 		MaxRounds: 100,
 		Workers:   16,
 		Rule:      rule,
-		Block: func(lane, round int32, _ simsignals.Signals, report func(int32, float64, float64)) *proto.RaidSimResult {
+		Block: func(lane, round int32, _ simsignals.Signals, report func(int32, Sums, Sums)) *proto.RaidSimResult {
 			switch {
 			case round == 0:
 				await(reportedBefore)
 			case round < 16:
-				report(90, 0, 0)
+				report(90, Sums{}, Sums{})
 				await(released)
 			default:
 				await(released)
@@ -521,9 +521,9 @@ func TestRunProgressHoldsNothingFromBeforeTheFirstDecision(t *testing.T) {
 	}
 }
 
-// A report carries the iterations of the counted blocks whose round is not stepped and their averages by iterations: a
-// running block's as it last reported them and a finished block's from its result. A stepped round's block leaves them.
-func TestRunProgressAveragesTheBlocksAheadOfTheSteppedRounds(t *testing.T) {
+// A report carries the raid's DPS and HPS sums over the counted blocks whose round is not stepped: a running block's as
+// it last reported them and a finished block's from its result. A stepped round's block leaves them.
+func TestRunProgressSumsTheBlocksAheadOfTheSteppedRounds(t *testing.T) {
 	rule := &steppedRule{scriptRule: &scriptRule{decisions: map[int32]Decision{0: {Projected: 100 * 100}, 1: {End: true}}}}
 	sawRunning, sawFinished, sawStepped := make(chan struct{}), make(chan struct{}), make(chan struct{})
 	var running, finished, stepped *Progress
@@ -533,9 +533,15 @@ func TestRunProgressAveragesTheBlocksAheadOfTheSteppedRounds(t *testing.T) {
 		case <-time.After(5 * time.Second): // The checks on the reports name what never came.
 		}
 	}
+	// A metric at one value in every iteration.
+	flat := func(n int32, value float64) Sums {
+		return Sums{N: n, Sum: float64(n) * value, SumSq: float64(n) * value * value}
+	}
 	averaging := func(dps, hps float64) *proto.RaidSimResult {
-		metrics := &proto.RaidMetrics{Dps: &proto.DistributionMetrics{Avg: dps}, Hps: &proto.DistributionMetrics{Avg: hps}}
-		return &proto.RaidSimResult{IterationsDone: 100, RaidMetrics: metrics}
+		metric := func(avg float64) *proto.DistributionMetrics {
+			return &proto.DistributionMetrics{Avg: avg, AggregatorData: &proto.AggregatorData{N: 100, SumSq: 100 * avg * avg}}
+		}
+		return &proto.RaidSimResult{IterationsDone: 100, RaidMetrics: &proto.RaidMetrics{Dps: metric(dps), Hps: metric(hps)}}
 	}
 	_, failed := runWithin(t, Plan[float64]{
 		Lanes:           1,
@@ -543,13 +549,13 @@ func TestRunProgressAveragesTheBlocksAheadOfTheSteppedRounds(t *testing.T) {
 		BlockIterations: 100,
 		Workers:         3,
 		Rule:            rule,
-		Block: func(_, round int32, _ simsignals.Signals, report func(int32, float64, float64)) *proto.RaidSimResult {
+		Block: func(_, round int32, _ simsignals.Signals, report func(int32, Sums, Sums)) *proto.RaidSimResult {
 			switch round {
 			case 0:
 				await(sawFinished)
 				return averaging(5000, 5000)
 			case 1:
-				report(50, 800, 80)
+				report(50, flat(50, 800), flat(50, 80))
 				await(sawStepped)
 				return averaging(800, 80)
 			case 2:
@@ -578,14 +584,80 @@ func TestRunProgressAveragesTheBlocksAheadOfTheSteppedRounds(t *testing.T) {
 	if failed != nil {
 		t.Fatalf("failed %v", failed)
 	}
-	if running == nil || running.Ahead != 50 || running.AheadDps != 800 || running.AheadHps != 80 {
-		t.Errorf("with block 1 at 50 iterations the report is %+v, want its 800 DPS and 80 HPS", running)
+	if running == nil || running.AheadDps != flat(50, 800) || running.AheadHps != flat(50, 80) {
+		t.Errorf("with block 1 at 50 iterations the report is %+v, want its sums at 800 DPS and 80 HPS", running)
 	}
-	if finished == nil || finished.Ahead != 150 || finished.AheadDps != 1000 || finished.AheadHps != 40 {
-		t.Errorf("with block 2 finished the report is %+v, want 1000 DPS and 40 HPS over the 150 iterations", finished)
+	ahead := Sums{N: 150, Sum: 50*800 + 100*1100, SumSq: 50*800*800 + 100*1100*1100}
+	if finished == nil || finished.AheadDps != ahead || finished.AheadHps.Mean() != 40 {
+		t.Errorf("with block 2 finished the report is %+v, want the sums of the 150 iterations at 1000 DPS and 40 HPS", finished)
 	}
-	if stepped == nil || stepped.Completed != 250 || stepped.Ahead != 150 || stepped.AheadDps != 1000 || stepped.AheadHps != 40 {
-		t.Errorf("the first report after the step is %+v, want 250 iterations with blocks 1 and 2 still ahead at 1000 DPS and 40 HPS", stepped)
+	if stepped == nil || stepped.Completed != 250 || stepped.AheadDps != ahead || stepped.Forecast {
+		t.Errorf("the first report after the step is %+v, want 250 iterations with blocks 1 and 2 still ahead and no forecast", stepped)
+	}
+}
+
+// Until round 0 is stepped the total is what ProjectAhead makes of the sums of every block that has reported, a block
+// past that total among them, and the count runs against it. Once a round is stepped the rule's projection takes over.
+func TestRunProgressForecastsTheTotalFromTheBlocksUntilTheFirstStep(t *testing.T) {
+	rule := &steppedRule{scriptRule: &scriptRule{decisions: map[int32]Decision{0: {Projected: 700}, 1: {Projected: 700}, 2: {End: true}}}}
+	sawForecast, sawStepped := make(chan struct{}), make(chan struct{})
+	var forecast, stepped *Progress
+	var asked []int32
+	await := func(signal chan struct{}) {
+		select {
+		case <-signal:
+		case <-time.After(5 * time.Second): // The checks on the reports name what never came.
+		}
+	}
+	_, failed := runWithin(t, Plan[float64]{
+		Lanes:           1,
+		MaxRounds:       100,
+		BlockIterations: 100,
+		Workers:         4,
+		Rule:            rule,
+		Block: func(_, round int32, _ simsignals.Signals, report func(int32, Sums, Sums)) *proto.RaidSimResult {
+			if round == 0 {
+				await(sawForecast)
+				return scriptedBlock(0, round)
+			}
+			if round < 4 {
+				report(60, Sums{N: 60, Sum: 60}, Sums{})
+			}
+			await(sawStepped)
+			return scriptedBlock(0, round)
+		},
+		Progress: func(p Progress) {
+			switch {
+			case !rule.stepped && forecast == nil && p.Forecast:
+				forecast = &p
+				close(sawForecast)
+			case rule.stepped && stepped == nil:
+				stepped = &p
+				close(sawStepped)
+			}
+		},
+		Projected: 100 * 100,
+		// Blocks 1 to 3 start at 100, 200 and 300; a total of 300 counts the first two of them.
+		ProjectAhead: func(dps, _ Sums) int64 {
+			asked = append(asked, dps.N)
+			if dps.N < 180 {
+				return 0
+			}
+			return 300
+		},
+		Signals: simsignals.CreateSignals(),
+	})
+	if failed != nil {
+		t.Fatalf("failed %v", failed)
+	}
+	if forecast == nil || forecast.Total != 300 || forecast.Projected != 300 || forecast.Completed != 120 {
+		t.Fatalf("the forecast report is %+v, want the two blocks below 300 counted, 120 of 300", forecast)
+	}
+	if !slices.Contains(asked, 180) {
+		t.Errorf("ProjectAhead heard the counts %v, want the 180 of every block that reported", asked)
+	}
+	if stepped == nil || stepped.Forecast || stepped.Projected != 700 {
+		t.Errorf("the first report after the step is %+v, want the rule's 700 and no forecast", stepped)
 	}
 }
 
@@ -609,15 +681,15 @@ func TestRunProgressOfOneLaneEndsOnTheKeptCount(t *testing.T) {
 		BlockIterations: 100,
 		Workers:         4,
 		Rule:            rule,
-		Block: func(lane, round int32, abort simsignals.Signals, report func(int32, float64, float64)) *proto.RaidSimResult {
+		Block: func(lane, round int32, abort simsignals.Signals, report func(int32, Sums, Sums)) *proto.RaidSimResult {
 			switch {
 			case round == 0:
 				await(ahead)
 			case round < 4:
-				report(90, 0, 0)
+				report(90, Sums{}, Sums{})
 				await(stopShown)
 			default:
-				report(100, 0, 0)
+				report(100, Sums{}, Sums{})
 				waitForAbort(abort)
 				return abortedBlock()
 			}
@@ -666,10 +738,10 @@ func TestRunProgressHoldsTheTotalExactly(t *testing.T) {
 			MaxRounds: 3,
 			Workers:   1,
 			Rule:      &scriptRule{decisions: map[int32]Decision{0: {Projected: tc.total}, 1: {Projected: 4 * tc.total}}},
-			Block: func(_, round int32, _ simsignals.Signals, report func(int32, float64, float64)) *proto.RaidSimResult {
+			Block: func(_, round int32, _ simsignals.Signals, report func(int32, Sums, Sums)) *proto.RaidSimResult {
 				switch round {
 				case 1:
-					report(half, 0, 0) // All of round 1 is reported before it ends, so its end adds nothing.
+					report(half, Sums{}, Sums{}) // All of round 1 is reported before it ends, so its end adds nothing.
 					await(shownOnce)
 				case 2:
 					await(shownTwice)

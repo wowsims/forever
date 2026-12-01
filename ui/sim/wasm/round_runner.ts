@@ -39,13 +39,28 @@ export interface LanesProgress {
 	/** The total as the rule projects it, before it is lowered to hold the fraction shown: what a time left reads. */
 	projected: number;
 	/**
-	 * The iterations of the counted blocks whose round is not stepped, and their averages by iterations, which a one-lane
-	 * run shows with those of its stepped rounds.
+	 * The raid's DPS and HPS sums over the counted blocks whose round is not stepped, which a one-lane run shows with
+	 * those of its stepped rounds.
 	 */
-	ahead: number;
-	aheadDps: number;
-	aheadHps: number;
+	aheadDps: Sums;
+	aheadHps: Sums;
+	/** `projectAhead` gave the total: no round is stepped and the blocks' spread forecasts it. */
+	forecast: boolean;
 }
+
+/** A metric's count, sum and sum of squares over iterations, as rounds.Sums in sim/core/rounds/sums.go. */
+export interface Sums {
+	n: number;
+	sum: number;
+	sumSq: number;
+}
+
+const NO_SUMS: Sums = { n: 0, sum: 0, sumSq: 0 };
+const plus = (a: Sums, b: Sums): Sums => ({ n: a.n + b.n, sum: a.sum + b.sum, sumSq: a.sumSq + b.sumSq });
+const sumsOfMetric = ({ avg, aggregatorData }: DistributionMetrics): Sums => {
+	const n = aggregatorData?.n ?? 0;
+	return { n, sum: avg * n, sumSq: aggregatorData?.sumSq ?? 0 };
+};
 
 export interface LanesRun {
 	laneCount: number;
@@ -61,6 +76,11 @@ export interface LanesRun {
 	 * is held. A one-lane run counts only the blocks that start below it; 0 counts every block.
 	 */
 	projectedIterations: number;
+	/**
+	 * Until round 0 is stepped, the bar's total as the sums of every block that has reported forecast it, counted or not;
+	 * 0 keeps the total it had.
+	 */
+	projectAhead?: (dps: Sums, hps: Sums) => number;
 	/**
 	 * One call per completed round, rounds in order: block `round` of every live lane, in lane order, a block's error
 	 * included. Go decides.
@@ -84,10 +104,10 @@ interface RunningBlock {
 	lane: number;
 	round: number;
 	signals: SimSignals;
-	/** The finished iterations the block's sim last reported, and its averages over them. */
+	/** The finished iterations the block's sim last reported, and the sums of its raid DPS and HPS over them. */
 	done: number;
-	dps: number;
-	hps: number;
+	dps: Sums;
+	hps: Sums;
 }
 
 type HealingModels = ReadonlyArray<ReadonlyArray<HealingModel | undefined>>;
@@ -232,7 +252,7 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 	};
 
 	// The finished blocks that may still count, by block.
-	const ran = new Map<string, { lane: number; round: number; iterations: number; dps: number; hps: number }>();
+	const ran = new Map<string, { lane: number; round: number; iterations: number; dps: Sums; hps: Sums }>();
 	// The finished blocks of stepped rounds that count.
 	let counted = 0;
 	// The round each lane that left was stepped last in.
@@ -256,16 +276,30 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 	// Nothing reports while a step is pending, as rounds.Run steps a round before it reports again.
 	const reportProgress = (end = false) => {
 		if (!end && (stepping || Date.now() - lastProgress < PROGRESS_INTERVAL_MS)) return;
+		// Before a round is stepped the blocks' own spread forecasts the total, from every block that has reported: the
+		// blocks counted depend on that total.
+		let forecast = false;
+		if (run.projectAhead && round === 0 && !end) {
+			let dps = NO_SUMS;
+			let hps = NO_SUMS;
+			for (const block of [...ran.values(), ...running.values()]) {
+				dps = plus(dps, block.dps);
+				hps = plus(hps, block.hps);
+			}
+			const ahead = run.projectAhead(dps, hps);
+			if (ahead > 0) {
+				projected = ahead;
+				forecast = true;
+			}
+		}
 		let done = counted;
-		let ahead = 0;
-		let dpsSum = 0;
-		let hpsSum = 0;
-		const count = (blockRound: number, iterations: number, dps: number, hps: number) => {
+		let aheadDps = NO_SUMS;
+		let aheadHps = NO_SUMS;
+		const count = (blockRound: number, iterations: number, dps: Sums, hps: Sums) => {
 			done += iterations;
 			if (blockRound < round) return;
-			ahead += iterations;
-			dpsSum += dps * iterations;
-			hpsSum += hps * iterations;
+			aheadDps = plus(aheadDps, dps);
+			aheadHps = plus(aheadHps, hps);
 		};
 		for (const block of ran.values()) if (counts(block.lane, block.round, end)) count(block.round, block.iterations, block.dps, block.hps);
 		for (const block of running.values()) if (counts(block.lane, block.round, end)) count(block.round, block.done, block.dps, block.hps);
@@ -284,9 +318,9 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 			lanesDone: laneCount - live.length,
 			lanes: laneCount,
 			projected: unheld,
-			ahead,
-			aheadDps: ahead ? dpsSum / ahead : 0,
-			aheadHps: ahead ? hpsSum / ahead : 0,
+			aheadDps,
+			aheadHps,
+			forecast,
 		});
 		lastProgress = Date.now();
 	};
@@ -360,8 +394,8 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 				lane,
 				round: blockRound,
 				iterations: Math.max(result.iterationsDone, reported.done),
-				dps: result.raidMetrics?.dps?.avg ?? reported.dps,
-				hps: result.raidMetrics?.hps?.avg ?? reported.hps,
+				dps: result.raidMetrics?.dps ? sumsOfMetric(result.raidMetrics.dps) : reported.dps,
+				hps: result.raidMetrics?.hps ? sumsOfMetric(result.raidMetrics.hps) : reported.hps,
 			});
 			running.delete(key);
 			await add(lane, blockRound, result, workerIndex);
@@ -375,7 +409,7 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 			for (let next = takeBlock(); next && !settled; next = takeBlock()) {
 				const [lane, blockRound] = next;
 				const key = `${lane}-${blockRound}`;
-				const block: RunningBlock = { lane, round: blockRound, signals: newSignals(), done: 0, dps: 0, hps: 0 };
+				const block: RunningBlock = { lane, round: blockRound, signals: newSignals(), done: 0, dps: NO_SUMS, hps: NO_SUMS };
 				running.set(key, block);
 				let presim: LanePresim | undefined;
 				if (presimRan && lane > 0) {
@@ -399,11 +433,11 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 				// A block's presim and abort messages report 0, so its count only rises. Its final message counts once finish
 				// takes the block, as a Go block's reports stop one iteration short of its count. The pool calls this from its
 				// message handler, where a throw would leave the block's request pending, so it ends the run instead.
-				const onBlockProgress = ({ completedIterations, dps, hps, finalRaidResult }: ProgressMetrics) => {
+				const onBlockProgress = ({ completedIterations, dps, hps, dpsSumSq, hpsSumSq, finalRaidResult }: ProgressMetrics) => {
 					if (settled || finalRaidResult || completedIterations <= block.done) return;
 					block.done = completedIterations;
-					block.dps = dps;
-					block.hps = hps;
+					block.dps = { n: completedIterations, sum: dps * completedIterations, sumSq: dpsSumSq };
+					block.hps = { n: completedIterations, sum: hps * completedIterations, sumSq: hpsSumSq };
 					try {
 						reportProgress();
 					} catch (error) {

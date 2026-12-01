@@ -19,8 +19,9 @@ type LanesRun[B any] struct {
 	Workers       int
 	Rule          rounds.Rule[B]
 	Progress      func(rounds.Progress)
-	Projected     int64              // The progress bar's total until the rule's first decision: exact or an upper bound, as a fraction shown against a lower total is held. A one-lane run counts only the blocks that start below it; 0 counts every block.
-	OnPresim      func(running bool) // Hears true before lane 0's presim runs and false once it is done; nothing when there is nothing to presim.
+	Projected     int64                            // The progress bar's total until the rule's first decision: exact or an upper bound, as a fraction shown against a lower total is held. A one-lane run counts only the blocks that start below it; 0 counts every block.
+	ProjectAhead  func(dps, hps rounds.Sums) int64 // As rounds.Plan.ProjectAhead.
+	OnPresim      func(running bool)               // Hears true before lane 0's presim runs and false once it is done; nothing when there is nothing to presim.
 	Signals       simsignals.Signals
 }
 
@@ -74,7 +75,7 @@ func RunLanes[B any](run LanesRun[B]) (int32, *proto.ErrorOutcome) {
 		models [][]*proto.HealingModel // By party and player.
 	}
 	lanePresims := make([]lanePresim, run.Lanes)
-	block := func(lane, round int32, abort simsignals.Signals, report func(done int32, dps, hps float64)) *proto.RaidSimResult {
+	block := func(lane, round int32, abort simsignals.Signals, report func(done int32, dps, hps rounds.Sums)) *proto.RaidSimResult {
 		var request *proto.RaidSimRequest
 		if lane == 0 {
 			request = googleProto.Clone(base).(*proto.RaidSimRequest)
@@ -122,6 +123,7 @@ func RunLanes[B any](run LanesRun[B]) (int32, *proto.ErrorOutcome) {
 		Block:           block,
 		Progress:        run.Progress,
 		Projected:       run.Projected,
+		ProjectAhead:    run.ProjectAhead,
 		Signals:         run.Signals,
 		InWasm:          IsRunningInWasm(),
 	})

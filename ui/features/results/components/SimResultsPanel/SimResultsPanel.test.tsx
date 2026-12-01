@@ -161,13 +161,31 @@ describe('SimResultsPanel', () => {
 		}
 	});
 
-	it('reads how far a Target ± run is in percent without power tools, and calculating before its first ±', async () => {
+	it('fills the bar from the forecast the blocks give before the first ±, with the readout still calculating under power tools', async () => {
+		i18n.addResourceBundle('en', 'translation', english, true, true);
+		try {
+			const { view } = await mount(panel, false, {} as SimResultsManager);
+			const bar = () => zone(view, '[data-testid="results-sim-progress"] [role="progressbar"]').getAttribute('aria-valuenow');
+			act(() => panel.setPending());
+			act(() => panel.setProgress(ProgressMetrics.create({ ...progress(1201.25, 0, 1300, 2600), precisionTarget: 0.2, projectedIterations: 2600 })));
+			expect(bar()).toBe('0.5');
+			expect(zone(view, READOUT).textContent).toBe('calculating');
+			expect(zone(view, '[data-testid="results-sim-progress"]').hasAttribute('data-pulse')).toBe(false);
+		} finally {
+			i18n.removeResourceBundle('en', 'translation');
+		}
+	});
+
+	it('reads how far a Target ± run is in percent without power tools, from the forecast before its first ± on, and calculating before that', async () => {
 		i18n.addResourceBundle('en', 'translation', english, true, true);
 		try {
 			const { view } = await mount(panel, false, {} as SimResultsManager, false, false);
 			act(() => panel.setPending());
-			act(() => panel.setProgress(ProgressMetrics.create({ ...progress(1201.25, 0, 1300, 100_000), precisionTarget: 0.2 })));
+			act(() => panel.setProgress(ProgressMetrics.create({ ...progress(1201.25, 0, 100, 100_000), precisionTarget: 0.2 })));
 			expect(zone(view, READOUT).textContent).toBe('calculating');
+
+			act(() => panel.setProgress(ProgressMetrics.create({ ...progress(1201.25, 0, 650, 2600), precisionTarget: 0.2, projectedIterations: 2600 })));
+			expect(zone(view, READOUT).textContent).toBe('25%');
 
 			act(() => panel.setProgress(ProgressMetrics.create({ ...progress(1234.5, 1, 500, 1000), precisionError: 0.3125, precisionTarget: 0.2 })));
 			expect(zone(view, READOUT).textContent).toBe('50%');

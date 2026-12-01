@@ -65,6 +65,24 @@ func (s *Single) projected() int64 {
 	return ProjectedIterations(s.sums, s.target, s.maxIterations)
 }
 
+// The run's total as the blocks that have reported forecast it before a round is stepped, from the raid's DPS or HPS
+// sums over their iterations, held between the floor and the cap as Step holds its own. 0 for no forecast: under
+// AheadFloorIterations, with no spread, or for a metric the blocks do not report while they run.
+func (s *Single) ProjectAhead(dps, hps Sums) int64 {
+	sums := dps
+	switch s.metric {
+	case proto.PrecisionMetric_PrecisionMetricDps:
+	case proto.PrecisionMetric_PrecisionMetricHps:
+		sums = hps
+	default:
+		return 0
+	}
+	if sums.N < AheadFloorIterations || ErrorPct(sums) == 0 {
+		return 0
+	}
+	return min(max(FloorIterations, ProjectedIterations(sums, s.target, s.maxIterations)), int64(s.maxIterations))
+}
+
 // The iterations at which the sums' error would reach the target, in whole blocks, at most maxIterations.
 func ProjectedIterations(sums Sums, target float64, maxIterations int32) int64 {
 	ratio := ErrorPct(sums) / target

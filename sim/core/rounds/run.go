@@ -15,31 +15,39 @@ type Plan[B any] struct {
 	BlockIterations int32 // Block k starts at iteration k·BlockIterations.
 	Workers         int
 	Rule            Rule[B]
-	// Runs one block and returns its result. report hears the block's finished iterations and its averages over them as
-	// its sim reports them.
-	Block func(lane, round int32, abort simsignals.Signals, report func(done int32, dps, hps float64)) *proto.RaidSimResult
+	// Runs one block and returns its result. report hears the block's finished iterations and the sums of its raid DPS
+	// and HPS over them as its sim reports them.
+	Block func(lane, round int32, abort simsignals.Signals, report func(done int32, dps, hps Sums)) *proto.RaidSimResult
 	// Called on the goroutine that calls Run, the one that calls Take and Step.
 	Progress  func(Progress)
 	Projected int64 // The progress bar's total until the first decision: exact or an upper bound, as a fraction shown against a lower total is held. A one-lane run counts only the blocks that start below it; 0 counts every block.
-	Signals   simsignals.Signals
-	InWasm    bool
+	// Until round 0 is stepped, the bar's total as the sums of every block that has reported forecast it, counted or
+	// not; 0 keeps the total it had. Called on the goroutine that calls Progress.
+	ProjectAhead func(dps, hps Sums) int64
+	Signals      simsignals.Signals
+	InWasm       bool
 }
 
 type Progress struct {
 	Completed, Total int64 // Iterations, every lane together.
 	LanesDone, Lanes int32 // LanesDone have left the run.
 	Projected        int64 // The total as the rule projects it, before it is lowered to hold the fraction shown: what a time left reads.
-	// The iterations of the counted blocks whose round is not stepped, and their averages by iterations, which a one-lane
-	// run shows with those of its stepped rounds.
-	Ahead              int64
-	AheadDps, AheadHps float64
+	// The raid's DPS and HPS sums over the counted blocks whose round is not stepped, which a one-lane run shows with
+	// those of its stepped rounds.
+	AheadDps, AheadHps Sums
+	Forecast           bool // ProjectAhead gave the total: no round is stepped and the blocks' spread forecasts it.
 }
 
 type blockKey struct{ lane, round int32 }
 
 type blockReport struct {
 	done     int32
-	dps, hps float64
+	dps, hps Sums
+}
+
+// The sums with another block's added.
+func (s Sums) plus(other Sums) Sums {
+	return Sums{N: s.N + other.N, Sum: s.Sum + other.Sum, SumSq: s.SumSq + other.SumSq}
 }
 
 type runningBlock struct {
@@ -85,7 +93,7 @@ func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 				// per job.
 				result := abortedResult()
 				if !job.abort.Abort.IsTriggered() {
-					result = plan.Block(job.lane, job.round, job.abort, func(done int32, dps, hps float64) {
+					result = plan.Block(job.lane, job.round, job.abort, func(done int32, dps, hps Sums) {
 						job.reported.Store(&blockReport{done, dps, hps})
 					})
 				}
@@ -140,17 +148,29 @@ func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 		if plan.Progress == nil || (!end && time.Since(lastProgress) < 100*time.Millisecond) {
 			return
 		}
+		// Before a round is stepped the blocks' own spread forecasts the total, from every block that has reported: the
+		// blocks counted depend on that total.
+		forecast := false
+		if plan.ProjectAhead != nil && ledger.Round() == 0 && !end {
+			var dps, hps Sums
+			for _, report := range ran {
+				dps, hps = dps.plus(report.dps), hps.plus(report.hps)
+			}
+			for _, block := range inFlight {
+				report := block.last()
+				dps, hps = dps.plus(report.dps), hps.plus(report.hps)
+			}
+			if ahead := plan.ProjectAhead(dps, hps); ahead > 0 {
+				projected, forecast = ahead, true
+			}
+		}
 		done := settled
-		var ahead int64
-		var dpsSum, hpsSum float64
+		var aheadDps, aheadHps Sums
 		count := func(key blockKey, report blockReport) {
 			done += int64(report.done)
-			if key.round < ledger.Round() {
-				return
+			if key.round >= ledger.Round() {
+				aheadDps, aheadHps = aheadDps.plus(report.dps), aheadHps.plus(report.hps)
 			}
-			ahead += int64(report.done)
-			dpsSum += report.dps * float64(report.done)
-			hpsSum += report.hps * float64(report.done)
 		}
 		for key, report := range ran {
 			if counts(key, end) {
@@ -177,11 +197,10 @@ func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 			total = max(done, int64(float64(done)*float64(shownTotal)/float64(shownCompleted)))
 		}
 		shownCompleted, shownTotal = done, total
-		progress := Progress{Completed: done, Total: total, LanesDone: plan.Lanes - int32(len(ledger.Live())), Lanes: plan.Lanes, Projected: unheld, Ahead: ahead}
-		if ahead > 0 {
-			progress.AheadDps, progress.AheadHps = dpsSum/float64(ahead), hpsSum/float64(ahead)
-		}
-		plan.Progress(progress)
+		plan.Progress(Progress{
+			Completed: done, Total: total, LanesDone: plan.Lanes - int32(len(ledger.Live())), Lanes: plan.Lanes, Projected: unheld,
+			AheadDps: aheadDps, AheadHps: aheadHps, Forecast: forecast,
+		})
 		lastProgress = time.Now()
 	}
 
@@ -221,7 +240,7 @@ func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 		report := inFlight[f.blockKey].last()
 		report.done = max(f.result.IterationsDone, report.done)
 		if metrics := f.result.RaidMetrics; metrics != nil {
-			report.dps, report.hps = metrics.Dps.GetAvg(), metrics.Hps.GetAvg()
+			report.dps, report.hps = SumsOfMetric(metrics.Dps), SumsOfMetric(metrics.Hps)
 		}
 		ran[f.blockKey] = report
 		delete(inFlight, f.blockKey)

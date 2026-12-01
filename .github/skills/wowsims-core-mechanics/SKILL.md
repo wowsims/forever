@@ -283,7 +283,14 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
   (`runningPrecisionLine` in `ui/features/results/model/target_precision.ts`) shows the target alone for a ± of 0, and
   a ± at one decimal more than its target, so a ± that rounds to the target reads as still above it. Without power
   tools the target is not the user's to set, and the sidebar, the stat weights dialog and Batch read how far the run is
-  in whole percent in its place, "calculating" before a forecast (`runningReadout`).
+  in whole percent in its place, "calculating" before a forecast (`runningReadout`). A single sim forecasts its total
+  ahead of its first step: a block reports the sums of its raid DPS and HPS as it runs (`ProgressMetrics.dps_sum_sq`
+  and `hps_sum_sq` from a wasm block), and once every block that has reported holds `rounds.AheadFloorIterations`
+  between them the rule's own projection over those sums is the total (`Single.ProjectAhead`, `projectAhead` in
+  `ui/sim/wasm/single_sim.ts` with the same cases in both tests), inside the runner's hold so the fraction never
+  falls. `ProgressMetrics.projected_iterations` says a forecast is there, and the bar and the percent run from it, so
+  on many workers they no longer wait for the whole first wave. Threat, DTPS and TMI targets get no forecast, as a
+  running block reports raid DPS and HPS alone.
 - **Stat weights step the same way.** `statWeightRule` (`sim/core/statweight_rule.go`) decides natively inside
   `RunLanes`; in the browser `runConcurrentStatWeights` (`ui/sim/wasm/stat_weights.ts`) sends each round to
   `core.RoundStep` with the rule from `StatWeightRequestsData.rule`, and the round that ends the run returns the

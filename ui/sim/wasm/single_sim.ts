@@ -1,5 +1,6 @@
 import {
 	ErrorOutcome,
+	PrecisionMetric,
 	ProgressMetrics,
 	RaidSimRequest,
 	RaidSimResult,
@@ -8,13 +9,14 @@ import {
 	RoundRule,
 	RoundState,
 	RoundStepRequest,
+	type SimPrecision,
 	UnitMetrics,
 } from '@generated/proto/api';
 
 import { SimSignals } from '../sim_signal_manager';
 import { WorkerPool, WorkerProgressCallback } from '../workers/worker_pool';
-import { LanesDecision, messageOf, runLanes } from './round_runner';
-import { ROUND_FLOOR_ITERATIONS } from './rounds_constants_auto_gen';
+import { LanesDecision, messageOf, runLanes, type Sums } from './round_runner';
+import { ROUND_AHEAD_FLOOR_ITERATIONS, ROUND_BLOCK_ITERATIONS, ROUND_FLOOR_ITERATIONS, ROUND_Z95 } from './rounds_constants_auto_gen';
 import { makeAndSendRaidSimError } from './sim';
 
 // The metrics a rule reads of a block, and the block's error.
@@ -22,6 +24,27 @@ const roundBlockOf = (lane: number, result: RaidSimResult): RoundBlock => {
 	if (result.error) return RoundBlock.create({ lane, error: result.error });
 	const { dps, hps, threat, dtps, tmi, chanceOfDeath } = result.raidMetrics!.parties[0].players[0];
 	return RoundBlock.create({ lane, player: UnitMetrics.create({ dps, hps, threat, dtps, tmi, chanceOfDeath }) });
+};
+
+const NO_SUMS: Sums = { n: 0, sum: 0, sumSq: 0 };
+
+/**
+ * The run's total as the blocks that have reported forecast it before a round is stepped, as Single.ProjectAhead in
+ * sim/core/rounds/single.go does natively: the rule's projection over the raid's DPS or HPS sums, held between the
+ * floor and the cap. 0 for no forecast: under the ahead floor, with no spread, or for a metric the blocks do not report
+ * while they run. It sizes the bar only; Go decides every round.
+ */
+export const projectAhead = ({ targetErrorPct, metric }: SimPrecision, maxIterations: number, dps: Sums, hps: Sums): number => {
+	if (metric !== PrecisionMetric.PrecisionMetricDps && metric !== PrecisionMetric.PrecisionMetricHps) return 0;
+	const { n, sum, sumSq } = metric === PrecisionMetric.PrecisionMetricDps ? dps : hps;
+	if (n < ROUND_AHEAD_FLOOR_ITERATIONS) return 0;
+	const mean = sum / n;
+	const stdev = Math.sqrt(Math.max(0, sumSq / n - mean * mean));
+	if (!(mean > 0 && stdev > 0)) return 0;
+	const ratio = (((ROUND_Z95 * stdev) / Math.sqrt(n) / mean) * 100) / targetErrorPct;
+	const needed = Math.ceil(n * ratio * ratio);
+	const projected = Math.min(Math.ceil(needed / ROUND_BLOCK_ITERATIONS) * ROUND_BLOCK_ITERATIONS, maxIterations);
+	return Math.min(Math.max(ROUND_FLOOR_ITERATIONS, projected), maxIterations);
 };
 
 /**
@@ -52,10 +75,10 @@ export const runSingleSim = async (
 	let iterations = 0;
 	let dpsSum = 0;
 	let hpsSum = 0;
-	// The stepped rounds' averages, with those of `ahead` iterations of blocks counted past them.
-	const averages = (ahead = 0, aheadDps = 0, aheadHps = 0) => {
-		const n = iterations + ahead;
-		return n ? { dps: (dpsSum + aheadDps * ahead) / n, hps: (hpsSum + aheadHps * ahead) / n } : { dps: 0, hps: 0 };
+	// The stepped rounds' averages, with the blocks counted past them.
+	const averages = (aheadDps = NO_SUMS, aheadHps = NO_SUMS) => {
+		const n = iterations + aheadDps.n;
+		return n ? { dps: (dpsSum + aheadDps.sum) / n, hps: (hpsSum + aheadHps.sum) / n } : { dps: 0, hps: 0 };
 	};
 
 	const step = async (round: number, live: readonly number[], blocks: readonly RaidSimResult[], workerIndex: number): Promise<LanesDecision> => {
@@ -83,16 +106,19 @@ export const runSingleSim = async (
 			projectedIterations: maxIterations,
 			step,
 			onPresim: presimRunning => onProgress(ProgressMetrics.create({ totalIterations: Math.min(ROUND_FLOOR_ITERATIONS, maxIterations), presimRunning })),
-			// From the first block's count on. Until a round is stepped there is no ±, which reads 0. The averages read
-			// every block counted, so they hold where the first rounds are stepped behind many blocks.
-			onProgress: ({ completed, total, lanesDone, lanes, ahead, aheadDps, aheadHps }) =>
+			projectAhead: (dps, hps) => projectAhead(precision!, maxIterations, dps, hps),
+			// From the first block's count on. Until a round is stepped there is no ±, which reads 0, and the total is
+			// the cap until the blocks' spread forecasts it, which projectedIterations then says. The averages read every
+			// block counted, so they hold where the first rounds are stepped behind many blocks.
+			onProgress: ({ completed, total, lanesDone, lanes, aheadDps, aheadHps, forecast, projected }) =>
 				onProgress(
 					ProgressMetrics.create({
 						totalIterations: total,
 						completedIterations: completed,
 						completedSims: lanesDone,
 						totalSims: lanes,
-						...averages(ahead, aheadDps, aheadHps),
+						projectedIterations: forecast ? projected : 0,
+						...averages(aheadDps, aheadHps),
 						precisionError: errorPct,
 						precisionTarget: precision!.targetErrorPct,
 					}),
