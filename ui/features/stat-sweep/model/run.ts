@@ -92,6 +92,10 @@ export function runStatSweep({ sim, specId }: StatSweepDeps, args: StatSweepArgs
 			const base = sim.makeRaidSimRequest();
 			const ownBonus = Stats.fromProto(base.raid!.parties[0].players[0].bonusStats);
 			const iterations = precision.iterations || sim.getRunPrecision().iterations;
+			const target =
+				precision.precisionMode === 'target'
+					? StatSweepTarget.create({ ci: precision.target, maxIterationMultiplier: precision.maxIterationMultiplier })
+					: undefined;
 			const bonusAt = (unitStat: UnitStat, bonus: number) => ownBonus.add(new Stats().withUnitStat(unitStat, bonus));
 			const offsets = buildSweepOffsets(args.range, args.step);
 			const batchId = randomUUID();
@@ -100,7 +104,7 @@ export function runStatSweep({ sim, specId }: StatSweepDeps, args: StatSweepArgs
 			// stat's last one stays until the next stat reports.
 			let progress: StatSweepProgress = {
 				...startSweepProgress(args.stats.length),
-				precisionTarget: precision.precisionMode === 'target' ? precision.targetCi : 0,
+				precisionTarget: target?.ci ?? 0,
 			};
 			onProgress(progress);
 			for (const [statIndex, { unitStat, label, baseStatValue }] of args.stats.entries()) {
@@ -149,10 +153,7 @@ export function runStatSweep({ sim, specId }: StatSweepDeps, args: StatSweepArgs
 							bonusStats: walk.map(step => bonusAt(unitStat, step.bonus).toProto()),
 							upwardLanes: walk.filter(step => step.offset >= 0).length,
 							metric: PRECISION_METRICS[metric],
-							target:
-								precision.precisionMode === 'target'
-									? StatSweepTarget.create({ ci: precision.targetCi, maxIterationMultiplier: precision.maxIterationMultiplier })
-									: undefined,
+							target,
 						}),
 						({ completedIterations, totalIterations, sweepLanes, precisionError, precisionTarget, finalSweepResult }) => {
 							if (sweepLanes) show(sweepLanes.lanes);

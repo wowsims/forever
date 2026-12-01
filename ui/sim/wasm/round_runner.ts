@@ -131,7 +131,7 @@ export const messageOf = (error: unknown) => (error instanceof Error ? error.mes
 
 /**
  * The iteration counts a progress message of a run of many lanes carries, as laneProgressCounts in
- * sim/core/statweight.go gives them: no total before a Target ± run's first step, and both counts scaled by one factor
+ * sim/core/round_runner.go gives them: no total before a Target ± run's first step, and both counts scaled by one factor
  * past the int32 range.
  */
 export const int32Counts = (completed: number, total: number, beforeFirstStep: boolean) => {
@@ -158,7 +158,7 @@ export const valuesBlockOf = (lane: number, result: RaidSimResult): RoundBlock =
 // presimsHealingModel in sim/core, read here only so the presim is announced before the worker answers.
 const requestPresims = (request: RaidSimRequest) =>
 	request.raid?.parties.some(party =>
-		party.players.some(({ healingModel }) => !!healingModel && healingModel.hps === 0 && healingModel.cadenceSeconds !== 0),
+		party.players.some(({ healingModel }) => !!healingModel && !healingModel.presimmed && healingModel.hps === 0 && healingModel.cadenceSeconds !== 0),
 	) ?? false;
 const failedWith = (message: string) => ErrorOutcome.create({ message });
 // A block's abort only asks its worker to stop; a failed request changes nothing for the run.

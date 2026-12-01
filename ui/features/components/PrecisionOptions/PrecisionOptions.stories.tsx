@@ -8,11 +8,11 @@ const ep = (key: string) => i18n.t(`sidebar.buttons.stat_weights.precision.${key
 const sweep = (key: string) => i18n.t(`sidebar.buttons.stat_sweep.precision.${key}`, { metric: i18n.t('sidebar.results.metrics.tps.label') });
 
 const meta = {
-	title: 'Features/StatWeights/PrecisionOptions',
+	title: 'Features/PrecisionOptions',
 	component: PrecisionOptions,
 	tags: ['autodocs'],
 	args: {
-		value: { precisionMode: 'iterations', iterations: 0, targetCi: 0.01, maxIterationMultiplier: 0 },
+		value: { precisionMode: 'iterations', iterations: 0, target: 0.01, maxIterationMultiplier: 0 },
 		onChange: fn(),
 		defaultIterations: 10000,
 		idPrefix: 'story-precision',
@@ -38,12 +38,12 @@ type Story = StoryObj<typeof meta>;
 export const Iterations: Story = {};
 
 export const TargetPrecision: Story = {
-	args: { value: { precisionMode: 'target', iterations: 0, targetCi: 0.01, maxIterationMultiplier: 0 } },
+	args: { value: { precisionMode: 'target', iterations: 0, target: 0.01, maxIterationMultiplier: 0 } },
 };
 
 export const SweepTarget: Story = {
 	args: {
-		value: { precisionMode: 'target', iterations: 0, targetCi: 2, maxIterationMultiplier: 4 },
+		value: { precisionMode: 'target', iterations: 0, target: 2, maxIterationMultiplier: 4 },
 		targetLabel: sweep('target_ci'),
 		targetTooltip: sweep('target_ci_tooltip'),
 		iterationsTooltip: sweep('iterations_tooltip'),
@@ -53,5 +53,5 @@ export const SweepTarget: Story = {
 };
 
 export const Disabled: Story = {
-	args: { value: { precisionMode: 'target', iterations: 0, targetCi: 0.005, maxIterationMultiplier: 4 }, disabled: true },
+	args: { value: { precisionMode: 'target', iterations: 0, target: 0.005, maxIterationMultiplier: 4 }, disabled: true },
 };

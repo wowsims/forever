@@ -160,17 +160,17 @@ func RunRaidSimAsync(request *proto.RaidSimRequest, progress chan *proto.Progres
 	}()
 }
 
-// Threading does not work in WASM!
+// The sim on LaneWorkers goroutines, one in wasm.
 func RunRaidSimConcurrent(request *proto.RaidSimRequest) *proto.RaidSimResult {
-	return runSimConcurrent(request, nil, simsignals.CreateSignals())
+	return runSim(request, nil, simsignals.CreateSignals(), LaneWorkers(request.SimOptions))
 }
 
-// Threading does not work in WASM!
+// The sim on LaneWorkers goroutines, one in wasm.
 func RunRaidSimConcurrentWithSignals(request *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, signals simsignals.Signals) *proto.RaidSimResult {
-	return runSimConcurrent(request, progress, signals)
+	return runSim(request, progress, signals, LaneWorkers(request.SimOptions))
 }
 
-// Threading does not work in WASM!
+// The sim on LaneWorkers goroutines, one in wasm.
 func RunRaidSimConcurrentAsync(request *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, requestId string) {
 	signals, err := simsignals.RegisterWithId(requestId)
 	if err != nil {
@@ -185,7 +185,7 @@ func RunRaidSimConcurrentAsync(request *proto.RaidSimRequest, progress chan *pro
 	}
 	go func() {
 		defer simsignals.UnregisterId(requestId)
-		runSimConcurrent(request, progress, signals)
+		runSim(request, progress, signals, LaneWorkers(request.SimOptions))
 	}()
 }
 

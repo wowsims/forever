@@ -12,7 +12,7 @@ const (
 	AheadFloorIterations = 200
 )
 
-const DefaultTargetErrorPct = 0.2 // The single sim's Target ± when a run sets none; the UI's default reads it.
+const DefaultTargetErrorPct = 0.2 // The UI's default Target ±, and the margin Batch ties two rows within in a run with a count.
 
 type Decision struct {
 	Leave     []int32 // Lanes that take no block after this round, ascending.

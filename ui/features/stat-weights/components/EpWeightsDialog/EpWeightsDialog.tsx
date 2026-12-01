@@ -1,3 +1,4 @@
+import { PrecisionOptions } from '@features/components/PrecisionOptions';
 import { showsEpRatios } from '@features/results/model/sim_results';
 import { runningReadout } from '@features/results/model/target_precision';
 import { StatFilterPopover, useStatFilter } from '@features/stat-filters';
@@ -44,7 +45,6 @@ import {
 } from '../../model/ep_math';
 import { epFilterScope, withWeaponSkillEpPseudoStats } from '../../model/ep_unit_stats';
 import { statsTableColumns } from '../../model/stats_table';
-import { PrecisionOptions } from '../PrecisionOptions';
 import { SavedEpWeights } from '../SavedEpWeights';
 import { EpReferenceOptions } from './EpReferenceOptions';
 import { type EpStatProgressHandle, HandleEpStatProgress } from './EpStatProgress';

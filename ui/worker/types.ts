@@ -19,7 +19,6 @@ export enum SimRequest {
 	statSweepRequests = 'statSweepRequests',
 	roundStep = 'roundStep',
 	resolvePresims = 'resolvePresims',
-	raidSimRequestSplit = 'raidSimRequestSplit',
 	raidSimResultCombination = 'raidSimResultCombination',
 	abortById = 'abortById',
 	simlParse = 'simlParse',

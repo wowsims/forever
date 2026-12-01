@@ -1,6 +1,8 @@
 package rounds
 
 import (
+	"fmt"
+	"runtime/debug"
 	"slices"
 	"sync/atomic"
 	"time"
@@ -69,7 +71,8 @@ type blockJob struct {
 
 type finishedBlock struct {
 	blockKey
-	result *proto.RaidSimResult
+	result   *proto.RaidSimResult
+	panicked any // The block's panic with its stack, which Run panics with on its own goroutine.
 }
 
 func abortedResult() *proto.RaidSimResult {
@@ -78,7 +81,7 @@ func abortedResult() *proto.RaidSimResult {
 
 // Runs blocks round first, at most Workers at a time, and takes blocks of the next round for the lanes live now while
 // a round is still running. A block of a lane that leaves is aborted, and Run aborts every block still running when it
-// returns or panics.
+// returns or panics. A block that panics makes Run panic, on the caller's goroutine.
 func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 	workers := max(1, plan.Workers)
 	ledger := NewLedger(plan.Lanes, plan.Rule)
@@ -92,12 +95,22 @@ func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 				// A job aborted while it waited in the queue is handed back unrun; the coordinator counts one result
 				// per job.
 				result := abortedResult()
+				var panicked any
 				if !job.abort.Abort.IsTriggered() {
-					result = plan.Block(job.lane, job.round, job.abort, func(done int32, dps, hps Sums) {
-						job.reported.Store(&blockReport{done, dps, hps})
-					})
+					func() {
+						// A panic on this goroutine would end the process with no caller to name, as a test's
+						// sim with IsTest set, which recovers nothing, would.
+						defer func() {
+							if err := recover(); err != nil {
+								panicked = fmt.Sprintf("%v\n\nThe block's goroutine:\n%s", err, debug.Stack())
+							}
+						}()
+						result = plan.Block(job.lane, job.round, job.abort, func(done int32, dps, hps Sums) {
+							job.reported.Store(&blockReport{done, dps, hps})
+						})
+					}()
 				}
-				finished <- finishedBlock{job.blockKey, result}
+				finished <- finishedBlock{job.blockKey, result, panicked}
 			}
 		}()
 	}
@@ -232,6 +245,9 @@ func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 			reportProgress(false)
 			continue
 		case f = <-finished:
+		}
+		if f.panicked != nil {
+			panic(f.panicked)
 		}
 		if plan.Signals.Abort.IsTriggered() {
 			return ledger.Round(), abortedResult().Error

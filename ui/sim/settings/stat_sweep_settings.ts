@@ -19,7 +19,7 @@ const DEFAULTS: StatSweepValues = {
 	showSpread: true,
 	precisionMode: 'target',
 	iterations: 0,
-	targetCi: 1,
+	target: 1,
 	maxIterationMultiplier: 0,
 };
 
@@ -46,7 +46,7 @@ const fromProto = (saved: SavedStatSweepSettings): StatSweepValues => {
 		showSpread: !saved.hideSpread,
 		precisionMode: precisionModeFromProto(saved.precisionMode, DEFAULTS.precisionMode),
 		iterations: saved.iterations,
-		targetCi: saved.targetCi || DEFAULTS.targetCi,
+		target: saved.targetCi || DEFAULTS.target,
 		maxIterationMultiplier: saved.maxIterationMultiplier,
 	};
 };
@@ -99,7 +99,7 @@ export class StatSweepSettings {
 	}
 
 	toProto(): SavedStatSweepSettings {
-		const { stats, range, step, metric, showSpread, precisionMode, iterations, targetCi, maxIterationMultiplier } = this.values;
+		const { stats, range, step, metric, showSpread, precisionMode, iterations, target, maxIterationMultiplier } = this.values;
 		return SavedStatSweepSettings.create({
 			apiVersion: CURRENT_API_VERSION,
 			stats: stats?.map(stat => stat.toProto()) ?? [],
@@ -109,7 +109,7 @@ export class StatSweepSettings {
 			hideSpread: !showSpread,
 			precisionMode: precisionModeToProto(precisionMode),
 			iterations,
-			targetCi,
+			targetCi: target,
 			maxIterationMultiplier,
 		});
 	}

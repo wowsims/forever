@@ -18,7 +18,7 @@ const DEFAULTS = {
 	showSpread: true,
 	precisionMode: 'target',
 	iterations: 0,
-	targetCi: 1,
+	target: 1,
 	maxIterationMultiplier: 0,
 };
 
@@ -48,7 +48,7 @@ describe('StatSweepSettings', () => {
 			showSpread: false,
 			precisionMode: 'target',
 			iterations: 4000,
-			targetCi: 0.5,
+			target: 0.5,
 			maxIterationMultiplier: 8,
 		} as const;
 		settingsOn(storage).set({ stats, ...stored });
@@ -84,7 +84,7 @@ describe('StatSweepSettings', () => {
 		settings.set({ stats: [UnitStat.fromStat(Stat.StatHitRating), UnitStat.fromStat(Stat.StatCritRating)] });
 		storage.clear();
 		settings.set({ stats: [UnitStat.fromStat(Stat.StatHitRating), UnitStat.fromStat(Stat.StatCritRating)], range: 100 });
-		settings.set({ metric: 'dps', showSpread: true, targetCi: 1 });
+		settings.set({ metric: 'dps', showSpread: true, target: 1 });
 
 		expect(storage.has(KEY)).toBe(false);
 	});

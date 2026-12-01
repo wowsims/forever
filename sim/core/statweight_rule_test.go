@@ -262,7 +262,7 @@ func (r *statWeightErrorRecorder) Step(round int32, live []int32, blocks []statW
 			unitStat := r.unitStat(stat)
 			for _, metric := range r.metrics {
 				epStdev := statWeightEpStdev(weights, r.precision.EpReferenceStat, r.precision.HpsReferenceStat, metric, unitStat)
-				widest = max(widest, StatWeightZ90*epStdev/math.Sqrt(weights.SampleCounts.Get(unitStat)))
+				widest = max(widest, rounds.Z90*epStdev/math.Sqrt(weights.SampleCounts.Get(unitStat)))
 			}
 		}
 	}

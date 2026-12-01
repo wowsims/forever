@@ -3,9 +3,7 @@
 package main
 
 import (
-	"fmt"
 	"log"
-	"runtime/debug"
 	"syscall/js"
 
 	"github.com/wowsims/forever/sim"
@@ -34,8 +32,8 @@ func main() {
 	js.Global().Set("raidSim", js.FuncOf(raidSim))
 	js.Global().Set("raidSimJson", js.FuncOf(raidSimJson))
 	js.Global().Set("raidSimAsync", js.FuncOf(raidSimAsync))
-	js.Global().Set("raidSimRequestSplit", js.FuncOf(raidSimRequestSplit))
 	js.Global().Set("raidSimResultCombination", js.FuncOf(raidSimResultCombination))
+	js.Global().Set("bulkSimAsync", js.FuncOf(bulkSimAsync))
 	js.Global().Set("bulkCombinationCount", js.FuncOf(bulkCombinationCount))
 	js.Global().Set("bulkCandidates", js.FuncOf(bulkCandidates))
 	js.Global().Set("statWeights", js.FuncOf(statWeights))
@@ -79,15 +77,7 @@ func main() {
 func computeStats(this js.Value, args []js.Value) (response any) {
 	defer func() {
 		if err := recover(); err != nil {
-			errStr := ""
-			switch errt := err.(type) {
-			case string:
-				errStr = errt
-			case error:
-				errStr = errt.Error()
-			}
-
-			errStr += "\nStack Trace:\n" + string(debug.Stack())
+			errStr := core.RecoveredError(err).Message
 			result := &proto.ComputeStatsResult{
 				ErrorResult: errStr,
 			}
@@ -124,15 +114,7 @@ func computeStats(this js.Value, args []js.Value) (response any) {
 func computeStatsJson(this js.Value, args []js.Value) (response any) {
 	defer func() {
 		if err := recover(); err != nil {
-			errStr := ""
-			switch errt := err.(type) {
-			case string:
-				errStr = errt
-			case error:
-				errStr = errt.Error()
-			}
-
-			errStr += "\nStack Trace:\n" + string(debug.Stack())
+			errStr := core.RecoveredError(err).Message
 			result := &proto.ComputeStatsResult{
 				ErrorResult: errStr,
 			}
@@ -164,15 +146,7 @@ func computeStatsJson(this js.Value, args []js.Value) (response any) {
 func reforgeOptimize(this js.Value, args []js.Value) (response any) {
 	defer func() {
 		if err := recover(); err != nil {
-			errStr := ""
-			switch errt := err.(type) {
-			case string:
-				errStr = errt
-			case error:
-				errStr = errt.Error()
-			}
-
-			errStr += "\nStack Trace:\n" + string(debug.Stack())
+			errStr := core.RecoveredError(err).Message
 			result := &proto.ReforgeOptimizeResult{Error: &proto.ErrorOutcome{Message: errStr}}
 			outbytes, err := googleProto.Marshal(result)
 			if err != nil {
@@ -231,7 +205,7 @@ func reforgeOptimizeAsync(this js.Value, args []js.Value) any {
 		// An unrecovered panic here kills the whole wasm instance, not just this call.
 		defer func() {
 			if err := recover(); err != nil {
-				errStr := fmt.Sprint(err) + "\nStack Trace:\n" + string(debug.Stack())
+				errStr := core.RecoveredError(err).Message
 				reporter <- &proto.ProgressMetrics{
 					FinalReforgeResult: &proto.ReforgeOptimizeResult{Error: &proto.ErrorOutcome{Message: errStr}},
 				}
@@ -360,6 +334,22 @@ func statSweepAsync(this js.Value, args []js.Value) any {
 	return js.Undefined()
 }
 
+// A whole Batch run in this worker. The page sends the candidates: nothing here generates them.
+func bulkSimAsync(this js.Value, args []js.Value) any {
+	request := &proto.BulkSimRequest{}
+	if err := googleProto.Unmarshal(getArgsBinary(args[0]), request); err != nil {
+		log.Printf("Failed to parse request: %s", err)
+		return nil
+	}
+
+	requestId := readRequestId(args[2])
+
+	reporter := make(chan *proto.ProgressMetrics, 100)
+	bulk.BulkSimAsync(request, reporter, requestId)
+	go processAsyncProgress(args[1], reporter)
+	return js.Undefined()
+}
+
 func statWeightRequests(this js.Value, args []js.Value) any {
 	req := &proto.StatWeightsRequest{}
 	if err := googleProto.Unmarshal(getArgsBinary(args[0]), req); err != nil {
@@ -400,26 +390,6 @@ func statWeightCompute(this js.Value, args []js.Value) any {
 	return outArray
 }
 
-func raidSimRequestSplit(this js.Value, args []js.Value) any {
-	splitRequest := &proto.RaidSimRequestSplitRequest{}
-	if err := googleProto.Unmarshal(getArgsBinary(args[0]), splitRequest); err != nil {
-		log.Printf("Failed to parse RaidSimRequestSplitRequest: %s", err)
-		return nil
-	}
-
-	splitRes := core.SplitSimRequestForConcurrency(splitRequest.Request, splitRequest.SplitCount)
-
-	outbytes, err := googleProto.Marshal(splitRes)
-	if err != nil {
-		log.Printf("[ERROR] Failed to marshal RaidSimRequestSplitResult: %s", err.Error())
-		return nil
-	}
-	outArray := js.Global().Get("Uint8Array").New(len(outbytes))
-	js.CopyBytesToJS(outArray, outbytes)
-
-	return outArray
-}
-
 func raidSimResultCombination(this js.Value, args []js.Value) any {
 	combRequest := &proto.RaidSimResultCombinationRequest{}
 	if err := googleProto.Unmarshal(getArgsBinary(args[0]), combRequest); err != nil {
@@ -430,14 +400,7 @@ func raidSimResultCombination(this js.Value, args []js.Value) any {
 	combineRes := func() (res *proto.RaidSimResult) {
 		defer func() {
 			if err := recover(); err != nil {
-				errStr := ""
-				switch errt := err.(type) {
-				case string:
-					errStr = errt
-				case error:
-					errStr = errt.Error()
-				}
-				errStr += "\nStack Trace:\n" + string(debug.Stack())
+				errStr := core.RecoveredError(err).Message
 				res = &proto.RaidSimResult{Error: &proto.ErrorOutcome{Message: errStr}}
 			}
 		}()

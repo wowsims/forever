@@ -179,7 +179,7 @@ class FakePlayer {
 class FakeSettings {
 	excludedStats: Stat[] = [];
 	excludedPseudoStats: PseudoStat[] = [];
-	precision: PrecisionSettings = { precisionMode: 'iterations', iterations: 0, targetCi: 0.01, maxIterationMultiplier: 0 };
+	precision: PrecisionSettings = { precisionMode: 'iterations', iterations: 0, target: 0.01, maxIterationMultiplier: 0 };
 
 	setPrecision(patch: Partial<PrecisionSettings>) {
 		this.precision = { ...this.precision, ...patch };
@@ -869,7 +869,7 @@ describe('EpWeightsDialog', () => {
 			player.refStats.dpsRefStat = Stat.StatAgility;
 			player.refStats.healRefStat = Stat.StatIntellect;
 			host.sim.showThreatMetrics = true;
-			settings.precision = { precisionMode: 'target', iterations: 4000, targetCi: 0.02, maxIterationMultiplier: 4 };
+			settings.precision = { precisionMode: 'target', iterations: 4000, target: 0.02, maxIterationMultiplier: 4 };
 			renderDialog();
 
 			await act(async () => {
@@ -924,7 +924,7 @@ describe('EpWeightsDialog', () => {
 		it('hides the precision block without power tools and runs to the default target, whatever is saved', async () => {
 			player.computeStatWeights.mockResolvedValue(weightsResult([[STRENGTH, 2]]));
 			patchSlice(host.sim.store, 'ui', { showPowerTools: false });
-			settings.precision = { precisionMode: 'iterations', iterations: 4000, targetCi: 0.02, maxIterationMultiplier: 4 };
+			settings.precision = { precisionMode: 'iterations', iterations: 4000, target: 0.02, maxIterationMultiplier: 4 };
 			renderDialog();
 
 			expect(popup().querySelector('#ep-precision-iterations, #ep-precision-target')).toBeNull();
@@ -938,12 +938,12 @@ describe('EpWeightsDialog', () => {
 		});
 
 		it('disables Calculate in Target ± mode while the target is empty, and enables it in iterations mode', () => {
-			settings.precision = { precisionMode: 'target', iterations: 0, targetCi: 0.02, maxIterationMultiplier: 0 };
+			settings.precision = { precisionMode: 'target', iterations: 0, target: 0.02, maxIterationMultiplier: 0 };
 			renderDialog();
 			expect(calculate().disabled).toBe(false);
 
 			fireEvent.change(popup().querySelector('#ep-precision-target')!, { target: { value: '' } });
-			expect(settings.precision.targetCi).toBe(0);
+			expect(settings.precision.target).toBe(0);
 			expect(calculate().disabled).toBe(true);
 
 			fireEvent.click(screen.getByRole('button', { name: precisionText('mode_iterations') }));
@@ -969,18 +969,18 @@ describe('EpWeightsDialog', () => {
 		});
 
 		it('keeps four decimals of the target', () => {
-			settings.precision = { precisionMode: 'target', iterations: 0, targetCi: 0.0025, maxIterationMultiplier: 0 };
+			settings.precision = { precisionMode: 'target', iterations: 0, target: 0.0025, maxIterationMultiplier: 0 };
 			renderDialog();
 			const target = popup().querySelector<HTMLInputElement>('#ep-precision-target')!;
 			expect(target.value).toBe('0.0025');
 
 			fireEvent.change(target, { target: { value: '0.0075' } });
-			expect(settings.precision.targetCi).toBe(0.0075);
+			expect(settings.precision.target).toBe(0.0075);
 		});
 
 		it('locks the precision mode and fields while a calculation runs', async () => {
 			player.computeStatWeights.mockImplementation(() => new Promise(() => {}));
-			settings.precision = { precisionMode: 'target', iterations: 0, targetCi: 0.02, maxIterationMultiplier: 0 };
+			settings.precision = { precisionMode: 'target', iterations: 0, target: 0.02, maxIterationMultiplier: 0 };
 			renderDialog();
 
 			await act(async () => {
@@ -1014,7 +1014,7 @@ describe('EpWeightsDialog', () => {
 			it.each(['iterations', 'target'] as const)(
 				'runs in %s mode against the chosen DPS and the spec’s HPS reference stat, and shows HPS EP as the sim sent it',
 				async precisionMode => {
-					settings.precision = { precisionMode, iterations: 4000, targetCi: 0.02, maxIterationMultiplier: 4 };
+					settings.precision = { precisionMode, iterations: 4000, target: 0.02, maxIterationMultiplier: 4 };
 					renderDialog();
 
 					await act(async () => {

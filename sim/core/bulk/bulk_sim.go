@@ -267,6 +267,9 @@ func validateBulkSimRequest(request *proto.BulkSimRequest) string {
 	if request.BaseRequest.SimOptions == nil {
 		return "[Bulk sim] Sim options are empty"
 	}
+	if err := bulkSimFinishError(request.BaseRequest.SimOptions); err != "" {
+		return err
+	}
 	player, err := getBulkSimPlayer(request.BaseRequest.Raid)
 	if err != "" {
 		return err

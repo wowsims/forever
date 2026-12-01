@@ -1,4 +1,4 @@
-import { PrecisionMetric, ProgressMetrics, Raid as RaidProto } from '@generated/proto/api';
+import { PrecisionMetric, ProgressMetrics, Raid as RaidProto, SimPrecision } from '@generated/proto/api';
 import { Encounter as EncounterProto } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { SimResult } from '@sim/proto/sim_result';
@@ -24,7 +24,7 @@ const finished = async (errorPct: number, targetErrorPct?: number) => {
 		getShowHealingMetrics: () => false,
 	};
 	const { request, result } = makeSimRun();
-	if (targetErrorPct !== undefined) request.simOptions!.precision = { targetErrorPct, metric: PrecisionMetric.PrecisionMetricDps };
+	if (targetErrorPct !== undefined) request.simOptions!.precision = SimPrecision.create({ targetErrorPct, metric: PrecisionMetric.PrecisionMetricDps });
 	result.errorPct = errorPct;
 	result.iterationsDone = 8400;
 	const results = new SimResultsManager(sim as never);

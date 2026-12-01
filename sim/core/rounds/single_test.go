@@ -105,6 +105,32 @@ func TestSingleShortLastBlockEnds(t *testing.T) {
 	}
 }
 
+// A fixed count keeps every block in block order and ends with the block that reaches the count, its last block short
+// where the count is not whole blocks, and projects the count until then.
+func TestFixedRunsEveryBlockOfTheCount(t *testing.T) {
+	for _, count := range []int32{1, 100, 250, 1200} {
+		rule := NewFixed(count)
+		rounds := (count + BlockIterations - 1) / BlockIterations
+		var blocks []*proto.RaidSimResult
+		for round := range rounds {
+			block := dpsBlock(float64(round), 1, min(BlockIterations, count-round*BlockIterations))
+			blocks = append(blocks, block)
+			d := rule.Step(round, []int32{0}, []*proto.RaidSimResult{rule.Take(0, block)})
+			if last := round == rounds-1; d.End != last || (!last && d.Projected != int64(count)) || len(d.Leave) != 0 {
+				t.Fatalf("count %d, round %d: got %+v, want End only at round %d and the count projected before it", count, round, d, rounds-1)
+			}
+		}
+		if len(rule.Results) != len(blocks) {
+			t.Fatalf("count %d: kept %d blocks, want %d", count, len(rule.Results), len(blocks))
+		}
+		for i, block := range blocks {
+			if rule.Results[i] != block {
+				t.Fatalf("count %d: block %d kept out of order", count, i)
+			}
+		}
+	}
+}
+
 func TestSingleFoldsTheChosenMetric(t *testing.T) {
 	metrics := func(avg, sd float64) *proto.DistributionMetrics {
 		return &proto.DistributionMetrics{Avg: avg, AggregatorData: &proto.AggregatorData{N: 100, SumSq: 100 * (sd*sd + avg*avg)}}

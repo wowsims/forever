@@ -136,6 +136,9 @@ message Raid {
 }
 
 message SimOptions {
+	// Without precision, the run's count. With it, the cap when precision.max_iteration_multiplier is 0, and no cap at 0 or
+	// below. Stat weights and the stat sweep run it as their count without a target and ignore it with one. Batch
+	// finishes its shown rows at it without precision and ignores it with precision.
 	int32 iterations = 1;
 	int64 random_seed = 2;
 	bool debug = 3; // Enables debug logging.
@@ -144,7 +147,7 @@ message SimOptions {
 	bool save_all_values = 7; // Only used internally.
 	bool interactive = 8; // Enables interactive mode.
 	bool use_labeled_rands = 9; // Use test level RNG.
-	SimPrecision precision = 10; // With target_error_pct above 0, the run stops once the target is reached; iterations is the cap.
+	SimPrecision precision = 10; // Set, the run is Target ±; unset, it runs iterations.
 }
 
 enum PrecisionMetric {
@@ -155,10 +158,11 @@ enum PrecisionMetric {
 	PrecisionMetricTmi = 4;
 }
 
-// Runs until the metric's 95% ± is at most target_error_pct of its mean, in blocks; SimOptions.iterations caps it.
+// A Target ± run: it runs in blocks until the metric's 95% ± is at most target_error_pct of its mean, or to its cap.
 message SimPrecision {
-	double target_error_pct = 1;
-	PrecisionMetric metric = 2;
+	double target_error_pct = 1; // In percent of the mean; a run with one of 0 or below, or one that is not a number, ends with an error.
+	PrecisionMetric metric = 2; // The single sim's stop. Batch races on raid DPS whatever it names.
+	int32 max_iteration_multiplier = 3; // Caps the run at this many thousand iterations; 0 leaves the cap to SimOptions.iterations.
 }
 
 message RoundSums {
@@ -195,7 +199,7 @@ message StatSweepPrecision {
 // What the stat weights rule is built from. Lane 0 is the baseline, then each stat in order adds its lane below the
 // baseline when its mod_low is not 0, then its lane above.
 message StatWeightsPrecision {
-	StatWeightsTarget target = 1; // Unset, or with an ep_ci of 0 or below, every lane runs max_iterations.
+	StatWeightsTarget target = 1; // Unset, every lane runs max_iterations; a round step refuses one with an ep_ci of 0 or below.
 	Stat ep_reference_stat = 2;
 	Stat hps_reference_stat = 3;
 	repeated StatWeightsStatData stats = 4;
@@ -596,6 +600,7 @@ message RaidSimResult {
 	double error_pct = 8; // The 95% ± a Target ± run reached, in percent of the mean.
 }
 
+// Nothing sends or answers a split request. The two messages stay because deleting a message is a breaking proto change.
 message RaidSimRequestSplitRequest {
 	int32 split_count = 1;
 	RaidSimRequest request = 2;
@@ -962,7 +967,7 @@ message StatWeightsRequest {
 
 // The ± each targeted EP runs extra iterations to reach.
 message StatWeightsTarget {
-	double ep_ci = 1; // The 90% ± of each EP to reach; a percent pseudo stat's ± is per rating point.
+	double ep_ci = 1; // The 90% ± of each EP to reach; a percent pseudo stat's ± is per rating point. One of 0 or below, or not a number, ends the run with an error.
 	int32 max_iteration_multiplier = 2; // Caps each run at this multiple of the count it starts with; 0 means no cap.
 	repeated StatWeightsTargetMetric metrics = 3; // The metrics whose EP ± the target applies to; empty means DPS only.
 }
@@ -990,6 +995,7 @@ message StatWeightRequestsData {
 	repeated StatWeightsStatRequestData stat_sim_requests = 3;
 	Stat hps_reference_stat = 4;
 	RoundRule rule = 5; // The run's rule, the requests in its lane order.
+	ErrorOutcome error = 6; // A request that cannot run, with nothing else set.
 }
 
 // The differences of one metric between a stat run and the baseline at the same iterations, before
@@ -1066,7 +1072,7 @@ message StatSweepRequest {
 }
 
 message StatSweepTarget {
-	double ci = 1; // The 90% ± of each step's metric to reach, in the metric's unit; at 0 or below every step runs 1,000 iterations.
+	double ci = 1; // The 90% ± of each step's metric to reach, in the metric's unit; one of 0 or below, or not a number, ends the run with an error.
 	int32 max_iteration_multiplier = 2; // Caps each step at this many times 1,000 iterations; 0 means no cap.
 }
 

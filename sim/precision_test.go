@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"fmt"
 	"math"
 	"runtime"
 	"slices"
@@ -122,25 +123,30 @@ func TestResolvePresimsPanicIsTheError(t *testing.T) {
 	}
 }
 
-// A tank that takes no damage presims to Hps 0, which leaves the config unresolved.
-func TestResolvePresimsLeavesZeroDamageUnresolved(t *testing.T) {
+// A tank that takes no damage presims to Hps 0, which the resolved config keeps as presimmed: a sim of it, a block of
+// its lane included, presims nothing more, and runs as the sim that presims does.
+func TestResolvePresimsMarksAZeroDamagePresim(t *testing.T) {
 	request := presimTankRequest()
 	request.Encounter.Targets[0].SwingSpeed = 0
 	request.Encounter.Targets[0].MinBaseDamage = 0
 	original := googleProto.Clone(request).(*proto.RaidSimRequest)
 
 	result := core.ResolvePresimsProto(request)
-	if result.Error != nil {
-		t.Fatalf("presim failed: %v", result.Error)
+	if result.Error != nil || !result.HasPresim {
+		t.Fatalf("presim ran %v, failed %v; want it run", result.HasPresim, result.Error)
 	}
 	resolved := result.Request
-	if !googleProto.Equal(resolved.Raid.Parties[0].Players[0].HealingModel, original.Raid.Parties[0].Players[0].HealingModel) {
-		t.Fatalf("resolved model = %v, want the original %v", resolved.Raid.Parties[0].Players[0].HealingModel, original.Raid.Parties[0].Players[0].HealingModel)
+	if model := resolved.Raid.Parties[0].Players[0].HealingModel; model.Hps != 0 || !model.Presimmed {
+		t.Fatalf("resolved model = %v, want Hps 0 marked as presimmed", model)
 	}
-	want := core.RunRaidSim(original).RaidMetrics.Parties[0].Players[0]
-	got := core.RunRaidSim(resolved).RaidMetrics.Parties[0].Players[0]
-	if want.Dps.Avg != got.Dps.Avg {
-		t.Errorf("DPS avg = %v, want %v", got.Dps.Avg, want.Dps.Avg)
+	if again := core.ResolvePresimsProto(googleProto.Clone(resolved).(*proto.RaidSimRequest)); again.Error != nil || again.HasPresim {
+		t.Fatalf("resolving the resolved request presimmed %v, failed %v; want nothing left to presim", again.HasPresim, again.Error)
+	}
+	want := core.RunSimWithAPLHook(original, simsignals.CreateSignals(), nil).RaidMetrics.Parties[0].Players[0]
+	got := core.RunSimWithAPLHook(resolved, simsignals.CreateSignals(), nil).RaidMetrics.Parties[0].Players[0]
+	if want.Dps.Avg != got.Dps.Avg || want.Dtps.Avg != got.Dtps.Avg || want.Tmi.Avg != got.Tmi.Avg || want.ChanceOfDeath != got.ChanceOfDeath {
+		t.Errorf("the resolved sim gives DPS %v, DTPS %v, TMI %v, death %v; the presimming sim %v, %v, %v, %v",
+			got.Dps.Avg, got.Dtps.Avg, got.Tmi.Avg, got.ChanceOfDeath, want.Dps.Avg, want.Dtps.Avg, want.Tmi.Avg, want.ChanceOfDeath)
 	}
 }
 
@@ -260,6 +266,80 @@ func TestPrecisionOneWorkerEqualsThree(t *testing.T) {
 	if !slices.Equal(sortedBytes(t, one), sortedBytes(t, three)) {
 		t.Fatalf("1 worker: %d iterations at %v DPS; 3 workers: %d at %v, or another field differs", one.IterationsDone,
 			one.RaidMetrics.Dps.Avg, three.IterationsDone, three.RaidMetrics.Dps.Avg)
+	}
+}
+
+// A fixed count runs in blocks, which give the same result on one goroutine and on three.
+func TestFixedOneWorkerEqualsThree(t *testing.T) {
+	request := fixedAt(precisionWarriorRequest(), 1250)
+	one := core.RunRaidSim(googleProto.Clone(request).(*proto.RaidSimRequest))
+	three := core.RunRaidSimConcurrent(googleProto.Clone(request).(*proto.RaidSimRequest))
+	if one.Error != nil || one.IterationsDone != 1250 {
+		t.Fatalf("1 worker: %d iterations, error %v; want 1,250", one.IterationsDone, one.Error)
+	}
+	if !slices.Equal(sortedBytes(t, one), sortedBytes(t, three)) {
+		t.Fatalf("1 worker: %v DPS; 3 workers: %v, or another field differs", one.RaidMetrics.Dps.Avg, three.RaidMetrics.Dps.Avg)
+	}
+}
+
+// A Target ± run that cannot reach its target stops at its cap: Max thousand iterations over the request's own, and
+// the request's iterations without a Max.
+func TestPrecisionStopsAtItsCap(t *testing.T) {
+	for name, c := range map[string]struct {
+		multiplier, iterations int32
+		want                   int32
+	}{
+		"a Max":                  {2, 100000, 2000},
+		"no Max, the iterations": {0, 1500, 1500},
+	} {
+		request := precisionWarriorRequest()
+		request.SimOptions.Precision.TargetErrorPct = 0.001
+		request.SimOptions.Precision.MaxIterationMultiplier = c.multiplier
+		request.SimOptions.Iterations = c.iterations
+		if result := core.RunRaidSimConcurrent(request); result.Error != nil || result.IterationsDone != c.want {
+			t.Errorf("%s: %d iterations, error %v; want the cap, %d", name, result.IterationsDone, result.Error, c.want)
+		}
+	}
+}
+
+// The APL hook's run and a count of one block or less run the request's iterations as one sim, the hook hearing every
+// action and a precision going unread; a count of 0 or below ends with an error on every entry.
+func TestRunsThatStayOneSim(t *testing.T) {
+	request := precisionWarriorRequest()
+	request.SimOptions.Iterations = 250
+	var executed atomic.Int64
+	hooked := core.RunSimWithAPLHook(request, simsignals.CreateSignals(), func(*core.Simulation, *core.APLAction) { executed.Add(1) })
+	if hooked.Error != nil || hooked.IterationsDone != 250 || hooked.ErrorPct != 0 || executed.Load() == 0 {
+		t.Errorf("the hook's run: %d iterations at ± %v, %d actions heard, error %v; want 250 at no ± and every action heard", hooked.IterationsDone, hooked.ErrorPct, executed.Load(), hooked.Error)
+	}
+	for _, iterations := range []int32{-5, 0, 1, 100} {
+		for entry, run := range map[string]func(*proto.RaidSimRequest) *proto.RaidSimResult{"RunRaidSim": core.RunRaidSim, "RunRaidSimConcurrent": core.RunRaidSimConcurrent} {
+			result := run(fixedAt(precisionWarriorRequest(), iterations))
+			if iterations <= 0 {
+				if result.Error.GetMessage() != "Iterations can't be 0 or negative!" {
+					t.Errorf("%s at %d iterations: error %v, want the error for no iterations", entry, iterations, result.Error)
+				}
+			} else if result.Error != nil || result.IterationsDone != iterations {
+				t.Errorf("%s at %d iterations: %d done, error %v; want %d", entry, iterations, result.IterationsDone, result.Error, iterations)
+			}
+		}
+	}
+}
+
+// A sim that panics with IsTest set, here on an item no database holds, panics on the caller's goroutine, so the test
+// that ran it fails under its own name, whichever goroutine ran the block.
+func TestFixedSimPanicReachesTheCaller(t *testing.T) {
+	for entry, run := range map[string]func(*proto.RaidSimRequest) *proto.RaidSimResult{"RunRaidSim": core.RunRaidSim, "RunRaidSimConcurrent": core.RunRaidSimConcurrent} {
+		request := fixedAt(precisionWarriorRequest(), 500)
+		request.Raid.Parties[0].Players[0].Equipment.Items[0].Id = 999999999
+		func() {
+			defer func() {
+				if message := fmt.Sprint(recover()); !strings.HasPrefix(message, "No item with id: 999999999") {
+					t.Errorf("%s: recovered %q, want the block's panic", entry, message)
+				}
+			}()
+			run(request)
+		}()
 	}
 }
 

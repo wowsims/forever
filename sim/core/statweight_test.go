@@ -676,9 +676,9 @@ func TestStatWeightsSkipAStatWhoseRunRepeatsTheBaseline(t *testing.T) {
 	}
 }
 
-// A target above 0 caps each lane at Max times the floor, or at the int32 range without a Max. A target of 0 or below,
-// or one that is not a number, runs every lane the requests' count, as no target runs the request's count.
-func TestStatWeightRoundRuleCapsATargetAboveZero(t *testing.T) {
+// A target caps each lane at Max times the floor, or at the int32 range without a Max; no target runs every lane the
+// request's count.
+func TestStatWeightRoundRuleCapsATarget(t *testing.T) {
 	const floor = StatWeightTargetProbeIterations / 2
 	for _, c := range []struct {
 		target   *proto.StatWeightsTarget
@@ -687,9 +687,6 @@ func TestStatWeightRoundRuleCapsATargetAboveZero(t *testing.T) {
 		targeted bool
 	}{
 		{nil, 2000, 2000, false},
-		{&proto.StatWeightsTarget{EpCi: 0}, floor, floor, false},
-		{&proto.StatWeightsTarget{EpCi: -0.01}, floor, floor, false},
-		{&proto.StatWeightsTarget{EpCi: math.NaN()}, floor, floor, false},
 		{&proto.StatWeightsTarget{EpCi: 0.05, MaxIterationMultiplier: 3}, floor, 3 * floor, true},
 		{&proto.StatWeightsTarget{EpCi: 0.05}, floor, math.MaxInt32, true},
 		{&proto.StatWeightsTarget{EpCi: 0.05, MaxIterationMultiplier: math.MaxInt32}, floor, math.MaxInt32, true},
@@ -718,24 +715,42 @@ func TestStatWeightRoundRuleCapsATargetAboveZero(t *testing.T) {
 	}
 }
 
-// The progress counts stay in the int32 range and keep their ratio past it, and carry no total before a Target ± run's
-// first step.
-func TestLaneProgressCountsFitInt32(t *testing.T) {
-	if done, total := laneProgressCounts(rounds.Progress{Completed: 250, Total: 1000}, false); done != 250 || total != 1000 {
-		t.Errorf("progress 250/1000 = %v/%v, want it as is", done, total)
-	}
-	total := 3 * int64(math.MaxInt32)
-	done, scaledTotal := laneProgressCounts(rounds.Progress{Completed: total / 3, Total: total}, false)
-	if scaledTotal != math.MaxInt32 || done <= 0 || math.Abs(float64(done)/float64(scaledTotal)-1.0/3) > 1e-6 {
-		t.Errorf("progress %v/%v = %v/%v, want a third of MaxInt32", total/3, total, done, scaledTotal)
-	}
-	if done, total := laneProgressCounts(rounds.Progress{Completed: total, Total: total}, true); done != math.MaxInt32 || total != 0 {
-		t.Errorf("progress before the first step = %v/%v, want the count held to MaxInt32 and no total", done, total)
+// A target of 0 or below, or one that is not a number, ends the run with an error that names ep_ci: from the requests
+// the browser runs, from the native run, and from a round step of a rule that carries one.
+func TestStatWeightsTargetOfZeroIsAnError(t *testing.T) {
+	for _, epCi := range []float64{0, -0.01, math.NaN()} {
+		request := func() *proto.StatWeightsRequest {
+			return &proto.StatWeightsRequest{
+				Player:          &proto.Player{},
+				Encounter:       &proto.Encounter{},
+				SimOptions:      &proto.SimOptions{Iterations: 4000, RandomSeed: 1, IsTest: true},
+				StatsToWeigh:    []proto.Stat{proto.Stat_StatAgility},
+				EpReferenceStat: proto.Stat_StatAgility,
+				Target:          &proto.StatWeightsTarget{EpCi: epCi, MaxIterationMultiplier: 4},
+			}
+		}
+		if data := StatWeightRequests(request()); !strings.Contains(data.Error.GetMessage(), "ep_ci") || data.Rule != nil {
+			t.Errorf("ep_ci %v: the requests are %v, want only an error naming ep_ci", epCi, data)
+		}
+		if result := StatWeights(request()); !strings.Contains(result.Error.GetMessage(), "ep_ci") {
+			t.Errorf("ep_ci %v: the run ended with %v, want an error naming ep_ci", epCi, result.Error)
+		}
+		stepped := RoundStep(&proto.RoundStepRequest{
+			Rule: &proto.RoundRule{MaxIterations: 1000, Weights: &proto.StatWeightsPrecision{
+				Target: &proto.StatWeightsTarget{EpCi: epCi},
+				Stats:  []*proto.StatWeightsStatData{{UnitStat: int32(stats.Agility), ModHigh: 10}},
+			}},
+			Live:   []int32{0, 1},
+			Blocks: []*proto.RoundBlock{{Lane: 0, Player: &proto.UnitMetrics{}}, {Lane: 1, Player: &proto.UnitMetrics{}}},
+		})
+		if !strings.Contains(stepped.Failed.GetMessage(), "ep_ci") {
+			t.Errorf("ep_ci %v: the round step gave %v, want a refusal naming ep_ci", epCi, stepped)
+		}
 	}
 }
 
 func shownEpCi(result *proto.StatWeightsResult, stat stats.UnitStat) float64 {
-	return StatWeightZ90 * protoUnitStat(result.Dps.EpValuesStdev, stat) / math.Sqrt(protoUnitStat(result.SampleCounts, stat))
+	return rounds.Z90 * protoUnitStat(result.Dps.EpValuesStdev, stat) / math.Sqrt(protoUnitStat(result.SampleCounts, stat))
 }
 
 // A stat that stopped early pairs with the baseline's first iterations, so it weighs as if every run

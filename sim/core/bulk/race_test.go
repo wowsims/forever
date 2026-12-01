@@ -104,9 +104,12 @@ func TestBulkRaceCapHoldsTheShownRowsUnderTheValueLimitInWholeBlocks(t *testing.
 	}
 }
 
+// A request at the UI's default Target ±.
+var defaultTarget = &proto.SimOptions{Precision: &proto.SimPrecision{TargetErrorPct: rounds.DefaultTargetErrorPct}}
+
 // Each lane's mean is the fold of all its values in order, and the shown rows rank by mean, equal means by lane.
 func TestBulkRaceRanksByMeanAndEqualMeansByLane(t *testing.T) {
-	race := newBulkRace(4, 4, nil)
+	race := newBulkRace(4, 4, defaultTarget)
 	offsets := []float64{-50, 1, 3, 3, 2}
 	runRace(t, race, func(lane, round int32) []float64 { return steady(round, offsets[lane]) })
 	if got, want := race.results(), []int32{2, 3, 4, 1}; !slices.Equal(got, want) {
@@ -129,7 +132,7 @@ func TestBulkRaceDropsACandidatePastTheThresholdAtTheFirstLook(t *testing.T) {
 	h := bulkRaceThreshold(3)
 	// At 100 iterations the paired standard error is 10 / sqrt(100) = 1, so a gap of h(C) sits on the threshold.
 	gaps := map[int32]float64{2: h + 0.01, 3: h - 0.01}
-	steps := runRace(t, newBulkRace(3, 1, nil), func(lane, round int32) []float64 {
+	steps := runRace(t, newBulkRace(3, 1, defaultTarget), func(lane, round int32) []float64 {
 		switch lane {
 		case 0:
 			return steady(round, -100)
@@ -151,7 +154,7 @@ func TestBulkRaceDropsACandidatePastTheThresholdAtTheFirstLook(t *testing.T) {
 // duplicate of a shown row.
 func TestBulkRaceDropsAConstantGapAtOnceAndADuplicateAtTheResultFloor(t *testing.T) {
 	offsets := []float64{-100, 0, -0.001, 0}
-	steps := runRace(t, newBulkRace(3, 1, nil), func(lane, round int32) []float64 { return steady(round, offsets[lane]) })
+	steps := runRace(t, newBulkRace(3, 1, defaultTarget), func(lane, round int32) []float64 { return steady(round, offsets[lane]) })
 	if got := leftIn(steps, 2); got != 0 {
 		t.Errorf("the candidate behind by a constant left in round %d, want 0", got)
 	}
@@ -163,7 +166,7 @@ func TestBulkRaceDropsAConstantGapAtOnceAndADuplicateAtTheResultFloor(t *testing
 // Two lanes with the same values take the same decision in the same round.
 func TestBulkRaceDecidesIdenticalLanesAlike(t *testing.T) {
 	gaps := map[int32]float64{2: 4, 3: 4, 4: 0.5, 5: 0.5}
-	steps := runRace(t, newBulkRace(5, 1, nil), func(lane, round int32) []float64 {
+	steps := runRace(t, newBulkRace(5, 1, defaultTarget), func(lane, round int32) []float64 {
 		switch lane {
 		case 0:
 			return steady(round, -100)
@@ -191,7 +194,7 @@ func TestBulkRaceHoldsTheLiveCandidatesUnderTheCeiling(t *testing.T) {
 			noise[lane][i] = 10 * rng.NormFloat64()
 		}
 	}
-	race := newBulkRace(candidates, 5, nil)
+	race := newBulkRace(candidates, 5, defaultTarget)
 	steps := runRace(t, race, func(lane, round int32) []float64 {
 		if lane == 0 {
 			return steady(round, -100)
@@ -231,7 +234,7 @@ func TestBulkRaceFinishesTheShownRowsTogether(t *testing.T) {
 		{"settled", func(round int32) []float64 { return trailing(round, 5, -1) }, BulkRaceResultFloor/BulkRaceBlockIterations - 1},
 		{"just outside the tie margin", func(int32) []float64 { return swinging(-2.05, -1, 70) }, BulkRaceMaxIterations/BulkRaceBlockIterations - 1},
 	} {
-		race := newBulkRace(3, 3, nil)
+		race := newBulkRace(3, 3, defaultTarget)
 		steps := runRace(t, race, func(lane, round int32) []float64 {
 			switch lane {
 			case 0:
@@ -261,7 +264,7 @@ func TestBulkRaceFinishesTheShownRowsTogether(t *testing.T) {
 }
 
 // Two rows whose whole paired difference lies within the precision the run asks for are equal at that precision: the
-// pair ties and the rows leave, with a Target ± or, with a count, at the single sim's default target. Until it ties,
+// pair ties and the rows leave, with a Target ± or, with a count, at the UI's default target. Until it ties,
 // the projection is the count its tie is projected at, from the pair's spread. The session decides the same.
 func TestBulkRaceTiesAPairWithinThePrecision(t *testing.T) {
 	// Row 1 leads row 2 by 0.4 ± 20 per iteration. Its order clears past 22,500 iterations; within the margin of 0.2 % of
@@ -269,7 +272,7 @@ func TestBulkRaceTiesAPairWithinThePrecision(t *testing.T) {
 	values := func(lane, _ int32) []float64 {
 		return [][]float64{swinging(-100, 1, 10), swinging(0.4, 1, 10), swinging(0, -1, 10)}[lane]
 	}
-	for _, options := range []*proto.SimOptions{nil, {Iterations: 1000}, {Precision: &proto.SimPrecision{TargetErrorPct: 0.2}}} {
+	for _, options := range []*proto.SimOptions{{Iterations: 1000}, {Precision: &proto.SimPrecision{TargetErrorPct: 0.2}}} {
 		race := newBulkRace(2, 2, options)
 		steps := runRace(t, race, values)
 		if got := int32(len(steps)) * BulkRaceBlockIterations; got != 1500 {
@@ -332,7 +335,7 @@ func TestBulkRaceResultCarriesATieInsideTheSettleBand(t *testing.T) {
 					continue
 				}
 				gap := row.DpsMetrics.Avg - result.TopResults[i+1].DpsMetrics.Avg
-				if z := gap / row.PairedErrorToNextResult; z <= BulkSimZ95 || z >= BulkRaceSettleZ {
+				if z := gap / row.PairedErrorToNextResult; z <= rounds.Z95 || z >= BulkRaceSettleZ {
 					t.Errorf("%s, %s: the gap is %v paired standard errors, want it between Z95 and the settle z", tc.name, source, z)
 				}
 			}
@@ -358,7 +361,7 @@ func TestBulkRaceShowsTheRowsInTheirSettledOrder(t *testing.T) {
 				own[lane][i] = 5 * rng.NormFloat64()
 			}
 		}
-		race := newBulkRace(3, 3, nil)
+		race := newBulkRace(3, 3, defaultTarget)
 		runRace(t, race, func(lane, round int32) []float64 {
 			return block(func(i int) float64 {
 				j := int(round)*BulkRaceBlockIterations + i
@@ -381,7 +384,7 @@ func TestBulkRaceShowsTheRowsInTheirSettledOrder(t *testing.T) {
 // The stage is Race while a candidate outside the shown rows runs, Finalist after.
 func TestBulkRaceReportsTheRaceStageUntilOnlyShownRowsRun(t *testing.T) {
 	gaps := map[int32]float64{2: 2, 3: 0.3}
-	race := newBulkRace(3, 1, nil)
+	race := newBulkRace(3, 1, defaultTarget)
 	steps := runRace(t, race, func(lane, round int32) []float64 {
 		switch lane {
 		case 0:
@@ -408,7 +411,7 @@ func TestBulkRaceReportsTheRaceStageUntilOnlyShownRowsRun(t *testing.T) {
 
 // At the cap every live lane leaves and the run ends, the shown rows as they stand.
 func TestBulkRaceEndsEveryLaneAtTheCap(t *testing.T) {
-	race := newBulkRace(2, 2, nil)
+	race := newBulkRace(2, 2, defaultTarget)
 	steps := runRace(t, race, func(lane, round int32) []float64 {
 		if lane == 0 {
 			return steady(round, -100)
@@ -428,13 +431,13 @@ func TestBulkRaceEndsEveryLaneAtTheCap(t *testing.T) {
 	}
 }
 
-// With no candidate the baseline runs alone to the single sim's rule: the default target from the result floor, a
-// count when the request sets one.
+// With no candidate the baseline runs alone to the single sim's rule: a Target ± from the result floor, a count when
+// the request sets one.
 func TestBulkRaceRunsALoneBaselineToTheSingleSimsRule(t *testing.T) {
 	for _, tc := range []struct {
 		options *proto.SimOptions
 		want    int32
-	}{{nil, BulkRaceResultFloor}, {&proto.SimOptions{Iterations: 2450}, 2500}} {
+	}{{defaultTarget, BulkRaceResultFloor}, {&proto.SimOptions{Iterations: 2450}, 2500}} {
 		race := newBulkRace(0, 0, tc.options)
 		steps := runRace(t, race, func(_, round int32) []float64 { return steady(round, 0) })
 		if got := int32(len(steps)) * BulkRaceBlockIterations; got != tc.want {

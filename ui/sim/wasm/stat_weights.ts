@@ -11,6 +11,7 @@ import {
 	StatWeightsStatProgress,
 } from '@generated/proto/api';
 
+import { statWeightsTargeted } from '../settings/precision';
 import { SimSignals } from '../sim_signal_manager';
 import { WorkerPool, WorkerProgressCallback } from '../workers/worker_pool';
 import { int32Counts, LanesDecision, messageOf, runLanes, valuesBlockOf } from './round_runner';
@@ -49,6 +50,7 @@ export const runConcurrentStatWeights = async (
 	};
 
 	const requests = await workerPool.statWeightRequests(request);
+	if (requests.error) return failure(requests.error);
 	if (signals.abort.isTriggered()) return failure(ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeAborted }));
 	const rule = requests.rule!;
 	// The rule's lane order: the baseline, then each stat's run below the baseline where it has one and its run above.
@@ -86,7 +88,7 @@ export const runConcurrentStatWeights = async (
 			onProgress: ({ completed, total, lanesDone, lanes }) =>
 				onProgress(
 					ProgressMetrics.create({
-						...int32Counts(completed, total, !!rule.weights?.target && !state),
+						...int32Counts(completed, total, statWeightsTargeted(request) && !state),
 						completedSims: lanesDone,
 						totalSims: lanes,
 						precisionError,

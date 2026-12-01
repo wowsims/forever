@@ -125,7 +125,15 @@ func (r *roundStepSweep) Step(round int32, live []int32, blocks []*proto.UnitMet
 }
 
 // A sweep run on RunLanes with every round decided by RoundStep equals the native entry point's byte for byte, and each
-// kept lane's five metrics are a plain sim's of that lane's request at the same seed and count, bit for bit.
+// kept lane's five metrics are a plain sim's of that lane's request at the same seed and count. A lane folds every
+// value one at a time and a plain sim combines its blocks, so the two agree within the float noise of that combining,
+// the tolerance CompareConcurrentSimResultsTest holds results to.
+// Within the 1e-8 absolute or 1e-9 relative difference CompareConcurrentSimResultsTest allows.
+func withinCombiningNoise(got, want float64) bool {
+	diff := math.Abs(got - want)
+	return diff <= 1e-8 || diff <= 1e-9*min(math.Abs(got), math.Abs(want))
+}
+
 func TestStatSweepLanesAreRoundStepsAndPlainSims(t *testing.T) {
 	for name, request := range furySweeps() {
 		native := furySweepResult(name, request)
@@ -173,7 +181,7 @@ func TestStatSweepLanesAreRoundStepsAndPlainSims(t *testing.T) {
 			player := plains[lane].RaidMetrics.Parties[0].Players[0]
 			for i, want := range []*proto.DistributionMetrics{player.Dps, player.Hps, player.Threat, player.Dtps, player.Tmi} {
 				sample := []*proto.StatSweepSample{got.Dps, got.Hps, got.Tps, got.Dtps, got.Tmi}[i]
-				if math.Float64bits(sample.Avg) != math.Float64bits(want.Avg) || math.Float64bits(sample.Stdev) != math.Float64bits(want.Stdev) || sample.N != want.AggregatorData.N {
+				if !withinCombiningNoise(sample.Avg, want.Avg) || !withinCombiningNoise(sample.Stdev, want.Stdev) || sample.N != want.AggregatorData.N {
 					t.Errorf("%s: lane %d's metric %d is %v ± %v over %d, a plain sim's %v ± %v over %d", name, lane, i, sample.Avg, sample.Stdev, sample.N, want.Avg, want.Stdev, want.AggregatorData.N)
 				}
 			}

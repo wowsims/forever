@@ -57,6 +57,11 @@ func (s *Sweep) Load(state *proto.RoundState) {
 	}
 }
 
+// Whether the lanes run to a target: a target_ci above 0.
+func (s *Sweep) Targeted() bool {
+	return s.precision.TargetCi > 0
+}
+
 // Whether a round has been stepped: every lane runs round 0.
 func (s *Sweep) Stepped() bool {
 	return s.lanes[0].metrics[0].N > 0
@@ -96,13 +101,13 @@ func (s *Sweep) Step(round int32, live []int32, blocks []SweepBlock) Decision {
 	for _, index := range live {
 		lane := &s.lanes[index]
 		n := lane.metrics[0].N
-		if !lane.left && (n >= s.maxIterations || (s.precision.TargetCi > 0 && n >= floor && s.ci(lane) <= s.precision.TargetCi)) {
+		if !lane.left && (n >= s.maxIterations || (s.Targeted() && n >= floor && s.ci(lane) <= s.precision.TargetCi)) {
 			lane.left = true
 			leave = append(leave, index)
 		}
 	}
 	slices.Sort(leave)
-	if s.precision.TargetCi > 0 {
+	if s.Targeted() {
 		s.ErrorCi = 0
 		for _, index := range live {
 			if lane := &s.lanes[index]; !lane.dropped {
@@ -184,7 +189,7 @@ func (s *Sweep) projected() int64 {
 		switch {
 		case lane.left:
 			total += int64(lane.metrics[0].N)
-		case s.precision.TargetCi <= 0:
+		case !s.Targeted():
 			total += int64(s.maxIterations)
 		default:
 			ratio := Z90 * s.stdev(lane) / s.precision.TargetCi

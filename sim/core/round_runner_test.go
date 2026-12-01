@@ -182,7 +182,7 @@ func TestRoundStepMatchesTheStatWeightsRule(t *testing.T) {
 		if c.madeUp[agilityUnitStat].repeatsBaseline {
 			weights, _ := calcStatWeights(rule.calc())
 			epStdev := statWeightEpStdev(weights, rule.precision.EpReferenceStat, rule.precision.HpsReferenceStat, proto.StatWeightsTargetMetric_StatWeightsTargetMetricDps, agilityUnitStat)
-			if ci := StatWeightZ90 * epStdev / math.Sqrt(weights.SampleCounts.Get(agilityUnitStat)); !math.IsNaN(ci) {
+			if ci := rounds.Z90 * epStdev / math.Sqrt(weights.SampleCounts.Get(agilityUnitStat)); !math.IsNaN(ci) {
 				t.Errorf("%s: agility's EP ± is %v, want one that is not a number", name, ci)
 			}
 		}
@@ -469,5 +469,21 @@ func TestRoundStepRejectsASweepRoundItCannotStep(t *testing.T) {
 		if got := RoundStep(request); got.Failed.GetMessage() == "" || strings.Contains(got.Failed.GetMessage(), "Stack Trace") || got.State != nil {
 			t.Errorf("%s: got %v, want an error message", name, got)
 		}
+	}
+}
+
+// The progress counts stay in the int32 range and keep their ratio past it, and carry no total before a Target ± run's
+// first step.
+func TestLaneProgressCountsFitInt32(t *testing.T) {
+	if done, total := laneProgressCounts(rounds.Progress{Completed: 250, Total: 1000}, false); done != 250 || total != 1000 {
+		t.Errorf("progress 250/1000 = %v/%v, want it as is", done, total)
+	}
+	total := 3 * int64(math.MaxInt32)
+	done, scaledTotal := laneProgressCounts(rounds.Progress{Completed: total / 3, Total: total}, false)
+	if scaledTotal != math.MaxInt32 || done <= 0 || math.Abs(float64(done)/float64(scaledTotal)-1.0/3) > 1e-6 {
+		t.Errorf("progress %v/%v = %v/%v, want a third of MaxInt32", total/3, total, done, scaledTotal)
+	}
+	if done, total := laneProgressCounts(rounds.Progress{Completed: total, Total: total}, true); done != math.MaxInt32 || total != 0 {
+		t.Errorf("progress before the first step = %v/%v, want the count held to MaxInt32 and no total", done, total)
 	}
 }

@@ -79,7 +79,6 @@ export const setupHttpWorker = (baseURL: string) => {
 	const handlers = Object.fromEntries(
 		Object.values(SimRequest).map(request => [request, (ASYNC_SIM_REQUESTS as readonly SimRequest[]).includes(request) ? asyncHandler : syncHandler]),
 	) as Record<SimRequest, HandlerFunction>;
-	handlers[SimRequest.raidSimRequestSplit] = noWasmConcurrency;
 	handlers[SimRequest.raidSimResultCombination] = noWasmConcurrency;
 
 	new WorkerInterface(handlers).ready(false);

@@ -16,6 +16,7 @@ import {
 	StatSweepRequest,
 	StatSweepRequestsData,
 	StatSweepResult,
+	StatSweepTarget,
 	UnitMetrics,
 } from '@generated/proto/api';
 import { Encounter } from '@generated/proto/common';
@@ -157,7 +158,12 @@ describe('runConcurrentStatSweep', () => {
 		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
 		const reports: ProgressMetrics[] = [];
 
-		const running = runConcurrentStatSweep(StatSweepRequest.create(), workerPool, progress => reports.push(progress), newSignals());
+		const running = runConcurrentStatSweep(
+			StatSweepRequest.create({ target: StatSweepTarget.create({ ci: 1 }) }),
+			workerPool,
+			progress => reports.push(progress),
+			newSignals(),
+		);
 		await vi.waitFor(() => expect(held).toHaveLength(3));
 		held[0].report(40);
 		expect(reports.at(-1)).toMatchObject({ completedIterations: 40, totalIterations: 0, precisionError: 0, precisionTarget: 1 });

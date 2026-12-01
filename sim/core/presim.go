@@ -38,9 +38,9 @@ type PresimOptions struct {
 
 // Runs the request's presims once, for the wasm worker call. The result's request is a clone with each presimmer's
 // outcome written into its player config, so sims of the clone run no presim; a request with nothing to presim comes
-// back unchanged, and no sim runs. An outcome is applied only when it leaves its config presim-free (a written Hps
-// above 0); otherwise that player keeps its original config and presims again in every sim of the clone. A failed
-// presim, or a panic, comes back as the result's error, as a sim's does. HasPresim tells whether a presim ran.
+// back unchanged, and no sim runs. An outcome of 0 healing is written too, marked presimmed, so no sim of the clone
+// presims again. A failed presim, or a panic, comes back as the result's error, as a sim's does. HasPresim tells
+// whether a presim ran.
 func ResolvePresimsProto(request *proto.RaidSimRequest) (result *proto.PresimResolveResult) {
 	defer func() {
 		if err := recover(); err != nil {
@@ -171,7 +171,7 @@ func (sim *Simulation) runPresims(request *proto.RaidSimRequest, onStart func(),
 		}
 
 		// Run the presim.
-		presimResult := runSim(presimRequest, nil, true, sim.Signals, nil)
+		presimResult := runIterations(presimRequest, nil, true, sim.Signals, nil, nil)
 		lastResult = presimResult
 
 		if presimResult.Error != nil {

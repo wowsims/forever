@@ -3,6 +3,7 @@ package bulk
 import (
 	"math"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/wowsims/forever/sim/core"
@@ -315,7 +316,7 @@ func TestBulkSimRaceFinishesAtThePrecisionOfTheBaseRequest(t *testing.T) {
 		}
 		for _, row := range append([]*proto.BulkGearResult{result.Baseline}, result.TopResults...) {
 			metrics := row.DpsMetrics
-			if errPct := BulkSimZ95 * metrics.Stdev / math.Sqrt(float64(metrics.AggregatorData.N)) / metrics.Avg * 100; metrics.AggregatorData.N != n || errPct > target {
+			if errPct := rounds.Z95 * metrics.Stdev / math.Sqrt(float64(metrics.AggregatorData.N)) / metrics.Avg * 100; metrics.AggregatorData.N != n || errPct > target {
 				t.Errorf("target %v: a row ran %d iterations to a ± of %v %%, want %d within the target", target, metrics.AggregatorData.N, errPct, n)
 			}
 		}
@@ -328,6 +329,31 @@ func TestBulkSimRaceFinishesAtThePrecisionOfTheBaseRequest(t *testing.T) {
 	for _, row := range append([]*proto.BulkGearResult{result.Baseline}, result.TopResults...) {
 		if got := row.DpsMetrics.AggregatorData.N; got != 2500 {
 			t.Errorf("with a count of 2,450 a row ran %d iterations, want 2,500", got)
+		}
+	}
+}
+
+// A precision whose target is 0 or below, or not a number, and a request with neither a precision nor a count end the
+// run with an error that names the field, natively and in a browser session.
+func TestBulkSimRefusesASettingThatCannotFinish(t *testing.T) {
+	for name, c := range map[string]struct {
+		options *proto.SimOptions
+		field   string
+	}{
+		"a target of 0":          {&proto.SimOptions{Iterations: 100, Precision: &proto.SimPrecision{}}, "target_error_pct"},
+		"a target below 0":       {&proto.SimOptions{Precision: &proto.SimPrecision{TargetErrorPct: -1}}, "target_error_pct"},
+		"a target that is NaN":   {&proto.SimOptions{Precision: &proto.SimPrecision{TargetErrorPct: math.NaN()}}, "target_error_pct"},
+		"no precision, no count": {&proto.SimOptions{}, "SimOptions.iterations"},
+	} {
+		request := bulkSimTestRequest(100, 2)
+		c.options.RandomSeed, c.options.IsTest = 101, true
+		request.BaseRequest.SimOptions = c.options
+		if result := runBulkSim(request, nil, simsignals.CreateSignals()); !strings.Contains(result.Error.GetMessage(), c.field) {
+			t.Errorf("%s: the run ended with %v, want an error naming %s", name, result.Error, c.field)
+		}
+		opened := BulkRaceOpen(&proto.BulkRaceOpenRequest{Session: "finish " + name, Request: request, Workers: 1})
+		if !strings.Contains(opened.Failed.GetMessage(), c.field) {
+			t.Errorf("%s: the session opened with %v, want an error naming %s", name, opened.Failed, c.field)
 		}
 	}
 }

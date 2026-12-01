@@ -16,7 +16,6 @@ import (
 	"net/url"
 	"os"
 	"os/signal"
-	"runtime/debug"
 	"runtime/pprof"
 	"strings"
 	"sync"
@@ -272,7 +271,7 @@ func ReforgeOptimizeAsync(request *proto.ReforgeOptimizeRequest, progress chan *
 		defer close(progress)
 		defer func() {
 			if err := recover(); err != nil {
-				errStr := fmt.Sprint(err) + "\nStack Trace:\n" + string(debug.Stack())
+				errStr := core.RecoveredError(err).Message
 				log.Printf("[ERROR] Reforge optimization panicked: %s", errStr)
 				progress <- &proto.ProgressMetrics{
 					FinalReforgeResult: &proto.ReforgeOptimizeResult{Error: &proto.ErrorOutcome{Message: errStr}},

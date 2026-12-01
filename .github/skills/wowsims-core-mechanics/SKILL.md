@@ -229,12 +229,32 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
 
 ## Target ± runs
 
-- **A request with `SimOptions.precision.target_error_pct > 0` runs as 100-iteration blocks.** Block `k` uses seed
-  `RandomSeed + k·100`, and a block is not split across workers.
+- **Every single sim runs as 100-iteration blocks, with a precision or without.** Block `k` uses seed
+  `RandomSeed + k·100`, and a block is not split across workers. `RunSim` (one goroutine) and the `RunRaidSimConcurrent`
+  entries (`LaneWorkers`) all go through `runSim` in `sim/core/sim.go`, which asks the mode once (`SimTargeted`: a
+  precision is set) and calls `runPrecisionTargetSim` or `runFixedSim`; both run one lane on `RunLanes`, the first on
+  `rounds.Single`, the second on `rounds.Fixed`, which keeps every block of the count in block order, so a fixed count
+  gives the same result on any worker count. Their results match one sim of the whole count within the float noise of
+  combining blocks, which `CompareResults` in `sim/core/test_suite.go` checks for every class suite test.
+- **`runIterations` is one sim of the request's iterations at its seed**, and only what cannot be blocks runs on it:
+  each block, the presim's own sim, `RunSimWithAPLHook` (its hook keeps state across one sim's iterations) and a count
+  of one block or less, which is what a browser runner's block is.
+- **Each tool asks its mode through one helper** (`sim/core/precision.go`): `SimTargeted` for the single sim and Batch,
+  `statWeightsTargeted`, `statSweepTargeted`, and `Sweep.Targeted` on the sweep's rule. The browser has the same names
+  in `ui/sim/settings/precision.ts` (`simTargeted`, `simTargetCap`, `statWeightsTargeted`, `statSweepTargeted`). A target message that is set
+  is Target ±; one that is not is the fixed count. A set target of 0 or below, or one that is not a number, ends the run
+  with an error naming the field (`SimTargetError`, `statWeightsTargetError`, `statSweepTargetError`,
+  `bulkSimFinishError`), and `core.RoundStep` refuses the same rule. Batch with neither a precision nor a count is an
+  error too.
 - **The single sim's rule (`rounds.Single`, `sim/core/rounds`) stops the run once the 95 % ± of the role
-  metric's mean is at most the target percent, or at the cap (`SimOptions.iterations`).** Below the cap, nothing
-  stops before 1,000 iterations. The browser steps the same rule through `core.RoundStep`, which rebuilds it from
-  the request and loads the state the last step returned, so the call holds nothing between rounds.
+  metric's mean is at most the target percent, or at the cap.** The cap is `SimPrecision.max_iteration_multiplier`
+  thousand iterations; without it `SimOptions.iterations`, which carries the cap of a request without the field; with
+  neither the int32 range (`simTargetCap`). Below the cap, nothing stops before 1,000 iterations. The browser steps the
+  same rule through `core.RoundStep`, which rebuilds it from the request and loads the state the last step returned,
+  so the call holds nothing between rounds.
+- **A block's panic reaches the caller.** `rounds.Run` recovers a panic on a block's goroutine and panics with it, the
+  block's stack in the message, on the goroutine that called it. A sim with `IsTest` set recovers nothing, so a class
+  suite test whose sim panics fails under its own name.
 - **The stop is a pure function of the in-order prefix of rounds.** A round is stepped only after every earlier one,
   and a block's error counts only when its round is stepped, so the same seed gives the same stop point and result
   whatever the worker count.
@@ -243,15 +263,19 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
   lane 0 before the first block and, only when lane 0 had something to presim, every other lane on the worker that
   takes its first block. A presim writes only the healing model (`ApplyToConfig` in `health.go`), so lane 0 keeps its
   resolved request and every other lane keeps only the healing models it resolved to, which each block writes into
-  the lane's request as it builds it. A tank whose presim comes to 0 healing per second keeps its config and presims
-  again in every block. A panic of a lane's presim is the run's error, as a sim's is, and the async entry points
+  the lane's request as it builds it. A presim that comes to 0 healing per second writes its model too, marked
+  `HealingModel.presimmed`, which a sim applies as it stands without a presim, so no block presims again. A panic of a lane's presim is the run's error, as a sim's is, and the async entry points
   (`StatWeightsAsync`, `StatSweepAsync`, `bulk.BulkSimAsync`) recover a panic outside every sim the same way, outside
   tests (`RecoveredError`). The single sim announces lane 0's presim in both runners (`OnPresim`, `onPresim`: a report with
   `presim_running` before it and one without after); the browser reads whether the request presims from a copy of Go's
   `requestPresims` in `round_runner.ts`, so a new presimmer changes both. Stat weights, the sweep and Batch announce none.
 - **The code is `RunLanes` in `sim/core/round_runner.go` over `rounds.Run` natively and `runLanes` in
-  `ui/sim/wasm/round_runner.ts` in the browser,** where `runSingleSim` (`ui/sim/wasm/single_sim.ts`) steps each round
-  through `WorkerPool.roundStep` on the worker whose block completed it. Every run gives its lanes as a count and a
+  `ui/sim/wasm/round_runner.ts` in the browser,** where `runPrecisionTargetSim` (`ui/sim/wasm/sim_precision_target.ts`)
+  steps each round through `WorkerPool.roundStep` on the worker whose block completed it and `runFixedSim`
+  (`ui/sim/wasm/sim_fixed.ts`) keeps every block of the count with no step, both on `runSingleSimLane`
+  (`ui/sim/wasm/single_sim_lane.ts`). `Sim.dispatchSim` (`ui/sim/sim.ts`) asks the mode first and then whether wasm
+  workers run concurrently; without them, and for a count of one block or less, one worker runs the request whole
+  through `raidSimAsync`, which is Go's `runSim`. Every run gives its lanes as a count and a
   builder (`LanesRun.Lanes` and `Lane`, `laneCount` and `laneRequest`) that makes a lane's request when a block or a
   presim needs it, so every lane runs at lane 0's seed and the run holds no request per lane but lane 0's.
 - **Both runners count progress the same way.** A block stops counting once its lane has left in an earlier round, so
@@ -287,7 +311,7 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
   ahead of its first step: a block reports the sums of its raid DPS and HPS as it runs (`ProgressMetrics.dps_sum_sq`
   and `hps_sum_sq` from a wasm block), and once every block that has reported holds `rounds.AheadFloorIterations`
   between them the rule's own projection over those sums is the total (`Single.ProjectAhead`, `projectAhead` in
-  `ui/sim/wasm/single_sim.ts` with the same cases in both tests), inside the runner's hold so the fraction never
+  `ui/sim/wasm/sim_precision_target.ts` with the same cases in both tests), inside the runner's hold so the fraction never
   falls. `ProgressMetrics.projected_iterations` says a forecast is there, and the bar and the percent run from it, so
   on many workers they no longer wait for the whole first wave. Threat, DTPS and TMI targets get no forecast, as a
   running block reports raid DPS and HPS alone.
@@ -307,7 +331,8 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
   `runStatSweep` in `sim/core/statsweep.go` natively and on `/statSweepAsync`, `runConcurrentStatSweep` in
   `ui/sim/wasm/stat_sweep.ts` on two or more wasm workers). Lane 0 is change 0, then the steps above it going up, then
   the steps below it going down, all at one seed. Each lane folds its five metrics one value at a time from `all_values`,
-  so a step's point is a plain sim's of its request at the same seed and count, bit for bit. Without a target every lane
+  so a step's point is a plain sim's of its request at the same seed and count, within the float noise of the plain
+  sim's combining its blocks. Without a target every lane
   runs the count; with one a lane leaves at 1,000 iterations or later once its metric's 90 % ± is at most the target
   (a stdev that is not a number reads as 0), or at Max × 1,000. In the round where lanes reach 1,000 iterations, or the
   count when lower, two upward steps in a row whose five sums equal the step below's bit for bit cap the stat: the step

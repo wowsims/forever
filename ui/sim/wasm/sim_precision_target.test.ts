@@ -19,7 +19,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { newSignals, type SimSignals } from '../sim_signal_manager';
 import { noop } from '../utils/misc';
 import type { WorkerPool, WorkerProgressCallback } from '../workers/worker_pool';
-import { projectAhead, runSingleSim } from './single_sim';
+import { projectAhead, runPrecisionTargetSim } from './sim_precision_target';
 
 const SEED = 1000n;
 
@@ -128,12 +128,12 @@ const holdNextStep = (pool: ReturnType<typeof makePool>['pool']) => {
 const seedsOf = (blocks: HeldBlock[]) => blocks.map(({ request }) => request.simOptions!.randomSeed);
 const steppedRounds = (pool: ReturnType<typeof makePool>['pool']) => pool.roundStep.mock.calls.map(([request]) => request.round);
 
-describe('runSingleSim', () => {
+describe('runPrecisionTargetSim', () => {
 	it('keeps every worker busy, each taking its next block once its step returns', async () => {
 		const { pool, workerPool, held } = makePool(8, 20);
 		const returnStep = holdNextStep(pool);
 
-		runSingleSim(targetRequest(10_000), workerPool, noop, newSignals());
+		runPrecisionTargetSim(targetRequest(10_000), workerPool, noop, newSignals());
 		await vi.waitFor(() => expect(held).toHaveLength(8));
 		expect(seedsOf(held)).toEqual([0, 1, 2, 3, 4, 5, 6, 7].map(k => SEED + BigInt(100 * k)));
 		expect(held.map(({ workerIndex }) => workerIndex)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
@@ -163,7 +163,7 @@ describe('runSingleSim', () => {
 		const { pool, workerPool, held } = makePool(3, 20);
 		const returnStep = holdNextStep(pool);
 
-		runSingleSim(targetRequest(10_000), workerPool, noop, newSignals());
+		runPrecisionTargetSim(targetRequest(10_000), workerPool, noop, newSignals());
 		await vi.waitFor(() => expect(held).toHaveLength(3));
 		held[0].end();
 		await vi.waitFor(() => expect(pool.roundStep).toHaveBeenCalledTimes(1));
@@ -181,7 +181,7 @@ describe('runSingleSim', () => {
 	it('steps the rounds in block order, each with the last state and the metrics the rule reads', async () => {
 		const { pool, workerPool, held } = makePool(3, 20);
 
-		runSingleSim(targetRequest(10_000), workerPool, noop, newSignals());
+		runPrecisionTargetSim(targetRequest(10_000), workerPool, noop, newSignals());
 		await vi.waitFor(() => expect(held).toHaveLength(3));
 		held[1].end();
 		await vi.waitFor(() => expect(held).toHaveLength(4));
@@ -201,9 +201,23 @@ describe('runSingleSim', () => {
 		expect(player).toMatchObject({ name: '', actions: [] });
 	});
 
+	it('caps the rule at Max thousand iterations for a request with a Max and no count', async () => {
+		const { pool, workerPool, held } = makePool(2, 1);
+		const request = targetRequest(0);
+		request.simOptions!.precision!.maxIterationMultiplier = 5;
+
+		const run = runPrecisionTargetSim(request, workerPool, noop, newSignals());
+		await vi.waitFor(() => expect(held).toHaveLength(2));
+		held.forEach(block => block.end());
+		await run;
+
+		expect(held.map(({ request }) => request.simOptions!.iterations)).toEqual([100, 100]);
+		expect(pool.roundStep.mock.calls[0][0].rule!.maxIterations).toBe(5000);
+	});
+
 	it('sends the metric the precision names with the rule', async () => {
 		const { pool, workerPool, held } = makePool(1, 1);
-		const run = runSingleSim(targetRequest(10_000, PrecisionMetric.PrecisionMetricHps), workerPool, noop, newSignals());
+		const run = runPrecisionTargetSim(targetRequest(10_000, PrecisionMetric.PrecisionMetricHps), workerPool, noop, newSignals());
 		await vi.waitFor(() => expect(held).toHaveLength(1));
 		held[0].end();
 		await run;
@@ -214,7 +228,7 @@ describe('runSingleSim', () => {
 		const { pool, workerPool, held } = makePool(8, 6);
 		const onProgress = vi.fn();
 
-		const run = runSingleSim(targetRequest(10_000), workerPool, onProgress, newSignals());
+		const run = runPrecisionTargetSim(targetRequest(10_000), workerPool, onProgress, newSignals());
 		await vi.waitFor(() => expect(held).toHaveLength(8));
 		held[6].report(100);
 		held[7].report(100);
@@ -234,7 +248,7 @@ describe('runSingleSim', () => {
 	it('runs the last block to the cap and no block past it', async () => {
 		const { pool, workerPool, held } = makePool(8, 20);
 
-		const run = runSingleSim(targetRequest(250), workerPool, noop, newSignals());
+		const run = runPrecisionTargetSim(targetRequest(250), workerPool, noop, newSignals());
 		await vi.waitFor(() => expect(held).toHaveLength(3));
 		held.forEach(block => block.end());
 		const result = await run;
@@ -250,7 +264,7 @@ describe('runSingleSim', () => {
 		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
 		const onProgress = vi.fn();
 
-		runSingleSim(targetRequest(10_000), workerPool, onProgress, newSignals());
+		runPrecisionTargetSim(targetRequest(10_000), workerPool, onProgress, newSignals());
 		await vi.waitFor(() => expect(held).toHaveLength(4));
 		held[2].report(40, 900, 90);
 		expect(onProgress.mock.calls.at(-1)![0]).toEqual(
@@ -289,7 +303,7 @@ describe('runSingleSim', () => {
 		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
 		const onProgress = vi.fn();
 
-		runSingleSim(targetRequest(10_000), workerPool, onProgress, newSignals());
+		runPrecisionTargetSim(targetRequest(10_000), workerPool, onProgress, newSignals());
 		await vi.waitFor(() => expect(held).toHaveLength(4));
 		// 80 iterations at a mean of 1000 and a spread of 10: three such blocks pass the ahead floor of 200.
 		const sumSq = 80 * (10 * 10 + 1000 * 1000);
@@ -316,7 +330,7 @@ describe('runSingleSim', () => {
 		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
 		const onProgress = vi.fn();
 
-		runSingleSim(targetRequest(10_000), workerPool, onProgress, newSignals());
+		runPrecisionTargetSim(targetRequest(10_000), workerPool, onProgress, newSignals());
 		await vi.waitFor(() => expect(held).toHaveLength(16));
 		for (const block of held.slice(1)) block.report(90);
 		expect(onProgress.mock.calls.at(-1)![0]).toMatchObject({ completedIterations: 1350, totalIterations: 10_000 });
@@ -339,7 +353,7 @@ describe('runSingleSim', () => {
 		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
 		const onProgress = vi.fn();
 
-		runSingleSim(targetRequest(10_000), workerPool, onProgress, newSignals());
+		runPrecisionTargetSim(targetRequest(10_000), workerPool, onProgress, newSignals());
 		for (let k = 0; k < 4; k++) {
 			await vi.waitFor(() => expect(held).toHaveLength(k + 1));
 			held[k].end();
@@ -364,7 +378,7 @@ describe('runSingleSim', () => {
 			return PresimResolveResult.create({ request: resolved });
 		});
 
-		runSingleSim(targetRequest(10_000), workerPool, noop, newSignals());
+		runPrecisionTargetSim(targetRequest(10_000), workerPool, noop, newSignals());
 		await vi.waitFor(() => expect(held).toHaveLength(2));
 
 		expect(pool.resolvePresims).toHaveBeenCalledTimes(1);
@@ -380,7 +394,7 @@ describe('runSingleSim', () => {
 		);
 		const onProgress = vi.fn();
 
-		runSingleSim(presimRequest(10_000), workerPool, onProgress, newSignals());
+		runPrecisionTargetSim(presimRequest(10_000), workerPool, onProgress, newSignals());
 		await vi.waitFor(() => expect(pool.resolvePresims).toHaveBeenCalledTimes(1));
 		expect(onProgress.mock.calls.map(([pm]) => pm)).toEqual([ProgressMetrics.create({ totalIterations: 1000, presimRunning: true })]);
 		answer();
@@ -389,7 +403,7 @@ describe('runSingleSim', () => {
 
 		const plain = makePool(2, 20);
 		const plainProgress = vi.fn();
-		runSingleSim(targetRequest(10_000), plain.workerPool, plainProgress, newSignals());
+		runPrecisionTargetSim(targetRequest(10_000), plain.workerPool, plainProgress, newSignals());
 		await vi.waitFor(() => expect(plain.held).toHaveLength(2));
 		expect(plainProgress).not.toHaveBeenCalled();
 	});
@@ -400,7 +414,7 @@ describe('runSingleSim', () => {
 		pool.resolvePresims.mockResolvedValue(PresimResolveResult.create({ error: failure }));
 		const onProgress = vi.fn();
 
-		const result = await runSingleSim(presimRequest(10_000), workerPool, onProgress, newSignals());
+		const result = await runPrecisionTargetSim(presimRequest(10_000), workerPool, onProgress, newSignals());
 
 		expect(result.error).toEqual(failure);
 		expect(pool.raidSimAsync).not.toHaveBeenCalled();
@@ -415,7 +429,7 @@ describe('runSingleSim', () => {
 		const { pool, workerPool } = makePool(2, 20);
 		pool.resolvePresims.mockResolvedValue(PresimResolveResult.create());
 
-		const result = await runSingleSim(targetRequest(10_000), workerPool, noop, newSignals());
+		const result = await runPrecisionTargetSim(targetRequest(10_000), workerPool, noop, newSignals());
 
 		expect(result.error?.message).toBe('Resolving the presims returned no request.');
 		expect(pool.raidSimAsync).not.toHaveBeenCalled();
@@ -427,7 +441,7 @@ describe('runSingleSim', () => {
 			throw new Error('progress failed');
 		});
 
-		const run = runSingleSim(targetRequest(10_000), workerPool, onProgress, newSignals());
+		const run = runPrecisionTargetSim(targetRequest(10_000), workerPool, onProgress, newSignals());
 		await vi.waitFor(() => expect(held).toHaveLength(2));
 		held[0].end();
 		const result = await run;
@@ -441,7 +455,7 @@ describe('runSingleSim', () => {
 		const request = targetRequest(10_000);
 		request.simOptions!.randomSeed = 0n;
 
-		runSingleSim(request, workerPool, noop, newSignals());
+		runPrecisionTargetSim(request, workerPool, noop, newSignals());
 		await vi.waitFor(() => expect(held).toHaveLength(2));
 
 		const [first, second] = seedsOf(held);
@@ -452,7 +466,7 @@ describe('runSingleSim', () => {
 	it('aborts the blocks in flight on stop', async () => {
 		const { workerPool, held, aborted } = makePool(4, 2);
 
-		const run = runSingleSim(targetRequest(10_000), workerPool, noop, newSignals());
+		const run = runPrecisionTargetSim(targetRequest(10_000), workerPool, noop, newSignals());
 		await vi.waitFor(() => expect(held).toHaveLength(4));
 		held[2].end();
 		await vi.waitFor(() => expect(held).toHaveLength(5));
@@ -470,7 +484,7 @@ describe('runSingleSim', () => {
 		const { pool, workerPool, held, aborted } = makePool(4, 20);
 		const signals = newSignals();
 
-		const run = runSingleSim(targetRequest(10_000), workerPool, noop, signals);
+		const run = runPrecisionTargetSim(targetRequest(10_000), workerPool, noop, signals);
 		await vi.waitFor(() => expect(held).toHaveLength(4));
 		held[0].end();
 		await vi.waitFor(() => expect(held).toHaveLength(5));
@@ -491,7 +505,7 @@ describe('runSingleSim', () => {
 		const { pool, workerPool, held } = makePool(3, 20);
 		const failure = ErrorOutcome.create({ message: 'block failed' });
 
-		const run = runSingleSim(targetRequest(10_000), workerPool, noop, newSignals());
+		const run = runPrecisionTargetSim(targetRequest(10_000), workerPool, noop, newSignals());
 		await vi.waitFor(() => expect(held).toHaveLength(3));
 		held[1].end(RaidSimResult.create({ error: failure }));
 		held[2].end(RaidSimResult.create({ error: ErrorOutcome.create({ message: 'later block failed' }) }));

@@ -21,6 +21,7 @@ import {
 	ReforgeOptimizeResult,
 	ReforgeSettings,
 	SimOptions,
+	SimPrecision,
 	SimType,
 	StatSweepRequest,
 	StatSweepResult,
@@ -82,7 +83,7 @@ import { isSameSpecArm } from './proto/spec_functions';
 import { StatCap, Stats } from './proto/stats';
 import { Encounter } from './raid/encounter';
 import { Raid } from './raid/raid';
-import { DEFAULT_TARGET_ERROR_PCT, isTargetPrecisionRun, iterationCap, precisionModeFromProto, precisionModeToProto } from './settings/precision';
+import { DEFAULT_TARGET_ERROR_PCT, MAX_ITERATIONS, precisionModeFromProto, precisionModeToProto, simTargeted } from './settings/precision';
 import { SimRuns } from './sim_runs';
 import { RequestTypes, SimSignalManager, type SimSignals } from './sim_signal_manager';
 import { batch } from './state/batch';
@@ -96,8 +97,8 @@ import { normalizedTalentsString } from './talents/factory';
 import { getEnumValues } from './utils/collections';
 import { environmentOf } from './utils/env';
 import { hashString, noop } from './utils/misc';
-import { runConcurrentBulkSim, runConcurrentSim, runConcurrentStatSweep, runConcurrentStatWeights, runSingleSim } from './wasm';
-import { ROUND_FLOOR_ITERATIONS } from './wasm/rounds_constants_auto_gen';
+import { runConcurrentBulkSim, runConcurrentStatSweep, runConcurrentStatWeights, runFixedSim, runPrecisionTargetSim } from './wasm';
+import { ROUND_BLOCK_ITERATIONS } from './wasm/rounds_constants_auto_gen';
 import { generateRequestId, WorkerPool, WorkerProgressCallback } from './workers/worker_pool';
 
 export const WASM_CONCURRENCY_STORAGE_KEY = `${LOCAL_STORAGE_PREFIX}_wasmconcurrency`;
@@ -316,7 +317,6 @@ export class Sim {
 
 		const runPrecision = this.getRunPrecision();
 		const precise = options.precision && runPrecision.precisionMode === 'target';
-		const precisionCap = iterationCap(runPrecision.maxIterationMultiplier, ROUND_FLOOR_ITERATIONS); // The Max field counts thousands.
 		const fixedIterations = options.singleIteration ? 1 : (options.iterations ?? runPrecision.iterations);
 
 		// TODO: remove any replenishment from sim request here? probably makes more sense to do it inside the sim to protect against accidents
@@ -326,11 +326,17 @@ export class Sim {
 			raid: raid,
 			encounter: encounter,
 			simOptions: SimOptions.create({
-				iterations: precise ? precisionCap : fixedIterations,
+				iterations: precise ? 0 : fixedIterations,
 				randomSeed: BigInt(this.nextRngSeed()),
 				debugFirstIteration: true,
 				debug: options.debug ?? false,
-				precision: precise ? { targetErrorPct: runPrecision.targetErrorPct, metric: this.precisionMetric() } : undefined,
+				precision: precise
+					? SimPrecision.create({
+							targetErrorPct: runPrecision.targetErrorPct,
+							metric: this.precisionMetric(),
+							maxIterationMultiplier: Math.min(runPrecision.maxIterationMultiplier, MAX_ITERATIONS),
+						})
+					: undefined,
 			}),
 		});
 	}
@@ -374,15 +380,15 @@ export class Sim {
 		return result;
 	}
 
-	// Only use worker based concurrency when running wasm (local sim has native threading),
-	// and never for a lone iteration, which has nothing to split. A Target ± run's iterations are its cap, and without
-	// worker concurrency the sim runs its blocks itself.
+	// Worker concurrency only runs on wasm workers (the local sim has native threading). Without it, and for a count of one
+	// block or less, one worker's sim runs the request on its own engine (runSim in sim/core/sim.go).
 	private async dispatchSim(request: RaidSimRequest, onProgress: WorkerProgressCallback, signals: SimSignals): Promise<RaidSimResult> {
-		const precise = isTargetPrecisionRun(request.simOptions);
-		const concurrent = (precise || request.simOptions!.iterations > 1) && (await this.shouldUseWasmConcurrency());
-		if (!concurrent) return this.workerPool.raidSimAsync(request, onProgress, signals);
-		if (precise) return runSingleSim(request, this.workerPool, onProgress, signals);
-		return runConcurrentSim(request, this.workerPool, onProgress, signals);
+		if (simTargeted(request.simOptions)) {
+			if (await this.shouldUseWasmConcurrency()) return runPrecisionTargetSim(request, this.workerPool, onProgress, signals);
+		} else if (request.simOptions!.iterations > ROUND_BLOCK_ITERATIONS && (await this.shouldUseWasmConcurrency())) {
+			return runFixedSim(request, this.workerPool, onProgress, signals);
+		}
+		return this.workerPool.raidSimAsync(request, onProgress, signals);
 	}
 
 	runSim(options: RunSimOptions & { raw: true }): Promise<[RaidSimRequest, RaidSimResult] | ErrorOutcome>;
@@ -548,10 +554,9 @@ export class Sim {
 				// record too so getLastUsedRngSeed() reflects the seed actually used.
 				this.setLastUsedRngSeed(contentSeed);
 			}
-			const useWasmBulkSim = await this.isWasm();
-			// The native sim generates the candidates itself when the request carries none.
+			// The native sim generates the candidates itself when the request carries none; a wasm worker does not.
 			let candidates: BulkGearCandidate[] = explicitCandidates ?? [];
-			if (useWasmBulkSim && !explicitCandidates) {
+			if ((await this.isWasm()) && !explicitCandidates) {
 				const bulkCandidatesResult = await this.getBulkCandidates(bulkSettings);
 				if (bulkCandidatesResult.error) {
 					throw new SimError(bulkCandidatesResult.error.message || i18n.t('sim.run_errors.bulk_candidates_failed'));
@@ -582,8 +587,7 @@ export class Sim {
 				// which is empty once every candidate repeats the baseline, goes without bulk settings.
 				bulkSettings: explicitCandidates ? undefined : bulkSettings,
 			});
-			// Only use worker based concurrency when running wasm. Local sim has native threading.
-			const result = useWasmBulkSim
+			const result = (await this.shouldUseWasmConcurrency())
 				? await runConcurrentBulkSim(bulkRequest, this.workerPool, onProgress, signals)
 				: await this.workerPool.bulkSimAsync(bulkRequest, onProgress, signals);
 			if (result.error) {

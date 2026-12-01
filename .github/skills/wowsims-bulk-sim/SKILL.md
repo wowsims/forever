@@ -25,11 +25,11 @@ paths and TypeScript adds no floats.
   `BulkCandidates` and `EnsureBulkSimCandidatesGenerated` entry points).
 - The race, `sim/core/bulk`: `race.go` (the rule and its `BulkRace*` constants), `race_session.go` (the session a
   wasm worker holds), `bulk_sim.go` (`BulkSimAsync`, `runBulkRace` on `core.RunLanes`, the result), `statistics.go`
-  (a row's metrics from its values, `BulkSimZ95`), `batch.go` (a lane's request), `progress.go`, `estimate.go`.
+  (a row's metrics from its values), `batch.go` (a lane's request), `progress.go`, `estimate.go`.
 - Server: `sim/web/bulk.go` generates the candidates when the request carries none, then hands over to
   `bulk.BulkSimAsync`; `sim/web/main.go` wires `/bulkSimAsync`, `/bulkCombinationCount` and `/bulkCandidates`.
-  `sim/wasm/main.go` exports `bulkCombinationCount`, `bulkCandidates` and the session's `bulkRaceOpen`,
-  `bulkRaceStep` and `bulkRaceClose`.
+  `sim/wasm/main.go` exports `bulkSimAsync` (the race whole in one worker, on candidates the page sends),
+  `bulkCombinationCount`, `bulkCandidates` and the session's `bulkRaceOpen`, `bulkRaceStep` and `bulkRaceClose`.
 - Request building: `Sim.runBulkSim`, `getBulkCombinationCount` and `getBulkCandidates` in `ui/sim/sim.ts`;
   `ui/sim/bulk/gear_database.ts` (the request's SimDatabase); `ui/sim/bulk/utils.ts` (`dedupeGearSets`,
   `bulkSimStageName`).
@@ -48,13 +48,16 @@ paths and TypeScript adds no floats.
   card.
 - Enchant presets: `ui/features/enchant-presets/` (model, `EnchantPresets` tiles and dialog).
 - Generated, never hand-edited: `ui/sim/bulk/constants_auto_gen.ts` (slot maps) and
-  `ui/sim/wasm/bulk_sim/constants_auto_gen.ts` (the race's block, floor and shown iterations, the default top
-  results, `BULK_SIM_Z95`), written by
+  `ui/sim/wasm/bulk_sim/constants_auto_gen.ts` (the race's floor and shown iterations, the result floor, the default
+  top results), written by
   `make go-to-ts` through `tools/database/gen_bulksim_constants.ts.go` from the exported consts in `sim/core/bulk`.
+  The block size and the z values come from `ui/sim/wasm/rounds_constants_auto_gen.ts`
+  (`tools/database/gen_rounds_constants_ts.go`, from `sim/core/rounds`).
 
 ## Native and browser paths
 
-`Sim.runBulkSim` picks the path by `isWasm()`:
+`Sim.runBulkSim` reads `isWasm()` for who generates the candidates and `shouldUseWasmConcurrency()`, the gate the
+single sim, stat weights and the stat sweep use, for who runs the race:
 
 - **Native or server:** the request goes out with no candidates; Go builds them in process and runs the race whole.
   `EnsureBulkSimCandidatesGenerated` leaves out the combination equal to the worn gear, as the browser's dedupe does:
@@ -62,9 +65,10 @@ paths and TypeScript adds no floats.
   `getGearIdentityKey` does. Nothing is emitted while the candidates are built, which can take minutes, so `sim/web/bulk.go` registers the
   abort signal before generating.
 - **Browser (WASM workers):** the page asks the workers for the candidates (`getBulkCandidates`), dedupes them
-  against the baseline (`dedupeGearSets`, keyed by `getGearIdentityKey`) and runs the race on
+  against the baseline (`dedupeGearSets`, keyed by `getGearIdentityKey`). With worker concurrency it runs the race on
   `runLanes` (`ui/sim/wasm/bulk_sim`): one `raidSimAsync` per block of a lane, and per round one `bulkRaceStep` to the
-  session on worker 0 with each block's values alone. The WASM worker cannot run `bulkSimAsync`.
+  session on worker 0 with each block's values alone. With one worker, or the concurrency setting below 2, the request
+  goes whole to the worker's `bulkSimAsync`, which runs `bulk.BulkSimAsync` and generates no candidates.
 - **Explicit candidates (Builds):** `BulkSimOverrides.candidates` skip generation on both paths
   (`EnsureBulkSimCandidatesGenerated` returns early, the browser skips `getBulkCandidates`). They are deduped against
   the baseline and go out with no `BulkSettings`. Go generates candidates only for a request with bulk settings and no
@@ -75,7 +79,7 @@ paths and TypeScript adds no floats.
   Builds batch's reference request, sent only while the Current bundle is ticked, leave it unset and sim the live gear.
 
 Both paths step the same rule, so a change to the race is a change to `race.go` alone. A constant the browser reads
-(the estimate's, the results' Z95) goes through `make go-to-ts` rather than being copied by hand.
+(the estimate's, the results' z) goes through `make go-to-ts` rather than being copied by hand.
 
 Both paths build each candidate's request, the baseline's included, from the base request: the candidate's
 equipment, imbues adjusted to its weapons, `saveAllValues` on. A Settings entry's main-hand and off-hand stones
@@ -154,12 +158,14 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   or the cap, and all leave in that round. Every shown row therefore ends at the same count and ranks by mean over the
   same iterations, the order the rule settled. The precision rule is the request's own setting, as Simulate sends it
   (`makeRaidSimRequest` with `precision`): with Target ± each one's 95 % ± of its DPS is at most the target
-  (`rounds.ErrorPct`), with a fixed count each runs at least that count in whole blocks, and with neither the single
-  sim's default target (`rounds.DefaultTargetErrorPct`, which the UI's `DEFAULT_TARGET_ERROR_PCT` reads). The race's
-  cap holds over the setting's Max. A request with no candidate runs its baseline alone to the same rule.
+  (`rounds.ErrorPct`), and with a fixed count each runs at least that count in whole blocks. A precision whose target
+  is 0 or below, or not a number, and a request with neither are errors (`bulkSimFinishError`). The race reads raid DPS
+  whatever metric the precision names. The race's cap holds over the count and the Target ±; the setting's Max and the
+  cap a precision request carries in its iterations go unread. A request with no candidate runs its baseline alone to
+  the same rule.
 - A pair is settled when its order is clear, past `BulkRaceSettleZ` (3.0) paired standard errors or with no spread,
   or when it ties within the precision: its paired difference, 3.0 paired standard errors either way, is within the
-  request's Target ± (the default target with a count) of the lower row's mean, so the two rows are equal at the
+  request's Target ± (`rounds.DefaultTargetErrorPct`, the UI's default target, with a count) of the lower row's mean, so the two rows are equal at the
   precision the run asks for. Such a pair, tied and not clear, reads as tied in the results: the upper row ships
   `tied_with_next_result`, which `pairTied` in `tie_chains.ts` takes before its Z95 test on the paired errors, so a
   tie whose gap is between 1.96 and 3.0 paired standard errors shows as tied too.
@@ -214,8 +220,8 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   `bulk-top-results.v1` blob that does not parse loads as nothing stored.
 - Each top result ships `paired_error_to_next_result` and `paired_error_to_baseline` (0 where the pair has no
   spread), and `tied_with_next_result` when it ties with the next within the precision. The per-iteration values stay in Go: a row's metrics are built from them and never carry them.
-- `BulkSimZ95` in `sim/core/bulk/statistics.go` is the single significance threshold. It is `rounds.Z95`, the
-  95 % z the Target ± check uses; `Z_95` and `zTest` in `ui/sim/utils/math.ts` read the generated `BULK_SIM_Z95`.
+- `rounds.Z95` (`sim/core/rounds/rule.go`) is the single significance threshold, the 95 % z the Target ± check
+  uses; `Z_95` and `zTest` in `ui/sim/utils/math.ts` read the generated `ROUND_Z95`.
 
 ## Seed and results display
 

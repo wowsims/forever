@@ -62,8 +62,8 @@ export const PrecisionOptions = ({
 					positive
 					maxDecimalDigits={maxDecimalDigits}
 					disabled={disabled}
-					value={value.targetCi}
-					onChange={targetCi => onChange({ targetCi })}
+					value={value.target}
+					onChange={target => onChange({ target })}
 				/>
 				<NumberField
 					id={`${idPrefix}-max-multiplier`}

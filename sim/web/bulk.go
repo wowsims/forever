@@ -1,11 +1,10 @@
 package main
 
 import (
-	"fmt"
 	"log"
-	"runtime/debug"
 	"time"
 
+	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/bulk"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/simsignals"
@@ -26,7 +25,7 @@ func finishBulkSim(progress chan *proto.ProgressMetrics, stage proto.BulkSimStag
 func runBulkSimAsync(request *proto.BulkSimRequest, progress chan *proto.ProgressMetrics, requestId string) {
 	defer func() {
 		if err := recover(); err != nil {
-			errStr := fmt.Sprint(err) + "\nStack Trace:\n" + string(debug.Stack())
+			errStr := core.RecoveredError(err).Message
 			log.Printf("[ERROR] Bulk sim panicked: %s", errStr)
 			finishBulkSim(progress, proto.BulkSimStage_BulkSimStageError, &proto.BulkSimResult{
 				Error: &proto.ErrorOutcome{Message: errStr},

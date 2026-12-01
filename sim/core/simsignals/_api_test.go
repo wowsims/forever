@@ -64,36 +64,6 @@ func TestAbort(t *testing.T) {
 		}
 	})
 
-	t.Run("RunRaidSimAsyncMultiManual", func(t *testing.T) {
-		reqId := "qwert"
-		var conc int32 = 2
-		progress := make([]chan *proto.ProgressMetrics, conc)
-		rsrSplits := core.SplitSimRequestForConcurrency(rsr, conc)
-		for i, rsrSplit := range rsrSplits.Requests {
-			reqId += "x"
-			progress[i] = make(chan *proto.ProgressMetrics, 10)
-			core.RunRaidSimAsync(rsrSplit, progress[i], reqId)
-			simsignals.AbortById(reqId)
-		}
-
-		running := conc
-
-		for {
-			for i, p := range progress {
-				msg, ok := <-p
-				if ok && msg.FinalRaidResult != nil {
-					if msg.FinalRaidResult.Error == nil || msg.FinalRaidResult.Error.Type != proto.ErrorOutcomeType_ErrorOutcomeAborted {
-						t.Fatalf("Sim instance %d did not abort!", i)
-					}
-					running--
-					if running == 0 {
-						return
-					}
-				}
-			}
-		}
-	})
-
 	t.Run("RunRaidSimConcurrentAsync", func(t *testing.T) {
 		reqId := "qwer"
 		progress := make(chan *proto.ProgressMetrics, 10)

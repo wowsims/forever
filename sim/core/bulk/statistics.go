@@ -11,10 +11,6 @@ import (
 // difference. m(C) keeps it, so pairing removes only the variance the shared seeds cancel.
 const BulkSimPairedIntervalConservatism = math.Sqrt2
 
-// The two-sided 95% z threshold the results UI tests ties at; gen_db -gen=go-to-ts writes it to the UI as BULK_SIM_Z95.
-// The race settles the shown order at BulkRaceSettleZ.
-const BulkSimZ95 = rounds.Z95
-
 func bulkSimCombinationErrorMultiplier(candidateCount int) float64 {
 	return math.Sqrt(math.Max(1, math.Log10(math.Max(float64(candidateCount), BulkSimCombinationLogMin))))
 }

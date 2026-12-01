@@ -3,7 +3,6 @@ package core
 import (
 	"fmt"
 	"math"
-	"runtime"
 	"slices"
 	"strings"
 	"time"
@@ -165,6 +164,9 @@ func handHoldsWeapon(player *proto.Player, stat stats.UnitStat) bool {
 }
 
 func buildStatWeightRequests(swr *proto.StatWeightsRequest) *proto.StatWeightRequestsData {
+	if failed := statWeightsTargetError(swr.Target); failed != nil {
+		return &proto.StatWeightRequestsData{Error: failed}
+	}
 	if swr.Player.BonusStats == nil {
 		swr.Player.BonusStats = &proto.UnitStats{}
 	}
@@ -179,10 +181,11 @@ func buildStatWeightRequests(swr *proto.StatWeightsRequest) *proto.StatWeightReq
 	raidProto.Tanks = swr.Tanks
 
 	swr.SimOptions.SaveAllValues = true
-	// The pairing needs every run at its exact count, which a Target ± request would not keep.
+	// The pairing needs every run at its exact count. A browser block goes through runSim, which would run a request
+	// that kept its precision to the target instead.
 	swr.SimOptions.Precision = nil
 
-	if swr.Target != nil {
+	if statWeightsTargeted(swr) {
 		swr.SimOptions.Iterations = StatWeightTargetProbeIterations
 	}
 
@@ -300,8 +303,7 @@ func buildStatWeightRequests(swr *proto.StatWeightsRequest) *proto.StatWeightReq
 }
 
 const (
-	StatWeightZ90                   = rounds.Z90 // The two-sided 90% interval, the ± shown behind each EP; gen_db -gen=go-to-ts writes it to the UI as STAT_WEIGHT_Z90.
-	StatWeightTargetProbeIterations = 1000       // With a target, the iterations every stat runs first, both sides together, and the unit of Max; the request's own count plays no part.
+	StatWeightTargetProbeIterations = 1000 // With a target, the iterations every stat runs first, both sides together, and the unit of Max; the request's own count plays no part.
 )
 
 // The first player's per-iteration DPS, HPS, threat, DTPS and TMI of a run.
@@ -473,33 +475,13 @@ func statWeightEpStdev(result *StatWeightsResult, epReferenceStat, hpsReferenceS
 	return values.WeightsStdev.Get(stat) / math.Abs(refWeight) / ratingPerUnit
 }
 
-// The iteration counts a progress message of a run of many lanes carries as int32. Before its first round is stepped a
-// Target ± run's total is its cap, the int32 range without a Max, so it reports its count with no total; past the int32
-// range both counts scale by one factor, which a run of up to MaxInt32 iterations per lane reaches over two lanes.
-func laneProgressCounts(p rounds.Progress, beforeFirstStep bool) (int32, int32) {
-	if beforeFirstStep {
-		return int32(min(p.Completed, math.MaxInt32)), 0
-	}
-	if p.Total <= math.MaxInt32 {
-		return int32(p.Completed), int32(p.Total)
-	}
-	return int32(float64(p.Completed) * math.MaxInt32 / float64(p.Total)), math.MaxInt32
-}
-
-// The goroutines a native run sims its lanes on: one in wasm, where goroutines only add overhead and make the worker
-// less responsive, and three in tests.
-func LaneWorkers(options *proto.SimOptions) int {
-	if IsRunningInWasm() {
-		return 1
-	}
-	return TernaryInt(options.IsTest, 3, runtime.NumCPU())
-}
-
-// Runs the baseline and every stat's runs as lanes of one run and computes the weights. With a target above 0 each
-// stat runs until its EP ± reaches it (statWeightRule); without one, or with one at 0 or below, every lane runs the
-// count buildStatWeightRequests sets.
+// Runs the baseline and every stat's runs as lanes of one run and computes the weights. With a target each stat runs
+// until its EP ± reaches it (statWeightRule); without one every lane runs the count buildStatWeightRequests sets.
 func runStatWeights(request *proto.StatWeightsRequest, progress chan *proto.ProgressMetrics, signals simsignals.Signals) *proto.StatWeightsResult {
 	requestData := buildStatWeightRequests(request)
+	if requestData.Error != nil {
+		return &proto.StatWeightsResult{Error: requestData.Error}
+	}
 	maxIterations := requestData.Rule.MaxIterations
 	rule := newStatWeightRule(requestData.Rule)
 	lanes := statWeightLaneRequests(requestData)
@@ -507,7 +489,7 @@ func runStatWeights(request *proto.StatWeightsRequest, progress chan *proto.Prog
 	var onProgress func(rounds.Progress)
 	if progress != nil {
 		onProgress = func(p rounds.Progress) {
-			completed, total := laneProgressCounts(p, rule.target != nil && rule.iterations == 0)
+			completed, total := laneProgressCounts(p, statWeightsTargeted(request) && rule.iterations == 0)
 			progress <- &proto.ProgressMetrics{
 				TotalIterations:     total,
 				CompletedIterations: completed,

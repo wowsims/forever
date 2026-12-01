@@ -197,7 +197,7 @@ export interface StatWeightsSlice {
 	excludedPseudoStats: Array<number>;
 	precisionMode: PrecisionMode;
 	iterations: number; // 0 runs the global sim iteration count.
-	targetCi: number; // The 90% ± of each EP to reach.
+	target: number; // The 90% ± of each EP to reach.
 	maxIterationMultiplier: number; // Caps a stat's iterations, both sides together, at this many thousand; 0 means no cap.
 	v: { settings: number };
 }
@@ -214,7 +214,7 @@ export interface StatSweepSlice {
 	showSpread: boolean; // Shades ± 1 standard deviation around each line.
 	precisionMode: PrecisionMode;
 	iterations: number; // 0 runs the global sim iteration count.
-	targetCi: number; // In the units of the run's metric.
+	target: number; // In the units of the run's metric.
 	maxIterationMultiplier: number; // Caps a step's iterations at this many thousand; 0 means no cap.
 	v: { settings: number };
 }

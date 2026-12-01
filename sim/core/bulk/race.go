@@ -5,6 +5,7 @@ import (
 	"math"
 	"slices"
 
+	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/rounds"
 )
@@ -78,17 +79,30 @@ type raceFinish struct {
 	iterations int32   // Whole blocks, at most the cap; 0 with Target ±.
 }
 
-// The request's own setting: its Target ±, else its iteration count, else the single sim's default target. The race's
-// cap holds over the count and over the setting's Max.
+// Why a request's setting cannot finish the race: a precision whose target cannot run, or no precision and no count.
+// Empty for one that can.
+func bulkSimFinishError(options *proto.SimOptions) string {
+	if core.SimTargeted(options) {
+		if failed := core.SimTargetError(options.Precision); failed != nil {
+			return "[Bulk sim] " + failed.Message
+		}
+		return ""
+	}
+	if options.GetIterations() <= 0 {
+		return "[Bulk sim] A run needs a SimOptions.precision or SimOptions.iterations above 0."
+	}
+	return ""
+}
+
+// The request's own setting, which bulkSimFinishError has checked: its Target ±, else its iteration count. The race's
+// cap, BulkRaceMaxIterations or lower, holds over the count and over the Target ±; the setting's Max and the cap a
+// precision request carries in its iterations go unread.
 func bulkRaceFinish(options *proto.SimOptions, maxIterations int32) raceFinish {
-	if target := options.GetPrecision().GetTargetErrorPct(); target > 0 {
-		return raceFinish{targetPct: target}
+	if core.SimTargeted(options) {
+		return raceFinish{targetPct: options.Precision.TargetErrorPct}
 	}
-	if count := int64(options.GetIterations()); count > 0 {
-		blocks := (count + BulkRaceBlockIterations - 1) / BulkRaceBlockIterations
-		return raceFinish{iterations: int32(min(blocks*BulkRaceBlockIterations, int64(maxIterations)))}
-	}
-	return raceFinish{targetPct: rounds.DefaultTargetErrorPct}
+	blocks := (int64(options.GetIterations()) + BulkRaceBlockIterations - 1) / BulkRaceBlockIterations
+	return raceFinish{iterations: int32(min(blocks*BulkRaceBlockIterations, int64(maxIterations)))}
 }
 
 func newBulkRace(candidates int32, shown int, options *proto.SimOptions) *bulkRace {
@@ -131,6 +145,9 @@ func bulkRaceCeiling(candidates int64, shown int, iterations int64) int64 {
 	return max(least, (candidates*BulkRaceFloorIterations+iterations-1)/iterations)
 }
 
+// The race reads raid DPS for every spec, whatever metric the request's precision names: its Target ± applies to raid
+// DPS too.
+// TODO: explore letting healers and tanks pick the metric the race reads (HPS, TPS, DTPS, TMI or chance of death).
 func (race *bulkRace) Take(_ int32, result *proto.RaidSimResult) []float64 {
 	return result.RaidMetrics.Dps.AllValues
 }

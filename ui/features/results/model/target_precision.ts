@@ -1,7 +1,7 @@
 import type { ProgressMetrics } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import type { SimResult } from '@sim/proto/sim_result';
-import { isTargetPrecisionRun } from '@sim/settings/precision';
+import { simTargeted } from '@sim/settings/precision';
 import { formatToNumber, formatToPercent } from '@sim/utils/format';
 
 const formatPrecision = (value: number, digits = 2) => formatToNumber(value, { minimumFractionDigits: digits, maximumFractionDigits: digits });
@@ -10,7 +10,7 @@ const targetDigits = (target: number) => Math.min(4, Math.max(2, (String(target)
 
 // The ± leads, so a truncated line keeps it and the cap mark beside it. The numbers take the page's number format.
 export const targetPrecisionLine = ({ request, result }: SimResult): string | undefined => {
-	if (!isTargetPrecisionRun(request.simOptions)) return undefined;
+	if (!simTargeted(request.simOptions)) return undefined;
 	const capReached = result.errorPct > request.simOptions!.precision!.targetErrorPct;
 	return i18n.t(capReached ? 'sidebar.precision.result_cap_reached' : 'sidebar.precision.result', {
 		iterations: formatToNumber(result.iterationsDone),

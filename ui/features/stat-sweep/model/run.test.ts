@@ -26,7 +26,7 @@ describe('runStatSweep', () => {
 				range: 0,
 				step: 10,
 				metric: 'dps',
-				precision: { precisionMode: 'iterations', iterations: 0, targetCi: 0, maxIterationMultiplier: 0 },
+				precision: { precisionMode: 'iterations', iterations: 0, target: 0, maxIterationMultiplier: 0 },
 				firstColorSlot: 0,
 				batchLabel: '',
 			},

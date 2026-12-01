@@ -266,7 +266,7 @@ func (character *Character) trackChanceOfDeath(healingModel *proto.HealingModel)
 
 	character.Unit.Metrics.tmiBin = healingModel.BurstWindow
 
-	if healingModel.Hps != 0 {
+	if healingModel.Hps != 0 || healingModel.Presimmed {
 		character.applyHealingModel(healingModel)
 	}
 }
@@ -370,9 +370,9 @@ func (character *Character) applyHealingModel(healingModel *proto.HealingModel) 
 
 func presimsHealingModel(playerConfig *proto.Player) bool {
 	healingModel := playerConfig.GetHealingModel()
-	// If Hps is not 0, then we don't need to run the presim.
+	// If Hps is not 0, or a presim already set it, then we don't need to run the presim.
 	// Tank sims should always have nonzero Cadence set, even if disabled
-	return healingModel != nil && healingModel.Hps == 0 && healingModel.CadenceSeconds != 0
+	return healingModel != nil && !healingModel.Presimmed && healingModel.Hps == 0 && healingModel.CadenceSeconds != 0
 }
 
 func (character *Character) GetPresimOptions(playerConfig *proto.Player) *PresimOptions {
@@ -392,15 +392,12 @@ func (character *Character) GetPresimOptions(playerConfig *proto.Player) *Presim
 			presimmed.Hps = presimResult.Dtps.Avg * 1.50
 			presimmed.CadenceVariation = 0
 			presimmed.AbsorbFrac = 0
+			presimmed.Presimmed = true
 			character.applyHealingModel(presimmed)
 			return true
 		},
 		ApplyToConfig: func(player *proto.Player) {
-			// A presimmed Hps of 0 leaves the config presimming, and the in-sim path would
-			// still register the cadence action for it, so the config stays as it was.
-			if presimmed.Hps > 0 {
-				player.HealingModel = presimmed
-			}
+			player.HealingModel = presimmed
 		},
 	}
 }

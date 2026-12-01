@@ -11,10 +11,6 @@ type HighsSolutionColumns = Record<string, { Primal: number }>;
 type SimRequestAsync = (data: Uint8Array, progress: (result: Uint8Array) => void, id: string) => Uint8Array;
 type SimRequestSync = (data: Uint8Array) => Uint8Array;
 
-const unsupportedBulkSimAsync = (): Uint8Array => {
-	throw new Error('bulkSimAsync is only supported by the HTTP worker.');
-};
-
 let highs: Highs | null = null;
 let highsInitPromise: Promise<void> | null = null;
 
@@ -84,9 +80,9 @@ declare global {
 	const resolvePresims: SimRequestSync;
 	var __wowsimsSolveHiGHSLP: (lp: string, timeoutSeconds: number, mipRelGap: number) => string;
 	const raidSimResultCombination: SimRequestSync;
+	const bulkSimAsync: SimRequestAsync;
 	const bulkCombinationCount: SimRequestSync;
 	const bulkCandidates: SimRequestSync;
-	const raidSimRequestSplit: SimRequestSync;
 	const abortById: SimRequestSync;
 	const simlNames: (table: Uint8Array) => string;
 	const simlParse: SimRequestSync;
@@ -139,7 +135,7 @@ function setupWorkerInterface() {
 			raidSim: raidSim,
 			raidSimJson: raidSimJson,
 			raidSimAsync: raidSimAsync,
-			bulkSimAsync: unsupportedBulkSimAsync,
+			bulkSimAsync: bulkSimAsync,
 			bulkCombinationCount: bulkCombinationCount,
 			bulkCandidates: bulkCandidates,
 			statWeights: statWeights,
@@ -150,7 +146,6 @@ function setupWorkerInterface() {
 			statSweepRequests: statSweepRequests,
 			roundStep: roundStep,
 			resolvePresims: resolvePresims,
-			raidSimRequestSplit: raidSimRequestSplit,
 			raidSimResultCombination: raidSimResultCombination,
 			abortById: abortById,
 			simlParse: withSimlNames(simlParse),

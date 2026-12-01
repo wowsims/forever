@@ -1,9 +1,10 @@
-import { PrecisionMetric, RaidSimRequest } from '@generated/proto/api';
+import { PrecisionMetric, RaidSimRequest, SimPrecision } from '@generated/proto/api';
 import { Spec } from '@generated/proto/common';
 import { PrecisionMode, SimSettings } from '@generated/proto/ui';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { simTargetCap } from './settings/precision';
 import { Sim } from './sim';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
@@ -78,7 +79,7 @@ describe('Sim.makeRaidSimRequest precision', () => {
 		expect(simOptions!.iterations).toBe(Sim.DEFAULT_ITERATIONS);
 	});
 
-	it('runs Target ± up to the largest count with no Max, and up to Max thousand with one', async () => {
+	it('runs Target ± with its Max in the precision and no count, up to the largest count with no Max and up to Max thousand with one', async () => {
 		const sim = await simWithPowerTools();
 		sim.setPrecisionMode('target');
 		sim.setTargetErrorPct(0.3);
@@ -87,18 +88,21 @@ describe('Sim.makeRaidSimRequest precision', () => {
 		sim.setMaxIterationMultiplier(5);
 		const capped = sim.makeRaidSimRequest({ precision: true }).simOptions!;
 
-		expect(uncapped.precision).toEqual({ targetErrorPct: 0.3, metric: PrecisionMetric.PrecisionMetricDps });
-		expect(uncapped.iterations).toBe(2147483647);
-		expect(capped.iterations).toBe(5000);
+		expect(uncapped.precision).toEqual(SimPrecision.create({ targetErrorPct: 0.3, metric: PrecisionMetric.PrecisionMetricDps }));
+		expect(uncapped.iterations).toBe(0);
+		expect(simTargetCap(uncapped)).toBe(2147483647);
+		expect(capped.precision!.maxIterationMultiplier).toBe(5);
+		expect(capped.iterations).toBe(0);
+		expect(simTargetCap(capped)).toBe(5000);
 	});
 
 	it('holds a Max past the largest count at the largest count', async () => {
 		const sim = await simWithPowerTools();
-		sim.setMaxIterationMultiplier(5_000_000);
+		sim.setMaxIterationMultiplier(3_000_000_000);
 
 		const request = sim.makeRaidSimRequest({ precision: true });
 
-		expect(request.simOptions!.iterations).toBe(2147483647);
+		expect(simTargetCap(request.simOptions!)).toBe(2147483647);
 		expect(() => RaidSimRequest.toBinary(request)).not.toThrow();
 	});
 
@@ -130,8 +134,12 @@ describe('Sim.makeRaidSimRequest precision', () => {
 		sim.setTargetErrorPct(0.05);
 		sim.setMaxIterationMultiplier(5);
 		const sent = () => {
-			const { precision, iterations } = sim.makeRaidSimRequest({ precision: true }).simOptions!;
-			return [precision?.targetErrorPct, iterations, sim.makeRaidSimRequest().simOptions!.iterations];
+			const options = sim.makeRaidSimRequest({ precision: true }).simOptions!;
+			return [
+				options.precision?.targetErrorPct,
+				options.precision ? simTargetCap(options) : options.iterations,
+				sim.makeRaidSimRequest().simOptions!.iterations,
+			];
 		};
 
 		sim.setShowPowerTools(false);

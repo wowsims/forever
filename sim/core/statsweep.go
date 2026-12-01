@@ -10,10 +10,12 @@ import (
 )
 
 // The lanes of one stat's sweep, each the base request with its step's bonus stats and every iteration's values kept,
-// and the rule they run by. With a target above 0 a lane runs at least FloorIterations and at most Max times it, or
-// the int32 range without a Max; with a target at 0 or below every lane runs FloorIterations; without a target every
-// lane runs the base request's count.
+// and the rule they run by. With a target a lane runs at least FloorIterations and at most Max times it, or the int32
+// range without a Max; without one every lane runs the base request's count.
 func buildStatSweepRequests(request *proto.StatSweepRequest) (*proto.StatSweepRequestsData, *proto.ErrorOutcome) {
+	if failed := statSweepTargetError(request.Target); failed != nil {
+		return nil, failed
+	}
 	lanes := int32(len(request.BonusStats))
 	parties := request.BaseRequest.GetRaid().GetParties()
 	if request.BaseRequest.GetSimOptions() == nil || len(parties) == 0 || len(parties[0].GetPlayers()) == 0 || lanes == 0 {
@@ -24,14 +26,12 @@ func buildStatSweepRequests(request *proto.StatSweepRequest) (*proto.StatSweepRe
 	}
 	maxIterations := request.BaseRequest.SimOptions.Iterations
 	precision := &proto.StatSweepPrecision{Metric: request.Metric, Lanes: lanes, UpwardLanes: request.UpwardLanes}
-	if target := request.Target; target != nil {
-		maxIterations = rounds.FloorIterations
-		if target.Ci > 0 {
-			precision.TargetCi = target.Ci
-			maxIterations = math.MaxInt32
-			if target.MaxIterationMultiplier > 0 {
-				maxIterations = int32(min(int64(target.MaxIterationMultiplier)*rounds.FloorIterations, math.MaxInt32))
-			}
+	if statSweepTargeted(request) {
+		target := request.Target
+		precision.TargetCi = target.Ci
+		maxIterations = math.MaxInt32
+		if target.MaxIterationMultiplier > 0 {
+			maxIterations = int32(min(int64(target.MaxIterationMultiplier)*rounds.FloorIterations, math.MaxInt32))
 		}
 	}
 	data := &proto.StatSweepRequestsData{Rule: &proto.RoundRule{MaxIterations: maxIterations, Sweep: precision}}
@@ -56,7 +56,7 @@ func runStatSweep(request *proto.StatSweepRequest, progress chan *proto.Progress
 	var onProgress func(rounds.Progress)
 	if progress != nil {
 		onProgress = func(p rounds.Progress) {
-			completed, total := laneProgressCounts(p, data.Rule.Sweep.TargetCi > 0 && !rule.Stepped())
+			completed, total := laneProgressCounts(p, rule.Targeted() && !rule.Stepped())
 			progress <- &proto.ProgressMetrics{
 				TotalIterations:     total,
 				CompletedIterations: completed,

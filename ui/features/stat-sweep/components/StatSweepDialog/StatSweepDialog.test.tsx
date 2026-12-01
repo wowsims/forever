@@ -817,7 +817,7 @@ describe('StatSweepDialog', () => {
 		it("sends the target in the picked metric's units and Max to the run, which sizes each step", async () => {
 			settings.set({ range: 5, step: 10 });
 			settings.set({ metric: 'tps' });
-			settings.set({ precisionMode: 'target', targetCi: 20, maxIterationMultiplier: 4 });
+			settings.set({ precisionMode: 'target', target: 20, maxIterationMultiplier: 4 });
 			await openDialog();
 			expect(rootElem.querySelector('label[for="stat-sweep-precision-target"]')!.textContent).toContain('sidebar.buttons.stat_sweep.precision.target_ci');
 
@@ -832,12 +832,12 @@ describe('StatSweepDialog', () => {
 		});
 
 		it('disables Run while the target is empty, and enables it in iterations mode', async () => {
-			settings.set({ precisionMode: 'target', targetCi: 2 });
+			settings.set({ precisionMode: 'target', target: 2 });
 			await openDialog();
 			expect(runButton().disabled).toBe(false);
 
 			fireEvent.change(rootElem.querySelector('#stat-sweep-precision-target')!, { target: { value: '' } });
-			expect(settings.values.targetCi).toBe(0);
+			expect(settings.values.target).toBe(0);
 			expect(runButton().disabled).toBe(true);
 
 			fireEvent.click(precisionMode('iterations'));
@@ -889,7 +889,7 @@ describe('StatSweepDialog', () => {
 				report = options.onProgress;
 				return new Promise(resolve => (settleFirst = resolve));
 			});
-			settings.set({ range: 10, step: 10, precisionMode: 'target', targetCi: 2 });
+			settings.set({ range: 10, step: 10, precisionMode: 'target', target: 2 });
 			i18n.addResourceBundle('en', 'translation', english, true, true);
 			try {
 				await openDialog();
@@ -925,7 +925,7 @@ describe('StatSweepDialog', () => {
 				})
 				.mockResolvedValueOnce(makeSweepLane(1000))
 				.mockImplementationOnce(() => new Promise(resolve => (settleThird = resolve)));
-			settings.set({ stats: [AGILITY, STRENGTH], range: 10, step: 10, precisionMode: 'target', targetCi: 2 });
+			settings.set({ stats: [AGILITY, STRENGTH], range: 10, step: 10, precisionMode: 'target', target: 2 });
 			i18n.addResourceBundle('en', 'translation', english, true, true);
 			try {
 				await openDialog();

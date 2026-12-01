@@ -1,4 +1,4 @@
-import { PrecisionOptions } from '@features/stat-weights/components/PrecisionOptions';
+import { PrecisionOptions } from '@features/components/PrecisionOptions';
 import i18n from '@i18n/config';
 import type { PrecisionSettings } from '@sim/settings/precision';
 import { Sim } from '@sim/sim';
@@ -23,13 +23,13 @@ export interface SimPrecisionPopoverProps {
 export const SimPrecisionPopover = ({ sim }: SimPrecisionPopoverProps) => {
 	const precisionMode = useStore(sim.store, s => s.sim.precisionMode);
 	const iterations = useStore(sim.store, s => s.sim.iterations);
-	const targetCi = useStore(sim.store, s => s.sim.targetErrorPct);
+	const target = useStore(sim.store, s => s.sim.targetErrorPct);
 	const maxIterationMultiplier = useStore(sim.store, s => s.sim.maxIterationMultiplier);
 
 	// A cleared target or count keeps the one before: neither has a value that means unset.
 	const onChange = (patch: Partial<PrecisionSettings>) => {
 		if (patch.precisionMode) sim.setPrecisionMode(patch.precisionMode);
-		if (patch.targetCi) sim.setTargetErrorPct(patch.targetCi);
+		if (patch.target) sim.setTargetErrorPct(patch.target);
 		if (patch.maxIterationMultiplier !== undefined) sim.setMaxIterationMultiplier(patch.maxIterationMultiplier);
 		if (patch.iterations) setIterations(sim, patch.iterations);
 	};
@@ -37,7 +37,7 @@ export const SimPrecisionPopover = ({ sim }: SimPrecisionPopoverProps) => {
 	return (
 		<div className="flex w-64 flex-col gap-2" data-testid="sim-precision-popover">
 			<PrecisionOptions
-				value={{ precisionMode, iterations, targetCi, maxIterationMultiplier }}
+				value={{ precisionMode, iterations, target, maxIterationMultiplier }}
 				onChange={onChange}
 				defaultIterations={Sim.DEFAULT_ITERATIONS}
 				idPrefix="sim-precision"

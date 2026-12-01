@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -204,6 +205,38 @@ func TestRunPanicInStepAbortsRunningBlocks(t *testing.T) {
 	}
 	if aborted.Load() != 2 {
 		t.Fatalf("%d of the 2 running blocks saw their abort", aborted.Load())
+	}
+}
+
+// A block's panic reaches the goroutine that called Run, so a test whose sim panics fails under its own name, with the
+// block's stack in the message.
+func TestRunPanicInABlockReachesTheCaller(t *testing.T) {
+	for _, workers := range []int{1, 3} {
+		recovered := make(chan any, 1)
+		go func() {
+			defer func() { recovered <- recover() }()
+			Run(Plan[float64]{
+				Lanes:     1,
+				MaxRounds: 4,
+				Workers:   workers,
+				Rule:      &scriptRule{},
+				Block: func(lane, round int32, _ simsignals.Signals, _ func(int32, Sums, Sums)) *proto.RaidSimResult {
+					if round == 1 {
+						panic("the block failed")
+					}
+					return scriptedBlock(lane, round)
+				},
+				Signals: simsignals.CreateSignals(),
+			})
+		}()
+		select {
+		case r := <-recovered:
+			if message, ok := r.(string); !ok || !strings.HasPrefix(message, "the block failed") || !strings.Contains(message, "goroutine") {
+				t.Fatalf("%d workers: recovered %v, want the block's panic with its stack", workers, r)
+			}
+		case <-time.After(10 * time.Second):
+			t.Fatalf("%d workers: Run did not panic", workers)
+		}
 	}
 }
 

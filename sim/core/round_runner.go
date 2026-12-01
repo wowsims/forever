@@ -2,6 +2,8 @@ package core
 
 import (
 	"fmt"
+	"math"
+	"runtime"
 	"slices"
 	"sync"
 	"time"
@@ -11,6 +13,9 @@ import (
 	"github.com/wowsims/forever/sim/core/simsignals"
 	googleProto "google.golang.org/protobuf/proto"
 )
+
+// The error of a run whose count or cap is 0 or below.
+const noIterations = "Iterations can't be 0 or negative!"
 
 type LanesRun[B any] struct {
 	Lanes         int32
@@ -33,16 +38,15 @@ func RunLanes[B any](run LanesRun[B]) (int32, *proto.ErrorOutcome) {
 		return 0, &proto.ErrorOutcome{Message: "A run needs at least one lane."}
 	}
 	if run.MaxIterations <= 0 {
-		return 0, &proto.ErrorOutcome{Message: "Iterations can't be 0 or negative!"}
+		return 0, &proto.ErrorOutcome{Message: noIterations}
 	}
 	first := run.Lane(0)
 	seed := first.SimOptions.RandomSeed
 	if seed == 0 {
 		seed = time.Now().UnixNano()
 	}
-	// Without Precision a block, and the presim's own sim, runs as one fixed sim.
+	// A lane's precision stays on its request: a block runs runIterations, which reads none.
 	prepare := func(base *proto.RaidSimRequest) *proto.RaidSimRequest {
-		base.SimOptions.Precision = nil
 		base.SimOptions.RandomSeed = seed
 		return base
 	}
@@ -112,7 +116,7 @@ func RunLanes[B any](run LanesRun[B]) (int32, *proto.ErrorOutcome) {
 		request.SimOptions.Iterations = min(rounds.BlockIterations, run.MaxIterations-start)
 		request.SimOptions.RandomSeed = seed + int64(start)
 		request.SimOptions.DebugFirstIteration = lane == 0 && round == 0 && request.SimOptions.DebugFirstIteration
-		return runSimReporting(request, nil, false, abort, nil, report)
+		return runIterations(request, nil, false, abort, nil, report)
 	}
 	return rounds.Run(rounds.Plan[B]{
 		Lanes:           run.Lanes,
@@ -127,6 +131,28 @@ func RunLanes[B any](run LanesRun[B]) (int32, *proto.ErrorOutcome) {
 		Signals:         run.Signals,
 		InWasm:          IsRunningInWasm(),
 	})
+}
+
+// The iteration counts a progress message of a run of many lanes carries as int32. Before its first round is stepped a
+// Target ± run's total is its cap, the int32 range without a Max, so it reports its count with no total; past the int32
+// range both counts scale by one factor, which a run of up to MaxInt32 iterations per lane reaches over two lanes.
+func laneProgressCounts(p rounds.Progress, beforeFirstStep bool) (int32, int32) {
+	if beforeFirstStep {
+		return int32(min(p.Completed, math.MaxInt32)), 0
+	}
+	if p.Total <= math.MaxInt32 {
+		return int32(p.Completed), int32(p.Total)
+	}
+	return int32(float64(p.Completed) * math.MaxInt32 / float64(p.Total)), math.MaxInt32
+}
+
+// The goroutines a native run sims its lanes on: one in wasm, where goroutines only add overhead and make the worker
+// less responsive, and three in tests.
+func LaneWorkers(options *proto.SimOptions) int {
+	if IsRunningInWasm() {
+		return 1
+	}
+	return TernaryInt(options.IsTest, 3, runtime.NumCPU())
 }
 
 func roundStepFailed(format string, args ...any) *proto.RoundStepResult {
@@ -158,7 +184,7 @@ func RoundStep(request *proto.RoundStepRequest) (result *proto.RoundStepResult) 
 		return roundStepFailed("A round step needs one rule, the single sim's, stat weights' or the stat sweep's.")
 	}
 	if rule.MaxIterations <= 0 {
-		return roundStepFailed("Iterations can't be 0 or negative!")
+		return roundStepFailed(noIterations)
 	}
 	if stepped := request.GetState().GetRounds(); request.Round != stepped {
 		return roundStepFailed("Round %d can't be stepped after %d rounds.", request.Round, stepped)
@@ -205,6 +231,10 @@ func stepSweep(request *proto.RoundStepRequest) *proto.RoundStepResult {
 	if precision.Lanes <= 0 || precision.UpwardLanes <= 0 || precision.UpwardLanes > precision.Lanes {
 		return roundStepFailed("The stat sweep rule has %d upward lanes of %d.", precision.UpwardLanes, precision.Lanes)
 	}
+	// 0 is the rule without a target, which buildStatSweepRequests writes for a request without one.
+	if !(precision.TargetCi >= 0) {
+		return roundStepFailed("The stat sweep rule's StatSweepPrecision.target_ci is %v, where a target is above 0.", precision.TargetCi)
+	}
 	rule := rounds.NewSweep(request.Rule)
 	if saved := int32(len(request.GetState().GetSweepLanes())); (request.Round > 0 || saved > 0) && saved != precision.Lanes {
 		return roundStepFailed("The state holds %d lanes, where the rule has %d.", saved, precision.Lanes)
@@ -241,8 +271,8 @@ func stepSweep(request *proto.RoundStepRequest) *proto.RoundStepResult {
 
 func stepSingle(request *proto.RoundStepRequest) *proto.RoundStepResult {
 	rule := request.Rule
-	if rule.Sim.TargetErrorPct <= 0 {
-		return roundStepFailed("A Target ± run needs a target above 0.")
+	if failed := SimTargetError(rule.Sim); failed != nil {
+		return &proto.RoundStepResult{Failed: failed}
 	}
 	if len(request.Live) > 1 {
 		return roundStepFailed("The single sim's rule steps one lane, where round %d has %d.", request.Round, len(request.Live))
@@ -264,6 +294,9 @@ func stepSingle(request *proto.RoundStepRequest) *proto.RoundStepResult {
 func stepStatWeights(request *proto.RoundStepRequest) *proto.RoundStepResult {
 	if slices.Contains(request.Rule.Weights.Stats, nil) {
 		return roundStepFailed("The stat weights rule names a stat with no data.")
+	}
+	if failed := statWeightsTargetError(request.Rule.Weights.Target); failed != nil {
+		return &proto.RoundStepResult{Failed: failed}
 	}
 	rule := newStatWeightRule(request.Rule)
 	if request.Round > 0 && len(request.State.Lanes) != len(rule.lanes) {

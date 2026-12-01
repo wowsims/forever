@@ -1,5 +1,6 @@
 import type { TopGearResult } from '@sim/bulk/types';
-import { Z_95, zTest } from '@sim/utils/math';
+import { zTest } from '@sim/utils/math';
+import { ROUND_Z95 } from '@sim/wasm/rounds_constants_auto_gen';
 
 /** A row's own iteration count, or `fallback` for a result that carries none. */
 export const rowIterations = (result: TopGearResult, fallback: number): number => result.dpsMetrics.aggregatorData?.n || fallback;
@@ -28,7 +29,7 @@ const pairTied = (upper: TopGearResult, lower: TopGearResult, baseline: TopGearR
 		pairedError = upper.pairedErrorToNextResult;
 	}
 	if (pairedError) {
-		return Math.abs(upper.dpsMetrics.avg - lower.dpsMetrics.avg) <= Z_95 * pairedError;
+		return Math.abs(upper.dpsMetrics.avg - lower.dpsMetrics.avg) <= ROUND_Z95 * pairedError;
 	}
 	return !zTest(
 		rowIterations(upper, iterations),

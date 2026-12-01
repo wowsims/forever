@@ -1,4 +1,4 @@
-import { PrecisionOptions } from '@features/stat-weights/components/PrecisionOptions';
+import { PrecisionOptions } from '@features/components/PrecisionOptions';
 import i18n from '@i18n/config';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { HIT_RATING, makeHitSweepPoints, SWEEP_HISTORY_BATCHES, sweepSeries } from '@testing/storybook/fixtures/stat-sweep';
@@ -28,7 +28,7 @@ const meta = {
 		onStepChange: fn(),
 		precision: (
 			<PrecisionOptions
-				value={{ precisionMode: 'iterations', iterations: 0, targetCi: 1, maxIterationMultiplier: 0 }}
+				value={{ precisionMode: 'iterations', iterations: 0, target: 1, maxIterationMultiplier: 0 }}
 				onChange={fn()}
 				defaultIterations={10000}
 				idPrefix="stat-sweep-precision"

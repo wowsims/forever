@@ -1,8 +1,7 @@
 // Arithmetic and statistics: sums, standard deviation and confidence intervals
 // for sim results, and the combinatorics the bulk sim enumerates with.
 
-import { BULK_SIM_Z95 } from '../wasm/bulk_sim/constants_auto_gen';
-import { STAT_WEIGHT_Z90 } from '../wasm/stat_weights_constants_auto_gen';
+import { ROUND_Z90, ROUND_Z95 } from '../wasm/rounds_constants_auto_gen';
 import { distinct } from './collections';
 
 export function sum(arr: Array<number>): number {
@@ -39,10 +38,6 @@ export const smoothSecondsRemaining = (shown: number | undefined, raw: number, d
 /** Whole seconds, so the shown value ticks down every second; never under 1 s while running. */
 export const roundSecondsRemaining = (seconds: number): number => Math.max(MIN_SHOWN_SECONDS, Math.round(seconds));
 
-export const Z_95 = BULK_SIM_Z95;
-// The two-sided 90% interval, the ± shown behind each EP.
-export const Z_90 = STAT_WEIGHT_Z90;
-
 // The sim's standard two-sample significance test; every "are these two results actually
 // different" decision should go through this so thresholds never diverge.
 export function zTest(
@@ -59,15 +54,15 @@ export function zTest(
 	const err2 = preNormalized ? stdev2 : stdev2 / Math.sqrt(n2);
 	const denom = Math.sqrt(Math.pow(err1, 2) + Math.pow(err2, 2));
 	const z = Math.abs(delta / denom);
-	return { z, isDiff: z > Z_95 };
+	return { z, isDiff: z > ROUND_Z95 };
 }
 
 export function stDevToConf90(stDev: number, N: number) {
-	return (Z_90 * stDev) / Math.sqrt(N);
+	return (ROUND_Z90 * stDev) / Math.sqrt(N);
 }
 
 export function stDevToConf95(stDev: number, N: number) {
-	return (Z_95 * stDev) / Math.sqrt(N);
+	return (ROUND_Z95 * stDev) / Math.sqrt(N);
 }
 
 export function permutations<T>(arr: Array<T>, k: number): Array<Array<T>> {

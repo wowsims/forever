@@ -1,5 +1,5 @@
+import { PrecisionOptions } from '@features/components/PrecisionOptions';
 import { runningPrecisionLine } from '@features/results/model/target_precision';
-import { PrecisionOptions } from '@features/stat-weights/components/PrecisionOptions';
 import { EP_UNIT_STATS, isEpStat } from '@features/stat-weights/model/ep_unit_stats';
 import i18n from '@i18n/config';
 import { usePlayer, useSim, useSpecConfig } from '@sim/context/SimHostContext';
@@ -57,8 +57,8 @@ const useSweepSetup = (settings: StatSweepSettings) => {
 	const unitStats = useMemo(() => EP_UNIT_STATS.filter(stat => isEpStat(stat, { epStats, epPseudoStats: epPseudoStats ?? [] })), [epStats, epPseudoStats]);
 	const statOptions = useMemo(() => unitStats.map(stat => ({ value: stat.getKey(), label: stat.getFullName(player.getClass()) })), [unitStats, player]);
 	const values = useStoreSubscribe(subscribeStatSweepChange(settings), () => settings.values);
-	const { stats: storedStats, range, step, showSpread, precisionMode, iterations, targetCi, maxIterationMultiplier } = values;
-	const precision = { precisionMode, iterations, targetCi, maxIterationMultiplier };
+	const { stats: storedStats, range, step, showSpread, precisionMode, iterations, target, maxIterationMultiplier } = values;
+	const precision = { precisionMode, iterations, target, maxIterationMultiplier };
 	const metric = shownSweepMetric(values.metric, metrics);
 	// The stored stats the spec offers, in the order offered; with none stored, or none of them offered, the first one offered. A cleared list stays empty.
 	const selectedStats = useMemo(() => {

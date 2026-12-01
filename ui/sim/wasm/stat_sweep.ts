@@ -9,6 +9,7 @@ import {
 	StatSweepResult,
 } from '@generated/proto/api';
 
+import { statSweepTargeted } from '../settings/precision';
 import { SimSignals } from '../sim_signal_manager';
 import { WorkerPool, WorkerProgressCallback } from '../workers/worker_pool';
 import { int32Counts, LanesDecision, messageOf, runLanes, valuesBlockOf } from './round_runner';
@@ -71,7 +72,7 @@ export const runConcurrentStatSweep = async (
 			onProgress: ({ completed, total, lanesDone, lanes: laneCount }) =>
 				onProgress(
 					ProgressMetrics.create({
-						...int32Counts(completed, total, rule.sweep!.targetCi > 0 && !state),
+						...int32Counts(completed, total, statSweepTargeted(request) && !state),
 						completedSims: lanesDone,
 						totalSims: laneCount,
 						sweepLanes: StatSweepResult.create({ lanes }),

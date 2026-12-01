@@ -17,14 +17,13 @@ import {
 	PresimResolveResult,
 	ProgressMetrics,
 	RaidSimRequest,
-	RaidSimRequestSplitRequest,
-	RaidSimRequestSplitResult,
 	RaidSimResult,
 	RaidSimResultCombinationRequest,
 	ReforgeOptimizeRequest,
 	ReforgeOptimizeResult,
 	RoundStepRequest,
 	RoundStepResult,
+	type SimOptions,
 	StatSweepRequest,
 	StatSweepRequestsData,
 	StatSweepResult,
@@ -38,10 +37,15 @@ import i18n from '@i18n/config';
 import { AsyncSimRequest, SimRequest, WorkerReceiveMessage, WorkerSendMessage } from '@worker/types';
 
 import { REPO_NAME } from '../constants/other';
+import { simTargetCap, simTargeted } from '../settings/precision';
 import { SimSignals } from '../sim_signal_manager';
 import { isDevMode } from '../utils/env';
 import { noop } from '../utils/misc';
 import { WorkerPoolManager } from './concurrent_worker_pool';
+
+// What a whole request books on its worker for load balancing. A Target ± request carries no count, so it books its
+// cap: booked at 0 the worker would read as idle until its first progress message.
+const workAmountOf = (simOptions?: SimOptions) => (simOptions && simTargeted(simOptions) ? simTargetCap(simOptions) : (simOptions?.iterations ?? 3000));
 
 const SIM_WORKER_URL = `/${REPO_NAME}/sim_worker.js`;
 const SIM_WASM_URL = `/${REPO_NAME}/lib.wasm.gz`;
@@ -206,7 +210,7 @@ export class WorkerPool {
 		worker.log(() => 'Raid sim request: ' + RaidSimRequest.toJsonString(request));
 		const id = request.requestId;
 
-		const iterations = request.simOptions?.iterations ?? 3000;
+		const iterations = workAmountOf(request.simOptions);
 		const result = await this.doAsyncRequest(SimRequest.raidSimAsync, RaidSimRequest.toBinary(request), id, worker, onProgress, iterations, signals);
 
 		worker.log(() => {
@@ -225,7 +229,7 @@ export class WorkerPool {
 		worker.log(`Bulk sim request: candidates=${request.candidates.length}`);
 		const id = request.requestId;
 
-		const iterations = request.baseRequest?.simOptions?.iterations ?? 3000;
+		const iterations = workAmountOf(request.baseRequest?.simOptions);
 		const result = await this.doAsyncRequest(SimRequest.bulkSimAsync, BulkSimRequest.toBinary(request), id, worker, onProgress, iterations, signals);
 
 		const bulkSimResult = result.finalBulkSimResult!;
@@ -254,16 +258,6 @@ export class WorkerPool {
 
 	async bulkRaceClose(request: BulkRaceCloseRequest, workerIndex: number): Promise<void> {
 		await this.makeApiCall(SimRequest.bulkRaceClose, BulkRaceCloseRequest.toBinary(request), workerIndex);
-	}
-
-	/** Each split under its own id when the request has one, as a worker keys its runs by id and may be handed two splits of a sim. */
-	async raidSimRequestSplit(request: RaidSimRequestSplitRequest): Promise<RaidSimRequestSplitResult> {
-		const result = RaidSimRequestSplitResult.fromBinary(
-			await this.makeApiCall(SimRequest.raidSimRequestSplit, RaidSimRequestSplitRequest.toBinary(request)),
-		);
-		const parent = request.request?.requestId;
-		if (parent) result.requests.forEach((split, i) => (split.requestId = `${parent}-${i}`));
-		return result;
 	}
 
 	async raidSimResultCombination(request: RaidSimResultCombinationRequest): Promise<RaidSimResult> {

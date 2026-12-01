@@ -217,7 +217,8 @@ describe('runConcurrentStatWeights', () => {
 	});
 
 	it("reports the iterations run with no total, the target with no ± and every stat of the rule at no progress until the first step of a Target ± run, then the runner's fraction with the lanes that left and the last step's ± and stats", async () => {
-		const requests = statWeightRequests(INT32_MAX, StatWeightsTarget.create({ epCi: 0.05 }));
+		const target = StatWeightsTarget.create({ epCi: 0.05 });
+		const requests = statWeightRequests(INT32_MAX, target);
 		// The stat above the baseline only is done in round 1, the others in the last.
 		const statsAfter = (round: number) => [
 			{ unitStat: 1, progress: [0.1, 0.4, 1][round], done: round === 2 },
@@ -237,7 +238,7 @@ describe('runConcurrentStatWeights', () => {
 		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
 		const reports: ProgressMetrics[] = [];
 
-		const running = runConcurrentStatWeights(StatWeightsRequest.create(), workerPool, progress => reports.push(progress), newSignals());
+		const running = runConcurrentStatWeights(StatWeightsRequest.create({ target }), workerPool, progress => reports.push(progress), newSignals());
 		await vi.waitFor(() => expect(held).toHaveLength(6));
 		held[0].report(40);
 		expect(reports.at(-1)).toMatchObject({
@@ -368,6 +369,20 @@ describe('runConcurrentStatWeights', () => {
 			if (name !== 'compute') expect(pool.statWeightCompute).not.toHaveBeenCalled();
 			vi.mocked(console.error).mockRestore();
 		}
+	});
+
+	it('ends with the error of a request that cannot run, and runs no block', async () => {
+		const failure = ErrorOutcome.create({ message: 'A Target ± stat weights run needs a StatWeightsTarget.ep_ci above 0, not 0.' });
+		const { pool, workerPool } = makePool(2, StatWeightRequestsData.create({ error: failure }), endAtTheCap(300));
+		const onProgress = vi.fn();
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+
+		const result = await runConcurrentStatWeights(StatWeightsRequest.create(), workerPool, onProgress, newSignals());
+
+		expect(result.error).toEqual(failure);
+		expect(onProgress.mock.calls.at(-1)![0].finalWeightResult.error).toEqual(failure);
+		expect(pool.raidSimAsync).not.toHaveBeenCalled();
+		vi.mocked(console.error).mockRestore();
 	});
 
 	it('settles on Stop with the aborted outcome and leaves no block running and nothing to compute', async () => {

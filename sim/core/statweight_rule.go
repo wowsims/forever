@@ -79,7 +79,7 @@ func newStatWeightRule(roundRule *proto.RoundRule) *statWeightRule {
 		lanes:         []statWeightLane{{stat: -1}},
 		deathRounds:   math.MaxInt32,
 	}
-	if precision.Target.GetEpCi() > 0 {
+	if precision.Target != nil {
 		rule.target = precision.Target
 		rule.metrics = rule.target.Metrics
 		if len(rule.metrics) == 0 {
@@ -130,8 +130,8 @@ func (rule *statWeightRule) progressOf(weights *StatWeightsResult) []*proto.Stat
 	return progress
 }
 
-// The rule a run of the requests steps by. With a target above 0 every lane runs at least the requests' count and at
-// most Max times it, or the int32 range without a Max; without one every lane runs the count.
+// The rule a run of the requests steps by. With a target every lane runs at least the requests' count and at most Max
+// times it, or the int32 range without a Max; without one every lane runs the count.
 func statWeightRoundRule(target *proto.StatWeightsTarget, requests *proto.StatWeightRequestsData) *proto.RoundRule {
 	iterations := requests.BaseRequest.SimOptions.Iterations
 	precision := &proto.StatWeightsPrecision{
@@ -143,7 +143,7 @@ func statWeightRoundRule(target *proto.StatWeightsTarget, requests *proto.StatWe
 		precision.Stats = append(precision.Stats, request.StatData)
 	}
 	maxIterations := iterations
-	if target.GetEpCi() > 0 {
+	if target != nil {
 		precision.Target = target
 		maxIterations = math.MaxInt32
 		if target.MaxIterationMultiplier > 0 {
@@ -297,7 +297,7 @@ func (rule *statWeightRule) met(weights *StatWeightsResult, stat int) bool {
 func (rule *statWeightRule) epCi(weights *StatWeightsResult, stat int, metric proto.StatWeightsTargetMetric) float64 {
 	unitStat := rule.unitStat(stat)
 	epStdev := statWeightEpStdev(weights, rule.precision.EpReferenceStat, rule.precision.HpsReferenceStat, metric, unitStat)
-	return StatWeightZ90 * epStdev / math.Sqrt(weights.SampleCounts.Get(unitStat))
+	return rounds.Z90 * epStdev / math.Sqrt(weights.SampleCounts.Get(unitStat))
 }
 
 // The widest EP ± among the stats not done, in every targeted metric, leaving out a ± that is not a number, which met
@@ -359,7 +359,7 @@ func (rule *statWeightRule) perSide(weights *StatWeightsResult) []float64 {
 		unitStat := rule.unitStat(stat)
 		for _, metric := range rule.metrics {
 			epStdev := statWeightEpStdev(weights, rule.precision.EpReferenceStat, rule.precision.HpsReferenceStat, metric, unitStat)
-			if need := math.Ceil(math.Pow(StatWeightZ90*epStdev/rule.target.EpCi, 2) / float64(len(lanes))); need > perSide[stat] {
+			if need := math.Ceil(math.Pow(rounds.Z90*epStdev/rule.target.EpCi, 2) / float64(len(lanes))); need > perSide[stat] {
 				perSide[stat] = need
 			}
 		}
