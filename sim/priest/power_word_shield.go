@@ -62,6 +62,9 @@ func (priest *Priest) registerPowerWordShield() {
 			absorbs.Get(target).Activate(sim)
 			spell.Shield(target).Activate(sim)
 			spell.SpellMetrics[target.UnitIndex].Hits++
+			// The cast makes a heal's threat for the rank's base absorb, and an absorb makes none (EV-0244).
+			threat := baseAbsorb.BasePoints * core.ThreatPerHealingDone * spell.DamageMultiplier * spell.DamageMultiplierAdditive
+			spell.ApplySplitThreat(sim, spell.ThreatFromDamage(sim, core.OutcomeHit, threat, priest.AttackTables[target.UnitIndex]))
 		}
 
 		priest.RegisterSpell(config)

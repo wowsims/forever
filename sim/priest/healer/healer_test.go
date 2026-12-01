@@ -226,6 +226,60 @@ func TestLowHealRanksKeepLessOfTheirHealingCoefficient(t *testing.T) {
 	}
 }
 
+// Shield threat in EV-0244. The test sits with the healer spec because only the healer registers the shield.
+func TestPowerWordShieldMakesThreatOnCastAndNoneOnAbsorb(t *testing.T) {
+	raid := core.SinglePlayerRaidProto(healerPlayer("Priest", &proto.EquipmentSpec{}), &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{})
+	raid.Parties[0].Players = append(raid.Parties[0].Players, healerPlayer("Ally", &proto.EquipmentSpec{}))
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       raid,
+		Encounter:  core.MakeSingleTargetEncounter(0),
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	healer := sim.Raid.Parties[0].Players[0].(*HealerPriest)
+	ally := &sim.Raid.Parties[0].Players[1].(*HealerPriest).Unit
+
+	// The lowest rank, whose absorb gains levels past its base, so the threat shows which of the two it reads.
+	var shield *core.Spell
+	for _, spell := range healer.Spellbook {
+		if spell.ClassSpellMask == priest.PriestSpellPowerWordShield && shield == nil {
+			shield = spell
+		}
+	}
+	if shield == nil {
+		t.Fatal("the priest has no Power Word: Shield")
+	}
+	absorb := spelldata.MustFind(shield.SpellID).AbsorbEffect()
+	silentResolve, improvedShield := healer.Talents.SilentResolve, healer.Talents.ImprovedPowerWordShield
+	if absorb.Average() <= absorb.BasePoints || silentResolve == 0 || improvedShield == 0 {
+		t.Fatalf("%v absorbs %v over its base %v, Silent Resolve %d, Improved Power Word: Shield %d; want a level gain and both talents",
+			shield.ActionID, absorb.Average(), absorb.BasePoints, silentResolve, improvedShield)
+	}
+	threat := func() float64 {
+		var total float64
+		for _, enemy := range sim.Encounter.ActiveTargetUnits {
+			total += shield.SpellMetrics[enemy.UnitIndex].TotalThreat
+		}
+		return total
+	}
+
+	shield.SkipCastAndApplyEffects(sim, ally)
+	want := absorb.BasePoints * core.ThreatPerHealingDone *
+		spelldata.Talent(14748, 3).MultiplierAt(improvedShield) * spelldata.Talent(14523, 3).EffectAt(1).MultiplierAt(silentResolve)
+	if got := threat(); !core.WithinToleranceFloat64(want, got, 1e-6) {
+		t.Errorf("the cast made %.3f threat, want half the base absorb with Improved Power Word: Shield and Silent Resolve, %.3f", got, want)
+	}
+
+	hit := &core.SpellResult{Target: ally, Damage: 1}
+	(&core.Spell{SpellSchool: core.SpellSchoolPhysical, Unit: sim.Encounter.ActiveTargetUnits[0]}).ApplyPostOutcomeDamageModifiers(sim, hit, false)
+	if shielded := shield.SpellMetrics[ally.UnitIndex].TotalShielding; hit.Damage != 0 || shielded == 0 {
+		t.Fatalf("a hit after the cast took %v damage and the shield %v, want the shield to take it all", hit.Damage, shielded)
+	}
+	if got := threat(); !core.WithinToleranceFloat64(want, got, 1e-6) {
+		t.Errorf("the absorb moved the shield's threat to %.3f, want %.3f", got, want)
+	}
+}
+
 // The Holy preset from ui/specs/priest/healer/presets.ts.
 var StandardTalents = "00520101133-33505003030121531"
 
