@@ -30,7 +30,7 @@
   YmTFGMK1dg7XBz32 yQHNFcXabDRmzTAV ZGJAML2f9FmDtBRn ZNjrW4tkRTPzFm9g ZrwqLhMfHTWbjDvt
 - Game build: 1.60.1.70938 to 1.60.1.71139 by the report dates, hotfixes not recorded
 - Date: 2026-11-11 to 2026-11-30
-- Pull request: pending
+- Pull request: #1322
 
 The reports log neither the owner's use nor the summon. A life is one chicken's events from its first own event to its
 death, or to a 30 s gap with no event from or on it. Every timer runs from that first event, so it is a lower bound on
