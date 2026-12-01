@@ -124,8 +124,8 @@ lone units, 179 wearers. Specials: 0.49 [0.43, 0.57], 213 procs on 13,985 lone u
 priced as one roll: 0.00, 0 procs on 29 lone units (Execute 0 on 28 and Mocking Blow 0 on 1), left out of the rate. No
 paladin wears it in the count. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 865 isolated hits; lone
 units are isolated on the hit's own target. The swap drop (358 active minutes, 5% of hits, in 28 runs) moves the read
-from 0.486 to 0.510; procs drawn by chance on the same hits rise 3.1% under it, and with that rise taken back out the
-read is 0.494. 11 runs logged in two reports count once. Reports from 2026-11-19 to 2026-12-01.
+from 0.486 to 0.510; the read of procs drawn by chance on the same hits rises 3.1% under it, and with that rise taken
+back out the read is 0.494. 11 runs logged in two reports count once. Reports from 2026-11-19 to 2026-12-01.
 
 Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 0.52 [0.46, 0.58], 341
 procs, 12 wearers; the reports from then on 0.49 [0.48, 0.51], 4,039 procs, 191 wearers.
@@ -244,8 +244,8 @@ The count is EV-0221 §Method, run on this weapon.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights The Lobotomizer's section lists,
   from every wearer stream of the weapon: 253 reports; one more report that lists a wearer is private
 - Game build: 1.60.1.70959 to 1.60.1.71139 by report date (71037 from 2026-11-20 18:23 UTC, 71091 from 2026-11-24 15:21
-  UTC in the US and 2026-11-25 02:19 UTC in the EU, 71139 from 2026-11-25 19:14 UTC in the US and the EU); 252 reports of
-  the count start after hotfix push 114313 (2026-11-20 23:47 UTC) and 236 after 2026-11-24 01:00 UTC. The sim's item
+  UTC in the US and 2026-11-25 02:19 UTC in the EU, 71139 from 2026-11-25 19:14 UTC in the US and the EU); 252 reports
+  of the count start after hotfix push 114313 (2026-11-20 23:47 UTC) and 236 after 2026-11-24 01:00 UTC. The sim's item
   database is 1.60.1.71139, push 114497; the hotfix each player ran is not recorded
 - Date: 2026-11-19 to 2026-12-01
 - Pull request: #1330
@@ -255,8 +255,9 @@ version 20. Version 20 is version 19 with one change to the swap drop. The drop 
 activity with no proc where 5 or more were due, and chance alone leaves such stretches where 5 procs take longer than
 that, so a low rate reads high under it (EV-0136, Felstriker). Version 20 draws procs by chance on the item's own
 rolling hits at the read before the drop, 200 times, runs the drop on each draw, and divides the dropped read by the
-median rise of those draws, never to below the read with no drop. The lone-unit rates take the same factor. On version
-19 the count reads all hits 0.51 [0.50, 0.53], which rounds to the same rate.
+median rise of those draws, never to below the read with no drop. Every rate priced on the remaining hits takes the same
+factor, on runs that lost no stretch as well: the lone-unit rates, the class rows and the split across the hotfix. On
+version 19 the count reads all hits 0.51 [0.50, 0.53], which rounds to the same rate.
 
 With procs drawn at a known rate on Felstriker's rolling hits, the version 19 read is 3.1% high with no stretch blanked
 and 2.9% high with 5% of the hits blanked in stretches of 7 expected procs; the version 20 read is 0.2% high and 0.1%
