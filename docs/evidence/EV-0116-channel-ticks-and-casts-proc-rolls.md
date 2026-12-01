@@ -110,7 +110,8 @@ and counting all 15 still gives 15 against 383. Windows of 150, 300 and 500 ms g
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), every mage with Arcane Concentration whose damage
   and buff events were fetched: 222,522 Blizzard casts of 5,678 mages in 5,108 reports, all fights. The 405 reports
   with a cast from 2026-12-01 01:00 UTC are listed below
-- Game build: 1.60.1.70888 to 1.60.1.71139, by report date; the casts from 2026-12-01 01:00 UTC ran after hotfix push 114497. Which earlier hotfix each player ran is not recorded
+- Game build: 1.60.1.70888 to 1.60.1.71139, by report date; the casts from 2026-12-01 01:00 UTC ran after hotfix
+  push 114497. Which earlier hotfix each player ran is not recorded
 - Date: 2026-11-11 to 2026-12-01
 - Pull request: #1334
 
