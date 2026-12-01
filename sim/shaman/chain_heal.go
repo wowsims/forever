@@ -1,11 +1,15 @@
 package shaman
 
 import (
+	"cmp"
+	"slices"
+
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Bounces use the configured friendly dummies in roster order. Live ally selection is not modeled.
+// The dummy roster represents allies in jump range. Known health deficits take priority;
+// equal deficits and untracked health use roster order.
 func (shaman *Shaman) RegisterChainHeal() {
 	dummies := shaman.Env.Raid.GetTargetDummies()
 	spellData.ChainHeal.Each(func(_ int32, row *spelldata.Spell) {
@@ -21,7 +25,7 @@ func (shaman *Shaman) RegisterChainHeal() {
 				multiplier *= float64(heal.ChainAmp)
 			}
 			hit(target)
-			for _, dummy := range dummies {
+			for _, dummy := range chainHealBounceOrder(dummies, target) {
 				if len(results) >= int(heal.ChainTargets) {
 					break
 				}
@@ -36,4 +40,23 @@ func (shaman *Shaman) RegisterChainHeal() {
 		}
 		shaman.RegisterSpell(config)
 	})
+}
+
+func chainHealBounceOrder(dummies []*core.TargetDummy, primary *core.Unit) []*core.TargetDummy {
+	missingHealth := func(dummy *core.TargetDummy) float64 {
+		if &dummy.Unit == primary || !dummy.HasHealthBar() {
+			return 0
+		}
+		return max(0, dummy.MaxHealth()-dummy.CurrentHealth())
+	}
+	for _, dummy := range dummies {
+		if missingHealth(dummy) > 0 {
+			ordered := slices.Clone(dummies)
+			slices.SortStableFunc(ordered, func(a, b *core.TargetDummy) int {
+				return cmp.Compare(missingHealth(b), missingHealth(a))
+			})
+			return ordered
+		}
+	}
+	return dummies
 }
