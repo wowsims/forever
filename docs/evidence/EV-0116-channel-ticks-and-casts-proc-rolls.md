@@ -112,7 +112,7 @@ and counting all 15 still gives 15 against 383. Windows of 150, 300 and 500 ms g
   with a cast from 2026-12-01 01:00 UTC are listed below
 - Game build: 1.60.1.70888 to 1.60.1.71139, by report date; the casts from 2026-12-01 01:00 UTC ran after hotfix push 114497. The hotfix each player ran is not recorded
 - Date: 2026-11-11 to 2026-12-01
-- Pull request: #TBD
+- Pull request: #1334
 
 The events fetched hold damage and buffs and no casts, so a Blizzard cast is the channel's buff applied to the mage:
 10187 at rank 6, and 10, 6141, 8427, 10185 and 10186 at ranks 1 to 5. The mage's level is the talent points in the

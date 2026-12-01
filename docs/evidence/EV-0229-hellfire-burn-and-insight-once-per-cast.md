@@ -54,7 +54,7 @@ Renews (6 of 47), and the druid on 70 of 292 Rejuvenations (24.0%); neither is e
 - Sources: two combat logs of a level 60 Frost mage with Insight on the weapon, pulling groups of up to 103 enemies
 - Game build: 1.60.1.71139, after hotfix push 114399, relogged
 - Date: 2026-11-29 and 2026-11-30
-- Pull request: #TBD
+- Pull request: #1334
 
 Each landing of one spell within 50 ms counts once, and an Ice Lance or a Frostbolt counts as its cast with its hit.
 A landing rolls when no gain of buff 1299796 fell in the 45 s before it, and it gains when an apply of 1299796 falls
