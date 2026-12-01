@@ -13,7 +13,7 @@
   UTC in the US and 2026-11-25 02:19 UTC in the EU, 71139 from 2026-11-25 19:14 UTC). The hotfix each player ran is not
   recorded
 - Date: 2026-10-14 to 2026-11-30
-- Pull request: not recorded
+- Pull request: #1326
 
 ## Method
 
