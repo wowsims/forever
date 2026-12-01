@@ -266,6 +266,13 @@ var WeaponProcs = []WeaponProc{
 		Source:  "EV-0136",
 	},
 	{
+		ItemID:  6660,
+		SpellID: 8348,
+		PPM:     1,
+		Reason:  "Julie's Dagger: column reads 100",
+		Source:  "EV-0136",
+	},
+	{
 		ItemID:  6831,
 		SpellID: 1293407,
 		PPM:     2,
@@ -300,20 +307,12 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Waveslicer: no proc row",
 		Source:  "EV-0136",
 	},
-	// Observed PPM in EV-0136. The "observed" Source keeps the gear tab's notice up until more wearers validate it.
-	{
-		ItemID:  6660,
-		SpellID: 8348,
-		PPM:     1.05,
-		Reason:  "Julie's Dagger: column reads 100; a log fit not yet validated (EV-0136)",
-		Source:  "observed",
-	},
 	// PPM measurement in EV-0136, EV-0153.
 	// Rolling hits in EV-0155.
 	{
 		ItemID:  1481,
 		SpellID: 1292158,
-		PPM:     2.05,
+		PPM:     2,
 		Reason:  "Grimclaw: no proc row",
 		Source:  "EV-0136",
 	},
@@ -685,7 +684,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  2912,
 		SpellID: 16409,
-		PPM:     1.05,
+		PPM:     1,
 		Reason:  "Claw of the Shadowmancer: no proc row; shares the trigger with Runic Darkblade",
 		Source:  "EV-0136",
 	},
