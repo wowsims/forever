@@ -3468,6 +3468,7 @@
 			"result": "±{{error}}% · {{iterations}} iterations",
 			"result_cap_reached": "±{{error}}% · cap reached · {{iterations}} iterations",
 			"running": "±{{error}}% → {{target}}%",
+			"running_count": "{{iterations}} iterations → {{target}}%",
 			"running_target": "→ {{target}}%",
 			"running_unit": "±{{error}} → {{target}} {{unit}}",
 			"running_unit_target": "→ {{target}} {{unit}}"

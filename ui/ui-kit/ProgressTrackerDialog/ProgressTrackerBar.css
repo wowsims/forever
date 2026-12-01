@@ -9,6 +9,10 @@
 				@apply h-px rounded-none;
 			}
 		}
+
+		&[data-pulse] .ui-progress-track {
+			@apply animate-pulse motion-reduce:animate-none;
+		}
 	}
 
 	.ui-progress-track {

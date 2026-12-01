@@ -47,7 +47,7 @@ type Simulation struct {
 	NeedsInput        bool          // Sim is in interactive mode and needs input
 
 	ProgressReport func(*proto.ProgressMetrics)
-	reportDone     func(done int32) // A block's report of its finished iterations to its runner, in place of ProgressReport.
+	reportDone     func(done int32, dps, hps float64) // A block's report of its finished iterations and its averages over them to its runner, in place of ProgressReport.
 	Signals        simsignals.Signals
 
 	Log func(string, ...any)
@@ -127,8 +127,8 @@ func runSim(rsr *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, ski
 	return runSimReporting(rsr, progress, skipPresim, signals, executed, nil)
 }
 
-// runSim, with reportDone hearing the sim's finished iterations as its progress does.
-func runSimReporting(rsr *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, skipPresim bool, signals simsignals.Signals, executed APLActionHook, reportDone func(done int32)) (result *proto.RaidSimResult) {
+// runSim, with reportDone hearing the sim's finished iterations and its averages over them as its progress does.
+func runSimReporting(rsr *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, skipPresim bool, signals simsignals.Signals, executed APLActionHook, reportDone func(done int32, dps, hps float64)) (result *proto.RaidSimResult) {
 	// A Target ± request runs as its rule's blocks, which resolve the presims once per lane and call no APL hook, so
 	// skipPresim and executed go unread.
 	if rsr.SimOptions.GetPrecision().GetTargetErrorPct() > 0 {
@@ -224,8 +224,10 @@ func runSimTarget(request *proto.RaidSimRequest, progress chan *proto.ProgressMe
 
 	maxIterations := request.SimOptions.Iterations
 	rule := rounds.NewSingle(request.SimOptions.Precision, maxIterations)
-	averages := func() (dps, hps float64) {
-		iterations := 0.0
+	// The stepped rounds' averages, with those of ahead iterations of blocks counted past them.
+	averages := func(ahead int64, aheadDps, aheadHps float64) (dps, hps float64) {
+		iterations := float64(ahead)
+		dps, hps = aheadDps*iterations, aheadHps*iterations
 		for _, r := range rule.Results {
 			dps += r.RaidMetrics.Dps.Avg * float64(r.IterationsDone)
 			hps += r.RaidMetrics.Hps.Avg * float64(r.IterationsDone)
@@ -247,9 +249,10 @@ func runSimTarget(request *proto.RaidSimRequest, progress chan *proto.ProgressMe
 			}
 		}
 		onProgress = func(p rounds.Progress) {
-			// From the first block's count on. Until a round is stepped there is no average and no ±, so both read 0.
-			// One lane's count and total stay within its cap, an int32.
-			dps, hps := averages()
+			// From the first block's count on. Until a round is stepped there is no ±, which reads 0. The averages read
+			// every block counted, so they hold where the first rounds are stepped behind many blocks. One lane's count
+			// and total stay within its cap, an int32.
+			dps, hps := averages(p.Ahead, p.AheadDps, p.AheadHps)
 			progress <- &proto.ProgressMetrics{
 				TotalIterations:     int32(p.Total),
 				CompletedIterations: int32(p.Completed),
@@ -280,7 +283,7 @@ func runSimTarget(request *proto.RaidSimRequest, progress chan *proto.ProgressMe
 	}
 	result = CombineConcurrentSimResults(rule.Results, request.SimOptions.Debug)
 	result.ErrorPct = rule.ErrorPct
-	dps, hps := averages()
+	dps, hps := averages(0, 0, 0)
 	final = &proto.ProgressMetrics{
 		TotalIterations:     result.IterationsDone,
 		CompletedIterations: result.IterationsDone,
@@ -452,7 +455,9 @@ func (sim *Simulation) run() *proto.RaidSimResult {
 		// fmt.Printf("Iteration: %d\n", i)
 		if (sim.ProgressReport != nil || sim.reportDone != nil) && time.Since(st) > time.Millisecond*100 {
 			if sim.reportDone != nil {
-				sim.reportDone(i)
+				dps, _ := sim.Raid.dpsMetrics.meanAndStdDev()
+				hps, _ := sim.Raid.hpsMetrics.meanAndStdDev()
+				sim.reportDone(i, dps, hps)
 			} else {
 				metrics := sim.Raid.GetMetrics()
 				sim.ProgressReport(&proto.ProgressMetrics{TotalIterations: sim.Options.Iterations, CompletedIterations: i, Dps: metrics.Dps.Avg, Hps: metrics.Hps.Avg})

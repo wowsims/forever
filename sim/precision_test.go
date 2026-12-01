@@ -732,8 +732,8 @@ func TestPrecisionProgress(t *testing.T) {
 			if msg.PrecisionTarget != tc.request.SimOptions.Precision.TargetErrorPct {
 				t.Errorf("%s: progress against %v, want the request's %v", name, msg.PrecisionTarget, tc.request.SimOptions.Precision.TargetErrorPct)
 			}
-			if stepped := msg.Dps > 0; stepped != (msg.PrecisionError > 0) || (!stepped && (msg.TotalIterations != cap || (last != nil && last.Dps > 0))) {
-				t.Errorf("%s: progress %d of %d at %v DPS and ± %v, want neither before the first step, against the cap, and both after", name, msg.CompletedIterations, msg.TotalIterations, msg.Dps, msg.PrecisionError)
+			if stepped := msg.PrecisionError > 0; (stepped && msg.Dps <= 0) || (!stepped && (msg.TotalIterations != cap || (last != nil && last.PrecisionError > 0))) {
+				t.Errorf("%s: progress %d of %d at %v DPS and ± %v, want no ± before the first step, against the cap, and both after", name, msg.CompletedIterations, msg.TotalIterations, msg.Dps, msg.PrecisionError)
 			}
 			fraction := float64(msg.CompletedIterations) / float64(msg.TotalIterations)
 			if fraction < lastFraction {
@@ -754,6 +754,34 @@ func TestPrecisionProgress(t *testing.T) {
 		if !slices.Equal(presimFlags, wantFlags) {
 			t.Errorf("%s: presim messages %v, want %v", name, presimFlags, wantFlags)
 		}
+	}
+}
+
+// A block that runs long reports before round 0 is stepped, and the run shows its average with no ± yet.
+func TestPrecisionProgressShowsTheBlocksAverageBeforeTheFirstStep(t *testing.T) {
+	request := precisionWarriorRequest()
+	request.Encounter.Duration = 1000 // The one block runs well past the 100 ms it first reports at.
+	request.Encounter.DurationVariation = 0
+	request.SimOptions.Iterations = 100
+	progress := make(chan *proto.ProgressMetrics, 10)
+	go core.RunSim(request, progress, simsignals.CreateSignals())
+	var before *proto.ProgressMetrics
+	var final *proto.RaidSimResult
+	for msg := range progress {
+		if msg.FinalRaidResult != nil {
+			final = msg.FinalRaidResult
+		} else if msg.CompletedIterations > 0 && msg.PrecisionError == 0 {
+			before = msg
+		}
+	}
+	if final == nil || final.Error != nil {
+		t.Fatalf("final result %v, want a run without error", final)
+	}
+	if before == nil {
+		t.Fatal("no progress came before the first step")
+	}
+	if average := final.RaidMetrics.Dps.Avg; math.Abs(before.Dps/average-1) > 0.1 {
+		t.Errorf("progress %d of %d before the first step shows %v DPS, want the block's average so far, near the result's %v", before.CompletedIterations, before.TotalIterations, before.Dps, average)
 	}
 }
 

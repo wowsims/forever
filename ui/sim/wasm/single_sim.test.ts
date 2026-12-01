@@ -44,8 +44,8 @@ type HeldBlock = {
 	signals: SimSignals;
 	ended: boolean;
 	end: (result?: RaidSimResult) => void;
-	/** Reports the block's finished iterations, as its sim's progress message does. */
-	report: (completedIterations: number) => void;
+	/** Reports the block's finished iterations and its averages over them, as its sim's progress message does. */
+	report: (completedIterations: number, dps?: number, hps?: number) => void;
 };
 
 // A pool whose blocks end when the test ends them, and whose step ends the run once stopAt rounds or the cap are in. A
@@ -68,8 +68,8 @@ const makePool = (workers: number, stopAt: number) => {
 						workerIndex,
 						signals,
 						ended: false,
-						report: completedIterations =>
-							onProgress(ProgressMetrics.create({ totalIterations: request.simOptions!.iterations, completedIterations })),
+						report: (completedIterations, dps = 0, hps = 0) =>
+							onProgress(ProgressMetrics.create({ totalIterations: request.simOptions!.iterations, completedIterations, dps, hps })),
 						end: result => {
 							block.ended = true;
 							unsubscribeAbort();
@@ -243,7 +243,7 @@ describe('runSingleSim', () => {
 		expect(result.iterationsDone).toBe(250);
 	});
 
-	it('reports the count against the cap with the target alone until block 0 is stepped, then its average and the last round’s ±', async () => {
+	it('reports the count against the cap with the target alone until block 0 is stepped, then the last round’s ±, and throughout the average of every block counted', async () => {
 		const { pool, workerPool, held } = makePool(4, 20);
 		let now = 0;
 		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
@@ -251,28 +251,32 @@ describe('runSingleSim', () => {
 
 		runSingleSim(targetRequest(10_000), workerPool, onProgress, newSignals());
 		await vi.waitFor(() => expect(held).toHaveLength(4));
-		held[2].report(40);
+		held[2].report(40, 900, 90);
 		expect(onProgress.mock.calls.at(-1)![0]).toEqual(
-			ProgressMetrics.create({ completedIterations: 40, totalIterations: 10_000, totalSims: 1, precisionTarget: 0.1 }),
+			ProgressMetrics.create({ completedIterations: 40, totalIterations: 10_000, totalSims: 1, dps: 900, hps: 90, precisionTarget: 0.1 }),
 		);
 		held[1].end();
 		await vi.waitFor(() => expect(held).toHaveLength(5));
 		await settle();
-		expect(onProgress.mock.calls.at(-1)![0]).toMatchObject({ completedIterations: 140, totalIterations: 10_000, dps: 0, precisionError: 0 });
+		// Block 1's 100 at its result's 1100 and block 2's 40 as it reported them.
+		const beforeFirstStep: ProgressMetrics = onProgress.mock.calls.at(-1)![0];
+		expect(beforeFirstStep).toMatchObject({ completedIterations: 140, totalIterations: 10_000, precisionError: 0 });
+		expect(beforeFirstStep.dps).toBeCloseTo((100 * 1100 + 40 * 900) / 140);
+		expect(beforeFirstStep.hps).toBeCloseTo((100 * 1100 + 40 * 90) / 140);
 		const beforeStep = onProgress.mock.calls.length;
 		held[0].end();
 		await vi.waitFor(() => expect(pool.roundStep).toHaveBeenCalledTimes(2));
 		await vi.waitFor(() => expect(onProgress).toHaveBeenCalledTimes(beforeStep + 1));
 		clock.mockRestore();
 
-		// The pool's rule projects 2200; block 2's 40 counts as it ran.
+		// The pool's rule projects 2200; block 2's 40 counts as it ran, at the averages it reported.
 		expect(onProgress.mock.calls.at(-1)![0]).toMatchObject({
 			completedIterations: 240,
 			totalIterations: 2200,
 			completedSims: 0,
 			totalSims: 1,
-			dps: 1050,
-			hps: 1050,
+			dps: (100 * 1000 + 100 * 1100 + 40 * 900) / 240,
+			hps: (100 * 1000 + 100 * 1100 + 40 * 90) / 240,
 			precisionError: 0.1,
 			precisionTarget: 0.1,
 		});

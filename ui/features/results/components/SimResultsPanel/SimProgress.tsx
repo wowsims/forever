@@ -9,7 +9,7 @@ import { useLayoutEffect, useState } from 'react';
 
 import { formatDurationSeconds, formatToNumber } from '../../../../sim/utils/format';
 import { runningPrecisionLine } from '../../model/target_precision';
-import type { ResultsPanelStore } from './results_panel_store';
+import { forecastsEnd, type ResultsPanelStore } from './results_panel_store';
 
 export interface SimProgressProps {
 	panel: ResultsPanelStore;
@@ -17,16 +17,19 @@ export interface SimProgressProps {
 }
 
 const fractionDone = (progress: ProgressMetrics | null): number | undefined =>
-	progress && !progress.presimRunning && progress.totalIterations > 0 ? progress.completedIterations / progress.totalIterations : undefined;
+	progress && forecastsEnd(progress) && progress.totalIterations > 0 ? progress.completedIterations / progress.totalIterations : undefined;
 
-/** None before a report has averages: a presim's report, and a Target ± run's reports before its first step, carry neither. */
+/** None before a report has averages, which a presim's report carries none of. */
 export const runningAverage = (progress: ProgressMetrics | null, metric: 'dps' | 'hps'): number | undefined =>
 	progress?.completedIterations && (progress.dps || progress.hps) ? progress[metric] : undefined;
 
 const readoutOf = (progress: ProgressMetrics | null): string => {
 	if (progress?.presimRunning) return i18n.t('sidebar.results.progress.presim_running');
 	if (!progress?.completedIterations) return i18n.t('sidebar.results.progress.starting');
-	return runningPrecisionLine(progress) ?? `${formatToNumber(progress.completedIterations)} / ${formatToNumber(progress.totalIterations)}`;
+	return (
+		runningPrecisionLine(progress, undefined, progress.completedIterations) ??
+		`${formatToNumber(progress.completedIterations)} / ${formatToNumber(progress.totalIterations)}`
+	);
 };
 
 interface ProgressMetricProps {
@@ -74,7 +77,7 @@ export const SimProgress = ({ panel, className }: SimProgressProps) => {
 			</div>
 			{showDamage && <ProgressMetric metric="dps" value={runningAverage(progress, 'dps')} compact={false} />}
 			{showHealing && <ProgressMetric metric="hps" value={runningAverage(progress, 'hps')} compact={showDamage} />}
-			<ProgressTrackerBar running progress={fraction} readout={readoutOf(progress)} className="w-full max-w-full" testId="results-sim-progress" />
+			<ProgressTrackerBar running pulse progress={fraction} readout={readoutOf(progress)} className="w-full max-w-full" testId="results-sim-progress" />
 		</div>
 	);
 };

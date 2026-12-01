@@ -74,7 +74,7 @@ func RunLanes[B any](run LanesRun[B]) (int32, *proto.ErrorOutcome) {
 		models [][]*proto.HealingModel // By party and player.
 	}
 	lanePresims := make([]lanePresim, run.Lanes)
-	block := func(lane, round int32, abort simsignals.Signals, report func(done int32)) *proto.RaidSimResult {
+	block := func(lane, round int32, abort simsignals.Signals, report func(done int32, dps, hps float64)) *proto.RaidSimResult {
 		var request *proto.RaidSimRequest
 		if lane == 0 {
 			request = googleProto.Clone(base).(*proto.RaidSimRequest)

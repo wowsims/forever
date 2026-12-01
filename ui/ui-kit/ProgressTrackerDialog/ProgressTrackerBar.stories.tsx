@@ -34,9 +34,9 @@ export const TargetPrecision: Story = {
 	args: { title: undefined, progress: 0.67, readout: '±0.31% → 0.20%' },
 };
 
-/** A Target ± run before its first step, which has no ± yet: the target alone. */
+/** A Target ± run before its first step, which has no ± and no fraction yet: its count beside the target, on a pulsing track. */
 export const TargetPrecisionStarting: Story = {
-	args: { title: undefined, progress: 0.05, readout: '→ 0.20%' },
+	args: { title: undefined, progress: undefined, pulse: true, readout: '1,340 iterations → 0.20%' },
 };
 
 /** The fill glides from one report to the next; with reduced motion it steps. */

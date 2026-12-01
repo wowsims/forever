@@ -271,11 +271,16 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
   dropped at the capped step left out), and in Batch's finalist part the widest ± among the shown rows and the baseline
   (`BulkRaceStepResult.error_pct`, its target from `BulkRaceOpenResult.target_error_pct`), with both 0 in the race
   part. Before the first step the ± is 0, and without a target both are. The single sim reports its count from the
-  first block's report on, against the cap until the first step and with no DPS or HPS until then (both 0, which the
-  sidebar shows as a dash, as it does for a presim's report), so the readout shows the target alone while the bar moves. In the browser `RoundStepResult.error`
+  first block's report on, against the cap until the first step, and its DPS and HPS as the average of every block
+  counted: the stepped rounds and the blocks ahead of them, a running block at its last report (`Progress.Ahead`,
+  `AheadDps` and `AheadHps` in `sim/core/rounds/run.go`, `LanesProgress` in the browser). Round 0 cannot be stepped
+  before block 0 ends, and with many workers a whole wave of blocks ends with it, so until the first ± the sidebar
+  shows that average, the count beside the target and a pulsing bar with no fraction, as the cap forecasts nothing
+  (`forecastsEnd` in `results_panel_store.ts`). In the browser `RoundStepResult.error`
   carries it and each tool keeps the last stepped value; natively the progress closure reads the rule's field on the
   goroutine that steps it. A ± that is not a number is left out of a widest, and the readout
-  (`runningPrecisionLine` in `ui/features/results/model/target_precision.ts`) shows the target alone for a ± of 0.
+  (`runningPrecisionLine` in `ui/features/results/model/target_precision.ts`) shows the target alone for a ± of 0,
+  beside the count where the caller gives one.
 - **Stat weights step the same way.** `statWeightRule` (`sim/core/statweight_rule.go`) decides natively inside
   `RunLanes`; in the browser `runConcurrentStatWeights` (`ui/sim/wasm/stat_weights.ts`) sends each round to
   `core.RoundStep` with the rule from `StatWeightRequestsData.rule`, and the round that ends the run returns the

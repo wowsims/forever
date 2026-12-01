@@ -50,7 +50,7 @@ describe('SimResultReadout', () => {
 		expect(screen.getByTestId('sim-result-readout-precision').textContent).toBe('±0.35% · cap reached · 8,400 iterations');
 	});
 
-	it('shows no DPS for a running Target ± run before its first step, then its average', async () => {
+	it('shows the blocks’ DPS and no fraction for a running Target ± run before its first step, then its average and fraction', async () => {
 		const sim = { store: createSimStore(), getShowDamageMetrics: () => true, getShowThreatMetrics: () => false, getShowHealingMetrics: () => false };
 		const panel = new ResultsPanelStore();
 		const results = new SimResultsManager(sim as never);
@@ -58,8 +58,8 @@ describe('SimResultReadout', () => {
 		const run = () => screen.getByTestId('sim-result-readout-run').textContent;
 
 		act(() => panel.setPending());
-		act(() => panel.setProgress(ProgressMetrics.create({ completedIterations: 300, totalIterations: 10_000, precisionTarget: 0.2 })));
-		expect(run()).toBe('— DPS3%');
+		act(() => panel.setProgress(ProgressMetrics.create({ completedIterations: 300, totalIterations: 10_000, dps: 1201.25, precisionTarget: 0.2 })));
+		expect(run()).toBe('1201.25 DPSSimulating');
 		act(() =>
 			panel.setProgress(
 				ProgressMetrics.create({ completedIterations: 500, totalIterations: 1000, dps: 1234.5, precisionError: 0.3, precisionTarget: 0.2 }),

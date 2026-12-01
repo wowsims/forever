@@ -21,7 +21,7 @@ export interface SimResultReadoutRun {
 	metric: 'dps' | 'hps';
 	/** Undefined until the first iterations report. */
 	value?: number;
-	/** Undefined while the presims run. */
+	/** Undefined while the presims run, and in a Target ± run before its first ±. */
 	fraction?: number;
 }
 

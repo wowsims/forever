@@ -126,25 +126,29 @@ describe('SimResultsPanel', () => {
 		expect(commits.mock.calls.length).toBe(afterMount + 100);
 	});
 
-	it('walks a Target ± run from starting to its count with the target alone and no DPS, then its DPS and ±, then the result', async () => {
+	it('walks a Target ± run from starting to its count beside the target with the blocks’ DPS and a pulsing bar, then its DPS, ± and fraction, then the result', async () => {
 		i18n.addResourceBundle('en', 'translation', english, true, true);
 		try {
 			const { view } = await mount(panel, false, {} as SimResultsManager);
 			const dps = () => zone(view, '[data-testid="results-sim-dps"] [data-testid="topline-result-avg"]').textContent;
 			const bar = () => zone(view, '[data-testid="results-sim-progress"] [role="progressbar"]').getAttribute('aria-valuenow');
+			const pulses = () => zone(view, '[data-testid="results-sim-progress"]').hasAttribute('data-pulse');
 			act(() => panel.setPending());
 			expect(zone(view, READOUT).textContent).toBe(i18n.t('sidebar.results.progress.starting'));
+			expect(pulses()).toBe(true);
 
-			// Before the rule's first step the blocks' count runs against the cap, with no average and no ± yet.
-			act(() => panel.setProgress(ProgressMetrics.create({ ...progress(0, 0, 300, 10_000), precisionTarget: 0.2 })));
-			expect(zone(view, READOUT).textContent).toBe('→ 0.20%');
-			expect(dps()).toBe('—');
-			expect(bar()).toBe('0.03');
+			// Before the rule's first step the total is the cap, which forecasts nothing, and there is no ± yet.
+			act(() => panel.setProgress(ProgressMetrics.create({ ...progress(1201.25, 0, 1300, 100_000), precisionTarget: 0.2 })));
+			expect(zone(view, READOUT).textContent).toBe('1,300 iterations → 0.20%');
+			expect(dps()).toBe('1201.25');
+			expect(bar()).toBeNull();
+			expect(pulses()).toBe(true);
 
 			act(() => panel.setProgress(ProgressMetrics.create({ ...progress(1234.5, 1, 500, 1000), precisionError: 0.3125, precisionTarget: 0.2 })));
 			expect(zone(view, READOUT).textContent).toBe('±0.31% → 0.20%');
 			expect(dps()).toBe('1234.50');
 			expect(bar()).toBe('0.5');
+			expect(pulses()).toBe(false);
 
 			act(() => panel.showResult());
 			expect(zones(view)).toEqual({ pending: false, content: true });

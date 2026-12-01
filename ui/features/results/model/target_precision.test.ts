@@ -49,4 +49,9 @@ describe('runningPrecisionLine', () => {
 		expect(line(0, 0.2)).toBe('→ 0.20%');
 		expect(line(0.3, 0)).toBeUndefined();
 	});
+
+	it('reads the count beside the target before a ±, for a run that gives one', () => {
+		expect(runningPrecisionLine({ precisionError: 0, precisionTarget: 0.2 }, undefined, 1340)).toBe('1,340 iterations → 0.20%');
+		expect(runningPrecisionLine({ precisionError: 0.3125, precisionTarget: 0.2 }, undefined, 1340)).toBe('±0.31% → 0.20%');
+	});
 });

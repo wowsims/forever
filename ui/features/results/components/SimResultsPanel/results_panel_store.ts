@@ -12,7 +12,7 @@ export enum ResultsPanelStage {
 
 // A tick's total is a forecast of the run's end past the presim, and in a Target ± run only once its rule has stepped and
 // carries a ±: before that the total is the cap.
-const forecastsEnd = (progress: ProgressMetrics): boolean => !progress.presimRunning && (progress.precisionTarget <= 0 || progress.precisionError > 0);
+export const forecastsEnd = (progress: ProgressMetrics): boolean => !progress.presimRunning && (progress.precisionTarget <= 0 || progress.precisionError > 0);
 
 /** A run is going, whether or not its first progress has arrived. */
 export const isRunStage = (stage: ResultsPanelStage): boolean => stage === ResultsPanelStage.Pending || stage === ResultsPanelStage.Running;

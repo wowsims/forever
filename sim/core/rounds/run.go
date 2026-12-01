@@ -15,8 +15,9 @@ type Plan[B any] struct {
 	BlockIterations int32 // Block k starts at iteration k·BlockIterations.
 	Workers         int
 	Rule            Rule[B]
-	// Runs one block and returns its result. report hears the block's finished iterations as its sim reports them.
-	Block func(lane, round int32, abort simsignals.Signals, report func(done int32)) *proto.RaidSimResult
+	// Runs one block and returns its result. report hears the block's finished iterations and its averages over them as
+	// its sim reports them.
+	Block func(lane, round int32, abort simsignals.Signals, report func(done int32, dps, hps float64)) *proto.RaidSimResult
 	// Called on the goroutine that calls Run, the one that calls Take and Step.
 	Progress  func(Progress)
 	Projected int64 // The progress bar's total until the first decision: exact or an upper bound, as a fraction shown against a lower total is held. A one-lane run counts only the blocks that start below it; 0 counts every block.
@@ -28,13 +29,29 @@ type Progress struct {
 	Completed, Total int64 // Iterations, every lane together.
 	LanesDone, Lanes int32 // LanesDone have left the run.
 	Projected        int64 // The total as the rule projects it, before it is lowered to hold the fraction shown: what a time left reads.
+	// The iterations of the counted blocks whose round is not stepped, and their averages by iterations, which a one-lane
+	// run shows with those of its stepped rounds.
+	Ahead              int64
+	AheadDps, AheadHps float64
 }
 
 type blockKey struct{ lane, round int32 }
 
+type blockReport struct {
+	done     int32
+	dps, hps float64
+}
+
 type runningBlock struct {
-	abort simsignals.Signals
-	done  atomic.Int32
+	abort    simsignals.Signals
+	reported atomic.Pointer[blockReport] // The block's sim writes it and the coordinator reads it; nil before the first report.
+}
+
+func (block *runningBlock) last() blockReport {
+	if report := block.reported.Load(); report != nil {
+		return *report
+	}
+	return blockReport{}
 }
 
 type blockJob struct {
@@ -68,7 +85,9 @@ func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 				// per job.
 				result := abortedResult()
 				if !job.abort.Abort.IsTriggered() {
-					result = plan.Block(job.lane, job.round, job.abort, job.done.Store)
+					result = plan.Block(job.lane, job.round, job.abort, func(done int32, dps, hps float64) {
+						job.reported.Store(&blockReport{done, dps, hps})
+					})
 				}
 				finished <- finishedBlock{job.blockKey, result}
 			}
@@ -99,9 +118,9 @@ func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 	poll := time.NewTicker(50 * time.Millisecond)
 	defer poll.Stop()
 
-	ran := map[blockKey]int64{} // The finished blocks that may still count, by block.
-	var settled int64           // The finished blocks of stepped rounds that count.
-	leftIn := map[int32]int32{} // The round each lane that left was stepped last in.
+	ran := map[blockKey]blockReport{} // The finished blocks that may still count, by block.
+	var settled int64                 // The finished blocks of stepped rounds that count.
+	leftIn := map[int32]int32{}       // The round each lane that left was stepped last in.
 	var shownCompleted, shownTotal int64
 	projected := plan.Projected
 	var lastProgress time.Time
@@ -122,14 +141,25 @@ func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 			return
 		}
 		done := settled
-		for key, iterations := range ran {
+		var ahead int64
+		var dpsSum, hpsSum float64
+		count := func(key blockKey, report blockReport) {
+			done += int64(report.done)
+			if key.round < ledger.Round() {
+				return
+			}
+			ahead += int64(report.done)
+			dpsSum += report.dps * float64(report.done)
+			hpsSum += report.hps * float64(report.done)
+		}
+		for key, report := range ran {
 			if counts(key, end) {
-				done += iterations
+				count(key, report)
 			}
 		}
 		for key, block := range inFlight {
 			if counts(key, end) {
-				done += int64(block.done.Load())
+				count(key, block.last())
 			}
 		}
 		if done == 0 {
@@ -147,7 +177,11 @@ func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 			total = max(done, int64(float64(done)*float64(shownTotal)/float64(shownCompleted)))
 		}
 		shownCompleted, shownTotal = done, total
-		plan.Progress(Progress{Completed: done, Total: total, LanesDone: plan.Lanes - int32(len(ledger.Live())), Lanes: plan.Lanes, Projected: unheld})
+		progress := Progress{Completed: done, Total: total, LanesDone: plan.Lanes - int32(len(ledger.Live())), Lanes: plan.Lanes, Projected: unheld, Ahead: ahead}
+		if ahead > 0 {
+			progress.AheadDps, progress.AheadHps = dpsSum/float64(ahead), hpsSum/float64(ahead)
+		}
+		plan.Progress(progress)
 		lastProgress = time.Now()
 	}
 
@@ -184,7 +218,12 @@ func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 			return ledger.Round(), abortedResult().Error
 		}
 		// An aborted or failed block keeps what it reported.
-		ran[f.blockKey] += int64(max(f.result.IterationsDone, inFlight[f.blockKey].done.Load()))
+		report := inFlight[f.blockKey].last()
+		report.done = max(f.result.IterationsDone, report.done)
+		if metrics := f.result.RaidMetrics; metrics != nil {
+			report.dps, report.hps = metrics.Dps.GetAvg(), metrics.Hps.GetAvg()
+		}
+		ran[f.blockKey] = report
 		delete(inFlight, f.blockKey)
 		decisions, failed := ledger.Add(f.lane, f.round, f.result)
 		if failed != nil {
@@ -208,11 +247,11 @@ func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 		}
 		// A finished block settles or drops out only when a round is stepped or its lane leaves.
 		if len(decisions) > 0 {
-			for key, iterations := range ran {
+			for key, report := range ran {
 				if left, gone := leftIn[key.lane]; gone && key.round > left {
 					delete(ran, key)
 				} else if key.round < ledger.Round() {
-					settled += iterations
+					settled += int64(report.done)
 					delete(ran, key)
 				}
 			}

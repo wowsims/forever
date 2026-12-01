@@ -10,6 +10,8 @@ export interface ProgressTrackerBarProps {
 	running: boolean;
 	/** Fraction done, 0 to 1. Omit while nothing is measured: the track stays and the fill hides. */
 	progress?: number;
+	/** The track pulses while the bar runs with no `progress`: work that has no fraction yet. */
+	pulse?: boolean;
 	/** `line` is the same bar as a full-width hairline, which can lie over a row's 1px separator: a row's own progress. */
 	variant?: 'bar' | 'line';
 	label?: string;
@@ -24,6 +26,7 @@ export interface ProgressTrackerBarProps {
 export const ProgressTrackerBar = ({
 	running,
 	progress,
+	pulse,
 	variant = 'bar',
 	label,
 	title,
@@ -37,7 +40,11 @@ export const ProgressTrackerBar = ({
 	if (fill.progress !== progress) setFill({ progress, falls: (progress ?? 0) < (fill.progress ?? 0) });
 
 	return (
-		<div className={clsx('ui-progress', className)} data-variant={variant === 'line' ? variant : undefined} data-testid={testId}>
+		<div
+			className={clsx('ui-progress', className)}
+			data-variant={variant === 'line' ? variant : undefined}
+			data-pulse={(pulse && running && progress === undefined) || undefined}
+			data-testid={testId}>
 			{running && title && (
 				<div className="mb-2 self-center whitespace-nowrap" data-testid="progress-tracker-modal-progress-title">
 					{title}

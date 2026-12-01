@@ -52,7 +52,11 @@ export const runSingleSim = async (
 	let iterations = 0;
 	let dpsSum = 0;
 	let hpsSum = 0;
-	const averages = () => (iterations ? { dps: dpsSum / iterations, hps: hpsSum / iterations } : { dps: 0, hps: 0 });
+	// The stepped rounds' averages, with those of `ahead` iterations of blocks counted past them.
+	const averages = (ahead = 0, aheadDps = 0, aheadHps = 0) => {
+		const n = iterations + ahead;
+		return n ? { dps: (dpsSum + aheadDps * ahead) / n, hps: (hpsSum + aheadHps * ahead) / n } : { dps: 0, hps: 0 };
+	};
 
 	const step = async (round: number, live: readonly number[], blocks: readonly RaidSimResult[], workerIndex: number): Promise<LanesDecision> => {
 		const stepped = await workerPool.roundStep(
@@ -79,15 +83,16 @@ export const runSingleSim = async (
 			projectedIterations: maxIterations,
 			step,
 			onPresim: presimRunning => onProgress(ProgressMetrics.create({ totalIterations: Math.min(ROUND_FLOOR_ITERATIONS, maxIterations), presimRunning })),
-			// From the first block's count on. Until a round is stepped there is no average and no ±, so both read 0.
-			onProgress: ({ completed, total, lanesDone, lanes }) =>
+			// From the first block's count on. Until a round is stepped there is no ±, which reads 0. The averages read
+			// every block counted, so they hold where the first rounds are stepped behind many blocks.
+			onProgress: ({ completed, total, lanesDone, lanes, ahead, aheadDps, aheadHps }) =>
 				onProgress(
 					ProgressMetrics.create({
 						totalIterations: total,
 						completedIterations: completed,
 						completedSims: lanesDone,
 						totalSims: lanes,
-						...averages(),
+						...averages(ahead, aheadDps, aheadHps),
 						precisionError: errorPct,
 						precisionTarget: precision!.targetErrorPct,
 					}),

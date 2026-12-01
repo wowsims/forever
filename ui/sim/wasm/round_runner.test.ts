@@ -32,8 +32,8 @@ type HeldBlock = {
 	workerIndex: number;
 	ended: boolean;
 	end: (result?: RaidSimResult) => void;
-	/** Reports the block's finished iterations, as its sim's progress message does. */
-	report: (completedIterations: number) => void;
+	/** Reports the block's finished iterations and its averages over them, as its sim's progress message does. */
+	report: (completedIterations: number, dps?: number, hps?: number) => void;
 	/** Sends the message a sim ends with, which carries its result and its whole count, ahead of the result itself. */
 	finalReport: () => void;
 };
@@ -57,8 +57,8 @@ const makePool = (workers: number, { endOnAbort = true, abortRejects = false } =
 						request,
 						workerIndex,
 						ended: false,
-						report: completedIterations =>
-							onProgress(ProgressMetrics.create({ totalIterations: request.simOptions!.iterations, completedIterations })),
+						report: (completedIterations, dps = 0, hps = 0) =>
+							onProgress(ProgressMetrics.create({ totalIterations: request.simOptions!.iterations, completedIterations, dps, hps })),
 						finalReport: () => {
 							const iterations = request.simOptions!.iterations;
 							onProgress(
@@ -929,6 +929,45 @@ describe('runLanes', () => {
 
 		expect(reports.at(-1)).toMatchObject({ completed: 200, total: 200 });
 		expectForward(reports);
+	});
+
+	it('reports the iterations and the averages of the counted blocks whose round is not stepped: a running block at its last report, a finished one at its result', async () => {
+		const { workerPool, held, busy } = makePool(3);
+		const { step } = makeStep({ 0: { projectedIterations: 10_000 }, 1: { end: true } }, busy);
+		let now = 0;
+		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+		const reports: LanesProgress[] = [];
+		const running = runLanes(
+			run(
+				[laneRequest(0)],
+				10_000,
+				step,
+				vi.fn(progress => reports.push(progress)),
+				10_000,
+			),
+			workerPool,
+			newSignals(),
+		);
+		const averaging = (dps: number, hps: number) => RaidSimResult.create({ iterationsDone: 100, raidMetrics: { dps: { avg: dps }, hps: { avg: hps } } });
+		await vi.waitFor(() => expect(held).toHaveLength(3));
+		held[1].report(50, 800, 80);
+		expect(reports.at(-1)).toMatchObject({ completed: 50, ahead: 50, aheadDps: 800, aheadHps: 80 });
+
+		held[2].end(averaging(1100, 20));
+		await vi.waitFor(() => expect(held).toHaveLength(4));
+		await settle();
+		expect(reports.at(-1)).toMatchObject({ completed: 150, ahead: 150, aheadDps: 1000, aheadHps: 40 });
+
+		// Round 0 is stepped, so block 0 counts and its averages are the rule's to show.
+		held[0].end(averaging(5000, 5000));
+		await vi.waitFor(() => expect(step).toHaveBeenCalledTimes(1));
+		await settle();
+		expect(reports.at(-1)).toMatchObject({ completed: 250, ahead: 150, aheadDps: 1000, aheadHps: 40 });
+
+		held[1].end(averaging(800, 80));
+		expect(await running).toBeUndefined();
+		clock.mockRestore();
+		expect(reports.at(-1)).toMatchObject({ completed: 200, total: 200, ahead: 0, aheadDps: 0, aheadHps: 0 });
 	});
 
 	it('reports nothing while a step is pending, so a finished block counts with its round decided', async () => {
