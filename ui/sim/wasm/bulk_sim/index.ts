@@ -138,8 +138,9 @@ export const runConcurrentBulkSim = async (
 				projectedIterations: Number(opened.projectedIterations),
 				step,
 				stepWorker: SESSION_WORKER,
-				onProgress: ({ completed, total, lanesDone, lanes }) => {
-					const scale = total > INT32_MAX ? INT32_MAX / total : 1;
+				onProgress: ({ completed, total, lanesDone, lanes, projected }) => {
+					const largest = Math.max(total, projected);
+					const scale = largest > INT32_MAX ? INT32_MAX / largest : 1;
 					// As the race's precisionProgress gives them natively: the finalist part's ± and target, none in the race part.
 					const finalist = stage === BulkSimStage.BulkSimStageFinalist;
 					onProgress(
@@ -147,6 +148,7 @@ export const runConcurrentBulkSim = async (
 							bulkStage: stage,
 							completedIterations: Math.trunc(completed * scale),
 							totalIterations: Math.trunc(total * scale),
+							projectedIterations: Math.trunc(projected * scale),
 							completedSims: lanesDone,
 							totalSims: lanes,
 							dps: baselineDps,

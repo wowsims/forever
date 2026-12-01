@@ -1123,6 +1123,7 @@ message ProgressMetrics {
 	StatSweepResult sweep_lanes = 15; // A running stat sweep's lanes, every one that has left so far.
 	double precision_error = 16; // The ± the run's rule stops on, as its last step left it, in the target's unit; 0 before its first step.
 	double precision_target = 17; // The run's Target ±, in its unit; 0 for a run with no target, and for Batch outside its finalist part.
+	int32 projected_iterations = 20; // Batch: the total its rule projects, before it is lowered to hold the bar's fraction, scaled as total_iterations is; what the time left reads.
 }
 
 message BulkSettings {

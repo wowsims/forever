@@ -8,12 +8,14 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 )
 
-// The run's counts as ProgressMetrics carries them, scaled together past the int32 range so the fraction holds.
-func bulkSimProgressCounts(completed, total int64) (int32, int32) {
-	if total <= math.MaxInt32 {
-		return int32(completed), int32(total)
+// The run's counts as ProgressMetrics carries them, scaled together past the int32 range so the fractions hold.
+func bulkSimProgressCounts(completed, total, projected int64) (int32, int32, int32) {
+	largest := max(total, projected)
+	if largest <= math.MaxInt32 {
+		return int32(completed), int32(total), int32(projected)
 	}
-	return int32(float64(completed) * math.MaxInt32 / float64(total)), math.MaxInt32
+	scale := math.MaxInt32 / float64(largest)
+	return int32(float64(completed) * scale), int32(float64(total) * scale), int32(float64(projected) * scale)
 }
 
 func formatBulkRaceSummary(race *bulkRace, result *proto.BulkSimResult, candidates []BulkSimCandidate) string {

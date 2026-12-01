@@ -57,7 +57,9 @@ paths and TypeScript adds no floats.
 `Sim.runBulkSim` picks the path by `isWasm()`:
 
 - **Native or server:** the request goes out with no candidates; Go builds them in process and runs the race whole.
-  Nothing is emitted while the candidates are built, which can take minutes, so `sim/web/bulk.go` registers the
+  `EnsureBulkSimCandidatesGenerated` leaves out the combination equal to the worn gear, as the browser's dedupe does:
+  `gearIdentity` compares item, random suffix and enchant per slot, rings and trinkets in either order, as
+  `getGearIdentityKey` does. Nothing is emitted while the candidates are built, which can take minutes, so `sim/web/bulk.go` registers the
   abort signal before generating.
 - **Browser (WASM workers):** the page asks the workers for the candidates (`getBulkCandidates`), dedupes them
   against the baseline (`dedupeGearSets`, keyed by `getGearIdentityKey`) and runs the race on
@@ -420,7 +422,8 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
 - Progress comes from the runner on both paths, at most one report every 100 ms, counted as `wowsims-core-mechanics`
   §Target ± runs says for many lanes; the fraction shown never falls. Its `bulk_stage` is Race, then Finalist, and the dialog titles
   them "Racing gear sets: N of M left" and "Settling the top N" from the lanes left (`bulkSimStageTitle` in
-  `core_sim.ts`). A batch of more than one step lists its steps
+  `core_sim.ts`). The dialog's bar reads the whole batch: the finished steps plus the running step's held fraction,
+  over the steps, in thousandths with a percent readout floored, so it shows 100 % only at the end. A batch of more than one step lists its steps
   in the progress dialog as a table (`BulkProgressSteps`: Encounter, Settings, Talents, Rotation, status), one row per
   encounter and bundle group, named from the group's first bundle; Gear mode is one step and shows none. Each row
   carries its own progress line (`ProgressTrackerBar variant="line"` over the row separator), named by its encounter
@@ -429,7 +432,9 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   (`steps.progress` in `run.ts`). `steps.groups` holds each step's group, and `batchSecondsRemaining` predicts a step
   from its group's latest finished step, scaled by their weights, so the time left shows once every group has finished
   a step, after the first encounter. A one-step run, every Gear run included, has no finished step to predict from, so
-  it shows the run's own time left under its bar.
+  it shows the run's own time left under its bar. Both time lefts read `ProgressMetrics.projected_iterations`, the
+  rule's total before the runner lowers it to hold the fraction shown, so they rise with the projection where the bar
+  holds: the one-step run's in `simProgress`, the running step's through `steps.projectedProgress`.
 
 ## Validation
 

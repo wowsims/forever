@@ -132,7 +132,7 @@ func runBulkRace(request *proto.BulkSimRequest, candidates []BulkSimCandidate, s
 	var onProgress func(rounds.Progress)
 	if progress != nil {
 		onProgress = func(p rounds.Progress) {
-			completed, total := bulkSimProgressCounts(p.Completed, p.Total)
+			completed, total, projected := bulkSimProgressCounts(p.Completed, p.Total, p.Projected)
 			errorPct, target := race.precisionProgress()
 			progress <- &proto.ProgressMetrics{
 				BulkStage:           race.stage,
@@ -140,6 +140,7 @@ func runBulkRace(request *proto.BulkSimRequest, candidates []BulkSimCandidate, s
 				TotalSims:           p.Lanes,
 				CompletedIterations: completed,
 				TotalIterations:     total,
+				ProjectedIterations: projected,
 				Dps:                 race.baselineAvg(),
 				PrecisionError:      errorPct,
 				PrecisionTarget:     target,

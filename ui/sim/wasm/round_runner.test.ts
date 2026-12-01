@@ -768,7 +768,7 @@ describe('runLanes', () => {
 	});
 
 	// A total recomputed from the fraction as a float lands one under for these counts.
-	it('holds the total it showed to the iteration when the projection rises with no new iteration', async () => {
+	it('holds the total it showed to the iteration when the projection rises with no new iteration, and reports the risen projection beside it', async () => {
 		for (const [shown, total] of [
 			[900, 3700],
 			[1700, 3700],
@@ -806,6 +806,7 @@ describe('runLanes', () => {
 			const atShown = reports.filter(({ completed }) => completed === shown);
 			expect(atShown.length).toBeGreaterThanOrEqual(2);
 			for (const report of atShown) expect(report.total).toBe(total);
+			expect(atShown.at(-1)!.projected).toBe(4 * total);
 			expectForward(reports);
 		}
 	});

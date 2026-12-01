@@ -31,12 +31,14 @@ export interface BulkStepsTiming {
 	running: number;
 	/** How far the running step is, 0 to 1, each of its requests weighted by the iterations it is expected to sim. It never moves back within a step. */
 	progress: number;
+	/** The running step's progress against its rule's projection, which falls when the projection rises: what the time left reads. */
+	projectedProgress: number;
 }
 
 // A step costs what its bundle group cost under the latest encounter, scaled by their planned iterations: in a real
 // batch one group took up to four times as long as another with the same plan.
 /** The seconds left, or undefined until every bundle group has finished a step, which is after the first encounter. */
-export const batchSecondsRemaining = ({ groups, weights, seconds, running, progress }: BulkStepsTiming): number | undefined => {
+export const batchSecondsRemaining = ({ groups, weights, seconds, running, projectedProgress }: BulkStepsTiming): number | undefined => {
 	const finished = seconds.length;
 	if (!finished || running >= groups.length) return undefined;
 	if (new Set(groups.slice(0, finished)).size < new Set(groups).size) return undefined;
@@ -44,7 +46,7 @@ export const batchSecondsRemaining = ({ groups, weights, seconds, running, progr
 		const measured = groups.lastIndexOf(groups[step], finished - 1);
 		return seconds[measured] * (weights[step] / weights[measured]);
 	};
-	let left = predict(running) * (1 - progress);
+	let left = predict(running) * (1 - projectedProgress);
 	for (let step = running + 1; step < groups.length; step++) left += predict(step);
 	return left;
 };
@@ -54,6 +56,8 @@ export interface BulkProgress {
 	title: string;
 	current?: number;
 	total?: number;
+	/** The bar's text in place of current/total. */
+	readout?: string;
 	secondsRemaining?: number;
 	/** Only the sim stages carry these; the candidate stages report a time estimate alone. */
 	iterations?: { completed: number; total: number };
@@ -100,7 +104,12 @@ export const simProgress = (progress: ProgressMetrics, config: BulkSimProgressCo
 	);
 	const completedRounds = completedRoundsFromIterations;
 	const totalRounds = stageRounds;
-	const secondsRemaining = timeRemainingAtRate(totalElapsedSeconds, completedRounds, totalRounds) ?? 0;
+	// The runner lowers its total to hold the fraction shown while the rule's projection rises, so the time left reads the
+	// projection itself.
+	const secondsRemaining =
+		(progress.projectedIterations > progress.completedIterations
+			? timeRemainingAtRate(totalElapsedSeconds, progress.completedIterations, progress.projectedIterations)
+			: timeRemainingAtRate(totalElapsedSeconds, completedRounds, totalRounds)) ?? 0;
 
 	if (isNaN(Number(secondsRemaining))) return null;
 

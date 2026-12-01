@@ -24,6 +24,8 @@ export interface LanesProgress {
 	/** Lanes that have left the run. */
 	lanesDone: number;
 	lanes: number;
+	/** The total as the rule projects it, before it is lowered to hold the fraction shown: what a time left reads. */
+	projected: number;
 }
 
 export interface LanesRun {
@@ -199,12 +201,13 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 		if (done === 0) return;
 		let total = end || projected <= 0 || (lanes.length > 1 && done > projected) ? done : projected;
 		done = Math.min(done, total);
+		const unheld = total;
 		// The bar only moves forward: where the fraction would fall, the total is held at the last fraction shown. The
 		// products come before the division, so a fraction held with no new iterations keeps its total exactly.
 		if (shownCompleted > 0 && done * shownTotal < total * shownCompleted) total = Math.max(done, Math.floor((done * shownTotal) / shownCompleted));
 		shownCompleted = done;
 		shownTotal = total;
-		run.onProgress({ completed: done, total, lanesDone: lanes.length - live.length, lanes: lanes.length });
+		run.onProgress({ completed: done, total, lanesDone: lanes.length - live.length, lanes: lanes.length, projected: unheld });
 		lastProgress = Date.now();
 	};
 

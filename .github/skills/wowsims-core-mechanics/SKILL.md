@@ -253,7 +253,9 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
   rounds each lane was stepped in: what the result keeps, plus a stat sweep's dropped lanes up to the cap's round. A
   one-lane run also counts only the blocks that start below the rule's projection, so its count steps back when the
   projection falls; a run of many lanes raises the total to the count. The fraction shown never falls: the total is
-  lowered to hold it. The browser reports nothing while a step is pending and counts a
+  lowered to hold it, and both runners report the total before that alongside (`Progress.Projected`,
+  `LanesProgress.projected`) for a time left to read. The single sim's time left starts at its first report with a ±
+  after the presim and starts again when the count steps back (`ui/features/results/components/SimResultsPanel/results_panel_store.ts`). The browser reports nothing while a step is pending and counts a
   block's last message only once the block is handed in, since Go steps a round before it reports again and a Go
   block's reports stop one iteration short of its count.
 - **Progress carries the ± the rule stops on and its target** (`ProgressMetrics.precision_error`, `precision_target`),

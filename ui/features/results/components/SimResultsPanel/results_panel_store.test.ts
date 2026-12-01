@@ -86,6 +86,28 @@ describe('ResultsPanelStore', () => {
 		}
 	});
 
+	it('gives a Target ± run no estimate before its first ±, whose count runs against the cap, and measures from that ±', () => {
+		vi.useFakeTimers();
+		try {
+			const at = (completed: number, total: number, precisionError = 0) =>
+				ProgressMetrics.create({ completedIterations: completed, totalIterations: total, precisionError, precisionTarget: 0.2 });
+			store.setPending();
+			store.setProgress(at(100, 100_000));
+			vi.advanceTimersByTime(1000);
+			store.setProgress(at(400, 100_000));
+			expect(store.secondsRemaining(at(400, 100_000))).toBeUndefined();
+
+			vi.advanceTimersByTime(1000);
+			store.setProgress(at(800, 3600, 0.4));
+			expect(store.secondsRemaining(at(800, 3600, 0.4))).toBeUndefined();
+			vi.advanceTimersByTime(1000);
+			// 400 iterations in 1s since the first ±, not 1,100 in 3s since the first count: 7s for the other 2,800.
+			expect(store.secondsRemaining(at(1200, 4000, 0.3))).toBe(7);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it('starts the estimate again from a count that steps back under where it started', () => {
 		vi.useFakeTimers();
 		try {

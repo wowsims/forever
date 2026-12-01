@@ -10,6 +10,10 @@ export enum ResultsPanelStage {
 	Result = 'result',
 }
 
+// A tick's total is a forecast of the run's end past the presim, and in a Target ± run only once its rule has stepped and
+// carries a ±: before that the total is the cap.
+const forecastsEnd = (progress: ProgressMetrics): boolean => !progress.presimRunning && (progress.precisionTarget <= 0 || progress.precisionError > 0);
+
 /** A run is going, whether or not its first progress has arrived. */
 export const isRunStage = (stage: ResultsPanelStage): boolean => stage === ResultsPanelStage.Pending || stage === ResultsPanelStage.Running;
 
@@ -50,17 +54,17 @@ export class ResultsPanelStore implements ResultsPanelHandle {
 		this.setStage(ResultsPanelStage.Pending);
 	}
 
-	/** Measured from the first tick after the presim, so the presim's time does not count against the iterations. */
+	/** Measured from the first tick that forecasts the run's end, so the presim's time does not count against the iterations. */
 	secondsRemaining(progress: ProgressMetrics): number | undefined {
 		const from = this.estimateFrom;
-		if (!from || progress.presimRunning) return undefined;
+		if (!from || !forecastsEnd(progress)) return undefined;
 		return timeRemainingAtRate((Date.now() - from.at) / 1000, progress.completedIterations - from.completed, progress.totalIterations - from.completed);
 	}
 
 	setProgress(progress: ProgressMetrics) {
 		this.latestProgress = progress;
 		// A one-lane Target ± count steps back when its projection falls; the estimate starts again from there.
-		if (!progress.presimRunning && (!this.estimateFrom || progress.completedIterations < this.estimateFrom.completed)) {
+		if (forecastsEnd(progress) && (!this.estimateFrom || progress.completedIterations < this.estimateFrom.completed)) {
 			this.estimateFrom = { at: Date.now(), completed: progress.completedIterations };
 		}
 		// A block that mounts on this stage change reads `latestProgress` instead; one already mounted while pending hears it here.

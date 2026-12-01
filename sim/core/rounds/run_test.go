@@ -628,16 +628,21 @@ func TestRunProgressHoldsTheTotalExactly(t *testing.T) {
 			t.Fatalf("%d of %d: failed %v", tc.shown, tc.total, failed)
 		}
 		held := 0
+		var lastHeld Progress
 		for _, p := range reports {
 			if p.Completed == tc.shown && p.Total != tc.total {
 				t.Errorf("%d of %d: reported %d of %d", tc.shown, tc.total, p.Completed, p.Total)
 			}
 			if p.Completed == tc.shown {
 				held++
+				lastHeld = p.Progress
 			}
 		}
 		if held < 2 {
 			t.Errorf("%d of %d: reports %+v, want the fraction shown before and after the projection rose", tc.shown, tc.total, reports)
+		}
+		if lastHeld.Projected != 4*tc.total {
+			t.Errorf("%d of %d: the held report projects %d, want the risen %d", tc.shown, tc.total, lastHeld.Projected, 4*tc.total)
 		}
 		checkProgressMovesForward(t, fmt.Sprintf("%d of %d", tc.shown, tc.total), reports)
 	}

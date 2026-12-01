@@ -10,6 +10,7 @@ import { getGearIdentityKey } from '@sim/proto/items';
 import { bulkState, patchBulkState } from '@sim/settings/bulk_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { RequestTypes } from '@sim/sim_signal_manager';
+import { formatToPercent } from '@sim/utils/format';
 import { BULK_SIM_DEFAULT_TOP_RESULTS } from '@sim/wasm/bulk_sim/constants_auto_gen';
 import { estimateBulkSimIterations } from '@sim/wasm/bulk_sim/estimate';
 import { toastManager } from '@ui-kit/Toast';
@@ -25,6 +26,9 @@ import { type BulkFinishedRequest, rankEncounterResults } from '../results/resul
 import { type CoreBulkSimResult, runCoreBulkSim as runCoreBulkSimImpl } from './core_sim';
 import { BulkProgress, type BulkRequestIterations, type BulkStepsTiming, candidateGearProgress, requestIterationsProgress, simProgress } from './progress';
 import { bulkTopResults } from './top_results';
+
+/** The bar's total: the batch's fraction in thousandths, as the bar rounds its count up. */
+const BAR_RESOLUTION = 1000;
 
 // The stored settings plus the enchant pool, which is derived from the presets and never stored.
 const bulkRequestSettings = (player: Player<any>): BulkSettings => ({ ...createBulkSettingsProto(player), enchants: enchantPresetPool(player) });
@@ -70,7 +74,7 @@ const runOf = (player: Player<any>): BulkRun => {
 			combinationsRequestVersion: 0,
 			progress: null,
 			listeners: new Set(),
-			steps: { rows: [], groups: [], weights: [], seconds: [], running: 0, progress: 0 },
+			steps: { rows: [], groups: [], weights: [], seconds: [], running: 0, progress: 0, projectedProgress: 0 },
 			request: { before: 0, expected: 0, stepExpected: 0, fraction: 0 },
 		};
 		runs.set(player, run);
@@ -105,7 +109,23 @@ const setSimProgress = (player: Player<any>, metrics: ProgressMetrics, config: B
 	const { request } = run;
 	const stepProgress = (request.before + request.expected * requestIterationsProgress(request, metrics)) / request.stepExpected;
 	if (stepProgress > run.steps.progress) run.steps = { ...run.steps, progress: stepProgress };
-	emitProgress(player, simProgress(metrics, config, run.simStart, new Date().getTime()));
+	if (metrics.projectedIterations > 0) {
+		const projectedFraction = Math.min(1, metrics.completedIterations / metrics.projectedIterations);
+		run.steps = { ...run.steps, projectedProgress: (request.before + request.expected * projectedFraction) / request.stepExpected };
+	}
+	const sim = simProgress(metrics, config, run.simStart, new Date().getTime());
+	// The bar reads the whole batch, its finished steps and the running step's fraction, which never falls.
+	const { running, progress, groups } = run.steps;
+	const fraction = Math.min(1, (running + progress) / Math.max(1, groups.length));
+	emitProgress(
+		player,
+		sim && {
+			...sim,
+			current: fraction * BAR_RESOLUTION,
+			total: BAR_RESOLUTION,
+			readout: formatToPercent(Math.floor(fraction * 100), { maximumFractionDigits: 0 }),
+		},
+	);
 };
 
 const calculateBulkCombinations = async (host: IndividualSimHost<any>) => {
@@ -359,6 +379,7 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 		seconds: [],
 		running: 0,
 		progress: 0,
+		projectedProgress: 0,
 	};
 	// The progress dialog mounts on `isRunning` and takes the steps from the progress there, before the first stage reports.
 	setCandidateGearProgress(player);
@@ -393,7 +414,7 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 				let before = 0;
 				for (const [index, { request, overrides }] of requests.entries()) {
 					throwIfBulkAborted(player, abortSignal);
-					run.steps = { ...run.steps, running: stepIndex, progress: before / stepExpected };
+					run.steps = { ...run.steps, running: stepIndex, progress: before / stepExpected, projectedProgress: before / stepExpected };
 					run.request = { before, expected: expected[index], stepExpected, fraction: 0 };
 					before += expected[index];
 					// The last frame with the moved steps, not a reset: an unmeasured frame drops the bar's readout line until

@@ -160,7 +160,8 @@ describe('runConcurrentBulkSim', () => {
 		expect(fractions.every((fraction, i) => i === 0 || fraction >= fractions[i - 1])).toBe(true);
 		// The last report reads what the race kept: the four lanes' round 0, then the three left in rounds 1 and 2, and none
 		// of the blocks lane 3 ran ahead of its drop.
-		expect(progress.at(-2)).toMatchObject({ completedIterations: 1000, totalIterations: 1000, completedSims: 4, totalSims: 4 });
+		expect(progress.at(-2)).toMatchObject({ completedIterations: 1000, totalIterations: 1000, projectedIterations: 1000, completedSims: 4, totalSims: 4 });
+		for (const pm of progress.slice(0, -1)) expect(pm.projectedIterations).toBeGreaterThanOrEqual(pm.totalIterations);
 		// The session opened with a count, so no report carries a ± or a target.
 		for (const pm of progress) expect(pm).toMatchObject({ precisionError: 0, precisionTarget: 0 });
 	});

@@ -88,7 +88,7 @@ const replay = (times: readonly number[], groupsPerEncounter: number) => {
 	let elapsed = 0;
 	for (let running = 0; running < times.length; running++) {
 		for (const progress of [0, 0.25, 0.5, 0.75]) {
-			const estimate = batchSecondsRemaining({ groups, weights, seconds: times.slice(0, running), running, progress });
+			const estimate = batchSecondsRemaining({ groups, weights, seconds: times.slice(0, running), running, progress, projectedProgress: progress });
 			points.push({ running, estimate, truth: total - elapsed - times[running] * progress });
 		}
 		elapsed += times[running];
@@ -118,7 +118,12 @@ describe('batch time left', () => {
 	});
 
 	it('scales a bundle group’s measured time by the planned iterations of the step it predicts', () => {
-		expect(batchSecondsRemaining({ groups: [0, 0], weights: [10_000, 30_000], seconds: [4], running: 1, progress: 0.5 })).toBe(6);
+		expect(batchSecondsRemaining({ groups: [0, 0], weights: [10_000, 30_000], seconds: [4], running: 1, progress: 0.5, projectedProgress: 0.5 })).toBe(6);
+	});
+
+	it('reads the running step against its projection, not the fraction the bar holds', () => {
+		// 12 s planned for the step, a quarter of it done against a projection that rose while the bar holds a half.
+		expect(batchSecondsRemaining({ groups: [0, 0], weights: [10_000, 30_000], seconds: [4], running: 1, progress: 0.5, projectedProgress: 0.25 })).toBe(9);
 	});
 
 	it('shows nothing for a single encounter or a Gear-mode batch, where no bundle group finishes before the last step', () => {

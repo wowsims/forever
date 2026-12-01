@@ -172,6 +172,30 @@ describe('SimResultsPanel', () => {
 		expect(zone(view, '[data-testid="results-sim-time-remaining"]').textContent).toBe('sidebar.results.progress.time_remaining');
 	});
 
+	it('shows no time remaining for a Target ± run before its first ±, then one at the pace since that ±', async () => {
+		vi.useFakeTimers();
+		try {
+			const { view } = await mount(panel);
+			const remaining = () => view.container.querySelector('[data-testid="results-sim-time-remaining"]');
+			const at = (completed: number, total: number, precisionError = 0) =>
+				ProgressMetrics.create({ ...progress(1, 1, completed, total), precisionError, precisionTarget: 0.2 });
+			act(() => panel.setPending());
+			act(() => panel.setProgress(at(100, 100_000)));
+			act(() => vi.advanceTimersByTime(1000));
+			act(() => panel.setProgress(at(300, 100_000)));
+			expect(remaining()).toBeNull();
+			expect(zone(view, '[data-testid="results-progress-header"]').textContent).toBe('sidebar.results.progress.running');
+
+			act(() => panel.setProgress(at(800, 3600, 0.4)));
+			act(() => vi.advanceTimersByTime(1000));
+			act(() => panel.setProgress(at(1200, 4000, 0.3)));
+			expect(remaining()!.textContent).toBe('sidebar.results.progress.time_remaining');
+			expect(panel.secondsRemaining(at(1200, 4000, 0.3))).toBe(7);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it('commits the stage before the caller returns, so a same-task read sees it', async () => {
 		const { view } = await mount(panel);
 		// Without `flushSync` in the store the commit would wait for the end of the batch and this would

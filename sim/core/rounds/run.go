@@ -27,6 +27,7 @@ type Plan[B any] struct {
 type Progress struct {
 	Completed, Total int64 // Iterations, every lane together.
 	LanesDone, Lanes int32 // LanesDone have left the run.
+	Projected        int64 // The total as the rule projects it, before it is lowered to hold the fraction shown: what a time left reads.
 }
 
 type blockKey struct{ lane, round int32 }
@@ -139,13 +140,14 @@ func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 			total = done
 		}
 		done = min(done, total)
+		unheld := total
 		// The bar only moves forward: where the fraction would fall, the total is held at the last fraction shown. The
 		// products come before the division, so a fraction held with no new iterations keeps its total exactly.
 		if shownCompleted > 0 && float64(done)*float64(shownTotal) < float64(total)*float64(shownCompleted) {
 			total = max(done, int64(float64(done)*float64(shownTotal)/float64(shownCompleted)))
 		}
 		shownCompleted, shownTotal = done, total
-		plan.Progress(Progress{Completed: done, Total: total, LanesDone: plan.Lanes - int32(len(ledger.Live())), Lanes: plan.Lanes})
+		plan.Progress(Progress{Completed: done, Total: total, LanesDone: plan.Lanes - int32(len(ledger.Live())), Lanes: plan.Lanes, Projected: unheld})
 		lastProgress = time.Now()
 	}
 

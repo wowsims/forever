@@ -200,7 +200,7 @@ func TestBulkSimRaceReportsItsStagesInOrder(t *testing.T) {
 		default:
 			t.Fatalf("progress names stage %v", message.BulkStage)
 		}
-		if message.CompletedIterations > message.TotalIterations || message.TotalSims != 13 || message.CompletedSims > 13 {
+		if message.CompletedIterations > message.TotalIterations || message.ProjectedIterations < message.TotalIterations || message.TotalSims != 13 || message.CompletedSims > 13 {
 			t.Fatalf("progress %v", message)
 		}
 		if message.PrecisionError != 0 || message.PrecisionTarget != 0 {
@@ -289,9 +289,12 @@ func TestBulkSimRaceProgressEndsOnTheKeptIterations(t *testing.T) {
 			t.Fatalf("report %d: the fraction fell from %v to %v", i, shown, fraction)
 		}
 		shown = fraction
+		if report.Projected < report.Total {
+			t.Fatalf("report %d: projects %d below the total %d it shows", i, report.Projected, report.Total)
+		}
 	}
 	last := reports[len(reports)-1]
-	if last.Completed != kept || last.Total != kept || last.LanesDone != last.Lanes {
+	if last.Completed != kept || last.Total != kept || last.Projected != kept || last.LanesDone != last.Lanes {
 		t.Fatalf("the last report is %+v, want %d of %d with every lane done", last, kept, kept)
 	}
 	t.Logf("last reports: %+v", reports[max(0, len(reports)-5):])
