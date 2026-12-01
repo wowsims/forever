@@ -1659,17 +1659,16 @@ nmFLdPWf8agkC7y2 1-3; pHFDL6NabPXM2QAx 1-2; rzAnCVwGgjTDHp63 4-7.
 - Proc: weapon proc 1292158
 - Rate: 2 PPM, measured
 
-1,516 procs on 22,375 rolling hits, 30 wearers, 35 runs, in the main hand or the off hand: all hits 2.02 [1.92, 2.13].
-The rate is all hits, which the one-hand white and specials rates agree with. One-hand white: 2.02 [1.79, 2.23], 213
-procs on 3,150 lone units, 10 wearers. Dual-wield white, which sets no rate: 1.96 [1.68, 2.19], 249 procs on 3,784 lone
-units, 20 wearers. Specials: 1.86 [1.62, 2.14], 167 procs on 2,685 lone units, 13 wearers. Two-roll abilities, priced as
-one roll: 3.22, 4 procs on 37 lone units (Execute), left out of the rate. The paladin check, which sets no rate: 2
-paladins wear it, in reports F1MPmrQNq4v6XJ23 and V7AMDmcZWBYFpQx4, and stay out of the count. On the rolls of the other
-classes they read 1.89 [1.43, 2.45], 57 procs on 903 rolling hits (a Poisson interval: under 5 wearers), not apart from
-all hits; with them in, the count reads 2.02, so the rate is 2 either way. Travel time: the proc lands a median 149 ms
-after its hit, 98th percentile 299 ms, window [-20, 309] ms (490 isolated hits); lone units are isolated on the hit's
-own target. Dropping the swapped stretches (78 active minutes, 6% of hits, in 5 runs) moved the read from 1.90 to 2.03;
-with the chance rise of the drop taken back out it reads 2.02. Reports from 2026-11-10 to 2026-11-29.
+1,516 procs on 22,375 rolling hits, 30 wearers, 35 runs, in the main hand or the off hand: all hits 2.02 [1.92, 2.13];
+the read, 2.021, lies 0.004 under the edge between 2 and 2.05, and the interval holds both. The rate is all hits, which
+the one-hand white and specials rates agree with. One-hand white: 2.02 [1.79, 2.23], 213 procs on 3,150 lone units, 10
+wearers. Dual-wield white, which sets no rate: 1.96 [1.68, 2.19], 249 procs on 3,784 lone units, 20 wearers. Specials:
+1.86 [1.62, 2.14], 167 procs on 2,685 lone units, 13 wearers. Two-roll abilities, priced as one roll: 3.22, 4 procs on
+37 lone units (Execute), left out of the rate. Its 2 paladin wearers, in reports F1MPmrQNq4v6XJ23 1 and V7AMDmcZWBYFpQx4
+1, give no lone-unit rate, so the count holds no paladin check. Travel time: the proc lands a median 149 ms after its
+hit, 98th percentile 299 ms, window [-20, 309] ms (490 isolated hits); lone units are isolated on the hit's own target.
+Dropping the swapped stretches (78 active minutes, 6% of hits, in 5 runs) moved the read from 1.90 to 2.03; with the
+chance rise of the drop taken back out it reads 2.02. Reports from 2026-11-10 to 2026-11-29.
 
 Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 2.06 [1.96, 2.16], 1,259
 procs, 23 wearers; the reports from then on 1.86 [1.65, 2.36], 257 procs, 7 wearers.
@@ -3778,7 +3777,7 @@ The count is EV-0151 §Method, run on Flame Wrath.
 ## Count of the 2026-11-05 to 2026-11-19 reports
 
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights each section naming this count
-  lists, from every indexed wearer of the weapons; 1,856 reports in all
+  lists, from every indexed wearer of the weapons; 1,066 reports in all
 - Game build: 1.60.1.70790 to 1.60.1.70959 by report date; the sim's database is 1.60.1.70959, push 114196; the hotfix
   each player ran is not recorded
 - Date: 2026-11-05 to 2026-11-19
@@ -3895,6 +3894,4 @@ The count is EV-0221 §Method, run on these weapons with `analyze.py` version 20
 EV-0177 §Count of the 2026-11-19 to 2026-12-01 reports states the rule and its check against procs drawn at a known
 rate. Each section gives the read before the drop, after it, and with the rise taken out, and every rate priced on the
 remaining hits carries the same factor: the lone-unit rates, the class rows and the split across the hotfix. On version
-19 the three read 1.04, 2.03 and 1.05, which round to the rates they had: 1.05, 2.05 and 1.05.
-
-Grimclaw's read, 2.021, lies 0.004 under the edge between 2 and 2.05, and its interval holds both.
+19 the three read 1.04, 2.03 and 1.05, which round to 1.05, 2.05 and 1.05.
