@@ -236,6 +236,26 @@ func (unit *Unit) OnSpellRegistered(handler SpellRegisteredHandler) {
 	unit.spellRegistrationHandlers = append(unit.spellRegistrationHandlers, handler)
 }
 
+// Registers one copy of a spell for each source spell that accepts lets through, now and later, and returns the
+// lookup from a source to its copy, nil for any other spell. A copy's tag is its source's spell id, or the negated
+// item id for an item effect with no spell id. accepts also sees the copies, so it must turn them away.
+func (unit *Unit) RegisterPerSourceSpells(accepts func(*Spell) bool, build func(source *Spell) SpellConfig) func(*Spell) *Spell {
+	copies := make(map[*Spell]*Spell)
+	unit.OnSpellRegistered(func(source *Spell) {
+		if !accepts(source) {
+			return
+		}
+		config := build(source)
+		config.ActionID.Tag = source.ActionID.SpellID
+		if config.ActionID.Tag == 0 {
+			config.ActionID.Tag = -source.ActionID.ItemID
+		}
+		config.SourceActionID = source.ActionID
+		copies[source] = unit.RegisterSpell(config)
+	})
+	return func(source *Spell) *Spell { return copies[source] }
+}
+
 // Registers a new spell to the unit. Returns the newly created spell.
 func (unit *Unit) RegisterSpell(config SpellConfig) *Spell {
 	if len(unit.Spellbook) > 1000 {

@@ -52,10 +52,10 @@
     "rotation": {
       "type": "TypeAPL",
       "priorityList": [
-        {"action":{"condition":{"auraIsInactive":{"sourceUnit":{"type":"Player","index":1},"auraId":{"spellId":6788},"includeReactionTime":true}},"castSpell":{"spellId":{"spellId":10899,"rank":8},"target":{"type":"Player","index":1}}}},
-        {"action":{"condition":{"auraIsInactive":{"sourceUnit":{"type":"Player","index":1},"auraId":{"spellId":10928,"rank":8},"includeReactionTime":true}},"castSpell":{"spellId":{"spellId":10928,"rank":8},"target":{"type":"Player","index":1}}}},
-        {"action":{"condition":{"spellCanCast":{"spellId":{"spellId":1316991,"tag":1,"rank":4}}},"castSpell":{"spellId":{"spellId":1316991,"tag":1,"rank":4},"target":{"type":"Player","index":1}}}},
-        {"action":{"condition":{"auraIsActive":{"sourceUnit":{"type":"Player","index":1},"auraId":{"spellId":6788},"includeReactionTime":true}},"castSpell":{"spellId":{"spellId":6063,"rank":3},"target":{"type":"Player","index":1}}}}
+        {"action":{"condition":{"auraIsInactive":{"sourceUnit":{"type":"RandomFriendlyTarget"},"auraId":{"spellId":6788},"includeReactionTime":true}},"castSpell":{"spellId":{"spellId":10899,"rank":8},"target":{"type":"RandomFriendlyTarget"}}}},
+        {"action":{"condition":{"auraIsInactive":{"sourceUnit":{"type":"RandomFriendlyTarget"},"auraId":{"spellId":10928,"rank":8},"includeReactionTime":true}},"castSpell":{"spellId":{"spellId":10928,"rank":8},"target":{"type":"RandomFriendlyTarget"}}}},
+        {"action":{"condition":{"spellCanCast":{"spellId":{"spellId":1316991,"tag":1,"rank":4}}},"castSpell":{"spellId":{"spellId":1316991,"tag":1,"rank":4},"target":{"type":"RandomFriendlyTarget"}}}},
+        {"action":{"condition":{"auraIsActive":{"sourceUnit":{"type":"RandomFriendlyTarget"},"auraId":{"spellId":6788},"includeReactionTime":true}},"castSpell":{"spellId":{"spellId":6063,"rank":3},"target":{"type":"RandomFriendlyTarget"}}}}
       ]
     },
     "reactionTimeMs": 100,
@@ -88,6 +88,7 @@
     ]
   },
   "healingSettings": {
+    "assignment": "RaidHealing",
     "groupSize": 10
   }
 }

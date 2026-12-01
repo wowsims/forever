@@ -195,25 +195,23 @@ func TestPrayerOfFortitudeCountsOnceWithTheRaidBuff(t *testing.T) {
 	})
 }
 
+// The priest's spells that match the mask, lowest rank first.
+func spellsMatching(priest *Priest, mask int64) []*core.Spell {
+	return core.FilterSlice(priest.Spellbook, func(spell *core.Spell) bool { return spell.Matches(mask) })
+}
+
 func TestDivineAegisMetricsOnlyRecordDirectCriticalHeals(t *testing.T) {
 	sim, priest := newDiscSim(t)
 	if priest.Talents.DivineAegis == 0 {
 		t.Fatal("test talents do not enable Divine Aegis")
 	}
 	target := &priest.Unit
-	spellForMask := func(mask int64) *core.Spell {
-		for _, spell := range priest.Spellbook {
-			if spell.Matches(mask) {
-				return spell
-			}
-		}
-		return nil
-	}
 	const divineAegisTriggeredID = 431624
-	flashHeal := spellForMask(PriestSpellFlashHeal)
-	if flashHeal == nil {
+	flashHeals := spellsMatching(priest, PriestSpellFlashHeal)
+	if len(flashHeals) == 0 {
 		t.Fatal("Flash Heal was not registered")
 	}
+	flashHeal := flashHeals[0]
 	divineAegis := priest.GetSpell(core.ActionID{SpellID: divineAegisTriggeredID, Tag: flashHeal.ActionID.SpellID})
 	if divineAegis == nil {
 		t.Fatal("Divine Aegis metrics were not registered for Flash Heal")
@@ -264,17 +262,11 @@ func TestDivineAegisMetricsOnlyRecordDirectCriticalHeals(t *testing.T) {
 	}
 
 	periodicSim, periodicPriest := newDiscSim(t)
-	renew := func() *core.Spell {
-		for _, spell := range periodicPriest.Spellbook {
-			if spell.Matches(PriestSpellRenew) {
-				return spell
-			}
-		}
-		return nil
-	}()
-	if renew == nil {
+	renews := spellsMatching(periodicPriest, PriestSpellRenew)
+	if len(renews) == 0 {
 		t.Fatal("Renew was not registered")
 	}
+	renew := renews[0]
 	periodicTarget := &periodicPriest.Unit
 	if periodicPriest.GetSpell(core.ActionID{SpellID: divineAegisTriggeredID, Tag: renew.ActionID.SpellID}) != nil {
 		t.Error("Divine Aegis metrics were registered for Renew, which lands no direct heal")
@@ -295,15 +287,11 @@ func TestDivineAegisMetricsOnlyRecordDirectCriticalHeals(t *testing.T) {
 func TestPowerWordShieldRecordsAppliedAbsorbOnce(t *testing.T) {
 	sim, priest := newDiscSim(t)
 	target := &priest.Unit
-	var spell *core.Spell
-	for _, candidate := range priest.Spellbook {
-		if candidate.Matches(PriestSpellPowerWordShield) {
-			spell = candidate
-		}
+	shields := spellsMatching(priest, PriestSpellPowerWordShield)
+	if len(shields) < 2 {
+		t.Fatal("fewer than two ranks of Power Word: Shield were registered")
 	}
-	if spell == nil {
-		t.Fatal("Power Word: Shield was not registered")
-	}
+	spell, lowerRank := shields[len(shields)-1], shields[0]
 	if !spell.Cast(sim, target) {
 		t.Fatal("Power Word: Shield could not be cast on the priest")
 	}
@@ -320,16 +308,6 @@ func TestPowerWordShieldRecordsAppliedAbsorbOnce(t *testing.T) {
 		t.Errorf("replacing an unused shield changed credited capacity from %v to %v", metrics.TotalShielding, got)
 	}
 
-	var lowerRank *core.Spell
-	for _, candidate := range priest.Spellbook {
-		if candidate.Matches(PriestSpellPowerWordShield) && candidate.Rank < spell.Rank {
-			lowerRank = candidate
-			break
-		}
-	}
-	if lowerRank == nil {
-		t.Fatal("no lower rank of Power Word: Shield was registered")
-	}
 	lowerRank.SkipCastAndApplyEffects(sim, target)
 	if got := lowerRank.SpellMetrics[target.UnitIndex].TotalShielding; got != 0 {
 		t.Errorf("replacing an unused shield with a weaker one credited %v capacity, want 0", got)

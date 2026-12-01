@@ -184,9 +184,12 @@ func (rot *APLRotation) NewDotReference(targetUnitRef UnitReference, auraId *pro
 			fixedDot: rot.GetAPLDot(targetUnitRef, auraId),
 		}
 	} else {
-		dots := make([]*Dot, len(resolvedTargetUnit.Env.Encounter.AllTargetUnits))
-		for _, unit := range resolvedTargetUnit.Env.Encounter.AllTargetUnits {
-			dots[unit.UnitIndex] = rot.GetAPLDot(UnitReference{fixedUnit: unit}, auraId)
+		dots := make([]*Dot, len(resolvedTargetUnit.Env.AllUnits))
+		// Looks the spell up once, so an unknown spell warns once.
+		if rot.GetAPLSpell(auraId) != nil {
+			for _, unit := range resolvedTargetUnit.Env.AllUnits {
+				dots[unit.UnitIndex] = rot.GetAPLDot(UnitReference{fixedUnit: unit}, auraId)
+			}
 		}
 
 		return &DotReference{

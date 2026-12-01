@@ -9,35 +9,29 @@ func (priest *Priest) registerVampiricEmbrace(_ int32, rank *spelldata.Spell) {
 	healFraction := rank.EffectN(1).Percent()
 	// "You receive $s2% increased healing on yourself from this effect": the priest's own heal only.
 	selfHealMultiplier := 1 + rank.EffectN(2).Percent()
-	healingBySource := make(map[*core.Spell]*core.Spell)
 
 	veAuras := priest.NewEnemyAuraArray(func(target *core.Unit) *core.Aura {
 		return target.RegisterAura(spelldata.AuraConfig(rank, spelldata.RankLabel(rank, &priest.Unit)))
 	})
 
+	// The same Shadow spells the trigger below hears; heals, the Vampiric Embrace heal among them, and Vampiric Embrace's
+	// own cast deal no damage.
+	accepts := func(sourceSpell *core.Spell) bool {
+		return sourceSpell.SpellSchool.Matches(core.SpellSchoolShadow) && !sourceSpell.ProcMask.Matches(core.ProcMaskWhiteHit) &&
+			!sourceSpell.Flags.Matches(core.SpellFlagHelpful) && sourceSpell.ActionID.SpellID != rank.ID
+	}
 	// The party heal 15290 the debuff casts, a heal with no base of its own on the caster's party.
 	// TODO: Read the heal off spell 15290 once the store carries it.
-	priest.OnSpellRegistered(func(sourceSpell *core.Spell) {
-		// The same Shadow spells the trigger below hears; heals, the Vampiric Embrace heal among them, deal no damage.
-		if !sourceSpell.SpellSchool.Matches(core.SpellSchoolShadow) || sourceSpell.ProcMask.Matches(core.ProcMaskWhiteHit) ||
-			sourceSpell.Flags.Matches(core.SpellFlagHelpful) {
-			return
-		}
-
-		tag := sourceSpell.ActionID.SpellID
-		if tag == 0 {
-			tag = -sourceSpell.ActionID.ItemID // An item effect without a spell id.
-		}
-		healingBySource[sourceSpell] = priest.RegisterSpell(core.SpellConfig{
-			ActionID:         core.ActionID{SpellID: 15290, Tag: tag},
-			SourceActionID:   sourceSpell.ActionID,
+	healingFor := priest.RegisterPerSourceSpells(accepts, func(*core.Spell) core.SpellConfig {
+		return core.SpellConfig{
+			ActionID:         core.ActionID{SpellID: 15290},
 			SpellSchool:      core.SpellSchoolShadow,
 			DefenseType:      core.DefenseTypeMagic,
 			ProcMask:         core.ProcMaskSpellHealing,
 			Flags:            core.SpellFlagHelpful | core.SpellFlagPassiveSpell | core.SpellFlagNoOnCastComplete,
 			DamageMultiplier: 1,
 			ThreatMultiplier: 1, // TODO: Verify in game whether the heal causes threat.
-		})
+		}
 	})
 
 	priest.MakeProcTriggerAura(core.ProcTrigger{
@@ -52,7 +46,7 @@ func (priest *Priest) registerVampiricEmbrace(_ int32, rank *spelldata.Spell) {
 		},
 		// Each party member's heal is a heal of its own, which on-heal listeners hear one by one.
 		Handler: func(sim *core.Simulation, sourceSpell *core.Spell, result *core.SpellResult) {
-			heal := healingBySource[sourceSpell]
+			heal := healingFor(sourceSpell)
 			if heal == nil {
 				return
 			}

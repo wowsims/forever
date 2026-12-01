@@ -45,7 +45,7 @@ func TestStatWeightsRaidPreservesTheRequestedRoster(t *testing.T) {
 	request.Player = googleProto.Clone(request.Player).(*proto.Player)
 	request.Player.Name = "Weighted player"
 
-	got := StatWeightsRaidProto(request)
+	got := statWeightsRaidProto(request)
 	want := googleProto.Clone(original).(*proto.Raid)
 	want.Parties[0].Players[0] = request.Player
 	want.Tanks = request.Tanks
@@ -58,7 +58,7 @@ func TestStatWeightsRaidPreservesTheRequestedRoster(t *testing.T) {
 	request.Raid = nil
 	want = SinglePlayerRaidProto(request.Player, request.PartyBuffs, request.RaidBuffs, request.Debuffs)
 	want.Tanks = request.Tanks
-	if !googleProto.Equal(StatWeightsRaidProto(request), want) {
+	if !googleProto.Equal(statWeightsRaidProto(request), want) {
 		t.Fatal("a request without a roster did not use the single-player raid")
 	}
 }

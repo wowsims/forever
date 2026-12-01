@@ -262,26 +262,24 @@ func (priest *Priest) applyDivineAegis() {
 			ShieldStrengthCalculator: func(_ *core.Unit) float64 { return 0 },
 		})
 	})
-	aegisSpells := make(map[*core.Spell]*core.Spell)
 	var pendingStrength float64
-	priest.OnSpellRegistered(func(sourceSpell *core.Spell) {
+	accepts := func(sourceSpell *core.Spell) bool {
 		if !sourceSpell.ProcMask.Matches(core.ProcMaskSpellHealing) {
-			return
+			return false
 		}
 		// Penance's channel shares the heal bolt's spell id, but only the bolt lands a critical heal.
 		if sourceSpell.Matches(PriestSpellPenance) && sourceSpell.Flags.Matches(core.SpellFlagChanneled) {
-			return
+			return false
 		}
 		// Only the priest's own heals shield; an item heal's row names no priest class family.
 		row := spelldata.Find(sourceSpell.ActionID.SpellID)
 		if row == spelldata.Nil || row.ClassFlags.Family != core.ClassSpellFamilies[priest.Class] || row.CannotCrit() {
-			return
+			return false
 		}
 		healEffect := row.ProcHealEffect()
-		if healEffect == spelldata.NilEffect || healEffect.Aura == dbcenums.A_PERIODIC_HEAL {
-			return
-		}
-
+		return healEffect != spelldata.NilEffect && healEffect.Aura != dbcenums.A_PERIODIC_HEAL
+	}
+	aegisFor := priest.RegisterPerSourceSpells(accepts, func(sourceSpell *core.Spell) core.SpellConfig {
 		config := spelldata.SpellConfig(
 			&priest.Unit,
 			spellData.DivineAegisTriggered.Highest(),
@@ -289,8 +287,6 @@ func (priest *Priest) applyDivineAegis() {
 			spelldata.RemoveFlags(core.SpellFlagAPL),
 			spelldata.Flags(core.SpellFlagNoOnCastComplete),
 		)
-		config.ActionID.Tag = sourceSpell.ActionID.SpellID
-		config.SourceActionID = sourceSpell.ActionID
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 			shield := shields.Get(target)
 			if shield.IsActive() {
@@ -308,7 +304,7 @@ func (priest *Priest) applyDivineAegis() {
 				sourceSpell.RecordCustomMetric(target, "divine_aegis", gained)
 			}
 		}
-		aegisSpells[sourceSpell] = priest.RegisterSpell(config)
+		return config
 	})
 	priest.MakeProcTriggerAura(core.ProcTrigger{
 		Name:             "Divine Aegis",
@@ -318,7 +314,7 @@ func (priest *Priest) applyDivineAegis() {
 			if !result.DidCrit() {
 				return
 			}
-			aegisSpell := aegisSpells[spell]
+			aegisSpell := aegisFor(spell)
 			if aegisSpell == nil {
 				return
 			}
