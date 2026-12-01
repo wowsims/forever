@@ -20,7 +20,7 @@
 - Game build: 1.60.1.71139 with hotfixes up to push 114497, the database's build (#1324), as the owner states it for
   these reports; level 60 reads the same before and after 2026-11-21 (below)
 - Date: 2026-11-11 to 2026-11-30; the levels 47 to 59 from 2026-11-14 to 2026-11-28
-- Pull request: not recorded
+- Pull request: #1335
 
 One group is one priest in one report at one level and one talent set. A group's +healing is read off its top Flash
 Heal and Greater Heal ranks: their median normal hit, less the rank's amount at that level, over the rank's
