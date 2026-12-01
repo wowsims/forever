@@ -142,6 +142,16 @@
 			"raid": "Raid",
 			"world_drop": "World Drop"
 		},
+		"item_qualities": {
+			"junk": "Poor",
+			"common": "Common",
+			"uncommon": "Uncommon",
+			"rare": "Rare",
+			"epic": "Epic",
+			"legendary": "Legendary",
+			"artifact": "Artifact",
+			"heirloom": "Heirloom"
+		},
 		"raids": {
 			"unknown": "Unknown",
 			"mc": "Molten Core",
@@ -558,6 +568,10 @@
 				"stats": {
 					"title": "Stats",
 					"label": "Has every stat"
+				},
+				"quality": {
+					"title": "Quality",
+					"label": "Any of these qualities"
 				},
 				"bonus": {
 					"title": "Bonus",

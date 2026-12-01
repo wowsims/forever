@@ -3,6 +3,7 @@ import {
 	type ArmorType,
 	type CreatureFamily,
 	Faction,
+	type ItemQuality,
 	ItemSlot,
 	type MobType,
 	type RangedWeaponType,
@@ -15,6 +16,7 @@ import {
 	translateAreaType,
 	translateArmorType,
 	translateCreatureFamily,
+	translateItemQuality,
 	translateMobType,
 	translateRaidFilter,
 	translateRangedWeaponType,
@@ -45,7 +47,7 @@ const factionLabels: Record<Faction, string> = {
 
 type FilterListField = { [K in keyof DatabaseFilters]-?: DatabaseFilters[K] extends Array<number> ? K : never }[keyof DatabaseFilters];
 // The fields one multi-pick combo box edits; a pick narrows the item list.
-type MultiPickField = 'areaTypes' | 'mobTypes' | 'creatureFamilies' | 'itemStats';
+type MultiPickField = 'areaTypes' | 'mobTypes' | 'creatureFamilies' | 'itemStats' | 'itemQualities';
 type FilterNumberField = { [K in keyof DatabaseFilters]-?: DatabaseFilters[K] extends number ? K : never }[keyof DatabaseFilters];
 
 const SPEED_OPTIONS = { float: true, positive: true };
@@ -66,6 +68,8 @@ export interface FiltersMenuViewProps {
 	creatureFamilies: ReadonlyArray<CreatureFamily>;
 	/** The stats some item carries, by itself or with a random suffix; picking several narrows the list to the items with all of them. */
 	itemStats: ReadonlyArray<Stat>;
+	/** The qualities some item has; picking several narrows the list to the items of any of them. */
+	itemQualities: ReadonlyArray<ItemQuality>;
 	canDualWield: boolean;
 	/** The player's race's faction, which names the faction filter's default option. */
 	raceFaction: Faction;
@@ -84,6 +88,7 @@ export const FiltersMenuView = ({
 	mobTypes,
 	creatureFamilies,
 	itemStats,
+	itemQualities,
 	canDualWield,
 	raceFaction,
 }: FiltersMenuViewProps) => {
@@ -189,6 +194,17 @@ export const FiltersMenuView = ({
 					/>
 				</div>
 			</MenuSection>
+			{multiCount('itemQualities', itemQualities) > 0 && (
+				<MenuSection name={i18n.t('gear_tab.gear_picker.filters.quality.title')}>
+					{multiPicker(
+						'itemQualities',
+						'filters-item-quality',
+						i18n.t('gear_tab.gear_picker.filters.quality.label'),
+						itemQualities,
+						translateItemQuality,
+					)}
+				</MenuSection>
+			)}
 			{multiCount('itemStats', itemStats) > 0 && (
 				<MenuSection name={i18n.t('gear_tab.gear_picker.filters.stats.title')}>
 					{multiPicker('itemStats', 'filters-item-stats', i18n.t('gear_tab.gear_picker.filters.stats.label'), itemStats, translateStat)}
@@ -309,7 +325,7 @@ export const FiltersMenu = ({ slot, open, onOpenChange }: FiltersMenuProps) => {
 	const filters = useStoreSubscribe(subscribeSimField(sim, 'filters'), () => sim.getFilters());
 	const playerClass = player.getPlayerClass();
 	const raceFaction = useStoreSubscribe(subscribePlayerField(player, 'race'), () => player.getFaction());
-	const { areaTypes, mobTypes, creatureFamilies, itemStats } = useMemo(() => {
+	const { areaTypes, mobTypes, creatureFamilies, itemStats, itemQualities } = useMemo(() => {
 		const items = sim.db.getAllItems();
 		const listed = <T extends number>(typesOf: (item: (typeof items)[number]) => Array<T>) => [...new Set(items.flatMap(typesOf))].sort((a, b) => a - b);
 		// Each random suffix is read once, however many items can roll it.
@@ -324,6 +340,7 @@ export const FiltersMenu = ({ slot, open, onOpenChange }: FiltersMenuProps) => {
 			mobTypes: listed(item => item.mobTypes),
 			creatureFamilies: listed(item => item.creatureFamilies),
 			itemStats: [...carried].sort((a, b) => a - b),
+			itemQualities: listed(item => [item.quality]),
 		};
 	}, [sim.db]);
 
@@ -345,6 +362,7 @@ export const FiltersMenu = ({ slot, open, onOpenChange }: FiltersMenuProps) => {
 			mobTypes={mobTypes}
 			creatureFamilies={creatureFamilies}
 			itemStats={itemStats}
+			itemQualities={itemQualities}
 			canDualWield={player.getPlayerSpec().canDualWield}
 			raceFaction={raceFaction}
 		/>
