@@ -2093,8 +2093,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-TheLobotomizer-19324"
  value: {
-  dps: 442.69464
-  tps: 2248.72634
+  dps: 441.7272
+  tps: 2246.64633
   dtps: 336.49629
   hps: 125.77035
  }
