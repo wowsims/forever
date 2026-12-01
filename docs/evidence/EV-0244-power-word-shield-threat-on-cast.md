@@ -10,7 +10,7 @@
   04:43 UTC, 70888 from 2026-11-11 02:19 UTC, 70938 from 2026-11-13 01:36 UTC, 70959 from 2026-11-17 15:19 UTC, 71037
   from 2026-11-20 18:23 UTC); the hotfix each player ran is not recorded
 - Date: 2026-11-05 to 2026-11-20
-- Pull request: not opened yet
+- Pull request: #1337
 
 ## Method
 
