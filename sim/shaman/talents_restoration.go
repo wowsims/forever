@@ -164,10 +164,8 @@ func (shaman *Shaman) applyPurification() {
 }
 
 // The talent teaches Riptide (408521).
-//
-// TODO: To be implemented with the healing spells.
 func (shaman *Shaman) applyRiptide() {
-	if !shaman.Talents.Riptide {
-		return
+	if shaman.Talents.Riptide {
+		shaman.registerRiptide()
 	}
 }

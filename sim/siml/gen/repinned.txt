@@ -102,3 +102,4 @@ item.totem_of_the_storm_272432: was item 272432, now nothing
 druid.spell.improved_wrath: was spell 16814, now nothing
 druid.spell.improved_moonfire: was spell 16821, now nothing
 druid.spell.moonfury: was spell 16896, now nothing
+shaman.spell.riptide: was spell 408521, now spell 1239243 rank 3

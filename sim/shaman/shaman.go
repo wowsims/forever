@@ -89,6 +89,7 @@ type Shaman struct {
 	TotemExpirations [4]time.Duration
 
 	Stormstrike *core.Spell
+	riptides    []riptideRank
 
 	LightningShield     *core.Spell
 	LightningShieldAura *core.Aura
