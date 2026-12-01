@@ -1115,7 +1115,7 @@ At a rate this low the swap drop also takes stretches that chance alone leaves: 
 drop's 300 s of activity, and 0.7% of the gaps between procs run that long at any rate. With procs drawn at 0.50 PPM on
 the count's own rolling hits, 300 times, the same drop takes 3.0% [2.2, 3.7] of the expected procs in 56 [42, 70]
 stretches and lifts the read by 3.1% [2.3, 3.9]; in the count it takes 4.0% in 69 stretches. The read before the drop is
-0.50 [0.49, 0.51], and the dropped read with the chance share taken back out is 0.51; both round to 0.5. The lone-unit
+0.500 [0.488, 0.510], and the dropped read with the chance share taken back out is 0.505; both round to 0.5. The lone-unit
 rates are counted on the hits the drop leaves and carry the same lift.
 
 Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 0.52 [0.50, 0.53], 3,340
@@ -1128,8 +1128,8 @@ The analyzer run on the runs of one hand or one period alone, a period by the ru
 | One hand, no off-hand weapon                                    |      91 | 2,168 | 152,609 | 0.50 [0.48, 0.52] |                 0.48 |
 | Main hand of a dual wielder                                     |     148 | 5,082 | 346,796 | 0.52 [0.50, 0.53] |                 0.50 |
 | Off hand                                                        |     178 | 3,721 | 245,290 | 0.54 [0.52, 0.55] |                 0.51 |
-| Before push 114281 (2026-11-20 00:00 UTC)                       |      32 | 1,138 |  74,922 | 0.54 [0.51, 0.56] |                 0.51 |
-| From push 114281 to push 114313 (2026-11-20 23:47 UTC)          |      17 |   494 |  33,481 | 0.52 [0.47, 0.55] |                 0.50 |
+| Before 2026-11-20 00:00 UTC                                     |      32 | 1,138 |  74,922 | 0.54 [0.51, 0.56] |                 0.51 |
+| From 2026-11-20 00:00 UTC to push 114313 (23:47 UTC)            |      17 |   494 |  33,481 | 0.52 [0.47, 0.55] |                 0.50 |
 | From push 114313 to 2026-11-24 01:00 UTC                        |      76 | 1,708 | 119,078 | 0.51 [0.48, 0.53] |                 0.49 |
 | From 2026-11-24 01:00 UTC to push 114399 (2026-11-25 01:15 UTC) |      35 |   678 |  43,072 | 0.56 [0.51, 0.61] |                 0.54 |
 | From push 114399                                                |     294 | 6,953 | 473,416 | 0.52 [0.51, 0.53] |                 0.50 |
