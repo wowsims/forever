@@ -520,6 +520,8 @@ message UnitMetrics {
 	repeated ResourceMetrics resources = 10;
 
 	repeated UnitMetrics pets = 7;
+
+	int32 summon_item_id = 17; // The item that summons a pet, whose icon the results show it with; 0 for any other unit.
 }
 
 // Results for a whole raid.

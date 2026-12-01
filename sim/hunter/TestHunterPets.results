@@ -40,6 +40,7 @@ character_stats_results: {
   final_stats: 60
   final_stats: 0
   final_stats: 1120
+  final_stats: 0
   final_stats: 5.5
   final_stats: 5.5
   final_stats: 27.3572
@@ -1261,6 +1262,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-GnomishBattleChicken-10725"
+ value: {
+  dps: 776.57264
+  tps: 476.32115
+  dtps: 4.65792
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-GnomishHarmPreventionBelt-10721"
  value: {
   dps: 748.23689
@@ -1847,8 +1856,8 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-RingofSaviors-1447"
  value: {
-  dps: 750.67756
-  tps: 475.90713
+  dps: 750.66082
+  tps: 475.91014
   dtps: 4.68148
  }
 }

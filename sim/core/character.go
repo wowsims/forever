@@ -800,6 +800,7 @@ func (character *Character) GetMetricsProto() *proto.UnitMetrics {
 	metrics.Pets = make([]*proto.UnitMetrics, len(character.Pets))
 	for i, pet := range character.Pets {
 		metrics.Pets[i] = pet.GetMetricsProto()
+		metrics.Pets[i].SummonItemId = pet.summonItemID
 	}
 
 	return metrics

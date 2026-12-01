@@ -40,6 +40,7 @@ character_stats_results: {
   final_stats: 41
   final_stats: 0
   final_stats: 385
+  final_stats: 0
   final_stats: 4
   final_stats: 4
   final_stats: 16.05
@@ -796,6 +797,14 @@ dps_results: {
   dps: 815.52576
   tps: 582.56048
   dtps: 8.06583
+ }
+}
+dps_results: {
+ key: "TestShadowPriest-AllItems-GnomishBattleChicken-10725"
+ value: {
+  dps: 824.85382
+  tps: 582.90117
+  dtps: 8.68522
  }
 }
 dps_results: {

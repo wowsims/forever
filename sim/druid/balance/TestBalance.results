@@ -40,6 +40,7 @@ character_stats_results: {
   final_stats: 35
   final_stats: 0
   final_stats: 385
+  final_stats: 0
   final_stats: 8
   final_stats: 8
   final_stats: 17.2
@@ -88,6 +89,7 @@ stat_weights_results: {
   weights: 0
   weights: 0
   weights: 0.15255
+  weights: 0
   weights: 0
   weights: 0
   weights: 0
@@ -931,6 +933,14 @@ dps_results: {
   dps: 882.19948
   tps: 879.43395
   dtps: 8.67707
+ }
+}
+dps_results: {
+ key: "TestBalance-AllItems-GnomishBattleChicken-10725"
+ value: {
+  dps: 895.41587
+  tps: 883.70519
+  dtps: 9.62696
  }
 }
 dps_results: {

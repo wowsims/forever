@@ -40,6 +40,7 @@ character_stats_results: {
   final_stats: 73
   final_stats: 0
   final_stats: 1120
+  final_stats: 0
   final_stats: 4
   final_stats: 4
   final_stats: 41.35
@@ -891,6 +892,14 @@ dps_results: {
   dps: 869.04658
   tps: 641.17768
   hps: 45.07222
+ }
+}
+dps_results: {
+ key: "TestFeralCat-AllItems-GnomishBattleChicken-10725"
+ value: {
+  dps: 893.37703
+  tps: 648.54243
+  hps: 46.44472
  }
 }
 dps_results: {

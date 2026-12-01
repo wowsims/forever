@@ -40,6 +40,7 @@ character_stats_results: {
   final_stats: 68
   final_stats: 1
   final_stats: 1120
+  final_stats: 0
   final_stats: 12.2
   final_stats: 12.2
   final_stats: 34.1115
@@ -1027,6 +1028,14 @@ dps_results: {
   dps: 805.61477
   tps: 571.98649
   hps: 59.91556
+ }
+}
+dps_results: {
+ key: "TestRogue-AllItems-GnomishBattleChicken-10725"
+ value: {
+  dps: 840.89476
+  tps: 586.33219
+  hps: 62.42333
  }
 }
 dps_results: {

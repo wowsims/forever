@@ -122,10 +122,11 @@ func (swr *StatWeightsResult) ToProto() *proto.StatWeightsResult {
 // player already has and overstates the next ones. A weapon skill point's value moves with the skill, and
 // its weight is the average of the next points'. Feral Combat skill counts the same way. Spell Piercing
 // below the player's would turn into target resistance the gear never meets, and its bonus starts only
-// at a 1% share, so its weight is the next points' too.
+// at a 1% share, so its weight is the next points' too. HP5 at or below 0 regenerates nothing, and most
+// gear carries none.
 func weighedAboveBaselineOnly(stat stats.UnitStat) bool {
 	if isHandWeaponSkill(stat) || stat.EqualsPseudoStat(proto.PseudoStat_PseudoStatFeralCombatSkill) ||
-		stat.EqualsStat(stats.SpellPiercing) {
+		stat.EqualsStat(stats.SpellPiercing) || stat.EqualsStat(stats.HP5) {
 		return true
 	}
 	rating, _, hasRating := ratingBehindStat(stat)

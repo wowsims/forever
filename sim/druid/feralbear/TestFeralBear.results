@@ -40,6 +40,7 @@ character_stats_results: {
   final_stats: 83
   final_stats: 0
   final_stats: 1360
+  final_stats: 0
   final_stats: 6.3
   final_stats: 6.3
   final_stats: 29.45
@@ -95,6 +96,7 @@ stat_weights_results: {
   weights: 0
   weights: 0
   weights: 0.01118
+  weights: 0
   weights: 0
   weights: 0
   weights: 0
@@ -1045,6 +1047,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralBear-AllItems-GnomishBattleChicken-10725"
+ value: {
+  dps: 465.48502
+  tps: 2376.18643
+  dtps: 322.77563
+  hps: 129.77409
+ }
+}
+dps_results: {
  key: "TestFeralBear-AllItems-GnomishHarmPreventionBelt-10721"
  value: {
   dps: 457.207
@@ -1425,10 +1436,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-Lifestone-833"
  value: {
-  dps: 465.48502
-  tps: 2376.18643
-  dtps: 322.77563
-  hps: 129.77409
+  dps: 466.13687
+  tps: 2375.188
+  dtps: 323.79282
+  hps: 129.78189
  }
 }
 dps_results: {
@@ -1695,10 +1706,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-RingofSaviors-1447"
  value: {
-  dps: 460.4424
-  tps: 2349.82829
-  dtps: 324.24369
-  hps: 129.28336
+  dps: 461.43008
+  tps: 2353.66225
+  dtps: 324.16903
+  hps: 129.05587
  }
 }
 dps_results: {
@@ -2136,10 +2147,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-ToySoldier-274386"
  value: {
-  dps: 465.48502
-  tps: 2376.18643
-  dtps: 322.77563
-  hps: 129.77409
+  dps: 466.13687
+  tps: 2375.17497
+  dtps: 323.79282
+  hps: 129.78189
  }
 }
 dps_results: {

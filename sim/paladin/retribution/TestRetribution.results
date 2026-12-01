@@ -40,6 +40,7 @@ character_stats_results: {
   final_stats: 68
   final_stats: 0
   final_stats: 1620
+  final_stats: 0
   final_stats: 7
   final_stats: 7
   final_stats: 29.6296
@@ -156,7 +157,7 @@ dps_results: {
  key: "TestRetribution-AllItems-BattlegearofValor"
  value: {
   dps: 806.74485
-  tps: 659.73055
+  tps: 659.70412
   dtps: 5.27102
   hps: 26.91508
  }
@@ -264,7 +265,7 @@ dps_results: {
  key: "TestRetribution-AllItems-BlessedPlate"
  value: {
   dps: 854.80585
-  tps: 699.63453
+  tps: 699.56059
   dtps: 6.26204
   hps: 25.18707
  }
@@ -1098,6 +1099,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRetribution-AllItems-GnomishBattleChicken-10725"
+ value: {
+  dps: 991.16319
+  tps: 794.93938
+  dtps: 4.55127
+  hps: 26.73884
+ }
+}
+dps_results: {
  key: "TestRetribution-AllItems-GnomishHarmPreventionBelt-10721"
  value: {
   dps: 928.39828
@@ -1398,7 +1408,7 @@ dps_results: {
  key: "TestRetribution-AllItems-Lifestone-833"
  value: {
   dps: 950.51749
-  tps: 774.04037
+  tps: 773.99595
   dtps: 3.95435
   hps: 25.77979
  }
@@ -1767,7 +1777,7 @@ dps_results: {
  key: "TestRetribution-AllItems-RingofSaviors-1447"
  value: {
   dps: 940.7122
-  tps: 766.13135
+  tps: 766.09564
   dtps: 3.98378
   hps: 25.7808
  }
@@ -2172,7 +2182,7 @@ dps_results: {
  key: "TestRetribution-AllItems-TheGladiator"
  value: {
   dps: 869.35252
-  tps: 710.02296
+  tps: 710.00305
   dtps: 4.93521
   hps: 25.45581
  }
@@ -2316,7 +2326,7 @@ dps_results: {
  key: "TestRetribution-AllItems-ToySoldier-274386"
  value: {
   dps: 950.51749
-  tps: 774.04037
+  tps: 773.99357
   dtps: 3.95435
   hps: 25.77979
  }

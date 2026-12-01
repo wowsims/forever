@@ -40,6 +40,7 @@ character_stats_results: {
   final_stats: 68
   final_stats: 0
   final_stats: 1120
+  final_stats: 0
   final_stats: 12.8
   final_stats: 12.8
   final_stats: 22.9296
@@ -1076,6 +1077,14 @@ dps_results: {
   dps: 868.01946
   tps: 787.25175
   dtps: 4.59457
+ }
+}
+dps_results: {
+ key: "TestElemental-AllItems-GnomishBattleChicken-10725"
+ value: {
+  dps: 881.52784
+  tps: 785.54334
+  dtps: 5.21965
  }
 }
 dps_results: {

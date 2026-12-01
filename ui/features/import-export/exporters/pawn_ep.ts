@@ -23,6 +23,7 @@ const STAT_NAMES: Record<Stat, string> = {
 	[Stat.StatHealth]: '',
 	[Stat.StatBonusArmor]: '',
 	[Stat.StatArmorNoMods]: '',
+	[Stat.StatHP5]: '',
 	[Stat.StatHealingPower]: 'Healing',
 	[Stat.StatSpellDamage]: 'SpellDamage',
 	[Stat.StatArcaneDamage]: 'ArcaneSpellDamage',

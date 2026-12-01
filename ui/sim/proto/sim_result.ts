@@ -605,7 +605,11 @@ export class UnitMetrics {
 
 		let petIdPromise: Promise<ActionId | null> = Promise.resolve(null);
 		if (isPet) {
-			petIdPromise = ActionId.fromPetName(metrics.name).fill(raidIndex);
+			petIdPromise = metrics.summonItemId
+				? ActionId.fromItemId(metrics.summonItemId)
+						.fill(raidIndex)
+						.then(item => ActionId.fromPetName(metrics.name, item.iconUrl))
+				: ActionId.fromPetName(metrics.name).fill(raidIndex);
 		}
 
 		const actions = await actionsPromise;
