@@ -6,18 +6,21 @@ import (
 
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/tools/database/dbc"
 	"github.com/wowsims/forever/tools/database/overrides"
 )
 
 // Test items and spells: a use that summons, an equip aura whose trigger summons, a use written by hand, a use that
-// summons a totem, and a use whose summon the test adds to overrides.NotGuardianSummons.
+// summons a totem, a use whose summon the test adds to overrides.NotGuardianSummons, and a use of dummies whose
+// tooltip names its summon, as Gnomish Battle Chicken's 23133 names 13166; the test pins the reference.
 const (
 	summonUseItem, summonUseSpell                     = 990001, 990101
 	summonProcItem, summonProcAura, summonProcTrigger = 990002, 990102, 990112
 	summonHandItem, summonHandSpell                   = 990003, 990103
 	summonTotemItem, summonTotemSpell                 = 990004, 990104
 	summonExcludedItem, summonExcludedSpell           = 990005, 990105
+	summonDummyItem, summonDummySpell, summonDummyRef = 990006, 23133, 13166
 )
 
 func summonEffect(creature, properties int, count float64) map[int]dbc.SpellEffect {
@@ -27,6 +30,10 @@ func summonEffect(creature, properties int, count float64) map[int]dbc.SpellEffe
 func summonInputs(t *testing.T) (*dbc.DBC, *WowDatabase) {
 	overrides.NotGuardianSummons[summonExcludedSpell] = "a test summon that is no guardian"
 	t.Cleanup(func() { delete(overrides.NotGuardianSummons, summonExcludedSpell) })
+	dummy := spelldata.MustFind(summonDummySpell)
+	refs := dummy.RefIDs
+	dummy.RefIDs = []int32{summonDummyRef}
+	t.Cleanup(func() { dummy.RefIDs = refs })
 	instance := &dbc.DBC{
 		ItemEffectsByParentID: map[int][]dbc.ItemEffect{
 			summonUseItem:      {{TriggerType: dbc.ITEM_SPELLTRIGGER_ON_USE, SpellID: summonUseSpell}},
@@ -34,6 +41,7 @@ func summonInputs(t *testing.T) (*dbc.DBC, *WowDatabase) {
 			summonHandItem:     {{TriggerType: dbc.ITEM_SPELLTRIGGER_ON_USE, SpellID: summonHandSpell}},
 			summonTotemItem:    {{TriggerType: dbc.ITEM_SPELLTRIGGER_ON_USE, SpellID: summonTotemSpell}},
 			summonExcludedItem: {{TriggerType: dbc.ITEM_SPELLTRIGGER_ON_USE, SpellID: summonExcludedSpell}},
+			summonDummyItem:    {{TriggerType: dbc.ITEM_SPELLTRIGGER_ON_USE, SpellID: summonDummySpell}},
 		},
 		SpellEffects: map[int]map[int]dbc.SpellEffect{
 			summonUseSpell:      summonEffect(800001, 6853, 3),
@@ -42,16 +50,19 @@ func summonInputs(t *testing.T) (*dbc.DBC, *WowDatabase) {
 			summonHandSpell:     summonEffect(800003, 6698, 1),
 			summonTotemSpell:    summonEffect(800004, int(totemSlotSummonProperties[2]), 5),
 			summonExcludedSpell: summonEffect(800005, 6812, 1),
+			summonDummySpell:    {0: {EffectType: dbcenums.E_DUMMY}},
+			summonDummyRef:      summonEffect(800006, int(spelldata.HealthSummonProperties[0]), 800),
 		},
 	}
 	db := NewWowDatabase()
-	for _, id := range []int32{summonUseItem, summonProcItem, summonHandItem, summonTotemItem, summonExcludedItem} {
+	for _, id := range []int32{summonUseItem, summonProcItem, summonHandItem, summonTotemItem, summonExcludedItem, summonDummyItem} {
 		db.Items[id] = &proto.UIItem{Id: id, Name: "Test Summoner"}
 	}
 	return instance, db
 }
 
-// A use, and an equip spell's trigger, each reach their summon's creature and count; a hand-written item is marked,
+// A use, an equip spell's trigger and a use of dummies through the one spell its tooltip names each reach their
+// summon's creature and count, one where the base points are the creature's health; a hand-written item is marked,
 // and a totem and a summon NotGuardianSummons names stay out.
 func TestItemSummonsFindsEveryGuardianSummon(t *testing.T) {
 	instance, db := summonInputs(t)
@@ -61,6 +72,7 @@ func TestItemSummonsFindsEveryGuardianSummon(t *testing.T) {
 		{itemID: summonUseItem, name: "Test Summoner", onUse: true, spellID: summonUseSpell, summonID: summonUseSpell, creature: 800001, count: 3},
 		{itemID: summonProcItem, name: "Test Summoner", spellID: summonProcAura, summonID: summonProcTrigger, creature: 800002, count: 1},
 		{itemID: summonHandItem, name: "Test Summoner", onUse: true, spellID: summonHandSpell, summonID: summonHandSpell, creature: 800003, count: 1, byHand: true},
+		{itemID: summonDummyItem, name: "Test Summoner", onUse: true, spellID: summonDummySpell, summonID: summonDummyRef, creature: 800006, count: 1},
 	}
 	if len(summons) != len(want) {
 		t.Fatalf("found %d summons, want %d: %+v", len(summons), len(want), summons)
@@ -94,5 +106,13 @@ func TestRenderItemGuardiansRegistersOnlyTheUsesTheStoreCarries(t *testing.T) {
 	}
 	if strings.Contains(stored, "{990003,") {
 		t.Errorf("the file registers the hand-written item:\n%s", stored)
+	}
+}
+
+// The item effects leave a use of dummies that summons by script to the guardian file, as they leave an E_SUMMON.
+func TestItemEffectIsSupportedSkipsAUseThatSummonsByScript(t *testing.T) {
+	instance, _ := summonInputs(t)
+	if ItemEffectIsSupported(instance, summonDummySpell) {
+		t.Error("23133, which summons 13166 by script, reads as an item effect the stat generators support")
 	}
 }

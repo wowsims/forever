@@ -1745,6 +1745,9 @@ func enchantGrantEffects(effects map[int]dbc.SpellEffect) map[int]*dbc.SpellEffe
 // Names the ignore-list rule that excluded an effect, for the comment emitted in the generated
 // file. Returns "" when nothing excludes it.
 func ignoredEffectReason(instance *dbc.DBC, effectID int) string {
+	if scripted := scriptedSummon(instance, effectID); scripted != 0 {
+		return fmt.Sprintf("summons %d by script", scripted)
+	}
 	for _, effect := range instance.SpellEffectsInOrder(effectID) {
 		if params, ok := IgnoreSpellEffectByAuraType[effect.EffectAura]; ok {
 			if len(params) == 0 || slices.Contains(params, effect.EffectMiscValues[0]) {
@@ -1795,6 +1798,9 @@ func storeSkippedEffect(id int32, name string, buffID int32, instance *dbc.DBC, 
 }
 
 func ItemEffectIsSupported(instance *dbc.DBC, effectID int) bool {
+	if scriptedSummon(instance, effectID) != 0 {
+		return false
+	}
 	supported := true
 	if effects, ok := instance.SpellEffects[effectID]; ok {
 		for _, effect := range effects {

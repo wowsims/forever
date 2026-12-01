@@ -25,13 +25,12 @@ var summonedSkeleton = shared.GuardianCreature{
 	Swing:  shared.GuardianSwing{Share: 1.0, Speed: 2.0, Variance: 0.14},
 }
 
-// Gnomish Battle Chicken 10725: "Creates a Battle Chicken that will fight for you for 1.50 min or until it is
-// destroyed." Health, armor, swing and spell timing in EV-0241.
+// The Battle Chicken 8836 that Gnomish Battle Chicken's 13166 summons. Health, armor, swing and spell timing in
+// EV-0241.
 var battleChicken = shared.GuardianCreature{
-	Name:         "Battle Chicken",
-	SummonHealth: true,
-	Armor:        1.0,
-	Swing:        shared.GuardianSwing{Damage: 1, Speed: 2.0},
+	Name:  "Battle Chicken",
+	Armor: 1.0,
+	Swing: shared.GuardianSwing{Damage: 1, Speed: 2.0},
 	Casts: []shared.GuardianCast{{
 		FirstMax:   15 * time.Second,
 		FirstLabel: "Battle Squawk First",
@@ -44,14 +43,4 @@ var battleChicken = shared.GuardianCreature{
 		WaitLabel:  "Chicken Fury Wait",
 		Config:     shared.GuardianBuff(13168),
 	}},
-}
-
-func init() {
-	// Gnomish Battle Chicken
-	// https://www.wowhead.com/forever/item=10725/gnomish-battle-chicken
-	//
-	// Use: Creates a Battle Chicken that will fight for you for 1.50 min or until it is destroyed.
-	//
-	// The use 23133 is a dummy that summons 13166 by script, so the generator never reaches it.
-	shared.NewGuardianOnUse(10725, 13166, GuardianCreatures)
 }

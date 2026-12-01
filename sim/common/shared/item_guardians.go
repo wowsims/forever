@@ -15,15 +15,14 @@ import (
 
 // A creature an item or a set bonus summons as a guardian, as the logs measure it. The game files hold no creature
 // row, only the summon's, so the creature's health, armor, swing and spells are stated as shares of the creature
-// numbers for its level.
+// numbers for its level, or as a flat swing where the logs read one.
 type GuardianCreature struct {
-	Name         string         // The pet's name; with more than one up at once, numbered.
-	Level        int32          // The creature's own level when it does not take its owner's; 0 takes the owner's.
-	Health       float64        // Share of the creature health.
-	SummonHealth bool           // The summon's base points are the creature's health in place of Health, and it brings one.
-	Armor        float64        // Share of the creature armor.
-	Swing        GuardianSwing  // A zero Speed: the guardian never swings.
-	Casts        []GuardianCast // The spells the guardian casts between swings, each on its own timer.
+	Name   string         // The pet's name; with more than one up at once, numbered.
+	Level  int32          // The creature's own level when it does not take its owner's; 0 takes the owner's.
+	Health float64        // Share of the creature health, unless the summon states it (HealthSummonProperties).
+	Armor  float64        // Share of the creature armor.
+	Swing  GuardianSwing  // A zero Speed: the guardian never swings.
+	Casts  []GuardianCast // The spells the guardian casts between swings, each on its own timer.
 }
 
 // A physical swing whose normal hit before armor is Share of Speed seconds of the creature dps plus Damage, Variance
@@ -54,9 +53,10 @@ func (glance *GuardianGlance) damage(level int32) [2]float64 {
 	return glance.Damage[pick]
 }
 
-// A spell the guardian casts on its target: the first within FirstMax of the summon, each next one a uniform wait of
-// WaitMin to WaitMax after the last one's cast end, or none with a zero WaitMax. A hardcast holds the swing. The wait
-// is drawn as the cast ends, before the cast's own rolls, and a cast that fails to start waits a fresh draw from then.
+// A spell the guardian casts, on its target or on itself: the first within FirstMax of the summon, each next one a
+// uniform wait of WaitMin to WaitMax after the last one's cast end, or none with a zero WaitMax. A hardcast holds the
+// swing. The wait is drawn as the cast ends, before the cast's own rolls, and a cast that fails to start waits a fresh
+// draw from then.
 type GuardianCast struct {
 	FirstMax              time.Duration
 	WaitMin, WaitMax      time.Duration
@@ -74,7 +74,7 @@ type Guardian struct {
 }
 
 type guardianCast struct {
-	*GuardianCast
+	GuardianCast
 	spell  *core.Spell
 	nextAt time.Duration
 }
@@ -82,7 +82,7 @@ type guardianCast struct {
 // Builds the guardians an item summons with the item's owner: as many as the summon brings at once.
 // Where more can be up than one summon brings, each piece carrying one registers its own under its own name.
 func RegisterItemGuardian(itemID int32, summon *spelldata.Spell, creature GuardianCreature) {
-	count := summonCount(summon, creature)
+	count := summonCount(summon)
 	builders := make([]func(owner *core.Character) core.PetAgent, count)
 	for i := range builders {
 		name := creature.Name
@@ -117,11 +117,15 @@ func NewGuardianOnUse(itemID int32, summonID int32, creatures map[int32]Guardian
 
 // How many creatures one cast of the summon puts up: its base points, one where it states none or they are the
 // creature's health.
-func summonCount(summon *spelldata.Spell, creature GuardianCreature) int {
-	if creature.SummonHealth {
+func summonCount(summon *spelldata.Spell) int {
+	if statesHealth(summon) {
 		return 1
 	}
 	return max(1, int(summon.SummonEffect().BasePoints))
+}
+
+func statesHealth(summon *spelldata.Spell) bool {
+	return slices.Contains(spelldata.HealthSummonProperties, summon.SummonEffect().Misc2)
 }
 
 // The spots beside the caster a summon can put its creature on.
@@ -145,7 +149,7 @@ func newGuardian(owner *core.Character, name string, summon *spelldata.Spell, cr
 		panic(fmt.Sprintf("%s: the game files hold no creature values for level %d", creature.Name, level))
 	}
 	health := creature.Health * values.Health
-	if creature.SummonHealth {
+	if statesHealth(summon) {
 		health = summon.SummonEffect().BasePoints
 	}
 	guardian := &Guardian{summon: summon, creature: creature, Pet: core.NewPet(core.PetConfig{
@@ -203,8 +207,8 @@ func (guardian *Guardian) Initialize() {
 			}
 		})
 	}
-	for i := range guardian.creature.Casts {
-		cast := &guardianCast{GuardianCast: &guardian.creature.Casts[i]}
+	for _, c := range guardian.creature.Casts {
+		cast := &guardianCast{GuardianCast: c}
 		config := cast.Config(guardian)
 		applyEffects := config.ApplyEffects
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
@@ -214,11 +218,9 @@ func (guardian *Guardian) Initialize() {
 		cast.spell = guardian.RegisterSpell(config)
 		guardian.casts = append(guardian.casts, cast)
 	}
-	if len(guardian.casts) > 0 {
-		guardian.OnPetEnable = func(sim *core.Simulation) {
-			for _, cast := range guardian.casts {
-				cast.nextAt = sim.CurrentTime + time.Duration(sim.RollWithLabel(0, float64(cast.FirstMax), cast.FirstLabel))
-			}
+	guardian.OnPetEnable = func(sim *core.Simulation) {
+		for _, cast := range guardian.casts {
+			cast.nextAt = sim.CurrentTime + time.Duration(sim.RollWithLabel(0, float64(cast.FirstMax), cast.FirstLabel))
 		}
 	}
 }
@@ -254,7 +256,8 @@ func (guardian *Guardian) ExecuteCustomRotation(sim *core.Simulation) {
 	switch reach := guardian.reach(); {
 	case due != nil && !guardian.Moving:
 		if !due.spell.Cast(sim, guardian.CurrentTarget) {
-			guardian.WaitUntil(sim, due.next(sim))
+			due.nextAt = due.next(sim)
+			guardian.WaitUntil(sim, guardian.nextCastAt(sim))
 		}
 	case guardian.Moving:
 		guardian.WaitUntil(sim, max(guardian.walkEnd, sim.CurrentTime))
@@ -266,12 +269,16 @@ func (guardian *Guardian) ExecuteCustomRotation(sim *core.Simulation) {
 	case len(guardian.casts) == 0:
 		guardian.WaitUntil(sim, sim.CurrentTime+guardian.summon.Duration())
 	default:
-		next := guardian.casts[0].nextAt
-		for _, cast := range guardian.casts[1:] {
-			next = min(next, cast.nextAt)
-		}
-		guardian.WaitUntil(sim, max(next, sim.CurrentTime))
+		guardian.WaitUntil(sim, guardian.nextCastAt(sim))
 	}
+}
+
+func (guardian *Guardian) nextCastAt(sim *core.Simulation) time.Duration {
+	next := core.NeverExpires
+	for _, cast := range guardian.casts {
+		next = min(next, cast.nextAt)
+	}
+	return max(next, sim.CurrentTime)
 }
 
 // A buff the guardian casts on itself, which lands on its owner as well where the spell targets the master.
@@ -317,7 +324,7 @@ func SummonGuardians(sim *core.Simulation, guardians []*Guardian, target *core.U
 	if len(guardians) == 0 {
 		return
 	}
-	count := summonCount(guardians[0].summon, guardians[0].creature)
+	count := summonCount(guardians[0].summon)
 	order := append(core.FilterSlice(guardians, func(g *Guardian) bool { return !g.IsEnabled() }),
 		core.FilterSlice(guardians, func(g *Guardian) bool { return g.IsEnabled() })...)
 	for _, guardian := range order[:min(count, len(order))] {
