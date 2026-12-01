@@ -87,6 +87,7 @@ apl:
 
 prepull:
   -3s cast shadowguard if $Troll
+  -1.5s cast item.headmasters_charge
   -1.5s cast mind_blast
 
 priority:

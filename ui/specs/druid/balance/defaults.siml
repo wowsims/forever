@@ -92,6 +92,7 @@ prepull:
   // Only High Order Skyborne knows Read Leyline. For every other race the row is left out, so the prepull starts at
   // the first Wrath.
   (0s - $ley_to_wrath) group "Read Leyline, then Wrath twice" if spell(read_leyline).is_known
+  (0s - $wrath_to_pull + 0.05s) cast item.headmasters_charge
   (0s - $wrath_to_pull + 0.05s) group "Read Leyline, then Wrath twice"
   (0s - $wrath_flight + 0.05s) group "Read Leyline, then Wrath twice"
 
