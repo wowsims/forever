@@ -1,5 +1,5 @@
 import { Class, ItemSlot } from '@generated/proto/common';
-import { UIEnchant as Enchant, UIItem as Item } from '@generated/proto/ui';
+import { ContentPhase, UIEnchant as Enchant, UIItem as Item } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { SortDirection } from '@sim/constants/other';
 import { useSimHost } from '@sim/context/SimHostContext';
@@ -8,6 +8,7 @@ import { useSimStore } from '@sim/hooks/useSimStore';
 import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
 import { useUiStore } from '@sim/hooks/useUiStore';
 import type { EquippedItem } from '@sim/proto/equipped_item';
+import { getEligibleItemSlots } from '@sim/proto/items';
 import { subscribeSimField } from '@sim/state/subscriptions';
 import { BooleanPicker } from '@ui-kit/BooleanPicker';
 import { Button } from '@ui-kit/Button';
@@ -19,6 +20,7 @@ import clsx from 'clsx';
 import type { ReactNode } from 'react';
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
 
+import { activeFilterCount } from '../../model/active_filters';
 import { applyFavourite, isItemFavourited } from '../../model/favourites';
 import { getItemIdByItemType } from '../../model/item_ids';
 import { matchesSearch } from '../../model/item_search';
@@ -39,11 +41,8 @@ const ROW_CLASS = clsx(
 type FilterFlag = 'oneHandedWeapons' | 'twoHandedWeapons' | 'showAllEnchants';
 
 const phaseOptions = () => [
-	{ value: 1, label: i18n.t('common.phases.1') },
-	{ value: 2, label: i18n.t('common.phases.2') },
-	{ value: 3, label: i18n.t('common.phases.3') },
-	{ value: 4, label: i18n.t('common.phases.4') },
-	{ value: 5, label: i18n.t('common.phases.5') },
+	{ value: ContentPhase.ContentPhase1, label: i18n.t('common.phases.1') },
+	{ value: ContentPhase.ContentPhaseUnknown, label: i18n.t('common.phases.unknown') },
 ];
 
 export interface ItemListToggle {
@@ -60,6 +59,8 @@ export interface ItemListToolbarViewProps {
 	/** The filters dialog. The filters button renders only beside one. */
 	filtersMenu?: ReactNode;
 	onOpenFilters?: () => void;
+	/** How many filters narrow the list; above zero, the filters button shows it. */
+	activeFilters?: number;
 	phase: number;
 	onPhaseChange: (phase: number) => void;
 	toggles: ReadonlyArray<ItemListToggle>;
@@ -72,24 +73,29 @@ export const ItemListToolbarView = ({
 	onSearchChange,
 	filtersMenu,
 	onOpenFilters,
+	activeFilters = 0,
 	phase,
 	onPhaseChange,
 	toggles,
 	remove,
 }: ItemListToolbarViewProps) => {
 	return (
-		<div className="mb-(--modal-padding) flex items-center [&>*:not(:last-child)]:mr-2">
+		// Below `lg` the search and the remove button share the first line, ordered ahead of a zero-height `::before` as wide
+		// as the toolbar, which wraps the rest onto the next; half the row gap on each side of it makes one gap.
+		<div className="mb-(--modal-padding) flex items-center max-lg:flex-wrap max-lg:gap-y-1 max-lg:before:-order-1 max-lg:before:basis-full [&>*:not(:last-child)]:mr-2">
 			<SearchField
 				value={search}
 				onChange={onSearchChange}
 				placeholder={i18n.t('common.search')}
-				inputClassName="max-w-48"
+				inputClassName="max-w-48 max-lg:order-first max-lg:max-w-none max-lg:flex-1"
 				inputTestId="selector-modal-search"
 			/>
 			{filtersMenu !== undefined && (
 				<>
 					<Button data-testid="selector-modal-filters-button" onClick={onOpenFilters}>
-						{i18n.t('gear_tab.gear_picker.filters_button')}
+						{activeFilters > 0
+							? i18n.t('gear_tab.gear_picker.filters_button_active', { active: activeFilters })
+							: i18n.t('gear_tab.gear_picker.filters_button')}
 					</Button>
 					{filtersMenu}
 				</>
@@ -109,7 +115,11 @@ export const ItemListToolbarView = ({
 				/>
 			))}
 			{remove && (
-				<Button variant="danger" className="-mt-2 mr-4 -mb-2 ml-auto" data-testid="selector-modal-remove-button" onClick={remove.onClick}>
+				<Button
+					variant="danger"
+					className="-mt-2 mr-4 -mb-2 ml-auto max-lg:order-first max-lg:my-0 max-lg:mr-0"
+					data-testid="selector-modal-remove-button"
+					onClick={remove.onClick}>
 					{remove.label}
 				</Button>
 			)}
@@ -129,10 +139,12 @@ const toggle = (tab: SelectorModalTabs, name: string, label: string, value: bool
 export interface ItemListProps {
 	tab: SelectorTab;
 	slot: ItemSlot;
+	// The slots the items tab lists; a row stays when it passes the filters in one of them it fits. The opened slot alone when absent.
+	itemSlots?: readonly ItemSlot[];
 	equippedItem: EquippedItem | null;
 }
 
-export const ItemList = ({ tab, slot, equippedItem }: ItemListProps) => {
+export const ItemList = ({ tab, slot, itemSlots, equippedItem }: ItemListProps) => {
 	const host = useSimHost();
 	const player = host.player;
 	const sim = player.sim;
@@ -155,12 +167,25 @@ export const ItemList = ({ tab, slot, equippedItem }: ItemListProps) => {
 
 	const itemsToDisplay = useMemo(() => {
 		let idxs = itemData.map((_, index) => index);
-		const currentEquippedItem = player.getEquippedItem(slot);
 
 		if (label === SelectorModalTabs.Items) {
-			idxs = player.filterItemData(idxs, index => itemData[index].item as unknown as Item, slot);
+			const itemAt = (index: number) => itemData[index].item as unknown as Item;
+			if (itemSlots && itemSlots.length > 1) {
+				const kept = new Set(
+					itemSlots.flatMap(itemSlot =>
+						player.filterItemData(
+							idxs.filter(index => getEligibleItemSlots(itemAt(index)).includes(itemSlot)),
+							itemAt,
+							itemSlot,
+						),
+					),
+				);
+				idxs = idxs.filter(index => kept.has(index));
+			} else {
+				idxs = player.filterItemData(idxs, itemAt, slot);
+			}
 		} else if (label === SelectorModalTabs.Enchants) {
-			idxs = player.filterEnchantData(idxs, index => itemData[index].item as unknown as Enchant, slot, currentEquippedItem);
+			idxs = player.filterEnchantData(idxs, index => itemData[index].item as unknown as Enchant, slot, equippedItem);
 		}
 
 		idxs = idxs.filter(
@@ -176,11 +201,11 @@ export const ItemList = ({ tab, slot, equippedItem }: ItemListProps) => {
 		return sortItemIdxs(idxs, itemData, { sortBy, sortDirection, computeEP, isFavourited });
 		// `filters` is named here even though the body never reads it: `player.filterItemData` and
 		// `player.filterEnchantData` reach `sim.getFilters()` internally, so a filter change has to
-		// rebuild this. The lint calls it unnecessary; deleting it leaves correctness resting on
-		// `isFavourited` happening to close over `filters` too. `race` is named for the same reason:
+		// rebuild this. Deleting it leaves correctness resting on `isFavourited` happening to close
+		// over `filters` too. `race` is named for the same reason:
 		// the faction filter follows the race unless the user picked a faction.
 		// oxlint-disable-next-line react-hooks/exhaustive-deps
-	}, [itemData, player, sim, slot, label, phase, search, sortBy, sortDirection, computeEP, isFavourited, filters, race]);
+	}, [itemData, player, sim, slot, itemSlots, equippedItem, label, phase, search, sortBy, sortDirection, computeEP, isFavourited, filters, race]);
 
 	const showEPOptions = slotSortsByEP(slot);
 	const equipped = equippedToItem(equippedItem);
@@ -226,6 +251,7 @@ export const ItemList = ({ tab, slot, equippedItem }: ItemListProps) => {
 				onSearchChange={setSearch}
 				filtersMenu={label === SelectorModalTabs.Items ? <FiltersMenu slot={slot} open={filtersOpen} onOpenChange={setFiltersOpen} /> : undefined}
 				onOpenFilters={() => setFiltersOpen(true)}
+				activeFilters={activeFilterCount(filters)}
 				phase={phase}
 				onPhaseChange={next => sim.setPhase(next)}
 				toggles={toggles}

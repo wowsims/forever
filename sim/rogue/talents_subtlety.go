@@ -58,8 +58,8 @@ func (rogue *Rogue) registerInitiative() {
 	initMetrics := rogue.NewComboPointMetrics(core.ActionID{SpellID: initiativeRank.ID})
 
 	trigger := spelldata.ProcTrigger(&rogue.Character, initiativeRank,
-		func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			rogue.AddComboPoints(sim, 1, initMetrics)
+		func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
+			rogue.AddComboPoints(sim, result.Target, 1, initMetrics)
 		})
 	trigger.ClassSpellMask = RogueSpellGarrote | RogueSpellAmbush
 	trigger.TriggerImmediately = true
@@ -81,7 +81,7 @@ func (rogue *Rogue) registerGhostlyStrike() {
 	config.ClassSpellMask = RogueSpellGhostlyStrike
 	config.DamageMultiplier = core.TernaryFloat64(rogue.HasDagger(core.MainHand), ghostlyStrikeRank.EffectN(4).Percent(), ghostlyStrikeRank.EffectN(1).Percent())
 
-	// The dodge buff is the row's own aura: its duration and the dodge its second effect adds.
+	// The dodge buff is the spell's own aura: its duration and the dodge its second effect adds.
 	dodgeBuff := rogue.RegisterAura(spelldata.AuraConfig(ghostlyStrikeRank))
 	spelldata.ParseEffects(&rogue.Character, dodgeBuff, ghostlyStrikeRank, spelldata.Effects(2))
 	config.RelatedSelfBuff = dodgeBuff
@@ -110,7 +110,7 @@ func (rogue *Rogue) registerGhostlyStrike() {
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		rogue.BreakStealth(sim)
-		// The row's E_NORMALIZED_WEAPON_DMG effect normalizes the weapon damage, as on Hemorrhage.
+		// The spell's E_NORMALIZED_WEAPON_DMG effect normalizes the weapon damage, as on Hemorrhage.
 		baseDamage := spell.Unit.MHNormalizedWeaponDamage(sim, spell.MeleeAttackPower(target))
 
 		result := spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeWeaponSpecialHitAndCrit)
@@ -119,7 +119,7 @@ func (rogue *Rogue) registerGhostlyStrike() {
 		if result.Landed() {
 			dodgeBuff.Activate(sim)
 			rogue.GhostlyStrikeAura.Activate(sim)
-			rogue.AddComboPoints(sim, int32(ghostlyStrikeRank.ProcEnergizeEffect().Roll(sim)), spell.ComboPointMetrics())
+			rogue.AddComboPoints(sim, target, int32(ghostlyStrikeRank.ProcEnergizeEffect().Roll(sim)), spell.ComboPointMetrics())
 		} else {
 			spell.IssueRefund(sim)
 		}
@@ -233,7 +233,7 @@ func (rogue *Rogue) registerHemorrhage() {
 		result := spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeWeaponSpecialHitAndCrit)
 		if result.Landed() {
 			hemoAuras.Get(target).Activate(sim)
-			rogue.AddComboPoints(sim, int32(hemorrhageRank.ProcEnergizeEffect().Roll(sim)), spell.ComboPointMetrics())
+			rogue.AddComboPoints(sim, target, int32(hemorrhageRank.ProcEnergizeEffect().Roll(sim)), spell.ComboPointMetrics())
 		} else {
 			spell.IssueRefund(sim)
 		}
@@ -257,7 +257,7 @@ func (rogue *Rogue) registerPremeditation() {
 	premedMetrics := rogue.NewComboPointMetrics(core.ActionID{SpellID: premeditationRank.ID})
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		rogue.AddComboPoints(sim, int32(premeditationRank.ProcEnergizeEffect().Roll(sim)), premedMetrics)
+		rogue.AddComboPoints(sim, target, int32(premeditationRank.ProcEnergizeEffect().Roll(sim)), premedMetrics)
 	}
 
 	rogue.Premeditation = rogue.GetOrRegisterSpell(config)
@@ -279,8 +279,10 @@ func (rogue *Rogue) registerSetup() {
 	setupMetrics := rogue.NewComboPointMetrics(core.ActionID{SpellID: setupRank.ID})
 
 	trigger := spelldata.ProcTrigger(&rogue.Character, setupRank,
-		func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			rogue.AddComboPoints(sim, int32(setupTriggered.ProcEnergizeEffect().Roll(sim)), setupMetrics)
+		func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {
+			// The dodged attack's result is on the rogue; the point goes on the attacker, the rogue's target at the
+			// dodge, even if the target changes before this deferred handler runs.
+			rogue.AddComboPoints(sim, spell.Unit, int32(setupTriggered.ProcEnergizeEffect().Roll(sim)), setupMetrics)
 		})
 	// Only the dodge half is modelled. The fully resisted spell half is not.
 	trigger.Outcome = core.OutcomeDodge

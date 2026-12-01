@@ -1,10 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { KEPT_TOOLTIP } from '@testing/storybook/fixtures/kept';
+import { OVERWRITTEN_TOOLTIP, PARTLY_OVERWRITTEN_TOOLTIP } from '@testing/storybook/fixtures/overwritten';
 import type { ResolvedIcon } from '@ui-kit/Field/types';
 import { useState } from 'react';
 import { fn } from 'storybook/test';
 
 import { IconEnumPicker, type IconEnumPickerProps } from './IconEnumPicker';
+import { IconMenuCheckbox } from './IconMenuCheckbox';
 import { type IconEnumOption, IconEnumPickerDirection } from './types';
 
 const ICONS = 'https://wow.zamimg.com/images/wow/icons/large';
@@ -39,6 +41,22 @@ const IconEnumPickerStory = ({ value: initialValue, onChange, ...props }: IconEn
 				setValue(next);
 				onChange(next);
 			}}
+		/>
+	);
+};
+
+// The last two flasks show only with the footer's toggle on, as a caller's "show all" row brings back what it hides.
+const ShowAllStory = ({ options, ...props }: IconEnumPickerProps<number>) => {
+	const [all, setAll] = useState(false);
+	return (
+		<IconEnumPickerStory
+			{...props}
+			options={options.map(option => (option.value > 2 ? { ...option, hidden: !all } : option))}
+			footer={
+				<IconMenuCheckbox checked={all} onCheckedChange={setAll}>
+					Show all flasks
+				</IconMenuCheckbox>
+			}
 		/>
 	);
 };
@@ -78,3 +96,20 @@ export const WithColorOptions: Story = { args: { options: CURSES, value: 1, tool
 export const WithHiddenOption: Story = { args: { options: FLASKS.map(option => (option.value === 2 ? { ...option, hidden: true } : option)) } };
 export const Labelled: Story = { args: { label: 'Flask' } };
 export const Kept: Story = { args: { keptTooltip: KEPT_TOOLTIP } };
+export const Overwritten: Story = { args: { overwrittenTooltip: OVERWRITTEN_TOOLTIP } };
+export const PartlyOverwritten: Story = { args: { overwrittenTooltip: PARTLY_OVERWRITTEN_TOOLTIP, overwrittenPartly: true } };
+/** Open the menu: an option another selection would overwrite carries the badge, dimmed where it would add nothing. */
+export const OverwrittenOptions: Story = {
+	args: {
+		options: FLASKS.map(option =>
+			option.value === 1
+				? { ...option, overwrittenTooltip: OVERWRITTEN_TOOLTIP }
+				: option.value === 2
+					? { ...option, overwrittenTooltip: PARTLY_OVERWRITTEN_TOOLTIP, overwrittenPartly: true }
+					: option,
+		),
+	},
+};
+
+/** Open the menu: the footer spans the columns, and its toggle shows the hidden flasks without closing the menu. */
+export const WithFooter: Story = { args: { numColumns: 2 }, render: args => <ShowAllStory {...args} /> };

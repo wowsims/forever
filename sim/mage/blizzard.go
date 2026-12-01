@@ -6,20 +6,17 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Only the highest rank is registered: the mage casts the rank configured here, not every rank
-// spellData.Blizzard lists.
 func (mage *Mage) registerBlizzardSpell() {
-	mage.registerBlizzardRank(spellData.Blizzard.Len(), spellData.Blizzard.Highest())
+	spellData.Blizzard.Each(mage.registerBlizzardRank)
 }
 
-// Each tick casts the same rank of spellData.BlizzardTriggered on every enemy in the area, and rolls
-// a crit unless the tick's row bars it. The cast's row names no tick spell, only an area trigger, so
-// the two pair by rank.
+// Each tick casts the same rank of spellData.BlizzardTriggered. The cast names no tick spell,
+// only an area trigger, so the two pair by rank.
 func (mage *Mage) registerBlizzardRank(rank int32, castRank *spelldata.Spell) {
 	tickRank := spellData.BlizzardTriggered.Rank(rank)
 	cannotCrit := tickRank.CannotCrit()
 
-	tickConfig := spelldata.SpellConfig(&mage.Unit, tickRank, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc())
+	tickConfig := spelldata.SpellConfig(&mage.Unit, tickRank, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered())
 	tickConfig.ClassSpellMask = MageSpellBlizzard
 	tickConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
 		outcome := spell.OutcomeMagicHitAndCrit
@@ -30,6 +27,10 @@ func (mage *Mage) registerBlizzardRank(rank int32, castRank *spelldata.Spell) {
 	}
 	tickSpell := mage.RegisterSpell(tickConfig)
 
+	// The cast lands on every enemy in the area as the channel starts. Arcane Concentration's roll at
+	// the cast in EV-0116.
+	land := spelldata.RegisterAreaCastLanding(&mage.Unit, castRank)
+
 	config := spelldata.SpellConfig(&mage.Unit, castRank, spelldata.Magic(core.ProcMaskSpellDamage))
 	config.ClassSpellMask = MageSpellBlizzard
 	config.Dot = spelldata.DotConfig(castRank, castRank.Effect(dbcenums.A_PERIODIC_DUMMY, 0))
@@ -39,6 +40,7 @@ func (mage *Mage) registerBlizzardRank(rank int32, castRank *spelldata.Spell) {
 	}
 
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
+		land(sim)
 		spell.AOEDot().Apply(sim)
 	}
 

@@ -1,13 +1,15 @@
+import { Debuffs } from '@generated/proto/buffs';
 import { Class, Stat } from '@generated/proto/common';
 import i18n from '@i18n/config';
+import type { Player } from '@sim/player/player';
 import { ActionId } from '@sim/proto/action_id';
 import { describe, expect, it } from 'vitest';
 
 import * as BuffDebuffInputs from './buffs_debuffs';
 import { isMultiIconOption, type RenderableStatOptions } from './stat_options';
 
-// The three registries interleave the generated rows with the hand-written ones. These sequences are
-// the settings tab's layout, so a diff here is a UI change and wants a reason, not a re-snapshot.
+// These sequences are the settings tab's layout, so a diff here is a UI change and wants a reason,
+// not a re-snapshot.
 describe('the buff registries', () => {
 	// A group reads as its label followed by its members' labels.
 	const labelsOf = (options: ReadonlyArray<RenderableStatOptions>) =>
@@ -36,6 +38,7 @@ describe('the buff registries', () => {
 			'Atiesh - Priest',
 			'Darkspear',
 			"Admiral's Hat",
+			"Headmaster's Charge",
 			'Stoneskin Totem',
 		]);
 	});
@@ -76,8 +79,18 @@ describe('the buff registries', () => {
 			'Curse of the Elements',
 			'Curse of Weakness',
 			['settings_tab.debuffs.major_armor_reduction', ['Sunder Armor', 'Expose Armor']],
-			['settings_tab.debuffs.minor_armor_reduction', ['Faerie Fire', 'Curse of Recklessness', 'Dust Cloud']],
-			'Armor Shatter',
+			[
+				'settings_tab.debuffs.minor_armor_reduction',
+				[
+					'Faerie Fire',
+					'Curse of Recklessness',
+					'Dust Cloud',
+					'Armor Shatter',
+					'Puncture Armor (Bashguuder)',
+					'Puncture Armor (Rivenspike)',
+					'Puncture Armor (Vibroblade)',
+				],
+			],
 			'Gift of Arthas',
 			[
 				'settings_tab.debuffs.attack_power_reduction',
@@ -101,8 +114,7 @@ describe('the buff registries', () => {
 		expect(groupWith(BuffDebuffInputs.DEBUFFS_CONFIG, BuffDebuffInputs.SunderArmor)?.stats).toEqual([Stat.StatAttackPower]);
 	});
 
-	// Off, Rank 6, Rank 7 from Manual of Battle Shout VII, and Rank 7 from a warrior wearing three pieces of
-	// Battlegear of Wrath: the manual's icon lights from the second state on, the set spell 23563's on the third.
+	// The manual's icon lights from the second state on, the set spell 23563's on the third.
 	it('offers Battle Shout as one four-state icon whose improved icons are the manual and the set', () => {
 		expect(BuffDebuffInputs.BattleShout.states).toBe(4);
 		expect(BuffDebuffInputs.BattleShout.improvedId?.equals(ActionId.fromItemId(21298))).toBe(true);
@@ -121,6 +133,31 @@ describe('the buff registries', () => {
 		expect(input.states).toBe(ranks.length + 1);
 		expect([input.actionId, input.improvedId].map(id => id?.spellId)).toEqual(ranks);
 		expect(input.labelTooltip).toBe('settings_tab.raid_buffs.rank_select_tooltip');
+	});
+
+	// The field's state is the weapon: each weapon's icon writes its own state, so the three behave as one pick.
+	it('offers Puncture Armor as one item icon per weapon, each writing its state', () => {
+		let debuffs = Debuffs.create();
+		const player = {
+			getRaid: () => ({ getDebuffs: () => Debuffs.clone(debuffs), setDebuffs: (next: Debuffs) => (debuffs = next) }),
+		} as unknown as Player<any>;
+		const minorArmorGroup = groupWith(BuffDebuffInputs.DEBUFFS_CONFIG, BuffDebuffInputs.ArmorShatter);
+		const weapons = (minorArmorGroup && isMultiIconOption(minorArmorGroup) ? (minorArmorGroup.members ?? []) : [])
+			.map(member => member.config)
+			.filter(config => config.label?.startsWith('Puncture Armor'));
+		expect(weapons.map(input => input.actionId.itemId)).toEqual([13204, 13286, 9485]);
+
+		weapons.forEach((input, index) => {
+			input.setValue(player, true);
+			expect(debuffs.punctureArmor).toBe(index + 1);
+			expect(weapons.map(other => other.getValue(player))).toEqual(weapons.map((_, i) => i === index));
+		});
+
+		const [, rivenspike, vibroblade] = weapons;
+		rivenspike.setValue(player, false);
+		expect(debuffs.punctureArmor).toBe(3);
+		vibroblade.setValue(player, false);
+		expect(debuffs.punctureArmor).toBe(0);
 	});
 
 	it('gives the generated rows their owner class, so the settings tab can mark them external', () => {

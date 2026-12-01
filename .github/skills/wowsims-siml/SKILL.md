@@ -7,9 +7,10 @@ argument-hint: 'Describe the rotation, gear set, setup, CLI or language server t
 # WoWSims Forever SIML
 
 SIML is the text format of the rotations (APLs), gear sets and whole sim setups. Each file reads as a proto
-(`proto/apl.proto`, `proto/api.proto`) and prints back from it, 1:1. The hunter's, Retribution's and Protection
-paladin's presets are SIML; the other specs keep JSON presets until each moves, and the Go suites and the site read
-either. `sim/siml/SPEC.md` is the full language and wins on any doubt.
+(`proto/apl.proto`, `proto/api.proto`) and prints back from it, 1:1. The hunter's, Balance druid's, Retribution's and
+Protection paladin's presets are SIML, and so are the Shadow priest's and the Elemental shaman's, and the Feral druids' rotations and gear sets;
+the other specs keep JSON presets until each moves, and the Go suites and the site read either. `sim/siml/SPEC.md` is
+the full language and wins on any doubt.
 
 `wowsimcli siml llm` writes this skill: the part above "Actions" from `sim/siml/llm_head.txt`, the rest from the
 protos, so a change to `proto/apl.proto` shows up here once `make siml` runs. Edit the head, never this file.
@@ -198,7 +199,7 @@ Written from `proto/apl.proto`, but for the accessors below.
 - `[unit.]current_mana_percent`
 - `current_rage`
 - `current_energy`
-- `current_combo_points`
+- `[unit.]current_combo_points`
 - `current_generic_resource`
 - `current_mana_regen`
 - `max_health`
@@ -237,9 +238,11 @@ Written from `proto/apl.proto`, but for the accessors below.
 - `warlock_active_pet(no_summon|imp|voidwalker|succubus|felhunter)`
 - `warlock_bane_is_active_on_all_targets`
 - `warlock_assigned_curse_is_active_on_all_targets`
+- `warlock_time_to_half_tick(corruption|siphon_life|bane_of_agony, target_unit: unit)`
 - `protection_paladin_damage_taken_last_global`
 - `[unit.]druid_bleed_is_active`
 - `druid_excess_energy`
+- `hunter_active_hawks`
 - `variable_ref(string)`, short form above
 - `variable_placeholder(string)`, short form above
 - `action_group_used(string)`

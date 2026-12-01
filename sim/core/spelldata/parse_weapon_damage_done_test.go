@@ -34,48 +34,90 @@ func physicalMultiplier(character *core.Character) float64 {
 	return character.PseudoStats.SchoolDamageDealtMultiplier[stats.SchoolIndexPhysical]
 }
 
-// The warrior's Two-Handed Weapon Specialization 12163 at 3/3 names Physical alone: it gives its
-// percent on Physical and on the melee-defense Holy spells such as the Seal of Righteousness hit, and
-// nothing on a magic-defense Holy spell such as Consecration. The paladin's 20111 at 3/3 names
-// Physical and Holy, so Holy takes it through the school multiplier and no Holy spell takes the
-// melee-defense part. A physical spell takes it through the school multiplier alone.
-func TestWeaponSpecializationsReachMeleeDefenseHolySpells(t *testing.T) {
-	defer generatedStore()()
+// The masks a melee weapon's damage done row is parsed under here: Physical alone, as Two-Handed
+// Weapon Specialization 12163 names, and Physical and Holy.
+var weaponDamageDoneMasks = map[string]int32{
+	"a mask of Physical":          int32(core.SpellSchoolPhysical),
+	"a mask of Physical and Holy": int32(core.SpellSchoolPhysical | core.SpellSchoolHoly),
+}
 
-	for _, tc := range []struct {
-		row       *Spell
-		hand      proto.HandType
-		holyNamed bool
-	}{
-		{Talent(12163, 3).Rank(3), proto.HandType_HandTypeTwoHand, false},
-		{Talent(20111, 3).Rank(3), proto.HandType_HandTypeTwoHand, true},
-	} {
-		want := 1 + tc.row.EffectN(1).Percent()
-		wantHolyMelee, wantHolySchool := want, 1.0
-		if tc.holyNamed {
-			wantHolyMelee, wantHolySchool = 1, want
-		}
-		character := swordWarrior(tc.hand)
+// A melee weapon's damage done row gives its percent on Physical and on the melee-defense Holy spells
+// such as the Seal of Righteousness hit, and nothing on a magic-defense Holy spell or a ranged-defense
+// one, whether its mask names Holy or not.
+func TestWeaponSpecializationsReachMeleeDefenseHolySpells(t *testing.T) {
+	for name, misc := range weaponDamageDoneMasks {
+		row := weaponDamageDoneRow(misc, dbcenums.ITEM_SUBCLASS_BIT_WEAPON_SWORD_2H)
+		want := 1 + row.EffectN(1).Percent()
+		character := swordWarrior(proto.HandType_HandTypeTwoHand)
 		holyMelee := defenseSpell(character, 1, core.SpellSchoolHoly, core.DefenseTypeMelee)
 		holyMagic := defenseSpell(character, 2, core.SpellSchoolHoly, core.DefenseTypeMagic)
-		physical := defenseSpell(character, 3, core.SpellSchoolPhysical, core.DefenseTypeMelee)
+		holyRanged := defenseSpell(character, 3, core.SpellSchoolHoly, core.DefenseTypeRanged)
+		physical := defenseSpell(character, 4, core.SpellSchoolPhysical, core.DefenseTypeMelee)
 
-		ParseStatic(character, tc.row)
+		ParseStatic(character, row)
 
-		if got := holyMelee.DamageMultiplier; math.Abs(got-wantHolyMelee) > 1e-9 {
-			t.Errorf("%s: a melee-defense holy spell: %v, want %v", tc.row.Name, got, wantHolyMelee)
-		}
-		if got := character.PseudoStats.SchoolDamageDealtMultiplier[stats.SchoolIndexHoly]; math.Abs(got-wantHolySchool) > 1e-9 {
-			t.Errorf("%s: the holy school multiplier: %v, want %v", tc.row.Name, got, wantHolySchool)
+		if got := holyMelee.DamageMultiplier; math.Abs(got-want) > 1e-9 {
+			t.Errorf("%s: a melee-defense holy spell: %v, want %v", name, got, want)
 		}
 		if got := holyMagic.DamageMultiplier; got != 1 {
-			t.Errorf("%s: a magic-defense holy spell: %v, want 1", tc.row.Name, got)
+			t.Errorf("%s: a magic-defense holy spell: %v, want 1", name, got)
+		}
+		if got := holyRanged.DamageMultiplier; got != 1 {
+			t.Errorf("%s: a ranged-defense holy spell: %v, want 1", name, got)
+		}
+		if got := character.PseudoStats.SchoolDamageDealtMultiplier[stats.SchoolIndexHoly]; got != 1 {
+			t.Errorf("%s: the holy school multiplier: %v, want 1", name, got)
 		}
 		if got := physical.DamageMultiplier; got != 1 {
-			t.Errorf("%s: a physical spell's own multiplier: %v, want 1", tc.row.Name, got)
+			t.Errorf("%s: a physical spell's own multiplier: %v, want 1", name, got)
 		}
 		if got := physicalMultiplier(character); math.Abs(got-want) > 1e-9 {
-			t.Errorf("%s: the physical school multiplier: %v, want %v", tc.row.Name, got, want)
+			t.Errorf("%s: the physical school multiplier: %v, want %v", name, got, want)
+		}
+	}
+}
+
+// A melee weapon's damage done row whose aura reaches beyond its weapon gives every school its mask
+// names as a school multiplier while the weapon is equipped. A school past the mask keeps the percent
+// on its melee-defense spells.
+func TestWeaponDamageDoneRowReachingBeyondItsWeapon(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		hand     proto.HandType
+		equipped bool
+	}{
+		{"two-hander", proto.HandType_HandTypeTwoHand, true},
+		{"one-hander", proto.HandType_HandTypeMainHand, false},
+	} {
+		row := weaponDamageDoneRow(int32(core.SpellSchoolPhysical|core.SpellSchoolHoly), dbcenums.ITEM_SUBCLASS_BIT_WEAPON_SWORD_2H)
+		row.Attr[dbcenums.ATTR_INDEX_EX_5] |= dbcenums.ATTR_EX_5_NOT_JUST_REQ_EQUIPPED_ITEM
+		want := 1.0
+		if tc.equipped {
+			want = 1 + row.EffectN(1).Percent()
+		}
+		character := swordWarrior(tc.hand)
+		ownMultiplierOne := map[string]*core.Spell{
+			"a melee-defense holy spell":  defenseSpell(character, 1, core.SpellSchoolHoly, core.DefenseTypeMelee),
+			"a magic-defense holy spell":  defenseSpell(character, 2, core.SpellSchoolHoly, core.DefenseTypeMagic),
+			"a ranged-defense holy spell": defenseSpell(character, 3, core.SpellSchoolHoly, core.DefenseTypeRanged),
+			"a magic-defense fire spell":  defenseSpell(character, 4, core.SpellSchoolFire, core.DefenseTypeMagic),
+		}
+		fireMelee := defenseSpell(character, 5, core.SpellSchoolFire, core.DefenseTypeMelee)
+
+		ParseStatic(character, row)
+
+		for name, school := range map[string]stats.SchoolIndex{"physical": stats.SchoolIndexPhysical, "holy": stats.SchoolIndexHoly} {
+			if got := character.PseudoStats.SchoolDamageDealtMultiplier[school]; math.Abs(got-want) > 1e-9 {
+				t.Errorf("%s: the %s school multiplier: %v, want %v", tc.name, name, got, want)
+			}
+		}
+		for name, spell := range ownMultiplierOne {
+			if got := spell.DamageMultiplier; got != 1 {
+				t.Errorf("%s: %s's own multiplier: %v, want 1", tc.name, name, got)
+			}
+		}
+		if got := fireMelee.DamageMultiplier; math.Abs(got-want) > 1e-9 {
+			t.Errorf("%s: a melee-defense fire spell's own multiplier: %v, want %v", tc.name, got, want)
 		}
 	}
 }
@@ -148,8 +190,7 @@ func TestWeaponDamageDoneRowNeedsItsWeapon(t *testing.T) {
 	}
 }
 
-// The row follows the weapon through item swaps: nothing with a bow alone, the bonus once a sword is
-// swapped in, and nothing again once it is swapped out.
+// The row follows the weapon through item swaps.
 func TestWeaponDamageDoneRowFollowsItemSwaps(t *testing.T) {
 	row := weaponDamageDoneRow(1, dbcenums.ITEM_SUBCLASS_BIT_WEAPON_SWORD_1H)
 	r := parseScopedWith(t, row, core.WeaponTestSlots(0, 0, core.WeaponTestBowID),
@@ -193,29 +234,30 @@ func TestRangedWeaponDamageDoneRowIsARangedMod(t *testing.T) {
 	}
 }
 
-// Applied names the melee-defense part beside the school multiplier.
+// Applied names the melee-defense part beside the school multiplier, the same two whether the mask
+// names Holy or not.
 func TestWeaponDamageDoneRowReportsItsMeleeDefensePart(t *testing.T) {
-	defer generatedStore()()
-
-	row := Talent(12163, 3).Rank(3)
-	applied := DryRun(row).Applied
-	if len(applied) != 2 {
-		t.Fatalf("applied %+v, want the school multiplier and the melee-defense part", applied)
-	}
-	part := row.EffectN(1).Percent()
-	for i, want := range []struct {
-		kind  string
-		value float64
-	}{{"damage-dealt-by-school", 1 + part}, {"damage-dealt-melee", part}} {
-		if applied[i].Kind != want.kind || math.Abs(applied[i].Value-want.value) > 1e-9 {
-			t.Errorf("applied[%d] = %s %v, want %s %v", i, applied[i].Kind, applied[i].Value, want.kind, want.value)
+	for name, misc := range weaponDamageDoneMasks {
+		row := weaponDamageDoneRow(misc, dbcenums.ITEM_SUBCLASS_BIT_WEAPON_SWORD_2H)
+		applied := DryRun(row).Applied
+		if len(applied) != 2 {
+			t.Fatalf("%s: applied %+v, want the school multiplier and the melee-defense part", name, applied)
+		}
+		part := row.EffectN(1).Percent()
+		for i, want := range []struct {
+			kind  string
+			value float64
+		}{{"damage-dealt-by-school", 1 + part}, {"damage-dealt-melee", part}} {
+			if applied[i].Kind != want.kind || math.Abs(applied[i].Value-want.value) > 1e-9 {
+				t.Errorf("%s: applied[%d] = %s %v, want %s %v", name, i, applied[i].Kind, applied[i].Value, want.kind, want.value)
+			}
 		}
 	}
 }
 
 // A melee-defense spell of several schools takes the part by the school its SchoolIndex reads. Under a
 // Physical row, Physical and Holy, such as Infernal Strike 412790, reads Physical and takes none, its
-// multiplier carrying the bonus; Holy and Shadow reads Holy and takes it, under a Shadow row as well.
+// multiplier carrying the bonus.
 func TestWeaponDamageDoneRowCountsOnceOnSeveralSchools(t *testing.T) {
 	for _, tc := range []struct {
 		row    core.SpellSchool

@@ -7,9 +7,9 @@
 			"toggle": "Toggle navigation"
 		},
 		"home": {
-			"title": "WoWSims - Forever DPS & Gear Simulators",
+			"title": "WoWSims - WoW Forever DPS & Gear Simulators",
 			"description": "Free, open-source World of Warcraft® Forever simulators. Sim your DPS, compare gear and optimize your character.",
-			"heading": "<expansion>Forever</expansion> Simulations",
+			"heading": "<expansion>WoW Forever</expansion> Simulations",
 			"allSpecs": "All Specializations",
 			"welcomeDescription": "<brand>WoWSims</brand> is a fan-made open-source project started in 2021 with the goal of providing user-friendly tools for players to simulate their gameplay in <bold>World of Warcraft® Classic</bold>. Since then we've supported every Classic release, and now we're carrying that forward into <expansion>World of Warcraft®: Forever</expansion>. It's thanks to dozens of developers, hundreds of players, and thousands of hours of time that we've been able to keep the project going so that our users can continue to make the most out of their gameplay."
 		},
@@ -63,7 +63,8 @@
 			"2": "Phase 2",
 			"3": "Phase 3",
 			"4": "Phase 4",
-			"5": "Phase 5"
+			"5": "Phase 5",
+			"unknown": "Unknown"
 		},
 		"phase_names": {
 			"1": "Phase 1",
@@ -104,7 +105,18 @@
 			"earth_elemental": "Earth Elemental",
 			"fire_elemental": "Fire Elemental",
 			"mountain_giant": "Mountain Giant",
-			"swine": "Swine"
+			"swine": "Swine",
+			"plant": "Plant",
+			"troll": "Troll",
+			"orc": "Orc",
+			"ogre": "Ogre",
+			"wolf": "Wolf",
+			"worgen": "Worgen",
+			"murloc": "Murloc",
+			"furbolg": "Furbolg",
+			"dwarf": "Dwarf",
+			"dinosaur": "Dinosaur",
+			"serpentine": "Serpentine"
 		},
 		"area_types": {
 			"unknown": "None",
@@ -183,7 +195,8 @@
 			"crossbows": "Crossbows",
 			"guns": "Guns",
 			"thrown": "Thrown",
-			"wands": "Wands"
+			"wands": "Wands",
+			"feral_combat": "Feral Combat"
 		},
 		"spell_schools": {
 			"physical": "Physical",
@@ -237,9 +250,11 @@
 			"bonus_armor": "Bonus Armor",
 			"armor_no_mods": "Armor (No Mods)",
 			"health": "Health",
+			"hp5": "HP5",
 			"mana": "Mana",
 			"mp5": "MP5",
 			"main_hand_dps": "Main Hand DPS",
+			"feral_combat_skill": "Feral Combat Skill",
 			"off_hand_dps": "Off Hand DPS",
 			"ranged_dps": "Ranged DPS",
 			"block": "Block",
@@ -271,6 +286,8 @@
 			"ranged_hit_rating": "Ranged Hit",
 			"ranged_crit_rating": "Ranged Crit",
 			"ranged_crit_suppression": "Ranged Crit Suppression",
+			"main_hand_weapon_skill": "Main Hand Weapon Skill",
+			"off_hand_weapon_skill": "Off Hand Weapon Skill",
 			"healing_power": "Healing Power",
 			"spell_damage": "Spell Damage",
 			"arcane_damage": "Arcane Spell Damage",
@@ -377,6 +394,7 @@
 			"mana_tick": "Mana Tick",
 			"energy_tick": "Energy Tick",
 			"focus_tick": "Focus Tick",
+			"health_regen": "Health Regen",
 			"mana_gain": "Mana Gain",
 			"rage_gain": "Rage Gain",
 			"attack": "Attack",
@@ -395,7 +413,6 @@
 			"not_casting": "Not Casting",
 			"main_hand": "Main Hand",
 			"off_hand": "Off Hand",
-			"windfury": "Windfury",
 			"boss": "Boss",
 			"add": "Add",
 			"no_stacks": "No Stacks",
@@ -456,9 +473,9 @@
 		}
 	},
 	"sim": {
-		"title": "Forever {{spec}} {{class}} simulator",
+		"title": "WoW Forever {{spec}} {{class}} simulator",
 		"description": "{{spec}} {{class}} simulations for World of Warcraft® Forever.",
-		"title_class": "Forever {{class}} simulator",
+		"title_class": "WoW Forever {{class}} simulator",
 		"description_class": "{{class}} simulations for World of Warcraft® Forever.",
 		"basic_bis_disclaimer": "<p>Preset gear lists are intended as rough approximations of BIS, and will often not be the absolute highest-DPS setup for you. Your optimal gear setup will depend on many factors; that's why we have a sim!</p><p>Items may also be omitted from the presets if they are highly contested and clearly better utilized on other classes, to encourage equitable gearing for the raid as a whole.</p>",
 		"notice_native_download": {
@@ -534,8 +551,23 @@
 				"min_ilvl": "Min Item Level",
 				"max_ilvl": "Max Item Level",
 				"faction_restrictions": "Faction Restrictions",
+				"newly_discovered": "Newly discovered only",
 				"source": "Source",
 				"raids": "Raids",
+				"stats": {
+					"title": "Stats",
+					"label": "Has every stat"
+				},
+				"bonus": {
+					"title": "Bonus",
+					"area": "In area",
+					"mob_type": "Against mob type",
+					"creature": "Against creature",
+					"any": "Any",
+					"empty": "No match",
+					"remove": "Remove",
+					"open": "Show all"
+				},
 				"faction_labels": {
 					"none": "Any",
 					"alliance_only": "Alliance only",
@@ -559,6 +591,7 @@
 			},
 			"ep_tooltip": "EP (Equivalence Points) is way of comparing items by multiplying the raw stats of an item with your current stat weights. More EP does not necessarily mean more DPS, as EP doesn't take into account stat caps and non-linear stat calculations.",
 			"filters_button": "Filters",
+			"filters_button_active": "Filters ({{active}})",
 			"unequip_item": "Unequip Item",
 			"table_headers": {
 				"ilvl": "ILvl",
@@ -605,6 +638,7 @@
 		"item_notices": {
 			"want_to_help": "Want to help out by providing additional information? Contact us on our Discord!",
 			"missing_random_suffix": "Please select a random suffix",
+			"best_random_suffix": "Equipped with its highest EP random suffix. You can change it in the Random Suffix tab.",
 			"missing_effect": {
 				"item": "This item effect (on-use or proc) is not implemented!",
 				"enchant": "This enchant effect (on-use or proc) is not implemented!",
@@ -617,23 +651,55 @@
 			"unvalidated_rate": {
 				"ppm_vanilla": "In-game validation needed. Currently using Vanilla PPM values",
 				"ppm_tbc": "In-game validation needed. Currently using TBC PPM values",
-				"ppm_unknown": "In-game validation needed. Currently using an estimated proc rate",
+				"ppm_observed": "In-game validation needed. Currently using an observed non-final proc rate",
 				"chance_vanilla": "In-game validation needed. Currently using a Vanilla proc chance",
 				"chance_tbc": "In-game validation needed. Currently using a TBC proc chance",
-				"chance_unknown": "In-game validation needed. Currently using an estimated proc chance"
+				"chance_observed": "In-game validation needed. Currently using an observed non-final proc chance",
+				"ppm_vanilla_rate": "In-game validation needed. Currently using a Vanilla proc rate of {{rate}} PPM.",
+				"ppm_tbc_rate": "In-game validation needed. Currently using a TBC proc rate of {{rate}} PPM.",
+				"ppm_observed_rate": "In-game validation needed. Currently using an observed non-final rate of {{rate}} PPM.",
+				"chance_vanilla_rate": "In-game validation needed. Currently using a Vanilla proc chance of {{rate}}%.",
+				"chance_tbc_rate": "In-game validation needed. Currently using a TBC proc chance of {{rate}}%.",
+				"chance_observed_rate": "In-game validation needed. Currently using an observed non-final chance of {{rate}}%."
 			},
 			"not_yet_implemented": "Not yet implemented",
 			"not_fully_supported": "Not fully supported:",
+			"ingame_validation_needed": "In-game validation needed.",
 			"partial_set_bonus": {
 				"grovekeeper_eclipse_4": "only spell damage against Demons is raised, not the damage of melee attacks.",
-				"wildheart_raiment_5": "only the mana on a spell cast is modelled, not the energy on a melee attack or the rage when struck by one.",
 				"implements_of_unspoken_names_3": "the extra 5% damage on Firebolt and Lash of Pain is not modelled.",
 				"dreadnaughts_battlegear_4": "Taunt and Challenging Shout always hit in the sim, so the bonus changes nothing.",
 				"dreadnaughts_battlegear_8": "only heals a healer casts in the sim take the bonus, not the incoming healing the tank sim models.",
-				"battleplate_of_glory_3": "the sim does not cast Intervene, so the bonus changes nothing."
+				"battleplate_of_glory_3": "the sim does not cast Intervene, so the bonus changes nothing.",
+				"partners_in_crime_2": "the Angry proc is not modelled."
+			},
+			"untested_set_bonus": {
+				"spiders_kiss_2": "Implemented as stacking with other armor debuffs.",
+				"necropile_raiment_3": "Implemented as one chance for every harmful spell.",
+				"bloodmail_regalia_3": "Assuming that it can proc from Windfury.",
+				"deathbone_guardian_5": "Implemented as 2% expertise.",
+				"symbols_of_unending_life_3": "Implemented on Rip and Ferocious Bite, on top of the usual refund.",
+				"stormcallers_garb_3": "Implemented as one roll per Lightning Bolt, Chain Lightning or shock cast.",
+				"gift_of_the_gathering_storm_3": "Implemented as 1.05 times each Chain Lightning jump.",
+				"battlegear_of_eternal_justice_3": "Implemented on Judgement only, not Swift Judgement.",
+				"trappings_of_the_unseen_path_3": "Implemented as 3% more damage on all pet attacks.",
+				"bonescythe_armor_4": "Implemented on Backstab, Sinister Strike and Hemorrhage crits only.",
+				"bonescythe_armor_8": "Implemented as 5% per combo point, for the next Backstab, Sinister Strike or Hemorrhage.",
+				"the_earthshatterer_8": "Implemented as mana per 5 sec only while Lightning Shield is up.",
+				"teachings_of_the_furbolgs_2": "Implemented on melee and ranged hits; the healing half is not modelled.",
+				"manaflare_regalia_5": "Implemented as an additive 10% bonus.",
+				"demonheart_raiment_5": "Implemented as additive with Improved Life Tap.",
+				"rotmenders_raiment_4": "Implemented on any cast that leaves mana below 15%.",
+				"violet_sorcerers_vestments_5": "Implemented with its damage scaled from level 54 logs to 60.",
+				"defias_enforcers_garb_5": "Implemented on both hands, not the main hand only."
+			},
+			"partial_item": {
+				"zumrahs_vexing_cane": "Proc: Pet not modelled, adds below 1 DPS"
 			},
 			"set_bonus_warnings": "This item set has the following warnings:",
 			"set_bonus_piece": "{{pieces}}-piece:",
+			"proc_rate": "Proc rate: {{rate}} PPM",
+			"proc_chance": "Proc chance: {{rate}}%",
 			"area_stats": "Only while the encounter is in one of these areas:",
 			"discovered_within_hour": "Discovered less than an hour ago",
 			"discovered_ago": "Discovered {{when}}",
@@ -645,6 +711,18 @@
 				"few": "rd",
 				"other": "th"
 			}
+		},
+		"versus": {
+			"partial": "{{name}} {{matched}}/{{total}}",
+			"target": "{{name}} (Target {{number}})",
+			"active_targets_one": "Active: target is {{targets}}",
+			"active_targets_other": "Active on all targets ({{count}})",
+			"active_some": "Active on {{matched}} of {{total}} targets",
+			"inactive_targets_one": "Inactive: target is {{targets}}",
+			"inactive_targets_other": "Inactive: targets are {{targets}}",
+			"no_targets": "Inactive: the encounter has no targets",
+			"active_area": "Active: the encounter is in a {{area}} area",
+			"inactive_area": "Inactive: the encounter is not in a {{area}} area"
 		}
 	},
 	"settings_tab": {
@@ -838,10 +916,6 @@
 				"label": "Stance Snapshot",
 				"tooltip": "Ability that is cast at the same time as stance swap will benefit from the bonus of the stance before the swap."
 			},
-			"has_bs_tier_2": {
-				"label": "Battle Shout: Battlegear of Wrath",
-				"tooltip": "Three pieces of Battlegear of Wrath add 30 attack power to Battle Shout. Set this when the pieces arrive through an item swap rather than the worn set."
-			},
 			"has_battle_shout_rank_7": {
 				"label": "Battle Shout: Rank 7",
 				"tooltip": "Sets the character sheet's Battle Shout to Rank 7 (Manual of Battle Shout VII) instead of Rank 6. The rotation picks the rank that is cast: the simple rotation's Battle Shout VII toggle, or the rank chosen for the spell in the rotation editor."
@@ -943,6 +1017,7 @@
 				"trigger": "Filter consumables",
 				"min_lvl": "Minimum level",
 				"reset": "Reset to defaults",
+				"show_all_food": "Show all food",
 				"types": {
 					"potion": "Potions",
 					"conjured": "Conjured",
@@ -965,7 +1040,7 @@
 				"resource": "Resource Potion"
 			},
 			"elixirs": {
-				"title": "Elixirs"
+				"title": "Flask & Elixirs"
 			},
 			"food": {
 				"title": "Food"
@@ -998,7 +1073,9 @@
 				"title": "Miscellaneous",
 				"offensive": "Offensive",
 				"defensive": "Defensive"
-			}
+			},
+			"overwritten_tooltip": "{{stats}} overwritten by {{name}}",
+			"stun_immune_tooltip": "Immune: {{name}} (level {{level}}) ignores stuns, which includes this explosive's damage"
 		},
 		"healing_settings": {
 			"title": "Healing Settings",
@@ -1129,10 +1206,13 @@
 				"tooltip": "Determines the target's ability rotation. Note that most rotations are not yet implemented."
 			},
 			"level": "Level",
-			"mob_type": "Mob Type",
+			"mob_type": {
+				"label": "Mob Type",
+				"tooltip": "The target's creature type. It decides which groups the Creature Family field offers, such as Troll for Humanoid or Plant for Elemental."
+			},
 			"creature_family": {
 				"label": "Creature Family",
-				"tooltip": "The group of creatures the target belongs to, for the items that deal extra damage to Naga, Satyrs, Aquatic enemies, Earth Elementals, Fire Elementals or Mountain Giants."
+				"tooltip": "The group of creatures the target belongs to, for the items that deal extra damage to one group, such as Trolls, Plants, Naga or Earth Elementals."
 			},
 			"tanked_by": {
 				"label": "Tanked By",
@@ -1256,7 +1336,9 @@
 				"edit": "Edit {{bundle}}",
 				"delete": "Delete {{bundle}}",
 				"delete_confirm": "Delete {{bundle}}?",
-				"duplicate": "Same as {{bundle}}"
+				"duplicate": "Same as {{bundle}}",
+				"name": "Name",
+				"name_taken": "Name already used"
 			},
 			"parts": {
 				"encounter": "Encounter",
@@ -1935,7 +2017,7 @@
 				},
 				"current_combo_points": {
 					"label": "Current Combo Points",
-					"tooltip": "Amount of currently available Combo Points."
+					"tooltip": "Amount of Combo Points on the target, the current target unless another is chosen. A target that does not hold them reads 0."
 				},
 				"max_combo_points": {
 					"label": "Max Combo Points",
@@ -2163,11 +2245,15 @@
 				},
 				"druid_bleed_is_active": {
 					"label": "Bleed Is Active",
-					"tooltip": "<b>True</b> if one of your bleeds is on the target, or if <b>Assume Bleed Always Active</b> is enabled, otherwise <b>False</b>."
+					"tooltip": "<b>True</b> if a bleed is on the target, yours or another player's, or if <b>Assume Bleed Always Active</b> is enabled, otherwise <b>False</b>."
 				},
 				"druid_excess_energy": {
 					"label": "Excess Energy",
 					"tooltip": "Your current Energy minus what you need to keep for your upcoming Rip and Rake refreshes, after counting the Energy you will regenerate before each one. Spend on a builder only while it covers the builder's cost."
+				},
+				"hunter_active_hawks": {
+					"label": "Active Hawks",
+					"tooltip": "How many of your hawks are up, from 0 to 2. A hawk counts from the moment your Summon Hawk dive lands, 1 second after the cast."
 				},
 				"dot_is_active_on_all_targets": {
 					"label": "Dot Is Active On All Targets",
@@ -2232,6 +2318,10 @@
 				"warlock_active_pet": {
 					"label": "Active Pet Is",
 					"tooltip": "True while the specified demon is out. No Pet is true while no demon is."
+				},
+				"warlock_time_to_half_tick": {
+					"label": "Time To Half Tick",
+					"tooltip": "Time until your DoT on the target reaches its next half tick: the point halfway between two of its normal ticks, where it also ticks while Wrack is channelled on the target. <b>0</b> while the DoT is down or has no half tick left before it expires."
 				},
 				"protection_paladin_damage_taken_last_global": {
 					"label": "Damage Taken Last Global",
@@ -2337,6 +2427,11 @@
 				"felhunter": "Felhunter",
 				"no_summon": "No Pet"
 			},
+			"wrack_dots": {
+				"corruption": "Corruption",
+				"siphon_life": "Siphon Life",
+				"bane_of_agony": "Bane of Agony"
+			},
 			"submenus": {
 				"logic": "Logic",
 				"encounter": "Encounter",
@@ -2355,6 +2450,7 @@
 				"sequences": "Sequences",
 				"misc": "Misc",
 				"feral_druid": "Feral Druid",
+				"hunter": "Hunter",
 				"shaman": "Shaman",
 				"warlock": "Warlock",
 				"mage": "Mage",
@@ -2534,18 +2630,6 @@
 					"destro": "Destro",
 					"sm_ruin": "SM/Ruin",
 					"aff_wrack": "Aff (Wrack)"
-				},
-				"use_shadow_bolt_rank_10": {
-					"label": "Use Shadow Bolt Rank 10",
-					"tooltip": "Casts Shadow Bolt Rank 10, taught by the Grimoire of Shadow Bolt X, in place of Rank 9 from the trainer."
-				},
-				"use_immolate_rank_8": {
-					"label": "Use Immolate Rank 8",
-					"tooltip": "Casts Immolate Rank 8, taught by the Grimoire of Immolate VIII, in place of Rank 7 from the trainer."
-				},
-				"use_corruption_rank_7": {
-					"label": "Use Corruption Rank 7",
-					"tooltip": "Casts Corruption Rank 7, taught by the Grimoire of Corruption VII, in place of Rank 6 from the trainer."
 				}
 			},
 			"hunter": {
@@ -2613,6 +2697,23 @@
 					"delay_major_cds": {
 						"label": "Delay major cooldowns (s)",
 						"tooltip": "How many seconds into the fight to wait before trinkets and other cooldowns are used automatically."
+					},
+					"uw_twist": {
+						"label": "Twist with",
+						"tooltip": "The seal twisted with Seal of Righteousness under Unsealed Wrath. With Seal of Fury, Judgement is never cast while that seal is up, since Judgement of Fury taunts. Picking a seal resets the Echo stacks to its defaults.",
+						"none": "No twist: Seal of Righteousness alone"
+					},
+					"uw_soc_stacks": {
+						"label": "Echo of Command stacks",
+						"tooltip": "The amount of stacks of Echo of Command to build before swapping to Seal of Righteousness"
+					},
+					"uw_sof_stacks": {
+						"label": "Echo of Fury stacks",
+						"tooltip": "The amount of stacks of Echo of Fury to build before swapping to Seal of Righteousness"
+					},
+					"uw_sor_stacks": {
+						"label": "Echo of Righteousness stacks",
+						"tooltip": "The amount of stacks of Echo of Righteousness to build before swapping to the seal it is twisted with"
 					}
 				}
 			},
@@ -2669,6 +2770,7 @@
 			"heal_target_number": "Heal Target {{number}}",
 			"group_ranks": "Group ranks",
 			"show_apm_breakdown": "Show APM breakdown",
+			"show_names": "Show names",
 			"pets": "Pets",
 			"damage": {
 				"dps_histogram": "DPS Histogram"
@@ -2682,6 +2784,7 @@
 					"threat": "Threat"
 				},
 				"show_gcd": "Show GCD",
+				"show_versus": "Show versus bonuses",
 				"chart_options": {
 					"time_axis": "Time (s)",
 					"waiting_for_data": "Waiting for data...",
@@ -2737,7 +2840,18 @@
 					}
 				},
 				"delay_tooltip": "Auto delayed by {{delay}}, was ready at {{readyAt}}",
-				"gcd_tooltip": "{{spell}} — {{gcd}}s GCD ({{start}}s → {{end}}s)"
+				"gcd_tooltip": "{{spell}} — {{gcd}}s GCD ({{start}}s → {{end}}s)",
+				"versus": {
+					"header": "Versus {{target}}",
+					"tag_family": "{{target}} ({{family}})",
+					"damage": "×{{multiplier}} damage",
+					"crit": "×{{multiplier}} crit damage",
+					"base": "×{{multiplier}} base damage",
+					"crit_chance": "{{amount}}% crit chance",
+					"proc_chance": "×{{multiplier}} proc chance",
+					"proc_only": "Procs only against these",
+					"stat": "{{amount}} {{stat}}"
+				}
 			},
 			"movement": {
 				"note": "Shows the same single iteration as the timeline. Distances are to the target, and each unit has a bearing of its own so the circles stay apart.",
@@ -2912,12 +3026,16 @@
 			"attack_types": {
 				"hit": "Hit",
 				"resisted_hit": "Resisted Hit",
+				"pierced_hit": "Pierced Hit",
 				"critical_hit": "Critical Hit",
 				"resisted_critical_hit": "Resisted Critical Hit",
+				"pierced_critical_hit": "Pierced Critical Hit",
 				"tick": "Tick",
 				"resisted_tick": "Resisted Tick",
+				"pierced_tick": "Pierced Tick",
 				"critical_tick": "Critical Tick",
 				"resisted_critical_tick": "Resisted Critical Tick",
+				"pierced_critical_tick": "Pierced Critical Tick",
 				"glancing_blow": "Glancing Blow",
 				"blocked_hit": "Blocked Hit",
 				"blocked_critical_hit": "Blocked Critical Hit",
@@ -2946,7 +3064,8 @@
 			},
 			"custom_metrics": {
 				"group": "Spec metrics",
-				"divine_aegis": "Divine Aegis shield"
+				"divine_aegis": "Divine Aegis shield",
+				"wrack": "From Wrack"
 			},
 			"unit": "Unit",
 			"damage_result": {
@@ -2954,7 +3073,8 @@
 				"shielded": "Shielded",
 				"health_amount": "for <amount>{{amount}} health</amount><resist/>.",
 				"damage_amount": "for <amount>{{amount}} damage<school/></amount><resist/>.",
-				"resist": "({{percent}}% Resist)"
+				"resist": "({{percent}}% Resist)",
+				"pierced": "({{percent}}% Pierced)"
 			}
 		}
 	},
@@ -2972,19 +3092,20 @@
 			"title": "Wowhead Import",
 			"description": "Import settings from",
 			"gear_planner_link": "Wowhead Gear Planner",
+			"placeholder": "Gear Planner link",
 			"feature_description": "This feature imports gear, race, and (optionally) talents. It does NOT import buffs, debuffs, consumes, rotation, or custom stats.",
 			"instructions": "To import, paste the gear planner link below and click, 'Import'.",
 			"upload_button": "Upload File",
 			"import_button": "Import",
-			"error_invalid_url": "Invalid WCL URL {{url}}, must look like \"https://www.wowhead.com/forever/gear-planner/CLASS/RACE/XXXX\"",
+			"error_invalid_url": "Invalid Wowhead Gear Planner URL {{url}}, must look like \"https://www.wowhead.com/forever/gear-planner/CLASS/RACE/XXXX\"",
 			"error_cannot_parse_class": "Could not parse Class: {{classId}}",
 			"error_cannot_parse_race": "Could not parse Race: {{raceId}}",
-			"error_invalid_link": "Invalid Wowhead Gear Planner URL {{url}}, must look like \"{{example}}\""
+			"error_unknown_version": "The Wowhead Gear Planner link {{url}} uses a newer format than this sim reads"
 		},
 		"addon": {
 			"title": "Addon Import",
 			"description": "Import settings from the",
-			"addon_link": "WoWSims Exporter In-Game Addon",
+			"addon_link": "WoWSims Exporter Addon",
 			"feature_description": "This feature imports gear, race, professions and rotation. The class is required, and anything missing from the pasted text keeps its current value. It does NOT import buffs, debuffs, consumes, or custom stats.",
 			"instructions": "To import, paste the output from the addon below and click, 'Import'.",
 			"upload_button": "Upload File",
@@ -2992,8 +3113,22 @@
 			"error_invalid_export": "Please use a valid Addon export.",
 			"error_nothing_to_import": "The pasted text has no gear, race, professions or rotation to import.",
 			"error_invalid_rotation": "The rotation in the pasted text is not a valid rotation.",
-			"outdated": "Addon is not up to date. Addon version : '{{version}}', Latest version : '{{latest}}'",
-			"below_max_level": "The character you imported is level {{level}}. The Sim is intended to be used for max level only, so you might be missing certain items."
+			"outdated": "Addon is not up to date. Addon version : '{{version}}', Latest version : '{{latest}}'"
+		},
+		"armory": {
+			"title": "WoW Armory Import",
+			"description": "Look up a character on the <armory>official World of Warcraft Armory</armory> and import its gear, race, talents and professions. It does NOT import buffs, debuffs, consumes, rotation, or custom stats.",
+			"region": "Region",
+			"ruleset": "Ruleset",
+			"name": "Character name or Armory link",
+			"name_placeholder": "First Last",
+			"errors": {
+				"missing_fields": "Enter the character's first and last name, or paste its Armory link.",
+				"unreachable": "Could not reach the Armory service at {{url}}.",
+				"not_found": "The Armory has no character named {{name}} in {{region}}. A character shows up there once it reaches level 10 and logs out, and only if its account allows Community Sites and Apps in its privacy settings.",
+				"lookup_failed": "The Armory lookup failed ({{status}}): {{error}}",
+				"wrong_ruleset": "The Armory found {{name}} on {{found}}, not {{picked}}. It finds one character per name in a region, so a character of the same name on another ruleset cannot be imported yet."
+			}
 		},
 		"siml": {
 			"title": "SIML Import",
@@ -3014,11 +3149,13 @@
 		"error": "Import error:",
 		"file_too_large": "This file is too large to import.",
 		"success": "Import successful!",
+		"below_max_level": "The character you imported is level {{level}}. The Sim is intended to be used for max level only, so you might be missing certain items.",
 		"talents_not_imported": "The exported talents are for a different talent tree, so they were not imported. Set them on the Talents tab.",
 		"missing_ids": {
 			"title": "Import successful, but the following IDs were not found in the sim database:",
 			"items": "Items:",
-			"enchants": "Enchants:"
+			"enchants": "Enchants:",
+			"talents": "Talents:"
 		},
 		"errors": {
 			"cannot_parse_class": "Could not parse Class!",
@@ -3036,7 +3173,8 @@
 			"talents_not_imported": "Sixty Upgrades exports do not carry talent ranks, so talents were not imported. Set them on the Talents tab."
 		},
 		"menu": {
-			"addon": "Addon"
+			"addon": "Addon",
+			"armory": "WoW Armory"
 		}
 	},
 	"export": {
@@ -3058,15 +3196,15 @@
 			"download_button": "Download"
 		},
 		"wowhead": {
-			"title": "WoWHead Export",
-			"description": "Export settings to WoWHead Gear Planner.",
-			"instructions": "Copy the link below to open your gear setup in WoWHead.",
+			"title": "Wowhead Export",
+			"description": "Export settings to the <site>Wowhead Gear Planner</site>.",
+			"instructions": "Copy the link below to open your gear setup in Wowhead.",
 			"copy_button": "Copy",
 			"copy_tooltip": "Copy to clipboard"
 		},
 		"pawn_ep": {
 			"title": "Pawn EP Export",
-			"description": "Export EP weights for Pawn addon.",
+			"description": "Export EP weights for the <site>Pawn</site> addon.",
 			"instructions": "Copy the Pawn string below and import it into your Pawn addon.",
 			"copy_button": "Copy",
 			"copy_tooltip": "Copy to clipboard"
@@ -3116,11 +3254,13 @@
 			}
 		},
 		"sixty_upgrades_ep": {
-			"title": "Sixty Upgrades EP Export"
+			"title": "Sixty Upgrades EP Export",
+			"description": "Export EP weights to <site>Sixty Upgrades</site>.",
+			"instructions": "Open the link below to load these weights into Sixty Upgrades."
 		},
 		"menu": {
 			"link": "Link",
-			"sixty_upgrades_ep": "60U EP",
+			"sixty_upgrades_ep": "Sixty Upgrades EP",
 			"pawn_ep": "Pawn EP"
 		}
 	},
@@ -3176,6 +3316,14 @@
 		},
 		"download_native_sim": "Download simulator for faster simulating",
 		"native_sim_outdated": "Newer version of simulator available for download",
+		"native_sim_update": "Newer version available. Click to update and restart",
+		"native_sim_update_title": "Update simulator",
+		"native_sim_update_confirm": "The simulator will download {{version}} and restart. Any running sims are stopped.",
+		"native_sim_update_action": "Update and restart",
+		"native_sim_update_toast": "Simulator {{version}} is out.",
+		"native_sim_updating": "Updating…",
+		"native_sim_update_failed": "The update failed: {{error}}",
+		"native_sim_update_timeout": "The simulator did not restart after the update. Restart it manually.",
 		"forever_notice": "Forever sims are still changing rapidly and may have issues. If your results look wrong or your sim won't run, try restoring the default settings."
 	},
 		"onboarding": {
@@ -3342,7 +3490,9 @@
 			"unspent_talent_points": "You have {{count}} unspent talent point(s).",
 			"broken_talents": "These talents are missing their tier or prerequisite points, so the build is not possible in game. The sim still applies them: {{talents}}.",
 			"windfury_over_flametongue": "Windfury Totem and Flametongue Totem do not stack: only Windfury Totem applies.",
-			"elemental_stormstrike": "Stormstrike is selected, which points to a hybrid Enhancement build. Use the Enhancement sim to sim it."
+			"elemental_stormstrike": "Stormstrike is selected, which points to a hybrid Enhancement build. Use the Enhancement sim to sim it.",
+			"hunter_improved_tracking": "Improved Tracking adds no damage against the main target: no Track spell tracks its creature type ({{mobType}}).",
+			"set_target_mob_type": "Set the main target to {{mobType}}"
 		},
 		"buttons": {
 			"simulate": "Simulate",
@@ -3453,6 +3603,10 @@
 					"target_ci_tooltip": "Keeps simulating each stat until the 90% ± behind its EP is at most this value per point. A stat shown per 1% stops at this value times the points in 1%: 10 times for hit, haste and expertise, 14 times for crit.",
 					"max_multiplier_tooltip": "The most iterations a stat may run, as a multiple of the automatic first pass. Empty sets no cap."
 				}
+			},
+			"presets": {
+				"title": "Presets",
+				"builds": "Builds"
 			},
 			"stat_sweep": {
 				"title": "Stat sweep",
@@ -3637,7 +3791,32 @@
 				"off": "OH"
 			},
 			"melee_crit_cap": "Melee Crit Cap",
+			"spell_piercing_too_low": "Spell Piercing first cancels the target's resistance. You need at least {{min}} beyond that before it adds bonus damage.",
 			"weapon_skill": "Weapon Skill",
+			"versus": {
+				"title": "Versus bonuses",
+				"in_area": "In {{area}}",
+				"against": "Against {{target}}",
+				"stat": "{{amount}} {{stat}}",
+				"effect_damage": "×{{factor}} damage",
+				"effect_crit_damage": "×{{factor}} crit damage",
+				"effect_restore": "×{{factor}} restored",
+				"effect_proc_chance": "×{{factor}} proc chance",
+				"effect_crit_chance": "×{{factor}} crit chance",
+				"effect_proc_only": "Procs only against these",
+				"effect_duration": "×{{factor}} duration",
+				"effect_amount": "×{{factor}} effect",
+				"effect_flat_heal": "heals {{amount}} (flat)",
+				"effect_hits_needed": "Procs after half the hits",
+				"effect_stats": "{{stats}} while active",
+				"state_on": "All targets",
+				"state_partial": "{{matched}}/{{total}} targets",
+				"state_off": "No target",
+				"state_area_on": "In area",
+				"state_area_off": "Not in area",
+				"inactive_one": "{{count}} inactive bonus",
+				"inactive_other": "{{count}} inactive bonuses"
+			},
 			"tooltip": {
 				"base": "Base:",
 				"gear": "Gear:",
@@ -3739,6 +3918,6 @@
 			"other": "Other"
 		},
 		"group_count": "{{group}} ({{shown}}/{{total}})",
-		"kept_tooltip": "This item is showing because you have it selected. Use the filters to permanently show it."
+		"kept_tooltip": "This item is showing because you have it selected. Otherwise a filter or a better item hides it."
 	}
 }

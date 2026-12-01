@@ -1,10 +1,9 @@
 import * as OtherInputs from '@features/settings/model/other_inputs';
 import { APLRotation } from '@generated/proto/apl';
-import { EquipmentSpec, ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
+import { ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
 import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
 import { WeaponSkillGroup } from '@sim/player/weapon_skill_groups';
-import { withSpellIds } from '@sim/proto/apl_utils';
 import type { SpecRotation } from '@sim/proto/spec_types';
 import { Stats, UnitStat } from '@sim/proto/stats';
 import { defineSpec } from '@sim/spec_config';
@@ -55,8 +54,8 @@ export default defineSpec<Spec.SpecWarlock>({
 	displayWeaponSkillGroups: [WeaponSkillGroup.Wands],
 
 	defaults: {
-		// Default equipped gear.
-		gear: EquipmentSpec.create(),
+		// Default equipped gear, that of the default simple rotation's build.
+		gear: Presets.DemoFireBrandGear.gear,
 
 		// Default EP weights for sorting gear in the gear picker.
 		epWeights: new Stats(),
@@ -108,7 +107,7 @@ export default defineSpec<Spec.SpecWarlock>({
 	excludeBuffDebuffInputs: [],
 	// Inputs to include in the 'Other' section on the settings tab.
 	otherInputs: {
-		inputs: [OtherInputs.InputDelay, OtherInputs.DistanceFromTarget],
+		inputs: [OtherInputs.InputDelay, OtherInputs.ChannelClipDelay, OtherInputs.DistanceFromTarget],
 	},
 	itemSwapSlots: [ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand, ItemSlot.ItemSlotTrinket1, ItemSlot.ItemSlotTrinket2],
 	encounterPicker: {
@@ -124,7 +123,7 @@ export default defineSpec<Spec.SpecWarlock>({
 		rotations: [Presets.DEMO_FIRE_BRAND_APL, Presets.DEMO_SHADOW_BRAND_APL, Presets.DESTRO_APL, Presets.SM_RUIN_APL, Presets.AFF_WRACK_APL],
 
 		// Preset gear configurations that the user can quickly select.
-		gear: [],
+		gear: [Presets.DemoFireBrandGear, Presets.DemoShadowBrandGear, Presets.DestroGear, Presets.SmRuinGear, Presets.AffWrackGear],
 		// Talents, demons and rotation together, one per build.
 		builds: Presets.Builds,
 	},
@@ -133,15 +132,8 @@ export default defineSpec<Spec.SpecWarlock>({
 		return Presets.DEMO_FIRE_BRAND_APL.rotation.rotation!;
 	},
 
-	// The chosen build's rotation, with every spell id of a book rank left unchosen (the cast, its dot and its
-	// aura) moved to the trainer's top rank.
 	simpleRotation: (_player: Player<Spec.SpecWarlock>, simple: SpecRotation<Spec.SpecWarlock>): APLRotation => {
-		const trainerRanks = new Map<number, number>();
-		if (!simple.useShadowBoltRank10) trainerRanks.set(25307, 11661);
-		if (!simple.useImmolateRank8) trainerRanks.set(25309, 11668);
-		if (!simple.useCorruptionRank7) trainerRanks.set(25311, 11672);
-
-		return withSpellIds(Presets.SimpleRotationApls[simple.rotation].rotation.rotation!, trainerRanks);
+		return Presets.SimpleRotationApls[simple.rotation].rotation.rotation!;
 	},
 	sections: [WarlockInputs.CursesSection],
 

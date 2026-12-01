@@ -18,13 +18,15 @@ export default defineSpec<Spec.SpecProtectionPaladin>({
 	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Paladin),
 	// List any known bugs / issues here and they'll be shown on the site.
 	knownIssues: [],
-	consumableStats: [Stat.StatStamina, Stat.StatHealth, Stat.StatMana, Stat.StatMP5, Stat.StatSpellDamage, Stat.StatHolyDamage],
+	consumableStats: [Stat.StatStamina, Stat.StatHealth, Stat.StatMana, Stat.StatMP5, Stat.StatSpellDamage],
 
 	// All stats for which EP should be calculated.
 	epStats: [
 		Stat.StatStamina,
+		Stat.StatHP5,
 		Stat.StatStrength,
 		Stat.StatSpellDamage,
+		Stat.StatHolyDamage,
 		Stat.StatAgility,
 		Stat.StatAttackPower,
 		Stat.StatHitRating,
@@ -41,13 +43,14 @@ export default defineSpec<Spec.SpecProtectionPaladin>({
 		Stat.StatBonusArmor,
 		Stat.StatArmorNoMods,
 	],
-	epPseudoStats: [PseudoStat.PseudoStatMainHandDps],
+	epPseudoStats: [PseudoStat.PseudoStatMainHandDps, PseudoStat.PseudoStatRangedHitPercent],
 	// Reference stat against which to calculate EP. I think all classes use either spell power or attack power.
 	epReferenceStat: Stat.StatStrength,
 	// Which stats to display in the Character Stats section, at the bottom of the left-hand sidebar.
 	displayStats: UnitStat.createDisplayStatArray(
 		[
 			Stat.StatHealth,
+			Stat.StatHP5,
 			Stat.StatMana,
 			Stat.StatArmor,
 			Stat.StatBonusArmor,

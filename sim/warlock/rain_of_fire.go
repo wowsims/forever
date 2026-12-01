@@ -6,9 +6,8 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// A channel over an area: every 2 sec its periodic dummy (effect 3) fires the wave (1282385) at every enemy
-// in it, each wave rolling hit and crit on each target. Both rows carry Rain of Fire's class flags, so the
-// talents naming it reach the waves.
+// A channel over an area: its periodic dummy (effect 3) fires the wave (1282385) at every enemy in it.
+// Both spells carry Rain of Fire's class flags, so the talents naming it reach the waves.
 func (warlock *Warlock) registerRainOfFire() {
 	rankedSpell := spellData.RainOfFire.ByID(11678)
 	channelTick := rankedSpell.Effect(dbcenums.A_PERIODIC_DUMMY, 0)
@@ -17,14 +16,16 @@ func (warlock *Warlock) registerRainOfFire() {
 	waveHit := waveRow.DamageEffect()
 
 	// Fired by the channel; hits every enemy in the area
-	waveConfig := spelldata.SpellConfig(&warlock.Unit, waveRow, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc())
+	waveConfig := spelldata.SpellConfig(&warlock.Unit, waveRow, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered())
 	waveConfig.ClassSpellMask = WarlockSpellRainOfFire
 	waveConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		for _, target := range sim.Encounter.ActiveTargetUnits {
-			spell.CalcAndDealDamage(sim, target, waveHit.Average(), spell.OutcomeMagicHitAndCrit)
-		}
+		spell.CalcAndDealAoeDamage(sim, waveHit.Average(), spell.OutcomeMagicHitAndCrit)
 	}
 	wave := warlock.RegisterSpell(waveConfig)
+
+	// The cast lands on every enemy in the area as the channel starts. Judgement of Wisdom on each
+	// enemy there rolls once (EV-0116).
+	land := spelldata.RegisterAreaCastLanding(&warlock.Unit, rankedSpell)
 
 	config := spelldata.SpellConfig(&warlock.Unit, rankedSpell, spelldata.Magic(core.ProcMaskSpellDamage))
 	config.ClassSpellMask = WarlockSpellRainOfFire
@@ -37,6 +38,7 @@ func (warlock *Warlock) registerRainOfFire() {
 
 	// Channel over the area
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
+		land(sim)
 		spell.AOEDot().Apply(sim)
 	}
 

@@ -36,6 +36,7 @@ func NewShaman(character *core.Character, talents string, selfBuffs SelfBuffs) *
 
 	shaman.windfuryWeaponMultiplier = 1
 	shaman.rockbiterWeaponMultiplier = 1
+	shaman.chainLightningJumpMultiplier = 1
 
 	return shaman
 }
@@ -65,15 +66,16 @@ type Shaman struct {
 	rockbiterWeaponMultiplier    float64
 	spiritWeaponsRockbiterThreat float64
 
-	// Windfury Weapon's extra strikes, which spend no Flurry charge.
-	windfuryWeaponStrike *core.Spell
+	chainLightningJumpMultiplier float64    // Scales the share of the damage each Chain Lightning jump keeps.
+	earthshattererAura           *core.Aura // The Earthshatterer's 8pc, which Lightning Shield's mana per 5 sec follows.
+	maelstromWeaponAura          *core.Aura // Its stacks decide whether a Lightning Bolt keeps Clearcasting.
+	maelstromReadyAura           *core.Aura // Up while a Chain Lightning keeps Clearcasting.
 
 	// The equipped main hand and the swap set's, which the imbue options name.
 	mainHandID     int32
 	swapMainHandID int32
 
-	// The imbue on each of those main hands as the sim runs: the options set them at reset, and an
-	// imbue's cast replaces the one on the main hand in use.
+	// The imbue on each of those main hands as the sim runs.
 	imbues        [2]proto.ShamanImbue
 	imbueAuras    [proto.ShamanImbue_RockbiterWeapon + 1]*core.Aura // Active while the main hand in use carries that imbue.
 	onImbueChange []func(sim *core.Simulation)
@@ -109,8 +111,8 @@ type Shaman struct {
 	// Always nil: its registrar is commented out in totems.go, upstream of the fork.
 	HealingStreamTotem *core.Spell
 
-	// The aura of the totem standing in each element's slot, indexed like TotemExpirations.
-	TotemAuras [4]*core.Aura
+	// The cast that stood the totem in each element's slot, indexed like TotemExpirations; its aura is RelatedSelfBuff.
+	TotemSpells [4]*core.Spell
 }
 
 // Implemented by each Shaman spec.
@@ -143,6 +145,7 @@ func (shaman *Shaman) Initialize() {
 	shaman.registerStrengthOfEarthTotemSpell()
 	shaman.registerGraceOfAirTotemSpell()
 	shaman.registerManaSpringTotemSpell()
+	shaman.registerTotemicRecallSpell()
 	shaman.registerShocks()
 
 	// In Initialize so that the imbues read the multipliers the talents set.
@@ -169,8 +172,8 @@ func (shaman *Shaman) OnEncounterStart(sim *core.Simulation) {
 	shaman.startShieldProcPeriodicAction(sim)
 }
 
-// The chance is the talent's ranked dummy, 3/7/10, which the tooltip of 408438 reads as $m1; the
-// effect's base points, 30, are what the talent's ranks replace.
+// The chance is the talent's ranked dummy; the effect's base points, 30, are what the talent's ranks
+// replace. Rank fit in EV-0137.
 func (shaman *Shaman) GetOverloadChance() float64 {
 	return spellData.LightningOverload.FractionAt(shaman.Talents.LightningOverload)
 }

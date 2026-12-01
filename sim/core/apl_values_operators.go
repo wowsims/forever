@@ -675,7 +675,7 @@ func (value *APLValueNot) String() string {
 	return fmt.Sprintf("Not(%s)", value.val)
 }
 
-// variableCache holds per-evaluation-pass cached results for a named variable.
+// Per-evaluation-pass cached results for a named variable.
 // All APLValueVariableRef instances referencing the same variable name share
 // the same cache, but each has its own resolved APLValue expression tree
 // (since newAPLValue can have side effects like registering aura callbacks).
@@ -880,8 +880,7 @@ func (rot *APLRotation) newValueCompare(config *proto.APLValueCompare, uuid *pro
 	}
 }
 
-// What is wrong with the operator on the two values, or "" when nothing is. A group reference checks what it
-// rebuilds with it too, once its placeholders are filled.
+// What is wrong with the operator on the two values, or "" when nothing is.
 func mathTypeProblem(op proto.APLValueMath_MathOperator, lhs APLValue, rhs APLValue) string {
 	if lhs.Type() == proto.APLValueType_ValueTypeBool || rhs.Type() == proto.APLValueType_ValueTypeBool {
 		return "Bool types not allowed in Math Operations!"
@@ -959,22 +958,8 @@ func (rot *APLRotation) newValueAnd(config *proto.APLValueAnd, _ *proto.UUID, gr
 	vals := MapSlice(config.Vals, func(val *proto.APLValue) APLValue {
 		return rot.coerceTo(rot.newAPLValueWithContext(val, groupVariables), proto.APLValueType_ValueTypeBool)
 	})
-	hadUnresolved := false
-	for _, val := range vals {
-		if val == nil {
-			hadUnresolved = true
-		}
-	}
-	if hadUnresolved {
-		rot.ValidationMessage(proto.LogLevel_Warning, "A condition branch in this 'And' check could not be resolved and was dropped.")
-	}
 	vals = FilterSlice(vals, func(val APLValue) bool { return val != nil })
-	if len(vals) == 0 {
-		return nil
-	} else if len(vals) == 1 {
-		return vals[0]
-	}
-	// Short-circuit: if any child is const false, the whole And is false.
+	// Short-circuit: if any child is const false, the whole And is false whatever a dropped branch would read.
 	// Orphan the other children so they still get Finalize() called.
 	for _, val := range vals {
 		if constVal, ok := val.(*APLValueConst); ok && constVal.valType == proto.APLValueType_ValueTypeBool && !constVal.boolVal {
@@ -985,6 +970,14 @@ func (rot *APLRotation) newValueAnd(config *proto.APLValueAnd, _ *proto.UUID, gr
 			}
 			return constVal
 		}
+	}
+	if len(vals) < len(config.Vals) {
+		rot.ValidationMessage(proto.LogLevel_Warning, "A condition branch in this 'And' check could not be resolved and was dropped.")
+	}
+	if len(vals) == 0 {
+		return nil
+	} else if len(vals) == 1 {
+		return vals[0]
 	}
 	return &APLValueAnd{
 		vals: vals,

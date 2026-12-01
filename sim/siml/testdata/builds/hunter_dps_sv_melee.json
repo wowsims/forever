@@ -29,66 +29,66 @@
 		"equipment": {
 			"items": [
 				{
-					"id": 16677
+					"id": 252605,
+					"enchant": 2543
 				},
 				{
-					"id": 19620,
+					"id": 15411,
 					"enchant": 904
 				},
 				{
-					"id": 16679
+					"id": 18686
 				},
 				{
-					"id": 18511,
-					"enchant": 849
+					"id": 13340,
+					"enchant": 7667
 				},
 				{
-					"id": 16674,
+					"id": 252483,
 					"enchant": 1891
 				},
 				{
-					"id": 16681,
+					"id": 18375,
 					"enchant": 7656
 				},
 				{
-					"id": 16676,
-					"enchant": 2564
+					"id": 15063,
+					"enchant": 931
 				},
 				{
-					"id": 16680
+					"id": 272397
 				},
 				{
-					"id": 16678,
-					"enchant": 8491
+					"id": 15062,
+					"enchant": 2543
 				},
 				{
-					"id": 16675,
-					"enchant": 1887
+					"id": 226881,
+					"enchant": 911
 				},
 				{
 					"id": 272408
 				},
 				{
-					"id": 11990,
-					"randomSuffix": 12728
+					"id": 19325
 				},
 				{
-					"id": 272437
+					"id": 22321
 				},
 				{
-					"id": 19120
+					"id": 260205
 				},
 				{
-					"id": 12798,
+					"id": 1728,
+					"enchant": 1900
+				},
+				{
+					"id": 18392,
 					"enchant": 2564
 				},
 				{
-					"id": 12783,
-					"enchant": 2564
-				},
-				{
-					"id": 22347,
-					"enchant": 2523
+					"id": 18323,
+					"enchant": 664
 				}
 			]
 		},
@@ -98,7 +98,7 @@
 			"conjuredId": 12662,
 			"explosiveId": 18588,
 			"mhImbueId": 18262,
-			"ohImbueId": 18262,
+			"ohImbueId": 12404,
 			"extraIds": [10646, 10310, 12460, 12217, 8412],
 			"elixirIds": [13452, 250341],
 			"resourcePotId": 13444,
@@ -115,17 +115,28 @@
 					"quiverBonus": "AncientSinewWrappedLamina",
 					"ammo": "ThoriumHeadedArrow",
 					"petType": "Raptor",
-					"petUptime": 1,
-					"petAttackSpeed": "FasterAttackII"
+					"petUptime": 1
 				}
 			}
 		},
-		"talentsString": "53200005001-005005-5302002300500221",
+		"talentsString": "53200005001-005005-5002302300500221",
 		"profession1": "Engineering",
 		"profession2": "Blacksmithing",
 		"rotation": {
 			"type": "TypeAPL",
 			"prepullActions": [
+				{
+					"action": {
+						"groupReference": {
+							"groupName": "Track the target"
+						}
+					},
+					"doAtValue": {
+						"const": {
+							"val": "-24s"
+						}
+					}
+				},
 				{
 					"action": {
 						"castSpell": {
@@ -223,7 +234,57 @@
 					}
 				},
 				{
-					"notes": "Start of the fight: walk into melee, shooting on the way without losing an Auto Shot.",
+					"notes": "Strider Kick's speed is up, Serpent Sting is down and I have mana to spare: run out past the dead zone and sting.",
+					"action": {
+						"condition": {
+							"and": {
+								"vals": [
+									{
+										"auraIsActive": {
+											"auraId": {
+												"spellId": 1317257
+											}
+										}
+									},
+									{
+										"not": {
+											"val": {
+												"dotIsActive": {
+													"spellId": {
+														"spellId": 13555,
+														"rank": 8
+													}
+												}
+											}
+										}
+									},
+									{
+										"cmp": {
+											"op": "OpGt",
+											"lhs": {
+												"currentManaPercent": {}
+											},
+											"rhs": {
+												"const": {
+													"val": "30%"
+												}
+											}
+										}
+									}
+								]
+							}
+						},
+						"move": {
+							"rangeFromTarget": {
+								"variableRef": {
+									"name": "Shoot spot"
+								}
+							}
+						}
+					}
+				},
+				{
+					"notes": "Start of the fight and back from the Sting: walk into melee, shooting on the way without losing an Auto Shot.",
 					"action": {
 						"condition": {
 							"cmp": {
@@ -251,6 +312,16 @@
 					"action": {
 						"castSpell": {
 							"spellId": {
+								"spellId": 14305,
+								"rank": 5
+							}
+						}
+					}
+				},
+				{
+					"action": {
+						"castSpell": {
+							"spellId": {
 								"spellId": 14271,
 								"rank": 4
 							}
@@ -263,16 +334,6 @@
 							"spellId": {
 								"spellId": 1317257,
 								"rank": 1
-							}
-						}
-					}
-				},
-				{
-					"action": {
-						"castSpell": {
-							"spellId": {
-								"spellId": 14305,
-								"rank": 5
 							}
 						}
 					}
@@ -423,6 +484,74 @@
 							}
 						}
 					]
+				},
+				{
+					"name": "Track the target",
+					"actions": [
+						{
+							"action": {
+								"castSpell": {
+									"spellId": {
+										"spellId": 1494
+									}
+								}
+							}
+						},
+						{
+							"action": {
+								"castSpell": {
+									"spellId": {
+										"spellId": 19878
+									}
+								}
+							}
+						},
+						{
+							"action": {
+								"castSpell": {
+									"spellId": {
+										"spellId": 19879
+									}
+								}
+							}
+						},
+						{
+							"action": {
+								"castSpell": {
+									"spellId": {
+										"spellId": 19880
+									}
+								}
+							}
+						},
+						{
+							"action": {
+								"castSpell": {
+									"spellId": {
+										"spellId": 19882
+									}
+								}
+							}
+						},
+						{
+							"action": {
+								"castSpell": {
+									"spellId": {
+										"spellId": 19883
+									}
+								}
+							}
+						},
+						{
+							"action": {
+								"castSpell": {
+									"spellId": {
+										"spellId": 19884
+									}
+								}
+							}
+						}
+					]
 				}
 			],
 			"valueVariables": [
@@ -439,6 +568,14 @@
 					"value": {
 						"const": {
 							"val": "true"
+						}
+					}
+				},
+				{
+					"name": "Shoot spot",
+					"value": {
+						"const": {
+							"val": "13.19"
 						}
 					}
 				},
@@ -517,6 +654,7 @@
 		},
 		"reactionTimeMs": 150,
 		"reactionTimeMaxMs": 350,
+		"channelClipDelayMs": 100,
 		"distanceFromTarget": 5
 	},
 	"encounter": {
@@ -530,7 +668,7 @@
 				"name": "Raid Target",
 				"level": 63,
 				"mobType": "MobTypeDragonkin",
-				"stats": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 320, 0, 0, 0, 0, 0, 0, 0, 0, 0, 54, 0, 0, 3731, 0, 1428900, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+				"stats": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 320, 0, 0, 0, 0, 0, 0, 0, 0, 0, 54, 0, 0, 3731, 0, 1428900, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
 				"minBaseDamage": 2601,
 				"damageSpread": 0.5,
 				"swingSpeed": 2,

@@ -11,7 +11,7 @@ func (shaman *Shaman) registerChainLightningSpell() {
 	shaman.registerWithOverloads(chainLightningRanks, chainLightningOverloadRanks, shaman.newChainLightningSpellConfig)
 }
 
-// The cast, with the overload it may trigger; the overload itself, from its own row, where overload is
+// The cast, with the overload it may trigger; the overload itself, from its own spell, where overload is
 // nil. Both jump alike, so an overload reaches as many targets as the cast, starting on the target that
 // triggered it.
 func (shaman *Shaman) newChainLightningSpellConfig(row *spelldata.Spell, overload *core.Spell) core.SpellConfig {
@@ -24,9 +24,10 @@ func (shaman *Shaman) newChainLightningSpellConfig(row *spelldata.Spell, overloa
 	// The effect states the targets the bolt reaches and what each jump keeps.
 	effect := row.DamageEffect()
 	maxHits := int32(effect.ChainTargets)
-	bounce := float64(effect.ChainAmp)
+	chainAmp := float64(effect.ChainAmp)
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		bounce := chainAmp * shaman.chainLightningJumpMultiplier
 		numHits := min(maxHits, shaman.Env.ActiveTargetCount())
 		results := make([]*core.SpellResult, numHits)
 
@@ -39,10 +40,8 @@ func (shaman *Shaman) newChainLightningSpellConfig(row *spelldata.Spell, overloa
 			spell.DamageMultiplier *= bounce
 		}
 
-		// Each target the cast hits rolls its own overload, at a third of Lightning Bolt's chance. An
-		// overload rolls none of its own. DealDamage disposes the result, so Landed is read first.
-		//
-		// TODO: Ingame test needed: the tooltip of 408438 states one chance for both spells.
+		// Overload rolls in EV-0137. The tooltip of 408438 states one chance for both spells. An
+		// overload rolls no overload of its own. DealDamage disposes the result, so Landed is read first.
 		var overloadTargets []*core.Unit
 		for _, result := range results {
 			landed, hitTarget := result.Landed(), result.Target
@@ -54,7 +53,7 @@ func (shaman *Shaman) newChainLightningSpellConfig(row *spelldata.Spell, overloa
 		}
 
 		// The overloads are priced once every hit of the cast has landed, so a debuff charge one of
-		// those hits spends, such as Stormstrike's, does not also raise an overload that jumps there.
+		// those hits uses, such as Stormstrike's, does not also raise an overload that jumps there.
 		for _, overloadTarget := range overloadTargets {
 			overload.Cast(sim, overloadTarget)
 		}

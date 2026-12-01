@@ -22,11 +22,32 @@
   "player": {
     "apiVersion": 2,
     "name": "Player",
-    "race": "RaceHuman",
+    "race": "RaceOrc",
     "class": "ClassWarlock",
+    "equipment": {
+      "items": [
+        {"id":22267,"enchant":2544},
+        {"id":22403,"enchant":8218},
+        {"id":18681},
+        {"id":272411,"enchant":2621},
+        {"id":14153,"enchant":8492},
+        {"id":18497,"enchant":7665},
+        {"id":14146,"enchant":8492},
+        {"id":18405},
+        {"id":13170,"enchant":2544},
+        {"id":11822,"enchant":8492},
+        {"id":272406},
+        {"id":22339},
+        {"id":13968},
+        {"id":272438},
+        {"id":13937,"enchant":7662},
+        {},
+        {"id":13938}
+      ]
+    },
     "consumables": {
       "flaskId": 13512,
-      "foodId": 13931,
+      "foodId": 13935,
       "conjuredId": 12662,
       "mhImbueId": 20750,
       "potions": [
@@ -106,7 +127,6 @@
         250335,
         13454,
         250337,
-        250347,
         9264,
         6373
       ],
@@ -184,7 +204,7 @@
           "action": {
             "castSpell": {
               "spellId": {
-                "spellId": 25309
+                "spellId": 11668
               }
             }
           },
@@ -403,8 +423,8 @@
                   {
                     "dotIsActive": {
                       "spellId": {
-                        "spellId": 25309,
-                        "rank": 8
+                        "spellId": 11668,
+                        "rank": 7
                       }
                     }
                   },
@@ -627,8 +647,8 @@
                 "lhs": {
                   "dotRemainingTime": {
                     "spellId": {
-                      "spellId": 25309,
-                      "rank": 8
+                      "spellId": 11668,
+                      "rank": 7
                     }
                   }
                 },
@@ -643,8 +663,8 @@
             },
             "castSpell": {
               "spellId": {
-                "spellId": 25309,
-                "rank": 8
+                "spellId": 11668,
+                "rank": 7
               }
             }
           }
@@ -992,7 +1012,7 @@
                           "val": {
                             "dotIsActive": {
                               "spellId": {
-                                "spellId": 25309
+                                "spellId": 11668
                               }
                             }
                           }
@@ -1007,8 +1027,8 @@
                           "rhs": {
                             "dotBaseDuration": {
                               "spellId": {
-                                "spellId": 25309,
-                                "rank": 8
+                                "spellId": 11668,
+                                "rank": 7
                               }
                             }
                           }
@@ -1028,7 +1048,7 @@
                 },
                 "castSpell": {
                   "spellId": {
-                    "spellId": 25309
+                    "spellId": 11668
                   }
                 }
               }
@@ -1041,7 +1061,7 @@
                       {
                         "dotIsActive": {
                           "spellId": {
-                            "spellId": 25309
+                            "spellId": 11668
                           }
                         }
                       },
@@ -1050,7 +1070,7 @@
                           "val": {
                             "dotIsActiveOnAllTargets": {
                               "spellId": {
-                                "spellId": 25309
+                                "spellId": 11668
                               }
                             }
                           }
@@ -1125,7 +1145,7 @@
                                 "rhs": {
                                   "dotBaseDuration": {
                                     "spellId": {
-                                      "spellId": 25309
+                                      "spellId": 11668
                                     }
                                   }
                                 }
@@ -1163,7 +1183,7 @@
                           "val": {
                             "dotIsActive": {
                               "spellId": {
-                                "spellId": 25311
+                                "spellId": 11672
                               }
                             }
                           }
@@ -1178,7 +1198,7 @@
                           "rhs": {
                             "dotBaseDuration": {
                               "spellId": {
-                                "spellId": 25311
+                                "spellId": 11672
                               }
                             }
                           }
@@ -1198,7 +1218,7 @@
                 },
                 "castSpell": {
                   "spellId": {
-                    "spellId": 25311
+                    "spellId": 11672
                   }
                 }
               }
@@ -1211,7 +1231,7 @@
                       {
                         "dotIsActive": {
                           "spellId": {
-                            "spellId": 25311
+                            "spellId": 11672
                           }
                         }
                       },
@@ -1220,7 +1240,7 @@
                           "val": {
                             "dotIsActiveOnAllTargets": {
                               "spellId": {
-                                "spellId": 25311
+                                "spellId": 11672
                               }
                             }
                           }
@@ -1286,7 +1306,7 @@
                       {
                         "dotIsActive": {
                           "spellId": {
-                            "spellId": 25309
+                            "spellId": 11668
                           }
                         }
                       },
@@ -1302,7 +1322,7 @@
                                 "rhs": {
                                   "dotBaseDuration": {
                                     "spellId": {
-                                      "spellId": 25311
+                                      "spellId": 11672
                                     }
                                   }
                                 }
@@ -1381,7 +1401,7 @@
                             {
                               "dotIsActiveOnAllTargets": {
                                 "spellId": {
-                                  "spellId": 25309
+                                  "spellId": 11668
                                 }
                               }
                             },
@@ -1399,7 +1419,7 @@
                                           "rhs": {
                                             "dotBaseDuration": {
                                               "spellId": {
-                                                "spellId": 25309
+                                                "spellId": 11668
                                               }
                                             }
                                           }
@@ -1428,7 +1448,7 @@
                             {
                               "dotIsActiveOnAllTargets": {
                                 "spellId": {
-                                  "spellId": 25311
+                                  "spellId": 11672
                                 }
                               }
                             },
@@ -1446,7 +1466,7 @@
                                           "rhs": {
                                             "dotBaseDuration": {
                                               "spellId": {
-                                                "spellId": 25311
+                                                "spellId": 11672
                                               }
                                             }
                                           }
@@ -1628,7 +1648,7 @@
                           "val": {
                             "dotIsActive": {
                               "spellId": {
-                                "spellId": 25309
+                                "spellId": 11668
                               }
                             }
                           }
@@ -1643,7 +1663,7 @@
                           "rhs": {
                             "dotBaseDuration": {
                               "spellId": {
-                                "spellId": 25309
+                                "spellId": 11668
                               }
                             }
                           }
@@ -1654,7 +1674,7 @@
                 },
                 "castSpell": {
                   "spellId": {
-                    "spellId": 25309
+                    "spellId": 11668
                   }
                 }
               }
@@ -1669,7 +1689,7 @@
                           "val": {
                             "dotIsActive": {
                               "spellId": {
-                                "spellId": 25311
+                                "spellId": 11672
                               }
                             }
                           }
@@ -1684,7 +1704,7 @@
                           "rhs": {
                             "dotBaseDuration": {
                               "spellId": {
-                                "spellId": 25311
+                                "spellId": 11672
                               }
                             }
                           }
@@ -1695,7 +1715,7 @@
                 },
                 "castSpell": {
                   "spellId": {
-                    "spellId": 25311
+                    "spellId": 11672
                   }
                 }
               }
@@ -2084,8 +2104,8 @@
                           "lhs": {
                             "dotRemainingTime": {
                               "spellId": {
-                                "spellId": 25309,
-                                "rank": 8
+                                "spellId": 11668,
+                                "rank": 7
                               }
                             }
                           },
@@ -2103,8 +2123,8 @@
                 },
                 "castSpell": {
                   "spellId": {
-                    "spellId": 25309,
-                    "rank": 8
+                    "spellId": 11668,
+                    "rank": 7
                   }
                 }
               }

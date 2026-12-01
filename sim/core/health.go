@@ -10,18 +10,72 @@ import (
 // Threat per point of health a heal restores, before the spell's and the unit's threat multipliers.
 const ThreatPerHealingDone = 0.5
 
+// The game's regen tick, counted from the pull and kept at 2.02 s; no base health regenerates in combat (EV-0158).
+const healthRegenTickDuration = time.Millisecond * 2020
+
 type healthBar struct {
 	unit *Unit
 
 	currentHealth float64
 
 	DamageTakenHealthMetrics *ResourceMetrics
+	healthRegenMetrics       *ResourceMetrics
+	nextHealthTick           time.Duration // NeverExpires once a tick finds the unit cannot regenerate, until a wake.
 }
 
 func (unit *Unit) EnableHealthBar() {
 	unit.healthBar = healthBar{
 		unit:                     unit,
 		DamageTakenHealthMetrics: unit.NewHealthMetrics(ActionID{OtherID: proto.OtherAction_OtherActionDamageTaken}),
+		healthRegenMetrics:       unit.NewHealthMetrics(ActionID{OtherID: proto.OtherAction_OtherActionHealthRegen}),
+	}
+}
+
+func (hb *healthBar) RunTask(sim *Simulation) time.Duration {
+	if sim.CurrentTime < hb.nextHealthTick {
+		return hb.nextHealthTick
+	}
+	if hb.canRegenerate() {
+		hb.GainHealth(sim, hb.unit.GetStat(stats.HP5)*healthRegenTickDuration.Seconds()/5, hb.healthRegenMetrics)
+	}
+	// A tick is an advance point for aura expiry, so one that has nothing to heal sleeps.
+	if hb.canRegenerate() {
+		hb.nextHealthTick += healthRegenTickDuration
+	} else {
+		hb.nextHealthTick = NeverExpires
+	}
+	return hb.nextHealthTick
+}
+
+// Whether a tick credits health; a pet that is away is not enabled.
+func (hb *healthBar) canRegenerate() bool {
+	return hb.unit.GetStat(stats.HP5) > 0 && hb.unit.IsEnabled() && !hb.unit.Metrics.Died && hb.currentHealth < hb.MaxHealth()
+}
+
+func (hb *healthBar) enable(sim *Simulation) {
+	sim.AddTask(hb)
+	hb.nextHealthTick = NeverExpires
+	if hb.canRegenerate() {
+		hb.nextHealthTick = healthRegenTickDuration
+		sim.RescheduleTask(hb.nextHealthTick)
+	}
+}
+
+// Wakes on the grid from the pull, which runs on through full health (EV-0158); the part of a tick before
+// the wake earns nothing. A wake while the sim resets reads the last iteration's health, so enable decides then.
+func (hb *healthBar) wakeHealthRegen(sim *Simulation) {
+	if sim.isResetting || hb.nextHealthTick != NeverExpires || !hb.canRegenerate() {
+		return
+	}
+	hb.nextHealthTick = (max(sim.CurrentTime, 0)/healthRegenTickDuration + 1) * healthRegenTickDuration
+	sim.RescheduleTask(hb.nextHealthTick)
+}
+
+func (sim *Simulation) enableHealthTicks() {
+	for _, unit := range sim.Raid.AllUnits {
+		if unit.HasHealthBar() {
+			unit.healthBar.enable(sim)
+		}
 	}
 }
 
@@ -48,13 +102,24 @@ func (hb *healthBar) CurrentHealthPercent() float64 {
 	return hb.currentHealth / hb.unit.stats[stats.Health]
 }
 
-// Puts current health at a share of the maximum with no healing or damage, so no metrics or TMI entry
-// move. A druid's change of form moves the maximum and keeps the share.
+// Puts current health at a share of the maximum with no healing or damage, so no metrics or TMI entry move.
+// It wakes no sleeping regen ticks, so health it puts below the maximum regenerates only after the next loss.
 func (hb *healthBar) SetCurrentHealthPercent(percent float64) {
 	hb.currentHealth = percent * hb.MaxHealth()
 }
 
+// Health healed, regen included. On a tanking unit the health it restores, overheal left out, offsets damage taken in TMI.
 func (hb *healthBar) GainHealth(sim *Simulation, amount float64, metrics *ResourceMetrics) {
+	gained := hb.addHealth(sim, amount, metrics)
+	if hb.unit.Metrics.isTanking && gained > 0 {
+		hb.unit.Metrics.tmiList = append(hb.unit.Metrics.tmiList, tmiListItem{
+			Timestamp:      sim.CurrentTime,
+			WeightedDamage: -gained / hb.MaxHealth(),
+		})
+	}
+}
+
+func (hb *healthBar) addHealth(sim *Simulation, amount float64, metrics *ResourceMetrics) float64 {
 	if amount < 0 {
 		panic("Trying to gain negative health!")
 	}
@@ -68,6 +133,7 @@ func (hb *healthBar) GainHealth(sim *Simulation, amount float64, metrics *Resour
 	}
 
 	hb.currentHealth = newHealth
+	return newHealth - oldHealth
 }
 
 // Health lost to damage taken, booked under Damage Taken and counted in TMI on a tanking unit.
@@ -104,6 +170,7 @@ func (hb *healthBar) SpendHealth(sim *Simulation, amount float64, metrics *Resou
 	}
 
 	hb.currentHealth = newHealth
+	hb.wakeHealthRegen(sim)
 }
 
 // The base health a "% of base health" cost reads: the class base plus the health of the base Stamina,
@@ -114,14 +181,18 @@ func (character *Character) BaseHealth() float64 {
 	return character.baseStats[stats.Health] + 20 + (stamina-20)*10
 }
 
-// Used for dynamic updates to maximum health from "Last Stand" effects
+// A raise of maximum health adds as much current health, which TMI does not count as healing. Its fade takes
+// that health away again, down to 1 at the lowest (EV-0235), as a loss under the effect's own metrics: no damage
+// taken and no TMI entry.
 func (hb *healthBar) UpdateMaxHealth(sim *Simulation, bonusHealth float64, metrics *ResourceMetrics) {
+	// The gain or the loss below moves current health, so a change before the pull moves it once.
+	currentHealth := hb.currentHealth
 	hb.unit.AddStatsDynamic(sim, stats.Stats{stats.Health: bonusHealth})
-
+	hb.currentHealth = currentHealth
 	if bonusHealth >= 0 {
-		hb.GainHealth(sim, bonusHealth, metrics)
+		hb.addHealth(sim, bonusHealth, metrics)
 	} else {
-		hb.RemoveHealth(sim, max(0, min(-bonusHealth, hb.currentHealth-1))) // Last Stand effects always leave the player with at least 1 HP when they expire
+		hb.SpendHealth(sim, max(0, min(-bonusHealth, currentHealth-1)), metrics)
 	}
 }
 

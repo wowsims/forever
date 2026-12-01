@@ -4,7 +4,7 @@ import { renderWithHost } from '@testing/react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { TabPanel } from '@ui-kit/TabNav';
 import { act } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ResultChannel } from '../../model/result_channel';
 import type { SimResultData } from '../../model/result_data';
@@ -12,9 +12,7 @@ import { useDrStickySlot } from './context/DrStickySlotContext';
 import type { DetailedResultsViewProps } from './DetailedResults';
 import type { DetailedResultsTabConfig } from './utils';
 
-// The picker is `ResultsFilter`'s test to cover; what this pane owns is the selection, so the filter is
-// reduced to a button that reports one. Everything else in the module — `ALL_UNITS`, `hasTarget`,
-// `simResultFilter` — is the real thing.
+// What this pane owns is the selection, so the filter is reduced to a button that reports one.
 vi.mock('../ResultsFilter', async importOriginal => ({
 	...(await importOriginal<typeof import('../ResultsFilter')>()),
 	ResultsFilter: ({ target, onTargetChange }: { target: number; onTargetChange: (target: number) => void }) => (
@@ -35,8 +33,7 @@ vi.mock('@sim/proto/sim_result', async importOriginal => ({
 	},
 }));
 
-// Every pane below is React now, so they are prop readers rather than islands: what this pane owes
-// each is `active`, which is what their own deferral is built on.
+// What this pane owes each pane below is `active`, which is what their own deferral is built on.
 const panes = vi.hoisted(() => ({ log: [] as Array<boolean>, timeline: [] as Array<boolean>, movement: [] as Array<boolean> }));
 vi.mock('../LogRunner', () => ({
 	LogRunner: ({ active }: { active: boolean }) => {
@@ -59,11 +56,28 @@ vi.mock('../Movement', () => ({
 
 vi.mock('../ToplineResults', () => ({ ToplineResults: () => <div data-testid="topline-results-root" /> }));
 vi.mock('../DpsHistogram', () => ({ DpsHistogram: () => <div data-testid="dps-histogram-root" /> }));
-vi.mock('../DamageMetricsTable', () => ({ DamageMetricsTable: () => <div data-testid="damage-metrics-root" /> }));
+// The damage and casts tables report the names state they read, and press their toggle when clicked.
+vi.mock('../DamageMetricsTable', async () => {
+	const { useShowNames } = await import('../../context/ShowNamesContext');
+	return {
+		DamageMetricsTable: () => {
+			const { shown, toggle } = useShowNames();
+			return <button data-testid="damage-metrics-root" data-shown={shown} disabled={!toggle} onClick={toggle} />;
+		},
+	};
+});
 vi.mock('../HealingMetricsTable', () => ({ HealingMetricsTable: () => <div data-testid="healing-metrics-root" /> }));
 vi.mock('../DtpsMetricsTable', () => ({ DtpsMetricsTable: () => <div data-testid="dtps-metrics-root" /> }));
 vi.mock('../ThreatMetricsTable', () => ({ ThreatMetricsTable: () => <div data-testid="threat-metrics-root" /> }));
-vi.mock('../CastMetricsTable', () => ({ CastMetricsTable: () => <div data-testid="cast-metrics-root" /> }));
+vi.mock('../CastMetricsTable', async () => {
+	const { useShowNames } = await import('../../context/ShowNamesContext');
+	return {
+		CastMetricsTable: () => {
+			const { shown, toggle } = useShowNames();
+			return <button data-testid="cast-metrics-root" data-shown={shown} disabled={!toggle} onClick={toggle} />;
+		},
+	};
+});
 vi.mock('../ResourceMetricsTable', () => ({ ResourceMetricsTable: () => <div data-testid="resource-metrics-root" /> }));
 vi.mock('../AuraMetricsTable', () => ({
 	AuraMetricsTable: ({ useDebuffs }: { useDebuffs: boolean }) => <div data-testid={useDebuffs ? 'debuff-metrics-root' : 'buff-metrics-root'} />,
@@ -82,6 +96,7 @@ const renderPane = (isHealingSpec = false) =>
 		player: { getPlayerSpec: () => ({ isHealingSpec }) },
 		sim: {
 			store: createSimStore(),
+			raid: { getPlayer: () => null },
 			getShowDamageMetrics: () => metrics.damage,
 			getShowThreatMetrics: () => metrics.threat,
 			getShowHealingMetrics: () => metrics.healing,
@@ -173,7 +188,6 @@ describe('DetailedResults', () => {
 		expect(container.querySelector('[data-testid="dr-root"]')!.hasAttribute('data-no-results')).toBe(false);
 	});
 
-	// What `onTabShown` was to an island, `active` is to every pane that defers its work.
 	it.each([
 		['log', 'logTab'],
 		['timeline', 'timelineTab'],
@@ -392,5 +406,29 @@ describe('DetailedResultsView', () => {
 		mount({ activeId: 'logTab' });
 
 		expect(screen.getByTestId('slot-reader').textContent).toBe('dr-sticky-slot');
+	});
+});
+
+describe('DetailedResults names', () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+		localStorage.clear();
+	});
+
+	const names = () => ['damage-metrics-root', 'cast-metrics-root'].map(id => screen.getByTestId(id).getAttribute('data-shown'));
+
+	it('shows the names from lg up, with nothing to fold them', () => {
+		renderPane();
+		expect(names()).toEqual(['true', 'true']);
+		expect(screen.getByTestId<HTMLButtonElement>('damage-metrics-root').disabled).toBe(true);
+	});
+
+	it('folds the names away below lg, and one table folds them out of every table', () => {
+		vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
+		renderPane();
+		expect(names()).toEqual(['false', 'false']);
+
+		fireEvent.click(screen.getByTestId('cast-metrics-root'));
+		expect(names()).toEqual(['true', 'true']);
 	});
 });

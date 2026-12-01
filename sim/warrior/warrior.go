@@ -23,7 +23,7 @@ type WarriorInputs struct {
 }
 
 // The game files' SpellClassOptions for the Sweeping Strikes copy, a sim-only sub-spell that takes its
-// parent's flags, the game files having no row for it.
+// parent's flags, the game files having no spell for it.
 var SpellFlagsSweepingStrikes = spellData.SweepingStrikes.Highest().ClassFlags
 
 type Warrior struct {
@@ -193,8 +193,9 @@ func (warrior *Warrior) cancelQueuedAttack(sim *core.Simulation) {
 	}
 }
 
+// Whirlwind's one strike a cast, against two targets or more.
 func (warrior *Warrior) CastNormalizedSweepingStrikesAttack(results core.SpellResultSlice, sim *core.Simulation) {
-	if warrior.SweepingStrikesAura != nil && warrior.SweepingStrikesAura.IsActive() {
+	if warrior.SweepingStrikesAura != nil && warrior.SweepingStrikesAura.IsActive() && warrior.Env.ActiveTargetCount() >= 2 {
 		for _, result := range results {
 			if result.Landed() {
 				warrior.SweepingStrikesNormalizedAttack.Cast(sim, warrior.Env.NextActiveTargetUnit(result.Target))

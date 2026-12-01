@@ -20,7 +20,7 @@ func TestFeralBear(t *testing.T) {
 			Race:       proto.Race_RaceNightElf,
 			OtherRaces: []proto.Race{proto.Race_RaceTauren},
 
-			GearSet: core.GetGearSet("../../../ui/specs/druid/feralbear/gear_sets", "default"),
+			GearSet: core.GetGearSet("../../../ui/specs/druid/feralbear/gear_sets", "bear"),
 
 			Talents: DefaultTalents,
 			OtherTalentSets: []core.TalentsCombo{
@@ -84,7 +84,7 @@ func BenchmarkSimulate(b *testing.B) {
 				Class:         proto.Class_ClassDruid,
 				Race:          proto.Race_RaceNightElf,
 				TalentsString: DefaultTalents,
-				Equipment:     core.GetGearSet("../../../ui/specs/druid/feralbear/gear_sets", "default").GearSet,
+				Equipment:     core.GetGearSet("../../../ui/specs/druid/feralbear/gear_sets", "bear").GearSet,
 				Consumables:   DefaultConsumables,
 				Spec:          DefaultSpecOptions,
 				Rotation:      core.GetAplRotation("../../../ui/specs/druid/feralbear/apls", "adaptive").Rotation,
@@ -102,8 +102,8 @@ func BenchmarkSimulate(b *testing.B) {
 }
 
 // Fixed allocations for the class benchmark.
-const DefaultTalents = "050022-2322030212310212501-055"
-const HybridTalents = "050022-50230332123110121011-055"
+const DefaultTalents = "050022-5023030212310112501-055"
+const HybridTalents = "050012-50230302123110125011-055"
 
 var DefaultSpecOptions = &proto.Player_FeralBearDruid{
 	FeralBearDruid: &proto.FeralBearDruid{
@@ -118,6 +118,6 @@ var DefaultConsumables = &proto.ConsumesSpec{
 	ElixirIds:      []int32{13452, 9088}, // Elixir of the Mongoose, Gift of Arthas
 	FoodId:         21023,                // Dirge's Kickin' Chimaerok Chops
 	ConjuredId:     9421,                 // Major Healthstone
-	// Goblin Sapper Charge, Scroll of Agility IV, Scroll of Strength IV, Scroll of Protection IV
-	ExtraIds: []int32{10646, 10309, 10310, 10305},
+	// Goblin Sapper Charge, Scroll of Strength IV, Scroll of Protection IV
+	ExtraIds: []int32{10646, 10310, 10305},
 }

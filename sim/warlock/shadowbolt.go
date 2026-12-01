@@ -10,6 +10,7 @@ func (warlock *Warlock) registerShadowBolt() {
 	warlock.ShadowBolt = warlock.registerShadowBoltRank(spellData.ShadowBolt.ByID(11661))
 	warlock.registerShadowBoltRank(spellData.ShadowBolt.ByID(25307))
 	warlock.registerShadowBoltRank(spellData.ShadowBolt.ByID(695)) // Rank 2
+	warlock.registerShadowBoltRank(spellData.ShadowBolt.ByID(686)) // Rank 1
 }
 
 // Nightfall's Shadow Trance makes it instant through the cast time modifier parsed onto that aura.
@@ -25,7 +26,7 @@ func (warlock *Warlock) registerShadowBoltRank(rankedSpell *spelldata.Spell) *co
 		spell.DealDamageAfterTravel(sim, result)
 	}
 
-	// Calculate expected damage from the row's average hit
+	// Calculate expected damage from the spell's average hit
 	config.ExpectedInitialDamage = func(sim *core.Simulation, target *core.Unit, spell *core.Spell, _ bool) *core.SpellResult {
 		return spell.CalcDamage(sim, target, shadowBoltHit.Average(), spell.OutcomeExpectedMagicCrit)
 	}

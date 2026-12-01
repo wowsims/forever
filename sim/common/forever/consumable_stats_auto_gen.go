@@ -37,7 +37,9 @@ func RegisterAllStatConsumables() {
 		3012,   // Scroll of Agility
 		3013,   // Scroll of Protection
 		3220,   // Blood Sausage
+		3382,   // Minor Troll's Blood Elixir
 		3383,   // Elixir of Wisdom
+		3388,   // Lesser Troll's Blood Elixir
 		3389,   // Elixir of Lesser Defense
 		3390,   // Elixir of Lesser Agility
 		3391,   // Elixir of Ogre Strength
@@ -51,6 +53,7 @@ func RegisterAllStatConsumables() {
 		3728,   // Tasty Lion Steak
 		3729,   // Soothing Turtle Bisque
 		3825,   // Elixir of Lesser Fortitude
+		3826,   // Troll's Blood Elixir
 		4419,   // Scroll of Intellect III
 		4421,   // Scroll of Protection III
 		4422,   // Scroll of Stamina III
@@ -69,6 +72,8 @@ func RegisterAllStatConsumables() {
 		5477,   // Strider Stew
 		5479,   // Crispy Lizard Tail
 		5480,   // Lean Venison
+		5525,   // Boiled Clams
+		5526,   // Clam Chowder
 		5527,   // Goblin Deviled Clams
 		5997,   // Elixir of Minor Defense
 		6038,   // Giant Clam Scorcho
@@ -134,6 +139,7 @@ func RegisterAllStatConsumables() {
 		13933,  // Lobster Stew
 		13934,  // Mightfish Steak
 		13935,  // Baked Salmon
+		16766,  // Undermine Clam Chowder
 		16971,  // Clamlette Surprise
 		17048,  // Rumsey Rum
 		17197,  // Gingerbread Cookie
@@ -145,6 +151,7 @@ func RegisterAllStatConsumables() {
 		18269,  // Gordok Green Grog
 		18284,  // Kreeg's Stout Beatdown
 		19318,  // Bottled Alterac Spring Water
+		20004,  // Major Troll's Blood Elixir
 		20007,  // Mageblood Elixir
 		20074,  // Heavy Crocolisk Stew
 		20079,  // Spirit of Zanza
@@ -201,6 +208,7 @@ func RegisterAllStatConsumables() {
 		250078, // Giant Scrambled Eggs
 		250079, // Tasty Raptor Bites
 		250080, // Breakfast Omelette
+		250081, // Clam Linguine
 		250328, // Elixir of Cunning
 		250329, // Elixir of the Phalanx
 		250330, // Minor Cleric's Elixir
@@ -209,6 +217,7 @@ func RegisterAllStatConsumables() {
 		250333, // Greater Cleric's Elixir
 		250334, // Elixir of Fortitude
 		250335, // Elixir of Greater Fortitude
+		250336, // Elixir of Wicked Regeneration
 		250337, // Elixir of the Owl
 		250338, // Elixir of Sages
 		250339, // Minor Mageblood Elixir
@@ -232,6 +241,7 @@ func RegisterAllStatConsumables() {
 		268913, // Expiring Crocolisk Steak
 		274971, // Briny Seafood Stew
 		274976, // Plain Ol' Paletusk
+		286152, // Plated Armorfish
 	} {
 		shared.NewSpellDataStatConsumable(itemID)
 	}

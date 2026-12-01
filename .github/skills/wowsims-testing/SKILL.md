@@ -96,7 +96,7 @@ every run writes `<Suite>.results.tmp`, which git ignores; its presence means no
 - **`DynamicProcManager.Chance` stays exported for the shared tests, which read an exact proc chance through it.**
   `sim/core/procs.go:35`, PR #187.
 - **Logic, not data.** Outside `sim/<class>/` a test asserts what an effect does (what it modifies, when it fires, what
-  it spends, how it scales), so a game build that changes an amount leaves it green. Expected values come from the raw
+  it uses, how it scales), so a game build that changes an amount leaves it green. Expected values come from the raw
   row, `spelldata.MustFind(id).EffectN(i)`, not from the generated accessor the production path reads or a literal; a
   test over the real tables checks only data-independent invariants, never counts or specific ids.
 - **Pin the precondition on a row copy** (`withRows`, `editRow`), never `t.Skip`; a needed amount that reads 0 fails
@@ -109,7 +109,13 @@ every run writes `<Suite>.results.tmp`, which git ignores; its presence means no
   form, equipment, buff or proc mechanics goes in the generic core or `sim/common/shared` tests. Item, enchant and
   generic aura behaviour goes in `sim/common/shared/spell_data_aura_test.go`; class items together in
   `sim/common/forever/class_items_test.go`; buffs and debuffs in `sim/core/buffs/meta_constructors_test.go` (shapes)
-  and `sim/core/buffs/meta_test.go` (values). UI component tests are `wowsims-ui`.
+  and `sim/core/buffs/meta_test.go` (values). A versus effect is proven against a target with and without its `MobType`
+  or `CreatureFamily`, reading the factor off `spelldata.MustFind(id).VersusBonus()`
+  (`TestProcSpellsDealTheirVersusFactor` in `sim/common/forever/items_weapons_test.go`); the combat log tag's form is
+  tested in `sim/core/attack_table_helpers_test.go`, and the stats sheet's per-source shares in
+  `sim/core/character_sheet_test.go`. A target of a family and no mob type counts as the family's mob type only when
+  `NewTarget` builds it from a `proto.Target`, so a test that sets `CreatureFamily` on a built unit sets its `MobType`
+  too. UI component tests are `wowsims-ui`.
 - **A snapshot test writes its list when missing** and rewrites it under an `UPDATE_*` variable, and its path joins the
   snapshot block in `.gitignore`; the suites' `.results` stay tracked.
 

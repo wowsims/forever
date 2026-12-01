@@ -43,6 +43,7 @@ type ProcTrigger struct {
 	Callback           AuraCallback
 	ProcMask           ProcMask
 	ProcMaskExclude    ProcMask
+	HearsCountedSwings bool // A hit flagged SpellFlagCountsAsSwing that the mask would not hear reaches it, and the manager, as a main-hand auto attack.
 	SpellFlags         SpellFlag
 	SpellFlagsExclude  SpellFlag
 	Outcome            HitOutcome
@@ -73,7 +74,9 @@ type ProcTrigger struct {
 	// (SpellItemEnchantment.Effect 1, e.g. Mongoose, Crusader, poisons, imbues).
 	// The game casts these off every melee or ranged hit that lacks SpellFlagSuppressWeaponProcs,
 	// whether or not that hit was itself a proc, so SpellFlagProc and CanProcFromProcs are ignored.
-	// A weapon proc's own strike is such a hit, unless an off-hand hit cast it.
+	// An ability that requires a shield or has magic or no DefenseType is no weapon hit and casts none.
+	// A weapon proc's melee strike carries the flag unless a main-hand white swing of the weapon
+	// cast it (R-0040).
 	// Which hand's hits qualify is still the DPM's or ProcMask's job.
 	IsWeaponProc bool
 }
@@ -81,20 +84,34 @@ type ProcTrigger struct {
 // The game's rule for whether a hit may reach a listener at all, before the proc flags are
 // matched. Weapon procs (Player::CastItemCombatSpell) hear only melee and ranged hits, and of those
 // skip the spells with Suppress Weapon Procs; a hit with no melee or ranged mask, such as the damage
-// of a magic item proc, never casts them. Aura procs (Aura::IsProcTriggeredOnEvent) skip triggered
-// spells that lack Not a Proc, unless the listener carries Can Proc From Procs. Auto attacks, extra
-// attacks included, carry neither flag and so are always eligible.
-func (config *ProcTrigger) canProcFrom(spell *Spell) bool {
+// of a magic item proc, never casts them. They also skip an ability that is no weapon hit: one whose
+// spell requires a shield (SpellEquippedItems), which strikes with the shield, and one whose DefenseType
+// is magic or none. Auto attacks are exempt, since a wand's shots carry magic DefenseType and cast them.
+// Shield hits in EV-0021. Specials with no DefenseType in EV-0007. Aura procs
+// (Aura::IsProcTriggeredOnEvent) skip triggered spells that lack Not a Proc, unless the listener
+// carries Can Proc From Procs. Auto attacks, extra attacks included, carry neither flag and so are
+// always eligible. Dot ticks in EV-0226.
+func (config *ProcTrigger) canProcFrom(spell *Spell, tick bool) bool {
 	if config.IsWeaponProc {
-		return spell.ProcMask.Matches(ProcMaskMeleeOrRanged) && !spell.Flags.Matches(SpellFlagSuppressWeaponProcs)
+		if !spell.ProcMask.Matches(ProcMaskMeleeOrRanged) || spell.Flags.Matches(SpellFlagSuppressWeaponProcs) {
+			return false
+		}
+		if spell.ProcMask.Matches(ProcMaskWhiteHit) {
+			return true
+		}
+		return !spell.CastRequirement.Shield && (spell.DefenseType == DefenseTypeMelee || spell.DefenseType == DefenseTypeRanged)
+	}
+	if tick && !spell.Flags.Matches(SpellFlagTicksAreCasts) {
+		return true
 	}
 	return config.CanProcFromProcs || !spell.Flags.Matches(SpellFlagProc)
 }
 
 // The spell-side checks every callback path applies, in one place so the paths cannot drift:
-// eligibility, the flag filters, the class spell filters and the hit-kind mask.
-func (config *ProcTrigger) matchesSpell(spell *Spell) bool {
-	if !config.canProcFrom(spell) {
+// eligibility, the flag filters, the class spell filters and the hit-kind mask. tick is whether the
+// event is a periodic tick.
+func (config *ProcTrigger) matchesSpell(spell *Spell, tick bool) bool {
+	if !config.canProcFrom(spell, tick) {
 		return false
 	}
 	if config.SpellFlags != SpellFlagNone && !spell.Flags.Matches(config.SpellFlags) {
@@ -112,20 +129,32 @@ func (config *ProcTrigger) matchesSpell(spell *Spell) bool {
 	if config.ClassSpellsOnly && spell.ClassSpellMask == 0 && spell.ClassFlags.IsZero() {
 		return false
 	}
-	if config.ProcMaskExclude != ProcMaskUnknown && spell.ProcMask.Matches(config.ProcMaskExclude) {
+	procMask := config.procMaskOf(spell)
+	if config.ProcMaskExclude != ProcMaskUnknown && procMask.Matches(config.ProcMaskExclude) {
 		return false
 	}
-	if config.ProcMask != ProcMaskUnknown && !spell.ProcMask.Matches(config.ProcMask) {
+	if config.ProcMask != ProcMaskUnknown && !procMask.Matches(config.ProcMask) {
 		return false
 	}
 	return true
+}
+
+// The proc mask the listener hears a hit with: a counted swing its mask would not hear is a main-hand
+// auto attack to a listener that hears counted swings, so a procs-per-minute manager prices it on the
+// main hand's speed.
+func (config *ProcTrigger) procMaskOf(spell *Spell) ProcMask {
+	if config.HearsCountedSwings && spell.Flags.Matches(SpellFlagCountsAsSwing) &&
+		config.ProcMask != ProcMaskUnknown && !spell.ProcMask.Matches(config.ProcMask) {
+		return ProcMaskMeleeMHAuto
+	}
+	return spell.ProcMask
 }
 
 // Whether the trigger's rolls let a hit of this proc mask through. The stated chance draws unless it
 // is 1 or more; a manager then rolls its own chance for the mask, and a mask none of its masks hears
 // fails without a draw. The unit's proc chance mods raise the manager's chance where there is one and
 // the stated chance otherwise. The cast and apply-effects listeners roll no manager.
-func (config *ProcTrigger) rolls(sim *Simulation, unit *Unit, dpm *DynamicProcManager, procMask ProcMask) bool {
+func (config *ProcTrigger) rolls(sim *Simulation, unit *Unit, dpm *DynamicProcManager, spell *Spell, result *SpellResult) bool {
 	if config.Caster != nil {
 		unit = config.Caster
 	}
@@ -141,7 +170,7 @@ func (config *ProcTrigger) rolls(sim *Simulation, unit *Unit, dpm *DynamicProcMa
 		return true
 	}
 
-	chance, heard := dpm.chanceFor(procMask, sim)
+	chance, heard := dpm.chanceOn(sim, config.procMaskOf(spell), spell, result)
 	return heard && sim.Proc(unit.ModifiedProcChance(config.ProcSpellClassFlags, chance), config.Name)
 }
 
@@ -188,8 +217,8 @@ func (procAura *Aura) AttachProcTriggerCallback(unit *Unit, config ProcTrigger) 
 			return
 		}
 
-		// Deferred-proc records (PendingAction + result snapshot) come from a
-		// per-trigger free list and return to it when they fire or are cleaned up.
+		// Deferred-proc records come from a per-trigger free list and return to it when they fire or
+		// are cleaned up.
 		var dp *deferredProc
 		if n := len(freeDeferred); n > 0 {
 			dp = freeDeferred[n-1]
@@ -223,8 +252,8 @@ func (procAura *Aura) AttachProcTriggerCallback(unit *Unit, config ProcTrigger) 
 		sim.AddPendingAction(&dp.pa)
 	}
 
-	callback := func(aura *Aura, sim *Simulation, spell *Spell, result *SpellResult) {
-		if !config.matchesSpell(spell) {
+	callback := func(sim *Simulation, spell *Spell, result *SpellResult, tick bool) {
+		if !config.matchesSpell(spell, tick) {
 			return
 		}
 		if config.Outcome != OutcomeEmpty {
@@ -244,7 +273,7 @@ func (procAura *Aura) AttachProcTriggerCallback(unit *Unit, config ProcTrigger) 
 		if config.ExtraCondition != nil && !config.ExtraCondition(sim, spell, result) {
 			return
 		}
-		if !config.rolls(sim, unit, dpm, spell.ProcMask) {
+		if !config.rolls(sim, unit, dpm, spell, result) {
 			return
 		}
 
@@ -256,24 +285,42 @@ func (procAura *Aura) AttachProcTriggerCallback(unit *Unit, config ProcTrigger) 
 		config.ProcChance = 1
 	}
 
+	// The caster's procs skip a spell flagged Suppress Caster Procs, its cast included, and the target's
+	// skip one flagged Suppress Target Procs; the hit still reaches every other listener, rage and health
+	// included.
+	skipping := func(suppressed SpellFlag, tick bool) func(aura *Aura, sim *Simulation, spell *Spell, result *SpellResult) {
+		return func(_ *Aura, sim *Simulation, spell *Spell, result *SpellResult) {
+			if spell.Flags.Matches(suppressed) {
+				return
+			}
+			callback(sim, spell, result, tick)
+		}
+	}
+	dealt := skipping(SpellFlagSuppressCasterProcs, false)
+	taken := skipping(SpellFlagSuppressTargetProcs, false)
+	// Only the damage ticks the caster deals are measured as reaching every listener (EV-0226).
+	// TODO: Ingame test needed -- whether a proc's heal ticks, and the ticks a unit takes, reach a listener that cannot
+	// proc from procs. The sim treats them as hits.
+	tickDealt := skipping(SpellFlagSuppressCasterProcs, true)
+
 	if config.Callback.Matches(CallbackOnSpellHitDealt) {
-		procAura.OnSpellHitDealt = callback
+		procAura.OnSpellHitDealt = dealt
 	}
 	if config.Callback.Matches(CallbackOnSpellHitTaken) {
-		procAura.OnSpellHitTaken = callback
+		procAura.OnSpellHitTaken = taken
 	}
 	if config.Callback.Matches(CallbackOnPeriodicDamageDealt) {
-		procAura.OnPeriodicDamageDealt = callback
+		procAura.OnPeriodicDamageDealt = tickDealt
 	}
 	if config.Callback.Matches(CallbackOnHealDealt) {
-		procAura.OnHealDealt = callback
+		procAura.OnHealDealt = dealt
 	}
 	if config.Callback.Matches(CallbackOnPeriodicHealDealt) {
-		procAura.OnPeriodicHealDealt = callback
+		procAura.OnPeriodicHealDealt = dealt
 	}
 	if config.Callback.Matches(CallbackOnCastComplete) {
 		procAura.OnCastComplete = func(aura *Aura, sim *Simulation, spell *Spell) {
-			if !config.matchesSpell(spell) {
+			if spell.Flags.Matches(SpellFlagSuppressCasterProcs) || !config.matchesSpell(spell, false) {
 				return
 			}
 			if icd.Duration != 0 && !icd.IsReady(sim) {
@@ -283,7 +330,7 @@ func (procAura *Aura) AttachProcTriggerCallback(unit *Unit, config ProcTrigger) 
 			if config.ExtraCondition != nil && !config.ExtraCondition(sim, spell, nil) {
 				return
 			}
-			if !config.rolls(sim, unit, nil, ProcMaskUnknown) {
+			if !config.rolls(sim, unit, nil, nil, nil) {
 				return
 			}
 
@@ -293,7 +340,7 @@ func (procAura *Aura) AttachProcTriggerCallback(unit *Unit, config ProcTrigger) 
 	}
 	if config.Callback.Matches(CallbackOnApplyEffects) {
 		procAura.OnApplyEffects = func(aura *Aura, sim *Simulation, target *Unit, spell *Spell) {
-			if !config.matchesSpell(spell) {
+			if !config.matchesSpell(spell, false) {
 				return
 			}
 			if icd.Duration != 0 && !icd.IsReady(sim) {
@@ -304,7 +351,7 @@ func (procAura *Aura) AttachProcTriggerCallback(unit *Unit, config ProcTrigger) 
 			if config.ExtraCondition != nil && !config.ExtraCondition(sim, spell, emptyResult) {
 				return
 			}
-			if !config.rolls(sim, unit, nil, ProcMaskUnknown) {
+			if !config.rolls(sim, unit, nil, nil, nil) {
 				return
 			}
 
@@ -313,15 +360,14 @@ func (procAura *Aura) AttachProcTriggerCallback(unit *Unit, config ProcTrigger) 
 		}
 	}
 	if config.Callback.Matches(CallbackOnPeriodicDamageTaken) {
-		procAura.OnPeriodicDamageTaken = callback
+		procAura.OnPeriodicDamageTaken = taken
 	}
 	if config.Callback.Matches(CallbackOnCastResult) {
-		procAura.OnCastResult = callback
+		procAura.OnCastResult = dealt
 	}
 
 	// A death has no spell and deals no damage, so only the ICD, the condition and the chance gate it.
-	// The handler gets a nil spell and a result whose Target is the dead unit. The trigger reuses that one
-	// result for every death; a deferred handler gets a copy of it.
+	// The trigger reuses one result for every death; a deferred handler gets a copy of it.
 	if config.Callback.Matches(CallbackOnTargetDies | CallbackOnKill) {
 		deathResult := &SpellResult{}
 		onDeath := func(aura *Aura, sim *Simulation, target *Unit) {
@@ -332,7 +378,7 @@ func (procAura *Aura) AttachProcTriggerCallback(unit *Unit, config ProcTrigger) 
 			if config.ExtraCondition != nil && !config.ExtraCondition(sim, nil, deathResult) {
 				return
 			}
-			if !config.rolls(sim, unit, nil, ProcMaskUnknown) {
+			if !config.rolls(sim, unit, nil, nil, nil) {
 				return
 			}
 
@@ -406,13 +452,13 @@ var SurvivalStats = []stats.Stat{stats.Armor, stats.ArmorNoMods, stats.BlockPerc
 // The stats a buff to only these makes a mana cooldown.
 var ManaStats = []stats.Stat{stats.MP5, stats.Spirit}
 
-// A buff to any defensive stat or resistance, or to Stamina alone, is a survival cooldown, one to
-// mana regen or spirit alone a mana cooldown, one to healing power alone a healing cooldown, and any
-// other a DPS cooldown.
+// A buff to any defensive stat or resistance, or to Stamina or HP5 alone, is a survival cooldown, one
+// to mana regen or spirit alone a mana cooldown, one to healing power alone a healing cooldown, and
+// any other a DPS cooldown. HP5 beside other stats leaves the type to them.
 func CooldownTypeOf(buffed []stats.Stat) CooldownType {
 	only := func(set ...stats.Stat) bool {
 		return len(buffed) > 0 && !slices.ContainsFunc(buffed, func(stat stats.Stat) bool {
-			return !slices.Contains(set, stat)
+			return stat != stats.HP5 && !slices.Contains(set, stat)
 		})
 	}
 
@@ -483,9 +529,9 @@ type TemporaryStatBuffWithStacksConfig struct {
 	Duration             time.Duration
 	TickImmediately      bool
 	// Set when stacks come from an event rather than a timer. The window aura is still built and
-	// still bounds the stacking aura, but nothing ticks - the caller adds stacks from its own
-	// trigger. The stacking aura is then given no duration of its own and is dropped when the
-	// window ends, which is what a child aura with no duration in the game files does.
+	// still bounds the stacking aura, but nothing ticks. The stacking aura is then given no duration of
+	// its own and is dropped when the window ends, which is what a child aura with no duration in the
+	// game files does.
 	StacksFromEvent bool
 }
 
@@ -524,8 +570,6 @@ func (character *Character) NewTemporaryStatBuffWithStacks(config TemporaryStatB
 				})
 			},
 			OnExpire: func(aura *Aura, sim *Simulation) {
-				// The window owns the stacking aura's lifetime in the event case, because there
-				// the child has no duration of its own to expire on.
 				if config.StacksFromEvent {
 					stackingAura.Deactivate(sim)
 				}
@@ -545,8 +589,7 @@ func (character *Character) NewTemporaryStatsAura(auraLabel string, actionID Act
 
 // Alternative that allows modifying the Aura config.
 func (character *Character) NewTemporaryStatsAuraWrapped(auraLabel string, actionID ActionID, buffs stats.Stats, duration time.Duration, modConfig func(*Aura)) *StatBuffAura {
-	// If one of the stat bonuses is a health bonus, then set up healing metrics for the associated
-	// heal, since all temporary max health bonuses also instantaneously heal the player.
+	// All temporary max health bonuses also instantaneously heal the player.
 	var healthMetrics *ResourceMetrics
 	amountHealed := buffs[stats.Health]
 	includesHealthBuff := amountHealed > 0
@@ -647,10 +690,8 @@ func (character *Character) NewTemporaryStatMultiplierAura(config Aura, multipli
 	return &StatBuffAura{Aura: character.GetOrRegisterAura(config), BuffedStatTypes: buffed}
 }
 
-// Creates a new ProcTriggerAura that is dependent on a parent Aura being active
-// This should only be used if the dependent Aura is:
-// 1. On the a different Unit than parent Aura is registered to (usually the Character)
-// 2. You need to register multiple dependent Aura's for the same Unit
+// Creates a new ProcTriggerAura that is dependent on a parent Aura being active. Only for a proc aura
+// on another unit than the parent's, or one of several on the same unit; AttachProcTrigger otherwise.
 func (parentAura *Aura) MakeDependentProcTriggerAura(unit *Unit, config ProcTrigger) *Aura {
 	oldExtraCondition := config.ExtraCondition
 	config.ExtraCondition = func(sim *Simulation, spell *Spell, result *SpellResult) bool {
@@ -663,8 +704,6 @@ func (parentAura *Aura) MakeDependentProcTriggerAura(unit *Unit, config ProcTrig
 }
 
 // Attaches a ProcTrigger to a parent Aura
-// Preffered use-case.
-// For non standard use-cases see: MakeDependentProcTriggerAura
 // Returns parent aura for chaining
 func (parentAura *Aura) AttachProcTrigger(config ProcTrigger) *Aura {
 	parentAura.AttachProcTriggerCallback(parentAura.Unit, config)
@@ -907,7 +946,7 @@ func (parentAura *Aura) AttachPeriodicAction(config PeriodicActionOptions) *Aura
 			pa = NewPeriodicAction(sim, config)
 		}
 		pa.cancelled = false
-		pa.NextActionAt = sim.CurrentTime + TernaryDuration(tickImmediately, 0, config.Period)
+		pa.NextActionAt = sim.CurrentTime + TernaryDuration(tickImmediately, 0, TernaryDuration(config.FirstTickAfter != 0, config.FirstTickAfter, config.Period))
 		sim.AddPendingAction(pa)
 	})
 	parentAura.ApplyOnExpire(func(_ *Aura, sim *Simulation) {

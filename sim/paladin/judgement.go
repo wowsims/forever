@@ -13,12 +13,14 @@ import (
 func (paladin *Paladin) registerJudgement() {
 	paladin.Judgement = paladin.RegisterSpell(paladin.judgementConfig(spellData.Judgement.Highest(), SpellMaskJudgement))
 
-	// Every melee strike that lands refreshes the judgement debuffs on its target.
+	// Debuff refreshes in EV-0117. Holy Strike refreshes the judgement debuffs only through Sacred
+	// Arbiter's own trigger.
 	paladin.MakeProcTriggerAura(core.ProcTrigger{
 		Name:               "Judgement Refresh" + paladin.Label,
 		Callback:           core.CallbackOnSpellHitDealt,
-		ProcMask:           core.ProcMaskMelee,
+		ProcMask:           swingMask,
 		Outcome:            core.OutcomeLanded,
+		ExtraCondition:     hearsSwing,
 		TriggerImmediately: true,
 		Handler: func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
 			paladin.refreshJudgements(sim, result.Target)
@@ -26,11 +28,11 @@ func (paladin *Paladin) registerJudgement() {
 	})
 }
 
-// A cast that unleashes the active seal's judgement, the one Judgement and Swift Judgement share. It
-// fires no on-cast callbacks, so listeners hear the judgement it unleashes.
+// A cast that unleashes the active seal's judgement, the one Judgement and Swift Judgement share. A
+// cast listener hears this cast and the judgement it unleashes. Cast rolls in EV-0144.
 func (paladin *Paladin) judgementConfig(rank *spelldata.Spell, classMask int64) core.SpellConfig {
 	config := spelldata.SpellConfig(&paladin.Unit, rank,
-		spelldata.Flags(core.SpellFlagAPL|core.SpellFlagPassiveSpell|core.SpellFlagNoOnCastComplete))
+		spelldata.Flags(core.SpellFlagAPL|core.SpellFlagPassiveSpell))
 	config.ProcMask = core.ProcMaskEmpty
 	config.ClassSpellMask = classMask
 	config.DamageMultiplier = 1

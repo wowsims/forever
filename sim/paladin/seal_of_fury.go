@@ -42,18 +42,23 @@ func (paladin *Paladin) registerSealOfFury(_ int32, rank *spelldata.Spell) {
 		paladin.sealOfFuryTaunt = paladin.RegisterSpell(tauntSpellConfig)
 	}
 
-	// Melee in SpellCategories with No Active Defense: hit and crit on the melee table, never
-	// dodged, parried or blocked.
-	judgementConfig := spelldata.SpellConfig(&paladin.Unit, judgementRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial), spelldata.RemoveFlags(core.SpellFlagAPL), spelldata.Flags(core.SpellFlagBinary))
+	// Ranged in SpellCategories with No Active Defense: hit and crit on the ranged table, never
+	// blocked, and a ranged attack to procs. The seal's hit and the judgement set no BonusCoefficient:
+	// they take no spell damage against the target's creature type (EV-0143), so they add their
+	// spell power by hand.
+	judgementCoefficient := judgementDamage.Coeff()
+	judgementConfig := spelldata.SpellConfig(&paladin.Unit, judgementRank, spelldata.Melee(core.ProcMaskRangedSpecial), spelldata.RemoveFlags(core.SpellFlagAPL))
 	judgementConfig.ClassSpellMask = SpellMaskJudgementOfFury
-	judgementConfig.BonusCoefficient = judgementDamage.Coeff()
+	judgementConfig.TakenBonusCoefficient = judgementCoefficient
 	judgementConfig.DirectVariance = judgementDamage.DirectVariance()
 	judgementConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealDamage(sim, target, judgementDamage.Average(), spell.OutcomeMeleeSpecialHitAndCrit)
+		spell.CalcAndDealDamage(sim, target, judgementDamage.Average()+judgementCoefficient*spell.SpellDamage(target), spell.OutcomeRangedHitAndCrit)
 		paladin.sealOfFuryTaunt.Cast(sim, target)
 	}
 	judgement := paladin.RegisterSpell(judgementConfig)
 
+	// Shield share and dungeon scaling in EV-0022. The sim's targets carry no base level, so every target
+	// gets the open world's flat share.
 	shieldShare := rank.EffectN(2).Percent()
 	var pendingShield float64
 	shield := paladin.NewDamageAbsorptionAura(core.AbsorptionAuraConfig{
@@ -69,13 +74,14 @@ func (paladin *Paladin) registerSealOfFury(_ int32, rank *spelldata.Spell) {
 	})
 
 	damage := procDamage.Mean()
-	// The damage spells carry the same flags as Seal of Righteousness's: procs themselves, and no
-	// Suppress Weapon Procs, so a weapon's "Chance on hit" rolls on the seal's hit too.
+	procCoefficient := procDamage.Coeff()
+	// The damage spells are procs themselves with no Suppress Weapon Procs, so a weapon's "Chance on
+	// hit" rolls on the seal's hit too. No BonusCoefficient, as on the judgement.
 	procConfig := spelldata.SpellConfig(&paladin.Unit, procRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial), spelldata.Proc(), spelldata.Flags(core.SpellFlagProc))
 	procConfig.ClassSpellMask = SpellMaskSealOfFuryProc
-	procConfig.BonusCoefficient = procDamage.Coeff()
+	procConfig.TakenBonusCoefficient = procCoefficient
 	procConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcDamage(sim, target, damage, spell.OutcomeMeleeSpecialCritOnly)
+		result := spell.CalcDamage(sim, target, damage+procCoefficient*spell.SpellDamage(target), spell.OutcomeMeleeSpecialCritOnly)
 		sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{
 			DoAt:     sim.CurrentTime + core.SpellBatchWindow,
 			Priority: core.ActionPriorityLow,
@@ -97,8 +103,9 @@ func (paladin *Paladin) registerSealOfFury(_ int32, rank *spelldata.Spell) {
 		MetricsActionID: core.ActionID{SpellID: rank.ID},
 		Duration:        sealDuration,
 		Callback:        core.CallbackOnSpellHitDealt,
-		ProcMask:        core.ProcMaskMeleeWhiteHit,
+		ProcMask:        swingMask,
 		Outcome:         core.OutcomeLanded,
+		ExtraCondition:  hearsSwing,
 		Handler: func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
 			procSpell.Cast(sim, result.Target)
 		},

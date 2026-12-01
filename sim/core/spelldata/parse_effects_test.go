@@ -21,8 +21,7 @@ var (
 	parseOtherMask  = core.ClassFlags{Family: 4, Mask: [4]uint32{0: 0x80}}
 )
 
-// One row per shape the table has to answer for: the two modifier auras, a hit and dot modifier
-// pair, a stacking buff, a charge buff and the passive a stance looks like.
+// One row per shape the table has to answer for.
 func parseRows() []Spell {
 	return []Spell{
 		{
@@ -81,8 +80,7 @@ func parseRows() []Spell {
 	}
 }
 
-// A character with its pseudo-stats and dependencies in place, which is what a stat buff and a
-// multiplier need under them.
+// A character with its pseudo-stats and dependencies in place.
 func parseCharacter(player *proto.Player) *core.Character {
 	player.Name = "Parse Tester"
 	player.Race = proto.Race_RaceOrc
@@ -249,8 +247,7 @@ func TestParseKeepsTheHitAndDotModifiersApart(t *testing.T) {
 	}
 }
 
-// Elemental Focus's Clearcasting parses to a percent cost mod: with its cost row taking the whole
-// cost, the spells it names are free while it is up and cost what they did once it drops.
+// Elemental Focus's Clearcasting parses to a percent cost mod.
 func TestGeneratedFreeCastRowGivesTheCostBack(t *testing.T) {
 	withGeneratedStore(t)
 	sim := &core.Simulation{}
@@ -446,7 +443,7 @@ func TestParseEffectsFollowsTheAuraAndItsStacks(t *testing.T) {
 	}
 }
 
-// A row that states charges rather than cumulative stacks is worth its value once, however many
+// A spell that states charges rather than cumulative stacks is worth its value once, however many
 // charges the aura carries.
 func TestParseEffectsChargesAreNotStacks(t *testing.T) {
 	withRows(t, parseRows())
@@ -570,6 +567,7 @@ func TestEveryTableRow(t *testing.T) {
 		{pct, int32(dbcenums.SPELLMOD_PROC_COOLDOWN), -50, "SpellMod_ProcCooldown_Pct", -0.5, false},
 		{pct, int32(dbcenums.SPELLMOD_GLOBAL_COOLDOWN), -10, "SpellMod_GlobalCooldown_Pct", -0.1, false},
 		{pct, int32(dbcenums.SPELLMOD_RANGE), 10, "SpellMod_Range_Pct", 0.1, false},
+		{pct, int32(dbcenums.SPELLMOD_NOT_LOSE_CASTING_TIME), 70, "SpellMod_PushbackProtection_Pct", 0.7, false},
 		{pct, int32(dbcenums.SPELLMOD_EFFECT1), 10, "effect1-assumed-damage SpellMod_DamageDone_Flat", 0.1, false},
 		{pct, int32(dbcenums.SPELLMOD_EFFECT2), 10, "effect2-assumed-damage SpellMod_DamageDone_Flat", 0.1, false},
 		{pct, int32(dbcenums.SPELLMOD_EFFECT3), 10, "effect3-assumed-damage SpellMod_DamageDone_Flat", 0.1, false},
@@ -610,6 +608,7 @@ func TestEveryTableRow(t *testing.T) {
 		{dbcenums.A_MOD_DAMAGE_PERCENT_TAKEN, 127, -10, "damage-taken", 0.9, false},
 		{dbcenums.A_MOD_DAMAGE_PERCENT_TAKEN, 4, -10, "damage-taken-by-school", 0.9, false},
 		{dbcenums.A_MOD_POWER_REGEN, 0, 8, "stat MP5", 8, false},
+		{dbcenums.A_MOD_HEALTH_REGEN_IN_COMBAT, 0, 15, "stat HP5", 15, false},
 		{dbcenums.A_MOD_MANA_REGEN_INTERRUPT, 0, 50, "spirit-regen-casting", 0.5, false},
 		{dbcenums.A_MOD_POWER_REGEN_PERCENT, 0, 400, "spirit-regen", 5, false},
 		{dbcenums.A_MOD_ATTACK_POWER, 0, 50, "stat AttackPower", 50, false},
@@ -647,6 +646,7 @@ func TestEveryTableRow(t *testing.T) {
 		{dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS, 4, 185, "mob-type-stat AttackPower", 185, true},
 		{dbcenums.A_MOD_RANGED_ATTACK_POWER_VERSUS, 32, 99, "mob-type-stat RangedAttackPower", 99, true},
 		{dbcenums.A_MOD_FLAT_SPELL_DAMAGE_VERSUS, 32, 58, "mob-type-stat SpellDamage", 58, true},
+		{dbcenums.A_MOD_DAMAGE_DONE_CREATURE, 8, 21, "mob-type-stat PhysicalDamage+SpellDamage", 21, true},
 		{dbcenums.A_MOD_DAMAGE_DONE_VERSUS, 32, 1, "damage-dealt-versus", 1.01, false},
 		{dbcenums.A_MOD_CRIT_PERCENT_VERSUS, 64, 3, "crit-damage-versus", 1.03, false},
 		{dbcenums.A_SPELL_AURA_MOD_ARMOR_PENETRATION_PCT, 0, 9, "armor-ignore", 0.09, false},
@@ -817,6 +817,14 @@ func TestParseStaticStatConventions(t *testing.T) {
 	ParseStatic(swords, oneEffectRow(dbcenums.A_MOD_SKILL, 43, 5))
 	if got := swords.PseudoStats.WeaponSkills[proto.WeaponSkill_WeaponSkillSwords]; got != 5 {
 		t.Errorf("sword skill from a 5 point Swords skill row: %v, want 5", got)
+	}
+	feral := parseWarrior()
+	ParseStatic(feral, oneEffectRow(dbcenums.A_MOD_SKILL, miscFeralCombat, 5))
+	if got := feral.PseudoStats.FeralCombatSkill; got != 5 {
+		t.Errorf("feral combat skill from a 5 point Feral Combat skill row: %v, want 5", got)
+	}
+	if !oneEffectRow(dbcenums.A_MOD_SKILL, miscFeralCombat, 5).Effects[0].ParsedAura() {
+		t.Error("ParsedAura refuses the Feral Combat skill row the parse attaches")
 	}
 	fishing := parseWarrior()
 	if parsed := ParseStatic(fishing, oneEffectRow(dbcenums.A_MOD_SKILL, 356, 25)); len(parsed.Applied) != 0 {
@@ -1002,7 +1010,7 @@ func TestParseEffectsScalesByTheCharactersLevel(t *testing.T) {
 }
 
 // A multiplier of zero or less cannot be taken back off: expiry divides by it. The row is reported
-// the way an unmapped one is rather than leaving the field at zero or at an infinity.
+// the way an unmapped one is.
 func TestParseSkipsANonPositiveMultiplier(t *testing.T) {
 	withRows(t, parseRows())
 	character := parseWarrior()
@@ -1118,7 +1126,7 @@ func TestParseStaticFlatDamageTakenBySchool(t *testing.T) {
 }
 
 // Target resistance by a mask of some schools lands on the per-school piercing of each school it names,
-// its size whichever sign the row states, and leaves SpellPiercing and the other schools alone.
+// its size whichever sign the spell states, and leaves SpellPiercing and the other schools alone.
 func TestParseStaticSchoolSpellPiercing(t *testing.T) {
 	withRows(t, parseRows())
 
@@ -1158,8 +1166,7 @@ func TestParseSkipsEquipScalingOnAPet(t *testing.T) {
 	}
 }
 
-// A power regen percentage on the energy bar multiplies the energy regen while the aura is up. A unit
-// with no energy bar, the static path and a power type the sim keeps no regen multiplier for skip it.
+// A power regen percentage on the energy bar multiplies the energy regen while the aura is up.
 func TestParseEnergyRegenPercentage(t *testing.T) {
 	withRows(t, parseRows())
 	sim := &core.Simulation{}

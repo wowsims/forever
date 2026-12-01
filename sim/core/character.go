@@ -53,6 +53,8 @@ type Character struct {
 	//Item Swap Handler
 	ItemSwap ItemSwap
 
+	areaStatsAura *Aura // Unset unless an item worn or in the swap set has stats in the encounter's area types.
+
 	// Consumables this Character will be using.
 	Consumables *proto.ConsumesSpec
 
@@ -120,7 +122,7 @@ func NewCharacter(party *Party, partyIndex int, player *proto.Player) Character 
 		Class: player.Class,
 		Spec:  PlayerProtoToSpec(player),
 
-		Equipment: ProtoToEquipment(player.Equipment).inArea(party.areaTypes()),
+		Equipment: ProtoToEquipment(player.Equipment),
 
 		professions: [2]proto.Profession{
 			player.Profession1,
@@ -169,6 +171,8 @@ func NewCharacter(party *Party, partyIndex int, player *proto.Player) Character 
 			character.bonusOHDps = ps[proto.PseudoStat_PseudoStatOffHandDps]
 			character.bonusRangedDps = ps[proto.PseudoStat_PseudoStatRangedDps]
 			character.PseudoStats.BaseReducedCritTakenPercent = ps[proto.PseudoStat_PseudoStatReducedCritTakenPercent] / 100
+			character.PseudoStats.MHWeaponSkill = stats.PseudoStatValue(ps, proto.PseudoStat_PseudoStatMainHandWeaponSkill)
+			character.PseudoStats.OHWeaponSkill = stats.PseudoStatValue(ps, proto.PseudoStat_PseudoStatOffHandWeaponSkill)
 			for school := stats.SchoolIndexArcane; school < stats.SchoolLen; school++ {
 				character.PseudoStats.SchoolBonusHitChance[school] = ps[SchoolHitPseudoStats[school]]
 			}
@@ -185,6 +189,15 @@ func NewCharacter(party *Party, partyIndex int, player *proto.Player) Character 
 	}
 	character.PseudoStats.InFrontOfTarget = player.InFrontOfTarget
 	character.applyWeaponSkills(player.WeaponSkills)
+	if character.Class == proto.Class_ClassDruid && player.BonusStats != nil {
+		ps := player.BonusStats.PseudoStats
+		if len(ps) > int(proto.PseudoStat_PseudoStatFeralCombatSkill) {
+			character.PseudoStats.FeralCombatSkill += ps[proto.PseudoStat_PseudoStatFeralCombatSkill]
+		}
+	}
+	for slot := range character.Equipment {
+		character.addItemWeaponSkills(&character.Equipment[slot], 1)
+	}
 
 	if player.EnableItemSwap && player.ItemSwap != nil {
 		character.enableItemSwap(player.ItemSwap)
@@ -360,7 +373,9 @@ func (character *Character) applyItemEffects(agent Agent) {
 	character.Equipment.applyItemEffects(agent, registeredItemEffects, registeredItemEnchantEffects)
 
 	if character.ItemSwap.IsEnabled() {
-		character.ItemSwap.unEquippedItems.applyItemEffects(agent, registeredItemEffects, registeredItemEnchantEffects)
+		character.registerSwapOnly(func() {
+			character.ItemSwap.unEquippedItems.applyItemEffects(agent, registeredItemEffects, registeredItemEnchantEffects)
+		})
 	}
 
 	character.registerEquipSpeedAuras()
@@ -384,12 +399,45 @@ func (character *Character) AddRaidBuffs(_ *proto.RaidBuffs) {
 func (character *Character) AddPartyBuffs(partyBuffs *proto.PartyBuffs) {
 }
 
+// Gear stats for the encounter's area types are on from the reset to the end of the fight. No build phase applies
+// them, so the sheet's totals leave them out.
+func (character *Character) registerAreaStatsAura() {
+	encounter := &character.Env.Encounter
+	if character.Equipment.areaStats(encounter) == (stats.Stats{}) && character.ItemSwap.swapEquip.areaStats(encounter) == (stats.Stats{}) {
+		return
+	}
+	character.areaStatsAura = MakePermanent(character.RegisterAura(Aura{
+		Label: "Area Stats",
+		OnGain: func(_ *Aura, sim *Simulation) {
+			character.AddStatsDynamic(sim, character.Equipment.areaStats(encounter))
+		},
+		OnExpire: func(_ *Aura, sim *Simulation) {
+			character.AddStatsDynamic(sim, character.Equipment.areaStats(encounter).Invert())
+		},
+	}))
+}
+
+// Trades the area stats of the item swapped off for those of the item swapped on while they apply.
+func (character *Character) swapItemAreaStats(sim *Simulation, oldItem *Item, newItem *Item) {
+	if !character.areaStatsAura.IsActive() {
+		return
+	}
+	encounter := &character.Env.Encounter
+	character.AddStatsDynamic(sim, newItem.areaStats(encounter).Subtract(oldItem.areaStats(encounter)))
+}
+
 func (character *Character) initialize(agent Agent) {
 	character.majorCooldownManager.initialize(character)
 	character.ItemSwap.initialize(character)
+	character.Env.RegisterPostFinalizeEffect(func() {
+		for slot := range character.Equipment {
+			character.addItemMobTypeStats(&character.Equipment[slot], 1)
+		}
+	})
 	character.RegisterWeaponChangeCallback(func(_ *Simulation) {
 		character.refilterEquipMods()
 	})
+	character.registerAreaStatsAura()
 
 	character.rotationAction = &PendingAction{
 		Priority: ActionPriorityGCD,
@@ -436,49 +484,65 @@ func (character *Character) Finalize() {
 				aura.Unit.refreshIncapacitateState()
 			},
 		})
+	}
 
-		character.MakeProcTriggerAura(ProcTrigger{
-			Name:               "Pushback trigger",
-			Callback:           CallbackOnSpellHitTaken,
-			Outcome:            OutcomeLanded,
-			RequireDamageDealt: true,
+	// A hit that deals damage can push back the hardcast or the channel of any character, unless the
+	// character dealt it to itself, as a sapper charge does. The chance is the unit's PushbackChance, which
+	// auras covering every spell lower, less the spell's own PushbackProtection from the rows that name it.
+	pushedChannel := func() *Dot {
+		if dot := character.ChanneledDot; dot != nil && dot.Spell.Flags.Matches(SpellFlagChannelPushback) {
+			return dot
+		}
+		return nil
+	}
+	character.MakeProcTriggerAura(ProcTrigger{
+		Name:               "Pushback trigger",
+		Callback:           CallbackOnSpellHitTaken,
+		Outcome:            OutcomeLanded,
+		RequireDamageDealt: true,
 
-			ExtraCondition: func(sim *Simulation, spell *Spell, result *SpellResult) bool {
-				return character.Hardcast.Expires > sim.CurrentTime &&
-					(character.Hardcast.IsChanneled || character.Hardcast.Pushback) &&
-					// Dots will not trigger pushback
-					!(spell.dots != nil || spell.aoeDot != nil || (spell.RelatedDotSpell != nil && (spell.RelatedDotSpell.dots != nil || spell.RelatedDotSpell.aoeDot != nil)))
-			},
+		ExtraCondition: func(sim *Simulation, spell *Spell, result *SpellResult) bool {
+			return ((character.Hardcast.Expires > sim.CurrentTime && character.Hardcast.Pushback) || pushedChannel() != nil) &&
+				spell.Unit != &character.Unit &&
+				// Dots will not trigger pushback
+				!(spell.dots != nil || spell.aoeDot != nil || (spell.RelatedDotSpell != nil && (spell.RelatedDotSpell.dots != nil || spell.RelatedDotSpell.aoeDot != nil)))
+		},
 
-			Handler: func(sim *Simulation, spell *Spell, result *SpellResult) {
-				if !sim.Proc(character.PseudoStats.PushbackChance, "Pushback") {
+		Handler: func(sim *Simulation, spell *Spell, result *SpellResult) {
+			// The handler runs a spell batch window after the hit, by which time the cast or channel may
+			// have ended and another may have begun.
+			if dot := pushedChannel(); dot != nil {
+				if dot.StartedAt() > sim.CurrentTime-SpellBatchWindow ||
+					!sim.Proc(character.PseudoStats.PushbackChance-dot.Spell.PushbackProtection, "Pushback") {
 					return
 				}
-
-				if character.Hardcast.IsChanneled {
-					// Channeled spells will lose 25% of their total duration
-					pushback := character.Hardcast.CastTime / 4
-					character.Hardcast.Expires = max(sim.CurrentTime, character.Hardcast.Expires-pushback)
-
-					if sim.Log != nil {
-						character.Log(sim, "%s pushed back %s while channeling", character.Hardcast.ActionID, pushback)
-					}
-				} else {
-					pushback := character.Hardcast.pushBack(sim.CurrentTime)
-					if pushback <= 0 {
-						return
-					}
-
-					if sim.Log != nil {
-						character.Log(sim, "%s pushed back %s while casting", character.Hardcast.ActionID, pushback)
-					}
+				pushback := dot.pushBackChannel(sim)
+				if sim.Log != nil {
+					character.Log(sim, "%s pushed back %s while channeling", dot.Spell.ActionID, pushback)
 				}
+				return
+			}
 
-				// Re-schedule the cast at the new Expires time
-				character.newHardcastAction(sim)
-			},
-		})
-	}
+			if character.Hardcast.Expires <= sim.CurrentTime || !character.Hardcast.Pushback || character.Hardcast.start > sim.CurrentTime-SpellBatchWindow {
+				return
+			}
+			if !sim.Proc(character.PseudoStats.PushbackChance-character.Hardcast.spell.PushbackProtection, "Pushback") {
+				return
+			}
+
+			pushback := character.Hardcast.pushBack(sim.CurrentTime)
+			if pushback <= 0 {
+				return
+			}
+
+			if sim.Log != nil {
+				character.Log(sim, "%s pushed back %s while casting", character.Hardcast.ActionID, pushback)
+			}
+
+			// Re-schedule the cast at the new Expires time
+			character.newHardcastAction(sim)
+		},
+	})
 
 	character.Unit.finalize()
 	character.basePhysicalCritPercent = character.baseStats[stats.PhysicalCritPercent]
@@ -500,6 +564,9 @@ func (character *Character) FillPlayerStats(playerStats *proto.PlayerStats) {
 	}
 	playerStats.WeaponSkills = character.weaponSkillsProto()
 	playerStats.MeleeCritCap = character.meleeCritCapProto(playerStats.FinalStats.PseudoStats[proto.PseudoStat_PseudoStatMeleeCritPercent])
+	playerStats.MobTypeBonuses = character.mobTypeBonusesProto()
+	playerStats.AreaStats = character.Equipment.areaStatsProto()
+	playerStats.VersusEffects = character.versusEffectsProto()
 
 	character.clearBuildPhaseAuras(CharacterBuildPhaseAll)
 	playerStats.Sets = character.GetActiveSetBonusNames()
@@ -733,6 +800,7 @@ func (character *Character) GetMetricsProto() *proto.UnitMetrics {
 	metrics.Pets = make([]*proto.UnitMetrics, len(character.Pets))
 	for i, pet := range character.Pets {
 		metrics.Pets[i] = pet.GetMetricsProto()
+		metrics.Pets[i].SummonItemId = pet.summonItemID
 	}
 
 	return metrics
@@ -769,9 +837,8 @@ func (character *Character) GetMatchingItemProcAuras(statTypesToMatch []stats.St
 	})
 }
 
-// Uses proto reflection to set fields in a talents proto (e.g. MageTalents,
-// WarriorTalents) based on a talentsStr. The character keeps every talent with points in it, which
-// TalentRank and the unit metadata read.
+// Uses proto reflection to set fields in a talents proto based on a talentsStr. The character
+// keeps every talent with points in it.
 //
 // A digit above the talent's talent_max_rank is capped there, and any digit above 0 takes a
 // one-point talent: a string saved before a tree was reworked can put five points where the talent

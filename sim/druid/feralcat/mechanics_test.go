@@ -32,8 +32,7 @@ func newCat(t *testing.T, talents string, consumes *proto.ConsumesSpec) (*core.S
 	return newCatWearing(t, talents, consumes, nil)
 }
 
-func newCatWearing(t *testing.T, talents string, consumes *proto.ConsumesSpec, worn map[proto.ItemSlot]int32) (*core.Simulation, *FeralDruid) {
-	t.Helper()
+func catPlayer(name, talents string, consumes *proto.ConsumesSpec, worn map[proto.ItemSlot]int32) *proto.Player {
 	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
 	for i := range items {
 		items[i] = &proto.ItemSpec{}
@@ -45,23 +44,37 @@ func newCatWearing(t *testing.T, talents string, consumes *proto.ConsumesSpec, w
 	if consumes == nil {
 		consumes = &proto.ConsumesSpec{}
 	}
+	return &proto.Player{
+		Name: name, Class: proto.Class_ClassDruid, Race: proto.Race_RaceNightElf,
+		TalentsString: talents,
+		Spec: &proto.Player_FeralCatDruid{FeralCatDruid: &proto.FeralCatDruid{
+			Options: &proto.FeralCatDruid_Options{},
+		}},
+		Equipment:   &proto.EquipmentSpec{Items: items},
+		Consumables: consumes,
+		Buffs:       &proto.IndividualBuffs{},
+		Rotation:    &proto.APLRotation{},
+	}
+}
+
+func newCatWearing(t *testing.T, talents string, consumes *proto.ConsumesSpec, worn map[proto.ItemSlot]int32) (*core.Simulation, *FeralDruid) {
+	t.Helper()
+	return newCatAgainst(t, catPlayer("Cat", talents, consumes, worn), 1)
+}
+
+func newCatAgainst(t *testing.T, player *proto.Player, numTargets int) (*core.Simulation, *FeralDruid) {
+	t.Helper()
+	targets := make([]*proto.Target, numTargets)
+	for i := range targets {
+		targets[i] = &proto.Target{Name: "target", Level: 60}
+	}
 	sim := core.NewSim(&proto.RaidSimRequest{
 		SimOptions: &proto.SimOptions{RandomSeed: 1, Iterations: 1},
 		Raid: &proto.Raid{Parties: []*proto.Party{{
-			Players: []*proto.Player{{
-				Name: "Cat", Class: proto.Class_ClassDruid, Race: proto.Race_RaceNightElf,
-				TalentsString: talents,
-				Spec: &proto.Player_FeralCatDruid{FeralCatDruid: &proto.FeralCatDruid{
-					Options: &proto.FeralCatDruid_Options{},
-				}},
-				Equipment:   &proto.EquipmentSpec{Items: items},
-				Consumables: consumes,
-				Buffs:       &proto.IndividualBuffs{},
-				Rotation:    &proto.APLRotation{},
-			}},
-			Buffs: &proto.PartyBuffs{},
+			Players: []*proto.Player{player},
+			Buffs:   &proto.PartyBuffs{},
 		}}},
-		Encounter: &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 60},
+		Encounter: &proto.Encounter{Targets: targets, Duration: 60},
 	}, simsignals.CreateSignals())
 	sim.Reset()
 	return sim, sim.Raid.Parties[0].Players[0].(*FeralDruid)
@@ -69,8 +82,14 @@ func newCatWearing(t *testing.T, talents string, consumes *proto.ConsumesSpec, w
 
 func fillResource(sim *core.Simulation, cat *FeralDruid) {
 	cat.AddEnergy(sim, cat.MaximumEnergy(), cat.NewEnergyMetrics(core.ActionID{SpellID: 1}))
-	cat.AddMana(sim, cat.MaxMana(), cat.NewManaMetrics(core.ActionID{SpellID: 1}))
+	fillMana(sim, cat)
 	cat.AddRage(sim, cat.MaximumRage(), cat.NewRageMetrics(core.ActionID{SpellID: 1}))
+}
+
+// Mana alone, for a form's cost. A cast back from a bear form takes this rather than fillResource, since
+// energy added in the form comes back with Cat Form.
+func fillMana(sim *core.Simulation, cat *FeralDruid) {
+	cat.AddMana(sim, cat.MaxMana(), cat.NewManaMetrics(core.ActionID{SpellID: 1}))
 }
 
 // Ferocity 5/5 and Shredding Attacks 3/3: tooltips 16934 ("5 Rage or Energy") and 16966 ("Shred by 18",
@@ -126,7 +145,7 @@ func TestFurorPreservesEnergyInABearForm(t *testing.T) {
 		t.Fatal("dire bear form left the cat in cat form")
 	}
 	sim.CurrentTime += 3 * time.Second
-	fillResource(sim, cat)
+	fillMana(sim, cat)
 	if !cat.CatForm.Cast(sim, cat.CurrentTarget) {
 		t.Fatal("cat form did not cast on the way back")
 	}
@@ -435,6 +454,31 @@ func TestShiftingPowerTradesManaForEnergy(t *testing.T) {
 	}
 }
 
+// Shifting Power's energy threatens for half a point an energy gained, which Cat Form's threat multiplier
+// does not scale, split between the targets in combat.
+func TestShiftingPowerEnergyThreatensUnscaled(t *testing.T) {
+	sim, cat := newCatAgainst(t, catPlayer("Cat", shiftingPowerTalents, nil, nil), 2)
+	if !cat.InForm(druid.Cat) || cat.PseudoStats.ThreatMultiplier == 1 {
+		t.Fatalf("in cat form %v with threat multiplier %v, want cat form and a multiplier other than 1", cat.InForm(druid.Cat), cat.PseudoStats.ThreatMultiplier)
+	}
+	fillResource(sim, cat)
+	emptyEnergy(sim, cat)
+	if !cat.ShiftingPower.Cast(sim, cat.CurrentTarget) {
+		t.Fatal("shifting power did not cast")
+	}
+	gained := cat.CurrentEnergy()
+	targets := sim.Encounter.ActiveTargetUnits
+	if gained <= 0 || len(targets) != 2 {
+		t.Fatalf("gained %v energy against %d targets, want energy against 2", gained, len(targets))
+	}
+	want := gained * 0.5 / 2
+	for _, target := range targets {
+		if got := cat.ShiftingPower.SpellMetrics[target.UnitIndex].TotalThreat; math.Abs(got-want) > 1e-9 {
+			t.Errorf("%s: shifting power threatened for %v, want %v", target.Label, got, want)
+		}
+	}
+}
+
 func TestShiftingPowerNeedsTheTalentAndCatForm(t *testing.T) {
 	sim, cat := newCat(t, "", nil)
 	fillResource(sim, cat)
@@ -482,7 +526,7 @@ func TestWolfsheadAddsShiftingPowerEnergyAndEnrageRage(t *testing.T) {
 	if !cat.Enrage.Cast(sim, cat.CurrentTarget) {
 		t.Fatal("enrage did not cast")
 	}
-	// The row's 10 instant rage, raised by half.
+	// The spell's 10 instant rage, raised by half.
 	if got := cat.CurrentRage(); got != 15 {
 		t.Errorf("rage after enrage with wolfshead = %v, want 15", got)
 	}
@@ -502,6 +546,88 @@ func TestHowlingIdolShortensShiftingPower(t *testing.T) {
 	}
 }
 
+// Symbols of Unending Life's 3-piece bonus gives back the energy of its spell 26976 when Rip or
+// Ferocious Bite is missed, dodged or parried, on top of the finisher's own miss refund.
+func TestSymbolsOfUnendingLifeRefundsAvoidedFinishers(t *testing.T) {
+	gain := spelldata.MustFind(26976).EnergizeEffect().BaseValue()
+	if gain <= 0 {
+		t.Fatalf("the refund spell restores %v energy, want more than 0", gain)
+	}
+	symbols := map[proto.ItemSlot]int32{
+		proto.ItemSlot_ItemSlotBack:     21409,
+		proto.ItemSlot_ItemSlotFinger1:  21408,
+		proto.ItemSlot_ItemSlotMainHand: 21407,
+	}
+	type setup func(sim *core.Simulation, cat *FeralDruid, target *core.Unit, spell *core.Spell)
+	missed := func(_ *core.Simulation, cat *FeralDruid, target *core.Unit, spell *core.Spell) {
+		cat.AttackTables[target.UnitIndex].Hand(spell).BaseMissChance = 2
+	}
+	dodged := func(sim *core.Simulation, cat *FeralDruid, target *core.Unit, _ *core.Spell) {
+		cat.AddStatDynamic(sim, stats.PhysicalHitPercent, 100)
+		target.PseudoStats.BaseDodgeChance = 1
+	}
+	parried := func(sim *core.Simulation, cat *FeralDruid, target *core.Unit, _ *core.Spell) {
+		cat.AddStatDynamic(sim, stats.PhysicalHitPercent, 100)
+		cat.PseudoStats.InFrontOfTarget = true
+		target.PseudoStats.BaseDodgeChance = 0
+		target.PseudoStats.BaseParryChance = 1
+	}
+	landed := func(sim *core.Simulation, cat *FeralDruid, target *core.Unit, _ *core.Spell) {
+		cat.AddStatDynamic(sim, stats.PhysicalHitPercent, 100)
+		target.PseudoStats.BaseDodgeChance = 0
+	}
+
+	// The energy the cat holds a moment after the cast, once a proc's batch window has passed.
+	energyAfter := func(t *testing.T, worn map[proto.ItemSlot]int32, ability, outcome string, prepare setup) float64 {
+		t.Helper()
+		sim, cat := newCatWearing(t, "", nil, worn)
+		spell := map[string]*druid.DruidSpell{"Rip": cat.Rip, "Ferocious Bite": cat.FerociousBite, "Claw": cat.Claw}[ability]
+		target := cat.CurrentTarget
+		prepare(sim, cat, target, spell.Spell)
+		emptyEnergy(sim, cat)
+		cat.AddEnergy(sim, 50, cat.NewEnergyMetrics(core.ActionID{SpellID: 1}))
+		cat.AddComboPoints(sim, target, 5, cat.NewComboPointMetrics(core.ActionID{SpellID: 1}))
+		if !spell.Cast(sim, target) {
+			t.Fatalf("%s did not cast", ability)
+		}
+		m := spell.SpellMetrics[target.UnitIndex]
+		if counted := map[string]int32{"missed": m.Misses, "dodged": m.Dodges, "parried": m.Parries, "landed": m.Hits + m.Crits}[outcome]; counted != 1 {
+			t.Fatalf("%s was %s %d times, want once", ability, outcome, counted)
+		}
+		// An empty action at the end of the window keeps the step from running past it.
+		until := sim.CurrentTime + 5*core.SpellBatchWindow
+		sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: until, OnAction: func(*core.Simulation) {}}))
+		for sim.CurrentTime < until && !sim.Step() {
+		}
+		return cat.CurrentEnergy()
+	}
+
+	for _, c := range []struct {
+		ability string
+		outcome string
+		prepare setup
+		want    float64
+	}{
+		{"Rip", "missed", missed, gain},
+		{"Rip", "dodged", dodged, gain},
+		{"Rip", "parried", parried, gain},
+		{"Rip", "landed", landed, 0},
+		{"Ferocious Bite", "missed", missed, gain},
+		{"Ferocious Bite", "dodged", dodged, gain},
+		{"Ferocious Bite", "parried", parried, gain},
+		{"Ferocious Bite", "landed", landed, 0},
+		{"Claw", "missed", missed, 0},
+	} {
+		t.Run(c.ability+" "+c.outcome, func(t *testing.T) {
+			without := energyAfter(t, nil, c.ability, c.outcome, c.prepare)
+			with := energyAfter(t, symbols, c.ability, c.outcome, c.prepare)
+			if got := with - without; math.Abs(got-c.want) > 1e-9 {
+				t.Errorf("the set gives back %v energy on a %s %s, want %v", got, c.outcome, c.ability, c.want)
+			}
+		})
+	}
+}
+
 // The October 8 hotfixes: "Shifting Power can no longer be used while already at Full Energy."
 func TestShiftingPowerIsRefusedAtFullEnergy(t *testing.T) {
 	sim, cat := newCat(t, shiftingPowerTalents, nil)
@@ -517,7 +643,7 @@ func TestShiftingPowerIsRefusedAtFullEnergy(t *testing.T) {
 
 func TestFurorGrantsRageOnEnteringBear(t *testing.T) {
 	sim, cat := newCat(t, furorTalents, nil)
-	cat.AddMana(sim, cat.MaxMana(), cat.NewManaMetrics(core.ActionID{SpellID: 1}))
+	fillMana(sim, cat)
 	if !cat.BearForm.Cast(sim, cat.CurrentTarget) {
 		t.Fatal("bear form did not cast")
 	}
@@ -535,7 +661,7 @@ func TestClawAwardsComboPointsAndRipSpendsThem(t *testing.T) {
 	fillResource(sim, cat)
 	var landed bool
 	for range 15 {
-		if cat.Claw.Cast(sim, cat.CurrentTarget) && cat.ComboPoints() > 0 {
+		if cat.Claw.Cast(sim, cat.CurrentTarget) && cat.ComboPoints(cat.CurrentTarget) > 0 {
 			landed = true
 			break
 		}
@@ -545,13 +671,13 @@ func TestClawAwardsComboPointsAndRipSpendsThem(t *testing.T) {
 	if !landed {
 		t.Fatal("claw never awarded a combo point")
 	}
-	points := cat.ComboPoints()
+	points := cat.ComboPoints(cat.CurrentTarget)
 	fillResource(sim, cat)
 	sim.CurrentTime += 2 * time.Second
 	if !cat.Rip.Cast(sim, cat.CurrentTarget) {
 		t.Fatal("rip did not cast")
 	}
-	if got := cat.ComboPoints(); got != 0 {
+	if got := cat.ComboPoints(cat.CurrentTarget); got != 0 {
 		t.Errorf("combo points after rip = %d, want 0 (spent %d)", got, points)
 	}
 	if !cat.Rip.Dot(cat.CurrentTarget).IsActive() {
@@ -573,7 +699,7 @@ func TestPoisedLowersTheFirstCatAbilityOnly(t *testing.T) {
 		for range 15 {
 			fillResource(sim, cat)
 			spell.Cast(sim, cat.CurrentTarget)
-			// The charge goes a batch window after the hit lands.
+			// The charge goes a batch window after the cast.
 			until := sim.CurrentTime + 2*time.Second
 			for poised.IsActive() && sim.CurrentTime < until && !sim.Step() {
 			}
@@ -588,6 +714,58 @@ func TestPoisedLowersTheFirstCatAbilityOnly(t *testing.T) {
 		if got := spell.Cost.GetCurrentCost() - withPoised; got != 10 {
 			t.Errorf("%s costs %v more once poised is spent, want 10", name, got)
 		}
+	}
+}
+
+// A missed, dodged or parried Claw uses Poised as a landed one does, and pays the lowered cost less the
+// spell's miss refund.
+func TestAvoidedClawSpendsPoised(t *testing.T) {
+	for _, c := range []struct {
+		avoid string
+		setup func(*core.Simulation, *FeralDruid, *core.Unit)
+	}{
+		{"miss", func(_ *core.Simulation, cat *FeralDruid, target *core.Unit) {
+			cat.AttackTables[target.UnitIndex].Hand(cat.Claw.Spell).BaseMissChance = 1
+		}},
+		{"dodge", func(sim *core.Simulation, cat *FeralDruid, target *core.Unit) {
+			cat.AddStatDynamic(sim, stats.PhysicalHitPercent, 100)
+			target.PseudoStats.BaseDodgeChance = 1
+		}},
+		{"parry", func(sim *core.Simulation, cat *FeralDruid, target *core.Unit) {
+			cat.AddStatDynamic(sim, stats.PhysicalHitPercent, 100)
+			cat.PseudoStats.InFrontOfTarget = true
+			target.PseudoStats.BaseDodgeChance = 0
+			target.PseudoStats.BaseParryChance = 1
+		}},
+	} {
+		avoid := c.avoid
+		t.Run(avoid, func(t *testing.T) {
+			sim, cat := newCat(t, "", nil)
+			target := cat.CurrentTarget
+			c.setup(sim, cat, target)
+			poised := cat.GetAuraByID(core.ActionID{SpellID: 1328827})
+			if poised == nil || !poised.IsActive() {
+				t.Fatal("poised is not up at the start")
+			}
+			cost := cat.Claw.Cost.GetCurrentCost()
+			want := cat.CurrentEnergy() - cost*(1-spelldata.MustFind(cat.Claw.ActionID.SpellID).MissRefund())
+			if !cat.Claw.Cast(sim, target) {
+				t.Fatal("claw did not cast")
+			}
+			if m := cat.Claw.SpellMetrics[target.UnitIndex]; m.Misses+m.Dodges+m.Parries != 1 {
+				t.Fatalf("claw missed %d, was dodged %d and parried %d times, want one avoided cast", m.Misses, m.Dodges, m.Parries)
+			}
+			if got := cat.CurrentEnergy(); math.Abs(got-want) > 1e-9 {
+				t.Errorf("energy=%g, want %g from the lowered cost %g", got, want, cost)
+			}
+			// The charge goes a batch window after the cast.
+			until := sim.CurrentTime + 100*time.Millisecond
+			for poised.IsActive() && sim.CurrentTime < until && !sim.Step() {
+			}
+			if poised.IsActive() {
+				t.Errorf("the %s claw left poised up", avoid)
+			}
+		})
 	}
 }
 
@@ -878,7 +1056,7 @@ func TestFurorBearTicksAndDirectTransitions(t *testing.T) {
 	if cat.CurrentEnergy() != 30 {
 		t.Fatalf("Bear regenerated energy: %v", cat.CurrentEnergy())
 	}
-	cat.AddMana(sim, cat.MaxMana(), cat.NewManaMetrics(core.ActionID{SpellID: 1}))
+	fillMana(sim, cat)
 	if !cat.DireBearForm.Cast(sim, cat.CurrentTarget) {
 		t.Fatal("Dire Bear entry failed")
 	}
@@ -890,7 +1068,7 @@ func TestFurorBearTicksAndDirectTransitions(t *testing.T) {
 	if cat.CurrentEnergy() != 30 {
 		t.Fatalf("Dire Bear regenerated energy: %v", cat.CurrentEnergy())
 	}
-	cat.AddMana(sim, cat.MaxMana(), cat.NewManaMetrics(core.ActionID{SpellID: 1}))
+	fillMana(sim, cat)
 	if !cat.CatForm.Cast(sim, cat.CurrentTarget) {
 		t.Fatal("Cat return failed")
 	}
@@ -957,7 +1135,7 @@ func TestIdolOfTheDreamExtendsRipWithoutChangingItsTicks(t *testing.T) {
 						sim.Cleanup()
 						sim.Reset()
 					}
-					cat.AddComboPoints(sim, points, cat.NewComboPointMetrics(core.ActionID{SpellID: 9896}))
+					cat.AddComboPoints(sim, cat.CurrentTarget, points, cat.NewComboPointMetrics(core.ActionID{SpellID: 9896}))
 					dot := cat.Rip.Dot(cat.CurrentTarget)
 					dot.Apply(sim)
 					want := row.Duration()

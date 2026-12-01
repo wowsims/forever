@@ -48,6 +48,7 @@ type Pet struct {
 
 	isGuardian     bool
 	enabledOnStart bool
+	summonItemID   int32
 
 	OnPetEnable  OnPetEnable
 	OnPetDisable OnPetDisable
@@ -87,9 +88,6 @@ type Pet struct {
 	// the pet on expiration.
 	timeoutAction *PendingAction
 
-	// Examples:
-	// DK Raise Dead is doing its whole RP thing by climbing out of the ground before attacking.
-	// Monk clones Rush towards targets before attacking.
 	startAttackDelay time.Duration
 }
 
@@ -301,6 +299,9 @@ func (pet *Pet) Enable(sim *Simulation, petAgent PetAgent) {
 	// Call onEnable callbacks before enabling auto swing
 	// to not have to reorder PAs multiple times
 	pet.enabled = true
+	if pet.HasHealthBar() {
+		pet.wakeHealthRegen(sim)
+	}
 
 	if pet.OnPetEnable != nil {
 		pet.OnPetEnable(sim)

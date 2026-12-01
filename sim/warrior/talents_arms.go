@@ -58,8 +58,6 @@ func (warrior *Warrior) registerDeflection() {
 		return
 	}
 
-	// The row states parry as a percentage, which the parse adds to ParryPercent on top of the base
-	// chance.
 	spelldata.ParseStatic(&warrior.Character, spellData.Deflection.Rank(warrior.Talents.Deflection))
 }
 
@@ -82,10 +80,9 @@ func (warrior *Warrior) registerImprovedOverpower() {
 
 var angerManagementRank = spellData.AngerManagement.Highest()
 
-// The rage regen aura on effect 1 states its amount on the rage bar's tenths, per five seconds as
-// every A_MOD_POWER_REGEN does. The game files state no tick for it, so the rage arrives as one
-// gain every five seconds while in combat. The tooltip's "$m2 Rage every $m3 sec" reads the two
-// dummies instead, 1 rage every 3 seconds.
+// The rage regen aura on effect 1 states its amount on the rage bar's tenths, per five seconds as every
+// A_MOD_POWER_REGEN does. No tick for it in game files, so the rage arrives as one gain every five
+// seconds. The tooltip's "$m2 Rage every $m3 sec" reads the two dummies instead, 1 rage every 3 seconds.
 var angerManagementRage = angerManagementRank.EffectN(1).Tenths()
 
 const angerManagementPeriod = 5 * time.Second
@@ -119,17 +116,15 @@ func (warrior *Warrior) registerDeepWounds() {
 	share := spellData.DeepWounds.FractionAt(warrior.Talents.DeepWounds)
 	tick := deepWoundsBleed.EffectN(1)
 
-	// A crit casts the bleed, but it does not take spelldata.Proc(): that marks the spell passive,
-	// and the metrics aggregator counts no cast for a passive spell, while the sim reports every
-	// application as a cast.
+	// The bleed does not take spelldata.Proc(): that marks the spell passive, and the metrics aggregator
+	// counts no cast for a passive spell. Attacker modifiers in EV-0139.
 	config := spelldata.SpellConfig(&warrior.Unit, deepWoundsBleed,
-		spelldata.Flags(core.SpellFlagNoOnCastComplete|core.SpellFlagIgnoreResists|core.SpellFlagProc)) // 12162 and 412609 lack Not a Proc.
+		spelldata.Flags(core.SpellFlagNoOnCastComplete|core.SpellFlagIgnoreResists|core.SpellFlagProc|core.SpellFlagIgnoreAttackerModifiers)) // 12162 and 412609 lack Not a Proc.
 	config.ProcMask = core.ProcMaskEmpty
 
-	// The tick is a share of weapon damage, not the row's amount or its coefficient, which is why the
-	// dot is written out rather than taken from spelldata.DotConfig: 412609's periodic effect is a
-	// dummy of one base point carrying a spell power coefficient of 1, and the resolver would tick
-	// that amount with spell power on top of it.
+	// The dot is written out rather than taken from spelldata.DotConfig: 412609's periodic effect is a
+	// dummy of one base point carrying a spell power coefficient of 1, and the resolver would tick that
+	// amount with spell power on top of it.
 	config.Dot = core.DotConfig{
 		Aura: core.Aura{
 			Label: "DeepWounds",
@@ -142,14 +137,14 @@ func (warrior *Warrior) registerDeepWounds() {
 		},
 	}
 
+	var application float64
+
 	// A crit while the bleed is up adds the unticked damage to the new application and spreads the sum
 	// over a full set of ticks; the ticks keep the first application's timer.
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		spell.CalcAndDealOutcome(sim, target, spell.OutcomeAlwaysHitNoHitCounter)
 		dot := spell.Dot(target)
-		// One application is the share of the main hand's average weapon damage, without Attack Power,
-		// whichever hand crit.
-		totalDamage := dot.OutstandingDmg() + warrior.AutoAttacks.MH().AverageDamage()*share
+		totalDamage := dot.OutstandingDmg() + application
 
 		if dot.IsActive() {
 			dot.DurationExtend(sim, deepWoundsBleed.Duration())
@@ -161,17 +156,19 @@ func (warrior *Warrior) registerDeepWounds() {
 
 	warrior.DeepWounds = warrior.RegisterSpell(config)
 
-	// The proc shape with no roll: 12834 states its rate as "always" and its crit hint carries the
-	// tooltip's condition. The physical school the tooltip's melee weapon means is the caller's.
+	// Bleed starting crits in EV-0139.
 	trigger := spelldata.ProcTrigger(&warrior.Character,
 		spellData.DeepWounds.Rank(warrior.Talents.DeepWounds),
 		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
+			// Application amount in EV-0139.
+			weapon := core.Ternary(spell.IsOH() && !spell.IsMH(), warrior.AutoAttacks.OH(), warrior.AutoAttacks.MH())
+			application = weapon.AverageDamage() * share
 			warrior.DeepWounds.Cast(sim, result.Target)
 		})
 	trigger.Name = "Deep Wounds - Trigger"
 	trigger.TriggerImmediately = true
 	trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
-		return spell.SpellSchool.Matches(core.SpellSchoolPhysical)
+		return spell.SpellSchool.Matches(core.SpellSchoolPhysical) && spell.DefenseType != core.DefenseTypeMagic
 	}
 
 	warrior.MakeProcTriggerAura(trigger)
@@ -228,12 +225,10 @@ func (warrior *Warrior) registerSpearingStrike() {
 	}
 
 	config := spelldata.SpellConfig(&warrior.Unit, spearingStrikeRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial))
+	config.VersusBonus = &core.VersusBonus{Multiplier: spearingStrikeGiantMultiplier, MobTypes: []proto.MobType{proto.MobType_MobTypeGiant, proto.MobType_MobTypeDragonkin}}
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		baseDamage := spearingStrikeWeaponShare * spell.Unit.MHNormalizedWeaponDamage(sim, spell.MeleeAttackPower(target))
-		if target.MobType == proto.MobType_MobTypeGiant || target.MobType == proto.MobType_MobTypeDragonkin {
-			baseDamage *= spearingStrikeGiantMultiplier
-		}
 
 		result := spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeWeaponSpecialHitAndCrit)
 
@@ -252,11 +247,7 @@ func (warrior *Warrior) registerBloodthrill() {
 
 	talent := spellData.Bloodthrill.Rank(warrior.Talents.Bloodthrill)
 
-	// The proc opens Overpower's window as a dodge would, for the window's own duration, and the
-	// cast consumes it. The tooltip's $s1 names an effect, so the row's own ProcChanceEffectN
-	// reads the rate ladder. Main-hand white swings, extra attacks included, and the on-next-swing
-	// Heroic Strike and Cleave proc it on a target with the warrior's Rend; the row's melee-ability
-	// bit would also admit the instant specials, which in game do not proc it.
+	// Hits that proc in EV-0056. Main-hand white swings include extra attacks.
 	trigger := spelldata.ProcTrigger(&warrior.Character, talent,
 		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
 			warrior.OverpowerAura.Activate(sim)
@@ -291,8 +282,6 @@ func (warrior *Warrior) registerWeaponmaster() {
 	}
 	readWeapons()
 
-	// The aura is up while either hand holds an axe or a polearm, and its crit reaches the attacks
-	// made with one.
 	critAura := warrior.RegisterAura(core.Aura{
 		Label:      "Weaponmaster (Axe/Polearm)",
 		ActionID:   actionID.WithTag(1),
@@ -308,8 +297,7 @@ func (warrior *Warrior) registerWeaponmaster() {
 		core.MakePermanent(critAura)
 	}
 
-	// The aura is up while either hand holds a one- or two-handed mace or a staff, and its armor
-	// ignore reaches every attack. A mace in each hand ignores the share once.
+	// The Mace/Staff aura's armor ignore reaches every attack. A mace in each hand ignores the share once.
 	armorIgnore := spellData.Weaponmaster.EffectAt(2).FractionAt(rank)
 	armorIgnoreAura := warrior.RegisterAura(core.Aura{
 		Label:    "Weaponmaster (Mace/Staff)",
@@ -326,16 +314,11 @@ func (warrior *Warrior) registerWeaponmaster() {
 		core.MakePermanent(armorIgnoreAura)
 	}
 
-	// 1290261 states no proc flags at all, so the row decodes to a listener that hears nothing:
-	// the shape, the mask and the rate's effect are all the caller's. Measured in game, Sweeping
-	// Strikes' hits never roll it, and Whirlwind and Cleave roll it once a cast however many targets
-	// they land on. Which target's hit takes that roll is not measured; here the first landed one
-	// does, since a hit that is avoided never reaches the condition. A Windfury Totem swing's proc
-	// brings no extra swing; only the totem's swing is measured, so swings other procs grant (Hand of
-	// Justice, Thrash Blade) still bring one. 10610 is the proc the totem's raid aura 10612 names,
-	// which tags its swing (core/buffs/drivers.go).
-	windfuryTotemSwing := core.ActionID{OtherID: proto.OtherAction_OtherActionAttack, Tag: 10610}
-	firstAoeHit, resetFirstAoeHit := core.OncePerCast()
+	// 1290261 states no proc flags at all, so the shape, the mask and the rate's effect are the caller's.
+	// Hits that roll in EV-0002, EV-0054. Cleave rolls it once a cast, on its first landed hit; no log
+	// measures Cleave. Swings other procs grant (Hand of Justice) roll it as well.
+	firstCleaveHit, resetFirstCleaveHit := core.OncePerCast()
+	firstWhirlwindGrant, resetFirstWhirlwindGrant := core.OncePerCast()
 	swordTrigger := core.ProcTrigger{
 		Name:            "Weaponmaster (Sword)",
 		ActionID:        actionID.WithTag(3),
@@ -346,19 +329,28 @@ func (warrior *Warrior) registerWeaponmaster() {
 		ProcChance:      spellData.Weaponmaster.EffectAt(3).FractionAt(rank),
 		Duration:        core.NeverExpires,
 		ExtraCondition: func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
-			if !spell.ProcMask.Matches(swordMask) || spell.ActionID.SpellID == sweepingStrikesHitID || spell.ActionID == windfuryTotemSwing {
+			if !spell.ProcMask.Matches(swordMask) || spell.ActionID.SpellID == sweepingStrikesHitID {
 				return false
 			}
-			if spell.ProcMask.Matches(core.ProcMaskMeleeSpecial) && (spellData.Whirlwind.Contains(spell) || spellData.Cleave.Contains(spell)) {
-				return firstAoeHit(sim, spell)
+			if spell.ProcMask.Matches(core.ProcMaskMeleeSpecial) && spellData.Cleave.Contains(spell) {
+				return firstCleaveHit(sim, spell)
 			}
 			return true
 		},
 	}
 	onInit := warrior.ExtraAttackProc(&swordTrigger, actionID.SpellID, 1)
+	// The handler queues a swing on every success, so a Whirlwind's later successes are dropped here.
+	grant := swordTrigger.Handler
+	swordTrigger.Handler = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
+		if spellData.Whirlwind.Contains(spell) && !firstWhirlwindGrant(sim, spell) {
+			return
+		}
+		grant(sim, spell, result)
+	}
 	swordAura := warrior.MakeProcTriggerAura(swordTrigger).ApplyOnInit(onInit).ApplyOnInit(func(aura *core.Aura, _ *core.Simulation) {
 		aura.OnReset = func(aura *core.Aura, sim *core.Simulation) {
-			resetFirstAoeHit()
+			resetFirstCleaveHit()
+			resetFirstWhirlwindGrant()
 			if swordMask == core.ProcMaskUnknown {
 				aura.Deactivate(sim)
 			} else {
@@ -394,8 +386,6 @@ func (warrior *Warrior) registerImprovedHamstring() {
 		return target.GetOrRegisterAura(spelldata.AuraConfig(root, spelldata.Label("Improved Hamstring-"+warrior.Label)))
 	})
 
-	// The rate is the effect ladder the tooltip's $m1 names. The one ability it fires on is a
-	// shape no proc mask states, so the row's listener is narrowed to Hamstring by hand.
 	trigger := spelldata.ProcTrigger(&warrior.Character, talent,
 		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
 			immobilizeAuras.Get(result.Target).Activate(sim)
@@ -413,8 +403,7 @@ func (warrior *Warrior) registerImprovedSlam() {
 		return
 	}
 
-	// The five rank-swap effects the row states past the cast time, the global cooldown and Slam's
-	// cooldown have no sim kind and are reported as skipped.
+	// The talent's five rank-swap effects have no sim kind and are reported as skipped.
 	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedSlam.Rank(warrior.Talents.ImprovedSlam))
 }
 
@@ -431,18 +420,36 @@ func (warrior *Warrior) registerSweepingStrikes() {
 	actionID := core.ActionID{SpellID: sweepingStrikesHitID}
 
 	var copyDamage float64
+	// The copy takes the hit's damage with the attacker's damage bonuses already in it, and those bonuses
+	// apply to it again, except one that needs a weapon equipped (EV-0182). The logs measure Enrage and
+	// Two-Handed Weapon Specialization; that every other bonus follows the same rule, Death Wish among
+	// them, is an owner decision.
+	twoHandSpec := 1.0
+	var twoHandSpecWeapon core.EquipRequirement
+	if warrior.Talents.TwoHandedWeaponSpecialization > 0 {
+		row := spellData.TwoHandedWeaponSpecialization.Rank(warrior.Talents.TwoHandedWeaponSpecialization)
+		twoHandSpec = 1 + row.EffectN(1).Percent()
+		twoHandSpecWeapon = core.EquipRequirement{SubclassMask: row.EquipSubclass, InvTypeMask: row.EquipInvType, Hand: spelldata.RequiredHand(row)}
+	}
+	// Proc listeners in EV-0007. Equip procs still hear the copied hit;
+	// no log measures them on 12723.
 	hitSpell := warrior.RegisterSpell(core.SpellConfig{
 		ActionID:    actionID,
 		ClassFlags:  SpellFlagsSweepingStrikes,
 		SpellSchool: core.SpellSchoolPhysical,
 		ProcMask:    core.ProcMaskMeleeSpecial,
-		Flags:       core.SpellFlagIgnoreModifiers | core.SpellFlagMeleeMetrics | core.SpellFlagPassiveSpell | core.SpellFlagNoOnCastComplete,
+		DefenseType: core.DefenseTypeNone,
+		Flags:       core.SpellFlagIgnoreTargetModifiers | core.SpellFlagMeleeMetrics | core.SpellFlagPassiveSpell | core.SpellFlagNoOnCastComplete,
 
 		DamageMultiplier: 1,
 		ThreatMultiplier: 1,
 
 		ApplyEffects: func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealDamage(sim, target, copyDamage, spell.OutcomeAlwaysHit)
+			damage := copyDamage
+			if twoHandSpec != 1 && twoHandSpecWeapon.Equipped(&warrior.Character) {
+				damage /= twoHandSpec
+			}
+			spell.CalcAndDealDamage(sim, target, damage, spell.OutcomeAlwaysHit)
 		},
 	})
 
@@ -451,27 +458,32 @@ func (warrior *Warrior) registerSweepingStrikes() {
 		ClassFlags:  SpellFlagsSweepingStrikes,
 		SpellSchool: core.SpellSchoolPhysical,
 		DefenseType: core.DefenseTypeMelee,
-		ProcMask:    core.ProcMaskMeleeSpecial,
-		Flags:       core.SpellFlagMeleeMetrics | core.SpellFlagPassiveSpell | core.SpellFlagNoOnCastComplete,
+		// A main-hand strike, so only the main-hand weapon's procs hear it.
+		ProcMask: core.ProcMaskMeleeMHSpecial,
+		Flags:    core.SpellFlagMeleeMetrics | core.SpellFlagPassiveSpell | core.SpellFlagNoOnCastComplete,
 
 		DamageMultiplier: 1,
 		ThreatMultiplier: 1,
 
 		ApplyEffects: func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 			baseDamage := spell.Unit.MHNormalizedWeaponDamage(sim, spell.MeleeAttackPower(target))
-			spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeAlwaysHit)
+			// Strike outcome in EV-0213.
+			// TODO: Ingame test needed: whether the strike an Execute brings below 20% rolls a crit too; the
+			// logs measure the Whirlwind ones.
+			spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeSpecialCritOnly)
 		},
 	})
 
-	// The proc shape with no roll: 12292 states its rate as "always" and the buff's charges are
-	// what run out. The duration and the charge count are the row's; which hits spend a charge is
-	// the handler's.
 	sweepingStrikes := spelldata.ProcTrigger(&warrior.Character, sweepingStrikesRank,
 		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
 			if warrior.Env.ActiveTargetCount() < 2 || warrior.SweepingStrikesAura.GetStacks() == 0 || result.PostOutcomeDamage <= 0 {
 				return
 			}
 
+			// Whirlwind brings its one strike through CastNormalizedSweepingStrikesAttack.
+			// Hits and charges in EV-0054.
+			// TODO: Whirlwind's off-hand strike also brings off-hand strikes of Sweeping Strikes (462890 in
+			// game), each using a charge, and the sim casts none; how many a cast brings is open (EV-0216).
 			if spell == hitSpell || spell == warrior.SweepingStrikesNormalizedAttack || spellData.ThunderClap.Contains(spell) || spellData.Whirlwind.Contains(spell) {
 				return
 			}

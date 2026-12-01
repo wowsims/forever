@@ -3,11 +3,16 @@ import { APLListItem, APLRotation, APLRotation_Type as APLRotationType } from '@
 import { Debuffs } from '@generated/proto/buffs';
 import {
 	ActionID as ActionIdProto,
+	AreaType,
+	Class,
 	ConsumesSpec,
+	HandType,
 	ItemRandomSuffix,
 	ItemSlot,
 	PseudoStat,
+	ScalingItemProperties,
 	Stat,
+	TristateEffect,
 	WeaponSkill,
 	WeaponSkillValue,
 	WeaponType,
@@ -15,6 +20,7 @@ import {
 import { UIItem as Item } from '@generated/proto/ui';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import * as Mechanics from '../constants/mechanics';
 import { ActionId } from '../proto/action_id';
 import { EquippedItem } from '../proto/equipped_item';
 import { Gear } from '../proto/gear';
@@ -25,7 +31,7 @@ import { Player, UnitMetadata } from './player';
 import { PlayerSpecs } from './specs';
 
 // getDebuffStats reads nothing but the raid's debuffs, so the method is called against that one
-// dependency rather than against a constructed Player, which needs a whole sim behind it.
+// dependency.
 const debuffStats = (debuffs: Partial<Debuffs>): Stats =>
 	Player.prototype.getDebuffStats.call({
 		sim: { raid: { getDebuffs: () => Debuffs.create(debuffs) } },
@@ -116,7 +122,7 @@ describe('Player.getDebuffStats', () => {
 	// Crusader, the crit half, has no node in any Forever trait tree, so the sheet credits no crit.
 	// Faerie Fire stands for a debuff that moves no stat on the sheet at all.
 	it.each<[string, Partial<Debuffs>]>([
-		['Judgement of the Crusader', { judgementOfTheCrusader: true }],
+		['Judgement of the Crusader', { judgementOfTheCrusader: TristateEffect.TristateEffectRegular }],
 		['Faerie Fire', { faerieFire: true }],
 	])('credits %s with no crit', (_name, debuffs) => {
 		const stats = debuffStats(debuffs);
@@ -151,6 +157,133 @@ describe('Player.getRandomSuffixes', () => {
 
 	it('skips an option missing from the database', () => {
 		expect(suffixesOf([1, 100, 2]).map(suffix => suffix.id)).toEqual([1, 2]);
+	});
+});
+
+describe('Player.getBestRandomSuffix', () => {
+	// Each suffix rated at the EP the map gives its id; the item's random property points are 16.
+	const bestOf = (epById: Record<number, number>) => {
+		const ratedAt: number[] = [];
+		const best = Player.prototype.getBestRandomSuffix.call(
+			{
+				getRandomSuffixes: (item: Item) => item.randomSuffixOptions.map(id => ItemRandomSuffix.create({ id })),
+				computeRandomSuffixEP: (suffix: ItemRandomSuffix, randPropPoints: number) => {
+					ratedAt.push(randPropPoints);
+					return epById[suffix.id];
+				},
+			} as unknown as Player<any>,
+			Item.create({ randomSuffixOptions: Object.keys(epById).map(Number), scalingOptions: { 0: ScalingItemProperties.create({ randPropPoints: 16 }) } }),
+		);
+		return { id: best?.id, ratedAt };
+	};
+
+	it('picks the suffix rated highest, at the random property points of the item', () => {
+		expect(bestOf({ 1: 3, 2: 7, 3: 5 })).toEqual({ id: 2, ratedAt: [16, 16, 16] });
+	});
+
+	it('picks the highest when every suffix rates below zero', () => {
+		expect(bestOf({ 1: -3, 2: -1 }).id).toBe(2);
+	});
+
+	it('keeps the first of suffixes rated alike', () => {
+		expect(bestOf({ 1: 4, 2: 4 }).id).toBe(1);
+	});
+
+	it('has none for an item without suffixes', () => {
+		expect(bestOf({}).id).toBeUndefined();
+	});
+});
+
+describe('Player.computeItemEP on weapon skill', () => {
+	const MH_WEIGHT = 10;
+	const OH_WEIGHT = 4;
+	const weights = Stats.fromMap({}, { [PseudoStat.PseudoStatMainHandWeaponSkill]: MH_WEIGHT, [PseudoStat.PseudoStatOffHandWeaponSkill]: OH_WEIGHT });
+	const skill = (weaponSkill: WeaponSkill, value: number) => [WeaponSkillValue.create({ skill: weaponSkill, value })];
+	const item = (id: number, weaponSkills: WeaponSkillValue[], weaponType = WeaponType.WeaponTypeUnknown, handType = HandType.HandTypeUnknown) =>
+		Item.create({ id, weaponType, handType, scalingOptions: { 0: ScalingItemProperties.create({ weaponSkills }) } });
+	const oneHand = (id: number, weaponType: WeaponType, weaponSkills: WeaponSkillValue[] = []) => item(id, weaponSkills, weaponType, HandType.HandTypeOneHand);
+	const sword = oneHand(1, WeaponType.WeaponTypeSword);
+	const mace = oneHand(2, WeaponType.WeaponTypeMace);
+	const twoHandedSword = item(3, [], WeaponType.WeaponTypeSword, HandType.HandTypeTwoHand);
+	const swordGloves = item(10, skill(WeaponSkill.WeaponSkillSwords, 5));
+
+	// A player wearing `equipped`, which a test may change between calls to the same player.
+	const playerWearing = (equipped: Partial<Record<ItemSlot, Item>>) =>
+		Object.assign(Object.create(Player.prototype), {
+			sim: { encounter: { getAreaTypes: () => [] } },
+			itemEPCache: Array.from({ length: ItemSlot.ItemSlotRanged + 1 }, () => new Map<string, number>()),
+			getEpWeights: () => weights,
+			getClass: () => Class.ClassWarrior,
+			getEquippedItem: (slot: ItemSlot) => (equipped[slot] ? new EquippedItem({ item: equipped[slot] }) : null),
+		}) as Player<any>;
+	const itemEP = (gear: Item, slot: ItemSlot, equipped: Partial<Record<ItemSlot, Item>>) => playerWearing(equipped).computeItemEP(gear, slot);
+
+	it("values the skill at each hand's weight where that hand's weapon uses it", () => {
+		expect(itemEP(swordGloves, ItemSlot.ItemSlotHands, { [ItemSlot.ItemSlotMainHand]: sword, [ItemSlot.ItemSlotOffHand]: sword })).toBeCloseTo(
+			5 * MH_WEIGHT + 5 * OH_WEIGHT,
+		);
+		expect(itemEP(swordGloves, ItemSlot.ItemSlotHands, { [ItemSlot.ItemSlotMainHand]: sword, [ItemSlot.ItemSlotOffHand]: mace })).toBeCloseTo(
+			5 * MH_WEIGHT,
+		);
+		expect(itemEP(swordGloves, ItemSlot.ItemSlotHands, { [ItemSlot.ItemSlotMainHand]: mace, [ItemSlot.ItemSlotOffHand]: sword })).toBeCloseTo(
+			5 * OH_WEIGHT,
+		);
+	});
+
+	it('gives the skill nothing where no weapon uses it, a two-hander using its own two-handed skill', () => {
+		expect(itemEP(swordGloves, ItemSlot.ItemSlotHands, { [ItemSlot.ItemSlotMainHand]: mace, [ItemSlot.ItemSlotOffHand]: mace })).toBe(0);
+		expect(itemEP(swordGloves, ItemSlot.ItemSlotHands, { [ItemSlot.ItemSlotMainHand]: twoHandedSword })).toBe(0);
+		expect(itemEP(swordGloves, ItemSlot.ItemSlotHands, {})).toBe(0);
+	});
+
+	it("takes the item itself as the weapon of its own hand's slot", () => {
+		const swordOfSwords = oneHand(20, WeaponType.WeaponTypeSword, skill(WeaponSkill.WeaponSkillSwords, 5));
+		const equipped = { [ItemSlot.ItemSlotMainHand]: mace, [ItemSlot.ItemSlotOffHand]: sword };
+		expect(itemEP(swordOfSwords, ItemSlot.ItemSlotMainHand, equipped)).toBeCloseTo(5 * MH_WEIGHT + 5 * OH_WEIGHT);
+		expect(itemEP(swordOfSwords, ItemSlot.ItemSlotOffHand, { [ItemSlot.ItemSlotMainHand]: mace })).toBeCloseTo(5 * OH_WEIGHT);
+	});
+
+	it('leaves the off hand empty for a two-hander in the main hand slot', () => {
+		const twoHanderOfSwords = item(21, skill(WeaponSkill.WeaponSkillSwords, 5), WeaponType.WeaponTypeMace, HandType.HandTypeTwoHand);
+		expect(itemEP(twoHanderOfSwords, ItemSlot.ItemSlotMainHand, { [ItemSlot.ItemSlotOffHand]: sword })).toBe(0);
+	});
+
+	it('values the skill again after the equipped weapons change', () => {
+		const equipped: Partial<Record<ItemSlot, Item>> = { [ItemSlot.ItemSlotMainHand]: sword };
+		const player = playerWearing(equipped);
+		expect(player.computeItemEP(swordGloves, ItemSlot.ItemSlotHands)).toBeCloseTo(5 * MH_WEIGHT);
+		equipped[ItemSlot.ItemSlotMainHand] = mace;
+		expect(player.computeItemEP(swordGloves, ItemSlot.ItemSlotHands)).toBe(0);
+	});
+});
+
+describe('Player.holdsWeaponIn', () => {
+	const sword = Item.create({ id: 1, weaponType: WeaponType.WeaponTypeSword });
+	const shield = Item.create({ id: 2, weaponType: WeaponType.WeaponTypeShield });
+	const heldInOffHand = Item.create({ id: 3, weaponType: WeaponType.WeaponTypeOffHand });
+	const holdsOffHandWeapon = (offHand: Item | undefined, swapOffHand?: Item, swapEnabled = false) =>
+		Player.prototype.holdsWeaponIn.call(
+			{
+				getEquippedItem: () => (offHand ? new EquippedItem({ item: offHand }) : null),
+				itemSwapSettings: {
+					getEnableItemSwap: () => swapEnabled,
+					getItem: () => (swapOffHand ? new EquippedItem({ item: swapOffHand }) : null),
+				},
+			} as unknown as Player<any>,
+			ItemSlot.ItemSlotOffHand,
+		);
+
+	it('counts a weapon in the off hand, and no shield, held-in-off-hand item or empty hand', () => {
+		expect(holdsOffHandWeapon(sword)).toBe(true);
+		expect(holdsOffHandWeapon(shield)).toBe(false);
+		expect(holdsOffHandWeapon(heldInOffHand)).toBe(false);
+		expect(holdsOffHandWeapon(undefined)).toBe(false);
+	});
+
+	it('counts a weapon the item swap holds only while the item swap is on', () => {
+		expect(holdsOffHandWeapon(shield, sword, true)).toBe(true);
+		expect(holdsOffHandWeapon(shield, sword, false)).toBe(false);
+		expect(holdsOffHandWeapon(shield, shield, true)).toBe(false);
 	});
 });
 
@@ -290,5 +423,72 @@ describe('UnitMetadata ranks', () => {
 	it('counts one spell under two tags as two', async () => {
 		const ranks = { '25304|0': 0, '25304|1': 0 };
 		expect(await ranksOf([actionId(25304, 11), actionId(25304, 11, 1)])).toEqual({ spells: ranks, auras: ranks });
+	});
+});
+
+describe('Player.computeItemEP', () => {
+	it("prices an item at the stats it adds everywhere, those it adds in the encounter's area left out", () => {
+		const rune = Item.create({
+			id: 90010,
+			scalingOptions: {
+				0: {
+					ilvl: 60,
+					randPropPoints: 0,
+					weaponDamageMin: 0,
+					weaponDamageMax: 0,
+					stats: { [Stat.StatAttackPower]: 15 },
+					areaStats: [{ areaType: AreaType.AreaTypeForestGrassland, stats: { [Stat.StatAttackPower]: 29 } }],
+				},
+			},
+		});
+		const player = {
+			sim: { encounter: { getAreaTypes: () => [AreaType.AreaTypeForestGrassland] } },
+			itemEPCache: Array.from({ length: ItemSlot.ItemSlotRanged + 1 }, () => new Map<string, number>()),
+			getEpWeights: () => Stats.fromMap({ [Stat.StatAttackPower]: 1 }),
+			getClass: () => Class.ClassWarrior,
+		};
+
+		expect(Player.prototype.computeItemEP.call(player as unknown as Player<any>, rune, ItemSlot.ItemSlotFinger1)).toBe(15);
+	});
+
+	it('prices a random suffix item with its best suffix, the one it equips with', () => {
+		const cape = Item.create({
+			id: 10267,
+			randomSuffixOptions: [1, 2],
+			scalingOptions: { 0: { ilvl: 61, randPropPoints: 16, weaponDamageMin: 0, weaponDamageMax: 0, stats: { [Stat.StatArmor]: 39 }, areaStats: [] } },
+		});
+		const owl = ItemRandomSuffix.create({ id: 2 });
+		const player = {
+			sim: { encounter: { getAreaTypes: () => [] } },
+			itemEPCache: Array.from({ length: ItemSlot.ItemSlotRanged + 1 }, () => new Map<string, number>()),
+			getEpWeights: () => Stats.fromMap({ [Stat.StatArmor]: 1 }),
+			getClass: () => Class.ClassWarrior,
+			getBestRandomSuffix: () => owl,
+			computeRandomSuffixEP: (suffix: ItemRandomSuffix, randPropPoints: number) => (suffix === owl && randPropPoints === 16 ? 20 : 0),
+		};
+
+		expect(Player.prototype.computeItemEP.call(player as unknown as Player<any>, cape, ItemSlot.ItemSlotBack)).toBe(59);
+	});
+
+	// 13255 Trueaim Gauntlets: 3% hit with ranged weapons, priced at weights that leave Ranged Hit % out.
+	it.each([
+		[Class.ClassWarrior, 0],
+		[Class.ClassPaladin, 0],
+		[Class.ClassShaman, 0],
+		[Class.ClassHunter, 3 * Mechanics.HIT_RATING_PER_HIT_PERCENT * 2],
+	])('prices ranged-only hit for class %i at %f', (playerClass, ep) => {
+		const gauntlets = Item.create({
+			id: 13255,
+			scalingOptions: { 0: { ilvl: 59, randPropPoints: 0, weaponDamageMin: 0, weaponDamageMax: 0, stats: {}, areaStats: [] } },
+			pseudoStats: Stats.fromMap({}, { [PseudoStat.PseudoStatRangedHitPercent]: 3 }).toProto().pseudoStats,
+		});
+		const player = {
+			sim: { encounter: { getAreaTypes: () => [] } },
+			itemEPCache: Array.from({ length: ItemSlot.ItemSlotRanged + 1 }, () => new Map<string, number>()),
+			getEpWeights: () => Stats.fromMap({ [Stat.StatHitRating]: 2 }),
+			getClass: () => playerClass,
+		};
+
+		expect(Player.prototype.computeItemEP.call(player as unknown as Player<any>, gauntlets, ItemSlot.ItemSlotHands)).toBeCloseTo(ep);
 	});
 });

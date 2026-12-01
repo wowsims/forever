@@ -1,50 +1,56 @@
 import { PseudoStat, Stat } from '@generated/proto/common';
 import { Stats } from '@sim/proto/stats';
 
-// Hybrid 9/42/0, four races, 180s ±120s, and Adaptive rotations.
+// Four races, 180s ±5s; both roles use their Hybrid gear and talents.
 // Hit uses 7–8% and expertise uses 5.5–6.5%; rating weights are per point.
-// Cat is DPS per stat; Bear adds calibrated DTPS and TMI reduction value.
+// Bear adds 0.6809523132780807 times TMI reduction and 0.021943136856483227 times physical EHP in DPS-equivalent units.
+// HP5 adds no EHP, so its Bear weight is Defense's times their TMI ratio in TestDefaultEp.
 export const CatEp = Stats.fromMap(
 	{
-		[Stat.StatStrength]: 0.49630486278728336,
-		[Stat.StatAgility]: 0.5159261908819341,
-		[Stat.StatAttackPower]: 0.20467203716254861,
-		[Stat.StatFeralAttackPower]: 0.20466522318514968,
-		[Stat.StatHitRating]: 0.4078999148291679,
-		[Stat.StatCritRating]: 0.38018320500522035,
-		[Stat.StatHasteRating]: 0.294614735295168,
-		[Stat.StatArmorPenetration]: 0.06660080481481513,
-		[Stat.StatExpertiseRating]: 0.3856003085648115,
-		[Stat.StatPhysicalDamage]: 1.9125857214075173,
+		[Stat.StatStrength]: 0.59774328235395635,
+		[Stat.StatAgility]: 0.67739837324518826,
+		[Stat.StatIntellect]: 0.051207546726651565,
+		[Stat.StatSpirit]: 0.021392051970248963,
+		[Stat.StatAttackPower]: 0.24484098279105812,
+		[Stat.StatHitRating]: 0.57506783459257915,
+		[Stat.StatCritRating]: 0.53029331437688609,
+		[Stat.StatHasteRating]: 0.20705187119677856,
+		[Stat.StatArmorPenetration]: 0.082569483793804868,
+		[Stat.StatExpertiseRating]: 0.54983836580173662,
+		[Stat.StatMP5]: 0.07172401996399011,
+		[Stat.StatPhysicalDamage]: 1.8839876385731529,
 	},
 	{
-		[PseudoStat.PseudoStatMainHandDps]: 2.0463121920819978,
+		[PseudoStat.PseudoStatMainHandDps]: 2.1684497515228793,
+		[PseudoStat.PseudoStatFeralCombatSkill]: 4.8381787077522524,
 	},
 );
-
 export const BearEp = Stats.fromMap(
 	{
-		[Stat.StatStrength]: 0.46935464459097603,
-		[Stat.StatAgility]: 0.4497333164963253,
-		[Stat.StatStamina]: 0.9656595073782596,
-		[Stat.StatAttackPower]: 0.21308564484691025,
-		[Stat.StatFeralAttackPower]: 0.21308564484691025,
-		[Stat.StatHitRating]: 0.7657291219047078,
-		[Stat.StatCritRating]: 0.340533171530225,
-		[Stat.StatHasteRating]: 0.24298121005700268,
-		[Stat.StatArmorPenetration]: 0.0802239756770389,
-		[Stat.StatExpertiseRating]: 1.9612700593371994,
-		[Stat.StatDefenseRating]: 0.9529964781955986,
-		[Stat.StatDodgeRating]: 0.13653626021319415,
-		[Stat.StatArmor]: 0.20349776153972676,
-		[Stat.StatBonusArmor]: 0.20391902537209813,
-		[Stat.StatHealth]: 0.07228807547682363,
-		[Stat.StatPhysicalDamage]: 1.3497636434965008,
-		[Stat.StatArmorNoMods]: 0.04116475035877257,
+		[Stat.StatStrength]: 0.42180737046904571,
+		[Stat.StatAgility]: 0.3421522795778138,
+		[Stat.StatStamina]: 1.0195506528230021,
+		[Stat.StatHP5]: 0.0096,
+		[Stat.StatIntellect]: 0.00078995084079949685,
+		[Stat.StatAttackPower]: 0.19174686753624698,
+		[Stat.StatHitRating]: 0.76595503128327558,
+		[Stat.StatCritRating]: 0.32686593029331917,
+		[Stat.StatHasteRating]: 0.28299290102469654,
+		[Stat.StatArmorPenetration]: 0.076942239137796131,
+		[Stat.StatExpertiseRating]: 1.4908756993816326,
+		[Stat.StatDefenseRating]: 0.44509948787822168,
+		[Stat.StatDodgeRating]: 0,
+		[Stat.StatArmor]: 0.20223136852452989,
+		[Stat.StatBonusArmor]: 0.20223136852452961,
+		[Stat.StatHealth]: 0.078520181776663769,
+		[Stat.StatPhysicalDamage]: 1.1856849521257626,
+		[Stat.StatArmorNoMods]: 0.043895084366266171,
 	},
 	{
-		[PseudoStat.PseudoStatMainHandDps]: 2.988082747976817,
+		[PseudoStat.PseudoStatMainHandDps]: 2.6844561455074536,
+		[PseudoStat.PseudoStatFeralCombatSkill]: 2.1799893988195431,
 	},
 );
 
-export const HybridEp = CatEp.add(BearEp).scale(0.5);
+// Hybrid averages the two role components on their shared scale.
+export const HybridEp = CatEp.scale(0.5).add(BearEp.scale(0.5));

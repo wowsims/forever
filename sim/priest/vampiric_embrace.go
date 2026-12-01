@@ -7,6 +7,8 @@ import (
 
 func (priest *Priest) registerVampiricEmbrace(_ int32, rank *spelldata.Spell) {
 	healFraction := rank.EffectN(1).Percent()
+	// "You receive $s2% increased healing on yourself from this effect": the priest's own heal only.
+	selfHealMultiplier := 1 + rank.EffectN(2).Percent()
 	healingBySource := make(map[*core.Spell]*core.Spell)
 
 	veAuras := priest.NewEnemyAuraArray(func(target *core.Unit) *core.Aura {
@@ -14,7 +16,7 @@ func (priest *Priest) registerVampiricEmbrace(_ int32, rank *spelldata.Spell) {
 	})
 
 	// The party heal 15290 the debuff casts, a heal with no base of its own on the caster's party.
-	// TODO: Read the heal off row 15290 once the store carries it.
+	// TODO: Read the heal off spell 15290 once the store carries it.
 	priest.OnSpellRegistered(func(sourceSpell *core.Spell) {
 		if !sourceSpell.Matches(PriestShadowSpells) {
 			return
@@ -35,14 +37,13 @@ func (priest *Priest) registerVampiricEmbrace(_ int32, rank *spelldata.Spell) {
 	priest.MakeProcTriggerAura(core.ProcTrigger{
 		Name:               "Vampiric Embrace Heal",
 		Callback:           core.CallbackOnSpellHitDealt | core.CallbackOnPeriodicDamageDealt,
-		ClassSpellMask:     PriestShadowSpells, // The tooltip's "Shadow spell damage you deal"; the row's listener names no spells.
+		ClassSpellMask:     PriestShadowSpells, // The tooltip's "Shadow spell damage you deal"; the talent's listener names no spells.
 		RequireDamageDealt: true,
 		CanProcFromProcs:   true,
 		ExtraCondition: func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) bool {
 			return veAuras.Get(result.Target).IsActive()
 		},
 		// Each party member's heal is a heal of its own, which on-heal listeners hear one by one.
-		// TODO: Verify in game that each member's heal rolls Revelation separately, not once per damage event.
 		Handler: func(sim *core.Simulation, sourceSpell *core.Spell, result *core.SpellResult) {
 			heal := healingBySource[sourceSpell]
 			if heal == nil {
@@ -53,7 +54,7 @@ func (priest *Priest) registerVampiricEmbrace(_ int32, rank *spelldata.Spell) {
 			for _, agent := range priest.Party.PlayersAndPets {
 				member := &agent.GetCharacter().Unit
 				if member.IsEnabled() {
-					heal.CalcAndDealHealing(sim, member, amount, heal.OutcomeHealing)
+					heal.CalcAndDealHealing(sim, member, amount*core.TernaryFloat64(member == &priest.Unit, selfHealMultiplier, 1), heal.OutcomeHealing)
 				}
 			}
 		},

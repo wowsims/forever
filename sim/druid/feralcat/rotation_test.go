@@ -25,6 +25,23 @@ func defaultCatRotation() *proto.APLRotation {
 	return core.GetAplRotation("../../../ui/specs/druid/feralcat/apls", "adaptive").Rotation
 }
 
+// Isolates a shipped row while retaining its real variables.
+func catSingleTargetAction(t *testing.T, rotation *proto.APLRotation, keep func(*proto.APLListItem) bool) {
+	t.Helper()
+	var rows []*proto.APLListItem
+	for _, row := range rotation.PriorityList {
+		if row.Action.GetGroupReference() == nil && keep(row) {
+			rows = append(rows, row)
+		}
+	}
+
+	if len(rows) != 1 {
+		t.Fatalf("found %d matching single-target actions, want one", len(rows))
+	}
+	rotation.PriorityList = rows
+	rotation.Groups = nil
+}
+
 func TestMonocatStaysInCatForm(t *testing.T) {
 	player := runCat(t, catPowershiftRequest(powershiftTalents, defaultCatRotation(), false))
 	for _, c := range []struct {
@@ -41,7 +58,7 @@ func TestMonocatStaysInCatForm(t *testing.T) {
 	}
 }
 
-// Without Predatory Discipline, Ferocious Bite spends the combo points only once a Rip would not tick out.
+// Without Predatory Discipline, Ferocious Bite uses the combo points only once a Rip would not tick out.
 func TestMonocatBitesOnlyAtTheEnd(t *testing.T) {
 	request := catPowershiftRequest(withFeralDigit(powershiftTalents, 12, '0'), defaultCatRotation(), false)
 	request.SimOptions.Debug = true
@@ -68,16 +85,20 @@ func TestMonocatBitesOnlyAtTheEnd(t *testing.T) {
 	}
 }
 
-// With Predatory Discipline, the extra combo points two points of Blood Frenzy give go to Ferocious Bite while Rip ticks.
 func TestMonocatBitesSpareComboPointsWithBloodFrenzy(t *testing.T) {
-	endOnly := defaultCatRotation()
-	endOnly.PriorityList = slices.DeleteFunc(endOnly.PriorityList, func(item *proto.APLListItem) bool {
-		return item.Action.GetCondition().GetVariableRef().GetName() == "Midfight Bite is worthwhile"
-	})
-	spare := runCat(t, sweepRequest(catTalents, defaultCatRotation(), false, 100))
-	without := runCat(t, sweepRequest(catTalents, endOnly, false, 100))
-	if got, want := castsOf(spare.Actions, 22829), castsOf(without.Actions, 22829); got <= want {
-		t.Errorf("Ferocious Bite casts = %d with the midfight line, %d without it, want more with it", got, want)
+	for _, rank := range []byte{'1', '2'} {
+		t.Run(string(rank), func(t *testing.T) {
+			talents := withFeralDigit(catTalents, 13, rank)
+			endOnly := defaultCatRotation()
+			endOnly.PriorityList = slices.DeleteFunc(endOnly.PriorityList, func(item *proto.APLListItem) bool {
+				return item.Action.GetCondition().GetVariableRef().GetName() == "Midfight Bite is worthwhile"
+			})
+			spare := runCat(t, sweepRequest(talents, defaultCatRotation(), false, 100))
+			without := runCat(t, sweepRequest(talents, endOnly, false, 100))
+			if got, want := castsOf(spare.Actions, 22829), castsOf(without.Actions, 22829); got <= want {
+				t.Errorf("Ferocious Bite casts = %d with the midfight line, %d without it, want more with it", got, want)
+			}
+		})
 	}
 }
 
@@ -162,9 +183,7 @@ func catPowershiftRequest(talents string, rotation *proto.APLRotation, cannotShr
 	}
 }
 
-// Bleed Is Active sees the cat's own Rake and the assumed raid bleed. The APL claws while the target
-// bleeds and rakes while it does not: without the assumption Rake opens and Claw follows while it
-// ticks; with it the target bleeds from the pull and Rake is never cast.
+// Bleed Is Active sees the cat's own Rake and the assumed raid bleed.
 func TestBleedIsActiveSeesRakeAndTheAssumedBleed(t *testing.T) {
 	const rake, claw = 9904, 9850
 	bleeding := &proto.APLValue{Value: &proto.APLValue_DruidBleedIsActive{DruidBleedIsActive: &proto.APLValueDruidBleedIsActive{}}}
@@ -541,12 +560,9 @@ func TestAdaptiveBleedsRespectExpiryReaction(t *testing.T) {
 		t.Run(strconv.Itoa(int(id)), func(t *testing.T) {
 			rotation := core.GetAplRotation("../../../ui/specs/druid/feralcat/apls", "adaptive").Rotation
 			rotation.PrepullActions = nil
-			for _, item := range rotation.PriorityList {
-				if item.Action.GetCastSpell().GetSpellId().GetSpellId() == id {
-					rotation.PriorityList = []*proto.APLListItem{item}
-					break
-				}
-			}
+			catSingleTargetAction(t, rotation, func(item *proto.APLListItem) bool {
+				return item.Action.GetCastSpell().GetSpellId().GetSpellId() == id
+			})
 			req := sweepRequest(powershiftTalents, rotation, false, 1)
 			sim := core.NewSim(req, simsignals.CreateSignals())
 			sim.Reset()
@@ -556,7 +572,7 @@ func TestAdaptiveBleedsRespectExpiryReaction(t *testing.T) {
 			sim.CurrentTime = time.Second
 			spell.Dot(cat.CurrentTarget).Apply(sim)
 			sim.CurrentTime = 20 * time.Second
-			cat.AddComboPoints(sim, 5, cat.NewComboPointMetrics(core.ActionID{SpellID: 1}))
+			cat.AddComboPoints(sim, cat.CurrentTarget, 5, cat.NewComboPointMetrics(core.ActionID{SpellID: 1}))
 			fillResource(sim, cat)
 			cat.SetGCDTimer(sim, 0)
 			before := spell.SpellMetrics[cat.CurrentTarget.UnitIndex].Casts
@@ -615,9 +631,9 @@ func TestAdaptiveChoosesTheApproachBeforeMoving(t *testing.T) {
 	}
 }
 
-func TestAdaptiveSkyborneApproachUsesClearcasting(t *testing.T) {
-	for _, race := range []proto.Race{proto.Race_RaceHighOrderSkyborne, proto.Race_RaceWindshaperSkyborne} {
-		for _, distance := range []float64{10, 25, 35} {
+func TestAdaptiveApproachUsesSharedClearcastingLimits(t *testing.T) {
+	for _, race := range []proto.Race{proto.Race_RaceTauren, proto.Race_RaceNightElf, proto.Race_RaceHighOrderSkyborne, proto.Race_RaceWindshaperSkyborne} {
+		for _, distance := range []float64{5, 10, 10.1, 25, 30, 30.1, 35} {
 			for _, clearcasting := range []bool{false, true} {
 				rotation := core.GetAplRotation("../../../ui/specs/druid/feralcat/apls", "adaptive").Rotation
 				req := sweepRequest(powershiftTalents, rotation, false, 1)
@@ -631,7 +647,7 @@ func TestAdaptiveSkyborneApproachUsesClearcasting(t *testing.T) {
 				pl.GetFeralCatDruid().Options.PrepullClearcasting = clearcasting
 				m := runCat(t, req)
 				got := castsOf(m.Actions, 9867)
-				want := clearcasting && distance <= 25
+				want := (clearcasting && distance <= 30) || (!clearcasting && distance <= 10)
 				if (got > 0) != want {
 					t.Errorf("%s distance=%g Clearcasting=%v: Ravage casts=%d, want opener %v", race, distance, clearcasting, got, want)
 				}
@@ -680,9 +696,8 @@ func catValidationRequest(rotation *proto.APLRotation) *proto.ComputeStatsReques
 	return &proto.ComputeStatsRequest{Raid: req.Raid, Encounter: req.Encounter}
 }
 
-// aplWarnings is what the APL editor marks with a warning or an error, by line: the priority list
-// line's index, "prepull", "uuid", or a group's name and line, such as "Cooldowns 1". Information
-// (the blue icon) is left out.
+// What the APL editor marks with a warning or an error, by line: the priority list line's index,
+// "prepull", "uuid", or a group's name and line, such as "Cooldowns 1".
 func aplWarnings(t *testing.T, preset *proto.APLRotation, req *proto.ComputeStatsRequest) map[string][]string {
 	t.Helper()
 	stats := core.ComputeStats(req).RaidStats.Parties[0].Players[0].RotationStats
@@ -752,6 +767,7 @@ func TestAdaptiveCatAvailabilityWarnings(t *testing.T) {
 	for _, consumes := range []bool{true, false} {
 		preset := defaultCatRotation()
 		req := catValidationRequest(preset)
+		req.Raid.Parties[0].Players[0].Equipment = core.GetGearSet("../../../ui/specs/druid/feralcat/gear_sets", "cat").GearSet
 		if !consumes {
 			req.Raid.Parties[0].Players[0].Profession1 = proto.Profession_ProfessionUnknown
 			req.Raid.Parties[0].Players[0].Consumables = &proto.ConsumesSpec{}
@@ -764,6 +780,8 @@ func TestAdaptiveCatAvailabilityWarnings(t *testing.T) {
 			"Cat (#1) does not know spell {ItemID: 12662}":      true,
 			"Cat (#1) picks no potion for {OtherID: 26}":        true,
 			"No swap set configured in Settings.":               true,
+			"No aura found on Cat (#1) for: {SpellID: 27851}":   true,
+			"No aura found on Cat (#1) for: {SpellID: 446212}":  true,
 		}
 		if !consumes {
 			expected["Cat (#1) does not know spell {ItemID: 7676}"] = true
@@ -805,12 +823,9 @@ func TestAdaptiveInnervateWaitsForEnergized(t *testing.T) {
 			}
 			rotation := defaultCatRotation()
 			rotation.PrepullActions = nil
-			for _, item := range rotation.PriorityList {
-				if item.Action.GetCastSpell().GetSpellId().GetSpellId() == spellInnervate {
-					rotation.PriorityList = []*proto.APLListItem{item}
-					break
-				}
-			}
+			catSingleTargetAction(t, rotation, func(item *proto.APLListItem) bool {
+				return item.Action.GetCastSpell().GetSpellId().GetSpellId() == spellInnervate
+			})
 			req := sweepRequest(powershiftTalents, rotation, false, 1)
 			req.Raid.Parties[0].Players[0].Race = race
 			sim := core.NewSim(req, simsignals.CreateSignals())
@@ -845,40 +860,41 @@ func TestAdaptiveInnervateWaitsForEnergized(t *testing.T) {
 func TestAdaptiveBitePoolsByComboPointsAndClearcasting(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
+		rank      byte
 		cp        int32
 		energy    float64
 		clearcast bool
 		ripLeft   time.Duration
 		want      int32
 	}{
-		{"four points below pool", 4, 84, false, 3 * time.Second, 0},
-		{"four points funded", 4, 85, false, 3 * time.Second, 1},
-		{"five points below pool", 5, 69, false, 3 * time.Second, 0},
-		{"five points funded", 5, 70, false, 3 * time.Second, 1},
-		{"four points clearcast below pool", 4, 59, true, 3 * time.Second, 0},
-		{"four points clearcast funded", 4, 60, true, 3 * time.Second, 1},
-		{"five points clearcast below pool", 5, 49, true, 3 * time.Second, 0},
-		{"five points clearcast funded", 5, 50, true, 3 * time.Second, 1},
-		{"Rip window too short", 5, 100, false, 1500 * time.Millisecond, 0},
-		{"Rip window funded", 5, 100, false, 2 * time.Second, 1},
+		{"one rank four points below pool", '1', 4, 84, false, 4 * time.Second, 0},
+		{"one rank four points funded", '1', 4, 85, false, 4 * time.Second, 1},
+		{"two ranks four points below pool", '2', 4, 64, false, 4 * time.Second, 0},
+		{"two ranks four points funded", '2', 4, 65, false, 4 * time.Second, 1},
+		{"five points below pool", '2', 5, 59, false, 4 * time.Second, 0},
+		{"five points funded", '2', 5, 60, false, 4 * time.Second, 1},
+		{"four points clearcast below pool", '2', 4, 44, true, 4 * time.Second, 0},
+		{"four points clearcast funded", '2', 4, 45, true, 4 * time.Second, 1},
+		{"five points clearcast below pool", '2', 5, 44, true, 4 * time.Second, 0},
+		{"five points clearcast funded", '2', 5, 45, true, 4 * time.Second, 1},
+		{"Rip window below minimum", '2', 5, 100, false, 3 * time.Second, 0},
+		{"Rip window funded", '2', 5, 100, false, 4 * time.Second, 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			rotation := defaultCatRotation()
 			rotation.PrepullActions = nil
-			rotation.PriorityList = slices.DeleteFunc(rotation.PriorityList, func(item *proto.APLListItem) bool {
-				return item.Action.GetCondition().GetVariableRef().GetName() != "Midfight Bite is worthwhile"
+			catSingleTargetAction(t, rotation, func(item *proto.APLListItem) bool {
+				return item.Action.GetCondition().GetVariableRef().GetName() == "Midfight Bite is worthwhile"
 			})
-			if len(rotation.PriorityList) != 1 {
-				t.Fatal("expected one midfight Bite action")
-			}
-			sim := core.NewSim(sweepRequest(catTalents, rotation, false, 1), simsignals.CreateSignals())
+			talents := withFeralDigit(catTalents, 13, tc.rank)
+			sim := core.NewSim(sweepRequest(talents, rotation, false, 1), simsignals.CreateSignals())
 			sim.Reset()
 			cat := sim.Raid.Parties[0].Players[0].(*FeralDruid)
 			cat.AutoAttacks.CancelAutoSwing(sim)
 			sim.CurrentTime = 10 * time.Second
 			fillResource(sim, cat)
 			cat.SpendEnergy(sim, cat.CurrentEnergy()-tc.energy, cat.NewEnergyMetrics(core.ActionID{SpellID: 1}))
-			cat.AddComboPoints(sim, tc.cp, cat.NewComboPointMetrics(core.ActionID{SpellID: 1}))
+			cat.AddComboPoints(sim, cat.CurrentTarget, tc.cp, cat.NewComboPointMetrics(core.ActionID{SpellID: 1}))
 			dot := cat.GetSpell(core.ActionID{SpellID: spellRip}).Dot(cat.CurrentTarget)
 			dot.Apply(sim)
 			dot.UpdateExpires(sim.CurrentTime + tc.ripLeft)
@@ -908,19 +924,16 @@ func TestAdaptiveRipBuildLeavesTimeForNextGlobal(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			rotation := defaultCatRotation()
 			rotation.PrepullActions = nil
-			rotation.PriorityList = slices.DeleteFunc(rotation.PriorityList, func(item *proto.APLListItem) bool {
-				return item.Action.GetCastSpell().GetSpellId().GetSpellId() != spellRip
+			catSingleTargetAction(t, rotation, func(item *proto.APLListItem) bool {
+				return item.Action.GetCastSpell().GetSpellId().GetSpellId() == spellRip
 			})
-			if len(rotation.PriorityList) != 1 {
-				t.Fatal("expected one Rip action")
-			}
 			sim := core.NewSim(sweepRequest(catTalents, rotation, false, 1), simsignals.CreateSignals())
 			sim.Reset()
 			cat := sim.Raid.Parties[0].Players[0].(*FeralDruid)
 			cat.AutoAttacks.CancelAutoSwing(sim)
 			sim.CurrentTime = sim.Duration - tc.left
 			fillResource(sim, cat)
-			cat.AddComboPoints(sim, 4, cat.NewComboPointMetrics(core.ActionID{SpellID: 1}))
+			cat.AddComboPoints(sim, cat.CurrentTarget, 4, cat.NewComboPointMetrics(core.ActionID{SpellID: 1}))
 			cat.SetGCDTimer(sim, sim.CurrentTime)
 			cat.Rotation.DoNextAction(sim)
 			rip := cat.GetSpell(core.ActionID{SpellID: spellRip})
@@ -928,5 +941,24 @@ func TestAdaptiveRipBuildLeavesTimeForNextGlobal(t *testing.T) {
 				t.Fatalf("Rip casts = %d with %s left, want %d", got, tc.left, tc.want)
 			}
 		})
+	}
+}
+
+// On a bleed-immune target the shipped rotation casts no Rake or Rip and finishes with Ferocious Bite.
+func TestShippedAPLSkipsBleedsOnABleedImmuneTarget(t *testing.T) {
+	for _, talents := range []string{DefaultTalents, HybridTalents} {
+		req := sweepRequest(talents, core.GetAplRotation("../../../ui/specs/druid/feralcat/apls", "adaptive").Rotation, false, 5)
+		req.Encounter.Targets[0].BleedImmune = true
+		result := core.RunRaidSim(req)
+		if result.Error != nil {
+			t.Fatal(result.Error.Message)
+		}
+		actions := result.RaidMetrics.Parties[0].Players[0].Actions
+		if rake, rip := castsOf(actions, spellRake), castsOf(actions, spellRip); rake != 0 || rip != 0 {
+			t.Fatalf("%s: %d Rakes and %d Rips on a bleed-immune target, want none", talents, rake, rip)
+		}
+		if castsOf(actions, spellBite) == 0 {
+			t.Fatalf("%s: no Ferocious Bite on a bleed-immune target", talents)
+		}
 	}
 }

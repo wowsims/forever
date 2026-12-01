@@ -13,9 +13,11 @@ const (
 	ResistanceCategoryShadow = "ResistanceShadow"
 )
 
-// Exclusive category for flat stat buffs which don't stack with each other
-// e.g. Arcane Intellect vs Greater Arcane Elixir.
-const StatBuffCategory = "StatBuff"
+// The categories the elixirs and the scrolls bid in. Elixir stacking in R-0054.
+const (
+	ElixirStatCategory = "ElixirStat"
+	ElixirCritCategory = "ElixirCrit"
+)
 
 // The category one stat or pseudo-stat of a buff bids in alone: the buff's category, then the stat's
 // name or its PseudoStats field, then whether the buff adds to it or multiplies it.
@@ -209,12 +211,10 @@ func (ee *ExclusiveEffect) SetPriority(sim *Simulation, newPrio float64) {
 	} else if curActiveEffect != ee && newActiveEffect != ee {
 		ee.Priority = newPrio
 	} else if curActiveEffect == ee {
-		// This effect is currently active but will be deactivated now.
 		// Update prio after transition so it deactivates with the correct value.
 		ee.Category.SetActive(sim, newActiveEffect)
 		ee.Priority = newPrio
 	} else {
-		// This effect is currently not active but will be activated now.
 		// Update prio before transition so it activates with the correct value.
 		ee.Priority = newPrio
 		ee.Category.SetActive(sim, newActiveEffect)

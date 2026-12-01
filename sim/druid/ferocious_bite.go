@@ -23,20 +23,18 @@ func (druid *Druid) registerFerociousBiteRank(rank *spelldata.Spell) *DruidSpell
 	config := spelldata.SpellConfig(&druid.Unit, rank, spelldata.Melee(core.ProcMaskMeleeMHSpecial))
 	config.ExtraCastCondition = druid.requiresComboPoints(rank)
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		cp := float64(druid.ComboPoints())
+		cp := float64(druid.ComboPoints(target))
 		extra := druid.CurrentEnergy()
 		damage := damageEffect.RollAt(sim, druid.level()) + float64(damageEffect.PointsPerResource)*cp
 		damage += extra * perEnergy
 		damage += damageEffect.APCoeff() * cp * spell.MeleeAttackPower(target)
 		damage *= druid.rendAndTearMultiplier(target)
-		// The extra energy and the combo points are spent on a landed hit only. A failed bite gets 80% of its
-		// base energy back, as the row's Discount Power On Miss states.
 		result := spell.CalcDamage(sim, target, damage, spell.OutcomeMeleeSpecialHitAndCrit)
 		if result.Landed() {
 			if extra > 0 && !keepsEnergy {
 				druid.SpendEnergy(sim, extra, spell.EnergyMetrics())
 			}
-			druid.spendComboPoints(sim, spell)
+			druid.spendComboPoints(sim, target, spell)
 		}
 		spell.DealDamage(sim, result)
 		druid.refundOnMiss(sim, spell, result)

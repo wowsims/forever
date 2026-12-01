@@ -1,4 +1,4 @@
-import type { SpellSchool } from '@generated/proto/common';
+import type { CreatureFamily, MobType, SpellSchool, Stat } from '@generated/proto/common';
 import type { ResourceType } from '@generated/proto/spell';
 
 import type { ActionId } from '../action_id';
@@ -58,15 +58,16 @@ export class Entity {
 	}
 }
 
-// Every token sim/core/flags.go:130 prints, one per damage line. 'critical-block' is the sim's
+// Every token sim/core/flags.go:131 prints, one per damage line. 'critical-block' is the sim's
 // BlockedCrit.
 export const OUTCOMES = ['hit', 'crit', 'crush', 'miss', 'dodge', 'parry', 'glance', 'block', 'critical-block'] as const;
 
 export type Outcome = (typeof OUTCOMES)[number];
 
-// sim/core/flags.go's PartialResistString appends " (10% Resist)" up to " (100% Resist)", in 10% steps,
-// to a glance, crit or hit.
-export type PartialResist = 0 | 10 | 20 | 30 | 40 | 50 | 60 | 70 | 80 | 90 | 100;
+// sim/core/flags.go's PartialResistString appends " (10% Resist)" up to " (70% Resist)", in 10% steps, or
+// " (75% Resist)", the top step, to a glance, crit or hit. The bonus damage of Spell Piercing beyond the
+// target's resistance prints the same steps as " (10% Pierced)" and parses to a negative percent.
+export type PartialResist = -75 | -70 | -60 | -50 | -40 | -30 | -20 | -10 | 0 | 10 | 20 | 30 | 40 | 50 | 60 | 70 | 75;
 
 /** Avoidance: the attack never landed, so there is no amount to render and nothing to add to a total. */
 const AVOIDED_OUTCOMES: ReadonlyArray<Outcome> = ['miss', 'dodge', 'parry'];
@@ -129,6 +130,26 @@ export interface PlainLog extends BaseLog {
 	readonly kind: 'plain';
 }
 
+// One effect of a versus source on a hit, as versusLogTag (sim/core/attack_table_helpers.go) prints it.
+export type VersusLogEffect =
+	| { readonly kind: 'damage' | 'crit' | 'base' | 'proc_chance'; readonly multiplier: number }
+	| { readonly kind: 'crit_chance'; readonly amount: number }
+	| { readonly kind: 'proc_only' }
+	| { readonly kind: 'stat'; readonly stat: Stat; readonly amount: number };
+
+export interface VersusLogSource {
+	readonly actionId: ActionId;
+	readonly effect: VersusLogEffect;
+}
+
+// The versus bonuses a landed hit took against its target.
+export interface VersusLog {
+	readonly mobType: MobType;
+	// Only when an entry matched the target by its creature family.
+	readonly creatureFamily?: CreatureFamily;
+	readonly sources: ReadonlyArray<VersusLogSource>;
+}
+
 export interface DamageLog extends BaseLog {
 	readonly kind: 'damage';
 	readonly outcome: Outcome;
@@ -141,6 +162,8 @@ export interface DamageLog extends BaseLog {
 	// Periodic damage. Orthogonal to `outcome` — a tick can crit, and the display only says
 	// "Tick" when the outcome is a plain hit.
 	readonly tick: boolean;
+	// Absent when the hit took no versus bonus.
+	readonly versus?: VersusLog;
 }
 
 export interface ResourceLog extends BaseLog {

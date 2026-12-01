@@ -10,19 +10,18 @@ var arcaneMissilesTrainerRank = spellData.ArcaneMissiles.ByID(10212)
 var arcaneMissilesBookRank = spellData.ArcaneMissiles.ByID(25345)
 
 func (mage *Mage) registerArcaneMissilesSpell() {
-	mage.registerArcaneMissilesRank(arcaneMissilesTrainerRank)
-	mage.registerArcaneMissilesRank(arcaneMissilesBookRank)
+	spellData.ArcaneMissiles.Each(mage.registerArcaneMissilesRank)
 }
 
 // The channel's periodic effect names the missile it fires each tick, a rank of
 // spellData.ArcaneMissilesTriggered.
-func (mage *Mage) registerArcaneMissilesRank(rank *spelldata.Spell) {
+func (mage *Mage) registerArcaneMissilesRank(_ int32, rank *spelldata.Spell) {
 	missile := spelldata.MustFind(rank.PeriodicEffect().TriggerID)
 	missileDamage := missile.DamageEffect()
 
 	tickConfig := spelldata.SpellConfig(&mage.Unit, missile, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.RemoveFlags(core.SpellFlagAPL))
 	tickConfig.ClassSpellMask = MageSpellArcaneMissilesTick
-	// Each missile rolls when the tick fires it and lands after flying at the row's speed.
+	// Each missile rolls when the tick fires it and lands after flying at the spell's speed.
 	tickConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		result := spell.CalcDamage(sim, target, missileDamage.Average(), spell.OutcomeMagicHitAndCrit)
 		spell.DealDamageAfterTravel(sim, result)

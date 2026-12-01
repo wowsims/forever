@@ -4,7 +4,6 @@ package feralbear
 
 import (
 	"fmt"
-	"github.com/wowsims/forever/sim/core/stats"
 	"slices"
 	"strings"
 	"testing"
@@ -13,6 +12,7 @@ import (
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/simsignals"
+	"github.com/wowsims/forever/sim/core/stats"
 	googleProto "google.golang.org/protobuf/proto"
 )
 
@@ -30,6 +30,46 @@ func TestBearShippedAplRuns(t *testing.T) {
 		if bearCastsOf(player.Actions, id) == 0 {
 			t.Fatalf("shipped bear APL never casts %d", id)
 		}
+	}
+}
+
+// On a bleed-immune target the shipped rotation casts no Lacerate and Swipes in its place.
+func TestShippedAPLSwipesInPlaceOfLacerateOnABleedImmuneTarget(t *testing.T) {
+	for _, talents := range []string{DefaultTalents, HybridTalents} {
+		req := bearNakedRequest()
+		req.Raid.Parties[0].Players[0].TalentsString = talents
+		req.Encounter.Targets[0].BleedImmune = true
+		req.Raid.Parties[0].Players[0].GetFeralBearDruid().Options.StartingRage = 80
+		result := core.RunSim(req, nil, simsignals.CreateSignals())
+		if result.Error != nil {
+			t.Fatalf("sim error: %s", result.Error.Message)
+		}
+		actions := result.RaidMetrics.Parties[0].Players[0].Actions
+		if n := bearCastsOf(actions, spellLacerate); n != 0 {
+			t.Fatalf("%s: %d Lacerates on a bleed-immune target, want none", talents, n)
+		}
+		if bearCastsOf(actions, spellSwipe) == 0 {
+			t.Fatalf("%s: no Swipe on a bleed-immune target", talents)
+		}
+	}
+}
+
+func TestShippedAPLSwipesWithoutLacerate(t *testing.T) {
+	req := bearNakedRequest()
+	player := req.Raid.Parties[0].Players[0]
+	trees := strings.Split(player.TalentsString, "-")
+	feral := []byte(trees[1])
+	feral[11] = '0'
+	trees[1] = string(feral)
+	player.TalentsString = strings.Join(trees, "-")
+	player.GetFeralBearDruid().Options.StartingRage = 80
+
+	result := core.RunSim(req, nil, simsignals.CreateSignals())
+	if result.Error != nil {
+		t.Fatal(result.Error.Message)
+	}
+	if bearCastsOf(result.RaidMetrics.Parties[0].Players[0].Actions, spellSwipe) == 0 {
+		t.Fatal("the rotation never uses Swipe without Lacerate")
 	}
 }
 
@@ -160,8 +200,8 @@ func TestBearPrepullEnrage(t *testing.T) {
 		sim.AddPendingAction(&core.PendingAction{NextActionAt: 0, Priority: core.ActionPriorityLow, OnAction: func(sim *core.Simulation) {
 			observed = true
 			t.Logf("iteration %d: rage %g, Enrage active %v, cooldown %s", iteration, bear.CurrentRage(), bear.EnrageAura.IsActive(), bear.Enrage.CD.TimeToReady(sim))
-			if bear.CurrentRage() != 40 || bear.EnrageAura.IsActive() || bear.Enrage.CD.TimeToReady(sim) != 50*time.Second || !bear.DireBearFormAura.IsActive() {
-				t.Fatal("prepull powershift and Enrage did not finish before the pull")
+			if bear.CurrentRage() != 30 || bear.EnrageAura.IsActive() || bear.Enrage.CD.TimeToReady(sim) != 50*time.Second || !bear.DireBearFormAura.IsActive() {
+				t.Fatal("prepull Enrage did not finish before the pull")
 			}
 		}})
 		sim.PrePull()
@@ -176,6 +216,7 @@ func TestBearPrepullEnrage(t *testing.T) {
 
 func TestBearPrepullEnrageWithFullRotation(t *testing.T) {
 	req := bearRequest(selectedAdaptiveBearAPL(), 2)
+	req.Raid.Parties[0].Players[0].TalentsString = withFurorFive(bearTalents)
 	req.SimOptions.Debug = true
 	sim := core.NewSim(req, simsignals.CreateSignals())
 	sim.Reset()
@@ -200,55 +241,29 @@ func TestBearPrepullEnrageWithFullRotation(t *testing.T) {
 				}
 			}
 		}
-		if count != 2 {
-			t.Fatalf("prepull spell %d cast %d times over two iterations", id, count)
+		want := 2
+		if id == spellDireBear {
+			want = 0
+		}
+		if count != want {
+			t.Fatalf("prepull spell %d cast %d times over two iterations, want %d", id, count, want)
 		}
 	}
 }
 
-func TestAdaptiveBearHoldsEnrageForRageShortage(t *testing.T) {
-	for _, check := range []struct {
-		name                string
-		biteReady, gcdReady bool
-		rage                float64
-		want                bool
-	}{
-		{"bite-starved", true, true, 15, true},
-		{"lacerate-starved", false, true, 5, true},
-		{"bite-funded", true, true, 20, false},
-		{"lacerate-funded", false, true, 15, false},
-		{"global-busy", true, false, 0, false},
-	} {
-		t.Run(check.name, func(t *testing.T) {
-			rot := selectedAdaptiveBearAPL()
-			for _, item := range rot.PriorityList {
-				if item.Action.GetCastSpell().GetSpellId().GetSpellId() == spellEnrage {
-					rot.PriorityList = []*proto.APLListItem{item}
-					break
-				}
-			}
-			rot.PrepullActions = nil
-			req := bearRequest(rot, 1)
-			req.Raid.Parties[0].Players[0].Consumables = &proto.ConsumesSpec{}
-			sim := core.NewSim(req, simsignals.CreateSignals())
-			sim.Reset()
-			sim.CurrentTime = time.Second
-			bear := sim.Raid.Parties[0].Players[0].(*GuardianDruid)
-			bear.AutoAttacks.CancelAutoSwing(sim)
-			bear.SetGCDTimer(sim, 0)
-			if !check.gcdReady {
-				bear.SetGCDTimer(sim, 2*time.Second)
-			}
-			if !check.biteReady {
-				bear.PrimalBite.CD.Set(4 * time.Second)
-			}
-			bear.SpendRage(sim, bear.CurrentRage(), bear.NewRageMetrics(core.ActionID{SpellID: 1}))
-			bear.AddRage(sim, check.rage, bear.NewRageMetrics(core.ActionID{SpellID: 1}))
-			bear.Rotation.DoNextAction(sim)
-			if bear.EnrageAura.IsActive() != check.want {
-				t.Fatalf("Enrage active=%v, wanted %v", bear.EnrageAura.IsActive(), check.want)
-			}
-		})
+func TestAdaptiveBearKeepsEnragePrepull(t *testing.T) {
+	rotation := selectedAdaptiveBearAPL()
+	for _, row := range rotation.PriorityList {
+		if row.Action.GetCastSpell().GetSpellId().GetSpellId() == spellEnrage {
+			t.Fatal("combat priority spends the Enrage armor penalty")
+		}
+	}
+	found := false
+	for _, row := range rotation.PrepullActions {
+		found = found || row.Action.GetCastSpell().GetSpellId().GetSpellId() == spellEnrage
+	}
+	if !found {
+		t.Fatal("prepull Enrage is missing")
 	}
 }
 
@@ -364,82 +379,6 @@ func TestAdaptiveMcpReturnsToMainWeapon(t *testing.T) {
 	}
 }
 
-func TestAdaptiveBearPrepullPreservesStartingRage(t *testing.T) {
-	for _, rage := range []float64{0, 9, 10, 25, 100} {
-		t.Run(fmt.Sprintf("rage=%g", rage), func(t *testing.T) {
-			rotation := selectedAdaptiveBearAPL()
-			rotation.PrepullActions = rotation.PrepullActions[:1]
-			rotation.PriorityList = nil
-			req := bearNakedRequest()
-			req.Raid.Tanks = nil
-			player := req.Raid.Parties[0].Players[0]
-			player.GetFeralBearDruid().Options.StartingRage = rage
-			player.Rotation = rotation
-			sim := core.NewSim(req, simsignals.CreateSignals())
-			for iteration := range 2 {
-				sim.Reset()
-				bear := sim.Raid.Parties[0].Players[0].(*GuardianDruid)
-				bear.AutoAttacks.CancelAutoSwing(sim)
-				observed := false
-				sim.AddPendingAction(&core.PendingAction{NextActionAt: -9 * time.Second, OnAction: func(sim *core.Simulation) {
-					observed = true
-					wantCasts := int32(0)
-					if rage < 10 {
-						wantCasts = 1
-					}
-					gotCasts := bear.DireBearForm.SpellMetrics[bear.CurrentTarget.UnitIndex].Casts
-					if gotCasts != wantCasts {
-						t.Fatalf("prepull shifts = %d, want %d", gotCasts, wantCasts)
-					}
-					if rage >= 10 && bear.CurrentRage() != rage {
-						t.Fatalf("starting rage %g became %g", rage, bear.CurrentRage())
-					}
-					t.Logf("iteration %d: initial rage %g, observed rage %g, shifts %d", iteration, rage, bear.CurrentRage(), gotCasts)
-				}})
-				sim.PrePull()
-				for !observed {
-					if sim.Step() {
-						t.Fatal("simulation ended before prepull observation")
-					}
-				}
-				sim.Cleanup()
-			}
-		})
-	}
-}
-
-func TestAdaptiveBearPrepullDoesNotShiftWithoutFuror(t *testing.T) {
-	rotation := selectedAdaptiveBearAPL()
-	rotation.PrepullActions = rotation.PrepullActions[:1]
-	rotation.PriorityList = nil
-	req := bearNakedRequest()
-	req.Raid.Tanks = nil
-	player := req.Raid.Parties[0].Players[0]
-	player.TalentsString = "050022-20200302123102125010-055"
-	player.Rotation = rotation
-	sim := core.NewSim(req, simsignals.CreateSignals())
-	sim.Reset()
-	bear := sim.Raid.Parties[0].Players[0].(*GuardianDruid)
-	if bear.Talents.Furor != 0 {
-		t.Fatal("fixture has Furor talented")
-	}
-	bear.AutoAttacks.CancelAutoSwing(sim)
-	observed := false
-	sim.AddPendingAction(&core.PendingAction{NextActionAt: -9 * time.Second, OnAction: func(sim *core.Simulation) {
-		observed = true
-		if casts := bear.DireBearForm.SpellMetrics[bear.CurrentTarget.UnitIndex].Casts; casts != 0 {
-			t.Fatalf("prepull shifts without Furor = %d", casts)
-		}
-	}})
-	sim.PrePull()
-	for !observed {
-		if sim.Step() {
-			t.Fatal("simulation ended before prepull observation")
-		}
-	}
-	sim.Cleanup()
-}
-
 const (
 	spellDireBear   int32 = 9634
 	spellPrimalBite int32 = 1238070
@@ -479,7 +418,7 @@ func bearRequest(rotation *proto.APLRotation, iterations int32) *proto.RaidSimRe
 					InFrontOfTarget: true,
 					Profession1:     proto.Profession_Engineering,
 					Profession2:     proto.Profession_Enchanting,
-					Equipment:       core.GetGearSet("../../../ui/specs/druid/feralbear/gear_sets", "default").GearSet,
+					Equipment:       core.GetGearSet("../../../ui/specs/druid/feralbear/gear_sets", "bear").GearSet,
 					Consumables:     bearTestConsumables,
 					Cooldowns:       &proto.Cooldowns{HpPercentForDefensives: 0.4},
 					Buffs: &proto.IndividualBuffs{
@@ -544,8 +483,8 @@ func bearTarget() *proto.Target {
 	return target
 }
 
-// bearAPLWarnings is what the APL editor marks with a warning or an error, by priority list line;
-// group i's line j is 100*(i+1)+j. Prepull lines are -1 and validations by UUID -2. Information (the blue icon) is left out.
+// What the APL editor marks with a warning or an error, by priority list line; group i's line j is
+// 100*(i+1)+j. Prepull lines are -1 and validations by UUID -2.
 func bearAPLWarnings(t *testing.T, req *proto.RaidSimRequest) map[int][]string {
 	t.Helper()
 	stats := core.ComputeStats(&proto.ComputeStatsRequest{Raid: req.Raid, Encounter: req.Encounter}).
@@ -576,12 +515,12 @@ func bearAPLWarnings(t *testing.T, req *proto.RaidSimRequest) map[int][]string {
 	return warnings
 }
 
-// One target keeps the Lacerate stacks; more than one takes Swipe in its place once one bleeds.
-func TestAdaptiveBearSwipesOnlyWithMoreThanOneTarget(t *testing.T) {
+// The single-target priority keeps Lacerate and does not select Swipe on a larger encounter.
+func TestAdaptiveBearKeepsSingleTargetPriority(t *testing.T) {
 	for _, check := range []struct {
 		targets int
 		swipes  bool
-	}{{1, false}, {2, true}} {
+	}{{1, false}, {2, false}} {
 		req := bearRequest(selectedAdaptiveBearAPL(), 20)
 		req.Encounter.Targets = make([]*proto.Target, check.targets)
 		for i := range req.Encounter.Targets {
@@ -611,9 +550,13 @@ func TestAdaptiveBearAvailabilityWarnings(t *testing.T) {
 		}
 		expected := map[string]bool{
 			"No swap set configured in Settings.":                       true,
+			"Bear (#1) does not know talent {SpellID: 17056} (Rank 1)":  true,
 			"Bear (#1) does not know spell {ItemID: 9449}":              true,
 			"Bear (#1) picks no potion for {OtherID: 26}":               true,
 			"No aura found on Target 1 for: {SpellID: 440667, Tag: -1}": true,
+		}
+		for _, id := range []int32{18370, 20071, 20072, 272437} {
+			expected[fmt.Sprintf("Bear (#1) does not know spell {ItemID: %d}", id)] = true
 		}
 		if !consumes {
 			expected["Bear (#1) does not know spell {ItemID: 10646}"] = true
@@ -621,16 +564,7 @@ func TestAdaptiveBearAvailabilityWarnings(t *testing.T) {
 			expected["Bear (#1) picks no potion for {OtherID: 25}"] = true
 		}
 		for line, messages := range bearAPLWarnings(t, req) {
-			missingVindication := false
 			for _, message := range messages {
-				if message == "No aura found on Target 1 for: {SpellID: 440667, Tag: -1}" {
-					missingVindication = true
-				}
-			}
-			for _, message := range messages {
-				if missingVindication && message == "A condition branch in this 'And' check could not be resolved and was dropped." {
-					continue
-				}
 				if !expected[message] {
 					t.Errorf("consumes=%t line %d: %s", consumes, line, message)
 				}
@@ -675,4 +609,66 @@ func cmp(op proto.APLValueCompare_ComparisonOperator, lhs, rhs *proto.APLValue) 
 
 func mathOp(op proto.APLValueMath_MathOperator, lhs, rhs *proto.APLValue) *proto.APLValue {
 	return &proto.APLValue{Value: &proto.APLValue_Math{Math: &proto.APLValueMath{Op: op, Lhs: lhs, Rhs: rhs}}}
+}
+
+func TestAdaptiveBearSelectedOnUseItems(t *testing.T) {
+	for _, item := range []int32{21180, 23041, 21670, 23570, 22954, 249470, 280071, 272437, 18370, 20072, 20071, 11811, 19024} {
+		t.Run(fmt.Sprintf("item%d", item), func(t *testing.T) {
+			rotation := selectedAdaptiveBearAPL()
+			actionID := &proto.ActionID{RawId: &proto.ActionID_ItemId{ItemId: item}}
+			if item == 23570 {
+				actionID = bearSpellID(29602)
+			}
+			var selected *proto.APLListItem
+			for _, group := range rotation.Groups {
+				if group.Name == "Optional on-use items" || group.Name == "Reactive defensive trinkets" {
+					for _, row := range group.Actions {
+						if googleProto.Equal(row.Action.GetCastSpell().GetSpellId(), actionID) {
+							selected = row
+						}
+					}
+				}
+			}
+			reactive := item == 272437 || item == 18370 || item == 20072 || item == 20071
+			if selected == nil || (!reactive && !selected.Hide) || (reactive && selected.Hide) {
+				t.Fatal("on-use row availability does not match its policy")
+			}
+			selected.Hide = false
+			rotation.PriorityList = []*proto.APLListItem{selected}
+			rotation.Groups = nil
+			rotation.PrepullActions = nil
+			req := bearRequest(rotation, 1)
+			player := req.Raid.Parties[0].Players[0]
+			player.Equipment.Items[proto.ItemSlot_ItemSlotTrinket1] = &proto.ItemSpec{Id: item}
+			sim := core.NewSim(req, simsignals.CreateSignals())
+			sim.Reset()
+			bear := sim.Raid.Parties[0].Players[0].(*GuardianDruid)
+			bear.AutoAttacks.CancelAutoSwing(sim)
+			sim.CurrentTime = time.Second
+			bear.SetGCDTimer(sim, sim.CurrentTime)
+			spell := bear.GetSpell(core.ProtoToActionID(actionID))
+			if spell == nil {
+				t.Fatal("equipped on-use item is not registered")
+			}
+			if reactive || item == 11811 || item == 19024 {
+				bear.Rotation.DoNextAction(sim)
+				for _, metric := range spell.SpellMetrics {
+					if metric.Casts != 0 {
+						t.Fatal("defensive on-use fired above its health threshold")
+					}
+				}
+			}
+			bear.RemoveHealth(sim, bear.MaxHealth()*0.85)
+			bear.SetRotationTimer(sim, sim.CurrentTime)
+			bear.Rotation.DoNextAction(sim)
+			var casts int32
+			for _, metric := range spell.SpellMetrics {
+				casts += metric.Casts
+			}
+			if casts != 1 {
+				t.Fatalf("enabled on-use item cast %d times, want one", casts)
+			}
+			t.Logf("item %d: enabled casts=%d", item, casts)
+		})
+	}
 }

@@ -7,17 +7,14 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Items whose effect reaches the wearer's whole party. The wearer is in its own party, so each puts
-// the party buff's own copy on the wearer, and that copy joins the party buff's category: a party
-// buff ticked in the settings and the wearer's own item are worth one buff, not two.
+// Items whose effect reaches the wearer's whole party. Each puts the party buff's own copy on the
+// wearer, and that copy joins the party buff's category: a party buff ticked in the settings and the
+// wearer's own item are worth one buff.
 func init() {
 	// Darkspear
 	// https://www.wowhead.com/forever/item=12802/darkspear
 	//
 	// Chance on hit to grant nearby party members 4% increased critical strike chance.
-	//
-	// 1314143 states the 5% chance on melee swings and abilities and the 60 s between procs; the buff is
-	// 16939, 4% crit for 20 s.
 	core.NewItemEffect(12802, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		buff := buffs.NewSpellDataDarkspearAura(&character.Unit, true, 0)
@@ -34,23 +31,35 @@ func init() {
 	// https://www.wowhead.com/forever/item=10030/admiral-s-hat
 	//
 	// Gives 10 additional stamina to party members within 30 yards.
+	registerPartyItemUse(10030, 12022, buffs.NewSpellDataAdmiralsHatAura, core.CooldownTypeSurvival)
+
+	// Headmaster's Charge
+	// https://www.wowhead.com/forever/item=13937/headmasters-charge
 	//
-	// The use is 12022, 10 Stamina for 10 min, on the item's 1 min cooldown.
-	core.NewItemEffect(10030, func(agent core.Agent) {
+	// Use: Gives 20 additional intellect to party members within 30 yards. (10 Min Cooldown)
+	registerPartyItemUse(13937, 18264, buffs.NewSpellDataHeadmastersChargeAura, core.CooldownTypeDPS)
+}
+
+// An item's use that puts the party buff's own copy on the wearer, on the cooldown the item's on-use
+// effect states. The item swap finds the buff through RelatedSelfBuff and drops it when the item
+// comes off.
+func registerPartyItemUse(itemID, spellID int32, newAura func(*core.Unit, bool, int32) *core.Aura, cdType core.CooldownType) {
+	core.NewItemEffect(itemID, func(agent core.Agent) {
 		character := agent.GetCharacter()
-		buff := buffs.NewSpellDataAdmiralsHatAura(&character.Unit, true, 0)
-		row := spelldata.MustFind(12022)
+		buff := newAura(&character.Unit, true, 0)
+		row := spelldata.MustFind(spellID)
 
 		config := core.SpellConfig{
-			ActionID:    core.ActionID{ItemID: 10030},
-			SpellSchool: row.SpellSchool(),
-			ProcMask:    core.ProcMaskEmpty,
-			Cast:        spelldata.Cast(row),
+			ActionID:        core.ActionID{ItemID: itemID},
+			SpellSchool:     row.SpellSchool(),
+			ProcMask:        core.ProcMaskEmpty,
+			Cast:            spelldata.Cast(row),
+			RelatedSelfBuff: buff,
 			ApplyEffects: func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
 				buff.Activate(sim)
 			},
 		}
-		for _, effect := range core.GetItemByID(10030).ItemEffects {
+		for _, effect := range core.GetItemByID(itemID).ItemEffects {
 			if effect.GetOnUse() != nil {
 				itemCast := shared.OnUseCast(character, effect)
 				config.Cast.CD, config.Cast.SharedCD = itemCast.CD, itemCast.SharedCD
@@ -59,7 +68,7 @@ func init() {
 
 		character.AddMajorCooldown(core.MajorCooldown{
 			Spell: character.RegisterSpell(config),
-			Type:  core.CooldownTypeSurvival,
+			Type:  cdType,
 		})
 	})
 }

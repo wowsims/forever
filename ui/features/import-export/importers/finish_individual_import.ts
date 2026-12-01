@@ -2,6 +2,7 @@ import type { APLRotation } from '@generated/proto/apl';
 import type { Class, EquipmentSpec, Profession, Race } from '@generated/proto/common';
 import { IndividualSimSettings } from '@generated/proto/ui';
 import i18n from '@i18n/config';
+import { CHARACTER_LEVEL } from '@sim/constants/mechanics';
 import { SimSettingCategories } from '@sim/constants/sim_settings';
 import { Database } from '@sim/proto/database';
 import { classNames } from '@sim/proto/names';
@@ -19,8 +20,12 @@ export interface IndividualImport {
 	talentsMatchTrees?: boolean;
 	professions?: Profession[];
 	rotation?: APLRotation;
+	// The character's level, when the export carries one.
+	level?: number;
 	missingEnchants?: number[];
 	missingItems?: number[];
+	// Each labelled with the kind of id it is (`spell 123`, `talent 4`), since the exports differ in which they give.
+	missingTalents?: string[];
 }
 
 export const finishIndividualImport = async (
@@ -33,12 +38,19 @@ export const finishIndividualImport = async (
 		talentsMatchTrees = false,
 		professions = [],
 		rotation,
+		level,
 		missingEnchants = [],
 		missingItems = [],
+		missingTalents = [],
 	}: IndividualImport,
 ): Promise<void> => {
 	if (charClass != host.player.getClass()) {
 		throw new Error(i18n.t('import.errors.wrong_class', { expected: host.player.getPlayerClass().friendlyName, found: classNames.get(charClass) }));
+	}
+
+	// The sim only models max level, so anything below it is missing gear it cannot show.
+	if (level !== undefined && level < CHARACTER_LEVEL) {
+		toastManager.add({ variant: 'warning', body: i18n.t('import.below_max_level', { level }), delay: 5000 });
 	}
 
 	if (equipmentSpec) {
@@ -46,10 +58,8 @@ export const finishIndividualImport = async (
 	}
 	const gear = equipmentSpec && host.sim.db.lookupEquipmentSpec(equipmentSpec);
 
-	// A talent string is positional: digit i of tree t is talents[i] of whatever tree the exporter
-	// was built against. Forever's trees are a different set, so applying a string built for other
-	// trees would spend the points on other talents rather than fail. Only strings the exporter
-	// marks as built from these trees are applied.
+	// A talent string is positional, so applying a string built for other trees would spend the points
+	// on other talents rather than fail.
 	const importedTalents = !!talentsStr && talentsStr != '--';
 	const applyTalents = importedTalents && talentsMatchTrees;
 
@@ -80,7 +90,7 @@ export const finishIndividualImport = async (
 		});
 	}
 
-	if (missingItems.length == 0 && missingEnchants.length == 0) {
+	if (missingItems.length == 0 && missingEnchants.length == 0 && missingTalents.length == 0) {
 		toastManager.add({ variant: 'success', body: i18n.t('import.success') });
 	} else {
 		toastManager.add({
@@ -88,7 +98,8 @@ export const finishIndividualImport = async (
 			body:
 				i18n.t('import.missing_ids.title') +
 				(missingItems.length == 0 ? '' : `\n\n${i18n.t('import.missing_ids.items')} ` + missingItems.join(', ')) +
-				(missingEnchants.length == 0 ? '' : `\n\n${i18n.t('import.missing_ids.enchants')} ` + missingEnchants.join(', ')),
+				(missingEnchants.length == 0 ? '' : `\n\n${i18n.t('import.missing_ids.enchants')} ` + missingEnchants.join(', ')) +
+				(missingTalents.length == 0 ? '' : `\n\n${i18n.t('import.missing_ids.talents')} ` + missingTalents.join(', ')),
 		});
 	}
 };

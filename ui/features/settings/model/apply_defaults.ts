@@ -58,7 +58,7 @@ export function applyEmptyAplRotation<SpecType extends Spec>(player: Player<Spec
 }
 
 // `host` rather than its parts: this runs from the persistence load queued on the first
-// `waitForInit()`, by which time the constructor has set `reforger` — capturing it up front
+// `waitForInit()`, by which time the constructor has set `reforger`; capturing it up front
 // would silently skip the reforge defaults.
 export function applyIndividualDefaults<SpecType extends Spec>(host: DefaultsHost<SpecType>) {
 	const { player, sim, individualConfig: config } = host;
@@ -104,15 +104,11 @@ export function applyIndividualDefaults<SpecType extends Spec>(host: DefaultsHos
 
 		host.reforger?.applyDefaults();
 
-		// Healing assignments set healer targets; defaults.siml supplies the dummy count for other specs.
+		// defaults.siml writes the count in raid_buffs:, and leaves 0 out. A healer's count follows its healing assignment.
 		if (healingSpec) {
 			sim.raid.setTargetDummies(healingTargetDummies(sim.raid.getHealingSettings()));
-		} else if (fromFile) {
-			sim.raid.setTargetDummies(config.defaults.settings!.targetDummies);
-		} else if (player.getSpec() === Spec.SpecBalanceDruid) {
-			sim.raid.setTargetDummies(1);
 		} else {
-			sim.raid.setTargetDummies(0);
+			sim.raid.setTargetDummies(fromFile ? config.defaults.settings!.targetDummies : 0);
 		}
 		if (config.defaults.encounter?.encounter) {
 			sim.encounter.fromProto(config.defaults.encounter.encounter);
@@ -148,8 +144,7 @@ export function applyIndividualDefaults<SpecType extends Spec>(host: DefaultsHos
 	});
 }
 
-// What the spec's defaults.siml sets that has no field of its own in `defaults`: the cooldowns, bonus stats, EP
-// ratios, reference stats and reforge settings. A section the file does not hold keeps what the defaults above set.
+// What the spec's defaults.siml sets that has no field of its own in `defaults`.
 function applyFileDefaults<SpecType extends Spec>({ player, reforger, individualConfig: config }: DefaultsHost<SpecType>) {
 	const settings = config.defaults.settings;
 	if (!settings) {

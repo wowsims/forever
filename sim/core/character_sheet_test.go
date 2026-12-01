@@ -1,7 +1,10 @@
 package core
 
 import (
+	"maps"
+	"slices"
 	"testing"
+	"time"
 
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
@@ -307,8 +310,7 @@ func TestSheetShowsSchoolHitFromTheTalentsStage(t *testing.T) {
 }
 
 // The melee crit cap is what the main-hand auto's white-hit roll leaves for crit, plus the suppression
-// the sheet's crit keeps in: parry and block count only from the front, the dual-wield miss only with
-// two weapons. The suppression is the level's, and a target with defense adds its reduced crit taken.
+// the sheet's crit keeps in.
 func TestSheetMeleeCritCapIsWhatTheWhiteHitTableLeaves(t *testing.T) {
 	for _, tc := range []struct {
 		name          string
@@ -383,4 +385,269 @@ func TestSheetHasNoMeleeCritCapWithoutMainHandAuto(t *testing.T) {
 	if info := character.meleeCritCapProto(0); info != nil {
 		t.Errorf("melee crit cap %v, want none without a main-hand auto", info)
 	}
+}
+
+// The sheet lists the bonuses against every mob type, the target's or not, each as the attack table
+// against a target of that type holds it once the sim resets. It lists the gear's area stats per area
+// type, in an area or not.
+func TestSheetListsBonusesAgainstEveryMobType(t *testing.T) {
+	const ringID int32 = 990925
+	const ringAttackPower, ringAreaAttackPower, auraSpellDamage = 78.0, 29.0, 21.0
+	AddToDatabase(&proto.SimDatabase{Items: []*proto.SimItem{
+		{Id: ringID, Name: "Test Humanoid Slaying Ring", Type: proto.ItemType_ItemTypeFinger, ScalingOptions: map[int32]*proto.ScalingItemProperties{
+			0: {
+				MobTypeStats: []*proto.MobTypeStats{{
+					MobTypes: []proto.MobType{proto.MobType_MobTypeHumanoid},
+					Stats:    map[int32]float64{int32(stats.AttackPower): ringAttackPower},
+				}},
+				AreaStats: []*proto.AreaStats{{
+					AreaType: proto.AreaType_AreaTypeForestGrassland,
+					Stats:    map[int32]float64{int32(stats.AttackPower): ringAreaAttackPower},
+				}},
+			},
+		}},
+	}})
+	weaponTestTalents = func(character *Character) {
+		MakePermanent(character.RegisterAura(Aura{Label: "Test Undead Bane", BuildPhase: CharacterBuildPhaseTalents})).
+			AttachMobTypeBonusStats(ActionID{SpellID: 1}, stats.Stats{stats.SpellDamage: auraSpellDamage}, proto.MobType_MobTypeUndead)
+	}
+	defer func() { weaponTestTalents = nil }()
+	equipped := WeaponTestSlots(WeaponTestSwordID, 0, 0)
+	equipped[proto.ItemSlot_ItemSlotFinger1] = &proto.ItemSpec{Id: ringID}
+	raid := weaponTestRaid(proto.Race_RaceTroll, equipped, nil)
+	playerStats := ComputeStats(&proto.ComputeStatsRequest{Raid: raid, Encounter: weaponTestEncounter()}).RaidStats.Parties[0].Players[0]
+
+	wantStats := map[proto.MobType]stats.Stats{
+		proto.MobType_MobTypeHumanoid: {stats.AttackPower: ringAttackPower},
+		proto.MobType_MobTypeUndead:   {stats.SpellDamage: auraSpellDamage},
+		proto.MobType_MobTypeBeast:    {},
+	}
+	sheet := map[proto.MobType]*proto.MobTypeBonus{}
+	for _, bonus := range playerStats.MobTypeBonuses {
+		sheet[bonus.MobType] = bonus
+	}
+	if len(playerStats.MobTypeBonuses) != len(wantStats) || len(sheet) != len(wantStats) {
+		t.Fatalf("the sheet lists bonuses %v, want one entry each against Humanoids, Undead and Beasts", playerStats.MobTypeBonuses)
+	}
+	if beast := sheet[proto.MobType_MobTypeBeast]; beast == nil || beast.DamageMultiplier <= 1 {
+		t.Fatalf("the sheet lists %v against Beasts, want the racial's damage multiplier", beast)
+	}
+	if sources := sheet[proto.MobType_MobTypeHumanoid].Sources; len(sources) != 1 || ProtoToActionID(sources[0].ActionId) != (ActionID{ItemID: ringID}) {
+		t.Errorf("the sheet credits %v against Humanoids, want the ring alone", sources)
+	}
+	if len(playerStats.AreaStats) != 1 || playerStats.AreaStats[0].AreaType != proto.AreaType_AreaTypeForestGrassland ||
+		stats.FromProtoMap(playerStats.AreaStats[0].Stats) != (stats.Stats{stats.AttackPower: ringAreaAttackPower}) {
+		t.Errorf("the sheet lists area stats %v, want the ring's attack power in Forest and Grassland", playerStats.AreaStats)
+	}
+
+	for mobType, bonus := range sheet {
+		if got := stats.FromProtoMap(bonus.Stats); got != wantStats[mobType] {
+			t.Errorf("the sheet lists %v against %s, want %v", got, mobType, wantStats[mobType])
+		}
+		encounter := weaponTestEncounter()
+		encounter.Targets[0].MobType = mobType
+		sim := NewSim(&proto.RaidSimRequest{SimOptions: &proto.SimOptions{RandomSeed: 1}, Raid: raid, Encounter: encounter}, simsignals.CreateSignals())
+		sim.Reset()
+		character := sim.Raid.Parties[0].Players[0].GetCharacter()
+		table := character.AttackTables[character.CurrentTarget.UnitIndex]
+		if got := table.VersusStats; got != wantStats[mobType] {
+			t.Errorf("against %s the attack table holds %v, the sheet %v", mobType, got, wantStats[mobType])
+		}
+		if !WithinToleranceFloat64(table.DamageDealtMultiplier, bonus.DamageMultiplier, 1e-9) {
+			t.Errorf("against %s the attack table multiplies damage by %v, the sheet by %v", mobType, table.DamageDealtMultiplier, bonus.DamageMultiplier)
+		}
+	}
+}
+
+// Each source's share against a mob type is its own entry, named by its ActionID, in the order the sources
+// were added; a share taken back off is left out, and a share that keeps one of its stats lists that one.
+func TestSheetListsEachSourceOfAMobTypeBonus(t *testing.T) {
+	sim := NewSim(&proto.RaidSimRequest{SimOptions: &proto.SimOptions{RandomSeed: 1},
+		Raid: weaponTestRaid(proto.Race_RaceHuman, WeaponTestSlots(WeaponTestSwordID, 0, 0), nil), Encounter: weaponTestEncounter()}, simsignals.CreateSignals())
+	character := sim.Raid.Parties[0].Players[0].GetCharacter()
+	item, spell, removedItem, removedSpell := ActionID{ItemID: 990928}, ActionID{SpellID: 990929}, ActionID{ItemID: 990930}, ActionID{SpellID: 990931}
+	demon := proto.MobType_MobTypeDemon
+	character.AddMobTypeBonusStats(item, stats.Stats{stats.AttackPower: 10, stats.SpellDamage: 5}, demon)
+	character.AddMobTypeBonusStats(removedItem, stats.Stats{stats.AttackPower: 7}, demon)
+	character.MultiplyDamageVersus(spell, 1.1, demon)
+	character.MultiplyCritDamageVersus(removedSpell, 1.2, demon)
+	character.AddMobTypeBonusStats(removedItem, stats.Stats{stats.AttackPower: -7}, demon)
+	character.MultiplyCritDamageVersus(removedSpell, 1/1.2, demon)
+	character.AddMobTypeBonusStats(item, stats.Stats{stats.SpellDamage: -5}, demon)
+
+	var sources []*proto.MobTypeBonusSource
+	for _, bonus := range character.mobTypeBonusesProto() {
+		if bonus.MobType == demon {
+			sources = bonus.Sources
+		}
+	}
+	if len(sources) != 2 {
+		t.Fatalf("the sheet credits %v against Demons, want the item's and the spell's shares alone", sources)
+	}
+	if got := ProtoToActionID(sources[0].ActionId); got != item || stats.FromProtoMap(sources[0].Stats) != (stats.Stats{stats.AttackPower: 10}) ||
+		sources[0].DamageMultiplier != 1 || sources[0].CritDamageMultiplier != 1 {
+		t.Errorf("the first share is %v, want %v with 10 attack power alone", sources[0], item)
+	}
+	if got := ProtoToActionID(sources[1].ActionId); got != spell || len(sources[1].Stats) != 0 ||
+		!WithinToleranceFloat64(sources[1].DamageMultiplier, 1.1, 1e-9) || sources[1].CritDamageMultiplier != 1 {
+		t.Errorf("the second share is %v, want %v with a 1.1 damage multiplier alone", sources[1], spell)
+	}
+}
+
+// An area factor applies in an encounter in any of its areas, once however many, and the sheet lists it under
+// its source and areas in every encounter; a factor of 1 or in no area is not listed. A flat amount in the
+// areas is listed the same way, with its amount.
+func TestSheetListsEachAreaFactorInEveryEncounter(t *testing.T) {
+	areas := AreaTargets{Areas: []proto.AreaType{proto.AreaType_AreaTypeWasteland, proto.AreaType_AreaTypeHaunted}}
+	source, flatSource := ActionID{SpellID: 990932}, ActionID{SpellID: 990933}
+	for _, tc := range []struct {
+		name  string
+		areas []proto.AreaType
+		want  float64
+	}{
+		{"in no area", nil, 1},
+		{"in another area", []proto.AreaType{proto.AreaType_AreaTypeSnowy}, 1},
+		{"in one of the areas", []proto.AreaType{proto.AreaType_AreaTypeSnowy, proto.AreaType_AreaTypeHaunted}, 3},
+		{"in both areas", []proto.AreaType{proto.AreaType_AreaTypeWasteland, proto.AreaType_AreaTypeHaunted}, 3},
+	} {
+		encounter := weaponTestEncounter()
+		encounter.AreaTypes = tc.areas
+		sim := NewSim(&proto.RaidSimRequest{SimOptions: &proto.SimOptions{RandomSeed: 1},
+			Raid: weaponTestRaid(proto.Race_RaceHuman, WeaponTestSlots(WeaponTestSwordID, 0, 0), nil), Encounter: encounter}, simsignals.CreateSignals())
+		character := sim.Raid.Parties[0].Players[0].GetCharacter()
+		if got := character.RegisterArea(source, proto.VersusEffectKind_VersusEffectKindRestore, AreaBonus{AreaTargets: areas, Multiplier: 3}); got != tc.want {
+			t.Errorf("%s: the factor is x%v, want x%v", tc.name, got, tc.want)
+		}
+		character.RegisterArea(source, proto.VersusEffectKind_VersusEffectKindDuration, AreaBonus{AreaTargets: areas, Multiplier: 1})
+		character.RegisterArea(source, proto.VersusEffectKind_VersusEffectKindEffect, AreaBonus{Multiplier: 3})
+
+		var listed []*proto.VersusEffect
+		for _, effect := range character.versusEffectsProto() {
+			if ProtoToActionID(effect.Source) == source {
+				listed = append(listed, effect)
+			}
+		}
+		if len(listed) != 1 || listed[0].Kind != proto.VersusEffectKind_VersusEffectKindRestore || listed[0].Multiplier != 3 ||
+			!slices.Equal(listed[0].AreaTypes, areas.Areas) || len(listed[0].MobTypes)+len(listed[0].CreatureFamilies) != 0 {
+			t.Errorf("%s: the sheet lists %v for the source, want its x3 restore in Wasteland and Haunted areas alone", tc.name, listed)
+		}
+
+		if inArea := character.RegisterAreaAmount(flatSource, areas, 44); inArea != (tc.want != 1) {
+			t.Errorf("%s: the flat amount reads the encounter in the areas as %v", tc.name, inArea)
+		}
+		flat := character.versusEffectsProto()
+		if last := flat[len(flat)-1]; ProtoToActionID(last.Source) != flatSource || last.Kind != proto.VersusEffectKind_VersusEffectKindFlatHeal ||
+			last.Amount != 44 || !slices.Equal(last.AreaTypes, areas.Areas) {
+			t.Errorf("%s: the sheet lists %v last, want the flat heal of 44 in Wasteland and Haunted areas", tc.name, last)
+		}
+	}
+}
+
+// An expiring buff lists each of its versus stats, also two against one mob type; a permanent or build-phase buff none.
+func TestSheetListsAnExpiringBuffsVersusStats(t *testing.T) {
+	undead := []proto.MobType{proto.MobType_MobTypeUndead}
+	weaponTestTalents = func(character *Character) {
+		buff := func(label string, duration time.Duration, phase CharacterBuildPhase, id int32) {
+			aura := character.RegisterAura(Aura{Label: label, ActionID: ActionID{SpellID: id}, Duration: duration, BuildPhase: phase})
+			aura.AttachMobTypeBonusStats(ActionID{SpellID: id}, stats.Stats{stats.AttackPower: 30}, undead...)
+			aura.AttachMobTypeBonusStats(ActionID{SpellID: id}, stats.Stats{stats.RangedAttackPower: 30}, undead...)
+		}
+		buff("Test Versus Proc", 10*time.Second, CharacterBuildPhaseNone, 990940)
+		buff("Test Versus Equip", NeverExpires, CharacterBuildPhaseNone, 990941)
+		buff("Test Versus Elixir", time.Hour, CharacterBuildPhaseConsumes, 990942)
+	}
+	defer func() { weaponTestTalents = nil }()
+	sim := NewSim(&proto.RaidSimRequest{SimOptions: &proto.SimOptions{RandomSeed: 1},
+		Raid: weaponTestRaid(proto.Race_RaceHuman, WeaponTestSlots(WeaponTestSwordID, 0, 0), nil), Encounter: weaponTestEncounter()}, simsignals.CreateSignals())
+	character := sim.Raid.Parties[0].Players[0].GetCharacter()
+
+	var listed []map[int32]float64
+	for _, effect := range character.versusEffectsProto() {
+		if effect.Kind == proto.VersusEffectKind_VersusEffectKindStats {
+			if source := ProtoToActionID(effect.Source); source != (ActionID{SpellID: 990940}) || !slices.Equal(effect.MobTypes, undead) {
+				t.Errorf("the sheet lists stats of %v against %v, want only the expiring buff's against Undead", source, effect.MobTypes)
+			}
+			listed = append(listed, effect.Stats)
+		}
+	}
+	want := []map[int32]float64{{int32(stats.AttackPower): 30}, {int32(stats.RangedAttackPower): 30}}
+	if !slices.EqualFunc(listed, want, maps.Equal) {
+		t.Errorf("the sheet lists %v, want %v", listed, want)
+	}
+}
+
+// Gear stats for the encounter's area are out of the sheet's totals and join the character's stats at the reset,
+// as the same stats on the item itself do.
+func TestAreaStatsJoinTheStatsAtTheReset(t *testing.T) {
+	const areaSwordID, plainSwordID int32 = 990926, 990927
+	bonus := stats.Stats{stats.Strength: 20, stats.Stamina: 30, stats.Intellect: 40, stats.AttackPower: 29}.ToProtoMap()
+	sword := func(id int32, scaling *proto.ScalingItemProperties) *proto.SimItem {
+		scaling.WeaponDamageMin, scaling.WeaponDamageMax = 50, 90
+		return &proto.SimItem{Id: id, Name: "Test Area Sword", Type: proto.ItemType_ItemTypeWeapon, WeaponType: proto.WeaponType_WeaponTypeSword,
+			HandType: proto.HandType_HandTypeOneHand, WeaponSpeed: 2.6, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: scaling}}
+	}
+	AddToDatabase(&proto.SimDatabase{Items: []*proto.SimItem{
+		sword(areaSwordID, &proto.ScalingItemProperties{AreaStats: []*proto.AreaStats{{AreaType: proto.AreaType_AreaTypeForestGrassland, Stats: bonus}}}),
+		sword(plainSwordID, &proto.ScalingItemProperties{Stats: bonus}),
+	}})
+	weaponTestTalents = func(character *Character) { character.EnableManaBar() }
+	defer func() { weaponTestTalents = nil }()
+
+	inForest := weaponTestEncounter()
+	inForest.AreaTypes = []proto.AreaType{proto.AreaType_AreaTypeForestGrassland}
+	areaSword := WeaponTestSlots(areaSwordID, 0, 0)
+	testSword := WeaponTestSlots(WeaponTestSwordID, 0, 0)
+	reset := func(raid *proto.Raid, encounter *proto.Encounter) (*Simulation, *Character) {
+		sim := NewSim(&proto.RaidSimRequest{SimOptions: &proto.SimOptions{RandomSeed: 1}, Raid: raid, Encounter: encounter}, simsignals.CreateSignals())
+		sim.Reset()
+		return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
+	}
+	_, withBonus := reset(weaponTestRaid(proto.Race_RaceHuman, WeaponTestSlots(plainSwordID, 0, 0), nil), weaponTestEncounter())
+	_, withoutBonus := reset(weaponTestRaid(proto.Race_RaceHuman, testSword, nil), inForest)
+	// A swap moves max health and max mana, and leaves current health and mana as any stat change in combat does.
+	wantStats := func(name string, character *Character, want *Character) {
+		t.Helper()
+		if got := character.GetStats(); got != want.GetStats() {
+			t.Errorf("%s: stats %v, want %v", name, got.FlatString(), want.GetStats().FlatString())
+		}
+		if character.MaxHealth() != want.MaxHealth() || character.MaxMana() != want.MaxMana() {
+			t.Errorf("%s: max health %v and mana %v, want %v and %v", name, character.MaxHealth(), character.MaxMana(), want.MaxHealth(), want.MaxMana())
+		}
+	}
+	wantReset := func(name string, character *Character, want *Character) {
+		t.Helper()
+		wantStats(name, character, want)
+		if character.CurrentHealth() != want.CurrentHealth() || character.CurrentMana() != want.CurrentMana() {
+			t.Errorf("%s: health %v and mana %v, want %v and %v", name, character.CurrentHealth(), character.CurrentMana(), want.CurrentHealth(), want.CurrentMana())
+		}
+	}
+
+	raid := weaponTestRaid(proto.Race_RaceHuman, areaSword, testSword)
+	sheet := ComputeStats(&proto.ComputeStatsRequest{Raid: raid, Encounter: inForest}).RaidStats.Parties[0].Players[0]
+	plainSheet := ComputeStats(&proto.ComputeStatsRequest{Raid: weaponTestRaid(proto.Race_RaceHuman, testSword, nil), Encounter: inForest}).RaidStats.Parties[0].Players[0]
+	if got, want := stats.FromUnitStatsProto(sheet.FinalStats), stats.FromUnitStatsProto(plainSheet.FinalStats); got != want {
+		t.Errorf("the sheet's totals in the area %v, want %v, the area stats left out", got.FlatString(), want.FlatString())
+	}
+	if len(sheet.AreaStats) != 1 || sheet.AreaStats[0].AreaType != proto.AreaType_AreaTypeForestGrassland || stats.FromProtoMap(sheet.AreaStats[0].Stats) != stats.FromProtoMap(bonus) {
+		t.Errorf("the sheet lists area stats %v, want the sword's in Forest and Grassland", sheet.AreaStats)
+	}
+
+	sim, character := reset(raid, inForest)
+	wantReset("worn in the area", character, withBonus)
+	character.ItemSwap.SwapItems(sim, proto.APLActionItemSwap_Swap1, false)
+	wantStats("swapped off", character, withoutBonus)
+	character.ItemSwap.SwapItems(sim, proto.APLActionItemSwap_Main, false)
+	wantStats("swapped back on", character, withBonus)
+	character.ItemSwap.SwapItems(sim, proto.APLActionItemSwap_Swap1, false)
+	sim.Cleanup()
+	sim.Reset()
+	wantReset("the next iteration after ending swapped off", character, withBonus)
+
+	_, outside := reset(raid, weaponTestEncounter())
+	wantReset("worn outside the area", outside, withoutBonus)
+
+	sim, swapOnly := reset(weaponTestRaid(proto.Race_RaceHuman, testSword, areaSword), inForest)
+	wantReset("in the swap set", swapOnly, withoutBonus)
+	swapOnly.ItemSwap.SwapItems(sim, proto.APLActionItemSwap_Swap1, false)
+	wantStats("swapped on from the swap set", swapOnly, withBonus)
 }

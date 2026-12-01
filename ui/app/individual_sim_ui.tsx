@@ -2,7 +2,7 @@ import { SidebarRegistry } from '@app/sidebar_registry';
 import { initBulk } from '@features/bulk/model/init';
 import { watchTargetDummies } from '@features/encounter/model/target_dummies';
 import { repairTargetInputs } from '@features/encounter/model/target_inputs';
-import { registerAreaStatsNotices, registerSetBonusNotices } from '@features/gear/item_notices';
+import { registerAreaStatsNotices, registerProcRateNotices, registerSetBonusNotices } from '@features/gear/item_notices';
 import { createLink } from '@features/import-export';
 import { ReforgeSidebarGroup } from '@features/reforge/components/ReforgePanel';
 import { createReforgeOptimizer, type ReforgeOptimizerModel, type ReforgeOptimizerOptions } from '@features/reforge/model/reforge_optimizer';
@@ -19,7 +19,7 @@ import { type ErrorOutcome, ErrorOutcomeType } from '@generated/proto/api';
 import { Spec } from '@generated/proto/common';
 import { IndividualSimSettings } from '@generated/proto/ui';
 import i18n from '@i18n/config';
-import { LaunchStatus } from '@sim/constants/other';
+import { ARMORY_API_URL, LaunchStatus } from '@sim/constants/other';
 import { SimSettingCategories } from '@sim/constants/sim_settings';
 import { Player } from '@sim/player/player';
 import { Gear } from '@sim/proto/gear';
@@ -132,9 +132,13 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 		// This needs to go before all the UI components so that gear loading is the
 		// first callback invoked from waitForInit().
 		this.sim.waitForInit().then(() => {
+			registerProcRateNotices(this.sim.db);
 			registerSetBonusNotices(this.sim.db);
 			registerAreaStatsNotices(this.sim.db);
 			this.loadSettings();
+			if (ARMORY_API_URL) {
+				import('@features/import-export/importers/armory').then(({ importArmoryFromLink }) => importArmoryFromLink(this));
+			}
 		});
 
 		this.sim.simResultEmitter.on(simResult => {
@@ -296,7 +300,7 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 	fromProto(settings: IndividualSimSettings, includeCategories?: Array<SimSettingCategories>) {
 		// A gear planner hides the encounter settings, so the default target applied by `applyDefaults`
 		// stays whatever the saved settings or the link carried: stats and the gear optimizer always
-		// have a full environment to build, without a second ComputeStats to put it back.
+		// have a full environment to build.
 		if (!this.simDisabled) {
 			applyIndividualSimSettings(this.serializationContext(), settings, includeCategories);
 			return;

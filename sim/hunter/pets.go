@@ -29,29 +29,19 @@ var petAttackSpeeds = map[proto.HunterOptions_PetAttackSpeed]spelldata.Ladder{
 	proto.HunterOptions_FasterAttackVII: spellData.FasterAttackVII,
 }
 
-// A tamed pet's own armor and health are the creature values for its level in the game files
-// (core.CreatureArmorMaxLevel, core.CreatureHealthMaxLevel), and its own attack power is 30% of the creature
-// dps (core.CreatureAutoAttackDpsMaxLevel) as attack power, 14 a point of dps, with nothing from Strength:
-// 36, 61 and 103 on the sheets of a level 11 Carrion Bird, a level 17 Cat and a level 30 pet, each the
-// creature dps × 4.2 rounded down, with the owner's 10% rounded down beside it.
-// TODO: Health is one reading, 550 with Great Stamina 2 at 35 owner Stamina, which the creature health
-// fits with ~1.1 health a point of the owner's Stamina, and half of it with the warlock's 7.5. The creature
-// health is kept until a second reading at another Stamina.
+// Pet base stats in EV-0070.
+// TODO: Health is one reading (EV-0070). The creature health is kept until a second reading at another
+// Stamina.
 var petBaseStats = stats.Stats{
 	stats.Health:      core.CreatureHealthMaxLevel,
 	stats.Armor:       core.CreatureArmorMaxLevel,
 	stats.AttackPower: petAttackPower,
 }
 
-const petAttackPower = 0.3 * 14 * core.CreatureAutoAttackDpsMaxLevel
+var petAttackPower = 0.3 * 14 * core.CreatureStatsByLevel[core.CharacterLevel].AutoAttackDps
 
-// The creature dps is the pet's auto attack damage with its own attack power in it, so the swing before
-// attack power is the creature dps less that attack power over 14, over the 2.0 s, spanning 20% either side:
-// a level 30 Cat's logged swings before armor, 42-55 and 46-59 at 119 and 146 attack power, swinging at 1.2 s
-// with Unleashed Fury 5/5, are this swing plus attack power over 14, over the swing as sped up, with the Cat's
-// +10% and happiness. The pet sheet shows the whole creature dps as the weapon and leaves happiness out, so
-// its damage range is not the damage the pet deals.
-const petSwingAverage = (core.CreatureAutoAttackDpsMaxLevel - petAttackPower/14) * 2
+// Swing before attack power in EV-0071.
+var petSwingAverage = (core.CreatureStatsByLevel[core.CharacterLevel].AutoAttackDps - petAttackPower/14) * 2
 
 var petSwing = core.Weapon{
 	BaseDamageMin: petSwingAverage * (1 - 0.2),
@@ -66,12 +56,15 @@ type HunterPet struct {
 	hunterOwner *Hunter
 	family      generatedPetFamily
 
-	// What the pet casts in melee range, longest cooldown first, and what it casts to close the
-	// distance when it is not.
+	// What the pet casts in melee range, and what it casts to close the distance when it is not.
 	abilities []*core.Spell
 	closers   []*core.Spell
 
+	summonAttackPower float64 // The attack power and health inherited at the summon, kept while the pet is out.
+	summonHealth      float64
+
 	uptimePercent float64
+	nextAutocast  time.Duration
 }
 
 func (hunter *Hunter) NewHunterPet() *HunterPet {
@@ -81,18 +74,21 @@ func (hunter *Hunter) NewHunterPet() *HunterPet {
 	}
 
 	hp := &HunterPet{
-		Pet: core.NewPet(core.PetConfig{
-			Name:            family.Name,
-			Owner:           &hunter.Character,
-			BaseStats:       petBaseStats,
-			StatInheritance: hunter.makeStatInheritance(),
-			EnabledOnStart:  true,
-			// Rapid Fire's melee haste reaches the pet this way; the owner's ranged haste does not.
-			HasDynamicMeleeSpeedInheritance: true,
-		}),
 		hunterOwner: hunter,
 		family:      family,
 	}
+	inherit := hunter.makeStatInheritance()
+	hp.Pet = core.NewPet(core.PetConfig{
+		Name:      family.Name,
+		Owner:     &hunter.Character,
+		BaseStats: petBaseStats,
+		StatInheritance: func(ownerStats stats.Stats) stats.Stats {
+			return hp.keepSummonStats(inherit(ownerStats))
+		},
+		EnabledOnStart: true,
+		// Rapid Fire's melee haste reaches the pet this way; the owner's ranged haste does not reach its swing.
+		HasDynamicMeleeSpeedInheritance: true,
+	})
 
 	// Bestial Discipline's effect 1 raises every effect of the pet's focus passive: +10% a rank.
 	hp.EnableFocusBar(spellData.BestialDiscipline.EffectAt(1).MultiplierAt(hunter.Talents.BestialDiscipline))
@@ -110,11 +106,26 @@ func (hunter *Hunter) NewHunterPet() *HunterPet {
 	return hp
 }
 
+// Focus regeneration haste in EV-0072; the quiver's haste does not count.
+func (hunter *Hunter) speedPetFocusWith(aura *core.Aura, multiplier float64) {
+	if hunter.Pet == nil {
+		return
+	}
+	aura.ApplyOnGain(func(_ *core.Aura, _ *core.Simulation) {
+		hunter.Pet.MultiplyFocusRegenSpeed(multiplier)
+	})
+	aura.ApplyOnExpire(func(_ *core.Aura, _ *core.Simulation) {
+		hunter.Pet.MultiplyFocusRegenSpeed(1 / multiplier)
+	})
+}
+
+func rangedHasteOf(row *spelldata.Spell) float64 {
+	return 1 + row.Effect(dbcenums.A_MOD_RANGED_HASTE, 0).Percent()
+}
+
 // Hunter Pet Scaling (415429) states every inherited stat without an amount, the server pricing
-// them: 2 health a point of stamina, 30% of armor, 10% of the higher attack power, the owner's
-// higher crit (inheritedCrit), the owner's ranged hit, 17/8 of it as spell hit, and the owner's
-// expertise, the armor, attack power and crit read on a level 17 pet sheet at two gear states. Not
-// linear, so the pet snapshots them; registerStatInheritance says when.
+// them. The armor, attack power and crit are not linear in the owner's (EV-0070), so the pet
+// snapshots them.
 // TODO: The health a point of Stamina is not read; see petBaseStats.
 func (hunter *Hunter) makeStatInheritance() core.PetStatInheritance {
 	return func(ownerStats stats.Stats) stats.Stats {
@@ -129,21 +140,19 @@ func (hunter *Hunter) makeStatInheritance() core.PetStatInheritance {
 			// TODO: Not yet read on a pet sheet in game.
 			stats.PhysicalHitPercent: hit,
 			stats.SpellHitPercent:    hit * 17 / 8,
-			// TODO: 415429 effect 17 (A_MOD_COMBAT_RESULT_CHANCE2, misc 4) states expertise without an
-			// amount; the full share is unmeasured.
+			// 415429 effect 17 (A_MOD_COMBAT_RESULT_CHANCE2, misc 4) states expertise without an amount;
+			// the pet takes the owner's in full (EV-0074).
 			stats.ExpertisePercent: ownerStats[stats.ExpertisePercent],
 		}
 	}
 }
 
-// The higher of the melee and ranged crit the in-game character sheet shows, at least 0. Melee is the
-// owner's physical crit; ranged adds the ranged crit. Each loses 0.04% a point of its weapon's skill
-// below the level-based maximum.
-// TODO: A level 17 pet sheet read the owner's ranged crit whole at 84 of 85 bow skill, where this
-// takes 0.04% off; a reading at a skill well below the maximum decides.
+// The higher of the melee and ranged crit the in-game character sheet shows, at least 0.
+// TODO: A pet sheet read the owner's ranged crit whole at a bow skill just below the maximum
+// (EV-0070), where this takes 0.04% off; a reading at a skill well below the maximum decides.
 func (hunter *Hunter) inheritedCrit(ownerStats stats.Stats) float64 {
-	mhSkillBonus := core.GetWeaponSkill(&hunter.Unit, hunter.GetMHWeapon())
-	rangedSkillBonus := core.GetWeaponSkill(&hunter.Unit, hunter.GetRangedWeapon())
+	mhSkillBonus := core.GetWeaponSkill(&hunter.Unit, hunter.GetMHWeapon(), proto.ItemSlot_ItemSlotMainHand)
+	rangedSkillBonus := core.GetWeaponSkill(&hunter.Unit, hunter.GetRangedWeapon(), proto.ItemSlot_ItemSlotRanged)
 	melee := ownerStats[stats.PhysicalCritPercent] + min(mhSkillBonus, 0)*0.04
 	ranged := ownerStats[stats.PhysicalCritPercent] + ownerStats[stats.RangedCritPercent] + min(rangedSkillBonus, 0)*0.04
 	return max(0, melee, ranged)
@@ -152,6 +161,17 @@ func (hunter *Hunter) inheritedCrit(ownerStats stats.Stats) float64 {
 // The owner's ranged hit, at least 0: its physical hit plus its ranged-only hit.
 func inheritedHit(ownerStats stats.Stats) float64 {
 	return max(0, ownerStats[stats.PhysicalHitPercent]+ownerStats[stats.RangedHitPercent])
+}
+
+// Summon stat snapshot in EV-0072.
+func (hp *HunterPet) keepSummonStats(inherited stats.Stats) stats.Stats {
+	// The summon: Enable snapshots the owner before it marks the pet enabled.
+	if !hp.IsEnabled() {
+		hp.summonAttackPower, hp.summonHealth = inherited[stats.AttackPower], inherited[stats.Health]
+	}
+	inherited[stats.AttackPower] = hp.summonAttackPower
+	inherited[stats.Health] = hp.summonHealth
+	return inherited
 }
 
 // The server's HunterPetInheritance: the pet snapshots its owner's stats when summoned and again on
@@ -168,9 +188,8 @@ func (hp *HunterPet) registerStatInheritance() {
 }
 
 // The family's own damage, armor and health, and what Beast Training taught the pet that changes
-// its damage: each is a passive the pet is never without, applied as its effects read. Great
-// Stamina, Natural Armor, Pet Hardiness and Pet Resistance change nothing the sim measures, and no
-// Beast Training teaching spell in the game files teaches Pet Aggression.
+// its damage. Great Stamina, Natural Armor, Pet Hardiness and Pet Resistance change nothing the sim
+// measures, and no Beast Training teaching spell in the game files teaches Pet Aggression.
 func (hp *HunterPet) ApplyTalents() {
 	opts := hp.hunterOwner.Options
 	// The family's armor share is stated on armor from items, which a pet has none of: its armor is
@@ -178,18 +197,24 @@ func (hp *HunterPet) ApplyTalents() {
 	spelldata.ParseStatic(&hp.Character, hp.family.Passive.Highest(), spelldata.SkipEffects(2))
 
 	// An attack speed acts through a Simulation, which a static passive has none of, so these two
-	// are auras the pet is never without.
-	attackSpeed := petAttackSpeeds[opts.PetAttackSpeed].Highest()
-	hp.applyPassiveAura(attackSpeed)
-	if attackSpeed != spelldata.Nil {
-		// Normalized: a faster swing deals less a swing, the damage a second unchanged.
-		hp.AutoAttacks.MHConfig().DamageMultiplier /= 1 + attackSpeed.Effect(dbcenums.A_MOD_ATTACKSPEED, 0).Percent()
+	// are auras the pet is never without. Only a Cat carries a Faster or Slower Attack passive; every
+	// other family swings every 2 s.
+	if opts.PetType == proto.HunterOptions_Cat {
+		hp.applyAttackSpeed(petAttackSpeeds[opts.PetAttackSpeed].Highest())
 	}
+	// The same attack speed aura as Faster Attack: its "reduces damage" is the normalization.
 	if opts.CobraReflexes {
-		hp.applyPassiveAura(cobraReflexesRank)
-		// TODO: In-game testing required. "but reduces damage" states no number; TBC's 15% kept.
-		hp.AutoAttacks.MHConfig().DamageMultiplier *= 0.85
+		hp.applyAttackSpeed(cobraReflexesRank)
 	}
+}
+
+// A pet attack speed is normalized: a faster swing deals less a swing, the damage a second unchanged.
+func (hp *HunterPet) applyAttackSpeed(rank *spelldata.Spell) {
+	if rank == spelldata.Nil {
+		return
+	}
+	hp.applyPassiveAura(rank)
+	hp.AutoAttacks.MHConfig().DamageMultiplier /= 1 + rank.Effect(dbcenums.A_MOD_ATTACKSPEED, 0).Percent()
 }
 
 func (hp *HunterPet) applyPassiveAura(rank *spelldata.Spell) {
@@ -217,6 +242,7 @@ func (hp *HunterPet) Initialize() {
 
 func (hp *HunterPet) Reset(sim *core.Simulation) {
 	hp.uptimePercent = min(1, max(0, hp.hunterOwner.Options.PetUptime))
+	hp.nextAutocast = 0
 }
 
 func (hp *HunterPet) OnEncounterStart(_ *core.Simulation) {
@@ -224,16 +250,13 @@ func (hp *HunterPet) OnEncounterStart(_ *core.Simulation) {
 
 func (hp *HunterPet) ExecuteCustomRotation(sim *core.Simulation) {
 	target := hp.CurrentTarget
-	// The pet starts beside the hunter and walks in to melee range before it acts, closing with
-	// Charge, Dash or Dive when it has one.
+	// The pet starts beside the hunter and walks in to melee range, casting on the way what reaches
+	// from where it stands.
 	if hp.DistanceFromTarget > core.MaxMeleeRange {
-		for _, closer := range hp.closers {
-			if closer.CanCast(sim, target) {
-				closer.Cast(sim, target)
-				break
-			}
+		if !hp.castFirstReady(sim, target, hp.closers) {
+			hp.castFirstReady(sim, target, hp.abilities)
 		}
-		if !hp.Moving {
+		if !hp.Moving && hp.DistanceFromTarget > core.MaxMeleeRange {
 			hp.MoveTo(core.MaxMeleeRange-1, sim)
 		}
 		return
@@ -244,21 +267,46 @@ func (hp *HunterPet) ExecuteCustomRotation(sim *core.Simulation) {
 		return
 	}
 
-	for _, spell := range hp.abilities {
-		if spell.CanCast(sim, target) {
-			spell.Cast(sim, target)
-			return
-		}
-		// A cooldown that is up but short of focus is waited for rather than spent on a filler.
-		if (spell.CD.Duration > 0 || spell.SharedCD.Duration > 0) && spell.IsReady(sim) {
-			return
+	// Autocast decides in 0.8 s steps, and the 1.5 s global cooldown puts the next cast two steps after a
+	// cast. Steps and picks in EV-0187.
+	if sim.CurrentTime >= hp.nextAutocast {
+		hp.nextAutocast = sim.CurrentTime + petAutocastStep
+		if hp.castRandomReady(sim, target) {
+			hp.nextAutocast += petAutocastStep
 		}
 	}
+	hp.WaitUntil(sim, hp.nextAutocast)
 }
 
-// An ability by its row's name in the game files, so the generated family table needs no hand list
-// beside it. A name not here stays unregistered: Cower, Growl, Prowl and Shell Shield change nothing
-// the sim measures, and the Boar's Charge is not modelled.
+const petAutocastStep = 800 * time.Millisecond
+
+func (hp *HunterPet) castRandomReady(sim *core.Simulation, target *core.Unit) bool {
+	var ready []*core.Spell
+	for _, spell := range hp.abilities {
+		if spell.CanCast(sim, target) {
+			ready = append(ready, spell)
+		}
+	}
+	if len(ready) == 0 {
+		return false
+	}
+	ready[int(sim.RandomFloat("Pet Autocast")*float64(len(ready)))].Cast(sim, target)
+	return true
+}
+
+func (hp *HunterPet) castFirstReady(sim *core.Simulation, target *core.Unit, spells []*core.Spell) bool {
+	for _, spell := range spells {
+		if spell.CanCast(sim, target) {
+			spell.Cast(sim, target)
+			return true
+		}
+	}
+	return false
+}
+
+// An ability by its name in the game files. A name not here stays unregistered: Cower, Growl and
+// Shell Shield change nothing the sim measures, and Prowl's 40% slower walk in from the hunter costs
+// more than its +50% first attack gains.
 func (hp *HunterPet) registerAbility(rank *spelldata.Spell) {
 	var spell *core.Spell
 	switch rank.Name {
@@ -279,24 +327,27 @@ func (hp *HunterPet) registerAbility(rank *spelldata.Spell) {
 	case "Dash", "Dive":
 		hp.closers = append(hp.closers, hp.registerSprint(rank))
 		return
+	case "Charge":
+		hp.closers = append(hp.closers, hp.registerCharge(rank))
+		return
 	default:
 		return
 	}
 	hp.abilities = append(hp.abilities, spell)
 }
 
-// The row's config for a spell of the pet's: out of the owner's rotation, and cast only while the
-// pet is up.
+// Area autocast in EV-0187.
 func (hp *HunterPet) spellConfig(rank *spelldata.Spell, opts ...spelldata.SpellOpt) core.SpellConfig {
 	config := spelldata.SpellConfig(&hp.Unit, rank, opts...)
 	config.Flags &^= core.SpellFlagAPL
+	cleave := rank.MaxTargets > 1
 	config.ExtraCastCondition = func(sim *core.Simulation, target *core.Unit) bool {
-		return hp.IsEnabled()
+		return hp.IsEnabled() && (!cleave || len(sim.Encounter.ActiveTargetUnits) > 1)
 	}
 	return config
 }
 
-// The proc mask and metrics a damaging row wants: a physical row is a melee special, any other a
+// The proc mask and metrics a damaging spell wants: a physical spell is a melee special, any other a
 // spell of its school.
 func schoolOpt(rank *spelldata.Spell) spelldata.SpellOpt {
 	if rank.SpellSchool() == core.SpellSchoolPhysical {
@@ -305,7 +356,7 @@ func schoolOpt(rank *spelldata.Spell) spelldata.SpellOpt {
 	return spelldata.Magic(core.ProcMaskSpellDamage)
 }
 
-// How the row's application is rolled: a landed-or-not roll on the row's defense type.
+// How the spell's application is rolled: a landed-or-not roll on the spell's defense type.
 func hitOutcome(spell *core.Spell, rank *spelldata.Spell) core.OutcomeApplier {
 	switch rank.DefenseTypeCore() {
 	case core.DefenseTypeMagic:
@@ -329,7 +380,7 @@ func hitAndCritOutcome(spell *core.Spell, rank *spelldata.Spell) core.OutcomeApp
 }
 
 // How many enemies the damage reaches: a chain states its count, an area around the pet takes the
-// row's cap, anything else hits the target alone.
+// spell's cap, anything else hits the target alone.
 func targetsOf(rank *spelldata.Spell, damage *spelldata.Effect) int32 {
 	if damage.ChainTargets > 0 {
 		return int32(damage.ChainTargets)
@@ -340,8 +391,8 @@ func targetsOf(rank *spelldata.Spell, damage *spelldata.Effect) int32 {
 	return 1
 }
 
-// A direct hit, on one enemy or several, with the row's roll. onCast runs after the damage whatever
-// it did, for a row whose second effect is not the hit's.
+// A direct hit, on one enemy or several, with the spell's roll. onCast runs after the damage whatever
+// it did, for a spell whose second effect is not the hit's.
 func (hp *HunterPet) registerStrike(rank *spelldata.Spell, onCast func(sim *core.Simulation, target *core.Unit)) *core.Spell {
 	damage := rank.DamageEffect()
 	targets := targetsOf(rank, damage)
@@ -377,7 +428,7 @@ func (hp *HunterPet) registerDemoralizingScreech(rank *spelldata.Spell) *core.Sp
 	return spell
 }
 
-// A periodic effect the row's roll puts on the enemy.
+// A periodic effect the spell's roll puts on the enemy.
 func (hp *HunterPet) registerDot(rank *spelldata.Spell) *core.Spell {
 	config := hp.spellConfig(rank, schoolOpt(rank))
 	config.Dot = spelldata.DotConfig(rank, rank.PeriodicEffect())
@@ -392,7 +443,7 @@ func (hp *HunterPet) registerDot(rank *spelldata.Spell) *core.Spell {
 }
 
 // The same, stacking: each application refreshes the poison and adds a stack, and a tick deals the
-// row's amount once per stack.
+// spell's amount once per stack.
 func (hp *HunterPet) registerScorpidPoison(rank *spelldata.Spell) *core.Spell {
 	tick := rank.PeriodicEffect()
 
@@ -422,10 +473,27 @@ func (hp *HunterPet) registerDustCloud(rank *spelldata.Spell) *core.Spell {
 		return buffs.NewSpellDataDustCloudAura(target, true, 0)
 	})
 
+	// Autocast targets in EV-0187.
+	bare := func(sim *core.Simulation, target *core.Unit) *core.Unit {
+		if !auras.Get(target).IsActive() {
+			return target
+		}
+		for _, enemy := range sim.Encounter.ActiveTargetUnits {
+			if !auras.Get(enemy).IsActive() {
+				return enemy
+			}
+		}
+		return nil
+	}
+
 	config := hp.spellConfig(rank)
-	// The row states one stack, and the armor follows the stacks.
+	enabled := config.ExtraCastCondition
+	config.ExtraCastCondition = func(sim *core.Simulation, target *core.Unit) bool {
+		return enabled(sim, target) && bare(sim, target) != nil
+	}
+	// The spell states one stack, and the armor follows the stacks.
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		aura := auras.Get(target)
+		aura := auras.Get(bare(sim, target))
 		aura.Activate(sim)
 		aura.AddStack(sim)
 	}
@@ -433,25 +501,53 @@ func (hp *HunterPet) registerDustCloud(rank *spelldata.Spell) *core.Spell {
 	return hp.RegisterSpell(config)
 }
 
-// The pet's and the hunter's attack power. TODO: the row's target is the raid within 15 yd.
+// Attack power for the raid, every player and pet of any party, priced at the pet's level. A guardian
+// gets none, as with totems, and the logs carry no buff on a guardian (EV-0199).
+// A second hunter's wolf shares the aura the first registered on each unit.
+// TODO: the spell reaches only the raid within 15 yd of the pet, which the sim leaves out, and in the logs
+// the hunter gets about half the howls (EV-0199).
 func (hp *HunterPet) registerFuriousHowl(rank *spelldata.Spell) *core.Spell {
-	var auras []*core.Aura
-	for _, character := range []*core.Character{&hp.Character, &hp.hunterOwner.Character} {
-		aura := character.RegisterAura(spelldata.AuraConfig(rank))
-		spelldata.ParseEffects(character, aura, rank, spelldata.Exclusive(buffs.FuriousHowlCategory, true))
-		auras = append(auras, aura)
-	}
+	auras := hp.NewAllyAuraArray(func(unit *core.Unit) *core.Aura {
+		if pet, ok := hp.Env.Raid.GetPlayerFromUnit(unit).(core.PetAgent); ok && pet.GetPet().IsGuardian() {
+			return nil
+		}
+		if aura := unit.GetAura(rank.Name); aura != nil {
+			return aura
+		}
+		aura := unit.RegisterAura(spelldata.AuraConfig(rank))
+		spelldata.ParseEffects(nil, aura, rank, spelldata.Level(hp.Level), spelldata.Exclusive(buffs.FuriousHowlCategory, true))
+		return aura
+	})
 
 	config := hp.spellConfig(rank)
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		for _, aura := range auras {
-			aura.Activate(sim)
-		}
+		auras.ActivateAll(sim)
+	}
+	config.RelatedAuraArrays = auras.ToMap()
+	return hp.RegisterSpell(config)
+}
+
+// The pet runs to the enemy at three times its speed, and its next swing or ability takes the spell's
+// attack power. The stun the charge triggers changes nothing the sim measures.
+func (hp *HunterPet) registerCharge(rank *spelldata.Spell) *core.Spell {
+	buff := hp.RegisterAura(spelldata.AuraConfig(rank))
+	spelldata.ParseEffects(&hp.Character, buff, rank, spelldata.Effects(2))
+	buff.ApplyOnGain(func(aura *core.Aura, sim *core.Simulation) {
+		aura.SetStacks(sim, aura.MaxStacks)
+	})
+	spelldata.AttachChargeSpender(&hp.Character, buff, rank, "Charge - Spend")
+
+	config := hp.spellConfig(rank, spelldata.Flags(core.SpellFlagMovesToTarget))
+	run := core.MakeDashAura(&hp.Unit, "Charge - Run", config.ActionID, config.Cast.CD.Duration, nil)
+	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
+		buff.Activate(sim)
+		run.Activate(sim)
+		hp.MoveTo(core.MaxMeleeRange-1, sim)
 	}
 	return hp.RegisterSpell(config)
 }
 
-// A buff on the pet whose effects the row states.
+// A buff on the pet whose effects the spell states.
 func (hp *HunterPet) registerSelfBuff(rank *spelldata.Spell) *core.Spell {
 	aura := hp.RegisterAura(spelldata.AuraConfig(rank))
 	spelldata.ParseEffects(&hp.Character, aura, rank)
@@ -463,7 +559,7 @@ func (hp *HunterPet) registerSelfBuff(rank *spelldata.Spell) *core.Spell {
 	return hp.RegisterSpell(config)
 }
 
-// Dash and Dive: the pet's movement speed for the row's duration.
+// Dash and Dive: the pet's movement speed for the spell's duration.
 func (hp *HunterPet) registerSprint(rank *spelldata.Spell) *core.Spell {
 	aura := hp.RegisterAura(spelldata.AuraConfig(rank))
 	aura.NewActiveMovementSpeedEffect(rank.EffectN(1).Percent())

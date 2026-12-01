@@ -99,9 +99,9 @@ func (priest *Priest) registerSelfBuffSpell(rank *spelldata.Spell, aura *core.Au
 	return priest.RegisterSpell(config)
 }
 
-// A prayer's own copy on every player in the raid, up once the priest casts it. It bids in the same
-// category as the raid buff of its stat, so the two count once. The cast waits until nothing as
-// strong holds the category, which a raid buff as strong, permanent from the start, always does.
+// A prayer's own copy on every player in the raid. It bids in the same category as the raid buff of
+// its stat, so the two count once. The cast waits until nothing as strong holds the category, which
+// a raid buff as strong, permanent from the start, always does.
 func (priest *Priest) registerPrayer(rank *spelldata.Spell, newAura func(*core.Unit, bool, int32) *core.Aura) *core.Spell {
 	auras := priest.NewAllyAuraArray(func(unit *core.Unit) *core.Aura {
 		return newAura(unit, true, 0)
@@ -138,10 +138,7 @@ func (priest *Priest) periodicDamageSpellConfig(rank *spelldata.Spell, classSpel
 	}
 
 	config.ExpectedTickDamage = func(sim *core.Simulation, target *core.Unit, spell *core.Spell, _ bool) *core.SpellResult {
-		if rank.PeriodicCanCrit() {
-			return spell.CalcPeriodicDamage(sim, target, tick.Average(), spell.OutcomeExpectedMagicCrit)
-		}
-		return spell.CalcPeriodicDamage(sim, target, tick.Average(), spell.OutcomeExpectedMagicAlwaysHit)
+		return spell.CalcPeriodicDamage(sim, target, tick.Average(), rank.ExpectedMagicTickOutcome(spell))
 	}
 
 	return config

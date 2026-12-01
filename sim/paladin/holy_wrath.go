@@ -2,7 +2,6 @@ package paladin
 
 import (
 	"github.com/wowsims/forever/sim/core"
-	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
@@ -15,17 +14,27 @@ var HolyWrathRankMap = spellData.HolyWrath
 // targets within 20 yds and stunning them for 2 sec.
 func (paladin *Paladin) registerHolyWrath(_ int32, rank *spelldata.Spell) {
 	damage := rank.DamageEffect()
+	targets := rank.TargetCreatureTypes()
 
 	config := spelldata.SpellConfig(&paladin.Unit, rank, spelldata.Magic(core.ProcMaskSpellDamage))
 	config.ClassSpellMask = SpellMaskHolyWrath
 
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
+		reached := 0
+		for _, aoeTarget := range sim.Encounter.ActiveTargetUnits {
+			if targets.Matches(aoeTarget) {
+				reached++
+			}
+		}
+		// The AoE cap counts the Undead and Demons alone (R-0058).
+		spell.CapAreaDamage(core.AOECapMultiplierOf(reached))
 		results := []*core.SpellResult{}
 		for _, aoeTarget := range sim.Encounter.ActiveTargetUnits {
-			if aoeTarget.MobType == proto.MobType_MobTypeUndead || aoeTarget.MobType == proto.MobType_MobTypeDemon {
+			if targets.Matches(aoeTarget) {
 				results = append(results, spell.CalcDamage(sim, aoeTarget, damage.Average(), spell.OutcomeMagicHitAndCrit))
 			}
 		}
+		spell.UncapAreaDamage()
 		for _, result := range results {
 			spell.DealCastResult(sim, result)
 		}

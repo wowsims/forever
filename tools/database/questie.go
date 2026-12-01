@@ -5,10 +5,12 @@ import (
 	"bytes"
 	"compress/zlib"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"io"
 	"io/fs"
 	"log"
+	"maps"
 	"regexp"
 	"slices"
 	"strconv"
@@ -18,12 +20,13 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/tools"
 	"github.com/wowsims/forever/tools/database/dbc"
+	"github.com/wowsims/forever/tools/database/overrides"
 )
 
 // QuestieDB (github.com/Questie/QuestieDB, GPLv3) names each item's quest rewards, vendors and dropping NPCs, which
 // the game files do not hold. A release's baked Forever data has QuestieDB's Forever corrections applied; the
 // repository's data/Forever Lua files do not.
-const questieRelease = "v1.0.9"
+const questieRelease = "1.1.7"
 
 // An item with more dropping NPCs than this takes one source in their place, since a list can run to hundreds of mobs:
 // multipleNpcsName in their zone when they share one, else worldDropName. Only QuestieDB's list says so: an item with no
@@ -34,10 +37,19 @@ const (
 	multipleNpcsName      = "Multiple NPCs"
 )
 
+// A reward quest's zone and the items it asks for, which decide the phase of the items it rewards, and the classes
+// that may take it.
+type QuestieQuest struct {
+	Zone    int32   `json:"zone,omitempty"`    // An AreaTable id; a negative QuestSort id for a quest sorted by theme.
+	Items   []int32 `json:"items,omitempty"`   // The objectives' items, then the items it needs that are no objective.
+	Classes int32   `json:"classes,omitempty"` // The game's class bits; 0 is every class.
+}
+
 // Every item QuestieDB lists a reward quest, a vendor or a dropping NPC for, as Quest, SoldBy and Drop sources, with
-// the NPCs of the listed drops in Npcs.
-func ReadQuestieData() *WowDatabase {
-	archive := tools.ReadWebRequired("https://github.com/Questie/QuestieDB/releases/download/" + questieRelease + "/QuestieDB-Forever.zip")
+// the NPCs of the listed drops in Npcs, and each of those reward quests by id. An item's reward quests include its
+// overrides.QuestRewardLinks.
+func ReadQuestieData(placement *NpcPlacement) (*WowDatabase, map[int32]*QuestieQuest) {
+	archive := tools.ReadWebRequired("https://github.com/Questie/QuestieDB/releases/download/v" + questieRelease + "/QuestieDB-" + questieRelease + "-Forever.zip")
 	reader, err := zip.NewReader(strings.NewReader(archive), int64(len(archive)))
 	if err != nil {
 		log.Fatalf("opening the QuestieDB release: %v", err)
@@ -49,30 +61,65 @@ func ReadQuestieData() *WowDatabase {
 		}
 		return string(data)
 	}
-	db, err := parseQuestieData(read("QuestieDB_Forever.toc"), read("src/meta/itemMeta.lua"), read("src/meta/questMeta.lua"), read("src/meta/npcMeta.lua"))
+	db, quests, err := parseQuestieData(read("QuestieDB_Forever.toc"), read("src/meta/itemMeta.lua"), read("src/meta/questMeta.lua"), read("src/meta/npcMeta.lua"), placement)
 	if err != nil {
 		log.Fatalf("parsing the QuestieDB data: %v", err)
 	}
-	return db
+	if err := rewardLinksHaveItems(db); err != nil {
+		log.Fatal(err)
+	}
+	return db, quests
+}
+
+// An overrides.QuestRewardLinks entry always yields a quest source on an item QuestieDB has a row for, so an entry
+// whose item db lacks names an item QuestieDB does not know.
+func rewardLinksHaveItems(db *WowDatabase) error {
+	for itemID := range overrides.QuestRewardLinks {
+		if db.Items[itemID] == nil {
+			return fmt.Errorf("overrides.QuestRewardLinks: QuestieDB has no item %d", itemID)
+		}
+	}
+	return nil
+}
+
+// Writes quests one per line, by id.
+func WriteQuestieQuests(path string, quests map[int32]*QuestieQuest) {
+	lines := make([]string, 0, len(quests))
+	for _, id := range slices.Sorted(maps.Keys(quests)) {
+		quest, err := json.Marshal(quests[id])
+		if err != nil {
+			log.Fatalf("writing quest %d: %v", id, err)
+		}
+		lines = append(lines, fmt.Sprintf(`"%d":%s`, id, quest))
+	}
+	tools.WriteFile(path, "{\n"+strings.Join(lines, ",\n")+"\n}\n")
+}
+
+func ReadQuestieQuests(path string) map[int32]*QuestieQuest {
+	quests := map[int32]*QuestieQuest{}
+	if err := json.Unmarshal([]byte(tools.ReadFile(path)), &quests); err != nil {
+		log.Fatalf("reading %s: %v", path, err)
+	}
+	return quests
 }
 
 // The baked data is the TOC's "## X-<entity>-<id>-<field>: <value>" lines; each meta file maps an entity's field
-// names to indexes.
-func parseQuestieData(toc, itemMeta, questMeta, npcMeta string) (*WowDatabase, error) {
+// names to indexes. Each NPC takes the zone placement gives it, else the zone its Questie zone stands for.
+func parseQuestieData(toc, itemMeta, questMeta, npcMeta string, placement *NpcPlacement) (*WowDatabase, map[int32]*QuestieQuest, error) {
 	store := readQuestieStore(toc)
 	items, err := newQuestieEntity(store, "Item", itemMeta)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	quests, err := newQuestieEntity(store, "Quest", questMeta)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	npcs, err := newQuestieEntity(store, "Npc", npcMeta)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	var questRewards, vendors, npcDrops, questName, questRaces, npcName, npcZone, npcFriendlyTo int
+	var questRewards, vendors, npcDrops, questName, questRaces, questClasses, questZone, questObjectives, questSourceItems, npcName, npcZone, npcFriendlyTo int
 	for _, key := range []struct {
 		entity *questieEntity
 		name   string
@@ -83,15 +130,107 @@ func parseQuestieData(toc, itemMeta, questMeta, npcMeta string) (*WowDatabase, e
 		{items, "npcDrops", &npcDrops},
 		{quests, "name", &questName},
 		{quests, "requiredRaces", &questRaces},
+		{quests, "requiredClasses", &questClasses},
+		{quests, "zoneOrSort", &questZone},
+		{quests, "objectives", &questObjectives},
+		{quests, "requiredSourceItems", &questSourceItems},
 		{npcs, "name", &npcName},
 		{npcs, "zoneID", &npcZone},
 		{npcs, "friendlyToFaction", &npcFriendlyTo},
 	} {
 		index, ok := key.entity.keys[key.name]
 		if !ok {
-			return nil, fmt.Errorf("%s has no key %q", key.entity.name, key.name)
+			return nil, nil, fmt.Errorf("%s has no key %q", key.entity.name, key.name)
 		}
 		*key.index = index
+	}
+	readQuest := func(quest *questieRow) (*QuestieQuest, error) {
+		zone, err := quest.integer(questZone)
+		if err != nil {
+			return nil, err
+		}
+		objectiveItems, err := quest.objectiveItems(questObjectives)
+		if err != nil {
+			return nil, err
+		}
+		sourceItems, err := quest.ids(questSourceItems)
+		if err != nil {
+			return nil, err
+		}
+		classes, err := quest.integer(questClasses)
+		if err != nil {
+			return nil, err
+		}
+		read := &QuestieQuest{Zone: int32(zone), Classes: int32(classes)}
+		for _, id := range append(objectiveItems, sourceItems...) {
+			read.Items = append(read.Items, int32(id))
+		}
+		return read, nil
+	}
+
+	// The instances whose quests ask for each NPC's kill, from every quest, a reward quest or not.
+	killQuestMaps := map[int][]int32{}
+	for _, id := range quests.ids {
+		quest, err := quests.row(id)
+		if err != nil {
+			return nil, nil, err
+		}
+		if quest == nil {
+			continue
+		}
+		zone, err := quest.integer(questZone)
+		if err != nil {
+			return nil, nil, err
+		}
+		instance, ok := placement.instanceOf(int32(zone))
+		if !ok {
+			continue
+		}
+		kills, err := quest.objectiveCreatures(questObjectives)
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, npc := range kills {
+			killQuestMaps[npc] = append(killQuestMaps[npc], instance)
+		}
+	}
+
+	// An NPC's name, its Questie zone and the zone placement gives it.
+	placeNpc := func(npc *questieRow, id int) (string, int32, int32, error) {
+		name, err := npc.text(npcName)
+		if err != nil {
+			return "", 0, 0, err
+		}
+		zone, err := npc.integer(npcZone)
+		if err != nil {
+			return "", 0, 0, err
+		}
+		return name, int32(zone), placement.zone(name, int32(zone), killQuestMaps[id]), nil
+	}
+
+	// A zone AreaTable lacks stands for the one zone its placed NPCs move to (BRD's 1585 for 1584), so the NPCs there
+	// that no encounter or quest places follow them. A zone whose NPCs move to two zones stands for itself.
+	standIns := map[int32]int32{}
+	for _, id := range npcs.ids {
+		npc, err := npcs.row(id)
+		if err != nil {
+			return nil, nil, err
+		}
+		if npc == nil {
+			continue
+		}
+		_, zone, placed, err := placeNpc(npc, id)
+		if err != nil {
+			return nil, nil, err
+		}
+		if zone == 0 || placed == zone || placement.inAreaTable(zone) {
+			continue
+		}
+		if standIn, seen := standIns[zone]; !seen {
+			standIns[zone] = placed
+		} else if standIn != placed {
+			standIns[zone] = zone
+		}
 	}
 
 	// Nil for an NPC with no row, with the side it is friendly to.
@@ -100,52 +239,66 @@ func parseQuestieData(toc, itemMeta, questMeta, npcMeta string) (*WowDatabase, e
 		if err != nil || npc == nil {
 			return nil, proto.Faction_Unknown, err
 		}
-		name, err := npc.text(npcName)
+		name, zone, placed, err := placeNpc(npc, id)
 		if err != nil {
 			return nil, proto.Faction_Unknown, err
 		}
-		zone, err := npc.integer(npcZone)
-		if err != nil {
-			return nil, proto.Faction_Unknown, err
+		if standIn, ok := standIns[zone]; ok && placed == zone {
+			placed = standIn
 		}
 		friendlyTo, err := npc.text(npcFriendlyTo)
 		if err != nil {
 			return nil, proto.Faction_Unknown, err
 		}
-		return &proto.UINPC{Id: int32(id), Name: name, ZoneId: int32(zone)}, questieNpcFaction(friendlyTo), nil
+		return &proto.UINPC{Id: int32(id), Name: name, ZoneId: placed}, questieNpcFaction(friendlyTo), nil
 	}
 
 	db := NewWowDatabase()
+	rewardQuests := map[int32]*QuestieQuest{}
 	for _, id := range items.ids {
 		item, err := items.row(id)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		questIDs, err := item.ids(questRewards)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
+		}
+		for _, questID := range overrides.QuestRewardLinks[int32(id)] {
+			if slices.Contains(questIDs, int(questID)) {
+				return nil, nil, fmt.Errorf("overrides.QuestRewardLinks: QuestieDB links item %d to quest %d, so its entry goes", id, questID)
+			}
+			if quest, err := quests.row(int(questID)); err != nil {
+				return nil, nil, err
+			} else if quest == nil {
+				return nil, nil, fmt.Errorf("overrides.QuestRewardLinks: QuestieDB has no quest %d for item %d", questID, id)
+			}
+			questIDs = append(questIDs, int(questID))
 		}
 		npcIDs, err := item.ids(vendors)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 
 		var sources []*proto.UIItemSource
 		for _, questID := range questIDs {
 			quest, err := quests.row(questID)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			if quest == nil {
 				continue
 			}
+			if rewardQuests[int32(questID)], err = readQuest(quest); err != nil {
+				return nil, nil, err
+			}
 			name, err := quest.text(questName)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			races, err := quest.integer(questRaces)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			sources = append(sources, &proto.UIItemSource{Source: &proto.UIItemSource_Quest{Quest: &proto.QuestSource{
 				Id:      int32(questID),
@@ -155,9 +308,12 @@ func parseQuestieData(toc, itemMeta, questMeta, npcMeta string) (*WowDatabase, e
 		}
 		soldInAZone := false
 		for _, npcID := range npcIDs {
+			if _, ok := NotVendorNpcs[int32(npcID)]; ok {
+				continue
+			}
 			npc, faction, err := readNpc(npcID)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			if npc == nil {
 				continue
@@ -176,7 +332,7 @@ func parseQuestieData(toc, itemMeta, questMeta, npcMeta string) (*WowDatabase, e
 		if !soldInAZone {
 			drops, err := questieDropSources(db, item, npcDrops, readNpc)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			sources = append(sources, drops...)
 		}
@@ -184,27 +340,33 @@ func parseQuestieData(toc, itemMeta, questMeta, npcMeta string) (*WowDatabase, e
 			db.Items[int32(id)] = &proto.UIItem{Id: int32(id), Sources: sources}
 		}
 	}
-	return db, nil
+	return db, rewardQuests, nil
 }
 
 // The drop sources of an item's dropping NPCs, which are added to db.Npcs: one source per NPC in a zone, or one
-// source in their place when over questieMaxListedDrops. An NPC with no zone counts for neither, since it is pruned.
+// source in their place when over questieMaxListedDrops. An NPC with no zone is never listed, since it is pruned, but
+// counts toward questieMaxListedDrops, so a long list never reads as the few NPCs that have a zone.
 func questieDropSources(db *WowDatabase, item *questieRow, npcDrops int, readNpc func(int) (*proto.UINPC, proto.Faction, error)) ([]*proto.UIItemSource, error) {
 	dropNpcIDs, err := item.ids(npcDrops)
 	if err != nil {
 		return nil, err
 	}
 	var dropNpcs []*proto.UINPC
+	droppers := 0
 	for _, npcID := range dropNpcIDs {
 		npc, _, err := readNpc(npcID)
 		if err != nil {
 			return nil, err
 		}
-		if npc != nil && npc.ZoneId != 0 {
+		if npc == nil {
+			continue
+		}
+		droppers++
+		if npc.ZoneId != 0 {
 			dropNpcs = append(dropNpcs, npc)
 		}
 	}
-	if len(dropNpcs) > questieMaxListedDrops {
+	if droppers > questieMaxListedDrops && len(dropNpcs) > 0 {
 		zone := dropNpcs[0].ZoneId
 		drop := &proto.DropSource{OtherName: worldDropName}
 		if !slices.ContainsFunc(dropNpcs, func(npc *proto.UINPC) bool { return npc.ZoneId != zone }) {
@@ -268,6 +430,69 @@ func AppendQuestieSources(db, questie *WowDatabase) {
 	for id, questieItem := range questie.Items {
 		if item, ok := db.Items[id]; ok {
 			item.Sources = append(slices.Clip(item.Sources), questieSourcesBeside(item.Sources, questieItem.GetSources())...)
+		}
+	}
+}
+
+// Sets each quest source's zone from the quest's QuestieDB zone: a negative QuestSort id stays as it is, and a positive
+// zone the game files have no AreaTable row for reads as unknown (0).
+func ApplyQuestZones(questie *WowDatabase, quests map[int32]*QuestieQuest, areaNames map[int32]string) {
+	for _, item := range questie.Items {
+		for _, source := range item.GetSources() {
+			quest := source.GetQuest()
+			if quest == nil {
+				continue
+			}
+			quest.ZoneId = 0
+			if row, ok := quests[quest.Id]; ok && row != nil && (row.Zone < 0 || areaNames[row.Zone] != "") {
+				quest.ZoneId = row.Zone
+			}
+		}
+	}
+}
+
+// Adds a zone row for each quest zone the UI database lacks, from the quest sources of from's items and enchants. It
+// runs after LoadZoneAreas, so a quest zone takes no area types and no area group member folds into it.
+func AddQuestZones(db, from *WowDatabase, areaNames map[int32]string) {
+	add := func(sources []*proto.UIItemSource) {
+		for _, source := range sources {
+			zone := source.GetQuest().GetZoneId()
+			if _, ok := db.Zones[zone]; zone > 0 && !ok {
+				db.Zones[zone] = &proto.UIZone{Id: zone, Name: areaNames[zone]}
+			}
+		}
+	}
+	for _, item := range from.Items {
+		add(item.GetSources())
+	}
+	for _, enchant := range from.Enchants {
+		add(enchant.GetSources())
+	}
+}
+
+// A bind-on-pickup item whose every source is a quest some classes alone may take is open to those classes alone: the
+// game files open the Sunken Temple and Silithus class quests' rewards to every class. An item another source reaches, a
+// craft or a drop, stays open, and one that already has an allowlist keeps it. Quests that together allow every class
+// leave the item open.
+func ApplyQuestClasses(db *WowDatabase, quests map[int32]*QuestieQuest, items map[int]dbc.Item) {
+	for _, item := range db.Items {
+		if len(item.ClassAllowlist) > 0 || items[int(item.Id)].Bonding != dbc.BIND_ON_ACQUIRE {
+			continue
+		}
+		mask := 0
+		for _, source := range item.Sources {
+			var quest *QuestieQuest
+			if questSource := source.GetQuest(); questSource != nil {
+				quest = quests[questSource.Id]
+			}
+			if quest == nil || quest.Classes == 0 {
+				mask = 0
+				break
+			}
+			mask |= int(quest.Classes)
+		}
+		if classes := dbc.GetClassesFromClassMask(mask); len(classes) < len(dbc.Classes) {
+			item.ClassAllowlist = classes
 		}
 	}
 }
@@ -433,7 +658,9 @@ func (r *questieRow) integer(index int) (int64, error) {
 	}
 }
 
-func (r *questieRow) ids(index int) ([]int, error) {
+// The ids a table field holds, as parse reads the value stored under <key>-<index>; none when the presence bits leave
+// the field out.
+func (r *questieRow) table(index int, parse func(any) ([]int, error)) ([]int, error) {
 	if r.presence&(1<<(index-1)) == 0 {
 		return nil, nil
 	}
@@ -442,9 +669,61 @@ func (r *questieRow) ids(index int) ([]int, error) {
 	if err != nil {
 		return nil, err
 	}
-	ids, err := cborIDs(value)
+	if value == nil {
+		return nil, fmt.Errorf("%s: no value", key)
+	}
+	ids, err := parse(value)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", key, err)
+	}
+	return ids, nil
+}
+
+func (r *questieRow) ids(index int) ([]int, error) {
+	return r.table(index, cborIDs)
+}
+
+func (r *questieRow) objectiveCreatures(index int) ([]int, error) {
+	return r.table(index, func(value any) ([]int, error) { return cborObjectiveIDs(value, 1, "creature") })
+}
+
+func (r *questieRow) objectiveItems(index int) ([]int, error) {
+	return r.table(index, func(value any) ([]int, error) { return cborObjectiveIDs(value, 3, "item") })
+}
+
+// The ids of one group of a quest's objectives. The field holds six positional groups (creature, object, item,
+// reputation, kill credit, spell) as a list, or as a map from group number when groups are missing; each creature or
+// item entry is a list that opens with the id.
+func cborObjectiveIDs(value any, number int, kind string) ([]int, error) {
+	var group any
+	switch value := value.(type) {
+	case []any:
+		if len(value) >= number {
+			group = value[number-1]
+		}
+	case map[any]any:
+		group = value[int64(number)]
+	default:
+		return nil, fmt.Errorf("%v is not the objectives", value)
+	}
+	if group == nil {
+		return nil, nil
+	}
+	entries, ok := group.([]any)
+	if !ok {
+		return nil, fmt.Errorf("%v is not a list of %s objectives", group, kind)
+	}
+	ids := make([]int, 0, len(entries))
+	for _, entry := range entries {
+		fields, ok := entry.([]any)
+		if !ok || len(fields) == 0 {
+			return nil, fmt.Errorf("%v is not a %s objective", entry, kind)
+		}
+		id, ok := fields[0].(int64)
+		if !ok {
+			return nil, fmt.Errorf("%v is not a %s id", fields[0], kind)
+		}
+		ids = append(ids, int(id))
 	}
 	return ids, nil
 }

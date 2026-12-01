@@ -6,14 +6,13 @@ import (
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/spelldata"
-	"github.com/wowsims/forever/sim/core/stats"
 )
 
 var ConsecrationRankMap = spellData.Consecration
 
-// The mark the ground lays on the first enemies inside it, one aura per enemy: the bonus tick's dummy,
-// and Consecrated Ground's Holy damage from caster mod, whose points the server sets from the talent.
-// The area trigger keeps it up while the ground stands, so it outlives the last tick by the row's
+// The mark the ground lays on the first enemies inside it: the bonus tick's dummy, and Consecrated
+// Ground's Holy damage from caster mod, whose points the server sets from the talent.
+// The area trigger keeps it up while the ground stands, so it outlives the last tick by the spell's
 // 0.6 sec.
 func (paladin *Paladin) registerConsecrationMark() {
 	mark := spellData.ConsecratedGroundTriggered.Highest()
@@ -34,7 +33,11 @@ func (paladin *Paladin) registerConsecrationMark() {
 // area. The first 4 enemies who enter the area will take an additional 216 damage over 8 sec.
 //
 // The ground ticks once a period after the cast, none at the cast. Each tick rolls spell hit and crit
-// on its own, though no row in the ladder states Periodic Can Crit.
+// on its own, though no spell in the ladder states Periodic Can Crit.
+//
+// A tick is a proc and periodic damage, so neither a listener on spell hits nor one on periodic damage
+// that cannot proc from procs hears it (EV-0226).
+// TODO: Ingame test needed -- whether a periodic listener that can proc from procs hears a tick. The sim lets it.
 func (paladin *Paladin) registerConsecration(n int32, rank *spelldata.Spell) {
 	tickSpell := spellData.ConsecrationTriggered.Rank(n)
 	tick := tickSpell.EffectN(1)
@@ -46,8 +49,6 @@ func (paladin *Paladin) registerConsecration(n int32, rank *spelldata.Spell) {
 	numberOfTicks := int32(rank.Duration() / tickLength)
 	markTail := spellData.ConsecratedGroundTriggered.Highest().Duration()
 
-	// The ground marks the enemies inside it, up to the bonus targets, and keeps every mark up for the
-	// time it has left and the mark's tail: at the cast, and at each tick for an enemy that came later.
 	markTargets := func(sim *core.Simulation, remaining time.Duration) {
 		marked := 0
 		for _, target := range sim.Encounter.ActiveTargetUnits {
@@ -61,10 +62,10 @@ func (paladin *Paladin) registerConsecration(n int32, rank *spelldata.Spell) {
 		}
 	}
 
-	config := spelldata.SpellConfig(&paladin.Unit, rank, spelldata.Magic(core.ProcMaskSpellDamage))
-	config.ClassSpellMask = SpellMaskConsecration
+	pulseConfig := spelldata.SpellConfig(&paladin.Unit, tickSpell, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered())
+	pulseConfig.ClassSpellMask = SpellMaskConsecration
 
-	config.Dot = core.DotConfig{
+	pulseConfig.Dot = core.DotConfig{
 		IsAOE: true,
 		Aura: core.Aura{
 			ActionID: core.ActionID{SpellID: rank.ID},
@@ -73,28 +74,43 @@ func (paladin *Paladin) registerConsecration(n int32, rank *spelldata.Spell) {
 		NumberOfTicks:    numberOfTicks,
 		TickLength:       tickLength,
 		BonusCoefficient: tick.Coeff(),
-		// The bonus scales on its own coefficient, so it is added to the base damage here rather than
-		// through the dot's, which is the base tick's and states none: the spell power and the Holy
-		// damage the target takes extra both sit inside the tick's base. The marked enemies take it.
+		// The dot's coefficient is raised for a marked enemy's hit alone, so core adds that hit's spell damage
+		// under the done multipliers and Judgement of the Crusader after them. Bonus on marked enemies in EV-0143.
 		OnTick: func(sim *core.Simulation, _ *core.Unit, dot *core.Dot) {
 			markTargets(sim, dot.RemainingDuration(sim))
+			coefficient := dot.BonusCoefficient
+			dot.Spell.CapAreaDamage(sim.Encounter.AOECapMultiplier())
 			for _, target := range sim.Encounter.ActiveTargetUnits {
 				damage := tick.Average()
 				if paladin.consecrationMarks.Get(target).IsActive() {
-					damage += bonus.Average() + bonus.Coeff()*(dot.Spell.BonusDamage(dot.Spell.Unit.AttackTables[target.UnitIndex])+
-						target.PseudoStats.SchoolBonusSpellDamage[stats.SchoolIndexHoly])
+					damage += bonus.Average()
+					dot.BonusCoefficient += bonus.Coeff()
 				}
-				dot.Spell.CalcAndDealPeriodicDamage(sim, target, damage, dot.Spell.OutcomeTickMagicHitAndCrit)
+				result := dot.Spell.CalcPeriodicDamage(sim, target, damage, dot.Spell.OutcomeTickMagicHitAndCrit)
+				dot.BonusCoefficient = coefficient
+				dot.Spell.DealPeriodicDamage(sim, result)
 			}
+			dot.Spell.UncapAreaDamage()
 		},
 	}
+	pulse := paladin.RegisterSpell(pulseConfig)
 
-	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		// The cast rolls its own hit only so that procs on a resist can fire; the ground is laid whether
-		// it lands or not. The roll counts nothing, so the row's Miss % is the ticks' own.
-		spell.CalcAndDealOutcome(sim, target, spell.OutcomeTickMagicHitNoHitCounter)
+	config := spelldata.SpellConfig(&paladin.Unit, rank, spelldata.Magic(core.ProcMaskSpellDamage))
+	config.ClassSpellMask = SpellMaskConsecration
+	config.RelatedDotSpell = pulse
 
-		spell.AOEDot().Apply(sim)
+	// The cast lands on each enemy in the area as a spell of its own. Proc rolls per enemy in EV-0115.
+	// The landing rolls hit, but the ground is laid whether it lands or not, and the roll counts
+	// nothing, so the spell's Miss % is the ticks' own.
+	landing := paladin.RegisterSpell(spelldata.SpellConfig(&paladin.Unit, rank, spelldata.Magic(core.ProcMaskSpellDamage),
+		spelldata.Proc(), spelldata.Tag(1), spelldata.Flags(core.SpellFlagNoMetrics|core.SpellFlagNoLogs)))
+
+	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
+		for _, target := range sim.Encounter.ActiveTargetUnits {
+			landing.CalcAndDealOutcome(sim, target, landing.OutcomeTickMagicHitNoHitCounter)
+		}
+
+		pulse.AOEDot().Apply(sim)
 		markTargets(sim, rank.Duration())
 	}
 

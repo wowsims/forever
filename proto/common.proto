@@ -25,11 +25,10 @@ extend google.protobuf.FieldOptions {
 }
 
 message ProtoVersion {
-	// The version the UI stamps every api_version field with. The sim is not
-	// deployed anywhere, so no saved browser data or sim link predates this
-	// number and nothing converts one: a breaking proto change simply breaks
-	// whatever a browser still holds.
-	option (current_version_number) = 2;
+	// The version the UI stamps every api_version field with. TestProtoVersioning
+	// fails a breaking proto change that does not raise it. A raise comes with
+	// a UI migration for payloads saved under the older number (AGENTS.md).
+	option (current_version_number) = 3;
 
 	// The actual field value is only used within unit tests.
 	int32 saved_version_number = 1;
@@ -41,12 +40,22 @@ message ScalingItemProperties {
     double weapon_damage_max = 3;
     float unrounded_dps = 8;
     map<int32, double> stats = 4; // for compactness
+
+	// Stats that only apply while the encounter is in that kind of area.
+	repeated AreaStats area_stats = 7;
+
+	// Stats that only apply against a target of the mob type, one entry per mob type.
+	repeated MobTypeStats mob_type_stats = 5;
+
 	int32 ilvl = 6;
 	// The damage the weapon deals with a random suffix that reduces caster DPS; unset on items with no such suffix option.
 	ReducedCasterWeaponDamage reduced_caster_weapon_damage = 9;
 
-	// Stats that only apply while the encounter is in that kind of area.
-	repeated AreaStats area_stats = 7;
+	// The weapon skill the item adds; each value is the bonus on top of the level-based skill, not the full skill.
+	repeated WeaponSkillValue weapon_skills = 10;
+
+	// Health restored every 5 seconds. The sim reads the same value from the item's HP5 stat.
+	int32 hp5 = 11;
 }
 
 message ReducedCasterWeaponDamage {
@@ -200,7 +209,7 @@ enum Profession {
 // the Go Stats array to be larger than the size of the Stat enum proto, but the
 // shared indices between the two must exactly match.
 //
-// NextIndex: 38;
+// NextIndex: 40;
 enum Stat {
 	// Primary attributes ("main stat")
 	StatStrength = 0;
@@ -268,6 +277,9 @@ enum Stat {
 	// from items touch, which A_MOD_ARMOR_NO_MODS states. It adds to Armor.
 	StatArmorNoMods = 38;
 
+	// Health regenerated per 5 seconds.
+	StatHP5 = 39;
+
 	// DO NOT add new stats here without discussing it first; new stats come
 	// with a performance penalty.
 
@@ -292,7 +304,7 @@ enum Stat {
 // between the UI and backend. It's also OK to include things here which aren't
 // in the PseudoStats struct.
 //
-// NextIndex: 42;
+// NextIndex: 39;
 enum PseudoStat {
 	PseudoStatMainHandDps = 0;
 	PseudoStatOffHandDps = 1;
@@ -343,6 +355,12 @@ enum PseudoStat {
 	PseudoStatRangedHitRating = 34;
 	PseudoStatRangedCritRating = 35;
 	PseudoStatRangedCritSuppressionPercent = 36;
+	PseudoStatFeralCombatSkill = 37;
+
+	// Weapon skill points for whatever weapon the hand holds, on top of that weapon's skill; a feral
+	// form ignores them. Only stat weights set them, to weigh weapon skill per hand.
+	PseudoStatMainHandWeaponSkill = 38;
+	PseudoStatOffHandWeaponSkill = 39;
 }
 
 message UnitStats {
@@ -438,6 +456,7 @@ enum WeaponSkill {
 	WeaponSkillGuns = 13;
 	WeaponSkillThrown = 14;
 	WeaponSkillWands = 15;
+	WeaponSkillFeralCombat = 16;
 }
 
 message WeaponSkillValue {
@@ -536,7 +555,7 @@ enum MobType {
 	MobTypeUndead = 8;
 }
 
-// The groups of creatures item effects deal extra damage to. None of them is a creature type or a
+// The groups of creatures item effects count against. None of them is a creature type or a
 // creature family in the game files, whose CreatureFamily table holds the hunter and warlock pet families.
 enum CreatureFamily {
 	CreatureFamilyUnknown = 0;
@@ -547,6 +566,17 @@ enum CreatureFamily {
 	CreatureFamilyFireElemental = 5;
 	CreatureFamilyMountainGiant = 6;
 	CreatureFamilySwine = 7;
+	CreatureFamilyPlant = 8;
+	CreatureFamilyTroll = 9;
+	CreatureFamilyOrc = 10;
+	CreatureFamilyOgre = 11;
+	CreatureFamilyWolf = 12;
+	CreatureFamilyWorgen = 13;
+	CreatureFamilyMurloc = 14;
+	CreatureFamilyFurbolg = 15;
+	CreatureFamilyDwarf = 16;
+	CreatureFamilyDinosaur = 17;
+	CreatureFamilySerpentine = 18;
 }
 
 // The game files' terrain area groups (SpellCastingRequirements.RequiredAreasID).
@@ -787,6 +817,7 @@ enum OtherAction {
 	OtherActionResourcePotion = 24;
 	OtherActionDefensivePotion = 25;
 	OtherActionOffensivePotion = 26;
+	OtherActionHealthRegen = 27;
 }
 
 message ActionID {

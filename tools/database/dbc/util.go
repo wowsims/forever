@@ -211,7 +211,10 @@ func addEquipEffectStat(out *stats.Stats, effect SpellEffect, value float64) {
 	addEquipAuraStat(out, effect, value)
 }
 
-const SkillLineDefense = 95
+const (
+	SkillLineDefense     = 95
+	SkillLineFeralCombat = 3014
+)
 
 // Where one effect of an equip spell goes in the data of the item or enchant carrying it.
 type EquipFold uint8
@@ -269,7 +272,8 @@ func EquipSpellFolds(spellID int) bool {
 // it, and reports whether it named one. A FoldStats effect alone adds. A resistance to every magic
 // school is each of the five resistances, a spell whose description says "forms only" gives feral
 // attack power, flat damage done is each stat spelldata.DamageDoneStats names for its mask, and armor
-// penetration and spell piercing count as positive.
+// penetration and spell piercing count as positive. The effect's type and target are not checked, so a
+// party area aura counts as the wearer's own stat (R-0059).
 func addEquipAuraStat(out *stats.Stats, effect SpellEffect, value float64) bool {
 	if EquipEffectFold(effect) != FoldStats {
 		return false
@@ -314,10 +318,9 @@ func RangedRatingPercents(mask int, rating float64) map[proto.PseudoStat]float64
 }
 
 // Adds what an equip spell states that no stat index carries, and reports whether it added to each of
-// the two: to outStats the defense skill and flat block value - 24148 (Presence of Might) states
-// A_MOD_SKILL 7 on the Defense skill line and A_MOD_BLOCK_VALUE_FLAT 15 - and to pseudoStats, indexed by
+// the two: to outStats the defense skill and flat block value, and to pseudoStats, indexed by
 // proto.PseudoStat and skipped where nil, the percents for hit, crit, block, dodge, parry and attack and
-// cast speed. Only auras on the wearer count: Atiesh's 28142 is a party aura and reaches the sim as a
+// cast speed. Only E_APPLY_AURA effects fold; Atiesh's 28142 is a party aura and reaches the sim as a
 // raid buff. A spell EquipSpellFolds leaves to run time adds nothing. A FoldRanged effect adds to the
 // ranged percents alone, as the total the character sheet shows.
 func AddEquipSpellStats(outStats *stats.Stats, pseudoStats []float64, spellID int) (addedStats bool, addedPseudoStats bool) {
@@ -360,6 +363,11 @@ func AddEquipSpellStats(outStats *stats.Stats, pseudoStats []float64, spellID in
 		}
 
 		switch effect.EffectAura {
+		case dbcenums.A_MOD_SKILL:
+			// Feral Combat stands in for the weapon's skill in an animal form; the sim adds it to the form's skill.
+			if effect.EffectMiscValues[0] == SkillLineFeralCombat {
+				add(proto.PseudoStat_PseudoStatFeralCombatSkill, value)
+			}
 		case dbcenums.A_MOD_HIT_CHANCE:
 			addWeapon(proto.PseudoStat_PseudoStatMeleeHitPercent, proto.PseudoStat_PseudoStatRangedHitPercent, value)
 		case dbcenums.A_MOD_WEAPON_CRIT_PERCENT:
@@ -434,6 +442,8 @@ func ConvertEffectAuraToStatIndex(effectAura EffectAuraType, effectMisc int) pro
 		return proto.Stat_StatBlockValue
 	case dbcenums.A_MOD_POWER_REGEN:
 		return proto.Stat_StatMP5
+	case dbcenums.A_MOD_HEALTH_REGEN_IN_COMBAT:
+		return proto.Stat_StatHP5
 	default:
 		return -1
 	}

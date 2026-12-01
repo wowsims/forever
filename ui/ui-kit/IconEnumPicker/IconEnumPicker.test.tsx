@@ -4,6 +4,7 @@ import { type Ref, useImperativeHandle, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { IconEnumPicker, type IconEnumPickerProps } from './IconEnumPicker';
+import { IconMenuCheckbox } from './IconMenuCheckbox';
 import { type IconEnumOption, IconEnumPickerDirection } from './types';
 
 const frostIcon: ResolvedIcon = { iconUrl: 'frost.jpg', name: 'Frost Armor', href: 'https://www.wowhead.com/spell=7302' };
@@ -68,6 +69,23 @@ const iconText = () => button().textContent || null;
 const iconOf = (element: HTMLElement) => element.style.backgroundImage.replace(/^url\(['"]?|['"]?\)$/g, '');
 
 describe('IconEnumPicker', () => {
+	// A caller's "show all" row: it shows the hidden option and widens the menu to fit it.
+	const ShowAll = ({ onChange }: { onChange: (next: number) => void }) => {
+		const [all, setAll] = useState(false);
+		return (
+			<Harness
+				onChange={onChange}
+				options={OPTIONS.map(option => (option.value === 2 ? { ...option, hidden: !all } : option))}
+				numColumns={all ? 2 : 1}
+				footer={
+					<IconMenuCheckbox checked={all} onCheckedChange={setAll}>
+						Show all
+					</IconMenuCheckbox>
+				}
+			/>
+		);
+	};
+
 	it('renders the bare trigger swatch, and mounts the options against the viewport when the menu opens', async () => {
 		const { container } = mount();
 
@@ -142,8 +160,7 @@ describe('IconEnumPicker', () => {
 	it('takes the button’s icon, href and active class from the selected value', () => {
 		const { set } = mount();
 
-		// The zero value carries neither an icon nor an iconUrl nor a colour, so there is no image and
-		// no link. React refuses to render a `javascript:` URL, so the button carries no `href` at all.
+		// React refuses to render a `javascript:` URL, so the button carries no `href` at all.
 		expect(iconOf(button())).toBe('');
 		expect(button().hasAttribute('href')).toBe(false);
 		expect(button().hasAttribute('data-active')).toBe(false);
@@ -315,6 +332,56 @@ describe('IconEnumPicker', () => {
 		expect(optionAnchor(2).getAttribute('href')).toBe('https://www.wowhead.com/spell=30482');
 	});
 
+	it('puts the footer below the options, where a click selects nothing and leaves the menu open while the options change', () => {
+		const onChange = vi.fn();
+		render(<ShowAll onChange={onChange} />);
+		open();
+		const footer = screen.getByTestId('icon-enum-picker-footer');
+		expect(items()).toHaveLength(3);
+		expect(items().at(-1)).toBe(footer);
+
+		act(() => {
+			fireEvent.click(within(footer).getByRole('menuitemcheckbox'));
+		});
+		expect(onChange).not.toHaveBeenCalled();
+		expect(button().getAttribute('aria-expanded')).toBe('true');
+		expect(items()).toHaveLength(4);
+		expect(menu()!.style.gridTemplateColumns).toBe('repeat(2, 1fr)');
+
+		act(() => {
+			fireEvent.click(within(screen.getByTestId('icon-enum-picker-footer')).getByRole('menuitemcheckbox'));
+		});
+		expect(button().getAttribute('aria-expanded')).toBe('true');
+		expect(items()).toHaveLength(3);
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it('reaches the footer toggle by ArrowDown from the last option, and toggles it from the keyboard with the menu open', async () => {
+		render(<ShowAll onChange={vi.fn()} />);
+		act(() => button().focus());
+		act(() => {
+			fireEvent.keyDown(button(), { key: 'ArrowDown' });
+		});
+		await act(async () => {});
+		const highlighted = () => document.activeElement as HTMLElement;
+		act(() => {
+			fireEvent.keyDown(highlighted(), { key: 'ArrowDown' });
+		});
+		expect(highlighted()).toBe(optionAnchor(1));
+		act(() => {
+			fireEvent.keyDown(highlighted(), { key: 'ArrowDown' });
+		});
+		const toggle = within(screen.getByTestId('icon-enum-picker-footer')).getByRole('menuitemcheckbox');
+		expect(highlighted()).toBe(toggle);
+		expect(toggle.hasAttribute('data-highlighted')).toBe(true);
+
+		act(() => {
+			fireEvent.keyDown(toggle, { key: 'Enter' });
+		});
+		expect(toggle.getAttribute('aria-checked')).toBe('true');
+		expect(button().getAttribute('aria-expanded')).toBe('true');
+	});
+
 	it('shows a selected value whose option is hidden as no selection', () => {
 		mount({ initial: 2, options: [{ value: 0 }, { value: 2, icon: moltenIcon, text: '2', hidden: true }] });
 		expect(iconOf(button())).toBe('');
@@ -382,6 +449,39 @@ describe('IconEnumPicker', () => {
 		expect(button().parentElement!.hasAttribute('data-kept')).toBe(true);
 		expect(button().getAttribute('data-tooltip-content')).toBe('Lethal Poison');
 		expect(screen.getByTestId('icon-swatch-kept').getAttribute('data-tooltip-content')).toBe('Kept');
+	});
+
+	it('shows the badge tooltip of a partly overwritten trigger on hover with the menu open, and leaves the trigger lit', async () => {
+		mount({ initial: 2, tooltip: 'Armor', overwrittenTooltip: 'Agility overwritten by Elixir of the Mongoose', overwrittenPartly: true });
+		open();
+		expect(button().getAttribute('aria-expanded')).toBe('true');
+		expect(button().parentElement!.hasAttribute('data-overwritten')).toBe(false);
+
+		fireEvent.mouseEnter(within(button().parentElement!).getByTestId('icon-swatch-overwritten'));
+		expect(await screen.findByText('Agility overwritten by Elixir of the Mongoose')).toBeTruthy();
+	});
+
+	it('badges the options another selection would overwrite, shows the tooltip on hover and still picks one on a click', async () => {
+		const { onChange } = mount({
+			options: [
+				OPTIONS[0],
+				{ ...OPTIONS[1], overwrittenTooltip: 'Armor overwritten by Molten Armor' },
+				{ ...OPTIONS[2], overwrittenTooltip: 'Agility overwritten by Elixir of the Mongoose', overwrittenPartly: true },
+			],
+		});
+		open();
+		const badgeOf = (index: number) => items()[index].querySelector('[data-testid="icon-swatch-overwritten"]') as HTMLElement | null;
+		expect(badgeOf(0)).toBeNull();
+		expect(optionAnchor(1).parentElement!.hasAttribute('data-overwritten')).toBe(true);
+		expect(optionAnchor(2).parentElement!.hasAttribute('data-overwritten')).toBe(false);
+
+		fireEvent.mouseEnter(badgeOf(1)!);
+		expect(await screen.findByText('Armor overwritten by Molten Armor')).toBeTruthy();
+
+		act(() => {
+			fireEvent.click(optionAnchor(1));
+		});
+		expect(onChange).toHaveBeenCalledWith(1);
 	});
 
 	it('renders no tooltip anchor at all when nothing configures one', () => {

@@ -72,8 +72,7 @@ func (warlock *Warlock) applyDemonicEmbrace() {
 	spelldata.ParseStatic(&warlock.Character, spellData.DemonicEmbrace.Rank(warlock.Talents.DemonicEmbrace), spelldata.Effects(1))
 }
 
-// All damage the demons deal. The row's modifier names no spell the sim registers, so it is the pet's own
-// damage multiplier; the Firebolt tooltip's $?s18769 reads this talent too.
+// The talent's modifier names no spell the sim registers, so it is the pet's own damage multiplier.
 func (warlock *Warlock) applyUnholyPower() {
 	if warlock.Talents.UnholyPower == 0 {
 		return
@@ -95,8 +94,7 @@ func (warlock *Warlock) applyImprovedVoidwalker() {
 	}
 }
 
-// The demons' maximum health and mana (effect 1), and the warlock's maximum mana (effect 2). The parse skips
-// both, so they are applied here.
+// The parse skips Fel Vitality's two effects, so they are applied here.
 func (warlock *Warlock) applyFelVitality() {
 	if warlock.Talents.FelVitality == 0 {
 		return
@@ -133,11 +131,7 @@ func (warlock *Warlock) applyImprovedSayaad() {
 	spelldata.ParseStatic(&warlock.Succubus.Character, spellData.ImprovedSayaad.Rank(warlock.Talents.ImprovedSayaad))
 }
 
-// The sacrificed demon grants its effect until a summon cancels it (summonDemon): the Imp 15% more
-// Shadow damage (18789), the Succubus 15% more Fire damage (18791), the Voidwalker mana every 4 sec (18792),
-// the Felhunter health every 4 sec (18790), which does not affect sims. The demon sacrificed before the
-// fight (settled in resolveSacrifice) is sacrificed at the start; casting the talent's spell (18788)
-// sacrifices the demon out. The row states no cast time, cost or cooldown.
+// The sacrificed demon grants its effect until a summon cancels it (summonDemon).
 func (warlock *Warlock) applyDemonicSacrifice() {
 	if !warlock.Talents.DemonicSacrifice {
 		return
@@ -168,8 +162,7 @@ func (warlock *Warlock) applyDemonicSacrifice() {
 		spelldata.ParseEffects(&warlock.Character, aura, effectRow)
 		warlock.DemonicSacrificeAuras[summon] = aura
 
-		// Fel Energy's A_OBS_MOD_POWER: a share of maximum mana every period while the aura is up,
-		// which the parse skips.
+		// The parse skips Fel Energy's A_OBS_MOD_POWER.
 		if summon == proto.WarlockOptions_Voidwalker {
 			restore := effectRow.EffectN(1)
 			manaMetrics := warlock.NewManaMetrics(core.ActionID{SpellID: effectRow.ID})
@@ -210,8 +203,7 @@ func (warlock *Warlock) applyDemonicSacrifice() {
 	warlock.DemonicSacrifice = warlock.RegisterSpell(config)
 }
 
-// Shortens the summons' cast (effect 1) and lowers their cost (effect 2), through the class flags the
-// summon rows share.
+// Shortens the summons' cast (effect 1) and lowers their cost (effect 2).
 func (warlock *Warlock) applyMasterSummoner() {
 	if warlock.Talents.MasterSummoner == 0 {
 		return
@@ -222,41 +214,25 @@ func (warlock *Warlock) applyMasterSummoner() {
 
 // --- Tier 4 ---
 
-// Effect 2 shortens Soul Fire's cooldown. Against a target below 35% health (effect 3), Shadow Bolt and Searing
-// Pain deal more damage (effect 4), and a cast of either that lands grants Decimation (440873): for 10 sec
-// Soul Fire casts faster and, by the buff's A_NO_REAGENT_USE, takes no Soul Shard. The buff sits on the warlock,
-// so a cast at a low target carries its Soul Fire bonus to any other target. The buff's row states no damage, so
-// the damage bonus counts per target.
+// The tooltip ties effect 4's damage bonus to a target below 35% health, but in game the bonus counts
+// at any target health (EV-0232). A Shadow Bolt or Searing Pain that lands on a target below effect 3's
+// health percent grants Decimation (440873), a Soul Fire buff.
+// The buff sits on the warlock, so a cast at a low target carries its Soul Fire bonus to any other target.
 func (warlock *Warlock) applyDecimation() {
 	if warlock.Talents.Decimation == 0 {
 		return
 	}
 
 	rank := spellData.Decimation.Rank(warlock.Talents.Decimation)
-	spelldata.ParseStatic(&warlock.Character, rank, spelldata.Effects(2))
+	spelldata.ParseStatic(&warlock.Character, rank, spelldata.Effects(2, 4))
 
-	// The execute bonus counts on each target from the moment that target is below effect 3's health percent,
-	// read when the damage is. The sim tracks a target's health as its execute phase, so only a 35% threshold
-	// can be read.
+	// The sim tracks a target's health as its execute phase, so only a 35% threshold can be read.
 	if threshold := rank.EffectN(3).BaseValue(); threshold != 35 {
 		panic(fmt.Sprintf("Decimation %d: effect 3 states a %.0f%% health threshold, but only the 35%% execute phase is tracked", rank.ID, threshold))
 	}
-	executeBonus := rank.EffectN(4)
-	executeMult := 1 + executeBonus.Percent()
-	againstExecute := func(_ *core.Simulation, spell *core.Spell, attackTable *core.AttackTable) float64 {
-		if attackTable.Defender.IsExecutePhase35() && spell.MatchesFlags(executeBonus.ClassFlags) {
-			return executeMult
-		}
-		return 1
-	}
-	warlock.Env.RegisterPostFinalizeEffect(func() {
-		for _, target := range warlock.Env.Encounter.AllTargetUnits {
-			core.EnableDamageDoneByCaster(DDBC_Decimation, DDBC_Total, warlock.AttackTables[target.UnitIndex], againstExecute)
-		}
-	})
 
-	// The buff's row states the 2/2 value, -40%; the talent's effect 1 prices the rank (-20% at 1/2), so the
-	// buff takes the row's duration and Soul Fire's flags, and the rank's value.
+	// The buff spell states the 2/2 value; the talent's effect 1 prices the rank, so the buff takes the
+	// rank's value.
 	decimationRow := spellData.DecimationTriggered.ByID(440873)
 	decimationAura := warlock.RegisterAura(spelldata.AuraConfig(decimationRow)).AttachSpellMod(core.SpellModConfig{
 		Kind:       core.SpellMod_CastTime_Pct,
@@ -266,16 +242,14 @@ func (warlock *Warlock) applyDecimation() {
 	noReagent := decimationRow.Effect(dbcenums.A_NO_REAGENT_USE, 0)
 	warlock.reagentWaivers = append(warlock.reagentWaivers, reagentWaiver{aura: decimationAura, flags: noReagent.ClassFlags})
 
-	// The buff comes with the cast, and only when its hit lands: a miss or a full resist grants nothing.
-	// Shadow Bolt and Searing Pain roll their hit at the cast, so the trigger reads its cast result, before a
-	// bolt lands.
+	// Shadow Bolt and Searing Pain roll their hit at the cast, so the trigger reads its cast result.
 	warlock.MakeProcTriggerAura(core.ProcTrigger{
 		Name:           "Decimation - Trigger",
 		Callback:       core.CallbackOnCastResult,
 		Outcome:        core.OutcomeLanded,
-		ClassFlags:     executeBonus.ClassFlags,
+		ClassFlags:     rank.EffectN(4).ClassFlags,
 		ClassSpellMask: WarlockSpellShadowBolt | WarlockSpellSearingPain,
-		// In the logs the buff comes in the same batch as the cast.
+		// The buff comes in the same batch as the cast (EV-0082).
 		TriggerImmediately: true,
 		ExtraCondition: func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) bool {
 			return result.Target.IsExecutePhase35()
@@ -286,8 +260,7 @@ func (warlock *Warlock) applyDecimation() {
 	})
 }
 
-// For 15 sec, the next summon casts 5.5 sec faster (effect 1) for half the mana (effect 2), and spends
-// the buff.
+// The next summon casts 5.5 sec faster (effect 1) for half the mana (effect 2), and uses the buff.
 func (warlock *Warlock) applyFelDomination() {
 	if !warlock.Talents.FelDomination {
 		return
@@ -312,10 +285,9 @@ func (warlock *Warlock) applyFelDomination() {
 	warlock.RegisterSpell(config)
 }
 
-// Searing Pain brands the target (1293696) for 10 sec; the demon's next attacks against it each consume a
-// charge and deal the brand's damage (pets.go). Effect 1, Searing Pain's lower threat, is parsed.
-// The brand row has no charges of its own; the ladder's effect 2, a charges modifier, gives them, 2/4/6 by
-// rank: in the logs the brand lands with 6 at 3/3, though the tooltip reads 3.
+// Searing Pain brands the target; the demon's next attacks against it each consume a charge (pets.go).
+// The brand spell has no charges of its own; the talent's effect 2 gives them, 6 at 3/3 though the
+// tooltip reads 3 (EV-0083).
 func (warlock *Warlock) applyDemonicBrand() {
 	if warlock.Talents.DemonicBrand == 0 {
 		return
@@ -335,7 +307,7 @@ func (warlock *Warlock) applyDemonicBrand() {
 		Name:     "Demonic Brand - Trigger",
 		Callback: core.CallbackOnSpellHitDealt,
 		Outcome:  core.OutcomeLanded,
-		// In the logs the brand lands in the same batch as Searing Pain's hit.
+		// The brand lands in the same batch as Searing Pain's hit (EV-0083).
 		TriggerImmediately: true,
 		ExtraCondition: func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 			return spellData.SearingPain.Contains(spell)
@@ -379,7 +351,7 @@ func (warlock *Warlock) applySoulLink() {
 }
 
 // While a demon is out, the warlock and the demon gain spell damage of up to the rank's share of the
-// warlock's level. The row's value is a dummy only the tooltip reads.
+// warlock's level. The talent's value is a dummy only the tooltip reads.
 func (warlock *Warlock) applyDemonicKnowledge() {
 	if warlock.Talents.DemonicKnowledge == 0 {
 		return
@@ -402,10 +374,8 @@ func (warlock *Warlock) applyDemonicKnowledge() {
 
 // --- Tier 6 ---
 
-// Grants the warlock and the demon out an effect by demon, its four dummies read by the tooltip: the Imp
-// more Fire damage (effect 1), the Voidwalker less Physical damage taken (effect 2), the Succubus more Shadow
-// damage (effect 3), the Felhunter less magic damage taken (effect 4). The warlock's share lasts while
-// that demon is out; the demon's own is always on it, as it acts only while out.
+// Grants the warlock and the demon out an effect by demon, its four dummies read by the tooltip. The
+// warlock's share lasts while that demon is out; the demon's own is always on it, as it acts only while out.
 func (warlock *Warlock) applyMasterDemonologist() {
 	if warlock.Talents.MasterDemonologist == 0 {
 		return

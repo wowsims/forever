@@ -7,7 +7,7 @@ import { useId } from 'react';
 
 import type { GainTint } from '../../model/results/compare';
 import { BulkEnchantsDiffer } from '../BulkEnchantsDiffer';
-import { type BulkSetupKind, BulkSetupLabel } from '../BulkSetupLabel';
+import { type BulkSetupLabels, BulkSetupLines, bulkSetupText } from '../BulkSetupLabel';
 
 export interface BulkCompareTableColumn {
 	label: string;
@@ -37,6 +37,8 @@ export interface BulkCompareTableRow {
 	settings: string | null;
 	/** A Builds set's gear setup, or "Current gear" on the current gear's row; null shows none. */
 	gear: string | null;
+	/** A named bundle's set: its name shows in place of the four parts, which its tooltip lists. */
+	bundle: string | null;
 	/** A Gear-mode set's lines under its name: the items it wears where the current gear wears something else. */
 	changes: readonly string[];
 	/** A Builds set's enchants that differ from its gear set's own, each as "Slot: Enchant"; empty shows no count. */
@@ -80,7 +82,6 @@ const TINT_CLASSES: Record<GainTint, string> = {
 	5: 'bg-success/40',
 };
 const TINTS: GainTint[] = [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5];
-const SETUP_KINDS: readonly BulkSetupKind[] = ['gear', 'talents', 'rotation', 'settings'];
 
 // From md up, the set column's width (its col's md:w-64) and each encounter column's narrowest, in spacing steps; past
 // that the table scrolls sideways.
@@ -111,8 +112,20 @@ const Cell = ({ cell, tooltipId }: { cell: BulkCompareTableCell | null; tooltipI
 		</TableCell>
 	);
 
-// Each encounter tints on its own scale, so the ends name what a tint means. The strip holds only the tints from the
-// lowest any cell takes to the highest, so a side no cell reaches is left out.
+// The sr-only copy of the parts describes the name for screen readers, which the tooltip does not reach.
+const BundleName = ({ id, name, parts }: { id: string; name: string; parts: BulkSetupLabels }) => (
+	<>
+		<span tabIndex={0} className="block text-sm focus-visible:focus-ring" aria-describedby={`${id}-text`} {...tooltipAnchorProps(id)}>
+			{name}
+		</span>
+		<span id={`${id}-text`} className="sr-only">
+			{bulkSetupText(parts)}
+		</span>
+		<Tooltip id={id} align="start" content={<BulkSetupLines labels={parts} />} />
+	</>
+);
+
+// Each encounter tints on its own scale, so the ends name what a tint means.
 const Legend = ({ lowTint, highTint }: BulkCompareTableLegend) => (
 	<div className="flex flex-wrap items-center gap-2 text-xs text-muted">
 		{t(lowTint < 0 ? 'table_legend_loss' : 'table_legend_none')}
@@ -137,9 +150,8 @@ export const BulkCompareTable = ({ columns, rows, legend, builds, againstBest = 
 		<div className="flex min-h-0 min-w-0 flex-col gap-4">
 			<p className="mb-0 text-sm">{t(againstBest ? 'table_caption_best' : 'table_caption')}</p>
 			<div className="@container relative min-h-0 min-w-0 overflow-auto">
-				{/* A fixed layout gives the set column its width and shares the rest equally among the encounters. Below md
-				every column takes a third of the scroller's width, so two encounters show next to the set column and the rest
-				scroll sideways. */}
+				{/* Below md every column takes a third of the scroller's width, so two encounters show next to the set column
+				and the rest scroll sideways. */}
 				<Table
 					variant="plain"
 					dense
@@ -168,23 +180,20 @@ export const BulkCompareTable = ({ columns, rows, legend, builds, againstBest = 
 						</TableRow>
 					</thead>
 					<tbody>
-						{rows.map(row => (
+						{rows.map((row, rowIndex) => (
 							<TableRow key={row.key}>
 								<TableHeaderCell
 									scope="row"
 									wrap
 									className={clsx(STICKY_CLASS, 'align-middle font-normal max-md:wrap-break-word max-md:hyphens-auto')}>
 									{row.label}
-									{SETUP_KINDS.map(kind => {
-										const label = row[kind];
-										return (
-											label !== null && (
-												<span key={kind} className="flex items-center gap-1 text-sm">
-													<BulkSetupLabel kind={kind} label={label} />
-												</span>
-											)
-										);
-									})}
+									{row.bundle ? (
+										<BundleName id={`${tooltipId}-bundle-${rowIndex}`} name={row.bundle} parts={row} />
+									) : (
+										<div className="text-sm">
+											<BulkSetupLines labels={row} />
+										</div>
+									)}
 									{row.changes.map((item, index) => (
 										<span key={index} className="block text-xs text-muted md:truncate" title={item}>
 											{item}

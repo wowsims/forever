@@ -37,6 +37,15 @@ These apply to every file and every piece of GitHub text, in Go and TypeScript a
 - **State the rule, not the site it came from.** Do not name SimC, Wowhead or a JS mapping as the source of a
   name or value ("one SimC names", "commented out in the JS mapping"); write the rule ("one with no known name is
   `A_<id>`"). Existing Wowhead spell links above a spell's registration are fine; do not add attribution prose.
+- **Cite a measurement by its evidence id.** A comment states the rule and ends with `(EV-<n>)`, or takes a label or
+  topic shape from `wowsims-comments`; the counts, logs and method live in that `docs/evidence/` file
+  (`docs/evidence/README.md`). A rule
+  measured in game with nothing recorded still gets a file saying so. An override row's `Source` is the bare id, or `observed` for a rate fitted from too few
+  logs to call final, whose `Reason` cites the id. A
+  rule no single file owns goes into the subject skill, or into its own `docs/rulings/` file under an `R-` id
+  (`docs/rulings/README.md`) that cites its evidence the same way; code that follows it may cite `(R-<n>)`.
+- **How much of a comment stays is `wowsims-comments`**, run over every comment a change adds or rewrites. A
+  hand-written item, set or enchant effect keeps its name, Wowhead link and tooltip, then one id line.
 - **Name a shared helper by its math.** A helper in `sim/core/utils.go` is named and documented by what it computes
   (`SymmetricMultiplierFromPercent`, `MultiplierFromPercent(-p)`), and the game meaning sits at the call site.
 
@@ -55,6 +64,21 @@ These apply to every file and every piece of GitHub text, in Go and TypeScript a
   unrelated.
 - **"Hardcast" and "cast end".** Code, comments, test names, tooltips and PR text say "hardcast" and "cast end",
   never "cast bar" or a bare "bar" that means one.
+- **Windfury's extra attacks are hits.** A Windfury Weapon hit, a Windfury Totem hit, Windfury hits; never
+  strikes. Identifiers keep theirs (`windfuryTotemStrike`).
+- **"Full block".** A block that takes all of a hit's damage is a full block, and the hit is fully blocked; never
+  "blocked in full" or "a block that leaves no damage".
+- **"Use", never "spend".** A cast, hit or tick uses a charge, a stack or a buff, and a cast takes its cost. "Spend"
+  stays for time, a budget and talent points. Identifiers keep theirs (`AttachChargeSpender`).
+- **"ICD"**, never "internal cooldown".
+- **"The spell's", never "the row's".** A spell's fields (duration, class flags, attributes) are the spell's, and a
+  talent's are the talent's. Where the source matters, name the game files: "the game files state 30% where logs read
+  25%". "Row" stays for an override row, a row of a named game table, a record the spell store code builds or looks
+  up, a test or UI table, and the `row` identifier.
+- **"Not in game files."** A sentence that only says the data lacks something is that short:
+  `The tooltip says these effects cause no threat. Not in game files.` When it names what is lacking:
+  `No rate in game files; the item's entry carries it.` A clause inside a longer sentence keeps "the game files state
+  no …".
 
 ## Plain prose
 
@@ -77,7 +101,8 @@ fact stay. A contrast that corrects a real misreading stays, and where the two d
 
 ## Before committing
 
-- Grep the added lines for `client`, `golden` and `used to`, and check each hit against the rules above.
+- Grep the added lines for `client`, `golden`, `used to`, `spen[dt]`, `internal cooldown` and `row's`, and check each
+  hit against the rules above.
 - Check the branch's messages for trailers and links; this prints 0 when they are clean:
   `git log --format=%B origin/master..HEAD | grep -ciE 'co-authored-by|generated with|claude-session|claude\.ai'`
 - `npx oxfmt . --check` (`npm run fmt`, the CI format gate) covers markdown in `docs/` and `.github/`, so run

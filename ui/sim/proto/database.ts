@@ -1,7 +1,7 @@
 import { EquipmentSpec, ItemRandomSuffix, ItemSlot, ItemSpec, ItemSwap, PresetEncounter, PresetTarget } from '@generated/proto/common';
 import { Consumable, ItemEffectRandPropPoints, SimDatabase } from '@generated/proto/db';
 import { SpellEffect } from '@generated/proto/spell';
-import { IconData, UIDatabase, UIEnchant as Enchant, UIFaction, UIItem as Item, UINPC as Npc, UIZone as Zone } from '@generated/proto/ui';
+import { IconData, SetBonusProcRate, UIDatabase, UIEnchant as Enchant, UIFaction, UIItem as Item, UINPC as Npc, UIZone as Zone } from '@generated/proto/ui';
 
 import { CacheHandler } from '../cache/cache_handler';
 import { CHARACTER_LEVEL } from '../constants/mechanics';
@@ -10,7 +10,7 @@ import { EquippedItem } from './equipped_item';
 import { Gear, ItemSwapGear } from './gear';
 import { enchantAppliesToItem, getEligibleEnchantSlots, getEligibleItemSlots } from './items';
 import { Stats } from './stats';
-import { WOWHEAD_DOMAIN, WOWHEAD_EXPANSION_ENV } from './wowhead';
+import { loadLocalIcons, WOWHEAD_DOMAIN, WOWHEAD_EXPANSION_ENV } from './wowhead';
 
 const dbUrlJson = '/forever/assets/database/db.json';
 const dbUrlBin = '/forever/assets/database/db.bin';
@@ -31,7 +31,8 @@ export class Database {
 	static async get(): Promise<Database> {
 		if (!Database.loadPromise) {
 			Database.loadPromise = (async () => {
-				const [dbData, itemFirstSeen] = await Promise.all([Database.loadWithRetry(), Database.loadItemFirstSeen()]);
+				// Every icon url is built after the database loads, so the local icon manifest loads with it.
+				const [dbData, itemFirstSeen] = await Promise.all([Database.loadWithRetry(), Database.loadItemFirstSeen(), loadLocalIcons()]);
 				const db = new Database(dbData, itemFirstSeen);
 				Database.instance = db;
 				return db;
@@ -124,6 +125,7 @@ export class Database {
 	private readonly spellIcons: Record<number, IconData> = {};
 	private readonly consumables = new Map<number, Consumable>();
 	private readonly spellEffects = new Map<number, SpellEffect>();
+	private readonly setBonusProcRates: SetBonusProcRate[] = [];
 
 	private loadedLeftovers = false;
 
@@ -185,6 +187,7 @@ export class Database {
 		db.spellIcons.forEach(data => (this.spellIcons[data.id] = data));
 		db.consumables.forEach(consumable => this.consumables.set(consumable.id, consumable));
 		db.spellEffects.forEach(spellEffect => this.spellEffects.set(spellEffect.id, spellEffect));
+		this.setBonusProcRates.push(...db.setBonusProcRates);
 	}
 
 	getAllItems(): Array<Item> {
@@ -234,6 +237,14 @@ export class Database {
 
 	getEnchantsByEffectId(effectId: number): Array<Enchant> {
 		return this.enchantsByEffectId.get(effectId) ?? [];
+	}
+
+	getAllEnchants(): Array<Enchant> {
+		return [...this.enchantsByEffectId.values()].flat();
+	}
+
+	getSetBonusProcRates(): Array<SetBonusProcRate> {
+		return this.setBonusProcRates;
 	}
 
 	getNpc(npcId: number): Npc | null {
@@ -313,10 +324,11 @@ export class Database {
 		return new ItemSwapGear(gearMap);
 	}
 
+	// Takes either the spell the enchant grants or one that puts it on an item.
 	enchantSpellIdToEnchant(enchantSpellId: number): Enchant | undefined {
 		const enchant = Object.values(this.enchantsBySlot)
 			.flat()
-			.find(enchant => enchant.spellId == enchantSpellId);
+			.find(enchant => enchant.spellId == enchantSpellId || enchant.applySpellIds.includes(enchantSpellId));
 		return enchant;
 	}
 

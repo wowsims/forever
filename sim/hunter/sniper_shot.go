@@ -12,16 +12,21 @@ func (hunter *Hunter) registerSniperShot() {
 		return
 	}
 
-	// The buff is the row's own aura: its duration, its charges and the range its second effect adds
-	// to the Shots its class flags name, Auto Shot among them. Sniper Shot is not one of them.
+	// The buff is the spell's own aura, whose second effect adds range to the Shots its class flags name,
+	// Auto Shot among them. Sniper Shot is not one of them.
 	buff := hunter.RegisterAura(spelldata.AuraConfig(sniperShotRank))
 	spelldata.ParseEffects(&hunter.Character, buff, sniperShotRank)
 
-	// One charge per Shot the range mod names, however many targets it hits. The row's proc flags hear
-	// every ranged hit, Sniper Shot's own among them, so the listener takes the mod's class flags.
-	// TODO: Ingame test needed: a Shot that misses keeps the charge (the row's proc flags ask for damage
-	// dealt), and Multi-Shot spends one charge per cast.
-	spelldata.AttachChargeSpender(&hunter.Character, buff, sniperShotRank, "Sniper Shot - Spend")
+	// One charge per Shot the range mod names. The spell's proc flags hear every ranged hit, Sniper
+	// Shot's own among them, so the listener takes the mod's class flags. Charge use in EV-0198.
+	spelldata.AttachChargeSpender(&hunter.Character, buff, sniperShotRank, "Sniper Shot - Spend",
+		func(_ *core.Character, trigger *core.ProcTrigger) {
+			trigger.Callback = core.CallbackOnCastResult
+			trigger.Outcome = core.OutcomeEmpty
+			trigger.RequireDamageDealt = false
+			trigger.RequireDamageComponent = false
+			trigger.TriggerImmediately = true
+		})
 
 	config := spelldata.SpellConfig(&hunter.Unit, sniperShotRank, spelldata.Melee(core.ProcMaskRangedSpecial))
 	hunter.hasteRangedCast(&config)

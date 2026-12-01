@@ -6,10 +6,16 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"fmt"
+	"os"
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/tools"
+	"github.com/wowsims/forever/tools/database/dbc"
+	"github.com/wowsims/forever/tools/database/overrides"
 	googleProto "google.golang.org/protobuf/proto"
 )
 
@@ -93,6 +99,9 @@ const questieTestQuestMeta = `local meta = {
     ['name'] = 1,
     ['zoneOrSort'] = 2, -- int, <0: QuestSort.dbc ID
     ['requiredRaces'] = 3, -- Allowed-race bitmask.
+    ['objectives'] = 4,
+    ['requiredSourceItems'] = 5,
+    ['requiredClasses'] = 6, -- Allowed-class bitmask.
   },
 }`
 
@@ -112,7 +121,7 @@ const questieTestQuestRow = "## X-Quest-8561-S: "
 // with a null zone, item 102 has no table fields, and item 103 has a vendors field its presence bits leave out. Item
 // 104 is dropped by the two NPCs that have rows and one that has none, and item 105 by more NPCs than are listed, in
 // two zones. A vendor sells items 106 and 107, whose drop lists name that vendor, the second with more NPCs than are
-// listed. More NPCs than are listed drop item 108, all in one zone. Item 109 lists eight NPCs, six with no zone, and
+// listed. More NPCs than are listed drop item 108, all in one zone. Item 109 lists eight NPCs in two zones, six of them with no zone, and
 // the only vendor of item 110 has no zone. Item 111 rewards the Alliance and Horde quests of Darkmantle Cap and one any
 // race may take, and item 112 is sold by a vendor of each kind of friendlyToFaction.
 func questieTestTOC() string {
@@ -122,8 +131,11 @@ func questieTestTOC() string {
 		questieChunks("Item-IDS", questieIDs(100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112), 3),
 		"## X-Item-111-S: " + questieValue(map[any]any{1: "Darkmantle Cap", "p": 1 << 1}),
 		"## X-Item-111-2: " + questieValue([]any{9004, 9010, 9011}),
-		"## X-Quest-9004-S: " + questieValue(map[any]any{1: "Saving the Best for Last", 3: 4294967373}),
-		"## X-Quest-9010-S: " + questieValue(map[any]any{1: "Saving the Best for Last", 3: 8589934770}),
+		"## X-Quest-9004-S: " + questieValue(map[any]any{1: "Saving the Best for Last", 2: 3456, 3: 4294967373, 6: 1 | 1<<8, "p": 1 << 3}),
+		"## X-Quest-9004-4: " + questieValue([]any{nil, nil, []any{[]any{22361, nil, 0}, []any{12360, "Bars"}}}),
+		"## X-Quest-9010-S: " + questieValue(map[any]any{1: "Saving the Best for Last", 2: -364, 3: 8589934770, "p": 1<<3 | 1<<4}),
+		"## X-Quest-9010-4: " + questieValue(map[any]any{3: []any{[]any{22361}}}),
+		"## X-Quest-9010-5: " + questieValue([]any{15407}),
 		"## X-Quest-9011-S: " + questieValue(map[any]any{1: "Any Race", 3: 0}),
 		"## X-Item-112-S: " + questieValue(map[any]any{1: "Sold To Sides", "p": 1 << 2}),
 		"## X-Item-112-3: " + questieValue([]any{51, 52, 53, 54}),
@@ -181,9 +193,25 @@ func questieTestTOC() string {
 }
 
 func TestParseQuestieData(t *testing.T) {
-	db, err := parseQuestieData(questieTestTOC(), questieTestItemMeta, questieTestQuestMeta, questieTestNpcMeta)
+	db, quests, err := parseQuestieData(questieTestTOC(), questieTestItemMeta, questieTestQuestMeta, questieTestNpcMeta, newNpcPlacement(nil, nil, nil))
 	if err != nil {
 		t.Fatal(err)
+	}
+
+	// Objectives come as a list of groups or as a map from group number, and the items no objective names follow.
+	wantQuests := map[int32]*QuestieQuest{
+		8561: {Zone: -15},
+		9004: {Zone: 3456, Items: []int32{22361, 12360}, Classes: 1 | 1<<8},
+		9010: {Zone: -364, Items: []int32{22361, 15407}},
+		9011: {},
+	}
+	if len(quests) != len(wantQuests) {
+		t.Errorf("got %d quests, want the %d reward quests that have a row", len(quests), len(wantQuests))
+	}
+	for id, want := range wantQuests {
+		if !reflect.DeepEqual(quests[id], want) {
+			t.Errorf("quest %d = %+v, want %+v", id, quests[id], want)
+		}
 	}
 
 	want := map[int32][]*proto.UIItemSource{
@@ -200,10 +228,7 @@ func TestParseQuestieData(t *testing.T) {
 		106: {{Source: &proto.UIItemSource_SoldBy{SoldBy: &proto.SoldBySource{NpcId: 5, NpcName: `Grizzle "Rings, Bands" O'Hare`, ZoneId: 1519}}}},
 		107: {{Source: &proto.UIItemSource_SoldBy{SoldBy: &proto.SoldBySource{NpcId: 5, NpcName: `Grizzle "Rings, Bands" O'Hare`, ZoneId: 1519}}}},
 		108: {{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{OtherName: multipleNpcsName, ZoneId: 721}}}},
-		109: {
-			{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{NpcId: 5, ZoneId: 1519}}},
-			{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{NpcId: 7, ZoneId: 28}}},
-		},
+		109: {{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{OtherName: worldDropName}}}},
 		110: {
 			{Source: &proto.UIItemSource_SoldBy{SoldBy: &proto.SoldBySource{NpcId: 6, NpcName: "Nowhere Vendor"}}},
 			{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{NpcId: 7, ZoneId: 28}}},
@@ -244,20 +269,77 @@ func TestParseQuestieData(t *testing.T) {
 	}
 }
 
+// A reward link QuestieDB lacks takes the quest's name, side and zone from its row, after the item's own links. A link
+// QuestieDB already has and a quest it has no row for stop the parse, and an item it has no row for fails
+// rewardLinksHaveItems.
+func TestParseQuestieDataTakesRewardLinks(t *testing.T) {
+	links := overrides.QuestRewardLinks
+	t.Cleanup(func() { overrides.QuestRewardLinks = links })
+	parse := func(table map[int32][]int32) (*WowDatabase, map[int32]*QuestieQuest, error) {
+		overrides.QuestRewardLinks = table
+		return parseQuestieData(questieTestTOC(), questieTestItemMeta, questieTestQuestMeta, questieTestNpcMeta, newNpcPlacement(nil, nil, nil))
+	}
+	for name, table := range map[string]map[int32][]int32{
+		"a link QuestieDB has": {111: {9004}},
+		"a quest with no row":  {102: {9999}},
+	} {
+		if _, _, err := parse(table); err == nil {
+			t.Errorf("%s: parsed without an error", name)
+		}
+	}
+	if db, _, err := parse(map[int32][]int32{999: {9010}}); err != nil {
+		t.Fatal(err)
+	} else if rewardLinksHaveItems(db) == nil {
+		t.Error("an item with no row: rewardLinksHaveItems found no error")
+	}
+
+	db, quests, err := parse(map[int32][]int32{102: {9010}, 111: {8561}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ApplyQuestZones(db, quests, map[int32]string{})
+
+	quest := func(id int32, name string, zone int32, faction proto.Faction) *proto.UIItemSource {
+		return &proto.UIItemSource{Source: &proto.UIItemSource_Quest{Quest: &proto.QuestSource{Id: id, Name: name, ZoneId: zone, Faction: faction}}}
+	}
+	for id, want := range map[int32][]*proto.UIItemSource{
+		102: {quest(9010, "Saving the Best for Last", -364, proto.Faction_Horde)},
+		111: {
+			quest(9004, "Saving the Best for Last", 0, proto.Faction_Alliance),
+			quest(9010, "Saving the Best for Last", -364, proto.Faction_Horde),
+			quest(9011, "Any Race", 0, proto.Faction_Unknown),
+			quest(8561, "Conqueror's Crown", -15, proto.Faction_Unknown),
+		},
+	} {
+		got := db.Items[id].GetSources()
+		if len(got) != len(want) {
+			t.Errorf("item %d sources = %v, want %v", id, got, want)
+			continue
+		}
+		for i := range want {
+			if !googleProto.Equal(got[i], want[i]) {
+				t.Errorf("item %d source %d = %v, want %v", id, i, got[i], want[i])
+			}
+		}
+	}
+}
+
 func TestParseQuestieDataRejectsMalformedData(t *testing.T) {
 	toc := questieTestTOC()
 	vendorsPart := "## X-Item-101-3-2: "
 	for name, test := range map[string]struct{ toc, itemMeta string }{
-		"missing chunk":      {strings.Replace(toc, vendorsPart, "## X-Item-101-3-9: ", 1), questieTestItemMeta},
-		"bad base64":         {toc + "\n" + vendorsPart + "!", questieTestItemMeta},
-		"truncated CBOR":     {toc + "\n" + questieTestQuestRewards + questieValue([]any{8561, 9999})[:4], questieTestItemMeta},
-		"id is not a number": {toc + "\n" + questieTestQuestRewards + questieValue([]any{"8561"}), questieTestItemMeta},
-		"name is a number":   {toc + "\n" + questieTestQuestRow + questieValue([]any{8561}), questieTestItemMeta},
-		"missing key":        {toc, strings.Replace(questieTestItemMeta, "['vendors'] = 3,", "", 1)},
-		"no IDS":             {strings.Replace(toc, "## X-Npc-IDS: ", "## X-Npc-Ids: ", 1), questieTestItemMeta},
-		"bad field index":    {toc, strings.Replace(questieTestItemMeta, "['name'] = 1,", "['name'] = 64,", 1)},
+		"missing chunk":            {strings.Replace(toc, vendorsPart, "## X-Item-101-3-9: ", 1), questieTestItemMeta},
+		"bad base64":               {toc + "\n" + vendorsPart + "!", questieTestItemMeta},
+		"truncated CBOR":           {toc + "\n" + questieTestQuestRewards + questieValue([]any{8561, 9999})[:4], questieTestItemMeta},
+		"id is not a number":       {toc + "\n" + questieTestQuestRewards + questieValue([]any{"8561"}), questieTestItemMeta},
+		"name is a number":         {toc + "\n" + questieTestQuestRow + questieValue([]any{8561}), questieTestItemMeta},
+		"missing key":              {toc, strings.Replace(questieTestItemMeta, "['vendors'] = 3,", "", 1)},
+		"no IDS":                   {strings.Replace(toc, "## X-Npc-IDS: ", "## X-Npc-Ids: ", 1), questieTestItemMeta},
+		"bad field index":          {toc, strings.Replace(questieTestItemMeta, "['name'] = 1,", "['name'] = 64,", 1)},
+		"objectives are a number":  {toc + "\n## X-Quest-9004-4: " + questieValue(7), questieTestItemMeta},
+		"item objective has no id": {toc + "\n## X-Quest-9004-4: " + questieValue([]any{nil, nil, []any{[]any{"Bars"}}}), questieTestItemMeta},
 	} {
-		if _, err := parseQuestieData(test.toc, test.itemMeta, questieTestQuestMeta, questieTestNpcMeta); err == nil {
+		if _, _, err := parseQuestieData(test.toc, test.itemMeta, questieTestQuestMeta, questieTestNpcMeta, newNpcPlacement(nil, nil, nil)); err == nil {
 			t.Errorf("%s: parsed without an error", name)
 		}
 	}
@@ -301,7 +383,7 @@ func TestPruneQuestieSources(t *testing.T) {
 }
 
 // An item keeps what it has. An AtlasLoot drop keeps QuestieDB's drops out and not its vendors, and an item QuestieDB
-// has no row for stays as it was, so nothing makes a world drop of the absence of data.
+// has no row for stays as it was.
 func TestAppendQuestieSources(t *testing.T) {
 	atlasDrop := &proto.UIItemSource{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{NpcId: 1, ZoneId: 2017, Difficulty: proto.DungeonDifficulty_DifficultyDungeon}}}
 	questieDrop := &proto.UIItemSource{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{NpcId: 2, ZoneId: 28}}}
@@ -342,5 +424,203 @@ func TestAppendQuestieSources(t *testing.T) {
 	}
 	if len(db.Items) != 5 {
 		t.Errorf("%d items, want the 5 the database has", len(db.Items))
+	}
+}
+
+// Item 1 is the Sunken Temple case: a warrior quest's bind-on-pickup reward. Item 4 comes from that warrior
+// quest and from one any class may take, and item 9's two quests together allow every class.
+func TestApplyQuestClasses(t *testing.T) {
+	quest := func(id int32) *proto.UIItemSource {
+		return &proto.UIItemSource{Source: &proto.UIItemSource_Quest{Quest: &proto.QuestSource{Id: id}}}
+	}
+	crafted := &proto.UIItemSource{Source: &proto.UIItemSource_Crafted{Crafted: &proto.CraftedSource{SpellId: 5}}}
+	quests := map[int32]*QuestieQuest{8425: {Classes: 1}, 8418: {Classes: 1 << 1}, 1: {}, 792: {Classes: 1503 &^ 1}}
+
+	db := NewWowDatabase()
+	items := map[int]dbc.Item{}
+	for id, sources := range map[int32][]*proto.UIItemSource{
+		1: {quest(8425)},
+		2: {quest(8425), quest(8418)},
+		3: {quest(8425), crafted},
+		4: {quest(8425), quest(1)},
+		5: {quest(8425)},
+		6: {quest(8425)},
+		7: {quest(9999)},
+		8: nil,
+		9: {quest(8425), quest(792)},
+	} {
+		db.Items[id] = &proto.UIItem{Id: id, Sources: sources}
+		items[int(id)] = dbc.Item{Bonding: dbc.BIND_ON_ACQUIRE}
+	}
+	db.Items[6].ClassAllowlist = []proto.Class{proto.Class_ClassMage}
+	items[5] = dbc.Item{Bonding: dbc.BIND_ON_EQUIP}
+	ApplyQuestClasses(db, quests, items)
+
+	for id, want := range map[int32][]proto.Class{
+		1: {proto.Class_ClassWarrior},
+		2: {proto.Class_ClassWarrior, proto.Class_ClassPaladin},
+		3: nil,
+		4: nil,
+		5: nil,
+		6: {proto.Class_ClassMage},
+		7: nil,
+		8: nil,
+		9: nil,
+	} {
+		if got := db.Items[id].ClassAllowlist; !slices.Equal(got, want) {
+			t.Errorf("item %d allowlist = %v, want %v", id, got, want)
+		}
+	}
+}
+
+func TestApplyQuestZones(t *testing.T) {
+	quest := func(id int32) *proto.UIItemSource {
+		return &proto.UIItemSource{Source: &proto.UIItemSource_Quest{Quest: &proto.QuestSource{Id: id}}}
+	}
+	inZone, byTheme, noRow, noArea, vendor := quest(1), quest(2), quest(3), quest(4), soldBySource(5)
+	questie := NewWowDatabase()
+	questie.Items[10] = &proto.UIItem{Id: 10, Sources: []*proto.UIItemSource{inZone, byTheme, noRow, noArea, vendor}}
+	ApplyQuestZones(questie,
+		map[int32]*QuestieQuest{1: {Zone: 1517}, 2: {Zone: -364}, 4: {Zone: 99999}},
+		map[int32]string{1517: "Uldaman", 1519: "Stormwind City"})
+
+	for _, want := range []struct {
+		id     int32
+		source *proto.UIItemSource
+		zone   int32
+	}{{1, inZone, 1517}, {2, byTheme, -364}, {3, noRow, 0}, {4, noArea, 0}} {
+		if got := want.source.GetQuest().ZoneId; got != want.zone {
+			t.Errorf("quest %d zone = %d, want %d", want.id, got, want.zone)
+		}
+	}
+	if got := vendor.GetSoldBy().ZoneId; got != 1519 {
+		t.Errorf("vendor zone = %d, want 1519", got)
+	}
+}
+
+func TestAddQuestZones(t *testing.T) {
+	questIn := func(id, zone int32) *proto.UIItemSource {
+		return &proto.UIItemSource{Source: &proto.UIItemSource_Quest{Quest: &proto.QuestSource{Id: id, ZoneId: zone}}}
+	}
+	held := &proto.UIZone{Id: 1337, Name: "Held Uldaman", AreaTypes: []proto.AreaType{proto.AreaType(1)}}
+	db := NewWowDatabase()
+	db.Zones[1337] = held
+	from := NewWowDatabase()
+	from.Items[10] = &proto.UIItem{Id: 10, Sources: []*proto.UIItemSource{questIn(1, 1337), questIn(2, 1517), questIn(3, -364), questIn(4, 0), dropSource(5, 28)}}
+	enchant := &proto.UIEnchant{EffectId: 1, Sources: []*proto.UIItemSource{questIn(6, 1769)}}
+	from.Enchants[EnchantToDBKey(enchant)] = enchant
+	AddQuestZones(db, from, map[int32]string{28: "Western Plaguelands", 1337: "Uldaman", 1517: "Uldaman", 1769: "Timbermaw Hold"})
+
+	if db.Zones[1337] != held || held.Name != "Held Uldaman" || len(held.AreaTypes) != 1 {
+		t.Errorf("zone 1337 = %v, want the held row unchanged", db.Zones[1337])
+	}
+	for _, want := range []*proto.UIZone{{Id: 1517, Name: "Uldaman"}, {Id: 1769, Name: "Timbermaw Hold"}} {
+		if got := db.Zones[want.Id]; !googleProto.Equal(got, want) {
+			t.Errorf("zone %d = %v, want %v", want.Id, got, want)
+		}
+	}
+	if len(db.Zones) != 3 {
+		t.Errorf("%d zones, want 3 (none for -364, 0 or a drop's zone)", len(db.Zones))
+	}
+}
+
+// Every quest source the UI reads carries its quest's zone, and the UI database names a positive one.
+func TestCommittedQuestSourcesCarryTheirZone(t *testing.T) {
+	db := ReadDatabaseFromJson(tools.ReadFile("../../assets/database/db.json"))
+	leftovers := ReadDatabaseFromJson(tools.ReadFile("../../assets/database/leftover_db.json"))
+	quests := ReadQuestieQuests("../../assets/db_inputs/questie_quests.json")
+
+	zoned := 0
+	check := func(sources []*proto.UIItemSource) {
+		for _, source := range sources {
+			quest := source.GetQuest()
+			if quest == nil {
+				continue
+			}
+			var want int32
+			if q := quests[quest.Id]; q != nil {
+				want = q.Zone
+			}
+			got := quest.ZoneId
+			if got != want && !(want > 0 && got == 0) {
+				t.Errorf("quest %d zone = %d, want %d; run gen_db -gen=db", quest.Id, got, want)
+			}
+			if got != 0 {
+				zoned++
+			}
+			if got > 0 && db.Zones[got] == nil {
+				t.Errorf("quest %d names zone %d, which db.json has no row for", quest.Id, got)
+			}
+		}
+	}
+	for _, source := range []*WowDatabase{db, leftovers} {
+		for _, item := range source.Items {
+			check(item.Sources)
+		}
+		for _, enchant := range source.Enchants {
+			check(enchant.Sources)
+		}
+	}
+	if zoned == 0 {
+		t.Errorf("no quest source carries a zone; run gen_db -gen=db")
+	}
+}
+
+// A drop in a dungeon or raid zone carries its difficulty, an NPC's drop its NPC's zone, and the drops of one zone
+// share a difficulty.
+func TestCommittedDropsCarryTheirZoneDifficulty(t *testing.T) {
+	db := ReadDatabaseFromJson(tools.ReadFile("../../assets/database/db.json"))
+	leftovers := ReadDatabaseFromJson(tools.ReadFile("../../assets/database/leftover_db.json"))
+
+	var raidZones, dungeonZones map[int32]bool
+	DatabasePath = "wowsims.db"
+	if _, err := os.Stat(DatabasePath); err == nil {
+		helper, err := NewDBHelper()
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer helper.Close()
+		raidMaps, err := LoadRaidZoneMaps(helper)
+		if err != nil {
+			t.Fatal(err)
+		}
+		raidZones = map[int32]bool{}
+		for zone := range raidMaps {
+			raidZones[zone] = true
+		}
+		if dungeonZones, err = LoadDungeonZoneIDs(helper); err != nil {
+			t.Fatal(err)
+		}
+	} else {
+		t.Logf("no game files database at %s: the instance zones go unchecked", DatabasePath)
+	}
+
+	byZone := map[int32]proto.DungeonDifficulty{}
+	for _, source := range []*WowDatabase{db, leftovers} {
+		for _, item := range source.Items {
+			for _, itemSource := range item.Sources {
+				drop := itemSource.GetDrop()
+				if drop == nil || drop.ZoneId == 0 {
+					continue
+				}
+				if npc := db.Npcs[drop.NpcId]; drop.NpcId != 0 && npc != nil && npc.ZoneId != drop.ZoneId {
+					t.Errorf("item %d drops from NPC %d in zone %d, whose zone is %d", item.Id, drop.NpcId, drop.ZoneId, npc.ZoneId)
+				}
+				if seen, ok := byZone[drop.ZoneId]; ok && seen != drop.Difficulty {
+					t.Errorf("item %d drops in zone %d at %v, another drop there at %v", item.Id, drop.ZoneId, drop.Difficulty, seen)
+				}
+				byZone[drop.ZoneId] = drop.Difficulty
+				if raidZones == nil {
+					continue
+				}
+				want := proto.DungeonDifficulty_DifficultyUnknown
+				if raidZones[drop.ZoneId] || dungeonZones[drop.ZoneId] {
+					want = ParseDungeonDifficulty(raidZones[drop.ZoneId])
+				}
+				if drop.Difficulty != want {
+					t.Errorf("item %d drops in zone %d at %v, want %v", item.Id, drop.ZoneId, drop.Difficulty, want)
+				}
+			}
+		}
 	}
 }

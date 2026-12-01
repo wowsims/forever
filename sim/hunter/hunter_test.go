@@ -38,7 +38,7 @@ func TestHunter(t *testing.T) {
 			Class:      proto.Class_ClassHunter,
 			Race:       proto.Race_RaceOrc,
 			OtherRaces: []proto.Race{proto.Race_RaceNightElf},
-			GearSet:    core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "p1"),
+			GearSet:    core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "prebis_weave"),
 			Talents:    DefaultMMTalents,
 			OtherTalentSets: []core.TalentsCombo{
 				{Label: "SV", Talents: DefaultSVTalents},
@@ -94,9 +94,9 @@ var DefaultOptions = &proto.Player_Hunter{
 	},
 }
 
-// Every pet family, fully trained, on one race, talent set and rotation: the pet's own suite, so
-// that each family's abilities run without multiplying the hunter's. The talents are Beast Mastery,
-// the pet's tree, and the rotation sends two hawks for each Arcane Shot, the two spells sharing a cooldown.
+// Every pet family, fully trained: the pet's own suite, so that each family's abilities run without
+// multiplying the hunter's. The rotation sends two hawks for each Arcane Shot, the two spells sharing a
+// cooldown.
 func TestHunterPets(t *testing.T) {
 	turretRotation := core.GetAplRotation("../../ui/specs/hunter/dps/apls", "default")
 	turretRotation.Label = "turret"
@@ -108,7 +108,7 @@ func TestHunterPets(t *testing.T) {
 		{
 			Class:            proto.Class_ClassHunter,
 			Race:             proto.Race_RaceOrc,
-			GearSet:          core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "p1"),
+			GearSet:          core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "prebis_weave"),
 			Talents:          DefaultBMTalents,
 			Consumables:      DefaultConsumables,
 			SpecOptions:      families[0],
@@ -121,8 +121,8 @@ func TestHunterPets(t *testing.T) {
 	}))
 }
 
-// Auto Shot needs the bow, gun or crossbow its row names: a thrown weapon in the ranged slot fires
-// none and starts no windup, the p1 bow fires them.
+// Auto Shot needs the bow, gun or crossbow its spell names: a thrown weapon in the ranged slot fires
+// none and starts no windup.
 func TestAutoShotNeedsABowGunOrCrossbow(t *testing.T) {
 	const thrown = 20814 // Master's Throwing Dagger
 	if item := core.GetItemByID(thrown); item == nil || item.RangedWeaponType != proto.RangedWeaponType_RangedWeaponTypeThrown {
@@ -131,7 +131,7 @@ func TestAutoShotNeedsABowGunOrCrossbow(t *testing.T) {
 	windup := "Casting " + core.ActionID{OtherID: proto.OtherAction_OtherActionShoot}.String()
 
 	autoShots := func(rangedID int32) (casts int32, windups int) {
-		gear := googleProto.Clone(core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "p1").GearSet).(*proto.EquipmentSpec)
+		gear := googleProto.Clone(core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "prebis_weave").GearSet).(*proto.EquipmentSpec)
 		if rangedID != 0 {
 			gear.Items[proto.ItemSlot_ItemSlotRanged] = &proto.ItemSpec{Id: rangedID}
 		}
@@ -164,16 +164,14 @@ func TestAutoShotNeedsABowGunOrCrossbow(t *testing.T) {
 	}
 
 	if casts, windups := autoShots(0); casts == 0 || windups == 0 {
-		t.Errorf("the p1 bow fired %d Auto Shots after %d windups, want some", casts, windups)
+		t.Errorf("the weave set's bow fired %d Auto Shots after %d windups, want some", casts, windups)
 	}
 	if casts, windups := autoShots(thrown); casts != 0 || windups != 0 {
 		t.Errorf("a thrown weapon fired %d Auto Shots after %d windups, want none", casts, windups)
 	}
 }
 
-// Sniper Shot's buff carries Auto Shot's reach past the 41 yards Hawk Eye gives it, for three Shots: a
-// hunter at 45 yards fires no Auto Shot until Sniper Shot lands, then lands at most three per Sniper
-// Shot, since a miss keeps its charge.
+// Sniper Shot's buff carries Auto Shot's reach past the 41 yards Hawk Eye gives it, for three Shots.
 func TestSniperShotExtendsAutoShotRange(t *testing.T) {
 	shots := func(castSniperShot bool) (sniperShots, autoShots, landed int32) {
 		rotation := &proto.APLRotation{Type: proto.APLRotation_TypeAPL}
@@ -186,7 +184,7 @@ func TestSniperShotExtendsAutoShotRange(t *testing.T) {
 			Name:               "Sniper Shot",
 			Race:               proto.Race_RaceOrc,
 			Class:              proto.Class_ClassHunter,
-			Equipment:          core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "p1").GearSet,
+			Equipment:          core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "prebis_weave").GearSet,
 			TalentsString:      DefaultMMTalents,
 			Spec:               DefaultOptions,
 			Rotation:           rotation,
@@ -319,9 +317,9 @@ func TestPetHitIsTheHuntersRangedHit(t *testing.T) {
 	}
 }
 
-// Lacerating Strikes refreshes the way Deep Wounds does: a bite while the bleed is up adds the unticked
-// damage to the new bleed and keeps the first bite's tick timer.
-func TestLaceratingStrikesRollsItsUntickedDamageIntoTheNextBite(t *testing.T) {
+// A bite while Lacerating Strikes bleeds replaces the bleed: the unticked damage is lost, and the new bite's
+// share starts a full set of ticks on a new timer, even when it ticks for less.
+func TestLaceratingStrikesReplacesTheBleedOnTheNextBite(t *testing.T) {
 	player := &proto.Player{
 		Name:          "Lacerate",
 		Race:          proto.Race_RaceOrc,
@@ -366,23 +364,22 @@ func TestLaceratingStrikesRollsItsUntickedDamageIntoTheNextBite(t *testing.T) {
 	landBite(700)
 	ticks := bleed.RemainingTicks()
 	stepUntil("the first tick", func() bool { return bleed.RemainingTicks() < ticks })
-	owed := bleed.OutstandingDmg()
-	nextTick := bleed.NextTickAt()
+	firstTimer := bleed.NextTickAt()
 
-	landBite(700)
-	if got, want := bleed.OutstandingDmg(), owed+700*share; math.Abs(got-want) > 1e-6 {
-		t.Errorf("a second bite left %v owed on the bleed, want the %v unticked plus %v", got, owed, 700*share)
+	landBite(300)
+	if got, want := bleed.OutstandingDmg(), 300*share; math.Abs(got-want) > 1e-6 {
+		t.Errorf("a second bite left %v owed on the bleed, want only its own %v", got, want)
 	}
 	if got := bleed.RemainingTicks(); got != ticks {
 		t.Errorf("a second bite left %d ticks on the bleed, want a full %d", got, ticks)
 	}
-	if got := bleed.NextTickAt(); got != nextTick {
-		t.Errorf("a second bite moved the next tick to %v, want it kept at %v", got, nextTick)
+	if got, want := bleed.NextTickAt(), sim.CurrentTime+bleed.TickPeriod(); got != want || got == firstTimer {
+		t.Errorf("a second bite left the next tick at %v, want a new timer at %v", got, want)
 	}
 }
 
-// Strider Kick's 30% speed lasts the row's 3 seconds, and a walk that outlasts it ends where it was
-// going: a walk out to range started 2.5 seconds after the kick runs its first half second at 130%.
+// Strider Kick's 30% speed lasts the spell's 3 seconds, and a walk that outlasts it ends where it was
+// going.
 func TestStriderKickSpeedRunsOutMidWalk(t *testing.T) {
 	player := &proto.Player{
 		Name:               "Kick",
@@ -434,9 +431,12 @@ func TestStriderKickSpeedRunsOutMidWalk(t *testing.T) {
 	}
 }
 
-// Enchant Boots - Minor Speed, the boots enchant Forever offers, runs the hunter 8% faster.
+// The run speed, in yards a second, of a hunter with nothing but Enchant Boots - Minor Speed raising it.
+var minorSpeedRun = 7 * (1 + spelldata.MustFind(13889).EffectN(1).Percent())
+
+// Enchant Boots - Minor Speed, the boots enchant Forever offers, runs the hunter faster by its share.
 func TestMinorSpeedBootsRunFaster(t *testing.T) {
-	gear := core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "p1").GearSet
+	gear := core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "prebis_weave").GearSet
 	gear = googleProto.Clone(gear).(*proto.EquipmentSpec)
 	gear.Items[proto.ItemSlot_ItemSlotFeet].Enchant = 911
 	player := &proto.Player{
@@ -455,13 +455,12 @@ func TestMinorSpeedBootsRunFaster(t *testing.T) {
 	}, simsignals.CreateSignals())
 	sim.Reset()
 	hunter := sim.Raid.Parties[0].Players[0].(*Hunter)
-	if got := hunter.GetMovementSpeed(); math.Abs(got-7*1.08) > 1e-9 {
-		t.Errorf("with Minor Speed on the boots the hunter runs %v yd/s, want %v", got, 7*1.08)
+	if got := hunter.GetMovementSpeed(); math.Abs(got-minorSpeedRun) > 1e-9 {
+		t.Errorf("with Minor Speed on the boots the hunter runs %v yd/s, want %v", got, minorSpeedRun)
 	}
 }
 
-// Survivalist's Discipline shortens the traps' shared cooldown by 20% a rank: a placed Explosive Trap
-// holds Immolation Trap back 30, 24 or 18 seconds.
+// Survivalist's Discipline shortens the traps' shared cooldown by 20% a rank.
 func TestSurvivalistsDisciplineShortensTheTrapCooldown(t *testing.T) {
 	for points, want := range []time.Duration{30 * time.Second, 24 * time.Second, 18 * time.Second} {
 		player := &proto.Player{
@@ -502,7 +501,7 @@ func TestAutoShotWindsUpWhenTheMoveEnds(t *testing.T) {
 		Name:               "Shot",
 		Race:               proto.Race_RaceOrc,
 		Class:              proto.Class_ClassHunter,
-		Equipment:          core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "p1").GearSet,
+		Equipment:          core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "prebis_weave").GearSet,
 		TalentsString:      DefaultMMTalents,
 		Spec:               DefaultOptions,
 		Rotation:           &proto.APLRotation{},
@@ -540,7 +539,7 @@ func TestAutoShotWaitsAReactionWhenTheWalkEndsOnTheMinimumRange(t *testing.T) {
 		Name:               "Line",
 		Race:               proto.Race_RaceOrc,
 		Class:              proto.Class_ClassHunter,
-		Equipment:          core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "p1").GearSet,
+		Equipment:          core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "prebis_weave").GearSet,
 		TalentsString:      DefaultMMTalents,
 		Spec:               DefaultOptions,
 		Rotation:           &proto.APLRotation{},
@@ -588,7 +587,7 @@ func TestMeleeSwingRestartsAutoShot(t *testing.T) {
 		Name:               "Swing",
 		Race:               proto.Race_RaceOrc,
 		Class:              proto.Class_ClassHunter,
-		Equipment:          core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "p1").GearSet,
+		Equipment:          core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "prebis_weave").GearSet,
 		TalentsString:      DefaultMMTalents,
 		Spec:               DefaultOptions,
 		Rotation:           &proto.APLRotation{},
@@ -617,9 +616,9 @@ func TestMeleeSwingRestartsAutoShot(t *testing.T) {
 }
 
 // Minor Speed and Strider Kick are both A_MOD_INCREASE_SPEED, of which only the highest counts: with
-// both the hunter runs at Strider Kick's 30%, and back at the boots' 8% once the kick runs out.
+// both the hunter runs at Strider Kick's share, and back at the boots' once the kick runs out.
 func TestMinorSpeedDoesNotStackWithStriderKick(t *testing.T) {
-	gear := googleProto.Clone(core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "p1").GearSet).(*proto.EquipmentSpec)
+	gear := googleProto.Clone(core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "prebis_weave").GearSet).(*proto.EquipmentSpec)
 	gear.Items[proto.ItemSlot_ItemSlotFeet].Enchant = 911
 	player := &proto.Player{
 		Name:               "Boots and Kick",
@@ -643,8 +642,8 @@ func TestMinorSpeedDoesNotStackWithStriderKick(t *testing.T) {
 		sim.Step()
 	}
 
-	if got := hunter.GetMovementSpeed(); math.Abs(got-7*1.08) > 1e-9 {
-		t.Fatalf("with the boots alone the hunter runs %v yd/s, want %v", got, 7*1.08)
+	if got := hunter.GetMovementSpeed(); math.Abs(got-minorSpeedRun) > 1e-9 {
+		t.Fatalf("with the boots alone the hunter runs %v yd/s, want %v", got, minorSpeedRun)
 	}
 	kick := hunter.GetSpell(core.ActionID{SpellID: striderKickRank.ID})
 	kick.SkipCastAndApplyEffects(sim, sim.Encounter.AllTargetUnits[0])
@@ -656,8 +655,8 @@ func TestMinorSpeedDoesNotStackWithStriderKick(t *testing.T) {
 		sim.AddPendingAction(&core.PendingAction{NextActionAt: end, OnAction: func(*core.Simulation) {}})
 		sim.Step()
 	}
-	if got := hunter.GetMovementSpeed(); math.Abs(got-7*1.08) > 1e-9 {
-		t.Errorf("after Strider Kick runs out the hunter runs %v yd/s, want the boots' %v", got, 7*1.08)
+	if got := hunter.GetMovementSpeed(); math.Abs(got-minorSpeedRun) > 1e-9 {
+		t.Errorf("after Strider Kick runs out the hunter runs %v yd/s, want the boots' %v", got, minorSpeedRun)
 	}
 }
 
@@ -701,6 +700,39 @@ func TestTrainerRanksBesideBookRanks(t *testing.T) {
 	trainerSting.Apply(sim)
 	if trainerSting.IsActive() || !bookSting.IsActive() {
 		t.Error("the trainer's Serpent Sting landed under the book rank, want it refused")
+	}
+}
+
+// Under Aspect of the Beast and Deadly Aspects, a Windfury Totem hit rolls Quick Strikes as a melee
+// swing does, and a main-hand special that is no counted swing never does.
+func TestWindfuryTotemsStrikeRollsQuickStrikes(t *testing.T) {
+	sim, hunter := newTalentSim("5", proto.HunterOptions_PetNone)
+	quickStrikesAura := hunter.GetAuraByID(core.ActionID{SpellID: quickStrikes.ID})
+	if hunter.Talents.DeadlyAspects == 0 || quickStrikesAura == nil {
+		t.Fatal("the hunter has no Deadly Aspects or no Quick Strikes")
+	}
+	hunter.AspectOfTheBeastAura.Activate(sim)
+
+	procs := func(spell *core.Spell) int {
+		count := 0
+		for range 500 {
+			quickStrikesAura.Deactivate(sim)
+			hunter.OnSpellHitDealt(sim, spell, &core.SpellResult{Target: hunter.CurrentTarget, Outcome: core.OutcomeHit, Damage: 100})
+			for end := sim.CurrentTime + 2*core.SpellBatchWindow; sim.CurrentTime < end && !sim.Step(); {
+			}
+			if quickStrikesAura.IsActive() {
+				count++
+			}
+		}
+		return count
+	}
+	strike := &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial, Flags: core.SpellFlagCountsAsSwing, DefenseType: core.DefenseTypeMelee, Unit: &hunter.Unit}
+	special := &core.Spell{ProcMask: core.ProcMaskMeleeMHSpecial, DefenseType: core.DefenseTypeMelee, Unit: &hunter.Unit}
+	if got := procs(strike); got == 0 {
+		t.Error("500 Windfury Totem hits procced no Quick Strikes")
+	}
+	if got := procs(special); got != 0 {
+		t.Errorf("500 main-hand specials procced Quick Strikes %d times, want none", got)
 	}
 }
 
@@ -754,6 +786,105 @@ var DefaultConsumables = &proto.ConsumesSpec{
 	OffensivePotId: 250943,                 // Major Frenzy Potion
 	ConjuredId:     12662,                  // Demonic Rune
 	ExplosiveId:    18588,                  // Ez-Thro Dynamite II
-	// Goblin Sapper Charge, Scroll of Agility IV, Scroll of Strength IV
-	ExtraIds: []int32{10646, 10309, 10310},
+	// Goblin Sapper Charge, Scroll of Strength IV
+	ExtraIds: []int32{10646, 10310},
+}
+
+// A Shot the range modifier names uses a Sniper Shot charge at its cast, a miss included; Serpent Sting,
+// which it does not name, uses none.
+func TestSniperShotChargeGoesAtTheShotsCast(t *testing.T) {
+	sim, hunter := newTalentSim(DefaultMMTalents, proto.HunterOptions_PetNone)
+	target := hunter.CurrentTarget
+	buff := hunter.GetAura(sniperShotRank.Name)
+	hunter.AttackTables[target.UnitIndex].Ranged.BaseMissChance = 1
+
+	for _, tc := range []struct {
+		name  string
+		spell *core.Spell
+		spent int32
+	}{
+		{"a missed Arcane Shot", hunter.GetSpell(core.ActionID{SpellID: arcaneShotRank.ID}), 1},
+		{"a missed Auto Shot", hunter.AutoAttacks.RangedAuto(), 1},
+		{"a Serpent Sting", hunter.GetSpell(core.ActionID{SpellID: serpentStingBookRank.ID}), 0},
+	} {
+		buff.Activate(sim)
+		buff.SetStacks(sim, buff.MaxStacks)
+		tc.spell.SkipCastAndApplyEffects(sim, target)
+		if got := buff.MaxStacks - buff.GetStacks(); got != tc.spent {
+			t.Errorf("%s spent %d Sniper Shot charges, want %d", tc.name, got, tc.spent)
+		}
+	}
+}
+
+// Multi-Shot reads ranged attack power once, on its first target, and each target's hit takes its own
+// ranged attack power against its mob type. With the same seed, a Humanoid second takes the same damage
+// after a Beast as after another Humanoid, which pins the damage each point adds.
+func TestMultiShotTakesEachTargetsOwnVersusRangedAttackPower(t *testing.T) {
+	humanoid, beast := proto.MobType_MobTypeHumanoid, proto.MobType_MobTypeBeast
+	damage := func(mobTypes []proto.MobType, humanoidRangedAttackPower float64) []float64 {
+		encounter := core.MakeSingleTargetEncounter(0)
+		encounter.Targets = nil
+		for _, mobType := range mobTypes {
+			target := core.FreshDefaultTargetConfig()
+			target.MobType = mobType
+			encounter.Targets = append(encounter.Targets, target)
+		}
+		player := &proto.Player{
+			Name:          "Versus",
+			Race:          proto.Race_RaceOrc,
+			Class:         proto.Class_ClassHunter,
+			Equipment:     core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "prebis_weave").GearSet,
+			TalentsString: DefaultMMTalents,
+			Spec: &proto.Player_Hunter{Hunter: &proto.Hunter{Options: &proto.Hunter_Options{
+				ClassOptions: &proto.HunterOptions{PetType: proto.HunterOptions_PetNone},
+			}}},
+			Rotation: &proto.APLRotation{},
+		}
+		sim := core.NewSim(&proto.RaidSimRequest{
+			Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+			Encounter:  encounter,
+			SimOptions: &proto.SimOptions{RandomSeed: 1},
+		}, simsignals.CreateSignals())
+		sim.Reset()
+		hunter := sim.Raid.Parties[0].Players[0].(*Hunter)
+		hunter.AutoAttacks.CancelAutoSwing(sim)
+		hunter.AddMobTypeBonusStats(core.ActionID{ItemID: 1}, stats.Stats{stats.RangedAttackPower: humanoidRangedAttackPower}, humanoid)
+		spell := hunter.GetSpell(core.ActionID{SpellID: multiShotRank.ID})
+		if spell == nil {
+			t.Fatal("the hunter has no Multi-Shot")
+		}
+
+		for range 50 {
+			spell.SkipCastAndApplyEffects(sim, sim.Encounter.ActiveTargetUnits[0])
+			landed := sim.CurrentTime + 3*time.Second
+			sim.AddPendingAction(&core.PendingAction{NextActionAt: landed, OnAction: func(*core.Simulation) {}})
+			for sim.CurrentTime < landed {
+				sim.Step()
+			}
+		}
+		var dealt []float64
+		for _, target := range sim.Encounter.ActiveTargetUnits {
+			dealt = append(dealt, spell.SpellMetrics[target.UnitIndex].TotalDamage)
+		}
+		return dealt
+	}
+
+	readOnBeast, readOnHumanoid := damage([]proto.MobType{beast, humanoid}, 300)[1], damage([]proto.MobType{humanoid, humanoid}, 300)[1]
+	if math.Abs(readOnBeast-readOnHumanoid) > 1e-9*readOnHumanoid {
+		t.Errorf("Multi-Shot dealt the second Humanoid %.6f after a Beast, want the %.6f it takes after a Humanoid", readOnBeast, readOnHumanoid)
+	}
+	for _, mobTypes := range [][]proto.MobType{{humanoid, beast}, {beast, humanoid}} {
+		without, with := damage(mobTypes, 0), damage(mobTypes, 300)
+		for i, mobType := range mobTypes {
+			if without[i] == 0 {
+				t.Fatalf("Multi-Shot on %v dealt no damage to its %v target, so the check proves nothing", mobTypes, mobType)
+			}
+			if mobType == beast && math.Abs(with[i]-without[i]) > 1e-6*without[i] {
+				t.Errorf("Multi-Shot on %v dealt the Beast %.4f with ranged attack power against Humanoids, want its %.4f without", mobTypes, with[i], without[i])
+			}
+			if mobType == humanoid && with[i] <= without[i] {
+				t.Errorf("Multi-Shot on %v dealt the Humanoid %.4f with ranged attack power against Humanoids, want above its %.4f without", mobTypes, with[i], without[i])
+			}
+		}
+	}
 }

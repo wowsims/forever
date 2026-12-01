@@ -2,16 +2,17 @@ import { ConnectedIconEnumPicker } from '@features/inputs/components/ConnectedIc
 import { ConnectedIconPicker } from '@features/inputs/components/ConnectedIconPicker';
 import { ConnectedMultiIconPicker } from '@features/inputs/components/ConnectedMultiIconPicker';
 import type { MultiIconPickerConfig } from '@features/inputs/configs';
-import { CONSUMABLE_PICKER_FIELDS, consumableColumns } from '@features/settings/model/consumables';
+import { consumableColumns, OVERWRITTEN_PICKER_FIELDS } from '@features/settings/model/consumables';
 import { clearMultiIconInputs } from '@features/settings/model/multi_icon';
 import i18n from '@i18n/config';
-import { usePlayer } from '@sim/context/SimHostContext';
+import { usePlayer, useSim } from '@sim/context/SimHostContext';
+import { useSimStore } from '@sim/hooks/useSimStore';
 import { useStoreField } from '@sim/hooks/useStoreField';
 import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
 import type { Player } from '@sim/player/player';
 import { Database } from '@sim/proto/database';
 import { CONSUMABLE_ORDER_FIELDS, consumableOrderOf, orderedByEp } from '@sim/settings/consumables';
-import { IconEnumPickerDirection } from '@ui-kit/IconEnumPicker';
+import { IconEnumPickerDirection, IconMenuCheckbox } from '@ui-kit/IconEnumPicker';
 import { IconRow } from '@ui-kit/IconRow';
 import { useMemo } from 'react';
 
@@ -41,7 +42,8 @@ interface MultiToggleProps {
 }
 
 const MultiToggle = ({ player, toggles, tooltip, testId }: MultiToggleProps) => {
-	const subscribe = useStoreField(CONSUMABLE_PICKER_FIELDS)!;
+	// The overwritten fields too, so the trigger's badge follows the raid buffs.
+	const subscribe = useStoreField(OVERWRITTEN_PICKER_FIELDS)!;
 	const ordered = useOrderedToggles(player, toggles);
 	const config = useMemo<MultiIconPickerConfig<Player<any>>>(() => {
 		const offered = (p: Player<any>) => ordered.filter(toggle => !toggle.showWhen || toggle.showWhen(p)).length;
@@ -61,6 +63,16 @@ const MultiToggle = ({ player, toggles, tooltip, testId }: MultiToggleProps) => 
 			onClear={() => clearMultiIconInputs(player, config)}
 			testId={testId}
 		/>
+	);
+};
+
+// The food menu's last row, which also offers the outclassed foods.
+const ShowAllFood = () => {
+	const sim = useSim();
+	return (
+		<IconMenuCheckbox checked={useSimStore('filters').showAllFood} onCheckedChange={showAllFood => sim.setFilters({ ...sim.getFilters(), showAllFood })}>
+			{i18n.t('settings_tab.consumables.filters.show_all_food')}
+		</IconMenuCheckbox>
 	);
 };
 
@@ -94,6 +106,8 @@ export const ImbueRows = ({ player, imbues, weaponImbues, imbueTestId, weaponImb
 export const ConsumesPicker = ({ encounterConsumes = true }: ConsumesPickerProps) => {
 	const player = usePlayer() as Player<any>;
 	const configs = useMemo(() => consumeConfigs(player, Database.getSync()), [player]);
+	// Three columns, so the checkbox label fits beside its box.
+	const food = useMemo(() => ({ ...configs.food, numColumns: 3, footer: <ShowAllFood /> }), [configs]);
 
 	return (
 		<div className="grid gap-2 max-lg:grid-cols-3 max-md:grid-cols-1">
@@ -120,7 +134,7 @@ export const ConsumesPicker = ({ encounterConsumes = true }: ConsumesPickerProps
 			</ConsumeRow>
 			<ConsumeRow name="food" configs={[configs.food, ...(configs.dragonbreathChili ? [configs.dragonbreathChili] : []), ...configs.foodGroups]}>
 				<IconRow className="justify-end" data-testid="consumes-food">
-					<ConnectedIconEnumPicker modObject={player} config={configs.food} />
+					<ConnectedIconEnumPicker modObject={player} config={food} />
 					{configs.dragonbreathChili && <ConnectedIconPicker modObject={player} config={configs.dragonbreathChili} />}
 					<Pickers player={player} configs={configs.foodGroups} />
 				</IconRow>

@@ -57,9 +57,13 @@ export const actionMetric = (name: string, overrides: Record<string, unknown> = 
 		crushes: 0,
 		crushPercent: 0,
 		resistedHits: 0,
+		piercedHits: 0,
 		resistedCrits: 0,
+		piercedCrits: 0,
 		resistedTicks: 0,
+		piercedTicks: 0,
 		resistedCritTicks: 0,
+		piercedCritTicks: 0,
 		ticks: 0,
 		critTicks: 0,
 		damage: 100,
@@ -75,11 +79,15 @@ export const actionMetric = (name: string, overrides: Record<string, unknown> = 
 			hit: { value: 80, percentage: 80, average: 10, min: 8, max: 12 },
 			critHit: { value: 20, percentage: 20, average: 10, min: 16, max: 24 },
 			resistedHit: NONE,
+			piercedHit: NONE,
 			resistedCritHit: NONE,
+			piercedCritHit: NONE,
 			tick: NONE,
 			resistedTick: NONE,
+			piercedTick: NONE,
 			critTick: NONE,
 			resistedCritTick: NONE,
+			piercedCritTick: NONE,
 			glance: NONE,
 			block: NONE,
 			blockedCrit: NONE,
@@ -124,10 +132,7 @@ export const actionMetric = (name: string, overrides: Record<string, unknown> = 
 export const petActionMetric = (name: string, overrides: Record<string, unknown> = {}) =>
 	actionMetric(name, { unit: { isPet: true, petActionId: null }, ...overrides });
 
-/**
- * `ActionMetrics.merge` as the first metric with the named fields summed. The real one builds an
- * ActionMetrics out of protos; a parent row only needs to be a row.
- */
+/** `ActionMetrics.merge` as the first metric with the named fields summed. */
 export const mockActionMetricsMerge = (...summed: Array<string>) =>
 	vi.spyOn(ActionMetrics, 'merge').mockImplementation(((metrics: Array<ActionMetrics>, options?: { removeTag?: boolean }) => ({
 		...metrics[0],

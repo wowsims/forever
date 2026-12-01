@@ -49,7 +49,7 @@ func (r *ConsumableRouting) Reason() string {
 }
 
 // The consumables the catalogue takes by id, whatever ConsumableItemFilter says: those
-// ConsumableAllowList names and those an exclusive group names, such as the Quest-class Jujus.
+// ConsumableAllowList names, such as the Quest-class Jujus, and those an exclusive group names.
 func catalogueConsumableIDs() []int32 {
 	ids := slices.Clone(ConsumableAllowList)
 	for _, group := range ConsumableExclusiveGroups {
@@ -68,13 +68,16 @@ func ShipsConsumable(routing *ConsumableRouting) bool {
 }
 
 // The catalogue's consumable as db.json carries it, typed an explosive where IsExplosive says so, with
-// its exclusive group.
+// its exclusive group and whether its stats count with the elixirs'. An explosive is a stun when the spell of
+// one of its on-use rows has the stun mechanic, as NewSpellDataExplosive flags it.
 func ShippedConsumable(c *dbc.Consumable, routing *ConsumableRouting, instance *dbc.DBC) *proto.Consumable {
 	consumable := c.ToProto()
 	if IsExplosive(c, routing) {
 		consumable.Type = proto.ConsumableType_ConsumableTypeExplosive
+		consumable.Stun = slices.ContainsFunc(c.OnUseEffects(), func(e *proto.ItemEffect) bool { return spelldata.Find(e.BuffId).IsStun() })
 	}
 	setConsumableGroup(c, consumable, routing, instance)
+	consumable.CountsWithElixirs = slices.Contains(ConsumablesCountWithElixirs, consumable.Id)
 	consumable.Holiday = consumableHoliday(c)
 	return consumable
 }
@@ -257,8 +260,8 @@ func equipSpellUnsupported(enchantID int, s *spelldata.Spell, spellID int32) []s
 	return unsupported
 }
 
-// Puts every consumable db.json ships into the item icon table, which is where the UI looks a
-// consumable's icon up: the game files' icon for an item the catalogue or the item table carries, and
+// Puts every consumable db.json ships into the item icon table: the game files' icon for an item
+// the catalogue or the item table carries, and
 // the icon an override states for one the game files do not ship.
 func AddConsumableIcons(db *WowDatabase, catalogue []dbc.Consumable, instance *dbc.DBC, artPaths map[int]string) {
 	fileDataIDs := map[int32]int{}

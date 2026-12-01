@@ -55,6 +55,7 @@ import {
 	APLValueFrontOfTarget,
 	APLValueGCDIsReady,
 	APLValueGCDTimeToReady,
+	APLValueHunterActiveHawks,
 	APLValueInputDelay,
 	APLValueIsExecutePhase,
 	APLValueItemProcsMaxRemainingICD,
@@ -120,6 +121,7 @@ import {
 	APLValueWarlockAssignedCurseIsActiveOnAllTargets,
 	APLValueWarlockBaneIsActiveOnAllTargets,
 	APLValueWarlockIsAssignedCurse,
+	APLValueWarlockTimeToHalfTick,
 } from '@generated/proto/apl';
 import { Class, Spec } from '@generated/proto/common';
 import i18n from '@i18n/config';
@@ -153,6 +155,7 @@ import {
 	ValueFieldDescriptor,
 	valueListFieldConfig,
 	variableNameFieldConfig,
+	wrackDotFieldConfig,
 } from './field_descriptors';
 
 type APLValue_Value = APLValue['value'];
@@ -561,7 +564,7 @@ export const valueKinds: { [f in ValidAPLValueKind]: ValueKindModel<APLValueImpl
 			const spec = player.getSpec();
 			return !isPrepull && (spec === Spec.SpecFeralCatDruid || spec === Spec.SpecFeralBearDruid || clss === Class.ClassRogue);
 		},
-		fields: [],
+		fields: [unitFieldConfig('targetUnit', 'targets')],
 	}),
 	maxComboPoints: inputBuilder({
 		label: i18n.t('rotation_tab.apl.values.max_combo_points.label'),
@@ -1219,6 +1222,14 @@ export const valueKinds: { [f in ValidAPLValueKind]: ValueKindModel<APLValueImpl
 		includeIf: (player: Player<any>, isPrepull: boolean) => !isPrepull && player.getSpec() == Spec.SpecWarlock,
 		fields: [summonTypeFieldConfig('summon')],
 	}),
+	warlockTimeToHalfTick: inputBuilder({
+		label: i18n.t('rotation_tab.apl.values.warlock_time_to_half_tick.label'),
+		submenu: ['warlock'],
+		shortDescription: i18n.t('rotation_tab.apl.values.warlock_time_to_half_tick.tooltip'),
+		newValue: APLValueWarlockTimeToHalfTick.create,
+		includeIf: (player: Player<any>, isPrepull: boolean) => !isPrepull && player.getSpec() == Spec.SpecWarlock,
+		fields: [wrackDotFieldConfig('dot'), unitFieldConfig('targetUnit', 'targets')],
+	}),
 	protectionPaladinDamageTakenLastGlobal: inputBuilder({
 		label: i18n.t('rotation_tab.apl.values.protection_paladin_damage_taken_last_global.label'),
 		submenu: ['tank'],
@@ -1244,6 +1255,14 @@ export const valueKinds: { [f in ValidAPLValueKind]: ValueKindModel<APLValueImpl
 		shortDescription: i18n.t('rotation_tab.apl.values.druid_excess_energy.tooltip'),
 		newValue: APLValueDruidExcessEnergy.create,
 		includeIf: (player: Player<any>, isPrepull: boolean) => !isPrepull && player.getSpec() === Spec.SpecFeralCatDruid,
+		fields: [],
+	}),
+	hunterActiveHawks: inputBuilder({
+		label: i18n.t('rotation_tab.apl.values.hunter_active_hawks.label'),
+		submenu: ['hunter'],
+		shortDescription: i18n.t('rotation_tab.apl.values.hunter_active_hawks.tooltip'),
+		newValue: APLValueHunterActiveHawks.create,
+		includeIf: (player: Player<any>, isPrepull: boolean) => !isPrepull && player.getSpec() === Spec.SpecHunter,
 		fields: [],
 	}),
 	variableRef: inputBuilder({

@@ -47,11 +47,12 @@ import { CURRENT_API_VERSION } from '../constants/other';
 import { SimSettingCategories } from '../constants/sim_settings';
 import type { PresetEpWeights } from '../presets/types';
 import { ActionId } from '../proto/action_id';
-import { addPartyBuffItems } from '../proto/buff_items';
+import { addDebuffItems, addPartyBuffItems } from '../proto/buff_items';
 import { Database } from '../proto/database';
 import { enchantWeaponDamageEP, EquippedItem, getWeaponDpsStatsBySlot } from '../proto/equipped_item';
 import { Gear, ItemSwapGear } from '../proto/gear';
-import { canEquipEnchant, canEquipItem, enchantAppliesToItem } from '../proto/items';
+import { isNewlyDiscovered } from '../proto/item_first_seen';
+import { canEquipEnchant, canEquipItem, enchantAppliesToItem, itemCarriesStats } from '../proto/items';
 import { simpleSpecRotationFromJson, specTypeFunctions, withSpec } from '../proto/spec_functions';
 import type { ClassOptions, ClassSpecs, SpecClasses, SpecOptions, SpecRotation, SpecTalents, SpecTypeFunctions } from '../proto/spec_types';
 import { Stats, UnitStat } from '../proto/stats';
@@ -69,6 +70,7 @@ import { WorkerProgressCallback } from '../workers/worker_pool';
 import { PlayerClass } from './player_class';
 import { PlayerSpec } from './player_spec';
 import { PlayerSpecs } from './specs';
+import { isHandWeapon, MELEE_HANDS, meleeWeaponSkillOf } from './weapon_skill_groups';
 
 export const MAX_WEAPON_SKILL = Mechanics.CHARACTER_LEVEL * 5;
 
@@ -86,8 +88,7 @@ export interface SpellStats {
 
 /**
  * Drops the rank from every id no other entry shares at another rank, so only a spell the sim
- * registers at several ranks reads "(Rank N)" and gets a rank submenu. Entries are the same spell
- * when they share the base name and the tag.
+ * registers at several ranks reads "(Rank N)" and gets a rank submenu.
  */
 const dropLoneRanks = <T extends { id: ActionId }>(entries: Array<T>): Array<T> => {
 	const keyOf = (id: ActionId) => `${id.baseName}|${id.tag}`;
@@ -133,7 +134,7 @@ const sourceTicked = (itemSrc: ItemSource, filters: DatabaseFilters, untickedRai
 export class UnitMetadata {
 	private name: string;
 	private auras: Array<AuraStats>;
-	// Internal cooldown triggers with no aura of their own; only icd_is_ready finds them.
+	// ICD triggers with no aura of their own; only icd_is_ready finds them.
 	private icdAuras: Array<AuraStats>;
 	private spells: Array<SpellStats>;
 	private talents: Array<ActionId>;
@@ -271,8 +272,7 @@ export interface PlayerConfig<SpecType extends Spec> {
 }
 
 // The subset of the per-spec UI config (IndividualSimUIConfig) that the domain
-// layer consumes. Spec configs registered via registerSpecConfig satisfy this
-// structurally; the full UI config type stays in individual_sim_ui.
+// layer consumes.
 export interface SpecConfigData<SpecType extends Spec> extends PlayerConfig<SpecType> {
 	// Override for required talent rows. If unset, all rows [0..5] are required.
 	requiredTalentRows?: number[];
@@ -357,8 +357,7 @@ export class Player<SpecType extends Spec> {
 
 	// Writes `patch` and bumps the given version counters in one store write.
 	// The bump is what subscribers watch, so a setter notifies exactly when it
-	// calls write() — guard logic stays in the setters. Counter-only fields
-	// (rotation, itemSwap, epRefStat) are bumped with an empty patch.
+	// calls write(); guard logic stays in the setters.
 	private write(patch: Partial<Omit<PlayerSlice, 'v'>>, bumps: ReadonlyArray<PlayerField>) {
 		patchKeyed(this.sim.store, 'players', this.storeKey, patch, bumps);
 	}
@@ -449,15 +448,13 @@ export class Player<SpecType extends Spec> {
 	}
 
 	// Releases this instance's store subscriptions and slices. Only call when
-	// the Player is genuinely discarded (replaced by a different instance and
-	// referenced nowhere else) — a player moved between parties is NOT discarded.
+	// the Player is genuinely discarded; a player moved between parties is NOT discarded.
 	dispose() {
 		if (this.disposed) return;
 		this.disposed = true;
 		this.unsubscribers.splice(0).forEach(u => u());
 		// Drop the slices on the next tick: pickers bound to this player are
-		// replaced by the UI's own (gated) composition subscribers first, so they
-		// are already off the DOM — and self-dispose — when their selectors see
+		// replaced first, so they are already off the DOM when their selectors see
 		// the slice disappear.
 		setTimeout(() => deleteKeyed(this.sim.store, this.storeKey), 0);
 	}
@@ -588,6 +585,21 @@ export class Player<SpecType extends Spec> {
 	// Returns all random suffixes the given base item can roll.
 	getRandomSuffixes(item: Item): Array<ItemRandomSuffix> {
 		return item.randomSuffixOptions.map(id => this.sim.db.getRandomSuffixById(id)).filter((suffix): suffix is ItemRandomSuffix => !!suffix);
+	}
+
+	// The suffix an item ranks by in the picker and equips with: the one its options rate highest, the first on a tie.
+	getBestRandomSuffix(item: Item): ItemRandomSuffix | null {
+		const randPropPoints = item.scalingOptions[0]?.randPropPoints ?? 0;
+		let best: ItemRandomSuffix | null = null;
+		let bestEP = -Infinity;
+		for (const suffix of this.getRandomSuffixes(item)) {
+			const ep = this.computeRandomSuffixEP(suffix, randPropPoints);
+			if (ep > bestEP) {
+				best = suffix;
+				bestEP = ep;
+			}
+		}
+		return best;
 	}
 
 	// Returns all enchants that this player can wear in the given slot.
@@ -813,8 +825,7 @@ export class Player<SpecType extends Spec> {
 		if (newGear.equals(this.getGear()) && !forceUpdate) return;
 
 		// Weapon stone imbues are corrected in the same write as the gear, so that a subscriber
-		// (including pickers that auto-clear a now-invalid selection) never sees the pair
-		// disagree.
+		// never sees the pair disagree.
 		const adjustedConsumes = newGear.adjustImbues(this.slice().consumables);
 		if (adjustedConsumes !== this.slice().consumables) {
 			this.write({ gear: newGear, consumables: adjustedConsumes }, ['gear', 'consumables']);
@@ -854,9 +865,8 @@ export class Player<SpecType extends Spec> {
 		let debuffStats = new Stats();
 		const debuffs = this.sim.raid.getDebuffs();
 
-		// Spell 14325, the top rank the buff generator resolves, which HuntersMarkValue
-		// in sim/core/debuffs_auto_gen.go states. Nothing exports it to TypeScript, so
-		// the sheet repeats the number and this is the second place to change;
+		// The value is spell 14325's, which HuntersMarkValue in sim/core/debuffs_auto_gen.go states.
+		// Nothing exports that value to TypeScript, so this is the second place to change;
 		// TestHuntersMarkOnTheCharacterSheetMatchesTheSim holds the two together.
 		if (debuffs.huntersMark) {
 			debuffStats = debuffStats.addStat(Stat.StatRangedAttackPower, 143);
@@ -1016,8 +1026,7 @@ export class Player<SpecType extends Spec> {
 	}
 
 	// The rotation for simming `rotation` with `talentsString` and `gear` in place of the player's own. The
-	// generators run on a view whose slice reports those talents and that gear, whose rotation is the given one
-	// and whose parsed-talents cache starts empty, so the player itself is never written.
+	// generators run on a view, so the player itself is never written.
 	getResolvedAplRotationForBuild({ talentsString, gear, rotation }: { talentsString: string; gear: Gear; rotation: APLRotation }): APLRotation {
 		const view: Player<SpecType> = Object.create(this, {
 			slice: { value: () => ({ ...this.slice(), talentsString, gear }) },
@@ -1089,6 +1098,9 @@ export class Player<SpecType extends Spec> {
 	}
 
 	setSpecOptions(newSpecOptions: SpecOptions<SpecType>) {
+		// Spec options with no class options (`"options": {}` in saved, shared or imported settings) keep the player's: the class
+		// inputs read their fields, and the sim's spec constructors dereference them. The caller's object is left as it is.
+		if (!newSpecOptions.classOptions) newSpecOptions = { ...newSpecOptions, classOptions: this.getClassOptions() };
 		if (this.specTypeFunctions.optionsEquals(newSpecOptions, this.slice().specOptions as SpecOptions<SpecType>)) return;
 
 		this.patch('specOptions', this.specTypeFunctions.optionsCopy(newSpecOptions));
@@ -1218,7 +1230,7 @@ export class Player<SpecType extends Spec> {
 		if (stats == undefined) {
 			return 0;
 		}
-		return stats.computeEP(this.getEpWeights());
+		return stats.computeEP(this.getEpWeights(), this.getClass());
 	}
 
 	computeEnchantEP(enchant: Enchant, weaponSpeed = 0, epPerWeaponDps = 0): number {
@@ -1254,27 +1266,29 @@ export class Player<SpecType extends Spec> {
 	computeItemEP(item: Item, slot: ItemSlot): number {
 		if (item == null) return 0;
 
-		const areaTypes = this.sim.encounter.getAreaTypes();
-		const cacheKey = `${item.id}-${areaTypes.join(',')}-${JSON.stringify(this.getEpWeights())}`;
+		const epWeights = this.getEpWeights();
+		const weaponSkills = item.scalingOptions[0]?.weaponSkills ?? [];
+		const handSkills = weaponSkills.length ? this.handWeaponSkills(item, slot) : [];
+		const cacheKey = `${item.id}-${handSkills.join(',')}-${JSON.stringify(epWeights)}`;
 
 		const cached = this.itemEPCache[slot].get(cacheKey);
 		if (cached !== undefined) return cached;
 
-		const equippedItem = new EquippedItem({ item }).withDynamicStats(areaTypes);
+		const equippedItem = new EquippedItem({ item }).withDynamicStats();
 		const itemStats = equippedItem.calcStats(slot);
 
-		// For random suffix items, use the suffix option with the highest EP for the purposes of ranking items in the picker.
-		let maxSuffixEP = 0;
-		if (item.randomSuffixOptions.length) {
-			const { randomSuffixOptions, randPropPoints } = equippedItem.item;
-			const suffixEPs = randomSuffixOptions.map(id => {
-				const suffix = this.sim.db.getRandomSuffixById(id);
-				return suffix ? this.computeRandomSuffixEP(suffix, randPropPoints) : 0;
-			});
-			maxSuffixEP = Math.max(...suffixEPs);
-		}
+		// A random suffix item ranks at its best suffix, the one it equips with.
+		const bestSuffix = item.randomSuffixOptions.length ? this.getBestRandomSuffix(item) : null;
+		const suffixEP = bestSuffix ? this.computeRandomSuffixEP(bestSuffix, equippedItem.item.randPropPoints) : 0;
 
-		let ep = itemStats.computeEP(this.getEpWeights()) + maxSuffixEP;
+		let ep = itemStats.computeEP(epWeights, this.getClass()) + suffixEP;
+
+		// Weapon skill counts for each melee hand whose weapon uses it, at that hand's weight.
+		for (const { skill, value } of weaponSkills) {
+			MELEE_HANDS.forEach(({ weaponSkill }, hand) => {
+				if (handSkills[hand] === skill) ep += value * epWeights.getPseudoStat(weaponSkill);
+			});
+		}
 
 		// unique items are slightly worse than non-unique because you can have only one.
 		if (item.unique) {
@@ -1283,6 +1297,26 @@ export class Player<SpecType extends Spec> {
 
 		this.itemEPCache[slot].set(cacheKey, ep);
 		return ep;
+	}
+
+	// The weapon skill of the main hand's and the off hand's weapon with the item in the slot.
+	private handWeaponSkills(item: Item, slot: ItemSlot): Array<WeaponSkill | undefined> {
+		const equipped = (handSlot: ItemSlot) => this.getEquippedItem(handSlot)?.item;
+		const mainHand = slot === ItemSlot.ItemSlotMainHand ? item : equipped(ItemSlot.ItemSlotMainHand);
+		const offHand =
+			slot === ItemSlot.ItemSlotOffHand
+				? item
+				: slot === ItemSlot.ItemSlotMainHand && item.handType === HandType.HandTypeTwoHand
+					? undefined
+					: equipped(ItemSlot.ItemSlotOffHand);
+		return [meleeWeaponSkillOf(mainHand), meleeWeaponSkillOf(offHand)];
+	}
+
+	// Whether the gear or the enabled item swap puts a weapon in the hand of the slot, the rule stat weights skip a
+	// hand's weapon skill by.
+	holdsWeaponIn(slot: ItemSlot): boolean {
+		const swap = this.itemSwapSettings;
+		return isHandWeapon(this.getEquippedItem(slot)?.item, slot) || (swap.getEnableItemSwap() && isHandWeapon(swap.getItem(slot)?.item, slot));
 	}
 
 	static ARMOR_SLOTS: Array<ItemSlot> = [
@@ -1333,6 +1367,28 @@ export class Player<SpecType extends Spec> {
 			itemData = filterItems(itemData, item => (item.scalingOptions?.[0].ilvl || item.ilvl) <= filters.maxIlvl);
 		}
 
+		// A picked area, mob type or creature group narrows the list to the items with a bonus in or against a picked one.
+		if (filters.areaTypes.length || filters.mobTypes.length || filters.creatureFamilies.length) {
+			itemData = filterItems(
+				itemData,
+				item =>
+					item.areaTypes.some(areaType => filters.areaTypes.includes(areaType)) ||
+					item.mobTypes.some(mobType => filters.mobTypes.includes(mobType)) ||
+					item.creatureFamilies.some(family => filters.creatureFamilies.includes(family)),
+			);
+		}
+
+		if (filters.itemStats.length) {
+			itemData = filterItems(itemData, item => itemCarriesStats(item, this.getRandomSuffixes(item), filters.itemStats));
+		}
+
+		if (filters.newlyDiscoveredOnly) {
+			itemData = filterItems(itemData, item => {
+				const firstSeen = this.sim.db.getItemFirstSeen(item.id);
+				return firstSeen !== undefined && isNewlyDiscovered(firstSeen);
+			});
+		}
+
 		// Any filters nothing, and so does a value the enum does not list, which a binary link can carry.
 		const faction = filters.factionFilter == FactionFilter.FactionFilterRace ? this.getFaction() : Faction.Unknown;
 		if (faction != Faction.Unknown) {
@@ -1342,7 +1398,6 @@ export class Player<SpecType extends Spec> {
 
 		// An item shows while one of its sources counts as ticked: its kind is ticked and, for a drop in a raid zone, that raid
 		// is ticked too. PvP is a tag rather than a place, so unticking PvP hides every PvP item whatever its other sources.
-		// An item with no sources always shows.
 		const pvpTicked = filters.sources.includes(SourceFilterOption.SourcePvp);
 		const untickedRaidZones = new Set(
 			Object.entries(Player.RAID_IDS)
@@ -1440,6 +1495,7 @@ export class Player<SpecType extends Spec> {
 		const dbItemSwapGear = this.itemSwapSettings.getGear().toDatabase(this.sim.db);
 		const database = Database.mergeSimDatabases(dbGear, dbItemSwapGear);
 		addPartyBuffItems(database, this.sim.db, this.getParty()?.getBuffs());
+		addDebuffItems(database, this.sim.db, this.sim.raid.getDebuffs());
 		return database;
 	}
 

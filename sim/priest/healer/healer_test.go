@@ -93,9 +93,8 @@ func raidHealingRequest(buildFile string, talents string) *proto.RaidSimRequest 
 var HolyTalents = "00500502103-33505003030121531"
 var DiscTalents = "005005031330011531-335020030301"
 
-// Holy Binding heals the priest for its share of a Flash Heal on another player, with no threat. A
-// Flash Heal on the priest itself and the priest's other heals give nothing back. The test sits with
-// the healer spec because only the healer registers Flash Heal.
+// Holy Binding heals the priest for its share of a Flash Heal on another player, with no threat. The
+// test sits with the healer spec because only the healer registers Flash Heal.
 func TestHolyBindingHealsThePriestForFlashHealOnOthers(t *testing.T) {
 	share := spelldata.MustFind(1328569).EffectN(1).Percent()
 	if share == 0 {

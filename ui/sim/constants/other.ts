@@ -39,6 +39,9 @@ export const DISCORD_URL = 'https://discord.gg/p3DgvmnDCS';
 export const GITHUB_ORG_URL = 'https://github.com/wowsims/';
 export const ADDON_URL = 'https://www.curseforge.com/wow/addons/wowsimsexporter';
 export const PATREON_URL = 'https://www.patreon.com/wowsims';
+// The Armory Worker (workers/armory): the local one in dev (`npm run dev` there), otherwise the deployed one the build
+// names (ARMORY_API_URL). Without one, the Armory import is not offered.
+export const ARMORY_API_URL: string = import.meta.env.DEV ? 'http://localhost:8787' : import.meta.env.VITE_ARMORY_API_URL;
 
 export const SOCIALS = [
 	{ key: 'discord', href: DISCORD_URL, className: 'ui-social-link', icon: 'discord', tooltip: 'info.discord' },
@@ -56,11 +59,11 @@ export const SOCIALS = [
 export type Social = (typeof SOCIALS)[number];
 
 // Root-relative path of the individual sim page for the given spec. Resolve it
-// against the page origin at the point of use (see SimTitleDropdown) — this
-// layer has no `window`. Lives here rather than in proto/utils so that
-// player/specs/<class>.ts (which calls it at module scope) does not import the
-// proto <-> player/specs cycle; the evaluation order of that cycle decides
-// whether PlayerSpecs' lookup table is populated.
+// against the page origin at the point of use; this layer has no `window`.
+// Lives here rather than in proto/utils so that player/specs/<class>.ts (which
+// calls it at module scope) does not import the proto <-> player/specs cycle;
+// the evaluation order of that cycle decides whether PlayerSpecs' lookup table
+// is populated.
 export function getSpecSitePath(classString: string, specString: string): string {
 	return `/${REPO_NAME}/${classString}/${specString}/`;
 }

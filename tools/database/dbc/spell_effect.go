@@ -154,11 +154,9 @@ func (effect *SpellEffect) CastsItsTrigger() bool {
 	return true
 }
 
-// The aura types capable of resolving to stats. resolveStatsSpell walks a trigger chain looking for
-// one of these to decide which spell an item's stats are read off, so anything ParseStatEffect
-// learns to resolve has to be listed here as well or the chain walk stops short of it. The reverse
-// need not hold: A_MOD_TARGET_RESISTANCE ends the walk on a spell ParseStatEffect then declines,
-// which is the existing behaviour.
+// The aura types capable of resolving to stats. Anything ParseStatEffect learns to resolve has to be
+// listed here as well or resolveStatsSpell's chain walk stops short of it. The reverse need not hold:
+// A_MOD_TARGET_RESISTANCE ends the walk on a spell ParseStatEffect then declines.
 var statAuraTypes = map[EffectAuraType]bool{
 	dbcenums.A_MOD_STAT:                true,
 	dbcenums.A_MOD_RATING:              true,
@@ -347,6 +345,8 @@ func (effect *SpellEffect) ParseStatEffect(scalesWithIlvl bool, ilvl int) (stats
 			break
 		}
 		effectStats[proto.Stat_StatMP5] = float64(effect.EffectBasePoints + effect.EffectDieSides)
+	case effect.EffectAura == dbcenums.A_MOD_HEALTH_REGEN_IN_COMBAT && effect.EffectType == dbcenums.E_APPLY_AURA:
+		effectStats[proto.Stat_StatHP5] = float64(effect.EffectBasePoints + effect.EffectDieSides)
 	}
 
 	return effectStats, effectStats != stats.Stats{}

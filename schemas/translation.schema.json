@@ -202,10 +202,13 @@
 						},
 						"5": {
 							"type": "string"
+						},
+						"unknown": {
+							"type": "string"
 						}
 					},
 					"additionalProperties": false,
-					"required": ["1", "2", "3", "4", "5"]
+					"required": ["1", "2", "3", "4", "5", "unknown"]
 				},
 				"phase_names": {
 					"type": "object",
@@ -330,10 +333,63 @@
 						},
 						"swine": {
 							"type": "string"
+						},
+						"plant": {
+							"type": "string"
+						},
+						"troll": {
+							"type": "string"
+						},
+						"orc": {
+							"type": "string"
+						},
+						"ogre": {
+							"type": "string"
+						},
+						"wolf": {
+							"type": "string"
+						},
+						"worgen": {
+							"type": "string"
+						},
+						"murloc": {
+							"type": "string"
+						},
+						"furbolg": {
+							"type": "string"
+						},
+						"dwarf": {
+							"type": "string"
+						},
+						"dinosaur": {
+							"type": "string"
+						},
+						"serpentine": {
+							"type": "string"
 						}
 					},
 					"additionalProperties": false,
-					"required": ["unknown", "naga", "satyr", "aquatic", "earth_elemental", "fire_elemental", "mountain_giant", "swine"]
+					"required": [
+						"unknown",
+						"naga",
+						"satyr",
+						"aquatic",
+						"earth_elemental",
+						"fire_elemental",
+						"mountain_giant",
+						"swine",
+						"plant",
+						"troll",
+						"orc",
+						"ogre",
+						"wolf",
+						"worgen",
+						"murloc",
+						"furbolg",
+						"dwarf",
+						"dinosaur",
+						"serpentine"
+					]
 				},
 				"area_types": {
 					"type": "object",
@@ -586,6 +642,9 @@
 						},
 						"wands": {
 							"type": "string"
+						},
+						"feral_combat": {
+							"type": "string"
 						}
 					},
 					"additionalProperties": false,
@@ -605,7 +664,8 @@
 						"crossbows",
 						"guns",
 						"thrown",
-						"wands"
+						"wands",
+						"feral_combat"
 					]
 				},
 				"spell_schools": {
@@ -797,12 +857,16 @@
 						"health": {
 							"type": "string"
 						},
+						"hp5": {
+							"type": "string"
+						},
 						"mana": {
 							"type": "string"
 						},
 						"mp5": {
 							"type": "string"
 						},
+						"feral_combat_skill": { "type": "string" },
 						"main_hand_dps": {
 							"type": "string"
 						},
@@ -899,6 +963,12 @@
 						"ranged_crit_suppression": {
 							"type": "string"
 						},
+						"main_hand_weapon_skill": {
+							"type": "string"
+						},
+						"off_hand_weapon_skill": {
+							"type": "string"
+						},
 						"healing_power": {
 							"type": "string"
 						},
@@ -992,9 +1062,11 @@
 						"bonus_armor",
 						"armor_no_mods",
 						"health",
+						"hp5",
 						"mana",
 						"mp5",
 						"main_hand_dps",
+						"feral_combat_skill",
 						"off_hand_dps",
 						"ranged_dps",
 						"block",
@@ -1026,6 +1098,8 @@
 						"ranged_hit_rating",
 						"ranged_crit_rating",
 						"ranged_crit_suppression",
+						"main_hand_weapon_skill",
+						"off_hand_weapon_skill",
 						"healing_power",
 						"spell_damage",
 						"arcane_damage",
@@ -1321,6 +1395,9 @@
 						"focus_tick": {
 							"type": "string"
 						},
+						"health_regen": {
+							"type": "string"
+						},
 						"mana_gain": {
 							"type": "string"
 						},
@@ -1362,6 +1439,7 @@
 						"mana_tick",
 						"energy_tick",
 						"focus_tick",
+						"health_regen",
 						"mana_gain",
 						"rage_gain",
 						"attack",
@@ -1390,9 +1468,6 @@
 							"type": "string"
 						},
 						"off_hand": {
-							"type": "string"
-						},
-						"windfury": {
 							"type": "string"
 						},
 						"boss": {
@@ -1539,7 +1614,6 @@
 						"not_casting",
 						"main_hand",
 						"off_hand",
-						"windfury",
 						"boss",
 						"add",
 						"no_stacks",
@@ -1945,6 +2019,33 @@
 								"raids": {
 									"type": "string"
 								},
+								"newly_discovered": {
+									"type": "string"
+								},
+								"stats": {
+									"type": "object",
+									"properties": {
+										"title": { "type": "string" },
+										"label": { "type": "string" }
+									},
+									"required": ["title", "label"],
+									"additionalProperties": false
+								},
+								"bonus": {
+									"type": "object",
+									"properties": {
+										"title": { "type": "string" },
+										"area": { "type": "string" },
+										"mob_type": { "type": "string" },
+										"creature": { "type": "string" },
+										"any": { "type": "string" },
+										"empty": { "type": "string" },
+										"remove": { "type": "string" },
+										"open": { "type": "string" }
+									},
+									"required": ["title", "area", "mob_type", "creature", "any", "empty", "remove", "open"],
+									"additionalProperties": false
+								},
 								"faction_labels": {
 									"type": "object",
 									"properties": {
@@ -1972,6 +2073,9 @@
 								"faction_restrictions",
 								"source",
 								"raids",
+								"newly_discovered",
+								"stats",
+								"bonus",
 								"faction_labels"
 							]
 						},
@@ -2028,6 +2132,9 @@
 							"type": "string"
 						},
 						"filters_button": {
+							"type": "string"
+						},
+						"filters_button_active": {
 							"type": "string"
 						},
 						"unequip_item": {
@@ -2142,6 +2249,7 @@
 						"cooldowns",
 						"ep_tooltip",
 						"filters_button",
+						"filters_button_active",
 						"unequip_item",
 						"table_headers",
 						"sorted_ascending",
@@ -2203,6 +2311,9 @@
 						"missing_random_suffix": {
 							"type": "string"
 						},
+						"best_random_suffix": {
+							"type": "string"
+						},
 						"missing_effect": {
 							"type": "object",
 							"properties": {
@@ -2240,7 +2351,7 @@
 								"ppm_tbc": {
 									"type": "string"
 								},
-								"ppm_unknown": {
+								"ppm_observed": {
 									"type": "string"
 								},
 								"chance_vanilla": {
@@ -2249,11 +2360,42 @@
 								"chance_tbc": {
 									"type": "string"
 								},
-								"chance_unknown": {
+								"chance_observed": {
+									"type": "string"
+								},
+								"ppm_vanilla_rate": {
+									"type": "string"
+								},
+								"ppm_tbc_rate": {
+									"type": "string"
+								},
+								"ppm_observed_rate": {
+									"type": "string"
+								},
+								"chance_vanilla_rate": {
+									"type": "string"
+								},
+								"chance_tbc_rate": {
+									"type": "string"
+								},
+								"chance_observed_rate": {
 									"type": "string"
 								}
 							},
-							"required": ["ppm_vanilla", "ppm_tbc", "ppm_unknown", "chance_vanilla", "chance_tbc", "chance_unknown"],
+							"required": [
+								"ppm_vanilla",
+								"ppm_tbc",
+								"ppm_observed",
+								"chance_vanilla",
+								"chance_tbc",
+								"chance_observed",
+								"ppm_vanilla_rate",
+								"ppm_tbc_rate",
+								"ppm_observed_rate",
+								"chance_vanilla_rate",
+								"chance_tbc_rate",
+								"chance_observed_rate"
+							],
 							"additionalProperties": false
 						},
 						"not_yet_implemented": {
@@ -2262,13 +2404,13 @@
 						"not_fully_supported": {
 							"type": "string"
 						},
+						"ingame_validation_needed": {
+							"type": "string"
+						},
 						"partial_set_bonus": {
 							"type": "object",
 							"properties": {
 								"grovekeeper_eclipse_4": {
-									"type": "string"
-								},
-								"wildheart_raiment_5": {
 									"type": "string"
 								},
 								"implements_of_unspoken_names_3": {
@@ -2282,22 +2424,121 @@
 								},
 								"battleplate_of_glory_3": {
 									"type": "string"
+								},
+								"partners_in_crime_2": {
+									"type": "string"
 								}
 							},
 							"required": [
 								"grovekeeper_eclipse_4",
-								"wildheart_raiment_5",
 								"implements_of_unspoken_names_3",
 								"dreadnaughts_battlegear_4",
 								"dreadnaughts_battlegear_8",
-								"battleplate_of_glory_3"
+								"battleplate_of_glory_3",
+								"partners_in_crime_2"
 							],
+							"additionalProperties": false
+						},
+						"untested_set_bonus": {
+							"type": "object",
+							"properties": {
+								"spiders_kiss_2": {
+									"type": "string"
+								},
+								"necropile_raiment_3": {
+									"type": "string"
+								},
+								"bloodmail_regalia_3": {
+									"type": "string"
+								},
+								"deathbone_guardian_5": {
+									"type": "string"
+								},
+								"symbols_of_unending_life_3": {
+									"type": "string"
+								},
+								"stormcallers_garb_3": {
+									"type": "string"
+								},
+								"gift_of_the_gathering_storm_3": {
+									"type": "string"
+								},
+								"battlegear_of_eternal_justice_3": {
+									"type": "string"
+								},
+								"trappings_of_the_unseen_path_3": {
+									"type": "string"
+								},
+								"bonescythe_armor_4": {
+									"type": "string"
+								},
+								"bonescythe_armor_8": {
+									"type": "string"
+								},
+								"the_earthshatterer_8": {
+									"type": "string"
+								},
+								"teachings_of_the_furbolgs_2": {
+									"type": "string"
+								},
+								"manaflare_regalia_5": {
+									"type": "string"
+								},
+								"demonheart_raiment_5": {
+									"type": "string"
+								},
+								"rotmenders_raiment_4": {
+									"type": "string"
+								},
+								"violet_sorcerers_vestments_5": {
+									"type": "string"
+								},
+								"defias_enforcers_garb_5": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"spiders_kiss_2",
+								"necropile_raiment_3",
+								"bloodmail_regalia_3",
+								"deathbone_guardian_5",
+								"symbols_of_unending_life_3",
+								"stormcallers_garb_3",
+								"gift_of_the_gathering_storm_3",
+								"battlegear_of_eternal_justice_3",
+								"trappings_of_the_unseen_path_3",
+								"bonescythe_armor_4",
+								"bonescythe_armor_8",
+								"the_earthshatterer_8",
+								"teachings_of_the_furbolgs_2",
+								"manaflare_regalia_5",
+								"demonheart_raiment_5",
+								"rotmenders_raiment_4",
+								"violet_sorcerers_vestments_5",
+								"defias_enforcers_garb_5"
+							],
+							"additionalProperties": false
+						},
+						"partial_item": {
+							"type": "object",
+							"properties": {
+								"zumrahs_vexing_cane": {
+									"type": "string"
+								}
+							},
+							"required": ["zumrahs_vexing_cane"],
 							"additionalProperties": false
 						},
 						"set_bonus_warnings": {
 							"type": "string"
 						},
 						"set_bonus_piece": {
+							"type": "string"
+						},
+						"proc_rate": {
+							"type": "string"
+						},
+						"proc_chance": {
 							"type": "string"
 						},
 						"area_stats": {
@@ -2330,15 +2571,21 @@
 					"required": [
 						"want_to_help",
 						"missing_random_suffix",
+						"best_random_suffix",
 						"missing_effect",
 						"tentative_implementation",
 						"will_not_be_implemented",
 						"unvalidated_rate",
 						"not_yet_implemented",
 						"not_fully_supported",
+						"ingame_validation_needed",
 						"partial_set_bonus",
+						"untested_set_bonus",
+						"partial_item",
 						"set_bonus_warnings",
 						"set_bonus_piece",
+						"proc_rate",
+						"proc_chance",
 						"area_stats",
 						"discovered_within_hour",
 						"discovered_ago",
@@ -2347,10 +2594,58 @@
 						"ordinal"
 					],
 					"additionalProperties": false
+				},
+				"versus": {
+					"type": "object",
+					"properties": {
+						"partial": {
+							"type": "string"
+						},
+						"target": {
+							"type": "string"
+						},
+						"active_targets_one": {
+							"type": "string"
+						},
+						"active_targets_other": {
+							"type": "string"
+						},
+						"active_some": {
+							"type": "string"
+						},
+						"inactive_targets_one": {
+							"type": "string"
+						},
+						"inactive_targets_other": {
+							"type": "string"
+						},
+						"no_targets": {
+							"type": "string"
+						},
+						"active_area": {
+							"type": "string"
+						},
+						"inactive_area": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"partial",
+						"target",
+						"active_targets_one",
+						"active_targets_other",
+						"active_some",
+						"inactive_targets_one",
+						"inactive_targets_other",
+						"no_targets",
+						"active_area",
+						"inactive_area"
+					],
+					"additionalProperties": false
 				}
 			},
 			"additionalProperties": false,
-			"required": ["title", "reforge_success", "gear_sets", "gear_picker", "preset_configurations", "upgrade_summary", "item_notices"]
+			"required": ["title", "reforge_success", "gear_sets", "gear_picker", "preset_configurations", "upgrade_summary", "item_notices", "versus"]
 		},
 		"settings_tab": {
 			"type": "object",
@@ -3003,19 +3298,6 @@
 							"additionalProperties": false,
 							"required": ["label", "tooltip"]
 						},
-						"has_bs_tier_2": {
-							"type": "object",
-							"properties": {
-								"label": {
-									"type": "string"
-								},
-								"tooltip": {
-									"type": "string"
-								}
-							},
-							"additionalProperties": false,
-							"required": ["label", "tooltip"]
-						},
 						"has_battle_shout_rank_7": {
 							"type": "object",
 							"properties": {
@@ -3347,7 +3629,6 @@
 						"default_stance",
 						"starting_rage",
 						"stance_snapshot",
-						"has_bs_tier_2",
 						"has_battle_shout_rank_7",
 						"queue_delay",
 						"assume_bleed_active",
@@ -3392,6 +3673,9 @@
 									"type": "string"
 								},
 								"reset": {
+									"type": "string"
+								},
+								"show_all_food": {
 									"type": "string"
 								},
 								"types": {
@@ -3448,7 +3732,7 @@
 								}
 							},
 							"additionalProperties": false,
-							"required": ["title", "trigger", "min_lvl", "reset", "types"]
+							"required": ["title", "trigger", "min_lvl", "reset", "show_all_food", "types"]
 						},
 						"potions": {
 							"type": "object",
@@ -3584,10 +3868,30 @@
 							},
 							"additionalProperties": false,
 							"required": ["title", "offensive", "defensive"]
+						},
+						"overwritten_tooltip": {
+							"type": "string"
+						},
+						"stun_immune_tooltip": {
+							"type": "string"
 						}
 					},
 					"additionalProperties": false,
-					"required": ["title", "filters", "potions", "elixirs", "food", "holiday", "engineering", "imbue", "weaponImbue", "scrolls", "miscellaneous"]
+					"required": [
+						"title",
+						"filters",
+						"potions",
+						"elixirs",
+						"food",
+						"holiday",
+						"engineering",
+						"imbue",
+						"weaponImbue",
+						"scrolls",
+						"miscellaneous",
+						"overwritten_tooltip",
+						"stun_immune_tooltip"
+					]
 				},
 				"healing_settings": {
 					"type": "object",
@@ -4005,7 +4309,17 @@
 							"type": "string"
 						},
 						"mob_type": {
-							"type": "string"
+							"type": "object",
+							"properties": {
+								"label": {
+									"type": "string"
+								},
+								"tooltip": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["label", "tooltip"]
 						},
 						"creature_family": {
 							"type": "object",
@@ -4462,10 +4776,28 @@
 								},
 								"duplicate": {
 									"type": "string"
+								},
+								"name": {
+									"type": "string"
+								},
+								"name_taken": {
+									"type": "string"
 								}
 							},
 							"additionalProperties": false,
-							"required": ["current", "new", "dialog_new", "dialog_edit", "save", "edit", "delete", "delete_confirm", "duplicate"]
+							"required": [
+								"current",
+								"new",
+								"dialog_new",
+								"dialog_edit",
+								"save",
+								"edit",
+								"delete",
+								"delete_confirm",
+								"duplicate",
+								"name",
+								"name_taken"
+							]
 						},
 						"parts": {
 							"type": "object",
@@ -7522,6 +7854,19 @@
 									"additionalProperties": false,
 									"required": ["label", "tooltip"]
 								},
+								"hunter_active_hawks": {
+									"type": "object",
+									"properties": {
+										"label": {
+											"type": "string"
+										},
+										"tooltip": {
+											"type": "string"
+										}
+									},
+									"additionalProperties": false,
+									"required": ["label", "tooltip"]
+								},
 								"dot_is_active_on_any_target": {
 									"type": "object",
 									"properties": {
@@ -7679,6 +8024,19 @@
 									"required": ["label", "tooltip"]
 								},
 								"warlock_active_pet": {
+									"type": "object",
+									"properties": {
+										"label": {
+											"type": "string"
+										},
+										"tooltip": {
+											"type": "string"
+										}
+									},
+									"additionalProperties": false,
+									"required": ["label", "tooltip"]
+								},
+								"warlock_time_to_half_tick": {
 									"type": "object",
 									"properties": {
 										"label": {
@@ -8067,6 +8425,7 @@
 								"dot_is_active",
 								"druid_bleed_is_active",
 								"druid_excess_energy",
+								"hunter_active_hawks",
 								"dot_is_active_on_all_targets",
 								"dot_is_active_on_any_target",
 								"dot_remaining_time",
@@ -8083,6 +8442,7 @@
 								"warlock_active_pet",
 								"warlock_assigned_curse_is_active_on_all_targets",
 								"warlock_bane_is_active_on_all_targets",
+								"warlock_time_to_half_tick",
 								"protection_paladin_damage_taken_last_global",
 								"aura_remaining_icd",
 								"aura_icd_is_ready",
@@ -8221,6 +8581,22 @@
 							"additionalProperties": false,
 							"required": ["imp", "voidwalker", "succubus", "felhunter", "no_summon"]
 						},
+						"wrack_dots": {
+							"type": "object",
+							"properties": {
+								"corruption": {
+									"type": "string"
+								},
+								"siphon_life": {
+									"type": "string"
+								},
+								"bane_of_agony": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["corruption", "siphon_life", "bane_of_agony"]
+						},
 						"submenus": {
 							"type": "object",
 							"properties": {
@@ -8273,6 +8649,9 @@
 									"type": "string"
 								},
 								"feral_druid": {
+									"type": "string"
+								},
+								"hunter": {
 									"type": "string"
 								},
 								"shaman": {
@@ -8409,6 +8788,7 @@
 								"sequences",
 								"misc",
 								"feral_druid",
+								"hunter",
 								"shaman",
 								"warlock",
 								"mage",
@@ -8713,6 +9093,7 @@
 						"totem_types",
 						"curse_types",
 						"summon_types",
+						"wrack_dots",
 						"submenus",
 						"item_swap_sets",
 						"helpers"
@@ -8980,49 +9361,10 @@
 									},
 									"additionalProperties": false,
 									"required": ["label", "demo_fire_brand", "demo_shadow_brand", "destro", "sm_ruin", "aff_wrack"]
-								},
-								"use_shadow_bolt_rank_10": {
-									"type": "object",
-									"properties": {
-										"label": {
-											"type": "string"
-										},
-										"tooltip": {
-											"type": "string"
-										}
-									},
-									"additionalProperties": false,
-									"required": ["label", "tooltip"]
-								},
-								"use_immolate_rank_8": {
-									"type": "object",
-									"properties": {
-										"label": {
-											"type": "string"
-										},
-										"tooltip": {
-											"type": "string"
-										}
-									},
-									"additionalProperties": false,
-									"required": ["label", "tooltip"]
-								},
-								"use_corruption_rank_7": {
-									"type": "object",
-									"properties": {
-										"label": {
-											"type": "string"
-										},
-										"tooltip": {
-											"type": "string"
-										}
-									},
-									"additionalProperties": false,
-									"required": ["label", "tooltip"]
 								}
 							},
 							"additionalProperties": false,
-							"required": ["affliction", "rotation", "use_shadow_bolt_rank_10", "use_immolate_rank_8", "use_corruption_rank_7"]
+							"required": ["affliction", "rotation"]
 						},
 						"hunter": {
 							"type": "object",
@@ -9247,10 +9589,75 @@
 											},
 											"additionalProperties": false,
 											"required": ["label", "tooltip"]
+										},
+										"uw_twist": {
+											"type": "object",
+											"properties": {
+												"label": {
+													"type": "string"
+												},
+												"tooltip": {
+													"type": "string"
+												},
+												"none": {
+													"type": "string"
+												}
+											},
+											"additionalProperties": false,
+											"required": ["label", "tooltip", "none"]
+										},
+										"uw_soc_stacks": {
+											"type": "object",
+											"properties": {
+												"label": {
+													"type": "string"
+												},
+												"tooltip": {
+													"type": "string"
+												}
+											},
+											"additionalProperties": false,
+											"required": ["label", "tooltip"]
+										},
+										"uw_sof_stacks": {
+											"type": "object",
+											"properties": {
+												"label": {
+													"type": "string"
+												},
+												"tooltip": {
+													"type": "string"
+												}
+											},
+											"additionalProperties": false,
+											"required": ["label", "tooltip"]
+										},
+										"uw_sor_stacks": {
+											"type": "object",
+											"properties": {
+												"label": {
+													"type": "string"
+												},
+												"tooltip": {
+													"type": "string"
+												}
+											},
+											"additionalProperties": false,
+											"required": ["label", "tooltip"]
 										}
 									},
 									"additionalProperties": false,
-									"required": ["aura", "assigned_judge", "seal", "pull_range", "delay_major_cds"]
+									"required": [
+										"aura",
+										"assigned_judge",
+										"seal",
+										"pull_range",
+										"delay_major_cds",
+										"uw_twist",
+										"uw_soc_stacks",
+										"uw_sof_stacks",
+										"uw_sor_stacks"
+									]
 								}
 							},
 							"additionalProperties": false,
@@ -9437,6 +9844,9 @@
 						"show_apm_breakdown": {
 							"type": "string"
 						},
+						"show_names": {
+							"type": "string"
+						},
 						"pets": {
 							"type": "string"
 						},
@@ -9476,6 +9886,9 @@
 									"required": ["rotation", "dps", "threat"]
 								},
 								"show_gcd": {
+									"type": "string"
+								},
+								"show_versus": {
 									"type": "string"
 								},
 								"chart_options": {
@@ -9661,6 +10074,40 @@
 								},
 								"gcd_tooltip": {
 									"type": "string"
+								},
+								"versus": {
+									"type": "object",
+									"properties": {
+										"header": {
+											"type": "string"
+										},
+										"tag_family": {
+											"type": "string"
+										},
+										"damage": {
+											"type": "string"
+										},
+										"crit": {
+											"type": "string"
+										},
+										"base": {
+											"type": "string"
+										},
+										"crit_chance": {
+											"type": "string"
+										},
+										"proc_chance": {
+											"type": "string"
+										},
+										"proc_only": {
+											"type": "string"
+										},
+										"stat": {
+											"type": "string"
+										}
+									},
+									"additionalProperties": false,
+									"required": ["header", "tag_family", "damage", "crit", "base", "crit_chance", "proc_chance", "proc_only", "stat"]
 								}
 							},
 							"additionalProperties": false,
@@ -9669,6 +10116,7 @@
 								"note",
 								"chart_types",
 								"show_gcd",
+								"show_versus",
 								"chart_options",
 								"tooltips",
 								"floatingActionBar",
@@ -9678,7 +10126,8 @@
 								"sections",
 								"cast_tooltip",
 								"delay_tooltip",
-								"gcd_tooltip"
+								"gcd_tooltip",
+								"versus"
 							]
 						},
 						"movement": {
@@ -10340,10 +10789,16 @@
 								"resisted_hit": {
 									"type": "string"
 								},
+								"pierced_hit": {
+									"type": "string"
+								},
 								"critical_hit": {
 									"type": "string"
 								},
 								"resisted_critical_hit": {
+									"type": "string"
+								},
+								"pierced_critical_hit": {
 									"type": "string"
 								},
 								"tick": {
@@ -10352,10 +10807,16 @@
 								"resisted_tick": {
 									"type": "string"
 								},
+								"pierced_tick": {
+									"type": "string"
+								},
 								"critical_tick": {
 									"type": "string"
 								},
 								"resisted_critical_tick": {
+									"type": "string"
+								},
+								"pierced_critical_tick": {
 									"type": "string"
 								},
 								"glancing_blow": {
@@ -10405,12 +10866,16 @@
 							"required": [
 								"hit",
 								"resisted_hit",
+								"pierced_hit",
 								"critical_hit",
 								"resisted_critical_hit",
+								"pierced_critical_hit",
 								"tick",
 								"resisted_tick",
+								"pierced_tick",
 								"critical_tick",
 								"resisted_critical_tick",
+								"pierced_critical_tick",
 								"glancing_blow",
 								"blocked_hit",
 								"blocked_critical_hit",
@@ -10493,9 +10958,12 @@
 								},
 								"resist": {
 									"type": "string"
+								},
+								"pierced": {
+									"type": "string"
 								}
 							},
-							"required": ["healed", "shielded", "health_amount", "damage_amount", "resist"],
+							"required": ["healed", "shielded", "health_amount", "damage_amount", "resist", "pierced"],
 							"additionalProperties": false
 						}
 					},
@@ -10511,6 +10979,7 @@
 						"heal_target_number",
 						"group_ranks",
 						"show_apm_breakdown",
+						"show_names",
 						"pets",
 						"damage",
 						"timeline",
@@ -10576,6 +11045,9 @@
 						"gear_planner_link": {
 							"type": "string"
 						},
+						"placeholder": {
+							"type": "string"
+						},
 						"feature_description": {
 							"type": "string"
 						},
@@ -10597,7 +11069,7 @@
 						"error_cannot_parse_race": {
 							"type": "string"
 						},
-						"error_invalid_link": {
+						"error_unknown_version": {
 							"type": "string"
 						}
 					},
@@ -10606,6 +11078,7 @@
 						"title",
 						"description",
 						"gear_planner_link",
+						"placeholder",
 						"feature_description",
 						"instructions",
 						"upload_button",
@@ -10613,7 +11086,7 @@
 						"error_invalid_url",
 						"error_cannot_parse_class",
 						"error_cannot_parse_race",
-						"error_invalid_link"
+						"error_unknown_version"
 					]
 				},
 				"addon": {
@@ -10651,9 +11124,6 @@
 						},
 						"outdated": {
 							"type": "string"
-						},
-						"below_max_level": {
-							"type": "string"
 						}
 					},
 					"additionalProperties": false,
@@ -10668,14 +11138,63 @@
 						"error_invalid_export",
 						"error_nothing_to_import",
 						"error_invalid_rotation",
-						"outdated",
-						"below_max_level"
+						"outdated"
 					]
+				},
+				"armory": {
+					"type": "object",
+					"properties": {
+						"title": {
+							"type": "string"
+						},
+						"description": {
+							"type": "string"
+						},
+						"region": {
+							"type": "string"
+						},
+						"ruleset": {
+							"type": "string"
+						},
+						"name": {
+							"type": "string"
+						},
+						"name_placeholder": {
+							"type": "string"
+						},
+						"errors": {
+							"type": "object",
+							"properties": {
+								"missing_fields": {
+									"type": "string"
+								},
+								"unreachable": {
+									"type": "string"
+								},
+								"not_found": {
+									"type": "string"
+								},
+								"lookup_failed": {
+									"type": "string"
+								},
+								"wrong_ruleset": {
+									"type": "string"
+								}
+							},
+							"required": ["missing_fields", "unreachable", "not_found", "lookup_failed", "wrong_ruleset"],
+							"additionalProperties": false
+						}
+					},
+					"required": ["title", "description", "region", "ruleset", "name", "name_placeholder", "errors"],
+					"additionalProperties": false
 				},
 				"error": {
 					"type": "string"
 				},
 				"success": {
+					"type": "string"
+				},
+				"below_max_level": {
 					"type": "string"
 				},
 				"talents_not_imported": {
@@ -10692,9 +11211,12 @@
 						},
 						"enchants": {
 							"type": "string"
+						},
+						"talents": {
+							"type": "string"
 						}
 					},
-					"required": ["title", "items", "enchants"],
+					"required": ["title", "items", "enchants", "talents"],
 					"additionalProperties": false
 				},
 				"errors": {
@@ -10817,9 +11339,12 @@
 					"properties": {
 						"addon": {
 							"type": "string"
+						},
+						"armory": {
+							"type": "string"
 						}
 					},
-					"required": ["addon"],
+					"required": ["addon", "armory"],
 					"additionalProperties": false
 				}
 			},
@@ -10829,9 +11354,11 @@
 				"json",
 				"wowhead",
 				"addon",
+				"armory",
 				"error",
 				"file_too_large",
 				"success",
+				"below_max_level",
 				"talents_not_imported",
 				"missing_ids",
 				"errors",
@@ -11089,9 +11616,15 @@
 					"properties": {
 						"title": {
 							"type": "string"
+						},
+						"description": {
+							"type": "string"
+						},
+						"instructions": {
+							"type": "string"
 						}
 					},
-					"required": ["title"],
+					"required": ["title", "description", "instructions"],
 					"additionalProperties": false
 				},
 				"menu": {
@@ -11288,6 +11821,30 @@
 				"native_sim_outdated": {
 					"type": "string"
 				},
+				"native_sim_update": {
+					"type": "string"
+				},
+				"native_sim_update_title": {
+					"type": "string"
+				},
+				"native_sim_update_confirm": {
+					"type": "string"
+				},
+				"native_sim_update_action": {
+					"type": "string"
+				},
+				"native_sim_update_toast": {
+					"type": "string"
+				},
+				"native_sim_updating": {
+					"type": "string"
+				},
+				"native_sim_update_failed": {
+					"type": "string"
+				},
+				"native_sim_update_timeout": {
+					"type": "string"
+				},
 				"forever_notice": {
 					"type": "string"
 				}
@@ -11304,6 +11861,14 @@
 				"options",
 				"download_native_sim",
 				"native_sim_outdated",
+				"native_sim_update",
+				"native_sim_update_title",
+				"native_sim_update_confirm",
+				"native_sim_update_action",
+				"native_sim_update_toast",
+				"native_sim_updating",
+				"native_sim_update_failed",
+				"native_sim_update_timeout",
 				"forever_notice"
 			]
 		},
@@ -11378,6 +11943,12 @@
 						"elemental_stormstrike": {
 							"type": "string"
 						},
+						"hunter_improved_tracking": {
+							"type": "string"
+						},
+						"set_target_mob_type": {
+							"type": "string"
+						},
 						"label": {
 							"type": "string"
 						}
@@ -11389,6 +11960,8 @@
 						"broken_talents",
 						"windfury_over_flametongue",
 						"elemental_stormstrike",
+						"hunter_improved_tracking",
+						"set_target_mob_type",
 						"label"
 					]
 				},
@@ -11775,6 +12348,15 @@
 							"additionalProperties": false,
 							"required": ["title", "modal", "saved_ep_weights", "precision"]
 						},
+						"presets": {
+							"type": "object",
+							"properties": {
+								"title": { "type": "string" },
+								"builds": { "type": "string" }
+							},
+							"additionalProperties": false,
+							"required": ["title", "builds"]
+						},
 						"stat_sweep": {
 							"type": "object",
 							"properties": {
@@ -12040,7 +12622,7 @@
 						}
 					},
 					"additionalProperties": false,
-					"required": ["simulate", "stat_weights", "stat_sweep", "suggest_reforges"]
+					"required": ["simulate", "stat_weights", "presets", "stat_sweep", "suggest_reforges"]
 				},
 				"header": {
 					"type": "object",
@@ -12343,8 +12925,107 @@
 						"melee_crit_cap": {
 							"type": "string"
 						},
+						"spell_piercing_too_low": {
+							"type": "string"
+						},
 						"weapon_skill": {
 							"type": "string"
+						},
+						"versus": {
+							"type": "object",
+							"properties": {
+								"title": {
+									"type": "string"
+								},
+								"in_area": {
+									"type": "string"
+								},
+								"against": {
+									"type": "string"
+								},
+								"stat": {
+									"type": "string"
+								},
+								"effect_damage": {
+									"type": "string"
+								},
+								"effect_crit_damage": {
+									"type": "string"
+								},
+								"effect_restore": {
+									"type": "string"
+								},
+								"effect_proc_chance": {
+									"type": "string"
+								},
+								"effect_crit_chance": {
+									"type": "string"
+								},
+								"effect_proc_only": {
+									"type": "string"
+								},
+								"effect_duration": {
+									"type": "string"
+								},
+								"effect_amount": {
+									"type": "string"
+								},
+								"effect_flat_heal": {
+									"type": "string"
+								},
+								"effect_hits_needed": {
+									"type": "string"
+								},
+								"effect_stats": {
+									"type": "string"
+								},
+								"state_on": {
+									"type": "string"
+								},
+								"state_partial": {
+									"type": "string"
+								},
+								"state_off": {
+									"type": "string"
+								},
+								"state_area_on": {
+									"type": "string"
+								},
+								"state_area_off": {
+									"type": "string"
+								},
+								"inactive_one": {
+									"type": "string"
+								},
+								"inactive_other": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": [
+								"title",
+								"in_area",
+								"against",
+								"stat",
+								"effect_damage",
+								"effect_crit_damage",
+								"effect_restore",
+								"effect_proc_chance",
+								"effect_crit_chance",
+								"effect_proc_only",
+								"effect_duration",
+								"effect_amount",
+								"effect_flat_heal",
+								"effect_hits_needed",
+								"effect_stats",
+								"state_on",
+								"state_partial",
+								"state_off",
+								"state_area_on",
+								"state_area_off",
+								"inactive_one",
+								"inactive_other"
+							]
 						},
 						"tooltip": {
 							"type": "object",
@@ -12533,7 +13214,9 @@
 						"groups",
 						"hands",
 						"melee_crit_cap",
+						"spell_piercing_too_low",
 						"weapon_skill",
+						"versus",
 						"tooltip",
 						"attack_table",
 						"crit_cap",

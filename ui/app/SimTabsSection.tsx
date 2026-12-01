@@ -1,5 +1,5 @@
 import { BulkModeMenu } from '@features/bulk/components/BulkModeMenu';
-import { BULK_TAB_ID, RESULTS_TAB_ID, ROTATION_TAB_ID } from '@features/hooks/useActivateTab';
+import { BULK_TAB_ID, GEAR_TAB_ID, RESULTS_TAB_ID, ROTATION_TAB_ID, SETTINGS_TAB_ID, TALENTS_TAB_ID } from '@features/hooks/useActivateTab';
 import { DetailedResults } from '@features/results/components/DetailedResults';
 import i18n from '@i18n/config';
 import { SimTabPane } from '@ui-kit/SimTabPane';
@@ -22,28 +22,27 @@ export interface SimTabsSectionProps {
 const renderBulkTab = (tab: ReactElement) => <BulkModeMenu tab={tab} />;
 
 // The pane list is built once per host, so `SimTabsPanels` keeps the same elements (and every
-// `keepMounted` pane's state) across a shell re-render that has nothing to do with the tabs — the
-// sticky header toggling, most often.
+// `keepMounted` pane's state) across a shell re-render that has nothing to do with the tabs.
 export const SimTabsSection = ({ host, children }: SimTabsSectionProps) => {
 	const defs = useMemo(
 		() =>
 			host && (
 				<>
-					<SimTabDef id="gear-tab" title={i18n.t('gear_tab.title')}>
-						<SimTabPane id="gear-tab">
+					<SimTabDef id={GEAR_TAB_ID} title={i18n.t('gear_tab.title')}>
+						<SimTabPane id={GEAR_TAB_ID}>
 							<GearTabBody />
 						</SimTabPane>
 					</SimTabDef>
-					<SimTabDef id="settings-tab" title={i18n.t('settings_tab.title')}>
+					<SimTabDef id={SETTINGS_TAB_ID} title={i18n.t('settings_tab.title')}>
 						<SimTabPane
-							id="settings-tab"
+							id={SETTINGS_TAB_ID}
 							className="[&_.ui-columns-left-settings]:max-xl:flex-wrap [&_.ui-columns-left-settings>.ui-columns-col]:max-xl:basis-full"
 							contentClassName="max-xxl:flex-col">
 							<SettingsTabBody />
 						</SimTabPane>
 					</SimTabDef>
-					<SimTabDef id="talents-tab" title={i18n.t('talents_tab.title')}>
-						<SimTabPane id="talents-tab">
+					<SimTabDef id={TALENTS_TAB_ID} title={i18n.t('talents_tab.title')}>
+						<SimTabPane id={TALENTS_TAB_ID}>
 							<TalentsTabBody />
 						</SimTabPane>
 					</SimTabDef>
@@ -72,7 +71,6 @@ export const SimTabsSection = ({ host, children }: SimTabsSectionProps) => {
 	);
 
 	// Always `SimTabs`, even with no `defs` yet: switching element types here on the render the host
-	// arrives would remount `children` (the header and `main`), taking the sticky header's observer
-	// and `StickyHeaderContext` down with the old nodes.
+	// arrives would remount `children` (the header and `main`).
 	return <SimTabs defs={defs}>{children}</SimTabs>;
 };

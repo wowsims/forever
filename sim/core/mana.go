@@ -2,6 +2,8 @@ package core
 
 import (
 	"fmt"
+	"math"
+	"slices"
 	"time"
 
 	"github.com/wowsims/forever/sim/core/proto"
@@ -20,17 +22,25 @@ type manaBar struct {
 
 	currentMana float64
 
-	manaRegenMultiplier float64
+	manaRegenMultiplier          float64
+	innervateManaRegenMultiplier float64
 
 	spiritRegenBase      float64
 	spiritRegenPerSpirit float64
 
 	manaCastingMetrics    *ResourceMetrics
 	manaNotCastingMetrics *ResourceMetrics
-	JowManaMetrics        *ResourceMetrics
-	VtManaMetrics         *ResourceMetrics
-	JowiseManaMetrics     *ResourceMetrics
-	manaGainSpell         *Spell // Holds the threat mana gains make.
+
+	manaRegenBoosts       map[*Aura]*ManaRegenBoost
+	activeManaRegenBoosts []*ManaRegenBoost // In the order they were gained.
+	// The regen per second without the active boosts, as of the last rate change.
+	unboostedRegenWhileCasting    float64
+	unboostedRegenWhileNotCasting float64
+
+	JowManaMetrics    *ResourceMetrics
+	VtManaMetrics     *ResourceMetrics
+	JowiseManaMetrics *ResourceMetrics
+	manaGainSpell     *Spell // Holds the threat mana gains make.
 
 	ReplenishmentAura *Aura
 
@@ -46,9 +56,6 @@ type manaBar struct {
 	costBlocked  bool // The current rotation pass skipped a spell for its mana cost.
 }
 
-// EnableManaBar will setup caster stat dependencies (int->mana and int->spellcrit)
-// as well as enable the mana gain action to regenerate mana.
-// It will then enable mana gain metrics for reporting.
 func (character *Character) EnableManaBar() {
 	character.EnableManaBarWithModifier()
 	character.Unit.SetCurrentPowerBar(ManaBar)
@@ -134,7 +141,7 @@ func (mb *manaBar) addManaGainThreat(sim *Simulation, gain float64, metrics *Res
 		return
 	}
 	mb.manaGainSpell.SpellMetrics[0].Casts++
-	mb.manaGainSpell.applySplitThreat(sim, gain*ThreatPerManaGained)
+	mb.manaGainSpell.ApplySplitThreat(sim, gain*ThreatPerManaGained)
 }
 
 func (unit *Unit) SpendMana(sim *Simulation, amount float64, metrics *ResourceMetrics) {
@@ -171,29 +178,25 @@ func (unit *Unit) SpiritManaRegenPerSecond() float64 {
 	return unit.spiritRegenBase + unit.stats[stats.Spirit]*unit.spiritRegenPerSpirit
 }
 
+// Innervate multiplies Spirit regen and MP5, but a periodic energize aura ticks its own amount under
+// it (EV-0114). Taking Innervate's surplus on that share back off keeps a factor of 1 bit-exact.
+// Skyborne Energized's multiplier scales all of it.
+func (unit *Unit) multipliedManaRegen(spiritRegen float64, innervate float64) float64 {
+	return ((unit.MP5ManaRegenPerSecond()+spiritRegen)*innervate - unit.PseudoStats.EnergizeMP5/5.0*(innervate-1)) * unit.manaRegenMultiplier
+}
+
 // Returns the rate of mana regen per second, assuming this unit is
 // considered to be casting.
 func (unit *Unit) ManaRegenPerSecondWhileCasting() float64 {
-	regenRate := unit.MP5ManaRegenPerSecond()
-
 	// The shares of spirit regen that continue while casting add up to at most all of it.
-	regenRate += unit.SpiritManaRegenPerSecond() * unit.PseudoStats.SpiritRegenMultiplier * min(unit.PseudoStats.SpiritRegenRateCasting, 1)
-
-	regenRate *= unit.manaRegenMultiplier
-
-	return regenRate
+	return unit.multipliedManaRegen(unit.SpiritManaRegenPerSecond()*unit.PseudoStats.SpiritRegenMultiplier*min(unit.PseudoStats.SpiritRegenRateCasting, 1),
+		unit.innervateManaRegenMultiplier)
 }
 
 // Returns the rate of mana regen per second, assuming this unit is
 // considered to be not casting.
 func (unit *Unit) ManaRegenPerSecondWhileNotCasting() float64 {
-	regenRate := unit.MP5ManaRegenPerSecond()
-
-	regenRate += unit.SpiritManaRegenPerSecond() * unit.PseudoStats.SpiritRegenMultiplier
-
-	regenRate *= unit.manaRegenMultiplier
-
-	return regenRate
+	return unit.multipliedManaRegen(unit.SpiritManaRegenPerSecond()*unit.PseudoStats.SpiritRegenMultiplier, unit.innervateManaRegenMultiplier)
 }
 
 // Recomputes the regen rates the mana bar ticks at, after crediting the regen so far at the old ones.
@@ -204,10 +207,100 @@ func (unit *Unit) UpdateManaRegenRates(sim *Simulation) {
 	}
 	unit.manaRegenWhileCasting = unit.ManaRegenPerSecondWhileCasting()
 	unit.manaRegenWhileNotCasting = unit.ManaRegenPerSecondWhileNotCasting()
+	unit.updateUnboostedManaRegen()
+}
+
+// A buff that raises the mana regen for a while, such as Innervate or Evocation. The regen it adds
+// goes to the buff's own metrics, so the regen rows show the unit's own regen and the buff's row shows
+// what it added. The mana the unit gains is the same either way.
+type ManaRegenBoost struct {
+	metrics *ResourceMetrics
+
+	SpiritMult   float64 // Its factor on PseudoStats.SpiritRegenMultiplier.
+	Innervate    float64 // Its factor on the Innervate multiplier.
+	CastingShare float64 // What it adds to PseudoStats.SpiritRegenRateCasting.
+
+	// The regen per second it adds, as of the last rate change.
+	addedWhileCasting    float64
+	addedWhileNotCasting float64
+}
+
+// The tag on a boost's metrics. The aura often shares its spell's action ID, whose mana cost has
+// metrics of its own (a druid's own Innervate), and two metrics under one ID do not combine.
+const manaRegenBoostTag = 99997
+
+// The boost the aura gives, made on the first call. Its metrics take the aura's spell, tagged
+// manaRegenBoostTag, and auras of one spell (the player's copy, the external one) share them. A caller
+// that changes a regen field while the aura is up tells the boost the same change.
+func (unit *Unit) ManaRegenBoost(aura *Aura) *ManaRegenBoost {
+	if boost := unit.manaRegenBoosts[aura]; boost != nil {
+		return boost
+	}
+	id := aura.ActionID.WithTag(manaRegenBoostTag)
+	var metrics *ResourceMetrics
+	for _, other := range unit.manaRegenBoosts {
+		if other.metrics.ActionID == id {
+			metrics = other.metrics
+			break
+		}
+	}
+	if metrics == nil {
+		metrics = unit.NewManaMetrics(id)
+	}
+	boost := &ManaRegenBoost{metrics: metrics, SpiritMult: 1, Innervate: 1}
+	if unit.manaRegenBoosts == nil {
+		unit.manaRegenBoosts = make(map[*Aura]*ManaRegenBoost)
+	}
+	unit.manaRegenBoosts[aura] = boost
+
+	// The fields may change before the aura counts as up (an exclusive category applies them first) or
+	// after, so listing and unlisting the boost credits the regen so far under the old split and then
+	// recomputes it.
+	aura.ApplyOnGain(func(_ *Aura, sim *Simulation) {
+		unit.creditManaRegen(sim)
+		unit.activeManaRegenBoosts = append(unit.activeManaRegenBoosts, boost)
+		unit.UpdateManaRegenRates(sim)
+	}).ApplyOnExpire(func(_ *Aura, sim *Simulation) {
+		unit.creditManaRegen(sim)
+		unit.activeManaRegenBoosts = slices.DeleteFunc(unit.activeManaRegenBoosts, func(b *ManaRegenBoost) bool { return b == boost })
+		unit.UpdateManaRegenRates(sim)
+	})
+	return boost
+}
+
+// Takes the active boosts' factors back out of the regen rates, the most recently gained first: each
+// boost adds the difference its own factors make on top of the boosts gained before it, and what is
+// left is the unit's own regen. A boost whose factors are at 1 adds nothing, and so does one that lowers
+// the regen: what it takes comes off the boosts gained before it and then off the unit's own regen, so
+// the rows still add up to the regen.
+func (unit *Unit) updateUnboostedManaRegen() {
+	casting, notCasting := unit.manaRegenWhileCasting, unit.manaRegenWhileNotCasting
+	spiritMult, share, innervate := unit.PseudoStats.SpiritRegenMultiplier, unit.PseudoStats.SpiritRegenRateCasting, unit.innervateManaRegenMultiplier
+	spiritRegenBase := unit.SpiritManaRegenPerSecond()
+	lostCasting, lostNotCasting := 0.0, 0.0
+	for i := len(unit.activeManaRegenBoosts) - 1; i >= 0; i-- {
+		boost := unit.activeManaRegenBoosts[i]
+		spiritMult /= boost.SpiritMult
+		share -= boost.CastingShare
+		innervate /= boost.Innervate
+		spiritRegen := spiritRegenBase * spiritMult
+		withoutCasting := unit.multipliedManaRegen(spiritRegen*min(max(share, 0), 1), innervate)
+		withoutNotCasting := unit.multipliedManaRegen(spiritRegen, innervate)
+		addedCasting, addedNotCasting := casting-withoutCasting+lostCasting, notCasting-withoutNotCasting+lostNotCasting
+		boost.addedWhileCasting, boost.addedWhileNotCasting = max(addedCasting, 0), max(addedNotCasting, 0)
+		lostCasting, lostNotCasting = min(addedCasting, 0), min(addedNotCasting, 0)
+		casting, notCasting = withoutCasting, withoutNotCasting
+	}
+	unit.unboostedRegenWhileCasting, unit.unboostedRegenWhileNotCasting = casting+lostCasting, notCasting+lostNotCasting
 }
 
 func (unit *Unit) MultiplyManaRegenSpeed(sim *Simulation, multiplier float64) {
 	unit.manaRegenMultiplier *= multiplier
+	unit.UpdateManaRegenRates(sim)
+}
+
+func (unit *Unit) MultiplyInnervateManaRegenSpeed(sim *Simulation, multiplier float64) {
+	unit.innervateManaRegenMultiplier *= multiplier
 	unit.UpdateManaRegenRates(sim)
 }
 
@@ -228,12 +321,53 @@ func (mb *manaBar) creditManaRegen(sim *Simulation) {
 	if !unit.channelPaidMana() {
 		castingUntil = max(from, min(unit.PseudoStats.FiveSecondRuleRefreshTime, sim.CurrentTime))
 	}
-	if amount := unit.manaRegenWhileCasting * (castingUntil - from).Seconds(); amount > 0 {
-		unit.AddMana(sim, amount, unit.manaCastingMetrics)
+	if seconds := (castingUntil - from).Seconds(); seconds > 0 {
+		mb.addRegen(sim, seconds, true)
 	}
-	if amount := unit.manaRegenWhileNotCasting * (sim.CurrentTime - castingUntil).Seconds(); amount > 0 {
-		unit.AddMana(sim, amount, unit.manaNotCastingMetrics)
+	if seconds := (sim.CurrentTime - castingUntil).Seconds(); seconds > 0 {
+		mb.addRegen(sim, seconds, false)
 	}
+}
+
+// Adds the regen of these seconds as one gain, capped at max mana once, and splits what it records:
+// each active boost's addition to its metrics and the rest to the regen row, each with its share of
+// what the cap let through.
+func (mb *manaBar) addRegen(sim *Simulation, seconds float64, casting bool) {
+	unit := mb.unit
+	amount, own, metrics := unit.manaRegenWhileNotCasting*seconds, unit.unboostedRegenWhileNotCasting*seconds, unit.manaNotCastingMetrics
+	if casting {
+		amount, own, metrics = unit.manaRegenWhileCasting*seconds, unit.unboostedRegenWhileCasting*seconds, unit.manaCastingMetrics
+	}
+	if amount <= 0 {
+		return
+	}
+	if len(mb.activeManaRegenBoosts) == 0 || own >= amount {
+		unit.AddMana(sim, amount, metrics)
+		return
+	}
+	own = max(own, 0)
+
+	oldMana := mb.currentMana
+	newMana := min(oldMana+amount, unit.MaxMana())
+	share := (newMana - oldMana) / amount
+	metrics.AddEvent(own, own*share)
+	for _, boost := range mb.activeManaRegenBoosts {
+		added := boost.addedWhileNotCasting * seconds
+		if casting {
+			added = boost.addedWhileCasting * seconds
+		}
+		if added > 0 {
+			boost.metrics.AddEvent(added, added*share)
+		}
+	}
+
+	if sim.Log != nil {
+		unit.Log(sim, "Gained %0.3f mana from %s, %0.3f of it from regen boosts (%0.3f --> %0.3f) of %0.0f total.",
+			amount, metrics.ActionID, amount-own, oldMana, newMana, unit.MaxMana())
+	}
+
+	mb.currentMana = newMana
+	unit.Metrics.ManaGained += newMana - oldMana
 }
 
 func (mb *manaBar) RunTask(sim *Simulation) time.Duration {
@@ -271,7 +405,7 @@ func (mb *manaBar) claimChannelPayment(dot *Dot) bool {
 }
 
 // Returns how long the unit waits for its regen to reach desiredMana, up to the tick that credits it,
-// assuming it spends no mana in the meantime. The regen runs at the casting rate for the rest of the
+// assuming it uses no mana in the meantime. The regen runs at the casting rate for the rest of the
 // five-second rule window or of a paid channel, whichever ends later, and at the full rate after it.
 func (unit *Unit) TimeUntilManaRegen(sim *Simulation, desiredMana float64) time.Duration {
 	manaNeeded := desiredMana - unit.CurrentMana()
@@ -326,6 +460,7 @@ func (mb *manaBar) reset() {
 	mb.currentMana = mb.unit.MaxMana()
 
 	mb.manaRegenMultiplier = 1.0
+	mb.innervateManaRegenMultiplier = 1.0
 
 	mb.oom = false
 	mb.paidBy = nil
@@ -353,7 +488,7 @@ func (mb *manaBar) EndOOMEvent(sim *Simulation) {
 }
 
 type ManaCostOptions struct {
-	BaseCostPercent float64 // The cost of the spell as a percentage (0-100) of the unit's base mana.
+	BaseCostPercent float64 // The cost of the spell as a percentage (0-100) of the unit's base mana, rounded to the nearest whole mana.
 	FlatCost        int32   // Alternative to BaseCostPercent for giving a flat value.
 	PercentModifier float64 // Will default to 1. PercentModifier stored as a float i.e. 40% reduction is (0.6 multiplier) to the base cost
 }
@@ -364,7 +499,7 @@ type ManaCost struct {
 func newManaCost(spell *Spell, options ManaCostOptions) *SpellCost {
 	return &SpellCost{
 		spell:                   spell,
-		BaseCost:                TernaryInt32(options.FlatCost > 0, options.FlatCost, int32(options.BaseCostPercent*spell.Unit.BaseMana)/100),
+		BaseCost:                TernaryInt32(options.FlatCost > 0, options.FlatCost, int32(math.Round(options.BaseCostPercent*spell.Unit.BaseMana/100))),
 		PercentModifier:         TernaryFloat64(options.PercentModifier == 0, 1, options.PercentModifier),
 		AdditivePercentModifier: 1,
 		ResourceCostImpl: &ManaCost{

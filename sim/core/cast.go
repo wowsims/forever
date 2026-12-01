@@ -7,11 +7,10 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 )
 
-// A cast corresponds to any action which causes the in-game castbar to be
-// shown, and activates the GCD. Note that a cast can also be instant, i.e.
+// A cast corresponds to any action which activates the GCD. Note that a cast can also be instant, i.e.
 // the effects are applied immediately even though the GCD is still activated.
 
-// Callback for when a cast is finished, i.e. when the in-game castbar reaches full.
+// Callback for when a cast is finished.
 type OnCastComplete func(aura *Aura, sim *Simulation, spell *Spell)
 
 type Hardcast struct {
@@ -25,13 +24,18 @@ type Hardcast struct {
 	Pushback    bool
 	ResetsSwing bool // The melee swing waits out the cast, then starts a full swing when it completes.
 	CastTime    time.Duration
-	spell       *Spell // The spell being cast, whose cooldowns start when it lands.
+	start       time.Duration // When the cast began; a hit before then does not push it back.
+	spell       *Spell        // The spell being cast, whose cooldowns start when it lands.
+	pushbacks   int32         // The hits that have pushed the cast back.
 }
 
-// A hit pushes a cast back by SpellPushbackDuration, but never leaves more than the full cast time to
-// go. Returns how far the cast moved.
+// The first hit pushes a cast back by SpellPushbackFirst and each later one by SpellPushbackStep less,
+// down to SpellPushbackStep. No hit leaves more than the full cast time to go, and one that moves the
+// cast less still takes its step (EV-0240). Returns how far the cast moved.
 func (hc *Hardcast) pushBack(currentTime time.Duration) time.Duration {
-	pushback := min(SpellPushbackDuration, currentTime+hc.CastTime-hc.Expires)
+	step := max(SpellPushbackFirst-time.Duration(hc.pushbacks)*SpellPushbackStep, SpellPushbackStep)
+	hc.pushbacks++
+	pushback := min(step, currentTime+hc.CastTime-hc.Expires)
 	if pushback <= 0 {
 		return 0
 	}
@@ -49,7 +53,7 @@ type CastConfig struct {
 	DefaultCast Cast
 
 	// Dynamic modifications for each cast.
-	ModifyCast func(*Simulation, *Spell, *Cast)
+	ModifyCast func(*Simulation, *Spell, *Cast, *Unit)
 
 	// Ignores haste when calculating the GCD and cast time for this cast.
 	// Automatically set if GCD and cast times are all 0, e.g. for empty casts.
@@ -117,7 +121,7 @@ func (spell *Spell) makeCastFunc(config CastConfig) CastSuccessFunc {
 		spell.CurCast = spell.DefaultCast
 
 		if config.ModifyCast != nil {
-			config.ModifyCast(sim, spell, &spell.CurCast)
+			config.ModifyCast(sim, spell, &spell.CurCast, target)
 			if spell.CurCast.Cost != spell.DefaultCast.Cost {
 				// Costs need to be modified using the unit and spell multipliers, so that
 				// their affects are also visible in the spell.CanCast() function, which
@@ -278,6 +282,7 @@ func (spell *Spell) makeCastFunc(config CastConfig) CastSuccessFunc {
 				Pushback:    spell.Flags.Matches(SpellFlagPushback),
 				ResetsSwing: !isChanneled && !spell.Flags.Matches(SpellFlagKeepsSwingTimer),
 				CastTime:    spell.CurCast.CastTime,
+				start:       sim.CurrentTime,
 				spell:       spell,
 			}
 
@@ -285,6 +290,7 @@ func (spell *Spell) makeCastFunc(config CastConfig) CastSuccessFunc {
 			return true
 		}
 
+		// An instant cast leaves the swing timer running (EV-0037).
 		if sim.Log != nil && !spell.Flags.Matches(SpellFlagNoLogs) {
 			spell.Unit.Log(sim, "Casting %s (Cost = %0.03f, Cast Time = %s, GCD = %s, Effective Time = %s)%s",
 				spell.ActionID, max(0, spell.CurCast.Cost), spell.CurCast.CastTime, max(0, spell.CurCast.GCDTime()), spell.CurCast.EffectiveTime(), spell.aplEntrySuffix())
@@ -434,8 +440,6 @@ func (spell *Spell) makeCastFuncAutosOrProcs() CastSuccessFunc {
 }
 
 // Procs a spell, circumventing all checks, cooldowns, gcd's and so on
-// Simply logging the cast and applying the effect
-// Can be used for spells that proc off other spells and are the same spell id
 func (spell *Spell) Proc(sim *Simulation, target *Unit) {
 	if sim.Log != nil && !spell.Flags.Matches(SpellFlagNoLogs) {
 		spell.Unit.Log(sim, "Casting %s (Cost = %0.03f, Cast Time = %s, GCD = %s, Effective Time = %s)%s",

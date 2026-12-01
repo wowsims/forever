@@ -12,6 +12,10 @@ import (
 )
 
 func setupRacialSim(race proto.Race) (*Simulation, *FakeRageWarrior) {
+	return setupRacialSimAgainst(race, &proto.Target{Name: "target", Level: 63, MobType: proto.MobType_MobTypeElemental})
+}
+
+func setupRacialSimAgainst(race proto.Race, target *proto.Target) (*Simulation, *FakeRageWarrior) {
 	sim := NewSim(&proto.RaidSimRequest{
 		SimOptions: &proto.SimOptions{
 			RandomSeed: 100,
@@ -35,9 +39,7 @@ func setupRacialSim(race proto.Race) (*Simulation, *FakeRageWarrior) {
 			},
 		},
 		Encounter: &proto.Encounter{
-			Targets: []*proto.Target{
-				{Name: "target", Level: 63, MobType: proto.MobType_MobTypeElemental},
-			},
+			Targets:  []*proto.Target{target},
 			Duration: 180,
 		},
 	}, simsignals.CreateSignals())
@@ -101,6 +103,29 @@ func TestBloodFuryIsPercentBased(t *testing.T) {
 	}
 	if got := fw.GetSpell(ActionID{SpellID: 20572}).TimeToReady(sim); got != 2*time.Minute {
 		t.Fatalf("Blood Fury should be ready again 2 minutes after its cast, got %v", got)
+	}
+}
+
+func TestBloodFuryScalesSchoolSpellDamage(t *testing.T) {
+	sim, fw := setupRacialSim(proto.Race_RaceOrc)
+	schools := []stats.Stat{stats.ArcaneDamage, stats.FireDamage, stats.FrostDamage, stats.HolyDamage, stats.NatureDamage, stats.ShadowDamage}
+	bonus := stats.Stats{stats.SpellDamage: 50}
+	for i, stat := range schools {
+		bonus[stat] = float64(10 * (i + 1))
+	}
+	fw.AddStatsDynamic(sim, bonus)
+	before := fw.GetStats()
+
+	castRacial(t, sim, fw, 20572)
+
+	factor := fw.GetStat(stats.SpellDamage) / before[stats.SpellDamage]
+	if factor <= 1 {
+		t.Fatalf("Blood Fury leaves spell damage at %0.2f", before[stats.SpellDamage])
+	}
+	for _, stat := range schools {
+		if got, want := fw.GetStat(stat), before[stat]*factor; !WithinToleranceFloat64(want, got, 0.01) {
+			t.Errorf("%s under Blood Fury is %0.2f, want %0.2f, the factor spell damage rises by", stat.StatName(), got, want)
+		}
 	}
 }
 
@@ -310,9 +335,8 @@ func TestGnomeEurekaReadsEachClassRow(t *testing.T) {
 	}
 }
 
-// Eureka!'s idx2 raises the ticks of a warlock channel its mask names that land while the buff is up,
-// on a channel started before the buff and on one that runs on past its end. A periodic spell that is
-// not a channel takes no bonus, on the mask or off it.
+// Eureka!'s idx2 raises the ticks of a warlock channel its mask names that land while the buff is up.
+// A periodic spell that is not a channel takes no bonus, on the mask or off it.
 func TestGnomeWarlockEurekaChannel(t *testing.T) {
 	sim, fw := setupFakeWarlockSim(proto.Race_RaceGnome, &proto.IndividualBuffs{})
 	target := fw.CurrentTarget
@@ -400,9 +424,8 @@ func TestHitAndCritDamageRacials(t *testing.T) {
 	}
 }
 
-// Ruthless raises the crit of every spell and attack whatever the character holds, bare hands
-// included. An undead and an orc have no crit racial, so at the same attributes they hold the crit
-// without it.
+// Ruthless raises the crit of every spell and attack, bare hands included. An undead and an orc have no
+// crit racial.
 func TestRuthlessNeedsNoWeapon(t *testing.T) {
 	for _, tc := range []struct {
 		race proto.Race
@@ -470,10 +493,8 @@ func TestSkyborneRacials(t *testing.T) {
 	}
 }
 
-// Read Leyline and Skysight each hold a plain cast and a tag 1 cast for an Attuned or Charged
-// character, on one cooldown: the plain one lasts 15 s at half the tagged one's bonus, and the aura
-// takes its bonus back off when it expires. An activation with no cast takes the plain bonus, also
-// after a tagged cast.
+// Read Leyline and Skysight each hold a plain cast and a tag 1 cast on one cooldown. An activation with
+// no cast takes the plain bonus, also after a tagged cast.
 func TestSkyborneCastsShareACooldown(t *testing.T) {
 	for _, tc := range []struct {
 		race    proto.Race

@@ -51,9 +51,8 @@ func (rogue *Rogue) registerCoupDeGrace() {
 
 var remorselessRank = spellData.RemorselessAttacksTriggered.Highest()
 
-// The talent row hears the killing blow, and a credited kill grants Remorseless. The buff row states
-// a flat 40% crit where the talent's effect 1 is 20/40% by rank, so the row is scaled by the ranks
-// taken. The spells its crit mod names spend its one charge.
+// The talent hears the killing blow, and a credited kill grants Remorseless. The buff spell states a flat
+// 40% crit where the talent's effect 1 is 20/40% by rank, so the amount is scaled by the ranks taken.
 func (rogue *Rogue) registerRemorselessAttacks() {
 	if rogue.Talents.RemorselessAttacks == 0 {
 		return
@@ -65,7 +64,7 @@ func (rogue *Rogue) registerRemorselessAttacks() {
 	buff.ApplyOnGain(func(aura *core.Aura, sim *core.Simulation) {
 		aura.SetStacks(sim, aura.MaxStacks)
 	})
-	// A miss, dodge or parry of a qualifying strike spends the charge as a landed one does.
+	// A miss, dodge or parry of a qualifying strike uses the charge as a landed one does.
 	spelldata.AttachChargeSpender(&rogue.Character, buff, remorselessRank, "Remorseless Attacks - Spend",
 		func(_ *core.Character, trigger *core.ProcTrigger) {
 			trigger.Callback = core.CallbackOnCastResult
@@ -177,7 +176,7 @@ func (rogue *Rogue) registerSealFate() {
 	trigger := spelldata.ProcTrigger(&rogue.Character, sfRank,
 		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
 			if result.Outcome.Matches(core.OutcomeCrit) {
-				rogue.AddComboPoints(sim, 1, sfMetrics)
+				rogue.AddComboPoints(sim, result.Target, 1, sfMetrics)
 			}
 		})
 	trigger.Name = "Seal Fate - Trigger"
@@ -194,11 +193,13 @@ func (rogue *Rogue) registerMutilate() {
 		return
 	}
 
-	rogue.MutilateMH = rogue.newMutilateHitSpell(true)
-	rogue.MutilateOH = rogue.newMutilateHitSpell(false)
+	// Poison bonus timing in EV-0223.
+	var poisoned bool
+	rogue.MutilateMH = rogue.newMutilateHitSpell(true, &poisoned)
+	rogue.MutilateOH = rogue.newMutilateHitSpell(false, &poisoned)
 
-	// TODO: Verify if Mutilate (Cast) can proc MH poisons itself (detected as a double MH poison proc)
-	config := spelldata.SpellConfig(&rogue.Unit, mutilateCastRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial))
+	// Proc rolls in EV-0155.
+	config := spelldata.SpellConfig(&rogue.Unit, mutilateCastRank, spelldata.Melee(core.ProcMaskEmpty))
 	pointGen := mutilateCastRank.EnergizeEffect().Average()
 	config.ExtraCastCondition = func(sim *core.Simulation, target *core.Unit) bool {
 		return rogue.HasDagger(core.MainHand) && rogue.HasDagger(core.OffHand)
@@ -208,7 +209,9 @@ func (rogue *Rogue) registerMutilate() {
 		rogue.BreakStealth(sim)
 		result := spell.CalcOutcome(sim, target, spell.OutcomeMeleeSpecialHit) // Miss/Dodge/Parry/Hit
 		if result.Landed() {
-			rogue.AddComboPoints(sim, int32(pointGen), spell.ComboPointMetrics())
+			rogue.AddComboPoints(sim, target, int32(pointGen), spell.ComboPointMetrics())
+			// TODO: Detect any poison on the target, not just rogue poisons
+			poisoned = (rogue.DeadlyPoison != nil && rogue.DeadlyPoison.Dot(target).IsActive()) || rogue.WoundPoisonDebuffAuras.Get(target).IsActive()
 			rogue.MutilateOH.Cast(sim, target)
 			rogue.MutilateMH.Cast(sim, target)
 		} else {
@@ -220,7 +223,7 @@ func (rogue *Rogue) registerMutilate() {
 	rogue.Mutilate = rogue.RegisterSpell(config)
 }
 
-func (rogue *Rogue) newMutilateHitSpell(isMH bool) *core.Spell {
+func (rogue *Rogue) newMutilateHitSpell(isMH bool, poisoned *bool) *core.Spell {
 	hitRank := mutilateCastRank.EffectN(3).Trigger() // 1241590, off hand
 	spellOpt := spelldata.Melee(core.ProcMaskMeleeOHSpecial)
 	if isMH {
@@ -230,7 +233,7 @@ func (rogue *Rogue) newMutilateHitSpell(isMH bool) *core.Spell {
 	mutilateHitBaseDamage := hitRank.DamageEffect().Average()
 	config := spelldata.SpellConfig(&rogue.Unit, hitRank, spellOpt)
 	// Part of the Mutilate cast: its spell id, so metrics see one cast, and its class flags, so whatever
-	// names the cast reaches the strikes, Eureka!'s damage modifier and Head Rush alike.
+	// names the cast reaches the strikes.
 	// TODO: Ingame test needed: whether Eureka! raises Mutilate's strikes.
 	config.Flags |= SpellFlagBuilder | SpellFlagColdBlooded | core.SpellFlagPassiveSpell
 	config.Flags &^= core.SpellFlagAPL
@@ -250,8 +253,7 @@ func (rogue *Rogue) newMutilateHitSpell(isMH bool) *core.Spell {
 		}
 
 		oldMultiplier := spell.DamageMultiplier
-		// TODO: Detect any poison on the target, not just rogue poisons
-		if (rogue.DeadlyPoison != nil && rogue.DeadlyPoison.Dot(target).IsActive()) || rogue.WoundPoisonDebuffAuras.Get(target).IsActive() {
+		if *poisoned {
 			spell.DamageMultiplier *= 1 + mutilateCastRank.EffectN(4).Percent()
 		}
 

@@ -49,6 +49,7 @@ import {
 	WeaponType,
 } from '@generated/proto/common';
 import {
+	ContentPhase,
 	DatabaseFilters,
 	RaidFilterOption,
 	SavedSettings,
@@ -69,7 +70,7 @@ import type { BulkSimOverrides } from './bulk/types';
 import { dedupeGearSets, throwIfAborted } from './bulk/utils';
 import { CURRENT_PHASE, LOCAL_STORAGE_PREFIX } from './constants/other';
 import { Player, UnitMetadata } from './player/player';
-import { addPartyBuffItems } from './proto/buff_items';
+import { addDebuffItems, addPartyBuffItems } from './proto/buff_items';
 import { Database } from './proto/database';
 import { Gear } from './proto/gear';
 import { extendPlayerProtoWithMissingEffects } from './proto/proto_migration';
@@ -216,10 +217,9 @@ export class Sim {
 		this.raid = new Raid(this);
 		this.encounter = new Encounter(this);
 
-		// Stats recompute on any raid/encounter change — one selector, so a batch
+		// Stats recompute on any raid/encounter change: one selector, so a batch
 		// touching both recomputes once. Skipped while the initial settings load
-		// is applying, so the load's many writes cost one recompute, which
-		// applyLoadedSettings runs when it finishes.
+		// is applying, so the load's many writes cost one recompute.
 		subscribeStatsInputs(this)(() => {
 			if (this.applyingLoadedSettings) return;
 			this.updateCharacterStats();
@@ -229,9 +229,8 @@ export class Sim {
 		this.store.setState(s => ({ ui: { ...s.ui, language: getLang() } }));
 	}
 
-	// True only while loadIndividualSettings is applying stored settings; see the
-	// stats subscription in the constructor. Subscribers mint their own event ids,
-	// so the load cannot be recognised by its EventID.
+	// True only while loadIndividualSettings is applying stored settings. Subscribers
+	// mint their own event ids, so the load cannot be recognised by its EventID.
 	private applyingLoadedSettings = false;
 
 	// Runs `apply` with the initial-settings-load flag set. Anything that does not
@@ -255,16 +254,12 @@ export class Sim {
 		try {
 			this.isNative = !(await this.isWasm());
 		} catch {
-			// Probe failed - fall back to the hostname heuristic (a local host runs the
-			// native sim, an external one runs wasm).
+			// Probe failed: fall back to the hostname heuristic.
 			this.isNative = environmentOf(this.env.location.hostname) === 'local';
 		}
 	}
 
-	/**
-	 * Check if workers are running wasm.
-	 * @returns true if workers are running wasm.
-	 */
+	/** Check if workers are running wasm. */
 	isWasm() {
 		return this.workerPool.isWasm();
 	}
@@ -376,6 +371,7 @@ export class Sim {
 				const gear = Sim.prepareGear(options.gear, [player.profession1, player.profession2].includes(Profession.Enchanting));
 				player.database = gear.toDatabase(this.db);
 				addPartyBuffItems(player.database, this.db, request.raid!.parties[0].buffs);
+				addDebuffItems(player.database, this.db, request.raid!.debuffs);
 				player.equipment = gear.asSpec();
 				if (player.consumables) player.consumables = gear.adjustImbues(player.consumables);
 			}
@@ -456,6 +452,7 @@ export class Sim {
 		const swapDatabase = itemSwapGear.toDatabase(this.db);
 		player.database = player.database ? Database.mergeSimDatabases(player.database, swapDatabase) : swapDatabase;
 		addPartyBuffItems(player.database, this.db, party.buffs);
+		addDebuffItems(player.database, this.db, raid.debuffs);
 		extendPlayerProtoWithMissingEffects(player, this.db);
 	}
 
@@ -504,13 +501,10 @@ export class Sim {
 					).map((gear, index) => ({ index, gear }))
 				: null;
 			if (!this.getFixedRngSeed()) {
-				// Derive the seed from the run's content instead of Math.random(): the same
-				// setup then reproduces bit-identical results (the whole pipeline is
-				// deterministic given a seed), while any change to the setup draws a fresh
-				// sample. An explicit fixed RNG seed still takes precedence above. The parts
-				// (the baseline as given or the live gear, the settings and any explicit
-				// candidates) are hashed individually (they are already JSON) and the
-				// digests combined, avoiding a second full serialization pass.
+				// Derive the seed from the run's content: the same setup then reproduces
+				// bit-identical results, while any change to the setup draws a fresh
+				// sample. The parts are hashed individually and the digests combined,
+				// avoiding a second full serialization pass.
 				const candidatesHash = explicitCandidates
 					? hashString(explicitCandidates.map(candidate => EquipmentSpec.toJsonString(candidate.gear)).join(','))
 					: '';
@@ -622,7 +616,7 @@ export class Sim {
 	}
 
 	// Stats for a hypothetical gear set, without touching the player's own current stats or
-	// metadata. Used by the gear optimizer.
+	// metadata.
 	async getCharacterStatsForGear(gear: Gear): Promise<PlayerStats> {
 		await this.waitForInit();
 
@@ -630,6 +624,7 @@ export class Sim {
 		const player = raidProto.parties[0].players[0];
 		player.database = gear.toDatabase(this.db);
 		addPartyBuffItems(player.database, this.db, raidProto.parties[0].buffs);
+		addDebuffItems(player.database, this.db, raidProto.debuffs);
 		player.equipment = gear.asSpec();
 		extendPlayerProtoWithMissingEffects(player, this.db);
 
@@ -716,6 +711,7 @@ export class Sim {
 				config.enchantOptions.flatMap(options => options.effectIds),
 			);
 			addPartyBuffItems(player.database, this.db, raid.parties[0].buffs);
+			addDebuffItems(player.database, this.db, raid.debuffs);
 			player.equipment = config.gear.asSpec();
 			raid.parties[0].players[0] = player;
 
@@ -759,8 +755,7 @@ export class Sim {
 				: [];
 			// `toDatabase()` fills items and enchants only, so without this the request carries
 			// no consumables or spell effects. lib.wasm is built without the `with_db` tag, so a
-			// worker that has not already handled a full sim request cannot resolve them and computes
-			// the stat's sub-sims with no flask, elixir, food or potion.
+			// worker that has not already handled a full sim request cannot resolve them.
 			const playerProto = player.toProto(false, true);
 			extendPlayerProtoWithMissingEffects(playerProto, this.db);
 
@@ -941,9 +936,8 @@ export class Sim {
 		if (newShowThreatMetrics != this.ui.showThreatMetrics) this.setUi({ showThreatMetrics: newShowThreatMetrics });
 	}
 
-	// A plain field read with no "threat metrics on, and the player is a tank" term: `toProto`
-	// serializes whatever this returns, so a derived form would write showHealingMetrics: true into
-	// every tank spec's saved settings.
+	// A plain field read: `toProto` serializes whatever this returns, so the "threat metrics on, and the
+	// player is a tank" term lives in `useDisplayMetrics`.
 	getShowHealingMetrics(): boolean {
 		return this.ui.showHealingMetrics;
 	}
@@ -1053,7 +1047,8 @@ export class Sim {
 	fromProto(proto: SimSettingsProto) {
 		batch(() => {
 			this.setIterations(proto.iterations || 12500);
-			this.setPhase(proto.phase || CURRENT_PHASE);
+			// A phase saved past Unknown, the last one the database holds, reads as Unknown, which lists the same items.
+			this.setPhase(Math.min(proto.phase || CURRENT_PHASE, ContentPhase.ContentPhaseUnknown));
 			this.setFixedRngSeed(Number(proto.fixedRngSeed));
 			this.setShowDamageMetrics(proto.showDamageMetrics);
 			this.setShowThreatMetrics(proto.showThreatMetrics);
@@ -1068,7 +1063,7 @@ export class Sim {
 			if (filters.armorTypes.length == 0) {
 				if (this.type == SimType.SimTypeIndividual) {
 					// There is no armor specialization, so a class can wear every armor type it
-					// is proficient in -- a druid leather and cloth, a shaman mail down to cloth.
+					// is proficient in.
 					filters.armorTypes = this.raid.getActivePlayers()[0].getPlayerClass().armorTypes.slice();
 				} else {
 					filters.armorTypes = Sim.ALL_ARMOR_TYPES.slice();

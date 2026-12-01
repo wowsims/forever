@@ -39,10 +39,6 @@ func areaTypeSet(areaTypes []proto.AreaType) []proto.AreaType {
 	return set
 }
 
-func (encounter *Encounter) InArea(areaType proto.AreaType) bool {
-	return slices.Contains(encounter.AreaTypes, areaType)
-}
-
 func NewEncounter(options *proto.Encounter) Encounter {
 	options.ExecuteProportion_35 = max(options.ExecuteProportion_35, options.ExecuteProportion_20)
 	totalTargetCount := max(len(options.Targets), 1)
@@ -99,9 +95,17 @@ func (encounter *Encounter) AOECapMultiplier() float64 {
 	return encounter.aoeCapMultiplier
 }
 
-// With no active target the division gives +Inf, which the min keeps at 1.
 func (encounter *Encounter) updateAOECapMultiplier() {
-	encounter.aoeCapMultiplier = min(20/float64(len(encounter.ActiveTargets)), 1)
+	encounter.aoeCapMultiplier = AOECapMultiplierOf(len(encounter.ActiveTargets))
+}
+
+// The share of its damage an area with no MaxTargets deals each of the targets it reaches: all of it
+// up to 20 targets, 20 / targets past them (R-0061). With no target the division gives +Inf, which
+// the min keeps at 1.
+// TODO: In-game testing required: whether a target the area misses counts among the targets. The
+// logs hold no miss past 20 targets (EV-0236).
+func AOECapMultiplierOf(targets int) float64 {
+	return min(20/float64(targets), 1)
 }
 
 func (encounter *Encounter) addActiveTarget(target *Target) {
@@ -155,6 +159,7 @@ type Target struct {
 	Schedule TargetSchedule // Set by the AI that spawns and despawns the target, nil for none.
 
 	executeAt35 time.Duration // When the target reaches 35% health in this iteration.
+	executeAt25 time.Duration // When the target reaches 25% health in this iteration.
 	executeAt20 time.Duration // When the target reaches 20% health in this iteration.
 
 	raidDebuffsLanding PendingAction // Puts the raid's debuffs on at the time ApplyRaidDebuffsAt gave.
@@ -174,7 +179,7 @@ func NewTarget(options *proto.Target, targetIndex int32) *Target {
 			Index:          targetIndex,
 			Label:          "Target " + strconv.Itoa(int(targetIndex)+1),
 			Level:          options.Level,
-			MobType:        options.MobType,
+			MobType:        targetMobType(options),
 			CreatureFamily: options.CreatureFamily,
 			BleedImmune:    options.BleedImmune,
 			auraTracker:    newAuraTracker(),
@@ -194,14 +199,11 @@ func NewTarget(options *proto.Target, targetIndex int32) *Target {
 	if target.Level == 0 {
 		target.Level = defaultRaidBossLevel
 	}
-	// A raid boss cannot be stunned: in Classic and Fresh logs every grenade and bomb with a stun
-	// comes back immune on a boss, its damage included.
+	// Stun immunity in EV-0088.
 	target.StunImmune = target.Level >= defaultRaidBossLevel
 
 	// Default Crit chance for NPCs depends only on their level relative to the level of their
-	// player target. If there is a need to model a custom Crit % for a Target, this can be
-	// accomplished by specifying the extra (or reduced) Crit within the CritRating field of the
-	// proto stats array. Any specified CritRating will be applied as an OFFSET to the default
+	// player target. Any specified CritRating will be applied as an OFFSET to the default
 	// level-based values, rather than as a replacement.
 	target.stats[stats.PhysicalCritPercent] += UnitLevelFloat64(target.Level-CharacterLevel, 5.0, 5.2, 5.4, 5.6)
 	target.addUniversalStatDependencies()
@@ -283,14 +285,14 @@ func (target *Target) Disable(sim *Simulation, expireAuras bool) {
 
 	// A channel on the target ends with no further tick, before the expiry below could land one. A ground
 	// channel lives on its caster and runs on. While the sim resets, the raid still holds the last
-	// iteration's state and has not reset yet: the target only starts the iteration disabled, and the pull
-	// moves the raid off it.
+	// iteration's state: the target only starts the iteration disabled, and the pull moves the raid off it.
 	if !sim.isResetting {
 		for _, unit := range sim.Raid.AllUnits {
 			if channel := unit.ChanneledDot; channel != nil && channel.Unit == &target.Unit {
 				channel.stopTicking(sim)
 				channel.Deactivate(sim)
 			}
+			unit.energyBar.dropComboPointsOn(sim, &target.Unit)
 		}
 	}
 
@@ -459,8 +461,8 @@ type AttackTable struct {
 	OH     AttackTableHand
 	Ranged AttackTableHand
 
-	// Raised only by A_MOD_CRIT_PERCENT_VERSUS effects, such as effect 1 of Humanoid Slaying 19151 and Monster
-	// Slaying 24294. A_MOD_DAMAGE_DONE_VERSUS effects, Beast Slaying 20557 among them, raise damage alone.
+	// Raised only by A_MOD_CRIT_PERCENT_VERSUS effects. The game files state one only on Humanoid Slaying
+	// 19151, which no class learns. A_MOD_DAMAGE_DONE_VERSUS effects raise damage alone.
 	CritMultiplier float64
 
 	DamageDealtMultiplier       float64 // attacker buff, applied in applyAttackerModifiers()
@@ -469,12 +471,13 @@ type AttackTable struct {
 	IgnoreArmor                 bool    // Ignore defender's armor for specifically this attacker's attacks
 	ArmorIgnoreFactor           float64 // Percentage of armor to ignore for this attacker's attacks
 	BonusSpellCritPercent       float64 // Analagous to Defender.PseudoStats.BonusSpellCritPercentTaken, but only for this attacker specifically
+	BonusCritPercent            float64 // The crit chance the defender's auras add to every attack of this attacker alone, as A_MOD_CRIT_CHANCE_FOR_CASTER does.
 	RangedDamageTakenMultiplier float64
 	// This is for "Apply Aura: Mod Damage Done By Caster" effects.
 	// If set, the damage taken multiplier is multiplied by the callbacks result.
 	DamageDoneByCasterMultiplier DynamicDamageDoneByCaster
 
-	MobTypeBonusStats map[proto.MobType]stats.Stats // Bonus stats against mobs of the current type.
+	VersusStats stats.Stats // The attacker's stats against the defender's mob type.
 
 	// When you need more then 1 active, default to using the above one
 	// Used with EnableDamageDoneByCaster/DisableDamageDoneByCaster
@@ -484,6 +487,8 @@ type AttackTable struct {
 	// DamageDoneByCasterExtraMultiplier is.
 	// Used with EnableCritChanceByCaster/DisableCritChanceByCaster
 	CritChanceByCasterBonus []DynamicCritChanceByCaster
+
+	versusCritChances []*versusCritChance // The sources of BonusCritPercent the defender's mob type or family grants, for the combat log.
 }
 
 func NewAttackTable(attacker *Unit, defender *Unit) *AttackTable {
@@ -496,15 +501,13 @@ func NewAttackTable(attacker *Unit, defender *Unit) *AttackTable {
 		DamageTakenMultiplier:       1,
 		RangedDamageTakenMultiplier: 1,
 		HealingDealtMultiplier:      1,
-
-		MobTypeBonusStats: make(map[proto.MobType]stats.Stats),
 	}
 
 	if defender.Type == EnemyUnit {
 		levelDiff := combatLevelDiff(attacker, defender)
 
 		table.BaseSpellMissChance = spellMissChance(levelDiff)
-		// Era logs show no aura crit suppression against targets 1 or 2 levels above.
+		// No aura crit suppression applies against targets 1 or 2 levels above (EV-0090).
 		if levelDiff >= 3 {
 			table.AuraCritSuppression = 0.018
 		}
@@ -557,15 +560,14 @@ type AttackTableHand struct {
 	BaseSpellMissChance  float64 // The spell table's miss with the level difference taken from the hand's skill.
 }
 
-func newAttackTableHand(attacker *Unit, defender *Unit, weapon *Item) AttackTableHand {
+func newAttackTableHand(attacker *Unit, defender *Unit, weapon *Item, slot proto.ItemSlot) AttackTableHand {
 	levelDiff := combatLevelDiff(attacker, defender)
-	bonus := GetWeaponSkill(attacker, weapon)
+	bonus := GetWeaponSkill(attacker, weapon, slot)
 	skillDiff := float64(levelDiff*5) - bonus
 	// Parry, glance chance and crit suppression count skill only up to the level-based maximum.
 	baseSkillDiff := float64(levelDiff*5) - min(bonus, 0)
 	// The spell table's level difference, capped at +3, less skill above the level-based maximum / 5,
-	// truncated toward zero, so 5 points of skill short of the maximum count as one more target level and
-	// 5 above it as one less.
+	// truncated toward zero.
 	skillLevelDiff := int32(float64(levelDiff) - bonus/5)
 
 	hand := AttackTableHand{
@@ -596,9 +598,9 @@ func newAttackTableHand(attacker *Unit, defender *Unit, weapon *Item) AttackTabl
 
 // Recomputes the hand entries against an enemy defender from the weapons in each hand.
 func (at *AttackTable) setWeapons(mh *Item, oh *Item, ranged *Item) {
-	at.MH = newAttackTableHand(at.Attacker, at.Defender, mh)
-	at.OH = newAttackTableHand(at.Attacker, at.Defender, oh)
-	at.Ranged = newAttackTableHand(at.Attacker, at.Defender, ranged)
+	at.MH = newAttackTableHand(at.Attacker, at.Defender, mh, proto.ItemSlot_ItemSlotMainHand)
+	at.OH = newAttackTableHand(at.Attacker, at.Defender, oh, proto.ItemSlot_ItemSlotOffHand)
+	at.Ranged = newAttackTableHand(at.Attacker, at.Defender, ranged, proto.ItemSlot_ItemSlotRanged)
 }
 
 // Hand returns the entry of the hand the spell attacks with.

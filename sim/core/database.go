@@ -2,6 +2,7 @@ package core
 
 import (
 	"fmt"
+	"maps"
 	"math"
 	"slices"
 	"sync"
@@ -27,8 +28,8 @@ var spellEffectsById = map[int32]*proto.SpellEffect{}
 // through an accessor below that holds dbMu; do not export them.
 var dbMu sync.RWMutex
 
-// The only bulk scan of the item map - everything else looks items up by ID. Runs fn for
-// every item that belongs to a set, under the read lock, stopping early if fn returns false.
+// The only bulk scan of the item map. Runs fn for every item that belongs to a set, under the
+// read lock, stopping early if fn returns false.
 func forEachSetItem(fn func(item Item) bool) {
 	dbMu.RLock()
 	defer dbMu.RUnlock()
@@ -125,7 +126,8 @@ type Consumable struct {
 	WeaponInventoryTypeMask int32
 	// The exclusive group, of which only the first consumable the spec names applies; empty on
 	// consumables that stack with everything.
-	GroupKey string
+	GroupKey          string
+	CountsWithElixirs bool // Stats that count with the elixirs', though the game files do not type it as one (R-0054).
 }
 
 // The item's on-use rows.
@@ -162,6 +164,7 @@ func ConsumableFromProto(consumable *proto.Consumable) Consumable {
 		WeaponSubclassMask:      consumable.WeaponSubclassMask,
 		WeaponInventoryTypeMask: consumable.WeaponInventoryTypeMask,
 		GroupKey:                consumable.GroupKey,
+		CountsWithElixirs:       consumable.CountsWithElixirs,
 	}
 }
 
@@ -552,9 +555,8 @@ func ProtoToEquipmentSpec(es *proto.EquipmentSpec) EquipmentSpec {
 }
 
 func NewItem(itemSpec ItemSpec) Item {
-	// AddToDatabase writes these maps while other requests are mid-flight, so every
-	// lookup below has to be under the lock. Held across the whole function rather
-	// than reacquired per lookup; nothing in here takes dbMu again.
+	// The lock is held across the whole function rather than reacquired per lookup; nothing
+	// in here takes dbMu again.
 	dbMu.RLock()
 	defer dbMu.RUnlock()
 
@@ -617,24 +619,41 @@ func ProtoToEquipment(es *proto.EquipmentSpec) Equipment {
 	return NewEquipmentSet(ProtoToEquipmentSpec(es))
 }
 
-// Folds the stats of every matching area into Stats.
-func (item Item) inArea(areaTypes []proto.AreaType) Item {
-	if item.ID == 0 {
-		return item
-	}
+// The stats the item adds in the encounter's areas, which Stats leaves out.
+func (item *Item) areaStats(encounter *Encounter) stats.Stats {
+	var sum stats.Stats
 	for _, areaStats := range item.ScalingOptions[0].GetAreaStats() {
-		if slices.Contains(areaTypes, areaStats.AreaType) {
-			item.Stats = item.Stats.Add(stats.FromProtoMap(areaStats.Stats))
+		if encounter.InArea(areaStats.AreaType) {
+			sum = sum.Add(stats.FromProtoMap(areaStats.Stats))
 		}
 	}
-	return item
+	return sum
 }
 
-func (equipment Equipment) inArea(areaTypes []proto.AreaType) Equipment {
+func (equipment *Equipment) areaStats(encounter *Encounter) stats.Stats {
+	var sum stats.Stats
 	for i := range equipment {
-		equipment[i] = equipment[i].inArea(areaTypes)
+		sum = sum.Add(equipment[i].areaStats(encounter))
 	}
-	return equipment
+	return sum
+}
+
+// The stats the gear adds only in an area of each type, summed over every item worn.
+func (equipment Equipment) areaStatsProto() []*proto.AreaStats {
+	byArea := map[proto.AreaType]stats.Stats{}
+	for _, item := range equipment {
+		if item.ID == 0 {
+			continue
+		}
+		for _, areaStats := range item.ScalingOptions[0].GetAreaStats() {
+			byArea[areaStats.AreaType] = byArea[areaStats.AreaType].Add(stats.FromProtoMap(areaStats.Stats))
+		}
+	}
+	var areaStats []*proto.AreaStats
+	for _, areaType := range slices.Sorted(maps.Keys(byArea)) {
+		areaStats = append(areaStats, &proto.AreaStats{AreaType: areaType, Stats: byArea[areaType].ToProtoMap()})
+	}
+	return areaStats
 }
 
 // Like ItemSpec, but uses names for reference instead of ID.
@@ -685,8 +704,7 @@ func ItemEquipmentBaseStats(item Item) stats.Stats {
 	equipStats = equipStats.Add(item.Stats)
 	equipStats = equipStats.Add(stats.FromPseudoStatsProto(item.PseudoStats))
 
-	// The game rounds each suffix stat to the nearest point: 4106 Intellect allocation on a ring of 16
-	// random property points is 6.57, shown and applied as 7. Multiplying before dividing keeps an exact
+	// The game rounds each suffix stat to the nearest point. Multiplying before dividing keeps an exact
 	// half exact (47500 at 6 points is 28.5, shown as 29).
 	for stat, allocation := range item.RandomSuffix.Stats {
 		equipStats[stat] += math.Round(allocation * float64(item.RandPropPoints) / 10000)

@@ -44,6 +44,8 @@ describe('ActionId.fill', () => {
 		const tag = (key: string) => i18n.t(`common.action_tags.${key}` as never);
 		const cases: Array<[ActionId, string, string]> = [
 			[ActionId.fromSpellId(1290261, 0, 1), 'Weaponmaster', `Weaponmaster (${weapons('axe', 'polearm')})`],
+			[ActionId.fromSpellId(29166, 0, 99997), 'Innervate', 'Innervate'],
+			[ActionId.fromSpellId(1242853, 0, 99997), 'Soul Harvest', 'Soul Harvest'],
 			[ActionId.fromSpellId(1290261, 0, 2), 'Weaponmaster', `Weaponmaster (${weapons('mace', 'staff')})`],
 			[ActionId.fromSpellId(1290261, 0, 3), 'Weaponmaster', `Weaponmaster (${weapons('sword')})`],
 			[ActionId.fromSpellId(20423, 0, 1), 'Seal of Fury', `Seal of Fury (${tag('shield')})`],
@@ -54,7 +56,7 @@ describe('ActionId.fill', () => {
 			[ActionId.fromSpellId(16979, 0, 1), 'Feral Charge (Bear)', `Feral Charge (Bear) (${i18n.t('common.action_names.moving')})`],
 			[ActionId.fromSpellId(23266, 0, 2), 'Fiery Aura', `Fiery Aura (${tag('hit')})`],
 			[ActionId.fromSpellId(20928, 0, 2), 'Holy Shield', `Holy Shield (${tag('hit')})`],
-			[ActionId.fromSpellId(20928, 0, 1328544), 'Holy Shield', `Holy Shield (${tag('shieldsworn')})`],
+			[ActionId.fromSpellId(456544), 'Holy Shield', `Holy Shield (${tag('shieldsworn')})`],
 			[ActionId.fromSpellId(1310925, 0, 1328544), 'Shield Specialization', `Shield Specialization (${tag('shieldsworn')})`],
 			[ActionId.fromItemId(10646, 1), 'Goblin Sapper Charge', `Goblin Sapper Charge (${tag('self')})`],
 			[ActionId.fromItemId(12662, 1), 'Demonic Rune', `Demonic Rune (${tag('self')})`],

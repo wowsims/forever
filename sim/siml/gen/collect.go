@@ -298,7 +298,7 @@ func fillMessages(m protoreflect.Message, depth int) {
 
 // Variants of the spec's options, each with every number of them at 1: one with nothing else changed, and one
 // for each value a bool or enum field can take besides its default. Those are the options that register more, such
-// as the warrior's use_battle_shout or the hunter's pet_type, which needs a pet_uptime above 0.
+// as the hunter's pet_type, which needs a pet_uptime above 0.
 func optionVariants(info siml.SpecInfo) []optionVariant {
 	var numbers, changes []optionVariant
 	var walk func(path []protoreflect.FieldDescriptor, md protoreflect.MessageDescriptor, depth int)
@@ -394,7 +394,7 @@ type build struct {
 	buffState int32            // The state every rank select holds with every buff; 0 reads as 1.
 
 	found   map[siml.Namespace]map[Identity]Registration // What the build registered.
-	icd     []int32                                      // The items whose effect the build lists only as an internal cooldown trigger.
+	icd     []int32                                      // The items whose effect the build lists only as an ICD trigger.
 	attempt int                                          // Which attempt succeeded: 0 with every buff, 1 without buffs, 2 without talents either; -1 when none did.
 	errors  []string                                     // Why each failed attempt failed.
 }
@@ -490,7 +490,7 @@ func computeStats(player *proto.Player, buffState int32, encounter *proto.Encoun
 	return result, nil
 }
 
-// The items whose effect the player lists only as an internal cooldown trigger, which only the ICD kinds find
+// The items whose effect the player lists only as an ICD trigger, which only the ICD kinds find
 // (aura(item.x).is_active does not).
 func icdItems(result *proto.ComputeStatsResult) []int32 {
 	metadata := result.RaidStats.Parties[0].Players[0].Metadata
@@ -545,7 +545,7 @@ func registrations(result *proto.ComputeStatsResult) map[siml.Namespace]map[Iden
 	for _, aura := range player.Metadata.Auras {
 		add(siml.NamespaceAura, aura.Id, false)
 	}
-	// icd_is_ready and trigger_icd read an aura name too, so the internal cooldown triggers they find are aura names,
+	// icd_is_ready and trigger_icd read an aura name too, so the ICD triggers they find are aura names,
 	// marked as triggers when the build lists them as nothing else.
 	for _, aura := range player.Metadata.IcdAuras {
 		addOnly(siml.NamespaceAura, aura.Id, func(r *Registration) { r.ICDOnly = true })
@@ -637,17 +637,19 @@ func wearable(item *core.Item, class proto.Class) bool {
 }
 
 // What the source builds draw on: the database's items, one per id and by id, the professions they need, the
-// items of each item set, the effect ids of the enchants that have an effect, and the consumables by id.
+// items of each item set and the profession its bonuses need, the effect ids of the enchants that have an effect,
+// and the consumables by id.
 type sources struct {
-	items       []*proto.UIItem
-	professions map[int32]proto.Profession
-	sets        map[int32][]int32
-	effects     []int32
-	consumables []*proto.Consumable
+	items          []*proto.UIItem
+	professions    map[int32]proto.Profession
+	sets           map[int32][]int32
+	setProfessions map[int32]proto.Profession
+	effects        []int32
+	consumables    []*proto.Consumable
 }
 
 func newSources(db *proto.UIDatabase) *sources {
-	src := &sources{professions: map[int32]proto.Profession{}, sets: map[int32][]int32{}}
+	src := &sources{professions: map[int32]proto.Profession{}, sets: map[int32][]int32{}, setProfessions: map[int32]proto.Profession{}}
 	for _, it := range db.Items {
 		if _, ok := src.professions[it.Id]; !ok {
 			src.professions[it.Id] = it.RequiredProfession
@@ -659,6 +661,9 @@ func newSources(db *proto.UIDatabase) *sources {
 		if it.SetId != 0 {
 			src.sets[it.SetId] = append(src.sets[it.SetId], it.Id)
 		}
+	}
+	for _, set := range core.ItemSets() {
+		src.setProfessions[set.ID] = set.RequiredProfession
 	}
 	for _, e := range db.Enchants {
 		if core.HasEnchantEffect(e.EffectId) && !slices.Contains(src.effects, e.EffectId) {
@@ -730,7 +735,11 @@ func (s *specBuild) gearBuilds(src *sources) []*build {
 	}
 	for _, id := range slices.Sorted(maps.Keys(src.sets)) {
 		if len(src.sets[id]) > 1 {
-			add(s.withGear(src, fmt.Sprintf("item set %d", id), src.sets[id]...))
+			b := s.withGear(src, fmt.Sprintf("item set %d", id), src.sets[id]...)
+			if p := src.setProfessions[id]; b != nil && p != proto.Profession_ProfessionUnknown {
+				b.player.Profession1 = p // The ItemSet row gates the bonuses on a profession the pieces do not need.
+			}
+			add(b)
 		}
 	}
 	for _, effect := range src.effects {

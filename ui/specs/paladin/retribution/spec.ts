@@ -2,7 +2,7 @@ import * as BuffDebuffInputs from '@features/settings/model/buffs_debuffs';
 import * as OtherInputs from '@features/settings/model/other_inputs';
 import { APLGroup, APLListItem, APLRotation, APLValueVariable } from '@generated/proto/apl';
 import { Cooldowns, ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
-import { PaladinSeal } from '@generated/proto/paladin';
+import { PaladinSeal, PaladinSealTwist } from '@generated/proto/paladin';
 import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
 import { WeaponSkillGroup } from '@sim/player/weapon_skill_groups';
@@ -27,7 +27,7 @@ export default defineSpec<Spec.SpecRetributionPaladin>({
 	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Paladin),
 	// List any known bugs / issues here and they'll be shown on the site.
 	knownIssues: [],
-	consumableStats: [Stat.StatMana, Stat.StatHolyDamage],
+	consumableStats: [Stat.StatMana],
 
 	// All stats for which EP should be calculated.
 	epStats: [
@@ -35,6 +35,7 @@ export default defineSpec<Spec.SpecRetributionPaladin>({
 		Stat.StatAgility,
 		Stat.StatIntellect,
 		Stat.StatSpellDamage,
+		Stat.StatHolyDamage,
 		Stat.StatSpellPiercing,
 		Stat.StatAttackPower,
 		Stat.StatArmorPenetration,
@@ -44,7 +45,7 @@ export default defineSpec<Spec.SpecRetributionPaladin>({
 		Stat.StatExpertiseRating,
 		Stat.StatMP5,
 	],
-	epPseudoStats: [PseudoStat.PseudoStatMainHandDps, PseudoStat.PseudoStatSchoolHitPercentHoly],
+	epPseudoStats: [PseudoStat.PseudoStatMainHandDps, PseudoStat.PseudoStatSchoolHitPercentHoly, PseudoStat.PseudoStatRangedHitPercent],
 	// Reference stat against which to calculate EP. I think all classes use either spell power or attack power.
 	epReferenceStat: Stat.StatAttackPower,
 	// Which stats to display in the Character Stats section, at the bottom of the left-hand sidebar.
@@ -127,7 +128,7 @@ export default defineSpec<Spec.SpecRetributionPaladin>({
 
 	presets: {
 		epWeights: [Presets.UnsealedWrathEpWeights, Presets.HolyShockEpWeights],
-		rotations: [Presets.SimpleRotation, Presets.DefaultAplPreset, Presets.HolyShockAplPreset],
+		rotations: [Presets.SimpleRotation, Presets.DefaultAplPreset, Presets.UwSorSofAplPreset, Presets.HolyShockAplPreset],
 		// Preset talents that the user can quickly select.
 		talents: [Presets.UnsealedWrathTalents, Presets.HolyShockTalents],
 		// Preset gear configurations that the user can quickly select.
@@ -138,24 +139,28 @@ export default defineSpec<Spec.SpecRetributionPaladin>({
 
 	autoRotation: aplFor,
 
-	// The talents pick the APL, as for the Auto rotation; the options set its variables and the spells of
-	// its aura and judgement groups. With no assigned judgement, Has assigned judgement is false and the
-	// APL never reaches Cast assigned judgement.
+	// With no assigned judgement, Has assigned judgement is false and the APL never reaches Cast assigned
+	// judgement.
 	simpleRotation: (player: Player<Spec.SpecRetributionPaladin>, simple: SpecRotation<Spec.SpecRetributionPaladin>, cooldowns: Cooldowns): APLRotation => {
-		const { unsealedWrath, sealOfCommand } = player.getTalents();
+		const { unsealedWrath, sealOfCommand, holyShock } = player.getTalents();
 		const actions = AplUtils.simpleCooldownActions(cooldowns);
-		const rotation = APLRotation.clone(aplFor(player));
+		const twistsFury = unsealedWrath && !holyShock && simple.uwTwist === PaladinSealTwist.SealTwistFury;
+		const rotation = APLRotation.clone(twistsFury ? Presets.UwSorSofAplPreset.rotation.rotation! : aplFor(player));
 		const aura = Inputs.AURA_SPELLS[simple.aura];
 		const judgement = Inputs.JUDGE_SPELLS[simple.assignedJudgement];
 
 		const values: Record<string, string> = {
 			'Has assigned judgement': String(!!judgement),
+			'Max Seal of Command Stacks': String(Inputs.commandStacks(simple)),
+			'Max Seal of Fury Stacks': String(Inputs.furyStacks(simple)),
+			'Max Seal of Righteousness Stacks': String(Inputs.righteousnessStacks(simple, twistsFury)),
 			'Pull range': String(Math.max(Inputs.MIN_PULL_RANGE, simple.pullRange || 25)),
 			'Delay Major CDs': `${simple.delayMajorCds}s`,
 		};
 
-		values['Use Seal of Command'] = String(sealOfCommand && (unsealedWrath || simple.seal === PaladinSeal.SealOfCommand));
-		values['Use Seal of Righteousness'] = String(unsealedWrath || !sealOfCommand || simple.seal === PaladinSeal.SealOfRighteousness);
+		const seal = Inputs.chosenSeal(simple, sealOfCommand);
+		values['Use Seal of Command'] = String(sealOfCommand && (unsealedWrath || seal === PaladinSeal.SealOfCommand));
+		values['Use Seal of Righteousness'] = String(unsealedWrath || seal === PaladinSeal.SealOfRighteousness);
 
 		rotation.valueVariables = rotation.valueVariables.map(variable =>
 			variable.name in values ? APLValueVariable.fromJson({ name: variable.name, value: { const: { val: values[variable.name] } } }) : variable,

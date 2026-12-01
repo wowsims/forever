@@ -23,7 +23,7 @@ func init() {
 func TestFeralCat(t *testing.T) {
 	core.RunTestSuite(t, t.Name(), core.FullCharacterTestSuiteGenerator([]core.CharacterSuiteConfig{{
 		Class: proto.Class_ClassDruid, Race: proto.Race_RaceNightElf,
-		GearSet:     core.GetGearSet("../../../ui/specs/druid/feralcat/gear_sets", "default"),
+		GearSet:     core.GetGearSet("../../../ui/specs/druid/feralcat/gear_sets", "cat"),
 		Talents:     DefaultTalents,
 		SpecOptions: core.SpecOptionsCombo{Label: "Standard", SpecOptions: DefaultSpecOptions},
 		OtherSpecOptions: []core.SpecOptionsCombo{
@@ -56,7 +56,7 @@ func BenchmarkSimulate(b *testing.B) {
 				Class:         proto.Class_ClassDruid,
 				Race:          proto.Race_RaceNightElf,
 				TalentsString: DefaultTalents,
-				Equipment:     core.GetGearSet("../../../ui/specs/druid/feralcat/gear_sets", "default").GearSet,
+				Equipment:     core.GetGearSet("../../../ui/specs/druid/feralcat/gear_sets", "cat").GearSet,
 				Consumables:   DefaultConsumables,
 				Spec:          DefaultSpecOptions,
 				Rotation:      core.GetAplRotation("../../../ui/specs/druid/feralcat/apls", "adaptive").Rotation,
@@ -74,8 +74,8 @@ func BenchmarkSimulate(b *testing.B) {
 }
 
 // The cat UI's Cat and Hybrid presets (presets.ts CatTalents and HybridTalents).
-const DefaultTalents = "050022-53200032123012124001-055"
-const HybridTalents = "050022-50230332123110121011-055"
+const DefaultTalents = "050021-53200032123012125001-055"
+const HybridTalents = "050012-50230302123110125011-055"
 
 var DefaultSpecOptions = &proto.Player_FeralCatDruid{
 	FeralCatDruid: &proto.FeralCatDruid{
@@ -89,8 +89,7 @@ var DefaultConsumables = &proto.ConsumesSpec{
 	FoodId:        250072,                // Swiftstrike Steak
 	MhImbueId:     12643,                 // Dense Weightstone
 	ConjuredId:    7676,                  // Thistle Tea
-	// Goblin Sapper Charge, Scroll of Strength IV. Scroll of Agility IV is left out, as in the UI:
-	// it shares the Agility group with Elixir of the Mongoose, which comes first.
+	// Goblin Sapper Charge, Scroll of Strength IV
 	ExtraIds: []int32{10646, 10310},
 }
 
@@ -107,7 +106,7 @@ func TestAvailableThistleTeaRequiresSelection(t *testing.T) {
 				Raid: core.SinglePlayerRaidProto(&proto.Player{
 					Class: proto.Class_ClassDruid, Race: proto.Race_RaceNightElf,
 					TalentsString: DefaultTalents, Spec: DefaultSpecOptions, Consumables: consumables,
-					Equipment: core.GetGearSet("../../../ui/specs/druid/feralcat/gear_sets", "default").GearSet,
+					Equipment: core.GetGearSet("../../../ui/specs/druid/feralcat/gear_sets", "cat").GearSet,
 					Rotation:  core.GetAplRotation("../../../ui/specs/druid/feralcat/apls", "adaptive").Rotation,
 				}, nil, nil, nil),
 				Encounter:  &proto.Encounter{Duration: 180, Targets: []*proto.Target{core.NewDefaultTarget()}},
