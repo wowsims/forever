@@ -26,6 +26,7 @@ export default defineSpec<Spec.SpecProtectionWarrior>({
 	// All stats for which EP should be calculated.
 	epStats: [
 		Stat.StatStamina,
+		Stat.StatHP5,
 		Stat.StatStrength,
 		Stat.StatAgility,
 		Stat.StatAttackPower,
@@ -51,6 +52,7 @@ export default defineSpec<Spec.SpecProtectionWarrior>({
 	displayStats: UnitStat.createDisplayStatArray(
 		[
 			Stat.StatHealth,
+			Stat.StatHP5,
 			Stat.StatArmor,
 			Stat.StatBonusArmor,
 			Stat.StatArmorNoMods,

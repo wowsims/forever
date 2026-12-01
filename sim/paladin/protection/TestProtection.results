@@ -40,6 +40,7 @@ character_stats_results: {
   final_stats: 60
   final_stats: 0
   final_stats: 1120
+  final_stats: 0
   final_stats: 6.3
   final_stats: 6.3
   final_stats: 12.6562
@@ -273,7 +274,7 @@ dps_results: {
  key: "TestProtection-AllItems-BlessedPlate"
  value: {
   dps: 408.45727
-  tps: 979.13784
+  tps: 979.13217
   dtps: 399.1777
   hps: 17.92722
  }
@@ -1569,7 +1570,7 @@ dps_results: {
  key: "TestProtection-AllItems-Lifestone-833"
  value: {
   dps: 401.35752
-  tps: 962.37127
+  tps: 962.36702
   dtps: 347.70995
   hps: 22.49698
  }
@@ -2541,7 +2542,7 @@ dps_results: {
  key: "TestProtection-AllItems-ToySoldier-274386"
  value: {
   dps: 401.18104
-  tps: 955.1831
+  tps: 955.17856
   dtps: 347.3474
   hps: 18.02889
  }

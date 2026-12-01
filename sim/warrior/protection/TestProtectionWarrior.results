@@ -40,6 +40,7 @@ character_stats_results: {
   final_stats: 78
   final_stats: 1
   final_stats: 1570
+  final_stats: 0
   final_stats: 8.3
   final_stats: 8.3
   final_stats: 27.75
@@ -191,10 +192,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BattlegearofValor"
  value: {
-  dps: 523.10958
-  tps: 1741.68475
-  dtps: 331.96817
-  hps: 39.93806
+  dps: 522.54866
+  tps: 1740.6781
+  dtps: 331.48895
+  hps: 39.95501
  }
 }
 dps_results: {
@@ -290,10 +291,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BlessedPlate"
  value: {
-  dps: 510.09313
-  tps: 1715.44785
-  dtps: 383.1352
-  hps: 40.08833
+  dps: 509.81741
+  tps: 1711.39589
+  dtps: 382.94817
+  hps: 40.12222
  }
 }
 dps_results: {
@@ -1640,9 +1641,9 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Lifestone-833"
  value: {
-  dps: 566.10113
-  tps: 1903.55111
-  dtps: 336.74992
+  dps: 565.39842
+  tps: 1899.50142
+  dtps: 336.56581
   hps: 42.59888
  }
 }
@@ -2027,10 +2028,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-RingofSaviors-1447"
  value: {
-  dps: 561.6994
-  tps: 1883.45354
-  dtps: 331.08748
-  hps: 42.44827
+  dps: 559.99865
+  tps: 1876.93569
+  dtps: 330.79966
+  hps: 42.41438
  }
 }
 dps_results: {
@@ -2450,10 +2451,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TheGladiator"
  value: {
-  dps: 526.90374
-  tps: 1761.50088
-  dtps: 370.80536
-  hps: 39.885
+  dps: 527.30904
+  tps: 1760.30382
+  dtps: 370.34589
+  hps: 39.90194
  }
 }
 dps_results: {
@@ -2621,9 +2622,9 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-ToySoldier-274386"
  value: {
-  dps: 566.10113
-  tps: 1903.55111
-  dtps: 336.74992
+  dps: 565.39842
+  tps: 1899.50142
+  dtps: 336.56581
   hps: 42.59888
  }
 }
@@ -2864,8 +2865,8 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-p1_bis-DefaultTalents-Protection-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 464.45197
-  tps: 1614.43006
+  dps: 464.60567
+  tps: 1614.56713
   dtps: 328.83111
   hps: 42.56222
  }
@@ -2915,8 +2916,8 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-p1_bis-DefaultTalents-Protection-default_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 482.17888
-  tps: 1683.15223
+  dps: 482.32775
+  tps: 1683.26817
   dtps: 328.83111
   hps: 42.56222
  }
@@ -2966,8 +2967,8 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-p1_bis-Offensive-Protection-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 492.28835
-  tps: 1723.08305
+  dps: 491.97112
+  tps: 1721.54374
   dtps: 361.06362
   hps: 42.44361
  }
@@ -2975,10 +2976,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-p1_bis-Offensive-Protection-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 491.52314
-  tps: 1719.85905
+  dps: 491.89868
+  tps: 1723.72002
   dtps: 330.80246
-  hps: 51.69417
+  hps: 51.5925
  }
 }
 dps_results: {
@@ -3017,8 +3018,8 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-p1_bis-Offensive-Protection-default_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 512.32455
-  tps: 1797.53825
+  dps: 511.94678
+  tps: 1795.71821
   dtps: 361.06362
   hps: 42.44361
  }
@@ -3026,10 +3027,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-p1_bis-Offensive-Protection-default_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 510.72471
-  tps: 1791.91507
+  dps: 511.11601
+  tps: 1795.92006
   dtps: 330.80246
-  hps: 51.69417
+  hps: 51.5925
  }
 }
 dps_results: {
@@ -3488,18 +3489,18 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-DefaultTalents-Protection-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 470.82756
-  tps: 1639.27131
-  dtps: 328.10774
-  hps: 42.61306
+  dps: 471.63541
+  tps: 1638.78622
+  dtps: 328.07506
+  hps: 42.59611
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-DefaultTalents-Protection-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 464.8059
-  tps: 1621.76043
-  dtps: 296.79896
+  dps: 465.54246
+  tps: 1623.71661
+  dtps: 296.79425
   hps: 51.5925
  }
 }
@@ -3539,18 +3540,18 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-DefaultTalents-Protection-default_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 488.85238
-  tps: 1709.40856
-  dtps: 328.10774
-  hps: 42.61306
+  dps: 489.59284
+  tps: 1708.59486
+  dtps: 328.07506
+  hps: 42.59611
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-DefaultTalents-Protection-default_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 482.15023
-  tps: 1689.96938
-  dtps: 296.79896
+  dps: 482.84691
+  tps: 1691.82194
+  dtps: 296.79425
   hps: 51.5925
  }
 }
@@ -3590,17 +3591,17 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-Offensive-Protection-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 491.18123
-  tps: 1717.15539
-  dtps: 362.33901
+  dps: 490.27518
+  tps: 1712.84153
+  dtps: 362.15536
   hps: 42.54528
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-Offensive-Protection-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 494.10169
-  tps: 1706.67166
+  dps: 493.84306
+  tps: 1703.83193
   dtps: 331.00432
   hps: 51.94833
  }
@@ -3641,17 +3642,17 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-Offensive-Protection-default_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 511.20599
-  tps: 1791.06241
-  dtps: 362.33901
+  dps: 510.29005
+  tps: 1786.56834
+  dtps: 362.15536
   hps: 42.54528
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-Offensive-Protection-default_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 513.14965
-  tps: 1777.07605
+  dps: 512.91801
+  tps: 1774.17725
   dtps: 331.00432
   hps: 51.94833
  }
