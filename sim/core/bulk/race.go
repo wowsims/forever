@@ -12,14 +12,14 @@ import (
 // The race's walk tests (race_test.go) hold BulkRaceLookGuard and BulkRaceSettleZ to their stated error rates at
 // these block and look sizes.
 const (
-	BulkRaceBlockIterations = 100
-	BulkRaceFloorIterations = 100      // The first look.
-	BulkRaceResultFloor     = 1000     // No shown row and no baseline stops before this, except at the cap.
-	BulkRaceMaxIterations   = 40000    // The cap per lane.
-	BulkRaceShownIterations = 10000    // What the estimate counts per shown row, a typical stop: rows end where their order is clear or tied and their ± meets the target, or at the cap when a pair sits just outside the tie margin, which no constant counts. Also the horizon the race part projects to.
-	BulkRaceLookGuard       = 0.9      // Standard errors added to the cull multiplier, for the look after every block.
-	BulkRaceSettleZ         = 3.0      // Two shown rows are in settled order past this many paired standard errors.
-	BulkRaceMaxValues       = 16000000 // The values the shown rows and the baseline may hold, through the cap; past 16,000 lanes the result floor holds the cap above it.
+	BulkRaceBlockIterations = rounds.BlockIterations
+	BulkRaceFloorIterations = 100                    // The first look.
+	BulkRaceResultFloor     = rounds.FloorIterations // No shown row and no baseline stops before this, except at the cap.
+	BulkRaceMaxIterations   = 40000                  // The cap per lane.
+	BulkRaceShownIterations = 10000                  // What the estimate counts per shown row, a typical stop: rows end where their order is clear or tied and their ± meets the target, or at the cap when a pair sits just outside the tie margin, which no constant counts. Also the horizon the race part projects to.
+	BulkRaceLookGuard       = 0.9                    // Standard errors added to the cull multiplier, for the look after every block.
+	BulkRaceSettleZ         = 3.0                    // Two shown rows are in settled order past this many paired standard errors.
+	BulkRaceMaxValues       = 16000000               // The values the shown rows and the baseline may hold, through the cap; past 16,000 lanes the result floor holds the cap above it.
 )
 
 type raceLaneState int8
@@ -318,7 +318,7 @@ func (race *bulkRace) shownPairs() []racePair {
 		pair.clear = se == 0 || gap > BulkRaceSettleZ*se
 		if lower := min(race.mean(pair.upper), race.mean(pair.lower)); lower > 0 {
 			limit := margin * lower / 100
-			pair.tie = gap+BulkRaceSettleZ*se <= limit
+			pair.tie = gap+float64(BulkRaceSettleZ*se) <= limit // The product rounds before the sum, so no platform fuses the two.
 			if !pair.settled() && gap < limit {
 				needed := math.Ceil(math.Pow(BulkRaceSettleZ*d.Stdev()/(limit-gap), 2))
 				pair.tieAt = int64(math.Ceil(needed/BulkRaceBlockIterations) * BulkRaceBlockIterations)

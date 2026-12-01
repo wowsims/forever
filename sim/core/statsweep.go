@@ -56,12 +56,7 @@ func runStatSweep(request *proto.StatSweepRequest, progress chan *proto.Progress
 	var onProgress func(rounds.Progress)
 	if progress != nil {
 		onProgress = func(p rounds.Progress) {
-			completed, total := statWeightProgressCounts(p.Completed, p.Total)
-			// Until the first round is stepped, a Target ± run's total is the cap, the int32 range without a Max, so the
-			// run reports its count with no total.
-			if data.Rule.Sweep.TargetCi > 0 && !rule.Stepped() {
-				completed, total = int32(min(p.Completed, math.MaxInt32)), 0
-			}
+			completed, total := laneProgressCounts(p, data.Rule.Sweep.TargetCi > 0 && !rule.Stepped())
 			progress <- &proto.ProgressMetrics{
 				TotalIterations:     total,
 				CompletedIterations: completed,
@@ -74,14 +69,16 @@ func runStatSweep(request *proto.StatSweepRequest, progress chan *proto.Progress
 		}
 	}
 	_, failed = RunLanes(LanesRun[rounds.SweepBlock]{
-		Lanes:           data.Lanes,
-		BlockIterations: rounds.BlockIterations,
-		MaxIterations:   data.Rule.MaxIterations,
-		Workers:         laneWorkers(request.BaseRequest.SimOptions),
-		Rule:            rule,
-		Progress:        onProgress,
-		Projected:       int64(len(data.Lanes)) * int64(data.Rule.MaxIterations), // Every lane at the cap, the most the run can reach.
-		Signals:         signals,
+		Lanes: int32(len(data.Lanes)),
+		Lane: func(lane int32) *proto.RaidSimRequest {
+			return googleProto.Clone(data.Lanes[lane]).(*proto.RaidSimRequest)
+		},
+		MaxIterations: data.Rule.MaxIterations,
+		Workers:       LaneWorkers(request.BaseRequest.SimOptions),
+		Rule:          rule,
+		Progress:      onProgress,
+		Projected:     int64(len(data.Lanes)) * int64(data.Rule.MaxIterations), // Every lane at the cap, the most the run can reach.
+		Signals:       signals,
 	})
 	result := rule.Result()
 	result.Error = failed

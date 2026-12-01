@@ -2,7 +2,6 @@ package core
 
 import (
 	"fmt"
-	"runtime/debug"
 	"slices"
 	"sync"
 	"time"
@@ -14,52 +13,29 @@ import (
 )
 
 type LanesRun[B any] struct {
-	Lanes           []*proto.RaidSimRequest // Lane 0 first. Every lane runs at the same seed.
-	BlockIterations int32
-	MaxIterations   int32 // Per lane.
-	Workers         int
-	Rule            rounds.Rule[B]
-	Progress        func(rounds.Progress)
-	Projected       int64              // The progress bar's total until the rule's first decision: exact or an upper bound, as a fraction shown against a lower total is held. A one-lane run counts only the blocks that start below it; 0 counts every block.
-	OnPresim        func(running bool) // Hears true before lane 0's presim runs and false once it is done; nothing when there is nothing to presim.
-	Signals         simsignals.Signals
-
-	// In place of Lanes, LaneCount lanes that LaneRequest builds, a new request on every call that the run may change,
-	// when a block needs one. The run takes lane 0's seed for every lane and holds no request per lane, except a lane's
-	// resolved request when its presim runs.
-	LaneCount   int32
-	LaneRequest func(lane int32) *proto.RaidSimRequest
+	Lanes         int32
+	Lane          func(lane int32) *proto.RaidSimRequest // A lane's request, built when a block or a presim needs it, a new one on every call that the run may change. The run holds no request per lane but lane 0's.
+	MaxIterations int32                                  // Per lane.
+	Workers       int
+	Rule          rounds.Rule[B]
+	Progress      func(rounds.Progress)
+	Projected     int64              // The progress bar's total until the rule's first decision: exact or an upper bound, as a fraction shown against a lower total is held. A one-lane run counts only the blocks that start below it; 0 counts every block.
+	OnPresim      func(running bool) // Hears true before lane 0's presim runs and false once it is done; nothing when there is nothing to presim.
+	Signals       simsignals.Signals
 }
 
-// Runs each lane in blocks of BlockIterations, block k at seed RandomSeed + k·BlockIterations, and lets the rule decide
-// after every round, and returns the rounds the rule stepped. A seed of 0 is drawn once for the run, and a lane with a
-// seed of 0 takes the other lanes' seed.
+// Runs each lane in blocks of rounds.BlockIterations, block k at seed RandomSeed + k·rounds.BlockIterations, and lets
+// the rule decide after every round, and returns the rounds the rule stepped. Every lane runs at lane 0's seed, and a
+// seed of 0 is drawn once for the run.
 func RunLanes[B any](run LanesRun[B]) (int32, *proto.ErrorOutcome) {
-	laneCount := int32(len(run.Lanes))
-	if run.LaneRequest != nil {
-		laneCount = run.LaneCount
-	}
-	if laneCount <= 0 {
+	if run.Lanes <= 0 {
 		return 0, &proto.ErrorOutcome{Message: "A run needs at least one lane."}
 	}
 	if run.MaxIterations <= 0 {
 		return 0, &proto.ErrorOutcome{Message: "Iterations can't be 0 or negative!"}
 	}
-	var firstLane *proto.RaidSimRequest
-	seed := int64(0)
-	if run.LaneRequest != nil {
-		firstLane = run.LaneRequest(0)
-		seed = firstLane.SimOptions.RandomSeed
-	}
-	for _, lane := range run.Lanes {
-		laneSeed := lane.SimOptions.RandomSeed
-		if laneSeed != 0 && seed != 0 && laneSeed != seed {
-			return 0, &proto.ErrorOutcome{Message: "Every lane of a run takes the same seed."}
-		}
-		if laneSeed != 0 {
-			seed = laneSeed
-		}
-	}
+	first := run.Lane(0)
+	seed := first.SimOptions.RandomSeed
 	if seed == 0 {
 		seed = time.Now().UnixNano()
 	}
@@ -69,20 +45,12 @@ func RunLanes[B any](run LanesRun[B]) (int32, *proto.ErrorOutcome) {
 		base.SimOptions.RandomSeed = seed
 		return base
 	}
-	// A built lane's slot stays nil until its presim resolves it.
-	bases := make([]*proto.RaidSimRequest, laneCount)
-	if run.LaneRequest != nil {
-		bases[0] = prepare(firstLane)
-	}
-	for i, lane := range run.Lanes {
-		bases[i] = prepare(googleProto.Clone(lane).(*proto.RaidSimRequest))
-	}
 	laneBase := func(lane int32) *proto.RaidSimRequest {
-		return prepare(run.LaneRequest(lane))
+		return prepare(run.Lane(lane))
 	}
 
 	presimRan := false
-	resolved, presimFailed := resolvePresims(bases[0], run.Signals, func() {
+	base, presimFailed := resolvePresims(prepare(first), run.Signals, func() {
 		presimRan = true
 		if run.OnPresim != nil {
 			run.OnPresim(true)
@@ -94,46 +62,61 @@ func RunLanes[B any](run LanesRun[B]) (int32, *proto.ErrorOutcome) {
 	if presimRan && run.OnPresim != nil {
 		run.OnPresim(false)
 	}
-	bases[0] = resolved
 
 	// The lanes differ by gear or bonus stats alone, and the presims read only the healing model, so without a presim
 	// in lane 0 no lane has one. With one, each other lane resolves once, on the goroutine that takes its first block,
-	// and its later blocks wait for that and use the resolved request. A failed presim fails each of the lane's blocks.
+	// and its later blocks wait for that. A presim writes only the healing model (ApplyToConfig in health.go), so the
+	// lane keeps the models it resolved to and builds its request for each block. A failed presim fails each of the
+	// lane's blocks.
 	type lanePresim struct {
 		once   sync.Once
 		failed *proto.ErrorOutcome
+		models [][]*proto.HealingModel // By party and player.
 	}
-	lanePresims := make([]lanePresim, len(bases))
+	lanePresims := make([]lanePresim, run.Lanes)
 	block := func(lane, round int32, abort simsignals.Signals, report func(done int32)) *proto.RaidSimResult {
-		if presimRan && lane > 0 {
-			presim := &lanePresims[lane]
-			presim.once.Do(func() {
-				base := bases[lane]
-				if base == nil {
-					base = laneBase(lane)
-				}
-				bases[lane], presim.failed = resolvePresims(base, abort, nil)
-			})
-			if presim.failed != nil {
-				return &proto.RaidSimResult{Error: presim.failed}
-			}
-		}
 		var request *proto.RaidSimRequest
-		if base := bases[lane]; base != nil {
+		if lane == 0 {
 			request = googleProto.Clone(base).(*proto.RaidSimRequest)
 		} else {
+			presim := &lanePresims[lane]
+			if presimRan {
+				presim.once.Do(func() {
+					resolved, failed := resolvePresims(laneBase(lane), abort, nil)
+					if presim.failed = failed; failed != nil {
+						return
+					}
+					for _, party := range resolved.Raid.Parties {
+						models := make([]*proto.HealingModel, len(party.Players))
+						for i, player := range party.Players {
+							models[i] = player.HealingModel
+						}
+						presim.models = append(presim.models, models)
+					}
+				})
+				if presim.failed != nil {
+					return &proto.RaidSimResult{Error: presim.failed}
+				}
+			}
 			request = laneBase(lane)
+			for partyIndex, models := range presim.models {
+				for playerIndex, model := range models {
+					if model != nil {
+						request.Raid.Parties[partyIndex].Players[playerIndex].HealingModel = googleProto.Clone(model).(*proto.HealingModel)
+					}
+				}
+			}
 		}
-		start := round * run.BlockIterations
-		request.SimOptions.Iterations = min(run.BlockIterations, run.MaxIterations-start)
+		start := round * rounds.BlockIterations
+		request.SimOptions.Iterations = min(rounds.BlockIterations, run.MaxIterations-start)
 		request.SimOptions.RandomSeed = seed + int64(start)
 		request.SimOptions.DebugFirstIteration = lane == 0 && round == 0 && request.SimOptions.DebugFirstIteration
 		return runSimReporting(request, nil, false, abort, nil, report)
 	}
 	return rounds.Run(rounds.Plan[B]{
-		Lanes:           laneCount,
-		MaxRounds:       int32((int64(run.MaxIterations) + int64(run.BlockIterations) - 1) / int64(run.BlockIterations)),
-		BlockIterations: run.BlockIterations,
+		Lanes:           run.Lanes,
+		MaxRounds:       int32((int64(run.MaxIterations) + rounds.BlockIterations - 1) / rounds.BlockIterations),
+		BlockIterations: rounds.BlockIterations,
 		Workers:         run.Workers,
 		Rule:            run.Rule,
 		Block:           block,
@@ -159,9 +142,7 @@ func roundBlockResult(block *proto.RoundBlock) *proto.RaidSimResult {
 func RoundStep(request *proto.RoundStepRequest) (result *proto.RoundStepResult) {
 	defer func() {
 		if err := recover(); err != nil {
-			result = &proto.RoundStepResult{Failed: &proto.ErrorOutcome{
-				Message: fmt.Sprint(err) + "\nStack Trace:\n" + string(debug.Stack()),
-			}}
+			result = &proto.RoundStepResult{Failed: RecoveredError(err)}
 		}
 	}()
 	rule := request.GetRule()
@@ -206,6 +187,15 @@ func RoundStep(request *proto.RoundStepRequest) (result *proto.RoundStepResult) 
 	return stepStatWeights(request)
 }
 
+func roundStepResult(request *proto.RoundStepRequest, state *proto.RoundState, decision rounds.Decision, precisionError float64) *proto.RoundStepResult {
+	state.Rounds = request.Round + 1
+	return &proto.RoundStepResult{State: state, Leave: decision.Leave, End: decision.End, ProjectedIterations: decision.Projected, Error: precisionError}
+}
+
+func hasFiveMetrics(player *proto.UnitMetrics) bool {
+	return player.Dps != nil && player.Hps != nil && player.Threat != nil && player.Dtps != nil && player.Tmi != nil
+}
+
 // A round's live lanes are the lanes the state has not seen leave, ascending, and every block holds the round's
 // iterations in each of the five metrics.
 func stepSweep(request *proto.RoundStepRequest) *proto.RoundStepResult {
@@ -230,7 +220,7 @@ func stepSweep(request *proto.RoundStepRequest) *proto.RoundStepResult {
 	iterations := min(int64(rounds.BlockIterations), int64(request.Rule.MaxIterations)-int64(request.Round)*rounds.BlockIterations)
 	blocks := make([]rounds.SweepBlock, len(request.Blocks))
 	for i, block := range request.Blocks {
-		if player := block.Player; player.Dps == nil || player.Hps == nil || player.Threat == nil || player.Dtps == nil || player.Tmi == nil {
+		if !hasFiveMetrics(block.Player) {
 			return roundStepFailed("Round %d's block of lane %d lacks one of the five metrics.", request.Round, block.Lane)
 		}
 		blocks[i] = rule.Take(block.Lane, roundBlockResult(block))
@@ -242,16 +232,9 @@ func stepSweep(request *proto.RoundStepRequest) *proto.RoundStepResult {
 	}
 
 	decision := rule.Step(request.Round, request.Live, blocks)
-	state := rule.Save()
-	state.Rounds = request.Round + 1
-	return &proto.RoundStepResult{
-		State:               state,
-		Leave:               decision.Leave,
-		End:                 decision.End,
-		ProjectedIterations: decision.Projected,
-		Error:               rule.ErrorCi,
-		Sweep:               rule.Result(),
-	}
+	result := roundStepResult(request, rule.Save(), decision, rule.ErrorCi)
+	result.Sweep = rule.Result()
+	return result
 }
 
 func stepSingle(request *proto.RoundStepRequest) *proto.RoundStepResult {
@@ -270,15 +253,7 @@ func stepSingle(request *proto.RoundStepRequest) *proto.RoundStepResult {
 
 	single.Load(request.State)
 	decision := single.Step(request.Round, request.Live, []rounds.SingleBlock{single.Take(block.Lane, roundBlockResult(block))})
-	state := single.Save()
-	state.Rounds = request.Round + 1
-	return &proto.RoundStepResult{
-		State:               state,
-		Leave:               decision.Leave,
-		End:                 decision.End,
-		ProjectedIterations: decision.Projected,
-		Error:               single.ErrorPct,
-	}
+	return roundStepResult(request, single.Save(), decision, single.ErrorPct)
 }
 
 // A round's live lanes are lane 0 and the lanes of every stat not done, ascending, as both runners send them, and
@@ -314,7 +289,7 @@ func stepStatWeights(request *proto.RoundStepRequest) *proto.RoundStepResult {
 	}
 	blocks := make([]statWeightBlock, len(request.Blocks))
 	for i, block := range request.Blocks {
-		if player := block.Player; player.Dps == nil || player.Hps == nil || player.Threat == nil || player.Dtps == nil || player.Tmi == nil {
+		if !hasFiveMetrics(block.Player) {
 			return roundStepFailed("Round %d's block of lane %d lacks one of the five metrics.", request.Round, block.Lane)
 		}
 		blocks[i] = rule.Take(block.Lane, roundBlockResult(block))
@@ -326,15 +301,7 @@ func stepStatWeights(request *proto.RoundStepRequest) *proto.RoundStepResult {
 	}
 
 	decision := rule.Step(request.Round, request.Live, blocks)
-	state := rule.Save()
-	state.Rounds = request.Round + 1
-	result := &proto.RoundStepResult{
-		State:               state,
-		Leave:               decision.Leave,
-		End:                 decision.End,
-		ProjectedIterations: decision.Projected,
-		Error:               rule.errorCi,
-	}
+	result := roundStepResult(request, rule.Save(), decision, rule.errorCi)
 	if decision.End {
 		result.WeightsCalc = rule.calc()
 	}

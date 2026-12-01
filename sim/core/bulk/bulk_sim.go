@@ -2,7 +2,6 @@ package bulk
 
 import (
 	"log"
-	"runtime"
 	"time"
 
 	"github.com/wowsims/forever/sim/core"
@@ -39,7 +38,17 @@ func BulkSimAsync(request *proto.BulkSimRequest, progress chan *proto.ProgressMe
 		defer simsignals.UnregisterId(requestId)
 		defer close(progress)
 
-		result := runBulkSim(request, progress, signals)
+		// A panic outside every sim's recover, in the setup or in the race's step, ends the run with its error.
+		result := func() (result *proto.BulkSimResult) {
+			if !request.GetBaseRequest().GetSimOptions().GetIsTest() {
+				defer func() {
+					if err := recover(); err != nil {
+						result = &proto.BulkSimResult{Error: core.RecoveredError(err)}
+					}
+				}()
+			}
+			return runBulkSim(request, progress, signals)
+		}()
 		if result != nil && result.Error != nil && result.Error.Type == proto.ErrorOutcomeType_ErrorOutcomeAborted {
 			log.Printf("[Bulk Sim] Cancelled")
 		}
@@ -57,11 +66,7 @@ func runBulkSim(request *proto.BulkSimRequest, progress chan *proto.ProgressMetr
 	}
 
 	candidates := bulkSimCandidates(request)
-	workers := runtime.NumCPU()
-	if request.BaseRequest.SimOptions.IsTest {
-		workers = 3
-	}
-
+	workers := core.LaneWorkers(request.BaseRequest.SimOptions)
 	result := runBulkRace(request, candidates, bulkSimShownResults(request, len(candidates)), workers, progress, signals)
 	if result.Timings != nil {
 		result.Timings.TotalSeconds = time.Since(startedAt).Seconds()
@@ -148,15 +153,14 @@ func runBulkRace(request *proto.BulkSimRequest, candidates []BulkSimCandidate, s
 		}
 	}
 	_, failed := core.RunLanes(core.LanesRun[[]float64]{
-		LaneCount:       int32(len(candidates) + 1),
-		LaneRequest:     laneRequest,
-		BlockIterations: BulkRaceBlockIterations,
-		MaxIterations:   race.maxIterations,
-		Workers:         workers,
-		Rule:            race,
-		Progress:        onProgress,
-		Projected:       estimateBulkSimIterations(len(candidates), shown),
-		Signals:         signals,
+		Lanes:         int32(len(candidates) + 1),
+		Lane:          laneRequest,
+		MaxIterations: race.maxIterations,
+		Workers:       workers,
+		Rule:          race,
+		Progress:      onProgress,
+		Projected:     estimateBulkSimIterations(len(candidates), shown),
+		Signals:       signals,
 	})
 	if failed != nil {
 		if failed.Type == proto.ErrorOutcomeType_ErrorOutcomeAborted {
@@ -168,11 +172,11 @@ func runBulkRace(request *proto.BulkSimRequest, candidates []BulkSimCandidate, s
 		return &proto.BulkSimResult{Error: bulkSimAbortedError()}
 	}
 
-	return race.finish(baselineGear, candidates, seed, workers, startedAt)
+	return race.result(baselineGear, candidates, seed, workers, startedAt)
 }
 
 // The run's result, timed from startedAt.
-func (race *timedBulkRace) finish(baselineGear *proto.EquipmentSpec, candidates []BulkSimCandidate, seed int64, workers int, startedAt time.Time) *proto.BulkSimResult {
+func (race *timedBulkRace) result(baselineGear *proto.EquipmentSpec, candidates []BulkSimCandidate, seed int64, workers int, startedAt time.Time) *proto.BulkSimResult {
 	result := bulkRaceResult(race.bulkRace, baselineGear, candidates, seed, workers)
 	endedAt := time.Now()
 	raceSeconds, finalistSeconds := 0.0, endedAt.Sub(startedAt).Seconds()
@@ -182,7 +186,6 @@ func (race *timedBulkRace) finish(baselineGear *proto.EquipmentSpec, candidates 
 	for _, metrics := range result.StageMetrics {
 		if metrics.Stage == proto.BulkSimStage_BulkSimStageRace {
 			metrics.DurationSeconds = raceSeconds
-			result.Timings.RaceStageSeconds = raceSeconds
 		} else {
 			metrics.DurationSeconds = finalistSeconds
 			result.Timings.FinalistStageSeconds = finalistSeconds
@@ -193,8 +196,9 @@ func (race *timedBulkRace) finish(baselineGear *proto.EquipmentSpec, candidates 
 	return result
 }
 
-// The baseline and the shown rows by mean, each row's metrics from its values, and the paired errors over the
-// iterations both rows ran. The stage metrics hold the race part, when candidates outside the shown rows ran, and the
+// The baseline and the shown rows by mean, each row's metrics from its values, the paired errors over the iterations
+// both rows ran, and whether a row ties with the next within the precision while their order is not clear. The stage
+// metrics hold the race part, when candidates outside the shown rows ran, and the
 // finalist part, when the shown rows ran alone, with the Target ± the rows met and the widest ± among them and the
 // baseline; their durations are the caller's.
 func bulkRaceResult(race *bulkRace, baselineGear *proto.EquipmentSpec, candidates []BulkSimCandidate, seed int64, workers int) *proto.BulkSimResult {
@@ -213,6 +217,12 @@ func bulkRaceResult(race *bulkRace, baselineGear *proto.EquipmentSpec, candidate
 		}
 		if i+1 < len(rows) {
 			row.PairedErrorToNextResult = pairedError(race.paired(lane, rows[i+1]))
+			// The pairs are the rows' adjacent pairs in this order, as the last round ranked them; none while candidates
+			// outside the shown rows still ran.
+			if i < len(race.pairs) {
+				pair := race.pairs[i]
+				row.TiedWithNextResult = pair.upper == lane && pair.lower == rows[i+1] && pair.tie && !pair.clear
+			}
 		}
 		result.TopResults = append(result.TopResults, row)
 	}

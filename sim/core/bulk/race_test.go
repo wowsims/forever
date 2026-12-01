@@ -298,6 +298,39 @@ func TestBulkRaceTiesAPairWithinThePrecision(t *testing.T) {
 	}
 }
 
+// A pair tied within the precision shows as tied however far its gap is past Z95 paired standard errors: row 1 leads
+// row 2 by 0.8 ± 10 per iteration, which at the result floor is 2.5 paired standard errors, inside 3.0 with the whole
+// difference within the margin of 2.0. The rule's result and the session's carry the tie; a clear pair carries none.
+func TestBulkRaceResultCarriesATieInsideTheSettleBand(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		gap  float64
+		tied bool
+	}{
+		{"tied past Z95", 0.8, true},
+		{"clear", 5, false},
+	} {
+		values := func(lane, _ int32) []float64 {
+			return [][]float64{swinging(-100, 1, 10), swinging(tc.gap, 1, 5), swinging(0, -1, 5)}[lane]
+		}
+		request := bulkSimTestRequest(100, 2)
+		race := newBulkRace(2, 2, request.BaseRequest.SimOptions)
+		runRace(t, race, values)
+		want := bulkRaceResult(race, GetBulkSimBaselineGear(request), bulkSimCandidates(request), 101, 1)
+		_, _, got := runSession(t, tc.name, request, values)
+		for source, result := range map[string]*proto.BulkSimResult{"rule": want, "session": got} {
+			upper := result.TopResults[0]
+			gap := upper.DpsMetrics.Avg - result.TopResults[1].DpsMetrics.Avg
+			if upper.TiedWithNextResult != tc.tied || result.TopResults[1].TiedWithNextResult {
+				t.Errorf("%s, %s: rows tied %v and %v, want %v and false", tc.name, source, upper.TiedWithNextResult, result.TopResults[1].TiedWithNextResult, tc.tied)
+			}
+			if z := gap / upper.PairedErrorToNextResult; tc.tied && (z <= BulkSimZ95 || z >= BulkRaceSettleZ) {
+				t.Errorf("%s, %s: the gap is %v paired standard errors, want it between Z95 and the settle z", tc.name, source, z)
+			}
+		}
+	}
+}
+
 // Shown rows that share most of their noise rank by mean over the same iterations, so the order the rule settled is the
 // order they are shown in, whatever the noise of a row's own mean.
 func TestBulkRaceShowsTheRowsInTheirSettledOrder(t *testing.T) {

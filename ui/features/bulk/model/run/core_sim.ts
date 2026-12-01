@@ -21,7 +21,7 @@ export interface CoreBulkSimResult {
 }
 
 /** The progress dialog's title: the candidates still racing, then the shown rows being settled. Lane 0 is the baseline. */
-export const bulkSimStageTitle = ({ bulkStage, totalSims, completedSims }: ProgressMetrics): string => {
+const bulkSimStageTitle = ({ bulkStage, totalSims, completedSims }: ProgressMetrics): string => {
 	const candidates = Math.max(0, totalSims - 1);
 	const left = Math.max(0, totalSims - completedSims - 1);
 	if (!candidates) return i18n.t('bulk_tab.progress.baseline_round');
@@ -68,6 +68,7 @@ export async function runCoreBulkSim(
 			backendRank,
 			pairedErrorToNextResult: topResult.pairedErrorToNextResult,
 			pairedErrorToBaseline: topResult.pairedErrorToBaseline,
+			tiedWithNextResult: topResult.tiedWithNextResult,
 		}));
 
 	context.debugOptimisationRound('core bulk sim complete', {

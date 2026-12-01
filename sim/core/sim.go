@@ -15,6 +15,7 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/rounds"
 	"github.com/wowsims/forever/sim/core/simsignals"
+	googleProto "google.golang.org/protobuf/proto"
 )
 
 type Task interface {
@@ -128,6 +129,8 @@ func runSim(rsr *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, ski
 
 // runSim, with reportDone hearing the sim's finished iterations as its progress does.
 func runSimReporting(rsr *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, skipPresim bool, signals simsignals.Signals, executed APLActionHook, reportDone func(done int32)) (result *proto.RaidSimResult) {
+	// A Target ± request runs as its rule's blocks, which resolve the presims once per lane and call no APL hook, so
+	// skipPresim and executed go unread.
 	if rsr.SimOptions.GetPrecision().GetTargetErrorPct() > 0 {
 		return runSimTarget(rsr, progress, signals, 1)
 	}
@@ -198,15 +201,18 @@ func runSimReporting(rsr *proto.RaidSimRequest, progress chan *proto.ProgressMet
 	return result
 }
 
+// A recovered panic as the error a run ends with, its stack trace included.
+func RecoveredError(err any) *proto.ErrorOutcome {
+	return &proto.ErrorOutcome{Message: fmt.Sprint(err) + "\nStack Trace:\n" + string(debug.Stack())}
+}
+
 // A Target ± run of one request on the single sim's rule, its blocks merged once at the stop.
 func runSimTarget(request *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, signals simsignals.Signals, workers int) (result *proto.RaidSimResult) {
 	final := &proto.ProgressMetrics{}
 	defer func() {
 		if !request.SimOptions.IsTest {
 			if err := recover(); err != nil {
-				result = &proto.RaidSimResult{Error: &proto.ErrorOutcome{
-					Message: fmt.Sprint(err) + "\nStack Trace:\n" + string(debug.Stack()),
-				}}
+				result = &proto.RaidSimResult{Error: RecoveredError(err)}
 			}
 		}
 		if progress != nil {
@@ -242,11 +248,11 @@ func runSimTarget(request *proto.RaidSimRequest, progress chan *proto.ProgressMe
 		}
 		onProgress = func(p rounds.Progress) {
 			// From the first block's count on. Until a round is stepped there is no average and no ±, so both read 0.
+			// One lane's count and total stay within its cap, an int32.
 			dps, hps := averages()
-			completed, total := statWeightProgressCounts(p.Completed, p.Total)
 			progress <- &proto.ProgressMetrics{
-				TotalIterations:     total,
-				CompletedIterations: completed,
+				TotalIterations:     int32(p.Total),
+				CompletedIterations: int32(p.Completed),
 				CompletedSims:       p.LanesDone,
 				TotalSims:           p.Lanes,
 				Dps:                 dps,
@@ -258,15 +264,16 @@ func runSimTarget(request *proto.RaidSimRequest, progress chan *proto.ProgressMe
 	}
 
 	_, failed := RunLanes(LanesRun[rounds.SingleBlock]{
-		Lanes:           []*proto.RaidSimRequest{request},
-		BlockIterations: rounds.BlockIterations,
-		MaxIterations:   maxIterations,
-		Workers:         workers,
-		Rule:            rule,
-		Progress:        onProgress,
-		Projected:       int64(maxIterations), // The cap: a fraction the blocks report against a lower total before the first step would hold.
-		OnPresim:        onPresim,
-		Signals:         signals,
+		Lanes: 1,
+		// A clone, as the run writes the lane's options and this run reads the request's precision after.
+		Lane:          func(int32) *proto.RaidSimRequest { return googleProto.Clone(request).(*proto.RaidSimRequest) },
+		MaxIterations: maxIterations,
+		Workers:       workers,
+		Rule:          rule,
+		Progress:      onProgress,
+		Projected:     int64(maxIterations), // The cap: a fraction the blocks report against a lower total before the first step would hold.
+		OnPresim:      onPresim,
+		Signals:       signals,
 	})
 	if failed != nil {
 		return &proto.RaidSimResult{Error: failed}

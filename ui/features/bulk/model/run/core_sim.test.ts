@@ -5,7 +5,7 @@ import i18n from '@i18n/config';
 import { Gear } from '@sim/proto/gear';
 import { describe, expect, it, vi } from 'vitest';
 
-import { bulkSimStageTitle, type CoreBulkSimContext, runCoreBulkSim } from './core_sim';
+import { type CoreBulkSimContext, runCoreBulkSim } from './core_sim';
 
 const RESULT = { baseline: { dpsMetrics: { avg: 1000, stdev: 1 } }, topResults: [], stageMetrics: [] };
 
@@ -48,19 +48,47 @@ describe('runCoreBulkSim', () => {
 
 		expect((runBulkSim.mock.calls[0][3] as { candidates: Gear[] }).candidates).toBe(candidates);
 	});
+
+	it("keeps each top result's backend rank, paired errors and tie with the next result", async () => {
+		const gear = {};
+		const runBulkSim = vi.fn(async (..._args: unknown[]) => ({
+			...RESULT,
+			topResults: [
+				{ gear, dpsMetrics: { avg: 1010, stdev: 1 }, pairedErrorToNextResult: 4, pairedErrorToBaseline: 2, tiedWithNextResult: true },
+				{ gear, dpsMetrics: { avg: 1000, stdev: 1 }, pairedErrorToNextResult: 0, pairedErrorToBaseline: 3, tiedWithNextResult: false },
+			],
+		}));
+
+		const { topGearResults } = await runCoreBulkSim(context(runBulkSim), new AbortController().signal, {} as never, { encounter: Encounter.create() });
+
+		expect(topGearResults.map(row => [row.backendRank, row.pairedErrorToNextResult, row.pairedErrorToBaseline, row.tiedWithNextResult])).toEqual([
+			[0, 4, 2, true],
+			[1, 0, 3, false],
+		]);
+	});
 });
 
-describe('bulkSimStageTitle', () => {
-	// i18n is not mocked: the test loader has no resources, so a title reads as its key.
-	it('names the race while candidates outside the shown rows run, then the shown rows being settled', () => {
+describe('the progress title', () => {
+	// i18n is not mocked: the test loader has no resources, so the spy reads which title each report takes.
+	it('names the race while candidates outside the shown rows run, then the shown rows being settled', async () => {
 		const t = vi.spyOn(i18n, 't');
-		bulkSimStageTitle(ProgressMetrics.create({ bulkStage: BulkSimStage.BulkSimStageRace, totalSims: 101, completedSims: 61 }));
-		expect(t).toHaveBeenLastCalledWith('bulk_tab.progress.race_rounds', { left: 39, count: 100 });
-		bulkSimStageTitle(ProgressMetrics.create({ bulkStage: BulkSimStage.BulkSimStageFinalist, totalSims: 101, completedSims: 95 }));
-		expect(t).toHaveBeenLastCalledWith('bulk_tab.progress.finalist_rounds', { count: 5 });
-		// A request with no candidate runs its baseline alone.
-		bulkSimStageTitle(ProgressMetrics.create({ bulkStage: BulkSimStage.BulkSimStageFinalist, totalSims: 1 }));
-		expect(t).toHaveBeenLastCalledWith('bulk_tab.progress.baseline_round');
+		const titles: unknown[][] = [];
+		const setSimProgress = vi.fn(() => titles.push(t.mock.lastCall!));
+		const runBulkSim = vi.fn(async (onProgress: (progress: ProgressMetrics) => void) => {
+			onProgress(ProgressMetrics.create({ bulkStage: BulkSimStage.BulkSimStageRace, totalSims: 101, completedSims: 61, totalIterations: 1 }));
+			onProgress(ProgressMetrics.create({ bulkStage: BulkSimStage.BulkSimStageFinalist, totalSims: 101, completedSims: 95, totalIterations: 1 }));
+			// A request with no candidate runs its baseline alone.
+			onProgress(ProgressMetrics.create({ bulkStage: BulkSimStage.BulkSimStageFinalist, totalSims: 1, totalIterations: 1 }));
+			return RESULT;
+		});
+
+		await runCoreBulkSim(context(runBulkSim, setSimProgress), new AbortController().signal, {} as never, { encounter: Encounter.create() });
+
+		expect(titles).toEqual([
+			['bulk_tab.progress.race_rounds', { left: 39, count: 100 }],
+			['bulk_tab.progress.finalist_rounds', { count: 5 }],
+			['bulk_tab.progress.baseline_round'],
+		]);
 		t.mockRestore();
 	});
 });

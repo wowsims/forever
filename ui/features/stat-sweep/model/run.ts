@@ -91,7 +91,7 @@ export function runStatSweep({ sim, specId }: StatSweepDeps, args: StatSweepArgs
 			await sim.waitForInit();
 			const base = sim.makeRaidSimRequest();
 			const ownBonus = Stats.fromProto(base.raid!.parties[0].players[0].bonusStats);
-			const iterations = precision.iterations || sim.getIterations();
+			const iterations = precision.iterations || sim.getRunPrecision().iterations;
 			const bonusAt = (unitStat: UnitStat, bonus: number) => ownBonus.add(new Stats().withUnitStat(unitStat, bonus));
 			const offsets = buildSweepOffsets(args.range, args.step);
 			const batchId = randomUUID();

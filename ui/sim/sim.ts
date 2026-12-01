@@ -97,6 +97,7 @@ import { getEnumValues } from './utils/collections';
 import { environmentOf } from './utils/env';
 import { hashString, noop } from './utils/misc';
 import { runConcurrentBulkSim, runConcurrentSim, runConcurrentStatSweep, runConcurrentStatWeights, runSingleSim } from './wasm';
+import { ROUND_FLOOR_ITERATIONS } from './wasm/rounds_constants_auto_gen';
 import { generateRequestId, WorkerPool, WorkerProgressCallback } from './workers/worker_pool';
 
 export const WASM_CONCURRENCY_STORAGE_KEY = `${LOCAL_STORAGE_PREFIX}_wasmconcurrency`;
@@ -133,7 +134,7 @@ export type RunSimOptions = {
 };
 
 export type StatWeightsOptions = {
-	iterations?: number; // Unset uses the sim's iteration setting; a target ignores it and sizes its first pass itself.
+	iterations?: number; // Unset uses the sim's iteration setting; a target ignores it and starts every stat at 1,000.
 	targetEpCi?: number; // The 90% ± of each targeted EP to reach by adding iterations; unset runs the iterations once.
 	maxIterationMultiplier?: number;
 	targetMetrics?: StatWeightsTargetMetric[]; // The metrics the target applies to; unset means DPS only.
@@ -315,7 +316,7 @@ export class Sim {
 
 		const runPrecision = this.getRunPrecision();
 		const precise = options.precision && runPrecision.precisionMode === 'target';
-		const precisionCap = iterationCap(runPrecision.maxIterationMultiplier, 1000); // The Max field counts thousands.
+		const precisionCap = iterationCap(runPrecision.maxIterationMultiplier, ROUND_FLOOR_ITERATIONS); // The Max field counts thousands.
 		const fixedIterations = options.singleIteration ? 1 : (options.iterations ?? runPrecision.iterations);
 
 		// TODO: remove any replenishment from sim request here? probably makes more sense to do it inside the sim to protect against accidents

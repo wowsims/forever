@@ -1,8 +1,6 @@
 package core
 
 import (
-	"fmt"
-	"runtime/debug"
 	"slices"
 	"time"
 
@@ -46,9 +44,7 @@ type PresimOptions struct {
 func ResolvePresimsProto(request *proto.RaidSimRequest) (result *proto.PresimResolveResult) {
 	defer func() {
 		if err := recover(); err != nil {
-			result = &proto.PresimResolveResult{Error: &proto.ErrorOutcome{
-				Message: fmt.Sprint(err) + "\nStack Trace:\n" + string(debug.Stack()),
-			}}
+			result = &proto.PresimResolveResult{Error: RecoveredError(err)}
 		}
 	}()
 	ran := false
@@ -72,11 +68,20 @@ func requestPresims(request *proto.RaidSimRequest) bool {
 
 // The presims read the request only before their rounds and change only their own copy, so the request is cloned the
 // first time an outcome is written.
-func resolvePresims(request *proto.RaidSimRequest, signals simsignals.Signals, onStart func()) (*proto.RaidSimRequest, *proto.ErrorOutcome) {
+func resolvePresims(request *proto.RaidSimRequest, signals simsignals.Signals, onStart func()) (resolved *proto.RaidSimRequest, failed *proto.ErrorOutcome) {
 	if !requestPresims(request) {
 		return request, nil
 	}
-	resolved := request
+	// A runner resolves a lane where no sim's recover stands, on its own goroutine or a block's, so a panic of the
+	// environment or of a presim round is the lane's error, as a sim's is.
+	if !request.SimOptions.IsTest {
+		defer func() {
+			if err := recover(); err != nil {
+				resolved, failed = request, RecoveredError(err)
+			}
+		}()
+	}
+	resolved = request
 	sim := NewSim(request, signals)
 	result := sim.runPresims(request, onStart, func(partyIdx, playerIdx int, options *PresimOptions) {
 		if options.ApplyToConfig == nil {

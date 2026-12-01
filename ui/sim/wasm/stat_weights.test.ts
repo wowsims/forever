@@ -5,6 +5,7 @@ import {
 	ErrorOutcomeType,
 	PresimResolveResult,
 	ProgressMetrics,
+	Raid,
 	RaidSimRequest,
 	RaidSimResult,
 	RoundRule,
@@ -287,10 +288,14 @@ describe('runConcurrentStatWeights', () => {
 	});
 
 	it("resolves each other lane's presims once when lane 0 has one, on the worker that takes its first block", async () => {
-		const { pool, workerPool, held } = makePool(3, statWeightRequests(300), endAtTheCap(300));
+		const requests = statWeightRequests(300);
+		for (const lane of [requests.baseRequest!, ...requests.statSimRequests.flatMap(({ requestLow, requestHigh }) => [requestLow, requestHigh])]) {
+			if (lane) lane.raid = Raid.create({ parties: [{ players: [{ healingModel: { hps: 0, cadenceSeconds: 2 } }] }] });
+		}
+		const { pool, workerPool, held } = makePool(3, requests, endAtTheCap(300));
 		pool.resolvePresims.mockImplementation(async request => {
 			const resolved = RaidSimRequest.clone(request);
-			resolved.encounter!.durationVariation = 10 + laneOf(request);
+			resolved.raid!.parties[0].players[0].healingModel!.hps = 10 + laneOf(request);
 			return PresimResolveResult.create({ request: resolved, hasPresim: laneOf(request) === 0 });
 		});
 
@@ -301,7 +306,7 @@ describe('runConcurrentStatWeights', () => {
 			const first = held.find(block => laneOf(block.request) === laneOf(request) && roundOf(block.request) === 0)!;
 			expect(workerIndex).toBe(first.workerIndex);
 		}
-		for (const { request } of held) expect(request.encounter!.durationVariation).toBe(10 + laneOf(request));
+		for (const { request } of held) expect(request.raid!.parties[0].players[0].healingModel!.hps).toBe(10 + laneOf(request));
 	});
 
 	it('resolves nothing past lane 0 when lane 0 has nothing to presim', async () => {

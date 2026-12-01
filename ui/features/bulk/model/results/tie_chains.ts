@@ -15,6 +15,7 @@ export const rowIterations = (result: TopGearResult, fallback: number): number =
  *
  * `backendRank` is what makes "immediately below" mean the backend's order rather than the display
  * order: the two differ, because the baseline row is spliced in and everything is re-sorted by DPS.
+ * A pair the backend settled as tied within the run's precision is tied whatever its gap in paired errors.
  */
 const pairTied = (upper: TopGearResult, lower: TopGearResult, baseline: TopGearResult | null, iterations: number): boolean => {
 	let pairedError: number | undefined;
@@ -23,6 +24,7 @@ const pairTied = (upper: TopGearResult, lower: TopGearResult, baseline: TopGearR
 	} else if (lower === baseline) {
 		pairedError = upper.pairedErrorToBaseline;
 	} else if (upper.backendRank !== undefined && lower.backendRank === upper.backendRank + 1) {
+		if (upper.tiedWithNextResult) return true;
 		pairedError = upper.pairedErrorToNextResult;
 	}
 	if (pairedError) {

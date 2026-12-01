@@ -2,11 +2,11 @@ package bulk
 
 import (
 	"fmt"
-	"runtime/debug"
 	"slices"
 	"sync"
 	"time"
 
+	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
 )
 
@@ -31,14 +31,10 @@ func bulkRaceFailed(format string, args ...any) *proto.ErrorOutcome {
 	return &proto.ErrorOutcome{Message: fmt.Sprintf(format, args...)}
 }
 
-func recoveredBulkRaceError(err any) *proto.ErrorOutcome {
-	return bulkRaceFailed("%v\nStack Trace:\n%s", err, debug.Stack())
-}
-
 func BulkRaceOpen(request *proto.BulkRaceOpenRequest) (result *proto.BulkRaceOpenResult) {
 	defer func() {
 		if err := recover(); err != nil {
-			result = &proto.BulkRaceOpenResult{Failed: recoveredBulkRaceError(err)}
+			result = &proto.BulkRaceOpenResult{Failed: core.RecoveredError(err)}
 		}
 	}()
 	bulkRequest := request.GetRequest()
@@ -73,7 +69,7 @@ func BulkRaceOpen(request *proto.BulkRaceOpenRequest) (result *proto.BulkRaceOpe
 		MaxIterations:       session.race.maxIterations,
 		ProjectedIterations: estimateBulkSimIterations(len(candidates), shown),
 		Stage:               session.race.stage,
-		TargetErrorPct:      session.race.bulkRace.finish.targetPct,
+		TargetErrorPct:      session.race.finish.targetPct,
 	}
 }
 
@@ -94,7 +90,7 @@ func BulkRaceStep(request *proto.BulkRaceStepRequest) (result *proto.BulkRaceSte
 	defer func() {
 		if err := recover(); err != nil {
 			closeBulkRaceSession(request.GetSession())
-			result = &proto.BulkRaceStepResult{Failed: recoveredBulkRaceError(err)}
+			result = &proto.BulkRaceStepResult{Failed: core.RecoveredError(err)}
 		}
 	}()
 	bulkRaceSessions.Lock()
@@ -146,7 +142,7 @@ func BulkRaceStep(request *proto.BulkRaceStepRequest) (result *proto.BulkRaceSte
 	}
 	if decision.End {
 		closeBulkRaceSession(request.Session)
-		stepResult.Result = race.finish(session.baselineGear, session.candidates, session.seed, session.workers, session.startedAt)
+		stepResult.Result = race.result(session.baselineGear, session.candidates, session.seed, session.workers, session.startedAt)
 	}
 	return stepResult
 }

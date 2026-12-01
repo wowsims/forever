@@ -135,12 +135,12 @@ func TestStatSweepLanesAreRoundStepsAndPlainSims(t *testing.T) {
 		data := core.StatSweepRequests(googleProto.Clone(request).(*proto.StatSweepRequest))
 		stepper := &roundStepSweep{t: t, rule: data.Rule}
 		if _, failed := core.RunLanes(core.LanesRun[*proto.UnitMetrics]{
-			Lanes:           data.Lanes,
-			BlockIterations: rounds.BlockIterations,
-			MaxIterations:   data.Rule.MaxIterations,
-			Workers:         2,
-			Rule:            stepper,
-			Signals:         simsignals.CreateSignals(),
+			Lanes:         int32(len(data.Lanes)),
+			Lane:          laneClones(data.Lanes),
+			MaxIterations: data.Rule.MaxIterations,
+			Workers:       2,
+			Rule:          stepper,
+			Signals:       simsignals.CreateSignals(),
 		}); failed != nil {
 			t.Fatalf("%s: %v", name, failed)
 		}

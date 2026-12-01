@@ -14,7 +14,7 @@ import {
 import { SimSignals } from '../sim_signal_manager';
 import { WorkerPool, WorkerProgressCallback } from '../workers/worker_pool';
 import { LanesDecision, messageOf, runLanes } from './round_runner';
-import { ROUND_BLOCK_ITERATIONS, ROUND_FLOOR_ITERATIONS } from './rounds_constants_auto_gen';
+import { ROUND_FLOOR_ITERATIONS } from './rounds_constants_auto_gen';
 import { makeAndSendRaidSimError } from './sim';
 
 // The metrics a rule reads of a block, and the block's error.
@@ -72,8 +72,8 @@ export const runSingleSim = async (
 
 	const failed = await runLanes(
 		{
-			lanes: [request],
-			blockIterations: ROUND_BLOCK_ITERATIONS,
+			laneCount: 1,
+			laneRequest: () => request,
 			maxIterations,
 			// The cap: a fraction the blocks report against a lower total before the first step would hold.
 			projectedIterations: maxIterations,

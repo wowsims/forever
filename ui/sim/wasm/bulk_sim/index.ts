@@ -17,13 +17,12 @@ import { SimRequest } from '@worker/types';
 
 import { Database } from '../../proto/database';
 import { adjustImbues } from '../../proto/utils';
+import { MAX_ITERATIONS } from '../../settings/precision';
 import { SimSignals } from '../../sim_signal_manager';
 import { noop } from '../../utils/misc';
 import { generateRequestId, WorkerPool, WorkerProgressCallback } from '../../workers/worker_pool';
 import { LanesDecision, messageOf, runLanes } from '../round_runner';
-import { BULK_RACE_BLOCK_ITERATIONS } from './constants_auto_gen';
 
-const INT32_MAX = 2 ** 31 - 1;
 // The worker that holds the session. A resize never removes worker 0.
 const SESSION_WORKER = 0;
 
@@ -133,14 +132,13 @@ export const runConcurrentBulkSim = async (
 						error: block.error,
 						raidMetrics: block.error ? undefined : { dps: { allValues: block.raidMetrics?.dps?.allValues ?? [] } },
 					}),
-				blockIterations: BULK_RACE_BLOCK_ITERATIONS,
 				maxIterations: opened.maxIterations,
 				projectedIterations: Number(opened.projectedIterations),
 				step,
 				stepWorker: SESSION_WORKER,
 				onProgress: ({ completed, total, lanesDone, lanes, projected }) => {
 					const largest = Math.max(total, projected);
-					const scale = largest > INT32_MAX ? INT32_MAX / largest : 1;
+					const scale = largest > MAX_ITERATIONS ? MAX_ITERATIONS / largest : 1;
 					// As the race's precisionProgress gives them natively: the finalist part's ± and target, none in the race part.
 					const finalist = stage === BulkSimStage.BulkSimStageFinalist;
 					onProgress(

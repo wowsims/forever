@@ -124,8 +124,9 @@ export class WorkerPool {
 		return (workerIndex !== undefined && this.concurrencyPool.getWorkers()[workerIndex]) || this.getLeastBusyWorker();
 	}
 
-	async makeApiCall(requestName: SimRequest, request: Uint8Array): Promise<Uint8Array> {
-		return await this.getLeastBusyWorker().doApiCall(requestName, request, generateRequestId(requestName));
+	/** Runs on the worker at workerIndex when given and the pool still has it, else on the least busy worker. */
+	async makeApiCall(requestName: SimRequest, request: Uint8Array, workerIndex?: number): Promise<Uint8Array> {
+		return await this.workerAt(workerIndex).doApiCall(requestName, request, generateRequestId(requestName));
 	}
 
 	async computeStats(request: ComputeStatsRequest): Promise<ComputeStatsResult> {
@@ -189,18 +190,12 @@ export class WorkerPool {
 		return StatWeightsResult.fromBinary(result);
 	}
 
-	/** Runs on the worker at workerIndex when given and the pool still has it, else on the least busy worker. */
 	async roundStep(request: RoundStepRequest, workerIndex?: number): Promise<RoundStepResult> {
-		const worker = this.workerAt(workerIndex);
-		const id = generateRequestId(SimRequest.roundStep);
-		return RoundStepResult.fromBinary(await worker.doApiCall(SimRequest.roundStep, RoundStepRequest.toBinary(request), id));
+		return RoundStepResult.fromBinary(await this.makeApiCall(SimRequest.roundStep, RoundStepRequest.toBinary(request), workerIndex));
 	}
 
-	/** Runs on the worker at workerIndex when given and the pool still has it, else on the least busy worker. */
 	async resolvePresims(request: RaidSimRequest, workerIndex?: number): Promise<PresimResolveResult> {
-		const worker = this.workerAt(workerIndex);
-		const id = generateRequestId(SimRequest.resolvePresims);
-		return PresimResolveResult.fromBinary(await worker.doApiCall(SimRequest.resolvePresims, RaidSimRequest.toBinary(request), id));
+		return PresimResolveResult.fromBinary(await this.makeApiCall(SimRequest.resolvePresims, RaidSimRequest.toBinary(request), workerIndex));
 	}
 
 	/** Runs on the worker at workerIndex when given and the pool still has it, else on the least busy worker. */
@@ -250,18 +245,15 @@ export class WorkerPool {
 
 	/** A Batch session lives in the worker at workerIndex, and every call of the run goes to that worker. */
 	async bulkRaceOpen(request: BulkRaceOpenRequest, workerIndex: number): Promise<BulkRaceOpenResult> {
-		const id = generateRequestId(SimRequest.bulkRaceOpen);
-		return BulkRaceOpenResult.fromBinary(await this.workerAt(workerIndex).doApiCall(SimRequest.bulkRaceOpen, BulkRaceOpenRequest.toBinary(request), id));
+		return BulkRaceOpenResult.fromBinary(await this.makeApiCall(SimRequest.bulkRaceOpen, BulkRaceOpenRequest.toBinary(request), workerIndex));
 	}
 
 	async bulkRaceStep(request: BulkRaceStepRequest, workerIndex: number): Promise<BulkRaceStepResult> {
-		const id = generateRequestId(SimRequest.bulkRaceStep);
-		return BulkRaceStepResult.fromBinary(await this.workerAt(workerIndex).doApiCall(SimRequest.bulkRaceStep, BulkRaceStepRequest.toBinary(request), id));
+		return BulkRaceStepResult.fromBinary(await this.makeApiCall(SimRequest.bulkRaceStep, BulkRaceStepRequest.toBinary(request), workerIndex));
 	}
 
 	async bulkRaceClose(request: BulkRaceCloseRequest, workerIndex: number): Promise<void> {
-		const id = generateRequestId(SimRequest.bulkRaceClose);
-		await this.workerAt(workerIndex).doApiCall(SimRequest.bulkRaceClose, BulkRaceCloseRequest.toBinary(request), id);
+		await this.makeApiCall(SimRequest.bulkRaceClose, BulkRaceCloseRequest.toBinary(request), workerIndex);
 	}
 
 	/** Each split under its own id when the request has one, as a worker keys its runs by id and may be handed two splits of a sim. */

@@ -1,9 +1,21 @@
-import { ErrorOutcome, ErrorOutcomeType, PresimResolveResult, ProgressMetrics, RaidSimRequest, RaidSimResult } from '@generated/proto/api';
+import {
+	DistributionMetrics,
+	ErrorOutcome,
+	ErrorOutcomeType,
+	ProgressMetrics,
+	RaidSimRequest,
+	RaidSimResult,
+	RoundBlock,
+	UnitMetrics,
+} from '@generated/proto/api';
+import { HealingModel } from '@generated/proto/common';
 import { SimRequest } from '@worker/types';
 
+import { MAX_ITERATIONS } from '../settings/precision';
 import { newSignals, SimSignals } from '../sim_signal_manager';
 import { noop } from '../utils/misc';
 import { generateRequestId, WorkerPool } from '../workers/worker_pool';
+import { ROUND_BLOCK_ITERATIONS } from './rounds_constants_auto_gen';
 
 const PROGRESS_INTERVAL_MS = 100;
 
@@ -29,9 +41,12 @@ export interface LanesProgress {
 }
 
 export interface LanesRun {
-	/** Lane 0 first. Every lane runs at the same seed; a seed of 0 is drawn once for the run. */
-	lanes?: RaidSimRequest[];
-	blockIterations: number;
+	laneCount: number;
+	/**
+	 * A lane's request, built when a block or a presim needs it, so the run holds no request per lane but lane 0's. Every
+	 * lane runs at lane 0's seed; a seed of 0 is drawn once for the run.
+	 */
+	laneRequest: (lane: number) => RaidSimRequest;
 	/** Per lane. */
 	maxIterations: number;
 	/**
@@ -47,13 +62,6 @@ export interface LanesRun {
 	onProgress: (progress: LanesProgress) => void;
 	/** Hears true before lane 0's presim runs and false once it is done; nothing when there is nothing to presim. */
 	onPresim?: (running: boolean) => void;
-
-	/**
-	 * In place of `lanes`: `laneCount` lanes that `laneRequest` builds when a block is sent, so the run holds no request
-	 * per lane but lane 0's and a lane's resolved one when its presim runs. Every lane takes lane 0's seed.
-	 */
-	laneCount?: number;
-	laneRequest?: (lane: number) => RaidSimRequest;
 	/** What the run keeps of a finished block until its round is stepped; the whole result without it. */
 	take?: (lane: number, result: RaidSimResult) => RaidSimResult;
 	/**
@@ -73,7 +81,49 @@ interface RunningBlock {
 	done: number;
 }
 
+type HealingModels = ReadonlyArray<ReadonlyArray<HealingModel | undefined>>;
+
+interface LanePresim {
+	error?: ErrorOutcome;
+	models?: HealingModels;
+}
+
+// The request with each player's healing model where the models hold one. It shares every other nested message.
+const withModels = (request: RaidSimRequest, models: HealingModels): RaidSimRequest => {
+	if (!request.raid || !models.length) return request;
+	const parties = request.raid.parties.map((party, p) => ({
+		...party,
+		players: party.players.map((player, i) => ({ ...player, healingModel: models[p]?.[i] ?? player.healingModel })),
+	}));
+	return { ...request, raid: { ...request.raid, parties } };
+};
+
 export const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+/**
+ * The iteration counts a progress message of a run of many lanes carries, as laneProgressCounts in
+ * sim/core/statweight.go gives them: no total before a Target ± run's first step, and both counts scaled by one factor
+ * past the int32 range.
+ */
+export const int32Counts = (completed: number, total: number, beforeFirstStep: boolean) => {
+	if (beforeFirstStep) return { completedIterations: Math.min(completed, MAX_ITERATIONS), totalIterations: 0 };
+	if (total <= MAX_ITERATIONS) return { completedIterations: completed, totalIterations: total };
+	return { completedIterations: Math.trunc((completed * MAX_ITERATIONS) / total), totalIterations: MAX_ITERATIONS };
+};
+
+/**
+ * What the stat weights and the stat sweep rules read of a block: the first player's per-iteration values in the five
+ * metrics and the chance of death, which the sweep's rule does not read, and the block's error.
+ */
+export const valuesBlockOf = (lane: number, result: RaidSimResult): RoundBlock => {
+	if (result.error) return RoundBlock.create({ lane, error: result.error });
+	const { dps, hps, threat, dtps, tmi, chanceOfDeath } = result.raidMetrics!.parties[0].players[0];
+	const values = (metric?: DistributionMetrics) => DistributionMetrics.create({ allValues: metric?.allValues });
+	return RoundBlock.create({
+		lane,
+		player: UnitMetrics.create({ dps: values(dps), hps: values(hps), threat: values(threat), dtps: values(dtps), tmi: values(tmi), chanceOfDeath }),
+	});
+};
 
 // Whether a player of the request presims its healing model, which only Go resolves: requestPresims and
 // presimsHealingModel in sim/core, read here only so the presim is announced before the worker answers.
@@ -88,68 +138,70 @@ const abortBlock = (block: RunningBlock) => block.signals.abort.trigger().catch(
 /**
  * The browser twin of rounds.Run in sim/core/rounds/run.go: blocks are issued round first, one at a time on each pool
  * worker, and the next round's blocks of the lanes live now are taken while a round still runs. A round is stepped
- * once every live lane's block of it is in, on the worker whose block came in last, before that worker takes its next
- * block. A block of a lane that leaves is aborted, and every block still running is aborted when the run ends.
+ * once every live lane's block of it is in: on the worker whose block came in last, before that worker takes its next
+ * block, or on `stepWorker` when the run names one. A block of a lane that leaves is aborted, and every block still
+ * running is aborted when the run ends.
  */
 export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: SimSignals): Promise<ErrorOutcome | undefined> => {
-	const { blockIterations, maxIterations } = run;
-	// The lanes given up front, or an empty slot for each lane a block builds.
-	const lanes: ReadonlyArray<RaidSimRequest | undefined> = run.laneRequest ? Array.from({ length: run.laneCount ?? 0 }) : (run.lanes ?? []);
-	if (!lanes.length) return failedWith('A run needs at least one lane.');
+	const { laneCount, maxIterations } = run;
+	const blockIterations = ROUND_BLOCK_ITERATIONS;
+	if (laneCount <= 0) return failedWith('A run needs at least one lane.');
 	if (maxIterations <= 0) return failedWith("Iterations can't be 0 or negative!");
-	const firstLane = lanes[0] ?? run.laneRequest!(0);
-	let seed = run.laneRequest ? firstLane.simOptions!.randomSeed : 0n;
-	for (const lane of run.laneRequest ? [] : (run.lanes ?? [])) {
-		const laneSeed = lane.simOptions!.randomSeed;
-		if (laneSeed && seed && laneSeed !== seed) return failedWith('Every lane of a run takes the same seed.');
-		if (laneSeed) seed = laneSeed;
-	}
-	seed ||= BigInt(Date.now());
+	const firstLane = run.laneRequest(0);
+	const seed = firstLane.simOptions!.randomSeed || BigInt(Date.now());
 	const runId = firstLane.requestId || generateRequestId(SimRequest.raidSimAsync);
 	// Shares every nested message with its lane but simOptions, and nothing writes to a request it sends.
 	const prepare = (lane: RaidSimRequest): RaidSimRequest => ({ ...lane, simOptions: { ...lane.simOptions!, precision: undefined, randomSeed: seed } });
-	// A built lane's slot is empty until its presim resolves it, and each of its blocks builds it again.
-	const bases = lanes.map((lane, i) => (lane ? prepare(lane) : i === 0 ? prepare(firstLane) : undefined));
-	const baseOf = (lane: number) => bases[lane] ?? prepare(run.laneRequest!(lane));
+	let base = prepare(firstLane);
 	const aborted = () => ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeAborted });
 
 	let presimRan = false;
-	const announcesPresim = !!run.onPresim && requestPresims(bases[0]!);
+	const announcesPresim = !!run.onPresim && requestPresims(base);
 	if (announcesPresim) run.onPresim!(true);
+	// Stop ends the run at once; the worker finishes the presim it holds, which takes no signal.
+	let unsubscribePresimAbort = noop;
+	const stopped = new Promise<undefined>(resolve => {
+		unsubscribePresimAbort = signals.abort.onTrigger(async () => resolve(undefined));
+	});
 	try {
-		const presim = await workerPool.resolvePresims(bases[0]!);
+		const presim = await Promise.race([workerPool.resolvePresims(base), stopped]);
+		if (!presim) return aborted();
 		if (presim.error) return presim.error;
 		if (!presim.request) return failedWith('Resolving the presims returned no request.');
-		bases[0] = presim.request;
+		base = presim.request;
 		presimRan = presim.hasPresim;
 	} catch (error) {
 		return failedWith(messageOf(error));
+	} finally {
+		unsubscribePresimAbort();
 	}
 	if (announcesPresim) run.onPresim!(false);
 	if (signals.abort.isTriggered()) return aborted();
 
 	// The lanes differ by gear or bonus stats alone, and the presims read only the healing model, so without a presim in
 	// lane 0 no lane has one. With one, each other lane resolves once, on the worker that takes its first block, and its
-	// later blocks wait for that and use the resolved request. A failed presim fails each of the lane's blocks.
-	const lanePresims = new Map<number, Promise<PresimResolveResult>>();
+	// later blocks wait for that. A presim writes only the healing model (ApplyToConfig in sim/core/health.go), so the
+	// lane keeps the models it resolved to, by party and player, and builds its request for each block. A failed presim
+	// fails each of the lane's blocks.
+	const lanePresims = new Map<number, Promise<LanePresim>>();
 	const presimOf = (lane: number, workerIndex: number) => {
 		let presim = lanePresims.get(lane);
 		if (!presim) {
 			presim = workerPool
-				.resolvePresims(baseOf(lane), workerIndex)
-				.then(resolved =>
-					resolved.error || resolved.request
-						? resolved
-						: PresimResolveResult.create({ error: failedWith('Resolving the presims returned no request.') }),
-				)
-				.catch(error => PresimResolveResult.create({ error: failedWith(messageOf(error)) }));
+				.resolvePresims(prepare(run.laneRequest(lane)), workerIndex)
+				.then((resolved): LanePresim => {
+					if (resolved.error) return { error: resolved.error };
+					if (!resolved.request) return { error: failedWith('Resolving the presims returned no request.') };
+					return { models: resolved.request.raid?.parties.map(party => party.players.map(player => player.healingModel)) ?? [] };
+				})
+				.catch((error): LanePresim => ({ error: failedWith(messageOf(error)) }));
 			lanePresims.set(lane, presim);
 		}
 		return presim;
 	};
 
 	const maxRounds = Math.ceil(maxIterations / blockIterations);
-	let live = lanes.map((_, lane) => lane);
+	let live = Array.from({ length: laneCount }, (_, lane) => lane);
 	let liveSet = new Set(live);
 	let round = 0;
 	const pending = new Map<number, Map<number, RaidSimResult>>();
@@ -189,7 +241,7 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 	const counts = (lane: number, blockRound: number, end: boolean) => {
 		const left = leftIn.get(lane);
 		if (left !== undefined && blockRound > left) return false;
-		return lanes.length > 1 || blockRound < round || (!end && (projected <= 0 || blockRound * blockIterations < projected));
+		return laneCount > 1 || blockRound < round || (!end && (projected <= 0 || blockRound * blockIterations < projected));
 	};
 	// At most one report every 100 ms, and one at the end that shows the run done. Completed never reads above total.
 	// Nothing reports while a step is pending, as rounds.Run steps a round before it reports again.
@@ -199,7 +251,7 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 		for (const block of ran.values()) if (counts(block.lane, block.round, end)) done += block.iterations;
 		for (const block of running.values()) if (counts(block.lane, block.round, end)) done += block.done;
 		if (done === 0) return;
-		let total = end || projected <= 0 || (lanes.length > 1 && done > projected) ? done : projected;
+		let total = end || projected <= 0 || (laneCount > 1 && done > projected) ? done : projected;
 		done = Math.min(done, total);
 		const unheld = total;
 		// The bar only moves forward: where the fraction would fall, the total is held at the last fraction shown. The
@@ -207,7 +259,7 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 		if (shownCompleted > 0 && done * shownTotal < total * shownCompleted) total = Math.max(done, Math.floor((done * shownTotal) / shownCompleted));
 		shownCompleted = done;
 		shownTotal = total;
-		run.onProgress({ completed: done, total, lanesDone: lanes.length - live.length, lanes: lanes.length, projected: unheld });
+		run.onProgress({ completed: done, total, lanesDone: laneCount - live.length, lanes: laneCount, projected: unheld });
 		lastProgress = Date.now();
 	};
 
@@ -290,16 +342,16 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 				const key = `${lane}-${blockRound}`;
 				const block: RunningBlock = { lane, round: blockRound, signals: newSignals(), done: 0 };
 				running.set(key, block);
-				let presim: PresimResolveResult | undefined;
+				let presim: LanePresim | undefined;
 				if (presimRan && lane > 0) {
 					presim = await presimOf(lane, workerIndex);
 					if (settled) return;
 				}
-				const base = presim?.request ?? baseOf(lane);
-				const options = base.simOptions!;
+				const laneBase = lane === 0 ? base : withModels(prepare(run.laneRequest(lane)), presim?.models ?? []);
+				const options = laneBase.simOptions!;
 				const start = blockRound * blockIterations;
 				const request: RaidSimRequest = {
-					...base,
+					...laneBase,
 					requestId: `${runId}-${key}`,
 					simOptions: {
 						...options,

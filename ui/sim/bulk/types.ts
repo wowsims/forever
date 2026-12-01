@@ -22,6 +22,7 @@ export interface TopGearResult {
 	backendRank?: number;
 	pairedErrorToNextResult?: number;
 	pairedErrorToBaseline?: number;
+	tiedWithNextResult?: boolean;
 }
 
 /** A gear set and the talents, rotation and settings it ran with. Only rows from the reference request carry the backend rank and paired errors. */

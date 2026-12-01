@@ -1355,11 +1355,11 @@
 		"settings": {
 			"combinations": "Combinations",
 			"gear_setups": "Gear setups",
-			"total_iterations": "Minimum iterations",
-			"total_iterations_tooltip": "The batch sims at least this many iterations. The error target adds more as it runs.",
+			"total_iterations": "Estimated iterations",
+			"total_iterations_tooltip": "About how many iterations the batch sims. Results that are hard to tell apart run longer, up to 40,000 each.",
 			"top_results": {
 				"label": "Top results",
-				"tooltip": "How many results each encounter ranks. The batch drops a result early once it cannot reach them. With All, every result gets its full iterations.",
+				"tooltip": "How many results each encounter ranks. The batch drops a result early once it cannot reach them. With All, nothing is dropped and every result runs until its order is settled.",
 				"all": "All"
 			},
 			"groups": {
@@ -3573,9 +3573,6 @@
 						"restore_default_ep": "Restore Default EP",
 						"compute_weighted_ep": "Compute Weighted EP"
 					},
-					"progress": {
-						"iterations_complete": "iterations complete"
-					},
 					"notifications": {
 						"cancelled": "Statweight sim cancelled.",
 						"failed": "Something went wrong calculating your stat weights. Reload the page and try again."
@@ -3588,7 +3585,7 @@
 					"iterations_tooltip": "Iterations per simulation. Empty uses the sim's iteration setting.",
 					"target_ci": "Target ±",
 					"target_ci_tooltip": "Keeps simulating each stat until the 90% ± behind its EP is at most this value per point. A stat shown per 1% stops at this value times the points in 1%: 10 times for hit, haste and expertise, 14 times for crit.",
-					"max_multiplier_tooltip": "The most iterations a stat may run, as a multiple of the automatic first pass. Empty sets no cap."
+					"max_multiplier_tooltip": "The most iterations a stat may run, both sides together, in thousands. Empty sets no cap."
 				}
 			},
 			"presets": {

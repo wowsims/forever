@@ -257,15 +257,14 @@ func TestBulkSimRaceProgressEndsOnTheKeptIterations(t *testing.T) {
 	race := newBulkRace(int32(len(candidates)), 3, request.BaseRequest.SimOptions)
 	var reports []rounds.Progress
 	_, failed := core.RunLanes(core.LanesRun[[]float64]{
-		BlockIterations: BulkRaceBlockIterations,
-		MaxIterations:   race.maxIterations,
-		Workers:         8,
-		Rule:            race,
-		Progress:        func(p rounds.Progress) { reports = append(reports, p) },
-		Projected:       estimateBulkSimIterations(len(candidates), 3),
-		Signals:         simsignals.CreateSignals(),
-		LaneCount:       int32(len(candidates) + 1),
-		LaneRequest: func(lane int32) *proto.RaidSimRequest {
+		MaxIterations: race.maxIterations,
+		Workers:       8,
+		Rule:          race,
+		Progress:      func(p rounds.Progress) { reports = append(reports, p) },
+		Projected:     estimateBulkSimIterations(len(candidates), 3),
+		Signals:       simsignals.CreateSignals(),
+		Lanes:         int32(len(candidates) + 1),
+		Lane: func(lane int32) *proto.RaidSimRequest {
 			if lane == 0 {
 				return bulkSimLaneRequest(request, baselineGear, 101)
 			}

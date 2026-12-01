@@ -299,8 +299,8 @@ func buildStatWeightRequests(swr *proto.StatWeightsRequest) *proto.StatWeightReq
 }
 
 const (
-	StatWeightZ90                   = 1.645 // The two-sided 90% interval, the ± shown behind each EP; gen_db -gen=go-to-ts writes it to the UI as STAT_WEIGHT_Z90.
-	StatWeightTargetProbeIterations = 1000  // With a target, the iterations every stat runs first, both sides together, and the unit of Max; the request's own count plays no part.
+	StatWeightZ90                   = rounds.Z90 // The two-sided 90% interval, the ± shown behind each EP; gen_db -gen=go-to-ts writes it to the UI as STAT_WEIGHT_Z90.
+	StatWeightTargetProbeIterations = 1000       // With a target, the iterations every stat runs first, both sides together, and the unit of Max; the request's own count plays no part.
 )
 
 // The first player's per-iteration DPS, HPS, threat, DTPS and TMI of a run.
@@ -472,18 +472,22 @@ func statWeightEpStdev(result *StatWeightsResult, epReferenceStat, hpsReferenceS
 	return values.WeightsStdev.Get(stat) / math.Abs(refWeight) / ratingPerUnit
 }
 
-// The iteration counts a progress message carries as int32, both scaled by one factor once the total
-// passes the int32 range, which a run of up to MaxInt32 iterations per lane reaches over two lanes.
-func statWeightProgressCounts(done int64, total int64) (int32, int32) {
-	if total <= math.MaxInt32 {
-		return int32(done), int32(total)
+// The iteration counts a progress message of a run of many lanes carries as int32. Before its first round is stepped a
+// Target ± run's total is its cap, the int32 range without a Max, so it reports its count with no total; past the int32
+// range both counts scale by one factor, which a run of up to MaxInt32 iterations per lane reaches over two lanes.
+func laneProgressCounts(p rounds.Progress, beforeFirstStep bool) (int32, int32) {
+	if beforeFirstStep {
+		return int32(min(p.Completed, math.MaxInt32)), 0
 	}
-	return int32(float64(done) * math.MaxInt32 / float64(total)), math.MaxInt32
+	if p.Total <= math.MaxInt32 {
+		return int32(p.Completed), int32(p.Total)
+	}
+	return int32(float64(p.Completed) * math.MaxInt32 / float64(p.Total)), math.MaxInt32
 }
 
-// The goroutines a native run of many lanes, stat weights or a stat sweep, sims on: one in wasm, where goroutines only
-// add overhead and make the worker less responsive, and three in tests.
-func laneWorkers(options *proto.SimOptions) int {
+// The goroutines a native run sims its lanes on: one in wasm, where goroutines only add overhead and make the worker
+// less responsive, and three in tests.
+func LaneWorkers(options *proto.SimOptions) int {
 	if IsRunningInWasm() {
 		return 1
 	}
@@ -502,12 +506,7 @@ func runStatWeights(request *proto.StatWeightsRequest, progress chan *proto.Prog
 	var onProgress func(rounds.Progress)
 	if progress != nil {
 		onProgress = func(p rounds.Progress) {
-			completed, total := statWeightProgressCounts(p.Completed, p.Total)
-			// Until the first round is stepped, a Target ± run's total is the cap, the int32 range without a Max, so the
-			// run reports its count with no total.
-			if rule.target != nil && rule.iterations == 0 {
-				completed, total = int32(min(p.Completed, math.MaxInt32)), 0
-			}
+			completed, total := laneProgressCounts(p, rule.target != nil && rule.iterations == 0)
 			progress <- &proto.ProgressMetrics{
 				TotalIterations:     total,
 				CompletedIterations: completed,
@@ -519,14 +518,14 @@ func runStatWeights(request *proto.StatWeightsRequest, progress chan *proto.Prog
 		}
 	}
 	_, failed := RunLanes(LanesRun[statWeightBlock]{
-		Lanes:           lanes,
-		BlockIterations: rounds.BlockIterations,
-		MaxIterations:   maxIterations,
-		Workers:         laneWorkers(request.SimOptions),
-		Rule:            rule,
-		Progress:        onProgress,
-		Projected:       int64(len(lanes)) * int64(maxIterations), // Every lane at the cap, the most the run can reach.
-		Signals:         signals,
+		Lanes:         int32(len(lanes)),
+		Lane:          func(lane int32) *proto.RaidSimRequest { return googleProto.Clone(lanes[lane]).(*proto.RaidSimRequest) },
+		MaxIterations: maxIterations,
+		Workers:       LaneWorkers(request.SimOptions),
+		Rule:          rule,
+		Progress:      onProgress,
+		Projected:     int64(len(lanes)) * int64(maxIterations), // Every lane at the cap, the most the run can reach.
+		Signals:       signals,
 	})
 	if failed != nil {
 		return &proto.StatWeightsResult{Error: failed}

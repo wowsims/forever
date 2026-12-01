@@ -241,13 +241,19 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
 - **Presims resolve once per lane** (`resolvePresims` in `sim/core/presim.go` natively; in the browser
   `WorkerPool.resolvePresims`, which reaches `ResolvePresimsProto` through the wasm worker). `RunLanes` resolves
   lane 0 before the first block and, only when lane 0 had something to presim, every other lane on the worker that
-  takes its first block. A tank whose presim comes to 0 healing per second keeps its config and presims again in every
-  block. The single sim announces lane 0's presim in both runners (`OnPresim`, `onPresim`: a report with
+  takes its first block. A presim writes only the healing model (`ApplyToConfig` in `health.go`), so lane 0 keeps its
+  resolved request and every other lane keeps only the healing models it resolved to, which each block writes into
+  the lane's request as it builds it. A tank whose presim comes to 0 healing per second keeps its config and presims
+  again in every block. A panic of a lane's presim is the run's error, as a sim's is, and the async entry points
+  (`StatWeightsAsync`, `StatSweepAsync`, `bulk.BulkSimAsync`) recover a panic outside every sim the same way, outside
+  tests (`RecoveredError`). The single sim announces lane 0's presim in both runners (`OnPresim`, `onPresim`: a report with
   `presim_running` before it and one without after); the browser reads whether the request presims from a copy of Go's
   `requestPresims` in `round_runner.ts`, so a new presimmer changes both. Stat weights, the sweep and Batch announce none.
 - **The code is `RunLanes` in `sim/core/round_runner.go` over `rounds.Run` natively and `runLanes` in
   `ui/sim/wasm/round_runner.ts` in the browser,** where `runSingleSim` (`ui/sim/wasm/single_sim.ts`) steps each round
-  through `WorkerPool.roundStep` on the worker whose block completed it.
+  through `WorkerPool.roundStep` on the worker whose block completed it. Every run gives its lanes as a count and a
+  builder (`LanesRun.Lanes` and `Lane`, `laneCount` and `laneRequest`) that makes a lane's request when a block or a
+  presim needs it, so every lane runs at lane 0's seed and the run holds no request per lane but lane 0's.
 - **Both runners count progress the same way.** A block stops counting once its lane has left in an earlier round, so
   the count steps back when a lane leaves with blocks run ahead, and the last report reads the iterations of the
   rounds each lane was stepped in: what the result keeps, plus a stat sweep's dropped lanes up to the cap's round. A
@@ -285,10 +291,9 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
   before them is the capped step, the second repeat leaves with what it ran and every step above it leaves with none.
   `RoundStepResult.sweep` and `ProgressMetrics.sweep_lanes` carry every lane that has left, so the dialog draws a point
   as its lane leaves and a stopped sweep keeps them.
-- **Batch is a rule on the same runners.** The race (`sim/core/bulk/race.go`) decides natively inside `RunLanes`,
-  with its lanes built per block (`LanesRun.LaneRequest`); in the browser one wasm worker holds it as a session
-  (`race_session.go`) and gets each round's values from `runLanes`, which builds lanes per block too (`laneRequest`)
-  and holds no worker while the step waits (`stepWorker`). `wowsims-bulk-sim` §The race has the rule.
+- **Batch is a rule on the same runners.** The race (`sim/core/bulk/race.go`) decides natively inside `RunLanes`;
+  in the browser one wasm worker holds it as a session (`race_session.go`) and gets each round's values from
+  `runLanes`, which holds no worker while the step waits (`stepWorker`). `wowsims-bulk-sim` §The race has the rule.
 - **TMI is not bit-equal across platforms** (owner, 2026-11-30): amd64 and wasm differ in the last digits of TMI and of
   the TMI weights, while DPS, HPS, TPS, DTPS and chance of death are equal. Accepted as is. Every stat sweep compares
   TMI with the other four metrics for the cap, and one that follows TMI stops on it, so a sweep's cap, stops and TMI

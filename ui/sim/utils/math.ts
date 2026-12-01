@@ -39,20 +39,6 @@ export const smoothSecondsRemaining = (shown: number | undefined, raw: number, d
 /** Whole seconds, so the shown value ticks down every second; never under 1 s while running. */
 export const roundSecondsRemaining = (seconds: number): number => Math.max(MIN_SHOWN_SECONDS, Math.round(seconds));
 
-export interface Aggregate {
-	avg: number;
-	n: number;
-	sumSq: number;
-}
-
-// Two samples as one sample over both; n must be above 0.
-export const mergeAggregates = (a: Aggregate, b: Aggregate): Aggregate & { stdev: number } => {
-	const n = a.n + b.n;
-	const avg = (a.avg * a.n + b.avg * b.n) / n;
-	const sumSq = a.sumSq + b.sumSq;
-	return { avg, n, sumSq, stdev: Math.sqrt(Math.max(0, sumSq / n - avg * avg)) };
-};
-
 export const Z_95 = BULK_SIM_Z95;
 // The two-sided 90% interval, the ± shown behind each EP.
 export const Z_90 = STAT_WEIGHT_Z90;

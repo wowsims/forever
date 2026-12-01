@@ -718,15 +718,19 @@ func TestStatWeightRoundRuleCapsATargetAboveZero(t *testing.T) {
 	}
 }
 
-// The progress counts stay in the int32 range and keep their ratio past it.
-func TestStatWeightProgressCountsFitInt32(t *testing.T) {
-	if done, total := statWeightProgressCounts(250, 1000); done != 250 || total != 1000 {
+// The progress counts stay in the int32 range and keep their ratio past it, and carry no total before a Target ± run's
+// first step.
+func TestLaneProgressCountsFitInt32(t *testing.T) {
+	if done, total := laneProgressCounts(rounds.Progress{Completed: 250, Total: 1000}, false); done != 250 || total != 1000 {
 		t.Errorf("progress 250/1000 = %v/%v, want it as is", done, total)
 	}
 	total := 3 * int64(math.MaxInt32)
-	done, scaledTotal := statWeightProgressCounts(total/3, total)
+	done, scaledTotal := laneProgressCounts(rounds.Progress{Completed: total / 3, Total: total}, false)
 	if scaledTotal != math.MaxInt32 || done <= 0 || math.Abs(float64(done)/float64(scaledTotal)-1.0/3) > 1e-6 {
 		t.Errorf("progress %v/%v = %v/%v, want a third of MaxInt32", total/3, total, done, scaledTotal)
+	}
+	if done, total := laneProgressCounts(rounds.Progress{Completed: total, Total: total}, true); done != math.MaxInt32 || total != 0 {
+		t.Errorf("progress before the first step = %v/%v, want the count held to MaxInt32 and no total", done, total)
 	}
 }
 
@@ -781,13 +785,14 @@ func statWeightsOnWorkers(t *testing.T, request *proto.StatWeightsRequest, worke
 	t.Helper()
 	requests := buildStatWeightRequests(googleProto.Clone(request).(*proto.StatWeightsRequest))
 	rule := newStatWeightRule(requests.Rule)
+	lanes := statWeightLaneRequests(requests)
 	if _, failed := RunLanes(LanesRun[statWeightBlock]{
-		Lanes:           statWeightLaneRequests(requests),
-		BlockIterations: rounds.BlockIterations,
-		MaxIterations:   requests.Rule.MaxIterations,
-		Workers:         workers,
-		Rule:            rule,
-		Signals:         simsignals.CreateSignals(),
+		Lanes:         int32(len(lanes)),
+		Lane:          func(lane int32) *proto.RaidSimRequest { return googleProto.Clone(lanes[lane]).(*proto.RaidSimRequest) },
+		MaxIterations: requests.Rule.MaxIterations,
+		Workers:       workers,
+		Rule:          rule,
+		Signals:       simsignals.CreateSignals(),
 	}); failed != nil {
 		t.Fatal(failed.Message)
 	}

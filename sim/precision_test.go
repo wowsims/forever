@@ -4,13 +4,16 @@ import (
 	"math"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/bulk"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/rounds"
 	"github.com/wowsims/forever/sim/core/simsignals"
+	"github.com/wowsims/forever/sim/core/stats"
 	googleProto "google.golang.org/protobuf/proto"
 )
 
@@ -283,6 +286,11 @@ func (r *laneRecorder) Step(round int32, live []int32, blocks []*proto.RaidSimRe
 	return r.decisions[round]
 }
 
+// The lanes as RunLanes builds them: each call a clone of the lane's request.
+func laneClones(lanes []*proto.RaidSimRequest) func(int32) *proto.RaidSimRequest {
+	return func(lane int32) *proto.RaidSimRequest { return googleProto.Clone(lanes[lane]).(*proto.RaidSimRequest) }
+}
+
 // Three copies of one request at seed 0 sim the same block in every round, so the seed is drawn once and block k of
 // every lane runs at the same seed. Lane 2 leaves after round 1 and is in no later round.
 func TestRunLanesPairsSeeds(t *testing.T) {
@@ -290,12 +298,12 @@ func TestRunLanesPairsSeeds(t *testing.T) {
 	lane.SimOptions.RandomSeed = 0
 	rule := &laneRecorder{decisions: map[int32]rounds.Decision{1: {Leave: []int32{2}}}}
 	rounds, failed := core.RunLanes(core.LanesRun[*proto.RaidSimResult]{
-		Lanes:           []*proto.RaidSimRequest{lane, lane, lane},
-		BlockIterations: rounds.BlockIterations,
-		MaxIterations:   400,
-		Workers:         3,
-		Rule:            rule,
-		Signals:         simsignals.CreateSignals(),
+		Lanes:         3,
+		Lane:          laneClones([]*proto.RaidSimRequest{lane, lane, lane}),
+		MaxIterations: 400,
+		Workers:       3,
+		Rule:          rule,
+		Signals:       simsignals.CreateSignals(),
 	})
 	if failed != nil || rounds != 4 {
 		t.Fatalf("%d rounds, failed %v; want 4 rounds", rounds, failed)
@@ -318,57 +326,97 @@ func TestRunLanesPairsSeeds(t *testing.T) {
 }
 
 // A block's sim reports its finished iterations as it runs, and each block is byte for byte the fixed sim at its seed,
-// which reports nothing.
+// which reports nothing. A ten-minute encounter makes a block of 100 iterations run past the first report.
 func TestRunLanesReportsRunningBlocks(t *testing.T) {
-	lane := fixedAt(precisionWarriorRequest(), 2000)
+	lane := fixedAt(precisionWarriorRequest(), 200)
+	lane.Encounter.Duration = 600
 	rule := &laneRecorder{decisions: map[int32]rounds.Decision{}}
 	var reports []rounds.Progress
 	if _, failed := core.RunLanes(core.LanesRun[*proto.RaidSimResult]{
-		Lanes:           []*proto.RaidSimRequest{lane},
-		BlockIterations: 1000,
-		MaxIterations:   2000,
-		Workers:         1,
-		Rule:            rule,
-		Progress:        func(p rounds.Progress) { reports = append(reports, p) },
-		Signals:         simsignals.CreateSignals(),
+		Lanes:         1,
+		Lane:          laneClones([]*proto.RaidSimRequest{lane}),
+		MaxIterations: 200,
+		Workers:       1,
+		Rule:          rule,
+		Progress:      func(p rounds.Progress) { reports = append(reports, p) },
+		Signals:       simsignals.CreateSignals(),
 	}); failed != nil {
 		t.Fatalf("failed %v", failed)
 	}
-	inBlock := slices.ContainsFunc(reports, func(p rounds.Progress) bool { return p.Completed%1000 != 0 })
-	if !inBlock || reports[len(reports)-1].Completed != 2000 {
-		t.Fatalf("reports %+v, want one inside a block and 2000 at the end", reports)
+	inBlock := slices.ContainsFunc(reports, func(p rounds.Progress) bool { return p.Completed%rounds.BlockIterations != 0 })
+	if !inBlock || reports[len(reports)-1].Completed != 200 {
+		t.Fatalf("reports %+v, want one inside a block and 200 at the end", reports)
 	}
 	if len(rule.blocks) != 2 {
 		t.Fatalf("%d rounds stepped, want 2", len(rule.blocks))
 	}
 	for round, blocks := range rule.blocks {
-		fixed := fixedAt(lane, 1000)
-		fixed.SimOptions.RandomSeed += int64(round) * 1000
+		fixed := fixedAt(lane, rounds.BlockIterations)
+		fixed.SimOptions.RandomSeed += int64(round) * rounds.BlockIterations
 		if !slices.Equal(sortedBytes(t, blocks[0]), sortedBytes(t, core.RunSim(fixed, nil, simsignals.CreateSignals()))) {
 			t.Errorf("block %d differs from the fixed sim at its seed", round)
 		}
 	}
 }
 
-func TestRunLanesRejectsALaneSetItCannotPair(t *testing.T) {
-	lane := fixedAt(precisionWarriorRequest(), 100)
-	otherSeed := googleProto.Clone(lane).(*proto.RaidSimRequest)
-	otherSeed.SimOptions.RandomSeed = 7
-	for name, lanes := range map[string][]*proto.RaidSimRequest{
-		"no lanes":    nil,
-		"other seeds": {lane, otherSeed},
-	} {
-		_, failed := core.RunLanes(core.LanesRun[*proto.RaidSimResult]{
-			Lanes:           lanes,
-			BlockIterations: rounds.BlockIterations,
-			MaxIterations:   100,
-			Workers:         1,
-			Rule:            &laneRecorder{},
-			Signals:         simsignals.CreateSignals(),
-		})
-		if failed == nil || failed.Message == "" {
-			t.Errorf("%s: failed %v, want an error", name, failed)
+// A presimming lane above 0 resolves once, on the goroutine of its first block, and keeps only the healing models it
+// resolved to: the run builds it once for its presim and once for each block, and each block is byte for byte the plain
+// sim of the lane's resolved request at the block's seed.
+func TestRunLanesBuildsAPresimmingLaneForEachBlock(t *testing.T) {
+	tank := fixedAt(presimTankRequest(), 300)
+	armored := googleProto.Clone(tank).(*proto.RaidSimRequest)
+	armored.Raid.Parties[0].Players[0].BonusStats = &proto.UnitStats{Stats: stats.Stats{stats.Armor: 2000}.ToProtoArray()}
+	lanes := []*proto.RaidSimRequest{tank, armored}
+	resolved := make([]*proto.RaidSimRequest, len(lanes))
+	for lane, request := range lanes {
+		resolved[lane] = core.ResolvePresimsProto(googleProto.Clone(request).(*proto.RaidSimRequest)).Request
+	}
+	if resolved[0].Raid.Parties[0].Players[0].HealingModel.Hps == resolved[1].Raid.Parties[0].Players[0].HealingModel.Hps {
+		t.Fatal("both lanes presim to the same healing, so a lane that took lane 0's could not be told apart")
+	}
+
+	var built [2]atomic.Int32
+	rule := &laneRecorder{decisions: map[int32]rounds.Decision{}}
+	if _, failed := core.RunLanes(core.LanesRun[*proto.RaidSimResult]{
+		Lanes: 2,
+		Lane: func(lane int32) *proto.RaidSimRequest {
+			built[lane].Add(1)
+			return googleProto.Clone(lanes[lane]).(*proto.RaidSimRequest)
+		},
+		MaxIterations: 300,
+		Workers:       3,
+		Rule:          rule,
+		Signals:       simsignals.CreateSignals(),
+	}); failed != nil {
+		t.Fatalf("failed %v", failed)
+	}
+	if got := []int32{built[0].Load(), built[1].Load()}; !slices.Equal(got, []int32{1, 1 + 3}) {
+		t.Errorf("the lanes were built %v times, want lane 0 once and lane 1 once for its presim and once per block", got)
+	}
+	if len(rule.blocks) != 3 {
+		t.Fatalf("%d rounds stepped, want 3", len(rule.blocks))
+	}
+	for round, blocks := range rule.blocks {
+		for lane, block := range blocks {
+			plain := fixedAt(resolved[lane], rounds.BlockIterations)
+			plain.SimOptions.RandomSeed += int64(round) * rounds.BlockIterations
+			if !slices.Equal(sortedBytes(t, block), sortedBytes(t, core.RunSim(plain, nil, simsignals.CreateSignals()))) {
+				t.Errorf("round %d, lane %d: the block differs from the plain sim of the lane's resolved request", round, lane)
+			}
 		}
+	}
+}
+
+func TestRunLanesRejectsARunWithNoLanes(t *testing.T) {
+	_, failed := core.RunLanes(core.LanesRun[*proto.RaidSimResult]{
+		Lane:          laneClones(nil),
+		MaxIterations: 100,
+		Workers:       1,
+		Rule:          &laneRecorder{},
+		Signals:       simsignals.CreateSignals(),
+	})
+	if failed == nil || failed.Message == "" {
+		t.Errorf("failed %v, want an error", failed)
 	}
 }
 
@@ -394,12 +442,12 @@ func TestRoundStepReplaysTheNativeRun(t *testing.T) {
 	request.SimOptions.Precision.TargetErrorPct = 0.2
 	rule := &recordedSingle{Single: rounds.NewSingle(request.SimOptions.Precision, request.SimOptions.Iterations)}
 	stepped, failed := core.RunLanes(core.LanesRun[rounds.SingleBlock]{
-		Lanes:           []*proto.RaidSimRequest{request},
-		BlockIterations: rounds.BlockIterations,
-		MaxIterations:   request.SimOptions.Iterations,
-		Workers:         3,
-		Rule:            rule,
-		Signals:         simsignals.CreateSignals(),
+		Lanes:         1,
+		Lane:          laneClones([]*proto.RaidSimRequest{request}),
+		MaxIterations: request.SimOptions.Iterations,
+		Workers:       3,
+		Rule:          rule,
+		Signals:       simsignals.CreateSignals(),
 	})
 	anchor := precisionAnchor
 	if failed != nil || stepped*rounds.BlockIterations != anchor.iterations || rule.ErrorPct != anchor.errorPct {
@@ -524,6 +572,113 @@ func TestPrecisionSetupErrorEndsRun(t *testing.T) {
 		}
 	case <-time.After(2 * time.Minute):
 		t.Fatal("the run did not return after the error")
+	}
+}
+
+// The tank with an item the database lacks in its gear, outside a test: building its environment panics, in its presim
+// first.
+func brokenPresimTank() *proto.RaidSimRequest {
+	request := presimTankRequest()
+	request.SimOptions.IsTest = false
+	request.Encounter.Duration = 20
+	request.Raid.Parties[0].Players[0].Equipment.Items[0] = &proto.ItemSpec{Id: 999999999}
+	return request
+}
+
+func tankWeightsRequest(tank *proto.RaidSimRequest) *proto.StatWeightsRequest {
+	return &proto.StatWeightsRequest{
+		Player:           tank.Raid.Parties[0].Players[0],
+		PartyBuffs:       core.FullPartyBuffs,
+		RaidBuffs:        core.FullRaidBuffs,
+		Debuffs:          core.FullDebuffs,
+		Encounter:        tank.Encounter,
+		Tanks:            tank.Raid.Tanks,
+		SimOptions:       &proto.SimOptions{Iterations: 200, RandomSeed: 101},
+		StatsToWeigh:     []proto.Stat{proto.Stat_StatStrength},
+		EpReferenceStat:  proto.Stat_StatStrength,
+		HpsReferenceStat: proto.Stat_StatStrength,
+	}
+}
+
+// The final message of an async run, or a failure after two minutes.
+func finalMessage(t *testing.T, progress chan *proto.ProgressMetrics, final func(*proto.ProgressMetrics) bool) *proto.ProgressMetrics {
+	t.Helper()
+	timeout := time.After(2 * time.Minute)
+	for {
+		select {
+		case message, ok := <-progress:
+			if !ok {
+				t.Fatal("progress closed with no final message")
+			}
+			if final(message) {
+				return message
+			}
+		case <-timeout:
+			t.Fatal("the run did not end")
+		}
+	}
+}
+
+// A presim whose setup panics ends stat weights, the stat sweep and Batch with the panic as their error, as a sim's
+// panic does: lane 0's presim on the run's goroutine, and a candidate's on the goroutine of its first block.
+func TestPresimPanicEndsTheRun(t *testing.T) {
+	weights := core.StatWeights(tankWeightsRequest(brokenPresimTank()))
+	if !strings.Contains(weights.GetError().GetMessage(), "No item with id") {
+		t.Errorf("stat weights: error %v, want the presim's panic", weights.GetError())
+	}
+
+	sweep := &proto.StatSweepRequest{BaseRequest: brokenPresimTank(), Metric: proto.PrecisionMetric_PrecisionMetricDps, UpwardLanes: 2}
+	for range 2 {
+		sweep.BonusStats = append(sweep.BonusStats, &proto.UnitStats{Stats: make([]float64, stats.ProtoStatsLen), PseudoStats: make([]float64, stats.PseudoStatsLen)})
+	}
+	progress := make(chan *proto.ProgressMetrics, 100)
+	core.StatSweepAsync(sweep, progress, "presim panic sweep")
+	if result := finalMessage(t, progress, func(m *proto.ProgressMetrics) bool { return m.FinalSweepResult != nil }).FinalSweepResult; !strings.Contains(result.GetError().GetMessage(), "No item with id") {
+		t.Errorf("stat sweep: error %v, want the presim's panic", result.GetError())
+	}
+
+	tank := brokenPresimTank()
+	broken := tank.Raid.Parties[0].Players[0].Equipment
+	tank.Raid.Parties[0].Players[0].Equipment = presimTankRequest().Raid.Parties[0].Players[0].Equipment
+	batch := &proto.BulkSimRequest{BaseRequest: tank, TopResults: 5, Candidates: []*proto.BulkGearCandidate{{Index: 0, Gear: broken}}}
+	progress = make(chan *proto.ProgressMetrics, 100)
+	bulk.BulkSimAsync(batch, progress, "presim panic batch")
+	if result := finalMessage(t, progress, func(m *proto.ProgressMetrics) bool { return m.FinalBulkSimResult != nil }).FinalBulkSimResult; !strings.Contains(result.GetError().GetMessage(), "No item with id") {
+		t.Errorf("Batch: error %v, want the candidate's presim panic", result.GetError())
+	}
+}
+
+// A request that panics on the goroutine an async run starts, outside any sim, ends the run with the panic as its
+// error.
+func TestAsyncRunPanicIsTheError(t *testing.T) {
+	weights := tankWeightsRequest(presimTankRequest())
+	weights.Player = nil
+	progress := make(chan *proto.ProgressMetrics, 100)
+	core.StatWeightsAsync(weights, progress, "panic stat weights")
+	if result := finalMessage(t, progress, func(m *proto.ProgressMetrics) bool { return m.FinalWeightResult != nil }).FinalWeightResult; result.GetError().GetMessage() == "" {
+		t.Errorf("stat weights: error %v, want the panic", result.GetError())
+	}
+
+	sweep := &proto.StatSweepRequest{BaseRequest: fixedAt(precisionWarriorRequest(), 100), Metric: proto.PrecisionMetric_PrecisionMetricDps, UpwardLanes: 1}
+	sweep.BaseRequest.SimOptions.IsTest = false
+	sweep.BaseRequest.Raid.Parties[0].Players[0] = nil
+	sweep.BonusStats = []*proto.UnitStats{{Stats: make([]float64, stats.ProtoStatsLen)}}
+	progress = make(chan *proto.ProgressMetrics, 100)
+	core.StatSweepAsync(sweep, progress, "panic stat sweep")
+	if result := finalMessage(t, progress, func(m *proto.ProgressMetrics) bool { return m.FinalSweepResult != nil }).FinalSweepResult; result.GetError().GetMessage() == "" {
+		t.Errorf("stat sweep: error %v, want the panic", result.GetError())
+	}
+
+	// A request database with a nil item panics before any lane runs.
+	batchRequest := fixedAt(precisionWarriorRequest(), 100)
+	batchRequest.SimOptions.IsTest = false
+	player := batchRequest.Raid.Parties[0].Players[0]
+	player.Database = &proto.SimDatabase{Items: []*proto.SimItem{nil}}
+	batch := &proto.BulkSimRequest{BaseRequest: batchRequest, TopResults: 5, Candidates: []*proto.BulkGearCandidate{{Index: 0, Gear: player.Equipment}}}
+	progress = make(chan *proto.ProgressMetrics, 100)
+	bulk.BulkSimAsync(batch, progress, "panic batch")
+	if result := finalMessage(t, progress, func(m *proto.ProgressMetrics) bool { return m.FinalBulkSimResult != nil }).FinalBulkSimResult; result.GetError().GetMessage() == "" {
+		t.Errorf("Batch: error %v, want the panic", result.GetError())
 	}
 }
 
@@ -758,12 +913,12 @@ func checkStatWeightsThroughRoundStep(t *testing.T, request *proto.StatWeightsRe
 	}
 	rule := &roundStepStatWeights{t: t, rule: requests.Rule}
 	if _, failed := core.RunLanes(core.LanesRun[*proto.RoundBlock]{
-		Lanes:           lanes,
-		BlockIterations: rounds.BlockIterations,
-		MaxIterations:   requests.Rule.MaxIterations,
-		Workers:         3,
-		Rule:            rule,
-		Signals:         simsignals.CreateSignals(),
+		Lanes:         int32(len(lanes)),
+		Lane:          laneClones(lanes),
+		MaxIterations: requests.Rule.MaxIterations,
+		Workers:       3,
+		Rule:          rule,
+		Signals:       simsignals.CreateSignals(),
 	}); failed != nil {
 		t.Fatal(failed.Message)
 	}

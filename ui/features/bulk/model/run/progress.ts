@@ -96,20 +96,18 @@ export const simProgress = (progress: ProgressMetrics, config: BulkSimProgressCo
 	const totalElapsedSeconds = (now - (config.aggregateStartedAt ?? simStart)) / 1000;
 	const completedIterations = config.aggregateCompletedIterations ?? progress.completedIterations;
 	const totalIterations = config.aggregateTotalIterations ?? progress.totalIterations;
-	const completedRoundsFromIterations = Math.max(
+	const completedRounds = Math.max(
 		0,
 		config.aggregateTotalIterations && config.aggregateTotalIterations > 0
 			? (completedIterations / config.aggregateTotalIterations) * stageRounds
 			: stageCurrentRound - 1 + (progress.totalIterations > 0 ? progress.completedIterations / progress.totalIterations : 0),
 	);
-	const completedRounds = completedRoundsFromIterations;
-	const totalRounds = stageRounds;
 	// The runner lowers its total to hold the fraction shown while the rule's projection rises, so the time left reads the
 	// projection itself.
 	const secondsRemaining =
 		(progress.projectedIterations > progress.completedIterations
 			? timeRemainingAtRate(totalElapsedSeconds, progress.completedIterations, progress.projectedIterations)
-			: timeRemainingAtRate(totalElapsedSeconds, completedRounds, totalRounds)) ?? 0;
+			: timeRemainingAtRate(totalElapsedSeconds, completedRounds, stageRounds)) ?? 0;
 
 	if (isNaN(Number(secondsRemaining))) return null;
 
@@ -117,7 +115,7 @@ export const simProgress = (progress: ProgressMetrics, config: BulkSimProgressCo
 		stage: 'sim',
 		title: config.title ?? (isBaselineRound ? i18n.t('bulk_tab.progress.baseline_round') : i18n.t('bulk_tab.progress.refining_rounds')),
 		current: completedRounds,
-		total: totalRounds,
+		total: stageRounds,
 		secondsRemaining,
 		iterations: { completed: completedIterations, total: totalIterations },
 		precision: runningPrecisionLine(progress),

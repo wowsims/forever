@@ -72,8 +72,6 @@ export const BULK_SIM_DEFAULT_TOP_RESULTS = {{ .DefaultTopResults }};
 
 export const BULK_SIM_Z95 = {{ .Z95 }};
 
-export const BULK_RACE_BLOCK_ITERATIONS = {{ .BlockIterations }};
-
 export const BULK_RACE_FLOOR_ITERATIONS = {{ .FloorIterations }};
 
 export const BULK_RACE_RESULT_FLOOR = {{ .ResultFloor }};
@@ -84,7 +82,6 @@ export const BULK_RACE_SHOWN_ITERATIONS = {{ .ShownIterations }};
 type tsBulkTuningConstants struct {
 	DefaultTopResults int32
 	Z95               float64
-	BlockIterations   int
 	FloorIterations   int
 	ResultFloor       int
 	ShownIterations   int
@@ -101,7 +98,6 @@ func GenerateBulkSimTuningConstantsTSFile() error {
 	if err := tpl.Execute(&buf, tsBulkTuningConstants{
 		DefaultTopResults: bulk.BulkSimDefaultTopResults,
 		Z95:               bulk.BulkSimZ95,
-		BlockIterations:   bulk.BulkRaceBlockIterations,
 		FloorIterations:   bulk.BulkRaceFloorIterations,
 		ResultFloor:       bulk.BulkRaceResultFloor,
 		ShownIterations:   bulk.BulkRaceShownIterations,

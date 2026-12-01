@@ -61,10 +61,11 @@ const blockResult = (request: RaidSimRequest) => {
 	return RaidSimResult.create({ iterationsDone: request.simOptions!.iterations, raidMetrics: { parties: [{ players: [player] }] } });
 };
 
-// What the rule reads of that block, and nothing else.
+// What the rule reads of that block, the five metrics' values, beside the chance of death the stat weights rule reads,
+// and nothing else.
 const sentPlayer = (request: RaidSimRequest) => {
 	const metric = (m: number) => DistributionMetrics.create({ allValues: values(request, m) });
-	return UnitMetrics.create({ dps: metric(1), hps: metric(2), threat: metric(3), dtps: metric(4), tmi: metric(5) });
+	return UnitMetrics.create({ dps: metric(1), hps: metric(2), threat: metric(3), dtps: metric(4), tmi: metric(5), chanceOfDeath: 0.5 });
 };
 
 // A lane a step reports left, with its DPS at `dps`.
@@ -118,7 +119,7 @@ const drive = async <T>(running: Promise<T>, held: ReturnType<typeof makePool>['
 };
 
 describe('runConcurrentStatSweep', () => {
-	it("steps each round with Go's rule, the last state and only the five metrics' values, and ends with the lanes Go reported", async () => {
+	it("steps each round with Go's rule, the last state and only the metrics' values and the chance of death, and ends with the lanes Go reported", async () => {
 		const requests = sweepRequests(250);
 		const lanes = (round: number) => (round < 2 ? [leftLane(1)] : [leftLane(1), leftLane(2), leftLane(3), leftLane(4)]);
 		const { pool, workerPool, held } = makePool(requests, ({ round, live }) => ({

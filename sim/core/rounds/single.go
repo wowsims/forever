@@ -50,7 +50,7 @@ func (s *Single) Step(round int32, _ []int32, blocks []SingleBlock) Decision {
 
 	done := int64(round+1) * BlockIterations
 	capped := done >= int64(s.maxIterations)
-	s.ErrorPct = errorPct(s.sums)
+	s.ErrorPct = ErrorPct(s.sums)
 	// Before the floor the run goes on whatever the error, and the error only sizes the progress bar.
 	if done < FloorIterations && !capped {
 		return Decision{Projected: min(max(FloorIterations, s.projected()), int64(s.maxIterations))}
@@ -67,14 +67,9 @@ func (s *Single) projected() int64 {
 
 // The iterations at which the sums' error would reach the target, in whole blocks, at most maxIterations.
 func ProjectedIterations(sums Sums, target float64, maxIterations int32) int64 {
-	ratio := errorPct(sums) / target
+	ratio := ErrorPct(sums) / target
 	needed := math.Ceil(float64(sums.N) * ratio * ratio)
 	return int64(math.Min(math.Ceil(needed/BlockIterations)*BlockIterations, float64(maxIterations)))
-}
-
-// The single sim's 95 % ± of the sums' mean, in percent of the mean.
-func ErrorPct(sums Sums) float64 {
-	return errorPct(sums)
 }
 
 func (s *Single) MetricOf(player *proto.UnitMetrics) *proto.DistributionMetrics {
@@ -91,8 +86,9 @@ func (s *Single) MetricOf(player *proto.UnitMetrics) *proto.DistributionMetrics 
 	return player.Dps
 }
 
-// The 95 % ± of the mean in percent of the mean. It stays 0 with no iterations, no spread or a mean of 0 or less.
-func errorPct(sums Sums) float64 {
+// The single sim's 95 % ± of the mean in percent of the mean. It stays 0 with no iterations, no spread or a mean of 0
+// or less.
+func ErrorPct(sums Sums) float64 {
 	if sums.N == 0 {
 		return 0
 	}

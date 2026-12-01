@@ -1123,7 +1123,7 @@ message ProgressMetrics {
 	StatSweepResult sweep_lanes = 15; // A running stat sweep's lanes, every one that has left so far.
 	double precision_error = 16; // The ± the run's rule stops on, as its last step left it, in the target's unit; 0 before its first step.
 	double precision_target = 17; // The run's Target ±, in its unit; 0 for a run with no target, and for Batch outside its finalist part.
-	int32 projected_iterations = 20; // Batch: the total its rule projects, before it is lowered to hold the bar's fraction, scaled as total_iterations is; what the time left reads.
+	int32 projected_iterations = 18; // Batch: the total its rule projects, before it is lowered to hold the bar's fraction, scaled as total_iterations is; what the time left reads.
 }
 
 message BulkSettings {
@@ -1171,6 +1171,9 @@ message BulkGearResult {
 	double paired_error_to_next_result = 4;
 	// Same, vs the baseline (currently equipped) gear.
 	double paired_error_to_baseline = 5;
+	// Ties with the next-ranked top result within the run's precision while their order is not clear, so the two show
+	// as tied.
+	bool tied_with_next_result = 8;
 }
 
 message BulkSimStageMetrics {
@@ -1189,11 +1192,11 @@ message BulkSimStageMetrics {
 message BulkSimTimings {
 	double total_seconds = 1;
 	double simming_seconds = 2;
+	// Low, medium and high stay declared and are not sent.
 	double low_stage_seconds = 3;
 	double medium_stage_seconds = 4;
 	double high_stage_seconds = 5;
 	double finalist_stage_seconds = 6;
-	double race_stage_seconds = 7;
 }
 
 message BulkCombinationCountRequest {

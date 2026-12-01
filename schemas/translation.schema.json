@@ -12225,16 +12225,6 @@
 											"additionalProperties": false,
 											"required": ["normalized_by", "copy_to_current_ep", "restore_default_ep", "compute_weighted_ep"]
 										},
-										"progress": {
-											"type": "object",
-											"properties": {
-												"iterations_complete": {
-													"type": "string"
-												}
-											},
-											"additionalProperties": false,
-											"required": ["iterations_complete"]
-										},
 										"notifications": {
 											"type": "object",
 											"properties": {
@@ -12288,7 +12278,6 @@
 										"not_applicable",
 										"column_headers",
 										"tooltips",
-										"progress",
 										"notifications"
 									]
 								},

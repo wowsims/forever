@@ -75,7 +75,17 @@ func StatWeightsAsync(request *proto.StatWeightsRequest, progress chan *proto.Pr
 	}
 	go func() {
 		defer simsignals.UnregisterId(requestId)
-		result := runStatWeights(request, progress, signals)
+		// A panic outside every sim's recover, in the setup or in the rule's step, ends the run with its error.
+		result := func() (result *proto.StatWeightsResult) {
+			if !request.GetSimOptions().GetIsTest() {
+				defer func() {
+					if err := recover(); err != nil {
+						result = &proto.StatWeightsResult{Error: RecoveredError(err)}
+					}
+				}()
+			}
+			return runStatWeights(request, progress, signals)
+		}()
 		progress <- &proto.ProgressMetrics{
 			FinalWeightResult: result,
 		}
@@ -101,7 +111,18 @@ func StatSweepAsync(request *proto.StatSweepRequest, progress chan *proto.Progre
 	}
 	go func() {
 		defer simsignals.UnregisterId(requestId)
-		progress <- &proto.ProgressMetrics{FinalSweepResult: runStatSweep(request, progress, signals)}
+		// A panic outside every sim's recover, in the setup or in the rule's step, ends the run with its error.
+		result := func() (result *proto.StatSweepResult) {
+			if !request.GetBaseRequest().GetSimOptions().GetIsTest() {
+				defer func() {
+					if err := recover(); err != nil {
+						result = &proto.StatSweepResult{Error: RecoveredError(err)}
+					}
+				}()
+			}
+			return runStatSweep(request, progress, signals)
+		}()
+		progress <- &proto.ProgressMetrics{FinalSweepResult: result}
 	}()
 }
 

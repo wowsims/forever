@@ -39,6 +39,20 @@ describe('buildTieChains', () => {
 		expect(shape(buildTieChains(separated, null, 100))).toEqual([[1010, 1000]]);
 	});
 
+	it('ties a pair the backend settled as tied within the precision, between Z95 and 3 paired errors apart', () => {
+		// A gap of 10 at a paired error of 4 is 2.5 paired errors: the paired test alone separates the two.
+		const pair = (tiedWithNextResult: boolean) => [
+			result(1010, 500, { backendRank: 0, pairedErrorToNextResult: 4, tiedWithNextResult }),
+			result(1000, 500, { backendRank: 1 }),
+		];
+		expect(shape(buildTieChains(pair(true), null, 100))).toEqual([[1010, 1000]]);
+		expect(shape(buildTieChains(pair(false), null, 100))).toEqual([[1010], [1000]]);
+
+		// The tie describes the backend's adjacent pair only; rows it ranked apart take the unpaired test.
+		const separated = [result(1010, 1, { backendRank: 0, tiedWithNextResult: true }), result(1000, 1, { backendRank: 2 })];
+		expect(shape(buildTieChains(separated, null, 100))).toEqual([[1010], [1000]]);
+	});
+
 	it('chains transitively through neighbours', () => {
 		// A ties B and B ties C, while A and C are far enough apart to separate on their own.
 		const results = [result(200, 500), result(150, 500), result(100, 500)];

@@ -1,24 +1,18 @@
 import {
-	DistributionMetrics,
 	ErrorOutcome,
 	ErrorOutcomeType,
 	ProgressMetrics,
 	RaidSimResult,
-	RoundBlock,
 	RoundState,
 	RoundStepRequest,
 	StatWeightsCalcRequest,
 	StatWeightsRequest,
 	StatWeightsResult,
-	UnitMetrics,
 } from '@generated/proto/api';
 
 import { SimSignals } from '../sim_signal_manager';
 import { WorkerPool, WorkerProgressCallback } from '../workers/worker_pool';
-import { LanesDecision, messageOf, runLanes } from './round_runner';
-import { ROUND_BLOCK_ITERATIONS } from './rounds_constants_auto_gen';
-
-const INT32_MAX = 2 ** 31 - 1;
+import { int32Counts, LanesDecision, messageOf, runLanes, valuesBlockOf } from './round_runner';
 
 const makeAndSendWeightsError = (err: string | ErrorOutcome, onProgress: WorkerProgressCallback): StatWeightsResult => {
 	const errRes = StatWeightsResult.create();
@@ -31,18 +25,6 @@ const makeAndSendWeightsError = (err: string | ErrorOutcome, onProgress: WorkerP
 	}
 	onProgress(ProgressMetrics.create({ finalWeightResult: errRes }));
 	return errRes;
-};
-
-// What the stat weights rule reads of a block: the first player's per-iteration values in the five metrics and the
-// chance of death, and the block's error.
-const weightsBlockOf = (lane: number, result: RaidSimResult): RoundBlock => {
-	if (result.error) return RoundBlock.create({ lane, error: result.error });
-	const { dps, hps, threat, dtps, tmi, chanceOfDeath } = result.raidMetrics!.parties[0].players[0];
-	const values = (metric?: DistributionMetrics) => DistributionMetrics.create({ allValues: metric?.allValues });
-	return RoundBlock.create({
-		lane,
-		player: UnitMetrics.create({ dps: values(dps), hps: values(hps), threat: values(threat), dtps: values(dtps), tmi: values(tmi), chanceOfDeath }),
-	});
 };
 
 /**
@@ -75,35 +57,24 @@ export const runConcurrentStatWeights = async (
 	];
 	let state: RoundState | undefined;
 	let calc: StatWeightsCalcRequest | undefined;
-	let stepped = false;
 	let precisionError = 0;
 
 	const step = async (round: number, live: readonly number[], blocks: readonly RaidSimResult[], workerIndex: number): Promise<LanesDecision> => {
 		const result = await workerPool.roundStep(
-			RoundStepRequest.create({ rule, state, round, live: [...live], blocks: blocks.map((block, i) => weightsBlockOf(live[i], block)) }),
+			RoundStepRequest.create({ rule, state, round, live: [...live], blocks: blocks.map((block, i) => valuesBlockOf(live[i], block)) }),
 			workerIndex,
 		);
 		if (result.failed) return { leave: [], end: true, projectedIterations: 0, failed: result.failed };
 		state = result.state;
 		calc = result.weightsCalc;
-		stepped = true;
 		precisionError = result.error;
 		return { leave: result.leave, end: result.end, projectedIterations: Number(result.projectedIterations) };
 	};
 
-	// Until the first round is stepped, a Target ± run's total is the cap, the int32 range without a Max, so the run
-	// reports its count with no total. Past the int32 range both counts scale by one factor, as statWeightProgressCounts
-	// in sim/core/statweight.go scales them.
-	const iterationCounts = (completed: number, total: number) => {
-		if (rule.weights?.target && !stepped) return { completedIterations: Math.min(completed, INT32_MAX), totalIterations: 0 };
-		if (total <= INT32_MAX) return { completedIterations: completed, totalIterations: total };
-		return { completedIterations: Math.trunc((completed * INT32_MAX) / total), totalIterations: INT32_MAX };
-	};
-
 	const failed = await runLanes(
 		{
-			lanes,
-			blockIterations: ROUND_BLOCK_ITERATIONS,
+			laneCount: lanes.length,
+			laneRequest: lane => lanes[lane],
 			maxIterations: rule.maxIterations,
 			// Every lane at the cap, the most the run can reach.
 			projectedIterations: lanes.length * rule.maxIterations,
@@ -111,7 +82,7 @@ export const runConcurrentStatWeights = async (
 			onProgress: ({ completed, total, lanesDone, lanes }) =>
 				onProgress(
 					ProgressMetrics.create({
-						...iterationCounts(completed, total),
+						...int32Counts(completed, total, !!rule.weights?.target && !state),
 						completedSims: lanesDone,
 						totalSims: lanes,
 						precisionError,

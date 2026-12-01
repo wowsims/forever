@@ -112,8 +112,8 @@ const makeStep = (script: Record<number, Partial<LanesDecision>>, busy: Set<numb
 };
 
 const run = (lanes: RaidSimRequest[], maxIterations: number, step: ReturnType<typeof makeStep>['step'], onProgress = vi.fn(), projectedIterations = 1000) => ({
-	lanes,
-	blockIterations: 100,
+	laneCount: lanes.length,
+	laneRequest: (lane: number) => lanes[lane],
 	maxIterations,
 	projectedIterations,
 	step,
@@ -500,6 +500,67 @@ describe('runLanes', () => {
 		]);
 	});
 
+	it('builds a lane above 0 for each block with the healing model its presim resolved to, and takes nothing else of the resolved request', async () => {
+		const { pool, workerPool, held } = makePool(2);
+		const tankLane = (lane: number) => ({
+			...laneRequest(lane),
+			raid: Raid.create({ parties: [{ players: [{ healingModel: { hps: 0, cadenceSeconds: 2 } }] }] }),
+		});
+		pool.resolvePresims.mockImplementation(async request => {
+			const resolved = RaidSimRequest.clone(request);
+			resolved.raid!.targetDummies = 77;
+			resolved.raid!.parties[0].players[0].healingModel!.hps = 100 + laneOf(request);
+			return PresimResolveResult.create({ request: resolved, hasPresim: true });
+		});
+		const lanes = [tankLane(0), tankLane(1)];
+		const laneRequests = vi.fn((lane: number) => lanes[lane]);
+		const { step } = makeStep({}, new Set());
+
+		const running = runLanes({ ...run(lanes, 200, step), laneRequest: laneRequests }, workerPool, newSignals());
+		for (let block = 0; block < 4; block++) {
+			await vi.waitFor(() => expect(held.length).toBeGreaterThan(block));
+			held[block].end();
+		}
+
+		expect(await running).toBeUndefined();
+		const sent = held.map(({ request }) => [
+			laneOf(request),
+			roundOf(request),
+			request.raid!.parties[0].players[0].healingModel!.hps,
+			request.raid!.targetDummies,
+		]);
+		expect(sent.sort()).toEqual([
+			[0, 0, 100, 77],
+			[0, 1, 100, 77],
+			[1, 0, 101, 0],
+			[1, 1, 101, 0],
+		]);
+		// Lane 0 once for the run, lane 1 once for its presim and once for each of its blocks.
+		expect(laneRequests.mock.calls.map(([lane]) => lane).sort()).toEqual([0, 1, 1, 1]);
+	});
+
+	it('steps a round with what take keeps of each block', async () => {
+		const { workerPool, held } = makePool(2);
+		const kept: number[][] = [];
+		const running = runLanes(
+			{
+				...run([laneRequest(0), laneRequest(1)], 100, makeStep({}, new Set()).step),
+				take: (lane, result) => RaidSimResult.create({ firstIterationDuration: lane + result.firstIterationDuration * 0 }),
+				step: async (_round, _live, blocks) => {
+					kept.push(blocks.map(block => block.firstIterationDuration));
+					return { leave: [], end: true, projectedIterations: 0 };
+				},
+			},
+			workerPool,
+			newSignals(),
+		);
+		await vi.waitFor(() => expect(held).toHaveLength(2));
+		for (const block of held) block.end();
+
+		expect(await running).toBeUndefined();
+		expect(kept).toEqual([[0, 1]]);
+	});
+
 	it("hands a lane's failed presim to step as each of its blocks' error, resolving it once and sending none of its blocks", async () => {
 		for (const failed of [PresimResolveResult.create({ error: ErrorOutcome.create({ message: 'lane presim failed' }) }), 'rejected'] as const) {
 			const { pool, workerPool, held } = makePool(2);
@@ -555,6 +616,27 @@ describe('runLanes', () => {
 		}
 	});
 
+	it("settles on Stop while lane 0's presim runs, and sends no block when the presim ends after", async () => {
+		const { pool, workerPool, held } = makePool(2);
+		let endPresim = noop;
+		pool.resolvePresims.mockImplementation(
+			request =>
+				new Promise<PresimResolveResult>(resolve => {
+					endPresim = () => resolve(PresimResolveResult.create({ request, hasPresim: true }));
+				}),
+		);
+		const signals = newSignals();
+
+		const running = runLanes(run([laneRequest(0), laneRequest(1)], 10_000, makeStep({}, new Set()).step), workerPool, signals);
+		await vi.waitFor(() => expect(pool.resolvePresims).toHaveBeenCalledTimes(1));
+		await signals.abort.trigger();
+		expect((await running)?.type).toBe(ErrorOutcomeType.ErrorOutcomeAborted);
+		endPresim();
+		await settle();
+
+		expect(held).toHaveLength(0);
+	});
+
 	it('returns the presim error and runs no block', async () => {
 		for (const [presim, message] of [
 			[PresimResolveResult.create({ error: ErrorOutcome.create({ message: 'presim failed' }) }), 'presim failed'],
@@ -570,7 +652,7 @@ describe('runLanes', () => {
 		}
 	});
 
-	it('draws one seed for lanes that have none and rejects lanes it cannot pair', async () => {
+	it("draws one seed for lanes that have none, runs every lane at lane 0's seed and rejects a run with no lane or no iterations", async () => {
 		const { workerPool, held } = makePool(2);
 		runLanes(run([laneRequest(0, 0n), laneRequest(1, 0n)], 10_000, makeStep({}, new Set()).step), workerPool, newSignals());
 		await vi.waitFor(() => expect(held).toHaveLength(2));
@@ -578,9 +660,13 @@ describe('runLanes', () => {
 		expect(first).not.toBe(0n);
 		expect(second).toBe(first);
 
+		const paired = makePool(2);
+		runLanes(run([laneRequest(0), laneRequest(1, 7n)], 10_000, makeStep({}, new Set()).step), paired.workerPool, newSignals());
+		await vi.waitFor(() => expect(paired.held).toHaveLength(2));
+		expect(paired.held.map(({ request }) => request.simOptions!.randomSeed)).toEqual([SEED, SEED]);
+
 		for (const [lanes, maxIterations] of [
 			[[], 1000],
-			[[laneRequest(0), laneRequest(1, 7n)], 1000],
 			[[laneRequest(0)], 0],
 		] as const) {
 			const outcome = await runLanes(run([...lanes], maxIterations, makeStep({}, new Set()).step), makePool(1).workerPool, newSignals());

@@ -137,7 +137,7 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
 ## The race
 
 - Lanes: lane 0 is the baseline and lane i the request's i-th candidate with gear. Each lane runs blocks of
-  `BulkRaceBlockIterations` (100), block k at seed `RandomSeed + k·100`, so block k of any two lanes pairs, and keeps
+  `BulkRaceBlockIterations` (100, the runners' `rounds.BlockIterations`), block k at seed `RandomSeed + k·100`, so block k of any two lanes pairs, and keeps
   its per-iteration raid DPS. Comparisons are paired differences over the iterations both lanes ran, far tighter than
   a row's own stdev. `SimOptions.iterations` and the base request's precision are not read.
 - Shown rows: `top_results` (`BulkSimDefaultTopResults`, 5, without one), every candidate with `all_results`, never
@@ -160,7 +160,9 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
 - A pair is settled when its order is clear, past `BulkRaceSettleZ` (3.0) paired standard errors or with no spread,
   or when it ties within the precision: its paired difference, 3.0 paired standard errors either way, is within the
   request's Target ± (the default target with a count) of the lower row's mean, so the two rows are equal at the
-  precision the run asks for. A tied pair reads as tied in the results, whose tie test stays Z95 on the paired errors.
+  precision the run asks for. Such a pair, tied and not clear, reads as tied in the results: the upper row ships
+  `tied_with_next_result`, which `pairTied` in `tie_chains.ts` takes before its Z95 test on the paired errors, so a
+  tie whose gap is between 1.96 and 3.0 paired standard errors shows as tied too.
 - While only the shown rows and the baseline run, the progress total is the worst case that is known: every one of
   them to the cap while a pair is unsettled and outside the tie margin, to the count its tie is projected at from its
   paired spread while inside it, and the single sim's projection (`rounds.ProjectedIterations`) for the one that needs
@@ -193,8 +195,9 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   the run with a plain error. The step waits behind worker 0's block only until that sim's next progress report, at
   most about 100 ms, because a wasm sim yields to the event loop there; with `runLanes`' `stepWorker`
   worker 0 waits for every pending step before it takes its next block, and every other worker goes on with blocks of
-  the lanes live meanwhile. Lanes are built per block (`laneRequest`, natively `LanesRun.LaneRequest`), so no request
-  is held per candidate, and `take` cuts a finished block to its values when the runner files it under its round.
+  the lanes live meanwhile. Lanes are built per block (`laneRequest`, natively `LanesRun.Lane`), so no request is held
+  per candidate: a presimming tank's candidate keeps only the healing models its presim resolved to. `take` cuts a
+  finished block to its values when the runner files it under its round.
 - Builds mode and multi-encounter runs plan in TypeScript and send plain requests, each one race.
 - `all_results` ranks every candidate, generated ones too, and the sim resolves it to its candidate count, so native
   Gear runs need no count from the UI. Both modes send the batch's top results (`BulkSimOverrides.topResults`) through
@@ -210,7 +213,7 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   holds 1 up to the combinations limit (`BulkTopResultsFieldView`), which keeps it inside the request's int32, and a
   `bulk-top-results.v1` blob that does not parse loads as nothing stored.
 - Each top result ships `paired_error_to_next_result` and `paired_error_to_baseline` (0 where the pair has no
-  spread). The per-iteration values stay in Go: a row's metrics are built from them and never carry them.
+  spread), and `tied_with_next_result` when it ties with the next within the precision. The per-iteration values stay in Go: a row's metrics are built from them and never carry them.
 - `BulkSimZ95` in `sim/core/bulk/statistics.go` is the single significance threshold. It is `rounds.Z95`, the
   95 % z the Target ± check uses; `Z_95` and `zTest` in `ui/sim/utils/math.ts` read the generated `BULK_SIM_Z95`.
 
@@ -222,8 +225,8 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   encounter, settings and build overrides stay out of the hash, but a settings entry without Enchanting strips the
   ring enchants from the baseline and the candidates, which are hashed, so the seed moves with it. A fixed RNG seed
   takes precedence, and `lastUsedRngSeed` records the seed actually used.
-- `buildTieChains` groups adjacent rows the paired test cannot separate, using the backend rank for "next result"
-  and falling back to an unpaired `zTest` where no paired error exists. Each row's ± is `stDevToConf95`, the
+- `buildTieChains` groups adjacent rows the race tied within the precision or the paired test cannot separate, using
+  the backend rank for "next result" and falling back to an unpaired `zTest` where no paired error exists. Each row's ± is `stDevToConf95`, the
   unpaired error of its own mean, a different quantity from the grouping test.
 - A slot holding the same item with another enchant renders `GearChangeIcon`; a new item renders plainly;
   unchanged slots stay empty. Starting a run clears its mode's results and returns to the Setup pane; a finished run
@@ -442,7 +445,7 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
 make proto      # after a proto change
 make go-to-ts   # after changing an exported constant or slot map in sim/core/bulk
 go test -tags with_db -count=1 ./sim/core/bulk ./sim/web
-npx vitest run ui/features/bulk ui/sim/bulk ui/sim/wasm/bulk_sim ui/sim/wasm/round_runner_lanes.test.ts \
+npx vitest run ui/features/bulk ui/sim/bulk ui/sim/wasm/bulk_sim ui/sim/wasm/round_runner.test.ts \
   ui/sim/proto/buff_items.test.ts ui/features/enchant-presets \
   ui/sim/sim.test.ts ui/app/tabs/BulkTabBody.test.tsx ui/app/tabs/BulkTabBody.builds.test.tsx \
   ui/app/SimTabsSection.test.tsx
