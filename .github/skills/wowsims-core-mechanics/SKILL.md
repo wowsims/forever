@@ -275,12 +275,12 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
   counted: the stepped rounds and the blocks ahead of them, a running block at its last report (`Progress.Ahead`,
   `AheadDps` and `AheadHps` in `sim/core/rounds/run.go`, `LanesProgress` in the browser). Round 0 cannot be stepped
   before block 0 ends, and with many workers a whole wave of blocks ends with it, so until the first ± the sidebar
-  shows that average, the count beside the target and a pulsing bar with no fraction, as the cap forecasts nothing
-  (`forecastsEnd` in `results_panel_store.ts`). In the browser `RoundStepResult.error`
+  shows that average, "calculating" for a readout and a pulsing bar with no fraction, as the cap forecasts nothing
+  (`forecastsEnd` in `results_panel_store.ts`). It shows no count there: one would give way to the ± a moment later.
+  In the browser `RoundStepResult.error`
   carries it and each tool keeps the last stepped value; natively the progress closure reads the rule's field on the
   goroutine that steps it. A ± that is not a number is left out of a widest, and the readout
-  (`runningPrecisionLine` in `ui/features/results/model/target_precision.ts`) shows the target alone for a ± of 0,
-  beside the count where the caller gives one.
+  (`runningPrecisionLine` in `ui/features/results/model/target_precision.ts`) shows the target alone for a ± of 0.
 - **Stat weights step the same way.** `statWeightRule` (`sim/core/statweight_rule.go`) decides natively inside
   `RunLanes`; in the browser `runConcurrentStatWeights` (`ui/sim/wasm/stat_weights.ts`) sends each round to
   `core.RoundStep` with the rule from `StatWeightRequestsData.rule`, and the round that ends the run returns the

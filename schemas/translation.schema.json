@@ -11880,9 +11880,6 @@
 						"running": {
 							"type": "string"
 						},
-						"running_count": {
-							"type": "string"
-						},
 						"running_target": {
 							"type": "string"
 						},
@@ -11903,7 +11900,6 @@
 						"result",
 						"result_cap_reached",
 						"running",
-						"running_count",
 						"running_target",
 						"running_unit",
 						"running_unit_target"
@@ -12619,6 +12615,9 @@
 								"starting": {
 									"type": "string"
 								},
+								"calculating": {
+									"type": "string"
+								},
 								"iterations": {
 									"type": "string"
 								},
@@ -12630,7 +12629,7 @@
 								}
 							},
 							"additionalProperties": false,
-							"required": ["running", "starting", "presim_running", "iterations", "time_remaining"]
+							"required": ["running", "starting", "calculating", "presim_running", "iterations", "time_remaining"]
 						},
 						"reference": {
 							"type": "object",

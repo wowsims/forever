@@ -126,7 +126,7 @@ describe('SimResultsPanel', () => {
 		expect(commits.mock.calls.length).toBe(afterMount + 100);
 	});
 
-	it('walks a Target ± run from starting to its count beside the target with the blocks’ DPS and a pulsing bar, then its DPS, ± and fraction, then the result', async () => {
+	it('walks a Target ± run from starting to calculating with the blocks’ DPS and a pulsing bar, then its DPS, ± and fraction, then the result', async () => {
 		i18n.addResourceBundle('en', 'translation', english, true, true);
 		try {
 			const { view } = await mount(panel, false, {} as SimResultsManager);
@@ -139,7 +139,7 @@ describe('SimResultsPanel', () => {
 
 			// Before the rule's first step the total is the cap, which forecasts nothing, and there is no ± yet.
 			act(() => panel.setProgress(ProgressMetrics.create({ ...progress(1201.25, 0, 1300, 100_000), precisionTarget: 0.2 })));
-			expect(zone(view, READOUT).textContent).toBe('1,300 iterations → 0.20%');
+			expect(zone(view, READOUT).textContent).toBe('calculating');
 			expect(dps()).toBe('1201.25');
 			expect(bar()).toBeNull();
 			expect(pulses()).toBe(true);

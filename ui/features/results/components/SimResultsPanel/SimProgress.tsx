@@ -26,10 +26,9 @@ export const runningAverage = (progress: ProgressMetrics | null, metric: 'dps' |
 const readoutOf = (progress: ProgressMetrics | null): string => {
 	if (progress?.presimRunning) return i18n.t('sidebar.results.progress.presim_running');
 	if (!progress?.completedIterations) return i18n.t('sidebar.results.progress.starting');
-	return (
-		runningPrecisionLine(progress, undefined, progress.completedIterations) ??
-		`${formatToNumber(progress.completedIterations)} / ${formatToNumber(progress.totalIterations)}`
-	);
+	// A Target ± run before its first ±: a count here would give way to the ± a moment later.
+	if (!forecastsEnd(progress)) return i18n.t('sidebar.results.progress.calculating');
+	return runningPrecisionLine(progress) ?? `${formatToNumber(progress.completedIterations)} / ${formatToNumber(progress.totalIterations)}`;
 };
 
 interface ProgressMetricProps {

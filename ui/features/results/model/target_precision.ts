@@ -18,22 +18,12 @@ export const targetPrecisionLine = ({ request, result }: SimResult): string | un
 	});
 };
 
-/**
- * A Target ± run's ± and target, in percent or in `unit`; the target alone with no ± (0), beside the run's `iterations`
- * when it gives them, undefined with no target.
- */
-export const runningPrecisionLine = (
-	{ precisionError, precisionTarget }: Pick<ProgressMetrics, 'precisionError' | 'precisionTarget'>,
-	unit?: string,
-	iterations?: number,
-) => {
+/** A Target ± run's ± and target, in percent or in `unit`; the target alone with no ± (0), undefined with no target. */
+export const runningPrecisionLine = ({ precisionError, precisionTarget }: Pick<ProgressMetrics, 'precisionError' | 'precisionTarget'>, unit?: string) => {
 	if (!(precisionTarget > 0)) return undefined;
 	const digits = targetDigits(precisionTarget);
 	const target = formatPrecision(precisionTarget, digits);
 	const key = unit === undefined ? 'sidebar.precision.running' : 'sidebar.precision.running_unit';
-	if (!(precisionError > 0)) {
-		if (iterations !== undefined) return i18n.t('sidebar.precision.running_count', { iterations: formatToNumber(iterations), target });
-		return i18n.t(`${key}_target`, { target, unit });
-	}
+	if (!(precisionError > 0)) return i18n.t(`${key}_target`, { target, unit });
 	return i18n.t(key, { error: formatPrecision(precisionError, digits), target, unit });
 };

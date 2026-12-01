@@ -3470,7 +3470,6 @@
 			"result": "±{{error}}% · {{iterations}} iterations",
 			"result_cap_reached": "±{{error}}% · cap reached · {{iterations}} iterations",
 			"running": "±{{error}}% → {{target}}%",
-			"running_count": "{{iterations}} iterations → {{target}}%",
 			"running_target": "→ {{target}}%",
 			"running_unit": "±{{error}} → {{target}} {{unit}}",
 			"running_unit_target": "→ {{target}} {{unit}}"
@@ -3703,6 +3702,7 @@
 			"progress": {
 				"running": "Simulating",
 				"starting": "starting",
+				"calculating": "calculating",
 				"presim_running": "presimulations running",
 				"iterations": "{{completed}} / {{total}} iterations",
 				"time_remaining": "{{time}} remaining"
