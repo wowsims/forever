@@ -5,10 +5,15 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Rank 6 is the last rank the trainer teaches; rank 7 comes from the Grimoire of Corruption VII book.
+// Every rank, for downranking. Rank 6 is the last rank the trainer teaches; rank 7 comes from the
+// Grimoire of Corruption VII book.
 func (warlock *Warlock) registerCorruption() {
-	warlock.Corruption = warlock.registerCorruptionRank(spellData.Corruption.ByID(11672))
-	warlock.registerCorruptionRank(spellData.Corruption.ByID(25311))
+	spellData.Corruption.Each(func(_ int32, rankedSpell *spelldata.Spell) {
+		spell := warlock.registerCorruptionRank(rankedSpell)
+		if rankedSpell.ID == 11672 {
+			warlock.Corruption = spell
+		}
+	})
 }
 
 func (warlock *Warlock) registerCorruptionRank(rankedSpell *spelldata.Spell) *core.Spell {

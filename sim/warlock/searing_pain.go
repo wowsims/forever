@@ -5,8 +5,17 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
+// Every rank, for downranking.
 func (warlock *Warlock) registerSearingPain() {
-	rankedSpell := spellData.SearingPain.ByID(17923)
+	spellData.SearingPain.Each(func(_ int32, rankedSpell *spelldata.Spell) {
+		spell := warlock.registerSearingPainRank(rankedSpell)
+		if rankedSpell.ID == 17923 {
+			warlock.SearingPain = spell
+		}
+	})
+}
+
+func (warlock *Warlock) registerSearingPainRank(rankedSpell *spelldata.Spell) *core.Spell {
 	searingPainHit := rankedSpell.DamageEffect()
 
 	config := spelldata.SpellConfig(&warlock.Unit, rankedSpell, spelldata.Magic(core.ProcMaskSpellDamage))
@@ -25,5 +34,5 @@ func (warlock *Warlock) registerSearingPain() {
 		return spell.CalcDamage(sim, target, searingPainHit.Average(), spell.OutcomeExpectedMagicCrit)
 	}
 
-	warlock.SearingPain = warlock.RegisterSpell(config)
+	return warlock.RegisterSpell(config)
 }
