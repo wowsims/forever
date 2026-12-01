@@ -8,11 +8,13 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
+	"github.com/wowsims/forever/sim/hunter"
 	"github.com/wowsims/forever/sim/priest"
 )
 
 func init() {
 	RegisterHealerPriest()
+	hunter.RegisterHunter()
 	common.RegisterAllEffects()
 }
 
@@ -139,6 +141,66 @@ func TestHolyBindingHealsThePriestForFlashHealOnOthers(t *testing.T) {
 	heal(greaterHeal, &ally.Unit)
 	if got := selfHealing(); got != before {
 		t.Errorf("Flash Heal on the priest and Greater Heal on the ally healed the priest for %.2f through Holy Binding, want nothing", got-before)
+	}
+}
+
+// Party heal targets in EV-0242.
+func TestPrayerOfHealingHealsTheWholePartyAndItsPets(t *testing.T) {
+	healerPlayer := func(name string) *proto.Player {
+		return core.WithSpec(&proto.Player{
+			Name:          name,
+			Class:         proto.Class_ClassPriest,
+			Race:          proto.Race_RaceDwarf,
+			Equipment:     &proto.EquipmentSpec{},
+			TalentsString: StandardTalents,
+			Rotation:      &proto.APLRotation{},
+		}, PlayerOptions)
+	}
+	raid := core.SinglePlayerRaidProto(healerPlayer("Priest"), &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{})
+	raid.Parties[0].Players = append(raid.Parties[0].Players, healerPlayer("First Ally"), healerPlayer("Second Ally"),
+		healerPlayer("Third Ally"), &proto.Player{
+			Name:      "Hunter",
+			Class:     proto.Class_ClassHunter,
+			Race:      proto.Race_RaceDwarf,
+			Equipment: &proto.EquipmentSpec{},
+			Spec: &proto.Player_Hunter{Hunter: &proto.Hunter{Options: &proto.Hunter_Options{
+				ClassOptions: &proto.HunterOptions{PetType: proto.HunterOptions_Cat, PetUptime: 1},
+			}}},
+			Rotation: &proto.APLRotation{},
+		})
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       raid,
+		Encounter:  core.MakeSingleTargetEncounter(0),
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	healer := sim.Raid.Parties[0].Players[0].(*HealerPriest)
+	party := sim.Raid.Parties[0]
+	if len(party.Players) != 5 || len(party.Pets) == 0 {
+		t.Fatalf("the party has %d players and %d pets, want 5 and the hunter's pet", len(party.Players), len(party.Pets))
+	}
+
+	var prayer *core.Spell
+	for _, spell := range healer.Spellbook {
+		if spell.ClassSpellMask == priest.PriestSpellPrayerOfHealing {
+			prayer = spell
+		}
+	}
+	if prayer == nil {
+		t.Fatal("the priest has no Prayer of Healing")
+	}
+	for _, agent := range party.Pets {
+		if !agent.GetCharacter().IsEnabled() {
+			t.Fatalf("%s is not out", agent.GetCharacter().Label)
+		}
+	}
+	prayer.SkipCastAndApplyEffects(sim, &healer.Unit)
+
+	for _, agent := range party.PlayersAndPets {
+		unit := &agent.GetCharacter().Unit
+		if metrics := prayer.SpellMetrics[unit.UnitIndex]; metrics.Hits+metrics.Crits != 1 {
+			t.Errorf("Prayer of Healing healed %s %d times, want once", unit.Label, metrics.Hits+metrics.Crits)
+		}
 	}
 }
 

@@ -482,3 +482,118 @@ func TestPenanceHealsCritAndLeaveRevelationsCharge(t *testing.T) {
 		t.Error("Penance's heals spent Revelation's charge")
 	}
 }
+
+// A party of the priest and the named members, each a Shadow priest with no gear.
+func newPartySim(t *testing.T, race proto.Race, talents string, members ...string) (*core.Simulation, *Priest) {
+	t.Helper()
+	priestPlayer := func(name, talents string) *proto.Player {
+		return &proto.Player{
+			Name:          name,
+			Race:          race,
+			Class:         proto.Class_ClassPriest,
+			Equipment:     &proto.EquipmentSpec{},
+			TalentsString: talents,
+			Spec: &proto.Player_DpsPriest{
+				DpsPriest: &proto.DpsPriest{
+					Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}},
+				},
+			},
+			Rotation: &proto.APLRotation{},
+		}
+	}
+	players := []*proto.Player{priestPlayer("Priest", talents)}
+	for _, name := range members {
+		players = append(players, priestPlayer(name, ""))
+	}
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid: &proto.Raid{Parties: []*proto.Party{{Players: players, Buffs: &proto.PartyBuffs{}}},
+			Buffs: &proto.RaidBuffs{}, Debuffs: &proto.Debuffs{}},
+		Encounter:  core.MakeSingleTargetEncounter(0),
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	return sim, sim.Raid.Parties[0].Players[0].(*Priest)
+}
+
+// The Holy preset's talents: Twin Disciplines 5/5, Spiritual Healing and Prayer of Mending.
+const holyTalents = "00520101133-33505003030121531"
+
+// Twin Disciplines in EV-0242.
+func TestPrayerOfMendingTakesTwinDisciplinesAndSpiritualHealing(t *testing.T) {
+	_, priest := newPartySim(t, proto.Race_RaceDwarf, holyTalents)
+	rank := spellData.PrayerOfMending.Highest()
+	spell := priest.GetSpell(core.ActionID{SpellID: rank.ID})
+	if spell == nil || priest.Talents.TwinDisciplines != 5 || priest.Talents.SpiritualHealing == 0 {
+		t.Fatalf("the build has %s %d %v, Twin Disciplines %d and Spiritual Healing %d, want the spell, 5 and some",
+			rank.Name, rank.ID, spell, priest.Talents.TwinDisciplines, priest.Talents.SpiritualHealing)
+	}
+
+	twin := spellData.TwinDisciplines.EffectAt(1).FractionAt(priest.Talents.TwinDisciplines)
+	spiritual := spellData.SpiritualHealing.EffectAt(1).FractionAt(priest.Talents.SpiritualHealing)
+	if want := (1 + twin) * (1 + spiritual); math.Abs(spell.DirectDamageMultiplier-want) > 1e-9 {
+		t.Errorf("Prayer of Mending heals at %v, want Twin Disciplines' %v and Spiritual Healing's %v, %v", spell.DamageMultiplier, twin, spiritual, want)
+	}
+}
+
+// Recast in EV-0242.
+func TestPrayerOfMendingRecastEndsTheRunningChain(t *testing.T) {
+	sim, priest := newPartySim(t, proto.Race_RaceDwarf, holyTalents, "First Member", "Second Member")
+	rank := spellData.PrayerOfMending.Highest()
+	spell := priest.GetSpell(core.ActionID{SpellID: rank.ID})
+	if spell == nil {
+		t.Fatalf("the priest has no %s %d", rank.Name, rank.ID)
+	}
+	priest.PrayerOfMendingFirstHealDelay, priest.PrayerOfMendingDelay = 1, 3
+	charges := int32(spellData.PrayerOfMendingTriggered.ByID(401877).MaxStack)
+	heals := func() int32 {
+		var n int32
+		for _, metrics := range spell.SpellMetrics {
+			n += metrics.Hits + metrics.Crits
+		}
+		return n
+	}
+	runFor := func(d time.Duration) {
+		for end := sim.CurrentTime + d; sim.CurrentTime < end && !sim.Step(); {
+		}
+	}
+
+	spell.SkipCastAndApplyEffects(sim, &priest.Unit)
+	runFor(2 * time.Second)
+	if got := heals(); got != 1 {
+		t.Fatalf("the first chain healed %d times in its first 2 s, want 1", got)
+	}
+	spell.SkipCastAndApplyEffects(sim, &priest.Unit)
+	runFor(30 * time.Second)
+	if got, want := heals(), 1+charges; got != want {
+		t.Errorf("a recast after the first heal left %d heals in all, want the old chain's 1 and the new chain's %d", got, charges)
+	}
+}
+
+// Touch of the Grave in EV-0242.
+func TestVampiricEmbraceHearsEveryShadowSpell(t *testing.T) {
+	// Vampiric Embrace in the Shadow tree.
+	sim, priest := newPartySim(t, proto.Race_RaceUndead, "--00000000001")
+	rank := spellData.VampiricEmbrace.Highest()
+	heal := priest.GetSpell(core.ActionID{SpellID: 15290})
+	drain := priest.GetSpell(core.ActionID{SpellID: 1260198})
+	if priest.VampiricEmbrace == nil || heal == nil || drain == nil {
+		t.Fatalf("the priest has Vampiric Embrace %v, its heal %v and Touch of the Grave's drain %v, want all three",
+			priest.VampiricEmbrace, heal, drain)
+	}
+	target := sim.Encounter.AllTargetUnits[0]
+	for _, auras := range priest.VampiricEmbrace.RelatedAuraArrays {
+		auras.Get(target).Activate(sim)
+	}
+
+	for range 10 {
+		drain.SkipCastAndApplyEffects(sim, target)
+	}
+	for end := sim.CurrentTime + time.Second; sim.CurrentTime < end && !sim.Step(); {
+	}
+
+	damage := drain.SpellMetrics[target.UnitIndex].TotalDamage
+	own := heal.SpellMetrics[priest.UnitIndex].TotalHealing
+	if want := damage * rank.EffectN(1).Percent() * (1 + rank.EffectN(2).Percent()); damage == 0 || math.Abs(own-want) > 1e-6*want {
+		t.Errorf("Touch of the Grave's %v Shadow damage healed the priest %v, want %v", damage, own, want)
+	}
+}

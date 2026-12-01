@@ -12,18 +12,18 @@ func (priest *Priest) registerPrayerOfHealing(_ int32, rank *spelldata.Spell) {
 	config := spelldata.SpellConfig(&priest.Unit, rank, spelldata.Magic(core.ProcMaskSpellHealing))
 	config.ClassSpellMask = PriestSpellPrayerOfHealing
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		if priest.Party == nil || len(priest.Party.Players) == 0 {
+		if priest.Party == nil {
 			return
 		}
 
-		targets := make([]*core.Unit, 0, min(5, len(priest.Party.Players)))
-		for _, member := range priest.Party.Players {
-			targets = append(targets, &member.GetCharacter().Unit)
+		// Every party member and pet, with no cap on the count (EV-0242).
+		targets := make([]*core.Unit, 0, len(priest.Party.PlayersAndPets))
+		for _, agent := range priest.Party.PlayersAndPets {
+			if member := &agent.GetCharacter().Unit; member.IsEnabled() {
+				targets = append(targets, member)
+			}
 		}
 
-		if len(targets) > 5 {
-			targets = targets[:5]
-		}
 		if priest.PrayerOfHealingMode == proto.PrayerOfHealingMode_Dynamic && len(targets) > 1 {
 			count := 1 + int(sim.RandomFloat("Prayer of Healing target count")*float64(len(targets)))
 			for i := len(targets) - 1; i > 0; i-- {
