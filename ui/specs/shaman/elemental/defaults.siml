@@ -78,6 +78,7 @@ apl:
 cooldowns:
 
 prepull:
+  -5.5s cast item.headmasters_charge
   -5.5s cast water_shield
   -4s cast strength_of_earth_totem
   -3s cast windfury_totem

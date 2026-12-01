@@ -779,8 +779,8 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-Headmaster'sCharge-13937"
  value: {
-  dps: 933.18779
-  tps: 932.43829
+  dps: 937.20858
+  tps: 936.93201
  }
 }
 dps_results: {
