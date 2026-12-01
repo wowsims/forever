@@ -31,9 +31,9 @@ The game logs the heal as 401863, 1313379 and 1313381 for ranks 1 to 3, under cl
 2 bit 0x400, which Spiritual Healing names.
 
 For each priest at level 60 in each report, the median normal heal on players gives an implied +healing:
-`(median / multiplier − the rank's base) / 0.429`. A column of two talents adds their percents into one multiplier. The
-table subtracts the implied +healing of Flash Heal rank 7 (or Greater Heal rank 4) for the same priest, so a multiplier
-that fits reads near 0. Every priest here has Twin Disciplines and Spiritual Healing.
+`(median / multiplier − the rank's base) / 0.429`. A column of two talents adds their percents into one multiplier; the sim
+multiplies them, which takes under 10 off each reading. The table subtracts the implied +healing of Flash Heal rank 7
+(or Greater Heal rank 4) for the same priest, so a multiplier that fits reads near 0. Every priest here has Twin Disciplines and Spiritual Healing.
 
 | Heal (priest-reports) | Spiritual Healing and Twin Disciplines | Spiritual Healing alone | Twin Disciplines alone | Neither |
 | --------------------- | -------------------------------------: | ----------------------: | ---------------------: | ------: |

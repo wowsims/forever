@@ -9,8 +9,6 @@ import PreraidGearJson from './gear_sets/preraid.gear.json';
 
 export const DefaultOptions = HealerPriestOptions.create({
 	prayerOfMendingJumps: 5,
-	prayerOfMendingFirstHealDelay: 0.87,
-	prayerOfMendingJumpDelay: 1.55,
 	holyNovaHealTargets: 5,
 	classOptions: {
 		armor: PriestOptions_Armor.InnerFire,

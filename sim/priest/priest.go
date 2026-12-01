@@ -26,9 +26,9 @@ type Priest struct {
 
 	VampiricEmbrace *core.Spell
 
-	powerInLightAuras    core.AuraArray
-	weakenedSoulAuras    core.AuraArray
-	prayerOfMendingChain int32 // The latest cast's chain; a heal of an older chain does nothing.
+	powerInLightAuras   core.AuraArray
+	weakenedSoulAuras   core.AuraArray
+	prayerOfMendingHeal *core.PendingAction
 }
 
 type SelfBuffs struct {
