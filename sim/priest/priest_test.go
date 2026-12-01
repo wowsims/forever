@@ -11,6 +11,7 @@ import (
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/simsignals"
+	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 	"github.com/wowsims/forever/sim/siml"
 )
@@ -225,6 +226,9 @@ func TestDivineAegisMetricsOnlyRecordDirectCriticalHeals(t *testing.T) {
 		source := priest.GetSpell(aegis.SourceActionID)
 		if source == nil {
 			t.Fatalf("Divine Aegis source %v was not registered", aegis.SourceActionID)
+		}
+		if row := spelldata.Find(source.ActionID.SpellID); row == spelldata.Nil || row.ClassFlags.Family != core.ClassSpellFamilies[priest.Class] {
+			t.Errorf("Divine Aegis metrics were registered for %v, which is not a priest spell", source.ActionID)
 		}
 		if source.Matches(PriestSpellPowerWordShield) || (source.Matches(PriestSpellPenance) && source.Flags.Matches(core.SpellFlagChanneled)) {
 			t.Errorf("Divine Aegis metrics were registered for %v, which lands no direct heal", source.ActionID)

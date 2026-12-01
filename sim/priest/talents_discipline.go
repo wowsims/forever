@@ -272,16 +272,14 @@ func (priest *Priest) applyDivineAegis() {
 		if sourceSpell.Matches(PriestSpellPenance) && sourceSpell.Flags.Matches(core.SpellFlagChanneled) {
 			return
 		}
-		// Item effects without a spell id can still land direct critical heals.
-		if sourceSpell.ActionID.SpellID != 0 {
-			row := spelldata.Find(sourceSpell.ActionID.SpellID)
-			if row == spelldata.Nil || row.CannotCrit() {
-				return
-			}
-			healEffect := row.ProcHealEffect()
-			if healEffect == spelldata.NilEffect || healEffect.Aura == dbcenums.A_PERIODIC_HEAL {
-				return
-			}
+		// Only the priest's own heals shield; an item heal's row names no priest class family.
+		row := spelldata.Find(sourceSpell.ActionID.SpellID)
+		if row == spelldata.Nil || row.ClassFlags.Family != core.ClassSpellFamilies[priest.Class] || row.CannotCrit() {
+			return
+		}
+		healEffect := row.ProcHealEffect()
+		if healEffect == spelldata.NilEffect || healEffect.Aura == dbcenums.A_PERIODIC_HEAL {
+			return
 		}
 
 		config := spelldata.SpellConfig(
@@ -291,11 +289,7 @@ func (priest *Priest) applyDivineAegis() {
 			spelldata.RemoveFlags(core.SpellFlagAPL),
 			spelldata.Flags(core.SpellFlagNoOnCastComplete),
 		)
-		sourceTag := sourceSpell.ActionID.SpellID
-		if sourceTag == 0 && sourceSpell.ActionID.ItemID != 0 {
-			sourceTag = -sourceSpell.ActionID.ItemID
-		}
-		config.ActionID.Tag = sourceTag
+		config.ActionID.Tag = sourceSpell.ActionID.SpellID
 		config.SourceActionID = sourceSpell.ActionID
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 			shield := shields.Get(target)
