@@ -186,6 +186,46 @@ func TestPrayerOfHealingHealsTheWholePartyAndItsPets(t *testing.T) {
 	}
 }
 
+// Downranking in EV-0243: every heal rank's +healing coefficient by its MaxLevel.
+func TestLowHealRanksKeepLessOfTheirHealingCoefficient(t *testing.T) {
+	player := healerPlayer("Priest", &proto.EquipmentSpec{})
+	player.TalentsString = "000000000000001000-000001" // Penance and Holy Nova, whose heals register with their talents.
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		Encounter:  core.MakeSingleTargetEncounter(0),
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	healer := sim.Raid.Parties[0].Players[0].(*HealerPriest)
+
+	var cut, whole int
+	for _, spell := range healer.Spellbook {
+		row := spelldata.Find(spell.ActionID.SpellID)
+		if row == spelldata.Nil || spell.ActionID.Tag != 0 || !spell.ProcMask.Matches(core.ProcMaskSpellHealing) {
+			continue
+		}
+		want, got := row.HealEffect().Coeff(), spell.BonusCoefficient
+		if hot := spell.Hot(&healer.Unit); hot != nil {
+			want, got = row.PeriodicEffect().Coeff(), hot.BonusCoefficient
+		}
+		if want == 0 || row.MaxLevel == 0 { // An absorb, or a heal with no level cap.
+			continue
+		}
+		if share := float64(32+int32(row.MaxLevel)-healer.Level) / 20; share < 1 {
+			want *= max(share, 0.1)
+			cut++
+		} else {
+			whole++
+		}
+		if !core.WithinToleranceFloat64(want, got, 1e-9) {
+			t.Errorf("%s %d (MaxLevel %d) heals with coefficient %v at level %d, want %v", row.Name, row.ID, row.MaxLevel, got, healer.Level, want)
+		}
+	}
+	if cut == 0 || whole == 0 {
+		t.Errorf("%d cut and %d whole heal ranks, want some of each", cut, whole)
+	}
+}
+
 // The Holy preset from ui/specs/priest/healer/presets.ts.
 var StandardTalents = "00520101133-33505003030121531"
 

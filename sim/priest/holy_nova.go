@@ -15,6 +15,7 @@ func (priest *Priest) registerHolyNovaSpell(_ int32, rank *spelldata.Spell) {
 
 	healConfig := spelldata.SpellConfig(&priest.Unit, healRow, spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Proc())
 	healConfig.ClassSpellMask = PriestSpellHolyNova
+	healConfig.BonusCoefficient *= priest.downrankMultiplier(healRow)
 	healConfig.ThreatMultiplier = 0
 	healSpell := priest.RegisterSpell(healConfig)
 
