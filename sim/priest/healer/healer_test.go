@@ -186,6 +186,46 @@ func TestPrayerOfHealingHealsTheWholePartyAndItsPets(t *testing.T) {
 	}
 }
 
+// Downranking in EV-0243: Heal, Flash Heal, Greater Heal and Renew ranks by MaxLevel.
+func TestLowHealRanksKeepLessOfTheirHealingCoefficient(t *testing.T) {
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       core.SinglePlayerRaidProto(healerPlayer("Priest", &proto.EquipmentSpec{}), &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		Encounter:  core.MakeSingleTargetEncounter(0),
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	healer := sim.Raid.Parties[0].Players[0].(*HealerPriest)
+
+	for _, mask := range []int64{priest.PriestSpellHeal, priest.PriestSpellFlashHeal, priest.PriestSpellGreaterHeal, priest.PriestSpellRenew} {
+		var cut, whole int
+		for _, spell := range healer.Spellbook {
+			if spell.ClassSpellMask != mask {
+				continue
+			}
+			row := spelldata.MustFind(spell.ActionID.SpellID)
+			want, got := row.HealEffect().Coeff(), spell.BonusCoefficient
+			if mask == priest.PriestSpellRenew {
+				want, got = row.PeriodicEffect().Coeff(), spell.Hot(&healer.Unit).BonusCoefficient
+			}
+			if want == 0 || row.MaxLevel == 0 {
+				t.Fatalf("%s %d states coefficient %v and MaxLevel %d, want both", row.Name, row.ID, want, row.MaxLevel)
+			}
+			if share := float64(32+int32(row.MaxLevel)-healer.Level) / 20; share < 1 {
+				want *= max(share, 0.1)
+				cut++
+			} else {
+				whole++
+			}
+			if !core.WithinToleranceFloat64(want, got, 1e-9) {
+				t.Errorf("%s %d (MaxLevel %d) heals with coefficient %v at level %d, want %v", row.Name, row.ID, row.MaxLevel, got, healer.Level, want)
+			}
+		}
+		if cut == 0 || (mask != priest.PriestSpellHeal && whole == 0) {
+			t.Errorf("class mask %d has %d cut and %d whole ranks, want some of each", mask, cut, whole)
+		}
+	}
+}
+
 // The Holy preset from ui/specs/priest/healer/presets.ts.
 var StandardTalents = "00520101133-33505003030121531"
 
