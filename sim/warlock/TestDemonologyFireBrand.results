@@ -811,7 +811,7 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-GnomishBattleChicken-10725"
  value: {
-  dps: 995.64936
+  dps: 995.62459
   tps: 764.56037
   dtps: 8.70949
  }
