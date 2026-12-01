@@ -40,6 +40,7 @@ character_stats_results: {
   final_stats: 60
   final_stats: 0
   final_stats: 1120
+  final_stats: 0
   final_stats: 8
   final_stats: 8
   final_stats: 18.6
@@ -345,7 +346,7 @@ dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-DeathmistRaiment"
  value: {
   dps: 939.86736
-  tps: 768.39767
+  tps: 768.3215
   dtps: 11.03398
   hps: 8.84269
  }
@@ -442,7 +443,7 @@ dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-DreadmistRaiment"
  value: {
   dps: 864.34156
-  tps: 705.97475
+  tps: 705.94524
   dtps: 10.96608
   hps: 7.66513
  }

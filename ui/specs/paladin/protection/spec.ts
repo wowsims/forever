@@ -23,6 +23,7 @@ export default defineSpec<Spec.SpecProtectionPaladin>({
 	// All stats for which EP should be calculated.
 	epStats: [
 		Stat.StatStamina,
+		Stat.StatHP5,
 		Stat.StatStrength,
 		Stat.StatSpellDamage,
 		Stat.StatHolyDamage,
@@ -49,6 +50,7 @@ export default defineSpec<Spec.SpecProtectionPaladin>({
 	displayStats: UnitStat.createDisplayStatArray(
 		[
 			Stat.StatHealth,
+			Stat.StatHP5,
 			Stat.StatMana,
 			Stat.StatArmor,
 			Stat.StatBonusArmor,
