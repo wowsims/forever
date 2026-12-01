@@ -104,7 +104,7 @@ const setCandidateGearProgress = (player: Player<any>) => {
 	emitProgress(player, candidateGearProgress({ now: new Date().getTime() }));
 };
 
-const setSimProgress = (player: Player<any>, metrics: ProgressMetrics, config: BulkSimProgressConfig) => {
+const setSimProgress = (player: Player<any>, metrics: ProgressMetrics, config: BulkSimProgressConfig, powerTools: boolean) => {
 	const run = runOf(player);
 	const { request } = run;
 	const stepProgress = (request.before + request.expected * requestIterationsProgress(request, metrics)) / request.stepExpected;
@@ -113,7 +113,7 @@ const setSimProgress = (player: Player<any>, metrics: ProgressMetrics, config: B
 		const projectedFraction = Math.min(1, metrics.completedIterations / metrics.projectedIterations);
 		run.steps = { ...run.steps, projectedProgress: (request.before + request.expected * projectedFraction) / request.stepExpected };
 	}
-	const sim = simProgress(metrics, config, run.simStart, new Date().getTime());
+	const sim = simProgress(metrics, config, run.simStart, new Date().getTime(), powerTools);
 	// The bar reads the whole batch, its finished steps and the running step's fraction, which never falls.
 	const { running, progress, groups } = run.steps;
 	const fraction = Math.min(1, (running + progress) / Math.max(1, groups.length));
@@ -200,7 +200,7 @@ const runCoreBulkSim = async (
 			simUI: host,
 			throwIfBulkAborted: abortSignal => throwIfBulkAborted(player, abortSignal),
 			runWithBulkAbort: (promise, abortSignal) => runWithBulkAbort(player, promise, abortSignal),
-			setSimProgress: (metrics, config) => setSimProgress(player, metrics, config),
+			setSimProgress: (metrics, config) => setSimProgress(player, metrics, config, host.sim.getShowPowerTools()),
 			debugOptimisationRound: (message, data) => console.debug(`[bulk-core] ${message}`, data ?? ''),
 		},
 		signal,

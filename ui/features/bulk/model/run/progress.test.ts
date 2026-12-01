@@ -33,6 +33,7 @@ describe('simProgress', () => {
 			config({ aggregateCompletedIterations: 400, aggregateTotalIterations: 1000, aggregateStartedAt: 0 }),
 			0,
 			10_000,
+			true,
 		);
 		expect(progress?.total).toBe(2);
 		expect(progress?.current).toBeCloseTo(0.8);
@@ -40,7 +41,7 @@ describe('simProgress', () => {
 	});
 
 	it('reports the stage’s own iteration counts without an aggregate', () => {
-		const progress = simProgress(metrics({ totalIterations: 100, completedIterations: 50 }), config(), 0, 1000);
+		const progress = simProgress(metrics({ totalIterations: 100, completedIterations: 50 }), config(), 0, 1000, true);
 		expect(progress?.iterations).toEqual({ completed: 50, total: 100 });
 	});
 
@@ -51,6 +52,7 @@ describe('simProgress', () => {
 			config({ totalRounds: 1, aggregateStartedAt: 0 }),
 			0,
 			30_000,
+			true,
 		);
 		expect(progress?.current).toBeCloseTo(0.15);
 		expect(progress?.total).toBe(1);
@@ -58,19 +60,28 @@ describe('simProgress', () => {
 		expect(progress?.secondsRemaining).toBeCloseTo(170);
 	});
 
-	it('reads out the finalist part’s ± against its target, the target alone before a ±, and nothing with a count', () => {
-		const at = (fields: Partial<ProgressMetrics>) =>
-			simProgress(metrics({ totalIterations: 100, completedIterations: 50, bulkStage: BulkSimStage.BulkSimStageFinalist, ...fields }), config(), 0, 1000)
-				?.precision;
+	it('reads out the finalist part’s ± against its target with power tools, the target alone before a ±, how far the run is without them, and nothing with a count', () => {
+		const at = (fields: Partial<ProgressMetrics>, powerTools = true) =>
+			simProgress(
+				metrics({ totalIterations: 100, completedIterations: 50, bulkStage: BulkSimStage.BulkSimStageFinalist, ...fields }),
+				config(),
+				0,
+				1000,
+				powerTools,
+			);
 		// The test i18n stub answers with the key.
-		expect(at({ precisionError: 0.31, precisionTarget: 0.2 })).toBe('sidebar.precision.running');
-		expect(at({ precisionTarget: 0.2 })).toBe('sidebar.precision.running_target');
-		expect(at({})).toBeUndefined();
+		expect(at({ precisionError: 0.31, precisionTarget: 0.2 })?.precision).toBe('sidebar.precision.running');
+		expect(at({ precisionTarget: 0.2 })?.precision).toBe('sidebar.precision.running_target');
+		expect(at({})?.precision).toBeUndefined();
+
+		const plain = at({ precisionError: 0.31, precisionTarget: 0.2 }, false)!;
+		expect(plain.precision).toBe(`${Math.floor((plain.current! / plain.total!) * 100)}%`);
+		expect(at({}, false)?.precision).toBeUndefined();
 	});
 
 	it('returns null on an unusable estimate, so the last frame stays up', () => {
 		const unusable = config({ aggregateCompletedIterations: 50, aggregateTotalIterations: 100, aggregateStartedAt: NaN });
-		expect(simProgress(metrics({ totalIterations: 100, completedIterations: 50 }), unusable, 0, 1000)).toBeNull();
+		expect(simProgress(metrics({ totalIterations: 100, completedIterations: 50 }), unusable, 0, 1000, true)).toBeNull();
 	});
 });
 

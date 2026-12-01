@@ -894,6 +894,33 @@ describe('EpWeightsDialog', () => {
 			expect(player.computeStatWeights.mock.calls[0][4]).not.toHaveProperty('iterations');
 		});
 
+		it('reads out how far a Target ± run is in percent without power tools, and calculating before its first step', async () => {
+			let report!: (metrics: Parameters<typeof ProgressMetrics.create>[0]) => void;
+			let finish!: (result: StatWeightsResult) => void;
+			player.computeStatWeights.mockImplementation(
+				(_stats, _pseudo, _ref, onProgress) =>
+					new Promise(resolve => {
+						report = metrics => onProgress(ProgressMetrics.create(metrics));
+						finish = resolve;
+					}),
+			);
+			patchSlice(host.sim.store, 'ui', { showPowerTools: false });
+			renderDialog();
+			await act(async () => {
+				fireEvent.click(calculate());
+			});
+			const readout = () =>
+				rootElem.querySelector('[data-testid="progress-tracker-dialog"] [data-testid="progress-tracker-modal-progress-text"]')!.textContent;
+
+			act(() => report({ completedIterations: 300, totalIterations: 0, precisionTarget: 0.05 }));
+			expect(readout()).toBe('sidebar.results.progress.calculating');
+
+			act(() => report({ completedIterations: 1000, totalIterations: 4000, precisionError: 0.1234, precisionTarget: 0.05 }));
+			expect(readout()).toBe('25%');
+
+			await act(async () => finish(weightsResult([[STRENGTH, 2]])));
+		});
+
 		it('hides the precision block without power tools and runs to the default target, whatever is saved', async () => {
 			player.computeStatWeights.mockResolvedValue(weightsResult([[STRENGTH, 2]]));
 			patchSlice(host.sim.store, 'ui', { showPowerTools: false });

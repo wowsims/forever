@@ -281,7 +281,9 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
   carries it and each tool keeps the last stepped value; natively the progress closure reads the rule's field on the
   goroutine that steps it. A ± that is not a number is left out of a widest, and the readout
   (`runningPrecisionLine` in `ui/features/results/model/target_precision.ts`) shows the target alone for a ± of 0, and
-  a ± at one decimal more than its target, so a ± that rounds to the target reads as still above it.
+  a ± at one decimal more than its target, so a ± that rounds to the target reads as still above it. Without power
+  tools the target is not the user's to set, and the sidebar, the stat weights dialog and Batch read how far the run is
+  in whole percent in its place, "calculating" before a forecast (`runningReadout`).
 - **Stat weights step the same way.** `statWeightRule` (`sim/core/statweight_rule.go`) decides natively inside
   `RunLanes`; in the browser `runConcurrentStatWeights` (`ui/sim/wasm/stat_weights.ts`) sends each round to
   `core.RoundStep` with the rule from `StatWeightRequestsData.rule`, and the round that ends the run returns the

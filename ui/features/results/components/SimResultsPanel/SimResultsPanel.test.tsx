@@ -2,6 +2,7 @@
 // tick two and can never see that tick one's numbers were dropped; that gap is what the "same commit" case below covers.
 import { ProgressMetrics } from '@generated/proto/api';
 import i18n from '@i18n/config';
+import { createSimStore, patchSlice } from '@sim/state/sim_store';
 import { formatToNumber } from '@sim/utils/format';
 import { renderWithHost } from '@testing/react';
 import { mockSubscriptions } from '@testing/sim/subscriptions';
@@ -23,8 +24,10 @@ const progress = (dps: number, hps: number, completed: number, total: number, pr
 	ProgressMetrics.create({ dps, hps, completedIterations: completed, totalIterations: total, presimRunning });
 
 // The sim reports ready a microtask after mount, so the mount is not finished until that has landed.
-const mount = async (panel: ResultsPanelStore, disabled = false, results: SimResultsManager | null = null, simDisabled = disabled) => {
+const mount = async (panel: ResultsPanelStore, disabled = false, results: SimResultsManager | null = null, simDisabled = disabled, powerTools = true) => {
 	const commits = vi.fn();
+	const store = createSimStore();
+	patchSlice(store, 'ui', { showPowerTools: powerTools });
 	const view = renderWithHost(
 		<Profiler id="panel" onRender={commits}>
 			<SimResultsPanel panel={panel} results={results} />
@@ -33,6 +36,7 @@ const mount = async (panel: ResultsPanelStore, disabled = false, results: SimRes
 			disabled,
 			simDisabled,
 			sim: {
+				store,
 				waitForInit: () => Promise.resolve(),
 				getShowDamageMetrics: () => true,
 				getShowThreatMetrics: () => true,
@@ -152,6 +156,25 @@ describe('SimResultsPanel', () => {
 
 			act(() => panel.showResult());
 			expect(zones(view)).toEqual({ pending: false, content: true });
+		} finally {
+			i18n.removeResourceBundle('en', 'translation');
+		}
+	});
+
+	it('reads how far a Target ± run is in percent without power tools, and calculating before its first ±', async () => {
+		i18n.addResourceBundle('en', 'translation', english, true, true);
+		try {
+			const { view } = await mount(panel, false, {} as SimResultsManager, false, false);
+			act(() => panel.setPending());
+			act(() => panel.setProgress(ProgressMetrics.create({ ...progress(1201.25, 0, 1300, 100_000), precisionTarget: 0.2 })));
+			expect(zone(view, READOUT).textContent).toBe('calculating');
+
+			act(() => panel.setProgress(ProgressMetrics.create({ ...progress(1234.5, 1, 500, 1000), precisionError: 0.3125, precisionTarget: 0.2 })));
+			expect(zone(view, READOUT).textContent).toBe('50%');
+
+			// A fixed count reads its count either way.
+			act(() => panel.setProgress(progress(1234.5, 1, 250, 1000)));
+			expect(zone(view, READOUT).textContent).toBe('250 / 1,000');
 		} finally {
 			i18n.removeResourceBundle('en', 'translation');
 		}

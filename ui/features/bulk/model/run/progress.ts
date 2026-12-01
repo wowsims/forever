@@ -1,4 +1,4 @@
-import { runningPrecisionLine } from '@features/results/model/target_precision';
+import { runningReadout } from '@features/results/model/target_precision';
 import { ProgressMetrics } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import type { BulkSimProgressConfig } from '@sim/bulk/types';
@@ -61,7 +61,7 @@ export interface BulkProgress {
 	secondsRemaining?: number;
 	/** Only the sim stages carry these; the candidate stages report a time estimate alone. */
 	iterations?: { completed: number; total: number };
-	/** The finalist part's ± and its target with a Target ±, shown in place of the iterations. */
+	/** With a Target ±, the finalist part's ± and its target, or without power tools how far the run is; shown in place of the iterations. */
 	precision?: string;
 }
 
@@ -89,7 +89,13 @@ export const candidateGearProgress = ({
 };
 
 /** Null where there is no update to report: an unusable estimate leaves the last frame up. */
-export const simProgress = (progress: ProgressMetrics, config: BulkSimProgressConfig, simStart: number, now: number): BulkProgress | null => {
+export const simProgress = (
+	progress: ProgressMetrics,
+	config: BulkSimProgressConfig,
+	simStart: number,
+	now: number,
+	powerTools: boolean,
+): BulkProgress | null => {
 	const stageCurrentRound = config.stageCurrentRound ?? config.currentRound;
 	const stageRounds = config.stageRounds ?? config.totalRounds;
 	const isBaselineRound = stageCurrentRound === 1;
@@ -118,6 +124,6 @@ export const simProgress = (progress: ProgressMetrics, config: BulkSimProgressCo
 		total: stageRounds,
 		secondsRemaining,
 		iterations: { completed: completedIterations, total: totalIterations },
-		precision: runningPrecisionLine(progress),
+		precision: runningReadout(progress, stageRounds > 0 ? completedRounds / stageRounds : undefined, powerTools),
 	};
 };

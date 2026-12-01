@@ -1,5 +1,5 @@
 import { showsEpRatios } from '@features/results/model/sim_results';
-import { runningPrecisionLine } from '@features/results/model/target_precision';
+import { runningReadout } from '@features/results/model/target_precision';
 import { StatFilterPopover, useStatFilter } from '@features/stat-filters';
 import { ErrorOutcomeType, type ProgressMetrics, type StatWeightsResult } from '@generated/proto/api';
 import { ItemSlot, Stat } from '@generated/proto/common';
@@ -55,10 +55,15 @@ import { buildEpColumns, EP_TOOLTIP_ID } from './utils';
 
 const precisionText = (key: string) => i18n.t(`sidebar.buttons.stat_weights.precision.${key}`);
 
-const trackerProgress = (metrics: ProgressMetrics): ProgressTrackerProgress => ({
+const trackerProgress = (metrics: ProgressMetrics, powerTools: boolean): ProgressTrackerProgress => ({
 	current: metrics.completedIterations,
 	total: metrics.totalIterations,
-	readout: runningPrecisionLine(metrics, i18n.t('sidebar.buttons.stat_weights.modal.ep')),
+	readout: runningReadout(
+		metrics,
+		metrics.totalIterations > 0 ? metrics.completedIterations / metrics.totalIterations : undefined,
+		powerTools,
+		i18n.t('sidebar.buttons.stat_weights.modal.ep'),
+	),
 });
 
 export interface EpWeightsDialogProps {
@@ -94,6 +99,7 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 	const [progress, setProgress] = useState<ProgressTrackerState>({ stage: 'initializing' });
 	const progressRef = useRef<ProgressTrackerHandle>(null);
 	const statProgressRef = useRef<EpStatProgressHandle>(null);
+	const powerTools = useUiStore('showPowerTools');
 	// When the run started and its iterations as last reported; Target ± moves the total as each round projects it.
 	const runCounts = useRef({ startedAt: 0, completed: 0, total: 0 });
 	const {
@@ -105,7 +111,7 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 		onProgress: metrics => {
 			// The result's message carries no counts and no ±, so the bar keeps the last report until the dialog closes.
 			if (!metrics.finalWeightResult) {
-				progressRef.current?.setProgress(trackerProgress(metrics));
+				progressRef.current?.setProgress(trackerProgress(metrics, powerTools));
 				statProgressRef.current?.setStats(metrics.weightStats);
 			}
 			// The result and error reports carry no counts.
@@ -133,7 +139,6 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 	const hpsReferenceStat = refStats.heal ?? epReferenceStat;
 	const epRatios = useStoreSubscribe(subscribePlayerField(player, 'epRatios'), () => player.getEpRatios());
 	const epWeights = usePlayerStore('epWeights');
-	const powerTools = useUiStore('showPowerTools');
 	const savedPrecision = useStoreSubscribe(subscribeStatWeightsChange(settings), () => settings.precision);
 	// The precision block is a power tool; without it a calculation takes the defaults and leaves the saved precision alone.
 	const precision = powerTools ? savedPrecision : STAT_WEIGHTS_PRECISION_DEFAULTS;
