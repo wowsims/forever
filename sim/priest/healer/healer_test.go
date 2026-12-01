@@ -8,11 +8,13 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
+	"github.com/wowsims/forever/sim/hunter"
 	"github.com/wowsims/forever/sim/priest"
 )
 
 func init() {
 	RegisterHealerPriest()
+	hunter.RegisterHunter()
 	common.RegisterAllEffects()
 }
 
@@ -93,27 +95,44 @@ func raidHealingRequest(buildFile string, talents string) *proto.RaidSimRequest 
 var HolyTalents = "00500502103-33505003030121531"
 var DiscTalents = "005005031330011531-335020030301"
 
+func healerPlayer(name string, equipment *proto.EquipmentSpec) *proto.Player {
+	return core.WithSpec(&proto.Player{
+		Name:          name,
+		Class:         proto.Class_ClassPriest,
+		Race:          proto.Race_RaceDwarf,
+		Equipment:     equipment,
+		TalentsString: StandardTalents,
+		Rotation:      &proto.APLRotation{},
+	}, PlayerOptions)
+}
+
+// The highest rank of the healer's spell in the class mask.
+func lastRankOf(t *testing.T, healer *HealerPriest, mask int64) *core.Spell {
+	t.Helper()
+	var found *core.Spell
+	for _, spell := range healer.Spellbook {
+		if spell.ClassSpellMask == mask {
+			found = spell
+		}
+	}
+	if found == nil {
+		t.Fatalf("the priest has no spell in class mask %d", mask)
+	}
+	return found
+}
+
 // Holy Binding heals the priest for its share of a Flash Heal on another player, with no threat. The
 // test sits with the healer spec because only the healer registers Flash Heal.
 func TestHolyBindingHealsThePriestForFlashHealOnOthers(t *testing.T) {
+	preraidGear := core.GetGearSet("../../../ui/specs/priest/healer/gear_sets", "preraid").GearSet
 	share := spelldata.MustFind(1328569).EffectN(1).Percent()
 	if share == 0 {
 		t.Fatal("Holy Binding's row states no share")
 	}
 	selfHealID := core.ActionID{SpellID: spelldata.MustFind(1328570).ID}
 
-	healerPlayer := func(name string) *proto.Player {
-		return core.WithSpec(&proto.Player{
-			Name:          name,
-			Class:         proto.Class_ClassPriest,
-			Race:          proto.Race_RaceDwarf,
-			Equipment:     core.GetGearSet("../../../ui/specs/priest/healer/gear_sets", "preraid").GearSet,
-			TalentsString: HolyBindingTalents,
-			Rotation:      &proto.APLRotation{},
-		}, PlayerOptions)
-	}
-	raid := core.SinglePlayerRaidProto(healerPlayer("Priest"), &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{})
-	raid.Parties[0].Players = append(raid.Parties[0].Players, healerPlayer("Ally"))
+	raid := core.SinglePlayerRaidProto(healerPlayer("Priest", preraidGear), &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{})
+	raid.Parties[0].Players = append(raid.Parties[0].Players, healerPlayer("Ally", preraidGear))
 	sim := core.NewSim(&proto.RaidSimRequest{
 		Raid:       raid,
 		Encounter:  core.MakeSingleTargetEncounter(0),
@@ -130,19 +149,7 @@ func TestHolyBindingHealsThePriestForFlashHealOnOthers(t *testing.T) {
 	if selfHeal == nil {
 		t.Fatalf("the priest has no Holy Binding heal %v", selfHealID)
 	}
-	lastRankOf := func(mask int64) *core.Spell {
-		var found *core.Spell
-		for _, spell := range healer.Spellbook {
-			if spell.ClassSpellMask == mask {
-				found = spell
-			}
-		}
-		if found == nil {
-			t.Fatalf("the priest has no spell in class mask %d", mask)
-		}
-		return found
-	}
-	flashHeal, greaterHeal := lastRankOf(priest.PriestSpellFlashHeal), lastRankOf(priest.PriestSpellGreaterHeal)
+	flashHeal, greaterHeal := lastRankOf(t, healer, priest.PriestSpellFlashHeal), lastRankOf(t, healer, priest.PriestSpellGreaterHeal)
 
 	// Heal threat counts only the health a heal restores, so both players start missing health.
 	for _, player := range []*HealerPriest{healer, ally} {
@@ -190,7 +197,45 @@ func TestHolyBindingHealsThePriestForFlashHealOnOthers(t *testing.T) {
 	}
 }
 
-var HolyBindingTalents = "00520101133-33505003030121531"
+// Party heal targets in EV-0242.
+func TestPrayerOfHealingHealsTheWholePartyAndItsPets(t *testing.T) {
+	raid := core.SinglePlayerRaidProto(healerPlayer("Priest", &proto.EquipmentSpec{}), &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{})
+	raid.Parties[0].Players = append(raid.Parties[0].Players, healerPlayer("First Ally", &proto.EquipmentSpec{}), healerPlayer("Second Ally", &proto.EquipmentSpec{}),
+		healerPlayer("Third Ally", &proto.EquipmentSpec{}), &proto.Player{
+			Name:      "Hunter",
+			Class:     proto.Class_ClassHunter,
+			Race:      proto.Race_RaceDwarf,
+			Equipment: &proto.EquipmentSpec{},
+			Spec: &proto.Player_Hunter{Hunter: &proto.Hunter{Options: &proto.Hunter_Options{
+				ClassOptions: &proto.HunterOptions{PetType: proto.HunterOptions_Cat, PetUptime: 1},
+			}}},
+			Rotation: &proto.APLRotation{},
+		})
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       raid,
+		Encounter:  core.MakeSingleTargetEncounter(0),
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	healer := sim.Raid.Parties[0].Players[0].(*HealerPriest)
+	party := sim.Raid.Parties[0]
+	if len(party.Pets) == 0 {
+		t.Fatal("the party has no pets, want the hunter's")
+	}
+
+	prayer := lastRankOf(t, healer, priest.PriestSpellPrayerOfHealing)
+	prayer.SkipCastAndApplyEffects(sim, &healer.Unit)
+
+	for _, agent := range party.PlayersAndPets {
+		unit := &agent.GetCharacter().Unit
+		if metrics := prayer.SpellMetrics[unit.UnitIndex]; metrics.Hits+metrics.Crits != 1 {
+			t.Errorf("Prayer of Healing healed %s %d times, want once", unit.Label, metrics.Hits+metrics.Crits)
+		}
+	}
+}
+
+// A Holy build with Holy Binding.
+var StandardTalents = "00520101133-33505003030121531"
 
 var FullConsumes = &proto.ConsumesSpec{
 	FoodId:        250066, // Soaring Pamplona

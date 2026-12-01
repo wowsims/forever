@@ -451,61 +451,48 @@ func TestSpiritTapComesWithAKillingBlowOrAnAfflictedDeath(t *testing.T) {
 }
 
 // Vampiric Embrace heals each party member the spell's share of the priest's Shadow damage, and the priest that
-// share raised by the second effect's percent.
+// share raised by the second effect's percent. It hears Mind Blast and Touch of the Grave's drain alike (EV-0242).
 func TestVampiricEmbraceHealsThePriestMoreThanTheParty(t *testing.T) {
-	priestPlayer := func(name, talents string) *proto.Player {
-		return &proto.Player{
-			Name:          name,
-			Race:          proto.Race_RaceTroll,
-			Class:         proto.Class_ClassPriest,
-			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: talents,
-			Spec: &proto.Player_DpsPriest{
-				DpsPriest: &proto.DpsPriest{
-					Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}},
-				},
-			},
-			Rotation: &proto.APLRotation{},
-		}
-	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid: &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{
-			// Vampiric Embrace in the Shadow tree.
-			priestPlayer("Vampiric Embrace", "--00000000001"),
-			priestPlayer("Party Member", ""),
-		}, Buffs: &proto.PartyBuffs{}}}, Buffs: &proto.RaidBuffs{}, Debuffs: &proto.Debuffs{}},
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
-
-	priest, member := sim.Raid.Parties[0].Players[0].(*Priest), sim.Raid.Parties[0].Players[1].(*Priest)
-	rank := spellData.VampiricEmbrace.Highest()
 	blastRank := spellData.MindBlast.Highest()
-	heal := priest.GetSpell(core.ActionID{SpellID: 15290, Tag: blastRank.ID})
-	mindBlast := priest.GetSpell(core.ActionID{SpellID: blastRank.ID})
-	if priest.VampiricEmbrace == nil || heal == nil || mindBlast == nil {
-		t.Fatalf("the priest has Vampiric Embrace %v, its heal %v and %s %d %v, want all three",
-			priest.VampiricEmbrace, heal, blastRank.Name, blastRank.ID, mindBlast)
-	}
-	target := sim.Encounter.AllTargetUnits[0]
-	for _, auras := range priest.VampiricEmbrace.RelatedAuraArrays {
-		auras.Get(target).Activate(sim)
-	}
+	for _, c := range []struct {
+		name    string
+		race    proto.Race
+		spellID int32
+	}{
+		{"Mind Blast", proto.Race_RaceTroll, blastRank.ID},
+		{"Touch of the Grave", proto.Race_RaceUndead, 1260198},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			// Vampiric Embrace in the Shadow tree.
+			sim, priest := newPartySim(t, c.race, "--00000000001", "Party Member")
+			member := sim.Raid.Parties[0].Players[1].(*Priest)
+			rank := spellData.VampiricEmbrace.Highest()
+			heal := priest.GetSpell(core.ActionID{SpellID: 15290, Tag: c.spellID})
+			shadow := priest.GetSpell(core.ActionID{SpellID: c.spellID})
+			if priest.VampiricEmbrace == nil || heal == nil || shadow == nil {
+				t.Fatalf("the priest has Vampiric Embrace %v, its heal %v and %s %d %v, want all three",
+					priest.VampiricEmbrace, heal, c.name, c.spellID, shadow)
+			}
+			target := sim.Encounter.AllTargetUnits[0]
+			for _, auras := range priest.VampiricEmbrace.RelatedAuraArrays {
+				auras.Get(target).Activate(sim)
+			}
 
-	for range 10 {
-		mindBlast.SkipCastAndApplyEffects(sim, target)
-	}
-	for end := sim.CurrentTime + time.Second; sim.CurrentTime < end && !sim.Step(); {
-	}
+			for range 10 {
+				shadow.SkipCastAndApplyEffects(sim, target)
+			}
+			for end := sim.CurrentTime + time.Second; sim.CurrentTime < end && !sim.Step(); {
+			}
 
-	damage := mindBlast.SpellMetrics[target.UnitIndex].TotalDamage
-	own, party := heal.SpellMetrics[priest.UnitIndex].TotalHealing, heal.SpellMetrics[member.UnitIndex].TotalHealing
-	if want := damage * rank.EffectN(1).Percent(); party == 0 || math.Abs(party-want) > 1e-6*want {
-		t.Errorf("the party member was healed %v from %v Shadow damage, want the row's share %v", party, damage, want)
-	}
-	if want := party * (1 + rank.EffectN(2).Percent()); math.Abs(own-want) > 1e-6*want {
-		t.Errorf("the priest was healed %v where the party member got %v, want %v", own, party, want)
+			damage := shadow.SpellMetrics[target.UnitIndex].TotalDamage
+			own, party := heal.SpellMetrics[priest.UnitIndex].TotalHealing, heal.SpellMetrics[member.UnitIndex].TotalHealing
+			if want := damage * rank.EffectN(1).Percent(); party == 0 || math.Abs(party-want) > 1e-6*want {
+				t.Errorf("the party member was healed %v from %v Shadow damage, want the row's share %v", party, damage, want)
+			}
+			if want := party * (1 + rank.EffectN(2).Percent()); math.Abs(own-want) > 1e-6*want {
+				t.Errorf("the priest was healed %v where the party member got %v, want %v", own, party, want)
+			}
+		})
 	}
 }
 
@@ -671,5 +658,91 @@ func TestPenanceHealsCritAndLeaveRevelationsCharge(t *testing.T) {
 	}
 	if !buff.IsActive() {
 		t.Error("Penance's heals spent Revelation's charge")
+	}
+}
+
+// A party of the priest and the named members, each a Shadow priest with no gear.
+func newPartySim(t *testing.T, race proto.Race, talents string, members ...string) (*core.Simulation, *Priest) {
+	t.Helper()
+	priestPlayer := func(name, talents string) *proto.Player {
+		return &proto.Player{
+			Name:          name,
+			Race:          race,
+			Class:         proto.Class_ClassPriest,
+			Equipment:     &proto.EquipmentSpec{},
+			TalentsString: talents,
+			Spec: &proto.Player_DpsPriest{
+				DpsPriest: &proto.DpsPriest{
+					Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}},
+				},
+			},
+			Rotation: &proto.APLRotation{},
+		}
+	}
+	players := []*proto.Player{priestPlayer("Priest", talents)}
+	for _, name := range members {
+		players = append(players, priestPlayer(name, ""))
+	}
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid: &proto.Raid{Parties: []*proto.Party{{Players: players, Buffs: &proto.PartyBuffs{}}},
+			Buffs: &proto.RaidBuffs{}, Debuffs: &proto.Debuffs{}},
+		Encounter:  core.MakeSingleTargetEncounter(0),
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	return sim, sim.Raid.Parties[0].Players[0].(*Priest)
+}
+
+// The Holy preset's talents: Twin Disciplines 5/5, Spiritual Healing and Prayer of Mending.
+const holyTalents = "00520101133-33505003030121531"
+
+// Twin Disciplines in EV-0242.
+func TestPrayerOfMendingTakesTwinDisciplinesAndSpiritualHealing(t *testing.T) {
+	_, priest := newPartySim(t, proto.Race_RaceDwarf, holyTalents)
+	rank := spellData.PrayerOfMending.Highest()
+	spell := priest.GetSpell(core.ActionID{SpellID: rank.ID})
+	if spell == nil || priest.Talents.TwinDisciplines == 0 || priest.Talents.SpiritualHealing == 0 {
+		t.Fatalf("the build has %s %d %v, Twin Disciplines %d and Spiritual Healing %d, want the spell and some of each",
+			rank.Name, rank.ID, spell, priest.Talents.TwinDisciplines, priest.Talents.SpiritualHealing)
+	}
+
+	twin := spellData.TwinDisciplines.EffectAt(1).FractionAt(priest.Talents.TwinDisciplines)
+	spiritual := spellData.SpiritualHealing.EffectAt(1).FractionAt(priest.Talents.SpiritualHealing)
+	if want := (1 + twin) * (1 + spiritual); math.Abs(spell.DirectDamageMultiplier-want) > 1e-9 {
+		t.Errorf("Prayer of Mending heals at %v, want Twin Disciplines' %v and Spiritual Healing's %v, %v", spell.DirectDamageMultiplier, twin, spiritual, want)
+	}
+}
+
+// Recast in EV-0242.
+func TestPrayerOfMendingRecastEndsTheRunningChain(t *testing.T) {
+	sim, priest := newPartySim(t, proto.Race_RaceDwarf, holyTalents, "First Member", "Second Member")
+	rank := spellData.PrayerOfMending.Highest()
+	spell := priest.GetSpell(core.ActionID{SpellID: rank.ID})
+	if spell == nil {
+		t.Fatalf("the priest has no %s %d", rank.Name, rank.ID)
+	}
+	priest.PrayerOfMendingFirstHealDelay, priest.PrayerOfMendingDelay = 1, 3
+	charges := int32(spellData.PrayerOfMendingTriggered.ByID(401877).MaxStack)
+	heals := func() int32 {
+		var n int32
+		for _, metrics := range spell.SpellMetrics {
+			n += metrics.Hits + metrics.Crits
+		}
+		return n
+	}
+	runFor := func(d time.Duration) {
+		for end := sim.CurrentTime + d; sim.CurrentTime < end && !sim.Step(); {
+		}
+	}
+
+	spell.SkipCastAndApplyEffects(sim, &priest.Unit)
+	runFor(2 * time.Second)
+	if got := heals(); got != 1 {
+		t.Fatalf("the first chain healed %d times in its first 2 s, want 1", got)
+	}
+	spell.SkipCastAndApplyEffects(sim, &priest.Unit)
+	runFor(30 * time.Second)
+	if got, want := heals(), 1+charges; got != want {
+		t.Errorf("a recast after the first heal left %d heals in all, want the old chain's 1 and the new chain's %d", got, charges)
 	}
 }

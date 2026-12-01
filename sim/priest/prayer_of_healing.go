@@ -16,18 +16,18 @@ func (priest *Priest) registerPrayerOfHealing(_ int32, rank *spelldata.Spell) {
 		if targetAgent := priest.Env.Raid.GetPlayerFromUnit(target); targetAgent != nil {
 			party = targetAgent.GetCharacter().Party
 		}
-		if party == nil || len(party.Players) == 0 {
-			return
+
+		// Every member of the target's party and their pets, guardians left out, with no cap on the count (EV-0242).
+		targets := make([]*core.Unit, 0, len(party.PlayersAndPets))
+		for _, agent := range party.PlayersAndPets {
+			if pet, isPet := agent.(core.PetAgent); isPet && pet.GetPet().IsGuardian() {
+				continue
+			}
+			if member := &agent.GetCharacter().Unit; member.IsEnabled() {
+				targets = append(targets, member)
+			}
 		}
 
-		targets := make([]*core.Unit, 0, min(5, len(party.Players)))
-		for _, member := range party.Players {
-			targets = append(targets, &member.GetCharacter().Unit)
-		}
-
-		if len(targets) > 5 {
-			targets = targets[:5]
-		}
 		if priest.PrayerOfHealingMode == proto.PrayerOfHealingMode_Dynamic && len(targets) > 1 {
 			count := 1 + int(sim.RandomFloat("Prayer of Healing target count")*float64(len(targets)))
 			for i := len(targets) - 1; i > 0; i-- {

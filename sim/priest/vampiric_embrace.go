@@ -18,7 +18,9 @@ func (priest *Priest) registerVampiricEmbrace(_ int32, rank *spelldata.Spell) {
 	// The party heal 15290 the debuff casts, a heal with no base of its own on the caster's party.
 	// TODO: Read the heal off spell 15290 once the store carries it.
 	priest.OnSpellRegistered(func(sourceSpell *core.Spell) {
-		if !sourceSpell.Matches(PriestShadowSpells) {
+		// The same Shadow spells the trigger below hears; heals, the Vampiric Embrace heal among them, deal no damage.
+		if !sourceSpell.SpellSchool.Matches(core.SpellSchoolShadow) || sourceSpell.ProcMask.Matches(core.ProcMaskWhiteHit) ||
+			sourceSpell.Flags.Matches(core.SpellFlagHelpful) {
 			return
 		}
 
@@ -37,11 +39,12 @@ func (priest *Priest) registerVampiricEmbrace(_ int32, rank *spelldata.Spell) {
 	priest.MakeProcTriggerAura(core.ProcTrigger{
 		Name:               "Vampiric Embrace Heal",
 		Callback:           core.CallbackOnSpellHitDealt | core.CallbackOnPeriodicDamageDealt,
-		ClassSpellMask:     PriestShadowSpells, // The tooltip's "Shadow spell damage you deal"; the talent's listener names no spells.
+		ProcMaskExclude:    core.ProcMaskWhiteHit, // A Shadow wand's Shoot heals nothing (EV-0242).
 		RequireDamageDealt: true,
 		CanProcFromProcs:   true,
-		ExtraCondition: func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) bool {
-			return veAuras.Get(result.Target).IsActive()
+		// The tooltip's "Shadow spell damage you deal": every Shadow spell, racials and item procs included (EV-0242).
+		ExtraCondition: func(_ *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
+			return spell.SpellSchool.Matches(core.SpellSchoolShadow) && veAuras.Get(result.Target).IsActive()
 		},
 		// Each party member's heal is a heal of its own, which on-heal listeners hear one by one.
 		Handler: func(sim *core.Simulation, sourceSpell *core.Spell, result *core.SpellResult) {
