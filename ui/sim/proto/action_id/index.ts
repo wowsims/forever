@@ -859,12 +859,12 @@ export class ActionId {
 		return new ActionId({ otherId, tag });
 	}
 
-	static fromPetName(petName: string): ActionId {
+	static fromPetName(petName: string, iconUrl?: string): ActionId {
 		return (
 			petNameToActionId[petName] ||
 			new ActionId({
 				baseName: petName,
-				iconUrl: petNameToIcon[petName],
+				iconUrl: petNameToIcon[petName] ?? iconUrl,
 			})
 		);
 	}

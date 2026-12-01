@@ -800,6 +800,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestShadowPriest-AllItems-GnomishBattleChicken-10725"
+ value: {
+  dps: 824.85382
+  tps: 582.90117
+  dtps: 8.68522
+ }
+}
+dps_results: {
  key: "TestShadowPriest-AllItems-GoblinConstructionHelmet-10543"
  value: {
   dps: 802.03165
