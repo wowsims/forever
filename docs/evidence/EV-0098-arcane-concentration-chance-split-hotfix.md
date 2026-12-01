@@ -11,7 +11,7 @@
   22:23 to 2026-12-01 03:40 UTC, between hotfix push 114332 (on the sim's database by 2026-11-22 19:42 UTC) and push
   114497 (by 2026-12-01 10:59 UTC); which push each session ran and whether the player relogged is not recorded
 - Date: 2026-11-22 to 2026-12-01
-- Pull request: #930 (the hotfix port), #TBD (the count)
+- Pull request: #930 (the hotfix port), #1331 (the count)
 
 The game files row still states the full chance, and before the hotfix each of the six rolls took the full 10%. At rank
 5 a roll takes about 1.67%, and a channel that runs all six rolls gains Clearcasting with about 9.6%.
