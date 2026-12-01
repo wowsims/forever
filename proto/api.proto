@@ -245,6 +245,14 @@ message RoundStepResult {
 	ErrorOutcome failed = 6;
 	StatWeightsCalcRequest weights_calc = 7; // The stat weights rule's, set in the round that ends the run.
 	StatSweepResult sweep = 8; // The stat sweep rule's, every lane that has left by this round.
+	repeated StatWeightsStatProgress weight_stats = 9; // The stat weights rule's with a target, every stat after this round.
+}
+
+// A stat of a running stat weights run with a target.
+message StatWeightsStatProgress {
+	int32 unit_stat = 1; // As StatWeightsStatData.unit_stat.
+	double ep_ci = 2; // The widest 90 % ± of its EP per point among the targeted metrics after the last round; 0 before the first, and where no metric gives a number.
+	bool done = 3; // Its lanes have left the run, at the ± the result shows.
 }
 
 // The request with its presims run and their outcomes written into the player configs, or the presim's error.
@@ -1126,6 +1134,7 @@ message ProgressMetrics {
 	double precision_error = 16; // The ± the run's rule stops on, as its last step left it, in the target's unit; 0 before its first step.
 	double precision_target = 17; // The run's Target ±, in its unit; 0 for a run with no target, and for Batch outside its finalist part.
 	int32 projected_iterations = 18; // Batch: the total its rule projects, before it is lowered to hold the bar's fraction, scaled as total_iterations is; what the time left reads.
+	repeated StatWeightsStatProgress weight_stats = 19; // A running stat weights run's stats with a target, in the request's order; none without a target.
 }
 
 message BulkSettings {

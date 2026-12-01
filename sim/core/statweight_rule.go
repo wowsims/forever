@@ -65,6 +65,9 @@ type statWeightRule struct {
 	deathRounds   int32   // The rounds whose deaths count: the floor's with a target, every round without.
 	deathIters    int32   // The iterations of the rounds whose deaths count.
 	errorCi       float64 // With a target, the widest EP ± among the stats the last round stepped, in the targeted metrics; 0 before the first round.
+	// With a target, every stat after the last round: a list of its own each round, as a progress message keeps the one
+	// it was sent with.
+	statProgress []*proto.StatWeightsStatProgress
 }
 
 func newStatWeightRule(roundRule *proto.RoundRule) *statWeightRule {
@@ -98,7 +101,23 @@ func newStatWeightRule(roundRule *proto.RoundRule) *statWeightRule {
 		}))
 	}
 	rule.done = make([]bool, len(rule.statLanes))
+	rule.statProgress = rule.progressOf(nil)
 	return rule
+}
+
+// Each stat's unit stat, EP ± in weights and whether it is done; no ± without weights, and no list without a target.
+func (rule *statWeightRule) progressOf(weights *StatWeightsResult) []*proto.StatWeightsStatProgress {
+	if rule.target == nil {
+		return nil
+	}
+	progress := make([]*proto.StatWeightsStatProgress, len(rule.done))
+	for stat, done := range rule.done {
+		progress[stat] = &proto.StatWeightsStatProgress{UnitStat: rule.precision.Stats[stat].UnitStat, Done: done}
+		if weights != nil {
+			progress[stat].EpCi = rule.widestEpCiOf(weights, stat)
+		}
+	}
+	return progress
 }
 
 // The rule a run of the requests steps by. With a target above 0 every lane runs at least the requests' count and at
@@ -206,6 +225,8 @@ func (rule *statWeightRule) Step(round int32, live []int32, blocks []statWeightB
 		return rounds.Decision{Leave: live, End: true}
 	}
 	rule.errorCi = rule.widestEpCi(weights)
+	// Read once this round's stats have left.
+	defer func() { rule.statProgress = rule.progressOf(weights) }()
 	if rule.iterations >= rule.maxIterations {
 		return rounds.Decision{Leave: live, End: true}
 	}
@@ -273,13 +294,19 @@ func (rule *statWeightRule) epCi(weights *StatWeightsResult, stat int, metric pr
 func (rule *statWeightRule) widestEpCi(weights *StatWeightsResult) float64 {
 	widest := 0.0
 	for stat, done := range rule.done {
-		if done {
-			continue
+		if !done {
+			widest = max(widest, rule.widestEpCiOf(weights, stat))
 		}
-		for _, metric := range rule.metrics {
-			if ci := rule.epCi(weights, stat, metric); !math.IsNaN(ci) {
-				widest = max(widest, ci)
-			}
+	}
+	return widest
+}
+
+// The widest EP ± of one stat among the targeted metrics, leaving out a ± that is not a number; 0 where none is.
+func (rule *statWeightRule) widestEpCiOf(weights *StatWeightsResult, stat int) float64 {
+	widest := 0.0
+	for _, metric := range rule.metrics {
+		if ci := rule.epCi(weights, stat, metric); !math.IsNaN(ci) {
+			widest = max(widest, ci)
 		}
 	}
 	return widest

@@ -145,7 +145,7 @@ describe('SimResultsPanel', () => {
 			expect(pulses()).toBe(true);
 
 			act(() => panel.setProgress(ProgressMetrics.create({ ...progress(1234.5, 1, 500, 1000), precisionError: 0.3125, precisionTarget: 0.2 })));
-			expect(zone(view, READOUT).textContent).toBe('±0.31% → 0.20%');
+			expect(zone(view, READOUT).textContent).toBe('±0.313% → 0.20%');
 			expect(dps()).toBe('1234.50');
 			expect(bar()).toBe('0.5');
 			expect(pulses()).toBe(false);

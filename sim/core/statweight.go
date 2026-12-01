@@ -515,6 +515,7 @@ func runStatWeights(request *proto.StatWeightsRequest, progress chan *proto.Prog
 				TotalSims:           p.Lanes,
 				PrecisionError:      rule.errorCi,
 				PrecisionTarget:     rule.target.GetEpCi(),
+				WeightStats:         rule.statProgress,
 			}
 		}
 	}

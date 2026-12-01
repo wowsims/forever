@@ -31,7 +31,7 @@ export const Bar: Story = {};
 
 /** A Target ± run: the readout is the ± reached against the target, while the fill follows the iterations. */
 export const TargetPrecision: Story = {
-	args: { title: undefined, progress: 0.67, readout: '±0.31% → 0.20%' },
+	args: { title: undefined, progress: 0.67, readout: '±0.313% → 0.20%' },
 };
 
 /** A Target ± run before its first step, which has no ± and no fraction yet: a pulsing track. */

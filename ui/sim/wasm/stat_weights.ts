@@ -8,6 +8,7 @@ import {
 	StatWeightsCalcRequest,
 	StatWeightsRequest,
 	StatWeightsResult,
+	StatWeightsStatProgress,
 } from '@generated/proto/api';
 
 import { SimSignals } from '../sim_signal_manager';
@@ -58,6 +59,9 @@ export const runConcurrentStatWeights = async (
 	let state: RoundState | undefined;
 	let calc: StatWeightsCalcRequest | undefined;
 	let precisionError = 0;
+	// With a target, every stat as the last step left it, as the native run's progress names them: open with no ± before
+	// the first.
+	let weightStats = rule.weights?.target ? rule.weights.stats.map(({ unitStat }) => StatWeightsStatProgress.create({ unitStat })) : [];
 
 	const step = async (round: number, live: readonly number[], blocks: readonly RaidSimResult[], workerIndex: number): Promise<LanesDecision> => {
 		const result = await workerPool.roundStep(
@@ -68,6 +72,7 @@ export const runConcurrentStatWeights = async (
 		state = result.state;
 		calc = result.weightsCalc;
 		precisionError = result.error;
+		weightStats = result.weightStats;
 		return { leave: result.leave, end: result.end, projectedIterations: Number(result.projectedIterations) };
 	};
 
@@ -87,6 +92,7 @@ export const runConcurrentStatWeights = async (
 						totalSims: lanes,
 						precisionError,
 						precisionTarget: rule.weights?.target?.epCi ?? 0,
+						weightStats,
 					}),
 				),
 		},

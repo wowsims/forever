@@ -899,7 +899,7 @@ describe('StatSweepDialog', () => {
 				act(() => report({ completedIterations: 0 }));
 				expect(readout()).toBe('→ 2.00 DPS');
 				act(() => report({ completedIterations: 300, precisionError: 3.456 }));
-				expect(readout()).toBe('±3.46 → 2.00 DPS');
+				expect(readout()).toBe('±3.456 → 2.00 DPS');
 				// The first of two steps, 300 of its 1,000 iterations done.
 				expect(tracker()!.querySelector('[role="progressbar"]')!.getAttribute('aria-valuenow')).toBe('0.15');
 
@@ -937,7 +937,7 @@ describe('StatSweepDialog', () => {
 				await act(async () => settleFirst(makeSweepLane(1000)));
 				// The second stat's first lane runs and has reported nothing.
 				expect(simulateLane).toHaveBeenCalledTimes(3);
-				expect(readout()).toBe('±3.46 → 2.00 DPS');
+				expect(readout()).toBe('±3.456 → 2.00 DPS');
 
 				await act(async () => {
 					fireEvent.click(tracker()!.querySelector('[data-testid="progress-tracker-modal-cancel-btn"]')!);

@@ -1,6 +1,6 @@
 // The store, the worker and the saved-data manager are stubbed; every source the view reads is
 // driven directly.
-import { ErrorOutcomeType, type StatWeightsResult, StatWeightsTargetMetric } from '@generated/proto/api';
+import { ErrorOutcomeType, ProgressMetrics, type StatWeightsResult, StatWeightsTargetMetric } from '@generated/proto/api';
 import { Class, ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
 import { DatabaseFilters } from '@generated/proto/ui';
 import { SimHostProvider } from '@sim/context/SimHostContext';
@@ -588,7 +588,7 @@ describe('EpWeightsDialog', () => {
 			player.computeStatWeights.mockImplementation(
 				(_stats, _pseudo, _ref, onProgress) =>
 					new Promise(resolve => {
-						report = onProgress;
+						report = metrics => onProgress(ProgressMetrics.create(metrics));
 						finish = resolve;
 					}),
 			);
@@ -638,13 +638,13 @@ describe('EpWeightsDialog', () => {
 			expect(stdevCells[2].hasAttribute('data-unused')).toBe(true);
 		});
 
-		it('reads out a Target ± run’s widest EP ± against the target under the bar, the target alone before a ±, with the bar on the iterations', async () => {
-			let report!: (metrics: object) => void;
+		it('reads out a Target ± run’s widest EP ± against the target under the bar, the target alone before a ±, with the bar on the iterations and a row per stat the run names', async () => {
+			let report!: (metrics: Parameters<typeof ProgressMetrics.create>[0]) => void;
 			let finish!: (result: StatWeightsResult) => void;
 			player.computeStatWeights.mockImplementation(
 				(_stats, _pseudo, _ref, onProgress) =>
 					new Promise(resolve => {
-						report = onProgress;
+						report = metrics => onProgress(ProgressMetrics.create(metrics));
 						finish = resolve;
 					}),
 			);
@@ -655,28 +655,52 @@ describe('EpWeightsDialog', () => {
 			const progress = rootElem.querySelector('[data-testid="progress-tracker-dialog"]')!;
 			const readout = () => progress.querySelector('[data-testid="progress-tracker-modal-progress-text"]')!.textContent;
 
-			act(() => report({ completedSims: 0, totalSims: 8, completedIterations: 300, totalIterations: 0, precisionTarget: 0.05 }));
+			const statRows = () =>
+				[...progress.querySelectorAll('[data-testid="ep-stat-progress-row"]')].map(row => [
+					row.querySelector('td')!.textContent,
+					row.getAttribute('data-state'),
+				]);
+			const open = [Stat.StatStrength, Stat.StatAgility].map(unitStat => ({ unitStat, epCi: 0, done: false }));
+			const names = [STRENGTH, AGILITY].map(stat => stat.getShortName(player.getClass()));
+
+			act(() => report({ completedSims: 0, totalSims: 8, completedIterations: 300, totalIterations: 0, precisionTarget: 0.05, weightStats: open }));
 			expect(readout()).toBe('sidebar.precision.running_unit_target[0.05 sidebar.buttons.stat_weights.modal.ep]');
+			expect(statRows()).toEqual(names.map(name => [name, 'running']));
 
 			act(() =>
-				report({ completedSims: 2, totalSims: 8, completedIterations: 1000, totalIterations: 4000, precisionError: 0.1234, precisionTarget: 0.05 }),
+				report({
+					completedSims: 2,
+					totalSims: 8,
+					completedIterations: 1000,
+					totalIterations: 4000,
+					precisionError: 0.1234,
+					precisionTarget: 0.05,
+					weightStats: [
+						{ unitStat: Stat.StatStrength, epCi: 0.04, done: true },
+						{ unitStat: Stat.StatAgility, epCi: 0.1234, done: false },
+					],
+				}),
 			);
-			expect(readout()).toBe('sidebar.precision.running_unit[0.12 0.05 sidebar.buttons.stat_weights.modal.ep]');
+			expect(readout()).toBe('sidebar.precision.running_unit[0.123 0.05 sidebar.buttons.stat_weights.modal.ep]');
 			expect(progress.querySelector('[role="progressbar"]')!.getAttribute('aria-valuenow')).toBe('0.25');
+			expect(statRows()).toEqual([
+				[names[0], 'done'],
+				[names[1], 'running'],
+			]);
 
 			act(() => report({ finalWeightResult: weightsResult([[STRENGTH, 2]]) }));
-			expect(readout()).toBe('sidebar.precision.running_unit[0.12 0.05 sidebar.buttons.stat_weights.modal.ep]');
+			expect(readout()).toBe('sidebar.precision.running_unit[0.123 0.05 sidebar.buttons.stat_weights.modal.ep]');
 
 			await act(async () => finish(weightsResult([[STRENGTH, 2]])));
 		});
 
 		it('shows the time left beside the elapsed time once an iteration is done, and raises it when Target ± plans more', async () => {
-			let report!: (metrics: object) => void;
+			let report!: (metrics: Parameters<typeof ProgressMetrics.create>[0]) => void;
 			let finish!: (result: StatWeightsResult) => void;
 			player.computeStatWeights.mockImplementation(
 				(_stats, _pseudo, _ref, onProgress) =>
 					new Promise(resolve => {
-						report = onProgress;
+						report = metrics => onProgress(ProgressMetrics.create(metrics));
 						finish = resolve;
 					}),
 			);

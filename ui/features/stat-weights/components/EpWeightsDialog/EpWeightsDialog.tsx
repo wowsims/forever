@@ -11,7 +11,7 @@ import { useSimStore } from '@sim/hooks/useSimStore';
 import { useStatWeights } from '@sim/hooks/useStatWeights';
 import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
 import { useUiStore } from '@sim/hooks/useUiStore';
-import { Stats } from '@sim/proto/stats';
+import { Stats, UnitStat } from '@sim/proto/stats';
 import { precisionRunnable } from '@sim/settings/precision';
 import { STAT_WEIGHTS_PRECISION_DEFAULTS, type StatWeightActionSettings } from '@sim/settings/stat_weight_settings';
 import { subscribeAll, subscribePlayerField, subscribeStatWeightsChange } from '@sim/state/subscriptions';
@@ -47,6 +47,7 @@ import { statsTableColumns } from '../../model/stats_table';
 import { PrecisionOptions } from '../PrecisionOptions';
 import { SavedEpWeights } from '../SavedEpWeights';
 import { EpReferenceOptions } from './EpReferenceOptions';
+import { type EpStatProgressHandle, HandleEpStatProgress } from './EpStatProgress';
 import { EpWeightsOptions } from './EpWeightsOptions';
 import { EpWeightsTable } from './EpWeightsTable';
 import { StatsType } from './types';
@@ -92,6 +93,7 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 	const [simResult, setSimResult] = useState<StatWeightsResult | null>(null);
 	const [progress, setProgress] = useState<ProgressTrackerState>({ stage: 'initializing' });
 	const progressRef = useRef<ProgressTrackerHandle>(null);
+	const statProgressRef = useRef<EpStatProgressHandle>(null);
 	// When the run started and its iterations as last reported; Target ± moves the total as each round projects it.
 	const runCounts = useRef({ startedAt: 0, completed: 0, total: 0 });
 	const {
@@ -102,7 +104,10 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 	} = useStatWeights({
 		onProgress: metrics => {
 			// The result's message carries no counts and no ±, so the bar keeps the last report until the dialog closes.
-			if (!metrics.finalWeightResult) progressRef.current?.setProgress(trackerProgress(metrics));
+			if (!metrics.finalWeightResult) {
+				progressRef.current?.setProgress(trackerProgress(metrics));
+				statProgressRef.current?.setStats(metrics.weightStats, metrics.precisionTarget);
+			}
 			// The result and error reports carry no counts.
 			if (metrics.totalIterations) Object.assign(runCounts.current, { completed: metrics.completedIterations, total: metrics.totalIterations });
 		},
@@ -317,6 +322,8 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 					title={i18n.t('sidebar.buttons.stat_weights.modal.title')}
 					state={progress}
 					hasProgressBar
+					// A row's ± is per point of its stat, as the target is, so it takes the plain name where the table's row says "1%".
+					belowBar={<HandleEpStatProgress ref={statProgressRef} nameOf={unitStat => UnitStat.fromIndex(unitStat).getShortName(player.getClass())} />}
 					afterElapsed={<TimeLeft secondsRemaining={secondsRemaining} />}
 					onCancel={onCancel}
 				/>

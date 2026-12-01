@@ -881,7 +881,8 @@ type roundStepStatWeights struct {
 	rule  *proto.RoundRule
 	state *proto.RoundState
 	calc  *proto.StatWeightsCalcRequest
-	error float64 // The last round's.
+	error float64                          // The last round's.
+	stats []*proto.StatWeightsStatProgress // The last round's.
 }
 
 func (r *roundStepStatWeights) Take(lane int32, result *proto.RaidSimResult) *proto.RoundBlock {
@@ -912,11 +913,13 @@ func (r *roundStepStatWeights) Step(round int32, live []int32, blocks []*proto.R
 		r.calc = got.WeightsCalc
 	}
 	r.error = got.Error
+	r.stats = got.WeightStats
 	return rounds.Decision{Leave: got.Leave, End: got.End, Projected: got.ProjectedIterations}
 }
 
 // The request's lanes run natively and decided by RoundStep alone give, byte for byte, the weights of the native run,
-// which stops every stat at the same count, and its last round's ± is the native run's last report's. Returns the
+// which stops every stat at the same count, and its last round's ± and stats are the native run's last report's. With
+// a target the native run names every stat from its first report on, and without one it names none. Returns the
 // stepped run's weights inputs.
 func checkStatWeightsThroughRoundStep(t *testing.T, request *proto.StatWeightsRequest) *proto.StatWeightsCalcRequest {
 	t.Helper()
@@ -924,10 +927,17 @@ func checkStatWeightsThroughRoundStep(t *testing.T, request *proto.StatWeightsRe
 	core.StatWeightsAsync(googleProto.Clone(request).(*proto.StatWeightsRequest), progress, "stat weights through RoundStep "+t.Name())
 	var want *proto.StatWeightsResult
 	var last *proto.ProgressMetrics
+	statCount := 0
+	if request.GetTarget().GetEpCi() > 0 {
+		statCount = len(request.StatsToWeigh) + len(request.PseudoStatsToWeigh)
+	}
 	for message := range progress {
 		if message.FinalWeightResult != nil {
 			want = message.FinalWeightResult
 			break
+		}
+		if len(message.WeightStats) != statCount {
+			t.Fatalf("a report names %d stats, want %d", len(message.WeightStats), statCount)
 		}
 		last = message
 	}
@@ -958,6 +968,9 @@ func checkStatWeightsThroughRoundStep(t *testing.T, request *proto.StatWeightsRe
 	}
 	if last == nil || last.PrecisionError != rule.error || last.PrecisionTarget != request.GetTarget().GetEpCi() {
 		t.Fatalf("the native run's last report %v, want ± %v against %v", last, rule.error, request.GetTarget().GetEpCi())
+	}
+	if !slices.EqualFunc(last.WeightStats, rule.stats, func(a, b *proto.StatWeightsStatProgress) bool { return googleProto.Equal(a, b) }) {
+		t.Fatalf("the native run's last report names the stats %v, and the last round through RoundStep %v", last.WeightStats, rule.stats)
 	}
 	return rule.calc
 }

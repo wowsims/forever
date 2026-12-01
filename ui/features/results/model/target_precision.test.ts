@@ -37,11 +37,11 @@ describe('runningPrecisionLine', () => {
 	afterAll(() => i18n.removeResourceBundle('en', 'translation'));
 	const line = (precisionError: number, precisionTarget: number, unit?: string) => runningPrecisionLine({ precisionError, precisionTarget }, unit);
 
-	it('reads the ± and the target at the decimals the target was entered with, two to four', () => {
-		expect(line(0.3125, 0.2)).toBe('±0.31% → 0.20%');
-		expect(line(1.234, 1, 'DPS')).toBe('±1.23 → 1.00 DPS');
-		expect(line(0.0141, 0.0125, 'EP')).toBe('±0.0141 → 0.0125 EP');
-		expect(line(0.00512, 0.004, 'EP')).toBe('±0.005 → 0.004 EP');
+	it('reads the target at the decimals it was entered with, two to four, and the ± at one more', () => {
+		expect(line(0.3125, 0.2)).toBe('±0.313% → 0.20%');
+		expect(line(1.234, 1, 'DPS')).toBe('±1.234 → 1.00 DPS');
+		expect(line(0.0141, 0.0125, 'EP')).toBe('±0.01410 → 0.0125 EP');
+		expect(line(0.00512, 0.004, 'EP')).toBe('±0.0051 → 0.004 EP');
 	});
 
 	it('reads the target alone before a ±, and nothing without a target', () => {

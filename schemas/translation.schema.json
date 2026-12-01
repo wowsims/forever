@@ -11877,6 +11877,9 @@
 						"result_cap_reached": {
 							"type": "string"
 						},
+						"error": {
+							"type": "string"
+						},
 						"running": {
 							"type": "string"
 						},
@@ -11899,6 +11902,7 @@
 						"max_multiplier_tooltip",
 						"result",
 						"result_cap_reached",
+						"error",
 						"running",
 						"running_target",
 						"running_unit",
@@ -11983,6 +11987,22 @@
 										},
 										"mitigation_reference": {
 											"type": "string"
+										},
+										"progress": {
+											"type": "object",
+											"properties": {
+												"error": {
+													"type": "string"
+												},
+												"done": {
+													"type": "string"
+												},
+												"running": {
+													"type": "string"
+												}
+											},
+											"additionalProperties": false,
+											"required": ["error", "done", "running"]
 										},
 										"reference_description": {
 											"type": "string"
@@ -12257,6 +12277,7 @@
 										"dps_tps_reference",
 										"healing_reference",
 										"mitigation_reference",
+										"progress",
 										"reference_description",
 										"simulated_step_percent",
 										"simulated_step_description",

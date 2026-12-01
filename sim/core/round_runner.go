@@ -302,6 +302,7 @@ func stepStatWeights(request *proto.RoundStepRequest) *proto.RoundStepResult {
 
 	decision := rule.Step(request.Round, request.Live, blocks)
 	result := roundStepResult(request, rule.Save(), decision, rule.errorCi)
+	result.WeightStats = rule.statProgress
 	if decision.End {
 		result.WeightsCalc = rule.calc()
 	}

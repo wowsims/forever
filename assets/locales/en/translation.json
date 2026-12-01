@@ -3469,6 +3469,7 @@
 			"max_multiplier_tooltip": "The most iterations a run may take, in thousands. Empty sets no cap.",
 			"result": "±{{error}}% · {{iterations}} iterations",
 			"result_cap_reached": "±{{error}}% · cap reached · {{iterations}} iterations",
+			"error": "±{{error}}",
 			"running": "±{{error}}% → {{target}}%",
 			"running_target": "→ {{target}}%",
 			"running_unit": "±{{error}} → {{target}} {{unit}}",
@@ -3491,6 +3492,11 @@
 				"modal": {
 					"title": "Calculate Stat Weights",
 					"ep": "EP",
+					"progress": {
+						"error": "± EP",
+						"done": "Done",
+						"running": "Running"
+					},
 					"weights": "Weights",
 					"settings": "Settings",
 					"show_as": "Show as:",

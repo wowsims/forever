@@ -280,11 +280,18 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
   In the browser `RoundStepResult.error`
   carries it and each tool keeps the last stepped value; natively the progress closure reads the rule's field on the
   goroutine that steps it. A ± that is not a number is left out of a widest, and the readout
-  (`runningPrecisionLine` in `ui/features/results/model/target_precision.ts`) shows the target alone for a ± of 0.
+  (`runningPrecisionLine` in `ui/features/results/model/target_precision.ts`) shows the target alone for a ± of 0, and
+  a ± at one decimal more than its target, so a ± that rounds to the target reads as still above it.
 - **Stat weights step the same way.** `statWeightRule` (`sim/core/statweight_rule.go`) decides natively inside
   `RunLanes`; in the browser `runConcurrentStatWeights` (`ui/sim/wasm/stat_weights.ts`) sends each round to
   `core.RoundStep` with the rule from `StatWeightRequestsData.rule`, and the round that ends the run returns the
-  inputs `statWeightCompute` takes (`RoundStepResult.weights_calc`). TS adds no floats.
+  inputs `statWeightCompute` takes (`RoundStepResult.weights_calc`). TS adds no floats. With a target the rule lists
+  every stat after each round, its widest EP ± among the targeted metrics and whether it has left
+  (`RoundStepResult.weight_stats`, `ProgressMetrics.weight_stats`; a list of its own each round, as the progress
+  message keeps it on another goroutine), and the dialog shows a row per stat (`EpStatProgress`). The stats all run
+  in the same rounds, so the run's ± is the widest among the stats the round stepped, and a row's ± is per point of
+  its stat, as the target is, where the results table's row is per 1 %. A fixed count computes no ± while it runs and
+  names no stat.
 - **A stat sweep runs each stat as one run whose lanes are its steps** (`rounds.Sweep` in `sim/core/rounds/sweep.go`;
   `runStatSweep` in `sim/core/statsweep.go` natively and on `/statSweepAsync`, `runConcurrentStatSweep` in
   `ui/sim/wasm/stat_sweep.ts` on two or more wasm workers). Lane 0 is change 0, then the steps above it going up, then
