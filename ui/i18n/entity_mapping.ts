@@ -342,15 +342,12 @@ export const sourceFilterI18nKeys: Record<SourceFilterOption, string> = {
 	[SourceFilterOption.SourceRaid]: 'raid',
 };
 
-export const itemQualityI18nKeys: Record<ItemQuality, string> = {
-	[ItemQuality.ItemQualityJunk]: 'junk',
-	[ItemQuality.ItemQualityCommon]: 'common',
+// The qualities the gear filter offers.
+export const itemQualityI18nKeys: Partial<Record<ItemQuality, string>> = {
 	[ItemQuality.ItemQualityUncommon]: 'uncommon',
 	[ItemQuality.ItemQualityRare]: 'rare',
 	[ItemQuality.ItemQualityEpic]: 'epic',
 	[ItemQuality.ItemQualityLegendary]: 'legendary',
-	[ItemQuality.ItemQualityArtifact]: 'artifact',
-	[ItemQuality.ItemQualityHeirloom]: 'heirloom',
 };
 
 export const raidFilterI18nKeys: Record<RaidFilterOption, string> = {

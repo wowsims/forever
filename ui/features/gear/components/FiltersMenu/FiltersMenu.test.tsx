@@ -152,15 +152,11 @@ describe('FiltersMenu', () => {
 		expect(bonusOptions('filters-item-stats')).toEqual(['StatStrength', 'StatAgility', 'StatStamina']);
 	});
 
-	it('offers the qualities the items have, in enum order', () => {
-		items = [
-			UIItem.create({ id: 1, quality: ItemQuality.ItemQualityEpic }),
-			UIItem.create({ id: 2, quality: ItemQuality.ItemQualityUncommon }),
-			UIItem.create({ id: 3, quality: ItemQuality.ItemQualityEpic }),
-		];
+	it('offers uncommon through legendary, whatever qualities the items have', () => {
+		items = [UIItem.create({ id: 1, quality: ItemQuality.ItemQualityCommon }), UIItem.create({ id: 2, quality: ItemQuality.ItemQualityEpic })];
 		setup();
 
-		expect(bonusOptions('filters-item-quality')).toEqual(['ItemQualityUncommon', 'ItemQualityEpic']);
+		expect(bonusOptions('filters-item-quality')).toEqual(['ItemQualityUncommon', 'ItemQualityRare', 'ItemQualityEpic', 'ItemQualityLegendary']);
 	});
 
 	it('portals into the sim root for the spec theme, writes a source toggle and a faction pick back through the sim, and closes on its own close button', async () => {

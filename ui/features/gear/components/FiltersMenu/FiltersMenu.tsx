@@ -3,7 +3,7 @@ import {
 	type ArmorType,
 	type CreatureFamily,
 	Faction,
-	type ItemQuality,
+	ItemQuality,
 	ItemSlot,
 	type MobType,
 	type RangedWeaponType,
@@ -52,6 +52,9 @@ type FilterNumberField = { [K in keyof DatabaseFilters]-?: DatabaseFilters[K] ex
 
 const SPEED_OPTIONS = { float: true, positive: true };
 
+// Lower qualities are never worth filtering for, and the database holds no higher one.
+const FILTER_QUALITIES = [ItemQuality.ItemQualityUncommon, ItemQuality.ItemQualityRare, ItemQuality.ItemQualityEpic, ItemQuality.ItemQualityLegendary];
+
 export interface FiltersMenuViewProps {
 	slot: ItemSlot;
 	open: boolean;
@@ -68,7 +71,7 @@ export interface FiltersMenuViewProps {
 	creatureFamilies: ReadonlyArray<CreatureFamily>;
 	/** The stats some item carries, by itself or with a random suffix; picking several narrows the list to the items with all of them. */
 	itemStats: ReadonlyArray<Stat>;
-	/** The qualities some item has; picking several narrows the list to the items of any of them. */
+	/** The qualities on offer; picking several narrows the list to the items of any of them. */
 	itemQualities: ReadonlyArray<ItemQuality>;
 	canDualWield: boolean;
 	/** The player's race's faction, which names the faction filter's default option. */
@@ -325,7 +328,7 @@ export const FiltersMenu = ({ slot, open, onOpenChange }: FiltersMenuProps) => {
 	const filters = useStoreSubscribe(subscribeSimField(sim, 'filters'), () => sim.getFilters());
 	const playerClass = player.getPlayerClass();
 	const raceFaction = useStoreSubscribe(subscribePlayerField(player, 'race'), () => player.getFaction());
-	const { areaTypes, mobTypes, creatureFamilies, itemStats, itemQualities } = useMemo(() => {
+	const { areaTypes, mobTypes, creatureFamilies, itemStats } = useMemo(() => {
 		const items = sim.db.getAllItems();
 		const listed = <T extends number>(typesOf: (item: (typeof items)[number]) => Array<T>) => [...new Set(items.flatMap(typesOf))].sort((a, b) => a - b);
 		// Each random suffix is read once, however many items can roll it.
@@ -340,7 +343,6 @@ export const FiltersMenu = ({ slot, open, onOpenChange }: FiltersMenuProps) => {
 			mobTypes: listed(item => item.mobTypes),
 			creatureFamilies: listed(item => item.creatureFamilies),
 			itemStats: [...carried].sort((a, b) => a - b),
-			itemQualities: listed(item => [item.quality]),
 		};
 	}, [sim.db]);
 
@@ -362,7 +364,7 @@ export const FiltersMenu = ({ slot, open, onOpenChange }: FiltersMenuProps) => {
 			mobTypes={mobTypes}
 			creatureFamilies={creatureFamilies}
 			itemStats={itemStats}
-			itemQualities={itemQualities}
+			itemQualities={FILTER_QUALITIES}
 			canDualWield={player.getPlayerSpec().canDualWield}
 			raceFaction={raceFaction}
 		/>

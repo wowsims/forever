@@ -480,17 +480,13 @@
 				"item_qualities": {
 					"type": "object",
 					"properties": {
-						"junk": { "type": "string" },
-						"common": { "type": "string" },
 						"uncommon": { "type": "string" },
 						"rare": { "type": "string" },
 						"epic": { "type": "string" },
-						"legendary": { "type": "string" },
-						"artifact": { "type": "string" },
-						"heirloom": { "type": "string" }
+						"legendary": { "type": "string" }
 					},
 					"additionalProperties": false,
-					"required": ["junk", "common", "uncommon", "rare", "epic", "legendary", "artifact", "heirloom"]
+					"required": ["uncommon", "rare", "epic", "legendary"]
 				},
 				"raids": {
 					"type": "object",
@@ -1733,6 +1729,7 @@
 				"creature_families",
 				"area_types",
 				"sources",
+				"item_qualities",
 				"raids",
 				"armor_types",
 				"weapon_types",
@@ -2102,6 +2099,7 @@
 								"source",
 								"raids",
 								"newly_discovered",
+								"quality",
 								"stats",
 								"bonus",
 								"faction_labels"

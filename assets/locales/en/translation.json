@@ -143,14 +143,10 @@
 			"world_drop": "World Drop"
 		},
 		"item_qualities": {
-			"junk": "Poor",
-			"common": "Common",
 			"uncommon": "Uncommon",
 			"rare": "Rare",
 			"epic": "Epic",
-			"legendary": "Legendary",
-			"artifact": "Artifact",
-			"heirloom": "Heirloom"
+			"legendary": "Legendary"
 		},
 		"raids": {
 			"unknown": "Unknown",
