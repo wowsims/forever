@@ -111,7 +111,7 @@ and counting all 15 still gives 15 against 383. Windows of 150, 300 and 500 ms g
   and buff events were fetched: 222,522 Blizzard casts of 5,678 mages in 5,108 reports, all fights. The 405 reports
   with a cast from 2026-12-01 01:00 UTC are listed below
 - Game build: 1.60.1.70888 to 1.60.1.71139, by report date; the casts from 2026-12-01 01:00 UTC ran after hotfix
-  push 114497. Which earlier hotfix each player ran is not recorded
+  push 114497. Which push changed the roll is not recorded, nor the hotfix each player ran
 - Date: 2026-11-11 to 2026-12-01
 - Pull request: #1334
 
@@ -123,7 +123,8 @@ later, 5 to 45 ms after it. A cast that two reports hold counts once.
 
 The roll gains in the later window on most mages and at the cast on some. Casts before 2026-12-01 01:00 UTC also gain
 at the cast from a roll the game no longer makes, so they are read in the later window alone and as a share of the
-same window's rate on ranks within 11 levels of the mage.
+same window's rate on ranks within 11 levels of the mage. Rank 6 casts gain at the cast on 8.9% in the hour from
+2026-12-01 00:00 UTC and on 1.6% in the hour from 01:00, so the time is known to the hour.
 
 Casts of rank 6 by level 60 mages from 2026-12-01 01:00 UTC, with a gain in either window:
 
