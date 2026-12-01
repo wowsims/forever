@@ -1,12 +1,13 @@
 {
 	"type": "TypeAPL",
 	"prepullActions": [
+		{"action":{"castSpell":{"spellId":{"itemId":13937}}},"doAtValue":{"math":{"op":"OpMul","lhs":{"math":{"op":"OpAdd","lhs":{"spellCastTime":{"spellId":{"spellId":1326082}}},"rhs":{"spellGcdHastedDuration":{"spellId":{"spellId":1326082}}}}},"rhs":{"const":{"val":"-1"}}}}},
 		{"action":{"castSpell":{"spellId":{"spellId":1259705}}},"doAtValue":{"math":{"op":"OpMul","lhs":{"math":{"op":"OpAdd","lhs":{"spellCastTime":{"spellId":{"spellId":1326082}}},"rhs":{"spellGcdHastedDuration":{"spellId":{"spellId":1259705}}}}},"rhs":{"const":{"val":"-1"}}}}},
 		{"action":{"castSpell":{"spellId":{"spellId":1326082}}},"doAtValue":{"math":{"op":"OpMul","lhs":{"spellCastTime":{"spellId":{"spellId":1326082}}},"rhs":{"const":{"val":"-1"}}}}}
 	],
 	"priorityList": [
 		{"action":{"condition":{"and":{"vals":[{"cmp":{"op":"OpEq","lhs":{"auraNumStacks":{"auraId":{"spellId":400625},"includeReactionTime":true}},"rhs":{"const":{"val":"3"}}}},{"not":{"val":{"spellIsCasting":{"spellId":{"spellId":18809}}}}}]}},"castSpell":{"spellId":{"spellId":18809}}}},
-		{"action":{"castSpell":{"spellId":{"spellId":10199}}}},
+		{"action":{"condition":{"cmp":{"op":"OpLe","lhs":{"spellTimeToReady":{"spellId":{"spellId":10199,"rank":7}}},"rhs":{"const":{"val":"200ms"}}}},"castSpell":{"spellId":{"spellId":10199}}}},
 		{"action":{"condition":{"cmp":{"op":"OpLe","lhs":{"currentManaPercent":{}},"rhs":{"const":{"val":"10%"}}}},"groupReference":{"groupName":"Evocation"}}},
 		{"action":{"condition":{"or":{"vals":[{"auraIsActive":{"auraId":{"spellId":400589},"includeReactionTime":true}},{"spellIsReady":{"spellId":{"spellId":1326082}}}]}},"autocastOtherCooldowns":{}}},
 		{"action":{"condition":{"auraIsActive":{"auraId":{"spellId":400589},"includeReactionTime":true}},"castSpell":{"spellId":{"spellId":10212}}}},

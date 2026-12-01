@@ -22,7 +22,8 @@ export const StandardTalents = {
 };
 
 // Measured on the earlier Testing gear with the Standard talents over a three minute fight. The gear has 8.2% hit, so hit
-// is measured with 40 hit rating taken off, for its value below the 8% cap.
+// is measured with 40 hit rating taken off, for its value below the 8% cap. Fire Damage is measured on the Default
+// build's gear.
 export const PreBiSEpWeights = PresetUtils.makePresetEpWeights(
 	'Pre-BiS',
 	Stats.fromMap(
@@ -37,6 +38,7 @@ export const PreBiSEpWeights = PresetUtils.makePresetEpWeights(
 			[Stat.StatExpertiseRating]: 3.5,
 			[Stat.StatArmorPenetration]: 0.37,
 			[Stat.StatSpellDamage]: 1.27,
+			[Stat.StatFireDamage]: 0.69,
 			[Stat.StatNatureDamage]: 0.72,
 			[Stat.StatSpellPiercing]: 2.52,
 		},

@@ -1,6 +1,7 @@
 {
 	"type": "TypeAPL",
 	"prepullActions": [
+		{"action":{"castSpell":{"spellId":{"itemId":13937}}},"doAtValue":{"math":{"op":"OpMul","lhs":{"spellCastTime":{"spellId":{"spellId":18809}}},"rhs":{"const":{"val":"-1"}}}}},
 		{"action":{"castSpell":{"spellId":{"spellId":18809}}},"doAtValue":{"math":{"op":"OpMul","lhs":{"spellCastTime":{"spellId":{"spellId":18809}}},"rhs":{"const":{"val":"-1"}}}}}
 	],
 	"priorityList": [

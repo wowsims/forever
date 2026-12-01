@@ -2586,9 +2586,9 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-TheLobotomizer-19324"
  value: {
-  dps: 761.14733
-  tps: 783.79475
-  dtps: 8.7631
+  dps: 761.16538
+  tps: 783.80461
+  dtps: 8.77026
   hps: 15.63972
  }
 }

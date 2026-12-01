@@ -11,6 +11,7 @@ func (priest *Priest) registerPrayerOfHealing(_ int32, rank *spelldata.Spell) {
 
 	config := spelldata.SpellConfig(&priest.Unit, rank, spelldata.Magic(core.ProcMaskSpellHealing))
 	config.ClassSpellMask = PriestSpellPrayerOfHealing
+	config.BonusCoefficient *= priest.downrankMultiplier(rank)
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		party := priest.Party
 		if targetAgent := priest.Env.Raid.GetPlayerFromUnit(target); targetAgent != nil {

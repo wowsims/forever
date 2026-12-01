@@ -731,6 +731,12 @@ func OncePerCast() (first func(sim *Simulation, spell *Spell) bool, reset func()
 	return first, reset
 }
 
+// The share of a proc's chance a spell keeps for its level: all of it down to 12 levels under the
+// caster, none from 32 levels under, and a straight line between (EV-0149).
+func SpellLevelShare(casterLevel int32, spellLevel int32) float64 {
+	return max(0, min(1, float64(spellLevel+32-casterLevel)/20))
+}
+
 // Attaches a SpellMod to a parent Aura
 // Returns parent aura for chaining
 func (parentAura *Aura) AttachSpellMod(spellModConfig SpellModConfig) *Aura {
