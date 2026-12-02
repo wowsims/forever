@@ -891,8 +891,8 @@ dps_results: {
 dps_results: {
  key: "TestFFB-AllItems-LapidisTankardofTidesippe-4696"
  value: {
-  dps: 882.75004
-  tps: 907.10856
+  dps: 880.36755
+  tps: 904.39324
  }
 }
 dps_results: {
