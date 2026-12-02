@@ -334,7 +334,7 @@ func TestBulkSimRaceFinishesAtThePrecisionOfTheBaseRequest(t *testing.T) {
 }
 
 // A precision whose target is 0 or below, or not a number, and a request with neither a precision nor a count end the
-// run with an error that names the field, natively and in a browser session.
+// run with an error that names the field, natively, in a browser session and before the candidates are generated.
 func TestBulkSimRefusesASettingThatCannotFinish(t *testing.T) {
 	for name, c := range map[string]struct {
 		options *proto.SimOptions
@@ -354,6 +354,12 @@ func TestBulkSimRefusesASettingThatCannotFinish(t *testing.T) {
 		opened := BulkRaceOpen(&proto.BulkRaceOpenRequest{Session: "finish " + name, Request: request, Workers: 1})
 		if !strings.Contains(opened.Failed.GetMessage(), c.field) {
 			t.Errorf("%s: the session opened with %v, want an error naming %s", name, opened.Failed, c.field)
+		}
+		ungenerated := bulkSimTestRequest(100, 0)
+		ungenerated.BaseRequest.SimOptions = c.options
+		ungenerated.BulkSettings = &proto.BulkSettings{}
+		if err := EnsureBulkSimCandidatesGenerated(ungenerated); err == nil || !strings.Contains(err.Error(), c.field) {
+			t.Errorf("%s: generating the candidates answered %v, want an error naming %s", name, err, c.field)
 		}
 	}
 }

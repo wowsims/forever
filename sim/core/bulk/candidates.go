@@ -92,6 +92,10 @@ func EnsureBulkSimCandidatesGenerated(request *proto.BulkSimRequest) error {
 	if request.GetBaseRequest() == nil || request.GetBaseRequest().GetRaid() == nil {
 		return fmt.Errorf("bulk sim request is missing base raid")
 	}
+	// Generation can take minutes, so a setting that cannot finish the race is refused before it.
+	if failed := bulkSimFinishError(request.GetBaseRequest().GetSimOptions()); failed != "" {
+		return fmt.Errorf("%s", failed)
+	}
 	generator, buildErr := newGeneratorFromRequest(request)
 	if buildErr != nil {
 		return buildErr

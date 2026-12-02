@@ -55,6 +55,8 @@ export const runPrecisionTargetSim = (
 	signals: SimSignals,
 ): Promise<RaidSimResult> => {
 	const { precision } = request.simOptions!;
+	// A target that cannot run goes whole to one worker, whose sim refuses it before any work, with its own message.
+	if (!(precision!.targetErrorPct > 0)) return workerPool.raidSimAsync(request, onProgress, signals);
 	const maxIterations = simTargetCap(request.simOptions!);
 	const rule = RoundRule.create({ maxIterations, sim: precision });
 	let state: RoundState | undefined;

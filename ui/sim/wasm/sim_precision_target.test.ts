@@ -129,6 +129,25 @@ const seedsOf = (blocks: HeldBlock[]) => blocks.map(({ request }) => request.sim
 const steppedRounds = (pool: ReturnType<typeof makePool>['pool']) => pool.roundStep.mock.calls.map(([request]) => request.round);
 
 describe('runPrecisionTargetSim', () => {
+	it('hands a target that cannot run whole to one worker, with its precision, and runs no block or presim of its own', async () => {
+		for (const targetErrorPct of [0, -0.5, NaN]) {
+			const { pool, workerPool, held } = makePool(8, 20);
+			const request = presimRequest(10_000);
+			request.simOptions!.precision!.targetErrorPct = targetErrorPct;
+			const refused = RaidSimResult.create({ error: ErrorOutcome.create({ message: 'refused' }) });
+
+			const run = runPrecisionTargetSim(request, workerPool, noop, newSignals());
+			await vi.waitFor(() => expect(held).toHaveLength(1));
+			held[0].end(refused);
+
+			expect(await run).toBe(refused);
+			expect(held[0].request).toBe(request);
+			expect(held[0].workerIndex).toBeUndefined();
+			expect(pool.resolvePresims).not.toHaveBeenCalled();
+			expect(pool.roundStep).not.toHaveBeenCalled();
+		}
+	});
+
 	it('keeps every worker busy, each taking its next block once its step returns', async () => {
 		const { pool, workerPool, held } = makePool(8, 20);
 		const returnStep = holdNextStep(pool);

@@ -1133,6 +1133,7 @@ func TestEnsureBulkSimCandidatesGeneratedLeavesOutTheWornGear(t *testing.T) {
 	items[proto.ItemSlot_ItemSlotFinger1] = &proto.ItemSpec{Id: bulkEnchantRingRID}
 	items[proto.ItemSlot_ItemSlotFinger2] = &proto.ItemSpec{Id: bulkEnchantRingSID}
 	base := &proto.RaidSimRequest{
+		SimOptions: &proto.SimOptions{Iterations: 100},
 		Raid: core.SinglePlayerRaidProto(&proto.Player{
 			Class:     proto.Class_ClassWarrior,
 			Race:      proto.Race_RaceOrc,
