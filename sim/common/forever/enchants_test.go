@@ -713,7 +713,7 @@ func TestRevelationRollsOncePerHitEvent(t *testing.T) {
 	}
 }
 
-// Enchant Weapon - Insight 8216 rolls once per cast (EV-0229).
+// Enchant Weapon - Insight 8216 rolls once per spell a moment (EV-0229).
 func TestInsightRollsOncePerCast(t *testing.T) {
 	const casts, enemies = 600, 5
 	sim, character := enchantWearerFacing(t, 8216, proto.Class_ClassMage, &proto.Player_Mage{Mage: &proto.Mage{}}, enemies)
@@ -779,17 +779,79 @@ func TestInsightRollsOncePerCast(t *testing.T) {
 	if want := 2 * casts * chance * share; float64(procs) < want*0.7 || float64(procs) > want*1.3 {
 		t.Errorf("%d moments of %d hits at a level share of %.2f procced Insight %d times, want about %.0f, one roll a moment", 2*casts, enemies, share, procs, want)
 	}
+
+	// Two spells at one moment roll once each: Arcane Explosion's cast and a proc's hit.
+	procs = 0
+	for range casts {
+		buff.Deactivate(sim)
+		trigger.Icd.Reset()
+		mage.explosion.Cast(sim, character.CurrentTarget)
+		character.OnSpellHitDealt(sim, mage.echo, &core.SpellResult{Target: character.CurrentTarget, Outcome: core.OutcomeHit, Damage: 1})
+		stepTo(t, sim, sim.CurrentTime+2*core.SpellBatchWindow)
+		if buff.IsActive() {
+			procs++
+		}
+	}
+	if want := casts * (1 - (1-chance)*(1-chance)); float64(procs) < want*0.85 || float64(procs) > want*1.15 {
+		t.Errorf("%d moments of a cast and a proc's hit procced Insight %d times, want about %.0f, one roll a spell", casts, procs, want)
+	}
 }
 
-// Insight 8216 rolls on no item spell's hit or landing, Bolt's Charged Eyeball's or Skullforge Brand's (EV-0161).
-func TestInsightHearsNoSpellAnItemCasts(t *testing.T) {
+// Insight 8216 rolls on no heal of Judgement of Light's debuff, whoever put it up (EV-0161).
+func TestInsightRollsOnNoJudgementOfLightHeal(t *testing.T) {
+	const heals = 200
+	items := weaponSlots(1613, 0)
+	items[proto.ItemSlot_ItemSlotMainHand].Enchant = 8216
+	player := &proto.Player{
+		Name: "Wearer", Class: proto.Class_ClassMage, Race: proto.Race_RaceHuman,
+		Equipment: &proto.EquipmentSpec{Items: items},
+		Buffs:     &proto.IndividualBuffs{},
+		Rotation:  &proto.APLRotation{},
+	}
+	core.WithSpec(player, &proto.Player_Mage{Mage: &proto.Mage{}})
+	sim := core.NewSim(&proto.RaidSimRequest{
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+		Raid: &proto.Raid{
+			Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}},
+			Debuffs: &proto.Debuffs{JudgementOfLight: true},
+		},
+		Encounter: &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 600},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	character := sim.Raid.Parties[0].Players[0].GetCharacter()
+	buff := character.GetAuraByID(core.ActionID{SpellID: 1299796})
+	trigger := character.GetAura("Enchant Weapon - Insight")
+	heal := character.GetSpell(core.ActionID{SpellID: 20343})
+	if buff == nil || trigger == nil || trigger.Icd == nil || heal == nil {
+		t.Fatal("8216 registers no buff or trigger with a cooldown, or the raid no Judgement of Light heal 20343")
+	}
+	procs := 0
+	for range heals {
+		buff.Deactivate(sim)
+		trigger.Icd.Reset()
+		heal.Cast(sim, &character.Unit)
+		stepTo(t, sim, sim.CurrentTime+2*core.SpellBatchWindow)
+		if buff.IsActive() {
+			procs++
+		}
+	}
+	if procs != 0 {
+		t.Errorf("%d Judgement of Light heals procced Insight %d times, want none", heals, procs)
+	}
+}
+
+// Insight 8216 rolls on the hit or landing of an item's spell at its level share: Heart of Wyrmthalak's Flame
+// Lash at all of it, Skullforge Brand, at spell level 40, at part of it, and Bolt's Charged Eyeball's shock, with
+// no level, at none (EV-0161).
+func TestInsightRollsOnAnItemsSpellAtItsLevel(t *testing.T) {
 	const rolls = 200
 	items := weaponSlots(13361, 0)
 	items[proto.ItemSlot_ItemSlotMainHand].Enchant = 8216
-	for len(items) <= int(proto.ItemSlot_ItemSlotTrinket1) {
+	for len(items) <= int(proto.ItemSlot_ItemSlotTrinket2) {
 		items = append(items, &proto.ItemSpec{})
 	}
 	items[proto.ItemSlot_ItemSlotTrinket1] = &proto.ItemSpec{Id: 280032}
+	items[proto.ItemSlot_ItemSlotTrinket2] = &proto.ItemSpec{Id: 22321}
 	sim, character := wearerOf(t, items, proto.Class_ClassMage, &proto.Player_Mage{Mage: &proto.Mage{}}, 1)
 	mage := sim.Raid.Parties[0].Players[0].(*testMage)
 	character.AutoAttacks.CancelAutoSwing(sim)
@@ -798,8 +860,9 @@ func TestInsightHearsNoSpellAnItemCasts(t *testing.T) {
 	trigger := character.GetAura("Enchant Weapon - Insight")
 	shock := character.GetSpell(core.ActionID{SpellID: 1315996})
 	brand := character.GetSpell(core.ActionID{SpellID: 17484})
-	if buff == nil || trigger == nil || trigger.Icd == nil || shock == nil || brand == nil {
-		t.Fatal("8216 registers no buff or trigger with a cooldown, or the items no shock 1315996 or brand 17484")
+	lash := character.GetSpell(core.ActionID{SpellID: 27655})
+	if buff == nil || trigger == nil || trigger.Icd == nil || shock == nil || brand == nil || lash == nil {
+		t.Fatal("8216 registers no buff or trigger with a cooldown, or the items no shock 1315996, brand 17484 or lash 27655")
 	}
 	procs := func(roll func()) (n int) {
 		for range rolls {
@@ -819,13 +882,23 @@ func TestInsightHearsNoSpellAnItemCasts(t *testing.T) {
 		}
 	}
 
-	for name, roll := range map[string]func(){
-		"Grounded Electroshock hits":      hit(shock, 1),
-		"Skullforge Brand hits":           hit(brand, 1),
-		"Skullforge Brand's applications": func() { brand.Cast(sim, target) },
+	if got := procs(hit(shock, 1)); got != 0 {
+		t.Errorf("%d Grounded Electroshock hits procced Insight %d times, want none", rolls, got)
+	}
+	chance := spelldata.MustFind(1248758).StatedChance()
+	share := func(id int32) float64 {
+		return core.SpellLevelShare(character.Level, int32(spelldata.MustFind(id).SpellLevel))
+	}
+	for name, roll := range map[string]struct {
+		roll  func()
+		share float64
+	}{
+		"Flame Lash hits":                 {hit(lash, 1), share(27655)},
+		"Skullforge Brand hits":           {hit(brand, 1), share(17484)},
+		"Skullforge Brand's applications": {func() { brand.Cast(sim, target) }, share(17484)},
 	} {
-		if got := procs(roll); got != 0 {
-			t.Errorf("%d %s procced Insight %d times, want none", rolls, name, got)
+		if got, want := float64(procs(roll.roll)), rolls*chance*roll.share; got < want*0.7 || got > want*1.3 {
+			t.Errorf("%d %s procced Insight %.0f times, want about %.0f", rolls, name, got, want)
 		}
 	}
 	if procs(func() { mage.explosion.Cast(sim, target) }) == 0 {
@@ -1143,42 +1216,49 @@ func TestGrandArcanistRestoresItsBuffsManaWithEachProc(t *testing.T) {
 	}
 }
 
-// Insight 8216 rolls on an on-use stat trinket's use, Talisman of Ephemeral Power's (EV-0161).
-func TestInsightRollsOnAStatTrinketsUse(t *testing.T) {
+// Insight 8216 rolls on a trinket's use at the share its use spell's level gives: Second Wind's 15604, level
+// 60, at all of it, and Talisman of Ephemeral Power's 23271, with no level, at none (EV-0161).
+func TestInsightRollsOnATrinketsUseAtItsSpellsLevel(t *testing.T) {
 	const uses = 400
-	items := weaponSlots(1613, 0)
-	items[proto.ItemSlot_ItemSlotMainHand].Enchant = 8216
-	for len(items) <= int(proto.ItemSlot_ItemSlotTrinket1) {
-		items = append(items, &proto.ItemSpec{})
-	}
-	items[proto.ItemSlot_ItemSlotTrinket1] = &proto.ItemSpec{Id: 18820}
-	sim, character := itemWearerInEncounter(t, proto.Class_ClassWarrior, &proto.EquipmentSpec{Items: items},
-		&proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 3600})
-	character.AutoAttacks.CancelAutoSwing(sim)
-	buff := character.GetAuraByID(core.ActionID{SpellID: 1299796})
-	trigger := character.GetAura("Enchant Weapon - Insight")
-	talisman := character.GetSpell(core.ActionID{ItemID: 18820})
-	if buff == nil || trigger == nil || trigger.Icd == nil || talisman == nil {
-		t.Fatal("8216 registers no buff or trigger with a cooldown, or 18820 no use")
-	}
-	procs := 0
-	for i := range uses {
-		buff.Deactivate(sim)
-		trigger.Icd.Reset()
-		talisman.CD.Reset()
-		if talisman.SharedCD.Timer != nil {
-			talisman.SharedCD.Reset()
-		}
-		if !talisman.Cast(sim, character.CurrentTarget) {
-			t.Fatalf("use %d failed", i)
-		}
-		stepTo(t, sim, sim.CurrentTime+2*core.SpellBatchWindow)
-		if buff.IsActive() {
-			procs++
-		}
-	}
 	chance := spelldata.MustFind(1248758).StatedChance()
-	if want := uses * chance; float64(procs) < want*0.75 || float64(procs) > want*1.25 {
-		t.Errorf("%d uses of Talisman of Ephemeral Power procced Insight %d times, want about %.0f", uses, procs, want)
+	for _, tc := range []struct {
+		item  int32
+		name  string
+		share float64
+	}{{11819, "Second Wind", 1}, {18820, "Talisman of Ephemeral Power", 0}} {
+		items := weaponSlots(1613, 0)
+		items[proto.ItemSlot_ItemSlotMainHand].Enchant = 8216
+		for len(items) <= int(proto.ItemSlot_ItemSlotTrinket1) {
+			items = append(items, &proto.ItemSpec{})
+		}
+		items[proto.ItemSlot_ItemSlotTrinket1] = &proto.ItemSpec{Id: tc.item}
+		sim, character := itemWearerInEncounter(t, proto.Class_ClassPaladin, &proto.EquipmentSpec{Items: items},
+			&proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 3600})
+		character.AutoAttacks.CancelAutoSwing(sim)
+		buff := character.GetAuraByID(core.ActionID{SpellID: 1299796})
+		trigger := character.GetAura("Enchant Weapon - Insight")
+		use := character.GetSpell(core.ActionID{ItemID: tc.item})
+		if buff == nil || trigger == nil || trigger.Icd == nil || use == nil {
+			t.Fatalf("8216 registers no buff or trigger with a cooldown, or %d no use", tc.item)
+		}
+		procs := 0
+		for i := range uses {
+			buff.Deactivate(sim)
+			trigger.Icd.Reset()
+			use.CD.Reset()
+			if use.SharedCD.Timer != nil {
+				use.SharedCD.Reset()
+			}
+			if !use.Cast(sim, character.CurrentTarget) {
+				t.Fatalf("use %d of %s failed", i, tc.name)
+			}
+			stepTo(t, sim, sim.CurrentTime+2*core.SpellBatchWindow)
+			if buff.IsActive() {
+				procs++
+			}
+		}
+		if want := uses * chance * tc.share; float64(procs) < want*0.75 || float64(procs) > want*1.25 {
+			t.Errorf("%d uses of %s procced Insight %d times, want about %.0f", uses, tc.name, procs, want)
+		}
 	}
 }

@@ -579,8 +579,8 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-EnchantWeapon-Insight-8216"
  value: {
-  dps: 949.48978
-  tps: 739.22371
+  dps: 950.46245
+  tps: 739.96252
   dtps: 8.41386
  }
 }

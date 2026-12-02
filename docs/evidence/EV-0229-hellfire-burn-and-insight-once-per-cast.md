@@ -1,9 +1,9 @@
-# EV-0229: Hellfire's burn on the caster, and Insight rolling once per cast
+# EV-0229: Hellfire's burn on the caster, and Insight rolling once per spell a moment
 
 - Claim: Hellfire's burn on the caster (effect 2 of the channel row, 11684 at rank 3) takes the caster's Fire damage
   done modifiers and crits for the caster's spell crit damage, ×2 with Ruin and ×1.5 without. Enchant Weapon - Insight
-  8216 rolls its trigger 1248758 once per cast, however many targets the cast reaches, and a spell 40 or more levels
-  under the wearer rolls nothing.
+  8216 rolls its trigger 1248758 once per spell a moment, however many targets the spell reaches, two spells at one
+  moment rolling once each, and a spell 40 or more levels under the wearer rolls nothing.
 - Sources: a combat log of a group (Flexi): three warlocks at level 60 (Destruction and Demonology with Ruin 5,
   Affliction without Ruin, Affliction and Destruction with Ruin 5 on Hellfire rank 2), and three Insight wearers, a
   Restoration and Balance druid, a Restoration shaman and a Holy priest below level 60
@@ -11,7 +11,8 @@
   relogged
 - Date: 2026-11-25 14:33 to 2026-11-26 03:51 UTC
 - Pull request: #1280
-- Later count: Insight by spell level, §Count of the 2026-11-29 to 2026-11-30 logs
+- Later count: Insight by spell level, §Count of the 2026-11-29 to 2026-11-30 logs; Insight on two spells at one
+  moment, §Count of the 2026-11-07 to 2026-12-02 reports
 
 ## Hellfire's burn
 
@@ -79,4 +80,46 @@ read; EV-0149 has that line for Revelation.
 
 The casts that deal no damage do not fit either rate, and none is explained: a rank 6 Blizzard cast gains on 35 of
 149 with the cooldown ready and a rank 1 cast on 5 of 193, Ice Barrier's rank 4 (spell level 58) on 6 of 118 and its
-rank 1 (spell level 40) on 4 of 8, Mage Armor on 7 of 22, and Blink, Mana Shield and Ice Armor on 0 of 176.
+rank 1 (spell level 40) on 4 of 8, Mage Armor on 7 of 22, and Blink, Mana Shield and Ice Armor on 0 of 176. Over
+the reports, Mage Armor reads 1 of 137 (EV-0161, a buff of ten minutes or more) and Ice Barrier the 14.5% of §Count of
+the 2026-11-07 to 2026-12-02 reports.
+
+## Count of the 2026-11-07 to 2026-12-02 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), every player whose gear lists enchant 8216 or who
+  gains buff 1299796: 9,875 players in 7,694 reports, counted at level 60. The report codes are in the scripts' inputs
+  and are not listed here.
+- Game build: 1.60.1.70862 to 1.60.1.71139 by each report's region and start, against the time the CDN first listed
+  each build. No hotfix export touched 1248757, 1248758 or 1299796; the hotfix each player ran is not recorded.
+- Date: 2026-11-07 to 2026-12-02
+- Pull request: #1289
+
+A moment is the wearer's casts, hits and heals within 10 ms of each other, counted when nothing else of the wearer's
+falls within 500 ms of it and it holds only the casts of one spell or of two and their own landings. Each spell is at
+the full level share: spell level 48 and up, not physical, no melee or ranged attack and no buff of ten minutes or more.
+It counts from 46 to 75 s after the wearer's last gain of 1299796, past the 45 s cooldown while the enchant is still
+worn, and gains when an apply of 1299796 falls from 75 ms before it to 75 ms after it.
+
+| Moment     | Moments |  Gains | Rate               |
+| ---------- | ------: | -----: | ------------------ |
+| One spell  | 160,954 | 43,700 | 27.2% [26.9, 27.4] |
+| Two spells |   3,357 |  1,606 | 47.8% [46.2, 49.5] |
+
+One roll a moment reads the two-spell moments at the one-spell rate, 27.2%; one roll a spell reads 1 − (1 − 0.272)²,
+46.9%. Each build with 50 moments or more of both kinds reads the same, two spells at 44.3% to 51.8% against one at
+26.3% to 28.1%. From 45.1 to 50 s after the gain, one spell reads 30.7% (28,170 of 91,727) and two 52.8% (1,026 of
+1,942), where one roll a spell reads 52.0%.
+
+The one-spell rate is not one chance. From 45.1 to 50 s after the gain, by spell, two ranks of one spell read alike
+(Power Word: Shield 19.9% and 21.9%, Renew 23.7% and 23.9%), so the level share does not explain it:
+
+| Spells, those with 150 moments or more                                                                                                                     | Rate                                                             |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Damage, 23 spells                                                                                                                                          | 27% (Searing Totem) to 44% (Arcane Blast), 19 of them 33% to 41% |
+| Other heals: Chain Heal, Holy Light, Flash Heal, Greater Heal, Flash of Light, Healing Wave, Lesser Healing Wave, Regrowth, Prayer of Healing, Wild Growth | 23% to 34%                                                       |
+| Heals over time and shields: Renew, Rejuvenation, Riptide, Power Word: Shield                                                                              | 20% to 27%                                                       |
+| Totems that buff: Strength of Earth, Stoneskin, Windfury, Mana Spring                                                                                      | 17% to 18%                                                       |
+| Ice Barrier 22 of 152, Seal of Wisdom 39 of 295, Life Tap 32 of 354                                                                                        | 9% to 15%                                                        |
+| Mind Soothe 0 of 274, Resurrection 0 of 188                                                                                                                | 0%                                                               |
+
+The share each kind keeps is not explained.

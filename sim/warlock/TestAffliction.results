@@ -579,9 +579,9 @@ dps_results: {
 dps_results: {
  key: "TestAffliction-AllItems-EnchantWeapon-Insight-8216"
  value: {
-  dps: 866.60959
-  tps: 676.36289
-  dtps: 8.4971
+  dps: 861.38104
+  tps: 672.46039
+  dtps: 8.44557
  }
 }
 dps_results: {

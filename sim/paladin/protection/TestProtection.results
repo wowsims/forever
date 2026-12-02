@@ -805,7 +805,7 @@ dps_results: {
  key: "TestProtection-AllItems-EnchantWeapon-Insight-8216"
  value: {
   dps: 405.56604
-  tps: 968.47686
+  tps: 968.47671
   dtps: 336.21338
   hps: 17.92722
  }

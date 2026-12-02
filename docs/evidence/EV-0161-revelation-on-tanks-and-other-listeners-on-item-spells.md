@@ -3,14 +3,16 @@
 - Claim: On a paladin tank, Shieldsworn's strike (Holy Shield 456544, spell level 30) rolls Enchant Weapon - Revelation
   (8217) at the level ramp's share and Blessing of Sacrifice's moved damage rolls it; shield spikes, Holy Shield's
   damage on a block, Retribution Aura and Consecration roll nothing, and no warrior gains a Revelation buff. An item's
-  magic spell also rolls the paladin's Vengeance, as it rolls Revelation (EV-0149). It rolls no Insight (enchant 8216), which rolls when the wearer casts a spell of a school other than physical, an
-  on-use item's use included, and no melee or ranged attack, at the share of its chance the spell's level gives, as
-  Revelation's does (EV-0149). A buff of ten minutes or more, a permanent one, a spell with no level, a consumable's
-  use, Life Tap and a spell that suppresses caster procs (Hunter's Mark) roll none, and a spell's own landing rolls
-  nothing past its cast. Holy Strike, a melee attack of the Holy school, rolls at its landing. Insight also rolls on
-  the hits of what the wearer's spells set off (a channel's ticks, Lightning Shield's orb, Touch of Weakness, Prayer
-  of Mending's bounces), and not on a periodic tick, a damage shield, a trap, Shadowguard, Lightning Overload's copy
-  or anything an item or an enchantment casts.
+  magic spell also rolls the paladin's Vengeance, as it rolls Revelation (EV-0149). Insight (enchant 8216) rolls when
+  the wearer casts a spell of a school other than physical and no melee or ranged attack, at the share of its chance
+  the spell's level gives, as Revelation's does (EV-0149); an item's or a consumable's use rolls at its use spell's
+  level, whatever the school. A buff of ten minutes or more, a permanent one, a spell with no level, Prayer Beads
+  Blessing and a spell that suppresses caster procs (Hunter's Mark) roll none, Life Tap 9% where a damage spell reads
+  35% (EV-0229), and a spell's own landing rolls nothing past its cast. Holy Strike, a melee attack of the Holy school,
+  rolls at its landing. Insight also rolls on the hits of what the wearer's spells set off (a channel's ticks,
+  Lightning Shield's orb, Touch of Weakness, Prayer of Mending's bounces) and of what an equip effect's proc or a
+  weapon imbue casts, at their level share, and not on a periodic tick, a damage shield, a trap, Shadowguard,
+  Judgement of Light's heal or Lightning Overload's copy.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000): the paladins and warriors wearing 8217 in either hand
   or gaining a Revelation buff in 110 reports, the paladins with Crest of Retribution damage and Vengeance in 4 reports,
   and the wearers of 8216 in 6 reports; one report is in the first two sets, so the Reports section lists 119. All
@@ -21,7 +23,7 @@
 - Date: 2026-11-11 to 2026-11-20
 - Pull request: #1135
 - Later count: Insight on an item's spells, imbue hits and Lightning Shield's orb, §Count of the 2026-11-10 to
-  2026-11-28 reports
+  2026-11-28 reports; Insight on an item's spells and uses, §Count of the 2026-11-07 to 2026-12-02 reports
 
 The proc, the roll and the level ramp are EV-0149's: a proc is an application or a refresh of the class's Revelation
 buff on the wearer, and a roll a landed hit of the wearer that does not crit.
@@ -80,7 +82,8 @@ Vengeance, which can proc from procs and hears spell hits, rolls on an item's ma
   77, Flame Wrath 16559 14 of 14, Shadow Bolt 17483 8 of 8, Flame Lash 27655 4 of 4, Smokey's Lighter 17283 3 of 3,
   Consecration 0 of 319. No Crest of Retribution crit falls with the buff at 1 to 4 stacks.
 - Insight (enchant 8216, trigger 1248758, buff 1299796) on an item's spells, Flametongue and Frostbrand Attack and
-  Lightning Shield's orb: §Count of the 2026-11-10 to 2026-11-28 reports.
+  Lightning Shield's orb: §Count of the 2026-11-10 to 2026-11-28 reports and §Count of the 2026-11-07 to 2026-12-02
+  reports.
 
 ## Reports
 
@@ -114,37 +117,12 @@ c1WPVLQ6Xw29RTCZ, vGJMahXtgTzFRmCQ, 6CN9XfdkHq148yZQ, Hwq97xLh6gv8ZPrY, qQ4BrAY1
 - Date: 2026-11-10 to 2026-11-28
 - Pull request: #1289
 
-Insight on an item's spell and an imbue's hit. After each gain of 1299796 the 45 s lockout runs; from its end every one of the wearer's
-events that could roll it is a roll until the next gain: a landed direct damage or heal line, one per ability and
-millisecond, or a cast other than a white swing. A gain goes to the roll within 75 ms before it, and the stretch is
-left out when that millisecond holds rolls of two kinds or another roll falls within 75 ms after the gain. A stretch
-with no gain counts its rolls as misses to the fight's end, in a fight where the wearer gains Insight. Melee and
-ranged attacks, which Insight's row does not hear, read the false credit this leaves.
-
-| Roll                                                          | Gains | Rolls  | Rate  | 95% range      |
-| ------------------------------------------------------------- | ----- | ------ | ----- | -------------- |
-| Melee or ranged hit (no roll, the false credit)               | 1,059 | 71,918 | 1.47% | 1.39% to 1.56% |
-| Flametongue Attack (spell level 1), wearers at 60             | 7     | 6,756  | 0.10% | 0.05% to 0.21% |
-| Flametongue Attack, wearers under 60                          | 7     | 818    | 0.86% | 0.42% to 1.76% |
-| Frostbrand Attack 16353 (spell level 58), wearers at 60       | 0     | 50     | 0%    | 0% to 7.1%     |
-| Frostbrand Attack, lower ranks, wearers under 60              | 0     | 17     | 0%    | 0% to 18.4%    |
-| Lightning Shield's orb 26363 (spell level 56), at 60          | 25    | 277    | 9.0%  | 6.2% to 13.0%  |
-| Flame Lash 27655, an item's spell                             | 5     | 187    | 2.7%  | 1.2% to 6.1%   |
-| Flame Wrath 16559 and 16560                                   | 0     | 389    | 0%    | 0% to 1.0%     |
-| Grounded Electroshock 1315996 (Bolt's Charged Eyeball)        | 0     | 253    | 0%    | 0% to 1.5%     |
-| Firebolt 18083                                                | 1     | 69     | 1.4%  | 0.3% to 7.8%   |
-| Fireball 18796, Crest of Retribution 17496, Shadow Bolt 17483 | 0     | 25     | 0%    | 0% to 13.3%    |
-
-The orb's hits with nothing else of the wearer within 400 ms, the lockout ready, read 12 gains in 220 (5.5%, 3.1% to
-9.3%), where the wearer's lone heals read 25% (Chain Heal 2,862 of 11,212); that count has no gate on the enchant
-being worn. Counted the same way, the hits and heals of spells the wearer never casts split by where they come
-from: the spells of items and enchantments roll 1 gain in 897, the class's 3,378 in 124,557. Of the class's, what
-the wearer's casts set off rolls it, Blizzard's ticks 65 of 826, Hellfire Effect 46 of 575, Prayer of Mending's
-bounces 2,981 of 27,218, Vampiric Embrace's heals 35 of 695 and Touch of Weakness 4 of 44, and passive damage and
-heals roll nothing: Retribution Aura 5 of 7,051, Thorns 0 of 312, Consecration 1 of 3,560, Shadowguard 0 of 74,
-Explosive Trap Effect 0 of 178 and Frenzied Regeneration 0 of 249. No Insight wearer's poison hit, and no Insight
-wearer with Barovian Family Sword, Skullforge Reaver, Demonfork, Sul'thraze the Lasher or Demon Forged Breastplate,
-is in the reports.
+Insight on an item's spell, an imbue's hit and an item's use: §Count of the 2026-11-07 to 2026-12-02 reports. The
+count this section first held tested the lockout from the roll's own time and took a gain only after the roll, which
+leaves out a roll whose gain the log writes a few milliseconds before its hit, so it read every roll that gains as
+none. The tables below test the lockout from 75 ms before the roll and take a gain on either side. No Insight wearer's
+poison hit, and no Insight wearer with Barovian Family Sword, Skullforge Reaver, Demonfork, Sul'thraze the Lasher or
+Demon Forged Breastplate, is in the reports.
 
 By the kind of event, against a placebo. Each of the wearer's events counts when the lockout is ready and no event of
 another ability of the wearer's falls within 500 ms of it, ticks included. It gains when an apply of 1299796 falls
@@ -211,9 +189,61 @@ By the buff's duration, magic casts at the full level share:
 | 10 to 60 minutes | Inner Fire 66 of 3,533, Thorns 132 of 2,745, Power Word: Fortitude 35 of 3,065, Mark of the Wild 20 of 1,457 | 0% to 5%     |
 | Permanent        | Devotion Aura 1 of 69, Ghost Wolf 4 of 2,117                                                                 | 0.2% to 1.4% |
 
-At an on-use item's cast, counted as the lone hits above (nothing else of the wearer's within 400 ms, a gain within 75
-ms after, the lockout ready), 241 gains fall in 7,768 casts (3.1%). The trinkets read as the wearer's own casts do
-(Burst of Knowledge 38 of 138, Second Wind 54 of 205, Serenity 63 of 278), and so do the runes and Healthstones (Demonic
-Rune 6 of 20, Dark Rune 2 of 7, Major Healthstone 3 of 12). Potions, oils and explosives read none: Restore Mana 1 of
-626, Lesser Mana Oil 0 of 592, Healing Potion 1 of 83, and the grenades, dynamite, bombs and Sapper Charges 0 of 54. The
-wearer's own casts with a cost read 18.3% (83,695 of 457,712) the same way, those without one 8.4% (11,779 of 139,502).
+## Count of the 2026-11-07 to 2026-12-02 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), every player whose gear lists enchant 8216 or who
+  gains buff 1299796: 9,875 players in 7,694 reports, counted at level 60. The report codes are in the scripts'
+  inputs and are not listed here.
+- Game build: 1.60.1.70862 to 1.60.1.71139 by each report's region and start, against the time the CDN first listed
+  each build. No hotfix export touched 1248757, 1248758 or 1299796; the hotfix each player ran is not recorded.
+- Date: 2026-11-07 to 2026-12-02
+- Pull request: #1289
+
+A moment is the wearer's casts, hits and heals within 10 ms of each other. It counts from 45 to 75 s after the
+wearer's last gain of 1299796, testing the cooldown from 75 ms before the moment, so the enchant is still worn, and it
+gains when an apply of 1299796 falls within 75 ms of it. Counted without the 75 s end, a weapon proc reads the moments
+after the wearer took Insight's weapon off: no wearer of Flame Wrath, Axe of the Deep Woods or Sul'thraze the Lasher
+has 8216 on it, and their procs read 1 of 88 that way.
+
+The hits and heals of an item's, an enchantment's or an imbue's spell, at moments that hold one such hit and nothing
+else of the wearer's but swings, shots and physical, melee or ranged attacks, with no other moment within 500 ms that
+holds more than those. A periodic tick is no moment, so a damage over time counts by its first hit.
+
+| Spell                                                | Spell level | What casts it               | Moments | Gains | Rate               |
+| ---------------------------------------------------- | ----------: | --------------------------- | ------: | ----: | ------------------ |
+| Flame Lash 27655                                     |          60 | Heart of Wyrmthalak's equip |     248 |    86 | 34.7% [29.0, 40.8] |
+| Grace of the Seven 1300891                           |          60 | The Hammer of Grace's equip |      14 |     8 | 57.1%              |
+| Frostbrand Attack 16353                              |          58 | the shaman's weapon imbue   |     113 |    41 | 36.3% [28.0, 45.5] |
+| Flametongue Attack 10444                             |           1 | the shaman's weapon imbue   |   6,691 |    56 | 0.8%               |
+| Flametongue Attack 16368                             |           1 | Flametongue Totem           |      72 |    16 | 22.2% [14.2, 33.1] |
+| Fire Shield 11771, 11770 and 8316                    |    24 to 54 | the Imp's damage shield     |     285 |     0 | 0%                 |
+| Ancient Power 1265634, Grounded Electroshock 1315996 |        none | an equip effect             |     361 |     0 | 0%                 |
+
+By spell level, every such spell that is not physical: level 48 and up 137 of 644 (21.3%), 28 to 47 0 of 27, 0 to 27
+73 of 6,976 (1.0%), no level 0 of 370. Physical ones read 300 of 5,294 (5.7%), the false credit of the swings they
+come with. Flametongue Totem's attack, at spell level 1, reads well above that and is not explained; the shaman's own
+Flametongue Weapon, at the same level, reads none.
+
+An item's or a consumable's use, at a cast with nothing else of the wearer's within 400 ms, by the use spell's row:
+
+| Use spell                                                      |     Spell level | Duration  | Casts | Gains | Rate               |
+| -------------------------------------------------------------- | --------------: | --------- | ----: | ----: | ------------------ |
+| Serenity 1291103                                               |              60 | 15 s      |   483 |   121 | 25.1% [21.4, 29.1] |
+| Second Wind 15604                                              |              60 | 10 s      |   229 |    63 | 27.5% [22.1, 33.6] |
+| Burst of Knowledge 15646                                       |              60 | 10 s      |   132 |    41 | 31.1% [23.8, 39.4] |
+| Mana Spring Totem 24854                                        |              50 | 24 s      |    54 |    15 | 27.8%              |
+| Demonic Rune 16666 and Dark Rune 27869                         |              58 | none      |    40 |     9 | 22.5%              |
+| Major Healthstone 11732                                        |              58 | none      |    11 |     5 | 45.5%              |
+| Replenish Mana 10058 and 10057                                 |       58 and 48 | none      |    27 |     9 | 33.3%              |
+| Prayer Beads Blessing 24354                                    |              52 | none      |    95 |     0 | 0% [0, 3.9]        |
+| Scrolls (Armor, Spirit, Intellect, Strength, Agility, Stamina) |        50 to 65 | 30 min    |   183 |     8 | 4.4%               |
+| Blackhand's Breadth 1318944, Analyzing Weaknesses 1291101      |            none | 20 s      |    45 |     0 | 0%                 |
+| Potions, elixirs, oils and food at level 15 or under, or none  | 0 to 15 or none | up to 1 h | 2,154 |     1 | 0.05%              |
+
+A use rolls by its spell's level and duration as a cast does, consumable or not, and its school does not count: the
+mana gems and the Healthstone are physical. Prayer Beads Blessing, a level 52 heal with no defense type, reads none and
+is not explained.
+
+Judgement of Light's heal on the wearer, at moments that hold it and a swing or a melee attack and nothing else of the
+wearer's within 500 ms, counted with the cooldown ready and no 75 s end: 1 gain in 177 moments, where the paladins'
+swings with Seal of Light's heal beside them read 12 of 50.

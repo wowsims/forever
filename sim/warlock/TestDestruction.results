@@ -579,9 +579,9 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-AllItems-EnchantWeapon-Insight-8216"
  value: {
-  dps: 912.32919
-  tps: 716.37082
-  dtps: 9.91106
+  dps: 911.59918
+  tps: 715.19183
+  dtps: 9.94397
  }
 }
 dps_results: {

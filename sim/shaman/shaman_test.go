@@ -875,8 +875,9 @@ func stepFor(t *testing.T, sim *core.Simulation, d time.Duration) {
 	}
 }
 
-// Insight 8216 rolls on Lightning Shield's orb, not on Flametongue, Frostbrand or Lightning Overload's hits (EV-0161).
-func TestInsightHearsLightningShieldsOrbButNoImbueHit(t *testing.T) {
+// Insight 8216 rolls on Lightning Shield's orb and Frostbrand's hit, at their level shares, and not on Flametongue's
+// hit, at spell level 1, or Lightning Overload's (EV-0161).
+func TestInsightHearsLightningShieldsOrbAndFrostbrand(t *testing.T) {
 	const hits = 200
 	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
 	for i := range items {
@@ -904,6 +905,7 @@ func TestInsightHearsLightningShieldsOrbButNoImbueHit(t *testing.T) {
 		return n
 	}
 
+	chance := spelldata.MustFind(1248758).StatedChance()
 	for name, id := range map[string]int32{
 		"Flametongue Attack": spelldata.MustFind(16342).Refs()[1].ID,
 		"Frostbrand Attack":  spelldata.MustFind(16356).Refs()[0].ID,
@@ -912,8 +914,9 @@ func TestInsightHearsLightningShieldsOrbButNoImbueHit(t *testing.T) {
 		if spell == nil {
 			t.Fatalf("the shaman registers no %s %d", name, id)
 		}
-		if got := procs(spell); got != 0 {
-			t.Errorf("%d %s hits procced Insight %d times, want none", hits, name, got)
+		want := hits * chance * core.SpellLevelShare(sham.Level, int32(spelldata.MustFind(id).SpellLevel))
+		if got := float64(procs(spell)); got < want*0.75 || got > want*1.25 {
+			t.Errorf("%d %s hits procced Insight %.0f times, want about %.0f", hits, name, got, want)
 		}
 	}
 	var overload *core.Spell

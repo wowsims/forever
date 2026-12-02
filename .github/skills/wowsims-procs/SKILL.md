@@ -181,12 +181,10 @@ snapshot lists are in `procs.md` §Item and enchant procs; which builder an item
   `core.SpellFlagProc` off, so every trigger hears it. A spell the game triggers (a channel's tick, a wave, an item's
   bolt, a poison's hit) adds the flag from its row with `spelldata.Triggered()`, as Volley's waves, Hellfire Effect,
   Blizzard's tick and Consecration's pulses do. A spell built on the player's own cast row leaves it off.
-- **What neither the wearer nor a spell the wearer cast casts carries `core.SpellFlagNotCastByWearer`.** An item's,
-  an enchantment's or a set bonus's proc, a weapon imbue's or a poison's hit, a totem's attack, a trap's, a passive
-  talent's copy (Lightning Overload). The shared builders' `procSpell` (`sim/common/shared`) and forever's
-  `procSpellConfigAs` set it, and the class code sets it where it builds the rest; an on-use item's own spell does not, though the spell
-  its periodic aura casts does. Insight's listener skips it (R-0051). A new item proc built by hand goes through
-  `procSpellConfigAs`, or `procDotConfig` for a dot, so it gets the flag.
+- **What the game casts for something other than the wearer carries `core.SpellFlagNotCastByWearer`:** a totem's
+  attack, a trap, a poison's hit, Judgement of Light's heal and Lightning Overload's copy. An item's, a set bonus's and
+  a weapon enchantment's or imbue's proc is the wearer's and goes without it (EV-0161). Insight's listener skips it
+  (R-0051).
 - **A dot's tick is no cast, but a tick its aura casts is.** A listener that cannot proc from procs hears every dot's
   ticks, a proc's dot's included (Deadly Poison, Wound, Immolation Trap). It does not hear a tick that is the hit of
   a spell the aura casts each period: a Treat As Periodic spell (`ATTR_EX_3_TREAT_AS_PERIODIC`, Consecration's pulses),

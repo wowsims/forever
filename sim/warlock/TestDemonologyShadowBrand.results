@@ -579,9 +579,9 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-EnchantWeapon-Insight-8216"
  value: {
-  dps: 967.92247
-  tps: 785.2324
-  dtps: 11.1368
+  dps: 970.86869
+  tps: 787.65325
+  dtps: 11.10002
  }
 }
 dps_results: {
