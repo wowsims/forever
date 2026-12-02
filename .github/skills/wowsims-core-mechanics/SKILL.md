@@ -287,10 +287,11 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
   decides each round through `WorkerPool.roundDecide` on the worker whose block completed it and `runFixedSim`
   (`ui/sim/wasm/fixed_sim.ts`) runs one block per pool worker (`RunLanesOptions.blockIterations`) and combines every
   block of the count with no decision, both on `runSingleSim` (`ui/sim/wasm/single_sim.ts`). Natively
-  `RaidSimResultCombiner` (`sim/core/sim_concurrent.go`) takes each block as its round is decided; in the browser
+  `raidSimResultCombiner` (`sim/core/sim_concurrent.go`) takes each block as its round is decided; in the browser
   worker 0 holds one as a session (`sim/core/sim_combination_session.go`: `raidSimResultCombinationOpen`, `Add`,
-  `Close`), the page sends it each decided round's block in block order without waiting for the answer, keeps only
-  what the progress averages read, and drops the session on every early end. `Sim.dispatchSim`
+  `Close`) under an id the page chooses, the page sends the open and then each decided round's block in block order
+  without waiting for any answer, so the blocks start while the open is out, keeps only what the progress averages
+  read, and drops the session on every early end. `Sim.dispatchSim`
   (`ui/sim/sim.ts`) asks the mode first and then whether wasm workers run concurrently; without them, and for a count
   of one block or less, one worker runs the request whole through `raidSimAsync`, which is Go's `dispatchSim` on one
   worker, where a fixed count is one plain sim. Every run gives its lanes as a count and a

@@ -51,11 +51,9 @@ type HeldBlockOptions = {
 	endAfter?: (request: RaidSimRequest) => number;
 };
 
-export const COMBINATION_SESSION = 'combination';
-
 // A pool of `workers` whose blocks end when the test ends them. It records each block, the request ids of the blocks
-// aborted while they ran, and a block started on a worker that still runs one. Its combination session answers every
-// add with no error and closes to the iterations of the blocks added, or to an empty result for a drop.
+// aborted while they ran, and a block started on a worker that still runs one. Its combination session answers the open
+// and every add with no error and closes to the iterations of the blocks added, or to an empty result for a drop.
 export const heldBlockPool = (workers: number, { result, endOnAbort = false, abortRejects = false, endAfter }: HeldBlockOptions) => {
 	const held: HeldBlock[] = [];
 	const aborted: string[] = [];
@@ -68,7 +66,7 @@ export const heldBlockPool = (workers: number, { result, endOnAbort = false, abo
 		getNumWorkers: () => workers,
 		resolvePresims: vi.fn(async (request: RaidSimRequest, _workerIndex?: number) => PresimResolveResult.create({ request })),
 		raidSimResultCombinationOpen: vi.fn(async (_request: RaidSimResultCombinationOpenRequest, _workerIndex: number) =>
-			RaidSimResultCombinationOpenResult.create({ session: COMBINATION_SESSION }),
+			RaidSimResultCombinationOpenResult.create(),
 		),
 		raidSimResultCombinationAdd,
 		raidSimResultCombinationClose: vi.fn(async ({ drop }: RaidSimResultCombinationCloseRequest, _workerIndex: number) =>
@@ -118,3 +116,6 @@ export const heldBlockPool = (workers: number, { result, endOnAbort = false, abo
 	};
 	return { pool, held, aborted, busy, overlaps: () => overlaps };
 };
+
+// The id the run chose for its combination session.
+export const openedSession = (pool: ReturnType<typeof heldBlockPool>['pool']) => pool.raidSimResultCombinationOpen.mock.calls[0][0].session;

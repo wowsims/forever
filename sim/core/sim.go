@@ -300,7 +300,7 @@ func runSingleSim[B any](request *proto.RaidSimRequest, progress chan *proto.Pro
 		}
 		return message
 	}
-	combiner := NewRaidSimResultCombiner(request.SimOptions.Debug)
+	combiner := newRaidSimResultCombiner(request.SimOptions.Debug)
 	var decided []decidedBlock
 	*options.combine = func(block *proto.RaidSimResult) {
 		combiner.Add(block)

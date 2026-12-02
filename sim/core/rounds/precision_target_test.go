@@ -133,7 +133,7 @@ func TestFixedRunsEveryBlockOfTheCount(t *testing.T) {
 	}
 }
 
-// In a run whose workers finish blocks past the round that ends it before that round is decided, the single rule
+// In a run whose workers finish blocks past the round that ends it before that round is decided, the Target ± rule
 // combines the decided rounds' blocks in block order and none of the blocks past them.
 func TestPrecisionTargetCombinesOnlyTheDecidedRounds(t *testing.T) {
 	const maxRounds = 40

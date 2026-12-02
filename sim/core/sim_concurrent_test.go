@@ -52,27 +52,11 @@ func marshalled(t *testing.T, result *proto.RaidSimResult) []byte {
 	return encoded
 }
 
-// Blocks added one at a time give the bytes CombineConcurrentSimResults gives for them, Debug on and off.
-func TestCombinerAddsAsCombineConcurrentSimResults(t *testing.T) {
-	for _, debug := range []bool{false, true} {
-		blocks := combinerBlocks(t, debug)
-		combiner := core.NewRaidSimResultCombiner(debug)
-		for _, block := range blocks {
-			combiner.Add(block)
-		}
-		if !bytes.Equal(marshalled(t, combiner.Result()), marshalled(t, core.CombineConcurrentSimResults(blocks, debug))) {
-			t.Errorf("debug %v: the blocks added one at a time differ from CombineConcurrentSimResults", debug)
-		}
-	}
-}
-
 // One block's result is the combined result itself, unchanged.
 func TestCombinerKeepsOneBlockWhole(t *testing.T) {
 	block := combinerBlocks(t, false)[0]
 	before := marshalled(t, block)
-	combiner := core.NewRaidSimResultCombiner(false)
-	combiner.Add(block)
-	if got := combiner.Result(); got != block || !bytes.Equal(marshalled(t, got), before) {
+	if got := core.CombineConcurrentSimResults([]*proto.RaidSimResult{block}, false); got != block || !bytes.Equal(marshalled(t, got), before) {
 		t.Errorf("one block combined to %p, want the block %p unchanged", got, block)
 	}
 }
@@ -81,15 +65,13 @@ func TestCombinerKeepsOneBlockWhole(t *testing.T) {
 // death seeds come out sorted.
 func TestCombinerWeighsByTheFinalTotal(t *testing.T) {
 	blocks := combinerBlocks(t, false)
-	combiner := core.NewRaidSimResultCombiner(false)
 	var total int32
 	var seeds []int64
 	for _, block := range blocks {
-		combiner.Add(block)
 		total += block.IterationsDone
 		seeds = append(seeds, block.RaidMetrics.Parties[0].Players[0].DeathSeeds...)
 	}
-	got := combiner.Result()
+	got := core.CombineConcurrentSimResults(blocks, false)
 	for name, value := range map[string]func(*proto.RaidSimResult) float64{
 		"raid DPS":           func(r *proto.RaidSimResult) float64 { return r.RaidMetrics.Dps.Avg },
 		"chance of death":    func(r *proto.RaidSimResult) float64 { return r.RaidMetrics.Parties[0].Players[0].ChanceOfDeath },

@@ -70,10 +70,8 @@ export const setupHttpWorker = (baseURL: string) => {
 		return outputData;
 	};
 
-	const noWasmConcurrency: HandlerFunction = (_, __, msg) => {
-		const errmsg = `Tried to use ${msg} while using a http worker! This is only supported for wasm!`;
-		console.error(errmsg);
-		return new Uint8Array();
+	const noWasmConcurrency: HandlerFunction = (_data, _progress, _id, msg) => {
+		throw new Error(`Tried to use ${msg} while using a http worker! This is only supported for wasm!`);
 	};
 
 	const handlers = Object.fromEntries(

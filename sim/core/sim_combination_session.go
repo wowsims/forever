@@ -9,15 +9,14 @@ import (
 
 var combinationSessions = struct {
 	sync.Mutex
-	opened int
-	byID   map[string]*RaidSimResultCombiner
-}{byID: map[string]*RaidSimResultCombiner{}}
+	byID map[string]*raidSimResultCombiner
+}{byID: map[string]*raidSimResultCombiner{}}
 
 func combinationError(format string, args ...any) *proto.ErrorOutcome {
 	return &proto.ErrorOutcome{Message: fmt.Sprintf(format, args...)}
 }
 
-func combinationSession(id string) *RaidSimResultCombiner {
+func combinationSession(id string) *raidSimResultCombiner {
 	combinationSessions.Lock()
 	defer combinationSessions.Unlock()
 	return combinationSessions.byID[id]
@@ -30,12 +29,16 @@ func closeCombinationSession(id string) {
 }
 
 func RaidSimResultCombinationOpen(request *proto.RaidSimResultCombinationOpenRequest) *proto.RaidSimResultCombinationOpenResult {
+	if request.Session == "" {
+		return &proto.RaidSimResultCombinationOpenResult{Error: combinationError("A combination session needs an id.")}
+	}
 	combinationSessions.Lock()
 	defer combinationSessions.Unlock()
-	combinationSessions.opened++
-	id := fmt.Sprintf("combination-%d", combinationSessions.opened)
-	combinationSessions.byID[id] = NewRaidSimResultCombiner(request.Debug)
-	return &proto.RaidSimResultCombinationOpenResult{Session: id}
+	if combinationSessions.byID[request.Session] != nil {
+		return &proto.RaidSimResultCombinationOpenResult{Error: combinationError("Combination session %q is already open in this worker.", request.Session)}
+	}
+	combinationSessions.byID[request.Session] = newRaidSimResultCombiner(request.Debug)
+	return &proto.RaidSimResultCombinationOpenResult{}
 }
 
 // A block that fails to add closes the session.

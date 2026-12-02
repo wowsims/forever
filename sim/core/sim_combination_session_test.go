@@ -19,8 +19,12 @@ func sentBlock(t *testing.T, block *proto.RaidSimResult) *proto.RaidSimResult {
 	return sent
 }
 
-func openCombination(debug bool) string {
-	return core.RaidSimResultCombinationOpen(&proto.RaidSimResultCombinationOpenRequest{Debug: debug}).Session
+func openCombination(t *testing.T, session string, debug bool) string {
+	t.Helper()
+	if opened := core.RaidSimResultCombinationOpen(&proto.RaidSimResultCombinationOpenRequest{Session: session, Debug: debug}); opened.Error != nil {
+		t.Fatalf("open: %s", opened.Error.Message)
+	}
+	return session
 }
 
 func addToCombination(t *testing.T, session string, block *proto.RaidSimResult) {
@@ -38,7 +42,7 @@ func closeCombination(session string, drop bool) *proto.RaidSimResult {
 func TestCombinationSessionCombinesInTheOrderReceived(t *testing.T) {
 	for _, debug := range []bool{false, true} {
 		blocks := combinerBlocks(t, debug)
-		session := openCombination(debug)
+		session := openCombination(t, t.Name(), debug)
 		for _, block := range blocks {
 			addToCombination(t, session, sentBlock(t, block))
 		}
@@ -59,20 +63,17 @@ func TestCombinationSessionCombinesInTheOrderReceived(t *testing.T) {
 func TestCombinationSessionReturnsOneBlockUntouched(t *testing.T) {
 	block := sentBlock(t, combinerBlocks(t, false)[0])
 	before := marshalled(t, block)
-	session := openCombination(false)
+	session := openCombination(t, t.Name(), false)
 	addToCombination(t, session, block)
 	if got := closeCombination(session, false); got != block || !bytes.Equal(marshalled(t, got), before) {
 		t.Errorf("one block closed to %p, want the block %p unchanged", got, block)
 	}
 }
 
-// Sessions opened one after another have their own ids and blocks.
+// Sessions open at once keep their own blocks.
 func TestCombinationSessionsAreSeparate(t *testing.T) {
 	blocks := combinerBlocks(t, false)
-	first, second := openCombination(false), openCombination(false)
-	if first == second {
-		t.Fatalf("two sessions opened as %q", first)
-	}
+	first, second := openCombination(t, t.Name()+"-first", false), openCombination(t, t.Name()+"-second", false)
 	addToCombination(t, first, blocks[0])
 	addToCombination(t, second, blocks[1])
 	if got := closeCombination(first, false); got != blocks[0] {
@@ -98,7 +99,7 @@ func TestCombinationSessionUnknown(t *testing.T) {
 
 // A close with no block added answers with an error and ends the session.
 func TestCombinationSessionClosesWithoutBlocks(t *testing.T) {
-	session := openCombination(false)
+	session := openCombination(t, t.Name(), false)
 	if closed := closeCombination(session, false); closed.Error == nil || closed.RaidMetrics != nil {
 		t.Fatalf("a close with no block answers %v, want an error alone", closed)
 	}
@@ -110,7 +111,7 @@ func TestCombinationSessionClosesWithoutBlocks(t *testing.T) {
 // A drop ends the session with no result, whatever it holds.
 func TestCombinationSessionDrop(t *testing.T) {
 	blocks := combinerBlocks(t, false)
-	session := openCombination(false)
+	session := openCombination(t, t.Name(), false)
 	addToCombination(t, session, blocks[0])
 	addToCombination(t, session, blocks[1])
 	if dropped := closeCombination(session, true); !googleProto.Equal(dropped, &proto.RaidSimResult{}) {
@@ -125,7 +126,7 @@ func TestCombinationSessionDrop(t *testing.T) {
 func TestCombinationSessionClosesOnAFailedAdd(t *testing.T) {
 	for name, failing := range map[string]*proto.RaidSimResult{"a block with no metrics": {}, "no block": nil} {
 		blocks := combinerBlocks(t, false)
-		session := openCombination(false)
+		session := openCombination(t, t.Name()+"/"+name, false)
 		addToCombination(t, session, blocks[0])
 		addToCombination(t, session, blocks[1])
 		if added := core.RaidSimResultCombinationAdd(&proto.RaidSimResultCombinationAddRequest{Session: session, Result: failing}); added.Error == nil {
@@ -134,5 +135,41 @@ func TestCombinationSessionClosesOnAFailedAdd(t *testing.T) {
 		if closed := closeCombination(session, false); closed.Error == nil {
 			t.Errorf("%s: a close after the failed add answers with no error", name)
 		}
+	}
+}
+
+// An open with no id answers with an error and opens nothing.
+func TestCombinationSessionNeedsAnID(t *testing.T) {
+	if opened := core.RaidSimResultCombinationOpen(&proto.RaidSimResultCombinationOpenRequest{}); opened.Error == nil {
+		t.Fatal("an open with no id answers with no error")
+	}
+	if dropped := closeCombination("", true); dropped.Error == nil {
+		t.Error("a drop with no id after the refused open answers with no error")
+	}
+}
+
+// A second open of an open id answers with an error and leaves the first session's blocks.
+func TestCombinationSessionOpensAnIDOnce(t *testing.T) {
+	blocks := combinerBlocks(t, false)
+	session := openCombination(t, t.Name(), false)
+	addToCombination(t, session, blocks[0])
+	if opened := core.RaidSimResultCombinationOpen(&proto.RaidSimResultCombinationOpenRequest{Session: session}); opened.Error == nil {
+		t.Fatalf("a second open of session %q answers with no error", session)
+	}
+	if got := closeCombination(session, false); got != blocks[0] {
+		t.Errorf("session %q closed to %v after the second open, want its block", session, got)
+	}
+}
+
+// An id opens again once its session is closed, with none of the closed session's blocks.
+func TestCombinationSessionReopensAfterClose(t *testing.T) {
+	blocks := combinerBlocks(t, false)
+	session := openCombination(t, t.Name(), false)
+	addToCombination(t, session, blocks[0])
+	closeCombination(session, false)
+	openCombination(t, session, false)
+	addToCombination(t, session, blocks[1])
+	if got := closeCombination(session, false); got != blocks[1] {
+		t.Errorf("the reopened session %q closed to %v, want its own block", session, got)
 	}
 }

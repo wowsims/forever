@@ -7,11 +7,12 @@ import {
 	RaidSimResultCombinationCloseRequest,
 	RaidSimResultCombinationOpenRequest,
 } from '@generated/proto/api';
+import { SimRequest } from '@worker/types';
 
 import { SimSignals } from '../sim_signal_manager';
 import { noop } from '../utils/misc';
 import { NO_SUMS, type Sums } from '../utils/sums';
-import { WorkerPool, WorkerProgressCallback } from '../workers/worker_pool';
+import { generateRequestId, WorkerPool, WorkerProgressCallback } from '../workers/worker_pool';
 import { LanesDecision, messageOf, runLanes, sendErrorResult } from './round_runner';
 
 // The worker that holds the combination session. A resize never removes worker 0.
@@ -65,33 +66,33 @@ export const runSingleSim = async (
 		return iterations ? { dps: dps / iterations, hps: hps / iterations } : { dps: 0, hps: 0 };
 	};
 
-	let session: string;
-	try {
-		({ session } = await workerPool.raidSimResultCombinationOpen(
-			RaidSimResultCombinationOpenRequest.create({ debug: request.simOptions!.debug }),
-			COMBINER_WORKER,
-		));
-	} catch (error) {
-		return failure(messageOf(error));
-	}
-	// A block is sent as its round is decided and its answer is not awaited, as the session's worker answers between
-	// blocks of its own. The sends keep block order; the first error ends the run.
-	let addError: ErrorOutcome | undefined;
+	// The page chooses the id, so a session a restarted worker opens never shares its id with an older run's session.
+	const session = generateRequestId(SimRequest.raidSimResultCombinationOpen);
+	// The open, and each block as its round is decided, are sent in call order, which worker 0 answers them in, and none
+	// waits for the answer to the one before, as worker 0 also runs blocks. The first error ends the run.
+	let sessionError: ErrorOutcome | undefined;
 	let answered = Promise.resolve();
-	const add = (result: RaidSimResult) => {
-		// A literal: create would copy the block.
-		const added: RaidSimResultCombinationAddRequest = { session, result };
-		const answer = workerPool.raidSimResultCombinationAdd(added, COMBINER_WORKER).then(
+	// A decision still out when the run ends sends no block.
+	let ended = false;
+	const send = (call: Promise<{ error?: ErrorOutcome }>) => {
+		const answer = call.then(
 			({ error }) => error,
 			error => ErrorOutcome.create({ message: messageOf(error) }),
 		);
 		answered = answered.then(async () => {
-			addError ??= await answer;
+			sessionError ??= await answer;
 		});
+	};
+	send(workerPool.raidSimResultCombinationOpen(RaidSimResultCombinationOpenRequest.create({ session, debug: request.simOptions!.debug }), COMBINER_WORKER));
+	const add = (result: RaidSimResult) => {
+		if (ended) return;
+		// A literal: create would copy the block.
+		const added: RaidSimResultCombinationAddRequest = { session, result };
+		send(workerPool.raidSimResultCombinationAdd(added, COMBINER_WORKER));
 	};
 
 	const decide = async (round: number, _live: readonly number[], blocks: readonly RaidSimResult[], workerIndex: number): Promise<LanesDecision> => {
-		if (addError) return { leave: [], end: true, projectedIterations: 0, error: addError };
+		if (sessionError) return { leave: [], end: true, projectedIterations: 0, error: sessionError };
 		const [block] = blocks;
 		const decision = await options.decide(round, block, workerIndex);
 		if (decision.error) return decision;
@@ -133,9 +134,10 @@ export const runSingleSim = async (
 			workerPool,
 			signals,
 		);
+		ended = true;
 		if (error) return failure(error);
 		await answered;
-		if (addError) return failure(addError);
+		if (sessionError) return failure(sessionError);
 
 		closed = true;
 		const result = await workerPool.raidSimResultCombinationClose(RaidSimResultCombinationCloseRequest.create({ session }), COMBINER_WORKER);
@@ -155,6 +157,8 @@ export const runSingleSim = async (
 	} catch (error) {
 		return failure(messageOf(error));
 	} finally {
+		ended = true;
+		// A session that never opened answers the drop with an error, which nothing reads.
 		if (!closed)
 			workerPool.raidSimResultCombinationClose(RaidSimResultCombinationCloseRequest.create({ session, drop: true }), COMBINER_WORKER).catch(noop);
 	}

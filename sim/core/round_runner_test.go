@@ -43,7 +43,7 @@ func onePlayerResult(player *proto.UnitMetrics) *proto.RaidSimResult {
 	return &proto.RaidSimResult{RaidMetrics: &proto.RaidMetrics{Parties: []*proto.PartyMetrics{{Players: []*proto.UnitMetrics{player}}}}}
 }
 
-// Runs the players through the single rule held in memory and through RoundDecide with its state round-tripped as
+// Runs the players through the Target ± rule held in memory and through RoundDecide with its state round-tripped as
 // bytes, round by round, until the rule ends the run, and fails on the first round where the two differ.
 func checkRoundDecideMatchesRule(t *testing.T, precision *proto.SimPrecision, maxIterations int32, players []*proto.UnitMetrics) {
 	t.Helper()

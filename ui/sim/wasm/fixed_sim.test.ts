@@ -1,5 +1,5 @@
 import { ErrorOutcome, ProgressMetrics, RaidSimRequest, RaidSimResult, RaidSimResultCombinationCloseRequest, SimOptions } from '@generated/proto/api';
-import { advancingClock, COMBINATION_SESSION, heldBlockPool, roundOf } from '@testing/sim/held_blocks';
+import { advancingClock, heldBlockPool, openedSession, roundOf } from '@testing/sim/held_blocks';
 import { describe, expect, it, vi } from 'vitest';
 
 import { newSignals } from '../sim_signal_manager';
@@ -65,7 +65,7 @@ describe('runFixedSim', () => {
 
 		expect(pool.raidSimResultCombinationOpen.mock.calls[0][0].debug).toBe(true);
 		expect(combinedSeeds(pool)).toEqual([1000, 1167, 1334]);
-		expect(closesOf(pool)).toEqual([RaidSimResultCombinationCloseRequest.create({ session: COMBINATION_SESSION })]);
+		expect(closesOf(pool)).toEqual([RaidSimResultCombinationCloseRequest.create({ session: openedSession(pool) })]);
 		expect(result.iterationsDone).toBe(500);
 		expect(pool.raidSimAsync).toHaveBeenCalledTimes(3);
 		expect(pool.roundDecide).not.toHaveBeenCalled();
@@ -141,6 +141,6 @@ describe('runFixedSim', () => {
 		expect(onProgress.mock.calls.at(-1)![0].finalRaidResult.error).toEqual(failure);
 		expect(aborted).toEqual([held[3].request.requestId]);
 		expect(combinedSeeds(pool)).toEqual([1000]);
-		expect(closesOf(pool)).toEqual([RaidSimResultCombinationCloseRequest.create({ session: COMBINATION_SESSION, drop: true })]);
+		expect(closesOf(pool)).toEqual([RaidSimResultCombinationCloseRequest.create({ session: openedSession(pool), drop: true })]);
 	});
 });

@@ -626,9 +626,10 @@ message RaidSimResultCombinationRequest {
 // as a session, and every call of the run goes to it. Close answers with the combined RaidSimResult.
 message RaidSimResultCombinationOpenRequest {
 	bool debug = 1;
+	string session = 2; // The page chooses the id, which no open session of the worker holds.
 }
 message RaidSimResultCombinationOpenResult {
-	string session = 1;
+	ErrorOutcome error = 1; // The session is not open.
 }
 message RaidSimResultCombinationAddRequest {
 	string session = 1;
