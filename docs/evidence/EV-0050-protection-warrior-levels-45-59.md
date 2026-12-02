@@ -127,18 +127,17 @@ flat a cast split over the targets it lands on.
 ## Count of the 2026-11-21 to 2026-12-02 logs
 
 - Sources: combat logs, ThreatLog and StatLedger of one protection warrior at levels 47 to 54, alone and in groups,
-  Defiance 3 and Bastion 5; EV-0247 lists the logs
+  Defiance 3 and Bastion 5; EV-0248 lists the logs
 - Game build: 1.60.1.71037 on 2026-11-21 and 2026-11-22, 1.60.1.71139 from the 2026-11-25 20:23 login; each session on
-  the newest hotfix of its day, relogged at least daily (pushes 114309 to 114405 in that window); no reading moves at a
-  build or hotfix change
+  the newest hotfix out at its login (pushes from 114309 on), relogged at least daily; no reading moves at a build or
+  hotfix change
 - Date: 2026-11-21 to 2026-12-02
 - Pull request: #1346
 
-The method is EV-0247's. Each flat is the window's own threat divided by 2.16, less the damage; Cleave's is read as one
-flat a cast split over the targets it lands on.
+The method is EV-0248's, with the flats read as in §Count of the 2026-11-24 to 2026-11-26 logs.
 
-| Spell                      | Measured                                                                                                                                                                                                                    |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Shield Slam Rank 2 (23923) | clean one mob, median 202.79 (n 22), 2+ mobs 202.82 (n 7); every window by log 202.48 to 202.96 (n 68), party 202.73 to 203.39 (n 113); 202.69 on the last 1.60.1.71037 log, 202.61 on the first 71139 log; levels 48 to 54 |
-| Shield Slam Rank 3 (23924) | clean one mob by log 229.17 to 229.31 (n 5), party 229.15 [229.01, 229.28] (n 7), 2+ mobs 229.06 (n 1); every party window by log 229.19 to 229.28 (n 19); at level 54                                                      |
-| Cleave Rank 4 (11609)      | 80 a cast: one target landed, median 79.98 (n 8), within 1 of 80 on 3 and of 75 or 85 on none; party 79.94 (n 21), 80 on 11 and 78 on 1; two landed, 78.78 a cast (n 63), party 78.85 (n 167); levels 51 to 54              |
+| Spell                      | Measured                                                                                                                                                                                                                            |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shield Slam Rank 2 (23923) | clean one mob, median 202.79 (n 22), 2+ mobs, median 202.76 (n 7); every window by log 202.48 to 202.96 (n 68), party 202.73 to 203.39 (n 113); 202.69 on the last 1.60.1.71037 log, 202.61 on the first 71139 log; levels 48 to 54 |
+| Shield Slam Rank 3 (23924) | clean one mob, medians by log 229.17 to 229.31 (n 5), party 229.15 [229.01, 229.28] (n 7), 2+ mobs 229.06 (n 1); every party window by log 229.19 to 229.28 (n 19); at level 54                                                     |
+| Cleave Rank 4 (11609)      | 80 a cast: one target landed, median 79.98 (n 8), within 1 of 80 on 3 and of 75 or 85 on none; party 79.94 (n 21), 80 on 11 and 78 on 1; two landed, 78.78 a cast (n 63), party 78.85 (n 167); levels 51 to 54                      |

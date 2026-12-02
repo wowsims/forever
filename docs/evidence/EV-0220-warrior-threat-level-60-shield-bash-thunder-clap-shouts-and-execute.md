@@ -62,16 +62,16 @@ which dungeon threat lists blur.
 ## Count of the 2026-11-21 to 2026-12-02 logs
 
 - Sources: combat logs, ThreatLog and StatLedger of one protection warrior at levels 47 to 54, alone and in groups,
-  Defiance 3 and Bastion 5; EV-0247 lists the logs
+  Defiance 3 and Bastion 5; EV-0248 lists the logs
 - Game build: 1.60.1.71037 on 2026-11-21 and 2026-11-22, 1.60.1.71139 from the 2026-11-25 20:23 login; each session on
-  the newest hotfix of its day, relogged at least daily (pushes 114309 to 114405 in that window); no reading moves at a
-  build or hotfix change
+  the newest hotfix out at its login (pushes from 114309 on), relogged at least daily; no reading moves at a build or
+  hotfix change
 - Date: 2026-11-21 to 2026-12-02
 - Pull request: #1346
 
-The method is EV-0247's. A shout's own threat is the window's threat less every other term, divided by the stance.
+The method is EV-0248's. A shout's own threat is the window's threat less every other term, divided by the stance.
 
-| Reading                                     | Measured                                                                                                                                                                                                                                        |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Demoralizing Shout Rank 5 (11556), level 54 | 43 a target, where floor and round of 43 + 0.8 x (level - 54) agree: party windows 42.18, 42.24, 42.59, 43.06 and 43.24, one at -352 (two mobs, an event at the window's edge) (n 6); within 1 after the stance on 3 of 6; cast 2026-12-02 only |
-| Battle Shout Rank 6 (11551)                 | 0: the window's threat within 1 of the rest on 17 of 21, party 39 of 49, the others -152 to +155; levels 52 to 54                                                                                                                               |
+| Reading                                     | Measured                                                                                                                                                                                                                                                 |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Demoralizing Shout Rank 5 (11556), level 54 | 43 a target, where floor and round of 43 + 0.8 x (level - 54) agree: party windows 42.18, 42.24, 42.59, 43.06 and 43.24 and one at -352 (n 6), each on 2 to 5 mobs with an event near an edge; within 1 after the stance on 3 of 6; cast 2026-12-02 only |
+| Battle Shout Rank 6 (11551)                 | 0: the window's threat within 1 of the rest on 17 of 21, party 39 of 49, the others -152 to +155; levels 52 to 54                                                                                                                                        |

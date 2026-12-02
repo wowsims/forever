@@ -8,7 +8,7 @@
   own clock); the hotfix the player ran is not recorded
 - Date: 2026-11-09 to 2026-11-13
 - Pull request: #1232
-- Later count: Revenge Rank 5, §Count of the 2026-11-21 to 2026-12-02 logs
+- Later count: Revenge Rank 5, §Count of the 2026-11-24 to 2026-11-26 logs
 
 A window is the threat the addon logged around one ability, matched to the combat log's damage; the counts are clean
 windows, and the stance's 2.16 in Defensive Stance is divided out of the threat.
@@ -19,18 +19,17 @@ windows, and the stance's 2.16 in Defensive Stance is divided out of the threat.
 
 Revenge Rank 6 (25288) is not measured.
 
-## Count of the 2026-11-21 to 2026-12-02 logs
+## Count of the 2026-11-24 to 2026-11-26 logs
 
-- Sources: combat logs, ThreatLog and StatLedger of one protection warrior at levels 47 to 54, alone and in groups,
-  Defiance 3 and Bastion 5; EV-0247 lists the logs
-- Game build: 1.60.1.71037 on 2026-11-21 and 2026-11-22, 1.60.1.71139 from the 2026-11-25 20:23 login; each session on
-  the newest hotfix of its day, relogged at least daily (pushes 114309 to 114405 in that window); no reading moves at a
-  build or hotfix change
-- Date: 2026-11-21 to 2026-12-02
-- Pull request: #1346
+- Sources: combat logs, ThreatLog and StatLedger of one protection warrior at level 60 in dungeon groups, Defiance 3
+  and Improved Revenge 3
+- Game build: 1.60.1.71091 on 2026-11-24 and 1.60.1.71139 from the 2026-11-25 18:17 login; the hotfix is not recorded;
+  no reading moves between the two builds
+- Date: 2026-11-24 to 2026-11-26
+- Pull request: #1254
 
-The method is EV-0247's. Revenge Rank 5 was cast from level 54 on, in groups only.
+The method is EV-0220's.
 
-| Reading                            | Measured                                                                                                                     |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Revenge Rank 5, threat over damage | party one mob 2.250 [2.250, 2.250] (n 4), 2+ mobs 2.249 (n 1); 2.250 on each of the three logs that cast it; none cast alone |
+| Reading                            | Measured                                                                                                                            |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Revenge Rank 5, threat over damage | 2.250 [2.250, 2.250] (n 53, strict; 19 on 1.60.1.71091, 34 on 71139); a flat bonus over 2.25 x damage would read 0.05 [-0.02, 0.17] |
