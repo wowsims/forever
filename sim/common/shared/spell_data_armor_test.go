@@ -9,7 +9,7 @@ import (
 )
 
 // A spell built from the game files ticks through all, a tenth or none of the target's armor as its
-// attributes say.
+// attributes say, and an item's bleed with the bits of a tenth, Gatorbite Axe's Rend, through none.
 func TestPeriodicPhysicalRowsMeetTheArmorTheirAttributesName(t *testing.T) {
 	sim := newAuraSim(shaman("Wearer", nil))
 	character := auraTesterAt(sim, 0).GetCharacter()
@@ -29,7 +29,8 @@ func TestPeriodicPhysicalRowsMeetTheArmorTheirAttributesName(t *testing.T) {
 		want                    float64
 	}{
 		{"the warrior's Rend", 772, true, true, true, 1},
-		{"Gatorbite Axe's Rend", 21949, false, true, true, 1 - tenth/(tenth+400+85*float64(character.Level))},
+		{"the hunter's Lacerate", 24120, false, true, true, 1 - tenth/(tenth+400+85*float64(character.Level))},
+		{"Gatorbite Axe's Rend", 21949, true, true, true, 1},
 		{"Wound", 17407, false, false, false, whole},
 		{"Bigger Rock to the Face", 1306816, false, false, true, whole},
 	} {

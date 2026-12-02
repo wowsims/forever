@@ -176,8 +176,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-BarmanShanker-12791"
  value: {
-  dps: 427.61382
-  tps: 2185.95697
+  dps: 427.72264
+  tps: 2186.19094
   dtps: 338.14295
   hps: 126.41162
  }
@@ -257,8 +257,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-BloodTalon-12795"
  value: {
-  dps: 426.82966
-  tps: 2201.25354
+  dps: 426.87159
+  tps: 2201.34369
   dtps: 336.82592
   hps: 125.88804
  }

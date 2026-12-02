@@ -120,9 +120,10 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
   in them (Krol'dok Battlegear's `FlatHeal`); a check with nothing to list is `AreaTargets.In` or `Encounter.InArea`.
 - **Periodic physical damage meets the armor its attributes name** (EV-0194). `SpellConfig` reads them: none
   where the spell sets Attributes[6] 0x200000 (Garrote, Rip, the warrior's Rend), a tenth of what armor penetration
-  leaves where it sets only Attributes[0] 0x40000 (`SpellFlagTenthResistance`, the weapons' Rends), and the whole armor
-  where it sets neither (`SpellFlagApplyArmorReduction`, Wound). A periodic spell built by hand with no row ignores
-  armor, and one that pays out damage that already met armor (Death Mark, Lacerating Strikes) sets
+  leaves where it sets only Attributes[0] 0x40000 (`SpellFlagTenthResistance`, the hunter's Lacerate), and the whole
+  armor where it sets neither (`SpellFlagApplyArmorReduction`, Wound). A spell in no class family with only
+  Attributes[0] 0x40000, an item's bleed such as the weapons' Rends, ignores armor. A periodic spell built by hand
+  with no row ignores armor, and one that pays out damage that already met armor (Death Mark, Lacerating Strikes) sets
   `SpellFlagIgnoreResists` (`sim/core/spell_resistances.go`).
 
 ## How many targets

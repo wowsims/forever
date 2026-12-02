@@ -10,8 +10,8 @@
   reached its cap: under Force of Will a swing under 102 before armor lands at half of what it would without the buff,
   and Gold-plated 1291908 and Stoneform Shoulders 1298231 read the same on the hit they spend themselves on. A crit
   doubles the flat amount. A periodic Physical tick on an enemy takes none of Gift of Arthas or Lacerations: Gift of
-  Arthas on ticks that ignore armor, meet a tenth of it (two ticks) or meet all of it, Lacerations on ticks that ignore
-  armor or meet all of it and on Deep Wound 412613. A mob's Physical tick on a player takes none of Force of Will or
+  Arthas on ticks that ignore armor or meet all of it, Lacerations on ticks that ignore armor or meet all of it and on
+  Deep Wound 412613. A mob's Physical tick on a player takes none of Force of Will or
   Stoneskin Totem (ranks I to III, and one rank VI tick; IV to VI otherwise too few), and Gold-plated and Stoneform Shoulders neither cut a tick
   nor spend on one. Force of Will's 51 comes off a mob's melee special and a mob's
   ranged hit before armor too, and takes at most half of a special; Stoneskin Totem takes its amount off before armor on both. Spikes
@@ -291,7 +291,7 @@ any of the three debuffs on its target.
 | Garrote 11289, 11290               | none            |                101 / 373 |             0.00 |                       |                  |
 | Rupture 11274                      | none            |                113 / 550 |             0.16 |                       |                  |
 | Rend 11572 to 11574 (warrior)      | none            |                142 / 302 |             0.00 |             335 / 488 |             0.00 |
-| Rend 17153 (Kang the Decapitator)  | a tenth         |                   2 / 17 |            -1.50 |                       |                  |
+| Rend 17153 (Kang the Decapitator)  | none            |                   2 / 17 |            -1.50 |                       |                  |
 | Wound 17407 (The Blackrock Slicer) | all             |                280 / 400 |             0.00 |                       |                  |
 | Bigger Rock to the Face 1306816    | all             |                217 / 586 |            -0.31 |           182 / 1,581 |             0.00 |
 | Rock to the Face 1309967           | all             |                  81 / 92 |             0.17 |                       |                  |

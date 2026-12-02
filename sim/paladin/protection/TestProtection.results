@@ -291,8 +291,8 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-BloodmailRegalia"
  value: {
-  dps: 409.83163
-  tps: 964.96084
+  dps: 409.88083
+  tps: 965.02627
   dtps: 382.04523
   hps: 18.19833
  }
@@ -300,8 +300,8 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-Bloodrazor-809"
  value: {
-  dps: 397.23886
-  tps: 947.49881
+  dps: 397.30297
+  tps: 947.58408
   dtps: 341.12428
   hps: 16.6225
  }
@@ -1155,8 +1155,8 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-Glutton'sCleaver-10772"
  value: {
-  dps: 394.25591
-  tps: 957.55545
+  dps: 394.32246
+  tps: 957.64396
   dtps: 342.42322
   hps: 20.19778
  }
@@ -1245,8 +1245,8 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-Hameya'sSlayer-15814"
  value: {
-  dps: 400.41573
-  tps: 970.17356
+  dps: 400.4408
+  tps: 970.2069
   dtps: 344.25332
   hps: 20.01139
  }

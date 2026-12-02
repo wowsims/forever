@@ -318,8 +318,8 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BloodTalon-12795"
  value: {
-  dps: 548.27589
-  tps: 1902.4323
+  dps: 548.31078
+  tps: 1902.50767
   dtps: 340.42964
   hps: 52.41747
  }
@@ -345,8 +345,8 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BloodmailRegalia"
  value: {
-  dps: 537.01412
-  tps: 1782.05396
+  dps: 537.04289
+  tps: 1782.1161
   dtps: 369.89834
   hps: 40.485
  }
@@ -354,8 +354,8 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Bloodrazor-809"
  value: {
-  dps: 557.37138
-  tps: 1865.47724
+  dps: 557.45349
+  tps: 1865.6546
   dtps: 329.11004
   hps: 39.94138
  }
@@ -1236,8 +1236,8 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-GargoyleShredderTalons-13399"
  value: {
-  dps: 427.26986
-  tps: 1289.41118
+  dps: 427.31201
+  tps: 1289.48705
   dtps: 541.61258
   hps: 49.76301
  }
@@ -1299,8 +1299,8 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Glutton'sCleaver-10772"
  value: {
-  dps: 536.62147
-  tps: 1837.8603
+  dps: 536.69274
+  tps: 1838.01423
   dtps: 338.39452
   hps: 43.89981
  }
@@ -1389,8 +1389,8 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Hameya'sSlayer-15814"
  value: {
-  dps: 544.0922
-  tps: 1868.66086
+  dps: 544.11688
+  tps: 1868.71418
   dtps: 331.03358
   hps: 43.80535
  }

@@ -59,9 +59,11 @@ func (s *Spell) AppliesBleed() bool {
 }
 
 // Whether the spell's periodic physical damage ignores armor, which wins over TicksMeetATenthOfArmor; with
-// neither, it meets the target's armor whole (EV-0194).
+// neither, it meets the target's armor whole. A spell in no class family with the bits of a tenth, an item's
+// bleed such as Barman Shanker's Rend, ignores armor though the game files keep those bits (EV-0194).
 func (s *Spell) TicksIgnoreArmor() bool {
-	return s.HasAttr(dbcenums.ATTR_INDEX_EX_6, dbcenums.ATTR_EX_6_BIT_21)
+	return s.HasAttr(dbcenums.ATTR_INDEX_EX_6, dbcenums.ATTR_EX_6_BIT_21) ||
+		s.ClassFlags.Family == 0 && s.TicksMeetATenthOfArmor()
 }
 
 func (s *Spell) TicksMeetATenthOfArmor() bool {

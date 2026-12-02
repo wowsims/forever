@@ -183,8 +183,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-BarmanShanker-12791"
  value: {
-  dps: 735.67051
-  tps: 758.16461
+  dps: 735.82511
+  tps: 758.31921
   dtps: 9.21925
   hps: 15.86
  }
@@ -381,8 +381,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-BloodTalon-12795"
  value: {
-  dps: 715.81484
-  tps: 738.71186
+  dps: 715.83686
+  tps: 738.73389
   dtps: 8.40221
   hps: 15.30083
  }
@@ -408,8 +408,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-BloodmailRegalia"
  value: {
-  dps: 819.95842
-  tps: 841.8063
+  dps: 819.98474
+  tps: 841.83262
   dtps: 8.61853
   hps: 14.47056
  }
@@ -417,8 +417,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Bloodrazor-809"
  value: {
-  dps: 796.21783
-  tps: 819.09753
+  dps: 796.28611
+  tps: 819.16582
   dtps: 8.62194
   hps: 15.08056
  }
@@ -840,8 +840,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-DrakefangButcher-12463"
  value: {
-  dps: 818.32756
-  tps: 841.03237
+  dps: 818.42648
+  tps: 841.1313
   dtps: 8.5945
   hps: 14.99583
  }
@@ -1335,8 +1335,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-GatorbiteAxe-17730"
  value: {
-  dps: 848.05831
-  tps: 870.62958
+  dps: 848.20216
+  tps: 870.77343
   dtps: 8.29351
   hps: 15.19917
  }
@@ -1398,8 +1398,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Glutton'sCleaver-10772"
  value: {
-  dps: 724.49464
-  tps: 746.71713
+  dps: 724.54805
+  tps: 746.77055
   dtps: 8.6906
   hps: 15.77528
  }
@@ -1488,8 +1488,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Hameya'sSlayer-15814"
  value: {
-  dps: 726.15839
-  tps: 748.79272
+  dps: 726.18201
+  tps: 748.81634
   dtps: 8.64626
   hps: 15.89389
  }
@@ -1659,8 +1659,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-KangtheDecapitator-2291"
  value: {
-  dps: 879.59983
-  tps: 902.37708
+  dps: 879.84045
+  tps: 902.6177
   dtps: 8.85686
   hps: 15.08056
  }
