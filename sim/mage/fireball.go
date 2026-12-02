@@ -6,8 +6,8 @@ import (
 )
 
 // Rank 11 is the last rank the trainer teaches; rank 12 comes from the Tome of Fireball XII book.
-var fireballTrainerRank = spellData.Fireball.ByID(10151)
-var fireballBookRank = spellData.Fireball.ByID(25306)
+var fireballTrainerRank = spellData.Fireball.Trained().Highest()
+var fireballBookRank = spellData.Fireball.BookRank()
 
 func (mage *Mage) registerFireballSpell() {
 	spellData.Fireball.Each(mage.registerFireballRank)

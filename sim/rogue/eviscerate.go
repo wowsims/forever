@@ -6,8 +6,8 @@ import (
 )
 
 // Rank 8 is the last rank the trainer teaches; rank 9 comes from the Manual of Eviscerate IX book.
-var eviscerateTrainerRank = spellData.Eviscerate.ByID(11300)
-var eviscerateBookRank = spellData.Eviscerate.ByID(31016)
+var eviscerateTrainerRank = spellData.Eviscerate.Trained().Highest()
+var eviscerateBookRank = spellData.Eviscerate.BookRank()
 
 func (rogue *Rogue) registerEviscerate() {
 	rogue.registerEviscerateRank(eviscerateTrainerRank)
