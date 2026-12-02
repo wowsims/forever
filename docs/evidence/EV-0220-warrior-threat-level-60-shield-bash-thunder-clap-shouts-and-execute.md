@@ -67,7 +67,7 @@ which dungeon threat lists blur.
   the newest hotfix of its day, relogged at least daily (pushes 114309 to 114405 in that window); no reading moves at a
   build or hotfix change
 - Date: 2026-11-21 to 2026-12-02
-- Pull request: not recorded
+- Pull request: #1346
 
 The method is EV-0247's. A shout's own threat is the window's threat less every other term, divided by the stance.
 

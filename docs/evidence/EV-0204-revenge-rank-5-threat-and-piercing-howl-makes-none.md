@@ -27,7 +27,7 @@ Revenge Rank 6 (25288) is not measured.
   the newest hotfix of its day, relogged at least daily (pushes 114309 to 114405 in that window); no reading moves at a
   build or hotfix change
 - Date: 2026-11-21 to 2026-12-02
-- Pull request: not recorded
+- Pull request: #1346
 
 The method is EV-0247's. Revenge Rank 5 was cast from level 54 on, in groups only.
 

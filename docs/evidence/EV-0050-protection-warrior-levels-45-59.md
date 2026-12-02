@@ -132,7 +132,7 @@ flat a cast split over the targets it lands on.
   the newest hotfix of its day, relogged at least daily (pushes 114309 to 114405 in that window); no reading moves at a
   build or hotfix change
 - Date: 2026-11-21 to 2026-12-02
-- Pull request: not recorded
+- Pull request: #1346
 
 The method is EV-0247's. Each flat is the window's own threat divided by 2.16, less the damage; Cleave's is read as one
 flat a cast split over the targets it lands on.

@@ -9,7 +9,7 @@
   the newest hotfix of its day, relogged at least daily (pushes 114309 to 114405 in that window); no reading moves at a
   build or hotfix change
 - Date: 2026-11-21 to 2026-12-02
-- Pull request: not recorded
+- Pull request: #1346
 
 The method is EV-0043's, run per log as EV-0174 describes: each ThreatLog change on the target is paired with the
 player's own combat log events since the previous one, each event times the stance at that moment, in Defensive Stance
