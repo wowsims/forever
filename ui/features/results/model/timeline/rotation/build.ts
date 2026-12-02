@@ -96,7 +96,10 @@ function castRowItems(castLogs: ReadonlyArray<CastLog>, mergedAuras: ReadonlyArr
 	castLogs.forEach(castLog => {
 		const start = castLog.timestamp;
 		const previous = stack[stack.length - 1];
-		stack = previous && start - previous.timestamp < STACK_WINDOW ? [...stack, castLog] : [castLog];
+		// A cast that deals nothing and its hit, logged at the same time under another tag (Fire Nova), count as one cast.
+		const hitOfPrevious = previous?.timestamp === start && previous.damageDealtLogs.length === 0 && previous.actionId!.tag !== castLog.actionId!.tag;
+		const run = hitOfPrevious ? stack.slice(0, -1) : stack;
+		stack = previous && start - previous.timestamp < STACK_WINDOW ? [...run, castLog] : [castLog];
 		const cancelled = !!castLog.castCancelledLog;
 		const width = cancelled ? castLog.cancelTime : castLog.castTime + castLog.travelTime;
 		const hasTravelTime = !cancelled && castLog.travelTime != 0;

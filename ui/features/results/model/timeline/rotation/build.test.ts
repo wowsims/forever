@@ -205,4 +205,10 @@ describe('cast stacks', () => {
 	it('starts a new stack after a gap of the window or more', () => {
 		expect(stacks([1, 1.22])).toEqual([[1], [1.22]]);
 	});
+
+	it('counts a cast that deals nothing and its hit under another tag at the same time as one cast', () => {
+		const rows = castRows([castOf(ActionId.fromSpellId(408343), 1), castOf(ActionId.fromSpellId(408343, 0, 1), 1)]);
+		const items = rows[0].items.filter((item): item is CastItem => item.kind === 'cast');
+		expect(items.map(item => item.stack.map(log => log.actionId!.tag))).toEqual([[0], [1]]);
+	});
 });
