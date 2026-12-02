@@ -1312,12 +1312,12 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Electrified Dagger: no proc row; a log fit not yet validated (EV-0183)",
 		Source:  "observed",
 	},
-	// Observed PPM in EV-0136, EV-0234, EV-0246.
+	// Observed PPM in EV-0136, EV-0234, EV-0247.
 	{
 		ItemID:  1482,
 		SpellID: 1292158,
 		PPM:     1.95,
-		Reason:  "Shadowfang: no proc row; a log fit not yet validated (EV-0246)",
+		Reason:  "Shadowfang: no proc row; a log fit not yet validated (EV-0247)",
 		Source:  "observed",
 	},
 	{

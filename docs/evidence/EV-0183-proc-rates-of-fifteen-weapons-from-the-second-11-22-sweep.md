@@ -435,4 +435,4 @@ The count is EV-0221 §Method, run on this weapon.
 - Date: 2026-11-13 to 2026-12-02
 - Pull request: #1345
 
-The count is EV-0246 §Method, run on this weapon.
+The count is EV-0247 §Method, run on this weapon.

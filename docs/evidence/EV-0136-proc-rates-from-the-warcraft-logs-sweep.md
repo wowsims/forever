@@ -3950,5 +3950,5 @@ remaining hits carries the same factor: the lone-unit rates, the class rows and 
 - Date: 2026-11-13 to 2026-12-02
 - Pull request: #1345
 
-The count is EV-0246 §Method, run on these weapons. On Taran Icebreaker and Twilight Maul, measured, the classes past
+The count is EV-0247 §Method, run on these weapons. On Taran Icebreaker and Twilight Maul, measured, the classes past
 the first give 1% and 2% of the rolling hits.

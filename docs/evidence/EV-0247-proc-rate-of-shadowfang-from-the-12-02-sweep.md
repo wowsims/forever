@@ -1,4 +1,4 @@
-# EV-0246: Proc rate of Shadowfang from the 2026-12-02 sweep
+# EV-0247: Proc rate of Shadowfang from the 2026-12-02 sweep
 
 - Claim: Shadowfang procs Shadow Bolt at 1.95 PPM, priced on the weapon base speed of each hit that rolls it; the rate
   is observed.
@@ -21,11 +21,11 @@ chance rise of the swap drop back out of the read; EV-0177 §Count of the 2026-1
 rule and its check against procs drawn at a known rate. A section gives the read with the rise taken out only where it
 differs at the second decimal from the read after the drop. Paladins count in a rate by EV-0155's and EV-0156's rolls
 wherever their rate does not read apart from the other classes' (owner ruling, 2026-11-23; EV-0184), but this count
-keeps the sweep's rates, which leave paladins out (owner decision, PR #1345). Each weapon's section gives the paladins' lone
-white swings of one-hand wearers as a check, which sets no rate; a check's "paladins in" read adds the paladins' lone
-units at their rate, on as many rolling hits per lone unit as the other wearers' lone one-hand white swings, and a check
-read on a window past 400 ms checks nothing (EV-0183 §Method). A druid run that casts a form or a feral ability is left
-out whole.
+keeps the sweep's rates, which leave paladins out (owner decision, PR #1302). Each weapon's section gives the paladins'
+lone white swings of one-hand wearers as a check, which sets no rate; a check's "paladins in" read adds the paladins'
+lone units at their rate, on as many rolling hits per lone unit as the other wearers' lone one-hand white swings, and a
+check read on a window past 400 ms checks nothing (EV-0183 §Method). A druid run that casts a form or a feral ability is
+left out whole.
 
 Scripts and inputs, in `forever-sweep-auto`: the run `runs/2026-12-02-1226`, whose `results.json` (`analyze.py`
 version 20, cache `cache_v18`) holds each weapon's count. The rate is each result's `all_hits`, matched on item and
