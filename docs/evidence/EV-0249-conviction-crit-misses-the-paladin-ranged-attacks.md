@@ -8,7 +8,7 @@
 - Game build: 1.60.1.71091 and 1.60.1.71139 by event time against the time each region's CDN first listed each build;
   the hotfix each player ran is not recorded
 - Date: 2026-11-25 00:00 to 2026-12-02 16:29 UTC
-- Pull request: not opened yet
+- Pull request: #1349
 
 ## Method
 
