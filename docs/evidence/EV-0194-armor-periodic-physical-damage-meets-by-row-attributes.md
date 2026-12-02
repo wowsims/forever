@@ -17,7 +17,7 @@
 - Game build: 1.60.1.70862 to 1.60.1.71091 by report date, the hotfix each player ran not recorded; the item bleeds'
   rule from 1.60.1.71139, after the 2026-12-01 hotfix
 - Date: 2026-11-07 to 2026-11-25 03:31 UTC
-- Pull request: #1214
+- Pull request: #1214, #1343
 
 ## Method
 
