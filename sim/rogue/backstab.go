@@ -6,8 +6,8 @@ import (
 )
 
 // Rank 8 is the last rank the trainer teaches; rank 9 comes from the Handbook of Backstab IX book.
-var backstabTrainerRank = spellData.Backstab.ByID(11281)
-var backstabBookRank = spellData.Backstab.ByID(25300)
+var backstabTrainerRank = spellData.Backstab.Trained().Highest()
+var backstabBookRank = spellData.Backstab.BookRank()
 
 func (rogue *Rogue) registerBackstabSpell() {
 	rogue.registerBackstabRank(backstabTrainerRank)

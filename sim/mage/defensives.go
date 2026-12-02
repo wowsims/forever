@@ -8,8 +8,8 @@ import (
 var counterspellRank = spellData.Counterspell.Highest()
 
 // Rank 4 is the last rank the trainer teaches; rank 5 comes from the Tome of Frost Ward V book.
-var frostWardTrainerRank = spellData.FrostWard.ByID(10177)
-var frostWardBookRank = spellData.FrostWard.ByID(28609)
+var frostWardTrainerRank = spellData.FrostWard.Trained().Highest()
+var frostWardBookRank = spellData.FrostWard.BookRank()
 
 func (mage *Mage) registerDefensiveSpells() {
 	// Only the highest rank is registered.
