@@ -39,7 +39,7 @@ consumables:
   mh_imbue wizard_oil
   extra cerebral_cortex_compound
   elixir elixir_of_nature_power,
-      arcane_elixir,
+      greater_arcane_elixir,
       elixir_of_sages,
       greater_mageblood_elixir,
       elixir_of_greater_fortitude
