@@ -80,7 +80,7 @@ Strikes, whose payouts already met armor and skip it.
 ## Count of the 2026-11-25 to 2026-12-01 reports
 
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000): the player streams on disk of every player wielding or
-  wearing one of the item bleeds, 496 reports with ticks from 2026-11-25 22:01 to 2026-12-01 16:42 UTC, Barman
+  wearing one of the item bleeds, 496 reports with ticks, Flesh Piercer's Rend among them from 2026-11-25 22:01 to 2026-12-01 16:42 UTC, Barman
   Shanker's in ydbTrYDQv8kNnwmX, BGYFHzKfRLx346dh and RJjKz6Dq3CQnfayZ among them; and the damage events with the
   target's armor of one such player in each of 76 reports, ticks from 2026-12-01 01:00 to 23:22 UTC, Hameya's Slayer's
   in 38MpdLq6JkgNhAB7

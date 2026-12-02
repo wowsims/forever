@@ -62,7 +62,8 @@ func (s *Spell) AppliesBleed() bool {
 	return s.IsBleed() || s.PeriodicDamageEffect().Mechanic == dbcenums.MECHANIC_BLEED
 }
 
-// Item bleeds whose ticks meet a tenth of armor as their attributes name (EV-0194).
+// Hameya's Slayer's Rend and Bloodmail, item bleeds whose ticks meet the tenth of armor their attributes name
+// (EV-0194).
 var itemBleedsMeetingATenth = []int32{16406, 1299739}
 
 // Whether the spell's periodic physical damage ignores armor, which wins over TicksMeetATenthOfArmor; with

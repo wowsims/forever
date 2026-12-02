@@ -43,7 +43,7 @@ func TestPeriodicPhysicalRowsMeetTheArmorTheirAttributesName(t *testing.T) {
 			row.TicksMeetATenthOfArmor() != tc.tenthBit ||
 			(row.ClassFlags.Family != 0) != tc.inAClassFamily ||
 			row.AppliesBleed() != tc.isBleed {
-			t.Fatalf("%s's row is no physical periodic damage with the attributes and mechanic this case needs", tc.name)
+			t.Fatalf("%s's row is no physical periodic damage with the attributes, class family and mechanic this case needs", tc.name)
 		}
 		spell := character.RegisterSpell(spelldata.SpellConfig(&character.Unit, row, spelldata.Melee(core.ProcMaskEmpty), spelldata.Proc()))
 		if got, _ := spell.ResistanceMultiplier(sim, true, attackTable); !core.WithinToleranceFloat64(tc.want, got, 1e-9) {

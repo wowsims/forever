@@ -281,7 +281,7 @@ Spell hits against a flat spell damage taken amount, and a flat ranged damage ta
 The reports are every one indexed by 2026-11-25 where Gift of Arthas 11374 shows beside a Physical bleed or item tick
 (10 reports), and the 15 with Tenderized or Lacerations, a tick and no Gift of Arthas, of which 8 hold a tick under the
 debuff; the other 7 add nothing to the counts. From 2026-11-25 22:01 UTC on (EV-0194) the reports are the 3 where Gift
-of Arthas shows beside one of EV-0194's weapon Rends, Hameya's Slayer's Rend 16406 or Bloodmail 1299739, of which 2
+of Arthas shows beside one of the item bleeds EV-0194's later count holds, of which 2
 add to the counts; no report from then on shows Tenderized or Lacerations on an enemy beside one of them. Per report,
 caster and tick spell, the ticks
 with every one of the three debuffs off give r, the median of amount / unmitigatedAmount over 5 or more ticks. A tick

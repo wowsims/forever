@@ -123,7 +123,7 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
   tenth of what armor penetration leaves where it sets only Attributes[0] 0x40000 (`SpellFlagTenthResistance`, the
   hunter's Lacerate), and the whole armor where it sets neither (`SpellFlagApplyArmorReduction`, Wound). A bleed in no
   class family that sets only Attributes[0] 0x40000 ignores armor (Barman Shanker's and Gatorbite Axe's Rends, Devious
-  Strike), except the two `TicksIgnoreArmor` lists by id, Hameya's Slayer's Rend and Bloodmail, which meet a tenth.
+  Strike), except the two `itemBleedsMeetingATenth` lists by id, Hameya's Slayer's Rend and Bloodmail, which meet a tenth.
   A periodic spell built by hand with no row ignores armor, and one that pays out damage that already met armor
   (Death Mark, Lacerating Strikes) sets `SpellFlagIgnoreResists` (`sim/core/spell_resistances.go`).
 
