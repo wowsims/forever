@@ -56,12 +56,15 @@ func (priest *Priest) registerPowerWordShield() {
 			priest.weakenedSoulAuras.Get(target).Activate(sim)
 			// A shield takes the spell's own modifiers (Improved Power Word: Shield), not healing done
 			// or healing taken.
-			strength = (baseAbsorb.Average() + spell.BonusCoefficient*spell.HealingPower(target)) *
-				spell.DamageMultiplier * spell.DamageMultiplierAdditive
+			multiplier := spell.DamageMultiplier * spell.DamageMultiplierAdditive
+			strength = (baseAbsorb.Average() + spell.BonusCoefficient*spell.HealingPower(target)) * multiplier
 			castBy[target.UnitIndex] = spell
 			absorbs.Get(target).Activate(sim)
 			spell.Shield(target).Activate(sim)
 			spell.SpellMetrics[target.UnitIndex].Hits++
+			// The cast makes a heal's threat for the rank's base absorb, and an absorb makes none (EV-0244).
+			threat := baseAbsorb.BasePoints * core.ThreatPerHealingDone * multiplier
+			spell.ApplySplitThreat(sim, spell.ThreatFromDamage(sim, core.OutcomeHit, threat, priest.AttackTables[target.UnitIndex]))
 		}
 
 		priest.RegisterSpell(config)
