@@ -66,6 +66,13 @@ describe('wand shots', () => {
 	it('keeps the tags of a spell outside the grouped list in rows of their own', () => {
 		expect(castRows([castOf(ActionId.fromSpellId(20293), 1), castOf(ActionId.fromSpellId(20293, 0, 1), 2)])).toHaveLength(2);
 	});
+
+	it('labels a grouped row with the rank and without the tag', async () => {
+		vi.spyOn(ActionId, 'getTooltipData').mockImplementation(async () => ({ name: 'Fire Nova', icon: '', rank: 3 }) as never);
+		const [hit, nova] = await Promise.all([ActionId.fromSpellId(408343, 0, 1).fill(), ActionId.fromSpellId(408343).fill()]);
+		const rows = castRows([castOf(hit, 1), castOf(nova, 1)]);
+		expect(rows.map(row => row.label)).toEqual([`Fire Nova (${i18n.t('common.action_tags.rank', { rank: 3 })})`]);
+	});
 });
 
 describe('buffs section', () => {
