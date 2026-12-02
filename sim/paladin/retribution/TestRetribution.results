@@ -2073,9 +2073,9 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-TaranIcebreaker-2915"
  value: {
-  dps: 947.28578
-  tps: 771.75157
-  dtps: 4.53088
+  dps: 948.10228
+  tps: 772.44393
+  dtps: 4.53978
   hps: 25.60441
  }
 }

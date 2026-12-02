@@ -6,8 +6,8 @@ import (
 )
 
 // Rank 10 is the last rank the trainer teaches; rank 11 comes from the Tome of Frostbolt XI book.
-var frostboltTrainerRank = spellData.Frostbolt.ByID(10181)
-var frostboltBookRank = spellData.Frostbolt.ByID(25304)
+var frostboltTrainerRank = spellData.Frostbolt.Trained().Highest()
+var frostboltBookRank = spellData.Frostbolt.BookRank()
 
 func (mage *Mage) registerFrostboltSpell() {
 	spellData.Frostbolt.Each(mage.registerFrostboltRank)

@@ -423,13 +423,6 @@ var WeaponProcs = []WeaponProc{
 		Source:  "observed",
 	},
 	{
-		ItemID:  2915,
-		SpellID: 16415,
-		PPM:     0.95,
-		Reason:  "Taran Icebreaker: column reads 101; a log fit not yet validated (EV-0136)",
-		Source:  "observed",
-	},
-	{
 		ItemID:  6738,
 		SpellID: 16403,
 		PPM:     1,
@@ -637,6 +630,28 @@ var WeaponProcs = []WeaponProc{
 		PPM:     1.95,
 		Reason:  "Ebon Hilt of Marduk: column reads 100",
 		Source:  "EV-0234",
+	},
+	// PPM measurement in EV-0136, EV-0183.
+	{
+		ItemID:  2915,
+		SpellID: 16415,
+		PPM:     1,
+		Reason:  "Taran Icebreaker: column reads 101",
+		Source:  "EV-0136",
+	},
+	{
+		ItemID:  19099,
+		SpellID: 18398,
+		PPM:     1.35,
+		Reason:  "Glacial Blade: column reads 101",
+		Source:  "EV-0183",
+	},
+	{
+		ItemID:  273841,
+		SpellID: 1292679,
+		PPM:     1.85,
+		Reason:  "Twilight Maul: no proc row",
+		Source:  "EV-0136",
 	},
 	// PPM measurement in EV-0121, EV-0136, EV-0146, EV-0150, EV-0153, EV-0177, EV-0183.
 	{
@@ -875,13 +890,6 @@ var WeaponProcs = []WeaponProc{
 		SpellID: 1292573,
 		PPM:     2.95,
 		Reason:  "Boneslicer: no proc row",
-		Source:  "EV-0136",
-	},
-	{
-		ItemID:  273841,
-		SpellID: 1292679,
-		PPM:     1.8,
-		Reason:  "Twilight Maul: no proc row",
 		Source:  "EV-0136",
 	},
 	{
@@ -1181,13 +1189,6 @@ var WeaponProcs = []WeaponProc{
 		Source:  "observed",
 	},
 	{
-		ItemID:  19099,
-		SpellID: 18398,
-		PPM:     1.3,
-		Reason:  "Glacial Blade: column reads 101; a log fit not yet validated (EV-0183)",
-		Source:  "observed",
-	},
-	{
 		ItemID:  19323,
 		SpellID: 23454,
 		PPM:     1.05,
@@ -1311,7 +1312,14 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Electrified Dagger: no proc row; a log fit not yet validated (EV-0183)",
 		Source:  "observed",
 	},
-	// Observed PPM in EV-0136, EV-0234.
+	// Observed PPM in EV-0136, EV-0234, EV-0247.
+	{
+		ItemID:  1482,
+		SpellID: 1292158,
+		PPM:     1.95,
+		Reason:  "Shadowfang: no proc row; a log fit not yet validated (EV-0247)",
+		Source:  "observed",
+	},
 	{
 		ItemID:  2243,
 		SpellID: 18803,

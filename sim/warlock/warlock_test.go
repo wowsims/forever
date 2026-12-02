@@ -663,14 +663,19 @@ func TestDecimationBonusAtAnyHealthBuffBelow35(t *testing.T) {
 	}
 }
 
-// The trainer's top ranks of Shadow Bolt, Immolate and Corruption register beside the book ranks, as do
-// Shadow Bolt ranks 1 and 2, and Conflagrate consumes an Immolate of the trainer's rank.
-func TestTrainerRanksBesideBookRanks(t *testing.T) {
+// Shadow Bolt's ranks 1, 2 and 9 and every trainer rank of Immolate, Corruption and Searing Pain register, their
+// book ranks do not, and Conflagrate consumes an Immolate of the trainer's top rank.
+func TestTrainerRanksWithoutBookRanks(t *testing.T) {
 	sim, warlock := newWarlockSim("--0050355103101351", &proto.WarlockOptions{}, core.MakeSingleTargetEncounter(0))
 	target := sim.Encounter.AllTargetUnits[0]
-	for _, id := range []int32{11661, 25307, 686, 695, 11668, 25309, 11672, 25311} {
+	for _, id := range []int32{11661, 686, 695, 11668, 348, 11672, 172, 17923, 5676} {
 		if warlock.GetSpell(core.ActionID{SpellID: id}) == nil {
 			t.Errorf("spell %d is not registered", id)
+		}
+	}
+	for _, id := range []int32{25307, 25309, 25311} {
+		if warlock.GetSpell(core.ActionID{SpellID: id}) != nil {
+			t.Errorf("book rank %d is registered", id)
 		}
 	}
 
@@ -1187,7 +1192,7 @@ func TestNoWrackContributionWithoutTheChannel(t *testing.T) {
 
 // Time To Half Tick reads the time until the effect's next point halfway between two of its normal ticks, counted
 // back from its expiry, whether Wrack is channelled or not. A point due at the instant reads as passed, and an
-// effect that is down or has no point left reads 0. Either rank of Corruption is read. Siphon Life is the 14th
+// effect that is down or has no point left reads 0. Any rank of Corruption is read. Siphon Life is the 14th
 // affliction talent, Wrack the 17th.
 func TestTimeToHalfTick(t *testing.T) {
 	type read struct{ at, want float64 } // Seconds from the effect's application.
@@ -1203,7 +1208,7 @@ func TestTimeToHalfTick(t *testing.T) {
 			reads: []read{{0, 1.5}, {1.5, 3}, {2, 2.5}, {16.4, 0.1}, {16.5, 0}, {17.9, 0}}},
 		{name: "Corruption under Wrack from 3.2 s", dot: proto.APLValueWarlockTimeToHalfTick_Corruption, spell: corruption, wrack: 3.2,
 			reads: []read{{3.3, 1.2}, {5, 2.5}}},
-		{name: "Corruption at its other rank", dot: proto.APLValueWarlockTimeToHalfTick_Corruption,
+		{name: "Corruption at a lower rank", dot: proto.APLValueWarlockTimeToHalfTick_Corruption,
 			spell: func(w *Warlock) *core.Spell {
 				for _, spell := range w.afflictionDots {
 					if spell.Matches(WarlockSpellCorruption) && spell != w.Corruption {

@@ -865,8 +865,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-GlacialBlade-19099"
  value: {
-  dps: 811.00149
-  tps: 599.97122
+  dps: 811.16031
+  tps: 600.08398
   hps: 45.03833
  }
 }
@@ -1729,8 +1729,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-TaranIcebreaker-2915"
  value: {
-  dps: 849.47119
-  tps: 627.30788
+  dps: 849.87346
+  tps: 627.59349
   hps: 45.03833
  }
 }
