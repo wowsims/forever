@@ -22,6 +22,7 @@ const NO_SUMS: Sums = { n: 0, sum: 0, sumSq: 0 };
 /** What a single sim runs its one lane with, as singleSimLane in sim/core/sim.go. */
 interface SingleSimLane {
 	maxIterations: number;
+	blockIterations?: number;
 	/** Decides round `round` from its block; the lane keeps the block once the decision has not failed. */
 	decide: (round: number, block: RaidSimResult, workerIndex: number) => Promise<LanesDecision>;
 	/** The total the presim's messages show. */
@@ -79,6 +80,7 @@ export const runSingleSimLane = async (
 			laneCount: 1,
 			laneRequest: () => request,
 			maxIterations,
+			blockIterations: lane.blockIterations,
 			// The cap: a fraction the blocks report against a lower total before the first step would hold.
 			projectedIterations: maxIterations,
 			step,

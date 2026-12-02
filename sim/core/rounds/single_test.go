@@ -108,24 +108,25 @@ func TestSingleShortLastBlockEnds(t *testing.T) {
 // A fixed count keeps every block in block order and ends with the block that reaches the count, its last block short
 // where the count is not whole blocks, and projects the count until then.
 func TestFixedRunsEveryBlockOfTheCount(t *testing.T) {
-	for _, count := range []int32{1, 100, 250, 1200} {
-		rule := NewFixed(count)
-		rounds := (count + BlockIterations - 1) / BlockIterations
+	for _, c := range []struct{ count, blockIterations int32 }{{1, 100}, {100, 100}, {250, 100}, {1200, 100}, {1000, 334}, {12500, 1563}, {417, 417}} {
+		count, size := c.count, c.blockIterations
+		rule := NewFixed(count, size)
+		rounds := (count + size - 1) / size
 		var blocks []*proto.RaidSimResult
 		for round := range rounds {
-			block := dpsBlock(float64(round), 1, min(BlockIterations, count-round*BlockIterations))
+			block := dpsBlock(float64(round), 1, min(size, count-round*size))
 			blocks = append(blocks, block)
 			d := rule.Step(round, []int32{0}, []*proto.RaidSimResult{rule.Take(0, block)})
 			if last := round == rounds-1; d.End != last || (!last && d.Projected != int64(count)) || len(d.Leave) != 0 {
-				t.Fatalf("count %d, round %d: got %+v, want End only at round %d and the count projected before it", count, round, d, rounds-1)
+				t.Fatalf("count %d in blocks of %d, round %d: got %+v, want End only at round %d and the count projected before it", count, size, round, d, rounds-1)
 			}
 		}
 		if len(rule.Results) != len(blocks) {
-			t.Fatalf("count %d: kept %d blocks, want %d", count, len(rule.Results), len(blocks))
+			t.Fatalf("count %d in blocks of %d: kept %d blocks, want %d", count, size, len(rule.Results), len(blocks))
 		}
 		for i, block := range blocks {
 			if rule.Results[i] != block {
-				t.Fatalf("count %d: block %d kept out of order", count, i)
+				t.Fatalf("count %d in blocks of %d: block %d kept out of order", count, size, i)
 			}
 		}
 	}

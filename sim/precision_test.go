@@ -269,7 +269,8 @@ func TestPrecisionOneWorkerEqualsThree(t *testing.T) {
 	}
 }
 
-// A fixed count runs in blocks, which give the same result on one goroutine and on three.
+// One worker sims a fixed count as one sim, and three workers as one block each, the count split evenly at consecutive
+// seeds with the last block shorter, so the two agree within the float noise of combining blocks.
 func TestFixedOneWorkerEqualsThree(t *testing.T) {
 	request := fixedAt(precisionWarriorRequest(), 1250)
 	one := core.RunRaidSim(googleProto.Clone(request).(*proto.RaidSimRequest))
@@ -277,8 +278,16 @@ func TestFixedOneWorkerEqualsThree(t *testing.T) {
 	if one.Error != nil || one.IterationsDone != 1250 {
 		t.Fatalf("1 worker: %d iterations, error %v; want 1,250", one.IterationsDone, one.Error)
 	}
-	if !slices.Equal(sortedBytes(t, one), sortedBytes(t, three)) {
-		t.Fatalf("1 worker: %v DPS; 3 workers: %v, or another field differs", one.RaidMetrics.Dps.Avg, three.RaidMetrics.Dps.Avg)
+	core.CompareConcurrentSimResultsTest(t, "1 worker against 3", one, three, 1e-8, 1e-9)
+	var blocks []*proto.RaidSimResult
+	for k, iterations := range []int32{417, 417, 416} {
+		block := fixedAt(request, iterations)
+		block.SimOptions.RandomSeed += int64(k) * 417
+		blocks = append(blocks, core.RunSim(block, nil, simsignals.CreateSignals()))
+	}
+	combined := core.CombineConcurrentSimResults(blocks, false)
+	if !slices.Equal(sortedBytes(t, three), sortedBytes(t, combined)) {
+		t.Fatalf("3 workers: %v DPS, want the blocks of 417, 417 and 416 combined, %v, in every field", three.RaidMetrics.Dps.Avg, combined.RaidMetrics.Dps.Avg)
 	}
 }
 
@@ -302,8 +311,8 @@ func TestPrecisionStopsAtItsCap(t *testing.T) {
 	}
 }
 
-// The APL hook's run and a count of one block or less run the request's iterations as one sim, the hook hearing every
-// action and a precision going unread; a count of 0 or below ends with an error on every entry.
+// The APL hook's run, a count of one block or less and a count on one worker run the request's iterations as one sim,
+// the hook hearing every action and a precision going unread; a count of 0 or below ends with an error on every entry.
 func TestRunsThatStayOneSim(t *testing.T) {
 	request := precisionWarriorRequest()
 	request.SimOptions.Iterations = 250
@@ -311,6 +320,9 @@ func TestRunsThatStayOneSim(t *testing.T) {
 	hooked := core.RunSimWithAPLHook(request, simsignals.CreateSignals(), func(*core.Simulation, *core.APLAction) { executed.Add(1) })
 	if hooked.Error != nil || hooked.IterationsDone != 250 || hooked.ErrorPct != 0 || executed.Load() == 0 {
 		t.Errorf("the hook's run: %d iterations at ± %v, %d actions heard, error %v; want 250 at no ± and every action heard", hooked.IterationsDone, hooked.ErrorPct, executed.Load(), hooked.Error)
+	}
+	if oneWorker := core.RunRaidSim(fixedAt(request, 250)); !slices.Equal(sortedBytes(t, oneWorker), sortedBytes(t, hooked)) {
+		t.Errorf("one worker at 250 iterations: %v DPS, want the hook's one sim, %v, in every field", oneWorker.RaidMetrics.GetDps().GetAvg(), hooked.RaidMetrics.Dps.Avg)
 	}
 	for _, iterations := range []int32{-5, 0, 1, 100} {
 		for entry, run := range map[string]func(*proto.RaidSimRequest) *proto.RaidSimResult{"RunRaidSim": core.RunRaidSim, "RunRaidSimConcurrent": core.RunRaidSimConcurrent} {
@@ -436,6 +448,32 @@ func TestRunLanesReportsRunningBlocks(t *testing.T) {
 		fixed.SimOptions.RandomSeed += int64(round) * rounds.BlockIterations
 		if !slices.Equal(sortedBytes(t, blocks[0]), sortedBytes(t, core.RunSim(fixed, nil, simsignals.CreateSignals()))) {
 			t.Errorf("block %d differs from the fixed sim at its seed", round)
+		}
+	}
+}
+
+// A run's BlockIterations sizes its blocks: block k runs at seed RandomSeed + k·250, the last one shorter, each byte for
+// byte the plain sim at its seed and count.
+func TestRunLanesRunsTheRunsBlockSize(t *testing.T) {
+	lane := fixedAt(precisionWarriorRequest(), 600)
+	rule := &laneRecorder{decisions: map[int32]rounds.Decision{}}
+	stepped, failed := core.RunLanes(core.LanesRun[*proto.RaidSimResult]{
+		Lanes:           1,
+		Lane:            laneClones([]*proto.RaidSimRequest{lane}),
+		MaxIterations:   600,
+		BlockIterations: 250,
+		Workers:         3,
+		Rule:            rule,
+		Signals:         simsignals.CreateSignals(),
+	})
+	if failed != nil || stepped != 3 {
+		t.Fatalf("%d rounds, failed %v; want 3 rounds", stepped, failed)
+	}
+	for round, iterations := range []int32{250, 250, 100} {
+		plain := fixedAt(lane, iterations)
+		plain.SimOptions.RandomSeed += int64(round) * 250
+		if !slices.Equal(sortedBytes(t, rule.blocks[round][0]), sortedBytes(t, core.RunSim(plain, nil, simsignals.CreateSignals()))) {
+			t.Errorf("block %d: %d iterations, want the plain sim of %d at seed + %d", round, rule.blocks[round][0].IterationsDone, iterations, round*250)
 		}
 	}
 }

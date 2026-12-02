@@ -71,6 +71,8 @@ export interface LanesRun {
 	laneRequest: (lane: number) => RaidSimRequest;
 	/** Per lane. */
 	maxIterations: number;
+	/** Block `k` runs this many iterations from iteration `k·blockIterations`; `ROUND_BLOCK_ITERATIONS` without it. */
+	blockIterations?: number;
 	/**
 	 * The progress bar's total until the first decision: exact or an upper bound, as a fraction shown against a lower total
 	 * is held. A one-lane run counts only the blocks that start below it; 0 counts every block.
@@ -172,8 +174,7 @@ const abortBlock = (block: RunningBlock) => block.signals.abort.trigger().catch(
  * running is aborted when the run ends.
  */
 export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: SimSignals): Promise<ErrorOutcome | undefined> => {
-	const { laneCount, maxIterations } = run;
-	const blockIterations = ROUND_BLOCK_ITERATIONS;
+	const { laneCount, maxIterations, blockIterations = ROUND_BLOCK_ITERATIONS } = run;
 	if (laneCount <= 0) return failedWith('A run needs at least one lane.');
 	if (maxIterations <= 0) return failedWith("Iterations can't be 0 or negative!");
 	const firstLane = run.laneRequest(0);

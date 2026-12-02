@@ -18,27 +18,32 @@ import (
 const noIterations = "Iterations can't be 0 or negative!"
 
 type LanesRun[B any] struct {
-	Lanes         int32
-	Lane          func(lane int32) *proto.RaidSimRequest // A lane's request, built when a block or a presim needs it, a new one on every call that the run may change. The run holds no request per lane but lane 0's.
-	MaxIterations int32                                  // Per lane.
-	Workers       int
-	Rule          rounds.Rule[B]
-	Progress      func(rounds.Progress)
-	Projected     int64                            // The progress bar's total until the rule's first decision: exact or an upper bound, as a fraction shown against a lower total is held. A one-lane run counts only the blocks that start below it; 0 counts every block.
-	ProjectAhead  func(dps, hps rounds.Sums) int64 // As rounds.Plan.ProjectAhead.
-	OnPresim      func(running bool)               // Hears true before lane 0's presim runs and false once it is done; nothing when there is nothing to presim.
-	Signals       simsignals.Signals
+	Lanes           int32
+	Lane            func(lane int32) *proto.RaidSimRequest // A lane's request, built when a block or a presim needs it, a new one on every call that the run may change. The run holds no request per lane but lane 0's.
+	MaxIterations   int32                                  // Per lane.
+	BlockIterations int32                                  // A block's iterations; 0 is rounds.BlockIterations.
+	Workers         int
+	Rule            rounds.Rule[B]
+	Progress        func(rounds.Progress)
+	Projected       int64                            // The progress bar's total until the rule's first decision: exact or an upper bound, as a fraction shown against a lower total is held. A one-lane run counts only the blocks that start below it; 0 counts every block.
+	ProjectAhead    func(dps, hps rounds.Sums) int64 // As rounds.Plan.ProjectAhead.
+	OnPresim        func(running bool)               // Hears true before lane 0's presim runs and false once it is done; nothing when there is nothing to presim.
+	Signals         simsignals.Signals
 }
 
-// Runs each lane in blocks of rounds.BlockIterations, block k at seed RandomSeed + k·rounds.BlockIterations, and lets
-// the rule decide after every round, and returns the rounds the rule stepped. Every lane runs at lane 0's seed, and a
-// seed of 0 is drawn once for the run.
+// Runs each lane in blocks of the run's BlockIterations, block k at seed RandomSeed + k·BlockIterations, and lets the
+// rule decide after every round, and returns the rounds the rule stepped. Every lane runs at lane 0's seed, and a seed
+// of 0 is drawn once for the run.
 func RunLanes[B any](run LanesRun[B]) (int32, *proto.ErrorOutcome) {
 	if run.Lanes <= 0 {
 		return 0, &proto.ErrorOutcome{Message: "A run needs at least one lane."}
 	}
 	if run.MaxIterations <= 0 {
 		return 0, &proto.ErrorOutcome{Message: noIterations}
+	}
+	blockIterations := run.BlockIterations
+	if blockIterations <= 0 {
+		blockIterations = rounds.BlockIterations
 	}
 	first := run.Lane(0)
 	seed := first.SimOptions.RandomSeed
@@ -112,16 +117,16 @@ func RunLanes[B any](run LanesRun[B]) (int32, *proto.ErrorOutcome) {
 				}
 			}
 		}
-		start := round * rounds.BlockIterations
-		request.SimOptions.Iterations = min(rounds.BlockIterations, run.MaxIterations-start)
+		start := round * blockIterations
+		request.SimOptions.Iterations = min(blockIterations, run.MaxIterations-start)
 		request.SimOptions.RandomSeed = seed + int64(start)
 		request.SimOptions.DebugFirstIteration = lane == 0 && round == 0 && request.SimOptions.DebugFirstIteration
 		return runIterations(request, nil, false, abort, nil, report)
 	}
 	return rounds.Run(rounds.Plan[B]{
 		Lanes:           run.Lanes,
-		MaxRounds:       int32((int64(run.MaxIterations) + rounds.BlockIterations - 1) / rounds.BlockIterations),
-		BlockIterations: rounds.BlockIterations,
+		MaxRounds:       int32((int64(run.MaxIterations) + int64(blockIterations) - 1) / int64(blockIterations)),
+		BlockIterations: blockIterations,
 		Workers:         run.Workers,
 		Rule:            run.Rule,
 		Block:           block,

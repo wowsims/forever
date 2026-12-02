@@ -229,16 +229,22 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
 
 ## Target ± runs
 
-- **Every single sim runs as 100-iteration blocks, with a precision or without.** Block `k` uses seed
-  `RandomSeed + k·100`, and a block is not split across workers. `RunSim` (one goroutine) and the `RunRaidSimConcurrent`
-  entries (`LaneWorkers`) all go through `runSim` in `sim/core/sim.go`, which asks the mode once (`SimTargeted`: a
-  precision is set) and calls `runPrecisionTargetSim` or `runFixedSim`; both run one lane on `RunLanes`, the first on
-  `rounds.Single`, the second on `rounds.Fixed`, which keeps every block of the count in block order, so a fixed count
-  gives the same result on any worker count. Their results match one sim of the whole count within the float noise of
-  combining blocks, which `CompareResults` in `sim/core/test_suite.go` checks for every class suite test.
+- **Target ± runs in 100-iteration blocks, and a fixed count in one block per worker.** Block `k` of a run uses seed
+  `RandomSeed + k·blockSize`, and a block is not split across workers. `RunSim` (one goroutine) and the
+  `RunRaidSimConcurrent` entries (`LaneWorkers`) all go through `runSim` in `sim/core/sim.go`, which asks the mode once
+  (`SimTargeted`: a precision is set) and calls `runPrecisionTargetSim` or `runFixedSim`; both run one lane on
+  `RunLanes`. The first runs on `rounds.Single` in blocks of `rounds.BlockIterations` (100). The second splits the count
+  evenly into one block per worker (`ceil(count / workers)`, the last block shorter) and runs it on `rounds.Fixed`,
+  which keeps every block in block order. A fixed count of one block of 100 or less, or one on a single worker, is one
+  plain sim. Iteration `i` runs at seed `RandomSeed + i` however the count is split, so every worker count runs the same
+  iterations; only the float summation order, so the last digits (about 1e-13 relative), depends on the worker count.
+  Results match one sim of the whole count within that float noise, which `CompareResults` in
+  `sim/core/test_suite.go` checks for every class suite test. Target ±, stat weights, the stat sweep and Batch keep
+  blocks of 100, and their results stay independent of the worker count.
 - **`runIterations` is one sim of the request's iterations at its seed**, and only what cannot be blocks runs on it:
-  each block, the presim's own sim, `RunSimWithAPLHook` (its hook keeps state across one sim's iterations) and a count
-  of one block or less, which is what a browser runner's block is.
+  each block, the presim's own sim, `RunSimWithAPLHook` (its hook keeps state across one sim's iterations), a count of
+  one block or less and a count on one worker. A browser runner's block and a wasm worker's whole fixed-count
+  request are such a sim, so neither nests a run of blocks.
 - **Each tool asks its mode through one helper** (`sim/core/precision.go`): `SimTargeted` for the single sim and Batch,
   `statWeightsTargeted`, `statSweepTargeted`, and `Sweep.Targeted` on the sweep's rule. The browser has the same names
   in `ui/sim/settings/precision.ts` (`simTargeted`, `simTargetCap`, `statWeightsTargeted`, `statSweepTargeted`). A target message that is set
@@ -257,7 +263,7 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
   suite test whose sim panics fails under its own name.
 - **The stop is a pure function of the in-order prefix of rounds.** A round is stepped only after every earlier one,
   and a block's error counts only when its round is stepped, so the same seed gives the same stop point and result
-  whatever the worker count.
+  whatever the worker count. A fixed count alone sizes its blocks by the worker count, so its last digits vary with it.
 - **Presims resolve once per lane** (`resolvePresims` in `sim/core/presim.go` natively; in the browser
   `WorkerPool.resolvePresims`, which reaches `ResolvePresimsProto` through the wasm worker). `RunLanes` resolves
   lane 0 before the first block and, only when lane 0 had something to presim, every other lane on the worker that
@@ -272,10 +278,11 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
 - **The code is `RunLanes` in `sim/core/round_runner.go` over `rounds.Run` natively and `runLanes` in
   `ui/sim/wasm/round_runner.ts` in the browser,** where `runPrecisionTargetSim` (`ui/sim/wasm/sim_precision_target.ts`)
   steps each round through `WorkerPool.roundStep` on the worker whose block completed it and `runFixedSim`
-  (`ui/sim/wasm/sim_fixed.ts`) keeps every block of the count with no step, both on `runSingleSimLane`
-  (`ui/sim/wasm/single_sim_lane.ts`). `Sim.dispatchSim` (`ui/sim/sim.ts`) asks the mode first and then whether wasm
-  workers run concurrently; without them, and for a count of one block or less, one worker runs the request whole
-  through `raidSimAsync`, which is Go's `runSim`. Every run gives its lanes as a count and a
+  (`ui/sim/wasm/sim_fixed.ts`) runs one block per pool worker (`LanesRun.blockIterations`) and keeps every block of
+  the count with no step, both on `runSingleSimLane` (`ui/sim/wasm/single_sim_lane.ts`). `Sim.dispatchSim`
+  (`ui/sim/sim.ts`) asks the mode first and then whether wasm workers run concurrently; without them, and for a count
+  of one block or less, one worker runs the request whole through `raidSimAsync`, which is Go's `runSim` on one
+  worker, where a fixed count is one plain sim. Every run gives its lanes as a count and a
   builder (`LanesRun.Lanes` and `Lane`, `laneCount` and `laneRequest`) that makes a lane's request when a block or a
   presim needs it, so every lane runs at lane 0's seed and the run holds no request per lane but lane 0's.
 - **Both runners count progress the same way.** A block stops counting once its lane has left in an earlier round, so

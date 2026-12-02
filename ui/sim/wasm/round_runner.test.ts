@@ -350,6 +350,39 @@ describe('runLanes', () => {
 		expect(step).toHaveBeenCalledTimes(3);
 	});
 
+	it("runs blocks of the run's block size at the seed plus that size per block, the last one short, and counts the blocks that start below the projection by it", async () => {
+		const { workerPool, held } = makePool(4);
+		const { step } = makeStep({}, new Set());
+		let now = 0;
+		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+		const reports: LanesProgress[] = [];
+
+		const running = runLanes(
+			{
+				...run(
+					[laneRequest(0)],
+					900,
+					step,
+					vi.fn(progress => reports.push(progress)),
+					500,
+				),
+				blockIterations: 250,
+			},
+			workerPool,
+			newSignals(),
+		);
+		await vi.waitFor(() => expect(held).toHaveLength(4));
+		held.forEach(block => block.report(90));
+		expect(reports.at(-1)).toMatchObject({ completed: 180, total: 500 });
+		held.forEach(block => block.end());
+		expect(await running).toBeUndefined();
+		clock.mockRestore();
+
+		expect(held.map(({ request }) => request.simOptions!.randomSeed)).toEqual([SEED, SEED + 250n, SEED + 500n, SEED + 750n]);
+		expect(held.map(({ request }) => request.simOptions!.iterations)).toEqual([250, 250, 250, 150]);
+		expect(step).toHaveBeenCalledTimes(4);
+	});
+
 	it('aborts the running blocks of a lane that leaves and drops its finished ones', async () => {
 		const { workerPool, held, aborted } = makePool(4);
 		const { step, calls } = makeStep({ 0: { leave: [1] } }, new Set());

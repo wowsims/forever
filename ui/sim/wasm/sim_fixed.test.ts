@@ -76,50 +76,59 @@ const combinedSeeds = (pool: ReturnType<typeof makePool>['pool']) =>
 	pool.raidSimResultCombination.mock.calls[0][0].results.map(block => block.raidMetrics!.dps!.avg);
 
 describe('runFixedSim', () => {
-	it('issues blocks of 100 at the seed plus 100 per block, the last one shorter, and none past the count', async () => {
-		const { pool, workerPool, held } = makePool(8);
+	it.each([
+		[12_500, 8, [1563, 1563, 1563, 1563, 1563, 1563, 1563, 1559]],
+		[1000, 3, [334, 334, 332]],
+	])(
+		'issues %i iterations on %i workers as one block per worker, all at once, at the seed plus the block size per block, the last one shorter',
+		async (count, workers, sizes) => {
+			const { pool, workerPool, held } = makePool(workers);
 
-		const run = runFixedSim(countRequest(250), workerPool, noop, newSignals());
-		await vi.waitFor(() => expect(held).toHaveLength(3));
-		held.forEach(block => block.end());
-		const result = await run;
+			const run = runFixedSim(countRequest(count), workerPool, noop, newSignals());
+			await vi.waitFor(() => expect(held).toHaveLength(workers));
+			held.forEach(block => block.end());
+			const result = await run;
 
-		expect(seedsOf(held.map(({ request }) => request))).toEqual([SEED, SEED + 100n, SEED + 200n]);
-		expect(held.map(({ request }) => request.simOptions!.iterations)).toEqual([100, 100, 50]);
-		expect(held.map(({ request }) => request.simOptions!.precision)).toEqual([undefined, undefined, undefined]);
-		expect(pool.raidSimAsync).toHaveBeenCalledTimes(3);
-		expect(result.iterationsDone).toBe(250);
-	});
+			expect(seedsOf(held.map(({ request }) => request))).toEqual(sizes.map((_, k) => SEED + BigInt(k * sizes[0])));
+			expect(held.map(({ request }) => request.simOptions!.iterations)).toEqual(sizes);
+			expect(held.every(({ request }) => request.simOptions!.precision === undefined)).toBe(true);
+			expect(pool.raidSimAsync.mock.calls.map(([, , , workerIndex]) => workerIndex).sort((a, b) => a! - b!)).toEqual(sizes.map((_, k) => k));
+			expect(pool.raidSimAsync).toHaveBeenCalledTimes(workers);
+			expect(result.iterationsDone).toBe(count);
+		},
+	);
 
 	it('ends at the count and combines every block once, in round order, with no round step', async () => {
 		const { pool, workerPool, held } = makePool(3);
 
 		const run = runFixedSim(countRequest(500), workerPool, noop, newSignals());
-		for (const k of [2, 1, 0, 4, 3]) {
-			await vi.waitFor(() => expect(held.length).toBeGreaterThan(k));
-			held[k].end();
-		}
+		await vi.waitFor(() => expect(held).toHaveLength(3));
+		for (const k of [2, 1, 0]) held[k].end();
 		const result = await run;
 
 		expect(pool.raidSimResultCombination).toHaveBeenCalledTimes(1);
-		expect(combinedSeeds(pool)).toEqual([1000, 1100, 1200, 1300, 1400]);
+		expect(combinedSeeds(pool)).toEqual([1000, 1167, 1334]);
 		expect(pool.raidSimResultCombination.mock.calls[0][0].debug).toBe(true);
 		expect(result.iterationsDone).toBe(500);
+		expect(pool.raidSimAsync).toHaveBeenCalledTimes(3);
 		expect(pool.roundStep).not.toHaveBeenCalled();
 	});
 
-	it('runs the same blocks and combines them in the same order on any worker count', async () => {
-		const runOn = async (workers: number) => {
-			// Later blocks end first, so the order they finish in differs with the worker count.
+	it('covers the same iterations on any worker count: consecutive seeds from the request seed, the counts summing to the count', async () => {
+		for (const workers of [1, 3, 8]) {
+			// Later blocks end first, so the order they finish in differs from the round order.
 			const { pool, workerPool } = makePool(workers, request => 20 - Number(request.simOptions!.randomSeed - SEED) / 100);
 			await runFixedSim(countRequest(1150), workerPool, noop, newSignals());
-			return { blocks: seedsOf(pool.raidSimAsync.mock.calls.map(([request]) => request)).sort(), combined: combinedSeeds(pool) };
-		};
+			const blocks = pool.raidSimAsync.mock.calls
+				.map(([request]) => ({ seed: request.simOptions!.randomSeed, iterations: request.simOptions!.iterations }))
+				.sort((a, b) => Number(a.seed - b.seed));
 
-		const one = await runOn(1);
-		expect(one.combined).toEqual(Array.from({ length: 12 }, (_, k) => 1000 + 100 * k));
-		expect(await runOn(3)).toEqual(one);
-		expect(await runOn(8)).toEqual(one);
+			expect(blocks).toHaveLength(workers);
+			expect(blocks[0].seed).toBe(SEED);
+			blocks.slice(1).forEach((block, k) => expect(block.seed).toBe(blocks[k].seed + BigInt(blocks[k].iterations)));
+			expect(blocks.reduce((total, { iterations }) => total + iterations, 0)).toBe(1150);
+			expect(combinedSeeds(pool)).toEqual(blocks.map(({ seed }) => Number(seed)));
+		}
 	});
 
 	it('reports from the first block report on against the count, never falling, with the average of every block counted', async () => {
@@ -133,13 +142,10 @@ describe('runFixedSim', () => {
 		expect(onProgress).not.toHaveBeenCalled();
 		held[2].report(40, 900, 90);
 		expect(onProgress.mock.calls[0][0]).toEqual(ProgressMetrics.create({ completedIterations: 40, totalIterations: 500, totalSims: 1, dps: 900, hps: 90 }));
+		held[1].report(100, 1100, 110);
 		held[1].end();
-		await vi.waitFor(() => expect(held).toHaveLength(4));
 		held[0].end();
-		await vi.waitFor(() => expect(held).toHaveLength(5));
 		held[2].end();
-		held[3].end();
-		held[4].end();
 		const result = await run;
 		clock.mockRestore();
 
@@ -150,8 +156,14 @@ describe('runFixedSim', () => {
 			expect(precisionTarget).toBe(0);
 			if (i) expect(completedIterations).toBeGreaterThanOrEqual(running[i - 1].completedIterations);
 		}
-		expect(running.at(-1)).toMatchObject({ completedIterations: 500, totalIterations: 500, dps: 1200, hps: 1200 });
-		expect(reports.at(-1)).toMatchObject({ completedIterations: 500, totalIterations: 500, dps: 1200, finalRaidResult: result });
+		const average = (1000 * 167 + 1167 * 167 + 1334 * 166) / 500;
+		expect(running.at(-1)).toMatchObject({
+			completedIterations: 500,
+			totalIterations: 500,
+			dps: expect.closeTo(average, 9),
+			hps: expect.closeTo(average, 9),
+		});
+		expect(reports.at(-1)).toMatchObject({ completedIterations: 500, totalIterations: 500, dps: expect.closeTo(average, 9), finalRaidResult: result });
 		expect(result.errorPct).toBe(0);
 	});
 
@@ -162,7 +174,6 @@ describe('runFixedSim', () => {
 		const run = runFixedSim(countRequest(1000), workerPool, noop, signals);
 		await vi.waitFor(() => expect(held).toHaveLength(4));
 		held[0].end();
-		await vi.waitFor(() => expect(held).toHaveLength(5));
 		await signals.abort.trigger();
 		const result = await run;
 
@@ -177,28 +188,22 @@ describe('runFixedSim', () => {
 	});
 
 	it('fails with the first block error once the rounds before it are in, and aborts the blocks in flight', async () => {
-		const { pool, workerPool, held, aborted } = makePool(3);
+		const { pool, workerPool, held, aborted } = makePool(4);
 		const failure = ErrorOutcome.create({ message: 'block failed' });
 		const onProgress = vi.fn();
 		vi.spyOn(console, 'error').mockImplementation(() => {});
 
 		const run = runFixedSim(countRequest(1000), workerPool, onProgress, newSignals());
-		await vi.waitFor(() => expect(held).toHaveLength(3));
+		await vi.waitFor(() => expect(held).toHaveLength(4));
 		held[1].end(RaidSimResult.create({ error: failure }));
 		held[2].end(RaidSimResult.create({ error: ErrorOutcome.create({ message: 'later block failed' }) }));
-		await vi.waitFor(() => expect(held).toHaveLength(5));
 		held[0].end();
 		const result = await run;
 		vi.mocked(console.error).mockRestore();
 
 		expect(result.error).toEqual(failure);
 		expect(onProgress.mock.calls.at(-1)![0].finalRaidResult.error).toEqual(failure);
-		expect(aborted.sort()).toEqual(
-			held
-				.filter(block => !block.ended)
-				.map(({ request }) => request.requestId)
-				.sort(),
-		);
+		expect(aborted).toEqual([held[3].request.requestId]);
 		expect(pool.raidSimResultCombination).not.toHaveBeenCalled();
 	});
 
