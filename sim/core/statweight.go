@@ -173,8 +173,7 @@ func buildStatWeightRequests(swr *proto.StatWeightsRequest) *proto.StatWeightReq
 		swr.Player.BonusStats.PseudoStats = append(swr.Player.BonusStats.PseudoStats, make([]float64, stats.PseudoStatsLen-len(swr.Player.BonusStats.PseudoStats))...)
 	}
 
-	raidProto := SinglePlayerRaidProto(swr.Player, swr.PartyBuffs, swr.RaidBuffs, swr.Debuffs)
-	raidProto.Tanks = swr.Tanks
+	raidProto := statWeightsRaidProto(swr)
 
 	swr.SimOptions.SaveAllValues = true
 

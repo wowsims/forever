@@ -12,10 +12,15 @@ func (priest *Priest) registerPrayerOfHealing(_ int32, rank *spelldata.Spell) {
 	config := spelldata.SpellConfig(&priest.Unit, rank, spelldata.Magic(core.ProcMaskSpellHealing))
 	config.ClassSpellMask = PriestSpellPrayerOfHealing
 	config.BonusCoefficient *= priest.downrankMultiplier(rank)
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		// Every party member and their pets, guardians left out, with no cap on the count (EV-0242).
-		targets := make([]*core.Unit, 0, len(priest.Party.PlayersAndPets))
-		for _, agent := range priest.Party.PlayersAndPets {
+	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		party := priest.Party
+		if targetAgent := priest.Env.Raid.GetPlayerFromUnit(target); targetAgent != nil {
+			party = targetAgent.GetCharacter().Party
+		}
+
+		// Every member of the target's party and their pets, guardians left out, with no cap on the count (EV-0242).
+		targets := make([]*core.Unit, 0, len(party.PlayersAndPets))
+		for _, agent := range party.PlayersAndPets {
 			if pet, isPet := agent.(core.PetAgent); isPet && pet.GetPet().IsGuardian() {
 				continue
 			}
