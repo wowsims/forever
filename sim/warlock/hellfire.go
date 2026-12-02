@@ -6,11 +6,17 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
+// Every trainer rank, for downranking, with rank 3 last.
+func (warlock *Warlock) registerHellfire() {
+	spellData.Hellfire.Trained().Each(func(_ int32, rankedSpell *spelldata.Spell) {
+		warlock.Hellfire = warlock.registerHellfireRank(rankedSpell)
+	})
+}
+
 // A channel on the caster: each second it fires Hellfire Effect at every enemy nearby, and burns the caster
 // for the same, spell power included. Every effect of the cast spell targets the caster, so the cast lands
 // on no enemy. Cast listeners in EV-0116.
-func (warlock *Warlock) registerHellfire() {
-	rankedSpell := spellData.Hellfire.ByID(11684)
+func (warlock *Warlock) registerHellfireRank(rankedSpell *spelldata.Spell) *core.Spell {
 	channelTick := rankedSpell.PeriodicEffect()
 	selfBurn := rankedSpell.EffectN(2)
 
@@ -55,5 +61,5 @@ func (warlock *Warlock) registerHellfire() {
 		spell.AOEDot().Apply(sim)
 	}
 
-	warlock.Hellfire = warlock.RegisterSpell(config)
+	return warlock.RegisterSpell(config)
 }

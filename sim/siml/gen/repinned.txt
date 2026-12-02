@@ -102,3 +102,7 @@ item.totem_of_the_storm_272432: was item 272432, now nothing
 druid.spell.improved_wrath: was spell 16814, now nothing
 druid.spell.improved_moonfire: was spell 16821, now nothing
 druid.spell.moonfury: was spell 16896, now nothing
+warlock.spell.incinerate_412758: was spell 412758, now nothing
+warlock.spell.siphon_life_18265: was spell 18265, now nothing
+warlock.spell.conflagrate_1293817: was spell 1293817, now nothing
+warlock.spell.shadowburn_17877: was spell 17877, now nothing
