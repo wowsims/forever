@@ -10,11 +10,6 @@ import (
 var searingTotemRank = spellData.SearingTotem.Highest()
 var searingAttackRank = spellData.SearingTotemTriggered.Highest()
 
-// 10587's tooltip names the pulse, 10581, and the passive that casts it, 10584.
-var magmaTotemRank = spellData.MagmaTotem.Highest()
-var magmaPulseRank = spellData.MagmaTotemTriggered.ByID(10581)
-var magmaPassiveRank = spellData.MagmaTotemTriggered.ByID(10584)
-
 // A fire totem's own attack: the totem's, not the caster's, so it lands no proc of the caster's.
 // It reports as the totem's spell tagged 1, so the results show the totem and its hits as one row.
 // A Dwarf's or Troll's beast bonus does not reach it. Spell Piercing in EV-0142.
@@ -41,7 +36,7 @@ func (shaman *Shaman) registerFireTotem(rank *spelldata.Spell, mask int64, perio
 		}
 	}
 
-	totemAura := shaman.RegisterAura(spelldata.AuraConfig(rank)).AttachPeriodicAction(period)
+	totemAura := shaman.RegisterAura(spelldata.AuraConfig(rank, spelldata.RankLabel(rank, &shaman.Unit))).AttachPeriodicAction(period)
 
 	config := shaman.newTotemSpellConfig(rank)
 	config.ClassSpellMask = mask
@@ -76,19 +71,29 @@ func (shaman *Shaman) registerSearingTotemSpell() {
 	})
 }
 
-// The passive casts the pulse on every enemy around the totem each of its periods.
+// Every rank, for downranking, with rank 4 last.
 func (shaman *Shaman) registerMagmaTotemSpell() {
-	damage := magmaPulseRank.DamageEffect()
+	spellData.MagmaTotem.Each(func(_ int32, rank *spelldata.Spell) {
+		shaman.MagmaTotem = shaman.registerMagmaTotemRank(rank)
+	})
+}
 
-	pulseConfig := shaman.newTotemAttackConfig(magmaTotemRank, magmaPulseRank)
+// A rank's tooltip names its pulse and then its passive, 10581 and 10584 at rank 4. The passive casts the pulse on
+// every enemy around the totem each of its periods.
+func (shaman *Shaman) registerMagmaTotemRank(rank *spelldata.Spell) *core.Spell {
+	passive := rank.Refs()[1].PeriodicEffect()
+	pulseRank := passive.Trigger()
+	damage := pulseRank.DamageEffect()
+
+	pulseConfig := shaman.newTotemAttackConfig(rank, pulseRank)
 	pulseConfig.ClassSpellMask = SpellMaskMagmaTotem
 	pulseConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
 		spell.CalcAndDealAoeDamage(sim, damage.Average(), spell.OutcomeMagicHitAndCrit)
 	}
 	pulse := shaman.RegisterSpell(pulseConfig)
 
-	period := magmaPassiveRank.EffectN(1).Period()
-	shaman.MagmaTotem = shaman.registerFireTotem(magmaTotemRank, SpellMaskMagmaTotem, core.PeriodicActionOptions{
+	period := passive.Period()
+	totem := shaman.registerFireTotem(rank, SpellMaskMagmaTotem, core.PeriodicActionOptions{
 		Period: period,
 		OnAction: func(sim *core.Simulation) {
 			pulse.Cast(sim, shaman.CurrentTarget)
@@ -97,11 +102,12 @@ func (shaman *Shaman) registerMagmaTotemSpell() {
 
 	// Pulse at the end in EV-0181. The aura's expiry cancels the pulse that falls due at the same time,
 	// so that last pulse is cast here.
-	shaman.MagmaTotem.RelatedSelfBuff.ApplyOnExpire(func(aura *core.Aura, sim *core.Simulation) {
+	totem.RelatedSelfBuff.ApplyOnExpire(func(aura *core.Aura, sim *core.Simulation) {
 		if sim.CurrentTime == shaman.TotemExpirations[FireTotem] && (sim.CurrentTime-aura.StartedAt())%period == 0 {
 			pulse.Cast(sim, shaman.CurrentTarget)
 		}
 	})
+	return totem
 }
 
 // "Instantly inflicts $408428s1 fire damage to enemies within $408428a1 yd of your active Fire totem."
