@@ -7,8 +7,8 @@ import (
 )
 
 // Rank 8 is the top rank the trainer teaches; Rank 9 comes from Manual of Heroic Strike IX.
-var heroicStrikeTrainerRank = spellData.HeroicStrike.ByID(11567)
-var heroicStrikeBookRank = spellData.HeroicStrike.ByID(25286)
+var heroicStrikeTrainerRank = spellData.HeroicStrike.Trained().Highest()
+var heroicStrikeBookRank = spellData.HeroicStrike.BookRank()
 
 var cleaveRank = spellData.Cleave.Highest()
 var cleaveTargets = int32(cleaveRank.DamageEffect().ChainTargets)

@@ -12,8 +12,8 @@ var windfuryTotemRank = spellData.WindfuryTotem.Highest()
 
 // Strength of Earth's rank 4 and Grace of Air's rank 2 are the last ranks the trainer teaches; the Tablet of
 // Strength of Earth Totem V and Tablet of Grace of Air Totem III books teach the ranks above them.
-var strengthOfEarthTotemRanks = []*spelldata.Spell{spellData.StrengthOfEarthTotem.ByID(10442), spellData.StrengthOfEarthTotem.ByID(25361)}
-var graceOfAirTotemRanks = []*spelldata.Spell{spellData.GraceOfAirTotem.ByID(10627), spellData.GraceOfAirTotem.ByID(25359)}
+var strengthOfEarthTotemRanks = []*spelldata.Spell{spellData.StrengthOfEarthTotem.Trained().Highest(), spellData.StrengthOfEarthTotem.BookRank()}
+var graceOfAirTotemRanks = []*spelldata.Spell{spellData.GraceOfAirTotem.Trained().Highest(), spellData.GraceOfAirTotem.BookRank()}
 
 var manaSpringTotemRank = spellData.ManaSpringTotem.Highest()
 var flametongueTotemRank = spellData.FlametongueTotem.Highest()

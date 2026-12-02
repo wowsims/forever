@@ -331,11 +331,16 @@ func TestTrainedLadderLeavesOutBookRanks(t *testing.T) {
 	bookRanks[205] = true
 	defer delete(bookRanks, 205)
 
-	trained := Ranked(116, 205).Trained()
+	ladder := Ranked(116, 205)
+	trained := ladder.Trained()
 	if trained.Len() != 1 || trained.Highest().ID != 116 {
 		t.Errorf("the trained ladder ends at spell %d with %d ranks, want only the trainer's rank",
 			trained.Highest().ID, trained.Len())
 	}
+	if got := ladder.BookRank().ID; got != 205 {
+		t.Errorf("the book rank is spell %d, want the listed one", got)
+	}
+	requirePanic(t, "has 0 class book ranks", func() { trained.BookRank() })
 }
 
 // Find binary searches, so the store refuses rows it could not search.

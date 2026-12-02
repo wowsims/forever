@@ -114,6 +114,15 @@ func (l Ladder) Trained() Ladder {
 	return l.Filter(func(s *Spell) bool { return !IsBookRank(s.ID) })
 }
 
+// The rank a class book teaches. Panics on a ladder with no such rank or with several.
+func (l Ladder) BookRank() *Spell {
+	book := l.Filter(func(s *Spell) bool { return IsBookRank(s.ID) })
+	if book.Len() != 1 {
+		panic(fmt.Sprintf("spelldata: a ladder of %d ranks has %d class book ranks, want one", l.Len(), book.Len()))
+	}
+	return book.Highest()
+}
+
 // The rank's only effect, in the game files' units. Rank 0 is untaken and answers 0.
 func (l Ladder) ValueAt(rank int32) float64 {
 	return l.only().ValueAt(rank)
