@@ -147,7 +147,7 @@ func (shaman *Shaman) registerFireNovaRank(rank *spelldata.Spell, damageRank *sp
 	return shaman.RegisterSpell(config)
 }
 
-// Every rank, for downranking, with rank 5 last. The hit of a rank is the triggered spell of the same rank number.
+// Every rank, for downranking, with rank 5 last.
 func (shaman *Shaman) registerFireNovaSpell() {
 	spellData.FireNova.Each(func(_ int32, rank *spelldata.Spell) {
 		shaman.FireNova = shaman.registerFireNovaRank(rank, spellData.FireNovaTriggered.Rank(rank.RankNumber()))

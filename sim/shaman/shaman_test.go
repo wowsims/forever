@@ -180,9 +180,10 @@ func TestFireNovaHitsAreProcs(t *testing.T) {
 }
 
 // The cast deals no damage, so the results show Fire Nova as its hit's row; no table counts a Fire Nova
-// twice. A low rank hands its count to the hit row of its own rank.
+// twice. A low rank hands its count to the hit row of its own rank, which deals that rank's lower damage.
 func TestFireNovaHitsHoldTheCastsAndCastTime(t *testing.T) {
 	const searingTotem = 10438
+	perCast := map[int32]float64{}
 	castSpell := func(id int32) *proto.APLListItem {
 		return &proto.APLListItem{Action: &proto.APLAction{Action: &proto.APLAction_CastSpell{CastSpell: &proto.APLActionCastSpell{
 			SpellId: &proto.ActionID{RawId: &proto.ActionID_SpellId{SpellId: id}},
@@ -233,6 +234,10 @@ func TestFireNovaHitsHoldTheCastsAndCastTime(t *testing.T) {
 		if hitCasts == 0 || castTime != float64(hitCasts)*1500 {
 			t.Errorf("Fire Nova %d's hits hold %d casts and %v ms of cast time; want 1500 ms a cast, above 0 casts", fireNova, hitCasts, castTime)
 		}
+		perCast[fireNova] = hits.Targets[0].Damage / float64(hitCasts)
+	}
+	if 2*perCast[408341] >= perCast[408345] {
+		t.Errorf("Fire Nova rank 1 deals %v a cast and rank 5 %v; want rank 1's own hit, under half of rank 5's", perCast[408341], perCast[408345])
 	}
 }
 
