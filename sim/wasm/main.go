@@ -52,11 +52,11 @@ func main() {
 	js.Global().Set("statSweepRequests", js.FuncOf(func(_ js.Value, args []js.Value) any {
 		return protoCall(args, &proto.StatSweepRequest{}, core.StatSweepRequests)
 	}))
-	js.Global().Set("roundStep", js.FuncOf(func(_ js.Value, args []js.Value) any {
-		return protoCall(args, &proto.RoundStepRequest{}, core.RoundStep)
+	js.Global().Set("roundDecide", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		return protoCall(args, &proto.RoundDecideRequest{}, core.RoundDecide)
 	}))
 	js.Global().Set("resolvePresims", js.FuncOf(func(_ js.Value, args []js.Value) any {
-		return protoCall(args, &proto.RaidSimRequest{}, core.ResolvePresimsProto)
+		return protoCall(args, &proto.RaidSimRequest{}, core.ResolvePresims)
 	}))
 	js.Global().Set("raidSimResultCombinationOpen", js.FuncOf(func(_ js.Value, args []js.Value) any {
 		return protoCall(args, &proto.RaidSimResultCombinationOpenRequest{}, core.RaidSimResultCombinationOpen)
@@ -67,15 +67,15 @@ func main() {
 	js.Global().Set("raidSimResultCombinationClose", js.FuncOf(func(_ js.Value, args []js.Value) any {
 		return protoCall(args, &proto.RaidSimResultCombinationCloseRequest{}, core.RaidSimResultCombinationClose)
 	}))
-	js.Global().Set("bulkRaceOpen", js.FuncOf(func(_ js.Value, args []js.Value) any {
-		return protoCall(args, &proto.BulkRaceOpenRequest{}, bulk.BulkRaceOpen)
+	js.Global().Set("bulkRankingOpen", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		return protoCall(args, &proto.BulkRankingOpenRequest{}, bulk.BulkRankingOpen)
 	}))
-	js.Global().Set("bulkRaceStep", js.FuncOf(func(_ js.Value, args []js.Value) any {
-		return protoCall(args, &proto.BulkRaceStepRequest{}, bulk.BulkRaceStep)
+	js.Global().Set("bulkRankingDecide", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		return protoCall(args, &proto.BulkRankingDecideRequest{}, bulk.BulkRankingDecide)
 	}))
-	js.Global().Set("bulkRaceClose", js.FuncOf(func(_ js.Value, args []js.Value) any {
-		return protoCall(args, &proto.BulkRaceCloseRequest{}, func(request *proto.BulkRaceCloseRequest) *proto.BulkRaceCloseRequest {
-			bulk.BulkRaceClose(request)
+	js.Global().Set("bulkRankingClose", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		return protoCall(args, &proto.BulkRankingCloseRequest{}, func(request *proto.BulkRankingCloseRequest) *proto.BulkRankingCloseRequest {
+			bulk.BulkRankingClose(request)
 			return request
 		})
 	}))

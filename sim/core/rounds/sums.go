@@ -56,8 +56,8 @@ func WholeBlocks(x float64) float64 {
 	return math.Ceil(x/BlockIterations) * BlockIterations
 }
 
-func (s Sums) Proto() *proto.RoundSums {
-	return &proto.RoundSums{N: s.N, Sum: s.Sum, SumSq: s.SumSq}
+func (s Sums) Proto() *proto.MetricSums {
+	return &proto.MetricSums{N: s.N, Sum: s.Sum, SumSq: s.SumSq}
 }
 
 // A finished run's metric as sums; empty for a metric that is not there.
@@ -66,6 +66,6 @@ func SumsOfMetric(metric *proto.DistributionMetrics) Sums {
 	return Sums{N: n, Sum: float64(metric.GetAvg() * float64(n)), SumSq: metric.GetAggregatorData().GetSumSq()}
 }
 
-func SumsOf(p *proto.RoundSums) Sums {
+func SumsOf(p *proto.MetricSums) Sums {
 	return Sums{N: p.GetN(), Sum: p.GetSum(), SumSq: p.GetSumSq()}
 }

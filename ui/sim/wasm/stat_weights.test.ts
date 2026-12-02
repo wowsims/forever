@@ -8,16 +8,16 @@ import {
 	Raid,
 	RaidSimRequest,
 	RaidSimResult,
+	RoundDecideRequest,
+	RoundDecideResult,
 	RoundRule,
 	RoundState,
-	RoundStepRequest,
-	RoundStepResult,
 	SimOptions,
 	StatWeightRequestsData,
 	StatWeightsCalcRequest,
-	StatWeightsPrecision,
 	StatWeightsRequest,
 	StatWeightsResult,
+	StatWeightsRule,
 	StatWeightsTarget,
 	UnitMetrics,
 } from '@generated/proto/api';
@@ -56,7 +56,7 @@ const statWeightRequests = (maxIterations: number, target?: StatWeightsTarget) =
 			{ statData: STAT_DATA[1], requestHigh: laneRequest(3, maxIterations) },
 			{ statData: STAT_DATA[2], requestLow: laneRequest(4, maxIterations), requestHigh: laneRequest(5, maxIterations) },
 		],
-		rule: RoundRule.create({ maxIterations, weights: StatWeightsPrecision.create({ target, floorIterations: 500, stats: STAT_DATA }) }),
+		rule: RoundRule.create({ maxIterations, weights: StatWeightsRule.create({ target, floorIterations: 500, stats: STAT_DATA }) }),
 	});
 
 // A block's values: lane·1000 + round·10 + metric + i/1000 at iteration i, beside a histogram, averages, a name and an
@@ -85,12 +85,12 @@ const sentPlayer = (lane: number, round: number, n: number) => {
 	return UnitMetrics.create({ dps: metric(1), hps: metric(2), threat: metric(3), dtps: metric(4), tmi: metric(5), chanceOfDeath: lane / 100 });
 };
 
-// A pool over Go's requests whose blocks end at once, or when the test ends them with hold, and whose step decides
-// from decide, by its request. The step's state is an opaque marker of the round it followed.
+// A pool over Go's requests whose blocks end at once, or when the test ends them with hold, and whose roundDecide
+// answers from decide, by its request. The result's state is an opaque marker of the round it followed.
 const makePool = (
 	workers: number,
 	requests: StatWeightRequestsData,
-	decide: (request: RoundStepRequest) => Partial<RoundStepResult>,
+	decide: (request: RoundDecideRequest) => Partial<RoundDecideResult>,
 	{ hold = false } = {},
 ) => {
 	const blocks = heldBlockPool(workers, { result: blockResult, endOnAbort: true, endAfter: hold ? undefined : () => 0 });
@@ -98,8 +98,8 @@ const makePool = (
 	const pool = {
 		...blocks.pool,
 		statWeightRequests: vi.fn(async (_request: StatWeightsRequest) => StatWeightRequestsData.clone(requests)),
-		roundStep: vi.fn(async (request: RoundStepRequest, _workerIndex?: number) =>
-			RoundStepResult.create({ state: RoundState.create({ rounds: request.round + 1, iterations: 7 * request.round }), ...decide(request) }),
+		roundDecide: vi.fn(async (request: RoundDecideRequest, _workerIndex?: number) =>
+			RoundDecideResult.create({ state: RoundState.create({ rounds: request.round + 1, iterations: 7 * request.round }), ...decide(request) }),
 		),
 		statWeightCompute: vi.fn(async (_calc: StatWeightsCalcRequest) => weights),
 	};
@@ -108,8 +108,8 @@ const makePool = (
 
 // Ends the run in the last round of a lane's count, as the rule does at the cap.
 const endAtTheCap =
-	(maxIterations: number, decide: (request: RoundStepRequest) => Partial<RoundStepResult> = () => ({})) =>
-	(request: RoundStepRequest): Partial<RoundStepResult> => {
+	(maxIterations: number, decide: (request: RoundDecideRequest) => Partial<RoundDecideResult> = () => ({})) =>
+	(request: RoundDecideRequest): Partial<RoundDecideResult> => {
 		const end = (request.round + 1) * 100 >= maxIterations;
 		return {
 			projectedIterations: BigInt(6 * maxIterations),
@@ -126,7 +126,7 @@ const expectForward = (reports: ProgressMetrics[]) => {
 };
 
 describe('runConcurrentStatWeights', () => {
-	it("runs Go's lanes at one seed in blocks of 100, and steps each round with Go's rule, the last state and only the values the rule reads", async () => {
+	it("runs Go's lanes at one seed in blocks of 100, and decides each round with Go's rule, the last state and only the values the rule reads", async () => {
 		const requests = statWeightRequests(450);
 		const { pool, workerPool, held, weights } = makePool(4, requests, endAtTheCap(450));
 		const onProgress = vi.fn();
@@ -143,20 +143,20 @@ describe('runConcurrentStatWeights', () => {
 			[0, 1, 2, 3, 4, 5].flatMap(lane => [0, 1, 2, 3, 4].map(round => `${lane}-${round}`)).sort(),
 		);
 
-		const calls = pool.roundStep.mock.calls.map(([request]) => request);
+		const calls = pool.roundDecide.mock.calls.map(([request]) => request);
 		expect(calls.map(({ round }) => round)).toEqual([0, 1, 2, 3, 4]);
 		for (const [round, call] of calls.entries()) {
 			expect(call.rule).toEqual(requests.rule);
 			expect(call.live).toEqual([0, 1, 2, 3, 4, 5]);
 			expect(call.blocks).toEqual([0, 1, 2, 3, 4, 5].map(lane => ({ lane, player: sentPlayer(lane, round, round === 4 ? 50 : 100) })));
 		}
-		const states = await Promise.all(pool.roundStep.mock.results.map(({ value }) => value as Promise<RoundStepResult>));
+		const states = await Promise.all(pool.roundDecide.mock.results.map(({ value }) => value as Promise<RoundDecideResult>));
 		for (const [round, call] of calls.entries()) expect(call.state).toEqual(round ? states[round - 1].state : undefined);
 		expect(pool.statWeightCompute).toHaveBeenCalledTimes(1);
 		expect(pool.statWeightCompute.mock.calls[0][0]).toBe(states[4].weightsCalc);
 	});
 
-	it('takes no block of a lane after the round a step lets it leave', async () => {
+	it('takes no block of a lane after the round a decision lets it leave', async () => {
 		const { pool, workerPool, held } = makePool(
 			2,
 			statWeightRequests(1000),
@@ -165,7 +165,7 @@ describe('runConcurrentStatWeights', () => {
 
 		await runConcurrentStatWeights(StatWeightsRequest.create(), workerPool, vi.fn(), newSignals());
 
-		expect(pool.roundStep.mock.calls.map(([{ live }]) => live.join(''))).toEqual([
+		expect(pool.roundDecide.mock.calls.map(([{ live }]) => live.join(''))).toEqual([
 			'012345',
 			'012345',
 			'01245',
@@ -182,7 +182,7 @@ describe('runConcurrentStatWeights', () => {
 		expect(Math.max(...ran(1))).toBeLessThanOrEqual(5);
 	});
 
-	it("reports the iterations run with no total, the target with no ± and every stat of the rule at no progress until the first step of a Target ± run, then the runner's fraction with the lanes that left and the last step's ± and stats", async () => {
+	it("reports the iterations run with no total, the target with no ± and every stat of the rule at no progress until the first decision of a Target ± run, then the runner's fraction with the lanes that left and the last decision's ± and stats", async () => {
 		const target = StatWeightsTarget.create({ epCi: 0.05 });
 		const requests = statWeightRequests(INT32_MAX, target);
 		// The stat above the baseline only is done in round 1, the others in the last.
@@ -196,8 +196,13 @@ describe('runConcurrentStatWeights', () => {
 			requests,
 			({ round, live }) =>
 				round < 2
-					? { projectedIterations: BigInt([9000, 6000][round]), leave: round ? [3] : [], error: [0.4, 0.2][round], weightStats: statsAfter(round) }
-					: { end: true, leave: live, weightsCalc: StatWeightsCalcRequest.create(), error: 0.04, weightStats: statsAfter(2) },
+					? {
+							projectedIterations: BigInt([9000, 6000][round]),
+							leave: round ? [3] : [],
+							precisionError: [0.4, 0.2][round],
+							weightStats: statsAfter(round),
+						}
+					: { end: true, leave: live, weightsCalc: StatWeightsCalcRequest.create(), precisionError: 0.04, weightStats: statsAfter(2) },
 			{ hold: true },
 		);
 		const clock = advancingClock();
@@ -259,7 +264,7 @@ describe('runConcurrentStatWeights', () => {
 			const first = reports.at(-1)!;
 			for (const block of held.slice(0, 6)) block.end();
 			await vi.waitFor(() => expect(held).toHaveLength(12));
-			const stepped = reports.at(-1)!;
+			const decided = reports.at(-1)!;
 			await signals.abort.trigger();
 			await running;
 			clock.mockRestore();
@@ -267,11 +272,11 @@ describe('runConcurrentStatWeights', () => {
 			const all = 6 * maxIterations;
 			expect(first.totalIterations).toBe(total === INT32_MAX ? INT32_MAX : all);
 			expect(first.completedIterations).toBe(total === INT32_MAX ? Math.trunc((60 * INT32_MAX) / all) : 60);
-			expect(stepped.totalIterations).toBe(total);
-			expect(stepped.completedIterations).toBe(total === INT32_MAX ? Math.trunc((600 * INT32_MAX) / projected) : 600);
-			for (const report of [first, stepped]) expect(report).toMatchObject({ precisionError: 0, precisionTarget: 0 });
+			expect(decided.totalIterations).toBe(total);
+			expect(decided.completedIterations).toBe(total === INT32_MAX ? Math.trunc((600 * INT32_MAX) / projected) : 600);
+			for (const report of [first, decided]) expect(report).toMatchObject({ precisionError: 0, precisionTarget: 0 });
 			expect(first.weightStats).toEqual(statsAt(0));
-			expect(stepped.weightStats).toEqual(statsAt(100 / maxIterations));
+			expect(decided.weightStats).toEqual(statsAt(100 / maxIterations));
 		}
 	});
 
@@ -305,20 +310,20 @@ describe('runConcurrentStatWeights', () => {
 		expect(pool.resolvePresims).toHaveBeenCalledTimes(1);
 	});
 
-	it("ends with the step's failure, a block's error with its round, or the compute's error, and sends it", async () => {
-		const failure = ErrorOutcome.create({ message: 'step failed' });
+	it("ends with the decision's failure, a block's error with its round, or the compute's error, and sends it", async () => {
+		const failure = ErrorOutcome.create({ message: 'decide failed' });
 		const blockError = ErrorOutcome.create({ message: 'block failed' });
 		const computeError = ErrorOutcome.create({ message: 'compute failed' });
 		for (const [name, want] of [
-			['step', failure],
+			['decide', failure],
 			['block', blockError],
 			['compute', computeError],
 		] as const) {
 			const { pool, workerPool } = makePool(2, statWeightRequests(300), request =>
-				name === 'step' && request.round === 1
-					? { failed: failure }
+				name === 'decide' && request.round === 1
+					? { error: failure }
 					: name === 'block' && request.blocks.some(({ error }) => error)
-						? { failed: request.blocks.find(({ error }) => error)!.error }
+						? { error: request.blocks.find(({ error }) => error)!.error }
 						: endAtTheCap(300)(request),
 			);
 			if (name === 'block') pool.raidSimAsync.mockImplementationOnce(async () => RaidSimResult.create({ error: blockError }));

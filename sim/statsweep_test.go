@@ -84,9 +84,9 @@ func sweepBytes(t *testing.T, result *proto.StatSweepResult) []byte {
 	return bytes
 }
 
-// The sweep's rounds decided by RoundStep alone, as the browser runs them: each block cut to what the browser sends
+// The sweep's rounds decided by RoundDecide alone, as the browser runs them: each block cut to what the browser sends
 // and the state round-tripped as bytes.
-type roundStepSweep struct {
+type roundDecideSweep struct {
 	t      *testing.T
 	rule   *proto.RoundRule
 	state  *proto.RoundState
@@ -94,19 +94,19 @@ type roundStepSweep struct {
 	error  float64 // The last round's.
 }
 
-func (r *roundStepSweep) Take(lane int32, result *proto.RaidSimResult) *proto.RoundBlock {
+func (r *roundDecideSweep) Extract(lane int32, result *proto.RaidSimResult) *proto.RoundBlock {
 	return browserBlock(lane, result)
 }
 
-func (r *roundStepSweep) Step(round int32, live []int32, blocks []*proto.RoundBlock) rounds.Decision {
-	got := core.RoundStep(&proto.RoundStepRequest{Rule: r.rule, State: r.state, Round: round, Live: live, Blocks: blocks})
-	if got.Failed != nil {
-		r.t.Fatalf("round %d: RoundStep failed %v", round, got.Failed)
+func (r *roundDecideSweep) Decide(round int32, live []int32, blocks []*proto.RoundBlock) rounds.Decision {
+	got := core.RoundDecide(&proto.RoundDecideRequest{Rule: r.rule, State: r.state, Round: round, Live: live, Blocks: blocks})
+	if got.Error != nil {
+		r.t.Fatalf("round %d: RoundDecide failed %v", round, got.Error)
 	}
 	r.state = overTheWire(r.t, got.State)
 	r.result = got.Sweep
-	r.error = got.Error
-	return rounds.Decision{Leave: got.Leave, End: got.End, Projected: got.ProjectedIterations}
+	r.error = got.PrecisionError
+	return rounds.Decision{Leave: got.Leave, End: got.End, ProjectedIterations: got.ProjectedIterations}
 }
 
 // Within the 1e-8 absolute or 1e-9 relative difference CompareConcurrentSimResultsTest allows.
@@ -115,34 +115,34 @@ func withinCombiningNoise(got, want float64) bool {
 	return diff <= 1e-8 || diff <= 1e-9*min(math.Abs(got), math.Abs(want))
 }
 
-// A sweep run on RunLanes with every round decided by RoundStep equals the native entry point's byte for byte, and each
+// A sweep run on RunLanes with every round decided by RoundDecide equals the native entry point's byte for byte, and each
 // kept lane's five metrics are a plain sim's of that lane's request at the same seed and count. A lane folds every
 // value one at a time and a plain sim combines its blocks, so the two agree within the float noise of that combining,
 // the tolerance CompareConcurrentSimResultsTest holds results to.
-func TestStatSweepLanesAreRoundStepsAndPlainSims(t *testing.T) {
+func TestStatSweepLanesThroughRoundDecideArePlainSims(t *testing.T) {
 	for name, request := range furySweeps() {
 		native := furySweepResult(name, request)
 		if native.Error != nil {
 			t.Fatalf("%s: %v", name, native.Error)
 		}
 		data := core.StatSweepRequests(googleProto.Clone(request).(*proto.StatSweepRequest))
-		stepper := &roundStepSweep{t: t, rule: data.Rule}
-		if failed := core.RunLanes(core.LanesRun[*proto.RoundBlock]{
-			Lanes:         int32(len(data.Lanes)),
-			Lane:          laneClones(data.Lanes),
+		decider := &roundDecideSweep{t: t, rule: data.Rule}
+		if err := core.RunLanes(core.RunLanesOptions[*proto.RoundBlock]{
+			LaneCount:     int32(len(data.Lanes)),
+			LaneRequest:   laneClones(data.Lanes),
 			MaxIterations: data.Rule.MaxIterations,
 			Workers:       2,
-			Rule:          stepper,
+			Rule:          decider,
 			Signals:       simsignals.CreateSignals(),
-		}); failed != nil {
-			t.Fatalf("%s: %v", name, failed)
+		}); err != nil {
+			t.Fatalf("%s: %v", name, err)
 		}
-		if !slices.Equal(sweepBytes(t, stepper.result), sweepBytes(t, native)) {
-			t.Errorf("%s: RoundStep's run gives %v, the native run %v", name, stepper.result, native)
+		if !slices.Equal(sweepBytes(t, decider.result), sweepBytes(t, native)) {
+			t.Errorf("%s: RoundDecide's run gives %v, the native run %v", name, decider.result, native)
 		}
 		reports := furySweepProgress[name]
-		if last := reports[len(reports)-1]; last.PrecisionError != stepper.error {
-			t.Errorf("%s: the native run's last report carries ± %v, RoundStep's last round %v", name, last.PrecisionError, stepper.error)
+		if last := reports[len(reports)-1]; last.PrecisionError != decider.error {
+			t.Errorf("%s: the native run's last report carries ± %v, RoundDecide's last round %v", name, last.PrecisionError, decider.error)
 		}
 
 		stops := map[int32]bool{}
@@ -177,22 +177,22 @@ func TestStatSweepLanesAreRoundStepsAndPlainSims(t *testing.T) {
 	}
 }
 
-// A Target ± sweep reports its target throughout, no ± before its first step and the widest ± of its lanes after; a
+// A Target ± sweep reports its target throughout, no ± before its first decision and the widest ± of its lanes after; a
 // fixed sweep reports neither.
 func TestStatSweepProgressCarriesTheWidestErrorOfTheLanes(t *testing.T) {
 	for name, request := range furySweeps() {
 		furySweepResult(name, request)
 		target := request.GetTarget().GetCi()
-		stepped := false
+		decided := false
 		for i, report := range furySweepProgress[name] {
-			stepped = stepped || report.TotalIterations > 0
-			if report.PrecisionTarget != target || (report.PrecisionError > 0) != (target > 0 && stepped) {
-				t.Fatalf("%s, report %d of %d iterations: ± %v against %v, want the target %v and a ± from the first step on",
+			decided = decided || report.TotalIterations > 0
+			if report.PrecisionTarget != target || (report.PrecisionError > 0) != (target > 0 && decided) {
+				t.Fatalf("%s, report %d of %d iterations: ± %v against %v, want the target %v and a ± from the first decision on",
 					name, i, report.TotalIterations, report.PrecisionError, report.PrecisionTarget, target)
 			}
 		}
-		if !stepped {
-			t.Errorf("%s: no report after the first step", name)
+		if !decided {
+			t.Errorf("%s: no report after the first decision", name)
 		}
 	}
 }

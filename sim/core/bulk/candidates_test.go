@@ -1122,7 +1122,7 @@ func bulkRingRuleCandidates(t *testing.T, profession proto.Profession) *proto.Bu
 	return result
 }
 
-// The native run generates the same candidates the browser races: every combination but the one that wears the worn
+// The native run generates the same candidates the browser ranks: every combination but the one that wears the worn
 // gear, which the baseline lane already sims, rings in either order counting as the same gear.
 func TestEnsureBulkSimCandidatesGeneratedLeavesOutTheWornGear(t *testing.T) {
 	registerBulkEnchantFixtures()

@@ -23,14 +23,14 @@ func TestSimTargetCap(t *testing.T) {
 		"no Max, negative iterations": {0, -5, math.MaxInt32},
 	} {
 		options := &proto.SimOptions{Iterations: c.iterations, Precision: &proto.SimPrecision{TargetErrorPct: 0.2, MaxIterationMultiplier: c.multiplier}}
-		if got := simTargetCap(options); got != c.want {
+		if got := simMaxIterations(options); got != c.want {
 			t.Errorf("%s: cap %d, want %d", name, got, c.want)
 		}
 	}
 }
 
 // A precision with a target of 0 or below, or one that is not a number, ends the run with an error that names
-// target_error_pct, on every entry and in a round step; the run builds nothing first.
+// target_error_pct, on every entry and in a round decision; the run builds nothing first.
 func TestSimTargetOfZeroIsAnError(t *testing.T) {
 	for _, target := range []float64{0, -0.5, math.NaN()} {
 		request := func() *proto.RaidSimRequest {
@@ -53,13 +53,13 @@ func TestSimTargetOfZeroIsAnError(t *testing.T) {
 				t.Errorf("target %v, %s: the run ended with %v, want an error naming target_error_pct", target, entry, result.GetError())
 			}
 		}
-		stepped := RoundStep(&proto.RoundStepRequest{
+		decided := RoundDecide(&proto.RoundDecideRequest{
 			Rule:   &proto.RoundRule{MaxIterations: 1000, Sim: &proto.SimPrecision{TargetErrorPct: target}},
 			Live:   []int32{0},
 			Blocks: []*proto.RoundBlock{{Lane: 0, Player: &proto.UnitMetrics{}}},
 		})
-		if !strings.Contains(stepped.Failed.GetMessage(), "target_error_pct") || stepped.State != nil {
-			t.Errorf("target %v: the round step gave %v, want a refusal naming target_error_pct and no state", target, stepped)
+		if !strings.Contains(decided.Error.GetMessage(), "target_error_pct") || decided.State != nil {
+			t.Errorf("target %v: deciding the round gave %v, want a refusal naming target_error_pct and no state", target, decided)
 		}
 	}
 }

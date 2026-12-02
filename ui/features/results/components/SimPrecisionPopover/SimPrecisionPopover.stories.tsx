@@ -22,11 +22,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Target: Story = {
-	decorators: [withSimHost({ sim: makePrecisionSim({ precisionMode: 'target', targetErrorPct: 0.2, maxIterationMultiplier: 0 }) })],
+	decorators: [withSimHost({ sim: makePrecisionSim({ precisionMode: 'target', target: 0.2, maxIterationMultiplier: 0 }) })],
 };
 
 export const TargetWithMax: Story = {
-	decorators: [withSimHost({ sim: makePrecisionSim({ precisionMode: 'target', targetErrorPct: 0.1, maxIterationMultiplier: 50 }) })],
+	decorators: [withSimHost({ sim: makePrecisionSim({ precisionMode: 'target', target: 0.1, maxIterationMultiplier: 50 }) })],
 };
 
 export const Iterations: Story = {

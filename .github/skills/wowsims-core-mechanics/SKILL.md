@@ -233,9 +233,9 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
 
 - **Target ± runs in 100-iteration blocks, and a fixed count in one block per worker.** Block `k` of a run uses seed
   `RandomSeed + k·blockSize`, and a block is not split across workers. `RunSim` (one goroutine) and the
-  `RunRaidSimConcurrent` entries (`LaneWorkers`) all go through `runSim` in `sim/core/sim.go`, which asks the mode once
-  (`SimTargeted`: a precision is set) and calls `runPrecisionTargetSim` or `runFixedSim`; both run one lane on
-  `RunLanes`. The first runs on `rounds.Single` in blocks of `rounds.BlockIterations` (100). The second splits the count
+  `RunRaidSimConcurrent` entries (`SimWorkers`) all go through `dispatchSim` in `sim/core/sim.go`, which asks the mode once
+  (`IsPrecisionRun`: a precision is set) and calls `runPrecisionTargetSim` or `runFixedSim`; both run one lane on
+  `RunLanes`. The first runs on `rounds.PrecisionTarget` in blocks of `rounds.BlockIterations` (100). The second splits the count
   evenly into one block per worker (`ceil(count / workers)`, the last block shorter) and runs it on `rounds.Fixed`,
   which combines every block in block order. A fixed count of one block of 100 or less, or one on a single worker, is one
   plain sim. Iteration `i` runs at seed `RandomSeed + i` however the count is split, so every worker count runs the same
@@ -247,27 +247,29 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
   each block, the presim's own sim, `RunSimWithAPLHook` (its hook keeps state across one sim's iterations), a count of
   one block or less and a count on one worker. A browser runner's block and a wasm worker's whole fixed-count
   request are such a sim, so neither nests a run of blocks.
-- **Each tool asks its mode through one helper** (`sim/core/precision.go`): `SimTargeted` for the single sim and Batch,
-  `statWeightsTargeted`, `statSweepTargeted`, and `Sweep.Targeted` on the sweep's rule. The browser has the same names
-  in `ui/sim/settings/precision.ts` (`simTargeted`, `simTargetCap`, `statWeightsTargeted`, `statSweepTargeted`). A target message that is set
+- **Each tool asks its mode through one helper** (`sim/core/precision.go`): `IsPrecisionRun` for the single sim and Batch,
+  `isStatWeightsPrecisionRun`, `isStatSweepPrecisionRun`, and `Sweep.IsPrecisionRun` on the sweep's rule. The browser has
+  the same names in `ui/sim/settings/precision.ts` (`isPrecisionRun`, `simMaxIterations`, `isStatWeightsPrecisionRun`,
+  `isStatSweepPrecisionRun`). A target message that is set
   is Target ±; one that is not is the fixed count. A set target of 0 or below, or one that is not a number, ends the run
-  with an error naming the field (`SimTargetError`, `statWeightsTargetError`, `statSweepTargetError`,
-  `bulkSimFinishError`), and `core.RoundStep` refuses the same rule. Batch with neither a precision nor a count is an
+  with an error naming the field (`ValidateSimPrecision`, `validateStatWeightsTarget`, `validateStatSweepTarget`,
+  `validateBulkSimFinish`), and `core.RoundDecide` refuses the same rule. Batch with neither a precision nor a count is an
   error too.
-- **The single sim's rule (`rounds.Single`, `sim/core/rounds`) stops the run once the 95 % ± of the role
+- **The single sim's rule (`rounds.PrecisionTarget`, `sim/core/rounds`) stops the run once the 95 % ± of the role
   metric's mean is at most the target percent, or at the cap.** The cap is `SimPrecision.max_iteration_multiplier`
   thousand iterations; without it `SimOptions.iterations`, which carries the cap of a request without the field; with
-  neither the int32 range (`simTargetCap`). Below the cap, nothing stops before 1,000 iterations. The browser steps the
-  same rule through `core.RoundStep`, which rebuilds it from the request and loads the state the last step returned,
+  neither the int32 range (`simMaxIterations`). Below the cap, nothing stops before 1,000 iterations. The browser decides
+  with the same rule through `core.RoundDecide`, which rebuilds it from the request and loads the state the last
+  decision returned,
   so the call holds nothing between rounds.
 - **A block's panic reaches the caller.** `rounds.Run` recovers a panic on a block's goroutine and panics with it, the
   block's stack in the message, on the goroutine that called it. A sim with `IsTest` set recovers nothing, so a class
   suite test whose sim panics fails under its own name.
-- **The stop is a pure function of the in-order prefix of rounds.** A round is stepped only after every earlier one,
-  and a block's error counts only when its round is stepped, so the same seed gives the same stop point and result
+- **The stop is a pure function of the in-order prefix of rounds.** A round is decided only after every earlier one,
+  and a block's error counts only when its round is decided, so the same seed gives the same stop point and result
   whatever the worker count. A fixed count alone sizes its blocks by the worker count, so its last digits vary with it.
-- **Presims resolve once per lane** (`resolvePresims` in `sim/core/presim.go` natively; in the browser
-  `WorkerPool.resolvePresims`, which reaches `ResolvePresimsProto` through the wasm worker). `RunLanes` resolves
+- **Presims resolve once per lane** (`resolveRequestPresims` in `sim/core/presim.go` natively; in the browser
+  `WorkerPool.resolvePresims`, which reaches `ResolvePresims` through the wasm worker). `RunLanes` resolves
   lane 0 before the first block and, only when lane 0 had something to presim, every other lane on the worker that
   takes its first block. A presim writes only the healing model (`ApplyToConfig` in `health.go`), so lane 0 keeps its
   resolved request and every other lane keeps only the healing models it resolved to, which each block writes into
@@ -276,71 +278,71 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
   (`StatWeightsAsync`, `StatSweepAsync`, `bulk.BulkSimAsync`) recover a panic outside every sim the same way, outside
   tests (`RecoveredError`). The single sim announces lane 0's presim in both runners (`OnPresim`, `onPresim`: a report with
   `presim_running` before it and one without after); the browser reads whether the request presims from a copy of Go's
-  `requestPresims` in `round_runner.ts`, so a new presimmer changes both. Stat weights, the sweep and Batch announce none.
+  `requestNeedsPresim` in `round_runner.ts`, so a new presimmer changes both. Stat weights, the sweep and Batch announce none.
 - **The code is `RunLanes` in `sim/core/round_runner.go` over `rounds.Run` natively and `runLanes` in
-  `ui/sim/wasm/round_runner.ts` in the browser,** where `runPrecisionTargetSim` (`ui/sim/wasm/sim_precision_target.ts`)
-  steps each round through `WorkerPool.roundStep` on the worker whose block completed it and `runFixedSim`
-  (`ui/sim/wasm/sim_fixed.ts`) runs one block per pool worker (`LanesRun.blockIterations`) and combines every block of
-  the count with no step, both on `runSingleSimLane` (`ui/sim/wasm/single_sim_lane.ts`). Natively
-  `RaidSimResultCombiner` (`sim/core/sim_concurrent.go`) takes each block as its round is stepped; in the browser
+  `ui/sim/wasm/round_runner.ts` in the browser,** where `runPrecisionTargetSim` (`ui/sim/wasm/precision_target_sim.ts`)
+  decides each round through `WorkerPool.roundDecide` on the worker whose block completed it and `runFixedSim`
+  (`ui/sim/wasm/fixed_sim.ts`) runs one block per pool worker (`RunLanesOptions.blockIterations`) and combines every
+  block of the count with no decision, both on `runSingleSim` (`ui/sim/wasm/single_sim.ts`). Natively
+  `RaidSimResultCombiner` (`sim/core/sim_concurrent.go`) takes each block as its round is decided; in the browser
   worker 0 holds one as a session (`sim/core/sim_combination_session.go`: `raidSimResultCombinationOpen`, `Add`,
-  `Close`), the page sends it each stepped round's block in block order without waiting for the answer, keeps only
+  `Close`), the page sends it each decided round's block in block order without waiting for the answer, keeps only
   what the progress averages read, and drops the session on every early end. `Sim.dispatchSim`
   (`ui/sim/sim.ts`) asks the mode first and then whether wasm workers run concurrently; without them, and for a count
-  of one block or less, one worker runs the request whole through `raidSimAsync`, which is Go's `runSim` on one
+  of one block or less, one worker runs the request whole through `raidSimAsync`, which is Go's `dispatchSim` on one
   worker, where a fixed count is one plain sim. Every run gives its lanes as a count and a
-  builder (`LanesRun.Lanes` and `Lane`, `laneCount` and `laneRequest`) that makes a lane's request when a block or a
+  builder (`RunLanesOptions.LaneCount` and `LaneRequest`, `laneCount` and `laneRequest`) that makes a lane's request when a block or a
   presim needs it, so every lane runs at lane 0's seed and the run holds no request per lane but lane 0's.
 - **Both runners count progress the same way.** A block stops counting once its lane has left in an earlier round, so
   the count steps back when a lane leaves with blocks run ahead, and the last report reads the iterations of the
-  rounds each lane was stepped in: what the result keeps, plus a stat sweep's dropped lanes up to the cap's round. A
+  rounds each lane was decided in: what the result keeps, plus a stat sweep's dropped lanes up to the cap's round. A
   one-lane run also counts only the blocks that start below the rule's projection, so its count steps back when the
   projection falls; a run of many lanes raises the total to the count. The fraction shown never falls: the total is
   lowered to hold it, and both runners report the total before that alongside (`Progress.Projected`,
   `LanesProgress.projected`) for a time left to read. The single sim's time left starts at its first report with a ±
-  after the presim and starts again when the count steps back (`ui/features/results/components/SimResultsPanel/results_panel_store.ts`). The browser reports nothing while a step is pending and counts a
-  block's last message only once the block is handed in, since Go steps a round before it reports again and a Go
+  after the presim and starts again when the count steps back (`ui/features/results/components/SimResultsPanel/results_panel_store.ts`). The browser reports nothing while a decision is pending and counts a
+  block's last message only once the block is handed in, since Go decides a round before it reports again and a Go
   block's reports stop one iteration short of its count.
 - **Progress carries the ± the rule stops on and its target** (`ProgressMetrics.precision_error`, `precision_target`),
   in the target's unit, so a Target ± run reads out the ± narrowing toward the target while the bar stays on the
-  iterations. The value is the rule's after its last step: the single sim's `ErrorPct`, the widest EP ± among the stats
-  the round stepped in the targeted metrics, the widest 90 % ± among a stat sweep's lanes the round stepped (lanes
+  iterations. The value is the rule's after its last decision: the single sim's `ErrorPct`, the widest EP ± among the stats
+  the round decided in the targeted metrics, the widest 90 % ± among a stat sweep's lanes the round decided (lanes
   dropped at the capped step left out), and in Batch's finalist part the widest ± among the shown rows and the baseline
-  (`BulkRaceStepResult.error_pct`, its target from `BulkRaceOpenResult.target_error_pct`), with both 0 in the race
-  part. Before the first step the ± is 0, and without a target both are. The single sim reports its count from the
-  first block's report on, against the cap until the first step, and its DPS and HPS as the average of every block
-  counted: the stepped rounds and the blocks ahead of them, a running block at its last report (`Progress.AheadDps`
-  and `AheadHps` in `sim/core/rounds/run.go`, `LanesProgress` in the browser). Round 0 cannot be stepped
+  (`BulkRankingDecideResult.error_pct`, its target from `BulkRankingOpenResult.target_error_pct`), with both 0 in the
+  cull part. Before the first decision the ± is 0, and without a target both are. The single sim reports its count from the
+  first block's report on, against the cap until the first decision, and its DPS and HPS as the average of every block
+  counted: the decided rounds and the pending blocks past them, a running block at its last report (`Progress.PendingDps`
+  and `PendingHps` in `sim/core/rounds/run.go`, `LanesProgress` in the browser). Round 0 cannot be decided
   before block 0 ends, and with many workers a whole wave of blocks ends with it, so until the first ± the sidebar
   shows that average, "calculating" for a readout and a pulsing bar with no fraction, as the cap forecasts nothing
   (`hasKnownTotal` in `ui/features/results/model/target_precision.ts`). It shows no count there: one would give way to
-  the ± a moment later. In the browser `RoundStepResult.error` carries it and each tool keeps the last stepped value;
-  natively the progress closure reads the rule's field on the goroutine that steps it. A ± that is not a number is left
+  the ± a moment later. In the browser `RoundDecideResult.precision_error` carries it and each tool keeps the last decided value;
+  natively the progress closure reads the rule's field on the goroutine that decides it. A ± that is not a number is left
   out of a widest, and the readout
   (`runningPrecisionLine` in `ui/features/results/model/target_precision.ts`) shows the target alone for a ± of 0, and
   a ± at one decimal more than its target, so a ± that rounds to the target reads as still above it. Without power
   tools the target is not the user's to set, and the sidebar and the stat weights dialog read how far the run is in
   whole percent in its place, "calculating" before a forecast (`runningReadout`). Batch then shows no ± and no count: its
-  bar already reads the batch in whole percent. A single sim forecasts its total ahead of its first step: a block reports
+  bar already reads the batch in whole percent. A single sim forecasts its total before its first decision: a block reports
   the sums of its raid DPS and HPS as it runs (`ProgressMetrics.dps_sum_sq` and `hps_sum_sq` from a wasm block), and
-  once every block that has reported holds `rounds.AheadFloorIterations` between them the rule's own projection over
-  those sums is the total (`Single.ProjectAhead`, `projectAhead` in `ui/sim/wasm/sim_precision_target.ts` with the
+  once every block that has reported holds `rounds.ForecastFloorIterations` between them the rule's own projection over
+  those sums is the total (`PrecisionTarget.Forecast`, `forecast` in `ui/sim/wasm/precision_target_sim.ts` with the
   same cases in both tests), inside the runner's hold so the fraction never falls.
   `ProgressMetrics.projected_iterations` says a forecast is there, and the bar and the percent run from it, so
   on many workers they do not wait for the whole first wave. Threat, DTPS and TMI targets get no forecast, as a
   running block reports raid DPS and HPS alone.
-- **Stat weights step the same way.** `statWeightRule` (`sim/core/statweight_rule.go`) decides natively inside
+- **Stat weights decide the same way.** `statWeightRule` (`sim/core/statweight_rule.go`) decides natively inside
   `RunLanes`; in the browser `runConcurrentStatWeights` (`ui/sim/wasm/stat_weights.ts`) sends each round to
-  `core.RoundStep` with the rule from `StatWeightRequestsData.rule`, and the round that ends the run returns the
-  inputs `statWeightCompute` takes (`RoundStepResult.weights_calc`). TS adds no floats. The rule lists every stat
-  after each round, whether it has left and how far it is toward that (`RoundStepResult.weight_stats`,
+  `core.RoundDecide` with the rule from `StatWeightRequestsData.rule`, and the round that ends the run returns the
+  inputs `statWeightCompute` takes (`RoundDecideResult.weights_calc`). TS adds no floats. The rule lists every stat
+  after each round, whether it has left and how far it is toward that (`RoundDecideResult.weight_stats`,
   `ProgressMetrics.weight_stats`; a list of its own each round, as the progress message keeps it on another goroutine).
   With a target that is the iterations per side it ran over those `perSide` expects it to reach, which holds the floor
   and the wait for the reference stats, the same count the run's projection sums; with a fixed count every stat runs
   it in the same rounds, so each is as far as the count is run. The dialog shows a row per stat as a Batch step reads
   (`EpStatProgress`): a spinner while it runs, a mark once it has left, and that progress as a line along its bottom
   edge, held where it would fall. The stats all run in the same rounds, so the run's ± is the widest among the stats the
-  round stepped.
+  round decided.
 - **A stat sweep runs each stat as one run whose lanes are its steps** (`rounds.Sweep` in `sim/core/rounds/sweep.go`;
   `runStatSweep` in `sim/core/statsweep.go` natively and on `/statSweepAsync`, `runConcurrentStatSweep` in
   `ui/sim/wasm/stat_sweep.ts` on two or more wasm workers). Lane 0 is change 0, then the steps above it going up, then
@@ -351,11 +353,12 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
   (a stdev that is not a number reads as 0), or at Max × 1,000. In the round where lanes reach 1,000 iterations, or the
   count when lower, two upward steps in a row whose five sums equal the step below's bit for bit cap the stat: the step
   before them is the capped step, the second repeat leaves with what it ran and every step above it leaves with none.
-  `RoundStepResult.sweep` and `ProgressMetrics.sweep_lanes` carry every lane that has left, so the dialog draws a point
+  `RoundDecideResult.sweep` and `ProgressMetrics.sweep_lanes` carry every lane that has left, so the dialog draws a point
   as its lane leaves and a stopped sweep keeps them.
-- **Batch is a rule on the same runners.** The race (`sim/core/bulk/race.go`) decides natively inside `RunLanes`;
-  in the browser one wasm worker holds it as a session (`race_session.go`) and gets each round's values from
-  `runLanes`, which holds no worker while the step waits (`stepWorker`). `wowsims-bulk-sim` §The race has the rule.
+- **Batch is a rule on the same runners.** The ranking (`sim/core/bulk/ranking.go`) decides natively inside
+  `RunLanes`; in the browser one wasm worker holds it as a session (`ranking_session.go`) and gets each round's values
+  from `runLanes`, which holds no worker while the decision waits (`decideWorker`). `wowsims-bulk-sim` §The ranking has
+  the rule.
 - **TMI is not bit-equal across platforms** (owner, 2026-11-30): amd64 and wasm differ in the last digits of TMI and of
   the TMI weights, while DPS, HPS, TPS, DTPS and chance of death are equal. Accepted as is. Every stat sweep compares
   TMI with the other four metrics for the cap, and one that follows TMI stops on it, so a sweep's cap, stops and TMI

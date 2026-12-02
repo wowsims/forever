@@ -41,25 +41,25 @@ type PresimOptions struct {
 // back unchanged, and no sim runs. An outcome of 0 healing is written too, marked presimmed, so no sim of the clone
 // presims again. A failed presim, or a panic, comes back as the result's error, as a sim's does. HasPresim tells
 // whether a presim ran.
-func ResolvePresimsProto(request *proto.RaidSimRequest) (result *proto.PresimResolveResult) {
+func ResolvePresims(request *proto.RaidSimRequest) (result *proto.PresimResolveResult) {
 	defer func() {
 		if err := recover(); err != nil {
 			result = &proto.PresimResolveResult{Error: RecoveredError(err)}
 		}
 	}()
 	ran := false
-	resolved, failed := resolvePresims(request, simsignals.CreateSignals(), func() { ran = true })
-	if failed != nil {
-		return &proto.PresimResolveResult{Error: failed}
+	resolved, err := resolveRequestPresims(request, simsignals.CreateSignals(), func() { ran = true })
+	if err != nil {
+		return &proto.PresimResolveResult{Error: err}
 	}
 	return &proto.PresimResolveResult{Request: resolved, HasPresim: ran}
 }
 
 // Whether a player config of the request presims, read before any sim is built. Every presimmer is a Character, so
 // this is GetPresimOptions' own test.
-func requestPresims(request *proto.RaidSimRequest) bool {
+func requestNeedsPresim(request *proto.RaidSimRequest) bool {
 	for _, party := range request.Raid.GetParties() {
-		if slices.ContainsFunc(party.Players, presimsHealingModel) {
+		if slices.ContainsFunc(party.Players, healingModelNeedsPresim) {
 			return true
 		}
 	}
@@ -68,16 +68,16 @@ func requestPresims(request *proto.RaidSimRequest) bool {
 
 // The presims read the request only before their rounds and change only their own copy, so the request is cloned the
 // first time an outcome is written.
-func resolvePresims(request *proto.RaidSimRequest, signals simsignals.Signals, onStart func()) (resolved *proto.RaidSimRequest, failed *proto.ErrorOutcome) {
-	if !requestPresims(request) {
+func resolveRequestPresims(request *proto.RaidSimRequest, signals simsignals.Signals, onStart func()) (resolved *proto.RaidSimRequest, err *proto.ErrorOutcome) {
+	if !requestNeedsPresim(request) {
 		return request, nil
 	}
 	// A runner resolves a lane where no sim's recover stands, on its own goroutine or a block's, so a panic of the
 	// environment or of a presim round is the lane's error, as a sim's is.
 	if !request.SimOptions.IsTest {
 		defer func() {
-			if err := recover(); err != nil {
-				resolved, failed = request, RecoveredError(err)
+			if recovered := recover(); recovered != nil {
+				resolved, err = request, RecoveredError(recovered)
 			}
 		}()
 	}

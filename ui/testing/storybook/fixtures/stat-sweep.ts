@@ -221,7 +221,7 @@ export const makeStatSweepHost = ({ simulateLane, abortType, simDisabled = false
 		env,
 		runs: new SimRuns(store, { abortType: abortType ?? (async () => {}) }),
 		waitForInit: () => Promise.resolve(),
-		getRunPrecision: () => ({ precisionMode: 'iterations', iterations: 1000, targetErrorPct: 0, maxIterationMultiplier: 0 }),
+		getRunPrecision: () => ({ precisionMode: 'iterations', iterations: 1000, target: 0, maxIterationMultiplier: 0 }),
 		raid: { getPlayer: () => null },
 		getShowDamageMetrics: () => store.getState().ui.showDamageMetrics,
 		getShowHealingMetrics: () => store.getState().ui.showHealingMetrics,

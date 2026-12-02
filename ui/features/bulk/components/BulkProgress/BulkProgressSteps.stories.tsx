@@ -17,7 +17,7 @@ const ARMS_GROUP = { settings: 'Pre-BiS - Arms', talents: 'Arms', rotation: 'Arm
 const ROWS = [CURRENT_ENCOUNTER, DEFAULT_60].flatMap(encounter => [CURRENT_GROUP, FURY_GROUP, ARMS_GROUP].map(group => ({ ...encounter, ...group })));
 
 const pushProgress = (handle: ProgressTrackerHandle | null) =>
-	handle?.setProgress({ title: i18n.t('bulk_tab.progress.race_rounds', { left: 26, count: 120 }), current: 233, total: 1000, readout: '23%' });
+	handle?.setProgress({ title: i18n.t('bulk_tab.progress.cull_rounds', { left: 26, count: 120 }), current: 233, total: 1000, readout: '23%' });
 
 const meta = {
 	title: 'Features/Bulk/BulkProgressSteps',

@@ -141,7 +141,7 @@ describe('SimResultsPanel', () => {
 			expect(zone(view, READOUT).textContent).toBe(i18n.t('sidebar.results.progress.starting'));
 			expect(pulses()).toBe(true);
 
-			// Before the rule's first step the total is the cap, which forecasts nothing, and there is no ± yet.
+			// Before the rule's first decision the total is the cap, which forecasts nothing, and there is no ± yet.
 			act(() => panel.setProgress(ProgressMetrics.create({ ...progress(1201.25, 0, 1300, 100_000), precisionTarget: 0.2 })));
 			expect(zone(view, READOUT).textContent).toBe('calculating');
 			expect(dps()).toBe('1201.25');

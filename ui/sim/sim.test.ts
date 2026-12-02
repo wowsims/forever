@@ -631,7 +631,7 @@ describe('Sim.runBulkSim', () => {
 		return sim;
 	};
 
-	it('races on the workers with worker concurrency, and hands one wasm worker the whole run with the candidates without it', async () => {
+	it('ranks on the workers with worker concurrency, and hands one wasm worker the whole run with the candidates without it', async () => {
 		const candidates = BulkCandidatesResult.create({ candidates: [{ index: 0, gear: equipmentWithBack(ItemSpec.create({ id: 30 })) }] });
 		mocks.isWasm.mockResolvedValue(true);
 

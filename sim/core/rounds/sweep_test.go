@@ -41,13 +41,13 @@ func spreadFor(iterations float64) float64 {
 }
 
 func newSweepRule(lanes []madeUpLane, upward int32, target float64, maxIterations int32) *Sweep {
-	return NewSweep(&proto.RoundRule{MaxIterations: maxIterations, Sweep: &proto.StatSweepPrecision{
+	return NewSweep(&proto.RoundRule{MaxIterations: maxIterations, Sweep: &proto.StatSweepRule{
 		Lanes: int32(len(lanes)), UpwardLanes: upward, TargetCi: target,
 	}})
 }
 
-// Steps the lanes until the rule ends the run, and returns the round each lane left in.
-func stepSweepLanes(t *testing.T, rule *Sweep, lanes []madeUpLane) []int32 {
+// Runs the lanes through the rule until it ends the run, and returns the round each lane left in.
+func decideSweepLanes(t *testing.T, rule *Sweep, lanes []madeUpLane) []int32 {
 	t.Helper()
 	leftIn := make([]int32, len(lanes))
 	for round := int32(0); ; round++ {
@@ -59,7 +59,7 @@ func stepSweepLanes(t *testing.T, rule *Sweep, lanes []madeUpLane) []int32 {
 		for i, lane := range live {
 			blocks[i] = lanes[lane].block(round, rule.maxIterations)
 		}
-		decision := rule.Step(round, live, blocks)
+		decision := rule.Decide(round, live, blocks)
 		if !slices.IsSorted(decision.Leave) {
 			t.Fatalf("round %d leaves %v, not ascending", round, decision.Leave)
 		}
@@ -78,12 +78,12 @@ func stepSweepLanes(t *testing.T, rule *Sweep, lanes []madeUpLane) []int32 {
 func TestSweepRunsTheCountWithoutATarget(t *testing.T) {
 	lanes := []madeUpLane{{0, 40}, {1, 40}, {2, 40}, {3, 40}, {4, 40}}
 	rule := newSweepRule(lanes, 3, 0, 1250)
-	first := rule.Step(0, rule.Live(), []MetricValues{lanes[0].block(0, 1250), lanes[1].block(0, 1250), lanes[2].block(0, 1250), lanes[3].block(0, 1250), lanes[4].block(0, 1250)})
-	if first.Projected != 5*1250 {
-		t.Errorf("projects %d, want every lane at the count", first.Projected)
+	first := rule.Decide(0, rule.Live(), []MetricValues{lanes[0].block(0, 1250), lanes[1].block(0, 1250), lanes[2].block(0, 1250), lanes[3].block(0, 1250), lanes[4].block(0, 1250)})
+	if first.ProjectedIterations != 5*1250 {
+		t.Errorf("projects %d, want every lane at the count", first.ProjectedIterations)
 	}
 	rule = newSweepRule(lanes, 3, 0, 1250)
-	leftIn := stepSweepLanes(t, rule, lanes)
+	leftIn := decideSweepLanes(t, rule, lanes)
 	for lane, round := range leftIn {
 		if round != 12 {
 			t.Errorf("lane %d left in round %d, want 12, the short last block's", lane, round)
@@ -99,7 +99,7 @@ func TestSweepRunsTheCountWithoutATarget(t *testing.T) {
 func TestSweepStopsEachLaneAtItsTarget(t *testing.T) {
 	lanes := []madeUpLane{{0, spreadFor(1500)}, {1, spreadFor(3000)}, {2, spreadFor(500)}, {3, spreadFor(6000)}}
 	rule := newSweepRule(lanes, 2, 1, math.MaxInt32)
-	leftIn := stepSweepLanes(t, rule, lanes)
+	leftIn := decideSweepLanes(t, rule, lanes)
 	if leftIn[2] != 9 {
 		t.Errorf("the quiet lane left in round %d, want the floor's, 9", leftIn[2])
 	}
@@ -117,7 +117,7 @@ func TestSweepStopsEachLaneAtItsTarget(t *testing.T) {
 func TestSweepStopsAtTheCap(t *testing.T) {
 	lanes := []madeUpLane{{0, spreadFor(1e6)}, {1, spreadFor(500)}}
 	rule := newSweepRule(lanes, 1, 1, 1550)
-	leftIn := stepSweepLanes(t, rule, lanes)
+	leftIn := decideSweepLanes(t, rule, lanes)
 	if leftIn[0] != 15 || leftIn[1] != 9 {
 		t.Errorf("lanes left in rounds %v, want the noisy one at the cap's short block, 15, the quiet one at the floor", leftIn)
 	}
@@ -142,7 +142,7 @@ func TestSweepFindsTheCappedStep(t *testing.T) {
 		{"fixed under the floor", 0, 650, 6},
 	} {
 		rule := newSweepRule(lanes, 6, c.target, c.maxIterations)
-		leftIn := stepSweepLanes(t, rule, lanes)
+		leftIn := decideSweepLanes(t, rule, lanes)
 		result := rule.Result().Lanes
 		if leftIn[4] != c.capRound || leftIn[5] != c.capRound {
 			t.Errorf("%s: lanes 4 and 5 left in rounds %d and %d, want %d", c.name, leftIn[4], leftIn[5], c.capRound)
@@ -171,7 +171,7 @@ func TestSweepFindsTheCappedStep(t *testing.T) {
 
 	single := []madeUpLane{{0, spread}, {1, spread}, {1, spread}, {3, spread}, {3, spread}}
 	rule := newSweepRule(single, 5, 0, 1000)
-	stepSweepLanes(t, rule, single)
+	decideSweepLanes(t, rule, single)
 	if slices.ContainsFunc(rule.Result().Lanes, func(lane *proto.StatSweepLane) bool { return lane.Capped || lane.Dropped }) {
 		t.Errorf("two single repeats apart cap the stat: %v", rule.Result().Lanes)
 	}
@@ -188,7 +188,7 @@ func TestSweepReadsAStdevThatIsNotANumberAs0(t *testing.T) {
 		for i, lane := range live {
 			blocks[i] = lanes[lane].block(round, rule.maxIterations)
 		}
-		decision := rule.Step(round, live, blocks)
+		decision := rule.Decide(round, live, blocks)
 		if round < 9 && len(decision.Leave) > 0 || round == 9 && !slices.Equal(decision.Leave, []int32{0}) {
 			t.Fatalf("round %d leaves %v, want lane 0 alone at the floor", round, decision.Leave)
 		}
@@ -210,7 +210,7 @@ func TestSweepKeepsGoingWhileOneMetricChanges(t *testing.T) {
 			blocks[i] = lanes[lane].block(round, 1000)
 			blocks[i][4] = madeUpLane{lane, spread}.block(round, 1000)[4]
 		}
-		rule.Step(round, live, blocks)
+		rule.Decide(round, live, blocks)
 	}
 	if slices.ContainsFunc(rule.Result().Lanes, func(lane *proto.StatSweepLane) bool { return lane.Capped || lane.Dropped }) {
 		t.Errorf("lanes that differ in TMI alone cap the stat: %v", rule.Result().Lanes)
@@ -228,19 +228,19 @@ func alternatingBlock(distances [5]float64) MetricValues {
 	return block
 }
 
-// With a target the rule carries the widest 90 % ± of the lanes each round stepped, over the target until the run ends;
+// With a target the rule carries the widest 90 % ± of the lanes each round decided, over the target until the run ends;
 // without one, none.
-func TestSweepCarriesTheWidestErrorOfTheLanesItStepped(t *testing.T) {
+func TestSweepCarriesTheWidestErrorOfTheLanesItDecided(t *testing.T) {
 	noisy, quiet := alternatingBlock([5]float64{40, 1, 1, 1, 1}), alternatingBlock([5]float64{20, 1, 1, 1, 1})
 	for _, target := range []float64{1.5, 0} {
-		rule := NewSweep(&proto.RoundRule{MaxIterations: 3000, Sweep: &proto.StatSweepPrecision{TargetCi: target, Lanes: 2, UpwardLanes: 2}})
+		rule := NewSweep(&proto.RoundRule{MaxIterations: 3000, Sweep: &proto.StatSweepRule{TargetCi: target, Lanes: 2, UpwardLanes: 2}})
 		if rule.ErrorCi != 0 {
 			t.Fatalf("target %v: ± %v before the first round, want none", target, rule.ErrorCi)
 		}
 		for round := int32(0); ; round++ {
 			live := rule.Live()
 			blocks := []MetricValues{noisy, quiet}[:len(live)]
-			decision := rule.Step(round, live, blocks)
+			decision := rule.Decide(round, live, blocks)
 			want := 0.0
 			if target > 0 {
 				want = Z90 * 40 / math.Sqrt(float64(round+1)*BlockIterations)
@@ -270,7 +270,7 @@ func TestSweepCarriesTheWidestErrorOfTheLanesItStepped(t *testing.T) {
 		for i, lane := range live {
 			blocks[i] = lanes[lane].block(round, rule.maxIterations)
 		}
-		rule.Step(round, live, blocks)
+		rule.Decide(round, live, blocks)
 		widest := 0.0
 		for lane := range 5 {
 			widest = max(widest, rule.ci(&rule.lanes[lane]))
@@ -295,9 +295,9 @@ func TestSweepStopsOnThePickedMetricsNinetyPercentInterval(t *testing.T) {
 		proto.PrecisionMetric_PrecisionMetricTps: 19,
 		proto.PrecisionMetric_PrecisionMetricTmi: 76,
 	} {
-		rule := NewSweep(&proto.RoundRule{MaxIterations: math.MaxInt32, Sweep: &proto.StatSweepPrecision{Metric: metric, TargetCi: 1.5, Lanes: 1, UpwardLanes: 1}})
+		rule := NewSweep(&proto.RoundRule{MaxIterations: math.MaxInt32, Sweep: &proto.StatSweepRule{Metric: metric, TargetCi: 1.5, Lanes: 1, UpwardLanes: 1}})
 		round := int32(0)
-		for ; round < 1000 && !rule.Step(round, []int32{0}, []MetricValues{block}).End; round++ {
+		for ; round < 1000 && !rule.Decide(round, []int32{0}, []MetricValues{block}).End; round++ {
 		}
 		if round != want {
 			t.Errorf("%v: the lane left in round %d, want %d", metric, round, want)

@@ -163,8 +163,8 @@ func handHoldsWeapon(player *proto.Player, stat stats.UnitStat) bool {
 }
 
 func buildStatWeightRequests(swr *proto.StatWeightsRequest) *proto.StatWeightRequestsData {
-	if failed := statWeightsTargetError(swr.Target); failed != nil {
-		return &proto.StatWeightRequestsData{Error: failed}
+	if err := validateStatWeightsTarget(swr.Target); err != nil {
+		return &proto.StatWeightRequestsData{Error: err}
 	}
 	if swr.Player.BonusStats == nil {
 		swr.Player.BonusStats = &proto.UnitStats{}
@@ -179,11 +179,11 @@ func buildStatWeightRequests(swr *proto.StatWeightsRequest) *proto.StatWeightReq
 	raidProto := statWeightsRaidProto(swr)
 
 	swr.SimOptions.SaveAllValues = true
-	// The pairing needs every run at its exact count. A browser block goes through runSim, which would run a request
+	// The pairing needs every run at its exact count. A browser block goes through dispatchSim, which would run a request
 	// that kept its precision to the target instead.
 	swr.SimOptions.Precision = nil
 
-	if statWeightsTargeted(swr) {
+	if isStatWeightsPrecisionRun(swr) {
 		swr.SimOptions.Iterations = StatWeightTargetProbeIterations
 	}
 
@@ -473,11 +473,11 @@ func runStatWeights(request *proto.StatWeightsRequest, progress chan *proto.Prog
 		return &proto.StatWeightsResult{Error: requestData.Error}
 	}
 	rule := newStatWeightRule(requestData.Rule)
-	failed := runRequestLanes(statWeightLaneRequests(requestData), requestData.Rule.MaxIterations, request.SimOptions, rule, statWeightsTargeted(request), progress, func(message *proto.ProgressMetrics) {
+	err := runRequestLanes(statWeightLaneRequests(requestData), requestData.Rule.MaxIterations, request.SimOptions, rule, isStatWeightsPrecisionRun(request), progress, func(message *proto.ProgressMetrics) {
 		message.PrecisionError, message.PrecisionTarget, message.WeightStats = rule.errorCi, rule.target.GetEpCi(), rule.statProgress
 	}, signals)
-	if failed != nil {
-		return &proto.StatWeightsResult{Error: failed}
+	if err != nil {
+		return &proto.StatWeightsResult{Error: err}
 	}
 	return computeStatWeights(rule.calc())
 }

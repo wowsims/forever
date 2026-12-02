@@ -21,17 +21,17 @@ type sweepLane struct {
 // five sums equal the lane below's bit for bit is a repeat; at the first lane i where lanes i-1 and i both repeat,
 // step i-2 is the capped step, lane i leaves with its iterations and every upward lane above it leaves with no result.
 type Sweep struct {
-	precision     *proto.StatSweepPrecision
+	precision     *proto.StatSweepRule
 	maxIterations int32
 	lanes         []sweepLane
-	ErrorCi       float64 // With a target, the widest 90 % ± among the lanes the last round stepped, those dropped at the capped step left out; 0 before the first round.
+	ErrorCi       float64 // With a target, the widest 90 % ± among the lanes the last round decided, those dropped at the capped step left out; 0 before the first round.
 }
 
 func NewSweep(rule *proto.RoundRule) *Sweep {
 	return &Sweep{precision: rule.Sweep, maxIterations: rule.MaxIterations, lanes: make([]sweepLane, rule.Sweep.Lanes)}
 }
 
-// What the rule needs to go on after the rounds it stepped. Rounds is left for the caller to set.
+// What the rule needs to go on after the rounds it decided. Rounds is left for the caller to set.
 func (s *Sweep) Save() *proto.RoundState {
 	state := &proto.RoundState{}
 	for _, lane := range s.lanes {
@@ -55,7 +55,7 @@ func (s *Sweep) Load(state *proto.RoundState) {
 }
 
 // Whether the lanes run to a target: a target_ci above 0.
-func (s *Sweep) Targeted() bool {
+func (s *Sweep) IsPrecisionRun() bool {
 	return s.precision.TargetCi > 0
 }
 
@@ -70,11 +70,11 @@ func (s *Sweep) Live() []int32 {
 	return live
 }
 
-func (s *Sweep) Take(_ int32, result *proto.RaidSimResult) MetricValues {
+func (s *Sweep) Extract(_ int32, result *proto.RaidSimResult) MetricValues {
 	return MetricValuesOf(result)
 }
 
-func (s *Sweep) Step(round int32, live []int32, blocks []MetricValues) Decision {
+func (s *Sweep) Decide(round int32, live []int32, blocks []MetricValues) Decision {
 	for i, index := range live {
 		lane := &s.lanes[index]
 		for metric, values := range blocks[i] {
@@ -92,13 +92,13 @@ func (s *Sweep) Step(round int32, live []int32, blocks []MetricValues) Decision 
 	for _, index := range live {
 		lane := &s.lanes[index]
 		n := lane.metrics[0].N
-		if !lane.left && (n >= s.maxIterations || (s.Targeted() && n >= floor && s.ci(lane) <= s.precision.TargetCi)) {
+		if !lane.left && (n >= s.maxIterations || (s.IsPrecisionRun() && n >= floor && s.ci(lane) <= s.precision.TargetCi)) {
 			lane.left = true
 			leave = append(leave, index)
 		}
 	}
 	slices.Sort(leave)
-	if s.Targeted() {
+	if s.IsPrecisionRun() {
 		s.ErrorCi = 0
 		for _, index := range live {
 			if lane := &s.lanes[index]; !lane.dropped {
@@ -109,7 +109,7 @@ func (s *Sweep) Step(round int32, live []int32, blocks []MetricValues) Decision 
 	if !slices.ContainsFunc(s.lanes, func(lane sweepLane) bool { return !lane.left }) {
 		return Decision{Leave: leave, End: true}
 	}
-	return Decision{Leave: leave, Projected: s.projected()}
+	return Decision{Leave: leave, ProjectedIterations: s.projected()}
 }
 
 // Marks the capped step, and returns the lanes that leave for it: the second repeat, which keeps its iterations, and
@@ -166,7 +166,7 @@ func (s *Sweep) projected() int64 {
 		switch {
 		case lane.left:
 			total += int64(lane.metrics[0].N)
-		case !s.Targeted():
+		case !s.IsPrecisionRun():
 			total += int64(s.maxIterations)
 		default:
 			ratio := Z90 * s.stdev(lane) / s.precision.TargetCi

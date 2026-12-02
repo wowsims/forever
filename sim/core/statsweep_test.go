@@ -44,7 +44,7 @@ func TestStatSweepRequestsBuildTheRule(t *testing.T) {
 	}
 }
 
-// A target of 0 or below, or one that is not a number, is an error that names ci; a round step refuses a rule whose
+// A target of 0 or below, or one that is not a number, is an error that names ci; deciding a round refuses a rule whose
 // target_ci is below 0 or not a number, where 0 is the rule without a target.
 func TestStatSweepTargetOfZeroIsAnError(t *testing.T) {
 	for _, ci := range []float64{0, -1, math.NaN()} {
@@ -69,13 +69,13 @@ func TestStatSweepTargetOfZeroIsAnError(t *testing.T) {
 		}
 	}
 	for _, targetCi := range []float64{-1, math.NaN()} {
-		stepped := RoundStep(&proto.RoundStepRequest{
-			Rule:   &proto.RoundRule{MaxIterations: 1000, Sweep: &proto.StatSweepPrecision{Lanes: 1, UpwardLanes: 1, TargetCi: targetCi}},
+		decided := RoundDecide(&proto.RoundDecideRequest{
+			Rule:   &proto.RoundRule{MaxIterations: 1000, Sweep: &proto.StatSweepRule{Lanes: 1, UpwardLanes: 1, TargetCi: targetCi}},
 			Live:   []int32{0},
 			Blocks: []*proto.RoundBlock{{Lane: 0, Player: &proto.UnitMetrics{}}},
 		})
-		if !strings.Contains(stepped.Failed.GetMessage(), "target_ci") {
-			t.Errorf("target_ci %v: the round step gave %v, want a refusal naming target_ci", targetCi, stepped)
+		if !strings.Contains(decided.Error.GetMessage(), "target_ci") {
+			t.Errorf("target_ci %v: deciding the round gave %v, want a refusal naming target_ci", targetCi, decided)
 		}
 	}
 }

@@ -9,22 +9,22 @@ export type PrecisionSettings = Pick<StatWeightsSlice, 'precisionMode' | 'iterat
 // The most a request's int32 iterations hold.
 export const MAX_ITERATIONS = 2 ** 31 - 1;
 
-/** Whether a sim runs Target ±: it has a precision, as SimTargeted in sim/core/precision.go reads it. */
-export const simTargeted = (simOptions?: SimOptions) => !!simOptions?.precision;
+/** Whether a sim runs Target ±: it has a precision, as IsPrecisionRun in sim/core/precision.go reads it. */
+export const isPrecisionRun = (simOptions?: SimOptions) => !!simOptions?.precision;
 
 /**
- * A Target ± run's cap, as simTargetCap in sim/core/precision.go: Max thousand iterations; without a Max, the
+ * A Target ± run's cap, as simMaxIterations in sim/core/precision.go: Max thousand iterations; without a Max, the
  * request's iterations, where a request without the field carries its cap; with neither, the int32 range.
  */
-export const simTargetCap = ({ iterations, precision }: SimOptions) => {
+export const simMaxIterations = ({ iterations, precision }: SimOptions) => {
 	const multiplier = precision?.maxIterationMultiplier ?? 0;
 	if (multiplier > 0) return Math.min(multiplier * ROUND_FLOOR_ITERATIONS, MAX_ITERATIONS);
 	return iterations > 0 ? iterations : MAX_ITERATIONS;
 };
 
-export const statWeightsTargeted = (request: StatWeightsRequest) => !!request.target;
+export const isStatWeightsPrecisionRun = (request: StatWeightsRequest) => !!request.target;
 
-export const statSweepTargeted = (request: StatSweepRequest) => !!request.target;
+export const isStatSweepPrecisionRun = (request: StatSweepRequest) => !!request.target;
 
 /** Whether a run can start at `precision`: Target ± needs a target above 0. */
 export const precisionRunnable = ({ precisionMode, target }: PrecisionSettings) => precisionMode !== 'target' || target > 0;

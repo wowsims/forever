@@ -11,8 +11,8 @@ import (
 	"github.com/wowsims/forever/sim/core/simsignals"
 )
 
-type Plan[B any] struct {
-	Lanes           int32
+type RunOptions[B any] struct {
+	LaneCount       int32
 	MaxRounds       int32 // No lane runs block MaxRounds or later.
 	BlockIterations int32 // Block k starts at iteration k·BlockIterations.
 	Workers         int
@@ -20,25 +20,25 @@ type Plan[B any] struct {
 	// Runs one block and returns its result. report hears the block's finished iterations and the sums of its raid DPS
 	// and HPS over them as its sim reports them.
 	Block func(lane, round int32, abort simsignals.Signals, report func(done int32, dps, hps Sums)) *proto.RaidSimResult
-	// Called on the goroutine that calls Run, the one that calls Take and Step.
-	Progress  func(Progress)
-	Projected int64 // The progress bar's total until the first decision: exact or an upper bound, as a fraction shown against a lower total is held. A one-lane run counts only the blocks that start below it; 0 counts every block.
-	// Until round 0 is stepped, the bar's total as the sums of every block that has reported forecast it, counted or
-	// not; 0 keeps the total it had. Called on the goroutine that calls Progress.
-	ProjectAhead func(dps, hps Sums) int64
-	Signals      simsignals.Signals
-	InWasm       bool
+	// Called on the goroutine that calls Run, the one that calls Extract and Decide.
+	OnProgress   func(Progress)
+	InitialTotal int64 // The progress bar's total until the first decision: exact or an upper bound, as a fraction shown against a lower total is held. A one-lane run counts only the blocks that start below it; 0 counts every block.
+	// Until round 0 is decided, the bar's total as the sums of every block that has reported forecast it, counted or
+	// not; 0 keeps the total it had. Called on the goroutine that calls OnProgress.
+	Forecast func(dps, hps Sums) int64
+	Signals  simsignals.Signals
+	InWasm   bool
 }
 
 type Progress struct {
 	Completed, Total int64 // Iterations, every lane together.
 	LanesDone, Lanes int32 // LanesDone have left the run.
 	Projected        int64 // The total as the rule projects it, before it is lowered to hold the fraction shown: what a time left reads.
-	// The raid's DPS and HPS sums over the counted blocks whose round is not stepped, which a one-lane run shows with
-	// those of its stepped rounds.
-	AheadDps, AheadHps Sums
-	Forecast           bool  // ProjectAhead gave the total: no round is stepped and the blocks' spread forecasts it.
-	Stepped            int32 // The rounds the rule has stepped.
+	// The raid's DPS and HPS sums over the counted blocks whose round is not decided, which a one-lane run shows with
+	// those of its decided rounds.
+	PendingDps, PendingHps Sums
+	IsForecast             bool  // Forecast gave the total: no round is decided and the blocks' spread forecasts it.
+	Decided                int32 // The rounds the rule has decided.
 }
 
 type blockKey struct{ lane, round int32 }
@@ -49,7 +49,7 @@ type blockReport struct {
 }
 
 // The sums with another block's added.
-func (s Sums) plus(other Sums) Sums {
+func (s Sums) merge(other Sums) Sums {
 	return Sums{N: s.N + other.N, Sum: s.Sum + other.Sum, SumSq: s.SumSq + other.SumSq}
 }
 
@@ -83,9 +83,9 @@ func abortedResult() *proto.RaidSimResult {
 // Runs blocks round first, at most Workers at a time, and takes blocks of the next round for the lanes live now while
 // a round is still running. A block of a lane that leaves is aborted, and Run aborts every block still running when it
 // returns or panics. A block that panics makes Run panic, on the caller's goroutine.
-func Run[B any](plan Plan[B]) *proto.ErrorOutcome {
-	workers := max(1, plan.Workers)
-	ledger := NewLedger(plan.Lanes, plan.Rule)
+func Run[B any](options RunOptions[B]) *proto.ErrorOutcome {
+	workers := max(1, options.Workers)
+	ledger := NewLedger(options.LaneCount, options.Rule)
 	jobs := make(chan blockJob, workers)
 	// At most workers blocks are in flight, so no worker waits to hand in a block after Run returns.
 	finished := make(chan finishedBlock, workers)
@@ -106,7 +106,7 @@ func Run[B any](plan Plan[B]) *proto.ErrorOutcome {
 								panicked = fmt.Sprintf("%v\n\nThe block's goroutine:\n%s", err, debug.Stack())
 							}
 						}()
-						result = plan.Block(job.lane, job.round, job.abort, func(done int32, dps, hps Sums) {
+						result = options.Block(job.lane, job.round, job.abort, func(done int32, dps, hps Sums) {
 							job.reported.Store(&blockReport{done, dps, hps})
 						})
 					}()
@@ -125,7 +125,7 @@ func Run[B any](plan Plan[B]) *proto.ErrorOutcome {
 
 	issueRound, lastIssued := int32(0), int32(-1)
 	nextBlock := func() (blockKey, bool) {
-		for issueRound < plan.MaxRounds {
+		for issueRound < options.MaxRounds {
 			live := ledger.Live()
 			if i, _ := slices.BinarySearch(live, lastIssued+1); i < len(live) {
 				lastIssued = live[i]
@@ -141,49 +141,49 @@ func Run[B any](plan Plan[B]) *proto.ErrorOutcome {
 	defer poll.Stop()
 
 	ran := map[blockKey]blockReport{} // The finished blocks that may still count, by block.
-	var settled int64                 // The finished blocks of stepped rounds that count.
-	leftIn := map[int32]int32{}       // The round each lane that left was stepped last in.
-	var shownCompleted, shownTotal int64
-	projected := plan.Projected
+	var counted int64                 // The finished blocks of decided rounds that count.
+	leftIn := map[int32]int32{}       // The round each lane that left was decided last in.
+	var barCompleted, barTotal int64
+	projected := options.InitialTotal
 	var lastProgress time.Time
 	// A block counts, finished, failed, aborted or running as far as it reported, unless its lane left before its round,
 	// so the last report reads the iterations the result keeps and a lane that leaves takes its run-ahead blocks back
 	// out. A run of many lanes counts every other block and raises the total to its count. A one-lane run counts the
-	// blocks of the rounds it stepped and, until it ends, those that start below the projection (every block while there
+	// blocks of the rounds it decided and, until it ends, those that start below the projection (every block while there
 	// is none), so a projection that falls takes the count back with it.
 	counts := func(key blockKey, end bool) bool {
 		if left, gone := leftIn[key.lane]; gone && key.round > left {
 			return false
 		}
-		return plan.Lanes > 1 || key.round < ledger.Round() || (!end && (projected <= 0 || int64(key.round)*int64(plan.BlockIterations) < projected))
+		return options.LaneCount > 1 || key.round < ledger.Round() || (!end && (projected <= 0 || int64(key.round)*int64(options.BlockIterations) < projected))
 	}
 	// At most one report every 100 ms, and one at the end that shows the run done. Completed never reads above Total.
 	reportProgress := func(end bool) {
-		if plan.Progress == nil || (!end && time.Since(lastProgress) < 100*time.Millisecond) {
+		if options.OnProgress == nil || (!end && time.Since(lastProgress) < 100*time.Millisecond) {
 			return
 		}
-		// Before a round is stepped the blocks' own spread forecasts the total, from every block that has reported: the
+		// Before a round is decided the blocks' own spread forecasts the total, from every block that has reported: the
 		// blocks counted depend on that total.
 		forecast := false
-		if plan.ProjectAhead != nil && ledger.Round() == 0 && !end {
+		if options.Forecast != nil && ledger.Round() == 0 && !end {
 			var dps, hps Sums
 			for _, report := range ran {
-				dps, hps = dps.plus(report.dps), hps.plus(report.hps)
+				dps, hps = dps.merge(report.dps), hps.merge(report.hps)
 			}
 			for _, block := range inFlight {
 				report := block.last()
-				dps, hps = dps.plus(report.dps), hps.plus(report.hps)
+				dps, hps = dps.merge(report.dps), hps.merge(report.hps)
 			}
-			if ahead := plan.ProjectAhead(dps, hps); ahead > 0 {
-				projected, forecast = ahead, true
+			if forecastTotal := options.Forecast(dps, hps); forecastTotal > 0 {
+				projected, forecast = forecastTotal, true
 			}
 		}
-		done := settled
-		var aheadDps, aheadHps Sums
+		done := counted
+		var pendingDps, pendingHps Sums
 		count := func(key blockKey, report blockReport) {
 			done += int64(report.done)
 			if key.round >= ledger.Round() {
-				aheadDps, aheadHps = aheadDps.plus(report.dps), aheadHps.plus(report.hps)
+				pendingDps, pendingHps = pendingDps.merge(report.dps), pendingHps.merge(report.hps)
 			}
 		}
 		for key, report := range ran {
@@ -200,20 +200,20 @@ func Run[B any](plan Plan[B]) *proto.ErrorOutcome {
 			return
 		}
 		total := projected
-		if end || total <= 0 || (plan.Lanes > 1 && done > total) {
+		if end || total <= 0 || (options.LaneCount > 1 && done > total) {
 			total = done
 		}
 		done = min(done, total)
 		unheld := total
 		// The bar only moves forward: where the fraction would fall, the total is held at the last fraction shown. The
 		// products come before the division, so a fraction held with no new iterations keeps its total exactly.
-		if shownCompleted > 0 && float64(done)*float64(shownTotal) < float64(total)*float64(shownCompleted) {
-			total = max(done, int64(float64(done)*float64(shownTotal)/float64(shownCompleted)))
+		if barCompleted > 0 && float64(done)*float64(barTotal) < float64(total)*float64(barCompleted) {
+			total = max(done, int64(float64(done)*float64(barTotal)/float64(barCompleted)))
 		}
-		shownCompleted, shownTotal = done, total
-		plan.Progress(Progress{
-			Completed: done, Total: total, LanesDone: plan.Lanes - int32(len(ledger.Live())), Lanes: plan.Lanes, Projected: unheld,
-			AheadDps: aheadDps, AheadHps: aheadHps, Forecast: forecast, Stepped: ledger.Round(),
+		barCompleted, barTotal = done, total
+		options.OnProgress(Progress{
+			Completed: done, Total: total, LanesDone: options.LaneCount - int32(len(ledger.Live())), Lanes: options.LaneCount, Projected: unheld,
+			PendingDps: pendingDps, PendingHps: pendingHps, IsForecast: forecast, Decided: ledger.Round(),
 		})
 		lastProgress = time.Now()
 	}
@@ -236,11 +236,11 @@ func Run[B any](plan Plan[B]) *proto.ErrorOutcome {
 		var f finishedBlock
 		select {
 		case <-poll.C:
-			if plan.Signals.Abort.IsTriggered() {
+			if options.Signals.Abort.IsTriggered() {
 				return abortedResult().Error
 			}
 			// Parks the coordinator so that, with no block running, wasm returns to the JS event loop.
-			if plan.InWasm {
+			if options.InWasm {
 				time.Sleep(time.Millisecond)
 			}
 			reportProgress(false)
@@ -250,7 +250,7 @@ func Run[B any](plan Plan[B]) *proto.ErrorOutcome {
 		if f.panicked != nil {
 			panic(f.panicked)
 		}
-		if plan.Signals.Abort.IsTriggered() {
+		if options.Signals.Abort.IsTriggered() {
 			return abortedResult().Error
 		}
 		// An aborted or failed block keeps what it reported.
@@ -261,9 +261,9 @@ func Run[B any](plan Plan[B]) *proto.ErrorOutcome {
 		}
 		ran[f.blockKey] = report
 		delete(inFlight, f.blockKey)
-		decisions, failed := ledger.Add(f.lane, f.round, f.result)
-		if failed != nil {
-			return failed
+		decisions, err := ledger.Add(f.lane, f.round, f.result)
+		if err != nil {
+			return err
 		}
 		first := ledger.Round() - int32(len(decisions))
 		for i, decision := range decisions {
@@ -281,19 +281,19 @@ func Run[B any](plan Plan[B]) *proto.ErrorOutcome {
 			reportProgress(true)
 			return nil
 		}
-		// A finished block settles or drops out only when a round is stepped or its lane leaves.
+		// A finished block settles or drops out only when a round is decided or its lane leaves.
 		if len(decisions) > 0 {
 			for key, report := range ran {
 				if left, gone := leftIn[key.lane]; gone && key.round > left {
 					delete(ran, key)
 				} else if key.round < ledger.Round() {
-					settled += int64(report.done)
+					counted += int64(report.done)
 					delete(ran, key)
 				}
 			}
 		}
 		for _, decision := range decisions {
-			projected = decision.Projected
+			projected = decision.ProjectedIterations
 			if len(decision.Leave) > 0 {
 				for key, block := range inFlight {
 					if !ledger.IsLive(key.lane) {
@@ -308,10 +308,10 @@ func Run[B any](plan Plan[B]) *proto.ErrorOutcome {
 		// wait for a job, and reads the abort after. It sleeps twice: the first timer is set against the event loop's
 		// clock from before the block, so it is already due and fires before the loop reads its messages; the second
 		// is set against a fresh clock, and the messages that came in during the block are read before it fires.
-		if plan.InWasm {
+		if options.InWasm {
 			time.Sleep(time.Millisecond)
 			time.Sleep(time.Millisecond)
-			if plan.Signals.Abort.IsTriggered() {
+			if options.Signals.Abort.IsTriggered() {
 				return abortedResult().Error
 			}
 		}

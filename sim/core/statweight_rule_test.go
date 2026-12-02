@@ -24,17 +24,17 @@ type madeUpStat struct {
 	repeatsBaseline    bool
 }
 
-// Each lane's noise is its own unless sharesNoiseWith names a stat whose lanes it copies. The ledger steps stepper,
-// or the rule itself when it is nil.
+// Each lane's noise is its own unless sharesNoiseWith names a stat whose lanes it copies. The ledger decides by decider,
+// or by the rule itself when it is nil.
 type madeUpRun struct {
 	stats           map[stats.UnitStat]madeUpStat
 	sharesNoiseWith map[stats.UnitStat]stats.UnitStat
 	chanceOfDeath   func(lane, round int32) float64
-	stepper         rounds.Rule[statWeightBlock]
+	decider         rounds.Rule[statWeightBlock]
 }
 
 // The round each lane left in, and every decision in round order.
-type steppedRule struct {
+type decidedRun struct {
 	leftIn    map[int32]int32
 	live      [][]int32
 	decisions []rounds.Decision
@@ -57,7 +57,7 @@ func madeUpStatWeightRequests(statsToWeigh []proto.Stat, epReference, hpsReferen
 
 // A rule over the requests' stats with the given target, floor and cap per lane.
 func statWeightRuleOver(requests *proto.StatWeightRequestsData, target *proto.StatWeightsTarget, floor, maxIterations int32) *statWeightRule {
-	precision := googleProto.Clone(requests.Rule.Weights).(*proto.StatWeightsPrecision)
+	precision := googleProto.Clone(requests.Rule.Weights).(*proto.StatWeightsRule)
 	precision.Target, precision.FloorIterations = target, floor
 	return newStatWeightRule(&proto.RoundRule{MaxIterations: maxIterations, Weights: precision})
 }
@@ -67,15 +67,15 @@ func madeUpStatWeightRule(requests *proto.StatWeightRequestsData, target *proto.
 	return statWeightRuleOver(requests, target, StatWeightTargetProbeIterations/2, maxIterations)
 }
 
-// Steps the rule through a Ledger, block by block in lane order, until the run ends.
-func stepMadeUpRun(t *testing.T, rule *statWeightRule, run madeUpRun) steppedRule {
+// Runs the rule through a Ledger, block by block in lane order, until the run ends.
+func decideMadeUpRun(t *testing.T, rule *statWeightRule, run madeUpRun) decidedRun {
 	t.Helper()
-	stepper := run.stepper
-	if stepper == nil {
-		stepper = rule
+	decider := run.decider
+	if decider == nil {
+		decider = rule
 	}
-	ledger := rounds.NewLedger(int32(len(rule.lanes)), stepper)
-	stepped := steppedRule{leftIn: map[int32]int32{}}
+	ledger := rounds.NewLedger(int32(len(rule.lanes)), decider)
+	decided := decidedRun{leftIn: map[int32]int32{}}
 	for round := int32(0); !ledger.Ended(); round++ {
 		if round > 10000 {
 			t.Fatal("the run never ends")
@@ -111,44 +111,44 @@ func stepMadeUpRun(t *testing.T, rule *statWeightRule, run madeUpRun) steppedRul
 			if run.chanceOfDeath != nil {
 				setChanceOfDeath(result, run.chanceOfDeath(laneIndex, round))
 			}
-			decisions, failed := ledger.Add(laneIndex, round, result)
-			if failed != nil {
-				t.Fatal(failed.Message)
+			decisions, err := ledger.Add(laneIndex, round, result)
+			if err != nil {
+				t.Fatal(err.Message)
 			}
 			for _, decision := range decisions {
-				stepped.live = append(stepped.live, live)
-				stepped.decisions = append(stepped.decisions, decision)
+				decided.live = append(decided.live, live)
+				decided.decisions = append(decided.decisions, decision)
 				for _, left := range decision.Leave {
-					stepped.leftIn[left] = round
+					decided.leftIn[left] = round
 				}
 				if decision.End {
 					for _, left := range live {
-						if _, ok := stepped.leftIn[left]; !ok {
-							stepped.leftIn[left] = round
+						if _, ok := decided.leftIn[left]; !ok {
+							decided.leftIn[left] = round
 						}
 					}
 				}
 			}
 		}
 	}
-	return stepped
+	return decided
 }
 
 // The round a stat's lanes left in; fails when its lanes left in different rounds.
-func (stepped steppedRule) statLeftIn(t *testing.T, rule *statWeightRule, stat stats.UnitStat) int32 {
+func (decided decidedRun) statLeftIn(t *testing.T, rule *statWeightRule, stat stats.UnitStat) int32 {
 	t.Helper()
 	index := slices.IndexFunc(rule.precision.Stats, func(data *proto.StatWeightsStatData) bool { return data.UnitStat == int32(stat) })
 	if index < 0 {
 		t.Fatalf("stat %d has no lanes", stat)
 	}
 	lanes := rule.statLanes[index]
-	round, ok := stepped.leftIn[lanes[0]]
+	round, ok := decided.leftIn[lanes[0]]
 	if !ok {
 		t.Fatalf("stat %d's lanes never left", stat)
 	}
 	for _, lane := range lanes[1:] {
-		if stepped.leftIn[lane] != round {
-			t.Fatalf("stat %d's lanes left in rounds %d and %d", stat, round, stepped.leftIn[lane])
+		if decided.leftIn[lane] != round {
+			t.Fatalf("stat %d's lanes left in rounds %d and %d", stat, round, decided.leftIn[lane])
 		}
 	}
 	return round
@@ -169,14 +169,14 @@ func agilityHitRequests() *proto.StatWeightRequestsData {
 // No lane leaves before the floor, even with every EP within the target from the first round.
 func TestStatWeightRuleRunsTheFloor(t *testing.T) {
 	rule := madeUpStatWeightRule(agilityHitRequests(), madeUpTarget, math.MaxInt32)
-	stepped := stepMadeUpRun(t, rule, madeUpRun{stats: map[stats.UnitStat]madeUpStat{
+	decided := decideMadeUpRun(t, rule, madeUpRun{stats: map[stats.UnitStat]madeUpStat{
 		agilityUnitStat:   {dps: 1, dpsNoise: quiet},
 		hitRatingUnitStat: {dps: 3, dpsNoise: quiet},
 	}})
-	if len(stepped.decisions) != madeUpFloorRound+1 || !stepped.decisions[madeUpFloorRound].End {
-		t.Fatalf("decisions %+v, want the run to end at round %d", stepped.decisions, madeUpFloorRound)
+	if len(decided.decisions) != madeUpFloorRound+1 || !decided.decisions[madeUpFloorRound].End {
+		t.Fatalf("decisions %+v, want the run to end at round %d", decided.decisions, madeUpFloorRound)
 	}
-	for round, decision := range stepped.decisions[:madeUpFloorRound] {
+	for round, decision := range decided.decisions[:madeUpFloorRound] {
 		if len(decision.Leave) > 0 || decision.End {
 			t.Errorf("round %d decides %+v before the floor", round, decision)
 		}
@@ -186,14 +186,14 @@ func TestStatWeightRuleRunsTheFloor(t *testing.T) {
 // A stat whose runs repeat the baseline weighs 0 and leaves at the floor, while the reference stat still runs.
 func TestStatWeightRuleLetsAStatWithNothingToMeasureLeaveAtTheFloor(t *testing.T) {
 	rule := madeUpStatWeightRule(agilityHitRequests(), madeUpTarget, math.MaxInt32)
-	stepped := stepMadeUpRun(t, rule, madeUpRun{stats: map[stats.UnitStat]madeUpStat{
+	decided := decideMadeUpRun(t, rule, madeUpRun{stats: map[stats.UnitStat]madeUpStat{
 		agilityUnitStat:   {dps: 1, dpsNoise: noisy},
 		hitRatingUnitStat: {repeatsBaseline: true},
 	}})
-	if got := stepped.statLeftIn(t, rule, hitRatingUnitStat); got != madeUpFloorRound {
+	if got := decided.statLeftIn(t, rule, hitRatingUnitStat); got != madeUpFloorRound {
 		t.Errorf("hit rating left in round %d, want the floor's %d", got, madeUpFloorRound)
 	}
-	if got := stepped.statLeftIn(t, rule, agilityUnitStat); got <= madeUpFloorRound {
+	if got := decided.statLeftIn(t, rule, agilityUnitStat); got <= madeUpFloorRound {
 		t.Errorf("noisy agility left in round %d, want after the floor", got)
 	}
 }
@@ -206,11 +206,11 @@ func TestStatWeightRuleLetsTheReferenceStatsLeaveTogether(t *testing.T) {
 		proto.StatWeightsTargetMetric_StatWeightsTargetMetricDps, proto.StatWeightsTargetMetric_StatWeightsTargetMetricHps,
 	}}
 	rule := madeUpStatWeightRule(requests, target, math.MaxInt32)
-	stepped := stepMadeUpRun(t, rule, madeUpRun{stats: map[stats.UnitStat]madeUpStat{
+	decided := decideMadeUpRun(t, rule, madeUpRun{stats: map[stats.UnitStat]madeUpStat{
 		agilityUnitStat: {dps: 1, hps: 1, dpsNoise: quiet, hpsNoise: quiet},
 		intellect:       {hps: 2, hpsNoise: 2 * noisy},
 	}})
-	agility, intellectLeft := stepped.statLeftIn(t, rule, agilityUnitStat), stepped.statLeftIn(t, rule, intellect)
+	agility, intellectLeft := decided.statLeftIn(t, rule, agilityUnitStat), decided.statLeftIn(t, rule, intellect)
 	if agility != intellectLeft || agility <= madeUpFloorRound {
 		t.Errorf("agility left in round %d and intellect in %d, want one round after the floor", agility, intellectLeft)
 	}
@@ -224,32 +224,32 @@ func TestStatWeightRuleLetsTheReferenceStatsLeaveTogether(t *testing.T) {
 func TestStatWeightRuleWaitsForTheReferenceStats(t *testing.T) {
 	requests := madeUpStatWeightRequests([]proto.Stat{proto.Stat_StatAgility, proto.Stat_StatHitRating, proto.Stat_StatStrength}, proto.Stat_StatAgility, proto.Stat_StatAgility)
 	rule := madeUpStatWeightRule(requests, madeUpTarget, math.MaxInt32)
-	stepped := stepMadeUpRun(t, rule, madeUpRun{stats: map[stats.UnitStat]madeUpStat{
+	decided := decideMadeUpRun(t, rule, madeUpRun{stats: map[stats.UnitStat]madeUpStat{
 		agilityUnitStat:   {dps: 1, dpsNoise: noisy},
 		hitRatingUnitStat: {dps: 3, dpsNoise: quiet},
 		strengthUnitStat:  {dps: 2, dpsNoise: 2 * noisy},
 	}})
-	reference := stepped.statLeftIn(t, rule, agilityUnitStat)
+	reference := decided.statLeftIn(t, rule, agilityUnitStat)
 	if reference <= madeUpFloorRound {
 		t.Fatalf("noisy agility left in round %d, want after the floor", reference)
 	}
-	if got := stepped.statLeftIn(t, rule, hitRatingUnitStat); got != reference {
+	if got := decided.statLeftIn(t, rule, hitRatingUnitStat); got != reference {
 		t.Errorf("quiet hit rating left in round %d, want the reference's %d", got, reference)
 	}
-	if got := stepped.statLeftIn(t, rule, strengthUnitStat); got <= reference {
+	if got := decided.statLeftIn(t, rule, strengthUnitStat); got <= reference {
 		t.Errorf("noisier strength left in round %d, want after the reference's %d", got, reference)
 	}
 }
 
-// Records the rule's ± after every step, and the widest EP ± of the round's stats from that step's weights.
+// Records the rule's ± after every decision, and the widest EP ± of the round's stats from that decision's weights.
 type statWeightErrorRecorder struct {
 	*statWeightRule
 	errors, widest []float64
 	progress       [][]*proto.StatWeightsStatProgress // After each round.
 }
 
-func (r *statWeightErrorRecorder) Step(round int32, live []int32, blocks []statWeightBlock) rounds.Decision {
-	decision := r.statWeightRule.Step(round, live, blocks)
+func (r *statWeightErrorRecorder) Decide(round int32, live []int32, blocks []statWeightBlock) rounds.Decision {
+	decision := r.statWeightRule.Decide(round, live, blocks)
 	r.progress = append(r.progress, r.statProgress)
 	r.errors = append(r.errors, r.errorCi)
 	widest := 0.0
@@ -270,9 +270,9 @@ func (r *statWeightErrorRecorder) Step(round int32, live []int32, blocks []statW
 	return decision
 }
 
-// With a target the rule carries the widest EP ± of the stats each round stepped, over the target past the floor until
+// With a target the rule carries the widest EP ± of the stats each round decided, over the target past the floor until
 // the run ends; without one, none.
-func TestStatWeightRuleCarriesTheWidestEpCiOfTheStatsItStepped(t *testing.T) {
+func TestStatWeightRuleCarriesTheWidestEpCiOfTheStatsItDecided(t *testing.T) {
 	requests := madeUpStatWeightRequests([]proto.Stat{proto.Stat_StatAgility, proto.Stat_StatHitRating, proto.Stat_StatStrength}, proto.Stat_StatAgility, proto.Stat_StatAgility)
 	madeUp := map[stats.UnitStat]madeUpStat{
 		agilityUnitStat:   {dps: 1, dpsNoise: noisy},
@@ -295,8 +295,8 @@ func TestStatWeightRuleCarriesTheWidestEpCiOfTheStatsItStepped(t *testing.T) {
 		if len(rule.statProgress) != len(rule.statLanes) {
 			t.Fatalf("target %v: %d stats before the first round, want %d", target, len(rule.statProgress), len(rule.statLanes))
 		}
-		stepped := stepMadeUpRun(t, rule.statWeightRule, madeUpRun{stats: madeUp, stepper: rule})
-		last := len(stepped.decisions) - 1
+		decided := decideMadeUpRun(t, rule.statWeightRule, madeUpRun{stats: madeUp, decider: rule})
+		last := len(decided.decisions) - 1
 		for round, rows := range rule.progress {
 			if round > 0 && &rows[0] == &rule.progress[round-1][0] {
 				t.Fatalf("round %d reuses the list of the round before", round)
@@ -313,9 +313,9 @@ func TestStatWeightRuleCarriesTheWidestEpCiOfTheStatsItStepped(t *testing.T) {
 			}
 			// No stat is further than the reference stat while that runs, and none is past the share of the floor the
 			// round has run.
-			reference, ofFloor := rows[slices.Index(rule.refs, true)], float64(round+1)*rounds.BlockIterations/float64(rule.floor)
+			reference, ofFloor := rows[slices.Index(rule.isReference, true)], float64(round+1)*rounds.BlockIterations/float64(rule.floor)
 			for stat, row := range rows {
-				left, gone := stepped.leftIn[rule.statLanes[stat][0]]
+				left, gone := decided.leftIn[rule.statLanes[stat][0]]
 				done := gone && left <= int32(round)
 				if row.Done != done || (done && row.Progress != 1) {
 					t.Errorf("round %d: stat %d is %v, want done %v, and 1 once done", round, stat, row, done)
@@ -344,14 +344,14 @@ func TestStatWeightRuleCarriesTheWidestEpCiOfTheStatsItStepped(t *testing.T) {
 func TestStatWeightRuleReopensNothing(t *testing.T) {
 	requests := madeUpStatWeightRequests([]proto.Stat{proto.Stat_StatAgility, proto.Stat_StatHitRating, proto.Stat_StatStrength}, proto.Stat_StatAgility, proto.Stat_StatAgility)
 	rule := madeUpStatWeightRule(requests, madeUpTarget, math.MaxInt32)
-	stepped := stepMadeUpRun(t, rule, madeUpRun{stats: map[stats.UnitStat]madeUpStat{
+	decided := decideMadeUpRun(t, rule, madeUpRun{stats: map[stats.UnitStat]madeUpStat{
 		agilityUnitStat:   {dps: 1, dpsNoise: noisy},
 		hitRatingUnitStat: {dps: 3, dpsNoise: noisy},
 		strengthUnitStat:  {dps: 2, dpsNoise: 3 * noisy},
 	}})
-	for lane, left := range stepped.leftIn {
-		for round := left + 1; round < int32(len(stepped.live)); round++ {
-			if slices.Contains(stepped.live[round], lane) {
+	for lane, left := range decided.leftIn {
+		for round := left + 1; round < int32(len(decided.live)); round++ {
+			if slices.Contains(decided.live[round], lane) {
 				t.Errorf("lane %d left in round %d and is live in round %d", lane, left, round)
 			}
 		}
@@ -366,7 +366,7 @@ func TestStatWeightRuleReopensNothing(t *testing.T) {
 		t.Fatal(err.Message)
 	}
 	for stat := range rule.statLanes {
-		if !rule.met(weights, stat) {
+		if !rule.meetsTarget(weights, stat) {
 			t.Errorf("stat %d ends over the target", rule.unitStat(stat))
 		}
 	}
@@ -376,11 +376,11 @@ func TestStatWeightRuleReopensNothing(t *testing.T) {
 // nothing to divide by ends at the floor whatever its other stats measure.
 func TestStatWeightRuleEndsAtTheFloorWithoutAReferenceWeight(t *testing.T) {
 	rule := madeUpStatWeightRule(agilityHitRequests(), madeUpTarget, 3000)
-	stepped := stepMadeUpRun(t, rule, madeUpRun{stats: map[stats.UnitStat]madeUpStat{
+	decided := decideMadeUpRun(t, rule, madeUpRun{stats: map[stats.UnitStat]madeUpStat{
 		agilityUnitStat:   {repeatsBaseline: true},
 		hitRatingUnitStat: {dps: 3, dpsNoise: noisy},
 	}})
-	if last := len(stepped.decisions) - 1; last != madeUpFloorRound || !stepped.decisions[last].End {
+	if last := len(decided.decisions) - 1; last != madeUpFloorRound || !decided.decisions[last].End {
 		t.Errorf("the run ends in round %d, want the floor's %d", last, madeUpFloorRound)
 	}
 }
@@ -391,14 +391,14 @@ func TestStatWeightRuleCountsTheTargetedMetricsReferencesAlone(t *testing.T) {
 	intellect := stats.UnitStatFromStat(stats.Intellect)
 	requests := madeUpStatWeightRequests([]proto.Stat{proto.Stat_StatAgility, proto.Stat_StatIntellect}, proto.Stat_StatAgility, proto.Stat_StatIntellect)
 	rule := madeUpStatWeightRule(requests, madeUpTarget, math.MaxInt32)
-	stepped := stepMadeUpRun(t, rule, madeUpRun{stats: map[stats.UnitStat]madeUpStat{
+	decided := decideMadeUpRun(t, rule, madeUpRun{stats: map[stats.UnitStat]madeUpStat{
 		agilityUnitStat: {dps: 1, dpsNoise: quiet},
 		intellect:       {dps: 2, dpsNoise: 2 * noisy},
 	}})
-	if got := stepped.statLeftIn(t, rule, agilityUnitStat); got != madeUpFloorRound {
+	if got := decided.statLeftIn(t, rule, agilityUnitStat); got != madeUpFloorRound {
 		t.Errorf("agility, the DPS reference, left in round %d, want the floor's %d", got, madeUpFloorRound)
 	}
-	if got := stepped.statLeftIn(t, rule, intellect); got <= madeUpFloorRound {
+	if got := decided.statLeftIn(t, rule, intellect); got <= madeUpFloorRound {
 		t.Errorf("noisy intellect left in round %d, want after the floor", got)
 	}
 }
@@ -408,19 +408,19 @@ func TestStatWeightRuleCountsTheTargetedMetricsReferencesAlone(t *testing.T) {
 func TestStatWeightRuleProjectsTheWaitForTheReferenceStats(t *testing.T) {
 	agility := madeUpStat{dps: 1, dpsNoise: noisy}
 	withHit := madeUpStatWeightRule(agilityHitRequests(), madeUpTarget, math.MaxInt32)
-	steppedWithHit := stepMadeUpRun(t, withHit, madeUpRun{stats: map[stats.UnitStat]madeUpStat{
+	decidedWithHit := decideMadeUpRun(t, withHit, madeUpRun{stats: map[stats.UnitStat]madeUpStat{
 		agilityUnitStat:   agility,
 		hitRatingUnitStat: {dps: 3, dpsNoise: quiet},
 	}})
 	alone := madeUpStatWeightRule(madeUpStatWeightRequests([]proto.Stat{proto.Stat_StatAgility}, proto.Stat_StatAgility, proto.Stat_StatAgility), madeUpTarget, math.MaxInt32)
-	steppedAlone := stepMadeUpRun(t, alone, madeUpRun{stats: map[stats.UnitStat]madeUpStat{agilityUnitStat: agility}})
+	decidedAlone := decideMadeUpRun(t, alone, madeUpRun{stats: map[stats.UnitStat]madeUpStat{agilityUnitStat: agility}})
 
-	reference := steppedAlone.statLeftIn(t, alone, agilityUnitStat)
-	if got := steppedWithHit.statLeftIn(t, withHit, agilityUnitStat); got != reference || reference <= madeUpFloorRound {
+	reference := decidedAlone.statLeftIn(t, alone, agilityUnitStat)
+	if got := decidedWithHit.statLeftIn(t, withHit, agilityUnitStat); got != reference || reference <= madeUpFloorRound {
 		t.Fatalf("agility left in rounds %d and %d, want the same round after the floor", got, reference)
 	}
 	for round := range reference {
-		if got, want := steppedWithHit.decisions[round].Projected, steppedAlone.decisions[round].Projected; got*3 != want*4 {
+		if got, want := decidedWithHit.decisions[round].ProjectedIterations, decidedAlone.decisions[round].ProjectedIterations; got*3 != want*4 {
 			t.Errorf("round %d projects %d with hit rating and %d without, want 4 lanes' worth against 3", round, got, want)
 		}
 	}
@@ -429,20 +429,20 @@ func TestStatWeightRuleProjectsTheWaitForTheReferenceStats(t *testing.T) {
 // The baseline stays in every round until the last stat leaves, and leaves with it in the round that ends the run.
 func TestStatWeightRuleLetsTheBaselineLeaveLast(t *testing.T) {
 	rule := madeUpStatWeightRule(agilityHitRequests(), madeUpTarget, math.MaxInt32)
-	stepped := stepMadeUpRun(t, rule, madeUpRun{stats: map[stats.UnitStat]madeUpStat{
+	decided := decideMadeUpRun(t, rule, madeUpRun{stats: map[stats.UnitStat]madeUpStat{
 		agilityUnitStat:   {dps: 1, dpsNoise: quiet},
 		hitRatingUnitStat: {dps: 3, dpsNoise: 2 * noisy},
 	}})
-	last := len(stepped.decisions) - 1
-	for round, decision := range stepped.decisions {
+	last := len(decided.decisions) - 1
+	for round, decision := range decided.decisions {
 		if ends := round == last; decision.End != ends || slices.Contains(decision.Leave, 0) != ends {
 			t.Errorf("round %d ends %v and lets the baseline leave %v, want both only in the last round", round, decision.End, slices.Contains(decision.Leave, 0))
 		}
 	}
-	if got := stepped.statLeftIn(t, rule, hitRatingUnitStat); got != int32(last) {
+	if got := decided.statLeftIn(t, rule, hitRatingUnitStat); got != int32(last) {
 		t.Errorf("the last stat left in round %d, the run ends in %d", got, last)
 	}
-	if got, want := stepped.decisions[last].Leave, stepped.live[last]; !slices.Equal(got, want) {
+	if got, want := decided.decisions[last].Leave, decided.live[last]; !slices.Equal(got, want) {
 		t.Errorf("the last round lets %v leave, want every lane live in it, %v", got, want)
 	}
 }
@@ -451,23 +451,23 @@ func TestStatWeightRuleLetsTheBaselineLeaveLast(t *testing.T) {
 func TestStatWeightRuleStopsAtTheCap(t *testing.T) {
 	const maxIterations = 700
 	rule := madeUpStatWeightRule(agilityHitRequests(), madeUpTarget, maxIterations)
-	stepped := stepMadeUpRun(t, rule, madeUpRun{stats: map[stats.UnitStat]madeUpStat{
+	decided := decideMadeUpRun(t, rule, madeUpRun{stats: map[stats.UnitStat]madeUpStat{
 		agilityUnitStat:   {dps: 1, dpsNoise: noisy},
 		hitRatingUnitStat: {dps: 3, dpsNoise: noisy},
 	}})
 	capRound := int32(maxIterations/rounds.BlockIterations - 1)
-	if got := int32(len(stepped.decisions) - 1); got != capRound || !stepped.decisions[capRound].End {
+	if got := int32(len(decided.decisions) - 1); got != capRound || !decided.decisions[capRound].End {
 		t.Fatalf("the run ends in round %d, want the cap's %d", got, capRound)
 	}
-	for round, decision := range stepped.decisions {
+	for round, decision := range decided.decisions {
 		if decision.End {
 			continue
 		}
 		if len(decision.Leave) > 0 {
 			t.Errorf("round %d lets %v leave before the cap", round, decision.Leave)
 		}
-		if lanes := int64(len(rule.lanes)); decision.Projected < lanes*int64(rule.floor) || decision.Projected > lanes*maxIterations {
-			t.Errorf("round %d projects %d iterations, want between the floor's %d and the cap's %d", round, decision.Projected, lanes*int64(rule.floor), lanes*maxIterations)
+		if lanes := int64(len(rule.lanes)); decision.ProjectedIterations < lanes*int64(rule.floor) || decision.ProjectedIterations > lanes*maxIterations {
+			t.Errorf("round %d projects %d iterations, want between the floor's %d and the cap's %d", round, decision.ProjectedIterations, lanes*int64(rule.floor), lanes*maxIterations)
 		}
 	}
 }
@@ -476,7 +476,7 @@ func TestStatWeightRuleStopsAtTheCap(t *testing.T) {
 func TestStatWeightRuleDecidesIdenticalLanesAlike(t *testing.T) {
 	requests := madeUpStatWeightRequests([]proto.Stat{proto.Stat_StatAgility, proto.Stat_StatStrength, proto.Stat_StatStamina}, proto.Stat_StatAgility, proto.Stat_StatAgility)
 	rule := madeUpStatWeightRule(requests, madeUpTarget, math.MaxInt32)
-	stepped := stepMadeUpRun(t, rule, madeUpRun{
+	decided := decideMadeUpRun(t, rule, madeUpRun{
 		stats: map[stats.UnitStat]madeUpStat{
 			agilityUnitStat:  {dps: 1, dpsNoise: quiet},
 			strengthUnitStat: {dps: 2, dpsNoise: 2 * noisy},
@@ -484,7 +484,7 @@ func TestStatWeightRuleDecidesIdenticalLanesAlike(t *testing.T) {
 		},
 		sharesNoiseWith: map[stats.UnitStat]stats.UnitStat{staminaUnitStat: strengthUnitStat},
 	})
-	strength, stamina := stepped.statLeftIn(t, rule, strengthUnitStat), stepped.statLeftIn(t, rule, staminaUnitStat)
+	strength, stamina := decided.statLeftIn(t, rule, strengthUnitStat), decided.statLeftIn(t, rule, staminaUnitStat)
 	if strength != stamina || strength <= madeUpFloorRound {
 		t.Errorf("strength left in round %d and stamina in %d, want the same round after the floor", strength, stamina)
 	}
@@ -505,7 +505,7 @@ func TestStatWeightRuleJudgesAPercentStatPerRatingPoint(t *testing.T) {
 		HpsReferenceStat:   proto.Stat_StatAgility,
 	})
 	rule := madeUpStatWeightRule(requests, madeUpTarget, math.MaxInt32)
-	stepped := stepMadeUpRun(t, rule, madeUpRun{
+	decided := decideMadeUpRun(t, rule, madeUpRun{
 		stats: map[stats.UnitStat]madeUpStat{
 			agilityUnitStat: {dps: 1, dpsNoise: quiet},
 			critRating:      {dps: 3, dpsNoise: noisy},
@@ -513,7 +513,7 @@ func TestStatWeightRuleJudgesAPercentStatPerRatingPoint(t *testing.T) {
 		},
 		sharesNoiseWith: map[stats.UnitStat]stats.UnitStat{critPercent: critRating},
 	})
-	rating, percent := stepped.statLeftIn(t, rule, critRating), stepped.statLeftIn(t, rule, critPercent)
+	rating, percent := decided.statLeftIn(t, rule, critRating), decided.statLeftIn(t, rule, critPercent)
 	if rating != percent || rating <= madeUpFloorRound {
 		t.Errorf("crit rating left in round %d and crit percent in %d, want the same round after the floor", rating, percent)
 	}
@@ -523,15 +523,15 @@ func TestStatWeightRuleJudgesAPercentStatPerRatingPoint(t *testing.T) {
 func TestStatWeightRuleRunsAFixedCount(t *testing.T) {
 	const iterations = 250
 	rule := statWeightRuleOver(agilityHitRequests(), nil, iterations, iterations)
-	stepped := stepMadeUpRun(t, rule, madeUpRun{stats: map[stats.UnitStat]madeUpStat{
+	decided := decideMadeUpRun(t, rule, madeUpRun{stats: map[stats.UnitStat]madeUpStat{
 		agilityUnitStat:   {dps: 1, dpsNoise: noisy},
 		hitRatingUnitStat: {dps: 3, dpsNoise: noisy},
 	}})
-	if len(stepped.decisions) != 3 || !stepped.decisions[2].End {
-		t.Fatalf("decisions %+v, want 3 rounds, the last one ending the run", stepped.decisions)
+	if len(decided.decisions) != 3 || !decided.decisions[2].End {
+		t.Fatalf("decisions %+v, want 3 rounds, the last one ending the run", decided.decisions)
 	}
-	for round, decision := range stepped.decisions[:2] {
-		if len(decision.Leave) > 0 || decision.End || decision.Projected != int64(len(rule.lanes))*iterations {
+	for round, decision := range decided.decisions[:2] {
+		if len(decision.Leave) > 0 || decision.End || decision.ProjectedIterations != int64(len(rule.lanes))*iterations {
 			t.Errorf("round %d decides %+v, want every lane on at %d iterations each", round, decision, iterations)
 		}
 	}
@@ -550,14 +550,14 @@ func TestStatWeightRuleCountsDeathsOverTheSharedRounds(t *testing.T) {
 	madeUp := map[stats.UnitStat]madeUpStat{agilityUnitStat: {dps: 1, dpsNoise: noisy}, hitRatingUnitStat: {dps: 3, dpsNoise: noisy}}
 
 	targeted := madeUpStatWeightRule(agilityHitRequests(), madeUpTarget, 1000)
-	stepMadeUpRun(t, targeted, madeUpRun{stats: madeUp, chanceOfDeath: chance})
+	decideMadeUpRun(t, targeted, madeUpRun{stats: madeUp, chanceOfDeath: chance})
 	calc := targeted.calc()
 	if calc.BaseChanceOfDeath != 0.1 || calc.StatPairs[0].High.ChanceOfDeath != 0.3 {
 		t.Errorf("Target ±: chances of death %v and %v past the floor, want the floor's 0.1 and 0.3", calc.BaseChanceOfDeath, calc.StatPairs[0].High.ChanceOfDeath)
 	}
 
 	fixed := statWeightRuleOver(agilityHitRequests(), nil, 1000, 1000)
-	stepMadeUpRun(t, fixed, madeUpRun{stats: madeUp, chanceOfDeath: chance})
+	decideMadeUpRun(t, fixed, madeUpRun{stats: madeUp, chanceOfDeath: chance})
 	calc = fixed.calc()
 	if calc.BaseChanceOfDeath != 0.5 || calc.StatPairs[0].High.ChanceOfDeath != 0.6 {
 		t.Errorf("fixed: chances of death %v and %v, want every round's 0.5 and 0.6", calc.BaseChanceOfDeath, calc.StatPairs[0].High.ChanceOfDeath)

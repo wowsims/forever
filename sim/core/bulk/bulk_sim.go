@@ -8,6 +8,7 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/rounds"
 	"github.com/wowsims/forever/sim/core/simsignals"
+	googleProto "google.golang.org/protobuf/proto"
 )
 
 const (
@@ -38,9 +39,9 @@ func BulkSimAsync(request *proto.BulkSimRequest, progress chan *proto.ProgressMe
 		defer simsignals.UnregisterId(requestId)
 		defer close(progress)
 
-		// A panic outside every sim's recover, in the setup or in the race's step, ends the run with its error.
+		// A panic outside every sim's recover, in the setup or in the ranking's decision, ends the run with its error.
 		result := func() (result *proto.BulkSimResult) {
-			defer core.RecoverUnlessTest(request.GetBaseRequest().GetSimOptions().GetIsTest(), func(failed *proto.ErrorOutcome) { result = &proto.BulkSimResult{Error: failed} })
+			defer core.RecoverUnlessTest(request.GetBaseRequest().GetSimOptions().GetIsTest(), func(err *proto.ErrorOutcome) { result = &proto.BulkSimResult{Error: err} })
 			return runBulkSim(request, progress, signals)
 		}()
 		if result != nil && result.Error != nil && result.Error.Type == proto.ErrorOutcomeType_ErrorOutcomeAborted {
@@ -60,8 +61,8 @@ func runBulkSim(request *proto.BulkSimRequest, progress chan *proto.ProgressMetr
 	}
 
 	candidates := bulkSimCandidates(request)
-	workers := core.LaneWorkers(request.BaseRequest.SimOptions)
-	result := runBulkRace(request, candidates, bulkSimShownResults(request, len(candidates)), workers, progress, signals)
+	workers := core.SimWorkers(request.BaseRequest.SimOptions)
+	result := runBulkRanking(request, candidates, bulkSimTopResults(request, len(candidates)), workers, progress, signals)
 	if result.Timings != nil {
 		result.Timings.TotalSeconds = time.Since(startedAt).Seconds()
 	}
@@ -82,18 +83,32 @@ func bulkSimCandidates(request *proto.BulkSimRequest) []BulkSimCandidate {
 
 // The rows a request shows: its top results, the default without them, every candidate with all results, and never
 // more than the candidates.
-func bulkSimShownResults(request *proto.BulkSimRequest, candidates int) int {
+func bulkSimTopResults(request *proto.BulkSimRequest, candidateCount int) int {
 	topResults := int(request.TopResults)
 	if request.AllResults {
-		topResults = candidates
+		topResults = candidateCount
 	} else if topResults <= 0 {
 		topResults = BulkSimDefaultTopResults
 	}
-	return min(topResults, candidates)
+	return min(topResults, candidateCount)
 }
 
-// Runs the baseline and every candidate as lanes of one run under the race's rule, on `workers` goroutines.
-func runBulkRace(request *proto.BulkSimRequest, candidates []BulkSimCandidate, shown int, workers int, progress chan *proto.ProgressMetrics, signals simsignals.Signals) *proto.BulkSimResult {
+// One gear set's lane: the base request in that gear, its imbues fitted to the gear's weapons, at the run's seed. Every
+// lane runs the same seeds and keeps its per-iteration values, so the ranking compares lanes by paired differences.
+func bulkSimLaneRequest(request *proto.BulkSimRequest, gear *proto.EquipmentSpec, seed int64) *proto.RaidSimRequest {
+	simRequest := googleProto.Clone(request.BaseRequest).(*proto.RaidSimRequest)
+	simRequest.SimOptions.RandomSeed = seed
+	simRequest.SimOptions.DebugFirstIteration = false
+	simRequest.SimOptions.Debug = false
+	simRequest.SimOptions.SaveAllValues = true
+	player := simRequest.Raid.Parties[0].Players[0]
+	player.Equipment = googleProto.Clone(gear).(*proto.EquipmentSpec)
+	adjustCandidateImbues(player)
+	return simRequest
+}
+
+// Runs the baseline and every candidate as lanes of one run under the ranking's rule, on `workers` goroutines.
+func runBulkRanking(request *proto.BulkSimRequest, candidates []BulkSimCandidate, topResults int, workers int, progress chan *proto.ProgressMetrics, signals simsignals.Signals) *proto.BulkSimResult {
 	startedAt := time.Now()
 	baselineGear := GetBulkSimBaselineGear(request)
 	// A lane's imbues read its weapons, which a request without the item database knows only from its own.
@@ -112,122 +127,122 @@ func runBulkRace(request *proto.BulkSimRequest, candidates []BulkSimCandidate, s
 		return bulkSimLaneRequest(request, candidates[lane-1].Gear, seed)
 	}
 
-	race := newBulkRace(int32(len(candidates)), shown, request.BaseRequest.SimOptions)
+	ranking := newBulkRanking(int32(len(candidates)), topResults, request.BaseRequest.SimOptions)
 	var onProgress func(rounds.Progress)
 	if progress != nil {
 		onProgress = func(p rounds.Progress) {
 			completed, total, projected := bulkSimProgressCounts(p.Completed, p.Total, p.Projected)
-			errorPct, target := race.precisionProgress()
+			errorPct, target := ranking.precisionProgress()
 			progress <- &proto.ProgressMetrics{
-				BulkStage:           race.stage,
+				BulkStage:           ranking.stage,
 				CompletedSims:       p.LanesDone,
 				TotalSims:           p.Lanes,
 				CompletedIterations: completed,
 				TotalIterations:     total,
 				ProjectedIterations: projected,
-				Dps:                 race.baselineAvg(),
+				Dps:                 ranking.baselineAvg(),
 				PrecisionError:      errorPct,
 				PrecisionTarget:     target,
 			}
 		}
 	}
-	failed := core.RunLanes(core.LanesRun[[]float64]{
-		Lanes:         int32(len(candidates) + 1),
-		Lane:          laneRequest,
-		MaxIterations: race.maxIterations,
+	err := core.RunLanes(core.RunLanesOptions[[]float64]{
+		LaneCount:     int32(len(candidates) + 1),
+		LaneRequest:   laneRequest,
+		MaxIterations: ranking.maxIterations,
 		Workers:       workers,
-		Rule:          race,
-		Progress:      onProgress,
-		Projected:     estimateBulkSimIterations(len(candidates), shown),
+		Rule:          ranking,
+		OnProgress:    onProgress,
+		InitialTotal:  estimateBulkSimIterations(len(candidates), topResults),
 		Signals:       signals,
 	})
-	if failed != nil {
-		if failed.Type == proto.ErrorOutcomeType_ErrorOutcomeAborted {
-			failed = bulkSimAbortedError()
+	if err != nil {
+		if err.Type == proto.ErrorOutcomeType_ErrorOutcomeAborted {
+			err = bulkSimAbortedError()
 		}
-		return &proto.BulkSimResult{Error: failed}
+		return &proto.BulkSimResult{Error: err}
 	}
 	if signals.Abort.IsTriggered() {
 		return &proto.BulkSimResult{Error: bulkSimAbortedError()}
 	}
 
-	return race.result(baselineGear, candidates, seed, workers, startedAt)
+	return ranking.result(baselineGear, candidates, seed, workers, startedAt)
 }
 
 // The run's result, timed from startedAt.
-func (race *bulkRace) result(baselineGear *proto.EquipmentSpec, candidates []BulkSimCandidate, seed int64, workers int, startedAt time.Time) *proto.BulkSimResult {
-	result := bulkRaceResult(race, baselineGear, candidates, seed, workers)
+func (ranking *bulkRanking) result(baselineGear *proto.EquipmentSpec, candidates []BulkSimCandidate, seed int64, workers int, startedAt time.Time) *proto.BulkSimResult {
+	result := bulkRankingResult(ranking, baselineGear, candidates, seed, workers)
 	endedAt := time.Now()
-	raceSeconds, finalistSeconds := 0.0, endedAt.Sub(startedAt).Seconds()
-	if !race.raceEndedAt.IsZero() {
-		raceSeconds, finalistSeconds = race.raceEndedAt.Sub(startedAt).Seconds(), endedAt.Sub(race.raceEndedAt).Seconds()
+	cullSeconds, finalistSeconds := 0.0, endedAt.Sub(startedAt).Seconds()
+	if !ranking.cullEndedAt.IsZero() {
+		cullSeconds, finalistSeconds = ranking.cullEndedAt.Sub(startedAt).Seconds(), endedAt.Sub(ranking.cullEndedAt).Seconds()
 	}
 	for _, metrics := range result.StageMetrics {
-		if metrics.Stage == proto.BulkSimStage_BulkSimStageRace {
-			metrics.DurationSeconds = raceSeconds
+		if metrics.Stage == proto.BulkSimStage_BulkSimStageCull {
+			metrics.DurationSeconds = cullSeconds
 		} else {
 			metrics.DurationSeconds = finalistSeconds
 			result.Timings.FinalistStageSeconds = finalistSeconds
 		}
 	}
 	result.Timings.SimmingSeconds = endedAt.Sub(startedAt).Seconds()
-	log.Printf("[Bulk Sim] %s", formatBulkRaceSummary(race, result, candidates))
+	log.Printf("[Bulk Sim] %s", formatBulkRankingSummary(ranking, result, candidates))
 	return result
 }
 
 // The baseline and the shown rows by mean, each row's metrics from its values, the paired errors over the iterations
 // both rows ran, and whether a row ties with the next within the precision while their order is not clear. The stage
-// metrics hold the race part, when candidates outside the shown rows ran, and the
+// metrics hold the cull part, when candidates outside the shown rows ran, and the
 // finalist part, when the shown rows ran alone, with the Target ± the rows met and the widest ± among them and the
 // baseline; their durations are the caller's.
-func bulkRaceResult(race *bulkRace, baselineGear *proto.EquipmentSpec, candidates []BulkSimCandidate, seed int64, workers int) *proto.BulkSimResult {
+func bulkRankingResult(ranking *bulkRanking, baselineGear *proto.EquipmentSpec, candidates []BulkSimCandidate, seed int64, workers int) *proto.BulkSimResult {
 	result := &proto.BulkSimResult{
-		Baseline: &proto.BulkGearResult{CandidateIndex: -1, Gear: baselineGear, DpsMetrics: bulkSimDistributionMetrics(&race.lanes[0], seed)},
+		Baseline: &proto.BulkGearResult{CandidateIndex: -1, Gear: baselineGear, DpsMetrics: bulkSimDistributionMetrics(&ranking.lanes[0], seed)},
 		Timings:  &proto.BulkSimTimings{},
 	}
-	rows := race.results()
+	rows := ranking.results()
 	for i, lane := range rows {
 		candidate := candidates[lane-1]
 		row := &proto.BulkGearResult{
 			CandidateIndex:        candidate.Index,
 			Gear:                  candidate.Gear,
-			DpsMetrics:            bulkSimDistributionMetrics(&race.lanes[lane], seed),
-			PairedErrorToBaseline: pairedError(race.paired(lane, 0)),
+			DpsMetrics:            bulkSimDistributionMetrics(&ranking.lanes[lane], seed),
+			PairedErrorToBaseline: pairedError(ranking.paired(lane, 0)),
 		}
 		if i+1 < len(rows) {
-			row.PairedErrorToNextResult = pairedError(race.paired(lane, rows[i+1]))
+			row.PairedErrorToNextResult = pairedError(ranking.paired(lane, rows[i+1]))
 			// The pairs are the rows' adjacent pairs in this order, as the last round ranked them; none while candidates
 			// outside the shown rows still ran.
-			if i < len(race.pairs) {
-				pair := race.pairs[i]
-				row.TiedWithNextResult = pair.upper == lane && pair.lower == rows[i+1] && pair.tie && !pair.clear
+			if i < len(ranking.pairs) {
+				pair := ranking.pairs[i]
+				row.TiedWithNextResult = pair.upper == lane && pair.lower == rows[i+1] && pair.tie && !pair.ordered
 			}
 		}
 		result.TopResults = append(result.TopResults, row)
 	}
 
-	if race.race.iterations > 0 {
+	if ranking.cullSnapshot.iterations > 0 {
 		result.StageMetrics = append(result.StageMetrics, &proto.BulkSimStageMetrics{
-			Stage:               proto.BulkSimStage_BulkSimStageRace,
-			InputGearSets:       race.candidates,
-			Survivors:           race.race.shown,
-			Iterations:          race.race.iterations,
+			Stage:               proto.BulkSimStage_BulkSimStageCull,
+			InputGearSets:       ranking.candidateCount,
+			Survivors:           ranking.cullSnapshot.topResults,
+			Iterations:          ranking.cullSnapshot.iterations,
 			Concurrency:         int32(workers),
-			BaselineAvgDps:      race.race.baselineAvg,
-			BestCandidateAvgDps: race.race.bestAvg,
+			BaselineAvgDps:      ranking.cullSnapshot.baselineAvg,
+			BestCandidateAvgDps: ranking.cullSnapshot.bestAvg,
 		})
 	}
-	if race.fixed && len(rows) > 0 {
+	if ranking.cullDone && len(rows) > 0 {
 		result.StageMetrics = append(result.StageMetrics, &proto.BulkSimStageMetrics{
 			Stage:               proto.BulkSimStage_BulkSimStageFinalist,
 			InputGearSets:       int32(len(rows)),
 			Survivors:           int32(len(rows)),
-			Iterations:          race.iterations,
+			Iterations:          ranking.iterations,
 			Concurrency:         int32(workers),
-			TargetErrorPct:      race.finish.targetPct,
-			ObservedErrorPct:    race.observedErrorPct(),
-			BaselineAvgDps:      race.mean(0),
-			BestCandidateAvgDps: race.mean(rows[0]),
+			TargetErrorPct:      ranking.finish.targetErrorPct,
+			ObservedErrorPct:    ranking.observedErrorPct(),
+			BaselineAvgDps:      ranking.mean(0),
+			BestCandidateAvgDps: ranking.mean(rows[0]),
 		})
 	}
 	return result
@@ -246,7 +261,7 @@ func validateBulkSimRequest(request *proto.BulkSimRequest) string {
 	if request.BaseRequest.SimOptions == nil {
 		return "[Bulk sim] Sim options are empty"
 	}
-	if err := bulkSimFinishError(request.BaseRequest.SimOptions); err != "" {
+	if err := validateBulkSimFinish(request.BaseRequest.SimOptions); err != "" {
 		return err
 	}
 	player, err := getBulkSimPlayer(request.BaseRequest.Raid)

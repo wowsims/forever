@@ -50,7 +50,7 @@ describe('SimResultReadout', () => {
 		expect(screen.getByTestId('sim-result-readout-precision').textContent).toBe('±0.35% · cap reached · 8,400 iterations');
 	});
 
-	it('shows the blocks’ DPS and no fraction for a running Target ± run before its first step, then its average and fraction', async () => {
+	it('shows the blocks’ DPS and no fraction for a running Target ± run before its first decision, then its average and fraction', async () => {
 		const sim = { store: createSimStore(), getShowDamageMetrics: () => true, getShowThreatMetrics: () => false, getShowHealingMetrics: () => false };
 		const panel = new ResultsPanelStore();
 		const results = new SimResultsManager(sim as never);

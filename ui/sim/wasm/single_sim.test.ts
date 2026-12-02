@@ -8,9 +8,9 @@ import {
 	RaidSimResultCombinationAddResult,
 	RaidSimResultCombinationCloseRequest,
 	RaidSimResultCombinationOpenRequest,
+	RoundDecideRequest,
+	RoundDecideResult,
 	RoundState,
-	RoundStepRequest,
-	RoundStepResult,
 	SimOptions,
 	SimPrecision,
 } from '@generated/proto/api';
@@ -21,8 +21,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { newSignals } from '../sim_signal_manager';
 import { noop } from '../utils/misc';
 import type { WorkerPool } from '../workers/worker_pool';
-import { runFixedSim } from './sim_fixed';
-import { runPrecisionTargetSim } from './sim_precision_target';
+import { runFixedSim } from './fixed_sim';
+import { runPrecisionTargetSim } from './precision_target_sim';
 
 // A block's result: the raid's DPS and HPS and the player's DPS are its seed in every iteration.
 const blockResult = (request: RaidSimRequest) => {
@@ -37,8 +37,8 @@ const makePool = (workers: number) => {
 	const blocks = heldBlockPool(workers, { result: blockResult });
 	const pool = {
 		...blocks.pool,
-		roundStep: vi.fn(async ({ round }: RoundStepRequest, _workerIndex?: number) =>
-			RoundStepResult.create({ state: RoundState.create({ rounds: round + 1 }) }),
+		roundDecide: vi.fn(async ({ round }: RoundDecideRequest, _workerIndex?: number) =>
+			RoundDecideResult.create({ state: RoundState.create({ rounds: round + 1 }) }),
 		),
 	};
 	return { ...blocks, pool, workerPool: pool as unknown as WorkerPool };

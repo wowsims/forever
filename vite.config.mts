@@ -138,7 +138,7 @@ export default defineConfig(({ command, mode }) => {
 		path.resolve(__dirname, 'sim/core/target.go'),
 		path.resolve(__dirname, 'sim/core/versus.go'),
 		path.resolve(__dirname, 'sim/core/bulk/candidates.go'),
-		path.resolve(__dirname, 'sim/core/bulk/race.go'),
+		path.resolve(__dirname, 'sim/core/bulk/ranking.go'),
 		path.resolve(__dirname, 'sim/core/bulk/bulk_sim.go'),
 		path.resolve(__dirname, 'sim/core/consumes_imbues.go'),
 		path.resolve(__dirname, 'sim/core/database.go'),

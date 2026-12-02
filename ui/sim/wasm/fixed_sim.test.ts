@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { newSignals } from '../sim_signal_manager';
 import { noop } from '../utils/misc';
 import type { WorkerPool } from '../workers/worker_pool';
-import { runFixedSim } from './sim_fixed';
+import { runFixedSim } from './fixed_sim';
 
 const SEED = 1000n;
 
@@ -20,7 +20,7 @@ const blockResult = (request: RaidSimRequest) => {
 // Blocks that end when the test ends them, or after `endAfter` milliseconds when it gives one.
 const makePool = (workers: number, endAfter?: (request: RaidSimRequest) => number) => {
 	const blocks = heldBlockPool(workers, { result: blockResult, endAfter });
-	const pool = { ...blocks.pool, roundStep: vi.fn() };
+	const pool = { ...blocks.pool, roundDecide: vi.fn() };
 	return { ...blocks, pool, workerPool: pool as unknown as WorkerPool };
 };
 
@@ -55,7 +55,7 @@ describe('runFixedSim', () => {
 		},
 	);
 
-	it('ends at the count and combines every block once, in round order, with no round step', async () => {
+	it('ends at the count and combines every block once, in round order, with no round decision', async () => {
 		const { pool, workerPool, held } = makePool(3);
 
 		const run = runFixedSim(countRequest(500), workerPool, noop, newSignals());
@@ -68,7 +68,7 @@ describe('runFixedSim', () => {
 		expect(closesOf(pool)).toEqual([RaidSimResultCombinationCloseRequest.create({ session: COMBINATION_SESSION })]);
 		expect(result.iterationsDone).toBe(500);
 		expect(pool.raidSimAsync).toHaveBeenCalledTimes(3);
-		expect(pool.roundStep).not.toHaveBeenCalled();
+		expect(pool.roundDecide).not.toHaveBeenCalled();
 	});
 
 	it('covers the same iterations on any worker count: consecutive seeds from the request seed, the counts summing to the count', async () => {

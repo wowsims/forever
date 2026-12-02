@@ -1,13 +1,13 @@
 import { ErrorOutcome, ProgressMetrics, StatWeightsCalcRequest, StatWeightsRequest, StatWeightsResult, StatWeightsStatProgress } from '@generated/proto/api';
 
-import { statWeightsTargeted } from '../settings/precision';
+import { isStatWeightsPrecisionRun } from '../settings/precision';
 import { SimSignals } from '../sim_signal_manager';
 import { WorkerPool, WorkerProgressCallback } from '../workers/worker_pool';
 import { abortedOutcome, messageOf, progressCounts, roundDecider, runLanes, sendErrorResult, valuesBlockOf } from './round_runner';
 
 /**
  * Stat weights on two or more workers, as runStatWeights in sim/core/statweight.go runs them natively: the baseline and
- * every stat's runs as lanes of one run on runLanes, each round stepped by the stat weights rule through roundStep, and
+ * every stat's runs as lanes of one run on runLanes, each round decided by the stat weights rule through roundDecide, and
  * the weights computed from the inputs the round that ends the run carries.
  */
 export const runConcurrentStatWeights = async (
@@ -35,26 +35,26 @@ export const runConcurrentStatWeights = async (
 	];
 	let calc: StatWeightsCalcRequest | undefined;
 	let precisionError = 0;
-	// Every stat as the last step left it, as the native run's progress names them: at no progress before the first.
+	// Every stat as the last decision left it, as the native run's progress names them: at no progress before the first.
 	let weightStats = rule.weights!.stats.map(({ unitStat }) => StatWeightsStatProgress.create({ unitStat }));
 
-	const failed = await runLanes(
+	const error = await runLanes(
 		{
 			laneCount: lanes.length,
 			laneRequest: lane => lanes[lane],
 			maxIterations: rule.maxIterations,
 			// Every lane at the cap, the most the run can reach.
-			projectedIterations: lanes.length * rule.maxIterations,
+			initialTotal: lanes.length * rule.maxIterations,
 			extract: valuesBlockOf,
-			step: roundDecider(workerPool, rule, result => {
+			decide: roundDecider(workerPool, rule, result => {
 				calc = result.weightsCalc;
-				precisionError = result.error;
+				precisionError = result.precisionError;
 				weightStats = result.weightStats;
 			}),
-			onProgress: ({ completed, total, lanesDone, lanes, stepped }) =>
+			onProgress: ({ completed, total, lanesDone, lanes, decided }) =>
 				onProgress(
 					ProgressMetrics.create({
-						...progressCounts(completed, total, statWeightsTargeted(request) && stepped === 0),
+						...progressCounts(completed, total, isStatWeightsPrecisionRun(request) && decided === 0),
 						completedSims: lanesDone,
 						totalSims: lanes,
 						precisionError,
@@ -66,7 +66,7 @@ export const runConcurrentStatWeights = async (
 		workerPool,
 		signals,
 	);
-	if (failed) return failure(failed);
+	if (error) return failure(error);
 	if (!calc) return failure('The run ended with no weights to compute.');
 
 	try {

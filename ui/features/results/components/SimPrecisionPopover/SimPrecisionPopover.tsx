@@ -21,13 +21,13 @@ export const SimPrecisionPopover = () => {
 	const sim = useSim();
 	const precisionMode = useStore(sim.store, s => s.sim.precisionMode);
 	const iterations = useStore(sim.store, s => s.sim.iterations);
-	const target = useStore(sim.store, s => s.sim.targetErrorPct);
+	const target = useStore(sim.store, s => s.sim.target);
 	const maxIterationMultiplier = useStore(sim.store, s => s.sim.maxIterationMultiplier);
 
 	// A cleared target or count keeps the one before: neither has a value that means unset.
 	const onChange = (patch: Partial<PrecisionSettings>) => {
 		if (patch.precisionMode) sim.setPrecisionMode(patch.precisionMode);
-		if (patch.target) sim.setTargetErrorPct(patch.target);
+		if (patch.target) sim.setPrecisionTarget(patch.target);
 		if (patch.maxIterationMultiplier !== undefined) sim.setMaxIterationMultiplier(patch.maxIterationMultiplier);
 		if (patch.iterations) setIterations(sim, patch.iterations);
 	};

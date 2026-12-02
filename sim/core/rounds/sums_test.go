@@ -13,7 +13,7 @@ func TestSumsAddIsBlocksOfOne(t *testing.T) {
 	for range 1000 {
 		v := rng.NormFloat64() * 1e3
 		byValue.Add(v)
-		byBlock = byBlock.plus(SumsOfMetric(&proto.DistributionMetrics{Avg: v, AggregatorData: &proto.AggregatorData{N: 1, SumSq: v * v}}))
+		byBlock = byBlock.merge(SumsOfMetric(&proto.DistributionMetrics{Avg: v, AggregatorData: &proto.AggregatorData{N: 1, SumSq: v * v}}))
 	}
 	if byValue != byBlock {
 		t.Fatalf("Add gives %+v, the sums of one-value blocks %+v", byValue, byBlock)

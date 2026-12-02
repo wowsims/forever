@@ -894,7 +894,7 @@ describe('EpWeightsDialog', () => {
 			expect(player.computeStatWeights.mock.calls[0][4]).not.toHaveProperty('iterations');
 		});
 
-		it('reads out how far a Target ± run is in percent without power tools, and calculating before its first step', async () => {
+		it('reads out how far a Target ± run is in percent without power tools, and calculating before its first decision', async () => {
 			let report!: (metrics: Parameters<typeof ProgressMetrics.create>[0]) => void;
 			let finish!: (result: StatWeightsResult) => void;
 			player.computeStatWeights.mockImplementation(

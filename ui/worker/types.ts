@@ -17,16 +17,16 @@ export enum SimRequest {
 	statWeightCompute = 'statWeightCompute',
 	statSweepAsync = 'statSweepAsync',
 	statSweepRequests = 'statSweepRequests',
-	roundStep = 'roundStep',
+	roundDecide = 'roundDecide',
 	resolvePresims = 'resolvePresims',
 	abortById = 'abortById',
 	simlParse = 'simlParse',
 	simlPrint = 'simlPrint',
 
-	// A Batch race's session, held in one wasm worker.
-	bulkRaceOpen = 'bulkRaceOpen',
-	bulkRaceStep = 'bulkRaceStep',
-	bulkRaceClose = 'bulkRaceClose',
+	// A Batch ranking's session, held in one wasm worker.
+	bulkRankingOpen = 'bulkRankingOpen',
+	bulkRankingDecide = 'bulkRankingDecide',
+	bulkRankingClose = 'bulkRankingClose',
 
 	// A single sim's combination session, held in one wasm worker.
 	raidSimResultCombinationOpen = 'raidSimResultCombinationOpen',

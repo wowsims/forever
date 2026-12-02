@@ -4,7 +4,7 @@ import type { Gear } from '@sim/proto/gear';
 import { getGearIdentityKey } from '@sim/proto/items';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { batch } from '@sim/state/batch';
-import { BULK_RACE_SHOWN_ITERATIONS } from '@sim/wasm/bulk_sim/constants_auto_gen';
+import { BULK_RANKING_SHOWN_ITERATIONS } from '@sim/wasm/bulk_sim/constants_auto_gen';
 
 import { bonusStatsKey } from '../builds/gear_setups';
 import { rotationKey } from '../builds/rotations';
@@ -88,7 +88,7 @@ export const rankEncounterResults = (requests: readonly BulkFinishedRequest[], c
 	});
 	const best = pool.sort((a, b) => b.dpsMetrics.avg - a.dpsMetrics.avg).slice(0, topResults || pool.length);
 	const ranked = current ? [...best, current].sort((a, b) => b.dpsMetrics.avg - a.dpsMetrics.avg) : best;
-	const iterations = Math.max(1, Math.min(...requests.map(({ result }) => result.iterations || BULK_RACE_SHOWN_ITERATIONS)));
+	const iterations = Math.max(1, Math.min(...requests.map(({ result }) => result.iterations || BULK_RANKING_SHOWN_ITERATIONS)));
 	return {
 		chains: buildTieChains(ranked, current, iterations),
 		originalGearResults: current ?? ranked[0],

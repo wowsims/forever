@@ -5,11 +5,11 @@ import {
 	BulkCandidatesResult,
 	BulkCombinationCountRequest,
 	BulkCombinationCountResult,
-	BulkRaceCloseRequest,
-	BulkRaceOpenRequest,
-	BulkRaceOpenResult,
-	BulkRaceStepRequest,
-	BulkRaceStepResult,
+	BulkRankingCloseRequest,
+	BulkRankingDecideRequest,
+	BulkRankingDecideResult,
+	BulkRankingOpenRequest,
+	BulkRankingOpenResult,
 	BulkSimRequest,
 	BulkSimResult,
 	ComputeStatsRequest,
@@ -25,8 +25,8 @@ import {
 	RaidSimResultCombinationOpenResult,
 	ReforgeOptimizeRequest,
 	ReforgeOptimizeResult,
-	RoundStepRequest,
-	RoundStepResult,
+	RoundDecideRequest,
+	RoundDecideResult,
 	type SimOptions,
 	StatSweepRequest,
 	StatSweepRequestsData,
@@ -41,7 +41,7 @@ import i18n from '@i18n/config';
 import { AsyncSimRequest, SimRequest, WorkerReceiveMessage, WorkerSendMessage } from '@worker/types';
 
 import { REPO_NAME } from '../constants/other';
-import { simTargetCap, simTargeted } from '../settings/precision';
+import { isPrecisionRun, simMaxIterations } from '../settings/precision';
 import { SimSignals } from '../sim_signal_manager';
 import { isDevMode } from '../utils/env';
 import { noop } from '../utils/misc';
@@ -49,7 +49,7 @@ import { WorkerPoolManager } from './concurrent_worker_pool';
 
 // What a whole request books on its worker for load balancing. A Target ± request carries no count, so it books its
 // cap: booked at 0 the worker would read as idle until its first progress message.
-const workAmountOf = (simOptions?: SimOptions) => (simOptions && simTargeted(simOptions) ? simTargetCap(simOptions) : (simOptions?.iterations ?? 3000));
+const workAmountOf = (simOptions?: SimOptions) => (simOptions && isPrecisionRun(simOptions) ? simMaxIterations(simOptions) : (simOptions?.iterations ?? 3000));
 
 const SIM_WORKER_URL = `/${REPO_NAME}/sim_worker.js`;
 const SIM_WASM_URL = `/${REPO_NAME}/lib.wasm.gz`;
@@ -198,8 +198,8 @@ export class WorkerPool {
 		return StatWeightsResult.fromBinary(result);
 	}
 
-	async roundStep(request: RoundStepRequest, workerIndex?: number): Promise<RoundStepResult> {
-		return RoundStepResult.fromBinary(await this.makeApiCall(SimRequest.roundStep, RoundStepRequest.toBinary(request), workerIndex));
+	async roundDecide(request: RoundDecideRequest, workerIndex?: number): Promise<RoundDecideResult> {
+		return RoundDecideResult.fromBinary(await this.makeApiCall(SimRequest.roundDecide, RoundDecideRequest.toBinary(request), workerIndex));
 	}
 
 	async resolvePresims(request: RaidSimRequest, workerIndex?: number): Promise<PresimResolveResult> {
@@ -252,16 +252,18 @@ export class WorkerPool {
 	}
 
 	/** A Batch session lives in the worker at workerIndex, and every call of the run goes to that worker. */
-	async bulkRaceOpen(request: BulkRaceOpenRequest, workerIndex: number): Promise<BulkRaceOpenResult> {
-		return BulkRaceOpenResult.fromBinary(await this.makeApiCall(SimRequest.bulkRaceOpen, BulkRaceOpenRequest.toBinary(request), workerIndex));
+	async bulkRankingOpen(request: BulkRankingOpenRequest, workerIndex: number): Promise<BulkRankingOpenResult> {
+		return BulkRankingOpenResult.fromBinary(await this.makeApiCall(SimRequest.bulkRankingOpen, BulkRankingOpenRequest.toBinary(request), workerIndex));
 	}
 
-	async bulkRaceStep(request: BulkRaceStepRequest, workerIndex: number): Promise<BulkRaceStepResult> {
-		return BulkRaceStepResult.fromBinary(await this.makeApiCall(SimRequest.bulkRaceStep, BulkRaceStepRequest.toBinary(request), workerIndex));
+	async bulkRankingDecide(request: BulkRankingDecideRequest, workerIndex: number): Promise<BulkRankingDecideResult> {
+		return BulkRankingDecideResult.fromBinary(
+			await this.makeApiCall(SimRequest.bulkRankingDecide, BulkRankingDecideRequest.toBinary(request), workerIndex),
+		);
 	}
 
-	async bulkRaceClose(request: BulkRaceCloseRequest, workerIndex: number): Promise<void> {
-		await this.makeApiCall(SimRequest.bulkRaceClose, BulkRaceCloseRequest.toBinary(request), workerIndex);
+	async bulkRankingClose(request: BulkRankingCloseRequest, workerIndex: number): Promise<void> {
+		await this.makeApiCall(SimRequest.bulkRankingClose, BulkRankingCloseRequest.toBinary(request), workerIndex);
 	}
 
 	/** A combination session lives in the worker at workerIndex, and every call of the run goes to that worker. */

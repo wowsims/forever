@@ -20,20 +20,20 @@ func dpsBlock(avg, sd float64, n int32) *proto.RaidSimResult {
 }
 
 // Fails when a round before the k-th ends the run.
-func stepSingle(t *testing.T, target float64, maxIterations int32, k int, avg, sd float64) (*Single, Decision) {
+func decidePrecisionTarget(t *testing.T, target float64, maxIterations int32, k int, avg, sd float64) (*PrecisionTarget, Decision) {
 	t.Helper()
-	rule := NewSingle(&proto.SimPrecision{TargetErrorPct: target}, maxIterations)
+	rule := NewPrecisionTarget(&proto.SimPrecision{TargetErrorPct: target}, maxIterations)
 	var d Decision
 	for round := range int32(k) {
 		if d.End {
 			t.Fatalf("target %v, cap %d: the run ended at round %d of %d", target, maxIterations, round-1, k)
 		}
-		d = rule.Step(round, []int32{0}, []SingleBlock{rule.Take(0, dpsBlock(avg, sd, 100))})
+		d = rule.Decide(round, []int32{0}, []PrecisionTargetBlock{rule.Extract(0, dpsBlock(avg, sd, 100))})
 	}
 	return rule, d
 }
 
-func TestSingleBeforeFloorContinues(t *testing.T) {
+func TestPrecisionTargetBeforeFloorContinues(t *testing.T) {
 	for _, tc := range []struct {
 		target float64
 		sd     float64
@@ -43,47 +43,47 @@ func TestSingleBeforeFloorContinues(t *testing.T) {
 		{0.7, 10, 1000},
 		{0.1, 0, 1000},
 	} {
-		_, d := stepSingle(t, tc.target, 1<<31-1, 9, 100, tc.sd)
-		if d.End || d.Projected != tc.want {
+		_, d := decidePrecisionTarget(t, tc.target, 1<<31-1, 9, 100, tc.sd)
+		if d.End || d.ProjectedIterations != tc.want {
 			t.Errorf("target %v, spread %v: got %+v, want End false and %d projected", tc.target, tc.sd, d, tc.want)
 		}
 	}
-	if _, d := stepSingle(t, 0.001, 50000, 1, 100, 10); d.End || d.Projected != 50000 {
+	if _, d := decidePrecisionTarget(t, 0.001, 50000, 1, 100, 10); d.End || d.ProjectedIterations != 50000 {
 		t.Errorf("got %+v, want the projection held at the cap", d)
 	}
 }
 
-func TestSingleStopsUnderTarget(t *testing.T) {
-	rule, d := stepSingle(t, 0.7, 1<<31-1, 10, 100, 10)
+func TestPrecisionTargetStopsUnderTarget(t *testing.T) {
+	rule, d := decidePrecisionTarget(t, 0.7, 1<<31-1, 10, 100, 10)
 	want := 1.96 * 10 / math.Sqrt(1000) / 100 * 100
 	if !d.End || math.Abs(rule.ErrorPct-want) > 1e-9 {
 		t.Fatalf("got %+v at ± %v, want End true at ± %v", d, rule.ErrorPct, want)
 	}
 }
 
-func TestSingleCapStops(t *testing.T) {
-	if rule, d := stepSingle(t, 0.01, 2000, 20, 100, 10); !d.End || rule.ErrorPct <= 0.01 {
+func TestPrecisionTargetCapStops(t *testing.T) {
+	if rule, d := decidePrecisionTarget(t, 0.01, 2000, 20, 100, 10); !d.End || rule.ErrorPct <= 0.01 {
 		t.Fatalf("got %+v at ± %v, want End true above the target", d, rule.ErrorPct)
 	}
-	if _, d := stepSingle(t, 0.1, 30000, 10, 100, 10); d.End || d.Projected != 30000 {
+	if _, d := decidePrecisionTarget(t, 0.1, 30000, 10, 100, 10); d.End || d.ProjectedIterations != 30000 {
 		t.Fatalf("got %+v, want the projection capped at 30000", d)
 	}
 }
 
 // A run with no spread, a mean of 0 or no iterations has no ± and stops at the floor.
-func TestSingleNoErrorStopsAtFloor(t *testing.T) {
+func TestPrecisionTargetNoErrorStopsAtFloor(t *testing.T) {
 	for name, block := range map[string]*proto.RaidSimResult{
 		"no spread":     dpsBlock(100, 0, 100),
 		"mean of 0":     dpsBlock(0, 0, 100),
 		"no iterations": dpsBlock(0, 0, 0),
 	} {
-		rule := NewSingle(&proto.SimPrecision{TargetErrorPct: 0.1}, 1<<20)
+		rule := NewPrecisionTarget(&proto.SimPrecision{TargetErrorPct: 0.1}, 1<<20)
 		var d Decision
 		for round := range int32(10) {
 			if d.End {
 				t.Fatalf("%s: the run ended at round %d", name, round-1)
 			}
-			d = rule.Step(round, []int32{0}, []SingleBlock{rule.Take(0, block)})
+			d = rule.Decide(round, []int32{0}, []PrecisionTargetBlock{rule.Extract(0, block)})
 		}
 		if !d.End || rule.ErrorPct != 0 {
 			t.Errorf("%s: got %+v at ± %v, want End true at ± 0", name, d, rule.ErrorPct)
@@ -91,18 +91,18 @@ func TestSingleNoErrorStopsAtFloor(t *testing.T) {
 	}
 }
 
-func TestSingleCapBelowFloorStops(t *testing.T) {
-	if _, d := stepSingle(t, 0.1, 500, 5, 100, 10); !d.End {
+func TestPrecisionTargetCapBelowFloorStops(t *testing.T) {
+	if _, d := decidePrecisionTarget(t, 0.1, 500, 5, 100, 10); !d.End {
 		t.Fatalf("got %+v, want End true at the cap", d)
 	}
 }
 
 // The cap's last block is short, and the run ends with it.
-func TestSingleShortLastBlockEnds(t *testing.T) {
-	rule := NewSingle(&proto.SimPrecision{TargetErrorPct: 0.001}, 1550)
+func TestPrecisionTargetShortLastBlockEnds(t *testing.T) {
+	rule := NewPrecisionTarget(&proto.SimPrecision{TargetErrorPct: 0.001}, 1550)
 	for round := range int32(16) {
 		n := min(BlockIterations, 1550-round*BlockIterations)
-		d := rule.Step(round, []int32{0}, []SingleBlock{rule.Take(0, dpsBlock(100, 10, n))})
+		d := rule.Decide(round, []int32{0}, []PrecisionTargetBlock{rule.Extract(0, dpsBlock(100, 10, n))})
 		if d.End != (round == 15) {
 			t.Fatalf("round %d: End %v, want it only at round 15", round, d.End)
 		}
@@ -122,8 +122,8 @@ func TestFixedRunsEveryBlockOfTheCount(t *testing.T) {
 		for round := range rounds {
 			block := dpsBlock(float64(round), 1, min(size, count-round*size))
 			blocks = append(blocks, block)
-			d := rule.Step(round, []int32{0}, []*proto.RaidSimResult{rule.Take(0, block)})
-			if last := round == rounds-1; d.End != last || (!last && d.Projected != int64(count)) || len(d.Leave) != 0 {
+			d := rule.Decide(round, []int32{0}, []*proto.RaidSimResult{rule.Extract(0, block)})
+			if last := round == rounds-1; d.End != last || (!last && d.ProjectedIterations != int64(count)) || len(d.Leave) != 0 {
 				t.Fatalf("count %d in blocks of %d, round %d: got %+v, want End only at round %d and the count projected before it", count, size, round, d, rounds-1)
 			}
 		}
@@ -135,19 +135,19 @@ func TestFixedRunsEveryBlockOfTheCount(t *testing.T) {
 
 // In a run whose workers finish blocks past the round that ends it before that round is decided, the single rule
 // combines the decided rounds' blocks in block order and none of the blocks past them.
-func TestSingleCombinesOnlyTheDecidedRounds(t *testing.T) {
+func TestPrecisionTargetCombinesOnlyTheDecidedRounds(t *testing.T) {
 	const maxRounds = 40
 	blocks := make([]*proto.RaidSimResult, maxRounds)
 	for round := range blocks {
 		blocks[round] = dpsBlock(100, 10, BlockIterations)
 	}
 	decidedRounds := int32(FloorIterations / BlockIterations) // The spread meets the target at the floor.
-	rule := NewSingle(&proto.SimPrecision{TargetErrorPct: 5}, maxRounds*BlockIterations)
+	rule := NewPrecisionTarget(&proto.SimPrecision{TargetErrorPct: 5}, maxRounds*BlockIterations)
 	var combined []*proto.RaidSimResult
 	rule.Combine = func(block *proto.RaidSimResult) { combined = append(combined, block) }
 	var ran atomic.Int32
-	runError := Run(Plan[SingleBlock]{
-		Lanes:           1,
+	runError := Run(RunOptions[PrecisionTargetBlock]{
+		LaneCount:       1,
 		MaxRounds:       maxRounds,
 		BlockIterations: BlockIterations,
 		Workers:         8,
@@ -166,7 +166,7 @@ func TestSingleCombinesOnlyTheDecidedRounds(t *testing.T) {
 	}
 }
 
-func TestSingleFoldsTheChosenMetric(t *testing.T) {
+func TestPrecisionTargetFoldsTheChosenMetric(t *testing.T) {
 	metrics := func(avg, sd float64) *proto.DistributionMetrics {
 		return &proto.DistributionMetrics{Avg: avg, AggregatorData: &proto.AggregatorData{N: 100, SumSq: 100 * (sd*sd + avg*avg)}}
 	}
@@ -179,11 +179,11 @@ func TestSingleFoldsTheChosenMetric(t *testing.T) {
 		proto.PrecisionMetric_PrecisionMetricDtps: player.Dtps,
 		proto.PrecisionMetric_PrecisionMetricTmi:  player.Tmi,
 	} {
-		rule := NewSingle(&proto.SimPrecision{TargetErrorPct: 0.001, Metric: metric}, 1<<30)
+		rule := NewPrecisionTarget(&proto.SimPrecision{TargetErrorPct: 0.001, Metric: metric}, 1<<30)
 		var want Sums
 		for round := range int32(10) {
-			rule.Step(round, []int32{0}, []SingleBlock{rule.Take(0, result)})
-			want = want.plus(SumsOfMetric(m))
+			rule.Decide(round, []int32{0}, []PrecisionTargetBlock{rule.Extract(0, result)})
+			want = want.merge(SumsOfMetric(m))
 		}
 		if wantPct := want.HalfWidth(Z95) / want.Mean() * 100; rule.ErrorPct != wantPct {
 			t.Errorf("%v: ErrorPct %v, want %v from the metric's ±", metric, rule.ErrorPct, wantPct)
@@ -191,10 +191,10 @@ func TestSingleFoldsTheChosenMetric(t *testing.T) {
 	}
 }
 
-// Before a round is stepped the sums of the blocks that have reported forecast the total by the rule's own
-// projection, held between the floor and the cap. They forecast none under AheadFloorIterations, with no spread, or
+// Before a round is decided the sums of the blocks that have reported forecast the total by the rule's own
+// projection, held between the floor and the cap. They forecast none under ForecastFloorIterations, with no spread, or
 // for a metric the blocks do not report while they run. ui/sim/wasm/single_sim.test.ts holds the same cases.
-func TestSingleProjectsAheadFromTheSumsOfTheBlocks(t *testing.T) {
+func TestPrecisionTargetForecastsFromTheSumsOfTheBlocks(t *testing.T) {
 	// n iterations at a mean of 1000 and the given spread.
 	spread := func(n int32, stdev float64) Sums {
 		return Sums{N: n, Sum: float64(n) * 1000, SumSq: float64(n) * (stdev*stdev + 1000*1000)}
@@ -208,13 +208,13 @@ func TestSingleProjectsAheadFromTheSumsOfTheBlocks(t *testing.T) {
 		"the projection in whole blocks": {proto.PrecisionMetric_PrecisionMetricDps, 100000, spread(400, 100), Sums{}, 9700},
 		"held at the cap":                {proto.PrecisionMetric_PrecisionMetricDps, 5000, spread(400, 100), Sums{}, 5000},
 		"held at the floor":              {proto.PrecisionMetric_PrecisionMetricDps, 100000, spread(400, 1), Sums{}, FloorIterations},
-		"none under the ahead floor":     {proto.PrecisionMetric_PrecisionMetricDps, 100000, spread(AheadFloorIterations-1, 100), Sums{}, 0},
+		"none under the forecast floor":  {proto.PrecisionMetric_PrecisionMetricDps, 100000, spread(ForecastFloorIterations-1, 100), Sums{}, 0},
 		"none with no spread":            {proto.PrecisionMetric_PrecisionMetricDps, 100000, spread(400, 0), Sums{}, 0},
 		"the healing sums for HPS":       {proto.PrecisionMetric_PrecisionMetricHps, 100000, spread(400, 1), spread(400, 100), 9700},
 		"none for a metric not reported": {proto.PrecisionMetric_PrecisionMetricTps, 100000, spread(400, 100), spread(400, 100), 0},
 	} {
-		rule := NewSingle(&proto.SimPrecision{TargetErrorPct: 0.2, Metric: tc.metric}, tc.maxIterations)
-		if got := rule.ProjectAhead(tc.dps, tc.hps); got != tc.want {
+		rule := NewPrecisionTarget(&proto.SimPrecision{TargetErrorPct: 0.2, Metric: tc.metric}, tc.maxIterations)
+		if got := rule.Forecast(tc.dps, tc.hps); got != tc.want {
 			t.Errorf("%s: forecast %d, want %d", name, got, tc.want)
 		}
 	}

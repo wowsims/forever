@@ -151,7 +151,7 @@ export function simSettingsKey(s: SimState): Array<unknown> {
 	return [
 		s.sim.iterations,
 		s.sim.precisionMode,
-		s.sim.targetErrorPct,
+		s.sim.target,
 		s.sim.maxIterationMultiplier,
 		s.sim.phase,
 		s.sim.faction,

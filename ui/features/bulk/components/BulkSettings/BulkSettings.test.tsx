@@ -507,7 +507,7 @@ describe('BulkSettings', () => {
 	it('estimates the Gear minimum iterations with the top results picked, warns past the limit, and stores the pick', () => {
 		const { player } = mount({ combinations: 100 });
 
-		// The race's first 1,000 iterations with the ceiling dropping, then the five shown rows and the baseline to 10,000.
+		// The ranking's first 1,000 iterations with the ceiling dropping, then the five shown rows and the baseline to 10,000.
 		expect(text('bulk-total-iterations')).toBe('93,600');
 		expect(screen.queryByTestId('warning')).toBeNull();
 		expect(simulate().disabled).toBe(false);

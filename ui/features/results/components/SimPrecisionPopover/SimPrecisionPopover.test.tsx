@@ -21,22 +21,22 @@ const presets = () => screen.getAllByTestId('sim-precision-preset').map(button =
 
 describe('SimPrecisionPopover', () => {
 	it('in Target ± shows the target in percent and Max, and writes them', () => {
-		const sim = mount({ precisionMode: 'target', targetErrorPct: 0.2, maxIterationMultiplier: 0 });
+		const sim = mount({ precisionMode: 'target', target: 0.2, maxIterationMultiplier: 0 });
 
 		expect(field('sidebar.precision.target').value).toBe('0.20');
 		expect(screen.queryByTestId('sim-precision-preset')).toBeNull();
 		enter('sidebar.precision.target', '0.5');
 		enter('common.precision.max_multiplier', '4');
 
-		expect([sim.getTargetErrorPct(), sim.getMaxIterationMultiplier()]).toEqual([0.5, 4]);
+		expect([sim.getPrecisionTarget(), sim.getMaxIterationMultiplier()]).toEqual([0.5, 4]);
 	});
 
 	it('keeps the target when the field is cleared', () => {
-		const sim = mount({ precisionMode: 'target', targetErrorPct: 0.3 });
+		const sim = mount({ precisionMode: 'target', target: 0.3 });
 
 		enter('sidebar.precision.target', '');
 
-		expect(sim.getTargetErrorPct()).toBe(0.3);
+		expect(sim.getPrecisionTarget()).toBe(0.3);
 	});
 
 	it('in Iterations shows the count with the 12.5k and 25k presets, and writes the count', () => {

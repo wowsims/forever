@@ -3,7 +3,7 @@ import { RaidSimRequest, RaidSimResult } from '@generated/proto/api';
 import { SimSignals } from '../sim_signal_manager';
 import { ceilDiv } from '../utils/sums';
 import { WorkerPool, WorkerProgressCallback } from '../workers/worker_pool';
-import { runSingleSimLane } from './single_sim_lane';
+import { runSingleSim } from './single_sim';
 
 /**
  * A fixed count of one request, as runFixedSim in sim/core/sim.go runs it natively on rounds.Fixed: one lane on runLanes
@@ -18,7 +18,7 @@ export const runFixedSim = (
 ): Promise<RaidSimResult> => {
 	const count = request.simOptions!.iterations;
 	const blockIterations = ceilDiv(count, workerPool.getNumWorkers());
-	return runSingleSimLane(request, workerPool, onProgress, signals, {
+	return runSingleSim(request, workerPool, onProgress, signals, {
 		maxIterations: count,
 		blockIterations,
 		decide: async round => ({ leave: [], end: (round + 1) * blockIterations >= count, projectedIterations: count }),

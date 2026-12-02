@@ -4,7 +4,7 @@ import { PrecisionMode, SimSettings } from '@generated/proto/ui';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { simTargetCap } from './settings/precision';
+import { simMaxIterations } from './settings/precision';
 import { Sim } from './sim';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
@@ -14,20 +14,20 @@ beforeAll(() => serveDatabase());
 const loaded = async (saved: Partial<SimSettings>) => {
 	const { sim } = await makeIndividualSim();
 	sim.fromProto(SimSettings.create(saved));
-	return { mode: sim.getPrecisionMode(), target: sim.getTargetErrorPct(), max: sim.getMaxIterationMultiplier(), iterations: sim.getIterations() };
+	return { mode: sim.getPrecisionMode(), target: sim.getPrecisionTarget(), max: sim.getMaxIterationMultiplier(), iterations: sim.getIterations() };
 };
 
 describe('Sim precision settings', () => {
 	it('keeps the mode, the target and Max through toProto and fromProto', async () => {
 		const { sim } = await makeIndividualSim();
 		sim.setPrecisionMode('iterations');
-		sim.setTargetErrorPct(0.35);
+		sim.setPrecisionTarget(0.35);
 		sim.setMaxIterationMultiplier(5);
 
 		const { sim: loadedSim } = await makeIndividualSim();
 		loadedSim.fromProto(sim.toProto());
 
-		expect([loadedSim.getPrecisionMode(), loadedSim.getTargetErrorPct(), loadedSim.getMaxIterationMultiplier()]).toEqual(['iterations', 0.35, 5]);
+		expect([loadedSim.getPrecisionMode(), loadedSim.getPrecisionTarget(), loadedSim.getMaxIterationMultiplier()]).toEqual(['iterations', 0.35, 5]);
 	});
 
 	it('loads settings saved without a mode at no count, the default count or 25,000 as Target ± 0.2 %', async () => {
@@ -58,7 +58,7 @@ describe('Sim precision settings', () => {
 		sim.setPrecisionMode('iterations');
 		sim.applyDefaults(false, false);
 
-		expect([sim.getPrecisionMode(), sim.getTargetErrorPct(), sim.getMaxIterationMultiplier()]).toEqual(['target', 0.2, 0]);
+		expect([sim.getPrecisionMode(), sim.getPrecisionTarget(), sim.getMaxIterationMultiplier()]).toEqual(['target', 0.2, 0]);
 	});
 });
 
@@ -82,7 +82,7 @@ describe('Sim.makeRaidSimRequest precision', () => {
 	it('runs Target ± with its Max in the precision and no count, up to the largest count with no Max and up to Max thousand with one', async () => {
 		const sim = await simWithPowerTools();
 		sim.setPrecisionMode('target');
-		sim.setTargetErrorPct(0.3);
+		sim.setPrecisionTarget(0.3);
 
 		const uncapped = sim.makeRaidSimRequest({ precision: true }).simOptions!;
 		sim.setMaxIterationMultiplier(5);
@@ -90,10 +90,10 @@ describe('Sim.makeRaidSimRequest precision', () => {
 
 		expect(uncapped.precision).toEqual(SimPrecision.create({ targetErrorPct: 0.3, metric: PrecisionMetric.PrecisionMetricDps }));
 		expect(uncapped.iterations).toBe(0);
-		expect(simTargetCap(uncapped)).toBe(2147483647);
+		expect(simMaxIterations(uncapped)).toBe(2147483647);
 		expect(capped.precision!.maxIterationMultiplier).toBe(5);
 		expect(capped.iterations).toBe(0);
-		expect(simTargetCap(capped)).toBe(5000);
+		expect(simMaxIterations(capped)).toBe(5000);
 	});
 
 	it('holds a Max past the largest count at the largest count', async () => {
@@ -102,7 +102,7 @@ describe('Sim.makeRaidSimRequest precision', () => {
 
 		const request = sim.makeRaidSimRequest({ precision: true });
 
-		expect(simTargetCap(request.simOptions!)).toBe(2147483647);
+		expect(simMaxIterations(request.simOptions!)).toBe(2147483647);
 		expect(() => RaidSimRequest.toBinary(request)).not.toThrow();
 	});
 
@@ -131,20 +131,20 @@ describe('Sim.makeRaidSimRequest precision', () => {
 		const sim = await simWithPowerTools();
 		sim.setPrecisionMode('iterations');
 		sim.setIterations(3000);
-		sim.setTargetErrorPct(0.05);
+		sim.setPrecisionTarget(0.05);
 		sim.setMaxIterationMultiplier(5);
 		const sent = () => {
 			const options = sim.makeRaidSimRequest({ precision: true }).simOptions!;
 			return [
 				options.precision?.targetErrorPct,
-				options.precision ? simTargetCap(options) : options.iterations,
+				options.precision ? simMaxIterations(options) : options.iterations,
 				sim.makeRaidSimRequest().simOptions!.iterations,
 			];
 		};
 
 		sim.setShowPowerTools(false);
 		expect(sent()).toEqual([0.2, 100_000, Sim.DEFAULT_ITERATIONS]);
-		expect([sim.getPrecisionMode(), sim.getIterations(), sim.getTargetErrorPct(), sim.getMaxIterationMultiplier()]).toEqual(['iterations', 3000, 0.05, 5]);
+		expect([sim.getPrecisionMode(), sim.getIterations(), sim.getPrecisionTarget(), sim.getMaxIterationMultiplier()]).toEqual(['iterations', 3000, 0.05, 5]);
 
 		sim.setShowPowerTools(true);
 		expect(sent()).toEqual([undefined, 3000, 3000]);

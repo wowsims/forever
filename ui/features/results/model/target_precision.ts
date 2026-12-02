@@ -1,21 +1,21 @@
 import type { ProgressMetrics } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import type { SimResult } from '@sim/proto/sim_result';
-import { simTargeted } from '@sim/settings/precision';
+import { isPrecisionRun } from '@sim/settings/precision';
 import { formatToNumber, formatToPercent } from '@sim/utils/format';
 
 const formatPrecision = (value: number, digits = 2) => formatToNumber(value, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 // A target keeps the decimals it was entered with, from the result line's two to the stat weights field's four.
 const targetDigits = (target: number) => Math.min(4, Math.max(2, (String(target).split('.')[1] ?? '').length));
 
-// A tick's total is a forecast of the run's end past the presim, and in a Target ± run only once its rule has stepped and
+// A tick's total is a forecast of the run's end past the presim, and in a Target ± run only once its rule has decided and
 // carries a ±, or its blocks' spread forecasts the total ahead of that: before either the total is the cap.
 export const hasKnownTotal = (progress: ProgressMetrics): boolean =>
 	!progress.presimRunning && (progress.precisionTarget <= 0 || progress.precisionError > 0 || progress.projectedIterations > 0);
 
 // The ± leads, so a truncated line keeps it and the cap mark beside it. The numbers take the page's number format.
 export const finishedPrecisionLine = ({ request, result }: SimResult): string | undefined => {
-	if (!simTargeted(request.simOptions)) return undefined;
+	if (!isPrecisionRun(request.simOptions)) return undefined;
 	const capReached = result.errorPct > request.simOptions!.precision!.targetErrorPct;
 	return i18n.t(capReached ? 'sidebar.precision.result_cap_reached' : 'sidebar.precision.result', {
 		iterations: formatToNumber(result.iterationsDone),

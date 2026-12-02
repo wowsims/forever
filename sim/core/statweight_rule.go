@@ -49,20 +49,20 @@ type statWeightLane struct {
 // the result shows. The baseline leaves with the last stat, and every lane at the cap leaves. Without a target every
 // lane runs the request's count.
 type statWeightRule struct {
-	precision     *proto.StatWeightsPrecision
-	target        *proto.StatWeightsTarget // Nil runs every lane to maxIterations.
-	metrics       []proto.StatWeightsTargetMetric
-	floor         int32 // Per lane.
-	maxIterations int32 // Per lane.
-	lanes         []statWeightLane
-	statLanes     [][]int32 // Each stat's lanes, ascending.
-	refs          []bool    // By stat: a reference stat of a targeted metric.
-	done          []bool    // By stat: its lanes have left.
-	refsDone      bool
-	iterations    int32   // The baseline's.
-	deathRounds   int32   // The rounds whose deaths count: the floor's with a target, every round without.
-	deathIters    int32   // The iterations of the rounds whose deaths count.
-	errorCi       float64 // With a target, the widest EP ± among the stats the last round stepped, in the targeted metrics; 0 before the first round.
+	precision       *proto.StatWeightsRule
+	target          *proto.StatWeightsTarget // Nil runs every lane to maxIterations.
+	metrics         []proto.StatWeightsTargetMetric
+	floor           int32 // Per lane.
+	maxIterations   int32 // Per lane.
+	lanes           []statWeightLane
+	statLanes       [][]int32 // Each stat's lanes, ascending.
+	isReference     []bool    // By stat: a reference stat of a targeted metric.
+	done            []bool    // By stat: its lanes have left.
+	refsDone        bool
+	iterations      int32   // The baseline's.
+	deathRounds     int32   // The rounds whose deaths count: the floor's with a target, every round without.
+	deathIterations int32   // The iterations of the rounds whose deaths count.
+	errorCi         float64 // With a target, the widest EP ± among the stats the last round decided, in the targeted metrics; 0 before the first round.
 	// Every stat after the last round: a list of its own each round, as a progress message keeps the one it was sent
 	// with.
 	statProgress []*proto.StatWeightsStatProgress
@@ -94,7 +94,7 @@ func newStatWeightRule(roundRule *proto.RoundRule) *statWeightRule {
 		lanes = append(lanes, int32(len(rule.lanes)))
 		rule.lanes = append(rule.lanes, statWeightLane{stat: stat})
 		rule.statLanes = append(rule.statLanes, lanes)
-		rule.refs = append(rule.refs, slices.ContainsFunc(rule.metrics, func(metric proto.StatWeightsTargetMetric) bool {
+		rule.isReference = append(rule.isReference, slices.ContainsFunc(rule.metrics, func(metric proto.StatWeightsTargetMetric) bool {
 			return data.UnitStat == int32(statWeightReference(precision.EpReferenceStat, precision.HpsReferenceStat, metric))
 		}))
 	}
@@ -124,11 +124,11 @@ func (rule *statWeightRule) progressOf(perSide []float64) []*proto.StatWeightsSt
 	return progress
 }
 
-// The rule a run of the requests steps by. With a target every lane runs at least the requests' count and at most Max
+// The rule a run of the requests decides by. With a target every lane runs at least the requests' count and at most Max
 // times it, or the int32 range without a Max; without one every lane runs the count.
 func statWeightRoundRule(target *proto.StatWeightsTarget, requests *proto.StatWeightRequestsData) *proto.RoundRule {
 	iterations := requests.BaseRequest.SimOptions.Iterations
-	precision := &proto.StatWeightsPrecision{
+	precision := &proto.StatWeightsRule{
 		EpReferenceStat:  requests.EpReferenceStat,
 		HpsReferenceStat: requests.HpsReferenceStat,
 		FloorIterations:  iterations,
@@ -157,9 +157,9 @@ func statWeightLaneRequests(requests *proto.StatWeightRequestsData) []*proto.Rai
 	return lanes
 }
 
-// What the rule needs to go on after the rounds it stepped. Rounds is left for the caller to set.
+// What the rule needs to go on after the rounds it decided. Rounds is left for the caller to set.
 func (rule *statWeightRule) Save() *proto.RoundState {
-	state := &proto.RoundState{RefsDone: rule.refsDone, Iterations: rule.iterations, DeathIterations: rule.deathIters}
+	state := &proto.RoundState{RefsDone: rule.refsDone, Iterations: rule.iterations, DeathIterations: rule.deathIterations}
 	for _, lane := range rule.lanes {
 		saved := &proto.StatWeightsLaneState{Deaths: lane.deaths}
 		if lane.stat >= 0 {
@@ -167,7 +167,7 @@ func (rule *statWeightRule) Save() *proto.RoundState {
 				saved.Pairs = append(saved.Pairs, sums.Proto())
 			}
 		}
-		state.Lanes = append(state.Lanes, saved)
+		state.WeightLanes = append(state.WeightLanes, saved)
 	}
 	for stat, done := range rule.done {
 		if done {
@@ -178,8 +178,8 @@ func (rule *statWeightRule) Save() *proto.RoundState {
 }
 
 func (rule *statWeightRule) Load(state *proto.RoundState) {
-	rule.refsDone, rule.iterations, rule.deathIters = state.GetRefsDone(), state.GetIterations(), state.GetDeathIterations()
-	for i, saved := range state.GetLanes() {
+	rule.refsDone, rule.iterations, rule.deathIterations = state.GetRefsDone(), state.GetIterations(), state.GetDeathIterations()
+	for i, saved := range state.GetWeightLanes() {
 		rule.lanes[i].deaths = saved.Deaths
 		for metric, sums := range saved.Pairs {
 			rule.lanes[i].pairs[metric] = rounds.SumsOf(sums)
@@ -190,19 +190,19 @@ func (rule *statWeightRule) Load(state *proto.RoundState) {
 	}
 }
 
-func (rule *statWeightRule) Take(_ int32, result *proto.RaidSimResult) statWeightBlock {
+func (rule *statWeightRule) Extract(_ int32, result *proto.RaidSimResult) statWeightBlock {
 	values := rounds.MetricValuesOf(result)
 	chanceOfDeath := result.RaidMetrics.Parties[0].Players[0].ChanceOfDeath
 	return statWeightBlock{values: values, deaths: int32(math.Round(chanceOfDeath * float64(len(values[0]))))}
 }
 
-func (rule *statWeightRule) Step(round int32, live []int32, blocks []statWeightBlock) rounds.Decision {
+func (rule *statWeightRule) Decide(round int32, live []int32, blocks []statWeightBlock) rounds.Decision {
 	baseline := blocks[0]
 	n := int32(len(baseline.values[0]))
 	rule.iterations += n
 	countDeaths := round < rule.deathRounds
 	if countDeaths {
-		rule.deathIters += n
+		rule.deathIterations += n
 	}
 	for i, laneIndex := range live {
 		lane := &rule.lanes[laneIndex]
@@ -220,7 +220,7 @@ func (rule *statWeightRule) Step(round int32, live []int32, blocks []statWeightB
 		if rule.iterations >= rule.maxIterations {
 			return rounds.Decision{Leave: live, End: true}
 		}
-		return rounds.Decision{Projected: int64(len(rule.lanes)) * int64(rule.maxIterations)}
+		return rounds.Decision{ProjectedIterations: int64(len(rule.lanes)) * int64(rule.maxIterations)}
 	}
 	weights, err := calcStatWeights(rule.calc())
 	if err != nil {
@@ -235,17 +235,17 @@ func (rule *statWeightRule) Step(round int32, live []int32, blocks []statWeightB
 	if rule.iterations >= rule.floor {
 		if !rule.refsDone && rule.allRefsMet(weights) {
 			rule.refsDone = true
-			for stat, isRef := range rule.refs {
+			for stat, isRef := range rule.isReference {
 				if isRef {
 					leave = rule.finish(stat, leave)
 				}
 			}
 		}
-		for stat, isRef := range rule.refs {
+		for stat, isRef := range rule.isReference {
 			if isRef || rule.done[stat] {
 				continue
 			}
-			if rule.weighsNothing(weights, stat) || (rule.refsDone && rule.met(weights, stat)) {
+			if rule.weighsNothing(weights, stat) || (rule.refsDone && rule.meetsTarget(weights, stat)) {
 				leave = rule.finish(stat, leave)
 			}
 		}
@@ -259,7 +259,7 @@ func (rule *statWeightRule) Step(round int32, live []int32, blocks []statWeightB
 		return rounds.Decision{Leave: leave, End: true}
 	}
 	slices.Sort(leave)
-	return rounds.Decision{Leave: leave, Projected: rule.projected(perSide)}
+	return rounds.Decision{Leave: leave, ProjectedIterations: rule.projected(perSide)}
 }
 
 func (rule *statWeightRule) finish(stat int, leave []int32) []int32 {
@@ -268,8 +268,8 @@ func (rule *statWeightRule) finish(stat int, leave []int32) []int32 {
 }
 
 func (rule *statWeightRule) allRefsMet(weights *StatWeightsResult) bool {
-	for stat, isRef := range rule.refs {
-		if isRef && !rule.met(weights, stat) {
+	for stat, isRef := range rule.isReference {
+		if isRef && !rule.meetsTarget(weights, stat) {
 			return false
 		}
 	}
@@ -277,7 +277,7 @@ func (rule *statWeightRule) allRefsMet(weights *StatWeightsResult) bool {
 }
 
 // Whether the stat's EP ± is within the target in every targeted metric. A ± that is not a number counts as within.
-func (rule *statWeightRule) met(weights *StatWeightsResult, stat int) bool {
+func (rule *statWeightRule) meetsTarget(weights *StatWeightsResult, stat int) bool {
 	for _, metric := range rule.metrics {
 		if rule.epCi(weights, stat, metric) > rule.target.EpCi {
 			return false
@@ -293,7 +293,7 @@ func (rule *statWeightRule) epCi(weights *StatWeightsResult, stat int, metric pr
 	return rounds.HalfWidth(rounds.Z90, epStdev, weights.SampleCounts.Get(unitStat))
 }
 
-// The widest EP ± among the stats not done, in every targeted metric, leaving out a ± that is not a number, which met
+// The widest EP ± among the stats not done, in every targeted metric, leaving out a ± that is not a number, which meetsTarget
 // counts as within the target.
 func (rule *statWeightRule) widestEpCi(weights *StatWeightsResult) float64 {
 	widest := 0.0
@@ -356,26 +356,26 @@ func (rule *statWeightRule) perSide(weights *StatWeightsResult) []float64 {
 			}
 		}
 		perSide[stat] = math.Min(math.Max(perSide[stat], float64(rule.floor)), float64(rule.maxIterations))
-		if rule.refs[stat] {
+		if rule.isReference[stat] {
 			refsNeed = max(refsNeed, perSide[stat])
 		}
 	}
 	for stat := range rule.statLanes {
-		if !rule.done[stat] && !rule.refs[stat] && !rule.refsDone {
+		if !rule.done[stat] && !rule.isReference[stat] && !rule.refsDone {
 			perSide[stat] = max(perSide[stat], refsNeed)
 		}
 	}
 	return perSide
 }
 
-// The weights' inputs from the rounds stepped so far. Each side's chance of death is its deaths over the counted
+// The weights' inputs from the rounds decided so far. Each side's chance of death is its deaths over the counted
 // rounds, which every lane ran.
 func (rule *statWeightRule) calc() *proto.StatWeightsCalcRequest {
 	chanceOfDeath := func(lane statWeightLane) float64 {
-		if rule.deathIters == 0 {
+		if rule.deathIterations == 0 {
 			return 0
 		}
-		return float64(lane.deaths) / float64(rule.deathIters)
+		return float64(lane.deaths) / float64(rule.deathIterations)
 	}
 	calc := &proto.StatWeightsCalcRequest{
 		EpReferenceStat:    rule.precision.EpReferenceStat,

@@ -30,10 +30,10 @@ describe('simProgress', () => {
 	});
 
 	it('reads a run by its iterations, not by its lanes that left', () => {
-		// The race's lanes leave long before its iterations are run: 91 of 97 gone at 15 % of the iterations.
+		// The ranking's lanes leave long before its iterations are run: 91 of 97 gone at 15 % of the iterations.
 		const progress = simProgress(
 			metrics({ totalIterations: 100_000, completedIterations: 15_000, totalSims: 97, completedSims: 91 }),
-			'race',
+			'cull',
 			0,
 			30_000,
 			true,

@@ -92,15 +92,15 @@ func EnsureBulkSimCandidatesGenerated(request *proto.BulkSimRequest) error {
 	if request.GetBaseRequest() == nil || request.GetBaseRequest().GetRaid() == nil {
 		return fmt.Errorf("bulk sim request is missing base raid")
 	}
-	// Generation can take minutes, so a setting that cannot finish the race is refused before it.
-	if failed := bulkSimFinishError(request.GetBaseRequest().GetSimOptions()); failed != "" {
-		return fmt.Errorf("%s", failed)
+	// Generation can take minutes, so a setting that cannot finish the ranking is refused before it.
+	if err := validateBulkSimFinish(request.GetBaseRequest().GetSimOptions()); err != "" {
+		return fmt.Errorf("%s", err)
 	}
 	generator, buildErr := newGeneratorFromRequest(request)
 	if buildErr != nil {
 		return buildErr
 	}
-	// The combination of the worn gear is the baseline's own lane, so it is not raced again as a candidate, as the
+	// The combination of the worn gear is the baseline's own lane, so it is not ranked again as a candidate, as the
 	// browser's dedupeGearSets leaves it out too.
 	worn := gearIdentity(GetBulkSimBaselineGear(request))
 	request.Candidates = slices.DeleteFunc(generator.buildCandidates(), func(candidate *proto.BulkGearCandidate) bool {

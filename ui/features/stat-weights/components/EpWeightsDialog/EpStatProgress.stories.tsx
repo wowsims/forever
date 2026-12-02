@@ -29,7 +29,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Running: Story = {};
 
-/** Before the first round is stepped no stat has a ±, so no line has moved. */
+/** Before the first round is decided no stat has a ±, so no line has moved. */
 export const BeforeTheFirstRound: Story = {
 	args: { rows: ['Strength', 'Agility', 'Hit', 'Crit', 'Haste'].map(name => ({ name, done: false, progress: 0 })) },
 };

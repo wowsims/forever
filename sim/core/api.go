@@ -75,12 +75,12 @@ func runWithRequestId(requestId string, progress chan *proto.ProgressMetrics, un
 }
 
 func StatWeightsAsync(request *proto.StatWeightsRequest, progress chan *proto.ProgressMetrics, requestId string) {
-	runWithRequestId(requestId, progress, func(failed *proto.ErrorOutcome) *proto.ProgressMetrics {
-		return &proto.ProgressMetrics{FinalWeightResult: &proto.StatWeightsResult{Error: failed}}
+	runWithRequestId(requestId, progress, func(err *proto.ErrorOutcome) *proto.ProgressMetrics {
+		return &proto.ProgressMetrics{FinalWeightResult: &proto.StatWeightsResult{Error: err}}
 	}, func(signals simsignals.Signals) {
-		// A panic outside every sim's recover, in the setup or in the rule's step, ends the run with its error.
+		// A panic outside every sim's recover, in the setup or in the rule's decision, ends the run with its error.
 		result := func() (result *proto.StatWeightsResult) {
-			defer RecoverUnlessTest(request.GetSimOptions().GetIsTest(), func(failed *proto.ErrorOutcome) { result = &proto.StatWeightsResult{Error: failed} })
+			defer RecoverUnlessTest(request.GetSimOptions().GetIsTest(), func(err *proto.ErrorOutcome) { result = &proto.StatWeightsResult{Error: err} })
 			return runStatWeights(request, progress, signals)
 		}()
 		progress <- &proto.ProgressMetrics{FinalWeightResult: result}
@@ -97,12 +97,12 @@ func StatWeightCompute(request *proto.StatWeightsCalcRequest) *proto.StatWeights
 }
 
 func StatSweepAsync(request *proto.StatSweepRequest, progress chan *proto.ProgressMetrics, requestId string) {
-	runWithRequestId(requestId, progress, func(failed *proto.ErrorOutcome) *proto.ProgressMetrics {
-		return &proto.ProgressMetrics{FinalSweepResult: &proto.StatSweepResult{Error: failed}}
+	runWithRequestId(requestId, progress, func(err *proto.ErrorOutcome) *proto.ProgressMetrics {
+		return &proto.ProgressMetrics{FinalSweepResult: &proto.StatSweepResult{Error: err}}
 	}, func(signals simsignals.Signals) {
-		// A panic outside every sim's recover, in the setup or in the rule's step, ends the run with its error.
+		// A panic outside every sim's recover, in the setup or in the rule's decision, ends the run with its error.
 		result := func() (result *proto.StatSweepResult) {
-			defer RecoverUnlessTest(request.GetBaseRequest().GetSimOptions().GetIsTest(), func(failed *proto.ErrorOutcome) { result = &proto.StatSweepResult{Error: failed} })
+			defer RecoverUnlessTest(request.GetBaseRequest().GetSimOptions().GetIsTest(), func(err *proto.ErrorOutcome) { result = &proto.StatSweepResult{Error: err} })
 			return runStatSweep(request, progress, signals)
 		}()
 		progress <- &proto.ProgressMetrics{FinalSweepResult: result}
@@ -111,9 +111,9 @@ func StatSweepAsync(request *proto.StatSweepRequest, progress chan *proto.Progre
 
 // The lanes and rule of one stat's sweep, for a run the browser schedules.
 func StatSweepRequests(request *proto.StatSweepRequest) *proto.StatSweepRequestsData {
-	data, failed := buildStatSweepRequests(request)
-	if failed != nil {
-		return &proto.StatSweepRequestsData{Error: failed}
+	data, err := buildStatSweepRequests(request)
+	if err != nil {
+		return &proto.StatSweepRequestsData{Error: err}
 	}
 	return data
 }
@@ -125,8 +125,8 @@ func RunRaidSim(request *proto.RaidSimRequest) *proto.RaidSimResult {
 	return RunSim(request, nil, simsignals.CreateSignals())
 }
 
-func raidSimUnregistered(failed *proto.ErrorOutcome) *proto.ProgressMetrics {
-	return &proto.ProgressMetrics{FinalRaidResult: &proto.RaidSimResult{Error: failed}}
+func raidSimUnregistered(err *proto.ErrorOutcome) *proto.ProgressMetrics {
+	return &proto.ProgressMetrics{FinalRaidResult: &proto.RaidSimResult{Error: err}}
 }
 
 func RunRaidSimAsync(request *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, requestId string) {
@@ -135,15 +135,15 @@ func RunRaidSimAsync(request *proto.RaidSimRequest, progress chan *proto.Progres
 	})
 }
 
-// The sim on LaneWorkers goroutines, one in wasm.
+// The sim on SimWorkers goroutines, one in wasm.
 func RunRaidSimConcurrent(request *proto.RaidSimRequest) *proto.RaidSimResult {
-	return runSim(request, nil, simsignals.CreateSignals(), LaneWorkers(request.SimOptions))
+	return dispatchSim(request, nil, simsignals.CreateSignals(), SimWorkers(request.SimOptions))
 }
 
-// The sim on LaneWorkers goroutines, one in wasm.
+// The sim on SimWorkers goroutines, one in wasm.
 func RunRaidSimConcurrentAsync(request *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, requestId string) {
 	runWithRequestId(requestId, progress, raidSimUnregistered, func(signals simsignals.Signals) {
-		runSim(request, progress, signals, LaneWorkers(request.SimOptions))
+		dispatchSim(request, progress, signals, SimWorkers(request.SimOptions))
 	})
 }
 

@@ -24,20 +24,20 @@ func abortedBlock() *proto.RaidSimResult {
 	return &proto.RaidSimResult{Error: &proto.ErrorOutcome{Type: proto.ErrorOutcomeType_ErrorOutcomeAborted}}
 }
 
-func runWithin(t *testing.T, plan Plan[float64]) *proto.ErrorOutcome {
+func runWithin(t *testing.T, options RunOptions[float64]) *proto.ErrorOutcome {
 	t.Helper()
 	done := make(chan *proto.ErrorOutcome, 1)
-	go func() { done <- Run(plan) }()
+	go func() { done <- Run(options) }()
 	select {
-	case failed := <-done:
-		return failed
+	case err := <-done:
+		return err
 	case <-time.After(10 * time.Second):
 		t.Fatal("Run did not return")
 		return nil
 	}
 }
 
-// Blocks that finish in a random order on any worker count give the same steps, and no more than Workers blocks
+// Blocks that finish in a random order on any worker count give the same decisions, and no more than Workers blocks
 // ever run at once.
 func TestRunDecidesIndependentOfWorkers(t *testing.T) {
 	for _, workers := range []int{1, 2, 3, 8} {
@@ -49,8 +49,8 @@ func TestRunDecidesIndependentOfWorkers(t *testing.T) {
 			for i := range delays {
 				delays[i] = time.Duration(rng.IntN(500)) * time.Microsecond
 			}
-			failed := runWithin(t, Plan[float64]{
-				Lanes:     4,
+			err := runWithin(t, RunOptions[float64]{
+				LaneCount: 4,
 				MaxRounds: 8,
 				Workers:   workers,
 				Rule:      rule,
@@ -64,11 +64,11 @@ func TestRunDecidesIndependentOfWorkers(t *testing.T) {
 				},
 				Signals: simsignals.CreateSignals(),
 			})
-			if rounds := len(rule.recorded()); failed != nil || rounds != 6 {
-				t.Fatalf("%d workers, seed %d: %d rounds, failed %v; want 6 rounds", workers, seed, rounds, failed)
+			if rounds := len(rule.recorded()); err != nil || rounds != 6 {
+				t.Fatalf("%d workers, seed %d: %d rounds, failed %v; want 6 rounds", workers, seed, rounds, err)
 			}
-			if got := rule.recorded(); !slices.Equal(got, leavingSteps) {
-				t.Fatalf("%d workers, seed %d: steps %q, want %q", workers, seed, got, leavingSteps)
+			if got := rule.recorded(); !slices.Equal(got, leavingDecisions) {
+				t.Fatalf("%d workers, seed %d: decisions %q, want %q", workers, seed, got, leavingDecisions)
 			}
 			if mostRunning.Load() > int32(workers) {
 				t.Fatalf("%d workers: %d blocks ran at once", workers, mostRunning.Load())
@@ -77,11 +77,11 @@ func TestRunDecidesIndependentOfWorkers(t *testing.T) {
 	}
 }
 
-// With no end from the rule, the run steps every round below MaxRounds and returns.
+// With no end from the rule, the run decides every round below MaxRounds and returns.
 func TestRunStopsAtMaxRounds(t *testing.T) {
 	rule := &scriptRule{decisions: map[int32]Decision{}}
-	failed := runWithin(t, Plan[float64]{
-		Lanes:     2,
+	err := runWithin(t, RunOptions[float64]{
+		LaneCount: 2,
 		MaxRounds: 5,
 		Workers:   3,
 		Rule:      rule,
@@ -90,16 +90,16 @@ func TestRunStopsAtMaxRounds(t *testing.T) {
 		},
 		Signals: simsignals.CreateSignals(),
 	})
-	if failed != nil || len(rule.recorded()) != 5 {
-		t.Fatalf("%d steps, failed %v; want 5", len(rule.recorded()), failed)
+	if err != nil || len(rule.recorded()) != 5 {
+		t.Fatalf("%d decisions, failed %v; want 5", len(rule.recorded()), err)
 	}
 }
 
 // A block of an lane that leaves is aborted while it runs, and its error is dropped.
 func TestRunAbortsALeavingLane(t *testing.T) {
 	rule := &scriptRule{decisions: map[int32]Decision{0: {Leave: []int32{1}}}}
-	failed := runWithin(t, Plan[float64]{
-		Lanes:     2,
+	err := runWithin(t, RunOptions[float64]{
+		LaneCount: 2,
 		MaxRounds: 3,
 		Workers:   4,
 		Rule:      rule,
@@ -112,8 +112,8 @@ func TestRunAbortsALeavingLane(t *testing.T) {
 		},
 		Signals: simsignals.CreateSignals(),
 	})
-	if rounds := len(rule.recorded()); failed != nil || rounds != 3 {
-		t.Fatalf("%d rounds, failed %v; want 3 rounds", rounds, failed)
+	if rounds := len(rule.recorded()); err != nil || rounds != 3 {
+		t.Fatalf("%d rounds, failed %v; want 3 rounds", rounds, err)
 	}
 }
 
@@ -121,8 +121,8 @@ func TestRunAbortsALeavingLane(t *testing.T) {
 func TestRunAbort(t *testing.T) {
 	signals := simsignals.CreateSignals()
 	var waiting, aborted atomic.Int32
-	failed := runWithin(t, Plan[float64]{
-		Lanes:     1,
+	err := runWithin(t, RunOptions[float64]{
+		LaneCount: 1,
 		MaxRounds: 1000,
 		Workers:   3,
 		Rule:      &scriptRule{decisions: map[int32]Decision{}},
@@ -140,8 +140,8 @@ func TestRunAbort(t *testing.T) {
 		},
 		Signals: signals,
 	})
-	if failed.GetType() != proto.ErrorOutcomeType_ErrorOutcomeAborted {
-		t.Fatalf("failed %v, want the aborted error", failed)
+	if err.GetType() != proto.ErrorOutcomeType_ErrorOutcomeAborted {
+		t.Fatalf("failed %v, want the aborted error", err)
 	}
 	deadline := time.Now().Add(5 * time.Second)
 	for aborted.Load() < waiting.Load() && time.Now().Before(deadline) {
@@ -154,14 +154,14 @@ func TestRunAbort(t *testing.T) {
 
 type panicRule struct{}
 
-func (panicRule) Take(int32, *proto.RaidSimResult) float64 { return 0 }
+func (panicRule) Extract(int32, *proto.RaidSimResult) float64 { return 0 }
 
-func (panicRule) Step(int32, []int32, []float64) Decision { panic("the rule failed") }
+func (panicRule) Decide(int32, []int32, []float64) Decision { panic("the rule failed") }
 
-func TestRunPanicInStepAbortsRunningBlocks(t *testing.T) {
+func TestRunPanicInDecideAbortsRunningBlocks(t *testing.T) {
 	var entered, aborted atomic.Int32
-	plan := Plan[float64]{
-		Lanes:     1,
+	options := RunOptions[float64]{
+		LaneCount: 1,
 		MaxRounds: 10,
 		Workers:   3,
 		Rule:      panicRule{},
@@ -182,7 +182,7 @@ func TestRunPanicInStepAbortsRunningBlocks(t *testing.T) {
 	recovered := make(chan any, 1)
 	go func() {
 		defer func() { recovered <- recover() }()
-		Run(plan)
+		Run(options)
 	}()
 	select {
 	case r := <-recovered:
@@ -208,8 +208,8 @@ func TestRunPanicInABlockReachesTheCaller(t *testing.T) {
 		recovered := make(chan any, 1)
 		go func() {
 			defer func() { recovered <- recover() }()
-			Run(Plan[float64]{
-				Lanes:     1,
+			Run(RunOptions[float64]{
+				LaneCount: 1,
 				MaxRounds: 4,
 				Workers:   workers,
 				Rule:      &scriptRule{},
@@ -239,8 +239,8 @@ func TestRunInWasmChecksTheAbortBeforeTheNextBlock(t *testing.T) {
 	signals := simsignals.CreateSignals()
 	var started []int32
 	rule := &scriptRule{decisions: map[int32]Decision{}}
-	failed := runWithin(t, Plan[float64]{
-		Lanes:     1,
+	err := runWithin(t, RunOptions[float64]{
+		LaneCount: 1,
 		MaxRounds: 5,
 		Workers:   1,
 		Rule:      rule,
@@ -248,12 +248,12 @@ func TestRunInWasmChecksTheAbortBeforeTheNextBlock(t *testing.T) {
 			started = append(started, round)
 			return scriptedBlock(0, round)
 		},
-		Progress: func(Progress) { signals.Abort.Trigger() },
-		Signals:  signals,
-		InWasm:   true,
+		OnProgress: func(Progress) { signals.Abort.Trigger() },
+		Signals:    signals,
+		InWasm:     true,
 	})
-	if rounds := len(rule.recorded()); failed.GetType() != proto.ErrorOutcomeType_ErrorOutcomeAborted || rounds != 1 || !slices.Equal(started, []int32{0}) {
-		t.Fatalf("%d rounds, blocks %v started, failed %v; want the abort after round 0 and no other block", rounds, started, failed)
+	if rounds := len(rule.recorded()); err.GetType() != proto.ErrorOutcomeType_ErrorOutcomeAborted || rounds != 1 || !slices.Equal(started, []int32{0}) {
+		t.Fatalf("%d rounds, blocks %v started, failed %v; want the abort after round 0 and no other block", rounds, started, err)
 	}
 }
 
@@ -261,9 +261,9 @@ func TestRunInWasmChecksTheAbortBeforeTheNextBlock(t *testing.T) {
 // the fraction shown never falls, and the last report reads the 10 + 3 × 100 iterations the run keeps.
 func TestRunProgressNeverFallsWhenALaneLeaves(t *testing.T) {
 	var reports []Progress
-	rule := &scriptRule{decisions: map[int32]Decision{0: {Leave: []int32{0}, Projected: 1000}, 1: {Projected: 1000}}}
-	failed := runWithin(t, Plan[float64]{
-		Lanes:     2,
+	rule := &scriptRule{decisions: map[int32]Decision{0: {Leave: []int32{0}, ProjectedIterations: 1000}, 1: {ProjectedIterations: 1000}}}
+	err := runWithin(t, RunOptions[float64]{
+		LaneCount: 2,
 		MaxRounds: 3,
 		Workers:   3,
 		Rule:      rule,
@@ -281,12 +281,12 @@ func TestRunProgressNeverFallsWhenALaneLeaves(t *testing.T) {
 			}
 			return scriptedBlock(lane, round)
 		},
-		Progress:  func(p Progress) { reports = append(reports, p) },
-		Projected: 1000,
-		Signals:   simsignals.CreateSignals(),
+		OnProgress:   func(p Progress) { reports = append(reports, p) },
+		InitialTotal: 1000,
+		Signals:      simsignals.CreateSignals(),
 	})
-	if rounds := len(rule.recorded()); failed != nil || rounds != 3 {
-		t.Fatalf("%d rounds, failed %v; want 3 rounds", rounds, failed)
+	if rounds := len(rule.recorded()); err != nil || rounds != 3 {
+		t.Fatalf("%d rounds, failed %v; want 3 rounds", rounds, err)
 	}
 	sawBlockReport, sawLeave := false, false
 	for i, p := range reports {
@@ -310,16 +310,16 @@ func TestRunProgressNeverFallsWhenALaneLeaves(t *testing.T) {
 	}
 }
 
-// An error in a block past the end never fails the run; one in a stepped round does.
-func TestRunErrorCountsWhenItsRoundSteps(t *testing.T) {
+// An error in a block past the end never fails the run; one in a decided round does.
+func TestRunErrorCountsWhenItsRoundIsDecided(t *testing.T) {
 	for _, endAtRound0 := range []bool{true, false} {
 		decisions := map[int32]Decision{}
 		if endAtRound0 {
 			decisions[0] = Decision{End: true}
 		}
 		roundOneDone := make(chan struct{})
-		failed := runWithin(t, Plan[float64]{
-			Lanes:     1,
+		err := runWithin(t, RunOptions[float64]{
+			LaneCount: 1,
 			MaxRounds: 3,
 			Workers:   2,
 			Rule:      &scriptRule{decisions: decisions},
@@ -337,11 +337,11 @@ func TestRunErrorCountsWhenItsRoundSteps(t *testing.T) {
 			},
 			Signals: simsignals.CreateSignals(),
 		})
-		if endAtRound0 && failed != nil {
-			t.Fatalf("ending at round 0: failed %v, want no error", failed)
+		if endAtRound0 && err != nil {
+			t.Fatalf("ending at round 0: failed %v, want no error", err)
 		}
-		if !endAtRound0 && failed.GetMessage() != "round 1" {
-			t.Fatalf("running on: failed %v, want round 1's error", failed)
+		if !endAtRound0 && err.GetMessage() != "round 1" {
+			t.Fatalf("running on: failed %v, want round 1's error", err)
 		}
 	}
 }
@@ -384,7 +384,7 @@ func TestRunProgressUnderShuffledPartialReports(t *testing.T) {
 			decisions := leavingScript()
 			for round, projected := range []int64{1200, 4000, 900, 3000, 2500, 5000} {
 				d := decisions[int32(round)]
-				d.Projected = projected
+				d.ProjectedIterations = projected
 				decisions[int32(round)] = d
 			}
 			rng := rand.New(rand.NewPCG(seed, uint64(workers)))
@@ -395,8 +395,8 @@ func TestRunProgressUnderShuffledPartialReports(t *testing.T) {
 			var reports []timedProgress
 			name := fmt.Sprintf("%d workers, seed %d", workers, seed)
 			rule := &scriptRule{decisions: decisions}
-			failed := runWithin(t, Plan[float64]{
-				Lanes:     4,
+			err := runWithin(t, RunOptions[float64]{
+				LaneCount: 4,
 				MaxRounds: 8,
 				Workers:   workers,
 				Rule:      rule,
@@ -410,17 +410,17 @@ func TestRunProgressUnderShuffledPartialReports(t *testing.T) {
 					}
 					return scriptedBlock(lane, round)
 				},
-				Progress: func(p Progress) { reports = append(reports, timedProgress{p, time.Now()}) },
-				Signals:  simsignals.CreateSignals(),
+				OnProgress: func(p Progress) { reports = append(reports, timedProgress{p, time.Now()}) },
+				Signals:    simsignals.CreateSignals(),
 			})
-			if rounds := len(rule.recorded()); failed != nil || rounds != 6 {
-				t.Fatalf("%s: %d rounds, failed %v; want 6 rounds", name, rounds, failed)
+			if rounds := len(rule.recorded()); err != nil || rounds != 6 {
+				t.Fatalf("%s: %d rounds, failed %v; want 6 rounds", name, rounds, err)
 			}
 			if len(reports) == 0 {
 				t.Fatalf("%s: no progress", name)
 			}
 			checkProgressMovesForward(t, name, reports)
-			// The six stepped rounds keep 4, 4, 3, 3, 2 and 2 blocks; the blocks run ahead of a lane's leave never count.
+			// The six decided rounds keep 4, 4, 3, 3, 2 and 2 blocks; the blocks run ahead of a lane's leave never count.
 			if end := reports[len(reports)-1].Completed; end != 1800 {
 				t.Errorf("%s: %d iterations at the end, want the 1800 kept", name, end)
 			}
@@ -433,9 +433,9 @@ func TestRunProgressUnderShuffledPartialReports(t *testing.T) {
 // iterations the run keeps.
 func TestRunProgressEndsOnTheKeptCountWhenLanesLeaveWhileWorkersRunAhead(t *testing.T) {
 	var reports []timedProgress
-	rule := &scriptRule{decisions: map[int32]Decision{0: {Leave: []int32{2}, Projected: 1000}, 2: {Leave: []int32{1}, Projected: 900}}}
-	failed := runWithin(t, Plan[float64]{
-		Lanes:     3,
+	rule := &scriptRule{decisions: map[int32]Decision{0: {Leave: []int32{2}, ProjectedIterations: 1000}, 2: {Leave: []int32{1}, ProjectedIterations: 900}}}
+	err := runWithin(t, RunOptions[float64]{
+		LaneCount: 3,
 		MaxRounds: 5,
 		Workers:   6,
 		Rule:      rule,
@@ -445,12 +445,12 @@ func TestRunProgressEndsOnTheKeptCountWhenLanesLeaveWhileWorkersRunAhead(t *test
 			}
 			return scriptedBlock(lane, round)
 		},
-		Progress:  func(p Progress) { reports = append(reports, timedProgress{p, time.Now()}) },
-		Projected: 1500,
-		Signals:   simsignals.CreateSignals(),
+		OnProgress:   func(p Progress) { reports = append(reports, timedProgress{p, time.Now()}) },
+		InitialTotal: 1500,
+		Signals:      simsignals.CreateSignals(),
 	})
-	if rounds := len(rule.recorded()); failed != nil || rounds != 5 {
-		t.Fatalf("%d rounds, failed %v; want 5 rounds", rounds, failed)
+	if rounds := len(rule.recorded()); err != nil || rounds != 5 {
+		t.Fatalf("%d rounds, failed %v; want 5 rounds", rounds, err)
 	}
 	checkProgressMovesForward(t, "run ahead", reports)
 	if !slices.ContainsFunc(reports, func(p timedProgress) bool { return p.LanesDone == 0 && p.Completed > 900 }) {
@@ -464,8 +464,8 @@ func TestRunProgressEndsOnTheKeptCountWhenLanesLeaveWhileWorkersRunAhead(t *test
 // A running block's reports count before it ends: the bar moves while one long block runs.
 func TestRunProgressCountsARunningBlock(t *testing.T) {
 	var reports []timedProgress
-	failed := runWithin(t, Plan[float64]{
-		Lanes:     1,
+	err := runWithin(t, RunOptions[float64]{
+		LaneCount: 1,
 		MaxRounds: 1,
 		Workers:   1,
 		Rule:      &scriptRule{decisions: map[int32]Decision{}},
@@ -476,12 +476,12 @@ func TestRunProgressCountsARunningBlock(t *testing.T) {
 			}
 			return scriptedBlock(lane, round)
 		},
-		Progress:  func(p Progress) { reports = append(reports, timedProgress{p, time.Now()}) },
-		Projected: 100,
-		Signals:   simsignals.CreateSignals(),
+		OnProgress:   func(p Progress) { reports = append(reports, timedProgress{p, time.Now()}) },
+		InitialTotal: 100,
+		Signals:      simsignals.CreateSignals(),
 	})
-	if failed != nil {
-		t.Fatalf("failed %v", failed)
+	if err != nil {
+		t.Fatalf("failed %v", err)
 	}
 	if len(reports) < 3 || reports[0].Completed >= 100 {
 		t.Fatalf("reports %+v, want some while the block runs and one at its end", reports)
@@ -489,20 +489,20 @@ func TestRunProgressCountsARunningBlock(t *testing.T) {
 	checkProgressMovesForward(t, "one block", reports)
 }
 
-type steppedRule struct {
+type decidedRun struct {
 	*scriptRule
-	stepped bool
+	decided bool
 }
 
-func (r *steppedRule) Step(round int32, live []int32, blocks []float64) Decision {
-	r.stepped = true
-	return r.scriptRule.Step(round, live, blocks)
+func (r *decidedRun) Decide(round int32, live []int32, blocks []float64) Decision {
+	r.decided = true
+	return r.scriptRule.Decide(round, live, blocks)
 }
 
 // With the cap as the total until the first decision, what 16 running blocks report before it holds no fraction: the
 // first report after it shows the run against the rule's projection.
 func TestRunProgressHoldsNothingFromBeforeTheFirstDecision(t *testing.T) {
-	rule := &steppedRule{scriptRule: &scriptRule{decisions: map[int32]Decision{0: {Projected: 3900}, 1: {Projected: 3900}, 2: {End: true}}}}
+	rule := &decidedRun{scriptRule: &scriptRule{decisions: map[int32]Decision{0: {ProjectedIterations: 3900}, 1: {ProjectedIterations: 3900}, 2: {End: true}}}}
 	reportedBefore, released := make(chan struct{}), make(chan struct{})
 	var sawBefore bool
 	var first *Progress
@@ -513,8 +513,8 @@ func TestRunProgressHoldsNothingFromBeforeTheFirstDecision(t *testing.T) {
 			t.Error("no report came")
 		}
 	}
-	failed := runWithin(t, Plan[float64]{
-		Lanes:     1,
+	err := runWithin(t, RunOptions[float64]{
+		LaneCount: 1,
 		MaxRounds: 100,
 		Workers:   16,
 		Rule:      rule,
@@ -530,33 +530,33 @@ func TestRunProgressHoldsNothingFromBeforeTheFirstDecision(t *testing.T) {
 			}
 			return scriptedBlock(lane, round)
 		},
-		Progress: func(p Progress) {
+		OnProgress: func(p Progress) {
 			switch {
-			case !rule.stepped && !sawBefore && p.Completed == 15*90:
+			case !rule.decided && !sawBefore && p.Completed == 15*90:
 				sawBefore = true
 				close(reportedBefore)
-			case rule.stepped && first == nil:
+			case rule.decided && first == nil:
 				first = &p
 				close(released)
 			}
 		},
-		Projected: 100 * 100,
-		Signals:   simsignals.CreateSignals(),
+		InitialTotal: 100 * 100,
+		Signals:      simsignals.CreateSignals(),
 	})
-	if failed != nil {
-		t.Fatalf("failed %v", failed)
+	if err != nil {
+		t.Fatalf("failed %v", err)
 	}
 	if first == nil || first.Completed != 100+15*90 || first.Total != 3900 {
 		t.Fatalf("first report after the decision %+v, want %d of 3900", first, 100+15*90)
 	}
 }
 
-// A report carries the raid's DPS and HPS sums over the counted blocks whose round is not stepped: a running block's as
-// it last reported them and a finished block's from its result. A stepped round's block leaves them.
-func TestRunProgressSumsTheBlocksAheadOfTheSteppedRounds(t *testing.T) {
-	rule := &steppedRule{scriptRule: &scriptRule{decisions: map[int32]Decision{0: {Projected: 100 * 100}, 1: {End: true}}}}
-	sawRunning, sawFinished, sawStepped := make(chan struct{}), make(chan struct{}), make(chan struct{})
-	var running, finished, stepped *Progress
+// A report carries the raid's DPS and HPS sums over the counted blocks whose round is not decided: a running block's as
+// it last reported them and a finished block's from its result. A decided round's block leaves them.
+func TestRunProgressSumsThePendingBlocksPastTheDecidedRounds(t *testing.T) {
+	rule := &decidedRun{scriptRule: &scriptRule{decisions: map[int32]Decision{0: {ProjectedIterations: 100 * 100}, 1: {End: true}}}}
+	sawRunning, sawFinished, sawDecided := make(chan struct{}), make(chan struct{}), make(chan struct{})
+	var running, finished, decided *Progress
 	await := func(signal chan struct{}) {
 		select {
 		case <-signal:
@@ -573,8 +573,8 @@ func TestRunProgressSumsTheBlocksAheadOfTheSteppedRounds(t *testing.T) {
 		}
 		return &proto.RaidSimResult{IterationsDone: 100, RaidMetrics: &proto.RaidMetrics{Dps: metric(dps), Hps: metric(hps)}}
 	}
-	failed := runWithin(t, Plan[float64]{
-		Lanes:           1,
+	err := runWithin(t, RunOptions[float64]{
+		LaneCount:       1,
 		MaxRounds:       100,
 		BlockIterations: 100,
 		Workers:         3,
@@ -586,52 +586,52 @@ func TestRunProgressSumsTheBlocksAheadOfTheSteppedRounds(t *testing.T) {
 				return averaging(5000, 5000)
 			case 1:
 				report(50, flat(50, 800), flat(50, 80))
-				await(sawStepped)
+				await(sawDecided)
 				return averaging(800, 80)
 			case 2:
 				await(sawRunning)
 				return averaging(1100, 20)
 			}
-			await(sawStepped)
+			await(sawDecided)
 			return scriptedBlock(0, round)
 		},
-		Progress: func(p Progress) {
+		OnProgress: func(p Progress) {
 			switch {
-			case !rule.stepped && running == nil && p.Completed == 50:
+			case !rule.decided && running == nil && p.Completed == 50:
 				running = &p
 				close(sawRunning)
-			case !rule.stepped && finished == nil && p.Completed == 150:
+			case !rule.decided && finished == nil && p.Completed == 150:
 				finished = &p
 				close(sawFinished)
-			case rule.stepped && stepped == nil:
-				stepped = &p
-				close(sawStepped)
+			case rule.decided && decided == nil:
+				decided = &p
+				close(sawDecided)
 			}
 		},
-		Projected: 100 * 100,
-		Signals:   simsignals.CreateSignals(),
+		InitialTotal: 100 * 100,
+		Signals:      simsignals.CreateSignals(),
 	})
-	if failed != nil {
-		t.Fatalf("failed %v", failed)
+	if err != nil {
+		t.Fatalf("failed %v", err)
 	}
-	if running == nil || running.AheadDps != flat(50, 800) || running.AheadHps != flat(50, 80) {
+	if running == nil || running.PendingDps != flat(50, 800) || running.PendingHps != flat(50, 80) {
 		t.Errorf("with block 1 at 50 iterations the report is %+v, want its sums at 800 DPS and 80 HPS", running)
 	}
-	ahead := Sums{N: 150, Sum: 50*800 + 100*1100, SumSq: 50*800*800 + 100*1100*1100}
-	if finished == nil || finished.AheadDps != ahead || finished.AheadHps.Mean() != 40 {
+	pending := Sums{N: 150, Sum: 50*800 + 100*1100, SumSq: 50*800*800 + 100*1100*1100}
+	if finished == nil || finished.PendingDps != pending || finished.PendingHps.Mean() != 40 {
 		t.Errorf("with block 2 finished the report is %+v, want the sums of the 150 iterations at 1000 DPS and 40 HPS", finished)
 	}
-	if stepped == nil || stepped.Completed != 250 || stepped.AheadDps != ahead || stepped.Forecast {
-		t.Errorf("the first report after the step is %+v, want 250 iterations with blocks 1 and 2 still ahead and no forecast", stepped)
+	if decided == nil || decided.Completed != 250 || decided.PendingDps != pending || decided.IsForecast {
+		t.Errorf("the first report after the decision is %+v, want 250 iterations with blocks 1 and 2 still pending and no forecast", decided)
 	}
 }
 
-// Until round 0 is stepped the total is what ProjectAhead makes of the sums of every block that has reported, a block
-// past that total among them, and the count runs against it. Once a round is stepped the rule's projection takes over.
-func TestRunProgressForecastsTheTotalFromTheBlocksUntilTheFirstStep(t *testing.T) {
-	rule := &steppedRule{scriptRule: &scriptRule{decisions: map[int32]Decision{0: {Projected: 700}, 1: {Projected: 700}, 2: {End: true}}}}
-	sawForecast, sawStepped := make(chan struct{}), make(chan struct{})
-	var forecast, stepped *Progress
+// Until round 0 is decided the total is what Forecast makes of the sums of every block that has reported, a block
+// past that total among them, and the count runs against it. Once a round is decided the rule's projection takes over.
+func TestRunProgressForecastsTheTotalFromTheBlocksUntilTheFirstDecision(t *testing.T) {
+	rule := &decidedRun{scriptRule: &scriptRule{decisions: map[int32]Decision{0: {ProjectedIterations: 700}, 1: {ProjectedIterations: 700}, 2: {End: true}}}}
+	sawForecast, sawDecided := make(chan struct{}), make(chan struct{})
+	var forecast, decided *Progress
 	var asked []int32
 	await := func(signal chan struct{}) {
 		select {
@@ -639,8 +639,8 @@ func TestRunProgressForecastsTheTotalFromTheBlocksUntilTheFirstStep(t *testing.T
 		case <-time.After(5 * time.Second): // The checks on the reports name what never came.
 		}
 	}
-	failed := runWithin(t, Plan[float64]{
-		Lanes:           1,
+	err := runWithin(t, RunOptions[float64]{
+		LaneCount:       1,
 		MaxRounds:       100,
 		BlockIterations: 100,
 		Workers:         4,
@@ -653,22 +653,22 @@ func TestRunProgressForecastsTheTotalFromTheBlocksUntilTheFirstStep(t *testing.T
 			if round < 4 {
 				report(60, Sums{N: 60, Sum: 60}, Sums{})
 			}
-			await(sawStepped)
+			await(sawDecided)
 			return scriptedBlock(0, round)
 		},
-		Progress: func(p Progress) {
+		OnProgress: func(p Progress) {
 			switch {
-			case !rule.stepped && forecast == nil && p.Forecast:
+			case !rule.decided && forecast == nil && p.IsForecast:
 				forecast = &p
 				close(sawForecast)
-			case rule.stepped && stepped == nil:
-				stepped = &p
-				close(sawStepped)
+			case rule.decided && decided == nil:
+				decided = &p
+				close(sawDecided)
 			}
 		},
-		Projected: 100 * 100,
+		InitialTotal: 100 * 100,
 		// Blocks 1 to 3 start at 100, 200 and 300; a total of 300 counts the first two of them.
-		ProjectAhead: func(dps, _ Sums) int64 {
+		Forecast: func(dps, _ Sums) int64 {
 			asked = append(asked, dps.N)
 			if dps.N < 180 {
 				return 0
@@ -677,17 +677,17 @@ func TestRunProgressForecastsTheTotalFromTheBlocksUntilTheFirstStep(t *testing.T
 		},
 		Signals: simsignals.CreateSignals(),
 	})
-	if failed != nil {
-		t.Fatalf("failed %v", failed)
+	if err != nil {
+		t.Fatalf("failed %v", err)
 	}
 	if forecast == nil || forecast.Total != 300 || forecast.Projected != 300 || forecast.Completed != 120 {
 		t.Fatalf("the forecast report is %+v, want the two blocks below 300 counted, 120 of 300", forecast)
 	}
 	if !slices.Contains(asked, 180) {
-		t.Errorf("ProjectAhead heard the counts %v, want the 180 of every block that reported", asked)
+		t.Errorf("Forecast heard the counts %v, want the 180 of every block that reported", asked)
 	}
-	if stepped == nil || stepped.Forecast || stepped.Projected != 700 {
-		t.Errorf("the first report after the step is %+v, want the rule's 700 and no forecast", stepped)
+	if decided == nil || decided.IsForecast || decided.Projected != 700 {
+		t.Errorf("the first report after the decision is %+v, want the rule's 700 and no forecast", decided)
 	}
 }
 
@@ -695,9 +695,9 @@ func TestRunProgressForecastsTheTotalFromTheBlocksUntilTheFirstStep(t *testing.T
 // first decision; once it projects the stop at 200, the count steps back to block 0 and block 1's report, the blocks
 // past the stop run on uncounted, and the last report reads the 200 iterations the run keeps.
 func TestRunProgressOfOneLaneEndsOnTheKeptCount(t *testing.T) {
-	rule := &steppedRule{scriptRule: &scriptRule{decisions: map[int32]Decision{0: {Projected: 200}, 1: {End: true}}}}
-	ahead, stopShown := make(chan struct{}), make(chan struct{})
-	var closeAhead, closeStopShown sync.Once
+	rule := &decidedRun{scriptRule: &scriptRule{decisions: map[int32]Decision{0: {ProjectedIterations: 200}, 1: {End: true}}}}
+	pending, stopShown := make(chan struct{}), make(chan struct{})
+	var closePending, closeStopShown sync.Once
 	await := func(signal chan struct{}) {
 		select {
 		case <-signal:
@@ -705,8 +705,8 @@ func TestRunProgressOfOneLaneEndsOnTheKeptCount(t *testing.T) {
 		}
 	}
 	var reports []timedProgress
-	failed := runWithin(t, Plan[float64]{
-		Lanes:           1,
+	err := runWithin(t, RunOptions[float64]{
+		LaneCount:       1,
 		MaxRounds:       100,
 		BlockIterations: 100,
 		Workers:         4,
@@ -714,7 +714,7 @@ func TestRunProgressOfOneLaneEndsOnTheKeptCount(t *testing.T) {
 		Block: func(lane, round int32, abort simsignals.Signals, report func(int32, Sums, Sums)) *proto.RaidSimResult {
 			switch {
 			case round == 0:
-				await(ahead)
+				await(pending)
 			case round < 4:
 				report(90, Sums{}, Sums{})
 				await(stopShown)
@@ -725,20 +725,20 @@ func TestRunProgressOfOneLaneEndsOnTheKeptCount(t *testing.T) {
 			}
 			return scriptedBlock(lane, round)
 		},
-		Progress: func(p Progress) {
+		OnProgress: func(p Progress) {
 			reports = append(reports, timedProgress{p, time.Now()})
-			if !rule.stepped && p.Completed == 3*90 {
-				closeAhead.Do(func() { close(ahead) })
+			if !rule.decided && p.Completed == 3*90 {
+				closePending.Do(func() { close(pending) })
 			}
-			if rule.stepped && p.Total == 200 {
+			if rule.decided && p.Total == 200 {
 				closeStopShown.Do(func() { close(stopShown) })
 			}
 		},
-		Projected: 100 * 100,
-		Signals:   simsignals.CreateSignals(),
+		InitialTotal: 100 * 100,
+		Signals:      simsignals.CreateSignals(),
 	})
-	if failed != nil {
-		t.Fatalf("failed %v", failed)
+	if err != nil {
+		t.Fatalf("failed %v", err)
 	}
 	checkProgressMovesForward(t, "ahead of the stop", reports)
 	steppedBack := slices.ContainsFunc(reports, func(p timedProgress) bool { return p.Completed == 100+90 && p.Total == 200 })
@@ -763,11 +763,11 @@ func TestRunProgressHoldsTheTotalExactly(t *testing.T) {
 				t.Errorf("%d of %d: no report of %d", tc.shown, tc.total, tc.shown)
 			}
 		}
-		failed := runWithin(t, Plan[float64]{
-			Lanes:     1,
+		err := runWithin(t, RunOptions[float64]{
+			LaneCount: 1,
 			MaxRounds: 3,
 			Workers:   1,
-			Rule:      &scriptRule{decisions: map[int32]Decision{0: {Projected: tc.total}, 1: {Projected: 4 * tc.total}}},
+			Rule:      &scriptRule{decisions: map[int32]Decision{0: {ProjectedIterations: tc.total}, 1: {ProjectedIterations: 4 * tc.total}}},
 			Block: func(_, round int32, _ simsignals.Signals, report func(int32, Sums, Sums)) *proto.RaidSimResult {
 				switch round {
 				case 1:
@@ -779,7 +779,7 @@ func TestRunProgressHoldsTheTotalExactly(t *testing.T) {
 				}
 				return &proto.RaidSimResult{IterationsDone: half}
 			},
-			Progress: func(p Progress) {
+			OnProgress: func(p Progress) {
 				reports = append(reports, timedProgress{p, time.Now()})
 				if p.Completed == tc.shown {
 					atShown++
@@ -791,11 +791,11 @@ func TestRunProgressHoldsTheTotalExactly(t *testing.T) {
 					}
 				}
 			},
-			Projected: tc.total,
-			Signals:   simsignals.CreateSignals(),
+			InitialTotal: tc.total,
+			Signals:      simsignals.CreateSignals(),
 		})
-		if failed != nil {
-			t.Fatalf("%d of %d: failed %v", tc.shown, tc.total, failed)
+		if err != nil {
+			t.Fatalf("%d of %d: failed %v", tc.shown, tc.total, err)
 		}
 		held := 0
 		var lastHeld Progress

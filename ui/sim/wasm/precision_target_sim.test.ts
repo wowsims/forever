@@ -7,9 +7,9 @@ import {
 	RaidSimResult,
 	RaidSimResultCombinationCloseRequest,
 	RoundBlock,
+	RoundDecideRequest,
+	RoundDecideResult,
 	RoundState,
-	RoundStepRequest,
-	RoundStepResult,
 	SimOptions,
 	SimPrecision,
 	UnitMetrics,
@@ -21,7 +21,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { newSignals } from '../sim_signal_manager';
 import { noop } from '../utils/misc';
 import type { WorkerPool } from '../workers/worker_pool';
-import { runPrecisionTargetSim } from './sim_precision_target';
+import { runPrecisionTargetSim } from './precision_target_sim';
 
 const SEED = 1000n;
 
@@ -41,16 +41,16 @@ const blockResult = (request: RaidSimRequest) => {
 	});
 };
 
-// Blocks that end when the test ends them, under a step that ends the run once stopAt rounds or the cap are in.
+// Blocks that end when the test ends them, under a roundDecide that ends the run once stopAt rounds or the cap are in.
 const makePool = (workers: number, stopAt: number) => {
 	const blocks = heldBlockPool(workers, { result: blockResult });
 	const pool = {
 		...blocks.pool,
-		roundStep: vi.fn(async ({ rule, round }: RoundStepRequest, _workerIndex?: number) =>
-			RoundStepResult.create({
+		roundDecide: vi.fn(async ({ rule, round }: RoundDecideRequest, _workerIndex?: number) =>
+			RoundDecideResult.create({
 				state: RoundState.create({ rounds: round + 1 }),
 				end: round + 1 >= stopAt || (round + 1) * 100 >= rule!.maxIterations,
-				error: (round + 1) / 20,
+				precisionError: (round + 1) / 20,
 				projectedIterations: BigInt(100 * (stopAt + 2)),
 			}),
 		),
@@ -74,17 +74,17 @@ const targetRequest = (iterations: number, metric = PrecisionMetric.PrecisionMet
 const presimRequest = (iterations: number) =>
 	RaidSimRequest.create({ ...targetRequest(iterations), raid: { parties: [{ players: [{ healingModel: { hps: 0, cadenceSeconds: 2 } }] }] } });
 
-// The pool's next step is held until the returned function returns it.
-const holdNextStep = (pool: ReturnType<typeof makePool>['pool']) => {
-	let returnStep = noop;
-	pool.roundStep.mockImplementationOnce(
-		({ round }) => new Promise(resolve => (returnStep = () => resolve(RoundStepResult.create({ state: RoundState.create({ rounds: round + 1 }) })))),
+// The pool's next decision is held until the returned function returns it.
+const holdNextDecision = (pool: ReturnType<typeof makePool>['pool']) => {
+	let returnDecision = noop;
+	pool.roundDecide.mockImplementationOnce(
+		({ round }) => new Promise(resolve => (returnDecision = () => resolve(RoundDecideResult.create({ state: RoundState.create({ rounds: round + 1 }) })))),
 	);
-	return () => returnStep();
+	return () => returnDecision();
 };
 
 const seedsOf = (blocks: HeldBlock[]) => blocks.map(({ request }) => request.simOptions!.randomSeed);
-const steppedRounds = (pool: ReturnType<typeof makePool>['pool']) => pool.roundStep.mock.calls.map(([request]) => request.round);
+const decidedRounds = (pool: ReturnType<typeof makePool>['pool']) => pool.roundDecide.mock.calls.map(([request]) => request.round);
 const combinedSeeds = (pool: ReturnType<typeof makePool>['pool']) =>
 	pool.raidSimResultCombinationAdd.mock.calls.map(([{ result }]) => result!.raidMetrics!.dps!.avg);
 const closesOf = (pool: ReturnType<typeof makePool>['pool']) => pool.raidSimResultCombinationClose.mock.calls.map(([request]) => request);
@@ -106,14 +106,14 @@ describe('runPrecisionTargetSim', () => {
 			expect(held[0].request).toBe(request);
 			expect(held[0].workerIndex).toBeUndefined();
 			expect(pool.resolvePresims).not.toHaveBeenCalled();
-			expect(pool.roundStep).not.toHaveBeenCalled();
+			expect(pool.roundDecide).not.toHaveBeenCalled();
 			expect(pool.raidSimResultCombinationOpen).not.toHaveBeenCalled();
 		}
 	});
 
-	it('keeps every worker busy, each taking its next block once its step returns', async () => {
+	it('keeps every worker busy, each taking its next block once its decision returns', async () => {
 		const { pool, workerPool, held } = makePool(8, 20);
-		const returnStep = holdNextStep(pool);
+		const returnDecision = holdNextDecision(pool);
 
 		runPrecisionTargetSim(targetRequest(10_000), workerPool, noop, newSignals());
 		await vi.waitFor(() => expect(held).toHaveLength(8));
@@ -129,53 +129,53 @@ describe('runPrecisionTargetSim', () => {
 		held[3].end();
 		await vi.waitFor(() => expect(held).toHaveLength(9));
 		expect(held[8]).toMatchObject({ workerIndex: 3, request: { simOptions: { randomSeed: SEED + 800n } } });
-		expect(pool.roundStep).not.toHaveBeenCalled();
+		expect(pool.roundDecide).not.toHaveBeenCalled();
 		held[0].end();
-		await vi.waitFor(() => expect(pool.roundStep).toHaveBeenCalledTimes(1));
-		expect(pool.roundStep.mock.calls[0][1]).toBe(0);
+		await vi.waitFor(() => expect(pool.roundDecide).toHaveBeenCalledTimes(1));
+		expect(pool.roundDecide.mock.calls[0][1]).toBe(0);
 		await settle();
 		expect(held).toHaveLength(9);
 
-		returnStep();
+		returnDecision();
 		await vi.waitFor(() => expect(held).toHaveLength(10));
 		expect(held[9]).toMatchObject({ workerIndex: 0, request: { simOptions: { randomSeed: SEED + 900n } } });
 	});
 
-	it("ends one worker's steps before the next worker's begin, each round on the worker whose block completed it", async () => {
+	it("ends one worker's decisions before the next worker's begin, each round on the worker whose block completed it", async () => {
 		const { pool, workerPool, held } = makePool(3, 20);
-		const returnStep = holdNextStep(pool);
+		const returnDecision = holdNextDecision(pool);
 
 		runPrecisionTargetSim(targetRequest(10_000), workerPool, noop, newSignals());
 		await vi.waitFor(() => expect(held).toHaveLength(3));
 		held[0].end();
-		await vi.waitFor(() => expect(pool.roundStep).toHaveBeenCalledTimes(1));
+		await vi.waitFor(() => expect(pool.roundDecide).toHaveBeenCalledTimes(1));
 		held[1].end();
 		await settle();
-		expect(pool.roundStep).toHaveBeenCalledTimes(1);
+		expect(pool.roundDecide).toHaveBeenCalledTimes(1);
 		expect(held).toHaveLength(3);
 
-		returnStep();
+		returnDecision();
 		await vi.waitFor(() => expect(held).toHaveLength(5));
-		expect(steppedRounds(pool)).toEqual([0, 1]);
-		expect(pool.roundStep.mock.calls.map(([, workerIndex]) => workerIndex)).toEqual([0, 1]);
+		expect(decidedRounds(pool)).toEqual([0, 1]);
+		expect(pool.roundDecide.mock.calls.map(([, workerIndex]) => workerIndex)).toEqual([0, 1]);
 	});
 
-	it('steps the rounds in block order, each with the last state and the one metric the rule reads', async () => {
+	it('decides the rounds in block order, each with the last state and the one metric the rule reads', async () => {
 		const { pool, workerPool, held } = makePool(3, 20);
 
 		runPrecisionTargetSim(targetRequest(10_000), workerPool, noop, newSignals());
 		await vi.waitFor(() => expect(held).toHaveLength(3));
 		held[1].end();
 		await vi.waitFor(() => expect(held).toHaveLength(4));
-		expect(pool.roundStep).not.toHaveBeenCalled();
+		expect(pool.roundDecide).not.toHaveBeenCalled();
 		held[0].end();
-		await vi.waitFor(() => expect(pool.roundStep).toHaveBeenCalledTimes(2));
+		await vi.waitFor(() => expect(pool.roundDecide).toHaveBeenCalledTimes(2));
 		held[2].end();
-		await vi.waitFor(() => expect(pool.roundStep).toHaveBeenCalledTimes(3));
+		await vi.waitFor(() => expect(pool.roundDecide).toHaveBeenCalledTimes(3));
 
-		expect(steppedRounds(pool)).toEqual([0, 1, 2]);
-		expect(pool.roundStep.mock.calls.map(([request]) => request.state?.rounds)).toEqual([undefined, 1, 2]);
-		const last = pool.roundStep.mock.calls[2][0];
+		expect(decidedRounds(pool)).toEqual([0, 1, 2]);
+		expect(pool.roundDecide.mock.calls.map(([request]) => request.state?.rounds)).toEqual([undefined, 1, 2]);
+		const last = pool.roundDecide.mock.calls[2][0];
 		expect(last).toMatchObject({ live: [0], rule: { maxIterations: 10_000, sim: { targetErrorPct: 0.1 } } });
 		expect(last.blocks).toEqual([RoundBlock.create({ lane: 0, player: { dps: { avg: 1200, aggregatorData: { n: 100, sumSq: 1200 * 1200 * 100 } } } })]);
 	});
@@ -191,7 +191,7 @@ describe('runPrecisionTargetSim', () => {
 		await run;
 
 		expect(held.map(({ request }) => request.simOptions!.iterations)).toEqual([100, 100]);
-		expect(pool.roundStep.mock.calls[0][0].rule!.maxIterations).toBe(5000);
+		expect(pool.roundDecide.mock.calls[0][0].rule!.maxIterations).toBe(5000);
 	});
 
 	it.each([
@@ -203,12 +203,12 @@ describe('runPrecisionTargetSim', () => {
 		await vi.waitFor(() => expect(held).toHaveLength(1));
 		held[0].end();
 		await run;
-		const [request] = pool.roundStep.mock.calls[0];
+		const [request] = pool.roundDecide.mock.calls[0];
 		expect(request.rule!.sim).toMatchObject({ metric, targetErrorPct: 0.1 });
 		expect(request.blocks[0].player).toEqual(UnitMetrics.create({ [field]: { avg, aggregatorData: { n: 100, sumSq: avg * avg * 100 } } }));
 	});
 
-	it('stops and combines only the stepped rounds, and ends its progress on their count', async () => {
+	it('stops and combines only the decided rounds, and ends its progress on their count', async () => {
 		const { pool, workerPool, held } = makePool(8, 6);
 		const onProgress = vi.fn();
 
@@ -219,7 +219,7 @@ describe('runPrecisionTargetSim', () => {
 		for (const k of [5, 4, 3, 2, 1, 0, 6]) held[k].end();
 		const result = await run;
 
-		expect(steppedRounds(pool)).toEqual([0, 1, 2, 3, 4, 5]);
+		expect(decidedRounds(pool)).toEqual([0, 1, 2, 3, 4, 5]);
 		expect(pool.raidSimResultCombinationOpen.mock.calls[0][0].debug).toBe(true);
 		expect(combinedSeeds(pool)).toEqual([1000, 1100, 1200, 1300, 1400, 1500]);
 		expect(closesOf(pool)).toEqual([RaidSimResultCombinationCloseRequest.create({ session: COMBINATION_SESSION })]);
@@ -241,7 +241,7 @@ describe('runPrecisionTargetSim', () => {
 		expect(result.iterationsDone).toBe(250);
 	});
 
-	it('reports the count against the cap with the target alone until block 0 is stepped, then the last round’s ±, and throughout the average of every block counted', async () => {
+	it('reports the count against the cap with the target alone until block 0 is decided, then the last round’s ±, and throughout the average of every block counted', async () => {
 		const { pool, workerPool, held } = makePool(4, 20);
 		const clock = advancingClock();
 		const onProgress = vi.fn();
@@ -256,14 +256,14 @@ describe('runPrecisionTargetSim', () => {
 		await vi.waitFor(() => expect(held).toHaveLength(5));
 		await settle();
 		// Block 1's 100 at its result's 1100 and block 2's 40 as it reported them.
-		const beforeFirstStep: ProgressMetrics = onProgress.mock.calls.at(-1)![0];
-		expect(beforeFirstStep).toMatchObject({ completedIterations: 140, totalIterations: 10_000, precisionError: 0 });
-		expect(beforeFirstStep.dps).toBeCloseTo((100 * 1100 + 40 * 900) / 140);
-		expect(beforeFirstStep.hps).toBeCloseTo((100 * 1100 + 40 * 90) / 140);
-		const beforeStep = onProgress.mock.calls.length;
+		const beforeFirstDecision: ProgressMetrics = onProgress.mock.calls.at(-1)![0];
+		expect(beforeFirstDecision).toMatchObject({ completedIterations: 140, totalIterations: 10_000, precisionError: 0 });
+		expect(beforeFirstDecision.dps).toBeCloseTo((100 * 1100 + 40 * 900) / 140);
+		expect(beforeFirstDecision.hps).toBeCloseTo((100 * 1100 + 40 * 90) / 140);
+		const beforeDecision = onProgress.mock.calls.length;
 		held[0].end();
-		await vi.waitFor(() => expect(pool.roundStep).toHaveBeenCalledTimes(2));
-		await vi.waitFor(() => expect(onProgress).toHaveBeenCalledTimes(beforeStep + 1));
+		await vi.waitFor(() => expect(pool.roundDecide).toHaveBeenCalledTimes(2));
+		await vi.waitFor(() => expect(onProgress).toHaveBeenCalledTimes(beforeDecision + 1));
 		clock.mockRestore();
 
 		// The pool's rule projects 2200; block 2's 40 counts as it ran, at the averages it reported.
@@ -279,14 +279,14 @@ describe('runPrecisionTargetSim', () => {
 		});
 	});
 
-	it('forecasts its total from the spread the running blocks report, before block 0 is stepped, and says so', async () => {
+	it('forecasts its total from the spread the running blocks report, before block 0 is decided, and says so', async () => {
 		const { workerPool, held } = makePool(4, 20);
 		const clock = advancingClock();
 		const onProgress = vi.fn();
 
 		runPrecisionTargetSim(targetRequest(10_000), workerPool, onProgress, newSignals());
 		await vi.waitFor(() => expect(held).toHaveLength(4));
-		// 80 iterations at a mean of 1000 and a spread of 10: three such blocks pass the ahead floor of 200.
+		// 80 iterations at a mean of 1000 and a spread of 10: three such blocks pass the forecast floor of 200.
 		const sumSq = 80 * (10 * 10 + 1000 * 1000);
 		held[1].report(80, 1000, 0, sumSq);
 		held[2].report(80, 1000, 0, sumSq);
@@ -305,7 +305,7 @@ describe('runPrecisionTargetSim', () => {
 	});
 
 	// The runner holds any fraction it has shown, so one shown against the floor while 16 blocks report would hold.
-	it('shows the first step against what the rule projects, however much the running blocks reported against the cap before it', async () => {
+	it('shows the first decision against what the rule projects, however much the running blocks reported against the cap before it', async () => {
 		const { workerPool, held } = makePool(16, 37);
 		const clock = advancingClock();
 		const onProgress = vi.fn();
@@ -314,9 +314,9 @@ describe('runPrecisionTargetSim', () => {
 		await vi.waitFor(() => expect(held).toHaveLength(16));
 		for (const block of held.slice(1)) block.report(90);
 		expect(onProgress.mock.calls.at(-1)![0]).toMatchObject({ completedIterations: 1350, totalIterations: 10_000 });
-		const beforeStep = onProgress.mock.calls.length;
+		const beforeDecision = onProgress.mock.calls.length;
 		held[0].end();
-		await vi.waitFor(() => expect(onProgress).toHaveBeenCalledTimes(beforeStep + 1));
+		await vi.waitFor(() => expect(onProgress).toHaveBeenCalledTimes(beforeDecision + 1));
 		clock.mockRestore();
 
 		// Block 0's 100 and the 15 running blocks' 90 each, of the 3900 the pool's rule projects.
@@ -326,8 +326,8 @@ describe('runPrecisionTargetSim', () => {
 	it('only moves the progress forward when the projection rises', async () => {
 		const { pool, workerPool, held } = makePool(1, 20);
 		for (const projectedIterations of [1000n, 400n, 6000n, 500n])
-			pool.roundStep.mockImplementationOnce(async ({ round }) =>
-				RoundStepResult.create({ state: RoundState.create({ rounds: round + 1 }), projectedIterations }),
+			pool.roundDecide.mockImplementationOnce(async ({ round }) =>
+				RoundDecideResult.create({ state: RoundState.create({ rounds: round + 1 }), projectedIterations }),
 			);
 		const clock = advancingClock();
 		const onProgress = vi.fn();
@@ -422,7 +422,7 @@ describe('runPrecisionTargetSim', () => {
 		held[1].end();
 		await run;
 
-		// Worker 0 takes round 5 once its step of round 0 returns, before worker 1's block of round 1 stops the run.
+		// Worker 0 takes round 5 once its decision of round 0 returns, before worker 1's block of round 1 stops the run.
 		const running = held.filter(block => !block.ended).map(({ request }) => request.requestId);
 		expect(running).toHaveLength(3);
 		expect(aborted.sort()).toEqual(running.sort());
@@ -437,23 +437,23 @@ describe('runPrecisionTargetSim', () => {
 		held[1].end(RaidSimResult.create({ error: failure }));
 		held[2].end(RaidSimResult.create({ error: ErrorOutcome.create({ message: 'later block failed' }) }));
 		await vi.waitFor(() => expect(held).toHaveLength(5));
-		expect(pool.roundStep).not.toHaveBeenCalled();
+		expect(pool.roundDecide).not.toHaveBeenCalled();
 		held[0].end();
 		const result = await run;
 
 		expect(result.error).toEqual(failure);
-		expect(steppedRounds(pool)).toEqual([0]);
+		expect(decidedRounds(pool)).toEqual([0]);
 		expect(combinedSeeds(pool)).toEqual([1000]);
 		expect(closesOf(pool)).toEqual([dropped]);
 	});
 
-	// The cases of TestSingleProjectsAheadFromTheSumsOfTheBlocks in sim/core/rounds/single_test.go, the sums reported by
-	// blocks of 100 iterations, or 99 for the last of 199, at a mean of 1000.
+	// The cases of TestPrecisionTargetForecastsFromTheSumsOfTheBlocks in sim/core/rounds/precision_target_test.go, the
+	// sums reported by blocks of 100 iterations, or 99 for the last of 199, at a mean of 1000.
 	it.each([
 		['the projection in whole blocks', PrecisionMetric.PrecisionMetricDps, 100_000, 400, 100, 0, 9700],
 		['held at the cap', PrecisionMetric.PrecisionMetricDps, 5000, 400, 100, 0, 5000],
 		['held at the floor', PrecisionMetric.PrecisionMetricDps, 100_000, 400, 1, 0, 1000],
-		['none under the ahead floor', PrecisionMetric.PrecisionMetricDps, 100_000, 199, 100, 0, 0],
+		['none under the forecast floor', PrecisionMetric.PrecisionMetricDps, 100_000, 199, 100, 0, 0],
 		['none with no spread', PrecisionMetric.PrecisionMetricDps, 100_000, 400, 0, 0, 0],
 		['the healing sums for HPS', PrecisionMetric.PrecisionMetricHps, 100_000, 400, 1, 100, 9700],
 		['none for a metric not reported', PrecisionMetric.PrecisionMetricTps, 100_000, 400, 100, 100, 0],

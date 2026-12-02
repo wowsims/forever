@@ -11,8 +11,8 @@ import (
 // and the rule they run by. With a target a lane runs at least FloorIterations and at most Max times it, or the int32
 // range without a Max; without one every lane runs the base request's count.
 func buildStatSweepRequests(request *proto.StatSweepRequest) (*proto.StatSweepRequestsData, *proto.ErrorOutcome) {
-	if failed := statSweepTargetError(request.Target); failed != nil {
-		return nil, failed
+	if err := validateStatSweepTarget(request.Target); err != nil {
+		return nil, err
 	}
 	lanes := int32(len(request.BonusStats))
 	parties := request.BaseRequest.GetRaid().GetParties()
@@ -23,8 +23,8 @@ func buildStatSweepRequests(request *proto.StatSweepRequest) (*proto.StatSweepRe
 		return nil, &proto.ErrorOutcome{Message: "A stat sweep's upward steps start with change 0 and are among its steps."}
 	}
 	maxIterations := request.BaseRequest.SimOptions.Iterations
-	precision := &proto.StatSweepPrecision{Metric: request.Metric, Lanes: lanes, UpwardLanes: request.UpwardLanes}
-	if statSweepTargeted(request) {
+	precision := &proto.StatSweepRule{Metric: request.Metric, Lanes: lanes, UpwardLanes: request.UpwardLanes}
+	if isStatSweepPrecisionRun(request) {
 		target := request.Target
 		precision.TargetCi = target.Ci
 		maxIterations = maxIterationsOf(target.MaxIterationMultiplier, rounds.FloorIterations)
@@ -43,15 +43,15 @@ func buildStatSweepRequests(request *proto.StatSweepRequest) (*proto.StatSweepRe
 // Runs one stat's steps as lanes of one run and returns every lane's result, the lanes that left before an abort or a
 // failure included. Each progress message carries the lanes that have left so far.
 func runStatSweep(request *proto.StatSweepRequest, progress chan *proto.ProgressMetrics, signals simsignals.Signals) *proto.StatSweepResult {
-	data, failed := buildStatSweepRequests(request)
-	if failed != nil {
-		return &proto.StatSweepResult{Error: failed}
+	data, err := buildStatSweepRequests(request)
+	if err != nil {
+		return &proto.StatSweepResult{Error: err}
 	}
 	rule := rounds.NewSweep(data.Rule)
-	failed = runRequestLanes(data.Lanes, data.Rule.MaxIterations, request.BaseRequest.SimOptions, rule, rule.Targeted(), progress, func(message *proto.ProgressMetrics) {
+	err = runRequestLanes(data.Lanes, data.Rule.MaxIterations, request.BaseRequest.SimOptions, rule, rule.IsPrecisionRun(), progress, func(message *proto.ProgressMetrics) {
 		message.SweepLanes, message.PrecisionError, message.PrecisionTarget = rule.Result(), rule.ErrorCi, data.Rule.Sweep.TargetCi
 	}, signals)
 	result := rule.Result()
-	result.Error = failed
+	result.Error = err
 	return result
 }

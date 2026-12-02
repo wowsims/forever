@@ -73,8 +73,8 @@ export const dedupeGearSets = (gearSets: EquipmentSpec[], existingGearSets: Equi
 
 export const bulkSimStageName = (stage: BulkSimStage): BulkSimStageName | null => {
 	switch (stage) {
-		case BulkSimStage.BulkSimStageRace:
-			return 'race';
+		case BulkSimStage.BulkSimStageCull:
+			return 'cull';
 		case BulkSimStage.BulkSimStageFinalist:
 			return 'finalist';
 		default:

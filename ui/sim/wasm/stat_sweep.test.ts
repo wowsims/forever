@@ -5,16 +5,16 @@ import {
 	ProgressMetrics,
 	RaidSimRequest,
 	RaidSimResult,
+	RoundDecideRequest,
+	RoundDecideResult,
 	RoundRule,
 	RoundState,
-	RoundStepRequest,
-	RoundStepResult,
 	SimOptions,
 	StatSweepLane,
-	StatSweepPrecision,
 	StatSweepRequest,
 	StatSweepRequestsData,
 	StatSweepResult,
+	StatSweepRule,
 	StatSweepTarget,
 	UnitMetrics,
 } from '@generated/proto/api';
@@ -40,7 +40,7 @@ const sweepRequests = (maxIterations: number, targetCi = 0) =>
 				simOptions: SimOptions.create({ iterations: 1000, randomSeed: SEED, saveAllValues: true, useLabeledRands: true }),
 			}),
 		),
-		rule: RoundRule.create({ maxIterations, sweep: StatSweepPrecision.create({ targetCi, lanes: LANES, upwardLanes: 3 }) }),
+		rule: RoundRule.create({ maxIterations, sweep: StatSweepRule.create({ targetCi, lanes: LANES, upwardLanes: 3 }) }),
 	});
 
 const values = (request: RaidSimRequest, metric: number) =>
@@ -68,17 +68,17 @@ const sentPlayer = (request: RaidSimRequest) => {
 	return UnitMetrics.create({ dps: metric(1), hps: metric(2), threat: metric(3), dtps: metric(4), tmi: metric(5), chanceOfDeath: 0.5 });
 };
 
-// A lane a step reports left, with its DPS at `dps`.
+// A lane a decision reports left, with its DPS at `dps`.
 const leftLane = (dps: number) => StatSweepLane.create({ dps: { avg: dps, stdev: 1, n: 100 } });
 
-// Blocks that end when the test ends them, under a step that decides from decide, by its request.
-const makePool = (requests: StatSweepRequestsData, decide: (request: RoundStepRequest) => Partial<RoundStepResult>) => {
+// Blocks that end when the test ends them, under a roundDecide that answers from decide, by its request.
+const makePool = (requests: StatSweepRequestsData, decide: (request: RoundDecideRequest) => Partial<RoundDecideResult>) => {
 	const blocks = heldBlockPool(3, { result: blockResult, endOnAbort: true });
 	const pool = {
 		...blocks.pool,
 		statSweepRequests: vi.fn(async (_request: StatSweepRequest) => StatSweepRequestsData.clone(requests)),
-		roundStep: vi.fn(async (request: RoundStepRequest, _workerIndex?: number) =>
-			RoundStepResult.create({ state: RoundState.create({ rounds: request.round + 1 }), ...decide(request) }),
+		roundDecide: vi.fn(async (request: RoundDecideRequest, _workerIndex?: number) =>
+			RoundDecideResult.create({ state: RoundState.create({ rounds: request.round + 1 }), ...decide(request) }),
 		),
 	};
 	return { ...blocks, pool, workerPool: pool as unknown as WorkerPool };
@@ -97,7 +97,7 @@ const drive = async <T>(running: Promise<T>, held: ReturnType<typeof makePool>['
 };
 
 describe('runConcurrentStatSweep', () => {
-	it("steps each round with Go's rule, the last state and only the metrics' values and the chance of death, and ends with the lanes Go reported", async () => {
+	it("decides each round with Go's rule, the last state and only the metrics' values and the chance of death, and ends with the lanes Go reported", async () => {
 		const requests = sweepRequests(250);
 		const lanes = (round: number) => (round < 2 ? [leftLane(1)] : [leftLane(1), leftLane(2), leftLane(3), leftLane(4)]);
 		const { pool, workerPool, held } = makePool(requests, ({ round, live }) => ({
@@ -112,9 +112,9 @@ describe('runConcurrentStatSweep', () => {
 		expect(result).toEqual(StatSweepResult.create({ lanes: lanes(2) }));
 		expect(onProgress.mock.calls.at(-1)![0]).toEqual(ProgressMetrics.create({ finalSweepResult: result }));
 		for (const [report] of onProgress.mock.calls) expect(report).toMatchObject({ precisionError: 0, precisionTarget: 0 });
-		const calls = pool.roundStep.mock.calls.map(([request]) => request);
+		const calls = pool.roundDecide.mock.calls.map(([request]) => request);
 		expect(calls.map(({ round }) => round)).toEqual([0, 1, 2]);
-		const states = await Promise.all(pool.roundStep.mock.results.map(({ value }) => value as Promise<RoundStepResult>));
+		const states = await Promise.all(pool.roundDecide.mock.results.map(({ value }) => value as Promise<RoundDecideResult>));
 		for (const [round, call] of calls.entries()) {
 			expect(call.rule).toEqual(requests.rule);
 			expect(call.state).toEqual(round ? states[round - 1].state : undefined);
@@ -124,11 +124,11 @@ describe('runConcurrentStatSweep', () => {
 		expect(held.find(({ request }) => roundOf(request, SEED) === 2)!.request.simOptions!.iterations).toBe(50);
 	});
 
-	it('reports no total and the target with no ± until the first step of a Target ± run, then the lanes that left and the last step’s ± with every message', async () => {
+	it('reports no total and the target with no ± until the first decision of a Target ± run, then the lanes that left and the last decision’s ± with every message', async () => {
 		const { workerPool, held } = makePool(sweepRequests(2 ** 31 - 1, 1), ({ round, live }) => ({
 			projectedIterations: 2000n,
 			sweep: StatSweepResult.create({ lanes: [leftLane(round)] }),
-			error: 4 / (round + 1),
+			precisionError: 4 / (round + 1),
 			...(round === 3 ? { end: true, leave: live } : {}),
 		}));
 		const clock = advancingClock();
@@ -165,8 +165,8 @@ describe('runConcurrentStatSweep', () => {
 
 		const running = runConcurrentStatSweep(StatSweepRequest.create(), workerPool, vi.fn(), signals);
 		await vi.waitFor(() => expect(held).toHaveLength(3));
-		for (let round = 0; pool.roundStep.mock.calls.length === 0; round++) {
-			if (round > 100) throw new Error('round 0 never stepped');
+		for (let round = 0; pool.roundDecide.mock.calls.length === 0; round++) {
+			if (round > 100) throw new Error('round 0 never decided');
 			await settle();
 			held.find(({ ended }) => !ended)?.end();
 		}
@@ -178,9 +178,9 @@ describe('runConcurrentStatSweep', () => {
 		expect(held.every(({ ended }) => ended)).toBe(true);
 	});
 
-	it("ends with the step's failure and the requests' error", async () => {
+	it("ends with the decision's failure and the requests' error", async () => {
 		const failure = ErrorOutcome.create({ message: 'bad round' });
-		const { workerPool, held } = makePool(sweepRequests(1000), () => ({ failed: failure }));
+		const { workerPool, held } = makePool(sweepRequests(1000), () => ({ error: failure }));
 		expect((await drive(runConcurrentStatSweep(StatSweepRequest.create(), workerPool, vi.fn(), newSignals()), held)).error).toEqual(failure);
 
 		const noLanes = makePool(StatSweepRequestsData.create({ error: failure }), () => ({}));

@@ -12,12 +12,12 @@ type pendingBlock[B any] struct {
 	err   *proto.ErrorOutcome
 }
 
-// Takes blocks in any order and steps the rule over each round once every live lane's block of it is in, rounds in
+// Takes blocks in any order and decides each round by the rule once every live lane's block of it is in, rounds in
 // order, so a decision sees the same blocks whatever order they arrived in.
 type Ledger[B any] struct {
 	rule    Rule[B]
 	live    []int32 // Ascending.
-	round   int32   // The next round to step.
+	round   int32   // The next round to decide.
 	ended   bool
 	pending map[int32]map[int32]pendingBlock[B] // By round, then lane.
 }
@@ -38,21 +38,21 @@ func (l *Ledger[B]) IsLive(lane int32) bool {
 // The live lanes, ascending. The slice is the ledger's own.
 func (l *Ledger[B]) Live() []int32 { return l.live }
 
-// The rounds stepped so far.
+// The rounds decided so far.
 func (l *Ledger[B]) Round() int32 { return l.round }
 
 func (l *Ledger[B]) Ended() bool { return l.ended }
 
 // The decisions of every round block `round` of `lane` completes, in round order. A block of a lane that has left,
-// or one that arrives after the run ended, is dropped. A block's error fails the run only when its round is stepped
+// or one that arrives after the run ended, is dropped. A block's error fails the run only when its round is decided
 // with its lane still live.
-func (l *Ledger[B]) Add(lane, round int32, result *proto.RaidSimResult) (decisions []Decision, failed *proto.ErrorOutcome) {
+func (l *Ledger[B]) Add(lane, round int32, result *proto.RaidSimResult) (decisions []Decision, err *proto.ErrorOutcome) {
 	if l.ended || round < l.round || !l.IsLive(lane) {
 		return nil, nil
 	}
 	block := pendingBlock[B]{err: result.Error}
 	if result.Error == nil {
-		block.value = l.rule.Take(lane, result)
+		block.value = l.rule.Extract(lane, result)
 	}
 	if l.pending[round] == nil {
 		l.pending[round] = map[int32]pendingBlock[B]{}
@@ -77,7 +77,7 @@ func (l *Ledger[B]) Add(lane, round int32, result *proto.RaidSimResult) (decisio
 			blocks = append(blocks, b.value)
 		}
 		delete(l.pending, l.round)
-		decision := l.rule.Step(l.round, slices.Clone(l.live), blocks)
+		decision := l.rule.Decide(l.round, slices.Clone(l.live), blocks)
 		for i := 1; i < len(decision.Leave); i++ {
 			if decision.Leave[i] <= decision.Leave[i-1] {
 				panic(fmt.Sprintf("rounds: round %d's Decision.Leave %v is not ascending", l.round, decision.Leave))

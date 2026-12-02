@@ -1,13 +1,13 @@
 import { ErrorOutcome, ProgressMetrics, StatSweepRequest, StatSweepResult } from '@generated/proto/api';
 
-import { statSweepTargeted } from '../settings/precision';
+import { isStatSweepPrecisionRun } from '../settings/precision';
 import { SimSignals } from '../sim_signal_manager';
 import { WorkerPool, WorkerProgressCallback } from '../workers/worker_pool';
 import { abortedOutcome, messageOf, progressCounts, roundDecider, runLanes, valuesBlockOf } from './round_runner';
 
 /**
  * One stat's sweep on two or more workers, as runStatSweep in sim/core/statsweep.go runs it natively: the steps as lanes
- * of one run on runLanes, each round stepped by the stat sweep rule through roundStep. Each progress message and the
+ * of one run on runLanes, each round decided by the stat sweep rule through roundDecide. Each progress message and the
  * result carry the lanes Go reported as left, an aborted run's included.
  */
 export const runConcurrentStatSweep = async (
@@ -39,22 +39,22 @@ export const runConcurrentStatSweep = async (
 	const rule = data.rule!;
 	let precisionError = 0;
 
-	const failed = await runLanes(
+	const error = await runLanes(
 		{
 			laneCount: data.lanes.length,
 			laneRequest: lane => data.lanes[lane],
 			maxIterations: rule.maxIterations,
 			// Every lane at the cap, the most the run can reach.
-			projectedIterations: data.lanes.length * rule.maxIterations,
+			initialTotal: data.lanes.length * rule.maxIterations,
 			extract: valuesBlockOf,
-			step: roundDecider(workerPool, rule, result => {
+			decide: roundDecider(workerPool, rule, result => {
 				lanes = result.sweep?.lanes ?? lanes;
-				precisionError = result.error;
+				precisionError = result.precisionError;
 			}),
-			onProgress: ({ completed, total, lanesDone, lanes: laneCount, stepped }) =>
+			onProgress: ({ completed, total, lanesDone, lanes: laneCount, decided }) =>
 				onProgress(
 					ProgressMetrics.create({
-						...progressCounts(completed, total, statSweepTargeted(request) && stepped === 0),
+						...progressCounts(completed, total, isStatSweepPrecisionRun(request) && decided === 0),
 						completedSims: lanesDone,
 						totalSims: laneCount,
 						sweepLanes: StatSweepResult.create({ lanes }),
@@ -66,5 +66,5 @@ export const runConcurrentStatSweep = async (
 		workerPool,
 		signals,
 	);
-	return finish(failed);
+	return finish(error);
 };

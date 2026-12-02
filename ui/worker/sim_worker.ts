@@ -76,7 +76,7 @@ declare global {
 	const statWeightCompute: SimRequestSync;
 	const statSweepAsync: SimRequestAsync;
 	const statSweepRequests: SimRequestSync;
-	const roundStep: SimRequestSync;
+	const roundDecide: SimRequestSync;
 	const resolvePresims: SimRequestSync;
 	var __wowsimsSolveHiGHSLP: (lp: string, timeoutSeconds: number, mipRelGap: number) => string;
 	const bulkSimAsync: SimRequestAsync;
@@ -87,9 +87,9 @@ declare global {
 	const simlParse: SimRequestSync;
 	const simlPrint: SimRequestSync;
 
-	const bulkRaceOpen: SimRequestSync;
-	const bulkRaceStep: SimRequestSync;
-	const bulkRaceClose: SimRequestSync;
+	const bulkRankingOpen: SimRequestSync;
+	const bulkRankingDecide: SimRequestSync;
+	const bulkRankingClose: SimRequestSync;
 
 	const raidSimResultCombinationOpen: SimRequestSync;
 	const raidSimResultCombinationAdd: SimRequestSync;
@@ -147,15 +147,15 @@ function setupWorkerInterface() {
 			statWeightCompute: statWeightCompute,
 			statSweepAsync: statSweepAsync,
 			statSweepRequests: statSweepRequests,
-			roundStep: roundStep,
+			roundDecide: roundDecide,
 			resolvePresims: resolvePresims,
 			abortById: abortById,
 			simlParse: withSimlNames(simlParse),
 			simlPrint: withSimlNames(simlPrint),
 
-			bulkRaceOpen: bulkRaceOpen,
-			bulkRaceStep: bulkRaceStep,
-			bulkRaceClose: bulkRaceClose,
+			bulkRankingOpen: bulkRankingOpen,
+			bulkRankingDecide: bulkRankingDecide,
+			bulkRankingClose: bulkRankingClose,
 
 			raidSimResultCombinationOpen: raidSimResultCombinationOpen,
 			raidSimResultCombinationAdd: raidSimResultCombinationAdd,

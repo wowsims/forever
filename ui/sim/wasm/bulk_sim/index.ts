@@ -1,8 +1,8 @@
 import {
-	BulkRaceBlock,
-	BulkRaceCloseRequest,
-	BulkRaceOpenRequest,
-	BulkRaceStepRequest,
+	BulkRankingBlock,
+	BulkRankingCloseRequest,
+	BulkRankingDecideRequest,
+	BulkRankingOpenRequest,
 	BulkSimRequest,
 	BulkSimResult,
 	BulkSimStage,
@@ -75,13 +75,14 @@ const laneRequestOf = (base: RaidSimRequest, gear: EquipmentSpec | undefined): R
 	return { ...base, raid: { ...raid, parties: [{ ...party, players: [{ ...player, equipment: gear, consumables }, ...players] }, ...parties] } };
 };
 
-// What the race reads of a block: the raid's DPS by iteration.
-const raceBlockOf = (lane: number, result: RaidSimResult): BulkRaceBlock => BulkRaceBlock.create({ lane, values: result.raidMetrics?.dps?.allValues ?? [] });
+// What the ranking reads of a block: the raid's DPS by iteration.
+const rankingBlockOf = (lane: number, result: RaidSimResult): BulkRankingBlock =>
+	BulkRankingBlock.create({ lane, values: result.raidMetrics?.dps?.allValues ?? [] });
 
 /**
- * Batch in the browser, as runBulkRace in sim/core/bulk/bulk_sim.go runs it natively: the baseline and every candidate
- * as lanes of one run on runLanes, each round stepped by the race in a session that worker 0 holds for the run. The
- * session gets each block's values alone, and the round that ends the race carries the result.
+ * Batch in the browser, as runBulkRanking in sim/core/bulk/bulk_sim.go runs it natively: the baseline and every candidate
+ * as lanes of one run on runLanes, each round decided by the ranking in a session that worker 0 holds for the run. The
+ * session gets each block's values alone, and the round that ends the ranking carries the result.
  */
 export const runConcurrentBulkSim = async (
 	request: BulkSimRequest,
@@ -101,15 +102,15 @@ export const runConcurrentBulkSim = async (
 		simOptions: { ...simOptions, randomSeed: simOptions.randomSeed || BigInt(Date.now()), debug: false, debugFirstIteration: false, saveAllValues: true },
 	};
 	const gears = [base.raid!.parties[0].players[0].equipment, ...request.candidates.flatMap(candidate => (candidate.gear ? [candidate.gear] : []))];
-	const session = generateRequestId(SimRequest.bulkRaceOpen);
-	const close = () => workerPool.bulkRaceClose(BulkRaceCloseRequest.create({ session }), SESSION_WORKER).catch(noop);
+	const session = generateRequestId(SimRequest.bulkRankingOpen);
+	const close = () => workerPool.bulkRankingClose(BulkRankingCloseRequest.create({ session }), SESSION_WORKER).catch(noop);
 
 	try {
-		const opened = await workerPool.bulkRaceOpen(
-			BulkRaceOpenRequest.create({ session, request: { ...request, baseRequest: base }, workers: workerPool.getNumWorkers() }),
+		const opened = await workerPool.bulkRankingOpen(
+			BulkRankingOpenRequest.create({ session, request: { ...request, baseRequest: base }, workers: workerPool.getNumWorkers() }),
 			SESSION_WORKER,
 		);
-		if (opened.failed) return makeAndSendBulkSimError(opened.failed, onProgress);
+		if (opened.error) return makeAndSendBulkSimError(opened.error, onProgress);
 		if (opened.lanes !== gears.length)
 			return makeAndSendBulkSimError(`The session opened ${opened.lanes} lanes for ${gears.length} gear sets.`, onProgress);
 		if (signals.abort.isTriggered()) return makeAndSendBulkSimError(abortedOutcome(), onProgress);
@@ -118,9 +119,9 @@ export const runConcurrentBulkSim = async (
 		let baselineDps = 0;
 		let errorPct = 0;
 		let result: BulkSimResult | undefined;
-		const step = async (round: number, _live: readonly number[], blocks: readonly BulkRaceBlock[]) => {
-			const decided = await workerPool.bulkRaceStep(BulkRaceStepRequest.create({ session, round, blocks: [...blocks] }), SESSION_WORKER);
-			if (!decided.failed) {
+		const decide = async (round: number, _live: readonly number[], blocks: readonly BulkRankingBlock[]) => {
+			const decided = await workerPool.bulkRankingDecide(BulkRankingDecideRequest.create({ session, round, blocks: [...blocks] }), SESSION_WORKER);
+			if (!decided.error) {
 				stage = decided.stage;
 				baselineDps = decided.baselineDps;
 				errorPct = decided.errorPct;
@@ -129,17 +130,17 @@ export const runConcurrentBulkSim = async (
 			return decisionOf(decided);
 		};
 
-		const failed = await runLanes(
+		const error = await runLanes(
 			{
 				laneCount: gears.length,
 				laneRequest: lane => laneRequestOf(base, gears[lane]),
-				extract: raceBlockOf,
+				extract: rankingBlockOf,
 				maxIterations: opened.maxIterations,
-				projectedIterations: Number(opened.projectedIterations),
-				step,
-				stepWorker: SESSION_WORKER,
+				initialTotal: Number(opened.projectedIterations),
+				decide,
+				decideWorker: SESSION_WORKER,
 				onProgress: ({ completed, total, lanesDone, lanes, projected }) => {
-					// As the race's precisionProgress gives them natively: the finalist part's ± and target, none in the race part.
+					// As the ranking's precisionProgress gives them natively: the finalist part's ± and target, none in the cull part.
 					const finalist = stage === BulkSimStage.BulkSimStageFinalist;
 					onProgress(
 						ProgressMetrics.create({
@@ -157,8 +158,8 @@ export const runConcurrentBulkSim = async (
 			workerPool,
 			signals,
 		);
-		if (failed) return makeAndSendBulkSimError(failed, onProgress);
-		if (!result) return makeAndSendBulkSimError('The race ended with no result.', onProgress);
+		if (error) return makeAndSendBulkSimError(error, onProgress);
+		if (!result) return makeAndSendBulkSimError('The ranking ended with no result.', onProgress);
 		result.timings!.totalSeconds = (Date.now() - startedAt) / 1000;
 		onProgress(ProgressMetrics.create({ bulkStage: BulkSimStage.BulkSimStageComplete, finalBulkSimResult: result }));
 		return result;

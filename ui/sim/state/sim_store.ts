@@ -76,7 +76,7 @@ export interface RaidSlice {
 export interface SimSettingsSlice {
 	iterations: number;
 	precisionMode: PrecisionMode;
-	targetErrorPct: number; // The 95% ± of the run's metric to reach, in percent of its average.
+	target: number; // The 95% ± of the run's metric to reach, in percent of its average.
 	maxIterationMultiplier: number; // Caps a Target ± run at this many thousand iterations; 0 means no cap.
 	phase: number;
 	faction: Faction;
@@ -300,7 +300,7 @@ const initialState = (): SimState => ({
 	sim: {
 		iterations: 12500,
 		precisionMode: 'target',
-		targetErrorPct: ROUND_DEFAULT_TARGET_ERROR_PCT,
+		target: ROUND_DEFAULT_TARGET_ERROR_PCT,
 		maxIterationMultiplier: 0,
 		phase: CURRENT_PHASE,
 		faction: Faction.Alliance,

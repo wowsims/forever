@@ -1473,7 +1473,7 @@
 			"building_candidate_gear_sets": "Building candidate gear sets",
 			"baseline_round": "Running baseline round",
 			"refining_rounds": "Running refining rounds",
-			"race_rounds": "Racing gear sets: {{left}} of {{count}} left",
+			"cull_rounds": "Racing gear sets: {{left}} of {{count}} left",
 			"iterations_complete": "{{completed}} / {{total}}<br />iterations complete",
 			"seconds_remaining": "{{seconds}} seconds remaining",
 			"finalist_rounds": "Settling the top {{count}}",

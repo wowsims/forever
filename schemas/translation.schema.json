@@ -5260,7 +5260,7 @@
 						"refining_rounds": {
 							"type": "string"
 						},
-						"race_rounds": {
+						"cull_rounds": {
 							"type": "string"
 						},
 						"finalist_rounds": {
@@ -5288,7 +5288,7 @@
 						"building_candidate_gear_sets",
 						"baseline_round",
 						"refining_rounds",
-						"race_rounds",
+						"cull_rounds",
 						"finalist_rounds",
 						"iterations_complete",
 						"seconds_remaining",

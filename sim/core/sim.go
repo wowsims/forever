@@ -46,9 +46,9 @@ type Simulation struct {
 	Duration          time.Duration // Duration of current iteration
 	NeedsInput        bool          // Sim is in interactive mode and needs input
 
-	ProgressReport func(*proto.ProgressMetrics)
-	reportDone     func(done int32, dps, hps rounds.Sums) // A block's report of its finished iterations and the sums of its raid DPS and HPS over them to its runner, in place of ProgressReport.
-	Signals        simsignals.Signals
+	ProgressReport   func(*proto.ProgressMetrics)
+	onIterationsDone func(done int32, dps, hps rounds.Sums) // A block's report of its finished iterations and the sums of its raid DPS and HPS over them to its runner, in place of ProgressReport.
+	Signals          simsignals.Signals
 
 	Log func(string, ...any)
 
@@ -116,7 +116,7 @@ func (sim *Simulation) RemoveTask(task Task) {
 
 // The sim on one goroutine.
 func RunSim(rsr *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, signals simsignals.Signals) *proto.RaidSimResult {
-	return runSim(rsr, progress, signals, 1)
+	return dispatchSim(rsr, progress, signals, 1)
 }
 
 // The request's iterations as one sim, calling executed with each action the sim's APLs execute (APLActionHook). The
@@ -131,10 +131,10 @@ func RunSimWithAPLHook(rsr *proto.RaidSimRequest, signals simsignals.Signals, ex
 // Every raid sim's way in, on `workers` goroutines: Target ± with a precision, the request's iterations without one. A
 // count of 0 or below is an error. A count of one block or less, or one on a single worker, is one sim, which a browser
 // runner's block and a wasm worker's whole fixed-count request are, so neither nests a run of blocks.
-func runSim(request *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, signals simsignals.Signals, workers int) *proto.RaidSimResult {
-	if SimTargeted(request.SimOptions) {
-		if failed := SimTargetError(request.SimOptions.Precision); failed != nil {
-			return sendRaidSimResult(progress, &proto.RaidSimResult{Error: failed})
+func dispatchSim(request *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, signals simsignals.Signals, workers int) *proto.RaidSimResult {
+	if IsPrecisionRun(request.SimOptions) {
+		if err := ValidateSimPrecision(request.SimOptions.Precision); err != nil {
+			return sendRaidSimResult(progress, &proto.RaidSimResult{Error: err})
 		}
 		return runPrecisionTargetSim(request, progress, signals, workers)
 	}
@@ -157,9 +157,9 @@ func sendRaidSimResult(progress chan *proto.ProgressMetrics, result *proto.RaidS
 }
 
 // The request's iterations as one sim at its seed: a block, the presim's own sim, the APL hook's run, a count of one
-// block or less and a count on one worker. Its callers refuse a count of 0 or below. reportDone hears the sim's
+// block or less and a count on one worker. Its callers refuse a count of 0 or below. onIterationsDone hears the sim's
 // finished iterations and the sums of its raid DPS and HPS over them as its progress does.
-func runIterations(rsr *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, skipPresim bool, signals simsignals.Signals, executed APLActionHook, reportDone func(done int32, dps, hps rounds.Sums)) (result *proto.RaidSimResult) {
+func runIterations(rsr *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, skipPresim bool, signals simsignals.Signals, executed APLActionHook, onIterationsDone func(done int32, dps, hps rounds.Sums)) (result *proto.RaidSimResult) {
 	if !rsr.SimOptions.IsTest {
 		defer func() {
 			if err := recover(); err != nil {
@@ -209,7 +209,7 @@ func runIterations(rsr *proto.RaidSimRequest, progress chan *proto.ProgressMetri
 	}
 
 	sim.aplActionExecuted = executed
-	sim.reportDone = reportDone
+	sim.onIterationsDone = onIterationsDone
 	// using a variable here allows us to mutate it in the deferred recover, sending out error info
 	result = sim.run()
 
@@ -221,14 +221,14 @@ func RecoveredError(err any) *proto.ErrorOutcome {
 	return &proto.ErrorOutcome{Message: fmt.Sprint(err) + "\nStack Trace:\n" + string(debug.Stack())}
 }
 
-// Deferred directly, hands a panic outside a test to failed as its RecoveredError. A test's panic goes on, so the test
+// Deferred directly, hands a panic outside a test to onError as its RecoveredError. A test's panic goes on, so the test
 // fails where it panicked.
-func RecoverUnlessTest(isTest bool, failed func(*proto.ErrorOutcome)) {
+func RecoverUnlessTest(isTest bool, onError func(*proto.ErrorOutcome)) {
 	if isTest {
 		return
 	}
 	if err := recover(); err != nil {
-		failed(RecoveredError(err))
+		onError(RecoveredError(err))
 	}
 }
 
@@ -238,7 +238,7 @@ func runFixedSim(request *proto.RaidSimRequest, progress chan *proto.ProgressMet
 	count := request.SimOptions.Iterations
 	blockIterations := int32(rounds.CeilDiv(int64(count), int64(workers)))
 	rule := rounds.NewFixed(count, blockIterations)
-	return runSingleSimLane(request, progress, signals, singleSimLane[*proto.RaidSimResult]{
+	return runSingleSim(request, progress, signals, singleSimOptions[*proto.RaidSimResult]{
 		maxIterations:   count,
 		blockIterations: blockIterations,
 		workers:         workers,
@@ -250,40 +250,40 @@ func runFixedSim(request *proto.RaidSimRequest, progress chan *proto.ProgressMet
 
 // A Target ± run on the single sim's rule, to its target or its cap.
 func runPrecisionTargetSim(request *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, signals simsignals.Signals, workers int) *proto.RaidSimResult {
-	maxIterations := simTargetCap(request.SimOptions)
-	rule := rounds.NewSingle(request.SimOptions.Precision, maxIterations)
+	maxIterations := simMaxIterations(request.SimOptions)
+	rule := rounds.NewPrecisionTarget(request.SimOptions.Precision, maxIterations)
 	target := request.SimOptions.Precision.TargetErrorPct
-	return runSingleSimLane(request, progress, signals, singleSimLane[rounds.SingleBlock]{
+	return runSingleSim(request, progress, signals, singleSimOptions[rounds.PrecisionTargetBlock]{
 		maxIterations: maxIterations,
 		workers:       workers,
 		rule:          rule,
 		combine:       &rule.Combine,
 		presimTotal:   min(rounds.FloorIterations, maxIterations),
-		projectAhead:  rule.ProjectAhead,
+		forecast:      rule.Forecast,
 		precision:     func() (float64, float64) { return rule.ErrorPct, target },
 	})
 }
 
 // What a single sim runs its one lane with.
-type singleSimLane[B any] struct {
+type singleSimOptions[B any] struct {
 	maxIterations   int32
 	blockIterations int32 // 0 is rounds.BlockIterations.
 	workers         int
 	rule            rounds.Rule[B]
-	combine         *func(*proto.RaidSimResult) // The rule's hand-over of the stepped rounds' blocks, which the run sets.
+	combine         *func(*proto.RaidSimResult) // The rule's hand-over of the decided rounds' blocks, which the run sets.
 	presimTotal     int32                       // The total the presim's messages show.
-	projectAhead    func(dps, hps rounds.Sums) int64
-	precision       func() (errorPct, target float64) // The ± the last step left and the target; nil for a count.
+	forecast        func(dps, hps rounds.Sums) int64
+	precision       func() (errorPct, target float64) // The ± the last decision left and the target; nil for a count.
 }
 
-// A stepped round's block as the progress averages read it.
+// A decided round's block as the progress averages read it.
 type decidedBlock struct {
 	dps, hps   float64 // The raid's DPS and HPS averages.
 	iterations int32
 }
 
-// One request as the one lane of a run on the lane's rule, its blocks combined as their rounds are stepped.
-func runSingleSimLane[B any](request *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, signals simsignals.Signals, lane singleSimLane[B]) (result *proto.RaidSimResult) {
+// One request as the one lane of a run on the lane's rule, its blocks combined as their rounds are decided.
+func runSingleSim[B any](request *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, signals simsignals.Signals, options singleSimOptions[B]) (result *proto.RaidSimResult) {
 	final := &proto.ProgressMetrics{}
 	defer func() {
 		if progress != nil {
@@ -292,24 +292,24 @@ func runSingleSimLane[B any](request *proto.RaidSimRequest, progress chan *proto
 			close(progress)
 		}
 	}()
-	defer RecoverUnlessTest(request.SimOptions.IsTest, func(failed *proto.ErrorOutcome) { result = &proto.RaidSimResult{Error: failed} })
+	defer RecoverUnlessTest(request.SimOptions.IsTest, func(err *proto.ErrorOutcome) { result = &proto.RaidSimResult{Error: err} })
 
 	withPrecision := func(message *proto.ProgressMetrics) *proto.ProgressMetrics {
-		if lane.precision != nil {
-			message.PrecisionError, message.PrecisionTarget = lane.precision()
+		if options.precision != nil {
+			message.PrecisionError, message.PrecisionTarget = options.precision()
 		}
 		return message
 	}
 	combiner := NewRaidSimResultCombiner(request.SimOptions.Debug)
 	var decided []decidedBlock
-	*lane.combine = func(block *proto.RaidSimResult) {
+	*options.combine = func(block *proto.RaidSimResult) {
 		combiner.Add(block)
 		decided = append(decided, decidedBlock{block.RaidMetrics.Dps.Avg, block.RaidMetrics.Hps.Avg, block.IterationsDone})
 	}
-	// The stepped rounds' averages, with the blocks counted past them.
-	averages := func(aheadDps, aheadHps rounds.Sums) (dps, hps float64) {
-		iterations := float64(aheadDps.N)
-		dps, hps = aheadDps.Sum, aheadHps.Sum
+	// The decided rounds' averages, with the blocks counted past them.
+	averages := func(pendingDps, pendingHps rounds.Sums) (dps, hps float64) {
+		iterations := float64(pendingDps.N)
+		dps, hps = pendingDps.Sum, pendingHps.Sum
 		for _, r := range decided {
 			dps += r.dps * float64(r.iterations)
 			hps += r.hps * float64(r.iterations)
@@ -324,19 +324,19 @@ func runSingleSimLane[B any](request *proto.RaidSimRequest, progress chan *proto
 	var onPresim func(running bool)
 	if progress != nil {
 		onPresim = func(running bool) {
-			progress <- &proto.ProgressMetrics{TotalIterations: lane.presimTotal, PresimRunning: running}
+			progress <- &proto.ProgressMetrics{TotalIterations: options.presimTotal, PresimRunning: running}
 			if running {
 				runtime.Gosched() // Lets the message out before the presim runs.
 			}
 		}
 		onProgress = func(p rounds.Progress) {
-			// From the first block's count on. Until a round is stepped a Target ± run has no ±, which reads 0, and its
+			// From the first block's count on. Until a round is decided a Target ± run has no ±, which reads 0, and its
 			// total is the cap until the blocks' spread forecasts it, which ProjectedIterations then says. The averages
-			// read every block counted, so they hold where the first rounds are stepped behind many blocks. One lane's
+			// read every block counted, so they hold where the first rounds are decided behind many blocks. One lane's
 			// count and total stay within its cap, an int32.
-			dps, hps := averages(p.AheadDps, p.AheadHps)
+			dps, hps := averages(p.PendingDps, p.PendingHps)
 			forecast := int32(0)
-			if p.Forecast {
+			if p.IsForecast {
 				forecast = int32(p.Projected)
 			}
 			progress <- withPrecision(&proto.ProgressMetrics{
@@ -351,26 +351,26 @@ func runSingleSimLane[B any](request *proto.RaidSimRequest, progress chan *proto
 		}
 	}
 
-	failed := RunLanes(LanesRun[B]{
-		Lanes: 1,
+	err := RunLanes(RunLanesOptions[B]{
+		LaneCount: 1,
 		// A clone, as the run writes the lane's options.
-		Lane:            func(int32) *proto.RaidSimRequest { return googleProto.Clone(request).(*proto.RaidSimRequest) },
-		MaxIterations:   lane.maxIterations,
-		BlockIterations: lane.blockIterations,
-		Workers:         lane.workers,
-		Rule:            lane.rule,
-		Progress:        onProgress,
-		Projected:       int64(lane.maxIterations), // The cap: a fraction the blocks report against a lower total before the first step would hold.
-		ProjectAhead:    lane.projectAhead,
+		LaneRequest:     func(int32) *proto.RaidSimRequest { return googleProto.Clone(request).(*proto.RaidSimRequest) },
+		MaxIterations:   options.maxIterations,
+		BlockIterations: options.blockIterations,
+		Workers:         options.workers,
+		Rule:            options.rule,
+		OnProgress:      onProgress,
+		InitialTotal:    int64(options.maxIterations), // The cap: a fraction the blocks report against a lower total before the first decision would hold.
+		Forecast:        options.forecast,
 		OnPresim:        onPresim,
 		Signals:         signals,
 	})
-	if failed != nil {
-		return &proto.RaidSimResult{Error: failed}
+	if err != nil {
+		return &proto.RaidSimResult{Error: err}
 	}
 	result = combiner.Result()
-	if lane.precision != nil {
-		result.ErrorPct, _ = lane.precision()
+	if options.precision != nil {
+		result.ErrorPct, _ = options.precision()
 	}
 	dps, hps := averages(rounds.Sums{}, rounds.Sums{})
 	final = withPrecision(&proto.ProgressMetrics{
@@ -527,7 +527,7 @@ func (sim *Simulation) run() *proto.RaidSimResult {
 
 	var st time.Time
 	// A block reports from 100 ms in, so a short block reports nothing and counts when it ends.
-	if sim.reportDone != nil {
+	if sim.onIterationsDone != nil {
 		st = t0
 	}
 	for i := int32(1); i < sim.Options.Iterations; i++ {
@@ -540,10 +540,10 @@ func (sim *Simulation) run() *proto.RaidSimResult {
 		}
 
 		// fmt.Printf("Iteration: %d\n", i)
-		if (sim.ProgressReport != nil || sim.reportDone != nil) && time.Since(st) > time.Millisecond*100 {
+		if (sim.ProgressReport != nil || sim.onIterationsDone != nil) && time.Since(st) > time.Millisecond*100 {
 			dps, hps := &sim.Raid.dpsMetrics, &sim.Raid.hpsMetrics
-			if sim.reportDone != nil {
-				sim.reportDone(i, rounds.Sums{N: int32(dps.n), Sum: dps.sum, SumSq: dps.sumSq}, rounds.Sums{N: int32(hps.n), Sum: hps.sum, SumSq: hps.sumSq})
+			if sim.onIterationsDone != nil {
+				sim.onIterationsDone(i, rounds.Sums{N: int32(dps.n), Sum: dps.sum, SumSq: dps.sumSq}, rounds.Sums{N: int32(hps.n), Sum: hps.sum, SumSq: hps.sumSq})
 			} else {
 				sim.ProgressReport(&proto.ProgressMetrics{
 					TotalIterations: sim.Options.Iterations, CompletedIterations: i, Dps: dps.sum / float64(dps.n), Hps: hps.sum / float64(hps.n),

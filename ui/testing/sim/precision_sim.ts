@@ -16,8 +16,8 @@ export const makePrecisionSim = (settings: Partial<SimSettingsSlice> = {}): Sim 
 		setIterations: (iterations: number) => write({ iterations }),
 		getPrecisionMode: () => read().precisionMode,
 		setPrecisionMode: (precisionMode: SimSettingsSlice['precisionMode']) => write({ precisionMode }),
-		getTargetErrorPct: () => read().targetErrorPct,
-		setTargetErrorPct: (targetErrorPct: number) => write({ targetErrorPct }),
+		getPrecisionTarget: () => read().target,
+		setPrecisionTarget: (target: number) => write({ target }),
 		getMaxIterationMultiplier: () => read().maxIterationMultiplier,
 		setMaxIterationMultiplier: (maxIterationMultiplier: number) => write({ maxIterationMultiplier }),
 	} as unknown as Sim;

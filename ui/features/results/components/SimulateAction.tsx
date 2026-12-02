@@ -42,7 +42,7 @@ export const SimulateAction = () => {
 	};
 
 	const simulate = async () => {
-		const { precisionMode, targetErrorPct, iterations } = host.sim.getRunPrecision();
+		const { precisionMode, target: targetErrorPct, iterations } = host.sim.getRunPrecision();
 		const target = precisionMode === 'target';
 		trackEvent({
 			action: 'sim',

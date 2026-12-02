@@ -1,9 +1,9 @@
 import {
-	BulkRaceCloseRequest,
-	BulkRaceOpenRequest,
-	BulkRaceOpenResult,
-	BulkRaceStepRequest,
-	BulkRaceStepResult,
+	BulkRankingCloseRequest,
+	BulkRankingDecideRequest,
+	BulkRankingDecideResult,
+	BulkRankingOpenRequest,
+	BulkRankingOpenResult,
 	BulkSimRequest,
 	BulkSimResult,
 	BulkSimStage,
@@ -56,48 +56,48 @@ const blockResult = (request: RaidSimRequest) => {
 // script.
 const makePool = (
 	workers: number,
-	script: (step: BulkRaceStepRequest) => Promise<Partial<BulkRaceStepResult>> | Partial<BulkRaceStepResult>,
+	script: (decideRequest: BulkRankingDecideRequest) => Promise<Partial<BulkRankingDecideResult>> | Partial<BulkRankingDecideResult>,
 	{ hold = false } = {},
 ) => {
 	const { pool: blockPool, held: blocks, aborted } = heldBlockPool(workers, { result: blockResult, endOnAbort: true, endAfter: hold ? undefined : () => 0 });
-	const steps: Array<{ request: BulkRaceStepRequest; workerIndex: number; blocksStarted: number }> = [];
-	const opened: Array<{ request: BulkRaceOpenRequest; workerIndex: number }> = [];
-	const closed: Array<{ request: BulkRaceCloseRequest; workerIndex: number }> = [];
+	const decideCalls: Array<{ request: BulkRankingDecideRequest; workerIndex: number; blocksStarted: number }> = [];
+	const opened: Array<{ request: BulkRankingOpenRequest; workerIndex: number }> = [];
+	const closed: Array<{ request: BulkRankingCloseRequest; workerIndex: number }> = [];
 	const pool = {
 		...blockPool,
-		bulkRaceOpen: vi.fn(async (request: BulkRaceOpenRequest, workerIndex: number) => {
+		bulkRankingOpen: vi.fn(async (request: BulkRankingOpenRequest, workerIndex: number) => {
 			opened.push({ request, workerIndex });
-			return BulkRaceOpenResult.create({
+			return BulkRankingOpenResult.create({
 				lanes: request.request!.candidates.length + 1,
 				maxIterations: 300,
 				projectedIterations: 1200n,
-				stage: BulkSimStage.BulkSimStageRace,
+				stage: BulkSimStage.BulkSimStageCull,
 			});
 		}),
-		bulkRaceStep: vi.fn(async (request: BulkRaceStepRequest, workerIndex: number) => {
-			steps.push({ request, workerIndex, blocksStarted: blocks.length });
-			return BulkRaceStepResult.create(await script(request));
+		bulkRankingDecide: vi.fn(async (request: BulkRankingDecideRequest, workerIndex: number) => {
+			decideCalls.push({ request, workerIndex, blocksStarted: blocks.length });
+			return BulkRankingDecideResult.create(await script(request));
 		}),
-		bulkRaceClose: vi.fn(async (request: BulkRaceCloseRequest, workerIndex: number) => {
+		bulkRankingClose: vi.fn(async (request: BulkRankingCloseRequest, workerIndex: number) => {
 			closed.push({ request, workerIndex });
 		}),
 	};
-	return { workerPool: pool as unknown as WorkerPool, pool, blocks, aborted, steps, opened, closed };
+	return { workerPool: pool as unknown as WorkerPool, pool, blocks, aborted, decideCalls, opened, closed };
 };
 
 const finalResult = () => BulkSimResult.create({ topResults: [{ candidateIndex: 41 }], timings: BulkSimTimings.create({ simmingSeconds: 1 }) });
 
 // Round 0 drops candidate 2 (lane 3), round 1 settles, round 2 ends with the result.
-const threeRounds = (step: BulkRaceStepRequest): Partial<BulkRaceStepResult> =>
+const threeRounds = (decideRequest: BulkRankingDecideRequest): Partial<BulkRankingDecideResult> =>
 	[
-		{ leave: [3], projectedIterations: 1100n, stage: BulkSimStage.BulkSimStageRace, baselineDps: 7 },
+		{ leave: [3], projectedIterations: 1100n, stage: BulkSimStage.BulkSimStageCull, baselineDps: 7 },
 		{ projectedIterations: 900n, stage: BulkSimStage.BulkSimStageFinalist, baselineDps: 8 },
 		{ leave: [0, 1, 2], end: true, projectedIterations: 900n, stage: BulkSimStage.BulkSimStageFinalist, result: finalResult() },
-	][step.round];
+	][decideRequest.round];
 
 describe('runConcurrentBulkSim', () => {
-	it('runs every lane in blocks and steps each round in the session on worker 0 with the blocks’ values alone', async () => {
-		const { workerPool, blocks, steps, opened, closed } = makePool(3, threeRounds);
+	it('runs every lane in blocks and decides each round in the session on worker 0 with the blocks’ values alone', async () => {
+		const { workerPool, blocks, decideCalls, opened, closed } = makePool(3, threeRounds);
 		const progress: ProgressMetrics[] = [];
 		const result = await runConcurrentBulkSim(bulkRequest(3), workerPool, pm => progress.push(pm), newSignals());
 
@@ -110,19 +110,19 @@ describe('runConcurrentBulkSim', () => {
 		const sent = opened[0].request;
 		expect(sent.workers).toBe(3);
 		expect(sent.request!.baseRequest!.simOptions).toMatchObject({ randomSeed: SEED, saveAllValues: true, debug: false });
-		expect(closed).toEqual([{ request: BulkRaceCloseRequest.create({ session: sent.session }), workerIndex: 0 }]);
+		expect(closed).toEqual([{ request: BulkRankingCloseRequest.create({ session: sent.session }), workerIndex: 0 }]);
 
-		expect(steps.map(({ request, workerIndex }) => [request.session, request.round, workerIndex])).toEqual([
+		expect(decideCalls.map(({ request, workerIndex }) => [request.session, request.round, workerIndex])).toEqual([
 			[sent.session, 0, 0],
 			[sent.session, 1, 0],
 			[sent.session, 2, 0],
 		]);
-		expect(steps.map(({ request }) => request.blocks.map(block => block.lane))).toEqual([
+		expect(decideCalls.map(({ request }) => request.blocks.map(block => block.lane))).toEqual([
 			[0, 1, 2, 3],
 			[0, 1, 2],
 			[0, 1, 2],
 		]);
-		for (const { request } of steps) {
+		for (const { request } of decideCalls) {
 			for (const block of request.blocks) {
 				expect(block).toEqual({ lane: block.lane, values: valuesOf(block.lane, request.round, 100) });
 			}
@@ -139,10 +139,10 @@ describe('runConcurrentBulkSim', () => {
 		const stages = progress.map(pm => pm.bulkStage);
 		expect(stages.at(-1)).toBe(BulkSimStage.BulkSimStageComplete);
 		expect(progress.at(-1)!.finalBulkSimResult).toEqual(result);
-		expect(stages.slice(0, -1).every(stage => stage === BulkSimStage.BulkSimStageRace || stage === BulkSimStage.BulkSimStageFinalist)).toBe(true);
+		expect(stages.slice(0, -1).every(stage => stage === BulkSimStage.BulkSimStageCull || stage === BulkSimStage.BulkSimStageFinalist)).toBe(true);
 		const fractions = progress.slice(0, -1).map(pm => pm.completedIterations / pm.totalIterations);
 		expect(fractions.every((fraction, i) => i === 0 || fraction >= fractions[i - 1])).toBe(true);
-		// The last report reads what the race kept: the four lanes' round 0, then the three left in rounds 1 and 2, and none
+		// The last report reads what the ranking kept: the four lanes' round 0, then the three left in rounds 1 and 2, and none
 		// of the blocks lane 3 ran ahead of its drop.
 		expect(progress.at(-2)).toMatchObject({ completedIterations: 1000, totalIterations: 1000, projectedIterations: 1000, completedSims: 4, totalSims: 4 });
 		for (const pm of progress.slice(0, -1)) expect(pm.projectedIterations).toBeGreaterThanOrEqual(pm.totalIterations);
@@ -150,10 +150,16 @@ describe('runConcurrentBulkSim', () => {
 		for (const pm of progress) expect(pm).toMatchObject({ precisionError: 0, precisionTarget: 0 });
 	});
 
-	it('carries the finalist part’s ± from the last step and the target the session opened with, and none in the race part', async () => {
-		const { workerPool, pool } = makePool(3, step => ({ ...threeRounds(step), errorPct: [0, 0.35, 0.18][step.round] }));
-		pool.bulkRaceOpen.mockResolvedValueOnce(
-			BulkRaceOpenResult.create({ lanes: 4, maxIterations: 300, projectedIterations: 1200n, stage: BulkSimStage.BulkSimStageRace, targetErrorPct: 0.2 }),
+	it('carries the finalist part’s ± from the last decision and the target the session opened with, and none in the cull part', async () => {
+		const { workerPool, pool } = makePool(3, decideRequest => ({ ...threeRounds(decideRequest), errorPct: [0, 0.35, 0.18][decideRequest.round] }));
+		pool.bulkRankingOpen.mockResolvedValueOnce(
+			BulkRankingOpenResult.create({
+				lanes: 4,
+				maxIterations: 300,
+				projectedIterations: 1200n,
+				stage: BulkSimStage.BulkSimStageCull,
+				targetErrorPct: 0.2,
+			}),
 		);
 		const clock = advancingClock();
 		const progress: ProgressMetrics[] = [];
@@ -161,11 +167,11 @@ describe('runConcurrentBulkSim', () => {
 		clock.mockRestore();
 
 		const running = progress.slice(0, -1);
-		const racing = running.filter(pm => pm.bulkStage === BulkSimStage.BulkSimStageRace);
+		const culling = running.filter(pm => pm.bulkStage === BulkSimStage.BulkSimStageCull);
 		const finalist = running.filter(pm => pm.bulkStage === BulkSimStage.BulkSimStageFinalist);
-		expect(racing.length).toBeGreaterThan(0);
+		expect(culling.length).toBeGreaterThan(0);
 		expect(finalist.length).toBeGreaterThan(0);
-		for (const pm of racing) expect(pm).toMatchObject({ precisionError: 0, precisionTarget: 0 });
+		for (const pm of culling) expect(pm).toMatchObject({ precisionError: 0, precisionTarget: 0 });
 		for (const pm of finalist) {
 			expect([0.35, 0.18]).toContain(pm.precisionError);
 			expect(pm.precisionTarget).toBe(0.2);
@@ -173,26 +179,26 @@ describe('runConcurrentBulkSim', () => {
 		expect(finalist.at(-1)!.precisionError).toBe(0.18);
 	});
 
-	it('takes blocks of the next round for the lanes live while a step waits on worker 0', async () => {
+	it('takes blocks of the next round for the lanes live while a decision waits on worker 0', async () => {
 		let release!: () => void;
-		const firstStep = new Promise<void>(resolve => (release = resolve));
-		const { workerPool, blocks, steps } = makePool(2, async step => {
-			if (step.round === 0) await firstStep;
-			return threeRounds(step);
+		const firstDecision = new Promise<void>(resolve => (release = resolve));
+		const { workerPool, blocks, decideCalls } = makePool(2, async decideRequest => {
+			if (decideRequest.round === 0) await firstDecision;
+			return threeRounds(decideRequest);
 		});
 		const running = runConcurrentBulkSim(bulkRequest(3), workerPool, () => {}, newSignals());
-		await vi.waitFor(() => expect(steps).toHaveLength(1));
-		// Every block of the three rounds starts while round 0's step waits: no worker waits for it.
+		await vi.waitFor(() => expect(decideCalls).toHaveLength(1));
+		// Every block of the three rounds starts while round 0's decision waits: no worker waits for it.
 		await vi.waitFor(() => expect(blocks).toHaveLength(12));
 		release();
 		expect((await running).error).toBeUndefined();
-		expect(steps[0].blocksStarted).toBeGreaterThanOrEqual(4);
+		expect(decideCalls[0].blocksStarted).toBeGreaterThanOrEqual(4);
 	});
 
 	// Worker 0 serves its messages in the order they arrive, and a block shorter than a progress report runs to its end
-	// before the next one, so a step posted behind one of its blocks waits for that block.
-	it('keeps the session’s worker off new blocks while a step waits, which holds the others’ run-ahead', async () => {
-		const events: Array<{ kind: 'block' | 'stepStart' | 'stepEnd'; worker?: number; round: number }> = [];
+	// before the next one, so a decision posted behind one of its blocks waits for that block.
+	it('keeps the session’s worker off new blocks while a decision waits, which holds the others’ run-ahead', async () => {
+		const events: Array<{ kind: 'block' | 'decideStart' | 'decideEnd'; worker?: number; round: number }> = [];
 		let worker0 = Promise.resolve();
 		const onWorker0 = <T>(work: () => Promise<T>) =>
 			new Promise<T>(resolve => {
@@ -212,21 +218,21 @@ describe('runConcurrentBulkSim', () => {
 				),
 			);
 		const lastRound = 15;
-		const { workerPool, pool } = makePool(8, step =>
-			step.round < lastRound ? { stage: BulkSimStage.BulkSimStageFinalist } : { leave: [0, 1, 2], end: true, result: finalResult() },
+		const { workerPool, pool } = makePool(8, decideRequest =>
+			decideRequest.round < lastRound ? { stage: BulkSimStage.BulkSimStageFinalist } : { leave: [0, 1, 2], end: true, result: finalResult() },
 		);
-		pool.bulkRaceOpen.mockResolvedValueOnce(BulkRaceOpenResult.create({ lanes: 3, maxIterations: 5000, projectedIterations: 1600n }));
+		pool.bulkRankingOpen.mockResolvedValueOnce(BulkRankingOpenResult.create({ lanes: 3, maxIterations: 5000, projectedIterations: 1600n }));
 		pool.raidSimAsync.mockImplementation((request: RaidSimRequest, _onProgress: WorkerProgressCallback, _signals: SimSignals, workerIndex: number) => {
 			events.push({ kind: 'block', worker: workerIndex, round: roundOf(request, SEED) });
 			return workerIndex === 0 ? onWorker0(() => blockOf(request)) : blockOf(request);
 		});
-		const script = pool.bulkRaceStep.getMockImplementation()!;
-		pool.bulkRaceStep.mockImplementation((step: BulkRaceStepRequest, workerIndex: number) => {
-			events.push({ kind: 'stepStart', round: step.round });
+		const script = pool.bulkRankingDecide.getMockImplementation()!;
+		pool.bulkRankingDecide.mockImplementation((decideRequest: BulkRankingDecideRequest, workerIndex: number) => {
+			events.push({ kind: 'decideStart', round: decideRequest.round });
 			return onWorker0(async () => {
-				const stepped = await script(step, workerIndex);
-				events.push({ kind: 'stepEnd', round: step.round });
-				return stepped;
+				const decided = await script(decideRequest, workerIndex);
+				events.push({ kind: 'decideEnd', round: decideRequest.round });
+				return decided;
 			});
 		});
 
@@ -234,18 +240,18 @@ describe('runConcurrentBulkSim', () => {
 		expect(result.error).toBeUndefined();
 
 		let pending = false;
-		let stepped = 0;
+		let decided = 0;
 		let runAhead = 0;
 		for (const event of events) {
-			if (event.kind === 'stepStart') pending = true;
-			if (event.kind === 'stepEnd') [pending, stepped] = [false, event.round + 1];
+			if (event.kind === 'decideStart') pending = true;
+			if (event.kind === 'decideEnd') [pending, decided] = [false, event.round + 1];
 			if (event.kind !== 'block') continue;
 			expect(pending && event.worker === 0).toBe(false);
-			runAhead = Math.max(runAhead, event.round - stepped);
+			runAhead = Math.max(runAhead, event.round - decided);
 		}
-		expect(stepped).toBe(lastRound + 1);
-		// Seven workers go on while a step waits at most one block of worker 0: a few rounds of three lanes ahead (5, and 55
-		// blocks for the 48 kept; with worker 0 taking blocks while its steps wait, 32 rounds and 144 blocks).
+		expect(decided).toBe(lastRound + 1);
+		// Seven workers go on while a decision waits at most one block of worker 0: a few rounds of three lanes ahead (5, and 55
+		// blocks for the 48 kept; with worker 0 taking blocks while its decisions wait, 32 rounds and 144 blocks).
 		expect(runAhead).toBeLessThanOrEqual(6);
 		expect(events.filter(event => event.kind === 'block').length).toBeLessThanOrEqual(3 * (lastRound + 1) + 12);
 	});
@@ -259,11 +265,11 @@ describe('runConcurrentBulkSim', () => {
 	});
 
 	it.each([
-		['answers that the session is not open', async () => ({ failed: ErrorOutcome.create({ message: 'Batch session "x" is not open in this worker.' }) })],
+		['answers that the session is not open', async () => ({ error: ErrorOutcome.create({ message: 'Batch session "x" is not open in this worker.' }) })],
 		[
 			'stops before answering',
-			async (): Promise<Partial<BulkRaceStepResult>> => {
-				throw new Error('Worker 0 stopped before answering bulkRaceStep-1: the runtime exited.');
+			async (): Promise<Partial<BulkRankingDecideResult>> => {
+				throw new Error('Worker 0 stopped before answering bulkRankingDecide-1: the runtime exited.');
 			},
 		],
 	])('ends the run with a plain error and frees the session when worker 0 %s', async (_, script) => {
@@ -292,8 +298,8 @@ describe('runConcurrentBulkSim', () => {
 
 	it('fails a request the session cannot open, and frees it', async () => {
 		const { workerPool, pool, closed } = makePool(2, threeRounds);
-		pool.bulkRaceOpen.mockResolvedValueOnce(
-			BulkRaceOpenResult.create({ failed: ErrorOutcome.create({ message: 'A Batch session needs the run’s seed.' }) }),
+		pool.bulkRankingOpen.mockResolvedValueOnce(
+			BulkRankingOpenResult.create({ error: ErrorOutcome.create({ message: 'A Batch session needs the run’s seed.' }) }),
 		);
 		const result = await runConcurrentBulkSim(bulkRequest(2), workerPool, () => {}, newSignals());
 		expect(result.error?.message).toBe('A Batch session needs the run’s seed.');

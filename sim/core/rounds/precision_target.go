@@ -8,70 +8,70 @@ import (
 
 // The single sim's rule: it stops once the 95 % ± of the role metric's mean is at most the target percent, or at the
 // cap, and never before FloorIterations below the cap.
-type Single struct {
+type PrecisionTarget struct {
 	target        float64
 	metric        proto.PrecisionMetric
 	maxIterations int32
 	sums          Sums
-	Combine       func(*proto.RaidSimResult) // Hears every block of the stepped rounds, in block order; nil hears none.
-	ErrorPct      float64                    // The ± at the last stepped round.
+	Combine       func(*proto.RaidSimResult) // Hears every block of the decided rounds, in block order; nil hears none.
+	ErrorPct      float64                    // The ± at the last decided round.
 }
 
 // The role metric of one block, beside the block's result.
-type SingleBlock struct {
+type PrecisionTargetBlock struct {
 	Sums   Sums
 	Result *proto.RaidSimResult
 }
 
-func NewSingle(precision *proto.SimPrecision, maxIterations int32) *Single {
-	return &Single{target: precision.TargetErrorPct, metric: precision.Metric, maxIterations: maxIterations}
+func NewPrecisionTarget(precision *proto.SimPrecision, maxIterations int32) *PrecisionTarget {
+	return &PrecisionTarget{target: precision.TargetErrorPct, metric: precision.Metric, maxIterations: maxIterations}
 }
 
-// What the rule needs to go on after the rounds it stepped. Rounds is left for the caller to set.
-func (s *Single) Save() *proto.RoundState {
-	return &proto.RoundState{Metric: s.sums.Proto()}
+// What the rule needs to go on after the rounds it decided. Rounds is left for the caller to set.
+func (s *PrecisionTarget) Save() *proto.RoundState {
+	return &proto.RoundState{MetricSums: s.sums.Proto()}
 }
 
-func (s *Single) Load(state *proto.RoundState) {
-	s.sums = SumsOf(state.GetMetric())
+func (s *PrecisionTarget) Load(state *proto.RoundState) {
+	s.sums = SumsOf(state.GetMetricSums())
 }
 
-func (s *Single) Take(_ int32, result *proto.RaidSimResult) SingleBlock {
-	return SingleBlock{Sums: SumsOfMetric(s.MetricOf(result.RaidMetrics.Parties[0].Players[0])), Result: result}
+func (s *PrecisionTarget) Extract(_ int32, result *proto.RaidSimResult) PrecisionTargetBlock {
+	return PrecisionTargetBlock{Sums: SumsOfMetric(s.MetricOf(result.RaidMetrics.Parties[0].Players[0])), Result: result}
 }
 
-func (s *Single) Step(round int32, _ []int32, blocks []SingleBlock) Decision {
+func (s *PrecisionTarget) Decide(round int32, _ []int32, blocks []PrecisionTargetBlock) Decision {
 	block := blocks[0]
 	if s.Combine != nil {
 		s.Combine(block.Result)
 	}
-	s.sums = s.sums.plus(block.Sums)
+	s.sums = s.sums.merge(block.Sums)
 
 	done := int64(round+1) * BlockIterations
 	capped := done >= int64(s.maxIterations)
 	s.ErrorPct = ErrorPct(s.sums)
 	// Before the floor the run goes on whatever the error, and the error only sizes the progress bar.
 	if done < FloorIterations && !capped {
-		return Decision{Projected: s.withinFloorAndCap(s.projected())}
+		return Decision{ProjectedIterations: s.withinFloorAndCap(s.projected())}
 	}
 	if s.ErrorPct <= s.target || capped {
 		return Decision{End: true}
 	}
-	return Decision{Projected: s.projected()}
+	return Decision{ProjectedIterations: s.projected()}
 }
 
-func (s *Single) projected() int64 {
+func (s *PrecisionTarget) projected() int64 {
 	return ProjectedIterations(s.sums, s.target, s.maxIterations)
 }
 
-func (s *Single) withinFloorAndCap(iterations int64) int64 {
+func (s *PrecisionTarget) withinFloorAndCap(iterations int64) int64 {
 	return min(max(FloorIterations, iterations), int64(s.maxIterations))
 }
 
-// The run's total as the blocks that have reported forecast it before a round is stepped, from the raid's DPS or HPS
-// sums over their iterations, held between the floor and the cap as Step holds its own. 0 for no forecast: under
-// AheadFloorIterations, with no spread, or for a metric the blocks do not report while they run.
-func (s *Single) ProjectAhead(dps, hps Sums) int64 {
+// The run's total as the blocks that have reported forecast it before a round is decided, from the raid's DPS or HPS
+// sums over their iterations, held between the floor and the cap as Decide holds its own. 0 for no forecast: under
+// ForecastFloorIterations, with no spread, or for a metric the blocks do not report while they run.
+func (s *PrecisionTarget) Forecast(dps, hps Sums) int64 {
 	sums := dps
 	switch s.metric {
 	case proto.PrecisionMetric_PrecisionMetricDps:
@@ -80,7 +80,7 @@ func (s *Single) ProjectAhead(dps, hps Sums) int64 {
 	default:
 		return 0
 	}
-	if sums.N < AheadFloorIterations || ErrorPct(sums) == 0 {
+	if sums.N < ForecastFloorIterations || ErrorPct(sums) == 0 {
 		return 0
 	}
 	return s.withinFloorAndCap(ProjectedIterations(sums, s.target, s.maxIterations))
@@ -93,7 +93,7 @@ func ProjectedIterations(sums Sums, target float64, maxIterations int32) int64 {
 	return int64(math.Min(WholeBlocks(needed), float64(maxIterations)))
 }
 
-func (s *Single) MetricOf(player *proto.UnitMetrics) *proto.DistributionMetrics {
+func (s *PrecisionTarget) MetricOf(player *proto.UnitMetrics) *proto.DistributionMetrics {
 	return Metrics(player)[MetricIndex(s.metric)]
 }
 

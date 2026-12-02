@@ -711,10 +711,10 @@ func TestStatWeightsSkipAStatWhoseRunRepeatsTheBaseline(t *testing.T) {
 func TestStatWeightRoundRuleCapsATarget(t *testing.T) {
 	const floor = StatWeightTargetProbeIterations / 2
 	for _, c := range []struct {
-		target   *proto.StatWeightsTarget
-		floor    int32
-		cap      int32
-		targeted bool
+		target         *proto.StatWeightsTarget
+		floor          int32
+		cap            int32
+		isPrecisionRun bool
 	}{
 		{nil, 2000, 2000, false},
 		{&proto.StatWeightsTarget{EpCi: 0.05, MaxIterationMultiplier: 3}, floor, 3 * floor, true},
@@ -731,8 +731,8 @@ func TestStatWeightRoundRuleCapsATarget(t *testing.T) {
 			Target:           c.target,
 		})
 		rule := requests.Rule
-		if rule.MaxIterations != c.cap || rule.Weights.FloorIterations != c.floor || (rule.Weights.Target != nil) != c.targeted {
-			t.Errorf("target %v: cap %d, floor %d, target %v; want %d, %d, targeted %v", c.target, rule.MaxIterations, rule.Weights.FloorIterations, rule.Weights.Target, c.cap, c.floor, c.targeted)
+		if rule.MaxIterations != c.cap || rule.Weights.FloorIterations != c.floor || (rule.Weights.Target != nil) != c.isPrecisionRun {
+			t.Errorf("target %v: cap %d, floor %d, target %v; want %d, %d, precision run %v", c.target, rule.MaxIterations, rule.Weights.FloorIterations, rule.Weights.Target, c.cap, c.floor, c.isPrecisionRun)
 		}
 		if rule.Weights.EpReferenceStat != proto.Stat_StatAgility || rule.Weights.HpsReferenceStat != proto.Stat_StatStrength || len(rule.Weights.Stats) != len(requests.StatSimRequests) {
 			t.Fatalf("target %v: rule %v, want the requests' references and stats", c.target, rule.Weights)
@@ -746,7 +746,7 @@ func TestStatWeightRoundRuleCapsATarget(t *testing.T) {
 }
 
 // A target of 0 or below, or one that is not a number, ends the run with an error that names ep_ci: from the requests
-// the browser runs, from the native run, and from a round step of a rule that carries one.
+// the browser runs, from the native run, and from a round decision of a rule that carries one.
 func TestStatWeightsTargetOfZeroIsAnError(t *testing.T) {
 	for _, epCi := range []float64{0, -0.01, math.NaN()} {
 		request := func() *proto.StatWeightsRequest {
@@ -765,16 +765,16 @@ func TestStatWeightsTargetOfZeroIsAnError(t *testing.T) {
 		if result := StatWeights(request()); !strings.Contains(result.Error.GetMessage(), "ep_ci") {
 			t.Errorf("ep_ci %v: the run ended with %v, want an error naming ep_ci", epCi, result.Error)
 		}
-		stepped := RoundStep(&proto.RoundStepRequest{
-			Rule: &proto.RoundRule{MaxIterations: 1000, Weights: &proto.StatWeightsPrecision{
+		decided := RoundDecide(&proto.RoundDecideRequest{
+			Rule: &proto.RoundRule{MaxIterations: 1000, Weights: &proto.StatWeightsRule{
 				Target: &proto.StatWeightsTarget{EpCi: epCi},
 				Stats:  []*proto.StatWeightsStatData{{UnitStat: int32(stats.Agility), ModHigh: 10}},
 			}},
 			Live:   []int32{0, 1},
 			Blocks: []*proto.RoundBlock{{Lane: 0, Player: &proto.UnitMetrics{}}, {Lane: 1, Player: &proto.UnitMetrics{}}},
 		})
-		if !strings.Contains(stepped.Failed.GetMessage(), "ep_ci") {
-			t.Errorf("ep_ci %v: the round step gave %v, want a refusal naming ep_ci", epCi, stepped)
+		if !strings.Contains(decided.Error.GetMessage(), "ep_ci") {
+			t.Errorf("ep_ci %v: deciding the round gave %v, want a refusal naming ep_ci", epCi, decided)
 		}
 	}
 }
@@ -831,15 +831,15 @@ func statWeightsOnWorkers(t *testing.T, request *proto.StatWeightsRequest, worke
 	requests := buildStatWeightRequests(googleProto.Clone(request).(*proto.StatWeightsRequest))
 	rule := newStatWeightRule(requests.Rule)
 	lanes := statWeightLaneRequests(requests)
-	if failed := RunLanes(LanesRun[statWeightBlock]{
-		Lanes:         int32(len(lanes)),
-		Lane:          func(lane int32) *proto.RaidSimRequest { return googleProto.Clone(lanes[lane]).(*proto.RaidSimRequest) },
+	if err := RunLanes(RunLanesOptions[statWeightBlock]{
+		LaneCount:     int32(len(lanes)),
+		LaneRequest:   func(lane int32) *proto.RaidSimRequest { return googleProto.Clone(lanes[lane]).(*proto.RaidSimRequest) },
 		MaxIterations: requests.Rule.MaxIterations,
 		Workers:       workers,
 		Rule:          rule,
 		Signals:       simsignals.CreateSignals(),
-	}); failed != nil {
-		t.Fatal(failed.Message)
+	}); err != nil {
+		t.Fatal(err.Message)
 	}
 	return computeStatWeights(rule.calc())
 }
@@ -947,9 +947,9 @@ func TestStatWeightsProgressEndsWithEveryLaneDone(t *testing.T) {
 	}
 }
 
-// Before its first round is stepped a Target ± run reports a rising count with no total and the target with no ±, and
+// Before its first round is decided a Target ± run reports a rising count with no total and the target with no ±, and
 // from then on a fraction that never falls and the widest EP ± of the stats running, within the target at the end.
-func TestStatWeightsTargetRunCountsBeforeItsFirstStep(t *testing.T) {
+func TestStatWeightsTargetRunCountsBeforeItsFirstDecision(t *testing.T) {
 	run := weaponTesterTargetRun()
 	request := run.request
 	if run.result.Error != nil {
@@ -965,13 +965,13 @@ func TestStatWeightsTargetRunCountsBeforeItsFirstStep(t *testing.T) {
 		}
 		if metrics.TotalIterations == 0 {
 			if len(fractions) > 0 || metrics.PrecisionError != 0 {
-				t.Fatalf("a report with no total after the first step, or with a ±: %v", metrics)
+				t.Fatalf("a report with no total after the first decision, or with a ±: %v", metrics)
 			}
 			counts = append(counts, metrics.CompletedIterations)
 			continue
 		}
 		if metrics.PrecisionError <= 0 {
-			t.Fatalf("a report after the first step with no ±: %v", metrics)
+			t.Fatalf("a report after the first decision with no ±: %v", metrics)
 		}
 		fractions = append(fractions, float64(metrics.CompletedIterations)/float64(metrics.TotalIterations))
 		last = metrics
@@ -980,10 +980,10 @@ func TestStatWeightsTargetRunCountsBeforeItsFirstStep(t *testing.T) {
 		t.Errorf("the run ends at %v, want a ± within the target %v", last, request.Target.EpCi)
 	}
 	if len(counts) == 0 || counts[0] <= 0 || !slices.IsSorted(counts) {
-		t.Errorf("counts before the first step %v, want at least one, rising from above 0", counts)
+		t.Errorf("counts before the first decision %v, want at least one, rising from above 0", counts)
 	}
 	if len(fractions) < 3 || !slices.IsSorted(fractions) {
-		t.Errorf("fractions from the first step on %v, want several that never fall", fractions)
+		t.Errorf("fractions from the first decision on %v, want several that never fall", fractions)
 	}
 }
 
@@ -992,9 +992,9 @@ func TestStatWeightsTargetRunCountsBeforeItsFirstStep(t *testing.T) {
 // differ between the two.
 func TestStatWeightsTargetRunAtTheCapIsTheFixedRun(t *testing.T) {
 	const multiplier = 2
-	targeted := weaponTesterStatWeightsRequest(1)
-	targeted.Target = &proto.StatWeightsTarget{EpCi: 1e-9, MaxIterationMultiplier: multiplier}
-	got := runStatWeights(targeted, nil, simsignals.CreateSignals())
+	precisionRun := weaponTesterStatWeightsRequest(1)
+	precisionRun.Target = &proto.StatWeightsTarget{EpCi: 1e-9, MaxIterationMultiplier: multiplier}
+	got := runStatWeights(precisionRun, nil, simsignals.CreateSignals())
 	want := runStatWeights(weaponTesterStatWeightsRequest(multiplier*StatWeightTargetProbeIterations), nil, simsignals.CreateSignals())
 	if protoUnitStat(want.SampleCounts, attackPowerUnitStat) != multiplier*StatWeightTargetProbeIterations {
 		t.Fatalf("the fixed run has %v samples, want %d", protoUnitStat(want.SampleCounts, attackPowerUnitStat), multiplier*StatWeightTargetProbeIterations)

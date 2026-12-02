@@ -83,7 +83,7 @@ import { isSameSpecArm } from './proto/spec_functions';
 import { StatCap, Stats } from './proto/stats';
 import { Encounter } from './raid/encounter';
 import { Raid } from './raid/raid';
-import { MAX_ITERATIONS, precisionModeFromProto, precisionModeToProto, simTargeted } from './settings/precision';
+import { isPrecisionRun, MAX_ITERATIONS, precisionModeFromProto, precisionModeToProto } from './settings/precision';
 import { SimRuns } from './sim_runs';
 import { RequestTypes, SimSignalManager, type SimSignals } from './sim_signal_manager';
 import { batch } from './state/batch';
@@ -332,7 +332,7 @@ export class Sim {
 				debug: options.debug ?? false,
 				precision: precise
 					? SimPrecision.create({
-							targetErrorPct: runPrecision.targetErrorPct,
+							targetErrorPct: runPrecision.target,
 							metric: this.precisionMetric(),
 							maxIterationMultiplier: Math.min(runPrecision.maxIterationMultiplier, MAX_ITERATIONS),
 						})
@@ -381,9 +381,9 @@ export class Sim {
 	}
 
 	// Worker concurrency only runs on wasm workers (the local sim has native threading). Without it, and for a count of one
-	// block or less, one worker's sim runs the request on its own engine (runSim in sim/core/sim.go).
+	// block or less, one worker's sim runs the request on its own engine (dispatchSim in sim/core/sim.go).
 	private async dispatchSim(request: RaidSimRequest, onProgress: WorkerProgressCallback, signals: SimSignals): Promise<RaidSimResult> {
-		if (simTargeted(request.simOptions)) {
+		if (isPrecisionRun(request.simOptions)) {
 			if (await this.shouldUseWasmConcurrency()) return runPrecisionTargetSim(request, this.workerPool, onProgress, signals);
 		} else if (request.simOptions!.iterations > ROUND_BLOCK_ITERATIONS && (await this.shouldUseWasmConcurrency())) {
 			return runFixedSim(request, this.workerPool, onProgress, signals);
@@ -505,7 +505,7 @@ export class Sim {
 			await this.waitForInit();
 
 			const requestId = generateRequestId(SimRequest.bulkSimAsync);
-			// The race finishes the shown rows at the precision Simulate runs at, so the request carries it as Simulate's does.
+			// The ranking finishes the shown rows at the precision Simulate runs at, so the request carries it as Simulate's does.
 			const baseRequest = this.makeRaidSimRequest({ precision: true });
 			if (overrides.encounter) {
 				baseRequest.encounter = EncounterProto.clone(overrides.encounter);
@@ -1045,11 +1045,11 @@ export class Sim {
 		if (newPrecisionMode != this.getPrecisionMode()) this.set({ precisionMode: newPrecisionMode });
 	}
 
-	getTargetErrorPct(): number {
-		return this.store.getState().sim.targetErrorPct;
+	getPrecisionTarget(): number {
+		return this.store.getState().sim.target;
 	}
-	setTargetErrorPct(newTargetErrorPct: number) {
-		if (newTargetErrorPct != this.getTargetErrorPct()) this.set({ targetErrorPct: newTargetErrorPct });
+	setPrecisionTarget(newTarget: number) {
+		if (newTarget != this.getPrecisionTarget()) this.set({ target: newTarget });
 	}
 
 	getMaxIterationMultiplier(): number {
@@ -1064,17 +1064,17 @@ export class Sim {
 	 * the saved precision waits for power tools to come back. Those defaults hold a Max: a metric that is mostly 0 never
 	 * reaches its target, and with no control in sight only Stop would end the run.
 	 */
-	getRunPrecision(): Pick<SimSettingsSlice, 'precisionMode' | 'iterations' | 'targetErrorPct' | 'maxIterationMultiplier'> {
+	getRunPrecision(): Pick<SimSettingsSlice, 'precisionMode' | 'iterations' | 'target' | 'maxIterationMultiplier'> {
 		if (!this.getShowPowerTools()) {
 			return {
 				precisionMode: 'target',
 				iterations: Sim.DEFAULT_ITERATIONS,
-				targetErrorPct: ROUND_DEFAULT_TARGET_ERROR_PCT,
+				target: ROUND_DEFAULT_TARGET_ERROR_PCT,
 				maxIterationMultiplier: Sim.DEFAULT_MAX_WITHOUT_POWER_TOOLS,
 			};
 		}
-		const { precisionMode, iterations, targetErrorPct, maxIterationMultiplier } = this.store.getState().sim;
-		return { precisionMode, iterations, targetErrorPct, maxIterationMultiplier };
+		const { precisionMode, iterations, target, maxIterationMultiplier } = this.store.getState().sim;
+		return { precisionMode, iterations, target, maxIterationMultiplier };
 	}
 
 	static readonly ALL_ARMOR_TYPES = (getEnumValues(ArmorType) as Array<ArmorType>).filter(v => v != 0);
@@ -1109,7 +1109,7 @@ export class Sim {
 		return SimSettingsProto.create({
 			iterations: this.getIterations(),
 			precisionMode: precisionModeToProto(this.getPrecisionMode()),
-			targetErrorPct: this.getTargetErrorPct(),
+			targetErrorPct: this.getPrecisionTarget(),
 			maxIterationMultiplier: this.getMaxIterationMultiplier(),
 			phase: this.getPhase(),
 			fixedRngSeed: BigInt(this.getFixedRngSeed()),
@@ -1132,7 +1132,7 @@ export class Sim {
 			const ownCount = ![0, ...Sim.ITERATION_PRESETS].includes(proto.iterations);
 			this.setPrecisionMode(precisionModeFromProto(proto.precisionMode, ownCount ? 'iterations' : 'target'));
 			// Proto3 cannot tell an unset field from 0, so a target of 0 or less reads as the default.
-			this.setTargetErrorPct(proto.targetErrorPct > 0 ? proto.targetErrorPct : ROUND_DEFAULT_TARGET_ERROR_PCT);
+			this.setPrecisionTarget(proto.targetErrorPct > 0 ? proto.targetErrorPct : ROUND_DEFAULT_TARGET_ERROR_PCT);
 			this.setMaxIterationMultiplier(proto.maxIterationMultiplier);
 			// A phase saved past Unknown, the last one the database holds, reads as Unknown, which lists the same items.
 			this.setPhase(Math.min(proto.phase || CURRENT_PHASE, ContentPhase.ContentPhaseUnknown));

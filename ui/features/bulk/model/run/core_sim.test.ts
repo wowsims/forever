@@ -70,12 +70,12 @@ describe('runCoreBulkSim', () => {
 
 describe('the progress title', () => {
 	// i18n is not mocked: the test loader has no resources, so the spy reads which title each report takes.
-	it('names the race while candidates outside the shown rows run, then the shown rows being settled', async () => {
+	it('names the cull stage while candidates outside the shown rows run, then the shown rows being settled', async () => {
 		const t = vi.spyOn(i18n, 't');
 		const titles: unknown[][] = [];
 		const setSimProgress = vi.fn(() => titles.push(t.mock.lastCall!));
 		const runBulkSim = vi.fn(async (onProgress: (progress: ProgressMetrics) => void) => {
-			onProgress(ProgressMetrics.create({ bulkStage: BulkSimStage.BulkSimStageRace, totalSims: 101, completedSims: 61, totalIterations: 1 }));
+			onProgress(ProgressMetrics.create({ bulkStage: BulkSimStage.BulkSimStageCull, totalSims: 101, completedSims: 61, totalIterations: 1 }));
 			onProgress(ProgressMetrics.create({ bulkStage: BulkSimStage.BulkSimStageFinalist, totalSims: 101, completedSims: 95, totalIterations: 1 }));
 			// A request with no candidate runs its baseline alone.
 			onProgress(ProgressMetrics.create({ bulkStage: BulkSimStage.BulkSimStageFinalist, totalSims: 1, totalIterations: 1 }));
@@ -85,7 +85,7 @@ describe('the progress title', () => {
 		await runCoreBulkSim(context(runBulkSim, setSimProgress), new AbortController().signal, {} as never, { encounter: Encounter.create() });
 
 		expect(titles).toEqual([
-			['bulk_tab.progress.race_rounds', { left: 39, count: 100 }],
+			['bulk_tab.progress.cull_rounds', { left: 39, count: 100 }],
 			['bulk_tab.progress.finalist_rounds', { count: 5 }],
 			['bulk_tab.progress.baseline_round'],
 		]);
