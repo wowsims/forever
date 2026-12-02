@@ -4,14 +4,14 @@
   and 15 for each point after; a hunter's or warlock's pet has the same maximum health at the same owner Stamina
   before and after the change to 15; and a cost stated as a share of base health (Bloodrage's 20%) reads the class
   base health alone, with no Stamina's health in it.
-- Sources: 206 Warcraft Logs reports of the Warcraft Logs index, with 28 warriors' own events in 26 of them; examples
+- Sources: 206 reports of the Warcraft Logs index, with 28 warriors' own events in 26 of them; examples
   rcWnM14fBCVRgxYm (warrior 5), vp93GB14gVYJNQax (warrior 1), 1wKfP9nDaWBj7yGM and gHDJCKbvYdGnhLyN (one hunter pet),
   xfPYDpTkC397bZnH (succubus), Lcr8kwGRqZVfYhnK (imp). Scripts and outputs are in the research folder's
   `forever-logs/requests/forever-stamina15-1202/` (`players.py`, `fit.py`, `switch.py`, `pets.py`, `pets_summary.py`,
   `bloodrage.py`).
 - Game build: 1.60.1.71139; the server changed the health per Stamina on 2026-12-01 at about 21:40 UTC, which running
   sessions took without a relog
-- Date: 2026-11-29 to 2026-12-02
+- Date: 2026-11-29 to 2026-12-01
 - Pull request: #1342
 
 ## Players
