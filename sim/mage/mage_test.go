@@ -375,6 +375,41 @@ func TestBlizzardCastRollsArcaneConcentrationOncePerCast(t *testing.T) {
 	}
 }
 
+// A Blizzard rank far under the mage's level never rolls Arcane Concentration at its cast (EV-0116).
+func TestBlizzardCastRollsNothingOffARankFarUnderTheMage(t *testing.T) {
+	const casts = 400
+	sim, mage := newMageSimAgainst(ArcaneTalents, longEncounter(1))
+	low, high := spellData.Blizzard.Rank(1), spellData.Blizzard.Highest()
+	if int32(low.SpellLevel)+32 > mage.Level || int32(high.SpellLevel)+12 < mage.Level {
+		t.Fatalf("the two ranks no longer sit at the ramp's ends: spell levels %d and %d", low.SpellLevel, high.SpellLevel)
+	}
+	gainsOf := func(rank *spelldata.Spell) (gains int) {
+		blizzard := mage.GetSpell(core.ActionID{SpellID: rank.ID})
+		manaMetrics := mage.NewManaMetrics(blizzard.ActionID)
+		for range casts {
+			mage.AddMana(sim, mage.MaxMana(), manaMetrics)
+			if !blizzard.Cast(sim, mage.CurrentTarget) {
+				t.Fatalf("Blizzard %d did not cast at %v", rank.ID, sim.CurrentTime)
+			}
+			stepFor(sim, 50*time.Millisecond)
+			if mage.ClearCasting.IsActive() {
+				gains++
+			}
+			blizzard.AOEDot().Deactivate(sim)
+			mage.ClearCasting.Deactivate(sim)
+			stepFor(sim, 1500*time.Millisecond)
+		}
+		return gains
+	}
+
+	if gains := gainsOf(low); gains != 0 {
+		t.Errorf("Blizzard's first rank came out with Clearcasting on %d of %d casts at level %d", gains, casts, mage.Level)
+	}
+	if gains := gainsOf(high); gains == 0 {
+		t.Errorf("%d casts of Blizzard's top rank and Clearcasting never procced", casts)
+	}
+}
+
 // Rolls per enemy in EV-0115.
 func TestBlizzardCastRollsDraconicInfusedEmblemPerEnemy(t *testing.T) {
 	const casts, enemies = 2000, 5

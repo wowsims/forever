@@ -58,6 +58,15 @@ func healerPlayer(name string, equipment *proto.EquipmentSpec) *proto.Player {
 	}, PlayerOptions)
 }
 
+// The spell's threat summed over the encounter's active targets.
+func threatOf(sim *core.Simulation, spell *core.Spell) float64 {
+	var threat float64
+	for _, enemy := range sim.Encounter.ActiveTargetUnits {
+		threat += spell.SpellMetrics[enemy.UnitIndex].TotalThreat
+	}
+	return threat
+}
+
 // The highest rank of the healer's spell in the class mask.
 func lastRankOf(t *testing.T, healer *HealerPriest, mask int64) *core.Spell {
 	t.Helper()
@@ -120,13 +129,6 @@ func TestHolyBindingHealsThePriestForFlashHealOnOthers(t *testing.T) {
 			t.Fatalf("%v on %s healed nothing", spell.ActionID, target.Label)
 		}
 	}
-	threatOf := func(spell *core.Spell) float64 {
-		var threat float64
-		for _, enemy := range sim.Encounter.ActiveTargetUnits {
-			threat += spell.SpellMetrics[enemy.UnitIndex].TotalThreat
-		}
-		return threat
-	}
 	selfHealing := func() float64 { return selfHeal.SpellMetrics[healer.UnitIndex].TotalHealing }
 
 	heal(flashHeal, &ally.Unit)
@@ -134,10 +136,10 @@ func TestHolyBindingHealsThePriestForFlashHealOnOthers(t *testing.T) {
 	if got, want := selfHealing(), share*healed; !core.WithinToleranceFloat64(want, got, 1e-6) {
 		t.Errorf("a Flash Heal of %.2f on the ally healed the priest for %.2f, want the row's share %.2f", healed, got, want)
 	}
-	if threatOf(flashHeal) == 0 {
+	if threatOf(sim, flashHeal) == 0 {
 		t.Error("Flash Heal on the ally made no threat, so the threat check below proves nothing")
 	}
-	if got := threatOf(selfHeal); got != 0 {
+	if got := threatOf(sim, selfHeal); got != 0 {
 		t.Errorf("Holy Binding's heal made %.2f threat, want none", got)
 	}
 
@@ -183,6 +185,94 @@ func TestPrayerOfHealingHealsTheWholePartyAndItsPets(t *testing.T) {
 		if metrics := prayer.SpellMetrics[unit.UnitIndex]; metrics.Hits+metrics.Crits != 1 {
 			t.Errorf("Prayer of Healing healed %s %d times, want once", unit.Label, metrics.Hits+metrics.Crits)
 		}
+	}
+}
+
+// Downranking in EV-0243: every heal rank's +healing coefficient by its MaxLevel.
+func TestLowHealRanksKeepLessOfTheirHealingCoefficient(t *testing.T) {
+	player := healerPlayer("Priest", &proto.EquipmentSpec{})
+	player.TalentsString = "000000000000001000-000001" // Penance and Holy Nova, whose heals register with their talents.
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		Encounter:  core.MakeSingleTargetEncounter(0),
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	healer := sim.Raid.Parties[0].Players[0].(*HealerPriest)
+
+	var cut, whole int
+	for _, spell := range healer.Spellbook {
+		row := spelldata.Find(spell.ActionID.SpellID)
+		if row == spelldata.Nil || spell.ActionID.Tag != 0 || !spell.ProcMask.Matches(core.ProcMaskSpellHealing) {
+			continue
+		}
+		want, got := row.HealEffect().Coeff(), spell.BonusCoefficient
+		if hot := spell.Hot(&healer.Unit); hot != nil {
+			want, got = row.PeriodicEffect().Coeff(), hot.BonusCoefficient
+		}
+		if want == 0 || row.MaxLevel == 0 { // An absorb, or a heal with no level cap.
+			continue
+		}
+		if share := float64(32+int32(row.MaxLevel)-healer.Level) / 20; share < 1 {
+			want *= max(share, 0.1)
+			cut++
+		} else {
+			whole++
+		}
+		if !core.WithinToleranceFloat64(want, got, 1e-9) {
+			t.Errorf("%s %d (MaxLevel %d) heals with coefficient %v at level %d, want %v", row.Name, row.ID, row.MaxLevel, got, healer.Level, want)
+		}
+	}
+	if cut == 0 || whole == 0 {
+		t.Errorf("%d cut and %d whole heal ranks, want some of each", cut, whole)
+	}
+}
+
+// Shield threat in EV-0244. The test sits with the healer spec because only the healer registers the shield.
+func TestPowerWordShieldMakesThreatOnCastAndNoneOnAbsorb(t *testing.T) {
+	raid := core.SinglePlayerRaidProto(healerPlayer("Priest", &proto.EquipmentSpec{}), &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{})
+	raid.Parties[0].Players = append(raid.Parties[0].Players, healerPlayer("Ally", &proto.EquipmentSpec{}))
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       raid,
+		Encounter:  core.MakeSingleTargetEncounter(0),
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	healer := sim.Raid.Parties[0].Players[0].(*HealerPriest)
+	ally := &sim.Raid.Parties[0].Players[1].(*HealerPriest).Unit
+
+	// The lowest rank, whose absorb gains levels past its base, so the threat shows which of the two it reads.
+	var shield *core.Spell
+	for _, spell := range healer.Spellbook {
+		if spell.ClassSpellMask == priest.PriestSpellPowerWordShield {
+			shield = spell
+			break
+		}
+	}
+	if shield == nil {
+		t.Fatal("the priest has no Power Word: Shield")
+	}
+	absorb := spelldata.MustFind(shield.SpellID).AbsorbEffect()
+	silentResolve, improvedShield := healer.Talents.SilentResolve, healer.Talents.ImprovedPowerWordShield
+	if absorb.Average() <= absorb.BasePoints || silentResolve == 0 || improvedShield == 0 {
+		t.Fatalf("%v absorbs %v over its base %v, Silent Resolve %d, Improved Power Word: Shield %d; want a level gain and both talents",
+			shield.ActionID, absorb.Average(), absorb.BasePoints, silentResolve, improvedShield)
+	}
+
+	shield.SkipCastAndApplyEffects(sim, ally)
+	want := absorb.BasePoints * core.ThreatPerHealingDone *
+		spelldata.Talent(14748, 3).MultiplierAt(improvedShield) * spelldata.Talent(14523, 3).EffectAt(1).MultiplierAt(silentResolve)
+	if got := threatOf(sim, shield); !core.WithinToleranceFloat64(want, got, 1e-6) {
+		t.Errorf("the cast made %.3f threat, want half the base absorb with Improved Power Word: Shield and Silent Resolve, %.3f", got, want)
+	}
+
+	hit := &core.SpellResult{Target: ally, Damage: 1}
+	(&core.Spell{SpellSchool: core.SpellSchoolPhysical, Unit: sim.Encounter.ActiveTargetUnits[0]}).ApplyPostOutcomeDamageModifiers(sim, hit, false)
+	if shielded := shield.SpellMetrics[ally.UnitIndex].TotalShielding; hit.Damage != 0 || shielded == 0 {
+		t.Fatalf("a hit after the cast took %v damage and the shield %v, want the shield to take it all", hit.Damage, shielded)
+	}
+	if got := threatOf(sim, shield); !core.WithinToleranceFloat64(want, got, 1e-6) {
+		t.Errorf("the absorb moved the shield's threat to %.3f, want %.3f", got, want)
 	}
 }
 

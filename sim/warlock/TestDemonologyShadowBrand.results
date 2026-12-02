@@ -30,7 +30,7 @@ character_stats_results: {
   final_stats: 0
   final_stats: 2034
   final_stats: 120
-  final_stats: 4974
+  final_stats: 6544
   final_stats: 6673.45
   final_stats: 97
   final_stats: 34
@@ -867,9 +867,9 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Headmaster'sCharge-13937"
  value: {
-  dps: 964.37448
-  tps: 784.85652
-  dtps: 11.04184
+  dps: 964.95054
+  tps: 785.742
+  dtps: 10.78779
  }
 }
 dps_results: {

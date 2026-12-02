@@ -28,7 +28,8 @@ and `SpellFlagHelpful`; `SpellFlagSuppressWeaponProcs`, `SpellFlagSuppressCaster
 `SpellFlagBinary` where the spell's effects make
 it resist all or nothing (`Spell.IsBinary`), so a class file sets no binary flag the game files decide. A physical spell
 with periodic damage gets `SpellFlagTenthResistance` or `SpellFlagApplyArmorReduction` where its attributes say its
-ticks meet a tenth or all of the target's armor (`TicksIgnoreArmor`, `TicksMeetATenthOfArmor`; EV-0194).
+ticks meet a tenth or all of the target's armor (`TicksIgnoreArmor`, `TicksMeetATenthOfArmor`; EV-0194). A bleed in no
+class family whose attributes name a tenth gets neither, except Hameya's Slayer's Rend and Bloodmail.
 
 A bleed spell also sets the damage and threat multipliers to 1.
 

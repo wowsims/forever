@@ -1,6 +1,10 @@
 package spelldata
 
-import "github.com/wowsims/forever/sim/core/dbcenums"
+import (
+	"slices"
+
+	"github.com/wowsims/forever/sim/core/dbcenums"
+)
 
 // Whether the spell sets bit in Attributes[word]. A word outside the game files' 17 reads as unset.
 func (s *Spell) HasAttr(word int, bit uint32) bool {
@@ -58,10 +62,16 @@ func (s *Spell) AppliesBleed() bool {
 	return s.IsBleed() || s.PeriodicDamageEffect().Mechanic == dbcenums.MECHANIC_BLEED
 }
 
+// Hameya's Slayer's Rend and Bloodmail, item bleeds whose ticks meet the tenth of armor their attributes name
+// (EV-0194).
+var itemBleedsMeetingATenth = []int32{16406, 1299739}
+
 // Whether the spell's periodic physical damage ignores armor, which wins over TicksMeetATenthOfArmor; with
-// neither, it meets the target's armor whole (EV-0194).
+// neither, it meets the target's armor whole. A bleed in no class family with the bits of a tenth ignores
+// armor too, unless it is a listed item bleed (EV-0194).
 func (s *Spell) TicksIgnoreArmor() bool {
-	return s.HasAttr(dbcenums.ATTR_INDEX_EX_6, dbcenums.ATTR_EX_6_BIT_21)
+	return s.HasAttr(dbcenums.ATTR_INDEX_EX_6, dbcenums.ATTR_EX_6_BIT_21) ||
+		s.ClassFlags.Family == 0 && s.TicksMeetATenthOfArmor() && s.AppliesBleed() && !slices.Contains(itemBleedsMeetingATenth, s.ID)
 }
 
 func (s *Spell) TicksMeetATenthOfArmor() bool {

@@ -1,4 +1,4 @@
-import { AreaType, ArmorType, CreatureFamily, Faction, ItemSlot, MobType, RangedWeaponType, Stat, WeaponType } from '@generated/proto/common';
+import { AreaType, ArmorType, CreatureFamily, Faction, ItemQuality, ItemSlot, MobType, RangedWeaponType, Stat, WeaponType } from '@generated/proto/common';
 import { DatabaseFilters, SourceFilterOption } from '@generated/proto/ui';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { fn } from 'storybook/test';
@@ -22,6 +22,7 @@ const meta = {
 		mobTypes: [MobType.MobTypeDemon, MobType.MobTypeHumanoid, MobType.MobTypeUndead],
 		creatureFamilies: [CreatureFamily.CreatureFamilyNaga, CreatureFamily.CreatureFamilyPlant, CreatureFamily.CreatureFamilyTroll],
 		itemStats: [Stat.StatStrength, Stat.StatAgility, Stat.StatStamina, Stat.StatIntellect, Stat.StatSpirit],
+		itemQualities: [ItemQuality.ItemQualityUncommon, ItemQuality.ItemQualityRare, ItemQuality.ItemQualityEpic, ItemQuality.ItemQualityLegendary],
 		canDualWield: true,
 		raceFaction: Faction.Horde,
 	},

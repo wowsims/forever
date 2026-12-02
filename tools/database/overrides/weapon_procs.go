@@ -266,6 +266,13 @@ var WeaponProcs = []WeaponProc{
 		Source:  "EV-0136",
 	},
 	{
+		ItemID:  6660,
+		SpellID: 8348,
+		PPM:     1,
+		Reason:  "Julie's Dagger: column reads 100",
+		Source:  "EV-0136",
+	},
+	{
 		ItemID:  6831,
 		SpellID: 1293407,
 		PPM:     2,
@@ -300,20 +307,12 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Waveslicer: no proc row",
 		Source:  "EV-0136",
 	},
-	// Observed PPM in EV-0136. The "observed" Source keeps the gear tab's notice up until more wearers validate it.
-	{
-		ItemID:  6660,
-		SpellID: 8348,
-		PPM:     1.05,
-		Reason:  "Julie's Dagger: column reads 100; a log fit not yet validated (EV-0136)",
-		Source:  "observed",
-	},
 	// PPM measurement in EV-0136, EV-0153.
 	// Rolling hits in EV-0155.
 	{
 		ItemID:  1481,
 		SpellID: 1292158,
-		PPM:     2.05,
+		PPM:     2,
 		Reason:  "Grimclaw: no proc row",
 		Source:  "EV-0136",
 	},
@@ -685,7 +684,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  2912,
 		SpellID: 16409,
-		PPM:     1.05,
+		PPM:     1,
 		Reason:  "Claw of the Shadowmancer: no proc row; shares the trigger with Runic Darkblade",
 		Source:  "EV-0136",
 	},
@@ -856,6 +855,13 @@ var WeaponProcs = []WeaponProc{
 		PPM:     4.15,
 		Reason:  "Mana Channeling Wand: equip trigger, column reads 100; wand shots roll it",
 		Source:  "EV-0136",
+	},
+	{
+		ItemID:  19324,
+		SpellID: 1290950,
+		PPM:     0.5,
+		Reason:  "The Lobotomizer: column reads 101",
+		Source:  "EV-0177",
 	},
 	{
 		ItemID:  272999,
@@ -1228,14 +1234,6 @@ var WeaponProcs = []WeaponProc{
 		SpellID: 1317583,
 		PPM:     3.65,
 		Reason:  "Darkmist Dirk: column reads 101; a log fit not yet validated (EV-0183)",
-		Source:  "observed",
-	},
-	// Observed PPM in EV-0177.
-	{
-		ItemID:  19324,
-		SpellID: 1290950,
-		PPM:     0.55,
-		Reason:  "The Lobotomizer: column reads 101; a log fit not yet validated (EV-0177)",
 		Source:  "observed",
 	},
 	// Observed PPM in EV-0184, paladins included: their rolls are EV-0155's and EV-0156's.
