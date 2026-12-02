@@ -69,9 +69,9 @@ export const OtherDefaults = {
 
 export const DefaultConsumables = ConsumesSpec.create({
 	flaskId: Consumables.FlaskOfSupremePower.id,
-	elixirIds: [Consumables.GreaterArcaneElixir.id, Consumables.ElixirOfTheWhale.id, Consumables.MagebloodElixir.id],
-	foodId: Consumables.BakedSalmon.id,
-	mhImbueId: Consumables.BrilliantWizardOil.id,
+	elixirIds: [Consumables.GreaterArcaneElixir.id, Consumables.ElixirOfTheWhale.id, Consumables.GreaterMagebloodElixir.id, Consumables.ElixirOfThePhalanx.id],
+	foodId: Consumables.LobsterStew.id,
+	mhImbueId: Consumables.WizardOil.id,
 	mhWeaponImbueId: Consumables.ScrollOfImbuePrecision.id,
 	resourcePotId: Consumables.MajorManaPotion.id,
 });
@@ -118,7 +118,7 @@ export const ArcaneBuild = PresetUtils.makePresetBuild('Arcane', {
 	talents: ArcaneTalents,
 	//rotationType: APLRotationType.TypeAuto,
 	rotation: ArcaneAplPreset,
-	settings: DefaultSettings,
+	settings: { ...DefaultSettings, consumables: { ...DefaultConsumables, mhWeaponImbueId: Consumables.ScrollOfImbuePrecision.id } },
 });
 
 export const ArcaneFireBuild = PresetUtils.makePresetBuild('Arcane Fire', {
@@ -127,7 +127,7 @@ export const ArcaneFireBuild = PresetUtils.makePresetBuild('Arcane Fire', {
 	talents: ArcaneFireTalents,
 	//rotationType: APLRotationType.TypeAuto,
 	rotation: ArcaneFireAplPreset,
-	settings: DefaultSettings,
+	settings: { ...DefaultSettings, consumables: { ...DefaultConsumables, mhWeaponImbueId: Consumables.ScrollOfImbuePrecision.id } },
 });
 
 export const FFBBuild = PresetUtils.makePresetBuild('FFB', {
@@ -136,7 +136,7 @@ export const FFBBuild = PresetUtils.makePresetBuild('FFB', {
 	talents: FFBTalents,
 	//rotationType: APLRotationType.TypeAuto,
 	rotation: FFBAplPreset,
-	settings: DefaultSettings,
+	settings: { ...DefaultSettings, consumables: { ...DefaultConsumables, mhWeaponImbueId: Consumables.ScrollOfImbueGreaterFlame.id } },
 });
 
 export const FireBuild = PresetUtils.makePresetBuild('Fire', {
@@ -161,7 +161,7 @@ export const FrostIncinBuild = PresetUtils.makePresetBuild('Frost Incin', {
 	talents: FrostIncinTalents,
 	//rotationType: APLRotationType.TypeAuto,
 	rotation: FrostAplPreset,
-	settings: FrostSettings,
+	settings: { ...DefaultSettings, consumables: { ...DefaultConsumables, mhWeaponImbueId: Consumables.ScrollOfImbueGreaterFrost.id } },
 });
 
 export const FrostMedBuild = PresetUtils.makePresetBuild('Frost Med', {
@@ -170,5 +170,6 @@ export const FrostMedBuild = PresetUtils.makePresetBuild('Frost Med', {
 	talents: FrostMedTalents,
 	//rotationType: APLRotationType.TypeAuto,
 	rotation: FrostAplPreset,
-	settings: FrostSettings,
+
+	settings: { ...DefaultSettings, consumables: { ...DefaultConsumables, mhWeaponImbueId: Consumables.ScrollOfImbueGreaterFrost.id } },
 });
