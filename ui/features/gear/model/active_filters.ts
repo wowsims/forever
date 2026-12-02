@@ -11,6 +11,7 @@ export const activeFilterCount = (filters: DatabaseFilters): number =>
 		filters.mobTypes.length,
 		filters.creatureFamilies.length,
 		filters.itemStats.length,
+		filters.itemQualities.length,
 		filters.newlyDiscoveredOnly,
 		filters.minIlvl,
 		filters.maxIlvl,

@@ -2,6 +2,7 @@ import {
 	AreaType,
 	ArmorType,
 	CreatureFamily,
+	ItemQuality,
 	ItemSlot,
 	MobType,
 	Profession,
@@ -30,6 +31,7 @@ import {
 	getBulkSlotI18nKey,
 	getClassI18nKey,
 	getCreatureFamilyI18nKey,
+	getItemQualityI18nKey,
 	getMobTypeI18nKey,
 	getPresetConfigurationCategoryI18nKey,
 	getProfessionI18nKey,
@@ -122,6 +124,12 @@ export const translateProfession = (profession: Profession): string => {
 export const translateSourceFilter = (source: SourceFilterOption): string => {
 	return i18n.t(`common.sources.${getSourceFilterI18nKey(source)}`, {
 		defaultValue: SourceFilterOption[source],
+	});
+};
+
+export const translateItemQuality = (quality: ItemQuality): string => {
+	return i18n.t(`common.item_qualities.${getItemQualityI18nKey(quality)}`, {
+		defaultValue: ItemQuality[quality],
 	});
 };
 
