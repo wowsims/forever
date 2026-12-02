@@ -30,7 +30,7 @@ character_stats_results: {
   final_stats: 0
   final_stats: 3035
   final_stats: 0
-  final_stats: 5043
+  final_stats: 6813
   final_stats: 4534
   final_stats: 85
   final_stats: 40
@@ -619,7 +619,7 @@ dps_results: {
  value: {
   dps: 857.62559
   tps: 633.06877
-  hps: 61.07674
+  hps: 66.69403
  }
 }
 dps_results: {
@@ -922,7 +922,7 @@ dps_results: {
  key: "TestFeralCat-AllItems-GoldenBanana-270226"
  value: {
   dps: 870.85576
-  tps: 642.79747
+  tps: 642.96511
   hps: 45.07222
  }
 }

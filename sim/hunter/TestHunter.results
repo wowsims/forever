@@ -30,7 +30,7 @@ character_stats_results: {
   final_stats: 0
   final_stats: 3821
   final_stats: 0
-  final_stats: 5147
+  final_stats: 6977
   final_stats: 4245
   final_stats: 97
   final_stats: 27
@@ -283,7 +283,7 @@ dps_results: {
  key: "TestHunter-AllItems-BlackbladeofShahram-12592"
  value: {
   dps: 885.76026
-  tps: 908.83236
+  tps: 908.87055
   dtps: 10.13258
   hps: 15.04667
  }
@@ -310,7 +310,7 @@ dps_results: {
  key: "TestHunter-AllItems-BladeofHanna-2801"
  value: {
   dps: 762.15604
-  tps: 784.99944
+  tps: 785.03199
   dtps: 8.75873
   hps: 16.02944
  }
@@ -1075,9 +1075,9 @@ dps_results: {
  key: "TestHunter-AllItems-EnchantWeapon-Recovery-8721"
  value: {
   dps: 889.12245
-  tps: 911.72387
+  tps: 911.73053
   dtps: 8.47543
-  hps: 22.40974
+  hps: 25.02765
  }
 }
 dps_results: {
@@ -1444,7 +1444,7 @@ dps_results: {
  key: "TestHunter-AllItems-GoldenBanana-270226"
  value: {
   dps: 892.91146
-  tps: 915.50038
+  tps: 915.50219
   dtps: 8.84204
   hps: 15.04667
  }
