@@ -3,6 +3,7 @@ import {
 	ArmorType,
 	Class,
 	CreatureFamily,
+	ItemQuality,
 	ItemSlot,
 	MobType,
 	Profession,
@@ -341,6 +342,14 @@ export const sourceFilterI18nKeys: Record<SourceFilterOption, string> = {
 	[SourceFilterOption.SourceRaid]: 'raid',
 };
 
+// The qualities the gear filter offers.
+export const itemQualityI18nKeys: Partial<Record<ItemQuality, string>> = {
+	[ItemQuality.ItemQualityUncommon]: 'uncommon',
+	[ItemQuality.ItemQualityRare]: 'rare',
+	[ItemQuality.ItemQualityEpic]: 'epic',
+	[ItemQuality.ItemQualityLegendary]: 'legendary',
+};
+
 export const raidFilterI18nKeys: Record<RaidFilterOption, string> = {
 	[RaidFilterOption.RaidUnknown]: 'unknown',
 	[RaidFilterOption.RaidMC]: 'mc',
@@ -475,6 +484,8 @@ export const getRaceI18nKey = (race: Race): string => raceI18nKeys[race] || Race
 export const getProfessionI18nKey = (profession: Profession): string => professionI18nKeys[profession] || Profession[profession].toLowerCase();
 
 export const getSourceFilterI18nKey = (source: SourceFilterOption): string => sourceFilterI18nKeys[source] || SourceFilterOption[source].toLowerCase();
+
+export const getItemQualityI18nKey = (quality: ItemQuality): string => itemQualityI18nKeys[quality] || ItemQuality[quality].toLowerCase();
 
 export const getRaidFilterI18nKey = (raid: RaidFilterOption): string => raidFilterI18nKeys[raid] || RaidFilterOption[raid].toLowerCase();
 
