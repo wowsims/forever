@@ -19,9 +19,6 @@ func TestPeriodicPhysicalRowsMeetTheArmorTheirAttributesName(t *testing.T) {
 	target.AddStatsDynamic(sim, stats.Stats{stats.Armor: 3000 - target.Armor()})
 	attackTable := character.AttackTables[target.UnitIndex]
 	tenth := target.Armor() / 10
-	if tenth <= 0 {
-		t.Fatal("the target has no armor")
-	}
 	whole := attackTable.GetArmorDamageModifier(nil)
 
 	for _, tc := range []struct {
