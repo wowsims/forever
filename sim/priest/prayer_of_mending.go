@@ -1,6 +1,8 @@
 package priest
 
 import (
+	"slices"
+
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
@@ -10,6 +12,8 @@ func (priest *Priest) registerPrayerOfMending(_ int32, rank *spelldata.Spell) {
 	triggerAura := spellData.PrayerOfMendingTriggered.ByID(401877)
 
 	config := spelldata.SpellConfig(&priest.Unit, rank, spelldata.Magic(core.ProcMaskSpellHealing))
+	// The cast row omits DefenseType, but its healing crits use the magic critical multiplier.
+	config.DefenseType = core.DefenseTypeMagic
 	config.ClassSpellMask = PriestSpellPrayerOfMending
 	// The logged heal carries this flag of its own, which Twin Disciplines hears (EV-0242); no row links it to the cast.
 	config.ClassFlags.Mask[3] |= 0x200000 // TODO: Read the heal's class flags off 401863 once the store carries it.
@@ -17,16 +21,8 @@ func (priest *Priest) registerPrayerOfMending(_ int32, rank *spelldata.Spell) {
 	var spell *core.Spell
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, _ *core.Spell) {
-		isPartyMember := false
-		if priest.Party != nil {
-			for _, member := range priest.Party.Players {
-				if target == &member.GetCharacter().Unit {
-					isPartyMember = true
-					break
-				}
-			}
-		}
-		if !isPartyMember {
+		raid := priest.Env.Raid
+		if !slices.Contains(raid.AllPlayerUnits, target) {
 			target = &priest.Unit
 		}
 
@@ -49,23 +45,13 @@ func (priest *Priest) registerPrayerOfMending(_ int32, rank *spelldata.Spell) {
 				DoAt: sim.CurrentTime + core.DurationFromSeconds(after),
 				OnAction: func(sim *core.Simulation) {
 					spell.CalcAndDealHealing(sim, healTarget, heal.Average(), spell.OutcomeHealingCrit)
-					if remainingJumps <= 0 || priest.Party == nil {
+					if remainingJumps <= 0 {
 						return
 					}
 
-					candidates := make([]*core.Unit, 0, len(priest.Party.Players))
-					for _, member := range priest.Party.Players {
-						candidate := &member.GetCharacter().Unit
-						if candidate != healTarget {
-							candidates = append(candidates, candidate)
-						}
+					if nextTarget := raid.GetRandomPlayer(sim, "Prayer of Mending jump target", healTarget); nextTarget != nil {
+						scheduleHeal(sim, nextTarget, remainingJumps-1, jumpDelay)
 					}
-					if len(candidates) == 0 {
-						return
-					}
-
-					nextTarget := candidates[int(sim.RandomFloat("Prayer of Mending jump target")*float64(len(candidates)))]
-					scheduleHeal(sim, nextTarget, remainingJumps-1, jumpDelay)
 				},
 			})
 			sim.AddPendingAction(priest.prayerOfMendingHeal)

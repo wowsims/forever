@@ -53,10 +53,10 @@ func TestRevelationReachesHolyLight(t *testing.T) {
 		t.Fatal("Holy Light or Lay on Hands is not registered")
 	}
 
-	baseCrit := holyLight.HealingCritChance()
+	baseCrit := holyLight.HealingCritChance(&pally.Unit)
 	buff.Activate(sim)
 	buff.SetStacks(sim, buff.MaxStacks)
-	if got := holyLight.HealingCritChance(); got <= baseCrit {
+	if got := holyLight.HealingCritChance(&pally.Unit); got <= baseCrit {
 		t.Errorf("Holy Light's crit chance is %v with Revelation up and %v without", got, baseCrit)
 	}
 
@@ -126,15 +126,15 @@ func TestRevelationLeavesThePaladinsHealCrits(t *testing.T) {
 	if damage == nil || heal == nil || vigilHeal == nil {
 		t.Fatal("Holy Shock's damage or heal or Light's Vigil's heal is not registered")
 	}
-	target := sim.Encounter.AllTargetUnits[0]
+	target, self := sim.Encounter.AllTargetUnits[0], &pally.Unit
 
-	baseHeal, baseDamage, baseVigil := heal.HealingCritChance(), damage.SpellCritChance(target), vigilHeal.HealingCritChance()
+	baseHeal, baseDamage, baseVigil := heal.HealingCritChance(self), damage.SpellCritChance(target), vigilHeal.HealingCritChance(self)
 	buff.Activate(sim)
 	buff.SetStacks(sim, buff.MaxStacks)
-	if got := heal.HealingCritChance(); got != baseHeal {
+	if got := heal.HealingCritChance(self); got != baseHeal {
 		t.Errorf("Holy Shock's heal crits at %v with Revelation up and %v without", got, baseHeal)
 	}
-	if got := vigilHeal.HealingCritChance(); got != baseVigil {
+	if got := vigilHeal.HealingCritChance(self); got != baseVigil {
 		t.Errorf("Light's Vigil's heal crits at %v with Revelation up and %v without", got, baseVigil)
 	}
 	if got := damage.SpellCritChance(target); got <= baseDamage {

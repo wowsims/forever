@@ -30,7 +30,7 @@ character_stats_results: {
   final_stats: 0
   final_stats: 3118
   final_stats: 0
-  final_stats: 5283
+  final_stats: 7153
   final_stats: 0
   final_stats: 77
   final_stats: 35
@@ -137,8 +137,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-BarmanShanker-12791"
  value: {
-  dps: 798.86536
-  tps: 567.1944
+  dps: 799.10354
+  tps: 567.36351
   hps: 56.20472
  }
 }
@@ -217,8 +217,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-BloodTalon-12795"
  value: {
-  dps: 773.85296
-  tps: 549.4356
+  dps: 773.89407
+  tps: 549.46479
   hps: 66.20194
  }
 }
@@ -241,8 +241,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Bloodrazor-809"
  value: {
-  dps: 798.74933
-  tps: 567.11202
+  dps: 798.8405
+  tps: 567.17675
   hps: 51.17222
  }
 }
@@ -771,7 +771,7 @@ dps_results: {
  value: {
   dps: 811.4737
   tps: 576.14632
-  hps: 77.34212
+  hps: 83.51052
  }
 }
 dps_results: {
@@ -977,8 +977,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-GargoyleShredderTalons-13399"
  value: {
-  dps: 807.65253
-  tps: 573.4333
+  dps: 807.7495
+  tps: 573.50214
   hps: 52.34139
  }
 }
@@ -1017,8 +1017,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Glutton'sCleaver-10772"
  value: {
-  dps: 753.1704
-  tps: 534.75098
+  dps: 753.26052
+  tps: 534.81497
   hps: 55.9675
  }
 }
@@ -1058,7 +1058,7 @@ dps_results: {
  key: "TestRogue-AllItems-GoldenBanana-270226"
  value: {
   dps: 806.73781
-  tps: 573.13885
+  tps: 573.29406
   hps: 59.91556
  }
 }

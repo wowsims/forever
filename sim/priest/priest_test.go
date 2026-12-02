@@ -11,13 +11,63 @@ import (
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/simsignals"
+	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 	"github.com/wowsims/forever/sim/siml"
 )
 
 func init() {
 	RegisterPriest()
+	core.RegisterAgentFactory(
+		proto.Player_HealerPriest{},
+		proto.Spec_SpecHealerPriest,
+		func(character *core.Character, options *proto.Player, _ *proto.Raid) core.Agent {
+			return &healingPriest{Priest: New(character, SelfBuffs{}, options.TalentsString)}
+		},
+		func(player *proto.Player, spec any) {
+			player.Spec = spec.(*proto.Player_HealerPriest)
+		},
+	)
 	common.RegisterAllEffects()
+}
+
+// A priest with the healing spells, for the healer rules: the healer spec's package imports this one,
+// so the tests here cannot build its agent.
+type healingPriest struct {
+	*Priest
+}
+
+func (healer *healingPriest) Initialize() {
+	healer.Priest.Initialize()
+	healer.Priest.InitializeHealingSpells()
+}
+
+// The Disc preset from ui/specs/priest/healer/presets.ts.
+const discTalents = "005005031330011531-335020030301"
+
+func newDiscSim(t *testing.T) (*core.Simulation, *Priest) {
+	t.Helper()
+	player := &proto.Player{
+		Name:          "Disc",
+		Race:          proto.Race_RaceTroll,
+		Class:         proto.Class_ClassPriest,
+		Equipment:     &proto.EquipmentSpec{},
+		TalentsString: discTalents,
+		Rotation:      &proto.APLRotation{Type: proto.APLRotation_TypeAPL},
+		Spec: &proto.Player_HealerPriest{
+			HealerPriest: &proto.HealerPriest{
+				Options: &proto.HealerPriest_Options{ClassOptions: &proto.PriestOptions{}},
+			},
+		},
+	}
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		Encounter:  core.MakeSingleTargetEncounter(10),
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+
+	return sim, sim.Raid.Parties[0].Players[0].(*healingPriest).Priest
 }
 
 // The Shadow page's default build, all from defaults.siml: race, professions, spec options, talents, gear, rotation,
@@ -143,6 +193,125 @@ func TestPrayerOfFortitudeCountsOnceWithTheRaidBuff(t *testing.T) {
 			t.Errorf("stamina is %v with both copies up, want the raid buff's %v counted once", got, stamina)
 		}
 	})
+}
+
+// The priest's spells that match the mask, lowest rank first.
+func spellsMatching(priest *Priest, mask int64) []*core.Spell {
+	return core.FilterSlice(priest.Spellbook, func(spell *core.Spell) bool { return spell.Matches(mask) })
+}
+
+func TestDivineAegisMetricsOnlyRecordDirectCriticalHeals(t *testing.T) {
+	sim, priest := newDiscSim(t)
+	if priest.Talents.DivineAegis == 0 {
+		t.Fatal("test talents do not enable Divine Aegis")
+	}
+	target := &priest.Unit
+	const divineAegisTriggeredID = 431624
+	flashHeals := spellsMatching(priest, PriestSpellFlashHeal)
+	if len(flashHeals) == 0 {
+		t.Fatal("Flash Heal was not registered")
+	}
+	flashHeal := flashHeals[0]
+	divineAegis := priest.GetSpell(core.ActionID{SpellID: divineAegisTriggeredID, Tag: flashHeal.ActionID.SpellID})
+	if divineAegis == nil {
+		t.Fatal("Divine Aegis metrics were not registered for Flash Heal")
+	}
+	penanceBoltAegis := false
+	for _, aegis := range priest.Spellbook {
+		if aegis.ActionID.SpellID != divineAegisTriggeredID {
+			continue
+		}
+		source := priest.GetSpell(aegis.SourceActionID)
+		if source == nil {
+			t.Fatalf("Divine Aegis source %v was not registered", aegis.SourceActionID)
+		}
+		if row := spelldata.Find(source.ActionID.SpellID); row == spelldata.Nil || row.ClassFlags.Family != core.ClassSpellFamilies[priest.Class] {
+			t.Errorf("Divine Aegis metrics were registered for %v, which is not a priest spell", source.ActionID)
+		}
+		if source.Matches(PriestSpellPowerWordShield) || (source.Matches(PriestSpellPenance) && source.Flags.Matches(core.SpellFlagChanneled)) {
+			t.Errorf("Divine Aegis metrics were registered for %v, which lands no direct heal", source.ActionID)
+		}
+		if source.Matches(PriestSpellPenance) && source.ProcMask.Matches(core.ProcMaskSpellHealing) {
+			penanceBoltAegis = true
+		}
+	}
+	if !penanceBoltAegis {
+		t.Error("Divine Aegis metrics were not registered for Penance's healing bolt")
+	}
+
+	priest.OnHealDealt(sim, flashHeal, &core.SpellResult{Target: target, Outcome: core.OutcomeCrit, Damage: 100})
+	for sim.CurrentTime <= core.SpellBatchWindow && !sim.Step() {
+	}
+	if got := divineAegis.SpellMetrics[target.UnitIndex].TotalShielding; got <= 0 {
+		t.Fatalf("Divine Aegis recorded %v shielding after a direct critical heal, want a positive absorb", got)
+	}
+	if got := divineAegis.SpellMetrics[target.UnitIndex].Hits; got != 1 {
+		t.Fatalf("Divine Aegis recorded %d hits after one critical heal, want 1", got)
+	}
+	fillShield := func() {
+		priest.OnHealDealt(sim, flashHeal, &core.SpellResult{Target: target, Outcome: core.OutcomeCrit, Damage: 1e9})
+		until := sim.CurrentTime + core.SpellBatchWindow
+		for sim.CurrentTime <= until && !sim.Step() {
+		}
+	}
+	fillShield()
+	capacity := divineAegis.SpellMetrics[target.UnitIndex].TotalShielding
+	fillShield()
+	if got := divineAegis.SpellMetrics[target.UnitIndex].TotalShielding; got != capacity {
+		t.Errorf("refreshing a full Divine Aegis shield changed credited capacity from %v to %v", capacity, got)
+	}
+
+	periodicSim, periodicPriest := newDiscSim(t)
+	renews := spellsMatching(periodicPriest, PriestSpellRenew)
+	if len(renews) == 0 {
+		t.Fatal("Renew was not registered")
+	}
+	renew := renews[0]
+	periodicTarget := &periodicPriest.Unit
+	if periodicPriest.GetSpell(core.ActionID{SpellID: divineAegisTriggeredID, Tag: renew.ActionID.SpellID}) != nil {
+		t.Error("Divine Aegis metrics were registered for Renew, which lands no direct heal")
+	}
+	periodicPriest.OnPeriodicHealDealt(periodicSim, renew, &core.SpellResult{Target: periodicTarget, Outcome: core.OutcomeCrit, Damage: 100})
+	for periodicSim.CurrentTime <= core.SpellBatchWindow && !periodicSim.Step() {
+	}
+	for _, spell := range periodicPriest.Spellbook {
+		if spell.ActionID.SpellID != divineAegisTriggeredID {
+			continue
+		}
+		if got := spell.SpellMetrics[periodicTarget.UnitIndex].TotalShielding; got != 0 {
+			t.Errorf("Divine Aegis %v recorded %v shielding after a periodic critical heal, want 0", spell.ActionID, got)
+		}
+	}
+}
+
+func TestPowerWordShieldRecordsAppliedAbsorbOnce(t *testing.T) {
+	sim, priest := newDiscSim(t)
+	target := &priest.Unit
+	shields := spellsMatching(priest, PriestSpellPowerWordShield)
+	if len(shields) < 2 {
+		t.Fatal("fewer than two ranks of Power Word: Shield were registered")
+	}
+	spell, lowerRank := shields[len(shields)-1], shields[0]
+	if !spell.Cast(sim, target) {
+		t.Fatal("Power Word: Shield could not be cast on the priest")
+	}
+	metrics := spell.SpellMetrics[target.UnitIndex]
+	if metrics.TotalShielding <= 0 {
+		t.Fatalf("Power Word: Shield recorded %v shielding, want a positive applied absorb", metrics.TotalShielding)
+	}
+	if metrics.Hits != 1 {
+		t.Errorf("Power Word: Shield recorded %d hits for one applied shield, want 1", metrics.Hits)
+	}
+
+	spell.SkipCastAndApplyEffects(sim, target)
+	if got := spell.SpellMetrics[target.UnitIndex].TotalShielding; got != metrics.TotalShielding {
+		t.Errorf("replacing an unused shield changed credited capacity from %v to %v", metrics.TotalShielding, got)
+	}
+
+	lowerRank.SkipCastAndApplyEffects(sim, target)
+	if got := lowerRank.SpellMetrics[target.UnitIndex].TotalShielding; got != 0 {
+		t.Errorf("replacing an unused shield with a weaker one credited %v capacity, want 0", got)
+	}
 }
 
 // Spirit Tap comes with a killing blow or the death of an enemy with the priest's Vampiric Embrace on it.
@@ -276,7 +445,7 @@ func TestVampiricEmbraceHealsThePriestMoreThanTheParty(t *testing.T) {
 			sim, priest := newPartySim(t, c.race, "--00000000001", "Party Member")
 			member := sim.Raid.Parties[0].Players[1].(*Priest)
 			rank := spellData.VampiricEmbrace.Highest()
-			heal := priest.GetSpell(core.ActionID{SpellID: 15290})
+			heal := priest.GetSpell(core.ActionID{SpellID: 15290, Tag: c.spellID})
 			shadow := priest.GetSpell(core.ActionID{SpellID: c.spellID})
 			if priest.VampiricEmbrace == nil || heal == nil || shadow == nil {
 				t.Fatalf("the priest has Vampiric Embrace %v, its heal %v and %s %d %v, want all three",

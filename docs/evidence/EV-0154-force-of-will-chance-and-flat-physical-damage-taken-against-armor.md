@@ -10,8 +10,8 @@
   reached its cap: under Force of Will a swing under 102 before armor lands at half of what it would without the buff,
   and Gold-plated 1291908 and Stoneform Shoulders 1298231 read the same on the hit they spend themselves on. A crit
   doubles the flat amount. A periodic Physical tick on an enemy takes none of Gift of Arthas or Lacerations: Gift of
-  Arthas on ticks that ignore armor, meet a tenth of it (two ticks) or meet all of it, Lacerations on ticks that ignore
-  armor or meet all of it and on Deep Wound 412613. A mob's Physical tick on a player takes none of Force of Will or
+  Arthas on ticks that ignore armor or meet all of it, Lacerations on ticks that ignore armor or meet all of it and on
+  Deep Wound 412613. A mob's Physical tick on a player takes none of Force of Will or
   Stoneskin Totem (ranks I to III, and one rank VI tick; IV to VI otherwise too few), and Gold-plated and Stoneform Shoulders neither cut a tick
   nor spend on one. Force of Will's 51 comes off a mob's melee special and a mob's
   ranged hit before armor too, and takes at most half of a special; Stoneskin Totem takes its amount off before armor on both. Spikes
@@ -23,13 +23,16 @@
 - Game build: 1.60.1.70862, 1.60.1.70888, 1.60.1.70938 and 1.60.1.70959 for Force of Will, by event time against the
   time the CDN first listed each build; the Game builds section has the procs on each. The Tenderized and Gold-plated
   reports start on 1.60.1.70790, and the first Stoneskin Totem summon counted is on 2026-11-07 06:52 UTC, two hours
-  after 1.60.1.70862 was listed. The tick, special and ranged reports run on 1.60.1.70862 to 1.60.1.71091 by report
-  date. The hotfix each player ran is not recorded. The Era reports' game builds are not recorded.
-- Date: 2026-11-05 to 2026-11-19; the ticks 2026-11-10 to 2026-11-25; the specials and ranged hits 2026-11-10 09:46 to
+  after 1.60.1.70862 was listed. By report date the tick reports run on 1.60.1.70862 to 1.60.1.71139, Bloodrazor's and
+  Barman Shanker's after the change of about 2026-11-25 22:01 UTC (EV-0194), and the special and ranged reports on
+  1.60.1.70862 to 1.60.1.71091. The hotfix each player ran is not recorded. The Era reports' game builds are not
+  recorded.
+- Date: 2026-11-05 to 2026-11-19; the ticks 2026-11-10 to 2026-12-01; the specials and ranged hits 2026-11-10 09:46 to
   2026-11-25 08:41 UTC; the ticks a player takes 2026-11-13 20:13 to 2026-11-25 11:37 UTC; Era 2023-10-04 to
   2026-10-01
 - Pull request: #1114; the single applications, Stoneskin Totem, the cap at half a hit and the crits in #1116; the ticks
-  in #1229; Deep Wound, the ticks a player takes, the specials, the ranged hits and Era in #1230
+  in #1229, Bloodrazor's and Barman Shanker's in #1343; Deep Wound, the ticks a player takes, the specials, the ranged
+  hits and Era in #1230
 
 ## Method
 
@@ -275,9 +278,12 @@ Spell hits against a flat spell damage taken amount, and a flat ranged damage ta
 
 ## Ticks under a flat Physical damage taken debuff
 
-The reports are every indexed one where Gift of Arthas 11374 shows beside a Physical bleed or item tick (10 reports),
-and the 15 with Tenderized or Lacerations, a tick and no Gift of Arthas, of which 8 hold a tick under the debuff; the
-other 7 add nothing to the counts. Per report, caster and tick spell, the ticks
+The reports are every one indexed by 2026-11-25 where Gift of Arthas 11374 shows beside a Physical bleed or item tick
+(10 reports), and the 15 with Tenderized or Lacerations, a tick and no Gift of Arthas, of which 8 hold a tick under the
+debuff; the other 7 add nothing to the counts. From 2026-11-25 22:01 UTC on (EV-0194) the reports are the 3 where Gift
+of Arthas shows beside one of the item bleeds EV-0194's later count holds, of which 2
+add to the counts; no report from then on shows Tenderized or Lacerations on an enemy beside one of them. Per report,
+caster and tick spell, the ticks
 with every one of the three debuffs off give r, the median of amount / unmitigatedAmount over 5 or more ticks. A tick
 with the debuff on leaves amount - r x unmitigatedAmount over; a tick that took the debuff's amount leaves the amount,
 or r times it before armor. Only normal ticks count (no crit, absorb or overkill), and none within 50 ms of an event of
@@ -291,12 +297,13 @@ any of the three debuffs on its target.
 | Garrote 11289, 11290               | none            |                101 / 373 |             0.00 |                       |                  |
 | Rupture 11274                      | none            |                113 / 550 |             0.16 |                       |                  |
 | Rend 11572 to 11574 (warrior)      | none            |                142 / 302 |             0.00 |             335 / 488 |             0.00 |
-| Rend 17153 (Kang the Decapitator)  | a tenth         |                   2 / 17 |            -1.50 |                       |                  |
+| Rend 17504 (Bloodrazor)            | none            |                  10 / 41 |             0.00 |                       |                  |
+| Rend 1300787 (Barman Shanker)      | none            |                 14 / 146 |             0.00 |                       |                  |
 | Wound 17407 (The Blackrock Slicer) | all             |                280 / 400 |             0.00 |                       |                  |
 | Bigger Rock to the Face 1306816    | all             |                217 / 586 |            -0.31 |           182 / 1,581 |             0.00 |
 | Rock to the Face 1309967           | all             |                  81 / 92 |             0.17 |                       |                  |
 | Deep Wound 412613                  | none            |                          |                  |           545 / 1,136 |             0.00 |
-| All                                |                 |            1,339 / 3,075 |       mean -0.90 |         1,233 / 3,453 |        mean 0.24 |
+| All                                |                 |            1,361 / 3,245 |       mean -0.88 |         1,233 / 3,453 |        mean 0.24 |
 
 The All row gives the mean left over across every tick under the debuff, not a median.
 
@@ -306,7 +313,7 @@ read the same with the debuff on and off: The Blackrock Slicer's Wound reads 13 
 The same reports' normal white swings are the control: on the four Gift of Arthas reports fetched for them
 (1TFWH4Yy38KhXMwx, 26KV1wfdJpnaZFhA, 2gZx9BrGYTNwXRk7, Gkc8Y1zZDNb7wWVg), 3,089 swings with the debuff on leave 5.15
 over against 8 x 0.641 = 5.13 before armor, and 4,353 with it off leave 0.00. Tenderized shows on 5 Garrote ticks in
-one report, 0.00 over at the median; no Barman Shanker wearer is in these reports.
+one report, 0.00 over at the median; no Barman Shanker tick is under Tenderized in these reports.
 
 Deep Wound 412613 is the damage 412609's periodic dummy deals every 3 s and logs without the tick flag; it counts as a
 tick here, as the sim's Deep Wounds dot does. Its amount equals its
@@ -624,8 +631,8 @@ D1dxzYbNMKcpZAa2, 6Y2mMtCzb7ZvQKWD
 
 Ticks under Gift of Arthas:
 
-1TFWH4Yy38KhXMwx, 26KV1wfdJpnaZFhA, 2Dv3WbJrMTCFPVgH, 2gZx9BrGYTNwXRk7, C8pJQGXhK6cxgtT2, Gkc8Y1zZDNb7wWVg,
-WmAYZ9MVRPqncTBJ, dYwmDcAyqTBGW61g, hwBvpVCGWtH7gKXf, yqFPH1MKv746dQhB
+1TFWH4Yy38KhXMwx, 26KV1wfdJpnaZFhA, 2Dv3WbJrMTCFPVgH, 2gZx9BrGYTNwXRk7, 3HcptdFNTYarJ9wD, C8pJQGXhK6cxgtT2,
+Gkc8Y1zZDNb7wWVg, WmAYZ9MVRPqncTBJ, dYwmDcAyqTBGW61g, hwBvpVCGWtH7gKXf, vX6Rpkaj7ZdPA2NM, yqFPH1MKv746dQhB
 
 Ticks under Lacerations:
 

@@ -153,8 +153,8 @@ func NewCharacter(party *Party, partyIndex int, player *proto.Player) Character 
 	character.baseStats = BaseStats[BaseStatsKey{Race: character.Race, Class: character.Class}]
 
 	character.AddStats(character.baseStats)
-	character.AddStat(stats.Health, 20-10*20)
-	character.addUniversalStatDependencies()
+	character.AddStat(stats.Health, 20-HealthPerStamina*20)
+	character.addUniversalStatDependencies(HealthPerStamina)
 	character.AddStatDependency(stats.Agility, stats.DodgePercent, dodgePerAgility(character.Class))
 	character.PseudoStats.BaseDodgeChance += ClassBaseDodge[character.Class]
 	if _, ok := ClassWeaponTypeCapabilities[character.Class][proto.WeaponType_WeaponTypeShield]; ok {
@@ -292,9 +292,14 @@ func (character *Character) applyEquipment() {
 	character.equipStatsApplied = true
 }
 
-func (character *Character) addUniversalStatDependencies() {
+const (
+	HealthPerStamina    = 15 // A player's health per Stamina point beyond the first 20, which give 1 each (EV-0245).
+	PetHealthPerStamina = 10 // A pet's health per Stamina point, from the first; the player's rate does not extend to pets (EV-0245).
+)
+
+func (character *Character) addUniversalStatDependencies(healthPerStamina float64) {
 	character.Unit.addUniversalStatDependencies()
-	character.AddStatDependency(stats.Stamina, stats.Health, 10)
+	character.AddStatDependency(stats.Stamina, stats.Health, healthPerStamina)
 	character.AddStatDependency(stats.Agility, stats.Armor, 2)
 }
 

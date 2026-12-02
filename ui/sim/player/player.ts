@@ -1378,6 +1378,10 @@ export class Player<SpecType extends Spec> {
 			);
 		}
 
+		if (filters.itemQualities.length) {
+			itemData = filterItems(itemData, item => filters.itemQualities.includes(item.quality));
+		}
+
 		if (filters.itemStats.length) {
 			itemData = filterItems(itemData, item => itemCarriesStats(item, this.getRandomSuffixes(item), filters.itemStats));
 		}

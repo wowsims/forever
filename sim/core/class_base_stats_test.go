@@ -81,7 +81,7 @@ func nakedSheet(t *testing.T, class proto.Class, race proto.Race) (*core.Charact
 func TestPetsGetTenHealthPerStaminaFromTheFirstPoint(t *testing.T) {
 	owner := core.NewCharacter(&core.Party{Raid: &core.Raid{}}, 0, nakedPlayer(proto.Class_ClassWarrior, proto.Race_RaceHuman))
 	ownerBase := core.BaseStats[core.BaseStatsKey{Race: proto.Race_RaceHuman, Class: proto.Class_ClassWarrior}]
-	if got, want := owner.GetStats()[stats.Health], ownerBase[stats.Health]-180; got != want {
+	if got, want := owner.GetStats()[stats.Health], ownerBase[stats.Health]-280; got != want {
 		t.Errorf("player health before stamina %v, want %v: the first 20 stamina give 1 health each", got, want)
 	}
 
@@ -106,24 +106,19 @@ func TestNakedWarriorHealth(t *testing.T) {
 	if stamina != 110 {
 		t.Fatalf("human warrior stamina %v, want the class row's 110", stamina)
 	}
-	if want := 1689 + 20 + (stamina-20)*10; sheet[stats.Health] != want {
-		t.Errorf("health %v, want %v: 10 per stamina beyond the first 20", sheet[stats.Health], want)
+	if want := 1689 + 20 + (stamina-20)*15; sheet[stats.Health] != want {
+		t.Errorf("health %v, want %v: 15 per stamina beyond the first 20", sheet[stats.Health], want)
 	}
 }
 
-// Base health is the class base plus the base Stamina's health, the first 20 points at 1 each and the
-// rest at 10, which is also a naked character's maximum health.
-func TestBaseHealthCountsTheBaseStamina(t *testing.T) {
+// Base health is the class base alone, whatever the race's Stamina.
+func TestBaseHealthIsTheClassBase(t *testing.T) {
 	for _, race := range []proto.Race{proto.Race_RaceOrc, proto.Race_RaceHuman} {
 		t.Run(race.String(), func(t *testing.T) {
-			character, sheet := nakedSheet(t, proto.Class_ClassWarrior, race)
-			base := core.BaseStats[core.BaseStatsKey{Race: race, Class: proto.Class_ClassWarrior}]
-			want := base[stats.Health] + 20 + (base[stats.Stamina]-20)*10
+			character, _ := nakedSheet(t, proto.Class_ClassWarrior, race)
+			want := core.ClassBaseStats[proto.Class_ClassWarrior][stats.Health]
 			if got := character.BaseHealth(); got != want {
-				t.Errorf("base health %v, want %v", got, want)
-			}
-			if got := character.BaseHealth(); got != sheet[stats.Health] {
-				t.Errorf("base health %v, want the naked sheet's %v", got, sheet[stats.Health])
+				t.Errorf("base health %v, want the class base %v", got, want)
 			}
 		})
 	}

@@ -5,6 +5,7 @@ import {
 	BulkSimResult,
 	ErrorOutcome,
 	ErrorOutcomeType,
+	Player as PlayerProto,
 	PrecisionMetric,
 	Raid as RaidProto,
 	RaidSimRequest,
@@ -14,6 +15,7 @@ import {
 	SimPrecision,
 	StatSweepRequest,
 	StatSweepResult,
+	StatWeightsResult,
 } from '@generated/proto/api';
 import { APLListItem, APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import {
@@ -28,6 +30,8 @@ import {
 	Profession,
 	Stat,
 	Target,
+	UnitReference,
+	UnitReference_Type as UnitType,
 	UnitStats,
 } from '@generated/proto/common';
 import { ContentPhase, SimSettings, UIEnchant, UIItem } from '@generated/proto/ui';
@@ -56,6 +60,7 @@ const mocks = vi.hoisted(() => ({
 	bulkCandidates: vi.fn(),
 	statSweepAsync: vi.fn(),
 	runConcurrentStatSweep: vi.fn(),
+	statWeightsAsync: vi.fn(),
 	db: {} as Record<string, unknown>,
 }));
 
@@ -71,6 +76,7 @@ vi.mock('./workers/worker_pool', () => ({
 		bulkSimAsync = mocks.bulkSimAsync;
 		bulkCandidates = mocks.bulkCandidates;
 		statSweepAsync = mocks.statSweepAsync;
+		statWeightsAsync = mocks.statWeightsAsync;
 	},
 }));
 
@@ -124,6 +130,41 @@ const makeSim = ({ iterations = 100, profession = Profession.ProfessionUnknown, 
 	vi.spyOn(sim, 'makeRaidSimRequest').mockImplementation(() => makeRequest(iterations, profession));
 	return sim;
 };
+
+describe('Sim.statWeights', () => {
+	it('sends the whole raid, target dummies included, for every spec', async () => {
+		const sim = makeSim();
+		const raid = RaidProto.create({ targetDummies: 9, numActiveParties: 2 });
+		vi.spyOn(sim.raid, 'toProto').mockReturnValue(raid);
+		vi.spyOn(sim.encounter, 'toProto').mockReturnValue(EncounterProto.create());
+		mocks.statWeightsAsync.mockReset().mockResolvedValue(StatWeightsResult.create());
+		const player = {
+			getParty: () => ({ getBuffs: () => undefined }),
+			getRaidIndex: () => 0,
+			toProto: () => PlayerProto.create(),
+		} as never;
+		await sim.statWeights(player, [Stat.StatHealingPower], [], Stat.StatHealingPower, vi.fn());
+		const request = mocks.statWeightsAsync.mock.calls[0][0];
+		expect(request.raid).toEqual(raid);
+		expect(request.hpsReferenceStat).toBe(Stat.StatHealingPower);
+	});
+});
+
+describe('Sim.getUnitMetadata', () => {
+	it("lends a target dummy slot, and a random friendly target, the context player's metadata", () => {
+		const sim = new Sim({ env: makeEnv() });
+		const metadata = {};
+		const contextPlayer = { getMetadata: () => metadata } as never;
+		const lookUp = (type: UnitType, index = 0) =>
+			sim.getUnitMetadata(UnitReference.create({ type, index }), contextPlayer, UnitReference.create({ type: UnitType.Self }));
+
+		expect(lookUp(UnitType.RandomFriendlyTarget)).toBeUndefined();
+		sim.raid.setTargetDummies(2);
+		expect(lookUp(UnitType.Player, 1)).toBe(metadata);
+		expect(lookUp(UnitType.Player, 2)).toBeUndefined();
+		expect(lookUp(UnitType.RandomFriendlyTarget)).toBe(metadata);
+	});
+});
 
 describe('Sim.runSim', () => {
 	beforeEach(() => {
