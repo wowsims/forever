@@ -1022,8 +1022,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-GlacialBlade-19099"
  value: {
-  dps: 439.06427
-  tps: 2269.31986
+  dps: 439.0794
+  tps: 2269.35238
   dtps: 336.48551
   hps: 151.80578
  }
@@ -1985,8 +1985,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-TaranIcebreaker-2915"
  value: {
-  dps: 471.86891
-  tps: 2380.79876
+  dps: 472.64539
+  tps: 2382.46819
   dtps: 336.41544
   hps: 153.68787
  }
