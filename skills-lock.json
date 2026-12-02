@@ -40,7 +40,7 @@
     "wowsims-core-mechanics": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "3c8e2c5ed7784e9406274e6db47543542dc39bdeba2e76919e7d11c6e7d455aa"
+      "computedHash": "ccbadd6b88d891a70362e4aa0df8357f08411ab7a8ef90f3ea9b43d4d9221736"
     },
     "wowsims-db-pipeline": {
       "source": "./.github/skills",
@@ -85,7 +85,7 @@
     "wowsims-spell-store": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "b0706dba7e0a35b91234db80af85f13dd1ecb45efa5e15ea7c64a45f45bfce28"
+      "computedHash": "076b0b80b04992d3e906e64eebe76b2217e84e98b2929b71867317aacef486ea"
     },
     "wowsims-spells": {
       "source": "./.github/skills",

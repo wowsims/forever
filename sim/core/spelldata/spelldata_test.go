@@ -316,16 +316,6 @@ func TestLadderContains(t *testing.T) {
 	}
 }
 
-func TestLadderFilterKeepsLadderOrder(t *testing.T) {
-	withRows(t, []Spell{{ID: 116, SpellLevel: 4}, {ID: 205, SpellLevel: 8}, {ID: 837, SpellLevel: 14}})
-
-	kept := Ranked(116, 205, 837).Filter(func(s *Spell) bool { return s.SpellLevel != 8 })
-	if kept.Len() != 2 || kept.Rank(1).ID != 116 || kept.Rank(2).ID != 837 {
-		t.Errorf("the kept ranks are %d and %d of %d, want the first and the last of two",
-			kept.Rank(1).ID, kept.Rank(2).ID, kept.Len())
-	}
-}
-
 func TestTrainedLadderLeavesOutBookRanks(t *testing.T) {
 	withRows(t, []Spell{{ID: 116}, {ID: 205}})
 	bookRanks[205] = true
@@ -341,6 +331,10 @@ func TestTrainedLadderLeavesOutBookRanks(t *testing.T) {
 		t.Errorf("the book rank is spell %d, want the listed one", got)
 	}
 	requirePanic(t, "has 0 class book ranks", func() { trained.BookRank() })
+
+	bookRanks[116] = true
+	defer delete(bookRanks, 116)
+	requirePanic(t, "has 2 class book ranks", func() { ladder.BookRank() })
 }
 
 // Find binary searches, so the store refuses rows it could not search.

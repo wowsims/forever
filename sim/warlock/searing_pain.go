@@ -5,9 +5,9 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Every rank, for downranking. Searing Pain has no book rank, so rank 6 is the trainer's last and the top.
+// Every trainer rank, for downranking, with rank 6 last.
 func (warlock *Warlock) registerSearingPain() {
-	spellData.SearingPain.Each(func(_ int32, rankedSpell *spelldata.Spell) {
+	spellData.SearingPain.Trained().Each(func(_ int32, rankedSpell *spelldata.Spell) {
 		warlock.SearingPain = warlock.registerSearingPainRank(rankedSpell)
 	})
 }

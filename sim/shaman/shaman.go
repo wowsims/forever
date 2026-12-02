@@ -130,8 +130,9 @@ func (shaman *Shaman) GetCharacter() *core.Character {
 func (shaman *Shaman) AddRaidBuffs(raidBuffs *proto.RaidBuffs) {
 }
 
-// The shocks, Lightning Bolt and Chain Lightning register every rank, and a low rank takes no level penalty
-// on its spell power coefficient at level 60 (EV-0246); the other spells register their highest rank only.
+// The shocks, Lightning Bolt and Chain Lightning register every rank: a low rank takes no level penalty on its
+// spell power coefficient at level 60 (EV-0246), which Chain Lightning is taken to share unmeasured. The two
+// totems with a book rank register it beside the trainer's, and the other spells their highest rank.
 func (shaman *Shaman) Initialize() {
 	shaman.registerChainLightningSpell()
 	shaman.registerLightningBoltSpell()

@@ -207,8 +207,7 @@ Fear. Its second effect has no curve row and keeps its -15.
 | `ByID(id)`                               | the rank with this spell id; panics on one the ladder does not carry                    |
 | `Len()`, `Each(fn)`                      | how many ranks, and each of them with its number                                        |
 | `Contains(spell)`                        | whether a registered spell's id is one of the ladder's ranks                            |
-| `Filter(keep)`                           | a ladder of the ranks `keep` accepts, numbered from 1 again                             |
-| `Trained()`                              | the ladder without its class book ranks (`book_ranks.go`): the ranks a trainer teaches  |
+| `Trained()`                              | the ladder without the ranks `book_ranks.go` lists as taught by a class book            |
 | `BookRank()`                             | the one rank a class book teaches; panics on a ladder with none or several              |
 | `ValueAt(rank)`                          | the rank's only effect in the game files' units; panics unless the rank has exactly one |
 | `FractionAt`, `MultiplierAt`, `TenthsAt` | the same over 100, as `1 +` that, and over 10                                           |
