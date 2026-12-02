@@ -30,7 +30,7 @@ character_stats_results: {
   final_stats: 0
   final_stats: 3118
   final_stats: 0
-  final_stats: 5283
+  final_stats: 7153
   final_stats: 0
   final_stats: 77
   final_stats: 35
@@ -771,7 +771,7 @@ dps_results: {
  value: {
   dps: 811.4737
   tps: 576.14632
-  hps: 77.34212
+  hps: 83.51052
  }
 }
 dps_results: {
@@ -1058,7 +1058,7 @@ dps_results: {
  key: "TestRogue-AllItems-GoldenBanana-270226"
  value: {
   dps: 806.73781
-  tps: 573.13885
+  tps: 573.29406
   hps: 59.91556
  }
 }

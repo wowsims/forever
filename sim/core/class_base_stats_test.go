@@ -78,10 +78,12 @@ func nakedSheet(t *testing.T, class proto.Class, race proto.Race) (*core.Charact
 	return built, built.ApplyStatDependencies(built.GetStats()).FloorGameStats()
 }
 
-func TestPetsGetTenHealthPerStaminaFromTheFirstPoint(t *testing.T) {
+// A player's Stamina gives 15 health a point beyond the first 20, which give 1 each; a pet's gives 10 a point from
+// the first.
+func TestPetsKeepTenHealthPerStaminaWhilePlayersGetFifteen(t *testing.T) {
 	owner := core.NewCharacter(&core.Party{Raid: &core.Raid{}}, 0, nakedPlayer(proto.Class_ClassWarrior, proto.Race_RaceHuman))
 	ownerBase := core.BaseStats[core.BaseStatsKey{Race: proto.Race_RaceHuman, Class: proto.Class_ClassWarrior}]
-	if got, want := owner.GetStats()[stats.Health], ownerBase[stats.Health]-180; got != want {
+	if got, want := owner.GetStats()[stats.Health], ownerBase[stats.Health]-280; got != want {
 		t.Errorf("player health before stamina %v, want %v: the first 20 stamina give 1 health each", got, want)
 	}
 
@@ -90,6 +92,10 @@ func TestPetsGetTenHealthPerStaminaFromTheFirstPoint(t *testing.T) {
 		Owner:     &owner,
 		BaseStats: stats.Stats{stats.Health: 1000, stats.Stamina: 50},
 	})
+	owner.FinalizeStatDeps()
+	if got, want := owner.ApplyStatDependencies(owner.GetStats())[stats.Health], ownerBase[stats.Health]+20+(ownerBase[stats.Stamina]-20)*15; got != want {
+		t.Errorf("player health %v, want %v", got, want)
+	}
 	if got := pet.GetStats()[stats.Health]; got != 1000 {
 		t.Errorf("pet health before stamina %v, want its base 1000", got)
 	}
@@ -106,19 +112,19 @@ func TestNakedWarriorHealth(t *testing.T) {
 	if stamina != 110 {
 		t.Fatalf("human warrior stamina %v, want the class row's 110", stamina)
 	}
-	if want := 1689 + 20 + (stamina-20)*10; sheet[stats.Health] != want {
-		t.Errorf("health %v, want %v: 10 per stamina beyond the first 20", sheet[stats.Health], want)
+	if want := 1689 + 20 + (stamina-20)*15; sheet[stats.Health] != want {
+		t.Errorf("health %v, want %v: 15 per stamina beyond the first 20", sheet[stats.Health], want)
 	}
 }
 
 // Base health is the class base plus the base Stamina's health, the first 20 points at 1 each and the
-// rest at 10, which is also a naked character's maximum health.
+// rest at 15, which is also a naked character's maximum health.
 func TestBaseHealthCountsTheBaseStamina(t *testing.T) {
 	for _, race := range []proto.Race{proto.Race_RaceOrc, proto.Race_RaceHuman} {
 		t.Run(race.String(), func(t *testing.T) {
 			character, sheet := nakedSheet(t, proto.Class_ClassWarrior, race)
 			base := core.BaseStats[core.BaseStatsKey{Race: race, Class: proto.Class_ClassWarrior}]
-			want := base[stats.Health] + 20 + (base[stats.Stamina]-20)*10
+			want := base[stats.Health] + 20 + (base[stats.Stamina]-20)*15
 			if got := character.BaseHealth(); got != want {
 				t.Errorf("base health %v, want %v", got, want)
 			}

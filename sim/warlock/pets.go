@@ -212,9 +212,9 @@ func (warlock *Warlock) registerPet(summon proto.WarlockOptions_Summon, name str
 	}
 	pet.EnableManaBar()
 
-	// Core gives every character 10 health per Stamina and 2 armor per Agility, and the links add up, so
-	// only the difference is added here. A pet gets none of the player's Intellect links from EnableManaBar.
-	pet.AddStatDependency(stats.Stamina, stats.Health, model.healthPerStamina-10)
+	// Core gives every pet core.PetHealthPerStamina health per Stamina and 2 armor per Agility, and the links
+	// add up, so only the difference is added here. A pet gets none of the player's Intellect links from EnableManaBar.
+	pet.AddStatDependency(stats.Stamina, stats.Health, model.healthPerStamina-core.PetHealthPerStamina)
 	pet.AddStatDependency(stats.Agility, stats.Armor, -2)
 	pet.AddStatDependency(stats.Intellect, stats.Mana, model.manaPerIntellect)
 	pet.AddStatDependency(stats.Strength, stats.AttackPower, model.apPerStrength)

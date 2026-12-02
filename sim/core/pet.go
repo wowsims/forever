@@ -139,7 +139,7 @@ func NewPet(config PetConfig) Pet {
 	pet.RotationTimer = pet.NewTimer()
 
 	pet.AddStats(config.BaseStats)
-	pet.addUniversalStatDependencies()
+	pet.addUniversalStatDependencies(PetHealthPerStamina)
 	pet.PseudoStats.InFrontOfTarget = config.Owner.PseudoStats.InFrontOfTarget
 
 	// Pre-allocate timeout action since it cannot be pooled.
