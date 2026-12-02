@@ -703,7 +703,6 @@ func init() {
 	// much damage if applied while behind the target.
 	//
 	// Behind-target bonus in EV-0146.
-	// Rend's ticks meet a tenth of armor (EV-0194).
 	shared.DamageProcExtras[12791] = func(character *core.Character, config *core.SpellConfig) {
 		if !character.PseudoStats.InFrontOfTarget {
 			config.DamageMultiplier *= spelldata.MustFind(config.ActionID.SpellID).EffectN(2).Average()

@@ -318,8 +318,8 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BloodTalon-12795"
  value: {
-  dps: 547.09924
-  tps: 1897.34105
+  dps: 547.13478
+  tps: 1897.4178
   dtps: 335.98796
   hps: 52.38358
  }
@@ -354,8 +354,8 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Bloodrazor-809"
  value: {
-  dps: 555.02442
-  tps: 1864.05471
+  dps: 555.10713
+  tps: 1864.23335
   dtps: 326.66432
   hps: 40.20564
  }
@@ -1236,8 +1236,8 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-GargoyleShredderTalons-13399"
  value: {
-  dps: 428.56478
-  tps: 1293.98764
+  dps: 428.60545
+  tps: 1294.06085
   dtps: 541.79262
   hps: 49.87912
  }
@@ -1299,8 +1299,8 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Glutton'sCleaver-10772"
  value: {
-  dps: 541.08896
-  tps: 1851.88818
+  dps: 541.16106
+  tps: 1852.0439
   dtps: 333.14378
   hps: 43.85618
  }

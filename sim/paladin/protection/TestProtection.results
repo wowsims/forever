@@ -300,8 +300,8 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-Bloodrazor-809"
  value: {
-  dps: 401.63643
-  tps: 953.34758
+  dps: 401.70054
+  tps: 953.43285
   dtps: 341.12428
   hps: 16.6225
  }
@@ -1155,8 +1155,8 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-Glutton'sCleaver-10772"
  value: {
-  dps: 398.83057
-  tps: 963.63974
+  dps: 398.89711
+  tps: 963.72825
   dtps: 342.42322
   hps: 20.19778
  }

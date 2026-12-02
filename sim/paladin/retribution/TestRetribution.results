@@ -606,8 +606,8 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-DrakefangButcher-12463"
  value: {
-  dps: 877.40569
-  tps: 718.99519
+  dps: 877.62044
+  tps: 719.16699
   dtps: 5.89353
   hps: 30.24007
  }
@@ -1038,8 +1038,8 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-GatorbiteAxe-17730"
  value: {
-  dps: 882.54918
-  tps: 721.31863
+  dps: 882.81311
+  tps: 721.52978
   dtps: 5.52126
   hps: 27.35376
  }
@@ -1281,8 +1281,8 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-KangtheDecapitator-2291"
  value: {
-  dps: 922.59701
-  tps: 751.60805
+  dps: 923.00452
+  tps: 751.93406
   dtps: 4.05091
   hps: 26.06954
  }

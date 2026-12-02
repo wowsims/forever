@@ -113,8 +113,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-BarmanShanker-12791"
  value: {
-  dps: 805.83091
-  tps: 596.37083
+  dps: 806.03185
+  tps: 596.5135
   hps: 45.20778
  }
 }
@@ -169,8 +169,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-BloodTalon-12795"
  value: {
-  dps: 792.65708
-  tps: 586.96743
+  dps: 792.69704
+  tps: 586.9958
   hps: 45.07222
  }
 }
