@@ -59,10 +59,10 @@ export const IDS_TO_GROUP_FOR_ROTATION: Array<number> = [
 	1325758, // Rogue - Death Mark
 	5019, // Wand - Shoot (the channel and its shots)
 	10438, // Shaman - Searing Totem (the totem and its attacks)
-	8190, // Shaman - Magma Totem Rank 1 (the totem and its pulses)
+	10587, // Shaman - Magma Totem (the totem and its pulses)
+	8190, // Shaman - Magma Totem Rank 1
 	10585, // Shaman - Magma Totem Rank 2
 	10586, // Shaman - Magma Totem Rank 3
-	10587, // Shaman - Magma Totem Rank 4
 	16387, // Shaman - Flametongue Totem (the totem and its strikes)
 ];
 

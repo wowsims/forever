@@ -81,8 +81,8 @@ func (shaman *Shaman) registerMagmaTotemSpell() {
 // A rank's tooltip names its pulse and then its passive, 10581 and 10584 at rank 4. The passive casts the pulse on
 // every enemy around the totem each of its periods.
 func (shaman *Shaman) registerMagmaTotemRank(rank *spelldata.Spell) *core.Spell {
-	passive := rank.Refs()[1].PeriodicEffect()
-	pulseRank := passive.Trigger()
+	tick := rank.Refs()[1].PeriodicEffect()
+	pulseRank := tick.Trigger()
 	damage := pulseRank.DamageEffect()
 
 	pulseConfig := shaman.newTotemAttackConfig(rank, pulseRank)
@@ -92,7 +92,7 @@ func (shaman *Shaman) registerMagmaTotemRank(rank *spelldata.Spell) *core.Spell 
 	}
 	pulse := shaman.RegisterSpell(pulseConfig)
 
-	period := passive.Period()
+	period := tick.Period()
 	totem := shaman.registerFireTotem(rank, SpellMaskMagmaTotem, core.PeriodicActionOptions{
 		Period: period,
 		OnAction: func(sim *core.Simulation) {
