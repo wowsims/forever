@@ -243,7 +243,7 @@ func runFixedSim(request *proto.RaidSimRequest, progress chan *proto.ProgressMet
 		blockIterations: blockIterations,
 		workers:         workers,
 		rule:            rule,
-		results:         func() []*proto.RaidSimResult { return rule.Results },
+		combine:         &rule.Combine,
 		presimTotal:     count,
 	})
 }
@@ -257,7 +257,7 @@ func runPrecisionTargetSim(request *proto.RaidSimRequest, progress chan *proto.P
 		maxIterations: maxIterations,
 		workers:       workers,
 		rule:          rule,
-		results:       func() []*proto.RaidSimResult { return rule.Results },
+		combine:       &rule.Combine,
 		presimTotal:   min(rounds.FloorIterations, maxIterations),
 		projectAhead:  rule.ProjectAhead,
 		precision:     func() (float64, float64) { return rule.ErrorPct, target },
@@ -270,13 +270,19 @@ type singleSimLane[B any] struct {
 	blockIterations int32 // 0 is rounds.BlockIterations.
 	workers         int
 	rule            rounds.Rule[B]
-	results         func() []*proto.RaidSimResult // The blocks of the rounds the rule stepped, in block order.
-	presimTotal     int32                         // The total the presim's messages show.
+	combine         *func(*proto.RaidSimResult) // The rule's hand-over of the stepped rounds' blocks, which the run sets.
+	presimTotal     int32                       // The total the presim's messages show.
 	projectAhead    func(dps, hps rounds.Sums) int64
 	precision       func() (errorPct, target float64) // The ± the last step left and the target; nil for a count.
 }
 
-// One request as the one lane of a run on the lane's rule, its blocks combined once at the end.
+// A stepped round's block as the progress averages read it.
+type decidedBlock struct {
+	dps, hps   float64 // The raid's DPS and HPS averages.
+	iterations int32
+}
+
+// One request as the one lane of a run on the lane's rule, its blocks combined as their rounds are stepped.
 func runSingleSimLane[B any](request *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, signals simsignals.Signals, lane singleSimLane[B]) (result *proto.RaidSimResult) {
 	final := &proto.ProgressMetrics{}
 	defer func() {
@@ -294,14 +300,20 @@ func runSingleSimLane[B any](request *proto.RaidSimRequest, progress chan *proto
 		}
 		return message
 	}
+	combiner := NewRaidSimResultCombiner(request.SimOptions.Debug)
+	var decided []decidedBlock
+	*lane.combine = func(block *proto.RaidSimResult) {
+		combiner.Add(block)
+		decided = append(decided, decidedBlock{block.RaidMetrics.Dps.Avg, block.RaidMetrics.Hps.Avg, block.IterationsDone})
+	}
 	// The stepped rounds' averages, with the blocks counted past them.
 	averages := func(aheadDps, aheadHps rounds.Sums) (dps, hps float64) {
 		iterations := float64(aheadDps.N)
 		dps, hps = aheadDps.Sum, aheadHps.Sum
-		for _, r := range lane.results() {
-			dps += r.RaidMetrics.Dps.Avg * float64(r.IterationsDone)
-			hps += r.RaidMetrics.Hps.Avg * float64(r.IterationsDone)
-			iterations += float64(r.IterationsDone)
+		for _, r := range decided {
+			dps += r.dps * float64(r.iterations)
+			hps += r.hps * float64(r.iterations)
+			iterations += float64(r.iterations)
 		}
 		if iterations == 0 {
 			return 0, 0
@@ -356,7 +368,7 @@ func runSingleSimLane[B any](request *proto.RaidSimRequest, progress chan *proto
 	if failed != nil {
 		return &proto.RaidSimResult{Error: failed}
 	}
-	result = CombineConcurrentSimResults(lane.results(), request.SimOptions.Debug)
+	result = combiner.Result()
 	if lane.precision != nil {
 		result.ErrorPct, _ = lane.precision()
 	}

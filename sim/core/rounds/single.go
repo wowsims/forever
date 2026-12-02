@@ -13,8 +13,8 @@ type Single struct {
 	metric        proto.PrecisionMetric
 	maxIterations int32
 	sums          Sums
-	Results       []*proto.RaidSimResult // Every block of the stepped rounds, in block order.
-	ErrorPct      float64                // The ± at the last stepped round.
+	Combine       func(*proto.RaidSimResult) // Hears every block of the stepped rounds, in block order; nil hears none.
+	ErrorPct      float64                    // The ± at the last stepped round.
 }
 
 // The role metric of one block, beside the block's result.
@@ -42,7 +42,9 @@ func (s *Single) Take(_ int32, result *proto.RaidSimResult) SingleBlock {
 
 func (s *Single) Step(round int32, _ []int32, blocks []SingleBlock) Decision {
 	block := blocks[0]
-	s.Results = append(s.Results, block.Result)
+	if s.Combine != nil {
+		s.Combine(block.Result)
+	}
 	s.sums = s.sums.plus(block.Sums)
 
 	done := int64(round+1) * BlockIterations

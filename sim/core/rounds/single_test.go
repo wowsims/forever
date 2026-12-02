@@ -2,9 +2,13 @@ package rounds
 
 import (
 	"math"
+	"slices"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/simsignals"
 )
 
 func dpsBlock(avg, sd float64, n int32) *proto.RaidSimResult {
@@ -105,12 +109,14 @@ func TestSingleShortLastBlockEnds(t *testing.T) {
 	}
 }
 
-// A fixed count keeps every block in block order and ends with the block that reaches the count, its last block short
-// where the count is not whole blocks, and projects the count until then.
+// A fixed count combines every block in block order and ends with the block that reaches the count, its last block
+// short where the count is not whole blocks, and projects the count until then.
 func TestFixedRunsEveryBlockOfTheCount(t *testing.T) {
 	for _, c := range []struct{ count, blockIterations int32 }{{1, 100}, {100, 100}, {250, 100}, {1200, 100}, {1000, 334}, {12500, 1563}, {417, 417}} {
 		count, size := c.count, c.blockIterations
 		rule := NewFixed(count, size)
+		var combined []*proto.RaidSimResult
+		rule.Combine = func(block *proto.RaidSimResult) { combined = append(combined, block) }
 		rounds := (count + size - 1) / size
 		var blocks []*proto.RaidSimResult
 		for round := range rounds {
@@ -121,14 +127,42 @@ func TestFixedRunsEveryBlockOfTheCount(t *testing.T) {
 				t.Fatalf("count %d in blocks of %d, round %d: got %+v, want End only at round %d and the count projected before it", count, size, round, d, rounds-1)
 			}
 		}
-		if len(rule.Results) != len(blocks) {
-			t.Fatalf("count %d in blocks of %d: kept %d blocks, want %d", count, size, len(rule.Results), len(blocks))
+		if !slices.Equal(combined, blocks) {
+			t.Fatalf("count %d in blocks of %d: combined %d blocks, want all %d in block order", count, size, len(combined), len(blocks))
 		}
-		for i, block := range blocks {
-			if rule.Results[i] != block {
-				t.Fatalf("count %d in blocks of %d: block %d kept out of order", count, size, i)
+	}
+}
+
+// In a run whose workers finish blocks past the round that ends it before that round is decided, the single rule
+// combines the decided rounds' blocks in block order and none of the blocks past them.
+func TestSingleCombinesOnlyTheDecidedRounds(t *testing.T) {
+	const maxRounds = 40
+	blocks := make([]*proto.RaidSimResult, maxRounds)
+	for round := range blocks {
+		blocks[round] = dpsBlock(100, 10, BlockIterations)
+	}
+	decidedRounds := int32(FloorIterations / BlockIterations) // The spread meets the target at the floor.
+	rule := NewSingle(&proto.SimPrecision{TargetErrorPct: 5}, maxRounds*BlockIterations)
+	var combined []*proto.RaidSimResult
+	rule.Combine = func(block *proto.RaidSimResult) { combined = append(combined, block) }
+	var ran atomic.Int32
+	runError := Run(Plan[SingleBlock]{
+		Lanes:           1,
+		MaxRounds:       maxRounds,
+		BlockIterations: BlockIterations,
+		Workers:         8,
+		Rule:            rule,
+		Block: func(_, round int32, _ simsignals.Signals, _ func(int32, Sums, Sums)) *proto.RaidSimResult {
+			if round == decidedRounds-1 {
+				time.Sleep(50 * time.Millisecond)
 			}
-		}
+			ran.Add(1)
+			return blocks[round]
+		},
+		Signals: simsignals.CreateSignals(),
+	})
+	if runError != nil || !slices.Equal(combined, blocks[:decidedRounds]) || ran.Load() <= decidedRounds {
+		t.Fatalf("combined %d blocks of %d run, error %v; want the %d blocks of the decided rounds in block order, with more run", len(combined), ran.Load(), runError, decidedRounds)
 	}
 }
 
