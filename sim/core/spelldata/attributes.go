@@ -1,6 +1,10 @@
 package spelldata
 
-import "github.com/wowsims/forever/sim/core/dbcenums"
+import (
+	"slices"
+
+	"github.com/wowsims/forever/sim/core/dbcenums"
+)
 
 // Whether the spell sets bit in Attributes[word]. A word outside the game files' 17 reads as unset.
 func (s *Spell) HasAttr(word int, bit uint32) bool {
@@ -58,12 +62,13 @@ func (s *Spell) AppliesBleed() bool {
 	return s.IsBleed() || s.PeriodicDamageEffect().Mechanic == dbcenums.MECHANIC_BLEED
 }
 
+// Weapon Rends whose ticks ignore armor though their attributes name a tenth of it (EV-0194).
+var weaponRendsIgnoringArmor = []int32{13318, 14118, 16403, 17153, 17504, 18075, 18200, 18202, 21949, 1300787, 1320824}
+
 // Whether the spell's periodic physical damage ignores armor, which wins over TicksMeetATenthOfArmor; with
-// neither, it meets the target's armor whole. A spell in no class family with the bits of a tenth, an item's
-// bleed such as Barman Shanker's Rend, ignores armor though the game files keep those bits (EV-0194).
+// neither, it meets the target's armor whole (EV-0194).
 func (s *Spell) TicksIgnoreArmor() bool {
-	return s.HasAttr(dbcenums.ATTR_INDEX_EX_6, dbcenums.ATTR_EX_6_BIT_21) ||
-		s.ClassFlags.Family == 0 && s.TicksMeetATenthOfArmor()
+	return s.HasAttr(dbcenums.ATTR_INDEX_EX_6, dbcenums.ATTR_EX_6_BIT_21) || slices.Contains(weaponRendsIgnoringArmor, s.ID)
 }
 
 func (s *Spell) TicksMeetATenthOfArmor() bool {

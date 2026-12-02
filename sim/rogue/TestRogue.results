@@ -1089,8 +1089,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Hameya'sSlayer-15814"
  value: {
-  dps: 762.91071
-  tps: 541.6666
+  dps: 762.8769
+  tps: 541.6426
   hps: 55.93361
  }
 }

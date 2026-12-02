@@ -210,8 +210,8 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-BloodmailRegalia"
  value: {
-  dps: 894.71635
-  tps: 655.7331
+  dps: 894.652
+  tps: 655.68806
   dtps: 8.44476
   hps: 20.26556
  }

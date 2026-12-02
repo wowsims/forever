@@ -1236,8 +1236,8 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Hameya'sSlayer-15814"
  value: {
-  dps: 556.95555
-  tps: 498.41593
+  dps: 556.92568
+  tps: 498.39204
   dtps: 2.94293
   hps: 44.53
  }

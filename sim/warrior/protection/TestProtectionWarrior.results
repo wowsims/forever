@@ -345,8 +345,8 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BloodmailRegalia"
  value: {
-  dps: 537.04289
-  tps: 1782.1161
+  dps: 537.01412
+  tps: 1782.05396
   dtps: 369.89834
   hps: 40.485
  }
@@ -1389,8 +1389,8 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Hameya'sSlayer-15814"
  value: {
-  dps: 544.11688
-  tps: 1868.71418
+  dps: 544.0922
+  tps: 1868.66086
   dtps: 331.03358
   hps: 43.80535
  }

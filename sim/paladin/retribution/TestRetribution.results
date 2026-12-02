@@ -291,8 +291,8 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-BloodmailRegalia"
  value: {
-  dps: 903.61895
-  tps: 737.81352
+  dps: 903.56231
+  tps: 737.76821
   dtps: 5.26983
   hps: 25.8008
  }

@@ -408,8 +408,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-BloodmailRegalia"
  value: {
-  dps: 819.98474
-  tps: 841.83262
+  dps: 819.95842
+  tps: 841.8063
   dtps: 8.61853
   hps: 14.47056
  }
@@ -1488,8 +1488,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Hameya'sSlayer-15814"
  value: {
-  dps: 726.18201
-  tps: 748.81634
+  dps: 726.15839
+  tps: 748.79272
   dtps: 8.64626
   hps: 15.89389
  }
