@@ -34,7 +34,6 @@ func main() {
 	js.Global().Set("raidSimAsync", js.FuncOf(func(_ js.Value, args []js.Value) any {
 		return asyncProtoCall(args, &proto.RaidSimRequest{}, core.RunRaidSimAsync)
 	}))
-	js.Global().Set("raidSimResultCombination", js.FuncOf(raidSimResultCombination))
 	// A whole Batch run in this worker. The page sends the candidates: nothing here generates them.
 	js.Global().Set("bulkSimAsync", js.FuncOf(func(_ js.Value, args []js.Value) any {
 		return asyncProtoCall(args, &proto.BulkSimRequest{}, bulk.BulkSimAsync)
@@ -58,6 +57,15 @@ func main() {
 	}))
 	js.Global().Set("resolvePresims", js.FuncOf(func(_ js.Value, args []js.Value) any {
 		return protoCall(args, &proto.RaidSimRequest{}, core.ResolvePresimsProto)
+	}))
+	js.Global().Set("raidSimResultCombinationOpen", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		return protoCall(args, &proto.RaidSimResultCombinationOpenRequest{}, core.RaidSimResultCombinationOpen)
+	}))
+	js.Global().Set("raidSimResultCombinationAdd", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		return protoCall(args, &proto.RaidSimResultCombinationAddRequest{}, core.RaidSimResultCombinationAdd)
+	}))
+	js.Global().Set("raidSimResultCombinationClose", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		return protoCall(args, &proto.RaidSimResultCombinationCloseRequest{}, core.RaidSimResultCombinationClose)
 	}))
 	js.Global().Set("bulkRaceOpen", js.FuncOf(func(_ js.Value, args []js.Value) any {
 		return protoCall(args, &proto.BulkRaceOpenRequest{}, bulk.BulkRaceOpen)
@@ -328,33 +336,6 @@ func statWeightCompute(this js.Value, args []js.Value) any {
 	outbytes, err := googleProto.Marshal(res)
 	if err != nil {
 		log.Printf("[ERROR] Failed to marshal result: %s", err.Error())
-		return nil
-	}
-	outArray := js.Global().Get("Uint8Array").New(len(outbytes))
-	js.CopyBytesToJS(outArray, outbytes)
-
-	return outArray
-}
-
-func raidSimResultCombination(this js.Value, args []js.Value) any {
-	combRequest := &proto.RaidSimResultCombinationRequest{}
-	if err := googleProto.Unmarshal(getArgsBinary(args[0]), combRequest); err != nil {
-		log.Printf("Failed to parse RaidSimResultCombinationRequest: %s", err)
-		return nil
-	}
-
-	combineRes := func() (res *proto.RaidSimResult) {
-		defer func() {
-			if err := recover(); err != nil {
-				res = &proto.RaidSimResult{Error: core.RecoveredError(err)}
-			}
-		}()
-		return core.CombineConcurrentSimResults(combRequest.Results, combRequest.Debug)
-	}()
-
-	outbytes, err := googleProto.Marshal(combineRes)
-	if err != nil {
-		log.Printf("[ERROR] Failed to marshal RaidSimResult: %s", err.Error())
 		return nil
 	}
 	outArray := js.Global().Get("Uint8Array").New(len(outbytes))

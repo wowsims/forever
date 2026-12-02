@@ -1,15 +1,27 @@
-import { ErrorOutcome, ProgressMetrics, RaidSimRequest, RaidSimResult, RaidSimResultCombinationRequest } from '@generated/proto/api';
+import {
+	ErrorOutcome,
+	ProgressMetrics,
+	RaidSimRequest,
+	RaidSimResult,
+	RaidSimResultCombinationAddRequest,
+	RaidSimResultCombinationCloseRequest,
+	RaidSimResultCombinationOpenRequest,
+} from '@generated/proto/api';
 
 import { SimSignals } from '../sim_signal_manager';
+import { noop } from '../utils/misc';
 import { NO_SUMS, type Sums } from '../utils/sums';
 import { WorkerPool, WorkerProgressCallback } from '../workers/worker_pool';
 import { LanesDecision, messageOf, runLanes, sendErrorResult } from './round_runner';
+
+// The worker that holds the combination session. A resize never removes worker 0.
+const COMBINER_WORKER = 0;
 
 /** What a single sim runs its one lane with, as singleSimLane in sim/core/sim.go. */
 interface SingleSimLane {
 	maxIterations: number;
 	blockIterations?: number;
-	/** Decides round `round` from its block, which holds no error; the lane keeps the block unless the decision fails. */
+	/** Decides round `round` from its block, which holds no error; the lane combines the block unless the decision fails. */
 	decide: (round: number, block: RaidSimResult, workerIndex: number) => Promise<LanesDecision>;
 	/** The total the presim's messages show. */
 	presimTotal: number;
@@ -19,8 +31,8 @@ interface SingleSimLane {
 }
 
 /**
- * One request as the one lane of a run on runLanes, its blocks combined once at the end, as runSingleSimLane in
- * sim/core/sim.go runs it natively.
+ * One request as the one lane of a run on runLanes, as runSingleSimLane in sim/core/sim.go runs it natively: each
+ * decided round's block goes to a combination session that worker 0 holds for the run, and close returns the result.
  */
 export const runSingleSimLane = async (
 	request: RaidSimRequest,
@@ -37,64 +49,96 @@ export const runSingleSimLane = async (
 			finalRaidResult => ProgressMetrics.create({ finalRaidResult }),
 		);
 	const { maxIterations, precision } = lane;
-	const { debug } = request.simOptions!;
-	const results: RaidSimResult[] = [];
-	// For display in the progress only; the rule reads the blocks.
-	let iterations = 0;
-	let dpsSum = 0;
-	let hpsSum = 0;
-	// The stepped rounds' averages, with the blocks counted past them.
+	// For display in the progress only, as decidedBlock in sim/core/sim.go: the raid's DPS and HPS averages.
+	const decided: { dps: number; hps: number; iterations: number }[] = [];
+	// The stepped rounds' averages, with the blocks counted past them, summed in the order averages in sim/core/sim.go
+	// sums them.
 	const averages = (aheadDps = NO_SUMS, aheadHps = NO_SUMS) => {
-		const n = iterations + aheadDps.n;
-		return n ? { dps: (dpsSum + aheadDps.sum) / n, hps: (hpsSum + aheadHps.sum) / n } : { dps: 0, hps: 0 };
+		let iterations = aheadDps.n;
+		let dps = aheadDps.sum;
+		let hps = aheadHps.sum;
+		for (const block of decided) {
+			dps += block.dps * block.iterations;
+			hps += block.hps * block.iterations;
+			iterations += block.iterations;
+		}
+		return iterations ? { dps: dps / iterations, hps: hps / iterations } : { dps: 0, hps: 0 };
+	};
+
+	let session: string;
+	try {
+		({ session } = await workerPool.raidSimResultCombinationOpen(
+			RaidSimResultCombinationOpenRequest.create({ debug: request.simOptions!.debug }),
+			COMBINER_WORKER,
+		));
+	} catch (error) {
+		return failure(messageOf(error));
+	}
+	// A block is sent as its round is decided and its answer is not awaited, as the session's worker answers between
+	// blocks of its own. The sends keep block order; the first error ends the run.
+	let addError: ErrorOutcome | undefined;
+	let answered = Promise.resolve();
+	const add = (result: RaidSimResult) => {
+		// A literal: create would copy the block.
+		const added: RaidSimResultCombinationAddRequest = { session, result };
+		const answer = workerPool.raidSimResultCombinationAdd(added, COMBINER_WORKER).then(
+			({ error }) => error,
+			error => ErrorOutcome.create({ message: messageOf(error) }),
+		);
+		answered = answered.then(async () => {
+			addError ??= await answer;
+		});
 	};
 
 	const step = async (round: number, _live: readonly number[], blocks: readonly RaidSimResult[], workerIndex: number): Promise<LanesDecision> => {
+		if (addError) return { leave: [], end: true, projectedIterations: 0, failed: addError };
 		const [block] = blocks;
 		const decision = await lane.decide(round, block, workerIndex);
 		if (decision.failed) return decision;
-		results.push(block);
-		iterations += block.iterationsDone;
-		dpsSum += block.raidMetrics!.dps!.avg * block.iterationsDone;
-		hpsSum += block.raidMetrics!.hps!.avg * block.iterationsDone;
+		add(block);
+		decided.push({ dps: block.raidMetrics!.dps!.avg, hps: block.raidMetrics!.hps!.avg, iterations: block.iterationsDone });
 		return decision;
 	};
 
-	const failed = await runLanes(
-		{
-			laneCount: 1,
-			laneRequest: () => request,
-			maxIterations,
-			blockIterations: lane.blockIterations,
-			extract: (_, result) => result,
-			// The cap: a fraction the blocks report against a lower total before the first step would hold.
-			projectedIterations: maxIterations,
-			step,
-			onPresim: presimRunning => onProgress(ProgressMetrics.create({ totalIterations: lane.presimTotal, presimRunning })),
-			projectAhead: lane.projectAhead,
-			// From the first block's count on. Until a round is stepped a Target ± run has no ±, which reads 0, and its total
-			// is the cap until the blocks' spread forecasts it, which projectedIterations then says. The averages read every
-			// block counted, so they hold where the first rounds are stepped behind many blocks.
-			onProgress: ({ completed, total, lanesDone, lanes, aheadDps, aheadHps, forecast, projected }) =>
-				onProgress(
-					ProgressMetrics.create({
-						totalIterations: total,
-						completedIterations: completed,
-						completedSims: lanesDone,
-						totalSims: lanes,
-						projectedIterations: forecast ? projected : 0,
-						...averages(aheadDps, aheadHps),
-						...precision?.(),
-					}),
-				),
-		},
-		workerPool,
-		signals,
-	);
-	if (failed) return failure(failed);
-
+	let closed = false;
 	try {
-		const result = await workerPool.raidSimResultCombination(RaidSimResultCombinationRequest.create({ results, debug }));
+		const failed = await runLanes(
+			{
+				laneCount: 1,
+				laneRequest: () => request,
+				maxIterations,
+				blockIterations: lane.blockIterations,
+				extract: (_, result) => result,
+				// The cap: a fraction the blocks report against a lower total before the first step would hold.
+				projectedIterations: maxIterations,
+				step,
+				onPresim: presimRunning => onProgress(ProgressMetrics.create({ totalIterations: lane.presimTotal, presimRunning })),
+				projectAhead: lane.projectAhead,
+				// From the first block's count on. Until a round is stepped a Target ± run has no ±, which reads 0, and its
+				// total is the cap until the blocks' spread forecasts it, which projectedIterations then says. The averages read
+				// every block counted, so they hold where the first rounds are stepped behind many blocks.
+				onProgress: ({ completed, total, lanesDone, lanes, aheadDps, aheadHps, forecast, projected }) =>
+					onProgress(
+						ProgressMetrics.create({
+							totalIterations: total,
+							completedIterations: completed,
+							completedSims: lanesDone,
+							totalSims: lanes,
+							projectedIterations: forecast ? projected : 0,
+							...averages(aheadDps, aheadHps),
+							...precision?.(),
+						}),
+					),
+			},
+			workerPool,
+			signals,
+		);
+		if (failed) return failure(failed);
+		await answered;
+		if (addError) return failure(addError);
+
+		closed = true;
+		const result = await workerPool.raidSimResultCombinationClose(RaidSimResultCombinationCloseRequest.create({ session }), COMBINER_WORKER);
 		if (result.error) return failure(result.error);
 		const stepped = precision?.();
 		if (stepped) result.errorPct = stepped.precisionError;
@@ -110,5 +154,8 @@ export const runSingleSimLane = async (
 		return result;
 	} catch (error) {
 		return failure(messageOf(error));
+	} finally {
+		if (!closed)
+			workerPool.raidSimResultCombinationClose(RaidSimResultCombinationCloseRequest.create({ session, drop: true }), COMBINER_WORKER).catch(noop);
 	}
 };

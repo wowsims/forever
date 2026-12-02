@@ -1,4 +1,16 @@
-import { ErrorOutcome, ErrorOutcomeType, PresimResolveResult, ProgressMetrics, type RaidSimRequest, RaidSimResult } from '@generated/proto/api';
+import {
+	ErrorOutcome,
+	ErrorOutcomeType,
+	PresimResolveResult,
+	ProgressMetrics,
+	type RaidSimRequest,
+	RaidSimResult,
+	type RaidSimResultCombinationAddRequest,
+	RaidSimResultCombinationAddResult,
+	type RaidSimResultCombinationCloseRequest,
+	type RaidSimResultCombinationOpenRequest,
+	RaidSimResultCombinationOpenResult,
+} from '@generated/proto/api';
 import type { SimSignals } from '@sim/sim_signal_manager';
 import type { WorkerProgressCallback } from '@sim/workers/worker_pool';
 import { vi } from 'vitest';
@@ -39,16 +51,31 @@ type HeldBlockOptions = {
 	endAfter?: (request: RaidSimRequest) => number;
 };
 
+export const COMBINATION_SESSION = 'combination';
+
 // A pool of `workers` whose blocks end when the test ends them. It records each block, the request ids of the blocks
-// aborted while they ran, and a block started on a worker that still runs one.
+// aborted while they ran, and a block started on a worker that still runs one. Its combination session answers every
+// add with no error and closes to the iterations of the blocks added, or to an empty result for a drop.
 export const heldBlockPool = (workers: number, { result, endOnAbort = false, abortRejects = false, endAfter }: HeldBlockOptions) => {
 	const held: HeldBlock[] = [];
 	const aborted: string[] = [];
 	const busy = new Set<number>();
 	let overlaps = 0;
+	const raidSimResultCombinationAdd = vi.fn(async (_request: RaidSimResultCombinationAddRequest, _workerIndex: number) =>
+		RaidSimResultCombinationAddResult.create(),
+	);
 	const pool = {
 		getNumWorkers: () => workers,
 		resolvePresims: vi.fn(async (request: RaidSimRequest, _workerIndex?: number) => PresimResolveResult.create({ request })),
+		raidSimResultCombinationOpen: vi.fn(async (_request: RaidSimResultCombinationOpenRequest, _workerIndex: number) =>
+			RaidSimResultCombinationOpenResult.create({ session: COMBINATION_SESSION }),
+		),
+		raidSimResultCombinationAdd,
+		raidSimResultCombinationClose: vi.fn(async ({ drop }: RaidSimResultCombinationCloseRequest, _workerIndex: number) =>
+			RaidSimResult.create({
+				iterationsDone: drop ? 0 : raidSimResultCombinationAdd.mock.calls.reduce((total, [{ result }]) => total + result!.iterationsDone, 0),
+			}),
+		),
 		raidSimAsync: vi.fn(
 			(request: RaidSimRequest, onProgress: WorkerProgressCallback, signals: SimSignals, workerIndex: number) =>
 				new Promise<RaidSimResult>(resolve => {

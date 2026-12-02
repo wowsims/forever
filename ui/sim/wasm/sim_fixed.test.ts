@@ -1,5 +1,5 @@
-import { ErrorOutcome, ProgressMetrics, RaidSimRequest, RaidSimResult, RaidSimResultCombinationRequest, SimOptions } from '@generated/proto/api';
-import { advancingClock, heldBlockPool, roundOf } from '@testing/sim/held_blocks';
+import { ErrorOutcome, ProgressMetrics, RaidSimRequest, RaidSimResult, RaidSimResultCombinationCloseRequest, SimOptions } from '@generated/proto/api';
+import { advancingClock, COMBINATION_SESSION, heldBlockPool, roundOf } from '@testing/sim/held_blocks';
 import { describe, expect, it, vi } from 'vitest';
 
 import { newSignals } from '../sim_signal_manager';
@@ -20,13 +20,7 @@ const blockResult = (request: RaidSimRequest) => {
 // Blocks that end when the test ends them, or after `endAfter` milliseconds when it gives one.
 const makePool = (workers: number, endAfter?: (request: RaidSimRequest) => number) => {
 	const blocks = heldBlockPool(workers, { result: blockResult, endAfter });
-	const pool = {
-		...blocks.pool,
-		roundStep: vi.fn(),
-		raidSimResultCombination: vi.fn(async ({ results }: RaidSimResultCombinationRequest) =>
-			RaidSimResult.create({ iterationsDone: results.reduce((total, result) => total + result.iterationsDone, 0) }),
-		),
-	};
+	const pool = { ...blocks.pool, roundStep: vi.fn() };
 	return { ...blocks, pool, workerPool: pool as unknown as WorkerPool };
 };
 
@@ -35,7 +29,8 @@ const countRequest = (iterations: number) =>
 
 const seedsOf = (requests: RaidSimRequest[]) => requests.map(request => request.simOptions!.randomSeed);
 const combinedSeeds = (pool: ReturnType<typeof makePool>['pool']) =>
-	pool.raidSimResultCombination.mock.calls[0][0].results.map(block => block.raidMetrics!.dps!.avg);
+	pool.raidSimResultCombinationAdd.mock.calls.map(([{ result }]) => result!.raidMetrics!.dps!.avg);
+const closesOf = (pool: ReturnType<typeof makePool>['pool']) => pool.raidSimResultCombinationClose.mock.calls.map(([request]) => request);
 
 describe('runFixedSim', () => {
 	it.each([
@@ -68,9 +63,9 @@ describe('runFixedSim', () => {
 		for (const k of [2, 1, 0]) held[k].end();
 		const result = await run;
 
-		expect(pool.raidSimResultCombination).toHaveBeenCalledTimes(1);
+		expect(pool.raidSimResultCombinationOpen.mock.calls[0][0].debug).toBe(true);
 		expect(combinedSeeds(pool)).toEqual([1000, 1167, 1334]);
-		expect(pool.raidSimResultCombination.mock.calls[0][0].debug).toBe(true);
+		expect(closesOf(pool)).toEqual([RaidSimResultCombinationCloseRequest.create({ session: COMBINATION_SESSION })]);
 		expect(result.iterationsDone).toBe(500);
 		expect(pool.raidSimAsync).toHaveBeenCalledTimes(3);
 		expect(pool.roundStep).not.toHaveBeenCalled();
@@ -128,7 +123,7 @@ describe('runFixedSim', () => {
 		expect(result.errorPct).toBe(0);
 	});
 
-	it('fails with the first block error once the rounds before it are in, and aborts the blocks in flight', async () => {
+	it('fails with the first block error once the rounds before it are in, aborts the blocks in flight and drops the session', async () => {
 		const { pool, workerPool, held, aborted } = makePool(4);
 		const failure = ErrorOutcome.create({ message: 'block failed' });
 		const onProgress = vi.fn();
@@ -145,6 +140,7 @@ describe('runFixedSim', () => {
 		expect(result.error).toEqual(failure);
 		expect(onProgress.mock.calls.at(-1)![0].finalRaidResult.error).toEqual(failure);
 		expect(aborted).toEqual([held[3].request.requestId]);
-		expect(pool.raidSimResultCombination).not.toHaveBeenCalled();
+		expect(combinedSeeds(pool)).toEqual([1000]);
+		expect(closesOf(pool)).toEqual([RaidSimResultCombinationCloseRequest.create({ session: COMBINATION_SESSION, drop: true })]);
 	});
 });

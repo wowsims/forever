@@ -5,7 +5,7 @@ import {
 	ProgressMetrics,
 	RaidSimRequest,
 	RaidSimResult,
-	RaidSimResultCombinationRequest,
+	RaidSimResultCombinationCloseRequest,
 	RoundBlock,
 	RoundState,
 	RoundStepRequest,
@@ -15,7 +15,7 @@ import {
 	UnitMetrics,
 } from '@generated/proto/api';
 import { Encounter } from '@generated/proto/common';
-import { advancingClock, type HeldBlock, heldBlockPool, settle } from '@testing/sim/held_blocks';
+import { advancingClock, COMBINATION_SESSION, type HeldBlock, heldBlockPool, settle } from '@testing/sim/held_blocks';
 import { describe, expect, it, vi } from 'vitest';
 
 import { newSignals } from '../sim_signal_manager';
@@ -54,9 +54,6 @@ const makePool = (workers: number, stopAt: number) => {
 				projectedIterations: BigInt(100 * (stopAt + 2)),
 			}),
 		),
-		raidSimResultCombination: vi.fn(async ({ results }: RaidSimResultCombinationRequest) =>
-			RaidSimResult.create({ iterationsDone: results.reduce((total, result) => total + result.iterationsDone, 0) }),
-		),
 	};
 	return { ...blocks, pool, workerPool: pool as unknown as WorkerPool };
 };
@@ -88,9 +85,13 @@ const holdNextStep = (pool: ReturnType<typeof makePool>['pool']) => {
 
 const seedsOf = (blocks: HeldBlock[]) => blocks.map(({ request }) => request.simOptions!.randomSeed);
 const steppedRounds = (pool: ReturnType<typeof makePool>['pool']) => pool.roundStep.mock.calls.map(([request]) => request.round);
+const combinedSeeds = (pool: ReturnType<typeof makePool>['pool']) =>
+	pool.raidSimResultCombinationAdd.mock.calls.map(([{ result }]) => result!.raidMetrics!.dps!.avg);
+const closesOf = (pool: ReturnType<typeof makePool>['pool']) => pool.raidSimResultCombinationClose.mock.calls.map(([request]) => request);
+const dropped = RaidSimResultCombinationCloseRequest.create({ session: COMBINATION_SESSION, drop: true });
 
 describe('runPrecisionTargetSim', () => {
-	it('hands a target that cannot run whole to one worker, with its precision, and runs no block or presim of its own', async () => {
+	it('hands a target that cannot run whole to one worker, with its precision, and runs no block, presim or session of its own', async () => {
 		for (const targetErrorPct of [0, -0.5, NaN]) {
 			const { pool, workerPool, held } = makePool(8, 20);
 			const request = presimRequest(10_000);
@@ -106,6 +107,7 @@ describe('runPrecisionTargetSim', () => {
 			expect(held[0].workerIndex).toBeUndefined();
 			expect(pool.resolvePresims).not.toHaveBeenCalled();
 			expect(pool.roundStep).not.toHaveBeenCalled();
+			expect(pool.raidSimResultCombinationOpen).not.toHaveBeenCalled();
 		}
 	});
 
@@ -218,10 +220,9 @@ describe('runPrecisionTargetSim', () => {
 		const result = await run;
 
 		expect(steppedRounds(pool)).toEqual([0, 1, 2, 3, 4, 5]);
-		expect(pool.raidSimResultCombination).toHaveBeenCalledTimes(1);
-		const { results, debug } = pool.raidSimResultCombination.mock.calls[0][0];
-		expect(results.map(block => block.raidMetrics!.dps!.avg)).toEqual([1000, 1100, 1200, 1300, 1400, 1500]);
-		expect(debug).toBe(true);
+		expect(pool.raidSimResultCombinationOpen.mock.calls[0][0].debug).toBe(true);
+		expect(combinedSeeds(pool)).toEqual([1000, 1100, 1200, 1300, 1400, 1500]);
+		expect(closesOf(pool)).toEqual([RaidSimResultCombinationCloseRequest.create({ session: COMBINATION_SESSION })]);
 		expect(result).toMatchObject({ iterationsDone: 600, errorPct: 0.3 });
 		expect(onProgress.mock.calls.at(-2)![0]).toMatchObject({ completedIterations: 600, totalIterations: 600, precisionError: 0.3, precisionTarget: 0.1 });
 		expect(onProgress.mock.calls.at(-1)![0]).toMatchObject({ finalRaidResult: result, precisionError: 0.3, precisionTarget: 0.1 });
@@ -381,8 +382,8 @@ describe('runPrecisionTargetSim', () => {
 		]);
 	});
 
-	it('ends with an error when the progress callback throws', async () => {
-		const { workerPool, held, aborted } = makePool(2, 20);
+	it('ends with an error and drops the session when the progress callback throws', async () => {
+		const { pool, workerPool, held, aborted } = makePool(2, 20);
 		const onProgress = vi.fn(() => {
 			throw new Error('progress failed');
 		});
@@ -394,6 +395,7 @@ describe('runPrecisionTargetSim', () => {
 
 		expect(result.error?.message).toBe('progress failed');
 		expect(aborted).toEqual([held[1].request.requestId]);
+		expect(closesOf(pool)).toEqual([dropped]);
 	});
 
 	it('fixes a seed when the request has none', async () => {
@@ -426,7 +428,7 @@ describe('runPrecisionTargetSim', () => {
 		expect(aborted.sort()).toEqual(running.sort());
 	});
 
-	it('returns the first block error once the rounds before it are decided, and never decides its round', async () => {
+	it('returns the first block error once the rounds before it are decided, never decides its round and drops the session', async () => {
 		const { pool, workerPool, held } = makePool(3, 20);
 		const failure = ErrorOutcome.create({ message: 'block failed' });
 
@@ -441,7 +443,8 @@ describe('runPrecisionTargetSim', () => {
 
 		expect(result.error).toEqual(failure);
 		expect(steppedRounds(pool)).toEqual([0]);
-		expect(pool.raidSimResultCombination).not.toHaveBeenCalled();
+		expect(combinedSeeds(pool)).toEqual([1000]);
+		expect(closesOf(pool)).toEqual([dropped]);
 	});
 
 	// The cases of TestSingleProjectsAheadFromTheSumsOfTheBlocks in sim/core/rounds/single_test.go, the sums reported by

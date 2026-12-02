@@ -79,7 +79,6 @@ declare global {
 	const roundStep: SimRequestSync;
 	const resolvePresims: SimRequestSync;
 	var __wowsimsSolveHiGHSLP: (lp: string, timeoutSeconds: number, mipRelGap: number) => string;
-	const raidSimResultCombination: SimRequestSync;
 	const bulkSimAsync: SimRequestAsync;
 	const bulkCombinationCount: SimRequestSync;
 	const bulkCandidates: SimRequestSync;
@@ -91,6 +90,10 @@ declare global {
 	const bulkRaceOpen: SimRequestSync;
 	const bulkRaceStep: SimRequestSync;
 	const bulkRaceClose: SimRequestSync;
+
+	const raidSimResultCombinationOpen: SimRequestSync;
+	const raidSimResultCombinationAdd: SimRequestSync;
+	const raidSimResultCombinationClose: SimRequestSync;
 }
 
 // The name table SIML is read and written with, fetched and handed to the sim on the first SIML request: lib.wasm
@@ -146,7 +149,6 @@ function setupWorkerInterface() {
 			statSweepRequests: statSweepRequests,
 			roundStep: roundStep,
 			resolvePresims: resolvePresims,
-			raidSimResultCombination: raidSimResultCombination,
 			abortById: abortById,
 			simlParse: withSimlNames(simlParse),
 			simlPrint: withSimlNames(simlPrint),
@@ -154,6 +156,10 @@ function setupWorkerInterface() {
 			bulkRaceOpen: bulkRaceOpen,
 			bulkRaceStep: bulkRaceStep,
 			bulkRaceClose: bulkRaceClose,
+
+			raidSimResultCombinationOpen: raidSimResultCombinationOpen,
+			raidSimResultCombinationAdd: raidSimResultCombinationAdd,
+			raidSimResultCombinationClose: raidSimResultCombinationClose,
 		},
 		() => go.exited,
 	).ready(true);

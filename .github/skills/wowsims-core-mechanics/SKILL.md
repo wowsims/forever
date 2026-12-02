@@ -237,7 +237,7 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
   (`SimTargeted`: a precision is set) and calls `runPrecisionTargetSim` or `runFixedSim`; both run one lane on
   `RunLanes`. The first runs on `rounds.Single` in blocks of `rounds.BlockIterations` (100). The second splits the count
   evenly into one block per worker (`ceil(count / workers)`, the last block shorter) and runs it on `rounds.Fixed`,
-  which keeps every block in block order. A fixed count of one block of 100 or less, or one on a single worker, is one
+  which combines every block in block order. A fixed count of one block of 100 or less, or one on a single worker, is one
   plain sim. Iteration `i` runs at seed `RandomSeed + i` however the count is split, so every worker count runs the same
   iterations; only the float summation order, so the last digits (about 1e-13 relative), depends on the worker count.
   Results match one sim of the whole count within that float noise, which `CompareResults` in
@@ -280,8 +280,12 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
 - **The code is `RunLanes` in `sim/core/round_runner.go` over `rounds.Run` natively and `runLanes` in
   `ui/sim/wasm/round_runner.ts` in the browser,** where `runPrecisionTargetSim` (`ui/sim/wasm/sim_precision_target.ts`)
   steps each round through `WorkerPool.roundStep` on the worker whose block completed it and `runFixedSim`
-  (`ui/sim/wasm/sim_fixed.ts`) runs one block per pool worker (`LanesRun.blockIterations`) and keeps every block of
-  the count with no step, both on `runSingleSimLane` (`ui/sim/wasm/single_sim_lane.ts`). `Sim.dispatchSim`
+  (`ui/sim/wasm/sim_fixed.ts`) runs one block per pool worker (`LanesRun.blockIterations`) and combines every block of
+  the count with no step, both on `runSingleSimLane` (`ui/sim/wasm/single_sim_lane.ts`). Natively
+  `RaidSimResultCombiner` (`sim/core/sim_concurrent.go`) takes each block as its round is stepped; in the browser
+  worker 0 holds one as a session (`sim/core/sim_combination_session.go`: `raidSimResultCombinationOpen`, `Add`,
+  `Close`), the page sends it each stepped round's block in block order without waiting for the answer, keeps only
+  what the progress averages read, and drops the session on every early end. `Sim.dispatchSim`
   (`ui/sim/sim.ts`) asks the mode first and then whether wasm workers run concurrently; without them, and for a count
   of one block or less, one worker runs the request whole through `raidSimAsync`, which is Go's `runSim` on one
   worker, where a fixed count is one plain sim. Every run gives its lanes as a count and a

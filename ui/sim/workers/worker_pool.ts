@@ -18,7 +18,11 @@ import {
 	ProgressMetrics,
 	RaidSimRequest,
 	RaidSimResult,
-	RaidSimResultCombinationRequest,
+	RaidSimResultCombinationAddRequest,
+	RaidSimResultCombinationAddResult,
+	RaidSimResultCombinationCloseRequest,
+	RaidSimResultCombinationOpenRequest,
+	RaidSimResultCombinationOpenResult,
 	ReforgeOptimizeRequest,
 	ReforgeOptimizeResult,
 	RoundStepRequest,
@@ -260,9 +264,23 @@ export class WorkerPool {
 		await this.makeApiCall(SimRequest.bulkRaceClose, BulkRaceCloseRequest.toBinary(request), workerIndex);
 	}
 
-	async raidSimResultCombination(request: RaidSimResultCombinationRequest): Promise<RaidSimResult> {
-		const result = await this.makeApiCall(SimRequest.raidSimResultCombination, RaidSimResultCombinationRequest.toBinary(request));
-		return RaidSimResult.fromBinary(result);
+	/** A combination session lives in the worker at workerIndex, and every call of the run goes to that worker. */
+	async raidSimResultCombinationOpen(request: RaidSimResultCombinationOpenRequest, workerIndex: number): Promise<RaidSimResultCombinationOpenResult> {
+		return RaidSimResultCombinationOpenResult.fromBinary(
+			await this.makeApiCall(SimRequest.raidSimResultCombinationOpen, RaidSimResultCombinationOpenRequest.toBinary(request), workerIndex),
+		);
+	}
+
+	async raidSimResultCombinationAdd(request: RaidSimResultCombinationAddRequest, workerIndex: number): Promise<RaidSimResultCombinationAddResult> {
+		return RaidSimResultCombinationAddResult.fromBinary(
+			await this.makeApiCall(SimRequest.raidSimResultCombinationAdd, RaidSimResultCombinationAddRequest.toBinary(request), workerIndex),
+		);
+	}
+
+	async raidSimResultCombinationClose(request: RaidSimResultCombinationCloseRequest, workerIndex: number): Promise<RaidSimResult> {
+		return RaidSimResult.fromBinary(
+			await this.makeApiCall(SimRequest.raidSimResultCombinationClose, RaidSimResultCombinationCloseRequest.toBinary(request), workerIndex),
+		);
 	}
 
 	async simlParse(request: SimlParseRequest): Promise<SimlParseResult> {

@@ -7,8 +7,8 @@ import { runSingleSimLane } from './single_sim_lane';
 
 /**
  * A fixed count of one request, as runFixedSim in sim/core/sim.go runs it natively on rounds.Fixed: one lane on runLanes
- * in one block per worker, the count split evenly and the last block shorter where it does not divide, every block kept
- * in round order and combined once at the end.
+ * in one block per worker, the count split evenly and the last block shorter where it does not divide, every block
+ * combined in round order.
  */
 export const runFixedSim = (
 	request: RaidSimRequest,

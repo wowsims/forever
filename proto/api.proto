@@ -616,9 +616,30 @@ message RaidSimRequestSplitResult {
 	string error_result = 3;
 }
 
+// Nothing sends a combination request: the browser combines in a session. The message stays because deleting a message is a breaking proto change.
 message RaidSimResultCombinationRequest {
 	repeated RaidSimResult results = 1;
 	bool debug = 2;
+}
+
+// A single sim's blocks combined in the browser as their rounds are decided: one wasm worker holds the run's combiner
+// as a session, and every call of the run goes to it. Close answers with the combined RaidSimResult.
+message RaidSimResultCombinationOpenRequest {
+	bool debug = 1;
+}
+message RaidSimResultCombinationOpenResult {
+	string session = 1;
+}
+message RaidSimResultCombinationAddRequest {
+	string session = 1;
+	RaidSimResult result = 2; // The next block, in block order.
+}
+message RaidSimResultCombinationAddResult {
+	ErrorOutcome error = 1; // Ends the run; the session is closed.
+}
+message RaidSimResultCombinationCloseRequest {
+	string session = 1;
+	bool drop = 2; // Ends the session without its result, for a run that ends early.
 }
 
 // RPC BulkSim

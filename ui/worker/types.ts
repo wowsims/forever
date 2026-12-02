@@ -19,7 +19,6 @@ export enum SimRequest {
 	statSweepRequests = 'statSweepRequests',
 	roundStep = 'roundStep',
 	resolvePresims = 'resolvePresims',
-	raidSimResultCombination = 'raidSimResultCombination',
 	abortById = 'abortById',
 	simlParse = 'simlParse',
 	simlPrint = 'simlPrint',
@@ -28,6 +27,11 @@ export enum SimRequest {
 	bulkRaceOpen = 'bulkRaceOpen',
 	bulkRaceStep = 'bulkRaceStep',
 	bulkRaceClose = 'bulkRaceClose',
+
+	// A single sim's combination session, held in one wasm worker.
+	raidSimResultCombinationOpen = 'raidSimResultCombinationOpen',
+	raidSimResultCombinationAdd = 'raidSimResultCombinationAdd',
+	raidSimResultCombinationClose = 'raidSimResultCombinationClose',
 }
 
 // The endpoints that run asynchronously (progress-id handshake + progress polling).

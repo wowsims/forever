@@ -73,8 +73,8 @@ const projectAhead = ({ targetErrorPct, metric }: SimPrecision, maxIterations: n
 
 /**
  * A Target ± run of one request, as runPrecisionTargetSim in sim/core/sim.go runs it natively: one lane on runLanes,
- * each round stepped by the single sim's rule through roundStep, and the blocks of the stepped rounds combined once at
- * the stop.
+ * each round stepped by the single sim's rule through roundStep, and each stepped round's block combined as it is
+ * stepped.
  */
 export const runPrecisionTargetSim = (
 	request: RaidSimRequest,
