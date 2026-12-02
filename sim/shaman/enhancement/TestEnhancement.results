@@ -30,7 +30,7 @@ character_stats_results: {
   final_stats: 0
   final_stats: 3789
   final_stats: 0
-  final_stats: 4920
+  final_stats: 6730
   final_stats: 5485
   final_stats: 107
   final_stats: 35
@@ -661,9 +661,9 @@ dps_results: {
  key: "TestEnhancement-AllItems-EnchantWeapon-Recovery-8721"
  value: {
   dps: 900.55577
-  tps: 660.84957
+  tps: 660.87691
   dtps: 8.4735
-  hps: 30.12222
+  hps: 33.72965
  }
 }
 dps_results: {
@@ -958,7 +958,7 @@ dps_results: {
  key: "TestEnhancement-AllItems-GoldenBanana-270226"
  value: {
   dps: 912.3237
-  tps: 668.00124
+  tps: 668.03675
   dtps: 8.85357
   hps: 20.2825
  }
