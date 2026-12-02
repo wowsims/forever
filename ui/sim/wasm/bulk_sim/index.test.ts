@@ -16,7 +16,7 @@ import {
 	SimOptions,
 } from '@generated/proto/api';
 import { EquipmentSpec, ItemSpec } from '@generated/proto/common';
-import { advancingClock,heldBlockPool, roundOf } from '@testing/sim/held_blocks';
+import { advancingClock, heldBlockPool, roundOf } from '@testing/sim/held_blocks';
 import { describe, expect, it, vi } from 'vitest';
 
 import { newSignals, type SimSignals } from '../../sim_signal_manager';
