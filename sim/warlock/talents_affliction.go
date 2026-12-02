@@ -83,7 +83,7 @@ func (warlock *Warlock) applySoulHarvest() {
 		Name:     "Soul Harvest - Trigger",
 		Callback: core.CallbackOnKill,
 		ExtraCondition: func(_ *core.Simulation, _ *core.Spell, result *core.SpellResult) bool {
-			return warlock.DrainSoul.Dot(result.Target).IsActive()
+			return anyActiveOn(warlock.drainSouls, result.Target)
 		},
 		Handler: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 			buff.Activate(sim)

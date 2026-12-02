@@ -6,10 +6,16 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// A channel over an area: its periodic dummy (effect 3) fires the wave (1282385) at every enemy in it.
-// Both spells carry Rain of Fire's class flags, so the talents naming it reach the waves.
+// Every trainer rank, for downranking, with rank 4 last.
 func (warlock *Warlock) registerRainOfFire() {
-	rankedSpell := spellData.RainOfFire.ByID(11678)
+	spellData.RainOfFire.Trained().Each(func(_ int32, rankedSpell *spelldata.Spell) {
+		warlock.RainOfFire = warlock.registerRainOfFireRank(rankedSpell)
+	})
+}
+
+// A channel over an area: its periodic dummy (effect 3) fires its rank's wave at every enemy in it.
+// Both spells carry Rain of Fire's class flags, so the talents naming it reach the waves.
+func (warlock *Warlock) registerRainOfFireRank(rankedSpell *spelldata.Spell) *core.Spell {
 	channelTick := rankedSpell.Effect(dbcenums.A_PERIODIC_DUMMY, 0)
 
 	waveRow := rankedSpell.Refs()[0]
@@ -42,5 +48,5 @@ func (warlock *Warlock) registerRainOfFire() {
 		spell.AOEDot().Apply(sim)
 	}
 
-	warlock.RainOfFire = warlock.RegisterSpell(config)
+	return warlock.RegisterSpell(config)
 }
