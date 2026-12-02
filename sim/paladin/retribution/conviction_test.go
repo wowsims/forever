@@ -42,33 +42,67 @@ func paladinWearing(t *testing.T, talents string, equipment *proto.EquipmentSpec
 	return sim.Raid.Parties[0].Players[0].(paladin.PaladinAgent).GetPaladin()
 }
 
-// Conviction 3/3 gives 6% crit to every spell and attack while the two-handed axe is equipped.
-func TestConvictionGivesEverySpellAndAttackCrit(t *testing.T) {
+// Conviction 3/3 gives 6% crit with the two-handed axe, except to the ranged attacks (EV-0249), and
+// none without a melee weapon.
+func TestConvictionCritSkipsTheRangedAttacks(t *testing.T) {
 	pal, base := convictionPaladin(t, UnsealedWrathTalents), convictionPaladin(t, noConvictionTalents)
 	if pal.Talents.Conviction != 3 || base.Talents.Conviction != 0 {
 		t.Fatalf("the talents take Conviction %d/3 and %d/3, want 3/3 and none", pal.Talents.Conviction, base.Talents.Conviction)
 	}
+	unarmed := goproto.Clone(core.GetGearSet("../../../ui/specs/paladin/retribution/gear_sets", "default").GearSet).(*proto.EquipmentSpec)
+	unarmed.Items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{}
+	unarmedPal, unarmedBase := paladinWearing(t, UnsealedWrathTalents, unarmed), paladinWearing(t, noConvictionTalents, unarmed)
 
-	for _, spell := range []struct {
-		name string
-		id   core.ActionID
+	crit := func(p *paladin.Paladin, spell *core.Spell) float64 {
+		return spell.PhysicalCritChance(p.AttackTables[p.CurrentTarget.UnitIndex])
+	}
+	for _, wearing := range []struct {
+		hand       string
+		with, base *paladin.Paladin
+		armed      bool
 	}{
-		{"the main-hand auto attack", pal.AutoAttacks.MHAuto().ActionID},
-		{"Holy Strike", core.ActionID{SpellID: paladin.HolyStrikeRankMap.Highest().ID}},
-		{"Hammer of Wrath", core.ActionID{SpellID: paladin.HammerOfWrathRankMap.Highest().ID}},
+		{"the axe", pal, base, true},
+		{"no main hand", unarmedPal, unarmedBase, false},
 	} {
-		with, without := pal.GetSpell(spell.id), base.GetSpell(spell.id)
-		if with == nil || without == nil {
-			t.Fatalf("%s is not registered", spell.name)
+		for _, tc := range []struct {
+			name string
+			mask int64
+			want float64
+		}{
+			{"Holy Strike", paladin.SpellMaskHolyStrike, 0.06},
+			{"Judgement of Command", paladin.SpellMaskJudgementOfCommand, 0.06},
+			{"Hammer of Wrath", paladin.SpellMaskHammerOfWrath, 0},
+			{"Judgement of Righteousness", paladin.SpellMaskJudgementOfRighteousness, 0},
+			{"Judgement of Fury", paladin.SpellMaskJudgementOfFury, 0},
+		} {
+			want := core.Ternary(wearing.armed, tc.want, 0)
+			eachSpellPair(t, tc.name+" with "+wearing.hand, tc.mask, core.ActionID{}, wearing.with, wearing.base, func(with, without *core.Spell) {
+				if got := crit(wearing.with, with) - crit(wearing.base, without); math.Abs(got-want) > 1e-9 {
+					t.Errorf("Conviction gives %s %v with %s %.4f crit, want %v", tc.name, with.ActionID, wearing.hand, got, want)
+				}
+			})
 		}
-		got := with.PhysicalCritChance(pal.AttackTables[pal.CurrentTarget.UnitIndex]) -
-			without.PhysicalCritChance(base.AttackTables[base.CurrentTarget.UnitIndex])
-		if with.DefenseType == core.DefenseTypeMagic {
-			got = with.SpellCritChance(pal.CurrentTarget) - without.SpellCritChance(base.CurrentTarget)
+	}
+}
+
+// Calls check with each spell under the mask, or with the id when the mask is 0, and its copy on the
+// paladin without the talent.
+func eachSpellPair(t *testing.T, name string, mask int64, id core.ActionID, with, base *paladin.Paladin, check func(with, without *core.Spell)) {
+	t.Helper()
+	checked := 0
+	for _, spell := range with.Spellbook {
+		if !(spell.Matches(mask) || mask == 0 && spell.ActionID.SameAction(id)) {
+			continue
 		}
-		if math.Abs(got-0.06) > 1e-9 {
-			t.Errorf("Conviction gives %s %.4f crit, want 0.06", spell.name, got)
+		without := base.GetSpell(spell.ActionID)
+		if without == nil {
+			t.Fatalf("%s: %v is not registered without the talent", name, spell.ActionID)
 		}
+		checked++
+		check(spell, without)
+	}
+	if checked == 0 {
+		t.Errorf("%s: no spell is registered", name)
 	}
 }
 
@@ -127,23 +161,11 @@ func TestTwoHandedWeaponSpecializationHolyReach(t *testing.T) {
 			{"a two-hander", pal, base, want},
 			{"a one-hander", oneHanded, oneHandedBase, 1},
 		} {
-			checked := 0
-			for _, spell := range wearing.with.Spellbook {
-				if !(spell.Matches(tc.mask) || tc.mask == 0 && spell.ActionID.SameAction(tc.id)) {
-					continue
-				}
-				without := wearing.base.GetSpell(spell.ActionID)
-				if without == nil {
-					t.Fatalf("%s: %v is not registered without the talent", tc.name, spell.ActionID)
-				}
-				checked++
+			eachSpellPair(t, tc.name+" with "+wearing.hand, tc.mask, tc.id, wearing.with, wearing.base, func(spell, without *core.Spell) {
 				if got := multiplier(wearing.with, spell) / multiplier(wearing.base, without); math.Abs(got-wearing.want) > 1e-9 {
 					t.Errorf("%s %v with %s: the talent multiplies it by %v, want %v", tc.name, spell.ActionID, wearing.hand, got, wearing.want)
 				}
-			}
-			if checked == 0 {
-				t.Errorf("%s with %s: no spell is registered", tc.name, wearing.hand)
-			}
+			})
 		}
 	}
 }
