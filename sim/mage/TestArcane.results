@@ -30,7 +30,7 @@ character_stats_results: {
   final_stats: 0
   final_stats: 1989
   final_stats: 40
-  final_stats: 4290
+  final_stats: 5740
   final_stats: 7443
   final_stats: 105
   final_stats: 50
@@ -891,8 +891,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-LapidisTankardofTidesippe-4696"
  value: {
-  dps: 849.56663
-  tps: 730.02681
+  dps: 850.93449
+  tps: 731.12032
  }
 }
 dps_results: {
