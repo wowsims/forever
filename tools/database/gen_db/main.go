@@ -849,6 +849,7 @@ func GetAllRotationSpellIds() map[string][]int32 {
 			raid.Parties[0].Players[0].Race = race
 			agent := CreateTempAgent(raid)
 			if agent == nil {
+				fmt.Fprintf(os.Stderr, "[rotation] %s as %s skipped\n", r.Name, race)
 				continue
 			}
 			built = true
