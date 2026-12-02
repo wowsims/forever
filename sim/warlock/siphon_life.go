@@ -5,9 +5,15 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// A periodic leech: each tick heals the caster for what it deals.
+// Every rank, for downranking, with rank 4 last. Rank 1 is the talent's own spell.
 func (warlock *Warlock) registerSiphonLifeSpell() {
-	rankedSpell := spellData.SiphonLife.ByID(18881)
+	spellData.SiphonLife.Trained().Each(func(_ int32, rankedSpell *spelldata.Spell) {
+		warlock.SiphonLife = warlock.registerSiphonLifeRank(rankedSpell)
+	})
+}
+
+// A periodic leech: each tick heals the caster for what it deals.
+func (warlock *Warlock) registerSiphonLifeRank(rankedSpell *spelldata.Spell) *core.Spell {
 	siphonLifeTick := rankedSpell.PeriodicEffect()
 
 	healthMetrics := warlock.NewHealthMetrics(core.ActionID{SpellID: rankedSpell.ID})
@@ -38,6 +44,7 @@ func (warlock *Warlock) registerSiphonLifeSpell() {
 		return spell.CalcPeriodicDamage(sim, target, siphonLifeTick.Average(), rankedSpell.ExpectedMagicTickOutcome(spell))
 	}
 
-	warlock.SiphonLife = warlock.RegisterSpell(config)
-	warlock.afflictionDots = append(warlock.afflictionDots, warlock.SiphonLife)
+	spell := warlock.RegisterSpell(config)
+	warlock.afflictionDots = append(warlock.afflictionDots, spell)
+	return spell
 }

@@ -68,18 +68,13 @@ reads `Average` so that it stays equal to the one it replaces, not because the d
 
 **Name the effect by role where one applies; by position where the spell hides it behind another
 effect.** `DamageEffect()`, `HealEffect()`, `EnergizeEffect()` and `PeriodicEffect()` answer the first
-effect of their kind, which is right wherever a spell has only one. Hellfire's tick is an exception.
-`PeriodicEffect()` would find the `A_PERIODIC_TRIGGER_SPELL` at position 1 (the trigger that fires the
-Hellfire Effect spell each tick) and miss the damage tick itself at position 2. From
-`sim/warlock/hellfire.go`:
+effect of their kind, which is right wherever a spell has only one. Hellfire's burn on the caster is an
+exception. `PeriodicEffect()` finds the `A_PERIODIC_TRIGGER_SPELL` at position 1 (the trigger that fires
+the Hellfire Effect spell each tick) and misses the burn at position 2. From `sim/warlock/hellfire.go`:
 
 ```go
-var hellfireRank = spellData.Hellfire.Highest()
-
-// Effect 1 is the periodic trigger that fires the Hellfire Effect spell each tick; effect 2 is
-// the damage tick.
-var hellfireTick = hellfireRank.EffectN(2)
-var hellFireCoeff = hellfireTick.Coeff()
+channelTick := rankedSpell.PeriodicEffect()
+selfBurn := rankedSpell.EffectN(2)
 ```
 
 **When the spell does its work through another spell, read that spell's row, not the row that names
