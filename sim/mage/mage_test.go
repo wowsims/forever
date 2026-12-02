@@ -86,6 +86,63 @@ func TestFingersOfFrostGivesFlamestrikeTicksNoShatterBonus(t *testing.T) {
 	}
 }
 
+// A Blizzard tick or a Cone of Cold cast grants Fingers of Frost at the talent's chance on five targets as on one.
+func TestFingersOfFrostRollsOncePerAreaWave(t *testing.T) {
+	const waves = 2000
+	blizzardTick := func(sim *core.Simulation, mage *Mage) {
+		for _, spell := range mage.Spellbook {
+			if spell.Matches(MageSpellBlizzard) && spell.Flags.Matches(core.SpellFlagPassiveSpell) {
+				spell.Cast(sim, mage.CurrentTarget)
+				return
+			}
+		}
+		t.Fatal("the mage has no Blizzard tick spell")
+	}
+	coneOfCold := func(sim *core.Simulation, mage *Mage) {
+		mage.GetSpell(core.ActionID{SpellID: spellData.ConeOfCold.Highest().ID}).SkipCastAndApplyEffects(sim, mage.CurrentTarget)
+	}
+	gainsOn := func(talents string, frostbite bool, targets int, wave func(*core.Simulation, *Mage)) (gains int, chance float64) {
+		sim, mage := newMageSimAgainst(talents, longEncounter(targets))
+		if mage.Talents.FingersOfFrost == 0 || mage.Talents.ImprovedBlizzard == 0 || (mage.Talents.Frostbite > 0) != frostbite {
+			t.Fatalf("the talents give Fingers of Frost %d, Improved Blizzard %d and Frostbite %d",
+				mage.Talents.FingersOfFrost, mage.Talents.ImprovedBlizzard, mage.Talents.Frostbite)
+		}
+		mage.AddStatDynamic(sim, stats.SpellHitPercent, 100)
+		mage.FingersOfFrostAura.ApplyOnGain(func(_ *core.Aura, _ *core.Simulation) { gains++ })
+		for range waves {
+			wave(sim, mage)
+			stepFor(sim, 1100*time.Millisecond)
+			mage.FingersOfFrostAura.Deactivate(sim)
+		}
+		return gains, spellData.FingersOfFrost.Rank(mage.Talents.FingersOfFrost).StatedChance()
+	}
+
+	for _, talents := range []struct {
+		name      string
+		talents   string
+		frostbite bool
+	}{
+		{"without Frostbite", "--053500011121331251", false},
+		{"with Frostbite", "--053510011121331251", true},
+	} {
+		for _, area := range []struct {
+			name string
+			wave func(*core.Simulation, *Mage)
+		}{
+			{"Blizzard tick", blizzardTick},
+			{"Cone of Cold", coneOfCold},
+		} {
+			for _, targets := range []int{1, 5} {
+				gains, chance := gainsOn(talents.talents, talents.frostbite, targets, area.wave)
+				if rate := float64(gains) / waves; rate < chance*3/4 || rate > chance*5/4 {
+					t.Errorf("%s, %s on %d targets: Fingers of Frost on %d of %d waves (%.3f), want about the talent's %.3f",
+						talents.name, area.name, targets, gains, waves, rate, chance)
+				}
+			}
+		}
+	}
+}
+
 // Each book rank registers beside the trainer's top rank, Arcane Missiles with its own missile. Both ranks of Frost
 // Ward run Fire Ward's one category cooldown and keep a shield each, and the higher rank's Fireball burn holds a target.
 func TestBookRanksBesideTrainerRanks(t *testing.T) {

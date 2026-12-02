@@ -255,15 +255,27 @@ func (mage *Mage) registerFingersOfFrost() {
 		}
 	}
 
+	// A Chill rolls once per wave, however many targets the wave strikes: one Blizzard tick, or one Cone of
+	// Cold cast. The 2026-12-01 hotfix notes name Blizzard's waves; their rule that an area effect does not
+	// roll for every target struck is read as covering every area spell. The condition runs just before
+	// the roll, so the first target the wave lands on takes it.
+	oncePerWave := func() core.ProcExtraCondition {
+		first, reset := core.OncePerCast()
+		mage.RegisterResetEffect(func(_ *core.Simulation) {
+			reset()
+		})
+		return func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
+			return mage.isChill(spell) && first(sim, spell)
+		}
+	}
+
 	// The talent's own roll, on the landed hit, with the charges up at once.
 	trigger := spelldata.ProcTrigger(&mage.Character, talentRank, grant(false))
 	trigger.Name = "Fingers of Frost - Trigger"
 	trigger.Callback = core.CallbackOnSpellHitDealt
 	trigger.Outcome = core.OutcomeLanded
 	trigger.TriggerImmediately = true
-	trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
-		return mage.isChill(spell)
-	}
+	trigger.ExtraCondition = oncePerWave()
 
 	// Manaflare Regalia's 5pc adds effect 3's points to Frostfire Bolt's chance: an independent roll on the
 	// landed hit, sized so the two grant at their sum.
@@ -288,6 +300,7 @@ func (mage *Mage) registerFingersOfFrost() {
 		frostbiteTrigger.Callback = core.CallbackOnCastResult
 		frostbiteTrigger.ProcChance = freezeChance
 		frostbiteTrigger.Handler = grant(true)
+		frostbiteTrigger.ExtraCondition = oncePerWave()
 		mage.MakeProcTriggerAura(frostbiteTrigger)
 
 		trigger.ProcChance = (chance - freezeChance) / (1 - freezeChance)
