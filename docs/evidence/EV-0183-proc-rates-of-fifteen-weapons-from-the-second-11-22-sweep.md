@@ -433,6 +433,6 @@ The count is EV-0221 §Method, run on this weapon.
   Glacial Blade, and 187 after 2026-11-24 01:00 UTC, 100 of them for Glacial Blade. The sim's item database is
   1.60.1.71139, push 114510; the hotfix each player ran is not recorded
 - Date: 2026-11-13 to 2026-12-02
-- Pull request: #
+- Pull request: #1345
 
 The count is EV-0246 §Method, run on this weapon.

@@ -3948,7 +3948,7 @@ remaining hits carries the same factor: the lone-unit rates, the class rows and 
   these weapons, and 187 after 2026-11-24 01:00 UTC, 77 of them for these weapons. The sim's item database is
   1.60.1.71139, push 114510; the hotfix each player ran is not recorded
 - Date: 2026-11-13 to 2026-12-02
-- Pull request: #
+- Pull request: #1345
 
 The count is EV-0246 §Method, run on these weapons. On Taran Icebreaker and Twilight Maul, measured, the classes past
 the first give 1% and 2% of the rolling hits.

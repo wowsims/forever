@@ -10,7 +10,7 @@
   Shadowfang, and 187 after 2026-11-24 01:00 UTC, 11 of them for Shadowfang. The sim's item database is 1.60.1.71139,
   push 114510; the hotfix each player ran is not recorded
 - Date: 2026-11-13 to 2026-12-02
-- Pull request: #
+- Pull request: #1345
 
 ## Method
 
@@ -21,7 +21,7 @@ chance rise of the swap drop back out of the read; EV-0177 §Count of the 2026-1
 rule and its check against procs drawn at a known rate. A section gives the read with the rise taken out only where it
 differs at the second decimal from the read after the drop. Paladins count in a rate by EV-0155's and EV-0156's rolls
 wherever their rate does not read apart from the other classes' (owner ruling, 2026-11-23; EV-0184), but this count
-keeps the sweep's rates, which leave paladins out (owner decision, PR #). Each weapon's section gives the paladins' lone
+keeps the sweep's rates, which leave paladins out (owner decision, PR #1345). Each weapon's section gives the paladins' lone
 white swings of one-hand wearers as a check, which sets no rate; a check's "paladins in" read adds the paladins' lone
 units at their rate, on as many rolling hits per lone unit as the other wearers' lone one-hand white swings, and a check
 read on a window past 400 ms checks nothing (EV-0183 §Method). A druid run that casts a form or a feral ability is left
