@@ -891,8 +891,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-LapidisTankardofTidesippe-4696"
  value: {
-  dps: 849.56663
-  tps: 730.02681
+  dps: 850.93449
+  tps: 731.12032
  }
 }
 dps_results: {
