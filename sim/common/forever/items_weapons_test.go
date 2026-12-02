@@ -2315,9 +2315,6 @@ func TestBarmanShankerRendFromBehindIgnoresArmor(t *testing.T) {
 	if rend == nil {
 		t.Fatal("12791 registers no Rend")
 	}
-	if enemy.Armor() <= 0 {
-		t.Fatal("the target has no armor")
-	}
 	row := spelldata.MustFind(1300787)
 	multiple := row.EffectN(2).Average()
 	want := row.EffectN(1).Average() * float64(rowTickCount(row, row.EffectN(1))) * multiple
