@@ -30,7 +30,7 @@ character_stats_results: {
   final_stats: 0
   final_stats: 3821
   final_stats: 0
-  final_stats: 5147
+  final_stats: 6977
   final_stats: 4245
   final_stats: 97
   final_stats: 27
@@ -183,8 +183,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-BarmanShanker-12791"
  value: {
-  dps: 735.67051
-  tps: 758.16461
+  dps: 735.82511
+  tps: 758.31921
   dtps: 9.21925
   hps: 15.86
  }
@@ -283,7 +283,7 @@ dps_results: {
  key: "TestHunter-AllItems-BlackbladeofShahram-12592"
  value: {
   dps: 885.76026
-  tps: 908.83236
+  tps: 908.87055
   dtps: 10.13258
   hps: 15.04667
  }
@@ -310,7 +310,7 @@ dps_results: {
  key: "TestHunter-AllItems-BladeofHanna-2801"
  value: {
   dps: 762.15604
-  tps: 784.99944
+  tps: 785.03199
   dtps: 8.75873
   hps: 16.02944
  }
@@ -381,8 +381,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-BloodTalon-12795"
  value: {
-  dps: 715.81484
-  tps: 738.71186
+  dps: 715.83686
+  tps: 738.73389
   dtps: 8.40221
   hps: 15.30083
  }
@@ -417,8 +417,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Bloodrazor-809"
  value: {
-  dps: 796.21783
-  tps: 819.09753
+  dps: 796.28611
+  tps: 819.16582
   dtps: 8.62194
   hps: 15.08056
  }
@@ -840,8 +840,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-DrakefangButcher-12463"
  value: {
-  dps: 818.32756
-  tps: 841.03237
+  dps: 818.42648
+  tps: 841.1313
   dtps: 8.5945
   hps: 14.99583
  }
@@ -1075,9 +1075,9 @@ dps_results: {
  key: "TestHunter-AllItems-EnchantWeapon-Recovery-8721"
  value: {
   dps: 889.12245
-  tps: 911.72387
+  tps: 911.73053
   dtps: 8.47543
-  hps: 22.40974
+  hps: 25.02765
  }
 }
 dps_results: {
@@ -1335,8 +1335,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-GatorbiteAxe-17730"
  value: {
-  dps: 848.05831
-  tps: 870.62958
+  dps: 848.20216
+  tps: 870.77343
   dtps: 8.29351
   hps: 15.19917
  }
@@ -1398,8 +1398,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Glutton'sCleaver-10772"
  value: {
-  dps: 724.49464
-  tps: 746.71713
+  dps: 724.54805
+  tps: 746.77055
   dtps: 8.6906
   hps: 15.77528
  }
@@ -1444,7 +1444,7 @@ dps_results: {
  key: "TestHunter-AllItems-GoldenBanana-270226"
  value: {
   dps: 892.91146
-  tps: 915.50038
+  tps: 915.50219
   dtps: 8.84204
   hps: 15.04667
  }
@@ -1659,8 +1659,8 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-KangtheDecapitator-2291"
  value: {
-  dps: 879.59983
-  tps: 902.37708
+  dps: 879.84045
+  tps: 902.6177
   dtps: 8.85686
   hps: 15.08056
  }

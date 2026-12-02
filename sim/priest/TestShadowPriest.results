@@ -30,7 +30,7 @@ character_stats_results: {
   final_stats: 0
   final_stats: 1053
   final_stats: 120
-  final_stats: 3817
+  final_stats: 4817
   final_stats: 5641
   final_stats: 81
   final_stats: 27
@@ -394,7 +394,7 @@ dps_results: {
  key: "TestShadowPriest-AllItems-DreadmistRaiment"
  value: {
   dps: 725.77377
-  tps: 519.6687
+  tps: 520.05277
   dtps: 5.25027
   hps: 7.75702
  }
@@ -1882,46 +1882,46 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-Settings-Undead-default-Shadow-default-FullBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 834.89184
-  tps: 595.31817
+  dps: 837.0833
+  tps: 596.85219
   dtps: 6.45008
  }
 }
 dps_results: {
  key: "TestShadowPriest-Settings-Undead-default-Shadow-default-FullBuffs-20.0yards-LongSingleTarget"
  value: {
-  dps: 834.89184
-  tps: 595.31817
+  dps: 837.0833
+  tps: 596.85219
   dtps: 6.45008
  }
 }
 dps_results: {
  key: "TestShadowPriest-Settings-Undead-default-Shadow-default-FullBuffs-20.0yards-ShortSingleTarget"
  value: {
-  dps: 843.21665
-  tps: 599.58574
+  dps: 845.77521
+  tps: 601.37674
   dtps: 4.07577
  }
 }
 dps_results: {
  key: "TestShadowPriest-Settings-Undead-default-Shadow-default-NoBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 436.75952
-  tps: 310.69555
+  dps: 437.58813
+  tps: 311.27558
  }
 }
 dps_results: {
  key: "TestShadowPriest-Settings-Undead-default-Shadow-default-NoBuffs-20.0yards-LongSingleTarget"
  value: {
-  dps: 436.75952
-  tps: 310.69555
+  dps: 437.58813
+  tps: 311.27558
  }
 }
 dps_results: {
  key: "TestShadowPriest-Settings-Undead-default-Shadow-default-NoBuffs-20.0yards-ShortSingleTarget"
  value: {
-  dps: 584.32149
-  tps: 423.91671
+  dps: 585.49118
+  tps: 424.73549
  }
 }
 dps_results: {

@@ -15,8 +15,8 @@ var BaseStats = map[BaseStatsKey]stats.Stats{}
 // The level 60 base attributes of each class: health, the five primary attributes and the flat
 // attack power before any stat converts into it. The game files carry no table for these.
 //
-// Health is the class base; the character adds 10 health per Stamina point
-// beyond the first 20.
+// Health is the class base; the character adds HealthPerStamina for each Stamina
+// point beyond the first 20.
 //
 // ClassBaseStats + RaceOffsets hold TRUE pre-racial base attributes: the
 // multiplier racials (The Human Spirit ×1.1 spirit) are NOT included here.
