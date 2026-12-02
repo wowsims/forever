@@ -62,13 +62,15 @@ func (s *Spell) AppliesBleed() bool {
 	return s.IsBleed() || s.PeriodicDamageEffect().Mechanic == dbcenums.MECHANIC_BLEED
 }
 
-// Weapon Rends whose ticks ignore armor though their attributes name a tenth of it (EV-0194).
-var weaponRendsIgnoringArmor = []int32{13318, 14118, 16403, 17153, 17504, 18075, 18200, 18202, 21949, 1300787, 1320824}
+// Item bleeds whose ticks meet a tenth of armor as their attributes name (EV-0194).
+var itemBleedsMeetingATenth = []int32{16406, 1299739}
 
 // Whether the spell's periodic physical damage ignores armor, which wins over TicksMeetATenthOfArmor; with
-// neither, it meets the target's armor whole (EV-0194).
+// neither, it meets the target's armor whole. A bleed in no class family with the bits of a tenth ignores
+// armor too, unless it is a listed item bleed (EV-0194).
 func (s *Spell) TicksIgnoreArmor() bool {
-	return s.HasAttr(dbcenums.ATTR_INDEX_EX_6, dbcenums.ATTR_EX_6_BIT_21) || slices.Contains(weaponRendsIgnoringArmor, s.ID)
+	return s.HasAttr(dbcenums.ATTR_INDEX_EX_6, dbcenums.ATTR_EX_6_BIT_21) ||
+		s.ClassFlags.Family == 0 && s.TicksMeetATenthOfArmor() && s.AppliesBleed() && !slices.Contains(itemBleedsMeetingATenth, s.ID)
 }
 
 func (s *Spell) TicksMeetATenthOfArmor() bool {

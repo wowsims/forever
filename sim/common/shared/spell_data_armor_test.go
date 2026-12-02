@@ -10,7 +10,8 @@ import (
 )
 
 // A spell built from the game files ticks through all, a tenth or none of the target's armor as its
-// attributes say, except a listed weapon Rend such as Gatorbite Axe's, which ignores armor.
+// attributes say, except a bleed in no class family with the bits of a tenth, such as Gatorbite Axe's Rend,
+// which ignores armor unless it is Hameya's Slayer's Rend or Bloodmail.
 func TestPeriodicPhysicalRowsMeetTheArmorTheirAttributesName(t *testing.T) {
 	sim := newAuraSim(shaman("Wearer", nil))
 	character := auraTesterAt(sim, 0).GetCharacter()

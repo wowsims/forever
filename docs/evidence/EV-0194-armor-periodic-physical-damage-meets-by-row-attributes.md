@@ -1,13 +1,14 @@
 # EV-0194: How much armor periodic physical damage meets, by the row's attributes
 
-- Claim: The ticks of a spell whose row sets Attributes[6] 0x200000 ignore armor (Garrote, Rupture, Rip, Rake, Pounce
-  Bleed and the warrior's Rend), and the ticks of a spell whose row sets neither bit meet the whole armor (Wound, Bigger
-  Rock to the Face, Rock to the Face). Where a row sets only Attributes[0] 0x40000, the bits do not decide it: the ticks
-  of Hameya's Slayer's Rend 16406 and of Bloodmail 1299739 meet a tenth of the target's armor, and those of Devious
-  Strike 1292029 and of the weapon Rends 13318, 14118, 16403, 17153, 17504, 18075, 18200, 18202, 21949, 1300787
-  (Barman Shanker's) and 1320824 ignore it. The bleed mechanic does not decide it either: the Rocks are bleeds and meet
-  the whole armor. No name of either bit says this, so the rule is a correlation across these spells, measured where
-  the white swings lose up to 0.6 of a hit.
+- Claim: The ticks of a spell that sets Attributes[6] 0x200000 ignore armor (Garrote, Rupture, Rip, Rake, Pounce Bleed
+  and the warrior's Rend), and the ticks of a spell that sets neither bit meet the whole armor (Wound, Bigger Rock to
+  the Face, Rock to the Face). A bleed in no class family that sets only Attributes[0] 0x40000 ignores armor, as the
+  ticks of Devious Strike 1292029 and of the weapon Rends 13318, 14118, 16403, 17153, 17504, 18075, 18200, 18202,
+  21949, 1300787 (Barman Shanker's) and 1320824 do, except Hameya's Slayer's Rend 16406 and Bloodmail 1299739, whose
+  ticks meet a tenth of the target's armor; the game files do not tell these spells apart. Flesh Piercer's Rend 18078
+  and Gutwrencher's Rend 1294426 are such bleeds, not counted, and follow the rule. The bleed mechanic alone does not
+  decide it: the Rocks are bleeds and meet the whole armor. No name of either bit says this, so the rule is a
+  correlation across these spells, measured where the white swings lose up to 0.6 of a hit.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the player streams on disk: for the weapons, every
   stream of a player wielding one, from 2,265 reports; for the class spells, 2,500 of the 13,241 report stream files,
   drawn at random (the sorted file list shuffled with Python's `random.seed(1)`), of which 999 reports hold ticks of
@@ -59,20 +60,22 @@ white-swing share is worked back from the tenth the count printed to three place
 
 ## Attributes
 
-| Spells                                           | Attributes[0] 0x40000 | Attributes[6] 0x200000 | Mechanic                 | Armor     |
-| ------------------------------------------------ | :-------------------: | :--------------------: | ------------------------ | --------- |
-| Garrote, Rupture, Rip, Rend (warrior's)          |          set          |          set           | bleed                    | none      |
-| Pounce Bleed                                     |                       |          set           | bleed                    | none      |
-| Rake                                             |          set          |          set           | bleed, on the tick alone | none      |
-| The weapon Rends the Claim lists, Devious Strike |          set          |                        | bleed                    | none      |
-| Hameya's Slayer's Rend, Bloodmail                |          set          |                        | bleed                    | a tenth   |
-| Wound                                            |                       |                        | none                     | the whole |
-| Bigger Rock to the Face, Rock to the Face        |                       |                        | bleed                    | the whole |
+| Spells                                           | Attributes[0] 0x40000 | Attributes[6] 0x200000 | Mechanic                 | Armor                         |
+| ------------------------------------------------ | :-------------------: | :--------------------: | ------------------------ | ----------------------------- |
+| Garrote, Rupture, Rip, Rend (warrior's)          |          set          |          set           | bleed                    | none                          |
+| Pounce Bleed                                     |                       |          set           | bleed                    | none                          |
+| Rake                                             |          set          |          set           | bleed, on the tick alone | none                          |
+| The weapon Rends the Claim lists, Devious Strike |          set          |                        | bleed                    | none                          |
+| Flesh Piercer's Rend, Gutwrencher's Rend         |          set          |                        | bleed                    | none by the rule, not counted |
+| Hameya's Slayer's Rend, Bloodmail                |          set          |                        | bleed                    | a tenth                       |
+| Wound                                            |                       |                        | none                     | the whole                     |
+| Bigger Rock to the Face, Rock to the Face        |                       |                        | bleed                    | the whole                     |
 
-No count here measures Flesh Piercer's Rend 18078, whose ticks are too small for a tenth of the armor to show,
-Gutwrencher's Rend 1294426, in no report after 2026-11-21, or the hunter's Lacerate 24118 to 24120 and 1299332, in no
-report; all three set only Attributes[0] 0x40000. Nor does it measure Loose Clearcutter Blade 1310167, which sets
-neither bit, or Death Mark and Lacerating Strikes, whose payouts already met armor and skip it.
+No count here measures Flesh Piercer's Rend 18078, whose ticks are too small for a tenth of the armor to show, or
+Gutwrencher's Rend 1294426, in no report after 2026-11-21; both are bleeds in no class family that set only
+Attributes[0] 0x40000. Nor does it measure the hunter's Lacerate 24118 to 24120 and 1299332, in no report, which sets
+only that bit in a class family, Loose Clearcutter Blade 1310167, which sets neither bit, or Death Mark and Lacerating
+Strikes, whose payouts already met armor and skip it.
 
 ## Count of the 2026-11-25 to 2026-12-01 reports
 

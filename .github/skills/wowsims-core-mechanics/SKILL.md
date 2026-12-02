@@ -118,14 +118,14 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
   `HitsNeeded`). A flat amount in
   the areas goes through `character.RegisterAreaAmount`, which lists the amount and returns whether the encounter is
   in them (Krol'dok Battlegear's `FlatHeal`); a check with nothing to list is `AreaTargets.In` or `Encounter.InArea`.
-- **Periodic physical damage meets the armor its attributes name, a few weapon Rends aside** (EV-0194).
+- **Periodic physical damage meets the armor its attributes name, most item bleeds aside** (EV-0194).
   `SpellConfig` reads them: none where the spell sets Attributes[6] 0x200000 (Garrote, Rip, the warrior's Rend), a
-  tenth of what armor penetration leaves where it sets only Attributes[0] 0x40000 (`SpellFlagTenthResistance`,
-  Hameya's Slayer's Rend, Bloodmail), and the whole armor where it sets neither (`SpellFlagApplyArmorReduction`,
-  Wound). The weapon Rends `TicksIgnoreArmor` lists by id (Barman Shanker's, Gatorbite Axe's) set only Attributes[0]
-  0x40000 and ignore armor. A periodic spell built by hand with no row ignores armor, and one that pays out damage
-  that already met armor (Death Mark, Lacerating Strikes) sets `SpellFlagIgnoreResists`
-  (`sim/core/spell_resistances.go`).
+  tenth of what armor penetration leaves where it sets only Attributes[0] 0x40000 (`SpellFlagTenthResistance`, the
+  hunter's Lacerate), and the whole armor where it sets neither (`SpellFlagApplyArmorReduction`, Wound). A bleed in no
+  class family that sets only Attributes[0] 0x40000 ignores armor (Barman Shanker's and Gatorbite Axe's Rends, Devious
+  Strike), except the two `TicksIgnoreArmor` lists by id, Hameya's Slayer's Rend and Bloodmail, which meet a tenth.
+  A periodic spell built by hand with no row ignores armor, and one that pays out damage that already met armor
+  (Death Mark, Lacerating Strikes) sets `SpellFlagIgnoreResists` (`sim/core/spell_resistances.go`).
 
 ## How many targets
 
