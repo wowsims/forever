@@ -1,7 +1,6 @@
-import { runningReadout } from '@features/results/model/target_precision';
+import { runningPrecisionLine } from '@features/results/model/target_precision';
 import { ProgressMetrics } from '@generated/proto/api';
 import i18n from '@i18n/config';
-import type { BulkSimProgressConfig } from '@sim/bulk/types';
 import { timeRemainingAtRate } from '@sim/utils/math';
 
 export interface BulkRequestIterations {
@@ -59,9 +58,9 @@ export interface BulkProgress {
 	/** The bar's text in place of current/total. */
 	readout?: string;
 	secondsRemaining?: number;
-	/** Only the sim stages carry these; the candidate stages report a time estimate alone. */
+	/** Only the sim stages carry these, with power tools: without them the bar's readout says how far the run is. */
 	iterations?: { completed: number; total: number };
-	/** With a Target ±, the finalist part's ± and its target, or without power tools how far the run is; shown in place of the iterations. */
+	/** With a Target ± and power tools, the finalist part's ± and its target; shown in place of the iterations. */
 	precision?: string;
 }
 
@@ -89,41 +88,21 @@ export const candidateGearProgress = ({
 };
 
 /** Null where there is no update to report: an unusable estimate leaves the last frame up. */
-export const simProgress = (
-	progress: ProgressMetrics,
-	config: BulkSimProgressConfig,
-	simStart: number,
-	now: number,
-	powerTools: boolean,
-): BulkProgress | null => {
-	const stageCurrentRound = config.stageCurrentRound ?? config.currentRound;
-	const stageRounds = config.stageRounds ?? config.totalRounds;
-	const isBaselineRound = stageCurrentRound === 1;
-	const totalElapsedSeconds = (now - (config.aggregateStartedAt ?? simStart)) / 1000;
-	const completedIterations = config.aggregateCompletedIterations ?? progress.completedIterations;
-	const totalIterations = config.aggregateTotalIterations ?? progress.totalIterations;
-	const completedRounds = Math.max(
-		0,
-		config.aggregateTotalIterations && config.aggregateTotalIterations > 0
-			? (completedIterations / config.aggregateTotalIterations) * stageRounds
-			: stageCurrentRound - 1 + (progress.totalIterations > 0 ? progress.completedIterations / progress.totalIterations : 0),
-	);
+export const simProgress = (progress: ProgressMetrics, title: string, startedAt: number, now: number, powerTools: boolean): BulkProgress | null => {
+	const { completedIterations, totalIterations, projectedIterations } = progress;
 	// The runner lowers its total to hold the fraction shown while the rule's projection rises, so the time left reads the
 	// projection itself.
 	const secondsRemaining =
-		(progress.projectedIterations > progress.completedIterations
-			? timeRemainingAtRate(totalElapsedSeconds, progress.completedIterations, progress.projectedIterations)
-			: timeRemainingAtRate(totalElapsedSeconds, completedRounds, stageRounds)) ?? 0;
+		timeRemainingAtRate((now - startedAt) / 1000, completedIterations, projectedIterations > completedIterations ? projectedIterations : totalIterations) ??
+		0;
 
-	if (isNaN(Number(secondsRemaining))) return null;
+	if (isNaN(secondsRemaining)) return null;
 
 	return {
 		stage: 'sim',
-		title: config.title ?? (isBaselineRound ? i18n.t('bulk_tab.progress.baseline_round') : i18n.t('bulk_tab.progress.refining_rounds')),
-		current: completedRounds,
-		total: stageRounds,
+		title,
 		secondsRemaining,
-		iterations: { completed: completedIterations, total: totalIterations },
-		precision: runningReadout(progress, stageRounds > 0 ? completedRounds / stageRounds : undefined, powerTools),
+		iterations: powerTools ? { completed: completedIterations, total: totalIterations } : undefined,
+		precision: powerTools ? runningPrecisionLine(progress) : undefined,
 	};
 };

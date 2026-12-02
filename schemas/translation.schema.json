@@ -1236,6 +1236,16 @@
 					"additionalProperties": false,
 					"required": ["label", "mode_iterations", "mode_target", "iterations", "max_multiplier", "max_multiplier_none"]
 				},
+				"progress": {
+					"type": "object",
+					"properties": {
+						"status": { "type": "string" },
+						"done": { "type": "string" },
+						"running": { "type": "string" }
+					},
+					"additionalProperties": false,
+					"required": ["status", "done", "running"]
+				},
 				"preset": {
 					"type": "object",
 					"properties": {
@@ -1731,6 +1741,7 @@
 				"code_text_area",
 				"list_picker",
 				"precision",
+				"progress",
 				"preset",
 				"dungeon_difficulties",
 				"rep_levels",
@@ -5221,15 +5232,6 @@
 						"title": {
 							"type": "string"
 						},
-						"status": {
-							"type": "string"
-						},
-						"done": {
-							"type": "string"
-						},
-						"running": {
-							"type": "string"
-						},
 						"pending": {
 							"type": "string"
 						},
@@ -5248,9 +5250,6 @@
 						"iterations_complete",
 						"seconds_remaining",
 						"title",
-						"status",
-						"done",
-						"running",
 						"pending",
 						"step_progress"
 					]
@@ -11987,21 +11986,12 @@
 										"progress": {
 											"type": "object",
 											"properties": {
-												"status": {
-													"type": "string"
-												},
-												"done": {
-													"type": "string"
-												},
-												"running": {
-													"type": "string"
-												},
 												"stat_progress": {
 													"type": "string"
 												}
 											},
 											"additionalProperties": false,
-											"required": ["status", "done", "running", "stat_progress"]
+											"required": ["stat_progress"]
 										},
 										"reference_description": {
 											"type": "string"
@@ -12323,12 +12313,12 @@
 									"type": "object",
 									"properties": {
 										"iterations_tooltip": { "type": "string" },
-										"target_ci": { "type": "string" },
-										"target_ci_tooltip": { "type": "string" },
+										"target": { "type": "string" },
+										"target_tooltip": { "type": "string" },
 										"max_multiplier_tooltip": { "type": "string" }
 									},
 									"additionalProperties": false,
-									"required": ["iterations_tooltip", "target_ci", "target_ci_tooltip", "max_multiplier_tooltip"]
+									"required": ["iterations_tooltip", "target", "target_tooltip", "max_multiplier_tooltip"]
 								}
 							},
 							"additionalProperties": false,
@@ -12400,12 +12390,12 @@
 									"type": "object",
 									"properties": {
 										"iterations_tooltip": { "type": "string" },
-										"target_ci": { "type": "string" },
-										"target_ci_tooltip": { "type": "string" },
+										"target": { "type": "string" },
+										"target_tooltip": { "type": "string" },
 										"max_multiplier_tooltip": { "type": "string" }
 									},
 									"additionalProperties": false,
-									"required": ["iterations_tooltip", "target_ci", "target_ci_tooltip", "max_multiplier_tooltip"]
+									"required": ["iterations_tooltip", "target", "target_tooltip", "max_multiplier_tooltip"]
 								}
 							},
 							"additionalProperties": false,

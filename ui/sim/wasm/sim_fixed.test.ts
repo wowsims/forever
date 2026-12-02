@@ -1,18 +1,10 @@
-import {
-	ErrorOutcome,
-	ErrorOutcomeType,
-	PresimResolveResult,
-	ProgressMetrics,
-	RaidSimRequest,
-	RaidSimResult,
-	RaidSimResultCombinationRequest,
-	SimOptions,
-} from '@generated/proto/api';
+import { ErrorOutcome, ProgressMetrics, RaidSimRequest, RaidSimResult, RaidSimResultCombinationRequest, SimOptions } from '@generated/proto/api';
+import { advancingClock,heldBlockPool, roundOf } from '@testing/sim/held_blocks';
 import { describe, expect, it, vi } from 'vitest';
 
-import { newSignals, type SimSignals } from '../sim_signal_manager';
+import { newSignals } from '../sim_signal_manager';
 import { noop } from '../utils/misc';
-import type { WorkerPool, WorkerProgressCallback } from '../workers/worker_pool';
+import type { WorkerPool } from '../workers/worker_pool';
 import { runFixedSim } from './sim_fixed';
 
 const SEED = 1000n;
@@ -25,47 +17,17 @@ const blockResult = (request: RaidSimRequest) => {
 	return RaidSimResult.create({ iterationsDone: n, raidMetrics: { dps: metric, hps: metric, parties: [{ players: [{ dps: metric }] }] } });
 };
 
-type HeldBlock = {
-	request: RaidSimRequest;
-	ended: boolean;
-	end: (result?: RaidSimResult) => void;
-	/** Reports the block's finished iterations and its averages over them, as its sim's progress message does. */
-	report: (completedIterations: number, dps?: number, hps?: number) => void;
-};
-
-// A pool whose blocks end when the test ends them, or after `endAfter` milliseconds when it gives one.
+// Blocks that end when the test ends them, or after `endAfter` milliseconds when it gives one.
 const makePool = (workers: number, endAfter?: (request: RaidSimRequest) => number) => {
-	const held: HeldBlock[] = [];
-	const aborted: string[] = [];
+	const blocks = heldBlockPool(workers, { result: blockResult, endAfter });
 	const pool = {
-		getNumWorkers: () => workers,
-		resolvePresims: vi.fn(async (request: RaidSimRequest, _workerIndex?: number) => PresimResolveResult.create({ request })),
-		raidSimAsync: vi.fn(
-			(request: RaidSimRequest, onProgress: WorkerProgressCallback, signals: SimSignals, _workerIndex?: number) =>
-				new Promise<RaidSimResult>(resolve => {
-					const unsubscribeAbort = signals.abort.onTrigger(async () => {
-						aborted.push(request.requestId);
-					});
-					const block: HeldBlock = {
-						request,
-						ended: false,
-						report: (completedIterations, dps = 0, hps = 0) => onProgress(ProgressMetrics.create({ completedIterations, dps, hps })),
-						end: result => {
-							block.ended = true;
-							unsubscribeAbort();
-							resolve(result ?? blockResult(request));
-						},
-					};
-					held.push(block);
-					if (endAfter) setTimeout(() => block.end(), endAfter(request));
-				}),
-		),
+		...blocks.pool,
 		roundStep: vi.fn(),
 		raidSimResultCombination: vi.fn(async ({ results }: RaidSimResultCombinationRequest) =>
 			RaidSimResult.create({ iterationsDone: results.reduce((total, result) => total + result.iterationsDone, 0) }),
 		),
 	};
-	return { pool, workerPool: pool as unknown as WorkerPool, held, aborted };
+	return { ...blocks, pool, workerPool: pool as unknown as WorkerPool };
 };
 
 const countRequest = (iterations: number) =>
@@ -117,7 +79,7 @@ describe('runFixedSim', () => {
 	it('covers the same iterations on any worker count: consecutive seeds from the request seed, the counts summing to the count', async () => {
 		for (const workers of [1, 3, 8]) {
 			// Later blocks end first, so the order they finish in differs from the round order.
-			const { pool, workerPool } = makePool(workers, request => 20 - Number(request.simOptions!.randomSeed - SEED) / 100);
+			const { pool, workerPool } = makePool(workers, request => 20 - roundOf(request, SEED));
 			await runFixedSim(countRequest(1150), workerPool, noop, newSignals());
 			const blocks = pool.raidSimAsync.mock.calls
 				.map(([request]) => ({ seed: request.simOptions!.randomSeed, iterations: request.simOptions!.iterations }))
@@ -133,8 +95,7 @@ describe('runFixedSim', () => {
 
 	it('reports from the first block report on against the count, never falling, with the average of every block counted', async () => {
 		const { workerPool, held } = makePool(3);
-		let now = 0;
-		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+		const clock = advancingClock();
 		const onProgress = vi.fn();
 
 		const run = runFixedSim(countRequest(500), workerPool, onProgress, newSignals());
@@ -167,26 +128,6 @@ describe('runFixedSim', () => {
 		expect(result.errorPct).toBe(0);
 	});
 
-	it('aborts the blocks in flight on stop, and combines nothing', async () => {
-		const { pool, workerPool, held, aborted } = makePool(4);
-		const signals = newSignals();
-
-		const run = runFixedSim(countRequest(1000), workerPool, noop, signals);
-		await vi.waitFor(() => expect(held).toHaveLength(4));
-		held[0].end();
-		await signals.abort.trigger();
-		const result = await run;
-
-		expect(result.error?.type).toBe(ErrorOutcomeType.ErrorOutcomeAborted);
-		expect(aborted.sort()).toEqual(
-			held
-				.slice(1)
-				.map(({ request }) => request.requestId)
-				.sort(),
-		);
-		expect(pool.raidSimResultCombination).not.toHaveBeenCalled();
-	});
-
 	it('fails with the first block error once the rounds before it are in, and aborts the blocks in flight', async () => {
 		const { pool, workerPool, held, aborted } = makePool(4);
 		const failure = ErrorOutcome.create({ message: 'block failed' });
@@ -205,33 +146,5 @@ describe('runFixedSim', () => {
 		expect(onProgress.mock.calls.at(-1)![0].finalRaidResult.error).toEqual(failure);
 		expect(aborted).toEqual([held[3].request.requestId]);
 		expect(pool.raidSimResultCombination).not.toHaveBeenCalled();
-	});
-
-	it('resolves the presim once and announces it against the count, and announces none for a model already presimmed', async () => {
-		const { pool, workerPool, held } = makePool(2);
-		let answer!: () => void;
-		pool.resolvePresims.mockImplementationOnce(
-			request => new Promise(resolve => (answer = () => resolve(PresimResolveResult.create({ request, hasPresim: true })))),
-		);
-		const onProgress = vi.fn();
-		const withModel = (presimmed: boolean) =>
-			RaidSimRequest.create({ ...countRequest(500), raid: { parties: [{ players: [{ healingModel: { hps: 0, cadenceSeconds: 2, presimmed } }] }] } });
-
-		runFixedSim(withModel(false), workerPool, onProgress, newSignals());
-		await vi.waitFor(() => expect(pool.resolvePresims).toHaveBeenCalledTimes(1));
-		expect(onProgress.mock.calls.map(([pm]) => pm)).toEqual([ProgressMetrics.create({ totalIterations: 500, presimRunning: true })]);
-		answer();
-		await vi.waitFor(() => expect(held).toHaveLength(2));
-		expect(onProgress.mock.calls.map(([pm]) => pm)).toEqual([
-			ProgressMetrics.create({ totalIterations: 500, presimRunning: true }),
-			ProgressMetrics.create({ totalIterations: 500, presimRunning: false }),
-		]);
-		expect(pool.resolvePresims).toHaveBeenCalledTimes(1);
-
-		const presimmed = makePool(2);
-		const presimmedProgress = vi.fn();
-		runFixedSim(withModel(true), presimmed.workerPool, presimmedProgress, newSignals());
-		await vi.waitFor(() => expect(presimmed.held).toHaveLength(2));
-		expect(presimmedProgress).not.toHaveBeenCalled();
 	});
 });

@@ -97,7 +97,7 @@ export const SimulateAction = () => {
 					triggerTestId="sim-precision-settings"
 					triggerProps={{ 'aria-label': i18n.t('sidebar.precision.settings'), disabled: running || sidebarDisabled }}
 					trigger={<Icon name="gear" />}>
-					<SimPrecisionPopover sim={host.sim} />
+					<SimPrecisionPopover />
 				</Popover>
 			)}
 		</ButtonGroup>

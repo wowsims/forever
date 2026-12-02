@@ -1,17 +1,13 @@
 import type { SimOptions, StatSweepRequest, StatWeightsRequest } from '@generated/proto/api';
-import { PrecisionMode as SavedPrecisionMode } from '@generated/proto/ui';
+import { PrecisionMode as SavedPrecisionMode, type SavedStatWeightSettings } from '@generated/proto/ui';
 
 import type { PrecisionMode, StatWeightsSlice } from '../state/sim_store';
-import { ROUND_DEFAULT_TARGET_ERROR_PCT, ROUND_FLOOR_ITERATIONS } from '../wasm/rounds_constants_auto_gen';
+import { ROUND_FLOOR_ITERATIONS } from '../wasm/rounds_constants_auto_gen';
 
 export type PrecisionSettings = Pick<StatWeightsSlice, 'precisionMode' | 'iterations' | 'target' | 'maxIterationMultiplier'>;
 
-export const DEFAULT_TARGET_ERROR_PCT = ROUND_DEFAULT_TARGET_ERROR_PCT;
 // The most a request's int32 iterations hold.
 export const MAX_ITERATIONS = 2 ** 31 - 1;
-
-/** `multiplier` times `unit`, held to MAX_ITERATIONS; a multiplier of 0 means no cap. */
-const iterationCap = (multiplier: number, unit: number) => (multiplier > 0 ? Math.min(multiplier * unit, MAX_ITERATIONS) : MAX_ITERATIONS);
 
 /** Whether a sim runs Target ±: it has a precision, as SimTargeted in sim/core/precision.go reads it. */
 export const simTargeted = (simOptions?: SimOptions) => !!simOptions?.precision;
@@ -22,7 +18,7 @@ export const simTargeted = (simOptions?: SimOptions) => !!simOptions?.precision;
  */
 export const simTargetCap = ({ iterations, precision }: SimOptions) => {
 	const multiplier = precision?.maxIterationMultiplier ?? 0;
-	if (multiplier > 0) return iterationCap(multiplier, ROUND_FLOOR_ITERATIONS);
+	if (multiplier > 0) return Math.min(multiplier * ROUND_FLOOR_ITERATIONS, MAX_ITERATIONS);
 	return iterations > 0 ? iterations : MAX_ITERATIONS;
 };
 
@@ -41,3 +37,21 @@ export const precisionModeFromProto = (saved: SavedPrecisionMode, unset: Precisi
 
 export const precisionModeToProto = (mode: PrecisionMode): SavedPrecisionMode =>
 	mode === 'target' ? SavedPrecisionMode.PrecisionModeTarget : SavedPrecisionMode.PrecisionModeIterations;
+
+// The fields the saved stat weights and stat sweep settings share.
+type SavedPrecision = Pick<SavedStatWeightSettings, 'precisionMode' | 'iterations' | 'targetCi' | 'maxIterationMultiplier'>;
+
+// Proto3 cannot tell an unset field from 0, so a zero target reads as the default.
+export const precisionFromProto = (saved: SavedPrecision, defaults: Pick<PrecisionSettings, 'precisionMode' | 'target'>): PrecisionSettings => ({
+	precisionMode: precisionModeFromProto(saved.precisionMode, defaults.precisionMode),
+	iterations: saved.iterations,
+	target: saved.targetCi || defaults.target,
+	maxIterationMultiplier: saved.maxIterationMultiplier,
+});
+
+export const precisionToProto = ({ precisionMode, iterations, target, maxIterationMultiplier }: PrecisionSettings): SavedPrecision => ({
+	precisionMode: precisionModeToProto(precisionMode),
+	iterations,
+	targetCi: target,
+	maxIterationMultiplier,
+});

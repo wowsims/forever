@@ -19,9 +19,7 @@ type Single struct {
 
 // The role metric of one block, beside the block's result.
 type SingleBlock struct {
-	Avg    float64
-	N      int32
-	SumSq  float64
+	Sums   Sums
 	Result *proto.RaidSimResult
 }
 
@@ -39,21 +37,20 @@ func (s *Single) Load(state *proto.RoundState) {
 }
 
 func (s *Single) Take(_ int32, result *proto.RaidSimResult) SingleBlock {
-	m := s.MetricOf(result.RaidMetrics.Parties[0].Players[0])
-	return SingleBlock{Avg: m.Avg, N: m.AggregatorData.N, SumSq: m.AggregatorData.SumSq, Result: result}
+	return SingleBlock{Sums: SumsOfMetric(s.MetricOf(result.RaidMetrics.Parties[0].Players[0])), Result: result}
 }
 
 func (s *Single) Step(round int32, _ []int32, blocks []SingleBlock) Decision {
 	block := blocks[0]
 	s.Results = append(s.Results, block.Result)
-	s.sums.AddBlock(block.Avg, block.N, block.SumSq)
+	s.sums = s.sums.plus(block.Sums)
 
 	done := int64(round+1) * BlockIterations
 	capped := done >= int64(s.maxIterations)
 	s.ErrorPct = ErrorPct(s.sums)
 	// Before the floor the run goes on whatever the error, and the error only sizes the progress bar.
 	if done < FloorIterations && !capped {
-		return Decision{Projected: min(max(FloorIterations, s.projected()), int64(s.maxIterations))}
+		return Decision{Projected: s.withinFloorAndCap(s.projected())}
 	}
 	if s.ErrorPct <= s.target || capped {
 		return Decision{End: true}
@@ -63,6 +60,10 @@ func (s *Single) Step(round int32, _ []int32, blocks []SingleBlock) Decision {
 
 func (s *Single) projected() int64 {
 	return ProjectedIterations(s.sums, s.target, s.maxIterations)
+}
+
+func (s *Single) withinFloorAndCap(iterations int64) int64 {
+	return min(max(FloorIterations, iterations), int64(s.maxIterations))
 }
 
 // The run's total as the blocks that have reported forecast it before a round is stepped, from the raid's DPS or HPS
@@ -80,28 +81,18 @@ func (s *Single) ProjectAhead(dps, hps Sums) int64 {
 	if sums.N < AheadFloorIterations || ErrorPct(sums) == 0 {
 		return 0
 	}
-	return min(max(FloorIterations, ProjectedIterations(sums, s.target, s.maxIterations)), int64(s.maxIterations))
+	return s.withinFloorAndCap(ProjectedIterations(sums, s.target, s.maxIterations))
 }
 
 // The iterations at which the sums' error would reach the target, in whole blocks, at most maxIterations.
 func ProjectedIterations(sums Sums, target float64, maxIterations int32) int64 {
 	ratio := ErrorPct(sums) / target
 	needed := math.Ceil(float64(sums.N) * ratio * ratio)
-	return int64(math.Min(math.Ceil(needed/BlockIterations)*BlockIterations, float64(maxIterations)))
+	return int64(math.Min(WholeBlocks(needed), float64(maxIterations)))
 }
 
 func (s *Single) MetricOf(player *proto.UnitMetrics) *proto.DistributionMetrics {
-	switch s.metric {
-	case proto.PrecisionMetric_PrecisionMetricHps:
-		return player.Hps
-	case proto.PrecisionMetric_PrecisionMetricTps:
-		return player.Threat
-	case proto.PrecisionMetric_PrecisionMetricDtps:
-		return player.Dtps
-	case proto.PrecisionMetric_PrecisionMetricTmi:
-		return player.Tmi
-	}
-	return player.Dps
+	return Metrics(player)[MetricIndex(s.metric)]
 }
 
 // The single sim's 95 % ± of the mean in percent of the mean. It stays 0 with no iterations, no spread or a mean of 0

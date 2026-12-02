@@ -1,23 +1,19 @@
 import type { StatWeightsStatProgress } from '@generated/proto/api';
 import i18n from '@i18n/config';
-import { Icon } from '@ui-kit/Icon';
-import { ProgressTrackerBar } from '@ui-kit/ProgressTrackerDialog';
-import { Spinner } from '@ui-kit/Spinner';
+import { ProgressStatusCell, ProgressStatusHeaderCell } from '@ui-kit/ProgressStatusCell';
 import { Table, TableCell, TableHeaderCell, TableRow } from '@ui-kit/Table';
 import { type Ref, useImperativeHandle, useState } from 'react';
 
-export interface EpStatProgressRow {
+interface EpStatProgressRow {
 	name: string;
 	done: boolean;
 	/** How far the stat is toward leaving the run, 0 to 1. */
 	progress: number;
 }
 
-export interface EpStatProgressProps {
+interface EpStatProgressProps {
 	rows: readonly EpStatProgressRow[];
 }
-
-const text = (key: string, options: Record<string, string> = {}) => i18n.t(`sidebar.buttons.stat_weights.modal.progress.${key}`, options);
 
 /**
  * A run's stats, which all run in the same rounds: with a Target ± until each is within the target and leaves the run,
@@ -33,30 +29,21 @@ export const EpStatProgress = ({ rows }: EpStatProgressProps) =>
 						<TableHeaderCell scope="col" className="text-left">
 							{i18n.t('sidebar.buttons.stat_weights.modal.column_headers.stat')}
 						</TableHeaderCell>
-						<TableHeaderCell scope="col">
-							<span className="sr-only">{text('status')}</span>
-						</TableHeaderCell>
+						<ProgressStatusHeaderCell />
 					</TableRow>
 				</thead>
 				<tbody>
 					{rows.map(({ name, done, progress }) => (
 						<TableRow key={name} className="relative" data-state={done ? 'done' : 'running'} testId="ep-stat-progress-row">
 							<TableCell>{name}</TableCell>
-							<TableCell className="w-6 text-right">
-								{done ? (
-									<Icon name="circle-check" className="text-success" title={text('done')} testId="ep-stat-progress-done" />
-								) : (
-									<Spinner size="xs" tone="strong" className="ml-auto" label={text('running')} testId="ep-stat-progress-spinner" />
-								)}
-								<ProgressTrackerBar
-									running
-									variant="line"
-									progress={progress}
-									label={text('stat_progress', { stat: name })}
-									className="absolute inset-x-0 -bottom-px"
-									testId="ep-stat-progress-line"
-								/>
-							</TableCell>
+							<ProgressStatusCell
+								state={done ? 'done' : 'running'}
+								progress={progress}
+								label={i18n.t('sidebar.buttons.stat_weights.modal.progress.stat_progress', { stat: name })}
+								doneTestId="ep-stat-progress-done"
+								spinnerTestId="ep-stat-progress-spinner"
+								lineTestId="ep-stat-progress-line"
+							/>
 						</TableRow>
 					))}
 				</tbody>

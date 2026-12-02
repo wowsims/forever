@@ -257,7 +257,7 @@ func TestBulkSimRaceProgressEndsOnTheKeptIterations(t *testing.T) {
 	baselineGear := GetBulkSimBaselineGear(request)
 	race := newBulkRace(int32(len(candidates)), 3, request.BaseRequest.SimOptions)
 	var reports []rounds.Progress
-	_, failed := core.RunLanes(core.LanesRun[[]float64]{
+	failed := core.RunLanes(core.LanesRun[[]float64]{
 		MaxIterations: race.maxIterations,
 		Workers:       8,
 		Rule:          race,
@@ -397,7 +397,13 @@ func TestEstimateBulkSimIterationsCountsTheCeilingThenTheShownRows(t *testing.T)
 
 // Iteration i is at seed `seed + i`; the first maximum and the last minimum keep their seeds.
 func TestBulkSimDistributionMetricsFromValues(t *testing.T) {
-	metrics := bulkSimDistributionMetrics([][]float64{{8, 12, 24}, {8, 24}}, 500)
+	lane := raceLane{blocks: [][]float64{{8, 12, 24}, {8, 24}}}
+	for _, values := range lane.blocks {
+		for _, value := range values {
+			lane.sums.Add(value)
+		}
+	}
+	metrics := bulkSimDistributionMetrics(&lane, 500)
 	if metrics.Avg != 15.2 || metrics.AggregatorData.N != 5 || metrics.AggregatorData.SumSq != 1424 {
 		t.Errorf("avg %v n %d sumSq %v", metrics.Avg, metrics.AggregatorData.N, metrics.AggregatorData.SumSq)
 	}

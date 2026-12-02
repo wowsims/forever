@@ -303,24 +303,25 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
   (`BulkRaceStepResult.error_pct`, its target from `BulkRaceOpenResult.target_error_pct`), with both 0 in the race
   part. Before the first step the ± is 0, and without a target both are. The single sim reports its count from the
   first block's report on, against the cap until the first step, and its DPS and HPS as the average of every block
-  counted: the stepped rounds and the blocks ahead of them, a running block at its last report (`Progress.Ahead`,
-  `AheadDps` and `AheadHps` in `sim/core/rounds/run.go`, `LanesProgress` in the browser). Round 0 cannot be stepped
+  counted: the stepped rounds and the blocks ahead of them, a running block at its last report (`Progress.AheadDps`
+  and `AheadHps` in `sim/core/rounds/run.go`, `LanesProgress` in the browser). Round 0 cannot be stepped
   before block 0 ends, and with many workers a whole wave of blocks ends with it, so until the first ± the sidebar
   shows that average, "calculating" for a readout and a pulsing bar with no fraction, as the cap forecasts nothing
-  (`forecastsEnd` in `results_panel_store.ts`). It shows no count there: one would give way to the ± a moment later.
-  In the browser `RoundStepResult.error`
-  carries it and each tool keeps the last stepped value; natively the progress closure reads the rule's field on the
-  goroutine that steps it. A ± that is not a number is left out of a widest, and the readout
+  (`hasKnownTotal` in `ui/features/results/model/target_precision.ts`). It shows no count there: one would give way to
+  the ± a moment later. In the browser `RoundStepResult.error` carries it and each tool keeps the last stepped value;
+  natively the progress closure reads the rule's field on the goroutine that steps it. A ± that is not a number is left
+  out of a widest, and the readout
   (`runningPrecisionLine` in `ui/features/results/model/target_precision.ts`) shows the target alone for a ± of 0, and
   a ± at one decimal more than its target, so a ± that rounds to the target reads as still above it. Without power
-  tools the target is not the user's to set, and the sidebar, the stat weights dialog and Batch read how far the run is
-  in whole percent in its place, "calculating" before a forecast (`runningReadout`). A single sim forecasts its total
-  ahead of its first step: a block reports the sums of its raid DPS and HPS as it runs (`ProgressMetrics.dps_sum_sq`
-  and `hps_sum_sq` from a wasm block), and once every block that has reported holds `rounds.AheadFloorIterations`
-  between them the rule's own projection over those sums is the total (`Single.ProjectAhead`, `projectAhead` in
-  `ui/sim/wasm/sim_precision_target.ts` with the same cases in both tests), inside the runner's hold so the fraction never
-  falls. `ProgressMetrics.projected_iterations` says a forecast is there, and the bar and the percent run from it, so
-  on many workers they no longer wait for the whole first wave. Threat, DTPS and TMI targets get no forecast, as a
+  tools the target is not the user's to set, and the sidebar and the stat weights dialog read how far the run is in
+  whole percent in its place, "calculating" before a forecast (`runningReadout`). Batch then shows no ± and no count: its
+  bar already reads the batch in whole percent. A single sim forecasts its total ahead of its first step: a block reports
+  the sums of its raid DPS and HPS as it runs (`ProgressMetrics.dps_sum_sq` and `hps_sum_sq` from a wasm block), and
+  once every block that has reported holds `rounds.AheadFloorIterations` between them the rule's own projection over
+  those sums is the total (`Single.ProjectAhead`, `projectAhead` in `ui/sim/wasm/sim_precision_target.ts` with the
+  same cases in both tests), inside the runner's hold so the fraction never falls.
+  `ProgressMetrics.projected_iterations` says a forecast is there, and the bar and the percent run from it, so
+  on many workers they do not wait for the whole first wave. Threat, DTPS and TMI targets get no forecast, as a
   running block reports raid DPS and HPS alone.
 - **Stat weights step the same way.** `statWeightRule` (`sim/core/statweight_rule.go`) decides natively inside
   `RunLanes`; in the browser `runConcurrentStatWeights` (`ui/sim/wasm/stat_weights.ts`) sends each round to

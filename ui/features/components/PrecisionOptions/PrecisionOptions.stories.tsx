@@ -16,10 +16,7 @@ const meta = {
 		onChange: fn(),
 		defaultIterations: 10000,
 		idPrefix: 'story-precision',
-		targetLabel: ep('target_ci'),
-		targetTooltip: ep('target_ci_tooltip'),
-		iterationsTooltip: ep('iterations_tooltip'),
-		maxMultiplierTooltip: ep('max_multiplier_tooltip'),
+		text: ep,
 		maxDecimalDigits: 4,
 	},
 	argTypes: { value: { control: 'object' } },
@@ -44,10 +41,7 @@ export const TargetPrecision: Story = {
 export const SweepTarget: Story = {
 	args: {
 		value: { precisionMode: 'target', iterations: 0, target: 2, maxIterationMultiplier: 4 },
-		targetLabel: sweep('target_ci'),
-		targetTooltip: sweep('target_ci_tooltip'),
-		iterationsTooltip: sweep('iterations_tooltip'),
-		maxMultiplierTooltip: sweep('max_multiplier_tooltip'),
+		text: sweep,
 		maxDecimalDigits: 2,
 	},
 };

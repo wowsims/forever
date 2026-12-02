@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/rounds"
 	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/stats"
 	googleProto "google.golang.org/protobuf/proto"
@@ -191,7 +190,7 @@ func buildStatWeightRequests(swr *proto.StatWeightsRequest) *proto.StatWeightReq
 
 	// Cut in half since we're doing above and below separately.
 	// This number needs to be the same for the baseline sim too, so that RNG lines up perfectly.
-	// At least 1, since a sim split across workers fails on 0.
+	// At least 1, since RunLanes refuses a count of 0.
 	swr.SimOptions.Iterations = max(swr.SimOptions.Iterations/2, 1)
 
 	// Make sure an RNG seed is always set because it gives more consistent results.
@@ -306,15 +305,7 @@ const (
 	StatWeightTargetProbeIterations = 1000 // With a target, the iterations every stat runs first, both sides together, and the unit of Max; the request's own count plays no part.
 )
 
-// The first player's per-iteration DPS, HPS, threat, DTPS and TMI of a run.
-type statWeightRunValues [5][]float64
-
-func statWeightValuesOf(run *proto.RaidSimResult) statWeightRunValues {
-	player := run.RaidMetrics.Parties[0].Players[0]
-	return statWeightRunValues{player.Dps.AllValues, player.Hps.AllValues, player.Threat.AllValues, player.Dtps.AllValues, player.Tmi.AllValues}
-}
-
-// The side's sums in statWeightRunValues order.
+// The side's sums in rounds.Metrics order.
 func statWeightSideSums(side *proto.StatWeightsSidePairs) [5]**proto.StatWeightsPairedSums {
 	return [5]**proto.StatWeightsPairedSums{&side.Dps, &side.Hps, &side.Tps, &side.Dtps, &side.Tmi}
 }
@@ -482,35 +473,10 @@ func runStatWeights(request *proto.StatWeightsRequest, progress chan *proto.Prog
 	if requestData.Error != nil {
 		return &proto.StatWeightsResult{Error: requestData.Error}
 	}
-	maxIterations := requestData.Rule.MaxIterations
 	rule := newStatWeightRule(requestData.Rule)
-	lanes := statWeightLaneRequests(requestData)
-
-	var onProgress func(rounds.Progress)
-	if progress != nil {
-		onProgress = func(p rounds.Progress) {
-			completed, total := laneProgressCounts(p, statWeightsTargeted(request) && rule.iterations == 0)
-			progress <- &proto.ProgressMetrics{
-				TotalIterations:     total,
-				CompletedIterations: completed,
-				CompletedSims:       p.LanesDone,
-				TotalSims:           p.Lanes,
-				PrecisionError:      rule.errorCi,
-				PrecisionTarget:     rule.target.GetEpCi(),
-				WeightStats:         rule.statProgress,
-			}
-		}
-	}
-	_, failed := RunLanes(LanesRun[statWeightBlock]{
-		Lanes:         int32(len(lanes)),
-		Lane:          func(lane int32) *proto.RaidSimRequest { return googleProto.Clone(lanes[lane]).(*proto.RaidSimRequest) },
-		MaxIterations: maxIterations,
-		Workers:       LaneWorkers(request.SimOptions),
-		Rule:          rule,
-		Progress:      onProgress,
-		Projected:     int64(len(lanes)) * int64(maxIterations), // Every lane at the cap, the most the run can reach.
-		Signals:       signals,
-	})
+	failed := runRequestLanes(statWeightLaneRequests(requestData), requestData.Rule.MaxIterations, request.SimOptions, rule, statWeightsTargeted(request), progress, func(message *proto.ProgressMetrics) {
+		message.PrecisionError, message.PrecisionTarget, message.WeightStats = rule.errorCi, rule.target.GetEpCi(), rule.statProgress
+	}, signals)
 	if failed != nil {
 		return &proto.StatWeightsResult{Error: failed}
 	}

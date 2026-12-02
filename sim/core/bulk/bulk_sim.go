@@ -40,13 +40,7 @@ func BulkSimAsync(request *proto.BulkSimRequest, progress chan *proto.ProgressMe
 
 		// A panic outside every sim's recover, in the setup or in the race's step, ends the run with its error.
 		result := func() (result *proto.BulkSimResult) {
-			if !request.GetBaseRequest().GetSimOptions().GetIsTest() {
-				defer func() {
-					if err := recover(); err != nil {
-						result = &proto.BulkSimResult{Error: core.RecoveredError(err)}
-					}
-				}()
-			}
+			defer core.RecoverUnlessTest(request.GetBaseRequest().GetSimOptions().GetIsTest(), func(failed *proto.ErrorOutcome) { result = &proto.BulkSimResult{Error: failed} })
 			return runBulkSim(request, progress, signals)
 		}()
 		if result != nil && result.Error != nil && result.Error.Type == proto.ErrorOutcomeType_ErrorOutcomeAborted {
@@ -98,21 +92,6 @@ func bulkSimShownResults(request *proto.BulkSimRequest, candidates int) int {
 	return min(topResults, candidates)
 }
 
-// The race with its clock: the race part ends at the first round in the finalist stage, or at the run's end.
-type timedBulkRace struct {
-	*bulkRace
-	raceEndedAt time.Time
-}
-
-func (timed *timedBulkRace) Step(round int32, live []int32, blocks [][]float64) rounds.Decision {
-	racing := timed.stage == proto.BulkSimStage_BulkSimStageRace
-	decision := timed.bulkRace.Step(round, live, blocks)
-	if racing && (timed.stage != proto.BulkSimStage_BulkSimStageRace || decision.End) {
-		timed.raceEndedAt = time.Now()
-	}
-	return decision
-}
-
 // Runs the baseline and every candidate as lanes of one run under the race's rule, on `workers` goroutines.
 func runBulkRace(request *proto.BulkSimRequest, candidates []BulkSimCandidate, shown int, workers int, progress chan *proto.ProgressMetrics, signals simsignals.Signals) *proto.BulkSimResult {
 	startedAt := time.Now()
@@ -133,7 +112,7 @@ func runBulkRace(request *proto.BulkSimRequest, candidates []BulkSimCandidate, s
 		return bulkSimLaneRequest(request, candidates[lane-1].Gear, seed)
 	}
 
-	race := &timedBulkRace{bulkRace: newBulkRace(int32(len(candidates)), shown, request.BaseRequest.SimOptions)}
+	race := newBulkRace(int32(len(candidates)), shown, request.BaseRequest.SimOptions)
 	var onProgress func(rounds.Progress)
 	if progress != nil {
 		onProgress = func(p rounds.Progress) {
@@ -152,7 +131,7 @@ func runBulkRace(request *proto.BulkSimRequest, candidates []BulkSimCandidate, s
 			}
 		}
 	}
-	_, failed := core.RunLanes(core.LanesRun[[]float64]{
+	failed := core.RunLanes(core.LanesRun[[]float64]{
 		Lanes:         int32(len(candidates) + 1),
 		Lane:          laneRequest,
 		MaxIterations: race.maxIterations,
@@ -176,8 +155,8 @@ func runBulkRace(request *proto.BulkSimRequest, candidates []BulkSimCandidate, s
 }
 
 // The run's result, timed from startedAt.
-func (race *timedBulkRace) result(baselineGear *proto.EquipmentSpec, candidates []BulkSimCandidate, seed int64, workers int, startedAt time.Time) *proto.BulkSimResult {
-	result := bulkRaceResult(race.bulkRace, baselineGear, candidates, seed, workers)
+func (race *bulkRace) result(baselineGear *proto.EquipmentSpec, candidates []BulkSimCandidate, seed int64, workers int, startedAt time.Time) *proto.BulkSimResult {
+	result := bulkRaceResult(race, baselineGear, candidates, seed, workers)
 	endedAt := time.Now()
 	raceSeconds, finalistSeconds := 0.0, endedAt.Sub(startedAt).Seconds()
 	if !race.raceEndedAt.IsZero() {
@@ -192,7 +171,7 @@ func (race *timedBulkRace) result(baselineGear *proto.EquipmentSpec, candidates 
 		}
 	}
 	result.Timings.SimmingSeconds = endedAt.Sub(startedAt).Seconds()
-	log.Printf("[Bulk Sim] %s", formatBulkRaceSummary(race.bulkRace, result, candidates))
+	log.Printf("[Bulk Sim] %s", formatBulkRaceSummary(race, result, candidates))
 	return result
 }
 
@@ -203,7 +182,7 @@ func (race *timedBulkRace) result(baselineGear *proto.EquipmentSpec, candidates 
 // baseline; their durations are the caller's.
 func bulkRaceResult(race *bulkRace, baselineGear *proto.EquipmentSpec, candidates []BulkSimCandidate, seed int64, workers int) *proto.BulkSimResult {
 	result := &proto.BulkSimResult{
-		Baseline: &proto.BulkGearResult{CandidateIndex: -1, Gear: baselineGear, DpsMetrics: bulkSimDistributionMetrics(race.lanes[0].blocks, seed)},
+		Baseline: &proto.BulkGearResult{CandidateIndex: -1, Gear: baselineGear, DpsMetrics: bulkSimDistributionMetrics(&race.lanes[0], seed)},
 		Timings:  &proto.BulkSimTimings{},
 	}
 	rows := race.results()
@@ -212,7 +191,7 @@ func bulkRaceResult(race *bulkRace, baselineGear *proto.EquipmentSpec, candidate
 		row := &proto.BulkGearResult{
 			CandidateIndex:        candidate.Index,
 			Gear:                  candidate.Gear,
-			DpsMetrics:            bulkSimDistributionMetrics(race.lanes[lane].blocks, seed),
+			DpsMetrics:            bulkSimDistributionMetrics(&race.lanes[lane], seed),
 			PairedErrorToBaseline: pairedError(race.paired(lane, 0)),
 		}
 		if i+1 < len(rows) {

@@ -24,23 +24,16 @@ func abortedBlock() *proto.RaidSimResult {
 	return &proto.RaidSimResult{Error: &proto.ErrorOutcome{Type: proto.ErrorOutcomeType_ErrorOutcomeAborted}}
 }
 
-func runWithin(t *testing.T, plan Plan[float64]) (int32, *proto.ErrorOutcome) {
+func runWithin(t *testing.T, plan Plan[float64]) *proto.ErrorOutcome {
 	t.Helper()
-	type returned struct {
-		rounds int32
-		failed *proto.ErrorOutcome
-	}
-	done := make(chan returned, 1)
-	go func() {
-		rounds, failed := Run(plan)
-		done <- returned{rounds, failed}
-	}()
+	done := make(chan *proto.ErrorOutcome, 1)
+	go func() { done <- Run(plan) }()
 	select {
-	case r := <-done:
-		return r.rounds, r.failed
+	case failed := <-done:
+		return failed
 	case <-time.After(10 * time.Second):
 		t.Fatal("Run did not return")
-		return 0, nil
+		return nil
 	}
 }
 
@@ -56,7 +49,7 @@ func TestRunDecidesIndependentOfWorkers(t *testing.T) {
 			for i := range delays {
 				delays[i] = time.Duration(rng.IntN(500)) * time.Microsecond
 			}
-			rounds, failed := runWithin(t, Plan[float64]{
+			failed := runWithin(t, Plan[float64]{
 				Lanes:     4,
 				MaxRounds: 8,
 				Workers:   workers,
@@ -71,7 +64,7 @@ func TestRunDecidesIndependentOfWorkers(t *testing.T) {
 				},
 				Signals: simsignals.CreateSignals(),
 			})
-			if failed != nil || rounds != 6 {
+			if rounds := len(rule.recorded()); failed != nil || rounds != 6 {
 				t.Fatalf("%d workers, seed %d: %d rounds, failed %v; want 6 rounds", workers, seed, rounds, failed)
 			}
 			if got := rule.recorded(); !slices.Equal(got, leavingSteps) {
@@ -87,7 +80,7 @@ func TestRunDecidesIndependentOfWorkers(t *testing.T) {
 // With no end from the rule, the run steps every round below MaxRounds and returns.
 func TestRunStopsAtMaxRounds(t *testing.T) {
 	rule := &scriptRule{decisions: map[int32]Decision{}}
-	rounds, failed := runWithin(t, Plan[float64]{
+	failed := runWithin(t, Plan[float64]{
 		Lanes:     2,
 		MaxRounds: 5,
 		Workers:   3,
@@ -97,15 +90,15 @@ func TestRunStopsAtMaxRounds(t *testing.T) {
 		},
 		Signals: simsignals.CreateSignals(),
 	})
-	if failed != nil || rounds != 5 || len(rule.recorded()) != 5 {
-		t.Fatalf("%d rounds, %d steps, failed %v; want 5 of each", rounds, len(rule.recorded()), failed)
+	if failed != nil || len(rule.recorded()) != 5 {
+		t.Fatalf("%d steps, failed %v; want 5", len(rule.recorded()), failed)
 	}
 }
 
 // A block of an lane that leaves is aborted while it runs, and its error is dropped.
 func TestRunAbortsALeavingLane(t *testing.T) {
 	rule := &scriptRule{decisions: map[int32]Decision{0: {Leave: []int32{1}}}}
-	rounds, failed := runWithin(t, Plan[float64]{
+	failed := runWithin(t, Plan[float64]{
 		Lanes:     2,
 		MaxRounds: 3,
 		Workers:   4,
@@ -119,7 +112,7 @@ func TestRunAbortsALeavingLane(t *testing.T) {
 		},
 		Signals: simsignals.CreateSignals(),
 	})
-	if failed != nil || rounds != 3 {
+	if rounds := len(rule.recorded()); failed != nil || rounds != 3 {
 		t.Fatalf("%d rounds, failed %v; want 3 rounds", rounds, failed)
 	}
 }
@@ -128,7 +121,7 @@ func TestRunAbortsALeavingLane(t *testing.T) {
 func TestRunAbort(t *testing.T) {
 	signals := simsignals.CreateSignals()
 	var waiting, aborted atomic.Int32
-	_, failed := runWithin(t, Plan[float64]{
+	failed := runWithin(t, Plan[float64]{
 		Lanes:     1,
 		MaxRounds: 1000,
 		Workers:   3,
@@ -245,11 +238,12 @@ func TestRunPanicInABlockReachesTheCaller(t *testing.T) {
 func TestRunInWasmChecksTheAbortBeforeTheNextBlock(t *testing.T) {
 	signals := simsignals.CreateSignals()
 	var started []int32
-	rounds, failed := runWithin(t, Plan[float64]{
+	rule := &scriptRule{decisions: map[int32]Decision{}}
+	failed := runWithin(t, Plan[float64]{
 		Lanes:     1,
 		MaxRounds: 5,
 		Workers:   1,
-		Rule:      &scriptRule{decisions: map[int32]Decision{}},
+		Rule:      rule,
 		Block: func(_, round int32, _ simsignals.Signals, _ func(int32, Sums, Sums)) *proto.RaidSimResult {
 			started = append(started, round)
 			return scriptedBlock(0, round)
@@ -258,7 +252,7 @@ func TestRunInWasmChecksTheAbortBeforeTheNextBlock(t *testing.T) {
 		Signals:  signals,
 		InWasm:   true,
 	})
-	if failed.GetType() != proto.ErrorOutcomeType_ErrorOutcomeAborted || rounds != 1 || !slices.Equal(started, []int32{0}) {
+	if rounds := len(rule.recorded()); failed.GetType() != proto.ErrorOutcomeType_ErrorOutcomeAborted || rounds != 1 || !slices.Equal(started, []int32{0}) {
 		t.Fatalf("%d rounds, blocks %v started, failed %v; want the abort after round 0 and no other block", rounds, started, failed)
 	}
 }
@@ -267,11 +261,12 @@ func TestRunInWasmChecksTheAbortBeforeTheNextBlock(t *testing.T) {
 // the fraction shown never falls, and the last report reads the 10 + 3 × 100 iterations the run keeps.
 func TestRunProgressNeverFallsWhenALaneLeaves(t *testing.T) {
 	var reports []Progress
-	rounds, failed := runWithin(t, Plan[float64]{
+	rule := &scriptRule{decisions: map[int32]Decision{0: {Leave: []int32{0}, Projected: 1000}, 1: {Projected: 1000}}}
+	failed := runWithin(t, Plan[float64]{
 		Lanes:     2,
 		MaxRounds: 3,
 		Workers:   3,
-		Rule:      &scriptRule{decisions: map[int32]Decision{0: {Leave: []int32{0}, Projected: 1000}, 1: {Projected: 1000}}},
+		Rule:      rule,
 		Block: func(lane, round int32, abort simsignals.Signals, report func(int32, Sums, Sums)) *proto.RaidSimResult {
 			switch {
 			case lane == 0 && round == 0:
@@ -290,7 +285,7 @@ func TestRunProgressNeverFallsWhenALaneLeaves(t *testing.T) {
 		Projected: 1000,
 		Signals:   simsignals.CreateSignals(),
 	})
-	if failed != nil || rounds != 3 {
+	if rounds := len(rule.recorded()); failed != nil || rounds != 3 {
 		t.Fatalf("%d rounds, failed %v; want 3 rounds", rounds, failed)
 	}
 	sawBlockReport, sawLeave := false, false
@@ -323,7 +318,7 @@ func TestRunErrorCountsWhenItsRoundSteps(t *testing.T) {
 			decisions[0] = Decision{End: true}
 		}
 		roundOneDone := make(chan struct{})
-		_, failed := runWithin(t, Plan[float64]{
+		failed := runWithin(t, Plan[float64]{
 			Lanes:     1,
 			MaxRounds: 3,
 			Workers:   2,
@@ -399,11 +394,12 @@ func TestRunProgressUnderShuffledPartialReports(t *testing.T) {
 			}
 			var reports []timedProgress
 			name := fmt.Sprintf("%d workers, seed %d", workers, seed)
-			rounds, failed := runWithin(t, Plan[float64]{
+			rule := &scriptRule{decisions: decisions}
+			failed := runWithin(t, Plan[float64]{
 				Lanes:     4,
 				MaxRounds: 8,
 				Workers:   workers,
-				Rule:      &scriptRule{decisions: decisions},
+				Rule:      rule,
 				Block: func(lane, round int32, abort simsignals.Signals, report func(int32, Sums, Sums)) *proto.RaidSimResult {
 					for done := int32(10); done < 100; done += 10 {
 						if abort.Abort.IsTriggered() {
@@ -417,7 +413,7 @@ func TestRunProgressUnderShuffledPartialReports(t *testing.T) {
 				Progress: func(p Progress) { reports = append(reports, timedProgress{p, time.Now()}) },
 				Signals:  simsignals.CreateSignals(),
 			})
-			if failed != nil || rounds != 6 {
+			if rounds := len(rule.recorded()); failed != nil || rounds != 6 {
 				t.Fatalf("%s: %d rounds, failed %v; want 6 rounds", name, rounds, failed)
 			}
 			if len(reports) == 0 {
@@ -437,11 +433,12 @@ func TestRunProgressUnderShuffledPartialReports(t *testing.T) {
 // iterations the run keeps.
 func TestRunProgressEndsOnTheKeptCountWhenLanesLeaveWhileWorkersRunAhead(t *testing.T) {
 	var reports []timedProgress
-	rounds, failed := runWithin(t, Plan[float64]{
+	rule := &scriptRule{decisions: map[int32]Decision{0: {Leave: []int32{2}, Projected: 1000}, 2: {Leave: []int32{1}, Projected: 900}}}
+	failed := runWithin(t, Plan[float64]{
 		Lanes:     3,
 		MaxRounds: 5,
 		Workers:   6,
-		Rule:      &scriptRule{decisions: map[int32]Decision{0: {Leave: []int32{2}, Projected: 1000}, 2: {Leave: []int32{1}, Projected: 900}}},
+		Rule:      rule,
 		Block: func(lane, round int32, _ simsignals.Signals, _ func(int32, Sums, Sums)) *proto.RaidSimResult {
 			if lane == 0 && round == 0 {
 				time.Sleep(400 * time.Millisecond)
@@ -452,7 +449,7 @@ func TestRunProgressEndsOnTheKeptCountWhenLanesLeaveWhileWorkersRunAhead(t *test
 		Projected: 1500,
 		Signals:   simsignals.CreateSignals(),
 	})
-	if failed != nil || rounds != 5 {
+	if rounds := len(rule.recorded()); failed != nil || rounds != 5 {
 		t.Fatalf("%d rounds, failed %v; want 5 rounds", rounds, failed)
 	}
 	checkProgressMovesForward(t, "run ahead", reports)
@@ -467,7 +464,7 @@ func TestRunProgressEndsOnTheKeptCountWhenLanesLeaveWhileWorkersRunAhead(t *test
 // A running block's reports count before it ends: the bar moves while one long block runs.
 func TestRunProgressCountsARunningBlock(t *testing.T) {
 	var reports []timedProgress
-	_, failed := runWithin(t, Plan[float64]{
+	failed := runWithin(t, Plan[float64]{
 		Lanes:     1,
 		MaxRounds: 1,
 		Workers:   1,
@@ -516,7 +513,7 @@ func TestRunProgressHoldsNothingFromBeforeTheFirstDecision(t *testing.T) {
 			t.Error("no report came")
 		}
 	}
-	_, failed := runWithin(t, Plan[float64]{
+	failed := runWithin(t, Plan[float64]{
 		Lanes:     1,
 		MaxRounds: 100,
 		Workers:   16,
@@ -576,7 +573,7 @@ func TestRunProgressSumsTheBlocksAheadOfTheSteppedRounds(t *testing.T) {
 		}
 		return &proto.RaidSimResult{IterationsDone: 100, RaidMetrics: &proto.RaidMetrics{Dps: metric(dps), Hps: metric(hps)}}
 	}
-	_, failed := runWithin(t, Plan[float64]{
+	failed := runWithin(t, Plan[float64]{
 		Lanes:           1,
 		MaxRounds:       100,
 		BlockIterations: 100,
@@ -642,7 +639,7 @@ func TestRunProgressForecastsTheTotalFromTheBlocksUntilTheFirstStep(t *testing.T
 		case <-time.After(5 * time.Second): // The checks on the reports name what never came.
 		}
 	}
-	_, failed := runWithin(t, Plan[float64]{
+	failed := runWithin(t, Plan[float64]{
 		Lanes:           1,
 		MaxRounds:       100,
 		BlockIterations: 100,
@@ -708,7 +705,7 @@ func TestRunProgressOfOneLaneEndsOnTheKeptCount(t *testing.T) {
 		}
 	}
 	var reports []timedProgress
-	_, failed := runWithin(t, Plan[float64]{
+	failed := runWithin(t, Plan[float64]{
 		Lanes:           1,
 		MaxRounds:       100,
 		BlockIterations: 100,
@@ -766,7 +763,7 @@ func TestRunProgressHoldsTheTotalExactly(t *testing.T) {
 				t.Errorf("%d of %d: no report of %d", tc.shown, tc.total, tc.shown)
 			}
 		}
-		_, failed := runWithin(t, Plan[float64]{
+		failed := runWithin(t, Plan[float64]{
 			Lanes:     1,
 			MaxRounds: 3,
 			Workers:   1,

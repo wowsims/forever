@@ -1,6 +1,6 @@
 import { BulkSettings, DistributionMetrics, ProgressMetrics } from '@generated/proto/api';
 import i18n from '@i18n/config';
-import { BulkSimOverrides, BulkSimProgressConfig, TopGearResult } from '@sim/bulk/types';
+import { BulkSimOverrides, TopGearResult } from '@sim/bulk/types';
 import { bulkSimStageName, cleanBulkDpsMetrics, getCoreBulkSimTrackingMetrics } from '@sim/bulk/utils';
 import type { IndividualSimHost } from '@sim/sim_host';
 
@@ -8,7 +8,7 @@ export interface CoreBulkSimContext {
 	simUI: IndividualSimHost<any>;
 	throwIfBulkAborted: (signal: AbortSignal) => void;
 	runWithBulkAbort: <T>(promise: Promise<T>, signal: AbortSignal) => Promise<T>;
-	setSimProgress: (progress: ProgressMetrics, config: BulkSimProgressConfig) => void;
+	setSimProgress: (progress: ProgressMetrics, title: string) => void;
 	debugOptimisationRound: (message: string, data?: unknown) => void;
 }
 
@@ -44,12 +44,9 @@ export async function runCoreBulkSim(
 	context.throwIfBulkAborted(signal);
 	context.debugOptimisationRound('core bulk sim started');
 
-	// The bar and its time left follow the run's iterations from its start, as lanes leave the race long before its
-	// iterations are run.
-	const startedAt = new Date().getTime();
 	const updateProgress = (progress: ProgressMetrics) => {
 		if (progress.totalIterations <= 0) return;
-		context.setSimProgress(progress, { currentRound: 1, totalRounds: 1, title: bulkSimStageTitle(progress), aggregateStartedAt: startedAt });
+		context.setSimProgress(progress, bulkSimStageTitle(progress));
 	};
 
 	const result = await context.runWithBulkAbort(context.simUI.sim.runBulkSim(updateProgress, bulkSettings, signal, overrides), signal);

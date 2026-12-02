@@ -9,8 +9,8 @@ import clsx, { ClassValue } from 'clsx';
 import { useLayoutEffect, useState } from 'react';
 
 import { formatDurationSeconds, formatToNumber } from '../../../../sim/utils/format';
-import { runningReadout } from '../../model/target_precision';
-import { forecastsEnd, type ResultsPanelStore } from './results_panel_store';
+import { hasKnownTotal, runningReadout } from '../../model/target_precision';
+import type { ResultsPanelStore } from './results_panel_store';
 
 export interface SimProgressProps {
 	panel: ResultsPanelStore;
@@ -18,7 +18,7 @@ export interface SimProgressProps {
 }
 
 const fractionDone = (progress: ProgressMetrics | null): number | undefined =>
-	progress && forecastsEnd(progress) && progress.totalIterations > 0 ? progress.completedIterations / progress.totalIterations : undefined;
+	progress && hasKnownTotal(progress) && progress.totalIterations > 0 ? progress.completedIterations / progress.totalIterations : undefined;
 
 /** None before a report has averages, which a presim's report carries none of. */
 export const runningAverage = (progress: ProgressMetrics | null, metric: 'dps' | 'hps'): number | undefined =>
@@ -30,11 +30,8 @@ const readoutOf = (progress: ProgressMetrics | null, powerTools: boolean): strin
 	// A Target ± run before its first ±: a count here would give way to the ± a moment later. With power tools the
 	// readout waits for that ±, while a forecast ahead of it already moves the bar.
 	const awaitsError = powerTools && progress.precisionTarget > 0 && !(progress.precisionError > 0);
-	if (!forecastsEnd(progress) || awaitsError) return i18n.t('sidebar.results.progress.calculating');
-	return (
-		runningReadout(progress, fractionDone(progress), powerTools) ??
-		`${formatToNumber(progress.completedIterations)} / ${formatToNumber(progress.totalIterations)}`
-	);
+	if (!hasKnownTotal(progress) || awaitsError) return i18n.t('sidebar.results.progress.calculating');
+	return runningReadout(progress, powerTools) ?? `${formatToNumber(progress.completedIterations)} / ${formatToNumber(progress.totalIterations)}`;
 };
 
 interface ProgressMetricProps {

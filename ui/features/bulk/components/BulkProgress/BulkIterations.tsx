@@ -6,7 +6,7 @@ import { Trans } from 'react-i18next';
 import type { BulkProgress } from '../../model/run/progress';
 import { bulkProgress, subscribeBulkProgress } from '../../model/run/run';
 
-export type BulkIterationsViewProps = Pick<BulkProgress, 'iterations' | 'precision'>;
+type BulkIterationsViewProps = Pick<BulkProgress, 'iterations' | 'precision'>;
 
 /** Two lines high either way, so the dialog holds still when the ± replaces the iterations. */
 export const BulkIterationsView = ({ iterations, precision }: BulkIterationsViewProps) => {

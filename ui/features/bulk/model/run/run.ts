@@ -1,16 +1,16 @@
 import { enchantPresetPool } from '@features/enchant-presets/model/enchant_presets';
+import { percentDone } from '@features/results/model/target_precision';
 import { readSavedSettings } from '@features/settings/model/saved_settings';
 import { BulkSettings, ProgressMetrics } from '@generated/proto/api';
 import { APLRotation } from '@generated/proto/apl';
 import { Profession } from '@generated/proto/common';
 import i18n from '@i18n/config';
-import { BulkEncounterResults, BulkEncounterSetup, BulkSimOverrides, BulkSimProgressConfig } from '@sim/bulk/types';
+import { BulkEncounterResults, BulkEncounterSetup, BulkSimOverrides } from '@sim/bulk/types';
 import type { Player } from '@sim/player/player';
 import { getGearIdentityKey } from '@sim/proto/items';
 import { bulkState, patchBulkState } from '@sim/settings/bulk_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { RequestTypes } from '@sim/sim_signal_manager';
-import { formatToPercent } from '@sim/utils/format';
 import { BULK_SIM_DEFAULT_TOP_RESULTS } from '@sim/wasm/bulk_sim/constants_auto_gen';
 import { estimateBulkSimIterations } from '@sim/wasm/bulk_sim/estimate';
 import { toastManager } from '@ui-kit/Toast';
@@ -104,7 +104,7 @@ const setCandidateGearProgress = (player: Player<any>) => {
 	emitProgress(player, candidateGearProgress({ now: new Date().getTime() }));
 };
 
-const setSimProgress = (player: Player<any>, metrics: ProgressMetrics, config: BulkSimProgressConfig, powerTools: boolean) => {
+const setSimProgress = (player: Player<any>, metrics: ProgressMetrics, title: string, powerTools: boolean) => {
 	const run = runOf(player);
 	const { request } = run;
 	const stepProgress = (request.before + request.expected * requestIterationsProgress(request, metrics)) / request.stepExpected;
@@ -113,7 +113,7 @@ const setSimProgress = (player: Player<any>, metrics: ProgressMetrics, config: B
 		const projectedFraction = Math.min(1, metrics.completedIterations / metrics.projectedIterations);
 		run.steps = { ...run.steps, projectedProgress: (request.before + request.expected * projectedFraction) / request.stepExpected };
 	}
-	const sim = simProgress(metrics, config, run.simStart, new Date().getTime(), powerTools);
+	const sim = simProgress(metrics, title, run.simStart, new Date().getTime(), powerTools);
 	// The bar reads the whole batch, its finished steps and the running step's fraction, which never falls.
 	const { running, progress, groups } = run.steps;
 	const fraction = Math.min(1, (running + progress) / Math.max(1, groups.length));
@@ -123,7 +123,7 @@ const setSimProgress = (player: Player<any>, metrics: ProgressMetrics, config: B
 			...sim,
 			current: fraction * BAR_RESOLUTION,
 			total: BAR_RESOLUTION,
-			readout: formatToPercent(Math.floor(fraction * 100), { maximumFractionDigits: 0 }),
+			readout: percentDone(fraction),
 		},
 	);
 };
@@ -200,7 +200,7 @@ const runCoreBulkSim = async (
 			simUI: host,
 			throwIfBulkAborted: abortSignal => throwIfBulkAborted(player, abortSignal),
 			runWithBulkAbort: (promise, abortSignal) => runWithBulkAbort(player, promise, abortSignal),
-			setSimProgress: (metrics, config) => setSimProgress(player, metrics, config, host.sim.getShowPowerTools()),
+			setSimProgress: (metrics, title) => setSimProgress(player, metrics, title, host.sim.getShowPowerTools()),
 			debugOptimisationRound: (message, data) => console.debug(`[bulk-core] ${message}`, data ?? ''),
 		},
 		signal,

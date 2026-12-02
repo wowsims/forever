@@ -10,13 +10,13 @@ import {
 	BulkSimTimings,
 	ErrorOutcome,
 	ErrorOutcomeType,
-	PresimResolveResult,
 	ProgressMetrics,
 	RaidSimRequest,
 	RaidSimResult,
 	SimOptions,
 } from '@generated/proto/api';
 import { EquipmentSpec, ItemSpec } from '@generated/proto/common';
+import { advancingClock,heldBlockPool, roundOf } from '@testing/sim/held_blocks';
 import { describe, expect, it, vi } from 'vitest';
 
 import { newSignals, type SimSignals } from '../../sim_signal_manager';
@@ -27,7 +27,6 @@ const SEED = 5000n;
 const gearOf = (id: number) => EquipmentSpec.create({ items: [ItemSpec.create({ id })] });
 // The baseline wears item 100 and candidate i item 101 + i, so a block's lane is its item id less 100.
 const laneOf = (request: RaidSimRequest) => request.raid!.parties[0].players[0].equipment!.items[0].id - 100;
-const roundOf = (request: RaidSimRequest) => Number(request.simOptions!.randomSeed - SEED) / 100;
 const valuesOf = (lane: number, round: number, iterations: number) => Array.from({ length: iterations }, (_, i) => lane * 1000 + round * 10 + i / 100);
 
 const bulkRequest = (candidates: number, seed = SEED) =>
@@ -41,46 +40,31 @@ const bulkRequest = (candidates: number, seed = SEED) =>
 		topResults: 1,
 	});
 
-type Block = { request: RaidSimRequest; workerIndex: number; aborted: boolean };
+// A block's values name its lane and round.
+const blockResult = (request: RaidSimRequest) => {
+	const iterations = request.simOptions!.iterations;
+	return RaidSimResult.create({
+		iterationsDone: iterations,
+		raidMetrics: {
+			dps: { avg: 1, allValues: valuesOf(laneOf(request), roundOf(request, SEED), iterations) },
+			parties: [{ players: [{ name: 'x' }] }],
+		},
+	});
+};
 
-// A pool whose blocks end on the next tick with values that name their lane and round, or, with hold, only when
-// aborted. Its session answers each round from the script.
+// A pool whose blocks end on the next tick, or, with hold, only when aborted. Its session answers each round from the
+// script.
 const makePool = (
 	workers: number,
 	script: (step: BulkRaceStepRequest) => Promise<Partial<BulkRaceStepResult>> | Partial<BulkRaceStepResult>,
 	{ hold = false } = {},
 ) => {
-	const blocks: Block[] = [];
+	const { pool: blockPool, held: blocks, aborted } = heldBlockPool(workers, { result: blockResult, endOnAbort: true, endAfter: hold ? undefined : () => 0 });
 	const steps: Array<{ request: BulkRaceStepRequest; workerIndex: number; blocksStarted: number }> = [];
 	const opened: Array<{ request: BulkRaceOpenRequest; workerIndex: number }> = [];
 	const closed: Array<{ request: BulkRaceCloseRequest; workerIndex: number }> = [];
 	const pool = {
-		getNumWorkers: () => workers,
-		resolvePresims: vi.fn(async (request: RaidSimRequest) => PresimResolveResult.create({ request })),
-		raidSimAsync: vi.fn(
-			(request: RaidSimRequest, _onProgress: WorkerProgressCallback, signals: SimSignals, workerIndex: number) =>
-				new Promise<RaidSimResult>(resolve => {
-					const block: Block = { request, workerIndex, aborted: false };
-					blocks.push(block);
-					signals.abort.onTrigger(async () => {
-						block.aborted = true;
-						resolve(RaidSimResult.create({ error: ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeAborted }) }));
-					});
-					if (hold) return;
-					const iterations = request.simOptions!.iterations;
-					setTimeout(() =>
-						resolve(
-							RaidSimResult.create({
-								iterationsDone: iterations,
-								raidMetrics: {
-									dps: { avg: 1, allValues: valuesOf(laneOf(request), roundOf(request), iterations) },
-									parties: [{ players: [{ name: 'x' }] }],
-								},
-							}),
-						),
-					);
-				}),
-		),
+		...blockPool,
 		bulkRaceOpen: vi.fn(async (request: BulkRaceOpenRequest, workerIndex: number) => {
 			opened.push({ request, workerIndex });
 			return BulkRaceOpenResult.create({
@@ -98,7 +82,7 @@ const makePool = (
 			closed.push({ request, workerIndex });
 		}),
 	};
-	return { workerPool: pool as unknown as WorkerPool, pool, blocks, steps, opened, closed };
+	return { workerPool: pool as unknown as WorkerPool, pool, blocks, aborted, steps, opened, closed };
 };
 
 const finalResult = () => BulkSimResult.create({ topResults: [{ candidateIndex: 41 }], timings: BulkSimTimings.create({ simmingSeconds: 1 }) });
@@ -171,8 +155,7 @@ describe('runConcurrentBulkSim', () => {
 		pool.bulkRaceOpen.mockResolvedValueOnce(
 			BulkRaceOpenResult.create({ lanes: 4, maxIterations: 300, projectedIterations: 1200n, stage: BulkSimStage.BulkSimStageRace, targetErrorPct: 0.2 }),
 		);
-		let now = 0;
-		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+		const clock = advancingClock();
 		const progress: ProgressMetrics[] = [];
 		await runConcurrentBulkSim(bulkRequest(3), workerPool, pm => progress.push(pm), newSignals());
 		clock.mockRestore();
@@ -222,7 +205,7 @@ describe('runConcurrentBulkSim', () => {
 						resolve(
 							RaidSimResult.create({
 								iterationsDone: 100,
-								raidMetrics: { dps: { allValues: valuesOf(laneOf(request), roundOf(request), 100) } },
+								raidMetrics: { dps: { allValues: valuesOf(laneOf(request), roundOf(request, SEED), 100) } },
 							}),
 						),
 					2,
@@ -234,7 +217,7 @@ describe('runConcurrentBulkSim', () => {
 		);
 		pool.bulkRaceOpen.mockResolvedValueOnce(BulkRaceOpenResult.create({ lanes: 3, maxIterations: 5000, projectedIterations: 1600n }));
 		pool.raidSimAsync.mockImplementation((request: RaidSimRequest, _onProgress: WorkerProgressCallback, _signals: SimSignals, workerIndex: number) => {
-			events.push({ kind: 'block', worker: workerIndex, round: roundOf(request) });
+			events.push({ kind: 'block', worker: workerIndex, round: roundOf(request, SEED) });
 			return workerIndex === 0 ? onWorker0(() => blockOf(request)) : blockOf(request);
 		});
 		const script = pool.bulkRaceStep.getMockImplementation()!;
@@ -284,18 +267,18 @@ describe('runConcurrentBulkSim', () => {
 			},
 		],
 	])('ends the run with a plain error and frees the session when worker 0 %s', async (_, script) => {
-		const { workerPool, blocks, closed } = makePool(3, script);
+		const { workerPool, blocks, aborted, closed } = makePool(3, script);
 		const progress: ProgressMetrics[] = [];
 		const result = await runConcurrentBulkSim(bulkRequest(3), workerPool, pm => progress.push(pm), newSignals());
 
 		expect(result.error?.message).toMatch(/not open|stopped before answering/);
 		expect(progress.at(-1)!.bulkStage).toBe(BulkSimStage.BulkSimStageError);
 		expect(closed).toHaveLength(1);
-		await vi.waitFor(() => expect(blocks.every(block => block.aborted || block.request.simOptions!.iterations > 0)).toBe(true));
+		await vi.waitFor(() => expect(blocks.every(block => aborted.includes(block.request.requestId) || block.request.simOptions!.iterations > 0)).toBe(true));
 	});
 
 	it('stops at once on Stop, with every block aborted and the session freed', async () => {
-		const { workerPool, blocks, closed } = makePool(3, threeRounds, { hold: true });
+		const { workerPool, blocks, aborted, closed } = makePool(3, threeRounds, { hold: true });
 		const signals = newSignals();
 		const running = runConcurrentBulkSim(bulkRequest(5), workerPool, () => {}, signals);
 		await vi.waitFor(() => expect(blocks).toHaveLength(3));
@@ -303,7 +286,7 @@ describe('runConcurrentBulkSim', () => {
 		const result = await running;
 
 		expect(result.error?.type).toBe(ErrorOutcomeType.ErrorOutcomeAborted);
-		expect(blocks.every(block => block.aborted)).toBe(true);
+		expect(blocks.every(block => aborted.includes(block.request.requestId))).toBe(true);
 		expect(closed).toHaveLength(1);
 	});
 

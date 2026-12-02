@@ -221,7 +221,7 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
 - Each top result ships `paired_error_to_next_result` and `paired_error_to_baseline` (0 where the pair has no
   spread), and `tied_with_next_result` when it ties with the next within the precision. The per-iteration values stay in Go: a row's metrics are built from them and never carry them.
 - `rounds.Z95` (`sim/core/rounds/rule.go`) is the single significance threshold, the 95 % z the Target ± check
-  uses; `Z_95` and `zTest` in `ui/sim/utils/math.ts` read the generated `ROUND_Z95`.
+  uses; `zTest` and `stDevToConf95` in `ui/sim/utils/math.ts` read the generated `ROUND_Z95`.
 
 ## Seed and results display
 

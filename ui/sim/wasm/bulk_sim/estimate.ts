@@ -1,3 +1,4 @@
+import { ceilDiv } from '../../utils/sums';
 import { ROUND_BLOCK_ITERATIONS } from '../rounds_constants_auto_gen';
 import { BULK_RACE_FLOOR_ITERATIONS, BULK_RACE_RESULT_FLOOR, BULK_RACE_SHOWN_ITERATIONS } from './constants_auto_gen';
 
@@ -5,7 +6,7 @@ import { BULK_RACE_FLOOR_ITERATIONS, BULK_RACE_RESULT_FLOOR, BULK_RACE_SHOWN_ITE
 const raceCeiling = (candidates: number, shown: number, iterations: number): number => {
 	const least = shown + Math.max(shown, 5);
 	if (iterations <= 0) return Math.max(least, candidates);
-	return Math.max(least, Math.ceil((candidates * BULK_RACE_FLOOR_ITERATIONS) / iterations));
+	return Math.max(least, ceilDiv(candidates * BULK_RACE_FLOOR_ITERATIONS, iterations));
 };
 
 /**

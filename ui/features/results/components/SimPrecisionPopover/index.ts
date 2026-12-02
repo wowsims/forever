@@ -1,1 +1,1 @@
-export { SimPrecisionPopover, type SimPrecisionPopoverProps } from './SimPrecisionPopover';
+export { SimPrecisionPopover } from './SimPrecisionPopover';

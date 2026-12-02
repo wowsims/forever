@@ -25,21 +25,20 @@ type LanesRun[B any] struct {
 	Workers         int
 	Rule            rounds.Rule[B]
 	Progress        func(rounds.Progress)
-	Projected       int64                            // The progress bar's total until the rule's first decision: exact or an upper bound, as a fraction shown against a lower total is held. A one-lane run counts only the blocks that start below it; 0 counts every block.
+	Projected       int64                            // As rounds.Plan.Projected.
 	ProjectAhead    func(dps, hps rounds.Sums) int64 // As rounds.Plan.ProjectAhead.
 	OnPresim        func(running bool)               // Hears true before lane 0's presim runs and false once it is done; nothing when there is nothing to presim.
 	Signals         simsignals.Signals
 }
 
 // Runs each lane in blocks of the run's BlockIterations, block k at seed RandomSeed + k·BlockIterations, and lets the
-// rule decide after every round, and returns the rounds the rule stepped. Every lane runs at lane 0's seed, and a seed
-// of 0 is drawn once for the run.
-func RunLanes[B any](run LanesRun[B]) (int32, *proto.ErrorOutcome) {
+// rule decide after every round. Every lane runs at lane 0's seed, and a seed of 0 is drawn once for the run.
+func RunLanes[B any](run LanesRun[B]) *proto.ErrorOutcome {
 	if run.Lanes <= 0 {
-		return 0, &proto.ErrorOutcome{Message: "A run needs at least one lane."}
+		return &proto.ErrorOutcome{Message: "A run needs at least one lane."}
 	}
 	if run.MaxIterations <= 0 {
-		return 0, &proto.ErrorOutcome{Message: noIterations}
+		return &proto.ErrorOutcome{Message: noIterations}
 	}
 	blockIterations := run.BlockIterations
 	if blockIterations <= 0 {
@@ -50,24 +49,16 @@ func RunLanes[B any](run LanesRun[B]) (int32, *proto.ErrorOutcome) {
 	if seed == 0 {
 		seed = time.Now().UnixNano()
 	}
-	// A lane's precision stays on its request: a block runs runIterations, which reads none.
-	prepare := func(base *proto.RaidSimRequest) *proto.RaidSimRequest {
-		base.SimOptions.RandomSeed = seed
-		return base
-	}
-	laneBase := func(lane int32) *proto.RaidSimRequest {
-		return prepare(run.Lane(lane))
-	}
 
 	presimRan := false
-	base, presimFailed := resolvePresims(prepare(first), run.Signals, func() {
+	base, presimFailed := resolvePresims(first, run.Signals, func() {
 		presimRan = true
 		if run.OnPresim != nil {
 			run.OnPresim(true)
 		}
 	})
 	if presimFailed != nil {
-		return 0, presimFailed
+		return presimFailed
 	}
 	if presimRan && run.OnPresim != nil {
 		run.OnPresim(false)
@@ -92,7 +83,7 @@ func RunLanes[B any](run LanesRun[B]) (int32, *proto.ErrorOutcome) {
 			presim := &lanePresims[lane]
 			if presimRan {
 				presim.once.Do(func() {
-					resolved, failed := resolvePresims(laneBase(lane), abort, nil)
+					resolved, failed := resolvePresims(run.Lane(lane), abort, nil)
 					if presim.failed = failed; failed != nil {
 						return
 					}
@@ -108,7 +99,7 @@ func RunLanes[B any](run LanesRun[B]) (int32, *proto.ErrorOutcome) {
 					return &proto.RaidSimResult{Error: presim.failed}
 				}
 			}
-			request = laneBase(lane)
+			request = run.Lane(lane)
 			for partyIndex, models := range presim.models {
 				for playerIndex, model := range models {
 					if model != nil {
@@ -125,7 +116,7 @@ func RunLanes[B any](run LanesRun[B]) (int32, *proto.ErrorOutcome) {
 	}
 	return rounds.Run(rounds.Plan[B]{
 		Lanes:           run.Lanes,
-		MaxRounds:       int32((int64(run.MaxIterations) + int64(blockIterations) - 1) / int64(blockIterations)),
+		MaxRounds:       int32(rounds.CeilDiv(int64(run.MaxIterations), int64(blockIterations))),
 		BlockIterations: blockIterations,
 		Workers:         run.Workers,
 		Rule:            run.Rule,
@@ -149,6 +140,31 @@ func laneProgressCounts(p rounds.Progress, beforeFirstStep bool) (int32, int32) 
 		return int32(p.Completed), int32(p.Total)
 	}
 	return int32(float64(p.Completed) * math.MaxInt32 / float64(p.Total)), math.MaxInt32
+}
+
+// Runs the requests as lanes of one run on the rule, each lane's request a clone. A progress message carries the
+// counts, a targeted run's before its first step with no total, and what describe adds.
+func runRequestLanes[B any](lanes []*proto.RaidSimRequest, maxIterations int32, options *proto.SimOptions, rule rounds.Rule[B], targeted bool,
+	progress chan *proto.ProgressMetrics, describe func(*proto.ProgressMetrics), signals simsignals.Signals) *proto.ErrorOutcome {
+	var onProgress func(rounds.Progress)
+	if progress != nil {
+		onProgress = func(p rounds.Progress) {
+			completed, total := laneProgressCounts(p, targeted && p.Stepped == 0)
+			message := &proto.ProgressMetrics{TotalIterations: total, CompletedIterations: completed, CompletedSims: p.LanesDone, TotalSims: p.Lanes}
+			describe(message)
+			progress <- message
+		}
+	}
+	return RunLanes(LanesRun[B]{
+		Lanes:         int32(len(lanes)),
+		Lane:          func(lane int32) *proto.RaidSimRequest { return googleProto.Clone(lanes[lane]).(*proto.RaidSimRequest) },
+		MaxIterations: maxIterations,
+		Workers:       LaneWorkers(options),
+		Rule:          rule,
+		Progress:      onProgress,
+		Projected:     int64(len(lanes)) * int64(maxIterations), // Every lane at the cap, the most the run can reach.
+		Signals:       signals,
+	})
 }
 
 // The goroutines a native run sims its lanes on: one in wasm, where goroutines only add overhead and make the worker
@@ -225,8 +241,29 @@ func roundStepResult(request *proto.RoundStepRequest, state *proto.RoundState, d
 	return &proto.RoundStepResult{State: state, Leave: decision.Leave, End: decision.End, ProjectedIterations: decision.Projected, Error: precisionError}
 }
 
-func hasFiveMetrics(player *proto.UnitMetrics) bool {
-	return player.Dps != nil && player.Hps != nil && player.Threat != nil && player.Dtps != nil && player.Tmi != nil
+func roundLiveFailed(request *proto.RoundStepRequest, live []int32) *proto.RoundStepResult {
+	if !slices.Equal(request.Live, live) {
+		return roundStepFailed("Round %d steps lanes %v, where lanes %v are live.", request.Round, request.Live, live)
+	}
+	return nil
+}
+
+// The round's blocks as the rule takes them, each with all five metrics and `iterations` values in every one; a
+// count that differs fails with countFailed, formatted with the round, the lane, the count and `iterations`.
+func takeRoundBlocks[B any](request *proto.RoundStepRequest, take func(int32, *proto.RaidSimResult) B, valuesOf func(B) rounds.MetricValues, iterations int64, countFailed string) ([]B, *proto.RoundStepResult) {
+	blocks := make([]B, len(request.Blocks))
+	for i, block := range request.Blocks {
+		if metrics := rounds.Metrics(block.Player); slices.Contains(metrics[:], nil) {
+			return nil, roundStepFailed("Round %d's block of lane %d lacks one of the five metrics.", request.Round, block.Lane)
+		}
+		blocks[i] = take(block.Lane, roundBlockResult(block))
+		for _, values := range valuesOf(blocks[i]) {
+			if int64(len(values)) != iterations {
+				return nil, roundStepFailed(countFailed, request.Round, block.Lane, len(values), iterations)
+			}
+		}
+	}
+	return blocks, nil
 }
 
 // A round's live lanes are the lanes the state has not seen leave, ascending, and every block holds the round's
@@ -250,22 +287,15 @@ func stepSweep(request *proto.RoundStepRequest) *proto.RoundStepResult {
 		}
 	}
 	rule.Load(request.State)
-	if live := rule.Live(); !slices.Equal(request.Live, live) {
-		return roundStepFailed("Round %d steps lanes %v, where lanes %v are live.", request.Round, request.Live, live)
+	if failed := roundLiveFailed(request, rule.Live()); failed != nil {
+		return failed
 	}
 
 	iterations := min(int64(rounds.BlockIterations), int64(request.Rule.MaxIterations)-int64(request.Round)*rounds.BlockIterations)
-	blocks := make([]rounds.SweepBlock, len(request.Blocks))
-	for i, block := range request.Blocks {
-		if !hasFiveMetrics(block.Player) {
-			return roundStepFailed("Round %d's block of lane %d lacks one of the five metrics.", request.Round, block.Lane)
-		}
-		blocks[i] = rule.Take(block.Lane, roundBlockResult(block))
-		for _, values := range blocks[i] {
-			if int64(len(values)) != iterations {
-				return roundStepFailed("Round %d's block of lane %d holds %d values in a metric, where the round runs %d.", request.Round, block.Lane, len(values), iterations)
-			}
-		}
+	blocks, failed := takeRoundBlocks(request, rule.Take, func(values rounds.MetricValues) rounds.MetricValues { return values }, iterations,
+		"Round %d's block of lane %d holds %d values in a metric, where the round runs %d.")
+	if failed != nil {
+		return failed
 	}
 
 	decision := rule.Step(request.Round, request.Live, blocks)
@@ -319,25 +349,18 @@ func stepStatWeights(request *proto.RoundStepRequest) *proto.RoundStepResult {
 			live = append(live, lanes...)
 		}
 	}
-	if !slices.Equal(request.Live, live) {
-		return roundStepFailed("Round %d steps lanes %v, where lanes %v are live.", request.Round, request.Live, live)
+	if failed := roundLiveFailed(request, live); failed != nil {
+		return failed
 	}
 
 	iterations := len(request.Blocks[0].Player.GetDps().GetAllValues())
 	if iterations == 0 {
 		return roundStepFailed("Round %d's block of the baseline has no iterations.", request.Round)
 	}
-	blocks := make([]statWeightBlock, len(request.Blocks))
-	for i, block := range request.Blocks {
-		if !hasFiveMetrics(block.Player) {
-			return roundStepFailed("Round %d's block of lane %d lacks one of the five metrics.", request.Round, block.Lane)
-		}
-		blocks[i] = rule.Take(block.Lane, roundBlockResult(block))
-		for _, values := range blocks[i].values {
-			if len(values) != iterations {
-				return roundStepFailed("Round %d's block of lane %d holds %d values in a metric, where the baseline's holds %d.", request.Round, block.Lane, len(values), iterations)
-			}
-		}
+	blocks, failed := takeRoundBlocks(request, rule.Take, func(block statWeightBlock) rounds.MetricValues { return block.values }, int64(iterations),
+		"Round %d's block of lane %d holds %d values in a metric, where the baseline's holds %d.")
+	if failed != nil {
+		return failed
 	}
 
 	decision := rule.Step(request.Round, request.Live, blocks)

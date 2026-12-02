@@ -7,7 +7,6 @@ import {
 	BulkSimResult,
 	BulkSimStage,
 	ErrorOutcome,
-	ErrorOutcomeType,
 	ProgressMetrics,
 	RaidSimRequest,
 	RaidSimResult,
@@ -21,20 +20,30 @@ import { MAX_ITERATIONS } from '../../settings/precision';
 import { SimSignals } from '../../sim_signal_manager';
 import { noop } from '../../utils/misc';
 import { generateRequestId, WorkerPool, WorkerProgressCallback } from '../../workers/worker_pool';
-import { LanesDecision, messageOf, runLanes } from '../round_runner';
+import { abortedOutcome, decisionOf, messageOf, runLanes, sendErrorResult } from '../round_runner';
 
 // The worker that holds the session. A resize never removes worker 0.
 const SESSION_WORKER = 0;
 
-const makeAndSendBulkSimError = (err: string | ErrorOutcome, onProgress: WorkerProgressCallback): BulkSimResult => {
-	const errRes = BulkSimResult.create({ error: typeof err === 'string' ? ErrorOutcome.create({ message: err }) : err });
-	if (errRes.error?.message) console.error(errRes.error.message);
-	try {
-		onProgress(ProgressMetrics.create({ bulkStage: BulkSimStage.BulkSimStageError, finalBulkSimResult: errRes }));
-	} catch (error) {
-		console.error(messageOf(error));
-	}
-	return errRes;
+const makeAndSendBulkSimError = (err: string | ErrorOutcome, onProgress: WorkerProgressCallback): BulkSimResult =>
+	sendErrorResult(
+		err,
+		onProgress,
+		error => BulkSimResult.create({ error }),
+		finalBulkSimResult => ProgressMetrics.create({ bulkStage: BulkSimStage.BulkSimStageError, finalBulkSimResult }),
+		thrown => console.error(messageOf(thrown)),
+	);
+
+// As bulkSimProgressCounts in sim/core/bulk/progress.go: scaled together past the int32 range so the fractions hold.
+const bulkSimProgressCounts = (completed: number, total: number, projected: number) => {
+	const largest = Math.max(total, projected);
+	if (largest <= MAX_ITERATIONS) return { completedIterations: completed, totalIterations: total, projectedIterations: projected };
+	const scale = MAX_ITERATIONS / largest;
+	return {
+		completedIterations: Math.trunc(completed * scale),
+		totalIterations: Math.trunc(total * scale),
+		projectedIterations: Math.trunc(projected * scale),
+	};
 };
 
 const validateBulkSimRequest = (request: BulkSimRequest): string => {
@@ -66,9 +75,8 @@ const laneRequestOf = (base: RaidSimRequest, gear: EquipmentSpec | undefined): R
 	return { ...base, raid: { ...raid, parties: [{ ...party, players: [{ ...player, equipment: gear, consumables }, ...players] }, ...parties] } };
 };
 
-// What the race reads of a block: the raid's DPS by iteration, or the block's error.
-const raceBlockOf = (lane: number, result: RaidSimResult): BulkRaceBlock =>
-	BulkRaceBlock.create({ lane, values: result.error ? [] : result.raidMetrics?.dps?.allValues, error: result.error });
+// What the race reads of a block: the raid's DPS by iteration.
+const raceBlockOf = (lane: number, result: RaidSimResult): BulkRaceBlock => BulkRaceBlock.create({ lane, values: result.raidMetrics?.dps?.allValues ?? [] });
 
 /**
  * Batch in the browser, as runBulkRace in sim/core/bulk/bulk_sim.go runs it natively: the baseline and every candidate
@@ -104,49 +112,39 @@ export const runConcurrentBulkSim = async (
 		if (opened.failed) return makeAndSendBulkSimError(opened.failed, onProgress);
 		if (opened.lanes !== gears.length)
 			return makeAndSendBulkSimError(`The session opened ${opened.lanes} lanes for ${gears.length} gear sets.`, onProgress);
-		if (signals.abort.isTriggered()) return makeAndSendBulkSimError(ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeAborted }), onProgress);
+		if (signals.abort.isTriggered()) return makeAndSendBulkSimError(abortedOutcome(), onProgress);
 
 		let stage = opened.stage;
 		let baselineDps = 0;
 		let errorPct = 0;
 		let result: BulkSimResult | undefined;
-		const step = async (round: number, live: readonly number[], blocks: readonly RaidSimResult[]): Promise<LanesDecision> => {
-			const stepped = await workerPool.bulkRaceStep(
-				BulkRaceStepRequest.create({ session, round, blocks: blocks.map((block, i) => raceBlockOf(live[i], block)) }),
-				SESSION_WORKER,
-			);
-			if (stepped.failed) return { leave: [], end: true, projectedIterations: 0, failed: stepped.failed };
-			stage = stepped.stage;
-			baselineDps = stepped.baselineDps;
-			errorPct = stepped.errorPct;
-			result = stepped.result;
-			return { leave: stepped.leave, end: stepped.end, projectedIterations: Number(stepped.projectedIterations) };
+		const step = async (round: number, _live: readonly number[], blocks: readonly BulkRaceBlock[]) => {
+			const decided = await workerPool.bulkRaceStep(BulkRaceStepRequest.create({ session, round, blocks: [...blocks] }), SESSION_WORKER);
+			if (!decided.failed) {
+				stage = decided.stage;
+				baselineDps = decided.baselineDps;
+				errorPct = decided.errorPct;
+				result = decided.result;
+			}
+			return decisionOf(decided);
 		};
 
 		const failed = await runLanes(
 			{
 				laneCount: gears.length,
 				laneRequest: lane => laneRequestOf(base, gears[lane]),
-				take: (_, block) =>
-					RaidSimResult.create({
-						error: block.error,
-						raidMetrics: block.error ? undefined : { dps: { allValues: block.raidMetrics?.dps?.allValues ?? [] } },
-					}),
+				extract: raceBlockOf,
 				maxIterations: opened.maxIterations,
 				projectedIterations: Number(opened.projectedIterations),
 				step,
 				stepWorker: SESSION_WORKER,
 				onProgress: ({ completed, total, lanesDone, lanes, projected }) => {
-					const largest = Math.max(total, projected);
-					const scale = largest > MAX_ITERATIONS ? MAX_ITERATIONS / largest : 1;
 					// As the race's precisionProgress gives them natively: the finalist part's ± and target, none in the race part.
 					const finalist = stage === BulkSimStage.BulkSimStageFinalist;
 					onProgress(
 						ProgressMetrics.create({
 							bulkStage: stage,
-							completedIterations: Math.trunc(completed * scale),
-							totalIterations: Math.trunc(total * scale),
-							projectedIterations: Math.trunc(projected * scale),
+							...bulkSimProgressCounts(completed, total, projected),
 							completedSims: lanesDone,
 							totalSims: lanes,
 							dps: baselineDps,

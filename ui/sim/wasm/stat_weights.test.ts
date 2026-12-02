@@ -22,18 +22,18 @@ import {
 	UnitMetrics,
 } from '@generated/proto/api';
 import { Encounter } from '@generated/proto/common';
+import { advancingClock,heldBlockPool, roundOf, settle } from '@testing/sim/held_blocks';
 import { describe, expect, it, vi } from 'vitest';
 
-import { newSignals, type SimSignals } from '../sim_signal_manager';
-import type { WorkerPool, WorkerProgressCallback } from '../workers/worker_pool';
+import { newSignals } from '../sim_signal_manager';
+import type { WorkerPool } from '../workers/worker_pool';
 import { runConcurrentStatWeights } from './stat_weights';
 
 const SEED = 500n;
 const INT32_MAX = 2 ** 31 - 1;
 
-// A lane is told apart by its encounter's duration, a block's round by its seed.
+// A lane is told apart by its encounter's duration.
 const laneOf = (request: RaidSimRequest) => request.encounter!.duration;
-const roundOf = (request: RaidSimRequest) => Number(request.simOptions!.randomSeed - SEED) / 100;
 
 const laneRequest = (lane: number, iterations: number) =>
 	RaidSimRequest.create({
@@ -63,7 +63,7 @@ const statWeightRequests = (maxIterations: number, target?: StatWeightsTarget) =
 // action, which the rule does not read.
 const blockResult = (request: RaidSimRequest) => {
 	const n = request.simOptions!.iterations;
-	const value = (metric: number) => (i: number) => laneOf(request) * 1000 + roundOf(request) * 10 + metric + i / 1000;
+	const value = (metric: number) => (i: number) => laneOf(request) * 1000 + roundOf(request, SEED) * 10 + metric + i / 1000;
 	const metric = (m: number) =>
 		DistributionMetrics.create({ avg: m, stdev: 1, hist: { 1: 2 }, allValues: Array.from({ length: n }, (_, i) => value(m)(i)), aggregatorData: { n } });
 	const player = UnitMetrics.create({
@@ -85,14 +85,6 @@ const sentPlayer = (lane: number, round: number, n: number) => {
 	return UnitMetrics.create({ dps: metric(1), hps: metric(2), threat: metric(3), dtps: metric(4), tmi: metric(5), chanceOfDeath: lane / 100 });
 };
 
-type HeldBlock = {
-	request: RaidSimRequest;
-	workerIndex?: number;
-	ended: boolean;
-	end: (result?: RaidSimResult) => void;
-	report: (completedIterations: number) => void;
-};
-
 // A pool over Go's requests whose blocks end at once, or when the test ends them with hold, and whose step decides
 // from decide, by its request. The step's state is an opaque marker of the round it followed.
 const makePool = (
@@ -101,40 +93,17 @@ const makePool = (
 	decide: (request: RoundStepRequest) => Partial<RoundStepResult>,
 	{ hold = false } = {},
 ) => {
-	const held: HeldBlock[] = [];
+	const blocks = heldBlockPool(workers, { result: blockResult, endOnAbort: true, endAfter: hold ? undefined : () => 0 });
 	const weights = StatWeightsResult.create({ sampleCounts: { stats: [1, 2, 3] } });
 	const pool = {
-		getNumWorkers: () => workers,
+		...blocks.pool,
 		statWeightRequests: vi.fn(async (_request: StatWeightsRequest) => StatWeightRequestsData.clone(requests)),
-		resolvePresims: vi.fn(async (request: RaidSimRequest, _workerIndex?: number) => PresimResolveResult.create({ request })),
-		raidSimAsync: vi.fn(
-			(request: RaidSimRequest, onProgress: WorkerProgressCallback, signals: SimSignals, workerIndex?: number) =>
-				new Promise<RaidSimResult>(resolve => {
-					const block: HeldBlock = {
-						request,
-						workerIndex,
-						ended: false,
-						report: completedIterations => onProgress(ProgressMetrics.create({ completedIterations })),
-						end: result => {
-							if (block.ended) return;
-							block.ended = true;
-							unsubscribeAbort();
-							resolve(result ?? blockResult(request));
-						},
-					};
-					const unsubscribeAbort = signals.abort.onTrigger(async () =>
-						block.end(RaidSimResult.create({ error: ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeAborted }) })),
-					);
-					held.push(block);
-					if (!hold) setTimeout(() => block.end(), 0);
-				}),
-		),
 		roundStep: vi.fn(async (request: RoundStepRequest, _workerIndex?: number) =>
 			RoundStepResult.create({ state: RoundState.create({ rounds: request.round + 1, iterations: 7 * request.round }), ...decide(request) }),
 		),
 		statWeightCompute: vi.fn(async (_calc: StatWeightsCalcRequest) => weights),
 	};
-	return { pool, workerPool: pool as unknown as WorkerPool, held, weights };
+	return { ...blocks, pool, workerPool: pool as unknown as WorkerPool, weights };
 };
 
 // Ends the run in the last round of a lane's count, as the rule does at the cap.
@@ -156,9 +125,6 @@ const expectForward = (reports: ProgressMetrics[]) => {
 	}
 };
 
-// Every pending microtask and the timers due now run.
-const settle = () => new Promise(resolve => setTimeout(resolve, 0));
-
 describe('runConcurrentStatWeights', () => {
 	it("runs Go's lanes at one seed in blocks of 100, and steps each round with Go's rule, the last state and only the values the rule reads", async () => {
 		const requests = statWeightRequests(450);
@@ -170,10 +136,10 @@ describe('runConcurrentStatWeights', () => {
 		expect(result).toBe(weights);
 		expect(onProgress.mock.calls.at(-1)![0]).toMatchObject({ finalWeightResult: weights });
 		for (const { request } of held) {
-			expect(request.simOptions).toMatchObject({ randomSeed: SEED + BigInt(100 * roundOf(request)), saveAllValues: true, useLabeledRands: true });
-			expect(request.simOptions!.iterations).toBe(roundOf(request) === 4 ? 50 : 100);
+			expect(request.simOptions).toMatchObject({ randomSeed: SEED + BigInt(100 * roundOf(request, SEED)), saveAllValues: true, useLabeledRands: true });
+			expect(request.simOptions!.iterations).toBe(roundOf(request, SEED) === 4 ? 50 : 100);
 		}
-		expect(held.map(({ request }) => `${laneOf(request)}-${roundOf(request)}`).sort()).toEqual(
+		expect(held.map(({ request }) => `${laneOf(request)}-${roundOf(request, SEED)}`).sort()).toEqual(
 			[0, 1, 2, 3, 4, 5].flatMap(lane => [0, 1, 2, 3, 4].map(round => `${lane}-${round}`)).sort(),
 		);
 
@@ -211,7 +177,7 @@ describe('runConcurrentStatWeights', () => {
 			'045',
 			'045',
 		]);
-		const ran = (lane: number) => held.filter(({ request, ended }) => ended && laneOf(request) === lane).map(({ request }) => roundOf(request));
+		const ran = (lane: number) => held.filter(({ request, ended }) => ended && laneOf(request) === lane).map(({ request }) => roundOf(request, SEED));
 		expect(Math.max(...ran(3))).toBeLessThanOrEqual(2);
 		expect(Math.max(...ran(1))).toBeLessThanOrEqual(5);
 	});
@@ -234,8 +200,7 @@ describe('runConcurrentStatWeights', () => {
 					: { end: true, leave: live, weightsCalc: StatWeightsCalcRequest.create(), error: 0.04, weightStats: statsAfter(2) },
 			{ hold: true },
 		);
-		let now = 0;
-		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+		const clock = advancingClock();
 		const reports: ProgressMetrics[] = [];
 
 		const running = runConcurrentStatWeights(StatWeightsRequest.create({ target }), workerPool, progress => reports.push(progress), newSignals());
@@ -284,8 +249,7 @@ describe('runConcurrentStatWeights', () => {
 				() => ({ projectedIterations: BigInt(projected), weightStats: statsAt(100 / maxIterations) }),
 				{ hold: true },
 			);
-			let now = 0;
-			const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+			const clock = advancingClock();
 			const reports: ProgressMetrics[] = [];
 			const signals = newSignals();
 
@@ -327,7 +291,7 @@ describe('runConcurrentStatWeights', () => {
 
 		expect(pool.resolvePresims.mock.calls.map(([request]) => laneOf(request))).toEqual([0, 1, 2, 3, 4, 5]);
 		for (const [request, workerIndex] of pool.resolvePresims.mock.calls.slice(1)) {
-			const first = held.find(block => laneOf(block.request) === laneOf(request) && roundOf(block.request) === 0)!;
+			const first = held.find(block => laneOf(block.request) === laneOf(request) && roundOf(block.request, SEED) === 0)!;
 			expect(workerIndex).toBe(first.workerIndex);
 		}
 		for (const { request } of held) expect(request.raid!.parties[0].players[0].healingModel!.hps).toBe(10 + laneOf(request));
@@ -406,8 +370,7 @@ describe('runConcurrentStatWeights', () => {
 
 	it('ends the run with the error a progress callback throws', async () => {
 		const { workerPool, held } = makePool(2, statWeightRequests(1000), endAtTheCap(1000), { hold: true });
-		let now = 0;
-		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+		const clock = advancingClock();
 		vi.spyOn(console, 'error').mockImplementation(() => {});
 		const onProgress = vi.fn((progress: ProgressMetrics) => {
 			if (!progress.finalWeightResult) throw new Error('progress failed');

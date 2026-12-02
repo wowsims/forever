@@ -58,8 +58,8 @@ func TestSimTargetOfZeroIsAnError(t *testing.T) {
 			Live:   []int32{0},
 			Blocks: []*proto.RoundBlock{{Lane: 0, Player: &proto.UnitMetrics{}}},
 		})
-		if !strings.Contains(stepped.Failed.GetMessage(), "target_error_pct") {
-			t.Errorf("target %v: the round step gave %v, want a refusal naming target_error_pct", target, stepped)
+		if !strings.Contains(stepped.Failed.GetMessage(), "target_error_pct") || stepped.State != nil {
+			t.Errorf("target %v: the round step gave %v, want a refusal naming target_error_pct and no state", target, stepped)
 		}
 	}
 }

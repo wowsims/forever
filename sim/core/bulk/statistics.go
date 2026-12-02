@@ -4,7 +4,6 @@ import (
 	"math"
 
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/rounds"
 )
 
 // The factor by which two candidates' marginal half-widths added together overstate the standard error of their
@@ -17,13 +16,12 @@ func bulkSimCombinationErrorMultiplier(candidateCount int) float64 {
 
 // A row's DPS metrics from its per-iteration values, iteration i at seed `seed + i`, as the sim computes them over one
 // run: the first maximum and the last minimum keep their seeds. The values themselves and the histogram are left out.
-func bulkSimDistributionMetrics(blocks [][]float64, seed int64) *proto.DistributionMetrics {
-	var sums rounds.Sums
+func bulkSimDistributionMetrics(lane *raceLane, seed int64) *proto.DistributionMetrics {
+	sums := lane.sums
 	metrics := &proto.DistributionMetrics{Min: -1}
 	i := int64(0)
-	for _, values := range blocks {
+	for _, values := range lane.blocks {
 		for _, value := range values {
-			sums.Add(value)
 			if value > metrics.Max {
 				metrics.Max, metrics.MaxSeed = value, seed+i
 			}

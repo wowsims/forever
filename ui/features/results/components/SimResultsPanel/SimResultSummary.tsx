@@ -13,7 +13,7 @@ import { useResultFreshness } from '../../hooks/useResultFreshness';
 import { type ReferenceDiffs, referenceDiffs as computeReferenceDiffs } from '../../model/reference_diffs';
 import type { ResultFreshness } from '../../model/result_freshness';
 import type { SimResultsManager } from '../../model/results_manager';
-import { targetPrecisionLine } from '../../model/target_precision';
+import { finishedPrecisionLine } from '../../model/target_precision';
 import { type ResultMetric, toplineResultMetrics } from '../../model/topline_metrics';
 import { ResultMetricList } from '../ResultMetricList';
 
@@ -140,7 +140,7 @@ export const SimResultSummary = ({ results, onOpenBreakdown }: SimResultSummaryP
 			referenceDiffs={reference ? computeReferenceDiffs(current.simResult, reference.simResult) : undefined}
 			freshness={freshness}
 			swapped={swapped}
-			precision={targetPrecisionLine(current.simResult)}
+			precision={finishedPrecisionLine(current.simResult)}
 			onOpenBreakdown={onOpenBreakdown}
 			onSetReference={() => results.setReference()}
 			onSwapReference={() => results.swapReference()}

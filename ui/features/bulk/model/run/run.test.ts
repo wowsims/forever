@@ -564,10 +564,7 @@ describe('runBulkBatch', () => {
 			framesAtStart.push(bulkProgress(host.player)!.stage);
 			const sims = (args[3].candidates?.length ?? 0) + 1;
 			const tick = (bulkStage: BulkSimStage, completedIterations: number, totalIterations: number) => {
-				args[0].setSimProgress(ProgressMetrics.create({ bulkStage, completedIterations, totalIterations, totalSims: sims }), {
-					currentRound: 1,
-					totalRounds: 1,
-				});
+				args[0].setSimProgress(ProgressMetrics.create({ bulkStage, completedIterations, totalIterations, totalSims: sims }), 'title');
 				record();
 				const { current, total, readout } = bulkProgress(host.player)!;
 				bars.push(`${Math.ceil(current!)}/${total} ${readout}`);
@@ -618,14 +615,11 @@ describe('runBulkBatch', () => {
 		const host = batchHost({ mode: 'gear', bundles: [ARMS_BUNDLE], encounters: [CURRENT_ENCOUNTER_REF] });
 		patchBulkState(host.player, { items: [ItemSpec.create({ id: 5 })] });
 		const frames: Array<ReturnType<typeof bulkProgress>> = [];
+		const clock = vi.spyOn(Date.prototype, 'getTime').mockReturnValue(0);
 		vi.mocked(runCoreBulkSim).mockImplementation(async (...args) => {
-			const clock = vi.spyOn(Date.prototype, 'getTime').mockReturnValue(30_000);
+			clock.mockReturnValue(30_000);
 			const tick = (completedIterations: number, totalIterations: number, projectedIterations: number) => {
-				args[0].setSimProgress(ProgressMetrics.create({ completedIterations, totalIterations, projectedIterations }), {
-					currentRound: 1,
-					totalRounds: 1,
-					aggregateStartedAt: 0,
-				});
+				args[0].setSimProgress(ProgressMetrics.create({ completedIterations, totalIterations, projectedIterations }), 'title');
 				frames.push(bulkProgress(host.player));
 			};
 			// A total held at 40,000 while the rule projects 120,000: 30 s for 10,000, so 330 s for the other 110,000.

@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"math"
 	"slices"
+	"time"
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
@@ -63,6 +64,7 @@ type bulkRace struct {
 	pairs          []racePair        // The shown rows' adjacent pairs as the last round left them.
 	race           raceStageSnapshot // At the round the race part ended, when there was one.
 	errorPct       float64           // In the finalist part with a Target ±, the widest ± among the shown rows and the baseline at the last round; 0 otherwise.
+	raceEndedAt    time.Time         // When the race part ended, for the result's stage durations; no decision reads it.
 }
 
 type raceStageSnapshot struct {
@@ -101,7 +103,7 @@ func bulkRaceFinish(options *proto.SimOptions, maxIterations int32) raceFinish {
 	if core.SimTargeted(options) {
 		return raceFinish{targetPct: options.Precision.TargetErrorPct}
 	}
-	blocks := (int64(options.GetIterations()) + BulkRaceBlockIterations - 1) / BulkRaceBlockIterations
+	blocks := rounds.CeilDiv(int64(options.GetIterations()), BulkRaceBlockIterations)
 	return raceFinish{iterations: int32(min(blocks*BulkRaceBlockIterations, int64(maxIterations)))}
 }
 
@@ -142,7 +144,7 @@ func bulkRaceCeiling(candidates int64, shown int, iterations int64) int64 {
 	if iterations <= 0 {
 		return max(least, candidates)
 	}
-	return max(least, (candidates*BulkRaceFloorIterations+iterations-1)/iterations)
+	return max(least, rounds.CeilDiv(candidates*BulkRaceFloorIterations, iterations))
 }
 
 // The race reads raid DPS for every spec, whatever metric the request's precision names: its Target ± applies to raid
@@ -297,6 +299,7 @@ func (race *bulkRace) snapshotRace(n int32) {
 		baselineAvg: race.mean(0),
 		bestAvg:     race.mean(race.shownLanes[0]),
 	}
+	race.raceEndedAt = time.Now()
 }
 
 // An adjacent pair of shown rows, upper by mean first, and how far its order is settled.
@@ -338,7 +341,7 @@ func (race *bulkRace) shownPairs() []racePair {
 			pair.tie = gap+float64(BulkRaceSettleZ*se) <= limit // The product rounds before the sum, so no platform fuses the two.
 			if !pair.settled() && gap < limit {
 				needed := math.Ceil(math.Pow(BulkRaceSettleZ*d.Stdev()/(limit-gap), 2))
-				pair.tieAt = int64(math.Ceil(needed/BulkRaceBlockIterations) * BulkRaceBlockIterations)
+				pair.tieAt = int64(rounds.WholeBlocks(needed))
 			}
 		}
 		pairs = append(pairs, pair)
@@ -346,17 +349,13 @@ func (race *bulkRace) shownPairs() []racePair {
 	return pairs
 }
 
-// The baseline and every shown row meet the single sim's precision rule at n iterations.
+// The baseline and every shown row meet the single sim's precision rule at n iterations. With Target ± it reads
+// errorPct, which Step sets in the same round once the shown rows are fixed.
 func (race *bulkRace) precise(n int32) bool {
 	if race.finish.targetPct == 0 {
 		return n >= race.finish.iterations
 	}
-	for _, lane := range race.finishingLanes() {
-		if rounds.ErrorPct(race.lanes[lane].sums) > race.finish.targetPct {
-			return false
-		}
-	}
-	return true
+	return race.errorPct <= race.finish.targetPct
 }
 
 // The widest 95 % ± among the baseline and the shown rows, in percent of each one's mean.
@@ -385,10 +384,7 @@ func (race *bulkRace) paired(a, b int32) rounds.Sums {
 	var d rounds.Sums
 	blocksA, blocksB := race.lanes[a].blocks, race.lanes[b].blocks
 	for k := range min(len(blocksA), len(blocksB)) {
-		valuesB := blocksB[k]
-		for i, value := range blocksA[k][:min(len(blocksA[k]), len(valuesB))] {
-			d.Add(value - valuesB[i])
-		}
+		d.AddDifferences(blocksA[k][:min(len(blocksA[k]), len(blocksB[k]))], blocksB[k])
 	}
 	return d
 }
@@ -397,7 +393,7 @@ func pairedError(d rounds.Sums) float64 {
 	if d.N == 0 {
 		return 0
 	}
-	return d.Stdev() / math.Sqrt(float64(d.N))
+	return d.HalfWidth(1)
 }
 
 // The iterations the run is expected to reach, every lane together: those stepped, then what the live lanes are still

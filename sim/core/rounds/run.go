@@ -37,7 +37,8 @@ type Progress struct {
 	// The raid's DPS and HPS sums over the counted blocks whose round is not stepped, which a one-lane run shows with
 	// those of its stepped rounds.
 	AheadDps, AheadHps Sums
-	Forecast           bool // ProjectAhead gave the total: no round is stepped and the blocks' spread forecasts it.
+	Forecast           bool  // ProjectAhead gave the total: no round is stepped and the blocks' spread forecasts it.
+	Stepped            int32 // The rounds the rule has stepped.
 }
 
 type blockKey struct{ lane, round int32 }
@@ -82,7 +83,7 @@ func abortedResult() *proto.RaidSimResult {
 // Runs blocks round first, at most Workers at a time, and takes blocks of the next round for the lanes live now while
 // a round is still running. A block of a lane that leaves is aborted, and Run aborts every block still running when it
 // returns or panics. A block that panics makes Run panic, on the caller's goroutine.
-func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
+func Run[B any](plan Plan[B]) *proto.ErrorOutcome {
 	workers := max(1, plan.Workers)
 	ledger := NewLedger(plan.Lanes, plan.Rule)
 	jobs := make(chan blockJob, workers)
@@ -212,7 +213,7 @@ func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 		shownCompleted, shownTotal = done, total
 		plan.Progress(Progress{
 			Completed: done, Total: total, LanesDone: plan.Lanes - int32(len(ledger.Live())), Lanes: plan.Lanes, Projected: unheld,
-			AheadDps: aheadDps, AheadHps: aheadHps, Forecast: forecast,
+			AheadDps: aheadDps, AheadHps: aheadHps, Forecast: forecast, Stepped: ledger.Round(),
 		})
 		lastProgress = time.Now()
 	}
@@ -229,14 +230,14 @@ func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 		}
 		if len(inFlight) == 0 {
 			reportProgress(true)
-			return ledger.Round(), nil
+			return nil
 		}
 
 		var f finishedBlock
 		select {
 		case <-poll.C:
 			if plan.Signals.Abort.IsTriggered() {
-				return ledger.Round(), abortedResult().Error
+				return abortedResult().Error
 			}
 			// Parks the coordinator so that, with no block running, wasm returns to the JS event loop.
 			if plan.InWasm {
@@ -250,7 +251,7 @@ func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 			panic(f.panicked)
 		}
 		if plan.Signals.Abort.IsTriggered() {
-			return ledger.Round(), abortedResult().Error
+			return abortedResult().Error
 		}
 		// An aborted or failed block keeps what it reported.
 		report := inFlight[f.blockKey].last()
@@ -262,7 +263,7 @@ func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 		delete(inFlight, f.blockKey)
 		decisions, failed := ledger.Add(f.lane, f.round, f.result)
 		if failed != nil {
-			return ledger.Round(), failed
+			return failed
 		}
 		first := ledger.Round() - int32(len(decisions))
 		for i, decision := range decisions {
@@ -278,7 +279,7 @@ func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 				}
 			}
 			reportProgress(true)
-			return ledger.Round(), nil
+			return nil
 		}
 		// A finished block settles or drops out only when a round is stepped or its lane leaves.
 		if len(decisions) > 0 {
@@ -311,7 +312,7 @@ func Run[B any](plan Plan[B]) (rounds int32, failed *proto.ErrorOutcome) {
 			time.Sleep(time.Millisecond)
 			time.Sleep(time.Millisecond)
 			if plan.Signals.Abort.IsTriggered() {
-				return ledger.Round(), abortedResult().Error
+				return abortedResult().Error
 			}
 		}
 	}

@@ -13,7 +13,7 @@ import (
 // A race the browser schedules, held in the one wasm worker every round's values go to. It decides each round as
 // runBulkRace's race does, with the same rule.
 type bulkRaceSession struct {
-	race         *timedBulkRace
+	race         *bulkRace
 	baselineGear *proto.EquipmentSpec
 	candidates   []BulkSimCandidate
 	seed         int64
@@ -51,7 +51,7 @@ func BulkRaceOpen(request *proto.BulkRaceOpenRequest) (result *proto.BulkRaceOpe
 	candidates := bulkSimCandidates(bulkRequest)
 	shown := bulkSimShownResults(bulkRequest, len(candidates))
 	session := &bulkRaceSession{
-		race:         &timedBulkRace{bulkRace: newBulkRace(int32(len(candidates)), shown, bulkRequest.BaseRequest.SimOptions)},
+		race:         newBulkRace(int32(len(candidates)), shown, bulkRequest.BaseRequest.SimOptions),
 		baselineGear: GetBulkSimBaselineGear(bulkRequest),
 		candidates:   candidates,
 		seed:         seed,

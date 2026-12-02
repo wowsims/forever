@@ -1,18 +1,9 @@
-import {
-	ErrorOutcome,
-	ErrorOutcomeType,
-	ProgressMetrics,
-	RaidSimResult,
-	RoundState,
-	RoundStepRequest,
-	StatSweepRequest,
-	StatSweepResult,
-} from '@generated/proto/api';
+import { ErrorOutcome, ProgressMetrics, StatSweepRequest, StatSweepResult } from '@generated/proto/api';
 
 import { statSweepTargeted } from '../settings/precision';
 import { SimSignals } from '../sim_signal_manager';
 import { WorkerPool, WorkerProgressCallback } from '../workers/worker_pool';
-import { int32Counts, LanesDecision, messageOf, runLanes, valuesBlockOf } from './round_runner';
+import { abortedOutcome, messageOf, progressCounts, roundDecider, runLanes, valuesBlockOf } from './round_runner';
 
 /**
  * One stat's sweep on two or more workers, as runStatSweep in sim/core/statsweep.go runs it natively: the steps as lanes
@@ -44,22 +35,9 @@ export const runConcurrentStatSweep = async (
 		return finish(ErrorOutcome.create({ message: messageOf(error) }));
 	}
 	if (data.error) return finish(data.error);
-	if (signals.abort.isTriggered()) return finish(ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeAborted }));
+	if (signals.abort.isTriggered()) return finish(abortedOutcome());
 	const rule = data.rule!;
-	let state: RoundState | undefined;
 	let precisionError = 0;
-
-	const step = async (round: number, live: readonly number[], blocks: readonly RaidSimResult[], workerIndex: number): Promise<LanesDecision> => {
-		const result = await workerPool.roundStep(
-			RoundStepRequest.create({ rule, state, round, live: [...live], blocks: blocks.map((block, i) => valuesBlockOf(live[i], block)) }),
-			workerIndex,
-		);
-		if (result.failed) return { leave: [], end: true, projectedIterations: 0, failed: result.failed };
-		state = result.state;
-		lanes = result.sweep?.lanes ?? lanes;
-		precisionError = result.error;
-		return { leave: result.leave, end: result.end, projectedIterations: Number(result.projectedIterations) };
-	};
 
 	const failed = await runLanes(
 		{
@@ -68,11 +46,15 @@ export const runConcurrentStatSweep = async (
 			maxIterations: rule.maxIterations,
 			// Every lane at the cap, the most the run can reach.
 			projectedIterations: data.lanes.length * rule.maxIterations,
-			step,
-			onProgress: ({ completed, total, lanesDone, lanes: laneCount }) =>
+			extract: valuesBlockOf,
+			step: roundDecider(workerPool, rule, result => {
+				lanes = result.sweep?.lanes ?? lanes;
+				precisionError = result.error;
+			}),
+			onProgress: ({ completed, total, lanesDone, lanes: laneCount, stepped }) =>
 				onProgress(
 					ProgressMetrics.create({
-						...int32Counts(completed, total, statSweepTargeted(request) && !state),
+						...progressCounts(completed, total, statSweepTargeted(request) && stepped === 0),
 						completedSims: lanesDone,
 						totalSims: laneCount,
 						sweepLanes: StatSweepResult.create({ lanes }),

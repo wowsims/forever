@@ -84,7 +84,7 @@ func sweepBytes(t *testing.T, result *proto.StatSweepResult) []byte {
 	return bytes
 }
 
-// The sweep's rounds decided by RoundStep alone, as the browser runs them: each block cut to the five metrics' values
+// The sweep's rounds decided by RoundStep alone, as the browser runs them: each block cut to what the browser sends
 // and the state round-tripped as bytes.
 type roundStepSweep struct {
 	t      *testing.T
@@ -94,46 +94,31 @@ type roundStepSweep struct {
 	error  float64 // The last round's.
 }
 
-func (r *roundStepSweep) Take(_ int32, result *proto.RaidSimResult) *proto.UnitMetrics {
-	player := result.RaidMetrics.Parties[0].Players[0]
-	values := func(metric *proto.DistributionMetrics) *proto.DistributionMetrics {
-		return &proto.DistributionMetrics{AllValues: metric.AllValues}
-	}
-	return &proto.UnitMetrics{Dps: values(player.Dps), Hps: values(player.Hps), Threat: values(player.Threat), Dtps: values(player.Dtps), Tmi: values(player.Tmi)}
+func (r *roundStepSweep) Take(lane int32, result *proto.RaidSimResult) *proto.RoundBlock {
+	return browserBlock(lane, result)
 }
 
-func (r *roundStepSweep) Step(round int32, live []int32, blocks []*proto.UnitMetrics) rounds.Decision {
-	request := &proto.RoundStepRequest{Rule: r.rule, State: r.state, Round: round, Live: live}
-	for i, lane := range live {
-		request.Blocks = append(request.Blocks, &proto.RoundBlock{Lane: lane, Player: blocks[i]})
-	}
-	got := core.RoundStep(request)
+func (r *roundStepSweep) Step(round int32, live []int32, blocks []*proto.RoundBlock) rounds.Decision {
+	got := core.RoundStep(&proto.RoundStepRequest{Rule: r.rule, State: r.state, Round: round, Live: live, Blocks: blocks})
 	if got.Failed != nil {
 		r.t.Fatalf("round %d: RoundStep failed %v", round, got.Failed)
 	}
-	bytes, err := googleProto.Marshal(got.State)
-	if err != nil {
-		r.t.Fatal(err)
-	}
-	r.state = &proto.RoundState{}
-	if err := googleProto.Unmarshal(bytes, r.state); err != nil {
-		r.t.Fatal(err)
-	}
+	r.state = overTheWire(r.t, got.State)
 	r.result = got.Sweep
 	r.error = got.Error
 	return rounds.Decision{Leave: got.Leave, End: got.End, Projected: got.ProjectedIterations}
 }
 
-// A sweep run on RunLanes with every round decided by RoundStep equals the native entry point's byte for byte, and each
-// kept lane's five metrics are a plain sim's of that lane's request at the same seed and count. A lane folds every
-// value one at a time and a plain sim combines its blocks, so the two agree within the float noise of that combining,
-// the tolerance CompareConcurrentSimResultsTest holds results to.
 // Within the 1e-8 absolute or 1e-9 relative difference CompareConcurrentSimResultsTest allows.
 func withinCombiningNoise(got, want float64) bool {
 	diff := math.Abs(got - want)
 	return diff <= 1e-8 || diff <= 1e-9*min(math.Abs(got), math.Abs(want))
 }
 
+// A sweep run on RunLanes with every round decided by RoundStep equals the native entry point's byte for byte, and each
+// kept lane's five metrics are a plain sim's of that lane's request at the same seed and count. A lane folds every
+// value one at a time and a plain sim combines its blocks, so the two agree within the float noise of that combining,
+// the tolerance CompareConcurrentSimResultsTest holds results to.
 func TestStatSweepLanesAreRoundStepsAndPlainSims(t *testing.T) {
 	for name, request := range furySweeps() {
 		native := furySweepResult(name, request)
@@ -142,7 +127,7 @@ func TestStatSweepLanesAreRoundStepsAndPlainSims(t *testing.T) {
 		}
 		data := core.StatSweepRequests(googleProto.Clone(request).(*proto.StatSweepRequest))
 		stepper := &roundStepSweep{t: t, rule: data.Rule}
-		if _, failed := core.RunLanes(core.LanesRun[*proto.UnitMetrics]{
+		if failed := core.RunLanes(core.LanesRun[*proto.RoundBlock]{
 			Lanes:         int32(len(data.Lanes)),
 			Lane:          laneClones(data.Lanes),
 			MaxIterations: data.Rule.MaxIterations,

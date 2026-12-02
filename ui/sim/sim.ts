@@ -83,7 +83,7 @@ import { isSameSpecArm } from './proto/spec_functions';
 import { StatCap, Stats } from './proto/stats';
 import { Encounter } from './raid/encounter';
 import { Raid } from './raid/raid';
-import { DEFAULT_TARGET_ERROR_PCT, MAX_ITERATIONS, precisionModeFromProto, precisionModeToProto, simTargeted } from './settings/precision';
+import { MAX_ITERATIONS, precisionModeFromProto, precisionModeToProto, simTargeted } from './settings/precision';
 import { SimRuns } from './sim_runs';
 import { RequestTypes, SimSignalManager, type SimSignals } from './sim_signal_manager';
 import { batch } from './state/batch';
@@ -98,7 +98,7 @@ import { getEnumValues } from './utils/collections';
 import { environmentOf } from './utils/env';
 import { hashString, noop } from './utils/misc';
 import { runConcurrentBulkSim, runConcurrentStatSweep, runConcurrentStatWeights, runFixedSim, runPrecisionTargetSim } from './wasm';
-import { ROUND_BLOCK_ITERATIONS } from './wasm/rounds_constants_auto_gen';
+import { ROUND_BLOCK_ITERATIONS, ROUND_DEFAULT_TARGET_ERROR_PCT } from './wasm/rounds_constants_auto_gen';
 import { generateRequestId, WorkerPool, WorkerProgressCallback } from './workers/worker_pool';
 
 export const WASM_CONCURRENCY_STORAGE_KEY = `${LOCAL_STORAGE_PREFIX}_wasmconcurrency`;
@@ -1063,7 +1063,7 @@ export class Sim {
 			return {
 				precisionMode: 'target',
 				iterations: Sim.DEFAULT_ITERATIONS,
-				targetErrorPct: DEFAULT_TARGET_ERROR_PCT,
+				targetErrorPct: ROUND_DEFAULT_TARGET_ERROR_PCT,
 				maxIterationMultiplier: Sim.DEFAULT_MAX_WITHOUT_POWER_TOOLS,
 			};
 		}
@@ -1126,7 +1126,7 @@ export class Sim {
 			const ownCount = ![0, ...Sim.ITERATION_PRESETS].includes(proto.iterations);
 			this.setPrecisionMode(precisionModeFromProto(proto.precisionMode, ownCount ? 'iterations' : 'target'));
 			// Proto3 cannot tell an unset field from 0, so a target of 0 or less reads as the default.
-			this.setTargetErrorPct(proto.targetErrorPct > 0 ? proto.targetErrorPct : DEFAULT_TARGET_ERROR_PCT);
+			this.setTargetErrorPct(proto.targetErrorPct > 0 ? proto.targetErrorPct : ROUND_DEFAULT_TARGET_ERROR_PCT);
 			this.setMaxIterationMultiplier(proto.maxIterationMultiplier);
 			// A phase saved past Unknown, the last one the database holds, reads as Unknown, which lists the same items.
 			this.setPhase(Math.min(proto.phase || CURRENT_PHASE, ContentPhase.ContentPhaseUnknown));

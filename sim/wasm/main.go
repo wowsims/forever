@@ -31,16 +31,25 @@ func main() {
 	js.Global().Set("reforgeOptimizeAsync", js.FuncOf(reforgeOptimizeAsync))
 	js.Global().Set("raidSim", js.FuncOf(raidSim))
 	js.Global().Set("raidSimJson", js.FuncOf(raidSimJson))
-	js.Global().Set("raidSimAsync", js.FuncOf(raidSimAsync))
+	js.Global().Set("raidSimAsync", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		return asyncProtoCall(args, &proto.RaidSimRequest{}, core.RunRaidSimAsync)
+	}))
 	js.Global().Set("raidSimResultCombination", js.FuncOf(raidSimResultCombination))
-	js.Global().Set("bulkSimAsync", js.FuncOf(bulkSimAsync))
+	// A whole Batch run in this worker. The page sends the candidates: nothing here generates them.
+	js.Global().Set("bulkSimAsync", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		return asyncProtoCall(args, &proto.BulkSimRequest{}, bulk.BulkSimAsync)
+	}))
 	js.Global().Set("bulkCombinationCount", js.FuncOf(bulkCombinationCount))
 	js.Global().Set("bulkCandidates", js.FuncOf(bulkCandidates))
 	js.Global().Set("statWeights", js.FuncOf(statWeights))
-	js.Global().Set("statWeightsAsync", js.FuncOf(statWeightsAsync))
+	js.Global().Set("statWeightsAsync", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		return asyncProtoCall(args, &proto.StatWeightsRequest{}, core.StatWeightsAsync)
+	}))
 	js.Global().Set("statWeightRequests", js.FuncOf(statWeightRequests))
 	js.Global().Set("statWeightCompute", js.FuncOf(statWeightCompute))
-	js.Global().Set("statSweepAsync", js.FuncOf(statSweepAsync))
+	js.Global().Set("statSweepAsync", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		return asyncProtoCall(args, &proto.StatSweepRequest{}, core.StatSweepAsync)
+	}))
 	js.Global().Set("statSweepRequests", js.FuncOf(func(_ js.Value, args []js.Value) any {
 		return protoCall(args, &proto.StatSweepRequest{}, core.StatSweepRequests)
 	}))
@@ -205,9 +214,8 @@ func reforgeOptimizeAsync(this js.Value, args []js.Value) any {
 		// An unrecovered panic here kills the whole wasm instance, not just this call.
 		defer func() {
 			if err := recover(); err != nil {
-				errStr := core.RecoveredError(err).Message
 				reporter <- &proto.ProgressMetrics{
-					FinalReforgeResult: &proto.ReforgeOptimizeResult{Error: &proto.ErrorOutcome{Message: errStr}},
+					FinalReforgeResult: &proto.ReforgeOptimizeResult{Error: core.RecoveredError(err)},
 				}
 				close(reporter)
 			}
@@ -268,22 +276,6 @@ func raidSimJson(this js.Value, args []js.Value) any {
 	return response
 }
 
-func raidSimAsync(this js.Value, args []js.Value) any {
-	rsr := &proto.RaidSimRequest{}
-	if err := googleProto.Unmarshal(getArgsBinary(args[0]), rsr); err != nil {
-		log.Printf("Failed to parse request: %s", err)
-		return nil
-	}
-
-	requestId := readRequestId(args[2])
-
-	reporter := make(chan *proto.ProgressMetrics, 100)
-
-	go core.RunRaidSimAsync(rsr, reporter, requestId)
-	go processAsyncProgress(args[1], reporter)
-	return js.Undefined()
-}
-
 func statWeights(this js.Value, args []js.Value) any {
 	swr := &proto.StatWeightsRequest{}
 	if err := googleProto.Unmarshal(getArgsBinary(args[0]), swr); err != nil {
@@ -302,52 +294,6 @@ func statWeights(this js.Value, args []js.Value) any {
 	js.CopyBytesToJS(outArray, outbytes)
 
 	return outArray
-}
-
-func statWeightsAsync(this js.Value, args []js.Value) any {
-	rsr := &proto.StatWeightsRequest{}
-	if err := googleProto.Unmarshal(getArgsBinary(args[0]), rsr); err != nil {
-		log.Printf("Failed to parse request: %s", err)
-		return nil
-	}
-
-	requestId := readRequestId(args[2])
-
-	reporter := make(chan *proto.ProgressMetrics, 100)
-	go core.StatWeightsAsync(rsr, reporter, requestId)
-	go processAsyncProgress(args[1], reporter)
-	return js.Undefined()
-}
-
-func statSweepAsync(this js.Value, args []js.Value) any {
-	request := &proto.StatSweepRequest{}
-	if err := googleProto.Unmarshal(getArgsBinary(args[0]), request); err != nil {
-		log.Printf("Failed to parse request: %s", err)
-		return nil
-	}
-
-	requestId := readRequestId(args[2])
-
-	reporter := make(chan *proto.ProgressMetrics, 100)
-	go core.StatSweepAsync(request, reporter, requestId)
-	go processAsyncProgress(args[1], reporter)
-	return js.Undefined()
-}
-
-// A whole Batch run in this worker. The page sends the candidates: nothing here generates them.
-func bulkSimAsync(this js.Value, args []js.Value) any {
-	request := &proto.BulkSimRequest{}
-	if err := googleProto.Unmarshal(getArgsBinary(args[0]), request); err != nil {
-		log.Printf("Failed to parse request: %s", err)
-		return nil
-	}
-
-	requestId := readRequestId(args[2])
-
-	reporter := make(chan *proto.ProgressMetrics, 100)
-	bulk.BulkSimAsync(request, reporter, requestId)
-	go processAsyncProgress(args[1], reporter)
-	return js.Undefined()
 }
 
 func statWeightRequests(this js.Value, args []js.Value) any {
@@ -400,8 +346,7 @@ func raidSimResultCombination(this js.Value, args []js.Value) any {
 	combineRes := func() (res *proto.RaidSimResult) {
 		defer func() {
 			if err := recover(); err != nil {
-				errStr := core.RecoveredError(err).Message
-				res = &proto.RaidSimResult{Error: &proto.ErrorOutcome{Message: errStr}}
+				res = &proto.RaidSimResult{Error: core.RecoveredError(err)}
 			}
 		}()
 		return core.CombineConcurrentSimResults(combRequest.Results, combRequest.Debug)
@@ -496,6 +441,19 @@ func simlCall[Req, Res googleProto.Message](args []js.Value, req Req, handle fun
 	return protoCall(args, req, func(req Req) Res { return handle(req, simlNames) })
 }
 
+// Starts run on the request in args[0] with the id in args[2], and hands each progress message to the function in
+// args[1]; nil when the request does not unmarshal. run starts its own goroutine.
+func asyncProtoCall[Req googleProto.Message](args []js.Value, req Req, run func(Req, chan *proto.ProgressMetrics, string)) any {
+	if err := googleProto.Unmarshal(getArgsBinary(args[0]), req); err != nil {
+		log.Printf("Failed to parse request: %s", err)
+		return nil
+	}
+	reporter := make(chan *proto.ProgressMetrics, 100)
+	run(req, reporter, readRequestId(args[2]))
+	go processAsyncProgress(args[1], reporter)
+	return js.Undefined()
+}
+
 // Answers the request in args[0] with handle as a Uint8Array, or nil when the request does not unmarshal.
 func protoCall[Req, Res googleProto.Message](args []js.Value, req Req, handle func(Req) Res) any {
 	if err := googleProto.Unmarshal(getArgsBinary(args[0]), req); err != nil {
@@ -545,7 +503,7 @@ func processAsyncProgress(progFunc js.Value, reporter chan *proto.ProgressMetric
 		js.CopyBytesToJS(outArray, outbytes)
 		progFunc.Invoke(outArray)
 
-		if progMetric.FinalWeightResult != nil || progMetric.FinalRaidResult != nil || progMetric.FinalBulkSimResult != nil || progMetric.FinalReforgeResult != nil || progMetric.FinalSweepResult != nil {
+		if core.IsFinalProgress(progMetric) {
 			return
 		}
 	}

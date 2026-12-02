@@ -1,6 +1,7 @@
 import { Sim } from '@sim/sim';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { makePrecisionSim } from '@testing/sim/precision_sim';
+import { withSimHost } from '@testing/storybook/fixtures/models';
 
 import { SimPrecisionPopover } from './SimPrecisionPopover';
 
@@ -21,13 +22,13 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Target: Story = {
-	args: { sim: makePrecisionSim({ precisionMode: 'target', targetErrorPct: 0.2, maxIterationMultiplier: 0 }) },
+	decorators: [withSimHost({ sim: makePrecisionSim({ precisionMode: 'target', targetErrorPct: 0.2, maxIterationMultiplier: 0 }) })],
 };
 
 export const TargetWithMax: Story = {
-	args: { sim: makePrecisionSim({ precisionMode: 'target', targetErrorPct: 0.1, maxIterationMultiplier: 50 }) },
+	decorators: [withSimHost({ sim: makePrecisionSim({ precisionMode: 'target', targetErrorPct: 0.1, maxIterationMultiplier: 50 }) })],
 };
 
 export const Iterations: Story = {
-	args: { sim: makePrecisionSim({ precisionMode: 'iterations', iterations: Sim.DEFAULT_ITERATIONS }) },
+	decorators: [withSimHost({ sim: makePrecisionSim({ precisionMode: 'iterations', iterations: Sim.DEFAULT_ITERATIONS }) })],
 };

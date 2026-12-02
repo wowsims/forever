@@ -9,16 +9,14 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
-// A side's paired sums in statWeightRunValues order.
+// A side's paired sums in rounds.Metrics order.
 type statWeightPairs [5]rounds.Sums
 
 // Folds a block's paired differences into the sums, per metric: each iteration's value less the baseline's at the
 // same seed, in iteration order. Folded block by block, the sums keep the bits of one fold over the whole run.
-func (pairs *statWeightPairs) add(baseline, values statWeightRunValues) {
+func (pairs *statWeightPairs) add(baseline, values rounds.MetricValues) {
 	for metric := range pairs {
-		for i, value := range values[metric] {
-			pairs[metric].Add(value - baseline[metric][i])
-		}
+		pairs[metric].AddDifferences(values[metric], baseline[metric])
 	}
 }
 
@@ -32,7 +30,7 @@ func (pairs *statWeightPairs) proto() *proto.StatWeightsSidePairs {
 
 // What the rule keeps of a block: the first player's per-iteration values and the iterations it died in.
 type statWeightBlock struct {
-	values statWeightRunValues
+	values rounds.MetricValues
 	deaths int32
 }
 
@@ -85,7 +83,7 @@ func newStatWeightRule(roundRule *proto.RoundRule) *statWeightRule {
 		if len(rule.metrics) == 0 {
 			rule.metrics = []proto.StatWeightsTargetMetric{proto.StatWeightsTargetMetric_StatWeightsTargetMetricDps}
 		}
-		rule.deathRounds = int32((int64(rule.floor) + rounds.BlockIterations - 1) / rounds.BlockIterations)
+		rule.deathRounds = int32(rounds.CeilDiv(int64(rule.floor), rounds.BlockIterations))
 	}
 	for stat, data := range precision.Stats {
 		var lanes []int32
@@ -106,13 +104,9 @@ func newStatWeightRule(roundRule *proto.RoundRule) *statWeightRule {
 }
 
 // Each stat's unit stat, whether it is done and how far it is toward that. With a target: the iterations per side it
-// ran over those perSide expects it to reach in weights, 0 without weights and 1 once done. Without one every stat runs
-// the count in the same rounds, so each is as far as the baseline is through it.
-func (rule *statWeightRule) progressOf(weights *StatWeightsResult) []*proto.StatWeightsStatProgress {
-	var perSide []float64
-	if weights != nil {
-		perSide = rule.perSide(weights)
-	}
+// ran over those perSide expects it to reach, 0 without weights (a nil perSide) and 1 once done. Without one every stat
+// runs the count in the same rounds, so each is as far as the baseline is through it.
+func (rule *statWeightRule) progressOf(perSide []float64) []*proto.StatWeightsStatProgress {
 	progress := make([]*proto.StatWeightsStatProgress, len(rule.done))
 	for stat, done := range rule.done {
 		row := &proto.StatWeightsStatProgress{UnitStat: rule.precision.Stats[stat].UnitStat, Done: done}
@@ -122,7 +116,7 @@ func (rule *statWeightRule) progressOf(weights *StatWeightsResult) []*proto.Stat
 			row.Done = rule.iterations >= rule.maxIterations
 		case done:
 			row.Progress = 1
-		case weights != nil:
+		case perSide != nil:
 			row.Progress = float64(rule.lanes[rule.statLanes[stat][0]].pairs[0].N) / perSide[stat]
 		}
 		progress[stat] = row
@@ -145,10 +139,7 @@ func statWeightRoundRule(target *proto.StatWeightsTarget, requests *proto.StatWe
 	maxIterations := iterations
 	if target != nil {
 		precision.Target = target
-		maxIterations = math.MaxInt32
-		if target.MaxIterationMultiplier > 0 {
-			maxIterations = int32(min(int64(iterations)*int64(target.MaxIterationMultiplier), math.MaxInt32))
-		}
+		maxIterations = maxIterationsOf(target.MaxIterationMultiplier, int64(iterations))
 	}
 	return &proto.RoundRule{MaxIterations: maxIterations, Weights: precision}
 }
@@ -200,7 +191,7 @@ func (rule *statWeightRule) Load(state *proto.RoundState) {
 }
 
 func (rule *statWeightRule) Take(_ int32, result *proto.RaidSimResult) statWeightBlock {
-	values := statWeightValuesOf(result)
+	values := rounds.MetricValuesOf(result)
 	chanceOfDeath := result.RaidMetrics.Parties[0].Players[0].ChanceOfDeath
 	return statWeightBlock{values: values, deaths: int32(math.Round(chanceOfDeath * float64(len(values[0]))))}
 }
@@ -236,9 +227,8 @@ func (rule *statWeightRule) Step(round int32, live []int32, blocks []statWeightB
 		return rounds.Decision{Leave: live, End: true}
 	}
 	rule.errorCi = rule.widestEpCi(weights)
-	// Read once this round's stats have left.
-	defer func() { rule.statProgress = rule.progressOf(weights) }()
 	if rule.iterations >= rule.maxIterations {
+		rule.statProgress = rule.progressOf(rule.perSide(weights))
 		return rounds.Decision{Leave: live, End: true}
 	}
 	var leave []int32
@@ -260,13 +250,16 @@ func (rule *statWeightRule) Step(round int32, live []int32, blocks []statWeightB
 			}
 		}
 	}
+	// Read once this round's stats have left.
+	perSide := rule.perSide(weights)
+	rule.statProgress = rule.progressOf(perSide)
 	if !slices.Contains(rule.done, false) {
 		leave = append(leave, 0)
 		slices.Sort(leave)
 		return rounds.Decision{Leave: leave, End: true}
 	}
 	slices.Sort(leave)
-	return rounds.Decision{Leave: leave, Projected: rule.projected(weights)}
+	return rounds.Decision{Leave: leave, Projected: rule.projected(perSide)}
 }
 
 func (rule *statWeightRule) finish(stat int, leave []int32) []int32 {
@@ -297,7 +290,7 @@ func (rule *statWeightRule) met(weights *StatWeightsResult, stat int) bool {
 func (rule *statWeightRule) epCi(weights *StatWeightsResult, stat int, metric proto.StatWeightsTargetMetric) float64 {
 	unitStat := rule.unitStat(stat)
 	epStdev := statWeightEpStdev(weights, rule.precision.EpReferenceStat, rule.precision.HpsReferenceStat, metric, unitStat)
-	return rounds.Z90 * epStdev / math.Sqrt(weights.SampleCounts.Get(unitStat))
+	return rounds.HalfWidth(rounds.Z90, epStdev, weights.SampleCounts.Get(unitStat))
 }
 
 // The widest EP ± among the stats not done, in every targeted metric, leaving out a ± that is not a number, which met
@@ -334,8 +327,7 @@ func (rule *statWeightRule) unitStat(stat int) stats.UnitStat {
 
 // The iterations every lane together is expected to reach: per stat, its sides times its iterations per side, and the
 // baseline as far as the furthest stat.
-func (rule *statWeightRule) projected(weights *StatWeightsResult) int64 {
-	perSide := rule.perSide(weights)
+func (rule *statWeightRule) projected(perSide []float64) int64 {
 	var total, furthest int64
 	for stat, lanes := range rule.statLanes {
 		total += int64(len(lanes)) * int64(perSide[stat])

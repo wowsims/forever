@@ -57,12 +57,14 @@ export function zTest(
 	return { z, isDiff: z > ROUND_Z95 };
 }
 
+export const halfWidth = (z: number, sd: number, n: number) => (z * sd) / Math.sqrt(n);
+
 export function stDevToConf90(stDev: number, N: number) {
-	return (ROUND_Z90 * stDev) / Math.sqrt(N);
+	return halfWidth(ROUND_Z90, stDev, N);
 }
 
 export function stDevToConf95(stDev: number, N: number) {
-	return (ROUND_Z95 * stDev) / Math.sqrt(N);
+	return halfWidth(ROUND_Z95, stDev, N);
 }
 
 export function permutations<T>(arr: Array<T>, k: number): Array<Array<T>> {

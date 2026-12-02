@@ -32,10 +32,7 @@ const meta = {
 				onChange={fn()}
 				defaultIterations={10000}
 				idPrefix="stat-sweep-precision"
-				targetLabel={precisionText('target_ci')}
-				targetTooltip={precisionText('target_ci_tooltip')}
-				iterationsTooltip={precisionText('iterations_tooltip')}
-				maxMultiplierTooltip={precisionText('max_multiplier_tooltip')}
+				text={precisionText}
 				maxDecimalDigits={2}
 			/>
 		),

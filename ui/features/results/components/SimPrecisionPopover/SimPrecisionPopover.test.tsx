@@ -1,6 +1,7 @@
 import { Sim } from '@sim/sim';
+import { renderWithHost } from '@testing/react';
 import { makePrecisionSim } from '@testing/sim/precision_sim';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { SimPrecisionPopover } from './SimPrecisionPopover';
@@ -10,7 +11,7 @@ vi.mock('../../../../tracking/utils', () => ({ trackEvent: tracked }));
 
 const mount = (settings: Parameters<typeof makePrecisionSim>[0]) => {
 	const sim = makePrecisionSim(settings);
-	render(<SimPrecisionPopover sim={sim} />);
+	renderWithHost(<SimPrecisionPopover />, { sim });
 	return sim;
 };
 

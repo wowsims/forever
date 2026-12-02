@@ -2,10 +2,15 @@ import {
 	DistributionMetrics,
 	ErrorOutcome,
 	ErrorOutcomeType,
+	PresimResolveResult,
 	ProgressMetrics,
 	RaidSimRequest,
 	RaidSimResult,
 	RoundBlock,
+	RoundRule,
+	RoundState,
+	RoundStepRequest,
+	RoundStepResult,
 	UnitMetrics,
 } from '@generated/proto/api';
 import { HealingModel } from '@generated/proto/common';
@@ -14,7 +19,8 @@ import { SimRequest } from '@worker/types';
 import { MAX_ITERATIONS } from '../settings/precision';
 import { newSignals, SimSignals } from '../sim_signal_manager';
 import { noop } from '../utils/misc';
-import { generateRequestId, WorkerPool } from '../workers/worker_pool';
+import { ceilDiv, mergeSums, NO_SUMS, type Sums, sumsOfMetric } from '../utils/sums';
+import { generateRequestId, WorkerPool, WorkerProgressCallback } from '../workers/worker_pool';
 import { ROUND_BLOCK_ITERATIONS } from './rounds_constants_auto_gen';
 
 const PROGRESS_INTERVAL_MS = 100;
@@ -29,7 +35,7 @@ export interface LanesDecision {
 	failed?: ErrorOutcome;
 }
 
-export interface LanesProgress {
+interface LanesProgress {
 	/** Iterations, every lane together. */
 	completed: number;
 	total: number;
@@ -46,23 +52,11 @@ export interface LanesProgress {
 	aheadHps: Sums;
 	/** `projectAhead` gave the total: no round is stepped and the blocks' spread forecasts it. */
 	forecast: boolean;
+	/** The rounds the rule has stepped. */
+	stepped: number;
 }
 
-/** A metric's count, sum and sum of squares over iterations, as rounds.Sums in sim/core/rounds/sums.go. */
-export interface Sums {
-	n: number;
-	sum: number;
-	sumSq: number;
-}
-
-const NO_SUMS: Sums = { n: 0, sum: 0, sumSq: 0 };
-const plus = (a: Sums, b: Sums): Sums => ({ n: a.n + b.n, sum: a.sum + b.sum, sumSq: a.sumSq + b.sumSq });
-const sumsOfMetric = ({ avg, aggregatorData }: DistributionMetrics): Sums => {
-	const n = aggregatorData?.n ?? 0;
-	return { n, sum: avg * n, sumSq: aggregatorData?.sumSq ?? 0 };
-};
-
-export interface LanesRun {
+interface LanesRun<B> {
 	laneCount: number;
 	/**
 	 * A lane's request, built when a block or a presim needs it, so the run holds no request per lane but lane 0's. Every
@@ -83,16 +77,16 @@ export interface LanesRun {
 	 * 0 keeps the total it had.
 	 */
 	projectAhead?: (dps: Sums, hps: Sums) => number;
+	/** What the run keeps of a lane's block until its round is decided. Never called for a block that holds an error. */
+	extract: (lane: number, result: RaidSimResult) => B;
 	/**
-	 * One call per completed round, rounds in order: block `round` of every live lane, in lane order, a block's error
-	 * included. Go decides.
+	 * One call per completed round, rounds in order: what `extract` kept of block `round` of every live lane, in lane
+	 * order. Go decides. A round with an errored block ends the run with the first error in lane order instead.
 	 */
-	step: (round: number, live: readonly number[], blocks: readonly RaidSimResult[], workerIndex: number) => Promise<LanesDecision>;
+	step: (round: number, live: readonly number[], blocks: readonly B[], workerIndex: number) => Promise<LanesDecision>;
 	onProgress: (progress: LanesProgress) => void;
 	/** Hears true before lane 0's presim runs and false once it is done; nothing when there is nothing to presim. */
 	onPresim?: (running: boolean) => void;
-	/** What the run keeps of a finished block until its round is stepped; the whole result without it. */
-	take?: (lane: number, result: RaidSimResult) => RaidSimResult;
 	/**
 	 * The worker every step goes to. Without it a step goes to the worker whose block completed the round, which waits
 	 * for it before its next block. With it the step's worker waits for every pending step before its next block, as a
@@ -111,6 +105,8 @@ interface RunningBlock {
 	dps: Sums;
 	hps: Sums;
 }
+
+type PendingBlock<B> = { value: B; error?: undefined } | { error: ErrorOutcome };
 
 type HealingModels = ReadonlyArray<ReadonlyArray<HealingModel | undefined>>;
 
@@ -131,12 +127,65 @@ const withModels = (request: RaidSimRequest, models: HealingModels): RaidSimRequ
 
 export const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
+export const abortedOutcome = () => ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeAborted });
+
+/**
+ * Ends a tool's run on an error: logs its message, sends the final progress message `finalProgress` builds and returns
+ * the result, which stands when onProgress throws.
+ */
+export const sendErrorResult = <R>(
+	error: string | ErrorOutcome,
+	onProgress: WorkerProgressCallback,
+	resultOf: (error: ErrorOutcome) => R,
+	finalProgress: (result: R) => ProgressMetrics,
+	onThrown: (thrown: unknown) => void = noop,
+): R => {
+	const outcome = typeof error === 'string' ? ErrorOutcome.create({ message: error }) : error;
+	if (outcome.message) console.error(outcome.message);
+	const result = resultOf(outcome);
+	try {
+		onProgress(finalProgress(result));
+	} catch (thrown) {
+		onThrown(thrown);
+	}
+	return result;
+};
+
+/** A round's result as the run's decision: a result that holds an error ends the run with it. */
+export const decisionOf = ({
+	failed,
+	leave,
+	end,
+	projectedIterations,
+}: {
+	failed?: ErrorOutcome;
+	leave: readonly number[];
+	end: boolean;
+	projectedIterations: bigint;
+}): LanesDecision => (failed ? { leave: [], end: true, projectedIterations: 0, failed } : { leave, end, projectedIterations: Number(projectedIterations) });
+
+/**
+ * Decides each round of a run on `rule` through roundStep, carrying the rule's state from round to round, and hands
+ * every result that holds no error to `onResult`.
+ */
+export const roundDecider = (workerPool: WorkerPool, rule: RoundRule, onResult: (result: RoundStepResult) => void) => {
+	let state: RoundState | undefined;
+	return async (round: number, live: readonly number[], blocks: readonly RoundBlock[], workerIndex: number): Promise<LanesDecision> => {
+		const result = await workerPool.roundStep(RoundStepRequest.create({ rule, state, round, live: [...live], blocks: [...blocks] }), workerIndex);
+		if (!result.failed) {
+			state = result.state;
+			onResult(result);
+		}
+		return decisionOf(result);
+	};
+};
+
 /**
  * The iteration counts a progress message of a run of many lanes carries, as laneProgressCounts in
  * sim/core/round_runner.go gives them: no total before a Target ± run's first step, and both counts scaled by one factor
  * past the int32 range.
  */
-export const int32Counts = (completed: number, total: number, beforeFirstStep: boolean) => {
+export const progressCounts = (completed: number, total: number, beforeFirstStep: boolean) => {
 	if (beforeFirstStep) return { completedIterations: Math.min(completed, MAX_ITERATIONS), totalIterations: 0 };
 	if (total <= MAX_ITERATIONS) return { completedIterations: completed, totalIterations: total };
 	return { completedIterations: Math.trunc((completed * MAX_ITERATIONS) / total), totalIterations: MAX_ITERATIONS };
@@ -144,10 +193,9 @@ export const int32Counts = (completed: number, total: number, beforeFirstStep: b
 
 /**
  * What the stat weights and the stat sweep rules read of a block: the first player's per-iteration values in the five
- * metrics and the chance of death, which the sweep's rule does not read, and the block's error.
+ * metrics and the chance of death, which the sweep's rule does not read.
  */
 export const valuesBlockOf = (lane: number, result: RaidSimResult): RoundBlock => {
-	if (result.error) return RoundBlock.create({ lane, error: result.error });
 	const { dps, hps, threat, dtps, tmi, chanceOfDeath } = result.raidMetrics!.parties[0].players[0];
 	const values = (metric?: DistributionMetrics) => DistributionMetrics.create({ allValues: metric?.allValues });
 	return RoundBlock.create({
@@ -163,6 +211,11 @@ const requestPresims = (request: RaidSimRequest) =>
 		party.players.some(({ healingModel }) => !!healingModel && !healingModel.presimmed && healingModel.hps === 0 && healingModel.cadenceSeconds !== 0),
 	) ?? false;
 const failedWith = (message: string) => ErrorOutcome.create({ message });
+const resolvedRequest = ({ error, request }: PresimResolveResult): { request: RaidSimRequest; error?: undefined } | { error: ErrorOutcome } => {
+	if (error) return { error };
+	if (!request) return { error: failedWith('Resolving the presims returned no request.') };
+	return { request };
+};
 // A block's abort only asks its worker to stop; a failed request changes nothing for the run.
 const abortBlock = (block: RunningBlock) => block.signals.abort.trigger().catch(noop);
 
@@ -173,17 +226,17 @@ const abortBlock = (block: RunningBlock) => block.signals.abort.trigger().catch(
  * block, or on `stepWorker` when the run names one. A block of a lane that leaves is aborted, and every block still
  * running is aborted when the run ends.
  */
-export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: SimSignals): Promise<ErrorOutcome | undefined> => {
+export const runLanes = async <B>(run: LanesRun<B>, workerPool: WorkerPool, signals: SimSignals): Promise<ErrorOutcome | undefined> => {
 	const { laneCount, maxIterations, blockIterations = ROUND_BLOCK_ITERATIONS } = run;
 	if (laneCount <= 0) return failedWith('A run needs at least one lane.');
 	if (maxIterations <= 0) return failedWith("Iterations can't be 0 or negative!");
 	const firstLane = run.laneRequest(0);
 	const seed = firstLane.simOptions!.randomSeed || BigInt(Date.now());
 	const runId = firstLane.requestId || generateRequestId(SimRequest.raidSimAsync);
-	// Shares every nested message with its lane but simOptions, and nothing writes to a request it sends.
+	// Shares every nested message with its lane but simOptions, and nothing writes to a request it sends. Without the
+	// precision, as a block goes whole to a worker's raidSimAsync, which would start a Target ± run of its own.
 	const prepare = (lane: RaidSimRequest): RaidSimRequest => ({ ...lane, simOptions: { ...lane.simOptions!, precision: undefined, randomSeed: seed } });
 	let base = prepare(firstLane);
-	const aborted = () => ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeAborted });
 
 	let presimRan = false;
 	const announcesPresim = !!run.onPresim && requestPresims(base);
@@ -195,10 +248,10 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 	});
 	try {
 		const presim = await Promise.race([workerPool.resolvePresims(base), stopped]);
-		if (!presim) return aborted();
-		if (presim.error) return presim.error;
-		if (!presim.request) return failedWith('Resolving the presims returned no request.');
-		base = presim.request;
+		if (!presim) return abortedOutcome();
+		const resolved = resolvedRequest(presim);
+		if (resolved.error) return resolved.error;
+		base = resolved.request;
 		presimRan = presim.hasPresim;
 	} catch (error) {
 		return failedWith(messageOf(error));
@@ -206,7 +259,7 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 		unsubscribePresimAbort();
 	}
 	if (announcesPresim) run.onPresim!(false);
-	if (signals.abort.isTriggered()) return aborted();
+	if (signals.abort.isTriggered()) return abortedOutcome();
 
 	// The lanes differ by gear or bonus stats alone, and the presims read only the healing model, so without a presim in
 	// lane 0 no lane has one. With one, each other lane resolves once, on the worker that takes its first block, and its
@@ -219,9 +272,9 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 		if (!presim) {
 			presim = workerPool
 				.resolvePresims(prepare(run.laneRequest(lane)), workerIndex)
-				.then((resolved): LanePresim => {
+				.then((result): LanePresim => {
+					const resolved = resolvedRequest(result);
 					if (resolved.error) return { error: resolved.error };
-					if (!resolved.request) return { error: failedWith('Resolving the presims returned no request.') };
 					return { models: resolved.request.raid?.parties.map(party => party.players.map(player => player.healingModel)) ?? [] };
 				})
 				.catch((error): LanePresim => ({ error: failedWith(messageOf(error)) }));
@@ -230,11 +283,11 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 		return presim;
 	};
 
-	const maxRounds = Math.ceil(maxIterations / blockIterations);
+	const maxRounds = ceilDiv(maxIterations, blockIterations);
 	let live = Array.from({ length: laneCount }, (_, lane) => lane);
 	let liveSet = new Set(live);
 	let round = 0;
-	const pending = new Map<number, Map<number, RaidSimResult>>();
+	const pending = new Map<number, Map<number, PendingBlock<B>>>();
 	const running = new Map<string, RunningBlock>();
 
 	let issueRound = 0;
@@ -284,8 +337,8 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 			let dps = NO_SUMS;
 			let hps = NO_SUMS;
 			for (const block of [...ran.values(), ...running.values()]) {
-				dps = plus(dps, block.dps);
-				hps = plus(hps, block.hps);
+				dps = mergeSums(dps, block.dps);
+				hps = mergeSums(hps, block.hps);
 			}
 			const ahead = run.projectAhead(dps, hps);
 			if (ahead > 0) {
@@ -299,8 +352,8 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 		const count = (blockRound: number, iterations: number, dps: Sums, hps: Sums) => {
 			done += iterations;
 			if (blockRound < round) return;
-			aheadDps = plus(aheadDps, dps);
-			aheadHps = plus(aheadHps, hps);
+			aheadDps = mergeSums(aheadDps, dps);
+			aheadHps = mergeSums(aheadHps, hps);
 		};
 		for (const block of ran.values()) if (counts(block.lane, block.round, end)) count(block.round, block.iterations, block.dps, block.hps);
 		for (const block of running.values()) if (counts(block.lane, block.round, end)) count(block.round, block.done, block.dps, block.hps);
@@ -322,6 +375,7 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 			aheadDps,
 			aheadHps,
 			forecast,
+			stepped: round,
 		});
 		lastProgress = Date.now();
 	};
@@ -336,24 +390,25 @@ export const runLanes = async (run: LanesRun, workerPool: WorkerPool, signals: S
 			for (const block of running.values()) abortBlock(block);
 			resolve(outcome);
 		};
-		const unsubscribeAbort = signals.abort.onTrigger(async () => settle(aborted()));
+		const unsubscribeAbort = signals.abort.onTrigger(async () => settle(abortedOutcome()));
 
 		// Steps every round the block completes, as the Ledger does. A block of a lane that has left is dropped.
 		const add = async (lane: number, blockRound: number, result: RaidSimResult, workerIndex: number) => {
 			if (!liveSet.has(lane) || blockRound < round) return;
 			if (!pending.has(blockRound)) pending.set(blockRound, new Map());
-			pending.get(blockRound)!.set(lane, run.take ? run.take(lane, result) : result);
+			pending.get(blockRound)!.set(lane, result.error ? { error: result.error } : { value: run.extract(lane, result) });
 			while (!settled) {
 				const inRound = pending.get(round);
 				if (!inRound || live.some(l => !inRound.has(l))) return;
+				const blocks: B[] = [];
+				for (const l of live) {
+					const block = inRound.get(l)!;
+					if (block.error) return settle(block.error);
+					blocks.push(block.value);
+				}
 				pending.delete(round);
 				stepping = true;
-				const decision = await run.step(
-					round,
-					live,
-					live.map(l => inRound.get(l)!),
-					run.stepWorker ?? workerIndex,
-				);
+				const decision = await run.step(round, live, blocks, run.stepWorker ?? workerIndex);
 				stepping = false;
 				if (settled) return;
 				if (decision.failed) return settle(decision.failed);

@@ -7,9 +7,6 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 )
 
-// A block's per-iteration DPS, HPS, TPS, DTPS and TMI of the first player, in StatSweepLane order.
-type SweepBlock [5][]float64
-
 type sweepLane struct {
 	metrics [5]Sums
 	left    bool
@@ -62,11 +59,6 @@ func (s *Sweep) Targeted() bool {
 	return s.precision.TargetCi > 0
 }
 
-// Whether a round has been stepped: every lane runs round 0.
-func (s *Sweep) Stepped() bool {
-	return s.lanes[0].metrics[0].N > 0
-}
-
 // The lanes that have not left, ascending.
 func (s *Sweep) Live() []int32 {
 	var live []int32
@@ -78,12 +70,11 @@ func (s *Sweep) Live() []int32 {
 	return live
 }
 
-func (s *Sweep) Take(_ int32, result *proto.RaidSimResult) SweepBlock {
-	player := result.RaidMetrics.Parties[0].Players[0]
-	return SweepBlock{player.Dps.AllValues, player.Hps.AllValues, player.Threat.AllValues, player.Dtps.AllValues, player.Tmi.AllValues}
+func (s *Sweep) Take(_ int32, result *proto.RaidSimResult) MetricValues {
+	return MetricValuesOf(result)
 }
 
-func (s *Sweep) Step(round int32, live []int32, blocks []SweepBlock) Decision {
+func (s *Sweep) Step(round int32, live []int32, blocks []MetricValues) Decision {
 	for i, index := range live {
 		lane := &s.lanes[index]
 		for metric, values := range blocks[i] {
@@ -152,23 +143,9 @@ func sameBits(a, b [5]Sums) bool {
 	return true
 }
 
-func (s *Sweep) metricIndex() int {
-	switch s.precision.Metric {
-	case proto.PrecisionMetric_PrecisionMetricHps:
-		return 1
-	case proto.PrecisionMetric_PrecisionMetricTps:
-		return 2
-	case proto.PrecisionMetric_PrecisionMetricDtps:
-		return 3
-	case proto.PrecisionMetric_PrecisionMetricTmi:
-		return 4
-	}
-	return 0
-}
-
 // The picked metric's stdev, 0 where it is not a number.
 func (s *Sweep) stdev(lane *sweepLane) float64 {
-	if sd := lane.metrics[s.metricIndex()].Stdev(); !math.IsNaN(sd) {
+	if sd := lane.metrics[MetricIndex(s.precision.Metric)].Stdev(); !math.IsNaN(sd) {
 		return sd
 	}
 	return 0
@@ -176,7 +153,7 @@ func (s *Sweep) stdev(lane *sweepLane) float64 {
 
 // The 90 % ± of the picked metric's mean, in the metric's unit.
 func (s *Sweep) ci(lane *sweepLane) float64 {
-	return Z90 * s.stdev(lane) / math.Sqrt(float64(lane.metrics[0].N))
+	return HalfWidth(Z90, s.stdev(lane), float64(lane.metrics[0].N))
 }
 
 // The iterations every lane together is expected to reach: each lane that left at what it ran, and each live lane at
@@ -221,6 +198,5 @@ func (s *Sweep) Result() *proto.StatSweepResult {
 // The sim's own mean and stdev of a metric's values, without Sums.Stdev's floor at 0, so the sample has a plain sim's
 // bits.
 func sweepSample(sums Sums) *proto.StatSweepSample {
-	mean := sums.Sum / float64(sums.N)
-	return &proto.StatSweepSample{Avg: mean, Stdev: math.Sqrt(sums.SumSq/float64(sums.N) - float64(mean*mean)), N: sums.N}
+	return &proto.StatSweepSample{Avg: sums.Mean(), Stdev: math.Sqrt(sums.Variance()), N: sums.N}
 }

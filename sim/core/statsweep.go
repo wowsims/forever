@@ -1,8 +1,6 @@
 package core
 
 import (
-	"math"
-
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/rounds"
 	"github.com/wowsims/forever/sim/core/simsignals"
@@ -29,10 +27,7 @@ func buildStatSweepRequests(request *proto.StatSweepRequest) (*proto.StatSweepRe
 	if statSweepTargeted(request) {
 		target := request.Target
 		precision.TargetCi = target.Ci
-		maxIterations = math.MaxInt32
-		if target.MaxIterationMultiplier > 0 {
-			maxIterations = int32(min(int64(target.MaxIterationMultiplier)*rounds.FloorIterations, math.MaxInt32))
-		}
+		maxIterations = maxIterationsOf(target.MaxIterationMultiplier, rounds.FloorIterations)
 	}
 	data := &proto.StatSweepRequestsData{Rule: &proto.RoundRule{MaxIterations: maxIterations, Sweep: precision}}
 	for _, bonusStats := range request.BonusStats {
@@ -53,33 +48,9 @@ func runStatSweep(request *proto.StatSweepRequest, progress chan *proto.Progress
 		return &proto.StatSweepResult{Error: failed}
 	}
 	rule := rounds.NewSweep(data.Rule)
-	var onProgress func(rounds.Progress)
-	if progress != nil {
-		onProgress = func(p rounds.Progress) {
-			completed, total := laneProgressCounts(p, rule.Targeted() && !rule.Stepped())
-			progress <- &proto.ProgressMetrics{
-				TotalIterations:     total,
-				CompletedIterations: completed,
-				CompletedSims:       p.LanesDone,
-				TotalSims:           p.Lanes,
-				SweepLanes:          rule.Result(),
-				PrecisionError:      rule.ErrorCi,
-				PrecisionTarget:     data.Rule.Sweep.TargetCi,
-			}
-		}
-	}
-	_, failed = RunLanes(LanesRun[rounds.SweepBlock]{
-		Lanes: int32(len(data.Lanes)),
-		Lane: func(lane int32) *proto.RaidSimRequest {
-			return googleProto.Clone(data.Lanes[lane]).(*proto.RaidSimRequest)
-		},
-		MaxIterations: data.Rule.MaxIterations,
-		Workers:       LaneWorkers(request.BaseRequest.SimOptions),
-		Rule:          rule,
-		Progress:      onProgress,
-		Projected:     int64(len(data.Lanes)) * int64(data.Rule.MaxIterations), // Every lane at the cap, the most the run can reach.
-		Signals:       signals,
-	})
+	failed = runRequestLanes(data.Lanes, data.Rule.MaxIterations, request.BaseRequest.SimOptions, rule, rule.Targeted(), progress, func(message *proto.ProgressMetrics) {
+		message.SweepLanes, message.PrecisionError, message.PrecisionTarget = rule.Result(), rule.ErrorCi, data.Rule.Sweep.TargetCi
+	}, signals)
 	result := rule.Result()
 	result.Error = failed
 	return result

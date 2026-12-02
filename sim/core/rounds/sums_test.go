@@ -3,6 +3,8 @@ package rounds
 import (
 	"math/rand/v2"
 	"testing"
+
+	"github.com/wowsims/forever/sim/core/proto"
 )
 
 func TestSumsAddIsBlocksOfOne(t *testing.T) {
@@ -11,9 +13,9 @@ func TestSumsAddIsBlocksOfOne(t *testing.T) {
 	for range 1000 {
 		v := rng.NormFloat64() * 1e3
 		byValue.Add(v)
-		byBlock.AddBlock(v, 1, v*v)
+		byBlock = byBlock.plus(SumsOfMetric(&proto.DistributionMetrics{Avg: v, AggregatorData: &proto.AggregatorData{N: 1, SumSq: v * v}}))
 	}
 	if byValue != byBlock {
-		t.Fatalf("Add gives %+v, AddBlock of one-value blocks %+v", byValue, byBlock)
+		t.Fatalf("Add gives %+v, the sums of one-value blocks %+v", byValue, byBlock)
 	}
 }

@@ -58,12 +58,7 @@ const precisionText = (key: string) => i18n.t(`sidebar.buttons.stat_weights.prec
 const trackerProgress = (metrics: ProgressMetrics, powerTools: boolean): ProgressTrackerProgress => ({
 	current: metrics.completedIterations,
 	total: metrics.totalIterations,
-	readout: runningReadout(
-		metrics,
-		metrics.totalIterations > 0 ? metrics.completedIterations / metrics.totalIterations : undefined,
-		powerTools,
-		i18n.t('sidebar.buttons.stat_weights.modal.ep'),
-	),
+	readout: runningReadout(metrics, powerTools, i18n.t('sidebar.buttons.stat_weights.modal.ep')),
 });
 
 export interface EpWeightsDialogProps {
@@ -304,10 +299,7 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 											onChange={patch => settings.setPrecision(patch)}
 											defaultIterations={defaultIterations}
 											idPrefix="ep-precision"
-											targetLabel={precisionText('target_ci')}
-											targetTooltip={precisionText('target_ci_tooltip')}
-											iterationsTooltip={precisionText('iterations_tooltip')}
-											maxMultiplierTooltip={precisionText('max_multiplier_tooltip')}
+											text={precisionText}
 											maxDecimalDigits={4}
 											disabled={isRunning}
 										/>

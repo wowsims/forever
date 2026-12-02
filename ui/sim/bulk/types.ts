@@ -124,17 +124,3 @@ export interface BulkEncounterResults {
 	durationVariation: number | null;
 	results: BulkResults;
 }
-
-export interface BulkSimRoundConfig {
-	currentRound: number;
-	totalRounds: number;
-	title?: string;
-	stageCurrentRound?: number;
-	stageRounds?: number;
-}
-
-export interface BulkSimProgressConfig extends BulkSimRoundConfig {
-	aggregateCompletedIterations?: number;
-	aggregateTotalIterations?: number;
-	aggregateStartedAt?: number;
-}

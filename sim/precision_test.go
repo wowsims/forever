@@ -3,7 +3,6 @@ package sim
 import (
 	"fmt"
 	"math"
-	"runtime"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -195,17 +194,26 @@ func checkStoppedEarly(t *testing.T, result *proto.RaidSimResult, cap int32) {
 	}
 }
 
+// A Target ± run stops at or under its target after at least the floor, on a whole number of blocks, with the DPS of
+// the fixed run at its count and the first iteration's logs of the fixed run on one worker.
 func TestPrecisionMatchesFixedAtSameCount(t *testing.T) {
 	request := precisionWarriorRequest()
+	request.SimOptions.DebugFirstIteration = true
 	got := core.RunRaidSimConcurrent(request)
 	checkStoppedEarly(t, got, request.SimOptions.Iterations)
-	if got.IterationsDone%100 != 0 {
+	if got.ErrorPct > 0.5 || got.IterationsDone < rounds.FloorIterations {
+		t.Fatalf("ErrorPct %v after %d iterations, want at most 0.5 after at least %d", got.ErrorPct, got.IterationsDone, rounds.FloorIterations)
+	}
+	if got.IterationsDone%rounds.BlockIterations != 0 {
 		t.Fatalf("IterationsDone %d is not a whole number of blocks", got.IterationsDone)
 	}
 	want := core.RunRaidSimConcurrent(fixedAt(request, got.IterationsDone))
 	gotDps, wantDps := got.RaidMetrics.Parties[0].Players[0].Dps, want.RaidMetrics.Parties[0].Players[0].Dps
 	if math.Abs(gotDps.Avg-wantDps.Avg) > 1e-9 || math.Abs(gotDps.Stdev-wantDps.Stdev) > 1e-9 {
 		t.Fatalf("DPS %v ± %v, want the fixed run's %v ± %v", gotDps.Avg, gotDps.Stdev, wantDps.Avg, wantDps.Stdev)
+	}
+	if one := core.RunRaidSim(fixedAt(request, got.IterationsDone)); got.Logs == "" || got.Logs != one.Logs {
+		t.Fatalf("first iteration logs: %d bytes, want the fixed run's %d", len(got.Logs), len(one.Logs))
 	}
 }
 
@@ -226,12 +234,43 @@ func TestPrecisionReproducibleAcrossWorkers(t *testing.T) {
 	}
 }
 
-// The Fury warrior at seed 101 and a 0.2 % target, with the request's own IsTest, stops at these numbers on any worker
-// count.
-var precisionAnchor = struct {
-	iterations int32
-	errorPct   float64
-}{3400, 0.1989439818893054}
+// The Fury warrior's native run at a 0.2 % target, run once for every test that reads it.
+var precisionNativeResult *proto.RaidSimResult
+
+func precisionNativeRun() *proto.RaidSimResult {
+	if precisionNativeResult == nil {
+		request := precisionWarriorRequest()
+		request.SimOptions.Precision.TargetErrorPct = 0.2
+		precisionNativeResult = core.RunRaidSimConcurrent(request)
+	}
+	return precisionNativeResult
+}
+
+func overTheWire[M googleProto.Message](t *testing.T, message M) M {
+	t.Helper()
+	bytes, err := googleProto.Marshal(message)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded := message.ProtoReflect().New().Interface().(M)
+	if err := googleProto.Unmarshal(bytes, decoded); err != nil {
+		t.Fatal(err)
+	}
+	return decoded
+}
+
+// A block as the browser sends it to RoundStep: the first player's values in the five metrics and the chance of death,
+// as valuesBlockOf in ui/sim/wasm/round_runner.ts cuts it.
+func browserBlock(lane int32, result *proto.RaidSimResult) *proto.RoundBlock {
+	player := result.RaidMetrics.Parties[0].Players[0]
+	values := func(metric *proto.DistributionMetrics) *proto.DistributionMetrics {
+		return &proto.DistributionMetrics{AllValues: metric.AllValues}
+	}
+	return &proto.RoundBlock{Lane: lane, Player: &proto.UnitMetrics{
+		Dps: values(player.Dps), Hps: values(player.Hps), Threat: values(player.Threat), Dtps: values(player.Dtps), Tmi: values(player.Tmi),
+		ChanceOfDeath: player.ChanceOfDeath,
+	}}
+}
 
 // A sim lists its actions in map order, so two runs of the same sim compare equal only once the actions are sorted.
 func sortActions(result *proto.RaidSimResult) {
@@ -261,7 +300,7 @@ func TestPrecisionOneWorkerEqualsThree(t *testing.T) {
 	request := precisionWarriorRequest()
 	request.SimOptions.Precision.TargetErrorPct = 0.2
 	one := core.RunRaidSim(googleProto.Clone(request).(*proto.RaidSimRequest))
-	three := core.RunRaidSimConcurrent(googleProto.Clone(request).(*proto.RaidSimRequest))
+	three := googleProto.Clone(precisionNativeRun()).(*proto.RaidSimResult)
 	checkStoppedEarly(t, one, request.SimOptions.Iterations)
 	if !slices.Equal(sortedBytes(t, one), sortedBytes(t, three)) {
 		t.Fatalf("1 worker: %d iterations at %v DPS; 3 workers: %d at %v, or another field differs", one.IterationsDone,
@@ -291,22 +330,28 @@ func TestFixedOneWorkerEqualsThree(t *testing.T) {
 	}
 }
 
-// A Target ± run that cannot reach its target stops at its cap: Max thousand iterations over the request's own, and
-// the request's iterations without a Max.
+// A Target ± run that cannot reach its target stops at its cap, above the target: Max thousand iterations over the
+// request's own, and the request's iterations without a Max, a short last block and a cap under one block included.
 func TestPrecisionStopsAtItsCap(t *testing.T) {
 	for name, c := range map[string]struct {
 		multiplier, iterations int32
 		want                   int32
 	}{
-		"a Max":                  {2, 100000, 2000},
-		"no Max, the iterations": {0, 1500, 1500},
+		"a Max":                      {2, 100000, 2000},
+		"no Max, the iterations":     {0, 1500, 1500},
+		"no Max, a short last block": {0, 1550, 1550},
+		"no Max, under one block":    {0, 50, 50},
 	} {
 		request := precisionWarriorRequest()
 		request.SimOptions.Precision.TargetErrorPct = 0.001
 		request.SimOptions.Precision.MaxIterationMultiplier = c.multiplier
 		request.SimOptions.Iterations = c.iterations
-		if result := core.RunRaidSimConcurrent(request); result.Error != nil || result.IterationsDone != c.want {
-			t.Errorf("%s: %d iterations, error %v; want the cap, %d", name, result.IterationsDone, result.Error, c.want)
+		result := core.RunRaidSimConcurrent(request)
+		if result.Error != nil {
+			t.Fatalf("%s: sim error: %v", name, result.Error)
+		}
+		if result.IterationsDone != c.want || result.ErrorPct <= 0.001 {
+			t.Errorf("%s: ErrorPct %v after %d iterations, want above 0.001 after the cap, %d", name, result.ErrorPct, result.IterationsDone, c.want)
 		}
 	}
 }
@@ -390,7 +435,7 @@ func TestRunLanesPairsSeeds(t *testing.T) {
 	lane := fixedAt(precisionWarriorRequest(), 400)
 	lane.SimOptions.RandomSeed = 0
 	rule := &laneRecorder{decisions: map[int32]rounds.Decision{1: {Leave: []int32{2}}}}
-	rounds, failed := core.RunLanes(core.LanesRun[*proto.RaidSimResult]{
+	failed := core.RunLanes(core.LanesRun[*proto.RaidSimResult]{
 		Lanes:         3,
 		Lane:          laneClones([]*proto.RaidSimRequest{lane, lane, lane}),
 		MaxIterations: 400,
@@ -398,7 +443,7 @@ func TestRunLanesPairsSeeds(t *testing.T) {
 		Rule:          rule,
 		Signals:       simsignals.CreateSignals(),
 	})
-	if failed != nil || rounds != 4 {
+	if rounds := len(rule.blocks); failed != nil || rounds != 4 {
 		t.Fatalf("%d rounds, failed %v; want 4 rounds", rounds, failed)
 	}
 	wantLive := [][]int32{{0, 1, 2}, {0, 1, 2}, {0, 1}, {0, 1}}
@@ -425,7 +470,7 @@ func TestRunLanesReportsRunningBlocks(t *testing.T) {
 	lane.Encounter.Duration = 600
 	rule := &laneRecorder{decisions: map[int32]rounds.Decision{}}
 	var reports []rounds.Progress
-	if _, failed := core.RunLanes(core.LanesRun[*proto.RaidSimResult]{
+	if failed := core.RunLanes(core.LanesRun[*proto.RaidSimResult]{
 		Lanes:         1,
 		Lane:          laneClones([]*proto.RaidSimRequest{lane}),
 		MaxIterations: 200,
@@ -457,7 +502,7 @@ func TestRunLanesReportsRunningBlocks(t *testing.T) {
 func TestRunLanesRunsTheRunsBlockSize(t *testing.T) {
 	lane := fixedAt(precisionWarriorRequest(), 600)
 	rule := &laneRecorder{decisions: map[int32]rounds.Decision{}}
-	stepped, failed := core.RunLanes(core.LanesRun[*proto.RaidSimResult]{
+	failed := core.RunLanes(core.LanesRun[*proto.RaidSimResult]{
 		Lanes:           1,
 		Lane:            laneClones([]*proto.RaidSimRequest{lane}),
 		MaxIterations:   600,
@@ -466,7 +511,7 @@ func TestRunLanesRunsTheRunsBlockSize(t *testing.T) {
 		Rule:            rule,
 		Signals:         simsignals.CreateSignals(),
 	})
-	if failed != nil || stepped != 3 {
+	if stepped := len(rule.blocks); failed != nil || stepped != 3 {
 		t.Fatalf("%d rounds, failed %v; want 3 rounds", stepped, failed)
 	}
 	for round, iterations := range []int32{250, 250, 100} {
@@ -496,7 +541,7 @@ func TestRunLanesBuildsAPresimmingLaneForEachBlock(t *testing.T) {
 
 	var built [2]atomic.Int32
 	rule := &laneRecorder{decisions: map[int32]rounds.Decision{}}
-	if _, failed := core.RunLanes(core.LanesRun[*proto.RaidSimResult]{
+	if failed := core.RunLanes(core.LanesRun[*proto.RaidSimResult]{
 		Lanes: 2,
 		Lane: func(lane int32) *proto.RaidSimRequest {
 			built[lane].Add(1)
@@ -527,7 +572,7 @@ func TestRunLanesBuildsAPresimmingLaneForEachBlock(t *testing.T) {
 }
 
 func TestRunLanesRejectsARunWithNoLanes(t *testing.T) {
-	_, failed := core.RunLanes(core.LanesRun[*proto.RaidSimResult]{
+	failed := core.RunLanes(core.LanesRun[*proto.RaidSimResult]{
 		Lane:          laneClones(nil),
 		MaxIterations: 100,
 		Workers:       1,
@@ -554,13 +599,13 @@ func (r *recordedSingle) Step(round int32, live []int32, blocks []rounds.SingleB
 	return decision
 }
 
-// The pinned Fury warrior run's blocks, stepped through RoundStep with only the metrics the browser sends and the
-// state round-tripped as bytes, give the run's decision in every round and stop where the native run stops.
+// The Fury warrior run's blocks stop where the native run stops, and stepped through RoundStep with only the metrics
+// the browser sends and the state round-tripped as bytes, give the run's decision in every round.
 func TestRoundStepReplaysTheNativeRun(t *testing.T) {
 	request := precisionWarriorRequest()
 	request.SimOptions.Precision.TargetErrorPct = 0.2
 	rule := &recordedSingle{Single: rounds.NewSingle(request.SimOptions.Precision, request.SimOptions.Iterations)}
-	stepped, failed := core.RunLanes(core.LanesRun[rounds.SingleBlock]{
+	failed := core.RunLanes(core.LanesRun[rounds.SingleBlock]{
 		Lanes:         1,
 		Lane:          laneClones([]*proto.RaidSimRequest{request}),
 		MaxIterations: request.SimOptions.Iterations,
@@ -568,9 +613,13 @@ func TestRoundStepReplaysTheNativeRun(t *testing.T) {
 		Rule:          rule,
 		Signals:       simsignals.CreateSignals(),
 	})
-	anchor := precisionAnchor
-	if failed != nil || stepped*rounds.BlockIterations != anchor.iterations || rule.ErrorPct != anchor.errorPct {
-		t.Fatalf("%d rounds at ± %v, failed %v; want the pinned %d iterations at ± %v", stepped, rule.ErrorPct, failed, anchor.iterations, anchor.errorPct)
+	native := precisionNativeRun()
+	checkStoppedEarly(t, native, request.SimOptions.Iterations)
+	if native.IterationsDone <= rounds.FloorIterations {
+		t.Fatalf("the native run stops at %d iterations, want a stop past the floor %d", native.IterationsDone, rounds.FloorIterations)
+	}
+	if stepped := int32(len(rule.decisions)); failed != nil || stepped*rounds.BlockIterations != native.IterationsDone || rule.ErrorPct != native.ErrorPct {
+		t.Fatalf("%d rounds at ± %v, failed %v; want the native run's %d iterations at ± %v", stepped, rule.ErrorPct, failed, native.IterationsDone, native.ErrorPct)
 	}
 
 	stepRule := &proto.RoundRule{MaxIterations: request.SimOptions.Iterations, Sim: request.SimOptions.Precision}
@@ -589,23 +638,7 @@ func TestRoundStepReplaysTheNativeRun(t *testing.T) {
 			t.Fatalf("round %d: RoundStep ends %v, projects %d at ± %v, failed %v; the run ends %v, projects %d at ± %v",
 				round, got.End, got.ProjectedIterations, got.Error, got.Failed, want.End, want.Projected, rule.errorPcts[round])
 		}
-		bytes, err := googleProto.Marshal(got.State)
-		if err != nil {
-			t.Fatal(err)
-		}
-		state = &proto.RoundState{}
-		if err := googleProto.Unmarshal(bytes, state); err != nil {
-			t.Fatal(err)
-		}
-	}
-}
-
-func TestPrecisionStopsUnderTarget(t *testing.T) {
-	request := precisionWarriorRequest()
-	result := core.RunRaidSimConcurrent(request)
-	checkStoppedEarly(t, result, request.SimOptions.Iterations)
-	if result.ErrorPct > 0.5 || result.IterationsDone < 1000 {
-		t.Fatalf("ErrorPct %v after %d iterations, want at most 0.5 after at least 1000", result.ErrorPct, result.IterationsDone)
+		state = overTheWire(t, got.State)
 	}
 }
 
@@ -617,24 +650,9 @@ func TestPrecisionStepsTheChosenMetric(t *testing.T) {
 		checkStoppedEarly(t, result, request.SimOptions.Iterations)
 		player := result.RaidMetrics.Parties[0].Players[0]
 		m := core.Ternary(metric == proto.PrecisionMetric_PrecisionMetricTps, player.Threat, player.Dps)
-		want := 1.96 * m.Stdev / math.Sqrt(float64(result.IterationsDone)) / m.Avg * 100
+		want := rounds.Z95 * m.Stdev / math.Sqrt(float64(result.IterationsDone)) / m.Avg * 100
 		if math.Abs(result.ErrorPct-want) > 1e-9 {
 			t.Errorf("%v: ErrorPct %v, want %v from the metric's ±", metric, result.ErrorPct, want)
-		}
-	}
-}
-
-func TestPrecisionStopsAtCap(t *testing.T) {
-	for _, cap := range []int32{1500, 1550, 50} {
-		request := precisionWarriorRequest()
-		request.SimOptions.Precision.TargetErrorPct = 0.001
-		request.SimOptions.Iterations = cap
-		result := core.RunRaidSimConcurrent(request)
-		if result.Error != nil {
-			t.Fatalf("cap %d: sim error: %v", cap, result.Error)
-		}
-		if result.IterationsDone != cap || result.ErrorPct <= 0.001 {
-			t.Errorf("cap %d: ErrorPct %v after %d iterations, want above 0.001 after %d", cap, result.ErrorPct, result.IterationsDone, cap)
 		}
 	}
 }
@@ -642,13 +660,12 @@ func TestPrecisionStopsAtCap(t *testing.T) {
 func TestPrecisionAbort(t *testing.T) {
 	request := precisionWarriorRequest()
 	request.SimOptions.Precision.TargetErrorPct = 0.001
-	signals := simsignals.CreateSignals()
+	const requestId = "precision abort"
 	progress := make(chan *proto.ProgressMetrics, 10)
-	returned := make(chan *proto.RaidSimResult, 1)
-	go func() { returned <- core.RunRaidSimConcurrentWithSignals(request, progress, signals) }()
+	core.RunRaidSimConcurrentAsync(request, progress, requestId)
 
 	timeout := time.After(2 * time.Minute)
-	var final *proto.RaidSimResult
+	var last *proto.ProgressMetrics
 	for open := true; open; {
 		select {
 		case msg, ok := <-progress:
@@ -656,24 +673,14 @@ func TestPrecisionAbort(t *testing.T) {
 				open = false
 				break
 			}
-			signals.Abort.Trigger()
-			if msg.FinalRaidResult != nil {
-				final = msg.FinalRaidResult
-			}
+			simsignals.AbortById(requestId)
+			last = msg
 		case <-timeout:
 			t.Fatal("the progress channel did not close after the abort")
 		}
 	}
-	select {
-	case result := <-returned:
-		if result.Error == nil || result.Error.Type != proto.ErrorOutcomeType_ErrorOutcomeAborted {
-			t.Fatalf("result error %v, want an abort", result.Error)
-		}
-		if final != result {
-			t.Fatal("the last progress message does not carry the returned result")
-		}
-	case <-timeout:
-		t.Fatal("the run did not return after the abort")
+	if result := last.GetFinalRaidResult(); result.GetError().GetType() != proto.ErrorOutcomeType_ErrorOutcomeAborted {
+		t.Fatalf("the last progress message carries %v, want the result with an abort", result)
 	}
 }
 
@@ -704,19 +711,28 @@ func brokenPresimTank() *proto.RaidSimRequest {
 	return request
 }
 
-func tankWeightsRequest(tank *proto.RaidSimRequest) *proto.StatWeightsRequest {
+// Stat weights of the raid's first player in a test sim at seed 101, strength the reference.
+func statWeightsRequestFor(raid *proto.RaidSimRequest, iterations int32, statsToWeigh []proto.Stat, target *proto.StatWeightsTarget) *proto.StatWeightsRequest {
 	return &proto.StatWeightsRequest{
-		Player:           tank.Raid.Parties[0].Players[0],
+		Player:           raid.Raid.Parties[0].Players[0],
 		PartyBuffs:       core.FullPartyBuffs,
 		RaidBuffs:        core.FullRaidBuffs,
 		Debuffs:          core.FullDebuffs,
-		Encounter:        tank.Encounter,
-		Tanks:            tank.Raid.Tanks,
-		SimOptions:       &proto.SimOptions{Iterations: 200, RandomSeed: 101},
-		StatsToWeigh:     []proto.Stat{proto.Stat_StatStrength},
+		Encounter:        raid.Encounter,
+		Tanks:            raid.Raid.Tanks,
+		SimOptions:       &proto.SimOptions{Iterations: iterations, RandomSeed: 101, IsTest: true},
+		StatsToWeigh:     statsToWeigh,
 		EpReferenceStat:  proto.Stat_StatStrength,
 		HpsReferenceStat: proto.Stat_StatStrength,
+		Target:           target,
 	}
+}
+
+// The tank's strength weights outside a test, where a panic ends the run as its error.
+func tankWeightsRequest(tank *proto.RaidSimRequest) *proto.StatWeightsRequest {
+	request := statWeightsRequestFor(tank, 200, []proto.Stat{proto.Stat_StatStrength}, nil)
+	request.SimOptions.IsTest = false
+	return request
 }
 
 // The final message of an async run, or a failure after two minutes.
@@ -817,18 +833,18 @@ func TestPrecisionProgress(t *testing.T) {
 	threeWorkers := googleProto.Clone(oneWorker).(*proto.RaidSimRequest)
 	for name, tc := range map[string]struct {
 		request    *proto.RaidSimRequest
-		run        func(*proto.RaidSimRequest, chan *proto.ProgressMetrics, simsignals.Signals) *proto.RaidSimResult
+		run        func(*proto.RaidSimRequest, chan *proto.ProgressMetrics, string)
 		presim     bool
 		stopsEarly bool // Stops on its target, before the cap; the others run to the cap of 1550.
 	}{
-		"tank":          {tank, core.RunRaidSimConcurrentWithSignals, true, false},
-		"warrior":       {warrior, core.RunRaidSimConcurrentWithSignals, false, false},
-		"one worker":    {oneWorker, core.RunSim, false, true},
-		"three workers": {threeWorkers, core.RunRaidSimConcurrentWithSignals, false, true},
+		"tank":          {tank, core.RunRaidSimConcurrentAsync, true, false},
+		"warrior":       {warrior, core.RunRaidSimConcurrentAsync, false, false},
+		"one worker":    {oneWorker, core.RunRaidSimAsync, false, true},
+		"three workers": {threeWorkers, core.RunRaidSimConcurrentAsync, false, true},
 	} {
 		cap := tc.request.SimOptions.Iterations
 		progress := make(chan *proto.ProgressMetrics, 10)
-		go tc.run(tc.request, progress, simsignals.CreateSignals())
+		tc.run(tc.request, progress, "precision progress "+name)
 		var presimFlags []bool
 		var final *proto.RaidSimResult
 		var last *proto.ProgressMetrics
@@ -878,18 +894,17 @@ func TestPrecisionProgress(t *testing.T) {
 	}
 }
 
-// Blocks that run long report before round 0 is stepped: the run shows their average with no ± yet, and once they
-// have run rounds.AheadFloorIterations between them it forecasts its total from their spread, between the floor and
-// the cap. From the forecast on the fraction shown never falls.
-func TestPrecisionProgressShowsTheBlocksAverageAndAForecastBeforeTheFirstStep(t *testing.T) {
+// Blocks that run long report before round 0 is stepped: the run shows their average with no ± yet. From a forecast or
+// the first step on the fraction shown never falls.
+func TestPrecisionProgressShowsTheBlocksAverageBeforeTheFirstStep(t *testing.T) {
 	request := precisionWarriorRequest()
 	request.Encounter.Duration = 1000 // A block runs well past the 100 ms it first reports at.
 	request.Encounter.DurationVariation = 0
 	request.SimOptions.Iterations = 3000
 	request.SimOptions.Precision.TargetErrorPct = 5 // Ends at the floor.
 	progress := make(chan *proto.ProgressMetrics, 100)
-	go core.RunRaidSimConcurrentWithSignals(request, progress, simsignals.CreateSignals())
-	var before, forecast *proto.ProgressMetrics
+	core.RunRaidSimConcurrentAsync(request, progress, "precision forecast")
+	var before *proto.ProgressMetrics
 	var final *proto.RaidSimResult
 	shown := 0.0
 	for msg := range progress {
@@ -899,9 +914,6 @@ func TestPrecisionProgressShowsTheBlocksAverageAndAForecastBeforeTheFirstStep(t 
 		}
 		if msg.CompletedIterations > 0 && msg.PrecisionError == 0 {
 			before = msg
-			if msg.ProjectedIterations > 0 {
-				forecast = msg
-			}
 		}
 		if msg.ProjectedIterations > 0 || msg.PrecisionError > 0 {
 			fraction := float64(msg.CompletedIterations) / float64(msg.TotalIterations)
@@ -919,23 +931,6 @@ func TestPrecisionProgressShowsTheBlocksAverageAndAForecastBeforeTheFirstStep(t 
 	}
 	if average := final.RaidMetrics.Dps.Avg; math.Abs(before.Dps/average-1) > 0.1 {
 		t.Errorf("progress %d of %d before the first step shows %v DPS, want the blocks' average so far, near the result's %v", before.CompletedIterations, before.TotalIterations, before.Dps, average)
-	}
-	if runtime.GOMAXPROCS(0) < 4 {
-		return // Too few blocks run at once to reach the ahead floor before block 0 ends.
-	}
-	if forecast == nil || forecast.ProjectedIterations < rounds.FloorIterations || forecast.ProjectedIterations > 3000 || forecast.TotalIterations > forecast.ProjectedIterations {
-		t.Errorf("the forecast before the first step is %v, want one between the floor and the cap that the total does not pass", forecast)
-	}
-}
-
-func TestPrecisionFirstIterationLogs(t *testing.T) {
-	request := precisionWarriorRequest()
-	request.SimOptions.DebugFirstIteration = true
-	got := core.RunRaidSimConcurrent(request)
-	checkStoppedEarly(t, got, request.SimOptions.Iterations)
-	want := core.RunRaidSim(fixedAt(request, got.IterationsDone))
-	if got.Logs == "" || got.Logs != want.Logs {
-		t.Fatalf("first iteration logs: %d bytes, want the fixed run's %d", len(got.Logs), len(want.Logs))
 	}
 }
 
@@ -955,19 +950,7 @@ func TestPrecisionTankPresimMatchesFixed(t *testing.T) {
 // Stat weights on a tank with a healing model presim every lane from its own stats, once, and give the weights of one
 // unsplit run per lane that presims itself, paired whole.
 func TestStatWeightsTankPresimsEachLane(t *testing.T) {
-	tank := presimTankRequest()
-	request := &proto.StatWeightsRequest{
-		Player:           tank.Raid.Parties[0].Players[0],
-		PartyBuffs:       core.FullPartyBuffs,
-		RaidBuffs:        core.FullRaidBuffs,
-		Debuffs:          core.FullDebuffs,
-		Encounter:        tank.Encounter,
-		Tanks:            tank.Raid.Tanks,
-		SimOptions:       &proto.SimOptions{Iterations: 2 * 150, RandomSeed: 101, IsTest: true},
-		StatsToWeigh:     []proto.Stat{proto.Stat_StatStrength, proto.Stat_StatArmor},
-		EpReferenceStat:  proto.Stat_StatStrength,
-		HpsReferenceStat: proto.Stat_StatStrength,
-	}
+	request := statWeightsRequestFor(presimTankRequest(), 2*150, []proto.Stat{proto.Stat_StatStrength, proto.Stat_StatArmor}, nil)
 	requests := core.StatWeightRequests(googleProto.Clone(request).(*proto.StatWeightsRequest))
 	armor := requests.StatSimRequests[slices.IndexFunc(requests.StatSimRequests, func(r *proto.StatWeightsStatRequestData) bool {
 		return r.StatData.UnitStat == int32(proto.Stat_StatArmor)
@@ -1029,14 +1012,7 @@ type roundStepStatWeights struct {
 }
 
 func (r *roundStepStatWeights) Take(lane int32, result *proto.RaidSimResult) *proto.RoundBlock {
-	player := result.RaidMetrics.Parties[0].Players[0]
-	values := func(metric *proto.DistributionMetrics) *proto.DistributionMetrics {
-		return &proto.DistributionMetrics{AllValues: metric.AllValues}
-	}
-	return &proto.RoundBlock{Lane: lane, Player: &proto.UnitMetrics{
-		Dps: values(player.Dps), Hps: values(player.Hps), Threat: values(player.Threat), Dtps: values(player.Dtps), Tmi: values(player.Tmi),
-		ChanceOfDeath: player.ChanceOfDeath,
-	}}
+	return browserBlock(lane, result)
 }
 
 func (r *roundStepStatWeights) Step(round int32, live []int32, blocks []*proto.RoundBlock) rounds.Decision {
@@ -1044,14 +1020,7 @@ func (r *roundStepStatWeights) Step(round int32, live []int32, blocks []*proto.R
 	if got.Failed != nil {
 		r.t.Fatalf("round %d: %v", round, got.Failed)
 	}
-	bytes, err := googleProto.Marshal(got.State)
-	if err != nil {
-		r.t.Fatal(err)
-	}
-	r.state = &proto.RoundState{}
-	if err := googleProto.Unmarshal(bytes, r.state); err != nil {
-		r.t.Fatal(err)
-	}
+	r.state = overTheWire(r.t, got.State)
 	if got.End {
 		r.calc = got.WeightsCalc
 	}
@@ -1089,7 +1058,7 @@ func checkStatWeightsThroughRoundStep(t *testing.T, request *proto.StatWeightsRe
 		lanes = append(lanes, statRequest.RequestHigh)
 	}
 	rule := &roundStepStatWeights{t: t, rule: requests.Rule}
-	if _, failed := core.RunLanes(core.LanesRun[*proto.RoundBlock]{
+	if failed := core.RunLanes(core.LanesRun[*proto.RoundBlock]{
 		Lanes:         int32(len(lanes)),
 		Lane:          laneClones(lanes),
 		MaxIterations: requests.Rule.MaxIterations,
@@ -1117,18 +1086,7 @@ func checkStatWeightsThroughRoundStep(t *testing.T, request *proto.StatWeightsRe
 func furyStatWeightsRequest(iterations int32, target *proto.StatWeightsTarget) *proto.StatWeightsRequest {
 	fury := precisionWarriorRequest()
 	fury.Encounter.Duration, fury.Encounter.DurationVariation = 60, 0
-	return &proto.StatWeightsRequest{
-		Player:           fury.Raid.Parties[0].Players[0],
-		PartyBuffs:       core.FullPartyBuffs,
-		RaidBuffs:        core.FullRaidBuffs,
-		Debuffs:          core.FullDebuffs,
-		Encounter:        fury.Encounter,
-		SimOptions:       &proto.SimOptions{Iterations: iterations, RandomSeed: 101, IsTest: true},
-		StatsToWeigh:     []proto.Stat{proto.Stat_StatStrength, proto.Stat_StatAgility, proto.Stat_StatHitRating, proto.Stat_StatCritRating},
-		EpReferenceStat:  proto.Stat_StatStrength,
-		HpsReferenceStat: proto.Stat_StatStrength,
-		Target:           target,
-	}
+	return statWeightsRequestFor(fury, iterations, []proto.Stat{proto.Stat_StatStrength, proto.Stat_StatAgility, proto.Stat_StatHitRating, proto.Stat_StatCritRating}, target)
 }
 
 func TestStatWeightsThroughRoundStepMatchNativeAtAFixedCount(t *testing.T) {
@@ -1160,18 +1118,7 @@ func TestStatWeightsThroughRoundStepMatchNativeWithATarget(t *testing.T) {
 func TestStatWeightsThroughRoundStepMatchNativeForADyingTank(t *testing.T) {
 	tank := presimTankRequest()
 	tank.Encounter.Targets[0].MinBaseDamage = 15000
-	calc := checkStatWeightsThroughRoundStep(t, &proto.StatWeightsRequest{
-		Player:           tank.Raid.Parties[0].Players[0],
-		PartyBuffs:       core.FullPartyBuffs,
-		RaidBuffs:        core.FullRaidBuffs,
-		Debuffs:          core.FullDebuffs,
-		Encounter:        tank.Encounter,
-		Tanks:            tank.Raid.Tanks,
-		SimOptions:       &proto.SimOptions{Iterations: 2 * 250, RandomSeed: 101, IsTest: true},
-		StatsToWeigh:     []proto.Stat{proto.Stat_StatStrength, proto.Stat_StatStamina, proto.Stat_StatArmor},
-		EpReferenceStat:  proto.Stat_StatStrength,
-		HpsReferenceStat: proto.Stat_StatStrength,
-	})
+	calc := checkStatWeightsThroughRoundStep(t, statWeightsRequestFor(tank, 2*250, []proto.Stat{proto.Stat_StatStrength, proto.Stat_StatStamina, proto.Stat_StatArmor}, nil))
 	if !(calc.BaseChanceOfDeath > 0 && calc.BaseChanceOfDeath < 1) {
 		t.Errorf("the baseline dies in %v of its iterations, want some and not all", calc.BaseChanceOfDeath)
 	}

@@ -1,29 +1,15 @@
 import { ErrorOutcome, ProgressMetrics, RaidSimRequest, RaidSimResult, RaidSimResultCombinationRequest } from '@generated/proto/api';
 
 import { SimSignals } from '../sim_signal_manager';
+import { NO_SUMS, type Sums } from '../utils/sums';
 import { WorkerPool, WorkerProgressCallback } from '../workers/worker_pool';
-import { LanesDecision, messageOf, runLanes, type Sums } from './round_runner';
-
-const makeAndSendRaidSimError = (err: string | ErrorOutcome, onProgress: WorkerProgressCallback): RaidSimResult => {
-	const errRes = RaidSimResult.create();
-	if (typeof err === 'string') {
-		console.error(err);
-		errRes.error = ErrorOutcome.create({ message: err });
-	} else {
-		if (err.message) console.error(err.message);
-		errRes.error = err;
-	}
-	onProgress(ProgressMetrics.create({ finalRaidResult: errRes }));
-	return errRes;
-};
-
-const NO_SUMS: Sums = { n: 0, sum: 0, sumSq: 0 };
+import { LanesDecision, messageOf, runLanes, sendErrorResult } from './round_runner';
 
 /** What a single sim runs its one lane with, as singleSimLane in sim/core/sim.go. */
 interface SingleSimLane {
 	maxIterations: number;
 	blockIterations?: number;
-	/** Decides round `round` from its block; the lane keeps the block once the decision has not failed. */
+	/** Decides round `round` from its block, which holds no error; the lane keeps the block unless the decision fails. */
 	decide: (round: number, block: RaidSimResult, workerIndex: number) => Promise<LanesDecision>;
 	/** The total the presim's messages show. */
 	presimTotal: number;
@@ -43,14 +29,13 @@ export const runSingleSimLane = async (
 	signals: SimSignals,
 	lane: SingleSimLane,
 ): Promise<RaidSimResult> => {
-	// Every error ends the run with its result, even when onProgress throws on the way.
-	const failure = (error: string | ErrorOutcome): RaidSimResult => {
-		try {
-			return makeAndSendRaidSimError(error, onProgress);
-		} catch {
-			return RaidSimResult.create({ error: typeof error === 'string' ? ErrorOutcome.create({ message: error }) : error });
-		}
-	};
+	const failure = (error: string | ErrorOutcome): RaidSimResult =>
+		sendErrorResult(
+			error,
+			onProgress,
+			error => RaidSimResult.create({ error }),
+			finalRaidResult => ProgressMetrics.create({ finalRaidResult }),
+		);
 	const { maxIterations, precision } = lane;
 	const { debug } = request.simOptions!;
 	const results: RaidSimResult[] = [];
@@ -81,6 +66,7 @@ export const runSingleSimLane = async (
 			laneRequest: () => request,
 			maxIterations,
 			blockIterations: lane.blockIterations,
+			extract: (_, result) => result,
 			// The cap: a fraction the blocks report against a lower total before the first step would hold.
 			projectedIterations: maxIterations,
 			step,

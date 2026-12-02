@@ -61,35 +61,30 @@ func StatWeights(request *proto.StatWeightsRequest) *proto.StatWeightsResult {
 	return runStatWeights(request, nil, simsignals.CreateSignals())
 }
 
-func StatWeightsAsync(request *proto.StatWeightsRequest, progress chan *proto.ProgressMetrics, requestId string) {
+// Runs run on its own goroutine with requestId's signals, or sends unregistered's message where the id does not register.
+func runWithRequestId(requestId string, progress chan *proto.ProgressMetrics, unregistered func(*proto.ErrorOutcome) *proto.ProgressMetrics, run func(simsignals.Signals)) {
 	signals, err := simsignals.RegisterWithId(requestId)
 	if err != nil {
-		progress <- &proto.ProgressMetrics{
-			FinalWeightResult: &proto.StatWeightsResult{
-				Error: &proto.ErrorOutcome{
-					Message: "Couldn't register for signal API: " + err.Error(),
-				},
-			},
-		}
+		progress <- unregistered(&proto.ErrorOutcome{Message: "Couldn't register for signal API: " + err.Error()})
 		return
 	}
 	go func() {
 		defer simsignals.UnregisterId(requestId)
+		run(signals)
+	}()
+}
+
+func StatWeightsAsync(request *proto.StatWeightsRequest, progress chan *proto.ProgressMetrics, requestId string) {
+	runWithRequestId(requestId, progress, func(failed *proto.ErrorOutcome) *proto.ProgressMetrics {
+		return &proto.ProgressMetrics{FinalWeightResult: &proto.StatWeightsResult{Error: failed}}
+	}, func(signals simsignals.Signals) {
 		// A panic outside every sim's recover, in the setup or in the rule's step, ends the run with its error.
 		result := func() (result *proto.StatWeightsResult) {
-			if !request.GetSimOptions().GetIsTest() {
-				defer func() {
-					if err := recover(); err != nil {
-						result = &proto.StatWeightsResult{Error: RecoveredError(err)}
-					}
-				}()
-			}
+			defer RecoverUnlessTest(request.GetSimOptions().GetIsTest(), func(failed *proto.ErrorOutcome) { result = &proto.StatWeightsResult{Error: failed} })
 			return runStatWeights(request, progress, signals)
 		}()
-		progress <- &proto.ProgressMetrics{
-			FinalWeightResult: result,
-		}
-	}()
+		progress <- &proto.ProgressMetrics{FinalWeightResult: result}
+	})
 }
 
 // Get data for all requests needed for stat weights.
@@ -102,28 +97,16 @@ func StatWeightCompute(request *proto.StatWeightsCalcRequest) *proto.StatWeights
 }
 
 func StatSweepAsync(request *proto.StatSweepRequest, progress chan *proto.ProgressMetrics, requestId string) {
-	signals, err := simsignals.RegisterWithId(requestId)
-	if err != nil {
-		progress <- &proto.ProgressMetrics{FinalSweepResult: &proto.StatSweepResult{
-			Error: &proto.ErrorOutcome{Message: "Couldn't register for signal API: " + err.Error()},
-		}}
-		return
-	}
-	go func() {
-		defer simsignals.UnregisterId(requestId)
+	runWithRequestId(requestId, progress, func(failed *proto.ErrorOutcome) *proto.ProgressMetrics {
+		return &proto.ProgressMetrics{FinalSweepResult: &proto.StatSweepResult{Error: failed}}
+	}, func(signals simsignals.Signals) {
 		// A panic outside every sim's recover, in the setup or in the rule's step, ends the run with its error.
 		result := func() (result *proto.StatSweepResult) {
-			if !request.GetBaseRequest().GetSimOptions().GetIsTest() {
-				defer func() {
-					if err := recover(); err != nil {
-						result = &proto.StatSweepResult{Error: RecoveredError(err)}
-					}
-				}()
-			}
+			defer RecoverUnlessTest(request.GetBaseRequest().GetSimOptions().GetIsTest(), func(failed *proto.ErrorOutcome) { result = &proto.StatSweepResult{Error: failed} })
 			return runStatSweep(request, progress, signals)
 		}()
 		progress <- &proto.ProgressMetrics{FinalSweepResult: result}
-	}()
+	})
 }
 
 // The lanes and rule of one stat's sweep, for a run the browser schedules.
@@ -142,22 +125,14 @@ func RunRaidSim(request *proto.RaidSimRequest) *proto.RaidSimResult {
 	return RunSim(request, nil, simsignals.CreateSignals())
 }
 
+func raidSimUnregistered(failed *proto.ErrorOutcome) *proto.ProgressMetrics {
+	return &proto.ProgressMetrics{FinalRaidResult: &proto.RaidSimResult{Error: failed}}
+}
+
 func RunRaidSimAsync(request *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, requestId string) {
-	signals, err := simsignals.RegisterWithId(requestId)
-	if err != nil {
-		progress <- &proto.ProgressMetrics{
-			FinalRaidResult: &proto.RaidSimResult{
-				Error: &proto.ErrorOutcome{
-					Message: "Couldn't register for signal API: " + err.Error(),
-				},
-			},
-		}
-		return
-	}
-	go func() {
-		defer simsignals.UnregisterId(requestId)
+	runWithRequestId(requestId, progress, raidSimUnregistered, func(signals simsignals.Signals) {
 		RunSim(request, progress, signals)
-	}()
+	})
 }
 
 // The sim on LaneWorkers goroutines, one in wasm.
@@ -166,27 +141,10 @@ func RunRaidSimConcurrent(request *proto.RaidSimRequest) *proto.RaidSimResult {
 }
 
 // The sim on LaneWorkers goroutines, one in wasm.
-func RunRaidSimConcurrentWithSignals(request *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, signals simsignals.Signals) *proto.RaidSimResult {
-	return runSim(request, progress, signals, LaneWorkers(request.SimOptions))
-}
-
-// The sim on LaneWorkers goroutines, one in wasm.
 func RunRaidSimConcurrentAsync(request *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, requestId string) {
-	signals, err := simsignals.RegisterWithId(requestId)
-	if err != nil {
-		progress <- &proto.ProgressMetrics{
-			FinalRaidResult: &proto.RaidSimResult{
-				Error: &proto.ErrorOutcome{
-					Message: "Couldn't register for signal API: " + err.Error(),
-				},
-			},
-		}
-		return
-	}
-	go func() {
-		defer simsignals.UnregisterId(requestId)
+	runWithRequestId(requestId, progress, raidSimUnregistered, func(signals simsignals.Signals) {
 		runSim(request, progress, signals, LaneWorkers(request.SimOptions))
-	}()
+	})
 }
 
 var runningInWasm = false
@@ -197,4 +155,10 @@ func SetRunningInWasm() {
 
 func IsRunningInWasm() bool {
 	return runningInWasm
+}
+
+// Whether the message carries an async run's final result, any endpoint's.
+func IsFinalProgress(progress *proto.ProgressMetrics) bool {
+	return progress.FinalRaidResult != nil || progress.FinalWeightResult != nil || progress.FinalBulkSimResult != nil || progress.FinalReforgeResult != nil ||
+		progress.FinalSweepResult != nil
 }

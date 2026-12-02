@@ -1,6 +1,7 @@
 import { RaidSimRequest, RaidSimResult } from '@generated/proto/api';
 
 import { SimSignals } from '../sim_signal_manager';
+import { ceilDiv } from '../utils/sums';
 import { WorkerPool, WorkerProgressCallback } from '../workers/worker_pool';
 import { runSingleSimLane } from './single_sim_lane';
 
@@ -16,14 +17,11 @@ export const runFixedSim = (
 	signals: SimSignals,
 ): Promise<RaidSimResult> => {
 	const count = request.simOptions!.iterations;
-	const blockIterations = Math.ceil(count / workerPool.getNumWorkers());
+	const blockIterations = ceilDiv(count, workerPool.getNumWorkers());
 	return runSingleSimLane(request, workerPool, onProgress, signals, {
 		maxIterations: count,
 		blockIterations,
-		decide: async (round, block) => {
-			if (block.error) return { leave: [], end: true, projectedIterations: 0, failed: block.error };
-			return { leave: [], end: (round + 1) * blockIterations >= count, projectedIterations: count };
-		},
+		decide: async round => ({ leave: [], end: (round + 1) * blockIterations >= count, projectedIterations: count }),
 		presimTotal: count,
 	});
 };

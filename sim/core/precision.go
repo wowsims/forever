@@ -15,8 +15,12 @@ func SimTargeted(options *proto.SimOptions) bool {
 
 // Why a precision cannot run: a target of 0 or below, or one that is not a number. Nil for one that can.
 func SimTargetError(precision *proto.SimPrecision) *proto.ErrorOutcome {
-	if target := precision.GetTargetErrorPct(); !(target > 0) {
-		return &proto.ErrorOutcome{Message: fmt.Sprintf("A Target ± run needs a SimPrecision.target_error_pct above 0, not %v.", target)}
+	return targetError(precision.GetTargetErrorPct(), "run", "SimPrecision.target_error_pct")
+}
+
+func targetError(target float64, run, field string) *proto.ErrorOutcome {
+	if !(target > 0) {
+		return &proto.ErrorOutcome{Message: fmt.Sprintf("A Target ± %s needs a %s above 0, not %v.", run, field, target)}
 	}
 	return nil
 }
@@ -25,12 +29,20 @@ func SimTargetError(precision *proto.SimPrecision) *proto.ErrorOutcome {
 // request's iterations, where a request without the field carries its cap; with neither, the int32 range.
 func simTargetCap(options *proto.SimOptions) int32 {
 	if multiplier := options.GetPrecision().GetMaxIterationMultiplier(); multiplier > 0 {
-		return int32(min(int64(multiplier)*rounds.FloorIterations, math.MaxInt32))
+		return maxIterationsOf(multiplier, rounds.FloorIterations)
 	}
 	if iterations := options.GetIterations(); iterations > 0 {
 		return iterations
 	}
 	return math.MaxInt32
+}
+
+// Max times unit iterations, within the int32 range; the int32 range without a Max.
+func maxIterationsOf(multiplier int32, unit int64) int32 {
+	if multiplier <= 0 {
+		return math.MaxInt32
+	}
+	return int32(min(int64(multiplier)*unit, math.MaxInt32))
 }
 
 // Whether stat weights run Target ±: the request has a target.
@@ -44,10 +56,7 @@ func statWeightsTargetError(target *proto.StatWeightsTarget) *proto.ErrorOutcome
 	if target == nil {
 		return nil
 	}
-	if epCi := target.EpCi; !(epCi > 0) {
-		return &proto.ErrorOutcome{Message: fmt.Sprintf("A Target ± stat weights run needs a StatWeightsTarget.ep_ci above 0, not %v.", epCi)}
-	}
-	return nil
+	return targetError(target.EpCi, "stat weights run", "StatWeightsTarget.ep_ci")
 }
 
 // Whether a stat sweep runs Target ±: the request has a target.
@@ -60,8 +69,5 @@ func statSweepTargetError(target *proto.StatSweepTarget) *proto.ErrorOutcome {
 	if target == nil {
 		return nil
 	}
-	if ci := target.Ci; !(ci > 0) {
-		return &proto.ErrorOutcome{Message: fmt.Sprintf("A Target ± stat sweep needs a StatSweepTarget.ci above 0, not %v.", ci)}
-	}
-	return nil
+	return targetError(target.Ci, "stat sweep", "StatSweepTarget.ci")
 }

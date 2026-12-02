@@ -151,10 +151,7 @@ const StatSweepBody = ({ settings, ref, onRunStateChange }: StatSweepBodyProps) 
 						onChange={patch => settings.set(patch)}
 						defaultIterations={defaultIterations}
 						idPrefix="stat-sweep-precision"
-						targetLabel={precisionText('target_ci')}
-						targetTooltip={precisionText('target_ci_tooltip')}
-						iterationsTooltip={precisionText('iterations_tooltip')}
-						maxMultiplierTooltip={precisionText('max_multiplier_tooltip')}
+						text={precisionText}
 						maxDecimalDigits={2}
 						disabled={sweep.isRunning}
 					/>

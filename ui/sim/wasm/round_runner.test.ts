@@ -1,98 +1,28 @@
-import {
-	ErrorOutcome,
-	ErrorOutcomeType,
-	PresimResolveResult,
-	ProgressMetrics,
-	Raid,
-	RaidSimRequest,
-	RaidSimResult,
-	SimOptions,
-	SimPrecision,
-} from '@generated/proto/api';
+import { ErrorOutcome, ErrorOutcomeType, PresimResolveResult, Raid, RaidSimRequest, RaidSimResult, SimOptions, SimPrecision } from '@generated/proto/api';
 import { Encounter } from '@generated/proto/common';
+import { advancingClock,type HeldBlock, heldBlockPool, roundOf, settle } from '@testing/sim/held_blocks';
 import { describe, expect, it, vi } from 'vitest';
 
-import { newSignals, type SimSignals } from '../sim_signal_manager';
+import { newSignals } from '../sim_signal_manager';
 import { noop } from '../utils/misc';
-import type { WorkerPool, WorkerProgressCallback } from '../workers/worker_pool';
-import { type LanesDecision, type LanesProgress, runLanes } from './round_runner';
+import type { WorkerPool } from '../workers/worker_pool';
+import { type LanesDecision, runLanes } from './round_runner';
+
+type LanesProgress = Parameters<Parameters<typeof runLanes>[0]['onProgress']>[0];
 
 const SEED = 1000n;
 
-// A lane is told apart by its encounter's duration, a block's round by its seed.
+// A lane is told apart by its encounter's duration.
 const laneOf = (request: RaidSimRequest) => request.encounter!.duration;
-const roundOf = (request: RaidSimRequest) => Number(request.simOptions!.randomSeed - SEED) / 100;
 
 // A block's result carries lane·1000 + round in firstIterationDuration.
 const blockResult = (request: RaidSimRequest) =>
-	RaidSimResult.create({ iterationsDone: request.simOptions!.iterations, firstIterationDuration: laneOf(request) * 1000 + roundOf(request) });
+	RaidSimResult.create({ iterationsDone: request.simOptions!.iterations, firstIterationDuration: laneOf(request) * 1000 + roundOf(request, SEED) });
 
-type HeldBlock = {
-	request: RaidSimRequest;
-	workerIndex: number;
-	ended: boolean;
-	end: (result?: RaidSimResult) => void;
-	/** Reports the block's finished iterations and its averages over them, as its sim's progress message does. */
-	report: (completedIterations: number, dps?: number, hps?: number) => void;
-	/** Sends the message a sim ends with, which carries its result and its whole count, ahead of the result itself. */
-	finalReport: () => void;
-};
-
-// A pool whose blocks end when the test ends them. An aborted block ends at once with the aborted error, as a worker
-// that hears abortById does, unless endOnAbort is off. With abortRejects, sending the abort fails.
+// Blocks that end at once on abort unless endOnAbort is off.
 const makePool = (workers: number, { endOnAbort = true, abortRejects = false } = {}) => {
-	const held: HeldBlock[] = [];
-	const aborted: string[] = [];
-	const busy = new Set<number>();
-	let overlaps = 0;
-	const pool = {
-		getNumWorkers: () => workers,
-		resolvePresims: vi.fn(async (request: RaidSimRequest) => PresimResolveResult.create({ request })),
-		raidSimAsync: vi.fn(
-			(request: RaidSimRequest, onProgress: WorkerProgressCallback, signals: SimSignals, workerIndex: number) =>
-				new Promise<RaidSimResult>(resolve => {
-					if (busy.has(workerIndex)) overlaps++;
-					busy.add(workerIndex);
-					const block: HeldBlock = {
-						request,
-						workerIndex,
-						ended: false,
-						// A block at one value of each metric in every iteration.
-						report: (completedIterations, dps = 0, hps = 0) =>
-							onProgress(
-								ProgressMetrics.create({
-									totalIterations: request.simOptions!.iterations,
-									completedIterations,
-									dps,
-									hps,
-									dpsSumSq: completedIterations * dps * dps,
-									hpsSumSq: completedIterations * hps * hps,
-								}),
-							),
-						finalReport: () => {
-							const iterations = request.simOptions!.iterations;
-							onProgress(
-								ProgressMetrics.create({ totalIterations: iterations, completedIterations: iterations, finalRaidResult: blockResult(request) }),
-							);
-						},
-						end: result => {
-							if (block.ended) return;
-							block.ended = true;
-							busy.delete(workerIndex);
-							unsubscribeAbort();
-							resolve(result ?? blockResult(request));
-						},
-					};
-					const unsubscribeAbort = signals.abort.onTrigger(async () => {
-						aborted.push(request.requestId);
-						if (endOnAbort) block.end(RaidSimResult.create({ error: ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeAborted }) }));
-						if (abortRejects) throw new Error('abortById failed');
-					});
-					held.push(block);
-				}),
-		),
-	};
-	return { pool, workerPool: pool as unknown as WorkerPool, held, aborted, busy, overlaps: () => overlaps };
+	const blocks = heldBlockPool(workers, { result: blockResult, endOnAbort, abortRejects });
+	return { ...blocks, workerPool: blocks.pool as unknown as WorkerPool };
 };
 
 const laneRequest = (lane: number, seed = SEED) =>
@@ -126,12 +56,10 @@ const run = (lanes: RaidSimRequest[], maxIterations: number, step: ReturnType<ty
 	laneRequest: (lane: number) => lanes[lane],
 	maxIterations,
 	projectedIterations,
+	extract: (_: number, result: RaidSimResult) => result,
 	step,
 	onProgress,
 });
-
-// Every pending microtask and the timers due now run.
-const settle = () => new Promise(resolve => setTimeout(resolve, 0));
 
 const seededRandom = (seed: number) => () => {
 	seed = (seed + 0x6d2b79f5) | 0;
@@ -178,7 +106,7 @@ describe('runLanes', () => {
 			[2, 3],
 			[1, 4],
 			[0, 6],
-		].some(([lane, round]) => laneOf(request) === lane && roundOf(request) === round)
+		].some(([lane, round]) => laneOf(request) === lane && roundOf(request, SEED) === round)
 			? RaidSimResult.create({ error: ErrorOutcome.create({ message: "past its lane's last round" }) })
 			: undefined;
 
@@ -204,7 +132,7 @@ describe('runLanes', () => {
 			// The worker that steps a round is free, so the call does not wait behind a block.
 			expect(calls.filter(({ workerBusy }) => workerBusy)).toEqual([]);
 			expect(overlaps()).toBe(0);
-			const issued = held.map(({ request }) => `${laneOf(request)}-${roundOf(request)}`);
+			const issued = held.map(({ request }) => `${laneOf(request)}-${roundOf(request, SEED)}`);
 			expect(new Set(issued).size).toBe(issued.length);
 		}
 	});
@@ -265,19 +193,42 @@ describe('runLanes', () => {
 		expect(pool.raidSimAsync).not.toHaveBeenCalled();
 	});
 
-	it("hands a rejected block to step as that block's error", async () => {
+	it("ends the run with a rejected block's error once its round is in, and decides no round", async () => {
 		const { pool, workerPool, held } = makePool(2);
 		pool.raidSimAsync.mockImplementationOnce(async () => {
 			throw new Error('worker stopped');
 		});
 		const { step } = makeStep({}, new Set());
-		step.mockImplementation(async (_round, _live, blocks) => ({ leave: [], end: false, projectedIterations: 0, failed: blocks[0].error }));
 
 		const running = runLanes(run([laneRequest(0)], 10_000, step), workerPool, newSignals());
 
 		expect((await running)?.message).toBe('worker stopped');
-		expect(step).toHaveBeenCalledTimes(1);
+		expect(step).not.toHaveBeenCalled();
 		expect(held.every(({ ended }) => ended)).toBe(true);
+	});
+
+	it('ends a round of errored blocks with the first error in lane order, whatever order they finished in', async () => {
+		const { workerPool, held } = makePool(3);
+		const { step } = makeStep({}, new Set());
+		const errorOf = (message: string) => RaidSimResult.create({ error: ErrorOutcome.create({ message }) });
+
+		const running = runLanes(
+			run(
+				[0, 1, 2].map(lane => laneRequest(lane)),
+				10_000,
+				step,
+			),
+			workerPool,
+			newSignals(),
+		);
+		await vi.waitFor(() => expect(held).toHaveLength(3));
+		held[2].end(errorOf('lane 2 failed'));
+		held[1].end(errorOf('lane 1 failed'));
+		await settle();
+		held[0].end();
+
+		expect((await running)?.message).toBe('lane 1 failed');
+		expect(step).not.toHaveBeenCalled();
 	});
 
 	it('drops an errored block of a lane that has left: it is never stepped and never fails the run', async () => {
@@ -318,7 +269,7 @@ describe('runLanes', () => {
 		runLanes(run([laneRequest(0), laneRequest(1)], 1000, step), workerPool, newSignals());
 		await vi.waitFor(() => expect(held).toHaveLength(5));
 
-		expect(held.map(({ request }) => [laneOf(request), roundOf(request)])).toEqual([
+		expect(held.map(({ request }) => [laneOf(request), roundOf(request, SEED)])).toEqual([
 			[0, 0],
 			[1, 0],
 			[0, 1],
@@ -353,8 +304,7 @@ describe('runLanes', () => {
 	it("runs blocks of the run's block size at the seed plus that size per block, the last one short, and counts the blocks that start below the projection by it", async () => {
 		const { workerPool, held } = makePool(4);
 		const { step } = makeStep({}, new Set());
-		let now = 0;
-		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+		const clock = advancingClock();
 		const reports: LanesProgress[] = [];
 
 		const running = runLanes(
@@ -396,7 +346,7 @@ describe('runLanes', () => {
 		held[1].end();
 		await vi.waitFor(() => expect(calls).toHaveLength(1));
 
-		const laneOneRunning = held.filter(({ request }) => laneOf(request) === 1 && roundOf(request) >= 2);
+		const laneOneRunning = held.filter(({ request }) => laneOf(request) === 1 && roundOf(request, SEED) >= 2);
 		expect(laneOneRunning.length).toBeGreaterThan(0);
 		expect(aborted).toEqual(laneOneRunning.map(({ request }) => request.requestId));
 		held[2].end();
@@ -428,15 +378,10 @@ describe('runLanes', () => {
 		expect(step).toHaveBeenCalledTimes(1);
 	});
 
-	it("hands a block's error to step only with its round, and ends the run with what step returns", async () => {
+	it("ends the run with a block's error only once the rounds before it are decided, and never decides its round", async () => {
 		const { workerPool, held } = makePool(3);
 		const failure = ErrorOutcome.create({ message: 'block failed' });
 		const { step, calls } = makeStep({}, new Set());
-		step.mockImplementation(async (round, live, blocks) => {
-			calls.push({ round, live: [...live], blocks: blocks.map(block => block.firstIterationDuration), workerIndex: 0, workerBusy: false });
-			const error = blocks.find(block => block.error)?.error;
-			return { leave: [], end: false, projectedIterations: 0, failed: error };
-		});
 
 		const running = runLanes(run([laneRequest(0)], 10_000, step), workerPool, newSignals());
 		await vi.waitFor(() => expect(held).toHaveLength(3));
@@ -447,7 +392,7 @@ describe('runLanes', () => {
 		held[0].end();
 
 		expect(await running).toEqual(failure);
-		expect(calls.map(({ round }) => round)).toEqual([0, 1, 2]);
+		expect(calls.map(({ round }) => round)).toEqual([0, 1]);
 	});
 
 	it('never fails on an error past the stop', async () => {
@@ -494,8 +439,7 @@ describe('runLanes', () => {
 			Object.fromEntries(projections.map((projectedIterations, round) => [round, { projectedIterations, leave: round === 2 ? [1] : [] }])),
 			busy,
 		);
-		let now = 0;
-		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+		const clock = advancingClock();
 		const reports: LanesProgress[] = [];
 
 		const running = runLanes(
@@ -568,7 +512,7 @@ describe('runLanes', () => {
 		expect(await running).toBeUndefined();
 		const sent = held.map(({ request }) => [
 			laneOf(request),
-			roundOf(request),
+			roundOf(request, SEED),
 			request.raid!.parties[0].players[0].healingModel!.hps,
 			request.raid!.targetDummies,
 		]);
@@ -582,15 +526,15 @@ describe('runLanes', () => {
 		expect(laneRequests.mock.calls.map(([lane]) => lane).sort()).toEqual([0, 1, 1, 1]);
 	});
 
-	it('steps a round with what take keeps of each block', async () => {
+	it('steps a round with what extract keeps of each block', async () => {
 		const { workerPool, held } = makePool(2);
 		const kept: number[][] = [];
 		const running = runLanes(
 			{
 				...run([laneRequest(0), laneRequest(1)], 100, makeStep({}, new Set()).step),
-				take: (lane, result) => RaidSimResult.create({ firstIterationDuration: lane + result.firstIterationDuration * 0 }),
-				step: async (_round, _live, blocks) => {
-					kept.push(blocks.map(block => block.firstIterationDuration));
+				extract: (lane: number) => lane,
+				step: async (_round: number, _live: readonly number[], blocks: readonly number[]) => {
+					kept.push([...blocks]);
 					return { leave: [], end: true, projectedIterations: 0 };
 				},
 			},
@@ -604,7 +548,7 @@ describe('runLanes', () => {
 		expect(kept).toEqual([[0, 1]]);
 	});
 
-	it("hands a lane's failed presim to step as each of its blocks' error, resolving it once and sending none of its blocks", async () => {
+	it("ends the run with a lane's presim error once its first round is in, resolving it once and sending none of its blocks", async () => {
 		for (const failed of [PresimResolveResult.create({ error: ErrorOutcome.create({ message: 'lane presim failed' }) }), 'rejected'] as const) {
 			const { pool, workerPool, held } = makePool(2);
 			pool.resolvePresims.mockImplementation(async request => {
@@ -612,24 +556,14 @@ describe('runLanes', () => {
 				if (typeof failed === 'string') throw new Error(failed);
 				return failed;
 			});
-			const errors: string[][] = [];
-			const step = vi.fn(async (round: number, _live: readonly number[], blocks: readonly RaidSimResult[]): Promise<LanesDecision> => {
-				errors.push(blocks.map(block => block.error?.message ?? ''));
-				return { leave: [], end: round === 1, projectedIterations: 0 };
-			});
+			const { step } = makeStep({}, new Set());
 
 			const running = runLanes(run([laneRequest(0), laneRequest(1)], 10_000, step), workerPool, newSignals());
-			for (let round = 0; round < 2; round++) {
-				await vi.waitFor(() => expect(held.length).toBeGreaterThan(round));
-				held[round].end();
-			}
+			await vi.waitFor(() => expect(held).toHaveLength(2));
+			held[0].end();
 
-			expect(await running).toBeUndefined();
-			const message = typeof failed === 'string' ? failed : 'lane presim failed';
-			expect(errors).toEqual([
-				['', message],
-				['', message],
-			]);
+			expect((await running)?.message).toBe(typeof failed === 'string' ? failed : 'lane presim failed');
+			expect(step).not.toHaveBeenCalled();
 			expect(pool.resolvePresims.mock.calls.map(([request]) => laneOf(request))).toEqual([0, 1]);
 			expect(held.every(({ request }) => laneOf(request) === 0)).toBe(true);
 		}
@@ -733,8 +667,7 @@ describe('runLanes', () => {
 	it('ends on the kept count when lanes leave in different rounds while workers have run ahead', async () => {
 		const { workerPool, held, busy } = makePool(6);
 		const { step } = makeStep({ 0: { leave: [2], projectedIterations: 1000 }, 2: { leave: [1], projectedIterations: 900 } }, busy);
-		let now = 0;
-		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+		const clock = advancingClock();
 		const reports: LanesProgress[] = [];
 		const running = runLanes(
 			run(
@@ -748,7 +681,7 @@ describe('runLanes', () => {
 			newSignals(),
 		);
 		// Every block but lane 0's first ends as it starts, so the workers run all 14 others before round 0 is stepped.
-		const first = (block: HeldBlock) => laneOf(block.request) === 0 && roundOf(block.request) === 0;
+		const first = (block: HeldBlock) => laneOf(block.request) === 0 && roundOf(block.request, SEED) === 0;
 		for (let turn = 0; held.length < 15 || held.some(block => !block.ended && !first(block)); turn++) {
 			if (turn > 1000) throw new Error('the blocks were never issued');
 			await settle();
@@ -777,8 +710,7 @@ describe('runLanes', () => {
 				{ ...script, 0: { projectedIterations: 1200 }, 1: { ...script[1], projectedIterations: 4000 }, 2: { projectedIterations: 900 } },
 				busy,
 			);
-			let now = 0;
-			const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+			const clock = advancingClock();
 			const reports: LanesProgress[] = [];
 			const running = runLanes(
 				run(
@@ -906,8 +838,7 @@ describe('runLanes', () => {
 		]) {
 			const { workerPool, held, busy } = makePool(1);
 			const { step } = makeStep({ 0: { projectedIterations: total }, 1: { projectedIterations: 4 * total } }, busy);
-			let now = 0;
-			const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+			const clock = advancingClock();
 			const reports: LanesProgress[] = [];
 			const half = shown / 2;
 			const running = runLanes(
@@ -943,8 +874,7 @@ describe('runLanes', () => {
 	it('counts a one-lane run only below the projected stop: the count steps back, blocks past it run uncounted, and the end reads the kept rounds', async () => {
 		const { workerPool, held, busy } = makePool(4);
 		const { step } = makeStep({ 0: { projectedIterations: 200 }, 1: { end: true } }, busy);
-		let now = 0;
-		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+		const clock = advancingClock();
 		const reports: LanesProgress[] = [];
 		const running = runLanes(
 			run(
@@ -977,8 +907,7 @@ describe('runLanes', () => {
 	it('reports the raid sums of the counted blocks whose round is not stepped: a running block at its last report, a finished one at its result', async () => {
 		const { workerPool, held, busy } = makePool(3);
 		const { step } = makeStep({ 0: { projectedIterations: 10_000 }, 1: { end: true } }, busy);
-		let now = 0;
-		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+		const clock = advancingClock();
 		const reports: LanesProgress[] = [];
 		const running = runLanes(
 			run(
@@ -1026,8 +955,7 @@ describe('runLanes', () => {
 	it('forecasts the total from the sums of every block that has reported until round 0 is stepped, then takes the rule’s projection', async () => {
 		const { workerPool, held, busy } = makePool(4);
 		const { step } = makeStep({ 0: { projectedIterations: 700 }, 1: { end: true } }, busy);
-		let now = 0;
-		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+		const clock = advancingClock();
 		const reports: LanesProgress[] = [];
 		const asked: number[] = [];
 		const running = runLanes(
@@ -1076,8 +1004,7 @@ describe('runLanes', () => {
 			if (round === 1) await new Promise<void>(resolve => (returnStep = resolve));
 			return { leave: [], end: round === 2, projectedIterations: [200, 400][round] ?? 0 };
 		});
-		let now = 0;
-		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+		const clock = advancingClock();
 		const reports: LanesProgress[] = [];
 		const running = runLanes(
 			run(
@@ -1111,8 +1038,7 @@ describe('runLanes', () => {
 	it("takes no count from a block's final message: the block counts once it is handed in", async () => {
 		const { workerPool, held, busy } = makePool(3);
 		const { step } = makeStep({ 0: { projectedIterations: 200 }, 1: { projectedIterations: 400 }, 2: { end: true } }, busy);
-		let now = 0;
-		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+		const clock = advancingClock();
 		const reports: LanesProgress[] = [];
 		const running = runLanes(
 			run(

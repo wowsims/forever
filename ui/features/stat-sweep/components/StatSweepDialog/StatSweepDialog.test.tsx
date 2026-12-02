@@ -819,7 +819,7 @@ describe('StatSweepDialog', () => {
 			settings.set({ metric: 'tps' });
 			settings.set({ precisionMode: 'target', target: 20, maxIterationMultiplier: 4 });
 			await openDialog();
-			expect(rootElem.querySelector('label[for="stat-sweep-precision-target"]')!.textContent).toContain('sidebar.buttons.stat_sweep.precision.target_ci');
+			expect(rootElem.querySelector('label[for="stat-sweep-precision-target"]')!.textContent).toContain('sidebar.buttons.stat_sweep.precision.target');
 
 			await run();
 

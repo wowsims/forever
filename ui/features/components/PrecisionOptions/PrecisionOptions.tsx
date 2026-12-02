@@ -11,10 +11,7 @@ export interface PrecisionOptionsProps {
 	/** The sim's iteration setting, shown while `value.iterations` is 0. */
 	defaultIterations: number;
 	idPrefix: string;
-	targetLabel: string;
-	targetTooltip: string;
-	iterationsTooltip: string;
-	maxMultiplierTooltip: string;
+	text: (key: 'target' | 'target_tooltip' | 'iterations_tooltip' | 'max_multiplier_tooltip') => string;
 	/** The target's decimals. */
 	maxDecimalDigits: number;
 	/** On the iterations field's row, after it: presets, say. */
@@ -29,10 +26,7 @@ export const PrecisionOptions = ({
 	onChange,
 	defaultIterations,
 	idPrefix,
-	targetLabel,
-	targetTooltip,
-	iterationsTooltip,
-	maxMultiplierTooltip,
+	text,
 	maxDecimalDigits,
 	iterationsAside,
 	disabled,
@@ -56,8 +50,8 @@ export const PrecisionOptions = ({
 			<div className="grid grid-cols-2 gap-4">
 				<NumberField
 					id={`${idPrefix}-target`}
-					label={targetLabel}
-					labelTooltip={targetTooltip}
+					label={text('target')}
+					labelTooltip={text('target_tooltip')}
 					float
 					positive
 					maxDecimalDigits={maxDecimalDigits}
@@ -68,7 +62,7 @@ export const PrecisionOptions = ({
 				<NumberField
 					id={`${idPrefix}-max-multiplier`}
 					label={t('max_multiplier')}
-					labelTooltip={maxMultiplierTooltip}
+					labelTooltip={text('max_multiplier_tooltip')}
 					positive
 					showZeroes={false}
 					placeholder={t('max_multiplier_none')}
@@ -83,7 +77,7 @@ export const PrecisionOptions = ({
 					<NumberField
 						id={`${idPrefix}-iterations`}
 						label={t('iterations')}
-						labelTooltip={iterationsTooltip}
+						labelTooltip={text('iterations_tooltip')}
 						positive
 						showZeroes={false}
 						placeholder={String(defaultIterations)}

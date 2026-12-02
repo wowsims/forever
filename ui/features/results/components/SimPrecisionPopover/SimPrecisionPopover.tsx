@@ -1,5 +1,6 @@
 import { PrecisionOptions } from '@features/components/PrecisionOptions';
 import i18n from '@i18n/config';
+import { useSim } from '@sim/context/SimHostContext';
 import type { PrecisionSettings } from '@sim/settings/precision';
 import { Sim } from '@sim/sim';
 import { formatToCompactNumber } from '@sim/utils/format';
@@ -15,12 +16,9 @@ const setIterations = (sim: Sim, iterations: number) => {
 	sim.setIterations(iterations);
 };
 
-export interface SimPrecisionPopoverProps {
-	sim: Sim;
-}
-
 /** The Simulate cog's body: Target ± with its target and Max, or a fixed count with the default and twice it as presets. */
-export const SimPrecisionPopover = ({ sim }: SimPrecisionPopoverProps) => {
+export const SimPrecisionPopover = () => {
+	const sim = useSim();
 	const precisionMode = useStore(sim.store, s => s.sim.precisionMode);
 	const iterations = useStore(sim.store, s => s.sim.iterations);
 	const target = useStore(sim.store, s => s.sim.targetErrorPct);
@@ -41,10 +39,7 @@ export const SimPrecisionPopover = ({ sim }: SimPrecisionPopoverProps) => {
 				onChange={onChange}
 				defaultIterations={Sim.DEFAULT_ITERATIONS}
 				idPrefix="sim-precision"
-				targetLabel={t('target')}
-				targetTooltip={t('target_tooltip')}
-				iterationsTooltip={t('iterations_tooltip')}
-				maxMultiplierTooltip={t('max_multiplier_tooltip')}
+				text={t}
 				maxDecimalDigits={2}
 				iterationsAside={Sim.ITERATION_PRESETS.map(preset => (
 					<Button

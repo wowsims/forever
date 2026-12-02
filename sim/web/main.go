@@ -349,7 +349,7 @@ func (s *server) handleAsyncAPI(w http.ResponseWriter, r *http.Request) {
 					return
 				}
 				simProgress.latestProgress.Store(progMetric)
-				if isFinalProgress(progMetric) {
+				if core.IsFinalProgress(progMetric) {
 					return
 				}
 			}
@@ -357,13 +357,6 @@ func (s *server) handleAsyncAPI(w http.ResponseWriter, r *http.Request) {
 	}()
 
 	s.writeAsyncAPIResult(w, simProgress.id)
-}
-
-// Whether progress carries any endpoint's final result, i.e. the async run is finished. Keep in
-// sync with the wasm copy in sim/wasm/main.go.
-func isFinalProgress(progress *proto.ProgressMetrics) bool {
-	return progress.FinalRaidResult != nil || progress.FinalWeightResult != nil || progress.FinalBulkSimResult != nil || progress.FinalReforgeResult != nil ||
-		progress.FinalSweepResult != nil
 }
 
 func (s *server) writeAsyncAPIResult(w http.ResponseWriter, progressId string) {
@@ -422,7 +415,7 @@ func (s *server) setupAsyncServer() {
 		}
 
 		// If this was the last result, delete the cache for this simulation.
-		if isFinalProgress(latest) {
+		if core.IsFinalProgress(latest) {
 			s.progMut.Lock()
 			delete(s.asyncProgresses, msg.ProgressId)
 			s.progMut.Unlock()

@@ -89,7 +89,7 @@ describe('BulkProgressDialog', () => {
 			i18n.t('bulk_tab.builds.parts.settings'),
 			i18n.t('bulk_tab.builds.parts.talents'),
 			i18n.t('bulk_tab.builds.parts.rotation'),
-			i18n.t('bulk_tab.progress.status'),
+			i18n.t('common.progress.status'),
 		]);
 		expect(bodyRows().map(cells)).toEqual([
 			['Current encounter3:00 ±5s · 1 target', 'Current settings', 'Current talents', 'Current rotation'],
@@ -103,8 +103,8 @@ describe('BulkProgressDialog', () => {
 		expect(bodyRows().map(row => row.getAttribute('data-state'))).toEqual(['done', 'running', 'pending']);
 		expect(bodyRows().map(row => row.getAttribute('aria-current'))).toEqual([null, 'step', null]);
 		expect(within(bodyRows()[1]).getByTestId('progress-step-spinner')).toBeTruthy();
-		expect(within(bodyRows()[0]).getByRole('img', { name: i18n.t('bulk_tab.progress.done') })).toBeTruthy();
-		expect(within(bodyRows()[1]).getByRole('img', { name: i18n.t('bulk_tab.progress.running') })).toBeTruthy();
+		expect(within(bodyRows()[0]).getByRole('img', { name: i18n.t('common.progress.done') })).toBeTruthy();
+		expect(within(bodyRows()[1]).getByRole('img', { name: i18n.t('common.progress.running') })).toBeTruthy();
 		expect(within(bodyRows()[2]).queryByRole('img')).toBeNull();
 		expect(within(bodyRows()[2]).getByText(i18n.t('bulk_tab.progress.pending'))).toBeTruthy();
 	});

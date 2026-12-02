@@ -286,8 +286,6 @@ func TestRoundStepRejectsARoundItCannotStep(t *testing.T) {
 	bothRules.Rule.Weights = agilityHitRequests().Rule.Weights
 	noIterations := stepRequest(0, nil, block)
 	noIterations.Rule.MaxIterations = 0
-	noTarget := stepRequest(0, nil, block)
-	noTarget.Rule.Sim.TargetErrorPct = 0
 	noBlocks := stepRequest(0, nil, block)
 	noBlocks.Blocks = nil
 	otherLane := stepRequest(0, nil, block)
@@ -299,7 +297,6 @@ func TestRoundStepRejectsARoundItCannotStep(t *testing.T) {
 		"neither rule":            neitherRule,
 		"both rules":              bothRules,
 		"no iterations":           noIterations,
-		"no target":               noTarget,
 		"round 1 with no state":   stepRequest(1, nil, block),
 		"round 0 after one round": stepRequest(0, &proto.RoundState{Rounds: 1}, block),
 		"no live lane":            stepRequest(0, nil),
@@ -354,7 +351,7 @@ func checkRoundStepMatchesTheSweepRule(t *testing.T, name string, rule *proto.Ro
 	for round := int32(0); round < 10000; round++ {
 		live := held.Live()
 		request := &proto.RoundStepRequest{Rule: rule, State: state, Round: round, Live: live}
-		blocks := make([]rounds.SweepBlock, len(live))
+		blocks := make([]rounds.MetricValues, len(live))
 		for i, lane := range live {
 			player := lanes[lane].player(round, rule.MaxIterations)
 			request.Blocks = append(request.Blocks, &proto.RoundBlock{Lane: lane, Player: player})

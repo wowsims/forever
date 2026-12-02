@@ -23,10 +23,10 @@ func (lane madeUpLane) value(iteration int, metric int) float64 {
 	return 1000*float64(metric+1) + 10*float64(lane.key) + lane.spread*(float64(x>>11)/(1<<53)-0.5)
 }
 
-func (lane madeUpLane) block(round, maxIterations int32) SweepBlock {
+func (lane madeUpLane) block(round, maxIterations int32) MetricValues {
 	start := int(round) * BlockIterations
 	n := min(BlockIterations, int(maxIterations)-start)
-	var block SweepBlock
+	var block MetricValues
 	for metric := range block {
 		for i := range n {
 			block[metric] = append(block[metric], lane.value(start+i, metric))
@@ -55,7 +55,7 @@ func stepSweepLanes(t *testing.T, rule *Sweep, lanes []madeUpLane) []int32 {
 			t.Fatal("the run never ended")
 		}
 		live := rule.Live()
-		blocks := make([]SweepBlock, len(live))
+		blocks := make([]MetricValues, len(live))
 		for i, lane := range live {
 			blocks[i] = lanes[lane].block(round, rule.maxIterations)
 		}
@@ -78,7 +78,7 @@ func stepSweepLanes(t *testing.T, rule *Sweep, lanes []madeUpLane) []int32 {
 func TestSweepRunsTheCountWithoutATarget(t *testing.T) {
 	lanes := []madeUpLane{{0, 40}, {1, 40}, {2, 40}, {3, 40}, {4, 40}}
 	rule := newSweepRule(lanes, 3, 0, 1250)
-	first := rule.Step(0, rule.Live(), []SweepBlock{lanes[0].block(0, 1250), lanes[1].block(0, 1250), lanes[2].block(0, 1250), lanes[3].block(0, 1250), lanes[4].block(0, 1250)})
+	first := rule.Step(0, rule.Live(), []MetricValues{lanes[0].block(0, 1250), lanes[1].block(0, 1250), lanes[2].block(0, 1250), lanes[3].block(0, 1250), lanes[4].block(0, 1250)})
 	if first.Projected != 5*1250 {
 		t.Errorf("projects %d, want every lane at the count", first.Projected)
 	}
@@ -184,7 +184,7 @@ func TestSweepReadsAStdevThatIsNotANumberAs0(t *testing.T) {
 	rule.precision.Metric = proto.PrecisionMetric_PrecisionMetricTmi
 	for round := int32(0); round < 10; round++ {
 		live := rule.Live()
-		blocks := make([]SweepBlock, len(live))
+		blocks := make([]MetricValues, len(live))
 		for i, lane := range live {
 			blocks[i] = lanes[lane].block(round, rule.maxIterations)
 		}
@@ -205,7 +205,7 @@ func TestSweepKeepsGoingWhileOneMetricChanges(t *testing.T) {
 	rule := newSweepRule(lanes, 4, 0, 1000)
 	for round := int32(0); round < 10; round++ {
 		live := rule.Live()
-		blocks := make([]SweepBlock, len(live))
+		blocks := make([]MetricValues, len(live))
 		for i, lane := range live {
 			blocks[i] = lanes[lane].block(round, 1000)
 			blocks[i][4] = madeUpLane{lane, spread}.block(round, 1000)[4]
@@ -218,8 +218,8 @@ func TestSweepKeepsGoingWhileOneMetricChanges(t *testing.T) {
 }
 
 // One block of a lane whose metrics alternate around 1,000, each by its own distance, which is that metric's stdev.
-func alternatingBlock(distances [5]float64) SweepBlock {
-	var block SweepBlock
+func alternatingBlock(distances [5]float64) MetricValues {
+	var block MetricValues
 	for metric, distance := range distances {
 		for i := range BlockIterations {
 			block[metric] = append(block[metric], 1000+distance*float64(1-2*(i%2)))
@@ -239,7 +239,7 @@ func TestSweepCarriesTheWidestErrorOfTheLanesItStepped(t *testing.T) {
 		}
 		for round := int32(0); ; round++ {
 			live := rule.Live()
-			blocks := []SweepBlock{noisy, quiet}[:len(live)]
+			blocks := []MetricValues{noisy, quiet}[:len(live)]
 			decision := rule.Step(round, live, blocks)
 			want := 0.0
 			if target > 0 {
@@ -266,7 +266,7 @@ func TestSweepCarriesTheWidestErrorOfTheLanesItStepped(t *testing.T) {
 	rule := newSweepRule(lanes, 6, 1, math.MaxInt32)
 	for round := int32(0); round <= 9; round++ {
 		live := rule.Live()
-		blocks := make([]SweepBlock, len(live))
+		blocks := make([]MetricValues, len(live))
 		for i, lane := range live {
 			blocks[i] = lanes[lane].block(round, rule.maxIterations)
 		}
@@ -297,7 +297,7 @@ func TestSweepStopsOnThePickedMetricsNinetyPercentInterval(t *testing.T) {
 	} {
 		rule := NewSweep(&proto.RoundRule{MaxIterations: math.MaxInt32, Sweep: &proto.StatSweepPrecision{Metric: metric, TargetCi: 1.5, Lanes: 1, UpwardLanes: 1}})
 		round := int32(0)
-		for ; round < 1000 && !rule.Step(round, []int32{0}, []SweepBlock{block}).End; round++ {
+		for ; round < 1000 && !rule.Step(round, []int32{0}, []MetricValues{block}).End; round++ {
 		}
 		if round != want {
 			t.Errorf("%v: the lane left in round %d, want %d", metric, round, want)

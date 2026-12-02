@@ -221,11 +221,22 @@ func RecoveredError(err any) *proto.ErrorOutcome {
 	return &proto.ErrorOutcome{Message: fmt.Sprint(err) + "\nStack Trace:\n" + string(debug.Stack())}
 }
 
+// Deferred directly, hands a panic outside a test to failed as its RecoveredError. A test's panic goes on, so the test
+// fails where it panicked.
+func RecoverUnlessTest(isTest bool, failed func(*proto.ErrorOutcome)) {
+	if isTest {
+		return
+	}
+	if err := recover(); err != nil {
+		failed(RecoveredError(err))
+	}
+}
+
 // The request's iterations as one block per worker on the fixed rule, the count split evenly and the last block
 // shorter where it does not divide, combined in block order.
 func runFixedSim(request *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, signals simsignals.Signals, workers int) *proto.RaidSimResult {
 	count := request.SimOptions.Iterations
-	blockIterations := int32((int64(count) + int64(workers) - 1) / int64(workers))
+	blockIterations := int32(rounds.CeilDiv(int64(count), int64(workers)))
 	rule := rounds.NewFixed(count, blockIterations)
 	return runSingleSimLane(request, progress, signals, singleSimLane[*proto.RaidSimResult]{
 		maxIterations:   count,
@@ -269,17 +280,13 @@ type singleSimLane[B any] struct {
 func runSingleSimLane[B any](request *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, signals simsignals.Signals, lane singleSimLane[B]) (result *proto.RaidSimResult) {
 	final := &proto.ProgressMetrics{}
 	defer func() {
-		if !request.SimOptions.IsTest {
-			if err := recover(); err != nil {
-				result = &proto.RaidSimResult{Error: RecoveredError(err)}
-			}
-		}
 		if progress != nil {
 			final.FinalRaidResult = result
 			progress <- final
 			close(progress)
 		}
 	}()
+	defer RecoverUnlessTest(request.SimOptions.IsTest, func(failed *proto.ErrorOutcome) { result = &proto.RaidSimResult{Error: failed} })
 
 	withPrecision := func(message *proto.ProgressMetrics) *proto.ProgressMetrics {
 		if lane.precision != nil {
@@ -332,7 +339,7 @@ func runSingleSimLane[B any](request *proto.RaidSimRequest, progress chan *proto
 		}
 	}
 
-	_, failed := RunLanes(LanesRun[B]{
+	failed := RunLanes(LanesRun[B]{
 		Lanes: 1,
 		// A clone, as the run writes the lane's options.
 		Lane:            func(int32) *proto.RaidSimRequest { return googleProto.Clone(request).(*proto.RaidSimRequest) },
@@ -522,14 +529,13 @@ func (sim *Simulation) run() *proto.RaidSimResult {
 
 		// fmt.Printf("Iteration: %d\n", i)
 		if (sim.ProgressReport != nil || sim.reportDone != nil) && time.Since(st) > time.Millisecond*100 {
+			dps, hps := &sim.Raid.dpsMetrics, &sim.Raid.hpsMetrics
 			if sim.reportDone != nil {
-				dps, hps := &sim.Raid.dpsMetrics, &sim.Raid.hpsMetrics
 				sim.reportDone(i, rounds.Sums{N: int32(dps.n), Sum: dps.sum, SumSq: dps.sumSq}, rounds.Sums{N: int32(hps.n), Sum: hps.sum, SumSq: hps.sumSq})
 			} else {
-				metrics := sim.Raid.GetMetrics()
 				sim.ProgressReport(&proto.ProgressMetrics{
-					TotalIterations: sim.Options.Iterations, CompletedIterations: i, Dps: metrics.Dps.Avg, Hps: metrics.Hps.Avg,
-					DpsSumSq: metrics.Dps.AggregatorData.SumSq, HpsSumSq: metrics.Hps.AggregatorData.SumSq,
+					TotalIterations: sim.Options.Iterations, CompletedIterations: i, Dps: dps.sum / float64(dps.n), Hps: hps.sum / float64(hps.n),
+					DpsSumSq: dps.sumSq, HpsSumSq: hps.sumSq,
 				})
 			}
 			if IsRunningInWasm() {

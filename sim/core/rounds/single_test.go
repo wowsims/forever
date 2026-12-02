@@ -149,7 +149,7 @@ func TestSingleFoldsTheChosenMetric(t *testing.T) {
 		var want Sums
 		for round := range int32(10) {
 			rule.Step(round, []int32{0}, []SingleBlock{rule.Take(0, result)})
-			want.AddBlock(m.Avg, m.AggregatorData.N, m.AggregatorData.SumSq)
+			want = want.plus(SumsOfMetric(m))
 		}
 		if wantPct := want.HalfWidth(Z95) / want.Mean() * 100; rule.ErrorPct != wantPct {
 			t.Errorf("%v: ErrorPct %v, want %v from the metric's ±", metric, rule.ErrorPct, wantPct)

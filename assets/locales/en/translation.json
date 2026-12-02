@@ -348,6 +348,11 @@
 			"max_multiplier": "Max ×",
 			"max_multiplier_none": "None"
 		},
+		"progress": {
+			"status": "Status",
+			"done": "Done",
+			"running": "Running"
+		},
 		"preset": {
 			"ep_weights": "EP Weights",
 			"gear": "Gear",
@@ -1451,9 +1456,6 @@
 			"seconds_remaining": "{{seconds}} seconds remaining",
 			"finalist_rounds": "Settling the top {{count}}",
 			"title": "Bulk Sim",
-			"status": "Status",
-			"done": "Done",
-			"running": "Running",
 			"pending": "Pending",
 			"step_progress": "Run progress: {{encounter}}, {{talents}}"
 		},
@@ -3492,9 +3494,6 @@
 					"title": "Calculate Stat Weights",
 					"ep": "EP",
 					"progress": {
-						"status": "Status",
-						"done": "Done",
-						"running": "Running",
 						"stat_progress": "{{stat}} progress"
 					},
 					"weights": "Weights",
@@ -3591,8 +3590,8 @@
 				},
 				"precision": {
 					"iterations_tooltip": "Iterations per simulation. Empty uses the sim's iteration setting.",
-					"target_ci": "Target ±",
-					"target_ci_tooltip": "Keeps simulating each stat until the 90% ± behind its EP is at most this value per point. A stat shown per 1% stops at this value times the points in 1%: 10 times for hit, haste and expertise, 14 times for crit.",
+					"target": "Target ±",
+					"target_tooltip": "Keeps simulating each stat until the 90% ± behind its EP is at most this value per point. A stat shown per 1% stops at this value times the points in 1%: 10 times for hit, haste and expertise, 14 times for crit.",
 					"max_multiplier_tooltip": "The most iterations a stat may run, both sides together, in thousands. Empty sets no cap."
 				}
 			},
@@ -3643,8 +3642,8 @@
 				},
 				"precision": {
 					"iterations_tooltip": "Iterations per step. Empty uses the sim's iteration setting.",
-					"target_ci": "Target ± ({{metric}})",
-					"target_ci_tooltip": "Keeps simulating each step until the 90% ± of its {{metric}} is at most this value. A run follows the metric plotted when it starts.",
+					"target": "Target ± ({{metric}})",
+					"target_tooltip": "Keeps simulating each step until the 90% ± of its {{metric}} is at most this value. A run follows the metric plotted when it starts.",
 					"max_multiplier_tooltip": "The most iterations a step may run, in thousands. Empty sets no cap."
 				}
 			},

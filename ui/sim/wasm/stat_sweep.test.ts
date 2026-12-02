@@ -2,7 +2,6 @@ import {
 	DistributionMetrics,
 	ErrorOutcome,
 	ErrorOutcomeType,
-	PresimResolveResult,
 	ProgressMetrics,
 	RaidSimRequest,
 	RaidSimResult,
@@ -20,18 +19,18 @@ import {
 	UnitMetrics,
 } from '@generated/proto/api';
 import { Encounter } from '@generated/proto/common';
+import { advancingClock,heldBlockPool, roundOf, settle } from '@testing/sim/held_blocks';
 import { describe, expect, it, vi } from 'vitest';
 
-import { newSignals, type SimSignals } from '../sim_signal_manager';
-import type { WorkerPool, WorkerProgressCallback } from '../workers/worker_pool';
+import { newSignals } from '../sim_signal_manager';
+import type { WorkerPool } from '../workers/worker_pool';
 import { runConcurrentStatSweep } from './stat_sweep';
 
 const SEED = 500n;
 const LANES = 4;
 
-// A lane is told apart by its encounter's duration, a block's round by its seed.
+// A lane is told apart by its encounter's duration.
 const laneOf = (request: RaidSimRequest) => request.encounter!.duration;
-const roundOf = (request: RaidSimRequest) => Number(request.simOptions!.randomSeed - SEED) / 100;
 
 const sweepRequests = (maxIterations: number, targetCi = 0) =>
 	StatSweepRequestsData.create({
@@ -45,7 +44,7 @@ const sweepRequests = (maxIterations: number, targetCi = 0) =>
 	});
 
 const values = (request: RaidSimRequest, metric: number) =>
-	Array.from({ length: request.simOptions!.iterations }, (_, i) => laneOf(request) * 1000 + roundOf(request) * 10 + metric + i / 1000);
+	Array.from({ length: request.simOptions!.iterations }, (_, i) => laneOf(request) * 1000 + roundOf(request, SEED) * 10 + metric + i / 1000);
 
 // A block's metrics with their averages and a histogram, which the rule does not read.
 const blockResult = (request: RaidSimRequest) => {
@@ -72,40 +71,18 @@ const sentPlayer = (request: RaidSimRequest) => {
 // A lane a step reports left, with its DPS at `dps`.
 const leftLane = (dps: number) => StatSweepLane.create({ dps: { avg: dps, stdev: 1, n: 100 } });
 
-// A pool whose blocks end when the test ends them, and whose step decides from decide, by its request.
+// Blocks that end when the test ends them, under a step that decides from decide, by its request.
 const makePool = (requests: StatSweepRequestsData, decide: (request: RoundStepRequest) => Partial<RoundStepResult>) => {
-	const held: Array<{ request: RaidSimRequest; ended: boolean; end: () => void; report: (done: number) => void }> = [];
+	const blocks = heldBlockPool(3, { result: blockResult, endOnAbort: true });
 	const pool = {
-		getNumWorkers: () => 3,
+		...blocks.pool,
 		statSweepRequests: vi.fn(async (_request: StatSweepRequest) => StatSweepRequestsData.clone(requests)),
-		resolvePresims: vi.fn(async (request: RaidSimRequest, _workerIndex?: number) => PresimResolveResult.create({ request })),
-		raidSimAsync: vi.fn(
-			(request: RaidSimRequest, onProgress: WorkerProgressCallback, signals: SimSignals) =>
-				new Promise<RaidSimResult>(resolve => {
-					const block = {
-						request,
-						ended: false,
-						report: (completedIterations: number) => onProgress(ProgressMetrics.create({ completedIterations })),
-						end: (result = blockResult(request)) => {
-							if (block.ended) return;
-							block.ended = true;
-							resolve(result);
-						},
-					};
-					signals.abort.onTrigger(async () =>
-						block.end(RaidSimResult.create({ error: ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeAborted }) })),
-					);
-					held.push(block);
-				}),
-		),
 		roundStep: vi.fn(async (request: RoundStepRequest, _workerIndex?: number) =>
 			RoundStepResult.create({ state: RoundState.create({ rounds: request.round + 1 }), ...decide(request) }),
 		),
 	};
-	return { pool, workerPool: pool as unknown as WorkerPool, held };
+	return { ...blocks, pool, workerPool: pool as unknown as WorkerPool };
 };
-
-const settle = () => new Promise(resolve => setTimeout(resolve, 0));
 
 // Ends every block as it comes, until the run settles.
 const drive = async <T>(running: Promise<T>, held: ReturnType<typeof makePool>['held']) => {
@@ -141,10 +118,10 @@ describe('runConcurrentStatSweep', () => {
 		for (const [round, call] of calls.entries()) {
 			expect(call.rule).toEqual(requests.rule);
 			expect(call.state).toEqual(round ? states[round - 1].state : undefined);
-			const blocks = held.filter(({ request }) => roundOf(request) === round).sort((a, b) => laneOf(a.request) - laneOf(b.request));
+			const blocks = held.filter(({ request }) => roundOf(request, SEED) === round).sort((a, b) => laneOf(a.request) - laneOf(b.request));
 			expect(call.blocks).toEqual(blocks.map(({ request }) => ({ lane: laneOf(request), player: sentPlayer(request) })));
 		}
-		expect(held.find(({ request }) => roundOf(request) === 2)!.request.simOptions!.iterations).toBe(50);
+		expect(held.find(({ request }) => roundOf(request, SEED) === 2)!.request.simOptions!.iterations).toBe(50);
 	});
 
 	it('reports no total and the target with no ± until the first step of a Target ± run, then the lanes that left and the last step’s ± with every message', async () => {
@@ -154,8 +131,7 @@ describe('runConcurrentStatSweep', () => {
 			error: 4 / (round + 1),
 			...(round === 3 ? { end: true, leave: live } : {}),
 		}));
-		let now = 0;
-		const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+		const clock = advancingClock();
 		const reports: ProgressMetrics[] = [];
 
 		const running = runConcurrentStatSweep(

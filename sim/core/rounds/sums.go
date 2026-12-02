@@ -20,23 +20,40 @@ func (s *Sums) Add(v float64) {
 	s.SumSq += float64(v * v)
 }
 
-func (s *Sums) AddBlock(avg float64, n int32, sumSq float64) {
-	s.N += n
-	s.Sum += float64(avg * float64(n))
-	s.SumSq += sumSq
+func (s *Sums) AddDifferences(values, base []float64) {
+	for i, value := range values {
+		s.Add(value - base[i])
+	}
 }
 
 func (s Sums) Mean() float64 {
 	return s.Sum / float64(s.N)
 }
 
-func (s Sums) Stdev() float64 {
+// Not floored at 0, so a sample's stdev keeps a plain sim's bits.
+func (s Sums) Variance() float64 {
 	mean := s.Mean()
-	return math.Sqrt(math.Max(0, s.SumSq/float64(s.N)-float64(mean*mean)))
+	return s.SumSq/float64(s.N) - float64(mean*mean)
+}
+
+func (s Sums) Stdev() float64 {
+	return math.Sqrt(math.Max(0, s.Variance()))
 }
 
 func (s Sums) HalfWidth(z float64) float64 {
-	return z * s.Stdev() / math.Sqrt(float64(s.N))
+	return HalfWidth(z, s.Stdev(), float64(s.N))
+}
+
+func HalfWidth(z, sd, n float64) float64 {
+	return z * sd / math.Sqrt(n)
+}
+
+func CeilDiv(a, b int64) int64 {
+	return (a + b - 1) / b
+}
+
+func WholeBlocks(x float64) float64 {
+	return math.Ceil(x/BlockIterations) * BlockIterations
 }
 
 func (s Sums) Proto() *proto.RoundSums {

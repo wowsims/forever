@@ -10,7 +10,7 @@ import { useSyncExternalStore } from 'react';
 import { useResultFreshness } from '../../hooks/useResultFreshness';
 import type { ResultFreshness } from '../../model/result_freshness';
 import type { SimResultsManager } from '../../model/results_manager';
-import { targetPrecisionLine } from '../../model/target_precision';
+import { finishedPrecisionLine } from '../../model/target_precision';
 import { type ResultMetric, toplineResultMetrics } from '../../model/topline_metrics';
 import { formatAverage, formatStdev } from '../ResultMetricList/utils';
 import { isRunStage, ResultsPanelStage, type ResultsPanelStore } from './results_panel_store';
@@ -21,7 +21,7 @@ export interface SimResultReadoutRun {
 	metric: 'dps' | 'hps';
 	/** Undefined until the first iterations report. */
 	value?: number;
-	/** Undefined while the presims run, and in a Target ± run before its first ±. */
+	/** Undefined until the run has a known total (`hasKnownTotal`). */
 	fraction?: number;
 }
 
@@ -100,5 +100,5 @@ export const SimResultReadout = ({ panel, results }: SimResultReadoutProps) => {
 	if (isRunStage(stage)) return <RunReadout panel={panel} metric={displayMetrics.damage || !displayMetrics.healing ? 'dps' : 'hps'} />;
 	const shown = stage === ResultsPanelStage.Result ? current?.simResult : undefined;
 	const metric = shown ? toplineResultMetrics(shown, undefined, { displayMetrics })[0] : undefined;
-	return <SimResultReadoutView metric={metric} freshness={freshness} precision={shown && targetPrecisionLine(shown)} />;
+	return <SimResultReadoutView metric={metric} freshness={freshness} precision={shown && finishedPrecisionLine(shown)} />;
 };
