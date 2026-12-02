@@ -1596,10 +1596,10 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-TaranIcebreaker-2915"
  value: {
-  dps: 905.73282
-  tps: 663.28284
-  dtps: 8.67681
-  hps: 21.06194
+  dps: 905.00959
+  tps: 662.80291
+  dtps: 8.5644
+  hps: 21.045
  }
 }
 dps_results: {

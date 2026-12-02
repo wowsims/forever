@@ -993,8 +993,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-GlacialBlade-19099"
  value: {
-  dps: 803.49391
-  tps: 570.48068
+  dps: 803.51564
+  tps: 570.49611
   hps: 58.67861
  }
 }

@@ -1,7 +1,7 @@
 # EV-0183: Proc rates of fifteen weapons from the second 2026-11-22 sweep
 
 - Claim: each weapon below procs at the rate its section gives, priced on the weapon base speed of each hit that rolls
-  it; Mug O' Hurt's rate is measured, and the others observed.
+  it; Glacial Blade's and Mug O' Hurt's rates are measured, and the others observed.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights each weapon's section lists, from
   every wearer stream on disk for the 15 weapons; 193 reports in all for them, of the count's 3,714
 - Game build: 1.60.1.70862 to 1.60.1.71037 by report date (70888 from 2026-11-10 15:11 UTC in the US and 2026-11-11
@@ -12,6 +12,7 @@
 - Pull request: #1180
 - Later count: Hedgecutter, §Count of the 2026-11-06 to 2026-11-23 reports
 - Later count: Electrified Dagger, §Count of the 2026-11-13 to 2026-11-26 reports
+- Later count: Glacial Blade, §Count of the 2026-11-13 to 2026-12-02 reports
 
 ## Method
 
@@ -52,7 +53,6 @@ Rate is the override row's rate. The one-hand white and specials columns give th
 | Flesh Piercer             |   3336 | 0.95 | observed | 0.95 [0.85, 1.04] |   519 / 16,313 |      20 | -              | 0.88 (65) |
 | Frightskull Shaft         |  14531 |    3 | observed | 3.02 [2.93, 3.16] |  1,036 / 6,046 |       6 | 2.78 (254)     | -         |
 | Gargoyle Shredder Talons  |  13399 | 2.05 | observed | 2.06 [1.82, 2.19] |    282 / 4,556 |       5 | -              | -         |
-| Glacial Blade             |  19099 |  1.3 | observed | 1.29 [1.20, 1.44] |    299 / 7,720 |       6 | -              | 1.66 (11) |
 | Mug O' Hurt               |   4090 | 2.15 | measured | 2.13 [2.01, 2.23] |    590 / 9,774 |       9 | 1.90 (80)      | 1.72 (21) |
 | Naraxis' Fang             |   4449 |  2.1 | observed | 2.11 [2.02, 2.31] |    357 / 6,337 |       8 | 2.68 (2)       | 3.07 (19) |
 | Needletooth's Needletooth | 282703 |    4 | observed | 3.98 [3.86, 4.18] | 1,353 / 12,012 |      10 | -              | 2.76 (21) |
@@ -180,22 +180,52 @@ in 2 runs) moved the read from 1.69 to 2.06. Reports from 2026-11-16 to 2026-11-
 Reports and fights: Kjk8dnN3y7BDhYAg 20; Qr9PmCnptRWMjN7k 27-31; d1vn7jt4RH2ZmLAB 1-2, 4-9; fMLcHzyZvt7QTCmg 1-9;
 ra2vD4ZnN79zkGbj 1.
 
-## Glacial Blade (item 19099, spell 18398): 1.3, observed
+## Glacial Blade (item 19099, spell 18398): 1.35, measured
 
-299 procs on 7,720 rolling hits, 6 wearers, 7 runs, in the main hand or the off hand: all hits 1.29 [1.20, 1.44].
-Neither the one-hand white swings nor the specials reach 50 procs, so no lone-unit rate checks the all-hits rate.
-Observed: no lone-unit rate checks it; every wearer with a proc is a rogue; the interval is wider than 10% of the rate.
-One-hand white: none. Dual-wield white, which sets no rate: 1.05 [0.90, 1.23], 52 procs on 1,657 lone units, 5 wearers.
-Specials: 1.66 [0.83, 2.97], 11 procs on 221 lone units, 3 wearers (a Poisson interval: under 5 wearers). Direct: window
-[-10, 100] ms, median 0 ms, 98th percentile 1 ms, 35 isolated hits. Reports from 2026-11-20 to 2026-11-22.
+- Count: §Count of the 2026-11-13 to 2026-12-02 reports
 
-| Class  | Wearers | Procs |  Hits |  PPM |
-| ------ | ------: | ----: | ----: | ---: |
-| Rogue  |       5 |   299 | 7,716 | 1.29 |
-| Hunter |       1 |     0 |     4 | 0.00 |
+4,892 procs on 119,953 rolling hits, 93 wearers, 114 runs, in the main hand or the off hand: all hits 1.35 [1.31, 1.39].
+The rate is all hits, which the one-hand white and specials rates agree with. One-hand white: 1.18 [0.93, 1.46], 81
+procs on 2,277 lone units, 4 wearers (a Poisson interval: under 5 wearers). Dual-wield white, which sets no rate: 1.31
+[1.24, 1.38], 1,165 procs on 29,390 lone units, 84 wearers. Specials: 1.29 [1.06, 1.58], 164 procs on 4,191 lone units,
+33 wearers. Two-roll abilities, priced as one roll: 0.00, 0 procs on 31 lone units (Execute), left out of the rate. No
+paladin wears it in the count. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 920 isolated hits; lone
+units are isolated on the hit's own target. Dropping the swapped stretches (103 active minutes, 3% of hits, in 9 runs,
+one of them dropped whole) moved the read from 1.32 to 1.36; with the chance rise of the drop taken back out it reads
+1.35. 6 runs logged in two reports count once. Reports from 2026-11-20 to 2026-12-02.
 
-Reports and fights: BktCDhG4XAmf3Pc7 1-5, 8-12; GD26JWT9QRqhCyFg 3-36; Xjrt9FRMWqJyKdpa 2-3; bmNLMA1QdaPDkCp4 1-9;
-n4q6fxmaLKB8wcXJ 1-2; wkrzY3mDh7RGfMc2 54; z1dafpqhmA8LgTB7 1.
+Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 1.28 [1.21, 1.36], 607
+procs, 12 wearers; the reports from then on 1.36 [1.32, 1.40], 4,285 procs, 82 wearers.
+
+| Class   | Wearers | Procs |    Hits |  PPM |
+| ------- | ------: | ----: | ------: | ---: |
+| Rogue   |      83 | 4,451 | 108,880 | 1.35 |
+| Warrior |       9 |   440 |  11,069 | 1.32 |
+| Hunter  |       1 |     0 |       4 | 0.00 |
+
+Reports and fights: 1HtGWYxpBvLXydaw 1-2; 2NVBZ6fwyQFJYthC 1-3; 2mNDdPRQjHZvwt6K 5-6; 2wyBNkmTADHcJFf6 3;
+31nFRtzc4A9Tybwh 1; 439wqZz6dnTAgDyJ 1-4; 49v2KV6RbYA8rkX7 2, 4; 6BzTgadv2VMDRKH7 1-2; 6Dbd2zT8AHZNhJwr 3-4;
+6ydDMG7FZhWjXxPr 1; 8PYgTyFdqmxf6Npv 1-2; 9MCgdywjfYt2pVJn 1-4; 9zL6N3jrKfZaqJD1 1-4; A1H6bwZWLPjMpNYm 1-2;
+AcP9Y3qbw2G7fxgn 1-3; B8Md6DvZNXkbrxC1 1-2; BktCDhG4XAmf3Pc7 1-5, 8-12; C7DFYMH8nwpRqPth 1; CWQ8BRa2t6pDydwY 20-22;
+DWZHa2PNkYqbLGpQ 1; F4zwRVaZpr6mKgQc 7; FnMWb9KQC13ZDwLv 2-8; GD26JWT9QRqhCyFg 3-36; GJLchrYxzgRQ93MF 1-5;
+GRQ9cDT2xmpPaHzK 2-5; HGbYNn6XFMmaZPgx 1-3; HKh7ZG9vrY8FcRfa 4-5; HVqarzn6jBwXYN3v 1; HbCqgVf3Dkpm1ry2 5;
+HfAcRBLNbtGK38rq 1-2; JAcHMBm7Xt1vag3j 2-4; JCkKnYB2PQh61Db8 1-2; KAjPhVFZrYaDfq2W 1, 3-6; Ktd8vn3HhLT4cAmM 1;
+LzT73X4Mqgn9FPN2 1-2; MFg6jz4KQkbmaYJX 1; PVX7qTpJNLFyArd2 2-4; Q7JZbBmVHFj3zMLk 2, 4; Qr9RPBnZ2dVWY7pw 1-3;
+QyW7KdMHbxADLwnv 1-2; R2FpPWLDb13f98VB 3; RBP41J3k2vKy8CaM 2; RC4bGXn28WZ1H3Kr 4; RPdNzZTGQcJMH9f7 5-6; RdMYJLbFvzK8km9h
+5-6; RkZ1wFxgmQLJ8fvy 3-7; TdGFLx8npvJ6fZKM 4; TkXnmhpJR1jPV9cG 1-6; V7DWX8FN1J2kvRQK 2-3; VQM7q9dCzDmhWA3j 1-2;
+VQZh2N6wTPJkYn8v 1-3; Vk876p1hMNjA4gCK 1-17; VzKp4DjZ6cqRNQkX 2; W16FpcK83xBkrgNq 3; W4PdRBZpkfNDV23X 2-3;
+WFAyXmN4TtfxbaLR 2; WJHMX1mVatPKwf6T 154 fights from 1 to 174; X7Jv2KRA3DcTmfF4 2-3; XHAarkKdWGC3Zn1R 2-6;
+XQjazqWFL182ZykP 1-12; XY9QH8jG72tgP1TJ 1-2; Xjrt9FRMWqJyKdpa 2-3; YD9Gh6VKA1WgtNMx 2; YrDvyxK1HjqCwFV4 6;
+YtvMJ8fQLAqwXWra 1-3; ZDvdaAgXzhypRKtn 1; ZvNxQYCmXg7npKf6 1-3; bNp6yMgPWw1mV2aX 1-2; bmNLMA1QdaPDkCp4 1-9;
+bmxj4gKAywLMpBhr 2821 fights from 1 to 3219; c4F6GCHrLbvPVQg8 2, 4; cLHNq8zD4db91JpF 3; ctHj1NARQ6BWMJ8X 1-2;
+dh86yzDVk2wJTHXM 1; dqnamBZYFTMx3XPy 1-3; fWZ8gmKwYv2jBMnr 2-8; gFRVPzcQxkh1Npqd 3; h4a6NWFz2xCgyRQ7 1; hJ8Yq14BgCf7XbvN
+3; hLRqVrzvF8ptTwA2 2; hY9Qc1wBaj2ANtmF 1-3; hb7PLBVW1GJaQdmX 1; jTK9rntWqzRGBkPY 2-3; jfgX7Rx9pbqKrWBz 1-4;
+jyFc8YnZ6hdVkQCp 1; jyp9FPAWMBtN62Dv 1-2; k2TZKYWwvpx6BGhc 2-3; k3g24nmcWFZNvHx1 1; m4fkcgFvj9zaAWBp 1-3;
+mHvPfB1k9Y3QWKdq 39, 41-104; mRYLVDZz8q1MPa2g 1; mhayJtWNcDjBTGrY 2; mqAC9Mxb2jKaXLW3 2, 4-5; n4q6fxmaLKB8wcXJ 1-2;
+nDqyGgFr2BQWLXad 4-7; ncQpF6X9KbN7JhGM 2-3; nvDPTXybqd7LZKhg 2-3; pDhHwcLdBXWNxr8k 1; pqTJFQv98mLjzNVg 1-3;
+pzqmvw9ArhNPF4gT 1-3; qab9ZtVfnGh7FkcL 4-36; qp46TzYx1NdJZPKt 4; rPGWNVBTzfc1x3h6 1; rTR6CfPzNqvk4wG8 1-5;
+vQGbV31mYyzN4Xhq 1-2, 4-5; vwdFz2YXJHbxCQqn 1; wkrzY3mDh7RGfMc2 54; wyxgXLcZz4qNTJBr 1-10; x4vVKBRGNzWahw6Q 1;
+yDwBXH4grxq316kv 1-7; ytAkVpZLQWFDf72z 2-4; z1dafpqhmA8LgTB7 1; zFadBfPncVwqt2YJ 1; zFgthGWvPMJ6aDLc 1-5.
 
 ## Hedgecutter (item 18498, spell 1302344): 1.95, observed
 
@@ -392,3 +422,17 @@ The count is EV-0186 §Method, run on this weapon.
 - Pull request: #1262
 
 The count is EV-0221 §Method, run on this weapon.
+
+## Count of the 2026-11-13 to 2026-12-02 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights the Glacial Blade section lists,
+  from every wearer stream on disk for it; 311 reports in all for the count, 114 of them for Glacial Blade
+- Game build: 1.60.1.70938 to 1.60.1.71139 by report date (70959 from 2026-11-17 15:19 UTC, 71037 from 2026-11-20 18:23
+  UTC, 71091 from 2026-11-24 15:21 UTC in the US and 2026-11-25 02:19 UTC in the EU, 71139 from 2026-11-25 19:14 UTC in
+  the US and the EU); 243 reports of the count start after hotfix push 114313 (2026-11-20 23:47 UTC), 112 of them for
+  Glacial Blade, and 187 after 2026-11-24 01:00 UTC, 100 of them for Glacial Blade. The sim's item database is
+  1.60.1.71139, push 114510; the hotfix each player ran is not recorded
+- Date: 2026-11-13 to 2026-12-02
+- Pull request: #1345
+
+The count is EV-0247 §Method, run on this weapon.
