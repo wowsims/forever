@@ -262,26 +262,64 @@ func (priest *Priest) applyDivineAegis() {
 			ShieldStrengthCalculator: func(_ *core.Unit) float64 { return 0 },
 		})
 	})
-	priest.MakeProcTriggerAura(core.ProcTrigger{
-		Name:     "Divine Aegis",
-		Callback: core.CallbackOnHealDealt,
-		Handler: func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-			if !result.DidCrit() {
-				return
-			}
-			shield := shields.Get(result.Target)
-			strength := result.Damage * shieldFraction
+	var pendingStrength float64
+	accepts := func(sourceSpell *core.Spell) bool {
+		if !sourceSpell.ProcMask.Matches(core.ProcMaskSpellHealing) {
+			return false
+		}
+		// Penance's channel shares the heal bolt's spell id, but only the bolt lands a critical heal.
+		if sourceSpell.Matches(PriestSpellPenance) && sourceSpell.Flags.Matches(core.SpellFlagChanneled) {
+			return false
+		}
+		// Only the priest's own heals shield; an item heal's row names no priest class family.
+		row := spelldata.Find(sourceSpell.ActionID.SpellID)
+		if row == spelldata.Nil || row.ClassFlags.Family != core.ClassSpellFamilies[priest.Class] || row.CannotCrit() {
+			return false
+		}
+		healEffect := row.ProcHealEffect()
+		return healEffect != spelldata.NilEffect && healEffect.Aura != dbcenums.A_PERIODIC_HEAL
+	}
+	aegisFor := priest.RegisterPerSourceSpells(accepts, func(sourceSpell *core.Spell) core.SpellConfig {
+		config := spelldata.SpellConfig(
+			&priest.Unit,
+			spellData.DivineAegisTriggered.Highest(),
+			spelldata.Magic(core.ProcMaskEmpty),
+			spelldata.RemoveFlags(core.SpellFlagAPL),
+			spelldata.Flags(core.SpellFlagNoOnCastComplete),
+		)
+		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+			shield := shields.Get(target)
 			if shield.IsActive() {
 				shield.Aura.Activate(sim)
 			} else {
 				shield.Activate(sim)
 			}
-			before := shield.ShieldStrength
-			shield.ShieldStrength = min(before+strength, maxShield)
-			if gained := shield.ShieldStrength - before; gained > 0 {
-				spell.RecordCustomMetric(result.Target, "divine_aegis", gained)
-			}
+			previousStrength := shield.ShieldStrength
+			shield.ShieldStrength = min(previousStrength+pendingStrength, maxShield)
+			gained := shield.ShieldStrength - previousStrength
 			shield.SetStacks(sim, max(1, int32(shield.ShieldStrength)))
+			spell.RecordShielding(target, gained)
+			spell.SpellMetrics[target.UnitIndex].Hits++
+			if gained > 0 {
+				sourceSpell.RecordCustomMetric(target, "divine_aegis", gained)
+			}
+		}
+		return config
+	})
+	priest.MakeProcTriggerAura(core.ProcTrigger{
+		Name:             "Divine Aegis",
+		Callback:         core.CallbackOnHealDealt,
+		CanProcFromProcs: spellData.DivineAegis.Highest().CanProcFromProcs(),
+		Handler: func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
+			if !result.DidCrit() {
+				return
+			}
+			aegisSpell := aegisFor(spell)
+			if aegisSpell == nil {
+				return
+			}
+			pendingStrength = result.Damage * shieldFraction
+			aegisSpell.Proc(sim, result.Target)
 		},
 	})
 }
