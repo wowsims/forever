@@ -2136,10 +2136,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-TaranIcebreaker-2915"
  value: {
-  dps: 541.37456
-  tps: 474.26693
+  dps: 539.72047
+  tps: 473.01764
   dtps: 2.97628
-  hps: 23.12917
+  hps: 23.09528
  }
 }
 dps_results: {
