@@ -293,8 +293,8 @@ func (character *Character) applyEquipment() {
 }
 
 const (
-	HealthPerStamina    = 15 // A player's health per Stamina point beyond the first 20, which give 1 each.
-	PetHealthPerStamina = 10 // A pet's health per Stamina point, from the first; the player's rate does not extend to pets.
+	HealthPerStamina    = 15 // A player's health per Stamina point beyond the first 20, which give 1 each (EV-0245).
+	PetHealthPerStamina = 10 // A pet's health per Stamina point, from the first; the player's rate does not extend to pets (EV-0245).
 )
 
 func (character *Character) addUniversalStatDependencies(healthPerStamina float64) {
