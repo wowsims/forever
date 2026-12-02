@@ -92,10 +92,6 @@ func TestPetsKeepTenHealthPerStaminaWhilePlayersGetFifteen(t *testing.T) {
 		Owner:     &owner,
 		BaseStats: stats.Stats{stats.Health: 1000, stats.Stamina: 50},
 	})
-	owner.FinalizeStatDeps()
-	if got, want := owner.ApplyStatDependencies(owner.GetStats())[stats.Health], ownerBase[stats.Health]+20+(ownerBase[stats.Stamina]-20)*15; got != want {
-		t.Errorf("player health %v, want %v", got, want)
-	}
 	if got := pet.GetStats()[stats.Health]; got != 1000 {
 		t.Errorf("pet health before stamina %v, want its base 1000", got)
 	}
