@@ -20,6 +20,13 @@ export const rotationCategoryOverrides: Record<number, number> = {
 	// Wand: the row opens with the channel, which deals nothing itself, so it sorts as a spell
 	[5019]: SPELL_ACTION_CATEGORY, // Shoot
 
+	// Fire Nova: the row opens with the cast, which deals nothing itself, so it sorts as a spell
+	[408341]: SPELL_ACTION_CATEGORY, // Fire Nova (rank 1)
+	[408342]: SPELL_ACTION_CATEGORY, // Fire Nova (rank 2)
+	[408343]: SPELL_ACTION_CATEGORY, // Fire Nova (rank 3)
+	[408344]: SPELL_ACTION_CATEGORY, // Fire Nova (rank 4)
+	[408345]: SPELL_ACTION_CATEGORY, // Fire Nova (rank 5)
+
 	// Hunter
 	[34490]: MELEE_ACTION_CATEGORY + 0.29, // Silencing Shot
 
