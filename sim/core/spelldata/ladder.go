@@ -98,6 +98,22 @@ func (l Ladder) Each(fn func(rank int32, s *Spell)) {
 	}
 }
 
+// A ladder of the ranks keep accepts, in ladder order. Its Rank(n) and Each number the kept ranks from 1.
+func (l Ladder) Filter(keep func(s *Spell) bool) Ladder {
+	var ranks []*Spell
+	for _, s := range l.ranks {
+		if keep(s) {
+			ranks = append(ranks, s)
+		}
+	}
+	return Ladder{ranks: ranks}
+}
+
+// The ranks a trainer teaches: the ladder without the ranks only a class book teaches.
+func (l Ladder) Trained() Ladder {
+	return l.Filter(func(s *Spell) bool { return !IsBookRank(s.ID) })
+}
+
 // The rank's only effect, in the game files' units. Rank 0 is untaken and answers 0.
 func (l Ladder) ValueAt(rank int32) float64 {
 	return l.only().ValueAt(rank)

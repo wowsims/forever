@@ -85,7 +85,7 @@
     "wowsims-spell-store": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "2dc27177fc1759bf85c9cfc296f5f168b376c2c40121d96f676e3c24ae0cfd73"
+      "computedHash": "feb9e0fe96644dff5b41584f2ed1cd932acea57384e5fee1c4b141316845cf67"
     },
     "wowsims-spells": {
       "source": "./.github/skills",

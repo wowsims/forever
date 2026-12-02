@@ -11,9 +11,9 @@ const immolateTag = "Immolate"
 // Every trainer rank, for downranking, with rank 7 last. Rank 8 comes from the Grimoire of
 // Immolate VIII book and is not registered.
 func (warlock *Warlock) registerImmolate() {
-	for _, rankedSpell := range trainerRanks(spellData.Immolate, 11668) {
+	spellData.Immolate.Trained().Each(func(_ int32, rankedSpell *spelldata.Spell) {
 		warlock.Immolate = append(warlock.Immolate, warlock.registerImmolateRank(rankedSpell))
-	}
+	})
 }
 
 // The ranks share one rank group, so at most one of them burns on a target.

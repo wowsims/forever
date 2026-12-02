@@ -10,11 +10,5 @@ const minRankLevel = 44 // TODO: Ingame test needed: the cutoff is believed to b
 
 // The ranks of a damage spell the shaman registers: those taught at minRankLevel or later.
 func castableRanks(ladder spelldata.Ladder) spelldata.Ladder {
-	var ids []int32
-	ladder.Each(func(_ int32, rank *spelldata.Spell) {
-		if rank.SpellLevel >= minRankLevel {
-			ids = append(ids, rank.ID)
-		}
-	})
-	return spelldata.Ranked(ids...)
+	return ladder.Filter(func(rank *spelldata.Spell) bool { return rank.SpellLevel >= minRankLevel })
 }

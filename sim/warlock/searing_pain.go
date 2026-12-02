@@ -7,9 +7,9 @@ import (
 
 // Every rank, for downranking. Searing Pain has no book rank, so rank 6 is the trainer's last and the top.
 func (warlock *Warlock) registerSearingPain() {
-	for _, rankedSpell := range trainerRanks(spellData.SearingPain, 17923) {
+	spellData.SearingPain.Each(func(_ int32, rankedSpell *spelldata.Spell) {
 		warlock.SearingPain = warlock.registerSearingPainRank(rankedSpell)
-	}
+	})
 }
 
 func (warlock *Warlock) registerSearingPainRank(rankedSpell *spelldata.Spell) *core.Spell {
