@@ -62,6 +62,9 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
 - **A flat weapon bonus is added before the weapon percent multiplies it** (`WeaponStrike` in `sim/core/spelldata/`).
 - **`PointsPerResource` is the amount per combo point** (a parsed stat takes it at full points), and a tick that should
   scale with stacks or combo points reads them.
+- **A damage spell's low rank takes no level penalty on its spell power coefficient at level 60** (EV-0246), so a class
+  registers a rank with the coefficient its spell states. Only the priest heals scale theirs down by the rank's
+  MaxLevel (`downrankMultiplier` in `sim/priest/priest.go`, EV-0243).
 - **Crit damage** is `(base × CritMultiplierPct × CritDamageMultiplier × table − 1) × (CritMultiplierAdditive + 1) + 1`
   (`spell.go`).
 - **The versus tag on a damage line names the stats the hit's damage read against the mob type** (`versusLogTag` in

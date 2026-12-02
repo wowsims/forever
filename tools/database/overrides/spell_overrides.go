@@ -1207,9 +1207,9 @@ var Spells = []Override{
 		Source:  "EV-0211",
 	},
 
-	// Flat threat in EV-0042, EV-0043, EV-0045, EV-0048, EV-0050, EV-0174. Heroic Strike Ranks 7 and 9
-	// carry 2.5 a level. Each rank's bonus is a whole number: a measured bonus rounds to the nearest one, and
-	// each share times its spell level is whole.
+	// Flat threat in EV-0042, EV-0043, EV-0045, EV-0048, EV-0050, EV-0174, EV-0248.
+	// Each rank's bonus is a whole number: a measured bonus rounds to the nearest one, and each share times its spell
+	// level is whole.
 	{
 		SpellID: 78,
 		Field:   FlatThreat,
@@ -1255,9 +1255,9 @@ var Spells = []Override{
 	{
 		SpellID: 11566,
 		Field:   ThreatPerSpellLevel,
-		Value:   2.5, // TODO: Measure Heroic Strike Rank 7 in game.
-		Reason:  "Heroic Strike Rank 7: Rank 4's measured share per spell level",
-		Source:  "EV-0004",
+		Value:   2.5,
+		Reason:  "Heroic Strike Rank 7: Rank 4's share per spell level, measured",
+		Source:  "EV-0248",
 	},
 	{
 		SpellID: 11567,

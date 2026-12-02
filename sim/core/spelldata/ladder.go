@@ -98,6 +98,21 @@ func (l Ladder) Each(fn func(rank int32, s *Spell)) {
 	}
 }
 
+// The ladder without the ranks book_ranks.go lists as taught by a class book.
+func (l Ladder) Trained() Ladder {
+	return Ladder{ranks: slices.DeleteFunc(slices.Clone(l.ranks), func(s *Spell) bool { return IsBookRank(s.ID) })}
+}
+
+// The rank a class book teaches. Panics on a ladder with no such rank or with several.
+func (l Ladder) BookRank() *Spell {
+	book := slices.DeleteFunc(slices.Clone(l.ranks), func(s *Spell) bool { return !IsBookRank(s.ID) })
+	if len(book) != 1 {
+		panic(fmt.Sprintf("spelldata: the ladder of %s (%d ranks) has %d class book ranks, want one",
+			l.Highest().Name, l.Len(), len(book)))
+	}
+	return book[0]
+}
+
 // The rank's only effect, in the game files' units. Rank 0 is untaken and answers 0.
 func (l Ladder) ValueAt(rank int32) float64 {
 	return l.only().ValueAt(rank)
