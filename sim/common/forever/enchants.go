@@ -301,11 +301,11 @@ func init() {
 				chance = share(character, spell)
 				shares[spell] = chance
 			}
-			if chance <= 0 || chance < 1 && !sim.Proc(chance, "Insight Level Share") {
+			if chance <= 0 {
 				return false
 			}
 			lastRoll = sim.CurrentTime
-			return true
+			return chance >= 1 || sim.Proc(chance, "Insight Level Share")
 		}
 	}
 
@@ -517,6 +517,8 @@ func insightHitShare(character *core.Character, spell *core.Spell) float64 {
 }
 
 // The spell level's share of Insight's chance: level ramp in EV-0149, the spells that roll none in EV-0161.
+// TODO: A spell with no SpellLevels row, such as Seal of Command's hit, rolls none here, as it rolls no
+// Revelation (EV-0149); no Insight log shows what one rolls.
 func insightLevelShare(character *core.Character, spell *core.Spell) float64 {
 	row := spelldata.Find(spell.ActionID.SpellID)
 	if row.NoSpellLevels || insightRollsNone[row.Name] || row.Duration() >= 10*time.Minute {

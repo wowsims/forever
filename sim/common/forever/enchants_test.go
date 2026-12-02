@@ -218,6 +218,7 @@ func (h *testHunter) Initialize() {
 type testMage struct {
 	core.Character
 	fireBlast, frostbolt, firstRank, fireball, explosion, missiles, missile, stalled, echo *core.Spell
+	midRankTick                                                                            *core.Spell // a proc hit whose level keeps part of a share
 	armor                                                                                  *core.Spell // a buff that lands nothing
 	crits                                                                                  map[*core.Spell][]bool
 }
@@ -253,6 +254,7 @@ func (m *testMage) Initialize() {
 		ApplyEffects: hit,
 	})
 	m.firstRank = spell(core.ActionID{SpellID: 116}, 5, core.SpellConfig{ApplyEffects: hit})
+	m.midRankTick = spell(core.ActionID{SpellID: 1279978}, 7, core.SpellConfig{Flags: core.SpellFlagProc, ApplyEffects: hit})
 	m.fireball = spell(core.ActionID{SpellID: 25306}, 0, core.SpellConfig{ApplyEffects: hit})
 	m.frostbolt = spell(core.ActionID{SpellID: 25304}, 5, core.SpellConfig{
 		MissileMinDuration: time.Second,
@@ -755,6 +757,27 @@ func TestInsightRollsOncePerCast(t *testing.T) {
 	}
 	if want := casts * chance; float64(procs) < want*0.75 || float64(procs) > want*1.25 {
 		t.Errorf("%d moments of %d proc hits procced Insight %d times, want about %.0f, one roll a moment", casts, enemies, procs, want)
+	}
+
+	// A proc whose level keeps part of the chance takes its share once a moment, not once a target.
+	share := core.SpellLevelShare(character.Level, int32(spelldata.MustFind(mage.midRankTick.SpellID).SpellLevel))
+	if share <= 0.2 || share >= 0.8 {
+		t.Fatalf("Blizzard's tick %d keeps a share of %.2f at level %d, want one well inside the ramp", mage.midRankTick.SpellID, share, character.Level)
+	}
+	procs = 0
+	for range 2 * casts {
+		buff.Deactivate(sim)
+		trigger.Icd.Reset()
+		for _, target := range sim.Encounter.ActiveTargetUnits {
+			character.OnSpellHitDealt(sim, mage.midRankTick, &core.SpellResult{Target: target, Outcome: core.OutcomeHit, Damage: 1})
+		}
+		stepTo(t, sim, sim.CurrentTime+2*core.SpellBatchWindow)
+		if buff.IsActive() {
+			procs++
+		}
+	}
+	if want := 2 * casts * chance * share; float64(procs) < want*0.7 || float64(procs) > want*1.3 {
+		t.Errorf("%d moments of %d hits at a level share of %.2f procced Insight %d times, want about %.0f, one roll a moment", 2*casts, enemies, share, procs, want)
 	}
 }
 
