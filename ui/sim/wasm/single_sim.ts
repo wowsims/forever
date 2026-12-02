@@ -70,7 +70,7 @@ export const runSingleSim = async (
 	const session = generateRequestId(SimRequest.raidSimResultCombinationOpen);
 	// The open, and each block as its round is decided, are sent in call order, which worker 0 answers them in, and none
 	// waits for the answer to the one before, as worker 0 also runs blocks. The first error ends the run.
-	let sessionError: ErrorOutcome | undefined;
+	let combinationError: ErrorOutcome | undefined;
 	let answered = Promise.resolve();
 	// A decision still out when the run ends sends no block.
 	let ended = false;
@@ -80,7 +80,7 @@ export const runSingleSim = async (
 			error => ErrorOutcome.create({ message: messageOf(error) }),
 		);
 		answered = answered.then(async () => {
-			sessionError ??= await answer;
+			combinationError ??= await answer;
 		});
 	};
 	send(workerPool.raidSimResultCombinationOpen(RaidSimResultCombinationOpenRequest.create({ session, debug: request.simOptions!.debug }), COMBINER_WORKER));
@@ -92,7 +92,7 @@ export const runSingleSim = async (
 	};
 
 	const decide = async (round: number, _live: readonly number[], blocks: readonly RaidSimResult[], workerIndex: number): Promise<LanesDecision> => {
-		if (sessionError) return { leave: [], end: true, projectedIterations: 0, error: sessionError };
+		if (combinationError) return { leave: [], end: true, projectedIterations: 0, error: combinationError };
 		const [block] = blocks;
 		const decision = await options.decide(round, block, workerIndex);
 		if (decision.error) return decision;
@@ -137,7 +137,7 @@ export const runSingleSim = async (
 		ended = true;
 		if (error) return failure(error);
 		await answered;
-		if (sessionError) return failure(sessionError);
+		if (combinationError) return failure(combinationError);
 
 		closed = true;
 		const result = await workerPool.raidSimResultCombinationClose(RaidSimResultCombinationCloseRequest.create({ session }), COMBINER_WORKER);

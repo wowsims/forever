@@ -473,7 +473,7 @@ func runStatWeights(request *proto.StatWeightsRequest, progress chan *proto.Prog
 		return &proto.StatWeightsResult{Error: requestData.Error}
 	}
 	rule := newStatWeightRule(requestData.Rule)
-	err := runRequestLanes(statWeightLaneRequests(requestData), requestData.Rule.MaxIterations, request.SimOptions, rule, isStatWeightsPrecisionRun(request), progress, func(message *proto.ProgressMetrics) {
+	err := runRequestsAsLanes(statWeightLaneRequests(requestData), requestData.Rule.MaxIterations, request.SimOptions, rule, isStatWeightsPrecisionRun(request), progress, func(message *proto.ProgressMetrics) {
 		message.PrecisionError, message.PrecisionTarget, message.WeightStats = rule.errorCi, rule.target.GetEpCi(), rule.statProgress
 	}, signals)
 	if err != nil {

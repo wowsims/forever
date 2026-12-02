@@ -33,8 +33,8 @@ func formatBulkRankingSummary(ranking *bulkRanking, result *proto.BulkSimResult,
 	case ranking.settledAt > 0 && ranking.settledAt < ranking.iterations:
 		endedBy = "precision"
 	}
-	return fmt.Sprintf("Ranking finished: %d candidates, %d shown, h %.6f, %d threshold drops, %d duplicate drops, %d ceiling drops, "+
-		"cull part to %d iterations, run to %d, cap %d, %d iterations in all, at most %d values held, best %.2f DPS against the baseline's %.2f, "+
+	return fmt.Sprintf("Ranking finished: %d candidates, top %d, h %.6f, %d threshold drops, %d duplicate drops, %d ceiling drops, "+
+		"cull part to %d iterations, run to %d, cap %d, %d iterations in all, at most %d values stored, best %.2f DPS against the baseline's %.2f, "+
 		"order settled at %d, finish %.2f %% or %d iterations, ended by %s, ties [%s]",
 		ranking.candidateCount, ranking.topResults, ranking.threshold, ranking.thresholdDrops, ranking.duplicateDrops, ranking.ceilingDrops, ranking.cullSnapshot.iterations,
 		ranking.iterations, ranking.maxIterations, ranking.spent, ranking.peakStoredValues, bestBulkSimDps(result), result.Baseline.GetDpsMetrics().GetAvg(),

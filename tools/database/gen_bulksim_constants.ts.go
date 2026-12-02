@@ -74,14 +74,14 @@ export const BULK_RANKING_MIN_COMPARE_ITERATIONS = {{ .MinCompareIterations }};
 
 export const BULK_RANKING_RESULT_FLOOR_ITERATIONS = {{ .ResultFloorIterations }};
 
-export const BULK_RANKING_SHOWN_ITERATIONS = {{ .ShownIterations }};
+export const BULK_RANKING_TOP_RESULT_ITERATIONS = {{ .TopResultIterations }};
 `
 
 type tsBulkTuningConstants struct {
 	DefaultTopResults     int32
 	MinCompareIterations  int
 	ResultFloorIterations int
-	ShownIterations       int
+	TopResultIterations   int
 }
 
 // Writes the ranking's constants the browser reads.
@@ -96,7 +96,7 @@ func GenerateBulkSimTuningConstantsTSFile() error {
 		DefaultTopResults:     bulk.BulkSimDefaultTopResults,
 		MinCompareIterations:  bulk.BulkRankingMinCompareIterations,
 		ResultFloorIterations: bulk.BulkRankingResultFloorIterations,
-		ShownIterations:       bulk.BulkRankingShownIterations,
+		TopResultIterations:   bulk.BulkRankingTopResultIterations,
 	}); err != nil {
 		return fmt.Errorf("failed to execute bulk tuning constants TS template: %w", err)
 	}

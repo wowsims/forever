@@ -51,10 +51,10 @@ export const runConcurrentStatWeights = async (
 				precisionError = result.precisionError;
 				weightStats = result.weightStats;
 			}),
-			onProgress: ({ completed, total, lanesDone, lanes, decided }) =>
+			onProgress: ({ completed, total, lanesDone, lanes, decidedRounds }) =>
 				onProgress(
 					ProgressMetrics.create({
-						...progressCounts(completed, total, isStatWeightsPrecisionRun(request) && decided === 0),
+						...progressCounts(completed, total, isStatWeightsPrecisionRun(request) && decidedRounds === 0),
 						completedSims: lanesDone,
 						totalSims: lanes,
 						precisionError,

@@ -5,7 +5,7 @@ import { DpsWarrior } from '@generated/proto/warrior';
 import type { BulkEncounterSetup, BulkGearSetup, BulkPlayerSettingsSetup, BulkRotationSetup, BulkTalentSetup } from '@sim/bulk/types';
 import { Gear } from '@sim/proto/gear';
 import { Stats } from '@sim/proto/stats';
-import { BULK_RANKING_SHOWN_ITERATIONS } from '@sim/wasm/bulk_sim/constants_auto_gen';
+import { BULK_RANKING_TOP_RESULT_ITERATIONS } from '@sim/wasm/bulk_sim/constants_auto_gen';
 import { makeBulkPlayer } from '@testing/sim/bulk_player';
 import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
 import { makeUIEnchant } from '@testing/storybook/fixtures/protos';
@@ -705,8 +705,8 @@ describe('bulkBuildsCount', () => {
 			setups: 5,
 			runs: 2,
 			builds: 5,
-			totalIterations: 5 * BULK_RANKING_SHOWN_ITERATIONS,
-			largestRequestIterations: 4 * BULK_RANKING_SHOWN_ITERATIONS,
+			totalIterations: 5 * BULK_RANKING_TOP_RESULT_ITERATIONS,
+			largestRequestIterations: 4 * BULK_RANKING_TOP_RESULT_ITERATIONS,
 			largestRequestCandidates: 3,
 		});
 	});
@@ -718,7 +718,7 @@ describe('bulkBuildsCount', () => {
 
 		expect(bulkBuildsCount(plans, runs, 1, ALL)).toMatchObject({
 			largestRequestCandidates: 28,
-			largestRequestIterations: 29 * BULK_RANKING_SHOWN_ITERATIONS,
+			largestRequestIterations: 29 * BULK_RANKING_TOP_RESULT_ITERATIONS,
 		});
 		// Ten blocks of 100 for the candidates the ceiling keeps live (28, 28, 14, then 10) and the baseline, then the five
 		// shown rows and the baseline to the shown iterations.

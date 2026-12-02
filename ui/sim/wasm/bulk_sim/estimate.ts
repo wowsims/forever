@@ -1,6 +1,6 @@
 import { ceilDiv } from '../../utils/sums';
 import { ROUND_BLOCK_ITERATIONS } from '../rounds_constants_auto_gen';
-import { BULK_RANKING_MIN_COMPARE_ITERATIONS, BULK_RANKING_RESULT_FLOOR_ITERATIONS, BULK_RANKING_SHOWN_ITERATIONS } from './constants_auto_gen';
+import { BULK_RANKING_MIN_COMPARE_ITERATIONS, BULK_RANKING_RESULT_FLOOR_ITERATIONS, BULK_RANKING_TOP_RESULT_ITERATIONS } from './constants_auto_gen';
 
 // L(n), the most candidates the ranking keeps live at n iterations; every candidate before the first look.
 const rankingCeiling = (candidateCount: number, topResults: number, iterations: number): number => {
@@ -12,7 +12,7 @@ const rankingCeiling = (candidateCount: number, topResults: number, iterations: 
 /**
  * The iterations a ranking of `candidateCount` candidates is expected to run when it shows `topResults` of them, every lane
  * together: the result floor's worth with only the ceiling dropping, then the shown rows and the baseline to
- * BULK_RANKING_SHOWN_ITERATIONS. The integer formula of estimateBulkSimIterations in sim/core/bulk/estimate.go.
+ * BULK_RANKING_TOP_RESULT_ITERATIONS. The integer formula of estimateBulkSimIterations in sim/core/bulk/estimate.go.
  */
 export const estimateBulkSimIterations = (candidateCount: number, topResults: number): number => {
 	const shown = Math.min(topResults, candidateCount);
@@ -20,5 +20,5 @@ export const estimateBulkSimIterations = (candidateCount: number, topResults: nu
 	for (let n = 0; n < BULK_RANKING_RESULT_FLOOR_ITERATIONS; n += ROUND_BLOCK_ITERATIONS) {
 		iterations += (Math.min(candidateCount, rankingCeiling(candidateCount, shown, n)) + 1) * ROUND_BLOCK_ITERATIONS;
 	}
-	return iterations + (shown + 1) * (BULK_RANKING_SHOWN_ITERATIONS - BULK_RANKING_RESULT_FLOOR_ITERATIONS);
+	return iterations + (shown + 1) * (BULK_RANKING_TOP_RESULT_ITERATIONS - BULK_RANKING_RESULT_FLOOR_ITERATIONS);
 };

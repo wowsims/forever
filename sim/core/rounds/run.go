@@ -38,7 +38,7 @@ type Progress struct {
 	// those of its decided rounds.
 	PendingDps, PendingHps Sums
 	IsForecast             bool  // Forecast gave the total: no round is decided and the blocks' spread forecasts it.
-	Decided                int32 // The rounds the rule has decided.
+	DecidedRounds          int32 // The rounds the rule has decided.
 }
 
 type blockKey struct{ lane, round int32 }
@@ -213,7 +213,7 @@ func Run[B any](options RunOptions[B]) *proto.ErrorOutcome {
 		barCompleted, barTotal = done, total
 		options.OnProgress(Progress{
 			Completed: done, Total: total, LanesDone: options.LaneCount - int32(len(ledger.Live())), Lanes: options.LaneCount, Projected: unheld,
-			PendingDps: pendingDps, PendingHps: pendingHps, IsForecast: forecast, Decided: ledger.Round(),
+			PendingDps: pendingDps, PendingHps: pendingHps, IsForecast: forecast, DecidedRounds: ledger.Round(),
 		})
 		lastProgress = time.Now()
 	}

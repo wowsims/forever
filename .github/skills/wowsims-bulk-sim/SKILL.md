@@ -183,7 +183,7 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
 - The estimate, `estimateBulkSimIterations(C, shown)` in `estimate.go` and `estimate.ts` with the same integer formula:
   100 · Σ over k = 0..9 of (min(C, L(100·k)) + 1) + (shown + 1) · 9,000, with L(0) = C. Both sides pin 438,100 for
   1,000 candidates showing 5, 610,000 for 60 showing all and 93,600 for 100 showing 5. It gates Simulate, weights a
-  batch's steps and is the progress bar's first total. Its 9,000 per shown row (`BulkRankingShownIterations` less the
+  batch's steps and is the progress bar's first total. Its 9,000 per shown row (`BulkRankingTopResultIterations` less the
   result floor) is a typical stop, not a bound: shown rows end where their order is clear or tied and their ± meets
   the target, and run to the cap when a pair sits just outside the tie margin, as a request showing every candidate
   often does.
@@ -431,7 +431,7 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   Current bundle unticked, one bundle of one setup over one encounter is one build and stays off.
 - Progress comes from the runner on both paths, at most one report every 100 ms, counted as `wowsims-core-mechanics`
   §Target ± runs says for many lanes; the fraction shown never falls. Its `bulk_stage` is Cull, then Finalist, and the dialog titles
-  them "Racing gear sets: N of M left" and "Settling the top N" from the lanes left (`bulkSimStageTitle` in
+  them "Ranking gear sets: N of M left" and "Settling the top N" from the lanes left (`bulkSimStageTitle` in
   `core_sim.ts`). The dialog's bar reads the whole batch: the finished steps plus the running step's held fraction,
   over the steps, in thousandths with a percent readout floored, so it shows 100 % only at the end. A batch of more than one step lists its steps
   in the progress dialog as a table (`BulkProgressSteps`: Encounter, Settings, Talents, Rotation, status), one row per

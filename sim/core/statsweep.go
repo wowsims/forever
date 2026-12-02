@@ -48,7 +48,7 @@ func runStatSweep(request *proto.StatSweepRequest, progress chan *proto.Progress
 		return &proto.StatSweepResult{Error: err}
 	}
 	rule := rounds.NewSweep(data.Rule)
-	err = runRequestLanes(data.Lanes, data.Rule.MaxIterations, request.BaseRequest.SimOptions, rule, rule.IsPrecisionRun(), progress, func(message *proto.ProgressMetrics) {
+	err = runRequestsAsLanes(data.Lanes, data.Rule.MaxIterations, request.BaseRequest.SimOptions, rule, rule.IsPrecisionRun(), progress, func(message *proto.ProgressMetrics) {
 		message.SweepLanes, message.PrecisionError, message.PrecisionTarget = rule.Result(), rule.ErrorCi, data.Rule.Sweep.TargetCi
 	}, signals)
 	result := rule.Result()

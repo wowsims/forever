@@ -104,7 +104,7 @@ func BulkRankingDecide(request *proto.BulkRankingDecideRequest) (result *proto.B
 		return &proto.BulkRankingDecideResult{Error: err}
 	}
 	if request.Round != session.round {
-		return fail(bulkRankingError("Round %d can't be decided after %d rounds.", request.Round, session.round))
+		return fail(bulkRankingError("Round %d is out of order: %d rounds are decided.", request.Round, session.round))
 	}
 	ranking := session.ranking
 	var live []int32

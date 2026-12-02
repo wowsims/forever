@@ -51,10 +51,10 @@ export const runConcurrentStatSweep = async (
 				lanes = result.sweep?.lanes ?? lanes;
 				precisionError = result.precisionError;
 			}),
-			onProgress: ({ completed, total, lanesDone, lanes: laneCount, decided }) =>
+			onProgress: ({ completed, total, lanesDone, lanes: laneCount, decidedRounds }) =>
 				onProgress(
 					ProgressMetrics.create({
-						...progressCounts(completed, total, isStatSweepPrecisionRun(request) && decided === 0),
+						...progressCounts(completed, total, isStatSweepPrecisionRun(request) && decidedRounds === 0),
 						completedSims: lanesDone,
 						totalSims: laneCount,
 						sweepLanes: StatSweepResult.create({ lanes }),

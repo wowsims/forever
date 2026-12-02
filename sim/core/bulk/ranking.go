@@ -18,7 +18,7 @@ const (
 	BulkRankingMinCompareIterations  = 100                    // The first look.
 	BulkRankingResultFloorIterations = rounds.FloorIterations // No shown row and no baseline stops before this, except at the cap.
 	BulkRankingMaxIterations         = 40000                  // The cap per lane.
-	BulkRankingShownIterations       = 10000                  // What the estimate counts per shown row, a typical stop: rows end where their order is clear or tied and their ± meets the target, or at the cap when a pair sits just outside the tie margin, which no constant counts. Also the horizon the cull part projects to.
+	BulkRankingTopResultIterations   = 10000                  // What the estimate counts per shown row, a typical stop: rows end where their order is clear or tied and their ± meets the target, or at the cap when a pair sits just outside the tie margin, which no constant counts. Also the horizon the cull part projects to.
 	BulkRankingLookGuard             = 0.9                    // Standard errors added to the cull multiplier, for the look after every block.
 	BulkRankingSettleZ               = 3.0                    // Two shown rows are in settled order past this many paired standard errors.
 	BulkRankingMaxValues             = 16000000               // The values the shown rows and the baseline may hold, through the cap; past 16,000 lanes the result floor holds the cap above it.
@@ -180,7 +180,7 @@ func (ranking *bulkRanking) Decide(_ int32, live []int32, blocks [][]float64) ro
 	var pairs []rankingPair
 	settled := ranking.cullDone
 	if ranking.cullDone {
-		pairs = ranking.shownPairs()
+		pairs = ranking.topPairs()
 		for _, pair := range pairs {
 			settled = settled && pair.settled()
 		}
@@ -327,7 +327,7 @@ func (ranking *bulkRanking) tieMarginPct() float64 {
 // equal at the precision the run asks for: its difference, BulkRankingSettleZ paired standard errors either way, is
 // within the tie margin of the lower row's mean. The lower mean gives the larger percentage of the two, so the
 // difference is within the margin of both rows.
-func (ranking *bulkRanking) shownPairs() []rankingPair {
+func (ranking *bulkRanking) topPairs() []rankingPair {
 	ranking.rank(ranking.topLanes)
 	margin := ranking.tieMarginPct()
 	var pairs []rankingPair
@@ -398,7 +398,7 @@ func pairedError(d rounds.Sums) float64 {
 
 // The iterations the run is expected to reach, every lane together: those decided, then what the live lanes are still
 // expected to run. While candidates outside the shown rows run, that is per later round the baseline and the
-// candidates the ceiling lets run to the result floor, the shown rows to BulkRankingShownIterations, and past that the live
+// candidates the ceiling lets run to the result floor, the shown rows to BulkRankingTopResultIterations, and past that the live
 // lanes to twice their count, within the cap. Once only the shown rows and the baseline run, it is the worst case that
 // is known: all of them to the cap while a pair is unsettled and outside the tie margin, to the count its tie is
 // projected at while it is inside, and to the count the single sim's rule projects for the one that needs longest, at
@@ -434,7 +434,7 @@ func (ranking *bulkRanking) projected(pairs []rankingPair, settled bool) int64 {
 		}
 		return ranking.spent + (live+1)*max(0, min(target, int64(ranking.maxIterations))-n)
 	}
-	horizon := int64(BulkRankingShownIterations)
+	horizon := int64(BulkRankingTopResultIterations)
 	if n >= horizon {
 		horizon = 2 * n
 	}

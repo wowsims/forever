@@ -53,7 +53,7 @@ interface LanesProgress {
 	/** `forecast` gave the total: no round is decided and the blocks' spread forecasts it. */
 	isForecast: boolean;
 	/** The rounds the rule has decided. */
-	decided: number;
+	decidedRounds: number;
 }
 
 interface RunLanesOptions<B> {
@@ -375,7 +375,7 @@ export const runLanes = async <B>(run: RunLanesOptions<B>, workerPool: WorkerPoo
 			pendingDps,
 			pendingHps,
 			isForecast: forecast,
-			decided: round,
+			decidedRounds: round,
 		});
 		lastProgress = Date.now();
 	};

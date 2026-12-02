@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { BULK_RANKING_SHOWN_ITERATIONS } from './constants_auto_gen';
+import { BULK_RANKING_TOP_RESULT_ITERATIONS } from './constants_auto_gen';
 import { estimateBulkSimIterations } from './estimate';
 
 describe('estimateBulkSimIterations', () => {
@@ -15,6 +15,6 @@ describe('estimateBulkSimIterations', () => {
 	});
 
 	it('runs a lone baseline to the shown iterations', () => {
-		expect(estimateBulkSimIterations(0, 5)).toBe(BULK_RANKING_SHOWN_ITERATIONS);
+		expect(estimateBulkSimIterations(0, 5)).toBe(BULK_RANKING_TOP_RESULT_ITERATIONS);
 	});
 });

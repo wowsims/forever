@@ -144,12 +144,12 @@ func progressCounts(p rounds.Progress, beforeFirstDecision bool) (int32, int32) 
 
 // Runs the requests as lanes of one run on the rule, each lane's request a clone. A progress message carries the
 // counts, a precision run's before its first decision with no total, and what describe adds.
-func runRequestLanes[B any](lanes []*proto.RaidSimRequest, maxIterations int32, options *proto.SimOptions, rule rounds.Rule[B], isPrecisionRun bool,
+func runRequestsAsLanes[B any](lanes []*proto.RaidSimRequest, maxIterations int32, options *proto.SimOptions, rule rounds.Rule[B], isPrecisionRun bool,
 	progress chan *proto.ProgressMetrics, describe func(*proto.ProgressMetrics), signals simsignals.Signals) *proto.ErrorOutcome {
 	var onProgress func(rounds.Progress)
 	if progress != nil {
 		onProgress = func(p rounds.Progress) {
-			completed, total := progressCounts(p, isPrecisionRun && p.Decided == 0)
+			completed, total := progressCounts(p, isPrecisionRun && p.DecidedRounds == 0)
 			message := &proto.ProgressMetrics{TotalIterations: total, CompletedIterations: completed, CompletedSims: p.LanesDone, TotalSims: p.Lanes}
 			describe(message)
 			progress <- message
@@ -202,13 +202,13 @@ func RoundDecide(request *proto.RoundDecideRequest) (result *proto.RoundDecideRe
 		}
 	}
 	if named != 1 {
-		return roundDecideError("Deciding a round needs one rule, the single sim's, stat weights' or the stat sweep's.")
+		return roundDecideError("A round decision needs exactly one rule: single sim, stat weights or stat sweep.")
 	}
 	if rule.MaxIterations <= 0 {
 		return roundDecideError(noIterations)
 	}
 	if decided := request.GetState().GetRounds(); request.Round != decided {
-		return roundDecideError("Round %d can't be decided after %d rounds.", request.Round, decided)
+		return roundDecideError("Round %d is out of order: %d rounds are decided.", request.Round, decided)
 	}
 	if len(request.Live) == 0 {
 		return roundDecideError("Round %d has no live lane.", request.Round)
@@ -241,7 +241,7 @@ func roundDecideResult(request *proto.RoundDecideRequest, state *proto.RoundStat
 	return &proto.RoundDecideResult{State: state, Leave: decision.Leave, End: decision.End, ProjectedIterations: decision.ProjectedIterations, PrecisionError: precisionError}
 }
 
-func roundLiveError(request *proto.RoundDecideRequest, live []int32) *proto.RoundDecideResult {
+func validateRoundLanes(request *proto.RoundDecideRequest, live []int32) *proto.RoundDecideResult {
 	if !slices.Equal(request.Live, live) {
 		return roundDecideError("Round %d decides lanes %v, where lanes %v are live.", request.Round, request.Live, live)
 	}
@@ -287,7 +287,7 @@ func decideSweep(request *proto.RoundDecideRequest) *proto.RoundDecideResult {
 		}
 	}
 	rule.Load(request.State)
-	if err := roundLiveError(request, rule.Live()); err != nil {
+	if err := validateRoundLanes(request, rule.Live()); err != nil {
 		return err
 	}
 
@@ -349,7 +349,7 @@ func decideStatWeights(request *proto.RoundDecideRequest) *proto.RoundDecideResu
 			live = append(live, lanes...)
 		}
 	}
-	if err := roundLiveError(request, live); err != nil {
+	if err := validateRoundLanes(request, live); err != nil {
 		return err
 	}
 
