@@ -168,8 +168,9 @@ func AttachJudgementOfLightHeal(aura *core.Aura, caster *core.Unit, rank Judgeme
 	healRow := spelldata.MustFind(rank.HealID)
 	heal := healRow.HealEffect().Average()
 	for _, unit := range aura.Unit.Env.Raid.AllUnits {
+		// The heal is the debuff's, not a cast of the player it heals (EV-0161).
 		config := spelldata.SpellConfig(unit, healRow, spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Proc(),
-			spelldata.Flags(core.SpellFlagProc))
+			spelldata.Flags(core.SpellFlagProc|core.SpellFlagNotCastByWearer))
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 			spell.CalcAndDealHealing(sim, target, heal, spell.OutcomeAlwaysHit)
 		}

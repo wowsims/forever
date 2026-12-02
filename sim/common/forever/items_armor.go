@@ -360,15 +360,19 @@ func procSpellConfig(character *core.Character, row *spelldata.Spell) core.Spell
 
 // The same for a spell of the kind given, such as spelldata.Melee.
 func procSpellConfigAs(character *core.Character, row *spelldata.Spell, kind spelldata.SpellOpt) core.SpellConfig {
-	config := spelldata.SpellConfig(&character.Unit, row, kind, spelldata.Proc(), spelldata.Triggered())
-	return config
+	return spelldata.SpellConfig(&character.Unit, row, kind, spelldata.Proc(), spelldata.Triggered())
+}
+
+// The same for a proc's damage over time, whose ticks are spell damage whatever its defense type (EV-0226).
+func procDotConfig(character *core.Character, row *spelldata.Spell) core.SpellConfig {
+	return procSpellConfigAs(character, row, spelldata.Magic(core.ProcMaskSpellDamage))
 }
 
 // A proc's A_PERIODIC_LEECH drain.
 func registerLeechDrain(character *core.Character, row *spelldata.Spell, label string) *core.Spell {
 	leech := row.FirstAura(dbcenums.A_PERIODIC_LEECH)
 	healthMetrics := character.NewHealthMetrics(core.ActionID{SpellID: row.ID})
-	config := procSpellConfig(character, row)
+	config := procDotConfig(character, row)
 	config.Dot = spelldata.DotConfig(row, leech, spelldata.Label(label))
 	config.Dot.OnTick = func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
 		result := dot.Spell.CalcAndDealPeriodicDamage(sim, target, leech.Average(), row.TickOutcome(dot))

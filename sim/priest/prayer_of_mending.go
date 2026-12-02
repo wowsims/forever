@@ -11,14 +11,20 @@ func (priest *Priest) registerPrayerOfMending(_ int32, rank *spelldata.Spell) {
 	heal := rank.EffectN(1)
 	triggerAura := spellData.PrayerOfMendingTriggered.ByID(401877)
 
-	config := spelldata.SpellConfig(&priest.Unit, rank, spelldata.Magic(core.ProcMaskSpellHealing))
+	// Each heal is a proc the buff casts, not the cast's own landing, so Insight hears the bounces (EV-0161).
+	bounceConfig := spelldata.SpellConfig(&priest.Unit, rank, spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Proc(),
+		spelldata.Flags(core.SpellFlagProc))
+	bounceConfig.ActionID.Tag = 1
 	// The cast row omits DefenseType, but its healing crits use the magic critical multiplier.
-	config.DefenseType = core.DefenseTypeMagic
-	config.ClassSpellMask = PriestSpellPrayerOfMending
+	bounceConfig.DefenseType = core.DefenseTypeMagic
+	bounceConfig.ClassSpellMask = PriestSpellPrayerOfMending
 	// The logged heal carries this flag of its own, which Twin Disciplines hears (EV-0242); no row links it to the cast.
-	config.ClassFlags.Mask[3] |= 0x200000 // TODO: Read the heal's class flags off 401863 once the store carries it.
-	config.BonusCoefficient = heal.Coeff()
-	var spell *core.Spell
+	bounceConfig.ClassFlags.Mask[3] |= 0x200000 // TODO: Read the heal's class flags off 401863 once the store carries it.
+	bounceConfig.BonusCoefficient = heal.Coeff()
+	bounce := priest.RegisterSpell(bounceConfig)
+
+	config := spelldata.SpellConfig(&priest.Unit, rank, spelldata.Magic(core.ProcMaskSpellHealing))
+	config.ClassSpellMask = PriestSpellPrayerOfMending
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, _ *core.Spell) {
 		raid := priest.Env.Raid
@@ -44,7 +50,7 @@ func (priest *Priest) registerPrayerOfMending(_ int32, rank *spelldata.Spell) {
 			priest.prayerOfMendingHeal = core.NewDelayedAction(core.DelayedActionOptions{
 				DoAt: sim.CurrentTime + core.DurationFromSeconds(after),
 				OnAction: func(sim *core.Simulation) {
-					spell.CalcAndDealHealing(sim, healTarget, heal.Average(), spell.OutcomeHealingCrit)
+					bounce.CalcAndDealHealing(sim, healTarget, heal.Average(), bounce.OutcomeHealingCrit)
 					if remainingJumps <= 0 {
 						return
 					}
@@ -60,5 +66,5 @@ func (priest *Priest) registerPrayerOfMending(_ int32, rank *spelldata.Spell) {
 		scheduleHeal(sim, target, charges-1, firstDelay)
 	}
 
-	spell = priest.RegisterSpell(config)
+	priest.RegisterSpell(config)
 }

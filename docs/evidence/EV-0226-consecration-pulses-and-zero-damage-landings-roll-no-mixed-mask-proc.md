@@ -3,12 +3,14 @@
 - Claim: a hit of Consecration's pulse rows (1280345 to 1280349, Treat As Periodic and no Not A Proc) rolls none of
   Bolt's Charged Eyeball (trigger 1311505), Cursed Murloc Eye (1292674) and Vengeance (20049). Deep Wound and Ignite,
   the other Treat As Periodic hits counted, roll neither the Eyeball nor Murloc Eye. A periodic tick rolls the Eyeball,
-  whose mask holds the periodic bit, also when a proc laid the dot (Deadly Poison, Wound, Immolation Trap), while the
-  direct hit of a proc (Instant Poison, Lightning Shield, Fiery Weapon, Shadowguard, Touch of Weakness) rolls none of
-  it. Flametongue Totem's crits (Flametongue Attack) set off Vengeance, which can proc from procs, as Fiery Weapon's do.
-  A spell landing that deals no damage (a debuff, a dot's application, the Consecration cast) rolls none of the Eyeball
-  and Murloc Eye, whose masks pair the harmful-spell bit with melee and ranged bits, as it rolls no Highborne Research
-  Tablet (EV-0021).
+  whose mask holds the periodic bit, at one chance whoever laid the dot: a proc's dot rolls it as the wearer's own do,
+  whatever defense type its row states (Deadly Poison, Wound, Immolation Trap, Seeping Willow, Skullforge Brand,
+  Demonfork, and Venomhide Poison and Cloud of Chained Essence with none), and the rolling spell's level does not scale
+  it. The direct hit of a proc (Instant Poison, Lightning Shield, Fiery Weapon, Shadowguard, Touch of
+  Weakness) rolls none of it. Flametongue Totem's crits (Flametongue Attack) set off Vengeance, which can proc from
+  procs, as Fiery Weapon's do. A spell landing that deals no damage (a debuff, a dot's application, the Consecration
+  cast) rolls none of the Eyeball and Murloc Eye, whose masks pair the harmful-spell bit with melee and ranged bits, as
+  it rolls no Highborne Research Tablet (EV-0021).
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000). The Eyeball: every player whose gear lists item 280032
   or who deals 1315996, 1,014 players in 922 reports. Murloc Eye: wearers of 273840 in the reports from 2026-11-26 on,
   396 players in 329 reports. Vengeance: paladins who gain 20050 from 2026-11-24 on, 3,463 players in 2,601 reports. The report codes are in the
@@ -26,6 +28,7 @@
   ran is not recorded.
 - Date: 2026-11-10 to 2026-11-27
 - Pull request: #1277
+- Later count: the ticks of the dots a proc lays, and the spell level, §Count of the 2026-11-10 to 2026-11-28 reports
 
 ## Method
 
@@ -62,9 +65,6 @@ rolls too: a second roll beside the swing reads about 27.75% (1 − 0.85²).
 | Ignite                                                                                                     | 0      | 482     | 0%    |
 | Consecration cast (20924 and 20923)                                                                        | 0      | 3,754   | 0%    |
 | Periodic tick                                                                                              | 11,233 | 168,545 | 6.66% |
-| Periodic tick of Deadly Poison                                                                             | 540    | 6,657   | 8.11% |
-| Periodic tick of Immolation Trap                                                                           | 71     | 1,289   | 5.51% |
-| Periodic tick of Wound, Skullforge Brand, Seeping Willow and Venomhide Poison, dots a weapon proc lays     | 272    | 4,413   | 6.16% |
 | Landed direct hit, damage shields left out                                                                 | 30,376 | 473,890 | 6.41% |
 | Damage shield (Retribution Aura, Thorns, Fire Shield, Holy Shield's block damage, spikes)                  | 0      | 42,907  | 0%    |
 | Direct hit of a proc: Lightning Shield's orb                                                               | 0      | 742     | 0%    |
@@ -119,3 +119,41 @@ does.
 Vengeance's row carries Can Proc From Procs, and Seal of Righteousness, Fiery Weapon and Flametongue Attack (10444,
 16368 and 29469, the hit Flametongue Totem gives), procs without Not A Proc, set it off; its mask holds no periodic
 bit.
+
+## Count of the 2026-11-10 to 2026-11-28 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), every player whose gear lists item 280032 or who
+  deals 1315996: 1,205 players in 1,088 reports. The report codes are in the scripts' inputs and are not listed here.
+- Game build: 1.60.1.70862 to 1.60.1.71139, as above; the reports by build at their start: 2, 13, 135, 117, 280, 134
+  and 407. The hotfix each player ran is not recorded.
+- Date: 2026-11-10 to 2026-11-28
+- Pull request: #1289
+
+A roll is a landed tick of the wearer's with no other landed hit of the wearer within 300 ms, past the Eyeball's
+cooldown (no shock in the 3.1 s before it), with a shock within 60 s before it, another within 60 s after it other
+than the one the roll casts, and the fight's latest gear snapshot at or before it listing the item. These gates keep
+out the stretches with the item swapped away, so the rates read far nearer the trigger's 15% than the diluted ones
+of §Method, though every tick's 14.3% still sits under it. It procs when a shock follows within 75 ms.
+
+| Tick                                                 | Procs | Rolls  | Rate  | 95% range      |
+| ---------------------------------------------------- | ----- | ------ | ----- | -------------- |
+| Every periodic tick                                  | 8,212 | 57,326 | 14.3% | 14.0% to 14.6% |
+| Deadly Poison IV                                     | 412   | 2,853  | 14.4% | 13.2% to 15.8% |
+| Wound (17407)                                        | 106   | 686    | 15.5% | 12.9% to 18.3% |
+| Immolation Trap                                      | 58    | 496    | 11.7% | 9.2% to 14.8%  |
+| Seeping Willow                                       | 37    | 289    | 12.8% | 9.4% to 17.1%  |
+| Skullforge Brand                                     | 30    | 210    | 14.3% | 10.2% to 19.7% |
+| Demonfork (16603)                                    | 25    | 179    | 14.0% | 9.6% to 19.8%  |
+| Venomhide Poison (14795), a row with no defense type | 19    | 181    | 10.5% | 6.8% to 15.8%  |
+| Tick of spell level 1, wearers at level 60           | 60    | 406    | 14.8% | 11.7% to 18.6% |
+| Tick of spell level 52 and over, wearers at level 60 | 7,521 | 52,434 | 14.3% | 14.0% to 14.6% |
+
+Cloud of Chained Essence (1300240, no defense type) ticks on several enemies in the same millisecond, so it is
+counted by the batch: one period's ticks within 50 ms of each other, with no other landed hit within 300 ms, past the
+cooldown and within 60 s after a shock. 104 batches of 147 ticks cast 13 shocks; one roll a tick, 1 − (1 − p)^m,
+fits p at 9.4% (5.4% to 15.0%), and better than one roll a batch, by 4.1 in log likelihood. Under all the gates
+above, the snapshot listing both trinkets, 31 batches of 58 ticks cast 5 shocks: 10.0% (3.7% to 20.3%).
+
+No player in any of the 58,848 reports wears Barovian Family Sword (14541), Demon Forged Breastplate (12628) or
+Sul'thraze the Lasher (9372) together with Bolt's Charged Eyeball or another item or enchant proc whose mask holds the
+periodic bit, so their dots' ticks are not counted.

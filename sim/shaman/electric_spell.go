@@ -32,7 +32,8 @@ func (shaman *Shaman) newElectricSpellConfig(row *spelldata.Spell, isOverload bo
 		spelldata.Flags(SpellFlagShamanSpell | SpellFlagFocusable),
 	}
 	if isOverload {
-		opts = append(opts, spelldata.Proc(), spelldata.Flags(core.SpellFlagProc))
+		// Insight on Lightning Overload in EV-0161.
+		opts = append(opts, spelldata.Proc(), spelldata.Flags(core.SpellFlagProc|core.SpellFlagNotCastByWearer))
 	}
 
 	return spelldata.SpellConfig(&shaman.Unit, row, opts...), row.DamageEffect().Average()

@@ -17,7 +17,7 @@ func init() {
 		row := spelldata.MustFind(15851)
 		damage := row.DamageEffect()
 
-		config := spelldata.SpellConfig(&character.Unit, row, spelldata.Magic(core.ProcMaskEmpty), spelldata.Proc(), spelldata.Triggered())
+		config := procSpellConfigAs(character, row, spelldata.Magic(core.ProcMaskEmpty))
 		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
 			spell.CalcAndDealAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, func(sim *core.Simulation, _ *core.Spell) float64 {
 				return damage.DirectAmount(sim)

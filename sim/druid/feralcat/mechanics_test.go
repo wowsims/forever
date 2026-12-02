@@ -1283,3 +1283,56 @@ func TestProwlSpeedChangePreservesMovementDestination(t *testing.T) {
 		t.Fatalf("arrived at %g yards, want 4", cat.DistanceFromTarget)
 	}
 }
+
+// Insight 8216 rolls on no shapeshift, Cat or Dire Bear Form's (EV-0161).
+func TestInsightRollsOnNoShapeshift(t *testing.T) {
+	const casts = 200
+	player := catPlayer("Cat", "", nil, nil)
+	player.Equipment.Items[proto.ItemSlot_ItemSlotMainHand].Enchant = 8216
+	sim := core.NewSim(&proto.RaidSimRequest{
+		SimOptions: &proto.SimOptions{RandomSeed: 1, Iterations: 1},
+		Raid:       &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}},
+		Encounter:  &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 3600},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	cat := sim.Raid.Parties[0].Players[0].(*FeralDruid)
+	cat.AutoAttacks.CancelAutoSwing(sim)
+	buff := cat.GetAuraByID(core.ActionID{SpellID: 1299796})
+	trigger := cat.GetAura("Enchant Weapon - Insight")
+	if buff == nil || trigger == nil || trigger.Icd == nil {
+		t.Fatal("8216 registers no buff 1299796 or no trigger with a cooldown")
+	}
+	procs := 0
+	for i := range casts {
+		buff.Deactivate(sim)
+		trigger.Icd.Reset()
+		fillMana(sim, cat)
+		form := cat.DireBearForm // the druid starts in Cat Form
+		if i%2 == 1 {
+			form = cat.CatForm
+		}
+		if !form.Cast(sim, cat.CurrentTarget) {
+			t.Fatalf("cast %d of %v failed", i, form.ActionID)
+		}
+		stepFor(t, sim, 2*time.Second)
+		if buff.IsActive() {
+			procs++
+		}
+	}
+	if procs != 0 {
+		t.Errorf("%d shapeshifts procced Insight %d times, want none", casts, procs)
+	}
+}
+
+// Runs the sim for d, failing the test if the encounter ends first. An empty action at the end keeps the queue from
+// running dry.
+func stepFor(t *testing.T, sim *core.Simulation, d time.Duration) {
+	t.Helper()
+	end := sim.CurrentTime + d
+	sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: end, OnAction: func(*core.Simulation) {}}))
+	for sim.CurrentTime < end {
+		if sim.Step() {
+			t.Fatal("the encounter ended early")
+		}
+	}
+}

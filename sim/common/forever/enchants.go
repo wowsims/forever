@@ -279,23 +279,33 @@ func init() {
 	// Enchant Weapon - Insight
 	// https://www.wowhead.com/forever/spell=1248757
 	// A chance to grant Insight when you cast a spell, increasing Spirit by 100% for 10s.
-	// The registration is generated.
-	// Rolls per cast and level share in EV-0229.
-	// TODO: Insight's logs hold no spell between 7 and 39 levels under the wearer; the share there is
-	// the line Revelation's logs fit (EV-0149).
-	// TODO: Item and racial spells take the share as Revelation's do (EV-0149); Insight's logs hold none.
-	// TODO: A spell with no SpellLevels row, or none in the store, rolls the full chance here, where
-	// Revelation rolls nothing on one (EV-0149); no Insight log shows what it rolls.
+	// What rolls it in R-0051. Each spell rolls once a moment, however many targets it reaches, and two
+	// spells in one moment roll once each (EV-0229).
 	shared.EnchantProcTriggerExtras[8216] = func(character *core.Character, trigger *core.ProcTrigger) {
-		firstHit, resetFirstHit := core.OncePerCast()
-		character.RegisterResetEffect(func(_ *core.Simulation) { resetFirstHit() })
-		trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
-			if !firstHit(sim, spell) {
+		trigger.Callback |= core.CallbackOnCastComplete
+		trigger.ProcMask = core.ProcMaskUnknown // a buff's cast carries no mask; the condition picks
+		trigger.SpellFlagsExclude |= core.SpellFlagNotCastByWearer
+		castShares, hitShares := map[*core.Spell]float64{}, map[*core.Spell]float64{} // each depends on the spell alone
+		rolledAt := map[*core.Spell]time.Duration{}
+		character.RegisterResetEffect(func(_ *core.Simulation) { clear(rolledAt) })
+		trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
+			if at, rolled := rolledAt[spell]; rolled && at == sim.CurrentTime || result != nil && !result.Landed() {
 				return false
 			}
-			row := spelldata.Find(spell.SpellID)
-			return row == spelldata.Nil || row.NoSpellLevels ||
-				sim.Proc(core.SpellLevelShare(character.Level, int32(row.SpellLevel)), "Insight Level Share")
+			shares, share := castShares, insightCastShare
+			if result != nil {
+				shares, share = hitShares, insightHitShare
+			}
+			chance, known := shares[spell]
+			if !known {
+				chance = share(character, spell)
+				shares[spell] = chance
+			}
+			if chance <= 0 {
+				return false
+			}
+			rolledAt[spell] = sim.CurrentTime
+			return chance >= 1 || sim.Proc(chance, "Insight Level Share")
 		}
 	}
 
@@ -481,3 +491,55 @@ func enchantProcChance(effectID int32, spellID int32) float64 {
 	}
 	panic(fmt.Sprintf("enchant %d states no proc chance for spell %d", effectID, spellID))
 }
+
+// The share of Insight's chance the wearer's cast of the spell rolls. Cast rule in EV-0161.
+func insightCastShare(character *core.Character, spell *core.Spell) float64 {
+	if spell.ActionID.ItemID != 0 {
+		return insightLevelShare(character, insightUseRow(spell.ActionID.ItemID))
+	}
+	if spell.Flags.Matches(core.SpellFlagProc) || spell.DefenseType == core.DefenseTypeMelee ||
+		spell.DefenseType == core.DefenseTypeRanged || spell.ProcMask.Matches(core.ProcMaskWhiteHit) ||
+		spell.SpellSchool == core.SpellSchoolPhysical {
+		return 0
+	}
+	return insightLevelShare(character, spelldata.Find(spell.ActionID.SpellID))
+}
+
+// The spell an item's or a consumable's use casts, whatever its school: the use rolls at that spell's
+// level share (EV-0161).
+func insightUseRow(itemID int32) *spelldata.Spell {
+	effects := core.GetConsumableByID(itemID).ItemEffects
+	if item := core.GetItemByID(itemID); item != nil {
+		effects = item.ItemEffects
+	}
+	for _, effect := range effects {
+		if effect.GetOnUse() != nil {
+			return spelldata.Find(effect.BuffId)
+		}
+	}
+	return spelldata.Nil
+}
+
+// The share of Insight's chance a hit or heal of the spell rolls. Hit rule in EV-0161.
+func insightHitShare(character *core.Character, spell *core.Spell) float64 {
+	proc := spell.Flags.Matches(core.SpellFlagProc)
+	setOff := proc && spell.ProcMask.Matches(core.ProcMaskSpellDamage|core.ProcMaskSpellHealing)
+	strike := !proc && spell.DefenseType == core.DefenseTypeMelee
+	if !setOff && !strike || spell.SpellSchool == core.SpellSchoolPhysical {
+		return 0
+	}
+	return insightLevelShare(character, spelldata.Find(spell.ActionID.SpellID))
+}
+
+// The spell level's share of Insight's chance: level ramp in EV-0149. A spell with no level, a buff of ten
+// minutes or more and the spells named below roll none (EV-0161).
+func insightLevelShare(character *core.Character, row *spelldata.Spell) float64 {
+	if row.NoSpellLevels || insightRollsNone[row.Name] || row.Duration() >= 10*time.Minute {
+		return 0
+	}
+	return core.SpellLevelShare(character.Level, int32(row.SpellLevel))
+}
+
+// Spells the rule gives a roll that roll none or next to none: Life Tap reads 9% where a damage spell reads about
+// 35% (EV-0229), the others none (EV-0161).
+var insightRollsNone = map[string]bool{"Life Tap": true, "Shadowguard": true, "Prayer Beads Blessing": true}

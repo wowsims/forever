@@ -1038,6 +1038,12 @@ func newRogueWearingWith(t *testing.T, worn map[proto.ItemSlot]int32, consumes *
 	for slot, id := range worn {
 		items[slot].Id = id
 	}
+	return newRogueWearingSpecs(t, items, consumes, duration)
+}
+
+// The same rogue wearing the item specs, one per slot.
+func newRogueWearingSpecs(t *testing.T, items []*proto.ItemSpec, consumes *proto.ConsumesSpec, duration float64) (*core.Simulation, *Rogue, *core.Unit) {
+	t.Helper()
 	player := &proto.Player{
 		Name:        "Rogue",
 		Race:        proto.Race_RaceHuman,
@@ -1237,6 +1243,36 @@ func TestBoltsChargedEyeballHearsPoisonTicksButNotPoisonHits(t *testing.T) {
 	})
 	if ticks == 0 {
 		t.Errorf("%d Deadly Poison ticks cast no shock, want some", rolls)
+	}
+}
+
+// Insight 8216 rolls on no Instant Poison hit, a weapon enchantment's (R-0051).
+func TestInsightHearsNoPoisonHit(t *testing.T) {
+	const rolls = 200
+	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
+	for i := range items {
+		items[i] = &proto.ItemSpec{}
+	}
+	items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: 12590, Enchant: 8216} // Insight
+	items[proto.ItemSlot_ItemSlotOffHand] = &proto.ItemSpec{Id: 18392}
+	sim, rogue, target := newRogueWearingSpecs(t, items, &proto.ConsumesSpec{MhWeaponImbueId: 8928}, 600) // Instant Poison VI
+	buff := rogue.GetAuraByID(core.ActionID{SpellID: 1299796})
+	trigger := rogue.GetAura("Enchant Weapon - Insight")
+	if rogue.InstantPoison == nil || buff == nil || trigger == nil || trigger.Icd == nil {
+		t.Fatal("the rogue has no Instant Poison, or 8216 no buff 1299796 or no trigger with a cooldown")
+	}
+	procs := 0
+	for range rolls {
+		buff.Deactivate(sim)
+		trigger.Icd.Reset()
+		rogue.OnSpellHitDealt(sim, rogue.InstantPoison, &core.SpellResult{Target: target, Outcome: core.OutcomeHit, Damage: 1})
+		stepPastBatch(sim, 0)
+		if buff.IsActive() {
+			procs++
+		}
+	}
+	if procs != 0 {
+		t.Errorf("%d Instant Poison hits procced Insight %d times, want none", rolls, procs)
 	}
 }
 

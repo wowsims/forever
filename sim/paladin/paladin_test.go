@@ -460,3 +460,55 @@ func stepFor(t *testing.T, sim *core.Simulation, d time.Duration) {
 		}
 	}
 }
+
+// Insight 8216 rolls on a Holy Strike that lands and not on one that misses (EV-0161).
+func TestInsightRollsOnHolyStrikesLanding(t *testing.T) {
+	const strikes = 300
+	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
+	for slot := range items {
+		items[slot] = &proto.ItemSpec{}
+	}
+	items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: 1613, Enchant: 8216}
+	encounter := core.MakeSingleTargetEncounter(0)
+	encounter.Duration = 3600
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid: core.SinglePlayerRaidProto(&proto.Player{
+			Name: "Paladin", Race: proto.Race_RaceHuman, Class: proto.Class_ClassPaladin,
+			Equipment: &proto.EquipmentSpec{Items: items}, TalentsString: retributionTalents,
+			Spec: &proto.Player_RetributionPaladin{RetributionPaladin: &proto.RetributionPaladin{
+				Options: &proto.RetributionPaladin_Options{ClassOptions: &proto.PaladinOptions{}},
+			}},
+			Rotation: &proto.APLRotation{Type: proto.APLRotation_TypeAPL},
+		}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		Encounter:  encounter,
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	pal := sim.Raid.Parties[0].Players[0].(paladin.PaladinAgent).GetPaladin()
+	pal.AutoAttacks.CancelAutoSwing(sim)
+	buff := pal.GetAuraByID(core.ActionID{SpellID: 1299796})
+	trigger := pal.GetAura("Enchant Weapon - Insight")
+	strike := pal.GetSpell(core.ActionID{SpellID: paladin.HolyStrikeRankMap.Highest().ID})
+	if buff == nil || trigger == nil || trigger.Icd == nil || strike == nil {
+		t.Fatal("8216 registers no buff or trigger with a cooldown, or the paladin no Holy Strike")
+	}
+	procs := func(outcome core.HitOutcome) (n int) {
+		for range strikes {
+			buff.Deactivate(sim)
+			trigger.Icd.Reset()
+			pal.OnSpellHitDealt(sim, strike, &core.SpellResult{Target: pal.CurrentTarget, Outcome: outcome, Damage: 1})
+			stepFor(t, sim, time.Second)
+			if buff.IsActive() {
+				n++
+			}
+		}
+		return n
+	}
+	chance := spelldata.MustFind(1248758).StatedChance()
+	if got, want := procs(core.OutcomeHit), strikes*chance; float64(got) < want*0.75 || float64(got) > want*1.25 {
+		t.Errorf("%d landed Holy Strikes procced Insight %d times, want about %.0f", strikes, got, want)
+	}
+	if got := procs(core.OutcomeMiss); got != 0 {
+		t.Errorf("%d missed Holy Strikes procced Insight %d times, want none", strikes, got)
+	}
+}

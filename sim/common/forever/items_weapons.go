@@ -24,7 +24,7 @@ func init() {
 	// strike rolls the other weapon procs but not Bladestorm.
 	newEntryRateItemEffect(7717, 9632, func(character *core.Character, ppm float64) {
 		strikeRow := spelldata.MustFind(9633)
-		strikeConfig := spelldata.SpellConfig(&character.Unit, strikeRow, spelldata.Melee(core.ProcMaskMeleeMHSpecial), spelldata.Proc(), spelldata.Triggered())
+		strikeConfig := procSpellConfigAs(character, strikeRow, spelldata.Melee(core.ProcMaskMeleeMHSpecial))
 		strikeConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 			baseDamage := strikeRow.WeaponStrike(sim, spell, spell.Unit.MHWeaponDamage(sim, spell.MeleeAttackPower(target)), 0)
 			read := core.StatRead{Stat: stats.AttackPower, PerPoint: strikeRow.WeaponPercent() * spell.Unit.MHWeaponDamagePerAttackPower()}
@@ -157,7 +157,7 @@ func init() {
 		perfected := character.RegisterAura(spelldata.AuraConfig(perfectedRow, spelldata.Label("Blade of Hanna Perfected Form")))
 		spelldata.ParseEffects(character, perfected, perfectedRow, spelldata.Effects(2))
 
-		config := spelldata.SpellConfig(&character.Unit, perfectedRow, spelldata.Melee(core.ProcMaskEmpty), spelldata.Proc(), spelldata.Triggered())
+		config := procSpellConfigAs(character, perfectedRow, spelldata.Melee(core.ProcMaskEmpty))
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 			spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMeleeSpecialHitAndCrit)
 			perfected.Activate(sim)
@@ -273,7 +273,7 @@ func init() {
 		}
 		transfer := character.RegisterSpell(healConfig)
 
-		config := procSpellConfig(character, row)
+		config := procDotConfig(character, row)
 		config.Dot = spelldata.DotConfig(row, row.PeriodicDamageEffect())
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 			result := spell.CalcOutcome(sim, target, spell.OutcomeMagicHit)
@@ -590,7 +590,7 @@ func init() {
 	// 1294431's alone, so the Rage hands its versus bonus over.
 	shared.DamageProcExtras[9372] = func(character *core.Character, config *core.SpellConfig) {
 		row := spelldata.MustFind(config.ActionID.SpellID).EffectN(4).Trigger()
-		lashConfig := procSpellConfig(character, row)
+		lashConfig := procDotConfig(character, row)
 		lashConfig.VersusBonus, config.VersusBonus = config.VersusBonus, nil
 		lashConfig.Dot = spelldata.DotConfig(row, row.PeriodicDamageEffect())
 		lashConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
@@ -821,7 +821,7 @@ func init() {
 
 		chillRow := spelldata.MustFind(1298414)
 		chill := chillRow.DamageEffect()
-		chillConfig := spelldata.SpellConfig(&character.Unit, chillRow, spelldata.Melee(core.ProcMaskEmpty), spelldata.Proc(), spelldata.Triggered())
+		chillConfig := procSpellConfigAs(character, chillRow, spelldata.Melee(core.ProcMaskEmpty))
 		var chillOutcome core.OutcomeApplier
 		chillConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 			spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, chill.DirectAmount(sim), chillOutcome))

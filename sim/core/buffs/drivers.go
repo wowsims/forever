@@ -236,7 +236,7 @@ func newWindfuryTotemStrike(char *core.Character) *core.Spell {
 	attackPower := WindfuryTotemPriority()
 	config := spelldata.SpellConfig(&char.Unit, windfuryTotemStrike,
 		spelldata.Melee(core.ProcMaskMeleeMHSpecial), spelldata.Proc(),
-		spelldata.Flags(core.SpellFlagCountsAsSwing), spelldata.Triggered())
+		spelldata.Flags(core.SpellFlagCountsAsSwing|core.SpellFlagNotCastByWearer), spelldata.Triggered())
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		weaponDamage := char.MHWeaponDamage(sim, spell.MeleeAttackPower(target)+attackPower)
 		baseDamage := windfuryTotemStrike.WeaponStrike(sim, spell, weaponDamage, 0)
@@ -367,7 +367,8 @@ func NewFlametongueTotemProcTrigger(char *core.Character) *core.Aura {
 		return procTrigger
 	}
 
-	config := spelldata.SpellConfig(&char.Unit, flametongueTotemAttack, spelldata.Proc(), spelldata.Triggered())
+	config := spelldata.SpellConfig(&char.Unit, flametongueTotemAttack, spelldata.Proc(), spelldata.Triggered(),
+		spelldata.Flags(core.SpellFlagNotCastByWearer))
 	config.ActionID = core.ActionID{SpellID: flametongueTotemCast.ID, Tag: 1}
 	config.ProcMask = core.ProcMaskSpellDamage
 	config.DamageMultiplier = 1

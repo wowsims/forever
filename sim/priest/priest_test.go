@@ -639,6 +639,135 @@ func TestPenanceHealsCritAndLeaveRevelationsCharge(t *testing.T) {
 	}
 }
 
+// Insight 8216 rolls on Touch of Weakness's strike and not on Shadowguard's (EV-0161).
+func TestInsightHearsTouchOfWeaknessButNotShadowguard(t *testing.T) {
+	const hits = 200
+	procs := func(race proto.Race, strikeID int32) int {
+		encounter := core.MakeSingleTargetEncounter(0)
+		encounter.Duration = 3600
+		items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
+		for slot := range items {
+			items[slot] = &proto.ItemSpec{}
+		}
+		items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: 1613, Enchant: 8216}
+		sim := core.NewSim(&proto.RaidSimRequest{
+			Raid: core.SinglePlayerRaidProto(&proto.Player{
+				Name:      "Insight",
+				Race:      race,
+				Class:     proto.Class_ClassPriest,
+				Equipment: &proto.EquipmentSpec{Items: items},
+				Spec: &proto.Player_DpsPriest{
+					DpsPriest: &proto.DpsPriest{Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}}},
+				},
+				Rotation: &proto.APLRotation{},
+			}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+			Encounter:  encounter,
+			SimOptions: &proto.SimOptions{RandomSeed: 1},
+		}, simsignals.CreateSignals())
+		sim.Reset()
+		priest := sim.Raid.Parties[0].Players[0].(*Priest)
+		priest.AutoAttacks.CancelAutoSwing(sim)
+		target := sim.Encounter.AllTargetUnits[0]
+		buff := priest.GetAuraByID(core.ActionID{SpellID: 1299796})
+		trigger := priest.GetAura("Enchant Weapon - Insight")
+		strike := priest.GetSpell(core.ActionID{SpellID: strikeID})
+		if buff == nil || trigger == nil || trigger.Icd == nil || strike == nil {
+			t.Fatalf("8216 registers no buff or trigger with a cooldown, or the %v priest no strike %d", race, strikeID)
+		}
+		n := 0
+		for range hits {
+			buff.Deactivate(sim)
+			trigger.Icd.Reset()
+			priest.OnSpellHitDealt(sim, strike, &core.SpellResult{Target: target, Outcome: core.OutcomeHit, Damage: 1})
+			stepFor(t, sim, time.Second)
+			if buff.IsActive() {
+				n++
+			}
+		}
+		return n
+	}
+	if procs(proto.Race_RaceUndead, spellData.TouchOfWeakness.Highest().Refs()[0].ID) == 0 {
+		t.Errorf("%d Touch of Weakness strikes procced Insight none of the time, want some", hits)
+	}
+	if got := procs(proto.Race_RaceTroll, spellData.Shadowguard.Highest().Refs()[0].ID); got != 0 {
+		t.Errorf("%d Shadowguard strikes procced Insight %d times, want none", hits, got)
+	}
+}
+
+// Prayer of Mending's bounces heal through a proc of their own, which rolls Insight 8216 (EV-0161).
+func TestInsightHearsPrayerOfMendingsBounces(t *testing.T) {
+	const heals = 200
+	encounter := core.MakeSingleTargetEncounter(0)
+	encounter.Duration = 3600
+	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
+	for slot := range items {
+		items[slot] = &proto.ItemSpec{}
+	}
+	items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: 1613, Enchant: 8216}
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid: core.SinglePlayerRaidProto(&proto.Player{
+			Name:          "Insight",
+			Race:          proto.Race_RaceHuman,
+			Class:         proto.Class_ClassPriest,
+			Equipment:     &proto.EquipmentSpec{Items: items},
+			TalentsString: "-00000000000000001",
+			Spec: &proto.Player_DpsPriest{
+				DpsPriest: &proto.DpsPriest{Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}}},
+			},
+			Rotation: &proto.APLRotation{},
+		}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		Encounter:  encounter,
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	priest := sim.Raid.Parties[0].Players[0].(*Priest)
+	priest.AutoAttacks.CancelAutoSwing(sim)
+	buff := priest.GetAuraByID(core.ActionID{SpellID: 1299796})
+	trigger := priest.GetAura("Enchant Weapon - Insight")
+	rank := spellData.PrayerOfMending.Highest()
+	cast := priest.GetSpell(core.ActionID{SpellID: rank.ID})
+	bounce := priest.GetSpell(core.ActionID{SpellID: rank.ID, Tag: 1})
+	if buff == nil || trigger == nil || trigger.Icd == nil || cast == nil || bounce == nil {
+		t.Fatalf("8216 registers no buff or trigger with a cooldown, or Prayer of Mending %d no cast or bounce", rank.ID)
+	}
+
+	priest.AddMana(sim, priest.MaxMana(), priest.NewManaMetrics(core.ActionID{SpellID: 1}))
+	if !cast.Cast(sim, &priest.Unit) {
+		t.Fatal("Prayer of Mending did not cast")
+	}
+	stepFor(t, sim, 30*time.Second)
+	if bounce.SpellMetrics[priest.UnitIndex].Hits == 0 {
+		t.Fatal("Prayer of Mending's heals landed none through its bounce spell")
+	}
+
+	procs := 0
+	for range heals {
+		buff.Deactivate(sim)
+		trigger.Icd.Reset()
+		priest.OnHealDealt(sim, bounce, &core.SpellResult{Target: &priest.Unit, Outcome: core.OutcomeHit, Damage: 1})
+		stepFor(t, sim, time.Second)
+		if buff.IsActive() {
+			procs++
+		}
+	}
+	if procs == 0 {
+		t.Errorf("%d Prayer of Mending bounces procced Insight none of the time, want some", heals)
+	}
+}
+
+// Runs the sim for d, failing the test if the encounter ends first. An empty action at the end keeps the queue from
+// running dry.
+func stepFor(t *testing.T, sim *core.Simulation, d time.Duration) {
+	t.Helper()
+	end := sim.CurrentTime + d
+	sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: end, OnAction: func(*core.Simulation) {}}))
+	for sim.CurrentTime < end {
+		if sim.Step() {
+			t.Fatal("the encounter ended early")
+		}
+	}
+}
+
 // A party of the priest and the named members, each a Shadow priest with no gear.
 func newPartySim(t *testing.T, race proto.Race, talents string, members ...string) (*core.Simulation, *Priest) {
 	t.Helper()
@@ -678,7 +807,7 @@ const holyTalents = "00520101133-33505003030121531"
 func TestPrayerOfMendingTakesTwinDisciplinesAndSpiritualHealing(t *testing.T) {
 	_, priest := newPartySim(t, proto.Race_RaceDwarf, holyTalents)
 	rank := spellData.PrayerOfMending.Highest()
-	spell := priest.GetSpell(core.ActionID{SpellID: rank.ID})
+	spell := priest.GetSpell(core.ActionID{SpellID: rank.ID, Tag: 1})
 	if spell == nil || priest.Talents.TwinDisciplines == 0 || priest.Talents.SpiritualHealing == 0 {
 		t.Fatalf("the build has %s %d %v, Twin Disciplines %d and Spiritual Healing %d, want the spell and some of each",
 			rank.Name, rank.ID, spell, priest.Talents.TwinDisciplines, priest.Talents.SpiritualHealing)
@@ -696,14 +825,15 @@ func TestPrayerOfMendingRecastEndsTheRunningChain(t *testing.T) {
 	sim, priest := newPartySim(t, proto.Race_RaceDwarf, holyTalents, "First Member", "Second Member")
 	rank := spellData.PrayerOfMending.Highest()
 	spell := priest.GetSpell(core.ActionID{SpellID: rank.ID})
-	if spell == nil {
-		t.Fatalf("the priest has no %s %d", rank.Name, rank.ID)
+	bounce := priest.GetSpell(core.ActionID{SpellID: rank.ID, Tag: 1})
+	if spell == nil || bounce == nil {
+		t.Fatalf("the priest has no %s %d cast or bounce", rank.Name, rank.ID)
 	}
 	priest.PrayerOfMendingFirstHealDelay, priest.PrayerOfMendingDelay = 1, 3
 	charges := int32(spellData.PrayerOfMendingTriggered.ByID(401877).MaxStack)
 	heals := func() int32 {
 		var n int32
-		for _, metrics := range spell.SpellMetrics {
+		for _, metrics := range bounce.SpellMetrics {
 			n += metrics.Hits + metrics.Crits
 		}
 		return n

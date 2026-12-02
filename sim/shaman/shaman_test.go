@@ -874,3 +874,68 @@ func stepFor(t *testing.T, sim *core.Simulation, d time.Duration) {
 		}
 	}
 }
+
+// Insight 8216 rolls on Lightning Shield's orb and Frostbrand's hit, at their level shares, and not on Flametongue's
+// hit, at spell level 1, or Lightning Overload's (EV-0161).
+func TestInsightHearsLightningShieldsOrbAndFrostbrand(t *testing.T) {
+	const hits = 200
+	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
+	for i := range items {
+		items[i] = &proto.ItemSpec{}
+	}
+	items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: 2244, Enchant: 8216} // Insight
+	sim, sham := shamanWearingSpecs(t, &proto.Encounter{Duration: 600, Targets: []*proto.Target{core.NewDefaultTarget()}}, items)
+	sham.AutoAttacks.CancelAutoSwing(sim)
+	target := sim.Encounter.ActiveTargetUnits[0]
+	buff := sham.GetAuraByID(core.ActionID{SpellID: 1299796})
+	trigger := sham.GetAura("Enchant Weapon - Insight")
+	if buff == nil || trigger == nil || trigger.Icd == nil {
+		t.Fatal("8216 registers no buff 1299796 or no trigger with a cooldown")
+	}
+	procs := func(spell *core.Spell) (n int) {
+		for range hits {
+			buff.Deactivate(sim)
+			trigger.Icd.Reset()
+			sham.OnSpellHitDealt(sim, spell, &core.SpellResult{Target: target, Outcome: core.OutcomeHit, Damage: 1})
+			stepFor(t, sim, 5*core.SpellBatchWindow)
+			if buff.IsActive() {
+				n++
+			}
+		}
+		return n
+	}
+
+	chance := spelldata.MustFind(1248758).StatedChance()
+	for name, id := range map[string]int32{
+		"Flametongue Attack": spelldata.MustFind(16342).Refs()[1].ID,
+		"Frostbrand Attack":  spelldata.MustFind(16356).Refs()[0].ID,
+	} {
+		spell := sham.GetSpell(core.ActionID{SpellID: id})
+		if spell == nil {
+			t.Fatalf("the shaman registers no %s %d", name, id)
+		}
+		want := hits * chance * core.SpellLevelShare(sham.Level, int32(spelldata.MustFind(id).SpellLevel))
+		if got := float64(procs(spell)); got < want*0.75 || got > want*1.25 {
+			t.Errorf("%d %s hits procced Insight %.0f times, want about %.0f", hits, name, got, want)
+		}
+	}
+	var overload *core.Spell
+	for _, spell := range sham.Spellbook {
+		if spell.Matches(shaman.SpellMaskLightningBoltOverload) {
+			overload = spell
+		}
+	}
+	if overload == nil {
+		t.Fatal("the shaman registers no Lightning Overload copy of Lightning Bolt")
+	}
+	if got := procs(overload); got != 0 {
+		t.Errorf("%d Lightning Overload hits procced Insight %d times, want none", hits, got)
+	}
+	orb := sham.GetSpell(core.ActionID{SpellID: spelldata.MustFind(10432).Refs()[0].ID})
+	if orb == nil {
+		t.Fatal("Lightning Shield's orb is not registered")
+	}
+	if procs(orb) == 0 {
+		t.Errorf("%d Lightning Shield orb hits procced Insight none of the time, want some", hits)
+	}
+}

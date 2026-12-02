@@ -888,3 +888,111 @@ func TestMultiShotTakesEachTargetsOwnVersusRangedAttackPower(t *testing.T) {
 		}
 	}
 }
+
+// Insight 8216 rolls on no trap's hit, Dense Dynamite throw or Hunter's Mark (EV-0161).
+func TestInsightRollsOnNoTrapExplosiveOrMark(t *testing.T) {
+	const hits = 200
+	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
+	for slot := range items {
+		items[slot] = &proto.ItemSpec{}
+	}
+	items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: 1613, Enchant: 8216}
+	encounter := core.MakeSingleTargetEncounter(0)
+	encounter.Duration = 3600
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid: core.SinglePlayerRaidProto(&proto.Player{Name: "Insight", Race: proto.Race_RaceOrc, Class: proto.Class_ClassHunter,
+			Equipment: &proto.EquipmentSpec{Items: items}, Spec: DefaultOptions, Rotation: &proto.APLRotation{},
+			Consumables: &proto.ConsumesSpec{ExplosiveId: 18641}, Profession1: proto.Profession_Engineering},
+			&proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		Encounter:  encounter,
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	hunter := sim.Raid.Parties[0].Players[0].(*Hunter)
+	hunter.AutoAttacks.CancelAutoSwing(sim)
+	target := sim.Encounter.AllTargetUnits[0]
+	buff := hunter.GetAuraByID(core.ActionID{SpellID: 1299796})
+	trigger := hunter.GetAura("Enchant Weapon - Insight")
+	if buff == nil || trigger == nil || trigger.Icd == nil {
+		t.Fatal("8216 registers no buff 1299796 or no trigger with a cooldown")
+	}
+	for _, id := range []int32{immolationTrapEffectRank.ID, explosiveTrapEffectRank.ID} {
+		effect := hunter.GetSpell(core.ActionID{SpellID: id})
+		if effect == nil {
+			t.Fatalf("the hunter registers no trap effect %d", id)
+		}
+		procs := 0
+		for range hits {
+			buff.Deactivate(sim)
+			trigger.Icd.Reset()
+			hunter.OnSpellHitDealt(sim, effect, &core.SpellResult{Target: target, Outcome: core.OutcomeHit, Damage: 1})
+			stepFor(t, sim, time.Second)
+			if buff.IsActive() {
+				procs++
+			}
+		}
+		if procs != 0 {
+			t.Errorf("%d hits of trap effect %d procced Insight %d times, want none", hits, id, procs)
+		}
+	}
+
+	dynamite := hunter.GetSpell(core.ActionID{ItemID: 18641})
+	if dynamite == nil {
+		t.Fatal("the consumes register no Dense Dynamite 18641")
+	}
+	procs := 0
+	for i := range hits {
+		buff.Deactivate(sim)
+		trigger.Icd.Reset()
+		if dynamite.CD.Timer != nil {
+			dynamite.CD.Reset()
+		}
+		if dynamite.SharedCD.Timer != nil {
+			dynamite.SharedCD.Reset()
+		}
+		hunter.SetGCDTimer(sim, sim.CurrentTime)
+		if !dynamite.Cast(sim, target) {
+			t.Fatalf("throw %d failed", i)
+		}
+		stepFor(t, sim, 2500*time.Millisecond) // past the throw's 1 s cast
+		if buff.IsActive() {
+			procs++
+		}
+	}
+	if procs != 0 {
+		t.Errorf("%d Dense Dynamite throws procced Insight %d times, want none", hits, procs)
+	}
+
+	mark := hunter.GetSpell(core.ActionID{SpellID: huntersMarkRank.ID})
+	manaMetrics := hunter.NewManaMetrics(core.ActionID{SpellID: huntersMarkRank.ID, Tag: 99})
+	procs = 0
+	for i := range hits {
+		buff.Deactivate(sim)
+		trigger.Icd.Reset()
+		hunter.AddMana(sim, hunter.MaxMana(), manaMetrics)
+		hunter.SetGCDTimer(sim, sim.CurrentTime)
+		if !mark.Cast(sim, target) {
+			t.Fatalf("Hunter's Mark %d did not cast", i)
+		}
+		stepFor(t, sim, time.Second)
+		if buff.IsActive() {
+			procs++
+		}
+	}
+	if procs != 0 {
+		t.Errorf("%d Hunter's Marks procced Insight %d times, want none", hits, procs)
+	}
+}
+
+// Runs the sim for d, failing the test if the encounter ends first. An empty action at the end keeps the queue from
+// running dry.
+func stepFor(t *testing.T, sim *core.Simulation, d time.Duration) {
+	t.Helper()
+	end := sim.CurrentTime + d
+	sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: end, OnAction: func(*core.Simulation) {}}))
+	for sim.CurrentTime < end {
+		if sim.Step() {
+			t.Fatal("the encounter ended early")
+		}
+	}
+}
