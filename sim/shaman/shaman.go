@@ -96,7 +96,7 @@ type Shaman struct {
 	// Spends a charge of the shield that is up the way a hit taken does, for the shield proc rate option.
 	ShieldSelfProc func(sim *core.Simulation)
 
-	EarthShock []*core.Spell // One per rank in castableRanks.
+	EarthShock []*core.Spell // One per rank, lowest first.
 	FlameShock []*core.Spell
 	FrostShock []*core.Spell
 
@@ -130,8 +130,8 @@ func (shaman *Shaman) GetCharacter() *core.Character {
 func (shaman *Shaman) AddRaidBuffs(raidBuffs *proto.RaidBuffs) {
 }
 
-// The shocks, Lightning Bolt and Chain Lightning register every rank in castableRanks; the
-// other spells register their highest rank only.
+// The shocks, Lightning Bolt and Chain Lightning register every rank, and a low rank takes no level penalty
+// on its spell power coefficient at level 60 (EV-0246); the other spells register their highest rank only.
 func (shaman *Shaman) Initialize() {
 	shaman.registerChainLightningSpell()
 	shaman.registerLightningBoltSpell()
