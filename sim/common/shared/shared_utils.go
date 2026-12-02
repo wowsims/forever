@@ -978,13 +978,14 @@ func calcMultiTargetDamage(sim *core.Simulation, spell *core.Spell, target *core
 		share := effect.Roll(sim) / float64(len(units))
 		return spell.CalcDamageOnEach(sim, units, outcome, func(*core.Simulation, *core.Spell) float64 { return share })
 	}
-	aoeCap := 1.0
 	if row.MaxTargets == 0 {
-		aoeCap = core.AOECapMultiplierOf(len(units))
+		spell.CapAreaDamage(core.AOECapMultiplierOf(len(units)))
 	}
-	return spell.CalcDamageOnEach(sim, units, outcome, func(sim *core.Simulation, _ *core.Spell) float64 {
-		return effect.DirectAmount(sim) * aoeCap
+	results := spell.CalcDamageOnEach(sim, units, outcome, func(sim *core.Simulation, _ *core.Spell) float64 {
+		return effect.DirectAmount(sim)
 	})
+	spell.UncapAreaDamage()
+	return results
 }
 
 // The damage of an effect that reaches more than its target, dealt as a batch. A split spell rolls once
@@ -1014,15 +1015,13 @@ func calcMultiTargetDamageOnAll(sim *core.Simulation, spell *core.Spell, target 
 		if capped {
 			return spell.CalcCleaveDamage(sim, target, int32(row.MaxTargets), share, outcome)
 		}
-		return spell.CalcAoeDamage(sim, share, outcome)
+		return spell.CalcDamageOnEach(sim, sim.Encounter.ActiveTargetUnits, outcome, func(*core.Simulation, *core.Spell) float64 { return share })
 	}
 
 	if capped {
 		return spell.CalcCleaveDamageWithVariance(sim, target, int32(row.MaxTargets), outcome, roll)
 	}
-	return spell.CalcAoeDamageWithVariance(sim, outcome, func(sim *core.Simulation, spell *core.Spell) float64 {
-		return roll(sim, spell) * sim.Encounter.AOECapMultiplier()
-	})
+	return spell.CalcAoeDamageWithVariance(sim, outcome, roll)
 }
 
 // Which multipliers and metrics bucket the damage belongs in. The spell's defense type decides, since

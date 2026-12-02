@@ -5,9 +5,8 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Only the highest rank is registered.
 func (mage *Mage) registerArcaneBlastSpell() {
-	mage.registerArcaneBlastRank(spellData.ArcaneBlast.Len(), spellData.ArcaneBlast.Highest())
+	spellData.ArcaneBlast.Each(mage.registerArcaneBlastRank)
 }
 
 func (mage *Mage) registerArcaneBlastRank(_ int32, rank *spelldata.Spell) {

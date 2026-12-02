@@ -30,7 +30,7 @@ character_stats_results: {
   final_stats: 0
   final_stats: 8372
   final_stats: 80
-  final_stats: 7149
+  final_stats: 9569
   final_stats: 0
   final_stats: 77
   final_stats: 35
@@ -40,6 +40,7 @@ character_stats_results: {
   final_stats: 78
   final_stats: 1
   final_stats: 1570
+  final_stats: 0
   final_stats: 8.3
   final_stats: 8.3
   final_stats: 27.75
@@ -56,4029 +57,4056 @@ character_stats_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Admiral'sHat-10030"
  value: {
-  dps: 551.07794
-  tps: 1779.17038
-  dtps: 335.17916
-  hps: 41.02952
+  dps: 545.62063
+  tps: 1825.80579
+  dtps: 340.29118
+  hps: 41.87216
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-AegisoftheScarletCommander-7726"
  value: {
-  dps: 566.07047
-  tps: 1838.26609
-  dtps: 353.05404
-  hps: 41.76109
+  dps: 565.03573
+  tps: 1898.53251
+  dtps: 360.7424
+  hps: 42.71749
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-AnkhofLife-1713"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Annihilator-12798"
  value: {
-  dps: 549.89894
-  tps: 1785.3691
-  dtps: 322.42246
-  hps: 40.23998
+  dps: 556.50778
+  tps: 1881.25659
+  dtps: 326.99477
+  hps: 41.32352
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-ArenaGrandMaster-19024"
  value: {
-  dps: 562.39508
-  tps: 1824.0879
-  dtps: 324.82598
-  hps: 41.79679
+  dps: 562.15825
+  tps: 1891.70445
+  dtps: 331.0814
+  hps: 42.59888
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-ArgentAvenger-13246"
  value: {
-  dps: 554.47817
-  tps: 1813.98388
-  dtps: 325.41091
-  hps: 41.57538
+  dps: 553.25176
+  tps: 1871.89171
+  dtps: 327.98385
+  hps: 42.6344
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-ArgentDefender-13243"
  value: {
-  dps: 562.77564
-  tps: 1829.48017
-  dtps: 332.45426
-  hps: 41.60859
+  dps: 562.03633
+  tps: 1888.20943
+  dtps: 338.95478
+  hps: 42.54765
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-AxeoftheDeepWoods-811"
  value: {
-  dps: 552.02201
-  tps: 1788.43011
-  dtps: 319.67159
-  hps: 38.97724
+  dps: 562.97876
+  tps: 1877.36412
+  dtps: 326.74779
+  hps: 40.16375
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BadgeoftheSwarmguard-21670"
  value: {
-  dps: 574.9072
-  tps: 1864.40186
-  dtps: 328.96035
-  hps: 41.59164
+  dps: 572.12554
+  tps: 1912.20644
+  dtps: 335.14819
+  hps: 42.54765
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BarbaricBelt-4264"
  value: {
-  dps: 561.74258
-  tps: 1817.3584
-  dtps: 338.49745
-  hps: 41.76109
+  dps: 567.2959
+  tps: 1899.01539
+  dtps: 343.90232
+  hps: 42.6832
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Bashguuder-13204"
  value: {
-  dps: 552.16964
-  tps: 1824.7776
-  dtps: 330.91477
-  hps: 44.70397
+  dps: 542.67271
+  tps: 1857.33639
+  dtps: 334.22048
+  hps: 45.36774
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BattlegearofGlory"
  value: {
-  dps: 584.53133
-  tps: 1885.07117
-  dtps: 320.0394
-  hps: 41.29139
+  dps: 587.96093
+  tps: 1961.92151
+  dtps: 328.60563
+  hps: 42.00306
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BattlegearofHeroism"
  value: {
-  dps: 519.77839
-  tps: 1679.35719
-  dtps: 304.19571
-  hps: 39.55581
+  dps: 513.33733
+  tps: 1723.1439
+  dtps: 308.13139
+  hps: 39.96961
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BattlegearofUndeadSlaying"
  value: {
-  dps: 565.41533
-  tps: 1822.2553
-  dtps: 329.85918
-  hps: 41.24056
+  dps: 571.09748
+  tps: 1908.29691
+  dtps: 336.14506
+  hps: 41.90139
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BattlegearofUnyieldingStrength"
  value: {
-  dps: 569.65068
-  tps: 1859.42495
-  dtps: 321.77825
-  hps: 41.87822
+  dps: 570.97137
+  tps: 1933.34219
+  dtps: 324.65179
+  hps: 42.80158
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BattlegearofValor"
  value: {
-  dps: 519.43535
-  tps: 1683.46252
-  dtps: 325.88542
-  hps: 39.39699
+  dps: 517.11644
+  tps: 1727.8153
+  dtps: 330.19464
+  hps: 39.78333
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BattleplateofGlory"
  value: {
-  dps: 568.96942
-  tps: 1826.53994
-  dtps: 299.89993
-  hps: 41.66417
+  dps: 572.70286
+  tps: 1917.998
+  dtps: 301.98936
+  hps: 42.37583
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BeaststalkerArmor"
  value: {
-  dps: 489.81298
-  tps: 1582.96468
-  dtps: 358.54449
-  hps: 38.665
+  dps: 495.46708
+  tps: 1655.77799
+  dtps: 364.83858
+  hps: 39.25806
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BehemothBones-280065"
  value: {
-  dps: 567.86279
-  tps: 1846.86406
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 565.61444
+  tps: 1897.49128
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BlackDragonMail"
  value: {
-  dps: 564.73755
-  tps: 1823.50983
-  dtps: 354.01481
-  hps: 40.32556
+  dps: 563.38992
+  tps: 1886.22995
+  dtps: 362.47924
+  hps: 40.88472
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BlackGraspoftheDestroyer-22194"
  value: {
-  dps: 571.15731
-  tps: 1837.25459
-  dtps: 330.56537
-  hps: 41.13889
+  dps: 577.36333
+  tps: 1916.42868
+  dtps: 339.07134
+  hps: 41.85056
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Blackhand'sBreadth-13965"
  value: {
-  dps: 565.70735
-  tps: 1843.65021
-  dtps: 329.43314
-  hps: 41.62553
+  dps: 566.31753
+  tps: 1901.54895
+  dtps: 336.73617
+  hps: 42.61543
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BladeoftheWretched-10803"
  value: {
-  dps: 547.25555
-  tps: 1801.87924
-  dtps: 323.99377
-  hps: 42.42296
+  dps: 543.79092
+  tps: 1842.46192
+  dtps: 330.28103
+  hps: 43.24485
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BlazefuryMedallion-17111"
  value: {
-  dps: 569.28419
-  tps: 1837.82665
-  dtps: 322.98306
-  hps: 41.25276
+  dps: 573.2329
+  tps: 1909.03271
+  dtps: 328.36856
+  hps: 42.44407
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BlazingEmblem-2802"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.94095
-  hps: 41.60859
+  dps: 560.16792
+  tps: 1879.10883
+  dtps: 335.42521
+  hps: 42.58154
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BlazingRapier-12777"
  value: {
-  dps: 547.30595
-  tps: 1778.88621
-  dtps: 323.05133
-  hps: 40.18914
+  dps: 550.94859
+  tps: 1861.16557
+  dtps: 326.298
+  hps: 41.24377
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BlessedPlate"
  value: {
-  dps: 513.98171
-  tps: 1666.69161
-  dtps: 377.29969
-  hps: 39.58
+  dps: 515.93219
+  tps: 1736.22049
+  dtps: 383.19122
+  hps: 40.12222
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BloodGuard'sPlateGauntlets-22868"
  value: {
-  dps: 566.88723
-  tps: 1826.82921
-  dtps: 329.43472
-  hps: 41.24056
+  dps: 572.47792
+  tps: 1912.47997
+  dtps: 335.37568
+  hps: 41.90139
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BloodGuard'sPlateGloves-16510"
  value: {
-  dps: 566.53589
-  tps: 1825.70408
-  dtps: 329.92078
-  hps: 41.24056
+  dps: 572.11988
+  tps: 1911.30617
+  dtps: 335.87006
+  hps: 41.90139
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BloodTalon-12795"
  value: {
-  dps: 557.68545
-  tps: 1878.30726
-  dtps: 333.0332
-  hps: 51.69246
+  dps: 547.13478
+  tps: 1897.4178
+  dtps: 335.98796
+  hps: 52.38358
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BloodTigerHarness"
  value: {
-  dps: 561.82264
-  tps: 1815.8835
-  dtps: 355.87418
-  hps: 41.03722
+  dps: 557.93189
+  tps: 1868.67687
+  dtps: 365.27247
+  hps: 41.47778
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Bloodfist-11744"
  value: {
-  dps: 555.53889
-  tps: 1854.02131
-  dtps: 332.50708
-  hps: 48.37576
+  dps: 544.19483
+  tps: 1874.35483
+  dtps: 337.55607
+  hps: 49.37255
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BloodmailRegalia"
  value: {
-  dps: 543.55082
-  tps: 1755.17614
-  dtps: 359.60416
-  hps: 40.26472
+  dps: 535.56296
+  tps: 1787.86338
+  dtps: 367.83275
+  hps: 40.58667
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Bloodrazor-809"
  value: {
-  dps: 550.09112
-  tps: 1776.65014
-  dtps: 321.44711
-  hps: 38.94368
+  dps: 555.10713
+  tps: 1864.23335
+  dtps: 326.66432
+  hps: 40.20564
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BloodsoulEmbrace"
  value: {
-  dps: 561.0676
-  tps: 1816.35894
-  dtps: 346.96952
-  hps: 41.50167
+  dps: 563.08923
+  tps: 1875.00995
+  dtps: 352.23551
+  hps: 42.19639
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BloodvineGarb"
  value: {
-  dps: 519.31825
-  tps: 1670.92933
-  dtps: 371.34866
-  hps: 39.66472
+  dps: 522.08004
+  tps: 1754.58236
+  dtps: 381.38399
+  hps: 40.44417
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BlueDragonMail"
  value: {
-  dps: 527.69629
-  tps: 1711.9771
-  dtps: 353.2599
-  hps: 40.20694
+  dps: 526.73917
+  tps: 1759.79383
+  dtps: 364.15503
+  hps: 40.74917
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BlunderflameBoneBow-275439"
  value: {
-  dps: 565.32943
-  tps: 1832.49097
-  dtps: 322.55322
-  hps: 41.25276
+  dps: 565.51102
+  tps: 1895.89134
+  dtps: 328.31509
+  hps: 42.25999
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Bolt'sChargedEyeball-280032"
  value: {
-  dps: 568.24505
-  tps: 1840.18287
-  dtps: 328.89425
-  hps: 41.59164
+  dps: 566.93801
+  tps: 1890.34486
+  dtps: 336.00926
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BonechillHammer-14487"
  value: {
-  dps: 554.34687
-  tps: 1789.30204
-  dtps: 322.65922
-  hps: 40.20609
+  dps: 563.73217
+  tps: 1889.91633
+  dtps: 326.38312
+  hps: 41.15904
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BowofSearingArrows-2825"
  value: {
-  dps: 565.32943
-  tps: 1832.49097
-  dtps: 322.55322
-  hps: 41.25276
+  dps: 565.51102
+  tps: 1895.89134
+  dtps: 328.31509
+  hps: 42.25999
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BramblebarkBarrier-275649"
  value: {
-  dps: 565.02398
-  tps: 1839.92132
-  dtps: 341.94297
-  hps: 41.64248
+  dps: 563.90028
+  tps: 1895.52294
+  dtps: 350.87366
+  hps: 42.63277
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BristleconeCloak-275833"
  value: {
-  dps: 563.47142
-  tps: 1816.3606
-  dtps: 325.07091
-  hps: 41.33748
+  dps: 566.41565
+  tps: 1895.32481
+  dtps: 332.84855
+  hps: 42.20916
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-BrushCutter-274265"
  value: {
-  dps: 542.63013
-  tps: 1765.40455
-  dtps: 321.29157
-  hps: 38.68342
+  dps: 552.03955
+  tps: 1853.40388
+  dtps: 324.34726
+  hps: 39.78584
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-CadaverousGarb"
  value: {
-  dps: 541.36723
-  tps: 1745.93703
-  dtps: 389.51081
-  hps: 39.7325
+  dps: 538.37233
+  tps: 1800.23181
+  dtps: 401.25961
+  hps: 40.19
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Champion'sBattlearmor"
  value: {
-  dps: 547.29778
-  tps: 1765.8829
-  dtps: 334.38954
-  hps: 39.875
+  dps: 546.81849
+  tps: 1824.21383
+  dtps: 338.97497
+  hps: 40.31556
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Champion'sBattlegear"
  value: {
-  dps: 517.20093
-  tps: 1674.85237
-  dtps: 337.44713
-  hps: 38.74972
+  dps: 514.58756
+  tps: 1714.60668
+  dtps: 343.45867
+  hps: 39.19028
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-ClawofCelebras-17738"
  value: {
-  dps: 405.60485
-  tps: 1056.90879
-  dtps: 529.19621
-  hps: 47.69855
+  dps: 427.25446
+  tps: 1282.89252
+  dtps: 545.84914
+  hps: 49.69619
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-CleverHat-18308"
  value: {
-  dps: 550.45736
-  tps: 1705.92272
-  dtps: 333.62206
-  hps: 41.04646
+  dps: 543.02159
+  tps: 1744.24153
+  dtps: 340.49856
+  hps: 41.80438
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-CloakofFire-14134"
  value: {
-  dps: 565.75436
-  tps: 1832.39518
-  dtps: 325.30017
-  hps: 41.26076
+  dps: 566.80838
+  tps: 1899.92856
+  dtps: 334.10407
+  hps: 42.37861
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-CloakofFlames-3475"
  value: {
-  dps: 571.2259
-  tps: 1849.54701
-  dtps: 324.64698
-  hps: 41.64248
+  dps: 575.81637
+  tps: 1917.03347
+  dtps: 332.78275
+  hps: 42.73444
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-CloudkeeperLegplates-14554"
  value: {
-  dps: 560.97488
-  tps: 1815.18962
-  dtps: 317.1168
-  hps: 40.82619
+  dps: 558.05039
+  tps: 1872.82592
+  dtps: 323.74625
+  hps: 41.62186
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-ColdBasiliskEye-5079"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Conqueror'sBattlegear"
  value: {
-  dps: 559.52668
-  tps: 1808.21352
-  dtps: 243.93783
-  hps: 39.30889
+  dps: 552.57296
+  tps: 1833.85211
+  dtps: 251.65287
+  hps: 39.74944
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-CremationLongbow-275441"
  value: {
-  dps: 565.32943
-  tps: 1832.49097
-  dtps: 322.55322
-  hps: 41.25276
+  dps: 565.51102
+  tps: 1895.89134
+  dtps: 328.31509
+  hps: 42.25999
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-CrestofRetribution-13375"
  value: {
-  dps: 577.35807
-  tps: 1866.90193
-  dtps: 335.57837
-  hps: 41.71026
+  dps: 574.70266
+  tps: 1926.99003
+  dtps: 340.48073
+  hps: 42.58194
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Dal'Rend'sArms"
  value: {
-  dps: 396.1367
-  tps: 1032.62057
-  dtps: 517.16564
-  hps: 45.30379
+  dps: 433.32156
+  tps: 1287.45003
+  dtps: 528.12218
+  hps: 47.67277
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-DarkmoonCard:BlueDragon-19288"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-DarkmoonCard:Heroism-19287"
  value: {
-  dps: 561.70178
-  tps: 1841.75988
-  dtps: 331.04187
-  hps: 56.16364
+  dps: 563.30631
+  tps: 1906.56518
+  dtps: 335.79366
+  hps: 56.66307
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-DarkmoonCard:Maelstrom-19289"
  value: {
-  dps: 572.96254
-  tps: 1857.60585
-  dtps: 329.5236
-  hps: 41.67637
+  dps: 571.46074
+  tps: 1904.14539
+  dtps: 336.08674
+  hps: 42.59848
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-DazzlingLongsword-869"
  value: {
-  dps: 545.18785
-  tps: 1772.90967
-  dtps: 318.32882
-  hps: 39.43986
+  dps: 541.06686
+  tps: 1843.91299
+  dtps: 324.3768
+  hps: 40.13941
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-DeathboneGuardian"
  value: {
-  dps: 513.75153
-  tps: 1661.71103
-  dtps: 305.78709
-  hps: 40.81694
+  dps: 508.89773
+  tps: 1696.79764
+  dtps: 308.96999
+  hps: 41.49472
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Defender'sGripStabilizer-272440"
  value: {
-  dps: 560.01438
-  tps: 1822.45684
-  dtps: 320.11485
-  hps: 41.83013
+  dps: 561.45226
+  tps: 1888.71882
+  dtps: 324.14347
+  hps: 42.66666
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-DefiasEnforcer'sGarb"
  value: {
-  dps: 531.29406
-  tps: 1713.75842
-  dtps: 384.1076
-  hps: 39.81722
+  dps: 531.62789
+  tps: 1767.32536
+  dtps: 390.12408
+  hps: 40.35944
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Defiler'sTalisman-20072"
  value: {
-  dps: 561.35542
-  tps: 1824.69006
-  dtps: 329.89885
-  hps: 41.60859
+  dps: 561.41722
+  tps: 1882.92535
+  dtps: 335.01813
+  hps: 42.59848
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Defiler'sTalisman-21115"
  value: {
-  dps: 561.95825
-  tps: 1824.34672
-  dtps: 328.99711
-  hps: 41.62553
+  dps: 561.0795
+  tps: 1887.1692
+  dtps: 333.9846
+  hps: 42.58154
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Defiler'sTalisman-21116"
  value: {
-  dps: 561.7982
-  tps: 1825.48439
-  dtps: 328.83634
-  hps: 41.60859
+  dps: 563.02623
+  tps: 1891.84712
+  dtps: 334.0607
+  hps: 42.61543
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-DemonForgedBreastplate-12628"
  value: {
-  dps: 561.5521
-  tps: 1809.07127
-  dtps: 330.17613
-  hps: 40.78306
+  dps: 555.55376
+  tps: 1861.19779
+  dtps: 333.26601
+  hps: 41.42694
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Demonfork-12621"
  value: {
-  dps: 546.95057
-  tps: 1772.0949
-  dtps: 321.86776
-  hps: 38.6758
+  dps: 556.50518
+  tps: 1861.60881
+  dtps: 324.72383
+  hps: 39.7366
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-DevilsaurArmor"
  value: {
-  dps: 568.18449
-  tps: 1834.21052
-  dtps: 350.74917
-  hps: 41.07806
+  dps: 563.26433
+  tps: 1872.63653
+  dtps: 359.53392
+  hps: 41.5525
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-DiamondFlask-20130"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-DormantHeartoftheMountain-249473"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.94095
-  hps: 41.60859
+  dps: 560.16792
+  tps: 1879.10883
+  dtps: 335.42521
+  hps: 42.58154
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-DraconicInfusedEmblem-22268"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.94095
-  hps: 41.60859
+  dps: 560.16792
+  tps: 1879.10883
+  dtps: 335.42521
+  hps: 42.58154
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Dragon'sCall-10847"
  value: {
-  dps: 564.61724
-  tps: 1791.42349
-  dtps: 323.63048
-  hps: 39.7501
+  dps: 562.2372
+  tps: 1860.03087
+  dtps: 327.89517
+  hps: 40.79651
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-DragonscaleBreastplate-8367"
  value: {
-  dps: 560.0762
-  tps: 1805.05461
-  dtps: 337.97611
-  hps: 40.8
+  dps: 553.58706
+  tps: 1851.56299
+  dtps: 343.82974
+  hps: 41.47778
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-DreadfrostSaber-274603"
  value: {
-  dps: 530.77366
-  tps: 1747.14765
-  dtps: 324.48211
-  hps: 40.29081
+  dps: 537.55474
+  tps: 1839.29922
+  dtps: 325.91146
+  hps: 41.24444
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-DreadmistRaiment"
  value: {
-  dps: 467.022
-  tps: 1526.71413
-  dtps: 477.13101
-  hps: 39.25806
+  dps: 461.99211
+  tps: 1560.73201
+  dtps: 485.53285
+  hps: 39.66472
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Dreadnaught'sBattlegear"
  value: {
-  dps: 553.34498
-  tps: 1797.03657
-  dtps: 214.92402
-  hps: 39.56306
+  dps: 547.05265
+  tps: 1844.63643
+  dtps: 218.35125
+  hps: 37.36972
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-DwarvenHandCannon-2099"
  value: {
-  dps: 565.32943
-  tps: 1832.49097
-  dtps: 322.55322
-  hps: 41.25276
+  dps: 565.51102
+  tps: 1895.89134
+  dtps: 328.31509
+  hps: 42.25999
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EarthenSigil-20525"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Earthstrike-21180"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EateroftheDead-10805"
  value: {
-  dps: 544.70586
-  tps: 1786.03273
-  dtps: 325.42489
-  hps: 41.70454
+  dps: 541.11084
+  tps: 1830.48709
+  dtps: 328.89021
+  hps: 42.51579
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EbonHand-19170"
  value: {
-  dps: 564.60735
-  tps: 1817.3812
-  dtps: 321.24409
-  hps: 39.56188
+  dps: 571.03354
+  tps: 1910.87607
+  dtps: 324.15093
+  hps: 40.48194
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EbonHiltofMarduk-14576"
  value: {
-  dps: 550.40684
-  tps: 1772.06118
-  dtps: 320.3383
-  hps: 39.09586
+  dps: 556.02295
+  tps: 1838.64587
+  dtps: 327.39749
+  hps: 40.11291
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EidolonTalisman-18340"
  value: {
-  dps: 566.76306
-  tps: 1824.69657
-  dtps: 324.19195
-  hps: 41.21887
+  dps: 568.99834
+  tps: 1902.68155
+  dtps: 335.52007
+  hps: 42.24124
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Enchant2HWeapon-GrandArcanist-7941"
  value: {
-  dps: 557.45505
-  tps: 1803.09915
-  dtps: 322.46219
-  hps: 41.60859
+  dps: 554.78686
+  tps: 1857.5236
+  dtps: 326.70403
+  hps: 42.61543
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Enchant:FieryBlaze-36"
  value: {
-  dps: 556.88845
-  tps: 1795.4807
-  dtps: 321.93048
-  hps: 41.69331
+  dps: 559.48745
+  tps: 1863.37397
+  dtps: 328.04675
+  hps: 42.75098
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EnchantBoots-MinorSpeed-911"
  value: {
-  dps: 571.31039
-  tps: 1847.83351
-  dtps: 321.30718
-  hps: 41.62553
+  dps: 570.46412
+  tps: 1904.85866
+  dtps: 326.25652
+  hps: 42.61543
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EnchantChest-Absorption-8220"
  value: {
-  dps: 571.09429
-  tps: 1848.85011
-  dtps: 318.41863
-  hps: 41.60859
+  dps: 569.99276
+  tps: 1901.99654
+  dtps: 324.9032
+  hps: 42.61543
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EnchantChest-LesserAbsorption-63"
  value: {
-  dps: 570.93486
-  tps: 1845.21958
-  dtps: 320.45301
-  hps: 41.60859
+  dps: 569.99276
+  tps: 1901.99654
+  dtps: 327.34765
+  hps: 42.61543
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EnchantChest-MinorAbsorption-44"
  value: {
-  dps: 570.93486
-  tps: 1845.21958
-  dtps: 320.71968
-  hps: 41.60859
+  dps: 569.99276
+  tps: 1901.99654
+  dtps: 327.61154
+  hps: 42.61543
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EnchantChest-Retricutioner-7223"
  value: {
-  dps: 573.26565
-  tps: 1850.25409
-  dtps: 320.78634
-  hps: 41.60859
+  dps: 572.34094
+  tps: 1907.06861
+  dtps: 327.68098
+  hps: 42.61543
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EnchantCloak-Subtlety-2621"
  value: {
-  dps: 569.27092
-  tps: 1800.69672
-  dtps: 324.48564
-  hps: 41.5747
+  dps: 569.37268
+  tps: 1863.71663
+  dtps: 328.72653
+  hps: 42.63237
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EnchantGloves-Threat-2613"
  value: {
-  dps: 566.56887
-  tps: 1868.23866
-  dtps: 321.97885
-  hps: 41.60859
+  dps: 566.07647
+  tps: 1931.24836
+  dtps: 326.07127
+  hps: 42.58154
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EnchantWeapon-FieryWeapon-803"
  value: {
-  dps: 560.27931
-  tps: 1805.07406
-  dtps: 323.45236
-  hps: 41.67637
+  dps: 566.31945
+  tps: 1884.79654
+  dtps: 329.65897
+  hps: 42.6832
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EnchantWeapon-GrandSorcerer-7942"
  value: {
-  dps: 557.45505
-  tps: 1803.09915
-  dtps: 322.46219
-  hps: 41.60859
+  dps: 554.78686
+  tps: 1857.5236
+  dtps: 326.70403
+  hps: 42.61543
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EnchantWeapon-Insight-8216"
  value: {
-  dps: 557.45505
-  tps: 1803.09915
-  dtps: 322.46219
-  hps: 41.60859
+  dps: 554.78686
+  tps: 1857.5236
+  dtps: 326.70403
+  hps: 42.61543
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EnchantWeapon-LesserBeastslayer-853"
  value: {
-  dps: 557.45505
-  tps: 1803.09915
-  dtps: 322.46219
-  hps: 41.60859
+  dps: 554.78686
+  tps: 1857.5236
+  dtps: 326.70403
+  hps: 42.61543
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EnchantWeapon-LesserElementalSlayer-854"
  value: {
-  dps: 557.45505
-  tps: 1803.09915
-  dtps: 322.46219
-  hps: 41.60859
+  dps: 554.78686
+  tps: 1857.5236
+  dtps: 326.70403
+  hps: 42.61543
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EnchantWeapon-Lifestealing-1898"
  value: {
-  dps: 559.09702
-  tps: 1805.07105
-  dtps: 324.94251
-  hps: 41.69331
+  dps: 563.53513
+  tps: 1870.2246
+  dtps: 328.64273
+  hps: 42.73404
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EnchantWeapon-MinorBeastslayer-249"
  value: {
-  dps: 557.45505
-  tps: 1803.09915
-  dtps: 322.46219
-  hps: 41.60859
+  dps: 554.78686
+  tps: 1857.5236
+  dtps: 326.70403
+  hps: 42.61543
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EnchantWeapon-Recovery-8721"
  value: {
-  dps: 558.70155
-  tps: 1824.51114
-  dtps: 324.50875
-  hps: 65.88494
+  dps: 559.43554
+  tps: 1904.26955
+  dtps: 328.2319
+  hps: 76.3161
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EnchantWeapon-Revelation-8217"
  value: {
-  dps: 557.45505
-  tps: 1803.09915
-  dtps: 322.46219
-  hps: 41.60859
+  dps: 554.78686
+  tps: 1857.5236
+  dtps: 326.70403
+  hps: 42.61543
+ }
+}
+dps_results: {
+ key: "TestProtectionWarrior-AllItems-EnergeticRod-18321"
+ value: {
+  dps: 529.90655
+  tps: 1805.88435
+  dtps: 325.74308
+  hps: 41.96781
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EssenceofthePureFlame-18815"
  value: {
-  dps: 563.97996
-  tps: 1832.93006
-  dtps: 327.83789
-  hps: 41.65942
+  dps: 565.93326
+  tps: 1893.06633
+  dtps: 336.88697
+  hps: 42.66666
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EverlookDeliveryBot-274760"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EverlookPathcarver-274759"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EyeofDiminution-23001"
  value: {
-  dps: 568.95593
-  tps: 1852.02867
-  dtps: 329.36829
-  hps: 42.20859
+  dps: 570.04229
+  tps: 1908.38109
+  dtps: 338.3593
+  hps: 43.03315
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EyeofMoam-21473"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EyeoftheBeast-13968"
  value: {
-  dps: 561.97019
-  tps: 1827.7404
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.67726
+  tps: 1878.03547
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EyeoftheDead-23047"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-FetishofChitinousSpikes-21488"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-FetishoftheSandReaver-21647"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-FieldMarshal'sBattlegear"
  value: {
-  dps: 533.04673
-  tps: 1714.58886
-  dtps: 322.26314
-  hps: 38.86833
+  dps: 533.5429
+  tps: 1775.35351
+  dtps: 327.1681
+  hps: 39.46139
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-FieryPlateGauntlets-12631"
  value: {
-  dps: 567.14198
-  tps: 1825.42413
-  dtps: 327.43537
-  hps: 41.13889
+  dps: 571.52274
+  tps: 1898.00967
+  dtps: 336.01799
+  hps: 42.05389
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Firebreather-10797"
  value: {
-  dps: 546.3547
-  tps: 1786.71464
-  dtps: 325.35479
-  hps: 41.59232
+  dps: 542.56099
+  tps: 1830.44398
+  dtps: 330.32228
+  hps: 42.56663
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-FistofStone-17943"
  value: {
-  dps: 547.99743
-  tps: 1821.12712
-  dtps: 327.0231
-  hps: 44.7905
+  dps: 541.43838
+  tps: 1861.93301
+  dtps: 329.48079
+  hps: 45.46179
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-FistoftheDamned-10804"
  value: {
-  dps: 550.80601
-  tps: 1818.59336
-  dtps: 326.33153
-  hps: 44.07194
+  dps: 540.17986
+  tps: 1842.5726
+  dtps: 328.94082
+  hps: 44.75282
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-FlameSearedSignet-282080"
  value: {
-  dps: 555.07455
-  tps: 1793.5271
-  dtps: 324.09693
-  hps: 41.31758
+  dps: 557.32547
+  tps: 1862.59741
+  dtps: 329.15716
+  hps: 42.26188
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-FlameWalkers-18047"
  value: {
-  dps: 550.60095
-  tps: 1785.18938
-  dtps: 322.84846
-  hps: 40.83715
+  dps: 552.4355
+  tps: 1855.65609
+  dtps: 332.17734
+  hps: 41.6727
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-FlamebreakTalisman-280071"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.91632
-  hps: 41.60859
+  dps: 560.22208
+  tps: 1881.1339
+  dtps: 334.32885
+  hps: 42.58154
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-FlurryAxe-871"
  value: {
-  dps: 555.42843
-  tps: 1841.21103
-  dtps: 332.06653
-  hps: 50.06191
+  dps: 550.88566
+  tps: 1901.81753
+  dtps: 337.63638
+  hps: 51.01911
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-ForceImbuedGauntlets-18383"
  value: {
-  dps: 564.37606
-  tps: 1816.48226
-  dtps: 324.22411
-  hps: 41.08806
+  dps: 568.4391
+  tps: 1888.83469
+  dtps: 328.19849
+  hps: 41.81667
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-ForceReactiveDisk-18168"
  value: {
-  dps: 569.16125
-  tps: 1839.5641
-  dtps: 322.13145
-  hps: 41.7272
+  dps: 574.88865
+  tps: 1915.60547
+  dtps: 327.11153
+  hps: 42.76793
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-ForceofWill-11810"
  value: {
-  dps: 564.08321
-  tps: 1830.18846
-  dtps: 327.19499
-  hps: 41.76109
+  dps: 561.50779
+  tps: 1885.56128
+  dtps: 332.31963
+  hps: 42.63277
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-FreezingBand-942"
  value: {
-  dps: 558.73838
-  tps: 1806.34212
-  dtps: 322.4723
-  hps: 41.16508
+  dps: 559.42446
+  tps: 1874.63917
+  dtps: 331.48309
+  hps: 42.26188
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Frostguard-12797"
  value: {
-  dps: 547.23148
-  tps: 1772.91902
-  dtps: 321.40151
-  hps: 38.54931
+  dps: 559.02991
+  tps: 1869.68731
+  dtps: 324.12141
+  hps: 39.85192
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-FrozenHeartoftheMountain-249469"
  value: {
-  dps: 561.27501
-  tps: 1822.06313
-  dtps: 328.72807
-  hps: 41.54081
+  dps: 561.01926
+  tps: 1881.31608
+  dtps: 335.70413
+  hps: 42.61543
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Galgann'sFireblaster-9412"
  value: {
-  dps: 565.32943
-  tps: 1832.49097
-  dtps: 322.55322
-  hps: 41.25276
+  dps: 565.51102
+  tps: 1895.89134
+  dtps: 328.31509
+  hps: 42.25999
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-GarboftheUndeadSlayer"
  value: {
-  dps: 566.22019
-  tps: 1820.8017
-  dtps: 332.92313
-  hps: 41.18972
+  dps: 571.51191
+  tps: 1902.89148
+  dtps: 341.49357
+  hps: 41.85056
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-GargoyleShredderTalons-13399"
  value: {
-  dps: 407.05412
-  tps: 1059.31514
-  dtps: 531.41643
-  hps: 47.88547
+  dps: 428.60545
+  tps: 1294.06085
+  dtps: 541.79262
+  hps: 49.87912
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-GauntletsoftheSea-8346"
  value: {
-  dps: 563.97647
-  tps: 1816.35183
-  dtps: 334.9694
-  hps: 41.15583
+  dps: 567.13109
+  tps: 1882.64264
+  dtps: 342.66486
+  hps: 41.73194
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-General'sPlateGauntlets-16548"
  value: {
-  dps: 571.13586
-  tps: 1838.00715
-  dtps: 327.13593
-  hps: 41.20667
+  dps: 577.24302
+  tps: 1919.80152
+  dtps: 333.12681
+  hps: 41.88444
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-GirdleofExtractedAnswers-276742"
  value: {
-  dps: 589.24748
-  tps: 1893.82642
-  dtps: 344.08121
-  hps: 42.00632
+  dps: 572.26778
+  tps: 1912.99411
+  dtps: 351.91902
+  hps: 42.87344
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-GirdleofReprisal-11861"
  value: {
-  dps: 562.47938
-  tps: 1817.10409
-  dtps: 337.47755
-  hps: 41.84707
+  dps: 566.71886
+  tps: 1895.94215
+  dtps: 342.37194
+  hps: 42.6832
+ }
+}
+dps_results: {
+ key: "TestProtectionWarrior-AllItems-GlimmeringMithrilInsignia-10418"
+ value: {
+  dps: 563.31329
+  tps: 1894.04011
+  dtps: 331.10627
+  hps: 42.64932
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-GlovesofHolyMight-867"
  value: {
-  dps: 578.54396
-  tps: 1860.9015
-  dtps: 338.13679
-  hps: 41.20667
+  dps: 575.73318
+  tps: 1902.24573
+  dtps: 344.87744
+  hps: 42.00306
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Glutton'sCleaver-10772"
  value: {
-  dps: 545.73644
-  tps: 1812.89613
-  dtps: 326.09611
-  hps: 43.05454
+  dps: 541.16106
+  tps: 1852.0439
+  dtps: 333.14378
+  hps: 43.85618
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-GlyphofDeflection-23040"
  value: {
-  dps: 569.51879
-  tps: 1845.24214
-  dtps: 324.01449
-  hps: 41.65646
+  dps: 567.06743
+  tps: 1910.12767
+  dtps: 326.33585
+  hps: 42.51416
+ }
+}
+dps_results: {
+ key: "TestProtectionWarrior-AllItems-GnomishBattleChicken-10725"
+ value: {
+  dps: 579.23296
+  tps: 1897.40043
+  dtps: 348.36956
+  hps: 42.38357
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-GnomishHarmPreventionBelt-10721"
  value: {
-  dps: 557.25718
-  tps: 1801.79556
-  dtps: 339.03457
-  hps: 41.86401
+  dps: 560.86169
+  tps: 1878.42156
+  dtps: 343.90383
+  hps: 42.70015
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-GoblinConstructionHelmet-10543"
  value: {
-  dps: 551.07794
-  tps: 1779.17038
-  dtps: 335.3486
-  hps: 41.02952
+  dps: 545.62063
+  tps: 1825.80579
+  dtps: 340.46319
+  hps: 41.87216
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-GoldenBanana-270226"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-GrandMarshal'sAegis-18825"
  value: {
-  dps: 571.84324
-  tps: 1850.54377
-  dtps: 312.18958
-  hps: 41.7272
+  dps: 576.45143
+  tps: 1927.9505
+  dtps: 317.19192
+  hps: 42.73444
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-GreenDragonMail"
  value: {
-  dps: 527.22531
-  tps: 1710.37764
-  dtps: 359.19045
-  hps: 40.27472
+  dps: 524.93349
+  tps: 1761.69532
+  dtps: 367.07772
+  hps: 40.81694
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Gri'lek'sCharmofMight-19951"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-GryphonRider'sStormhammer-9651"
  value: {
-  dps: 540.40112
-  tps: 1766.13896
-  dtps: 320.59983
-  hps: 39.02808
+  dps: 547.03809
+  tps: 1841.8626
+  dtps: 327.80738
+  hps: 40.09597
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Hameya'sSlayer-15814"
  value: {
-  dps: 548.58641
-  tps: 1813.8333
-  dtps: 325.44718
-  hps: 43.1415
+  dps: 538.60506
+  tps: 1835.04143
+  dtps: 331.52933
+  hps: 43.74714
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-HammerofExpertise-8708"
  value: {
-  dps: 559.57323
-  tps: 1835.46496
-  dtps: 322.92625
-  hps: 42.53432
+  dps: 552.34853
+  tps: 1876.13067
+  dtps: 330.1703
+  hps: 43.04152
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-HammeroftheNorthernWind-810"
  value: {
-  dps: 555.56288
-  tps: 1825.97141
-  dtps: 324.66088
-  hps: 42.35321
+  dps: 556.53894
+  tps: 1881.99896
+  dtps: 328.39708
+  hps: 43.29568
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-HandofEdwardtheOdd-2243"
  value: {
-  dps: 535.31268
-  tps: 1793.5414
-  dtps: 326.4528
-  hps: 47.01424
+  dps: 533.26092
+  tps: 1853.67024
+  dtps: 333.093
+  hps: 48.11154
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-HandofJustice-11815"
  value: {
-  dps: 570.43689
-  tps: 1836.22624
-  dtps: 331.38381
-  hps: 41.93053
+  dps: 570.73368
+  tps: 1909.60687
+  dtps: 336.53223
+  hps: 43.00555
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-HanzoSword-8190"
  value: {
-  dps: 544.73659
-  tps: 1813.76258
-  dtps: 328.16982
-  hps: 48.16286
+  dps: 535.1504
+  tps: 1847.94626
+  dtps: 334.44464
+  hps: 49.40861
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-HeartofWyrmthalak-22321"
  value: {
-  dps: 569.91089
-  tps: 1841.95373
-  dtps: 328.08504
-  hps: 41.69331
+  dps: 573.72819
+  tps: 1911.57635
+  dtps: 336.62365
+  hps: 42.61543
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-HeartoftheScale-13164"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-HeartseekingCrossbow-13040"
  value: {
-  dps: 565.46541
-  tps: 1832.11409
-  dtps: 321.62059
-  hps: 41.2498
+  dps: 571.20181
+  tps: 1906.57642
+  dtps: 326.35735
+  hps: 42.42904
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Hedgecutter-18498"
  value: {
-  dps: 553.55874
-  tps: 1820.79612
-  dtps: 323.3897
-  hps: 44.12317
+  dps: 548.43778
+  tps: 1876.21579
+  dtps: 326.98376
+  hps: 44.82059
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-HelmofFire-8348"
  value: {
-  dps: 552.80579
-  tps: 1783.86147
-  dtps: 329.40967
-  hps: 40.97869
+  dps: 549.03213
+  tps: 1844.11039
+  dtps: 335.76662
+  hps: 41.77009
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-HibernationCrystal-20636"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-HighWarlord'sShieldWall-18826"
  value: {
-  dps: 571.8505
-  tps: 1849.76644
-  dtps: 312.49301
-  hps: 41.71026
+  dps: 580.69066
+  tps: 1943.3294
+  dtps: 317.82743
+  hps: 42.76833
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-HighborneResearchTablet-260205"
  value: {
-  dps: 567.32272
-  tps: 1834.22171
-  dtps: 327.57756
-  hps: 41.67637
+  dps: 569.18342
+  tps: 1894.86318
+  dtps: 337.39241
+  hps: 42.61583
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Hurricane-2824"
  value: {
-  dps: 565.32943
-  tps: 1832.49097
-  dtps: 322.55322
-  hps: 41.25276
+  dps: 565.51102
+  tps: 1895.89134
+  dtps: 328.31509
+  hps: 42.25999
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-IcebladeHacker-13952"
  value: {
-  dps: 576.82468
-  tps: 1873.25342
-  dtps: 326.03085
-  hps: 43.12456
+  dps: 583.68983
+  tps: 1953.03922
+  dtps: 330.91856
+  hps: 44.05332
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-ImperialPlate"
  value: {
-  dps: 519.14822
-  tps: 1685.60942
-  dtps: 367.43869
-  hps: 39.22417
+  dps: 518.82641
+  tps: 1743.57587
+  dtps: 376.27301
+  hps: 39.83417
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-IronShieldSpike-43"
  value: {
-  dps: 570.40573
-  tps: 1836.90613
-  dtps: 332.60946
-  hps: 41.71826
+  dps: 559.68856
+  tps: 1875.25951
+  dtps: 338.55661
+  hps: 42.83962
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-IronfeatherArmor"
  value: {
-  dps: 549.51815
-  tps: 1777.1098
-  dtps: 356.56427
-  hps: 40.9525
+  dps: 547.68481
+  tps: 1838.74533
+  dtps: 365.55982
+  hps: 41.51167
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Jang'thrazetheProtector-11086"
  value: {
-  dps: 541.57733
-  tps: 1797.78761
-  dtps: 318.82779
-  hps: 44.07234
+  dps: 539.30985
+  tps: 1853.778
+  dtps: 323.0668
+  hps: 44.75312
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-JomGabbar-23570"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-KissoftheSpider-22954"
  value: {
-  dps: 577.33867
-  tps: 1874.21757
-  dtps: 328.27901
-  hps: 42.42192
+  dps: 575.72939
+  tps: 1934.24511
+  dtps: 335.67515
+  hps: 43.42771
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Knight-Lieutenant'sPlateGauntlets-16406"
  value: {
-  dps: 566.53589
-  tps: 1825.70408
-  dtps: 329.92078
-  hps: 41.24056
+  dps: 572.11988
+  tps: 1911.30617
+  dtps: 335.87006
+  hps: 41.90139
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Knight-Lieutenant'sPlateGauntlets-23286"
  value: {
-  dps: 566.88723
-  tps: 1826.82921
-  dtps: 329.43472
-  hps: 41.24056
+  dps: 572.47792
+  tps: 1912.47997
+  dtps: 335.37568
+  hps: 41.90139
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Krol'dokBattlegear"
  value: {
-  dps: 507.37961
-  tps: 1650.58699
-  dtps: 341.38277
-  hps: 45.13506
+  dps: 504.08384
+  tps: 1701.41904
+  dtps: 349.21808
+  hps: 45.27844
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-LieutenantCommander'sBattlearmor"
  value: {
-  dps: 547.29778
-  tps: 1765.8829
-  dtps: 334.38954
-  hps: 39.875
+  dps: 546.81849
+  tps: 1824.21383
+  dtps: 338.97497
+  hps: 40.31556
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-LieutenantCommander'sBattlegear"
  value: {
-  dps: 517.20093
-  tps: 1674.85237
-  dtps: 337.44713
-  hps: 38.74972
+  dps: 514.58756
+  tps: 1714.60668
+  dtps: 343.45867
+  hps: 39.19028
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-LifegivingGem-19341"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Lifestone-833"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 561.40182
+  tps: 1885.28409
+  dtps: 334.23986
+  hps: 42.61543
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-LightcrestHammer-276419"
  value: {
-  dps: 556.29805
-  tps: 1796.88372
-  dtps: 324.0834
-  hps: 40.23998
+  dps: 564.23747
+  tps: 1886.65754
+  dtps: 326.81919
+  hps: 41.19517
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-LightforgeArmor"
  value: {
-  dps: 511.5267
-  tps: 1664.57875
-  dtps: 352.5344
-  hps: 39.275
+  dps: 514.89342
+  tps: 1737.65452
+  dtps: 356.69301
+  hps: 39.98667
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Linken'sBoomerang-11905"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Linken'sSwordofMastery-11902"
  value: {
-  dps: 549.52793
-  tps: 1824.83324
-  dtps: 326.33583
-  hps: 44.73967
+  dps: 551.64669
+  tps: 1897.42369
+  dtps: 331.51626
+  hps: 45.54652
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Loatheb'sReflection-23042"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.94095
-  hps: 41.60859
+  dps: 560.16792
+  tps: 1879.10883
+  dtps: 335.42521
+  hps: 42.58154
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-LordGeneral'sSword-11817"
  value: {
-  dps: 550.7067
-  tps: 1786.24898
-  dtps: 318.32882
-  hps: 39.43986
+  dps: 547.30645
+  tps: 1859.71405
+  dtps: 324.3768
+  hps: 40.13941
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-LuckyShovelnoseTuft-280060"
  value: {
-  dps: 566.12425
-  tps: 1841.61221
-  dtps: 328.7167
-  hps: 41.60859
+  dps: 564.01934
+  tps: 1892.09543
+  dtps: 334.98597
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-MagicallySealedBracers-18351"
  value: {
-  dps: 567.66695
-  tps: 1831.43468
-  dtps: 320.36859
-  hps: 41.105
+  dps: 565.71211
+  tps: 1881.36183
+  dtps: 325.91965
+  hps: 41.74889
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Magister'sRegalia"
  value: {
-  dps: 466.72447
-  tps: 1523.8932
-  dtps: 476.39946
-  hps: 39.17333
+  dps: 463.14816
+  tps: 1562.26277
+  dtps: 487.17133
+  hps: 39.64778
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-MajorRecombobulator-18637"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-MarkofResolution-17759"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-MarkofTyranny-13966"
  value: {
-  dps: 562.39508
-  tps: 1824.0879
-  dtps: 324.82598
-  hps: 41.79679
+  dps: 562.15825
+  tps: 1891.70445
+  dtps: 331.0814
+  hps: 42.59888
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-MarkoftheChosen-17774"
  value: {
-  dps: 562.7086
-  tps: 1827.68285
-  dtps: 327.54583
-  hps: 41.59164
+  dps: 559.44887
+  tps: 1877.15608
+  dtps: 335.91336
+  hps: 42.54765
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-MarkoftheDragonLord-13143"
  value: {
-  dps: 558.41248
-  tps: 1805.62403
-  dtps: 322.4723
-  hps: 41.16508
+  dps: 558.7151
+  tps: 1872.10513
+  dtps: 331.62307
+  hps: 42.27882
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-MarkoftheRedFlight-282778"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Marshal'sPlateGauntlets-16484"
  value: {
-  dps: 571.13586
-  tps: 1838.00715
-  dtps: 327.13593
-  hps: 41.20667
+  dps: 577.24302
+  tps: 1919.80152
+  dtps: 333.12681
+  hps: 41.88444
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-MasterworkStormhammer-12794"
  value: {
-  dps: 553.5236
-  tps: 1836.50139
-  dtps: 325.36591
-  hps: 47.0577
+  dps: 546.61891
+  tps: 1882.11114
+  dtps: 334.9538
+  hps: 48.00987
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-MawofMin'loth-274608"
  value: {
-  dps: 560.38349
-  tps: 1826.17738
-  dtps: 362.45072
-  hps: 41.76109
+  dps: 560.35639
+  tps: 1888.67515
+  dtps: 368.16512
+  hps: 42.66666
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-MindtapTalisman-18371"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-MithrilShieldSpike-463"
  value: {
-  dps: 572.39655
-  tps: 1841.2063
-  dtps: 332.60946
-  hps: 41.71826
+  dps: 561.71339
+  tps: 1879.63313
+  dtps: 338.55661
+  hps: 42.83962
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-MoltenHeartoftheMountain-249470"
  value: {
-  dps: 563.82501
-  tps: 1833.2237
-  dtps: 328.94095
-  hps: 41.60859
+  dps: 562.15229
+  tps: 1884.81347
+  dtps: 335.42521
+  hps: 42.58154
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Naglering-11669"
  value: {
-  dps: 558.33535
-  tps: 1802.41665
-  dtps: 320.02513
-  hps: 41.31758
+  dps: 560.3432
+  tps: 1873.00156
+  dtps: 324.81927
+  hps: 42.27882
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-NecropileRaiment"
  value: {
-  dps: 507.60456
-  tps: 1644.70203
-  dtps: 401.1455
-  hps: 39.68167
+  dps: 505.82225
+  tps: 1687.01459
+  dtps: 418.8699
+  hps: 39.98667
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-ObsidianMailTunic-22191"
  value: {
-  dps: 576.86713
-  tps: 1856.71372
-  dtps: 333.26933
-  hps: 40.83389
+  dps: 571.83658
+  tps: 1906.57175
+  dtps: 339.44493
+  hps: 41.46083
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Omokk'sGirthRestrainer-13959"
  value: {
-  dps: 565.48278
-  tps: 1810.84371
-  dtps: 331.35195
-  hps: 41.67763
+  dps: 573.804
+  tps: 1893.16306
+  dtps: 335.53105
+  hps: 42.66626
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-OrbofFire-12805"
  value: {
-  dps: 562.93249
-  tps: 1830.68795
-  dtps: 330.16786
-  hps: 41.5747
+  dps: 561.18406
+  tps: 1879.38392
+  dtps: 335.88411
+  hps: 42.54765
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-PetrifiedScarab-21685"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-PhantomBlade-7961"
  value: {
-  dps: 541.34359
-  tps: 1810.35192
-  dtps: 326.29841
-  hps: 46.9973
+  dps: 536.69131
+  tps: 1863.3325
+  dtps: 334.57429
+  hps: 48.04376
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-PremierChampion'sMortarplateGauntlets-272513"
  value: {
-  dps: 568.66057
-  tps: 1832.81914
-  dtps: 324.90626
-  hps: 41.13889
+  dps: 576.7544
+  tps: 1924.60705
+  dtps: 331.99747
+  hps: 41.91833
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-PremierGrandMarshal'sAegis-272838"
  value: {
-  dps: 568.7039
-  tps: 1847.72073
-  dtps: 326.03072
-  hps: 41.71026
+  dps: 572.44705
+  tps: 1914.95185
+  dtps: 329.58275
+  hps: 42.70015
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-PremierHighWarlord'sShieldWall-272591"
  value: {
-  dps: 567.67461
-  tps: 1842.11214
-  dtps: 326.88723
-  hps: 41.67637
+  dps: 573.15118
+  tps: 1915.22763
+  dtps: 329.30328
+  hps: 42.66626
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-PremierLieutenantCommander'sPlateGauntlets-272793"
  value: {
-  dps: 568.66057
-  tps: 1832.81914
-  dtps: 324.90626
-  hps: 41.13889
+  dps: 576.7544
+  tps: 1924.60705
+  dtps: 331.99747
+  hps: 41.91833
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-PremierMortarplateGloves-272478"
  value: {
-  dps: 567.23394
-  tps: 1827.3196
-  dtps: 327.63531
-  hps: 41.20667
+  dps: 570.1459
+  tps: 1899.32608
+  dtps: 333.08706
+  hps: 41.79972
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-PremierPlateGauntlets-272717"
  value: {
-  dps: 567.23394
-  tps: 1827.3196
-  dtps: 327.63531
-  hps: 41.20667
+  dps: 570.1459
+  tps: 1899.32608
+  dtps: 333.08706
+  hps: 41.79972
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Prismcharm-15867"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Pyromancer'sBaton-286650"
  value: {
-  dps: 536.39291
-  tps: 1753.51827
-  dtps: 323.23703
-  hps: 40.15526
+  dps: 541.94841
+  tps: 1842.93282
+  dtps: 326.53739
+  hps: 41.21212
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-RageofMugamba-19577"
  value: {
-  dps: 570.48302
-  tps: 1843.64331
-  dtps: 318.61902
-  hps: 41.18498
+  dps: 572.07858
+  tps: 1910.50405
+  dtps: 326.05718
+  hps: 42.25959
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-RaggedJohn'sNeverendingCup-15873"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-RazorGauntlets-18326"
  value: {
-  dps: 567.46445
-  tps: 1825.03836
-  dtps: 328.25916
-  hps: 41.15583
+  dps: 575.00582
+  tps: 1919.35915
+  dtps: 337.37061
+  hps: 41.96917
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-RazorsteelShoulders-20517"
  value: {
-  dps: 570.88196
-  tps: 1838.79051
-  dtps: 331.39846
-  hps: 41.05417
+  dps: 571.80549
+  tps: 1890.00579
+  dtps: 337.99874
+  hps: 41.83361
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-RegaliaofUndeadCleansing"
  value: {
-  dps: 561.4987
-  tps: 1806.70926
-  dtps: 336.94467
-  hps: 41.12194
+  dps: 568.52816
+  tps: 1890.75877
+  dtps: 345.7594
+  hps: 41.90139
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-RiderofthePlaguelands"
  value: {
-  dps: 548.22341
-  tps: 1784.9151
-  dtps: 320.98292
-  hps: 38.67454
+  dps: 553.85141
+  tps: 1860.93563
+  dtps: 327.88517
+  hps: 39.16819
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-RingofSaviors-1447"
  value: {
-  dps: 557.74188
-  tps: 1807.30016
-  dtps: 325.62707
-  hps: 41.21591
+  dps: 557.9554
+  tps: 1867.46978
+  dtps: 329.64405
+  hps: 42.29577
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Ripsaw-9478"
  value: {
-  dps: 547.35721
-  tps: 1776.42539
-  dtps: 320.90376
-  hps: 39.02808
+  dps: 552.49986
+  tps: 1863.69515
+  dtps: 329.18404
+  hps: 40.09301
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Rivenspike-13286"
  value: {
-  dps: 540.24144
-  tps: 1736.7921
-  dtps: 321.44816
-  hps: 38.15197
+  dps: 547.0474
+  tps: 1842.39807
+  dtps: 329.89986
+  hps: 39.12231
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-RockonStick-279852"
  value: {
-  dps: 547.21311
-  tps: 1789.68257
-  dtps: 323.26161
-  hps: 39.44297
+  dps: 547.78034
+  tps: 1856.61501
+  dtps: 327.96711
+  hps: 40.27504
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Sang'thrazetheDeflector-9379"
  value: {
-  dps: 539.62399
-  tps: 1804.29596
-  dtps: 324.59789
-  hps: 45.71343
+  dps: 530.58408
+  tps: 1837.88676
+  dtps: 326.52227
+  hps: 46.83676
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-SatchelofDarkIronBombs-285278"
  value: {
-  dps: 564.57397
-  tps: 1832.81054
-  dtps: 323.74403
-  hps: 41.30359
+  dps: 566.74525
+  tps: 1901.74874
+  dtps: 329.14937
+  hps: 42.34472
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-SatchelofIronBombs-285277"
  value: {
-  dps: 564.21775
-  tps: 1829.52288
-  dtps: 323.7875
-  hps: 41.30359
+  dps: 566.78427
+  tps: 1899.39046
+  dtps: 329.60173
+  hps: 42.34472
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-ScentedRunewoodBrooch-269741"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-SecondWind-11819"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-SerenityField-272439"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-SerpentSlicer-13035"
  value: {
-  dps: 539.07338
-  tps: 1761.76113
-  dtps: 321.19262
-  hps: 39.51105
+  dps: 542.84137
+  tps: 1838.23538
+  dtps: 326.62919
+  hps: 40.66989
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-SerpentbaneCrown-274609"
  value: {
-  dps: 549.90002
-  tps: 1772.82296
-  dtps: 331.8616
-  hps: 40.98965
+  dps: 542.31891
+  tps: 1816.48497
+  dtps: 336.54402
+  hps: 41.77665
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-ShadowcraftArmor"
  value: {
-  dps: 508.24122
-  tps: 1641.89513
-  dtps: 382.65144
-  hps: 39.10556
+  dps: 505.40681
+  tps: 1680.25
+  dtps: 391.77006
+  hps: 39.7325
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-ShardoftheFallenStar-21891"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-ShellLauncherShotgun-13146"
  value: {
-  dps: 565.32943
-  tps: 1832.49097
-  dtps: 322.55322
-  hps: 41.25276
+  dps: 565.51102
+  tps: 1895.89134
+  dtps: 328.31509
+  hps: 42.25999
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-ShortswordofVengeance-754"
  value: {
-  dps: 535.60414
-  tps: 1751.65371
-  dtps: 323.12537
-  hps: 40.15526
+  dps: 541.52926
+  tps: 1841.02977
+  dtps: 326.67354
+  hps: 41.19517
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Siegebreaker'sBlaster-282561"
  value: {
-  dps: 565.32943
-  tps: 1832.49097
-  dtps: 322.55322
-  hps: 41.25276
+  dps: 565.51102
+  tps: 1895.89134
+  dtps: 328.31509
+  hps: 42.25999
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-SkullflameShield-1168"
  value: {
-  dps: 566.14722
-  tps: 1833.66793
-  dtps: 327.51737
-  hps: 41.5747
+  dps: 563.87674
+  tps: 1894.63416
+  dtps: 335.41825
+  hps: 42.5307
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-SkullforgeReaver-13361"
  value: {
-  dps: 553.27488
-  tps: 1799.95003
-  dtps: 321.95793
-  hps: 47.8414
+  dps: 566.25603
+  tps: 1905.19512
+  dtps: 324.58582
+  hps: 49.95835
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Slayer'sCrest-23041"
  value: {
-  dps: 585.8083
-  tps: 1895.36801
-  dtps: 327.60623
-  hps: 41.67637
+  dps: 584.79583
+  tps: 1961.61341
+  dtps: 336.65911
+  hps: 42.75138
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Smokey'sLighter-13171"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-SmokingHeartoftheMountain-11811"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.94095
-  hps: 41.60859
+  dps: 560.16792
+  tps: 1879.10883
+  dtps: 335.42521
+  hps: 42.58154
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-SoulBreaker-13408"
  value: {
-  dps: 546.42414
-  tps: 1815.0971
-  dtps: 325.53996
-  hps: 46.96341
+  dps: 539.15494
+  tps: 1860.48301
+  dtps: 335.92514
+  hps: 47.97598
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Spider'sKiss"
  value: {
-  dps: 545.7237
-  tps: 1816.34821
-  dtps: 326.29841
-  hps: 46.9973
+  dps: 540.95087
+  tps: 1868.80822
+  dtps: 334.57429
+  hps: 48.04376
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-StoneformShoulders-13955"
  value: {
-  dps: 564.06096
-  tps: 1818.06892
-  dtps: 320.13122
-  hps: 41.07111
+  dps: 561.09202
+  tps: 1874.59978
+  dtps: 325.08201
+  hps: 41.76583
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Stoneshatter-18388"
  value: {
-  dps: 565.32943
-  tps: 1832.49097
-  dtps: 322.55322
-  hps: 41.25276
+  dps: 565.51102
+  tps: 1895.89134
+  dtps: 328.31509
+  hps: 42.25999
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-StormGauntlets-12632"
  value: {
-  dps: 566.83165
-  tps: 1825.8979
-  dtps: 331.60907
-  hps: 41.15583
+  dps: 569.47312
+  tps: 1888.94155
+  dtps: 340.26597
+  hps: 42.00306
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-StormclothRegalia"
  value: {
-  dps: 470.88061
-  tps: 1537.04321
-  dtps: 441.84294
-  hps: 38.90222
+  dps: 467.99648
+  tps: 1581.16408
+  dtps: 445.63888
+  hps: 39.19028
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-StormshroudArmor"
  value: {
-  dps: 548.86994
-  tps: 1765.34751
-  dtps: 374.18498
-  hps: 41.7425
+  dps: 547.97117
+  tps: 1826.44939
+  dtps: 382.78305
+  hps: 42.30167
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-SwineFists-10760"
  value: {
-  dps: 568.02352
-  tps: 1829.49646
-  dtps: 334.66764
-  hps: 41.15583
+  dps: 570.07539
+  tps: 1891.80491
+  dtps: 341.34496
+  hps: 41.74889
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-SwordofZeal-6622"
  value: {
-  dps: 553.83729
-  tps: 1784.31679
-  dtps: 319.34257
-  hps: 38.76814
+  dps: 560.66519
+  tps: 1880.30277
+  dtps: 322.78194
+  hps: 39.75651
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TalismanofArathor-20071"
  value: {
-  dps: 561.35542
-  tps: 1824.69006
-  dtps: 329.89885
-  hps: 41.60859
+  dps: 561.41722
+  tps: 1882.92535
+  dtps: 335.01813
+  hps: 42.59848
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TalismanofArathor-21117"
  value: {
-  dps: 561.95825
-  tps: 1824.34672
-  dtps: 328.99711
-  hps: 41.62553
+  dps: 561.0795
+  tps: 1887.1692
+  dtps: 333.9846
+  hps: 42.58154
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TalismanofArathor-21118"
  value: {
-  dps: 561.7982
-  tps: 1825.48439
-  dtps: 328.83634
-  hps: 41.60859
+  dps: 563.02623
+  tps: 1891.84712
+  dtps: 334.0607
+  hps: 42.61543
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TalismanofAscendance-22678"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TalismanofEphemeralPower-18820"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TeachingsoftheFurbolgs"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TheBurrower'sShell-23558"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TheCruelHandofTimmy-13401"
  value: {
-  dps: 559.31243
-  tps: 1854.91062
-  dtps: 329.17258
-  hps: 44.77356
+  dps: 553.82484
+  tps: 1898.3286
+  dtps: 330.78229
+  hps: 45.47874
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TheDarksoul"
  value: {
-  dps: 530.95578
-  tps: 1723.15264
-  dtps: 317.96069
-  hps: 40.41028
+  dps: 527.70372
+  tps: 1757.68638
+  dtps: 322.7789
+  hps: 40.96944
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TheDefiler'sDetermination"
  value: {
-  dps: 558.23304
-  tps: 1800.2511
-  dtps: 340.54941
-  hps: 40.30861
+  dps: 554.77622
+  tps: 1854.97517
+  dtps: 349.81607
+  hps: 40.90167
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TheDefiler'sFortitude"
  value: {
-  dps: 556.45042
-  tps: 1801.91854
-  dtps: 343.02754
-  hps: 40.39333
+  dps: 554.3003
+  tps: 1843.1891
+  dtps: 351.17933
+  hps: 40.9525
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TheDefiler'sIntent"
  value: {
-  dps: 540.3165
-  tps: 1750.42083
-  dtps: 357.67728
-  hps: 41.11194
+  dps: 535.05248
+  tps: 1781.61165
+  dtps: 367.70021
+  hps: 41.65417
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TheDefiler'sPurpose"
  value: {
-  dps: 566.60877
-  tps: 1828.28131
-  dtps: 347.81381
-  hps: 40.35944
+  dps: 559.85455
+  tps: 1865.28514
+  dtps: 354.80078
+  hps: 40.83389
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TheDefiler'sResolution"
  value: {
-  dps: 570.02724
-  tps: 1836.73237
-  dtps: 325.94453
-  hps: 40.37639
+  dps: 570.80726
+  tps: 1892.22413
+  dtps: 333.15834
+  hps: 41.105
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TheDefiler'sWill"
  value: {
-  dps: 557.34344
-  tps: 1805.76109
-  dtps: 350.45886
-  hps: 40.99333
+  dps: 550.07841
+  tps: 1833.35015
+  dtps: 358.08604
+  hps: 41.62028
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TheElements"
  value: {
-  dps: 481.58987
-  tps: 1567.84476
-  dtps: 407.28604
-  hps: 39.30889
+  dps: 480.19599
+  tps: 1626.52532
+  dtps: 418.07554
+  hps: 39.78333
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TheGladiator"
  value: {
-  dps: 531.16767
-  tps: 1712.36132
-  dtps: 363.1724
-  hps: 39.46139
+  dps: 533.62903
+  tps: 1783.55624
+  dtps: 370.75922
+  hps: 39.96972
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TheGreenTower-1204"
  value: {
-  dps: 562.87515
-  tps: 1829.70104
-  dtps: 357.32775
-  hps: 41.72846
+  dps: 565.31802
+  tps: 1901.68845
+  dtps: 367.95325
+  hps: 42.66666
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TheHandofAntu'sul-9639"
  value: {
-  dps: 539.18488
-  tps: 1763.01464
-  dtps: 319.66176
-  hps: 39.02808
+  dps: 549.8505
+  tps: 1845.8796
+  dtps: 327.04411
+  hps: 40.12986
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TheHighlander'sDetermination"
  value: {
-  dps: 558.23304
-  tps: 1800.2511
-  dtps: 340.54941
-  hps: 40.30861
+  dps: 554.77622
+  tps: 1854.97517
+  dtps: 349.81607
+  hps: 40.90167
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TheHighlander'sFortitude"
  value: {
-  dps: 550.19385
-  tps: 1782.67654
-  dtps: 343.43341
-  hps: 40.99333
+  dps: 547.56821
+  tps: 1827.97049
+  dtps: 350.83948
+  hps: 41.58639
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TheHighlander'sIntent"
  value: {
-  dps: 540.3165
-  tps: 1750.42083
-  dtps: 357.67728
-  hps: 41.11194
+  dps: 535.05248
+  tps: 1781.61165
+  dtps: 367.70021
+  hps: 41.65417
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TheHighlander'sPurpose"
  value: {
-  dps: 566.60877
-  tps: 1828.28131
-  dtps: 347.81381
-  hps: 40.35944
+  dps: 559.85455
+  tps: 1865.28514
+  dtps: 354.80078
+  hps: 40.83389
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TheHighlander'sResolution"
  value: {
-  dps: 570.02724
-  tps: 1836.73237
-  dtps: 325.94453
-  hps: 40.37639
+  dps: 570.80726
+  tps: 1892.22413
+  dtps: 333.15834
+  hps: 41.105
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TheHighlander'sResolve"
  value: {
-  dps: 570.24738
-  tps: 1834.92299
-  dtps: 325.78263
-  hps: 40.3425
+  dps: 569.86555
+  tps: 1895.1218
+  dtps: 333.85769
+  hps: 40.98639
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TheHighlander'sWill"
  value: {
-  dps: 557.34344
-  tps: 1805.76109
-  dtps: 350.45886
-  hps: 40.99333
+  dps: 550.07841
+  tps: 1833.35015
+  dtps: 358.08604
+  hps: 41.62028
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TheLionHornofStormwind-14557"
  value: {
-  dps: 563.62186
-  tps: 1828.56118
-  dtps: 322.51348
-  hps: 41.76109
+  dps: 561.46103
+  tps: 1887.64991
+  dtps: 326.89097
+  hps: 42.49722
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-ThePostmaster"
  value: {
-  dps: 477.96583
-  tps: 1562.18907
-  dtps: 388.44377
-  hps: 39.00389
+  dps: 478.86177
+  tps: 1612.05498
+  dtps: 398.06521
+  hps: 39.24111
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TheRestrainedEssenceofSapphiron-23046"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-ThickObsidianBreastplate-22196"
  value: {
-  dps: 573.54648
-  tps: 1845.1389
-  dtps: 323.65133
-  hps: 40.73222
+  dps: 569.80811
+  tps: 1907.49418
+  dtps: 329.53494
+  hps: 41.49472
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-ThoriumShieldSpike-1704"
  value: {
-  dps: 574.14297
-  tps: 1844.97857
-  dtps: 332.60946
-  hps: 41.71826
+  dps: 563.47273
+  tps: 1883.43332
+  dtps: 338.55661
+  hps: 42.83962
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-ThrashBlade-17705"
  value: {
-  dps: 556.10913
-  tps: 1803.84217
-  dtps: 319.86555
-  hps: 40.16638
+  dps: 561.54132
+  tps: 1880.42827
+  dtps: 327.30928
+  hps: 41.4928
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Thunderbrew'sBootFlask-744"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Thunderfury,BlessedBladeoftheWindseeker-19019"
  value: {
-  dps: 593.73827
-  tps: 1887.84727
-  dtps: 322.72827
-  hps: 44.05499
+  dps: 594.05854
+  tps: 1944.42324
+  dtps: 330.27862
+  hps: 44.86566
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Toofbreaker-286430"
  value: {
-  dps: 548.4147
-  tps: 1808.86278
-  dtps: 326.30941
-  hps: 44.00416
+  dps: 547.86262
+  tps: 1878.44027
+  dtps: 332.41536
+  hps: 44.69687
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-ToySoldier-274386"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 561.40182
+  tps: 1885.28409
+  dtps: 334.23986
+  hps: 42.61543
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TruesilverBreastplate-7939"
  value: {
-  dps: 560.12638
-  tps: 1805.70291
-  dtps: 331.80138
-  hps: 41.41763
+  dps: 554.30626
+  tps: 1859.12141
+  dtps: 336.71927
+  hps: 42.1272
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TwilightForgehammer-281665"
  value: {
-  dps: 539.28269
-  tps: 1760.72733
-  dtps: 322.66315
-  hps: 39.57882
+  dps: 545.92653
+  tps: 1847.16903
+  dtps: 327.63479
+  hps: 40.56823
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-UndeadSlayer'sArmor"
  value: {
-  dps: 566.09893
-  tps: 1821.71497
-  dtps: 335.53859
-  hps: 41.17278
+  dps: 571.51411
+  tps: 1902.4186
+  dtps: 345.37366
+  hps: 41.88444
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Uther'sStrength-11302"
  value: {
-  dps: 561.09775
-  tps: 1824.21522
-  dtps: 328.56702
-  hps: 41.59164
+  dps: 560.35805
+  tps: 1879.29678
+  dtps: 333.9798
+  hps: 42.51376
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Venomspitter-13183"
  value: {
-  dps: 555.44631
-  tps: 1822.91855
-  dtps: 324.831
-  hps: 44.08888
+  dps: 549.23526
+  tps: 1873.00281
+  dtps: 327.01644
+  hps: 44.82198
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-VerdantKeeper'sAim-17753"
  value: {
-  dps: 565.32943
-  tps: 1832.49097
-  dtps: 322.55322
-  hps: 41.25276
+  dps: 565.51102
+  tps: 1895.89134
+  dtps: 328.31509
+  hps: 42.25999
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-VestmentsoftheDevout"
  value: {
-  dps: 460.3937
-  tps: 1500.15469
-  dtps: 477.90568
-  hps: 38.91917
+  dps: 457.63075
+  tps: 1555.24538
+  dtps: 486.37669
+  hps: 39.30889
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-VigilanceCharm-18370"
  value: {
-  dps: 565.77134
-  tps: 1840.47317
-  dtps: 328.7167
-  hps: 41.60859
+  dps: 563.66382
+  tps: 1890.93742
+  dtps: 334.98597
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-VileProtector-7747"
  value: {
-  dps: 563.12233
-  tps: 1834.1986
-  dtps: 365.93904
-  hps: 41.71026
+  dps: 558.63123
+  tps: 1870.91282
+  dtps: 376.14267
+  hps: 42.56499
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Vindicator'sBattlegear"
  value: {
-  dps: 559.34935
-  tps: 1805.99219
-  dtps: 326.49871
-  hps: 40.30861
+  dps: 555.82617
+  tps: 1872.17002
+  dtps: 332.34401
+  hps: 40.78306
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-VolcanicArmor"
  value: {
-  dps: 529.69306
-  tps: 1709.10597
-  dtps: 367.28176
-  hps: 40.19
+  dps: 526.53889
+  tps: 1754.21542
+  dtps: 382.57456
+  hps: 40.68139
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-VolcanicHammer-12792"
  value: {
-  dps: 547.22164
-  tps: 1781.13025
-  dtps: 321.8085
-  hps: 39.59577
+  dps: 552.43356
+  tps: 1870.68122
+  dtps: 325.5182
+  hps: 40.38184
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-WalloftheDead-1979"
  value: {
-  dps: 567.18517
-  tps: 1842.89543
-  dtps: 338.33821
-  hps: 41.62553
+  dps: 564.48621
+  tps: 1897.30004
+  dtps: 344.35021
+  hps: 42.59848
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Warlord'sBattlegear"
  value: {
-  dps: 533.04673
-  tps: 1714.58886
-  dtps: 322.26314
-  hps: 38.86833
+  dps: 533.5429
+  tps: 1775.35351
+  dtps: 327.1681
+  hps: 39.46139
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-WarmthofForgiveness-23027"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-WeaknessAnalyzer-272438"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-WildheartRaiment"
  value: {
-  dps: 474.14702
-  tps: 1548.88563
-  dtps: 457.32699
-  hps: 38.86833
+  dps: 473.46416
+  tps: 1605.01635
+  dtps: 463.14645
+  hps: 39.39361
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Winter'sBite-10623"
  value: {
-  dps: 543.78943
-  tps: 1794.9738
-  dtps: 324.11717
-  hps: 42.43392
+  dps: 542.88509
+  tps: 1852.89095
+  dtps: 329.32917
+  hps: 43.29568
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-WraithScythe-11920"
  value: {
-  dps: 550.87859
-  tps: 1799.24247
-  dtps: 323.79777
-  hps: 41.67065
+  dps: 549.15881
+  tps: 1854.21378
+  dtps: 326.33756
+  hps: 42.56663
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-WrathofCenarius-21190"
  value: {
-  dps: 558.41248
-  tps: 1805.62403
-  dtps: 322.4723
-  hps: 41.16508
+  dps: 558.7151
+  tps: 1872.10513
+  dtps: 331.62307
+  hps: 42.27882
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-ZandalarianHeroBadge-19948"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-ZandalarianHeroCharm-19950"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-ZandalarianHeroMedallion-19949"
  value: {
-  dps: 561.86282
-  tps: 1827.50846
-  dtps: 328.96035
-  hps: 41.60859
+  dps: 559.5706
+  tps: 1877.80509
+  dtps: 335.14819
+  hps: 42.56459
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-ZealotPlate-274651"
  value: {
-  dps: 565.18065
-  tps: 1821.22341
-  dtps: 332.51931
-  hps: 40.85083
+  dps: 558.89412
+  tps: 1869.72331
+  dtps: 338.07076
+  hps: 41.46083
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Average-Default"
  value: {
-  dps: 574.79328
-  tps: 1851.48135
-  dtps: 317.32851
-  hps: 42.66571
+  dps: 575.33639
+  tps: 1915.9017
+  dtps: 323.84054
+  hps: 43.45495
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-p1_bis-DefaultTalents-Protection-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1213.88685
-  tps: 3298.88834
-  dtps: 7636.56233
-  hps: 71.65583
+  dps: 1219.36182
+  tps: 3364.2852
+  dtps: 7635.08475
+  hps: 71.97778
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-p1_bis-DefaultTalents-Protection-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 477.64834
-  tps: 1601.49362
-  dtps: 325.14902
-  hps: 42.02
+  dps: 465.96807
+  tps: 1629.99988
+  dtps: 328.68919
+  hps: 42.52833
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-p1_bis-DefaultTalents-Protection-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 479.17865
-  tps: 1615.31944
-  dtps: 294.69597
-  hps: 51.23667
+  dps: 460.04656
+  tps: 1602.18011
+  dtps: 297.1322
+  hps: 51.79583
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-p1_bis-DefaultTalents-Protection-default-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 458.4914
-  tps: 1473.61176
-  dtps: 11575.9226
+  dps: 478.44478
+  tps: 1542.90554
+  dtps: 11675.60205
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-p1_bis-DefaultTalents-Protection-default-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 259.21348
-  tps: 935.13225
-  dtps: 434.21516
+  dps: 259.63159
+  tps: 958.60874
+  dtps: 439.59923
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-p1_bis-DefaultTalents-Protection-default-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 232.87097
-  tps: 859.72255
-  dtps: 407.67572
+  dps: 239.84712
+  tps: 891.85804
+  dtps: 413.90582
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-p1_bis-DefaultTalents-Protection-default_book_ranks-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1231.03234
-  tps: 3362.69501
-  dtps: 7636.56233
-  hps: 71.65583
+  dps: 1236.58045
+  tps: 3428.59322
+  dtps: 7635.08475
+  hps: 71.97778
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-p1_bis-DefaultTalents-Protection-default_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 496.96892
-  tps: 1674.96083
-  dtps: 325.14902
-  hps: 42.02
+  dps: 484.06506
+  tps: 1700.66398
+  dtps: 328.68919
+  hps: 42.52833
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-p1_bis-DefaultTalents-Protection-default_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 497.96189
-  tps: 1688.12901
-  dtps: 294.69597
-  hps: 51.23667
+  dps: 477.41584
+  tps: 1669.87824
+  dtps: 297.1322
+  hps: 51.79583
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-p1_bis-DefaultTalents-Protection-default_book_ranks-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 470.41404
-  tps: 1519.33503
-  dtps: 11575.9226
+  dps: 491.17732
+  tps: 1592.50021
+  dtps: 11675.60205
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-p1_bis-DefaultTalents-Protection-default_book_ranks-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 273.27869
-  tps: 990.82481
-  dtps: 434.21516
+  dps: 273.57349
+  tps: 1014.40043
+  dtps: 439.59923
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-p1_bis-DefaultTalents-Protection-default_book_ranks-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 245.21107
-  tps: 909.30954
-  dtps: 407.67572
+  dps: 252.15155
+  tps: 941.13746
+  dtps: 413.90582
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-p1_bis-Offensive-Protection-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1145.76332
-  tps: 3118.01792
-  dtps: 8482.3923
-  hps: 65.31861
+  dps: 1145.20153
+  tps: 3141.97834
+  dtps: 8484.29153
+  hps: 65.60667
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-p1_bis-Offensive-Protection-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 493.7806
-  tps: 1664.04165
-  dtps: 361.17313
-  hps: 42.05389
+  dps: 490.6044
+  tps: 1719.67188
+  dtps: 358.10503
+  hps: 42.46056
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-p1_bis-Offensive-Protection-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 495.74535
-  tps: 1673.38865
-  dtps: 329.91441
-  hps: 51.44
+  dps: 493.6822
+  tps: 1734.48176
+  dtps: 324.63388
+  hps: 51.64333
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-p1_bis-Offensive-Protection-default-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 407.19688
-  tps: 1327.55423
-  dtps: 12676.6153
+  dps: 420.32908
+  tps: 1368.80749
+  dtps: 12900.42283
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-p1_bis-Offensive-Protection-default-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 278.84732
-  tps: 1023.05717
-  dtps: 476.97436
+  dps: 283.8988
+  tps: 1062.37478
+  dtps: 480.27691
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-p1_bis-Offensive-Protection-default-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 255.77638
-  tps: 957.4362
-  dtps: 452.30176
+  dps: 263.21381
+  tps: 1003.46387
+  dtps: 460.76096
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-p1_bis-Offensive-Protection-default_book_ranks-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1161.67325
-  tps: 3178.18964
-  dtps: 8482.3923
-  hps: 65.31861
+  dps: 1160.79921
+  tps: 3200.68115
+  dtps: 8484.29153
+  hps: 65.60667
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-p1_bis-Offensive-Protection-default_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 514.47885
-  tps: 1740.36577
-  dtps: 361.17313
-  hps: 42.05389
+  dps: 510.64727
+  tps: 1794.18475
+  dtps: 358.10503
+  hps: 42.46056
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-p1_bis-Offensive-Protection-default_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 515.98563
-  tps: 1748.46069
-  dtps: 329.91441
-  hps: 51.44
+  dps: 513.2371
+  tps: 1808.2809
+  dtps: 324.63388
+  hps: 51.64333
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-p1_bis-Offensive-Protection-default_book_ranks-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 417.9569
-  tps: 1369.32818
-  dtps: 12676.6153
+  dps: 431.9135
+  tps: 1414.50257
+  dtps: 12900.42283
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-p1_bis-Offensive-Protection-default_book_ranks-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 294.44476
-  tps: 1082.14488
-  dtps: 476.97436
+  dps: 299.87637
+  tps: 1123.06611
+  dtps: 480.27691
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-p1_bis-Offensive-Protection-default_book_ranks-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 269.48226
-  tps: 1010.15565
-  dtps: 452.30176
+  dps: 277.76122
+  tps: 1059.24007
+  dtps: 460.76096
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_balanced-DefaultTalents-Protection-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1620.76624
-  tps: 4270.92809
-  dtps: 7399.64195
-  hps: 80.01688
+  dps: 1627.99199
+  tps: 4348.27621
+  dtps: 7408.65445
+  hps: 80.69089
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_balanced-DefaultTalents-Protection-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 641.44046
-  tps: 2067.50476
-  dtps: 299.37817
-  hps: 45.60294
+  dps: 637.69034
+  tps: 2130.08151
+  dtps: 302.98235
+  hps: 46.6515
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_balanced-DefaultTalents-Protection-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 651.76572
-  tps: 2105.03951
-  dtps: 266.49297
-  hps: 55.08036
+  dps: 658.15052
+  tps: 2185.1264
+  dtps: 272.89888
+  hps: 56.08451
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_balanced-DefaultTalents-Protection-default-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 669.38554
-  tps: 2005.61714
-  dtps: 11233.17063
-  hps: 0.39027
+  dps: 687.99228
+  tps: 2060.61102
+  dtps: 11300.69225
+  hps: 0.38164
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_balanced-DefaultTalents-Protection-default-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 356.78213
-  tps: 1228.66955
-  dtps: 401.77564
-  hps: 0.69835
+  dps: 356.90781
+  tps: 1255.1779
+  dtps: 401.10807
+  hps: 0.75993
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_balanced-DefaultTalents-Protection-default-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 333.17468
-  tps: 1155.30333
-  dtps: 361.84663
-  hps: 0.84104
+  dps: 331.155
+  tps: 1169.5937
+  dtps: 362.50434
+  hps: 0.94197
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_balanced-DefaultTalents-Protection-default_book_ranks-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1640.8017
-  tps: 4343.80576
-  dtps: 7399.64195
-  hps: 80.01688
+  dps: 1648.00703
+  tps: 4420.9913
+  dtps: 7408.65445
+  hps: 80.69089
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_balanced-DefaultTalents-Protection-default_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 663.35626
-  tps: 2150.69723
-  dtps: 299.37817
-  hps: 45.60294
+  dps: 658.66642
+  tps: 2211.21349
+  dtps: 302.98235
+  hps: 46.6515
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_balanced-DefaultTalents-Protection-default_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 673.52248
-  tps: 2188.49409
-  dtps: 266.49297
-  hps: 55.08036
+  dps: 679.46286
+  tps: 2267.76235
+  dtps: 272.89888
+  hps: 56.08451
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_balanced-DefaultTalents-Protection-default_book_ranks-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 684.02902
-  tps: 2061.48771
-  dtps: 11233.17063
-  hps: 0.39027
+  dps: 702.76717
+  tps: 2116.96827
+  dtps: 11300.69225
+  hps: 0.38164
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_balanced-DefaultTalents-Protection-default_book_ranks-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 373.03524
-  tps: 1293.23191
-  dtps: 401.77564
-  hps: 0.69835
+  dps: 372.94487
+  tps: 1319.78368
+  dtps: 401.10807
+  hps: 0.75993
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_balanced-DefaultTalents-Protection-default_book_ranks-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 347.61996
-  tps: 1213.08531
-  dtps: 361.84663
-  hps: 0.84104
+  dps: 345.56502
+  tps: 1227.76362
+  dtps: 362.50434
+  hps: 0.94197
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_balanced-Offensive-Protection-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1506.33561
-  tps: 3983.18161
-  dtps: 8231.37885
-  hps: 71.75531
+  dps: 1509.35744
+  tps: 4035.47232
+  dtps: 8234.73582
+  hps: 72.15407
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_balanced-Offensive-Protection-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 656.47397
-  tps: 2113.94234
-  dtps: 325.82283
-  hps: 45.43689
+  dps: 662.31109
+  tps: 2200.79789
+  dtps: 327.74918
+  hps: 46.17012
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_balanced-Offensive-Protection-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 671.60762
-  tps: 2174.55519
-  dtps: 290.31573
-  hps: 55.06493
+  dps: 678.2556
+  tps: 2228.23828
+  dtps: 291.64221
+  hps: 56.19447
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_balanced-Offensive-Protection-default-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 581.79946
-  tps: 1765.81986
-  dtps: 12331.10952
+  dps: 604.38682
+  tps: 1834.10733
+  dtps: 12512.57294
   hps: 0.32093
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_balanced-Offensive-Protection-default-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 374.81333
-  tps: 1306.98772
-  dtps: 441.87613
+  dps: 379.0996
+  tps: 1353.61915
+  dtps: 448.7711
   hps: 0.21714
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_balanced-Offensive-Protection-default-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 351.93716
-  tps: 1245.48726
-  dtps: 409.12195
+  dps: 357.10389
+  tps: 1290.98657
+  dtps: 421.07602
   hps: 0.56818
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_balanced-Offensive-Protection-default_book_ranks-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1524.91764
-  tps: 4052.14274
-  dtps: 8231.37885
-  hps: 71.75531
+  dps: 1527.92731
+  tps: 4104.45095
+  dtps: 8234.73582
+  hps: 72.15407
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_balanced-Offensive-Protection-default_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 679.28771
-  tps: 2198.53593
-  dtps: 325.82283
-  hps: 45.43689
+  dps: 684.61589
+  tps: 2283.42424
+  dtps: 327.74918
+  hps: 46.17012
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_balanced-Offensive-Protection-default_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 694.77971
-  tps: 2261.07848
-  dtps: 290.31573
-  hps: 55.06493
+  dps: 700.10551
+  tps: 2308.85066
+  dtps: 291.64221
+  hps: 56.19447
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_balanced-Offensive-Protection-default_book_ranks-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 594.5747
-  tps: 1815.04872
-  dtps: 12331.10952
+  dps: 617.92322
+  tps: 1886.823
+  dtps: 12512.57294
   hps: 0.32093
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_balanced-Offensive-Protection-default_book_ranks-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 392.58933
-  tps: 1374.84591
-  dtps: 441.87613
+  dps: 397.0589
+  tps: 1422.64659
+  dtps: 448.7711
   hps: 0.21714
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_balanced-Offensive-Protection-default_book_ranks-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 367.88004
-  tps: 1307.29168
-  dtps: 409.12195
+  dps: 373.72046
+  tps: 1355.37434
+  dtps: 421.07602
   hps: 0.56818
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-DefaultTalents-Protection-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1816.60143
-  tps: 4735.99524
-  dtps: 8299.93349
-  hps: 79.14222
+  dps: 1816.37821
+  tps: 4807.22871
+  dtps: 8306.61035
+  hps: 79.71833
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-DefaultTalents-Protection-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 701.04598
-  tps: 2231.71564
-  dtps: 339.81818
-  hps: 46.18528
+  dps: 697.52505
+  tps: 2286.72933
+  dtps: 344.76631
+  hps: 47.11722
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-DefaultTalents-Protection-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 713.72725
-  tps: 2269.83229
-  dtps: 303.08567
-  hps: 56.69667
+  dps: 712.53075
+  tps: 2326.20498
+  dtps: 306.49948
+  hps: 57.3575
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-DefaultTalents-Protection-default-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 764.9452
-  tps: 2221.94778
-  dtps: 12474.02504
+  dps: 785.7614
+  tps: 2298.43176
+  dtps: 12546.7935
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-DefaultTalents-Protection-default-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 401.97378
-  tps: 1365.80456
-  dtps: 454.62098
+  dps: 394.0429
+  tps: 1363.82791
+  dtps: 459.49508
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-DefaultTalents-Protection-default-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 385.45986
-  tps: 1317.1485
-  dtps: 417.20213
+  dps: 382.45252
+  tps: 1327.79769
+  dtps: 412.80767
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-DefaultTalents-Protection-default_book_ranks-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1837.41134
-  tps: 4812.09912
-  dtps: 8299.93349
-  hps: 79.14222
+  dps: 1837.2699
+  tps: 4884.00983
+  dtps: 8306.61035
+  hps: 79.71833
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-DefaultTalents-Protection-default_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 723.57464
-  tps: 2316.68473
-  dtps: 339.81818
-  hps: 46.18528
+  dps: 718.8185
+  tps: 2368.32592
+  dtps: 344.76631
+  hps: 47.11722
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-DefaultTalents-Protection-default_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 735.73576
-  tps: 2353.61965
-  dtps: 303.08567
-  hps: 56.69667
+  dps: 733.59635
+  tps: 2407.60875
+  dtps: 306.49948
+  hps: 57.3575
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-DefaultTalents-Protection-default_book_ranks-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 779.56564
-  tps: 2277.62276
-  dtps: 12474.02504
+  dps: 801.05994
+  tps: 2357.18667
+  dtps: 12546.7935
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-DefaultTalents-Protection-default_book_ranks-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 419.32019
-  tps: 1434.46158
-  dtps: 454.62098
+  dps: 410.71298
+  tps: 1430.36323
+  dtps: 459.49508
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-DefaultTalents-Protection-default_book_ranks-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 401.46022
-  tps: 1381.01986
-  dtps: 417.20213
+  dps: 398.15422
+  tps: 1391.35686
+  dtps: 412.80767
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-Offensive-Protection-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1668.67971
-  tps: 4360.08921
-  dtps: 9125.44002
-  hps: 71.16139
+  dps: 1671.93732
+  tps: 4409.23489
+  dtps: 9125.19516
+  hps: 71.22917
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-Offensive-Protection-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 719.6149
-  tps: 2303.58444
-  dtps: 375.63575
-  hps: 46.27
+  dps: 726.84195
+  tps: 2386.56961
+  dtps: 374.00556
+  hps: 47.0325
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-Offensive-Protection-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 749.1561
-  tps: 2387.90012
-  dtps: 338.48559
-  hps: 56.79833
+  dps: 746.19433
+  tps: 2429.10683
+  dtps: 334.47277
+  hps: 57.3575
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-Offensive-Protection-default-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 671.26009
-  tps: 1977.74665
-  dtps: 13657.42121
+  dps: 685.7718
+  tps: 2023.42169
+  dtps: 13865.09683
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-Offensive-Protection-default-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 416.43644
-  tps: 1424.61554
-  dtps: 504.59455
+  dps: 419.98628
+  tps: 1463.04
+  dtps: 512.1813
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-Offensive-Protection-default-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 395.9652
-  tps: 1371.6703
-  dtps: 469.02566
+  dps: 400.47103
+  tps: 1404.88023
+  dtps: 490.10187
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-Offensive-Protection-default_book_ranks-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1687.57439
-  tps: 4430.35163
-  dtps: 9125.44002
-  hps: 71.16139
+  dps: 1690.74734
+  tps: 4479.11512
+  dtps: 9125.19516
+  hps: 71.22917
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-Offensive-Protection-default_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 743.32363
-  tps: 2392.04093
-  dtps: 375.63575
-  hps: 46.27
+  dps: 749.89682
+  tps: 2471.73485
+  dtps: 374.00556
+  hps: 47.0325
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-Offensive-Protection-default_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 773.00437
-  tps: 2476.98841
-  dtps: 338.48559
-  hps: 56.79833
+  dps: 768.87334
+  tps: 2512.94056
+  dtps: 334.47277
+  hps: 57.3575
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-Offensive-Protection-default_book_ranks-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 684.42909
-  tps: 2028.81169
-  dtps: 13657.42121
+  dps: 699.31672
+  tps: 2076.18254
+  dtps: 13865.09683
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-Offensive-Protection-default_book_ranks-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 434.72906
-  tps: 1494.41774
-  dtps: 504.59455
+  dps: 438.27146
+  tps: 1532.49679
+  dtps: 512.1813
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Human-prebis_offensive-Offensive-Protection-default_book_ranks-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 412.96376
-  tps: 1436.96016
-  dtps: 469.02566
+  dps: 417.4442
+  tps: 1469.67488
+  dtps: 490.10187
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-DefaultTalents-Protection-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1217.9223
-  tps: 3310.16257
-  dtps: 7654.56178
-  hps: 71.65583
+  dps: 1220.78347
+  tps: 3367.16907
+  dtps: 7656.9121
+  hps: 71.99472
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-DefaultTalents-Protection-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 477.12779
-  tps: 1594.19996
-  dtps: 329.43915
-  hps: 42.02
+  dps: 470.10604
+  tps: 1642.20787
+  dtps: 326.98298
+  hps: 42.63
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-DefaultTalents-Protection-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 475.19199
-  tps: 1590.81766
-  dtps: 296.32264
-  hps: 51.2875
+  dps: 472.37735
+  tps: 1641.39536
+  dtps: 299.2877
+  hps: 51.5925
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-DefaultTalents-Protection-default-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 459.79622
-  tps: 1477.23545
-  dtps: 11612.00376
+  dps: 473.18767
+  tps: 1523.1328
+  dtps: 11731.12531
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-DefaultTalents-Protection-default-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 255.66879
-  tps: 926.72272
-  dtps: 436.59026
+  dps: 259.2335
+  tps: 957.90747
+  dtps: 440.08721
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-DefaultTalents-Protection-default-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 233.96982
-  tps: 861.30852
-  dtps: 409.39533
+  dps: 241.12048
+  tps: 901.24184
+  dtps: 415.97913
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-DefaultTalents-Protection-default_book_ranks-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1235.07008
-  tps: 3373.68485
-  dtps: 7654.56178
-  hps: 71.65583
+  dps: 1237.9505
+  tps: 3431.00238
+  dtps: 7656.9121
+  hps: 71.99472
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-DefaultTalents-Protection-default_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 495.88887
-  tps: 1665.51201
-  dtps: 329.43915
-  hps: 42.02
+  dps: 488.0655
+  tps: 1712.33348
+  dtps: 326.98298
+  hps: 42.63
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-DefaultTalents-Protection-default_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 493.13948
-  tps: 1659.755
-  dtps: 296.32264
-  hps: 51.2875
+  dps: 489.86176
+  tps: 1709.89274
+  dtps: 299.2877
+  hps: 51.5925
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-DefaultTalents-Protection-default_book_ranks-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 471.78227
-  tps: 1523.19572
-  dtps: 11612.00376
+  dps: 485.60722
+  tps: 1571.09956
+  dtps: 11731.12531
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-DefaultTalents-Protection-default_book_ranks-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 269.33757
-  tps: 980.89625
-  dtps: 436.59026
+  dps: 273.04
+  tps: 1013.22483
+  dtps: 440.08721
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-DefaultTalents-Protection-default_book_ranks-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 245.97283
-  tps: 909.48733
-  dtps: 409.39533
+  dps: 253.63919
+  tps: 951.664
+  dtps: 415.97913
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-Offensive-Protection-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1149.10186
-  tps: 3124.32014
-  dtps: 8507.73229
-  hps: 65.45417
+  dps: 1153.44986
+  tps: 3181.75726
+  dtps: 8510.62576
+  hps: 65.86083
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-Offensive-Protection-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 494.06862
-  tps: 1678.20271
-  dtps: 361.26163
-  hps: 42.00306
+  dps: 490.09032
+  tps: 1723.95597
+  dtps: 358.76208
+  hps: 42.37583
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-Offensive-Protection-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 505.52762
-  tps: 1717.03735
-  dtps: 331.96397
-  hps: 51.44
+  dps: 494.42978
+  tps: 1724.27665
+  dtps: 326.80948
+  hps: 51.745
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-Offensive-Protection-default-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 402.25674
-  tps: 1313.90254
-  dtps: 12698.67981
+  dps: 419.1388
+  tps: 1360.43937
+  dtps: 12937.24799
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-Offensive-Protection-default-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 274.46831
-  tps: 1017.15108
-  dtps: 479.89643
+  dps: 281.28277
+  tps: 1058.40143
+  dtps: 482.29283
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-Offensive-Protection-default-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 252.5505
-  tps: 951.89213
-  dtps: 456.57793
+  dps: 261.79496
+  tps: 1005.18562
+  dtps: 463.07449
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-Offensive-Protection-default_book_ranks-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1165.06216
-  tps: 3184.49943
-  dtps: 8507.73229
-  hps: 65.45417
+  dps: 1169.51446
+  tps: 3242.65249
+  dtps: 8510.62576
+  hps: 65.86083
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-Offensive-Protection-default_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 514.93101
-  tps: 1755.88126
-  dtps: 361.26163
-  hps: 42.00306
+  dps: 510.47488
+  tps: 1799.6477
+  dtps: 358.76208
+  hps: 42.37583
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-Offensive-Protection-default_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 526.29748
-  tps: 1794.74067
-  dtps: 331.96397
-  hps: 51.44
+  dps: 514.11371
+  tps: 1797.43088
+  dtps: 326.80948
+  hps: 51.745
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-Offensive-Protection-default_book_ranks-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 412.86465
-  tps: 1354.89495
-  dtps: 12698.67981
+  dps: 430.41046
+  tps: 1404.47259
+  dtps: 12937.24799
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-Offensive-Protection-default_book_ranks-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 289.99076
-  tps: 1076.17226
-  dtps: 479.89643
+  dps: 297.25842
+  tps: 1119.18524
+  dtps: 482.29283
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-p1_bis-Offensive-Protection-default_book_ranks-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 266.4043
-  tps: 1005.08431
-  dtps: 456.57793
+  dps: 276.46432
+  tps: 1061.97372
+  dtps: 463.07449
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_balanced-DefaultTalents-Protection-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1625.38001
-  tps: 4283.10071
-  dtps: 7434.30224
-  hps: 79.77617
+  dps: 1637.80308
+  tps: 4381.73976
+  dtps: 7435.85363
+  hps: 80.49009
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_balanced-DefaultTalents-Protection-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 645.58107
-  tps: 2082.44617
-  dtps: 301.69699
-  hps: 45.62963
+  dps: 643.34306
+  tps: 2145.11045
+  dtps: 305.73467
+  hps: 46.65091
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_balanced-DefaultTalents-Protection-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 659.95332
-  tps: 2141.02672
-  dtps: 264.85261
-  hps: 54.92786
+  dps: 663.85723
+  tps: 2203.87504
+  dtps: 270.86869
+  hps: 55.83034
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_balanced-DefaultTalents-Protection-default-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 665.25483
-  tps: 1982.90714
-  dtps: 11260.39187
+  dps: 687.30395
+  tps: 2058.15932
+  dtps: 11340.16846
   hps: 0.41734
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_balanced-DefaultTalents-Protection-default-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 353.46466
-  tps: 1219.27828
-  dtps: 402.31182
-  hps: 0.68607
+  dps: 354.90367
+  tps: 1245.75866
+  dtps: 404.95644
+  hps: 0.71195
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_balanced-DefaultTalents-Protection-default-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 328.02018
-  tps: 1151.14526
-  dtps: 363.70557
-  hps: 0.84104
+  dps: 329.14706
+  tps: 1172.24903
+  dtps: 363.13029
+  hps: 0.94197
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_balanced-DefaultTalents-Protection-default_book_ranks-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1645.47821
-  tps: 4355.9522
-  dtps: 7434.30224
-  hps: 79.77617
+  dps: 1658.15447
+  tps: 4455.78828
+  dtps: 7435.85363
+  hps: 80.49009
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_balanced-DefaultTalents-Protection-default_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 667.36645
-  tps: 2165.37164
-  dtps: 301.69699
-  hps: 45.62963
+  dps: 664.31148
+  tps: 2226.00691
+  dtps: 305.73467
+  hps: 46.65091
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_balanced-DefaultTalents-Protection-default_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 681.83003
-  tps: 2225.58115
-  dtps: 264.85261
-  hps: 54.92786
+  dps: 685.12595
+  tps: 2286.73776
+  dtps: 270.86869
+  hps: 55.83034
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_balanced-DefaultTalents-Protection-default_book_ranks-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 679.29683
-  tps: 2035.67397
-  dtps: 11260.39187
+  dps: 702.02491
+  tps: 2114.1327
+  dtps: 11340.16846
   hps: 0.41734
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_balanced-DefaultTalents-Protection-default_book_ranks-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 369.52633
-  tps: 1282.89893
-  dtps: 402.31182
-  hps: 0.68607
+  dps: 370.82236
+  tps: 1309.57991
+  dtps: 404.95644
+  hps: 0.71195
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_balanced-DefaultTalents-Protection-default_book_ranks-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 342.58027
-  tps: 1209.84429
-  dtps: 363.70557
-  hps: 0.84104
+  dps: 343.72923
+  tps: 1231.52783
+  dtps: 363.13029
+  hps: 0.94197
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_balanced-Offensive-Protection-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1509.53835
-  tps: 3994.83651
-  dtps: 8256.65832
-  hps: 71.32899
+  dps: 1512.19146
+  tps: 4040.27684
+  dtps: 8250.19494
+  hps: 72.22741
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_balanced-Offensive-Protection-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 658.35402
-  tps: 2128.41337
-  dtps: 328.57698
-  hps: 45.33522
+  dps: 660.29341
+  tps: 2198.51393
+  dtps: 328.01032
+  hps: 45.99941
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_balanced-Offensive-Protection-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 678.74265
-  tps: 2196.58385
-  dtps: 291.69032
-  hps: 55.0141
+  dps: 669.24587
+  tps: 2205.89539
+  dtps: 295.49159
+  hps: 55.55411
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_balanced-Offensive-Protection-default-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 585.00526
-  tps: 1769.67227
-  dtps: 12364.0596
-  hps: 0.32093
+  dps: 601.79866
+  tps: 1826.18852
+  dtps: 12545.55828
+  hps: 0.28749
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_balanced-Offensive-Protection-default-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 375.45198
-  tps: 1306.68302
-  dtps: 441.39651
+  dps: 377.27003
+  tps: 1344.6262
+  dtps: 449.7389
   hps: 0.21714
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_balanced-Offensive-Protection-default-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 351.99624
-  tps: 1246.23098
-  dtps: 409.04568
+  dps: 353.32687
+  tps: 1273.68802
+  dtps: 424.75002
   hps: 0.56818
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_balanced-Offensive-Protection-default_book_ranks-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1528.2599
-  tps: 4064.1756
-  dtps: 8256.65832
-  hps: 71.32899
+  dps: 1530.57231
+  tps: 4108.03582
+  dtps: 8250.19494
+  hps: 72.22741
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_balanced-Offensive-Protection-default_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 681.29405
-  tps: 2213.73653
-  dtps: 328.57698
-  hps: 45.33522
+  dps: 682.61504
+  tps: 2281.24466
+  dtps: 328.01032
+  hps: 45.99941
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_balanced-Offensive-Protection-default_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 701.95984
-  tps: 2283.12431
-  dtps: 291.69032
-  hps: 55.0141
+  dps: 690.76485
+  tps: 2285.42663
+  dtps: 295.49159
+  hps: 55.55411
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_balanced-Offensive-Protection-default_book_ranks-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 597.98698
-  tps: 1819.62249
-  dtps: 12364.0596
-  hps: 0.32093
+  dps: 615.24354
+  tps: 1878.26383
+  dtps: 12545.55828
+  hps: 0.28749
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_balanced-Offensive-Protection-default_book_ranks-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 393.00736
-  tps: 1373.63611
-  dtps: 441.39651
+  dps: 394.99692
+  tps: 1412.49836
+  dtps: 449.7389
   hps: 0.21714
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_balanced-Offensive-Protection-default_book_ranks-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 367.8436
-  tps: 1307.35148
-  dtps: 409.04568
+  dps: 369.54606
+  tps: 1336.2562
+  dtps: 424.75002
   hps: 0.56818
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-DefaultTalents-Protection-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1831.76949
-  tps: 4770.06341
-  dtps: 8329.19345
-  hps: 78.72861
+  dps: 1824.21945
+  tps: 4816.87235
+  dtps: 8340.20048
+  hps: 79.08444
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-DefaultTalents-Protection-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 704.34013
-  tps: 2230.20486
-  dtps: 341.19454
-  hps: 45.53444
+  dps: 700.5023
+  tps: 2294.48088
+  dtps: 345.50672
+  hps: 46.31389
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-DefaultTalents-Protection-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 719.15755
-  tps: 2280.36778
-  dtps: 303.27857
-  hps: 55.395
+  dps: 712.33984
+  tps: 2316.31102
+  dtps: 307.24329
+  hps: 55.8525
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-DefaultTalents-Protection-default-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 763.72048
-  tps: 2217.38594
-  dtps: 12510.14145
+  dps: 784.24112
+  tps: 2288.6685
+  dtps: 12606.09865
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-DefaultTalents-Protection-default-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 391.6492
-  tps: 1337.10574
-  dtps: 459.62956
+  dps: 393.39534
+  tps: 1367.09924
+  dtps: 462.37525
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-DefaultTalents-Protection-default-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 381.78358
-  tps: 1306.5117
-  dtps: 420.28913
+  dps: 379.52973
+  tps: 1320.8522
+  dtps: 420.51998
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-DefaultTalents-Protection-default_book_ranks-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1852.66478
-  tps: 4846.02502
-  dtps: 8329.19345
-  hps: 78.72861
+  dps: 1844.88902
+  tps: 4892.19794
+  dtps: 8340.20048
+  hps: 79.08444
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-DefaultTalents-Protection-default_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 726.59848
-  tps: 2313.55907
-  dtps: 341.19454
-  hps: 45.53444
+  dps: 721.8168
+  tps: 2375.84266
+  dtps: 345.50672
+  hps: 46.31389
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-DefaultTalents-Protection-default_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 741.20065
-  tps: 2363.80774
-  dtps: 303.27857
-  hps: 55.395
+  dps: 733.16485
+  tps: 2396.39401
+  dtps: 307.24329
+  hps: 55.8525
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-DefaultTalents-Protection-default_book_ranks-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 778.15635
-  tps: 2272.10925
-  dtps: 12510.14145
+  dps: 799.34047
+  tps: 2346.35392
+  dtps: 12606.09865
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-DefaultTalents-Protection-default_book_ranks-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 408.43337
-  tps: 1403.40261
-  dtps: 459.62956
+  dps: 410.02354
+  tps: 1433.67775
+  dtps: 462.37525
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-DefaultTalents-Protection-default_book_ranks-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 397.32633
-  tps: 1368.68475
-  dtps: 420.28913
+  dps: 395.15509
+  tps: 1383.91422
+  dtps: 420.51998
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-Offensive-Protection-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1673.41116
-  tps: 4376.54362
-  dtps: 9147.95461
-  hps: 70.54444
+  dps: 1679.38628
+  tps: 4442.57536
+  dtps: 9153.27213
+  hps: 70.78167
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-Offensive-Protection-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 720.07171
-  tps: 2290.18227
-  dtps: 375.6383
-  hps: 45.63611
+  dps: 725.81951
+  tps: 2381.86455
+  dtps: 375.69072
+  hps: 46.36472
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-Offensive-Protection-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 748.61557
-  tps: 2382.33141
-  dtps: 339.86838
-  hps: 55.49667
+  dps: 751.24712
+  tps: 2449.64291
+  dtps: 337.83327
+  hps: 56.005
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-Offensive-Protection-default-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 666.31216
-  tps: 1963.34348
-  dtps: 13686.58808
+  dps: 683.31461
+  tps: 2015.14435
+  dtps: 13894.52142
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-Offensive-Protection-default-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 412.52028
-  tps: 1416.96711
-  dtps: 508.03442
+  dps: 421.78348
+  tps: 1474.52045
+  dtps: 511.7856
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-Offensive-Protection-default-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 398.44892
-  tps: 1382.42014
-  dtps: 474.94963
+  dps: 406.33046
+  tps: 1426.72041
+  dtps: 490.6407
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-Offensive-Protection-default_book_ranks-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1692.41104
-  tps: 4447.19043
-  dtps: 9147.95461
-  hps: 70.54444
+  dps: 1698.43118
+  tps: 4513.40108
+  dtps: 9153.27213
+  hps: 70.78167
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-Offensive-Protection-default_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 743.42336
-  tps: 2376.53059
-  dtps: 375.6383
-  hps: 45.63611
+  dps: 748.89013
+  tps: 2467.03231
+  dtps: 375.69072
+  hps: 46.36472
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-Offensive-Protection-default_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 772.47085
-  tps: 2470.76391
-  dtps: 339.86838
-  hps: 55.49667
+  dps: 774.50298
+  tps: 2535.52248
+  dtps: 337.83327
+  hps: 56.005
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-Offensive-Protection-default_book_ranks-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 679.32272
-  tps: 2013.4865
-  dtps: 13686.58808
+  dps: 696.6894
+  tps: 2066.93353
+  dtps: 13894.52142
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-Offensive-Protection-default_book_ranks-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 430.61302
-  tps: 1485.97095
-  dtps: 508.03442
+  dps: 439.95636
+  tps: 1543.73202
+  dtps: 511.7856
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-Settings-Orc-prebis_offensive-Offensive-Protection-default_book_ranks-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 415.37835
-  tps: 1447.5324
-  dtps: 474.94963
+  dps: 423.48047
+  tps: 1492.46005
+  dtps: 490.6407
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-SwitchInFrontOfTarget-Default"
  value: {
-  dps: 645.58107
-  tps: 2082.44617
-  dtps: 301.69699
-  hps: 45.62963
+  dps: 643.34306
+  tps: 2145.11045
+  dtps: 305.73467
+  hps: 46.65091
  }
 }

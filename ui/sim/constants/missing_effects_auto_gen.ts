@@ -257,12 +257,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		6323, // Baron's Scepter
-		[
-			"Cause party members within 30 yds to regenerate 4 health every 5 sec.", // 1292142 - https://www.wowhead.com/forever/spell=1292142
-		]
-	],
-	[
 		6331, // Howling Blade
 		[
 			"Reduces target's attack power by 30 for 30s.", // 13490 - https://www.wowhead.com/forever/spell=13490
@@ -943,12 +937,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		[
 			"Reduces the duration of all poison effects applied to you by 10%.", // 1294777 - https://www.wowhead.com/forever/spell=1294777
 			"Removes 1 poison effect.", // 21954 - https://www.wowhead.com/forever/spell=21954
-		]
-	],
-	[
-		18321, // Energetic Rod
-		[
-			"Chance on landing a damaging spell to restore 48 mana to you.", // 1302191 - https://www.wowhead.com/forever/spell=1302191
 		]
 	],
 	[
@@ -1934,7 +1922,7 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 	[
 		273137, // Skum's Bucket
 		[
-			"Restores 835 mana over 24s. Must remain seated while drinking.", // 1291782 - https://www.wowhead.com/forever/spell=1291782
+			"Restores 1046 mana over 24s. Must remain seated while drinking.", // 1291782 - https://www.wowhead.com/forever/spell=1291782
 		]
 	],
 	[
@@ -2983,17 +2971,6 @@ export const MISSING_SET_BONUSES = new Map<number, Map<number, string[]>>([
 				5,
 				[
 					"When struck in combat, has a 10% chance to remove a Disarm effect from yourself. Can only occur once every 60 sec.", // 1302721 - https://www.wowhead.com/forever/spell=1302721
-				],
-			],
-		]),
-	],
-	[
-		1968, // Blessed Plate
-		new Map([
-			[
-				4,
-				[
-					"All party members within 30 yds are blessed, restoring 20 health every 5 sec.", // 1302375 - https://www.wowhead.com/forever/spell=1302375
 				],
 			],
 		]),

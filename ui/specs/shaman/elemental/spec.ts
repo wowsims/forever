@@ -49,6 +49,7 @@ export default defineSpec<Spec.SpecElementalShaman>({
 			Stat.StatStamina,
 			Stat.StatIntellect,
 			Stat.StatSpellDamage,
+			Stat.StatFireDamage,
 			Stat.StatNatureDamage,
 			Stat.StatSpellPiercing,
 			Stat.StatMP5,

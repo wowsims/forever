@@ -16,6 +16,11 @@ import (
 var furbolgs = core.VersusTargets{Families: []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyFurbolg}}
 
 func init() {
+	// Glimmering Mithril Insignia
+	// https://www.wowhead.com/forever/item=10418
+	// Fearless grants resistance for 30 seconds. Fear immunity is outside the combat model.
+	shared.NewSimpleStatActive(10418)
+
 	// Jom Gabbar
 	// Use: Increases attack power by 65 and an additional 65 every 2 sec. Lasts 20 sec. (2 Min Cooldown)
 	core.NewItemEffect(23570, func(agent core.Agent) {
@@ -92,11 +97,6 @@ func init() {
 			},
 			OnExpire: func(aura *core.Aura, sim *core.Simulation) {
 				character.AddStatsDynamic(sim, stats.Stats{stats.Health: -bonusHealth})
-				if character.CurrentHealth() > character.MaxHealth() {
-					// Healing caps health at the maximum, so a heal of 0 trims the excess without
-					// counting it as damage taken.
-					character.GainHealth(sim, 0, healthMetrics)
-				}
 			},
 		})
 

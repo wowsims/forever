@@ -370,6 +370,9 @@ func rowFlags(s *Spell) core.SpellFlag {
 	if s.PushedBack() {
 		flags |= core.SpellFlagPushback
 	}
+	if s.ChannelPushedBack() {
+		flags |= core.SpellFlagChannelPushback
+	}
 	if s.KeepsCombatTimers() {
 		flags |= core.SpellFlagKeepsSwingTimer
 	}
@@ -478,7 +481,7 @@ func applyCost(config *core.SpellConfig, s *Spell) {
 // EV-0116, EV-0219.
 func RegisterAreaCastLanding(unit *core.Unit, cast *Spell) func(sim *core.Simulation) {
 	landing := unit.RegisterSpell(SpellConfig(unit, cast, Magic(core.ProcMaskSpellDamage), Proc(), Tag(1),
-		Flags(core.SpellFlagNoMetrics|core.SpellFlagNoLogs)))
+		Flags(core.SpellFlagNoMetrics|core.SpellFlagNoLogs|core.SpellFlagAreaCastLanding)))
 	return func(sim *core.Simulation) {
 		for _, target := range sim.Encounter.ActiveTargetUnits {
 			landing.CalcAndDealOutcome(sim, target, landing.OutcomeAlwaysHit)

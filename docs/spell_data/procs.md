@@ -200,7 +200,8 @@ A rate priced on something neither the item's entry nor the trigger spell states
 case (`castTimePPM` in `sim/common/forever/items_weapons.go`): each landed harmful spell, one that
 deals no damage included, rolls 21978's procs per minute on the cast time of the cast that launched it,
 at least 1.5 s. The time is read where the cast deals the hit's result, so a missile keeps it after the
-next cast starts. A
+next cast starts. The landing an area channel's cast makes on each enemy (`spelldata.RegisterAreaCastLanding`, which
+sets `SpellFlagAreaCastLanding`) is priced on 1 s, as Moonshadow Stave's rolls on Hurricane read (EV-0115). A
 manager on the main hand's speed would price every hit on the 1.5 s dagger. Scented Runewood Brooch
 269741 goes through `Rate` for the other case: `NewLegacyPPMManagerWithMainHandSpells` prices its
 weapon hits on their weapons and its spell hits on the main-hand weapon's speed, read at the roll, for a
@@ -208,7 +209,7 @@ caster who never swings too.
 
 A set bonus proc whose spell hears melee swings and spell casts at procs per minute gets a listener for each
 (`attachSetBonusProc` in `sim/common/shared/item_sets.go`). The swings roll the rate on their weapon's
-speed. A cast rolls it once on the time it took, at least 1.5 s (`shared.SpellCastPPMTrigger`), and a
+speed, and a Windfury Totem hit rolls nothing (EV-0144). A cast rolls it once on the time it took, at least 1.5 s (`shared.SpellCastPPMTrigger`), and a
 spell's hit or a heal's landing rolls nothing. The casts that roll are those of a damaging or healing
 spell and every other cast whose spell costs mana and is no melee or ranged ability: a seal, a totem,
 the paladin's Judgement. Any other cast rolls nothing, such as one that costs nothing or only rage or

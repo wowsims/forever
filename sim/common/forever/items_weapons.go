@@ -428,6 +428,34 @@ func init() {
 		character.ItemSwap.RegisterProc(11750, character.MakeProcTriggerAura(trigger))
 	})
 
+	// Energetic Rod
+	// https://www.wowhead.com/forever/item=18321/energetic-rod
+	//
+	// Chance on landing a damaging spell to restore 48 mana to you.
+	//
+	// Observed PPM and the spells that roll it, Judgement of Fury among them, in EV-0239.
+	energeticRod := spelldata.MustFind(1302190)
+	judgementOfFury := map[int32]bool{}
+	for _, rank := range spelldata.ByName("Judgement of Fury") {
+		judgementOfFury[rank.ID] = true
+	}
+	shared.NewSpellDataEnergizeProc(shared.SpellDataProc{TriggerSpellID: 1302190,
+		Rate: func(character *core.Character, trigger *core.ProcTrigger) {
+			castTimePPM(energeticRod)(character, trigger)
+			priced := trigger.ExtraCondition
+			harmfulSpells(character, trigger)
+			harmful := trigger.ExtraCondition
+			trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
+				if judgementOfFury[spell.ActionID.SpellID] {
+					return character.IsOpponent(result.Target) && priced(sim, spell, result)
+				}
+				return harmful(sim, spell, result)
+			}
+		}},
+		[]shared.ItemVariant{
+			{ItemID: 18321, ItemName: "Energetic Rod"},
+		})
+
 	// Spinal Reaper
 	// https://www.wowhead.com/forever/item=288901/spinal-reaper
 	//
@@ -675,7 +703,6 @@ func init() {
 	// much damage if applied while behind the target.
 	//
 	// Behind-target bonus in EV-0146.
-	// Rend's ticks meet a tenth of armor (EV-0194).
 	shared.DamageProcExtras[12791] = func(character *core.Character, config *core.SpellConfig) {
 		if !character.PseudoStats.InFrontOfTarget {
 			config.DamageMultiplier *= spelldata.MustFind(config.ActionID.SpellID).EffectN(2).Average()
@@ -951,7 +978,14 @@ func castTimePPM(row *spelldata.Spell) spelldata.ProcOpt {
 				castTime = spell.CurCast.CastTime
 			}
 			delete(castTimes, result)
-			return spell.DefenseType != core.DefenseTypeNone && shared.RollCastTimePPM(sim, character, row, flags, castTime)
+			if spell.DefenseType == core.DefenseTypeNone {
+				return false
+			}
+			// An area channel's cast prices each enemy's landing on 1 s, as Moonshadow Stave on Hurricane reads (EV-0115).
+			if spell.Flags.Matches(core.SpellFlagAreaCastLanding) {
+				return sim.Proc(character.ModifiedProcChance(flags, float64(row.RPPM)*time.Second.Minutes()), row.Name)
+			}
+			return shared.RollCastTimePPM(sim, character, row, flags, castTime)
 		}
 		spelldata.Chance(1)(character, trigger)
 	}

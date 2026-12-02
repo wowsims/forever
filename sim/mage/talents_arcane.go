@@ -144,12 +144,14 @@ func (mage *Mage) registerArcaneConcentration() {
 
 	talentAura := mage.MakeProcTriggerAura(trigger)
 
-	// A Blizzard cast rolls once as the channel starts, however many enemies stand in the area (EV-0116).
+	// A Blizzard cast rolls once as the channel starts, however many enemies stand in the area, at the
+	// share of the talent's chance its rank keeps for its level (EV-0116).
 	// Its landing deals no damage, which the hit trigger does not hear, so this trigger rolls at the
 	// cast. The buff comes a spell batch later, after the cast has used Clearcasting.
-	// TODO: In game a cast gains the buff more often than one roll at the talent's chance gives, in a
-	// window at the cast and a second one 5 to 40 ms later, and has gained it twice and inside a second
-	// of an earlier gain; this roll shares the hit trigger's cooldown (EV-0116).
+	// TODO: Between 12 and 32 levels under the mage the share is the line Revelation's logs fit (EV-0149);
+	// Blizzard's logs settle only its two ends (EV-0116).
+	// TODO: In game a cast at the full share gains less often than one roll at the talent's chance gives
+	// (EV-0116).
 	icd := talentAura.Icd
 	talentAura.AttachProcTrigger(core.ProcTrigger{
 		Name:     "Arcane Concentration - Cast Trigger",
@@ -159,7 +161,8 @@ func (mage *Mage) registerArcaneConcentration() {
 			if !spellData.Blizzard.Contains(spell) || !icd.IsReady(sim) {
 				return false
 			}
-			if !sim.Proc(mage.ModifiedProcChance(trigger.ProcSpellClassFlags, trigger.ProcChance), trigger.Name) {
+			share := core.SpellLevelShare(mage.Level, int32(spelldata.Find(spell.SpellID).SpellLevel))
+			if !sim.Proc(mage.ModifiedProcChance(trigger.ProcSpellClassFlags, trigger.ProcChance)*share, trigger.Name) {
 				return false
 			}
 			icd.Set(sim.CurrentTime + mage.ModifiedProcCooldown(trigger.ProcSpellClassFlags, trigger.ICD))

@@ -19,9 +19,9 @@ func init() {
 
 		config := procSpellConfigAs(character, row, spelldata.Magic(core.ProcMaskEmpty))
 		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-			for _, target := range sim.Encounter.ActiveTargetUnits {
-				spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
-			}
+			spell.CalcAndDealAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, func(sim *core.Simulation, _ *core.Spell) float64 {
+				return damage.DirectAmount(sim)
+			})
 		}
 		breath := character.RegisterSpell(config)
 

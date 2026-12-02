@@ -30,7 +30,7 @@ character_stats_results: {
   final_stats: 0
   final_stats: 3821
   final_stats: 0
-  final_stats: 5147
+  final_stats: 6977
   final_stats: 4245
   final_stats: 97
   final_stats: 27
@@ -40,6 +40,7 @@ character_stats_results: {
   final_stats: 60
   final_stats: 0
   final_stats: 1120
+  final_stats: 0
   final_stats: 5.5
   final_stats: 5.5
   final_stats: 27.3572
@@ -1229,6 +1230,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-GlimmeringMithrilInsignia-10418"
+ value: {
+  dps: 756.52685
+  tps: 479.04977
+  dtps: 4.87034
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-GlovesofHolyMight-867"
  value: {
   dps: 745.46945
@@ -1250,6 +1259,14 @@ dps_results: {
   dps: 756.52685
   tps: 479.04977
   dtps: 4.87034
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-GnomishBattleChicken-10725"
+ value: {
+  dps: 776.57264
+  tps: 476.32115
+  dtps: 4.65792
  }
 }
 dps_results: {
@@ -1839,8 +1856,8 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-RingofSaviors-1447"
  value: {
-  dps: 750.67756
-  tps: 475.90713
+  dps: 750.66082
+  tps: 475.91014
   dtps: 4.68148
  }
 }

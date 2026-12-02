@@ -77,6 +77,7 @@ func applyRaceEffects(agent Agent) {
 
 		bloodFuryID := ActionID{SpellID: 20572}
 
+		// Blood Fury's spell power part raises each school's spell damage too (EV-0238).
 		bloodFuryAura := character.NewTemporaryStatMultiplierAura(Aura{
 			Label:    "Blood Fury",
 			ActionID: bloodFuryID,
@@ -85,6 +86,12 @@ func applyRaceEffects(agent Agent) {
 			{Stat: stats.AttackPower, Multiplier: 1.1},
 			{Stat: stats.RangedAttackPower, Multiplier: 1.1},
 			{Stat: stats.SpellDamage, Multiplier: 1.1},
+			{Stat: stats.ArcaneDamage, Multiplier: 1.1},
+			{Stat: stats.FireDamage, Multiplier: 1.1},
+			{Stat: stats.FrostDamage, Multiplier: 1.1},
+			{Stat: stats.HolyDamage, Multiplier: 1.1},
+			{Stat: stats.NatureDamage, Multiplier: 1.1},
+			{Stat: stats.ShadowDamage, Multiplier: 1.1},
 			{Stat: stats.HealingPower, Multiplier: 1.1},
 		})
 

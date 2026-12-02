@@ -84,6 +84,12 @@ func SetBonusUnsupported(row *spelldata.Spell) []string {
 	return unsupported
 }
 
+// Swing and cast set procs a Windfury Totem hit never rolls (EV-0144).
+var setBonusProcsDeafToCountedSwings = map[int32]bool{
+	450625: true, // Crusader's Wrath
+	450626: true, // The Furious Storm
+}
+
 // The proc of a spell IsSetBonusProc names, kept to the set bonus aura. A spell whose tooltip names the cast
 // as a trigger and that hears melee swings and spells at procs per minute gets a listener for each. The
 // pair shares no cooldown, and no such spell states one.
@@ -97,6 +103,9 @@ func attachSetBonusProc(character *core.Character, setBonusAura *core.Aura, row 
 				castsRollTheRate = true
 				// A spell's cast rolls the rate, so the swing listener hears neither its hit nor a heal's landing.
 				trigger.ProcMask &^= core.ProcMaskSpellDamage | core.ProcMaskSpellHealing
+			}
+			if setBonusProcsDeafToCountedSwings[row.ID] {
+				trigger.HearsCountedSwings = false
 			}
 		})
 	switch shapeOfSetBonusProc(row) {

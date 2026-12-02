@@ -188,6 +188,7 @@ export const makeStatSweepHost = ({ simulatePass, abortType, simDisabled = false
 		runs: new SimRuns(store, { abortType: abortType ?? (async () => {}) }),
 		waitForInit: () => Promise.resolve(),
 		getIterations: () => 1000,
+		raid: { getPlayer: () => null },
 		getShowDamageMetrics: () => store.getState().ui.showDamageMetrics,
 		getShowHealingMetrics: () => store.getState().ui.showHealingMetrics,
 		getShowThreatMetrics: () => store.getState().ui.showThreatMetrics,

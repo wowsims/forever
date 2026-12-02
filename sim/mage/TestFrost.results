@@ -30,7 +30,7 @@ character_stats_results: {
   final_stats: 0
   final_stats: 2284.5
   final_stats: 40
-  final_stats: 4290
+  final_stats: 5740
   final_stats: 6843
   final_stats: 105
   final_stats: 50
@@ -40,6 +40,7 @@ character_stats_results: {
   final_stats: 83
   final_stats: 0
   final_stats: 1120
+  final_stats: 0
   final_stats: 6
   final_stats: 12
   final_stats: 19.653
@@ -706,10 +707,24 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFrost-AllItems-GlimmeringMithrilInsignia-10418"
+ value: {
+  dps: 841.98353
+  tps: 777.2804
+ }
+}
+dps_results: {
  key: "TestFrost-AllItems-GlyphofDeflection-23040"
  value: {
   dps: 841.98353
   tps: 777.2804
+ }
+}
+dps_results: {
+ key: "TestFrost-AllItems-GnomishBattleChicken-10725"
+ value: {
+  dps: 858.83006
+  tps: 779.70437
  }
 }
 dps_results: {
@@ -764,8 +779,8 @@ dps_results: {
 dps_results: {
  key: "TestFrost-AllItems-Headmaster'sCharge-13937"
  value: {
-  dps: 832.06181
-  tps: 769.09083
+  dps: 834.05658
+  tps: 770.40368
  }
 }
 dps_results: {
@@ -876,8 +891,8 @@ dps_results: {
 dps_results: {
  key: "TestFrost-AllItems-LapidisTankardofTidesippe-4696"
  value: {
-  dps: 849.13117
-  tps: 782.87626
+  dps: 850.4093
+  tps: 784.25778
  }
 }
 dps_results: {

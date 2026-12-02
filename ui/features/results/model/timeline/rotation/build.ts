@@ -1,6 +1,6 @@
 import { ResourceType } from '@generated/proto/spell';
 import i18n from '@i18n/config';
-import { ActionId, buffAuraToSpellIdMap, resourceTypeToIcon } from '@sim/proto/action_id';
+import { type ActionId, buffAuraToSpellIdMap, resourceTypeToIcon } from '@sim/proto/action_id';
 import type { AuraUptimeLog, CastLog, ResourceGroupLog } from '@sim/proto/combat_log';
 import { resourceCssName, resourceNames } from '@sim/proto/names';
 import type { UnitMetrics } from '@sim/proto/sim_result';
@@ -328,7 +328,7 @@ export function buildRotationModel({ player, targets, duration, showGcd }: Build
 		});
 
 		playerPets.forEach(({ pet, castsByAbility }) => {
-			const section = addSection(`pet:${pet.name}`, 'pet', pet.name, true, { label: pet.name, actionId: ActionId.fromPetName(pet.name) });
+			const section = addSection(`pet:${pet.name}`, 'pet', pet.name, true, { label: pet.name, actionId: pet.petActionId });
 			ORDERED_RESOURCE_TYPES.forEach(resourceType => addResourceRow(section, resourceType, pet.groupedResourceLogs[resourceType]));
 			addGcdRow(section, pet);
 			castsByAbility.forEach(castLogs => addCastRow(section, castLogs, buffsAndDebuffsById));
