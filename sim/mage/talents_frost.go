@@ -89,7 +89,7 @@ func (mage *Mage) registerIceShards() {
 // additional 10%."
 //
 // Not modelled: both effects act on the slow alone, which does nothing to a boss the sim fights. A
-// Chill rolls for Frostbite or Fingers of Frost per hit, not per second chilled.
+// Chill rolls for Frostbite or Fingers of Frost once per cast or tick, not per second chilled.
 func (mage *Mage) registerPermafrost() {
 	if mage.Talents.Permafrost == 0 {
 		return
@@ -255,10 +255,8 @@ func (mage *Mage) registerFingersOfFrost() {
 		}
 	}
 
-	// A Chill rolls once per wave, however many targets the wave strikes: one Blizzard tick, or one Cone of
-	// Cold cast. The 2026-12-01 hotfix notes name Blizzard's waves; their rule that an area effect does not
-	// roll for every target struck is read as covering every area spell. The condition runs just before
-	// the roll, so the first target the wave lands on takes it.
+	// Each roll comes once per Blizzard tick or Cone of Cold cast, on the first target it lands on. The 2026-12-01
+	// hotfix notes name Blizzard's waves; their rule for area effects is read as covering every area Chill.
 	oncePerWave := func() core.ProcExtraCondition {
 		first, reset := core.OncePerCast()
 		mage.RegisterResetEffect(func(_ *core.Simulation) {
