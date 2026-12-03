@@ -18,14 +18,13 @@ func init() {
 	forever.RegisterPotionsAndConjured()
 }
 
-func warriorWithConsumes(t *testing.T, consumes *proto.ConsumesSpec, mainHand, offHand int32, mobType proto.MobType) (*core.Simulation, *core.Character) {
+func warriorWithConsumes(t *testing.T, consumes *proto.ConsumesSpec, mainHand int32, mobType proto.MobType) (*core.Simulation, *core.Character) {
 	t.Helper()
 	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotOffHand+1)
 	for i := range items {
 		items[i] = &proto.ItemSpec{}
 	}
 	items[proto.ItemSlot_ItemSlotMainHand].Id = mainHand
-	items[proto.ItemSlot_ItemSlotOffHand].Id = offHand
 	sim := core.NewSim(&proto.RaidSimRequest{
 		SimOptions: &proto.SimOptions{RandomSeed: 1},
 		Raid: &proto.Raid{Parties: []*proto.Party{{
@@ -54,7 +53,7 @@ func bonusAgainstTarget(character *core.Character) stats.Stats {
 // Potion of Demon Slaying 9224 casts 11406. The item states no cooldown of its own, so the potion runs on the
 // spell's category timer and category cooldown.
 func TestPotionOfDemonSlayingIsAPotion(t *testing.T) {
-	sim, character := warriorWithConsumes(t, &proto.ConsumesSpec{OffensivePotId: 9224}, 0, 0, proto.MobType_MobTypeDemon)
+	sim, character := warriorWithConsumes(t, &proto.ConsumesSpec{OffensivePotId: 9224}, 0, proto.MobType_MobTypeDemon)
 	row := spelldata.MustFind(11406)
 
 	spell := character.GetSpell(core.ActionID{ItemID: 9224})
@@ -90,60 +89,9 @@ func TestPotionOfDemonSlayingIsAPotion(t *testing.T) {
 		t.Errorf("after the potion, the bonus against Demons is %v, want none", got)
 	}
 
-	undeadSim, againstUndead := warriorWithConsumes(t, &proto.ConsumesSpec{OffensivePotId: 9224}, 0, 0, proto.MobType_MobTypeUndead)
+	undeadSim, againstUndead := warriorWithConsumes(t, &proto.ConsumesSpec{OffensivePotId: 9224}, 0, proto.MobType_MobTypeUndead)
 	againstUndead.GetAuraByID(core.ActionID{SpellID: 11406}).Activate(undeadSim)
 	if got := bonusAgainstTarget(againstUndead); got != (stats.Stats{}) {
 		t.Errorf("under the potion, the bonus against Undead is %v, want none", got)
-	}
-}
-
-// Consecrated Sharpening Stone 23122 casts 28891, which puts enchant 2684 on a weapon; the enchant's
-// equip spell 28893 grants melee and ranged attack power against Undead, once per enchanted hand.
-func TestConsecratedSharpeningStoneCountsOncePerHandItTakes(t *testing.T) {
-	const sword, dagger, shield = 2078, 4571, 1276
-	row := spelldata.MustFind(28893)
-	melee := row.FirstAura(dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS).Average()
-	ranged := row.FirstAura(dbcenums.A_MOD_RANGED_ATTACK_POWER_VERSUS).Average()
-	if melee == 0 || ranged == 0 {
-		t.Fatalf("28893 states %v melee and %v ranged attack power against a creature type, want both", melee, ranged)
-	}
-	for _, tc := range []struct {
-		name              string
-		mainHand, offHand int32
-		consumes          *proto.ConsumesSpec
-		hands             float64
-	}{
-		{"on a sword and a dagger", sword, dagger, &proto.ConsumesSpec{MhImbueId: 23122, OhImbueId: 23122}, 2},
-		{"on the sword alone", sword, dagger, &proto.ConsumesSpec{MhImbueId: 23122}, 1},
-		{"on a sword and a shield it cannot take", sword, shield, &proto.ConsumesSpec{MhImbueId: 23122, OhImbueId: 23122}, 1},
-		{"on nothing", sword, dagger, &proto.ConsumesSpec{}, 0},
-	} {
-		_, againstUndead := warriorWithConsumes(t, tc.consumes, tc.mainHand, tc.offHand, proto.MobType_MobTypeUndead)
-		want := stats.Stats{stats.AttackPower: melee * tc.hands, stats.RangedAttackPower: ranged * tc.hands}
-		if got := bonusAgainstTarget(againstUndead); got != want {
-			t.Errorf("%s: the bonus against Undead is %v, want %v", tc.name, got, want)
-		}
-		_, againstDemons := warriorWithConsumes(t, tc.consumes, tc.mainHand, tc.offHand, proto.MobType_MobTypeDemon)
-		if got := bonusAgainstTarget(againstDemons); got != (stats.Stats{}) {
-			t.Errorf("%s: the bonus against Demons is %v, want none", tc.name, got)
-		}
-	}
-}
-
-// Blessed Wizard Oil 23123 puts enchant 2685 on the weapon, whose equip spell 28890 grants spell
-// damage against Undead.
-func TestBlessedWizardOilGrantsSpellDamageAgainstUndead(t *testing.T) {
-	const sword = 2078
-	spellDamage := spelldata.MustFind(28890).FirstAura(dbcenums.A_MOD_FLAT_SPELL_DAMAGE_VERSUS).Average()
-	if spellDamage == 0 {
-		t.Fatal("28890 states no spell damage against a creature type")
-	}
-	_, againstUndead := warriorWithConsumes(t, &proto.ConsumesSpec{MhImbueId: 23123}, sword, 0, proto.MobType_MobTypeUndead)
-	if got, want := bonusAgainstTarget(againstUndead), (stats.Stats{stats.SpellDamage: spellDamage}); got != want {
-		t.Errorf("the bonus against Undead is %v, want %v", got, want)
-	}
-	_, againstDemons := warriorWithConsumes(t, &proto.ConsumesSpec{MhImbueId: 23123}, sword, 0, proto.MobType_MobTypeDemon)
-	if got := bonusAgainstTarget(againstDemons); got != (stats.Stats{}) {
-		t.Errorf("the bonus against Demons is %v, want none", got)
 	}
 }

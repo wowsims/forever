@@ -144,12 +144,9 @@ A bonus against creature types is an aura the parser attaches like any other (se
 [Spell Data](spell_data/README.md)): Potion of Demon Slaying 9224's spell 11406 grants 180 attack power
 against the creature types its misc value masks (4, Demon), for the row's 300 s, on category 4's
 120 s timer; db.json lists that bonus as a [mob type stat](#stats-dbjson-lists-outside-the-parse). The imbue builder takes the equip spells of the enchant that add nothing to
-the enchant's own stats, which the generator names after the item: Consecrated Sharpening Stone
-23122's enchant 2684 names 28893, and core puts the enchant on each hand whose weapon the masks take.
-28893 grants 99 melee and 99 ranged attack power against Undead once per such hand, since each weapon
-carries its own equip aura and 28893 marks no aura unique. Blessed Wizard Oil 23123's enchant 2685
-names 28890, 58 spell damage against Undead (`A_MOD_FLAT_SPELL_DAMAGE_VERSUS`, mask 32). A wizard
-oil's equip spell is already the enchant's spell damage, and is not named. Elemental Sharpening Stone
+the enchant's own stats, which the generator names after the item, and core puts the enchant on each hand
+whose weapon the masks take. Each weapon carries its own equip aura, so an equip spell that marks no aura
+unique counts once per such hand. A wizard oil's equip spell is already the enchant's spell damage, and is not named. Elemental Sharpening Stone
 18262's enchant 2506 names 22755, 2% crit (`A_MOD_WEAPON_CRIT_PERCENT`) on the melee weapons its mask
 42483 names; the generated entry parses it once per stoned hand with `spelldata.OnHand`, so the crit
 reaches only the attacks of the hand carrying the stone.
