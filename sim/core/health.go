@@ -24,27 +24,32 @@ type healthBar struct {
 	inCombatSpiritRegen      [2]float64    // Health a tick per point of Spirit, the first 50 and those above.
 }
 
-// Out-of-combat health a tick at level 60 is 5/N per point of the first 50 Spirit and 1/M per point above, before
-// the 1.517 every class reads in the logs (EV-0158); {N, M} by class.
-var spiritHealthRegenDivisors = map[proto.Class][2]float64{
-	proto.Class_ClassWarrior: {8, 2},
-	proto.Class_ClassPaladin: {19, 8},
-	proto.Class_ClassHunter:  {25, 8},
-	proto.Class_ClassRogue:   {14, 3},
-	proto.Class_ClassPriest:  {26, 24},
-	proto.Class_ClassShaman:  {29, 14},
-	proto.Class_ClassMage:    {42, 24},
-	proto.Class_ClassWarlock: {39, 22},
-	proto.Class_ClassDruid:   {36, 16},
+// The Spirit a level 60 class needs for out-of-combat health a tick, before the 1.517 every class reads in the logs
+// (EV-0158): 5 health for each perFive of its first 50 Spirit, and 1 health for each perOne above 50.
+type spiritHealthRegenCost struct {
+	perFive float64
+	perOne  float64
+}
+
+var spiritHealthRegenCosts = map[proto.Class]spiritHealthRegenCost{
+	proto.Class_ClassWarrior: {perFive: 8, perOne: 2},
+	proto.Class_ClassPaladin: {perFive: 19, perOne: 8},
+	proto.Class_ClassHunter:  {perFive: 25, perOne: 8},
+	proto.Class_ClassRogue:   {perFive: 14, perOne: 3},
+	proto.Class_ClassPriest:  {perFive: 26, perOne: 24},
+	proto.Class_ClassShaman:  {perFive: 29, perOne: 14},
+	proto.Class_ClassMage:    {perFive: 42, perOne: 24},
+	proto.Class_ClassWarlock: {perFive: 39, perOne: 22},
+	proto.Class_ClassDruid:   {perFive: 36, perOne: 16},
 }
 
 const spiritHealthRegenScale = 1.517
 
 // Keeps a share of the class's out-of-combat Spirit regen going in combat, on the same tick as HP5.
 func (hb *healthBar) regenerateSpiritInCombat(class proto.Class, share float64) {
-	divisors := spiritHealthRegenDivisors[class]
+	cost := spiritHealthRegenCosts[class]
 	scale := share * spiritHealthRegenScale
-	hb.inCombatSpiritRegen = [2]float64{scale * 5 / divisors[0], scale / divisors[1]}
+	hb.inCombatSpiritRegen = [2]float64{scale * 5 / cost.perFive, scale / cost.perOne}
 }
 
 func (hb *healthBar) regenPerTick() float64 {
