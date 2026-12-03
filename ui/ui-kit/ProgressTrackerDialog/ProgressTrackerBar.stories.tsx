@@ -1,6 +1,17 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useEffect, useState } from 'react';
 
-import { ProgressTrackerBar } from './ProgressTrackerBar';
+import { ProgressTrackerBar, type ProgressTrackerBarProps } from './ProgressTrackerBar';
+
+// Steps of uneven size every 100 ms, as a run's reports come, starting over once full.
+const MovingBar = (props: ProgressTrackerBarProps) => {
+	const [progress, setProgress] = useState(0);
+	useEffect(() => {
+		const timer = setInterval(() => setProgress(p => (p >= 1 ? 0 : Math.min(1, p + 0.005 + Math.random() * 0.02))), 100);
+		return () => clearInterval(timer);
+	}, []);
+	return <ProgressTrackerBar {...props} progress={progress} readout={`${Math.round(progress * 3700)} / 3700`} />;
+};
 
 const meta = {
 	title: 'Kit/ProgressTrackerBar',
@@ -17,6 +28,22 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Bar: Story = {};
+
+/** A Target ± run: the readout is the ± reached against the target, while the fill follows the iterations. */
+export const TargetPrecision: Story = {
+	args: { title: undefined, progress: 0.67, readout: '±0.313% → 0.20%' },
+};
+
+/** A Target ± run before its first step, which has no ± and no fraction yet: a pulsing track. */
+export const TargetPrecisionStarting: Story = {
+	args: { title: undefined, progress: undefined, pulse: true, readout: 'calculating' },
+};
+
+/** The fill glides from one report to the next; with reduced motion it steps. */
+export const Moving: Story = {
+	args: { title: 'Running' },
+	render: args => <MovingBar {...args} />,
+};
 
 /** Done, at 40% and not started, as the lines along the bottom of three table rows. */
 export const Line: Story = {

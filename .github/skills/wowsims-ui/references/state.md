@@ -27,18 +27,18 @@ against an in-memory `Env`.
 
 ## Slices and who owns them
 
-| Slice                   | Owner facade                       | Contents                                                                                            |
-| ----------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `ui`                    | `Sim`                              | show\* flags, language, `wasmConcurrency`: presentation                                             |
-| `sim`                   | `Sim`                              | iterations, phase, faction, `fixedRngSeed`, filters, `lastUsedRngSeed(+version)`, `metadataVersion` |
-| `encounter`             | `Encounter`                        | duration, execute proportions, `targets` (replace-on-write)                                         |
-| `raid`                  | `Raid` / `Party`                   | buffs, debuffs, tanks, targetDummies, numActiveParties, `partyBuffs[5]`, `composition[5][5]`        |
-| `players[storeKey]`     | `Player` / `ItemSwapSettings`      | the values, as `PlayerSlice`, plus a per-field version counter `v` keyed by `PLAYER_FIELDS`         |
-| `reforge[storeKey]`     | `ReforgeSettings`                  | gear-optimizer settings (`REFORGE_FIELDS`) and counters                                             |
-| `statWeights[storeKey]` | `StatWeightActionSettings`         | excluded stats, EP precision settings and a counter                                                 |
-| `statSweep[storeKey]`   | `StatSweepSettings`                | the stat sweep's stats, range, step, plotted metric and precision settings, and a counter           |
-| `bulk[storeKey]`        | `ui/sim/settings/bulk_settings.ts` | the batch's items, picker groups, limits, run flags and results, plus `v: { settings, items }`      |
-| `runs`                  | `SimRuns` (`ui/sim/sim_runs.ts`)   | `{ isRunning, isAborting }` per `SimRunKind`: one user-visible operation, not one worker request    |
+| Slice                   | Owner facade                       | Contents                                                                                                                |
+| ----------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `ui`                    | `Sim`                              | show\* flags, language, `wasmConcurrency`: presentation                                                                 |
+| `sim`                   | `Sim`                              | iterations, precision settings, phase, faction, `fixedRngSeed`, filters, `lastUsedRngSeed(+version)`, `metadataVersion` |
+| `encounter`             | `Encounter`                        | duration, execute proportions, `targets` (replace-on-write)                                                             |
+| `raid`                  | `Raid` / `Party`                   | buffs, debuffs, tanks, targetDummies, numActiveParties, `partyBuffs[5]`, `composition[5][5]`                            |
+| `players[storeKey]`     | `Player` / `ItemSwapSettings`      | the values, as `PlayerSlice`, plus a per-field version counter `v` keyed by `PLAYER_FIELDS`                             |
+| `reforge[storeKey]`     | `ReforgeSettings`                  | gear-optimizer settings (`REFORGE_FIELDS`) and counters                                                                 |
+| `statWeights[storeKey]` | `StatWeightActionSettings`         | excluded stats, EP precision settings and a counter                                                                     |
+| `statSweep[storeKey]`   | `StatSweepSettings`                | the stat sweep's stats, range, step, plotted metric and precision settings, and a counter                               |
+| `bulk[storeKey]`        | `ui/sim/settings/bulk_settings.ts` | the batch's items, picker groups, limits, run flags and results, plus `v: { settings, items }`                          |
+| `runs`                  | `SimRuns` (`ui/sim/sim_runs.ts`)   | `{ isRunning, isAborting }` per `SimRunKind`: one user-visible operation, not one worker request                        |
 
 `runs` is keyed by `SimRunKind` and written only through `patchRun`. A bulk sim issues many worker requests under one
 progress bar and one stop button (see `wowsims-bulk-sim`), which is why the unit is the operation.

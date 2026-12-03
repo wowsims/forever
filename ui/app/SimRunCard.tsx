@@ -1,5 +1,4 @@
 import { RESULTS_TAB_ID, useActivateTab } from '@features/hooks/useActivateTab';
-import { IterationsPicker } from '@features/results/components/IterationsPicker';
 import { SimResultsPanel } from '@features/results/components/SimResultsPanel';
 import { SimulateAction } from '@features/results/components/SimulateAction';
 import { StatWeightsAction } from '@features/stat-weights/components/StatWeightsAction';
@@ -18,7 +17,7 @@ import { SidebarActions } from './SidebarActions';
 export interface SimRunActionsProps {
 	host: SimHostObject<any>;
 	sim: Sim;
-	/** Wraps the row when it runs out of room, with Simulate on the top line. */
+	/** Wraps the row, with Simulate alone on the top line. */
 	wrap?: boolean;
 	className?: string;
 }
@@ -42,9 +41,9 @@ export const SimRunActions = ({ host, sim, wrap = false, className }: SimRunActi
 				testId="sim-run-card-run-row">
 				<StatWeightsAction />
 				<SidebarActions registry={host.sidebar} />
-				{/* Last although a registered action orders itself (`order-20`), and as wide as the row leaves it. */}
+				{/* Last although a registered action orders itself (`order-20`), and as wide as the row leaves it; on a line of its own where the row wraps. */}
 				{!host.simDisabled && (
-					<div className="order-last min-w-24 flex-1">
+					<div className={clsx('order-last min-w-24 flex-1', wrap && 'basis-full')}>
 						<SimulateAction />
 					</div>
 				)}
@@ -57,7 +56,7 @@ export interface SimRunCardProps {
 	/** Null on the render that builds the containers it is constructed from. */
 	host: SimHostObject<any> | null;
 	sim: Sim;
-	/** Under the iterations; the dock carries them itself below `lg`. */
+	/** At the top of the card; the dock carries them itself below `lg`. */
 	actions?: ReactNode;
 }
 
@@ -68,7 +67,7 @@ export const SimRunCard = ({ host, sim, actions }: SimRunCardProps) => {
 
 	return (
 		<SidebarDisabledContext value={!!host?.disabled}>
-			<RunCard testId="sim-run-card" loading={status === 'loading'} controls={runs && <IterationsPicker sim={sim} />} action={actions}>
+			<RunCard testId="sim-run-card" loading={status === 'loading'} action={actions}>
 				{host && (
 					<>
 						<SimResultsPanel
