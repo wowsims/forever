@@ -2110,46 +2110,46 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-DefaultTalents-PrepullClearcasting-adaptive-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 874.93817
-  tps: 645.12478
+  dps: 881.15651
+  tps: 649.58519
   hps: 45.08917
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-DefaultTalents-PrepullClearcasting-adaptive-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 874.93817
-  tps: 645.12478
+  dps: 881.15651
+  tps: 649.58519
   hps: 45.08917
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-DefaultTalents-PrepullClearcasting-adaptive-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 906.27188
-  tps: 665.71728
-  hps: 46.8175
+  dps: 914.07626
+  tps: 671.18692
+  hps: 46.76667
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-DefaultTalents-PrepullClearcasting-adaptive-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 487.08369
-  tps: 348.22989
+  dps: 488.21211
+  tps: 348.80025
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-DefaultTalents-PrepullClearcasting-adaptive-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 487.08369
-  tps: 348.22989
+  dps: 488.21211
+  tps: 348.80025
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-DefaultTalents-PrepullClearcasting-adaptive-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 520.61456
-  tps: 375.48775
+  dps: 527.65718
+  tps: 379.7789
  }
 }
 dps_results: {
@@ -2245,46 +2245,46 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-Hybrid-PrepullClearcasting-adaptive-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 826.52019
-  tps: 611.44943
-  hps: 46.29222
+  dps: 827.62791
+  tps: 612.07096
+  hps: 46.24139
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-Hybrid-PrepullClearcasting-adaptive-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 826.52019
-  tps: 611.44943
-  hps: 46.29222
+  dps: 827.62791
+  tps: 612.07096
+  hps: 46.24139
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-Hybrid-PrepullClearcasting-adaptive-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 846.88215
-  tps: 624.14061
-  hps: 47.98667
+  dps: 856.85759
+  tps: 630.34223
+  hps: 48.44417
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-Hybrid-PrepullClearcasting-adaptive-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 455.10082
-  tps: 325.34323
+  dps: 453.99178
+  tps: 324.47863
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-Hybrid-PrepullClearcasting-adaptive-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 455.10082
-  tps: 325.34323
+  dps: 453.99178
+  tps: 324.47863
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-Hybrid-PrepullClearcasting-adaptive-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 483.37186
-  tps: 348.50897
+  dps: 483.58262
+  tps: 348.37707
  }
 }
 dps_results: {
