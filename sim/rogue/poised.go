@@ -8,25 +8,27 @@ import (
 var poisedPassive = spelldata.MustFind(1328825)
 var poisedBuff = poisedPassive.Refs()[0]
 
-// "While at maximum Energy, and out of combat, reduce the Energy cost of your next ability." Not in game
-// files; the passive only procs a marker aura on entering combat. Every fight starts out of combat at full
-// energy, so the buff is up from the start, and it comes back whenever energy refills before the pull.
+// "While at maximum Energy, and out of combat, reduce the Energy cost of your next ability." No full-energy
+// rule in game files; the passive only procs a marker aura on entering combat. Every fight starts out of combat
+// at full energy, so the buff is up from the start, and it comes back whenever energy refills before the pull.
 func (rogue *Rogue) registerPoised() {
 	aura := rogue.RegisterAura(spelldata.AuraConfig(poisedBuff))
 	spelldata.ParseEffects(&rogue.Character, aura, poisedBuff)
-	// Before the pull, rechecks when energy should be full, since a cast in between can take more of it.
+	// Checks again when regen should fill energy, and last just before the pull, since a cast can take more
+	// energy in between and another source can fill it sooner.
 	var regainAtFullEnergy func(sim *core.Simulation)
 	regainAtFullEnergy = func(sim *core.Simulation) {
-		at := sim.CurrentTime + rogue.TimeToTargetEnergy(sim, rogue.MaximumEnergy())
-		if aura.IsActive() || at >= 0 {
+		if aura.IsActive() || sim.CurrentTime >= 0 {
 			return
 		}
-		if at > sim.CurrentTime {
+		if rogue.CurrentEnergy() >= rogue.MaximumEnergy() {
+			aura.Activate(sim)
+			aura.SetStacks(sim, aura.MaxStacks)
+			return
+		}
+		if at := min(sim.CurrentTime+rogue.TimeToTargetEnergy(sim, rogue.MaximumEnergy()), -1); at > sim.CurrentTime {
 			sim.AddPendingAction(core.NewDelayedAction(core.DelayedActionOptions{DoAt: at, OnAction: regainAtFullEnergy}))
-			return
 		}
-		aura.Activate(sim)
-		aura.SetStacks(sim, aura.MaxStacks)
 	}
 	// The discount reaches finishers that hit nothing, Slice and Dice and Blade Flurry among them, so the
 	// charge goes when a cast of the abilities the buff names completes, not when one lands.

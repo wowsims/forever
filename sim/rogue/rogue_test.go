@@ -1292,7 +1292,6 @@ func TestBladeFlurryCopyPaysTheSecondTargetsArmor(t *testing.T) {
 // A prepull Blade Flurry uses Poised, and the buff is back at the pull once energy refills out of combat.
 func TestPoisedReturnsWhenEnergyRefillsBeforeThePull(t *testing.T) {
 	player := &proto.Player{
-		Name:          "Rogue",
 		Race:          proto.Race_RaceHuman,
 		Class:         proto.Class_ClassRogue,
 		Equipment:     core.GetGearSet("../../ui/specs/rogue/dps/gear_sets", "muti").GearSet,
@@ -1311,7 +1310,7 @@ func TestPoisedReturnsWhenEnergyRefillsBeforeThePull(t *testing.T) {
 		SimOptions: &proto.SimOptions{RandomSeed: 1},
 	}, simsignals.CreateSignals())
 	rogue := sim.Raid.Parties[0].Players[0].(RogueAgent).GetRogue()
-	poised := rogue.GetAuraByID(core.ActionID{SpellID: poisedBuff.ID})
+	poised := auraOf(t, rogue, poisedBuff.ID)
 	sim.Reset()
 	sim.PrePull()
 
@@ -1324,10 +1323,10 @@ func TestPoisedReturnsWhenEnergyRefillsBeforeThePull(t *testing.T) {
 	if !used || !refilled {
 		t.Fatalf("before the pull Blade Flurry used Poised %v and energy refilled after it %v, want both", used, refilled)
 	}
-	withBuff := rogue.SinisterStrike.Cost.GetCurrentCost()
 	if !poised.IsActive() {
 		t.Fatal("Poised is down at the pull after energy refilled out of combat")
 	}
+	withBuff := rogue.SinisterStrike.Cost.GetCurrentCost()
 	poised.Deactivate(sim)
 	if without := rogue.SinisterStrike.Cost.GetCurrentCost(); withBuff >= without {
 		t.Errorf("Sinister Strike costs %v with Poised and %v without, want less with it", withBuff, without)
