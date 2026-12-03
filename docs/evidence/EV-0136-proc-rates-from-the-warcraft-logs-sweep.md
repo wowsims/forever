@@ -1,11 +1,12 @@
 # EV-0136: Proc rates of 101 items and a set bonus from the Warcraft Logs sweep
 
-- Claim: each item and set bonus below procs at the rate its section gives, priced on each landed hit's weapon base speed;
-  a rate whose item has 5 or more wearers and a 95% interval within 10% of it either side is measured, every other one
-  observed, except in the sections that name a later count, which take that count's test; and a Windfury Totem hit
-  counts as a melee swing for the procs whose rows hear melee swings, Unsealed Wrath excepted. In these reports, up to
-  2026-11-16, the Windfury hit grants no rage and spends a warrior Flurry charge; from push 114115 it grants a main-hand
-  white hit's rage and spends no Flurry charge (EV-0138).
+- Claim: each item and set bonus below procs at the rate its section gives, priced on each landed hit's weapon base
+  speed (a spell landing on its cast time, 1.5 s at least, where its section says so); a rate whose item has 5 or more
+  wearers and a 95% interval within 10% of it either side is measured, every other one observed, except in the sections
+  that name a later count, which take that count's test; and a Windfury Totem hit counts as a melee swing for the procs
+  whose rows hear melee swings, Unsealed Wrath excepted. In these reports, up to 2026-11-16, the Windfury hit grants no
+  rage and spends a warrior Flurry charge; from push 114115 it grants a main-hand white hit's rage and spends no Flurry
+  charge (EV-0138).
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights each section's table names; 600
   reports in all for the rates, and the 209 reports the Windfury Totem section lists
 - Game build: 1.60.1.70425 to 1.60.1.70938 by report date; each item's section gives its date span, and the hotfix each
@@ -36,6 +37,7 @@
 - Later count: Felstriker, §Count of the 2026-11-15 to 2026-12-01 reports
 - Later count: Claw of the Shadowmancer, Grimclaw and Julie's Dagger, §Count of the 2026-11-07 to 2026-12-01 reports
 - Later count: Taran Icebreaker and Twilight Maul, §Count of the 2026-11-13 to 2026-12-02 reports
+- Later count: Lord Sakrasis' Scepter and Scented Runewood Brooch, §Count of the 2026-11-12 to 2026-12-02 reports
 
 ## Method
 
@@ -2278,6 +2280,19 @@ X8z9dgD6HRTZ24Vc 23; XaF296wZvArq7Qxh 2-6, 8-19, 21; fCB4wQt3NWm6k8M9 5-7; gvWZG
 qbtZdThvBCXVcfAW 1-6; rfvtaC13gNqRx4Az 1-3; v1bPdgDtXypHncfN 1-4; yPVkKpqtfJM27WFB 6-7; yjV6m7kpfgaPzXxt 5-9;
 zKgGQA6BqvcJtYZ9 1-3.
 
+## Lord Sakrasis' Scepter (5028)
+
+- Count: §Count of the 2026-11-12 to 2026-12-02 reports
+- Proc: equip proc 1326019 (the game files' 2 PPM, `SpellProcsPerMinute` 455), logged as 1312330; rolls on harmful
+  spells
+- Rate: 2 PPM, the game files'
+
+40 procs on 702 lone cast-spell landings, 2 wearers: 1.94 PPM on a Mage and 2.12 on a Warlock, each landing priced on
+its cast time, 1.5 s at least. Landings of spells with no defense type roll nothing: 0 procs on 123 lone landings
+(Flamestrike's and Arcane Blast's no-defense ranks), where the magic ones read 38 on 1,816.
+
+Reports: J9LGCrcWRhw4NmQX; r26pHAJYgVTcXFaw.
+
 ## Mana Channeling Wand (18483)
 
 - Count: §Count of the 2026-11-06 to 2026-11-22 reports
@@ -2646,21 +2661,48 @@ rgKPxdF6G3NbMzmj 1-3; tCprA1RmvTcJkq3D 4; tdYLMmfgcAJCTWyr 8, 10-12; yJmtnzPNDVK
 
 ## Scented Runewood Brooch (269741)
 
-- Proc: equip proc 1318323, logged as 1318324; rolls on harmful spells, melee abilities, melee swings, ranged abilities, ranged auto attacks
-- Only against Furbolg targets (its tooltip); counted on hits against Blackmaw creatures, melee, ranged and spell hits alike
-- Sim rate: 1.2 PPM, observed; measured 1.13 PPM [0.79, 2.17], 5 wearers, 5 runs, 235 procs on 4140 hits
-- The table prices spell hits on the main-hand weapon's speed: the Mage's and the Priest's rows read 3.0 s and 3.3 s a
-  hit, their staves' speeds. These logs do not settle how a spell hit is priced; the sim prices it on its cast time, 1.5 s
-  at least, by the owner's ruling of 2026-12-02
-- Reports from 2026-11-13 to 2026-11-15
+- Count: §Count of the 2026-11-12 to 2026-12-02 reports
+- Proc: equip proc 1318323, logged as 1318324 (a missile, 25 yd/s); rolls on harmful spells, melee abilities, melee
+  swings, ranged abilities and ranged auto attacks, only against Furbolg targets (its tooltip)
+- Rate: 1.6 PPM, observed
 
-| Report           | Fights               | Class   | Slot    | Hand split | Procs | Hits |  PPM | Left out |
-| ---------------- | -------------------- | ------- | ------- | ---------- | ----: | ---: | ---: | -------- |
-| Hwq97xLh6gv8ZPrY | all in Blackmaw Hold | Paladin | trinket |            |    61 | 1027 | 1.11 |          |
-| MR8g1PhjbDN3tpkv | all in Blackmaw Hold | Priest  | trinket |            |    11 |   63 | 3.14 |          |
-| Q7V24RA9HTg6F38p | all in Blackmaw Hold | Hunter  | trinket |            |    74 |  706 | 1.90 |          |
-| fNMJcqDHb9ZzPLnk | all in Blackmaw Hold | Rogue   | trinket |            |    75 | 1484 | 1.22 |          |
-| wa7j4vxdLRZtfDcT | all in Blackmaw Hold | Mage    | trinket |            |    14 |  225 | 1.24 |          |
+289 procs on 5,120 rolling hits against Blackmaw creatures, 45 wearers, paladins out: all hits 1.60 [1.35, 1.88]. No
+lone-unit rate checks it, so it is observed. Weapon hits are priced on their weapon's speed and spell landings on their
+cast time, 1.5 s at least. Paladins in, 1.63 [1.39, 1.92] on 303 procs; their own 14 procs on 108 hits read 2.44.
+
+The two sides read alike. Weapon side, one-hand wearers: 1.48 [1.19, 1.88], 147 procs on 2,039 hits, 16 wearers.
+Spell side, casters' spell landings: 1.76 [1.35, 2.13], 142 procs on 3,081 landings, 33 wearers. Spell side against
+weapon side: 1.15 [0.81, 1.51] with paladins' weapon hits in.
+
+A spell landing does not roll on the main-hand weapon's speed. Priced that way, the spell side fits worse than on its
+cast time by 12.7 [0.6, 27.1] in log-likelihood, and worse than a flat chance per landing by 12.8 [1.8, 25.4]. Its
+chance per landing does not grow with the main hand's speed: 4.3% under 2.6 s (790 landings), 4.0% from 2.6 to 3.1 s
+(747) and 3.7% from 3.1 s (777). Cast time and a flat 4.6% [3.6, 5.6] a landing fit the same (0.0 [-3.9, 4.2]): 92
+landings with a cast of 1.6 s or more hold 4 procs.
+
+| Class   | Side   | Wearers | Procs |  Hits |  PPM |
+| ------- | ------ | ------: | ----: | ----: | ---: |
+| Mage    | spells |      11 |    95 | 2,072 | 1.71 |
+| Hunter  | weapon |       3 |    51 |   644 | 1.57 |
+| Warrior | weapon |       9 |    49 |   670 | 1.90 |
+| Shaman  | weapon |       4 |    47 |   725 | 1.14 |
+| Druid   | spells |      10 |    26 |   384 | 2.67 |
+| Paladin | weapon |       5 |    14 |   108 | 2.44 |
+| Shaman  | spells |       4 |     8 |   213 | 1.49 |
+| Warlock | spells |       2 |     7 |   176 | 1.59 |
+| Priest  | spells |       6 |     6 |   236 | 1.02 |
+
+Reports: 2jVhab7AdFmZ9BcH; 2tCNaTJf49KWyVLk; 3nD1Bhczq42xVdtW; 3wdcpxfWDTPQvZ8C; 46L9zCxcXgd2vPMr; 4mchP7vLVyZBHAt8;
+6gkphC9GcnFyP2mt; 74WXQ8yBjJLFbPV3; 7zM9N8Jhx2vXmCrQ; 9Mv4GbYtT6qfVpZA; BXKt3zn7AGkjYNvp; C7wkTAgYVP3M8v2B;
+D1d93QwkgLVrxZvn; Fg83ZxyHYa6CqcdR; FwTfK7dHCQbt2GV1; Hwq97xLh6gv8ZPrY; Jtp3TQPnv1aC9ZNj; JvxrtbgqZVPCYMRF;
+KqZ6xWAfDLGrVjYJ; MDTZ9pVnrLyHQ2BP; MR8g1PhjbDN3tpkv; MypmYhB3RX9FJ7Kx; N4CjrdPD6FhKtaY2; Q7V24RA9HTg6F38p;
+RFMzcj7QY9wyd6tL; RY1yA2PFCBwb4MZa; RdL8pxrjn9fkyBg1; RvxZG91C3qyWrmMT; TjmV6KP7N1AnCrtw; VjMhYw92Kfyzbg3T;
+XvA8ngYwtWrz4HCT; Y96q1TVjdmtDrL3a; ZqhBKYbgQ4dWGkpD; a6mpAChd8PcBn2QH; aNqLWKR7BXydp89v; agMAYFtyvG4hQkbH;
+ctvDNHfYaXZ1R4L7; dxZCXJvPLKAB3cnQ; gXVAc7G6K1xzZfpk; hKytQF7q9ZGLDx16; hnZqDRzfyXtvPkw1; k8jfHmG1dVYNvxwh;
+kCAvWahQ6n7yd3rZ; kpwtR3yJmZMVCYrf; mhbXcFqf9xTaA1NP; nXdfYAak78pHM2GV; nrzyZw3aBbxRLW2A; p2JcQXGLmaM6Cknd;
+pkcb2tvKYL8JW6gH; pzBvhjtCD9VRf2mP; qjdHMcyhRX94kJAP; t2z1VPDRbwZqfcKN; vF3fwb7aQ9BgGmWt; w2tT3y9DfqpRFKmY;
+w638C9zJtXWfHcQF; wa7j4vxdLRZtfDcT; yz1BF9jCYd6cWPMq; z7bRhAjxtawPWKyN; z9NjAdVGktBMbYZh; zVwv8JZqDNG9f1yx;
+zmTNyXkfqtpgcM1H.
 
 ## Scorpion Sting (1265)
 
@@ -3953,3 +3995,26 @@ remaining hits carries the same factor: the lone-unit rates, the class rows and 
 
 The count is EV-0247 §Method, run on these weapons. On Taran Icebreaker and Twilight Maul, measured, the classes past
 the first give 1% and 2% of the rolling hits.
+
+## Count of the 2026-11-12 to 2026-12-02 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports each section naming this count lists, from
+  every wearer stream on disk for its item: 63 reports
+- Game build: 1.60.1.70888 to 1.60.1.71139 by report date (70938 from 2026-11-13 01:36 UTC, 70959 from 2026-11-17 15:19
+  UTC, 71037 from 2026-11-20 18:23 UTC, 71091 from 2026-11-24 15:21 UTC in the US and 2026-11-25 02:19 UTC in the EU,
+  71139 from 2026-11-25 19:14 UTC in the US and the EU); 39 reports of the count start after hotfix push 114313
+  (2026-11-20 23:47 UTC) and 28 after 2026-11-24 01:00 UTC. The sim's item database is 1.60.1.71139, push 114510; the
+  hotfix each player ran is not recorded
+- Date: 2026-11-12 to 2026-12-02
+- Pull request: #1358
+
+Each wearer event counts once where a report repeats it, and the same run in two reports counts once. A landing is a
+landed hit or debuff apply of the wearer; ticks roll nothing. Scented Runewood Brooch counts hits on Blackmaw
+creatures only, the targets its procs land on. Its proc flies at 25 yd/s and lands up to about 1.2 s after its hit, so
+a wearer's landings on one target group into runs whose gaps exceed 1,300 ms, and a run's procs are its own. A run
+holding a hit of unknown rolls (a wand shot, a pulse, an ability that rolls twice) is left out, as are feral druids'
+and dual wielders' weapon hits. Each run's expected procs are the sum of its hits' chances, and the rate and the fits
+are Poisson over runs, with intervals from a 2,000-draw bootstrap over wearers; a window of 1,600 ms reads the same.
+Lord Sakrasis' Scepter's proc lands with its hit: a lone landing has no other landing on its target within 300 ms,
+and a proc from 20 ms before to 100 ms after it is its own. A landing's cast time runs from its spell's begincast to
+the cast it came from, capped at the spell's base cast time. Scripts and results in `forever-brooch-spell-1203`.

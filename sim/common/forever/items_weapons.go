@@ -433,10 +433,7 @@ func init() {
 	//
 	// Smite your target with the power of the holy spring, inflicting 56 Holy damage.
 	//
-	// The game files' 2 PPM (SpellProcsPerMinute 455), priced on the cast time as Moonshadow Stave's is,
-	// by the owner's ruling of 2026-12-02; no log measures it yet.
-	// 1326019 also hears harmful spells with no damage class (PROC_FLAG_DEAL_HARMFUL_ABILITY), which
-	// castTimePPM turns away as the staves' logs read; whether the scepter rolls them is unmeasured.
+	// Cast-time pricing in EV-0136.
 	sakrasis := spelldata.MustFind(1326019)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1326019, BuffSpellID: 1312330,
 		Rate: func(character *core.Character, trigger *core.ProcTrigger) {

@@ -884,9 +884,8 @@ func tabletMissileCaster(seed int64) (*core.Simulation, *core.Character) {
 	return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
 }
 
-// Scented Runewood Brooch 269741's 1318323 rolls its spell's procs per minute on the main hand's speed
-// for a landed main-hand swing and on 1.5 s for a landed instant spell hit, and casts 1318324 on the
-// target, but only when the target is a Furbolg. The combat log names the item on the damage.
+// Scented Runewood Brooch 269741 rolls 1318323's rate on the main hand's speed for a swing and on 1.5 s for
+// an instant spell hit, and casts 1318324 only on a Furbolg.
 func TestScentedRunewoodBroochProcsOnlyAgainstFurbolg(t *testing.T) {
 	sim, character := trinketWarriorWielding(t, 269741, 810, 0)
 	proc := character.GetAura("Scented Runewood Brooch")
@@ -938,8 +937,7 @@ func TestScentedRunewoodBroochProcsOnlyAgainstFurbolg(t *testing.T) {
 	}
 }
 
-// Scented Runewood Brooch 269741 rolls its spell's procs per minute on a caster's instant spell hit on
-// 1.5 s, whatever weapon the caster holds and never swings.
+// Scented Runewood Brooch 269741 prices a caster's instant spell hit on 1.5 s, whatever main hand they hold.
 func TestScentedRunewoodBroochProcsOnACastersSpellsOnTheirCastTime(t *testing.T) {
 	const slow, fast = 810, 776
 	if core.GetItemByID(slow).SwingSpeed == core.GetItemByID(fast).SwingSpeed {

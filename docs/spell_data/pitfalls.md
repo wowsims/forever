@@ -97,5 +97,5 @@ condition is met", and the tooltip says whether the column means a chance or tha
 instead of the column.
 
 **A proc spell with no stated rate panics when the trigger is built.** `ProcChancePPM` with no
-`SpellProcsPerMinute` rate and no override behind it means the game files state nothing anywhere, so `spelldata.ProcTrigger` demands a `PPM()` and
-does not build a listener that fires on every hit.
+`SpellProcsPerMinute` rate and no override behind it means the game files state nothing anywhere, so
+`spelldata.ProcTrigger` demands a `PPM()` and does not build a listener that fires on every hit.

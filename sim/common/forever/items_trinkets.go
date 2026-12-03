@@ -287,9 +287,7 @@ func init() {
 	//
 	// Harmful spell casts and attacks against Furbolg have a chance to deal 105 Nature damage.
 	//
-	// Observed PPM in EV-0136.
-	// A spell hit rolls on its cast time, 1.5 s at least, as Highborne Research Tablet's do (EV-0131), by the
-	// owner's ruling of 2026-12-02; the logs do not settle it yet (EV-0136).
+	// Observed PPM and its spell-hit pricing in EV-0136.
 	// Its on-use, Irresistible Scent 1296664, charms the target, which the sim does not model.
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1318323, BuffSpellID: 1318324,
 		Rate: func(character *core.Character, trigger *core.ProcTrigger) {

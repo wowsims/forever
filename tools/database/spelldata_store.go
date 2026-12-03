@@ -519,9 +519,8 @@ func (t *spellTables) loadAuraOptions(db *sql.DB) error {
 	})
 }
 
-// The sim rolls a per-minute rate on the hits the trigger hears, with no modifier, so a rate stated
-// in a shape it cannot roll stops the generator. Flag 1, set on 455, the one rate the game files
-// state, has no known meaning and changes nothing; any other bit is refused until it is read.
+// Stops the generator on a per-minute rate the sim cannot roll: no rate, a modifier, or a flag other than
+// 1, whose meaning is unknown and which the sim ignores.
 func checkProcsPerMinute(spellID, rateID int32, rate sql.NullFloat64, flags, mods int64) error {
 	switch {
 	case !rate.Valid:

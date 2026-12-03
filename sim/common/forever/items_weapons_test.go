@@ -1206,9 +1206,8 @@ func TestKindlingStaveRollsLandedHarmfulSpellsOnTheirCastTime(t *testing.T) {
 	}
 }
 
-// Lord Sakrasis' Scepter 5028 rolls 1326019 on each landed harmful spell at the procs per minute its
-// SpellProcsPerMinute states, priced on the cast time of the landing spell's cast, for a wearer who never
-// swings too. A white swing never rolls it. Each proc casts 1312330 at the enemy hit.
+// Lord Sakrasis' Scepter 5028 rolls 1326019's rate on each landed harmful spell's cast time, and never on a
+// white swing.
 func TestLordSakrasisScepterRollsLandedHarmfulSpellsOnTheirCastTime(t *testing.T) {
 	sim, character := weaponWearerFor(t, proto.Class_ClassDruid, 5028, 1, 7200)
 	character.AutoAttacks.CancelAutoSwing(sim)
