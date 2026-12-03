@@ -10,10 +10,9 @@ func (warlock *Warlock) registerDeathCoil() {
 	rankedSpell := spellData.DeathCoil.ByID(17926)
 	deathCoilHit := rankedSpell.EffectN(1)
 
-	healthMetrics := warlock.NewHealthMetrics(core.ActionID{SpellID: rankedSpell.ID})
-
 	config := spelldata.SpellConfig(&warlock.Unit, rankedSpell, spelldata.Magic(core.ProcMaskSpellDamage))
 	config.ClassSpellMask = WarlockSpellDeathCoil
+	heal := warlock.RegisterLeechHeal(config)
 
 	// Roll the damage and to hit, then land it after the travel time and heal for what it dealt
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
@@ -21,8 +20,7 @@ func (warlock *Warlock) registerDeathCoil() {
 		spell.DealCastResult(sim, result)
 		spell.WaitTravelTime(sim, func(sim *core.Simulation) {
 			spell.DealDamage(sim, result)
-			heal := result.Damage * warlock.PseudoStats.SelfHealingMultiplier * warlock.PseudoStats.HealingTakenMultiplier
-			warlock.GainHealth(sim, heal, healthMetrics)
+			heal(sim, result.Damage*warlock.PseudoStats.SelfHealingMultiplier)
 		})
 	}
 
