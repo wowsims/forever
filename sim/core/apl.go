@@ -516,7 +516,7 @@ func (apl *APLRotation) DoNextAction(sim *Simulation) {
 
 	if apl.unit.IsChanneling() {
 		// The ticks and the channel's end look again only with the GCD ready, so a pass that leaves no look
-		// pending, such as one a queued cast or a swing pulled early, leaves one at the GCD's end.
+		// pending leaves one at the GCD's end.
 		defer func() {
 			if apl.unit.RotationTimer.IsReady(sim) && !apl.unit.GCD.IsReady(sim) {
 				apl.unit.SetRotationTimer(sim, apl.unit.GCD.ReadyAt())

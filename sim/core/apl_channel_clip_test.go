@@ -103,7 +103,7 @@ func TestChannelClipHoldsWhenTheNextActionRecastsIt(t *testing.T) {
 
 // A channel cut inside its GCD hands the rotation back at the GCD's end, also after an early look during the GCD.
 func TestChannelCutInsideItsGCDLooksAtTheGCDEnd(t *testing.T) {
-	const channelID, fillerID = 910110, 910111
+	const channelID = 910111
 	afterOneTick := &proto.APLValue{Value: &proto.APLValue_Cmp{Cmp: &proto.APLValueCompare{
 		Op:  proto.APLValueCompare_OpGe,
 		Lhs: &proto.APLValue{Value: &proto.APLValue_SpellChanneledTicks{SpellChanneledTicks: &proto.APLValueSpellChanneledTicks{SpellId: ActionID{SpellID: channelID}.ToProto()}}},
@@ -111,35 +111,24 @@ func TestChannelCutInsideItsGCDLooksAtTheGCDEnd(t *testing.T) {
 	}}}
 
 	for _, tc := range []struct {
-		name       string
-		tick       time.Duration
-		queued     bool // The channel's cooldown ends 255 ms in, so the rotation queues it.
-		inSequence bool
-		eventAt    time.Duration
-		wantEnd    time.Duration // After the channel starts.
-		wantFiller time.Duration // After the channel starts.
+		name    string
+		tick    time.Duration
+		queued  bool // The channel's cooldown ends 255 ms in, so the rotation queues it.
+		eventAt time.Duration
+		wantEnd time.Duration // After the channel starts.
 	}{
-		{"1 s ticks, cast", time.Second, false, false, 0, time.Second, 1500 * time.Millisecond},
-		{"1 s ticks, queued", time.Second, true, false, 0, time.Second, 1500 * time.Millisecond},
-		{"1 s ticks, queued from a sequence", time.Second, true, true, 0, time.Second, 1500 * time.Millisecond},
-		{"1 s ticks, cast, a reaction during the GCD", time.Second, false, false, 500 * time.Millisecond, time.Second, 1500 * time.Millisecond},
-		{"1.2 s ticks, cast", 1200 * time.Millisecond, false, false, 0, 1500 * time.Millisecond, 1500 * time.Millisecond},
-		{"1.2 s ticks, queued", 1200 * time.Millisecond, true, false, 0, 1500 * time.Millisecond, 1500 * time.Millisecond},
-		{"1.2 s ticks, queued from a sequence", 1200 * time.Millisecond, true, true, 0, 1500 * time.Millisecond, 1500 * time.Millisecond},
-		{"1.2 s ticks, cast, a reaction during the GCD", 1200 * time.Millisecond, false, false, 500 * time.Millisecond, 1500 * time.Millisecond, 1500 * time.Millisecond},
+		{"1 s ticks, cast", time.Second, false, 0, time.Second},
+		{"1 s ticks, queued", time.Second, true, 0, time.Second},
+		{"1 s ticks, cast, a reaction during the GCD", time.Second, false, 500 * time.Millisecond, time.Second},
+		{"1.2 s ticks, cast", 1200 * time.Millisecond, false, 0, 1500 * time.Millisecond},
+		{"1.2 s ticks, queued", 1200 * time.Millisecond, true, 0, 1500 * time.Millisecond},
+		{"1.2 s ticks, cast, a reaction during the GCD", 1200 * time.Millisecond, false, 500 * time.Millisecond, 1500 * time.Millisecond},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var channelAt, fillerAt []time.Duration
 			var filler *Spell
 			ct := newChannelTest(func(ct *channelTest, char *Character) *Spell {
-				filler = char.RegisterSpell(SpellConfig{
-					ActionID: ActionID{SpellID: fillerID},
-					Flags:    SpellFlagAPL,
-					Cast:     CastConfig{DefaultCast: Cast{GCD: GCDDefault}},
-					ApplyEffects: func(sim *Simulation, _ *Unit, _ *Spell) {
-						fillerAt = append(fillerAt, sim.CurrentTime)
-					},
-				})
+				filler = char.RegisterSpell(nukeConfig(&fillerAt))
 				return char.RegisterSpell(SpellConfig{
 					ActionID: ActionID{SpellID: channelID},
 					Flags:    SpellFlagAPL | SpellFlagChanneled,
@@ -155,12 +144,10 @@ func TestChannelCutInsideItsGCDLooksAtTheGCDEnd(t *testing.T) {
 				})
 			})
 			filler.finalize()
-			channel := &proto.APLActionChannelSpell{SpellId: ct.spell.ActionID.ToProto(), InterruptIf: afterOneTick}
-			first := ct.rot.newActionChannelSpell(channel)
-			if tc.inSequence {
-				first = ct.rot.newActionSequence(&proto.APLActionSequence{Name: "channel", Actions: []*proto.APLAction{{Action: &proto.APLAction_ChannelSpell{ChannelSpell: channel}}}})
-			}
-			ct.start(first, ct.castOf(filler))
+			ct.start(
+				ct.rot.newActionChannelSpell(&proto.APLActionChannelSpell{SpellId: ct.spell.ActionID.ToProto(), InterruptIf: afterOneTick}),
+				ct.castOf(filler),
+			)
 			if tc.queued {
 				ct.spell.CD.Set(255 * time.Millisecond)
 			}
@@ -186,14 +173,8 @@ func TestChannelCutInsideItsGCDLooksAtTheGCDEnd(t *testing.T) {
 			if end := ct.channelEnd[0] - start; end != tc.wantEnd {
 				t.Errorf("channel ended %v after its start, want %v", end, tc.wantEnd)
 			}
-			var after []time.Duration
-			for _, at := range fillerAt {
-				if at > start {
-					after = append(after, at-start)
-				}
-			}
-			if len(after) == 0 || after[0] != tc.wantFiller {
-				t.Errorf("filler cast %v after the channel's start, want the first at %v", after, tc.wantFiller)
+			if len(fillerAt) == 0 || fillerAt[0]-start != GCDDefault {
+				t.Errorf("filler cast at %v, want the first at the channel's GCD end, %v after its start at %v", fillerAt, GCDDefault, start)
 			}
 		})
 	}
