@@ -372,3 +372,40 @@ func TestTmiCountsHealthRegen(t *testing.T) {
 		t.Errorf("TMI %v with 500 HP5, want below %v without", with, without)
 	}
 }
+
+// A Troll keeps 0.2 of its out-of-combat tick in combat, a tick 20% above the table's 1.517 × (0.625 × the first 50
+// Spirit + 0.5 × the rest) for a warrior; another race with no HP5 regenerates nothing.
+func TestHealthRegenTrollKeepsASpiritShareInCombat(t *testing.T) {
+	gainedBy := func(race proto.Race) (float64, float64) {
+		sim := core.NewSim(&proto.RaidSimRequest{
+			SimOptions: &proto.SimOptions{RandomSeed: 100},
+			Raid: &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{{
+				Name:       "Owner",
+				Race:       race,
+				Class:      proto.Class_ClassWarrior,
+				Spec:       &proto.Player_Hunter{},
+				Equipment:  &proto.EquipmentSpec{},
+				BonusStats: &proto.UnitStats{Stats: stats.Stats{stats.Spirit: 100}.ToProtoArray()},
+			}}}}},
+			Encounter: &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 180},
+		}, simsignals.CreateSignals())
+		sim.Reset()
+		owner := sim.Raid.Parties[0].Players[0].(*petOwner)
+		for _, unit := range sim.Raid.AllUnits {
+			unit.AutoAttacks.CancelAutoSwing(sim)
+		}
+		owner.RemoveHealth(sim, owner.CurrentHealth()/2)
+		gained := recordHealthGained(sim, &owner.Unit, 2*healthRegenTick)
+		stepTo(t, sim, 5*time.Second)
+		return gained[0], owner.GetStat(stats.Spirit)
+	}
+
+	gained, spirit := gainedBy(proto.Race_RaceTroll)
+	tick := 0.2 * 1.2 * 1.517 * (0.625*min(spirit, 50) + 0.5*max(spirit-50, 0))
+	if spirit <= 50 || !healthGainsMatch([]float64{gained}, []float64{2 * tick}) {
+		t.Errorf("a Troll warrior with %v Spirit gains %v over two ticks, want %v", spirit, gained, 2*tick)
+	}
+	if gained, _ := gainedBy(proto.Race_RaceOrc); gained != 0 {
+		t.Errorf("an Orc warrior with no HP5 gains %v in combat, want none", gained)
+	}
+}

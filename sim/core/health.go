@@ -21,6 +21,35 @@ type healthBar struct {
 	DamageTakenHealthMetrics *ResourceMetrics
 	healthRegenMetrics       *ResourceMetrics
 	nextHealthTick           time.Duration // NeverExpires once a tick finds the unit cannot regenerate, until a wake.
+	inCombatSpiritRegen      [2]float64    // Health a tick per point of Spirit, the first 50 and those above.
+}
+
+// Out-of-combat health a tick per point of Spirit at level 60, the first 50 points and those above, before the 1.517
+// every class reads in the logs (EV-0158).
+var spiritHealthRegenRates = map[proto.Class][2]float64{
+	proto.Class_ClassWarrior: {0.625, 0.5},
+	proto.Class_ClassPaladin: {0.263158, 0.125},
+	proto.Class_ClassHunter:  {0.2, 0.125},
+	proto.Class_ClassRogue:   {0.357143, 0.333333},
+	proto.Class_ClassPriest:  {0.192308, 0.041667},
+	proto.Class_ClassShaman:  {0.172414, 0.071429},
+	proto.Class_ClassMage:    {0.119048, 0.041667},
+	proto.Class_ClassWarlock: {0.128205, 0.045455},
+	proto.Class_ClassDruid:   {0.138889, 0.0625},
+}
+
+const spiritHealthRegenScale = 1.517
+
+// Keeps a share of the class's out-of-combat Spirit regen going in combat, on the same tick as HP5.
+func (hb *healthBar) regenerateSpiritInCombat(class proto.Class, share float64) {
+	rates := spiritHealthRegenRates[class]
+	hb.inCombatSpiritRegen = [2]float64{share * spiritHealthRegenScale * rates[0], share * spiritHealthRegenScale * rates[1]}
+}
+
+func (hb *healthBar) regenPerTick() float64 {
+	spirit := hb.unit.GetStat(stats.Spirit)
+	return hb.unit.GetStat(stats.HP5)*healthRegenTickDuration.Seconds()/5 +
+		hb.inCombatSpiritRegen[0]*min(spirit, 50) + hb.inCombatSpiritRegen[1]*max(spirit-50, 0)
 }
 
 func (unit *Unit) EnableHealthBar() {
@@ -36,7 +65,7 @@ func (hb *healthBar) RunTask(sim *Simulation) time.Duration {
 		return hb.nextHealthTick
 	}
 	if hb.canRegenerate() {
-		hb.GainHealth(sim, hb.unit.GetStat(stats.HP5)*healthRegenTickDuration.Seconds()/5, hb.healthRegenMetrics)
+		hb.GainHealth(sim, hb.regenPerTick(), hb.healthRegenMetrics)
 	}
 	// A tick is an advance point for aura expiry, so one that has nothing to heal sleeps.
 	if hb.canRegenerate() {
@@ -49,7 +78,7 @@ func (hb *healthBar) RunTask(sim *Simulation) time.Duration {
 
 // Whether a tick credits health; a pet that is away is not enabled.
 func (hb *healthBar) canRegenerate() bool {
-	return hb.unit.GetStat(stats.HP5) > 0 && hb.unit.IsEnabled() && !hb.unit.Metrics.Died && hb.currentHealth < hb.MaxHealth()
+	return hb.regenPerTick() > 0 && hb.unit.IsEnabled() && !hb.unit.Metrics.Died && hb.currentHealth < hb.MaxHealth()
 }
 
 func (hb *healthBar) enable(sim *Simulation) {

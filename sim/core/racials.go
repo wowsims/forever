@@ -167,6 +167,11 @@ func applyRaceEffects(agent Agent) {
 	case proto.Race_RaceTroll:
 		applyDamageVersus(character, 20557, proto.MobType_MobTypeBeast) // Beast Slaying
 
+		// Regeneration 20555: "Health regeneration rate increased by 20%. In addition, 20% of total Health regeneration
+		// will continue during combat." The game files' values, typed in here; the logs read 0.20 of the Troll's own
+		// out-of-combat tick in combat (EV-0158).
+		character.healthBar.regenerateSpiritInCombat(character.Class, 0.2*1.2)
+
 		actionID := ActionID{SpellID: 20554}
 
 		berserkingAura := character.RegisterAura(Aura{
