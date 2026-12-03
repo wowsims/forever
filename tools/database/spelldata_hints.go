@@ -80,6 +80,10 @@ func applyEnchantChance(t *spellTables, s *storeSpell) error {
 }
 
 func procChanceSource(description string, ownChance bool, s *storeSpell) (storeProcChanceSource, int8) {
+	// A SpellProcsPerMinute rate is the roll, whatever the column says (Holy Smite 1326019 reads 101).
+	if s.RPPM > 0 {
+		return procChancePPM, 0
+	}
 	if ownChance {
 		return procChanceColumn, 0
 	}

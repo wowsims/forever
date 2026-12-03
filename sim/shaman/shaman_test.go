@@ -180,57 +180,64 @@ func TestFireNovaHitsAreProcs(t *testing.T) {
 }
 
 // The cast deals no damage, so the results show Fire Nova as its hit's row; no table counts a Fire Nova
-// twice.
+// twice. A low rank hands its count to the hit row of its own rank, which deals that rank's lower damage.
 func TestFireNovaHitsHoldTheCastsAndCastTime(t *testing.T) {
-	const fireNova, searingTotem = 408345, 10438
+	const searingTotem = 10438
+	perCast := map[int32]float64{}
 	castSpell := func(id int32) *proto.APLListItem {
 		return &proto.APLListItem{Action: &proto.APLAction{Action: &proto.APLAction_CastSpell{CastSpell: &proto.APLActionCastSpell{
 			SpellId: &proto.ActionID{RawId: &proto.ActionID_SpellId{SpellId: id}},
 		}}}}
 	}
-	player := &proto.Player{
-		Name:          "Fire Nova",
-		Race:          proto.Race_RaceOrc,
-		Class:         proto.Class_ClassShaman,
-		Equipment:     &proto.EquipmentSpec{},
-		TalentsString: enhancementTalents,
-		Spec:          &proto.Player_EnhancementShaman{EnhancementShaman: &proto.EnhancementShaman{Options: &proto.EnhancementShaman_Options{ClassOptions: &proto.ShamanOptions{}}}},
-		Rotation:      &proto.APLRotation{PriorityList: []*proto.APLListItem{castSpell(fireNova), castSpell(searingTotem)}},
-	}
-	result := core.RunRaidSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{Iterations: 5, RandomSeed: 1},
-	})
-	if result.Error != nil {
-		t.Fatalf("the sim failed: %s", result.Error.Message)
-	}
+	for _, fireNova := range []int32{408341, 408345} {
+		player := &proto.Player{
+			Name:          "Fire Nova",
+			Race:          proto.Race_RaceOrc,
+			Class:         proto.Class_ClassShaman,
+			Equipment:     &proto.EquipmentSpec{},
+			TalentsString: enhancementTalents,
+			Spec:          &proto.Player_EnhancementShaman{EnhancementShaman: &proto.EnhancementShaman{Options: &proto.EnhancementShaman_Options{ClassOptions: &proto.ShamanOptions{}}}},
+			Rotation:      &proto.APLRotation{PriorityList: []*proto.APLListItem{castSpell(fireNova), castSpell(searingTotem)}},
+		}
+		result := core.RunRaidSim(&proto.RaidSimRequest{
+			Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+			Encounter:  core.MakeSingleTargetEncounter(0),
+			SimOptions: &proto.SimOptions{Iterations: 5, RandomSeed: 1},
+		})
+		if result.Error != nil {
+			t.Fatalf("the sim failed: %s", result.Error.Message)
+		}
 
-	var cast, hits *proto.ActionMetrics
-	for _, action := range result.RaidMetrics.Parties[0].Players[0].Actions {
-		if action.Id.GetSpellId() != fireNova {
-			continue
+		var cast, hits *proto.ActionMetrics
+		for _, action := range result.RaidMetrics.Parties[0].Players[0].Actions {
+			if action.Id.GetSpellId() != fireNova {
+				continue
+			}
+			switch action.Id.Tag {
+			case 0:
+				cast = action
+			case 1:
+				hits = action
+			}
 		}
-		switch action.Id.Tag {
-		case 0:
-			cast = action
-		case 1:
-			hits = action
+		if cast == nil || hits == nil {
+			t.Fatalf("Fire Nova %d's cast %v, its hits %v; want both in the results", fireNova, cast, hits)
 		}
+		if hits.IsPassive {
+			t.Errorf("Fire Nova %d's hits report as passive, so the results show no casts for them", fireNova)
+		}
+		if casts, castTime := cast.Targets[0].Casts, cast.Targets[0].CastTimeMs; casts != 0 || castTime != 0 {
+			t.Errorf("Fire Nova %d's cast row holds %d casts and %v ms of cast time; want none", fireNova, casts, castTime)
+		}
+		// Each Fire Nova is instant and takes a 1.5 s GCD.
+		hitCasts, castTime := hits.Targets[0].Casts, hits.Targets[0].CastTimeMs
+		if hitCasts == 0 || castTime != float64(hitCasts)*1500 {
+			t.Errorf("Fire Nova %d's hits hold %d casts and %v ms of cast time; want 1500 ms a cast, above 0 casts", fireNova, hitCasts, castTime)
+		}
+		perCast[fireNova] = hits.Targets[0].Damage / float64(hitCasts)
 	}
-	if cast == nil || hits == nil {
-		t.Fatalf("Fire Nova's cast %v, its hits %v; want both in the results", cast, hits)
-	}
-	if hits.IsPassive {
-		t.Error("Fire Nova's hits report as passive, so the results show no casts for them")
-	}
-	if casts, castTime := cast.Targets[0].Casts, cast.Targets[0].CastTimeMs; casts != 0 || castTime != 0 {
-		t.Errorf("Fire Nova's cast row holds %d casts and %v ms of cast time; want none", casts, castTime)
-	}
-	// Each Fire Nova is instant and takes a 1.5 s GCD.
-	hitCasts, castTime := hits.Targets[0].Casts, hits.Targets[0].CastTimeMs
-	if hitCasts == 0 || castTime != float64(hitCasts)*1500 {
-		t.Errorf("Fire Nova's hits hold %d casts and %v ms of cast time; want 1500 ms a cast, above 0 casts", hitCasts, castTime)
+	if 2*perCast[408341] >= perCast[408345] {
+		t.Errorf("Fire Nova rank 1 deals %v a cast and rank 5 %v; want rank 1's own hit, under half of rank 5's", perCast[408341], perCast[408345])
 	}
 }
 
@@ -808,26 +815,39 @@ func TestEarthshattererGivesManaWhileLightningShieldIsUp(t *testing.T) {
 	}
 }
 
-// A Magma Totem that stands its full 40 s pulses every 2 s and once more as it ends, 20 pulses.
+// A Magma Totem that stands its full 40 s pulses every 2 s and once more as it ends, 20 pulses. A low rank's totem
+// casts the pulse of its own rank, which deals that rank's lower damage.
 func TestMagmaTotemPulsesAsItEnds(t *testing.T) {
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       enhancementRaid(enhancementTalents),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	perPulse := map[int32]float64{}
+	for _, magmaTotem := range []int32{8190, 10587} {
+		sim := core.NewSim(&proto.RaidSimRequest{
+			Raid:       enhancementRaid(enhancementTalents),
+			Encounter:  core.MakeSingleTargetEncounter(0),
+			SimOptions: &proto.SimOptions{RandomSeed: 1},
+		}, simsignals.CreateSignals())
+		sim.Reset()
 
-	sham := sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
-	target := sham.CurrentTarget
-	pulse := sham.GetSpell(core.ActionID{SpellID: sham.MagmaTotem.ActionID.SpellID, Tag: 1})
-	sham.MagmaTotem.SkipCastAndApplyEffects(sim, target)
-	for sham.MagmaTotem.RelatedSelfBuff.IsActive() {
-		if sim.Step() {
-			t.Fatal("the encounter ended before the totem")
+		sham := sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
+		target := sham.CurrentTarget
+		totem := sham.GetSpell(core.ActionID{SpellID: magmaTotem})
+		pulse := sham.GetSpell(core.ActionID{SpellID: magmaTotem, Tag: 1})
+		if totem == nil || pulse == nil {
+			t.Fatalf("Magma Totem %d's cast %v, its pulse %v; want both registered", magmaTotem, totem, pulse)
 		}
+		totem.SkipCastAndApplyEffects(sim, target)
+		for totem.RelatedSelfBuff.IsActive() {
+			if sim.Step() {
+				t.Fatal("the encounter ended before the totem")
+			}
+		}
+		metrics := pulse.SpellMetrics[target.UnitIndex]
+		if metrics.Casts != 20 {
+			t.Errorf("a 40 s Magma Totem %d pulsed %d times, want 20", magmaTotem, metrics.Casts)
+		}
+		perPulse[magmaTotem] = metrics.TotalDamage / float64(metrics.Casts)
 	}
-	if got := pulse.SpellMetrics[target.UnitIndex].Casts; got != 20 {
-		t.Errorf("a 40 s Magma Totem pulsed %d times, want 20", got)
+	if 2*perPulse[8190] >= perPulse[10587] {
+		t.Errorf("Magma Totem rank 1 deals %v a pulse and rank 4 %v; want rank 1's own pulse, under half of rank 4's", perPulse[8190], perPulse[10587])
 	}
 }
 

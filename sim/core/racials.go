@@ -167,6 +167,11 @@ func applyRaceEffects(agent Agent) {
 	case proto.Race_RaceTroll:
 		applyDamageVersus(character, 20557, proto.MobType_MobTypeBeast) // Beast Slaying
 
+		// Regeneration 20555: "Health regeneration rate increased by 20%. In addition, 20% of total Health regeneration
+		// will continue during combat." The game files' values, typed in here; the logs read 0.20 of the Troll's own
+		// out-of-combat tick in combat (EV-0158).
+		character.healthBar.regenerateSpiritInCombat(character.Class, 0.2*1.2)
+
 		actionID := ActionID{SpellID: 20554}
 
 		berserkingAura := character.RegisterAura(Aura{
@@ -424,11 +429,8 @@ func applyTouchOfTheGrave(character *Character) {
 		auraID, procChance = 1260189, 0.2
 	}
 
-	drainID := ActionID{SpellID: 1260198}
-	healthMetrics := character.NewHealthMetrics(drainID)
-
-	drain := character.RegisterSpell(SpellConfig{
-		ActionID:    drainID,
+	config := SpellConfig{
+		ActionID:    ActionID{SpellID: 1260198},
 		SpellSchool: SpellSchoolShadow,
 		DefenseType: DefenseTypeMagic,
 		ProcMask:    ProcMaskEmpty,
@@ -436,14 +438,13 @@ func applyTouchOfTheGrave(character *Character) {
 
 		DamageMultiplier: 1,
 		ThreatMultiplier: 1,
-
-		ApplyEffects: func(sim *Simulation, target *Unit, spell *Spell) {
-			result := spell.CalcAndDealDamage(sim, target, 0.05*spell.Unit.MaxHealth(), spell.OutcomeMagicHit)
-			if result.Landed() && spell.Unit.HasHealthBar() {
-				spell.Unit.GainHealth(sim, result.Damage, healthMetrics)
-			}
-		},
-	})
+	}
+	heal := character.RegisterLeechHeal(config)
+	config.ApplyEffects = func(sim *Simulation, target *Unit, spell *Spell) {
+		result := spell.CalcAndDealDamage(sim, target, 0.05*spell.Unit.MaxHealth(), spell.OutcomeMagicHit)
+		heal(sim, result.Damage)
+	}
+	drain := character.RegisterSpell(config)
 
 	character.MakeProcTriggerAura(ProcTrigger{
 		Name:       "Touch of the Grave",

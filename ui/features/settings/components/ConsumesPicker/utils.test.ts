@@ -25,7 +25,7 @@ import { DatabaseFilters, UIItem } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import type { Player, SpecConfigData } from '@sim/player/player';
 import type { Database } from '@sim/proto/database';
-import { Stats, UnitStat } from '@sim/proto/stats';
+import { epChannelsOf, Stats, UnitStat } from '@sim/proto/stats';
 import { ConsumableSlot, relevantConsumableIds } from '@sim/settings/consumables';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -163,6 +163,7 @@ const playerOf = (state: Partial<PlayerState> = {}) => {
 		targets: [],
 		...state,
 	};
+	const epChannels = epChannelsOf((full.specConfig ?? full).displayStats ?? []);
 	const inHand = (slot: ItemSlot, mainHand?: UIItem, offHand?: UIItem) => {
 		const item = slot === ItemSlot.ItemSlotMainHand ? mainHand : slot === ItemSlot.ItemSlotOffHand ? offHand : undefined;
 		return item ? { item } : null;
@@ -187,6 +188,7 @@ const playerOf = (state: Partial<PlayerState> = {}) => {
 			getItem: (slot: ItemSlot) => inHand(slot, full.swapMainHand, full.swapOffHand),
 		},
 		getSpecConfig: () => full.specConfig ?? { epStats: full.epStats, displayStats: full.displayStats },
+		getEpChannels: () => epChannels,
 		getEpWeights: () => full.epWeights,
 		getConsumes: () => ConsumesSpec.clone(full.consumes),
 		setConsumes: (consumes: ConsumesSpec) => (full.consumes = ConsumesSpec.clone(consumes)),

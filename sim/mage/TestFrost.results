@@ -504,6 +504,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFrost-AllItems-EnchantWeapon-IcyChill-1894"
+ value: {
+  dps: 829.43957
+  tps: 766.09326
+ }
+}
+dps_results: {
  key: "TestFrost-AllItems-EnchantWeapon-Insight-8216"
  value: {
   dps: 838.08086
@@ -947,8 +954,8 @@ dps_results: {
 dps_results: {
  key: "TestFrost-AllItems-LordSakrasis'Scepter-5028"
  value: {
-  dps: 862.86833
-  tps: 799.30151
+  dps: 838.26086
+  tps: 774.48851
  }
 }
 dps_results: {
@@ -1061,6 +1068,7 @@ dps_results: {
  value: {
   dps: 773.98634
   tps: 714.49274
+  hps: 1.92671
  }
 }
 dps_results: {

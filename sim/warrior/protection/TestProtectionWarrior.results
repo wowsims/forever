@@ -670,18 +670,18 @@ dps_results: {
  key: "TestProtectionWarrior-AllItems-DemonForgedBreastplate-12628"
  value: {
   dps: 555.55376
-  tps: 1861.19779
+  tps: 1863.47875
   dtps: 333.26601
-  hps: 41.42694
+  hps: 43.53894
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Demonfork-12621"
  value: {
   dps: 556.50518
-  tps: 1861.60881
+  tps: 1866.00738
   dtps: 324.72383
-  hps: 39.7366
+  hps: 43.80935
  }
 }
 dps_results: {
@@ -796,9 +796,9 @@ dps_results: {
  key: "TestProtectionWarrior-AllItems-EateroftheDead-10805"
  value: {
   dps: 541.11084
-  tps: 1830.48709
+  tps: 1831.64094
   dtps: 328.89021
-  hps: 42.51579
+  hps: 43.58417
  }
 }
 dps_results: {
@@ -928,6 +928,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtectionWarrior-AllItems-EnchantWeapon-IcyChill-1894"
+ value: {
+  dps: 559.57168
+  tps: 1869.07169
+  dtps: 325.09593
+  hps: 42.71749
+ }
+}
+dps_results: {
  key: "TestProtectionWarrior-AllItems-EnchantWeapon-Insight-8216"
  value: {
   dps: 554.78686
@@ -958,9 +967,9 @@ dps_results: {
  key: "TestProtectionWarrior-AllItems-EnchantWeapon-Lifestealing-1898"
  value: {
   dps: 563.53513
-  tps: 1870.2246
+  tps: 1874.38111
   dtps: 328.64273
-  hps: 42.73404
+  hps: 46.58266
  }
 }
 dps_results: {
@@ -1120,9 +1129,9 @@ dps_results: {
  key: "TestProtectionWarrior-AllItems-FistoftheDamned-10804"
  value: {
   dps: 540.17986
-  tps: 1842.5726
+  tps: 1848.20253
   dtps: 328.94082
-  hps: 44.75282
+  hps: 49.96572
  }
 }
 dps_results: {
@@ -1804,9 +1813,9 @@ dps_results: {
  key: "TestProtectionWarrior-AllItems-MawofMin'loth-274608"
  value: {
   dps: 560.35639
-  tps: 1888.67515
+  tps: 1890.2528
   dtps: 368.16512
-  hps: 42.66666
+  hps: 44.12745
  }
 }
 dps_results: {
@@ -2182,9 +2191,9 @@ dps_results: {
  key: "TestProtectionWarrior-AllItems-SkullflameShield-1168"
  value: {
   dps: 563.87674
-  tps: 1894.63416
+  tps: 1896.31815
   dtps: 335.41825
-  hps: 42.5307
+  hps: 44.08995
  }
 }
 dps_results: {
@@ -2371,9 +2380,9 @@ dps_results: {
  key: "TestProtectionWarrior-AllItems-TheCruelHandofTimmy-13401"
  value: {
   dps: 553.82484
-  tps: 1898.3286
+  tps: 1903.55431
   dtps: 330.78229
-  hps: 45.47874
+  hps: 50.31736
  }
 }
 dps_results: {
@@ -2794,9 +2803,9 @@ dps_results: {
  key: "TestProtectionWarrior-AllItems-WraithScythe-11920"
  value: {
   dps: 549.15881
-  tps: 1854.21378
+  tps: 1860.58799
   dtps: 326.33756
-  hps: 42.56663
+  hps: 48.46868
  }
 }
 dps_results: {

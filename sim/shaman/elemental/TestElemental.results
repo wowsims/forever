@@ -720,6 +720,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestElemental-AllItems-EnchantWeapon-IcyChill-1894"
+ value: {
+  dps: 844.11929
+  tps: 765.26193
+  dtps: 4.61875
+ }
+}
+dps_results: {
  key: "TestElemental-AllItems-EnchantWeapon-Insight-8216"
  value: {
   dps: 844.33381
@@ -1515,8 +1523,9 @@ dps_results: {
  key: "TestElemental-AllItems-NecropileRaiment"
  value: {
   dps: 784.61511
-  tps: 717.53516
+  tps: 718.10531
   dtps: 4.52943
+  hps: 2.20733
  }
 }
 dps_results: {
