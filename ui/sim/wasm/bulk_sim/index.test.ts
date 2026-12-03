@@ -150,8 +150,13 @@ describe('runConcurrentBulkSim', () => {
 		for (const pm of progress) expect(pm).toMatchObject({ precisionError: 0, precisionTarget: 0 });
 	});
 
-	it('carries the ± from the last decision and the target the session opened with in both steps, the ± from the first decision on', async () => {
-		const { workerPool, pool } = makePool(3, decideRequest => ({ ...threeRounds(decideRequest), errorPct: [0.5, 0.35, 0.18][decideRequest.round] }));
+	it('carries the ± and the order’s settled and total pairs from the last decision and the target the session opened with in both steps, the ± from the first decision on', async () => {
+		const decided = [
+			{ errorPct: 0.5, settledPairs: 0, totalPairs: 0 },
+			{ errorPct: 0.35, settledPairs: 1, totalPairs: 2 },
+			{ errorPct: 0.18, settledPairs: 2, totalPairs: 2 },
+		];
+		const { workerPool, pool } = makePool(3, decideRequest => ({ ...threeRounds(decideRequest), ...decided[decideRequest.round] }));
 		pool.bulkRankingOpen.mockResolvedValueOnce(
 			BulkRankingOpenResult.create({
 				lanes: 4,
@@ -174,32 +179,15 @@ describe('runConcurrentBulkSim', () => {
 		// Round 0 is the one decision in the narrow step; reports before it carry the target alone.
 		for (const pm of narrowing) {
 			expect([0, 0.5]).toContain(pm.precisionError);
-			expect(pm.precisionTarget).toBe(0.2);
+			expect(pm).toMatchObject({ precisionTarget: 0.2, settledPairs: 0, totalPairs: 0 });
 		}
 		expect(narrowing.some(pm => pm.precisionError === 0.5)).toBe(true);
 		for (const pm of sorting) {
-			expect([0.35, 0.18]).toContain(pm.precisionError);
+			expect(decided.slice(1)).toContainEqual({ errorPct: pm.precisionError, settledPairs: pm.settledPairs, totalPairs: pm.totalPairs });
 			expect(pm.precisionTarget).toBe(0.2);
 		}
-		expect(sorting.at(-1)!.precisionError).toBe(0.18);
-	});
-
-	it('carries the order’s settled and total pairs from the last decision', async () => {
-		const counts = [
-			{ settledPairs: 0, totalPairs: 0 },
-			{ settledPairs: 1, totalPairs: 2 },
-			{ settledPairs: 2, totalPairs: 2 },
-		];
-		const { workerPool } = makePool(3, decideRequest => ({ ...threeRounds(decideRequest), ...counts[decideRequest.round] }));
-		const clock = advancingClock();
-		const progress: ProgressMetrics[] = [];
-		await runConcurrentBulkSim(bulkRequest(3), workerPool, pm => progress.push(pm), newSignals());
-		clock.mockRestore();
-
-		const running = progress.slice(0, -1);
-		for (const pm of running) expect(counts).toContainEqual({ settledPairs: pm.settledPairs, totalPairs: pm.totalPairs });
-		expect(running.some(pm => pm.totalPairs === 2 && pm.settledPairs === 1)).toBe(true);
-		expect(running.at(-1)).toMatchObject({ settledPairs: 2, totalPairs: 2 });
+		expect(sorting.some(pm => pm.settledPairs === 1)).toBe(true);
+		expect(sorting.at(-1)).toMatchObject({ precisionError: 0.18, settledPairs: 2, totalPairs: 2 });
 	});
 
 	it('takes blocks of the next round for the lanes live while a decision waits on worker 0', async () => {

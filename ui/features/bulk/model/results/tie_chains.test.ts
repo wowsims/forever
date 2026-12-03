@@ -36,8 +36,9 @@ describe('buildTieChains', () => {
 	});
 
 	it('keeps a tie group together when a row of it is not shown', () => {
-		const rows = [result(1010, 1, { tieGroup: 1 }), result(1000, 1, { tieGroup: 1 }), result(990, 1, { tieGroup: 2 })];
-		expect(shape(buildTieChains(rows, null, 100))).toEqual([[1010, 1000], [990]]);
+		// Group 1's first row is missing: its second and third rows each tied with it, 10 apart, which the unpaired test separates.
+		const rows = [result(1005, 1, { tieGroup: 1 }), result(995, 1, { tieGroup: 1 }), result(990, 1, { tieGroup: 2 })];
+		expect(shape(buildTieChains(rows, null, 100))).toEqual([[1005, 995], [990]]);
 	});
 
 	it('ties the baseline with a tie group it sits inside, and at its edge by the paired error to the first row', () => {
@@ -60,6 +61,13 @@ describe('buildTieChains', () => {
 		};
 		expect(edge(10)).toEqual([[1010, 1005, 1000]]);
 		expect(edge(1)).toEqual([[1010, 1005], [1000]]);
+	});
+
+	it('splits a tie group under a baseline above it that ties with its first row alone, the box the baseline heads', () => {
+		const baseline = result(1015, 1);
+		const first = result(1010, 1, { pairedErrorToBaseline: 10, tieGroup: 1 });
+		const second = result(1005, 1, { pairedErrorToBaseline: 1, tieGroup: 1 });
+		expect(shape(buildTieChains([baseline, first, second], baseline, 100))).toEqual([[1015, 1010], [1005]]);
 	});
 
 	it('tests rows without a tie group against the first row of the chain, not their neighbour', () => {

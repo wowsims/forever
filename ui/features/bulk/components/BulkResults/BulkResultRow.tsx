@@ -2,7 +2,6 @@ import { GearChangeIcon } from '@features/gear/components/GearChangeIcon';
 import { ItemDetailCell } from '@features/gear/components/ItemCell';
 import { ResultReferenceDiff } from '@features/results/components/ResultMetricList';
 import { ResultMetricValue } from '@features/results/components/ResultMetricValue';
-import { ItemSpec } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { translateSlotName } from '@i18n/localization';
 import type { BulkRankedResult, BulkResults } from '@sim/bulk/types';
@@ -24,7 +23,7 @@ import { gearSetupLabel } from '../../model/builds/gear_setups';
 import { rotationLabel } from '../../model/builds/rotations';
 import { settingsLabel } from '../../model/builds/settings_entries';
 import { talentsLabel } from '../../model/builds/talents';
-import { getSwappableItemSlotPair, itemSpecPairsEqualUnordered } from '../../model/gear/swappable_slots';
+import { itemSlotUnchanged } from '../../model/gear/swappable_slots';
 import { changedEnchantLabels } from '../../model/results/compare';
 import { formatBulkDps } from '../../model/results/format';
 import { type BulkEquipped, bulkResultKey, equipBulkResult } from '../../model/results/results';
@@ -271,12 +270,7 @@ export const BulkResultRow = ({ result, results, beforeGroup, onActivateTab }: B
 			}}>
 			{!isBaseResult &&
 				resultAsSpec.items.map((spec, idx) => {
-					const swappableItemSlotPair = getSwappableItemSlotPair(idx, canDualWield);
-					const itemChanged = swappableItemSlotPair
-						? !itemSpecPairsEqualUnordered(resultAsSpec.items, originalEquipmentSpec.items, swappableItemSlotPair)
-						: !ItemSpec.equals(spec, originalEquipmentSpec.items[idx]);
-
-					if (!itemChanged) return null;
+					if (itemSlotUnchanged(resultAsSpec.items, originalEquipmentSpec.items, idx, canDualWield)) return null;
 
 					// The same item with a different enchant shows the compact change icon (enchant marker); a new
 					// item appearing at all already says the slot changed.

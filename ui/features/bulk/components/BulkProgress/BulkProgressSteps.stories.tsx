@@ -31,8 +31,8 @@ type Story = StoryObj<typeof meta>;
 
 export const MidRun: Story = {};
 
-/** A Gear batch with a Target ± settling its shown rows: the widest ± among them and the baseline in place of the iterations. */
-export const SettlingWithTargetDialog: Story = {
+/** A Gear batch with a Target ± sorting its shown rows: the widest ± among them and the baseline in place of the iterations. */
+export const SortingWithTargetDialog: Story = {
 	render: () => (
 		<ProgressTrackerDialog
 			open

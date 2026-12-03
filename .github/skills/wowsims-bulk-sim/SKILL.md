@@ -142,7 +142,8 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
 - Lanes: lane 0 is the baseline and lane i the request's i-th candidate with gear. Each lane runs blocks of
   `BulkRankingBlockIterations` (100, the runners' `rounds.BlockIterations`), block k at seed `RandomSeed + k·100`, so block k of any two lanes pairs, and keeps
   its per-iteration raid DPS. Comparisons are paired differences over the iterations both lanes ran, far tighter than
-  a row's own stdev. `SimOptions.iterations` and the base request's precision are not read.
+  a row's own stdev. A lane's blocks read neither `SimOptions.iterations` nor the base request's precision, as each
+  block runs its own count; the ranking's finish reads them (`bulkRankingFinish`, below).
 - Shown rows: `top_results` (`BulkSimDefaultTopResults`, 5, without one), every candidate with `all_results`, never
   more than the candidates. Live candidates rank by mean, equal means by lane; the cutoff is the last shown row, and
   the ranking culls against it for every N.
@@ -170,10 +171,8 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
 - A pair is settled when its order is clear, past `BulkRankingSettleZ` (3.0) paired standard errors or with no spread,
   or when its difference is measured to the tie margin: 3.0 paired standard errors are within the tie margin of the
   lower row's mean, whatever the gap. A pair so measured whose order is not clear has a gap of at most 3.0 paired
-  standard errors, so at most the tie margin. In the results the lower row shares the upper row's `tie_group` when its
-  order against the group's first row is not clear, so a tie whose gap is between 1.96 and 3.0 paired standard errors
-  shows as tied too. A pair whose gap sits near half the margin settles as early as one with no gap, at (3.0 · its
-  paired stdev / the margin)² iterations.
+  standard errors, so at most the tie margin. A pair whose gap sits near half the margin settles as early as one with
+  no gap, at (3.0 · its paired stdev / the margin)² iterations.
 - While only the shown rows and the baseline run, the progress total is the worst case that is known: every one of
   them to the count at which every unsettled pair's difference is projected to be measured to the tie margin, from its
   paired spread, to the cap for a pair with no margin (a lower mean of 0 or below), and the single sim's projection
@@ -185,9 +184,7 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   difference d to the cutoff stands, (h(C) · d's stdev / (d̄ + the tie margin of the lower mean))² in whole blocks,
   or with no lower mean above 0 the same over d̄ alone, or sooner where the ceiling leaves its rank no room. Near the
   cutoff d̄ is about its own standard error early on, so the forecast moves between rounds for the first few thousand
-  iterations and names the end once the values settle. Reading the gap one standard error low stops that movement but
-  holds the forecast above the end to the last round, so the gap is read as measured. The shown
-  rows and the baseline run to `finishAt` over the shown rows' adjacent pairs, and not before the last of those
+  iterations and names the end once the values settle. The shown rows and the baseline run to `finishAt` over the shown rows' adjacent pairs, and not before the last of those
   candidates leaves. Both counts lie between the next round and the cap. These pairs are computed for the forecast and
   the order's counts alone: no decision reads them, and `pairs` stays empty while a candidate outside the shown rows
   runs.
@@ -243,9 +240,9 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
 - Each top result ships `paired_error_to_next_result` and `paired_error_to_baseline` (0 where the pair has no
   spread), and `tie_group`, counted from 1 in rank order: walking the rows top down, a row joins the current group
   while its paired difference to the group's first row is not past 3.0 paired standard errors, and leads the next
-  group otherwise (`pastSettleZ`, the test `topPairs` settles an order with; two rows with the same values tie). One
-  paired pass per row, so a group holds rows that each tie with its first row, and two neighbours across a group's edge
-  can still tie with each other. The per-iteration values stay in Go: a row's metrics are built from them and never
+  group otherwise (`pastSettleZ`, the test that settles a pair's order; two rows with the same values tie), so a gap
+  between 1.96 and 3.0 paired standard errors shows as tied too. One paired pass per row, so two neighbours across a
+  group's edge can still tie with each other. The per-iteration values stay in Go: a row's metrics are built from them and never
   carry them.
 - `rounds.Z95` (`sim/core/rounds/rule.go`) is the single significance threshold, the 95 % z the Target ± check
   uses; `zTest` and `stDevToConf95` in `ui/sim/utils/math.ts` read the generated `ROUND_Z95`.
@@ -262,11 +259,13 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   against the box's first row. Two rows that carry a tie group tie when the groups match, so a row the UI drops does
   not split a group. The baseline row takes the Z95 test on the other row's `pairedErrorToBaseline`, and joins a box
   whose first row shares its tie group with the first row below the baseline that carries one. Any other pair, rows of
-  another request in Builds, takes an unpaired `zTest`. Each row's ± is `stDevToConf95`, the unpaired error of its own
+  another request in Builds, takes an unpaired `zTest`. A row that heads a box can split a tie group: the baseline
+  above a group's first row, tied with it but not with the second, boxes with the first alone. Each row's ± is `stDevToConf95`, the unpaired error of its own
   mean, a different quantity from the grouping test.
 - A result row draws only the slots whose item differs from the current gear, in slot order, each with its slot's
-  name under it. A slot holding the same item with another enchant renders `GearChangeIcon`; a new item renders
-  plainly; a slot the set empties renders an empty cell. Starting a run clears its mode's results and returns to the
+  name under it. A slot whose pair's two items only changed places (rings, trinkets, a dual wielder's weapons) counts
+  as unchanged, as in the Compare dialog (`itemSlotUnchanged`). A slot holding the same item with another enchant
+  renders `GearChangeIcon`; a new item renders plainly; a slot the set empties renders an empty cell. Starting a run clears its mode's results and returns to the
   Setup pane; a finished run opens Results. Switching modes leaves Setup or Results open as it is (`BulkTabBody`).
 - The batch has two modes. Gear crosses the picked items and the enchant presets under the current encounter,
   settings, talents and rotation. Builds has two columns (`BulkBuildsColumns`), Builds and Encounters, the first the
@@ -462,17 +461,19 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
 - Progress comes from the runner on both paths, at most one report every 100 ms, counted as `wowsims-core-mechanics`
   §Target ± runs says for many lanes; the fraction shown never falls. Its `ranking_step` is Narrow, then Sort, and the dialog titles
   them "Ranking gear sets: N → T" and "Sorting top T" from the lanes left and the request's shown rows T
-  (`bulkRankingStepTitle` in `core_sim.ts`); the title reads "Sorting top T" from the first order counts on (`total_pairs` above 0),
-  while candidates outside the shown rows still run. With a Target ±, both ranking steps carry the widest ± among the baseline and the current shown rows and its
-  target (`precision_error`, `precision_target`; both 0 with a count), and with power tools a one-step batch's dialog
-  reads it, "±0.31% → 0.20%", in place of the iterations (`simProgress`), the target alone before the first decision.
-  Once the baseline and every shown row meet the Target ± (`meetsPrecision`), the run goes on until the order is clear,
-  and the line reads "Order: 15 of 20 pairs settled" (`sidebar.precision.running_order`). Go makes that switch: it
-  sends `settled_pairs` and `total_pairs` (in `ProgressMetrics` natively, in `BulkRankingDecideResult` from the
-  session) only once the target is met and the result floor is reached, 0 and 0 before and with a count, and the dialog shows the order line whenever
-  the total is above 0. The total is the shown rows' adjacent pairs plus one for each candidate still live outside
-  them, a comparison against the cutoff; the settled count is the adjacent pairs settled at the last decision, so it
-  can fall between rounds and reads all of them only as the run ends. The dialog's bar reads the whole batch: the finished steps plus the running step's held fraction,
+  (`bulkRankingStepTitle` in `core_sim.ts`); in the narrow step the title reads "Sorting top T" from the first report
+  that carried order counts (`total_pairs` above 0) on, though candidates outside the shown rows still run and the
+  counts may fall back to 0, and in a report with no more candidates left than the shown rows, as at the cap. With a Target ±, both ranking
+  steps carry the widest ± among the baseline and the current shown rows and its target (`precision_error`,
+  `precision_target`; both 0 with a count), and with power tools a one-step batch's dialog reads it, "±0.31% → 0.20%",
+  in place of the iterations (`simProgress`), the target alone before the first decision. Once the baseline and every
+  shown row meet the Target ± (`meetsPrecision`), the run goes on until the order is settled, and the line reads
+  "Order: 15 of 20 pairs settled" (`sidebar.precision.running_order`). Go makes that switch: it sends `settled_pairs`
+  and `total_pairs` (in `ProgressMetrics` natively, in `BulkRankingDecideResult` from the session) only while the
+  target is met, from the result floor, and 0 and 0 otherwise and with a count; the dialog shows the order line
+  whenever the total is above 0. The total is the shown rows' adjacent pairs plus one for each candidate still live
+  outside them, a comparison against the cutoff, and the settled count is the adjacent pairs settled at the last
+  decision (`countPairs`), so it can fall between rounds and reads all of them only as the run ends. The dialog's bar reads the whole batch: the finished steps plus the running step's held fraction,
   over the steps, in thousandths with a percent readout floored, so it shows 100 % only at the end. A batch of more than one step lists its steps
   in the progress dialog as a table (`BulkProgressSteps`: Encounter, Settings, Talents, Rotation, status), one row per
   encounter and bundle group, named from the group's first bundle; Gear mode is one step and shows none. Each row

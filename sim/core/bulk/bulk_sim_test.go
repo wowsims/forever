@@ -213,9 +213,9 @@ func TestBulkSimRankingReportsItsStepsInOrder(t *testing.T) {
 	}
 }
 
-// With a Target ±, progress in both steps carries the widest ± among the shown rows and the baseline with its target,
-// from the first decision on, the last report at the result's. It counts the order's settled pairs only once that ±
-// meets the target, and the last report counts every pair of the shown rows settled.
+// With a Target ±, progress in either step carries the widest ± among the shown rows and the baseline with its target,
+// from the first decision on, the last report at the result's. It counts the order's pairs only while that ± meets the
+// target, never more settled than in all, and the last report counts every pair of the shown rows settled.
 func TestBulkSimRankingProgressCarriesTheWidestErrorInBothSteps(t *testing.T) {
 	const target = 1
 	request := bulkSimWeaponRequest(12, 10, 0)
@@ -233,8 +233,8 @@ func TestBulkSimRankingProgressCarriesTheWidestErrorInBothSteps(t *testing.T) {
 			t.Fatalf("progress in step %v carries ± %v against %v, want a target of %v and a ± once the rule decided", message.RankingStep, message.PrecisionError, message.PrecisionTarget, target)
 		}
 		decided = decided || message.PrecisionError > 0
-		if met := decided && message.PrecisionError <= target; (message.TotalPairs > 0) != met || message.SettledPairs > message.TotalPairs {
-			t.Fatalf("progress at ± %v against %v counts %d of %d pairs settled, want counts only once the target is met", message.PrecisionError, target, message.SettledPairs, message.TotalPairs)
+		if met := decided && message.PrecisionError <= target; (message.TotalPairs > 0 && !met) || message.SettledPairs > message.TotalPairs {
+			t.Fatalf("progress at ± %v against %v counts %d of %d pairs settled, want counts only while the target is met", message.PrecisionError, target, message.SettledPairs, message.TotalPairs)
 		}
 		if message.RankingStep == proto.BulkRankingStep_BulkRankingStepNarrow {
 			narrowing = append(narrowing, message)

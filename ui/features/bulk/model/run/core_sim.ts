@@ -23,17 +23,23 @@ export interface CoreBulkSimResult {
 
 /**
  * The progress dialog's title: the candidates still in the narrow step and the shown rows they narrow to, then the shown
- * rows being sorted. It reads sorting from the first order counts on, while candidates outside the shown rows still run:
- * those count as open pairs. Lane 0 is the baseline.
+ * rows being sorted. It reads sorting once a report of the run carried order counts (`sorting`), while candidates
+ * outside the shown rows still run: those count as open pairs. Go sends the counts only while the rows meet the target,
+ * so the title keeps sorting when they fall back to 0. A narrow-step report with no more candidates left than the
+ * shown rows, as at the cap, reads sorting too. Lane 0 is the baseline.
  */
-const bulkRankingStepTitle = ({ rankingStep, totalSims, completedSims, totalPairs }: ProgressMetrics, topResults = BULK_SIM_DEFAULT_TOP_RESULTS): string => {
+const bulkRankingStepTitle = (
+	{ rankingStep, totalSims, completedSims }: ProgressMetrics,
+	sorting: boolean,
+	topResults = BULK_SIM_DEFAULT_TOP_RESULTS,
+): string => {
 	const candidates = Math.max(0, totalSims - 1);
 	const left = Math.max(0, totalSims - completedSims - 1);
 	if (!candidates) return i18n.t('bulk_tab.progress.baseline_round');
 	const goal = Math.min(topResults || candidates, candidates);
 	switch (bulkRankingStepName(rankingStep)) {
 		case 'narrow':
-			return totalPairs > 0 ? i18n.t('bulk_tab.progress.sort_step', { count: goal }) : i18n.t('bulk_tab.progress.narrow_step', { left, goal });
+			return sorting || left <= goal ? i18n.t('bulk_tab.progress.sort_step', { count: goal }) : i18n.t('bulk_tab.progress.narrow_step', { left, goal });
 		case 'sort':
 			return i18n.t('bulk_tab.progress.sort_step', { count: goal });
 		default:
@@ -50,9 +56,11 @@ export async function runCoreBulkSim(
 	context.throwIfBulkAborted(signal);
 	context.debugOptimisationRound('core bulk sim started');
 
+	let sorting = false;
 	const updateProgress = (progress: ProgressMetrics) => {
+		sorting ||= progress.totalPairs > 0;
 		if (progress.totalIterations <= 0) return;
-		context.setSimProgress(progress, bulkRankingStepTitle(progress, overrides.topResults));
+		context.setSimProgress(progress, bulkRankingStepTitle(progress, sorting, overrides.topResults));
 	};
 
 	const result = await context.runWithBulkAbort(context.simUI.sim.runBulkSim(updateProgress, bulkSettings, signal, overrides), signal);

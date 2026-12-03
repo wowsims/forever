@@ -132,7 +132,6 @@ func runBulkRanking(request *proto.BulkSimRequest, candidates []BulkSimCandidate
 	if progress != nil {
 		onProgress = func(p rounds.Progress) {
 			completed, total, projected := bulkSimProgressCounts(p.Completed, p.Total, p.Projected)
-			errorPct, target := ranking.precisionProgress()
 			progress <- &proto.ProgressMetrics{
 				RankingStep:         ranking.step,
 				CompletedSims:       p.LanesDone,
@@ -141,8 +140,8 @@ func runBulkRanking(request *proto.BulkSimRequest, candidates []BulkSimCandidate
 				TotalIterations:     total,
 				ProjectedIterations: projected,
 				Dps:                 ranking.baselineAvg(),
-				PrecisionError:      errorPct,
-				PrecisionTarget:     target,
+				PrecisionError:      ranking.errorPct,
+				PrecisionTarget:     ranking.finish.targetErrorPct,
 				SettledPairs:        ranking.settledPairs,
 				TotalPairs:          ranking.totalPairs,
 			}
@@ -193,11 +192,9 @@ func (ranking *bulkRanking) result(baselineGear *proto.EquipmentSpec, candidates
 }
 
 // The baseline and the shown rows by mean, each row's metrics from its values, the paired errors over the iterations
-// both rows ran, and each row's tie group: a row joins the group above while its paired difference to that group's
-// first row is not past BulkRankingSettleZ paired standard errors, and leads the next group otherwise. The step
-// metrics hold the narrow step, when candidates outside the shown rows ran, and the
-// sort step, when the shown rows ran alone, with the Target ± the rows met and the widest ± among them and the
-// baseline; their durations are the caller's.
+// both rows ran, and each row's tie group (BulkGearResult.tie_group). The step metrics hold the narrow step, when
+// candidates outside the shown rows ran, and the sort step, when the shown rows ran alone, with the Target ± the rows
+// met and the widest ± among them and the baseline; their durations are the caller's.
 func bulkRankingResult(ranking *bulkRanking, baselineGear *proto.EquipmentSpec, candidates []BulkSimCandidate, seed int64, workers int) *proto.BulkSimResult {
 	result := &proto.BulkSimResult{
 		Baseline: &proto.BulkGearResult{CandidateIndex: -1, Gear: baselineGear, DpsMetrics: bulkSimDistributionMetrics(&ranking.lanes[0], seed)},

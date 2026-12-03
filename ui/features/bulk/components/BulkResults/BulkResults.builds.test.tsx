@@ -2,9 +2,10 @@
 // no locale loaded every string is its key.
 import { DistributionMetrics } from '@generated/proto/api';
 import { APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
-import { ItemSlot, Race, Stat } from '@generated/proto/common';
-import { SavedSettings, UIEnchant } from '@generated/proto/ui';
+import { ItemSlot, ItemType, Race, Stat } from '@generated/proto/common';
+import { SavedSettings, UIEnchant, UIItem } from '@generated/proto/ui';
 import type { BulkEncounterResults, BulkGearSetup, BulkPlayerSettingsSetup, BulkRankedResult } from '@sim/bulk/types';
+import { EquippedItem } from '@sim/proto/equipped_item';
 import { Gear } from '@sim/proto/gear';
 import { Stats } from '@sim/proto/stats';
 import { patchBulkState, seedBulkSettings } from '@sim/settings/bulk_settings';
@@ -267,7 +268,7 @@ describe('BulkResults in Builds', () => {
 		expect(within(other).getByTestId('bulk-equip-btn').hasAttribute('data-hidden')).toBe(false);
 	});
 
-	it('draws a cell with its slot name for each slot that changed and none for the others, an emptied slot and an enchant change included', async () => {
+	it('draws a cell with its slot name for each slot that changed and none for the others, an emptied slot, an enchant change and one ring of the pair included', async () => {
 		const shown = entry(CURRENT_SETTINGS_SETUP);
 		const [[raid], [enchanted], [base]] = shown.results.chains;
 		const emptied = { ...raid, gear: new Gear({}) };
@@ -277,9 +278,20 @@ describe('BulkResults in Builds', () => {
 		for (const row of [swapped, reenchanted, dropped]) {
 			const cells = within(row).getAllByTestId('bulk-result-item');
 			expect(cells).toHaveLength(1);
-			expect(cells[0].parentElement!.textContent).toContain('slots.head');
+			expect(cells[0].nextElementSibling?.textContent).toBe('slots.head');
 		}
 		expect(within(reference).queryAllByTestId('bulk-result-item')).toEqual([]);
+
+		cleanup();
+		const ring = (id: number) =>
+			new EquippedItem({ item: UIItem.create({ id, name: `Ring ${id}`, type: ItemType.ItemTypeFinger, scalingOptions: { 0: { ilvl: 60 } } }) });
+		const worn = new Gear({ [ItemSlot.ItemSlotFinger1]: ring(11), [ItemSlot.ItemSlotFinger2]: ring(12) });
+		const ringed = { ...base, gear: worn };
+		const upgraded = { ...raid, gear: new Gear({ [ItemSlot.ItemSlotFinger1]: ring(13), [ItemSlot.ItemSlotFinger2]: ring(12) }) };
+		await mount({ ...shown, results: { ...shown.results, chains: [[upgraded], [ringed]], originalGearResults: ringed, currentGear: worn } });
+
+		const cells = within(rows()[0]).getAllByTestId('bulk-result-item');
+		expect(cells.map(cell => cell.nextElementSibling?.textContent)).toEqual(['slots.finger_1']);
 	});
 
 	it('equips the row’s gear setup, talents, rotation and settings with one build toast', async () => {

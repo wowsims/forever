@@ -72,7 +72,7 @@ describe('runCoreBulkSim', () => {
 
 describe('the progress title', () => {
 	// i18n is not mocked: the test loader has no resources, so the spy reads which title each report takes.
-	it('names the narrow step while candidates outside the shown rows run, then the shown rows being settled', async () => {
+	it('names the narrow step while candidates outside the shown rows run, and sorting from the first order counts and in the sort step', async () => {
 		const t = vi.spyOn(i18n, 't');
 		const titles: unknown[][] = [];
 		const setSimProgress = vi.fn(() => titles.push(t.mock.lastCall!));
@@ -88,6 +88,8 @@ describe('the progress title', () => {
 					totalPairs: 5,
 				}),
 			);
+			// A row is above the target again, so Go sends no counts: the title stays on sorting.
+			onProgress(ProgressMetrics.create({ rankingStep: BulkRankingStep.BulkRankingStepNarrow, totalSims: 101, completedSims: 94, totalIterations: 1 }));
 			onProgress(ProgressMetrics.create({ rankingStep: BulkRankingStep.BulkRankingStepSort, totalSims: 101, completedSims: 95, totalIterations: 1 }));
 			// The rows have left at the run's end.
 			onProgress(ProgressMetrics.create({ rankingStep: BulkRankingStep.BulkRankingStepSort, totalSims: 101, completedSims: 100, totalIterations: 1 }));
@@ -100,6 +102,7 @@ describe('the progress title', () => {
 
 		expect(titles).toEqual([
 			['bulk_tab.progress.narrow_step', { left: 39, goal: 5 }],
+			['bulk_tab.progress.sort_step', { count: 5 }],
 			['bulk_tab.progress.sort_step', { count: 5 }],
 			['bulk_tab.progress.sort_step', { count: 5 }],
 			['bulk_tab.progress.sort_step', { count: 5 }],

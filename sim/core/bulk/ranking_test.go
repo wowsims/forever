@@ -20,7 +20,6 @@ type decidedRound struct {
 	step         proto.BulkRankingStep
 	ceilingDrops int32 // The ceiling's drops up to this round, this round's included.
 	errorPct     float64
-	target       float64
 	settledPairs int32
 	totalPairs   int32
 }
@@ -42,8 +41,7 @@ func runRanking(t *testing.T, ranking *bulkRanking, values rankingValues) []deci
 			blocks[i] = values(lane, round)
 		}
 		decision := ranking.Decide(round, slices.Clone(live), blocks)
-		errorPct, target := ranking.precisionProgress()
-		decidedRounds = append(decidedRounds, decidedRound{live: slices.Clone(live), decision: decision, step: ranking.step, ceilingDrops: ranking.ceilingDrops, errorPct: errorPct, target: target,
+		decidedRounds = append(decidedRounds, decidedRound{live: slices.Clone(live), decision: decision, step: ranking.step, ceilingDrops: ranking.ceilingDrops, errorPct: ranking.errorPct,
 			settledPairs: ranking.settledPairs, totalPairs: ranking.totalPairs})
 		live = slices.DeleteFunc(live, func(lane int32) bool { return slices.Contains(decision.Leave, lane) })
 		if decision.End {
@@ -339,16 +337,8 @@ func TestBulkRankingTiesAPairWithinThePrecision(t *testing.T) {
 	}
 
 	request := bulkSimTestRequest(100, 2)
-	decisions, _, _ := runSession(t, "tie", request, values)
-	decidedRounds := runRanking(t, newBulkRanking(2, 2, request.BaseRequest.SimOptions), values)
-	if len(decisions) != len(decidedRounds) {
-		t.Fatalf("the session ran %d rounds, the rule %d", len(decisions), len(decidedRounds))
-	}
-	for round, decided := range decidedRounds {
-		if d := decisions[round]; !slices.Equal(d.Leave, decided.decision.Leave) || d.End != decided.decision.End || d.ProjectedIterations != decided.decision.ProjectedIterations {
-			t.Errorf("round %d: the session decided %+v, the rule %+v", round, d, decided.decision)
-		}
-	}
+	answers, _ := runSession(t, "tie", request, values)
+	matchSessionToRule(t, "tie", answers, runRanking(t, newBulkRanking(2, 2, request.BaseRequest.SimOptions), values))
 }
 
 // A field of near-ties ends on the tie margin, far before the cap: the candidates outside the shown rows leave once h(C)
@@ -395,16 +385,8 @@ func TestBulkRankingEndsAFieldOfNearTiesOnTheTieMargin(t *testing.T) {
 			}
 		}
 
-		decisions, answers, _ := runSession(t, fmt.Sprintf("near-ties %v", target), request, values)
-		if len(decisions) != len(decidedRounds) {
-			t.Fatalf("target %v: the session ran %d rounds, the rule %d", target, len(decisions), len(decidedRounds))
-		}
-		for round, decided := range decidedRounds {
-			if d := decisions[round]; !slices.Equal(d.Leave, decided.decision.Leave) || d.End != decided.decision.End || d.ProjectedIterations != decided.decision.ProjectedIterations ||
-				math.Float64bits(answers[round].ErrorPct) != math.Float64bits(decided.errorPct) {
-				t.Errorf("target %v, round %d: the session decided %+v at ± %v, the rule %+v at ± %v", target, round, d, answers[round].ErrorPct, decided.decision, decided.errorPct)
-			}
-		}
+		answers, _ := runSession(t, fmt.Sprintf("near-ties %v", target), request, values)
+		matchSessionToRule(t, fmt.Sprintf("target %v", target), answers, decidedRounds)
 	}
 }
 
@@ -443,7 +425,7 @@ func TestBulkRankingResultGroupsTheRowsTiedWithEachGroupsFirstRow(t *testing.T) 
 		ranking := newBulkRanking(int32(candidates), candidates, request.BaseRequest.SimOptions)
 		runRanking(t, ranking, values)
 		want := bulkRankingResult(ranking, GetBulkSimBaselineGear(request), bulkSimCandidates(request), 101, 1)
-		_, _, got := runSession(t, tc.name, request, values)
+		_, got := runSession(t, tc.name, request, values)
 		for source, result := range map[string]*proto.BulkSimResult{"rule": want, "session": got} {
 			if len(result.TopResults) != len(tc.groups) {
 				t.Fatalf("%s, %s: %d rows, want %d", tc.name, source, len(result.TopResults), len(tc.groups))
@@ -597,6 +579,9 @@ func TestBulkRankingCarriesTheWidestErrorInBothSteps(t *testing.T) {
 	request := bulkSimTestRequest(100, 3)
 	for _, options := range []*proto.SimOptions{{Precision: &proto.SimPrecision{TargetErrorPct: target}}, {Iterations: 2000}} {
 		ranking := newBulkRanking(3, 1, options)
+		if got := ranking.finish.targetErrorPct; got != options.GetPrecision().GetTargetErrorPct() {
+			t.Fatalf("%v: target %v, want the request's", options, got)
+		}
 		decidedRounds := runRanking(t, ranking, values)
 		last := len(decidedRounds) - 1
 		narrowRounds, previous := 0, math.Inf(1)
@@ -605,13 +590,10 @@ func TestBulkRankingCarriesTheWidestErrorInBothSteps(t *testing.T) {
 				narrowRounds++
 			}
 			if options.Precision == nil {
-				if decided.errorPct != 0 || decided.target != 0 {
-					t.Fatalf("%v, round %d in step %v: ± %v against %v, want neither", options, round, decided.step, decided.errorPct, decided.target)
+				if decided.errorPct != 0 {
+					t.Fatalf("%v, round %d in step %v: ± %v, want none", options, round, decided.step, decided.errorPct)
 				}
 				continue
-			}
-			if decided.target != target {
-				t.Fatalf("%v, round %d in step %v: target %v, want %v", options, round, decided.step, decided.target, target)
 			}
 			if decided.errorPct <= 0 || decided.errorPct > previous || (round < last && (round+1)*BulkRankingBlockIterations >= BulkRankingResultFloorIterations && decided.errorPct <= target) {
 				t.Fatalf("%v, round %d: ± %v after %v, want one that narrows and stays over the target %v until the end", options, round, decided.errorPct, previous, target)
@@ -685,32 +667,18 @@ func lingeringValues(lane, _ int32) []float64 {
 // From the result floor the narrow step forecasts from the values: a candidate that lingers near the cutoff past
 // BulkRankingTopResultIterations is expected to leave about where it does, so every forecast names the run's end, never
 // below it by more than a block of each lane and never more than 10 % above it, and none passes the cap. The candidate
-// still leaves in the first round from the result floor where it cannot beat the cutoff by more than the tie margin,
-// and the rows end with it.
+// leaves on the tie margin, and the rows end with it.
 func TestBulkRankingForecastsTheNarrowStepFromTheValues(t *testing.T) {
 	ranking := newBulkRanking(4, 2, defaultTarget)
 	decidedRounds := runRanking(t, ranking, lingeringValues)
 
-	var cutoff, lingering, d rounds.Sums
-	leaves := -1
-	for round := int32(0); leaves < 0 && round < ranking.maxIterations/BulkRankingBlockIterations; round++ {
-		cut, linger := lingeringValues(2, round), lingeringValues(3, round)
-		for i := range cut {
-			cutoff.Add(cut[i])
-			lingering.Add(linger[i])
-		}
-		d.AddDifferences(cut, linger)
-		lower := min(cutoff.Mean(), lingering.Mean())
-		if d.N >= BulkRankingResultFloorIterations && float64(ranking.threshold*pairedError(d))-d.Mean() <= rounds.DefaultTargetErrorPct*lower/100 {
-			leaves = int(round)
-		}
-	}
+	leaves := leftIn(decidedRounds, 3)
 	if (leaves+1)*BulkRankingBlockIterations <= BulkRankingTopResultIterations {
 		t.Fatalf("lane 3 leaves at %d iterations, not past %d, so the values prove little", (leaves+1)*BulkRankingBlockIterations, BulkRankingTopResultIterations)
 	}
-	if leftIn(decidedRounds, 4) != 0 || leftIn(decidedRounds, 3) != leaves || len(decidedRounds) != leaves+1 || !decidedRounds[leaves].decision.End {
-		t.Fatalf("lane 4 left in round %d, lane 3 in round %d, and the run ended after %d rounds, want rounds 0 and %d with the run ending in round %d",
-			leftIn(decidedRounds, 4), leftIn(decidedRounds, 3), len(decidedRounds), leaves, leaves)
+	if leftIn(decidedRounds, 4) != 0 || ranking.tieDrops != 1 || len(decidedRounds) != leaves+1 || !decidedRounds[leaves].decision.End {
+		t.Fatalf("lane 4 left in round %d, lane 3 in round %d with %d tie drops, and the run ended after %d rounds, want lane 4 in round 0 and lane 3 as a tie drop with the run ending in its round",
+			leftIn(decidedRounds, 4), leaves, ranking.tieDrops, len(decidedRounds))
 	}
 
 	spent := int64(0)
@@ -730,24 +698,39 @@ func TestBulkRankingForecastsTheNarrowStepFromTheValues(t *testing.T) {
 
 // With a Target ±, the order's counts are 0 while a shown row or the baseline is above it and before the result floor.
 // Once they meet it from the floor on, the counts are the adjacent pairs of shown rows settled, over those pairs plus
-// one for each candidate still live outside them, so they read all of them only as the run ends. A run with a count
-// carries none.
+// one for each candidate still live outside them, so they read all of them only as the run ends, at the cap in the
+// narrow step too. A run with a count carries none.
 func TestBulkRankingCountsTheOrderOnceTheRowsMeetTheTarget(t *testing.T) {
-	decidedRounds := runRanking(t, newBulkRanking(4, 2, defaultTarget), lingeringValues)
-	if decidedRounds[0].errorPct <= decidedRounds[0].target || len(decidedRounds) < 3 {
-		t.Fatalf("the rows meet the target from the first round, or the run ends by the third, so the values prove little")
-	}
-	last := len(decidedRounds) - 1
-	for round, decided := range decidedRounds {
-		settled, total := int32(1), int32(2)
-		switch {
-		case decided.errorPct > decided.target || (round+1)*BulkRankingBlockIterations < BulkRankingResultFloorIterations:
-			settled, total = 0, 0
-		case round == last:
-			total = 1
+	// Lane 3 trails the cutoff by 0.05 ± 150, too wide to leave on the tie margin by the cap.
+	toTheCap := func(lane, round int32) []float64 {
+		if lane == 3 {
+			return swinging(-0.05, -1, 140)
 		}
-		if decided.settledPairs != settled || decided.totalPairs != total {
-			t.Errorf("round %d at ± %v: %d of %d pairs settled, want %d of %d", round, decided.errorPct, decided.settledPairs, decided.totalPairs, settled, total)
+		return lingeringValues(lane, round)
+	}
+	for name, values := range map[string]rankingValues{"lingering": lingeringValues, "to the cap": toTheCap} {
+		ranking := newBulkRanking(4, 2, defaultTarget)
+		target := ranking.finish.targetErrorPct
+		decidedRounds := runRanking(t, ranking, values)
+		if decidedRounds[0].errorPct <= target || len(decidedRounds) < 3 {
+			t.Fatalf("%s: the rows meet the target from the first round, or the run ends by the third, so the values prove little", name)
+		}
+		last := len(decidedRounds) - 1
+		wantCap := name == "to the cap"
+		if atCap, narrowing := int32(len(decidedRounds))*BulkRankingBlockIterations == ranking.maxIterations, decidedRounds[last].step == proto.BulkRankingStep_BulkRankingStepNarrow; atCap != wantCap || narrowing != wantCap {
+			t.Fatalf("%s: the run ended at %d iterations in step %v, want the cap in the narrow step only for the values that reach it", name, len(decidedRounds)*BulkRankingBlockIterations, decidedRounds[last].step)
+		}
+		for round, decided := range decidedRounds {
+			settled, total := int32(1), int32(2)
+			switch {
+			case decided.errorPct > target || (round+1)*BulkRankingBlockIterations < BulkRankingResultFloorIterations:
+				settled, total = 0, 0
+			case round == last:
+				total = 1
+			}
+			if decided.settledPairs != settled || decided.totalPairs != total {
+				t.Errorf("%s, round %d at ± %v: %d of %d pairs settled, want %d of %d", name, round, decided.errorPct, decided.settledPairs, decided.totalPairs, settled, total)
+			}
 		}
 	}
 

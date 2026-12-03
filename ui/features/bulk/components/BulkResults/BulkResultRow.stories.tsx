@@ -1,26 +1,9 @@
 import { warriorTalentsConfig } from '@sim/talents/warrior';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { ItemCell, ItemCellIcon } from '@ui-kit/ItemCell';
+import { bulkResultItemCell } from '@testing/storybook/fixtures/bulk-result-cells';
 import { fn } from 'storybook/test';
 
 import { BulkResultRowView } from './BulkResultRow';
-
-const ICONS = 'https://wow.zamimg.com/images/wow/icons/large';
-
-const cell = (icon: string, name: string, ilvl: number, slot: string) => (
-	<div key={name} className="flex w-16 flex-col items-center gap-1">
-		<ItemCell
-			className="ui-bulk-result-item ui-bulk-item-cell mb-0 p-0 [&_.ui-item-picker-labels-container]:hidden"
-			icon={
-				<ItemCellIcon ilvl={ilvl}>
-					<a className="ui-item-picker-icon" style={{ backgroundImage: `url('${ICONS}/${icon}.jpg')` }} />
-				</ItemCellIcon>
-			}
-			name={name}
-		/>
-		<span className="max-w-full truncate text-xs text-muted">{slot}</span>
-	</div>
-);
 
 const meta = {
 	title: 'Features/Bulk/BulkResults/BulkResultRow',
@@ -35,8 +18,8 @@ const meta = {
 		significance: 'Difference is significantly different (Z = 5.214).',
 		onEquip: fn(),
 		children: [
-			cell('inv_sword_39', 'Thunderfury, Blessed Blade of the Windseeker', 80, 'Main Hand'),
-			cell('inv_jewelry_ring_36', 'Band of Accuria', 78, 'Ring 1'),
+			bulkResultItemCell('inv_sword_39', 'Thunderfury, Blessed Blade of the Windseeker', 80, 'Main Hand'),
+			bulkResultItemCell('inv_jewelry_ring_36', 'Band of Accuria', 78, 'Ring 1'),
 		],
 	},
 	argTypes: {
@@ -151,7 +134,7 @@ export const WidestValueAllSlots: Story = {
 		plusMinus: 1,
 		delta: { text: '+1,234.56 (14.08%)', tone: 'positive' },
 		children: Array.from({ length: 17 }, (_, index) =>
-			cell(index % 2 ? 'inv_jewelry_ring_36' : 'inv_sword_39', `Item ${index + 1}`, 78, `Slot ${index + 1}`),
+			bulkResultItemCell(index % 2 ? 'inv_jewelry_ring_36' : 'inv_sword_39', `Item ${index + 1}`, 78, `Slot ${index + 1}`),
 		),
 	},
 };

@@ -44,7 +44,8 @@ const baselineInsideTie = (results: readonly TopGearResult[], index: number, fir
 
 /**
  * The results split into runs of rows that cannot be told apart from each run's first row. A row joins a run only
- * while it ties with that first row, so two neighbours across a run's edge can still tie with each other.
+ * while it ties with that first row, so two neighbours across a run's edge can still tie with each other, and a row
+ * that heads a run, the baseline above a tie group for one, can split that group.
  */
 export const buildTieChains = <T extends TopGearResult>(results: readonly T[], baseline: T | null, iterations: number): T[][] => {
 	const chains: T[][] = [];

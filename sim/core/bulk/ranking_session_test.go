@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/rounds"
 	googleProto "google.golang.org/protobuf/proto"
 )
 
@@ -50,9 +49,9 @@ func overTheWire[M googleProto.Message](t *testing.T, message M) M {
 	return decoded
 }
 
-// Runs the session round by round on the values and returns each round's decision and answer, and the result. Fails
-// when the session opens with another target than the rule's.
-func runSession(t *testing.T, id string, request *proto.BulkSimRequest, values rankingValues) ([]rounds.Decision, []*proto.BulkRankingDecideResult, *proto.BulkSimResult) {
+// Runs the session round by round on the values and returns each round's answer and the result. Fails when the session
+// opens with another target than the rule's.
+func runSession(t *testing.T, id string, request *proto.BulkSimRequest, values rankingValues) ([]*proto.BulkRankingDecideResult, *proto.BulkSimResult) {
 	t.Helper()
 	opened := BulkRankingOpen(overTheWire(t, &proto.BulkRankingOpenRequest{Session: id, Request: request, Workers: 4}))
 	if opened.Error != nil {
@@ -65,7 +64,6 @@ func runSession(t *testing.T, id string, request *proto.BulkSimRequest, values r
 	for i := range live {
 		live[i] = int32(i)
 	}
-	var decisions []rounds.Decision
 	var answers []*proto.BulkRankingDecideResult
 	for round := int32(0); ; round++ {
 		decide := &proto.BulkRankingDecideRequest{Session: id, Round: round}
@@ -76,11 +74,28 @@ func runSession(t *testing.T, id string, request *proto.BulkSimRequest, values r
 		if result.Error != nil {
 			t.Fatalf("round %d: %s", round, result.Error.Message)
 		}
-		decisions = append(decisions, rounds.Decision{Leave: result.Leave, End: result.End, ProjectedIterations: result.ProjectedIterations})
 		answers = append(answers, result)
 		live = slices.DeleteFunc(live, func(lane int32) bool { return slices.Contains(result.Leave, lane) })
 		if result.End {
-			return decisions, answers, result.Result
+			return answers, result.Result
+		}
+	}
+}
+
+// Fails unless the session answered every round as the rule decided it: the lanes that leave, the end, the projection,
+// the ± to the bit and the order's counts.
+func matchSessionToRule(t *testing.T, label string, answers []*proto.BulkRankingDecideResult, decidedRounds []decidedRound) {
+	t.Helper()
+	if len(answers) != len(decidedRounds) {
+		t.Fatalf("%s: the session ran %d rounds, the rule %d", label, len(answers), len(decidedRounds))
+	}
+	for round, decided := range decidedRounds {
+		answer, want := answers[round], decided.decision
+		if !slices.Equal(answer.Leave, want.Leave) || answer.End != want.End || answer.ProjectedIterations != want.ProjectedIterations ||
+			math.Float64bits(answer.ErrorPct) != math.Float64bits(decided.errorPct) || answer.SettledPairs != decided.settledPairs || answer.TotalPairs != decided.totalPairs {
+			t.Fatalf("%s, round %d: the session left %v, ended %v and projected %d at ± %v with %d of %d pairs settled; the rule decided %+v at ± %v with %d of %d",
+				label, round, answer.Leave, answer.End, answer.ProjectedIterations, answer.ErrorPct, answer.SettledPairs, answer.TotalPairs,
+				want, decided.errorPct, decided.settledPairs, decided.totalPairs)
 		}
 	}
 }
@@ -108,20 +123,8 @@ func TestBulkRankingSessionMatchesTheRuleInMemory(t *testing.T) {
 		}
 
 		id := fmt.Sprintf("match %v", target)
-		decisions, answers, got := runSession(t, id, request, values)
-		if len(decisions) != len(decidedRounds) {
-			t.Fatalf("target %v: the session ran %d rounds, the rule %d", target, len(decisions), len(decidedRounds))
-		}
-		for round, decided := range decidedRounds {
-			answer := answers[round]
-			if decision := decisions[round]; !slices.Equal(decision.Leave, decided.decision.Leave) || decision.End != decided.decision.End || decision.ProjectedIterations != decided.decision.ProjectedIterations ||
-				math.Float64bits(answer.ErrorPct) != math.Float64bits(decided.errorPct) {
-				t.Fatalf("target %v, round %d: session decided %+v at ± %v, the rule %+v at ± %v", target, round, decision, answer.ErrorPct, decided.decision, decided.errorPct)
-			}
-			if answer.SettledPairs != decided.settledPairs || answer.TotalPairs != decided.totalPairs {
-				t.Fatalf("target %v, round %d: the session counts %d of %d pairs settled, the rule %d of %d", target, round, answer.SettledPairs, answer.TotalPairs, decided.settledPairs, decided.totalPairs)
-			}
-		}
+		answers, got := runSession(t, id, request, values)
+		matchSessionToRule(t, fmt.Sprintf("target %v", target), answers, decidedRounds)
 		if last := answers[len(answers)-1]; (last.ErrorPct > 0) != (target > 0) || (last.TotalPairs > 0) != (target > 0) {
 			t.Errorf("target %v: the session ends at ± %v with %d of %d pairs settled", target, last.ErrorPct, last.SettledPairs, last.TotalPairs)
 		}
@@ -141,7 +144,7 @@ func TestBulkRankingSessionMatchesTheRuleInMemory(t *testing.T) {
 			}
 			return block
 		}
-		if _, _, moved := runSession(t, "mutated", request, mutated); googleProto.Equal(withoutTimings(moved), withoutTimings(want)) {
+		if _, moved := runSession(t, "mutated", request, mutated); googleProto.Equal(withoutTimings(moved), withoutTimings(want)) {
 			t.Errorf("target %v: a changed value left the result as it was", target)
 		}
 	}

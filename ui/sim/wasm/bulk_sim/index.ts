@@ -2,6 +2,7 @@ import {
 	BulkRankingBlock,
 	BulkRankingCloseRequest,
 	BulkRankingDecideRequest,
+	BulkRankingDecideResult,
 	BulkRankingOpenRequest,
 	BulkRankingStep,
 	BulkSimRequest,
@@ -115,22 +116,10 @@ export const runConcurrentBulkSim = async (
 			return makeAndSendBulkSimError(`The session opened ${opened.lanes} lanes for ${gears.length} gear sets.`, onProgress);
 		if (signals.abort.isTriggered()) return makeAndSendBulkSimError(abortedOutcome(), onProgress);
 
-		let step = opened.step;
-		let baselineDps = 0;
-		let errorPct = 0;
-		let settledPairs = 0;
-		let totalPairs = 0;
-		let result: BulkSimResult | undefined;
+		let last: BulkRankingDecideResult | undefined;
 		const decide = async (round: number, _live: readonly number[], blocks: readonly BulkRankingBlock[]) => {
 			const decided = await workerPool.bulkRankingDecide(BulkRankingDecideRequest.create({ session, round, blocks: [...blocks] }), SESSION_WORKER);
-			if (!decided.error) {
-				step = decided.step;
-				baselineDps = decided.baselineDps;
-				errorPct = decided.errorPct;
-				settledPairs = decided.settledPairs;
-				totalPairs = decided.totalPairs;
-				result = decided.result;
-			}
+			if (!decided.error) last = decided;
 			return decisionOf(decided);
 		};
 
@@ -146,15 +135,15 @@ export const runConcurrentBulkSim = async (
 				onProgress: ({ completed, total, lanesDone, lanes, projected }) =>
 					onProgress(
 						ProgressMetrics.create({
-							rankingStep: step,
+							rankingStep: last?.step ?? opened.step,
 							...bulkSimProgressCounts(completed, total, projected),
 							completedSims: lanesDone,
 							totalSims: lanes,
-							dps: baselineDps,
-							precisionError: errorPct,
+							dps: last?.baselineDps,
+							precisionError: last?.errorPct,
 							precisionTarget: opened.targetErrorPct,
-							settledPairs,
-							totalPairs,
+							settledPairs: last?.settledPairs,
+							totalPairs: last?.totalPairs,
 						}),
 					),
 			},
@@ -162,6 +151,7 @@ export const runConcurrentBulkSim = async (
 			signals,
 		);
 		if (error) return makeAndSendBulkSimError(error, onProgress);
+		const result = last?.result;
 		if (!result) return makeAndSendBulkSimError('The ranking ended with no result.', onProgress);
 		result.timings!.totalSeconds = (Date.now() - startedAt) / 1000;
 		onProgress(ProgressMetrics.create({ rankingStep: BulkRankingStep.BulkRankingStepComplete, finalBulkSimResult: result }));

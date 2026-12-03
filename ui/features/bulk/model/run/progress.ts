@@ -61,7 +61,7 @@ export interface BulkProgress {
 	secondsRemaining?: number;
 	/** Only the sim stages carry these, with power tools: without them the bar's readout says how far the run is. */
 	iterations?: { completed: number; total: number };
-	/** With a Target ± and power tools, the ranking's ± and its target in both ranking steps, then its settled pairs once the rows meet the target; shown in place of the iterations. */
+	/** With a Target ± and power tools, the ranking's ± and its target, then its settled pairs once the rows meet the target; shown in place of the iterations. */
 	precision?: string;
 }
 
