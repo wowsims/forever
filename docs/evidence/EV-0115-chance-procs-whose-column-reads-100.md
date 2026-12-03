@@ -305,7 +305,7 @@ The share rises with the enemies, though less than at one roll for each enemy at
 - Game build: 1.60.1.70938 to 1.60.1.71139 by report date, with the date each build went live in EV-0243; the hotfix
   each player ran is not recorded
 - Date: 2026-11-15 to 2026-12-01
-- Pull request: #1367
+- Pull request: #1368
 
 The count runs EV-0025's §Count of the 2026-11-11 to 2026-12-01 reports. A proc is an apply or refresh of 1318930 on the wearer.
 

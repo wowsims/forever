@@ -128,7 +128,7 @@ attribute, and both proc it on the mage reports.
 - Game build: 1.60.1.70888 to 1.60.1.71139 by report date, with the date each build went live in EV-0243; the hotfix
   each player ran is not recorded
 - Date: 2026-11-11 to 2026-11-28
-- Pull request: #1367
+- Pull request: #1368
 
 An Arcane Missiles channel logs nothing as it starts; each missile logs a cast and, 0.1 to 1.5 s later, its landing. A
 channel is a run of two or more missile casts no more than 1.1 s apart, and it starts 1 s before its first missile, or

@@ -195,7 +195,7 @@ P8hC7DK3wgbdH4FM/1, tCRgfnBTbPxGD2kz/1, DTpqWL4GgkJ6mX7M/2-5, 98gKMZXRxqaHL4zN/1
 - Game build: 1.60.1.70888 to 1.60.1.71139 by report date, with the date each build went live in EV-0243; the hotfix
   each player ran is not recorded
 - Date: 2026-11-11 to 2026-11-30
-- Pull request: #1367
+- Pull request: #1368
 
 The count runs EV-0025's §Count of the 2026-11-11 to 2026-12-01 reports. A proc is an Ignition 1300782 on an enemy.
 
