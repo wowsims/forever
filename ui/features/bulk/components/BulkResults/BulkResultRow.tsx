@@ -4,6 +4,7 @@ import { ResultReferenceDiff } from '@features/results/components/ResultMetricLi
 import { ResultMetricValue } from '@features/results/components/ResultMetricValue';
 import { ItemSpec } from '@generated/proto/common';
 import i18n from '@i18n/config';
+import { translateSlotName } from '@i18n/localization';
 import type { BulkRankedResult, BulkResults } from '@sim/bulk/types';
 import { getBulkPlayerCanDualWield } from '@sim/bulk/utils';
 import { useSimHost } from '@sim/context/SimHostContext';
@@ -275,29 +276,32 @@ export const BulkResultRow = ({ result, results, beforeGroup, onActivateTab }: B
 						? !itemSpecPairsEqualUnordered(resultAsSpec.items, originalEquipmentSpec.items, swappableItemSlotPair)
 						: !ItemSpec.equals(spec, originalEquipmentSpec.items[idx]);
 
+					if (!itemChanged) return null;
+
 					// The same item with a different enchant shows the compact change icon (enchant marker); a new
 					// item appearing at all already says the slot changed.
-					if (itemChanged && spec.id !== 0 && spec.id === originalEquipmentSpec.items[idx]?.id) {
-						return (
-							<div key={idx} className="ui-bulk-result-item ui-bulk-item-cell" data-testid="bulk-result-item">
-								<GearChangeIcon
-									slot={idx}
-									item={host.sim.db.lookupItemSpec(spec) ?? undefined}
-									previousItem={currentGear.getEquippedItem(idx) ?? undefined}
-									showEnchant
-								/>
-							</div>
-						);
-					}
-
+					const sameItem = spec.id !== 0 && spec.id === originalEquipmentSpec.items[idx]?.id;
 					return (
-						<ItemDetailCell
-							key={idx}
-							testId="bulk-result-item"
-							className="ui-bulk-result-item ui-bulk-item-cell mb-0 p-0 [&_.ui-item-picker-labels-container]:hidden"
-							slot={idx}
-							item={itemChanged && spec.id !== 0 ? host.sim.db.lookupItemSpec(spec) : null}
-						/>
+						<div key={idx} className="flex w-16 flex-col items-center gap-1">
+							{sameItem ? (
+								<div className="ui-bulk-result-item ui-bulk-item-cell" data-testid="bulk-result-item">
+									<GearChangeIcon
+										slot={idx}
+										item={host.sim.db.lookupItemSpec(spec) ?? undefined}
+										previousItem={currentGear.getEquippedItem(idx) ?? undefined}
+										showEnchant
+									/>
+								</div>
+							) : (
+								<ItemDetailCell
+									testId="bulk-result-item"
+									className="ui-bulk-result-item ui-bulk-item-cell mb-0 p-0 [&_.ui-item-picker-labels-container]:hidden"
+									slot={idx}
+									item={spec.id !== 0 ? host.sim.db.lookupItemSpec(spec) : null}
+								/>
+							)}
+							<span className="max-w-full truncate text-xs text-muted">{translateSlotName(idx)}</span>
+						</div>
 					);
 				})}
 		</BulkResultRowView>

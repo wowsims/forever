@@ -252,9 +252,10 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   whose first row shares its tie group with the first row below the baseline that carries one. Any other pair, rows of
   another request in Builds, takes an unpaired `zTest`. Each row's ± is `stDevToConf95`, the unpaired error of its own
   mean, a different quantity from the grouping test.
-- A slot holding the same item with another enchant renders `GearChangeIcon`; a new item renders plainly;
-  unchanged slots stay empty. Starting a run clears its mode's results and returns to the Setup pane; a finished run
-  opens Results. Switching modes leaves Setup or Results open as it is (`BulkTabBody`).
+- A result row draws only the slots whose item differs from the current gear, in slot order, each with its slot's
+  name under it. A slot holding the same item with another enchant renders `GearChangeIcon`; a new item renders
+  plainly; a slot the set empties renders an empty cell. Starting a run clears its mode's results and returns to the
+  Setup pane; a finished run opens Results. Switching modes leaves Setup or Results open as it is (`BulkTabBody`).
 - The batch has two modes. Gear crosses the picked items and the enchant presets under the current encounter,
   settings, talents and rotation. Builds has two columns (`BulkBuildsColumns`), Builds and Encounters, the first the
   wider, and runs every ticked bundle on every ticked encounter. Picking one is a power tool (`showPowerTools` in the

@@ -267,6 +267,21 @@ describe('BulkResults in Builds', () => {
 		expect(within(other).getByTestId('bulk-equip-btn').hasAttribute('data-hidden')).toBe(false);
 	});
 
+	it('draws a cell with its slot name for each slot that changed and none for the others, an emptied slot and an enchant change included', async () => {
+		const shown = entry(CURRENT_SETTINGS_SETUP);
+		const [[raid], [enchanted], [base]] = shown.results.chains;
+		const emptied = { ...raid, gear: new Gear({}) };
+		await mount({ ...shown, results: { ...shown.results, chains: [[raid], [enchanted], [emptied], [base]] } });
+
+		const [swapped, reenchanted, dropped, reference] = rows();
+		for (const row of [swapped, reenchanted, dropped]) {
+			const cells = within(row).getAllByTestId('bulk-result-item');
+			expect(cells).toHaveLength(1);
+			expect(cells[0].parentElement!.textContent).toContain('slots.head');
+		}
+		expect(within(reference).queryAllByTestId('bulk-result-item')).toEqual([]);
+	});
+
 	it('equips the row’s gear setup, talents, rotation and settings with one build toast', async () => {
 		const { sim, player, onActivateTab } = await mount(entry(CURRENT_SETTINGS_SETUP, ARMS_BUILD));
 		player.setRace(Race.RaceOrc);
