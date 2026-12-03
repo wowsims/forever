@@ -24,26 +24,27 @@ type healthBar struct {
 	inCombatSpiritRegen      [2]float64    // Health a tick per point of Spirit, the first 50 and those above.
 }
 
-// Out-of-combat health a tick per point of Spirit at level 60, the first 50 points and those above, before the 1.517
-// every class reads in the logs (EV-0158).
-var spiritHealthRegenRates = map[proto.Class][2]float64{
-	proto.Class_ClassWarrior: {0.625, 0.5},
-	proto.Class_ClassPaladin: {0.263158, 0.125},
-	proto.Class_ClassHunter:  {0.2, 0.125},
-	proto.Class_ClassRogue:   {0.357143, 0.333333},
-	proto.Class_ClassPriest:  {0.192308, 0.041667},
-	proto.Class_ClassShaman:  {0.172414, 0.071429},
-	proto.Class_ClassMage:    {0.119048, 0.041667},
-	proto.Class_ClassWarlock: {0.128205, 0.045455},
-	proto.Class_ClassDruid:   {0.138889, 0.0625},
+// Out-of-combat health a tick at level 60 is 5/N per point of the first 50 Spirit and 1/M per point above, before
+// the 1.517 every class reads in the logs (EV-0158); {N, M} by class.
+var spiritHealthRegenDivisors = map[proto.Class][2]float64{
+	proto.Class_ClassWarrior: {8, 2},
+	proto.Class_ClassPaladin: {19, 8},
+	proto.Class_ClassHunter:  {25, 8},
+	proto.Class_ClassRogue:   {14, 3},
+	proto.Class_ClassPriest:  {26, 24},
+	proto.Class_ClassShaman:  {29, 14},
+	proto.Class_ClassMage:    {42, 24},
+	proto.Class_ClassWarlock: {39, 22},
+	proto.Class_ClassDruid:   {36, 16},
 }
 
 const spiritHealthRegenScale = 1.517
 
 // Keeps a share of the class's out-of-combat Spirit regen going in combat, on the same tick as HP5.
 func (hb *healthBar) regenerateSpiritInCombat(class proto.Class, share float64) {
-	rates := spiritHealthRegenRates[class]
-	hb.inCombatSpiritRegen = [2]float64{share * spiritHealthRegenScale * rates[0], share * spiritHealthRegenScale * rates[1]}
+	divisors := spiritHealthRegenDivisors[class]
+	scale := share * spiritHealthRegenScale
+	hb.inCombatSpiritRegen = [2]float64{scale * 5 / divisors[0], scale / divisors[1]}
 }
 
 func (hb *healthBar) regenPerTick() float64 {
