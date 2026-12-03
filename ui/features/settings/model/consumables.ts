@@ -174,7 +174,6 @@ function consumablePicker(
 	const values: Array<IconEnumValueConfig<Player<any>, number>> = consumables.map(consumable => ({
 		value: consumable.id,
 		actionId: ActionId.fromItemId(consumable.id),
-		tooltip: consumable.name,
 		showWhen: player => offered.get(consumable)!(player) && (pickedOf(consumable)(player) || !outclassed(consumable, player)),
 	}));
 	const none: IconEnumValueConfig<Player<any>, number> = { value: 0, iconUrl: '', tooltip: i18n.t('common.none') };
