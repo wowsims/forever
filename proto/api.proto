@@ -1216,9 +1216,9 @@ message BulkGearResult {
 	double paired_error_to_next_result = 4;
 	// Same, vs the baseline (currently equipped) gear.
 	double paired_error_to_baseline = 5;
-	// Ties with the next-ranked top result within the run's precision while their order is not clear, so the two show
-	// as tied.
-	bool tied_with_next_result = 8;
+	// Counted from 1 in rank order. A row whose order against the first row of the group above is not clear, at
+	// BulkRankingSettleZ paired standard errors, takes that group's number and shows as tied with that row.
+	int32 tie_group = 8;
 }
 
 message BulkSimStageMetrics {

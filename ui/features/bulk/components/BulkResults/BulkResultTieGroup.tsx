@@ -2,7 +2,7 @@ import i18n from '@i18n/config';
 import type { ReactNode } from 'react';
 
 export interface BulkResultTieGroupProps {
-	/** The result rows whose means the paired error cannot tell apart. */
+	/** The result rows that cannot be told apart from the first of them. */
 	children: ReactNode;
 }
 

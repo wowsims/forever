@@ -3,6 +3,7 @@ import i18n from '@i18n/config';
 import { BulkSimOverrides, TopGearResult } from '@sim/bulk/types';
 import { bulkSimStageName, cleanBulkDpsMetrics, getCoreBulkSimTrackingMetrics } from '@sim/bulk/utils';
 import type { IndividualSimHost } from '@sim/sim_host';
+import { BULK_SIM_DEFAULT_TOP_RESULTS } from '@sim/wasm/bulk_sim/constants_auto_gen';
 
 export interface CoreBulkSimContext {
 	simUI: IndividualSimHost<any>;
@@ -20,14 +21,14 @@ export interface CoreBulkSimResult {
 	metrics: Record<string, string | number>;
 }
 
-/** The progress dialog's title: the candidates still in the cull, then the shown rows being settled. Lane 0 is the baseline. */
-const bulkSimStageTitle = ({ bulkStage, totalSims, completedSims }: ProgressMetrics): string => {
+/** The progress dialog's title: the candidates still in the cull and the shown rows they narrow to, then the shown rows being settled. Lane 0 is the baseline. */
+const bulkSimStageTitle = ({ bulkStage, totalSims, completedSims }: ProgressMetrics, topResults = BULK_SIM_DEFAULT_TOP_RESULTS): string => {
 	const candidates = Math.max(0, totalSims - 1);
 	const left = Math.max(0, totalSims - completedSims - 1);
 	if (!candidates) return i18n.t('bulk_tab.progress.baseline_round');
 	switch (bulkSimStageName(bulkStage)) {
 		case 'cull':
-			return i18n.t('bulk_tab.progress.cull_rounds', { left, count: candidates });
+			return i18n.t('bulk_tab.progress.cull_rounds', { left, goal: Math.min(topResults || candidates, candidates) });
 		case 'finalist':
 			return i18n.t('bulk_tab.progress.finalist_rounds', { count: left });
 		default:
@@ -46,7 +47,7 @@ export async function runCoreBulkSim(
 
 	const updateProgress = (progress: ProgressMetrics) => {
 		if (progress.totalIterations <= 0) return;
-		context.setSimProgress(progress, bulkSimStageTitle(progress));
+		context.setSimProgress(progress, bulkSimStageTitle(progress, overrides.topResults));
 	};
 
 	const result = await context.runWithBulkAbort(context.simUI.sim.runBulkSim(updateProgress, bulkSettings, signal, overrides), signal);
@@ -59,13 +60,11 @@ export async function runCoreBulkSim(
 
 	const topGearResults = result.topResults
 		.filter(topResult => topResult.gear && topResult.dpsMetrics)
-		.map((topResult, backendRank) => ({
+		.map(topResult => ({
 			gear: context.simUI.sim.db.lookupEquipmentSpec(topResult.gear!),
 			dpsMetrics: cleanBulkDpsMetrics(topResult.dpsMetrics!),
-			backendRank,
-			pairedErrorToNextResult: topResult.pairedErrorToNextResult,
 			pairedErrorToBaseline: topResult.pairedErrorToBaseline,
-			tiedWithNextResult: topResult.tiedWithNextResult,
+			tieGroup: topResult.tieGroup,
 		}));
 
 	context.debugOptimisationRound('core bulk sim complete', {

@@ -19,13 +19,11 @@ export type BulkSimStageName = 'cull' | 'finalist';
 export interface TopGearResult {
 	gear: Gear;
 	dpsMetrics: DistributionMetrics;
-	backendRank?: number;
-	pairedErrorToNextResult?: number;
 	pairedErrorToBaseline?: number;
-	tiedWithNextResult?: boolean;
+	tieGroup?: number;
 }
 
-/** A gear set and the talents, rotation and settings it ran with. Only rows from the reference request carry the backend rank and paired errors. */
+/** A gear set and the talents, rotation and settings it ran with. Only rows from the reference request carry the paired error and tie group. */
 export interface BulkRankedResult extends TopGearResult {
 	talents: BulkTalentSetup;
 	rotation: BulkRotationSetup;

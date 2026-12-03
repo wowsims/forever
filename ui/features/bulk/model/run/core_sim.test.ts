@@ -49,21 +49,23 @@ describe('runCoreBulkSim', () => {
 		expect((runBulkSim.mock.calls[0][3] as { candidates: Gear[] }).candidates).toBe(candidates);
 	});
 
-	it("keeps each top result's backend rank, paired errors and tie with the next result", async () => {
+	it("keeps each top result's paired error to the baseline and tie group", async () => {
 		const gear = {};
 		const runBulkSim = vi.fn(async (..._args: unknown[]) => ({
 			...RESULT,
 			topResults: [
-				{ gear, dpsMetrics: { avg: 1010, stdev: 1 }, pairedErrorToNextResult: 4, pairedErrorToBaseline: 2, tiedWithNextResult: true },
-				{ gear, dpsMetrics: { avg: 1000, stdev: 1 }, pairedErrorToNextResult: 0, pairedErrorToBaseline: 3, tiedWithNextResult: false },
+				{ gear, dpsMetrics: { avg: 1010, stdev: 1 }, pairedErrorToBaseline: 2, tieGroup: 1 },
+				{ gear, dpsMetrics: { avg: 1005, stdev: 1 }, pairedErrorToBaseline: 2, tieGroup: 1 },
+				{ gear, dpsMetrics: { avg: 1000, stdev: 1 }, pairedErrorToBaseline: 3, tieGroup: 2 },
 			],
 		}));
 
 		const { topGearResults } = await runCoreBulkSim(context(runBulkSim), new AbortController().signal, {} as never, { encounter: Encounter.create() });
 
-		expect(topGearResults.map(row => [row.backendRank, row.pairedErrorToNextResult, row.pairedErrorToBaseline, row.tiedWithNextResult])).toEqual([
-			[0, 4, 2, true],
-			[1, 0, 3, false],
+		expect(topGearResults.map(row => [row.pairedErrorToBaseline, row.tieGroup])).toEqual([
+			[2, 1],
+			[2, 1],
+			[3, 2],
 		]);
 	});
 });
@@ -82,10 +84,10 @@ describe('the progress title', () => {
 			return RESULT;
 		});
 
-		await runCoreBulkSim(context(runBulkSim, setSimProgress), new AbortController().signal, {} as never, { encounter: Encounter.create() });
+		await runCoreBulkSim(context(runBulkSim, setSimProgress), new AbortController().signal, {} as never, { encounter: Encounter.create(), topResults: 5 });
 
 		expect(titles).toEqual([
-			['bulk_tab.progress.cull_rounds', { left: 39, count: 100 }],
+			['bulk_tab.progress.cull_rounds', { left: 39, goal: 5 }],
 			['bulk_tab.progress.finalist_rounds', { count: 5 }],
 			['bulk_tab.progress.baseline_round'],
 		]);

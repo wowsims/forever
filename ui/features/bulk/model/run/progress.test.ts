@@ -25,8 +25,8 @@ describe('candidateGearProgress', () => {
 
 describe('simProgress', () => {
 	it('reports the run’s title and its iteration counts', () => {
-		const progress = simProgress(metrics({ totalIterations: 100, completedIterations: 50 }), 'Settling the top 5', 0, 1000, true);
-		expect(progress).toMatchObject({ stage: 'sim', title: 'Settling the top 5', iterations: { completed: 50, total: 100 } });
+		const progress = simProgress(metrics({ totalIterations: 100, completedIterations: 50 }), 'Sorting the top 5', 0, 1000, true);
+		expect(progress).toMatchObject({ stage: 'sim', title: 'Sorting the top 5', iterations: { completed: 50, total: 100 } });
 	});
 
 	it('reads a run by its iterations, not by its lanes that left', () => {

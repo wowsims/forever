@@ -191,7 +191,8 @@ func (ranking *bulkRanking) result(baselineGear *proto.EquipmentSpec, candidates
 }
 
 // The baseline and the shown rows by mean, each row's metrics from its values, the paired errors over the iterations
-// both rows ran, and whether a row ties with the next within the precision while their order is not clear. The stage
+// both rows ran, and each row's tie group: a row joins the group above while its paired difference to that group's
+// first row is not past BulkRankingSettleZ paired standard errors, and leads the next group otherwise. The stage
 // metrics hold the cull part, when candidates outside the shown rows ran, and the
 // finalist part, when the shown rows ran alone, with the Target ± the rows met and the widest ± among them and the
 // baseline; their durations are the caller's.
@@ -201,22 +202,21 @@ func bulkRankingResult(ranking *bulkRanking, baselineGear *proto.EquipmentSpec, 
 		Timings:  &proto.BulkSimTimings{},
 	}
 	rows := ranking.results()
+	leader, tieGroup := int32(0), int32(0)
 	for i, lane := range rows {
 		candidate := candidates[lane-1]
+		if i == 0 || pastSettleZ(ranking.paired(leader, lane)) {
+			leader, tieGroup = lane, tieGroup+1
+		}
 		row := &proto.BulkGearResult{
 			CandidateIndex:        candidate.Index,
 			Gear:                  candidate.Gear,
 			DpsMetrics:            bulkSimDistributionMetrics(&ranking.lanes[lane], seed),
 			PairedErrorToBaseline: pairedError(ranking.paired(lane, 0)),
+			TieGroup:              tieGroup,
 		}
 		if i+1 < len(rows) {
 			row.PairedErrorToNextResult = pairedError(ranking.paired(lane, rows[i+1]))
-			// The pairs are the rows' adjacent pairs in this order, as the last round ranked them; none while candidates
-			// outside the shown rows still ran.
-			if i < len(ranking.pairs) {
-				pair := ranking.pairs[i]
-				row.TiedWithNextResult = pair.upper == lane && pair.lower == rows[i+1] && pair.tie && !pair.ordered
-			}
 		}
 		result.TopResults = append(result.TopResults, row)
 	}

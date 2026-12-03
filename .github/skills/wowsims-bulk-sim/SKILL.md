@@ -171,10 +171,10 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
 - A pair is settled when its order is clear, past `BulkRankingSettleZ` (3.0) paired standard errors or with no spread,
   or when its difference is measured to the tie margin: 3.0 paired standard errors are within the tie margin of the
   lower row's mean, whatever the gap. A pair so measured whose order is not clear has a gap of at most 3.0 paired
-  standard errors, so at most the tie margin, and reads as tied in the results: the upper row ships
-  `tied_with_next_result`, which `pairTied` in `tie_chains.ts` takes before its Z95 test on the paired errors, so a
-  tie whose gap is between 1.96 and 3.0 paired standard errors shows as tied too. A pair whose gap sits near half the
-  margin settles as early as one with no gap, at (3.0 · its paired stdev / the margin)² iterations.
+  standard errors, so at most the tie margin. In the results the lower row shares the upper row's `tie_group` when its
+  order against the group's first row is not clear, so a tie whose gap is between 1.96 and 3.0 paired standard errors
+  shows as tied too. A pair whose gap sits near half the margin settles as early as one with no gap, at (3.0 · its
+  paired stdev / the margin)² iterations.
 - While only the shown rows and the baseline run, the progress total is the worst case that is known: every one of
   them to the count at which every unsettled pair's difference is projected to be measured to the tie margin, from its
   paired spread, to the cap for a pair with no margin (a lower mean of 0 or below), and the single sim's projection
@@ -185,8 +185,9 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
 - Stated error: a threshold drop drops a candidate against a rival that is no better at most α(C) = 2 · (1 − Φ(m(C)))
   of the time over the whole ranking, and an adjacent shown pair is settled in the wrong order at most 5 % of the time.
   The walk tests in `ranking_test.go` (200,000 seeded Gaussian walks, one look per block) hold both. A tie makes no
-  order claim: it says the pair's difference is measured to the width of the Target ±, so two rows that read tied
-  differ by at most about twice the Target ± (the gap seen plus 3.0 paired standard errors, each within the margin). A
+  order claim: it says the pair's difference is measured to the width of the Target ±, so an adjacent pair settled as a
+  tie differs by at most about twice the Target ± (the gap seen plus 3.0 paired standard errors, each within the
+  margin). A row and its tie group's first row further up are not measured to the margin, and at the cap no pair need be. A
   tie drop makes the like claim outside the shown rows: given h(C) paired standard errors in its favour, the candidate
   beats the cutoff by no more than the tie margin, so it may leave while ahead of the cutoff by less than that. A ceiling drop
   can drop a true contender among near-ties.
@@ -229,8 +230,12 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   holds 1 up to the combinations limit (`BulkTopResultsFieldView`), which keeps it inside the request's int32, and a
   `bulk-top-results.v1` blob that does not parse loads as nothing stored.
 - Each top result ships `paired_error_to_next_result` and `paired_error_to_baseline` (0 where the pair has no
-  spread), and `tied_with_next_result` when its difference to the next is measured to the tie margin and their order
-  is not clear. The per-iteration values stay in Go: a row's metrics are built from them and never carry them.
+  spread), and `tie_group`, counted from 1 in rank order: walking the rows top down, a row joins the current group
+  while its paired difference to the group's first row is not past 3.0 paired standard errors, and leads the next
+  group otherwise (`pastSettleZ`, the test `topPairs` settles an order with; two rows with the same values tie). One
+  paired pass per row, so a group holds rows that each tie with its first row, and two neighbours across a group's edge
+  can still tie with each other. The per-iteration values stay in Go: a row's metrics are built from them and never
+  carry them.
 - `rounds.Z95` (`sim/core/rounds/rule.go`) is the single significance threshold, the 95 % z the Target ± check
   uses; `zTest` and `stDevToConf95` in `ui/sim/utils/math.ts` read the generated `ROUND_Z95`.
 
@@ -242,10 +247,12 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   encounter, settings and build overrides stay out of the hash, but a settings entry without Enchanting strips the
   ring enchants from the baseline and the candidates, which are hashed, so the seed moves with it. A fixed RNG seed
   takes precedence, and `lastUsedRngSeed` records the seed actually used.
-- `buildTieChains` groups adjacent rows the ranking tied within the precision or the paired test cannot separate, and
-  the baseline row with both rows of a ranking tie it sits between. It uses the backend rank for "next result" and falls
-  back to an unpaired `zTest` where no paired error exists. Each row's ± is `stDevToConf95`, the unpaired error of its
-  own mean, a different quantity from the grouping test.
+- `buildTieChains` boxes each row with the rows below it that tie with it, and a row joins a box only by its test
+  against the box's first row. Two rows that carry a tie group tie when the groups match, so a row the UI drops does
+  not split a group. The baseline row takes the Z95 test on the other row's `pairedErrorToBaseline`, and joins a box
+  whose first row shares its tie group with the first row below the baseline that carries one. Any other pair, rows of
+  another request in Builds, takes an unpaired `zTest`. Each row's ± is `stDevToConf95`, the unpaired error of its own
+  mean, a different quantity from the grouping test.
 - A slot holding the same item with another enchant renders `GearChangeIcon`; a new item renders plainly;
   unchanged slots stay empty. Starting a run clears its mode's results and returns to the Setup pane; a finished run
   opens Results. Switching modes leaves Setup or Results open as it is (`BulkTabBody`).
@@ -442,8 +449,8 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   Current bundle unticked, one bundle of one setup over one encounter is one build and stays off.
 - Progress comes from the runner on both paths, at most one report every 100 ms, counted as `wowsims-core-mechanics`
   §Target ± runs says for many lanes; the fraction shown never falls. Its `bulk_stage` is Cull, then Finalist, and the dialog titles
-  them "Ranking gear sets: N of M left" and "Settling the top N" from the lanes left (`bulkSimStageTitle` in
-  `core_sim.ts`). With a Target ±, both stages carry the widest ± among the baseline and the current shown rows and its
+  them "Ranking gear sets: N → T" and "Sorting the top N" from the lanes left and the request's shown rows T
+  (`bulkSimStageTitle` in `core_sim.ts`). With a Target ±, both stages carry the widest ± among the baseline and the current shown rows and its
   target (`precision_error`, `precision_target`; both 0 with a count), and with power tools a one-step batch's dialog
   reads it, "±0.31% → 0.20%", in place of the iterations (`simProgress`), the target alone before the first decision. The dialog's bar reads the whole batch: the finished steps plus the running step's held fraction,
   over the steps, in thousandths with a percent readout floored, so it shows 100 % only at the end. A batch of more than one step lists its steps

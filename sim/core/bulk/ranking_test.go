@@ -405,20 +405,34 @@ func TestBulkRankingEndsAFieldOfNearTiesOnTheTieMargin(t *testing.T) {
 	}
 }
 
-// A pair tied within the precision shows as tied however far its gap is past Z95 paired standard errors: the upper row
-// leads the lower by 0.8 ± 10 per iteration, which at the result floor is 2.5 paired standard errors, inside 3.0 with
-// its difference measured to the margin of 2.0. The rule's result and the session's carry the tie on the pair's upper
-// row, first or not; a clear pair carries none.
-func TestBulkRankingResultCarriesATieInsideTheSettleBand(t *testing.T) {
+// A row shares the tie group of the group's first row while their order is not clear, however far its gap is past Z95
+// paired standard errors: a tied row trails the row above by 0.8 ± 10 per iteration, which at the result floor is 2.5
+// paired standard errors, inside 3.0 with its difference measured to the margin of 2.0. Two such ties in a row trail
+// the first row by 1.6 ± 14.1, 3.6 paired standard errors, so the third row leads the next group. Two rows with the
+// same values tie. The rule's result and the session's carry the same groups.
+func TestBulkRankingResultGroupsTheRowsTiedWithEachGroupsFirstRow(t *testing.T) {
 	baseline := swinging(-100, 1, 10)
+	// Two patterns of ±1 with no correlation over a block, so a difference that carries both spreads by √2 of either.
+	x := func(i int) float64 { return float64(1 - 2*(i%2)) }
+	y := func(i int) float64 { return float64(1 - 2*(i/2%2)) }
+	chain := [][]float64{
+		baseline,
+		block(func(i int) float64 { return 1001.6 + 10*x(i) }),
+		block(func(int) float64 { return 1000.8 }),
+		block(func(i int) float64 { return 1000 - 10*y(i) }),
+		block(func(i int) float64 { return 999.2 - 10*y(i) + 10*x(i) }),
+		block(func(int) float64 { return 970 }),
+	}
 	for _, tc := range []struct {
-		name  string
-		lanes [][]float64
-		tied  []bool
+		name   string
+		lanes  [][]float64
+		groups []int32
 	}{
-		{"tied past Z95", [][]float64{baseline, swinging(0.8, 1, 5), swinging(0, -1, 5)}, []bool{true, false}},
-		{"clear", [][]float64{baseline, swinging(5, 1, 5), swinging(0, -1, 5)}, []bool{false, false}},
-		{"tied below the first row", [][]float64{baseline, swinging(20, 1, 5), swinging(0.8, 1, 5), swinging(0, -1, 5)}, []bool{false, true, false}},
+		{"tied past Z95", [][]float64{baseline, swinging(0.8, 1, 5), swinging(0, -1, 5)}, []int32{1, 1}},
+		{"clear", [][]float64{baseline, swinging(5, 1, 5), swinging(0, -1, 5)}, []int32{1, 2}},
+		{"tied below the first row", [][]float64{baseline, swinging(20, 1, 5), swinging(0.8, 1, 5), swinging(0, -1, 5)}, []int32{1, 2, 2}},
+		{"the same values", [][]float64{baseline, swinging(5, 1, 5), swinging(5, 1, 5), swinging(0, -1, 5)}, []int32{1, 1, 2}},
+		{"a chain of ties", chain, []int32{1, 1, 2, 2, 3}},
 	} {
 		values := func(lane, _ int32) []float64 { return tc.lanes[lane] }
 		candidates := len(tc.lanes) - 1
@@ -428,18 +442,22 @@ func TestBulkRankingResultCarriesATieInsideTheSettleBand(t *testing.T) {
 		want := bulkRankingResult(ranking, GetBulkSimBaselineGear(request), bulkSimCandidates(request), 101, 1)
 		_, _, got := runSession(t, tc.name, request, values)
 		for source, result := range map[string]*proto.BulkSimResult{"rule": want, "session": got} {
-			if len(result.TopResults) != len(tc.tied) {
-				t.Fatalf("%s, %s: %d rows, want %d", tc.name, source, len(result.TopResults), len(tc.tied))
+			if len(result.TopResults) != len(tc.groups) {
+				t.Fatalf("%s, %s: %d rows, want %d", tc.name, source, len(result.TopResults), len(tc.groups))
 			}
 			for i, row := range result.TopResults {
-				if row.TiedWithNextResult != tc.tied[i] {
-					t.Errorf("%s, %s: row %d tied %v, want %v", tc.name, source, i, row.TiedWithNextResult, tc.tied[i])
+				if row.TieGroup != tc.groups[i] {
+					t.Errorf("%s, %s: row %d in tie group %d, want %d", tc.name, source, i, row.TieGroup, tc.groups[i])
 				}
-				if !tc.tied[i] {
+				if i == 0 || tc.groups[i] != tc.groups[i-1] {
 					continue
 				}
-				gap := row.DpsMetrics.Avg - result.TopResults[i+1].DpsMetrics.Avg
-				if z := gap / row.PairedErrorToNextResult; z <= rounds.Z95 || z >= BulkRankingSettleZ {
+				above := result.TopResults[i-1]
+				if above.PairedErrorToNextResult == 0 {
+					continue
+				}
+				gap := above.DpsMetrics.Avg - row.DpsMetrics.Avg
+				if z := gap / above.PairedErrorToNextResult; z <= rounds.Z95 || z >= BulkRankingSettleZ {
 					t.Errorf("%s, %s: the gap is %v paired standard errors, want it between Z95 and the settle z", tc.name, source, z)
 				}
 			}

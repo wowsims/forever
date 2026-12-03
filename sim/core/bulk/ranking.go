@@ -346,8 +346,8 @@ func (ranking *bulkRanking) topPairs() []rankingPair {
 	for i := 1; i < len(ranking.topLanes); i++ {
 		pair := rankingPair{upper: ranking.topLanes[i-1], lower: ranking.topLanes[i]}
 		d := ranking.paired(pair.upper, pair.lower)
-		se, gap := pairedError(d), math.Abs(d.Mean())
-		pair.ordered = se == 0 || gap > BulkRankingSettleZ*se
+		se := pairedError(d)
+		pair.ordered = se == 0 || pastSettleZ(d)
 		if lower := min(ranking.mean(pair.upper), ranking.mean(pair.lower)); lower > 0 {
 			limit := margin * lower / 100
 			pair.tie = BulkRankingSettleZ*se <= limit
@@ -397,6 +397,12 @@ func (ranking *bulkRanking) paired(a, b int32) rounds.Sums {
 		d.AddDifferences(blocksA[k][:min(len(blocksA[k]), len(blocksB[k]))], blocksB[k])
 	}
 	return d
+}
+
+// Whether a paired difference's mean is past BulkRankingSettleZ paired standard errors: with no spread, whether it is
+// not 0.
+func pastSettleZ(d rounds.Sums) bool {
+	return math.Abs(d.Mean()) > BulkRankingSettleZ*pairedError(d)
 }
 
 func pairedError(d rounds.Sums) float64 {
