@@ -1922,7 +1922,7 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 	[
 		273137, // Skum's Bucket
 		[
-			"Restores 835 mana over 24s. Must remain seated while drinking.", // 1291782 - https://www.wowhead.com/forever/spell=1291782
+			"Restores 1046 mana over 24s. Must remain seated while drinking.", // 1291782 - https://www.wowhead.com/forever/spell=1291782
 		]
 	],
 	[
@@ -2354,12 +2354,6 @@ export const MISSING_ENCHANT_EFFECTS = new Map<number, string[]>([
 		912, // Enchant Weapon - Demonslaying
 		[
 			"Permanently enchant a melee weapon to have a chance of stunning and doing heavy damage to demons.", // 13907 - https://www.wowhead.com/forever/spell=13907
-		]
-	],
-	[
-		1894, // Enchant Weapon - Icy Chill
-		[
-			"Permanently enchant a melee weapon to often chill the target reducing their movement and attack speed.", // 20005 - https://www.wowhead.com/forever/spell=20005
 		]
 	],
 	[

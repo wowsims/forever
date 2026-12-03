@@ -13,8 +13,8 @@ import (
 const ShoutExpirationThreshold = time.Second * 3
 
 // Rank 6 is the top rank the trainer teaches; Rank 7 comes from Manual of Battle Shout VII.
-var battleShoutTrainerRank = spellData.BattleShout.ByID(11551)
-var battleShoutBookRank = spellData.BattleShout.ByID(25289)
+var battleShoutTrainerRank = spellData.BattleShout.Trained().Highest()
+var battleShoutBookRank = spellData.BattleShout.BookRank()
 
 func (warrior *Warrior) registerBattleShout() {
 	warrior.registerBattleShoutRank(battleShoutTrainerRank)

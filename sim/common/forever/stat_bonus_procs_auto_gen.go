@@ -418,6 +418,21 @@ func RegisterAllProcs() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
+	// https://www.wowhead.com/forever/spell=1317479
+	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
+	//	Callback:           core.CallbackEmpty,
+	//	ProcMask:           core.ProcMaskUnknown,
+	//	Outcome:            core.OutcomeEmpty,
+	//	RequireDamageDealt: false
+	// }, []shared.ItemVariant{
+	//	{ItemID: 10725, ItemName: "Gnomish Battle Chicken"},
+	//	{ItemID: 10725, ItemName: "Gnomish Battle Chicken"},
+	// })
+
+	// TODO: Manual implementation required
+	//       This can be ignored if the effect has already been implemented.
+	//       With next db run the item will be removed if implemented.
+	//
 	// Reduces the duration of all movement impairing effects on you by 7%.
 	// https://www.wowhead.com/forever/spell=1293819
 	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
@@ -3116,7 +3131,7 @@ func RegisterAllProcs() {
 
 	// Hurls a fiery ball that causes 300 Fire damage and an additional 100 damage over 8s.
 	// https://www.wowhead.com/forever/spell=16415
-	// trigger 16415 (0.95 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 16415 (1 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 16415, BuffSpellID: 16415, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 2915, ItemName: "Taran Icebreaker"},
@@ -3146,14 +3161,6 @@ func RegisterAllProcs() {
 			{ItemID: 4449, ItemName: "Naraxis' Fang"},
 		})
 
-	// Smite your target with the power of the holy spring, inflicting 56 Holy damage.
-	// https://www.wowhead.com/forever/spell=1312330
-	// trigger 1326019 (every time, core.CallbackOnCastComplete, core.ProcMaskSpellDamage) -> buff 1312330
-	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1326019, BuffSpellID: 1312330},
-		[]shared.ItemVariant{
-			{ItemID: 5028, ItemName: "Lord Sakrasis' Scepter"},
-		})
-
 	// Poisons target for 6 Nature damage every 3.0 sec for 15s.
 	// https://www.wowhead.com/forever/spell=16400
 	// trigger 16400 (2.1 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
@@ -3172,7 +3179,7 @@ func RegisterAllProcs() {
 
 	// Heals wielder of 78 damage over 12s.
 	// https://www.wowhead.com/forever/spell=8348
-	// trigger 8348 (1.05 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 8348 (1 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataHealProc(shared.SpellDataProc{TriggerSpellID: 8348, BuffSpellID: 8348, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 6660, ItemName: "Julie's Dagger"},
@@ -4025,7 +4032,7 @@ func RegisterAllProcs() {
 
 	// Blasts a target for 45 Frost damage.
 	// https://www.wowhead.com/forever/spell=18398
-	// trigger 18398 (1.3 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 18398 (1.35 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 18398, BuffSpellID: 18398, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 19099, ItemName: "Glacial Blade"},
@@ -4074,7 +4081,7 @@ func RegisterAllProcs() {
 
 	// Wounds the target for 250 damage and increases the casting time of all spells by 25% for 30s.
 	// https://www.wowhead.com/forever/spell=1290950
-	// trigger 1290950 (0.55 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
+	// trigger 1290950 (0.5 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1290950, BuffSpellID: 1290950, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 19324, ItemName: "The Lobotomizer"},

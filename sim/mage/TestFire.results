@@ -30,7 +30,7 @@ character_stats_results: {
   final_stats: 0
   final_stats: 1989
   final_stats: 40
-  final_stats: 4290
+  final_stats: 5740
   final_stats: 6843
   final_stats: 105
   final_stats: 50
@@ -504,6 +504,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFire-AllItems-EnchantWeapon-IcyChill-1894"
+ value: {
+  dps: 921.2266
+  tps: 919.03811
+ }
+}
+dps_results: {
  key: "TestFire-AllItems-EnchantWeapon-Insight-8216"
  value: {
   dps: 923.20481
@@ -779,8 +786,8 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-Headmaster'sCharge-13937"
  value: {
-  dps: 933.18779
-  tps: 932.43829
+  dps: 937.20858
+  tps: 936.93201
  }
 }
 dps_results: {
@@ -891,8 +898,8 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-LapidisTankardofTidesippe-4696"
  value: {
-  dps: 937.85012
-  tps: 934.72362
+  dps: 938.51921
+  tps: 934.87154
  }
 }
 dps_results: {
@@ -947,8 +954,8 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-LordSakrasis'Scepter-5028"
  value: {
-  dps: 987.40038
-  tps: 986.67813
+  dps: 936.37281
+  tps: 933.79287
  }
 }
 dps_results: {

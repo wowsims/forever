@@ -1,23 +1,29 @@
 # EV-0116: What channel ticks, waves and casts roll: Arcane Concentration and Judgement of Wisdom
 
 - Claim: Blizzard ticks never roll Arcane Concentration, and Hellfire Effect and Rain of Fire waves never return
-  Judgement of Wisdom mana. A Blizzard cast gains Arcane Concentration in two windows, at the cast at the talent's
-  chance and 5 to 40 ms later at about 6%, neither once for each enemy in the area. A Rain of Fire cast returns
-  Judgement of Wisdom mana once for each debuffed enemy in its area, and a Hellfire cast returns none.
+  Judgement of Wisdom mana. A Blizzard cast rolls Arcane Concentration once, whatever the number of enemies in its
+  area, and the roll keeps a share of the talent's chance that falls as the rank's spell level drops under the mage's
+  level: all of it within 11 levels and none from 32 levels under. A Rain of Fire cast returns Judgement of Wisdom
+  mana once for each debuffed enemy in its area, and a Hellfire cast returns none.
 - Sources: Forever dungeon reports on Warcraft Logs, 45 with Hellfire or Rain of Fire, listed below; fights where the
   warlock cast the spell
 - Game build: 1.60.1.70862, 1.60.1.70888 and 1.60.1.70938, by report date (counts per section below); hotfix state not
   recorded. No hotfix changed Hellfire Effect or the Judgement of Wisdom rows on these builds.
 - Date: 2026-11-07 to 2026-11-14
 - Pull request: #1021
-- Later count: Arcane Concentration on Blizzard ticks and casts, §Count of the 2026-11-07 to 2026-11-26 logs
+- Later count: Arcane Concentration on Blizzard ticks, §Count of the 2026-11-07 to 2026-11-26 logs
+- Later count: Arcane Concentration on Blizzard casts, §Count of the 2026-11-11 to 2026-12-01 reports
 
 Reports come from a search of 3,226 zone 3000 reports for the spells' ids. A hit counts when it lands; a gain or a
 payment is tied to a hit or a cast by its timestamp, with the windows below.
 
-## Arcane Concentration and Blizzard
+## Arcane Concentration and Blizzard ticks
 
 - Count: §Count of the 2026-11-07 to 2026-11-26 logs
+
+## Arcane Concentration and Blizzard casts
+
+- Count: §Count of the 2026-11-11 to 2026-12-01 reports
 
 ## Judgement of Wisdom, Hellfire and Rain of Fire
 
@@ -86,31 +92,153 @@ Reports (40; builds 70862: 1, 70888: 2, 70938: 37): 176QTFWR8PtdfGZB, 17AwLhaHjG
 In the reports a gain counts for a tick when the only own hit in the 300 ms before it is a tick; hits within 1 s of
 an earlier gain are left out. The same mages' direct spells gain on 1,209 of 14,856 hits (8.1%): Arcane Explosion
 7.8%, Arcane Blast 8.9%, Frostbolt 8.1%, Flamestrike 7.1%, Fire Blast 7.2%, Cone of Cold 9.3%. In the combat log a
-gain is an apply or refresh of Clearcasting 12536 on the mage, merged per millisecond; a cast or a tick batch more
-than 0.2 s from a cast gains when one falls within 60 ms after it, and no Blizzard cast had a gain in the 1 s before
-it. The mage's other direct spells, each landing within 50 ms counted once, gain on 102 of 1,177 with the cooldown
-ready (8.7%): Frostbolt 62 of 675, Ice Lance 16 of 226, Arcane Explosion 14 of 141, Cone of Cold 6 of 65.
+gain is an apply or refresh of Clearcasting 12536 on the mage, merged per millisecond; a tick batch more than 0.2 s
+from a cast gains when one falls within 60 ms after it. The mage's other direct spells, each landing within 50 ms
+counted once, gain on 102 of 1,177 with the cooldown ready (8.7%): Frostbolt 62 of 675, Ice Lance 16 of 226, Arcane
+Explosion 14 of 141, Cone of Cold 6 of 65.
 
-| What lands                                 | Reports                         | Combat log        | Both                 |
-| ------------------------------------------ | ------------------------------- | ----------------- | -------------------- |
-| Blizzard tick batches, gains               | 2 of 5,258 (16,865 target hits) | 0 of 2,962        | 2 of 8,220           |
-| Blizzard casts that gained                 | 106 of 769 (13.8%)              | 68 of 437 (15.6%) | 174 of 1,206 (14.4%) |
-| Gained 0 to 2 ms after the cast            | 72 (9.4%)                       | 44 (10.1%)        | 116 (9.6%)           |
-| Gained 5 to 40 ms after it                 | 41 (5.3%)                       | 30 (6.9%)         | 71 (5.9%)            |
-| Gained in both windows                     | 7                               | 6                 | 13                   |
-| Casts gaining, one roll at the direct rate | 65.1                            | 37.9              | 103.0                |
-| Casts gaining, two rolls at it             | 123.9                           | 72.5              | 196.4                |
+| What lands                   | Reports                         | Combat log | Both       |
+| ---------------------------- | ------------------------------- | ---------- | ---------- |
+| Blizzard tick batches, gains | 2 of 5,258 (16,865 target hits) | 0 of 2,962 | 2 of 8,220 |
 
-Both together, 14.4% [12.6, 16.5] of casts gain, 9.6% [8.1, 11.4] at the cast and 5.9% [4.7, 7.4] in the later
-window. If the tick batches rolled like a direct hit they would gain 383 times in the reports' batches (1,250 for each
+If the tick batches rolled like a direct hit they would gain 383 times in the reports' batches (1,250 for each
 target). The 2 tick gains have no other own event near them; 13 more share their window with a tick and a mage spell,
-and counting all 15 still gives 15 against 383. Windows of 150, 300 and 500 ms give the same 2. In the reports no gain
-fell 3 or 4 ms after a cast and 1 of 14 casts within 1 s of an earlier gain still gained; the two gains of a cast came
-13 to 19 ms apart. In the combat log every gain fell in one of the two windows, and the later window is where
-Draconic Infused Emblem 22268's gains from the same casts fall.
+and counting all 15 still gives 15 against 383. Windows of 150, 300 and 500 ms give the same 2.
 
-Neither window rolls once for each enemy. By the enemies the first tick hits, casts gain in the reports 21 of 183 at 1
-enemy (11.5%), 39 of 266 at 2, 33 of 238 at 3 and 9 of 61 at 4, where a roll for each enemy at 8.1% gives 8, 16, 22
-and 29%; in the combat log 12 of 71 at 3 (16.9%), 10 of 88 at 4 (11.4%) and 40 of 237 at 5 or more (16.9%), where a
-roll for each enemy at 8.7% gives 24, 31 and 37% or more. What rolls in the later window, and at what chance, is not
-settled.
+## Count of the 2026-11-11 to 2026-12-01 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), every mage with Arcane Concentration whose damage
+  and buff events were fetched: 222,522 Blizzard casts of 5,678 mages in 5,108 reports, all fights. The 405 reports
+  with a cast from 2026-12-01 01:00 UTC are listed below
+- Game build: 1.60.1.70888 to 1.60.1.71139, by report date; the casts from 2026-12-01 01:00 UTC ran after hotfix
+  push 114497. Which push changed the roll is not recorded, nor the hotfix each player ran
+- Date: 2026-11-11 to 2026-12-01
+- Pull request: #1334
+
+The events fetched hold damage and buffs and no casts, so a Blizzard cast is the channel's buff applied to the mage:
+10187 at rank 6, and 10, 6141, 8427, 10185 and 10186 at ranks 1 to 5. The mage's level is the talent points in the
+fight's combatantinfo plus 9, and the Arcane Concentration points are those of talent entry 130539 there. A cast gains
+when Clearcasting 12536 is applied or refreshed on the mage at the cast, from 1 ms before it to 2 ms after it, or
+later, 5 to 45 ms after it. A cast that two reports hold counts once.
+
+The roll gains in the later window on most mages and at the cast on some. Casts before 2026-12-01 01:00 UTC also gain
+at the cast from a roll the game no longer makes, so they are read in the later window alone and as a share of the
+same window's rate on ranks within 11 levels of the mage. Rank 6 casts gain at the cast on 8.9% in the hour from
+2026-12-01 00:00 UTC and on 1.6% in the hour from 01:00, so the time is known to the hour.
+
+Casts of rank 6 by level 60 mages from 2026-12-01 01:00 UTC, with a gain in either window:
+
+| Arcane Concentration points |  Casts | Mages | Gains | Rate             |
+| --------------------------- | -----: | ----: | ----: | ---------------- |
+| 1                           |     74 |     4 |     1 | 1.4%             |
+| 2                           |    131 |     4 |    10 | 7.6%             |
+| 3                           |    352 |     9 |    19 | 5.4% [3.5, 8.3]  |
+| 4                           |    363 |    10 |    20 | 5.5% [3.6, 8.4]  |
+| 5                           | 11,580 |   366 | 1,014 | 8.76% [8.3, 9.3] |
+
+At 5 points 841 of the gains fall in the later window and 173 at the cast. The gains at the cast are the same roll:
+of the 150 mages with 3 or more gains, 3 have all of them at the cast and none later, where chance gives 0.2 such
+mages, and 81 have all of them later; casts in reports that began after 01:00 UTC gain at the cast as often (1.4% of
+10,369). Level 60 mages with 5 points gain on 10.0% of 693,366 Arcane Explosions at rank 6 over the whole
+count, so the cast's 8.76% sits under one roll at the talent's chance. Not explained.
+
+The roll is not one for each enemy. Casts of ranks 5 and 6 by level 60 mages before 2026-12-01 01:00 UTC, by the
+enemies the first tick hits, gain in the later window at 0.75 of one roll at 2% a point with no enemy hit (2,866
+casts), 0.78 with
+1 (2,949), 0.79 with 2 or 3 (69,224), 0.77 with 4 to 9 (103,138) and 0.76 with 10 or more (5,641).
+
+The share by the levels the mage is above the rank's spell level, every mage level and rank, the later window:
+
+| Levels above the spell level |   Casts | Share of one roll | Against 0 to 11 levels | (32 − levels) / 20 |
+| ---------------------------- | ------: | ----------------- | ---------------------: | -----------------: |
+| 0 to 3                       | 191,214 | 0.77 [0.76, 0.79] |                   1.00 |               1.00 |
+| 4 to 7                       |  19,019 | 0.74 [0.70, 0.78] |                   0.96 |               1.00 |
+| 8 to 11                      |   7,379 | 0.79 [0.73, 0.86] |                   1.03 |               1.00 |
+| 12 to 15                     |     393 | 0.88 [0.54, 1.29] |                   1.14 |               0.93 |
+| 16 to 19                     |     294 | 0.56 [0.29, 0.91] |                   0.73 |               0.73 |
+| 20 to 23                     |      11 | 0.96 [0.00, 4.77] |                   1.25 |               0.53 |
+| 24 to 27                     |      71 | 0.57 [0.01, 1.42] |                   0.74 |               0.33 |
+| 28 to 31                     |      43 | 1.31 [0.03, 3.24] |                   1.70 |               0.13 |
+| 32 to 35                     |      89 | 0.00 [0.00, 0.24] |                   0.00 |               0.00 |
+| 36 to 39                     |     181 | 0.00 [0.00, 0.12] |                   0.00 |               0.00 |
+| 40 to 43                     |   2,981 | 0.03 [0.01, 0.05] |                   0.04 |               0.00 |
+
+The last column is the line fitted to Revelation's logs (EV-0149), at the middle of each row. The counts settle its
+two ends for this roll: the full share to 11 levels above the spell level and none from 32. The 812 casts in the
+rows between cannot tell that line from a step. The 847 casts whose level estimate is under the rank's spell level are
+left out. At level 60 with 5 points, from 2026-12-01 01:00 UTC, rank 1 gains on 1 of 302 casts and rank 5 on 30 of 308.
+
+A direct spell keeps the full chance at any rank. Level 60 mages with 5 points, each spell's landings within 50 ms
+counted as one cast and a gain taken from 30 ms before the first landing to 45 ms after it: Arcane Explosion rank 1
+10.0% of 16,254 casts, Frost Nova rank 1 9.7% of 24,030, Frostbolt rank 1 9.6% of 45,772 and Fireball rank 1 9.5% of
+11,500, against 10.0% of 693,366 at Arcane Explosion's rank 6. The same window 300 ms later reads 0.1%.
+
+Reports with a cast from 2026-12-01 01:00 UTC (405):
+1GdJvPfTFKBmDn6Q, 1X3JgHkaKwLNmfD4, 1Yq8ANhmyQPH6TZD, 1f3xkbNjHRzLpdGg, 1gM7D2Ra6hTkXycQ, 1z3RdMh6PkNW9aVT,
+2NwH6bQYGTMLJDgk, 2dR7jHQJrTf6Akwq, 2fVxbrQJKyRmA3BN, 2qZFXRPLgvz7ymBV, 2rBJ9Fp8ngY1bj34, 2rKHhWBJzfdycC1j,
+2vh4pc8GaVBrDkJA, 3JXv4cawjfP2n7qW, 3gf9bqGJNTFwjdWZ, 42HfMdCPWhpAvTwa, 42gd1WpmqHP38Rkx, 48CbJ2APNnDcpZ6T,
+4NBtwcyWTXdQpAgv, 4T83rKFRnAwjWPYV, 4Zd2j3XTmbBcFWpL, 4jQ68G7VpPXrTvKd, 4pjyv7FbQZnHLd9B, 4vLDbFPNqagdzfA8,
+69M23haqtTcgnBYH, 69yW7AzapjhYv4Vn, 6M8A9d2WkBb4mZC3, 6NRgQwM39P1ZXLvb, 6RntBwJTbdcXLFGy, 6VPh1gayXBA4RHcG,
+6WhNHT2B7KbaFwxm, 6kXLBG1y9bZfc4qa, 6r79ndqpGvywctzJ, 6w4nBmbvkJr79FDP, 748mqWGpAacVtQvf, 7HfG32vN1XQ6PMD8,
+7JpLvGqadnAWNFzD, 7aWng9CyXfhbzA6Z, 7c3V1HXPBd2nkpTQ, 7dXwmT4BFkCWqHth, 7g4xrVWz6K1MmdDn, 7hRMHNXKTjbZG4F8,
+7vF2J6zTWcp39Gdw, 7vcKWCBRDGYf6x8p, 83Jv74zRTgHVwxKk, 86JFW9LbxPr3ndgH, 87tDMPXpwbWqhHkv, 89DTA7YMaxGtZPBm,
+8GCtnLvphFMP3yk2, 8NwBX4RD1hQn6qfa, 8Q3ZnJz9MyN6BKTH, 8RqGZ72jp3hJ4vP1, 8Tn671aFXJrjhdvL, 8WYnVahjH9R7XZkc,
+8aFDYWLBz9PpGTrf, 8bXxyzQ4hptCjHnR, 8ptLq2K6aB1CkWTA, 8zrKJYbgxcWyw7Bh, 913cWndFfr6QLJvj, 9AF2vyL7QRDfCdxJ,
+9JNYfh7cXDqRBZLQ, 9TKaypLYwzmqchNd, 9Z361fbMmwdLVtAP, 9qmY8rNDcR4HPzWA, 9v8yrRXAkpmVjT6B, 9wAQd2nFgaXJDjcK,
+A4t1cCHjhRxTX8pv, A7qV246Wzda3nXTj, AFCdx23paVMtH9Nc, ALRMdFTrHng7QzwV, ARCTMw67gpvFaN1Y, ARKYwzH34yfTBFnP,
+ATMNjhp8mWfny3qL, AYB9k4fJcHVpwFnx, Abdzf2cNTFjLW4VC, AgtTWZadRDKvpx7n, AnRZCtwMaThcYxJk, B3rMFfxknNmK74t8,
+B7ZdkvgFyPxpYh9W, B8YQ7y2Dt9JxPhcV, BCJm9j7r6Qw8k1fR, BFQqx7zAtMmG2aCk, BWF4xpVL8RAjmY9Z, BWm9AtR3LncyDrxQ,
+BY1P4DmRxgKaFwAk, BaWhGp3my9tYfqJR, Bmx3TgtwrfGLph4P, C2xrLpqvX9GHkg4a, C419JPRMxVchLYyb, C7tMmnX1QP2aKJcw,
+C9NgkXtZRpmyQL83, CAxcMrdzk8a3PVtN, CFMqJpWRBAh7nvgZ, CJ1XxfD37Qr4bHv6, CXWKTDAnBJr6PacM, Cgqy3wxmzZcrR41L,
+CmkgW9JDyGRv1ZMz, CpQmbG7JzMBZFgwx, Ct4ngxzrDAGF6Mv7, CwALfQkvZjV13TY8, Cz6DdPGwKgfqkcNv, D1mcf8xtT4XFhbW2,
+D2A6MpCP73aBYrwF, D8kjFa6q9zHxMgft, DGz7bYBaMdLcxvgW, Dqmya89WY7fdLMHT, Dy1pAmCXB647NH8x, F47ZhPHB36XNRca9,
+F6yAV7438vhWDGkf, FD8ZKx4z1gBpWQHR, FMwjHvAc9gCkNdnW, FWq3TzZ9nM8VNt7c, FYvfrx2VcBRaGZmy, FbWpKxLAD1hT4XfM,
+FgyTQmd1M9CXDRBA, FnDL1CJkfBgQwMRj, FyMLnk8gKP1wBQ6b, G16YF2v9nwk37Ccz, G3CrW9YPDdbg2Tp1, GB1yAcdqgQCmRz7T,
+GCqagX74rRZJNjDy, GKA1qxRjTQc4g8ka, GLftTAhd1xjQDN2J, GMLNk6xvgTqpabrC, GPhvcbDxyTfkj1qK, GWCkw7vfbTt6jMdr,
+GYAnK24awB18QrJc, GZPyAh7g8pFwf6nT, Gf8HX7LzhjwKTFpM, GhkXQ9ZpDbRHqrdW, GmdZF7wNLkCg4WqV, GmyLZdcQKnDqJVNb,
+GwJzXjW1KRy7Dbxn, GzCPxdLMvYJHpKjh, H3mWkYvwLPD2za9F, HCqvXpwDR1Q7fVZy, HVqarzn6jBwXYN3v, HZAbdBYRtj6p4kKL,
+HdtyRmNv7j2CPc6w, HpzXmMZCR2DYFbdL, J9Pgd2axwDjARV4y, JG7np3rjkKzTLZqh, JK3jdrMw4ZbDc2qh, JMVD3LbHzmxP1hCf,
+JQLDCmhHqrK471jf, JXGkAZ31Yzfw68jL, JY6m9d1gtDWq48ZR, JbFf2aynm471qMRk, Jwn7xvaqdbDCY1Fg, JzRNAwmvfcPtX6ng,
+K3tx4M6DqCrJhAjH, K4awhNgRnYWbCxV7, K6pQjdyJzmF2n3hc, KFVgzj4bp1ytBZXx, KG9CyHfRW7gAVwqF, KGBmaTrzbhnWZRFw,
+KP6QnWVGbqYchwgC, KRAy1X4JY3WGcZMP, Kg9Z6aGT4jmfn2zx, KnAB7par6wx9QLzR, L4pwf36AdCqMBTPn, LDXmGYd9NgncWywM,
+LFptayckd8NgQz9K, LPDm8fvhY46dKpbN, LQzF3wMDGkr6jgTn, LXjK8x4JZYTcNz7F, Lh47DQqAyZNKGckb, M9PnfJDp8NZtVRqw,
+MBWQHbgjxD7F62Xt, MCDtWkH3VfTFqgn2, MQDk1RYFmjAbXtrP, MQvdVafKGXrAH6m8, MaJLgfYrk1Kp2VBb, Mb6af4WNyAC7q93R,
+Mcqf4HhTj9AWPBYp, MdAcHfwCWBJnYQXN, MdkYmz9TZFnCyRQw, N6fRQyvh1Xc97nzJ, N78xjtBVX3WTvKYn, NAMvDqk7hm9znZg2,
+NDFTVwyAmbMK12jk, NXGzHcAbxFvPqp28, Nf3vF486LYxpb2td, NjR2QMgqZ6bdpvCA, NvLYK3cAhWmC81pn, NxgzHdfBXWaPnKQ8,
+P9zJQBwZVDfLvXh7, PBbc6mkgHTXKCM28, Ppn4bXhvCWwgKa1f, PvNxMfcVwJ14zByb, Q7cZrBRATGVpxgmL, Q9p3zTxadyXBgr4V,
+QJK7MH9dBCjZfnqb, QmX8yngwPpGTdRrB, QnytF9HjmN1A3wvJ, Qt7ycMBYxKL8P3Dw, RFvWymfzM13tpba8, RGjhv2JNatQ4rbP6,
+RKjbraHcqwJxnLM9, RNTq1HtfYJdBaDwk, RNTrwLDmp9BXkx3F, RTY9kGFHZr8hnDxc, RfdW7TYD36NrAXMB, Rhc3HFAgnQyvPt4X,
+Rp2M36dy7j9mz8hB, T79nBaKzdvr46wAf, TAykxFdXctwrfWV6, TCx4XNwGDpfPq326, THgawv2y7bPV4dZr, TPRKvH2cbyWJfrGn,
+TXBn2Py83zJ7WtZD, TktzwhnXxAjp49yq, TrkM6KGxgCbLA4Py, VBaWqNmRbxj39A7Y, VC3kfxZGAFRr8Yt7, VJLb6v8cq72NHPRx,
+VPh7paFHyBdMWxmK, VQZh2N6wTPJkYn8v, VYpH7PAMJjcdgtD3, VbaCAHzWFrMgfkBc, VwpTPWyFM7cB3aKD, W76xBG4jzZnN1Jb3,
+W94Z27qN8LHrwTKj, WCTc1RHFApGgVnyk, WfcB61Xz2xdVPQmy, WtBZK8RhrwGx3bNP, WtRqvf1NVYHh6F7B, WvwjJqtrGDkM7ZTL,
+Wwadm7GkFbj2JrgQ, XG6gwnjvFTpzfWma, XHNCy4Kn3b8hYfrj, XjWzHDvT2wCGrctV, XvhL3W8mbaAKxGRT, XwnGqK7JLyD8dakr,
+Xwry7PfZgQzhTk8b, Xwt1aHLn4jzZ2dAx, YLtVhZqNraJpBjTM, YMmhJZAQzWw1RTr4, Ym21hgfRtrWAJLQ3, YrJ7aPnNQDvA8gFG,
+Z3J7VrQkm9HFpcjC, Z94mqcxjr6vypAPN, ZA3ftTqMPjhyk91c, ZG3hxCVc9J4vz2Lm, ZWB8yKJwtMcQHdaF, ZjqfNLrt9g1c3pKw,
+Zk2GKAdacFLgjw9y, ZpmdkK7nDGYvghQP, Zq7TgyhF4fJmz1Hn, ZqHhRaYrmdLNCX79, Zv792rzqLNa1KAT4, Zw6cMCgqGJT29rnp,
+ZzGdpvaYhbPNxwWn, a8wTzvPqp3N1hcRX, a91mMdC6TtPAV8ky, aCn2ZzFBtJvbWT1r, aMmkc9zqNdwBx6Zb, aRYGDM9gPjNT14Qq,
+aWJtRgwmFkcVbdKB, ad3pWRJwbfPQ2gFA, agTBmrvRZNVfYXhA, akrKjZV4byvT6CzB, awntKVP8gBCGHZmX, axF4GP8LYtk3DKcf,
+azTDg3mGkqytMrnZ, b27tjH1CpaWrRkVg, b4ALpKxWwc8HYkqT, bKpVyvdP9NQ2T8fr, bMzRacQjf8mC74Wk, bPxwBfaK2QJ8yzkD,
+bQ8xJa9HqngpRNGj, bc9mN8zCjvtwaMrf, bfdVc83xBzLT7mY2, bpz7CDcdfXM4FvPw, bqvwMf9YH4gRtjKc, cZwCabgf93WMFLrX,
+cqa8LFzg2WMJDZCk, cqyxf1NPnC8WQJL9, d2pmbTFtGP6c9AQr, d4Y3ZLgatNPrFjJT, d8vKXxJ4CbGPmq7r, dG6YRJmncQa4z7xX,
+dMDb1JH4VRP7kAXC, dYMwLn1PKDaZJzb8, dmAFNcKDZrjz438y, dy2ckNAGj1V8mznB, dzBj61qtCJpMHRWn, f9vjwn3JpxQ6H2YV,
+fKPB8j1vzxbpFncZ, fLJmjCV3GYXT9vKD, fQzv1mYXWFgG4bnD, fWcP2MKJFyrm1a9t, fg8TF1y6jMqDwdPN, fjVwTJZvky4K86dn,
+fk16mWp3NyLtVrRJ, frJLAwknX8dbC2ap, gBJcw9Q3RKNypfCj, gH3bZk8jLFvtMQmY, gyFRwvtkazMBdWYH, h2KCRNF3TrQqXdtk,
+h2TtvVNKHkP3rxaz, hBGc7bDF23MKJvpz, hHjpvZrzVLWkwGyn, hV8JDfkwvznMQjAd, hfxYMGkjmHKpTwA4, hrpjLHN9g3PmFtdQ,
+j3tXNmz9hyZvVcBn, jY6PpAwVbqDm2ZMf, jYWACFJaDXRKxb1B, jYnm8hvNVpfxTcXa, jmACGBfJk8N1qcF9, jrDtnpLzbPyfkm6X,
+jyc42dzkJDxgNqaB, jzKfk39b7vV4nF28, kB4vWbtCFLxaTqpG, kCvfVJb1rQpNZMjG, kGj2AKfFb6MVvq1D, kNXW4CvwFgH9MZm3,
+kVwdz7JBN184WYRM, kWZ6y3KAmza74TPq, kWzqF8m9d1DQP2Ly, kbBVvh2LHZ3xFwmt, kbMNfY9zcgCQ1jZT, kwjGmfPKTCnYxV4D,
+mBKyQXxbakLj3C4Y, mKqHBp3Gtnc84hv6, mVap26bP19N3YWHn, my8xV9bfW64pwv1q, mzc6xfK9gBjyYt7H, n7AfCVKDxL1raYZP,
+n9rp7BcFmVDY8TgL, nFkrjBtNZLRGq4V2, nL69GbNg2vTpXK4M, nZfmz61LqkF7Bwjb, naphP3vfjZLC6TXM, ntbqrC936FmWB1dx,
+p1b6PKnhWFdz3RCX, p6bQYjN2dtCrLzvJ, pFzcaYP8njGVANvD, pH6AnBMtfWT2Vcgx, pd27kYLC6vNTZwa1, pfBDQKJwxyjPRM23,
+phWzG8ay4TfdZKRv, pk1Y3B4nCTVN6Lcg, pxCnWvhMbzPk9FY3, q72QTBPYGzaWjfHA, q7QKyr8TVZGmgnk9, qJby6Vt2W3FA7YHa,
+qTvAb7hm2t9HKZN3, qab9ZtVfnGh7FkcL, qfbyNGg17aJ6tMnd, qjp4XnhwcPyH8gtR, qmtn6xFjkNYhDawX, rB9tzhmRJvTnjKgf,
+rCdMK8VvqPWJDB26, rDbaZY2h7dWx1CMc, rWTC7KHAnytxzMaJ, ry69gxCtLcvq183D, t3ZbBadcpQYT8hyz, t7qLmT2JfgBavMzw,
+t9KMqa4Z7z3cAGfm, tAKb6nGVmqdhFvBX, tAkCZ7Rgp6KVcF9z, tCbz9jN2ZMPxL7pk, tHpACXRafZc4Vz7r, tRGbjV7Q1yf6P8Y3,
+tYD8zvkcnBVrLayp, tYnJRPpQ2c7j4Lkq, tacVWfA4b6v98xRF, tnQb7xc3hfwrKTLY, tzxghvMnCRpFkBDq, v4fH1wp6Jxbqmcdz,
+vB26kyqXx194RAVj, vKCjGhZfxRDPdy4T, vQYgd4MHcDfjaCtR, vX6Rpkaj7ZdPA2NM, vYap4tqZD637c1jH, vawQ68h1b9gP2tzn,
+vrRVwTD9JMkC6gx3, vynzF2Z7AGY69rpJ, vzCa1fTnX8Q9D3Hw, wkJQ9HXdyFDpcxmR, x7Cp9HWt6YfGk4XZ, xKCqyNQkD2tTBbGR,
+xP4L9TjdmBFJWGc3, xQXWRZvP6AKhm7kr, xYyHzCV1b6vgq7dK, xZK4jWqnMCRAkza2, xcbJzwDFQ618kKVf, xwAJTXKqdR8tLNaY,
+xz9qZdm1hfGgWRpy, y61LCbVckfRHD8qY, yRnv4G83KDxCYXWM, yaAqkHtwfvpNWbMK, ygK7bDM8JHravjhz, ynzAXkm14pQDfvPJ,
+yqzbcBMAPHwXgvNj, z6T1P9pcLMDk3FZm, z9BXCtQbGyF8vN7m, zKWMjmNgF1J8fGvk, zcRbHGJjXLZdWh3r, zrpaCHDjxVv3K2MJ,
+ztNX4hf3gcqWCn6F, zwaZDPp9AJG3nvgM, zytQCH697f2bV8BZ.

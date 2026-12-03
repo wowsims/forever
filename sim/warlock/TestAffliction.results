@@ -30,7 +30,7 @@ character_stats_results: {
   final_stats: 0
   final_stats: 2031
   final_stats: 120
-  final_stats: 4914
+  final_stats: 6454
   final_stats: 5683
   final_stats: 97
   final_stats: 34
@@ -577,6 +577,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestAffliction-AllItems-EnchantWeapon-IcyChill-1894"
+ value: {
+  dps: 854.56473
+  tps: 666.57169
+  dtps: 8.47258
+ }
+}
+dps_results: {
  key: "TestAffliction-AllItems-EnchantWeapon-Insight-8216"
  value: {
   dps: 853.13236
@@ -867,9 +875,9 @@ dps_results: {
 dps_results: {
  key: "TestAffliction-AllItems-Headmaster'sCharge-13937"
  value: {
-  dps: 858.20207
-  tps: 670.15597
-  dtps: 8.78433
+  dps: 854.55891
+  tps: 666.8596
+  dtps: 8.23909
  }
 }
 dps_results: {

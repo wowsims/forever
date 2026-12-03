@@ -173,12 +173,9 @@ func (hb *healthBar) SpendHealth(sim *Simulation, amount float64, metrics *Resou
 	hb.wakeHealthRegen(sim)
 }
 
-// The base health a "% of base health" cost reads: the class base plus the health of the base Stamina,
-// whose first 20 points give 1 health each and every point after that 10. Gear, buffs and talents add
-// nothing to it.
+// A "% of base health" cost reads the class base health alone, with no Stamina's health in it (EV-0245).
 func (character *Character) BaseHealth() float64 {
-	stamina := character.baseStats[stats.Stamina]
-	return character.baseStats[stats.Health] + 20 + (stamina-20)*10
+	return character.baseStats[stats.Health]
 }
 
 // A raise of maximum health adds as much current health, which TMI does not count as healing. Its fade takes

@@ -60,7 +60,15 @@ export const IDS_TO_GROUP_FOR_ROTATION: Array<number> = [
 	5019, // Wand - Shoot (the channel and its shots)
 	10438, // Shaman - Searing Totem (the totem and its attacks)
 	10587, // Shaman - Magma Totem (the totem and its pulses)
+	8190, // Shaman - Magma Totem Rank 1
+	10585, // Shaman - Magma Totem Rank 2
+	10586, // Shaman - Magma Totem Rank 3
 	16387, // Shaman - Flametongue Totem (the totem and its strikes)
+	408345, // Shaman - Fire Nova (the cast and its hits)
+	408341, // Shaman - Fire Nova Rank 1
+	408342, // Shaman - Fire Nova Rank 2
+	408343, // Shaman - Fire Nova Rank 3
+	408344, // Shaman - Fire Nova Rank 4
 ];
 
 // An aura left off the timeline while another aura, which is up over the same time, has its row. It

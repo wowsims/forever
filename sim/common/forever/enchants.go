@@ -45,11 +45,6 @@ var revelationUncrittedHeals = map[proto.Class]core.ClassFlags{
 	proto.Class_ClassPaladin: {Family: 10, Mask: [4]uint32{0, 0x10000, 0, 0x4000000}}, // Holy Shock's and Light's Vigil's heals
 }
 
-// Level share in EV-0149.
-func revelationLevelShare(wearerLevel int32, spellLevel int32) float64 {
-	return max(0, min(1, float64(spellLevel+32-wearerLevel)/20))
-}
-
 // The buff spell with the given class flags added to the spells its crit modifier names, which are
 // the spells its charge is used by.
 func revelationSpentBy(row *spelldata.Spell, flags core.ClassFlags) *spelldata.Spell {
@@ -90,6 +85,18 @@ func init() {
 		EnchantID:      1898,
 		TriggerSpellID: 20004,
 		BuffSpellID:    20004,
+		IsWeaponProc:   true,
+	}, nil)
+
+	// Enchant Weapon - Icy Chill
+	// EffectID: 1894, Proc SpellID: 20005
+	// Permanently enchant a melee weapon to often chill the target reducing their movement and attack speed.
+	// https://www.wowhead.com/forever/spell=20029
+	// Observed PPM in EV-0250.
+	shared.NewSpellDataDebuffProc(shared.SpellDataProc{
+		Name:           "Enchant Weapon - Icy Chill",
+		EnchantID:      1894,
+		TriggerSpellID: 20005,
 		IsWeaponProc:   true,
 	}, nil)
 
@@ -285,12 +292,22 @@ func init() {
 	// https://www.wowhead.com/forever/spell=1248757
 	// A chance to grant Insight when you cast a spell, increasing Spirit by 100% for 10s.
 	// The registration is generated.
-	// Rolls per cast in EV-0229.
+	// Rolls per cast and level share in EV-0229.
+	// TODO: Insight's logs hold no spell between 7 and 39 levels under the wearer; the share there is
+	// the line Revelation's logs fit (EV-0149).
+	// TODO: Item and racial spells take the share as Revelation's do (EV-0149); Insight's logs hold none.
+	// TODO: A spell with no SpellLevels row, or none in the store, rolls the full chance here, where
+	// Revelation rolls nothing on one (EV-0149); no Insight log shows what it rolls.
 	shared.EnchantProcTriggerExtras[8216] = func(character *core.Character, trigger *core.ProcTrigger) {
 		firstHit, resetFirstHit := core.OncePerCast()
 		character.RegisterResetEffect(func(_ *core.Simulation) { resetFirstHit() })
 		trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
-			return firstHit(sim, spell)
+			if !firstHit(sim, spell) {
+				return false
+			}
+			row := spelldata.Find(spell.SpellID)
+			return row == spelldata.Nil || row.NoSpellLevels ||
+				sim.Proc(core.SpellLevelShare(character.Level, int32(row.SpellLevel)), "Insight Level Share")
 		}
 	}
 
@@ -421,7 +438,7 @@ func init() {
 			share, ok := shares[spell]
 			if !ok {
 				if row := spelldata.Find(spell.SpellID); !row.NoSpellLevels && !slices.Contains(revelationSkippedHeals, spell.SpellID) {
-					share = revelationLevelShare(character.Level, int32(row.SpellLevel))
+					share = core.SpellLevelShare(character.Level, int32(row.SpellLevel))
 				}
 				shares[spell] = share
 			}

@@ -30,7 +30,7 @@ character_stats_results: {
   final_stats: 0
   final_stats: 3035
   final_stats: 0
-  final_stats: 5043
+  final_stats: 6813
   final_stats: 4534
   final_stats: 85
   final_stats: 40
@@ -113,8 +113,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-BarmanShanker-12791"
  value: {
-  dps: 805.83091
-  tps: 596.37083
+  dps: 806.03185
+  tps: 596.5135
   hps: 45.20778
  }
 }
@@ -169,8 +169,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-BloodTalon-12795"
  value: {
-  dps: 792.65708
-  tps: 586.96743
+  dps: 792.69704
+  tps: 586.9958
   hps: 45.07222
  }
 }
@@ -575,6 +575,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralCat-AllItems-EnchantWeapon-IcyChill-1894"
+ value: {
+  dps: 857.62559
+  tps: 633.06877
+  hps: 45.07222
+ }
+}
+dps_results: {
  key: "TestFeralCat-AllItems-EnchantWeapon-Insight-8216"
  value: {
   dps: 857.62559
@@ -619,7 +627,7 @@ dps_results: {
  value: {
   dps: 857.62559
   tps: 633.06877
-  hps: 61.07674
+  hps: 66.69403
  }
 }
 dps_results: {
@@ -865,8 +873,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-GlacialBlade-19099"
  value: {
-  dps: 811.00149
-  tps: 599.97122
+  dps: 811.16031
+  tps: 600.08398
   hps: 45.03833
  }
 }
@@ -922,7 +930,7 @@ dps_results: {
  key: "TestFeralCat-AllItems-GoldenBanana-270226"
  value: {
   dps: 870.85576
-  tps: 642.79747
+  tps: 642.96511
   hps: 45.07222
  }
 }
@@ -1179,7 +1187,7 @@ dps_results: {
  value: {
   dps: 787.13544
   tps: 583.0495
-  hps: 46.70125
+  hps: 46.62181
  }
 }
 dps_results: {
@@ -1729,8 +1737,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-TaranIcebreaker-2915"
  value: {
-  dps: 849.47119
-  tps: 627.30788
+  dps: 849.87346
+  tps: 627.59349
   hps: 45.03833
  }
 }
@@ -1833,8 +1841,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-TheLobotomizer-19324"
  value: {
-  dps: 805.68689
-  tps: 596.22102
+  dps: 805.13302
+  tps: 595.82778
   hps: 45.03833
  }
 }

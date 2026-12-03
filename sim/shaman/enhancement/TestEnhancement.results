@@ -30,7 +30,7 @@ character_stats_results: {
   final_stats: 0
   final_stats: 3789
   final_stats: 0
-  final_stats: 4920
+  final_stats: 6730
   final_stats: 5485
   final_stats: 107
   final_stats: 35
@@ -613,6 +613,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestEnhancement-AllItems-EnchantWeapon-IcyChill-1894"
+ value: {
+  dps: 900.55577
+  tps: 660.69306
+  dtps: 8.4735
+  hps: 20.31639
+ }
+}
+dps_results: {
  key: "TestEnhancement-AllItems-EnchantWeapon-Insight-8216"
  value: {
   dps: 899.59334
@@ -661,9 +670,9 @@ dps_results: {
  key: "TestEnhancement-AllItems-EnchantWeapon-Recovery-8721"
  value: {
   dps: 900.55577
-  tps: 660.84957
+  tps: 660.87691
   dtps: 8.4735
-  hps: 30.12222
+  hps: 33.72965
  }
 }
 dps_results: {
@@ -876,8 +885,8 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-GatorbiteAxe-17730"
  value: {
-  dps: 881.75376
-  tps: 647.71183
+  dps: 881.95456
+  tps: 647.8524
   dtps: 9.24657
   hps: 23.77306
  }
@@ -958,7 +967,7 @@ dps_results: {
  key: "TestEnhancement-AllItems-GoldenBanana-270226"
  value: {
   dps: 912.3237
-  tps: 668.00124
+  tps: 668.03675
   dtps: 8.85357
   hps: 20.2825
  }
@@ -1056,8 +1065,8 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-KangtheDecapitator-2291"
  value: {
-  dps: 901.92079
-  tps: 660.77616
+  dps: 902.21042
+  tps: 660.9789
   dtps: 8.65245
   hps: 21.85833
  }
@@ -1596,10 +1605,10 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-TaranIcebreaker-2915"
  value: {
-  dps: 905.73282
-  tps: 663.28284
-  dtps: 8.67681
-  hps: 21.06194
+  dps: 905.00959
+  tps: 662.80291
+  dtps: 8.5644
+  hps: 21.045
  }
 }
 dps_results: {

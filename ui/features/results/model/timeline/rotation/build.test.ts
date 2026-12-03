@@ -66,6 +66,13 @@ describe('wand shots', () => {
 	it('keeps the tags of a spell outside the grouped list in rows of their own', () => {
 		expect(castRows([castOf(ActionId.fromSpellId(20293), 1), castOf(ActionId.fromSpellId(20293, 0, 1), 2)])).toHaveLength(2);
 	});
+
+	it('labels a grouped row with the rank and without the tag', async () => {
+		vi.spyOn(ActionId, 'getTooltipData').mockImplementation(async () => ({ name: 'Fire Nova', icon: '', rank: 3 }) as never);
+		const [hit, nova] = await Promise.all([ActionId.fromSpellId(408343, 0, 1).fill(), ActionId.fromSpellId(408343).fill()]);
+		const rows = castRows([castOf(hit, 1), castOf(nova, 1)]);
+		expect(rows.map(row => row.label)).toEqual([`Fire Nova (${i18n.t('common.action_tags.rank', { rank: 3 })})`]);
+	});
 });
 
 describe('buffs section', () => {
@@ -197,5 +204,11 @@ describe('cast stacks', () => {
 
 	it('starts a new stack after a gap of the window or more', () => {
 		expect(stacks([1, 1.22])).toEqual([[1], [1.22]]);
+	});
+
+	it('counts a cast that deals nothing and its hit under another tag at the same time as one cast', () => {
+		const rows = castRows([castOf(ActionId.fromSpellId(408343), 1), castOf(ActionId.fromSpellId(408343, 0, 1), 1)]);
+		const items = rows[0].items.filter((item): item is CastItem => item.kind === 'cast');
+		expect(items.map(item => item.stack.map(log => log.actionId!.tag))).toEqual([[0], [1]]);
 	});
 });

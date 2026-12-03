@@ -115,14 +115,14 @@ group "Weave":
   `or`, `and`, `not`, comparisons, `+ -`, `* /`.
 - **Arguments:** positional first, then `field=value`. A bool field written bare sets it, and the printer writes
   `is_active(include_reaction_time=true)`.
-- **Units:** `self` `target` `previous_target` `next_target` `all_targets` `all_players` `targetN` `playerN` `petN`
-  (N from 1) `none`.
+- **Units:** `self` `target` `previous_target` `next_target` `all_targets` `all_players` `random_friendly_target`
+  `targetN` `playerN` `petN` (N from 1) `none`.
 
 ## Names
 
 A name is the game name in snake_case, read in a namespace by its position: spell (`cast`, `spell()`, `dot()`),
-aura (`aura()` on self, player or pet), target_aura (`target.aura()`), target_spell (`boss_spell()`), pet_aura,
-item, enchant, suffix.
+aura (`aura()` on self, player, random_friendly_target or pet), target_aura (`target.aura()`), target_spell
+(`boss_spell()`), pet_aura, item, enchant, suffix.
 
 - Spell-like names are the file's class's, else shared (gear, consumables, encounters).
 - An item in a spell position is `item.<name>` (`cast item.major_mana_potion`); `other.<name>` is an OtherAction

@@ -77,7 +77,27 @@ func (paladin *Paladin) applyConviction() {
 		return
 	}
 
-	spelldata.ParseStatic(&paladin.Character, spellData.Conviction.Rank(paladin.Talents.Conviction))
+	rank := spellData.Conviction.Rank(paladin.Talents.Conviction)
+	spelldata.ParseStatic(&paladin.Character, rank)
+
+	// In game the crit misses the paladin's ranged attacks (EV-0249).
+	// https://github.com/ClassicWoWCommunity/forever-bugs/issues/643
+	// TODO: Remove once that bug is fixed in game.
+	effect := rank.EffectN(1)
+	_, scope := spelldata.WeaponScope(rank, effect)
+	noRangedCrit := paladin.AddDynamicMod(core.SpellModConfig{
+		Kind:       core.SpellMod_BonusCrit_Percent,
+		ClassMask:  SpellMaskHammerOfWrath | SpellMaskJudgementOfRighteousness | SpellMaskJudgementOfFury,
+		FloatValue: -effect.BaseValue(),
+	})
+	// The crit holds only while a melee weapon is equipped, so the mod follows the same weapon.
+	paladin.NewEquipGate(scope.Equip(), func(_ *core.Simulation, level float64) {
+		if level > 0 {
+			noRangedCrit.Activate()
+		} else {
+			noRangedCrit.Deactivate()
+		}
+	}).SetLevel(nil, 1)
 }
 
 // Vindication - Gives your damaging melee attacks a chance to reduce the target's Attack Power by

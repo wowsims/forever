@@ -6,8 +6,8 @@ import (
 )
 
 // Rank 4 is the last rank the trainer teaches; rank 5 comes from the Handbook of Feint V book.
-var feintTrainerRank = spellData.Feint.ByID(11303)
-var feintBookRank = spellData.Feint.ByID(25302)
+var feintTrainerRank = spellData.Feint.Trained().Highest()
+var feintBookRank = spellData.Feint.BookRank()
 
 // This exists purely to model the DPS loss of having to occasionally feint
 func (rogue *Rogue) registerFeintSpell() {

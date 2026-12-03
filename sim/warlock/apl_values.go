@@ -36,7 +36,7 @@ func (warlock *Warlock) NewAPLValue(rot *core.APLRotation, config *proto.APLValu
 type APLValueWarlockTimeToHalfTick struct {
 	core.DefaultAPLValueImpl
 	target core.UnitReference
-	dots   []*core.Spell // Every rank of the effect: Corruption has two
+	dots   []*core.Spell // Every registered rank of the effect
 	label  string
 }
 

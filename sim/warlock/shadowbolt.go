@@ -5,12 +5,12 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Rank 9 is the last rank the trainer teaches; rank 10 comes from the Grimoire of Shadow Bolt X book.
+// Every trainer rank, for downranking, with rank 9 last. Rank 10 comes from the Grimoire of Shadow Bolt X
+// book and is not registered.
 func (warlock *Warlock) registerShadowBolt() {
-	warlock.ShadowBolt = warlock.registerShadowBoltRank(spellData.ShadowBolt.ByID(11661))
-	warlock.registerShadowBoltRank(spellData.ShadowBolt.ByID(25307))
-	warlock.registerShadowBoltRank(spellData.ShadowBolt.ByID(695)) // Rank 2
-	warlock.registerShadowBoltRank(spellData.ShadowBolt.ByID(686)) // Rank 1
+	spellData.ShadowBolt.Trained().Each(func(_ int32, rankedSpell *spelldata.Spell) {
+		warlock.ShadowBolt = warlock.registerShadowBoltRank(rankedSpell)
+	})
 }
 
 // Nightfall's Shadow Trance makes it instant through the cast time modifier parsed onto that aura.

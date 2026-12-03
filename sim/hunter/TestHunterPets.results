@@ -30,7 +30,7 @@ character_stats_results: {
   final_stats: 0
   final_stats: 3821
   final_stats: 0
-  final_stats: 5147
+  final_stats: 6977
   final_stats: 4245
   final_stats: 97
   final_stats: 27
@@ -911,6 +911,14 @@ dps_results: {
 }
 dps_results: {
  key: "TestHunterPets-AllItems-EnchantWeapon-GrandSorcerer-7942"
+ value: {
+  dps: 750.72044
+  tps: 473.1938
+  dtps: 4.84232
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-EnchantWeapon-IcyChill-1894"
  value: {
   dps: 750.72044
   tps: 473.1938

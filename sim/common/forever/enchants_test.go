@@ -3,12 +3,14 @@
 package forever_test
 
 import (
+	"fmt"
 	"math"
 	"slices"
 	"testing"
 	"time"
 
 	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
@@ -733,6 +735,37 @@ func TestInsightRollsOncePerCast(t *testing.T) {
 	}
 }
 
+// A spell far under the wearer's level never procs Insight (EV-0229).
+func TestInsightRollsNothingOffASpellFarUnderTheWearer(t *testing.T) {
+	const casts = 300
+	sim, character := enchantWearerFacing(t, 8216, proto.Class_ClassMage, &proto.Player_Mage{Mage: &proto.Mage{}}, 1)
+	mage := sim.Raid.Parties[0].Players[0].(*testMage)
+	if low, high := spelldata.MustFind(mage.firstRank.SpellID).SpellLevel, spelldata.MustFind(mage.fireBlast.SpellID).SpellLevel; int32(low)+32 > character.Level || int32(high)+12 < character.Level {
+		t.Fatalf("the two ranks no longer sit at the ramp's ends: spell levels %d and %d", low, high)
+	}
+	buff := character.GetAuraByID(core.ActionID{SpellID: 1299796})
+	trigger := character.GetAura("Enchant Weapon - Insight")
+
+	procs := map[*core.Spell]int{}
+	for _, spell := range []*core.Spell{mage.firstRank, mage.fireBlast} {
+		for range casts {
+			buff.Deactivate(sim)
+			trigger.Icd.Reset()
+			spell.Cast(sim, character.CurrentTarget)
+			stepTo(t, sim, sim.CurrentTime+2*core.SpellBatchWindow)
+			if buff.IsActive() {
+				procs[spell]++
+			}
+		}
+	}
+	if procs[mage.firstRank] != 0 {
+		t.Errorf("Frostbolt's first rank procced Insight on %d of %d casts at level %d", procs[mage.firstRank], casts, character.Level)
+	}
+	if procs[mage.fireBlast] == 0 {
+		t.Errorf("%d Fire Blasts and Insight never procced", casts)
+	}
+}
+
 // The first result of a hit event is its one chance to proc Revelation (EV-0149).
 func TestRevelationRollsNothingWhenAnEventsFirstResultCrits(t *testing.T) {
 	const casts, enemies = 600, 5
@@ -900,6 +933,31 @@ func TestCrusaderProcsAtItsEntryRate(t *testing.T) {
 	items[proto.ItemSlot_ItemSlotMainHand].Enchant = crusader
 	sim, character := itemWearerWithEquipment(t, proto.Class_ClassWarrior, &proto.EquipmentSpec{Items: items})
 	expectEnchantRate(t, sim, character.GetAura("Enchant Weapon - Crusader"), core.ProcMaskMeleeMHAuto, crusader, holyStrength, weapon)
+}
+
+// Enchant Weapon - Icy Chill 1894 rolls the procs per minute its enchant entry states for Chilled 20005
+// on the enchanted weapon's speed, and Chilled slows the target's attacks by its first effect's share.
+func TestIcyChillProcsAtItsEntryRateAndSlowsTheTargetsAttacks(t *testing.T) {
+	const icyChill, chilled, weapon = 1894, 20005, 1613
+	items := weaponSlots(weapon, 0)
+	items[proto.ItemSlot_ItemSlotMainHand].Enchant = icyChill
+	sim, character := itemWearerWithEquipment(t, proto.Class_ClassWarrior, &proto.EquipmentSpec{Items: items})
+	expectEnchantRate(t, sim, character.GetAura("Enchant Weapon - Icy Chill"), core.ProcMaskMeleeMHAuto, icyChill, chilled, weapon)
+
+	row := spelldata.MustFind(chilled)
+	slow := row.FirstAura(dbcenums.A_MOD_MELEE_HASTE_3).Mean()
+	if slow >= 0 {
+		t.Fatalf("%d states no attack slow", chilled)
+	}
+	target := sim.Encounter.ActiveTargetUnits[0]
+	debuff := target.GetAura(fmt.Sprintf("%s %d", row.Name, chilled))
+	if debuff == nil {
+		t.Fatalf("Icy Chill registers no %d on the target", chilled)
+	}
+	debuff.Activate(sim)
+	if got, want := target.PseudoStats.AttackSpeedMultiplier, 1/(1-slow/100); math.Abs(got-want) > 1e-9 {
+		t.Errorf("the target's attack speed multiplier under %d is %v, want %v", chilled, got, want)
+	}
 }
 
 // Enchant Weapon - Fiery Weapon 803 rolls the procs per minute its enchant entry states for its strike

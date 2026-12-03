@@ -1206,6 +1206,29 @@ func TestKindlingStaveRollsLandedHarmfulSpellsOnTheirCastTime(t *testing.T) {
 	}
 }
 
+// Lord Sakrasis' Scepter 5028 rolls 1326019's rate on each landed harmful spell's cast time, and never on a
+// white swing.
+func TestLordSakrasisScepterRollsLandedHarmfulSpellsOnTheirCastTime(t *testing.T) {
+	sim, character := weaponWearerFor(t, proto.Class_ClassDruid, 5028, 1, 7200)
+	character.AutoAttacks.CancelAutoSwing(sim)
+	proc := character.GetAura("Lord Sakrasis' Scepter")
+	smite := character.GetSpell(core.ActionID{SpellID: 1312330})
+	if proc == nil || proc.Dpm != nil || smite == nil {
+		t.Fatal("5028 registers no 1312330, or no proc that rolls its own chance")
+	}
+	checkCastTimeRate(t, sim, character, 1326019, func() int32 { return procCasts(sim, smite) })
+
+	before := procCasts(sim, smite)
+	swing := meleeSwing(&character.Unit)
+	swing.CurCast.CastTime = time.Hour
+	for range 100 {
+		dealHit(t, sim, character, swing)
+	}
+	if got := procCasts(sim, smite) - before; got != 0 {
+		t.Errorf("100 white swings cast 1312330 %d times, want none", got)
+	}
+}
+
 // Kindling Stave 11750's 1300782 deals its spell's factor at its second effect times as much to a Plant,
 // and the wearer's stats sheet lists the factor against Plants.
 func TestKindlingStaveDealsItsFactorToPlants(t *testing.T) {
@@ -2304,8 +2327,8 @@ func procWeaponWearer(t *testing.T, itemID int32, procName string, target *proto
 }
 
 // Barman Shanker 12791's Rend 1300787, applied from behind the target, ticks for the multiple of its
-// periodic damage its second effect states, less the armor reduction of a tenth of the target's armor.
-func TestBarmanShankerRendFromBehindTakesATenthOfArmor(t *testing.T) {
+// periodic damage its second effect states, with nothing taken off by the target's armor.
+func TestBarmanShankerRendFromBehindIgnoresArmor(t *testing.T) {
 	sim, character := procWeaponWearer(t, 12791, "Barman Shanker", &proto.Target{Name: "target", Level: 60, Stats: stats.Stats{stats.Armor: 3000}.ToProtoArray()}, 0, 0)
 	if character.PseudoStats.InFrontOfTarget {
 		t.Fatal("the wearer stands in front of the target")
@@ -2315,18 +2338,13 @@ func TestBarmanShankerRendFromBehindTakesATenthOfArmor(t *testing.T) {
 	if rend == nil {
 		t.Fatal("12791 registers no Rend")
 	}
-	tenth := enemy.Armor() / 10
-	if tenth <= 0 {
-		t.Fatal("the target has no armor")
-	}
-	armorMultiplier := 1 - tenth/(tenth+400+85*float64(character.Level))
 	row := spelldata.MustFind(1300787)
 	multiple := row.EffectN(2).Average()
-	want := row.EffectN(1).Average() * float64(rowTickCount(row, row.EffectN(1))) * multiple * armorMultiplier
+	want := row.EffectN(1).Average() * float64(rowTickCount(row, row.EffectN(1))) * multiple
 	rend.Cast(sim, enemy)
 	stepTo(t, sim, sim.CurrentTime+row.Duration()+time.Second)
 	if got := rend.SpellMetrics[enemy.UnitIndex].TotalDamage; multiple <= 1 || math.Abs(got-want) > 0.5 {
-		t.Errorf("a Rend from behind dealt %v, want the row's ticks × %v × %v for a tenth of the armor, %v", got, multiple, armorMultiplier, want)
+		t.Errorf("a Rend from behind dealt %v against %v armor, want the spell's ticks × %v with no armor taken off, %v", got, enemy.Armor(), multiple, want)
 	}
 }
 
