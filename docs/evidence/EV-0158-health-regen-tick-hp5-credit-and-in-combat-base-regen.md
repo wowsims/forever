@@ -1,7 +1,8 @@
 # EV-0158: Health regen's tick, its HP5 credit and the in-combat base rate
 
 - Claim: health regenerates on a per-player timer of about 2.02 s that keeps running at full health; each tick credits
-  HP5 / 5 health a second over the tick, 0.404 × HP5; and no base health regenerates in combat.
+  HP5 / 5 health a second over the tick, 0.404 × HP5; no base health regenerates in combat, except a Troll's 0.2 of
+  its own out-of-combat tick; and the out-of-combat Spirit tick is 1.517 × the class's table rate.
 - Sources: local combat logs (advanced logging) of players of every class from level 8 to 60, solo and in dungeon
   groups, with each pass's logs below; HP5 from the COMBATANT_INFO gear and aura lists, and Spirit and level from the
   StatLedger addon where a ledger covers the log
@@ -10,7 +11,7 @@
   2026-11-18 to 11-20), 71037 (the logs from the evening of 2026-11-20) and 71091 (the group logs of 2026-11-24 and
   11-25); the hotfix each player ran is not recorded
 - Date: 2026-09-27 to 2026-11-25
-- Pull request: #655
+- Pull request: #655, #1361
 
 ## Method
 
@@ -102,3 +103,35 @@ values; each hypothesis predicts its share from the fraction of x × HP5. p is a
 - The logs of 2026-11-05 to 11-14: 798 of 1,037 player rows under 0.2 a tick, mean 0.018 over about 180,000 s, after
   subtracting HP5. The rows above it carry HP5 the logs do not list (a paladin row of 1.5 to 2.4 a tick matches 0.4 × a
   gear piece of 4 to 6 HP5; a Retribution paladin whose gear is logged reads 0.00 to 0.11 over about 33,000 s).
+
+## The out-of-combat Spirit tick
+
+The game files carry no health regen table. The TBC Classic tables (2.5.1.38043, file ids 3953485 and 3953486) give a
+rate per point of Spirit by class and level, one for the first 50 Spirit and one above, and every out-of-combat tick the
+logs show is that rate times one constant, 1.517:
+
+| Players                                                     | k = tick / table rate                                          |
+| ----------------------------------------------------------- | -------------------------------------------------------------- |
+| Warrior ledgers, levels 15 to 59 (1,541 ticks)              | 1.516 to 1.517 in each band where the table steps              |
+| Druid ledgers, levels 23 to 60 (2,085 ticks; level 60: 216) | 1.517 to 1.519; level 60 alone 1.518                           |
+| Level 60 group members, by class (2026-11-19 to 11-25 logs) | mage, priest, paladin, druid, shaman 1.49 to 1.54; rogue 1.522 |
+| Level 60 warlocks, Demon Armor's 15 × 0.404 taken out       | 1.505 to 1.539                                                 |
+
+Ticks that read about 1.33 times this are left out; they fit sitting, which the logs do not mark.
+
+## Troll Regeneration in combat
+
+Regeneration 20555 raises health regen by 20% and keeps 20% of it in combat. Against the class line, Trolls' out-of-
+combat ticks read +21 to +23% (three players, 2026-11-05 to 11-14) and +21% (a level 60 hunter, 2026-11-25). In
+combat all eight Trolls of the 2026-11-05 to 11-14 logs read 0.17 to 0.22 of their own out-of-combat tick, seven of them
+0.20 to 0.22 over 121 to 634 s each, and a level 60 shaman of 2026-11-24 reads 0.36 of the table rate, 0.2 × 1.2 × 1.517.
+
+The logs to 2026-11-10 hold two groups: eight Trolls (Berserking casters) read about 0.10, with out-of-combat ticks
+only +1 to +11%, and seven read about 0.2. The date does not separate them, and the out-of-combat bases of that pass rest
+on 2 to 4 ticks each. The sim takes the game files' 0.2, which every Troll of the later logs reads.
+
+Out of combat, Bloodrage stops the Spirit part for 10 s after the cast (median 10.03 s over 13 casts) while HP5 keeps
+ticking. In combat it stops nothing: 30 Troll warriors of the 2026-11-06 to 11-29 logs, 185 casts, tick 677 times in
+665 slots of the 10 s after a cast against 647 their own rate outside gives, with a Spirit part of 14.48 a tick
+against 15.03, and no step at 10 s. Of the two whose Spirit, gear HP5 and level the logs give, the ticks outside read
+1.06 and 1.00 of 0.2 × 1.2 × 1.517 × the table rate.
