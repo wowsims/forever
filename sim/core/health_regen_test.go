@@ -17,16 +17,21 @@ const healthRegenTick = time.Millisecond * 2020
 // The hunter owner with its pets and hp5 HP5 on its sheet, nothing swinging until the pull; prepull
 // holds the rotation's prepull actions.
 func setupHealthRegenSim(t *testing.T, hp5 float64, prepull ...*proto.APLPrepullAction) (*core.Simulation, *petOwner) {
+	return setupHealthRegenSimAs(t, proto.Race_RaceHuman, proto.Class_ClassHunter, stats.Stats{stats.HP5: hp5}, prepull...)
+}
+
+// The same owner of another race and class, with bonus on its sheet.
+func setupHealthRegenSimAs(t *testing.T, race proto.Race, class proto.Class, bonus stats.Stats, prepull ...*proto.APLPrepullAction) (*core.Simulation, *petOwner) {
 	t.Helper()
 	sim := core.NewSim(&proto.RaidSimRequest{
 		SimOptions: &proto.SimOptions{RandomSeed: 100},
 		Raid: &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{{
 			Name:       "Owner",
-			Race:       proto.Race_RaceHuman,
-			Class:      proto.Class_ClassHunter,
+			Race:       race,
+			Class:      class,
 			Spec:       &proto.Player_Hunter{},
 			Equipment:  &proto.EquipmentSpec{},
-			BonusStats: &proto.UnitStats{Stats: stats.Stats{stats.HP5: hp5}.ToProtoArray()},
+			BonusStats: &proto.UnitStats{Stats: bonus.ToProtoArray()},
 			Rotation:   &proto.APLRotation{PrepullActions: prepull},
 		}}}}},
 		Encounter: &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 180},
@@ -377,23 +382,7 @@ func TestTmiCountsHealthRegen(t *testing.T) {
 // Spirit + 0.5 × the rest) for a warrior; another race with no HP5 regenerates nothing.
 func TestHealthRegenTrollKeepsASpiritShareInCombat(t *testing.T) {
 	gainedBy := func(race proto.Race) (float64, float64) {
-		sim := core.NewSim(&proto.RaidSimRequest{
-			SimOptions: &proto.SimOptions{RandomSeed: 100},
-			Raid: &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{{
-				Name:       "Owner",
-				Race:       race,
-				Class:      proto.Class_ClassWarrior,
-				Spec:       &proto.Player_Hunter{},
-				Equipment:  &proto.EquipmentSpec{},
-				BonusStats: &proto.UnitStats{Stats: stats.Stats{stats.Spirit: 100}.ToProtoArray()},
-			}}}}},
-			Encounter: &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 180},
-		}, simsignals.CreateSignals())
-		sim.Reset()
-		owner := sim.Raid.Parties[0].Players[0].(*petOwner)
-		for _, unit := range sim.Raid.AllUnits {
-			unit.AutoAttacks.CancelAutoSwing(sim)
-		}
+		sim, owner := setupHealthRegenSimAs(t, race, proto.Class_ClassWarrior, stats.Stats{stats.Spirit: 100})
 		owner.RemoveHealth(sim, owner.CurrentHealth()/2)
 		gained := recordHealthGained(sim, &owner.Unit, 2*healthRegenTick)
 		stepTo(t, sim, 5*time.Second)

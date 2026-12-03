@@ -72,8 +72,8 @@ func (hb *healthBar) RunTask(sim *Simulation) time.Duration {
 	if sim.CurrentTime < hb.nextHealthTick {
 		return hb.nextHealthTick
 	}
-	if hb.canRegenerate() {
-		hb.GainHealth(sim, hb.regenPerTick(), hb.healthRegenMetrics)
+	if amount := hb.regenPerTick(); amount > 0 && hb.canGainHealth() {
+		hb.GainHealth(sim, amount, hb.healthRegenMetrics)
 	}
 	// A tick is an advance point for aura expiry, so one that has nothing to heal sleeps.
 	if hb.canRegenerate() {
@@ -86,7 +86,11 @@ func (hb *healthBar) RunTask(sim *Simulation) time.Duration {
 
 // Whether a tick credits health; a pet that is away is not enabled.
 func (hb *healthBar) canRegenerate() bool {
-	return hb.regenPerTick() > 0 && hb.unit.IsEnabled() && !hb.unit.Metrics.Died && hb.currentHealth < hb.MaxHealth()
+	return hb.canGainHealth() && hb.regenPerTick() > 0
+}
+
+func (hb *healthBar) canGainHealth() bool {
+	return hb.unit.IsEnabled() && !hb.unit.Metrics.Died && hb.currentHealth < hb.MaxHealth()
 }
 
 func (hb *healthBar) enable(sim *Simulation) {
@@ -143,9 +147,9 @@ func (hb *healthBar) CurrentHealthPercent() float64 {
 const leechHealTag = 99996
 
 // The heal a leech makes on its caster for the damage it dealt (EV-0251), under the leech's id with its own tag: an
-// action with healing drops out of the damage and threat tabs. Only the caster's healing taken scales it, and it
-// makes heal threat; it never crits, reads no healing power and takes no healing done bonus. Its proc mask is
-// empty, so no on-heal proc hears it.
+// action with healing drops out of the damage and threat tabs. Only the caster's healing taken scales it; it never
+// crits, reads no healing power and takes no healing done bonus. It makes heal threat, an owner ruling the logs cannot
+// check. Its proc mask is empty, so only an on-heal listener that names no proc mask hears it.
 func (unit *Unit) RegisterLeechHeal(leech SpellConfig) func(sim *Simulation, dealt float64) {
 	heal := unit.RegisterSpell(SpellConfig{
 		ActionID:    leech.ActionID.WithTag(leechHealTag),

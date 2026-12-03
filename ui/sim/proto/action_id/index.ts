@@ -492,13 +492,6 @@ export class ActionId {
 				}
 				break;
 			case 'Devouring Plague':
-				if (tag == 1) {
-					name += ` (${i18n.t('common.action_tags.dot')})`;
-					break;
-				} else if (tag == 2) {
-					name += ` (${i18n.t('common.action_tags.heal')})`;
-					break;
-				}
 				if (tag == 77486) {
 					name += ` (${i18n.t('common.action_tags.mastery')})`;
 					break;

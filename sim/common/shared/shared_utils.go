@@ -860,9 +860,9 @@ func leechOnLanding(character *core.Character, config core.SpellConfig, effect *
 
 // The heal for the damage a leech dealt, an E_HEALTH_LEECH's or an A_PERIODIC_LEECH's: its Amplitude share.
 func LeechHeal(character *core.Character, config core.SpellConfig, leech *spelldata.Effect) func(sim *core.Simulation, dealt float64) {
-	heal := character.RegisterLeechHeal(config)
+	heal, share := character.RegisterLeechHeal(config), float64(leech.Amplitude)
 	return func(sim *core.Simulation, dealt float64) {
-		heal(sim, dealt*float64(leech.Amplitude))
+		heal(sim, dealt*share)
 	}
 }
 
