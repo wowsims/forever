@@ -41,8 +41,8 @@ export const PreBisTurretCheapGear = PresetUtils.makePresetGear('Pre-BiS (Cheap)
 export const PreBisMeleeGear = PresetUtils.makePresetGear('Pre-BiS', PreBisMeleeGearJson, { group: 'Melee' });
 export const PreBisMeleeCheapGear = PresetUtils.makePresetGear('Pre-BiS (Cheap)', PreBisMeleeCheapGearJson, { group: 'Melee' });
 
-// Measured in Agility on each playstyle's Pre-BiS set and build over a three minute fight. The sets sit at the 8% hit
-// cap, so hit is measured with 20 hit rating taken off, for its value below the cap.
+// Measured in Agility on each playstyle's Pre-BiS set and build (MM for the turret) over a three minute fight. The sets
+// sit at the 8% hit cap, so hit is measured with 20 hit rating taken off, for its value below the cap.
 export const WeaveEpWeights = PresetUtils.makePresetEpWeights(
 	'Weave',
 	Stats.fromMap(
@@ -69,13 +69,14 @@ export const TurretEpWeights = PresetUtils.makePresetEpWeights(
 	Stats.fromMap(
 		{
 			[Stat.StatAgility]: 1,
-			[Stat.StatIntellect]: 0.64,
-			[Stat.StatSpirit]: 0.06,
+			[Stat.StatIntellect]: 0.81,
+			[Stat.StatSpirit]: 0.21,
 			[Stat.StatRangedAttackPower]: 0.34,
-			[Stat.StatHitRating]: 1.26,
+			[Stat.StatArmorPenetration]: 0.12,
+			[Stat.StatHitRating]: 1.32,
 			[Stat.StatCritRating]: 0.87,
-			[Stat.StatHasteRating]: 0.75,
-			[Stat.StatMP5]: 0.41,
+			[Stat.StatHasteRating]: 0.71,
+			[Stat.StatMP5]: 0.66,
 		},
 		{
 			[PseudoStat.PseudoStatRangedDps]: 3.29,

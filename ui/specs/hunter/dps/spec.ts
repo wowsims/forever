@@ -112,7 +112,7 @@ export default defineSpec<Spec.SpecHunter>({
 	playerIconInputs: [HunterInputs.QuiverInput(), HunterInputs.AmmoInput()],
 	sections: [HunterInputs.PetSection],
 	// Buff and Debuff inputs to include/exclude, overriding the EP-based defaults.
-	includeBuffDebuffInputs: [Stat.StatCritRating, Stat.StatSpellDamage],
+	includeBuffDebuffInputs: [Stat.StatSpellDamage],
 	// Rows that never move hunter DPS: stamina, threat, caster and party-only buffs and the debuffs only a tank wants.
 	excludeBuffDebuffInputs: [
 		BuffDebuffInputs.AdmiralsHat,
