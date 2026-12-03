@@ -11,19 +11,24 @@ func (priest *Priest) registerPrayerOfHealing(_ int32, rank *spelldata.Spell) {
 
 	config := spelldata.SpellConfig(&priest.Unit, rank, spelldata.Magic(core.ProcMaskSpellHealing))
 	config.ClassSpellMask = PriestSpellPrayerOfHealing
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		if priest.Party == nil || len(priest.Party.Players) == 0 {
-			return
+	config.BonusCoefficient *= priest.downrankMultiplier(rank)
+	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		party := priest.Party
+		if targetAgent := priest.Env.Raid.GetPlayerFromUnit(target); targetAgent != nil {
+			party = targetAgent.GetCharacter().Party
 		}
 
-		targets := make([]*core.Unit, 0, min(5, len(priest.Party.Players)))
-		for _, member := range priest.Party.Players {
-			targets = append(targets, &member.GetCharacter().Unit)
+		// Every member of the target's party and their pets, guardians left out, with no cap on the count (EV-0242).
+		targets := make([]*core.Unit, 0, len(party.PlayersAndPets))
+		for _, agent := range party.PlayersAndPets {
+			if pet, isPet := agent.(core.PetAgent); isPet && pet.GetPet().IsGuardian() {
+				continue
+			}
+			if member := &agent.GetCharacter().Unit; member.IsEnabled() {
+				targets = append(targets, member)
+			}
 		}
 
-		if len(targets) > 5 {
-			targets = targets[:5]
-		}
 		if priest.PrayerOfHealingMode == proto.PrayerOfHealingMode_Dynamic && len(targets) > 1 {
 			count := 1 + int(sim.RandomFloat("Prayer of Healing target count")*float64(len(targets)))
 			for i := len(targets) - 1; i > 0; i-- {

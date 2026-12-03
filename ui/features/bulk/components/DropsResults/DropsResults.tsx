@@ -39,7 +39,7 @@ import { dropsLevelItemById, setDropsOrder, setDropsView } from '../../model/dro
 import { type DropsNames, dropsNamesOf, dropsSourceLabel } from '../../model/drops/sources';
 import { baseIlvl } from '../../model/gear/search';
 import { equipAndToast } from '../../model/results/results';
-import { baselineSignificance, isCulled, rowIterations } from '../../model/results/tie_chains';
+import { baselineSignificance, rowIterations } from '../../model/results/tie_chains';
 import { runBulkBatch } from '../../model/run/run';
 import { bulkRunLimits, canRunDropsBatch } from '../../model/selectors';
 import { BulkRankingList } from '../BulkRankingList';
@@ -274,29 +274,25 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 		const { newItem, slot, sources } = rowDetails.get(row)!;
 		const [first, ...more] = sources;
 		const isCurrent = row === current;
-		const lowPrecision = isCulled(row);
 		const gap = dropsGap(row, current);
 		const significance = baselineSignificance(row, current, iterations);
 		return (
 			<BulkResultRowView
 				showDamage
 				avg={row.dpsMetrics.avg}
-				plusMinus={lowPrecision ? 0 : stDevToConf95(row.dpsMetrics.stdev, rowIterations(row, iterations))}
+				plusMinus={stDevToConf95(row.dpsMetrics.stdev, rowIterations(row, iterations))}
 				isBase={isCurrent}
 				delta={formatDeltaText(current.dpsMetrics.avg, current.dpsMetrics.avg + gap, 2, undefined, !significance.isDiff, true)}
 				significance={isCurrent ? '' : formatSignificance(significance)}
-				lowPrecision={lowPrecision ? { note: t('low_precision'), tooltip: t('low_precision_tooltip') } : undefined}
 				rootDataAttributes={{
 					'data-testid': 'drops-result-row',
 					...(isCurrent ? { 'data-current': '' } : newItem ? { 'data-item-id': String(newItem.id) } : {}),
-					...(lowPrecision ? { 'data-precision': 'low' } : {}),
 				}}
 				onEquip={() => equip(row)}>
 				{!isCurrent && (
 					<BulkResultSlots
 						gear={row.gear}
 						currentGear={currentGear}
-						changedOnly
 						label={
 							newItem && slot !== undefined ? (
 								<DropsItemLabel item={newItem} slot={translateSlotName(slot)} source={first ?? ''} moreSources={more} />

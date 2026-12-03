@@ -1,6 +1,7 @@
 import {
 	ActionMetrics as ActionMetricsProto,
 	HitKind,
+	SimPrecision,
 	TargetedActionMetrics as TargetedActionMetricsProto,
 	UnitMetrics as UnitMetricsProto,
 } from '@generated/proto/api';
@@ -9,6 +10,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@i18n/localization', async () => (await import('@testing/sim/localization')).localizationStub);
 
+import { Database } from './database';
 import { ActionMetrics, SimResult } from './sim_result';
 
 // makeSimRun()'s warrior and its target.
@@ -29,6 +31,37 @@ const playerAction = async (onTarget: Entry, onPlayer: Entry) => {
 };
 
 describe('damage done and damage taken from self-inflicted damage', () => {
+	it('filters healing and shielding from both the player and its pets by recipient', async () => {
+		const { request, result } = makeSimRun();
+		const player = result.raidMetrics!.parties[0].players[0];
+		player.actions = [
+			ActionMetricsProto.create({
+				id: player.actions[0].id,
+				targets: [
+					TargetedActionMetricsProto.create({ unitIndex: PLAYER, healing: 120 }),
+					TargetedActionMetricsProto.create({ unitIndex: TARGET, damage: 500 }),
+				],
+			}),
+		];
+		player.pets = [
+			UnitMetricsProto.create({
+				name: 'Pet',
+				unitIndex: 2,
+				actions: [
+					ActionMetricsProto.create({
+						id: player.actions[0].id,
+						targets: [
+							TargetedActionMetricsProto.create({ unitIndex: PLAYER, shielding: 40 }),
+							TargetedActionMetricsProto.create({ unitIndex: TARGET }),
+						],
+					}),
+				],
+			}),
+		];
+		const simResult = await SimResult.makeNew(request, result);
+		expect(ActionMetrics.merge(simResult.getRaidIndexedActionMetrics({ target: PLAYER })).healing).toBe(160);
+		expect(ActionMetrics.merge(simResult.getRaidIndexedActionMetrics({ target: TARGET })).healing).toBe(0);
+	});
 	it('counts only the damage on the other side as damage done', async () => {
 		const [sapper] = (await playerAction({ damage: 1000 }, { damage: 500 })).getDamageActions();
 
@@ -111,6 +144,18 @@ describe('damage done and damage taken from self-inflicted damage', () => {
 	});
 });
 
+describe('pets', () => {
+	it('shows a pet an item summons by its own name with the icon of the item', async () => {
+		vi.spyOn(Database, 'getItemIconData').mockImplementation(async id => ({ name: 'Gnomish Battle Chicken', icon: `item_${id}` }) as never);
+		const { request, result } = makeSimRun();
+		result.raidMetrics!.parties[0].players[0].pets = [UnitMetricsProto.create({ name: 'Battle Chicken', unitIndex: 2, summonItemId: 10725 })];
+		const [chicken] = (await SimResult.makeNew(request, result)).getFirstPlayer()!.pets;
+
+		expect(chicken.petActionId!.name).toBe('Battle Chicken');
+		expect(chicken.petActionId!.iconUrl).toContain('item_10725');
+	});
+});
+
 // This proto calls a blocked critical hit `blockedCrit*` where MoP's names the same three fields
 // `critBlock*`. Both names exist in the two codebases and neither is a type error against the
 // other's proto, so pin this one's.
@@ -153,10 +198,25 @@ describe('actions per minute', () => {
 	});
 });
 
+describe('a Target ± run', () => {
+	it('averages over the iterations it ran, not the cap its request carries', async () => {
+		const { request, result } = makeSimRun();
+		request.simOptions!.iterations = 2147483647;
+		request.simOptions!.precision = SimPrecision.create({ targetErrorPct: 0.2 });
+		result.iterationsDone = 50;
+		result.raidMetrics!.parties[0].players[0].actions[0].targets = [TargetedActionMetricsProto.create({ unitIndex: TARGET, hits: 1, casts: 600 })];
+		const simResult = await SimResult.makeNew(request, result);
+
+		expect(simResult.iterations).toBe(50);
+		expect(simResult.getFirstPlayer()!.actions[0].casts).toBe(12);
+	});
+});
+
 describe('TargetedActionMetrics blocked-crit and crush getters', () => {
 	const metrics = async (over: Partial<TargetedActionMetricsProto>) => {
 		const { request, result } = makeSimRun();
 		request.simOptions!.iterations = 2;
+		result.iterationsDone = 2;
 		result.raidMetrics!.parties[0].players[0].actions[0].targets = [TargetedActionMetricsProto.create({ unitIndex: TARGET, ...over })];
 		const [action] = (await SimResult.makeNew(request, result)).getFirstPlayer()!.actions;
 		return action.targets[0];
@@ -213,6 +273,7 @@ describe('TargetedActionMetrics blocked-crit and crush getters', () => {
 const rangedActions = async (...perAction: Array<Array<Entry>>) => {
 	const { request, result } = makeSimRun();
 	request.simOptions!.iterations = 2;
+	result.iterationsDone = 2;
 	const player = result.raidMetrics!.parties[0].players[0];
 	const template = player.actions[0];
 	player.actions = perAction.map(entries =>

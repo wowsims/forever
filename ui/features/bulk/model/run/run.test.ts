@@ -1,5 +1,5 @@
 import { saveEnchantPreset, setEnchantPresetChecked } from '@features/enchant-presets/model/enchant_presets';
-import { BulkEnchantSlotOptions, BulkSettings, BulkSimRequest, BulkSimStage, ProgressMetrics, RaidSimRequest } from '@generated/proto/api';
+import { BulkEnchantSlotOptions, BulkRankingStep, BulkSettings, BulkSimRequest, ProgressMetrics, RaidSimRequest } from '@generated/proto/api';
 import { APLListItem, APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import { Encounter, type EquipmentSpec, Faction, ItemSlot, ItemSpec, ItemType, Profession, Race, Stat, Target } from '@generated/proto/common';
 import {
@@ -30,7 +30,7 @@ import { raceToFaction } from '@sim/proto/utils';
 import { bulkState, patchBulkState } from '@sim/settings/bulk_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { type BulkMode, patchKeyed, patchSlice, PLAYER_FIELDS, seedKeyed, type SimStore, zeroVersions } from '@sim/state/sim_store';
-import { Z_95 } from '@sim/utils/math';
+import { ROUND_Z95 } from '@sim/wasm/rounds_constants_auto_gen';
 import { RELEASE, withRelease } from '@testing/build_info';
 import { makeBulkPlayer } from '@testing/sim/bulk_player';
 import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
@@ -121,24 +121,23 @@ describe('bulk requests', () => {
 });
 
 const CORE_RESULT = { referenceDpsMetrics: { avg: 1000, stdev: 1 }, topGearResults: [], iterations: 100, metrics: {} };
-const dropsRow = (id: number, avg: number, culledStage?: BulkSimStage) => ({
+const dropsRow = (id: number, avg: number) => ({
 	gear: new Gear({ [ItemSlot.ItemSlotChest]: makeEquippedItem({ item: { id, type: ItemType.ItemTypeChest, unique: false } }) }),
 	dpsMetrics: { avg, stdev: 1 },
 	pairedErrorToBaseline: 1,
 	pairedDpsDiffToBaseline: avg - 1000,
-	...(culledStage ? { culledStage } : {}),
 });
-// Three rows that reached the high stage and four culled ones, two of them above the current gear.
+// Seven rows, five of them above the current gear.
 const DROPS_CORE_RESULT = {
 	...CORE_RESULT,
 	topGearResults: [
 		dropsRow(201, 1100),
 		dropsRow(202, 1050),
 		dropsRow(203, 1020),
-		dropsRow(204, 1010, BulkSimStage.BulkSimStageMedium),
-		dropsRow(205, 1005, BulkSimStage.BulkSimStageLow),
-		dropsRow(206, 990, BulkSimStage.BulkSimStageLow),
-		dropsRow(207, 980, BulkSimStage.BulkSimStageLow),
+		dropsRow(204, 1010),
+		dropsRow(205, 1005),
+		dropsRow(206, 990),
+		dropsRow(207, 980),
 	],
 };
 const SAVED_KEY = 'saved-encounters';
@@ -692,28 +691,25 @@ describe('runBulkBatch', () => {
 		});
 		const seen: Array<[number, number]> = [];
 		const record = () => seen.push([steps(host).running, Math.round(steps(host).progress * 1000) / 1000]);
+		const bars: Array<string | undefined> = [];
 		const framesAtStart: string[] = [];
 		vi.mocked(runCoreBulkSim).mockImplementation(async (...args) => {
 			framesAtStart.push(bulkProgress(host.player)!.stage);
 			const sims = (args[3].candidates?.length ?? 0) + 1;
-			const tick = (bulkStage: BulkSimStage, completedIterations: number, totalIterations: number) => {
-				args[0].setSimProgress(ProgressMetrics.create({ bulkStage, completedIterations, totalIterations, totalSims: sims }), {
-					currentRound: 1,
-					totalRounds: 1,
-					useSimCountProgress: true,
-				});
+			const tick = (rankingStep: BulkRankingStep, completedIterations: number, totalIterations: number) => {
+				args[0].setSimProgress(ProgressMetrics.create({ rankingStep, completedIterations, totalIterations, totalSims: sims }), 'title');
 				record();
+				const { current, total, readout } = bulkProgress(host.player)!;
+				bars.push(`${Math.ceil(current!)}/${total} ${readout}`);
 			};
 			record();
-			// A high stage of 10,000 iterations a sim: the baseline probe, whose total counts every sim plus a spare, then
-			// the main pass from the probe's iterations on, then one finalist pass of 6,000 the estimate leaves out.
-			tick(BulkSimStage.BulkSimStageHigh, 0, (sims + 1) * 10_000);
-			tick(BulkSimStage.BulkSimStageHigh, 10_000, (sims + 1) * 10_000);
-			tick(BulkSimStage.BulkSimStageHigh, 10_000, sims * 10_000);
-			tick(BulkSimStage.BulkSimStageHigh, 20_000, sims * 10_000);
-			tick(BulkSimStage.BulkSimStageHigh, sims * 10_000, sims * 10_000);
-			tick(BulkSimStage.BulkSimStageFinalist, 0, 6_000);
-			tick(BulkSimStage.BulkSimStageFinalist, 6_000, 6_000);
+			// The runner's counts against the estimate's 30,000, then a total raised past it when the rows take longer to
+			// settle, whose first tick reads lower and leaves the progress where it was.
+			tick(BulkRankingStep.BulkRankingStepNarrow, 0, sims * 10_000);
+			tick(BulkRankingStep.BulkRankingStepNarrow, 7_500, sims * 10_000);
+			tick(BulkRankingStep.BulkRankingStepSort, 9_000, sims * 15_000);
+			tick(BulkRankingStep.BulkRankingStepSort, 30_000, sims * 15_000);
+			tick(BulkRankingStep.BulkRankingStepSort, sims * 15_000, sims * 15_000);
 			return echoCandidates(...args) as never;
 		});
 
@@ -725,21 +721,19 @@ describe('runBulkBatch', () => {
 			[running, 0],
 			[running, 0],
 			[running, 0.125],
-			[running, 0.167],
+			[running, 0.125],
 			[running, 0.333],
 			[running, 0.5],
 			[running, 0.5],
 			[running, 0.5],
-			[running, 0.5],
-			[running, 0.5],
 			[running, 0.625],
-			[running, 0.667],
+			[running, 0.625],
 			[running, 0.833],
-			[running, 1],
-			[running, 1],
 			[running, 1],
 		];
 		expect(seen).toEqual([...step(0), ...step(1)]);
+		// The bar reads the batch: half of it once the first of two steps is done.
+		expect([bars[4], bars[9], bars[10], bars.at(-1)]).toEqual(['250/1000 25%', '500/1000 50%', '500/1000 50%', '1000/1000 100%']);
 		// A later request starts on the last request's frame, so the bar keeps its readout line.
 		expect(framesAtStart).toEqual(['preparing', 'sim', 'sim', 'sim']);
 		// Each step names its bundle group and plans both splits. The last frame went out while the second step ran, with
@@ -748,6 +742,32 @@ describe('runBulkBatch', () => {
 		expect(groups).toEqual([0, 1]);
 		expect(weights).toEqual([60_000, 60_000]);
 		expect(seconds).toHaveLength(1);
+	});
+
+	it('shows a one-step batch’s bar at its request’s iteration fraction, and its time left by the projection', async () => {
+		const host = batchHost({ mode: 'gear', bundles: [ARMS_BUNDLE], encounters: [CURRENT_ENCOUNTER_REF] });
+		patchBulkState(host.player, { items: [ItemSpec.create({ id: 5 })] });
+		const frames: Array<ReturnType<typeof bulkProgress>> = [];
+		const clock = vi.spyOn(Date.prototype, 'getTime').mockReturnValue(0);
+		vi.mocked(runCoreBulkSim).mockImplementation(async (...args) => {
+			clock.mockReturnValue(30_000);
+			const tick = (completedIterations: number, totalIterations: number, projectedIterations: number) => {
+				args[0].setSimProgress(ProgressMetrics.create({ completedIterations, totalIterations, projectedIterations }), 'title');
+				frames.push(bulkProgress(host.player));
+			};
+			// A total held at 40,000 while the rule projects 120,000: 30 s for 10,000, so 330 s for the other 110,000.
+			tick(10_000, 40_000, 120_000);
+			tick(39_840, 40_000, 40_000);
+			clock.mockRestore();
+			return CORE_RESULT as never;
+		});
+
+		await runBulkBatch(host);
+
+		expect(frames[0]).toMatchObject({ current: 250, total: 1000, readout: '25%', secondsRemaining: 330 });
+		expect(frames[0]!.steps.projectedProgress).toBeCloseTo(1 / 12);
+		// The batch is not done until it is: 99.6 % reads 99 %.
+		expect(frames[1]).toMatchObject({ current: 996, total: 1000, readout: '99%' });
 	});
 
 	it('gives a setup one Compare row when a bundle without Enchanting sends it without its ring enchants', async () => {
@@ -969,7 +989,7 @@ describe('runBulkBatch', () => {
 		expect(bulkState(host.player).buildsResults).toBeNull();
 	});
 
-	it('runs Drops as one request culling to the baseline, ranking every row it returns', async () => {
+	it('runs Drops as one request showing every candidate, ranking every row it returns', async () => {
 		const host = batchHost({ mode: 'drops' });
 		setDropsSources(host.player, [DRAKKISATH]);
 		vi.mocked(runCoreBulkSim).mockResolvedValue(DROPS_CORE_RESULT as never);
@@ -977,12 +997,12 @@ describe('runBulkBatch', () => {
 		await runBulkBatch(host);
 
 		expect(calls()).toHaveLength(1);
-		expect(calls()[0][3]).toEqual({ encounter: CURRENT, topResults: 5, cullToBaseline: true });
+		expect(calls()[0][3]).toEqual({ encounter: CURRENT, topResults: 0 });
 		expect(calls()[0][2].singleChange).toBe(true);
 		expect(calls()[0][2].items.map(spec => spec.id)).toEqual([102]);
 		expect(host.sim.getBulkCombinationCount).toHaveBeenCalledWith(calls()[0][2]);
 		const [entry] = bulkState(host.player).dropsResults!;
-		expect(entry.results.chains.flat()).toHaveLength(3 + 4 + 1); // every row and the current gear
+		expect(entry.results.chains.flat()).toHaveLength(7 + 1); // every row and the current gear
 		expect(bulkState(host.player).gearResults).toBeNull();
 		expect([bulkState(host.player).gearStarted, bulkState(host.player).dropsStarted]).toEqual([false, true]);
 		expect(bulkState(host.player).dropsRunSources).toEqual([DRAKKISATH]);
@@ -1010,7 +1030,7 @@ describe('runBulkBatch', () => {
 
 		await runBulkBatch(host);
 
-		expect(calls()[0][3]).toEqual({ encounter: COUNCIL, topResults: 5, cullToBaseline: true });
+		expect(calls()[0][3]).toEqual({ encounter: COUNCIL, topResults: 0 });
 		expect(bulkState(host.player).dropsResults).toHaveLength(1);
 	});
 
@@ -1067,7 +1087,7 @@ describe('the Drops combined gain', () => {
 		setDropsSources(host.player, sources);
 		return host;
 	};
-	const SET = { itemIds: [102, 103], leftOutIds: [], gain: 37, margin: Z_95, baselineDps: 1003 };
+	const SET = { itemIds: [102, 103], leftOutIds: [], gain: 37, margin: ROUND_Z95, baselineDps: 1003 };
 
 	it('is off until set, and a run then sends the one Drops request', async () => {
 		const host = dropsHost();
@@ -1079,7 +1099,7 @@ describe('the Drops combined gain', () => {
 		expect(bulkState(host.player).dropsCombined).toBeNull();
 	});
 
-	it('sims a card’s upgrades together in one more request with no cull at the run’s iterations, reading the gain from its own baseline', async () => {
+	it('sims a card’s upgrades together in one more request that shows every set, reading the gain from its own baseline', async () => {
 		const host = dropsHost();
 		setDropsCombinedGain(host.player, true);
 		vi.mocked(runCoreBulkSim)
@@ -1091,8 +1111,7 @@ describe('the Drops combined gain', () => {
 		expect(calls()).toHaveLength(2);
 		const [, , settings, overrides] = calls()[1];
 		expect(settings).toEqual(BulkSettings.create());
-		// The main run's 100 iterations, which the request sims every set at.
-		expect(overrides).toEqual({ encounter: CURRENT, candidates: [expect.any(Gear)], topResults: 0, minIterations: 100 });
+		expect(overrides).toEqual({ encounter: CURRENT, candidates: [expect.any(Gear)], topResults: 0 });
 		const ids = overrides.candidates![0].asArray().flatMap(equipped => (equipped ? [equipped.id] : []));
 		expect(ids.sort()).toEqual([101, 102, 103]);
 		expect(bulkState(host.player).dropsCombined).toEqual(new Map([[DRAKKISATH, SET]]));
@@ -1263,16 +1282,15 @@ describe('the Drops cache', () => {
 	const CHEST_ROW = {
 		gear: CHEST_GEAR,
 		dpsMetrics: { avg: 1050, stdev: 4, aggregatorData: { n: 300, sumSq: 9 } },
-		backendRank: 0,
-		pairedErrorToNextResult: 2,
 		pairedErrorToBaseline: 1,
+		tieGroup: 1,
 		pairedDpsDiffToBaseline: 48,
 	};
 	const RING_ROW = {
 		gear: RING_GEAR,
 		dpsMetrics: { avg: 990, stdev: 6, aggregatorData: { n: 80, sumSq: 4 } },
-		culledStage: BulkSimStage.BulkSimStageLow,
 		pairedErrorToBaseline: 3,
+		tieGroup: 2,
 		pairedDpsDiffToBaseline: -11,
 	};
 
@@ -1293,7 +1311,6 @@ describe('the Drops cache', () => {
 					}),
 					bulkSettings,
 					topResults: overrides.topResults ?? 0,
-					cullToBaseline: overrides.cullToBaseline ?? false,
 				}),
 			getBulkCombinationCount: vi.fn(async (settings: BulkSettings) => ({ combinations: settings.items.length })),
 		});
@@ -1315,17 +1332,16 @@ describe('the Drops cache', () => {
 		await runBulkBatch(host);
 
 		expect(calls()[1][2].items.map(spec => spec.id)).toEqual([103]);
-		expect(calls()[1][3]).toEqual({ encounter: CURRENT, topResults: 5, cullToBaseline: true });
+		expect(calls()[1][3]).toEqual({ encounter: CURRENT, topResults: 0 });
 		expect(rows(host)).toHaveLength(3);
 		const chest = rowOf(host, CHEST_GEAR)!;
-		expect(chest).toMatchObject({ pairedErrorToBaseline: 1, pairedDpsDiffToBaseline: 48, culledStage: undefined });
+		expect(chest).toMatchObject({ pairedErrorToBaseline: 1, pairedDpsDiffToBaseline: 48 });
 		expect(chest.dpsMetrics).toMatchObject({ avg: 1050, stdev: 4, aggregatorData: { n: 300, sumSq: 9 } });
-		expect(chest.backendRank).toBeUndefined();
-		expect(chest.pairedErrorToNextResult).toBeUndefined();
-		expect(rowOf(host, RING_GEAR)!.culledStage).toBe(BulkSimStage.BulkSimStageLow);
+		expect(chest.tieGroup).toBeUndefined();
+		expect(rowOf(host, RING_GEAR)!.tieGroup).toBe(2);
 	});
 
-	it('sims the baseline alone on an empty candidate list when it holds every pick, keeping the held culled row', async () => {
+	it('sims the baseline alone on an empty candidate list when it holds every pick, keeping the held rows', async () => {
 		const host = cacheHost();
 		pickRing(host);
 		vi.mocked(runCoreBulkSim).mockResolvedValueOnce({ ...CORE_RESULT, topGearResults: [CHEST_ROW, RING_ROW] } as never);
@@ -1335,9 +1351,9 @@ describe('the Drops cache', () => {
 		await runBulkBatch(host);
 
 		expect(calls()[1][2].items).toEqual([]);
-		expect(calls()[1][3]).toEqual({ encounter: CURRENT, topResults: 5, cullToBaseline: true, candidates: [] });
+		expect(calls()[1][3]).toEqual({ encounter: CURRENT, topResults: 0, candidates: [] });
 		expect(bulkState(host.player).dropsResults![0].results.originalGearResults.dpsMetrics.avg).toBe(1001);
-		expect(rowOf(host, RING_GEAR)).toMatchObject({ culledStage: BulkSimStage.BulkSimStageLow, pairedDpsDiffToBaseline: -11 });
+		expect(rowOf(host, RING_GEAR)).toMatchObject({ pairedDpsDiffToBaseline: -11 });
 		expect(rowOf(host, CHEST_GEAR)!.dpsMetrics.avg).toBe(1050);
 	});
 

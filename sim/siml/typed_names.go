@@ -232,7 +232,8 @@ func auraNamespace(typ proto.UnitReference_Type) Namespace {
 	switch typ {
 	case proto.UnitReference_Pet:
 		return NamespacePetAura
-	case proto.UnitReference_Unknown, proto.UnitReference_Self, proto.UnitReference_Player, proto.UnitReference_AllPlayers:
+	case proto.UnitReference_Unknown, proto.UnitReference_Self, proto.UnitReference_Player, proto.UnitReference_AllPlayers,
+		proto.UnitReference_RandomFriendlyTarget:
 		return NamespaceAura
 	}
 	return NamespaceTargetAura

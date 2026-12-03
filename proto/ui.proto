@@ -245,6 +245,7 @@ message UIEnchant {
 	EnchantProcKind proc_kind = 18;
 	repeated UIItemSource sources = 19; // Of the enchant's own item and the items that teach it.
 	ProcRate proc_rate = 20;
+	repeated int32 apply_spell_ids = 21; // The spells that put the enchant on an item, which can differ from spell_id: Arcanum of Focus is put on by 22844 and grants 22843.
 }
 
 enum ProcRateKind {
@@ -329,7 +330,7 @@ message StatFilters {
 	StatSelection consumables = 5;
 }
 
-// NextIndex: 34
+// NextIndex: 36
 message DatabaseFilters {
 	repeated ArmorType armor_types = 1;
 	repeated WeaponType weapon_types = 2;
@@ -345,6 +346,8 @@ message DatabaseFilters {
 	// The consumable pickers hide a consumable below the level set for its ConsumableType (keyed by
 	// ConsumableType; Consumable.lvl). A type with no entry takes Sim.DEFAULT_MIN_CONSUMABLE_LVL.
 	map<int32, int32> min_consumable_lvl = 24;
+	// The food picker also offers an outclassed food: one with an offered upgrade granting as much of every stat and percent, and more of one.
+	bool show_all_food = 34;
 
 	double min_mh_weapon_speed = 4;
 	double max_mh_weapon_speed = 5;
@@ -367,6 +370,8 @@ message DatabaseFilters {
 	// With any set, the item list shows only the items that carry every one of these stats, from their own stats or
 	// from one of their random suffixes. Empty hides none.
 	repeated Stat item_stats = 33;
+	// With any set, the item list shows only the items of one of these qualities. Empty hides none.
+	repeated ItemQuality item_qualities = 35;
 	// The enchant picker also lists enchants worth nothing to the spec's stat weights.
 	bool show_all_enchants = 25;
 	// The stats each panel shows; see StatFilters.
@@ -399,6 +404,9 @@ message SimSettings {
 	string language = 9;
 	Faction faction = 6;
 	DatabaseFilters filters = 10;
+	PrecisionMode precision_mode = 15;
+	double target_error_pct = 16;
+	int32 max_iteration_multiplier = 17;
 }
 
 // Contains all information that is imported/exported from an individual sim.
@@ -420,6 +428,16 @@ message IndividualSimSettings {
 	UnitStats stat_caps = 16 [deprecated=true];
 	UnitStats breakpoint_limits = 17 [deprecated=true];
 	ReforgeSettings reforge_settings = 18;
+	HealingSimSettings healing_settings = 19;
+}
+
+message HealingSimSettings {
+	enum Assignment {
+		TankHealing = 0;
+		RaidHealing = 1;
+	}
+	Assignment assignment = 1;
+	int32 group_size = 2;
 }
 
 // Local storage data for gear settings.
@@ -432,7 +450,7 @@ message SavedGearSet {
 enum PrecisionMode {
 	PrecisionModeUnknown = 0;
 	PrecisionModeIterations = 1;
-	PrecisionModeTarget = 2; // Simulates each stat or step until its ± reaches a target.
+	PrecisionModeTarget = 2; // Simulates until the ± reaches a target: the sim's metric, or each stat or step.
 }
 
 message SavedStatWeightSettings {
@@ -443,7 +461,7 @@ message SavedStatWeightSettings {
 	PrecisionMode precision_mode = 4;
 	int32 iterations = 5; // The iterations mode's count; 0 runs the global sim iteration count.
 	double target_ci = 6; // The 90% ± of each EP to reach.
-	int32 max_iteration_multiplier = 7; // Caps a stat's iterations at this multiple of the automatic first pass; 0 means no cap.
+	int32 max_iteration_multiplier = 7; // Caps a stat's iterations, both sides together, at this many thousand; 0 means no cap.
 }
 
 enum StatSweepMetric {
@@ -464,7 +482,7 @@ message SavedStatSweepSettings {
 	PrecisionMode precision_mode = 5;
 	int32 iterations = 6; // The iterations mode's count; 0 runs the global sim iteration count.
 	double target_ci = 7; // In the units of the metric picked when the run starts.
-	int32 max_iteration_multiplier = 8; // Caps a step's iterations at this multiple of the automatic first pass; 0 means no cap.
+	int32 max_iteration_multiplier = 8; // Caps a step's iterations at this many thousand; 0 means no cap.
 	StatSweepMetric metric = 9; // The plotted metric; a run's Target ± follows the one picked when it starts.
 	bool hide_spread = 10; // Leaves the ± 1 standard deviation band off the chart; unset shows it.
 }

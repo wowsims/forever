@@ -39,6 +39,7 @@ export const BulkProgressDialog = () => {
 					title: progress.title,
 					current: progress.current,
 					total: progress.total,
+					readout: progress.readout,
 					secondsRemaining: rows.length > 1 ? undefined : (progress.secondsRemaining ?? null),
 				});
 				stepsRef.current?.setSteps(progress.steps);

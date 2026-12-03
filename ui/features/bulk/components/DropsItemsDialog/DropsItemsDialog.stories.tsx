@@ -33,6 +33,7 @@ const meta = {
 			mobTypes: [MobType.MobTypeUndead],
 			creatureFamilies: [],
 			itemStats: [Stat.StatStrength, Stat.StatAgility, Stat.StatStamina],
+			itemQualities: [],
 			canDualWield: true,
 			raceFaction: Faction.Alliance,
 		},

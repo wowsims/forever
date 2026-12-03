@@ -257,12 +257,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		6323, // Baron's Scepter
-		[
-			"Cause party members within 30 yds to regenerate 4 health every 5 sec.", // 1292142 - https://www.wowhead.com/forever/spell=1292142
-		]
-	],
-	[
 		6331, // Howling Blade
 		[
 			"Reduces target's attack power by 30 for 30s.", // 13490 - https://www.wowhead.com/forever/spell=13490
@@ -398,12 +392,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		7954, // The Shatterer
 		[
 			"Disarm target's weapon for 10s.", // 13534 - https://www.wowhead.com/forever/spell=13534
-		]
-	],
-	[
-		7959, // Blight
-		[
-			"Diseases a target for 100 Nature damage and an additional 360 damage over 1min.", // 9796 - https://www.wowhead.com/forever/spell=9796
 		]
 	],
 	[
@@ -566,12 +554,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		10588, // Goblin Rocket Helmet
 		[
 			"Charge an enemy, knocking it silly for 30 seconds. Also knocks you down, stunning you for a short period of time. Any damage caused will revive the target.", // 22641 - https://www.wowhead.com/forever/spell=22641
-		]
-	],
-	[
-		10627, // Bludgeon of the Grinning Dog
-		[
-			"Bludgeon the target, dealing 126 Physical damage. Canines and Hyaenidae are stunned and sit for 3s.", // 1300209 - https://www.wowhead.com/forever/spell=1300209
 		]
 	],
 	[
@@ -762,12 +744,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		13408, // Soul Breaker
-		[
-			"Target enemy loses 10 health and mana every 1.0 sec for 10s.", // 17506 - https://www.wowhead.com/forever/spell=17506
-		]
-	],
-	[
 		13505, // Runeblade of Baron Rivendare
 		[
 			"Increases movement speed by 8% and restores 60 health every 5.0.", // 17625 - https://www.wowhead.com/forever/spell=17625
@@ -827,12 +803,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		14154, // Truefaith Vestments
 		[
 			"Reduces the cooldown of your Fade ability by 2.0 sec.", // 18388 - https://www.wowhead.com/forever/spell=18388
-		]
-	],
-	[
-		14576, // Ebon Hilt of Marduk
-		[
-			"Corrupts the target, causing 84 damage over 9s.", // 18656 - https://www.wowhead.com/forever/spell=18656
 		]
 	],
 	[
@@ -967,12 +937,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		[
 			"Reduces the duration of all poison effects applied to you by 10%.", // 1294777 - https://www.wowhead.com/forever/spell=1294777
 			"Removes 1 poison effect.", // 21954 - https://www.wowhead.com/forever/spell=21954
-		]
-	],
-	[
-		18321, // Energetic Rod
-		[
-			"Chance on landing a damaging spell to restore 48 mana to you.", // 1302191 - https://www.wowhead.com/forever/spell=1302191
 		]
 	],
 	[
@@ -1958,7 +1922,7 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 	[
 		273137, // Skum's Bucket
 		[
-			"Restores 835 mana over 24s. Must remain seated while drinking.", // 1291782 - https://www.wowhead.com/forever/spell=1291782
+			"Restores 1046 mana over 24s. Must remain seated while drinking.", // 1291782 - https://www.wowhead.com/forever/spell=1291782
 		]
 	],
 	[
@@ -2390,12 +2354,6 @@ export const MISSING_ENCHANT_EFFECTS = new Map<number, string[]>([
 		912, // Enchant Weapon - Demonslaying
 		[
 			"Permanently enchant a melee weapon to have a chance of stunning and doing heavy damage to demons.", // 13907 - https://www.wowhead.com/forever/spell=13907
-		]
-	],
-	[
-		1894, // Enchant Weapon - Icy Chill
-		[
-			"Permanently enchant a melee weapon to often chill the target reducing their movement and attack speed.", // 20005 - https://www.wowhead.com/forever/spell=20005
 		]
 	],
 	[
@@ -3007,17 +2965,6 @@ export const MISSING_SET_BONUSES = new Map<number, Map<number, string[]>>([
 				5,
 				[
 					"When struck in combat, has a 10% chance to remove a Disarm effect from yourself. Can only occur once every 60 sec.", // 1302721 - https://www.wowhead.com/forever/spell=1302721
-				],
-			],
-		]),
-	],
-	[
-		1968, // Blessed Plate
-		new Map([
-			[
-				4,
-				[
-					"All party members within 30 yds are blessed, restoring 20 health every 5 sec.", // 1302375 - https://www.wowhead.com/forever/spell=1302375
 				],
 			],
 		]),

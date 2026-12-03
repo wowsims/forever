@@ -1,4 +1,4 @@
-import { Class, ItemSlot, PseudoStat, Stat } from '@generated/proto/common';
+import { ItemSlot, PseudoStat, Stat } from '@generated/proto/common';
 import { UIEnchant as Enchant, UIItem as Item } from '@generated/proto/ui';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -10,22 +10,26 @@ import { Player } from './player';
 
 const weights = Stats.fromMap({ [Stat.StatStrength]: 2 }, { [PseudoStat.PseudoStatMainHandDps]: 10, [PseudoStat.PseudoStatOffHandDps]: 4 });
 
-const computeEnchantEP = (enchant: Enchant, slot?: ItemSlot, weapon?: Item | null, epWeights: Stats = weights, playerClass = Class.ClassHunter) => {
+// A spec's channel percents: a warrior's melee ones, Elemental's spell ones, and both for Enhancement.
+const MELEE_CHANNELS = [PseudoStat.PseudoStatMeleeHitPercent, PseudoStat.PseudoStatMeleeCritPercent, PseudoStat.PseudoStatMeleeHastePercent];
+const SPELL_CHANNELS = [PseudoStat.PseudoStatSpellHitPercent, PseudoStat.PseudoStatSpellCritPercent, PseudoStat.PseudoStatSpellHastePercent];
+
+const computeEnchantEP = (enchant: Enchant, slot?: ItemSlot, weapon?: Item | null, epWeights: Stats = weights, epChannels: ReadonlyArray<PseudoStat> = []) => {
 	const player = {
 		enchantEPCache: new Map<number, number>(),
-		computeStatsEP: (stats: Stats) => stats.computeEP(epWeights, playerClass),
+		computeStatsEP: (stats: Stats) => stats.computeEP(epWeights, epChannels),
 	} as unknown as Player<any>;
 	const epPerWeaponDps = slot === undefined ? 0 : Player.prototype.computeWeaponDpsEP.call(player, slot);
 	return Player.prototype.computeEnchantEP.call(player, enchant, weapon?.weaponSpeed ?? 0, epPerWeaponDps);
 };
 
-const enchantEP = (effectId: number, pseudoStats: Partial<Record<PseudoStat, number>>, epWeights: Stats, playerClass?: Class) =>
+const enchantEP = (effectId: number, pseudoStats: Partial<Record<PseudoStat, number>>, epWeights: Stats, epChannels?: ReadonlyArray<PseudoStat>) =>
 	computeEnchantEP(
 		Enchant.create({ effectId, pseudoStats: Stats.fromMap({}, pseudoStats).toProto().pseudoStats }),
 		undefined,
 		undefined,
 		epWeights,
-		playerClass,
+		epChannels,
 	);
 
 const striking = Enchant.create({ effectId: 1897, weaponDamage: 5 });
@@ -77,22 +81,30 @@ describe('Player.computeEnchantEP on percent pseudo stats', () => {
 		expect(enchantEP(2523, { [PseudoStat.PseudoStatRangedHitPercent]: 3 }, ratingWeights)).toBeCloseTo(3 * Mechanics.HIT_RATING_PER_HIT_PERCENT * 5);
 	});
 
-	it.each([Class.ClassWarrior, Class.ClassPaladin, Class.ClassShaman])(
-		'gives the ranged-only 2523 Biznicks 247x128 Accurascope nothing for class %i at weights leaving ranged hit out',
-		playerClass => {
-			expect(enchantEP(2523, { [PseudoStat.PseudoStatRangedHitPercent]: 3 }, ratingWeights, playerClass)).toBe(0);
+	it.each([
+		['melee', MELEE_CHANNELS],
+		['spell', SPELL_CHANNELS],
+		['melee and spell', [...MELEE_CHANNELS, ...SPELL_CHANNELS]],
+	])(
+		'gives the ranged-only 2523 Biznicks 247x128 Accurascope nothing for a spec showing the %s channels, at weights leaving ranged hit out',
+		(_name, epChannels) => {
+			expect(enchantEP(2523, { [PseudoStat.PseudoStatRangedHitPercent]: 3 }, ratingWeights, epChannels)).toBe(0);
 		},
 	);
 
-	it('values melee and ranged hit at the hit rating weight for a warrior', () => {
+	it('values the ranged-only 2523 Biznicks 247x128 Accurascope at the hit rating weight for a spec showing no hit channel', () => {
+		expect(enchantEP(2523, { [PseudoStat.PseudoStatRangedHitPercent]: 3 }, ratingWeights, [])).toBeCloseTo(3 * Mechanics.HIT_RATING_PER_HIT_PERCENT * 5);
+	});
+
+	it('values melee and ranged hit at the hit rating weight for a spec showing the melee channels', () => {
 		expect(
-			enchantEP(1, { [PseudoStat.PseudoStatMeleeHitPercent]: 1, [PseudoStat.PseudoStatRangedHitPercent]: 1 }, ratingWeights, Class.ClassWarrior),
+			enchantEP(1, { [PseudoStat.PseudoStatMeleeHitPercent]: 1, [PseudoStat.PseudoStatRangedHitPercent]: 1 }, ratingWeights, MELEE_CHANNELS),
 		).toBeCloseTo(Mechanics.HIT_RATING_PER_HIT_PERCENT * 5);
 	});
 
-	it.each([Class.ClassWarrior, Class.ClassPaladin])('values ranged hit at its own weight for class %i where the weights give it one', playerClass => {
+	it('values ranged hit at its own weight for a spec showing no ranged channel where the weights give it one', () => {
 		const rangedHitWeights = Stats.fromMap({ [Stat.StatHitRating]: 5 }, { [PseudoStat.PseudoStatRangedHitPercent]: 2 });
-		expect(enchantEP(2523, { [PseudoStat.PseudoStatRangedHitPercent]: 3 }, rangedHitWeights, playerClass)).toBeCloseTo(3 * 2);
+		expect(enchantEP(2523, { [PseudoStat.PseudoStatRangedHitPercent]: 3 }, rangedHitWeights, MELEE_CHANNELS)).toBeCloseTo(3 * 2);
 	});
 
 	it('values a melee-only hit percent at the hit rating weight', () => {
@@ -227,6 +239,36 @@ describe('Player.computeEnchantEP on haste pseudo stats', () => {
 
 	it('values ranged haste alone at the haste rating weight', () => {
 		expect(enchantEP(1, { [PseudoStat.PseudoStatRangedHastePercent]: 2 }, hasteWeights)).toBeCloseTo(2 * Mechanics.HASTE_RATING_PER_HASTE_PERCENT * 2);
+	});
+
+	it("gives 2543 Arcanum of Rapidity's melee and ranged haste nothing for a spec showing the spell channels alone", () => {
+		expect(
+			enchantEP(2543, { [PseudoStat.PseudoStatMeleeHastePercent]: 1, [PseudoStat.PseudoStatRangedHastePercent]: 1 }, hasteWeights, SPELL_CHANNELS),
+		).toBe(0);
+	});
+
+	it("values 2543 Arcanum of Rapidity's melee haste at the haste rating weight for a spec showing the melee and spell channels", () => {
+		expect(
+			enchantEP(2543, { [PseudoStat.PseudoStatMeleeHastePercent]: 1, [PseudoStat.PseudoStatRangedHastePercent]: 1 }, hasteWeights, [
+				...MELEE_CHANNELS,
+				...SPELL_CHANNELS,
+			]),
+		).toBeCloseTo(Mechanics.HASTE_RATING_PER_HASTE_PERCENT * 2);
+	});
+
+	it("counts 931 Enchant Gloves - Minor Haste's haste on every channel at the haste rating weight for a spec showing the spell channels alone", () => {
+		expect(
+			enchantEP(
+				931,
+				{
+					[PseudoStat.PseudoStatMeleeHastePercent]: 1,
+					[PseudoStat.PseudoStatRangedHastePercent]: 1,
+					[PseudoStat.PseudoStatSpellHastePercent]: 1,
+				},
+				hasteWeights,
+				SPELL_CHANNELS,
+			),
+		).toBeCloseTo(Mechanics.HASTE_RATING_PER_HASTE_PERCENT * 2);
 	});
 });
 

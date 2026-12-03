@@ -6,17 +6,16 @@ import (
 )
 
 // Rank 7 is the last rank the trainer teaches; rank 8 comes from the Tome of Arcane Missiles VIII book.
-var arcaneMissilesTrainerRank = spellData.ArcaneMissiles.ByID(10212)
-var arcaneMissilesBookRank = spellData.ArcaneMissiles.ByID(25345)
+var arcaneMissilesTrainerRank = spellData.ArcaneMissiles.Trained().Highest()
+var arcaneMissilesBookRank = spellData.ArcaneMissiles.BookRank()
 
 func (mage *Mage) registerArcaneMissilesSpell() {
-	mage.registerArcaneMissilesRank(arcaneMissilesTrainerRank)
-	mage.registerArcaneMissilesRank(arcaneMissilesBookRank)
+	spellData.ArcaneMissiles.Each(mage.registerArcaneMissilesRank)
 }
 
 // The channel's periodic effect names the missile it fires each tick, a rank of
 // spellData.ArcaneMissilesTriggered.
-func (mage *Mage) registerArcaneMissilesRank(rank *spelldata.Spell) {
+func (mage *Mage) registerArcaneMissilesRank(_ int32, rank *spelldata.Spell) {
 	missile := spelldata.MustFind(rank.PeriodicEffect().TriggerID)
 	missileDamage := missile.DamageEffect()
 

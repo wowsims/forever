@@ -16,6 +16,11 @@ import (
 var furbolgs = core.VersusTargets{Families: []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyFurbolg}}
 
 func init() {
+	// Glimmering Mithril Insignia
+	// https://www.wowhead.com/forever/item=10418
+	// Fearless grants resistance for 30 seconds. Fear immunity is outside the combat model.
+	shared.NewSimpleStatActive(10418)
+
 	// Jom Gabbar
 	// Use: Increases attack power by 65 and an additional 65 every 2 sec. Lasts 20 sec. (2 Min Cooldown)
 	core.NewItemEffect(23570, func(agent core.Agent) {
@@ -88,16 +93,10 @@ func init() {
 			Duration: time.Second * 20,
 			OnGain: func(aura *core.Aura, sim *core.Simulation) {
 				bonusHealth = character.MaxHealth() * 0.15
-				character.AddStatsDynamic(sim, stats.Stats{stats.Health: bonusHealth})
-				character.GainHealth(sim, bonusHealth, healthMetrics)
+				character.UpdateMaxHealth(sim, bonusHealth, healthMetrics)
 			},
 			OnExpire: func(aura *core.Aura, sim *core.Simulation) {
 				character.AddStatsDynamic(sim, stats.Stats{stats.Health: -bonusHealth})
-				if character.CurrentHealth() > character.MaxHealth() {
-					// Healing caps health at the maximum, so a heal of 0 trims the excess without
-					// counting it as damage taken.
-					character.GainHealth(sim, 0, healthMetrics)
-				}
 			},
 		})
 
@@ -288,14 +287,12 @@ func init() {
 	//
 	// Harmful spell casts and attacks against Furbolg have a chance to deal 105 Nature damage.
 	//
-	// Observed PPM in EV-0136.
-	// A spell hit rolls on the main-hand weapon's speed, a caster's who never swings included, by the
-	// owner's ruling (EV-0136).
+	// Observed PPM and its spell-hit pricing in EV-0136.
 	// Its on-use, Irresistible Scent 1296664, charms the target, which the sim does not model.
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1318323, BuffSpellID: 1318324,
 		Rate: func(character *core.Character, trigger *core.ProcTrigger) {
 			trigger.ProcChance = 0
-			trigger.DPM = character.NewLegacyPPMManagerWithMainHandSpells(float64(spelldata.MustFind(1318323).RPPM), trigger.ProcMask)
+			trigger.DPM = character.NewLegacyPPMManagerWithCastTimeSpells("Scented Runewood Brooch", float64(spelldata.MustFind(1318323).RPPM), trigger.ProcMask)
 			shared.OnlyAgainst(furbolgs)(character, trigger)
 		}},
 		[]shared.ItemVariant{

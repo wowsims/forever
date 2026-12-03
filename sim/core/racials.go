@@ -77,6 +77,7 @@ func applyRaceEffects(agent Agent) {
 
 		bloodFuryID := ActionID{SpellID: 20572}
 
+		// Blood Fury's spell power part raises each school's spell damage too (EV-0238).
 		bloodFuryAura := character.NewTemporaryStatMultiplierAura(Aura{
 			Label:    "Blood Fury",
 			ActionID: bloodFuryID,
@@ -85,6 +86,12 @@ func applyRaceEffects(agent Agent) {
 			{Stat: stats.AttackPower, Multiplier: 1.1},
 			{Stat: stats.RangedAttackPower, Multiplier: 1.1},
 			{Stat: stats.SpellDamage, Multiplier: 1.1},
+			{Stat: stats.ArcaneDamage, Multiplier: 1.1},
+			{Stat: stats.FireDamage, Multiplier: 1.1},
+			{Stat: stats.FrostDamage, Multiplier: 1.1},
+			{Stat: stats.HolyDamage, Multiplier: 1.1},
+			{Stat: stats.NatureDamage, Multiplier: 1.1},
+			{Stat: stats.ShadowDamage, Multiplier: 1.1},
 			{Stat: stats.HealingPower, Multiplier: 1.1},
 		})
 
@@ -159,6 +166,11 @@ func applyRaceEffects(agent Agent) {
 		character.MultiplyStat(stats.Health, 1.05)
 	case proto.Race_RaceTroll:
 		applyDamageVersus(character, 20557, proto.MobType_MobTypeBeast) // Beast Slaying
+
+		// Regeneration 20555: "Health regeneration rate increased by 20%. In addition, 20% of total Health regeneration
+		// will continue during combat." The game files' values, typed in here; the logs read 0.20 of the Troll's own
+		// out-of-combat tick in combat (EV-0158).
+		character.healthBar.regenerateSpiritInCombat(character.Class, 0.2*1.2)
 
 		actionID := ActionID{SpellID: 20554}
 
@@ -417,11 +429,8 @@ func applyTouchOfTheGrave(character *Character) {
 		auraID, procChance = 1260189, 0.2
 	}
 
-	drainID := ActionID{SpellID: 1260198}
-	healthMetrics := character.NewHealthMetrics(drainID)
-
-	drain := character.RegisterSpell(SpellConfig{
-		ActionID:    drainID,
+	config := SpellConfig{
+		ActionID:    ActionID{SpellID: 1260198},
 		SpellSchool: SpellSchoolShadow,
 		DefenseType: DefenseTypeMagic,
 		ProcMask:    ProcMaskEmpty,
@@ -429,14 +438,13 @@ func applyTouchOfTheGrave(character *Character) {
 
 		DamageMultiplier: 1,
 		ThreatMultiplier: 1,
-
-		ApplyEffects: func(sim *Simulation, target *Unit, spell *Spell) {
-			result := spell.CalcAndDealDamage(sim, target, 0.05*spell.Unit.MaxHealth(), spell.OutcomeMagicHit)
-			if result.Landed() && spell.Unit.HasHealthBar() {
-				spell.Unit.GainHealth(sim, result.Damage, healthMetrics)
-			}
-		},
-	})
+	}
+	heal := character.RegisterLeechHeal(config)
+	config.ApplyEffects = func(sim *Simulation, target *Unit, spell *Spell) {
+		result := spell.CalcAndDealDamage(sim, target, 0.05*spell.Unit.MaxHealth(), spell.OutcomeMagicHit)
+		heal(sim, result.Damage)
+	}
+	drain := character.RegisterSpell(config)
 
 	character.MakeProcTriggerAura(ProcTrigger{
 		Name:       "Touch of the Grave",

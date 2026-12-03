@@ -266,6 +266,13 @@ var WeaponProcs = []WeaponProc{
 		Source:  "EV-0136",
 	},
 	{
+		ItemID:  6660,
+		SpellID: 8348,
+		PPM:     1,
+		Reason:  "Julie's Dagger: column reads 100",
+		Source:  "EV-0136",
+	},
+	{
 		ItemID:  6831,
 		SpellID: 1293407,
 		PPM:     2,
@@ -300,20 +307,12 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Waveslicer: no proc row",
 		Source:  "EV-0136",
 	},
-	// Observed PPM in EV-0136. The "observed" Source keeps the gear tab's notice up until more wearers validate it.
-	{
-		ItemID:  6660,
-		SpellID: 8348,
-		PPM:     1.05,
-		Reason:  "Julie's Dagger: column reads 100; a log fit not yet validated (EV-0136)",
-		Source:  "observed",
-	},
 	// PPM measurement in EV-0136, EV-0153.
 	// Rolling hits in EV-0155.
 	{
 		ItemID:  1481,
 		SpellID: 1292158,
-		PPM:     2.05,
+		PPM:     2,
 		Reason:  "Grimclaw: no proc row",
 		Source:  "EV-0136",
 	},
@@ -424,13 +423,6 @@ var WeaponProcs = []WeaponProc{
 		Source:  "observed",
 	},
 	{
-		ItemID:  2915,
-		SpellID: 16415,
-		PPM:     0.95,
-		Reason:  "Taran Icebreaker: column reads 101; a log fit not yet validated (EV-0136)",
-		Source:  "observed",
-	},
-	{
 		ItemID:  6738,
 		SpellID: 16403,
 		PPM:     1,
@@ -485,13 +477,6 @@ var WeaponProcs = []WeaponProc{
 		SpellID: 18208,
 		PPM:     0.95,
 		Reason:  "Scorpion Sting: column reads 101",
-		Source:  "EV-0136",
-	},
-	{
-		ItemID:  2291,
-		SpellID: 17153,
-		PPM:     0.95,
-		Reason:  "Kang the Decapitator: column reads 101",
 		Source:  "EV-0136",
 	},
 	{
@@ -603,6 +588,71 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Alcor's Sunrazor: no proc row",
 		Source:  "EV-0221",
 	},
+	// PPM measurement in EV-0136, EV-0153, EV-0175, EV-0234.
+	{
+		ItemID:  2291,
+		SpellID: 17153,
+		PPM:     1,
+		Reason:  "Kang the Decapitator: column reads 101",
+		Source:  "EV-0136",
+	},
+	{
+		ItemID:  6622,
+		SpellID: 8191,
+		PPM:     2,
+		Reason:  "Sword of Zeal: no proc row",
+		Source:  "EV-0175",
+	},
+	{
+		ItemID:  9425,
+		SpellID: 10373,
+		PPM:     0.95,
+		Reason:  "Pendulum of Doom: no proc row",
+		Source:  "EV-0136",
+	},
+	{
+		ItemID:  9486,
+		SpellID: 13527,
+		PPM:     1.85,
+		Reason:  "Supercharger Battle Axe: no proc row",
+		Source:  "EV-0136",
+	},
+	{
+		ItemID:  11920,
+		SpellID: 16414,
+		PPM:     3.8,
+		Reason:  "Wraith Scythe: no proc row",
+		Source:  "EV-0153",
+	},
+	{
+		ItemID:  14576,
+		SpellID: 18656,
+		PPM:     1.95,
+		Reason:  "Ebon Hilt of Marduk: column reads 100",
+		Source:  "EV-0234",
+	},
+	// PPM measurement in EV-0136, EV-0183.
+	{
+		ItemID:  2915,
+		SpellID: 16415,
+		PPM:     1,
+		Reason:  "Taran Icebreaker: column reads 101",
+		Source:  "EV-0136",
+	},
+	{
+		ItemID:  19099,
+		SpellID: 18398,
+		PPM:     1.35,
+		Reason:  "Glacial Blade: column reads 101",
+		Source:  "EV-0183",
+	},
+	{
+		ItemID:  273841,
+		SpellID: 1292679,
+		PPM:     1.85,
+		Reason:  "Twilight Maul: no proc row",
+		Source:  "EV-0136",
+	},
 	// PPM measurement in EV-0121, EV-0136, EV-0146, EV-0150, EV-0153, EV-0177, EV-0183.
 	{
 		ItemID:  811,
@@ -649,7 +699,7 @@ var WeaponProcs = []WeaponProc{
 	{
 		ItemID:  2912,
 		SpellID: 16409,
-		PPM:     1.05,
+		PPM:     1,
 		Reason:  "Claw of the Shadowmancer: no proc row; shares the trigger with Runic Darkblade",
 		Source:  "EV-0136",
 	},
@@ -710,13 +760,6 @@ var WeaponProcs = []WeaponProc{
 		Source:  "EV-0136",
 	},
 	{
-		ItemID:  9425,
-		SpellID: 10373,
-		PPM:     1,
-		Reason:  "Pendulum of Doom: no proc row",
-		Source:  "EV-0136",
-	},
-	{
 		ItemID:  9467,
 		SpellID: 3742,
 		PPM:     2,
@@ -729,13 +772,6 @@ var WeaponProcs = []WeaponProc{
 		PPM:     1.8,
 		Reason:  "Diabolic Skiver: no proc row",
 		Source:  "EV-0153",
-	},
-	{
-		ItemID:  9486,
-		SpellID: 13527,
-		PPM:     1.8,
-		Reason:  "Supercharger Battle Axe: no proc row",
-		Source:  "EV-0136",
 	},
 	{
 		ItemID:  9651,
@@ -778,13 +814,6 @@ var WeaponProcs = []WeaponProc{
 		PPM:     1.8,
 		Reason:  "Eater of the Dead: column reads 101",
 		Source:  "EV-0136",
-	},
-	{
-		ItemID:  11920,
-		SpellID: 16414,
-		PPM:     3.65,
-		Reason:  "Wraith Scythe: no proc row",
-		Source:  "EV-0153",
 	},
 	{
 		ItemID:  13016,
@@ -843,6 +872,13 @@ var WeaponProcs = []WeaponProc{
 		Source:  "EV-0136",
 	},
 	{
+		ItemID:  19324,
+		SpellID: 1290950,
+		PPM:     0.5,
+		Reason:  "The Lobotomizer: column reads 101",
+		Source:  "EV-0177",
+	},
+	{
 		ItemID:  272999,
 		SpellID: 1291551,
 		PPM:     3.05,
@@ -854,13 +890,6 @@ var WeaponProcs = []WeaponProc{
 		SpellID: 1292573,
 		PPM:     2.95,
 		Reason:  "Boneslicer: no proc row",
-		Source:  "EV-0136",
-	},
-	{
-		ItemID:  273841,
-		SpellID: 1292679,
-		PPM:     1.8,
-		Reason:  "Twilight Maul: no proc row",
 		Source:  "EV-0136",
 	},
 	{
@@ -1055,13 +1084,6 @@ var WeaponProcs = []WeaponProc{
 		Source:  "observed",
 	},
 	{
-		ItemID:  11902,
-		SpellID: 18089,
-		PPM:     2,
-		Reason:  "Linken's Sword of Mastery: no proc row; a log fit not yet validated (EV-0136)",
-		Source:  "observed",
-	},
-	{
 		ItemID:  12531,
 		SpellID: 16454,
 		PPM:     2.8,
@@ -1167,13 +1189,6 @@ var WeaponProcs = []WeaponProc{
 		Source:  "observed",
 	},
 	{
-		ItemID:  19099,
-		SpellID: 18398,
-		PPM:     1.3,
-		Reason:  "Glacial Blade: column reads 101; a log fit not yet validated (EV-0183)",
-		Source:  "observed",
-	},
-	{
 		ItemID:  19323,
 		SpellID: 23454,
 		PPM:     1.05,
@@ -1220,14 +1235,6 @@ var WeaponProcs = []WeaponProc{
 		SpellID: 1317583,
 		PPM:     3.65,
 		Reason:  "Darkmist Dirk: column reads 101; a log fit not yet validated (EV-0183)",
-		Source:  "observed",
-	},
-	// Observed PPM in EV-0177.
-	{
-		ItemID:  19324,
-		SpellID: 1290950,
-		PPM:     0.55,
-		Reason:  "The Lobotomizer: column reads 101; a log fit not yet validated (EV-0177)",
 		Source:  "observed",
 	},
 	// Observed PPM in EV-0184, paladins included: their rolls are EV-0155's and EV-0156's.
@@ -1305,6 +1312,49 @@ var WeaponProcs = []WeaponProc{
 		Reason:  "Electrified Dagger: no proc row; a log fit not yet validated (EV-0183)",
 		Source:  "observed",
 	},
+	// Observed PPM in EV-0136, EV-0234, EV-0247.
+	{
+		ItemID:  1482,
+		SpellID: 1292158,
+		PPM:     1.95,
+		Reason:  "Shadowfang: no proc row; a log fit not yet validated (EV-0247)",
+		Source:  "observed",
+	},
+	{
+		ItemID:  2243,
+		SpellID: 18803,
+		PPM:     1.15,
+		Reason:  "Hand of Edward the Odd: column reads 100; a log fit not yet validated (EV-0234)",
+		Source:  "observed",
+	},
+	{
+		ItemID:  7959,
+		SpellID: 9796,
+		PPM:     0.9,
+		Reason:  "Blight: no proc row; a log fit not yet validated (EV-0234)",
+		Source:  "observed",
+	},
+	{
+		ItemID:  10627,
+		SpellID: 1300209,
+		PPM:     2.85,
+		Reason:  "Bludgeon of the Grinning Dog: no proc row; a log fit not yet validated (EV-0234)",
+		Source:  "observed",
+	},
+	{
+		ItemID:  11902,
+		SpellID: 18089,
+		PPM:     1.95,
+		Reason:  "Linken's Sword of Mastery: no proc row; a log fit not yet validated (EV-0136)",
+		Source:  "observed",
+	},
+	{
+		ItemID:  13408,
+		SpellID: 17506,
+		PPM:     1.85,
+		Reason:  "Soul Breaker: no proc row; a log fit not yet validated (EV-0234)",
+		Source:  "observed",
+	},
 	// Observed PPM in EV-0136.
 	{
 		ItemID:  1726,
@@ -1334,14 +1384,6 @@ var WeaponProcs = []WeaponProc{
 		PPM:     1.9,
 		Reason:  "Flame Wrath: no proc row",
 		Source:  "EV-0136",
-	},
-	// PPM measurement in EV-0175.
-	{
-		ItemID:  6622,
-		SpellID: 8191,
-		PPM:     1.95,
-		Reason:  "Sword of Zeal: no proc row",
-		Source:  "EV-0175",
 	},
 	// PPM measurement in EV-0021.
 	{
@@ -1454,13 +1496,6 @@ var WeaponProcs = []WeaponProc{
 		Source:  "vanilla-carryover",
 	},
 	{
-		ItemID:  2243,
-		SpellID: 18803,
-		PPM:     1, // TODO: Vanilla value - verify in-game
-		Reason:  "Hand of Edward the Odd: column reads 100; vanilla figures differ, 1.0 from 21 procs in 757 hits against 2.0",
-		Source:  "vanilla-carryover",
-	},
-	{
 		ItemID:  12777,
 		SpellID: 16898,
 		PPM:     1, // TODO: Vanilla value - verify in-game
@@ -1529,20 +1564,6 @@ var WeaponProcs = []WeaponProc{
 	// 	SpellID: 13439,
 	// 	PPM:     0, // TODO: waiting for PPM data
 	// 	Reason:  "Frost Tiger Blade: column reads 101; Hammer of the Northern Wind casts the same spell (EV-0136)",
-	// 	Source:  "vanilla-carryover",
-	// },
-	// {
-	// 	ItemID:  5028,
-	// 	SpellID: 1312330,
-	// 	PPM:     0, // TODO: waiting for PPM data
-	// 	Reason:  "Lord Sakrasis' Scepter: column reads 101",
-	// 	Source:  "vanilla-carryover",
-	// },
-	// {
-	// 	ItemID:  7959,
-	// 	SpellID: 9796,
-	// 	PPM:     0, // TODO: waiting for PPM data
-	// 	Reason:  "Blight: no proc row",
 	// 	Source:  "vanilla-carryover",
 	// },
 	// {

@@ -1,23 +1,20 @@
-import { BulkSimStage } from '@generated/proto/api';
 import type { TopGearResult } from '@sim/bulk/types';
-import { Z_95, zTest } from '@sim/utils/math';
+import { zTest } from '@sim/utils/math';
+import { ROUND_Z95 } from '@sim/wasm/rounds_constants_auto_gen';
+
+/** A row's own iteration count, or `fallback` for a result that carries none. */
+export const rowIterations = (result: TopGearResult, fallback: number): number => result.dpsMetrics.aggregatorData?.n || fallback;
 
 /** A paired error > 0 and a paired difference other than 0: a decoded response holds 0 for a difference the backend never set. */
 export const hasPairedDiffToBaseline = (row: TopGearResult): row is TopGearResult & { pairedErrorToBaseline: number; pairedDpsDiffToBaseline: number } =>
 	!!row.pairedErrorToBaseline && !!row.pairedDpsDiffToBaseline;
 
-/** Culled before the finalist set: fewer iterations than the finalists, so no ± and no tight bracket. */
-export const isCulled = (row: TopGearResult): boolean => row.culledStage !== undefined && row.culledStage !== BulkSimStage.BulkSimStageUnknown;
-
-/** The row's own iteration count, `fallback` when its metrics carry none. */
-export const rowIterations = (row: TopGearResult, fallback: number): number => row.dpsMetrics.aggregatorData?.n ?? fallback;
-
-/** How far a row sits from the baseline in errors, and whether that tells them apart. A row's pairing can be against an
- * earlier stage's baseline than `baseline`, so a paired row never reads the shown baseline's mean. */
+/** How far a row sits from the baseline in errors, and whether that tells them apart. A paired row reads its own paired
+ * difference, which a cached row keeps from the run that stored it, and never the shown baseline's mean. */
 export const baselineSignificance = (row: TopGearResult, baseline: TopGearResult, iterations: number): { z: number; isDiff: boolean } => {
 	if (hasPairedDiffToBaseline(row)) {
 		const gap = Math.abs(row.pairedDpsDiffToBaseline);
-		return { z: gap / row.pairedErrorToBaseline, isDiff: gap > Z_95 * row.pairedErrorToBaseline };
+		return { z: gap / row.pairedErrorToBaseline, isDiff: gap > ROUND_Z95 * row.pairedErrorToBaseline };
 	}
 	const n = (result: TopGearResult) => rowIterations(result, iterations);
 	return zTest(n(row), row.dpsMetrics.avg, row.dpsMetrics.stdev, n(baseline), baseline.dpsMetrics.avg, baseline.dpsMetrics.stdev);
@@ -28,46 +25,56 @@ export const isTiedWithBaseline = (row: TopGearResult, baseline: TopGearResult, 
 	!baselineSignificance(row, baseline, iterations).isDiff;
 
 /**
- * Whether two adjacent results are indistinguishable, which decides where the results table draws a
- * "tied" bracket.
+ * Whether a row ties with the first row of its chain, which decides where the results table draws a "tied" box.
  *
- * The backend returns a *paired* error, the error of the difference between two runs that shared
- * their random seeds, but only for the pairs it actually compared: each result against the
- * baseline, and each result against the one ranked immediately below it. Anywhere else, or where
- * the backend returned nothing, this falls back to an unpaired two-sample z-test on the two means.
- *
- * `backendRank` is what makes "immediately below" mean the backend's order rather than the display
- * order: the two differ, because the baseline row is spliced in and everything is re-sorted by DPS.
- *
- * A culled row ties with the baseline only.
+ * Two rows that both carry the backend's tie group tie when the groups match. Against the baseline the backend returns
+ * a *paired* error, the error of the difference between two runs that shared their random seeds, which the Z95 test
+ * reads. Anywhere else, or where the backend returned no paired error, this falls back to an unpaired two-sample z-test
+ * on the two means.
  */
-const pairTied = (upper: TopGearResult, lower: TopGearResult, baseline: TopGearResult | null, iterations: number): boolean => {
-	if (upper === baseline) return isTiedWithBaseline(lower, baseline, iterations);
-	if (lower === baseline) return isTiedWithBaseline(upper, baseline, iterations);
-	if (isCulled(upper) || isCulled(lower)) return false;
-	if (upper.backendRank !== undefined && lower.backendRank === upper.backendRank + 1 && upper.pairedErrorToNextResult) {
-		return Math.abs(upper.dpsMetrics.avg - lower.dpsMetrics.avg) <= Z_95 * upper.pairedErrorToNextResult;
+const pairTied = (first: TopGearResult, row: TopGearResult, baseline: TopGearResult | null, iterations: number): boolean => {
+	let pairedError: number | undefined;
+	if (first === baseline) {
+		pairedError = row.pairedErrorToBaseline;
+	} else if (row === baseline) {
+		pairedError = first.pairedErrorToBaseline;
+	} else if (first.tieGroup && row.tieGroup) {
+		return first.tieGroup === row.tieGroup;
 	}
-	// Under cull_to_baseline a non-finalist ran fewer iterations than the run's final count.
-	const n = (result: TopGearResult) => rowIterations(result, iterations);
-	return !zTest(n(upper), upper.dpsMetrics.avg, upper.dpsMetrics.stdev, n(lower), lower.dpsMetrics.avg, lower.dpsMetrics.stdev).isDiff;
+	if (pairedError) {
+		return Math.abs(first.dpsMetrics.avg - row.dpsMetrics.avg) <= ROUND_Z95 * pairedError;
+	}
+	return !zTest(
+		rowIterations(first, iterations),
+		first.dpsMetrics.avg,
+		first.dpsMetrics.stdev,
+		rowIterations(row, iterations),
+		row.dpsMetrics.avg,
+		row.dpsMetrics.stdev,
+	).isDiff;
 };
 
 /**
- * The results split into runs of adjacent rows that cannot be told apart. Adjacency is deliberately
- * transitive-by-neighbour rather than all-pairs: A ties B and B ties C puts all three in one chain
- * even where A and C would separate.
+ * Whether the row at `index` is the baseline and the first row below it with a tie group shares the chain's first row's
+ * group. Its mean lies between two rows the backend tied, so it ties with the first row too.
+ */
+const baselineInsideTie = (results: readonly TopGearResult[], index: number, first: TopGearResult, baseline: TopGearResult | null): boolean =>
+	!!baseline && results[index] === baseline && !!first.tieGroup && results.slice(index + 1).find(row => row.tieGroup)?.tieGroup === first.tieGroup;
+
+/**
+ * The results split into runs of rows that cannot be told apart from each run's first row. A row joins a run only
+ * while it ties with that first row, so two neighbours across a run's edge can still tie with each other, and a row
+ * that heads a run, the baseline above a tie group for one, can split that group.
  */
 export const buildTieChains = <T extends TopGearResult>(results: readonly T[], baseline: T | null, iterations: number): T[][] => {
 	const chains: T[][] = [];
-	for (const result of results) {
-		const currentChain = chains[chains.length - 1];
-		const previousResult = currentChain?.[currentChain.length - 1];
-		if (previousResult && pairTied(previousResult, result, baseline, iterations)) {
-			currentChain.push(result);
+	results.forEach((result, index) => {
+		const chain = chains.at(-1);
+		if (chain && (baselineInsideTie(results, index, chain[0], baseline) || pairTied(chain[0], result, baseline, iterations))) {
+			chain.push(result);
 		} else {
 			chains.push([result]);
 		}
-	}
+	});
 	return chains;
 };

@@ -1,4 +1,4 @@
-import { type BulkSimStage, DistributionMetrics } from '@generated/proto/api';
+import { DistributionMetrics } from '@generated/proto/api';
 import type { APLRotation } from '@generated/proto/apl';
 import type { Encounter, UnitStats } from '@generated/proto/common';
 import type { SavedSettings } from '@generated/proto/ui';
@@ -13,21 +13,19 @@ export const NATIVE_ITERATIONS_LIMIT = 10_000_000;
 export const WEB_COMBINATIONS_LIMIT = 5_000;
 export const NATIVE_COMBINATIONS_LIMIT = 100_000;
 
-export type OptimisationStage = 'low' | 'medium' | 'high';
+/** The narrow step while candidates outside the shown rows run, then the sort step. */
+export type BulkRankingStepName = 'narrow' | 'sort';
 
 export interface TopGearResult {
 	gear: Gear;
 	dpsMetrics: DistributionMetrics;
-	backendRank?: number;
-	pairedErrorToNextResult?: number;
 	pairedErrorToBaseline?: number;
-	/** The mean paired DPS difference to the baseline `pairedErrorToBaseline` pairs with, which may be an earlier stage's than the shown one. */
+	/** The mean paired DPS difference to the baseline over the iterations `pairedErrorToBaseline` pairs. */
 	pairedDpsDiffToBaseline?: number;
-	/** Set only on a row the sim culled before the finalist stage: the stage it last ran in, whose numbers it carries. */
-	culledStage?: BulkSimStage;
+	tieGroup?: number;
 }
 
-/** A gear set and the talents, rotation and settings it ran with. Only rows from the reference request carry the backend rank and paired errors. */
+/** A gear set and the talents, rotation and settings it ran with. Only rows from the reference request carry the paired error and tie group. */
 export interface BulkRankedResult extends TopGearResult {
 	talents: BulkTalentSetup;
 	rotation: BulkRotationSetup;
@@ -115,10 +113,6 @@ export interface BulkSimOverrides {
 	candidates?: readonly Gear[];
 	/** How many results the sim ranks and returns; 5 when absent, every candidate at 0. A cap that covers every candidate skips culling. */
 	topResults?: number;
-	/** Culls each stage against the baseline and returns the culled candidates in culledResults; the sim reads no topResults then. */
-	cullToBaseline?: boolean;
-	/** The high stage's minimum iterations, raised to this count, with no finalist stage after it; absent keeps both as planned. */
-	minIterations?: number;
 }
 
 export interface BulkEncounterResults {
@@ -143,19 +137,4 @@ export interface BulkDropsCombined {
 	margin: number;
 	/** That baseline's average DPS. */
 	baselineDps: number;
-}
-
-export interface BulkSimRoundConfig {
-	currentRound: number;
-	totalRounds: number;
-	title?: string;
-	stageCurrentRound?: number;
-	stageRounds?: number;
-}
-
-export interface BulkSimProgressConfig extends BulkSimRoundConfig {
-	aggregateCompletedIterations?: number;
-	aggregateTotalIterations?: number;
-	aggregateStartedAt?: number;
-	useSimCountProgress?: boolean;
 }

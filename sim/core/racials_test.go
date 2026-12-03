@@ -106,6 +106,29 @@ func TestBloodFuryIsPercentBased(t *testing.T) {
 	}
 }
 
+func TestBloodFuryScalesSchoolSpellDamage(t *testing.T) {
+	sim, fw := setupRacialSim(proto.Race_RaceOrc)
+	schools := []stats.Stat{stats.ArcaneDamage, stats.FireDamage, stats.FrostDamage, stats.HolyDamage, stats.NatureDamage, stats.ShadowDamage}
+	bonus := stats.Stats{stats.SpellDamage: 50}
+	for i, stat := range schools {
+		bonus[stat] = float64(10 * (i + 1))
+	}
+	fw.AddStatsDynamic(sim, bonus)
+	before := fw.GetStats()
+
+	castRacial(t, sim, fw, 20572)
+
+	factor := fw.GetStat(stats.SpellDamage) / before[stats.SpellDamage]
+	if factor <= 1 {
+		t.Fatalf("Blood Fury leaves spell damage at %0.2f", before[stats.SpellDamage])
+	}
+	for _, stat := range schools {
+		if got, want := fw.GetStat(stat), before[stat]*factor; !WithinToleranceFloat64(want, got, 0.01) {
+			t.Errorf("%s under Blood Fury is %0.2f, want %0.2f, the factor spell damage rises by", stat.StatName(), got, want)
+		}
+	}
+}
+
 func TestShatterCurseCutsMagicDamageTaken(t *testing.T) {
 	sim, fw := setupRacialSim(proto.Race_RaceOrc)
 
@@ -863,5 +886,45 @@ func TestTouchOfTheGraveIgnoresShadowModifiers(t *testing.T) {
 	}
 	if got := drain.AttackerDamageMultiplier(attackTable, false); got != 1 {
 		t.Errorf("the drain should take no damage done multiplier of the caster, got x%0.2f", got)
+	}
+}
+
+// The drain heals the caster for the damage it dealt as a heal of its own, which the caster's healing taken
+// scales; its healing done, healing power and crit chance do not.
+func TestTouchOfTheGraveHealsForTheDamageDealt(t *testing.T) {
+	sim, fw, _ := setupTouchOfTheGraveWarlock(t)
+	target := fw.CurrentTarget
+	drain := fw.GetSpell(ActionID{SpellID: 1260198})
+	heal := fw.GetSpell(ActionID{SpellID: 1260198, Tag: leechHealTag})
+	if heal == nil {
+		t.Fatalf("Touch of the Grave's heal is not registered")
+	}
+	// The fake warlock has no stamina; it gets a 1000 pool, well below full so no heal overheals.
+	fw.AddStatDynamic(sim, stats.Health, 1000-fw.MaxHealth())
+	fw.RemoveHealth(sim, fw.CurrentHealth()-100)
+	fw.AddStatsDynamic(sim, stats.Stats{stats.SpellCritPercent: 100, stats.HealingPower: 1000})
+	fw.PseudoStats.HealingDealtMultiplier = 2
+	fw.PseudoStats.HealingTakenMultiplier = 0.5
+
+	for range 10 {
+		drain.Cast(sim, target)
+	}
+
+	dealt := drain.SpellMetrics[target.UnitIndex].TotalDamage
+	healed := heal.SpellMetrics[fw.UnitIndex]
+	if dealt == 0 {
+		t.Fatalf("the drain dealt no damage, so the test proves nothing")
+	}
+	if !WithinToleranceFloat64(dealt*0.5, healed.TotalHealing, 1e-6) {
+		t.Errorf("the drain healed %.3f for %.3f damage dealt, want half under x0.5 healing taken", healed.TotalHealing, dealt)
+	}
+	if healed.Crits != 0 {
+		t.Errorf("the heal crit %d times, want never", healed.Crits)
+	}
+	if healed.TotalThreat != 0 {
+		t.Errorf("the heal booked %.3f threat on the caster, want it on the enemies", healed.TotalThreat)
+	}
+	if threat := heal.SpellMetrics[target.UnitIndex].TotalThreat; !WithinToleranceFloat64(healed.TotalHealing*ThreatPerHealingDone, threat, 1e-6) {
+		t.Errorf("the heal made %.3f threat on the enemy, want %.3f for the health it restored", threat, healed.TotalHealing*ThreatPerHealingDone)
 	}
 }

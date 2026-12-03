@@ -375,6 +375,41 @@ func TestBlizzardCastRollsArcaneConcentrationOncePerCast(t *testing.T) {
 	}
 }
 
+// A Blizzard rank far under the mage's level never rolls Arcane Concentration at its cast (EV-0116).
+func TestBlizzardCastRollsNothingOffARankFarUnderTheMage(t *testing.T) {
+	const casts = 400
+	sim, mage := newMageSimAgainst(ArcaneTalents, longEncounter(1))
+	low, high := spellData.Blizzard.Rank(1), spellData.Blizzard.Highest()
+	if int32(low.SpellLevel)+32 > mage.Level || int32(high.SpellLevel)+12 < mage.Level {
+		t.Fatalf("the two ranks no longer sit at the ramp's ends: spell levels %d and %d", low.SpellLevel, high.SpellLevel)
+	}
+	gainsOf := func(rank *spelldata.Spell) (gains int) {
+		blizzard := mage.GetSpell(core.ActionID{SpellID: rank.ID})
+		manaMetrics := mage.NewManaMetrics(blizzard.ActionID)
+		for range casts {
+			mage.AddMana(sim, mage.MaxMana(), manaMetrics)
+			if !blizzard.Cast(sim, mage.CurrentTarget) {
+				t.Fatalf("Blizzard %d did not cast at %v", rank.ID, sim.CurrentTime)
+			}
+			stepFor(sim, 50*time.Millisecond)
+			if mage.ClearCasting.IsActive() {
+				gains++
+			}
+			blizzard.AOEDot().Deactivate(sim)
+			mage.ClearCasting.Deactivate(sim)
+			stepFor(sim, 1500*time.Millisecond)
+		}
+		return gains
+	}
+
+	if gains := gainsOf(low); gains != 0 {
+		t.Errorf("Blizzard's first rank came out with Clearcasting on %d of %d casts at level %d", gains, casts, mage.Level)
+	}
+	if gains := gainsOf(high); gains == 0 {
+		t.Errorf("%d casts of Blizzard's top rank and Clearcasting never procced", casts)
+	}
+}
+
 // Rolls per enemy in EV-0115.
 func TestBlizzardCastRollsDraconicInfusedEmblemPerEnemy(t *testing.T) {
 	const casts, enemies = 2000, 5
@@ -809,7 +844,7 @@ var FrostTalents = "203205-5-053500011121331251"
 
 var DefaultConsumables = &proto.ConsumesSpec{
 	FlaskId: 13512, // Flask of Supreme Power
-	FoodId:  13931, // Nightfin Soup
+	FoodId:  13935, // Baked Salmon
 	ElixirIds: []int32{
 		13454,  // Greater Arcane Elixir
 		250348, // Elixir of the Whale
@@ -847,6 +882,93 @@ func TestCounterspellLandingIsHeard(t *testing.T) {
 	}
 	if shadows == nil || shadows.SpellMetrics[target.UnitIndex].Casts == 0 {
 		t.Error("no landed Counterspell procced Blade of Eternal Darkness")
+	}
+}
+
+// Channel start roll in EV-0219.
+func TestArcaneMissilesChannelStartRollsKindlingStave(t *testing.T) {
+	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
+	for i := range items {
+		items[i] = &proto.ItemSpec{}
+	}
+	items[proto.ItemSlot_ItemSlotMainHand].Id = 11750
+	encounter := longEncounter(1)
+	encounter.Duration = 5 * 3600
+	sim, mage := newMageSimWearing(ArcaneTalents, encounter, &proto.EquipmentSpec{Items: items})
+	target := mage.CurrentTarget
+	channel := mage.GetSpell(core.ActionID{SpellID: arcaneMissilesBookRank.ID})
+	ignition := mage.GetSpell(core.ActionID{SpellID: 1300782})
+	if ignition == nil {
+		t.Fatal("11750 registers no 1300782")
+	}
+	mage.AddDynamicMod(core.SpellModConfig{Kind: core.SpellMod_PowerCost_Pct, FloatValue: -1}).Activate()
+
+	const channels = 10000
+	for range channels {
+		if !channel.Cast(sim, target) {
+			t.Fatalf("Arcane Missiles did not cast at %v", sim.CurrentTime)
+		}
+		stepFor(sim, 100*time.Millisecond)
+		channel.Dot(target).Deactivate(sim)
+		stepFor(sim, 1400*time.Millisecond)
+	}
+
+	chance := core.CastTimePPMChance(float64(spelldata.MustFind(1300781).RPPM), 0)
+	if chance <= 0 || chance >= 1 {
+		t.Fatalf("1300781 gives a chance of %v, want one between none and certain", chance)
+	}
+	procs := float64(ignition.SpellMetrics[target.UnitIndex].Casts)
+	if mean, deviation := chance*channels, math.Sqrt(chance*(1-chance)*channels); math.Abs(procs-mean) > 4*deviation {
+		t.Errorf("%d channel starts procced it %.0f times, want about %.0f", channels, procs, mean)
+	}
+}
+
+// Insight on Arcane Missiles in EV-0229.
+func TestInsightRollsOnArcaneMissilesStartAndOnItsMissiles(t *testing.T) {
+	const staff = 1613
+	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
+	for i := range items {
+		items[i] = &proto.ItemSpec{}
+	}
+	items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: staff, Enchant: 8216}
+	sim, mage := newMageSimWearing(ArcaneTalents, longEncounter(1), &proto.EquipmentSpec{Items: items})
+	buff := mage.GetAuraByID(core.ActionID{SpellID: 1299796})
+	trigger := mage.GetAura("Enchant Weapon - Insight")
+	if buff == nil || trigger == nil || trigger.Icd == nil {
+		t.Fatal("8216 registers no buff 1299796 or no trigger with a cooldown")
+	}
+	target := mage.CurrentTarget
+	channel := mage.GetSpell(core.ActionID{SpellID: arcaneMissilesBookRank.ID})
+	mage.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100})
+	mage.AddDynamicMod(core.SpellModConfig{Kind: core.SpellMod_PowerCost_Pct, FloatValue: -1}).Activate()
+
+	const channels = 500
+	starts, missiles := 0, 0
+	for range channels {
+		buff.Deactivate(sim)
+		trigger.Icd.Reset()
+		if !channel.Cast(sim, target) {
+			t.Fatalf("Arcane Missiles did not cast at %v", sim.CurrentTime)
+		}
+		stepFor(sim, 100*time.Millisecond)
+		if buff.IsActive() {
+			starts++
+		}
+		buff.Deactivate(sim)
+		trigger.Icd.Reset()
+		stepFor(sim, 6*time.Second)
+		if buff.IsActive() {
+			missiles++
+		}
+	}
+
+	chance := spelldata.MustFind(1248758).StatedChance()
+	if mean, deviation := chance*channels, math.Sqrt(chance*(1-chance)*channels); math.Abs(float64(starts)-mean) > 4*deviation {
+		t.Errorf("%d channel starts procced Insight %d times, want about %.0f", channels, starts, mean)
+	}
+	perMissile := 1 - math.Pow(1-chance, float64(arcaneMissilesBookRank.Duration()/arcaneMissilesBookRank.PeriodicEffect().Period()))
+	if mean, deviation := perMissile*channels, math.Sqrt(perMissile*(1-perMissile)*channels); math.Abs(float64(missiles)-mean) > 4*deviation {
+		t.Errorf("the missiles of %d channels procced Insight after %d of them, want about %.0f", channels, missiles, mean)
 	}
 }
 

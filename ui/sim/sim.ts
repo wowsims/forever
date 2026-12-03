@@ -12,6 +12,7 @@ import {
 	ErrorOutcome,
 	ErrorOutcomeType,
 	PlayerStats,
+	PrecisionMetric,
 	Raid as RaidProto,
 	RaidSimRequest,
 	RaidSimResult,
@@ -19,7 +20,10 @@ import {
 	ReforgeOptimizeResult,
 	ReforgeSettings,
 	SimOptions,
+	SimPrecision,
 	SimType,
+	StatSweepRequest,
+	StatSweepResult,
 	StatWeightsRequest,
 	StatWeightsResult,
 	StatWeightsTarget,
@@ -78,6 +82,7 @@ import { isSameSpecArm } from './proto/spec_functions';
 import { StatCap, Stats } from './proto/stats';
 import { Encounter } from './raid/encounter';
 import { Raid } from './raid/raid';
+import { isPrecisionRun, MAX_ITERATIONS, precisionModeFromProto, precisionModeToProto } from './settings/precision';
 import { SimRuns } from './sim_runs';
 import { RequestTypes, SimSignalManager, type SimSignals } from './sim_signal_manager';
 import { batch } from './state/batch';
@@ -85,13 +90,14 @@ import type { Env } from './state/env';
 import { Emitter } from './state/events';
 import { makeReforgeConfigRequestFields } from './state/reforge_request';
 import { tryParseUrlLocation, type UrlParseData } from './state/sim_links';
-import { createSimStore, patchSlice, SimSettingsSlice, UISlice } from './state/sim_store';
+import { createSimStore, patchSlice, type PrecisionMode, SimSettingsSlice, UISlice } from './state/sim_store';
 import { subscribeStatsInputs, subscribeUiField } from './state/subscriptions';
 import { normalizedTalentsString } from './talents/factory';
 import { getEnumValues } from './utils/collections';
 import { environmentOf } from './utils/env';
 import { hashString, noop } from './utils/misc';
-import { runConcurrentBulkSim, runConcurrentSim, runConcurrentStatWeights } from './wasm';
+import { runConcurrentBulkSim, runConcurrentStatSweep, runConcurrentStatWeights, runFixedSim, runPrecisionTargetSim } from './wasm';
+import { ROUND_BLOCK_ITERATIONS, ROUND_DEFAULT_TARGET_ERROR_PCT } from './wasm/rounds_constants_auto_gen';
 import { generateRequestId, WorkerPool, WorkerProgressCallback } from './workers/worker_pool';
 
 export const WASM_CONCURRENCY_STORAGE_KEY = `${LOCAL_STORAGE_PREFIX}_wasmconcurrency`;
@@ -104,6 +110,7 @@ export type ReforgeOptimizeConfig = {
 	settings: ReforgeSettings;
 	softCaps: StatCap[];
 	enchantOptions: BulkEnchantSlotOptions[];
+	epChannels: ReadonlyArray<PseudoStat>;
 	debug?: boolean;
 };
 
@@ -120,6 +127,7 @@ export type RunSimOptions = {
 	debug?: boolean;
 	singleIteration?: boolean; // If true, only run a single iteration (for testing purposes).
 	iterations?: number;
+	precision?: boolean; // In Target ± mode, runs until the setting's ± is reached, in place of singleIteration or iterations.
 	// Replaces the request player's equipment and database, rather than merging into them.
 	gear?: Gear;
 	onProgress?: WorkerProgressCallback;
@@ -127,7 +135,7 @@ export type RunSimOptions = {
 };
 
 export type StatWeightsOptions = {
-	iterations?: number; // Unset uses the sim's iteration setting; a target ignores it and sizes its first pass itself.
+	iterations?: number; // Unset uses the sim's iteration setting; a target ignores it and starts every stat at 1,000.
 	targetEpCi?: number; // The 90% ± of each targeted EP to reach by adding iterations; unset runs the iterations once.
 	maxIterationMultiplier?: number;
 	targetMetrics?: StatWeightsTargetMetric[]; // The metrics the target applies to; unset means DPS only.
@@ -307,6 +315,10 @@ export class Sim {
 		const raid = this.getModifiedRaidProto();
 		const encounter = this.encounter.toProto();
 
+		const runPrecision = this.getRunPrecision();
+		const precise = options.precision && runPrecision.precisionMode === 'target';
+		const fixedIterations = options.singleIteration ? 1 : (options.iterations ?? runPrecision.iterations);
+
 		// TODO: remove any replenishment from sim request here? probably makes more sense to do it inside the sim to protect against accidents
 		return RaidSimRequest.create({
 			requestId: generateRequestId(SimRequest.raidSimAsync),
@@ -314,12 +326,26 @@ export class Sim {
 			raid: raid,
 			encounter: encounter,
 			simOptions: SimOptions.create({
-				iterations: options.singleIteration ? 1 : (options.iterations ?? this.getIterations()),
+				iterations: precise ? 0 : fixedIterations,
 				randomSeed: BigInt(this.nextRngSeed()),
 				debugFirstIteration: true,
 				debug: options.debug ?? false,
+				precision: precise
+					? SimPrecision.create({
+							targetErrorPct: runPrecision.target,
+							metric: this.precisionMetric(),
+							maxIterationMultiplier: Math.min(runPrecision.maxIterationMultiplier, MAX_ITERATIONS),
+						})
+					: undefined,
 			}),
 		});
+	}
+
+	private precisionMetric(): PrecisionMetric {
+		const spec = this.raid.getActivePlayers()[0]?.getPlayerSpec();
+		if (spec?.isTankSpec) return PrecisionMetric.PrecisionMetricTps;
+		if (spec?.isHealingSpec) return PrecisionMetric.PrecisionMetricHps;
+		return PrecisionMetric.PrecisionMetricDps;
 	}
 
 	private requireRunnableSetup() {
@@ -349,14 +375,20 @@ export class Sim {
 
 	// An aborted run comes back with its error set; any other error throws.
 	private async simulate(request: RaidSimRequest, onProgress: WorkerProgressCallback, signals: SimSignals): Promise<RaidSimResult> {
-		// Only use worker based concurrency when running wasm (local sim has native threading),
-		// and never for a lone iteration, which has nothing to split.
-		const result =
-			request.simOptions!.iterations > 1 && (await this.shouldUseWasmConcurrency())
-				? await runConcurrentSim(request, this.workerPool, onProgress, signals)
-				: await this.workerPool.raidSimAsync(request, onProgress, signals);
+		const result = await this.dispatchSim(request, onProgress, signals);
 		if (result.error && result.error.type == ErrorOutcomeType.ErrorOutcomeError) throw new SimError(result.error.message);
 		return result;
+	}
+
+	// Worker concurrency only runs on wasm workers (the local sim has native threading). Without it, and for a count of one
+	// block or less, one worker's sim runs the request on its own engine (dispatchSim in sim/core/sim.go).
+	private async dispatchSim(request: RaidSimRequest, onProgress: WorkerProgressCallback, signals: SimSignals): Promise<RaidSimResult> {
+		if (isPrecisionRun(request.simOptions)) {
+			if (await this.shouldUseWasmConcurrency()) return runPrecisionTargetSim(request, this.workerPool, onProgress, signals);
+		} else if (request.simOptions!.iterations > ROUND_BLOCK_ITERATIONS && (await this.shouldUseWasmConcurrency())) {
+			return runFixedSim(request, this.workerPool, onProgress, signals);
+		}
+		return this.workerPool.raidSimAsync(request, onProgress, signals);
 	}
 
 	runSim(options: RunSimOptions & { raw: true }): Promise<[RaidSimRequest, RaidSimResult] | ErrorOutcome>;
@@ -388,9 +420,14 @@ export class Sim {
 		});
 	}
 
-	// Runs a request built by makeRaidSimRequest as `type`, emitting no result. An aborted run comes back with its error set.
-	runRaidSimRequest(request: RaidSimRequest, type: RequestTypes, onProgress: WorkerProgressCallback): Promise<RaidSimResult> {
-		return this.runRegistered(type, signals => this.simulate(request, onProgress, signals));
+	// One stat's sweep, as a stat sweep run. A run that fails or is aborted comes back with its error set and the lanes
+	// that left before it.
+	statSweep(request: StatSweepRequest, onProgress: WorkerProgressCallback): Promise<StatSweepResult> {
+		return this.runRegistered(RequestTypes.StatSweep, async signals =>
+			(await this.shouldUseWasmConcurrency())
+				? runConcurrentStatSweep(request, this.workerPool, onProgress, signals)
+				: this.workerPool.statSweepAsync(request, onProgress, signals),
+		);
 	}
 
 	// Normalizes gear for a sim/bulk/reforge request
@@ -457,7 +494,8 @@ export class Sim {
 
 	private prepareBulkSimRequest(bulkSettings: BulkSettings, overrides: BulkSimOverrides) {
 		const requestId = generateRequestId(SimRequest.bulkSimAsync);
-		const baseRequest = this.makeRaidSimRequest();
+		// The ranking finishes the shown rows at the precision Simulate runs at, so the request carries it as Simulate's does.
+		const baseRequest = this.makeRaidSimRequest({ precision: true });
 		if (overrides.encounter) {
 			baseRequest.encounter = EncounterProto.clone(overrides.encounter);
 		}
@@ -512,8 +550,6 @@ export class Sim {
 			candidates: explicitCandidates ?? [],
 			topResults: overrides.topResults ?? 0,
 			allResults: overrides.topResults === 0,
-			cullToBaseline: overrides.cullToBaseline ?? false,
-			minIterations: overrides.minIterations ?? 0,
 			// The native sim generates candidates for a request with bulk settings and no candidates, so an explicit list,
 			// which is empty once every candidate repeats the baseline, goes without bulk settings.
 			bulkSettings: explicitCandidates ? undefined : bulkSettings,
@@ -545,9 +581,8 @@ export class Sim {
 				this.setLastUsedRngSeed(Number(bulkRequest.baseRequest!.simOptions!.randomSeed));
 			}
 			const player = bulkRequest.baseRequest!.raid!.parties[0].players[0];
-			const useWasmBulkSim = await this.isWasm();
-			// The native sim generates the candidates itself when the request carries none.
-			if (useWasmBulkSim && !preparedCandidates) {
+			// The native sim generates the candidates itself when the request carries none; a wasm worker does not.
+			if ((await this.isWasm()) && !preparedCandidates) {
 				const bulkCandidatesResult = await this.getBulkCandidates(bulkSettings);
 				if (bulkCandidatesResult.error) {
 					throw new SimError(bulkCandidatesResult.error.message || i18n.t('sim.run_errors.bulk_candidates_failed'));
@@ -566,8 +601,7 @@ export class Sim {
 				: makeBulkItemDatabaseFromSpecs(this.db, baselineGear, bulkSettings);
 			player.database = player.database ? Database.mergeSimDatabases(player.database, bulkGearDatabase) : bulkGearDatabase;
 			throwIfAborted(abortSignal);
-			// Only use worker based concurrency when running wasm. Local sim has native threading.
-			const result = useWasmBulkSim
+			const result = (await this.shouldUseWasmConcurrency())
 				? await runConcurrentBulkSim(bulkRequest, this.workerPool, onProgress, signals)
 				: await this.workerPool.bulkSimAsync(bulkRequest, onProgress, signals);
 			if (result.error) {
@@ -586,7 +620,7 @@ export class Sim {
 	}
 
 	private makeBulkBaseRequest(bulkSettings: BulkSettings): RaidSimRequest {
-		const baseRequest = this.makeRaidSimRequest();
+		const baseRequest = this.makeRaidSimRequest({ precision: true });
 		const player = baseRequest.raid!.parties[0].players[0];
 		const isEnchanter = [player.profession1, player.profession2].includes(Profession.Enchanting);
 		const baselineGear = Sim.prepareGear(this.raid.getActivePlayers()[0].getGear(), isEnchanter);
@@ -776,12 +810,13 @@ export class Sim {
 
 			const request = StatWeightsRequest.create({
 				player: playerProto,
+				raid: this.raid.toProto(false, true),
 				raidBuffs: this.raid.getBuffs(),
 				partyBuffs: player.getParty()!.getBuffs(),
 				debuffs: this.raid.getDebuffs(),
 				encounter: this.encounter.toProto(),
 				simOptions: SimOptions.create({
-					iterations: options.iterations ?? this.getIterations(),
+					iterations: options.iterations ?? this.getRunPrecision().iterations,
 					randomSeed: BigInt(this.nextRngSeed()),
 					debug: false,
 				}),
@@ -828,8 +863,13 @@ export class Sim {
 	getUnitMetadata(ref: UnitReference | undefined, contextPlayer: Player<any> | null, defaultRef: UnitReference): UnitMetadata | undefined {
 		if (!ref || ref.type == UnitType.Unknown) {
 			return this.getUnitMetadata(defaultRef, contextPlayer, defaultRef);
-		} else if (ref.type == UnitType.Player) {
-			return this.raid.getPlayerFromUnitReference(ref)?.getMetadata();
+		} else if (ref.type == UnitType.Player || ref.type == UnitType.RandomFriendlyTarget) {
+			const player = this.raid.getPlayerFromUnitReference(ref);
+			if (player) return player.getMetadata();
+			// A target dummy has no metadata of its own, so the context player's stands in. A random friendly target is always a dummy.
+			const dummySlots = this.raid.getTargetDummySlots();
+			const isDummy = ref.type == UnitType.RandomFriendlyTarget ? dummySlots.length > 0 : dummySlots.includes(ref.index);
+			return isDummy ? contextPlayer?.getMetadata() : undefined;
 		} else if (ref.type == UnitType.Target) {
 			return this.encounter.targetsMetadata.asList()[ref.index];
 		} else if (ref.type == UnitType.Pet) {
@@ -945,9 +985,8 @@ export class Sim {
 		if (newShowThreatMetrics != this.ui.showThreatMetrics) this.setUi({ showThreatMetrics: newShowThreatMetrics });
 	}
 
-	// A plain field read with no "threat metrics on, and the player is a tank" term: `toProto`
-	// serializes whatever this returns, so a derived form would write showHealingMetrics: true into
-	// every tank spec's saved settings.
+	// A plain field read: `toProto` serializes whatever this returns, so the "threat metrics on, and the
+	// player is a tank" term lives in `useDisplayMetrics`.
 	getShowHealingMetrics(): boolean {
 		return this.ui.showHealingMetrics;
 	}
@@ -1013,12 +1052,55 @@ export class Sim {
 		}
 	}
 
+	getPrecisionMode(): PrecisionMode {
+		return this.store.getState().sim.precisionMode;
+	}
+	setPrecisionMode(newPrecisionMode: PrecisionMode) {
+		if (newPrecisionMode != this.getPrecisionMode()) this.set({ precisionMode: newPrecisionMode });
+	}
+
+	getPrecisionTarget(): number {
+		return this.store.getState().sim.target;
+	}
+	setPrecisionTarget(newTarget: number) {
+		if (newTarget != this.getPrecisionTarget()) this.set({ target: newTarget });
+	}
+
+	getMaxIterationMultiplier(): number {
+		return this.store.getState().sim.maxIterationMultiplier;
+	}
+	setMaxIterationMultiplier(newMaxIterationMultiplier: number) {
+		if (newMaxIterationMultiplier != this.getMaxIterationMultiplier()) this.set({ maxIterationMultiplier: newMaxIterationMultiplier });
+	}
+
+	/**
+	 * The precision a run takes. Its controls show only with power tools on; without them a run takes the defaults, and
+	 * the saved precision waits for power tools to come back. Those defaults hold a Max: a metric that is mostly 0 never
+	 * reaches its target, and with no control in sight only Stop would end the run.
+	 */
+	getRunPrecision(): Pick<SimSettingsSlice, 'precisionMode' | 'iterations' | 'target' | 'maxIterationMultiplier'> {
+		if (!this.getShowPowerTools()) {
+			return {
+				precisionMode: 'target',
+				iterations: Sim.DEFAULT_ITERATIONS,
+				target: ROUND_DEFAULT_TARGET_ERROR_PCT,
+				maxIterationMultiplier: Sim.DEFAULT_MAX_WITHOUT_POWER_TOOLS,
+			};
+		}
+		const { precisionMode, iterations, target, maxIterationMultiplier } = this.store.getState().sim;
+		return { precisionMode, iterations, target, maxIterationMultiplier };
+	}
+
 	static readonly ALL_ARMOR_TYPES = (getEnumValues(ArmorType) as Array<ArmorType>).filter(v => v != 0);
 	static readonly ALL_WEAPON_TYPES = (getEnumValues(WeaponType) as Array<WeaponType>).filter(v => v != 0);
 	static readonly ALL_RANGED_WEAPON_TYPES = (getEnumValues(RangedWeaponType) as Array<RangedWeaponType>).filter(v => v != 0);
 	static readonly ALL_SOURCES = (getEnumValues(SourceFilterOption) as Array<SourceFilterOption>).filter(v => v != 0);
 	static readonly ALL_RAIDS = (getEnumValues(RaidFilterOption) as Array<RaidFilterOption>).filter(v => v != 0);
 	static readonly DEFAULT_ITERATIONS = 12500;
+	// The fixed counts the Simulate cog offers as presets.
+	static readonly ITERATION_PRESETS = [Sim.DEFAULT_ITERATIONS, 2 * Sim.DEFAULT_ITERATIONS];
+	// In thousand iterations, as the Max field counts.
+	static readonly DEFAULT_MAX_WITHOUT_POWER_TOOLS = 100;
 
 	toProto(): SimSettingsProto {
 		const filters = this.getFilters();
@@ -1040,6 +1122,9 @@ export class Sim {
 
 		return SimSettingsProto.create({
 			iterations: this.getIterations(),
+			precisionMode: precisionModeToProto(this.getPrecisionMode()),
+			targetErrorPct: this.getPrecisionTarget(),
+			maxIterationMultiplier: this.getMaxIterationMultiplier(),
 			phase: this.getPhase(),
 			fixedRngSeed: BigInt(this.getFixedRngSeed()),
 			showDamageMetrics: this.getShowDamageMetrics(),
@@ -1057,6 +1142,12 @@ export class Sim {
 	fromProto(proto: SimSettingsProto) {
 		batch(() => {
 			this.setIterations(proto.iterations || 12500);
+			// Settings saved with no mode run Target ± unless they hold an iteration count of their own: not 0, a preset or a spec's default.
+			const ownCount = ![0, ...Sim.ITERATION_PRESETS].includes(proto.iterations);
+			this.setPrecisionMode(precisionModeFromProto(proto.precisionMode, ownCount ? 'iterations' : 'target'));
+			// Proto3 cannot tell an unset field from 0, so a target of 0 or less reads as the default.
+			this.setPrecisionTarget(proto.targetErrorPct > 0 ? proto.targetErrorPct : ROUND_DEFAULT_TARGET_ERROR_PCT);
+			this.setMaxIterationMultiplier(proto.maxIterationMultiplier);
 			// A phase saved past Unknown, the last one the database holds, reads as Unknown, which lists the same items.
 			this.setPhase(Math.min(proto.phase || CURRENT_PHASE, ContentPhase.ContentPhaseUnknown));
 			this.setFixedRngSeed(Number(proto.fixedRngSeed));

@@ -1,11 +1,10 @@
-import type { DistributionMetrics, Raid as RaidProto, RaidSimResult } from '@generated/proto/api';
-import type { Spec, UnitStats } from '@generated/proto/common';
+import { ErrorOutcomeType, PrecisionMetric, type Raid as RaidProto, type StatSweepLane, StatSweepRequest, StatSweepTarget } from '@generated/proto/api';
+import type { Spec } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { saveRun, type StatSweepRecord } from '@sim/cache/stat_sweep_history';
 import { Stats, type UnitStat } from '@sim/proto/stats';
 import type { PrecisionSettings } from '@sim/settings/precision';
 import { type Sim, SimError } from '@sim/sim';
-import { RequestTypes } from '@sim/sim_signal_manager';
 import { SimRunKind, type StatSweepMetric } from '@sim/state/sim_store';
 import { randomUUID } from '@sim/utils/misc';
 import { generateRequestId } from '@sim/workers/worker_pool';
@@ -16,18 +15,12 @@ import { SERIES_SLOT_COUNT } from './colors';
 import {
 	advanceSweepProgress,
 	buildSweepOffsets,
-	measureSweepStep,
-	type MetricSample,
-	runSweepStat,
-	skipSweepSteps,
 	startSweepProgress,
 	type StatSweepProgress,
-	type StatSweepSample,
-	type StatSweepStep,
-	type StatSweepStepSample,
 	sweepBonus,
-	type SweepPassRunner,
+	sweepStatRun,
 	sweepSteps,
+	sweepWalk,
 } from './stat_sweep';
 
 export interface StatSweepDeps {
@@ -60,61 +53,62 @@ export interface StatSweepArgs {
 
 export interface StatSweepCallbacks {
 	onProgress: (progress: StatSweepProgress) => void;
-	/** A stat's run as it starts and after each step. */
+	/** A stat's run as it starts and as its steps' points arrive. */
 	onRunUpdate: (run: StatSweepRecord) => void;
 	/** A stat's run once it ends; one with no finished step is not saved. */
 	onRunEnd: (run: StatSweepRecord) => void;
 }
 
-const sampleOf = ({ avg, stdev, aggregatorData }: DistributionMetrics): MetricSample => ({ avg, stdev, n: aggregatorData!.n, sumSq: aggregatorData!.sumSq });
-
-const sweepSampleOf = (result: RaidSimResult): StatSweepSample => {
-	const { dps, hps, threat, dtps, tmi } = result.raidMetrics!.parties[0].players[0];
-	return { dps: sampleOf(dps!), hps: sampleOf(hps!), tps: sampleOf(threat!), dtps: sampleOf(dtps!), tmi: sampleOf(tmi!) };
+const PRECISION_METRICS: Record<StatSweepMetric, PrecisionMetric> = {
+	dps: PrecisionMetric.PrecisionMetricDps,
+	hps: PrecisionMetric.PrecisionMetricHps,
+	tps: PrecisionMetric.PrecisionMetricTps,
+	dtps: PrecisionMetric.PrecisionMetricDtps,
+	tmi: PrecisionMetric.PrecisionMetricTmi,
 };
 
 // A copy of `raid` that shares everything but the first player's bonus stats.
-const withFirstPlayerBonus = (raid: RaidProto, bonusStats: UnitStats): RaidProto => {
+const withFirstPlayerBonus = (raid: RaidProto, bonusStats: Stats): RaidProto => {
 	const [party, ...parties] = raid.parties;
 	const [player, ...players] = party.players;
-	return { ...raid, parties: [{ ...party, players: [{ ...player, bonusStats }, ...players] }, ...parties] };
+	return { ...raid, parties: [{ ...party, players: [{ ...player, bonusStats: bonusStats.toProto() }, ...players] }, ...parties] };
 };
 
 /**
- * Sweeps each stat in turn, as one stat sweep run that a stat sweep abort or an abort of every request stops. Every pass
- * patches one request built from the setup as the sweep starts, and every step of every stat starts at its seed, so the
- * steps differ only by the stat. A stat's run is saved as it ends.
+ * Sweeps each stat in turn, as one stat sweep run that a stat sweep abort or an abort of every request stops. Each stat
+ * is one run whose lanes are its steps, built from the setup as the sweep starts, and every lane of every stat starts at
+ * its seed, so the steps differ only by the stat. A step's point shows once its lane leaves, and a stat's run is saved
+ * as it ends.
  */
 export function runStatSweep({ sim, specId }: StatSweepDeps, args: StatSweepArgs, { onProgress, onRunUpdate, onRunEnd }: StatSweepCallbacks): Promise<void> {
 	const { precision, metric } = args;
 	const aborting = () => sim.runs.isAborting(SimRunKind.StatSweep);
 
 	return sim.runs.start(SimRunKind.StatSweep, async () => {
-		// Set when a step comes back aborted though the sweep itself was not cancelled, as when another run aborts every request.
+		// Set when a run comes back aborted though the sweep itself was not cancelled, as when another run aborts every request.
 		let stoppedElsewhere = false;
 		try {
 			await sim.waitForInit();
 			const base = sim.makeRaidSimRequest();
-			const seed = base.simOptions!.randomSeed;
 			const ownBonus = Stats.fromProto(base.raid!.parties[0].players[0].bonusStats);
-			const defaultIterations = sim.getIterations();
+			const iterations = precision.iterations || sim.getRunPrecision().iterations;
+			const target =
+				precision.precisionMode === 'target'
+					? StatSweepTarget.create({ ci: precision.target, maxIterationMultiplier: precision.maxIterationMultiplier })
+					: undefined;
+			const bonusAt = (unitStat: UnitStat, bonus: number) => ownBonus.add(new Stats().withUnitStat(unitStat, bonus));
 			const offsets = buildSweepOffsets(args.range, args.step);
 			const batchId = randomUUID();
 			const startedAt = Date.now();
-			// Every stat at every offset until its totals are known, so the bar and the estimate only shrink as offsets drop out.
-			let progress = startSweepProgress(args.stats.map(() => offsets.length));
-			const report = (next: StatSweepProgress) => {
-				progress = next;
-				onProgress(next);
+			// A Target ± sweep shows its target from the start. The message that carries a stat's result has no ±, so the
+			// stat's last one stays until the next stat reports.
+			let progress: StatSweepProgress = {
+				...startSweepProgress(args.stats.length),
+				precisionTarget: target?.ci ?? 0,
 			};
 			onProgress(progress);
-			let stepsBefore = 0;
-			// The last finished step's iterations: in Target ± mode a step's total is known only after its first pass, and
-			// neighbouring steps need about as many, so the bar sizes a step by it until its own plan is larger.
-			let lastStepIterations = 0;
 			for (const [statIndex, { unitStat, label, baseStatValue }] of args.stats.entries()) {
 				if (aborting()) break;
-				const raidAt = (bonus: number) => withFirstPlayerBonus(base.raid!, ownBonus.add(new Stats().withUnitStat(unitStat, bonus)).toProto());
 				const record: StatSweepRecord = {
 					id: randomUUID(),
 					createdAt: Date.now(),
@@ -136,72 +130,45 @@ export function runStatSweep({ sim, specId }: StatSweepDeps, args: StatSweepArgs
 					const totals = await Promise.all(
 						offsets.map(async offset => {
 							if (offset === 0) return baseStatValue;
-							const result = await sim.computeRaidStats(raidAt(sweepBonus(unitStat, offset)));
+							const result = await sim.computeRaidStats(withFirstPlayerBonus(base.raid!, bonusAt(unitStat, sweepBonus(unitStat, offset))));
 							if (result.errorResult) throw new SimError(result.errorResult);
 							return Stats.fromProto(result.raidStats!.parties[0].players[0].finalStats).getUnitStat(unitStat);
 						}),
 					);
-					const steps = sweepSteps(unitStat, offsets, totals);
-					if (steps.length < offsets.length) report(skipSweepSteps(progress, statIndex, offsets.length - steps.length));
-					const measure = async (step: StatSweepStep, index: number, confirmsCap: (firstPass: StatSweepStepSample['firstPass']) => boolean) => {
-						if (aborting()) return null;
-						const raid = raidAt(step.bonus);
-						let planned = 0;
-						const runPass: SweepPassRunner = async (iterations, seedOffset) => {
-							if (aborting()) return null;
-							const result = await sim.runRaidSimRequest(
-								{
-									...base,
-									requestId: generateRequestId(SimRequest.raidSimAsync),
-									raid,
-									simOptions: {
-										...base.simOptions!,
-										iterations,
-										randomSeed: seed + BigInt(seedOffset),
-										debugFirstIteration: false,
-										useLabeledRands: true,
-									},
-								},
-								RequestTypes.StatSweep,
-								metrics =>
-									report(
-										advanceSweepProgress(
-											progress,
-											stepsBefore + index,
-											seedOffset + metrics.completedIterations,
-											Math.max(planned, lastStepIterations),
-											(Date.now() - startedAt) / 1000,
-										),
-									),
-							);
-							if (!result.error) return sweepSampleOf(result);
-							if (!aborting()) stoppedElsewhere = true;
-							return null;
-						};
-						const sample = await measureSweepStep(
-							runPass,
-							precision,
-							metric,
-							defaultIterations,
-							total => {
-								planned = total;
-							},
-							confirmsCap,
-						);
-						if (sample) lastStepIterations = sample.metrics[metric].n;
-						return sample;
+					const walk = sweepWalk(sweepSteps(unitStat, offsets, totals));
+					const show = (lanes: readonly StatSweepLane[]) => {
+						const { points, cappedStep } = sweepStatRun(walk, lanes);
+						if (points.length === finished.points.length && cappedStep?.offset === finished.capped?.offset) return;
+						finished = { ...record, points, ...(cappedStep && { capped: { offset: cappedStep.offset, bonus: cappedStep.bonus } }) };
+						onRunUpdate(finished);
 					};
-					const statRun = await runSweepStat(
-						steps,
-						measure,
-						({ points, cappedStep }) => {
-							finished = { ...record, points, ...(cappedStep && { capped: { offset: cappedStep.offset, bonus: cappedStep.bonus } }) };
-							onRunUpdate(finished);
+					if (aborting()) break;
+					const result = await sim.statSweep(
+						StatSweepRequest.create({
+							baseRequest: {
+								...base,
+								requestId: generateRequestId(SimRequest.statSweepAsync),
+								simOptions: { ...base.simOptions!, iterations, debugFirstIteration: false, useLabeledRands: true },
+							},
+							bonusStats: walk.map(step => bonusAt(unitStat, step.bonus).toProto()),
+							upwardLanes: walk.filter(step => step.offset >= 0).length,
+							metric: PRECISION_METRICS[metric],
+							target,
+						}),
+						({ completedIterations, totalIterations, sweepLanes, precisionError, precisionTarget, finalSweepResult }) => {
+							if (sweepLanes) show(sweepLanes.lanes);
+							progress = advanceSweepProgress(progress, statIndex, completedIterations, totalIterations, (Date.now() - startedAt) / 1000);
+							if (!finalSweepResult) progress = { ...progress, precisionError, precisionTarget };
+							onProgress(progress);
 						},
-						skipped => report(skipSweepSteps(progress, statIndex, skipped)),
 					);
-					stopped = statRun.stopped;
-					stepsBefore += statRun.points.length;
+					show(result.lanes);
+					if (result.error?.type === ErrorOutcomeType.ErrorOutcomeAborted) {
+						stopped = true;
+						if (!aborting()) stoppedElsewhere = true;
+					} else if (result.error) {
+						throw new SimError(result.error.message);
+					}
 				} finally {
 					onRunEnd(finished);
 					if (finished.points.length) saveRun(finished).catch(console.error);

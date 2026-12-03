@@ -22,7 +22,6 @@ export interface DropsCacheRow {
 	sumSq: number;
 	pairedErrorToBaseline?: number;
 	pairedDpsDiffToBaseline?: number;
-	culledStage?: number;
 }
 
 interface DropsCacheRecord {
@@ -48,8 +47,6 @@ export const dropsCacheKey = (request: BulkSimRequest): string => {
 	sent.requestId = '';
 	sent.baseRequest!.requestId = '';
 	sent.baseRequest!.raid!.parties[0].players[0].database = undefined;
-	// The stages set a batch's iterations, so the single sim's count is no part of its results.
-	if (sent.baseRequest!.simOptions) sent.baseRequest!.simOptions.iterations = 0;
 	if (sent.bulkSettings) sent.bulkSettings.items = [];
 	return `api-v${CURRENT_API_VERSION}:${BUILD_INFO.commit}:${hashString(BulkSimRequest.toJsonString(sent))}`;
 };

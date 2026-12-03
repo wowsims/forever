@@ -532,7 +532,8 @@
             },
             "castSpell": {
               "spellId": {
-                "spellId": 11661
+                "spellId": 11661,
+                "rank": 9
               }
             }
           }
@@ -656,7 +657,8 @@
           "action": {
             "castSpell": {
               "spellId": {
-                "spellId": 11661
+                "spellId": 11661,
+                "rank": 9
               }
             }
           }
@@ -1489,6 +1491,7 @@
               }
             },
             {
+              "hide": true,
               "action": {
                 "condition": {
                   "and": {
@@ -1594,7 +1597,7 @@
                 },
                 "castSpell": {
                   "spellId": {
-                    "itemId": 18820
+                    "itemId": 272438
                   }
                 }
               }
@@ -1912,7 +1915,8 @@
                 },
                 "castSpell": {
                   "spellId": {
-                    "spellId": 11661
+                    "spellId": 11661,
+                    "rank": 9
                   }
                 }
               }

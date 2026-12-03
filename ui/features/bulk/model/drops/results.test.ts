@@ -1,4 +1,4 @@
-import { BulkSimStage, DistributionMetrics } from '@generated/proto/api';
+import { DistributionMetrics } from '@generated/proto/api';
 import { Faction, HandType, ItemSlot, ItemType } from '@generated/proto/common';
 import { type UIItem, UIItem_FactionRestriction, UIItemSource } from '@generated/proto/ui';
 import type { BulkDropsCombined, BulkRankedResult, TopGearResult } from '@sim/bulk/types';
@@ -110,17 +110,18 @@ const rank = (rows: TopGearResult[]) =>
 		0,
 	);
 
-// The gloves are culled but above the current gear, Drakkisath's chest sits inside its paired error, and Barthilas' helm
-// upgrades but its source was not ticked when the run started.
+// The gloves and the two-hander carry no tie group, as the cache's rows do, and the gloves sit above the current gear.
+// Drakkisath's chest sits inside its paired error, and Barthilas' helm upgrades but its source was not ticked when the
+// run started.
 const RESULTS = rank([
-	paired(wearing({ [ItemSlot.ItemSlotFinger1]: RING }), 767.5, { backendRank: 0 }),
-	paired(FELSTRIKER_GEAR, 765, { backendRank: 1 }),
-	paired(wearing({ [ItemSlot.ItemSlotFinger2]: RING }), 762.1, { backendRank: 2 }),
-	paired(wearing({ [ItemSlot.ItemSlotChest]: CHEST }), 758, { backendRank: 3 }, 10),
-	paired(wearing({ [ItemSlot.ItemSlotWaist]: BELT }), 756, { backendRank: 4 }),
-	paired(wearing({ [ItemSlot.ItemSlotHead]: HELM }), 755, { backendRank: 5 }),
-	paired(wearing({ [ItemSlot.ItemSlotHands]: GLOVES }), 760, { culledStage: BulkSimStage.BulkSimStageMedium }),
-	paired(TWO_HANDER_GEAR, 740, { culledStage: BulkSimStage.BulkSimStageLow }),
+	paired(wearing({ [ItemSlot.ItemSlotFinger1]: RING }), 767.5, { tieGroup: 1 }),
+	paired(FELSTRIKER_GEAR, 765, { tieGroup: 2 }),
+	paired(wearing({ [ItemSlot.ItemSlotFinger2]: RING }), 762.1, { tieGroup: 3 }),
+	paired(wearing({ [ItemSlot.ItemSlotChest]: CHEST }), 758, { tieGroup: 4 }, 10),
+	paired(wearing({ [ItemSlot.ItemSlotWaist]: BELT }), 756, { tieGroup: 5 }),
+	paired(wearing({ [ItemSlot.ItemSlotHead]: HELM }), 755, { tieGroup: 6 }),
+	paired(wearing({ [ItemSlot.ItemSlotHands]: GLOVES }), 760),
+	paired(TWO_HANDER_GEAR, 740),
 ]);
 const CURRENT = RESULTS.originalGearResults;
 const ITEM_RESULTS = dropsResultItems(RESULTS);
@@ -168,7 +169,7 @@ describe('dropsResultItems', () => {
 		expect([belt.upgrade, belt.gain]).toEqual([false, -5]);
 	});
 
-	it('judges a culled item with no paired error at its own iteration count', () => {
+	it('judges an item with no paired error at its own iteration count', () => {
 		// stdev 100: a 3 DPS gap separates at 50,000 iterations against the current gear's 10,000, not at 1,000.
 		const beltAt = (n: number) =>
 			dropsResultItems(
@@ -177,7 +178,6 @@ describe('dropsResultItems', () => {
 						gear: wearing({ [ItemSlot.ItemSlotWaist]: BELT }),
 						dpsMetrics: metrics(753, n),
 						pairedErrorToBaseline: 0,
-						culledStage: BulkSimStage.BulkSimStageLow,
 					},
 				]),
 			)[0].upgrade;
@@ -186,10 +186,7 @@ describe('dropsResultItems', () => {
 
 	it('leads an item with its proven upgrade, a tied row above it no upgrade row', () => {
 		const [ring] = dropsResultItems(
-			rank([
-				paired(wearing({ [ItemSlot.ItemSlotFinger1]: RING }), 770, { culledStage: BulkSimStage.BulkSimStageLow }, 15),
-				paired(wearing({ [ItemSlot.ItemSlotFinger2]: RING }), 760),
-			]),
+			rank([paired(wearing({ [ItemSlot.ItemSlotFinger1]: RING }), 770, {}, 15), paired(wearing({ [ItemSlot.ItemSlotFinger2]: RING }), 760)]),
 		);
 		expect([ring.upgrade, ring.best.dpsMetrics.avg, ring.gain]).toEqual([true, 760, 10]);
 		expect(ring.upgradeRows.map(row => row.dpsMetrics.avg)).toEqual([760]);
@@ -357,9 +354,9 @@ describe('dropsOrderedGroups', () => {
 		expect(dropsSummary({ ...RESULTS, iterations: N }, [], [D]).farmFirst).toBeNull();
 	});
 
-	it('Recommended keeps the gain order where the paired error to the next row tells the two apart', () => {
-		const first = card('A', 'Stratholme', [20, -5, -8], 1, { backendRank: 0, pairedErrorToNextResult: 0.1 });
-		const second = card('B', 'Blackrock Spire', [19.5, 3], 2, { backendRank: 1 });
+	it('Recommended keeps the gain order where the tie groups tell the two apart', () => {
+		const first = card('A', 'Stratholme', [20, -5, -8], 1, { tieGroup: 1 });
+		const second = card('B', 'Blackrock Spire', [19.5, 3], 2, { tieGroup: 2 });
 		expect(keys(dropsOrderedGroups([first, second, C, D], 'recommended', N, null))).toEqual(['A', 'B', 'C', 'D']);
 	});
 

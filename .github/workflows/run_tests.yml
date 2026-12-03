@@ -158,6 +158,8 @@ jobs:
               env:
                   # The release the page shows names the commit the preview comment names, not the merge commit.
                   BUILD_COMMIT: ${{ github.event.pull_request.head.sha }}
+                  # The deployed Armory Worker (workers/armory); unset, the build leaves the Armory import out.
+                  ARMORY_API_URL: ${{ vars.ARMORY_API_URL }}
               run: |
                   make dist/forever/.dirstamp
 

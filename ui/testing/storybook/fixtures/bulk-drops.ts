@@ -4,7 +4,7 @@ import type { DropsItemLabelProps } from '@features/bulk/components/DropsItemLab
 import { type DropsItemList, dropsItemList, dropsUsableItems } from '@features/bulk/model/drops/items';
 import { dropsItemSourceKeys, type DropsNames, type DropsSourceNode, dropsSourceTree } from '@features/bulk/model/drops/sources';
 import { rankEncounterResults } from '@features/bulk/model/results/results';
-import { BulkSimStage, DistributionMetrics } from '@generated/proto/api';
+import { DistributionMetrics } from '@generated/proto/api';
 import { ArmorType, Class, Faction, HandType, ItemQuality, ItemSlot, ItemType, WeaponType } from '@generated/proto/common';
 import { BindType, ContentPhase, DungeonDifficulty, UIEnchant, type UIItem, UIItem_FactionRestriction, UIItemSource } from '@generated/proto/ui';
 import type { BulkEncounterResults, TopGearResult } from '@sim/bulk/types';
@@ -161,8 +161,8 @@ const DROPS_ITERATIONS = 10_000;
 const dropsMetrics = (avg: number) => DistributionMetrics.create({ avg, stdev: 100, aggregatorData: { n: DROPS_ITERATIONS, sumSq: 0 } });
 
 /**
- * A finished Drops run with the dungeon bosses ticked, for a warrior wearing Blackhand Doomsaw. Reiver Claws was culled
- * with an average below the current gear's but a paired difference of +3, an upgrade.
+ * A finished Drops run with the dungeon bosses ticked, for a warrior wearing Blackhand Doomsaw. Reiver Claws, a row the
+ * cache held from another run, has an average below the current gear's but a paired difference of +3, an upgrade.
  */
 export const dropsResultsFixture = (): { dropsResults: BulkEncounterResults[]; dropsRunSources: string[] } => {
 	const items = new Map(dropsItemsFixture().map(item => [item.id, item]));
@@ -191,13 +191,12 @@ export const dropsResultsFixture = (): { dropsResults: BulkEncounterResults[]; d
 				result: {
 					referenceDpsMetrics: dropsMetrics(DROPS_CURRENT_DPS),
 					topGearResults: [
-						row(ItemSlot.ItemSlotMainHand, 2001, 780, { backendRank: 0 }),
-						row(ItemSlot.ItemSlotFinger1, 2006, 765, { backendRank: 1 }),
-						row(ItemSlot.ItemSlotFinger2, 2006, 762.1, { backendRank: 2 }),
-						row(ItemSlot.ItemSlotMainHand, 2002, 748, { backendRank: 3 }),
-						row(ItemSlot.ItemSlotHands, 2005, 749, { culledStage: BulkSimStage.BulkSimStageMedium, pairedDpsDiffToBaseline: 3 }),
+						row(ItemSlot.ItemSlotMainHand, 2001, 780, { tieGroup: 1 }),
+						row(ItemSlot.ItemSlotFinger1, 2006, 765, { tieGroup: 2 }),
+						row(ItemSlot.ItemSlotFinger2, 2006, 762.1, { tieGroup: 3 }),
+						row(ItemSlot.ItemSlotMainHand, 2002, 748, { tieGroup: 4 }),
+						row(ItemSlot.ItemSlotHands, 2005, 749, { pairedDpsDiffToBaseline: 3 }),
 						row(ItemSlot.ItemSlotHands, 2004, 745, {
-							culledStage: BulkSimStage.BulkSimStageLow,
 							pairedErrorToBaseline: 2,
 							gear: currentGear.withEquippedItem(
 								ItemSlot.ItemSlotHands,

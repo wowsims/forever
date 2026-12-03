@@ -17,8 +17,8 @@ import (
 type Field uint8
 
 const (
-	// Procs per minute, onto Spell.RPPM. Fails when SpellAuraOptions.SpellProcsPerMinuteID stops
-	// being zero on the row.
+	// Procs per minute, onto Spell.RPPM. Fails when the spell names a SpellProcsPerMinute rate
+	// (SpellAuraOptions.SpellProcsPerMinuteID).
 	PPM Field = iota + 1
 
 	// A flat threat bonus, onto Spell.FlatThreat. Fails when the spell gains an E_THREAT or
@@ -546,6 +546,41 @@ var Spells = []Override{
 		Reason:  "Ice Lance: the damage effect states no coefficient, but the spell scales with spell power in game (EV-0171)",
 		Source:  "EV-0171",
 	},
+	{
+		SpellID: 1312002,
+		Field:   SPCoefDirect,
+		Value:   0.095,
+		Reason:  "Ice Lance Rank 1: the damage effect states no coefficient, but the spell scales with spell power in game (EV-0237)",
+		Source:  "EV-0237",
+	},
+	{
+		SpellID: 400640,
+		Field:   SPCoefDirect,
+		Value:   0.113,
+		Reason:  "Ice Lance Rank 2: the damage effect states no coefficient, but the spell scales with spell power in game (EV-0237)",
+		Source:  "EV-0237",
+	},
+	{
+		SpellID: 1240044,
+		Field:   SPCoefDirect,
+		Value:   0.115, // TODO: measure Rank 3 in game.
+		Reason:  "Ice Lance Rank 3: no coefficient in game files and none measured; takes Rank 6's (EV-0171)",
+		Source:  "owner decision",
+	},
+	{
+		SpellID: 1240045,
+		Field:   SPCoefDirect,
+		Value:   0.115, // TODO: measure Rank 4 in game.
+		Reason:  "Ice Lance Rank 4: no coefficient in game files and none measured; takes Rank 6's (EV-0171)",
+		Source:  "owner decision",
+	},
+	{
+		SpellID: 1240046,
+		Field:   SPCoefDirect,
+		Value:   0.115, // TODO: measure Rank 5 in game.
+		Reason:  "Ice Lance Rank 5: no coefficient in game files and none measured; takes Rank 6's (EV-0171)",
+		Source:  "owner decision",
+	},
 
 	// PPM measurement in EV-0017, EV-0018, EV-0212.
 	{
@@ -797,8 +832,8 @@ var Spells = []Override{
 	{
 		SpellID: 1318323,
 		Field:   PPM,
-		Value:   1.2,
-		Reason:  "Scented Runewood Brooch: 1.2 procs per minute on landed hits against Furbolg, a log fit not yet validated (EV-0136); the game files state none",
+		Value:   1.6,
+		Reason:  "Scented Runewood Brooch: 1.6 procs per minute on landed hits against Furbolg, a log fit not yet validated (EV-0136); the game files state none",
 		Source:  "observed",
 	},
 	{
@@ -825,36 +860,36 @@ var Spells = []Override{
 	{
 		SpellID: 450625,
 		Field:   PPM,
-		Value:   0.9,
-		Reason:  "Lightforge Armor 5-piece, Soulforge Armor reissue 4-piece: 0.9 procs per minute on landed white swings and on spell casts priced on their cast time, the one rate that fits both, a log fit not yet validated (EV-0144); the game files state none",
-		Source:  "observed",
+		Value:   1,
+		Reason:  "Lightforge Armor 5-piece, Soulforge Armor reissue 4-piece: 1 proc per minute on landed white swings and on casts that cost mana priced on their cast time; the game files state none",
+		Source:  "EV-0144",
 	},
 	{
 		SpellID: 450626,
 		Field:   PPM,
 		Value:   1,
-		Reason:  "The Elements 5-piece, The Five Thunders reissue 4-piece: 1 proc per minute on landed white swings and on spell casts priced on their cast time, a log fit not yet validated (EV-0144); the game files state none",
-		Source:  "observed",
+		Reason:  "The Elements 5-piece, The Five Thunders reissue 4-piece: 1 proc per minute on landed white swings and on casts that cost mana priced on their cast time; the game files state none",
+		Source:  "EV-0144",
 	},
 	{
 		SpellID: 450608,
 		Field:   PPM,
 		Value:   1,
-		Reason:  "Wildheart Raiment 5-piece, Feralheart Raiment reissue 4-piece: 1 proc per minute on landed white swings, on spell casts priced on their cast time and on landed melee swings taken priced on the attacker's swing interval, a log fit not yet validated (EV-0144); the game files state none and the dummy effect's 5 is no chance",
-		Source:  "observed",
+		Reason:  "Wildheart Raiment 5-piece, Feralheart Raiment reissue 4-piece: 1 proc per minute on landed white swings priced on the form's speed and on casts that cost mana priced on their cast time, and on landed melee swings taken priced on a 2.0 s swing; the game files state none and the dummy effect's 5 is no chance",
+		Source:  "EV-0144",
 	},
 	{
 		SpellID: 1324318,
 		Field:   PPM,
 		Value:   1,
-		Reason:  "Violet Sorcerer's Vestments 4-piece: 1 proc per minute on each target a damaging spell lands on, priced on its cast time with instants at 1.5 s; the game files state none",
+		Reason:  "Violet Sorcerer's Vestments 4-piece: 1 proc per minute on each target a damaging spell lands on, priced on its cast time with instants at 1.5 s and an area channel's cast landing on each enemy at 1 s; the game files state none",
 		Source:  "EV-0169",
 	},
 	{
 		SpellID: 1324323,
 		Field:   PPM,
 		Value:   0.95,
-		Reason:  "Violet Sorcerer's Vestments 5-piece: 0.95 procs per minute on each target a damaging spell lands on, priced on its cast time with instants at 1.5 s; the game files state none",
+		Reason:  "Violet Sorcerer's Vestments 5-piece: 0.95 procs per minute on each target a damaging spell lands on, priced on its cast time with instants at 1.5 s and an area channel's cast landing on each enemy at 1 s; the game files state none",
 		Source:  "EV-0169",
 	},
 	{
@@ -868,22 +903,29 @@ var Spells = []Override{
 		SpellID: 21978,
 		Field:   PPM,
 		Value:   1.8,
-		Reason:  "Blade of Eternal Darkness: 1.8 procs per minute on the cast time of each landed harmful spell's cast, at least 1.5 s; the game files state none",
+		Reason:  "Blade of Eternal Darkness: 1.8 procs per minute on the cast time of each landed harmful spell's cast, at least 1.5 s, and on 1 s for an area channel's cast landing on each enemy; the game files state none",
 		Source:  "EV-0025",
 	},
 	{
 		SpellID: 1300435,
 		Field:   PPM,
 		Value:   1.6,
-		Reason:  "Moonshadow Stave: 1.6 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Harmful spell casts have a chance'",
+		Reason:  "Moonshadow Stave: 1.6 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s, and on 1 s for an area channel's cast landing on each enemy; column reads 100, tooltip says 'Harmful spell casts have a chance'",
 		Source:  "EV-0115",
 	},
 	{
 		SpellID: 1300781,
 		Field:   PPM,
 		Value:   1.85,
-		Reason:  "Kindling Stave: 1.85 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Harmful spell casts have a chance'",
+		Reason:  "Kindling Stave: 1.85 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s, and on 1 s for an area channel's cast landing on each enemy; column reads 100, tooltip says 'Harmful spell casts have a chance'",
 		Source:  "EV-0219",
+	},
+	{
+		SpellID: 1302190,
+		Field:   PPM,
+		Value:   2,
+		Reason:  "Energetic Rod: 2 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s, and on 1 s for an area channel's cast landing on each enemy; column reads 100, tooltip says 'Chance on landing a damaging spell', a log fit not yet validated (EV-0239)",
+		Source:  "observed",
 	},
 	{
 		SpellID: 1079,
@@ -1165,9 +1207,9 @@ var Spells = []Override{
 		Source:  "EV-0211",
 	},
 
-	// Flat threat in EV-0042, EV-0043, EV-0045, EV-0048, EV-0050, EV-0174. Heroic Strike Ranks 7 and 9
-	// carry 2.5 a level. Each rank's bonus is a whole number: a measured bonus rounds to the nearest one, and
-	// each share times its spell level is whole.
+	// Flat threat in EV-0042, EV-0043, EV-0045, EV-0048, EV-0050, EV-0174, EV-0248.
+	// Each rank's bonus is a whole number: a measured bonus rounds to the nearest one, and each share times its spell
+	// level is whole.
 	{
 		SpellID: 78,
 		Field:   FlatThreat,
@@ -1213,9 +1255,9 @@ var Spells = []Override{
 	{
 		SpellID: 11566,
 		Field:   ThreatPerSpellLevel,
-		Value:   2.5, // TODO: Measure Heroic Strike Rank 7 in game.
-		Reason:  "Heroic Strike Rank 7: Rank 4's measured share per spell level",
-		Source:  "EV-0004",
+		Value:   2.5,
+		Reason:  "Heroic Strike Rank 7: Rank 4's share per spell level, measured",
+		Source:  "EV-0248",
 	},
 	{
 		SpellID: 11567,

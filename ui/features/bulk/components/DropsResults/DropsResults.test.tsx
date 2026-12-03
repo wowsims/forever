@@ -289,17 +289,6 @@ describe('DropsResults', () => {
 		expect(diff.getAttribute('data-tooltip-content')).toBe('common.significance.significant 21.213');
 	});
 
-	it('shows a culled row without a ± and marked lower precision', () => {
-		mount();
-		fireEvent.click(view('items'));
-
-		expect(rowOf(REIVER).getAttribute('data-precision')).toBe('low');
-		expect(within(rowOf(REIVER)).queryByTestId('topline-result-stdev')).toBeNull();
-		expect(within(rowOf(REIVER)).getByText(`${RESULTS}.low_precision`)).toBeTruthy();
-		expect(rowOf(FELSTRIKER).getAttribute('data-precision')).toBeNull();
-		expect(within(rowOf(FELSTRIKER)).getByTestId('topline-result-stdev')).toBeTruthy();
-	});
-
 	it('marks an item that binds on equip and shows a row’s enchant on its own line, with the CSV export beside the view switch', async () => {
 		mount();
 		fireEvent.click(view('items'));
@@ -441,12 +430,12 @@ describe('DropsResults', () => {
 
 	it('draws a bracket around tied rows and keeps every row keyed once', () => {
 		const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-		// Mark of the Dragon Lord's two ring rows tie by the paired error to the next result; the culled Reiver Claws ties with the current gear.
+		// Mark of the Dragon Lord's two ring rows share a tie group; Reiver Claws ties with the current gear by its paired error.
 		mount({
 			view: 'items',
 			chains: chains => {
 				const rowAt = (avg: number) => chains.flat().find(row => row.dpsMetrics.avg === avg)!;
-				rowAt(765).pairedErrorToNextResult = 10;
+				rowAt(762.1).tieGroup = rowAt(765).tieGroup;
 				rowAt(749).pairedErrorToBaseline = 10;
 				return chains;
 			},

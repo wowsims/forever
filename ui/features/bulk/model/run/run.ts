@@ -1,10 +1,11 @@
 import { enchantPresetPool } from '@features/enchant-presets/model/enchant_presets';
+import { percentDone } from '@features/results/model/target_precision';
 import { readSavedSettings } from '@features/settings/model/saved_settings';
 import { BulkSettings, ProgressMetrics } from '@generated/proto/api';
 import { APLRotation } from '@generated/proto/apl';
 import { type Encounter, type Faction, Profession } from '@generated/proto/common';
 import i18n from '@i18n/config';
-import { BulkDropsCombined, BulkEncounterResults, BulkEncounterSetup, BulkResults, BulkSimOverrides, BulkSimProgressConfig } from '@sim/bulk/types';
+import { BulkDropsCombined, BulkEncounterResults, BulkEncounterSetup, BulkResults, BulkSimOverrides } from '@sim/bulk/types';
 import type { Player } from '@sim/player/player';
 import type { Gear } from '@sim/proto/gear';
 import { getGearIdentityKey } from '@sim/proto/items';
@@ -12,9 +13,9 @@ import { bulkState, patchBulkState } from '@sim/settings/bulk_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { RequestTypes } from '@sim/sim_signal_manager';
 import type { BulkMode } from '@sim/state/sim_store';
-import { Z_95 } from '@sim/utils/math';
 import { BULK_SIM_DEFAULT_TOP_RESULTS } from '@sim/wasm/bulk_sim/constants_auto_gen';
 import { estimateBulkSimIterations } from '@sim/wasm/bulk_sim/estimate';
+import { ROUND_Z95 } from '@sim/wasm/rounds_constants_auto_gen';
 import { toastManager } from '@ui-kit/Toast';
 
 import { trackEvent } from '../../../../tracking/utils';
@@ -34,6 +35,9 @@ import { hasPairedDiffToBaseline } from '../results/tie_chains';
 import { type CoreBulkSimResult, runCoreBulkSim as runCoreBulkSimImpl } from './core_sim';
 import { BulkProgress, type BulkRequestIterations, type BulkStepsTiming, candidateGearProgress, requestIterationsProgress, simProgress } from './progress';
 import { bulkTopResults } from './top_results';
+
+/** The bar's total: the batch's fraction in thousandths, as the bar rounds its count up. */
+const BAR_RESOLUTION = 1000;
 
 // Gear sends the stored settings plus the enchant pool, which is derived from the presets and never stored. Builds sends
 // none: its gear setups already carry its enchant presets, so Gear-mode picks stay out of its seed.
@@ -84,8 +88,8 @@ const runOf = (player: Player<any>): BulkRun => {
 			combinationsRequestVersion: 0,
 			progress: null,
 			listeners: new Set(),
-			steps: { rows: [], groups: [], weights: [], seconds: [], running: 0, progress: 0 },
-			request: { before: 0, expected: 0, stepExpected: 0, simmed: 0 },
+			steps: { rows: [], groups: [], weights: [], seconds: [], running: 0, progress: 0, projectedProgress: 0 },
+			request: { before: 0, expected: 0, stepExpected: 0, fraction: 0 },
 		};
 		runs.set(player, run);
 	}
@@ -114,19 +118,34 @@ const setCandidateGearProgress = (player: Player<any>) => {
 	emitProgress(player, candidateGearProgress({ now: new Date().getTime() }));
 };
 
-const setSimProgress = (player: Player<any>, metrics: ProgressMetrics, config: BulkSimProgressConfig) => {
+const setSimProgress = (player: Player<any>, metrics: ProgressMetrics, title: string, powerTools: boolean) => {
 	const run = runOf(player);
 	const { request } = run;
 	const stepProgress = (request.before + request.expected * requestIterationsProgress(request, metrics)) / request.stepExpected;
 	if (stepProgress > run.steps.progress) run.steps = { ...run.steps, progress: stepProgress };
-	emitProgress(player, simProgress(metrics, config, run.simStart, new Date().getTime()));
+	if (metrics.projectedIterations > 0) {
+		const projectedFraction = Math.min(1, metrics.completedIterations / metrics.projectedIterations);
+		run.steps = { ...run.steps, projectedProgress: (request.before + request.expected * projectedFraction) / request.stepExpected };
+	}
+	const sim = simProgress(metrics, title, run.simStart, new Date().getTime(), powerTools);
+	// The bar reads the whole batch, its finished steps and the running step's fraction, which never falls.
+	const { running, progress, groups } = run.steps;
+	const fraction = Math.min(1, (running + progress) / Math.max(1, groups.length));
+	emitProgress(
+		player,
+		sim && {
+			...sim,
+			current: fraction * BAR_RESOLUTION,
+			total: BAR_RESOLUTION,
+			readout: percentDone(fraction),
+		},
+	);
 };
 
 // The Drops request's overrides as `gearModePlan` builds them: the count reads the cache under the run's key.
 const dropsOverrides = (host: IndividualSimHost<any>): BulkSimOverrides => ({
 	encounter: batchEncounterSetup(host).encounter,
-	topResults: bulkTopResults(host.sim.getShowPowerTools(), bulkState(host.player)),
-	cullToBaseline: true,
+	topResults: 0,
 });
 
 // A reply to an older request writes nothing: the workers can answer two overlapping counts out of order. Drops counts
@@ -198,7 +217,7 @@ const runWithBulkAbort = async <T>(player: Player<any>, promise: Promise<T>, sig
 	}
 };
 
-// `title` names every stage of the request on the progress bar in place of the stage's own name.
+// `title` names every step of the request on the progress bar in place of the step's own title.
 const runCoreBulkSim = async (
 	host: IndividualSimHost<any>,
 	signal: AbortSignal,
@@ -212,7 +231,7 @@ const runCoreBulkSim = async (
 			simUI: host,
 			throwIfBulkAborted: abortSignal => throwIfBulkAborted(player, abortSignal),
 			runWithBulkAbort: (promise, abortSignal) => runWithBulkAbort(player, promise, abortSignal),
-			setSimProgress: (metrics, config) => setSimProgress(player, metrics, title ? { ...config, title } : config),
+			setSimProgress: (metrics, stepTitle) => setSimProgress(player, metrics, title ?? stepTitle, host.sim.getShowPowerTools()),
 			debugOptimisationRound: (message, data) => console.debug(`[bulk-core] ${message}`, data ?? ''),
 		},
 		signal,
@@ -278,11 +297,10 @@ interface CurrentBuild {
 	rotation: APLRotation;
 }
 
-// Drops adds `cullToBaseline`, under which the sim plans for the default top results whatever it is sent.
 const gearModePlan = (
 	host: IndividualSimHost<any>,
 	{ talentsString, rotation }: CurrentBuild,
-	requestOverrides: Pick<BulkSimOverrides, 'topResults' | 'cullToBaseline'>,
+	requestOverrides: Pick<BulkSimOverrides, 'topResults'>,
 ): BulkEncounterPlan[] => {
 	const encounter = batchEncounterSetup(host);
 	const bundle = {
@@ -311,8 +329,8 @@ const gearModePlan = (
 
 // A request's setups are keyed by the gear as sent, which is the gear the sim's rows carry. Every request sends its
 // candidates, an empty list too: given a baseline gear and no candidates, the sim would generate them. Every request asks
-// for the batch's top results, every candidate with All, so a cap that covers a request's candidates sims them all at the
-// high stage and culls none.
+// for the batch's top results, every candidate with All, so a cap that covers a request's candidates shows them all and
+// culls none.
 const buildsModePlan = (host: IndividualSimHost<any>, current: CurrentBuild, topResults: number): BulkEncounterPlan[] => {
 	const { sim, player } = host;
 	const slice = bulkState(player);
@@ -367,8 +385,8 @@ const buildsModePlan = (host: IndividualSimHost<any>, current: CurrentBuild, top
 };
 
 // One request for every Drops card's combined set, after the run's own steps. Every set counts among the top results, so
-// none is culled, and each runs at the run's own iteration count, so a combined gain is as precise as the run's best rows.
-// The request's seed differs from the run's, so each gain is the paired difference to this request's own baseline.
+// none is culled. The request's seed differs from the run's, so each gain is the paired difference to this request's own
+// baseline.
 const runDropsCombined = async (
 	host: IndividualSimHost<any>,
 	signal: AbortSignal,
@@ -385,17 +403,16 @@ const runDropsCombined = async (
 
 	throwIfBulkAborted(player, signal);
 	const run = runOf(player);
-	const minIterations = results.iterations;
-	const expected = minIterations * (candidates.length + 1);
+	const expected = estimateBulkSimIterations(candidates.length, candidates.length);
 	run.steps = { ...run.steps, running: run.steps.groups.length };
-	run.request = { before: 0, expected, stepExpected: expected, simmed: 0 };
+	run.request = { before: 0, expected, stepExpected: expected, fraction: 0 };
 	run.simStart = new Date().getTime();
 	emitProgress(player, run.progress);
 	const result = await runCoreBulkSim(
 		host,
 		signal,
 		BulkSettings.create(),
-		{ encounter, candidates, topResults: 0, minIterations },
+		{ encounter, candidates, topResults: 0 },
 		i18n.t('bulk_tab.progress.combined_gain_rounds'),
 	);
 
@@ -405,7 +422,7 @@ const runDropsCombined = async (
 	for (const [groupKey, { gear, itemIds, leftOutIds }] of sets) {
 		const row = rows.get(keyOf(gear));
 		if (!row) continue;
-		const margin = hasPairedDiffToBaseline(row) ? Z_95 * row.pairedErrorToBaseline : 0;
+		const margin = hasPairedDiffToBaseline(row) ? ROUND_Z95 * row.pairedErrorToBaseline : 0;
 		combined.set(groupKey, { itemIds, leftOutIds, gain: dropsGap(row, baseline), margin, baselineDps: baseline.dpsMetrics.avg });
 	}
 	return combined;
@@ -423,9 +440,7 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 	const topResults = bulkTopResults(powerTools, bulkState(player));
 	const current = { talentsString: player.getTalentsString(), rotation: APLRotation.clone(player.aplRotation) };
 	// Read before `waitForInit`: Simulate is enabled only once the sim is ready, so the database is loaded.
-	const plan = builds
-		? buildsModePlan(host, current, topResults)
-		: gearModePlan(host, current, drops ? { topResults, cullToBaseline: true } : { topResults });
+	const plan = builds ? buildsModePlan(host, current, topResults) : gearModePlan(host, current, { topResults: drops ? 0 : topResults });
 	if (!plan.length) return;
 
 	trackEvent({
@@ -444,6 +459,7 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 		seconds: [],
 		running: 0,
 		progress: 0,
+		projectedProgress: 0,
 	};
 	// The progress dialog mounts on `isRunning` and takes the steps from the progress there, before the first stage reports.
 	setCandidateGearProgress(player);
@@ -490,8 +506,8 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 				let before = 0;
 				for (const [index, { request, overrides }] of requests.entries()) {
 					throwIfBulkAborted(player, abortSignal);
-					run.steps = { ...run.steps, running: stepIndex, progress: before / stepExpected };
-					run.request = { before, expected: expected[index], stepExpected, simmed: 0 };
+					run.steps = { ...run.steps, running: stepIndex, progress: before / stepExpected, projectedProgress: before / stepExpected };
+					run.request = { before, expected: expected[index], stepExpected, fraction: 0 };
 					before += expected[index];
 					// The last frame with the moved steps, not a reset: an unmeasured frame drops the bar's readout line until
 					// the request's first tick, which moves the dialog at every request.
@@ -515,7 +531,6 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 				isCurrent: encounterPlan.encounter.isCurrent,
 				duration: encounterPlan.encounter.encounter.duration,
 				durationVariation: encounterPlan.encounter.encounter.durationVariation,
-				// Drops ranks every row the sim returns, culled ones included.
 				results: rankEncounterResults(finished, baseGear, drops ? 0 : topResults),
 			});
 		}

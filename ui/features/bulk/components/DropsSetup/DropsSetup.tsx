@@ -84,6 +84,8 @@ export const DropsSetup = () => {
 							weaponTypes: playerClass.weaponTypes.map(entry => entry.weaponType),
 							rangedWeaponTypes: playerClass.rangedWeaponTypes,
 							...options,
+							// The dialog has no quality row.
+							itemQualities: [],
 							canDualWield: player.getPlayerSpec().canDualWield,
 							raceFaction: player.getFaction(),
 						}}

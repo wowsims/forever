@@ -11,6 +11,9 @@ Numbers that move or differ for a known reason, and CI behaviour a pull request 
 - **A duration aura that a plain fight puts on a target moves the class `.results`**, even when nothing reads it: its
   expiry adds a step to the fight and reorders the events at that time. Per-target state that only a target's death
   reads is kept as an end time per target instead, as Shadowburn's Soul Shard window is (`sim/warlock/shadowburn.go`).
+- **A periodic task's tick is an advance point, so adding or removing ticks moves the `.results` by timing noise.** An
+  aura's expiry runs at the first advance point at or after it, and a tick can be that point. The health regen tick
+  (`sim/core/health.go`) sleeps while its unit is at full health, dead or away for this reason.
 
 ## Comparing runs
 
@@ -23,6 +26,13 @@ Numbers that move or differ for a known reason, and CI behaviour a pull request 
 - **UI and CLI tank numbers differ.** A tank fixture may lack `inFrontOfTarget` (no dodge, parry or block) or
   `inspirationUptime`, and the UI's fallback target in `ui/sim/raid/encounter.ts` carries BlockValue 54 where the
   database Raid Target (`sim/encounters/register_all.go`) has none; the sim does not enforce `LimitCategory`.
+
+## Windows formatting checks
+
+- With `core.autocrlf=true`, both a checkout and `git archive` can produce CRLF files from LF blobs. To check a
+  candidate commit without rewriting unrelated working files, export it with `git -c core.autocrlf=false archive`,
+  copy the changed files into that snapshot with LF endings, and run the formatter there with the repository's
+  dependencies available. Keep local generator and editor settings out of the snapshot.
 
 ## Pull request previews
 

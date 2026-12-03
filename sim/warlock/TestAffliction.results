@@ -30,7 +30,7 @@ character_stats_results: {
   final_stats: 0
   final_stats: 2031
   final_stats: 120
-  final_stats: 4914
+  final_stats: 6454
   final_stats: 5683
   final_stats: 97
   final_stats: 34
@@ -40,6 +40,7 @@ character_stats_results: {
   final_stats: 63
   final_stats: 0
   final_stats: 1120
+  final_stats: 0
   final_stats: 11
   final_stats: 11
   final_stats: 18.6
@@ -56,1644 +57,1884 @@ character_stats_results: {
 dps_results: {
  key: "TestAffliction-AllItems-AdaptiveCombatAssistant-272437"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Admiral'sHat-10030"
  value: {
-  dps: 841.57519
-  tps: 657.05321
+  dps: 842.97568
+  tps: 668.3406
   dtps: 8.24412
+  hps: 35.84477
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Alcor'sSunrazor-14555"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-AnkhofLife-1713"
  value: {
-  dps: 872.73217
-  tps: 682.27421
+  dps: 874.02772
+  tps: 693.57753
   dtps: 8.21307
+  hps: 36.2818
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-ArenaGrandMaster-19024"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-ArgentAvenger-13246"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-BadgeoftheSwarmguard-21670"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-BarmanShanker-12791"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-BehemothBones-280065"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-BlackMenace-6831"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Blackhand'sBreadth-13965"
  value: {
-  dps: 880.48985
-  tps: 687.85058
+  dps: 881.7846
+  tps: 699.1852
   dtps: 8.33938
+  hps: 36.6901
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-BladeofEternalDarkness-17780"
  value: {
-  dps: 852.49744
-  tps: 666.07308
+  dps: 853.77904
+  tps: 677.29784
   dtps: 8.48756
+  hps: 36.29654
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-BladeoftheWretched-10803"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-BlazefuryMedallion-17111"
  value: {
-  dps: 859.62267
-  tps: 671.18791
+  dps: 860.98915
+  tps: 682.69775
   dtps: 8.20408
+  hps: 36.5556
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-BlazingEmblem-2802"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-BlazingRapier-12777"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Bloodrazor-809"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-BloodvineGarb"
  value: {
-  dps: 899.14574
-  tps: 699.87525
+  dps: 900.12362
+  tps: 711.03616
   dtps: 8.37173
+  hps: 37.10351
+ }
+}
+dps_results: {
+ key: "TestAffliction-AllItems-BludgeonoftheGrinningDog-10627"
+ value: {
+  dps: 782.91833
+  tps: 622.08758
+  dtps: 8.16201
+  hps: 34.04894
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Bolt'sChargedEyeball-280032"
  value: {
-  dps: 877.55411
-  tps: 685.87944
+  dps: 878.87424
+  tps: 697.39599
   dtps: 8.32632
+  hps: 36.96306
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-BristleconeCloak-275833"
  value: {
-  dps: 858.88055
-  tps: 683.3392
+  dps: 860.24704
+  tps: 695.07806
   dtps: 8.20408
+  hps: 36.5324
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 868.49446
-  tps: 678.57754
+  dps: 869.79542
+  tps: 689.99451
   dtps: 8.06786
+  hps: 36.97527
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Champion'sDreadgear"
  value: {
-  dps: 842.87943
-  tps: 657.77578
+  dps: 843.71108
+  tps: 668.52621
   dtps: 8.58274
+  hps: 35.76896
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Champion'sThreads"
  value: {
-  dps: 784.30164
-  tps: 614.00007
+  dps: 785.1197
+  tps: 624.15143
   dtps: 8.21761
+  hps: 33.42312
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-CloakofFire-14134"
  value: {
-  dps: 859.81135
-  tps: 684.08384
+  dps: 861.19065
+  tps: 695.83295
   dtps: 8.20408
+  hps: 36.5324
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-CloakofFlames-3475"
  value: {
-  dps: 868.4035
-  tps: 690.77563
+  dps: 869.80406
+  tps: 702.45413
   dtps: 8.35037
+  hps: 36.37642
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-ColdBasiliskEye-5079"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-ColdrageDagger-10761"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Dal'Rend'sArms"
  value: {
-  dps: 791.41212
-  tps: 618.29429
+  dps: 792.81899
+  tps: 629.29361
   dtps: 8.17921
+  hps: 34.35074
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-DarkmistDirk-285102"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-DarkmoonCard:BlueDragon-19288"
  value: {
-  dps: 881.22745
-  tps: 688.88064
+  dps: 882.57122
+  tps: 700.31665
   dtps: 8.32772
+  hps: 36.52297
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-DarkmoonCard:Heroism-19287"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-DarkmoonCard:Maelstrom-19289"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Darrowspike-13984"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-DazzlingLongsword-869"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-DeadheadBlade-274271"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-DeathmistRaiment"
  value: {
-  dps: 794.65649
-  tps: 621.70911
+  dps: 795.59217
+  tps: 631.37251
   dtps: 8.32547
-  hps: 8.43016
+  hps: 41.42265
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Defender'sGripStabilizer-272440"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Defiler'sTalisman-20072"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Defiler'sTalisman-21115"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Defiler'sTalisman-21116"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-DemonheartRaiment"
  value: {
-  dps: 876.01239
-  tps: 682.75328
+  dps: 876.95771
+  tps: 693.78175
   dtps: 8.36224
+  hps: 36.47277
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Demoniac'sThreads"
  value: {
-  dps: 853.43111
-  tps: 667.37387
+  dps: 854.79674
+  tps: 678.7661
   dtps: 8.14265
+  hps: 36.1435
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Doomcaller'sAttire"
  value: {
-  dps: 958.69286
-  tps: 738.88839
+  dps: 959.77163
+  tps: 749.7881
   dtps: 8.26434
+  hps: 38.13644
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-DormantHeartoftheMountain-249473"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.89231
   dtps: 8.24753
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-DraconicInfusedEmblem-22268"
  value: {
-  dps: 888.14705
-  tps: 693.69156
+  dps: 889.47776
+  tps: 705.2029
   dtps: 8.30372
+  hps: 36.85026
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Dragon'sCall-10847"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-DreadfrostSaber-274603"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-DreadmistRaiment"
  value: {
-  dps: 752.48007
-  tps: 590.78156
+  dps: 753.39418
+  tps: 600.28735
   dtps: 8.23294
-  hps: 7.14891
+  hps: 39.31135
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-EarthenSigil-20525"
  value: {
-  dps: 875.19692
-  tps: 684.12544
+  dps: 876.51197
+  tps: 695.48609
   dtps: 7.86912
+  hps: 36.95871
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Earthstrike-21180"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-EbonHiltofMarduk-14576"
  value: {
-  dps: 803.09157
-  tps: 621.98019
+  dps: 804.49307
+  tps: 632.92363
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-EidolonTalisman-18340"
  value: {
-  dps: 859.62267
-  tps: 671.18791
+  dps: 860.98915
+  tps: 682.6871
   dtps: 8.09992
+  hps: 36.5556
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-ElectrifiedDagger-19100"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Enchant2HWeapon-GrandArcanist-7941"
  value: {
-  dps: 910.6688
-  tps: 711.79842
+  dps: 911.98156
+  tps: 722.90956
   dtps: 7.98389
+  hps: 37.76638
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Enchant:FieryBlaze-36"
  value: {
-  dps: 853.24299
-  tps: 665.55897
+  dps: 854.56473
+  tps: 676.88992
   dtps: 8.47258
+  hps: 36.33754
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-EnchantBoots-MinorSpeed-911"
  value: {
-  dps: 889.54406
-  tps: 694.2222
+  dps: 891.00679
+  tps: 705.71285
   dtps: 8.50756
+  hps: 36.63199
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-EnchantChest-Absorption-8220"
  value: {
-  dps: 889.54406
-  tps: 694.2222
+  dps: 891.00679
+  tps: 705.71285
   dtps: 8.50756
+  hps: 36.63199
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-EnchantChest-LesserAbsorption-63"
  value: {
-  dps: 889.54406
-  tps: 694.2222
+  dps: 891.00679
+  tps: 705.71285
   dtps: 8.50756
+  hps: 36.63199
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-EnchantChest-MinorAbsorption-44"
  value: {
-  dps: 889.54406
-  tps: 694.2222
+  dps: 891.00679
+  tps: 705.71285
   dtps: 8.50756
+  hps: 36.63199
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-EnchantChest-Retricutioner-7223"
  value: {
-  dps: 889.54406
-  tps: 694.2222
+  dps: 891.00679
+  tps: 705.71285
   dtps: 8.50756
+  hps: 36.63199
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-EnchantGloves-Threat-2613"
  value: {
-  dps: 889.54406
-  tps: 707.16568
+  dps: 891.00679
+  tps: 718.88614
   dtps: 8.50756
+  hps: 36.63199
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-EnchantWeapon-Crusader-1900"
  value: {
-  dps: 853.24299
-  tps: 665.55897
+  dps: 854.56473
+  tps: 676.88992
   dtps: 8.47258
+  hps: 36.33754
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-EnchantWeapon-FieryWeapon-803"
  value: {
-  dps: 853.24299
-  tps: 665.55897
+  dps: 854.56473
+  tps: 676.88992
   dtps: 8.47258
+  hps: 36.33754
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-EnchantWeapon-GrandSorcerer-7942"
  value: {
-  dps: 880.46768
-  tps: 688.25692
+  dps: 881.76807
+  tps: 699.60756
   dtps: 8.61642
+  hps: 37.45884
+ }
+}
+dps_results: {
+ key: "TestAffliction-AllItems-EnchantWeapon-IcyChill-1894"
+ value: {
+  dps: 854.56473
+  tps: 676.88992
+  dtps: 8.47258
+  hps: 36.33754
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-EnchantWeapon-Insight-8216"
  value: {
-  dps: 851.80805
-  tps: 664.86289
+  dps: 853.13236
+  tps: 676.13455
   dtps: 8.33013
+  hps: 36.17906
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-EnchantWeapon-LesserBeastslayer-853"
  value: {
-  dps: 853.24299
-  tps: 665.55897
+  dps: 854.56473
+  tps: 676.88992
   dtps: 8.47258
+  hps: 36.33754
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-EnchantWeapon-LesserElementalSlayer-854"
  value: {
-  dps: 853.24299
-  tps: 665.55897
+  dps: 854.56473
+  tps: 676.88992
   dtps: 8.47258
+  hps: 36.33754
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-EnchantWeapon-Lifestealing-1898"
  value: {
-  dps: 853.24299
-  tps: 665.55897
+  dps: 854.56473
+  tps: 676.88992
   dtps: 8.47258
+  hps: 36.33754
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-EnchantWeapon-MinorBeastslayer-249"
  value: {
-  dps: 853.24299
-  tps: 665.55897
+  dps: 854.56473
+  tps: 676.88992
   dtps: 8.47258
+  hps: 36.33754
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-EnchantWeapon-Recovery-8721"
  value: {
-  dps: 853.24299
-  tps: 665.55897
+  dps: 854.56473
+  tps: 676.88992
   dtps: 8.47258
+  hps: 36.33754
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-EssenceofthePureFlame-18815"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-EverlookDeliveryBot-274760"
  value: {
-  dps: 871.98952
-  tps: 681.41445
+  dps: 873.38777
+  tps: 692.94422
   dtps: 8.20227
+  hps: 36.7892
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-EverlookPathcarver-274759"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-EyeofDiminution-23001"
  value: {
-  dps: 897.69816
-  tps: 700.1908
+  dps: 899.07256
+  tps: 712.09096
   dtps: 8.27272
+  hps: 37.83261
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-EyeofMoam-21473"
  value: {
-  dps: 902.66693
-  tps: 705.09059
+  dps: 904.001
+  tps: 716.55429
   dtps: 8.41448
+  hps: 36.83374
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-EyeoftheDead-23047"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-FangoftheCrystalSpider-13218"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Felstriker-12590"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-FetishofChitinousSpikes-21488"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-FetishoftheSandReaver-21647"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-FieldMarshal'sThreads"
  value: {
-  dps: 824.38626
-  tps: 643.95815
+  dps: 825.26797
+  tps: 654.56818
   dtps: 8.03595
+  hps: 34.9685
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Firebreather-10797"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-FlameSearedSignet-282080"
  value: {
-  dps: 869.32959
-  tps: 678.29542
+  dps: 870.7134
+  tps: 689.77282
   dtps: 8.33219
+  hps: 36.65194
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-FlamebreakTalisman-280071"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-ForceofWill-11810"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-FreezingBand-942"
  value: {
-  dps: 864.85946
-  tps: 674.85884
+  dps: 866.24326
+  tps: 686.30208
   dtps: 8.33219
+  hps: 36.51311
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Frostguard-12797"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-FrozenHeartoftheMountain-249469"
  value: {
-  dps: 878.52921
-  tps: 685.72921
+  dps: 879.8895
+  tps: 697.19496
   dtps: 8.21848
+  hps: 36.56663
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Gahz'rillaFang-9467"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-GlacialBlade-19099"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
+ }
+}
+dps_results: {
+ key: "TestAffliction-AllItems-GlimmeringMithrilInsignia-10418"
+ value: {
+  dps: 882.64816
+  tps: 699.90296
+  dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-GlyphofDeflection-23040"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
+ }
+}
+dps_results: {
+ key: "TestAffliction-AllItems-GnomishBattleChicken-10725"
+ value: {
+  dps: 892.87891
+  tps: 696.11205
+  dtps: 8.02598
+  hps: 36.79668
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-GoblinConstructionHelmet-10543"
  value: {
-  dps: 841.57519
-  tps: 657.05321
+  dps: 842.97568
+  tps: 668.3406
   dtps: 8.24412
+  hps: 35.84477
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-GoldenBanana-270226"
  value: {
-  dps: 881.32652
-  tps: 688.5735
+  dps: 882.65608
+  tps: 700.49857
   dtps: 8.17061
+  hps: 36.67815
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-GutRipper-2164"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Hameya'sSlayer-15814"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-HandofJustice-11815"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-HanzoSword-8190"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Hazza'rah'sCharmofDestruction-19957"
  value: {
-  dps: 880.7347
-  tps: 687.91682
+  dps: 882.0415
+  tps: 699.30949
   dtps: 8.15136
+  hps: 36.61743
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Headmaster'sCharge-13937"
  value: {
-  dps: 856.85448
-  tps: 669.12221
-  dtps: 8.78433
+  dps: 854.55891
+  tps: 677.0715
+  dtps: 8.23909
+  hps: 36.04308
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-HeartofWyrmthalak-22321"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-HeartoftheScale-13164"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-HibernationCrystal-20636"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-HighborneResearchTablet-260205"
  value: {
-  dps: 882.08085
-  tps: 689.13711
+  dps: 883.45117
+  tps: 700.62063
   dtps: 8.13689
+  hps: 36.64135
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-HookfangShanker-11635"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-ImplementsofUnspokenNames"
  value: {
-  dps: 852.52494
-  tps: 675.69148
+  dps: 853.82991
+  tps: 687.54965
   dtps: 8.39059
+  hps: 36.75671
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-IronShieldSpike-43"
  value: {
-  dps: 853.24299
-  tps: 665.55897
+  dps: 854.56473
+  tps: 676.88992
   dtps: 8.47258
+  hps: 36.33754
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-IronweaveBattlesuit"
  value: {
-  dps: 729.15609
-  tps: 571.12618
+  dps: 730.12963
+  tps: 580.86022
   dtps: 8.81831
+  hps: 31.06968
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Jang'thrazetheProtector-11086"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Jom-jom'sGabbar-274952"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-JomGabbar-23570"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Julie'sDagger-6660"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-KerisofZul'Serak-12582"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-KindlingStave-11750"
  value: {
-  dps: 825.32172
-  tps: 643.6671
+  dps: 826.55591
+  tps: 654.92539
   dtps: 8.35835
+  hps: 35.96525
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-KissoftheSpider-22954"
  value: {
-  dps: 891.57087
-  tps: 695.43507
+  dps: 892.94402
+  tps: 707.07209
   dtps: 8.23076
+  hps: 36.89444
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-LieutenantCommander'sDreadgear"
  value: {
-  dps: 842.87943
-  tps: 657.77578
+  dps: 843.71108
+  tps: 668.52621
   dtps: 8.58274
+  hps: 35.76896
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-LieutenantCommander'sThreads"
  value: {
-  dps: 784.30164
-  tps: 614.00007
+  dps: 785.1197
+  tps: 624.15143
   dtps: 8.21761
+  hps: 33.42312
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-LifeforceDirk-10750"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Lifestone-833"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.80834
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Linken'sBoomerang-11905"
  value: {
-  dps: 868.83826
-  tps: 678.3806
+  dps: 870.2048
+  tps: 689.89993
   dtps: 8.34617
+  hps: 36.63571
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Linken'sSwordofMastery-11902"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Loatheb'sReflection-23042"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.89231
   dtps: 8.19902
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-LordGeneral'sSword-11817"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-LuckyShovelnoseTuft-280060"
  value: {
-  dps: 873.05328
-  tps: 682.49831
+  dps: 874.34884
+  tps: 693.79952
   dtps: 8.21307
+  hps: 36.27641
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Magister'sRegalia"
  value: {
-  dps: 744.66774
-  tps: 580.75099
+  dps: 745.588
+  tps: 590.48992
   dtps: 8.74626
+  hps: 32.57982
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-MajorRecombobulator-18637"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-ManaChannelingWand-18483"
  value: {
-  dps: 880.49064
-  tps: 687.11974
+  dps: 881.71913
+  tps: 698.48801
   dtps: 8.76555
+  hps: 36.60584
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-MarkofResolution-17759"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-MarkofTyranny-13966"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-MarkoftheChosen-17774"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-MarkoftheDragonLord-13143"
  value: {
-  dps: 864.85946
-  tps: 674.85884
+  dps: 866.24326
+  tps: 686.30208
   dtps: 8.33219
+  hps: 36.51311
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-MarkoftheRedFlight-282778"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-MindtapTalisman-18371"
  value: {
-  dps: 855.38665
-  tps: 672.36374
+  dps: 856.63691
+  tps: 682.54052
   dtps: 8.35934
+  hps: 35.40541
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-MithrilShieldSpike-463"
  value: {
-  dps: 853.24299
-  tps: 665.55897
+  dps: 854.56473
+  tps: 676.88992
   dtps: 8.47258
+  hps: 36.33754
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-MoltenHeartoftheMountain-249470"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.89231
   dtps: 8.24753
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Naglering-11669"
  value: {
-  dps: 864.85946
-  tps: 674.85884
+  dps: 866.24326
+  tps: 686.30208
   dtps: 8.33219
+  hps: 36.51311
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-NecropileRaiment"
  value: {
-  dps: 817.77554
-  tps: 639.80956
+  dps: 818.73946
+  tps: 651.06129
   dtps: 8.57597
+  hps: 36.76457
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-OrbofFire-12805"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-PetrifiedScarab-21685"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-PhantomBlade-7961"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-PlagueheartRaiment"
  value: {
-  dps: 988.83476
-  tps: 702.37952
+  dps: 989.84942
+  tps: 714.0195
   dtps: 8.22775
+  hps: 39.6834
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Prismcharm-15867"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-RaggedJohn'sNeverendingCup-15873"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-RegaliaofUndeadCleansing"
  value: {
-  dps: 866.75307
-  tps: 677.38555
+  dps: 868.12726
+  tps: 688.68213
   dtps: 8.28823
+  hps: 36.12786
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-RiderofthePlaguelands"
  value: {
-  dps: 768.38794
-  tps: 613.30981
+  dps: 769.6932
+  tps: 624.47242
   dtps: 7.92806
+  hps: 33.96038
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-RingofSaviors-1447"
  value: {
-  dps: 864.85946
-  tps: 674.85884
+  dps: 866.24326
+  tps: 686.23052
   dtps: 8.33219
+  hps: 36.51311
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Sang'thrazetheDeflector-9379"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Satyr'sLash-17752"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-ScentedRunewoodBrooch-269741"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-SearingNeedle-12531"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-SecondWind-11819"
  value: {
-  dps: 869.65096
-  tps: 680.03117
+  dps: 870.96248
+  tps: 691.1563
   dtps: 8.51934
+  hps: 36.24272
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-SerenityField-272439"
  value: {
-  dps: 886.57881
-  tps: 692.48884
+  dps: 887.91289
+  tps: 703.9918
   dtps: 8.30372
+  hps: 36.77484
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-SerpentSlicer-13035"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Shadowblade-2163"
  value: {
-  dps: 816.01395
-  tps: 637.76377
+  dps: 817.47271
+  tps: 648.86475
   dtps: 8.3242
+  hps: 34.78493
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-ShardoftheFallenStar-21891"
  value: {
-  dps: 854.2414
-  tps: 667.42036
+  dps: 855.54946
+  tps: 678.8877
   dtps: 8.26498
+  hps: 36.34122
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-ShortswordofVengeance-754"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-SkullforgeReaver-13361"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Slayer'sCrest-23041"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Smokey'sLighter-13171"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-SmokingHeartoftheMountain-11811"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.89231
   dtps: 8.24753
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-SpireoftheStoneshaper-12532"
  value: {
-  dps: 835.35832
-  tps: 651.82006
+  dps: 836.68028
+  tps: 662.8201
   dtps: 8.17449
+  hps: 35.23401
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-StormclothRegalia"
  value: {
-  dps: 747.98546
-  tps: 588.4037
+  dps: 748.84542
+  tps: 598.55749
   dtps: 7.98101
+  hps: 32.24945
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-SwordofZeal-6622"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-TalismanofArathor-20071"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-TalismanofArathor-21117"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-TalismanofArathor-21118"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-TalismanofAscendance-22678"
  value: {
-  dps: 911.93694
-  tps: 711.96544
+  dps: 913.27101
+  tps: 723.6955
   dtps: 8.30372
+  hps: 37.74336
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-TalismanofEphemeralPower-18820"
  value: {
-  dps: 908.09035
-  tps: 709.12451
+  dps: 909.42443
+  tps: 720.75175
   dtps: 8.30372
+  hps: 37.43211
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-TeachingsoftheFurbolgs"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-TheBlackBook-19337"
  value: {
-  dps: 891.16695
-  tps: 688.43926
+  dps: 892.50103
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-TheBurrower'sShell-23558"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-TheChief'sEnforcer-9477"
  value: {
-  dps: 781.51657
-  tps: 611.19839
+  dps: 782.91833
+  tps: 622.08758
   dtps: 8.16201
+  hps: 34.04894
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-TheDefiler'sIntent"
  value: {
-  dps: 871.23542
-  tps: 679.83649
+  dps: 872.68341
+  tps: 691.3684
   dtps: 8.40796
+  hps: 36.39623
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-TheHighlander'sIntent"
  value: {
-  dps: 871.23542
-  tps: 679.83649
+  dps: 872.68341
+  tps: 691.3684
   dtps: 8.40796
+  hps: 36.39623
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-TheLionHornofStormwind-14557"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-TheLobotomizer-19324"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-ThePostmaster"
  value: {
-  dps: 838.98062
-  tps: 653.8704
+  dps: 839.95511
+  tps: 664.64093
   dtps: 8.06074
+  hps: 35.63981
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-TheRestrainedEssenceofSapphiron-23046"
  value: {
-  dps: 931.97961
-  tps: 727.42327
+  dps: 933.31369
+  tps: 739.26276
   dtps: 8.30372
+  hps: 38.30893
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-ThoriumShieldSpike-1704"
  value: {
-  dps: 853.24299
-  tps: 665.55897
+  dps: 854.56473
+  tps: 676.88992
   dtps: 8.47258
+  hps: 36.33754
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-ThrashBlade-17705"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Thunderbrew'sBootFlask-744"
  value: {
-  dps: 882.86178
-  tps: 689.82932
+  dps: 884.21968
+  tps: 701.24433
   dtps: 8.35007
+  hps: 36.44173
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Thunderfury,BlessedBladeoftheWindseeker-19019"
  value: {
-  dps: 803.09157
-  tps: 627.78518
+  dps: 804.49307
+  tps: 638.83917
   dtps: 8.16201
+  hps: 34.72154
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-ToySoldier-274386"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.80291
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Uther'sStrength-11302"
  value: {
-  dps: 885.82671
-  tps: 691.91033
+  dps: 887.16079
+  tps: 703.40768
   dtps: 8.30372
+  hps: 36.75183
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-VestmentsoftheDevout"
  value: {
-  dps: 735.56406
-  tps: 575.6033
+  dps: 736.43412
+  tps: 585.15951
   dtps: 8.64553
+  hps: 31.49469
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-VigilanceCharm-18370"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-Warlord'sThreads"
  value: {
-  dps: 824.38626
-  tps: 643.95815
+  dps: 825.26797
+  tps: 654.56818
   dtps: 8.03595
+  hps: 34.9685
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-WarmthofForgiveness-23027"
  value: {
-  dps: 878.69452
-  tps: 686.25688
+  dps: 880.03961
+  tps: 697.33852
   dtps: 8.09528
+  hps: 36.19716
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-WhiteObsidianWand-274425"
  value: {
-  dps: 889.15388
-  tps: 693.93606
+  dps: 890.42999
+  tps: 705.28187
   dtps: 8.53259
+  hps: 36.58576
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-WrathofCenarius-21190"
  value: {
-  dps: 885.15061
-  tps: 690.46213
+  dps: 886.53442
+  tps: 702.10743
   dtps: 8.33219
+  hps: 37.24907
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-ZandalarianHeroBadge-19948"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-ZandalarianHeroCharm-19950"
  value: {
-  dps: 902.49437
-  tps: 704.7512
+  dps: 903.82845
+  tps: 716.3733
   dtps: 8.30372
+  hps: 37.4013
  }
 }
 dps_results: {
  key: "TestAffliction-AllItems-ZandalarianHeroMedallion-19949"
  value: {
-  dps: 881.31409
-  tps: 688.43926
+  dps: 882.64816
+  tps: 699.90296
   dtps: 8.30372
+  hps: 36.61376
  }
 }
 dps_results: {
  key: "TestAffliction-Average-Default"
  value: {
-  dps: 887.65922
-  tps: 692.7273
+  dps: 888.95124
+  tps: 704.4124
   dtps: 8.46692
+  hps: 37.52142
  }
 }
 dps_results: {
  key: "TestAffliction-Settings-Human-sm_ruin-Affliction-sm_ruin-FullBuffs-20.0yards-LongMultiTarget"
  value: {
   dps: 1091.36455
-  tps: 867.71673
+  tps: 873.82292
   dtps: 7.86261
+  hps: 40.92619
  }
 }
 dps_results: {
  key: "TestAffliction-Settings-Human-sm_ruin-Affliction-sm_ruin-FullBuffs-20.0yards-LongSingleTarget"
  value: {
   dps: 895.03908
-  tps: 700.36417
+  tps: 710.71989
   dtps: 8.49091
+  hps: 36.71289
  }
 }
 dps_results: {
  key: "TestAffliction-Settings-Human-sm_ruin-Affliction-sm_ruin-FullBuffs-20.0yards-ShortSingleTarget"
  value: {
   dps: 925.04834
-  tps: 706.17655
+  tps: 710.58094
   dtps: 11.90279
+  hps: 24.55248
  }
 }
 dps_results: {
  key: "TestAffliction-Settings-Human-sm_ruin-Affliction-sm_ruin-NoBuffs-20.0yards-LongMultiTarget"
  value: {
   dps: 612.03596
-  tps: 511.69915
+  tps: 513.89813
+  hps: 6.02783
  }
 }
 dps_results: {
  key: "TestAffliction-Settings-Human-sm_ruin-Affliction-sm_ruin-NoBuffs-20.0yards-LongSingleTarget"
  value: {
   dps: 499.80228
-  tps: 415.41427
+  tps: 424.73747
+  hps: 26.42584
  }
 }
 dps_results: {
  key: "TestAffliction-Settings-Human-sm_ruin-Affliction-sm_ruin-NoBuffs-20.0yards-ShortSingleTarget"
  value: {
   dps: 519.35944
-  tps: 412.03421
+  tps: 413.96488
+  hps: 16.64815
  }
 }
 dps_results: {
  key: "TestAffliction-Settings-Orc-sm_ruin-Affliction-sm_ruin-FullBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 1103.05794
-  tps: 874.59448
+  dps: 1104.48273
+  tps: 881.02023
   dtps: 8.16629
+  hps: 38.49578
  }
 }
 dps_results: {
  key: "TestAffliction-Settings-Orc-sm_ruin-Affliction-sm_ruin-FullBuffs-20.0yards-LongSingleTarget"
  value: {
-  dps: 894.12366
-  tps: 697.74443
+  dps: 895.58639
+  tps: 709.26878
   dtps: 8.50756
+  hps: 36.77067
  }
 }
 dps_results: {
  key: "TestAffliction-Settings-Orc-sm_ruin-Affliction-sm_ruin-FullBuffs-20.0yards-ShortSingleTarget"
  value: {
-  dps: 928.35825
-  tps: 706.92338
+  dps: 929.87501
+  tps: 712.47953
   dtps: 11.90279
+  hps: 24.43615
  }
 }
 dps_results: {
  key: "TestAffliction-Settings-Orc-sm_ruin-Affliction-sm_ruin-NoBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 608.82989
-  tps: 507.64975
+  dps: 609.32305
+  tps: 510.20206
+  hps: 5.96137
  }
 }
 dps_results: {
  key: "TestAffliction-Settings-Orc-sm_ruin-Affliction-sm_ruin-NoBuffs-20.0yards-LongSingleTarget"
  value: {
-  dps: 499.28645
-  tps: 413.72084
+  dps: 499.75866
+  tps: 423.31282
+  hps: 26.17208
  }
 }
 dps_results: {
  key: "TestAffliction-Settings-Orc-sm_ruin-Affliction-sm_ruin-NoBuffs-20.0yards-ShortSingleTarget"
  value: {
-  dps: 520.10572
-  tps: 410.82352
+  dps: 520.59568
+  tps: 413.12663
+  hps: 16.58735
  }
 }
 dps_results: {
  key: "TestAffliction-SwitchInFrontOfTarget-Default"
  value: {
-  dps: 883.81112
-  tps: 696.96821
+  dps: 885.19162
+  tps: 708.69638
   dtps: 8.76063
+  hps: 37.28147
  }
 }

@@ -1,4 +1,3 @@
-import { BulkSimStage } from '@generated/proto/api';
 import { APLRotation } from '@generated/proto/apl';
 import { ItemSlot } from '@generated/proto/common';
 import { SavedSettings } from '@generated/proto/ui';
@@ -96,17 +95,6 @@ describe('bulkResultsCsv', () => {
 
 		expect(upgrade.split(',').slice(5, 9)).toEqual(['1036.125', String(stDevToConf95(10, 100)), '36.125', '3.6125']);
 		expect(current.split(',').slice(7, 9)).toEqual(['0', '0']);
-	});
-
-	it('leaves the margin empty on a row culled before the finalist set', () => {
-		const base = entry('', true, 1100);
-		const culled = { ...result(UPGRADE, 990, 10), culledStage: BulkSimStage.BulkSimStageMedium };
-		const withCulled: BulkEncounterResults = { ...base, results: { ...base.results, chains: [...base.results.chains, [culled]] } };
-
-		const [, upgrade, , culledRow] = lines(bulkResultsCsv([withCulled]));
-
-		expect(upgrade.split(',')[6]).toBe(String(stDevToConf95(10, 100)));
-		expect(culledRow.split(',').slice(5, 8)).toEqual(['990', '', '-10']);
 	});
 
 	it('takes each difference from the best set when the batch did not sim the current setup, and still marks the rows wearing the current gear', () => {
@@ -295,14 +283,13 @@ describe('bulkResultsCsv', () => {
 			expect(rows.map(row => row[3]).filter(Boolean)).toEqual(rows.slice(1).map((_, i) => String(i + 1)));
 		});
 
-		it('takes the margin at the row’s own iteration count and leaves a culled row’s empty', () => {
+		it('takes the margin at the row’s own iteration count', () => {
 			const rows = dropsResults[0].results.chains.flat();
 			const felstriker = rows[0];
 			felstriker.dpsMetrics = { ...felstriker.dpsMetrics, aggregatorData: { n: 2500, sumSq: 0 } };
 			const csv = lines(bulkResultsCsv(dropsResults, { drops: true }));
 
 			expect(csv[1].split(',')[6]).toBe(String(stDevToConf95(100, 2500)));
-			expect(reiver()[6]).toBe('');
 		});
 	});
 });

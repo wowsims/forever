@@ -1,4 +1,16 @@
-import { AreaType, ArmorType, CreatureFamily, Faction, ItemRandomSuffix, ItemSlot, MobType, RangedWeaponType, Stat, WeaponType } from '@generated/proto/common';
+import {
+	AreaType,
+	ArmorType,
+	CreatureFamily,
+	Faction,
+	ItemQuality,
+	ItemRandomSuffix,
+	ItemSlot,
+	MobType,
+	RangedWeaponType,
+	Stat,
+	WeaponType,
+} from '@generated/proto/common';
 import { DatabaseFilters, FactionFilter, SourceFilterOption, UIItem } from '@generated/proto/ui';
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import { storeSource as store } from '@testing/gear';
@@ -140,6 +152,13 @@ describe('FiltersMenu', () => {
 		expect(bonusOptions('filters-item-stats')).toEqual(['StatStrength', 'StatAgility', 'StatStamina']);
 	});
 
+	it('offers uncommon through legendary, whatever qualities the items have', () => {
+		items = [UIItem.create({ id: 1, quality: ItemQuality.ItemQualityCommon }), UIItem.create({ id: 2, quality: ItemQuality.ItemQualityEpic })];
+		setup();
+
+		expect(bonusOptions('filters-item-quality')).toEqual(['ItemQualityUncommon', 'ItemQualityRare', 'ItemQualityEpic', 'ItemQualityLegendary']);
+	});
+
 	it('portals into the sim root for the spec theme, writes a source toggle and a faction pick back through the sim, and closes on its own close button', async () => {
 		const source = SourceFilterOption.SourceCrafting;
 		const { onOpenChange } = setup();
@@ -206,6 +225,7 @@ const renderView = (props: Partial<FiltersMenuViewProps> = {}) => {
 			mobTypes={[]}
 			creatureFamilies={[]}
 			itemStats={[]}
+			itemQualities={[]}
 			canDualWield={false}
 			raceFaction={Faction.Horde}
 			{...props}
@@ -278,6 +298,27 @@ describe('FiltersMenuView', () => {
 
 		pickBonus('filters-item-stats', 'StatStrength');
 		expect(lastEdit(DatabaseFilters.create({ itemStats: [Stat.StatStamina] })).itemStats).toEqual([Stat.StatStamina, Stat.StatStrength]);
+	});
+
+	it('puts the quality picker after the general section, before the stats, and writes the picks into the quality list', () => {
+		const { lastEdit } = renderView({
+			itemQualities: [ItemQuality.ItemQualityRare, ItemQuality.ItemQualityEpic],
+			itemStats: [Stat.StatStrength],
+			filters: DatabaseFilters.create({ itemQualities: [ItemQuality.ItemQualityEpic] }),
+		});
+		expect(viewSections().slice(0, 4)).toEqual([
+			'gear_tab.gear_picker.filters.general',
+			'gear_tab.gear_picker.filters.quality.title',
+			'gear_tab.gear_picker.filters.stats.title',
+			'gear_tab.gear_picker.filters.source',
+		]);
+		expect(screen.getAllByTestId('multi-combo-box-chip').map(chip => chip.textContent)).toEqual(['ItemQualityEpic']);
+
+		pickBonus('filters-item-quality', 'ItemQualityRare');
+		expect(lastEdit(DatabaseFilters.create({ itemQualities: [ItemQuality.ItemQualityEpic] })).itemQualities).toEqual([
+			ItemQuality.ItemQualityEpic,
+			ItemQuality.ItemQualityRare,
+		]);
 	});
 
 	it('leaves the stat section out when no item carries a stat and none is stored', () => {

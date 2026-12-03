@@ -66,10 +66,9 @@ const storedRow = (row: TopGearResult, baseline: EquipmentSpec, iterations: numb
 	sumSq: row.dpsMetrics.aggregatorData?.sumSq ?? 0,
 	pairedErrorToBaseline: row.pairedErrorToBaseline,
 	pairedDpsDiffToBaseline: row.pairedDpsDiffToBaseline,
-	culledStage: row.culledStage,
 });
 
-// No backend rank and no paired error to the next row: both are against rows of the run that stored it.
+// No tie group: it groups the row with rows of the run that stored it.
 const cachedRow = (sim: Sim, baseline: EquipmentSpec, row: DropsCacheRow): TopGearResult => {
 	const spec = EquipmentSpec.clone(baseline);
 	for (const [slot, item] of row.slots) {
@@ -81,7 +80,6 @@ const cachedRow = (sim: Sim, baseline: EquipmentSpec, row: DropsCacheRow): TopGe
 		dpsMetrics: DistributionMetrics.create({ avg: row.avg, stdev: row.stdev, aggregatorData: { n: row.n, sumSq: row.sumSq } }),
 		pairedErrorToBaseline: row.pairedErrorToBaseline,
 		pairedDpsDiffToBaseline: row.pairedDpsDiffToBaseline,
-		culledStage: row.culledStage,
 	};
 };
 

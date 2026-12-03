@@ -2,6 +2,7 @@ package reforgeoptimizer
 
 import (
 	"math"
+	"slices"
 	"testing"
 
 	"github.com/wowsims/forever/sim/core"
@@ -16,6 +17,8 @@ func coeffsEP(coeffs map[string]float64, weights core.UnitStats) float64 {
 		switch key {
 		case statCoeffKey(proto.Stat_StatHitRating):
 			ep += value * weights.Stats[stats.HitRating]
+		case statCoeffKey(proto.Stat_StatHasteRating):
+			ep += value * weights.Stats[stats.HasteRating]
 		case pseudoStatCoeffKey(proto.PseudoStat_PseudoStatRangedHitPercent):
 			ep += value * getUnitStat(weights, stats.UnitStatFromPseudoStat(proto.PseudoStat_PseudoStatRangedHitPercent))
 		}
@@ -23,37 +26,56 @@ func coeffsEP(coeffs map[string]float64, weights core.UnitStats) float64 {
 	return ep
 }
 
-func TestApplyPseudoStatsValuesRangedHitByClass(t *testing.T) {
+func TestApplyPseudoStatsFallsBackOnTheChannelsTheSpecShows(t *testing.T) {
 	ratingWeights := core.NewUnitStats()
 	ratingWeights.Stats[stats.HitRating] = 5
+	ratingWeights.Stats[stats.HasteRating] = 2
 	rangedHitWeights := core.NewUnitStats()
 	rangedHitWeights.Stats[stats.HitRating] = 5
 	rangedHitWeights = setUnitStat(rangedHitWeights, stats.UnitStatFromPseudoStat(proto.PseudoStat_PseudoStatRangedHitPercent), 2)
 
-	// 2523 Biznicks 247x128 Accurascope's 3% ranged hit, and a 1% hit that reaches melee and ranged attacks.
+	// 2523 Biznicks 247x128 Accurascope's 3% ranged hit, a 1% hit that reaches melee and ranged attacks, and 2543
+	// Arcanum of Rapidity's 1% melee and ranged haste.
 	scope := pseudoStatsProto(map[proto.PseudoStat]float64{proto.PseudoStat_PseudoStatRangedHitPercent: 3}).PseudoStats
 	physicalHit := pseudoStatsProto(map[proto.PseudoStat]float64{
 		proto.PseudoStat_PseudoStatMeleeHitPercent:  1,
 		proto.PseudoStat_PseudoStatRangedHitPercent: 1,
 	}).PseudoStats
+	rapidity := pseudoStatsProto(map[proto.PseudoStat]float64{
+		proto.PseudoStat_PseudoStatMeleeHastePercent:  1,
+		proto.PseudoStat_PseudoStatRangedHastePercent: 1,
+	}).PseudoStats
+
+	// The channel percents the warrior, Elemental, Enhancement, Retribution and hunter specs show.
+	melee := []proto.PseudoStat{proto.PseudoStat_PseudoStatMeleeHitPercent, proto.PseudoStat_PseudoStatMeleeCritPercent, proto.PseudoStat_PseudoStatMeleeHastePercent}
+	ranged := []proto.PseudoStat{proto.PseudoStat_PseudoStatRangedHitPercent, proto.PseudoStat_PseudoStatRangedCritPercent, proto.PseudoStat_PseudoStatRangedHastePercent}
+	spell := []proto.PseudoStat{proto.PseudoStat_PseudoStatSpellHitPercent, proto.PseudoStat_PseudoStatSpellCritPercent, proto.PseudoStat_PseudoStatSpellHastePercent}
+	warrior := melee
+	elemental := spell
+	meleeAndSpell := append(slices.Clone(melee), spell...)
+	hunter := append(slices.Clone(melee), ranged...)
 
 	for _, test := range []struct {
 		name        string
 		pseudoStats []float64
 		weights     core.UnitStats
-		class       proto.Class
+		epChannels  []proto.PseudoStat
 		want        float64
 	}{
-		{"scope on a warrior", scope, ratingWeights, proto.Class_ClassWarrior, 0},
-		{"scope on a shaman", scope, ratingWeights, proto.Class_ClassShaman, 0},
-		{"scope on a paladin", scope, ratingWeights, proto.Class_ClassPaladin, 0},
-		{"scope on a hunter", scope, ratingWeights, proto.Class_ClassHunter, 3 * core.HitRatingPerHitPercent * 5},
-		{"scope on a warrior with a ranged hit weight", scope, rangedHitWeights, proto.Class_ClassWarrior, 3 * 2},
-		{"scope on a paladin with a ranged hit weight", scope, rangedHitWeights, proto.Class_ClassPaladin, 3 * 2},
-		{"melee and ranged hit on a warrior", physicalHit, ratingWeights, proto.Class_ClassWarrior, core.HitRatingPerHitPercent * 5},
+		{"scope on a warrior", scope, ratingWeights, warrior, 0},
+		{"scope on Elemental", scope, ratingWeights, elemental, 0},
+		{"scope on Retribution", scope, ratingWeights, meleeAndSpell, 0},
+		{"scope on a hunter", scope, ratingWeights, hunter, 3 * core.HitRatingPerHitPercent * 5},
+		{"scope with no channels listed", scope, ratingWeights, nil, 3 * core.HitRatingPerHitPercent * 5},
+		{"scope on a warrior with a ranged hit weight", scope, rangedHitWeights, warrior, 3 * 2},
+		{"scope on Retribution with a ranged hit weight", scope, rangedHitWeights, meleeAndSpell, 3 * 2},
+		{"melee and ranged hit on a warrior", physicalHit, ratingWeights, warrior, core.HitRatingPerHitPercent * 5},
+		{"Arcanum of Rapidity on Elemental", rapidity, ratingWeights, elemental, 0},
+		{"Arcanum of Rapidity on Enhancement", rapidity, ratingWeights, meleeAndSpell, core.HasteRatingPerHastePercent * 2},
+		{"Arcanum of Rapidity on a hunter", rapidity, ratingWeights, hunter, core.HasteRatingPerHastePercent * 2},
 	} {
 		coeffs := map[string]float64{}
-		applyPseudoStats(coeffs, test.pseudoStats, test.weights, test.class)
+		applyPseudoStats(coeffs, test.pseudoStats, test.weights, test.epChannels)
 		if got := coeffsEP(coeffs, test.weights); math.Abs(got-test.want) > 1e-9 {
 			t.Errorf("%s: EP %v, want %v", test.name, got, test.want)
 		}

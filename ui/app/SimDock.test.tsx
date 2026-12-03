@@ -17,7 +17,6 @@ const UpgradesPanelSlot = ({ children }: { children: ReactNode }) => (
 );
 
 vi.mock('@features/encounter/components/SimEncounterPicker', () => ({ SimEncounterPicker: () => <div data-testid="sim-encounter" /> }));
-vi.mock('@features/results/components/IterationsPicker', () => ({ IterationsPicker: () => <div data-testid="iterations-picker" /> }));
 vi.mock('@features/results/components/SimulateAction', () => ({ SimulateAction: () => <button data-testid="dps-action" /> }));
 vi.mock('@features/stat-weights/components/StatWeightsAction', () => ({ StatWeightsAction: () => <button data-testid="ep-weights-action" /> }));
 vi.mock('./SidebarActions', () => ({ SidebarActions: () => <div data-testid="registry-actions" /> }));
@@ -70,7 +69,7 @@ describe('SimDock', () => {
 		fireEvent.click(screen.getByTestId('sim-dock-toggle'));
 
 		const sheet = screen.getByTestId('sim-dock-sheet');
-		for (const part of ['sim-encounter', 'iterations-picker', 'results-viewer', 'warning-zone', 'character-stats', 'release-info']) {
+		for (const part of ['sim-encounter', 'results-viewer', 'warning-zone', 'character-stats', 'release-info']) {
 			expect(sheet.contains(screen.getByTestId(part))).toBe(true);
 		}
 		expect(screen.getAllByTestId('dps-action')).toHaveLength(1);

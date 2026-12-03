@@ -1,68 +1,27 @@
 import { EP_UNIT_STATS } from '@features/stat-weights/model/ep_unit_stats';
+import { StatSweepLane } from '@generated/proto/api';
 import { PseudoStat, Stat } from '@generated/proto/common';
 import type { StatSweepRecord } from '@sim/cache/stat_sweep_history';
 import { UnitStat } from '@sim/proto/stats';
-import type { PrecisionSettings } from '@sim/settings/precision';
-import type { StatSweepMetric } from '@sim/state/sim_store';
-import { Z_90 } from '@sim/utils/math';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import {
 	advanceSweepProgress,
 	buildSweepOffsets,
 	displayColorSlots,
-	measureSweepStep,
 	mergeSweepHistory,
-	type MetricSample,
 	nextColorSlot,
 	offeredSweepMetrics,
-	runSweepStat,
 	shownSweepMetric,
-	skipSweepSteps,
 	startSweepProgress,
 	statSweepCsv,
-	type StatSweepSample,
-	type StatSweepStepSample,
 	sweepBatches,
 	sweepBonus,
 	sweepHasTotal,
-	type SweepPassRunner,
-	sweepStepPosition,
+	sweepStatRun,
 	sweepSteps,
+	sweepWalk,
 } from './stat_sweep';
-
-// The first pass of a Target ± step.
-const PROBE = 1000;
-// The total that brings a 90% ± of a spread of `stdev` down to `targetCi`.
-const totalFor = (stdev: number, targetCi: number) => Math.ceil(((Z_90 * stdev) / targetCi) ** 2);
-
-// A run of `values`, as the sim reports it: population stdev and the sum of squares.
-const sampleOf = (values: number[]): MetricSample => {
-	const n = values.length;
-	const avg = values.reduce((total, value) => total + value, 0) / n;
-	const sumSq = values.reduce((total, value) => total + value * value, 0);
-	return { avg, stdev: Math.sqrt(sumSq / n - avg * avg), n, sumSq };
-};
-
-// `iterations` fights of each metric at its average and spread.
-const flat = (avg: number, stdev: number, iterations: number): MetricSample => ({ avg, stdev, n: iterations, sumSq: iterations * (stdev ** 2 + avg ** 2) });
-
-// Every metric at its own average, with the DPS spread or one given per metric.
-const sweepSample = (iterations: number, stdevs: Partial<Record<StatSweepMetric, number>> = {}, dps = 1000): StatSweepSample => ({
-	dps: flat(dps, stdevs.dps ?? 100, iterations),
-	hps: flat(50, stdevs.hps ?? 10, iterations),
-	tps: flat(dps * 2, stdevs.tps ?? 200, iterations),
-	dtps: flat(400, stdevs.dtps ?? 40, iterations),
-	tmi: flat(12, stdevs.tmi ?? 3, iterations),
-});
-
-const precision = (patch: Partial<PrecisionSettings> = {}): PrecisionSettings => ({
-	precisionMode: 'iterations',
-	iterations: 0,
-	targetCi: 1,
-	maxIterationMultiplier: 0,
-	...patch,
-});
 
 describe('offeredSweepMetrics', () => {
 	it('offers DPS and TPS always, HPS with the healing metrics, and DTPS and TMI with the threat and tank options', () => {
@@ -133,337 +92,71 @@ describe('sweepSteps', () => {
 	});
 });
 
-describe('measureSweepStep', () => {
-	const runner = (stdevs: Partial<Record<StatSweepMetric, number>>) => vi.fn<SweepPassRunner>(async iterations => sweepSample(iterations, stdevs));
+describe('sweepWalk', () => {
+	it('runs change 0 and the steps above it going up, then the steps below it going down', () => {
+		const steps = [-20, -10, 0, 10, 20].map(offset => ({ offset, bonus: offset, statValue: 100 + offset }));
 
-	it('runs the iterations setting once from the seed, or the sim iterations when it is 0', async () => {
-		const run = runner({});
-
-		expect((await measureSweepStep(run, precision({ iterations: 3000 }), 'dps', 12500))?.metrics.dps.n).toBe(3000);
-		expect((await measureSweepStep(run, precision(), 'dps', 12500))?.metrics.dps.n).toBe(12500);
-		expect(run.mock.calls).toEqual([
-			[3000, 0],
-			[12500, 0],
-		]);
-	});
-
-	it('probes, then tops up to the total the target needs, continuing at the seed after the probe', async () => {
-		const run = runner({ dps: 10 });
-		const planned: number[] = [];
-
-		const sample = await measureSweepStep(run, precision({ precisionMode: 'target', targetCi: 0.5, iterations: 3000 }), 'dps', 12500, total =>
-			planned.push(total),
-		);
-
-		const total = totalFor(10, 0.5);
-		expect(run.mock.calls).toEqual([
-			[PROBE, 0],
-			[total - PROBE, PROBE],
-		]);
-		expect(planned).toEqual([PROBE, total]);
-		expect(sample?.metrics.dps.n).toBe(total);
-		expect(sample?.metrics.tmi.n).toBe(total);
-	});
-
-	it("sizes Target ± by the run's metric, whose spread sets the total", async () => {
-		const stdevs = { dps: 1, tps: 20 };
-		const byDps = runner(stdevs);
-		const byTps = runner(stdevs);
-
-		await measureSweepStep(byDps, precision({ precisionMode: 'target', targetCi: 1 }), 'dps', 12500);
-		const sample = await measureSweepStep(byTps, precision({ precisionMode: 'target', targetCi: 1 }), 'tps', 12500);
-
-		expect(byDps).toHaveBeenCalledTimes(1);
-		expect(byTps.mock.calls[1][0]).toBe(totalFor(20, 1) - PROBE);
-		expect(sample?.metrics.tps.n).toBe(totalFor(20, 1));
-	});
-
-	it('merges the passes into one run over every iteration, each metric on its own', async () => {
-		const pass = (dps: number[], tmi: number[]): StatSweepSample => ({
-			...sweepSample(dps.length),
-			dps: sampleOf(dps),
-			tmi: sampleOf(tmi),
-		});
-		const run = vi
-			.fn<SweepPassRunner>()
-			.mockResolvedValueOnce(pass([1000, 1100, 1250], [10, 14, 6]))
-			.mockResolvedValue(pass([900, 1300], [8, 12]));
-
-		const sample = await measureSweepStep(run, precision({ precisionMode: 'target', targetCi: 0.001 }), 'dps', 12500);
-
-		expect(run).toHaveBeenCalledTimes(4);
-		const dps = sampleOf([1000, 1100, 1250, 900, 1300, 900, 1300, 900, 1300]);
-		const tmi = sampleOf([10, 14, 6, 8, 12, 8, 12, 8, 12]);
-		expect(sample?.metrics.dps.n).toBe(dps.n);
-		expect(sample?.metrics.dps.avg).toBeCloseTo(dps.avg, 9);
-		expect(sample?.metrics.dps.stdev).toBeCloseTo(dps.stdev, 9);
-		expect(sample?.metrics.dps.sumSq).toBeCloseTo(dps.sumSq, 6);
-		expect(sample?.metrics.tmi.avg).toBeCloseTo(tmi.avg, 9);
-		expect(sample?.metrics.tmi.stdev).toBeCloseTo(tmi.stdev, 9);
-	});
-
-	it('runs the first pass alone without a target above 0, or with a spread that is not a number', async () => {
-		for (const targetCi of [0, -1, NaN]) {
-			const run = runner({ dps: 100 });
-			const sample = await measureSweepStep(run, precision({ precisionMode: 'target', targetCi }), 'dps', 12500);
-			expect(run.mock.calls).toEqual([[PROBE, 0]]);
-			expect(sample?.metrics.dps.n).toBe(PROBE);
-		}
-		const noSpread = runner({ dps: NaN });
-		await measureSweepStep(noSpread, precision({ precisionMode: 'target', targetCi: 0.5 }), 'dps', 12500);
-		expect(noSpread).toHaveBeenCalledTimes(1);
-	});
-
-	it('asks for no more iterations than the sim takes in one request, with no cap set', async () => {
-		const run = runner({ dps: 1e6 });
-
-		await measureSweepStep(run, precision({ precisionMode: 'target', targetCi: 1e-6 }), 'dps', 12500);
-
-		expect(run.mock.calls[1]).toEqual([2 ** 31 - 1 - PROBE, PROBE]);
-		expect(run.mock.calls.every(([iterations]) => Number.isInteger(iterations) && iterations > 0)).toBe(true);
-	});
-
-	it('runs the first pass alone when it confirms the stat capped', async () => {
-		const run = runner({ dps: 100 });
-		const confirmsCap = vi.fn(() => true);
-
-		const sample = await measureSweepStep(run, precision({ precisionMode: 'target', targetCi: 0.1 }), 'dps', 12500, undefined, confirmsCap);
-
-		expect(confirmsCap).toHaveBeenCalledExactlyOnceWith({ dps: 1000, hps: 50, tps: 2000, dtps: 400, tmi: 12 });
-		expect(run).toHaveBeenCalledTimes(1);
-		expect(sample?.metrics.dps.n).toBe(PROBE);
-	});
-
-	it('stops after the probe when it already meets the target', async () => {
-		const run = runner({ dps: 1 });
-
-		await measureSweepStep(run, precision({ precisionMode: 'target', targetCi: 1 }), 'dps', 12500);
-
-		expect(run).toHaveBeenCalledTimes(1);
-	});
-
-	it('caps a step at Max × the probe', async () => {
-		const run = runner({ dps: 100 });
-
-		const sample = await measureSweepStep(run, precision({ precisionMode: 'target', targetCi: 0.1, maxIterationMultiplier: 4 }), 'dps', 12500);
-
-		expect(sample?.metrics.dps.n).toBe(4 * PROBE);
-	});
-
-	it('resizes each top-up from every iteration so far, and stops after the third, as the EP calculation does', async () => {
-		// The spread grows with each pass, so every plan asks for more.
-		let stdev = 10;
-		const run = vi.fn<SweepPassRunner>(async iterations => {
-			stdev *= 2;
-			return sweepSample(iterations, { dps: stdev });
-		});
-
-		await measureSweepStep(run, precision({ precisionMode: 'target', targetCi: 0.5 }), 'dps', 12500);
-
-		expect(run).toHaveBeenCalledTimes(4);
-		const seedOffsets = run.mock.calls.map(call => call[1]);
-		const iterations = run.mock.calls.map(call => call[0]);
-		expect(seedOffsets).toEqual([0, iterations[0], iterations[0] + iterations[1], iterations[0] + iterations[1] + iterations[2]]);
-	});
-
-	it("keeps every metric's first-pass average beside its average over every pass", async () => {
-		const pass = (tps: number[]) => ({ ...sweepSample(PROBE), tps: { ...sampleOf(tps), n: PROBE } });
-		const run = vi
-			.fn<SweepPassRunner>()
-			.mockResolvedValueOnce(pass([1900, 2100]))
-			.mockResolvedValueOnce(pass([2200, 2400]));
-
-		const sample = await measureSweepStep(run, precision({ precisionMode: 'target', targetCi: 0.1, maxIterationMultiplier: 2 }), 'tps', 12500);
-
-		expect(sample?.firstPass).toEqual({ dps: 1000, hps: 50, tps: 2000, dtps: 400, tmi: 12 });
-		expect(sample?.metrics.tps.avg).not.toBe(2000);
-		const once = await measureSweepStep(vi.fn<SweepPassRunner>().mockResolvedValue(sweepSample(10)), precision(), 'dtps', 12500);
-		expect(once?.firstPass).toEqual({ dps: 1000, hps: 50, tps: 2000, dtps: 400, tmi: 12 });
-	});
-
-	it('reports nothing when a pass stops', async () => {
-		const run = vi.fn<SweepPassRunner>().mockResolvedValueOnce(sweepSample(PROBE)).mockResolvedValueOnce(null);
-
-		expect(await measureSweepStep(run, precision({ precisionMode: 'target', targetCi: 0.1 }), 'dps', 12500)).toBeNull();
+		expect(sweepWalk(steps).map(step => step.offset)).toEqual([0, 10, 20, -10, -20]);
 	});
 });
 
-describe('runSweepStat', () => {
-	const stepsOf = (...offsets: number[]) => offsets.map(offset => ({ offset, bonus: offset, statValue: 100 + offset }));
-	// DPS moves TPS with it; TMI is set on its own.
-	const metricsAt = (dps: number, tmi: number): StatSweepSample => ({ ...sweepSample(1000, {}, dps), tmi: flat(tmi, 3, 1000) });
-	const stepSample = (avg: number, firstPassDps = avg, tmi = 12): StatSweepStepSample => {
-		const firstPass = metricsAt(firstPassDps, tmi);
-		return {
-			metrics: metricsAt(avg, tmi),
-			firstPass: { dps: firstPass.dps.avg, hps: firstPass.hps.avg, tps: firstPass.tps.avg, dtps: firstPass.dtps.avg, tmi: firstPass.tmi.avg },
-		};
-	};
-	const measureBy = (value: (offset: number) => number) =>
-		vi.fn(async ({ offset }: { offset: number }, _ran: number, _confirmsCap: (firstPass: StatSweepStepSample['firstPass']) => boolean) =>
-			stepSample(value(offset)),
-		);
+describe('sweepStatRun', () => {
+	const walk = [0, 10, 20, 30, -10].map(offset => ({ offset, bonus: offset / 10, statValue: 100 + offset }));
+	const sample = (avg: number) => ({ avg, stdev: avg / 10, n: 1200 });
+	const left = (dps: number, flags: Partial<StatSweepLane> = {}) =>
+		StatSweepLane.create({ dps: sample(dps), hps: sample(1), tps: sample(2 * dps), dtps: sample(3), tmi: sample(4), ...flags });
 
-	it('runs up from 0 to the top, then down from the first step below 0, and stops going up after two steps in a row repeat every metric of the step below', async () => {
-		const measure = measureBy(offset => 1000 + Math.min(offset, 20));
-		const onSkip = vi.fn();
+	it("draws a point for each lane that left, at its step, sorted by change, with every metric's average, spread and count", () => {
+		const run = sweepStatRun(walk, [left(1000), StatSweepLane.create(), left(1020), StatSweepLane.create(), left(990)]);
 
-		const run = await runSweepStat(stepsOf(-20, -10, 0, 10, 20, 30, 40, 50, 60), measure, undefined, onSkip);
-
-		expect(measure.mock.calls.map(([step, ran]) => [step.offset, ran])).toEqual([
-			[0, 0],
-			[10, 1],
-			[20, 2],
-			[30, 3],
-			[40, 4],
-			[-10, 5],
-			[-20, 6],
+		expect(run.points.map(point => [point.offset, point.bonus, point.statValue, point.metrics.dps.avg])).toEqual([
+			[-10, -1, 90, 990],
+			[0, 0, 100, 1000],
+			[20, 2, 120, 1020],
 		]);
-		expect(onSkip).toHaveBeenCalledExactlyOnceWith(2);
-		expect(run.cappedStep).toEqual({ offset: 20, bonus: 20, statValue: 120 });
-		expect(run.points.map(point => point.offset)).toEqual([-20, -10, 0, 10, 20, 30, 40]);
-		expect(run.stopped).toBe(false);
-	});
-
-	it('keeps going up past one step that repeats the step below, which may be a step too small to change any roll', async () => {
-		const measure = measureBy(offset => 1000 + (offset >= 20 ? offset : 0));
-		const onSkip = vi.fn();
-
-		const run = await runSweepStat(stepsOf(0, 10, 20, 30, 40), measure, undefined, onSkip);
-
-		expect(measure).toHaveBeenCalledTimes(5);
-		expect(onSkip).not.toHaveBeenCalled();
+		expect(run.points[1].metrics).toEqual({ dps: sample(1000), hps: sample(1), tps: sample(2000), dtps: sample(3), tmi: sample(4) });
 		expect(run.cappedStep).toBeUndefined();
 	});
 
-	it('tells measure that a first pass confirms the cap only on the step that would be the second repeat in a row', async () => {
-		const repeat = stepSample(1010).firstPass;
-		const confirms: Array<[number, boolean, boolean]> = [];
-		const measure = vi.fn(async ({ offset }: { offset: number }, _ran: number, confirmsCap: (firstPass: StatSweepStepSample['firstPass']) => boolean) => {
-			confirms.push([offset, confirmsCap(repeat), confirmsCap(stepSample(1011).firstPass)]);
-			return stepSample(1000 + Math.min(offset, 10));
-		});
+	it('names the capped step, which may still run, and draws no point for a lane dropped above it', () => {
+		const run = sweepStatRun(walk, [left(1000), StatSweepLane.create({ capped: true }), left(1010), StatSweepLane.create({ dropped: true }), left(990)]);
 
-		await runSweepStat(stepsOf(-10, 0, 10, 20, 30), measure);
-
-		expect(confirms).toEqual([
-			[0, false, false],
-			[10, false, false],
-			[20, false, false],
-			[30, true, false],
-			[-10, false, false],
-		]);
-	});
-
-	it('runs every step when a metric changes by any amount', async () => {
-		const measure = measureBy(offset => 1000 + Math.min(offset, 20) + offset * 1e-9);
-		const onSkip = vi.fn();
-
-		const run = await runSweepStat(stepsOf(0, 10, 20, 30, 40), measure, undefined, onSkip);
-
-		expect(measure).toHaveBeenCalledTimes(5);
-		expect(onSkip).not.toHaveBeenCalled();
-		expect(run.cappedStep).toBeUndefined();
-	});
-
-	it('keeps going up while one metric still changes, though every other one matches the step below it exactly', async () => {
-		const measure = vi.fn(async ({ offset }: { offset: number }) => stepSample(1000, 1000, 12 - offset / 10));
-		const onSkip = vi.fn();
-
-		const run = await runSweepStat(stepsOf(0, 10, 20, 30), measure, undefined, onSkip);
-
-		expect(measure).toHaveBeenCalledTimes(4);
-		expect(onSkip).not.toHaveBeenCalled();
-		expect(run.cappedStep).toBeUndefined();
-	});
-
-	it('runs every step below 0, even where every metric stops changing', async () => {
-		const measure = measureBy(offset => 1000 + Math.max(offset, -10));
-
-		const run = await runSweepStat(stepsOf(-40, -30, -20, -10, 0, 10), measure);
-
-		expect(run.points).toHaveLength(6);
-		expect(run.cappedStep).toBeUndefined();
-	});
-
-	it("compares each step's first pass, not its average over every pass", async () => {
-		const measure = vi.fn(async ({ offset }: { offset: number }) => stepSample(1000 + offset, 1000));
-
-		const run = await runSweepStat(stepsOf(0, 10, 20, 30), measure);
-
-		expect(measure).toHaveBeenCalledTimes(3);
-		expect(run.cappedStep?.offset).toBe(0);
-		expect(run.points.map(point => point.metrics.dps.avg)).toEqual([1000, 1010, 1020]);
-	});
-
-	it('keeps every metric of each step without the sums of squares', async () => {
-		const run = await runSweepStat(
-			stepsOf(0),
-			measureBy(() => 1000),
-		);
-
-		expect(run.points[0].metrics).toEqual({
-			dps: { avg: 1000, stdev: 100, n: 1000 },
-			hps: { avg: 50, stdev: 10, n: 1000 },
-			tps: { avg: 2000, stdev: 200, n: 1000 },
-			dtps: { avg: 400, stdev: 40, n: 1000 },
-			tmi: { avg: 12, stdev: 3, n: 1000 },
-		});
-	});
-
-	it('reports the run after each step, and stops with the finished steps when a step comes back empty', async () => {
-		const measure = vi
-			.fn<(step: { offset: number }) => Promise<StatSweepStepSample | null>>()
-			.mockResolvedValueOnce(stepSample(1000))
-			.mockResolvedValueOnce(null);
-		const onUpdate = vi.fn();
-
-		const run = await runSweepStat(stepsOf(-10, 0, 10), measure, onUpdate);
-
-		expect(run.stopped).toBe(true);
-		expect(run.points.map(point => point.offset)).toEqual([0]);
-		expect(onUpdate).toHaveBeenCalledTimes(1);
+		expect(run.cappedStep).toEqual(walk[1]);
+		expect(run.points.map(point => point.offset)).toEqual([-10, 0, 20]);
 	});
 });
 
 describe('advanceSweepProgress', () => {
-	it('counts the steps done plus the running step share of its expected iterations, and estimates the rest at the rate so far', () => {
-		const progress = advanceSweepProgress(startSweepProgress([4]), 1, 500, 1000, 30);
+	it("counts the stats done plus the running stat's share of its run, and estimates the rest at the rate so far", () => {
+		const progress = advanceSweepProgress(startSweepProgress(4), 1, 2500, 5000, 30);
 
-		expect(progress).toEqual({ stepCounts: [4], running: 1, completed: 1.5, iterationsPerStep: 1000, secondsRemaining: 50 });
+		expect(progress).toEqual({
+			statCount: 4,
+			running: 1,
+			completed: 1.5,
+			iterationsPerStat: 5000,
+			secondsRemaining: 50,
+			precisionError: 0,
+			precisionTarget: 0,
+		});
 	});
 
-	it("places a step counted across every stat at its stat and that stat's own step", () => {
-		const start = startSweepProgress([3, 2, 4]);
-
-		expect(advanceSweepProgress(start, 5, 500, 1000, 55)).toMatchObject({ running: 5, completed: 5.5, secondsRemaining: 35 });
-		expect(sweepStepPosition([3, 2, 4], 5)).toEqual({ stat: 2, step: 0 });
-		expect(sweepStepPosition([3, 2, 4], 4)).toEqual({ stat: 1, step: 1 });
-	});
-
-	it('never falls back when a step plans more iterations than it expected', () => {
-		const before = advanceSweepProgress(startSweepProgress([4]), 1, 900, 1000, 30);
-		const grown = advanceSweepProgress(before, 1, 1000, 5000, 31);
+	it('never falls back when a run projects more iterations than it did', () => {
+		const before = advanceSweepProgress(startSweepProgress(2), 0, 900, 1000, 30);
+		const grown = advanceSweepProgress(before, 0, 1000, 5000, 31);
 
 		expect(grown.completed).toBe(before.completed);
-		expect(grown.iterationsPerStep).toBe(5000);
+		expect(grown.iterationsPerStat).toBe(5000);
 	});
 
-	it("takes skipped steps out of their stat and the total, so the bar only moves on and the next stat's steps place after the ones that ran", () => {
-		const before = advanceSweepProgress(startSweepProgress([6, 4]), 3, 500, 1000, 35);
+	it('counts no share and keeps the last size while a run has no total yet', () => {
+		const before = advanceSweepProgress(startSweepProgress(3), 0, 5000, 5000, 20);
 
-		const skipped = skipSweepSteps(before, 0, 2);
-
-		expect(skipped).toMatchObject({ running: 3, stepCounts: [4, 4], completed: 3.5 });
-		expect(sweepStepPosition(skipped.stepCounts, skipped.running)).toEqual({ stat: 0, step: 3 });
-		expect(skipped.completed / 8).toBeGreaterThan(before.completed / 10);
-		const next = advanceSweepProgress(skipped, 4, 0, 1000, 50);
-		expect(next).toMatchObject({ running: 4, completed: 4, secondsRemaining: 50 });
-		expect(sweepStepPosition(next.stepCounts, next.running)).toEqual({ stat: 1, step: 0 });
+		expect(advanceSweepProgress(before, 1, 800, 0, 21)).toMatchObject({ running: 1, completed: 1, iterationsPerStat: 5000 });
 	});
 
 	it('has no estimate before anything completes', () => {
-		expect(advanceSweepProgress(startSweepProgress([4]), 0, 0, 1000, 5).secondsRemaining).toBeUndefined();
+		expect(advanceSweepProgress(startSweepProgress(4), 0, 0, 1000, 5).secondsRemaining).toBeUndefined();
 	});
 });
 

@@ -477,6 +477,17 @@
 					"additionalProperties": false,
 					"required": ["unknown", "crafting", "quest", "sold_by", "reputation", "pvp", "dungeon", "raid", "world_drop"]
 				},
+				"item_qualities": {
+					"type": "object",
+					"properties": {
+						"uncommon": { "type": "string" },
+						"rare": { "type": "string" },
+						"epic": { "type": "string" },
+						"legendary": { "type": "string" }
+					},
+					"additionalProperties": false,
+					"required": ["uncommon", "rare", "epic", "legendary"]
+				},
 				"raids": {
 					"type": "object",
 					"properties": {
@@ -857,6 +868,9 @@
 						"health": {
 							"type": "string"
 						},
+						"hp5": {
+							"type": "string"
+						},
 						"mana": {
 							"type": "string"
 						},
@@ -1059,6 +1073,7 @@
 						"bonus_armor",
 						"armor_no_mods",
 						"health",
+						"hp5",
 						"mana",
 						"mp5",
 						"main_hand_dps",
@@ -1232,6 +1247,16 @@
 					"additionalProperties": false,
 					"required": ["label", "mode_iterations", "mode_target", "iterations", "max_multiplier", "max_multiplier_none"]
 				},
+				"progress": {
+					"type": "object",
+					"properties": {
+						"status": { "type": "string" },
+						"done": { "type": "string" },
+						"running": { "type": "string" }
+					},
+					"additionalProperties": false,
+					"required": ["status", "done", "running"]
+				},
 				"preset": {
 					"type": "object",
 					"properties": {
@@ -1391,6 +1416,9 @@
 						"focus_tick": {
 							"type": "string"
 						},
+						"health_regen": {
+							"type": "string"
+						},
 						"mana_gain": {
 							"type": "string"
 						},
@@ -1432,6 +1460,7 @@
 						"mana_tick",
 						"energy_tick",
 						"focus_tick",
+						"health_regen",
 						"mana_gain",
 						"rage_gain",
 						"attack",
@@ -1710,6 +1739,7 @@
 				"creature_families",
 				"area_types",
 				"sources",
+				"item_qualities",
 				"raids",
 				"armor_types",
 				"weapon_types",
@@ -1723,6 +1753,7 @@
 				"code_text_area",
 				"list_picker",
 				"precision",
+				"progress",
 				"preset",
 				"dungeon_difficulties",
 				"rep_levels",
@@ -1750,9 +1781,6 @@
 					"type": "string"
 				},
 				"basic_bis_disclaimer": {
-					"type": "string"
-				},
-				"healing_sim_disclaimer": {
 					"type": "string"
 				},
 				"notice_native_download": {
@@ -1908,7 +1936,6 @@
 				"title_class",
 				"description_class",
 				"basic_bis_disclaimer",
-				"healing_sim_disclaimer",
 				"notice_native_download",
 				"new_build",
 				"crash_modal",
@@ -2027,6 +2054,15 @@
 									"required": ["title", "label"],
 									"additionalProperties": false
 								},
+								"quality": {
+									"type": "object",
+									"properties": {
+										"title": { "type": "string" },
+										"label": { "type": "string" }
+									},
+									"required": ["title", "label"],
+									"additionalProperties": false
+								},
 								"bonus": {
 									"type": "object",
 									"properties": {
@@ -2070,6 +2106,7 @@
 								"source",
 								"raids",
 								"newly_discovered",
+								"quality",
 								"stats",
 								"bonus",
 								"faction_labels"
@@ -3671,6 +3708,9 @@
 								"reset": {
 									"type": "string"
 								},
+								"show_all_food": {
+									"type": "string"
+								},
 								"types": {
 									"type": "object",
 									"properties": {
@@ -3725,7 +3765,7 @@
 								}
 							},
 							"additionalProperties": false,
-							"required": ["title", "trigger", "min_lvl", "reset", "types"]
+							"required": ["title", "trigger", "min_lvl", "reset", "show_all_food", "types"]
 						},
 						"potions": {
 							"type": "object",
@@ -3864,6 +3904,9 @@
 						},
 						"overwritten_tooltip": {
 							"type": "string"
+						},
+						"stun_immune_tooltip": {
+							"type": "string"
 						}
 					},
 					"additionalProperties": false,
@@ -3879,8 +3922,32 @@
 						"weaponImbue",
 						"scrolls",
 						"miscellaneous",
-						"overwritten_tooltip"
+						"overwritten_tooltip",
+						"stun_immune_tooltip"
 					]
+				},
+				"healing_settings": {
+					"type": "object",
+					"properties": {
+						"title": { "type": "string" },
+						"assignment": { "type": "string" },
+						"tank_healing": { "type": "string" },
+						"raid_healing": { "type": "string" },
+						"group_size": { "type": "string" },
+						"dungeon_group": { "type": "string" },
+						"ten_player": { "type": "string" },
+						"twenty_player": { "type": "string" }
+					},
+					"additionalProperties": false,
+					"required": ["title", "assignment", "tank_healing", "raid_healing", "group_size", "dungeon_group", "ten_player", "twenty_player"]
+				},
+				"healing_inputs": {
+					"type": "object",
+					"properties": {
+						"title": { "type": "string" }
+					},
+					"additionalProperties": false,
+					"required": ["title"]
 				},
 				"encounter": {
 					"type": "object",
@@ -4544,6 +4611,8 @@
 				"debuffs",
 				"other",
 				"consumables",
+				"healing_settings",
+				"healing_inputs",
 				"encounter",
 				"player",
 				"saved_encounters",
@@ -5617,16 +5686,10 @@
 						"refining_rounds": {
 							"type": "string"
 						},
-						"low_iteration_rounds": {
+						"narrow_step": {
 							"type": "string"
 						},
-						"medium_iteration_rounds": {
-							"type": "string"
-						},
-						"high_iteration_rounds": {
-							"type": "string"
-						},
-						"finalist_iteration_rounds": {
+						"sort_step": {
 							"type": "string"
 						},
 						"iterations_complete": {
@@ -5636,15 +5699,6 @@
 							"type": "string"
 						},
 						"title": {
-							"type": "string"
-						},
-						"status": {
-							"type": "string"
-						},
-						"done": {
-							"type": "string"
-						},
-						"running": {
 							"type": "string"
 						},
 						"pending": {
@@ -5663,16 +5717,11 @@
 						"building_candidate_gear_sets",
 						"baseline_round",
 						"refining_rounds",
-						"low_iteration_rounds",
-						"medium_iteration_rounds",
-						"high_iteration_rounds",
-						"finalist_iteration_rounds",
+						"narrow_step",
+						"sort_step",
 						"iterations_complete",
 						"seconds_remaining",
 						"title",
-						"status",
-						"done",
-						"running",
 						"pending",
 						"step_progress",
 						"combined_gain_rounds"
@@ -8432,6 +8481,19 @@
 									"additionalProperties": false,
 									"required": ["label", "tooltip"]
 								},
+								"warlock_time_to_half_tick": {
+									"type": "object",
+									"properties": {
+										"label": {
+											"type": "string"
+										},
+										"tooltip": {
+											"type": "string"
+										}
+									},
+									"additionalProperties": false,
+									"required": ["label", "tooltip"]
+								},
 								"warlock_assigned_curse_is_active_on_all_targets": {
 									"type": "object",
 									"properties": {
@@ -8825,6 +8887,7 @@
 								"warlock_active_pet",
 								"warlock_assigned_curse_is_active_on_all_targets",
 								"warlock_bane_is_active_on_all_targets",
+								"warlock_time_to_half_tick",
 								"protection_paladin_damage_taken_last_global",
 								"aura_remaining_icd",
 								"aura_icd_is_ready",
@@ -8963,6 +9026,22 @@
 							"additionalProperties": false,
 							"required": ["imp", "voidwalker", "succubus", "felhunter", "no_summon"]
 						},
+						"wrack_dots": {
+							"type": "object",
+							"properties": {
+								"corruption": {
+									"type": "string"
+								},
+								"siphon_life": {
+									"type": "string"
+								},
+								"bane_of_agony": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["corruption", "siphon_life", "bane_of_agony"]
+						},
 						"submenus": {
 							"type": "object",
 							"properties": {
@@ -9092,6 +9171,12 @@
 								"groups": {
 									"type": "string"
 								},
+								"heal_target": {
+									"type": "string"
+								},
+								"group": {
+									"type": "string"
+								},
 								"stances": {
 									"type": "string"
 								},
@@ -9173,6 +9258,8 @@
 								"external_debuffs",
 								"variables",
 								"groups",
+								"heal_target",
+								"group",
 								"stances",
 								"forms",
 								"cat",
@@ -9351,10 +9438,16 @@
 										"next_target": {
 											"type": "string"
 										},
+										"random_friendly_target": {
+											"type": "string"
+										},
 										"player": {
 											"type": "string"
 										},
 										"target": {
+											"type": "string"
+										},
+										"heal_target": {
 											"type": "string"
 										},
 										"pet": {
@@ -9362,7 +9455,17 @@
 										}
 									},
 									"additionalProperties": false,
-									"required": ["self", "current_target", "previous_target", "next_target", "player", "target", "pet"]
+									"required": [
+										"self",
+										"current_target",
+										"previous_target",
+										"next_target",
+										"random_friendly_target",
+										"player",
+										"target",
+										"heal_target",
+										"pet"
+									]
 								},
 								"placeholder_tooltip": {
 									"type": "string"
@@ -9435,6 +9538,7 @@
 						"totem_types",
 						"curse_types",
 						"summon_types",
+						"wrack_dots",
 						"submenus",
 						"item_swap_sets",
 						"helpers"
@@ -10171,6 +10275,12 @@
 							"type": "string"
 						},
 						"target_number": {
+							"type": "string"
+						},
+						"healer_target": {
+							"type": "string"
+						},
+						"heal_target_number": {
 							"type": "string"
 						},
 						"group_ranks": {
@@ -11310,6 +11420,8 @@
 						"sim_1_death",
 						"all_targets",
 						"target_number",
+						"healer_target",
+						"heal_target_number",
 						"group_ranks",
 						"show_apm_breakdown",
 						"show_names",
@@ -11378,6 +11490,9 @@
 						"gear_planner_link": {
 							"type": "string"
 						},
+						"placeholder": {
+							"type": "string"
+						},
 						"feature_description": {
 							"type": "string"
 						},
@@ -11399,7 +11514,7 @@
 						"error_cannot_parse_race": {
 							"type": "string"
 						},
-						"error_invalid_link": {
+						"error_unknown_version": {
 							"type": "string"
 						}
 					},
@@ -11408,6 +11523,7 @@
 						"title",
 						"description",
 						"gear_planner_link",
+						"placeholder",
 						"feature_description",
 						"instructions",
 						"upload_button",
@@ -11415,7 +11531,7 @@
 						"error_invalid_url",
 						"error_cannot_parse_class",
 						"error_cannot_parse_race",
-						"error_invalid_link"
+						"error_unknown_version"
 					]
 				},
 				"addon": {
@@ -11453,9 +11569,6 @@
 						},
 						"outdated": {
 							"type": "string"
-						},
-						"below_max_level": {
-							"type": "string"
 						}
 					},
 					"additionalProperties": false,
@@ -11470,14 +11583,63 @@
 						"error_invalid_export",
 						"error_nothing_to_import",
 						"error_invalid_rotation",
-						"outdated",
-						"below_max_level"
+						"outdated"
 					]
+				},
+				"armory": {
+					"type": "object",
+					"properties": {
+						"title": {
+							"type": "string"
+						},
+						"description": {
+							"type": "string"
+						},
+						"region": {
+							"type": "string"
+						},
+						"ruleset": {
+							"type": "string"
+						},
+						"name": {
+							"type": "string"
+						},
+						"name_placeholder": {
+							"type": "string"
+						},
+						"errors": {
+							"type": "object",
+							"properties": {
+								"missing_fields": {
+									"type": "string"
+								},
+								"unreachable": {
+									"type": "string"
+								},
+								"not_found": {
+									"type": "string"
+								},
+								"lookup_failed": {
+									"type": "string"
+								},
+								"wrong_ruleset": {
+									"type": "string"
+								}
+							},
+							"required": ["missing_fields", "unreachable", "not_found", "lookup_failed", "wrong_ruleset"],
+							"additionalProperties": false
+						}
+					},
+					"required": ["title", "description", "region", "ruleset", "name", "name_placeholder", "errors"],
+					"additionalProperties": false
 				},
 				"error": {
 					"type": "string"
 				},
 				"success": {
+					"type": "string"
+				},
+				"below_max_level": {
 					"type": "string"
 				},
 				"talents_not_imported": {
@@ -11494,9 +11656,12 @@
 						},
 						"enchants": {
 							"type": "string"
+						},
+						"talents": {
+							"type": "string"
 						}
 					},
-					"required": ["title", "items", "enchants"],
+					"required": ["title", "items", "enchants", "talents"],
 					"additionalProperties": false
 				},
 				"errors": {
@@ -11619,9 +11784,12 @@
 					"properties": {
 						"addon": {
 							"type": "string"
+						},
+						"armory": {
+							"type": "string"
 						}
 					},
-					"required": ["addon"],
+					"required": ["addon", "armory"],
 					"additionalProperties": false
 				}
 			},
@@ -11631,9 +11799,11 @@
 				"json",
 				"wowhead",
 				"addon",
+				"armory",
 				"error",
 				"file_too_large",
 				"success",
+				"below_max_level",
 				"talents_not_imported",
 				"missing_ids",
 				"errors",
@@ -11891,9 +12061,15 @@
 					"properties": {
 						"title": {
 							"type": "string"
+						},
+						"description": {
+							"type": "string"
+						},
+						"instructions": {
+							"type": "string"
 						}
 					},
-					"required": ["title"],
+					"required": ["title", "description", "instructions"],
 					"additionalProperties": false
 				},
 				"menu": {
@@ -12000,6 +12176,9 @@
 								"show_threat_metrics": {
 									"type": "string"
 								},
+								"show_damage_metrics": {
+									"type": "string"
+								},
 								"show_experimental": {
 									"type": "string"
 								},
@@ -12015,6 +12194,9 @@
 								"show_threat_metrics_tooltip": {
 									"type": "string"
 								},
+								"show_damage_metrics_tooltip": {
+									"type": "string"
+								},
 								"show_experimental_tooltip": {
 									"type": "string"
 								},
@@ -12025,11 +12207,13 @@
 							"additionalProperties": false,
 							"required": [
 								"show_threat_metrics",
+								"show_damage_metrics",
 								"show_experimental",
 								"show_power_tools",
 								"show_power_tools_tooltip",
 								"show_quick_swap",
 								"show_threat_metrics_tooltip",
+								"show_damage_metrics_tooltip",
 								"show_experimental_tooltip",
 								"show_quick_swap_tooltip"
 							]
@@ -12183,8 +12367,61 @@
 		"sidebar": {
 			"type": "object",
 			"properties": {
-				"iterations": {
-					"type": "string"
+				"precision": {
+					"type": "object",
+					"properties": {
+						"settings": {
+							"type": "string"
+						},
+						"target": {
+							"type": "string"
+						},
+						"target_tooltip": {
+							"type": "string"
+						},
+						"iterations_tooltip": {
+							"type": "string"
+						},
+						"max_multiplier_tooltip": {
+							"type": "string"
+						},
+						"result": {
+							"type": "string"
+						},
+						"result_cap_reached": {
+							"type": "string"
+						},
+						"running": {
+							"type": "string"
+						},
+						"running_order": {
+							"type": "string"
+						},
+						"running_target": {
+							"type": "string"
+						},
+						"running_unit": {
+							"type": "string"
+						},
+						"running_unit_target": {
+							"type": "string"
+						}
+					},
+					"additionalProperties": false,
+					"required": [
+						"settings",
+						"target",
+						"target_tooltip",
+						"iterations_tooltip",
+						"max_multiplier_tooltip",
+						"result",
+						"result_cap_reached",
+						"running",
+						"running_order",
+						"running_target",
+						"running_unit",
+						"running_unit_target"
+					]
 				},
 				"encounter": {
 					"type": "object",
@@ -12277,6 +12514,16 @@
 										},
 										"mitigation_reference": {
 											"type": "string"
+										},
+										"progress": {
+											"type": "object",
+											"properties": {
+												"stat_progress": {
+													"type": "string"
+												}
+											},
+											"additionalProperties": false,
+											"required": ["stat_progress"]
 										},
 										"reference_description": {
 											"type": "string"
@@ -12527,19 +12774,6 @@
 											"additionalProperties": false,
 											"required": ["normalized_by", "copy_to_current_ep", "restore_default_ep", "compute_weighted_ep"]
 										},
-										"progress": {
-											"type": "object",
-											"properties": {
-												"simulations_complete": {
-													"type": "string"
-												},
-												"iterations_complete": {
-													"type": "string"
-												}
-											},
-											"additionalProperties": false,
-											"required": ["simulations_complete", "iterations_complete"]
-										},
 										"notifications": {
 											"type": "object",
 											"properties": {
@@ -12564,6 +12798,7 @@
 										"dps_tps_reference",
 										"healing_reference",
 										"mitigation_reference",
+										"progress",
 										"reference_description",
 										"simulated_step_percent",
 										"simulated_step_description",
@@ -12593,7 +12828,6 @@
 										"not_applicable",
 										"column_headers",
 										"tooltips",
-										"progress",
 										"notifications"
 									]
 								},
@@ -12611,12 +12845,12 @@
 									"type": "object",
 									"properties": {
 										"iterations_tooltip": { "type": "string" },
-										"target_ci": { "type": "string" },
-										"target_ci_tooltip": { "type": "string" },
+										"target": { "type": "string" },
+										"target_tooltip": { "type": "string" },
 										"max_multiplier_tooltip": { "type": "string" }
 									},
 									"additionalProperties": false,
-									"required": ["iterations_tooltip", "target_ci", "target_ci_tooltip", "max_multiplier_tooltip"]
+									"required": ["iterations_tooltip", "target", "target_tooltip", "max_multiplier_tooltip"]
 								}
 							},
 							"additionalProperties": false,
@@ -12688,12 +12922,12 @@
 									"type": "object",
 									"properties": {
 										"iterations_tooltip": { "type": "string" },
-										"target_ci": { "type": "string" },
-										"target_ci_tooltip": { "type": "string" },
+										"target": { "type": "string" },
+										"target_tooltip": { "type": "string" },
 										"max_multiplier_tooltip": { "type": "string" }
 									},
 									"additionalProperties": false,
-									"required": ["iterations_tooltip", "target_ci", "target_ci_tooltip", "max_multiplier_tooltip"]
+									"required": ["iterations_tooltip", "target", "target_tooltip", "max_multiplier_tooltip"]
 								}
 							},
 							"additionalProperties": false,
@@ -12923,6 +13157,9 @@
 								"starting": {
 									"type": "string"
 								},
+								"calculating": {
+									"type": "string"
+								},
 								"iterations": {
 									"type": "string"
 								},
@@ -12934,7 +13171,7 @@
 								}
 							},
 							"additionalProperties": false,
-							"required": ["running", "starting", "presim_running", "iterations", "time_remaining"]
+							"required": ["running", "starting", "calculating", "presim_running", "iterations", "time_remaining"]
 						},
 						"reference": {
 							"type": "object",
@@ -13502,7 +13739,7 @@
 				}
 			},
 			"additionalProperties": false,
-			"required": ["iterations", "encounter", "warnings", "buttons", "header", "results", "character_stats"]
+			"required": ["encounter", "precision", "warnings", "buttons", "header", "results", "character_stats"]
 		},
 		"saved_data_transfer": {
 			"type": "object",
