@@ -2,15 +2,16 @@
 
 - Claim: Enchant Weapon - Icy Chill 1894 casts Chilled 20005 at 1 proc per minute, read as procs per minute on the base
   speed of the weapon each rolling hit comes from, with seal strikes and debuff-only landings rolling it; whether the
-  rate is a PPM or a flat chance per hit is not settled. The rate is observed.
+  rate is a PPM or a flat chance per hit is not settled. The rate is observed: the interval's low end, 0.89, is 11 %
+  under the rate of 1, and the kind of rate is open.
 - Sources: one combat log of a group in Stratholme, logged with advanced combat logging: a level 60 Protection paladin
   in Seal of Fury, wearing Sageblade 22383 (1.8 s) with Icy Chill in the main hand and a shield; and Warcraft Logs
   (forever.warcraftlogs.com, zone 3000), every indexed report that shows Chilled 20005 or Icy Chill 20029, with the
   full stream of every player who casts Chilled: 29 runs in 29 reports, listed below, one of them the same paladin's log
-- Game build: 1.60.1.70959 to 1.60.1.71139 by report date (71037 from 2026-11-20 18:23 UTC, 71091 from 2026-11-24 15:21
-  UTC in the US and 2026-11-25 02:19 UTC in the EU, 71139 from 2026-11-25 19:14 UTC in the US and the EU); 25 runs start
-  after hotfix push 114313 (2026-11-20 23:47 UTC) and 23 after 2026-11-24 01:00 UTC. The local log's header gives
-  1.60.1 with no build number; the hotfix each player ran is not recorded
+- Game build: 1.60.1.70959 and later by report date (71037 from 2026-11-20 18:23 UTC, 71091 from 2026-11-24 15:21 UTC
+  in the US and 2026-11-25 02:19 UTC in the EU, 71139 from 2026-11-25 19:14 UTC in the US and the EU; a build after
+  71139 is not recorded); 25 runs start after hotfix push 114313 (2026-11-20 23:47 UTC) and 23 after 2026-11-24 01:00
+  UTC. The local log's header gives 1.60.1 with no build number; the hotfix each player ran is not recorded
 - Date: 2026-11-18 to 2026-12-03; the local log 2026-12-03, 11:28 to 13:31 on the logging machine's clock
 - Pull request: #1359
 
@@ -109,6 +110,6 @@ The same paladin's local log, counted by EV-0228's method on Σ(1.8 s ÷ 60) of 
 4,869 rolls (2,258, 1,969, 347, 295), 1.01 [0.86, 1.18] PPM, and 1.69 [1.44, 1.98] with Seal of Fury's hits left out.
 A proc there is applied (124), refreshed on a target that still had it (17), or resisted or immune (6); 56 killing
 blows and 1 proc are dropped (EV-0153). Its Warcraft Logs report `Wc6Zd1nbBAXMkzaF`, counted by the method above,
-reads 0.97 (the row above); the difference is the hits beside killing blows and repeated events. Special attacks roll
+gives 142 procs over 4,881 rolls, 0.97 (the row above); the two counts have not been reconciled. Special attacks roll
 it: 9 procs land on a Holy Strike's target within 50 ms of the strike and 13 within 50 ms of a Windfury Totem hit, with
 no other rolling hit between.
