@@ -100,3 +100,101 @@ func TestChannelClipHoldsWhenTheNextActionRecastsIt(t *testing.T) {
 		})
 	}
 }
+
+// A channel cut inside its GCD hands the rotation back at the GCD's end, also after an early look during the GCD.
+func TestChannelCutInsideItsGCDLooksAtTheGCDEnd(t *testing.T) {
+	const channelID, fillerID = 910110, 910111
+	afterOneTick := &proto.APLValue{Value: &proto.APLValue_Cmp{Cmp: &proto.APLValueCompare{
+		Op:  proto.APLValueCompare_OpGe,
+		Lhs: &proto.APLValue{Value: &proto.APLValue_SpellChanneledTicks{SpellChanneledTicks: &proto.APLValueSpellChanneledTicks{SpellId: ActionID{SpellID: channelID}.ToProto()}}},
+		Rhs: constValue("1"),
+	}}}
+
+	for _, tc := range []struct {
+		name       string
+		tick       time.Duration
+		queued     bool // The channel's cooldown ends 255 ms in, so the rotation queues it.
+		inSequence bool
+		eventAt    time.Duration
+		wantEnd    time.Duration // After the channel starts.
+		wantFiller time.Duration // After the channel starts.
+	}{
+		{"1 s ticks, cast", time.Second, false, false, 0, time.Second, 1500 * time.Millisecond},
+		{"1 s ticks, queued", time.Second, true, false, 0, time.Second, 1500 * time.Millisecond},
+		{"1 s ticks, queued from a sequence", time.Second, true, true, 0, time.Second, 1500 * time.Millisecond},
+		{"1 s ticks, cast, a reaction during the GCD", time.Second, false, false, 500 * time.Millisecond, time.Second, 1500 * time.Millisecond},
+		{"1.2 s ticks, cast", 1200 * time.Millisecond, false, false, 0, 1500 * time.Millisecond, 1500 * time.Millisecond},
+		{"1.2 s ticks, queued", 1200 * time.Millisecond, true, false, 0, 1500 * time.Millisecond, 1500 * time.Millisecond},
+		{"1.2 s ticks, queued from a sequence", 1200 * time.Millisecond, true, true, 0, 1500 * time.Millisecond, 1500 * time.Millisecond},
+		{"1.2 s ticks, cast, a reaction during the GCD", 1200 * time.Millisecond, false, false, 500 * time.Millisecond, 1500 * time.Millisecond, 1500 * time.Millisecond},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var channelAt, fillerAt []time.Duration
+			var filler *Spell
+			ct := newChannelTest(func(ct *channelTest, char *Character) *Spell {
+				filler = char.RegisterSpell(SpellConfig{
+					ActionID: ActionID{SpellID: fillerID},
+					Flags:    SpellFlagAPL,
+					Cast:     CastConfig{DefaultCast: Cast{GCD: GCDDefault}},
+					ApplyEffects: func(sim *Simulation, _ *Unit, _ *Spell) {
+						fillerAt = append(fillerAt, sim.CurrentTime)
+					},
+				})
+				return char.RegisterSpell(SpellConfig{
+					ActionID: ActionID{SpellID: channelID},
+					Flags:    SpellFlagAPL | SpellFlagChanneled,
+					Cast: CastConfig{
+						DefaultCast: Cast{GCD: GCDDefault},
+						CD:          Cooldown{Timer: char.NewTimer(), Duration: time.Minute},
+					},
+					Dot: DotConfig{Aura: Aura{Label: "Test Channel"}, NumberOfTicks: 5, TickLength: tc.tick},
+					ApplyEffects: func(sim *Simulation, target *Unit, spell *Spell) {
+						channelAt = append(channelAt, sim.CurrentTime)
+						spell.Dot(target).Apply(sim)
+					},
+				})
+			})
+			filler.finalize()
+			channel := &proto.APLActionChannelSpell{SpellId: ct.spell.ActionID.ToProto(), InterruptIf: afterOneTick}
+			first := ct.rot.newActionChannelSpell(channel)
+			if tc.inSequence {
+				first = ct.rot.newActionSequence(&proto.APLActionSequence{Name: "channel", Actions: []*proto.APLAction{{Action: &proto.APLAction_ChannelSpell{ChannelSpell: channel}}}})
+			}
+			ct.start(first, ct.castOf(filler))
+			if tc.queued {
+				ct.spell.CD.Set(255 * time.Millisecond)
+			}
+			if tc.eventAt > 0 {
+				ct.sim.AddPendingAction(NewDelayedAction(DelayedActionOptions{
+					DoAt:     tc.eventAt,
+					OnAction: func(sim *Simulation) { ct.fw.ReactToEvent(sim, false, true) },
+				}))
+			}
+
+			ct.runUntil(10 * time.Second)
+			if len(channelAt) != 1 || len(ct.channelEnd) != 1 {
+				t.Fatalf("channel cast at %v and ended at %v, want one channel", channelAt, ct.channelEnd)
+			}
+			start := channelAt[0]
+			wantStart := time.Duration(0)
+			if tc.queued {
+				wantStart = 255*time.Millisecond + 1
+			}
+			if start != wantStart {
+				t.Fatalf("channel went off at %v, want %v", start, wantStart)
+			}
+			if end := ct.channelEnd[0] - start; end != tc.wantEnd {
+				t.Errorf("channel ended %v after its start, want %v", end, tc.wantEnd)
+			}
+			var after []time.Duration
+			for _, at := range fillerAt {
+				if at > start {
+					after = append(after, at-start)
+				}
+			}
+			if len(after) == 0 || after[0] != tc.wantFiller {
+				t.Errorf("filler cast %v after the channel's start, want the first at %v", after, tc.wantFiller)
+			}
+		})
+	}
+}

@@ -515,6 +515,13 @@ func (apl *APLRotation) DoNextAction(sim *Simulation) {
 	apl.unit.completeDueHardcast(sim)
 
 	if apl.unit.IsChanneling() {
+		// The ticks and the channel's end look again only with the GCD ready, so a pass that leaves no look
+		// pending, such as one a queued cast or a swing pulled early, leaves one at the GCD's end.
+		defer func() {
+			if apl.unit.RotationTimer.IsReady(sim) && !apl.unit.GCD.IsReady(sim) {
+				apl.unit.SetRotationTimer(sim, apl.unit.GCD.ReadyAt())
+			}
+		}()
 		dot := apl.unit.ChanneledDot
 		// All ticks consumed but aura not yet expired (lazy expiry). Deactivate now so
 		// the caster doesn't idle between GCD-ready and the lazy aura expiry time.
