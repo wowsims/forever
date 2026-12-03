@@ -6,7 +6,7 @@
   in Seal of Fury, wearing Sageblade 22383 (1.8 s) with Icy Chill in the main hand and a shield
 - Game build: 1.60.1 (the log's header gives no build number); hotfix not recorded
 - Date: 2026-12-03, 11:28 to 13:31 on the logging machine's clock
-- Pull request: not recorded
+- Pull request: #1359
 
 One log and one wearer, with one weapon speed: at a single speed, procs per minute and a flat chance per hit read the
 same, so the log cannot tell them apart. No count of public reports (Warcraft Logs) has checked this yet.
