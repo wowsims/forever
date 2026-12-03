@@ -30,6 +30,9 @@ ui/
                      alias @features
   features/hooks/    React hooks several features share and none owns (useSavedPanel,
                      useActivateTab), one per file, beside the capability folders
+  features/components/   components several features share and none owns, one folder each
+                     (PrecisionOptions: the single sim's, stat weights' and the stat sweep's
+                     precision fields)
   features/inputs/   the binding layer between the store and ui-kit's controlled pickers:
                      input.ts (InputConfig, StoreBinding, InputFrame), hooks/ (useInput,
                      useConnectedField, useHideZeroRestore, useListItems), components/Connected*/

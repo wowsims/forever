@@ -1,4 +1,5 @@
-import { PrecisionOptions } from '@features/stat-weights/components/PrecisionOptions';
+import { PrecisionOptions } from '@features/components/PrecisionOptions';
+import { runningPrecisionLine } from '@features/results/model/target_precision';
 import { EP_UNIT_STATS, isEpStat } from '@features/stat-weights/model/ep_unit_stats';
 import i18n from '@i18n/config';
 import { usePlayer, useSim, useSpecConfig } from '@sim/context/SimHostContext';
@@ -8,9 +9,8 @@ import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
 import { Stats } from '@sim/proto/stats';
 import { precisionRunnable } from '@sim/settings/precision';
 import type { StatSweepSettings } from '@sim/settings/stat_sweep_settings';
-import { SimRunKind } from '@sim/state/sim_store';
+import { SimRunKind, type StatSweepMetric } from '@sim/state/sim_store';
 import { subscribeStatSweepChange } from '@sim/state/subscriptions';
-import { sum } from '@sim/utils/math';
 import { Button } from '@ui-kit/Button';
 import { Dialog } from '@ui-kit/Dialog';
 import {
@@ -25,7 +25,7 @@ import { downloadString } from '@ui-kit/utils/dom';
 import { type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 
 import { useStatSweep } from '../../hooks/useStatSweep';
-import { offeredSweepMetrics, shownSweepMetric, statSweepCsv, type StatSweepProgress, sweepStepPosition } from '../../model/stat_sweep';
+import { offeredSweepMetrics, shownSweepMetric, statSweepCsv, type StatSweepProgress } from '../../model/stat_sweep';
 import { StatSweepChart } from '../StatSweepChart';
 import { StatSweepHistory } from '../StatSweepHistory';
 import { StatSweepPanel } from '../StatSweepPanel';
@@ -34,14 +34,16 @@ const t = (key: string, options: Record<string, unknown> = {}) => i18n.t(`sideba
 
 const CSV_FILE_NAME = 'wowsims-stat-sweep.csv';
 
-// The bar spans every stat's steps, read out in iterations at the running step's expected count; before a step has one it counts steps.
-const trackerProgress = ({ stepCounts, running, completed, iterationsPerStep }: StatSweepProgress): ProgressTrackerProgress => {
-	const { stat, step } = sweepStepPosition(stepCounts, running);
-	const scale = iterationsPerStep || 1;
+// The bar spans every stat, read out in iterations at the running stat's expected count; before a stat has one it counts stats.
+// A Target ± run reads out the running stat's ± and its target in the metric's unit instead.
+const trackerProgress = (progress: StatSweepProgress, metric: StatSweepMetric): ProgressTrackerProgress => {
+	const { statCount, running, completed, iterationsPerStat } = progress;
+	const scale = iterationsPerStat || 1;
 	return {
-		title: t('progress', { current: step + 1, total: stepCounts[stat] }),
+		title: t('progress', { current: running + 1, total: statCount }),
 		current: completed * scale,
-		total: sum(stepCounts) * scale,
+		total: statCount * scale,
+		readout: runningPrecisionLine(progress, i18n.t(`sidebar.results.metrics.${metric}.label`)),
 	};
 };
 
@@ -55,8 +57,8 @@ const useSweepSetup = (settings: StatSweepSettings) => {
 	const unitStats = useMemo(() => EP_UNIT_STATS.filter(stat => isEpStat(stat, { epStats, epPseudoStats: epPseudoStats ?? [] })), [epStats, epPseudoStats]);
 	const statOptions = useMemo(() => unitStats.map(stat => ({ value: stat.getKey(), label: stat.getFullName(player.getClass()) })), [unitStats, player]);
 	const values = useStoreSubscribe(subscribeStatSweepChange(settings), () => settings.values);
-	const { stats: storedStats, range, step, showSpread, precisionMode, iterations, targetCi, maxIterationMultiplier } = values;
-	const precision = { precisionMode, iterations, targetCi, maxIterationMultiplier };
+	const { stats: storedStats, range, step, showSpread, precisionMode, iterations, target, maxIterationMultiplier } = values;
+	const precision = { precisionMode, iterations, target, maxIterationMultiplier };
 	const metric = shownSweepMetric(values.metric, metrics);
 	// The stored stats the spec offers, in the order offered; with none stored, or none of them offered, the first one offered. A cleared list stays empty.
 	const selectedStats = useMemo(() => {
@@ -121,8 +123,8 @@ const StatSweepBody = ({ settings, ref, onRunStateChange }: StatSweepBodyProps) 
 					},
 					progress => {
 						secondsRemaining.current = progress.secondsRemaining;
-						progressRef.current?.setProgress(trackerProgress(progress));
-						statListRef.current?.setRunning(sweepStepPosition(progress.stepCounts, progress.running).stat);
+						progressRef.current?.setProgress(trackerProgress(progress, metric));
+						statListRef.current?.setRunning(progress.running);
 					},
 				)
 				.catch(console.error);
@@ -149,10 +151,7 @@ const StatSweepBody = ({ settings, ref, onRunStateChange }: StatSweepBodyProps) 
 						onChange={patch => settings.set(patch)}
 						defaultIterations={defaultIterations}
 						idPrefix="stat-sweep-precision"
-						targetLabel={precisionText('target_ci')}
-						targetTooltip={precisionText('target_ci_tooltip')}
-						iterationsTooltip={precisionText('iterations_tooltip')}
-						maxMultiplierTooltip={precisionText('max_multiplier_tooltip')}
+						text={precisionText}
 						maxDecimalDigits={2}
 						disabled={sweep.isRunning}
 					/>

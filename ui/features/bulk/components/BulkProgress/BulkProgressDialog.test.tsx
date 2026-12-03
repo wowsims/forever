@@ -89,7 +89,7 @@ describe('BulkProgressDialog', () => {
 			i18n.t('bulk_tab.builds.parts.settings'),
 			i18n.t('bulk_tab.builds.parts.talents'),
 			i18n.t('bulk_tab.builds.parts.rotation'),
-			i18n.t('bulk_tab.progress.status'),
+			i18n.t('common.progress.status'),
 		]);
 		expect(bodyRows().map(cells)).toEqual([
 			['Current encounter3:00 ±5s · 1 target', 'Current settings', 'Current talents', 'Current rotation'],
@@ -103,8 +103,8 @@ describe('BulkProgressDialog', () => {
 		expect(bodyRows().map(row => row.getAttribute('data-state'))).toEqual(['done', 'running', 'pending']);
 		expect(bodyRows().map(row => row.getAttribute('aria-current'))).toEqual([null, 'step', null]);
 		expect(within(bodyRows()[1]).getByTestId('progress-step-spinner')).toBeTruthy();
-		expect(within(bodyRows()[0]).getByRole('img', { name: i18n.t('bulk_tab.progress.done') })).toBeTruthy();
-		expect(within(bodyRows()[1]).getByRole('img', { name: i18n.t('bulk_tab.progress.running') })).toBeTruthy();
+		expect(within(bodyRows()[0]).getByRole('img', { name: i18n.t('common.progress.done') })).toBeTruthy();
+		expect(within(bodyRows()[1]).getByRole('img', { name: i18n.t('common.progress.running') })).toBeTruthy();
 		expect(within(bodyRows()[2]).queryByRole('img')).toBeNull();
 		expect(within(bodyRows()[2]).getByText(i18n.t('bulk_tab.progress.pending'))).toBeTruthy();
 	});
@@ -189,6 +189,22 @@ describe('BulkProgressDialog', () => {
 		}
 	});
 
+	it('shows the ranking’s ± against its target in place of the iterations in a batch of one step, and the iterations again without one', () => {
+		i18n.addResourceBundle('en', 'translation', english, true, true);
+		try {
+			mount([CURRENT]);
+			const sim = { ...progressAt([CURRENT], 0), stage: 'sim', current: 3, total: 8, secondsRemaining: 30, iterations: { completed: 400, total: 1000 } };
+
+			tick({ ...sim, precision: '±0.31% → 0.20%' });
+			expect(screen.getByTestId('results-sim').textContent).toBe('±0.31% → 0.20%');
+
+			tick(sim);
+			expect(screen.getByTestId('results-sim').textContent).toBe('400 / 1000iterations complete');
+		} finally {
+			i18n.removeResourceBundle('en', 'translation');
+		}
+	});
+
 	it('shows no iterations line in a batch of several steps', () => {
 		const rows = [CURRENT, LONG_FIGHT];
 		mount(rows);
@@ -196,6 +212,13 @@ describe('BulkProgressDialog', () => {
 
 		expect(screen.queryByTestId('results-sim')).toBeNull();
 		expect(screen.getByTestId('progress-tracker-modal-message').hidden).toBe(true);
+	});
+
+	it('shows the run’s readout on the bar in place of its count', () => {
+		mount([CURRENT]);
+		tick({ ...progressAt([CURRENT], 0), stage: 'sim', current: 250, total: 1000, readout: '25%', secondsRemaining: 30 });
+
+		expect(screen.getByTestId('progress-tracker-modal-progress-text').textContent).toBe('25%');
 	});
 
 	it('shows no step table for a batch of one step, which a Gear-mode batch always is, and the stage’s time left under its bar', () => {
