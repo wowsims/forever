@@ -55,7 +55,7 @@ import { isNewlyDiscovered } from '../proto/item_first_seen';
 import { canEquipEnchant, canEquipItem, enchantAppliesToItem, itemCarriesStats } from '../proto/items';
 import { simpleSpecRotationFromJson, specTypeFunctions, withSpec } from '../proto/spec_functions';
 import type { ClassOptions, ClassSpecs, SpecClasses, SpecOptions, SpecRotation, SpecTalents, SpecTypeFunctions } from '../proto/spec_types';
-import { Stats, UnitStat } from '../proto/stats';
+import { epChannelsOf, Stats, UnitStat } from '../proto/stats';
 import { emptyUnitReference, getTalentTreePoints, newUnitReference, raceToFaction } from '../proto/utils';
 import { MAX_PARTY_SIZE, Party } from '../raid/party';
 import { Raid } from '../raid/raid';
@@ -337,6 +337,7 @@ export class Player<SpecType extends Spec> {
 	private relevantConsumablesCache: { key: string; db: Database; potions: Array<number>; conjuredItems: Array<number> } | null = null;
 	private talents: SpecTalents<SpecType> | null = null;
 	private specConfig: SpecConfigData<SpecType>;
+	private readonly epChannels: ReadonlyArray<PseudoStat>;
 
 	readonly specTypeFunctions: SpecTypeFunctions<SpecType>;
 
@@ -439,6 +440,7 @@ export class Player<SpecType extends Spec> {
 			this.simpleRotationGenerator = null;
 		}
 		this.hiddenMCDs = this.specConfig.hiddenMCDs || new Array<number>();
+		this.epChannels = epChannelsOf(this.specConfig.displayStats ?? []);
 
 		for (let i = 0; i < ItemSlot.ItemSlotRanged + 1; ++i) {
 			this.itemEPCache[i] = new Map();
@@ -1230,7 +1232,7 @@ export class Player<SpecType extends Spec> {
 		if (stats == undefined) {
 			return 0;
 		}
-		return stats.computeEP(this.getEpWeights(), this.getClass());
+		return stats.computeEP(this.getEpWeights(), this.getEpChannels());
 	}
 
 	computeEnchantEP(enchant: Enchant, weaponSpeed = 0, epPerWeaponDps = 0): number {
@@ -1281,7 +1283,7 @@ export class Player<SpecType extends Spec> {
 		const bestSuffix = item.randomSuffixOptions.length ? this.getBestRandomSuffix(item) : null;
 		const suffixEP = bestSuffix ? this.computeRandomSuffixEP(bestSuffix, equippedItem.item.randPropPoints) : 0;
 
-		let ep = itemStats.computeEP(epWeights, this.getClass()) + suffixEP;
+		let ep = itemStats.computeEP(epWeights, this.getEpChannels()) + suffixEP;
 
 		// Weapon skill counts for each melee hand whose weapon uses it, at that hand's weight.
 		for (const { skill, value } of weaponSkills) {
@@ -1647,5 +1649,10 @@ export class Player<SpecType extends Spec> {
 
 	getSpecConfig(): SpecConfigData<SpecType> {
 		return this.specConfig;
+	}
+
+	// The rating channel percents the spec shows, which EP lets fall back to their rating's weight (Stats.computeEP).
+	getEpChannels(): ReadonlyArray<PseudoStat> {
+		return this.epChannels;
 	}
 }

@@ -24,6 +24,7 @@ import {
 	ItemSpec,
 	ItemType,
 	Profession,
+	PseudoStat,
 	Stat,
 	Target,
 	UnitReference,
@@ -492,11 +493,33 @@ describe('Sim.reforgeOptimize', () => {
 			settings: ReforgeSettings.create(),
 			softCaps: [],
 			enchantOptions: [BulkEnchantSlotOptions.create({ slot: ItemSlot.ItemSlotMainHand, effectIds: [1897] })],
+			epChannels: [],
 		});
 
 		const [request] = mocks.reforgeOptimizeAsync.mock.calls[0];
 		const shipped = request.raid.parties[0].players[0].database.enchants.map((enchant: { name: string }) => enchant.name).sort();
 		expect(shipped).toEqual([crusader.name, lesserImpact.name, superiorStriking.name].sort());
+	});
+
+	it('sends the channel percents the spec shows, which decide the percents EP falls back on', async () => {
+		Object.assign(mocks.db, { getItemEffectRandPropPoints: () => undefined, getEnchantsByEffectId: () => [] });
+		mocks.reforgeOptimizeAsync.mockReset().mockResolvedValue(ReforgeOptimizeResult.create());
+		const sim = makeSim();
+		vi.spyOn(sim, 'getModifiedRaidProto').mockReturnValue(RaidProto.create({ parties: [{ players: [{}] }] }));
+		const epChannels = [PseudoStat.PseudoStatSpellCritPercent, PseudoStat.PseudoStatSpellHastePercent, PseudoStat.PseudoStatSpellHitPercent];
+
+		await sim.reforgeOptimize({
+			gear: new Gear({}),
+			preCapEPWeights: new Stats(),
+			undershootCaps: new Stats(),
+			settings: ReforgeSettings.create(),
+			softCaps: [],
+			enchantOptions: [],
+			epChannels,
+		});
+
+		const [request] = mocks.reforgeOptimizeAsync.mock.calls[0];
+		expect(request.epChannels).toEqual(epChannels);
 	});
 });
 

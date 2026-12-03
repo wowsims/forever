@@ -105,6 +105,7 @@ export type ReforgeOptimizeConfig = {
 	settings: ReforgeSettings;
 	softCaps: StatCap[];
 	enchantOptions: BulkEnchantSlotOptions[];
+	epChannels: ReadonlyArray<PseudoStat>;
 	debug?: boolean;
 };
 
