@@ -83,8 +83,7 @@ type Spell struct {
 	// SpellAuraOptions.ProcCategoryRecovery: the ICD between two procs, in ms.
 	ICDMs int32
 
-	// Procs per minute. The game files carry none (SpellProcsPerMinuteID is 0 on every row), so
-	// this is zero unless an override fills it.
+	// Procs per minute: SpellProcsPerMinute.BaseProcRate where the spell names one, else an override's.
 	RPPM float32
 
 	// The threat an ability adds beyond its damage, where the tooltip states threat without a
@@ -183,8 +182,9 @@ const (
 	// aura fires whenever its condition is met.
 	ProcChanceAlways
 
-	// The game files state no chance anywhere, or state 100 or 101 beside a trigger clause saying the
-	// effect only sometimes happens, so the rate has to come from an override into RPPM.
+	// RPPM is the roll: the spell names a SpellProcsPerMinute rate, or the game files state no chance
+	// anywhere, or state 100 or 101 beside a trigger clause saying the effect only sometimes happens, and
+	// the rate comes from an override.
 	ProcChancePPM
 )
 
