@@ -536,6 +536,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestShadowPriest-AllItems-EnchantWeapon-IcyChill-1894"
+ value: {
+  dps: 792.19894
+  tps: 564.90424
+  dtps: 6.2426
+ }
+}
+dps_results: {
  key: "TestShadowPriest-AllItems-EnchantWeapon-Insight-8216"
  value: {
   dps: 791.80939

@@ -577,6 +577,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDemonologyFireBrand-AllItems-EnchantWeapon-IcyChill-1894"
+ value: {
+  dps: 948.99726
+  tps: 738.69957
+  dtps: 8.50612
+ }
+}
+dps_results: {
  key: "TestDemonologyFireBrand-AllItems-EnchantWeapon-Insight-8216"
  value: {
   dps: 948.30585

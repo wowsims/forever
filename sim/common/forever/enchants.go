@@ -88,6 +88,18 @@ func init() {
 		IsWeaponProc:   true,
 	}, nil)
 
+	// Enchant Weapon - Icy Chill
+	// EffectID: 1894, Proc SpellID: 20005
+	// Permanently enchant a melee weapon to often chill the target reducing their movement and attack speed.
+	// https://www.wowhead.com/forever/spell=20029
+	// Observed PPM in EV-0250.
+	shared.NewSpellDataDebuffProc(shared.SpellDataProc{
+		Name:           "Enchant Weapon - Icy Chill",
+		EnchantID:      1894,
+		TriggerSpellID: 20005,
+		IsWeaponProc:   true,
+	}, nil)
+
 	// Felsteel Shield Spike
 	// EffectID: 2714, Proc SpellID: 29455
 	// Permanently attaches a felsteel spike to your shield that deals 26 to 38 damage to attackers whose melee attacks you block.
