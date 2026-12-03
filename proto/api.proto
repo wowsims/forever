@@ -600,25 +600,6 @@ message RaidSimResult {
 	double error_pct = 8; // The 95% ± a Target ± run reached, in percent of the mean.
 }
 
-// Nothing sends or answers a split request. The two messages stay because deleting a message is a breaking proto change.
-message RaidSimRequestSplitRequest {
-	int32 split_count = 1;
-	RaidSimRequest request = 2;
-}
-
-message RaidSimRequestSplitResult {
-	// The actual split amount made
-	int32 splits_done = 1;
-	repeated RaidSimRequest requests = 2;
-	string error_result = 3;
-}
-
-// Nothing sends a combination request: the browser combines in a session. The message stays because deleting a message is a breaking proto change.
-message RaidSimResultCombinationRequest {
-	repeated RaidSimResult results = 1;
-	bool debug = 2;
-}
-
 // A single sim's blocks combined in the browser as their rounds are decided: one wasm worker holds the run's combiner
 // as a session, and every call of the run goes to it. Close answers with the combined RaidSimResult.
 message RaidSimResultCombinationOpenRequest {
