@@ -68,7 +68,7 @@ func BulkRankingOpen(request *proto.BulkRankingOpenRequest) (result *proto.BulkR
 		Lanes:               int32(len(candidates) + 1),
 		MaxIterations:       session.ranking.maxIterations,
 		ProjectedIterations: estimateBulkSimIterations(len(candidates), topResults),
-		Stage:               session.ranking.stage,
+		Step:                session.ranking.step,
 		TargetErrorPct:      session.ranking.finish.targetErrorPct,
 	}
 }
@@ -136,7 +136,7 @@ func BulkRankingDecide(request *proto.BulkRankingDecideRequest) (result *proto.B
 		Leave:               decision.Leave,
 		End:                 decision.End,
 		ProjectedIterations: decision.ProjectedIterations,
-		Stage:               ranking.stage,
+		Step:                ranking.step,
 		BaselineDps:         ranking.baselineAvg(),
 		ErrorPct:            ranking.errorPct,
 	}

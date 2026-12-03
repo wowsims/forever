@@ -1,4 +1,4 @@
-import { BulkSimStage, ProgressMetrics } from '@generated/proto/api';
+import { BulkRankingStep, ProgressMetrics } from '@generated/proto/api';
 import { APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import { Encounter, UnitStats } from '@generated/proto/common';
 import i18n from '@i18n/config';
@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { type CoreBulkSimContext, runCoreBulkSim } from './core_sim';
 
-const RESULT = { baseline: { dpsMetrics: { avg: 1000, stdev: 1 } }, topResults: [], stageMetrics: [] };
+const RESULT = { baseline: { dpsMetrics: { avg: 1000, stdev: 1 } }, topResults: [], stepMetrics: [] };
 
 const context = (runBulkSim: ReturnType<typeof vi.fn>, setSimProgress = vi.fn()) =>
 	({
@@ -72,23 +72,23 @@ describe('runCoreBulkSim', () => {
 
 describe('the progress title', () => {
 	// i18n is not mocked: the test loader has no resources, so the spy reads which title each report takes.
-	it('names the cull stage while candidates outside the shown rows run, then the shown rows being settled', async () => {
+	it('names the narrow step while candidates outside the shown rows run, then the shown rows being settled', async () => {
 		const t = vi.spyOn(i18n, 't');
 		const titles: unknown[][] = [];
 		const setSimProgress = vi.fn(() => titles.push(t.mock.lastCall!));
 		const runBulkSim = vi.fn(async (onProgress: (progress: ProgressMetrics) => void) => {
-			onProgress(ProgressMetrics.create({ bulkStage: BulkSimStage.BulkSimStageCull, totalSims: 101, completedSims: 61, totalIterations: 1 }));
-			onProgress(ProgressMetrics.create({ bulkStage: BulkSimStage.BulkSimStageFinalist, totalSims: 101, completedSims: 95, totalIterations: 1 }));
+			onProgress(ProgressMetrics.create({ rankingStep: BulkRankingStep.BulkRankingStepNarrow, totalSims: 101, completedSims: 61, totalIterations: 1 }));
+			onProgress(ProgressMetrics.create({ rankingStep: BulkRankingStep.BulkRankingStepSort, totalSims: 101, completedSims: 95, totalIterations: 1 }));
 			// A request with no candidate runs its baseline alone.
-			onProgress(ProgressMetrics.create({ bulkStage: BulkSimStage.BulkSimStageFinalist, totalSims: 1, totalIterations: 1 }));
+			onProgress(ProgressMetrics.create({ rankingStep: BulkRankingStep.BulkRankingStepSort, totalSims: 1, totalIterations: 1 }));
 			return RESULT;
 		});
 
 		await runCoreBulkSim(context(runBulkSim, setSimProgress), new AbortController().signal, {} as never, { encounter: Encounter.create(), topResults: 5 });
 
 		expect(titles).toEqual([
-			['bulk_tab.progress.cull_rounds', { left: 39, goal: 5 }],
-			['bulk_tab.progress.finalist_rounds', { count: 5 }],
+			['bulk_tab.progress.narrow_step', { left: 39, goal: 5 }],
+			['bulk_tab.progress.sort_step', { count: 5 }],
 			['bulk_tab.progress.baseline_round'],
 		]);
 		t.mockRestore();

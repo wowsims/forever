@@ -311,8 +311,8 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
   in the target's unit, so a Target ± run reads out the ± narrowing toward the target while the bar stays on the
   iterations. The value is the rule's after its last decision: the single sim's `ErrorPct`, the widest EP ± among the stats
   the round decided in the targeted metrics, the widest 90 % ± among a stat sweep's lanes the round decided (lanes
-  dropped at the capped step left out), and in Batch the widest ± among the shown rows and the baseline, in the cull
-  part and the finalist part alike (`BulkRankingDecideResult.error_pct`, its target from
+  dropped at the capped step left out), and in Batch the widest ± among the shown rows and the baseline, in the narrow
+  step and the sort step alike (`BulkRankingDecideResult.error_pct`, its target from
   `BulkRankingOpenResult.target_error_pct`). Before the first decision the ± is 0, and without a target both are. The single sim reports its count from the
   first block's report on, against the cap until the first decision, and its DPS and HPS as the average of every block
   counted: the decided rounds and the pending blocks past them, a running block at its last report (`Progress.PendingDps`

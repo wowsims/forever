@@ -18,7 +18,7 @@ const (
 	BulkRankingMinCompareIterations  = 100                    // The first look.
 	BulkRankingResultFloorIterations = rounds.FloorIterations // No shown row and no baseline stops before this, except at the cap.
 	BulkRankingMaxIterations         = 40000                  // The cap per lane.
-	BulkRankingTopResultIterations   = 10000                  // What the estimate counts per shown row, a typical stop: rows end where every pair's order is clear or its difference is measured to the tie margin and their ± meets the target, which a wide spread can push to the cap. Also the horizon the cull part projects to.
+	BulkRankingTopResultIterations   = 10000                  // What the estimate counts per shown row, a typical stop: rows end where every pair's order is clear or its difference is measured to the tie margin and their ± meets the target, which a wide spread can push to the cap. Also the horizon the narrow step projects to.
 	BulkRankingLookGuard             = 0.9                    // Standard errors added to the cull multiplier, for the look after every block.
 	BulkRankingSettleZ               = 3.0                    // Two shown rows are in settled order past this many paired standard errors.
 	BulkRankingMaxValues             = 16000000               // The values the shown rows and the baseline may hold, through the cap; past 16,000 lanes the result floor holds the cap above it.
@@ -56,21 +56,21 @@ type bulkRanking struct {
 	iterations                     int32 // Every live lane's.
 	spent                          int64 // Every decided block's iterations.
 	storedValues, peakStoredValues int64 // Values kept.
-	cullDone                       bool  // No candidate outside the shown rows is live, so the shown rows are final.
+	narrowDone                     bool  // No candidate outside the shown rows is live, so the shown rows are final.
 	topLanes                       []int32
-	stage                          proto.BulkSimStage
+	step                           proto.BulkRankingStep
 	thresholdDrops                 int32
 	tieDrops                       int32
 	duplicateDrops                 int32
 	ceilingDrops                   int32
-	settledAt                      int32             // The count at the first round from the result floor where the shown order was settled.
-	pairs                          []rankingPair     // The shown rows' adjacent pairs as the last round left them.
-	cullSnapshot                   cullStageSnapshot // At the round the cull part ended, when there was one.
-	errorPct                       float64           // With a Target ±, the widest ± among the shown rows and the baseline at the last round, in both parts; 0 with a count.
-	cullEndedAt                    time.Time         // When the cull part ended, for the result's stage durations; no decision reads it.
+	settledAt                      int32              // The count at the first round from the result floor where the shown order was settled.
+	pairs                          []rankingPair      // The shown rows' adjacent pairs as the last round left them.
+	narrowSnapshot                 narrowStepSnapshot // At the round the narrow step ended, when there was one.
+	errorPct                       float64            // With a Target ±, the widest ± among the shown rows and the baseline at the last round, in both steps; 0 with a count.
+	narrowEndedAt                  time.Time          // When the narrow step ended, for the result's step durations; no decision reads it.
 }
 
-type cullStageSnapshot struct {
+type narrowStepSnapshot struct {
 	iterations  int32
 	topResults  int32
 	baselineAvg float64
@@ -117,11 +117,11 @@ func newBulkRanking(candidateCount int32, topResults int, options *proto.SimOpti
 		threshold:      bulkRankingThreshold(candidateCount),
 		maxIterations:  bulkRankingMaxIterations(candidateCount, topResults),
 		lanes:          make([]rankingLane, candidateCount+1),
-		stage:          proto.BulkSimStage_BulkSimStageCull,
+		step:           proto.BulkRankingStep_BulkRankingStepNarrow,
 	}
 	ranking.finish = bulkRankingFinish(options, ranking.maxIterations)
 	if int(candidateCount) <= topResults {
-		ranking.stage = proto.BulkSimStage_BulkSimStageFinalist
+		ranking.step = proto.BulkRankingStep_BulkRankingStepSort
 	}
 	return ranking
 }
@@ -166,7 +166,7 @@ func (ranking *bulkRanking) Decide(_ int32, live []int32, blocks [][]float64) ro
 
 	var leave []int32
 	candidates := slices.DeleteFunc(slices.Clone(live), func(lane int32) bool { return lane == 0 })
-	if !ranking.cullDone {
+	if !ranking.narrowDone {
 		ranking.rank(candidates)
 		ranking.topLanes = candidates[:min(ranking.topResults, len(candidates))]
 		dropped := ranking.cull(candidates[len(ranking.topLanes):], n)
@@ -175,17 +175,17 @@ func (ranking *bulkRanking) Decide(_ int32, live []int32, blocks [][]float64) ro
 		}
 		leave = append(leave, dropped...)
 		if len(dropped) == len(candidates)-len(ranking.topLanes) {
-			ranking.snapshotCull(n)
-			ranking.cullDone = true
-			ranking.stage = proto.BulkSimStage_BulkSimStageFinalist
+			ranking.snapshotNarrow(n)
+			ranking.narrowDone = true
+			ranking.step = proto.BulkRankingStep_BulkRankingStepSort
 		}
 	}
 	if ranking.finish.targetErrorPct > 0 {
 		ranking.errorPct = ranking.observedErrorPct()
 	}
 	var pairs []rankingPair
-	settled := ranking.cullDone
-	if ranking.cullDone {
+	settled := ranking.narrowDone
+	if ranking.narrowDone {
 		pairs = ranking.topPairs()
 		for _, pair := range pairs {
 			settled = settled && pair.settled()
@@ -200,7 +200,7 @@ func (ranking *bulkRanking) Decide(_ int32, live []int32, blocks [][]float64) ro
 			if ranking.lanes[lane].state != rankingLaneLive {
 				continue
 			}
-			if lane > 0 && !ranking.cullDone && !slices.Contains(ranking.topLanes, lane) {
+			if lane > 0 && !ranking.narrowDone && !slices.Contains(ranking.topLanes, lane) {
 				ranking.drop(lane)
 			} else {
 				ranking.lanes[lane].state = rankingLaneFinished
@@ -211,8 +211,8 @@ func (ranking *bulkRanking) Decide(_ int32, live []int32, blocks [][]float64) ro
 	slices.Sort(leave)
 	leave = slices.Compact(leave)
 	end := ranking.lanes[0].state != rankingLaneLive
-	if end && !ranking.cullDone {
-		ranking.snapshotCull(n)
+	if end && !ranking.narrowDone {
+		ranking.snapshotNarrow(n)
 	}
 	return rounds.Decision{Leave: leave, End: end, ProjectedIterations: ranking.projected(pairs, settled)}
 }
@@ -300,18 +300,18 @@ func (ranking *bulkRanking) cull(outside []int32, n int32) []int32 {
 	return dropped
 }
 
-// Records the cull part's end, the first round with no candidate outside the shown rows live or the cap.
-func (ranking *bulkRanking) snapshotCull(n int32) {
-	if ranking.stage != proto.BulkSimStage_BulkSimStageCull {
+// Records the narrow step's end, the first round with no candidate outside the shown rows live or the cap.
+func (ranking *bulkRanking) snapshotNarrow(n int32) {
+	if ranking.step != proto.BulkRankingStep_BulkRankingStepNarrow {
 		return
 	}
-	ranking.cullSnapshot = cullStageSnapshot{
+	ranking.narrowSnapshot = narrowStepSnapshot{
 		iterations:  n,
 		topResults:  int32(len(ranking.topLanes)),
 		baselineAvg: ranking.mean(0),
 		bestAvg:     ranking.mean(ranking.topLanes[0]),
 	}
-	ranking.cullEndedAt = time.Now()
+	ranking.narrowEndedAt = time.Now()
 }
 
 // An adjacent pair of shown rows, upper by mean first, and how far its order is settled.
@@ -379,7 +379,7 @@ func (ranking *bulkRanking) observedErrorPct() float64 {
 	return widest
 }
 
-// The ± the shown rows and the baseline stop on and its target, as progress carries them in both parts: both 0 with a
+// The ± the shown rows and the baseline stop on and its target, as progress carries them in both steps: both 0 with a
 // count.
 func (ranking *bulkRanking) precisionProgress() (errorPct, target float64) {
 	return ranking.errorPct, ranking.finish.targetErrorPct
@@ -430,7 +430,7 @@ func (ranking *bulkRanking) projected(pairs []rankingPair, settled bool) int64 {
 		return ranking.spent
 	}
 	n := int64(ranking.iterations)
-	if ranking.cullDone {
+	if ranking.narrowDone {
 		target := max(int64(BulkRankingResultFloorIterations), int64(ranking.finish.iterations))
 		if ranking.finish.targetErrorPct > 0 {
 			for _, lane := range ranking.finishingLanes() {

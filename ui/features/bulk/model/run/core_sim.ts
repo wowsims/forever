@@ -1,7 +1,7 @@
 import { BulkSettings, DistributionMetrics, ProgressMetrics } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import { BulkSimOverrides, TopGearResult } from '@sim/bulk/types';
-import { bulkSimStageName, cleanBulkDpsMetrics, getCoreBulkSimTrackingMetrics } from '@sim/bulk/utils';
+import { bulkRankingStepName, cleanBulkDpsMetrics, getCoreBulkSimTrackingMetrics } from '@sim/bulk/utils';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { BULK_SIM_DEFAULT_TOP_RESULTS } from '@sim/wasm/bulk_sim/constants_auto_gen';
 
@@ -16,21 +16,21 @@ export interface CoreBulkSimContext {
 export interface CoreBulkSimResult {
 	referenceDpsMetrics: DistributionMetrics;
 	topGearResults: TopGearResult[];
-	/** Iterations per displayed result, the count the ranking's last part ran to; 0 when no stage ran. Each row's own count is its `dpsMetrics.aggregatorData.n`. */
+	/** Iterations per displayed result, the count the ranking's last step ran to; 0 when no step ran. Each row's own count is its `dpsMetrics.aggregatorData.n`. */
 	iterations: number;
 	metrics: Record<string, string | number>;
 }
 
-/** The progress dialog's title: the candidates still in the cull and the shown rows they narrow to, then the shown rows being settled. Lane 0 is the baseline. */
-const bulkSimStageTitle = ({ bulkStage, totalSims, completedSims }: ProgressMetrics, topResults = BULK_SIM_DEFAULT_TOP_RESULTS): string => {
+/** The progress dialog's title: the candidates still in the narrow step and the shown rows they narrow to, then the shown rows being settled. Lane 0 is the baseline. */
+const bulkRankingStepTitle = ({ rankingStep, totalSims, completedSims }: ProgressMetrics, topResults = BULK_SIM_DEFAULT_TOP_RESULTS): string => {
 	const candidates = Math.max(0, totalSims - 1);
 	const left = Math.max(0, totalSims - completedSims - 1);
 	if (!candidates) return i18n.t('bulk_tab.progress.baseline_round');
-	switch (bulkSimStageName(bulkStage)) {
-		case 'cull':
-			return i18n.t('bulk_tab.progress.cull_rounds', { left, goal: Math.min(topResults || candidates, candidates) });
-		case 'finalist':
-			return i18n.t('bulk_tab.progress.finalist_rounds', { count: left });
+	switch (bulkRankingStepName(rankingStep)) {
+		case 'narrow':
+			return i18n.t('bulk_tab.progress.narrow_step', { left, goal: Math.min(topResults || candidates, candidates) });
+		case 'sort':
+			return i18n.t('bulk_tab.progress.sort_step', { count: left });
 		default:
 			return i18n.t('bulk_tab.progress.refining_rounds');
 	}
@@ -47,7 +47,7 @@ export async function runCoreBulkSim(
 
 	const updateProgress = (progress: ProgressMetrics) => {
 		if (progress.totalIterations <= 0) return;
-		context.setSimProgress(progress, bulkSimStageTitle(progress, overrides.topResults));
+		context.setSimProgress(progress, bulkRankingStepTitle(progress, overrides.topResults));
 	};
 
 	const result = await context.runWithBulkAbort(context.simUI.sim.runBulkSim(updateProgress, bulkSettings, signal, overrides), signal);
@@ -69,7 +69,7 @@ export async function runCoreBulkSim(
 
 	context.debugOptimisationRound('core bulk sim complete', {
 		durationSeconds: result.timings?.totalSeconds ?? 0,
-		stageMetrics: result.stageMetrics,
+		stepMetrics: result.stepMetrics,
 		topGearResults: topGearResults.map((topResult, index) => ({
 			rank: index + 1,
 			avg: topResult.dpsMetrics.avg,
@@ -80,7 +80,7 @@ export async function runCoreBulkSim(
 	return {
 		referenceDpsMetrics: result.baseline.dpsMetrics,
 		topGearResults,
-		iterations: result.stageMetrics.at(-1)?.iterations ?? 0,
+		iterations: result.stepMetrics.at(-1)?.iterations ?? 0,
 		metrics: getCoreBulkSimTrackingMetrics(result),
 	};
 }

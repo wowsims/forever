@@ -13,8 +13,8 @@ export const NATIVE_ITERATIONS_LIMIT = 10_000_000;
 export const WEB_COMBINATIONS_LIMIT = 5_000;
 export const NATIVE_COMBINATIONS_LIMIT = 100_000;
 
-/** The cull stage while candidates outside the shown rows run, then the finalist part. */
-export type BulkSimStageName = 'cull' | 'finalist';
+/** The narrow step while candidates outside the shown rows run, then the sort step. */
+export type BulkRankingStepName = 'narrow' | 'sort';
 
 export interface TopGearResult {
 	gear: Gear;

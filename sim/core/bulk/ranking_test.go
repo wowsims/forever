@@ -17,7 +17,7 @@ type rankingValues func(lane, round int32) []float64
 type decidedRound struct {
 	live         []int32
 	decision     rounds.Decision
-	stage        proto.BulkSimStage
+	step         proto.BulkRankingStep
 	ceilingDrops int32 // The ceiling's drops up to this round, this round's included.
 	errorPct     float64
 	target       float64
@@ -41,7 +41,7 @@ func runRanking(t *testing.T, ranking *bulkRanking, values rankingValues) []deci
 		}
 		decision := ranking.Decide(round, slices.Clone(live), blocks)
 		errorPct, target := ranking.precisionProgress()
-		decidedRounds = append(decidedRounds, decidedRound{live: slices.Clone(live), decision: decision, stage: ranking.stage, ceilingDrops: ranking.ceilingDrops, errorPct: errorPct, target: target})
+		decidedRounds = append(decidedRounds, decidedRound{live: slices.Clone(live), decision: decision, step: ranking.step, ceilingDrops: ranking.ceilingDrops, errorPct: errorPct, target: target})
 		live = slices.DeleteFunc(live, func(lane int32) bool { return slices.Contains(decision.Leave, lane) })
 		if decision.End {
 			break
@@ -369,7 +369,7 @@ func TestBulkRankingEndsAFieldOfNearTiesOnTheTieMargin(t *testing.T) {
 	}
 	culledAt, settledAt := firstBlockPast(bulkRankingThreshold(8)), firstBlockPast(BulkRankingSettleZ)
 	if culledAt <= BulkRankingResultFloorIterations || settledAt <= culledAt {
-		t.Fatalf("the cull part ends at %d and the rows tie at %d, so the values prove little", culledAt, settledAt)
+		t.Fatalf("the narrow step ends at %d and the rows tie at %d, so the values prove little", culledAt, settledAt)
 	}
 	for _, target := range []float64{0, 0.2} {
 		request := bulkSimTestRequest(100, 8)
@@ -379,9 +379,9 @@ func TestBulkRankingEndsAFieldOfNearTiesOnTheTieMargin(t *testing.T) {
 		}
 		ranking := newBulkRanking(8, 3, request.BaseRequest.SimOptions)
 		decidedRounds := runRanking(t, ranking, values)
-		if ranking.cullSnapshot.iterations != culledAt || ranking.tieDrops != 5 || ranking.thresholdDrops != 0 || ranking.ceilingDrops != 0 {
-			t.Errorf("target %v: the cull part ended at %d iterations with %d tie, %d threshold and %d ceiling drops, want %d with every candidate outside the shown rows a tie drop",
-				target, ranking.cullSnapshot.iterations, ranking.tieDrops, ranking.thresholdDrops, ranking.ceilingDrops, culledAt)
+		if ranking.narrowSnapshot.iterations != culledAt || ranking.tieDrops != 5 || ranking.thresholdDrops != 0 || ranking.ceilingDrops != 0 {
+			t.Errorf("target %v: the narrow step ended at %d iterations with %d tie, %d threshold and %d ceiling drops, want %d with every candidate outside the shown rows a tie drop",
+				target, ranking.narrowSnapshot.iterations, ranking.tieDrops, ranking.thresholdDrops, ranking.ceilingDrops, culledAt)
 		}
 		if got := int32(len(decidedRounds)) * BulkRankingBlockIterations; got != settledAt || got >= ranking.maxIterations/10 {
 			t.Errorf("target %v: the rows finished at %d iterations, want the tie at %d, far before the cap of %d", target, got, settledAt, ranking.maxIterations)
@@ -503,8 +503,8 @@ func TestBulkRankingShowsTheRowsInTheirSettledOrder(t *testing.T) {
 	}
 }
 
-// The stage is Cull while a candidate outside the shown rows runs, Finalist after.
-func TestBulkRankingReportsTheCullStageUntilOnlyShownRowsRun(t *testing.T) {
+// The step is Narrow while a candidate outside the shown rows runs, Sort after.
+func TestBulkRankingReportsTheNarrowStepUntilOnlyShownRowsRun(t *testing.T) {
 	gaps := map[int32]float64{2: 2, 3: 0.3}
 	ranking := newBulkRanking(3, 1, defaultTarget)
 	decidedRounds := runRanking(t, ranking, func(lane, round int32) []float64 {
@@ -518,16 +518,16 @@ func TestBulkRankingReportsTheCullStageUntilOnlyShownRowsRun(t *testing.T) {
 	})
 	ended := max(leftIn(decidedRounds, 2), leftIn(decidedRounds, 3))
 	for round, decided := range decidedRounds {
-		want := proto.BulkSimStage_BulkSimStageCull
+		want := proto.BulkRankingStep_BulkRankingStepNarrow
 		if round >= ended {
-			want = proto.BulkSimStage_BulkSimStageFinalist
+			want = proto.BulkRankingStep_BulkRankingStepSort
 		}
-		if decided.stage != want {
-			t.Fatalf("round %d reports %v, want %v", round, decided.stage, want)
+		if decided.step != want {
+			t.Fatalf("round %d reports %v, want %v", round, decided.step, want)
 		}
 	}
-	if ranking.cullSnapshot.iterations != int32(ended+1)*BulkRankingBlockIterations {
-		t.Errorf("the cull part ended at %d iterations, want %d", ranking.cullSnapshot.iterations, (ended+1)*BulkRankingBlockIterations)
+	if ranking.narrowSnapshot.iterations != int32(ended+1)*BulkRankingBlockIterations {
+		t.Errorf("the narrow step ended at %d iterations, want %d", ranking.narrowSnapshot.iterations, (ended+1)*BulkRankingBlockIterations)
 	}
 }
 
@@ -583,9 +583,9 @@ func swinging(offset, phase, amplitude float64) []float64 {
 	})
 }
 
-// With a Target ± both parts carry the widest ± of the shown rows and the baseline with its target, narrowing to the
+// With a Target ± both steps carry the widest ± of the shown rows and the baseline with its target, narrowing to the
 // result's; a run with a count carries neither.
-func TestBulkRankingCarriesTheWidestErrorInBothParts(t *testing.T) {
+func TestBulkRankingCarriesTheWidestErrorInBothSteps(t *testing.T) {
 	values := func(lane, _ int32) []float64 {
 		// Lane 3 trails lane 1 by 1 ± 20 and leaves on the tie margin from the result floor; lane 2 trails by 55 and leaves at once.
 		return [][]float64{swinging(-100, 1, 10), swinging(5, 1, 10), swinging(-50, 1, 10), swinging(4, -1, 10)}[lane]
@@ -596,33 +596,33 @@ func TestBulkRankingCarriesTheWidestErrorInBothParts(t *testing.T) {
 		ranking := newBulkRanking(3, 1, options)
 		decidedRounds := runRanking(t, ranking, values)
 		last := len(decidedRounds) - 1
-		culling, previous := 0, math.Inf(1)
+		narrowRounds, previous := 0, math.Inf(1)
 		for round, decided := range decidedRounds {
-			if decided.stage == proto.BulkSimStage_BulkSimStageCull {
-				culling++
+			if decided.step == proto.BulkRankingStep_BulkRankingStepNarrow {
+				narrowRounds++
 			}
 			if options.Precision == nil {
 				if decided.errorPct != 0 || decided.target != 0 {
-					t.Fatalf("%v, round %d in stage %v: ± %v against %v, want neither", options, round, decided.stage, decided.errorPct, decided.target)
+					t.Fatalf("%v, round %d in step %v: ± %v against %v, want neither", options, round, decided.step, decided.errorPct, decided.target)
 				}
 				continue
 			}
 			if decided.target != target {
-				t.Fatalf("%v, round %d in stage %v: target %v, want %v", options, round, decided.stage, decided.target, target)
+				t.Fatalf("%v, round %d in step %v: target %v, want %v", options, round, decided.step, decided.target, target)
 			}
 			if decided.errorPct <= 0 || decided.errorPct > previous || (round < last && (round+1)*BulkRankingBlockIterations >= BulkRankingResultFloorIterations && decided.errorPct <= target) {
 				t.Fatalf("%v, round %d: ± %v after %v, want one that narrows and stays over the target %v until the end", options, round, decided.errorPct, previous, target)
 			}
 			previous = decided.errorPct
 		}
-		if culling == 0 {
-			t.Fatalf("%v: no round in the cull part, so the check above proves little", options)
+		if narrowRounds == 0 {
+			t.Fatalf("%v: no round in the narrow step, so the check above proves little", options)
 		}
 		if options.Precision == nil {
 			continue
 		}
 		result := bulkRankingResult(ranking, GetBulkSimBaselineGear(request), bulkSimCandidates(request), 101, 1)
-		if observed := result.StageMetrics[len(result.StageMetrics)-1].ObservedErrorPct; decidedRounds[last].errorPct != observed {
+		if observed := result.StepMetrics[len(result.StepMetrics)-1].ObservedErrorPct; decidedRounds[last].errorPct != observed {
 			t.Errorf("%v: the run ends at ± %v, the result's widest ± is %v", options, decidedRounds[last].errorPct, observed)
 		}
 	}

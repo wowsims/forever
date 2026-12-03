@@ -1,10 +1,17 @@
-import { BulkSimStage, type ProgressMetrics } from '@generated/proto/api';
+import { BulkRankingStep, type ProgressMetrics } from '@generated/proto/api';
 import { describe, expect, it } from 'vitest';
 
 import { batchSecondsRemaining, candidateGearProgress, requestIterationsProgress, simProgress } from './progress';
 
 const metrics = (fields: Partial<ProgressMetrics>) =>
-	({ completedIterations: 0, totalIterations: 0, completedSims: 0, totalSims: 0, bulkStage: BulkSimStage.BulkSimStageUnknown, ...fields }) as ProgressMetrics;
+	({
+		completedIterations: 0,
+		totalIterations: 0,
+		completedSims: 0,
+		totalSims: 0,
+		rankingStep: BulkRankingStep.BulkRankingStepUnknown,
+		...fields,
+	}) as ProgressMetrics;
 
 describe('candidateGearProgress', () => {
 	it('reports the stage and title alone until it can be measured', () => {
@@ -33,7 +40,7 @@ describe('simProgress', () => {
 		// The ranking's lanes leave long before its iterations are run: 91 of 97 gone at 15 % of the iterations.
 		const progress = simProgress(
 			metrics({ totalIterations: 100_000, completedIterations: 15_000, totalSims: 97, completedSims: 91 }),
-			'cull',
+			'narrow',
 			0,
 			30_000,
 			true,
@@ -45,7 +52,7 @@ describe('simProgress', () => {
 	it('reads out the ranking’s ± against its target with power tools and the target alone before a ±, and nothing without power tools or with a count', () => {
 		const at = (fields: Partial<ProgressMetrics>, powerTools = true) =>
 			simProgress(
-				metrics({ totalIterations: 100, completedIterations: 50, bulkStage: BulkSimStage.BulkSimStageFinalist, ...fields }),
+				metrics({ totalIterations: 100, completedIterations: 50, rankingStep: BulkRankingStep.BulkRankingStepSort, ...fields }),
 				'title',
 				0,
 				1000,

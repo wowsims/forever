@@ -103,7 +103,7 @@ func TestBulkRankingSessionMatchesTheRuleInMemory(t *testing.T) {
 		ranking := newBulkRanking(20, 3, request.BaseRequest.SimOptions)
 		decidedRounds := runRanking(t, ranking, values)
 		want := bulkRankingResult(ranking, GetBulkSimBaselineGear(request), bulkSimCandidates(request), 101, 4)
-		if ranking.thresholdDrops == 0 || ranking.tieDrops == 0 || ranking.cullSnapshot.iterations == 0 || !ranking.cullDone {
+		if ranking.thresholdDrops == 0 || ranking.tieDrops == 0 || ranking.narrowSnapshot.iterations == 0 || !ranking.narrowDone {
 			t.Fatalf("target %v: the values drop nothing by the threshold or the tie margin, or never settle, so they prove little", target)
 		}
 

@@ -83,7 +83,7 @@ func bulkRankingCandidates(request *proto.BulkSimRequest) []BulkSimCandidate {
 func withoutTimings(result *proto.BulkSimResult) *proto.BulkSimResult {
 	result = googleProto.Clone(result).(*proto.BulkSimResult)
 	result.Timings = nil
-	for _, metrics := range result.StageMetrics {
+	for _, metrics := range result.StepMetrics {
 		metrics.DurationSeconds, metrics.Concurrency = 0, 0
 	}
 	return result
@@ -105,7 +105,7 @@ func TestBulkSimRankingGivesTheSameResultOnAnyWorkerCount(t *testing.T) {
 }
 
 // The shown rows come by mean with metrics from their own values, the paired errors pair each row with the next and
-// with the baseline, and the stage metrics hold the cull and the finalist part.
+// with the baseline, and the step metrics hold the narrow and the sort step.
 func TestBulkSimRankingResultRanksTheShownRowsWithTheirPairedErrors(t *testing.T) {
 	request := bulkSimWeaponRequest(12, 10, 0)
 	result := runBulkRanking(request, bulkRankingCandidates(request), 3, 3, nil, simsignals.CreateSignals())
@@ -147,28 +147,28 @@ func TestBulkSimRankingResultRanksTheShownRowsWithTheirPairedErrors(t *testing.T
 			t.Errorf("row %d ranks above a lower mean", i)
 		}
 	}
-	stages := core.MapSlice(result.StageMetrics, func(metrics *proto.BulkSimStageMetrics) proto.BulkSimStage { return metrics.Stage })
-	if want := []proto.BulkSimStage{proto.BulkSimStage_BulkSimStageCull, proto.BulkSimStage_BulkSimStageFinalist}; !slices.Equal(stages, want) {
-		t.Fatalf("stages %v, want %v", stages, want)
+	steps := core.MapSlice(result.StepMetrics, func(metrics *proto.BulkRankingStepMetrics) proto.BulkRankingStep { return metrics.Step })
+	if want := []proto.BulkRankingStep{proto.BulkRankingStep_BulkRankingStepNarrow, proto.BulkRankingStep_BulkRankingStepSort}; !slices.Equal(steps, want) {
+		t.Fatalf("steps %v, want %v", steps, want)
 	}
-	cull, finalist := result.StageMetrics[0], result.StageMetrics[1]
-	if cull.InputGearSets != 12 || cull.Survivors != 3 || finalist.InputGearSets != 3 || finalist.Survivors != 3 {
-		t.Errorf("gear sets in and out: cull %d to %d, finalist %d to %d", cull.InputGearSets, cull.Survivors, finalist.InputGearSets, finalist.Survivors)
+	narrowStep, sortStep := result.StepMetrics[0], result.StepMetrics[1]
+	if narrowStep.InputGearSets != 12 || narrowStep.Survivors != 3 || sortStep.InputGearSets != 3 || sortStep.Survivors != 3 {
+		t.Errorf("gear sets in and out: narrow %d to %d, sort %d to %d", narrowStep.InputGearSets, narrowStep.Survivors, sortStep.InputGearSets, sortStep.Survivors)
 	}
-	if finalist.Iterations != baseline.DpsMetrics.AggregatorData.N || cull.Iterations > finalist.Iterations {
-		t.Errorf("the cull part ran to %d iterations and the finalist part to %d, where the baseline ran %d", cull.Iterations, finalist.Iterations, baseline.DpsMetrics.AggregatorData.N)
+	if sortStep.Iterations != baseline.DpsMetrics.AggregatorData.N || narrowStep.Iterations > sortStep.Iterations {
+		t.Errorf("the narrow step ran to %d iterations and the sort step to %d, where the baseline ran %d", narrowStep.Iterations, sortStep.Iterations, baseline.DpsMetrics.AggregatorData.N)
 	}
-	if finalist.BestCandidateAvgDps != result.TopResults[0].DpsMetrics.Avg || finalist.BaselineAvgDps != baseline.DpsMetrics.Avg {
-		t.Errorf("the finalist part's averages %v and %v", finalist.BestCandidateAvgDps, finalist.BaselineAvgDps)
+	if sortStep.BestCandidateAvgDps != result.TopResults[0].DpsMetrics.Avg || sortStep.BaselineAvgDps != baseline.DpsMetrics.Avg {
+		t.Errorf("the sort step's averages %v and %v", sortStep.BestCandidateAvgDps, sortStep.BaselineAvgDps)
 	}
-	if cull.TargetErrorPct != 0 || cull.ObservedErrorPct != 0 || cull.Concurrency != 3 {
-		t.Errorf("cull stage metrics %v", cull)
+	if narrowStep.TargetErrorPct != 0 || narrowStep.ObservedErrorPct != 0 || narrowStep.Concurrency != 3 {
+		t.Errorf("narrow step metrics %v", narrowStep)
 	}
 }
 
-// Progress names the cull stage until only shown rows run, then the finalist stage, counts lanes that left among every lane,
+// Progress names the narrow step until only shown rows run, then the sort step, counts lanes that left among every lane,
 // never reads more iterations than its total, and its fraction never falls.
-func TestBulkSimRankingReportsItsStagesInOrder(t *testing.T) {
+func TestBulkSimRankingReportsItsStepsInOrder(t *testing.T) {
 	request := bulkSimWeaponRequest(12, 1, 0.1)
 	progress := make(chan *proto.ProgressMetrics, 10000)
 	result := runBulkRanking(request, bulkRankingCandidates(request), 3, 3, progress, simsignals.CreateSignals())
@@ -183,7 +183,7 @@ func TestBulkSimRankingReportsItsStagesInOrder(t *testing.T) {
 	if len(messages) == 0 {
 		t.Fatalf("no progress")
 	}
-	finalist := false
+	sorting := false
 	shown := 0.0
 	for _, message := range messages {
 		if fraction := float64(message.CompletedIterations) / float64(message.TotalIterations); fraction < shown {
@@ -191,15 +191,15 @@ func TestBulkSimRankingReportsItsStagesInOrder(t *testing.T) {
 		} else {
 			shown = fraction
 		}
-		switch message.BulkStage {
-		case proto.BulkSimStage_BulkSimStageCull:
-			if finalist {
-				t.Fatalf("the cull stage came back after the finalist stage")
+		switch message.RankingStep {
+		case proto.BulkRankingStep_BulkRankingStepNarrow:
+			if sorting {
+				t.Fatalf("the narrow step came back after the sort step")
 			}
-		case proto.BulkSimStage_BulkSimStageFinalist:
-			finalist = true
+		case proto.BulkRankingStep_BulkRankingStepSort:
+			sorting = true
 		default:
-			t.Fatalf("progress names stage %v", message.BulkStage)
+			t.Fatalf("progress names step %v", message.RankingStep)
 		}
 		if message.CompletedIterations > message.TotalIterations || message.ProjectedIterations < message.TotalIterations || message.TotalSims != 13 || message.CompletedSims > 13 {
 			t.Fatalf("progress %v", message)
@@ -208,14 +208,14 @@ func TestBulkSimRankingReportsItsStagesInOrder(t *testing.T) {
 			t.Fatalf("progress of a run with a count carries ± %v against %v", message.PrecisionError, message.PrecisionTarget)
 		}
 	}
-	if last := messages[len(messages)-1]; last.BulkStage != proto.BulkSimStage_BulkSimStageFinalist || last.CompletedSims != 13 || last.CompletedIterations != last.TotalIterations {
-		t.Errorf("the last progress is %v, want every lane done in the finalist stage", last)
+	if last := messages[len(messages)-1]; last.RankingStep != proto.BulkRankingStep_BulkRankingStepSort || last.CompletedSims != 13 || last.CompletedIterations != last.TotalIterations {
+		t.Errorf("the last progress is %v, want every lane done in the sort step", last)
 	}
 }
 
-// With a Target ±, progress in both parts carries the widest ± among the shown rows and the baseline with its target,
+// With a Target ±, progress in both steps carries the widest ± among the shown rows and the baseline with its target,
 // from the first decision on, the last report at the result's.
-func TestBulkSimRankingProgressCarriesTheWidestErrorInBothParts(t *testing.T) {
+func TestBulkSimRankingProgressCarriesTheWidestErrorInBothSteps(t *testing.T) {
 	const target = 1
 	request := bulkSimWeaponRequest(12, 10, 0)
 	request.BaseRequest.SimOptions.Precision = &proto.SimPrecision{TargetErrorPct: target}
@@ -225,27 +225,27 @@ func TestBulkSimRankingProgressCarriesTheWidestErrorInBothParts(t *testing.T) {
 	if result.Error != nil {
 		t.Fatalf("bulk sim failed: %s", result.Error.Message)
 	}
-	var culling, finalist []*proto.ProgressMetrics
+	var narrowing, sorting []*proto.ProgressMetrics
 	decided := false
 	for message := range progress {
 		if message.PrecisionTarget != target || message.PrecisionError < 0 || (decided && message.PrecisionError == 0) {
-			t.Fatalf("progress in stage %v carries ± %v against %v, want a target of %v and a ± once the rule decided", message.BulkStage, message.PrecisionError, message.PrecisionTarget, target)
+			t.Fatalf("progress in step %v carries ± %v against %v, want a target of %v and a ± once the rule decided", message.RankingStep, message.PrecisionError, message.PrecisionTarget, target)
 		}
 		decided = decided || message.PrecisionError > 0
-		if message.BulkStage == proto.BulkSimStage_BulkSimStageCull {
-			culling = append(culling, message)
+		if message.RankingStep == proto.BulkRankingStep_BulkRankingStepNarrow {
+			narrowing = append(narrowing, message)
 			continue
 		}
-		finalist = append(finalist, message)
+		sorting = append(sorting, message)
 		if message.PrecisionError <= 0 {
-			t.Fatalf("progress in the finalist part carries ± %v, want one", message.PrecisionError)
+			t.Fatalf("progress in the sort step carries ± %v, want one", message.PrecisionError)
 		}
 	}
-	if len(culling) == 0 || len(finalist) == 0 {
-		t.Fatalf("%d reports in the cull part and %d in the finalist part, want both", len(culling), len(finalist))
+	if len(narrowing) == 0 || len(sorting) == 0 {
+		t.Fatalf("%d reports in the narrow step and %d in the sort step, want both", len(narrowing), len(sorting))
 	}
-	last := finalist[len(finalist)-1]
-	if observed := result.StageMetrics[len(result.StageMetrics)-1].ObservedErrorPct; last.PrecisionError != observed {
+	last := sorting[len(sorting)-1]
+	if observed := result.StepMetrics[len(result.StepMetrics)-1].ObservedErrorPct; last.PrecisionError != observed {
 		t.Errorf("the last report carries ± %v, the result's widest ± is %v", last.PrecisionError, observed)
 	}
 }
@@ -311,10 +311,10 @@ func TestBulkSimRankingFinishesAtThePrecisionOfTheBaseRequest(t *testing.T) {
 		if result.Error != nil {
 			t.Fatalf("bulk sim failed: %s", result.Error.Message)
 		}
-		finalist := result.StageMetrics[len(result.StageMetrics)-1]
+		sortStep := result.StepMetrics[len(result.StepMetrics)-1]
 		n := result.Baseline.DpsMetrics.AggregatorData.N
-		if finalist.TargetErrorPct != target || finalist.ObservedErrorPct > target || finalist.ObservedErrorPct == 0 {
-			t.Errorf("target %v: the finalist part met %v with a widest ± of %v", target, finalist.TargetErrorPct, finalist.ObservedErrorPct)
+		if sortStep.TargetErrorPct != target || sortStep.ObservedErrorPct > target || sortStep.ObservedErrorPct == 0 {
+			t.Errorf("target %v: the sort step met %v with a widest ± of %v", target, sortStep.TargetErrorPct, sortStep.ObservedErrorPct)
 		}
 		for _, row := range append([]*proto.BulkGearResult{result.Baseline}, result.TopResults...) {
 			metrics := row.DpsMetrics
@@ -372,8 +372,8 @@ func TestBulkSimWithoutCandidatesRunsTheBaselineToTheSingleSimsRule(t *testing.T
 	if result.Error != nil {
 		t.Fatalf("bulk sim failed: %s", result.Error.Message)
 	}
-	if got := result.Baseline.DpsMetrics.AggregatorData.N; got != 2500 || len(result.TopResults) != 0 || len(result.StageMetrics) != 0 {
-		t.Fatalf("baseline ran %d iterations with %d rows and %d stages, want 2,500 alone", got, len(result.TopResults), len(result.StageMetrics))
+	if got := result.Baseline.DpsMetrics.AggregatorData.N; got != 2500 || len(result.TopResults) != 0 || len(result.StepMetrics) != 0 {
+		t.Fatalf("baseline ran %d iterations with %d rows and %d steps, want 2,500 alone", got, len(result.TopResults), len(result.StepMetrics))
 	}
 }
 

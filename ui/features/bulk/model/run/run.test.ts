@@ -1,5 +1,5 @@
 import { saveEnchantPreset, setEnchantPresetChecked } from '@features/enchant-presets/model/enchant_presets';
-import { BulkEnchantSlotOptions, BulkSettings, BulkSimStage, ProgressMetrics } from '@generated/proto/api';
+import { BulkEnchantSlotOptions, BulkRankingStep, BulkSettings, ProgressMetrics } from '@generated/proto/api';
 import { APLListItem, APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import { Encounter, type EquipmentSpec, ItemSlot, ItemSpec, ItemType, Profession, Race, Stat, Target } from '@generated/proto/common';
 import {
@@ -563,8 +563,8 @@ describe('runBulkBatch', () => {
 		vi.mocked(runCoreBulkSim).mockImplementation(async (...args) => {
 			framesAtStart.push(bulkProgress(host.player)!.stage);
 			const sims = (args[3].candidates?.length ?? 0) + 1;
-			const tick = (bulkStage: BulkSimStage, completedIterations: number, totalIterations: number) => {
-				args[0].setSimProgress(ProgressMetrics.create({ bulkStage, completedIterations, totalIterations, totalSims: sims }), 'title');
+			const tick = (rankingStep: BulkRankingStep, completedIterations: number, totalIterations: number) => {
+				args[0].setSimProgress(ProgressMetrics.create({ rankingStep, completedIterations, totalIterations, totalSims: sims }), 'title');
 				record();
 				const { current, total, readout } = bulkProgress(host.player)!;
 				bars.push(`${Math.ceil(current!)}/${total} ${readout}`);
@@ -572,11 +572,11 @@ describe('runBulkBatch', () => {
 			record();
 			// The runner's counts against the estimate's 30,000, then a total raised past it when the rows take longer to
 			// settle, whose first tick reads lower and leaves the progress where it was.
-			tick(BulkSimStage.BulkSimStageCull, 0, sims * 10_000);
-			tick(BulkSimStage.BulkSimStageCull, 7_500, sims * 10_000);
-			tick(BulkSimStage.BulkSimStageFinalist, 9_000, sims * 15_000);
-			tick(BulkSimStage.BulkSimStageFinalist, 30_000, sims * 15_000);
-			tick(BulkSimStage.BulkSimStageFinalist, sims * 15_000, sims * 15_000);
+			tick(BulkRankingStep.BulkRankingStepNarrow, 0, sims * 10_000);
+			tick(BulkRankingStep.BulkRankingStepNarrow, 7_500, sims * 10_000);
+			tick(BulkRankingStep.BulkRankingStepSort, 9_000, sims * 15_000);
+			tick(BulkRankingStep.BulkRankingStepSort, 30_000, sims * 15_000);
+			tick(BulkRankingStep.BulkRankingStepSort, sims * 15_000, sims * 15_000);
 			return echoCandidates(...args) as never;
 		});
 

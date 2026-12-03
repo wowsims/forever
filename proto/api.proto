@@ -136,9 +136,7 @@ message Raid {
 }
 
 message SimOptions {
-	// Without precision, the run's count. With it, the cap when precision.max_iteration_multiplier is 0, and no cap at 0 or
-	// below. Stat weights and the stat sweep run it as their count without a target and ignore it with one. Batch
-	// finishes its shown rows at it without precision and ignores it with precision.
+	SimPrecision precision = 10; // Set, the run is Target ±; unset, it runs iterations.
 	int32 iterations = 1;
 	int64 random_seed = 2;
 	bool debug = 3; // Enables debug logging.
@@ -147,7 +145,6 @@ message SimOptions {
 	bool save_all_values = 7; // Only used internally.
 	bool interactive = 8; // Enables interactive mode.
 	bool use_labeled_rands = 9; // Use test level RNG.
-	SimPrecision precision = 10; // Set, the run is Target ±; unset, it runs iterations.
 }
 
 enum PrecisionMetric {
@@ -162,7 +159,7 @@ enum PrecisionMetric {
 message SimPrecision {
 	double target_error_pct = 1; // In percent of the mean; a run with one of 0 or below, or one that is not a number, ends with an error.
 	PrecisionMetric metric = 2; // The single sim's stop. Batch ranks on raid DPS whatever it names.
-	int32 max_iteration_multiplier = 3; // Caps the run at this many thousand iterations; 0 leaves the cap to SimOptions.iterations.
+	int32 max_iteration_multiplier = 3; // Caps the run at this many thousand iterations; 0 leaves the cap to SimOptions.iterations, and that at 0 or below means no cap.
 }
 
 message MetricSums {
@@ -644,18 +641,15 @@ message RaidSimResultCombinationCloseRequest {
 }
 
 // RPC BulkSim
-enum BulkSimStage {
-	BulkSimStageUnknown = 0;
-	BulkSimStageError = 1;
-	reserved 2;
-	reserved "BulkSimStageReforge";
-	// Low, Medium and High stay declared and are not sent; Batch sends Cull, then Finalist.
-	BulkSimStageLow = 3;
-	BulkSimStageMedium = 4;
-	BulkSimStageHigh = 5;
-	BulkSimStageFinalist = 6;
-	BulkSimStageComplete = 7;
-	BulkSimStageCull = 8; // Candidates outside the shown rows still run.
+enum BulkRankingStep {
+	BulkRankingStepUnknown = 0;
+	BulkRankingStepError = 1;
+	reserved 2, 3, 4, 5;
+	reserved "BulkSimStageReforge", "BulkSimStageLow", "BulkSimStageMedium", "BulkSimStageHigh";
+	// Batch sends Narrow, then Sort.
+	BulkRankingStepSort = 6;
+	BulkRankingStepComplete = 7;
+	BulkRankingStepNarrow = 8; // Candidates outside the shown rows still run.
 }
 
 message BulkSimRequest {
@@ -1160,7 +1154,7 @@ message ProgressMetrics {
 	StatWeightsResult final_weight_result = 7;
 	BulkSimResult final_bulk_sim_result = 10;
 	ReforgeOptimizeResult final_reforge_result = 11;
-	BulkSimStage bulk_stage = 12;
+	BulkRankingStep ranking_step = 12;
 	StatSweepResult final_sweep_result = 14;
 	StatSweepResult sweep_lanes = 15; // A running stat sweep's lanes, every one that has left so far.
 	double precision_error = 16; // The ± the run's rule stops on, as its last decision left it, in the target's unit; 0 before its first decision.
@@ -1201,7 +1195,7 @@ message BulkSimResult {
 	repeated BulkGearResult top_results = 2;
 	reserved 3;
 	reserved "optimized_candidates";
-	repeated BulkSimStageMetrics stage_metrics = 4;
+	repeated BulkRankingStepMetrics step_metrics = 4;
 	BulkSimTimings timings = 5;
 	ErrorOutcome error = 6;
 }
@@ -1221,8 +1215,8 @@ message BulkGearResult {
 	int32 tie_group = 8;
 }
 
-message BulkSimStageMetrics {
-	BulkSimStage stage = 1;
+message BulkRankingStepMetrics {
+	BulkRankingStep step = 1;
 	int32 input_gear_sets = 2;
 	int32 survivors = 3;
 	int32 iterations = 4;
@@ -1237,11 +1231,9 @@ message BulkSimStageMetrics {
 message BulkSimTimings {
 	double total_seconds = 1;
 	double simming_seconds = 2;
-	// Low, medium and high stay declared and are not sent.
-	double low_stage_seconds = 3;
-	double medium_stage_seconds = 4;
-	double high_stage_seconds = 5;
-	double finalist_stage_seconds = 6;
+	reserved 3, 4, 5;
+	reserved "low_stage_seconds", "medium_stage_seconds", "high_stage_seconds";
+	double sort_step_seconds = 6;
 }
 
 message BulkCombinationCountRequest {
@@ -1272,14 +1264,14 @@ message BulkCandidatesResult {
 message BulkRankingOpenRequest {
 	string session = 1;
 	BulkSimRequest request = 2; // Its base request's seed is the run's, never 0; its precision or count sets the finish rule and the tie margin.
-	int32 workers = 3; // The workers the blocks run on, for the stage metrics.
+	int32 workers = 3; // The workers the blocks run on, for the step metrics.
 }
 message BulkRankingOpenResult {
 	ErrorOutcome error = 1;
 	int32 lanes = 2;
 	int32 max_iterations = 3; // Per lane.
 	int64 projected_iterations = 4; // The progress bar's total until the first round is decided.
-	BulkSimStage stage = 5; // Until the first round is decided.
+	BulkRankingStep step = 5; // Until the first round is decided.
 	double target_error_pct = 6; // The Target ± the shown rows and the baseline finish on; 0 with a count.
 }
 message BulkRankingBlock {
@@ -1296,11 +1288,11 @@ message BulkRankingDecideResult {
 	repeated int32 leave = 1;
 	bool end = 2;
 	int64 projected_iterations = 3;
-	BulkSimStage stage = 4;
+	BulkRankingStep step = 4;
 	BulkSimResult result = 5; // Set when end is.
 	ErrorOutcome error = 6; // Ends the run; the session is closed.
 	double baseline_dps = 7; // The baseline's mean so far.
-	double error_pct = 8; // With a Target ±, the widest 95 % ± among the shown rows and the baseline, in both parts; 0 with a count.
+	double error_pct = 8; // With a Target ±, the widest 95 % ± among the shown rows and the baseline, in both steps; 0 with a count.
 }
 message BulkRankingCloseRequest {
 	string session = 1;

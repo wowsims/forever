@@ -15,9 +15,8 @@ paths and TypeScript adds no floats.
 ## Where things live
 
 - Protos: `proto/api.proto` (`BulkSimRequest`, `BulkSettings`, `BulkGearCandidate`, `BulkSimResult`,
-  `BulkGearResult`, `BulkSimStageMetrics`, `BulkCombinationCountRequest`, `BulkCandidatesRequest`). `BulkSimStage`
-  sends Cull, then Finalist, then Complete; Error ends a failed run. Low, Medium and High stay declared and are not
-  sent. The session's messages are `BulkRankingOpenRequest`, `BulkRankingDecideRequest`, `BulkRankingBlock`
+  `BulkGearResult`, `BulkRankingStepMetrics`, `BulkCombinationCountRequest`, `BulkCandidatesRequest`). `BulkRankingStep`
+  sends Narrow, then Sort, then Complete; Error ends a failed run. The session's messages are `BulkRankingOpenRequest`, `BulkRankingDecideRequest`, `BulkRankingBlock`
   and `BulkRankingCloseRequest` with their results.
 - Candidate generator, `sim/core/bulk`: `generator.go` (selected items, grouped slot pairs, combination table),
   `weapons.go` (main-hand/off-hand combos, imbue adjustment), `enchants.go` (enchant variants), `slots.go` (bulk
@@ -32,7 +31,7 @@ paths and TypeScript adds no floats.
   `bulkCombinationCount`, `bulkCandidates` and the session's `bulkRankingOpen`, `bulkRankingDecide` and `bulkRankingClose`.
 - Request building: `Sim.runBulkSim`, `getBulkCombinationCount` and `getBulkCandidates` in `ui/sim/sim.ts`;
   `ui/sim/bulk/gear_database.ts` (the request's SimDatabase); `ui/sim/bulk/utils.ts` (`dedupeGearSets`,
-  `bulkSimStageName`).
+  `bulkRankingStepName`).
 - Browser runner: `ui/sim/wasm/bulk_sim/index.ts` (`runConcurrentBulkSim`, Batch on `runLanes` with the session)
   and `estimate.ts` (the run card's estimate).
 - Feature: `ui/features/bulk/model/run/run.ts` (`runBulkBatch`, cancel, combination refresh), `run/core_sim.ts`,
@@ -155,9 +154,9 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   margin (a tie drop): with d its paired difference to the cutoff and se its paired standard error, it leaves when
   se > 0 and h(C) · se − d ≤ the tie margin of the lower of the two means. The tie margin is the request's Target ±, or
   `rounds.DefaultTargetErrorPct` (the UI's default target) with a count, and is the smallest difference the ranking
-  tells apart in both parts. Then the ceiling L(n) = max(shown + max(shown, 5), ceil(C · 100 / n)) drops the lowest
+  tells apart in both steps. Then the ceiling L(n) = max(shown + max(shown, 5), ceil(C · 100 / n)) drops the lowest
   means: a cost bound, not a test.
-- Once no candidate outside the shown rows is live (stage Finalist), the shown rows and the baseline run on together
+- Once no candidate outside the shown rows is live (the sort step), the shown rows and the baseline run on together
   until the first round from 1,000 iterations where every adjacent pair of shown rows is settled and the baseline and
   every shown row meet the single sim's precision rule,
   or the cap, and all leave in that round. Every shown row therefore ends at the same count and ranks by mean over the
@@ -200,8 +199,8 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   to measure to the margin by then.
 - The result: the baseline and the shown rows by mean, each row's metrics from its values (the minimum's and the
   maximum's seed is the run's seed plus the iteration index, the first maximum and the last minimum), the paired
-  errors over the iterations both rows ran, `stage_metrics` with a Cull entry when candidates outside the shown rows
-  ran and a Finalist entry when the shown rows ran alone, the Finalist entry with the Target ± the rows met in
+  errors over the iterations both rows ran, `step_metrics` with a Narrow entry when candidates outside the shown rows
+  ran and a Sort entry when the shown rows ran alone, the Sort entry with the Target ± the rows met in
   `target_error_pct` (0 with a count) and the widest ± among them and the baseline in `observed_error_pct`. The results UI
   reads each row's own `dpsMetrics.aggregatorData.n` for its ± and the unpaired fallback (`rowIterations` in
   `tie_chains.ts`).
@@ -225,7 +224,7 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   checkbox (`BulkTopResultsField`), one value per mode (`gearTopResults`, `buildsTopResults` on the slice, stored per
   spec under `bulk-top-results.v1` as `BulkTopResults`, 0 for All). Gear defaults to 5 and Builds to All. With power
   tools off Gear ranks 5 whatever is stored, and Builds is not reachable (`bulkTopResults` in `top_results.ts`). A cap
-  at or above a request's candidates shows every one: there is no cull part, and every row and the baseline run
+  at or above a request's candidates shows every one: there is no narrow step, and every row and the baseline run
   together until every adjacent pair is settled or the cap. A lower cap culls to the top N. The control
   holds 1 up to the combinations limit (`BulkTopResultsFieldView`), which keeps it inside the request's int32, and a
   `bulk-top-results.v1` blob that does not parse loads as nothing stored.
@@ -448,9 +447,9 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   and candidates), as Gear mode needs more than one combination. One build over two encounters still runs; with the
   Current bundle unticked, one bundle of one setup over one encounter is one build and stays off.
 - Progress comes from the runner on both paths, at most one report every 100 ms, counted as `wowsims-core-mechanics`
-  §Target ± runs says for many lanes; the fraction shown never falls. Its `bulk_stage` is Cull, then Finalist, and the dialog titles
+  §Target ± runs says for many lanes; the fraction shown never falls. Its `ranking_step` is Narrow, then Sort, and the dialog titles
   them "Ranking gear sets: N → T" and "Sorting the top N" from the lanes left and the request's shown rows T
-  (`bulkSimStageTitle` in `core_sim.ts`). With a Target ±, both stages carry the widest ± among the baseline and the current shown rows and its
+  (`bulkRankingStepTitle` in `core_sim.ts`). With a Target ±, both ranking steps carry the widest ± among the baseline and the current shown rows and its
   target (`precision_error`, `precision_target`; both 0 with a count), and with power tools a one-step batch's dialog
   reads it, "±0.31% → 0.20%", in place of the iterations (`simProgress`), the target alone before the first decision. The dialog's bar reads the whole batch: the finished steps plus the running step's held fraction,
   over the steps, in thousandths with a percent readout floored, so it shows 100 % only at the end. A batch of more than one step lists its steps

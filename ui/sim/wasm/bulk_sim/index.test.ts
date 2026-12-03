@@ -4,9 +4,9 @@ import {
 	BulkRankingDecideResult,
 	BulkRankingOpenRequest,
 	BulkRankingOpenResult,
+	BulkRankingStep,
 	BulkSimRequest,
 	BulkSimResult,
-	BulkSimStage,
 	BulkSimTimings,
 	ErrorOutcome,
 	ErrorOutcomeType,
@@ -71,7 +71,7 @@ const makePool = (
 				lanes: request.request!.candidates.length + 1,
 				maxIterations: 300,
 				projectedIterations: 1200n,
-				stage: BulkSimStage.BulkSimStageCull,
+				step: BulkRankingStep.BulkRankingStepNarrow,
 			});
 		}),
 		bulkRankingDecide: vi.fn(async (request: BulkRankingDecideRequest, workerIndex: number) => {
@@ -90,9 +90,9 @@ const finalResult = () => BulkSimResult.create({ topResults: [{ candidateIndex: 
 // Round 0 drops candidate 2 (lane 3), round 1 settles, round 2 ends with the result.
 const threeRounds = (decideRequest: BulkRankingDecideRequest): Partial<BulkRankingDecideResult> =>
 	[
-		{ leave: [3], projectedIterations: 1100n, stage: BulkSimStage.BulkSimStageCull, baselineDps: 7 },
-		{ projectedIterations: 900n, stage: BulkSimStage.BulkSimStageFinalist, baselineDps: 8 },
-		{ leave: [0, 1, 2], end: true, projectedIterations: 900n, stage: BulkSimStage.BulkSimStageFinalist, result: finalResult() },
+		{ leave: [3], projectedIterations: 1100n, step: BulkRankingStep.BulkRankingStepNarrow, baselineDps: 7 },
+		{ projectedIterations: 900n, step: BulkRankingStep.BulkRankingStepSort, baselineDps: 8 },
+		{ leave: [0, 1, 2], end: true, projectedIterations: 900n, step: BulkRankingStep.BulkRankingStepSort, result: finalResult() },
 	][decideRequest.round];
 
 describe('runConcurrentBulkSim', () => {
@@ -136,10 +136,10 @@ describe('runConcurrentBulkSim', () => {
 		}
 		expect(new Set(blocks.map(({ request }) => request.requestId)).size).toBe(blocks.length);
 
-		const stages = progress.map(pm => pm.bulkStage);
-		expect(stages.at(-1)).toBe(BulkSimStage.BulkSimStageComplete);
+		const steps = progress.map(pm => pm.rankingStep);
+		expect(steps.at(-1)).toBe(BulkRankingStep.BulkRankingStepComplete);
 		expect(progress.at(-1)!.finalBulkSimResult).toEqual(result);
-		expect(stages.slice(0, -1).every(stage => stage === BulkSimStage.BulkSimStageCull || stage === BulkSimStage.BulkSimStageFinalist)).toBe(true);
+		expect(steps.slice(0, -1).every(step => step === BulkRankingStep.BulkRankingStepNarrow || step === BulkRankingStep.BulkRankingStepSort)).toBe(true);
 		const fractions = progress.slice(0, -1).map(pm => pm.completedIterations / pm.totalIterations);
 		expect(fractions.every((fraction, i) => i === 0 || fraction >= fractions[i - 1])).toBe(true);
 		// The last report reads what the ranking kept: the four lanes' round 0, then the three left in rounds 1 and 2, and none
@@ -150,14 +150,14 @@ describe('runConcurrentBulkSim', () => {
 		for (const pm of progress) expect(pm).toMatchObject({ precisionError: 0, precisionTarget: 0 });
 	});
 
-	it('carries the ± from the last decision and the target the session opened with in both parts, the ± from the first decision on', async () => {
+	it('carries the ± from the last decision and the target the session opened with in both steps, the ± from the first decision on', async () => {
 		const { workerPool, pool } = makePool(3, decideRequest => ({ ...threeRounds(decideRequest), errorPct: [0.5, 0.35, 0.18][decideRequest.round] }));
 		pool.bulkRankingOpen.mockResolvedValueOnce(
 			BulkRankingOpenResult.create({
 				lanes: 4,
 				maxIterations: 300,
 				projectedIterations: 1200n,
-				stage: BulkSimStage.BulkSimStageCull,
+				step: BulkRankingStep.BulkRankingStepNarrow,
 				targetErrorPct: 0.2,
 			}),
 		);
@@ -167,21 +167,21 @@ describe('runConcurrentBulkSim', () => {
 		clock.mockRestore();
 
 		const running = progress.slice(0, -1);
-		const culling = running.filter(pm => pm.bulkStage === BulkSimStage.BulkSimStageCull);
-		const finalist = running.filter(pm => pm.bulkStage === BulkSimStage.BulkSimStageFinalist);
-		expect(culling.length).toBeGreaterThan(0);
-		expect(finalist.length).toBeGreaterThan(0);
-		// Round 0 is the one decision in the cull part; reports before it carry the target alone.
-		for (const pm of culling) {
+		const narrowing = running.filter(pm => pm.rankingStep === BulkRankingStep.BulkRankingStepNarrow);
+		const sorting = running.filter(pm => pm.rankingStep === BulkRankingStep.BulkRankingStepSort);
+		expect(narrowing.length).toBeGreaterThan(0);
+		expect(sorting.length).toBeGreaterThan(0);
+		// Round 0 is the one decision in the narrow step; reports before it carry the target alone.
+		for (const pm of narrowing) {
 			expect([0, 0.5]).toContain(pm.precisionError);
 			expect(pm.precisionTarget).toBe(0.2);
 		}
-		expect(culling.some(pm => pm.precisionError === 0.5)).toBe(true);
-		for (const pm of finalist) {
+		expect(narrowing.some(pm => pm.precisionError === 0.5)).toBe(true);
+		for (const pm of sorting) {
 			expect([0.35, 0.18]).toContain(pm.precisionError);
 			expect(pm.precisionTarget).toBe(0.2);
 		}
-		expect(finalist.at(-1)!.precisionError).toBe(0.18);
+		expect(sorting.at(-1)!.precisionError).toBe(0.18);
 	});
 
 	it('takes blocks of the next round for the lanes live while a decision waits on worker 0', async () => {
@@ -224,7 +224,7 @@ describe('runConcurrentBulkSim', () => {
 			);
 		const lastRound = 15;
 		const { workerPool, pool } = makePool(8, decideRequest =>
-			decideRequest.round < lastRound ? { stage: BulkSimStage.BulkSimStageFinalist } : { leave: [0, 1, 2], end: true, result: finalResult() },
+			decideRequest.round < lastRound ? { step: BulkRankingStep.BulkRankingStepSort } : { leave: [0, 1, 2], end: true, result: finalResult() },
 		);
 		pool.bulkRankingOpen.mockResolvedValueOnce(BulkRankingOpenResult.create({ lanes: 3, maxIterations: 5000, projectedIterations: 1600n }));
 		pool.raidSimAsync.mockImplementation((request: RaidSimRequest, _onProgress: WorkerProgressCallback, _signals: SimSignals, workerIndex: number) => {
@@ -283,7 +283,7 @@ describe('runConcurrentBulkSim', () => {
 		const result = await runConcurrentBulkSim(bulkRequest(3), workerPool, pm => progress.push(pm), newSignals());
 
 		expect(result.error?.message).toMatch(/not open|stopped before answering/);
-		expect(progress.at(-1)!.bulkStage).toBe(BulkSimStage.BulkSimStageError);
+		expect(progress.at(-1)!.rankingStep).toBe(BulkRankingStep.BulkRankingStepError);
 		expect(closed).toHaveLength(1);
 		await vi.waitFor(() => expect(blocks.every(block => aborted.includes(block.request.requestId) || block.request.simOptions!.iterations > 0)).toBe(true));
 	});

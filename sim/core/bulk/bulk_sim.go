@@ -26,7 +26,7 @@ func BulkSimAsync(request *proto.BulkSimRequest, progress chan *proto.ProgressMe
 	signals, err := simsignals.RegisterWithId(requestId)
 	if err != nil {
 		progress <- &proto.ProgressMetrics{
-			BulkStage: proto.BulkSimStage_BulkSimStageError,
+			RankingStep: proto.BulkRankingStep_BulkRankingStepError,
 			FinalBulkSimResult: &proto.BulkSimResult{
 				Error: &proto.ErrorOutcome{Message: "Couldn't register for signal API: " + err.Error()},
 			},
@@ -48,7 +48,7 @@ func BulkSimAsync(request *proto.BulkSimRequest, progress chan *proto.ProgressMe
 			log.Printf("[Bulk Sim] Cancelled")
 		}
 		progress <- &proto.ProgressMetrics{
-			BulkStage:          proto.BulkSimStage_BulkSimStageComplete,
+			RankingStep:        proto.BulkRankingStep_BulkRankingStepComplete,
 			FinalBulkSimResult: result,
 		}
 	}()
@@ -134,7 +134,7 @@ func runBulkRanking(request *proto.BulkSimRequest, candidates []BulkSimCandidate
 			completed, total, projected := bulkSimProgressCounts(p.Completed, p.Total, p.Projected)
 			errorPct, target := ranking.precisionProgress()
 			progress <- &proto.ProgressMetrics{
-				BulkStage:           ranking.stage,
+				RankingStep:         ranking.step,
 				CompletedSims:       p.LanesDone,
 				TotalSims:           p.Lanes,
 				CompletedIterations: completed,
@@ -173,16 +173,16 @@ func runBulkRanking(request *proto.BulkSimRequest, candidates []BulkSimCandidate
 func (ranking *bulkRanking) result(baselineGear *proto.EquipmentSpec, candidates []BulkSimCandidate, seed int64, workers int, startedAt time.Time) *proto.BulkSimResult {
 	result := bulkRankingResult(ranking, baselineGear, candidates, seed, workers)
 	endedAt := time.Now()
-	cullSeconds, finalistSeconds := 0.0, endedAt.Sub(startedAt).Seconds()
-	if !ranking.cullEndedAt.IsZero() {
-		cullSeconds, finalistSeconds = ranking.cullEndedAt.Sub(startedAt).Seconds(), endedAt.Sub(ranking.cullEndedAt).Seconds()
+	narrowSeconds, sortSeconds := 0.0, endedAt.Sub(startedAt).Seconds()
+	if !ranking.narrowEndedAt.IsZero() {
+		narrowSeconds, sortSeconds = ranking.narrowEndedAt.Sub(startedAt).Seconds(), endedAt.Sub(ranking.narrowEndedAt).Seconds()
 	}
-	for _, metrics := range result.StageMetrics {
-		if metrics.Stage == proto.BulkSimStage_BulkSimStageCull {
-			metrics.DurationSeconds = cullSeconds
+	for _, metrics := range result.StepMetrics {
+		if metrics.Step == proto.BulkRankingStep_BulkRankingStepNarrow {
+			metrics.DurationSeconds = narrowSeconds
 		} else {
-			metrics.DurationSeconds = finalistSeconds
-			result.Timings.FinalistStageSeconds = finalistSeconds
+			metrics.DurationSeconds = sortSeconds
+			result.Timings.SortStepSeconds = sortSeconds
 		}
 	}
 	result.Timings.SimmingSeconds = endedAt.Sub(startedAt).Seconds()
@@ -192,9 +192,9 @@ func (ranking *bulkRanking) result(baselineGear *proto.EquipmentSpec, candidates
 
 // The baseline and the shown rows by mean, each row's metrics from its values, the paired errors over the iterations
 // both rows ran, and each row's tie group: a row joins the group above while its paired difference to that group's
-// first row is not past BulkRankingSettleZ paired standard errors, and leads the next group otherwise. The stage
-// metrics hold the cull part, when candidates outside the shown rows ran, and the
-// finalist part, when the shown rows ran alone, with the Target ± the rows met and the widest ± among them and the
+// first row is not past BulkRankingSettleZ paired standard errors, and leads the next group otherwise. The step
+// metrics hold the narrow step, when candidates outside the shown rows ran, and the
+// sort step, when the shown rows ran alone, with the Target ± the rows met and the widest ± among them and the
 // baseline; their durations are the caller's.
 func bulkRankingResult(ranking *bulkRanking, baselineGear *proto.EquipmentSpec, candidates []BulkSimCandidate, seed int64, workers int) *proto.BulkSimResult {
 	result := &proto.BulkSimResult{
@@ -221,20 +221,20 @@ func bulkRankingResult(ranking *bulkRanking, baselineGear *proto.EquipmentSpec, 
 		result.TopResults = append(result.TopResults, row)
 	}
 
-	if ranking.cullSnapshot.iterations > 0 {
-		result.StageMetrics = append(result.StageMetrics, &proto.BulkSimStageMetrics{
-			Stage:               proto.BulkSimStage_BulkSimStageCull,
+	if ranking.narrowSnapshot.iterations > 0 {
+		result.StepMetrics = append(result.StepMetrics, &proto.BulkRankingStepMetrics{
+			Step:                proto.BulkRankingStep_BulkRankingStepNarrow,
 			InputGearSets:       ranking.candidateCount,
-			Survivors:           ranking.cullSnapshot.topResults,
-			Iterations:          ranking.cullSnapshot.iterations,
+			Survivors:           ranking.narrowSnapshot.topResults,
+			Iterations:          ranking.narrowSnapshot.iterations,
 			Concurrency:         int32(workers),
-			BaselineAvgDps:      ranking.cullSnapshot.baselineAvg,
-			BestCandidateAvgDps: ranking.cullSnapshot.bestAvg,
+			BaselineAvgDps:      ranking.narrowSnapshot.baselineAvg,
+			BestCandidateAvgDps: ranking.narrowSnapshot.bestAvg,
 		})
 	}
-	if ranking.cullDone && len(rows) > 0 {
-		result.StageMetrics = append(result.StageMetrics, &proto.BulkSimStageMetrics{
-			Stage:               proto.BulkSimStage_BulkSimStageFinalist,
+	if ranking.narrowDone && len(rows) > 0 {
+		result.StepMetrics = append(result.StepMetrics, &proto.BulkRankingStepMetrics{
+			Step:                proto.BulkRankingStep_BulkRankingStepSort,
 			InputGearSets:       int32(len(rows)),
 			Survivors:           int32(len(rows)),
 			Iterations:          ranking.iterations,
