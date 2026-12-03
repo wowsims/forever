@@ -64,8 +64,8 @@ export const OtherDefaults = {
 	distanceFromTarget: 20,
 	profession1: Profession.Engineering,
 	profession2: Profession.Tailoring,
-	reactionTimeMs: 150,
-	reactionTimeMaxMs: 350,
+	reactionTime: 150,
+	reactionTimeMax: 350,
 };
 
 export const DefaultConsumables = ConsumesSpec.create({
@@ -110,7 +110,12 @@ export const DefaultSettings: PresetSettings = {
 	partyBuffs: DefaultPartyBuffs,
 	raidBuffs: DefaultRaidBuffs,
 	debuffs: DefaultDebuffs,
-	playerOptions: { ...OtherDefaults, channelClipDelayMs: OtherDefaults.channelClipDelay },
+	playerOptions: {
+		...OtherDefaults,
+		channelClipDelayMs: OtherDefaults.channelClipDelay,
+		reactionTimeMs: OtherDefaults.reactionTime,
+		reactionTimeMaxMs: OtherDefaults.reactionTimeMax,
+	},
 };
 
 export const ArcaneBuild = PresetUtils.makePresetBuild('Arcane', {

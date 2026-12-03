@@ -676,13 +676,13 @@ func (apl *APLRotation) majorCooldownMayGo(sim *Simulation) bool {
 	return mayGo
 }
 
-// A spell queued for the GCD's end goes off 1 ns after it, past the look a major cooldown waits for, so the
-// major cooldowns ready at that free GCD go first, while the priority list's first ready action is one; a
-// Strict Sequence starts at its own look. Reports whether one went.
+// A queued spell goes off 1 ns after the instant it waits for (the GCD's end, or its own cooldown's), past the
+// look a major cooldown waits for, so the major cooldowns ready at that free GCD go first, while the priority
+// list's first ready action is one; a Strict Sequence starts at its own look. Reports whether one went.
 func (apl *APLRotation) castMajorCooldownsAhead(sim *Simulation) bool {
 	unit := apl.unit
 	if apl.inLoop || len(apl.controllingActions) != 0 || (sim.CurrentTime < 0 && !unit.engagedBeforePull) ||
-		!unit.GCD.IsReady(sim) || unit.Hardcast.Expires > sim.CurrentTime {
+		!unit.GCD.IsReady(sim) || unit.Hardcast.Expires > sim.CurrentTime || unit.IsChanneling() {
 		return false
 	}
 	apl.evalGeneration++
@@ -694,7 +694,10 @@ func (apl *APLRotation) castMajorCooldownsAhead(sim *Simulation) bool {
 	apl.inLoop = true
 	for i := 0; ; i++ {
 		action := apl.firstReadyLine(sim)
-		if action == nil || !apl.isMajorCooldown(sim, action) || apl.startsStrictSequence(sim, action) {
+		if action == nil {
+			break
+		}
+		if isMCD, strict := apl.majorCooldownKind(sim, action); !isMCD || strict {
 			break
 		}
 		if i > 1000 {
@@ -707,26 +710,6 @@ func (apl *APLRotation) castMajorCooldownsAhead(sim *Simulation) bool {
 	apl.inLoop = false
 	apl.inSequence, apl.lookLine = inSequence, lookLine
 	return went
-}
-
-// Whether running the action starts a Strict Sequence, read through groups and sequences as isMajorCooldown reads them.
-func (apl *APLRotation) startsStrictSequence(sim *Simulation, action *APLAction) bool {
-	switch impl := action.impl.(type) {
-	case *APLActionStrictSequence:
-		return true
-	case *APLActionGroupReference:
-		if impl.group == nil {
-			return false
-		}
-		for _, groupAction := range impl.group.actions {
-			if groupAction.IsReady(sim) {
-				return apl.startsStrictSequence(sim, groupAction)
-			}
-		}
-	case *APLActionSequence:
-		return impl.curIdx < len(impl.subactions) && apl.startsStrictSequence(sim, impl.subactions[impl.curIdx])
-	}
-	return false
 }
 
 // Whether isMajorCooldown can accept the action: an autocast, a cast of a major cooldown, a group or a
@@ -756,30 +739,39 @@ func canBeMajorCooldown(action *APLAction) bool {
 // Sequence asked here has not started, so its next step is its first. canBeMajorCooldown must accept every
 // action this accepts.
 func (apl *APLRotation) isMajorCooldown(sim *Simulation, action *APLAction) bool {
+	isMCD, _ := apl.majorCooldownKind(sim, action)
+	return isMCD
+}
+
+// Whether the action is a major cooldown as isMajorCooldown reads it, and whether running it starts a Strict Sequence.
+func (apl *APLRotation) majorCooldownKind(sim *Simulation, action *APLAction) (isMCD bool, strict bool) {
 	switch impl := action.impl.(type) {
 	case *APLActionAutocastOtherCooldowns:
-		return true
+		return true, false
 	case *APLActionCastSpell:
-		return impl.spell.Flags.Matches(SpellFlagMCD)
+		return impl.spell.Flags.Matches(SpellFlagMCD), false
 	case *APLActionCastFriendlySpell:
-		return impl.spell.Flags.Matches(SpellFlagMCD)
+		return impl.spell.Flags.Matches(SpellFlagMCD), false
 	case *APLActionChannelSpell:
-		return impl.spell.Flags.Matches(SpellFlagMCD)
+		return impl.spell.Flags.Matches(SpellFlagMCD), false
 	case *APLActionGroupReference:
 		if impl.group == nil {
-			return false
+			return false, false
 		}
 		for _, groupAction := range impl.group.actions {
 			if groupAction.IsReady(sim) {
-				return apl.isMajorCooldown(sim, groupAction)
+				return apl.majorCooldownKind(sim, groupAction)
 			}
 		}
 	case *APLActionSequence:
-		return impl.curIdx < len(impl.subactions) && apl.isMajorCooldown(sim, impl.subactions[impl.curIdx])
+		if impl.curIdx < len(impl.subactions) {
+			return apl.majorCooldownKind(sim, impl.subactions[impl.curIdx])
+		}
 	case *APLActionStrictSequence:
-		return apl.isMajorCooldown(sim, impl.subactions[0])
+		isMCD, _ := apl.majorCooldownKind(sim, impl.subactions[0])
+		return isMCD, true
 	}
-	return false
+	return false, false
 }
 
 // Whether the rotation is currently parked in a controlling action that has set the rotation timer

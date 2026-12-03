@@ -670,18 +670,18 @@ dps_results: {
  key: "TestProtectionWarrior-AllItems-DemonForgedBreastplate-12628"
  value: {
   dps: 557.42135
-  tps: 1862.06287
+  tps: 1864.41511
   dtps: 338.70178
-  hps: 41.29139
+  hps: 43.46939
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Demonfork-12621"
  value: {
   dps: 551.64763
-  tps: 1850.64406
+  tps: 1854.9862
   dtps: 323.68899
-  hps: 39.56386
+  hps: 43.58436
  }
 }
 dps_results: {
@@ -796,9 +796,9 @@ dps_results: {
  key: "TestProtectionWarrior-AllItems-EateroftheDead-10805"
  value: {
   dps: 540.71016
-  tps: 1832.60494
+  tps: 1833.69329
   dtps: 326.23953
-  hps: 42.73693
+  hps: 43.74467
  }
 }
 dps_results: {
@@ -967,9 +967,9 @@ dps_results: {
  key: "TestProtectionWarrior-AllItems-EnchantWeapon-Lifestealing-1898"
  value: {
   dps: 563.15146
-  tps: 1868.93216
+  tps: 1872.87484
   dtps: 329.41138
-  hps: 42.63121
+  hps: 46.28184
  }
 }
 dps_results: {
@@ -1129,9 +1129,9 @@ dps_results: {
  key: "TestProtectionWarrior-AllItems-FistoftheDamned-10804"
  value: {
   dps: 540.83959
-  tps: 1843.56779
+  tps: 1849.08961
   dtps: 325.76253
-  hps: 44.56083
+  hps: 49.67363
  }
 }
 dps_results: {
@@ -1813,9 +1813,9 @@ dps_results: {
  key: "TestProtectionWarrior-AllItems-MawofMin'loth-274608"
  value: {
   dps: 565.39383
-  tps: 1904.48043
+  tps: 1906.13857
   dtps: 365.94804
-  hps: 42.73444
+  hps: 44.26975
  }
 }
 dps_results: {
@@ -2191,9 +2191,9 @@ dps_results: {
  key: "TestProtectionWarrior-AllItems-SkullflameShield-1168"
  value: {
   dps: 570.91754
-  tps: 1909.34586
+  tps: 1910.98975
   dtps: 335.45012
-  hps: 42.63046
+  hps: 44.15258
  }
 }
 dps_results: {
@@ -2380,9 +2380,9 @@ dps_results: {
  key: "TestProtectionWarrior-AllItems-TheCruelHandofTimmy-13401"
  value: {
   dps: 550.87683
-  tps: 1878.46277
+  tps: 1883.72635
   dtps: 331.95653
-  hps: 45.39294
+  hps: 50.26663
  }
 }
 dps_results: {
@@ -2803,9 +2803,9 @@ dps_results: {
  key: "TestProtectionWarrior-AllItems-WraithScythe-11920"
  value: {
   dps: 547.12322
-  tps: 1849.82758
+  tps: 1856.08537
   dtps: 326.21243
-  hps: 42.48412
+  hps: 48.27837
  }
 }
 dps_results: {

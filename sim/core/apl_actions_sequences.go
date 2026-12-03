@@ -82,12 +82,14 @@ func (action *APLActionSequence) Execute(sim *Simulation) {
 		queueAction := action.unit.QueuedSpell.queueAction
 		oldFunc := queueAction.OnAction
 		queueAction.OnAction = func(sim *Simulation) {
+			// Unhooked first: a major cooldown that goes ahead of the step can queue itself on this action from
+			// another Sequence, whose hook must outlive this one.
+			queueAction.OnAction = oldFunc
 			oldFunc(sim)
 			// A step dropped for a major cooldown that went ahead of it runs again.
 			if !action.unit.QueuedSpell.dropped {
 				action.curIdx++
 			}
-			queueAction.OnAction = oldFunc
 		}
 		// After a hardcast the rotation still looks at its end, where major cooldowns can go.
 		if !action.unit.QueuedSpell.afterHardcast {

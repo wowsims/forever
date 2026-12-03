@@ -652,9 +652,9 @@ dps_results: {
  key: "TestEnhancement-AllItems-EnchantWeapon-Lifestealing-1898"
  value: {
   dps: 902.34739
-  tps: 661.32212
+  tps: 662.04653
   dtps: 9.05179
-  hps: 20.24861
+  hps: 26.84861
  }
 }
 dps_results: {
@@ -1264,9 +1264,9 @@ dps_results: {
  key: "TestEnhancement-AllItems-NecropileRaiment"
  value: {
   dps: 848.47236
-  tps: 621.69773
+  tps: 621.81451
   dtps: 8.44968
-  hps: 19.825
+  hps: 20.81744
  }
 }
 dps_results: {
@@ -2458,7 +2458,7 @@ dps_results: {
  key: "TestEnhancement-Settings-Troll-default-Flametongue-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
   dps: 3699.08532
-  tps: 2616.76191
+  tps: 2616.41945
   dtps: 8.91736
   hps: 15.14833
  }
@@ -2467,7 +2467,7 @@ dps_results: {
  key: "TestEnhancement-Settings-Troll-default-Flametongue-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
   dps: 834.54969
-  tps: 612.23074
+  tps: 611.94766
   dtps: 8.85389
   hps: 15.25
  }
@@ -2476,7 +2476,7 @@ dps_results: {
  key: "TestEnhancement-Settings-Troll-default-Flametongue-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
   dps: 874.31285
-  tps: 640.11565
+  tps: 639.83388
   dtps: 13.63599
   hps: 16.26667
  }
@@ -2506,7 +2506,7 @@ dps_results: {
  key: "TestEnhancement-Settings-Troll-default-Flametongue-testing_book_ranks-FullBuffs-0.0yards-LongMultiTarget"
  value: {
   dps: 3688.69922
-  tps: 2610.19696
+  tps: 2609.8536
   dtps: 8.20818
   hps: 15.0975
  }
@@ -2515,7 +2515,7 @@ dps_results: {
  key: "TestEnhancement-Settings-Troll-default-Flametongue-testing_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
   dps: 837.50096
-  tps: 614.61394
+  tps: 614.37443
   dtps: 8.85782
   hps: 15.26694
  }
@@ -2524,7 +2524,7 @@ dps_results: {
  key: "TestEnhancement-Settings-Troll-default-Flametongue-testing_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
   dps: 877.73278
-  tps: 641.59565
+  tps: 641.30486
   dtps: 13.17421
   hps: 16.26667
  }
@@ -2554,7 +2554,7 @@ dps_results: {
  key: "TestEnhancement-Settings-Troll-default-Frostbrand-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
   dps: 3678.21721
-  tps: 2602.17435
+  tps: 2601.86884
   dtps: 9.34423
   hps: 14.99583
  }
@@ -2563,7 +2563,7 @@ dps_results: {
  key: "TestEnhancement-Settings-Troll-default-Frostbrand-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
   dps: 821.63981
-  tps: 603.21758
+  tps: 602.90805
   dtps: 8.44284
   hps: 15.36861
  }
@@ -2572,7 +2572,7 @@ dps_results: {
  key: "TestEnhancement-Settings-Troll-default-Frostbrand-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
   dps: 861.42634
-  tps: 631.66737
+  tps: 631.3375
   dtps: 12.62509
   hps: 16.3175
  }
@@ -2602,7 +2602,7 @@ dps_results: {
  key: "TestEnhancement-Settings-Troll-default-Frostbrand-testing_book_ranks-FullBuffs-0.0yards-LongMultiTarget"
  value: {
   dps: 3691.47453
-  tps: 2612.44145
+  tps: 2612.12037
   dtps: 8.6968
   hps: 14.99583
  }
@@ -2611,7 +2611,7 @@ dps_results: {
  key: "TestEnhancement-Settings-Troll-default-Frostbrand-testing_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
   dps: 826.05345
-  tps: 606.90451
+  tps: 606.61599
   dtps: 8.22809
   hps: 15.35167
  }
@@ -2620,7 +2620,7 @@ dps_results: {
  key: "TestEnhancement-Settings-Troll-default-Frostbrand-testing_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
   dps: 865.3288
-  tps: 632.97975
+  tps: 632.63398
   dtps: 12.7749
   hps: 16.3175
  }
@@ -2650,7 +2650,7 @@ dps_results: {
  key: "TestEnhancement-Settings-Troll-default-Rockbiter-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
   dps: 3706.91606
-  tps: 5038.48356
+  tps: 5037.89611
   dtps: 8.5905
   hps: 15.02972
  }
@@ -2659,7 +2659,7 @@ dps_results: {
  key: "TestEnhancement-Settings-Troll-default-Rockbiter-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
   dps: 841.05511
-  tps: 1308.69437
+  tps: 1308.16038
   dtps: 8.83845
   hps: 15.19917
  }
@@ -2668,7 +2668,7 @@ dps_results: {
  key: "TestEnhancement-Settings-Troll-default-Rockbiter-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
   dps: 877.05216
-  tps: 1370.15188
+  tps: 1369.49435
   dtps: 12.49557
   hps: 16.21583
  }
@@ -2698,7 +2698,7 @@ dps_results: {
  key: "TestEnhancement-Settings-Troll-default-Rockbiter-testing_book_ranks-FullBuffs-0.0yards-LongMultiTarget"
  value: {
   dps: 3699.31776
-  tps: 5029.27773
+  tps: 5028.76631
   dtps: 8.88904
   hps: 15.04667
  }
@@ -2707,7 +2707,7 @@ dps_results: {
  key: "TestEnhancement-Settings-Troll-default-Rockbiter-testing_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
   dps: 845.56283
-  tps: 1315.71508
+  tps: 1315.2354
   dtps: 9.08645
   hps: 15.19917
  }
@@ -2716,7 +2716,7 @@ dps_results: {
  key: "TestEnhancement-Settings-Troll-default-Rockbiter-testing_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
   dps: 880.83612
-  tps: 1375.01197
+  tps: 1374.46086
   dtps: 12.9769
   hps: 16.21583
  }
@@ -2746,7 +2746,7 @@ dps_results: {
  key: "TestEnhancement-Settings-Troll-default-Windfury-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
   dps: 3831.1448
-  tps: 2710.53574
+  tps: 2710.26629
   dtps: 8.70932
   hps: 20.21472
  }
@@ -2755,7 +2755,7 @@ dps_results: {
  key: "TestEnhancement-Settings-Troll-default-Windfury-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
   dps: 921.33976
-  tps: 674.8302
+  tps: 674.55442
   dtps: 9.07639
   hps: 20.53667
  }
@@ -2764,7 +2764,7 @@ dps_results: {
  key: "TestEnhancement-Settings-Troll-default-Windfury-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
   dps: 988.5811
-  tps: 720.32609
+  tps: 719.94039
   dtps: 12.37559
   hps: 23.23083
  }
@@ -2794,7 +2794,7 @@ dps_results: {
  key: "TestEnhancement-Settings-Troll-default-Windfury-testing_book_ranks-FullBuffs-0.0yards-LongMultiTarget"
  value: {
   dps: 3836.67493
-  tps: 2714.35345
+  tps: 2714.09564
   dtps: 8.13146
   hps: 20.19778
  }
@@ -2803,7 +2803,7 @@ dps_results: {
  key: "TestEnhancement-Settings-Troll-default-Windfury-testing_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
   dps: 926.00136
-  tps: 678.43603
+  tps: 678.15926
   dtps: 8.86789
   hps: 20.55361
  }
@@ -2812,7 +2812,7 @@ dps_results: {
  key: "TestEnhancement-Settings-Troll-default-Windfury-testing_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
   dps: 993.81458
-  tps: 724.09614
+  tps: 723.741
   dtps: 12.81328
   hps: 23.23083
  }

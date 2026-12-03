@@ -515,7 +515,7 @@ dps_results: {
  value: {
   dps: 784.72912
   tps: 557.15768
-  hps: 50.02
+  hps: 54.97917
  }
 }
 dps_results: {
@@ -595,7 +595,7 @@ dps_results: {
  value: {
   dps: 765.31321
   tps: 543.37238
-  hps: 53.84944
+  hps: 55.16486
  }
 }
 dps_results: {
@@ -763,7 +763,7 @@ dps_results: {
  value: {
   dps: 801.04844
   tps: 568.74439
-  hps: 59.49194
+  hps: 64.43736
  }
 }
 dps_results: {
@@ -907,7 +907,7 @@ dps_results: {
  value: {
   dps: 763.78756
   tps: 542.28917
-  hps: 56.50972
+  hps: 63.72206
  }
 }
 dps_results: {
@@ -1843,7 +1843,7 @@ dps_results: {
  value: {
   dps: 767.29869
   tps: 544.78207
-  hps: 57.34
+  hps: 64.23563
  }
 }
 dps_results: {
@@ -2107,7 +2107,7 @@ dps_results: {
  value: {
   dps: 769.8996
   tps: 546.62871
-  hps: 53.84944
+  hps: 62.39858
  }
 }
 dps_results: {

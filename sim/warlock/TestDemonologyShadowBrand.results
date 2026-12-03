@@ -1172,8 +1172,9 @@ dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-NecropileRaiment"
  value: {
   dps: 937.37934
-  tps: 762.65844
+  tps: 763.81627
   dtps: 10.74822
+  hps: 2.63567
  }
 }
 dps_results: {

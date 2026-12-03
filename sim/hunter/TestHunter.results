@@ -751,9 +751,9 @@ dps_results: {
  key: "TestHunter-AllItems-Demonfork-12621"
  value: {
   dps: 799.91797
-  tps: 821.99892
+  tps: 822.65533
   dtps: 8.3914
-  hps: 15.21611
+  hps: 18.81678
  }
 }
 dps_results: {
@@ -895,9 +895,9 @@ dps_results: {
  key: "TestHunter-AllItems-EateroftheDead-10805"
  value: {
   dps: 771.78591
-  tps: 794.60162
+  tps: 794.81482
   dtps: 8.68929
-  hps: 15.60583
+  hps: 16.38738
  }
 }
 dps_results: {
@@ -1066,9 +1066,9 @@ dps_results: {
  key: "TestHunter-AllItems-EnchantWeapon-Lifestealing-1898"
  value: {
   dps: 897.87694
-  tps: 919.74189
+  tps: 920.8317
   dtps: 8.69645
-  hps: 15.06361
+  hps: 20.17311
  }
 }
 dps_results: {
@@ -1921,9 +1921,9 @@ dps_results: {
  key: "TestHunter-AllItems-NecropileRaiment"
  value: {
   dps: 779.21337
-  tps: 800.82946
+  tps: 800.83833
   dtps: 8.40901
-  hps: 14.58917
+  hps: 14.6069
  }
 }
 dps_results: {
@@ -2839,9 +2839,9 @@ dps_results: {
  key: "TestHunter-AllItems-WraithScythe-11920"
  value: {
   dps: 772.32071
-  tps: 794.32418
+  tps: 795.2034
   dtps: 8.25939
-  hps: 15.60583
+  hps: 20.34005
  }
 }
 dps_results: {

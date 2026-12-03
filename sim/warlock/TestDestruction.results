@@ -1172,8 +1172,9 @@ dps_results: {
  key: "TestDestruction-AllItems-NecropileRaiment"
  value: {
   dps: 894.42139
-  tps: 702.63882
+  tps: 703.61343
   dtps: 9.65879
+  hps: 2.65082
  }
 }
 dps_results: {

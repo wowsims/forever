@@ -140,8 +140,9 @@ for another race's racial or an untaken talent.
   spell, which goes off 1 ns after the GCD ends. When no look lands on the end (a Move line's looks with a reaction
   time that does not divide the GCD, or an event's look within a reaction time of the end), the major cooldowns ready
   then go ahead of that spell while the first ready line is one, a Strict Sequence aside (`castMajorCooldownsAhead` in
-  `sim/core/apl.go`). One that starts the GCD or queues itself drops the spell, and a Sequence runs the dropped step
-  again.
+  `sim/core/apl.go`). The same holds for any queued spell that goes off at a free GCD, one queued for its own cooldown
+  included, unless the unit hardcasts or channels. One that starts the GCD or queues itself drops the spell, and a
+  Sequence runs the dropped step again.
 - **A Strict Sequence starts only with the GCD within 400 ms and its first step ready**
   (`APLActionStrictSequence.IsReady` in `sim/core/apl_actions_sequences.go`, `MaxSpellQueueWindow`), then holds the
   rotation until its cast goes or its queued cast fires. If the cast can neither go nor be queued once the GCD is within

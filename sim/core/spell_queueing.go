@@ -50,12 +50,16 @@ func (qs *QueuedSpell) InitiateQueue(sim *Simulation, spell *Spell, target *Unit
 				spell, target, channelAction, entryPath := qs.spell, qs.target, qs.channelAction, qs.entryPath
 				unit := spell.Unit
 				// A major cooldown that went ahead and starts the GCD or queues itself drops the spell.
-				goesOff := qs.afterHardcast || unit.Rotation == nil || !unit.Rotation.castMajorCooldownsAhead(sim) ||
-					(unit.CanQueueSpell(sim) && spell.CanCast(sim, target))
+				goesOff := true
+				if !qs.afterHardcast && unit.Rotation != nil && unit.Rotation.castMajorCooldownsAhead(sim) {
+					goesOff = unit.CanQueueSpell(sim) && spell.CanCast(sim, target)
+				}
 				qs.dropped = !goesOff
 				if goesOff {
 					unit.setRotationCastEntryPath(entryPath)
 					spell.castForRotation(sim, target, channelAction)
+				} else if sim.Log != nil {
+					unit.Log(sim, "Dropping queued %s for a major cooldown that went ahead of it.", spell.ActionID)
 				}
 				// The rotation goes on from a queued instant at once, so an action off the GCD does not
 				// wait for the next GCD.
