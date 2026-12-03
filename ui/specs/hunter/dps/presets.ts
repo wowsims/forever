@@ -50,6 +50,7 @@ export const WeaveEpWeights = PresetUtils.makePresetEpWeights(
 			[Stat.StatAgility]: 1,
 			[Stat.StatStrength]: 0.22,
 			[Stat.StatIntellect]: 0.44,
+			[Stat.StatSpirit]: 0.03,
 			[Stat.StatAttackPower]: 0.2,
 			[Stat.StatRangedAttackPower]: 0.2,
 			[Stat.StatHitRating]: 1.43,
@@ -69,6 +70,7 @@ export const TurretEpWeights = PresetUtils.makePresetEpWeights(
 		{
 			[Stat.StatAgility]: 1,
 			[Stat.StatIntellect]: 0.64,
+			[Stat.StatSpirit]: 0.06,
 			[Stat.StatRangedAttackPower]: 0.34,
 			[Stat.StatHitRating]: 1.26,
 			[Stat.StatCritRating]: 0.87,
