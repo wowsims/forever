@@ -50,7 +50,7 @@ const setup = (enabled: boolean) => {
 			getItem: (slot: ItemSlot) => (slot === ItemSlot.ItemSlotMainHand ? { item: sword } : null),
 		},
 		getSpecConfig: () => ({ epStats: [Stat.StatStrength, Stat.StatAttackPower], displayStats: [] }),
-		getEPChannels: () => [],
+		getEpChannels: () => [],
 		getParty: () => ({ getBuffs: () => ({}) }),
 		getConsumes: () => ConsumesSpec.create(),
 		getEpWeights: () => weights,

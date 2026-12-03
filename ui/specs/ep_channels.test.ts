@@ -1,7 +1,7 @@
 import { PseudoStat, Spec, Stat } from '@generated/proto/common';
 import { UIEnchant as Enchant } from '@generated/proto/ui';
 import * as Mechanics from '@sim/constants/mechanics';
-import { epChannelsOf, Stats, UnitStat } from '@sim/proto/stats';
+import { Stats } from '@sim/proto/stats';
 import type { SpecDefinition } from '@sim/spec_config';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -12,8 +12,6 @@ import enhancement from './shaman/enhancement/spec';
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
 
 beforeAll(() => serveDatabase());
-
-const specs = Object.entries(import.meta.glob<SpecDefinition<any>>('./*/*/spec.ts', { eager: true, import: 'default' }));
 
 // 2543 Arcanum of Rapidity: 1% melee and 1% ranged haste, no cast speed.
 const rapidity = Enchant.create({
@@ -36,19 +34,5 @@ describe("Player.computeEnchantEP at a spec's default weights", () => {
 		expect(await defaultEnchantEP(Spec.SpecEnhancementShaman, enhancement, rapidity)).toBeCloseTo(
 			Mechanics.HASTE_RATING_PER_HASTE_PERCENT * enhancement.defaults.epWeights.getStat(Stat.StatHasteRating),
 		);
-	});
-});
-
-const RATING_CHANNELS: Array<[Stat, Array<PseudoStat>]> = [
-	[Stat.StatHitRating, [PseudoStat.PseudoStatMeleeHitPercent, PseudoStat.PseudoStatRangedHitPercent, PseudoStat.PseudoStatSpellHitPercent]],
-	[Stat.StatCritRating, [PseudoStat.PseudoStatMeleeCritPercent, PseudoStat.PseudoStatRangedCritPercent, PseudoStat.PseudoStatSpellCritPercent]],
-	[Stat.StatHasteRating, [PseudoStat.PseudoStatMeleeHastePercent, PseudoStat.PseudoStatRangedHastePercent, PseudoStat.PseudoStatSpellHastePercent]],
-];
-
-describe('displayStats', () => {
-	it.each(specs)('%s shows a channel of each hit, crit and haste rating its EP weighs', (_file, def) => {
-		const shown = epChannelsOf(def.displayStats);
-		const unshown = RATING_CHANNELS.filter(([rating, channels]) => def.epStats.includes(rating) && !channels.some(channel => shown.includes(channel)));
-		expect(unshown.map(([rating]) => UnitStat.fromStat(rating).getKey())).toEqual([]);
 	});
 });

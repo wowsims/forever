@@ -212,7 +212,7 @@ describe('Player.computeItemEP on weapon skill', () => {
 			sim: { encounter: { getAreaTypes: () => [] } },
 			itemEPCache: Array.from({ length: ItemSlot.ItemSlotRanged + 1 }, () => new Map<string, number>()),
 			getEpWeights: () => weights,
-			getEPChannels: () => [],
+			getEpChannels: () => [],
 			getEquippedItem: (slot: ItemSlot) => (equipped[slot] ? new EquippedItem({ item: equipped[slot] }) : null),
 		}) as Player<any>;
 	const itemEP = (gear: Item, slot: ItemSlot, equipped: Partial<Record<ItemSlot, Item>>) => playerWearing(equipped).computeItemEP(gear, slot);
@@ -444,7 +444,7 @@ describe('Player.computeItemEP', () => {
 			sim: { encounter: { getAreaTypes: () => [AreaType.AreaTypeForestGrassland] } },
 			itemEPCache: Array.from({ length: ItemSlot.ItemSlotRanged + 1 }, () => new Map<string, number>()),
 			getEpWeights: () => Stats.fromMap({ [Stat.StatAttackPower]: 1 }),
-			getEPChannels: () => [],
+			getEpChannels: () => [],
 		};
 
 		expect(Player.prototype.computeItemEP.call(player as unknown as Player<any>, rune, ItemSlot.ItemSlotFinger1)).toBe(15);
@@ -461,7 +461,7 @@ describe('Player.computeItemEP', () => {
 			sim: { encounter: { getAreaTypes: () => [] } },
 			itemEPCache: Array.from({ length: ItemSlot.ItemSlotRanged + 1 }, () => new Map<string, number>()),
 			getEpWeights: () => Stats.fromMap({ [Stat.StatArmor]: 1 }),
-			getEPChannels: () => [],
+			getEpChannels: () => [],
 			getBestRandomSuffix: () => owl,
 			computeRandomSuffixEP: (suffix: ItemRandomSuffix, randPropPoints: number) => (suffix === owl && randPropPoints === 16 ? 20 : 0),
 		};
@@ -488,7 +488,7 @@ describe('Player.computeItemEP', () => {
 			sim: { encounter: { getAreaTypes: () => [] } },
 			itemEPCache: Array.from({ length: ItemSlot.ItemSlotRanged + 1 }, () => new Map<string, number>()),
 			getEpWeights: () => Stats.fromMap({ [Stat.StatHitRating]: 2 }),
-			getEPChannels: () => epChannels,
+			getEpChannels: () => epChannels,
 		};
 
 		expect(Player.prototype.computeItemEP.call(player as unknown as Player<any>, gauntlets, ItemSlot.ItemSlotHands)).toBeCloseTo(ep);

@@ -376,10 +376,7 @@ export const epChannelsOf = (displayStats: ReadonlyArray<UnitStat>): PseudoStat[
 	displayStats.flatMap(stat => (stat.isPseudoStat() && CHANNEL_PSEUDO_STATS.has(stat.getPseudoStat()) ? [stat.getPseudoStat()] : []));
 
 // Whether a channel percent the weights leave at 0 may fall back to its rating's weight: where the spec shows it, or
-// where it shows none of that rating's channels. Melee and ranged haste are worth nothing to a spec that shows only
-// spell haste, and Ranged Hit % only its own weight to the warrior, paladin and shaman specs that show melee or spell
-// hit; the paladin specs weigh the ranged hit their judgements roll as Ranged Hit % of its own.
-// ChannelHasEPFallback in sim/core/unit.go is the back end's copy of the rule; the two are kept in sync by hand.
+// where it shows none of that rating's channels. ChannelHasEPFallback in sim/core/unit.go is the back end's copy; the two are kept in sync by hand.
 const channelHasEPFallback = (channels: ReadonlyArray<PseudoStat>, pseudoStat: PseudoStat, epChannels: ReadonlyArray<PseudoStat>): boolean =>
 	epChannels.includes(pseudoStat) || !channels.some(channel => epChannels.includes(channel));
 

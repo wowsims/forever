@@ -1232,7 +1232,7 @@ export class Player<SpecType extends Spec> {
 		if (stats == undefined) {
 			return 0;
 		}
-		return stats.computeEP(this.getEpWeights(), this.getEPChannels());
+		return stats.computeEP(this.getEpWeights(), this.getEpChannels());
 	}
 
 	computeEnchantEP(enchant: Enchant, weaponSpeed = 0, epPerWeaponDps = 0): number {
@@ -1283,7 +1283,7 @@ export class Player<SpecType extends Spec> {
 		const bestSuffix = item.randomSuffixOptions.length ? this.getBestRandomSuffix(item) : null;
 		const suffixEP = bestSuffix ? this.computeRandomSuffixEP(bestSuffix, equippedItem.item.randPropPoints) : 0;
 
-		let ep = itemStats.computeEP(epWeights, this.getEPChannels()) + suffixEP;
+		let ep = itemStats.computeEP(epWeights, this.getEpChannels()) + suffixEP;
 
 		// Weapon skill counts for each melee hand whose weapon uses it, at that hand's weight.
 		for (const { skill, value } of weaponSkills) {
@@ -1652,7 +1652,7 @@ export class Player<SpecType extends Spec> {
 	}
 
 	// The rating channel percents the spec shows, which EP lets fall back to their rating's weight (Stats.computeEP).
-	getEPChannels(): ReadonlyArray<PseudoStat> {
+	getEpChannels(): ReadonlyArray<PseudoStat> {
 		return this.epChannels;
 	}
 }

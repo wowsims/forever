@@ -81,7 +81,7 @@ change.
   or haste channels share counted once and a rating's fallbacks counted once, as the largest. A channel percent falls
   back to its rating only where the spec shows it among its display stats, or shows none of that rating's channels
   (`RatingChannels.ChannelHasEPFallback`). The UI sends those channels as `ReforgeOptimizeRequest.ep_channels`
-  (`epChannelsOf`, `Player.getEPChannels`), so melee and ranged haste are worth nothing to a spec that shows spell
+  (`epChannelsOf`, `Player.getEpChannels`), so melee and ranged haste are worth nothing to a spec that shows spell
   haste alone. Flat weapon damage counts as main-hand, off-hand or ranged DPS at the weapon's speed. The cap
   coefficients push the raw stat delta through the baseline's stat dependency manager (`resolveStatDelta`), so
   Agility counts toward Crit% and Dodge%.

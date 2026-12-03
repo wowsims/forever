@@ -10,19 +10,11 @@ import { Player } from './player';
 
 const weights = Stats.fromMap({ [Stat.StatStrength]: 2 }, { [PseudoStat.PseudoStatMainHandDps]: 10, [PseudoStat.PseudoStatOffHandDps]: 4 });
 
-// The channel percents a spec shows: a warrior's melee ones, Elemental's spell ones, and both for Enhancement.
+// A spec's channel percents: a warrior's melee ones, Elemental's spell ones, and both for Enhancement.
 const MELEE_CHANNELS = [PseudoStat.PseudoStatMeleeHitPercent, PseudoStat.PseudoStatMeleeCritPercent, PseudoStat.PseudoStatMeleeHastePercent];
-const RANGED_CHANNELS = [PseudoStat.PseudoStatRangedHitPercent, PseudoStat.PseudoStatRangedCritPercent, PseudoStat.PseudoStatRangedHastePercent];
 const SPELL_CHANNELS = [PseudoStat.PseudoStatSpellHitPercent, PseudoStat.PseudoStatSpellCritPercent, PseudoStat.PseudoStatSpellHastePercent];
-const ALL_CHANNELS = [...MELEE_CHANNELS, ...RANGED_CHANNELS, ...SPELL_CHANNELS];
 
-const computeEnchantEP = (
-	enchant: Enchant,
-	slot?: ItemSlot,
-	weapon?: Item | null,
-	epWeights: Stats = weights,
-	epChannels: ReadonlyArray<PseudoStat> = ALL_CHANNELS,
-) => {
+const computeEnchantEP = (enchant: Enchant, slot?: ItemSlot, weapon?: Item | null, epWeights: Stats = weights, epChannels: ReadonlyArray<PseudoStat> = []) => {
 	const player = {
 		enchantEPCache: new Map<number, number>(),
 		computeStatsEP: (stats: Stats) => stats.computeEP(epWeights, epChannels),

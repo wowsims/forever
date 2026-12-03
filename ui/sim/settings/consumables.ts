@@ -324,7 +324,7 @@ export interface ConsumableOrder {
 
 export const consumableOrderOf = (player: Player<any>): ConsumableOrder => {
 	const target = player.sim.encounter.getTarget(0);
-	return { weights: player.getEpWeights(), epChannels: player.getEPChannels(), mobType: target && targetMobType(target) };
+	return { weights: player.getEpWeights(), epChannels: player.getEpChannels(), mobType: target && targetMobType(target) };
 };
 
 // The store fields consumableOrderOf reads.
