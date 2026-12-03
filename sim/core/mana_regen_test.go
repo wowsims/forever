@@ -33,6 +33,24 @@ func TestSpiritRegenIsTheSameForEveryClass(t *testing.T) {
 	}
 }
 
+func TestSpiritRegenUpTo50SpiritIsAQuarterOfSpirit(t *testing.T) {
+	owner := core.NewCharacter(&core.Party{Raid: &core.Raid{}}, 0, nakedPlayer(proto.Class_ClassMage, proto.Race_RaceHuman))
+	for _, tc := range []struct {
+		spirit    float64
+		perSecond float64
+	}{
+		{36, 36.0 / 4},
+		{50, 12.5},
+		{54, 6.25 + 54.0/8},
+	} {
+		pet := core.NewPet(core.PetConfig{Name: "Pet", Owner: &owner, BaseStats: stats.Stats{stats.Spirit: tc.spirit}})
+		pet.EnableManaBar()
+		if got := pet.SpiritManaRegenPerSecond(); math.Abs(got-tc.perSecond) > 1e-9 {
+			t.Errorf("%v spirit regenerates %v mana per second, want %v", tc.spirit, got, tc.perSecond)
+		}
+	}
+}
+
 func TestSetSpiritManaRegenReplacesTheDefault(t *testing.T) {
 	owner := core.NewCharacter(&core.Party{Raid: &core.Raid{}}, 0, nakedPlayer(proto.Class_ClassWarlock, proto.Race_RaceHuman))
 	newPet := func(name string) *core.Pet {
@@ -47,7 +65,7 @@ func TestSetSpiritManaRegenReplacesTheDefault(t *testing.T) {
 	}
 
 	imp := newPet("Imp")
-	imp.SetSpiritManaRegen(0, 1.0/5)
+	imp.SetSpiritManaRegen(1.0/5, 1.0/5)
 	if got := imp.SpiritManaRegenPerSecond(); math.Abs(got-100.0/5) > 1e-9 {
 		t.Errorf("spirit regen %v per second, want %v", got, 100.0/5)
 	}

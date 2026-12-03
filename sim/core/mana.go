@@ -25,8 +25,8 @@ type manaBar struct {
 	manaRegenMultiplier          float64
 	innervateManaRegenMultiplier float64
 
-	spiritRegenBase      float64
-	spiritRegenPerSpirit float64
+	baseManaPerSpirit  float64 // Mana per second for each of the first 50 Spirit.
+	bonusManaPerSpirit float64 // Mana per second for each Spirit above 50.
 
 	manaCastingMetrics    *ResourceMetrics
 	manaNotCastingMetrics *ResourceMetrics
@@ -79,8 +79,8 @@ func (character *Character) EnableManaBarWithModifier() {
 		ActionID: ActionID{OtherID: proto.OtherAction_OtherActionManaGain},
 	})
 
-	// Spirit restores 6.25 + Spirit/8 mana per second
-	character.spiritRegenBase, character.spiritRegenPerSpirit = 6.25, 1.0/8
+	// Spirit/4 mana per second up to 50 Spirit, 6.25 + Spirit/8 above (EV-0253).
+	character.baseManaPerSpirit, character.bonusManaPerSpirit = 1.0/4, 1.0/8
 
 	character.BaseMana = character.GetBaseStats()[stats.Mana]
 	character.Unit.manaBar.unit = &character.Unit
@@ -88,10 +88,10 @@ func (character *Character) EnableManaBarWithModifier() {
 	character.manaNotCastingMetrics = character.NewManaMetrics(ActionID{OtherID: proto.OtherAction_OtherActionManaRegen, Tag: 2})
 }
 
-// SetSpiritManaRegen sets the spirit regen to base + Spirit*perSpirit mana per second.
-// It replaces the class default, so call it after EnableManaBar.
-func (character *Character) SetSpiritManaRegen(base float64, perSpirit float64) {
-	character.spiritRegenBase, character.spiritRegenPerSpirit = base, perSpirit
+// Sets the mana per second each of the first 50 Spirit and each Spirit above 50 restores.
+// It replaces the default, so call it after EnableManaBar.
+func (character *Character) SetSpiritManaRegen(basePerSpirit float64, bonusPerSpirit float64) {
+	character.baseManaPerSpirit, character.bonusManaPerSpirit = basePerSpirit, bonusPerSpirit
 }
 
 func (unit *Unit) HasManaBar() bool {
@@ -175,7 +175,8 @@ func (unit *Unit) MP5ManaRegenPerSecond() float64 {
 
 // Returns the rate of mana regen per second from spirit.
 func (unit *Unit) SpiritManaRegenPerSecond() float64 {
-	return unit.spiritRegenBase + unit.stats[stats.Spirit]*unit.spiritRegenPerSpirit
+	spirit := unit.stats[stats.Spirit]
+	return unit.baseManaPerSpirit*min(spirit, 50) + unit.bonusManaPerSpirit*max(spirit-50, 0)
 }
 
 // Innervate multiplies Spirit regen and MP5, but a periodic energize aura ticks its own amount under
