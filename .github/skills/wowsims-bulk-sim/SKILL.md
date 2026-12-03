@@ -182,13 +182,11 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
 - In the narrow step the total is the estimate's guess until the result floor: the ceiling's field, then the shown
   rows and the baseline to `BulkRankingTopResultIterations`. From the floor it reads the values (`leaveAt`): each
   candidate still live outside the shown rows runs to the count at which cull is expected to drop it, as its paired
-  difference d to the cutoff stands, (h(C) · d's stdev / (g + the tie margin of the lower mean))² in whole blocks,
-  or with no lower mean above 0 the same over g alone, or sooner where the ceiling leaves its rank no room. The gap g
-  is d̄ less one paired standard error, at least 0. Near the cutoff d̄ is about its own standard error, and read at face
-  value it moves the forecast by up to a factor of four between rounds. So read, no candidate's count passes
-  (h(C) · stdev / margin)², the forecast seldom rises, and it never reads below the face-value count, so a lingering
-  candidate cannot stall the bar at 100 %. The cost is an early forecast above
-  the end where a near-tie of the cutoff has a wide paired spread. The shown
+  difference d to the cutoff stands, (h(C) · d's stdev / (d̄ + the tie margin of the lower mean))² in whole blocks,
+  or with no lower mean above 0 the same over d̄ alone, or sooner where the ceiling leaves its rank no room. Near the
+  cutoff d̄ is about its own standard error early on, so the forecast moves between rounds for the first few thousand
+  iterations and names the end once the values settle. Reading the gap one standard error low stops that movement but
+  holds the forecast above the end to the last round, so the gap is read as measured. The shown
   rows and the baseline run to `finishAt` over the shown rows' adjacent pairs, and not before the last of those
   candidates leaves. Both counts lie between the next round and the cap. These pairs are computed for the forecast and
   the order's counts alone: no decision reads them, and `pairs` stays empty while a candidate outside the shown rows

@@ -682,30 +682,6 @@ func lingeringValues(lane, _ int32) []float64 {
 	return [][]float64{swinging(-100, 1, 10), swinging(20, 1, 10), swinging(0, 1, 10), swinging(-0.05, -1, 74), swinging(-50, 1, 10)}[lane]
 }
 
-// Per-iteration DPS of 61 lanes that share most of their noise, candidates 0.01 apart: a field of near-ties whose
-// cutoff changes lanes from round to round.
-func nearTieValues() rankingValues {
-	rng := rand.New(rand.NewPCG(7, 17))
-	const iterations = 20000
-	shared := make([]float64, iterations)
-	for i := range shared {
-		shared[i] = 1000 + 40*rng.NormFloat64()
-	}
-	own := make([][]float64, 61)
-	for lane := range own {
-		own[lane] = make([]float64, iterations)
-		for i := range own[lane] {
-			own[lane][i] = 40 * rng.NormFloat64()
-		}
-	}
-	return func(lane, round int32) []float64 {
-		return block(func(i int) float64 {
-			j := (int(round)*BulkRankingBlockIterations + i) % iterations
-			return shared[j] + own[lane][j] + 0.01*float64(lane*37%61)
-		})
-	}
-}
-
 // From the result floor the narrow step forecasts from the values: a candidate that lingers near the cutoff past
 // BulkRankingTopResultIterations is expected to leave about where it does, so every forecast names the run's end, never
 // below it by more than a block of each lane and never more than 10 % above it, and none passes the cap. The candidate
@@ -748,30 +724,6 @@ func TestBulkRankingForecastsTheNarrowStepFromTheValues(t *testing.T) {
 		}
 		if n >= BulkRankingResultFloorIterations && (projected < ranking.spent-live*BulkRankingBlockIterations || float64(projected) > 1.1*float64(ranking.spent)) {
 			t.Errorf("round %d forecasts %d iterations, want the run's end, %d, from a block of each live lane below it to 10 %% above it", round, projected, ranking.spent)
-		}
-	}
-}
-
-// In a field of near-ties, where each outside candidate's gap to the cutoff is within its standard error and the cutoff
-// changes lanes, the forecast from the result floor on rises by no more than 5 % of the run's total from one round to
-// the next, never falls below the total by more than a block of each live lane, and stays within half again of it.
-func TestBulkRankingForecastsAFieldOfNearTiesCalmly(t *testing.T) {
-	ranking := newBulkRanking(60, 10, defaultTarget)
-	decidedRounds := runRanking(t, ranking, nearTieValues())
-	floorRound := BulkRankingResultFloorIterations/BulkRankingBlockIterations - 1
-	if narrowed := int(ranking.narrowSnapshot.iterations / BulkRankingBlockIterations); narrowed < floorRound+20 {
-		t.Fatalf("the narrow step ends %d rounds after the result floor, so the values prove little", narrowed-floorRound)
-	}
-	final := float64(ranking.spent)
-	for round := floorRound; round < len(decidedRounds); round++ {
-		decided := decidedRounds[round]
-		projected := float64(decided.decision.ProjectedIterations)
-		live := float64(len(decided.live) - len(decided.decision.Leave))
-		if projected < final-live*BulkRankingBlockIterations || projected > 1.5*final {
-			t.Errorf("round %d forecasts %v iterations, want from a block of each live lane below the run's %v to half again above it", round, projected, final)
-		}
-		if previous := float64(decidedRounds[round-1].decision.ProjectedIterations); round > floorRound && projected-previous > 0.05*final {
-			t.Errorf("round %d forecasts %v iterations after %v, a rise of more than 5 %% of the run's %v", round, projected, previous, final)
 		}
 	}
 }
