@@ -21,8 +21,8 @@ export const StandardTalents = {
 	}),
 };
 
-// Measured on the Default build over a three minute fight. The gear sits at the 8% hit cap, so hit is measured with 40
-// hit rating taken off, for its value below the cap.
+// Measured on the Default build over a three minute fight. The gear sits at the 8% melee hit cap, where more hit adds
+// only spell hit, so hit is measured with 40 hit rating taken off, for its value below the cap.
 export const PreBiSEpWeights = PresetUtils.makePresetEpWeights(
 	'Pre-BiS',
 	Stats.fromMap(
