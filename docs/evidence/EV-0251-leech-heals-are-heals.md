@@ -1,8 +1,9 @@
 # EV-0251: Leech heals log as heals that healing taken scales
 
 - Claim: every leech, Touch of the Grave, the warlock and priest drains and the item leeches, heals its caster with a
-  self heal under its own spell id for the damage it dealt; the heal never crits, Mortal Strike halves it, Veil of
-  Shadow quarters it, Hex of Weakness cuts it to 0.79, and Dampen Magic, Amplify Magic and Blood Fury leave it alone.
+  self heal under its own spell id for the damage it dealt times a factor the target sets; the heal never crits,
+  Mortal Strike halves it, Veil of Shadow quarters it, Hex of Weakness cuts it to 0.79, and Dampen Magic, Amplify Magic
+  and Blood Fury leave it alone.
 - Sources: local combat logs (advanced logging) of level 40 to 60 players, solo and in dungeon groups, 119 files from
   2026-11-08 to 2026-12-02 and one of 2026-10-04; the item leeches also in 1,202 wearer event streams of the local
   Warcraft Logs corpus
@@ -59,8 +60,8 @@ The class drains read halved under Mortal Strike too.
 
 ## A factor the target sets
 
-Off the reductions the heal is the damage times a factor the target sets, mostly 0.5 to 1.0. In one group log the item
-leeches and the class drains read the same factor on the same creature and level: 0.917 and 0.867 on a level 57 and a
-level 58 of one creature, 0.815 on a level 59, 1.0 and about 0.73 on a level 60 and a level 61 of another. Two
-creatures ticking in the same second read different factors, and a few creatures read above 1 (1.24, 1.02), so the
-level difference does not explain it. The sim leaves the factor out.
+Without a healing reduction the heal is the damage times a factor the target sets, mostly 0.5 to 1.0. In one group log
+the item leeches and the class drains read the same factor on the same creature and level: 0.917 and 0.867 on a level 57
+and a level 58 of one creature, 0.815 on a level 59, 1.0 and about 0.73 on a level 60 and a level 61 of another. Two
+creatures ticking in the same second read different factors, and a few creatures read above 1 (1.24, 1.02), so the level
+difference alone does not set it. The sim leaves the factor out.
