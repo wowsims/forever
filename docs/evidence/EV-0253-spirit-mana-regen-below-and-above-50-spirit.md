@@ -1,7 +1,7 @@
 # EV-0253: Spirit mana regen is Spirit/4 a second up to 50 Spirit and 6.25 + Spirit/8 above
 
-- Claim: Spirit regenerates Spirit/4 mana per second up to 50 Spirit and 6.25 + Spirit/8 above 50, for every class;
-  both give 12.5 at 50 Spirit.
+- Claim: Spirit regenerates Spirit/4 mana per second up to 50 Spirit (druid, hunter, mage, paladin, priest and shaman
+  read) and 6.25 + Spirit/8 above 50 (priest, hunter, mage, druid and warlock read); both give 12.5 at 50 Spirit.
 - Sources: Blizzard Profile API `statistics` and `equipment` endpoints, namespace `profile-forever-eu`, for twelve EU
   characters: seven of levels 10 to 19 below 50 Spirit, five of levels 18 to 60 above it
 - Game build: 1.60.1; the full build and the hotfix not recorded (each value is the snapshot from the character's last
