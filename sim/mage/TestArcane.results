@@ -141,8 +141,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-BladeofEternalDarkness-17780"
  value: {
-  dps: 837.42358
-  tps: 723.43854
+  dps: 837.81152
+  tps: 723.16569
  }
 }
 dps_results: {
@@ -884,8 +884,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-KindlingStave-11750"
  value: {
-  dps: 826.63537
-  tps: 712.62791
+  dps: 827.77182
+  tps: 714.70863
  }
 }
 dps_results: {
@@ -954,8 +954,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-LordSakrasis'Scepter-5028"
  value: {
-  dps: 848.39445
-  tps: 732.07329
+  dps: 849.20026
+  tps: 732.34125
  }
 }
 dps_results: {

@@ -314,6 +314,13 @@ describe('IconEnumPicker', () => {
 		expect(items().some((_item, index) => optionAnchor(index).hasAttribute('data-active'))).toBe(false);
 	});
 
+	it('names each option with an icon by the icon’s name, so the keyboard reaches a name without the wowhead tooltip', () => {
+		mount();
+		open();
+
+		expect(items().map((_item, index) => optionAnchor(index).getAttribute('aria-label'))).toEqual([null, 'Frost Armor', 'Molten Armor']);
+	});
+
 	it('leaves a hidden option out of the menu', () => {
 		const { rerender } = render(
 			<IconEnumPicker
