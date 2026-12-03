@@ -2091,8 +2091,8 @@ dps_results: {
 dps_results: {
  key: "TestBalance-Settings-NightElf-default-Standard-default-FullBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 5225.4519
-  tps: 5128.32008
+  dps: 5170.24553
+  tps: 5074.16639
  }
 }
 dps_results: {
@@ -2114,8 +2114,8 @@ dps_results: {
 dps_results: {
  key: "TestBalance-Settings-NightElf-default-Standard-default-NoBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 4196.23928
-  tps: 4112.45338
+  dps: 4150.29227
+  tps: 4067.42531
  }
 }
 dps_results: {
@@ -2135,8 +2135,8 @@ dps_results: {
 dps_results: {
  key: "TestBalance-Settings-Tauren-default-Standard-default-FullBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 5187.24571
-  tps: 5090.86337
+  dps: 5132.03062
+  tps: 5036.70077
  }
 }
 dps_results: {
@@ -2158,8 +2158,8 @@ dps_results: {
 dps_results: {
  key: "TestBalance-Settings-Tauren-default-Standard-default-NoBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 4165.626
-  tps: 4082.45237
+  dps: 4119.78736
+  tps: 4037.5305
  }
 }
 dps_results: {
@@ -2179,8 +2179,8 @@ dps_results: {
 dps_results: {
  key: "TestBalance-Settings-WindshaperSkyborne-default-Standard-default-FullBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 5305.43112
-  tps: 5207.04134
+  dps: 5226.57075
+  tps: 5129.39846
  }
 }
 dps_results: {
@@ -2202,8 +2202,8 @@ dps_results: {
 dps_results: {
  key: "TestBalance-Settings-WindshaperSkyborne-default-Standard-default-NoBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 4263.96777
-  tps: 4178.85508
+  dps: 4208.97223
+  tps: 4124.93168
  }
 }
 dps_results: {

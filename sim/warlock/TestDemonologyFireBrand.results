@@ -1839,10 +1839,10 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-Settings-Human-demo_fire_brand-Fire Brand-demo_fire_brand-FullBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 5251.69652
-  tps: 4847.54163
-  dtps: 8.82449
-  hps: 1.51566
+  dps: 4992.49404
+  tps: 4600.17437
+  dtps: 8.7969
+  hps: 0.60626
  }
 }
 dps_results: {
@@ -1866,8 +1866,8 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-Settings-Human-demo_fire_brand-Fire Brand-demo_fire_brand-NoBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 2915.8439
-  tps: 2668.23679
+  dps: 2896.52195
+  tps: 2650.77435
   hps: 0.18121
  }
 }
@@ -1889,10 +1889,10 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-Settings-Orc-demo_fire_brand-Fire Brand-demo_fire_brand-FullBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 5169.03138
-  tps: 4763.2287
-  dtps: 9.04825
-  hps: 0.80835
+  dps: 4938.8304
+  tps: 4543.06842
+  dtps: 8.79679
+  hps: 0.20209
  }
 }
 dps_results: {
@@ -1916,9 +1916,9 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-Settings-Orc-demo_fire_brand-Fire Brand-demo_fire_brand-NoBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 2902.28845
-  tps: 2652.56551
-  hps: 2.35572
+  dps: 2879.70426
+  tps: 2632.59108
+  hps: 3.17116
  }
 }
 dps_results: {

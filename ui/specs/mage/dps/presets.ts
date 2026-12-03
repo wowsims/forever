@@ -61,6 +61,7 @@ export const DefaultOptions = MageOptions.create({
 
 export const OtherDefaults = {
 	channelClipDelay: 100,
+	channelClipDelayMax: 250,
 	distanceFromTarget: 20,
 	profession1: Profession.Engineering,
 	profession2: Profession.Tailoring,
@@ -113,6 +114,7 @@ export const DefaultSettings: PresetSettings = {
 	playerOptions: {
 		...OtherDefaults,
 		channelClipDelayMs: OtherDefaults.channelClipDelay,
+		channelClipDelayMaxMs: OtherDefaults.channelClipDelayMax,
 		reactionTimeMs: OtherDefaults.reactionTime,
 		reactionTimeMaxMs: OtherDefaults.reactionTimeMax,
 	},

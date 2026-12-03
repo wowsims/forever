@@ -97,8 +97,9 @@ write the spec's `defaults.siml` as the hunter's is written. A build that turns 
   both hold `prepull:` (`section-conflict`), so the pull sits in `apls/pull.apl.siml`, and the turret rotation, which
   opens with Sniper Shot, writes its own.
 - `defaults.siml` holds the setup the spec's page starts with, a whole setup in the same form, with what the page
-  sets on top of it stated: the race, `reaction_time 150ms 350ms`, the rotation type (`apl: type auto` when the spec has
-  no default rotation), for a tank `in_front_of_target` and `tanks player1`, and for a healer `target_dummies 9`.
+  sets on top of it stated: the race, `reaction_time 150ms 350ms`, for a spec that channels
+  `channel_clip_delay 100ms 250ms`, the rotation type (`apl: type auto` when the spec has no default rotation), for a
+  tank `in_front_of_target` and `tanks player1`, and for a healer `target_dummies 9`.
   `spec.ts` reads it through `PresetUtils.specDefaultsFromSettings`, and `wowsimcli siml sim` sims a rotation on it,
   with the preset build that uses the rotation loaded over it; `wowsimcli sim --infile` loads a preset build over it
   the same way.

@@ -1362,10 +1362,10 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-Ravager-7717"
  value: {
-  dps: 739.05257
-  tps: 540.86277
-  dtps: 8.45808
-  hps: 18.52028
+  dps: 741.84504
+  tps: 542.54628
+  dtps: 8.44535
+  hps: 18.53722
  }
 }
 dps_results: {

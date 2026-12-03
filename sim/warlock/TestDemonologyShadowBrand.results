@@ -1636,9 +1636,9 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-Settings-Human-demo_shadow_brand-Shadow Brand-demo_shadow_brand-FullBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 4423.53707
-  tps: 4110.89773
-  dtps: 10.90157
+  dps: 4411.0453
+  tps: 4099.16098
+  dtps: 11.08462
  }
 }
 dps_results: {
@@ -1660,8 +1660,8 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-Settings-Human-demo_shadow_brand-Shadow Brand-demo_shadow_brand-NoBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 2475.49136
-  tps: 2317.84062
+  dps: 2473.48939
+  tps: 2315.80226
  }
 }
 dps_results: {
@@ -1681,9 +1681,9 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-Settings-Orc-demo_shadow_brand-Shadow Brand-demo_shadow_brand-FullBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 4394.11955
-  tps: 4080.15218
-  dtps: 10.89789
+  dps: 4332.2591
+  tps: 4021.99694
+  dtps: 11.02727
  }
 }
 dps_results: {
@@ -1705,8 +1705,8 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-Settings-Orc-demo_shadow_brand-Shadow Brand-demo_shadow_brand-NoBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 2463.23331
-  tps: 2303.96837
+  dps: 2464.55695
+  tps: 2305.02533
  }
 }
 dps_results: {

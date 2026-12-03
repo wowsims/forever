@@ -108,30 +108,40 @@ type EncounterCombo struct {
 	Encounter *proto.Encounter
 }
 type SettingsCombos struct {
-	Class             proto.Class
-	Races             []proto.Race
-	GearSets          []GearSetCombo
-	TalentSets        []TalentsCombo
-	SpecOptions       []SpecOptionsCombo
-	Rotations         []RotationCombo
-	Buffs             []BuffsCombo
-	Encounters        []EncounterCombo
-	ItemSwapSets      []ItemSwapSetCombo
-	SimOptions        *proto.SimOptions
-	IsHealer          bool
-	IsTank            bool
-	StartingDistances []float64
-	Cooldowns         *proto.Cooldowns
-	Profession1       proto.Profession
-	Profession2       proto.Profession
-	ReactionTimeMs    int32 // With ReactionTimeMaxMs, 150 to 350 when unset.
-	ReactionTimeMaxMs int32
+	Class                 proto.Class
+	Races                 []proto.Race
+	GearSets              []GearSetCombo
+	TalentSets            []TalentsCombo
+	SpecOptions           []SpecOptionsCombo
+	Rotations             []RotationCombo
+	Buffs                 []BuffsCombo
+	Encounters            []EncounterCombo
+	ItemSwapSets          []ItemSwapSetCombo
+	SimOptions            *proto.SimOptions
+	IsHealer              bool
+	IsTank                bool
+	StartingDistances     []float64
+	Cooldowns             *proto.Cooldowns
+	Profession1           proto.Profession
+	Profession2           proto.Profession
+	ReactionTimeMs        int32 // With ReactionTimeMaxMs, 150 to 350 when unset.
+	ReactionTimeMaxMs     int32
+	ChannelClipDelayMs    int32 // With ChannelClipDelayMaxMs, 100 to 250 when unset.
+	ChannelClipDelayMaxMs int32
 }
 
 // A reaction drawn between 150 and 350 ms when the suite sets none, as the site's defaults have it.
 func suiteReactionTimes(minMs, maxMs int32) (int32, int32) {
 	if minMs == 0 {
 		return 150, 350
+	}
+	return minMs, maxMs
+}
+
+// A clip delay drawn between 100 and 250 ms when the suite sets none, as the site's specs that channel have it.
+func suiteChannelClipDelays(minMs, maxMs int32) (int32, int32) {
+	if minMs == 0 && maxMs == 0 {
+		return 100, 250
 	}
 	return minMs, maxMs
 }
@@ -201,25 +211,27 @@ func (combos *SettingsCombos) GetTest(testIdx int) (string, *proto.ComputeStatsR
 	testNameParts = append(testNameParts, encounterCombo.Label)
 
 	reactionTimeMs, reactionTimeMaxMs := suiteReactionTimes(combos.ReactionTimeMs, combos.ReactionTimeMaxMs)
+	clipDelayMs, clipDelayMaxMs := suiteChannelClipDelays(combos.ChannelClipDelayMs, combos.ChannelClipDelayMaxMs)
 	rsr := &proto.RaidSimRequest{
 		Raid: SinglePlayerRaidProto(
 			WithSpec(&proto.Player{
-				Race:               race,
-				Class:              combos.Class,
-				Equipment:          gearSetCombo.GearSet,
-				TalentsString:      talentSetCombo.Talents,
-				Consumables:        buffsCombo.Consumables,
-				Buffs:              buffsCombo.Player,
-				Profession1:        combos.Profession1,
-				Profession2:        combos.Profession2,
-				Cooldowns:          combos.Cooldowns,
-				Rotation:           rotationsCombo.Rotation,
-				ItemSwap:           itemSwapSetCombo.ItemSwap,
-				EnableItemSwap:     enableItemSwap,
-				DistanceFromTarget: startingDistance,
-				ReactionTimeMs:     reactionTimeMs,
-				ReactionTimeMaxMs:  reactionTimeMaxMs,
-				ChannelClipDelayMs: 50,
+				Race:                  race,
+				Class:                 combos.Class,
+				Equipment:             gearSetCombo.GearSet,
+				TalentsString:         talentSetCombo.Talents,
+				Consumables:           buffsCombo.Consumables,
+				Buffs:                 buffsCombo.Player,
+				Profession1:           combos.Profession1,
+				Profession2:           combos.Profession2,
+				Cooldowns:             combos.Cooldowns,
+				Rotation:              rotationsCombo.Rotation,
+				ItemSwap:              itemSwapSetCombo.ItemSwap,
+				EnableItemSwap:        enableItemSwap,
+				DistanceFromTarget:    startingDistance,
+				ReactionTimeMs:        reactionTimeMs,
+				ReactionTimeMaxMs:     reactionTimeMaxMs,
+				ChannelClipDelayMs:    clipDelayMs,
+				ChannelClipDelayMaxMs: clipDelayMaxMs,
 			}, specOptionsCombo.SpecOptions),
 			buffsCombo.Party,
 			buffsCombo.Raid,
@@ -503,19 +515,20 @@ func (generator *CombinedTestGenerator) GetTest(testIdx int) (string, *proto.Com
 type CharacterSuiteConfig struct {
 	Class proto.Class
 
-	Race               proto.Race
-	Profession1        proto.Profession
-	Profession2        proto.Profession
-	GearSet            GearSetCombo
-	SpecOptions        SpecOptionsCombo
-	Talents            string
-	Rotation           RotationCombo
-	Encounter          EncounterCombo
-	ItemSwapSet        ItemSwapSetCombo
-	StartingDistance   float64
-	ReactionTimeMs     int32
-	ReactionTimeMaxMs  int32
-	ChannelClipDelayMs int32
+	Race                  proto.Race
+	Profession1           proto.Profession
+	Profession2           proto.Profession
+	GearSet               GearSetCombo
+	SpecOptions           SpecOptionsCombo
+	Talents               string
+	Rotation              RotationCombo
+	Encounter             EncounterCombo
+	ItemSwapSet           ItemSwapSetCombo
+	StartingDistance      float64
+	ReactionTimeMs        int32
+	ReactionTimeMaxMs     int32
+	ChannelClipDelayMs    int32
+	ChannelClipDelayMaxMs int32
 
 	Consumables     *proto.ConsumesSpec
 	IndividualBuffs *proto.IndividualBuffs
@@ -556,6 +569,7 @@ func (config CharacterSuiteConfig) defaultPlayerAndRaid() (*proto.Player, *proto
 	debuffs := Ternary(config.Debuffs != nil, config.Debuffs, FullDebuffs)
 
 	reactionTimeMs, reactionTimeMaxMs := suiteReactionTimes(config.ReactionTimeMs, config.ReactionTimeMaxMs)
+	clipDelayMs, clipDelayMaxMs := suiteChannelClipDelays(config.ChannelClipDelayMs, config.ChannelClipDelayMaxMs)
 	defaultPlayer := WithSpec(
 		&proto.Player{
 			Class:          config.Class,
@@ -572,11 +586,12 @@ func (config CharacterSuiteConfig) defaultPlayerAndRaid() (*proto.Player, *proto
 			Cooldowns:      config.Cooldowns,
 			HealingModel:   config.HealingModel,
 
-			InFrontOfTarget:    config.InFrontOfTarget,
-			DistanceFromTarget: config.StartingDistance,
-			ReactionTimeMs:     reactionTimeMs,
-			ReactionTimeMaxMs:  reactionTimeMaxMs,
-			ChannelClipDelayMs: TernaryInt32(config.ChannelClipDelayMs != 0, config.ChannelClipDelayMs, 50),
+			InFrontOfTarget:       config.InFrontOfTarget,
+			DistanceFromTarget:    config.StartingDistance,
+			ReactionTimeMs:        reactionTimeMs,
+			ReactionTimeMaxMs:     reactionTimeMaxMs,
+			ChannelClipDelayMs:    clipDelayMs,
+			ChannelClipDelayMaxMs: clipDelayMaxMs,
 		},
 		config.SpecOptions.SpecOptions)
 
@@ -658,16 +673,18 @@ func FullCharacterTestSuiteGenerator(configs []CharacterSuiteConfig) []TestGener
 						Consumables: config.Consumables,
 					},
 				},
-				IsHealer:          config.IsHealer,
-				IsTank:            config.IsTank,
-				Encounters:        MakeDefaultEncounterCombos(),
-				SimOptions:        DefaultSimTestOptions,
-				Cooldowns:         config.Cooldowns,
-				StartingDistances: allStartingDistances,
-				Profession1:       Ternary(config.Profession1 != proto.Profession_ProfessionUnknown, config.Profession1, proto.Profession_Engineering),
-				Profession2:       config.Profession2,
-				ReactionTimeMs:    config.ReactionTimeMs,
-				ReactionTimeMaxMs: config.ReactionTimeMaxMs,
+				IsHealer:              config.IsHealer,
+				IsTank:                config.IsTank,
+				Encounters:            MakeDefaultEncounterCombos(),
+				SimOptions:            DefaultSimTestOptions,
+				Cooldowns:             config.Cooldowns,
+				StartingDistances:     allStartingDistances,
+				Profession1:           Ternary(config.Profession1 != proto.Profession_ProfessionUnknown, config.Profession1, proto.Profession_Engineering),
+				Profession2:           config.Profession2,
+				ReactionTimeMs:        config.ReactionTimeMs,
+				ReactionTimeMaxMs:     config.ReactionTimeMaxMs,
+				ChannelClipDelayMs:    config.ChannelClipDelayMs,
+				ChannelClipDelayMaxMs: config.ChannelClipDelayMaxMs,
 			},
 		})
 		// We only run these tests for the first test

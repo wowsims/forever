@@ -1767,10 +1767,10 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Ravager-7717"
  value: {
-  dps: 421.87153
-  tps: 372.29736
+  dps: 423.81956
+  tps: 373.8329
   dtps: 2.97628
-  hps: 18.80833
+  hps: 18.84222
  }
 }
 dps_results: {

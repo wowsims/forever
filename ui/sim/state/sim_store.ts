@@ -108,6 +108,8 @@ export interface PlayerSlice {
 	// Above reactionTime, each reaction the sim draws lies between the two; 0 keeps every one at reactionTime.
 	reactionTimeMax: number;
 	channelClipDelay: number;
+	// Above channelClipDelay, each channel's clip delay is drawn between the two; 0 keeps every one at channelClipDelay.
+	channelClipDelayMax: number;
 	inFrontOfTarget: boolean;
 	distanceFromTarget: number;
 	// Only the skills not at the maximum for the level; a missing skill is at the maximum.
@@ -143,6 +145,7 @@ export const PLAYER_FIELDS = [
 	'reactionTime',
 	'reactionTimeMax',
 	'channelClipDelay',
+	'channelClipDelayMax',
 	'inFrontOfTarget',
 	'distanceFromTarget',
 	'weaponSkills',

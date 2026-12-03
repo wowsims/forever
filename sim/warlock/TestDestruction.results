@@ -1636,8 +1636,8 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-Settings-Gnome-destro-Destruction-destro-FullBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 5141.1154
-  tps: 4004.07802
+  dps: 5176.86752
+  tps: 4032.50526
   dtps: 8.22577
  }
 }
@@ -1660,8 +1660,8 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-Settings-Gnome-destro-Destruction-destro-NoBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 2849.35434
-  tps: 2244.73147
+  dps: 2872.34496
+  tps: 2260.83568
  }
 }
 dps_results: {
@@ -1681,8 +1681,8 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-Settings-Orc-destro-Destruction-destro-FullBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 4880.22056
-  tps: 3800.83401
+  dps: 5030.37363
+  tps: 3917.545
   dtps: 8.17988
  }
 }
@@ -1705,8 +1705,8 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-Settings-Orc-destro-Destruction-destro-NoBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 2552.84805
-  tps: 2012.01591
+  dps: 2552.90543
+  tps: 2012.83784
  }
 }
 dps_results: {

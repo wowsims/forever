@@ -1740,10 +1740,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-Ravager-7717"
  value: {
-  dps: 750.01791
-  tps: 610.67583
-  dtps: 3.26632
-  hps: 34.56033
+  dps: 744.81142
+  tps: 606.29852
+  dtps: 3.07527
+  hps: 34.12913
  }
 }
 dps_results: {
