@@ -11962,6 +11962,9 @@
 						"running": {
 							"type": "string"
 						},
+						"running_order": {
+							"type": "string"
+						},
 						"running_target": {
 							"type": "string"
 						},
@@ -11982,6 +11985,7 @@
 						"result",
 						"result_cap_reached",
 						"running",
+						"running_order",
 						"running_target",
 						"running_unit",
 						"running_unit_target"

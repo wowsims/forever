@@ -50,9 +50,9 @@ func overTheWire[M googleProto.Message](t *testing.T, message M) M {
 	return decoded
 }
 
-// Runs the session round by round on the values and returns each round's decision and ±, and the result. Fails when
-// the session opens with another target than the rule's.
-func runSession(t *testing.T, id string, request *proto.BulkSimRequest, values rankingValues) ([]rounds.Decision, []float64, *proto.BulkSimResult) {
+// Runs the session round by round on the values and returns each round's decision and answer, and the result. Fails
+// when the session opens with another target than the rule's.
+func runSession(t *testing.T, id string, request *proto.BulkSimRequest, values rankingValues) ([]rounds.Decision, []*proto.BulkRankingDecideResult, *proto.BulkSimResult) {
 	t.Helper()
 	opened := BulkRankingOpen(overTheWire(t, &proto.BulkRankingOpenRequest{Session: id, Request: request, Workers: 4}))
 	if opened.Error != nil {
@@ -66,7 +66,7 @@ func runSession(t *testing.T, id string, request *proto.BulkSimRequest, values r
 		live[i] = int32(i)
 	}
 	var decisions []rounds.Decision
-	var errorPcts []float64
+	var answers []*proto.BulkRankingDecideResult
 	for round := int32(0); ; round++ {
 		decide := &proto.BulkRankingDecideRequest{Session: id, Round: round}
 		for _, lane := range live {
@@ -77,10 +77,10 @@ func runSession(t *testing.T, id string, request *proto.BulkSimRequest, values r
 			t.Fatalf("round %d: %s", round, result.Error.Message)
 		}
 		decisions = append(decisions, rounds.Decision{Leave: result.Leave, End: result.End, ProjectedIterations: result.ProjectedIterations})
-		errorPcts = append(errorPcts, result.ErrorPct)
+		answers = append(answers, result)
 		live = slices.DeleteFunc(live, func(lane int32) bool { return slices.Contains(result.Leave, lane) })
 		if result.End {
-			return decisions, errorPcts, result.Result
+			return decisions, answers, result.Result
 		}
 	}
 }
@@ -108,18 +108,22 @@ func TestBulkRankingSessionMatchesTheRuleInMemory(t *testing.T) {
 		}
 
 		id := fmt.Sprintf("match %v", target)
-		decisions, errorPcts, got := runSession(t, id, request, values)
+		decisions, answers, got := runSession(t, id, request, values)
 		if len(decisions) != len(decidedRounds) {
 			t.Fatalf("target %v: the session ran %d rounds, the rule %d", target, len(decisions), len(decidedRounds))
 		}
 		for round, decided := range decidedRounds {
+			answer := answers[round]
 			if decision := decisions[round]; !slices.Equal(decision.Leave, decided.decision.Leave) || decision.End != decided.decision.End || decision.ProjectedIterations != decided.decision.ProjectedIterations ||
-				math.Float64bits(errorPcts[round]) != math.Float64bits(decided.errorPct) {
-				t.Fatalf("target %v, round %d: session decided %+v at ± %v, the rule %+v at ± %v", target, round, decision, errorPcts[round], decided.decision, decided.errorPct)
+				math.Float64bits(answer.ErrorPct) != math.Float64bits(decided.errorPct) {
+				t.Fatalf("target %v, round %d: session decided %+v at ± %v, the rule %+v at ± %v", target, round, decision, answer.ErrorPct, decided.decision, decided.errorPct)
+			}
+			if answer.SettledPairs != decided.settledPairs || answer.TotalPairs != decided.totalPairs {
+				t.Fatalf("target %v, round %d: the session counts %d of %d pairs settled, the rule %d of %d", target, round, answer.SettledPairs, answer.TotalPairs, decided.settledPairs, decided.totalPairs)
 			}
 		}
-		if last := errorPcts[len(errorPcts)-1]; (last > 0) != (target > 0) {
-			t.Errorf("target %v: the session ends at ± %v", target, last)
+		if last := answers[len(answers)-1]; (last.ErrorPct > 0) != (target > 0) || (last.TotalPairs > 0) != (target > 0) {
+			t.Errorf("target %v: the session ends at ± %v with %d of %d pairs settled", target, last.ErrorPct, last.SettledPairs, last.TotalPairs)
 		}
 		if !googleProto.Equal(withoutTimings(got), withoutTimings(want)) {
 			t.Fatalf("target %v: session result %v, want %v", target, withoutTimings(got), withoutTimings(want))

@@ -118,6 +118,8 @@ export const runConcurrentBulkSim = async (
 		let step = opened.step;
 		let baselineDps = 0;
 		let errorPct = 0;
+		let settledPairs = 0;
+		let totalPairs = 0;
 		let result: BulkSimResult | undefined;
 		const decide = async (round: number, _live: readonly number[], blocks: readonly BulkRankingBlock[]) => {
 			const decided = await workerPool.bulkRankingDecide(BulkRankingDecideRequest.create({ session, round, blocks: [...blocks] }), SESSION_WORKER);
@@ -125,6 +127,8 @@ export const runConcurrentBulkSim = async (
 				step = decided.step;
 				baselineDps = decided.baselineDps;
 				errorPct = decided.errorPct;
+				settledPairs = decided.settledPairs;
+				totalPairs = decided.totalPairs;
 				result = decided.result;
 			}
 			return decisionOf(decided);
@@ -149,6 +153,8 @@ export const runConcurrentBulkSim = async (
 							dps: baselineDps,
 							precisionError: errorPct,
 							precisionTarget: opened.targetErrorPct,
+							settledPairs,
+							totalPairs,
 						}),
 					),
 			},

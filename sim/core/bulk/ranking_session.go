@@ -139,6 +139,8 @@ func BulkRankingDecide(request *proto.BulkRankingDecideRequest) (result *proto.B
 		Step:                ranking.step,
 		BaselineDps:         ranking.baselineAvg(),
 		ErrorPct:            ranking.errorPct,
+		SettledPairs:        ranking.settledPairs,
+		TotalPairs:          ranking.totalPairs,
 	}
 	if decision.End {
 		closeBulkRankingSession(request.Session)

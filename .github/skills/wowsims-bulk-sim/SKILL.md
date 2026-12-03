@@ -177,8 +177,22 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
 - While only the shown rows and the baseline run, the progress total is the worst case that is known: every one of
   them to the count at which every unsettled pair's difference is projected to be measured to the tie margin, from its
   paired spread, to the cap for a pair with no margin (a lower mean of 0 or below), and the single sim's projection
-  (`rounds.ProjectedIterations`) for the one that needs longest. The runner holds the fraction shown, so the bar can
-  hold until the count catches up.
+  (`rounds.ProjectedIterations`) for the one that needs longest (`finishAt`). The runner holds the fraction shown, so
+  the bar can hold until the count catches up.
+- In the narrow step the total is the estimate's guess until the result floor: the ceiling's field, then the shown
+  rows and the baseline to `BulkRankingTopResultIterations`. From the floor it reads the values (`leaveAt`): each
+  candidate still live outside the shown rows runs to the count at which cull is expected to drop it, as its paired
+  difference d to the cutoff stands, (h(C) · d's stdev / (g + the tie margin of the lower mean))² in whole blocks,
+  or with no lower mean above 0 the same over g alone, or sooner where the ceiling leaves its rank no room. The gap g
+  is d̄ less one paired standard error, at least 0. Near the cutoff d̄ is about its own standard error, and read at face
+  value it moves the forecast by up to a factor of four between rounds. So read, no candidate's count passes
+  (h(C) · stdev / margin)², the forecast seldom rises, and it never reads below the face-value count, so a lingering
+  candidate cannot stall the bar at 100 %. The cost is an early forecast above
+  the end where a near-tie of the cutoff has a wide paired spread. The shown
+  rows and the baseline run to `finishAt` over the shown rows' adjacent pairs, and not before the last of those
+  candidates leaves. Both counts lie between the next round and the cap. These pairs are computed for the forecast and
+  the order's counts alone: no decision reads them, and `pairs` stays empty while a candidate outside the shown rows
+  runs.
 - The cap per lane is `BulkRankingMaxIterations` (40,000), lowered in whole blocks so the
   K = min(C, shown + max(shown, 5)) + 1 lanes that can reach it hold at most `BulkRankingMaxValues` (16,000,000) values, and never under 1,000.
 - Stated error: a threshold drop drops a candidate against a rival that is no better at most α(C) = 2 · (1 − Φ(m(C)))
@@ -449,10 +463,18 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   Current bundle unticked, one bundle of one setup over one encounter is one build and stays off.
 - Progress comes from the runner on both paths, at most one report every 100 ms, counted as `wowsims-core-mechanics`
   §Target ± runs says for many lanes; the fraction shown never falls. Its `ranking_step` is Narrow, then Sort, and the dialog titles
-  them "Ranking gear sets: N → T" and "Sorting the top N" from the lanes left and the request's shown rows T
-  (`bulkRankingStepTitle` in `core_sim.ts`). With a Target ±, both ranking steps carry the widest ± among the baseline and the current shown rows and its
+  them "Ranking gear sets: N → T" and "Sorting top T" from the lanes left and the request's shown rows T
+  (`bulkRankingStepTitle` in `core_sim.ts`); the title reads "Sorting top T" from the first order counts on (`total_pairs` above 0),
+  while candidates outside the shown rows still run. With a Target ±, both ranking steps carry the widest ± among the baseline and the current shown rows and its
   target (`precision_error`, `precision_target`; both 0 with a count), and with power tools a one-step batch's dialog
-  reads it, "±0.31% → 0.20%", in place of the iterations (`simProgress`), the target alone before the first decision. The dialog's bar reads the whole batch: the finished steps plus the running step's held fraction,
+  reads it, "±0.31% → 0.20%", in place of the iterations (`simProgress`), the target alone before the first decision.
+  Once the baseline and every shown row meet the Target ± (`meetsPrecision`), the run goes on until the order is clear,
+  and the line reads "Order: 15 of 20 pairs settled" (`sidebar.precision.running_order`). Go makes that switch: it
+  sends `settled_pairs` and `total_pairs` (in `ProgressMetrics` natively, in `BulkRankingDecideResult` from the
+  session) only once the target is met and the result floor is reached, 0 and 0 before and with a count, and the dialog shows the order line whenever
+  the total is above 0. The total is the shown rows' adjacent pairs plus one for each candidate still live outside
+  them, a comparison against the cutoff; the settled count is the adjacent pairs settled at the last decision, so it
+  can fall between rounds and reads all of them only as the run ends. The dialog's bar reads the whole batch: the finished steps plus the running step's held fraction,
   over the steps, in thousandths with a percent readout floored, so it shows 100 % only at the end. A batch of more than one step lists its steps
   in the progress dialog as a table (`BulkProgressSteps`: Encounter, Settings, Talents, Rotation, status), one row per
   encounter and bundle group, named from the group's first bundle; Gear mode is one step and shows none. Each row

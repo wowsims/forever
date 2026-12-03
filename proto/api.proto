@@ -1144,6 +1144,8 @@ message ProgressMetrics {
 	repeated StatWeightsStatProgress weight_stats = 19; // A running stat weights run's stats, in the rule's order.
 	double dps_sum_sq = 20; // A running sim's sum of squares of its raid DPS per iteration, which with the count and dps gives its spread so far.
 	double hps_sum_sq = 21; // The same of its raid HPS.
+	int32 settled_pairs = 22; // Batch with a Target ±, once the shown rows and the baseline meet it: the adjacent pairs of shown rows whose order is settled; 0 before and with a count.
+	int32 total_pairs = 23; // The same: the adjacent pairs of shown rows plus one for each candidate still live outside them.
 }
 
 message BulkSettings {
@@ -1274,6 +1276,8 @@ message BulkRankingDecideResult {
 	ErrorOutcome error = 6; // Ends the run; the session is closed.
 	double baseline_dps = 7; // The baseline's mean so far.
 	double error_pct = 8; // With a Target ±, the widest 95 % ± among the shown rows and the baseline, in both steps; 0 with a count.
+	int32 settled_pairs = 9; // As ProgressMetrics.settled_pairs.
+	int32 total_pairs = 10; // As ProgressMetrics.total_pairs.
 }
 message BulkRankingCloseRequest {
 	string session = 1;

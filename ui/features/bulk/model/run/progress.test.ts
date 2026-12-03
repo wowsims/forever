@@ -32,8 +32,8 @@ describe('candidateGearProgress', () => {
 
 describe('simProgress', () => {
 	it('reports the run’s title and its iteration counts', () => {
-		const progress = simProgress(metrics({ totalIterations: 100, completedIterations: 50 }), 'Sorting the top 5', 0, 1000, true);
-		expect(progress).toMatchObject({ stage: 'sim', title: 'Sorting the top 5', iterations: { completed: 50, total: 100 } });
+		const progress = simProgress(metrics({ totalIterations: 100, completedIterations: 50 }), 'Sorting top 5', 0, 1000, true);
+		expect(progress).toMatchObject({ stage: 'sim', title: 'Sorting top 5', iterations: { completed: 50, total: 100 } });
 	});
 
 	it('reads a run by its iterations, not by its lanes that left', () => {
@@ -68,6 +68,15 @@ describe('simProgress', () => {
 		expect(at({}, false)?.precision).toBeUndefined();
 		expect(at({}, false)?.iterations).toBeUndefined();
 		expect(at({})?.iterations).toEqual({ completed: 50, total: 100 });
+	});
+
+	it('reads out the order’s settled pairs in place of the ± once the ranking counts them, and the ± while it counts none', () => {
+		const at = (fields: Partial<ProgressMetrics>, powerTools = true) =>
+			simProgress(metrics({ totalIterations: 100, completedIterations: 50, precisionTarget: 0.2, ...fields }), 'title', 0, 1000, powerTools);
+		expect(at({ precisionError: 0.091, settledPairs: 15, totalPairs: 20 })?.precision).toBe('sidebar.precision.running_order');
+		expect(at({ precisionError: 0.091, settledPairs: 20, totalPairs: 20 })?.precision).toBe('sidebar.precision.running_order');
+		expect(at({ precisionError: 0.31, settledPairs: 0, totalPairs: 0 })?.precision).toBe('sidebar.precision.running');
+		expect(at({ precisionError: 0.091, settledPairs: 15, totalPairs: 20 }, false)?.precision).toBeUndefined();
 	});
 
 	it('returns null on an unusable estimate, so the last frame stays up', () => {

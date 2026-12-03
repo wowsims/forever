@@ -143,6 +143,8 @@ func runBulkRanking(request *proto.BulkSimRequest, candidates []BulkSimCandidate
 				Dps:                 ranking.baselineAvg(),
 				PrecisionError:      errorPct,
 				PrecisionTarget:     target,
+				SettledPairs:        ranking.settledPairs,
+				TotalPairs:          ranking.totalPairs,
 			}
 		}
 	}

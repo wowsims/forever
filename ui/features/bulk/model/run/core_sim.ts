@@ -21,16 +21,21 @@ export interface CoreBulkSimResult {
 	metrics: Record<string, string | number>;
 }
 
-/** The progress dialog's title: the candidates still in the narrow step and the shown rows they narrow to, then the shown rows being settled. Lane 0 is the baseline. */
-const bulkRankingStepTitle = ({ rankingStep, totalSims, completedSims }: ProgressMetrics, topResults = BULK_SIM_DEFAULT_TOP_RESULTS): string => {
+/**
+ * The progress dialog's title: the candidates still in the narrow step and the shown rows they narrow to, then the shown
+ * rows being sorted. It reads sorting from the first order counts on, while candidates outside the shown rows still run:
+ * those count as open pairs. Lane 0 is the baseline.
+ */
+const bulkRankingStepTitle = ({ rankingStep, totalSims, completedSims, totalPairs }: ProgressMetrics, topResults = BULK_SIM_DEFAULT_TOP_RESULTS): string => {
 	const candidates = Math.max(0, totalSims - 1);
 	const left = Math.max(0, totalSims - completedSims - 1);
 	if (!candidates) return i18n.t('bulk_tab.progress.baseline_round');
+	const goal = Math.min(topResults || candidates, candidates);
 	switch (bulkRankingStepName(rankingStep)) {
 		case 'narrow':
-			return i18n.t('bulk_tab.progress.narrow_step', { left, goal: Math.min(topResults || candidates, candidates) });
+			return totalPairs > 0 ? i18n.t('bulk_tab.progress.sort_step', { count: goal }) : i18n.t('bulk_tab.progress.narrow_step', { left, goal });
 		case 'sort':
-			return i18n.t('bulk_tab.progress.sort_step', { count: left });
+			return i18n.t('bulk_tab.progress.sort_step', { count: goal });
 		default:
 			return i18n.t('bulk_tab.progress.refining_rounds');
 	}

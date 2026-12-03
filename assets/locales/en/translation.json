@@ -1476,7 +1476,7 @@
 			"narrow_step": "Ranking gear sets: {{left}} → {{goal}}",
 			"iterations_complete": "{{completed}} / {{total}}<br />iterations complete",
 			"seconds_remaining": "{{seconds}} seconds remaining",
-			"sort_step": "Sorting the top {{count}}",
+			"sort_step": "Sorting top {{count}}",
 			"title": "Bulk Sim",
 			"pending": "Pending",
 			"step_progress": "Run progress: {{encounter}}, {{talents}}"
@@ -3502,6 +3502,7 @@
 			"result": "±{{error}}% · {{iterations}} iterations",
 			"result_cap_reached": "±{{error}}% · cap reached · {{iterations}} iterations",
 			"running": "±{{error}}% → {{target}}%",
+			"running_order": "Order: {{settled}} of {{total}} pairs settled",
 			"running_target": "→ {{target}}%",
 			"running_unit": "±{{error}} → {{target}} {{unit}}",
 			"running_unit_target": "→ {{target}} {{unit}}"

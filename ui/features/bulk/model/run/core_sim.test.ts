@@ -78,7 +78,19 @@ describe('the progress title', () => {
 		const setSimProgress = vi.fn(() => titles.push(t.mock.lastCall!));
 		const runBulkSim = vi.fn(async (onProgress: (progress: ProgressMetrics) => void) => {
 			onProgress(ProgressMetrics.create({ rankingStep: BulkRankingStep.BulkRankingStepNarrow, totalSims: 101, completedSims: 61, totalIterations: 1 }));
+			// The rows meet the target and one candidate outside them still runs: the order counts are in, so it reads sorting.
+			onProgress(
+				ProgressMetrics.create({
+					rankingStep: BulkRankingStep.BulkRankingStepNarrow,
+					totalSims: 101,
+					completedSims: 94,
+					totalIterations: 1,
+					totalPairs: 5,
+				}),
+			);
 			onProgress(ProgressMetrics.create({ rankingStep: BulkRankingStep.BulkRankingStepSort, totalSims: 101, completedSims: 95, totalIterations: 1 }));
+			// The rows have left at the run's end.
+			onProgress(ProgressMetrics.create({ rankingStep: BulkRankingStep.BulkRankingStepSort, totalSims: 101, completedSims: 100, totalIterations: 1 }));
 			// A request with no candidate runs its baseline alone.
 			onProgress(ProgressMetrics.create({ rankingStep: BulkRankingStep.BulkRankingStepSort, totalSims: 1, totalIterations: 1 }));
 			return RESULT;
@@ -88,6 +100,8 @@ describe('the progress title', () => {
 
 		expect(titles).toEqual([
 			['bulk_tab.progress.narrow_step', { left: 39, goal: 5 }],
+			['bulk_tab.progress.sort_step', { count: 5 }],
+			['bulk_tab.progress.sort_step', { count: 5 }],
 			['bulk_tab.progress.sort_step', { count: 5 }],
 			['bulk_tab.progress.baseline_round'],
 		]);

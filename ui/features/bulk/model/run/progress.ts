@@ -1,6 +1,7 @@
 import { runningPrecisionLine } from '@features/results/model/target_precision';
 import { ProgressMetrics } from '@generated/proto/api';
 import i18n from '@i18n/config';
+import { formatToNumber } from '@sim/utils/format';
 import { timeRemainingAtRate } from '@sim/utils/math';
 
 export interface BulkRequestIterations {
@@ -60,7 +61,7 @@ export interface BulkProgress {
 	secondsRemaining?: number;
 	/** Only the sim stages carry these, with power tools: without them the bar's readout says how far the run is. */
 	iterations?: { completed: number; total: number };
-	/** With a Target ± and power tools, the ranking's ± and its target in both ranking steps; shown in place of the iterations. */
+	/** With a Target ± and power tools, the ranking's ± and its target in both ranking steps, then its settled pairs once the rows meet the target; shown in place of the iterations. */
 	precision?: string;
 }
 
@@ -103,6 +104,13 @@ export const simProgress = (progress: ProgressMetrics, title: string, startedAt:
 		title,
 		secondsRemaining,
 		iterations: powerTools ? { completed: completedIterations, total: totalIterations } : undefined,
-		precision: powerTools ? runningPrecisionLine(progress) : undefined,
+		precision: powerTools ? rankingPrecisionLine(progress) : undefined,
 	};
 };
+
+// Once the rows meet the Target ± the ranking runs on until their order is clear, and the Go rule sends the order's
+// counts only from then.
+const rankingPrecisionLine = (progress: ProgressMetrics) =>
+	progress.totalPairs > 0
+		? i18n.t('sidebar.precision.running_order', { settled: formatToNumber(progress.settledPairs), total: formatToNumber(progress.totalPairs) })
+		: runningPrecisionLine(progress);

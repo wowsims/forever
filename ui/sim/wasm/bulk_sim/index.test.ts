@@ -184,6 +184,24 @@ describe('runConcurrentBulkSim', () => {
 		expect(sorting.at(-1)!.precisionError).toBe(0.18);
 	});
 
+	it('carries the order’s settled and total pairs from the last decision', async () => {
+		const counts = [
+			{ settledPairs: 0, totalPairs: 0 },
+			{ settledPairs: 1, totalPairs: 2 },
+			{ settledPairs: 2, totalPairs: 2 },
+		];
+		const { workerPool } = makePool(3, decideRequest => ({ ...threeRounds(decideRequest), ...counts[decideRequest.round] }));
+		const clock = advancingClock();
+		const progress: ProgressMetrics[] = [];
+		await runConcurrentBulkSim(bulkRequest(3), workerPool, pm => progress.push(pm), newSignals());
+		clock.mockRestore();
+
+		const running = progress.slice(0, -1);
+		for (const pm of running) expect(counts).toContainEqual({ settledPairs: pm.settledPairs, totalPairs: pm.totalPairs });
+		expect(running.some(pm => pm.totalPairs === 2 && pm.settledPairs === 1)).toBe(true);
+		expect(running.at(-1)).toMatchObject({ settledPairs: 2, totalPairs: 2 });
+	});
+
 	it('takes blocks of the next round for the lanes live while a decision waits on worker 0', async () => {
 		let release!: () => void;
 		const firstDecision = new Promise<void>(resolve => (release = resolve));
