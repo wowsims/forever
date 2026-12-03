@@ -761,7 +761,7 @@ func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell
 
 	single := make(core.SpellResultSlice, 1)
 	creatureTypes := damage.TargetCreatureTypes()
-	onLanding := bothAfter(debuffOnLanding(character, damage), leechOnLanding(character, damage, effect))
+	onLanding := bothAfter(debuffOnLanding(character, damage), leechOnLanding(character, config, effect))
 	periodic := damage.PeriodicDamageEffect()
 	if periodic == spelldata.NilEffect {
 		multiTarget := effect.HitsAnArea() || effect.ChainTargets > 1
@@ -844,27 +844,26 @@ func bothAfter(first, second afterDealt) afterDealt {
 
 // What an E_HEALTH_LEECH gives its caster for the damage the hits dealt, after armor or resistance.
 // Nil where the effect is no leech.
-func leechOnLanding(character *core.Character, damage *spelldata.Spell, effect *spelldata.Effect) afterDealt {
+func leechOnLanding(character *core.Character, config core.SpellConfig, effect *spelldata.Effect) afterDealt {
 	if effect.Type != dbcenums.E_HEALTH_LEECH {
 		return nil
 	}
-	healthMetrics := character.NewHealthMetrics(core.ActionID{SpellID: damage.ID})
+	heal := LeechHeal(character, config, effect)
 	return func(sim *core.Simulation, _ *core.Spell, _ *core.Unit, results core.SpellResultSlice) {
 		dealt := 0.0
 		for _, result := range results {
 			dealt += result.Damage
 		}
-		GainLeechHealth(sim, character, dealt, effect, healthMetrics)
+		heal(sim, dealt)
 	}
 }
 
-// Health for the damage a leech dealt, an E_HEALTH_LEECH's or an A_PERIODIC_LEECH's: its Amplitude
-// share, times the caster's healing taken multiplier.
-func GainLeechHealth(sim *core.Simulation, character *core.Character, dealt float64, leech *spelldata.Effect, healthMetrics *core.ResourceMetrics) {
-	if dealt <= 0 {
-		return
+// The heal for the damage a leech dealt, an E_HEALTH_LEECH's or an A_PERIODIC_LEECH's: its Amplitude share.
+func LeechHeal(character *core.Character, config core.SpellConfig, leech *spelldata.Effect) func(sim *core.Simulation, dealt float64) {
+	heal, share := character.RegisterLeechHeal(config), float64(leech.Amplitude)
+	return func(sim *core.Simulation, dealt float64) {
+		heal(sim, dealt*share)
 	}
-	character.GainHealth(sim, dealt*float64(leech.Amplitude)*character.PseudoStats.HealingTakenMultiplier, healthMetrics)
 }
 
 // Deals the results the cast calculated, then runs after, once the spell has landed. The flight
