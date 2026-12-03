@@ -133,6 +133,7 @@ export const createReforgeOptimizer = (sim: Sim, player: Player<any>, options: R
 	const getReforgeOptimizeConfig = (gear: Gear): ReforgeOptimizeConfig => {
 		const proto = settings.toProto();
 		proto.statCaps = processedStatCaps().toProto();
+		const epChannels = player.getEpChannels();
 
 		return {
 			gear,
@@ -140,7 +141,8 @@ export const createReforgeOptimizer = (sim: Sim, player: Player<any>, options: R
 			undershootCaps: settings.undershootCaps,
 			settings: proto,
 			softCaps: softCapsConfigWithLimits(),
-			enchantOptions: buildEnchantOptions(enchantSlots(gear), preCapEPs(), player.getClass(), settings.useEnchantPresets),
+			enchantOptions: buildEnchantOptions(enchantSlots(gear), preCapEPs(), epChannels, settings.useEnchantPresets),
+			epChannels,
 		};
 	};
 
