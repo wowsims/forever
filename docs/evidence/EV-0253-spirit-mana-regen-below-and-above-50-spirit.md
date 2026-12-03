@@ -7,7 +7,7 @@
 - Game build: 1.60.1; the full build and the hotfix not recorded (each value is the snapshot from the character's last
   log-out)
 - Date: late November 2026, when the API was read
-- Pull request: #1215 (the issue with the data), this change's pull request
+- Pull request: #1371 (the data is in issue #1215)
 
 The API's `mana_regen` is mana per 5 s while not casting. None of these characters wears MP5 gear, which the
 `equipment` reply shows, so `mana_regen` is Spirit regen alone. The API rounds it down to a whole number (37.5 reads 37, 133.75 reads 133).
