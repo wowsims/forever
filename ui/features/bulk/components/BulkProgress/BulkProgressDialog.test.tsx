@@ -189,7 +189,7 @@ describe('BulkProgressDialog', () => {
 		}
 	});
 
-	it('shows the finalist part’s ± against its target in place of the iterations in a batch of one step, and the iterations again without one', () => {
+	it('shows the ranking’s ± against its target in place of the iterations in a batch of one step, and the iterations again without one', () => {
 		i18n.addResourceBundle('en', 'translation', english, true, true);
 		try {
 			mount([CURRENT]);

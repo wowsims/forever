@@ -42,7 +42,7 @@ describe('simProgress', () => {
 		expect(progress?.secondsRemaining).toBeCloseTo(170);
 	});
 
-	it('reads out the finalist part’s ± against its target with power tools and the target alone before a ±, and nothing without power tools or with a count', () => {
+	it('reads out the ranking’s ± against its target with power tools and the target alone before a ±, and nothing without power tools or with a count', () => {
 		const at = (fields: Partial<ProgressMetrics>, powerTools = true) =>
 			simProgress(
 				metrics({ totalIterations: 100, completedIterations: 50, bulkStage: BulkSimStage.BulkSimStageFinalist, ...fields }),
