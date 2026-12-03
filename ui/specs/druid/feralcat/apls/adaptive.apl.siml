@@ -64,14 +64,20 @@ var ${Mana potion fits and is needed} =
 var ${Tea is selected and energy is low} =
     spell(item.thistle_tea).is_known
     and aura(cat_form).is_active
-    and (selected_conjured(item.thistle_tea) or selected_conjured(item.demonic_rune))
+    and (selected_conjured(item.thistle_tea) or selected_conjured(item.demonic_rune) or selected_conjured(item.dark_rune))
     and current_energy <= $tea_energy_ceiling
 var ${Rune can restore mana after Tea} =
-    spell(item.demonic_rune).is_known
-    and selected_conjured(item.demonic_rune)
-    and spell(item.thistle_tea).time_to_ready > 0s
+    spell(item.thistle_tea).time_to_ready > 0s
     and max_mana - current_mana >= 1500
     and current_health > 2000
+var ${Demonic Rune can restore mana after Tea} =
+    spell(item.demonic_rune).is_known
+    and selected_conjured(item.demonic_rune)
+    and $rune_can_restore_mana_after_tea
+var ${Dark Rune can restore mana after Tea} =
+    spell(item.dark_rune).is_known
+    and selected_conjured(item.dark_rune)
+    and $rune_can_restore_mana_after_tea
 var ${Fight-end Bite is worthwhile} =
     aura(cat_form).is_active
     and current_combo_points >= $fight_end_bite_cp
@@ -185,7 +191,9 @@ priority:
   /// Use Thistle Tea when energy is low
   cast item.thistle_tea if $tea_is_selected_and_energy_is_low
   /// Use Demonic Rune after Tea when missing 1500 mana
-  cast item.demonic_rune if $rune_can_restore_mana_after_tea
+  cast item.demonic_rune if $demonic_rune_can_restore_mana_after_tea
+  /// Use Dark Rune after Tea when missing 1500 mana
+  cast item.dark_rune if $dark_rune_can_restore_mana_after_tea
   /// In Cat Form: use the selected offensive potion
   cast other.offensive_potion if spell(other.offensive_potion).is_known and aura(cat_form).is_active
   /// Bite before this target dies when Rip is no longer worthwhile

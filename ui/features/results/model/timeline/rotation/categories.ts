@@ -138,6 +138,7 @@ export const rotationCategoryOverrides: Record<number, number> = {
 	[15851]: MELEE_ACTION_CATEGORY + 0.08, // Dragonbreath Chili
 	[10646]: MELEE_ACTION_CATEGORY + 0.09, // Goblin Sapper Charge
 	[12662]: MELEE_ACTION_CATEGORY + 0.1, // Demonic Rune
+	[20520]: MELEE_ACTION_CATEGORY + 0.101, // Dark Rune
 	[440667]: MELEE_ACTION_CATEGORY + 0.11, // Vindication
 	[20185]: MELEE_ACTION_CATEGORY + 0.2011, // Judgment of Light (rank 1)
 	[20344]: MELEE_ACTION_CATEGORY + 0.2012, // Judgment of Light (rank 2)

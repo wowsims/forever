@@ -88,6 +88,7 @@ prepull:
 
 priority:
   cast other.resource_potion if current_mana_percent < 80%
+  cast item.dark_rune if selected_conjured(item.dark_rune) and current_mana_percent < 70%
   cast item.demonic_rune if current_mana_percent < 70%
   cast mana_tide_totem if current_mana_percent < 50%
   # cast water_shield if not aura(water_shield).is_active(include_reaction_time=true)
