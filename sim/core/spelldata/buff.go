@@ -24,7 +24,7 @@ var buffAuraTable = map[dbcenums.EffectAuraType]row{
 		mp5 := v * 5000 / float64(e.PeriodMs)
 		a := p.statBuff(stats.MP5, mp5)
 		fields := []*float64{&p.unit.PseudoStats.EnergizeMP5}
-		if !p.dry && p.unit.HasManaBar() {
+		if p.unit.HasManaBar() {
 			fields = append(fields, p.unit.ManaEnergizeMP5(p.spell.ID))
 		}
 		// The whole and each part, whichever the buff's category applies, move EnergizeMP5 and the

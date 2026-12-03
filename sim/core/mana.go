@@ -210,6 +210,9 @@ func (unit *Unit) UpdateManaRegenRates(sim *Simulation) {
 	unit.manaRegenWhileCasting = unit.ManaRegenPerSecondWhileCasting()
 	unit.manaRegenWhileNotCasting = unit.ManaRegenPerSecondWhileNotCasting()
 	unit.updateUnboostedManaRegen()
+	for _, energize := range unit.manaEnergizes {
+		energize.ticking = energize.mp5
+	}
 }
 
 // A buff that raises the mana regen for a while, such as Innervate or Evocation. The regen it adds
@@ -236,14 +239,9 @@ const manaRegenBoostTag = 99997
 // player's copy, the external one) shares them.
 func (unit *Unit) regenBuffMetrics(actionID ActionID) *ResourceMetrics {
 	id := actionID.WithTag(manaRegenBoostTag)
-	for _, boost := range unit.manaRegenBoosts {
-		if boost.metrics.ActionID == id {
-			return boost.metrics
-		}
-	}
-	for _, energize := range unit.manaEnergizes {
-		if energize.metrics.ActionID == id {
-			return energize.metrics
+	for _, metrics := range unit.Metrics.resources {
+		if metrics.ActionID == id && metrics.Type == proto.ResourceType_ResourceTypeMana {
+			return metrics
 		}
 	}
 	return unit.NewManaMetrics(id)
@@ -254,6 +252,7 @@ func (unit *Unit) regenBuffMetrics(actionID ActionID) *ResourceMetrics {
 // metrics, so the results list it the way the combat log does.
 type manaEnergize struct {
 	mp5     float64
+	ticking float64 // The MP5 the regen rates hold, as of the last rate change.
 	metrics *ResourceMetrics
 }
 
@@ -271,9 +270,8 @@ func (unit *Unit) ManaEnergizeMP5(spellID int32) *float64 {
 	return &energize.mp5
 }
 
-// The boost the aura gives, made on the first call. Its metrics take the aura's spell, tagged
-// manaRegenBoostTag, and auras of one spell (the player's copy, the external one) share them. A caller
-// that changes a regen field while the aura is up tells the boost the same change.
+// The boost the aura gives, made on the first call. A caller that changes a regen field while the
+// aura is up tells the boost the same change.
 func (unit *Unit) ManaRegenBoost(aura *Aura) *ManaRegenBoost {
 	if boost := unit.manaRegenBoosts[aura]; boost != nil {
 		return boost
@@ -375,30 +373,33 @@ func (mb *manaBar) addRegen(sim *Simulation, seconds float64, casting bool) {
 	boosted := own < amount
 	own = min(max(own, 0), amount)
 
-	// Innervate leaves the ticks unscaled, so they come at their MP5 under any boost.
-	energized := 0.0
+	energizedMP5 := 0.0
 	for _, energize := range mb.manaEnergizes {
-		energized += energize.mp5
+		energizedMP5 += energize.ticking
 	}
-	energized *= unit.manaRegenMultiplier * seconds / 5
-	energizedShare := 0.0
-	if energized > 0 {
-		energizedShare = min(own/energized, 1)
-	}
-	if energizedShare == 0 && !boosted {
+	if !boosted && energizedMP5 == 0 {
 		unit.AddMana(sim, amount, metrics)
 		return
+	}
+
+	// The ticks Innervate leaves unscaled (multipliedManaRegen); manaRegenMultiplier scales them. They
+	// come out of the unit's own regen, at most all of it.
+	perMP5 := unit.manaRegenMultiplier * seconds / 5
+	if energizedMP5 > 0 {
+		perMP5 = min(perMP5, own/energizedMP5)
 	}
 
 	oldMana := mb.currentMana
 	newMana := min(oldMana+amount, unit.MaxMana())
 	share := (newMana - oldMana) / amount
-	own -= energized * energizedShare
-	metrics.AddEvent(own, own*share)
 	for _, energize := range mb.manaEnergizes {
-		if ticked := energize.mp5 * unit.manaRegenMultiplier * seconds / 5 * energizedShare; ticked > 0 {
+		if ticked := energize.ticking * perMP5; ticked > 0 {
 			energize.metrics.AddEvent(ticked, ticked*share)
+			own -= ticked
 		}
+	}
+	if own > 0 {
+		metrics.AddEvent(own, own*share)
 	}
 	for _, boost := range mb.activeManaRegenBoosts {
 		added := boost.addedWhileNotCasting * seconds

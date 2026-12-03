@@ -1373,8 +1373,7 @@ func setupFakeSimWithBuffs(raid *proto.RaidBuffs, party *proto.PartyBuffs, indiv
 	return sim
 }
 
-// Each buff that restores mana on a period reports its mana in its own row, and the regen row keeps
-// the rest of the regen.
+// Mana Spring's and Blessing of Wisdom's ticks go to their own rows and leave the regen row as it is.
 func TestEnergizeBuffsReportTheirOwnManaRows(t *testing.T) {
 	const seconds = 180
 	regenRows := func(party *proto.PartyBuffs, individual *proto.IndividualBuffs) map[string]float64 {
@@ -1430,8 +1429,11 @@ func TestEnergizeBuffsReportTheirOwnManaRows(t *testing.T) {
 		{"Mana Spring", 10494},
 		{"Greater Blessing of Wisdom", 25894},
 	} {
-		energize := spelldata.MustFind(c.spellID).Effect(dbcenums.A_PERIODIC_ENERGIZE, int32(dbcenums.POWER_MANA))
-		want := energize.Average() * 1000 / float64(energize.PeriodMs) * seconds
+		tick := rowEffect(t, c.spellID, dbcenums.A_PERIODIC_ENERGIZE)
+		want := tick.Average() * seconds / tick.Period().Seconds()
+		if want == 0 {
+			t.Fatalf("%s restores no mana", c.name)
+		}
 		row := core.ActionID{SpellID: c.spellID, Tag: 99997}.String()
 		if got := buffed[row]; math.Abs(got-want) > 1e-6 {
 			t.Errorf("the %s row reports %v mana over %d s, want %v", c.name, got, seconds, want)
