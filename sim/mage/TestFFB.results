@@ -504,6 +504,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFFB-AllItems-EnchantWeapon-IcyChill-1894"
+ value: {
+  dps: 857.55968
+  tps: 886.42658
+ }
+}
+dps_results: {
  key: "TestFFB-AllItems-EnchantWeapon-Insight-8216"
  value: {
   dps: 862.55783

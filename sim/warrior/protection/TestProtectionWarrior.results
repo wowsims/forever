@@ -928,6 +928,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtectionWarrior-AllItems-EnchantWeapon-IcyChill-1894"
+ value: {
+  dps: 559.57168
+  tps: 1869.07169
+  dtps: 325.09593
+  hps: 42.71749
+ }
+}
+dps_results: {
  key: "TestProtectionWarrior-AllItems-EnchantWeapon-Insight-8216"
  value: {
   dps: 554.78686

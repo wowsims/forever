@@ -3,12 +3,14 @@
 package forever_test
 
 import (
+	"fmt"
 	"math"
 	"slices"
 	"testing"
 	"time"
 
 	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
@@ -931,6 +933,31 @@ func TestCrusaderProcsAtItsEntryRate(t *testing.T) {
 	items[proto.ItemSlot_ItemSlotMainHand].Enchant = crusader
 	sim, character := itemWearerWithEquipment(t, proto.Class_ClassWarrior, &proto.EquipmentSpec{Items: items})
 	expectEnchantRate(t, sim, character.GetAura("Enchant Weapon - Crusader"), core.ProcMaskMeleeMHAuto, crusader, holyStrength, weapon)
+}
+
+// Enchant Weapon - Icy Chill 1894 rolls the procs per minute its enchant entry states for Chilled 20005
+// on the enchanted weapon's speed, and Chilled slows the target's attacks by its first effect's share.
+func TestIcyChillProcsAtItsEntryRateAndSlowsTheTargetsAttacks(t *testing.T) {
+	const icyChill, chilled, weapon = 1894, 20005, 1613
+	items := weaponSlots(weapon, 0)
+	items[proto.ItemSlot_ItemSlotMainHand].Enchant = icyChill
+	sim, character := itemWearerWithEquipment(t, proto.Class_ClassWarrior, &proto.EquipmentSpec{Items: items})
+	expectEnchantRate(t, sim, character.GetAura("Enchant Weapon - Icy Chill"), core.ProcMaskMeleeMHAuto, icyChill, chilled, weapon)
+
+	row := spelldata.MustFind(chilled)
+	slow := row.FirstAura(dbcenums.A_MOD_MELEE_HASTE_3).Mean()
+	if slow >= 0 {
+		t.Fatalf("%d states no attack slow", chilled)
+	}
+	target := sim.Encounter.ActiveTargetUnits[0]
+	debuff := target.GetAura(fmt.Sprintf("%s %d", row.Name, chilled))
+	if debuff == nil {
+		t.Fatalf("Icy Chill registers no %d on the target", chilled)
+	}
+	debuff.Activate(sim)
+	if got, want := target.PseudoStats.AttackSpeedMultiplier, 1/(1-slow/100); math.Abs(got-want) > 1e-9 {
+		t.Errorf("the target's attack speed multiplier under %d is %v, want %v", chilled, got, want)
+	}
 }
 
 // Enchant Weapon - Fiery Weapon 803 rolls the procs per minute its enchant entry states for its strike
