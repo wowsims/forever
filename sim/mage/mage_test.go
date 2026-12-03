@@ -923,6 +923,54 @@ func TestArcaneMissilesChannelStartRollsKindlingStave(t *testing.T) {
 	}
 }
 
+// Enchant Weapon - Insight 8216 rolls on an Arcane Missiles channel's start and never on its missiles (EV-0229).
+func TestInsightRollsOnArcaneMissilesStartAndNotOnItsMissiles(t *testing.T) {
+	const staff = 1613
+	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
+	for i := range items {
+		items[i] = &proto.ItemSpec{}
+	}
+	items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: staff, Enchant: 8216}
+	sim, mage := newMageSimWearing(ArcaneTalents, longEncounter(1), &proto.EquipmentSpec{Items: items})
+	buff := mage.GetAuraByID(core.ActionID{SpellID: 1299796})
+	trigger := mage.GetAura("Enchant Weapon - Insight")
+	if buff == nil || trigger == nil || trigger.Icd == nil {
+		t.Fatal("8216 registers no buff 1299796 or no trigger with a cooldown")
+	}
+	target := mage.CurrentTarget
+	channel := mage.GetSpell(core.ActionID{SpellID: arcaneMissilesBookRank.ID})
+	mage.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100})
+	mage.AddDynamicMod(core.SpellModConfig{Kind: core.SpellMod_PowerCost_Pct, FloatValue: -1}).Activate()
+
+	const channels = 500
+	starts, missiles := 0, 0
+	for range channels {
+		buff.Deactivate(sim)
+		trigger.Icd.Reset()
+		if !channel.Cast(sim, target) {
+			t.Fatalf("Arcane Missiles did not cast at %v", sim.CurrentTime)
+		}
+		stepFor(sim, 100*time.Millisecond)
+		if buff.IsActive() {
+			starts++
+		}
+		buff.Deactivate(sim)
+		trigger.Icd.Reset()
+		stepFor(sim, 6*time.Second)
+		if buff.IsActive() {
+			missiles++
+		}
+	}
+
+	chance := spelldata.MustFind(1248758).StatedChance()
+	if mean, deviation := chance*channels, math.Sqrt(chance*(1-chance)*channels); math.Abs(float64(starts)-mean) > 4*deviation {
+		t.Errorf("%d channel starts procced Insight %d times, want about %.0f", channels, starts, mean)
+	}
+	if missiles != 0 {
+		t.Errorf("the missiles of %d channels procced Insight after %d of them, want none", channels, missiles)
+	}
+}
+
 // Frostfire Bolt's damage over time ticks meet the target's full resistance, so Spell Piercing beyond it
 // gives them its bonus.
 func TestFrostfireBoltTicksTakeTheSpellPiercingBonus(t *testing.T) {

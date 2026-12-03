@@ -292,17 +292,20 @@ func init() {
 	// https://www.wowhead.com/forever/spell=1248757
 	// A chance to grant Insight when you cast a spell, increasing Spirit by 100% for 10s.
 	// The registration is generated.
-	// Rolls per cast and level share in EV-0229.
+	// Rolls per cast, level share and Arcane Missiles' missiles in EV-0229.
 	// TODO: Insight's logs hold no spell between 7 and 39 levels under the wearer; the share there is
 	// the line Revelation's logs fit (EV-0149).
 	// TODO: Item and racial spells take the share as Revelation's do (EV-0149); Insight's logs hold none.
 	// TODO: A spell with no SpellLevels row, or none in the store, rolls the full chance here, where
 	// Revelation rolls nothing on one (EV-0149); no Insight log shows what it rolls.
+	// TODO: Hellfire Effect and Penance's bolts, which their channels fire each period as Arcane Missiles'
+	// fires its missiles, roll here; no Insight log holds them.
 	shared.EnchantProcTriggerExtras[8216] = func(character *core.Character, trigger *core.ProcTrigger) {
+		arcaneMissiles := core.ClassFlags{Family: 3, Mask: [4]uint32{0x200000}} // Arcane Missiles' missiles
 		firstHit, resetFirstHit := core.OncePerCast()
 		character.RegisterResetEffect(func(_ *core.Simulation) { resetFirstHit() })
 		trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
-			if !firstHit(sim, spell) {
+			if spell.MatchesFlags(arcaneMissiles) || !firstHit(sim, spell) {
 				return false
 			}
 			row := spelldata.Find(spell.SpellID)
