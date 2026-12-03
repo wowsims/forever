@@ -11,10 +11,6 @@ type HighsSolutionColumns = Record<string, { Primal: number }>;
 type SimRequestAsync = (data: Uint8Array, progress: (result: Uint8Array) => void, id: string) => Uint8Array;
 type SimRequestSync = (data: Uint8Array) => Uint8Array;
 
-const unsupportedBulkSimAsync = (): Uint8Array => {
-	throw new Error('bulkSimAsync is only supported by the HTTP worker.');
-};
-
 let highs: Highs | null = null;
 let highsInitPromise: Promise<void> | null = null;
 
@@ -78,16 +74,26 @@ declare global {
 	const statWeightsAsync: SimRequestAsync;
 	const statWeightRequests: SimRequestSync;
 	const statWeightCompute: SimRequestSync;
-	const statWeightTopUpPlan: SimRequestSync;
+	const statSweepAsync: SimRequestAsync;
+	const statSweepRequests: SimRequestSync;
+	const roundDecide: SimRequestSync;
+	const resolvePresims: SimRequestSync;
 	var __wowsimsSolveHiGHSLP: (lp: string, timeoutSeconds: number, mipRelGap: number) => string;
-	const raidSimResultCombination: SimRequestSync;
+	const bulkSimAsync: SimRequestAsync;
 	const bulkCombinationCount: SimRequestSync;
 	const bulkCandidates: SimRequestSync;
-	const raidSimRequestSplit: SimRequestSync;
 	const abortById: SimRequestSync;
 	const simlNames: (table: Uint8Array) => string;
 	const simlParse: SimRequestSync;
 	const simlPrint: SimRequestSync;
+
+	const bulkRankingOpen: SimRequestSync;
+	const bulkRankingDecide: SimRequestSync;
+	const bulkRankingClose: SimRequestSync;
+
+	const raidSimResultCombinationOpen: SimRequestSync;
+	const raidSimResultCombinationAdd: SimRequestSync;
+	const raidSimResultCombinationClose: SimRequestSync;
 }
 
 // The name table SIML is read and written with, fetched and handed to the sim on the first SIML request: lib.wasm
@@ -132,19 +138,28 @@ function setupWorkerInterface() {
 			raidSim: raidSim,
 			raidSimJson: raidSimJson,
 			raidSimAsync: raidSimAsync,
-			bulkSimAsync: unsupportedBulkSimAsync,
+			bulkSimAsync: bulkSimAsync,
 			bulkCombinationCount: bulkCombinationCount,
 			bulkCandidates: bulkCandidates,
 			statWeights: statWeights,
 			statWeightsAsync: statWeightsAsync,
 			statWeightRequests: statWeightRequests,
 			statWeightCompute: statWeightCompute,
-			statWeightTopUpPlan: statWeightTopUpPlan,
-			raidSimRequestSplit: raidSimRequestSplit,
-			raidSimResultCombination: raidSimResultCombination,
+			statSweepAsync: statSweepAsync,
+			statSweepRequests: statSweepRequests,
+			roundDecide: roundDecide,
+			resolvePresims: resolvePresims,
 			abortById: abortById,
 			simlParse: withSimlNames(simlParse),
 			simlPrint: withSimlNames(simlPrint),
+
+			bulkRankingOpen: bulkRankingOpen,
+			bulkRankingDecide: bulkRankingDecide,
+			bulkRankingClose: bulkRankingClose,
+
+			raidSimResultCombinationOpen: raidSimResultCombinationOpen,
+			raidSimResultCombinationAdd: raidSimResultCombinationAdd,
+			raidSimResultCombinationClose: raidSimResultCombinationClose,
 		},
 		() => go.exited,
 	).ready(true);

@@ -1,4 +1,5 @@
 import type { ResultsPanelHandle } from '@features/results/model/results_panel_handle';
+import { hasKnownTotal } from '@features/results/model/target_precision';
 import type { ProgressMetrics } from '@generated/proto/api';
 import { timeRemainingAtRate } from '@sim/utils/math';
 import { flushSync } from 'react-dom';
@@ -50,16 +51,19 @@ export class ResultsPanelStore implements ResultsPanelHandle {
 		this.setStage(ResultsPanelStage.Pending);
 	}
 
-	/** Measured from the first tick after the presim, so the presim's time does not count against the iterations. */
+	/** Measured from the first tick that forecasts the run's end, so the presim's time does not count against the iterations. */
 	secondsRemaining(progress: ProgressMetrics): number | undefined {
 		const from = this.estimateFrom;
-		if (!from || progress.presimRunning) return undefined;
+		if (!from || !hasKnownTotal(progress)) return undefined;
 		return timeRemainingAtRate((Date.now() - from.at) / 1000, progress.completedIterations - from.completed, progress.totalIterations - from.completed);
 	}
 
 	setProgress(progress: ProgressMetrics) {
 		this.latestProgress = progress;
-		if (!progress.presimRunning && !this.estimateFrom) this.estimateFrom = { at: Date.now(), completed: progress.completedIterations };
+		// A one-lane Target ± count steps back when its projection falls; the estimate starts again from there.
+		if (hasKnownTotal(progress) && (!this.estimateFrom || progress.completedIterations < this.estimateFrom.completed)) {
+			this.estimateFrom = { at: Date.now(), completed: progress.completedIterations };
+		}
 		// A block that mounts on this stage change reads `latestProgress` instead; one already mounted while pending hears it here.
 		if (this.stage !== ResultsPanelStage.Running) this.setStage(ResultsPanelStage.Running);
 		this.progressListeners.forEach(listener => listener(progress));
