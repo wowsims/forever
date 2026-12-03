@@ -47,6 +47,7 @@ export default defineSpec<Spec.SpecHunter>({
 		Stat.StatAgility,
 		Stat.StatStrength,
 		Stat.StatIntellect,
+		Stat.StatSpirit,
 		Stat.StatMP5,
 		Stat.StatAttackPower,
 		Stat.StatRangedAttackPower,
@@ -76,6 +77,7 @@ export default defineSpec<Spec.SpecHunter>({
 			Stat.StatStrength,
 			Stat.StatAgility,
 			Stat.StatIntellect,
+			Stat.StatSpirit,
 			Stat.StatMP5,
 			Stat.StatAttackPower,
 			Stat.StatRangedAttackPower,
@@ -110,7 +112,7 @@ export default defineSpec<Spec.SpecHunter>({
 	playerIconInputs: [HunterInputs.QuiverInput(), HunterInputs.AmmoInput()],
 	sections: [HunterInputs.PetSection],
 	// Buff and Debuff inputs to include/exclude, overriding the EP-based defaults.
-	includeBuffDebuffInputs: [Stat.StatSpirit, Stat.StatCritRating, Stat.StatSpellDamage],
+	includeBuffDebuffInputs: [Stat.StatSpellDamage],
 	// Rows that never move hunter DPS: stamina, threat, caster and party-only buffs and the debuffs only a tank wants.
 	excludeBuffDebuffInputs: [
 		BuffDebuffInputs.AdmiralsHat,
