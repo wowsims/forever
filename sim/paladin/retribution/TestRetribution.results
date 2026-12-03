@@ -748,6 +748,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRetribution-AllItems-EnchantWeapon-IcyChill-1894"
+ value: {
+  dps: 943.47597
+  tps: 768.78796
+  dtps: 4.60215
+  hps: 26.19204
+ }
+}
+dps_results: {
  key: "TestRetribution-AllItems-EnchantWeapon-Insight-8216"
  value: {
   dps: 943.44347
