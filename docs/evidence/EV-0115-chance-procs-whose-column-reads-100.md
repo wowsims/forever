@@ -1,12 +1,11 @@
 # EV-0115: Draconic Infused Emblem, Zealot Plate and Moonshadow Stave proc rates
 
-- Claim: Draconic Infused Emblem 22268 procs 8% (the count's 7.99% [7.93, 8.05]) on each landed harmful
-  spell hit, and an area spell whose damage comes in pulses (Blizzard, Consecration, Hurricane, Rain of Fire) rolls it
-  once for each enemy in its area at the cast and never on a pulse, and an Arcane Missiles channel rolls it at its start
-  and on each missile; Zealot Plate 274651 procs 5% on each landed melee
-  swing taken outside its 15 s cooldown, and Moonshadow Stave 22458 procs 1.6 times a minute on the cast time of each
-  landed harmful spell, at least 1.5 s, while a Hurricane cast rolls it once for each enemy its first tick hits at
-  about 2.7 %, which 1.6 a minute priced on 1 s gives.
+- Claim: Draconic Infused Emblem 22268 procs 8% (the count's 7.99% [7.93, 8.05]) on each landed harmful spell hit, and
+  an area spell whose damage comes in pulses (Blizzard, Consecration, Hurricane, Rain of Fire) rolls it once for each
+  enemy in its area at the cast and never on a pulse, and an Arcane Missiles channel rolls it at its start and on each
+  missile; Zealot Plate 274651 procs 5% on each landed melee swing taken outside its 15 s cooldown, and Moonshadow Stave
+  22458 procs 1.6 times a minute on the cast time of each landed harmful spell, at least 1.5 s, while a Hurricane cast
+  rolls it once for each enemy its first tick hits at about 2.7 %, which 1.6 a minute priced on 1 s gives.
 - Sources: Forever dungeon reports on Warcraft Logs, listed per item below with the fights each wearer had the item on
 - Game build: 1.60.1.70862, 1.60.1.70888 and 1.60.1.70938, by report date (counts per item below); hotfix state not
   recorded. No hotfix changed 1318930, 1318931, 1294666, 1294668, 1300435, 1300437 or 1300438 on these builds.
@@ -217,8 +216,8 @@ three.
 
 A spell fired as a proc never rolls it: Hellfire Effect 0 of 3,713 lone hits. Each Arcane Missiles missile rolls on its
 own, 10,032 of 130,457 lone missiles (7.7%), and the procs come after its landing, not its cast: 5 within 60 ms of
-126,379 missile casts. Most hardcasts read like instants
-(Arcane Blast 7.3%, Wrath 6.9%, Shadow Bolt 9.4%, Lightning Bolt 8.6%, against Fire Blast 7.3% and Earth Shock 7.5%).
+126,379 missile casts. Most hardcasts read like instants (Arcane Blast 7.3%, Wrath 6.9%, Shadow Bolt 9.4%, Lightning
+Bolt 8.6%, against Fire Blast 7.3% and Earth Shock 7.5%).
 
 Every harmful warlock spell rolls once where it lands, by its hit or by its debuff, and a channel or damage over time
 rolls at its apply and never on a tick: Corruption 7.4% of 49,406 lone applies, Curse of Agony 7.3% of 46,740, Siphon

@@ -964,7 +964,6 @@ func harmfulSpells(character *core.Character, trigger *core.ProcTrigger) {
 }
 
 // Cast-time pricing in EV-0025, EV-0219.
-// The landing that starts Arcane Missiles' channel rolls, priced as an instant, and so does each missile (EV-0025, EV-0219).
 // The cast time is read where the cast deals its result, a missile's at cast end, so one still in flight
 // keeps it when the next cast of the spell starts. The chance depends on the hit, so Chance(1) leaves
 // core no roll and the condition draws it after the cooldown check and before the cooldown starts.

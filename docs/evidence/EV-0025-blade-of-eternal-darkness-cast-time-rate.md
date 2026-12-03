@@ -137,11 +137,12 @@ the mage has no landing, heal or other cast of its own in the 1.5 s before the f
 proc logs 1.4 s to 0.1 s before the first missile with no landing of the mage in the 60 ms before it. A missile counts
 when no other landing of the mage comes within 400 ms of it, and it procs when the proc logs within 60 ms after it.
 Each wearer's whole report counts, not only the fights its combatant info shows the item in, and a report's repeated
-events count once. A proc is timed by Engulfing Shadows' mana gain, which logs at the roll.
+events count once. A proc is timed by Engulfing Shadows' mana gain, which logs at the roll; the bolt's damage, which
+lands later, is not counted.
 
-| Roll          | Counted                                    | Procs | Rate |
-| ------------- | ------------------------------------------ | ----: | ---: |
-| Channel start | 199 lone starts, 197 under Missile Barrage |    14 | 7.0% |
-| Missile       | 3,059 lone missiles                        |   129 | 4.2% |
+| Roll          | Counted                                             | Procs | Rate |
+| ------------- | --------------------------------------------------- | ----: | ---: |
+| Channel start | 199 lone starts: 2 plain, 197 under Missile Barrage |    11 | 5.5% |
+| Missile       | 3,059 lone missiles                                 |   119 | 3.9% |
 
-10 of the 14 start procs log within 30 ms of the start. An instant-priced roll is 4.5%.
+All 11 start procs log within 30 ms of the start. An instant-priced roll is 4.5%.
