@@ -141,7 +141,7 @@ for another race's racial or an untaken talent.
   would come later (a Move line's looks every reaction time, or an event's look within a reaction time of the end;
   `DoNextAction` in `sim/core/apl.go`). That look reads the priority list as at any free GCD: the major cooldowns ready
   go, and a spell it casts on the GCD, most often the queued one, drops the queued spell (`Spell.Cast`). A rotation
-  with a Move line keeps looking every reaction time after an instant it casts there (`keepsLookingAfterInstant`), as
+  with a Move line keeps looking every reaction time after an instant it casts there (`looksThroughGCD`), as
   after a queued one. A step a Sequence or Strict Sequence queues sets the next look past the step
   (`APLActionSequence.Execute`, `APLActionStrictSequence.GetNextAction`), so a major cooldown ready at that GCD's end
   waits for the next one.
@@ -179,7 +179,7 @@ for another race's racial or an untaken talent.
   in the group drops; give such a line an `if spell(x).is_known` (Balance's Read Leyline line). A prepull hardcast
   whose GCD outlasts its cast, as Read Leyline's does, blocks the next prepull cast with no validation warning, so
   time that cast after the GCD (`spell(x).gcd_hasted_duration`).
-- **A rotation with a Move line looks every reaction time (10 ms) through the GCD**, not once at its end
+- **A rotation with a Move line looks every reaction time through the GCD**, not once at its end
   (`hasMove` in `sim/core/apl.go`). Change Target costs nothing and has no GCD, so every Change Target line whose
   condition holds fires again on each look: a multi-target APL cycled targets 20 to 40 times a second (PR #734). Gate a
   Change Target on what the new target needs, such as a DoT the current target already has and some target lacks.
