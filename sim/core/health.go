@@ -21,41 +21,43 @@ type healthBar struct {
 	DamageTakenHealthMetrics *ResourceMetrics
 	healthRegenMetrics       *ResourceMetrics
 	nextHealthTick           time.Duration // NeverExpires once a tick finds the unit cannot regenerate, until a wake.
-	inCombatSpiritRegen      [2]float64    // Health a tick per point of Spirit, the first 50 and those above.
+	inCombatSpiritRegen      spiritHealthRegenRate
 }
 
-// The Spirit a level 60 class needs for out-of-combat health a tick, before the 1.517 every class reads in the logs
-// (EV-0158): 5 health for each perFive of its first 50 Spirit, and 1 health for each perOne above 50.
-type spiritHealthRegenCost struct {
-	perFive float64
-	perOne  float64
+type spiritHealthRegenRate struct {
+	healthPerSpiritFirst50 float64
+	healthPerSpiritAbove50 float64
 }
 
-var spiritHealthRegenCosts = map[proto.Class]spiritHealthRegenCost{
-	proto.Class_ClassWarrior: {perFive: 8, perOne: 2},
-	proto.Class_ClassPaladin: {perFive: 19, perOne: 8},
-	proto.Class_ClassHunter:  {perFive: 25, perOne: 8},
-	proto.Class_ClassRogue:   {perFive: 14, perOne: 3},
-	proto.Class_ClassPriest:  {perFive: 26, perOne: 24},
-	proto.Class_ClassShaman:  {perFive: 29, perOne: 14},
-	proto.Class_ClassMage:    {perFive: 42, perOne: 24},
-	proto.Class_ClassWarlock: {perFive: 39, perOne: 22},
-	proto.Class_ClassDruid:   {perFive: 36, perOne: 16},
+// Out-of-combat health a tick at level 60, before the 1.517 every class reads in the logs (EV-0158).
+var spiritHealthRegenRates = map[proto.Class]spiritHealthRegenRate{
+	proto.Class_ClassWarrior: {healthPerSpiritFirst50: 5.0 / 8, healthPerSpiritAbove50: 1.0 / 2},
+	proto.Class_ClassPaladin: {healthPerSpiritFirst50: 5.0 / 19, healthPerSpiritAbove50: 1.0 / 8},
+	proto.Class_ClassHunter:  {healthPerSpiritFirst50: 5.0 / 25, healthPerSpiritAbove50: 1.0 / 8},
+	proto.Class_ClassRogue:   {healthPerSpiritFirst50: 5.0 / 14, healthPerSpiritAbove50: 1.0 / 3},
+	proto.Class_ClassPriest:  {healthPerSpiritFirst50: 5.0 / 26, healthPerSpiritAbove50: 1.0 / 24},
+	proto.Class_ClassShaman:  {healthPerSpiritFirst50: 5.0 / 29, healthPerSpiritAbove50: 1.0 / 14},
+	proto.Class_ClassMage:    {healthPerSpiritFirst50: 5.0 / 42, healthPerSpiritAbove50: 1.0 / 24},
+	proto.Class_ClassWarlock: {healthPerSpiritFirst50: 5.0 / 39, healthPerSpiritAbove50: 1.0 / 22},
+	proto.Class_ClassDruid:   {healthPerSpiritFirst50: 5.0 / 36, healthPerSpiritAbove50: 1.0 / 16},
 }
 
 const spiritHealthRegenScale = 1.517
 
 // Keeps a share of the class's out-of-combat Spirit regen going in combat, on the same tick as HP5.
 func (hb *healthBar) regenerateSpiritInCombat(class proto.Class, share float64) {
-	cost := spiritHealthRegenCosts[class]
+	rate := spiritHealthRegenRates[class]
 	scale := share * spiritHealthRegenScale
-	hb.inCombatSpiritRegen = [2]float64{scale * 5 / cost.perFive, scale / cost.perOne}
+	hb.inCombatSpiritRegen = spiritHealthRegenRate{
+		healthPerSpiritFirst50: scale * rate.healthPerSpiritFirst50,
+		healthPerSpiritAbove50: scale * rate.healthPerSpiritAbove50,
+	}
 }
 
 func (hb *healthBar) regenPerTick() float64 {
 	spirit := hb.unit.GetStat(stats.Spirit)
 	return hb.unit.GetStat(stats.HP5)*healthRegenTickDuration.Seconds()/5 +
-		hb.inCombatSpiritRegen[0]*min(spirit, 50) + hb.inCombatSpiritRegen[1]*max(spirit-50, 0)
+		hb.inCombatSpiritRegen.healthPerSpiritFirst50*min(spirit, 50) + hb.inCombatSpiritRegen.healthPerSpiritAbove50*max(spirit-50, 0)
 }
 
 func (unit *Unit) EnableHealthBar() {
