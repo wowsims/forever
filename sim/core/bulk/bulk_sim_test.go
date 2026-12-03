@@ -213,9 +213,9 @@ func TestBulkSimRankingReportsItsStagesInOrder(t *testing.T) {
 	}
 }
 
-// With a Target ±, progress in the cull part carries no ±, and in the finalist part the widest ± among the shown rows and
-// the baseline with its target, the last report at the result's.
-func TestBulkSimRankingProgressCarriesTheFinalistPartsError(t *testing.T) {
+// With a Target ±, progress in both parts carries the widest ± among the shown rows and the baseline with its target,
+// from the first decision on, the last report at the result's.
+func TestBulkSimRankingProgressCarriesTheWidestErrorInBothParts(t *testing.T) {
 	const target = 1
 	request := bulkSimWeaponRequest(12, 10, 0)
 	request.BaseRequest.SimOptions.Precision = &proto.SimPrecision{TargetErrorPct: target}
@@ -226,17 +226,19 @@ func TestBulkSimRankingProgressCarriesTheFinalistPartsError(t *testing.T) {
 		t.Fatalf("bulk sim failed: %s", result.Error.Message)
 	}
 	var culling, finalist []*proto.ProgressMetrics
+	decided := false
 	for message := range progress {
+		if message.PrecisionTarget != target || message.PrecisionError < 0 || (decided && message.PrecisionError == 0) {
+			t.Fatalf("progress in stage %v carries ± %v against %v, want a target of %v and a ± once the rule decided", message.BulkStage, message.PrecisionError, message.PrecisionTarget, target)
+		}
+		decided = decided || message.PrecisionError > 0
 		if message.BulkStage == proto.BulkSimStage_BulkSimStageCull {
 			culling = append(culling, message)
-			if message.PrecisionError != 0 || message.PrecisionTarget != 0 {
-				t.Fatalf("progress in the cull part carries ± %v against %v", message.PrecisionError, message.PrecisionTarget)
-			}
 			continue
 		}
 		finalist = append(finalist, message)
-		if message.PrecisionError <= 0 || message.PrecisionTarget != target {
-			t.Fatalf("progress in the finalist part carries ± %v against %v, want a ± against %v", message.PrecisionError, message.PrecisionTarget, target)
+		if message.PrecisionError <= 0 {
+			t.Fatalf("progress in the finalist part carries ± %v, want one", message.PrecisionError)
 		}
 	}
 	if len(culling) == 0 || len(finalist) == 0 {

@@ -12,7 +12,7 @@ const (
 	ForecastFloorIterations = 200
 )
 
-const DefaultTargetErrorPct = 0.2 // The UI's default Target ±, and the margin Batch ties two rows within in a run with a count.
+const DefaultTargetErrorPct = 0.2 // The UI's default Target ±, and Batch's tie margin in a run with a count.
 
 type Decision struct {
 	Leave               []int32 // Lanes that take no block after this round, ascending.

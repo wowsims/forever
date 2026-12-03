@@ -1,6 +1,7 @@
 package bulk
 
 import (
+	"fmt"
 	"math"
 	"math/rand/v2"
 	"slices"
@@ -19,6 +20,7 @@ type decidedRound struct {
 	stage        proto.BulkSimStage
 	ceilingDrops int32 // The ceiling's drops up to this round, this round's included.
 	errorPct     float64
+	target       float64
 }
 
 // Runs the rule over the values round by round until it ends, as the ledger would, and returns every round.
@@ -38,7 +40,8 @@ func runRanking(t *testing.T, ranking *bulkRanking, values rankingValues) []deci
 			blocks[i] = values(lane, round)
 		}
 		decision := ranking.Decide(round, slices.Clone(live), blocks)
-		decidedRounds = append(decidedRounds, decidedRound{live: slices.Clone(live), decision: decision, stage: ranking.stage, ceilingDrops: ranking.ceilingDrops, errorPct: ranking.errorPct})
+		errorPct, target := ranking.precisionProgress()
+		decidedRounds = append(decidedRounds, decidedRound{live: slices.Clone(live), decision: decision, stage: ranking.stage, ceilingDrops: ranking.ceilingDrops, errorPct: errorPct, target: target})
 		live = slices.DeleteFunc(live, func(lane int32) bool { return slices.Contains(decision.Leave, lane) })
 		if decision.End {
 			break
@@ -163,6 +166,44 @@ func TestBulkRankingDropsAConstantGapAtOnceAndADuplicateAtTheResultFloor(t *test
 	}
 }
 
+// From the result floor a candidate leaves once it cannot beat the cutoff by more than the tie margin, h(C) paired
+// standard errors in its favour, and stays while it could.
+func TestBulkRankingDropsACandidateTiedWithTheCutoffFromTheResultFloor(t *testing.T) {
+	// Lanes 2 and 3 trail the cutoff, lane 1, by 0.1 with a paired spread of 20 and 40: too little to ever pass h(C).
+	spreads := map[int32]float64{2: 20, 3: 40}
+	const gap = 0.1
+	ranking := newBulkRanking(3, 1, defaultTarget)
+	decidedRounds := runRanking(t, ranking, func(lane, _ int32) []float64 {
+		switch lane {
+		case 0:
+			return swinging(-100, 1, 10)
+		case 1:
+			return swinging(0, 1, 10)
+		}
+		return swinging(-gap, -1, spreads[lane]-10)
+	})
+	limit := rounds.DefaultTargetErrorPct * (1000 - gap) / 100
+	tiedAt := func(spread float64, n int32) bool {
+		return ranking.threshold*spread/math.Sqrt(float64(n))-gap <= limit
+	}
+	floor := int32(BulkRankingResultFloorIterations)
+	if !tiedAt(spreads[2], floor-BulkRankingBlockIterations) || tiedAt(spreads[3], floor) {
+		t.Fatalf("lane 2 is not tied before the result floor, or lane 3 is at it, so the values prove little")
+	}
+	for lane, spread := range spreads {
+		want := floor
+		for !tiedAt(spread, want) {
+			want += BulkRankingBlockIterations
+		}
+		if got := leftIn(decidedRounds, lane); got != int(want/BulkRankingBlockIterations)-1 {
+			t.Errorf("lane %d with a spread of %v left in round %d, want %d, the first round from the result floor where it cannot beat the cutoff by more than the tie margin", lane, spread, got, want/BulkRankingBlockIterations-1)
+		}
+	}
+	if ranking.tieDrops != 2 || ranking.thresholdDrops != 0 || ranking.ceilingDrops != 0 {
+		t.Errorf("%d tie drops, %d threshold drops, %d ceiling drops, want both candidates to leave on the tie margin", ranking.tieDrops, ranking.thresholdDrops, ranking.ceilingDrops)
+	}
+}
+
 // Two lanes with the same values take the same decision in the same round.
 func TestBulkRankingDecidesIdenticalLanesAlike(t *testing.T) {
 	gaps := map[int32]float64{2: 4, 3: 4, 4: 0.5, 5: 0.5}
@@ -225,14 +266,15 @@ func TestBulkRankingHoldsTheLiveCandidatesUnderTheCeiling(t *testing.T) {
 // adjacent pair of shown rows is settled, or at the cap: one pair that stays unsettled holds every row.
 func TestBulkRankingFinishesTheShownRowsTogether(t *testing.T) {
 	// Row 1 leads row 2 by 5 ± 10 per iteration, settled at 1,000 iterations. Row 3 trails row 2 by 5 ± 20, settled
-	// too, or by 2.05 ± 140: a gap past the tie margin of 0.2 % of 1,000, 2.0, that only clears past 40,000 iterations.
+	// too, or by 2.05 ± 140: a spread measured to the tie margin of 0.2 % of 1,000, 2.0, only past 44,000 iterations,
+	// and a gap that only clears past 40,000.
 	for _, tc := range []struct {
 		name     string
 		row3     func(round int32) []float64
 		wantLast int
 	}{
 		{"settled", func(round int32) []float64 { return trailing(round, 5, -1) }, BulkRankingResultFloorIterations/BulkRankingBlockIterations - 1},
-		{"just outside the tie margin", func(int32) []float64 { return swinging(-2.05, -1, 70) }, BulkRankingMaxIterations/BulkRankingBlockIterations - 1},
+		{"too wide to measure to the tie margin by the cap", func(int32) []float64 { return swinging(-2.05, -1, 70) }, BulkRankingMaxIterations/BulkRankingBlockIterations - 1},
 	} {
 		ranking := newBulkRanking(3, 3, defaultTarget)
 		decidedRounds := runRanking(t, ranking, func(lane, round int32) []float64 {
@@ -263,27 +305,32 @@ func TestBulkRankingFinishesTheShownRowsTogether(t *testing.T) {
 	}
 }
 
-// Two rows whose whole paired difference lies within the precision the run asks for are equal at that precision: the
-// pair ties and the rows leave, with a Target ± or, with a count, at the UI's default target. Until it ties,
-// the projection is the count its tie is projected at, from the pair's spread. The session decides the same.
+// Two rows whose paired difference is measured to the precision the run asks for, BulkRankingSettleZ paired standard
+// errors within the tie margin, are equal at that precision: the pair ties and the rows leave, with a Target ± or, with
+// a count, at the UI's default target, however near half the margin its gap sits. Until it ties, the projection is the
+// count its tie is projected at, from the pair's spread. The session decides the same.
 func TestBulkRankingTiesAPairWithinThePrecision(t *testing.T) {
-	// Row 1 leads row 2 by 0.4 ± 20 per iteration. Its order clears past 22,500 iterations; within the margin of 0.2 % of
-	// 1,000, 2.0, it ties once 0.4 + 3 · 20 / sqrt(n) is at most 2.0, at 1,407 iterations, the round of 1,500.
+	// Row 1 leads row 2 by 1.0 ± 38 per iteration, half the margin of 0.2 % of 1,000.
+	const gap, spread, limit = 1.0, 38.0, 2.0
 	values := func(lane, _ int32) []float64 {
-		return [][]float64{swinging(-100, 1, 10), swinging(0.4, 1, 10), swinging(0, -1, 10)}[lane]
+		return [][]float64{swinging(-100, 1, 10), swinging(gap, 1, spread/2), swinging(0, -1, spread/2)}[lane]
+	}
+	tieAt := int32(rounds.WholeBlocks(math.Ceil(math.Pow(BulkRankingSettleZ*spread/limit, 2))))
+	if orderAt := math.Pow(BulkRankingSettleZ*spread/gap, 2); tieAt <= BulkRankingResultFloorIterations || float64(tieAt) >= orderAt/2 {
+		t.Fatalf("the tie at %d is not past the result floor and well before the order clears at %v, so the values prove little", tieAt, orderAt)
 	}
 	for _, options := range []*proto.SimOptions{{Iterations: 1000}, {Precision: &proto.SimPrecision{TargetErrorPct: 0.2}}} {
 		ranking := newBulkRanking(2, 2, options)
 		decidedRounds := runRanking(t, ranking, values)
-		if got := int32(len(decidedRounds)) * BulkRankingBlockIterations; got != 1500 {
-			t.Errorf("%v: the rows finished at %d iterations, want the tie at 1,500", options, got)
+		if got := int32(len(decidedRounds)) * BulkRankingBlockIterations; got != tieAt {
+			t.Errorf("%v: the rows finished at %d iterations, want the tie at %d", options, got, tieAt)
 		}
 		if pair := ranking.pairs[0]; !pair.tie || pair.ordered {
 			t.Errorf("%v: the pair ended %+v, want a tie with its order unclear", options, pair)
 		}
 		for round, decided := range decidedRounds[:len(decidedRounds)-1] {
-			if decided.decision.ProjectedIterations != 3*1500 {
-				t.Errorf("%v: round %d projects %d, want every lane to the tie, %d", options, round, decided.decision.ProjectedIterations, 3*1500)
+			if decided.decision.ProjectedIterations != 3*int64(tieAt) {
+				t.Errorf("%v: round %d projects %d, want every lane to the tie, %d", options, round, decided.decision.ProjectedIterations, 3*tieAt)
 			}
 		}
 	}
@@ -301,9 +348,66 @@ func TestBulkRankingTiesAPairWithinThePrecision(t *testing.T) {
 	}
 }
 
+// A field of near-ties ends on the tie margin, far before the cap: the candidates outside the shown rows leave once h(C)
+// paired standard errors are within the margin, and the shown rows once BulkRankingSettleZ are. The session decides the
+// same, round for round.
+func TestBulkRankingEndsAFieldOfNearTiesOnTheTieMargin(t *testing.T) {
+	// Eight candidates 0.0001 apart with a paired spread of 38 to each neighbour shown and to the cutoff, lane 3.
+	const spread, limit = 38.0, 2.0
+	values := func(lane, _ int32) []float64 {
+		if lane == 0 {
+			return swinging(-100, 1, 10)
+		}
+		phase := -1.0
+		if lane == 1 || lane == 3 {
+			phase = 1
+		}
+		return swinging(-0.0001*float64(lane), phase, spread/2)
+	}
+	firstBlockPast := func(z float64) int32 {
+		return int32(rounds.WholeBlocks(math.Ceil(math.Pow(z*spread/limit, 2))))
+	}
+	culledAt, settledAt := firstBlockPast(bulkRankingThreshold(8)), firstBlockPast(BulkRankingSettleZ)
+	if culledAt <= BulkRankingResultFloorIterations || settledAt <= culledAt {
+		t.Fatalf("the cull part ends at %d and the rows tie at %d, so the values prove little", culledAt, settledAt)
+	}
+	for _, target := range []float64{0, 0.2} {
+		request := bulkSimTestRequest(100, 8)
+		request.TopResults = 3
+		if target > 0 {
+			request.BaseRequest.SimOptions.Precision = &proto.SimPrecision{TargetErrorPct: target}
+		}
+		ranking := newBulkRanking(8, 3, request.BaseRequest.SimOptions)
+		decidedRounds := runRanking(t, ranking, values)
+		if ranking.cullSnapshot.iterations != culledAt || ranking.tieDrops != 5 || ranking.thresholdDrops != 0 || ranking.ceilingDrops != 0 {
+			t.Errorf("target %v: the cull part ended at %d iterations with %d tie, %d threshold and %d ceiling drops, want %d with every candidate outside the shown rows a tie drop",
+				target, ranking.cullSnapshot.iterations, ranking.tieDrops, ranking.thresholdDrops, ranking.ceilingDrops, culledAt)
+		}
+		if got := int32(len(decidedRounds)) * BulkRankingBlockIterations; got != settledAt || got >= ranking.maxIterations/10 {
+			t.Errorf("target %v: the rows finished at %d iterations, want the tie at %d, far before the cap of %d", target, got, settledAt, ranking.maxIterations)
+		}
+		for _, pair := range ranking.pairs {
+			if !pair.tie || pair.ordered {
+				t.Errorf("target %v: pair %d-%d ended %+v, want a tie with its order unclear", target, pair.upper, pair.lower, pair)
+			}
+		}
+
+		decisions, errorPcts, _ := runSession(t, fmt.Sprintf("near-ties %v", target), request, values)
+		if len(decisions) != len(decidedRounds) {
+			t.Fatalf("target %v: the session ran %d rounds, the rule %d", target, len(decisions), len(decidedRounds))
+		}
+		for round, decided := range decidedRounds {
+			if d := decisions[round]; !slices.Equal(d.Leave, decided.decision.Leave) || d.End != decided.decision.End || d.ProjectedIterations != decided.decision.ProjectedIterations ||
+				math.Float64bits(errorPcts[round]) != math.Float64bits(decided.errorPct) {
+				t.Errorf("target %v, round %d: the session decided %+v at ± %v, the rule %+v at ± %v", target, round, d, errorPcts[round], decided.decision, decided.errorPct)
+			}
+		}
+	}
+}
+
 // A pair tied within the precision shows as tied however far its gap is past Z95 paired standard errors: the upper row
 // leads the lower by 0.8 ± 10 per iteration, which at the result floor is 2.5 paired standard errors, inside 3.0 with
-// the whole difference within the margin of 2.0. The rule's result and the session's carry the tie on the pair's upper
+// its difference measured to the margin of 2.0. The rule's result and the session's carry the tie on the pair's upper
 // row, first or not; a clear pair carries none.
 func TestBulkRankingResultCarriesATieInsideTheSettleBand(t *testing.T) {
 	baseline := swinging(-100, 1, 10)
@@ -416,7 +520,7 @@ func TestBulkRankingEndsEveryLaneAtTheCap(t *testing.T) {
 		if lane == 0 {
 			return steady(round, -100)
 		}
-		// A gap of 2.05 ± 140: past the tie margin, and clear only past 40,000 iterations.
+		// A gap of 2.05 ± 140: measured to the tie margin only past 44,000 iterations, and clear only past 40,000.
 		return swinging(-2.05*float64(lane-1), float64(3-2*lane), 70)
 	})
 	last := decidedRounds[len(decidedRounds)-1]
@@ -461,11 +565,11 @@ func swinging(offset, phase, amplitude float64) []float64 {
 	})
 }
 
-// With a Target ± the finalist part carries the widest ± of the shown rows and the baseline, narrowing to the result's;
-// the cull part and a run with a count carry none.
-func TestBulkRankingCarriesTheFinalistPartsWidestError(t *testing.T) {
+// With a Target ± both parts carry the widest ± of the shown rows and the baseline with its target, narrowing to the
+// result's; a run with a count carries neither.
+func TestBulkRankingCarriesTheWidestErrorInBothParts(t *testing.T) {
 	values := func(lane, _ int32) []float64 {
-		// Lane 3 trails lane 1 by 1 ± 20 and leaves after about 3,200 iterations; lane 2 trails by 55 and leaves at once.
+		// Lane 3 trails lane 1 by 1 ± 20 and leaves on the tie margin from the result floor; lane 2 trails by 55 and leaves at once.
 		return [][]float64{swinging(-100, 1, 10), swinging(5, 1, 10), swinging(-50, 1, 10), swinging(4, -1, 10)}[lane]
 	}
 	const target = 0.03
@@ -479,11 +583,14 @@ func TestBulkRankingCarriesTheFinalistPartsWidestError(t *testing.T) {
 			if decided.stage == proto.BulkSimStage_BulkSimStageCull {
 				culling++
 			}
-			if decided.stage == proto.BulkSimStage_BulkSimStageCull || options.Precision == nil {
-				if decided.errorPct != 0 {
-					t.Fatalf("%v, round %d in stage %v: ± %v, want none", options, round, decided.stage, decided.errorPct)
+			if options.Precision == nil {
+				if decided.errorPct != 0 || decided.target != 0 {
+					t.Fatalf("%v, round %d in stage %v: ± %v against %v, want neither", options, round, decided.stage, decided.errorPct, decided.target)
 				}
 				continue
+			}
+			if decided.target != target {
+				t.Fatalf("%v, round %d in stage %v: target %v, want %v", options, round, decided.stage, decided.target, target)
 			}
 			if decided.errorPct <= 0 || decided.errorPct > previous || (round < last && (round+1)*BulkRankingBlockIterations >= BulkRankingResultFloorIterations && decided.errorPct <= target) {
 				t.Fatalf("%v, round %d: ± %v after %v, want one that narrows and stays over the target %v until the end", options, round, decided.errorPct, previous, target)
@@ -505,7 +612,7 @@ func TestBulkRankingCarriesTheFinalistPartsWidestError(t *testing.T) {
 
 // Settled rows go on with the baseline until every one of them meets the request's Target ±, and leave in the first
 // round that holds it; a request with a count runs them to it. While a pair is unsettled the projection is every lane
-// at the cap.
+// to the count its difference is measured to the tie margin at, (3 · 20 / 0.3)², the cap here.
 func TestBulkRankingFinishesTheShownRowsAtTheSingleSimsPrecision(t *testing.T) {
 	values := func(lane, _ int32) []float64 {
 		return [][]float64{swinging(-100, 1, 10), swinging(5, 1, 10), swinging(0, -1, 10)}[lane]
@@ -535,7 +642,7 @@ func TestBulkRankingFinishesTheShownRowsAtTheSingleSimsPrecision(t *testing.T) {
 		t.Fatalf("the rows finished at %d iterations, want %d, past the result floor", end, want)
 	}
 	if got := decidedRounds[0].decision.ProjectedIterations; got != 3*int64(ranking.maxIterations) {
-		t.Errorf("the projection while the rows are unsettled is %d, want every lane at the cap, %d", got, 3*ranking.maxIterations)
+		t.Errorf("the projection while the rows are unsettled is %d, want every lane to the pair's tie, the cap, %d", got, 3*ranking.maxIterations)
 	}
 	if got := decidedRounds[len(decidedRounds)-2].decision.ProjectedIterations; got >= 3*int64(ranking.maxIterations) || got < ranking.spent-3*BulkRankingBlockIterations {
 		t.Errorf("the projection once the rows settled is %d, want the single sim's, under the cap", got)

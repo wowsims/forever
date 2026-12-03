@@ -150,8 +150,13 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
 - Each round, from the first look at `BulkRankingMinCompareIterations` (100), a candidate outside the shown rows whose paired
   gap to the cutoff is past h(C) = m(C) + `BulkRankingLookGuard` (0.9) paired standard errors leaves, with
   m(C) = 1.35 · √2 · sqrt(max(1, log10(max(C, 10)))) rounded to six decimals and C the starting candidate count. From
-  `BulkRankingResultFloorIterations` (1,000) one that sims the same as the cutoff in every iteration leaves. Then the ceiling
-  L(n) = max(shown + max(shown, 5), ceil(C · 100 / n)) drops the lowest means: a cost bound, not a test.
+  `BulkRankingResultFloorIterations` (1,000), where the cutoff's rank is no longer noise, one that sims the same as the
+  cutoff in every iteration leaves (a duplicate drop), and so does one that cannot beat the cutoff by more than the tie
+  margin (a tie drop): with d its paired difference to the cutoff and se its paired standard error, it leaves when
+  se > 0 and h(C) · se − d ≤ the tie margin of the lower of the two means. The tie margin is the request's Target ±, or
+  `rounds.DefaultTargetErrorPct` (the UI's default target) with a count, and is the smallest difference the ranking
+  tells apart in both parts. Then the ceiling L(n) = max(shown + max(shown, 5), ceil(C · 100 / n)) drops the lowest
+  means: a cost bound, not a test.
 - Once no candidate outside the shown rows is live (stage Finalist), the shown rows and the baseline run on together
   until the first round from 1,000 iterations where every adjacent pair of shown rows is settled and the baseline and
   every shown row meet the single sim's precision rule,
@@ -164,29 +169,34 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   cap a precision request carries in its iterations go unread. A request with no candidate runs its baseline alone to
   the same rule.
 - A pair is settled when its order is clear, past `BulkRankingSettleZ` (3.0) paired standard errors or with no spread,
-  or when it ties within the precision: its paired difference, 3.0 paired standard errors either way, is within the
-  request's Target ± (`rounds.DefaultTargetErrorPct`, the UI's default target, with a count) of the lower row's mean, so the two rows are equal at the
-  precision the run asks for. Such a pair, tied and not clear, reads as tied in the results: the upper row ships
+  or when its difference is measured to the tie margin: 3.0 paired standard errors are within the tie margin of the
+  lower row's mean, whatever the gap. A pair so measured whose order is not clear has a gap of at most 3.0 paired
+  standard errors, so at most the tie margin, and reads as tied in the results: the upper row ships
   `tied_with_next_result`, which `pairTied` in `tie_chains.ts` takes before its Z95 test on the paired errors, so a
-  tie whose gap is between 1.96 and 3.0 paired standard errors shows as tied too.
+  tie whose gap is between 1.96 and 3.0 paired standard errors shows as tied too. A pair whose gap sits near half the
+  margin settles as early as one with no gap, at (3.0 · its paired stdev / the margin)² iterations.
 - While only the shown rows and the baseline run, the progress total is the worst case that is known: every one of
-  them to the cap while a pair is unsettled and outside the tie margin, to the count its tie is projected at from its
-  paired spread while inside it, and the single sim's projection (`rounds.ProjectedIterations`) for the one that needs
-  longest. The runner holds the fraction shown, so the bar can hold until the count catches up.
+  them to the count at which every unsettled pair's difference is projected to be measured to the tie margin, from its
+  paired spread, to the cap for a pair with no margin (a lower mean of 0 or below), and the single sim's projection
+  (`rounds.ProjectedIterations`) for the one that needs longest. The runner holds the fraction shown, so the bar can
+  hold until the count catches up.
 - The cap per lane is `BulkRankingMaxIterations` (40,000), lowered in whole blocks so the
   K = min(C, shown + max(shown, 5)) + 1 lanes that can reach it hold at most `BulkRankingMaxValues` (16,000,000) values, and never under 1,000.
-- Stated error: a candidate is dropped against a rival that is no better at most α(C) = 2 · (1 − Φ(m(C))) of the time
-  over the whole ranking, and an adjacent shown pair is settled in the wrong order at most 5 % of the time. A pair tied
-  within the precision makes no order claim: the order of two rows inside the margin is not stated. The walk tests
-  in `ranking_test.go` (200,000 seeded Gaussian walks, one look per block) hold both. A ceiling drop can drop a true
-  contender among near-ties.
+- Stated error: a threshold drop drops a candidate against a rival that is no better at most α(C) = 2 · (1 − Φ(m(C)))
+  of the time over the whole ranking, and an adjacent shown pair is settled in the wrong order at most 5 % of the time.
+  The walk tests in `ranking_test.go` (200,000 seeded Gaussian walks, one look per block) hold both. A tie makes no
+  order claim: it says the pair's difference is measured to the width of the Target ±, so two rows that read tied
+  differ by at most about twice the Target ± (the gap seen plus 3.0 paired standard errors, each within the margin). A
+  tie drop makes the like claim outside the shown rows: given h(C) paired standard errors in its favour, the candidate
+  beats the cutoff by no more than the tie margin, so it may leave while ahead of the cutoff by less than that. A ceiling drop
+  can drop a true contender among near-ties.
 - The estimate, `estimateBulkSimIterations(C, shown)` in `estimate.go` and `estimate.ts` with the same integer formula:
   100 · Σ over k = 0..9 of (min(C, L(100·k)) + 1) + (shown + 1) · 9,000, with L(0) = C. Both sides pin 438,100 for
   1,000 candidates showing 5, 610,000 for 60 showing all and 93,600 for 100 showing 5. It gates Simulate, weights a
   batch's steps and is the progress bar's first total. Its 9,000 per shown row (`BulkRankingTopResultIterations` less the
-  result floor) is a typical stop, not a bound: shown rows end where their order is clear or tied and their ± meets
-  the target, and run to the cap when a pair sits just outside the tie margin, as a request showing every candidate
-  often does.
+  result floor) is a typical stop, not a bound: shown rows end where every pair's order is clear or its difference is
+  measured to the tie margin and their ± meets the target, and run to the cap when a pair's paired spread is too wide
+  to measure to the margin by then.
 - The result: the baseline and the shown rows by mean, each row's metrics from its values (the minimum's and the
   maximum's seed is the run's seed plus the iteration index, the first maximum and the last minimum), the paired
   errors over the iterations both rows ran, `stage_metrics` with a Cull entry when candidates outside the shown rows
@@ -219,7 +229,8 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   holds 1 up to the combinations limit (`BulkTopResultsFieldView`), which keeps it inside the request's int32, and a
   `bulk-top-results.v1` blob that does not parse loads as nothing stored.
 - Each top result ships `paired_error_to_next_result` and `paired_error_to_baseline` (0 where the pair has no
-  spread), and `tied_with_next_result` when it ties with the next within the precision. The per-iteration values stay in Go: a row's metrics are built from them and never carry them.
+  spread), and `tied_with_next_result` when its difference to the next is measured to the tie margin and their order
+  is not clear. The per-iteration values stay in Go: a row's metrics are built from them and never carry them.
 - `rounds.Z95` (`sim/core/rounds/rule.go`) is the single significance threshold, the 95 % z the Target ± check
   uses; `zTest` and `stDevToConf95` in `ui/sim/utils/math.ts` read the generated `ROUND_Z95`.
 
@@ -432,7 +443,9 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
 - Progress comes from the runner on both paths, at most one report every 100 ms, counted as `wowsims-core-mechanics`
   §Target ± runs says for many lanes; the fraction shown never falls. Its `bulk_stage` is Cull, then Finalist, and the dialog titles
   them "Ranking gear sets: N of M left" and "Settling the top N" from the lanes left (`bulkSimStageTitle` in
-  `core_sim.ts`). The dialog's bar reads the whole batch: the finished steps plus the running step's held fraction,
+  `core_sim.ts`). With a Target ±, both stages carry the widest ± among the baseline and the current shown rows and its
+  target (`precision_error`, `precision_target`; both 0 with a count), and with power tools a one-step batch's dialog
+  reads it, "±0.31% → 0.20%", in place of the iterations (`simProgress`), the target alone before the first decision. The dialog's bar reads the whole batch: the finished steps plus the running step's held fraction,
   over the steps, in thousandths with a percent readout floored, so it shows 100 % only at the end. A batch of more than one step lists its steps
   in the progress dialog as a table (`BulkProgressSteps`: Encounter, Settings, Talents, Rotation, status), one row per
   encounter and bundle group, named from the group's first bundle; Gear mode is one step and shows none. Each row

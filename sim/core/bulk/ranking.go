@@ -18,7 +18,7 @@ const (
 	BulkRankingMinCompareIterations  = 100                    // The first look.
 	BulkRankingResultFloorIterations = rounds.FloorIterations // No shown row and no baseline stops before this, except at the cap.
 	BulkRankingMaxIterations         = 40000                  // The cap per lane.
-	BulkRankingTopResultIterations   = 10000                  // What the estimate counts per shown row, a typical stop: rows end where their order is clear or tied and their ± meets the target, or at the cap when a pair sits just outside the tie margin, which no constant counts. Also the horizon the cull part projects to.
+	BulkRankingTopResultIterations   = 10000                  // What the estimate counts per shown row, a typical stop: rows end where every pair's order is clear or its difference is measured to the tie margin and their ± meets the target, which a wide spread can push to the cap. Also the horizon the cull part projects to.
 	BulkRankingLookGuard             = 0.9                    // Standard errors added to the cull multiplier, for the look after every block.
 	BulkRankingSettleZ               = 3.0                    // Two shown rows are in settled order past this many paired standard errors.
 	BulkRankingMaxValues             = 16000000               // The values the shown rows and the baseline may hold, through the cap; past 16,000 lanes the result floor holds the cap above it.
@@ -39,11 +39,13 @@ type rankingLane struct {
 }
 
 // Batch's rule. Lane 0 is the baseline and lanes 1..C the candidates, all at the same seeds, and each round folds one
-// block of every live lane. After the first look a candidate that cannot reach the shown rows leaves, at a threshold
-// that pays for the look after every block, and the live field is held under a ceiling; once only shown rows run, they
-// and the baseline run on together until every adjacent pair of them is in settled order or tied within the
-// precision the run asks for, and every one of them meets the single sim's precision, so every shown row ends at the same count and ranks by mean over the same iterations. Every decision
-// reads the values alone, so the rule decides the same on any worker count and platform.
+// block of every live lane. The tie margin, the precision the run asks for, is the smallest difference the rule tells
+// apart. After the first look a candidate that cannot reach the shown rows leaves, at a threshold that pays for the look
+// after every block, and from the result floor one that cannot beat them by more than the tie margin leaves too; the
+// live field is held under a ceiling. Once only shown rows run, they and the baseline run on together until every
+// adjacent pair of them is in settled order or has its difference measured to the tie margin, and every one of them
+// meets the single sim's precision, so every shown row ends at the same count and ranks by mean over the same
+// iterations. Every decision reads the values alone, so the rule decides the same on any worker count and platform.
 type bulkRanking struct {
 	candidateCount                 int32
 	topResults                     int
@@ -58,12 +60,13 @@ type bulkRanking struct {
 	topLanes                       []int32
 	stage                          proto.BulkSimStage
 	thresholdDrops                 int32
+	tieDrops                       int32
 	duplicateDrops                 int32
 	ceilingDrops                   int32
 	settledAt                      int32             // The count at the first round from the result floor where the shown order was settled.
 	pairs                          []rankingPair     // The shown rows' adjacent pairs as the last round left them.
 	cullSnapshot                   cullStageSnapshot // At the round the cull part ended, when there was one.
-	errorPct                       float64           // In the finalist part with a Target ±, the widest ± among the shown rows and the baseline at the last round; 0 otherwise.
+	errorPct                       float64           // With a Target ±, the widest ± among the shown rows and the baseline at the last round, in both parts; 0 with a count.
 	cullEndedAt                    time.Time         // When the cull part ended, for the result's stage durations; no decision reads it.
 }
 
@@ -177,6 +180,9 @@ func (ranking *bulkRanking) Decide(_ int32, live []int32, blocks [][]float64) ro
 			ranking.stage = proto.BulkSimStage_BulkSimStageFinalist
 		}
 	}
+	if ranking.finish.targetErrorPct > 0 {
+		ranking.errorPct = ranking.observedErrorPct()
+	}
 	var pairs []rankingPair
 	settled := ranking.cullDone
 	if ranking.cullDone {
@@ -185,9 +191,6 @@ func (ranking *bulkRanking) Decide(_ int32, live []int32, blocks [][]float64) ro
 			settled = settled && pair.settled()
 		}
 		ranking.pairs = pairs
-		if ranking.finish.targetErrorPct > 0 {
-			ranking.errorPct = ranking.observedErrorPct()
-		}
 	}
 	if settled && n >= BulkRankingResultFloorIterations && ranking.settledAt == 0 {
 		ranking.settledAt = n
@@ -256,8 +259,10 @@ func (ranking *bulkRanking) rank(lanes []int32) {
 
 // The candidates outside the shown rows, given in rank order, that leave. From the first look one that trails the
 // cutoff, the last shown row, by more than h(C) paired standard errors leaves; one that trails it by the same amount in
-// every iteration leaves, and one that sims the same as it stays. From the result floor one that sims the same as the
-// cutoff in every iteration leaves too. Then the lowest means leave until at most L(n) candidates are live.
+// every iteration leaves, and one that sims the same as it stays. From the result floor, where the cutoff's rank is no
+// longer noise, one that sims the same as the cutoff in every iteration leaves too, and so does one that, given h(C)
+// paired standard errors in its favour, beats the cutoff by no more than the tie margin of the lower mean. Then the
+// lowest means leave until at most L(n) candidates are live.
 func (ranking *bulkRanking) cull(outside []int32, n int32) []int32 {
 	if len(outside) == 0 {
 		return nil
@@ -267,13 +272,20 @@ func (ranking *bulkRanking) cull(outside []int32, n int32) []int32 {
 	for _, lane := range outside {
 		if n >= BulkRankingMinCompareIterations {
 			d := ranking.paired(cutoff, lane)
-			if d.Mean() > ranking.threshold*pairedError(d) {
+			se := pairedError(d)
+			if d.Mean() > ranking.threshold*se {
 				ranking.thresholdDrops++
 				dropped = append(dropped, lane)
 				continue
 			}
 			if n >= BulkRankingResultFloorIterations && d.SumSq == 0 {
 				ranking.duplicateDrops++
+				dropped = append(dropped, lane)
+				continue
+			}
+			if lower := min(ranking.mean(cutoff), ranking.mean(lane)); n >= BulkRankingResultFloorIterations && se > 0 && lower > 0 &&
+				float64(ranking.threshold*se)-d.Mean() <= ranking.tieMarginPct()*lower/100 { // The product rounds before the difference, so no platform fuses the two.
+				ranking.tieDrops++
 				dropped = append(dropped, lane)
 				continue
 			}
@@ -306,16 +318,16 @@ func (ranking *bulkRanking) snapshotCull(n int32) {
 type rankingPair struct {
 	upper, lower int32
 	ordered      bool  // Its paired difference is past BulkRankingSettleZ paired standard errors, or has no spread.
-	tie          bool  // The whole difference, BulkRankingSettleZ paired standard errors around it, is within the tie margin.
-	tieAt        int64 // Unsettled with its difference inside the margin: the count at which the tie is projected, in whole blocks.
+	tie          bool  // Its difference is measured to the tie margin: BulkRankingSettleZ paired standard errors are within it.
+	tieAt        int64 // Unsettled with a tie margin: the count at which its difference is projected to be measured to it, in whole blocks, at most the cap.
 }
 
 func (pair rankingPair) settled() bool {
 	return pair.ordered || pair.tie
 }
 
-// The precision target a pair's difference ties within: the request's Target ±, or the single sim's default with a
-// count.
+// The smallest difference the ranking tells apart, which a pair's difference is measured to and a candidate must be
+// able to beat the cutoff by: the request's Target ±, or the single sim's default with a count.
 func (ranking *bulkRanking) tieMarginPct() float64 {
 	if ranking.finish.targetErrorPct > 0 {
 		return ranking.finish.targetErrorPct
@@ -323,10 +335,10 @@ func (ranking *bulkRanking) tieMarginPct() float64 {
 	return rounds.DefaultTargetErrorPct
 }
 
-// The adjacent pairs of shown rows, ranked by mean. A pair is settled when its order is clear, or when its rows are
-// equal at the precision the run asks for: its difference, BulkRankingSettleZ paired standard errors either way, is
-// within the tie margin of the lower row's mean. The lower mean gives the larger percentage of the two, so the
-// difference is within the margin of both rows.
+// The adjacent pairs of shown rows, ranked by mean. A pair is settled when its order is clear, or when its difference
+// is measured to the precision the run asks for: BulkRankingSettleZ paired standard errors are within the tie margin of
+// the lower row's mean. The lower mean gives the larger percentage of the two, so the measure holds for both rows. A
+// pair so measured whose order is not clear differs by at most the margin.
 func (ranking *bulkRanking) topPairs() []rankingPair {
 	ranking.rank(ranking.topLanes)
 	margin := ranking.tieMarginPct()
@@ -338,10 +350,10 @@ func (ranking *bulkRanking) topPairs() []rankingPair {
 		pair.ordered = se == 0 || gap > BulkRankingSettleZ*se
 		if lower := min(ranking.mean(pair.upper), ranking.mean(pair.lower)); lower > 0 {
 			limit := margin * lower / 100
-			pair.tie = gap+float64(BulkRankingSettleZ*se) <= limit // The product rounds before the sum, so no platform fuses the two.
-			if !pair.settled() && gap < limit {
-				needed := math.Ceil(math.Pow(BulkRankingSettleZ*d.Stdev()/(limit-gap), 2))
-				pair.tieAt = int64(rounds.WholeBlocks(needed))
+			pair.tie = BulkRankingSettleZ*se <= limit
+			if !pair.settled() {
+				needed := math.Ceil(math.Pow(BulkRankingSettleZ*d.Stdev()/limit, 2))
+				pair.tieAt = int64(math.Min(rounds.WholeBlocks(needed), float64(ranking.maxIterations)))
 			}
 		}
 		pairs = append(pairs, pair)
@@ -350,7 +362,7 @@ func (ranking *bulkRanking) topPairs() []rankingPair {
 }
 
 // The baseline and every shown row meet the single sim's precision rule at n iterations. With Target ± it reads
-// errorPct, which Decide sets in the same round once the shown rows are fixed.
+// errorPct, which Decide sets in the same round once the shown rows are known.
 func (ranking *bulkRanking) meetsPrecision(n int32) bool {
 	if ranking.finish.targetErrorPct == 0 {
 		return n >= ranking.finish.iterations
@@ -367,11 +379,9 @@ func (ranking *bulkRanking) observedErrorPct() float64 {
 	return widest
 }
 
-// The ± the finalist part stops on and its target, as progress carries them: both 0 in the cull part and with a count.
+// The ± the shown rows and the baseline stop on and its target, as progress carries them in both parts: both 0 with a
+// count.
 func (ranking *bulkRanking) precisionProgress() (errorPct, target float64) {
-	if ranking.stage != proto.BulkSimStage_BulkSimStageFinalist {
-		return 0, 0
-	}
 	return ranking.errorPct, ranking.finish.targetErrorPct
 }
 
@@ -400,9 +410,9 @@ func pairedError(d rounds.Sums) float64 {
 // expected to run. While candidates outside the shown rows run, that is per later round the baseline and the
 // candidates the ceiling lets run to the result floor, the shown rows to BulkRankingTopResultIterations, and past that the live
 // lanes to twice their count, within the cap. Once only the shown rows and the baseline run, it is the worst case that
-// is known: all of them to the cap while a pair is unsettled and outside the tie margin, to the count its tie is
-// projected at while it is inside, and to the count the single sim's rule projects for the one that needs longest, at
-// least the result floor.
+// is known: all of them to the count at which every unsettled pair's difference is projected to be measured to the tie
+// margin, to the cap for one with no margin, and to the count the single sim's rule projects for the one that needs
+// longest, at least the result floor.
 func (ranking *bulkRanking) projected(pairs []rankingPair, settled bool) int64 {
 	live := int64(0)
 	for _, lane := range ranking.lanes[1:] {

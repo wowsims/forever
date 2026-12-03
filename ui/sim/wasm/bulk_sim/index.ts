@@ -139,9 +139,7 @@ export const runConcurrentBulkSim = async (
 				initialTotal: Number(opened.projectedIterations),
 				decide,
 				decideWorker: SESSION_WORKER,
-				onProgress: ({ completed, total, lanesDone, lanes, projected }) => {
-					// As the ranking's precisionProgress gives them natively: the finalist part's ± and target, none in the cull part.
-					const finalist = stage === BulkSimStage.BulkSimStageFinalist;
+				onProgress: ({ completed, total, lanesDone, lanes, projected }) =>
 					onProgress(
 						ProgressMetrics.create({
 							bulkStage: stage,
@@ -149,11 +147,10 @@ export const runConcurrentBulkSim = async (
 							completedSims: lanesDone,
 							totalSims: lanes,
 							dps: baselineDps,
-							precisionError: finalist ? errorPct : 0,
-							precisionTarget: finalist ? opened.targetErrorPct : 0,
+							precisionError: errorPct,
+							precisionTarget: opened.targetErrorPct,
 						}),
-					);
-				},
+					),
 			},
 			workerPool,
 			signals,

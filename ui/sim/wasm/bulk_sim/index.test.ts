@@ -150,8 +150,8 @@ describe('runConcurrentBulkSim', () => {
 		for (const pm of progress) expect(pm).toMatchObject({ precisionError: 0, precisionTarget: 0 });
 	});
 
-	it('carries the finalist part’s ± from the last decision and the target the session opened with, and none in the cull part', async () => {
-		const { workerPool, pool } = makePool(3, decideRequest => ({ ...threeRounds(decideRequest), errorPct: [0, 0.35, 0.18][decideRequest.round] }));
+	it('carries the ± from the last decision and the target the session opened with in both parts, the ± from the first decision on', async () => {
+		const { workerPool, pool } = makePool(3, decideRequest => ({ ...threeRounds(decideRequest), errorPct: [0.5, 0.35, 0.18][decideRequest.round] }));
 		pool.bulkRankingOpen.mockResolvedValueOnce(
 			BulkRankingOpenResult.create({
 				lanes: 4,
@@ -171,7 +171,12 @@ describe('runConcurrentBulkSim', () => {
 		const finalist = running.filter(pm => pm.bulkStage === BulkSimStage.BulkSimStageFinalist);
 		expect(culling.length).toBeGreaterThan(0);
 		expect(finalist.length).toBeGreaterThan(0);
-		for (const pm of culling) expect(pm).toMatchObject({ precisionError: 0, precisionTarget: 0 });
+		// Round 0 is the one decision in the cull part; reports before it carry the target alone.
+		for (const pm of culling) {
+			expect([0, 0.5]).toContain(pm.precisionError);
+			expect(pm.precisionTarget).toBe(0.2);
+		}
+		expect(culling.some(pm => pm.precisionError === 0.5)).toBe(true);
 		for (const pm of finalist) {
 			expect([0.35, 0.18]).toContain(pm.precisionError);
 			expect(pm.precisionTarget).toBe(0.2);
