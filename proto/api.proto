@@ -541,6 +541,9 @@ message ReforgeOptimizeRequest {
 	bool debug = 9;
 	// The static enchants the optimizer may put on each slot. A slot not listed keeps its enchant.
 	repeated BulkEnchantSlotOptions enchant_options = 10;
+	// The hit, crit and haste channel percents the spec shows. A channel percent the weights leave at 0 falls back to
+	// its rating's weight only where listed, or where none of that rating's channels is.
+	repeated PseudoStat ep_channels = 11;
 }
 
 message ReforgeOptimizeResult {

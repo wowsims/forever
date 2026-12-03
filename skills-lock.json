@@ -65,7 +65,7 @@
     "wowsims-reforge-optimizer": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "83028b8b2e764cd9750cc54007f619774239240cf8c0cbb40b1f1cd900945f5d"
+      "computedHash": "824faddbcf8da2d44e5723965d977b733943d50deb4be6a8bb4355b0b412c759"
     },
     "wowsims-review": {
       "source": "./.github/skills",
