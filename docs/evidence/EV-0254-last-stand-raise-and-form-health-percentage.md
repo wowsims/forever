@@ -7,7 +7,7 @@
   2026-11-29 03:07 to 2026-12-02 10:30 UTC
 - Game build: 1.60.1.71139 by report date; the hotfix each player ran is not recorded
 - Date: 2026-11-29 to 2026-12-02
-- Pull request: #1374
+- Pull request: #1377
 
 ## Method
 
