@@ -895,7 +895,7 @@ func TestTouchOfTheGraveHealsForTheDamageDealt(t *testing.T) {
 	sim, fw, _ := setupTouchOfTheGraveWarlock(t)
 	target := fw.CurrentTarget
 	drain := fw.GetSpell(ActionID{SpellID: 1260198})
-	heal := fw.GetSpell(ActionID{SpellID: 1260198, Tag: 1})
+	heal := fw.GetSpell(ActionID{SpellID: 1260198, Tag: leechHealTag})
 	if heal == nil {
 		t.Fatalf("Touch of the Grave's heal is not registered")
 	}
