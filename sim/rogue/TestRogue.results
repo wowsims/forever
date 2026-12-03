@@ -2153,91 +2153,91 @@ dps_results: {
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Combat SS-Rogue-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 835.87812
-  tps: 593.47347
-  hps: 68.13361
+  dps: 839.89505
+  tps: 596.32548
+  hps: 68.03194
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Combat SS-Rogue-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 731.04003
-  tps: 519.03842
-  hps: 68.13361
+  dps: 733.63074
+  tps: 520.87782
+  hps: 68.03194
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Combat SS-Rogue-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 804.91749
-  tps: 571.49142
-  hps: 71.42083
+  dps: 814.35825
+  tps: 578.19436
+  hps: 72.33583
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Combat SS-Rogue-default-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 322.91866
-  tps: 229.27225
+  dps: 324.73369
+  tps: 230.56092
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Combat SS-Rogue-default-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 281.40592
-  tps: 199.79821
+  dps: 282.09843
+  tps: 200.28988
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Combat SS-Rogue-default-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 317.36942
-  tps: 225.33229
+  dps: 316.23653
+  tps: 224.52794
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Combat SS-Rogue-default_book_ranks-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 849.13985
-  tps: 602.88929
-  hps: 68.13361
+  dps: 853.52075
+  tps: 605.99974
+  hps: 68.03194
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Combat SS-Rogue-default_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 742.37737
-  tps: 527.08793
-  hps: 68.13361
+  dps: 745.22885
+  tps: 529.11248
+  hps: 68.03194
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Combat SS-Rogue-default_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 819.10089
-  tps: 581.56163
-  hps: 71.42083
+  dps: 828.98994
+  tps: 588.58286
+  hps: 72.33583
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Combat SS-Rogue-default_book_ranks-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 331.07335
-  tps: 235.06208
+  dps: 333.00623
+  tps: 236.43442
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Combat SS-Rogue-default_book_ranks-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 288.51752
-  tps: 204.84744
+  dps: 289.20706
+  tps: 205.33701
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Combat SS-Rogue-default_book_ranks-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 325.95897
-  tps: 231.43087
+  dps: 324.72742
+  tps: 230.55647
  }
 }
 dps_results: {
@@ -2423,91 +2423,91 @@ dps_results: {
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Combat SS-Rogue-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 821.52994
-  tps: 583.28626
-  hps: 67.93028
+  dps: 825.69339
+  tps: 586.24231
+  hps: 67.99806
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Combat SS-Rogue-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 730.58488
-  tps: 518.71526
-  hps: 67.93028
+  dps: 734.22768
+  tps: 521.30165
+  hps: 67.99806
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Combat SS-Rogue-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 807.92182
-  tps: 573.62449
-  hps: 71.42083
+  dps: 816.65463
+  tps: 579.82478
+  hps: 72.33583
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Combat SS-Rogue-default-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 317.63252
-  tps: 225.51909
+  dps: 318.90601
+  tps: 226.42326
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Combat SS-Rogue-default-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 281.62771
-  tps: 199.95568
+  dps: 281.94379
+  tps: 200.18009
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Combat SS-Rogue-default-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 317.7348
-  tps: 225.59171
+  dps: 316.6874
+  tps: 224.84805
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Combat SS-Rogue-default_book_ranks-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 834.55824
-  tps: 592.53635
-  hps: 67.93028
+  dps: 839.13418
+  tps: 595.78527
+  hps: 67.99806
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Combat SS-Rogue-default_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 742.00654
-  tps: 526.82464
-  hps: 67.93028
+  dps: 745.88569
+  tps: 529.57884
+  hps: 67.99806
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Combat SS-Rogue-default_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 822.01633
-  tps: 583.63159
-  hps: 71.42083
+  dps: 830.96596
+  tps: 589.98583
+  hps: 72.33583
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Combat SS-Rogue-default_book_ranks-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 325.67142
-  tps: 231.2267
+  dps: 327.17604
+  tps: 232.29499
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Combat SS-Rogue-default_book_ranks-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 288.79047
-  tps: 205.04124
+  dps: 289.11934
+  tps: 205.27473
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Combat SS-Rogue-default_book_ranks-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 326.24967
-  tps: 231.63727
+  dps: 325.1036
+  tps: 230.82356
  }
 }
 dps_results: {

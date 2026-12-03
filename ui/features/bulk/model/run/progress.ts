@@ -1,27 +1,23 @@
-import { BulkSimStage, ProgressMetrics } from '@generated/proto/api';
+import { runningPrecisionLine } from '@features/results/model/target_precision';
+import { ProgressMetrics } from '@generated/proto/api';
 import i18n from '@i18n/config';
-import type { BulkSimProgressConfig } from '@sim/bulk/types';
+import { formatToNumber } from '@sim/utils/format';
 import { timeRemainingAtRate } from '@sim/utils/math';
 
 export interface BulkRequestIterations {
 	/** What the request is expected to sim, `estimateBulkSimIterations` of its candidates. */
 	expected: number;
-	simmed: number;
-	phase?: { stage: BulkSimStage; total: number; completed: number };
+	/** How far the request is, 0 to 1. */
+	fraction: number;
 }
 
-// A stage reports in phases, each with its own counts: the baseline probe, the main pass, each adaptive pass, and each
-// finalist pass. A tick whose stage or total differs, or whose count went down, starts a phase, and only sets where it
-// starts: the main pass starts at the probe's iterations, which are counted. A finalist stage with nothing to separate
-// reports nothing.
-/** How far the request is, 0 to 1: its simmed iterations over the estimate, or over what the phase in flight still adds when that is more. */
+/**
+ * How far the request is, 0 to 1: its run's completed iterations over its total. The runner holds the fraction it
+ * shows, and a tick that would read lower changes nothing, so this never falls.
+ */
 export const requestIterationsProgress = (request: BulkRequestIterations, metrics: ProgressMetrics): number => {
-	const { phase } = request;
-	const samePhase = phase?.stage === metrics.bulkStage && phase.total === metrics.totalIterations && metrics.completedIterations >= phase.completed;
-	if (samePhase) request.simmed += metrics.completedIterations - phase.completed;
-	request.phase = { stage: metrics.bulkStage, total: metrics.totalIterations, completed: metrics.completedIterations };
-	const phaseLeft = Math.max(0, metrics.totalIterations - metrics.completedIterations);
-	return Math.min(1, request.simmed / Math.max(request.expected, request.simmed + phaseLeft, 1));
+	if (metrics.totalIterations > 0) request.fraction = Math.max(request.fraction, Math.min(1, metrics.completedIterations / metrics.totalIterations));
+	return request.fraction;
 };
 
 export interface BulkStepsTiming {
@@ -35,12 +31,14 @@ export interface BulkStepsTiming {
 	running: number;
 	/** How far the running step is, 0 to 1, each of its requests weighted by the iterations it is expected to sim. It never moves back within a step. */
 	progress: number;
+	/** The running step's progress against its rule's projection, which falls when the projection rises: what the time left reads. */
+	projectedProgress: number;
 }
 
 // A step costs what its bundle group cost under the latest encounter, scaled by their planned iterations: in a real
 // batch one group took up to four times as long as another with the same plan.
 /** The seconds left, or undefined until every bundle group has finished a step, which is after the first encounter. */
-export const batchSecondsRemaining = ({ groups, weights, seconds, running, progress }: BulkStepsTiming): number | undefined => {
+export const batchSecondsRemaining = ({ groups, weights, seconds, running, projectedProgress }: BulkStepsTiming): number | undefined => {
 	const finished = seconds.length;
 	if (!finished || running >= groups.length) return undefined;
 	if (new Set(groups.slice(0, finished)).size < new Set(groups).size) return undefined;
@@ -48,7 +46,7 @@ export const batchSecondsRemaining = ({ groups, weights, seconds, running, progr
 		const measured = groups.lastIndexOf(groups[step], finished - 1);
 		return seconds[measured] * (weights[step] / weights[measured]);
 	};
-	let left = predict(running) * (1 - progress);
+	let left = predict(running) * (1 - projectedProgress);
 	for (let step = running + 1; step < groups.length; step++) left += predict(step);
 	return left;
 };
@@ -58,9 +56,13 @@ export interface BulkProgress {
 	title: string;
 	current?: number;
 	total?: number;
+	/** The bar's text in place of current/total. */
+	readout?: string;
 	secondsRemaining?: number;
-	/** Only the sim stages carry these; the candidate stages report a time estimate alone. */
+	/** Only the sim stages carry these, with power tools: without them the bar's readout says how far the run is. */
 	iterations?: { completed: number; total: number };
+	/** With a Target ± and power tools, the ranking's ± and its target, then its settled pairs once the rows meet the target; shown in place of the iterations. */
+	precision?: string;
 }
 
 export interface CandidateGearProgressInput {
@@ -87,36 +89,28 @@ export const candidateGearProgress = ({
 };
 
 /** Null where there is no update to report: an unusable estimate leaves the last frame up. */
-export const simProgress = (progress: ProgressMetrics, config: BulkSimProgressConfig, simStart: number, now: number): BulkProgress | null => {
-	const stageCurrentRound = config.stageCurrentRound ?? config.currentRound;
-	const stageRounds = config.stageRounds ?? config.totalRounds;
-	const isBaselineRound = stageCurrentRound === 1;
-	const totalElapsedSeconds = (now - (config.aggregateStartedAt ?? simStart)) / 1000;
-	const completedIterations = config.aggregateCompletedIterations ?? progress.completedIterations;
-	const totalIterations = config.aggregateTotalIterations ?? progress.totalIterations;
-	const completedRoundsFromIterations = Math.max(
-		0,
-		config.aggregateTotalIterations && config.aggregateTotalIterations > 0
-			? (completedIterations / config.aggregateTotalIterations) * stageRounds
-			: stageCurrentRound - 1 + (progress.totalIterations > 0 ? progress.completedIterations / progress.totalIterations : 0),
-	);
-	const completedSimsFromIterations =
-		config.useSimCountProgress && progress.totalSims > 0 && progress.totalIterations > 0
-			? (progress.completedIterations / progress.totalIterations) * progress.totalSims
-			: 0;
-	const completedRounds =
-		config.useSimCountProgress && progress.totalSims > 0 ? Math.max(progress.completedSims, completedSimsFromIterations) : completedRoundsFromIterations;
-	const totalRounds = config.useSimCountProgress && progress.totalSims > 0 ? progress.totalSims : stageRounds;
-	const secondsRemaining = timeRemainingAtRate(totalElapsedSeconds, completedRounds, totalRounds) ?? 0;
+export const simProgress = (progress: ProgressMetrics, title: string, startedAt: number, now: number, powerTools: boolean): BulkProgress | null => {
+	const { completedIterations, totalIterations, projectedIterations } = progress;
+	// The runner lowers its total to hold the fraction shown while the rule's projection rises, so the time left reads the
+	// projection itself.
+	const secondsRemaining =
+		timeRemainingAtRate((now - startedAt) / 1000, completedIterations, projectedIterations > completedIterations ? projectedIterations : totalIterations) ??
+		0;
 
-	if (isNaN(Number(secondsRemaining))) return null;
+	if (isNaN(secondsRemaining)) return null;
 
 	return {
 		stage: 'sim',
-		title: config.title ?? (isBaselineRound ? i18n.t('bulk_tab.progress.baseline_round') : i18n.t('bulk_tab.progress.refining_rounds')),
-		current: completedRounds,
-		total: totalRounds,
+		title,
 		secondsRemaining,
-		iterations: { completed: completedIterations, total: totalIterations },
+		iterations: powerTools ? { completed: completedIterations, total: totalIterations } : undefined,
+		precision: powerTools ? rankingPrecisionLine(progress) : undefined,
 	};
 };
+
+// Once the rows meet the Target ± the ranking runs on until their order is clear, and the Go rule sends the order's
+// counts only from then.
+const rankingPrecisionLine = (progress: ProgressMetrics) =>
+	progress.totalPairs > 0
+		? i18n.t('sidebar.precision.running_order', { settled: formatToNumber(progress.settledPairs), total: formatToNumber(progress.totalPairs) })
+		: runningPrecisionLine(progress);

@@ -287,6 +287,10 @@ export class UnitStat {
 	static getAll(): Array<UnitStat> {
 		return [UnitStat.getAllStats(), UnitStat.getAllPseudoStats()].flat();
 	}
+	/** The unit stat at an index of the sim's: the stats, then the pseudo stats (UnitStatFromIdx in sim/core/stats/stats.go). */
+	static fromIndex(index: number): UnitStat {
+		return UnitStat.getAll()[index];
+	}
 
 	// Returns the "parent" Stat (such as HitRating) associated with a
 	// "child" PseudoStat (such as PhysicalHitPercent), or null if there is

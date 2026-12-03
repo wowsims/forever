@@ -203,7 +203,7 @@ describe('combineScaledWeights', () => {
 });
 
 describe('precisionRunOptions', () => {
-	const precision = { iterations: 4000, targetCi: 0.02, maxIterationMultiplier: 4 };
+	const precision = { iterations: 4000, target: 0.02, maxIterationMultiplier: 4 };
 	const shown = { damage: true, healing: true, threat: true };
 	const none = { damage: false, healing: false, threat: false };
 

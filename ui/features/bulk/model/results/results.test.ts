@@ -91,7 +91,7 @@ describe('rankEncounterResults', () => {
 		const { chains, originalGearResults, referenceIsCurrent, currentGear } = rankEncounterResults(
 			[
 				referenceRequest(CURRENT_TALENT_SETUP, 1000, [
-					[set2, 1100, { backendRank: 0, pairedErrorToBaseline: 3 }],
+					[set2, 1100, { pairedErrorToBaseline: 3 }],
 					[current, 1050],
 					[set3, 1020],
 				]),
@@ -107,7 +107,7 @@ describe('rankEncounterResults', () => {
 
 	it('with no reference request ranks the best row as the reference, every other row below it, all unpaired', () => {
 		const requests = [
-			request(CURRENT_TALENT_SETUP, 1050, [[set3, 1020, { backendRank: 0, pairedErrorToBaseline: 0.01, pairedErrorToNextResult: 0.01 }]], {
+			request(CURRENT_TALENT_SETUP, 1050, [[set3, 1020, { pairedErrorToBaseline: 0.01, tieGroup: 1 }]], {
 				setups: { byGearKey: byGearKey(RAID_3), baseline: RAID_2 },
 			}),
 			request(ARMS_SETUP, 1100, [[set4, 1080]], { setups: { byGearKey: byGearKey(RAID_4), baseline: ARMS_GEAR } }),
@@ -123,8 +123,8 @@ describe('rankEncounterResults', () => {
 		]);
 		expect(originalGearResults).toBe(chains[0][0]);
 		expect([referenceIsCurrent, currentGear]).toEqual([false, current]);
-		const pairing = chains.flat().map(r => [r.backendRank, r.pairedErrorToBaseline, r.pairedErrorToNextResult]);
-		expect(pairing).toEqual(Array(4).fill([undefined, undefined, undefined]));
+		const pairing = chains.flat().map(r => [r.pairedErrorToBaseline, r.tieGroup]);
+		expect(pairing).toEqual(Array(4).fill([undefined, undefined]));
 		// The reference is one of the top results.
 		expect(
 			rankEncounterResults(requests, current, 2)
@@ -235,11 +235,11 @@ describe('rankEncounterResults', () => {
 		expect(new Set(rows.map(bulkResultKey)).size).toBe(2);
 	});
 
-	it('drops the paired errors of rows from another request, so their ties use the unpaired test', () => {
+	it('drops the paired errors and tie group of rows from another request, so their ties use the unpaired test', () => {
 		const rows = rankEncounterResults(
 			[
 				referenceRequest(CURRENT_TALENT_SETUP, 1000, [], { setups: { byGearKey: new Map(), baseline: null } }),
-				request(ARMS_SETUP, 900, [[set2, 1001, { backendRank: 0, pairedErrorToBaseline: 0.01, pairedErrorToNextResult: 0.01 }]], {
+				request(ARMS_SETUP, 900, [[set2, 1001, { pairedErrorToBaseline: 0.01, tieGroup: 1 }]], {
 					setups: { byGearKey: byGearKey(RAID_2), baseline: RAID_CURRENT },
 				}),
 			],
@@ -247,7 +247,7 @@ describe('rankEncounterResults', () => {
 			ALL,
 		).chains;
 		const armsRow = rows.flat().find(r => r.talents === ARMS_SETUP && r.gear === set2)!;
-		expect([armsRow.backendRank, armsRow.pairedErrorToBaseline, armsRow.pairedErrorToNextResult]).toEqual([undefined, undefined, undefined]);
+		expect([armsRow.pairedErrorToBaseline, armsRow.tieGroup]).toEqual([undefined, undefined]);
 		// Kept paired errors (0.01 against 1001) would split set2 from the reference, giving 3 chains. Dropped, 1001 against
 		// 1000 at a spread of 10 over 100 iterations ties unpaired, and the Arms baseline at 900 stands apart: 2 chains.
 		expect(rows).toHaveLength(2);
@@ -309,9 +309,9 @@ describe('rankEncounterResults', () => {
 					CURRENT_TALENT_SETUP,
 					1000,
 					[
-						[set2, 1100, { backendRank: 0 }],
-						[set4, 1090, { backendRank: 1 }],
-						[set3, 1080, { backendRank: 2 }],
+						[set2, 1100],
+						[set4, 1090],
+						[set3, 1080],
 					],
 					{ setups: { byGearKey: byGearKey(RAID_2, RAID_3), baseline: null } },
 				),
@@ -321,10 +321,10 @@ describe('rankEncounterResults', () => {
 			ALL,
 		).chains.flat();
 
-		expect(rows.map(r => [r.dpsMetrics.avg, r.gearSetup, r.backendRank])).toEqual([
-			[1100, RAID_2, 0],
-			[1080, RAID_3, 2],
-			[1000, null, undefined],
+		expect(rows.map(r => [r.dpsMetrics.avg, r.gearSetup])).toEqual([
+			[1100, RAID_2],
+			[1080, RAID_3],
+			[1000, null],
 		]);
 	});
 

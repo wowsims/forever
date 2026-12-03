@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/rounds"
 	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/stats"
 	googleProto "google.golang.org/protobuf/proto"
@@ -30,7 +31,7 @@ func statWeightMetrics(dps float64) *proto.UnitMetrics {
 }
 
 func statWeightResult(dps float64) *proto.RaidSimResult {
-	return &proto.RaidSimResult{RaidMetrics: &proto.RaidMetrics{Parties: []*proto.PartyMetrics{{Players: []*proto.UnitMetrics{statWeightMetrics(dps)}}}}}
+	return onePlayerResult(statWeightMetrics(dps))
 }
 
 func TestStatWeightsRaidPreservesTheRequestedRoster(t *testing.T) {
@@ -73,42 +74,32 @@ func isHitRatingRuns(runs statWeightStatRuns) bool {
 	return runs.statData.UnitStat == int32(hitRatingUnitStat)
 }
 
+// A whole stat run paired with the baseline's first iterations, with the run's own chance of death.
+func pairStatWeightRun(baseline rounds.MetricValues, run *proto.RaidSimResult) *proto.StatWeightsSidePairs {
+	var pairs statWeightPairs
+	pairs.add(baseline, rounds.MetricValuesOf(run))
+	side := pairs.proto()
+	side.ChanceOfDeath = run.RaidMetrics.Parties[0].Players[0].ChanceOfDeath
+	return side
+}
+
 // The calc request for stat runs over the baseline's first iterations.
 func pairedStatWeightCalc(requests *proto.StatWeightRequestsData, base *proto.RaidSimResult, runs []statWeightStatRuns) *proto.StatWeightsCalcRequest {
-	baseline := statWeightValuesOf(base)
+	baseline := rounds.MetricValuesOf(base)
 	calc := &proto.StatWeightsCalcRequest{
 		EpReferenceStat:    requests.EpReferenceStat,
 		HpsReferenceStat:   requests.HpsReferenceStat,
-		ProbeIterations:    int32(len(baseline[0])),
 		BaselineIterations: int32(len(baseline[0])),
 		BaseChanceOfDeath:  base.RaidMetrics.Parties[0].Players[0].ChanceOfDeath,
 	}
 	for _, statRuns := range runs {
-		pairs := &proto.StatWeightsStatPairs{StatData: statRuns.statData, High: pairStatWeightRun(baseline, statRuns.high, 0)}
+		pairs := &proto.StatWeightsStatPairs{StatData: statRuns.statData, High: pairStatWeightRun(baseline, statRuns.high)}
 		if statRuns.low != nil {
-			pairs.Low = pairStatWeightRun(baseline, statRuns.low, 0)
+			pairs.Low = pairStatWeightRun(baseline, statRuns.low)
 		}
 		calc.StatPairs = append(calc.StatPairs, pairs)
 	}
 	return calc
-}
-
-// Adds a later pass to calc, each stat's runs continuing its pairs where they stop. baseline holds the
-// baseline's values over every pass, and base, when set, is the baseline's run in this pass.
-func addStatWeightPass(calc *proto.StatWeightsCalcRequest, baseline statWeightRunValues, base *proto.RaidSimResult, runs []statWeightStatRuns) {
-	if base != nil {
-		calc.BaselineIterations += int32(len(statWeightValuesOf(base)[0]))
-	}
-	for _, statRuns := range runs {
-		pairs := calc.StatPairs[slices.IndexFunc(calc.StatPairs, func(pairs *proto.StatWeightsStatPairs) bool {
-			return pairs.StatData.UnitStat == statRuns.statData.UnitStat
-		})]
-		offset := int(pairs.High.Dps.N)
-		if statRuns.low != nil {
-			addStatWeightPairs(pairs.Low, pairStatWeightRun(baseline, statRuns.low, offset))
-		}
-		addStatWeightPairs(pairs.High, pairStatWeightRun(baseline, statRuns.high, offset))
-	}
 }
 
 const syntheticBaselineDps = 1000.0
@@ -308,6 +299,28 @@ func TestStatWeightsReportEachStatsSteps(t *testing.T) {
 	}
 	if got := protoUnitStat(result.StepBelow, hitRatingUnitStat); got != 0 {
 		t.Errorf("hit rating step below = %v, want 0", got)
+	}
+}
+
+func TestStatWeightsRunEveryRequestAtAFixedCount(t *testing.T) {
+	requests := buildStatWeightRequests(&proto.StatWeightsRequest{
+		Player:          &proto.Player{},
+		Encounter:       &proto.Encounter{},
+		SimOptions:      &proto.SimOptions{Iterations: 1000, RandomSeed: 1, Precision: &proto.SimPrecision{TargetErrorPct: 0.2}},
+		StatsToWeigh:    []proto.Stat{proto.Stat_StatStrength, proto.Stat_StatHitRating},
+		EpReferenceStat: proto.Stat_StatStrength,
+	})
+	sims := []*proto.RaidSimRequest{requests.BaseRequest}
+	for _, request := range requests.StatSimRequests {
+		sims = append(sims, request.RequestHigh)
+		if request.RequestLow != nil {
+			sims = append(sims, request.RequestLow)
+		}
+	}
+	for _, sim := range sims {
+		if sim.SimOptions.Precision != nil {
+			t.Fatalf("a stat weight request carries precision %v, want none", sim.SimOptions.Precision)
+		}
 	}
 }
 
@@ -546,51 +559,63 @@ func statWeightRun(dps []float64) *proto.RaidSimResult {
 
 func statWeightRunWithHps(dps, hps []float64) *proto.RaidSimResult {
 	zeros := make([]float64, len(dps))
-	return &proto.RaidSimResult{RaidMetrics: &proto.RaidMetrics{Parties: []*proto.PartyMetrics{{Players: []*proto.UnitMetrics{{
+	return onePlayerResult(&proto.UnitMetrics{
 		Dps:    statWeightDistribution(dps),
 		Hps:    statWeightDistribution(hps),
 		Threat: statWeightDistribution(zeros),
 		Dtps:   statWeightDistribution(zeros),
 		Tmi:    statWeightDistribution(zeros),
-	}}}}}}
+	})
 }
 
-// A run pairs each of its iterations with the baseline's at the same seed, from the offset it
-// continues at, and keeps its own chance of death.
-func TestStatWeightPairsARunWithTheBaselineFromItsOffset(t *testing.T) {
-	baseline := statWeightValuesOf(statWeightRunWithHps([]float64{1000, 1010, 990, 1005, 1020}, []float64{1, 2, 3, 4, 5}))
-	run := statWeightRunWithHps([]float64{995, 1013}, []float64{6, 3})
-	setChanceOfDeath(run, 0.25)
+// A block pairs each of its iterations with the baseline block's at the same seed, metric by metric.
+func TestStatWeightPairsFoldEachIterationWithTheBaselines(t *testing.T) {
+	baseline := rounds.MetricValuesOf(statWeightRunWithHps([]float64{1000, 1010}, []float64{4, 5}))
+	var pairs statWeightPairs
+	pairs.add(baseline, rounds.MetricValuesOf(statWeightRunWithHps([]float64{995, 1013}, []float64{6, 3})))
 
-	got := pairStatWeightRun(baseline, run, 2)
 	want := &proto.StatWeightsSidePairs{
-		Dps:           &proto.StatWeightsPairedSums{N: 2, Sum: 5 + 8, SumSq: 5*5 + 8*8},
-		Hps:           &proto.StatWeightsPairedSums{N: 2, Sum: 3 - 1, SumSq: 3*3 + 1*1},
-		Tps:           &proto.StatWeightsPairedSums{N: 2},
-		Dtps:          &proto.StatWeightsPairedSums{N: 2},
-		Tmi:           &proto.StatWeightsPairedSums{N: 2},
-		ChanceOfDeath: 0.25,
+		Dps:  &proto.StatWeightsPairedSums{N: 2, Sum: -5 + 3, SumSq: 5*5 + 3*3},
+		Hps:  &proto.StatWeightsPairedSums{N: 2, Sum: 2 - 2, SumSq: 2*2 + 2*2},
+		Tps:  &proto.StatWeightsPairedSums{N: 2},
+		Dtps: &proto.StatWeightsPairedSums{N: 2},
+		Tmi:  &proto.StatWeightsPairedSums{N: 2},
 	}
-	if !googleProto.Equal(got, want) {
+	if got := pairs.proto(); !googleProto.Equal(got, want) {
 		t.Errorf("pairs = %v, want %v", got, want)
 	}
 }
 
-// The pairs of two passes add up to the pairs of one run over both, and keep the first pass's chance
-// of death.
-func TestStatWeightPairsFromTwoPassesAddUpToOneWindow(t *testing.T) {
-	baseline := statWeightValuesOf(statWeightRunWithHps([]float64{1000, 1010, 990, 1005, 1020, 998}, []float64{1, 2, 3, 4, 5, 6}))
-	dps, hps := []float64{1003, 1004, 991, 1011, 1017, 1002}, []float64{2, 2, 5, 1, 7, 6}
-	long := statWeightRunWithHps(dps, hps)
-	first, second := statWeightRunWithHps(dps[:4], hps[:4]), statWeightRunWithHps(dps[4:], hps[4:])
-	setChanceOfDeath(long, 0.1)
-	setChanceOfDeath(first, 0.1)
-	setChanceOfDeath(second, 0.9)
+// Pairs folded block by block hold the bits of one fold over the whole run, the sums one unsplit run per lane gives.
+func TestStatWeightPairsFoldedByBlockKeepTheBitsOfOneFold(t *testing.T) {
+	const iterations = 250
+	rand := NewSplitMix(7)
+	values := func() []float64 {
+		v := make([]float64, iterations)
+		for i := range v {
+			v[i] = 1000 * rand.NextFloat64()
+		}
+		return v
+	}
+	baseline, run := rounds.MetricValuesOf(statWeightRunWithHps(values(), values())), rounds.MetricValuesOf(statWeightRunWithHps(values(), values()))
 
-	got := pairStatWeightRun(baseline, first, 0)
-	addStatWeightPairs(got, pairStatWeightRun(baseline, second, 4))
-	if want := pairStatWeightRun(baseline, long, 0); !googleProto.Equal(got, want) {
-		t.Errorf("pairs of two passes = %v, want %v", got, want)
+	var pairs statWeightPairs
+	for start := 0; start < iterations; start += 100 {
+		end := min(start+100, iterations)
+		var baseBlock, runBlock rounds.MetricValues
+		for metric := range baseline {
+			baseBlock[metric], runBlock[metric] = baseline[metric][start:end], run[metric][start:end]
+		}
+		pairs.add(baseBlock, runBlock)
+	}
+	for metric := range baseline {
+		var aggr aggregator
+		for i, value := range run[metric] {
+			aggr.add(value - baseline[metric][i])
+		}
+		if got := pairs[metric]; int(got.N) != aggr.n || got.Sum != aggr.sum || got.SumSq != aggr.sumSq {
+			t.Errorf("metric %d pairs by block = %+v, want one fold's %+v", metric, got, aggr)
+		}
 	}
 }
 
@@ -632,12 +657,6 @@ func noisyStatWeightResults(requests *proto.StatWeightRequestsData, from, to int
 		runs = append(runs, statRuns)
 	}
 	return statWeightRun(values(0, 0)), runs
-}
-
-func noisyStatWeightCalc(perSide int) *proto.StatWeightsCalcRequest {
-	requests := noisyStatWeightRequests()
-	base, runs := noisyStatWeightResults(requests, 0, perSide)
-	return pairedStatWeightCalc(requests, base, runs)
 }
 
 // A stat whose run above the baseline repeats it has hit a hard cap and gets no weight. One whose
@@ -687,240 +706,107 @@ func TestStatWeightsSkipAStatWhoseRunRepeatsTheBaseline(t *testing.T) {
 	}
 }
 
-// A target of 0 or below, or one that is not a number, plans nothing.
-func TestStatWeightTopUpPlanNeedsATargetAboveZero(t *testing.T) {
-	calc := noisyStatWeightCalc(20)
-	if plan := planStatWeightTopUp(&proto.StatWeightsTopUpRequest{Calc: calc, Target: &proto.StatWeightsTarget{EpCi: 1e-3}}); len(plan.Stats) == 0 {
-		t.Fatal("a target above 0 plans nothing, want a top-up")
-	}
-	for _, target := range []float64{0, -0.01, math.NaN()} {
-		if plan := planStatWeightTopUp(&proto.StatWeightsTopUpRequest{Calc: calc, Target: &proto.StatWeightsTarget{EpCi: target}}); len(plan.Stats) != 0 {
-			t.Errorf("target %v plans %v, want nothing", target, plannedIterations(plan))
+// A target caps each lane at Max times the floor, or at the int32 range without a Max; no target runs every lane the
+// request's count.
+func TestStatWeightRoundRuleCapsATarget(t *testing.T) {
+	const floor = StatWeightTargetProbeIterations / 2
+	for _, c := range []struct {
+		target         *proto.StatWeightsTarget
+		floor          int32
+		cap            int32
+		isPrecisionRun bool
+	}{
+		{nil, 2000, 2000, false},
+		{&proto.StatWeightsTarget{EpCi: 0.05, MaxIterationMultiplier: 3}, floor, 3 * floor, true},
+		{&proto.StatWeightsTarget{EpCi: 0.05}, floor, math.MaxInt32, true},
+		{&proto.StatWeightsTarget{EpCi: 0.05, MaxIterationMultiplier: math.MaxInt32}, floor, math.MaxInt32, true},
+	} {
+		requests := buildStatWeightRequests(&proto.StatWeightsRequest{
+			Player:           &proto.Player{},
+			Encounter:        &proto.Encounter{},
+			SimOptions:       &proto.SimOptions{Iterations: 4000, RandomSeed: 1},
+			StatsToWeigh:     []proto.Stat{proto.Stat_StatAgility, proto.Stat_StatHitRating},
+			EpReferenceStat:  proto.Stat_StatAgility,
+			HpsReferenceStat: proto.Stat_StatStrength,
+			Target:           c.target,
+		})
+		rule := requests.Rule
+		if rule.MaxIterations != c.cap || rule.Weights.FloorIterations != c.floor || (rule.Weights.Target != nil) != c.isPrecisionRun {
+			t.Errorf("target %v: cap %d, floor %d, target %v; want %d, %d, precision run %v", c.target, rule.MaxIterations, rule.Weights.FloorIterations, rule.Weights.Target, c.cap, c.floor, c.isPrecisionRun)
+		}
+		if rule.Weights.EpReferenceStat != proto.Stat_StatAgility || rule.Weights.HpsReferenceStat != proto.Stat_StatStrength || len(rule.Weights.Stats) != len(requests.StatSimRequests) {
+			t.Fatalf("target %v: rule %v, want the requests' references and stats", c.target, rule.Weights)
+		}
+		for i, request := range requests.StatSimRequests {
+			if !googleProto.Equal(rule.Weights.Stats[i], request.StatData) {
+				t.Errorf("target %v: stat %d is %v, want %v", c.target, i, rule.Weights.Stats[i], request.StatData)
+			}
 		}
 	}
 }
 
-// The progress counts stay in the int32 range and keep their ratio past it.
-func TestStatWeightProgressCountsFitInt32(t *testing.T) {
-	if done, total := statWeightProgressCounts(250, 1000); done != 250 || total != 1000 {
-		t.Errorf("progress 250/1000 = %v/%v, want it as is", done, total)
-	}
-	total := 3 * int64(math.MaxInt32)
-	done, scaledTotal := statWeightProgressCounts(total/3, total)
-	if scaledTotal != math.MaxInt32 || done <= 0 || math.Abs(float64(done)/float64(scaledTotal)-1.0/3) > 1e-6 {
-		t.Errorf("progress %v/%v = %v/%v, want a third of MaxInt32", total/3, total, done, scaledTotal)
+// A target of 0 or below, or one that is not a number, ends the run with an error that names ep_ci: from the requests
+// the browser runs, from the native run, and from a round decision of a rule that carries one.
+func TestStatWeightsTargetOfZeroIsAnError(t *testing.T) {
+	for _, epCi := range []float64{0, -0.01, math.NaN()} {
+		request := func() *proto.StatWeightsRequest {
+			return &proto.StatWeightsRequest{
+				Player:          &proto.Player{},
+				Encounter:       &proto.Encounter{},
+				SimOptions:      &proto.SimOptions{Iterations: 4000, RandomSeed: 1, IsTest: true},
+				StatsToWeigh:    []proto.Stat{proto.Stat_StatAgility},
+				EpReferenceStat: proto.Stat_StatAgility,
+				Target:          &proto.StatWeightsTarget{EpCi: epCi, MaxIterationMultiplier: 4},
+			}
+		}
+		if data := StatWeightRequests(request()); !strings.Contains(data.Error.GetMessage(), "ep_ci") || data.Rule != nil {
+			t.Errorf("ep_ci %v: the requests are %v, want only an error naming ep_ci", epCi, data)
+		}
+		if result := StatWeights(request()); !strings.Contains(result.Error.GetMessage(), "ep_ci") {
+			t.Errorf("ep_ci %v: the run ended with %v, want an error naming ep_ci", epCi, result.Error)
+		}
+		decided := RoundDecide(&proto.RoundDecideRequest{
+			Rule: &proto.RoundRule{MaxIterations: 1000, Weights: &proto.StatWeightsRule{
+				Target: &proto.StatWeightsTarget{EpCi: epCi},
+				Stats:  []*proto.StatWeightsStatData{{UnitStat: int32(stats.Agility), ModHigh: 10}},
+			}},
+			Live:   []int32{0, 1},
+			Blocks: []*proto.RoundBlock{{Lane: 0, Player: &proto.UnitMetrics{}}, {Lane: 1, Player: &proto.UnitMetrics{}}},
+		})
+		if !strings.Contains(decided.Error.GetMessage(), "ep_ci") {
+			t.Errorf("ep_ci %v: deciding the round gave %v, want a refusal naming ep_ci", epCi, decided)
+		}
 	}
 }
 
 func shownEpCi(result *proto.StatWeightsResult, stat stats.UnitStat) float64 {
-	return StatWeightZ90 * protoUnitStat(result.Dps.EpValuesStdev, stat) / math.Sqrt(protoUnitStat(result.SampleCounts, stat))
-}
-
-func plannedIterations(plan *proto.StatWeightsTopUpPlan) map[stats.UnitStat]int32 {
-	planned := make(map[stats.UnitStat]int32)
-	for _, stat := range plan.Stats {
-		planned[stats.UnitStatFromIdx(int(stat.UnitStat))] = stat.Iterations
-	}
-	return planned
-}
-
-// Every stat is sized at the target per rating point, so a percent and its rating plan the same count, and
-// agility, which has no percent, the count its own stdev per point asks for.
-func TestStatWeightTopUpPlanSizesEveryStatAtTheTargetPerRatingPoint(t *testing.T) {
-	const perSide = 20
-	_, calc := syntheticStatWeightCalc(
-		[]proto.Stat{proto.Stat_StatAgility, proto.Stat_StatHitRating},
-		[]proto.PseudoStat{proto.PseudoStat_PseudoStatRangedHitPercent, proto.PseudoStat_PseudoStatRangedCritPercent, proto.PseudoStat_PseudoStatExpertisePercent},
-		func(_ stats.UnitStat, mod float64) *proto.RaidSimResult {
-			values := make([]float64, perSide)
-			for i := range values {
-				values[i] = syntheticBaselineDps + mod
-				if mod > 0 {
-					values[i] += float64(i%5) - 2
-				}
-			}
-			return statWeightRun(values)
-		})
-
-	const target = 0.0001
-	plan := planStatWeightTopUp(&proto.StatWeightsTopUpRequest{Calc: calc, Target: &proto.StatWeightsTarget{EpCi: target}})
-	planned := plannedIterations(plan)
-	hitRating := planned[hitRatingUnitStat]
-	if hitRating == 0 {
-		t.Fatal("hit rating needs no top-up, want one to compare the percents against")
-	}
-	if got := planned[rangedHitUnitStat]; got < hitRating-1 || got > hitRating+1 {
-		t.Errorf("ranged hit percent planned %d iterations, want hit rating's %d", got, hitRating)
-	}
-	result := computeStatWeights(calc)
-	for _, c := range []struct {
-		stat             stats.UnitStat
-		ratingPerPercent float64
-		stdevPerPercent  bool
-		sides            float64
-	}{
-		{agilityUnitStat, 1, false, 2},
-		{stats.UnitStatFromPseudoStat(proto.PseudoStat_PseudoStatRangedCritPercent), CritRatingPerCritPercent, true, 2},
-		{stats.UnitStatFromPseudoStat(proto.PseudoStat_PseudoStatExpertisePercent), ExpertiseRatingPerExpertisePercent, true, 1},
-	} {
-		stdevPerPoint := protoUnitStat(result.Dps.EpValuesStdev, c.stat)
-		if c.stdevPerPercent {
-			stdevPerPoint /= c.ratingPerPercent
-		}
-		want := int32(math.Ceil(math.Pow(StatWeightZ90*stdevPerPoint/target, 2) / c.sides))
-		if got := planned[c.stat]; got != want {
-			t.Errorf("stat %d planned %d iterations, want %d", c.stat, got, want)
-		}
-	}
-}
-
-// The plan sizes each stat for the target from its EP spread and pooled sides, caps it at a multiple
-// of the first baseline run, runs the baseline as far as the furthest stat, and leaves out every stat
-// already at or under the target.
-func TestStatWeightTopUpPlanSizesEachStatForTheTarget(t *testing.T) {
-	const perSide = 20
-	calc := noisyStatWeightCalc(perSide)
-	result := computeStatWeights(calc)
-	agilityCi, hitCi := shownEpCi(result, agilityUnitStat), shownEpCi(result, hitRatingUnitStat)
-	if agilityCi == 0 || hitCi == 0 || agilityCi == hitCi {
-		t.Fatalf("shown ± agility %v, hit rating %v: want two different spreads", agilityCi, hitCi)
-	}
-	sized := func(stat stats.UnitStat, target, sides float64) int32 {
-		stdev := protoUnitStat(result.Dps.EpValuesStdev, stat)
-		return int32(math.Ceil(math.Pow(StatWeightZ90*stdev/target, 2) / sides))
-	}
-	const uncapped = math.MaxInt32 / perSide
-	plan := func(target float64, multiplier int32) *proto.StatWeightsTopUpPlan {
-		return planStatWeightTopUp(&proto.StatWeightsTopUpRequest{Calc: calc, Target: &proto.StatWeightsTarget{EpCi: target, MaxIterationMultiplier: multiplier}})
-	}
-
-	t.Run("sized by the formula", func(t *testing.T) {
-		target := min(agilityCi, hitCi) / 4
-		got := plan(target, uncapped)
-		want := map[stats.UnitStat]int32{agilityUnitStat: sized(agilityUnitStat, target, 2), hitRatingUnitStat: sized(hitRatingUnitStat, target, 1)}
-		for stat, iterations := range want {
-			if plannedIterations(got)[stat] != iterations {
-				t.Errorf("stat %d planned %d iterations per side, want %d", stat, plannedIterations(got)[stat], iterations)
-			}
-		}
-		if got.BaselineIterations != max(want[agilityUnitStat], want[hitRatingUnitStat]) {
-			t.Errorf("baseline planned %d iterations, want the furthest stat's", got.BaselineIterations)
-		}
-	})
-
-	t.Run("capped", func(t *testing.T) {
-		const multiplier = 2
-		got := plan(min(agilityCi, hitCi)/4, multiplier)
-		for _, stat := range []stats.UnitStat{agilityUnitStat, hitRatingUnitStat} {
-			if plannedIterations(got)[stat] != multiplier*perSide {
-				t.Errorf("stat %d planned %d iterations per side, want the cap", stat, plannedIterations(got)[stat])
-			}
-		}
-		if got.BaselineIterations != multiplier*perSide {
-			t.Errorf("baseline planned %d iterations, want the cap", got.BaselineIterations)
-		}
-	})
-
-	t.Run("capped by the first baseline run, the baseline counted over all of them", func(t *testing.T) {
-		const multiplier = 3
-		topped := googleProto.Clone(calc).(*proto.StatWeightsCalcRequest)
-		topped.BaselineIterations += perSide
-		got := planStatWeightTopUp(&proto.StatWeightsTopUpRequest{Calc: topped, Target: &proto.StatWeightsTarget{EpCi: min(agilityCi, hitCi) / 4, MaxIterationMultiplier: multiplier}})
-		for _, stat := range []stats.UnitStat{agilityUnitStat, hitRatingUnitStat} {
-			if plannedIterations(got)[stat] != multiplier*perSide {
-				t.Errorf("stat %d planned %d iterations per side, want the cap", stat, plannedIterations(got)[stat])
-			}
-		}
-		done := planStatWeightTopUp(&proto.StatWeightsTopUpRequest{Calc: topped, Target: &proto.StatWeightsTarget{EpCi: max(agilityCi, hitCi), MaxIterationMultiplier: multiplier}})
-		if done.BaselineIterations != 2*perSide {
-			t.Errorf("baseline holds %d iterations, want both runs' %d", done.BaselineIterations, 2*perSide)
-		}
-	})
-
-	t.Run("uncapped when unset", func(t *testing.T) {
-		target := min(agilityCi, hitCi) / 100
-		got := plan(target, 0)
-		want := map[stats.UnitStat]int32{agilityUnitStat: sized(agilityUnitStat, target, 2), hitRatingUnitStat: sized(hitRatingUnitStat, target, 1)}
-		for stat, iterations := range want {
-			if plannedIterations(got)[stat] != iterations {
-				t.Errorf("stat %d planned %d iterations per side, want %d", stat, plannedIterations(got)[stat], iterations)
-			}
-		}
-		if got.BaselineIterations != max(want[agilityUnitStat], want[hitRatingUnitStat]) {
-			t.Errorf("baseline planned %d iterations, want the furthest stat's", got.BaselineIterations)
-		}
-	})
-
-	t.Run("a stat at its target is left out", func(t *testing.T) {
-		got := plannedIterations(plan((agilityCi+hitCi)/2, uncapped))
-		wider, narrower := agilityUnitStat, hitRatingUnitStat
-		if hitCi > agilityCi {
-			wider, narrower = narrower, wider
-		}
-		if _, ok := got[narrower]; ok {
-			t.Errorf("stat %d is under the target and still planned", narrower)
-		}
-		if _, ok := got[wider]; !ok {
-			t.Errorf("stat %d is over the target and not planned", wider)
-		}
-	})
-
-	t.Run("done once every stat is at its target", func(t *testing.T) {
-		got := plan(max(agilityCi, hitCi), uncapped)
-		if len(got.Stats) != 0 || got.BaselineIterations != perSide {
-			t.Errorf("plan = %v, want no stats and the baseline's own count", got)
-		}
-	})
-
-	t.Run("done once the passes have run", func(t *testing.T) {
-		target := &proto.StatWeightsTarget{EpCi: min(agilityCi, hitCi) / 4, MaxIterationMultiplier: uncapped}
-		after := func(passes int32) *proto.StatWeightsTopUpPlan {
-			return planStatWeightTopUp(&proto.StatWeightsTopUpRequest{Calc: calc, Target: target, Passes: passes})
-		}
-		if got := after(StatWeightMaxTopUpPasses - 1); len(got.Stats) == 0 {
-			t.Errorf("plan after %d passes = %v, want stats", StatWeightMaxTopUpPasses-1, got)
-		}
-		if got := after(StatWeightMaxTopUpPasses); len(got.Stats) != 0 {
-			t.Errorf("plan after %d passes = %v, want no stats", StatWeightMaxTopUpPasses, got)
-		}
-	})
+	return rounds.Z90 * protoUnitStat(result.Dps.EpValuesStdev, stat) / math.Sqrt(protoUnitStat(result.SampleCounts, stat))
 }
 
 // A stat that stopped early pairs with the baseline's first iterations, so it weighs as if every run
-// had stopped where it did; a later pass adds up to the weights one longer run gives.
+// had stopped where it did.
 func TestStatWeightsPairAStatThatStoppedEarlyWithTheBaselinePrefix(t *testing.T) {
 	const perSide = 12
 	requests := noisyStatWeightRequests()
 	firstBase, firstRuns := noisyStatWeightResults(requests, 0, perSide)
-	secondBase, secondRuns := noisyStatWeightResults(requests, perSide, 2*perSide)
 	longBase, longRuns := noisyStatWeightResults(requests, 0, 2*perSide)
 
 	// Hit rating keeps only its first iterations; agility and the baseline run on.
 	longRuns[slices.IndexFunc(longRuns, isHitRatingRuns)] = firstRuns[slices.IndexFunc(firstRuns, isHitRatingRuns)]
 	early := computeStatWeights(pairedStatWeightCalc(requests, longBase, longRuns))
 	trimmed := computeStatWeights(pairedStatWeightCalc(requests, firstBase, firstRuns))
-	twoPassCalc := pairedStatWeightCalc(requests, firstBase, firstRuns)
-	addStatWeightPass(twoPassCalc, statWeightValuesOf(longBase), secondBase, slices.DeleteFunc(secondRuns, isHitRatingRuns))
-	twoPass := computeStatWeights(twoPassCalc)
 
-	same := func(name string, got, want *proto.StatWeightsResult, stat stats.UnitStat) {
-		t.Helper()
-		for field, pair := range map[string][2]*proto.UnitStats{
-			"weight":  {got.Dps.Weights, want.Dps.Weights},
-			"stdev":   {got.Dps.WeightsStdev, want.Dps.WeightsStdev},
-			"samples": {got.SampleCounts, want.SampleCounts},
-		} {
-			if g, w := protoUnitStat(pair[0], stat), protoUnitStat(pair[1], stat); math.Abs(g-w) > 1e-9 {
-				t.Errorf("%s stat %d %s = %v, want %v", name, stat, field, g, w)
-			}
-		}
-	}
 	if protoUnitStat(early.SampleCounts, hitRatingUnitStat) != perSide {
 		t.Fatalf("hit rating samples = %v, want its own iterations", protoUnitStat(early.SampleCounts, hitRatingUnitStat))
 	}
-	same("stopped early", early, trimmed, hitRatingUnitStat)
-	for _, stat := range []stats.UnitStat{agilityUnitStat, hitRatingUnitStat} {
-		same("two passes", twoPass, early, stat)
+	for field, pair := range map[string][2]*proto.UnitStats{
+		"weight":  {early.Dps.Weights, trimmed.Dps.Weights},
+		"stdev":   {early.Dps.WeightsStdev, trimmed.Dps.WeightsStdev},
+		"samples": {early.SampleCounts, trimmed.SampleCounts},
+	} {
+		if g, w := protoUnitStat(pair[0], hitRatingUnitStat), protoUnitStat(pair[1], hitRatingUnitStat); math.Abs(g-w) > 1e-9 {
+			t.Errorf("stopped early hit rating %s = %v, want %v", field, g, w)
+		}
 	}
 }
 
@@ -939,66 +825,182 @@ func weaponTesterStatWeightsRequest(iterations int32) *proto.StatWeightsRequest 
 	}
 }
 
-// A run continued at the seed after its last iteration, through the concurrent split and with labeled
-// rands, repeats the iterations one longer run has at those seeds, so its pairs add up to the same weights.
-func TestStatWeightTopUpRepeatsOneLongerRun(t *testing.T) {
-	const probe, topUp = 7, 5
-	requests := buildStatWeightRequests(weaponTesterStatWeightsRequest(2 * (probe + topUp)))
-	run := func(simRequest *proto.RaidSimRequest, done, iterations int32) *proto.RaidSimResult {
-		continued := googleProto.Clone(simRequest).(*proto.RaidSimRequest)
-		continued.SimOptions.Iterations = iterations
-		continued.SimOptions.RandomSeed += int64(done)
-		return runSimConcurrent(continued, nil, simsignals.CreateSignals())
+// The weights of the request's lanes run on the given number of workers, wired as runStatWeights wires them.
+func statWeightsOnWorkers(t *testing.T, request *proto.StatWeightsRequest, workers int) *proto.StatWeightsResult {
+	t.Helper()
+	requests := buildStatWeightRequests(googleProto.Clone(request).(*proto.StatWeightsRequest))
+	rule := newStatWeightRule(requests.Rule)
+	lanes := statWeightLaneRequests(requests)
+	if err := RunLanes(RunLanesOptions[statWeightBlock]{
+		LaneCount:     int32(len(lanes)),
+		LaneRequest:   func(lane int32) *proto.RaidSimRequest { return googleProto.Clone(lanes[lane]).(*proto.RaidSimRequest) },
+		MaxIterations: requests.Rule.MaxIterations,
+		Workers:       workers,
+		Rule:          rule,
+		Signals:       simsignals.CreateSignals(),
+	}); err != nil {
+		t.Fatal(err.Message)
 	}
-	statRequest := requests.StatSimRequests[0]
-	statRuns := func(done, iterations int32) []statWeightStatRuns {
-		return []statWeightStatRuns{{
-			statData: statRequest.StatData,
-			low:      run(statRequest.RequestLow, done, iterations),
-			high:     run(statRequest.RequestHigh, done, iterations),
-		}}
-	}
+	return computeStatWeights(rule.calc())
+}
 
-	longBase := run(requests.BaseRequest, 0, probe+topUp)
-	long := pairedStatWeightCalc(requests, longBase, statRuns(0, probe+topUp))
-
-	probeBase, topUpBase := run(requests.BaseRequest, 0, probe), run(requests.BaseRequest, probe, topUp)
-	baseline := statWeightValuesOf(probeBase)
-	for metric, values := range statWeightValuesOf(topUpBase) {
-		baseline[metric] = append(baseline[metric], values...)
+// A fixed-count run sims every lane in blocks on any number of workers and gives, bit for bit, the weights of one
+// unsplit run per lane paired whole.
+func TestStatWeightsFixedRunIsOneUnsplitRunPerLane(t *testing.T) {
+	request := weaponTesterStatWeightsRequest(2 * 250)
+	request.StatsToWeigh = []proto.Stat{proto.Stat_StatAttackPower, proto.Stat_StatHitRating}
+	requests := buildStatWeightRequests(googleProto.Clone(request).(*proto.StatWeightsRequest))
+	unsplit := func(simRequest *proto.RaidSimRequest) *proto.RaidSimResult {
+		return RunSim(simRequest, nil, simsignals.CreateSignals())
 	}
-	for metric, values := range statWeightValuesOf(longBase) {
-		if !slices.Equal(baseline[metric], values) {
-			t.Errorf("baseline metric %d per iteration = %v, want %v", metric, baseline[metric], values)
+	var runs []statWeightStatRuns
+	for _, statRequest := range requests.StatSimRequests {
+		statRuns := statWeightStatRuns{statData: statRequest.StatData, high: unsplit(statRequest.RequestHigh)}
+		if statRequest.RequestLow != nil {
+			statRuns.low = unsplit(statRequest.RequestLow)
 		}
+		runs = append(runs, statRuns)
 	}
-	continued := pairedStatWeightCalc(requests, probeBase, statRuns(0, probe))
-	addStatWeightPass(continued, baseline, topUpBase, statRuns(probe, topUp))
-
-	near := func(got, want float64) bool { return math.Abs(got-want) <= 1e-9*math.Abs(want) }
-	for name, sides := range map[string][2]*proto.StatWeightsSidePairs{
-		"below": {continued.StatPairs[0].Low, long.StatPairs[0].Low},
-		"above": {continued.StatPairs[0].High, long.StatPairs[0].High},
-	} {
-		for metric, pair := range [][2]*proto.StatWeightsPairedSums{{sides[0].Dps, sides[1].Dps}, {sides[0].Hps, sides[1].Hps}, {sides[0].Tps, sides[1].Tps}, {sides[0].Dtps, sides[1].Dtps}, {sides[0].Tmi, sides[1].Tmi}} {
-			if pair[0].N != pair[1].N || !near(pair[0].Sum, pair[1].Sum) || !near(pair[0].SumSq, pair[1].SumSq) {
-				t.Errorf("attack power %s metric %d pairs = %v, want %v", name, metric, pair[0], pair[1])
-			}
-		}
-	}
-
-	got, want := computeStatWeights(continued), computeStatWeights(long)
+	want := computeStatWeights(pairedStatWeightCalc(requests, unsplit(requests.BaseRequest), runs))
 	if protoUnitStat(want.Dps.Weights, attackPowerUnitStat) == 0 {
 		t.Fatal("attack power has no weight, so the runs cannot be told apart")
 	}
-	for field, pair := range map[string][2]*proto.UnitStats{
-		"weight":  {got.Dps.Weights, want.Dps.Weights},
-		"stdev":   {got.Dps.WeightsStdev, want.Dps.WeightsStdev},
-		"samples": {got.SampleCounts, want.SampleCounts},
-	} {
-		if g, w := protoUnitStat(pair[0], attackPowerUnitStat), protoUnitStat(pair[1], attackPowerUnitStat); !near(g, w) {
-			t.Errorf("attack power %s = %v, want %v", field, g, w)
+
+	if got := runStatWeights(googleProto.Clone(request).(*proto.StatWeightsRequest), nil, simsignals.CreateSignals()); !googleProto.Equal(got, want) {
+		t.Errorf("weights %v, want %v", got, want)
+	}
+	for _, workers := range []int{1, 8} {
+		if got := statWeightsOnWorkers(t, request, workers); !googleProto.Equal(got, want) {
+			t.Errorf("%d workers: weights %v, want %v", workers, got, want)
 		}
+	}
+}
+
+func weaponTesterHitStatWeightsRequest() *proto.StatWeightsRequest {
+	request := weaponTesterStatWeightsRequest(StatWeightTargetProbeIterations)
+	request.StatsToWeigh = []proto.Stat{proto.Stat_StatAttackPower, proto.Stat_StatHitRating}
+	return request
+}
+
+// The probe of weaponTesterHitStatWeightsRequest, and the same request at a Target ± of half the probe's hit rating EP
+// ±, Max 8, with that run's result and progress reports. Run once for every test that reads them; read only.
+type weaponTesterTargetRuns struct {
+	probe   *proto.StatWeightsResult
+	request *proto.StatWeightsRequest
+	result  *proto.StatWeightsResult
+	reports []*proto.ProgressMetrics
+}
+
+var weaponTesterTarget *weaponTesterTargetRuns
+
+func weaponTesterTargetRun() *weaponTesterTargetRuns {
+	if weaponTesterTarget == nil {
+		request := weaponTesterHitStatWeightsRequest()
+		probe := runStatWeights(googleProto.Clone(request).(*proto.StatWeightsRequest), nil, simsignals.CreateSignals())
+		request.Target = &proto.StatWeightsTarget{EpCi: shownEpCi(probe, hitRatingUnitStat) / 2, MaxIterationMultiplier: 8}
+		progress := make(chan *proto.ProgressMetrics, 10000)
+		result := runStatWeights(googleProto.Clone(request).(*proto.StatWeightsRequest), progress, simsignals.CreateSignals())
+		close(progress)
+		var reports []*proto.ProgressMetrics
+		for metrics := range progress {
+			reports = append(reports, metrics)
+		}
+		weaponTesterTarget = &weaponTesterTargetRuns{probe: probe, request: request, result: result, reports: reports}
+	}
+	return weaponTesterTarget
+}
+
+// A Target ± run stops each stat in the same round on any number of workers, so its weights keep their bits.
+func TestStatWeightsTargetRunDecidesAlikeOnAnyWorkerCount(t *testing.T) {
+	run := weaponTesterTargetRun()
+	request, want := run.request, run.result
+	if samples := protoUnitStat(want.SampleCounts, hitRatingUnitStat); samples <= protoUnitStat(run.probe.SampleCounts, hitRatingUnitStat) || samples >= float64(request.Target.MaxIterationMultiplier)*StatWeightTargetProbeIterations/2 {
+		t.Fatalf("hit rating stops at %v samples, want a stop past the floor and before the cap", samples)
+	}
+	for _, workers := range []int{1, 8} {
+		if got := statWeightsOnWorkers(t, request, workers); !googleProto.Equal(got, want) {
+			t.Errorf("%d workers: weights %v, want %v", workers, got, want)
+		}
+	}
+}
+
+// The last report counts every lane done at the iterations the run reached, with a target and without.
+func TestStatWeightsProgressEndsWithEveryLaneDone(t *testing.T) {
+	for _, target := range []*proto.StatWeightsTarget{nil, {EpCi: 1e-9, MaxIterationMultiplier: 2}} {
+		request := weaponTesterStatWeightsRequest(2 * 350)
+		request.Target = target
+		progress := make(chan *proto.ProgressMetrics, 10000)
+		if result := runStatWeights(request, progress, simsignals.CreateSignals()); result.Error != nil {
+			t.Fatal(result.Error.Message)
+		}
+		close(progress)
+		var last *proto.ProgressMetrics
+		for metrics := range progress {
+			last = metrics
+			if target == nil && (metrics.PrecisionError != 0 || metrics.PrecisionTarget != 0) {
+				t.Fatalf("a run with no target reports ± %v against %v", metrics.PrecisionError, metrics.PrecisionTarget)
+			}
+		}
+		if last == nil || last.CompletedSims != last.TotalSims || last.CompletedIterations != last.TotalIterations {
+			t.Errorf("target %v: last progress %v, want every lane and iteration done", target, last)
+		}
+	}
+}
+
+// Before its first round is decided a Target ± run reports a rising count with no total and the target with no ±, and
+// from then on a fraction that never falls and the widest EP ± of the stats running, within the target at the end.
+func TestStatWeightsTargetRunCountsBeforeItsFirstDecision(t *testing.T) {
+	run := weaponTesterTargetRun()
+	request := run.request
+	if run.result.Error != nil {
+		t.Fatal(run.result.Error.Message)
+	}
+
+	var counts []int32
+	var fractions []float64
+	var last *proto.ProgressMetrics
+	for _, metrics := range run.reports {
+		if metrics.PrecisionTarget != request.Target.EpCi {
+			t.Fatalf("a report against a target of %v, want %v", metrics.PrecisionTarget, request.Target.EpCi)
+		}
+		if metrics.TotalIterations == 0 {
+			if len(fractions) > 0 || metrics.PrecisionError != 0 {
+				t.Fatalf("a report with no total after the first decision, or with a ±: %v", metrics)
+			}
+			counts = append(counts, metrics.CompletedIterations)
+			continue
+		}
+		if metrics.PrecisionError <= 0 {
+			t.Fatalf("a report after the first decision with no ±: %v", metrics)
+		}
+		fractions = append(fractions, float64(metrics.CompletedIterations)/float64(metrics.TotalIterations))
+		last = metrics
+	}
+	if last == nil || last.PrecisionError > request.Target.EpCi {
+		t.Errorf("the run ends at %v, want a ± within the target %v", last, request.Target.EpCi)
+	}
+	if len(counts) == 0 || counts[0] <= 0 || !slices.IsSorted(counts) {
+		t.Errorf("counts before the first decision %v, want at least one, rising from above 0", counts)
+	}
+	if len(fractions) < 3 || !slices.IsSorted(fractions) {
+		t.Errorf("fractions from the first decision on %v, want several that never fall", fractions)
+	}
+}
+
+// A Target ± run whose stats all reach the cap gives, bit for bit, the fixed run of the same count while nobody dies:
+// Target ± counts deaths over the floor's rounds and a fixed run over every round, so a chance of death weight can
+// differ between the two.
+func TestStatWeightsTargetRunAtTheCapIsTheFixedRun(t *testing.T) {
+	const multiplier = 2
+	precisionRun := weaponTesterStatWeightsRequest(1)
+	precisionRun.Target = &proto.StatWeightsTarget{EpCi: 1e-9, MaxIterationMultiplier: multiplier}
+	got := runStatWeights(precisionRun, nil, simsignals.CreateSignals())
+	want := runStatWeights(weaponTesterStatWeightsRequest(multiplier*StatWeightTargetProbeIterations), nil, simsignals.CreateSignals())
+	if protoUnitStat(want.SampleCounts, attackPowerUnitStat) != multiplier*StatWeightTargetProbeIterations {
+		t.Fatalf("the fixed run has %v samples, want %d", protoUnitStat(want.SampleCounts, attackPowerUnitStat), multiplier*StatWeightTargetProbeIterations)
+	}
+	if !googleProto.Equal(got, want) {
+		t.Errorf("weights at the cap %v, want the fixed run's %v", got, want)
 	}
 }
 
@@ -1006,18 +1008,10 @@ func TestStatWeightTopUpRepeatsOneLongerRun(t *testing.T) {
 // cap, and a run that needs more iterations gets them.
 func TestStatWeightsTargetModeRunsToTheTargetOrTheCap(t *testing.T) {
 	const probePerSide, multiplier = StatWeightTargetProbeIterations / 2, 4
-	weigh := func(target float64) *proto.StatWeightsResult {
-		request := weaponTesterStatWeightsRequest(StatWeightTargetProbeIterations)
-		request.StatsToWeigh = []proto.Stat{proto.Stat_StatAttackPower, proto.Stat_StatHitRating}
-		if target > 0 {
-			request.Target = &proto.StatWeightsTarget{EpCi: target, MaxIterationMultiplier: multiplier}
-		}
-		return runStatWeights(request, nil, simsignals.CreateSignals())
-	}
 	weighed := []stats.UnitStat{attackPowerUnitStat, hitRatingUnitStat}
 	scales := map[stats.UnitStat]float64{attackPowerUnitStat: 1, hitRatingUnitStat: HitRatingPerHitPercent}
 
-	probe := weigh(0)
+	probe := weaponTesterTargetRun().probe
 	target := math.Inf(1)
 	for _, stat := range weighed {
 		target = min(target, shownEpCi(probe, stat)/scales[stat]/2)
@@ -1026,7 +1020,9 @@ func TestStatWeightsTargetModeRunsToTheTargetOrTheCap(t *testing.T) {
 		t.Fatal("a stat has no spread, so there is nothing to top up")
 	}
 
-	result := weigh(target)
+	request := weaponTesterHitStatWeightsRequest()
+	request.Target = &proto.StatWeightsTarget{EpCi: target, MaxIterationMultiplier: multiplier}
+	result := runStatWeights(request, nil, simsignals.CreateSignals())
 	if result.Error != nil {
 		t.Fatal(result.Error.Message)
 	}
@@ -1122,83 +1118,26 @@ func TestStatWeightsDivideHpsEpByTheHpsReference(t *testing.T) {
 	}
 }
 
-// A stat whose DPS ± is under the target and whose HPS ± is over it is planned only when HPS is
-// targeted, and its HPS ± divides by the HPS reference stat's weight.
-func TestStatWeightTopUpPlanSizesTargetedHpsByTheHpsReference(t *testing.T) {
-	const perSide = 20
-	calc := healingStatWeightCalc(perSide)
-	result := computeStatWeights(calc)
-	samples := protoUnitStat(result.SampleCounts, agilityUnitStat)
-	hpsEpStdev := func(stat stats.UnitStat, ref stats.UnitStat) float64 {
-		return protoUnitStat(result.Hps.WeightsStdev, stat) / math.Abs(protoUnitStat(result.Hps.Weights, ref))
-	}
-	agilityHpsCi := StatWeightZ90 * hpsEpStdev(agilityUnitStat, intellectUnitStat) / math.Sqrt(samples)
-	if agilityHpsCi == 0 || !(shownEpCi(result, agilityUnitStat) < agilityHpsCi/4) {
-		t.Fatalf("agility shows DPS ± %v and HPS ± %v: want the DPS one well under the HPS one", shownEpCi(result, agilityUnitStat), agilityHpsCi)
-	}
-	target := agilityHpsCi / 4
-	plan := func(metrics []proto.StatWeightsTargetMetric) map[stats.UnitStat]int32 {
-		return plannedIterations(planStatWeightTopUp(&proto.StatWeightsTopUpRequest{
-			Calc:   calc,
-			Target: &proto.StatWeightsTarget{EpCi: target, MaxIterationMultiplier: math.MaxInt32 / perSide, Metrics: metrics},
-		}))
-	}
-
-	if got := plan(nil); len(got) != 0 {
-		t.Errorf("DPS alone planned %v, want nothing: every DPS ± is 0", got)
-	}
-
-	got := plan([]proto.StatWeightsTargetMetric{proto.StatWeightsTargetMetric_StatWeightsTargetMetricDps, proto.StatWeightsTargetMetric_StatWeightsTargetMetricHps})
-	sized := func(ref stats.UnitStat) int32 {
-		return int32(math.Ceil(math.Pow(StatWeightZ90*hpsEpStdev(agilityUnitStat, ref)/target, 2) / 2))
-	}
-	if sized(intellectUnitStat) == sized(agilityUnitStat) {
-		t.Fatal("intellect and agility have the same HPS weight, so the references cannot be told apart")
-	}
-	if got[agilityUnitStat] != sized(intellectUnitStat) {
-		t.Errorf("agility planned %d iterations per side, want %d from the HPS reference's weight", got[agilityUnitStat], sized(intellectUnitStat))
-	}
-}
-
 func setChanceOfDeath(run *proto.RaidSimResult, chance float64) {
 	if run != nil {
 		run.RaidMetrics.Parties[0].Players[0].ChanceOfDeath = chance
 	}
 }
 
-// The chance of death weights compare the first runs alone, so runs topped up past them, and a
-// baseline topped up further than a stat, leave them as they were.
-func TestStatWeightsReadTheChanceOfDeathFromTheFirstRuns(t *testing.T) {
+// A chance of death weight is the side's chance of death less the baseline's, per point of the side's step.
+func TestStatWeightsWeighTheChanceOfDeathPerPoint(t *testing.T) {
 	const perSide = 12
 	requests := noisyStatWeightRequests()
-	probeBase, probeRuns := noisyStatWeightResults(requests, 0, perSide)
-	setChanceOfDeath(probeBase, 0.1)
-	for _, statRuns := range probeRuns {
+	base, runs := noisyStatWeightResults(requests, 0, perSide)
+	setChanceOfDeath(base, 0.1)
+	for _, statRuns := range runs {
 		setChanceOfDeath(statRuns.high, 0.3)
 		setChanceOfDeath(statRuns.low, 0.05)
 	}
-	calc := pairedStatWeightCalc(requests, probeBase, probeRuns)
-	probeOnly := computeStatWeights(calc)
-	hitModHigh := probeRuns[slices.IndexFunc(probeRuns, isHitRatingRuns)].statData.ModHigh
-	if got, want := protoUnitStat(probeOnly.PDeath.Weights, hitRatingUnitStat), (0.3-0.1)/hitModHigh; math.Abs(got-want) > 1e-12 {
-		t.Fatalf("hit rating chance of death weight = %v, want %v", got, want)
-	}
-
-	longBase, _ := noisyStatWeightResults(requests, 0, 2*perSide)
-	topUpBase, topUpRuns := noisyStatWeightResults(requests, perSide, 2*perSide)
-	setChanceOfDeath(topUpBase, 0.9)
-	topUpRuns = slices.DeleteFunc(topUpRuns, isHitRatingRuns)
-	for _, statRuns := range topUpRuns {
-		setChanceOfDeath(statRuns.high, 0.9)
-		setChanceOfDeath(statRuns.low, 0.9)
-	}
-	addStatWeightPass(calc, statWeightValuesOf(longBase), topUpBase, topUpRuns)
-
-	toppedUp := computeStatWeights(calc)
-	for _, stat := range []stats.UnitStat{agilityUnitStat, hitRatingUnitStat} {
-		if got, want := protoUnitStat(toppedUp.PDeath.Weights, stat), protoUnitStat(probeOnly.PDeath.Weights, stat); got != want {
-			t.Errorf("stat %d chance of death weight after top-ups = %v, want the first runs' %v", stat, got, want)
-		}
+	result := computeStatWeights(pairedStatWeightCalc(requests, base, runs))
+	hitModHigh := runs[slices.IndexFunc(runs, isHitRatingRuns)].statData.ModHigh
+	if got, want := protoUnitStat(result.PDeath.Weights, hitRatingUnitStat), (0.3-0.1)/hitModHigh; math.Abs(got-want) > 1e-12 {
+		t.Errorf("hit rating chance of death weight = %v, want %v", got, want)
 	}
 }
 
@@ -1256,19 +1195,16 @@ func TestStatWeightRequestsProbeATargetAtAFixedCount(t *testing.T) {
 }
 
 // Pairs over more iterations than the baseline holds have nothing to pair with, so the weights are
-// refused and the plan asks for nothing more.
+// refused.
 func TestStatWeightsRefuseAStatRunLongerThanTheBaseline(t *testing.T) {
 	const perSide = 12
 	requests := noisyStatWeightRequests()
 	longBase, longRuns := noisyStatWeightResults(requests, 0, 2*perSide)
 	calc := pairedStatWeightCalc(requests, longBase, longRuns)
-	calc.ProbeIterations, calc.BaselineIterations = perSide, perSide
+	calc.BaselineIterations = perSide
 
 	if result := computeStatWeights(calc); result.Error == nil {
 		t.Error("weights computed for stat runs longer than the baseline, want an error")
-	}
-	if plan := planStatWeightTopUp(&proto.StatWeightsTopUpRequest{Calc: calc, Target: &proto.StatWeightsTarget{EpCi: 1e-9}}); len(plan.Stats) != 0 {
-		t.Errorf("plan = %v, want no stats", plan)
 	}
 }
 

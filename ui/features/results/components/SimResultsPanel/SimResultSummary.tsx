@@ -13,6 +13,7 @@ import { useResultFreshness } from '../../hooks/useResultFreshness';
 import { type ReferenceDiffs, referenceDiffs as computeReferenceDiffs } from '../../model/reference_diffs';
 import type { ResultFreshness } from '../../model/result_freshness';
 import type { SimResultsManager } from '../../model/results_manager';
+import { finishedPrecisionLine } from '../../model/target_precision';
 import { type ResultMetric, toplineResultMetrics } from '../../model/topline_metrics';
 import { ResultMetricList } from '../ResultMetricList';
 
@@ -24,6 +25,8 @@ export interface SimResultSummaryViewProps {
 	freshness?: ResultFreshness;
 	/** These metrics came in through a swap: they are the reference run's, not the last run's. */
 	swapped?: boolean;
+	/** Set for a Target ± run: the line with the iterations it ran and the ± it reached. */
+	precision?: string;
 	onSetReference: () => void;
 	onSwapReference: () => void;
 	onClearReference: () => void;
@@ -41,6 +44,7 @@ export const SimResultSummaryView = ({
 	referenceDiffs,
 	freshness,
 	swapped = false,
+	precision,
 	onSetReference,
 	onSwapReference,
 	onClearReference,
@@ -68,6 +72,11 @@ export const SimResultSummaryView = ({
 				{primary && <ResultMetricList metrics={[primary]} layout="list" referenceDiffs={referenceDiffs} />}
 				{secondary.length > 0 && <ResultMetricList metrics={secondary} layout="list" size="sm" referenceDiffs={referenceDiffs} />}
 			</div>
+			{precision && (
+				<span className="text-xs text-muted tabular-nums" data-testid="results-sim-precision">
+					{precision}
+				</span>
+			)}
 			<div
 				className="flex flex-wrap items-center justify-between gap-2 font-normal"
 				data-testid="results-sim-reference"
@@ -131,6 +140,7 @@ export const SimResultSummary = ({ results, onOpenBreakdown }: SimResultSummaryP
 			referenceDiffs={reference ? computeReferenceDiffs(current.simResult, reference.simResult) : undefined}
 			freshness={freshness}
 			swapped={swapped}
+			precision={finishedPrecisionLine(current.simResult)}
 			onOpenBreakdown={onOpenBreakdown}
 			onSetReference={() => results.setReference()}
 			onSwapReference={() => results.swapReference()}

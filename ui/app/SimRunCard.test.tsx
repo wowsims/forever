@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SimHostObject } from './individual_sim_ui';
 import { SimRunActions, SimRunCard } from './SimRunCard';
 
-vi.mock('@features/results/components/IterationsPicker', () => ({ IterationsPicker: () => <div data-testid="iterations-picker" /> }));
 vi.mock('@features/results/components/SimulateAction', () => ({ SimulateAction: () => <button data-testid="dps-action" /> }));
 vi.mock('@features/stat-weights/components/StatWeightsAction', () => ({ StatWeightsAction: () => <button data-testid="ep-weights-action" /> }));
 vi.mock('./SidebarActions', () => ({ SidebarActions: () => <div data-testid="registry-actions" /> }));
@@ -51,21 +50,20 @@ describe('SimRunCard', () => {
 		expect(queryByTestId('run-card-loading')).toBeNull();
 	});
 
-	it('puts stat weights, the spec actions and then Simulate on one row under the iterations, and the last run under them', () => {
+	it('puts stat weights, the spec actions and then Simulate on one row, and the last run under them', () => {
 		const { getByTestId } = renderCard(host());
 
-		expect(ids(getByTestId('run-card-controls'))).toEqual(['iterations-picker', 'sim-run-card-run-row']);
+		expect(ids(getByTestId('run-card-controls'))).toEqual(['sim-run-card-run-row']);
 		const row = getByTestId('sim-run-card-run-row');
 		expect(ids(row).slice(0, 2)).toEqual(['ep-weights-action', 'registry-actions']);
 		expect(row.lastElementChild!.contains(getByTestId('dps-action'))).toBe(true);
 		expect(ids(getByTestId('run-card-body'))).toEqual(['results-viewer']);
 	});
 
-	it('shows only the iterations picker before the host is constructed', () => {
+	it('shows nothing before the host is constructed', () => {
 		const { getByTestId } = renderCard(null);
 
-		expect(ids(getByTestId('sim-run-card'))).toEqual(['run-card-controls']);
-		expect(ids(getByTestId('run-card-controls'))).toEqual(['iterations-picker']);
+		expect(ids(getByTestId('sim-run-card'))).toEqual([]);
 	});
 
 	it('keeps stat weights without Simulate, and no breakdown link, for a sim that never runs', () => {
