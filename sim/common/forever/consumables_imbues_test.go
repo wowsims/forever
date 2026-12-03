@@ -206,7 +206,7 @@ func TestBaleImbuesPierceOneSchool(t *testing.T) {
 		{277487, true, false},
 		{277496, false, true},
 	} {
-		_, character := warriorWithConsumes(t, &proto.ConsumesSpec{MhImbueId: c.imbue}, staff, 0, proto.MobType_MobTypeUnknown)
+		_, character := warriorWithConsumes(t, &proto.ConsumesSpec{MhImbueId: c.imbue}, staff, proto.MobType_MobTypeUnknown)
 
 		piercing := character.PseudoStats.SchoolSpellPiercing
 		fire, frost := piercing[stats.SchoolIndexFire], piercing[stats.SchoolIndexFrost]
@@ -231,7 +231,7 @@ func TestProcImbuesRegisterTheirListeners(t *testing.T) {
 		{277489, northernShortsword, "Scroll of Imbue Spark", true},
 		{277498, warKnife, "Scroll of Imbue Manablade", false},
 	} {
-		_, character := warriorWithConsumes(t, &proto.ConsumesSpec{MhWeaponImbueId: c.imbue}, c.weapon, 0, proto.MobType_MobTypeUnknown)
+		_, character := warriorWithConsumes(t, &proto.ConsumesSpec{MhWeaponImbueId: c.imbue}, c.weapon, proto.MobType_MobTypeUnknown)
 
 		enchant := core.GetConsumableByID(c.imbue).TemporaryEnchant
 		if enchant == nil {
