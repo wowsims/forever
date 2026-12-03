@@ -50,7 +50,7 @@ type storeSpell struct {
 	ProcFlags   [2]uint32
 	ICDMs       int32
 
-	// Procs per minute, which the game files do not state: it is here only when an override supplies it.
+	// Procs per minute: SpellProcsPerMinute where the spell names one, else an override's.
 	RPPM float64
 
 	// A flat threat bonus for a spell the game files state no E_THREAT effect on, from an override.
@@ -228,6 +228,7 @@ type auraOptionRow struct {
 	ProcFlags        [2]uint32
 	ICDMs            int32
 	ProcsPerMinuteID int32
+	ProcsPerMinute   float64 `json:",omitempty"` // SpellProcsPerMinute.BaseProcRate of the id above.
 }
 
 type interruptRow struct {
@@ -328,7 +329,7 @@ func (t *spellTables) row(id int32) storeSpell {
 	a := t.AuraOptions[id]
 	s.MaxStack, s.ProcChance, s.ProcCharges = a.MaxStack, a.ProcChance, a.ProcCharges
 	s.ProcFlags, s.ICDMs = a.ProcFlags, a.ICDMs
-	s.procsPerMinuteID = a.ProcsPerMinuteID
+	s.procsPerMinuteID, s.RPPM = a.ProcsPerMinuteID, a.ProcsPerMinute
 
 	s.ClassFlags = t.ClassOptions[id]
 
@@ -492,21 +493,47 @@ func (t *spellTables) loadAuraOptions(db *sql.DB) error {
 	// ProcTypeMask_0 and _1 are generated columns over the JSON array, so they are named here rather
 	// than reached through SELECT *.
 	return eachRow(db, `
-		SELECT SpellID, COALESCE(CumulativeAura, 0), COALESCE(ProcChance, 0), COALESCE(ProcCharges, 0),
-		       COALESCE(ProcTypeMask_0, 0), COALESCE(ProcTypeMask_1, 0), COALESCE(ProcCategoryRecovery, 0),
-		       COALESCE(SpellProcsPerMinuteID, 0)
-		FROM SpellAuraOptions WHERE DifficultyID = 0 ORDER BY SpellID`, func(rows *sql.Rows) error {
+		SELECT o.SpellID, COALESCE(o.CumulativeAura, 0), COALESCE(o.ProcChance, 0), COALESCE(o.ProcCharges, 0),
+		       COALESCE(o.ProcTypeMask_0, 0), COALESCE(o.ProcTypeMask_1, 0), COALESCE(o.ProcCategoryRecovery, 0),
+		       COALESCE(o.SpellProcsPerMinuteID, 0), p.BaseProcRate, COALESCE(p.Flags, 0),
+		       (SELECT COUNT(*) FROM SpellProcsPerMinuteMod m WHERE m.SpellProcsPerMinuteID = o.SpellProcsPerMinuteID)
+		FROM SpellAuraOptions o LEFT JOIN SpellProcsPerMinute p ON p.ID = o.SpellProcsPerMinuteID
+		WHERE o.DifficultyID = 0 ORDER BY o.SpellID`, func(rows *sql.Rows) error {
 		var id int32
 		var a auraOptionRow
-		var chance, mask0, mask1 int64
+		var chance, mask0, mask1, flags, mods int64
+		var rate sql.NullFloat64
 		if err := rows.Scan(&id, &a.MaxStack, &chance, &a.ProcCharges, &mask0, &mask1, &a.ICDMs,
-			&a.ProcsPerMinuteID); err != nil {
+			&a.ProcsPerMinuteID, &rate, &flags, &mods); err != nil {
 			return err
 		}
 		a.ProcChance = uint8(chance)
 		a.ProcFlags = [2]uint32{uint32(mask0), uint32(mask1)}
+		if a.ProcsPerMinuteID != 0 {
+			if err := checkProcsPerMinute(id, a.ProcsPerMinuteID, rate, flags, mods); err != nil {
+				return err
+			}
+			a.ProcsPerMinute = rate.Float64
+		}
 		return putOnce(t.AuraOptions, id, a, "SpellAuraOptions rows at difficulty 0")
 	})
+}
+
+// Stops the generator on a per-minute rate the sim cannot roll: no rate, a modifier, or a flag other than
+// 1, whose meaning is unknown and which the sim ignores.
+func checkProcsPerMinute(spellID, rateID int32, rate sql.NullFloat64, flags, mods int64) error {
+	switch {
+	case !rate.Valid:
+		return fmt.Errorf("spell %d names SpellProcsPerMinute %d, which has no row", spellID, rateID)
+	case rate.Float64 <= 0:
+		return fmt.Errorf("spell %d names SpellProcsPerMinute %d, whose BaseProcRate is %v", spellID, rateID, rate.Float64)
+	case flags&^1 != 0:
+		return fmt.Errorf("spell %d names SpellProcsPerMinute %d, whose Flags %#x the sim does not model", spellID, rateID, flags)
+	case mods != 0:
+		return fmt.Errorf("spell %d names SpellProcsPerMinute %d, which has %d SpellProcsPerMinuteMod rows the sim does not model",
+			spellID, rateID, mods)
+	}
+	return nil
 }
 
 func (t *spellTables) loadClassOptions(db *sql.DB) error {

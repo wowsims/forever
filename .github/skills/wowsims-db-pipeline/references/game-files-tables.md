@@ -6,9 +6,9 @@ a script reads them.
 - **Another table, once.** Copy `tools/database/generator-settings.json` with only that table listed and run
   `db2tool -s <copy> --output <other.db>`. To add one table to the working database, `ATTACH` the other and
   `CREATE TABLE … AS SELECT`.
-- **Empty tables are real.** The game files ship no gem system, zero `SpellScaling` columns, no `SpellLearnSpell`, no
-  procs per minute (`SpellProcsPerMinuteID` 0), no Jewelcrafting or Inscription, and `ItemSparse.AllowableClass` is -1
-  on class-only items such as Atiesh.
+- **Empty tables are real.** The game files ship no gem system, zero `SpellScaling` columns, no `SpellLearnSpell`, one
+  procs per minute rate (`SpellProcsPerMinute` 455, on Holy Smite 1326019), no Jewelcrafting or Inscription, and
+  `ItemSparse.AllowableClass` is -1 on class-only items such as Atiesh.
 - **Array columns hide generated columns.** `db2tool` adds a `<Column>_<n>` column per element
   (`EffectSpellClassMask_0..3`, `ImplicitTarget_0`, `Attributes_N`; `tools/db2tool/sqlite/schema.go`) that
   `pragma table_info` hides and `select *` returns. Take column names from `cursor.description` or select an explicit

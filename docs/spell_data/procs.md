@@ -3,12 +3,12 @@
 The game files' proc chance column is not always a chance, so the generator bakes what the tooltip says
 about it into the row as a `ProcChanceSource`. The four shapes:
 
-|                     |                                                                                                                                                                                                                                  |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ProcChanceColumn`  | the tooltip renders `$h%`, so `SpellAuraOptions.ProcChance` is the roll                                                                                                                                                          |
-| `ProcChanceEffectN` | the tooltip renders `$mN%`: the value of the effect at position `ProcChanceEffect` is the roll                                                                                                                                   |
-| `ProcChanceAlways`  | the column reads 100 or 101 and the trigger clause states no chance at all, so the aura fires whenever its own condition is met                                                                                                  |
-| `ProcChancePPM`     | the game files state no chance anywhere, or a 100/101 column sits beside a trigger clause saying the effect only sometimes happens ("Chance to strike your ranged target"), so the rate has to come from an override into `RPPM` |
+|                     |                                                                                                                                                                                                                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ProcChanceColumn`  | the tooltip renders `$h%`, so `SpellAuraOptions.ProcChance` is the roll                                                                                                                                                                                                                                 |
+| `ProcChanceEffectN` | the tooltip renders `$mN%`: the value of the effect at position `ProcChanceEffect` is the roll                                                                                                                                                                                                          |
+| `ProcChanceAlways`  | the column reads 100 or 101 and the trigger clause states no chance at all, so the aura fires whenever its own condition is met                                                                                                                                                                         |
+| `ProcChancePPM`     | the spell names a `SpellProcsPerMinute` rate, which becomes `RPPM`; or the game files state no chance anywhere, or a 100/101 column sits beside a trigger clause saying the effect only sometimes happens ("Chance to strike your ranged target"), so the rate has to come from an override into `RPPM` |
 
 Code that reads `ProcChance` directly has the bug `ProcChanceSource` exists to prevent. In the game
 files, 100 and 101 are the "fires on its own condition" sentinel at least as often as they are a certainty.
@@ -202,10 +202,11 @@ deals no damage included, rolls 21978's procs per minute on the cast time of the
 at least 1.5 s. The time is read where the cast deals the hit's result, so a missile keeps it after the
 next cast starts. The landing an area channel's cast makes on each enemy (`spelldata.RegisterAreaCastLanding`, which
 sets `SpellFlagAreaCastLanding`) is priced on 1 s, as Moonshadow Stave's rolls on Hurricane read (EV-0115). A
-manager on the main hand's speed would price every hit on the 1.5 s dagger. Scented Runewood Brooch
-269741 goes through `Rate` for the other case: `NewLegacyPPMManagerWithMainHandSpells` prices its
-weapon hits on their weapons and its spell hits on the main-hand weapon's speed, read at the roll, for a
-caster who never swings too.
+manager on the main hand's speed would price every hit on the 1.5 s dagger. Lord Sakrasis' Scepter 5028,
+whose spell hears no swing, takes the same pricing. A proc that hears weapon hits and spell hits, Highborne
+Research Tablet 260205 and Scented Runewood Brooch 269741, takes `NewLegacyPPMManagerWithCastTimeSpells`,
+which prices weapon hits on their weapons and spell hits on the cast time of the cast that dealt them, at
+least 1.5 s, for a caster who never swings too.
 
 A set bonus proc whose spell hears melee swings and spell casts at procs per minute gets a listener for each
 (`attachSetBonusProc` in `sim/common/shared/item_sets.go`). The swings roll the rate on their weapon's
