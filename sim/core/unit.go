@@ -459,7 +459,7 @@ func (unit *Unit) processDynamicBonus(sim *Simulation, bonus *stats.Stats) {
 	if bonus[stats.Health] != 0 && unit.HasHealthBar() {
 		unit.currentHealth = unit.followMaxResource(sim, "health", unit.currentHealth, bonus[stats.Health], unit.MaxHealth())
 	}
-	if (bonus[stats.Health] != 0 || bonus[stats.HP5] != 0) && unit.HasHealthBar() {
+	if (bonus[stats.Health] != 0 || bonus[stats.HP5] != 0 || bonus[stats.Spirit] != 0) && unit.HasHealthBar() {
 		unit.wakeHealthRegen(sim)
 	}
 	if bonus[stats.HasteRating] != 0 {
