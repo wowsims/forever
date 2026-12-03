@@ -646,7 +646,8 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   them "Ranking gear sets: N → T" and "Sorting top T" from the lanes left and the request's shown rows T
   (`bulkRankingStepTitle` in `core_sim.ts`); in the narrow step the title reads "Sorting top T" from the first report
   that carried order counts (`total_pairs` above 0) on, though candidates outside the shown rows still run and the
-  counts may fall back to 0, and in a report with no more candidates left than the shown rows, as at the cap. With a Target ±, both ranking
+  counts may fall back to 0, and in a report with no more candidates left than the shown rows, as at the cap. A
+  `rankToBaseline` request (Drops) reads "Comparing C drops to your gear" throughout. With a Target ±, both ranking
   steps carry the widest ± among the baseline and the current shown rows and its target (`precision_error`,
   `precision_target`; both 0 with a count), and with power tools a one-step batch's dialog reads it, "±0.31% → 0.20%",
   in place of the iterations (`simProgress`), the target alone before the first decision. Once the baseline and every

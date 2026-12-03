@@ -110,4 +110,23 @@ describe('the progress title', () => {
 		]);
 		t.mockRestore();
 	});
+
+	it('names every candidate compared with the current gear on a rank to the baseline', async () => {
+		const t = vi.spyOn(i18n, 't');
+		const titles: unknown[][] = [];
+		const setSimProgress = vi.fn(() => titles.push(t.mock.lastCall!));
+		const runBulkSim = vi.fn(async (onProgress: (progress: ProgressMetrics) => void) => {
+			onProgress(ProgressMetrics.create({ rankingStep: BulkRankingStep.BulkRankingStepSort, totalSims: 134, completedSims: 90, totalIterations: 1 }));
+			return RESULT;
+		});
+
+		await runCoreBulkSim(context(runBulkSim, setSimProgress), new AbortController().signal, {} as never, {
+			encounter: Encounter.create(),
+			topResults: 0,
+			rankToBaseline: true,
+		});
+
+		expect(titles).toEqual([['bulk_tab.progress.drops_step', { count: 133 }]]);
+		t.mockRestore();
+	});
 });

@@ -5684,6 +5684,12 @@
 						"sort_step": {
 							"type": "string"
 						},
+						"drops_step_one": {
+							"type": "string"
+						},
+						"drops_step_other": {
+							"type": "string"
+						},
 						"iterations_complete": {
 							"type": "string"
 						},
@@ -5711,6 +5717,8 @@
 						"refining_rounds",
 						"narrow_step",
 						"sort_step",
+						"drops_step_one",
+						"drops_step_other",
 						"iterations_complete",
 						"seconds_remaining",
 						"title",

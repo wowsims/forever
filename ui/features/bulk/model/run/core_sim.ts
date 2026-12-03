@@ -26,16 +26,18 @@ export interface CoreBulkSimResult {
  * rows being sorted. It reads sorting once a report of the run carried order counts (`sorting`), while candidates
  * outside the shown rows still run: those count as open pairs. Go sends the counts only while the rows meet the target,
  * so the title keeps sorting when they fall back to 0. A narrow-step report with no more candidates left than the
- * shown rows, as at the cap, reads sorting too. Lane 0 is the baseline.
+ * shown rows, as at the cap, reads sorting too. A rank to the baseline compares every candidate with the current gear.
+ * Lane 0 is the baseline.
  */
 const bulkRankingStepTitle = (
 	{ rankingStep, totalSims, completedSims }: ProgressMetrics,
 	sorting: boolean,
-	topResults = BULK_SIM_DEFAULT_TOP_RESULTS,
+	{ topResults = BULK_SIM_DEFAULT_TOP_RESULTS, rankToBaseline }: BulkSimOverrides,
 ): string => {
 	const candidates = Math.max(0, totalSims - 1);
 	const left = Math.max(0, totalSims - completedSims - 1);
 	if (!candidates) return i18n.t('bulk_tab.progress.baseline_round');
+	if (rankToBaseline) return i18n.t('bulk_tab.progress.drops_step', { count: candidates });
 	const goal = Math.min(topResults || candidates, candidates);
 	switch (bulkRankingStepName(rankingStep)) {
 		case 'narrow':
@@ -60,7 +62,7 @@ export async function runCoreBulkSim(
 	const updateProgress = (progress: ProgressMetrics) => {
 		sorting ||= progress.totalPairs > 0;
 		if (progress.totalIterations <= 0) return;
-		context.setSimProgress(progress, bulkRankingStepTitle(progress, sorting, overrides.topResults));
+		context.setSimProgress(progress, bulkRankingStepTitle(progress, sorting, overrides));
 	};
 
 	const result = await context.runWithBulkAbort(context.simUI.sim.runBulkSim(updateProgress, bulkSettings, signal, overrides), signal);

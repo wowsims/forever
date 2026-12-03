@@ -1592,6 +1592,8 @@
 			"iterations_complete": "{{completed}} / {{total}}<br />iterations complete",
 			"seconds_remaining": "{{seconds}} seconds remaining",
 			"sort_step": "Sorting top {{count}}",
+			"drops_step_one": "Comparing {{count}} drop to your gear",
+			"drops_step_other": "Comparing {{count}} drops to your gear",
 			"title": "Bulk Sim",
 			"pending": "Pending",
 			"step_progress": "Run progress: {{encounter}}, {{talents}}",
