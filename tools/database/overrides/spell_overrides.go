@@ -17,8 +17,8 @@ import (
 type Field uint8
 
 const (
-	// Procs per minute, onto Spell.RPPM. Fails when SpellAuraOptions.SpellProcsPerMinuteID stops
-	// being zero on the row.
+	// Procs per minute, onto Spell.RPPM. Fails when the spell names a SpellProcsPerMinute rate
+	// (SpellAuraOptions.SpellProcsPerMinuteID).
 	PPM Field = iota + 1
 
 	// A flat threat bonus, onto Spell.FlatThreat. Fails when the spell gains an E_THREAT or
@@ -832,8 +832,8 @@ var Spells = []Override{
 	{
 		SpellID: 1318323,
 		Field:   PPM,
-		Value:   1.2,
-		Reason:  "Scented Runewood Brooch: 1.2 procs per minute on landed hits against Furbolg, a log fit not yet validated (EV-0136); the game files state none",
+		Value:   1.6,
+		Reason:  "Scented Runewood Brooch: 1.6 procs per minute on landed hits against Furbolg, a log fit not yet validated (EV-0136); the game files state none",
 		Source:  "observed",
 	},
 	{

@@ -954,8 +954,8 @@ dps_results: {
 dps_results: {
  key: "TestFFB-AllItems-LordSakrasis'Scepter-5028"
  value: {
-  dps: 913.31618
-  tps: 942.44247
+  dps: 878.97059
+  tps: 908.52344
  }
 }
 dps_results: {

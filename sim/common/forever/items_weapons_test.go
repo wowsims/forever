@@ -1206,6 +1206,29 @@ func TestKindlingStaveRollsLandedHarmfulSpellsOnTheirCastTime(t *testing.T) {
 	}
 }
 
+// Lord Sakrasis' Scepter 5028 rolls 1326019's rate on each landed harmful spell's cast time, and never on a
+// white swing.
+func TestLordSakrasisScepterRollsLandedHarmfulSpellsOnTheirCastTime(t *testing.T) {
+	sim, character := weaponWearerFor(t, proto.Class_ClassDruid, 5028, 1, 7200)
+	character.AutoAttacks.CancelAutoSwing(sim)
+	proc := character.GetAura("Lord Sakrasis' Scepter")
+	smite := character.GetSpell(core.ActionID{SpellID: 1312330})
+	if proc == nil || proc.Dpm != nil || smite == nil {
+		t.Fatal("5028 registers no 1312330, or no proc that rolls its own chance")
+	}
+	checkCastTimeRate(t, sim, character, 1326019, func() int32 { return procCasts(sim, smite) })
+
+	before := procCasts(sim, smite)
+	swing := meleeSwing(&character.Unit)
+	swing.CurCast.CastTime = time.Hour
+	for range 100 {
+		dealHit(t, sim, character, swing)
+	}
+	if got := procCasts(sim, smite) - before; got != 0 {
+		t.Errorf("100 white swings cast 1312330 %d times, want none", got)
+	}
+}
+
 // Kindling Stave 11750's 1300782 deals its spell's factor at its second effect times as much to a Plant,
 // and the wearer's stats sheet lists the factor against Plants.
 func TestKindlingStaveDealsItsFactorToPlants(t *testing.T) {
