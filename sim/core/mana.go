@@ -88,11 +88,6 @@ func (character *Character) EnableManaBarWithModifier() {
 	character.manaNotCastingMetrics = character.NewManaMetrics(ActionID{OtherID: proto.OtherAction_OtherActionManaRegen, Tag: 2})
 }
 
-// Replaces the default per-Spirit rates; call it after EnableManaBar.
-func (character *Character) SetSpiritManaRegen(basePerSpirit float64, bonusPerSpirit float64) {
-	character.baseManaPerSpirit, character.bonusManaPerSpirit = basePerSpirit, bonusPerSpirit
-}
-
 func (unit *Unit) HasManaBar() bool {
 	return unit.manaBar.unit != nil
 }

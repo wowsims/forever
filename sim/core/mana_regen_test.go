@@ -50,26 +50,3 @@ func TestSpiritRegenIsAQuarterOfSpiritUpTo50AndAnEighthAbove(t *testing.T) {
 		}
 	}
 }
-
-func TestSetSpiritManaRegenReplacesTheDefault(t *testing.T) {
-	owner := core.NewCharacter(&core.Party{Raid: &core.Raid{}}, 0, nakedPlayer(proto.Class_ClassWarlock, proto.Race_RaceHuman))
-	newPet := func(name string) *core.Pet {
-		pet := core.NewPet(core.PetConfig{Name: name, Owner: &owner, BaseStats: stats.Stats{stats.Spirit: 100}})
-		pet.EnableManaBar()
-		return &pet
-	}
-
-	unchanged := newPet("Default Pet")
-	if got := unchanged.SpiritManaRegenPerSecond(); math.Abs(got-(6.25+100.0/8)) > 1e-9 {
-		t.Errorf("default pet spirit regen %v per second, want %v", got, 6.25+100.0/8)
-	}
-
-	imp := newPet("Imp")
-	imp.SetSpiritManaRegen(1.0/5, 1.0/5)
-	if got := imp.SpiritManaRegenPerSecond(); math.Abs(got-100.0/5) > 1e-9 {
-		t.Errorf("spirit regen %v per second, want %v", got, 100.0/5)
-	}
-	if got := unchanged.SpiritManaRegenPerSecond(); math.Abs(got-(6.25+100.0/8)) > 1e-9 {
-		t.Errorf("setting one pet's spirit regen changed another's to %v per second", got)
-	}
-}
