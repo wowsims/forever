@@ -14,7 +14,6 @@ type QueuedSpell struct {
 	afterHardcast bool                   // Queued under a hardcast that holds the rotation, as the cast that follows it.
 	line          int                    // The priority list line it was queued from; -1 for a controlling action's step.
 	entryPath     string                 // The path of the APL entry that queued the spell, which its cast carries when it fires.
-	dropped       bool                   // Dropped as it was due, for a major cooldown that went ahead of it.
 
 	// Stores the time at which QueueSpell() was called to ensure that only one spell can be queued up per timestep
 	QueueInitiatedAt time.Duration
@@ -47,23 +46,11 @@ func (qs *QueuedSpell) InitiateQueue(sim *Simulation, spell *Spell, target *Unit
 	if qs.queueAction == nil {
 		if qs.castFn == nil {
 			qs.castFn = func(sim *Simulation) {
-				spell, target, channelAction, entryPath := qs.spell, qs.target, qs.channelAction, qs.entryPath
-				unit := spell.Unit
-				// A major cooldown that went ahead and starts the GCD or queues itself drops the spell.
-				goesOff := true
-				if !qs.afterHardcast && unit.Rotation != nil && unit.Rotation.castMajorCooldownsAhead(sim) {
-					goesOff = unit.CanQueueSpell(sim) && spell.CanCast(sim, target)
-				}
-				qs.dropped = !goesOff
-				if goesOff {
-					unit.setRotationCastEntryPath(entryPath)
-					spell.castForRotation(sim, target, channelAction)
-				} else if sim.Log != nil {
-					unit.Log(sim, "Dropping queued %s for a major cooldown that went ahead of it.", spell.ActionID)
-				}
+				qs.spell.Unit.setRotationCastEntryPath(qs.entryPath)
+				qs.spell.castForRotation(sim, qs.target, qs.channelAction)
 				// The rotation goes on from a queued instant at once, so an action off the GCD does not
 				// wait for the next GCD.
-				if unit.Hardcast.Expires <= sim.CurrentTime {
+				if unit := qs.spell.Unit; unit.Hardcast.Expires <= sim.CurrentTime {
 					unit.SetRotationTimer(sim, sim.CurrentTime)
 				}
 			}

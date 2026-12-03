@@ -2455,8 +2455,8 @@ dps_results: {
 dps_results: {
  key: "TestElemental-Settings-Orc-default-Standard-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 3224.26661
-  tps: 3085.3923
+  dps: 3224.41073
+  tps: 3085.53354
   dtps: 8.8824
  }
 }

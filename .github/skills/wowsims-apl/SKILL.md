@@ -137,12 +137,14 @@ for another race's racial or an untaken talent.
 - **A major cooldown's Cast Spell is ready only at a GCD-ready look** unless it is reactive or inside a sequence
   (`APLActionCastSpell.IsReady`), so an off-GCD cooldown can wait a GCD after its window opens; the first warrior major
   cooldown chance comes about 4.5 s into the fight (PR #653). A look in the last 400 ms of the GCD queues the next
-  spell, which goes off 1 ns after the GCD ends. When no look lands on the end (a Move line's looks with a reaction
-  time that does not divide the GCD, or an event's look within a reaction time of the end), the major cooldowns ready
-  then go ahead of that spell while the first ready line is one, a Strict Sequence aside (`castMajorCooldownsAhead` in
-  `sim/core/apl.go`). The same holds for any queued spell that goes off at a free GCD, one queued for its own cooldown
-  included, unless the unit hardcasts or channels. One that starts the GCD or queues itself drops the spell, and a
-  Sequence runs the dropped step again.
+  spell, which goes off 1 ns after the GCD ends, so the rotation always looks at the GCD's end when its next look
+  would come later (a Move line's looks every reaction time, or an event's look within a reaction time of the end;
+  `DoNextAction` in `sim/core/apl.go`). That look reads the priority list as at any free GCD: the major cooldowns ready
+  go, and a spell it casts on the GCD, most often the queued one, drops the queued spell (`Spell.Cast`). A rotation
+  with a Move line keeps looking every reaction time after an instant it casts there (`keepsLookingAfterInstant`), as
+  after a queued one. A step a Sequence or Strict Sequence queues sets the next look past the step
+  (`APLActionSequence.Execute`, `APLActionStrictSequence.GetNextAction`), so a major cooldown ready at that GCD's end
+  waits for the next one.
 - **A Strict Sequence starts only with the GCD within 400 ms and its first step ready**
   (`APLActionStrictSequence.IsReady` in `sim/core/apl_actions_sequences.go`, `MaxSpellQueueWindow`), then holds the
   rotation until its cast goes or its queued cast fires. If the cast can neither go nor be queued once the GCD is within
