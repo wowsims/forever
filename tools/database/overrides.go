@@ -1108,6 +1108,9 @@ var ConsumableDenyList = []int32{
 	275069, // Scroll of Rat Familiar
 	277483, // Scroll of Frog Familiar
 	277493, // Scroll of Cat Familiar
+	// Scourge Invasion rewards, which phase 1 does not hold
+	23122, // Consecrated Sharpening Stone
+	23123, // Blessed Wizard Oil
 	// Season of Discovery consumables the game files still carry
 	206177, // Pine Nut Butter
 	210708, // Elixir of Coalesced Regret
