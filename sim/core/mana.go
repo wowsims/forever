@@ -79,7 +79,7 @@ func (character *Character) EnableManaBarWithModifier() {
 		ActionID: ActionID{OtherID: proto.OtherAction_OtherActionManaGain},
 	})
 
-	// Spirit/4 mana per second up to 50 Spirit, 6.25 + Spirit/8 above (EV-0253).
+	// Spirit restores Spirit/4 mana per second up to 50 Spirit and 6.25 + Spirit/8 above (EV-0253).
 	character.baseManaPerSpirit, character.bonusManaPerSpirit = 1.0/4, 1.0/8
 
 	character.BaseMana = character.GetBaseStats()[stats.Mana]
@@ -88,8 +88,7 @@ func (character *Character) EnableManaBarWithModifier() {
 	character.manaNotCastingMetrics = character.NewManaMetrics(ActionID{OtherID: proto.OtherAction_OtherActionManaRegen, Tag: 2})
 }
 
-// Sets the mana per second each of the first 50 Spirit and each Spirit above 50 restores.
-// It replaces the default, so call it after EnableManaBar.
+// Replaces the default per-Spirit rates; call it after EnableManaBar.
 func (character *Character) SetSpiritManaRegen(basePerSpirit float64, bonusPerSpirit float64) {
 	character.baseManaPerSpirit, character.bonusManaPerSpirit = basePerSpirit, bonusPerSpirit
 }

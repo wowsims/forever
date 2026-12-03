@@ -33,7 +33,7 @@ func TestSpiritRegenIsTheSameForEveryClass(t *testing.T) {
 	}
 }
 
-func TestSpiritRegenUpTo50SpiritIsAQuarterOfSpirit(t *testing.T) {
+func TestSpiritRegenIsAQuarterOfSpiritUpTo50AndAnEighthAbove(t *testing.T) {
 	owner := core.NewCharacter(&core.Party{Raid: &core.Raid{}}, 0, nakedPlayer(proto.Class_ClassMage, proto.Race_RaceHuman))
 	for _, tc := range []struct {
 		spirit    float64
