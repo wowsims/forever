@@ -319,7 +319,7 @@ describe('BulkSettings', () => {
 			encounters,
 		});
 
-		// The two combinations and the baseline at the high stage's 10,000.
+		// The two combinations and the baseline, each at the estimate's 10,000.
 		expect(text('bulk-combinations')).toBe('2');
 		expect(text('bulk-total-iterations')).toBe('30,000');
 		expect(screen.queryByTestId('bulk-gear-setups')).toBeNull();
@@ -507,14 +507,14 @@ describe('BulkSettings', () => {
 	it('estimates the Gear minimum iterations with the top results picked, warns past the limit, and stores the pick', () => {
 		const { player } = mount({ combinations: 100 });
 
-		// The medium stage at its 1,000 for the 100 and the baseline, then the high stage's 10,000 for 25 and the baseline.
-		expect(text('bulk-total-iterations')).toBe('361,000');
+		// The ranking's first 1,000 iterations with the ceiling dropping, then the five shown rows and the baseline to 10,000.
+		expect(text('bulk-total-iterations')).toBe('93,600');
 		expect(screen.queryByTestId('warning')).toBeNull();
 		expect(simulate().disabled).toBe(false);
 
 		fireEvent.click(allCheckbox());
 
-		// Every combination and the baseline at the high stage's 10,000, past the web limit of 1,000,000.
+		// Every combination and the baseline to 10,000, past the web limit of 1,000,000.
 		expect(text('bulk-total-iterations')).toContain('1,010,000');
 		expect(screen.getByTestId('warning').getAttribute('aria-label')).toContain('Lower Top results');
 		expect(simulate().disabled).toBe(true);
@@ -542,8 +542,8 @@ describe('BulkSettings', () => {
 		[false, false, false],
 		[true, true, true],
 	])('with power tools %s gates Simulate on a Gear batch past the iterations limit: off %s, hint %s', (powerTools, simulateOff, hint) => {
-		// 100 combinations at the default 5 cost 361,000 iterations, within 5,000 combinations but past this limit.
-		limits.iterations = 300_000;
+		// 100 combinations at the default 5 cost 93,600 iterations, within 5,000 combinations but past this limit.
+		limits.iterations = 90_000;
 		mount({ powerTools, combinations: 100 });
 
 		const warning = screen.getByTestId('warning').getAttribute('aria-label')!;

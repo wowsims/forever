@@ -7,7 +7,7 @@ import type { Env } from '../state/env';
 import { patchKeyed, seedKeyed, type SimStore, type StatSweepMetric, type StatSweepSlice } from '../state/sim_store';
 import { subscribeStatSweepChange } from '../state/subscriptions';
 import { arrayEquals, equalsOrBothNull, isUnchangedPatch } from '../utils/collections';
-import { precisionModeFromProto, precisionModeToProto } from './precision';
+import { precisionFromProto, precisionToProto } from './precision';
 
 export type StatSweepValues = Omit<StatSweepSlice, 'v'>;
 
@@ -17,9 +17,9 @@ const DEFAULTS: StatSweepValues = {
 	step: 10,
 	metric: 'dps',
 	showSpread: true,
-	precisionMode: 'iterations',
+	precisionMode: 'target',
 	iterations: 0,
-	targetCi: 1,
+	target: 1,
 	maxIterationMultiplier: 0,
 };
 
@@ -44,10 +44,7 @@ const fromProto = (saved: SavedStatSweepSettings): StatSweepValues => {
 		step: saved.step || DEFAULTS.step,
 		metric: metricFromProto(saved.metric),
 		showSpread: !saved.hideSpread,
-		precisionMode: precisionModeFromProto(saved.precisionMode),
-		iterations: saved.iterations,
-		targetCi: saved.targetCi || DEFAULTS.targetCi,
-		maxIterationMultiplier: saved.maxIterationMultiplier,
+		...precisionFromProto(saved, DEFAULTS),
 	};
 };
 
@@ -99,7 +96,7 @@ export class StatSweepSettings {
 	}
 
 	toProto(): SavedStatSweepSettings {
-		const { stats, range, step, metric, showSpread, precisionMode, iterations, targetCi, maxIterationMultiplier } = this.values;
+		const { stats, range, step, metric, showSpread } = this.values;
 		return SavedStatSweepSettings.create({
 			apiVersion: CURRENT_API_VERSION,
 			stats: stats?.map(stat => stat.toProto()) ?? [],
@@ -107,10 +104,7 @@ export class StatSweepSettings {
 			step,
 			metric: SAVED_METRICS[metric],
 			hideSpread: !showSpread,
-			precisionMode: precisionModeToProto(precisionMode),
-			iterations,
-			targetCi,
-			maxIterationMultiplier,
+			...precisionToProto(this.values),
 		});
 	}
 }

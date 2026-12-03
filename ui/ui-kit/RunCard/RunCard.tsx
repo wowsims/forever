@@ -3,7 +3,7 @@ import clsx from 'clsx';
 import type { ReactNode } from 'react';
 
 export interface RunCardProps {
-	/** The run's inputs, above the action: an iterations field, say. */
+	/** The run's inputs, above the action: the Batch tab's top results field, say. */
 	controls?: ReactNode;
 	/** The one button that starts (or stops) the run. */
 	action?: ReactNode;

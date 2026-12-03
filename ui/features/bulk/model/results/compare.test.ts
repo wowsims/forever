@@ -312,29 +312,28 @@ describe('changedItemLabels', () => {
 		const crusader = UIEnchant.create({ effectId: 1900, name: 'Crusader' });
 		const current = gearSet(1, equipped(7));
 
-		expect(changedItemLabels(gearSet(1, equipped(7)), current, false)).toEqual([]);
-		expect(changedItemLabels(gearSet(2, equipped(7, crusader)), current, false)).toEqual(['Item 2', 'Item 7 (Crusader)']);
+		expect(changedItemLabels(gearSet(1, equipped(7)), current)).toEqual([]);
+		expect(changedItemLabels(gearSet(2, equipped(7, crusader)), current)).toEqual(['Item 2', 'Item 7 (Crusader)']);
 	});
 
 	it.each([
 		['rings', ItemSlot.ItemSlotFinger1, ItemSlot.ItemSlotFinger2],
 		['trinkets', ItemSlot.ItemSlotTrinket1, ItemSlot.ItemSlotTrinket2],
 	])('names nothing where the %s only change places', (_, first, second) => {
-		expect(changedItemLabels(pair(first, second, [11, 10]), pair(first, second, [10, 11]), false)).toEqual([]);
+		expect(changedItemLabels(pair(first, second, [11, 10]), pair(first, second, [10, 11]))).toEqual([]);
 	});
 
 	it('names a new item in a pair', () => {
 		const current = pair(ItemSlot.ItemSlotFinger1, ItemSlot.ItemSlotFinger2, [10, 11]);
 
-		expect(changedItemLabels(pair(ItemSlot.ItemSlotFinger1, ItemSlot.ItemSlotFinger2, [10, 12]), current, false)).toEqual(['Item 12']);
+		expect(changedItemLabels(pair(ItemSlot.ItemSlotFinger1, ItemSlot.ItemSlotFinger2, [10, 12]), current)).toEqual(['Item 12']);
 	});
 
-	it('takes swapped weapons for no change only for a player who can dual wield', () => {
+	it('names both weapons where the hands only change places', () => {
 		const current = pair(ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand, [20, 21]);
 		const swapped = pair(ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand, [21, 20]);
 
-		expect(changedItemLabels(swapped, current, true)).toEqual([]);
-		expect(changedItemLabels(swapped, current, false)).toEqual(['Item 21', 'Item 20']);
+		expect(changedItemLabels(swapped, current)).toEqual(['Item 21', 'Item 20']);
 	});
 });
 

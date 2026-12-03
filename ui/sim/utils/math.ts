@@ -1,8 +1,7 @@
 // Arithmetic and statistics: sums, standard deviation and confidence intervals
 // for sim results, and the combinatorics the bulk sim enumerates with.
 
-import { BULK_SIM_Z95 } from '../wasm/bulk_sim/constants_auto_gen';
-import { STAT_WEIGHT_Z90 } from '../wasm/stat_weights_constants_auto_gen';
+import { ROUND_Z90, ROUND_Z95 } from '../wasm/rounds_constants_auto_gen';
 import { distinct } from './collections';
 
 export function sum(arr: Array<number>): number {
@@ -39,24 +38,6 @@ export const smoothSecondsRemaining = (shown: number | undefined, raw: number, d
 /** Whole seconds, so the shown value ticks down every second; never under 1 s while running. */
 export const roundSecondsRemaining = (seconds: number): number => Math.max(MIN_SHOWN_SECONDS, Math.round(seconds));
 
-export interface Aggregate {
-	avg: number;
-	n: number;
-	sumSq: number;
-}
-
-// Two samples as one sample over both; n must be above 0.
-export const mergeAggregates = (a: Aggregate, b: Aggregate): Aggregate & { stdev: number } => {
-	const n = a.n + b.n;
-	const avg = (a.avg * a.n + b.avg * b.n) / n;
-	const sumSq = a.sumSq + b.sumSq;
-	return { avg, n, sumSq, stdev: Math.sqrt(Math.max(0, sumSq / n - avg * avg)) };
-};
-
-export const Z_95 = BULK_SIM_Z95;
-// The two-sided 90% interval, the ± shown behind each EP and the one Target ± sizes runs by.
-export const Z_90 = STAT_WEIGHT_Z90;
-
 // The sim's standard two-sample significance test; every "are these two results actually
 // different" decision should go through this so thresholds never diverge.
 export function zTest(
@@ -73,15 +54,17 @@ export function zTest(
 	const err2 = preNormalized ? stdev2 : stdev2 / Math.sqrt(n2);
 	const denom = Math.sqrt(Math.pow(err1, 2) + Math.pow(err2, 2));
 	const z = Math.abs(delta / denom);
-	return { z, isDiff: z > Z_95 };
+	return { z, isDiff: z > ROUND_Z95 };
 }
 
+export const halfWidth = (z: number, sd: number, n: number) => (z * sd) / Math.sqrt(n);
+
 export function stDevToConf90(stDev: number, N: number) {
-	return (Z_90 * stDev) / Math.sqrt(N);
+	return halfWidth(ROUND_Z90, stDev, N);
 }
 
 export function stDevToConf95(stDev: number, N: number) {
-	return (Z_95 * stDev) / Math.sqrt(N);
+	return halfWidth(ROUND_Z95, stDev, N);
 }
 
 export function permutations<T>(arr: Array<T>, k: number): Array<Array<T>> {

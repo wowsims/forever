@@ -8,17 +8,9 @@ import type { Env } from '../state/env';
 import { patchKeyed, seedKeyed, SimStore, StatWeightsSlice } from '../state/sim_store';
 import { subscribeStatWeightsChange } from '../state/subscriptions';
 import { isUnchangedPatch } from '../utils/collections';
-import { precisionModeFromProto, precisionModeToProto, type PrecisionSettings } from './precision';
+import { precisionFromProto, type PrecisionSettings, precisionToProto } from './precision';
 
-const PRECISION_DEFAULTS: PrecisionSettings = { precisionMode: 'iterations', iterations: 0, targetCi: 0.05, maxIterationMultiplier: 0 };
-
-// Proto3 cannot tell an unset field from 0, so a zero target reads as the default.
-const precisionFromProto = (saved: SavedStatWeightSettings): PrecisionSettings => ({
-	precisionMode: precisionModeFromProto(saved.precisionMode),
-	iterations: saved.iterations,
-	targetCi: saved.targetCi || PRECISION_DEFAULTS.targetCi,
-	maxIterationMultiplier: saved.maxIterationMultiplier,
-});
+export const STAT_WEIGHTS_PRECISION_DEFAULTS: PrecisionSettings = { precisionMode: 'target', iterations: 0, target: 0.1, maxIterationMultiplier: 0 };
 
 // Stat-weight modal settings. Values live in the sim store
 // (`statWeights[player.storeKey]`) with a version counter; persists itself to
@@ -38,7 +30,7 @@ export class StatWeightActionSettings {
 		seedKeyed(this.store, 'statWeights', this.storeKey, {
 			excludedStats: [],
 			excludedPseudoStats: [],
-			...PRECISION_DEFAULTS,
+			...STAT_WEIGHTS_PRECISION_DEFAULTS,
 			v: { settings: 0 },
 		});
 		subscribeStatWeightsChange(this)(() => {
@@ -64,8 +56,8 @@ export class StatWeightActionSettings {
 	}
 
 	get precision(): PrecisionSettings {
-		const { precisionMode, iterations, targetCi, maxIterationMultiplier } = this.slice;
-		return { precisionMode, iterations, targetCi, maxIterationMultiplier };
+		const { precisionMode, iterations, target, maxIterationMultiplier } = this.slice;
+		return { precisionMode, iterations, target, maxIterationMultiplier };
 	}
 
 	setPrecision(patch: Partial<PrecisionSettings>) {
@@ -73,7 +65,7 @@ export class StatWeightActionSettings {
 	}
 
 	applyDefaults() {
-		this.write({ excludedStats: [], excludedPseudoStats: [], ...PRECISION_DEFAULTS });
+		this.write({ excludedStats: [], excludedPseudoStats: [], ...STAT_WEIGHTS_PRECISION_DEFAULTS });
 	}
 
 	load() {
@@ -83,21 +75,17 @@ export class StatWeightActionSettings {
 			this.write({
 				excludedStats: settingsProto.excludedStats || [],
 				excludedPseudoStats: settingsProto.excludedPseudoStats || [],
-				...precisionFromProto(settingsProto),
+				...precisionFromProto(settingsProto, STAT_WEIGHTS_PRECISION_DEFAULTS),
 			});
 		}
 	}
 
 	toProto(): SavedStatWeightSettings {
-		const { precisionMode, iterations, targetCi, maxIterationMultiplier } = this.precision;
 		return SavedStatWeightSettings.create({
 			apiVersion: CURRENT_API_VERSION,
 			excludedStats: this.excludedStats,
 			excludedPseudoStats: this.excludedPseudoStats,
-			precisionMode: precisionModeToProto(precisionMode),
-			iterations,
-			targetCi,
-			maxIterationMultiplier,
+			...precisionToProto(this.precision),
 		});
 	}
 

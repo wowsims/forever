@@ -1,4 +1,6 @@
+import { PrecisionOptions } from '@features/components/PrecisionOptions';
 import { showsEpRatios } from '@features/results/model/sim_results';
+import { runningReadout } from '@features/results/model/target_precision';
 import { StatFilterPopover, useStatFilter } from '@features/stat-filters';
 import { ErrorOutcomeType, type ProgressMetrics, type StatWeightsResult } from '@generated/proto/api';
 import { ItemSlot, Stat } from '@generated/proto/common';
@@ -9,9 +11,10 @@ import { usePlayerStore } from '@sim/hooks/usePlayerStore';
 import { useSimStore } from '@sim/hooks/useSimStore';
 import { useStatWeights } from '@sim/hooks/useStatWeights';
 import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
-import { Stats } from '@sim/proto/stats';
+import { useUiStore } from '@sim/hooks/useUiStore';
+import { Stats, UnitStat } from '@sim/proto/stats';
 import { precisionRunnable } from '@sim/settings/precision';
-import type { StatWeightActionSettings } from '@sim/settings/stat_weight_settings';
+import { STAT_WEIGHTS_PRECISION_DEFAULTS, type StatWeightActionSettings } from '@sim/settings/stat_weight_settings';
 import { subscribeAll, subscribePlayerField, subscribeStatWeightsChange } from '@sim/state/subscriptions';
 import { timeRemainingAtRate } from '@sim/utils/math';
 import { Button } from '@ui-kit/Button';
@@ -42,9 +45,9 @@ import {
 } from '../../model/ep_math';
 import { epFilterScope, withWeaponSkillEpPseudoStats } from '../../model/ep_unit_stats';
 import { statsTableColumns } from '../../model/stats_table';
-import { PrecisionOptions } from '../PrecisionOptions';
 import { SavedEpWeights } from '../SavedEpWeights';
 import { EpReferenceOptions } from './EpReferenceOptions';
+import { type EpStatProgressHandle, HandleEpStatProgress } from './EpStatProgress';
 import { EpWeightsOptions } from './EpWeightsOptions';
 import { EpWeightsTable } from './EpWeightsTable';
 import { StatsType } from './types';
@@ -52,10 +55,10 @@ import { buildEpColumns, EP_TOOLTIP_ID } from './utils';
 
 const precisionText = (key: string) => i18n.t(`sidebar.buttons.stat_weights.precision.${key}`);
 
-const trackerProgress = (metrics: ProgressMetrics): ProgressTrackerProgress => ({
-	title: `${metrics.completedSims} / ${metrics.totalSims} ${i18n.t('sidebar.buttons.stat_weights.modal.progress.simulations_complete')}`,
+const trackerProgress = (metrics: ProgressMetrics, powerTools: boolean): ProgressTrackerProgress => ({
 	current: metrics.completedIterations,
 	total: metrics.totalIterations,
+	readout: runningReadout(metrics, powerTools, i18n.t('sidebar.buttons.stat_weights.modal.ep')),
 });
 
 export interface EpWeightsDialogProps {
@@ -90,7 +93,9 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 	const [simResult, setSimResult] = useState<StatWeightsResult | null>(null);
 	const [progress, setProgress] = useState<ProgressTrackerState>({ stage: 'initializing' });
 	const progressRef = useRef<ProgressTrackerHandle>(null);
-	// When the run started and its iterations as last reported; Target ± raises the total as it plans each top-up pass.
+	const statProgressRef = useRef<EpStatProgressHandle>(null);
+	const powerTools = useUiStore('showPowerTools');
+	// When the run started and its iterations as last reported; Target ± moves the total as each round projects it.
 	const runCounts = useRef({ startedAt: 0, completed: 0, total: 0 });
 	const {
 		isRunning,
@@ -99,7 +104,11 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 		start: startStatWeights,
 	} = useStatWeights({
 		onProgress: metrics => {
-			progressRef.current?.setProgress(trackerProgress(metrics));
+			// The result's message carries no counts and no ±, so the bar keeps the last report until the dialog closes.
+			if (!metrics.finalWeightResult) {
+				progressRef.current?.setProgress(trackerProgress(metrics, powerTools));
+				statProgressRef.current?.setStats(metrics.weightStats);
+			}
 			// The result and error reports carry no counts.
 			if (metrics.totalIterations) Object.assign(runCounts.current, { completed: metrics.completedIterations, total: metrics.totalIterations });
 		},
@@ -125,7 +134,9 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 	const hpsReferenceStat = refStats.heal ?? epReferenceStat;
 	const epRatios = useStoreSubscribe(subscribePlayerField(player, 'epRatios'), () => player.getEpRatios());
 	const epWeights = usePlayerStore('epWeights');
-	const precision = useStoreSubscribe(subscribeStatWeightsChange(settings), () => settings.precision);
+	const savedPrecision = useStoreSubscribe(subscribeStatWeightsChange(settings), () => settings.precision);
+	// The precision block is a power tool; without it a calculation takes the defaults and leaves the saved precision alone.
+	const precision = powerTools ? savedPrecision : STAT_WEIGHTS_PRECISION_DEFAULTS;
 	const defaultIterations = useSimStore('iterations');
 
 	// `calculateEp` writes `epValues` from `weights`, which normalisation leaves alone.
@@ -187,7 +198,7 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 		let result: StatWeightsResult | null = null;
 		let runIterations = 0;
 		try {
-			runIterations = precision.iterations || sim.getIterations();
+			runIterations = precision.iterations || sim.getRunPrecision().iterations;
 			setProgress({ stage: 'running' });
 			result = await startStatWeights({
 				epStats: epStats.filter(stat => !settings.isStatExcludedFromCalc(stat)),
@@ -282,18 +293,17 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 							{!editOnly && (
 								<>
 									<EpReferenceOptions epStats={epStats} epReferenceStat={epReferenceStat} displayMetrics={displayMetrics} />
-									<PrecisionOptions
-										value={precision}
-										onChange={patch => settings.setPrecision(patch)}
-										defaultIterations={defaultIterations}
-										idPrefix="ep-precision"
-										targetLabel={precisionText('target_ci')}
-										targetTooltip={precisionText('target_ci_tooltip')}
-										iterationsTooltip={precisionText('iterations_tooltip')}
-										maxMultiplierTooltip={precisionText('max_multiplier_tooltip')}
-										maxDecimalDigits={4}
-										disabled={isRunning}
-									/>
+									{powerTools && (
+										<PrecisionOptions
+											value={precision}
+											onChange={patch => settings.setPrecision(patch)}
+											defaultIterations={defaultIterations}
+											idPrefix="ep-precision"
+											text={precisionText}
+											maxDecimalDigits={4}
+											disabled={isRunning}
+										/>
+									)}
 								</>
 							)}
 						</div>
@@ -309,6 +319,7 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 					title={i18n.t('sidebar.buttons.stat_weights.modal.title')}
 					state={progress}
 					hasProgressBar
+					belowBar={<HandleEpStatProgress ref={statProgressRef} nameOf={unitStat => UnitStat.fromIndex(unitStat).getWeightName(player.getClass())} />}
 					afterElapsed={<TimeLeft secondsRemaining={secondsRemaining} />}
 					onCancel={onCancel}
 				/>
