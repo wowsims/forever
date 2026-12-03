@@ -33,8 +33,8 @@ var raids = []struct {
 // Phase 1 opens neither the Ahn'Qiraj war effort nor the Scourge Invasion. The quests filed under Silithus are the war
 // effort's Cenarion Hold quests. The zone's drops and vendors keep their own phase, since Valor's Rest has sold its
 // patterns since launch. The invasion's rewards cost the runes and insignias its mobs drop everywhere while it runs, so
-// those items are Unknown whatever their sources say, and its bosses spawn in their dungeons only while it runs, so
-// their drops are Unknown sources.
+// those items are Unknown whatever their sources say. Its bosses spawn in their dungeons only while it runs, so their
+// drops are Unknown.
 var unknownQuestZones = map[int32]bool{
 	1377: true, // Silithus.
 }

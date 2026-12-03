@@ -18,14 +18,13 @@ func init() {
 	forever.RegisterPotionsAndConjured()
 }
 
-func warriorWithConsumes(t *testing.T, consumes *proto.ConsumesSpec, mainHand, offHand int32, mobType proto.MobType) (*core.Simulation, *core.Character) {
+func warriorWithConsumes(t *testing.T, consumes *proto.ConsumesSpec, mainHand int32, mobType proto.MobType) (*core.Simulation, *core.Character) {
 	t.Helper()
 	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotOffHand+1)
 	for i := range items {
 		items[i] = &proto.ItemSpec{}
 	}
 	items[proto.ItemSlot_ItemSlotMainHand].Id = mainHand
-	items[proto.ItemSlot_ItemSlotOffHand].Id = offHand
 	sim := core.NewSim(&proto.RaidSimRequest{
 		SimOptions: &proto.SimOptions{RandomSeed: 1},
 		Raid: &proto.Raid{Parties: []*proto.Party{{
@@ -54,7 +53,7 @@ func bonusAgainstTarget(character *core.Character) stats.Stats {
 // Potion of Demon Slaying 9224 casts 11406. The item states no cooldown of its own, so the potion runs on the
 // spell's category timer and category cooldown.
 func TestPotionOfDemonSlayingIsAPotion(t *testing.T) {
-	sim, character := warriorWithConsumes(t, &proto.ConsumesSpec{OffensivePotId: 9224}, 0, 0, proto.MobType_MobTypeDemon)
+	sim, character := warriorWithConsumes(t, &proto.ConsumesSpec{OffensivePotId: 9224}, 0, proto.MobType_MobTypeDemon)
 	row := spelldata.MustFind(11406)
 
 	spell := character.GetSpell(core.ActionID{ItemID: 9224})
@@ -90,7 +89,7 @@ func TestPotionOfDemonSlayingIsAPotion(t *testing.T) {
 		t.Errorf("after the potion, the bonus against Demons is %v, want none", got)
 	}
 
-	undeadSim, againstUndead := warriorWithConsumes(t, &proto.ConsumesSpec{OffensivePotId: 9224}, 0, 0, proto.MobType_MobTypeUndead)
+	undeadSim, againstUndead := warriorWithConsumes(t, &proto.ConsumesSpec{OffensivePotId: 9224}, 0, proto.MobType_MobTypeUndead)
 	againstUndead.GetAuraByID(core.ActionID{SpellID: 11406}).Activate(undeadSim)
 	if got := bonusAgainstTarget(againstUndead); got != (stats.Stats{}) {
 		t.Errorf("under the potion, the bonus against Undead is %v, want none", got)

@@ -145,7 +145,7 @@ func TestInferPhases(t *testing.T) {
 		123: {unknownPhase, "a set whose every piece is above the item level cap stays Unknown"},
 		125: {phase1, "an open source the inputs give and the database item does not show makes it phase 1"},
 		126: {unknownPhase, "a drop from a boss of an event phase 1 does not hold is Unknown"},
-		127: {phase1, "such a boss's drop stays phase 1 beside an open drop"},
+		127: {phase1, "an item such a boss drops stays phase 1 beside an open drop"},
 	} {
 		if got := db.Items[id].Phase; got != want.phase {
 			t.Errorf("item %d has phase %d, want %d: %s", id, got, want.phase, want.why)
