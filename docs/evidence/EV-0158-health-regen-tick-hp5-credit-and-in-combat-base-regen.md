@@ -11,7 +11,7 @@
   2026-11-18 to 11-20), 71037 (the logs from the evening of 2026-11-20) and 71091 (the group logs of 2026-11-24 and
   11-25); the hotfix each player ran is not recorded
 - Date: 2026-09-27 to 2026-11-25
-- Pull request: #655
+- Pull request: #655, #1361
 
 ## Method
 
