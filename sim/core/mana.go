@@ -169,8 +169,12 @@ func (unit *Unit) MP5ManaRegenPerSecond() float64 {
 
 // Returns the rate of mana regen per second from spirit.
 func (unit *Unit) SpiritManaRegenPerSecond() float64 {
-	spirit := unit.stats[stats.Spirit]
-	return unit.baseManaPerSpirit*min(spirit, 50) + unit.bonusManaPerSpirit*max(spirit-50, 0)
+	return spiritRegen(unit.stats[stats.Spirit], unit.baseManaPerSpirit, unit.bonusManaPerSpirit)
+}
+
+// Spirit's mana and health regen: basePerSpirit for each of the first 50 Spirit, bonusPerSpirit for each above.
+func spiritRegen(spirit float64, basePerSpirit float64, bonusPerSpirit float64) float64 {
+	return basePerSpirit*min(spirit, 50) + bonusPerSpirit*max(spirit-50, 0)
 }
 
 // Innervate multiplies Spirit regen and MP5, but a periodic energize aura ticks its own amount under
