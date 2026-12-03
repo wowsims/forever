@@ -141,10 +141,10 @@ for another race's racial or an untaken talent.
   would come later (a Move line's looks every reaction time, or an event's look within a reaction time of the end;
   `DoNextAction` in `sim/core/apl.go`). That look reads the priority list as at any free GCD: the major cooldowns ready
   go, and a spell it casts on the GCD, most often the queued one, drops the queued spell (`Spell.Cast`). A rotation
-  with a Move line keeps looking every reaction time after an instant it casts there (`looksThroughGCD`), as
-  after a queued one. A step a Sequence or Strict Sequence queues sets the next look past the step
-  (`APLActionSequence.Execute`, `APLActionStrictSequence.GetNextAction`), so a major cooldown ready at that GCD's end
-  waits for the next one.
+  with a Move line, or a unit that moves, keeps looking every reaction time after an instant it casts there
+  (`looksThroughGCD`), as after a queued one. A step a Sequence or Strict Sequence queues sets the next look past
+  the step (`APLActionSequence.Execute`, `APLActionStrictSequence.GetNextAction`), so a major cooldown ready at that
+  GCD's end waits for the next one.
 - **A Strict Sequence starts only with the GCD within 400 ms and its first step ready**
   (`APLActionStrictSequence.IsReady` in `sim/core/apl_actions_sequences.go`, `MaxSpellQueueWindow`), then holds the
   rotation until its cast goes or its queued cast fires. If the cast can neither go nor be queued once the GCD is within

@@ -82,7 +82,7 @@ dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-AnkhofLife-1713"
  value: {
   dps: 985.07373
-  tps: 803.12272
+  tps: 803.11452
   dtps: 11.10215
  }
 }
@@ -209,8 +209,8 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Bolt'sChargedEyeball-280032"
  value: {
-  dps: 1016.94611
-  tps: 834.84658
+  dps: 1016.87995
+  tps: 834.78401
   dtps: 10.99449
  }
 }
@@ -345,8 +345,8 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-DeathmistRaiment"
  value: {
-  dps: 940.14976
-  tps: 768.97532
+  dps: 939.73531
+  tps: 768.65585
   dtps: 11.06298
   hps: 8.58722
  }
@@ -394,8 +394,8 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Demoniac'sThreads"
  value: {
-  dps: 968.82481
-  tps: 791.50039
+  dps: 968.09639
+  tps: 790.79124
   dtps: 11.25406
  }
 }
@@ -924,7 +924,7 @@ dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-ImplementsofUnspokenNames"
  value: {
   dps: 974.97195
-  tps: 803.64636
+  tps: 803.63816
   dtps: 11.08006
  }
 }
@@ -940,7 +940,7 @@ dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-IronweaveBattlesuit"
  value: {
   dps: 856.8583
-  tps: 696.39511
+  tps: 696.38692
   dtps: 11.27459
  }
 }
@@ -1068,7 +1068,7 @@ dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-LuckyShovelnoseTuft-280060"
  value: {
   dps: 986.36665
-  tps: 804.2207
+  tps: 804.2125
   dtps: 11.06198
  }
 }
@@ -1316,8 +1316,8 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-ShardoftheFallenStar-21891"
  value: {
-  dps: 1007.24157
-  tps: 824.95007
+  dps: 1007.26134
+  tps: 824.96911
   dtps: 11.51
  }
 }
@@ -1460,16 +1460,16 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-TheDefiler'sIntent"
  value: {
-  dps: 985.56801
-  tps: 803.25032
+  dps: 985.5813
+  tps: 803.33901
   dtps: 11.21594
  }
 }
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-TheHighlander'sIntent"
  value: {
-  dps: 985.56801
-  tps: 803.25032
+  dps: 985.5813
+  tps: 803.33901
   dtps: 11.21594
  }
 }
@@ -1492,8 +1492,8 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-ThePostmaster"
  value: {
-  dps: 941.60991
-  tps: 765.31261
+  dps: 941.09535
+  tps: 764.82345
   dtps: 11.36027
  }
 }
@@ -1525,7 +1525,7 @@ dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-Thunderbrew'sBootFlask-744"
  value: {
   dps: 985.57041
-  tps: 803.37815
+  tps: 803.36995
   dtps: 11.21842
  }
 }
@@ -1628,9 +1628,9 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-Average-Default"
  value: {
-  dps: 1027.22243
-  tps: 840.35722
-  dtps: 10.91599
+  dps: 1027.19357
+  tps: 840.33221
+  dtps: 10.91623
  }
 }
 dps_results: {

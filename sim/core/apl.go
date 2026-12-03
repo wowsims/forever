@@ -618,12 +618,12 @@ func (apl *APLRotation) DoNextAction(sim *Simulation) {
 	}
 }
 
-// Whether the pass left the next look of a rotation with a Move line at the GCD's end, as an instant it casts, a GCD
-// it extends (an item swap, Feral Charge) or a wand's wait at its channel end does. Such a rotation keeps looking
-// every reaction time through the GCD, as after a queued instant.
+// Whether the pass left the next look of a unit that moves or whose rotation has a Move line at the GCD's end, as an
+// instant it casts, a GCD it extends (an item swap, Feral Charge) or a wand's wait at its channel end does. Such a
+// unit keeps looking every reaction time through the GCD, as after a queued instant.
 func (apl *APLRotation) looksThroughGCD(sim *Simulation) bool {
 	unit := apl.unit
-	return apl.hasMove() && len(apl.controllingActions) == 0 && unit.Hardcast.Expires <= sim.CurrentTime &&
+	return (unit.Moving || apl.hasMove()) && len(apl.controllingActions) == 0 && unit.Hardcast.Expires <= sim.CurrentTime &&
 		!unit.IsChanneling() && unit.NextGCDAt() > sim.CurrentTime && unit.NextRotationActionAt() == unit.NextGCDAt()
 }
 
