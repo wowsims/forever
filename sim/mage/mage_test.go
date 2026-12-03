@@ -885,6 +885,41 @@ func TestCounterspellLandingIsHeard(t *testing.T) {
 	}
 }
 
+// The landing that starts an Arcane Missiles channel rolls Kindling Stave 11750, priced as an instant (EV-0219).
+func TestArcaneMissilesChannelStartRollsKindlingStave(t *testing.T) {
+	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
+	for i := range items {
+		items[i] = &proto.ItemSpec{}
+	}
+	items[proto.ItemSlot_ItemSlotMainHand].Id = 11750
+	sim, mage := newMageSimWearing(ArcaneTalents, longEncounter(1), &proto.EquipmentSpec{Items: items})
+	target := mage.CurrentTarget
+	channel := mage.GetSpell(core.ActionID{SpellID: arcaneMissilesBookRank.ID})
+	ignition := mage.GetSpell(core.ActionID{SpellID: 1300782})
+	if ignition == nil {
+		t.Fatal("11750 registers no 1300782")
+	}
+	mage.AutoAttacks.CancelAutoSwing(sim)
+	mage.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100})
+	mage.AddDynamicMod(core.SpellModConfig{Kind: core.SpellMod_PowerCost_Pct, FloatValue: -1}).Activate()
+
+	const channels = 2000
+	for range channels {
+		if !channel.Cast(sim, target) {
+			t.Fatalf("Arcane Missiles did not cast at %v", sim.CurrentTime)
+		}
+		stepFor(sim, 100*time.Millisecond)
+		channel.Dot(target).Deactivate(sim)
+		stepFor(sim, 1400*time.Millisecond)
+	}
+
+	chance := core.CastTimePPMChance(float64(spelldata.MustFind(1300781).RPPM), 0)
+	procs := float64(ignition.SpellMetrics[target.UnitIndex].Casts)
+	if mean, deviation := chance*channels, math.Sqrt(chance*(1-chance)*channels); math.Abs(procs-mean) > 4*deviation {
+		t.Errorf("%d channel starts procced it %.0f times, want about %.0f", channels, procs, mean)
+	}
+}
+
 // Frostfire Bolt's damage over time ticks meet the target's full resistance, so Spell Piercing beyond it
 // gives them its bonus.
 func TestFrostfireBoltTicksTakeTheSpellPiercingBonus(t *testing.T) {

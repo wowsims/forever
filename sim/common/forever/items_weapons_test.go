@@ -1140,8 +1140,8 @@ func TestMoonshadowStaveRollsLandedHarmfulSpellsOnTheirCastTime(t *testing.T) {
 }
 
 // Kindling Stave 11750 rolls 1300781 on each landed harmful spell at 1300781's procs per minute, priced
-// on the cast time of the landing spell's cast. A spell the game files state no defense type for never
-// rolls it, such as the landing that starts Arcane Missiles' channel. Each proc casts 1300782 at the enemy hit.
+// on the cast time of the landing spell's cast, a spell the game files state no defense type for too. Each proc
+// casts 1300782 at the enemy hit.
 func TestKindlingStaveRollsLandedHarmfulSpellsOnTheirCastTime(t *testing.T) {
 	const hurricaneTick, flamestrikeTick, flamestrikeCast = 1278759, 1279990, 10216
 	if !spelldata.MustFind(flamestrikeCast).IsAProc() {
@@ -1188,7 +1188,7 @@ func TestKindlingStaveRollsLandedHarmfulSpellsOnTheirCastTime(t *testing.T) {
 		{"spell fired as a proc whose row is one", firedAsAProc(core.ActionID{SpellID: hurricaneTick}, true), 0},
 		{"spell fired as a proc whose row is not one", firedAsAProc(core.ActionID{SpellID: flamestrikeTick}, false), 1},
 		{"Flamestrike pulse under its cast's id", firedAsAProc(core.ActionID{SpellID: flamestrikeCast, Tag: 1}, false), 1},
-		{"spell whose row states no defense type", func(spell *core.Spell) { spell.DefenseType = core.DefenseTypeNone }, 0},
+		{"spell whose row states no defense type", func(spell *core.Spell) { spell.DefenseType = core.DefenseTypeNone }, 1},
 	} {
 		t.Run(event.name, func(t *testing.T) {
 			sim, character, fire := wearer(t)
