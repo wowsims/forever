@@ -1635,16 +1635,16 @@ dps_results: {
 dps_results: {
  key: "TestAfflictionWrack-Average-Default"
  value: {
-  dps: 1033.76792
-  tps: 826.49171
-  dtps: 9.64666
+  dps: 1033.77086
+  tps: 826.49001
+  dtps: 9.64566
  }
 }
 dps_results: {
  key: "TestAfflictionWrack-Settings-Orc-aff_wrack-Wrack-aff_wrack-FullBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 651.36043
-  tps: 543.58804
+  dps: 651.03007
+  tps: 543.32903
   dtps: 9.07778
  }
 }
@@ -1667,22 +1667,22 @@ dps_results: {
 dps_results: {
  key: "TestAfflictionWrack-Settings-Orc-aff_wrack-Wrack-aff_wrack-NoBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 385.20166
-  tps: 343.05543
+  dps: 383.62328
+  tps: 341.72115
  }
 }
 dps_results: {
  key: "TestAfflictionWrack-Settings-Orc-aff_wrack-Wrack-aff_wrack-NoBuffs-20.0yards-LongSingleTarget"
  value: {
-  dps: 612.52746
-  tps: 507.23803
+  dps: 613.86403
+  tps: 507.9954
  }
 }
 dps_results: {
  key: "TestAfflictionWrack-Settings-Orc-aff_wrack-Wrack-aff_wrack-NoBuffs-20.0yards-ShortSingleTarget"
  value: {
-  dps: 676.35273
-  tps: 537.81354
+  dps: 676.39159
+  tps: 537.844
  }
 }
 dps_results: {

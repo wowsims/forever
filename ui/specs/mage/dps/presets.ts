@@ -64,7 +64,8 @@ export const OtherDefaults = {
 	distanceFromTarget: 20,
 	profession1: Profession.Engineering,
 	profession2: Profession.Tailoring,
-	reactionTimeMs: 100,
+	reactionTimeMs: 150,
+	reactionTimeMaxMs: 350,
 };
 
 export const DefaultConsumables = ConsumesSpec.create({

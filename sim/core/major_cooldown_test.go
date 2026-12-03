@@ -306,3 +306,36 @@ func TestInferCDTypeFromTheBuffedStats(t *testing.T) {
 		}
 	}
 }
+
+// With a Move line and a reaction time that does not divide the GCD, no look lands on the GCD's end, and the DPS
+// cooldown still goes off within a GCD of each time it is ready.
+func TestCooldownGoesAheadOfTheSpellQueuedForTheGCDEnd(t *testing.T) {
+	neverInFight := &proto.APLValue{Value: &proto.APLValue_Cmp{Cmp: &proto.APLValueCompare{
+		Op:  proto.APLValueCompare_OpLt,
+		Lhs: &proto.APLValue{Value: &proto.APLValue_CurrentTime{CurrentTime: &proto.APLValueCurrentTime{}}},
+		Rhs: constValue("0s"),
+	}}}
+	move := &proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: []*proto.APLListItem{{Action: &proto.APLAction{
+		Condition: neverInFight,
+		Action:    &proto.APLAction_Move{Move: &proto.APLActionMove{RangeFromTarget: constValue("30")}},
+	}}}}
+	sim, mages := newCooldownMages(nil, joinRotations(castRotation(fakeOffensiveID), castRotation(fakeInstantID), move))
+	caster := mages[0]
+	caster.ReactionTime = 200 * time.Millisecond
+	caster.reactEvery = time.Second // An event between GCDs starts the looks every reaction time.
+	if GCDDefault%caster.ReactionTime == 0 {
+		t.Fatalf("the reaction time %v divides the GCD", caster.ReactionTime)
+	}
+	if !caster.Rotation.hasMove() {
+		t.Fatalf("the rotation has no Move line")
+	}
+	sim.runOnce()
+
+	if got, want := caster.casts[fakeInstantID], int(cooldownMagesDuration/GCDDefault)+1; got != want {
+		t.Fatalf("the instant spell was cast %d times, want %d: once each GCD", got, want)
+	}
+	cooldown := caster.GetSpell(ActionID{SpellID: fakeOffensiveID}).CD.Duration
+	if got, want := caster.casts[fakeOffensiveID], int(cooldownMagesDuration/(cooldown+GCDDefault))+1; got < want {
+		t.Errorf("the DPS cooldown was used %d times, want at least %d: within a GCD of each time it is ready", got, want)
+	}
+}

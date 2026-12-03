@@ -239,8 +239,8 @@ dps_results: {
 dps_results: {
  key: "TestFFB-AllItems-Champion'sRegalia"
  value: {
-  dps: 785.76786
-  tps: 810.43134
+  dps: 786.00507
+  tps: 810.67368
  }
 }
 dps_results: {
@@ -730,8 +730,8 @@ dps_results: {
 dps_results: {
  key: "TestFFB-AllItems-GnomishBattleChicken-10725"
  value: {
-  dps: 905.35903
-  tps: 919.26092
+  dps: 904.69197
+  tps: 918.59563
  }
 }
 dps_results: {
@@ -905,8 +905,8 @@ dps_results: {
 dps_results: {
  key: "TestFFB-AllItems-LieutenantCommander'sRegalia"
  value: {
-  dps: 785.76786
-  tps: 810.43134
+  dps: 786.00507
+  tps: 810.67368
  }
 }
 dps_results: {
@@ -1115,8 +1115,8 @@ dps_results: {
 dps_results: {
  key: "TestFFB-AllItems-RiderofthePlaguelands"
  value: {
-  dps: 787.93557
-  tps: 816.77279
+  dps: 787.93721
+  tps: 816.77443
  }
 }
 dps_results: {
@@ -1241,8 +1241,8 @@ dps_results: {
 dps_results: {
  key: "TestFFB-AllItems-StormclothRegalia"
  value: {
-  dps: 738.41636
-  tps: 763.60276
+  dps: 737.36682
+  tps: 762.52766
  }
 }
 dps_results: {
@@ -1472,22 +1472,22 @@ dps_results: {
 dps_results: {
  key: "TestFFB-Average-Default"
  value: {
-  dps: 907.3893
-  tps: 936.05258
+  dps: 907.36184
+  tps: 936.02446
  }
 }
 dps_results: {
  key: "TestFFB-Settings-Gnome-preraid-Default-ffb-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 900.18744
-  tps: 928.33265
+  dps: 899.48455
+  tps: 927.58906
  }
 }
 dps_results: {
  key: "TestFFB-Settings-Gnome-preraid-Default-ffb-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 900.18744
-  tps: 928.33265
+  dps: 899.48455
+  tps: 927.58906
  }
 }
 dps_results: {
@@ -1500,15 +1500,15 @@ dps_results: {
 dps_results: {
  key: "TestFFB-Settings-Gnome-preraid-Default-ffb-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 329.39512
-  tps: 338.99759
+  dps: 327.78133
+  tps: 337.3649
  }
 }
 dps_results: {
  key: "TestFFB-Settings-Gnome-preraid-Default-ffb-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 329.39512
-  tps: 338.99759
+  dps: 327.78133
+  tps: 337.3649
  }
 }
 dps_results: {
@@ -1542,15 +1542,15 @@ dps_results: {
 dps_results: {
  key: "TestFFB-Settings-HighOrderSkyborne-preraid-Default-ffb-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 344.12656
-  tps: 353.81042
+  dps: 344.05566
+  tps: 353.7416
  }
 }
 dps_results: {
  key: "TestFFB-Settings-HighOrderSkyborne-preraid-Default-ffb-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 344.12656
-  tps: 353.81042
+  dps: 344.05566
+  tps: 353.7416
  }
 }
 dps_results: {

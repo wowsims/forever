@@ -235,7 +235,8 @@ export const OtherDefaults = {
 	profession1: Profession.Engineering,
 	profession2: Profession.Blacksmithing,
 	distanceFromTarget: 25,
-	reactionTime: 100,
+	reactionTime: 150,
+	reactionTimeMax: 350,
 };
 
 export const DefaultSettings: PresetSettings = {
@@ -252,6 +253,7 @@ export const DefaultSettings: PresetSettings = {
 		profession2: OtherDefaults.profession2,
 		distanceFromTarget: OtherDefaults.distanceFromTarget,
 		reactionTimeMs: OtherDefaults.reactionTime,
+		reactionTimeMaxMs: OtherDefaults.reactionTimeMax,
 	},
 };
 

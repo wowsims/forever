@@ -83,7 +83,10 @@ func (action *APLActionSequence) Execute(sim *Simulation) {
 		oldFunc := queueAction.OnAction
 		queueAction.OnAction = func(sim *Simulation) {
 			oldFunc(sim)
-			action.curIdx++
+			// A step dropped for a major cooldown that went ahead of it runs again.
+			if !action.unit.QueuedSpell.dropped {
+				action.curIdx++
+			}
 			queueAction.OnAction = oldFunc
 		}
 		// After a hardcast the rotation still looks at its end, where major cooldowns can go.

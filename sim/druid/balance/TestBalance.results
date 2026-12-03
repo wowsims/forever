@@ -946,7 +946,7 @@ dps_results: {
 dps_results: {
  key: "TestBalance-AllItems-GnomishBattleChicken-10725"
  value: {
-  dps: 893.95081
+  dps: 893.934
   tps: 881.28171
   dtps: 7.62461
  }
@@ -2120,8 +2120,8 @@ dps_results: {
 dps_results: {
  key: "TestBalance-Settings-NightElf-default-Standard-default-NoBuffs-20.0yards-LongSingleTarget"
  value: {
-  dps: 497.13855
-  tps: 488.668
+  dps: 497.11713
+  tps: 488.64701
  }
 }
 dps_results: {
@@ -2164,8 +2164,8 @@ dps_results: {
 dps_results: {
  key: "TestBalance-Settings-Tauren-default-Standard-default-NoBuffs-20.0yards-LongSingleTarget"
  value: {
-  dps: 490.16285
-  tps: 481.85959
+  dps: 490.10324
+  tps: 481.80118
  }
 }
 dps_results: {
@@ -2208,8 +2208,8 @@ dps_results: {
 dps_results: {
  key: "TestBalance-Settings-WindshaperSkyborne-default-Standard-default-NoBuffs-20.0yards-LongSingleTarget"
  value: {
-  dps: 488.07725
-  tps: 479.76015
+  dps: 487.92616
+  tps: 479.61208
  }
 }
 dps_results: {

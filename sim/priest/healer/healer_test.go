@@ -78,6 +78,7 @@ func raidHealingRequest(buildFile string, talents string) *proto.RaidSimRequest 
 			HealingModel:       build.HealingModel,
 			DistanceFromTarget: build.StartingDistance,
 			ReactionTimeMs:     build.ReactionTimeMs,
+			ReactionTimeMaxMs:  build.ReactionTimeMaxMs,
 		},
 		build.SpecOptions.SpecOptions,
 	)

@@ -94,6 +94,7 @@ func readDefaultBuild() core.CharacterSuiteConfig {
 		Encounter:          core.EncounterCombo{Label: "default", Encounter: settings.GetEncounter()},
 		StartingDistance:   player.GetDistanceFromTarget(),
 		ReactionTimeMs:     player.GetReactionTimeMs(),
+		ReactionTimeMaxMs:  player.GetReactionTimeMaxMs(),
 		ChannelClipDelayMs: player.GetChannelClipDelayMs(),
 		Consumables:        player.GetConsumables(),
 		IndividualBuffs:    player.GetBuffs(),

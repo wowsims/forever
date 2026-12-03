@@ -405,6 +405,7 @@ func GetTestBuildFromJSON(class proto.Class, dir string, file string, itemFilter
 		},
 		StartingDistance:   simSettings.Player.DistanceFromTarget,
 		ReactionTimeMs:     simSettings.Player.ReactionTimeMs,
+		ReactionTimeMaxMs:  simSettings.Player.ReactionTimeMaxMs,
 		ChannelClipDelayMs: simSettings.Player.ChannelClipDelayMs,
 
 		Consumables:     simSettings.Player.Consumables,

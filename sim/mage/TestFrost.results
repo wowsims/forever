@@ -730,8 +730,8 @@ dps_results: {
 dps_results: {
  key: "TestFrost-AllItems-GnomishBattleChicken-10725"
  value: {
-  dps: 858.83006
-  tps: 779.70437
+  dps: 858.58011
+  tps: 779.21245
  }
 }
 dps_results: {
@@ -926,8 +926,8 @@ dps_results: {
 dps_results: {
  key: "TestFrost-AllItems-Linken'sBoomerang-11905"
  value: {
-  dps: 839.19837
-  tps: 774.82746
+  dps: 840.60232
+  tps: 776.09103
  }
 }
 dps_results: {
@@ -1500,15 +1500,15 @@ dps_results: {
 dps_results: {
  key: "TestFrost-Settings-Gnome-preraid-Default-frost-NoBuffs-30.0yards-LongMultiTarget"
  value: {
-  dps: 2329.29195
-  tps: 2103.56965
+  dps: 2328.03994
+  tps: 2102.44283
  }
 }
 dps_results: {
  key: "TestFrost-Settings-Gnome-preraid-Default-frost-NoBuffs-30.0yards-LongSingleTarget"
  value: {
-  dps: 386.40383
-  tps: 354.90897
+  dps: 386.46537
+  tps: 354.96436
  }
 }
 dps_results: {
@@ -1542,15 +1542,15 @@ dps_results: {
 dps_results: {
  key: "TestFrost-Settings-Gnome-preraid-Default-frost_book_ranks-NoBuffs-30.0yards-LongMultiTarget"
  value: {
-  dps: 2372.46777
-  tps: 2142.66155
+  dps: 2372.17406
+  tps: 2142.39721
  }
 }
 dps_results: {
  key: "TestFrost-Settings-Gnome-preraid-Default-frost_book_ranks-NoBuffs-30.0yards-LongSingleTarget"
  value: {
-  dps: 389.93254
-  tps: 358.31181
+  dps: 389.78894
+  tps: 358.18257
  }
 }
 dps_results: {
@@ -1584,15 +1584,15 @@ dps_results: {
 dps_results: {
  key: "TestFrost-Settings-HighOrderSkyborne-preraid-Default-frost-NoBuffs-30.0yards-LongMultiTarget"
  value: {
-  dps: 2372.7071
-  tps: 2143.02522
+  dps: 2369.52484
+  tps: 2140.16443
  }
 }
 dps_results: {
  key: "TestFrost-Settings-HighOrderSkyborne-preraid-Default-frost-NoBuffs-30.0yards-LongSingleTarget"
  value: {
-  dps: 385.55258
-  tps: 354.17947
+  dps: 384.57255
+  tps: 353.17882
  }
 }
 dps_results: {
@@ -1626,15 +1626,15 @@ dps_results: {
 dps_results: {
  key: "TestFrost-Settings-HighOrderSkyborne-preraid-Default-frost_book_ranks-NoBuffs-30.0yards-LongMultiTarget"
  value: {
-  dps: 2385.93696
-  tps: 2154.69048
+  dps: 2372.34644
+  tps: 2142.46451
  }
 }
 dps_results: {
  key: "TestFrost-Settings-HighOrderSkyborne-preraid-Default-frost_book_ranks-NoBuffs-30.0yards-LongSingleTarget"
  value: {
-  dps: 388.42928
-  tps: 356.49637
+  dps: 388.39583
+  tps: 356.46248
  }
 }
 dps_results: {

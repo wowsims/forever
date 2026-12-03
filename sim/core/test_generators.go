@@ -124,7 +124,16 @@ type SettingsCombos struct {
 	Cooldowns         *proto.Cooldowns
 	Profession1       proto.Profession
 	Profession2       proto.Profession
-	ReactionTimeMs    int32 // 100 when unset.
+	ReactionTimeMs    int32 // With ReactionTimeMaxMs, 150 to 350 when unset.
+	ReactionTimeMaxMs int32
+}
+
+// A reaction drawn between 150 and 350 ms when the suite sets none, as the site's defaults have it.
+func suiteReactionTimes(minMs, maxMs int32) (int32, int32) {
+	if minMs == 0 {
+		return 150, 350
+	}
+	return minMs, maxMs
 }
 
 func (combos *SettingsCombos) NumTests() int {
@@ -191,6 +200,7 @@ func (combos *SettingsCombos) GetTest(testIdx int) (string, *proto.ComputeStatsR
 	encounterCombo := combos.Encounters[encounterIdx]
 	testNameParts = append(testNameParts, encounterCombo.Label)
 
+	reactionTimeMs, reactionTimeMaxMs := suiteReactionTimes(combos.ReactionTimeMs, combos.ReactionTimeMaxMs)
 	rsr := &proto.RaidSimRequest{
 		Raid: SinglePlayerRaidProto(
 			WithSpec(&proto.Player{
@@ -207,7 +217,8 @@ func (combos *SettingsCombos) GetTest(testIdx int) (string, *proto.ComputeStatsR
 				ItemSwap:           itemSwapSetCombo.ItemSwap,
 				EnableItemSwap:     enableItemSwap,
 				DistanceFromTarget: startingDistance,
-				ReactionTimeMs:     TernaryInt32(combos.ReactionTimeMs != 0, combos.ReactionTimeMs, 100),
+				ReactionTimeMs:     reactionTimeMs,
+				ReactionTimeMaxMs:  reactionTimeMaxMs,
 				ChannelClipDelayMs: 50,
 			}, specOptionsCombo.SpecOptions),
 			buffsCombo.Party,
@@ -503,6 +514,7 @@ type CharacterSuiteConfig struct {
 	ItemSwapSet        ItemSwapSetCombo
 	StartingDistance   float64
 	ReactionTimeMs     int32
+	ReactionTimeMaxMs  int32
 	ChannelClipDelayMs int32
 
 	Consumables     *proto.ConsumesSpec
@@ -543,6 +555,7 @@ func (config CharacterSuiteConfig) defaultPlayerAndRaid() (*proto.Player, *proto
 	partyBuffs := Ternary(config.PartyBuffs != nil, config.PartyBuffs, FullPartyBuffs)
 	debuffs := Ternary(config.Debuffs != nil, config.Debuffs, FullDebuffs)
 
+	reactionTimeMs, reactionTimeMaxMs := suiteReactionTimes(config.ReactionTimeMs, config.ReactionTimeMaxMs)
 	defaultPlayer := WithSpec(
 		&proto.Player{
 			Class:          config.Class,
@@ -561,7 +574,8 @@ func (config CharacterSuiteConfig) defaultPlayerAndRaid() (*proto.Player, *proto
 
 			InFrontOfTarget:    config.InFrontOfTarget,
 			DistanceFromTarget: config.StartingDistance,
-			ReactionTimeMs:     TernaryInt32(config.ReactionTimeMs != 0, config.ReactionTimeMs, 100),
+			ReactionTimeMs:     reactionTimeMs,
+			ReactionTimeMaxMs:  reactionTimeMaxMs,
 			ChannelClipDelayMs: TernaryInt32(config.ChannelClipDelayMs != 0, config.ChannelClipDelayMs, 50),
 		},
 		config.SpecOptions.SpecOptions)
@@ -653,6 +667,7 @@ func FullCharacterTestSuiteGenerator(configs []CharacterSuiteConfig) []TestGener
 				Profession1:       Ternary(config.Profession1 != proto.Profession_ProfessionUnknown, config.Profession1, proto.Profession_Engineering),
 				Profession2:       config.Profession2,
 				ReactionTimeMs:    config.ReactionTimeMs,
+				ReactionTimeMaxMs: config.ReactionTimeMaxMs,
 			},
 		})
 		// We only run these tests for the first test
