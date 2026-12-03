@@ -932,7 +932,7 @@ describe('EpWeightsDialog', () => {
 				fireEvent.click(calculate());
 			});
 
-			expect(player.computeStatWeights.mock.calls[0][4]).toMatchObject({ targetEpCi: 0.05, maxIterationMultiplier: 0 });
+			expect(player.computeStatWeights.mock.calls[0][4]).toMatchObject({ targetEpCi: 0.1, maxIterationMultiplier: 0 });
 			expect(player.computeStatWeights.mock.calls[0][4]).not.toHaveProperty('iterations');
 			expect(settings.precision.iterations).toBe(4000);
 		});

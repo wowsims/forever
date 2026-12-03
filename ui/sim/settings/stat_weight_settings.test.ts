@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { Player } from '../player/player';
 import { UnitStat } from '../proto/stats';
 import { createSimStore } from '../state/sim_store';
-import { StatWeightActionSettings } from './stat_weight_settings';
+import { STAT_WEIGHTS_PRECISION_DEFAULTS, StatWeightActionSettings } from './stat_weight_settings';
 
 const KEY = 'stat-weight-settings-test';
 
@@ -22,7 +22,7 @@ const settingsOn = (storage: Map<string, string>) => {
 
 describe('StatWeightActionSettings precision', () => {
 	it('starts on Target ± with the default target and no multiplier cap', () => {
-		expect(settingsOn(new Map()).precision).toEqual({ precisionMode: 'target', iterations: 0, target: 0.05, maxIterationMultiplier: 0 });
+		expect(settingsOn(new Map()).precision).toEqual({ precisionMode: 'target', iterations: 0, target: 0.1, maxIterationMultiplier: 0 });
 	});
 
 	it('loads back what it stored, next to the excluded stats', () => {
@@ -43,7 +43,7 @@ describe('StatWeightActionSettings precision', () => {
 		const loaded = settingsOn(storage);
 		loaded.load();
 
-		expect(loaded.precision).toEqual({ precisionMode: 'target', iterations: 0, target: 0.05, maxIterationMultiplier: 0 });
+		expect(loaded.precision).toEqual({ precisionMode: 'target', iterations: 0, target: 0.1, maxIterationMultiplier: 0 });
 		expect(loaded.excludedStats).toEqual([Stat.StatAgility]);
 	});
 
@@ -77,7 +77,7 @@ describe('StatWeightActionSettings precision', () => {
 	it('does not rewrite storage for a patch that changes nothing', () => {
 		const storage = new Map<string, string>();
 		const settings = settingsOn(storage);
-		settings.setPrecision({ target: 0.05 });
+		settings.setPrecision({ target: STAT_WEIGHTS_PRECISION_DEFAULTS.target });
 
 		expect(storage.has(KEY)).toBe(false);
 	});
