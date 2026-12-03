@@ -57,6 +57,15 @@ var EnchantProcs = []EnchantProc{
 		Source: "observed",
 	},
 	{
+		EnchantID: 1894,
+		SpellID:   20005,
+		Kind:      RatePPM,
+		Value:     1, // TODO: Measure on another weapon speed; EV-0250 has one 1.8 s weapon, where procs per minute and a flat chance read the same.
+		Reason: "Icy Chill: 20005 states no proc chance, and the tooltip says 'often'; fitted over all hits of " +
+			"one paladin, the seal hits rolling as the sim's do; a log fit not yet validated (EV-0250)",
+		Source: "observed",
+	},
+	{
 		EnchantID: 8217,
 		SpellID:   1248806,
 		Kind:      RateChance,

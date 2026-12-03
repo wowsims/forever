@@ -577,6 +577,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestAffliction-AllItems-EnchantWeapon-IcyChill-1894"
+ value: {
+  dps: 854.56473
+  tps: 666.57169
+  dtps: 8.47258
+ }
+}
+dps_results: {
  key: "TestAffliction-AllItems-EnchantWeapon-Insight-8216"
  value: {
   dps: 853.13236

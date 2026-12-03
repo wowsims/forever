@@ -705,6 +705,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralBear-AllItems-EnchantWeapon-IcyChill-1894"
+ value: {
+  dps: 462.26688
+  tps: 2343.58919
+  dtps: 315.94946
+  hps: 105.1711
+ }
+}
+dps_results: {
  key: "TestFeralBear-AllItems-EnchantWeapon-Insight-8216"
  value: {
   dps: 463.15289
