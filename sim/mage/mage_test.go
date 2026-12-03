@@ -923,8 +923,8 @@ func TestArcaneMissilesChannelStartRollsKindlingStave(t *testing.T) {
 	}
 }
 
-// Enchant Weapon - Insight 8216 rolls on an Arcane Missiles channel's start and never on its missiles (EV-0229).
-func TestInsightRollsOnArcaneMissilesStartAndNotOnItsMissiles(t *testing.T) {
+// Insight on Arcane Missiles in EV-0229.
+func TestInsightRollsOnArcaneMissilesStartAndOnItsMissiles(t *testing.T) {
 	const staff = 1613
 	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
 	for i := range items {
@@ -966,8 +966,9 @@ func TestInsightRollsOnArcaneMissilesStartAndNotOnItsMissiles(t *testing.T) {
 	if mean, deviation := chance*channels, math.Sqrt(chance*(1-chance)*channels); math.Abs(float64(starts)-mean) > 4*deviation {
 		t.Errorf("%d channel starts procced Insight %d times, want about %.0f", channels, starts, mean)
 	}
-	if missiles != 0 {
-		t.Errorf("the missiles of %d channels procced Insight after %d of them, want none", channels, missiles)
+	perMissile := 1 - math.Pow(1-chance, float64(arcaneMissilesBookRank.Duration()/arcaneMissilesBookRank.PeriodicEffect().Period()))
+	if mean, deviation := perMissile*channels, math.Sqrt(perMissile*(1-perMissile)*channels); math.Abs(float64(missiles)-mean) > 4*deviation {
+		t.Errorf("the missiles of %d channels procced Insight after %d of them, want about %.0f", channels, missiles, mean)
 	}
 }
 

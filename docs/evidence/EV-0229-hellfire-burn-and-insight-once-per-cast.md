@@ -3,8 +3,8 @@
 - Claim: Hellfire's burn on the caster (effect 2 of the channel row, 11684 at rank 3) takes the caster's Fire damage
   done modifiers and crits for the caster's spell crit damage, ×2 with Ruin and ×1.5 without. Enchant Weapon - Insight
   8216 rolls its trigger 1248758 once per cast, on a heal or a hit, however many targets the cast reaches, and a
-  hit of a spell 40 or more levels under the wearer rolls nothing. An Arcane Missiles channel rolls it at its start, and
-  its missiles never do.
+  hit of a spell 40 or more levels under the wearer rolls nothing. An Arcane Missiles channel rolls it at its start and
+  at each missile's cast.
 - Sources: a combat log of a group (Flexi): three warlocks at level 60 (Destruction and Demonology with Ruin 5,
   Affliction without Ruin, Affliction and Destruction with Ruin 5 on Hellfire rank 2), and three Insight wearers, a
   Restoration and Balance druid, a Restoration shaman and a Holy priest below level 60
@@ -89,26 +89,32 @@ rank 1 (spell level 40) on 4 of 8, Mage Armor on 7 of 22, and Blink, Mana Shield
 
 ## Count of the 2026-11-16 to 2026-12-03 reports
 
-- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000): the streams of 12 mage wearers in HANhFyMdmPaztgWY,
-  KyqPxrhM6JCLTp7Y, Rkx2G4MnL3K9NgbB, TLA3h16VtQBgMdjG, WNnqFrVJ24cAGp9k, XY9QH8jG72tgP1TJ, ZAarC1VDMWXbYkzK,
-  cKG7yDArxfqhJPp6 and wr2Xh84BW6vRtbZ9, and the caster events of 97 mage wearers in 49 reports, too many to list
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000): the streams of 12 mage wearers in 2jL7TrZMxAR3khbt,
+  cKG7yDArxfqhJPp6, fkDFRWAw9KjvhPZT, HANhFyMdmPaztgWY, KyqPxrhM6JCLTp7Y, pQyRcKAC28BxT7MP, Rkx2G4MnL3K9NgbB,
+  TLA3h16VtQBgMdjG, WNnqFrVJ24cAGp9k, wr2Xh84BW6vRtbZ9, XY9QH8jG72tgP1TJ and ZAarC1VDMWXbYkzK, and the caster events of
+  97 mage wearers in 96 reports, too many to list
 - Game build: 1.60.1.70938 to 1.60.1.71139 by report date, with the date each build went live in EV-0243; the hotfix
   each player ran is not recorded
 - Date: 2026-11-16 to 2026-12-03
 - Pull request: #1368
 
-The wearer streams run EV-0025's §Count of the 2026-11-11 to 2026-12-01 reports, a channel counting only with the 45 s
-cooldown ready: 4 of 13 lone channel starts gain the buff, all within 30 ms of the start, and 4 of 79 lone missiles.
+An Arcane Missiles channel logs nothing as it starts; each missile logs a cast as the channel fires it and its landing
+0.1 to 1.5 s later. In the wearer streams a channel is a run of missile casts no more than 1.1 s apart, and starts are
+counted as EV-0025's §Count of the 2026-11-11 to 2026-12-01 reports counts them, with the 45 s cooldown ready. A
+missile cast counts when no gain of buff 1299796 fell in the 45 s before it, and it gains when an apply or refresh logs
+within 10 ms of it.
+
+| Roll                                                        | Counted | Gains |
+| ----------------------------------------------------------- | ------: | ----: |
+| Channel start                                               |      13 |     4 |
+| First missile's cast                                        |      53 |    15 |
+| A later missile's cast                                      |     106 |    38 |
+| A later missile's cast, not the last, runs of five or fewer |      84 |    30 |
+
+Each of the 41 gains inside a channel logs within 10 ms of a missile's cast, and 24 of the 30 in the last row have no
+missile landing within 60 ms.
 
 The caster events hold no casts, so a channel there is a run of three or more missile landings no more than 1.2 s
-apart. It counts when the cooldown is ready 2.5 s before its first landing and no other landing of the mage comes in
-those 2.5 s; it gains at the start when the buff is applied or refreshed 2.5 s to 0.1 s before the first landing, and on
-a missile when that comes within 60 ms after one of its landings.
-
-| Channels with the cooldown ready | Gain at the start | No gain at the start | Of those, a gain on a missile |
-| -------------------------------: | ----------------: | -------------------: | ----------------------------: |
-|                              108 |                64 |                   44 |                             2 |
-
-Five missiles rolling 35% each would gain on about 88% of the 44. Lone missiles with the cooldown ready gain on 23 of
-697 (3.3%). The start's 64 of 108 reads above 35%, which this count does not explain; caster events show no cast that
-lands nothing, so a roll on one just before the channel would count as the start's.
+apart, counted when the cooldown is ready 2.5 s before its first landing and no other landing of the mage comes in
+those 2.5 s. 64 of 108 gain 2.5 s to 0.1 s before the first landing, a window that holds the start and the first
+missile's cast, where two rolls at 35% give 62.
