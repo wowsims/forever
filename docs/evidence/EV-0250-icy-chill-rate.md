@@ -1,7 +1,7 @@
 # EV-0250: Icy Chill's proc rate
 
-- Claim: Enchant Weapon - Icy Chill 1894 casts Chilled 20005 at 1 proc per minute, priced on the weapon's base speed,
-  with Seal of Fury's hits rolling it.
+- Claim: Enchant Weapon - Icy Chill 1894 casts Chilled 20005 at 1 proc per minute on a 1.8 s weapon, read as procs per
+  minute on the weapon's base speed, with Seal of Fury's hits rolling it.
 - Sources: one combat log of a group in Stratholme, logged with advanced combat logging: a level 60 Protection paladin
   in Seal of Fury, wearing Sageblade 22383 (1.8 s) with Icy Chill in the main hand and a shield
 - Game build: 1.60.1 (the log's header gives no build number); hotfix not recorded
@@ -13,13 +13,14 @@ same, so the log cannot tell them apart. No count of public reports (Warcraft Lo
 
 The method is EV-0228's. The rate is the procs over Σ(1.8 s ÷ 60) of the rolling hits: the paladin's landed main-hand
 white swings (Reckoning's extra swings among them), Holy Strikes, Windfury Totem hits and Seal of Fury's hits, each one
-roll. A proc is a Chilled event from the paladin: applied (125), refreshed on a target that still had it (17), or
-resisted or immune (6). Killing blows are kept, so these target-side procs read a few percent low. With Seal of Fury's
-hits left out of the rolls, the rate reads 1.68 [1.43, 1.96].
+roll. A proc is a Chilled event from the paladin: applied (124), refreshed on a target that still had it (17), or
+resisted or immune (6). A killing blow is no roll, and a proc from 20 ms before one to 50 ms after it is dropped
+(EV-0153): 56 killing blows and 1 proc. With Seal of Fury's hits left out of the rolls, the rate reads 1.69 [1.44,
+1.98].
 
 | Enchant               | Procs | Rolls (white, Seal of Fury, Holy Strike, Windfury) | PPM [95%]         | Rate |
 | --------------------- | ----: | -------------------------------------------------- | ----------------- | ---: |
-| Icy Chill 1894, 20005 |   148 | 4,925 (2,285, 1,985, 352, 303)                     | 1.00 [0.85, 1.17] |    1 |
+| Icy Chill 1894, 20005 |   147 | 4,869 (2,258, 1,969, 347, 295)                     | 1.01 [0.86, 1.18] |    1 |
 
 Special attacks roll it: 9 procs land on a Holy Strike's target within 50 ms of the strike and 13 within 50 ms of a
 Windfury Totem hit, with no other rolling hit between. A white swing and its Seal of Fury hit land in the same
