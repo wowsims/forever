@@ -25,14 +25,14 @@ interface ComparedSet {
 	number: number;
 }
 
-// The items the set wears where the current gear wears something else, an enchant change included. A pair of slots
-// whose two items only change places changes nothing.
-export const changedItemLabels = (gear: Gear, current: Gear, canDualWield: boolean): string[] => {
+// The items the set wears where the current gear wears something else, an enchant change included. Rings or trinkets
+// that only change places change nothing; the weapons compare hand by hand.
+export const changedItemLabels = (gear: Gear, current: Gear): string[] => {
 	const items = gear.asSpec().items;
 	const worn = current.asSpec().items;
 	return gear.getItemSlots().flatMap(slot => {
 		const equipped = gear.getEquippedItem(slot);
-		return equipped && !itemSlotUnchanged(items, worn, slot, canDualWield) ? [formatBulkItemLabel(equipped)] : [];
+		return equipped && !itemSlotUnchanged(items, worn, slot) ? [formatBulkItemLabel(equipped)] : [];
 	});
 };
 

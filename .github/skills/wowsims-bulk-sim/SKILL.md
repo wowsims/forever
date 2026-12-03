@@ -237,8 +237,7 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   together until every adjacent pair is settled or the cap. A lower cap culls to the top N. The control
   holds 1 up to the combinations limit (`BulkTopResultsFieldView`), which keeps it inside the request's int32, and a
   `bulk-top-results.v1` blob that does not parse loads as nothing stored.
-- Each top result ships `paired_error_to_next_result` and `paired_error_to_baseline` (0 where the pair has no
-  spread), and `tie_group`, counted from 1 in rank order: walking the rows top down, a row joins the current group
+- Each top result ships `paired_error_to_baseline` (0 where the pair has no spread) and `tie_group`, counted from 1 in rank order: walking the rows top down, a row joins the current group
   while its paired difference to the group's first row is not past 3.0 paired standard errors, and leads the next
   group otherwise (`pastSettleZ`, the test that settles a pair's order; two rows with the same values tie), so a gap
   between 1.96 and 3.0 paired standard errors shows as tied too. One paired pass per row, so two neighbours across a
@@ -263,8 +262,9 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   above a group's first row, tied with it but not with the second, boxes with the first alone. Each row's ± is `stDevToConf95`, the unpaired error of its own
   mean, a different quantity from the grouping test.
 - A result row draws only the slots whose item differs from the current gear, in slot order, each with its slot's
-  name under it. A slot whose pair's two items only changed places (rings, trinkets, a dual wielder's weapons) counts
-  as unchanged, as in the Compare dialog (`itemSlotUnchanged`). A slot holding the same item with another enchant
+  name under it. A slot whose pair's two items only changed places (rings, trinkets) counts as unchanged, as in the
+  Compare dialog (`itemSlotUnchanged`). The weapons compare hand by hand, since a weapon's hand changes its damage, so
+  a hand swap draws both. A slot holding the same item with another enchant
   renders `GearChangeIcon`; a new item renders plainly; a slot the set empties renders an empty cell. Starting a run clears its mode's results and returns to the
   Setup pane; a finished run opens Results. Switching modes leaves Setup or Results open as it is (`BulkTabBody`).
 - The batch has two modes. Gear crosses the picked items and the enchant presets under the current encounter,
@@ -447,8 +447,8 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   set keeps one "S<N>" number across all encounters, by `bulkResultKey`. Under its number a Builds set names every
   part of its bundle, the gear set with the enchants it changes, the talents, the rotation and the settings, or a named
   bundle's name with the parts in its tooltip; a
-  Gear-mode set lists the items it changes (`changedItemLabels`); rings, trinkets or a dual wielder's weapons that
-  only change places count as unchanged, as in the result rows (`ui/features/bulk/model/gear/swappable_slots.ts`).
+  Gear-mode set lists the items it changes (`changedItemLabels`); rings or trinkets that only change places count as
+  unchanged and the weapons compare hand by hand, as in the result rows (`ui/features/bulk/model/gear/swappable_slots.ts`).
 - The Setup/Results tab strip spans the batch tab, and each pane has its own columns. Setup holds the settings
   sidebar, which in Builds is the run card alone. Results holds the ranking and the encounter list
   (`BulkEncounterResults`, a vertical, neutral-tone `ToggleGroup`), shown for one finished encounter too; picking a

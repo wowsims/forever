@@ -2,7 +2,7 @@
 // no locale loaded every string is its key.
 import { DistributionMetrics } from '@generated/proto/api';
 import { APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
-import { ItemSlot, ItemType, Race, Stat } from '@generated/proto/common';
+import { HandType, ItemSlot, ItemType, Race, Stat, WeaponType } from '@generated/proto/common';
 import { SavedSettings, UIEnchant, UIItem } from '@generated/proto/ui';
 import type { BulkEncounterResults, BulkGearSetup, BulkPlayerSettingsSetup, BulkRankedResult } from '@sim/bulk/types';
 import { EquippedItem } from '@sim/proto/equipped_item';
@@ -292,6 +292,36 @@ describe('BulkResults in Builds', () => {
 
 		const cells = within(rows()[0]).getAllByTestId('bulk-result-item');
 		expect(cells.map(cell => cell.nextElementSibling?.textContent)).toEqual(['slots.finger_1']);
+	});
+
+	it('draws both weapons with their slot names where the hands change places, and no ring where the rings do', async () => {
+		const shown = entry(CURRENT_SETTINGS_SETUP);
+		const [[raid], , [base]] = shown.results.chains;
+		const item = (id: number, type: ItemType) =>
+			new EquippedItem({
+				item: UIItem.create({
+					id,
+					name: `Item ${id}`,
+					type,
+					handType: HandType.HandTypeOneHand,
+					weaponType: WeaponType.WeaponTypeSword,
+					scalingOptions: { 0: { ilvl: 60 } },
+				}),
+			});
+		const wearing = (mainHand: number, offHand: number, finger1: number, finger2: number) =>
+			new Gear({
+				[ItemSlot.ItemSlotMainHand]: item(mainHand, ItemType.ItemTypeWeapon),
+				[ItemSlot.ItemSlotOffHand]: item(offHand, ItemType.ItemTypeWeapon),
+				[ItemSlot.ItemSlotFinger1]: item(finger1, ItemType.ItemTypeFinger),
+				[ItemSlot.ItemSlotFinger2]: item(finger2, ItemType.ItemTypeFinger),
+			});
+		const worn = wearing(20, 21, 11, 12);
+		const current = { ...base, gear: worn };
+		const swapped = { ...raid, gear: wearing(21, 20, 12, 11) };
+		await mount({ ...shown, results: { ...shown.results, chains: [[swapped], [current]], originalGearResults: current, currentGear: worn } });
+
+		const cells = within(rows()[0]).getAllByTestId('bulk-result-item');
+		expect(cells.map(cell => cell.nextElementSibling?.textContent)).toEqual(['slots.main_hand', 'slots.off_hand']);
 	});
 
 	it('equips the row’s gear setup, talents, rotation and settings with one build toast', async () => {

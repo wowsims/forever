@@ -438,11 +438,12 @@ func TestBulkRankingResultGroupsTheRowsTiedWithEachGroupsFirstRow(t *testing.T) 
 					continue
 				}
 				above := result.TopResults[i-1]
-				if above.PairedErrorToNextResult == 0 {
+				paired := pairedError(ranking.paired(above.CandidateIndex+1, row.CandidateIndex+1))
+				if paired == 0 {
 					continue
 				}
 				gap := above.DpsMetrics.Avg - row.DpsMetrics.Avg
-				if z := gap / above.PairedErrorToNextResult; z <= rounds.Z95 || z >= BulkRankingSettleZ {
+				if z := gap / paired; z <= rounds.Z95 || z >= BulkRankingSettleZ {
 					t.Errorf("%s, %s: the gap is %v paired standard errors, want it between Z95 and the settle z", tc.name, source, z)
 				}
 			}

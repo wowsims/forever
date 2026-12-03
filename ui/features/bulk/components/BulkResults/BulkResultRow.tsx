@@ -5,7 +5,6 @@ import { ResultMetricValue } from '@features/results/components/ResultMetricValu
 import i18n from '@i18n/config';
 import { translateSlotName } from '@i18n/localization';
 import type { BulkRankedResult, BulkResults } from '@sim/bulk/types';
-import { getBulkPlayerCanDualWield } from '@sim/bulk/utils';
 import { useSimHost } from '@sim/context/SimHostContext';
 import { useDisplayMetrics } from '@sim/hooks/useDisplayMetrics';
 import type { TalentsConfig } from '@sim/talents/config';
@@ -232,7 +231,6 @@ export const BulkResultRow = ({ result, results, beforeGroup, onActivateTab }: B
 	);
 	const delta = formatDeltaText(baseResult.dpsMetrics.avg, result.dpsMetrics.avg, 2, undefined, !test.isDiff, true);
 
-	const canDualWield = getBulkPlayerCanDualWield(host.player);
 	const resultAsSpec = result.gear.asSpec();
 	const originalEquipmentSpec = currentGear.asSpec();
 	// Gear-mode rows carry no settings; a Builds row names all four parts of its build, shared with every other row or not.
@@ -270,7 +268,7 @@ export const BulkResultRow = ({ result, results, beforeGroup, onActivateTab }: B
 			}}>
 			{!isBaseResult &&
 				resultAsSpec.items.map((spec, idx) => {
-					if (itemSlotUnchanged(resultAsSpec.items, originalEquipmentSpec.items, idx, canDualWield)) return null;
+					if (itemSlotUnchanged(resultAsSpec.items, originalEquipmentSpec.items, idx)) return null;
 
 					// The same item with a different enchant shows the compact change icon (enchant marker); a new
 					// item appearing at all already says the slot changed.

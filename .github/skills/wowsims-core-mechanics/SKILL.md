@@ -376,7 +376,9 @@ call order alone. The rulings the code follows are in `references/rulings.md`; t
 - **No proto3 `optional` field**: the `npx protoc` behind `make ui/generated/proto/api.ts` rejects it. "Unset means X"
   is a plain field whose zero value means none or the default, or a message-typed field.
 - **A new field takes the next free number at the end of its message**, and no field is dropped, moved or reused: the
-  sim is live in alpha and saved settings carry the numbers. The full ruling is in `references/rulings.md`.
+  sim is live in alpha and saved settings carry the numbers. A field, enum value or message that only travels within a
+  run (progress, results, a session's calls) may be removed with its number and name reserved, or renamed under its
+  number with its old name reserved, when the same change raises `current_version_number`. The full ruling is in `references/rulings.md`.
 - **`TestProtoVersioning` (`sim/core/proto_test.go`) runs `buf breaking` against master** (a deploy run: the master
   tip before its push, a release: the released commit). A breaking change fails unless `current_version_number` in
   `proto/common.proto` goes up with it, and a raised number with no breaking change fails too. After a raise,

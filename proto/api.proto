@@ -1190,11 +1190,11 @@ message BulkGearResult {
 	int32 candidate_index = 1;
 	EquipmentSpec gear = 2;
 	DistributionMetrics dps_metrics = 3;
-	// Standard error of the mean per-iteration DPS difference vs the next-ranked top result
-	// (candidates share seed sequences, so ranking questions use this paired error, which is
-	// far tighter than the per-result stdev). 0 when the pair's difference has no spread.
-	double paired_error_to_next_result = 4;
-	// Same, vs the baseline (currently equipped) gear.
+	reserved 4;
+	reserved "paired_error_to_next_result";
+	// Standard error of the mean per-iteration DPS difference vs the baseline (currently equipped) gear. Candidates
+	// share seed sequences, so this paired error is far tighter than the per-result stdev. 0 when the difference has no
+	// spread.
 	double paired_error_to_baseline = 5;
 	// Counted from 1 in rank order. A row whose order against the first row of the group above is not clear, at
 	// BulkRankingSettleZ paired standard errors, takes that group's number and shows as tied with that row.

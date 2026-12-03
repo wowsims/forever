@@ -104,8 +104,8 @@ func TestBulkSimRankingGivesTheSameResultOnAnyWorkerCount(t *testing.T) {
 	}
 }
 
-// The shown rows come by mean with metrics from their own values, the paired errors pair each row with the next and
-// with the baseline, and the step metrics hold the narrow and the sort step.
+// The shown rows come by mean with metrics from their own values, each with a paired error to the baseline, and the
+// step metrics hold the narrow and the sort step.
 func TestBulkSimRankingResultRanksTheShownRowsWithTheirPairedErrors(t *testing.T) {
 	request := bulkSimWeaponRequest(12, 10, 0)
 	result := runBulkRanking(request, bulkRankingCandidates(request), 3, 3, nil, simsignals.CreateSignals())
@@ -139,9 +139,6 @@ func TestBulkSimRankingResultRanksTheShownRowsWithTheirPairedErrors(t *testing.T
 		}
 		if row.PairedErrorToBaseline <= 0 {
 			t.Errorf("row %d has no paired error to the baseline", i)
-		}
-		if last := i == len(result.TopResults); last != (row.PairedErrorToNextResult == 0) {
-			t.Errorf("row %d paired error to the next row %v", i, row.PairedErrorToNextResult)
 		}
 		if i > 1 && row.DpsMetrics.Avg > result.TopResults[i-2].DpsMetrics.Avg {
 			t.Errorf("row %d ranks above a lower mean", i)
