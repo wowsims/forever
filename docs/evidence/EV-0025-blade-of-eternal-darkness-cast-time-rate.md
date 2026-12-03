@@ -3,7 +3,8 @@
 - Claim: Blade of Eternal Darkness 17780 procs 1.8 times a minute on the cast time of the cast that launched each landed
   harmful spell, at least 1.5 s, whether or not the spell deals damage; damage over time ticks, Ignite, wand shots and
   Hellfire Effect, a spell fired as a proc, never roll. An area channel's cast landing on each enemy is priced on 1 s,
-  as EV-0115 measures for Moonshadow Stave on Hurricane.
+  as EV-0115 measures for Moonshadow Stave on Hurricane. An Arcane Missiles channel rolls it at its start, priced as an
+  instant, and on each missile's landing.
 - Sources: Warcraft Logs Nq3C7bVGnvmyh2Pw, cvRTFb1qhGBKNkCD and JK1z96cCrj28tpBV, Forever dungeon reports of one mage;
   Pjd9MWAXgCYTcn7Z fights 244, 245, 247 and 248 and VRrgQJFbdXckaZq7 fights 1 and 2, of two warlocks;
   NTJzVdMZBQDaqG83 fight 2, of a priest; the combat log of the warlock in VRrgQJFbdXckaZq7, Maraudon, 2026-11-17, level
@@ -13,7 +14,7 @@
 - Date: 2026-11-14 for the mage reports and Pjd9MWAXgCYTcn7Z; 2026-11-17 for VRrgQJFbdXckaZq7, NTJzVdMZBQDaqG83 and the
   Maraudon log; 2026-11-18 for the Stratholme log
 - Pull request: #1007; the harmful spells that deal no damage, #1097; Hellfire and the Stratholme log, #1110
-- Later count: what Arcane Missiles rolls, §Count of the 2026-11-11 to 2026-11-26 reports
+- Later count: what Arcane Missiles rolls, §Count of the 2026-11-11 to 2026-12-01 reports
 
 On the three mage reports the blade is confirmed in the main hand by combatant info in 12 fights; the other fights with
 procs are inferred from those procs. There are 554 procs, each tied to the event at its timestamp.
@@ -118,18 +119,30 @@ lacks the Not a Proc attribute, so it is a spell fired as a proc. Arcane Missile
 second by their channel's periodic aura as Hellfire Effect is, and Flamestrike's periodic spell 1279990 carry that
 attribute, and both proc it on the mage reports.
 
-## Count of the 2026-11-11 to 2026-11-26 reports
+## Count of the 2026-11-11 to 2026-12-01 reports
 
 - Count: what Arcane Missiles rolls
-- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), every mage wearer's stream: cvRTFb1qhGBKNkCD,
-  Nq3C7bVGnvmyh2Pw, JK1z96cCrj28tpBV, rQcmf2q3M1JNp7xz, QjwpA7DPVfCZKkMy, GrYb4TX1ZhcqzFQv, bD4AfYM1QHdJpWac,
-  jfTHRg4qNbmtDKcz, thpfdBZg4C3nrzRY, dbrxgnVXcAP3LFa2, ykvAGjz9dmwB6hYL, QBdJpmVM31WY72fH, tdgRQcrLDf7qbWjY,
-  pmYfrNjGcVZ2qvkL, cTqwJd7hWF268ZaY, rZHTpCQD7kWmbfgd, BHFT64JQNyRMVaPD, the fights each wearer had the blade on
-- Game build: by report date as EV-0219 gives it; the hotfix each player ran is not recorded
-- Date: 2026-11-11 to 2026-11-26
-- Pull request: #1253
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the stream of every mage wearer with a lone channel
+  start: 4xfPVgmr6KqYHcW7, BKRPYgQ2jpkH3GyL, FJGmYcp1ajCVdv2R, HamPZrtQVg4xfzWT, JK1z96cCrj28tpBV, Nq3C7bVGnvmyh2Pw,
+  QjwpA7DPVfCZKkMy, ZC4r7ywYqMdgxpnf, bD4AfYM1QHdJpWac, cvRTFb1qhGBKNkCD, rQcmf2q3M1JNp7xz, tdgRQcrLDf7qbWjY
+- Game build: 1.60.1.70888 to 1.60.1.71139 by report date, with the date each build went live in EV-0243; the hotfix
+  each player ran is not recorded
+- Date: 2026-11-11 to 2026-11-28
+- Pull request: #1368
 
-Arcane Missiles rolls the blade on its missiles' landings alone. The game logs one cast for each missile, and a proc is
-timed by Engulfing Shadows' mana gain, which logs at the roll while its bolt flies. Of 1,509 procs, 112 come within
-60 ms after a missile landing and 1 within 60 ms after a missile's cast with no landing; a roll at the first missile's
-cast would add about 25 (2,764 missile casts, about 550 channels at five missiles each, 4.5 % a roll).
+An Arcane Missiles channel logs nothing as it starts; each missile logs a cast and, 0.1 to 1.5 s later, its landing. A
+channel is a run of two or more missile casts no more than 1.1 s apart, and it starts 1 s before its first missile, or
+0.5 s before it when its missiles come under 0.75 s apart (Missile Barrage), as EV-0098 times it. A start counts when
+the mage has no landing, heal or other cast of its own in the 1.5 s before the first missile, and it procs when the
+proc logs 1.4 s to 0.1 s before the first missile with no landing of the mage in the 60 ms before it. A missile counts
+when no other landing of the mage comes within 400 ms of it, and it procs when the proc logs within 60 ms after it.
+Each wearer's whole report counts, not only the fights its combatant info shows the item in, and a report's repeated
+events count once. A proc is timed by Engulfing Shadows' mana gain, which logs at the roll; the bolt's damage, which
+lands later, is not counted.
+
+| Roll          | Counted                                             | Procs | Rate |
+| ------------- | --------------------------------------------------- | ----: | ---: |
+| Channel start | 199 lone starts: 2 plain, 197 under Missile Barrage |    11 | 5.5% |
+| Missile       | 3,059 lone missiles                                 |   119 | 3.9% |
+
+All 11 start procs log within 30 ms of the start. An instant-priced roll is 4.5%.
