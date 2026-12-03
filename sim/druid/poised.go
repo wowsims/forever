@@ -24,9 +24,15 @@ func (druid *Druid) registerPoised() {
 	spelldata.ParseEffects(&druid.Character, buff, buffRow)
 	// Cower carries no proc mask in the sim, so the decoded melee mask would never hear it and the
 	// discount would carry over to the next ability. Avoided casts in EV-0035.
+	clearcasting := spellData.OmenOfClarityTriggered.Highest().EffectN(1).ClassFlags
 	spelldata.AttachChargeSpender(&druid.Character, buff, buffRow, "Poised - Spend",
 		func(_ *core.Character, trigger *core.ProcTrigger) {
 			trigger.ProcMask = core.ProcMaskUnknown
 			trigger.Outcome = core.OutcomeLanded | core.OutcomeMiss | core.OutcomeDodge | core.OutcomeParry
+			// A cast Clearcasting makes free keeps Poised, hit or avoided (EV-0252). Clearcasting goes at
+			// the cast's completion, after its hits.
+			trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
+				return !druid.ClearcastingAura.IsActive() || !clearcasting.Matches(spell.ClassFlags)
+			}
 		})
 }
