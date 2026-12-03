@@ -1106,11 +1106,11 @@ var ItemSetNecropileRaiment = core.NewItemSet(core.ItemSet{
 func necropileDrainLeech(agent core.Agent, setBonusAura *core.Aura) {
 	character := agent.GetCharacter()
 	leech := necropileDrain.DamageEffect()
-	healthMetrics := character.NewHealthMetrics(core.ActionID{SpellID: necropileDrain.ID})
 	config := procSpellConfigAs(character, necropileDrain, spelldata.Magic(core.ProcMaskSpellDamage))
+	heal := shared.LeechHeal(character, config, leech)
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		result := spell.CalcAndDealDamage(sim, target, leech.DirectAmount(sim), spell.OutcomeAlwaysHit)
-		shared.GainLeechHealth(sim, character, result.Damage, leech, healthMetrics)
+		heal(sim, result.Damage)
 	}
 	drain := character.RegisterSpell(config)
 

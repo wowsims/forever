@@ -553,9 +553,9 @@ dps_results: {
  key: "TestDpsWarrior-AllItems-Demonfork-12621"
  value: {
   dps: 565.07722
-  tps: 496.57204
+  tps: 497.73893
   dtps: 2.94293
-  hps: 39.32806
+  hps: 43.84417
  }
 }
 dps_results: {
@@ -688,9 +688,9 @@ dps_results: {
  key: "TestDpsWarrior-AllItems-EateroftheDead-10805"
  value: {
   dps: 555.21429
-  tps: 489.25361
+  tps: 489.58855
   dtps: 2.94293
-  hps: 42.58139
+  hps: 43.82301
  }
 }
 dps_results: {
@@ -868,9 +868,9 @@ dps_results: {
  key: "TestDpsWarrior-AllItems-EnchantWeapon-Lifestealing-1898"
  value: {
   dps: 558.32755
-  tps: 491.11328
+  tps: 492.2521
   dtps: 2.94293
-  hps: 43.4625
+  hps: 47.75708
  }
 }
 dps_results: {
@@ -1021,9 +1021,9 @@ dps_results: {
  key: "TestDpsWarrior-AllItems-FistoftheDamned-10804"
  value: {
   dps: 554.79001
-  tps: 488.50715
+  tps: 490.03028
   dtps: 2.94293
-  hps: 45.12306
+  hps: 51.41994
  }
 }
 dps_results: {
@@ -1642,9 +1642,9 @@ dps_results: {
  key: "TestDpsWarrior-AllItems-NecropileRaiment"
  value: {
   dps: 533.93638
-  tps: 473.9872
+  tps: 473.99952
   dtps: 3.08946
-  hps: 44.02167
+  hps: 44.05247
  }
 }
 dps_results: {
@@ -2182,9 +2182,9 @@ dps_results: {
  key: "TestDpsWarrior-AllItems-TheCruelHandofTimmy-13401"
  value: {
   dps: 560.71943
-  tps: 491.6412
+  tps: 492.87183
   dtps: 2.94293
-  hps: 45.80083
+  hps: 51.56667
  }
 }
 dps_results: {
@@ -2497,9 +2497,9 @@ dps_results: {
  key: "TestDpsWarrior-AllItems-WraithScythe-11920"
  value: {
   dps: 559.138
-  tps: 491.23632
+  tps: 492.87467
   dtps: 2.94293
-  hps: 42.58139
+  hps: 49.70068
  }
 }
 dps_results: {
