@@ -130,7 +130,7 @@ type SettingsCombos struct {
 	ChannelClipDelayMaxMs int32
 }
 
-// A reaction drawn between 150 and 350 ms when the suite sets none, as the site's defaults have it.
+// A reaction drawn between 150 and 350 ms when the suite sets none, as the site's defaults have it (EV-0255).
 func suiteReactionTimes(minMs, maxMs int32) (int32, int32) {
 	if minMs == 0 {
 		return 150, 350
@@ -138,7 +138,8 @@ func suiteReactionTimes(minMs, maxMs int32) (int32, int32) {
 	return minMs, maxMs
 }
 
-// A clip delay drawn between 100 and 250 ms when the suite sets none, as the site's specs that channel have it.
+// A clip delay drawn between 100 and 250 ms when the suite sets none, as the site's specs that channel have it
+// (EV-0255).
 func suiteChannelClipDelays(minMs, maxMs int32) (int32, int32) {
 	if minMs == 0 && maxMs == 0 {
 		return 100, 250

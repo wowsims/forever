@@ -1638,6 +1638,7 @@ export class Player<SpecType extends Spec> {
 
 	applySharedDefaults() {
 		batch(() => {
+			// Every spec reacts between 150 and 350 ms (EV-0255).
 			this.setReactionTime(150);
 			this.setReactionTimeMax(350);
 			this.setInFrontOfTarget(this.playerSpec.isTankSpec);
