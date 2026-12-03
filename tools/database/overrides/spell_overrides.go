@@ -17,8 +17,8 @@ import (
 type Field uint8
 
 const (
-	// Procs per minute, onto Spell.RPPM. Fails when SpellAuraOptions.SpellProcsPerMinuteID stops
-	// being zero on the row.
+	// Procs per minute, onto Spell.RPPM. Fails when the spell names a SpellProcsPerMinute rate
+	// (SpellAuraOptions.SpellProcsPerMinuteID).
 	PPM Field = iota + 1
 
 	// A flat threat bonus, onto Spell.FlatThreat. Fails when the spell gains an E_THREAT or

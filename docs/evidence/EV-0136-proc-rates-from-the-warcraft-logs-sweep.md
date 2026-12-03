@@ -2649,8 +2649,9 @@ rgKPxdF6G3NbMzmj 1-3; tCprA1RmvTcJkq3D 4; tdYLMmfgcAJCTWyr 8, 10-12; yJmtnzPNDVK
 - Proc: equip proc 1318323, logged as 1318324; rolls on harmful spells, melee abilities, melee swings, ranged abilities, ranged auto attacks
 - Only against Furbolg targets (its tooltip); counted on hits against Blackmaw creatures, melee, ranged and spell hits alike
 - Sim rate: 1.2 PPM, observed; measured 1.13 PPM [0.79, 2.17], 5 wearers, 5 runs, 235 procs on 4140 hits
-- Spell hits are priced on the main-hand weapon's speed by the owner's ruling, in the table as in the sim: the Mage's and
-  the Priest's rows read 3.0 s and 3.3 s a hit, their staves' speeds. These logs do not settle how a spell hit is priced
+- The table prices spell hits on the main-hand weapon's speed: the Mage's and the Priest's rows read 3.0 s and 3.3 s a
+  hit, their staves' speeds. These logs do not settle how a spell hit is priced; the sim prices it on its cast time, 1.5 s
+  at least, by the owner's ruling of 2026-12-02
 - Reports from 2026-11-13 to 2026-11-15
 
 | Report           | Fights               | Class   | Slot    | Hand split | Procs | Hits |  PPM | Left out |

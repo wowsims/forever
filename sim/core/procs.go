@@ -183,16 +183,6 @@ func CastTimePPMChance(ppm float64, castTime time.Duration) float64 {
 	return ppm * max(castTime, GCDDefault).Seconds() / 60
 }
 
-// A procs-per-minute rate for weapon hits beside the same rate for every other hit of the mask, on
-// the main-hand weapon's own speed read at the roll. The weapon hits NewLegacyPPMManager measures keep
-// its speeds: a swing's, and with no auto attack the wand's for a ranged hit. A spell hit, and any
-// hit no swing prices except a ranged auto attack, rolls the rate on the main-hand weapon's speed
-// whether or not the character swings it. With no main-hand weapon it is the sim's unarmed weapon's
-// speed.
-func (character *Character) NewLegacyPPMManagerWithMainHandSpells(ppm float64, procMask ProcMask) *DynamicProcManager {
-	return character.legacyPPMManagerWithSpells(ppm, procMask, mainHandWeaponSpeedProc{character: character, ppm: ppm})
-}
-
 // The weapon hits of the mask on NewLegacyPPMManager's speeds, spell hits on spells, and every
 // other hit of the mask except a ranged auto attack on the main-hand weapon's speed.
 func (character *Character) legacyPPMManagerWithSpells(ppm float64, procMask ProcMask, spells DynamicProc) *DynamicProcManager {

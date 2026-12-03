@@ -428,6 +428,23 @@ func init() {
 		character.ItemSwap.RegisterProc(11750, character.MakeProcTriggerAura(trigger))
 	})
 
+	// Lord Sakrasis' Scepter
+	// https://www.wowhead.com/forever/item=5028/lord-sakrasis-scepter
+	//
+	// Smite your target with the power of the holy spring, inflicting 56 Holy damage.
+	//
+	// The game files' 2 PPM (SpellProcsPerMinute 455), priced on the cast time as Moonshadow Stave's is,
+	// by the owner's ruling of 2026-12-02; no log measures it yet.
+	sakrasis := spelldata.MustFind(1326019)
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1326019, BuffSpellID: 1312330,
+		Rate: func(character *core.Character, trigger *core.ProcTrigger) {
+			castTimePPM(sakrasis)(character, trigger)
+			harmfulSpells(character, trigger)
+		}},
+		[]shared.ItemVariant{
+			{ItemID: 5028, ItemName: "Lord Sakrasis' Scepter"},
+		})
+
 	// Energetic Rod
 	// https://www.wowhead.com/forever/item=18321/energetic-rod
 	//

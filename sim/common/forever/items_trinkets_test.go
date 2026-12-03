@@ -885,8 +885,8 @@ func tabletMissileCaster(seed int64) (*core.Simulation, *core.Character) {
 }
 
 // Scented Runewood Brooch 269741's 1318323 rolls its spell's procs per minute on the main hand's speed
-// for a landed main-hand swing and a landed spell hit alike, and casts 1318324 on the target, but only
-// when the target is a Furbolg. The combat log names the item on the damage.
+// for a landed main-hand swing and on 1.5 s for a landed instant spell hit, and casts 1318324 on the
+// target, but only when the target is a Furbolg. The combat log names the item on the damage.
 func TestScentedRunewoodBroochProcsOnlyAgainstFurbolg(t *testing.T) {
 	sim, character := trinketWarriorWielding(t, 269741, 810, 0)
 	proc := character.GetAura("Scented Runewood Brooch")
@@ -895,19 +895,19 @@ func TestScentedRunewoodBroochProcsOnlyAgainstFurbolg(t *testing.T) {
 		t.Fatal("269741 registers no damage spell or no proc on a procs per minute rate")
 	}
 	ppm := float64(spelldata.MustFind(1318323).RPPM)
-	want := ppm * character.AutoAttacks.MH().SwingSpeed / 60
-	if ppm <= 0 || want >= 1 {
-		t.Fatalf("the row's %v procs per minute on the main hand give %v, want a chance between none and certain", ppm, want)
-	}
 	for _, hit := range []struct {
-		name string
-		mask core.ProcMask
+		name, priced string
+		mask         core.ProcMask
+		want         float64
 	}{
-		{"main hand swing", core.ProcMaskMeleeMHAuto},
-		{"spell hit", core.ProcMaskSpellDamage},
+		{"main hand swing", "the main hand's speed", core.ProcMaskMeleeMHAuto, ppm * character.AutoAttacks.MH().SwingSpeed / 60},
+		{"spell hit", "1.5 s", core.ProcMaskSpellDamage, castTimeChance(t, 1318323, 0)},
 	} {
-		if chance := proc.Dpm.Chance(hit.mask, sim); math.Abs(chance-want) > 1e-9 {
-			t.Errorf("the chance on a %s is %v, want the row's procs per minute on the main hand's speed, %v", hit.name, chance, want)
+		if hit.want <= 0 || hit.want >= 1 {
+			t.Fatalf("1318323's %v procs per minute on %s give %v, want a chance between none and certain", ppm, hit.priced, hit.want)
+		}
+		if chance := proc.Dpm.Chance(hit.mask, sim); math.Abs(chance-hit.want) > 1e-9 {
+			t.Errorf("the chance on a %s is %v, want 1318323's procs per minute on %s, %v", hit.name, chance, hit.priced, hit.want)
 		}
 	}
 
@@ -938,14 +938,14 @@ func TestScentedRunewoodBroochProcsOnlyAgainstFurbolg(t *testing.T) {
 	}
 }
 
-// Scented Runewood Brooch 269741 rolls its spell's procs per minute on a caster's spell hits at the
-// main-hand weapon's speed though the caster never swings it.
-func TestScentedRunewoodBroochProcsOnACastersSpellsOnTheMainHandsSpeed(t *testing.T) {
+// Scented Runewood Brooch 269741 rolls its spell's procs per minute on a caster's instant spell hit on
+// 1.5 s, whatever weapon the caster holds and never swings.
+func TestScentedRunewoodBroochProcsOnACastersSpellsOnTheirCastTime(t *testing.T) {
 	const slow, fast = 810, 776
 	if core.GetItemByID(slow).SwingSpeed == core.GetItemByID(fast).SwingSpeed {
 		t.Fatal("the two weapons share a speed, want two speeds")
 	}
-	ppm := float64(spelldata.MustFind(1318323).RPPM)
+	want := castTimeChance(t, 1318323, 0)
 	for _, weapon := range []int32{slow, fast} {
 		sim, character := wearing(t, proto.Class_ClassWarlock, &proto.Player_Warlock{Warlock: &proto.Warlock{}},
 			map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotTrinket1: 269741, proto.ItemSlot_ItemSlotMainHand: weapon})
@@ -957,9 +957,8 @@ func TestScentedRunewoodBroochProcsOnACastersSpellsOnTheMainHandsSpeed(t *testin
 		if proc == nil || proc.Dpm == nil || damage == nil {
 			t.Fatal("269741 registers no damage spell or no proc on a procs per minute rate")
 		}
-		want := ppm * core.GetItemByID(weapon).SwingSpeed / 60
-		if chance := proc.Dpm.Chance(core.ProcMaskSpellDamage, sim); ppm <= 0 || want >= 1 || math.Abs(chance-want) > 1e-9 {
-			t.Errorf("with %d in the main hand a spell hit rolls %v, want the row's procs per minute on its speed, %v", weapon, chance, want)
+		if chance := proc.Dpm.Chance(core.ProcMaskSpellDamage, sim); want >= 1 || math.Abs(chance-want) > 1e-9 {
+			t.Errorf("with %d in the main hand an instant spell hit rolls %v, want 1318323's procs per minute on 1.5 s, %v", weapon, chance, want)
 		}
 
 		// Every spell hit now rolls a proc.
