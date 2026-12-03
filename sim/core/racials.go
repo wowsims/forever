@@ -429,11 +429,8 @@ func applyTouchOfTheGrave(character *Character) {
 		auraID, procChance = 1260189, 0.2
 	}
 
-	drainID := ActionID{SpellID: 1260198}
-	healthMetrics := character.NewHealthMetrics(drainID)
-
-	drain := character.RegisterSpell(SpellConfig{
-		ActionID:    drainID,
+	config := SpellConfig{
+		ActionID:    ActionID{SpellID: 1260198},
 		SpellSchool: SpellSchoolShadow,
 		DefenseType: DefenseTypeMagic,
 		ProcMask:    ProcMaskEmpty,
@@ -441,14 +438,13 @@ func applyTouchOfTheGrave(character *Character) {
 
 		DamageMultiplier: 1,
 		ThreatMultiplier: 1,
-
-		ApplyEffects: func(sim *Simulation, target *Unit, spell *Spell) {
-			result := spell.CalcAndDealDamage(sim, target, 0.05*spell.Unit.MaxHealth(), spell.OutcomeMagicHit)
-			if result.Landed() && spell.Unit.HasHealthBar() {
-				spell.Unit.GainHealth(sim, result.Damage, healthMetrics)
-			}
-		},
-	})
+	}
+	heal := character.RegisterLeechHeal(config)
+	config.ApplyEffects = func(sim *Simulation, target *Unit, spell *Spell) {
+		result := spell.CalcAndDealDamage(sim, target, 0.05*spell.Unit.MaxHealth(), spell.OutcomeMagicHit)
+		heal(sim, result.Damage)
+	}
+	drain := character.RegisterSpell(config)
 
 	character.MakeProcTriggerAura(ProcTrigger{
 		Name:       "Touch of the Grave",

@@ -130,5 +130,8 @@ The logs to 2026-11-10 hold two groups: eight Trolls (Berserking casters) read a
 only +1 to +11%, and seven read about 0.2. The date does not separate them, and the out-of-combat bases of that pass rest
 on 2 to 4 ticks each. The sim takes the game files' 0.2, which every Troll of the later logs reads.
 
-Bloodrage stops the Spirit part for 10 s after the cast, out of combat too (median 10.03 s over 13 casts), while HP5
-keeps ticking. No Troll warrior's Bloodrage in combat is counted.
+Out of combat, Bloodrage stops the Spirit part for 10 s after the cast (median 10.03 s over 13 casts) while HP5 keeps
+ticking. In combat it stops nothing: 30 Troll warriors of the 2026-11-06 to 11-29 logs, 185 casts, tick 677 times in
+665 slots of the 10 s after a cast against 647 their own rate outside gives, with a Spirit part of 14.48 a tick
+against 15.03, and no step at 10 s. Of the two whose Spirit, gear HP5 and level the logs give, the ticks outside read
+1.06 and 1.00 of 0.2 × 1.2 × 1.517 × the table rate.

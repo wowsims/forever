@@ -139,6 +139,29 @@ func (hb *healthBar) CurrentHealthPercent() float64 {
 	return hb.currentHealth / hb.unit.stats[stats.Health]
 }
 
+// The heal a leech makes on its caster for the damage it dealt (EV-0251), under the leech's id with tag 1: an
+// action with healing drops out of the damage and threat tabs. Only the caster's healing taken scales it, and it
+// makes heal threat; it never crits, reads no healing power and takes no healing done bonus. Its proc mask is
+// empty, so no on-heal proc hears it.
+func (unit *Unit) RegisterLeechHeal(leech SpellConfig) func(sim *Simulation, dealt float64) {
+	heal := unit.RegisterSpell(SpellConfig{
+		ActionID:    leech.ActionID.WithTag(1),
+		SpellSchool: leech.SpellSchool,
+		ProcMask:    ProcMaskEmpty,
+		Flags: SpellFlagHelpful | SpellFlagPassiveSpell | SpellFlagNoOnCastComplete |
+			SpellFlagIgnoreAttackerModifiers | SpellFlagNoSpellMods,
+		Rank: leech.Rank,
+
+		DamageMultiplier: 1,
+		ThreatMultiplier: 1,
+	})
+	return func(sim *Simulation, dealt float64) {
+		if dealt > 0 {
+			heal.CalcAndDealHealing(sim, unit, dealt, heal.OutcomeHealing)
+		}
+	}
+}
+
 // Puts current health at a share of the maximum with no healing or damage, so no metrics or TMI entry move.
 // It wakes no sleeping regen ticks, so health it puts below the maximum regenerates only after the next loss.
 func (hb *healthBar) SetCurrentHealthPercent(percent float64) {

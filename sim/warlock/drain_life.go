@@ -15,16 +15,15 @@ func (warlock *Warlock) registerDrainLife() {
 func (warlock *Warlock) registerDrainLifeRank(rankedSpell *spelldata.Spell) *core.Spell {
 	drainLifeTick := rankedSpell.PeriodicEffect()
 
-	healthMetrics := warlock.NewHealthMetrics(core.ActionID{SpellID: rankedSpell.ID})
-
+	var heal func(sim *core.Simulation, dealt float64)
 	// Heal for the damage each tick dealt
 	healOnTick := func(sim *core.Simulation, result *core.SpellResult) {
-		heal := result.Damage * warlock.PseudoStats.SelfHealingMultiplier * warlock.PseudoStats.HealingTakenMultiplier
-		warlock.GainHealth(sim, heal, healthMetrics)
+		heal(sim, result.Damage*warlock.PseudoStats.SelfHealingMultiplier)
 	}
 
 	config := warlock.soulSiphonChannelConfig(rankedSpell, drainLifeTick, healOnTick)
 	config.ClassSpellMask = WarlockSpellDrainLife
+	heal = warlock.RegisterLeechHeal(config)
 
 	return warlock.RegisterSpell(config)
 }

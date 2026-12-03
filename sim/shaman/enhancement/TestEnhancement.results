@@ -652,9 +652,9 @@ dps_results: {
  key: "TestEnhancement-AllItems-EnchantWeapon-Lifestealing-1898"
  value: {
   dps: 908.65552
-  tps: 665.27049
+  tps: 665.97751
   dtps: 8.9012
-  hps: 20.29944
+  hps: 26.77569
  }
 }
 dps_results: {
@@ -1264,9 +1264,9 @@ dps_results: {
  key: "TestEnhancement-AllItems-NecropileRaiment"
  value: {
   dps: 846.76081
-  tps: 620.6739
+  tps: 620.78874
   dtps: 8.4169
-  hps: 19.825
+  hps: 20.826
  }
 }
 dps_results: {
@@ -2716,7 +2716,7 @@ dps_results: {
  key: "TestEnhancement-Settings-Troll-default-Rockbiter-testing_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
   dps: 879.46278
-  tps: 1373.98767
+  tps: 1373.98768
   dtps: 12.9769
   hps: 16.3175
  }
