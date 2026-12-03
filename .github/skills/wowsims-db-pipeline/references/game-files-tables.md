@@ -13,5 +13,9 @@ a script reads them.
   (`EffectSpellClassMask_0..3`, `ImplicitTarget_0`, `Attributes_N`; `tools/db2tool/sqlite/schema.go`) that
   `pragma table_info` hides and `select *` returns. Take column names from `cursor.description` or select an explicit
   list.
+- **Creature values per level and where a mod applies.** `ExpectedStat` holds the creature and player values per
+  level. An `ExpectedStatMod` row multiplies them in the content `ContentTuningXExpected` links it to, by
+  `ContentTuningID`; `MapDifficulty.ContentTuningID` gives a dungeon's. A map difficulty with tuning 0, every raid's
+  among them, takes the `ExpectedStat` row as it is.
 - **`SkillLineAbility.RaceMasks` is `[low, high]`** words indexed by `ChrRaces.PlayableRaceBit`, so Skyborne's bits
   32 and 33 land in the high word as 1 and 2.
