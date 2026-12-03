@@ -250,10 +250,18 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   the lanes live meanwhile. Lanes are built per block (`laneRequest`, natively `RunLanesOptions.LaneRequest`), so no request is held
   per candidate: a presimming tank's candidate keeps only the healing models its presim resolved to. `take` cuts a
   finished block to its values when the runner files it under its round.
+- `rank_to_baseline` (Drops and its Combined gain) ranks every candidate against the baseline alone
+  (`decideToBaseline`): every candidate is a shown row from the start, so there is no narrow step. From the result
+  floor a candidate leaves once its pair with the baseline settles as a pair of shown rows does (`baselinePair`: its
+  order past `BulkRankingSettleZ` paired standard errors, or its difference measured to the tie margin), and keeps its
+  values, so each row ends at its own count and carries its own ±; the baseline runs on until no candidate is live
+  and it meets the request's finish. Every lane leaves at the cap. Its estimate is `estimateRankToBaselineIterations`
+  (C · 1,000 + 10,000, both sides) and its projection `baselineLeaveAt`: the count at which `BulkRankingSettleZ` · the
+  paired stdev / √n falls to the larger of |d̄| and the tie margin.
 - Builds mode and multi-encounter runs plan in TypeScript and send plain requests, each one ranking.
 - `all_results` ranks every candidate, generated ones too, and the sim resolves it to its candidate count, so native
   Gear runs need no count from the UI. Gear and Builds send the batch's top results (`BulkSimOverrides.topResults`)
-  through `Sim.runBulkSim`, and Drops and its Combined gain request send 0: an override of N goes out as `top_results`
+  through `Sim.runBulkSim`, and Drops and its Combined gain request send 0 with `rankToBaseline`: an override of N goes out as `top_results`
   N, an override of 0 (All) sets `all_results`, and with no override the request carries `top_results` 0 and no
   `all_results`, which the sim defaults to `BulkSimDefaultTopResults` (5).
 - Top results: with power tools on, the run card holds a "Top results" number field and an All
@@ -376,8 +384,8 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   candidate is enough to run, and none while the cache holds rows for a pick (`canRunDropsBatch`, `canRunBatch` with a
   minimum of 1, or 0).
   In Drops the count reruns on every sim change (`subscribeSimChange`), as any input of the request moves the cache
-  key. Its iterations are the estimate with every candidate shown (`bulkDropsIterations`, `bulkGearIterations` at
-  0). The row for the iterations, `TotalIterations`, is shared with the Gear and Builds
+  key. Its iterations are the rank to the baseline's estimate (`bulkDropsIterations`,
+  `estimateRankToBaselineIterations`). The row for the iterations, `TotalIterations`, is shared with the Gear and Builds
   cards and carries the limit warning. Under a worn two-hander one note counts the picked one-handers and off-hand
   items it skips, which make no candidate (`dropsTwoHanderSkipped`, which places each pick in every slot
   `getEligibleItemSlots` and `canEquipItem` allow, as `single_change` does); the generator itself says nothing.
@@ -425,8 +433,8 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   its best upgrade row whose changed slots (by item id, against the current gear) no earlier pick took and whose items
   nothing left in the set excludes by Unique-Equipped or limit category; the row brings every slot it changed, so the
   generator's hand rules carry over, and a ring may take the other ring slot. A card where fewer than two fit gets no
-  set. The request sends the sets as `candidates` with `topResults` 0 and `BulkSettings.create()`, deduped by gear key
-  (two cards can share a set), so every set is a shown row and none is culled. Its seed is its own, so each gain is the
+  set. The request sends the sets as `candidates` with `topResults` 0, `rankToBaseline` and `BulkSettings.create()`,
+  deduped by gear key (two cards can share a set), so every set is a row. Its seed is its own, so each gain is the
   row's `dropsGap` against that request's own baseline, stored with its margin (`ROUND_Z95` × `pairedErrorToBaseline`,
   0 on an unpaired row),
   the baseline's DPS and the included and left-out ids in `dropsCombined` by card key. The card shows the gain and its ±

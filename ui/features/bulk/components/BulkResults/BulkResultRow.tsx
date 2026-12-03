@@ -50,8 +50,6 @@ export interface BulkResultRowViewProps {
 	bundle?: string | null;
 	/** The current gear with other talents, rotation or settings: says so in place of the gear cells. */
 	gearUnchanged?: boolean;
-	/** A row stopped before the final stage: a note before its Equip button, with the reason in its tooltip. */
-	lowPrecision?: { note: string; tooltip: string };
 	/** Data attributes for the row's root; a `data-testid` among them replaces the row's own. */
 	rootDataAttributes?: Record<string, string>;
 	onEquip: () => void;
@@ -77,14 +75,12 @@ export const BulkResultRowView = ({
 	settings = null,
 	bundle = null,
 	gearUnchanged = false,
-	lowPrecision,
 	rootDataAttributes,
 	onEquip,
 	children,
 }: BulkResultRowViewProps) => {
 	const talentsTooltipId = useId();
 	const bundleTooltipId = useId();
-	const lowPrecisionTooltipId = useId();
 	const parts: BulkSetupLabels = { gear: gearSetup, talents: talents?.label ?? null, rotation: rotation?.label ?? null, settings: settings?.label ?? null };
 
 	return (
@@ -172,14 +168,6 @@ export const BulkResultRowView = ({
 				)}
 			</div>
 			<div className="ml-auto flex shrink-0 items-center justify-end gap-4">
-				{lowPrecision && (
-					<>
-						<span className="text-xs text-warning" data-testid="bulk-result-low-precision" {...tooltipAnchorProps(lowPrecisionTooltipId)}>
-							{lowPrecision.note}
-						</span>
-						<Tooltip id={lowPrecisionTooltipId} content={lowPrecision.tooltip} />
-					</>
-				)}
 				<Button className={clsx(isBase && 'hidden')} data-testid="bulk-equip-btn" data-hidden={isBase ? '' : undefined} onClick={onEquip}>
 					{i18n.t('bulk_tab.results.equip_button')}
 				</Button>

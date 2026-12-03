@@ -259,13 +259,11 @@ export const dropsCardsFixture = (): DropsBossCardViewProps[] => {
 };
 
 /** A Drops result row's view props, and the label of the item it adds; null on the current gear's row. */
-export type DropsRowFixture = Pick<BulkResultRowViewProps, 'avg' | 'plusMinus' | 'isBase' | 'delta' | 'significance' | 'lowPrecision'> & {
+export type DropsRowFixture = Pick<BulkResultRowViewProps, 'avg' | 'plusMinus' | 'isBase' | 'delta' | 'significance'> & {
 	label: DropsItemLabelProps | null;
 };
 
-const RULED_OUT_EARLY = { note: 'Ruled out early', tooltip: 'Clearly below your current gear, so the run stopped simming it before the final stage.' };
-
-/** The Items view's rows: an item upgrading in a slot, the current gear's row, a row ruled out early and a loss. */
+/** The Items view's rows: an item upgrading in a slot, the current gear's row, a row at fewer iterations with a wider margin and a loss. */
 export const dropsRowsFixture = (): DropsRowFixture[] => {
 	const items = new Map(dropsItemsFixture().map(item => [item.id, item]));
 	const equipped = (id: number) => new EquippedItem({ item: items.get(id)! });
@@ -290,16 +288,14 @@ export const dropsRowsFixture = (): DropsRowFixture[] => {
 			...base,
 			label: { item: equipped(2005), slot: 'Hands', source: 'Overlord Wyrmthalak', moreSources: [] },
 			avg: 749,
-			plusMinus: 0,
-			lowPrecision: RULED_OUT_EARLY,
+			plusMinus: 6,
 			delta: PCT_DELTA('+3.00 (0.40%)', 'positive'),
 		},
 		{
 			...base,
 			label: { item: equipped(2004), slot: 'Hands', source: 'Baron Rivendare', moreSources: [] },
 			avg: 745,
-			plusMinus: 0,
-			lowPrecision: RULED_OUT_EARLY,
+			plusMinus: 5,
 			delta: PCT_DELTA('-5.00 (0.67%)', 'negative'),
 			significance: 'Difference is significantly different (Z = 2.500).',
 		},

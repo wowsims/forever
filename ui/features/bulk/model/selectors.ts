@@ -1,5 +1,5 @@
 import type { BulkSlice } from '@sim/state/sim_store';
-import { estimateBulkSimIterations } from '@sim/wasm/bulk_sim/estimate';
+import { estimateBulkSimIterations, estimateRankToBaselineIterations } from '@sim/wasm/bulk_sim/estimate';
 
 import type { BulkBuildsCount } from './builds/builds';
 import { bulkCombinationsLimit, bulkIterationsLimit } from './run/limits';
@@ -29,9 +29,12 @@ export const canRunBatch = (slice: BulkSlice, combinationsLimit: number, iterati
 export const canRunBuildsBatch = (isRunning: boolean, count: BulkBuildsCount, combinationsLimit: number, iterationsLimit: number): boolean =>
 	!isRunning && count.builds > 1 && count.largestRequestCandidates <= combinationsLimit && count.largestRequestIterations <= iterationsLimit;
 
-/** The Drops run's estimated iterations, which shows every candidate; 0 while the count reports an error. */
-export const bulkDropsIterations = (slice: BulkSlice): number => bulkGearIterations(slice, 0);
+/** The Drops run's estimated iterations, which ranks every candidate against the baseline; 0 while the count reports an error. */
+export const bulkDropsIterations = (slice: BulkSlice): number => (slice.combinationsError ? 0 : estimateRankToBaselineIterations(slice.combinations));
 
 // One candidate is enough to run, and none while the cache holds a pick. Every pick worn counts 0.
 export const canRunDropsBatch = (slice: BulkSlice, picked: number, combinationsLimit: number, iterationsLimit: number): boolean =>
-	picked > 0 && !slice.combinationsError && canRunBatch(slice, combinationsLimit, iterationsLimit, 0, slice.dropsCached > 0 ? 0 : 1);
+	picked > 0 &&
+	!slice.combinationsError &&
+	canRunBatch(slice, combinationsLimit, Infinity, 0, slice.dropsCached > 0 ? 0 : 1) &&
+	bulkDropsIterations(slice) <= iterationsLimit;

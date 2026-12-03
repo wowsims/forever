@@ -895,10 +895,11 @@ describe('Sim.runBulkSim', () => {
 		const sim = makeEmptyBulkSim();
 		const settings = BulkSettings.create({ singleChange: true, items: [ItemSpec.create({ id: 30 })] });
 
-		const built = sim.makeBulkSimRequest(settings, { topResults: 0 });
-		await sim.runBulkSim(() => {}, settings, undefined, { topResults: 0 });
+		const built = sim.makeBulkSimRequest(settings, { topResults: 0, rankToBaseline: true });
+		await sim.runBulkSim(() => {}, settings, undefined, { topResults: 0, rankToBaseline: true });
 
 		const sent = mocks.bulkSimAsync.mock.calls[0][0];
+		expect(sent.rankToBaseline).toBe(true);
 		expect(built.baseRequest!.simOptions!.randomSeed).toBe(sent.baseRequest.simOptions.randomSeed);
 		expect({ ...built, baseRequest: undefined }).toEqual({ ...sent, baseRequest: undefined });
 		expect(built.baseRequest!.raid!.parties[0].players[0].database).toBeUndefined();

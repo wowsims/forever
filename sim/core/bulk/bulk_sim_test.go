@@ -374,6 +374,48 @@ func TestBulkSimRefusesASettingThatCannotFinish(t *testing.T) {
 	}
 }
 
+// With rank_to_baseline every candidate is a row, ranked by mean. A candidate leaves at the result floor once its pair
+// with the baseline is settled, one in the baseline's gear at once, and its row reads its own values; the baseline runs
+// on to the request's count.
+func TestBulkSimRankToBaselineGivesEveryCandidateItsOwnCount(t *testing.T) {
+	request := bulkSimWeaponRequest(8, 10, 0)
+	request.BaseRequest.SimOptions.Iterations = 3000
+	request.RankToBaseline = true
+	request.Candidates = append(request.Candidates, &proto.BulkGearCandidate{Index: 8, Gear: request.BaseRequest.Raid.Parties[0].Players[0].Equipment})
+	candidates := bulkRankingCandidates(request)
+	result := runBulkRanking(request, candidates, bulkSimTopResults(request, len(candidates)), 3, nil, simsignals.CreateSignals())
+	if result.Error != nil {
+		t.Fatalf("bulk sim failed: %s", result.Error.Message)
+	}
+	if got := result.Baseline.DpsMetrics.AggregatorData.N; got != 3000 {
+		t.Errorf("baseline ran %d iterations, want the request's 3,000", got)
+	}
+	if len(result.TopResults) != 9 {
+		t.Fatalf("%d rows, want all 9 candidates", len(result.TopResults))
+	}
+	for i, row := range result.TopResults {
+		if n := row.DpsMetrics.AggregatorData.N; n != BulkRankingResultFloorIterations {
+			t.Errorf("candidate %d ran %d iterations, want the result floor", row.CandidateIndex, n)
+		}
+		if i > 0 && row.DpsMetrics.Avg > result.TopResults[i-1].DpsMetrics.Avg {
+			t.Errorf("row %d ranks above a lower mean", i)
+		}
+		if row.CandidateIndex == 8 && (row.PairedDpsDiffToBaseline != 0 || row.PairedErrorToBaseline != 0) {
+			t.Errorf("the baseline's gear has a paired difference of %v ± %v", row.PairedDpsDiffToBaseline, row.PairedErrorToBaseline)
+		}
+	}
+	steps := core.MapSlice(result.StepMetrics, func(metrics *proto.BulkRankingStepMetrics) proto.BulkRankingStep { return metrics.Step })
+	if want := []proto.BulkRankingStep{proto.BulkRankingStep_BulkRankingStepSort}; !slices.Equal(steps, want) {
+		t.Fatalf("steps %v, want the sort step alone", steps)
+	}
+	for _, workers := range []int{1, 8} {
+		got := runBulkRanking(request, candidates, len(candidates), workers, nil, simsignals.CreateSignals())
+		if !googleProto.Equal(withoutTimings(got), withoutTimings(result)) {
+			t.Fatalf("%d workers give another result", workers)
+		}
+	}
+}
+
 func TestBulkSimWithoutCandidatesRunsTheBaselineToTheSingleSimsRule(t *testing.T) {
 	request := bulkSimTestRequest(2450, 0)
 	result := runBulkSim(request, nil, simsignals.CreateSignals())
@@ -402,6 +444,12 @@ func TestEstimateBulkSimIterationsCountsTheCeilingThenTheShownRows(t *testing.T)
 		if got := estimateBulkSimIterations(tc.candidates, tc.shown); got != tc.want {
 			t.Errorf("estimate for %d candidates showing %d = %d, want %d", tc.candidates, tc.shown, got, tc.want)
 		}
+	}
+}
+
+func TestEstimateRankToBaselineIterationsCountsTheFloorThenTheBaseline(t *testing.T) {
+	if got := estimateRankToBaselineIterations(60); got != 70000 {
+		t.Errorf("estimate for 60 candidates = %d, want 70,000", got)
 	}
 }
 

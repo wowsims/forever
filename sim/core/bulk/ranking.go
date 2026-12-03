@@ -49,6 +49,7 @@ type rankingLane struct {
 type bulkRanking struct {
 	candidateCount                 int32
 	topResults                     int
+	toBaseline                     bool    // BulkSimRequest.rank_to_baseline (decideToBaseline).
 	threshold                      float64 // h(C), in paired standard errors.
 	maxIterations                  int32   // Per lane.
 	finish                         rankingFinish
@@ -127,6 +128,15 @@ func newBulkRanking(candidateCount int32, topResults int, options *proto.SimOpti
 	return ranking
 }
 
+// Switches a new ranking to rank_to_baseline: every candidate is a shown row from the start, so there is no narrow step.
+func (ranking *bulkRanking) rankToBaseline() {
+	ranking.toBaseline = true
+	ranking.narrowDone = true
+	for lane := int32(1); lane <= ranking.candidateCount; lane++ {
+		ranking.topLanes = append(ranking.topLanes, lane)
+	}
+}
+
 // h(C) = m(C) + BulkRankingLookGuard with m(C) = 1.35 · √2 · sqrt(max(1, log10(max(C, 10)))), rounded to six decimals so
 // that a last-bit difference in math.Log10 between platforms cannot reach a decision.
 func bulkRankingThreshold(candidateCount int32) float64 {
@@ -164,6 +174,9 @@ func (ranking *bulkRanking) Decide(_ int32, live []int32, blocks [][]float64) ro
 	}
 	ranking.iterations = ranking.lanes[0].sums.N
 	n := ranking.iterations
+	if ranking.toBaseline {
+		return ranking.decideToBaseline(live, n)
+	}
 
 	var leave, outside []int32
 	candidates := slices.DeleteFunc(slices.Clone(live), func(lane int32) bool { return lane == 0 })
@@ -228,6 +241,68 @@ func (ranking *bulkRanking) Decide(_ int32, live []int32, blocks [][]float64) ro
 	}
 	ranking.countPairs(pairs, len(outside))
 	return rounds.Decision{Leave: leave, End: end, ProjectedIterations: ranking.projected(pairs, outside)}
+}
+
+// The rule with rank_to_baseline. From the result floor a candidate leaves once its pair with the baseline is settled,
+// its order clear or its difference measured to the tie margin, and keeps its values, so its row reads them at its own
+// count. The baseline runs on until no candidate is live and it meets the single sim's precision. Every lane leaves at
+// the cap.
+func (ranking *bulkRanking) decideToBaseline(live []int32, n int32) rounds.Decision {
+	capped := n >= ranking.maxIterations
+	var leave []int32
+	projected, lastLeave := ranking.spent, int64(0)
+	for _, lane := range live {
+		if lane == 0 {
+			continue
+		}
+		pair := ranking.baselinePair(lane)
+		if capped || (n >= BulkRankingResultFloorIterations && pair.settled()) {
+			ranking.lanes[lane].state = rankingLaneFinished
+			leave = append(leave, lane)
+			continue
+		}
+		at := ranking.baselineLeaveAt(lane)
+		projected += at - int64(n)
+		lastLeave = max(lastLeave, at)
+	}
+	if ranking.finish.targetErrorPct > 0 {
+		ranking.errorPct = ranking.observedErrorPct()
+	}
+	stillLive := len(live) - 1 - len(leave)
+	if capped || (stillLive == 0 && n >= BulkRankingResultFloorIterations && ranking.meetsPrecision(n)) {
+		ranking.lanes[0].state = rankingLaneFinished
+		leave = append(leave, 0)
+		projected = ranking.spent
+	} else {
+		projected += ranking.finishAt(nil, lastLeave) - int64(n)
+	}
+	ranking.settledPairs, ranking.totalPairs = 0, 0
+	if ranking.finish.targetErrorPct > 0 && n >= BulkRankingResultFloorIterations && ranking.meetsPrecision(n) {
+		ranking.settledPairs, ranking.totalPairs = ranking.candidateCount-int32(stillLive), ranking.candidateCount
+	}
+	slices.Sort(leave)
+	return rounds.Decision{Leave: leave, End: ranking.lanes[0].state != rankingLaneLive, ProjectedIterations: projected}
+}
+
+// A candidate's pair with the baseline, settled as adjacentPairs settles a pair of shown rows.
+func (ranking *bulkRanking) baselinePair(lane int32) rankingPair {
+	return ranking.adjacentPairs([]int32{lane, 0})[0]
+}
+
+// The count at which a live candidate is expected to leave under decideToBaseline as its paired difference d to the
+// baseline stands, in whole blocks from the next round and the result floor to the cap: when BulkRankingSettleZ · d's
+// stdev / √n falls to the larger of |d̄| and the tie margin of the lower mean.
+func (ranking *bulkRanking) baselineLeaveAt(lane int32) int64 {
+	d := ranking.paired(lane, 0)
+	at := int64(ranking.maxIterations)
+	reach := math.Abs(d.Mean())
+	if lower := min(ranking.mean(lane), ranking.mean(0)); lower > 0 {
+		reach = max(reach, ranking.tieMarginPct()*lower/100)
+	}
+	if reach > 0 {
+		at = int64(math.Min(rounds.WholeBlocks(math.Ceil(math.Pow(BulkRankingSettleZ*d.Stdev()/reach, 2))), float64(at)))
+	}
+	return max(int64(ranking.iterations)+BulkRankingBlockIterations, int64(BulkRankingResultFloorIterations), at)
 }
 
 func (ranking *bulkRanking) fold(lane int32, values []float64) {
@@ -414,7 +489,11 @@ func (ranking *bulkRanking) observedErrorPct() float64 {
 	return widest
 }
 
+// The baseline and the shown rows, the baseline alone with rank_to_baseline, whose rows leave by their pair with it.
 func (ranking *bulkRanking) finishingLanes() []int32 {
+	if ranking.toBaseline {
+		return []int32{0}
+	}
 	return append([]int32{0}, ranking.topLanes...)
 }
 

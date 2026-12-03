@@ -4994,9 +4994,6 @@
 								"clear_filter": {
 									"type": "string"
 								},
-								"low_precision": {
-									"type": "string"
-								},
 								"boe": {
 									"type": "string"
 								},
@@ -5004,9 +5001,6 @@
 									"type": "string"
 								},
 								"equip_item": {
-									"type": "string"
-								},
-								"low_precision_tooltip": {
 									"type": "string"
 								},
 								"run_simulation": {
@@ -5084,11 +5078,9 @@
 								"worn",
 								"filtered_by",
 								"clear_filter",
-								"low_precision",
 								"boe",
 								"boe_tooltip",
 								"equip_item",
-								"low_precision_tooltip",
 								"run_simulation",
 								"next_upgrade_title",
 								"next_upgrade_note",

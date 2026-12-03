@@ -646,6 +646,10 @@ message BulkSimRequest {
 	reserved 7;
 	reserved "reforge_request";
 	BulkSettings bulk_settings = 8;
+	// Ranks every candidate against the baseline alone, and returns every one; all_results and top_results are not
+	// read then. A candidate leaves once its paired difference to the baseline is clear or measured to the tie margin,
+	// so each row ends at its own count.
+	bool rank_to_baseline = 9;
 }
 
 // RPC ReforgeOptimize

@@ -710,14 +710,14 @@ describe('BulkSettings in Drops mode', () => {
 		expect(simulate().textContent).toBe('Find next drop');
 	});
 
-	it('lists the picked items, the candidates and the minimum iterations', () => {
+	it('lists the picked items, the candidates and the expected iterations', () => {
 		drops.picked = [1, 2, 3];
 		mount({ mode: 'drops', combinations: 5 });
 
 		expect(text('drops-run-picked')).toBe('3');
 		expect(text('drops-run-candidates')).toBe('5');
 		expect(screen.queryByTestId('drops-run-variants')).toBeNull();
-		expect(text('bulk-total-iterations')).toBe('60,000');
+		expect(text('bulk-total-iterations')).toBe('15,000');
 		expect(screen.getAllByTestId('drops-run-note')).toHaveLength(3);
 	});
 
@@ -741,7 +741,7 @@ describe('BulkSettings in Drops mode', () => {
 	});
 
 	it('warns past the iterations limit with power tools off and gates on it with them on', () => {
-		limits.iterations = 50000;
+		limits.iterations = 10000;
 		drops.picked = [7];
 		const { player } = mount({ mode: 'drops', combinations: 5, powerTools: false });
 

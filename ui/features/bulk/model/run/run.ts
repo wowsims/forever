@@ -14,7 +14,7 @@ import type { IndividualSimHost } from '@sim/sim_host';
 import { RequestTypes } from '@sim/sim_signal_manager';
 import type { BulkMode } from '@sim/state/sim_store';
 import { BULK_SIM_DEFAULT_TOP_RESULTS } from '@sim/wasm/bulk_sim/constants_auto_gen';
-import { estimateBulkSimIterations } from '@sim/wasm/bulk_sim/estimate';
+import { estimateBulkSimIterations, estimateRankToBaselineIterations } from '@sim/wasm/bulk_sim/estimate';
 import { ROUND_Z95 } from '@sim/wasm/rounds_constants_auto_gen';
 import { toastManager } from '@ui-kit/Toast';
 
@@ -146,6 +146,7 @@ const setSimProgress = (player: Player<any>, metrics: ProgressMetrics, title: st
 const dropsOverrides = (host: IndividualSimHost<any>): BulkSimOverrides => ({
 	encounter: batchEncounterSetup(host).encounter,
 	topResults: 0,
+	rankToBaseline: true,
 });
 
 // A reply to an older request writes nothing: the workers can answer two overlapping counts out of order. Drops counts
@@ -282,6 +283,7 @@ interface BulkRequestPlan {
 const requestEstimates = (requests: readonly BulkRequestPlan[]) =>
 	requests.map(({ overrides }) => {
 		const candidates = overrides.candidates?.length ?? 0;
+		if (overrides.rankToBaseline) return estimateRankToBaselineIterations(candidates);
 		return estimateBulkSimIterations(candidates, (overrides.topResults ?? BULK_SIM_DEFAULT_TOP_RESULTS) || candidates);
 	});
 
@@ -300,7 +302,7 @@ interface CurrentBuild {
 const gearModePlan = (
 	host: IndividualSimHost<any>,
 	{ talentsString, rotation }: CurrentBuild,
-	requestOverrides: Pick<BulkSimOverrides, 'topResults'>,
+	requestOverrides: Pick<BulkSimOverrides, 'topResults' | 'rankToBaseline'>,
 ): BulkEncounterPlan[] => {
 	const encounter = batchEncounterSetup(host);
 	const bundle = {
@@ -403,7 +405,7 @@ const runDropsCombined = async (
 
 	throwIfBulkAborted(player, signal);
 	const run = runOf(player);
-	const expected = estimateBulkSimIterations(candidates.length, candidates.length);
+	const expected = estimateRankToBaselineIterations(candidates.length);
 	run.steps = { ...run.steps, running: run.steps.groups.length };
 	run.request = { before: 0, expected, stepExpected: expected, fraction: 0 };
 	run.simStart = new Date().getTime();
@@ -412,7 +414,7 @@ const runDropsCombined = async (
 		host,
 		signal,
 		BulkSettings.create(),
-		{ encounter, candidates, topResults: 0 },
+		{ encounter, candidates, topResults: 0, rankToBaseline: true },
 		i18n.t('bulk_tab.progress.combined_gain_rounds'),
 	);
 
@@ -440,7 +442,9 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 	const topResults = bulkTopResults(powerTools, bulkState(player));
 	const current = { talentsString: player.getTalentsString(), rotation: APLRotation.clone(player.aplRotation) };
 	// Read before `waitForInit`: Simulate is enabled only once the sim is ready, so the database is loaded.
-	const plan = builds ? buildsModePlan(host, current, topResults) : gearModePlan(host, current, { topResults: drops ? 0 : topResults });
+	const plan = builds
+		? buildsModePlan(host, current, topResults)
+		: gearModePlan(host, current, drops ? { topResults: 0, rankToBaseline: true } : { topResults });
 	if (!plan.length) return;
 
 	trackEvent({

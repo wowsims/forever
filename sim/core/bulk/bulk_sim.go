@@ -81,11 +81,12 @@ func bulkSimCandidates(request *proto.BulkSimRequest) []BulkSimCandidate {
 	return candidates
 }
 
-// The rows a request shows: its top results, the default without them, every candidate with all results, and never
+// The rows a request shows: its top results, the default without them, every candidate with all results or
+// rank_to_baseline, and never
 // more than the candidates.
 func bulkSimTopResults(request *proto.BulkSimRequest, candidateCount int) int {
 	topResults := int(request.TopResults)
-	if request.AllResults {
+	if request.AllResults || request.RankToBaseline {
 		topResults = candidateCount
 	} else if topResults <= 0 {
 		topResults = BulkSimDefaultTopResults
@@ -128,6 +129,9 @@ func runBulkRanking(request *proto.BulkSimRequest, candidates []BulkSimCandidate
 	}
 
 	ranking := newBulkRanking(int32(len(candidates)), topResults, request.BaseRequest.SimOptions)
+	if request.RankToBaseline {
+		ranking.rankToBaseline()
+	}
 	var onProgress func(rounds.Progress)
 	if progress != nil {
 		onProgress = func(p rounds.Progress) {
@@ -154,7 +158,7 @@ func runBulkRanking(request *proto.BulkSimRequest, candidates []BulkSimCandidate
 		Workers:       workers,
 		Rule:          ranking,
 		OnProgress:    onProgress,
-		InitialTotal:  estimateBulkSimIterations(len(candidates), topResults),
+		InitialTotal:  estimateBulkSimRequestIterations(request, len(candidates)),
 		Signals:       signals,
 	})
 	if err != nil {

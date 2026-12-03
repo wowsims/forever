@@ -550,6 +550,7 @@ export class Sim {
 			candidates: explicitCandidates ?? [],
 			topResults: overrides.topResults ?? 0,
 			allResults: overrides.topResults === 0,
+			rankToBaseline: overrides.rankToBaseline ?? false,
 			// The native sim generates candidates for a request with bulk settings and no candidates, so an explicit list,
 			// which is empty once every candidate repeats the baseline, goes without bulk settings.
 			bulkSettings: explicitCandidates ? undefined : bulkSettings,

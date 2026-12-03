@@ -113,6 +113,8 @@ export interface BulkSimOverrides {
 	candidates?: readonly Gear[];
 	/** How many results the sim ranks and returns; 5 when absent, every candidate at 0. A cap that covers every candidate skips culling. */
 	topResults?: number;
+	/** Ranks every candidate against the baseline alone and returns every one, each at its own count; `topResults` goes unread. */
+	rankToBaseline?: boolean;
 }
 
 export interface BulkEncounterResults {
