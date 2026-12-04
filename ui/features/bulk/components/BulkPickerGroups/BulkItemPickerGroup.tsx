@@ -7,7 +7,6 @@ import { Box } from '@ui-kit/Box';
 import { Button } from '@ui-kit/Button';
 import { ContentBlock } from '@ui-kit/ContentBlock';
 import { Icon } from '@ui-kit/Icon';
-import { tooltipAnchorProps } from '@ui-kit/Tooltip';
 
 import { BulkItemPicker } from './BulkItemPicker';
 
@@ -15,10 +14,9 @@ export interface BulkItemPickerGroupProps {
 	bulkSlot: BulkSimItemSlot;
 	entries: readonly BulkPickerEntry[];
 	onAddItem: () => void;
-	addTooltipId: string;
 }
 
-export const BulkItemPickerGroup = ({ bulkSlot, entries, onAddItem, addTooltipId }: BulkItemPickerGroupProps) => {
+export const BulkItemPickerGroup = ({ bulkSlot, entries, onAddItem }: BulkItemPickerGroupProps) => {
 	const slotKey = getBulkSlotI18nKey(bulkSlot);
 	const slotName = translateBulkSlotName(bulkSlot);
 
@@ -29,11 +27,12 @@ export const BulkItemPickerGroup = ({ bulkSlot, entries, onAddItem, addTooltipId
 				config={{ header: { title: slotName, className: 'border-b-0 mb-0 pb-0' }, bodyClassName: 'gap-2' }}
 				headerChildren={
 					<Button
-						iconOnly
-						className="ml-auto self-center"
+						variant={null}
+						size="none"
+						className="ml-auto gap-2 self-center text-sm"
 						aria-label={i18n.t('bulk_tab.picker.add_items_to', { slot: slotName })}
-						onClick={onAddItem}
-						{...tooltipAnchorProps(addTooltipId)}>
+						onClick={onAddItem}>
+						{i18n.t('bulk_tab.picker.add_items')}
 						<Icon name="plus" />
 					</Button>
 				}
