@@ -7,8 +7,7 @@ import { type Encounter, type Faction, Profession } from '@generated/proto/commo
 import i18n from '@i18n/config';
 import { BulkDropsCombined, BulkEncounterResults, BulkEncounterSetup, BulkResults, BulkSimOverrides } from '@sim/bulk/types';
 import type { Player } from '@sim/player/player';
-import type { Gear } from '@sim/proto/gear';
-import { getGearIdentityKey } from '@sim/proto/items';
+import { gearIdentityKey } from '@sim/proto/items';
 import { bulkState, patchBulkState } from '@sim/settings/bulk_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { RequestTypes } from '@sim/sim_signal_manager';
@@ -363,7 +362,7 @@ const buildsModePlan = (host: IndividualSimHost<any>, current: CurrentBuild, top
 						rotation: run.bundle.rotation,
 						settings: run.bundle.settings,
 						setups: {
-							byGearKey: new Map(request.candidates.map(setup => [getGearIdentityKey(setup.gear.asSpec()), setup])),
+							byGearKey: new Map(request.candidates.map(setup => [gearIdentityKey(setup.gear), setup])),
 							baseline: request.baselineSetup,
 						},
 					},
@@ -394,8 +393,7 @@ const runDropsCombined = async (
 ): Promise<Map<string, BulkDropsCombined> | null> => {
 	const { player } = host;
 	const sets = dropsCombinedSets(player.sim.db, results, runSources, runFaction);
-	const keyOf = (gear: Gear) => getGearIdentityKey(gear.asSpec());
-	const candidates = [...new Map([...sets.values()].map(set => [keyOf(set.gear), set.gear])).values()];
+	const candidates = [...new Map([...sets.values()].map(set => [gearIdentityKey(set.gear), set.gear])).values()];
 	if (!candidates.length) return null;
 
 	throwIfBulkAborted(player, signal);
@@ -414,10 +412,10 @@ const runDropsCombined = async (
 	);
 
 	const baseline = { gear: results.currentGear, dpsMetrics: result.referenceDpsMetrics };
-	const rows = new Map(result.topGearResults.map(row => [keyOf(row.gear), row]));
+	const rows = new Map(result.topGearResults.map(row => [gearIdentityKey(row.gear), row]));
 	const combined = new Map<string, BulkDropsCombined>();
 	for (const [groupKey, { gear, itemIds, leftOutIds }] of sets) {
-		const row = rows.get(keyOf(gear));
+		const row = rows.get(gearIdentityKey(gear));
 		if (!row) continue;
 		const margin = hasPairedDiffToBaseline(row) ? ROUND_Z95 * row.pairedErrorToBaseline : 0;
 		combined.set(groupKey, { itemIds, leftOutIds, gain: dropsGap(row, baseline), margin, baselineDps: baseline.dpsMetrics.avg });

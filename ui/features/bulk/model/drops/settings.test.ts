@@ -1,7 +1,7 @@
 import { saveEnchantPreset, setEnchantPresetChecked } from '@features/enchant-presets/model/enchant_presets';
 import { BulkEnchantSlotOptions } from '@generated/proto/api';
 import { ArmorType, Class, Faction, ItemSlot, ItemType } from '@generated/proto/common';
-import { ContentPhase, DatabaseFilters, DungeonDifficulty, UIEnchant, type UIItem, UIItemSource } from '@generated/proto/ui';
+import { ContentPhase, DatabaseFilters, DungeonDifficulty, UIEnchant, type UIItem } from '@generated/proto/ui';
 import type { Player } from '@sim/player/player';
 import { Gear } from '@sim/proto/gear';
 import {
@@ -13,6 +13,7 @@ import {
 	loadStoredBulkDropsView,
 } from '@sim/settings/bulk_settings';
 import { makeBulkPlayer } from '@testing/sim/bulk_player';
+import { dropSource } from '@testing/storybook/fixtures/bulk-drops';
 import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
 import { makeUIItem } from '@testing/storybook/fixtures/protos';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -35,10 +36,7 @@ const WYRMTHALAK = 'drop:1583:9568';
 const CLOAK_AGILITY = 849;
 const CLOAK_ARMOR = 884;
 
-const drop = (npcId: number, zoneId = 1583) =>
-	UIItemSource.create({
-		source: { oneofKind: 'drop', drop: { difficulty: DungeonDifficulty.DifficultyDungeon, npcId, zoneId, otherName: '', category: '' } },
-	});
+const drop = (npcId: number, zoneId = 1583) => dropSource(zoneId, npcId, DungeonDifficulty.DifficultyDungeon);
 
 const item = (id: number, type: ItemType, npcId = 10363, fields: Partial<UIItem> = {}): UIItem =>
 	makeUIItem({

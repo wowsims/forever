@@ -52,7 +52,7 @@ import { Database } from '../proto/database';
 import { enchantWeaponDamageEP, EquippedItem, getWeaponDpsStatsBySlot } from '../proto/equipped_item';
 import { Gear, ItemSwapGear } from '../proto/gear';
 import { isNewlyDiscovered } from '../proto/item_first_seen';
-import { canEquipEnchant, canEquipItem, enchantAppliesToItem, itemCarriesStats } from '../proto/items';
+import { baseIlvl, canEquipEnchant, canEquipItem, enchantAppliesToItem, itemCarriesStats } from '../proto/items';
 import { simpleSpecRotationFromJson, specTypeFunctions, withSpec } from '../proto/spec_functions';
 import type { ClassOptions, ClassSpecs, SpecClasses, SpecOptions, SpecRotation, SpecTalents, SpecTypeFunctions } from '../proto/spec_types';
 import { epChannelsOf, Stats, UnitStat } from '../proto/stats';
@@ -1348,13 +1348,13 @@ export class Player<SpecType extends Spec> {
 	// by its item level, which tracks the level that equips it: 60 from item level 60, 5 below it otherwise.
 	static requiredLevelOf(item: Item): number {
 		if (item.reqLvl != 0) return item.reqLvl;
-		const ilvl = item.scalingOptions?.[0].ilvl || item.ilvl;
+		const ilvl = baseIlvl(item);
 		return ilvl >= Mechanics.CHARACTER_LEVEL ? Mechanics.CHARACTER_LEVEL : Math.max(1, ilvl - 5);
 	}
 
 	/** The Filters menu's Min ilvl, Max ilvl and Required level; 0 leaves a bound unset. */
 	static passesLevelFilters(item: Item, { minIlvl, maxIlvl, maxRequiredLevel }: Pick<DatabaseFilters, 'minIlvl' | 'maxIlvl' | 'maxRequiredLevel'>): boolean {
-		const ilvl = () => item.scalingOptions?.[0].ilvl || item.ilvl;
+		const ilvl = () => baseIlvl(item);
 		return (
 			(maxRequiredLevel == 0 || Player.requiredLevelOf(item) <= maxRequiredLevel) &&
 			(minIlvl == 0 || ilvl() >= minIlvl) &&

@@ -2,7 +2,7 @@ import { applySavedSettings } from '@features/settings/model/saved_settings';
 import i18n from '@i18n/config';
 import type { BulkGearSetup, BulkPlayerSettingsSetup, BulkRankedResult, BulkResults, BulkRotationSetup, BulkTalentSetup, TopGearResult } from '@sim/bulk/types';
 import type { Gear } from '@sim/proto/gear';
-import { getGearIdentityKey } from '@sim/proto/items';
+import { gearIdentityKey } from '@sim/proto/items';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { batch } from '@sim/state/batch';
 import { BULK_RANKING_TOP_RESULT_ITERATIONS } from '@sim/wasm/bulk_sim/constants_auto_gen';
@@ -28,14 +28,12 @@ export interface BulkFinishedRequest {
 
 export type BulkEquipped = 'gear' | 'build';
 
-const gearKey = (gear: Gear) => getGearIdentityKey(gear.asSpec());
-
 // Empty for a Gear-mode row and for one under the current settings, which send none.
 const settingsKey = ({ settings }: Pick<BulkRankedResult, 'settings'>): string => (settings?.settings ? settingsContentKey(settings.settings) : '');
 
 export const bulkResultKey = (result: BulkRankedResult): string =>
 	[
-		gearKey(result.gear),
+		gearIdentityKey(result.gear),
 		result.gearSetup ? bonusStatsKey(result.gearSetup.bonusStats) : '',
 		result.talents.talentsString,
 		rotationKey(result.rotation),
@@ -55,7 +53,7 @@ interface NamedRow {
 // the request's professions sent. Any other request's baseline is a row only when a gear setup stands for it. The
 // ranking keeps the `topResults` best rows besides the current gear's, every row at 0.
 export const rankEncounterResults = (requests: readonly BulkFinishedRequest[], currentGear: Gear, topResults: number): BulkResults => {
-	const currentKey = gearKey(currentGear);
+	const currentKey = gearIdentityKey(currentGear);
 	const [first] = requests;
 	const current: BulkRankedResult | null = first.reference
 		? {
@@ -69,7 +67,7 @@ export const rankEncounterResults = (requests: readonly BulkFinishedRequest[], c
 		: null;
 	const pool = requests.flatMap(({ reference, talents, rotation, settings, setups, result }): BulkRankedResult[] => {
 		const candidates = result.topGearResults.flatMap((row): NamedRow[] => {
-			const key = gearKey(row.gear);
+			const key = gearIdentityKey(row.gear);
 			if (!setups) return key === currentKey ? [] : [{ row, gearSetup: null }];
 			const gearSetup = setups.byGearKey.get(key);
 			return gearSetup ? [{ row: { ...row, gear: gearSetup.ownGear ?? row.gear }, gearSetup }] : [];

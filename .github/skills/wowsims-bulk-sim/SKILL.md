@@ -49,10 +49,14 @@ paths and TypeScript adds no floats.
 - Drops mode, `ui/features/bulk/model/drops/`: `sources.ts` (the source leaf keys, labels and tree), `items.ts` (the
   pickable list), `filters.ts` (the items dialog's search and filters), `settings.ts` (the setters and
   `dropsRequestSettings`), `results.ts` (`dropsGap`, rows grouped by
-  item and by source), `combined.ts` (the Combined gain sets), `cache.ts` (the run's cache read, merge and write; the
+  item and by source), `combined.ts` (the Combined gain sets), `rail.ts` (the items dialog's rail groups and the entries
+  the arrow keys reach, `dropsRailKeys`), `cache.ts` (the run's cache read, merge and write; the
   store and its key are `ui/sim/cache/drops_cache.ts`). Components under `ui/features/bulk/components/`: `DropsSetup` (`DropsSources` tree,
   `DropsItemsCard` summary, `DropsItemsDialog`), `DropsRunCount`, `DropsResults` (`DropsSummary`, `DropsBossCard`,
-  `DropsItemLabel`). `TotalIterations` is the run card's iterations row, shared by Gear, Builds and Drops, and
+  `DropsItemLabel`), and the parts they share: `DropsTickRow` (a row with a tick box, in the Sources tree and the items
+  dialog's rail), `DropsSourceList` (an item's first source and a popover of the rest) and `DropsItemIcon` (an item's
+  framed icon with its item level). `TotalIterations` is the run card's iterations row and `BulkCountRow` its count
+  rows, shared by Gear, Builds and Drops, and
   `BulkDpsCell` the DPS, margin and difference of a Gear, Builds or Drops result row. A Drops result row is Gear's
   (`BulkResultRowView`), and `BulkResultSlots` draws the slot cells of both. `BulkRankingList` is the ranking of every
   mode, Gear's and Builds' in `BulkResults` and Drops' Items view: one measured `VirtualList` entry per ranking, a row
@@ -138,7 +142,7 @@ not ship, and core code reading an item the player does not wear gets nil.
   enchant when it fits, else none; into an empty slot it keeps its own. Worn items join no pool and are never
   re-enchanted. A two-hander goes in the main hand and empties the off hand. Under a worn two-hander only a new
   two-hander makes a candidate: a one-hander, a main-hand-only or an off-hand-only item would leave the other hand
-  empty, so it makes none in either hand (`offHandPartners`, `mainHandPartners`, which only `single_change` calls, so
+  empty, so it makes none in either hand (`otherHandPartners`, which only `single_change` calls, so
   Gear mode's combinations are untouched). For a dual wielder, the one-hander worn in the new item's hand may also
   move to the other hand, keeping its own enchant. The freeze fields, the weapon-type filters among them, have no effect. A set equal to the
   baseline or an earlier set is dropped, and the count equals the candidate list.
@@ -255,7 +259,7 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
 - `rank_to_baseline` (Drops and its Combined gain) ranks every candidate against the baseline alone
   (`decideToBaseline`): `bulkSimTopResults` shows every candidate of such a request, so round one leaves no candidate
   outside the shown rows and there is no narrow step. From the result floor a candidate leaves once its pair with the
-  baseline settles as a pair of shown rows does (`adjacentPairs`: its order past `BulkRankingSettleZ` paired standard
+  baseline settles as a pair of shown rows does (`settlePair`: its order past `BulkRankingSettleZ` paired standard
   errors, or its difference measured to the tie margin), and keeps its values, so each row ends at its own count and
   carries its own ±; the baseline runs on until no candidate is live and it meets the request's finish. Every lane
   leaves at the cap. The order's counts are the candidates whose pair settled, of every candidate, so one that leaves
@@ -321,17 +325,16 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
 - The batch has three modes. Gear crosses the picked items and the enchant presets under the current encounter,
   settings, talents and rotation. Drops sims each picked item from the ticked sources on its own (below). Builds has
   two columns (`BulkBuildsColumns`), Builds and Encounters, the first the wider, and runs every ticked bundle on every
-  ticked encounter. The top navigation's batch tab reads "Batch" and opens a menu of the modes on mouseover, on a tap
-  on a touch screen, or on Enter, Space or ArrowDown (`BulkModeMenu`, the kit `Menu` with `openOnHover` that Import and
-  Export use, around the tab through `TabNavTab.renderTab`). The menu is shown to everyone: Gear and Drops always,
-  Builds only with power tools on (`bulkMenuModes`, `showPowerTools` in the UI slice). Clicking the tab opens the
-  batch tab in the current mode and does not toggle the menu, which would keep it open after the pointer leaves;
-  picking a mode sets it, bumps `settings` so the count refreshes, and opens the batch tab. The mode is
+  ticked encounter. Upgrades on the side switch (`SimSideSwitch`) opens the batch tab, and on that side `BulkModeTabs`
+  takes the place of the single sim's tabs: one tab per mode, its description in a tooltip (`TabNavTab.renderTab`),
+  then Settings, which opens the single sim's Settings pane. Gear and Drops are always shown, Builds only with power
+  tools on (`bulkMenuModes`, `showPowerTools` in the UI slice). Picking a mode sets it, bumps `settings` so the count
+  refreshes, and from Settings opens the batch tab. The mode is
   `BulkSlice.mode`, stored per spec under `bulk-mode.v1` (default Gear). `bulkRunMode` is the mode a batch runs in:
   a stored Builds runs as Gear with power tools off, and a stored Drops stays. The stored mode outlives power tools
   being turned off.
 - Gear and Drops hold the Batch encounter block (`BatchEncounter`, `BulkSlice.batchEncounter`) in the run card, one
-  dropdown stored per spec under `bulk-batch-encounter.v1` as a `BulkEncounterRef`. The empty ref is "Current
+  dropdown (`EncounterChoice`, as in the single sim's encounter picker) stored per spec under `bulk-batch-encounter.v1` as a `BulkEncounterRef`. The empty ref is "Current
   encounter", and the run uses the Encounter tab. A picked preset or saved encounter from `pickableBulkEncounters`
   runs as `BulkSimOverrides.encounter` and is named in the results. A ref whose encounter is gone reads as Current
   encounter and stays stored. Builds shows no block (`BulkSettings` passes none while the Builds plan exists) and its
@@ -372,7 +375,7 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   sources under the first; the chips have no boxes, so Select all and Clear selection above the list tick or untick the
   shown, non-worn rows, and each item row's sources sit under its name, at the same row height. All lists each item
   once, and a source's rows leave out that source. Arrow up and down move the rail pick (`railStep`, shared with the
-  gear picker's slot rail) over the entries a press could pick, and from a pick whose row is hidden (a source under a
+  gear picker's slot rail) over the entries a press could pick (`dropsRailKeys`), and from a pick whose row is hidden (a source under a
   closed parent, or one picked in the row of sources below `md`) they step on from its place in the rail. The Filters
   button opens the gear picker's `FiltersMenuView` with only the rows a list of every slot can use (item level, stats,
   bonuses, armor, weapon and ranged), over Drops' own `DatabaseFilters` (`dropsFiltersOf`, the class's defaults until
@@ -389,9 +392,9 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   returns each once in `top_results`, and the run ranks every returned row (`rankEncounterResults` with 0).
   The run card and the dock bar count candidates, not combinations: every candidate of the picks, the current gear left
   out. `combinations` counts the ones the cache does not hold, and `BulkSlice.dropsCached` the candidate rows it holds;
-  the card shows their sum, and the iterations read `combinations` alone. An all-worn pick counts 0 and Simulate stays
+  the card shows their sum (`bulkDropsCandidates`), and the iterations read `combinations` alone. An all-worn pick counts 0 and Simulate stays
   off, while one uncached candidate is enough to run, and none while the cache holds a row (`canRunDropsBatch`,
-  `canRunBatch` with a minimum of 1, or 0).
+  `canRunBatch` with a minimum of 1, or 0; `useCanRunDrops` holds it off until the sim is ready).
   In Drops the count reruns on every sim change (`subscribeSimChange`), as any input of the request moves the cache
   key. Its iterations are the rank to the baseline's estimate (`bulkDropsIterations`,
   `estimateRankToBaselineIterations`). The row for the iterations, `TotalIterations`, is shared with the Gear and Builds
@@ -400,7 +403,7 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   `getEligibleItemSlots` and `canEquipItem` allow, as `single_change` does); the generator itself says nothing.
 - Drops results: `dropsStarted` and `dropsResults` are the mode's own, like Gear's and Builds'. A run also stores
   `dropsRunSources` (the ticked leaf keys) and `dropsRunFaction` (`player.getFaction()`) as it started. The boss cards
-  group by those, never by the tree or the race as they are now, and `dropsItemLookup` resolves items one id at a time
+  group by those (`dropsRunGroups`, the one card pipeline `DropsResults` and `dropsCombinedSets` share), never by the tree or the race as they are now, and `dropsItemLookup` resolves items one id at a time
   (`getItemById`) through the faction filter but not the phase filter, so a run keeps its cards after a phase switch.
   `DropsResults` shows `DropsSummary`, then the Bosses view (one `DropsBossCard` per ticked leaf the rows reach, best
   gain first, cards with no upgrade last; each icon but a worn one carries a [+] that equips the item's best row) or the
@@ -438,13 +441,15 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   that sims the baseline alone and sends no bulk settings, and puts the held rows after the sim's
   (`withDropsCachedRows`). A held row has no `tieGroup`, which groups it with rows of the run that stored it, so it
   ties with the baseline by its paired error and with any other row by the unpaired test at its own `n`. Only a finished Drops request is stored (`storeDropsRows`), never a cancelled or failed one and never
-  the Combined gain request; entries unused for 14 days go, and past 50 000 the least recently used. A failing database
+  the Combined gain request; entries unused for 14 days go, and past 50 000 the least recently used (`deleteOldest` in
+  `ui/sim/cache/idb_lru.ts`, which the reforge cache prunes with too). A failing database
   reads as nothing held and stores nothing.
 - Combined gain (`dropsCombinedGain`, opt-in): once the Drops request finishes, `runBulkBatch` sends one more request
   with a set for every card with more than one upgrade (`dropsCombinedSets` in `model/drops/combined.ts`, which groups
   the cards as `DropsResults` does). A set is the card's upgrades worn together: each upgrade, largest gain first, takes
   its best upgrade row whose changed slots (by item id, against the current gear) no earlier pick took and whose items
-  nothing left in the set excludes by Unique-Equipped or limit category; the row brings every slot it changed, so the
+  nothing left in the set excludes by Unique-Equipped or limit category (`itemsExcludeEachOther`, the rule equipping
+  in the gear tab follows); the row brings every slot it changed, so the
   generator's hand rules carry over, and a ring may take the other ring slot. A card where fewer than two fit gets no
   set. The request sends the sets as `candidates` with `rankToBaseline` and `BulkSettings.create()`,
   deduped by gear key (two cards can share a set), so every set is a row. Its seed is its own, so each gain is the
@@ -475,7 +480,7 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   pane, which in Builds shows `BulkBuildsColumns` and in Drops `DropsSetup` in place of the item picker. Outside
   Builds the Builds picks stay stored and count again on the way back. Each mode keeps its own last results and
   started flag (`gearResults`/`dropsResults`/`buildsResults`, `gearStarted`/`dropsStarted`/`buildsStarted` on the
-  slice): a run writes only the mode it started in, and the Results pane, the encounter list, the CSV export and
+  slice, by mode in `BULK_MODE_FIELDS`): a run writes only the mode it started in, and the Results pane, the encounter list, the CSV export and
   Compare read the shown mode's through `useBulkResults` (`bulkModeResults`). A mode that never ran shows the hint to
   run one. Compare encounters stays tied to power tools and two or more finished encounters.
 - The Batch tab waits for the sim (`useSimReady`) before it reads the database, and Simulate stays disabled until then.
@@ -532,7 +537,7 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   the next plan does not hold drops its setups.
 - **Encounters column** (`EncounterList`): a ticked list, the current encounter first, then the spec's preset
   encounters and the user's saved ones in the Saved Encounters panel's order; one with no encounter or no target is
-  left out. The current encounter is checked by its empty ref in the stored refs, seeded on fresh storage, and runs
+  left out (`usePickableEncounters`, which the single sim's encounter picker lists from too). The current encounter is checked by its empty ref in the stored refs, seeded on fresh storage, and runs
   unnamed. While the current encounter is ticked, an entry that sims like it (`bulkEncounterList` compares the
   encounters without their proto version, zone or target names) is disabled and shown unchecked, "Same as Current
   encounter", keeps its stored state, and does not run or count; with the current encounter unticked it runs under its

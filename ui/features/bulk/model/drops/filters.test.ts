@@ -1,19 +1,25 @@
 import { ArmorType, RangedWeaponType, Stat, WeaponType } from '@generated/proto/common';
 import { DatabaseFilters } from '@generated/proto/ui';
 import { PlayerSpecs } from '@sim/player/specs';
-import { dropsItemListFixture, dropsNamesFixture, UNTICKED_ITEM_ID, WORN_ITEM_ID } from '@testing/storybook/fixtures/bulk-drops';
+import {
+	ALLIANCE_ITEM_ID,
+	BLACKBLADE,
+	DRACORIAN,
+	dropsItemListFixture,
+	dropsNamesFixture,
+	FELSTRIKER,
+	MARK,
+	REIVER,
+	UNTICKED_ITEM_ID,
+	WORN_ITEM_ID,
+} from '@testing/storybook/fixtures/bulk-drops';
 import { describe, expect, it } from 'vitest';
 
 import { dropsActiveFilterCount, dropsDefaultFilters, dropsHiddenTicked, dropsMatchesSearch, dropsPassesFilters } from './filters';
 import type { DropsItemList } from './items';
 
 const WARRIOR = PlayerSpecs.getPlayerClass(PlayerSpecs.DpsWarrior);
-const FELSTRIKER = 2001;
-const BLACKBLADE = 2002;
-const DRACORIAN = 2004;
-const REIVER = 2005;
-const MARK = 2006;
-const LIONHEART = 2011;
+const LIONHEART = ALLIANCE_ITEM_ID;
 
 const list = dropsItemListFixture();
 const filtersWith = (fields: Partial<DatabaseFilters>) => ({ ...dropsDefaultFilters(WARRIOR), ...fields });

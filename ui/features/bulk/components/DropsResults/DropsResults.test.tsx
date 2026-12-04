@@ -12,11 +12,16 @@ import { bulkState, loadStoredBulkDropsOrder, loadStoredBulkDropsView, patchBulk
 import { type BulkSlice, patchSlice, PLAYER_FIELDS, type PlayerSlice, seedKeyed, zeroVersions } from '@sim/state/sim_store';
 import { makeBulkPlayer } from '@testing/sim/bulk_player';
 import {
+	BLACKBLADE,
 	BLACKROCK_SPIRE,
+	DRACORIAN,
 	DRAKKISATH,
 	dropsItemsFixture,
 	dropsNamesFixture,
 	dropsResultsFixture,
+	FELSTRIKER,
+	MARK,
+	REIVER,
 	REND,
 	RIVENDARE,
 	WORN_ITEM_ID,
@@ -51,11 +56,6 @@ vi.mock('@sim/hooks/useSimReady', () => ({ useSimReady: () => true }));
 vi.mock('../../model/run/run', () => ({ runBulkBatch: vi.fn(async () => {}) }));
 
 const RESULTS = 'bulk_tab.drops.results';
-const FELSTRIKER = 2001;
-const MARK = 2006;
-const REIVER = 2005;
-const DRACORIAN = 2004;
-const BLACKBLADE = 2002;
 const names = dropsNamesFixture();
 
 let player: Player<any>;

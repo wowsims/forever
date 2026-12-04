@@ -4,13 +4,11 @@ import { translateBulkSlotName } from '@i18n/localization';
 import { ITEM_SLOT_TO_BULK_SIM_ITEM_SLOT } from '@sim/bulk/utils';
 import { useActionId } from '@sim/hooks/useActionId';
 import { ActionId } from '@sim/proto/action_id';
-import { getEligibleItemSlots } from '@sim/proto/items';
+import { baseIlvl, getEligibleItemSlots } from '@sim/proto/items';
 import { FACTION_TEXT } from '@ui-kit/utils/colors';
 import { itemQualityClassName } from '@ui-kit/utils/css';
 import { WowheadAnchor } from '@ui-kit/WowheadAnchor';
 import { WowheadIcon } from '@ui-kit/WowheadIcon';
-
-import { baseIlvl } from '../../model/gear/search';
 
 export interface BulkItemSearchRowProps {
 	item: UIItem;

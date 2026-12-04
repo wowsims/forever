@@ -4,6 +4,7 @@ import type { DatabaseFilters } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { useActionId } from '@sim/hooks/useActionId';
 import { ActionId } from '@sim/proto/action_id';
+import { baseIlvl } from '@sim/proto/items';
 import { BooleanPicker } from '@ui-kit/BooleanPicker';
 import { Button } from '@ui-kit/Button';
 import { Dialog } from '@ui-kit/Dialog';
@@ -34,7 +35,6 @@ import {
 	dropsRailParents,
 } from '../../model/drops/rail';
 import { type DropsNames, type DropsSourceNode, tickState } from '../../model/drops/sources';
-import { baseIlvl } from '../../model/gear/search';
 import { DropsBoePill } from '../DropsBoePill';
 import { DropsTickRow } from '../DropsTickRow';
 

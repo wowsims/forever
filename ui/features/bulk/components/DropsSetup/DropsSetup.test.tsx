@@ -9,14 +9,20 @@ import { Gear } from '@sim/proto/gear';
 import { raceToFaction } from '@sim/proto/utils';
 import { bulkState, loadStoredBulkDropsExcluded, loadStoredBulkDropsFilters, loadStoredBulkDropsSources, patchBulkState } from '@sim/settings/bulk_settings';
 import { patchKeyed, patchSlice, PLAYER_FIELDS, seedKeyed, type SimStore, zeroVersions } from '@sim/state/sim_store';
+import { stubMatchMedia } from '@testing/media';
 import { makeBulkPlayer } from '@testing/sim/bulk_player';
 import {
 	ALLIANCE_ITEM_ID,
 	BARTHILAS,
+	BLACKBLADE,
 	BLACKROCK_SPIRE,
+	DEATH_GRIPS,
+	DRACORIAN,
 	DRAKKISATH,
 	dropsItemsFixture,
 	dropsNamesFixture,
+	FELSTRIKER,
+	MARK,
 	REND,
 	RIVENDARE,
 	STRATHOLME,
@@ -98,12 +104,7 @@ const mount = () => {
 const box = (name: string) => screen.getByRole('checkbox', { name });
 const disclose = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 const category = 'bulk_tab.drops.sources.categories.drop_dungeon';
-const FELSTRIKER = 2001;
-const BLACKBLADE = 2002;
-const DRACORIAN = 2004;
-const MARK = 2006;
 const LIONHEART = ALLIANCE_ITEM_ID;
-const DEATH_GRIPS = 2007;
 const NON_WORN = [FELSTRIKER, BLACKBLADE, DRACORIAN, WEARABLE_ITEM_ID, MARK, DEATH_GRIPS, LIONHEART].sort((a, b) => a - b);
 const HANDS = [DRACORIAN, WEARABLE_ITEM_ID, DEATH_GRIPS, LIONHEART].sort((a, b) => a - b);
 const slotName = (slot: BulkSimItemSlot) => translateBulkSlotName(slot);
@@ -132,15 +133,10 @@ const text = (testId: string) => screen.queryByTestId(testId)?.textContent;
 const sorted = (ids: number[]) => [...ids].sort((a, b) => a - b);
 const tiles = () => screen.getAllByTestId('drops-items-slot').map(tile => `${tile.getAttribute('aria-label')} ${tile.getAttribute('data-state')}`);
 
-// The md breakpoint query answers `wide` and hears `atWidth`; every other query keeps happy-dom's answer.
+// The md breakpoint query matches until `atWidth('phone')`.
 const MD_QUERY = '(min-width: 768px)';
-const realMatchMedia = window.matchMedia.bind(window);
-let wide: boolean;
-const mediaListeners = new Set<() => void>();
-const atWidth = (next: 'phone' | 'desktop') => {
-	wide = next === 'desktop';
-	act(() => mediaListeners.forEach(listener => listener()));
-};
+let media: ReturnType<typeof stubMatchMedia>;
+const atWidth = (next: 'phone' | 'desktop') => act(() => media.set(next === 'desktop'));
 const railBox = (name: string) => within(screen.getByTestId('drops-items-rail')).getByRole('checkbox', { name, hidden: true });
 const subrail = () =>
 	within(screen.getByTestId('drops-items-subrail'))
@@ -148,24 +144,12 @@ const subrail = () =>
 		.map(entry => entry.textContent);
 
 beforeEach(() => {
-	wide = true;
-	vi.stubGlobal('matchMedia', (query: string) =>
-		query === MD_QUERY
-			? {
-					get matches() {
-						return wide;
-					},
-					addEventListener: (_type: string, listener: () => void) => mediaListeners.add(listener),
-					removeEventListener: (_type: string, listener: () => void) => mediaListeners.delete(listener),
-				}
-			: realMatchMedia(query),
-	);
+	media = stubMatchMedia(true, MD_QUERY);
 	mount();
 });
 
 afterEach(() => {
 	vi.unstubAllGlobals();
-	mediaListeners.clear();
 });
 
 describe('DropsSetup', () => {
@@ -473,7 +457,7 @@ describe('DropsSetup', () => {
 		act(() => patchBulkState(player, { dropsSources: [key(BLACKROCK_SPIRE, DRAKKISATH), key(STRATHOLME, RIVENDARE)] }, ['settings']));
 		openDialog();
 
-		expect(sorted(rowIds())).toEqual([2001, 2002, 2004]);
+		expect(sorted(rowIds())).toEqual([FELSTRIKER, BLACKBLADE, DRACORIAN]);
 		expect(screen.queryByText('Robe of the Archmage')).toBeNull();
 		expect(screen.queryByText('Cloak of the Eagle')).toBeNull();
 	});

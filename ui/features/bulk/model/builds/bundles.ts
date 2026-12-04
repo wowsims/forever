@@ -4,7 +4,7 @@ import i18n from '@i18n/config';
 import type { BulkPlayerSettingsSetup, BulkRotationSetup, BulkTalentSetup } from '@sim/bulk/types';
 import type { Player } from '@sim/player/player';
 import type { Gear } from '@sim/proto/gear';
-import { getGearIdentityKey } from '@sim/proto/items';
+import { gearIdentityKey } from '@sim/proto/items';
 import { withLiveSpecOptions } from '@sim/proto/spec_functions';
 import type { Stats } from '@sim/proto/stats';
 import { bulkState, patchBulkState, storeBulkBundles } from '@sim/settings/bulk_settings';
@@ -139,7 +139,7 @@ const contentKey = (current: CurrentBundle, { gearSet, talents, rotation, settin
 	const gear = gearSet ?? current;
 	const sentSettings = settings ? withLiveSpecOptions(settings.settings, current.settings) : current.settings;
 	return JSON.stringify([
-		getGearIdentityKey(gear.gear.asSpec()),
+		gearIdentityKey(gear.gear),
 		bonusStatsKey(gear.bonusStats),
 		talents?.talentsString ?? current.talentsString,
 		rotationKey({ isCurrent: rotation === null, rotation: rotation?.rotation ?? current.rotation }),

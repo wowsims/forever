@@ -1,4 +1,5 @@
 import type { UIItem } from '@generated/proto/ui';
+import { baseIlvl } from '@sim/proto/items';
 
 export const MAX_SEARCH_RESULTS = 21;
 
@@ -8,8 +9,6 @@ export interface BulkSearchResult {
 	/** Every match, so the list can say how many it is not showing. */
 	matchCount: number;
 }
-
-export const baseIlvl = (item: UIItem): number => item.scalingOptions?.[0]?.ilvl || item.ilvl;
 
 /** Highest item level first, which is the order the search list is built in. */
 export const byIlvlDescending = (a: UIItem, b: UIItem): number => baseIlvl(b) - baseIlvl(a);

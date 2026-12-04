@@ -19,6 +19,7 @@ import { UIEnchant as Enchant, UIItem as Item } from '@generated/proto/ui';
 import { PlayerSpec } from '../player/player_spec';
 import { PlayerSpecs } from '../player/specs';
 import { intersection, swap } from '../utils/collections';
+import type { Gear } from './gear';
 import { BLUNT_WEAPON_TYPES, ITEM_TYPE_TO_SLOTS, SHARP_WEAPON_TYPES } from './sim_tables_auto_gen';
 
 export function isSharpWeaponType(weaponType: WeaponType): boolean {
@@ -72,6 +73,8 @@ export function canEquipItem<SpecType extends Spec>(item: Item, playerSpec: Play
 	return playerClass.armorTypes[0] >= item.armorType;
 }
 
+export const baseIlvl = (item: Item): number => item.scalingOptions?.[0]?.ilvl || item.ilvl;
+
 // The stats an item adds by itself, at its base item level (scaling option 0).
 export function itemOwnStats(item: Item): Set<Stat> {
 	const stats = Object.entries(item.scalingOptions[0]?.stats ?? {});
@@ -111,6 +114,10 @@ export const isSecondaryItemSlot = (slot: ItemSlot) => slot === ItemSlot.ItemSlo
 export function validWeaponCombo(mainHand: Item | null | undefined, offHand: Item | null | undefined): boolean {
 	return mainHand?.handType != HandType.HandTypeTwoHand && offHand?.handType != HandType.HandTypeTwoHand;
 }
+
+// Whether the two cannot be worn together: the same Unique-Equipped item, or two items of one limit category.
+export const itemsExcludeEachOther = (a: Item, b: Item): boolean =>
+	(a.unique && a.id === b.id) || (a.limitCategory !== 0 && a.limitCategory === b.limitCategory);
 
 export function getEligibleEnchantSlots(enchant: Enchant): Array<ItemSlot> {
 	return [enchant.type]
@@ -190,6 +197,8 @@ export const isStaticEnchant = (enchant: Enchant): boolean =>
 export function getGearIdentityKey(spec: EquipmentSpec): string {
 	return buildGearKey(spec);
 }
+
+export const gearIdentityKey = (gear: Gear): string => getGearIdentityKey(gear.asSpec());
 
 /**
  * Cache key for an optimizer result: the identity fingerprint plus each frozen slot's
