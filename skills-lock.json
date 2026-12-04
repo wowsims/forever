@@ -15,7 +15,7 @@
     "wowsims-apl": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "a1edc58ac303e299a4f9e555a61272e8a196105a771b355503d3d1c91bd9e37f"
+      "computedHash": "885e436bbfbbbcaa5c48f198c9b571dce8b5b3eadb500080d9985bdfbf2cc594"
     },
     "wowsims-bulk-sim": {
       "source": "./.github/skills",

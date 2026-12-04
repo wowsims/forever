@@ -63,7 +63,6 @@ export default defineSpec<Spec.SpecHealerPriest>({
 	// These encounter buffs do not affect the healer's current spell model.
 	excludeBuffDebuffInputs: [
 		BuffDebuffInputs.Thorns,
-		BuffDebuffInputs.PowerInfusion,
 		BuffDebuffInputs.AtieshDruid,
 		BuffDebuffInputs.AtieshMage,
 		BuffDebuffInputs.AtieshPriest,

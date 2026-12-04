@@ -26,6 +26,7 @@ export default defineSpec<Spec.SpecEnhancementShaman>({
 		Stat.StatStrength,
 		Stat.StatAgility,
 		Stat.StatIntellect,
+		Stat.StatSpirit,
 		Stat.StatAttackPower,
 		Stat.StatHitRating,
 		Stat.StatCritRating,
@@ -49,6 +50,7 @@ export default defineSpec<Spec.SpecEnhancementShaman>({
 			Stat.StatStrength,
 			Stat.StatAgility,
 			Stat.StatIntellect,
+			Stat.StatSpirit,
 			Stat.StatMana,
 			Stat.StatAttackPower,
 			Stat.StatArmorPenetration,
@@ -81,7 +83,7 @@ export default defineSpec<Spec.SpecEnhancementShaman>({
 			const meleeHitSoftCapConfig = StatCap.fromPseudoStat(PseudoStat.PseudoStatMeleeHitPercent, {
 				breakpoints: [8, 20, 27],
 				capType: StatCapType.TypeSoftCap,
-				postCapEPs: [1.9 * Mechanics.HIT_RATING_PER_HIT_PERCENT, 1.73 * Mechanics.HIT_RATING_PER_HIT_PERCENT, 0],
+				postCapEPs: [2.24 * Mechanics.HIT_RATING_PER_HIT_PERCENT, 1.73 * Mechanics.HIT_RATING_PER_HIT_PERCENT, 0],
 			});
 
 			return [meleeHitSoftCapConfig];

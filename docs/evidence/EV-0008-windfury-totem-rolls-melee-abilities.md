@@ -5,13 +5,16 @@
   Strike rolls it while it strikes with the weapon and never once Shieldsworn makes it strike with the shield, and
   Shield Slam and Shield Bash never roll it. Of the triggered hits whose spells carry Not a Proc, the Seal of Command
   hit, Judgement of Command and Retaliation roll it at about a white swing's chance, and Windfury Weapon hits never roll
-  it. Of the off-hand abilities, a rogue's Shank rolls it (EV-0155).
+  it. Of the off-hand abilities, a rogue's Shank rolls it (EV-0155). A melee ability that lands and deals no damage
+  rolls it too: Sunder Armor, Disarm and Rend at about a warrior's white swing chance, Kidney Shot, Expose Armor and
+  Rupture at about a rogue's Sinister Strike chance, and Garrote and Cheap Shot.
 - Sources: combat logs after the hotfix, ranks 1 to 3 of the totem, seven players; report codes not recorded
 - Game build: not recorded
 - Date: 2026-11-13
 - Pull request: #1006
 - Later count: the triggered hits with Not a Proc, Holy Strike, Shield Slam and Shield Bash, §Count of the 2026-11-25
   to 2026-11-27 reports
+- Later count: the melee abilities that deal no damage, §Count of the 2026-11-14 to 2026-12-02 reports
 
 Combat logs after the hotfix of 2026-11-13. The rule that an ability rolled the totem only where its row
 requires a main-hand weapon or goes off on the next swing came from logs before the hotfix.
@@ -40,6 +43,11 @@ Holy Strike rolls the totem at a white swing's chance with a two-hander, and nev
 Holy Strike strikes with the shield. Shield Slam and Shield Bash never roll it.
 
 - Count: §Count of the 2026-11-25 to 2026-11-27 reports
+
+A melee ability that lands and deals no damage rolls the totem: Sunder Armor, Disarm, Rend, Kidney Shot, Expose Armor,
+Rupture, Garrote and Cheap Shot.
+
+- Count: §Count of the 2026-11-14 to 2026-12-02 reports
 
 Measured and left for logs after the deploy: the Windfury Totem hit ignores armor in every log, the 100 ms cooldown is
 not seen, it gives no Maelstrom Weapon stack, Windfury Weapon and Totem hits spend a Flurry charge after a crit, and
@@ -268,3 +276,55 @@ zb4Bm2r9cGLDPjgM, ZcBjLGJwQrNxMgt8, ZfQ2BP7xMvw346DV, ZHdpTjJ8B6N1x3Yk, zHPkAQRn
 zKH31dGVpQ9gYZrm, zKTvB4djaJLt7MDm, ZMgK1d7ky8vfJTP4, ZMtvFrkjgb1acdf6, ZmVhnP6jxtCz7Qq8, zp62Nc3GRYfVPtJA,
 ZQWcD47Bz1nFtrvm, ZR7TAdcnfkgDz3b6, Zr8AN2fKMWdFCg3R, ZrYG8vXWTC6F4yQh, Zt4Rqa6zLWXbFB2m, ZT9CQVvwqmR1AFfL,
 ztGLgnRx3MwrdPDX, zvamNJhAKbWxjqyr, zy3r8qhGAH2BRp41, zyF7WfbwGVCg68cH, zZ3nJWaCgydYb21N, ZzaRQvxNjYWHdG4w.
+
+## Count of the 2026-11-14 to 2026-12-02 reports
+
+- Sources: public reports on forever.warcraftlogs.com, zone 3000: the druid, paladin, rogue, shaman and warrior melee
+  streams of 13,359 reports starting from 2026-11-14 00:03 to 2026-12-02 10:30 UTC; the report codes are too many to
+  list here
+- Game build: 1.60.1.70938 to 1.60.1.71139 by report date (70959 from 2026-11-17 15:19 UTC in the US, 71037 from
+  2026-11-20 18:23 UTC, 71091 from 2026-11-24 15:21 UTC in the US, 71139 from 2026-11-25 19:14 UTC); 7,950 reports
+  start before 2026-11-25 19:14 UTC and 5,409 from it. The hotfix each player ran is not recorded.
+- Date: 2026-11-14 to 2026-12-02
+- Pull request: #1383
+
+A parent is one of the player's own events: a landed main-hand white swing of a player whose gear shows no off-hand
+weapon, the landed hit of a melee ability that deals damage, or the cast of a melee ability that deals none. Such a cast
+counts as landed when no miss, dodge, parry, immune or resist of it on its target logs within 60 ms, and it is split by
+whether a debuff event of the same spell (an apply, a new stack or a refresh) on that target logs within 150 ms after
+it. No counted cast of these abilities logged damage of its own within 60 ms. A parent stands alone when no other cast or
+non-periodic hit of the player falls from 150 ms before it to 110 ms after it, Windfury Totem hits and the parent's own
+events aside, and no Windfury Totem hit falls in the 110 ms before it. It is under the totem when another Windfury Totem
+hit of the player (8516, 10608, 10610 or 27621) logs within 10 s of it, outside the 110 ms after it, and it procs when a
+Windfury Totem hit of the player logs up to 110 ms after it. The players columns count a player once in each report,
+and a run logged in two reports counts in both.
+
+These rates sit below those of §Count of the 2026-11-25 to 2026-11-27 reports, the rogues' most. A poison, seal or
+weapon imbue hit in the 110 ms after a parent leaves it out, the one its Windfury Totem hit sets off included, so each
+row stands against its own class's reference from this count: the white swing for warriors, Sinister Strike for
+rogues.
+
+| Parent                                   | Before 71139 (2026-11-25 19:14 UTC) | Players | From 71139                | Players |
+| ---------------------------------------- | ----------------------------------- | ------: | ------------------------- | ------: |
+| Warrior, white swing, no off-hand weapon | 58,221 of 346,376 (16.8%)           |   1,497 | 33,931 of 202,815 (16.7%) |     864 |
+| Warrior, Sunder Armor, debuff logged     | 14,377 of 87,109 (16.5%)            |   1,683 | 7,471 of 43,690 (17.1%)   |     879 |
+| Warrior, Sunder Armor, no debuff logged  | 345 of 1,938 (17.8%)                |     339 | 182 of 1,090 (16.7%)      |     171 |
+| Warrior, Disarm, debuff logged           | 162 of 986 (16.4%)                  |     363 | 99 of 506 (19.6%)         |     195 |
+| Warrior, Rend, debuff logged             | 3,895 of 25,110 (15.5%)             |   1,326 | 2,244 of 13,339 (16.8%)   |     693 |
+| Warrior, Shield Slam                     |                                     |         | 4 of 51,896 (0.0%)        |     665 |
+| Rogue, Sinister Strike                   | 29,551 of 205,283 (14.4%)           |   1,589 | 19,475 of 135,913 (14.3%) |   1,076 |
+| Rogue, Kidney Shot, debuff logged        | 513 of 3,630 (14.1%)                |     960 | 338 of 2,381 (14.2%)      |     694 |
+| Rogue, Expose Armor, debuff logged       | 103 of 620 (16.6%)                  |     162 | 73 of 523 (14.0%)         |     145 |
+| Rogue, Rupture, debuff logged            | 638 of 4,620 (13.8%)                |     519 | 405 of 3,106 (13.0%)      |     361 |
+| Rogue, Garrote, debuff logged            | 211 of 1,628 (13.0%)                |     163 | 144 of 1,080 (13.3%)      |     108 |
+| Rogue, Garrote, no debuff logged         | 124 of 1,122 (11.1%)                |     414 | 98 of 897 (10.9%)         |     336 |
+| Rogue, Cheap Shot, no debuff logged      | 213 of 1,898 (11.2%)                |     568 | 181 of 1,411 (12.8%)      |     425 |
+
+Shield Slam never rolls the totem, so its 4 of 51,896 is how often a Windfury Totem hit that another hit set off lands
+in a lone parent's 110 ms; the table takes it from 71139 on. Garrote and Cheap Shot, the openers, read below Sinister
+Strike, and an opener counts as under the totem by a Windfury Totem hit up to 10 s after it, so one cast before the
+totem reached the player counts too. Rend, Kidney Shot, Rupture and Disarm casts with no debuff logged and no avoided
+hit bring none (0 of 32, 0 of 6, 0 of 2 and 0 of 1), and a Cheap Shot with its debuff logged none of 3.
+
+Sunder Armor landings roll none of Bolt's Charged Eyeball and Cursed Murloc Eye, whose masks pair spell and melee bits
+and which need damage (EV-0226); Windfury Totem's trigger needs none.

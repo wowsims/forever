@@ -1288,3 +1288,47 @@ func TestBladeFlurryCopyPaysTheSecondTargetsArmor(t *testing.T) {
 		}
 	}
 }
+
+// A prepull Blade Flurry uses Poised, and the buff is back at the pull once energy refills out of combat.
+func TestPoisedReturnsWhenEnergyRefillsBeforeThePull(t *testing.T) {
+	player := &proto.Player{
+		Race:          proto.Race_RaceHuman,
+		Class:         proto.Class_ClassRogue,
+		Equipment:     core.GetGearSet("../../ui/specs/rogue/dps/gear_sets", "muti").GearSet,
+		TalentsString: "00530320201-3200132202012321551",
+		Spec:          DefaultOptions,
+		Rotation: &proto.APLRotation{PrepullActions: []*proto.APLPrepullAction{{
+			DoAtValue: &proto.APLValue{Value: &proto.APLValue_Const{Const: &proto.APLValueConst{Val: "-3s"}}},
+			Action: &proto.APLAction{Action: &proto.APLAction_CastSpell{CastSpell: &proto.APLActionCastSpell{
+				SpellId: &proto.ActionID{RawId: &proto.ActionID_SpellId{SpellId: bladeFlurryRank.ID}},
+			}}},
+		}}},
+	}
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		Encounter:  core.MakeSingleTargetEncounter(0),
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	rogue := sim.Raid.Parties[0].Players[0].(RogueAgent).GetRogue()
+	poised := auraOf(t, rogue, poisedBuff.ID)
+	sim.Reset()
+	sim.PrePull()
+
+	used, refilled := false, false
+	for sim.CurrentTime < 0 {
+		sim.Step()
+		used = used || rogue.BladeFlurryAura.IsActive() && !poised.IsActive()
+		refilled = refilled || used && sim.CurrentTime < 0 && rogue.CurrentEnergy() == rogue.MaximumEnergy()
+	}
+	if !used || !refilled {
+		t.Fatalf("before the pull Blade Flurry used Poised %v and energy refilled after it %v, want both", used, refilled)
+	}
+	if !poised.IsActive() {
+		t.Fatal("Poised is down at the pull after energy refilled out of combat")
+	}
+	withBuff := rogue.SinisterStrike.Cost.GetCurrentCost()
+	poised.Deactivate(sim)
+	if without := rogue.SinisterStrike.Cost.GetCurrentCost(); withBuff >= without {
+		t.Errorf("Sinister Strike costs %v with Poised and %v without, want less with it", withBuff, without)
+	}
+}

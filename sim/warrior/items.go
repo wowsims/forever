@@ -231,10 +231,10 @@ func parsedSetBonus(row *spelldata.Spell) core.ApplySetBonus {
 }
 
 var (
-	battlegearGloryHaste          = spelldata.MustFind(1300968) // 2pc: attack speed, and cast speed, which no physical ability takes
-	battlegearGloryShoutCooldown  = spelldata.MustFind(1301069) // 3pc: Intimidating Shout's cooldown
-	battlegearGloryHumanoidPower  = spelldata.MustFind(1301095) // 4pc: attack power against Humanoids
-	battlegearGloryRecklessnessCD = spelldata.MustFind(1301721) // 5pc: Recklessness's cooldown
+	battlegearGloryHaste         = spelldata.MustFind(1300968) // 2pc: attack speed, and cast speed, which no physical ability takes
+	battlegearGloryShoutCooldown = spelldata.MustFind(1301069) // 3pc: Intimidating Shout's cooldown
+	battlegearGloryHumanoidPower = spelldata.MustFind(1301095) // 4pc: attack power against Humanoids
+	battlegearGloryBloodrageCD   = spelldata.MustFind(1301721) // 5pc: Bloodrage's cooldown
 )
 
 // Tier 1 - Arms/Fury
@@ -246,15 +246,15 @@ var ItemSetBattlegearOfGlory = core.NewItemSet(core.ItemSet{
 		2: parsedSetBonus(battlegearGloryHaste),
 		3: parsedSetBonus(battlegearGloryShoutCooldown),
 		4: parsedSetBonus(battlegearGloryHumanoidPower),
-		5: parsedSetBonus(battlegearGloryRecklessnessCD),
+		5: parsedSetBonus(battlegearGloryBloodrageCD),
 	},
 })
 
 var (
-	battleplateGloryDefense      = spelldata.MustFind(1300970) // 2pc: Defense skill
-	battleplateGloryIntervene    = spelldata.MustFind(1301071) // 3pc: Intervene's cooldown
-	battleplateGloryExpertise    = spelldata.MustFind(1301096) // 4pc: expertise rating
-	battleplateGloryShieldWallCD = spelldata.MustFind(1301722) // 5pc: Shield Wall's cooldown
+	battleplateGloryDefense            = spelldata.MustFind(1300970) // 2pc: Defense skill
+	battleplateGloryChallengingShoutCD = spelldata.MustFind(1301071) // 3pc: Challenging Shout's cooldown
+	battleplateGloryExpertise          = spelldata.MustFind(1301096) // 4pc: expertise rating
+	battleplateGloryLastStandCD        = spelldata.MustFind(1301722) // 5pc: Last Stand's cooldown
 )
 
 // Tier 1 - Protection
@@ -264,9 +264,8 @@ var ItemSetBattleplateOfGlory = core.NewItemSet(core.ItemSet{
 	Slots: tierOneSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: parsedSetBonus(battleplateGloryDefense),
-		// TODO: the sim does not cast Intervene, so the cooldown the spell takes off it reaches no spell.
-		3: parsedSetBonus(battleplateGloryIntervene),
+		3: parsedSetBonus(battleplateGloryChallengingShoutCD),
 		4: parsedSetBonus(battleplateGloryExpertise),
-		5: parsedSetBonus(battleplateGloryShieldWallCD),
+		5: parsedSetBonus(battleplateGloryLastStandCD),
 	},
 })
