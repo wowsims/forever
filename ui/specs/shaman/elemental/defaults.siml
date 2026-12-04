@@ -107,7 +107,7 @@ priority:
       if $single_target
       and aura(revelation_1323418).is_known
       and aura(revelation_1323418).is_active(include_reaction_time=true)
-  cast lightning_bolt_10392_tag0 if current_mana_percent < 20%
+  cast lightning_bolt_rank8 if current_mana_percent < 20%
   cast lightning_bolt
 
 group "Recast Totems":
