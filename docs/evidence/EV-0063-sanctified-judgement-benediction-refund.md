@@ -20,7 +20,7 @@ Benediction as the seal's cost cut.
 - Game build: 1.60.1.71139 in every region, after the 2026-12-03 hotfix, which reached EU and US realms between 20:51
   and 20:52 UTC; whether each player relogged is not recorded, and the switch shows mid-session
 - Date: 2026-12-03 20:53 to 2026-12-04 11:20 UTC
-- Pull request: not recorded
+- Pull request: #1387
 
 Each refund (spell 1311077, a mana energize) was matched to the last seal with a flat mana cost the player cast before
 it (Seal of Justice and Seal of Martyrdom cost a share of base mana and are skipped) and held against
