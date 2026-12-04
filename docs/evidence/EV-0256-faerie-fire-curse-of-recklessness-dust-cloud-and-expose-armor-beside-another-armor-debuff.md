@@ -12,7 +12,7 @@
 - Game build: 1.60.1.71139 by report date, listed from 2026-11-25 19:14 UTC in the US and the EU; the newest version
   file, of 2026-12-03 18:07 UTC, still lists it for every region. The hotfix each player ran is not recorded.
 - Date: 2026-11-26 to 2026-12-04
-- Pull request: #PRNUMBER
+- Pull request: #1383
 
 ## Method
 

@@ -9,7 +9,7 @@
   2026-11-11 02:19 UTC in the EU, so the one report starting before both, at 2026-11-11 00:31 UTC, ran 70862 if it is
   an EU report. The hotfix each player ran is not recorded.
 - Date: Frost Oil 2026-11-11 to 2026-12-02, Shadow Oil 2026-11-15 to 2026-12-02
-- Pull request: #PRNUMBER
+- Pull request: #1383
 
 ## Method
 

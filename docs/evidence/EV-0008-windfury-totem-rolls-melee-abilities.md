@@ -286,7 +286,7 @@ ztGLgnRx3MwrdPDX, zvamNJhAKbWxjqyr, zy3r8qhGAH2BRp41, zyF7WfbwGVCg68cH, zZ3nJWaC
   2026-11-20 18:23 UTC, 71091 from 2026-11-24 15:21 UTC in the US, 71139 from 2026-11-25 19:14 UTC); 7,950 reports
   start before 2026-11-25 19:14 UTC and 5,409 from it. The hotfix each player ran is not recorded.
 - Date: 2026-11-14 to 2026-12-02
-- Pull request: #PRNUMBER
+- Pull request: #1383
 
 A parent is one of the player's own events: a landed main-hand white swing of a player whose gear shows no off-hand
 weapon, the landed hit of a melee ability that deals damage, or the cast of a melee ability that deals none. Such a cast
