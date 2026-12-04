@@ -1,13 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, within } from 'storybook/test';
 
-import { WowheadAnchor } from './WowheadAnchor';
+import { GameAnchor } from './GameAnchor';
 
 const HREF = 'https://www.wowhead.com/classic/item=19019';
 
 const meta = {
-	title: 'Kit/WowheadAnchor',
-	component: WowheadAnchor,
+	title: 'Kit/GameAnchor',
+	component: GameAnchor,
 	tags: ['autodocs'],
 	args: {
 		href: HREF,
@@ -21,7 +21,7 @@ const meta = {
 		onActivate: { control: false },
 		children: { control: 'text' },
 	},
-} satisfies Meta<typeof WowheadAnchor>;
+} satisfies Meta<typeof GameAnchor>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

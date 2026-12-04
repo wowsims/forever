@@ -2,8 +2,8 @@ import { useActionId } from '@sim/hooks/useActionId';
 import { useTalentTooltipAnchor } from '@sim/hooks/useTalentTooltipAnchor';
 import { ActionId } from '@sim/proto/action_id';
 import type { TalentConfig } from '@sim/talents/config';
+import { GameAnchor } from '@ui-kit/GameAnchor';
 import { isRightClick } from '@ui-kit/utils/dom';
-import { WowheadAnchor } from '@ui-kit/WowheadAnchor';
 import { useEffect, useRef } from 'react';
 
 export interface TalentPickerProps<TalentsProto> {
@@ -78,7 +78,7 @@ export const TalentPicker = <TalentsProto,>({ config, points, canAdd, broken, al
 	}, []);
 
 	return (
-		<WowheadAnchor
+		<GameAnchor
 			ref={rootRef}
 			className="ui-talent-picker-root"
 			testId="talent-picker-root"
@@ -103,6 +103,6 @@ export const TalentPicker = <TalentsProto,>({ config, points, canAdd, broken, al
 			<span className="ui-talent-picker-points" data-testid="talent-picker-points">
 				{points}/{config.maxPoints}
 			</span>
-		</WowheadAnchor>
+		</GameAnchor>
 	);
 };

@@ -44,7 +44,7 @@ describe('ItemDetailCellView', () => {
 	});
 
 	it('puts the tooltip attributes on both the icon and the name', () => {
-		renderCell({ wowhead: { 'data-item-tooltip': '19019' } });
+		renderCell({ tooltip: { 'data-item-tooltip': '19019' } });
 		expect([icon(), name()].map(anchor => anchor.dataset.itemTooltip)).toEqual(['19019', '19019']);
 	});
 

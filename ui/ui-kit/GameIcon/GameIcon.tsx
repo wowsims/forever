@@ -1,21 +1,21 @@
-import { WowheadAnchor, type WowheadAnchorProps } from '@ui-kit/WowheadAnchor';
+import { GameAnchor, type GameAnchorProps } from '@ui-kit/GameAnchor';
 import clsx from 'clsx';
 
-export interface WowheadIconProps extends WowheadAnchorProps {
-	/** A `div` takes the look, the label and the dataset, and none of the anchor's props. */
+export interface GameIconProps extends GameAnchorProps {
+	/** A `div` takes the look, the label and the tooltip props, and none of the anchor's props. */
 	as?: 'a' | 'div';
 	iconUrl?: string;
 	/** The attributes of the site's own spell or item tooltip, spread onto the element. */
-	wowhead?: Record<string, string | undefined>;
+	tooltip?: Record<string, string | undefined>;
 	label?: string;
 }
 
-export const WowheadIcon = ({ as = 'a', iconUrl, wowhead, label, className, testId, children, ...rest }: WowheadIconProps) => {
+export const GameIcon = ({ as = 'a', iconUrl, tooltip, label, className, testId, children, ...rest }: GameIconProps) => {
 	const look = {
 		className: clsx('relative inline-block bg-cover bg-center bg-no-repeat', className),
 		'aria-label': label,
 		style: iconUrl ? { backgroundImage: `url('${iconUrl}')` } : undefined,
-		...wowhead,
+		...tooltip,
 	};
 
 	if (as === 'div')
@@ -26,8 +26,8 @@ export const WowheadIcon = ({ as = 'a', iconUrl, wowhead, label, className, test
 		);
 
 	return (
-		<WowheadAnchor testId={testId} {...look} {...rest}>
+		<GameAnchor testId={testId} {...look} {...rest}>
 			{children}
-		</WowheadAnchor>
+		</GameAnchor>
 	);
 };

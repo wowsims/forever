@@ -1,14 +1,14 @@
 import type { ItemSlot } from '@generated/proto/common';
 import { useActionId } from '@sim/hooks/useActionId';
-import type { WowheadDatasetProps } from '@sim/hooks/useWowheadDataset';
 import type { EquippedItem } from '@sim/proto/equipped_item';
+import type { TooltipAnchorProps } from '@sim/proto/tooltips';
 import { enchantTooltipAnchor } from '@sim/proto/tooltips';
 import type { ResolvedIcon } from '@ui-kit/Field';
+import { GameAnchor } from '@ui-kit/GameAnchor';
 import { Icon } from '@ui-kit/Icon';
-import { WowheadAnchor } from '@ui-kit/WowheadAnchor';
 import { useMemo } from 'react';
 
-import { useEquippedItemWowheadDataset } from '../../hooks/useEquippedItemWowheadDataset';
+import { useEquippedItemTooltip } from '../../hooks/useEquippedItemTooltip';
 import { getEmptySlotIconUrl } from '../../model/empty_slot_icons';
 import { enchantActionId } from '../../model/item_data';
 import { enchantChanged as hasEnchantChanged } from './utils';
@@ -19,15 +19,15 @@ export interface GearChangeIconViewProps {
 	equipped: boolean;
 	iconUrl: string;
 	href: string;
-	wowhead?: WowheadDatasetProps;
+	tooltip?: TooltipAnchorProps;
 	/** The item's enchant; an empty iconUrl falls back to a glyph. */
 	enchant?: ResolvedIcon;
 	enchantChanged?: boolean;
-	enchantWowhead?: WowheadDatasetProps;
+	enchantTooltip?: TooltipAnchorProps;
 }
 
 /** Parameterises the slot and the before/after pair; fixes the frame and the enchant change marker. */
-export const GearChangeIconView = ({ slot, equipped, iconUrl, href, wowhead, enchant, enchantChanged, enchantWowhead }: GearChangeIconViewProps) => (
+export const GearChangeIconView = ({ slot, equipped, iconUrl, href, tooltip, enchant, enchantChanged, enchantTooltip }: GearChangeIconViewProps) => (
 	<div className="ui-item-picker-root" data-testid="gear-change-icon">
 		<div className="relative w-fit">
 			<div
@@ -35,18 +35,18 @@ export const GearChangeIconView = ({ slot, equipped, iconUrl, href, wowhead, enc
 				data-testid="item-picker-icon-wrapper"
 				style={{ backgroundImage: `url('${(equipped && iconUrl) || getEmptySlotIconUrl(slot)}')` }}
 			/>
-			<WowheadAnchor className="absolute inset-0" testId="gear-change-icon-link" href={equipped ? href || undefined : undefined} {...wowhead} />
+			<GameAnchor className="absolute inset-0" testId="gear-change-icon-link" href={equipped ? href || undefined : undefined} {...tooltip} />
 			{enchant && (
-				<WowheadAnchor
+				<GameAnchor
 					className="ui-gear-change-icon-enchant"
 					testId="gear-change-icon-enchant"
 					href={enchant.href || undefined}
 					aria-label={enchant.name}
 					data-changed={enchantChanged ? '' : undefined}
 					style={enchant.iconUrl ? { backgroundImage: `url('${enchant.iconUrl}')` } : undefined}
-					{...enchantWowhead}>
+					{...enchantTooltip}>
 					{!enchant.iconUrl && <Icon name="circle-exclamation" className="ml-px block text-danger" />}
-				</WowheadAnchor>
+				</GameAnchor>
 			)}
 		</div>
 	</div>
@@ -64,12 +64,12 @@ export interface GearChangeIconProps {
 export const GearChangeIcon = ({ slot, item, previousItem, showEnchant = false }: GearChangeIconProps) => {
 	const actionId = useMemo(() => item?.asActionId(), [item]);
 	const { iconUrl, href } = useActionId(actionId);
-	const wowhead = useEquippedItemWowheadDataset(item);
+	const tooltip = useEquippedItemTooltip(item);
 
 	const itemEnchant = showEnchant ? (item?.enchant ?? undefined) : undefined;
 	const enchantActionIdOf = useMemo(() => (showEnchant && item?.enchant ? enchantActionId(item.enchant) : undefined), [showEnchant, item]);
 	const { iconUrl: enchantIconUrl, href: enchantHref } = useActionId(enchantActionIdOf);
-	const enchantWowhead = useMemo(() => (itemEnchant ? enchantTooltipAnchor(itemEnchant) : undefined), [itemEnchant]);
+	const enchantTooltip = useMemo(() => (itemEnchant ? enchantTooltipAnchor(itemEnchant) : undefined), [itemEnchant]);
 	const enchant = itemEnchant ? { name: itemEnchant.name, iconUrl: enchantIconUrl, href: enchantHref } : undefined;
 
 	return (
@@ -78,10 +78,10 @@ export const GearChangeIcon = ({ slot, item, previousItem, showEnchant = false }
 			equipped={!!item}
 			iconUrl={iconUrl}
 			href={href}
-			wowhead={wowhead}
+			tooltip={tooltip}
 			enchant={enchant}
 			enchantChanged={hasEnchantChanged(item, previousItem)}
-			enchantWowhead={enchantWowhead}
+			enchantTooltip={enchantTooltip}
 		/>
 	);
 };

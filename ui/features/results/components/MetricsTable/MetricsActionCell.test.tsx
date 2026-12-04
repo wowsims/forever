@@ -6,12 +6,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { MetricsActionCell } from './MetricsActionCell';
 
 const resolved = vi.hoisted(() => ({ state: { iconUrl: '', name: '', href: '', ready: true } as ActionIdState }));
-const wowhead = vi.hoisted(() => ({ calls: [] as Array<unknown> }));
+const tooltip = vi.hoisted(() => ({ calls: [] as Array<unknown> }));
 
 vi.mock('@sim/hooks/useActionId', () => ({ useActionId: () => resolved.state }));
 vi.mock('@sim/proto/action_id/tooltip_data', () => ({
 	actionIdTooltipProps: (...args: Array<unknown>) => {
-		wowhead.calls.push(args);
+		tooltip.calls.push(args);
 		return { 'data-spell-tooltip': '34026' };
 	},
 }));
@@ -53,11 +53,11 @@ describe('MetricsActionCell', () => {
 	});
 
 	it('writes the tooltip attributes for its action id', () => {
-		wowhead.calls.length = 0;
+		tooltip.calls.length = 0;
 		const { container } = cell({ useBuffAura: true });
 
-		expect(wowhead.calls).toHaveLength(1);
-		expect(wowhead.calls[0]).toMatchObject([actionId, { useBuffAura: true }]);
+		expect(tooltip.calls).toHaveLength(1);
+		expect(tooltip.calls[0]).toMatchObject([actionId, { useBuffAura: true }]);
 		expect(container.querySelector<HTMLElement>('a[data-testid="metrics-action-icon"]')!.dataset.spellTooltip).toBe('34026');
 	});
 

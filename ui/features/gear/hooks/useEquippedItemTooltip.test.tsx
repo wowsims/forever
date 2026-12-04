@@ -3,14 +3,14 @@ import { EquippedItem } from '@sim/proto/equipped_item';
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { useEquippedItemWowheadDataset } from './useEquippedItemWowheadDataset';
+import { useEquippedItemTooltip } from './useEquippedItemTooltip';
 
 const Probe = ({ item }: { item: EquippedItem | null }) => {
-	const wowhead = useEquippedItemWowheadDataset(item);
-	return <a {...wowhead} />;
+	const tooltip = useEquippedItemTooltip(item);
+	return <a {...tooltip} />;
 };
 
-describe('useEquippedItemWowheadDataset', () => {
+describe('useEquippedItemTooltip', () => {
 	it('opens the item’s own tooltip on the first render, with the suffix it carries', () => {
 		const belt = new EquippedItem({ item: UIItem.create({ id: 16723, scalingOptions: { 0: { ilvl: 58 } } }) });
 		const anchor = render(<Probe item={belt} />).container.querySelector('a')!;

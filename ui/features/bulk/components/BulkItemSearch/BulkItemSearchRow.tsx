@@ -5,10 +5,10 @@ import { ITEM_SLOT_TO_BULK_SIM_ITEM_SLOT } from '@sim/bulk/utils';
 import { useActionId } from '@sim/hooks/useActionId';
 import { ActionId } from '@sim/proto/action_id';
 import { getEligibleItemSlots } from '@sim/proto/items';
+import { GameAnchor } from '@ui-kit/GameAnchor';
+import { GameIcon } from '@ui-kit/GameIcon';
 import { FACTION_TEXT } from '@ui-kit/utils/colors';
 import { itemQualityClassName } from '@ui-kit/utils/css';
-import { WowheadAnchor } from '@ui-kit/WowheadAnchor';
-import { WowheadIcon } from '@ui-kit/WowheadIcon';
 
 import { baseIlvl } from '../../model/gear/search';
 
@@ -21,7 +21,7 @@ export const BulkItemSearchRow = ({ item }: BulkItemSearchRowProps) => {
 	const { iconUrl, href } = useActionId(actionId);
 
 	return (
-		<WowheadAnchor
+		<GameAnchor
 			className="ui-bulk-item-search-item clear-both w-full rounded-none bg-transparent text-left font-normal text-white no-underline"
 			data-item-id={item.id}
 			href={href || undefined}
@@ -32,7 +32,7 @@ export const BulkItemSearchRow = ({ item }: BulkItemSearchRowProps) => {
 				<span className="ui-item-picker-ilvl" data-testid="item-picker-ilvl">
 					{baseIlvl(item)}
 				</span>
-				<WowheadIcon as="div" className="size-full" testId="bulk-item-search-item-icon" iconUrl={iconUrl} />
+				<GameIcon as="div" className="size-full" testId="bulk-item-search-item-icon" iconUrl={iconUrl} />
 			</div>
 			<div className="flex flex-col gap-1 pl-2">
 				<div className="flex flex-col flex-wrap gap-x-1 xxl:flex-row">
@@ -47,6 +47,6 @@ export const BulkItemSearchRow = ({ item }: BulkItemSearchRowProps) => {
 				</div>
 				<small>{translateBulkSlotName(ITEM_SLOT_TO_BULK_SIM_ITEM_SLOT.get(getEligibleItemSlots(item)[0])!)}</small>
 			</div>
-		</WowheadAnchor>
+		</GameAnchor>
 	);
 };

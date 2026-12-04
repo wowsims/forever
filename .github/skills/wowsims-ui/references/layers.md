@@ -36,7 +36,7 @@ it, and a directory with an `index.ts` needs both `@sim/<dir>` and `@sim/<dir>/*
 to it. A store binding belongs in `ui/features/inputs`, which is what the ban's message says.
 
 **Naming a DOM type is not being a view.** A sim-layer function that takes an `HTMLElement` it is handed and enriches it
-(an icon, an href, a Wowhead dataset) never creates an element and touches no browser global, so it satisfies the rule.
+(an icon, an href, a data attribute) never creates an element and touches no browser global, so it satisfies the rule.
 The test for `ui/sim` is browser globals and element creation, not whether `HTMLElement` appears in a signature, so
 leave such a function where it is.
 

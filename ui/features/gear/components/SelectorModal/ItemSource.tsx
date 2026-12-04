@@ -6,8 +6,8 @@ import { difficultyNames, professionNames, REP_LEVEL_NAMES } from '@sim/proto/na
 import { sourceTooltipAnchor } from '@sim/proto/tooltips';
 import type { Sim } from '@sim/sim';
 import { Button } from '@ui-kit/Button';
+import { GameAnchor } from '@ui-kit/GameAnchor';
 import { Popover } from '@ui-kit/Popover';
-import { WowheadAnchor } from '@ui-kit/WowheadAnchor';
 import { type ReactNode, useEffect, useState } from 'react';
 
 export interface ItemSourceProps {
@@ -36,9 +36,9 @@ const isWorldDrop = ({ zoneId, otherName }: DropSource): boolean => !zoneId && !
 
 // Every source but PvP opens the source's own tooltip; PvP's link is the item's page, and its tooltip the item's.
 const SourceLink = ({ href, tooltip, children }: { href: string; tooltip?: Record<string, string>; children: ReactNode }) => (
-	<WowheadAnchor href={href} target="_blank" className="relative z-1" {...tooltip}>
+	<GameAnchor href={href} target="_blank" className="relative z-1" {...tooltip}>
 		<small>{children}</small>
-	</WowheadAnchor>
+	</GameAnchor>
 );
 
 // False for a source it cannot name: a quest with no name, or a drop in a zone the database lacks.

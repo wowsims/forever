@@ -1,6 +1,6 @@
 import type { AnchorHTMLAttributes, MouseEvent, Ref } from 'react';
 
-export interface WowheadAnchorProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> {
+export interface GameAnchorProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> {
 	href?: string;
 	/** `false` cancels the click; on its own it adds no role or tab index, which stay keyed on `onActivate`. Default `true`. */
 	navigate?: boolean;

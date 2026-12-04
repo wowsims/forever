@@ -211,6 +211,9 @@ export const tooltipFromLink = (href: string): { spellId?: number; itemId?: numb
 	return { spellId: id('spell'), itemId: id('item'), randomSuffix: id('bonus') };
 };
 
+/** The props that open the site's own spell or item tooltip on an anchor. */
+export type TooltipAnchorProps = Record<string, string | undefined>;
+
 /** Props for an anchor whose tooltip is the spell's own. A talent anchor shows the talent's ranks; the spell a talent teaches shows as a spell elsewhere. */
 export const spellTooltipAnchor = (spellId: number, options: { buff?: boolean; talent?: boolean } = {}): Record<string, string> => ({
 	'data-tooltip-id': SPELL_TOOLTIP_ID,

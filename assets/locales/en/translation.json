@@ -3297,7 +3297,7 @@
 			},
 			"language": {
 				"label": "Language",
-				"tooltip": "Controls the language for Wowhead tooltips."
+				"tooltip": "The language of the Wowhead links."
 			},
 			"feature_toggles": {
 				"show_threat_metrics": "Show threat/tank options",

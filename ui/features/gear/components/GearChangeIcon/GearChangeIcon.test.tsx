@@ -72,7 +72,7 @@ const link = () => screen.getByTestId('gear-change-icon-link');
 
 describe('GearChangeIconView', () => {
 	it('paints the item icon and links it, marked as carrying its own tooltip', () => {
-		renderView({ wowhead: { 'data-item-tooltip': '12640' } });
+		renderView({ tooltip: { 'data-item-tooltip': '12640' } });
 		expect(frame().style.backgroundImage).toContain('helm.jpg');
 		expect(link().getAttribute('href')).toBe('https://example.com/item');
 		expect(link().dataset.itemTooltip).toBe('12640');
@@ -92,7 +92,7 @@ describe('GearChangeIconView', () => {
 	it('links the changed-enchant marker to the enchant, carrying its tooltip', () => {
 		renderView({
 			enchant: { name: 'Crusader', iconUrl: 'crusader.jpg', href: 'https://example.com/spell=20034' },
-			enchantWowhead: { 'data-enchant-tooltip': '20034' },
+			enchantTooltip: { 'data-enchant-tooltip': '20034' },
 		});
 
 		const marker = screen.getByTestId('gear-change-icon-enchant');

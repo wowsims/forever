@@ -157,7 +157,7 @@ describe('ItemSwapIconView', () => {
 			iconUrl: 'sword.jpg',
 			name: 'Thunderfury',
 			href: 'https://wowhead.test/item=19019',
-			wowhead: { 'data-item-tooltip': '19019' },
+			tooltip: { 'data-item-tooltip': '19019' },
 		});
 
 		expect(ilvlOf(icon())).toBe(item.ilvl.toString());

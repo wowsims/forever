@@ -308,7 +308,7 @@ describe('IconEnumPicker', () => {
 		expect(items().some((_item, index) => optionAnchor(index).hasAttribute('data-active'))).toBe(false);
 	});
 
-	it('names each option with an icon by the icon’s name, so the keyboard reaches a name without the wowhead tooltip', () => {
+	it('names each option with an icon by the icon’s name, so the keyboard reaches a name without the tooltip', () => {
 		mount();
 		open();
 

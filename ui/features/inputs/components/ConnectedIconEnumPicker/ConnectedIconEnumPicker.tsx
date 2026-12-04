@@ -61,7 +61,8 @@ export const ConnectedIconEnumPicker = <ModObject, T>({ modObject, config, testI
 				iconUrl: valueConfig.iconUrl,
 				text: valueConfig.text,
 				tooltip: valueConfig.tooltip,
-				wowhead: valueConfig.buffActionId && shows(valueConfig) ? actionIdTooltipProps(valueConfig.buffActionId, { useBuffAura: true }) : undefined,
+				tooltipProps:
+					valueConfig.buffActionId && shows(valueConfig) ? actionIdTooltipProps(valueConfig.buffActionId, { useBuffAura: true }) : undefined,
 				hidden: !shows(valueConfig),
 				...(openings > 0 && shows(valueConfig) && !config.equals(valueConfig.value, config.zeroValue)
 					? overwrittenOf(config, modObject, valueConfig.value)

@@ -2,7 +2,7 @@ import { ItemQuality, type ItemSpec } from '@generated/proto/common';
 import { UIEnchant as Enchant, type UIItem as Item } from '@generated/proto/ui';
 import { renderWithHost } from '@testing/react';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { WowheadAnchor } from '@ui-kit/WowheadAnchor';
+import { GameAnchor } from '@ui-kit/GameAnchor';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -368,9 +368,9 @@ describe('ItemListRowView', () => {
 		const onSource = vi.fn();
 		const { props } = renderRowView({
 			source: (
-				<WowheadAnchor href="https://example.com/npc" testId="source-link" onClick={onSource}>
+				<GameAnchor href="https://example.com/npc" testId="source-link" onClick={onSource}>
 					Ragnaros
-				</WowheadAnchor>
+				</GameAnchor>
 			),
 		});
 
