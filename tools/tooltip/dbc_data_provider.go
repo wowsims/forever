@@ -12,9 +12,10 @@ import (
 
 type EffectMap map[int]dbc.SpellEffect
 type DBCTooltipDataProvider struct {
-	DBC        *dbc.DBC
-	Modifiers  Modifiers   // The talents' spell modifiers the compiled texts leave to the player's points.
-	Conditions *Conditions // What the compiled texts' conditions on spells, auras and passives read off the player.
+	DBC         *dbc.DBC
+	Modifiers   Modifiers                     // The talents' spell modifiers the compiled texts leave to the player's points.
+	Conditions  *Conditions                   // What the compiled texts' conditions on spells, auras and passives read off the player.
+	TalentRanks map[int64]map[int64][]float64 // Each tree talent's effect values at each rank from rank 1, by spell and effect index.
 }
 
 func (d DBCTooltipDataProvider) GetModifiers() Modifiers {
@@ -23,6 +24,10 @@ func (d DBCTooltipDataProvider) GetModifiers() Modifiers {
 
 func (d DBCTooltipDataProvider) GetConditions() *Conditions {
 	return d.Conditions
+}
+
+func (d DBCTooltipDataProvider) GetTalentRanks(spellId int64, effectIdx int64) []float64 {
+	return d.TalentRanks[spellId][effectIdx]
 }
 
 func GetEffectByIndex(effects map[int]dbc.SpellEffect, index int) *dbc.SpellEffect {
@@ -450,9 +455,12 @@ func (p RankProvider) GetEffectAmount(spellId int64, effectIdx int64) EffectAmou
 	return amount
 }
 
-func (p RankProvider) GetEffectScaledValue(spellId int64, effectIdx int64) float64 {
-	amount := p.GetEffectAmount(spellId, effectIdx)
-	return amount.Base + p.GetAttackPower()*amount.AP + p.GetSpellDamage()*amount.SP
+// The rank's spell reads its own amounts, which GetEffectAmount gives, wherever its text is included.
+func (p RankProvider) GetTalentRanks(spellId int64, effectIdx int64) []float64 {
+	if spellId == p.SpellID {
+		return nil
+	}
+	return p.DBCTooltipDataProvider.GetTalentRanks(spellId, effectIdx)
 }
 
 func (p RankProvider) GetEffectBaseValue(spellId int64, effectIdx int64) float64 {

@@ -54,11 +54,11 @@ func tooltipConditions(helper *DBHelper, instance *dbc.DBC, treeTalents map[int3
 	conditions := &tooltip.Conditions{Known: map[int64]tooltip.Expr{}, Auras: map[int64]tooltip.Expr{}}
 	for _, spell := range slices.Sorted(maps.Keys(classMasks)) {
 		classes := classesOf(classMasks[spell])
-		if len(classes) == 0 {
+		talent, fromTalent := talentRoot(spell, previous, treeTalents)
+		if len(classes) == 0 && !fromTalent {
 			continue
 		}
 		known := tooltip.PlayerOfClass(classes...)
-		talent, fromTalent := talentRoot(spell, previous, treeTalents)
 		if fromTalent {
 			known = tooltip.TalentTaken(int64(talent))
 		}

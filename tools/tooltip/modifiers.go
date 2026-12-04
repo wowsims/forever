@@ -92,6 +92,25 @@ func talentLadder(id int32, points int32) (ladder spelldata.Ladder, ok bool) {
 	return spelldata.Talent(id, points), true
 }
 
+// Each tree talent's effect values at each rank off the store's ladder, read as RankProvider reads a rank's.
+func NewTalentRanks(talents map[int32]int32) map[int64]map[int64][]float64 {
+	out := map[int64]map[int64][]float64{}
+	for id, points := range talents {
+		ladder, ok := talentLadder(id, points)
+		if !ok {
+			continue
+		}
+		effects := map[int64][]float64{}
+		for _, effect := range ladder.Rank(1).Effects {
+			for n := int32(1); n <= ladder.Len(); n++ {
+				effects[int64(effect.Index)] = append(effects[int64(effect.Index)], ladder.Rank(n).EffectAtIndex(effect.Index).Min())
+			}
+		}
+		out[int64(id)] = effects
+	}
+	return out
+}
+
 func classFlags(spell dbc.Spell) core.ClassFlags {
 	flags := core.ClassFlags{Family: spell.SpellClassSet}
 	for i := range min(len(spell.SpellClassMask), len(flags.Mask)) {

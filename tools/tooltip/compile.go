@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -203,6 +204,7 @@ type compileProvider interface {
 	GetEffectBonusCoefficient(spellId int64, effectIdx int64) float64
 	GetModifiers() Modifiers
 	GetConditions() *Conditions
+	GetTalentRanks(spellId int64, effectIdx int64) []float64
 }
 
 type compiler struct {
@@ -598,6 +600,9 @@ func (c *compiler) spellRange(s *SimpleSpellValue) (symbol, symbol) {
 	// ride on each, so Frostbolt's ${$m2*$<frostdamage>} grows with frost spell power too.
 	spellId := s.getSpellId(ctx)
 	amount := c.provider.GetEffectAmount(spellId, s.Selector.EffectIndex-1)
+	if value, ok := c.talentValue(spellId, s.Selector.EffectIndex-1, amount.Base); ok && strings.ToLower(column) != "o" {
+		return value, value
+	}
 	low, high := amount.Base, amount.Base
 	switch {
 	case column == "m" || column == "M":
@@ -607,6 +612,26 @@ func (c *compiler) spellRange(s *SimpleSpellValue) (symbol, symbol) {
 		low, high = amount.Low, amount.High
 	}
 	return c.withShares(s, spellId, amount, low), c.withShares(s, spellId, amount, high)
+}
+
+// A tree talent's effect value in another spell's text, at the player's rank: Defensive Stance's $12792s1 is
+// Defiance's, and none, the spell's own value, without a point. The talent's own text reads its ranks in RankTexts.
+func (c *compiler) talentValue(spellId int64, effectIdx int64, none float64) (symbol, bool) {
+	ranks := c.provider.GetTalentRanks(spellId, effectIdx)
+	if spellId == c.spellId || !slices.ContainsFunc(ranks, func(v float64) bool { return v != none }) {
+		return symbol{}, false
+	}
+	value := constant(none)
+	for i, v := range ranks {
+		talent := map[string]Expr{"t": spellId}
+		if i > 0 {
+			talent["r"] = i + 1
+		}
+		value = op("cond", symbol{expr: talent}, constant(v), value)
+	}
+	plain := constant(none)
+	value.plain = &plain
+	return value, true
 }
 
 func (c *compiler) withShares(s *SimpleSpellValue, spellId int64, amount EffectAmount, base float64) symbol {

@@ -54,6 +54,21 @@ func TestCompileTalentCondition(t *testing.T) {
 	compileCase(t, provider, 1310185, text, talents, player{points: map[int64]int{12295: 1}}, "You retain up to 25 Rage when you change Stances.")
 }
 
+// Another spell's text reads a tree talent's effect at the player's rank, and the talent's own value without a point;
+// the talent's own text keeps its own value (Improved Life Tap in Life Tap).
+func TestCompileTalentValueByRank(t *testing.T) {
+	provider := fixtureProvider(
+		fixtureRow{spell: dbc.Spell{ID: 1454}},
+		fixtureRow{spell: dbc.Spell{ID: 18182}, effects: []dbc.SpellEffect{{EffectIndex: 0, EffectType: dbcenums.E_APPLY_AURA, EffectAura: dbcenums.A_DUMMY, EffectBasePoints: 5}}},
+	)
+	provider.TalentRanks = map[int64]map[int64][]float64{18182: {0: {10, 20}}}
+	text := "Life Tap awards $18182m1% more Mana."
+	for points, want := range []string{"5", "10", "20"} {
+		compileCase(t, provider, 1454, text, nil, player{points: map[int64]int{18182: points}}, "Life Tap awards "+want+"% more Mana.")
+	}
+	compileCase(t, provider, 18182, "Increases the Mana awarded by $s1%.", nil, player{points: map[int64]int{18182: 2}}, "Increases the Mana awarded by 5%.")
+}
+
 // A plural after a condition agrees with the number of the branch the player takes, or of the one a decided
 // condition takes (Sap).
 func TestCompilePluralAfterACondition(t *testing.T) {

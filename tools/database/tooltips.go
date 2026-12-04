@@ -42,7 +42,7 @@ type spellTooltip struct {
 	Text  []tooltip.Segment `json:"d,omitempty"`
 	Aura  []tooltip.Segment `json:"a,omitempty"`
 	// A talent's points and, where its curve gives each rank its own amounts, the description at each rank
-	// from rank 1; the description above is the top rank's, as the row states it.
+	// from rank 1; the description above reads the spell's own values.
 	MaxPoints int32               `json:"m,omitempty"`
 	RankTexts [][]tooltip.Segment `json:"x,omitempty"`
 	Skill     *itemRequirement    `json:"k,omitempty"` // The profession and the skill in it a craft needs (craftSkills).
@@ -175,7 +175,8 @@ func WriteTooltips(path string, helper *DBHelper, instance *dbc.DBC, treeTalents
 	if err != nil {
 		return err
 	}
-	provider := tooltip.DBCTooltipDataProvider{DBC: instance, Modifiers: tooltip.NewModifiers(instance, treeTalents), Conditions: conditions}
+	provider := tooltip.DBCTooltipDataProvider{DBC: instance, Modifiers: tooltip.NewModifiers(instance, treeTalents), Conditions: conditions,
+		TalentRanks: tooltip.NewTalentRanks(treeTalents)}
 	headers, err := loadTooltipHeaders(helper, every)
 	if err != nil {
 		return err
