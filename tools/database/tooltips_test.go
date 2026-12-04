@@ -19,7 +19,7 @@ func TestItemSpellTextsCompile(t *testing.T) {
 	if len(named) == 0 {
 		t.Fatal("the item database names no spell, so this proves nothing")
 	}
-	_, failed := spellTooltips(instance, tooltip.DBCTooltipDataProvider{DBC: instance}, nil, named, nil, nil)
+	_, failed := spellTooltips(instance, tooltip.DBCTooltipDataProvider{DBC: instance}, nil, named, nil, nil, nil)
 	for _, f := range failed {
 		t.Errorf("no tooltip text for %s", f)
 	}

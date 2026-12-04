@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/tools/database/dbc"
@@ -44,6 +45,7 @@ type spellTooltip struct {
 	// from rank 1; the description above is the top rank's, as the row states it.
 	MaxPoints int32               `json:"m,omitempty"`
 	RankTexts [][]tooltip.Segment `json:"x,omitempty"`
+	Skill     *itemRequirement    `json:"k,omitempty"` // The profession and the skill in it a craft needs (craftSkills).
 }
 
 // An item's binding (1 when picked up, 2 when equipped, 3 when used), its flavour text and its spells as
@@ -193,7 +195,11 @@ func WriteTooltips(path string, helper *DBHelper, instance *dbc.DBC, treeTalents
 	if err != nil {
 		return err
 	}
-	spells, failed := spellTooltips(instance, provider, headers, ids, treeTalents, talents)
+	skills, err := craftSkills(helper)
+	if err != nil {
+		return err
+	}
+	spells, failed := spellTooltips(instance, provider, headers, ids, treeTalents, talents, skills)
 	if err := writeTooltipFile(path, tooltipFile{Spells: spells, Items: items, Sets: sets, Enchants: enchants}, len(failed)); err != nil {
 		return err
 	}
@@ -210,7 +216,7 @@ func WriteTooltips(path string, helper *DBHelper, instance *dbc.DBC, treeTalents
 			extraIDs[int32(id)] = true
 		}
 	}
-	extraSpells, extraFailed := spellTooltips(instance, provider, headers, extraIDs, treeTalents, talents)
+	extraSpells, extraFailed := spellTooltips(instance, provider, headers, extraIDs, treeTalents, talents, skills)
 	extraItems := map[int32]itemTooltip{}
 	for id, item := range every {
 		if _, ok := items[id]; !ok {
@@ -284,7 +290,7 @@ func writeTooltipFile(path string, file tooltipFile, failed int) error {
 }
 
 // Each spell's tooltip; with no headers, the tooltips go without their header lines.
-func spellTooltips(instance *dbc.DBC, provider tooltip.DBCTooltipDataProvider, headers *tooltipHeaders, ids map[int32]bool, treeTalents map[int32]int32, talents map[int64]tooltip.Talent) (map[int32]spellTooltip, []uncompiledText) {
+func spellTooltips(instance *dbc.DBC, provider tooltip.DBCTooltipDataProvider, headers *tooltipHeaders, ids map[int32]bool, treeTalents map[int32]int32, talents map[int64]tooltip.Talent, skills map[int32]*itemRequirement) (map[int32]spellTooltip, []uncompiledText) {
 	tooltips := map[int32]spellTooltip{}
 	var failed []uncompiledText
 	for _, id := range slices.Sorted(maps.Keys(ids)) {
@@ -292,7 +298,7 @@ func spellTooltips(instance *dbc.DBC, provider tooltip.DBCTooltipDataProvider, h
 		if !ok || row.NameLang == "" {
 			continue
 		}
-		t := spellTooltip{Name: row.NameLang, Rank: row.Subtext, Icon: iconName(row.IconPath), Lines: headers.lines(id, provider.Modifiers), MaxPoints: treeTalents[id]}
+		t := spellTooltip{Name: row.NameLang, Rank: row.Subtext, Icon: iconName(row.IconPath), Lines: headers.lines(id, provider.Modifiers), MaxPoints: treeTalents[id], Skill: skills[id]}
 		t.RankTexts = rankTexts(provider, id, row.Description, treeTalents[id], talents)
 		var err error
 		if row.Description != "" {
@@ -308,6 +314,51 @@ func spellTooltips(instance *dbc.DBC, provider tooltip.DBCTooltipDataProvider, h
 		tooltips[id] = t
 	}
 	return tooltips, failed
+}
+
+// The SkillLine ids of First Aid and Cooking, whose recipes no item source names but whose tooltips state a skill too.
+const (
+	skillLineFirstAid = 129
+	skillLineCooking  = 185
+)
+
+// The profession skill each craft needs, by spell, for the spells a profession's SkillLineAbility row teaches: the
+// RequiredSkillRank of the shipped recipe item that teaches the spell on that skill line, the lowest where several do,
+// else the SkillLineAbility MinSkillLineRank. The game files state 1 there for most crafts, so 1 counts as none.
+func craftSkills(helper *DBHelper) (map[int32]*itemRequirement, error) {
+	lines := slices.Collect(maps.Keys(dbc.MapProfessionIdToProfession))
+	lines = slices.DeleteFunc(lines, func(id int) bool { return id == 0 })
+	lines = append(lines, skillLineFirstAid, skillLineCooking)
+	type row struct {
+		spell int32
+		name  string
+		rank  int32
+	}
+	rows, err := LoadRows(helper.db, `
+		SELECT sla.Spell, skill.DisplayName_lang, COALESCE((
+			SELECT MIN(isp.RequiredSkillRank) FROM ItemEffect AS ie
+			JOIN ItemXItemEffect AS ixie ON ixie.ItemEffectID = ie.ID
+			JOIN ItemSparse AS isp ON isp.ID = ixie.ItemID
+			WHERE ie.SpellID = sla.Spell AND isp.RequiredSkill = sla.SkillLine AND isp.RequiredSkillRank > 0
+				AND `+shippedRecipeItem("ie", "ixie", "isp")+`
+		), IIF(sla.MinSkillLineRank > 1, sla.MinSkillLineRank, 0))
+		FROM SkillLineAbility AS sla
+		JOIN SkillLine AS skill ON skill.ID = sla.SkillLine
+		WHERE sla.SkillLine IN (`+strings.Join(core.MapSlice(lines, strconv.Itoa), ", ")+`)
+		ORDER BY sla.Spell, sla.SkillLine`, func(rows *sql.Rows) (r row, err error) {
+		err = rows.Scan(&r.spell, &r.name, &r.rank)
+		return
+	})
+	if err != nil {
+		return nil, fmt.Errorf("loading the craft skills for tooltips: %w", err)
+	}
+	skills := map[int32]*itemRequirement{}
+	for _, r := range rows {
+		if r.rank > 0 && skills[r.spell] == nil {
+			skills[r.spell] = &itemRequirement{Name: r.name, Rank: r.rank}
+		}
+	}
+	return skills, nil
 }
 
 // every holds the whole tooltips, which give an item's lines from its ItemSparse row; setPieces the order the
