@@ -71,7 +71,8 @@ type Unit struct {
 	reactionDrawnAt time.Duration // The instant ReactionTime was drawn at.
 
 	// Amount of time following a post-GCD channel tick, to when the next action can be performed.
-	ChannelClipDelay time.Duration
+	ChannelClipDelay    time.Duration
+	channelClipDelayMax time.Duration // Above ChannelClipDelay, each channel draws its clip delay evenly between the two.
 
 	// How far this unit is from its target(s). Measured in yards.
 	StartDistanceFromTarget float64

@@ -2960,6 +2960,19 @@
 							"additionalProperties": false,
 							"required": ["label", "tooltip"]
 						},
+						"channel_clip_delay_max": {
+							"type": "object",
+							"properties": {
+								"label": {
+									"type": "string"
+								},
+								"tooltip": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["label", "tooltip"]
+						},
 						"in_front_of_target": {
 							"type": "object",
 							"properties": {
@@ -3645,6 +3658,7 @@
 						"input_delay",
 						"input_delay_max",
 						"channel_clip_delay",
+						"channel_clip_delay_max",
 						"in_front_of_target",
 						"distance_from_target",
 						"tank_assignment",

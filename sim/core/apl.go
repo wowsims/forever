@@ -603,13 +603,14 @@ func (apl *APLRotation) DoNextAction(sim *Simulation) {
 	}
 
 	// Schedule the next rotation evaluation based on either the GCD or reaction time
-	if apl.unit.RotationTimer.IsReady(sim) {
+	if apl.unit.RotationTimer.IsReady(sim) || apl.looksThroughGCD(sim) {
 		nextEvaluation := sim.CurrentTime + apl.unit.ReactionTime
 
-		// A rotation that moves keeps looking through the GCD, so a walk timed to a swing timer starts
-		// when its condition turns true, as a player watching the timer starts it.
-		if !apl.unit.Moving && !apl.hasMove() {
-			nextEvaluation = max(nextEvaluation, apl.unit.NextGCDAt())
+		// A look during the GCD goes to its end, where the major cooldowns go ahead of the spell queued for 1 ns
+		// later. A rotation that moves looks every reaction time until then, so a walk timed to a swing timer
+		// starts when its condition turns true, as a player watching the timer starts it.
+		if gcdEnd := apl.unit.NextGCDAt(); gcdEnd > sim.CurrentTime && (gcdEnd < nextEvaluation || !apl.unit.Moving && !apl.hasMove()) {
+			nextEvaluation = gcdEnd
 		}
 
 		// Under a hardcast that holds the rotation, the next look is at its end, where the pick is made.
@@ -623,6 +624,15 @@ func (apl *APLRotation) DoNextAction(sim *Simulation) {
 			apl.unit.WaitUntil(sim, nextEvaluation)
 		}
 	}
+}
+
+// Whether the pass left the next look of a unit that moves or whose rotation has a Move line at the GCD's end, as an
+// instant it casts, a GCD it extends (an item swap, Feral Charge) or a wand's wait at its channel end does. Such a
+// unit keeps looking every reaction time through the GCD, as after a queued instant.
+func (apl *APLRotation) looksThroughGCD(sim *Simulation) bool {
+	unit := apl.unit
+	return (unit.Moving || apl.hasMove()) && len(apl.controllingActions) == 0 && unit.Hardcast.Expires <= sim.CurrentTime &&
+		!unit.IsChanneling() && unit.NextGCDAt() > sim.CurrentTime && unit.NextRotationActionAt() == unit.NextGCDAt()
 }
 
 func (apl *APLRotation) getNextAction(sim *Simulation) *APLAction {

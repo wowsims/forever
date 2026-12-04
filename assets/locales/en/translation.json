@@ -819,6 +819,10 @@
 				"label": "Channel Clip Delay",
 				"tooltip": "Clip delay following channeled spells, in milliseconds. This delay occurs following any full or partial channel ending after the GCD becomes available, due to the player not being able to queue the next spell."
 			},
+			"channel_clip_delay_max": {
+				"label": "Slowest Channel Clip Delay",
+				"tooltip": "The slowest clip delay following channeled spells, in milliseconds. Above the Channel Clip Delay, each channel draws its clip delay evenly between the two when it starts, since a player is a little faster or slower every time. 0 keeps every clip delay at the Channel Clip Delay."
+			},
 			"in_front_of_target": {
 				"label": "In Front of Target",
 				"tooltip": "Stand in front of the target, causing Blocks and Parries to be included in the attack table."
@@ -2143,7 +2147,7 @@
 				},
 				"channel_clip_delay": {
 					"label": "Channel Clip Delay",
-					"tooltip": "The amount of time specified by the <b>Channel Clip Delay</b> setting."
+					"tooltip": "During a channel, its clip delay, drawn between the <b>Channel Clip Delay</b> and the <b>Slowest Channel Clip Delay</b> settings; otherwise the middle of the two."
 				},
 				"input_delay": {
 					"label": "Input Delay",

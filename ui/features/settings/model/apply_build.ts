@@ -58,7 +58,11 @@ export const applyBuild = (
 				// A build that states its reaction and no top means a fixed reaction.
 				simUI.player.setReactionTimeMax(settings.playerOptions.reactionTimeMaxMs ?? 0);
 			}
-			if (typeof settings.playerOptions?.channelClipDelayMs === 'number') simUI.player.setChannelClipDelay(settings.playerOptions.channelClipDelayMs);
+			if (typeof settings.playerOptions?.channelClipDelayMs === 'number') {
+				simUI.player.setChannelClipDelay(settings.playerOptions.channelClipDelayMs);
+				// A build that states its clip delay and no top means a fixed clip delay.
+				simUI.player.setChannelClipDelayMax(settings.playerOptions.channelClipDelayMaxMs ?? 0);
+			}
 			if (typeof settings.playerOptions?.inFrontOfTarget === 'boolean') simUI.player.setInFrontOfTarget(settings.playerOptions.inFrontOfTarget);
 			if (settings.specOptions) {
 				simUI.player.setSpecOptions({
