@@ -8,7 +8,7 @@ settings:
   race human
   profession1 engineering
   profession2 blacksmithing
-  reaction_time 100ms
+  reaction_time 150ms 350ms
   distance_from_target 25
 
 consumables:

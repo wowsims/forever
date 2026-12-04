@@ -15,7 +15,7 @@
     "wowsims-apl": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "885e436bbfbbbcaa5c48f198c9b571dce8b5b3eadb500080d9985bdfbf2cc594"
+      "computedHash": "6d6d328a5f5f7f06d420b74877155d423ba3d0b822128cca13665987587442ba"
     },
     "wowsims-bulk-sim": {
       "source": "./.github/skills",
@@ -80,7 +80,7 @@
     "wowsims-spec-implementation": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "d23b860a36820fb8f82f9833651d86ccfffb7456c0d1036b375f906fc00b708c"
+      "computedHash": "542ace810e9eaf0151eccbd61eda670a8d17588ed6755884fe521e4230bb0788"
     },
     "wowsims-spell-store": {
       "source": "./.github/skills",
