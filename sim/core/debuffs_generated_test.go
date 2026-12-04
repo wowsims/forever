@@ -224,8 +224,7 @@ func TestGeneratedSunderArmorLandsOutsideTheTargetsArmorMultiplier(t *testing.T)
 	}
 }
 
-// Expose Armor landing takes Sunder Armor off at any stack count, and no stack lands while Expose
-// Armor is up (EV-0256). The player's copy is the one a rogue's cast lands.
+// A rogue's Expose Armor takes five stacks of Sunder Armor off, and no stack lands under it (EV-0256).
 func TestGeneratedExposeArmorTakesSunderOff(t *testing.T) {
 	target := core.NewGeneratedDebuffTestTarget()
 

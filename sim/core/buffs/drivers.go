@@ -479,8 +479,9 @@ func driveSunderArmor(target *core.Unit, _ *proto.Debuffs, raid *proto.Raid) {
 
 // A stack of Sunder Armor lands only on a target that carries no Expose Armor (EV-0256).
 func AddSunderArmorStack(sim *core.Simulation, aura *core.Aura) {
-	for _, expose := range armorDebuffCopies(aura.Unit, exposeArmorSpell) {
-		if expose.IsActive() {
+	// Every copy of Expose Armor bids in Sunder Armor's category, which is its tag.
+	for _, other := range aura.Unit.GetAurasWithTag(SunderArmorCategory) {
+		if other.ActionID.SpellID == exposeArmorSpell.ID && other.IsActive() {
 			return
 		}
 	}
@@ -488,15 +489,17 @@ func AddSunderArmorStack(sim *core.Simulation, aura *core.Aura) {
 	aura.AddStack(sim)
 }
 
-// Expose Armor landing takes Sunder Armor off the target (EV-0256). Every caster of Expose Armor
-// shares one copy, so the rule is attached once.
+// Expose Armor landing takes every copy of Sunder Armor off the target (EV-0256). The rogues share the
+// player's copy, so its rule is attached once.
 func NewExposeArmorAura(target *core.Unit, isPlayer bool) *core.Aura {
 	registered := target.GetAura(exposeArmorMeta.label(isPlayer)) != nil
 	aura := NewSpellDataExposeArmorAura(target, isPlayer, 0)
 	if !registered {
 		aura.ApplyOnGain(func(_ *core.Aura, sim *core.Simulation) {
-			for _, sunder := range armorDebuffCopies(target, sunderArmorSpell) {
-				sunder.Deactivate(sim)
+			for _, other := range target.GetAurasWithTag(SunderArmorCategory) {
+				if other.ActionID.SpellID == sunderArmorSpell.ID {
+					other.Deactivate(sim)
+				}
 			}
 		})
 	}
@@ -505,17 +508,6 @@ func NewExposeArmorAura(target *core.Unit, isPlayer bool) *core.Aura {
 
 func driveExposeArmor(target *core.Unit, _ *proto.Debuffs, _ *proto.Raid) {
 	core.MakePermanent(NewExposeArmorAura(target, false))
-}
-
-// Expose Armor and Sunder Armor share one category, which is each copy's tag.
-func armorDebuffCopies(target *core.Unit, spell *spelldata.Spell) []*core.Aura {
-	var copies []*core.Aura
-	for _, aura := range target.GetAurasWithTag(SunderArmorCategory) {
-		if aura.ActionID.SpellID == spell.ID {
-			copies = append(copies, aura)
-		}
-	}
-	return copies
 }
 
 func raidHasClass(raid *proto.Raid, class proto.Class) bool {
