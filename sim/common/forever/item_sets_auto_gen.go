@@ -1330,7 +1330,7 @@ func RegisterAllSetBonuses() {
 		// Increases damage done by your spells and effects by up to 21 when fighting Elementals.
 		// https://www.wowhead.com/forever/spell=1301092
 		4: {1301092},
-		// Reduces the cooldown of your Lightning Mastery spell by 1 sec.
+		// Reduces the cooldown of your Lightning Mastery spell by 30 sec.
 		// https://www.wowhead.com/forever/spell=1301711
 		5: {1301711},
 	})

@@ -265,14 +265,12 @@ func (mage *Mage) registerFingersOfFrost() {
 		return mage.isChill(spell)
 	}
 
-	// Manaflare Regalia's 5pc adds effect 3's points to Frostfire Bolt's chance: an independent roll on the
-	// landed hit, sized so the two grant at their sum.
+	// Manaflare Regalia's 5pc adds effect 3's points to the talent's chance: an independent roll on the
+	// same landed Chill, sized so the two grant at their sum.
 	if mage.manaflareAura != nil {
 		manaflareTrigger := trigger
 		manaflareTrigger.Name = "Fingers of Frost - Manaflare Trigger"
-		manaflareTrigger.ProcChance = manaflareFrostfireBolt.EffectN(3).Percent() / (1 - trigger.ProcChance)
-		manaflareTrigger.ClassSpellMask = MageSpellFrostfireBolt
-		manaflareTrigger.ExtraCondition = nil
+		manaflareTrigger.ProcChance = manaflareFiveSet.EffectN(3).Percent() / (1 - trigger.ProcChance)
 		mage.manaflareAura.AttachProcTrigger(manaflareTrigger)
 	}
 

@@ -137,10 +137,10 @@ var ItemSetFrostfireRegalia = core.NewItemSet(core.ItemSet{
 })
 
 var (
-	manaflareHit           = spelldata.MustFind(1300947) // 2pc: hit
-	manaflareCounterspell  = spelldata.MustFind(1301013) // 3pc: Counterspell's cooldown
-	manaflareElementals    = spelldata.MustFind(1301079) // 4pc: spell damage against Elementals
-	manaflareFrostfireBolt = spelldata.MustFind(1301488) // 5pc: Frostfire Bolt's Missile Barrage, Combustion crit and Fingers of Frost
+	manaflareHit          = spelldata.MustFind(1300947) // 2pc: hit
+	manaflareCounterspell = spelldata.MustFind(1301013) // 3pc: Counterspell's cooldown
+	manaflareElementals   = spelldata.MustFind(1301079) // 4pc: spell damage against Elementals
+	manaflareFiveSet      = spelldata.MustFind(1301488) // 5pc: Arcane Power's cooldown, Combustion's charges, Fingers of Frost's chance
 )
 
 // Tier 1
@@ -160,14 +160,15 @@ var ItemSetManaflareRegalia = core.NewItemSet(core.ItemSet{
 		2: shared.ParsedSetBonus(manaflareHit),
 		3: shared.ParsedSetBonus(manaflareCounterspell),
 		4: shared.ParsedSetBonus(manaflareElementals),
-		// "Your Frostfire Bolt spell has a 10% increased chance to trigger Missile Barrage, gains 10% increased
-		// critical strike chance while your Combustion spell is active, and has a 10% increased chance to trigger
-		// Fingers of Frost."
+		// "Reduces the cooldown on Arcane Power by 60 sec, causes Combustion to last until you have dealt 4
+		// critical strikes, and increases your chance to trigger Fingers of Frost by 5%."
 		//
-		// Three dummies the talents read while this aura is up. Each chance adds its points to the talent's.
-		// TODO: Ingame test needed -- whether the 10% adds percentage points to each proc chance or scales it.
+		// Effect 3 raises the talent's dummy chance, which no spell mod reaches, so talents_frost.go rolls it
+		// while this aura is up.
 		5: func(agent core.Agent, setBonusAura *core.Aura) {
-			agent.(MageAgent).GetMage().manaflareAura = setBonusAura
+			mage := agent.(MageAgent).GetMage()
+			spelldata.ParseEffects(&mage.Character, setBonusAura, manaflareFiveSet, spelldata.Effects(1, 2))
+			mage.manaflareAura = setBonusAura
 		},
 	},
 })
