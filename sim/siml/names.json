@@ -15460,6 +15460,7 @@
       "spell_1_60_0_item_tier_1_druid_feral_2p_bonus_haste": {"spellId": 1300934, "registeredBy": ["balance_druid", "feral_bear_druid", "feral_cat_druid", "restoration_druid"]},
       "spell_1_60_0_item_tier_1_druid_feral_4p_bonus_ap_vs_demons": {"spellId": 1301075, "registeredBy": ["balance_druid", "feral_bear_druid", "feral_cat_druid", "restoration_druid"]},
       "spell_1_60_0_item_tier_1_druid_guardian_2p_bonus_defense": {"spellId": 1300942, "registeredBy": ["balance_druid", "feral_bear_druid", "feral_cat_druid", "restoration_druid"]},
+      "spell_1_60_0_item_tier_1_druid_guardian_3p_bonus_challenging_roar": {"spellId": 1301005, "registeredBy": ["balance_druid", "feral_bear_druid", "feral_cat_druid", "restoration_druid"]},
       "spell_1_60_0_item_tier_1_druid_guardian_4p_bonus_expertise": {"spellId": 1301076, "registeredBy": ["balance_druid", "feral_bear_druid", "feral_cat_druid", "restoration_druid"]},
       "spell_1_60_0_item_tier_1_druid_restoration_2p_bonus_spirit": {"spellId": 1300943, "registeredBy": ["balance_druid", "feral_bear_druid", "feral_cat_druid", "restoration_druid"]},
       "spell_1_60_0_item_tier_1_druid_restoration_3p_bonus_barkskin": {"spellId": 1301006, "registeredBy": ["balance_druid", "feral_bear_druid", "feral_cat_druid", "restoration_druid"]},
