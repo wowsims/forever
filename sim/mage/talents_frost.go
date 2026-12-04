@@ -255,15 +255,21 @@ func (mage *Mage) registerFingersOfFrost() {
 		}
 	}
 
+	// Each roll comes once per cast however many enemies the Chill hits, so once per Blizzard wave.
+	chillOncePerCast := func() core.ProcExtraCondition {
+		first, _ := core.OncePerCast()
+		return func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
+			return mage.isChill(spell) && first(sim, spell)
+		}
+	}
+
 	// The talent's own roll, on the landed hit, with the charges up at once.
 	trigger := spelldata.ProcTrigger(&mage.Character, talentRank, grant(false))
 	trigger.Name = "Fingers of Frost - Trigger"
 	trigger.Callback = core.CallbackOnSpellHitDealt
 	trigger.Outcome = core.OutcomeLanded
 	trigger.TriggerImmediately = true
-	trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
-		return mage.isChill(spell)
-	}
+	trigger.ExtraCondition = chillOncePerCast()
 
 	// Manaflare Regalia's 5pc adds effect 3's points to the talent's chance: an independent roll on the
 	// same landed Chill, sized so the two grant at their sum.
@@ -271,6 +277,7 @@ func (mage *Mage) registerFingersOfFrost() {
 		manaflareTrigger := trigger
 		manaflareTrigger.Name = "Fingers of Frost - Manaflare Trigger"
 		manaflareTrigger.ProcChance = manaflareFiveSet.EffectN(3).Percent() / (1 - trigger.ProcChance)
+		manaflareTrigger.ExtraCondition = chillOncePerCast()
 		mage.manaflareAura.AttachProcTrigger(manaflareTrigger)
 	}
 
@@ -286,6 +293,7 @@ func (mage *Mage) registerFingersOfFrost() {
 		frostbiteTrigger.Callback = core.CallbackOnCastResult
 		frostbiteTrigger.ProcChance = freezeChance
 		frostbiteTrigger.Handler = grant(true)
+		frostbiteTrigger.ExtraCondition = chillOncePerCast()
 		mage.MakeProcTriggerAura(frostbiteTrigger)
 
 		trigger.ProcChance = (chance - freezeChance) / (1 - freezeChance)

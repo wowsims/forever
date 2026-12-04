@@ -308,6 +308,33 @@ func TestFlamestrikeGroundTickProcsClearcastingOnce(t *testing.T) {
 	}
 }
 
+// One Blizzard wave rolls Fingers of Frost once, however many enemies it hits.
+func TestBlizzardWaveRollsFingersOfFrostOnce(t *testing.T) {
+	const waves = 2000
+	rateAgainst := func(targets int) (rate, chance float64) {
+		sim, mage := newMageSimAgainst(FrostTalents, longEncounter(targets))
+		if mage.Talents.FingersOfFrost == 0 || mage.Talents.ImprovedBlizzard == 0 {
+			t.Fatal("the Frost talents take no Fingers of Frost or no Improved Blizzard")
+		}
+		mage.AddStatDynamic(sim, stats.SpellHitPercent, 100)
+		blizzard := mage.GetSpell(core.ActionID{SpellID: spellData.Blizzard.Highest().ID})
+		gains := 0
+		mage.FingersOfFrostAura.ApplyOnGain(func(_ *core.Aura, _ *core.Simulation) { gains++ })
+		for range waves {
+			blizzard.AOEDot().TickOnce(sim)
+			stepFor(sim, 1100*time.Millisecond)
+			mage.FingersOfFrostAura.Deactivate(sim)
+		}
+		return float64(gains) / waves, spellData.FingersOfFrost.Rank(mage.Talents.FingersOfFrost).StatedChance()
+	}
+
+	for _, targets := range []int{1, 5} {
+		if rate, chance := rateAgainst(targets); rate < chance/2 || rate > chance*3/2 {
+			t.Errorf("Fingers of Frost came on %.3f of Blizzard waves on %d targets, want about the talent's %.3f once per wave", rate, targets, chance)
+		}
+	}
+}
+
 // A Blizzard tick is cast by the channel, so it rolls Arcane Concentration only when the tick's spell is
 // flagged Not a Proc or the talent can proc from procs.
 func TestBlizzardTickRollsArcaneConcentrationAsTheRowsAllow(t *testing.T) {
