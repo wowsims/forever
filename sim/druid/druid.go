@@ -60,7 +60,7 @@ type Druid struct {
 	Rip                  *DruidSpell
 	ShiftingPower        *DruidSpell
 	Shred                *DruidSpell
-	Starfire             []*DruidSpell
+	Starfire             *DruidSpell
 	Thorns               *DruidSpell
 	Swipe                *DruidSpell
 	Wrath                *DruidSpell

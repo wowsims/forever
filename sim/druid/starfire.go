@@ -8,7 +8,7 @@ import (
 // Every rank, for downranking: the trainer's six and rank 7 from the Book of Starfire VII, last.
 func (druid *Druid) registerStarfireSpell() {
 	spellData.Starfire.Each(func(_ int32, rank *spelldata.Spell) {
-		druid.Starfire = append(druid.Starfire, druid.registerStarfireRank(rank))
+		druid.Starfire = druid.registerStarfireRank(rank)
 	})
 }
 

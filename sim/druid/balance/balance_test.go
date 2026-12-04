@@ -508,9 +508,16 @@ func TestLowRanksRegisterAndDealTheirOwnDamage(t *testing.T) {
 			t.Errorf("%s is not registered", spelldata.MustFind(id).RankedName())
 		}
 	}
-	for _, top := range []*core.Spell{druid.Wrath.Spell, druid.Moonfire.Spell, druid.InsectSwarm.Spell, druid.Hurricane.Spell} {
-		if row := spelldata.MustFind(top.SpellID); row.RankNumber() < 2 {
-			t.Errorf("the druid's field holds %s, want the top rank", row.RankedName())
+	for top, want := range map[*core.Spell]int32{
+		druid.Wrath.Spell:       9912,
+		druid.Starfire.Spell:    25298,
+		druid.Moonfire.Spell:    9835,
+		druid.InsectSwarm.Spell: 24977,
+		druid.Hurricane.Spell:   17402,
+	} {
+		if top.SpellID != want {
+			t.Errorf("the druid's field holds %s, want %s", spelldata.MustFind(top.SpellID).RankedName(),
+				spelldata.MustFind(want).RankedName())
 		}
 	}
 
