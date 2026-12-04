@@ -997,7 +997,7 @@ describe('runBulkBatch', () => {
 		await runBulkBatch(host);
 
 		expect(calls()).toHaveLength(1);
-		expect(calls()[0][3]).toEqual({ encounter: CURRENT, topResults: 0, rankToBaseline: true });
+		expect(calls()[0][3]).toEqual({ encounter: CURRENT, rankToBaseline: true });
 		expect(calls()[0][2].singleChange).toBe(true);
 		expect(calls()[0][2].items.map(spec => spec.id)).toEqual([102]);
 		expect(host.sim.getBulkCombinationCount).toHaveBeenCalledWith(calls()[0][2]);
@@ -1030,7 +1030,7 @@ describe('runBulkBatch', () => {
 
 		await runBulkBatch(host);
 
-		expect(calls()[0][3]).toEqual({ encounter: COUNCIL, topResults: 0, rankToBaseline: true });
+		expect(calls()[0][3]).toEqual({ encounter: COUNCIL, rankToBaseline: true });
 		expect(bulkState(host.player).dropsResults).toHaveLength(1);
 	});
 
@@ -1111,7 +1111,7 @@ describe('the Drops combined gain', () => {
 		expect(calls()).toHaveLength(2);
 		const [, , settings, overrides] = calls()[1];
 		expect(settings).toEqual(BulkSettings.create());
-		expect(overrides).toEqual({ encounter: CURRENT, candidates: [expect.any(Gear)], topResults: 0, rankToBaseline: true });
+		expect(overrides).toEqual({ encounter: CURRENT, candidates: [expect.any(Gear)], rankToBaseline: true });
 		const ids = overrides.candidates![0].asArray().flatMap(equipped => (equipped ? [equipped.id] : []));
 		expect(ids.sort()).toEqual([101, 102, 103]);
 		expect(bulkState(host.player).dropsCombined).toEqual(new Map([[DRAKKISATH, SET]]));
@@ -1332,7 +1332,7 @@ describe('the Drops cache', () => {
 		await runBulkBatch(host);
 
 		expect(calls()[1][2].items.map(spec => spec.id)).toEqual([103]);
-		expect(calls()[1][3]).toEqual({ encounter: CURRENT, topResults: 0, rankToBaseline: true });
+		expect(calls()[1][3]).toEqual({ encounter: CURRENT, rankToBaseline: true });
 		expect(rows(host)).toHaveLength(3);
 		const chest = rowOf(host, CHEST_GEAR)!;
 		expect(chest).toMatchObject({ pairedErrorToBaseline: 1, pairedDpsDiffToBaseline: 48 });
@@ -1351,7 +1351,7 @@ describe('the Drops cache', () => {
 		await runBulkBatch(host);
 
 		expect(calls()[1][2].items).toEqual([]);
-		expect(calls()[1][3]).toEqual({ encounter: CURRENT, topResults: 0, rankToBaseline: true, candidates: [] });
+		expect(calls()[1][3]).toEqual({ encounter: CURRENT, rankToBaseline: true, candidates: [] });
 		expect(bulkState(host.player).dropsResults![0].results.originalGearResults.dpsMetrics.avg).toBe(1001);
 		expect(rowOf(host, RING_GEAR)).toMatchObject({ pairedDpsDiffToBaseline: -11 });
 		expect(rowOf(host, CHEST_GEAR)!.dpsMetrics.avg).toBe(1050);

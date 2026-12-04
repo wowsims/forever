@@ -58,9 +58,7 @@ func BulkRankingOpen(request *proto.BulkRankingOpenRequest) (result *proto.BulkR
 		workers:      int(max(1, request.Workers)),
 		startedAt:    time.Now(),
 	}
-	if bulkRequest.RankToBaseline {
-		session.ranking.rankToBaseline()
-	}
+	session.ranking.toBaseline = bulkRequest.RankToBaseline
 	bulkRankingSessions.Lock()
 	defer bulkRankingSessions.Unlock()
 	if bulkRankingSessions.byID[request.Session] != nil {
@@ -70,7 +68,7 @@ func BulkRankingOpen(request *proto.BulkRankingOpenRequest) (result *proto.BulkR
 	return &proto.BulkRankingOpenResult{
 		Lanes:               int32(len(candidates) + 1),
 		MaxIterations:       session.ranking.maxIterations,
-		ProjectedIterations: estimateBulkSimRequestIterations(bulkRequest, len(candidates)),
+		ProjectedIterations: session.ranking.estimatedIterations(),
 		Step:                session.ranking.step,
 		TargetErrorPct:      session.ranking.finish.targetErrorPct,
 	}

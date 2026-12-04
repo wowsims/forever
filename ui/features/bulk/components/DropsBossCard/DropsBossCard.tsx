@@ -1,9 +1,11 @@
 import i18n from '@i18n/config';
+import { ActionId } from '@sim/proto/action_id';
 import { formatToNumber } from '@sim/utils/format';
 import { Button } from '@ui-kit/Button';
 import { Icon } from '@ui-kit/Icon';
 import { ItemCellIcon } from '@ui-kit/ItemCell';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
+import { WowheadAnchor } from '@ui-kit/WowheadAnchor';
 import clsx from 'clsx';
 import { useId } from 'react';
 
@@ -42,7 +44,8 @@ const t = (key: string, options: { count?: number; name?: string; items?: string
 	i18n.t(`bulk_tab.drops.results.${key}`, options);
 
 // "N / M upgrades", plural on M: N counts the strip's upgrades, M its items, worn ones included.
-// Each strip icon is a fixed tile, so an icon that fails to load keeps its place over its %.
+// Each strip icon is a fixed tile linked to the item's wowhead page, whose tooltip it shows, so an icon that fails to load
+// keeps its place over its %.
 // The card selects through a button laid under its content, so each icon's [+] equip button can sit on top of it.
 export const DropsBossCardView = ({ rank, label, strip, best, combined, selected, onSelect }: DropsBossCardViewProps) => {
 	const tooltipId = useId();
@@ -86,15 +89,16 @@ export const DropsBossCardView = ({ rank, label, strip, best, combined, selected
 						data-worn={entry.gainPct === null ? '' : undefined}
 						data-upgrade={entry.upgrade ? '' : undefined}>
 						<ItemCellIcon ilvl={entry.ilvl} size="md">
-							<span
+							<WowheadAnchor
 								className={clsx(
 									'pointer-events-auto block size-full bg-surface bg-cover bg-center',
 									entry.gainPct === null && 'opacity-50',
 									entry.upgrade && 'ring-1 ring-success',
 								)}
-								role="img"
+								testId="drops-boss-strip-icon"
+								href={ActionId.makeItemUrl(entry.itemId)}
+								icon={false}
 								aria-label={entry.name}
-								{...tooltipAnchorProps(tooltipId, entry.name)}
 								style={entry.icon ? { backgroundImage: `url('${entry.icon}')` } : undefined}
 							/>
 							{entry.onEquip && (

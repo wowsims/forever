@@ -89,16 +89,22 @@ describe('buildTieChains', () => {
 		expect(isTiedWithBaseline(farMeanLevel, baseline, 100)).toBe(true);
 	});
 
-	it('judges a row with no paired error against the baseline at each row’s own iteration count', () => {
-		// 30 DPS at stdev 500: z ≈ 9.5 at 50,000 iterations each, ≈ 1.9 at 1,000 against 50,000.
-		const row = result(1030, 500, {
-			pairedErrorToBaseline: 0,
-			dpsMetrics: { avg: 1030, stdev: 500, aggregatorData: { n: 1000, sumSq: 0 } } as DistributionMetrics,
-		});
+	it('judges a row with a paired error of 0 at the baseline’s count by the means, and one at another count as level with it', () => {
+		// 30 DPS at stdev 500 is z ≈ 9.5 at 50,000 iterations each. At 1,000 iterations with a paired error of 0 the row sims
+		// as the baseline does in every iteration both ran, so it ties with it however far its mean is.
+		const at = (avg: number, n: number) =>
+			result(avg, 500, { pairedErrorToBaseline: 0, dpsMetrics: { avg, stdev: 500, aggregatorData: { n, sumSq: 0 } } as DistributionMetrics });
 		const baseline = result(1000, 500, { dpsMetrics: { avg: 1000, stdev: 500, aggregatorData: { n: 50000, sumSq: 0 } } as DistributionMetrics });
-		const separated = result(1030, 500, { dpsMetrics: { avg: 1030, stdev: 500, aggregatorData: { n: 50000, sumSq: 0 } } as DistributionMetrics });
-		expect(isTiedWithBaseline(row, baseline, 100)).toBe(true);
-		expect(isTiedWithBaseline(separated, baseline, 100)).toBe(false);
+		expect(isTiedWithBaseline(at(1030, 50000), baseline, 100)).toBe(false);
+		expect(isTiedWithBaseline(at(1300, 1000), baseline, 100)).toBe(true);
+		expect(shape(buildTieChains([at(1300, 1000), baseline], baseline, 100))).toEqual([[1300, 1000]]);
+	});
+
+	it('tests a row that never paired with the baseline, such as a Builds row of another request, by the unpaired test at its own count', () => {
+		// 300 DPS at stdev 10 over 1,000 iterations against 50,000 is far past Z95.
+		const row = result(1300, 10, { dpsMetrics: { avg: 1300, stdev: 10, aggregatorData: { n: 1000, sumSq: 0 } } as DistributionMetrics });
+		const baseline = result(1000, 10, { dpsMetrics: { avg: 1000, stdev: 10, aggregatorData: { n: 50000, sumSq: 0 } } as DistributionMetrics });
+		expect(shape(buildTieChains([row, baseline], baseline, 100))).toEqual([[1300], [1000]]);
 	});
 
 	it('judges a row with a paired error but no paired difference by the averages', () => {

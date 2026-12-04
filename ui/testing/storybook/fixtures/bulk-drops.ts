@@ -263,7 +263,7 @@ export type DropsRowFixture = Pick<BulkResultRowViewProps, 'avg' | 'plusMinus' |
 	label: DropsItemLabelProps | null;
 };
 
-/** The Items view's rows: an item upgrading in a slot, the current gear's row, a row at fewer iterations with a wider margin and a loss. */
+/** The Items view's rows: items upgrading in a slot, a small gain above the current gear's row, the current gear's row and a loss. A row paired with the current gear shows its DPS plus the paired gain, ± the paired error. */
 export const dropsRowsFixture = (): DropsRowFixture[] => {
 	const items = new Map(dropsItemsFixture().map(item => [item.id, item]));
 	const equipped = (id: number) => new EquippedItem({ item: items.get(id)! });
@@ -283,19 +283,19 @@ export const dropsRowsFixture = (): DropsRowFixture[] => {
 			plusMinus: 2,
 			delta: PCT_DELTA('+15.00 (2.00%)', 'positive'),
 		},
-		{ ...base, isBase: true, label: null, avg: 750, plusMinus: 2, delta: PCT_DELTA('+0.00 (0.00%)', null), significance: '' },
 		{
 			...base,
 			label: { item: equipped(2005), slot: 'Hands', source: 'Overlord Wyrmthalak', moreSources: [] },
-			avg: 749,
-			plusMinus: 6,
+			avg: 753,
+			plusMinus: 2,
 			delta: PCT_DELTA('+3.00 (0.40%)', 'positive'),
 		},
+		{ ...base, isBase: true, label: null, avg: 750, plusMinus: 2, delta: PCT_DELTA('+0.00 (0.00%)', null), significance: '' },
 		{
 			...base,
 			label: { item: equipped(2004), slot: 'Hands', source: 'Baron Rivendare', moreSources: [] },
 			avg: 745,
-			plusMinus: 5,
+			plusMinus: 4,
 			delta: PCT_DELTA('-5.00 (0.67%)', 'negative'),
 			significance: 'Difference is significantly different (Z = 2.500).',
 		},

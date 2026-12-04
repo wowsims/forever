@@ -5,6 +5,7 @@ import type { BulkRankedResult } from '@sim/bulk/types';
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import type { Player } from '@sim/player/player';
 import { PlayerSpecs } from '@sim/player/specs';
+import { ActionId } from '@sim/proto/action_id';
 import { EquippedItem } from '@sim/proto/equipped_item';
 import type { Gear } from '@sim/proto/gear';
 import { bulkState, loadStoredBulkDropsOrder, loadStoredBulkDropsView, patchBulkState } from '@sim/settings/bulk_settings';
@@ -244,33 +245,35 @@ describe('DropsResults', () => {
 		act(() => patchBulkState(player, { dropsResults: dropsResultsFixture().dropsResults }));
 
 		expect(screen.queryByTestId('drops-source-filter')).toBeNull();
-		expect(rowIds()).toEqual([FELSTRIKER, MARK, MARK, 'current', REIVER, BLACKBLADE, DRACORIAN]);
+		expect(rowIds()).toEqual([FELSTRIKER, MARK, MARK, REIVER, 'current', BLACKBLADE, DRACORIAN]);
 	});
 
 	it('lists every row of an item that upgrades in more than one slot, and one row for an item that upgrades in none', () => {
 		mount();
 		fireEvent.click(view('items'));
 
-		// Mark of the Dragon Lord upgrades in both ring slots; Blackblade of Shahram has one losing row.
-		expect(rowIds()).toEqual([FELSTRIKER, MARK, MARK, 'current', REIVER, BLACKBLADE, DRACORIAN]);
+		// Mark of the Dragon Lord upgrades in both ring slots; Blackblade of Shahram has one losing row. Reiver Claws ranks
+		// above the current gear by its paired gain, though its average is below it.
+		expect(rowIds()).toEqual([FELSTRIKER, MARK, MARK, REIVER, 'current', BLACKBLADE, DRACORIAN]);
 	});
 
 	it('shows the current gear row at its rank, labelled, with no gear cells and its Equip hidden', () => {
 		mount();
 		fireEvent.click(view('items'));
 
-		const current = resultRows()[3];
+		const current = resultRows()[4];
 		expect(current.hasAttribute('data-current')).toBe(true);
 		expect(within(current).getByTestId('bulk-equip-btn').hasAttribute('data-hidden')).toBe(true);
 		expect(within(current).getByText('bulk_tab.results.current_gear')).toBeTruthy();
 		expect(within(current).queryAllByTestId('bulk-result-item')).toHaveLength(0);
 	});
 
-	it('sizes a row’s delta from the paired difference, not from the averages', () => {
+	it('sizes a row’s DPS and delta from the paired difference, not from the averages', () => {
 		mount();
 		fireEvent.click(view('items'));
 
 		// Reiver Claws averages 749 against 750 but pairs +3 against the baseline.
+		expect(within(rowOf(REIVER)).getByTestId('topline-result-avg').textContent).toContain('753.00');
 		expect(within(rowOf(REIVER)).getByTestId('results-reference-diff').textContent).toBe('+3.00 (0.40%)');
 	});
 
@@ -464,12 +467,13 @@ describe('DropsResults', () => {
 		expect(screen.queryByTestId('drops-results')).toBeNull();
 	});
 
-	it('reads a non-finalist row’s margin at its own iteration count', () => {
+	it('reads a row’s margin from its paired error, and a row at fewer iterations with no paired difference at its own count', () => {
 		mount({
 			view: 'items',
 			chains: chains => {
 				const felstriker = chains.flat()[0];
 				felstriker.dpsMetrics = { ...felstriker.dpsMetrics, aggregatorData: { n: 2500, sumSq: 0 } };
+				felstriker.pairedDpsDiffToBaseline = 0;
 				return chains;
 			},
 		});
@@ -477,6 +481,8 @@ describe('DropsResults', () => {
 		// 1.96 * 100 / sqrt(2500) = 3.92 against 1.96 at the 10,000 iterations of the other rows.
 		expect(within(rowOf(FELSTRIKER)).getByTestId('topline-result-stdev').textContent).toBe('(4)');
 		expect(within(rowOf(MARK)).getByTestId('topline-result-stdev').textContent).toBe('(2)');
+		// 1.96 * the paired error of 2, where the row's own ± is 1.96.
+		expect(within(rowOf(DRACORIAN)).getByTestId('topline-result-stdev').textContent).toBe('(4)');
 	});
 
 	it('keeps the run’s cards when the race changes after the run', () => {
@@ -488,6 +494,15 @@ describe('DropsResults', () => {
 
 		expect(within(cards()[0]).getAllByTestId('drops-boss-strip-item')[0].getAttribute('data-item-id')).toBe(String(FELSTRIKER));
 		expect(cardLabels()).toEqual(['Warchief Rend Blackhand', 'Baron Rivendare', 'Overlord Wyrmthalak', 'General Drakkisath']);
+	});
+
+	it('links each card’s item icons to the item’s wowhead page, whose tooltip they show', () => {
+		mount();
+
+		const icon = within(cards()[0]).getAllByTestId('drops-boss-strip-icon')[0];
+		expect(icon.getAttribute('href')).toBe(ActionId.makeItemUrl(FELSTRIKER));
+		expect(icon.getAttribute('aria-label')).toBe('Felstriker');
+		expect(icon.hasAttribute('data-tooltip-content')).toBe(false);
 	});
 
 	it('names a row’s new item beside its slot, with its slot and first source under it and every source in its tooltip', () => {

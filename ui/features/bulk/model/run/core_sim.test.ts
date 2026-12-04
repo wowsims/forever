@@ -1,6 +1,6 @@
-import { BulkRankingStep, ProgressMetrics } from '@generated/proto/api';
+import { BulkRankingStep, BulkSettings, ProgressMetrics } from '@generated/proto/api';
 import { APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
-import { Encounter, UnitStats } from '@generated/proto/common';
+import { Encounter, ItemSpec, UnitStats } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { Gear } from '@sim/proto/gear';
 import { describe, expect, it, vi } from 'vitest';
@@ -111,22 +111,28 @@ describe('the progress title', () => {
 		t.mockRestore();
 	});
 
-	it('names every candidate compared with the current gear on a rank to the baseline', async () => {
+	it('names the picked items compared with the current gear on a rank to the baseline, and the candidates with none', async () => {
 		const t = vi.spyOn(i18n, 't');
 		const titles: unknown[][] = [];
 		const setSimProgress = vi.fn(() => titles.push(t.mock.lastCall!));
 		const runBulkSim = vi.fn(async (onProgress: (progress: ProgressMetrics) => void) => {
-			onProgress(ProgressMetrics.create({ rankingStep: BulkRankingStep.BulkRankingStepSort, totalSims: 134, completedSims: 90, totalIterations: 1 }));
+			// Two rings and a one-hander: each fits two slots, so three picks make six candidates.
+			onProgress(ProgressMetrics.create({ rankingStep: BulkRankingStep.BulkRankingStepSort, totalSims: 7, completedSims: 2, totalIterations: 1 }));
 			return RESULT;
 		});
+		const picks = BulkSettings.create({ singleChange: true, items: [ItemSpec.create({ id: 1 }), ItemSpec.create({ id: 2 }), ItemSpec.create({ id: 3 })] });
 
-		await runCoreBulkSim(context(runBulkSim, setSimProgress), new AbortController().signal, {} as never, {
-			encounter: Encounter.create(),
-			topResults: 0,
-			rankToBaseline: true,
-		});
+		for (const settings of [picks, BulkSettings.create()]) {
+			await runCoreBulkSim(context(runBulkSim, setSimProgress), new AbortController().signal, settings, {
+				encounter: Encounter.create(),
+				rankToBaseline: true,
+			});
+		}
 
-		expect(titles).toEqual([['bulk_tab.progress.drops_step', { count: 133 }]]);
+		expect(titles).toEqual([
+			['bulk_tab.progress.drops_step', { count: 3 }],
+			['bulk_tab.progress.drops_step', { count: 6 }],
+		]);
 		t.mockRestore();
 	});
 });

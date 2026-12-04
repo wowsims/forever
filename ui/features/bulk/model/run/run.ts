@@ -145,7 +145,6 @@ const setSimProgress = (player: Player<any>, metrics: ProgressMetrics, title: st
 // The Drops request's overrides as `gearModePlan` builds them: the count reads the cache under the run's key.
 const dropsOverrides = (host: IndividualSimHost<any>): BulkSimOverrides => ({
 	encounter: batchEncounterSetup(host).encounter,
-	topResults: 0,
 	rankToBaseline: true,
 });
 
@@ -299,11 +298,7 @@ interface CurrentBuild {
 	rotation: APLRotation;
 }
 
-const gearModePlan = (
-	host: IndividualSimHost<any>,
-	{ talentsString, rotation }: CurrentBuild,
-	requestOverrides: Pick<BulkSimOverrides, 'topResults' | 'rankToBaseline'>,
-): BulkEncounterPlan[] => {
+const gearModePlan = (host: IndividualSimHost<any>, { talentsString, rotation }: CurrentBuild, requestOverrides: BulkSimOverrides): BulkEncounterPlan[] => {
 	const encounter = batchEncounterSetup(host);
 	const bundle = {
 		talents: { name: '', talentsString, isCurrent: true },
@@ -386,8 +381,8 @@ const buildsModePlan = (host: IndividualSimHost<any>, current: CurrentBuild, top
 	});
 };
 
-// One request for every Drops card's combined set, after the run's own steps. Every set counts among the top results, so
-// none is culled. The request's seed differs from the run's, so each gain is the paired difference to this request's own
+// One request for every Drops card's combined set, after the run's own steps. It ranks to the baseline, so every set is
+// a row and none is culled. The request's seed differs from the run's, so each gain is the paired difference to this request's own
 // baseline.
 const runDropsCombined = async (
 	host: IndividualSimHost<any>,
@@ -414,7 +409,7 @@ const runDropsCombined = async (
 		host,
 		signal,
 		BulkSettings.create(),
-		{ encounter, candidates, topResults: 0, rankToBaseline: true },
+		{ encounter, candidates, rankToBaseline: true },
 		i18n.t('bulk_tab.progress.combined_gain_rounds'),
 	);
 
@@ -442,9 +437,7 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 	const topResults = bulkTopResults(powerTools, bulkState(player));
 	const current = { talentsString: player.getTalentsString(), rotation: APLRotation.clone(player.aplRotation) };
 	// Read before `waitForInit`: Simulate is enabled only once the sim is ready, so the database is loaded.
-	const plan = builds
-		? buildsModePlan(host, current, topResults)
-		: gearModePlan(host, current, drops ? { topResults: 0, rankToBaseline: true } : { topResults });
+	const plan = builds ? buildsModePlan(host, current, topResults) : gearModePlan(host, current, drops ? dropsOverrides(host) : { topResults });
 	if (!plan.length) return;
 
 	trackEvent({

@@ -9,6 +9,15 @@ export const rowIterations = (result: TopGearResult, fallback: number): number =
 export const hasPairedDiffToBaseline = (row: TopGearResult): row is TopGearResult & { pairedErrorToBaseline: number; pairedDpsDiffToBaseline: number } =>
 	!!row.pairedErrorToBaseline && !!row.pairedDpsDiffToBaseline;
 
+/**
+ * A row other than the baseline whose paired error to it is 0, at another iteration count than the baseline's: its
+ * paired difference has no spread, as when it sims as the baseline does in every iteration both ran, so it reads as
+ * level with the baseline, whatever the means over their own counts read. A row that never paired with the baseline,
+ * such as a Builds row of another request, carries no paired error and is not one.
+ */
+export const simsAsBaseline = (row: TopGearResult, baseline: TopGearResult): boolean =>
+	row !== baseline && row.pairedErrorToBaseline === 0 && row.dpsMetrics.aggregatorData?.n !== baseline.dpsMetrics.aggregatorData?.n;
+
 /** How far a row sits from the baseline in errors, and whether that tells them apart. A paired row reads its own paired
  * difference, which a cached row keeps from the run that stored it, and never the shown baseline's mean. */
 export const baselineSignificance = (row: TopGearResult, baseline: TopGearResult, iterations: number): { z: number; isDiff: boolean } => {
@@ -16,6 +25,7 @@ export const baselineSignificance = (row: TopGearResult, baseline: TopGearResult
 		const gap = Math.abs(row.pairedDpsDiffToBaseline);
 		return { z: gap / row.pairedErrorToBaseline, isDiff: gap > ROUND_Z95 * row.pairedErrorToBaseline };
 	}
+	if (simsAsBaseline(row, baseline)) return { z: 0, isDiff: false };
 	const n = (result: TopGearResult) => rowIterations(result, iterations);
 	return zTest(n(row), row.dpsMetrics.avg, row.dpsMetrics.stdev, n(baseline), baseline.dpsMetrics.avg, baseline.dpsMetrics.stdev);
 };
@@ -29,20 +39,20 @@ export const isTiedWithBaseline = (row: TopGearResult, baseline: TopGearResult, 
  *
  * Two rows that both carry the backend's tie group tie when the groups match. Against the baseline the backend returns
  * a *paired* error, the error of the difference between two runs that shared their random seeds, which the Z95 test
- * reads. Anywhere else, or where the backend returned no paired error, this falls back to an unpaired two-sample z-test
- * on the two means.
+ * reads on the other row's paired difference, or on the gap between the means where it has none. A row that sims as the
+ * baseline ties with it. Anywhere else, or where the backend returned no paired error, this falls back to an unpaired
+ * two-sample z-test on the two means.
  */
 const pairTied = (first: TopGearResult, row: TopGearResult, baseline: TopGearResult | null, iterations: number): boolean => {
-	let pairedError: number | undefined;
-	if (first === baseline) {
-		pairedError = row.pairedErrorToBaseline;
-	} else if (row === baseline) {
-		pairedError = first.pairedErrorToBaseline;
+	if (baseline && (first === baseline || row === baseline)) {
+		const other = first === baseline ? row : first;
+		if (other.pairedErrorToBaseline) {
+			const gap = hasPairedDiffToBaseline(other) ? other.pairedDpsDiffToBaseline : first.dpsMetrics.avg - row.dpsMetrics.avg;
+			return Math.abs(gap) <= ROUND_Z95 * other.pairedErrorToBaseline;
+		}
+		if (simsAsBaseline(other, baseline)) return true;
 	} else if (first.tieGroup && row.tieGroup) {
 		return first.tieGroup === row.tieGroup;
-	}
-	if (pairedError) {
-		return Math.abs(first.dpsMetrics.avg - row.dpsMetrics.avg) <= ROUND_Z95 * pairedError;
 	}
 	return !zTest(
 		rowIterations(first, iterations),

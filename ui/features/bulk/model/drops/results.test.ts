@@ -4,12 +4,14 @@ import { type UIItem, UIItem_FactionRestriction, UIItemSource } from '@generated
 import type { BulkDropsCombined, BulkRankedResult, TopGearResult } from '@sim/bulk/types';
 import { EquippedItem } from '@sim/proto/equipped_item';
 import { Gear } from '@sim/proto/gear';
+import { ROUND_Z95 } from '@sim/wasm/rounds_constants_auto_gen';
 import { CURRENT_ROTATION_SETUP, CURRENT_TALENT_SETUP } from '@testing/storybook/fixtures/bulk-compare';
 import { BARTHILAS, BLACKROCK_SPIRE, DRAKKISATH, dropsNamesFixture, REND, RIVENDARE, STRATHOLME, WYRMTHALAK } from '@testing/storybook/fixtures/bulk-drops';
 import { makeUIItem } from '@testing/storybook/fixtures/protos';
 import { describe, expect, it } from 'vitest';
 
 import { rankEncounterResults } from '../results/results';
+import { baselineSignificance } from '../results/tie_chains';
 import { wornIdSet } from './items';
 import {
 	dropsGap,
@@ -18,6 +20,7 @@ import {
 	dropsNewItem,
 	dropsOrderedGroups,
 	dropsResultItems,
+	dropsRowDps,
 	type DropsSourceGroup,
 	dropsSourceGroups,
 	dropsSummary,
@@ -169,19 +172,29 @@ describe('dropsResultItems', () => {
 		expect([belt.upgrade, belt.gain]).toEqual([false, -5]);
 	});
 
-	it('judges an item with no paired error at its own iteration count', () => {
-		// stdev 100: a 3 DPS gap separates at 50,000 iterations against the current gear's 10,000, not at 1,000.
-		const beltAt = (n: number) =>
-			dropsResultItems(
-				rank([
-					{
-						gear: wearing({ [ItemSlot.ItemSlotWaist]: BELT }),
-						dpsMetrics: metrics(753, n),
-						pairedErrorToBaseline: 0,
-					},
-				]),
-			)[0].upgrade;
-		expect([beltAt(1_000), beltAt(50_000)]).toEqual([false, true]);
+	it('levels an item that sims as the current gear at no gain, whatever the averages over their own counts read', () => {
+		// Its paired difference is 0 ± 0, and its average over 1,000 iterations sits 3 above the current gear's over 10,000.
+		const results = rank([paired(wearing({ [ItemSlot.ItemSlotWaist]: BELT }), 753, { dpsMetrics: metrics(753, 1_000), pairedDpsDiffToBaseline: 0 }, 0)]);
+		const current = results.originalGearResults;
+		const [belt] = dropsResultItems(results);
+		expect([belt.upgrade, belt.gain]).toEqual([false, 0]);
+		expect(baselineSignificance(belt.best, current, N)).toEqual({ z: 0, isDiff: false });
+		expect(dropsRowDps(belt.best, current, N)).toEqual({ avg: CURRENT_DPS, plusMinus: 0 });
+		expect(dropsItemChains(results, [belt], { source: null, groups: [] })).toHaveLength(1);
+	});
+
+	it('ranks the items, and an item’s rows, by gain, not by average', () => {
+		const results = rank([
+			paired(wearing({ [ItemSlot.ItemSlotFinger1]: RING }), 752, { pairedDpsDiffToBaseline: 1 }),
+			paired(wearing({ [ItemSlot.ItemSlotFinger2]: RING }), 751, { pairedDpsDiffToBaseline: 6 }),
+			paired(wearing({ [ItemSlot.ItemSlotWaist]: BELT }), 748, { pairedDpsDiffToBaseline: 4 }),
+		]);
+		const items = dropsResultItems(results);
+		expect(items.map(entry => [entry.itemId, entry.gain])).toEqual([
+			[RING.id, 6],
+			[BELT.id, 4],
+		]);
+		expect(avgs(dropsItemChains(results, items, { source: null, groups: [] }))).toEqual([751, 748, CURRENT_DPS]);
 	});
 
 	it('leads an item with its proven upgrade, a tied row above it no upgrade row', () => {
@@ -201,6 +214,21 @@ describe('dropsGap', () => {
 	it('measures a row with a paired error but no paired difference by the averages', () => {
 		// A decoded response holds 0 for a difference the backend never set.
 		expect(dropsGap(paired(CURRENT_GEAR, 760, { pairedDpsDiffToBaseline: 0 }), CURRENT)).toBe(10);
+	});
+});
+
+describe('dropsRowDps', () => {
+	it('shows a paired row at the current gear’s DPS plus its paired difference, ± its paired error at 95%', () => {
+		expect(dropsRowDps(paired(CURRENT_GEAR, 749, { pairedDpsDiffToBaseline: 3 }, 2), CURRENT, N)).toEqual({ avg: 753, plusMinus: ROUND_Z95 * 2 });
+	});
+
+	it('shows the current gear and a row with no paired difference at their own mean and ±', () => {
+		// 1.96 * 100 / sqrt(2,500), and / sqrt(10,000).
+		const unpaired = dropsRowDps(paired(CURRENT_GEAR, 760, { dpsMetrics: metrics(760, 2_500), pairedDpsDiffToBaseline: 0 }), CURRENT, N);
+		const current = dropsRowDps(CURRENT, CURRENT, N);
+		expect([unpaired.avg, current.avg]).toEqual([760, CURRENT_DPS]);
+		expect(unpaired.plusMinus).toBeCloseTo(ROUND_Z95 * 2);
+		expect(current.plusMinus).toBeCloseTo(ROUND_Z95);
 	});
 });
 

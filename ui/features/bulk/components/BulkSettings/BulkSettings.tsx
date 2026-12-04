@@ -25,7 +25,7 @@ import { frozenItemSlot } from '../../model/gear/picker_groups';
 import { setBulkFrozenItem, setBulkFrozenWeaponSlot } from '../../model/gear/settings';
 import { runBulkBatch } from '../../model/run/run';
 import { bulkTopResults } from '../../model/run/top_results';
-import { bulkRunLimits, canRunBatch, canRunBuildsBatch, canRunDropsBatch } from '../../model/selectors';
+import { bulkGearIterations, bulkRunLimits, canRunBatch, canRunBuildsBatch, canRunDropsBatch } from '../../model/selectors';
 import { BatchEncounter } from '../BatchEncounter';
 import { DropsRunCount } from '../DropsRunCount';
 import { BulkTopResultsField } from './BulkTopResultsField';
@@ -186,7 +186,9 @@ const BulkSettingsContainer = ({ builds, drops, dock }: BulkSettingsContainerPro
 	const frozenWeaponSlot = useBulkState(slice => slice.frozenWeaponSlot);
 	const { powerTools } = useBulkMode();
 	const { combinations: combinationsLimit, iterations: iterationsLimit } = bulkRunLimits(player.sim.isNative, powerTools);
-	const canRunGear = useBulkState(slice => canRunBatch(slice, combinationsLimit, iterationsLimit, bulkTopResults(powerTools, slice)));
+	const canRunGear = useBulkState(slice =>
+		canRunBatch(slice, combinationsLimit, iterationsLimit, bulkGearIterations(slice, bulkTopResults(powerTools, slice))),
+	);
 	const canRunDrops = useBulkState(slice => drops !== null && canRunDropsBatch(slice, drops.picked, combinationsLimit, iterationsLimit));
 	const isRunning = useBulkState(slice => slice.isRunning);
 	const combinations = useBulkState(slice => slice.combinations);

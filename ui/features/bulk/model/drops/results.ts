@@ -5,8 +5,10 @@ import type { EquippedItem } from '@sim/proto/equipped_item';
 import type { Gear } from '@sim/proto/gear';
 import type { BulkDropsOrder } from '@sim/state/sim_store';
 import { pushTo } from '@sim/utils/collections';
+import { stDevToConf95 } from '@sim/utils/math';
+import { ROUND_Z95 } from '@sim/wasm/rounds_constants_auto_gen';
 
-import { buildTieChains, hasPairedDiffToBaseline, isTiedWithBaseline } from '../results/tie_chains';
+import { buildTieChains, hasPairedDiffToBaseline, isTiedWithBaseline, rowIterations, simsAsBaseline } from '../results/tie_chains';
 import { dropsFactionItems, wornIdSet } from './items';
 import { dropsItemSourceKeys, type DropsNames, type DropsSourceLabel, dropsSourceLabel } from './sources';
 
@@ -34,11 +36,24 @@ export const dropsNewItem = (gear: Gear, worn: ReadonlySet<number>): EquippedIte
 	gear.asArray().find(equipped => equipped !== null && !worn.has(equipped.id)) ?? null;
 
 /**
- * DPS over the current gear's: the paired difference on a row with one, which may pair with an earlier stage's baseline
- * than the shown one, so the averages never decide it; the gap between the averages on a row with none.
+ * DPS over the current gear's: the paired difference on a row with one, which may come from a run the cache stored or
+ * end at another count than the current gear's, so the averages never decide it; 0 on a row that sims as the current
+ * gear; the gap between the averages on any other row.
  */
-export const dropsGap = (row: TopGearResult, current: TopGearResult): number =>
-	hasPairedDiffToBaseline(row) ? row.pairedDpsDiffToBaseline : row.dpsMetrics.avg - current.dpsMetrics.avg;
+export const dropsGap = (row: TopGearResult, current: TopGearResult): number => {
+	if (hasPairedDiffToBaseline(row)) return row.pairedDpsDiffToBaseline;
+	return simsAsBaseline(row, current) ? 0 : row.dpsMetrics.avg - current.dpsMetrics.avg;
+};
+
+/**
+ * The DPS and 95% ± a row shows. A row paired with the current gear shows the current gear's DPS plus `dropsGap`, ± its
+ * paired error at 95%, so it reads its paired gain at whatever count it ended on; a row that sims as the current gear
+ * shows the current gear's DPS. The current gear's row and a row with no paired difference show their own mean and ±.
+ */
+export const dropsRowDps = (row: TopGearResult, current: TopGearResult, iterations: number): { avg: number; plusMinus: number } =>
+	hasPairedDiffToBaseline(row) || simsAsBaseline(row, current)
+		? { avg: current.dpsMetrics.avg + dropsGap(row, current), plusMinus: ROUND_Z95 * (row.pairedErrorToBaseline ?? 0) }
+		: { avg: row.dpsMetrics.avg, plusMinus: stDevToConf95(row.dpsMetrics.stdev, rowIterations(row, iterations)) };
 
 /** Above the current gear by `dropsGap` and told apart from it. */
 const isDropsUpgrade = (row: TopGearResult, current: TopGearResult, iterations: number): boolean =>
@@ -46,20 +61,23 @@ const isDropsUpgrade = (row: TopGearResult, current: TopGearResult, iterations: 
 
 export interface DropsResultItem {
 	itemId: number;
-	/** The item's best row: slot, hand and enchant. Its proven upgrade with the largest gain, else its best avg. */
+	/** The item's best row: slot, hand and enchant. Its proven upgrade with the largest gain, else its row with the largest gain. */
 	best: BulkRankedResult;
-	/** Every row of the item that is a proven upgrade, best avg first; empty when none is. */
+	/** Every row of the item that is a proven upgrade, largest gain first; empty when none is. */
 	upgradeRows: readonly BulkRankedResult[];
 	upgrade: boolean;
 	/** `dropsGap` of the best row, negative for a loss. */
 	gain: number;
 }
 
-/** By the best row's avg, best first; the current gear's row left out. */
+/** Largest `dropsGap` first; equal gains keep their order. */
+export const byGain = <T extends TopGearResult>(rows: readonly T[], current: TopGearResult): T[] =>
+	[...rows].sort((a, b) => dropsGap(b, current) - dropsGap(a, current));
+
+/** By the best row's gain, largest first; the current gear's row left out. */
 export const dropsResultItems = (results: BulkResults): DropsResultItem[] => {
 	const { originalGearResults: current, iterations } = results;
 	const worn = wornIdSet(results.currentGear);
-	// The chains hold the rows best avg first, so each item's rows keep that order.
 	const rowsById = new Map<number, BulkRankedResult[]>();
 	for (const row of results.chains.flat()) {
 		const newItem = dropsNewItem(row.gear, worn);
@@ -67,11 +85,12 @@ export const dropsResultItems = (results: BulkResults): DropsResultItem[] => {
 	}
 	return [...rowsById]
 		.map(([itemId, rows]) => {
-			const proven = rows.filter(row => isDropsUpgrade(row, current, iterations));
-			const best = largest(proven, row => dropsGap(row, current)) ?? rows[0];
+			const ranked = byGain(rows, current);
+			const proven = ranked.filter(row => isDropsUpgrade(row, current, iterations));
+			const best = proven[0] ?? ranked[0];
 			return { itemId, best, upgradeRows: proven, upgrade: proven.length > 0, gain: dropsGap(best, current) };
 		})
-		.sort((a, b) => b.best.dpsMetrics.avg - a.best.dpsMetrics.avg);
+		.sort((a, b) => b.gain - a.gain);
 };
 
 /** The item's source keys among the run's ticked ones. */
@@ -198,7 +217,10 @@ export const dropsItemChains = (
 	const shown = source === null ? items : (groups.find(group => group.key === source)?.items ?? []);
 	const kept = new Set([results.originalGearResults, ...shown.flatMap(entry => (entry.upgrade ? entry.upgradeRows : [entry.best]))]);
 	return buildTieChains(
-		results.chains.flat().filter(row => kept.has(row)),
+		byGain(
+			results.chains.flat().filter(row => kept.has(row)),
+			results.originalGearResults,
+		),
 		results.originalGearResults,
 		results.iterations,
 	);

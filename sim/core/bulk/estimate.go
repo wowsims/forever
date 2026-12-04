@@ -1,7 +1,5 @@
 package bulk
 
-import "github.com/wowsims/forever/sim/core/proto"
-
 // The iterations a ranking of `candidates` candidates showing `shown` rows is expected to run, every lane together: the
 // first result floor's worth with only the ceiling dropping, then the shown rows and the baseline to
 // BulkRankingTopResultIterations. The run card gates on it and the progress bar starts from it; the browser has the same
@@ -22,10 +20,10 @@ func estimateRankToBaselineIterations(candidateCount int) int64 {
 	return int64(candidateCount)*BulkRankingResultFloorIterations + BulkRankingTopResultIterations
 }
 
-// The estimate for the rule a request asks for.
-func estimateBulkSimRequestIterations(request *proto.BulkSimRequest, candidateCount int) int64 {
-	if request.RankToBaseline {
-		return estimateRankToBaselineIterations(candidateCount)
+// The estimate for the ranking's rule.
+func (ranking *bulkRanking) estimatedIterations() int64 {
+	if ranking.toBaseline {
+		return estimateRankToBaselineIterations(int(ranking.candidateCount))
 	}
-	return estimateBulkSimIterations(candidateCount, bulkSimTopResults(request, candidateCount))
+	return estimateBulkSimIterations(int(ranking.candidateCount), ranking.topResults)
 }

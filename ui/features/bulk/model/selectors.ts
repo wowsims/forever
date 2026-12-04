@@ -17,13 +17,16 @@ export const bulkRunLimits = (isNative: boolean | undefined, powerTools: boolean
 export const bulkGearIterations = (slice: BulkSlice, topResults: number): number =>
 	slice.combinationsError ? 0 : estimateBulkSimIterations(slice.combinations, topResults || slice.combinations);
 
-/** `minCombinations` is 2 for Gear, whose count includes the current gear, and 1 for Drops, whose count leaves it out. */
-export const canRunBatch = (slice: BulkSlice, combinationsLimit: number, iterationsLimit: number, topResults: number, minCombinations = 2): boolean =>
+/**
+ * `iterations` is the run's estimate (`bulkGearIterations`, `bulkDropsIterations`). `minCombinations` is 2 for Gear, whose
+ * count includes the current gear, and 1 for Drops, whose count leaves it out.
+ */
+export const canRunBatch = (slice: BulkSlice, combinationsLimit: number, iterationsLimit: number, iterations: number, minCombinations = 2): boolean =>
 	!slice.combinationsPending &&
 	!slice.isRunning &&
 	slice.combinations >= minCombinations &&
 	slice.combinations <= combinationsLimit &&
-	bulkGearIterations(slice, topResults) <= iterationsLimit;
+	iterations <= iterationsLimit;
 
 // The requests run one at a time, so the iterations limit is per request.
 export const canRunBuildsBatch = (isRunning: boolean, count: BulkBuildsCount, combinationsLimit: number, iterationsLimit: number): boolean =>
@@ -34,7 +37,4 @@ export const bulkDropsIterations = (slice: BulkSlice): number => (slice.combinat
 
 // One candidate is enough to run, and none while the cache holds a pick. Every pick worn counts 0.
 export const canRunDropsBatch = (slice: BulkSlice, picked: number, combinationsLimit: number, iterationsLimit: number): boolean =>
-	picked > 0 &&
-	!slice.combinationsError &&
-	canRunBatch(slice, combinationsLimit, Infinity, 0, slice.dropsCached > 0 ? 0 : 1) &&
-	bulkDropsIterations(slice) <= iterationsLimit;
+	picked > 0 && !slice.combinationsError && canRunBatch(slice, combinationsLimit, iterationsLimit, bulkDropsIterations(slice), slice.dropsCached > 0 ? 0 : 1);

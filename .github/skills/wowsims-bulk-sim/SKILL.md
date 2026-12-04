@@ -188,7 +188,8 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   until the first round from 1,000 iterations where every adjacent pair of shown rows is settled and the baseline and
   every shown row meet the single sim's precision rule,
   or the cap, and all leave in that round. Every shown row therefore ends at the same count and ranks by mean over the
-  same iterations, the order the rule settled. The precision rule is the request's own setting, as Simulate sends it
+  same iterations, the order the rule settled; `rank_to_baseline` (below) is the exception, where each row ends at its
+  own count. The precision rule is the request's own setting, as Simulate sends it
   (`makeRaidSimRequest` with `precision`): with Target ± each one's 95 % ± of its DPS is at most the target
   (`rounds.ErrorPct`), and with a fixed count each runs at least that count in whole blocks. A precision whose target
   is 0 or below, or not a number, and a request with neither are errors (`validateBulkSimFinish`). The ranking reads raid DPS
@@ -237,7 +238,8 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   maximum's seed is the run's seed plus the iteration index, the first maximum and the last minimum), the paired
   errors over the iterations both rows ran, `step_metrics` with a Narrow entry when candidates outside the shown rows
   ran and a Sort entry when the shown rows ran alone, the Sort entry with the Target ± the rows met in
-  `target_error_pct` (0 with a count) and the widest ± among them and the baseline in `observed_error_pct`. The results UI
+  `target_error_pct` (0 with a count) and the widest ± among them and the baseline in `observed_error_pct`, the
+  baseline's alone with `rank_to_baseline`. The results UI
   reads each row's own `dpsMetrics.aggregatorData.n` for its ± and the unpaired fallback (`rowIterations` in
   `tie_chains.ts`).
 - The session (browser): `bulkRankingOpen` on worker 0, which a resize never removes, with the request at a non-zero
@@ -251,19 +253,22 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   per candidate: a presimming tank's candidate keeps only the healing models its presim resolved to. `take` cuts a
   finished block to its values when the runner files it under its round.
 - `rank_to_baseline` (Drops and its Combined gain) ranks every candidate against the baseline alone
-  (`decideToBaseline`): every candidate is a shown row from the start, so there is no narrow step. From the result
-  floor a candidate leaves once its pair with the baseline settles as a pair of shown rows does (`baselinePair`: its
-  order past `BulkRankingSettleZ` paired standard errors, or its difference measured to the tie margin), and keeps its
-  values, so each row ends at its own count and carries its own ±; the baseline runs on until no candidate is live
-  and it meets the request's finish. Every lane leaves at the cap. Its estimate is `estimateRankToBaselineIterations`
+  (`decideToBaseline`): `bulkSimTopResults` shows every candidate of such a request, so round one leaves no candidate
+  outside the shown rows and there is no narrow step. From the result floor a candidate leaves once its pair with the
+  baseline settles as a pair of shown rows does (`adjacentPairs`: its order past `BulkRankingSettleZ` paired standard
+  errors, or its difference measured to the tie margin), and keeps its values, so each row ends at its own count and
+  carries its own ±; the baseline runs on until no candidate is live and it meets the request's finish. Every lane
+  leaves at the cap. The order's counts are the candidates whose pair settled, of every candidate, so one that leaves
+  at the cap unsettled stays out of the settled count. Its estimate is `estimateRankToBaselineIterations`
   (C · 1,000 + 10,000, both sides) and its projection `baselineLeaveAt`: the count at which `BulkRankingSettleZ` · the
-  paired stdev / √n falls to the larger of |d̄| and the tie margin.
+  paired stdev / √n falls to the larger of |d̄| and the tie margin, the result floor for a pair with no spread.
 - Builds mode and multi-encounter runs plan in TypeScript and send plain requests, each one ranking.
 - `all_results` ranks every candidate, generated ones too, and the sim resolves it to its candidate count, so native
   Gear runs need no count from the UI. Gear and Builds send the batch's top results (`BulkSimOverrides.topResults`)
-  through `Sim.runBulkSim`, and Drops and its Combined gain request send 0 with `rankToBaseline`: an override of N goes out as `top_results`
-  N, an override of 0 (All) sets `all_results`, and with no override the request carries `top_results` 0 and no
-  `all_results`, which the sim defaults to `BulkSimDefaultTopResults` (5).
+  through `Sim.runBulkSim`, and Drops and its Combined gain request send `rankToBaseline` and none, which shows every
+  candidate: an override of N goes out as `top_results` N, an override of 0 (All) sets `all_results`, and with no
+  override the request carries `top_results` 0 and no `all_results`, which the sim defaults to
+  `BulkSimDefaultTopResults` (5) without `rank_to_baseline`.
 - Top results: with power tools on, the run card holds a "Top results" number field and an All
   checkbox (`BulkTopResultsField`), one value per mode (`gearTopResults`, `buildsTopResults` on the slice, stored per
   spec under `bulk-top-results.v1` as `BulkTopResults`, 0 for All). Gear defaults to 5 and Builds to All. With power
@@ -299,11 +304,14 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   request `runBulkSim` sends, seed included, without the generated candidates and the bulk gear database.
 - `buildTieChains` boxes each row with the rows below it that tie with it, and a row joins a box only by its test
   against the box's first row. Two rows that carry a tie group tie when the groups match, so a row the UI drops does
-  not split a group. The baseline row takes the Z95 test on the other row's `pairedErrorToBaseline`, and joins a box
+  not split a group. The baseline row takes the Z95 test on the other row's `pairedErrorToBaseline`, over its
+  `pairedDpsDiffToBaseline` or, where it has none, the gap between the means; it ties with a row that sims as it does
+  (`simsAsBaseline`: a paired error of 0, at another count than the baseline's; a row that never paired, as a Builds
+  row of another request, is not one), and joins a box
   whose first row shares its tie group with the first row below the baseline that carries one. Any other pair, rows of
   another request in Builds, takes an unpaired `zTest`. A row that heads a box can split a tie group: the baseline
   above a group's first row, tied with it but not with the second, boxes with the first alone. Each row's ± is `stDevToConf95`, the unpaired error of its own
-  mean, a different quantity from the grouping test.
+  mean, a different quantity from the grouping test; Drops shows a paired row's ± from its paired error (below).
 - A result row draws only the slots whose item differs from the current gear, in slot order, each with its slot's
   name under it. A slot whose pair's two items only changed places (rings, trinkets) counts as unchanged, as in the
   Compare dialog (`itemSlotUnchanged`). The weapons compare hand by hand, since a weapon's hand changes its damage, so
@@ -377,7 +385,7 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   and `bulk-drops-combined-gain.v1` (`true` or `false`, the Combined gain tick in `DropsRunCount`, off until set). The
   sources and excluded ids bump `settings` so the count refreshes; the view, the order, the filters and the tick do not.
 - The Drops request (`dropsRequestSettings`) is `BulkSettings` with `single_change` on, the picked item ids as `items`
-  and Gear's enchant pool (`enchantPresetPool`). It sends `topResults` 0, so the ranking shows every candidate and
+  and Gear's enchant pool (`enchantPresetPool`). It sends `rankToBaseline`, so the ranking shows every candidate and
   returns each once in `top_results`, and the run ranks every returned row (`rankEncounterResults` with 0).
   The run card counts candidates, not combinations: the count leaves out the current gear and the picks the cache holds
   (`BulkSlice.dropsCached` counts those with rows), an all-worn pick counts 0 and Simulate stays off, while one
@@ -401,12 +409,16 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   row that is a proven upgrade (a ring upgrading in both slots lists both) or its best row when none is, filtered by the
   one source a card click picked; that click switches the
   stored view to Items, and the filter is not stored). Every % and every delta uses `dropsGap`, the paired difference
-  (`paired_dps_diff_to_baseline`) on a row with a paired error and a paired difference, and the gap between the averages
-  only on a row without them, never `row.avg - current.avg`: a cached row pairs with the baseline of the run that
-  stored it, so its average can sit below the current gear's while its paired difference is an upgrade. The CSV's `diff` and
-  `diff_pct` take it too, and the margin at the row's own iteration count. An upgrade is a row `dropsGap` puts above the
-  current gear and `isTiedWithBaseline` tells apart from it. An item's best row is its proven upgrade with the largest
-  gain, else its best average. The summary's Best drop tile is `best`, the single upgrade with the largest gain; its
+  (`paired_dps_diff_to_baseline`) on a row with a paired error and a paired difference, 0 on a row that sims as the
+  current gear (`simsAsBaseline`), and the gap between the averages only on any other row, never
+  `row.avg - current.avg`: a cached row pairs with the baseline of the run that stored it, and a row ends at its own
+  count while the baseline runs on, so its average can sit below the current gear's while its paired difference is an
+  upgrade. A paired row, and one that sims as the current gear, shows the current gear's DPS plus its `dropsGap`,
+  ± `ROUND_Z95` × its paired error; the current gear's row and any other row show their own mean and ±
+  (`dropsRowDps`). The items, an item's rows and the Items view's rows go by `dropsGap`, largest first. The CSV's
+  `diff` and `diff_pct` take it too, and the margin at the row's own iteration count. An upgrade is a row `dropsGap`
+  puts above the current gear and `isTiedWithBaseline` tells apart from it. An item's best row is its proven upgrade
+  with the largest gain, else its row with the largest gain. The summary's Best drop tile is `best`, the single upgrade with the largest gain; its
   Farm first tile is `DropsSummary.farmFirst`, the Recommended order's first card whatever order the view shows, with
   "N of M drops" as the card counts them. It is null when no card holds an upgrade, and the tile then shows a dash
   beside a best drop. M in "N / M" counts the card's strip, the source's worn items too.
@@ -433,7 +445,7 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   its best upgrade row whose changed slots (by item id, against the current gear) no earlier pick took and whose items
   nothing left in the set excludes by Unique-Equipped or limit category; the row brings every slot it changed, so the
   generator's hand rules carry over, and a ring may take the other ring slot. A card where fewer than two fit gets no
-  set. The request sends the sets as `candidates` with `topResults` 0, `rankToBaseline` and `BulkSettings.create()`,
+  set. The request sends the sets as `candidates` with `rankToBaseline` and `BulkSettings.create()`,
   deduped by gear key (two cards can share a set), so every set is a row. Its seed is its own, so each gain is the
   row's `dropsGap` against that request's own baseline, stored with its margin (`ROUND_Z95` × `pairedErrorToBaseline`,
   0 on an unpaired row),
@@ -647,8 +659,11 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   (`bulkRankingStepTitle` in `core_sim.ts`); in the narrow step the title reads "Sorting top T" from the first report
   that carried order counts (`total_pairs` above 0) on, though candidates outside the shown rows still run and the
   counts may fall back to 0, and in a report with no more candidates left than the shown rows, as at the cap. A
-  `rankToBaseline` request (Drops) reads "Comparing C drops to your gear" throughout. With a Target ±, both ranking
-  steps carry the widest ± among the baseline and the current shown rows and its target (`precision_error`,
+  `rankToBaseline` request (Drops) reads "Comparing N drops to your gear" throughout, N the items it sends
+  (`BulkSettings.items`, the picks the cache does not hold), which a ring or a one-hander makes two candidates of, and
+  its candidates on a request with none. With a Target ±, both ranking
+  steps carry the widest ± among the baseline and the current shown rows, the baseline's alone with `rankToBaseline`,
+  and its target (`precision_error`,
   `precision_target`; both 0 with a count), and with power tools a one-step batch's dialog reads it, "±0.31% → 0.20%",
   in place of the iterations (`simProgress`), the target alone before the first decision. Once the baseline and every
   shown row meet the Target ± (`meetsPrecision`), the run goes on until the order is settled, and the line reads
@@ -657,7 +672,9 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   target is met, from the result floor, and 0 and 0 otherwise and with a count; the dialog shows the order line
   whenever the total is above 0. The total is the shown rows' adjacent pairs plus one for each candidate still live
   outside them, a comparison against the cutoff, and the settled count is the adjacent pairs settled at the last
-  decision (`countPairs`), so it can fall between rounds and reads all of them only as the run ends. The dialog's bar reads the whole batch: the finished steps plus the running step's held fraction,
+  decision (`countPairs`), so it can fall between rounds and reads all of them only as the run ends. With
+  `rankToBaseline` the total is every candidate and the settled count the candidates whose pair with the baseline
+  settled. The dialog's bar reads the whole batch: the finished steps plus the running step's held fraction,
   over the steps, in thousandths with a percent readout floored, so it shows 100 % only at the end. A batch of more than one step lists its steps
   in the progress dialog as a table (`BulkProgressSteps`: Encounter, Settings, Talents, Rotation, status), one row per
   encounter and bundle group, named from the group's first bundle; Gear mode is one step and shows none. Each row

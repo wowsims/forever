@@ -29,6 +29,7 @@ import {
 	dropsNewItem,
 	dropsOrderedGroups,
 	dropsResultItems,
+	dropsRowDps,
 	dropsSourceGroups,
 	dropsSummary,
 	isProvenCombined,
@@ -39,7 +40,7 @@ import { dropsLevelItemById, setDropsOrder, setDropsView } from '../../model/dro
 import { type DropsNames, dropsNamesOf, dropsSourceLabel } from '../../model/drops/sources';
 import { baseIlvl } from '../../model/gear/search';
 import { equipAndToast } from '../../model/results/results';
-import { baselineSignificance, rowIterations } from '../../model/results/tie_chains';
+import { baselineSignificance } from '../../model/results/tie_chains';
 import { runBulkBatch } from '../../model/run/run';
 import { bulkRunLimits, canRunDropsBatch } from '../../model/selectors';
 import { BulkRankingList } from '../BulkRankingList';
@@ -276,11 +277,12 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 		const isCurrent = row === current;
 		const gap = dropsGap(row, current);
 		const significance = baselineSignificance(row, current, iterations);
+		const { avg, plusMinus } = dropsRowDps(row, current, iterations);
 		return (
 			<BulkResultRowView
 				showDamage
-				avg={row.dpsMetrics.avg}
-				plusMinus={stDevToConf95(row.dpsMetrics.stdev, rowIterations(row, iterations))}
+				avg={avg}
+				plusMinus={plusMinus}
 				isBase={isCurrent}
 				delta={formatDeltaText(current.dpsMetrics.avg, current.dpsMetrics.avg + gap, 2, undefined, !significance.isDiff, true)}
 				significance={isCurrent ? '' : formatSignificance(significance)}
