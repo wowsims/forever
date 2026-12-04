@@ -2,8 +2,7 @@ import type { Faction } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { translateSlotName } from '@i18n/localization';
 import type { BulkDropsCombined, BulkRankedResult, BulkResults } from '@sim/bulk/types';
-import { usePlayer, useSimHost } from '@sim/context/SimHostContext';
-import { useSimReady } from '@sim/hooks/useSimReady';
+import { useSimHost } from '@sim/context/SimHostContext';
 import { BULK_DROPS_ORDERS, type BulkDropsOrder, type BulkDropsView } from '@sim/state/sim_store';
 import { formatDeltaText, formatSignificance } from '@sim/utils/format';
 import { percentOf } from '@sim/utils/math';
@@ -16,6 +15,7 @@ import { type ReactNode, useEffect, useMemo, useState } from 'react';
 
 import { useBulkMode } from '../../hooks/useBulkMode';
 import { useBulkState } from '../../hooks/useBulkState';
+import { useCanRunDrops } from '../../hooks/useCanRunDrops';
 import { useDropsSetup } from '../../hooks/useDropsSetup';
 import { dropsPickedItemIds } from '../../model/drops/items';
 import {
@@ -35,7 +35,6 @@ import { setDropsOrder, setDropsView } from '../../model/drops/settings';
 import { equipAndToast } from '../../model/results/results';
 import { baselineSignificance, rowConf95 } from '../../model/results/tie_chains';
 import { runBulkBatch } from '../../model/run/run';
-import { bulkRunLimits, canRunDropsBatch } from '../../model/selectors';
 import { BulkRankingList } from '../BulkRankingList';
 import { BulkResultRowView } from '../BulkResults/BulkResultRow';
 import { BulkResultSlots } from '../BulkResults/BulkResultSlots';
@@ -123,14 +122,10 @@ export const DropsResultsView = ({ summary, view, onViewChange, order, orders, o
 
 // The rerun is the run button's own start, under its gate: off until the equip's recount is in, and off outside Drops.
 const DropsRerunButton = ({ onRun }: { onRun: () => void }) => {
-	const player = usePlayer();
-	const ready = useSimReady();
-	const { drops, powerTools } = useBulkMode();
-	const picked = dropsPickedItemIds(useDropsSetup().list).length;
-	const limits = bulkRunLimits(player.sim.isNative, powerTools);
-	const canRun = useBulkState(slice => canRunDropsBatch(slice, picked, limits.combinations, limits.iterations));
+	const { drops } = useBulkMode();
+	const canRun = useCanRunDrops(dropsPickedItemIds(useDropsSetup().list).length);
 	return (
-		<Button size="sm" className="mt-2" data-testid="drops-run-again" disabled={!(ready && drops && canRun)} onClick={onRun}>
+		<Button size="sm" className="mt-2" data-testid="drops-run-again" disabled={!(drops && canRun)} onClick={onRun}>
 			{t('run_again')}
 		</Button>
 	);

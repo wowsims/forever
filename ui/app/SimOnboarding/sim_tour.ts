@@ -52,6 +52,7 @@ export const SIM_TOUR_STEPS: ReadonlyArray<TourStep<SimTourContext>> = [
 	...RESULTS_TAB_STEPS,
 	// The tab strip leaves the batch tab out; the side switch opens it, in the sidebar from `lg` up and in the dock below it.
 	{ id: 'bulk_tab', tab: BULK_TAB_ID, target: testId('sim-side-switch'), applies: canSimulate },
-	{ id: 'stat_weights', target: testId('ep-weights-action') },
+	// The Upgrades side hides the action, and a gear planner has no results tab.
+	{ id: 'stat_weights', tab: 'gear-tab', target: testId('ep-weights-action') },
 	{ id: 'finish' },
 ];

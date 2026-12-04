@@ -76,7 +76,7 @@ export const DropsSourcesView = ({ tree, ticked, onTick, onQuickPick }: DropsSou
 					{t('quick_picks.endgame_dungeons')}
 				</Button>
 				<Button variant="secondary" size="sm" onClick={() => onQuickPick('clear')}>
-					{t('quick_picks.clear')}
+					{i18n.t('common.clear')}
 				</Button>
 			</div>
 		</div>

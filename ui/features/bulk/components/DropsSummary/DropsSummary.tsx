@@ -38,7 +38,7 @@ export const DropsSummaryView = ({ current, bestDrop, farmFirst }: DropsSummaryV
 	const tooltipId = useId();
 	return (
 		<div className="grid grid-cols-1 gap-2 sm:grid-cols-3" data-testid="drops-summary">
-			<Tile title={t('current_gear')} testId="drops-summary-current">
+			<Tile title={i18n.t('bulk_tab.results.current_gear')} testId="drops-summary-current">
 				<BulkDpsCell avg={current.avg} plusMinus={current.plusMinus} diff={null} />
 			</Tile>
 			<Tile title={t('best_drop')} testId="drops-summary-best-drop">

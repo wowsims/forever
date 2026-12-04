@@ -1,4 +1,4 @@
-import { encounterContent, pickableEncounters } from '@features/encounter/model/encounter_list';
+import { encounterContent, type PickableEncounter, pickableEncounters } from '@features/encounter/model/encounter_list';
 import type { Encounter } from '@generated/proto/common';
 import { BulkEncounterRef, BulkEncounterSelection, SavedEncounter } from '@generated/proto/ui';
 import i18n from '@i18n/config';
@@ -22,12 +22,15 @@ const t = (key: string, options: Record<string, unknown> = {}) => i18n.t(`bulk_t
 export const encounterLabel = ({ isCurrent, name }: Pick<BulkEncounterResults, 'isCurrent' | 'name'>): string =>
 	isCurrent ? i18n.t('bulk_tab.results.current') : name;
 
+// Each pickable encounter with its ref.
+export const bulkEncounterEntriesOf = (pickable: readonly PickableEncounter[]): BulkEncounterEntry[] =>
+	pickable.map(({ name, preset, encounter }) => ({ ref: BulkEncounterRef.create({ name, preset }), name, encounter }));
+
 // The encounter feature's pickable list, each with its ref.
 export const bulkEncounterEntries = (
 	presets: readonly PresetEncounter[] | undefined,
 	saved: ReadonlyArray<{ name: string; data: SavedEncounter }>,
-): BulkEncounterEntry[] =>
-	pickableEncounters(presets, saved).map(({ name, preset, encounter }) => ({ ref: BulkEncounterRef.create({ name, preset }), name, encounter }));
+): BulkEncounterEntry[] => bulkEncounterEntriesOf(pickableEncounters(presets, saved));
 
 export const pickableBulkEncounters = (host: IndividualSimHost<any>): BulkEncounterEntry[] =>
 	bulkEncounterEntries(host.individualConfig.presets.encounters, storedSavedData(host, host.getSavedEncounterStorageKey(), SavedEncounter));

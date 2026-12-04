@@ -2,23 +2,17 @@ import { FiltersButton, type FiltersMenuRow, FiltersMenuView, type FiltersMenuVi
 import { railStep } from '@features/gear/model/rail';
 import type { DatabaseFilters } from '@generated/proto/ui';
 import i18n from '@i18n/config';
-import { useActionId } from '@sim/hooks/useActionId';
-import { ActionId } from '@sim/proto/action_id';
 import { BooleanPicker } from '@ui-kit/BooleanPicker';
 import { Button } from '@ui-kit/Button';
 import { Dialog } from '@ui-kit/Dialog';
 import { Field } from '@ui-kit/Field';
 import { useMediumLayout } from '@ui-kit/hooks/useMediumLayout';
 import { Icon } from '@ui-kit/Icon';
-import { ItemCellIcon } from '@ui-kit/ItemCell';
 import { Pill } from '@ui-kit/Pill';
 import { SearchField } from '@ui-kit/TextField';
 import { ToggleGroup } from '@ui-kit/ToggleGroup';
-import { Tooltip } from '@ui-kit/Tooltip';
-import { TooltipAnchor } from '@ui-kit/TooltipAnchor';
 import { itemQualityClassName } from '@ui-kit/utils/css';
 import { VirtualList } from '@ui-kit/VirtualList';
-import { WowheadIcon } from '@ui-kit/WowheadIcon';
 import clsx from 'clsx';
 import { Fragment, type KeyboardEvent, useId, useMemo, useRef, useState } from 'react';
 
@@ -34,8 +28,9 @@ import {
 	dropsRailParents,
 } from '../../model/drops/rail';
 import { type DropsNames, type DropsSourceNode, tickState } from '../../model/drops/sources';
-import { baseIlvl } from '../../model/gear/search';
 import { DropsBoePill } from '../DropsBoePill';
+import { DropsItemIcon } from '../DropsItemIcon';
+import { DropsSourceList } from '../DropsSourceList';
 import { DropsTickRow } from '../DropsTickRow';
 
 export interface DropsItemsDialogViewProps {
@@ -131,26 +126,25 @@ const RailRow = ({ group, active, onClick, onIncludedChange, expanded }: RailRow
 interface ItemRowProps {
 	entry: DropsItem;
 	sources: readonly string[];
-	sourcesTooltipId: string;
 	onIncludedChange: DropsItemsDialogViewProps['onIncludedChange'];
 }
 
 // Box, icon and name share one field, so the name ticks the box and a worn row dims once, through the field's disabled look.
-// A press on the sources or the tags ticks the box too, and the box stays the keyboard's way in.
-const ItemRow = ({ entry, sources, sourcesTooltipId, onIncludedChange }: ItemRowProps) => {
+// A press on the first source or the tags ticks the box too, and the box stays the keyboard's way in. A press in the
+// sources list reaches the row through React alone, since the list sits in a portal, and ticks nothing.
+const ItemRow = ({ entry, sources, onIncludedChange }: ItemRowProps) => {
 	const { item, worn, included, tags } = entry;
-	const { iconUrl, href } = useActionId(ActionId.fromItem(item));
 	const id = useId();
-	const [first, ...more] = sources;
 
 	return (
 		<div
 			className="flex h-full cursor-pointer items-center gap-2 px-1"
 			data-testid="drops-item-row"
-			data-item-id={item.id}
 			data-worn={worn ? '' : undefined}
 			onClick={event => {
-				if (!worn && !(event.target as Element).closest('label, input, button, a, [role="checkbox"]')) onIncludedChange([item.id], !included);
+				const target = event.target as Element;
+				if (!worn && event.currentTarget.contains(target) && !target.closest('label, input, button, a, [role="checkbox"]'))
+					onIncludedChange([item.id], !included);
 			}}>
 			<Field.Root
 				id={id}
@@ -160,26 +154,19 @@ const ItemRow = ({ entry, sources, sourcesTooltipId, onIncludedChange }: ItemRow
 				className="ui-boolean-picker min-w-0 grow max-md:grid max-md:grid-cols-[auto_minmax(0,1fr)] max-md:content-center max-md:gap-y-0">
 				<span className="flex shrink-0 items-center gap-2 max-md:row-span-2">
 					<BooleanPicker id={id} value={dropsPicked(entry)} disabled={worn} onChange={checked => onIncludedChange([item.id], checked)} />
-					<ItemCellIcon ilvl={baseIlvl(item)} size="sm">
-						<WowheadIcon className="size-full" iconUrl={iconUrl} href={href || undefined} navigate={false} tabIndex={-1} />
-					</ItemCellIcon>
+					<DropsItemIcon id={item.id} item={item} name={item.name} size="sm" navigate={false} tabIndex={-1} />
 				</span>
 				<span className="flex min-w-0 grow items-center gap-2">
 					<Field.Label className={clsx('min-w-0 cursor-pointer truncate text-base', itemQualityClassName(item.quality))}>{item.name}</Field.Label>
 					<DropsBoePill item={item} />
 				</span>
-				{!worn && first && (
-					<span className="flex min-w-0 items-center gap-1 text-xs text-gray-400 md:max-w-2/5">
-						<span className="min-w-0 truncate">{first}</span>
-						{more.length > 0 && (
-							<TooltipAnchor tooltipId={sourcesTooltipId} className="shrink-0" testId="drops-item-more-sources">
-								+{more.length}
-							</TooltipAnchor>
-						)}
+				{!worn && sources.length > 0 && (
+					<span className="flex min-w-0 text-xs text-gray-400 md:max-w-2/5">
+						<DropsSourceList sources={sources} />
 					</span>
 				)}
 			</Field.Root>
-			{worn && <span className="max-w-2/5 min-w-0 truncate text-xs text-gray-400">{i18n.t('bulk_tab.drops.items.worn')}</span>}
+			{worn && <span className="max-w-2/5 min-w-0 truncate text-xs text-gray-400">{i18n.t('bulk_tab.drops.worn')}</span>}
 			{tags.map(tag => (
 				<Pill key={tag} size="xs" rounded="xs" testId="drops-item-tag" className="shrink-0">
 					{i18n.t(`bulk_tab.drops.items.tags.${tag}`)}
@@ -209,7 +196,6 @@ export const DropsItemsDialogView = ({
 	const [pick, setPick] = useState(DROPS_RAIL_ALL);
 	const [filtersOpen, setFiltersOpen] = useState(false);
 	const listRef = useRef<HTMLDivElement>(null);
-	const sourcesTooltipId = useId();
 
 	const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
 	const medium = useMediumLayout();
@@ -366,37 +352,12 @@ export const DropsItemsDialogView = ({
 								rowHeight={ROW_HEIGHT}
 								getScrollElement={() => listRef.current}
 								striped
-								renderRow={index => (
-									<ItemRow
-										entry={shown[index]}
-										sources={sourcesOf(shown[index])}
-										sourcesTooltipId={sourcesTooltipId}
-										onIncludedChange={onIncludedChange}
-									/>
-								)}
+								renderRow={index => <ItemRow entry={shown[index]} sources={sourcesOf(shown[index])} onIncludedChange={onIncludedChange} />}
 							/>
 						</div>
 					)}
 				</div>
 			</div>
-			<Tooltip
-				id={sourcesTooltipId}
-				render={({ activeAnchor }) => {
-					const id = Number(activeAnchor?.closest('[data-item-id]')?.getAttribute('data-item-id'));
-					const entry = shown.find(row => row.item.id === id);
-					return (
-						entry && (
-							<ul className="mb-0 list-none p-0">
-								{sourcesOf(entry)
-									.slice(1)
-									.map(label => (
-										<li key={label}>{label}</li>
-									))}
-							</ul>
-						)
-					);
-				}}
-			/>
 			<FiltersMenuView rows={FILTER_ROWS} open={filtersOpen} onOpenChange={setFiltersOpen} filters={filters} {...filtersMenu} />
 		</Dialog>
 	);

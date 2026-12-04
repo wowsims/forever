@@ -43,7 +43,7 @@ export const BatchEncounter = () => {
 	const ref = useBulkState(slice => slice.batchEncounter);
 	const encounter = useBatchEncounter();
 
-	const options = [{ ref: CURRENT_ENCOUNTER_REF, name: t('current') }, ...entries.map(({ ref, name }) => ({ ref, name }))];
+	const options = [{ ref: CURRENT_ENCOUNTER_REF, name: i18n.t('bulk_tab.settings.encounters.current') }, ...entries.map(({ ref, name }) => ({ ref, name }))];
 
 	return (
 		<BatchEncounterView
