@@ -1,7 +1,7 @@
 import { VersusTags } from '@features/gear/components/VersusTags';
 import { getEmptySlotIconUrl } from '@features/gear/model/empty_slot_icons';
 import { itemVersusChips, namesVersus } from '@features/gear/model/versus_state';
-import { type AreaType, type Class, ItemSpec, type Target } from '@generated/proto/common';
+import { type AreaType, type Class, ItemQuality, ItemSpec, type Target } from '@generated/proto/common';
 import type { UIEnchant, UIItem, UIItemSource } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { ActionId } from '@sim/proto/action_id';
@@ -112,10 +112,11 @@ const SpellTooltip = ({ spellId, buff, talent, pageUrl, surroundings }: SpellToo
 	if (talent && data.m)
 		return <TalentTooltip data={data} maxPoints={data.m} talent={talents.get(spellId)} reader={reader} action={action} pageUrl={pageUrl} />;
 
-	const own: Array<TooltipSegment> | undefined = buff && data.a ? data.a : data.d;
+	const showsBuff = buff && !!data.a?.length;
+	const own: Array<TooltipSegment> | undefined = showsBuff ? data.a : data.d;
 	const text = own ? renderTooltipText(own, reader) : '';
 	const lines: Array<GameTooltipLine> = [
-		...(buff ? [] : renderTooltipHeader(data.h ?? [], reader).map(([left, right]) => ({ left, right }))),
+		...(showsBuff ? [] : renderTooltipHeader(data.h ?? [], reader).map(([left, right]) => ({ left, right }))),
 		...(text ? [{ left: text, tone: 'gold' as const }] : []),
 	];
 	return <GameTooltip name={data.n} rank={data.r} iconUrl={iconOf(data)} action={action} lines={lines} link={wowheadLink(pageUrl)} testId="spell-tooltip" />;
@@ -266,18 +267,24 @@ const headerTags = (labels: ReadonlyArray<ItemTooltipLabel>, versus: ReactNode) 
 const PLACEHOLDER_ICON = 'temp';
 
 // The icon name the database fetches for an item the tooltip files and the database lack, as the gear list shows it.
+const fetchedIconNames = new Map<number, string>();
+
 const useItemIconName = (itemId: number) => {
-	const [fetched, setFetched] = useState<{ itemId: number; icon: string }>();
+	const [, setFetched] = useState(0);
 	useEffect(() => {
+		if (fetchedIconNames.has(itemId)) return;
 		let current = true;
 		Database.getItemIconData(itemId)
-			.then(data => current && setFetched({ itemId, icon: data.icon }))
+			.then(data => {
+				fetchedIconNames.set(itemId, data.icon);
+				if (current) setFetched(count => count + 1);
+			})
 			.catch(console.error);
 		return () => {
 			current = false;
 		};
 	}, [itemId]);
-	return fetched?.itemId === itemId ? fetched.icon : undefined;
+	return fetchedIconNames.get(itemId);
 };
 
 /** An item's icon from the tooltip files, else the database's own or fetched one, else the picture of the empty slot it goes in. */
@@ -315,7 +322,7 @@ const OtherItemTooltip = ({ itemId, surroundings, link }: OtherItemTooltipProps)
 	return (
 		<GameTooltip
 			name={data.n}
-			quality={data.q}
+			quality={data.q ?? ItemQuality.ItemQualityJunk}
 			iconUrl={data.i ? wowheadIconUrl(data.i) : undefined}
 			{...shown}
 			tags={headerTags(labels, null)}

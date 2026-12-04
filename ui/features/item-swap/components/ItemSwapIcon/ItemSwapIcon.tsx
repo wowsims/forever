@@ -8,7 +8,7 @@ import { useSimHost } from '@sim/context/SimHostContext';
 import { useActionId } from '@sim/hooks/useActionId';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
 import type { EquippedItem } from '@sim/proto/equipped_item';
-import type { TooltipAnchorProps } from '@sim/proto/tooltips';
+import type { TooltipAttributes } from '@sim/proto/tooltips';
 import { useMemo } from 'react';
 
 import { createItemSwapGearData } from '../../model/gear_data';
@@ -20,8 +20,8 @@ export interface ItemSwapIconViewProps {
 	iconUrl: string;
 	name: string;
 	href: string;
-	/** The swap item's tooltip tooltip, on the icon. */
-	tooltip?: TooltipAnchorProps;
+	/** The swap item's tooltip, on the icon. */
+	tooltip?: TooltipAttributes;
 	onOpen: () => void;
 }
 

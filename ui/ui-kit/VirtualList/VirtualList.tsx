@@ -34,7 +34,7 @@ const OVERSCAN = 10;
  *
  * The transform is also a containing block for `position: fixed` descendants, so a tooltip, popover
  * or menu that a row renders **into itself** lands against the row rather than the viewport. Rows
- * that only ever anchor a popup rendered elsewhere — a spell tooltip on `<body>`, a `Tooltip`
+ * that only ever anchor a popup rendered elsewhere — the game tooltip host or any `Tooltip`
  * portalled out — are unaffected.
  */
 export const VirtualList = ({

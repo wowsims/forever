@@ -25,7 +25,6 @@ describe('VersusTags', () => {
 		expect(undead.dataset.state).toBe('on');
 		expect(demon.textContent).toContain('1/2');
 		expect(snowy.dataset.state).toBe('off');
-		expect(snowy.className).toContain('opacity-60');
 	});
 
 	it('shows a chip with no encounter to match by its name alone, neither on nor off', () => {
@@ -34,6 +33,5 @@ describe('VersusTags', () => {
 
 		expect(undead.textContent).toBe('Undead');
 		expect(undead.dataset.state).toBeUndefined();
-		expect(undead.className).not.toContain('opacity-60');
 	});
 });

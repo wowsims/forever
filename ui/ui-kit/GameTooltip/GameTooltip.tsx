@@ -117,7 +117,7 @@ export const GameTooltip = ({
 }: GameTooltipProps) => (
 	<div className="ui-game-tooltip" data-testid={testId}>
 		{iconUrl && (
-			<span className="ui-game-tooltip-icon" style={{ backgroundImage: `url('${iconUrl}')` }}>
+			<span className="ui-game-tooltip-icon" data-testid="game-tooltip-icon" style={{ backgroundImage: `url('${iconUrl}')` }}>
 				{points && (
 					<span className="ui-game-tooltip-points" data-full={points.taken === points.max ? '' : undefined} data-testid="game-tooltip-points">
 						{points.taken}/{points.max}

@@ -10,3 +10,11 @@
 .sim-tooltip--unpadded [class*='styles-module_content'] {
 	padding: 0;
 }
+
+/* The game tooltip is clickable and covers the next options of a hover-opened menu or popover, so moving onto it would close
+   the menu. While the pointer is in one, the tooltip lets the pointer through. */
+@media (pointer: fine) {
+	body:has([role='menu']:hover, .ui-popover:hover) #spell-tooltip {
+		pointer-events: none;
+	}
+}

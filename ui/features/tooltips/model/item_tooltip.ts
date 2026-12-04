@@ -25,7 +25,7 @@ export interface ItemTooltipLabel {
 	title: string;
 }
 
-/** An item's tooltip: what its header shows, the lines below it, and what its foot shows. */
+/** An item's tooltip: what its header shows, the lines below it, and what its foot shows: the price and the link. */
 export interface ItemTooltipParts {
 	/** What the item is: its slot, or a bag's size. */
 	subline?: string;
@@ -151,6 +151,13 @@ const SCHOOL_STATS: Array<[Stat, SpellSchool]> = [
 	[Stat.StatShadowDamage, SpellSchool.SpellSchoolShadow],
 ];
 
+const RELIC_TYPES: ReadonlySet<RangedWeaponType> = new Set([
+	RangedWeaponType.RangedWeaponTypeIdol,
+	RangedWeaponType.RangedWeaponTypeLibram,
+	RangedWeaponType.RangedWeaponTypeTotem,
+	RangedWeaponType.RangedWeaponTypeSigil,
+]);
+
 const OTHER_STATS = [Stat.StatExpertiseRating, Stat.StatArmorPenetration, Stat.StatHealth, Stat.StatMana];
 
 const number = (value: number) => String(Number(value.toFixed(2)));
@@ -166,6 +173,14 @@ const cooldownText = (ms: number) => {
 	return t('time.sec', { n: number(seconds) });
 };
 
+// Relics and thrown weapons go in the ranged slot but name themselves, as the game does.
+const rangedSlotKey = (item: Item) => {
+	if (item.type !== ItemType.ItemTypeRanged) return undefined;
+	if (item.rangedWeaponType === RangedWeaponType.RangedWeaponTypeThrown) return 'thrown';
+	if (RELIC_TYPES.has(item.rangedWeaponType)) return 'relic';
+	return undefined;
+};
+
 const slotParts = (item: Item): Array<string | undefined> => {
 	if (item.weaponType === WeaponType.WeaponTypeOffHand) return [t('slots.held_in_off_hand')];
 	const slotKey = item.type === ItemType.ItemTypeWeapon ? HAND_KEYS[item.handType] : SLOT_KEYS[item.type];
@@ -174,7 +189,7 @@ const slotParts = (item: Item): Array<string | undefined> => {
 	else if (item.type === ItemType.ItemTypeRanged && item.rangedWeaponType !== RangedWeaponType.RangedWeaponTypeUnknown)
 		type = translateRangedWeaponType(item.rangedWeaponType);
 	else if (item.armorType !== ArmorType.ArmorTypeUnknown && item.type !== ItemType.ItemTypeBack) type = translateArmorType(item.armorType);
-	return [slotKey && t(`slots.${slotKey}`), type];
+	return [(rangedSlotKey(item) ?? slotKey) && t(`slots.${rangedSlotKey(item) ?? slotKey}`), type];
 };
 
 /** The slot an item goes in, as its tooltip names it: "Main Hand", "Trinket". */
@@ -250,11 +265,11 @@ const labels = (data: ItemTooltipData | undefined, unique: number | undefined): 
 	return out;
 };
 
-const subline = (parts: ReadonlyArray<string | undefined>) => parts.filter(Boolean).join(' · ') || undefined;
+const joined = (parts: ReadonlyArray<string | undefined>) => parts.filter(Boolean).join(' · ') || undefined;
 
 // "Item Level 63 · Requires Level 60", either part left out when the item has none.
 const levelNote = (itemLevel: number | undefined, level: number) =>
-	subline([itemLevel ? t('item_level', { ilvl: itemLevel }) : undefined, level > 1 ? t('requires_level', { level }) : undefined]);
+	joined([itemLevel ? t('item_level', { ilvl: itemLevel }) : undefined, level > 1 ? t('requires_level', { level }) : undefined]);
 
 // "Undead and Demon", in the language's own list.
 const listOf = (names: ReadonlyArray<string>) => new Intl.ListFormat(i18n.language || 'en', { type: 'conjunction' }).format(names);
@@ -312,7 +327,7 @@ const versusSegments = (text: string, versus: ReadonlyArray<VersusChip> | undefi
 	return segments.some(segment => segment.muted) ? segments : undefined;
 };
 
-// What the item asks of the player besides a level, which the foot shows, in the game's order: the classes, each in
+// What the item asks of the player besides a level, which the header shows, in the game's order: the classes, each in
 // its colour, a profession's skill, a standing.
 const requirementLines = (classes: ReadonlyArray<Class>, data: ItemTooltipData | undefined, playerClass?: Class): Array<GameTooltipLine> => {
 	const lines: Array<GameTooltipLine> = [];
@@ -455,9 +470,9 @@ export const enchantText = (enchant: Enchant) => {
 };
 
 /**
- * An item's tooltip. The header holds its item level and what it is; the lines hold, each group set apart, its damage,
- * stats, enchant and requirements, then its Equip and Use lines, then its set, then its flavour text; the foot holds the
- * level it asks for and its price.
+ * An item's tooltip. The header holds what it is, its item level and the level it asks for; the lines hold, each
+ * group set apart, its damage, stats, enchant and requirements, then its Equip and Use lines, then its set, then its
+ * flavour text; the foot holds its price and its link.
  */
 export const itemTooltip = (input: ItemTooltipInput): ItemTooltipParts => {
 	const { equipped, data } = input;

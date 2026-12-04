@@ -186,7 +186,7 @@ export const loadedItemTooltip = (itemId: number): ItemTooltipData | undefined =
 export const loadedSetTooltip = (setId: number): SetTooltipData | undefined => loaded.sets[setId];
 export const loadedEnchantName = (effectId: number): string | undefined => loaded.enchants[effectId];
 
-// The first file answers what the site's pages show; an id it lacks waits for the second.
+// The first file answers what the site's pages show; an id it lacks waits for the second, which the site loads the first time a lookup misses the first file.
 const holds = async <T>(section: (file: TooltipFile) => Record<string, T>, id: number): Promise<T | undefined> =>
 	section(await loadTooltips())[id] ?? section(await loadExtraTooltips())[id];
 
@@ -212,7 +212,7 @@ export const tooltipFromLink = (href: string): { spellId?: number; itemId?: numb
 };
 
 /** The props that open the site's own spell or item tooltip on an anchor. */
-export type TooltipAnchorProps = Record<string, string | undefined>;
+export type TooltipAttributes = Record<string, string | undefined>;
 
 /** Props for an anchor whose tooltip is the spell's own. A talent anchor shows the talent's ranks; the spell a talent teaches shows as a spell elsewhere. */
 export const spellTooltipAnchor = (spellId: number, options: { buff?: boolean; talent?: boolean } = {}): Record<string, string> => ({
@@ -230,7 +230,7 @@ export const enchantTooltipAnchor = (enchant: { effectId: number; spellId: numbe
 	...(enchant.itemId ? { 'data-enchant-item': String(enchant.itemId) } : {}),
 });
 
-/** A spell's or an item's name, icon and rank from the tooltips, the same fields wowhead's tooltip lookup answered. */
+/** A spell's or an item's name, icon and rank from the tooltips, the fields the Wowhead tooltip lookup answers. */
 export const tooltipIconData = async (
 	kind: 'spell' | 'item',
 	id: number,

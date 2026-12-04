@@ -183,7 +183,11 @@
 			"crossbow": "Crossbow",
 			"gun": "Gun",
 			"thrown": "Thrown",
-			"wand": "Wand"
+			"wand": "Wand",
+			"idol": "Idol",
+			"libram": "Libram",
+			"totem": "Totem",
+			"sigil": "Sigil"
 		},
 		"weapon_skills": {
 			"unknown": "Unknown",

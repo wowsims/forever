@@ -2,7 +2,7 @@ import type { ItemSlot } from '@generated/proto/common';
 import { translateProtoStatName, translateSlotName } from '@i18n/localization';
 import { useActionId } from '@sim/hooks/useActionId';
 import type { EquippedItem } from '@sim/proto/equipped_item';
-import type { TooltipAnchorProps } from '@sim/proto/tooltips';
+import type { TooltipAttributes } from '@sim/proto/tooltips';
 import { GameAnchor } from '@ui-kit/GameAnchor';
 import { ItemCell, ItemCellIcon, type ItemCellProps } from '@ui-kit/ItemCell';
 import { itemQualityClassName } from '@ui-kit/utils/css';
@@ -25,7 +25,7 @@ export interface EquippedItemIconProps {
 	item: EquippedItem | null;
 	iconUrl: string;
 	href: string;
-	tooltip?: TooltipAnchorProps;
+	tooltip?: TooltipAttributes;
 	onOpen?: () => void;
 	/** Names an icon drawn without the item's name beside it. */
 	label?: string;
@@ -54,8 +54,8 @@ export interface ItemDetailCellViewProps extends Pick<ItemCellProps, 'border' | 
 	item: EquippedItem | null;
 	iconUrl: string;
 	href: string;
-	/** The equipped item's tooltip tooltip, on the icon and the name. */
-	tooltip?: TooltipAnchorProps;
+	/** The equipped item's tooltip, on the icon and the name. */
+	tooltip?: TooltipAttributes;
 	/** Where the name and labels sit against the icon; `end` is the gear picker's right column. */
 	align?: 'start' | 'end';
 	className?: ClassValue;
@@ -158,7 +158,7 @@ export const ItemDetailCellView = ({
 
 export type ItemDetailCellProps = Omit<ItemDetailCellViewProps, 'iconUrl' | 'href' | 'tooltip' | 'notice' | 'enchantNotice'>;
 
-/** Resolves the equipped item's icon, link, tooltip tooltip and notices for `ItemDetailCellView`. */
+/** Resolves the equipped item's icon, link, tooltip and notices for `ItemDetailCellView`. */
 export const ItemDetailCell = (props: ItemDetailCellProps) => {
 	const { item } = props;
 

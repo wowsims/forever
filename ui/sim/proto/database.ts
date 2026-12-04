@@ -388,7 +388,7 @@ export class Database {
 	private static async getWowheadSpellTooltipData(id: number): Promise<IconData> {
 		return Database.getWowheadTooltipData(id, 'spell');
 	}
-	// The tooltips the site ships hold every spell and item the database names; wowhead answers only an id they lack.
+	// The tooltip files name every spell and every item the database lacks; Wowhead answers the rest.
 	private static async getWowheadTooltipData(id: number, tooltipPostfix: 'item' | 'spell'): Promise<IconData> {
 		const own = await tooltipIconData(tooltipPostfix, id);
 		if (own) return IconData.create({ id, ...own });

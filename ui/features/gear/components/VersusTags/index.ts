@@ -1,1 +1,1 @@
-export { type VersusTag, VersusTags } from './VersusTags';
+export { VersusTags } from './VersusTags';

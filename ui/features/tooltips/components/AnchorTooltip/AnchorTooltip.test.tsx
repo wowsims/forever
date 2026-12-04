@@ -92,7 +92,7 @@ describe('AnchorTooltip without the sim', () => {
 	it("shows an item's own icon, and the picture of its empty slot when neither file names one", () => {
 		const iconOf = (itemId: number) => {
 			const { container, unmount } = renderStatic(anchor({ href: ActionId.makeItemUrl(itemId) }));
-			const icon = (container.querySelector('.ui-game-tooltip-icon') as HTMLElement | null)?.style.backgroundImage;
+			const icon = (container.querySelector('[data-testid="game-tooltip-icon"]') as HTMLElement | null)?.style.backgroundImage;
 			unmount();
 			return icon;
 		};

@@ -76,7 +76,7 @@ const arcaniteReaper = (enchant?: UIEnchant) =>
 const crusader = UIEnchant.create({ effectId: 1900, name: 'Enchant Weapon - Crusader', spellId: 20007 });
 
 describe('itemTooltip', () => {
-	it('puts what an item is in the header, its stats and enchant before its effects, and its level and price in the foot', () => {
+	it('puts what an item is in the header, its stats and enchant before its effects, its item level and required level in the header, and its price in the foot', () => {
 		const tooltip = parts({ equipped: arcaniteReaper(crusader), data: { b: 2, s: 73036 }, enchantName: 'Crusader', enchantIcon: 'crusader.jpg' });
 		expect(tooltip).toMatchObject({
 			subline: 'Two-Hand',
@@ -204,6 +204,13 @@ describe('itemTooltip', () => {
 			expect(muted(procLine('off'))).toEqual(['Attacks against Humanoids are 2 times as likely to activate this effect.']);
 			expect(procLine('on')).toMatchObject({ left: `Chance on hit: ${proc}`, tone: 'green' });
 		});
+	});
+
+	it('names a relic and a thrown weapon by what they are, not as a ranged weapon', () => {
+		const ranged = (rangedWeaponType: RangedWeaponType) =>
+			parts({ equipped: equippedItem({ ilvl: 40, type: ItemType.ItemTypeRanged, rangedWeaponType }, {}) });
+		expect(ranged(RangedWeaponType.RangedWeaponTypeTotem)).toMatchObject({ subline: 'Relic', sublineRight: 'Totem' });
+		expect(ranged(RangedWeaponType.RangedWeaponTypeThrown)).toMatchObject({ subline: 'Thrown' });
 	});
 
 	it("writes a wand's school in its damage", () => {

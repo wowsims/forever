@@ -1,7 +1,7 @@
 import type { ItemSlot } from '@generated/proto/common';
 import { useActionId } from '@sim/hooks/useActionId';
 import type { EquippedItem } from '@sim/proto/equipped_item';
-import type { TooltipAnchorProps } from '@sim/proto/tooltips';
+import type { TooltipAttributes } from '@sim/proto/tooltips';
 import { enchantTooltipAnchor } from '@sim/proto/tooltips';
 import type { ResolvedIcon } from '@ui-kit/Field';
 import { GameAnchor } from '@ui-kit/GameAnchor';
@@ -19,11 +19,11 @@ export interface GearChangeIconViewProps {
 	equipped: boolean;
 	iconUrl: string;
 	href: string;
-	tooltip?: TooltipAnchorProps;
+	tooltip?: TooltipAttributes;
 	/** The item's enchant; an empty iconUrl falls back to a glyph. */
 	enchant?: ResolvedIcon;
 	enchantChanged?: boolean;
-	enchantTooltip?: TooltipAnchorProps;
+	enchantTooltip?: TooltipAttributes;
 }
 
 /** Parameterises the slot and the before/after pair; fixes the frame and the enchant change marker. */

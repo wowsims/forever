@@ -3,7 +3,7 @@ import { enchantActionId } from '@features/gear/model/item_data';
 import type { ItemSlot } from '@generated/proto/common';
 import type { UIEnchant as Enchant } from '@generated/proto/ui';
 import { useActionId } from '@sim/hooks/useActionId';
-import type { TooltipAnchorProps } from '@sim/proto/tooltips';
+import type { TooltipAttributes } from '@sim/proto/tooltips';
 import { enchantTooltipAnchor } from '@sim/proto/tooltips';
 import { GameAnchor } from '@ui-kit/GameAnchor';
 import { GameIcon } from '@ui-kit/GameIcon';
@@ -15,7 +15,7 @@ export interface EnchantPresetTileViewProps {
 	effect?: string;
 	iconUrl?: string;
 	href?: string;
-	tooltip?: TooltipAnchorProps;
+	tooltip?: TooltipAttributes;
 	checked: boolean;
 	onToggle: () => void;
 }

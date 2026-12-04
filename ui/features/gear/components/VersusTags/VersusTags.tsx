@@ -1,5 +1,4 @@
 import { Pill } from '@ui-kit/Pill';
-import clsx from 'clsx';
 
 import { chipLabel, VERSUS_TONES, type VersusChip, type VersusMatch } from '../../model/versus_state';
 
@@ -18,7 +17,7 @@ export const VersusTags = ({ tags }: VersusTagsProps) =>
 			tone={tag.state ? VERSUS_TONES[tag.state] : 'neutral'}
 			size="xs"
 			rounded="xs"
-			className={clsx('ui-versus-chip', tag.state === 'off' && 'opacity-60')}
+			className="ui-versus-chip data-[state=off]:opacity-60"
 			data-state={tag.state}
 			testId="versus-tag">
 			{chipLabel(tag)}
