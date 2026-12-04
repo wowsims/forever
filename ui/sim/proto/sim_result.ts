@@ -104,6 +104,9 @@ const simResultsCache = new CacheHandler<SimResult>({
 	keysToKeep: 2,
 });
 
+// The iterations the run did, which a Target ± request's iterations only cap. A result saved without a count reads its request's.
+const iterationsOf = (request: RaidSimRequest, result: RaidSimResult) => result.iterationsDone || request.simOptions?.iterations || 1;
+
 export interface SimResultFilter {
 	// Raid index of the player to display, or null for all players.
 	player?: number | null;
@@ -122,7 +125,7 @@ class SimResultData {
 	}
 
 	get iterations() {
-		return this.request.simOptions?.iterations || 1;
+		return iterationsOf(this.request, this.result);
 	}
 
 	get duration() {
@@ -161,7 +164,7 @@ export class SimResult {
 	}
 
 	get iterations() {
-		return this.request.simOptions?.iterations || 1;
+		return iterationsOf(this.request, this.result);
 	}
 
 	get duration() {

@@ -3,12 +3,15 @@ package bulk
 import (
 	"math"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/rounds"
 	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/testagent"
+	googleProto "google.golang.org/protobuf/proto"
 )
 
 func init() {
@@ -27,7 +30,7 @@ func bulkSimTestRequest(simIterations int32, candidateCount int) *proto.BulkSimR
 				Spec:      &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{Options: &proto.DpsWarrior_Options{ClassOptions: &proto.WarriorOptions{}}}},
 				Buffs:     &proto.IndividualBuffs{},
 				Rotation:  &proto.APLRotation{Type: proto.APLRotation_TypeAPL},
-				// Out of melee range, so every iteration deals no damage and no stage raises its iterations to meet the error target.
+				// Out of melee range, so every iteration deals no damage.
 				DistanceFromTarget: 100,
 			}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
 			Encounter: &proto.Encounter{Duration: 10, Targets: []*proto.Target{core.NewDefaultTarget()}},
@@ -39,323 +42,382 @@ func bulkSimTestRequest(simIterations int32, candidateCount int) *proto.BulkSimR
 	return request
 }
 
-func simmedIterations(result *proto.BulkGearResult) int32 {
-	return result.DpsMetrics.AggregatorData.N
-}
-
-func TestShouldUseSingleStageBulkSimTakesTheCheaperPlanAtTheStageMinimums(t *testing.T) {
-	cases := []struct {
-		name       string
-		candidates int
-		topResults int
-		single     bool
-		staged     int64 // What the culling plan sims at the stage minimums, the baseline included; 0 leaves it unchecked.
-	}{
-		{"16 candidates go straight to the high stage", 16, 5, true, 0},
-		{"27 candidates sim fewer iterations in the high stage alone than culling through the medium stage", 27, 5, true, 28*1000 + 26*10000},
-		{"28 candidates sim fewer iterations culling through the medium stage than in the high stage alone", 28, 5, false, 29*1000 + 26*10000},
-		{"100 candidates cull through the medium stage to 25", 100, 5, false, 101*1000 + 26*10000},
-		{"1000 candidates cull through the low stage to 100 and the medium stage to 25", 1000, 5, false, 1001*100 + 101*1000 + 26*10000},
-		{"a top 30 of 100 candidates keeps 30 through the medium stage", 100, 30, false, 101*1000 + 31*10000},
-		{"28 candidates all shown sim the high stage alone", 28, 28, true, 0},
-		{"1000 candidates all shown sim the high stage alone", 1000, 1000, true, 0},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			if got := shouldUseSingleStageBulkSim(tc.candidates, tc.topResults); got != tc.single {
-				t.Fatalf("single stage for %d candidates, top %d = %v, want %v", tc.candidates, tc.topResults, got, tc.single)
-			}
-			if tc.staged == 0 {
-				return
-			}
-			if got := getBulkSimOptimisationIterationsUpperBound(tc.candidates, tc.topResults); got != tc.staged {
-				t.Fatalf("culling plan for %d candidates, top %d = %d, want %d", tc.candidates, tc.topResults, got, tc.staged)
-			}
+// A warrior that swings a two-hander, and candidates that each swing one with `damageStep` more damage than the last,
+// from 3 steps below the baseline's up, and `speedStep` seconds faster: at a speed step of 0 candidate i deals more than
+// candidate i-1 in every iteration it hits, and a faster weapon swings at other times, which spreads the paired
+// differences.
+func bulkSimWeaponRequest(candidateCount int, damageStep, speedStep float64) *proto.BulkSimRequest {
+	request := bulkSimTestRequest(100, 0)
+	player := request.BaseRequest.Raid.Parties[0].Players[0]
+	player.DistanceFromTarget = 0
+	player.Database = &proto.SimDatabase{}
+	gear := func(id int32, low, speed float64) *proto.EquipmentSpec {
+		player.Database.Items = append(player.Database.Items, &proto.SimItem{
+			Id:             id,
+			Type:           proto.ItemType_ItemTypeWeapon,
+			WeaponType:     proto.WeaponType_WeaponTypeSword,
+			HandType:       proto.HandType_HandTypeTwoHand,
+			WeaponSpeed:    speed,
+			ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {WeaponDamageMin: low, WeaponDamageMax: low + 40}},
 		})
+		items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
+		items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: id}
+		return &proto.EquipmentSpec{Items: items}
 	}
+	player.Equipment = gear(920300, 200, 3)
+	for idx := range candidateCount {
+		speed := 3 - speedStep*float64(idx)
+		gear := gear(920301+int32(idx)+int32(1000*speedStep), (200+damageStep*float64(idx-3))*speed/3, speed)
+		request.Candidates = append(request.Candidates, &proto.BulkGearCandidate{Index: int32(idx), Gear: gear})
+	}
+	return request
 }
 
-func bulkSimStagesRun(result *proto.BulkSimResult) []proto.BulkSimStage {
-	stages := make([]proto.BulkSimStage, 0, len(result.StageMetrics))
-	for _, metrics := range result.StageMetrics {
-		stages = append(stages, metrics.Stage)
-	}
-	return stages
+func bulkRankingCandidates(request *proto.BulkSimRequest) []BulkSimCandidate {
+	return core.MapSlice(request.Candidates, func(candidate *proto.BulkGearCandidate) BulkSimCandidate {
+		return BulkSimCandidate{Index: candidate.Index, Gear: candidate.Gear}
+	})
 }
 
-// Swaps in a ladder of the default one's shape at a hundredth of its iterations: a medium stage culling to 25 at 10
-// iterations and a high stage at 100, neither raised by its error target.
-func useCheapBulkSimStages(t *testing.T) {
-	saved := BulkSimStageConfigs
-	BulkSimStageConfigs = []BulkSimStageConfig{
-		{Stage: proto.BulkSimStage_BulkSimStageMedium, MinIterations: 10, TargetErrorPct: 100, MinSurvivors: 5, MaxSurvivors: 25, CullingCoefficient: BulkSimCullingCoefficient},
-		{Stage: proto.BulkSimStage_BulkSimStageHigh, MinIterations: 100, TargetErrorPct: 100, UseConcurrentSim: true},
+// The result without what depends on the clock or the worker count.
+func withoutTimings(result *proto.BulkSimResult) *proto.BulkSimResult {
+	result = googleProto.Clone(result).(*proto.BulkSimResult)
+	result.Timings = nil
+	for _, metrics := range result.StepMetrics {
+		metrics.DurationSeconds, metrics.Concurrency = 0, 0
 	}
-	t.Cleanup(func() { BulkSimStageConfigs = saved })
+	return result
 }
 
-// The top-results rule is only visible on a count the culling plan sims more cheaply than the high stage alone.
-func requireCullingPlanAtTheDefaultTopResults(t *testing.T, candidates int) {
-	t.Helper()
-	if shouldUseSingleStageBulkSim(candidates, BulkSimDefaultTopResults) {
-		t.Fatalf("%d candidates take the high stage alone at the default top results, so the test cannot tell the top-results rule apart", candidates)
+func TestBulkSimRankingGivesTheSameResultOnAnyWorkerCount(t *testing.T) {
+	request := bulkSimWeaponRequest(12, 1, 0.1)
+	candidates := bulkRankingCandidates(request)
+	want := runBulkRanking(request, candidates, 3, 1, nil, simsignals.CreateSignals())
+	if want.Error != nil {
+		t.Fatalf("one worker: %s", want.Error.Message)
 	}
-}
-
-func TestBulkSimShowingEveryCandidateRunsTheHighStageAlone(t *testing.T) {
-	useCheapBulkSimStages(t)
-	const candidates = 28
-	requireCullingPlanAtTheDefaultTopResults(t, candidates)
-	request := bulkSimTestRequest(12500, candidates)
-	request.TopResults = candidates
-	result := runBulkSim(request, nil, simsignals.CreateSignals())
-	if result.Error != nil {
-		t.Fatalf("bulk sim failed: %s", result.Error.Message)
-	}
-	if stages := bulkSimStagesRun(result); len(stages) != 1 || stages[0] != proto.BulkSimStage_BulkSimStageHigh {
-		t.Fatalf("ran stages %v, want the high stage alone", stages)
-	}
-	if len(result.TopResults) != candidates {
-		t.Fatalf("got %d top results, want every one of the %d candidates", len(result.TopResults), candidates)
-	}
-	for _, topResult := range result.TopResults {
-		if got, want := simmedIterations(topResult), bulkSimHighStageFloor(); got != want {
-			t.Fatalf("candidate simmed %d iterations, want %d", got, want)
+	for _, workers := range []int{3, 8} {
+		got := runBulkRanking(request, candidates, 3, workers, nil, simsignals.CreateSignals())
+		if !googleProto.Equal(withoutTimings(got), withoutTimings(want)) {
+			t.Fatalf("%d workers: %v, want %v", workers, withoutTimings(got), withoutTimings(want))
 		}
 	}
 }
 
-func TestBulkSimAskedForAllResultsRanksEveryCandidateInTheHighStageAlone(t *testing.T) {
-	useCheapBulkSimStages(t)
-	const candidates = 28
-	requireCullingPlanAtTheDefaultTopResults(t, candidates)
-	request := bulkSimTestRequest(12500, candidates)
-	request.AllResults = true
-	request.TopResults = 3
+// The shown rows come by mean with metrics from their own values, each with a paired error to the baseline, and the
+// step metrics hold the narrow and the sort step.
+func TestBulkSimRankingResultRanksTheShownRowsWithTheirPairedErrors(t *testing.T) {
+	request := bulkSimWeaponRequest(12, 10, 0)
+	result := runBulkRanking(request, bulkRankingCandidates(request), 3, 3, nil, simsignals.CreateSignals())
+	if result.Error != nil {
+		t.Fatalf("bulk sim failed: %s", result.Error.Message)
+	}
+	indices := core.MapSlice(result.TopResults, func(row *proto.BulkGearResult) int32 { return row.CandidateIndex })
+	if want := []int32{11, 10, 9}; !slices.Equal(indices, want) {
+		t.Fatalf("rows %v, want the three strongest weapons %v", indices, want)
+	}
+	baseline := result.Baseline
+	if baseline.CandidateIndex != -1 || !googleProto.Equal(baseline.Gear, request.BaseRequest.Raid.Parties[0].Players[0].Equipment) {
+		t.Errorf("baseline %d %v, want index -1 in the baseline gear", baseline.CandidateIndex, baseline.Gear)
+	}
+	for i, row := range append([]*proto.BulkGearResult{baseline}, result.TopResults...) {
+		metrics := row.DpsMetrics
+		n := metrics.AggregatorData.N
+		if n < BulkRankingResultFloorIterations || n > baseline.DpsMetrics.AggregatorData.N || n%BulkRankingBlockIterations != 0 {
+			t.Errorf("row %d ran %d iterations, want whole blocks from the result floor to the baseline's", i, n)
+		}
+		if !(metrics.Min <= metrics.Avg && metrics.Avg <= metrics.Max && metrics.Stdev > 0) || metrics.AllValues != nil {
+			t.Errorf("row %d metrics %v", i, metrics)
+		}
+		for _, seed := range []int64{metrics.MinSeed, metrics.MaxSeed} {
+			if seed < 101 || seed >= 101+int64(n) {
+				t.Errorf("row %d names seed %d, outside its iterations", i, seed)
+			}
+		}
+		if i == 0 {
+			continue
+		}
+		if row.PairedErrorToBaseline <= 0 {
+			t.Errorf("row %d has no paired error to the baseline", i)
+		}
+		if i > 1 && row.DpsMetrics.Avg > result.TopResults[i-2].DpsMetrics.Avg {
+			t.Errorf("row %d ranks above a lower mean", i)
+		}
+	}
+	steps := core.MapSlice(result.StepMetrics, func(metrics *proto.BulkRankingStepMetrics) proto.BulkRankingStep { return metrics.Step })
+	if want := []proto.BulkRankingStep{proto.BulkRankingStep_BulkRankingStepNarrow, proto.BulkRankingStep_BulkRankingStepSort}; !slices.Equal(steps, want) {
+		t.Fatalf("steps %v, want %v", steps, want)
+	}
+	narrowStep, sortStep := result.StepMetrics[0], result.StepMetrics[1]
+	if narrowStep.InputGearSets != 12 || narrowStep.Survivors != 3 || sortStep.InputGearSets != 3 || sortStep.Survivors != 3 {
+		t.Errorf("gear sets in and out: narrow %d to %d, sort %d to %d", narrowStep.InputGearSets, narrowStep.Survivors, sortStep.InputGearSets, sortStep.Survivors)
+	}
+	if sortStep.Iterations != baseline.DpsMetrics.AggregatorData.N || narrowStep.Iterations > sortStep.Iterations {
+		t.Errorf("the narrow step ran to %d iterations and the sort step to %d, where the baseline ran %d", narrowStep.Iterations, sortStep.Iterations, baseline.DpsMetrics.AggregatorData.N)
+	}
+	if sortStep.BestCandidateAvgDps != result.TopResults[0].DpsMetrics.Avg || sortStep.BaselineAvgDps != baseline.DpsMetrics.Avg {
+		t.Errorf("the sort step's averages %v and %v", sortStep.BestCandidateAvgDps, sortStep.BaselineAvgDps)
+	}
+	if narrowStep.TargetErrorPct != 0 || narrowStep.ObservedErrorPct != 0 || narrowStep.Concurrency != 3 {
+		t.Errorf("narrow step metrics %v", narrowStep)
+	}
+}
+
+// Progress names the narrow step until only shown rows run, then the sort step, counts lanes that left among every lane,
+// never reads more iterations than its total, and its fraction never falls.
+func TestBulkSimRankingReportsItsStepsInOrder(t *testing.T) {
+	request := bulkSimWeaponRequest(12, 1, 0.1)
+	progress := make(chan *proto.ProgressMetrics, 10000)
+	result := runBulkRanking(request, bulkRankingCandidates(request), 3, 3, progress, simsignals.CreateSignals())
+	close(progress)
+	if result.Error != nil {
+		t.Fatalf("bulk sim failed: %s", result.Error.Message)
+	}
+	var messages []*proto.ProgressMetrics
+	for message := range progress {
+		messages = append(messages, message)
+	}
+	if len(messages) == 0 {
+		t.Fatalf("no progress")
+	}
+	sorting := false
+	shown := 0.0
+	for _, message := range messages {
+		if fraction := float64(message.CompletedIterations) / float64(message.TotalIterations); fraction < shown {
+			t.Fatalf("progress fell from %v to %v", shown, fraction)
+		} else {
+			shown = fraction
+		}
+		switch message.RankingStep {
+		case proto.BulkRankingStep_BulkRankingStepNarrow:
+			if sorting {
+				t.Fatalf("the narrow step came back after the sort step")
+			}
+		case proto.BulkRankingStep_BulkRankingStepSort:
+			sorting = true
+		default:
+			t.Fatalf("progress names step %v", message.RankingStep)
+		}
+		if message.CompletedIterations > message.TotalIterations || message.ProjectedIterations < message.TotalIterations || message.TotalSims != 13 || message.CompletedSims > 13 {
+			t.Fatalf("progress %v", message)
+		}
+		if message.PrecisionError != 0 || message.PrecisionTarget != 0 || message.SettledPairs != 0 || message.TotalPairs != 0 {
+			t.Fatalf("progress of a run with a count carries ± %v against %v and %d of %d pairs settled", message.PrecisionError, message.PrecisionTarget, message.SettledPairs, message.TotalPairs)
+		}
+	}
+	if last := messages[len(messages)-1]; last.RankingStep != proto.BulkRankingStep_BulkRankingStepSort || last.CompletedSims != 13 || last.CompletedIterations != last.TotalIterations {
+		t.Errorf("the last progress is %v, want every lane done in the sort step", last)
+	}
+}
+
+// With a Target ±, progress in either step carries the widest ± among the shown rows and the baseline with its target,
+// from the first decision on, the last report at the result's. It counts the order's pairs only while that ± meets the
+// target, never more settled than in all, and the last report counts every pair of the shown rows settled.
+func TestBulkSimRankingProgressCarriesTheWidestErrorInBothSteps(t *testing.T) {
+	const target = 1
+	request := bulkSimWeaponRequest(12, 10, 0)
+	request.BaseRequest.SimOptions.Precision = &proto.SimPrecision{TargetErrorPct: target}
+	progress := make(chan *proto.ProgressMetrics, 10000)
+	result := runBulkRanking(request, bulkRankingCandidates(request), 3, 3, progress, simsignals.CreateSignals())
+	close(progress)
+	if result.Error != nil {
+		t.Fatalf("bulk sim failed: %s", result.Error.Message)
+	}
+	var narrowing, sorting []*proto.ProgressMetrics
+	decided := false
+	for message := range progress {
+		if message.PrecisionTarget != target || message.PrecisionError < 0 || (decided && message.PrecisionError == 0) {
+			t.Fatalf("progress in step %v carries ± %v against %v, want a target of %v and a ± once the rule decided", message.RankingStep, message.PrecisionError, message.PrecisionTarget, target)
+		}
+		decided = decided || message.PrecisionError > 0
+		if met := decided && message.PrecisionError <= target; (message.TotalPairs > 0 && !met) || message.SettledPairs > message.TotalPairs {
+			t.Fatalf("progress at ± %v against %v counts %d of %d pairs settled, want counts only while the target is met", message.PrecisionError, target, message.SettledPairs, message.TotalPairs)
+		}
+		if message.RankingStep == proto.BulkRankingStep_BulkRankingStepNarrow {
+			narrowing = append(narrowing, message)
+			continue
+		}
+		sorting = append(sorting, message)
+		if message.PrecisionError <= 0 {
+			t.Fatalf("progress in the sort step carries ± %v, want one", message.PrecisionError)
+		}
+	}
+	if len(narrowing) == 0 || len(sorting) == 0 {
+		t.Fatalf("%d reports in the narrow step and %d in the sort step, want both", len(narrowing), len(sorting))
+	}
+	last := sorting[len(sorting)-1]
+	if observed := result.StepMetrics[len(result.StepMetrics)-1].ObservedErrorPct; last.PrecisionError != observed {
+		t.Errorf("the last report carries ± %v, the result's widest ± is %v", last.PrecisionError, observed)
+	}
+	if pairs := int32(len(result.TopResults) - 1); last.SettledPairs != pairs || last.TotalPairs != pairs {
+		t.Errorf("the last report counts %d of %d pairs settled, want all %d", last.SettledPairs, last.TotalPairs, pairs)
+	}
+}
+
+// The runner's last report reads the iterations the ranking keeps: every lane's decided blocks, the shown rows and the
+// baseline at their count and each dropped candidate up to the round it left, and none of the blocks a lane ran ahead
+// of its drop. The fraction shown never falls on the way.
+func TestBulkSimRankingProgressEndsOnTheKeptIterations(t *testing.T) {
+	request := bulkSimWeaponRequest(12, 1, 0.1)
+	candidates := bulkRankingCandidates(request)
+	baselineGear := GetBulkSimBaselineGear(request)
+	ranking := newBulkRanking(int32(len(candidates)), 3, request.BaseRequest.SimOptions)
+	var reports []rounds.Progress
+	failed := core.RunLanes(core.RunLanesOptions[[]float64]{
+		MaxIterations: ranking.maxIterations,
+		Workers:       8,
+		Rule:          ranking,
+		OnProgress:    func(p rounds.Progress) { reports = append(reports, p) },
+		InitialTotal:  estimateBulkSimIterations(len(candidates), 3),
+		Signals:       simsignals.CreateSignals(),
+		LaneCount:     int32(len(candidates) + 1),
+		LaneRequest: func(lane int32) *proto.RaidSimRequest {
+			if lane == 0 {
+				return bulkSimLaneRequest(request, baselineGear, 101)
+			}
+			return bulkSimLaneRequest(request, candidates[lane-1].Gear, 101)
+		},
+	})
+	if failed != nil {
+		t.Fatalf("run failed: %s", failed.Message)
+	}
+	kept := int64(0)
+	for _, lane := range ranking.lanes {
+		kept += int64(lane.sums.N)
+	}
+	if ranking.thresholdDrops == 0 || kept != ranking.spent {
+		t.Fatalf("%d threshold drops, %d iterations kept against %d decided, want drops and the two equal", ranking.thresholdDrops, kept, ranking.spent)
+	}
+	shown := 0.0
+	for i, report := range reports {
+		fraction := float64(report.Completed) / float64(report.Total)
+		if fraction < shown {
+			t.Fatalf("report %d: the fraction fell from %v to %v", i, shown, fraction)
+		}
+		shown = fraction
+		if report.Projected < report.Total {
+			t.Fatalf("report %d: projects %d below the total %d it shows", i, report.Projected, report.Total)
+		}
+	}
+	last := reports[len(reports)-1]
+	if last.Completed != kept || last.Total != kept || last.Projected != kept || last.LanesDone != last.Lanes {
+		t.Fatalf("the last report is %+v, want %d of %d with every lane done", last, kept, kept)
+	}
+	t.Logf("last reports: %+v", reports[max(0, len(reports)-5):])
+}
+
+// Shown rows and the baseline run at least the result floor, and the request's own precision is not read.
+func TestBulkSimRankingFinishesAtThePrecisionOfTheBaseRequest(t *testing.T) {
+	for _, target := range []float64{1, 0.5} {
+		request := bulkSimWeaponRequest(12, 10, 0)
+		request.BaseRequest.SimOptions.Precision = &proto.SimPrecision{TargetErrorPct: target}
+		result := runBulkRanking(request, bulkRankingCandidates(request), 3, 3, nil, simsignals.CreateSignals())
+		if result.Error != nil {
+			t.Fatalf("bulk sim failed: %s", result.Error.Message)
+		}
+		sortStep := result.StepMetrics[len(result.StepMetrics)-1]
+		n := result.Baseline.DpsMetrics.AggregatorData.N
+		if sortStep.TargetErrorPct != target || sortStep.ObservedErrorPct > target || sortStep.ObservedErrorPct == 0 {
+			t.Errorf("target %v: the sort step met %v with a widest ± of %v", target, sortStep.TargetErrorPct, sortStep.ObservedErrorPct)
+		}
+		for _, row := range append([]*proto.BulkGearResult{result.Baseline}, result.TopResults...) {
+			metrics := row.DpsMetrics
+			if errPct := rounds.Z95 * metrics.Stdev / math.Sqrt(float64(metrics.AggregatorData.N)) / metrics.Avg * 100; metrics.AggregatorData.N != n || errPct > target {
+				t.Errorf("target %v: a row ran %d iterations to a ± of %v %%, want %d within the target", target, metrics.AggregatorData.N, errPct, n)
+			}
+		}
+		t.Logf("target %v: the rows finished at %d iterations", target, n)
+	}
+
+	request := bulkSimWeaponRequest(12, 10, 0)
+	request.BaseRequest.SimOptions.Iterations = 2450
+	result := runBulkRanking(request, bulkRankingCandidates(request), 3, 3, nil, simsignals.CreateSignals())
+	for _, row := range append([]*proto.BulkGearResult{result.Baseline}, result.TopResults...) {
+		if got := row.DpsMetrics.AggregatorData.N; got != 2500 {
+			t.Errorf("with a count of 2,450 a row ran %d iterations, want 2,500", got)
+		}
+	}
+}
+
+// A precision whose target is 0 or below, or not a number, and a request with neither a precision nor a count end the
+// run with an error that names the field, natively, in a browser session and before the candidates are generated.
+func TestBulkSimRefusesASettingThatCannotFinish(t *testing.T) {
+	for name, c := range map[string]struct {
+		options *proto.SimOptions
+		field   string
+	}{
+		"a target of 0":          {&proto.SimOptions{Iterations: 100, Precision: &proto.SimPrecision{}}, "target_error_pct"},
+		"a target below 0":       {&proto.SimOptions{Precision: &proto.SimPrecision{TargetErrorPct: -1}}, "target_error_pct"},
+		"a target that is NaN":   {&proto.SimOptions{Precision: &proto.SimPrecision{TargetErrorPct: math.NaN()}}, "target_error_pct"},
+		"no precision, no count": {&proto.SimOptions{}, "SimOptions.iterations"},
+	} {
+		request := bulkSimTestRequest(100, 2)
+		c.options.RandomSeed, c.options.IsTest = 101, true
+		request.BaseRequest.SimOptions = c.options
+		if result := runBulkSim(request, nil, simsignals.CreateSignals()); !strings.Contains(result.Error.GetMessage(), c.field) {
+			t.Errorf("%s: the run ended with %v, want an error naming %s", name, result.Error, c.field)
+		}
+		opened := BulkRankingOpen(&proto.BulkRankingOpenRequest{Session: "finish " + name, Request: request, Workers: 1})
+		if !strings.Contains(opened.Error.GetMessage(), c.field) {
+			t.Errorf("%s: the session opened with %v, want an error naming %s", name, opened.Error, c.field)
+		}
+		ungenerated := bulkSimTestRequest(100, 0)
+		ungenerated.BaseRequest.SimOptions = c.options
+		ungenerated.BulkSettings = &proto.BulkSettings{}
+		if err := EnsureBulkSimCandidatesGenerated(ungenerated); err == nil || !strings.Contains(err.Error(), c.field) {
+			t.Errorf("%s: generating the candidates answered %v, want an error naming %s", name, err, c.field)
+		}
+	}
+}
+
+func TestBulkSimWithoutCandidatesRunsTheBaselineToTheSingleSimsRule(t *testing.T) {
+	request := bulkSimTestRequest(2450, 0)
 	result := runBulkSim(request, nil, simsignals.CreateSignals())
 	if result.Error != nil {
 		t.Fatalf("bulk sim failed: %s", result.Error.Message)
 	}
-	if stages := bulkSimStagesRun(result); len(stages) != 1 || stages[0] != proto.BulkSimStage_BulkSimStageHigh {
-		t.Fatalf("ran stages %v, want the high stage alone", stages)
-	}
-	if len(result.TopResults) != candidates {
-		t.Fatalf("got %d top results, want every one of the %d candidates", len(result.TopResults), candidates)
+	if got := result.Baseline.DpsMetrics.AggregatorData.N; got != 2500 || len(result.TopResults) != 0 || len(result.StepMetrics) != 0 {
+		t.Fatalf("baseline ran %d iterations with %d rows and %d steps, want 2,500 alone", got, len(result.TopResults), len(result.StepMetrics))
 	}
 }
 
-func TestBulkSimShowingTheDefaultTopResultsRunsTheCullingStageFirst(t *testing.T) {
-	useCheapBulkSimStages(t)
-	const candidates = 28
-	requireCullingPlanAtTheDefaultTopResults(t, candidates)
-	result := runBulkSim(bulkSimTestRequest(12500, candidates), nil, simsignals.CreateSignals())
-	if result.Error != nil {
-		t.Fatalf("bulk sim failed: %s", result.Error.Message)
-	}
-	stages := bulkSimStagesRun(result)
-	if len(stages) < 2 || stages[0] != proto.BulkSimStage_BulkSimStageMedium || stages[1] != proto.BulkSimStage_BulkSimStageHigh {
-		t.Fatalf("ran stages %v, want the medium stage and then the high stage", stages)
-	}
-	if len(result.TopResults) != BulkSimDefaultTopResults {
-		t.Fatalf("got %d top results, want %d", len(result.TopResults), BulkSimDefaultTopResults)
+func TestBulkSimReportsAnAbortedRun(t *testing.T) {
+	signals := simsignals.CreateSignals()
+	signals.Abort.Trigger()
+	result := runBulkSim(bulkSimWeaponRequest(3, 10, 0), nil, signals)
+	if result.Error == nil || result.Error.Type != proto.ErrorOutcomeType_ErrorOutcomeAborted || result.Error.Message != bulkSimAbortedError().Message {
+		t.Fatalf("aborted run returned %v", result.Error)
 	}
 }
 
-func TestBulkSimKeepsTheTopResultsThroughTheCullingStage(t *testing.T) {
-	useCheapBulkSimStages(t)
-	const candidates, topResults = 100, 30
-	request := bulkSimTestRequest(12500, 0)
-	// In melee range and unarmed, so each candidate's chest, worth 20 attack power more than the last, spreads the DPS.
-	request.BaseRequest.Raid.Parties[0].Players[0].DistanceFromTarget = 0
-	for idx := range candidates {
-		id := int32(930000 + idx)
-		core.AddToDatabase(&proto.SimDatabase{Items: []*proto.SimItem{{
-			Id:   id,
-			Type: proto.ItemType_ItemTypeChest,
-			ScalingOptions: map[int32]*proto.ScalingItemProperties{
-				0: {Stats: map[int32]float64{int32(proto.Stat_StatAttackPower): float64(20 * (idx + 1))}},
-			},
-		}}})
-		items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotChest+1)
-		for slot := range items {
-			items[slot] = &proto.ItemSpec{}
+func TestEstimateBulkSimIterationsCountsTheCeilingThenTheShownRows(t *testing.T) {
+	for _, tc := range []struct {
+		candidates, shown int
+		want              int64
+	}{{1000, 5, 438100}, {60, 60, 610000}, {100, 5, 93600}} {
+		if got := estimateBulkSimIterations(tc.candidates, tc.shown); got != tc.want {
+			t.Errorf("estimate for %d candidates showing %d = %d, want %d", tc.candidates, tc.shown, got, tc.want)
 		}
-		items[proto.ItemSlot_ItemSlotChest] = &proto.ItemSpec{Id: id}
-		request.Candidates = append(request.Candidates, &proto.BulkGearCandidate{Index: int32(idx), Gear: &proto.EquipmentSpec{Items: items}})
-	}
-	request.TopResults = topResults
-	result := runBulkSim(request, nil, simsignals.CreateSignals())
-	if result.Error != nil {
-		t.Fatalf("bulk sim failed: %s", result.Error.Message)
-	}
-	if stages := bulkSimStagesRun(result); len(stages) < 2 || stages[0] != proto.BulkSimStage_BulkSimStageMedium {
-		t.Fatalf("ran stages %v, want the medium stage first", stages)
-	}
-	if survivors := result.StageMetrics[0].Survivors; survivors < topResults {
-		t.Fatalf("the medium stage kept %d candidates, want at least %d", survivors, topResults)
-	}
-	if len(result.TopResults) != topResults {
-		t.Fatalf("got %d top results, want %d", len(result.TopResults), topResults)
 	}
 }
 
-func TestBulkSimRunsAtTheStageMinimumsNotTheSimIterations(t *testing.T) {
-	const simIterations = 12500
-	cases := []struct {
-		name       string
-		candidates int
-	}{
-		{"a run with no candidates sims the baseline at the high stage minimum", 0},
-		{"a run with candidates sims them and the baseline at the high stage minimum", 1},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			result := runBulkSim(bulkSimTestRequest(simIterations, tc.candidates), nil, simsignals.CreateSignals())
-			if result.Error != nil {
-				t.Fatalf("bulk sim failed: %s", result.Error.Message)
-			}
-			if got := simmedIterations(result.Baseline); got != 10000 {
-				t.Fatalf("baseline simmed %d iterations, want 10000", got)
-			}
-			if len(result.TopResults) != tc.candidates {
-				t.Fatalf("got %d top results, want %d", len(result.TopResults), tc.candidates)
-			}
-			for _, topResult := range result.TopResults {
-				if got := simmedIterations(topResult); got != 10000 {
-					t.Fatalf("candidate simmed %d iterations, want 10000", got)
-				}
-			}
-		})
-	}
-}
-
-func TestGetBulkSimStageMaxSurvivorsScalesLowStage(t *testing.T) {
-	lowStageConfig := BulkSimStageConfig{
-		Stage:        proto.BulkSimStage_BulkSimStageLow,
-		MaxSurvivors: 100,
-	}
-
-	testCases := []struct {
-		name           string
-		candidateCount int
-		want           int
-	}{
-		{name: "below reference", candidateCount: 863, want: 100},
-		{name: "at reference", candidateCount: 1000, want: 100},
-		{name: "large candidate set", candidateCount: 13000, want: 361},
-	}
-
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			if got := getBulkSimStageMaxSurvivors(lowStageConfig, testCase.candidateCount, BulkSimDefaultTopResults); got != testCase.want {
-				t.Fatalf("max survivors for %d candidates = %d, want %d", testCase.candidateCount, got, testCase.want)
-			}
-		})
-	}
-}
-
-func TestGetBulkSimStageMaxSurvivorsScalesMediumStage(t *testing.T) {
-	mediumStageConfig := BulkSimStageConfig{
-		Stage:        proto.BulkSimStage_BulkSimStageMedium,
-		MaxSurvivors: 25,
-	}
-
-	testCases := []struct {
-		name           string
-		candidateCount int
-		want           int
-	}{
-		{name: "below reference", candidateCount: 50, want: 25},
-		{name: "at reference", candidateCount: 100, want: 25},
-		{name: "large low-stage output", candidateCount: 722, want: 68},
-	}
-
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			if got := getBulkSimStageMaxSurvivors(mediumStageConfig, testCase.candidateCount, BulkSimDefaultTopResults); got != testCase.want {
-				t.Fatalf("max survivors for %d candidates = %d, want %d", testCase.candidateCount, got, testCase.want)
-			}
-		})
-	}
-}
-
-func TestGetBulkSimStageMaxSurvivorsKeepsAtLeastTheTopResults(t *testing.T) {
-	mediumStageConfig := BulkSimStageConfig{Stage: proto.BulkSimStage_BulkSimStageMedium, MaxSurvivors: 25}
-
-	if got := getBulkSimStageMaxSurvivors(mediumStageConfig, 50, 30); got != 30 {
-		t.Fatalf("max survivors for a top 30 of 50 candidates = %d, want 30", got)
-	}
-	if got := getBulkSimStageMaxSurvivors(mediumStageConfig, 722, 30); got != 68 {
-		t.Fatalf("max survivors for a top 30 of 722 candidates = %d, want the scaled 68", got)
-	}
-}
-
-// Thirty unpaired candidates at stdev 10 over 100 iterations, so each interval's half-width is 10 / 10 x 1.35 x
-// sqrt(log10 30) = 1.64.
-func unpairedBulkSimSurvivors(topResults int) []int32 {
-	averages := []float64{1000, 990, 980, 970, 960, 958}
-	for idx := range 24 {
-		averages = append(averages, float64(900-idx))
-	}
-	results := make([]*BulkSimCandidateResult, 0, len(averages))
-	for idx, avg := range averages {
-		results = append(results, &BulkSimCandidateResult{Candidate: BulkSimCandidate{Index: int32(idx)}, DpsMetrics: &proto.DistributionMetrics{Avg: avg, Stdev: 10}})
-	}
-	baseline := &BulkSimCandidateResult{Candidate: BulkSimCandidate{Index: -1}, DpsMetrics: &proto.DistributionMetrics{Avg: 500}}
-	medium := BulkSimStageConfig{Stage: proto.BulkSimStage_BulkSimStageMedium, MinSurvivors: 5, MaxSurvivors: 25, CullingCoefficient: BulkSimCullingCoefficient}
-	indexes := []int32{}
-	for _, candidate := range selectBulkSimSurvivors(results, baseline, 100, medium, len(averages), topResults) {
-		indexes = append(indexes, candidate.Index)
-	}
-	slices.Sort(indexes)
-	return indexes
-}
-
-func TestSelectBulkSimSurvivorsCullsAgainstTheLeaderAtTheDefaultTopResults(t *testing.T) {
-	// 958 + 1.64 falls short of the leader's 1000 - 1.64, so the sixth candidate goes, though it would reach the fifth.
-	if got, want := unpairedBulkSimSurvivors(BulkSimDefaultTopResults), []int32{0, 1, 2, 3, 4}; !slices.Equal(got, want) {
-		t.Fatalf("survivors at the default top results = %v, want %v", got, want)
-	}
-}
-
-func TestSelectBulkSimSurvivorsCullsAgainstTheLastShownCandidateAtALargerCap(t *testing.T) {
-	// Six kept by mean; the rest, at 900 + 1.64 and below, fall short of the sixth's 958 - 1.64.
-	if got, want := unpairedBulkSimSurvivors(6), []int32{0, 1, 2, 3, 4, 5}; !slices.Equal(got, want) {
-		t.Fatalf("survivors at top 6 = %v, want %v", got, want)
-	}
-}
-
-// 120 unpaired candidates at stdev 10 over 100 iterations, so each interval's half-width is 10 / 10 x 1.35 x
-// sqrt(log10 120) = 1.95.
-func lowStageBulkSimSurvivorCount(t *testing.T, topResults int) int {
-	t.Helper()
-	low := BulkSimStageConfigs[0]
-	if low.Stage != proto.BulkSimStage_BulkSimStageLow || low.MinSurvivors <= topResults {
-		t.Fatalf("the first stage config is %v keeping %d by mean, want the low stage keeping more than %d", low.Stage, low.MinSurvivors, topResults)
-	}
-	results := make([]*BulkSimCandidateResult, 0, 120)
-	for idx := range 120 {
-		avg := 900 - 0.03*float64(idx)
-		if idx == 0 {
-			avg = 1000
+// Iteration i is at seed `seed + i`; the first maximum and the last minimum keep their seeds.
+func TestBulkSimDistributionMetricsFromValues(t *testing.T) {
+	lane := rankingLane{blocks: [][]float64{{8, 12, 24}, {8, 24}}}
+	for _, values := range lane.blocks {
+		for _, value := range values {
+			lane.sums.Add(value)
 		}
-		results = append(results, &BulkSimCandidateResult{Candidate: BulkSimCandidate{Index: int32(idx)}, DpsMetrics: &proto.DistributionMetrics{Avg: avg, Stdev: 10}})
 	}
-	baseline := &BulkSimCandidateResult{Candidate: BulkSimCandidate{Index: -1}, DpsMetrics: &proto.DistributionMetrics{Avg: 500}}
-	return len(selectBulkSimSurvivors(results, baseline, 100, low, len(results), topResults))
-}
-
-func TestSelectBulkSimSurvivorsCullsTheLowStageAgainstTheTenthBestAtTopTen(t *testing.T) {
-	// The tenth sits at 899.73, so every candidate's 896.43 + 1.95 or more reaches its 899.73 - 1.95.
-	if got := lowStageBulkSimSurvivorCount(t, 10); got != 120 {
-		t.Fatalf("the low stage kept %d of 120 candidates at top 10, want every one", got)
+	metrics := bulkSimDistributionMetrics(&lane, 500)
+	if metrics.Avg != 15.2 || metrics.AggregatorData.N != 5 || metrics.AggregatorData.SumSq != 1424 {
+		t.Errorf("avg %v n %d sumSq %v", metrics.Avg, metrics.AggregatorData.N, metrics.AggregatorData.SumSq)
 	}
-}
-
-func TestSelectBulkSimSurvivorsCullsTheLowStageAgainstTheLeaderAtTheDefaultTopResults(t *testing.T) {
-	// No candidate behind the leader reaches its 1000 - 1.95, so only the 20 the low stage keeps by mean survive.
-	if got := lowStageBulkSimSurvivorCount(t, BulkSimDefaultTopResults); got != BulkSimStageConfigs[0].MinSurvivors {
-		t.Fatalf("the low stage kept %d of 120 candidates at the default top results, want its %d by mean", got, BulkSimStageConfigs[0].MinSurvivors)
+	if math.Abs(metrics.Stdev-math.Sqrt(1424.0/5-15.2*15.2)) > 1e-12 {
+		t.Errorf("stdev %v", metrics.Stdev)
+	}
+	if metrics.Max != 24 || metrics.MaxSeed != 502 || metrics.Min != 8 || metrics.MinSeed != 503 {
+		t.Errorf("max %v at %d, min %v at %d", metrics.Max, metrics.MaxSeed, metrics.Min, metrics.MinSeed)
 	}
 }
 
@@ -366,74 +428,5 @@ func TestEnsureBulkSimCandidatesGeneratedLeavesARequestWithoutBulkSettingsAlone(
 	}
 	if len(request.Candidates) != 0 {
 		t.Fatalf("generated %d candidates for a request without bulk settings, want none", len(request.Candidates))
-	}
-}
-
-func TestGetBulkSimStageMaxSurvivorsKeepsHighStageUncapped(t *testing.T) {
-	highStageConfig := BulkSimStageConfig{
-		Stage:        proto.BulkSimStage_BulkSimStageHigh,
-		MaxSurvivors: 0,
-	}
-
-	if got := getBulkSimStageMaxSurvivors(highStageConfig, 13000, BulkSimDefaultTopResults); got != 0 {
-		t.Fatalf("high max survivors = %d, want uncapped", got)
-	}
-}
-
-func TestMergeBulkSimDistributionMetrics(t *testing.T) {
-	metrics := newBulkSimTestDistributionMetrics([]float64{8, 12})
-	metrics.MaxSeed = 12
-	metrics.MinSeed = 8
-
-	additionalMetrics := newBulkSimTestDistributionMetrics([]float64{16, 20, 24})
-	additionalMetrics.MaxSeed = 24
-	additionalMetrics.MinSeed = 16
-
-	merged := mergeBulkSimDistributionMetrics(metrics, additionalMetrics)
-
-	assertFloatEqual(t, "avg", merged.Avg, 16)
-	assertFloatEqual(t, "stdev", merged.Stdev, math.Sqrt(32))
-	if merged.AggregatorData.N != 5 {
-		t.Fatalf("expected 5 merged samples, got %d", merged.AggregatorData.N)
-	}
-	assertFloatEqual(t, "sumSq", merged.AggregatorData.SumSq, 1440)
-	assertFloatEqual(t, "max", merged.Max, 24)
-	assertFloatEqual(t, "min", merged.Min, 8)
-	if merged.MaxSeed != 24 {
-		t.Fatalf("expected max seed 24, got %d", merged.MaxSeed)
-	}
-	if merged.MinSeed != 8 {
-		t.Fatalf("expected min seed 8, got %d", merged.MinSeed)
-	}
-}
-
-func newBulkSimTestDistributionMetrics(values []float64) *proto.DistributionMetrics {
-	metrics := &proto.DistributionMetrics{
-		Min:            math.MaxFloat64,
-		AggregatorData: &proto.AggregatorData{N: int32(len(values))},
-	}
-	for idx, value := range values {
-		metrics.Avg += value
-		metrics.AggregatorData.SumSq += value * value
-		if value > metrics.Max {
-			metrics.Max = value
-			metrics.MaxSeed = int64(value)
-		}
-		if value < metrics.Min {
-			metrics.Min = value
-			metrics.MinSeed = int64(value)
-		}
-		if idx == len(values)-1 {
-			metrics.Avg /= float64(len(values))
-		}
-	}
-	metrics.Stdev = math.Sqrt(metrics.AggregatorData.SumSq/float64(len(values)) - metrics.Avg*metrics.Avg)
-	return metrics
-}
-
-func assertFloatEqual(t *testing.T, name string, actual float64, expected float64) {
-	t.Helper()
-	if math.Abs(actual-expected) > 1e-9 {
-		t.Fatalf("expected %s %.12f, got %.12f", name, expected, actual)
 	}
 }

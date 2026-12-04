@@ -93,8 +93,6 @@ const sim = {
 	getShowThreatMetrics: () => false,
 	getShowHealingMetrics: () => false,
 	getShowExperimental: () => false,
-	// The shell renders the iterations picker itself, so this stub is its source too, not just the host's.
-	getIterations: () => 3000,
 };
 // `launch` is real because the shell derives the known-issues list from it.
 const spec = {

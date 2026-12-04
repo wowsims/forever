@@ -41,8 +41,8 @@ export const PreBisTurretCheapGear = PresetUtils.makePresetGear('Pre-BiS (Cheap)
 export const PreBisMeleeGear = PresetUtils.makePresetGear('Pre-BiS', PreBisMeleeGearJson, { group: 'Melee' });
 export const PreBisMeleeCheapGear = PresetUtils.makePresetGear('Pre-BiS (Cheap)', PreBisMeleeCheapGearJson, { group: 'Melee' });
 
-// Measured in Agility on each playstyle's Pre-BiS set and build over a three minute fight. The sets sit at the 8% hit
-// cap, so hit is measured with 20 hit rating taken off, for its value below the cap.
+// Measured in Agility on each playstyle's Pre-BiS set and build (MM for the turret) over a three minute fight. The sets
+// sit at the 8% hit cap, so hit is measured with 20 hit rating taken off, for its value below the cap.
 export const WeaveEpWeights = PresetUtils.makePresetEpWeights(
 	'Weave',
 	Stats.fromMap(
@@ -50,16 +50,19 @@ export const WeaveEpWeights = PresetUtils.makePresetEpWeights(
 			[Stat.StatAgility]: 1,
 			[Stat.StatStrength]: 0.22,
 			[Stat.StatIntellect]: 0.44,
+			[Stat.StatSpirit]: 0.03,
 			[Stat.StatAttackPower]: 0.2,
-			[Stat.StatRangedAttackPower]: 0.2,
+			[Stat.StatRangedAttackPower]: 0.19,
+			[Stat.StatArmorPenetration]: 0.14,
 			[Stat.StatHitRating]: 1.43,
 			[Stat.StatCritRating]: 0.83,
-			[Stat.StatHasteRating]: 0.82,
-			[Stat.StatMP5]: 0.12,
+			[Stat.StatHasteRating]: 0.52,
+			[Stat.StatExpertiseRating]: 0.64,
+			[Stat.StatMP5]: 0.1,
 		},
 		{
 			[PseudoStat.PseudoStatMainHandDps]: 2.93,
-			[PseudoStat.PseudoStatRangedDps]: 1.69,
+			[PseudoStat.PseudoStatRangedDps]: 1.63,
 		},
 	),
 );
@@ -68,12 +71,14 @@ export const TurretEpWeights = PresetUtils.makePresetEpWeights(
 	Stats.fromMap(
 		{
 			[Stat.StatAgility]: 1,
-			[Stat.StatIntellect]: 0.64,
+			[Stat.StatIntellect]: 0.81,
+			[Stat.StatSpirit]: 0.21,
 			[Stat.StatRangedAttackPower]: 0.34,
-			[Stat.StatHitRating]: 1.26,
+			[Stat.StatArmorPenetration]: 0.12,
+			[Stat.StatHitRating]: 1.32,
 			[Stat.StatCritRating]: 0.87,
-			[Stat.StatHasteRating]: 0.75,
-			[Stat.StatMP5]: 0.41,
+			[Stat.StatHasteRating]: 0.71,
+			[Stat.StatMP5]: 0.66,
 		},
 		{
 			[PseudoStat.PseudoStatRangedDps]: 3.29,
@@ -85,19 +90,21 @@ export const MeleeEpWeights = PresetUtils.makePresetEpWeights(
 	Stats.fromMap(
 		{
 			[Stat.StatAgility]: 1,
-			[Stat.StatStrength]: 0.41,
-			[Stat.StatIntellect]: 0.7,
-			[Stat.StatAttackPower]: 0.37,
-			[Stat.StatRangedAttackPower]: 0.15,
-			[Stat.StatHitRating]: 2.48,
-			[Stat.StatCritRating]: 1,
-			[Stat.StatHasteRating]: 0.91,
-			[Stat.StatMP5]: 0.23,
+			[Stat.StatStrength]: 0.38,
+			[Stat.StatIntellect]: 0.69,
+			[Stat.StatAttackPower]: 0.34,
+			[Stat.StatRangedAttackPower]: 0.14,
+			[Stat.StatArmorPenetration]: 0.15,
+			[Stat.StatHitRating]: 2.32,
+			[Stat.StatCritRating]: 1.13,
+			[Stat.StatHasteRating]: 0.83,
+			[Stat.StatExpertiseRating]: 1.84,
+			[Stat.StatMP5]: 0.22,
 		},
 		{
-			[PseudoStat.PseudoStatMainHandDps]: 4.86,
-			[PseudoStat.PseudoStatOffHandDps]: 1.18,
-			[PseudoStat.PseudoStatRangedDps]: 0.27,
+			[PseudoStat.PseudoStatMainHandDps]: 4.5,
+			[PseudoStat.PseudoStatOffHandDps]: 1.08,
+			[PseudoStat.PseudoStatRangedDps]: 0.23,
 		},
 	),
 );

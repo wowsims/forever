@@ -1373,6 +1373,74 @@ func setupFakeSimWithBuffs(raid *proto.RaidBuffs, party *proto.PartyBuffs, indiv
 	return sim
 }
 
+// Mana Spring's and Blessing of Wisdom's ticks go to their own rows and leave the regen row as it is.
+func TestEnergizeBuffsReportTheirOwnManaRows(t *testing.T) {
+	const seconds = 180
+	regenRows := func(party *proto.PartyBuffs, individual *proto.IndividualBuffs) map[string]float64 {
+		t.Helper()
+		result := core.RunRaidSim(&proto.RaidSimRequest{
+			SimOptions: &proto.SimOptions{Iterations: 1, RandomSeed: 100},
+			Raid: &proto.Raid{
+				Parties: []*proto.Party{{
+					Players: []*proto.Player{{
+						Name:      "Priest",
+						Class:     proto.Class_ClassPriest,
+						Race:      proto.Race_RaceTroll,
+						Buffs:     individual,
+						Equipment: &proto.EquipmentSpec{},
+						Spec: &proto.Player_DpsPriest{DpsPriest: &proto.DpsPriest{
+							Options: &proto.DpsPriest_Options{ClassOptions: &proto.PriestOptions{}}}},
+					}},
+					Buffs: party,
+				}},
+			},
+			Encounter: &proto.Encounter{
+				Targets:  []*proto.Target{{Name: "target", Level: 60}},
+				Duration: seconds,
+			},
+		})
+		if result.Error != nil {
+			t.Fatalf("the sim fails: %v", result.Error.Message)
+		}
+		rows := map[string]float64{}
+		for _, resource := range result.RaidMetrics.Parties[0].Players[0].Resources {
+			if resource.Type == proto.ResourceType_ResourceTypeMana {
+				rows[core.ProtoToActionID(resource.Id).String()] += resource.Gain
+			}
+		}
+		return rows
+	}
+
+	unbuffed := regenRows(&proto.PartyBuffs{}, &proto.IndividualBuffs{})
+	buffed := regenRows(&proto.PartyBuffs{ManaSpringTotem: proto.TristateEffect_TristateEffectRegular},
+		&proto.IndividualBuffs{GreaterBlessingOfWisdom: 1})
+
+	regen := core.ActionID{OtherID: proto.OtherAction_OtherActionManaRegen, Tag: 2}.String()
+	if unbuffed[regen] == 0 {
+		t.Fatal("the priest regenerates no mana")
+	}
+	if got, want := buffed[regen], unbuffed[regen]; math.Abs(got-want) > 1e-6 {
+		t.Errorf("the regen row reports %v mana with the buffs, want the %v it reports without them", got, want)
+	}
+	for _, c := range []struct {
+		name    string
+		spellID int32
+	}{
+		{"Mana Spring", 10494},
+		{"Greater Blessing of Wisdom", 25894},
+	} {
+		tick := rowEffect(t, c.spellID, dbcenums.A_PERIODIC_ENERGIZE)
+		want := tick.Average() * seconds / tick.Period().Seconds()
+		if want == 0 {
+			t.Fatalf("%s restores no mana", c.name)
+		}
+		row := core.ActionID{SpellID: c.spellID, Tag: 99997}.String()
+		if got := buffed[row]; math.Abs(got-want) > 1e-6 {
+			t.Errorf("the %s row reports %v mana over %d s, want %v", c.name, got, seconds, want)
+		}
+	}
+}
+
 // Two druids innervating one character take turns: the second waits for the
 // first one's aura to fall off, and a third cast waits for the cooldown the
 // game files state.

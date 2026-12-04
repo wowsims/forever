@@ -354,6 +354,11 @@
 			"max_multiplier": "Max ×",
 			"max_multiplier_none": "None"
 		},
+		"progress": {
+			"status": "Status",
+			"done": "Done",
+			"running": "Running"
+		},
 		"preset": {
 			"ep_weights": "EP Weights",
 			"gear": "Gear",
@@ -1379,11 +1384,11 @@
 		"settings": {
 			"combinations": "Combinations",
 			"gear_setups": "Gear setups",
-			"total_iterations": "Minimum iterations",
-			"total_iterations_tooltip": "The batch sims at least this many iterations. The error target adds more as it runs.",
+			"total_iterations": "Estimated iterations",
+			"total_iterations_tooltip": "About how many iterations the batch sims. Results that are hard to tell apart run longer, up to 40,000 each.",
 			"top_results": {
 				"label": "Top results",
-				"tooltip": "How many results each encounter ranks. The batch drops a result early once it cannot reach them. With All, every result gets its full iterations.",
+				"tooltip": "How many results each encounter ranks. The batch drops a result early once it cannot reach them. With All, nothing is dropped and every result runs until its order is settled.",
 				"all": "All"
 			},
 			"groups": {
@@ -1468,16 +1473,11 @@
 			"building_candidate_gear_sets": "Building candidate gear sets",
 			"baseline_round": "Running baseline round",
 			"refining_rounds": "Running refining rounds",
-			"low_iteration_rounds": "Running low iteration rounds",
-			"medium_iteration_rounds": "Running medium iteration rounds",
-			"high_iteration_rounds": "Running high iteration rounds",
+			"narrow_step": "Ranking gear sets: {{left}} → {{goal}}",
 			"iterations_complete": "{{completed}} / {{total}}<br />iterations complete",
 			"seconds_remaining": "{{seconds}} seconds remaining",
-			"finalist_iteration_rounds": "Running finalist tie-breaker rounds",
+			"sort_step": "Sorting top {{count}}",
 			"title": "Bulk Sim",
-			"status": "Status",
-			"done": "Done",
-			"running": "Running",
 			"pending": "Pending",
 			"step_progress": "Run progress: {{encounter}}, {{talents}}"
 		},
@@ -3493,7 +3493,20 @@
 			}
 		},
 	"sidebar": {
-		"iterations": "Iterations",
+		"precision": {
+			"settings": "Precision settings",
+			"target": "Target ± (%)",
+			"target_tooltip": "Keeps simulating until the 95% ± of the DPS is at most this percent of the average DPS. A tank's run follows TPS and a healer's HPS.",
+			"iterations_tooltip": "The iterations each run takes.",
+			"max_multiplier_tooltip": "The most iterations a run may take, in thousands. Empty sets no cap.",
+			"result": "±{{error}}% · {{iterations}} iterations",
+			"result_cap_reached": "±{{error}}% · cap reached · {{iterations}} iterations",
+			"running": "±{{error}}% → {{target}}%",
+			"running_order": "Order: {{settled}} of {{total}} pairs settled",
+			"running_target": "→ {{target}}%",
+			"running_unit": "±{{error}} → {{target}} {{unit}}",
+			"running_unit_target": "→ {{target}} {{unit}}"
+		},
 		"warnings": {
 			"label": "Warnings",
 			"profession_requirement": "{{itemName}} requires {{professionName}}, but it is not selected.",
@@ -3511,6 +3524,9 @@
 				"modal": {
 					"title": "Calculate Stat Weights",
 					"ep": "EP",
+					"progress": {
+						"stat_progress": "{{stat}} progress"
+					},
 					"weights": "Weights",
 					"settings": "Settings",
 					"show_as": "Show as:",
@@ -3595,10 +3611,6 @@
 						"restore_default_ep": "Restore Default EP",
 						"compute_weighted_ep": "Compute Weighted EP"
 					},
-					"progress": {
-						"simulations_complete": "simulations complete",
-						"iterations_complete": "iterations complete"
-					},
 					"notifications": {
 						"cancelled": "Statweight sim cancelled.",
 						"failed": "Something went wrong calculating your stat weights. Reload the page and try again."
@@ -3609,9 +3621,9 @@
 				},
 				"precision": {
 					"iterations_tooltip": "Iterations per simulation. Empty uses the sim's iteration setting.",
-					"target_ci": "Target ±",
-					"target_ci_tooltip": "Keeps simulating each stat until the 90% ± behind its EP is at most this value per point. A stat shown per 1% stops at this value times the points in 1%: 10 times for hit, haste and expertise, 14 times for crit.",
-					"max_multiplier_tooltip": "The most iterations a stat may run, as a multiple of the automatic first pass. Empty sets no cap."
+					"target": "Target ±",
+					"target_tooltip": "Keeps simulating each stat until the 90% ± behind its EP is at most this value per point. A stat shown per 1% stops at this value times the points in 1%: 10 times for hit, haste and expertise, 14 times for crit.",
+					"max_multiplier_tooltip": "The most iterations a stat may run, both sides together, in thousands. Empty sets no cap."
 				}
 			},
 			"presets": {
@@ -3631,7 +3643,7 @@
 				"range": "Range ± (points)",
 				"step": "Step (points)",
 				"run": "Run stat sweep",
-				"progress": "Step {{current}} / {{total}}",
+				"progress": "Stat {{current}} / {{total}}",
 				"run_label": "{{stat}} ±{{range}}",
 				"batch_label": "{{stats}} ±{{range}}",
 				"capped_label": "{{label}} (capped at {{added}})",
@@ -3661,9 +3673,9 @@
 				},
 				"precision": {
 					"iterations_tooltip": "Iterations per step. Empty uses the sim's iteration setting.",
-					"target_ci": "Target ± ({{metric}})",
-					"target_ci_tooltip": "Keeps simulating each step until the 90% ± of its {{metric}} is at most this value. A run follows the metric plotted when it starts.",
-					"max_multiplier_tooltip": "The most iterations a step may run, as a multiple of the automatic first pass. Empty sets no cap."
+					"target": "Target ± ({{metric}})",
+					"target_tooltip": "Keeps simulating each step until the 90% ± of its {{metric}} is at most this value. A run follows the metric plotted when it starts.",
+					"max_multiplier_tooltip": "The most iterations a step may run, in thousands. Empty sets no cap."
 				}
 			},
 			"suggest_reforges": {
@@ -3726,6 +3738,7 @@
 			"progress": {
 				"running": "Simulating",
 				"starting": "starting",
+				"calculating": "calculating",
 				"presim_running": "presimulations running",
 				"iterations": "{{completed}} / {{total}} iterations",
 				"time_remaining": "{{time}} remaining"

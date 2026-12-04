@@ -1,5 +1,5 @@
 import { saveEnchantPreset, setEnchantPresetChecked } from '@features/enchant-presets/model/enchant_presets';
-import { BulkEnchantSlotOptions, BulkSettings, BulkSimStage, ProgressMetrics } from '@generated/proto/api';
+import { BulkEnchantSlotOptions, BulkRankingStep, BulkSettings, ProgressMetrics } from '@generated/proto/api';
 import { APLListItem, APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import { Encounter, type EquipmentSpec, ItemSlot, ItemSpec, ItemType, Profession, Race, Stat, Target } from '@generated/proto/common';
 import {
@@ -558,28 +558,25 @@ describe('runBulkBatch', () => {
 		});
 		const seen: Array<[number, number]> = [];
 		const record = () => seen.push([steps(host).running, Math.round(steps(host).progress * 1000) / 1000]);
+		const bars: Array<string | undefined> = [];
 		const framesAtStart: string[] = [];
 		vi.mocked(runCoreBulkSim).mockImplementation(async (...args) => {
 			framesAtStart.push(bulkProgress(host.player)!.stage);
 			const sims = (args[3].candidates?.length ?? 0) + 1;
-			const tick = (bulkStage: BulkSimStage, completedIterations: number, totalIterations: number) => {
-				args[0].setSimProgress(ProgressMetrics.create({ bulkStage, completedIterations, totalIterations, totalSims: sims }), {
-					currentRound: 1,
-					totalRounds: 1,
-					useSimCountProgress: true,
-				});
+			const tick = (rankingStep: BulkRankingStep, completedIterations: number, totalIterations: number) => {
+				args[0].setSimProgress(ProgressMetrics.create({ rankingStep, completedIterations, totalIterations, totalSims: sims }), 'title');
 				record();
+				const { current, total, readout } = bulkProgress(host.player)!;
+				bars.push(`${Math.ceil(current!)}/${total} ${readout}`);
 			};
 			record();
-			// A high stage of 10,000 iterations a sim: the baseline probe, whose total counts every sim plus a spare, then
-			// the main pass from the probe's iterations on, then one finalist pass of 6,000 the estimate leaves out.
-			tick(BulkSimStage.BulkSimStageHigh, 0, (sims + 1) * 10_000);
-			tick(BulkSimStage.BulkSimStageHigh, 10_000, (sims + 1) * 10_000);
-			tick(BulkSimStage.BulkSimStageHigh, 10_000, sims * 10_000);
-			tick(BulkSimStage.BulkSimStageHigh, 20_000, sims * 10_000);
-			tick(BulkSimStage.BulkSimStageHigh, sims * 10_000, sims * 10_000);
-			tick(BulkSimStage.BulkSimStageFinalist, 0, 6_000);
-			tick(BulkSimStage.BulkSimStageFinalist, 6_000, 6_000);
+			// The runner's counts against the estimate's 30,000, then a total raised past it when the rows take longer to
+			// settle, whose first tick reads lower and leaves the progress where it was.
+			tick(BulkRankingStep.BulkRankingStepNarrow, 0, sims * 10_000);
+			tick(BulkRankingStep.BulkRankingStepNarrow, 7_500, sims * 10_000);
+			tick(BulkRankingStep.BulkRankingStepSort, 9_000, sims * 15_000);
+			tick(BulkRankingStep.BulkRankingStepSort, 30_000, sims * 15_000);
+			tick(BulkRankingStep.BulkRankingStepSort, sims * 15_000, sims * 15_000);
 			return echoCandidates(...args) as never;
 		});
 
@@ -591,21 +588,19 @@ describe('runBulkBatch', () => {
 			[running, 0],
 			[running, 0],
 			[running, 0.125],
-			[running, 0.167],
+			[running, 0.125],
 			[running, 0.333],
 			[running, 0.5],
 			[running, 0.5],
 			[running, 0.5],
-			[running, 0.5],
-			[running, 0.5],
 			[running, 0.625],
-			[running, 0.667],
+			[running, 0.625],
 			[running, 0.833],
-			[running, 1],
-			[running, 1],
 			[running, 1],
 		];
 		expect(seen).toEqual([...step(0), ...step(1)]);
+		// The bar reads the batch: half of it once the first of two steps is done.
+		expect([bars[4], bars[9], bars[10], bars.at(-1)]).toEqual(['250/1000 25%', '500/1000 50%', '500/1000 50%', '1000/1000 100%']);
 		// A later request starts on the last request's frame, so the bar keeps its readout line.
 		expect(framesAtStart).toEqual(['preparing', 'sim', 'sim', 'sim']);
 		// Each step names its bundle group and plans both splits. The last frame went out while the second step ran, with
@@ -614,6 +609,32 @@ describe('runBulkBatch', () => {
 		expect(groups).toEqual([0, 1]);
 		expect(weights).toEqual([60_000, 60_000]);
 		expect(seconds).toHaveLength(1);
+	});
+
+	it('shows a one-step batch’s bar at its request’s iteration fraction, and its time left by the projection', async () => {
+		const host = batchHost({ mode: 'gear', bundles: [ARMS_BUNDLE], encounters: [CURRENT_ENCOUNTER_REF] });
+		patchBulkState(host.player, { items: [ItemSpec.create({ id: 5 })] });
+		const frames: Array<ReturnType<typeof bulkProgress>> = [];
+		const clock = vi.spyOn(Date.prototype, 'getTime').mockReturnValue(0);
+		vi.mocked(runCoreBulkSim).mockImplementation(async (...args) => {
+			clock.mockReturnValue(30_000);
+			const tick = (completedIterations: number, totalIterations: number, projectedIterations: number) => {
+				args[0].setSimProgress(ProgressMetrics.create({ completedIterations, totalIterations, projectedIterations }), 'title');
+				frames.push(bulkProgress(host.player));
+			};
+			// A total held at 40,000 while the rule projects 120,000: 30 s for 10,000, so 330 s for the other 110,000.
+			tick(10_000, 40_000, 120_000);
+			tick(39_840, 40_000, 40_000);
+			clock.mockRestore();
+			return CORE_RESULT as never;
+		});
+
+		await runBulkBatch(host);
+
+		expect(frames[0]).toMatchObject({ current: 250, total: 1000, readout: '25%', secondsRemaining: 330 });
+		expect(frames[0]!.steps.projectedProgress).toBeCloseTo(1 / 12);
+		// The batch is not done until it is: 99.6 % reads 99 %.
+		expect(frames[1]).toMatchObject({ current: 996, total: 1000, readout: '99%' });
 	});
 
 	it('gives a setup one Compare row when a bundle without Enchanting sends it without its ring enchants', async () => {

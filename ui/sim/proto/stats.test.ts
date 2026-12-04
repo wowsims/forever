@@ -16,6 +16,15 @@ describe('UnitStat', () => {
 		expect(new Stats().asProtoArray().length).toBe(40);
 	});
 
+	// The sim's index of a unit stat: a stat's enum value, or the count of stats plus a pseudo stat's.
+	it('reads a unit stat from the index the sim gives it', () => {
+		const stats = Object.values(Stat).filter(value => typeof value === 'number');
+		for (const stat of stats) expect(UnitStat.fromIndex(stat).equalsStat(stat)).toBe(true);
+		for (const pseudoStat of Object.values(PseudoStat).filter(value => typeof value === 'number')) {
+			expect(UnitStat.fromIndex(stats.length + pseudoStat).equalsPseudoStat(pseudoStat)).toBe(true);
+		}
+	});
+
 	it('shows HP5 directly after Health', () => {
 		const order = UnitStat.createDisplayStatArray([Stat.StatHP5, Stat.StatHealth], []);
 		expect(order.map(stat => stat.getStat())).toEqual([Stat.StatHealth, Stat.StatHP5]);

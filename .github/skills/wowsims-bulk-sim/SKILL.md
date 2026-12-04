@@ -1,35 +1,39 @@
 ---
 name: wowsims-bulk-sim
-description: 'Use for any WoWSims Forever bulk sim ("Batch" tab) work, whether it runs natively, on the server or in the browser: candidate generation from BulkSettings and the enchant presets, Builds mode (bundles of gear set, talents, rotation and settings, run over ticked encounters), the low/medium/high and finalist stages, survivor culling, content-derived seeds, paired errors and tie groups in the results, progress, abort, combination counts, and the item database a bulk request carries to the workers. Also use it when a change to the sim request or its SimDatabase could reach a batch run. The gear optimizer (EP, stat caps, HiGHS) is `wowsims-reforge-optimizer`; React and store work outside the bulk feature is `wowsims-ui`.'
-argument-hint: 'Describe the bulk sim flow, stage or result behaviour, or validation task.'
+description: 'Use for any WoWSims Forever bulk sim ("Batch" tab) work, whether it runs natively, on the server or in the browser: candidate generation from BulkSettings and the enchant presets, Builds mode (bundles of gear set, talents, rotation and settings, run over ticked encounters), the ranking of the candidates (its rule in Go, the session one wasm worker holds, culling, the ceiling and settling the shown rows), content-derived seeds, paired errors and tie groups in the results, progress, abort, combination counts, and the item database a bulk request carries to the workers. Also use it when a change to the sim request or its SimDatabase could reach a batch run. The gear optimizer (EP, stat caps, HiGHS) is `wowsims-reforge-optimizer`; React and store work outside the bulk feature is `wowsims-ui`.'
+argument-hint: 'Describe the bulk sim flow, ranking or result behaviour, or validation task.'
 ---
 
 # WoWSims Forever bulk sim
 
 The bulk sim ranks gear sets built from the worn gear plus the items and enchants the user selects. One Go
-implementation (`sim/core/bulk`) generates the candidates and runs the stages; the browser runs a TypeScript
-mirror of the stage loop because the WASM sim cannot run `bulkSimAsync`.
+implementation (`sim/core/bulk`) generates the candidates and decides their ranking, a rule on the shared
+rounds engine (`wowsims-core-mechanics` §Target ± runs). Natively Go runs the ranking whole; in the browser the page
+schedules its blocks on the workers and one worker holds the ranking's session, so Go makes every decision on both
+paths and TypeScript adds no floats.
 
 ## Where things live
 
 - Protos: `proto/api.proto` (`BulkSimRequest`, `BulkSettings`, `BulkGearCandidate`, `BulkSimResult`,
-  `BulkGearResult`, `BulkSimStageMetrics`, `BulkCombinationCountRequest`, `BulkCandidatesRequest`). `BulkSimStage`
-  runs Low, Medium, High, Finalist, Complete; Error ends a failed run.
+  `BulkGearResult`, `BulkRankingStepMetrics`, `BulkCombinationCountRequest`, `BulkCandidatesRequest`). `BulkRankingStep`
+  sends Narrow, then Sort, then Complete; Error ends a failed run. The session's messages are `BulkRankingOpenRequest`, `BulkRankingDecideRequest`, `BulkRankingBlock`
+  and `BulkRankingCloseRequest` with their results.
 - Candidate generator, `sim/core/bulk`: `generator.go` (selected items, grouped slot pairs, combination table),
   `weapons.go` (main-hand/off-hand combos, imbue adjustment), `enchants.go` (enchant variants), `slots.go` (bulk
   slots), `item_keys.go` and `item_rules.go` (dedupe, equip rules), `candidates.go` (the `BulkCombinationCount`,
   `BulkCandidates` and `EnsureBulkSimCandidatesGenerated` entry points).
-- Stage runner, `sim/core/bulk`: `bulk_sim.go` (`BulkSimAsync`, constants), `stage.go` (stage configs, adaptive
-  passes, finalist stage), `statistics.go` (target iterations, culling, paired errors, `BulkSimZ95`), `batch.go`,
-  `carry_over.go`, `merge.go`, `progress.go`, `estimate.go`.
+- The ranking, `sim/core/bulk`: `ranking.go` (the rule and its `BulkRanking*` constants), `ranking_session.go` (the
+  session a wasm worker holds), `bulk_sim.go` (`BulkSimAsync`, `runBulkRanking` on `core.RunLanes`, a lane's request,
+  the result), `statistics.go` (a row's metrics from its values), `progress.go`, `estimate.go`.
 - Server: `sim/web/bulk.go` generates the candidates when the request carries none, then hands over to
   `bulk.BulkSimAsync`; `sim/web/main.go` wires `/bulkSimAsync`, `/bulkCombinationCount` and `/bulkCandidates`.
-  `sim/wasm/main.go` exports only `bulkCombinationCount` and `bulkCandidates`.
+  `sim/wasm/main.go` exports `bulkSimAsync` (the ranking whole in one worker, on candidates the page sends),
+  `bulkCombinationCount`, `bulkCandidates` and the session's `bulkRankingOpen`, `bulkRankingDecide` and `bulkRankingClose`.
 - Request building: `Sim.runBulkSim`, `getBulkCombinationCount` and `getBulkCandidates` in `ui/sim/sim.ts`;
-  `ui/sim/bulk/gear_database.ts` (the request's SimDatabase); `ui/sim/bulk/utils.ts` (`dedupeGearSets`, stage
-  helpers).
-- Browser stage loop: `ui/sim/wasm/bulk_sim/` (`index`, `stage`, `batch`, `merge`, `statistics`, `progress`,
-  `carry_over`, `estimate`, `types`), a line-for-line mirror of `sim/core/bulk`.
+  `ui/sim/bulk/gear_database.ts` (the request's SimDatabase); `ui/sim/bulk/utils.ts` (`dedupeGearSets`,
+  `bulkRankingStepName`).
+- Browser runner: `ui/sim/wasm/bulk_sim/index.ts` (`runConcurrentBulkSim`, Batch on `runLanes` with the session)
+  and `estimate.ts` (the run card's estimate).
 - Feature: `ui/features/bulk/model/run/run.ts` (`runBulkBatch`, cancel, combination refresh), `run/core_sim.ts`,
   `results/tie_chains.ts`, `gear/settings.ts`; components under `ui/features/bulk/components/`; the tab is
   `ui/app/tabs/BulkTabBody.tsx`. `ui/sim/settings/bulk_settings.ts` stores the settings, the enchant presets, the
@@ -43,19 +47,27 @@ mirror of the stage loop because the WASM sim cannot run `bulkSimAsync`.
   card.
 - Enchant presets: `ui/features/enchant-presets/` (model, `EnchantPresets` tiles and dialog).
 - Generated, never hand-edited: `ui/sim/bulk/constants_auto_gen.ts` (slot maps) and
-  `ui/sim/wasm/bulk_sim/constants_auto_gen.ts` (tuning constants, stage ladder, `BULK_SIM_Z95`), written by
+  `ui/sim/wasm/bulk_sim/constants_auto_gen.ts` (the ranking's minimum compare iterations and shown iterations, the result floor, the default
+  top results), written by
   `make go-to-ts` through `tools/database/gen_bulksim_constants.ts.go` from the exported consts in `sim/core/bulk`.
+  The block size and the z values come from `ui/sim/wasm/rounds_constants_auto_gen.ts`
+  (`tools/database/gen_rounds_constants_ts.go`, from `sim/core/rounds`).
 
 ## Native and browser paths
 
-`Sim.runBulkSim` picks the path by `isWasm()`:
+`Sim.runBulkSim` reads `isWasm()` for who generates the candidates and `shouldUseWasmConcurrency()`, the gate the
+single sim, stat weights and the stat sweep use, for who runs the ranking:
 
-- **Native or server:** the request goes out with no candidates; Go builds them in process and runs every stage.
-  Nothing is emitted while the candidates are built, which can take minutes, so `sim/web/bulk.go` registers the
+- **Native or server:** the request goes out with no candidates; Go builds them in process and runs the ranking whole.
+  `EnsureBulkSimCandidatesGenerated` leaves out the combination equal to the worn gear, as the browser's dedupe does:
+  `gearIdentity` compares item, random suffix and enchant per slot, rings and trinkets in either order, as
+  `getGearIdentityKey` does. Nothing is emitted while the candidates are built, which can take minutes, so `sim/web/bulk.go` registers the
   abort signal before generating.
 - **Browser (WASM workers):** the page asks the workers for the candidates (`getBulkCandidates`), dedupes them
-  against the baseline (`dedupeGearSets`, keyed by `getGearIdentityKey`) and runs the stage loop in
-  `ui/sim/wasm/bulk_sim`, one `raidSimAsync` per candidate segment. The WASM worker cannot run `bulkSimAsync`.
+  against the baseline (`dedupeGearSets`, keyed by `getGearIdentityKey`). With worker concurrency it runs the ranking on
+  `runLanes` (`ui/sim/wasm/bulk_sim`): one `raidSimAsync` per block of a lane, and per round one `bulkRankingDecide` to the
+  session on worker 0 with each block's values alone. With one worker, or the concurrency setting below 2, the request
+  goes whole to the worker's `bulkSimAsync`, which runs `bulk.BulkSimAsync` and generates no candidates.
 - **Explicit candidates (Builds):** `BulkSimOverrides.candidates` skip generation on both paths
   (`EnsureBulkSimCandidatesGenerated` returns early, the browser skips `getBulkCandidates`). They are deduped against
   the baseline and go out with no `BulkSettings`. Go generates candidates only for a request with bulk settings and no
@@ -65,9 +77,8 @@ mirror of the stage loop because the WASM sim cannot run `bulkSimAsync`.
   baseline: `player.equipment`, the seed hash, the `dedupeGearSets` check and the request database. Gear mode and a
   Builds batch's reference request, sent only while the Current bundle is ticked, leave it unset and sim the live gear.
 
-Because both paths run the same algorithm, a change to staging, culling, statistics, carry-over or progress in
-`sim/core/bulk` needs the same change in `ui/sim/wasm/bulk_sim`, and a new tuning constant goes through
-`make go-to-ts` rather than being copied by hand.
+Both paths decide by the same rule, so a change to the ranking is a change to `ranking.go` alone. A constant the browser reads
+(the estimate's, the results' z) goes through `make go-to-ts` rather than being copied by hand.
 
 Both paths build each candidate's request, the baseline's included, from the base request: the candidate's
 equipment, imbues adjusted to its weapons, `saveAllValues` on. A Settings entry's main-hand and off-hand stones
@@ -95,7 +106,7 @@ not ship, and core code reading an item the player does not wear gets nil.
 ## Candidates
 
 - The baseline is `base_request.raid.parties[0].players[0].equipment`; `BulkGearCandidate.index` is a candidate's
-  stable identity through every stage.
+  stable identity through the ranking.
 - `rawCombinations` is the mixed-radix index space of the combination table; `combinations` is the runnable count
   the UI shows. There is no set-bonus filter, so the two are equal for `BulkCombinationCount`. The count carries no
   iterations: the UI estimates the run card's iterations itself with the picked top results.
@@ -126,30 +137,94 @@ The gear optimizer's "Use enchant presets" option reads the same presets. That i
 and `ReforgeSettings` share; keep the two apart in request shaping and serialization. The fit rule
 (`core.EnchantAppliesToItem`, `core.FittingEnchantRow`) is shared with the optimizer too.
 
-## Stages and statistics
+## The ranking
 
-- Every candidate runs the same seed sequence, so comparisons use paired errors over `AllValues`
-  (`bulkSimPairedDpsError`), far tighter than per-result stdev.
-- Iterations come from the stage configs (minimums raised by the error target), not from `SimOptions.iterations`.
-  Below `BulkSimMinCombinations` candidates, or when it would sim fewer iterations, the run goes straight to the
-  high stage. So does a request whose `top_results` covers every candidate (`shouldUseSingleStageBulkSim`): culling
-  cannot change what it shows. The UI's `estimateBulkSimIterations` (`ui/sim/wasm/bulk_sim/estimate.ts`) takes the
-  same `topResults` and follows the same rule.
-- Low and medium stages cull to survivors, and the cull respects the cap: every culling stage raises its max
-  survivors, and with them the soft cap, to at least the Top results N (`getBulkSimStageMaxSurvivors`) and keeps the
-  top N by mean, never fewer than the stage minimum (`MinSurvivors`, 20 in the low stage, 5 in the medium). With N
-  above 5 (`BulkSimDefaultTopResults`), every culling stage culls against the N-th best candidate
-  (`bulkSimCullingCutoff`, `selectBulkSimSurvivors`, Go and wasm alike); at 5 or fewer, as in Gear without power tools,
-  against the leader, the baseline included. A cap N below the candidate count therefore always returns N rows. The
-  culling plan's estimate (`getBulkSimOptimisationIterationsUpperBound`) counts the same survivors, so the run card
-  stays a true minimum.
-  Culling intervals use the run's original candidate count, iteration targets the current stage's count. A stage that
-  misses its target error gets up to `BulkSimMaxAdaptivePasses` extra segments with offset seeds, merged into the
-  existing metrics, and the carry-over lets the next stage sim only the iteration delta for the survivors.
-- Finalist stage (`runBulkSimFinalistStage` / `runConcurrentBulkSimFinalistStage`): the top `topResults` and the
-  baseline get lockstep extra iterations until every adjacent pair separates at `BulkSimZ95`, or
-  `BulkSimFinalistMaxExtraIterationMultiplier` × the iterations so far is spent. Its results are the displayed set.
-  `all_results` ranks every candidate, generated ones too, and the sim resolves it to its candidate count, so native
+- Lanes: lane 0 is the baseline and lane i the request's i-th candidate with gear. Each lane runs blocks of
+  `BulkRankingBlockIterations` (100, the runners' `rounds.BlockIterations`), block k at seed `RandomSeed + k·100`, so block k of any two lanes pairs, and keeps
+  its per-iteration raid DPS. Comparisons are paired differences over the iterations both lanes ran, far tighter than
+  a row's own stdev. A lane's blocks read neither `SimOptions.iterations` nor the base request's precision, as each
+  block runs its own count; the ranking's finish reads them (`bulkRankingFinish`, below).
+- Shown rows: `top_results` (`BulkSimDefaultTopResults`, 5, without one), every candidate with `all_results`, never
+  more than the candidates. Live candidates rank by mean, equal means by lane; the cutoff is the last shown row, and
+  the ranking culls against it for every N.
+- Each round, from the first look at `BulkRankingMinCompareIterations` (100), a candidate outside the shown rows whose paired
+  gap to the cutoff is past h(C) = m(C) + `BulkRankingLookGuard` (0.9) paired standard errors leaves, with
+  m(C) = 1.35 · √2 · sqrt(max(1, log10(max(C, 10)))) rounded to six decimals and C the starting candidate count. From
+  `BulkRankingResultFloorIterations` (1,000), where the cutoff's rank is no longer noise, one that sims the same as the
+  cutoff in every iteration leaves (a duplicate drop), and so does one that cannot beat the cutoff by more than the tie
+  margin (a tie drop): with d its paired difference to the cutoff and se its paired standard error, it leaves when
+  se > 0 and h(C) · se − d ≤ the tie margin of the lower of the two means. The tie margin is the request's Target ±, or
+  `rounds.DefaultTargetErrorPct` (the UI's default target) with a count, and is the smallest difference the ranking
+  tells apart in both steps. Then the ceiling L(n) = max(shown + max(shown, 5), ceil(C · 100 / n)) drops the lowest
+  means: a cost bound, not a test.
+- Once no candidate outside the shown rows is live (the sort step), the shown rows and the baseline run on together
+  until the first round from 1,000 iterations where every adjacent pair of shown rows is settled and the baseline and
+  every shown row meet the single sim's precision rule,
+  or the cap, and all leave in that round. Every shown row therefore ends at the same count and ranks by mean over the
+  same iterations, the order the rule settled. The precision rule is the request's own setting, as Simulate sends it
+  (`makeRaidSimRequest` with `precision`): with Target ± each one's 95 % ± of its DPS is at most the target
+  (`rounds.ErrorPct`), and with a fixed count each runs at least that count in whole blocks. A precision whose target
+  is 0 or below, or not a number, and a request with neither are errors (`validateBulkSimFinish`). The ranking reads raid DPS
+  whatever metric the precision names. The ranking's cap holds over the count and the Target ±; the setting's Max and the
+  cap a precision request carries in its iterations go unread. A request with no candidate runs its baseline alone to
+  the same rule.
+- A pair is settled when its order is clear, past `BulkRankingSettleZ` (3.0) paired standard errors or with no spread,
+  or when its difference is measured to the tie margin: 3.0 paired standard errors are within the tie margin of the
+  lower row's mean, whatever the gap. A pair so measured whose order is not clear has a gap of at most 3.0 paired
+  standard errors, so at most the tie margin. A pair whose gap sits near half the margin settles as early as one with
+  no gap, at (3.0 · its paired stdev / the margin)² iterations.
+- While only the shown rows and the baseline run, the progress total is the worst case that is known: every one of
+  them to the count at which every unsettled pair's difference is projected to be measured to the tie margin, from its
+  paired spread, to the cap for a pair with no margin (a lower mean of 0 or below), and the single sim's projection
+  (`rounds.ProjectedIterations`) for the one that needs longest (`finishAt`). The runner holds the fraction shown, so
+  the bar can hold until the count catches up.
+- In the narrow step the total is the estimate's guess until the result floor: the ceiling's field, then the shown
+  rows and the baseline to `BulkRankingTopResultIterations`. From the floor it reads the values (`leaveAt`): each
+  candidate still live outside the shown rows runs to the count at which cull is expected to drop it, as its paired
+  difference d to the cutoff stands, (h(C) · d's stdev / (d̄ + the tie margin of the lower mean))² in whole blocks,
+  or with no lower mean above 0 the same over d̄ alone, or sooner where the ceiling leaves its rank no room. Near the
+  cutoff d̄ is about its own standard error early on, so the forecast moves between rounds for the first few thousand
+  iterations and names the end once the values settle. The shown rows and the baseline run to `finishAt` over the shown rows' adjacent pairs, and not before the last of those
+  candidates leaves. Both counts lie between the next round and the cap. These pairs are computed for the forecast and
+  the order's counts alone: no decision reads them, and `pairs` stays empty while a candidate outside the shown rows
+  runs.
+- The cap per lane is `BulkRankingMaxIterations` (40,000), lowered in whole blocks so the
+  K = min(C, shown + max(shown, 5)) + 1 lanes that can reach it hold at most `BulkRankingMaxValues` (16,000,000) values, and never under 1,000.
+- Stated error: a threshold drop drops a candidate against a rival that is no better at most α(C) = 2 · (1 − Φ(m(C)))
+  of the time over the whole ranking, and an adjacent shown pair is settled in the wrong order at most 5 % of the time.
+  The walk tests in `ranking_test.go` (200,000 seeded Gaussian walks, one look per block) hold both. A tie makes no
+  order claim: it says the pair's difference is measured to the width of the Target ±, so an adjacent pair settled as a
+  tie differs by at most about twice the Target ± (the gap seen plus 3.0 paired standard errors, each within the
+  margin). A row and its tie group's first row further up are not measured to the margin, and at the cap no pair need be. A
+  tie drop makes the like claim outside the shown rows: given h(C) paired standard errors in its favour, the candidate
+  beats the cutoff by no more than the tie margin, so it may leave while ahead of the cutoff by less than that. A ceiling drop
+  can drop a true contender among near-ties.
+- The estimate, `estimateBulkSimIterations(C, shown)` in `estimate.go` and `estimate.ts` with the same integer formula:
+  100 · Σ over k = 0..9 of (min(C, L(100·k)) + 1) + (shown + 1) · 9,000, with L(0) = C. Both sides pin 438,100 for
+  1,000 candidates showing 5, 610,000 for 60 showing all and 93,600 for 100 showing 5. It gates Simulate, weights a
+  batch's steps and is the progress bar's first total. Its 9,000 per shown row (`BulkRankingTopResultIterations` less the
+  result floor) is a typical stop, not a bound: shown rows end where every pair's order is clear or its difference is
+  measured to the tie margin and their ± meets the target, and run to the cap when a pair's paired spread is too wide
+  to measure to the margin by then.
+- The result: the baseline and the shown rows by mean, each row's metrics from its values (the minimum's and the
+  maximum's seed is the run's seed plus the iteration index, the first maximum and the last minimum), the paired
+  errors over the iterations both rows ran, `step_metrics` with a Narrow entry when candidates outside the shown rows
+  ran and a Sort entry when the shown rows ran alone, the Sort entry with the Target ± the rows met in
+  `target_error_pct` (0 with a count) and the widest ± among them and the baseline in `observed_error_pct`. The results UI
+  reads each row's own `dpsMetrics.aggregatorData.n` for its ± and the unpaired fallback (`rowIterations` in
+  `tie_chains.ts`).
+- The session (browser): `bulkRankingOpen` on worker 0, which a resize never removes, with the request at a non-zero
+  seed; one `bulkRankingDecide` per round with block `round` of every live lane as values alone, 8 bytes a value; the round
+  that ends the ranking carries the `BulkSimResult` and closes the session; `bulkRankingClose` in a `finally` on end, error
+  and Stop. A round the session cannot decide, a block's error or a session the worker does not hold (it restarted) ends
+  the run with a plain error. The decision waits behind worker 0's block only until that sim's next progress report, at
+  most about 100 ms, because a wasm sim yields to the event loop there; with `runLanes`' `decideWorker`
+  worker 0 waits for every pending decision before it takes its next block, and every other worker goes on with blocks of
+  the lanes live meanwhile. Lanes are built per block (`laneRequest`, natively `RunLanesOptions.LaneRequest`), so no request is held
+  per candidate: a presimming tank's candidate keeps only the healing models its presim resolved to. `take` cuts a
+  finished block to its values when the runner files it under its round.
+- Builds mode and multi-encounter runs plan in TypeScript and send plain requests, each one ranking.
+- `all_results` ranks every candidate, generated ones too, and the sim resolves it to its candidate count, so native
   Gear runs need no count from the UI. Both modes send the batch's top results (`BulkSimOverrides.topResults`) through
   `Sim.runBulkSim`: an override of N goes out as `top_results` N, an override of 0 (All) sets `all_results`, and with
   no override the request carries `top_results` 0 and no `all_results`, which the sim defaults to
@@ -158,15 +233,18 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   checkbox (`BulkTopResultsField`), one value per mode (`gearTopResults`, `buildsTopResults` on the slice, stored per
   spec under `bulk-top-results.v1` as `BulkTopResults`, 0 for All). Gear defaults to 5 and Builds to All. With power
   tools off Gear ranks 5 whatever is stored, and Builds is not reachable (`bulkTopResults` in `top_results.ts`). A cap
-  at or above a request's candidates sims every one at the high stage and the finalist stage refines them all; a lower
-  cap culls to what can reach the top N. Gear with All therefore sims every combination at the high stage. The control
+  at or above a request's candidates shows every one: there is no narrow step, and every row and the baseline run
+  together until every adjacent pair is settled or the cap. A lower cap culls to the top N. The control
   holds 1 up to the combinations limit (`BulkTopResultsFieldView`), which keeps it inside the request's int32, and a
   `bulk-top-results.v1` blob that does not parse loads as nothing stored.
-- Each top result ships `paired_error_to_next_result` and `paired_error_to_baseline`, computed before `AllValues`
-  are stripped (0 = could not pair). Strip `AllValues` by detaching the slice before cloning
-  (`bulkSimCandidateResultToProto`), never by cloning megabytes and discarding them.
-- `BulkSimZ95` in `sim/core/bulk/statistics.go` is the single significance threshold; `Z_95` and `zTest` in
-  `ui/sim/utils/math.ts` read the generated `BULK_SIM_Z95`.
+- Each top result ships `paired_error_to_baseline` (0 where the pair has no spread) and `tie_group`, counted from 1 in rank order: walking the rows top down, a row joins the current group
+  while its paired difference to the group's first row is not past 3.0 paired standard errors, and leads the next
+  group otherwise (`pastSettleZ`, the test that settles a pair's order; two rows with the same values tie), so a gap
+  between 1.96 and 3.0 paired standard errors shows as tied too. One paired pass per row, so two neighbours across a
+  group's edge can still tie with each other. The per-iteration values stay in Go: a row's metrics are built from them and never
+  carry them.
+- `rounds.Z95` (`sim/core/rounds/rule.go`) is the single significance threshold, the 95 % z the Target ± check
+  uses; `zTest` and `stDevToConf95` in `ui/sim/utils/math.ts` read the generated `ROUND_Z95`.
 
 ## Seed and results display
 
@@ -176,12 +254,19 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   encounter, settings and build overrides stay out of the hash, but a settings entry without Enchanting strips the
   ring enchants from the baseline and the candidates, which are hashed, so the seed moves with it. A fixed RNG seed
   takes precedence, and `lastUsedRngSeed` records the seed actually used.
-- `buildTieChains` groups adjacent rows the paired test cannot separate, using the backend rank for "next result"
-  and falling back to an unpaired `zTest` where no paired error exists. Each row's ± is `stDevToConf95`, the
-  unpaired error of its own mean, a different quantity from the grouping test.
-- A slot holding the same item with another enchant renders `GearChangeIcon`; a new item renders plainly;
-  unchanged slots stay empty. Starting a run clears its mode's results and returns to the Setup pane; a finished run
-  opens Results. Switching modes leaves Setup or Results open as it is (`BulkTabBody`).
+- `buildTieChains` boxes each row with the rows below it that tie with it, and a row joins a box only by its test
+  against the box's first row. Two rows that carry a tie group tie when the groups match, so a row the UI drops does
+  not split a group. The baseline row takes the Z95 test on the other row's `pairedErrorToBaseline`, and joins a box
+  whose first row shares its tie group with the first row below the baseline that carries one. Any other pair, rows of
+  another request in Builds, takes an unpaired `zTest`. A row that heads a box can split a tie group: the baseline
+  above a group's first row, tied with it but not with the second, boxes with the first alone. Each row's ± is `stDevToConf95`, the unpaired error of its own
+  mean, a different quantity from the grouping test.
+- A result row draws only the slots whose item differs from the current gear, in slot order, each with its slot's
+  name under it. A slot whose pair's two items only changed places (rings, trinkets) counts as unchanged, as in the
+  Compare dialog (`itemSlotUnchanged`). The weapons compare hand by hand, since a weapon's hand changes its damage, so
+  a hand swap draws both. A slot holding the same item with another enchant
+  renders `GearChangeIcon`; a new item renders plainly; a slot the set empties renders an empty cell. Starting a run clears its mode's results and returns to the
+  Setup pane; a finished run opens Results. Switching modes leaves Setup or Results open as it is (`BulkTabBody`).
 - The batch has two modes. Gear crosses the picked items and the enchant presets under the current encounter,
   settings, talents and rotation. Builds has two columns (`BulkBuildsColumns`), Builds and Encounters, the first the
   wider, and runs every ticked bundle on every ticked encounter. Picking one is a power tool (`showPowerTools` in the
@@ -305,8 +390,8 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   (`canRunBatch`, `canRunBuildsBatch` in `selectors.ts`). Without power tools Gear gates on the combinations limit
   alone: past the iterations limit the card warns, without the Top results hint, and the batch still runs. Builds
   needs power tools, so it always gates. The card estimates every request with the batch's top results
-  (`bulkBuildsCount`, and in Gear mode `bulkGearIterations` from the combination count). A request that runs the high
-  stage alone costs the high-stage floor per candidate and baseline: with All, from 100 candidates a request passes
+  (`bulkBuildsCount`, and in Gear mode `bulkGearIterations` from the combination count). A request that shows every
+  candidate costs 10,000 per candidate and the baseline in the estimate: with All, from 100 candidates a request passes
   the browser's 1,000,000 limit, the card warns, and Simulate is off. With power tools on, the warning ends with a
   hint to lower Top results. A stored negative top results loads as its mode's default. A column with nothing ticked
   leaves no run, and the card names each such column ("Tick at least one row under Builds", "… under Encounters").
@@ -362,8 +447,8 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   set keeps one "S<N>" number across all encounters, by `bulkResultKey`. Under its number a Builds set names every
   part of its bundle, the gear set with the enchants it changes, the talents, the rotation and the settings, or a named
   bundle's name with the parts in its tooltip; a
-  Gear-mode set lists the items it changes (`changedItemLabels`); rings, trinkets or a dual wielder's weapons that
-  only change places count as unchanged, as in the result rows (`ui/features/bulk/model/gear/swappable_slots.ts`).
+  Gear-mode set lists the items it changes (`changedItemLabels`); rings or trinkets that only change places count as
+  unchanged and the weapons compare hand by hand, as in the result rows (`ui/features/bulk/model/gear/swappable_slots.ts`).
 - The Setup/Results tab strip spans the batch tab, and each pane has its own columns. Setup holds the settings
   sidebar, which in Builds is the run card alone. Results holds the ranking and the encounter list
   (`BulkEncounterResults`, a vertical, neutral-tone `ToggleGroup`), shown for one finished encounter too; picking a
@@ -373,17 +458,34 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
 - Simulate Batch in Builds needs more than one build in total (`BulkBuildsCount.builds > 1`, each request's baseline
   and candidates), as Gear mode needs more than one combination. One build over two encounters still runs; with the
   Current bundle unticked, one bundle of one setup over one encounter is one build and stays off.
-- Progress is throttled (`BulkSimProgressThrottle` in Go, 100 ms in the browser emitter). Every stage, the
-  finalist included, reports through the shared stage-metrics builder. A batch of more than one step lists its steps
+- Progress comes from the runner on both paths, at most one report every 100 ms, counted as `wowsims-core-mechanics`
+  §Target ± runs says for many lanes; the fraction shown never falls. Its `ranking_step` is Narrow, then Sort, and the dialog titles
+  them "Ranking gear sets: N → T" and "Sorting top T" from the lanes left and the request's shown rows T
+  (`bulkRankingStepTitle` in `core_sim.ts`); in the narrow step the title reads "Sorting top T" from the first report
+  that carried order counts (`total_pairs` above 0) on, though candidates outside the shown rows still run and the
+  counts may fall back to 0, and in a report with no more candidates left than the shown rows, as at the cap. With a Target ±, both ranking
+  steps carry the widest ± among the baseline and the current shown rows and its target (`precision_error`,
+  `precision_target`; both 0 with a count), and with power tools a one-step batch's dialog reads it, "±0.31% → 0.20%",
+  in place of the iterations (`simProgress`), the target alone before the first decision. Once the baseline and every
+  shown row meet the Target ± (`meetsPrecision`), the run goes on until the order is settled, and the line reads
+  "Order: 15 of 20 pairs settled" (`sidebar.precision.running_order`). Go makes that switch: it sends `settled_pairs`
+  and `total_pairs` (in `ProgressMetrics` natively, in `BulkRankingDecideResult` from the session) only while the
+  target is met, from the result floor, and 0 and 0 otherwise and with a count; the dialog shows the order line
+  whenever the total is above 0. The total is the shown rows' adjacent pairs plus one for each candidate still live
+  outside them, a comparison against the cutoff, and the settled count is the adjacent pairs settled at the last
+  decision (`countPairs`), so it can fall between rounds and reads all of them only as the run ends. The dialog's bar reads the whole batch: the finished steps plus the running step's held fraction,
+  over the steps, in thousandths with a percent readout floored, so it shows 100 % only at the end. A batch of more than one step lists its steps
   in the progress dialog as a table (`BulkProgressSteps`: Encounter, Settings, Talents, Rotation, status), one row per
   encounter and bundle group, named from the group's first bundle; Gear mode is one step and shows none. Each row
   carries its own progress line (`ProgressTrackerBar variant="line"` over the row separator), named by its encounter
-  and talents ("Run progress: <encounter>, <talents>"): the iterations its requests simmed, counted from the ticks
-  phase by phase (`requestIterationsProgress`), each request weighted by `estimateBulkSimIterations` of its candidates
+  and talents ("Run progress: <encounter>, <talents>"): each request's completed iterations over its total, held so
+  it never falls (`requestIterationsProgress`), each request weighted by `estimateBulkSimIterations` of its candidates
   (`steps.progress` in `run.ts`). `steps.groups` holds each step's group, and `batchSecondsRemaining` predicts a step
   from its group's latest finished step, scaled by their weights, so the time left shows once every group has finished
   a step, after the first encounter. A one-step run, every Gear run included, has no finished step to predict from, so
-  it shows the stage's own time left under its bar.
+  it shows the run's own time left under its bar. Both time lefts read `ProgressMetrics.projected_iterations`, the
+  rule's total before the runner lowers it to hold the fraction shown, so they rise with the projection where the bar
+  holds: the one-step run's in `simProgress`, the running step's through `steps.projectedProgress`.
 
 ## Validation
 
@@ -391,8 +493,8 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
 make proto      # after a proto change
 make go-to-ts   # after changing an exported constant or slot map in sim/core/bulk
 go test -tags with_db -count=1 ./sim/core/bulk ./sim/web
-npx vitest run ui/features/bulk ui/sim/bulk ui/sim/wasm/bulk_sim/estimate.test.ts \
-  ui/sim/wasm/bulk_sim/statistics.test.ts ui/sim/proto/buff_items.test.ts ui/features/enchant-presets \
+npx vitest run ui/features/bulk ui/sim/bulk ui/sim/wasm/bulk_sim ui/sim/wasm/round_runner.test.ts \
+  ui/sim/proto/buff_items.test.ts ui/features/enchant-presets \
   ui/sim/sim.test.ts ui/app/tabs/BulkTabBody.test.tsx ui/app/tabs/BulkTabBody.builds.test.tsx \
   ui/app/SimTabsSection.test.tsx
 npm run type-check
