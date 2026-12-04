@@ -19,9 +19,7 @@ func (warrior *Warrior) registerSunderArmor() {
 		result := spell.CalcOutcome(sim, target, spell.OutcomeMeleeSpecialHit)
 
 		if result.Landed() {
-			aura := warrior.SunderArmorAuras.Get(target)
-			aura.Activate(sim)
-			aura.AddStack(sim)
+			buffs.AddSunderArmorStack(sim, warrior.SunderArmorAuras.Get(target))
 		} else {
 			spell.IssueRefund(sim)
 		}

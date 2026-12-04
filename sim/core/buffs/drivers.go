@@ -459,10 +459,10 @@ func driveJudgementOfWisdom(target *core.Unit, _ *proto.Debuffs, _ *proto.Raid) 
 
 // A stack of Sunder Armor is worth nothing until it is on the target, so the
 // raid's copy is ramped to five over the first five global cooldowns, which is
-// how long a warrior takes to stack it. The stacks build while a stronger armor
-// reduction holds the category, and the sunder applies once it outbids it or
-// that one ends. With a warrior in the raid the raid's copy is the player's
-// own, which the warrior's Sunder Armor stacks, so the target carries one.
+// how long a warrior takes to stack it. A stack due while Expose Armor is up
+// does not land, and once Expose Armor takes the sunder off, the raid's copy
+// stays off. With a warrior in the raid the raid's copy is the player's own,
+// which the warrior's Sunder Armor stacks, so the target carries one.
 func driveSunderArmor(target *core.Unit, _ *proto.Debuffs, raid *proto.Raid) {
 	aura := core.MakePermanent(NewSpellDataSunderArmorAura(target, raidHasClass(raid, proto.Class_ClassWarrior), 0))
 
@@ -472,10 +472,50 @@ func driveSunderArmor(target *core.Unit, _ *proto.Debuffs, raid *proto.Raid) {
 		TickImmediately: true,
 		Priority:        core.ActionPriorityDOT,
 		OnAction: func(sim *core.Simulation) {
-			aura.Activate(sim)
-			aura.AddStack(sim)
+			AddSunderArmorStack(sim, aura)
 		},
 	})
+}
+
+// A stack of Sunder Armor lands only on a target that carries no Expose Armor (EV-0256).
+func AddSunderArmorStack(sim *core.Simulation, aura *core.Aura) {
+	for _, expose := range armorDebuffCopies(aura.Unit, exposeArmorSpell) {
+		if expose.IsActive() {
+			return
+		}
+	}
+	aura.Activate(sim)
+	aura.AddStack(sim)
+}
+
+// Expose Armor landing takes Sunder Armor off the target (EV-0256). Every caster of Expose Armor
+// shares one copy, so the rule is attached once.
+func NewExposeArmorAura(target *core.Unit, isPlayer bool) *core.Aura {
+	registered := target.GetAura(exposeArmorMeta.label(isPlayer)) != nil
+	aura := NewSpellDataExposeArmorAura(target, isPlayer, 0)
+	if !registered {
+		aura.ApplyOnGain(func(_ *core.Aura, sim *core.Simulation) {
+			for _, sunder := range armorDebuffCopies(target, sunderArmorSpell) {
+				sunder.Deactivate(sim)
+			}
+		})
+	}
+	return aura
+}
+
+func driveExposeArmor(target *core.Unit, _ *proto.Debuffs, _ *proto.Raid) {
+	core.MakePermanent(NewExposeArmorAura(target, false))
+}
+
+// Expose Armor and Sunder Armor share one category, which is each copy's tag.
+func armorDebuffCopies(target *core.Unit, spell *spelldata.Spell) []*core.Aura {
+	var copies []*core.Aura
+	for _, aura := range target.GetAurasWithTag(SunderArmorCategory) {
+		if aura.ActionID.SpellID == spell.ID {
+			copies = append(copies, aura)
+		}
+	}
+	return copies
 }
 
 func raidHasClass(raid *proto.Raid, class proto.Class) bool {
