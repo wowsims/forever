@@ -11,7 +11,7 @@ func (generator *bulkSimCandidateGenerator) newItemOptions() ([]bulkSimCandidate
 	worn := make(map[itemSpecCacheKey]bool, core.NumItemSlots)
 	for _, item := range generator.baseEquipment {
 		if item.ID != 0 {
-			worn[buildItemSpecKey(item.ToItemSpecProto())] = true
+			worn[itemKeyOf(item)] = true
 		}
 	}
 
@@ -59,24 +59,15 @@ func (generator *bulkSimCandidateGenerator) singleChangeGearSets() ([]core.Equip
 	}
 
 	for _, option := range options {
-		for _, slot := range core.EligibleSlotsForItem(&option.item) {
-			if !canEquipItem(option.item, generator.playerClass, generator.playerSpec, slot) {
-				continue
-			}
+		for _, slot := range generator.equippableSlots(option.item) {
 			// With dual wield off each hand reads its own row, and either finger the Finger1 row.
 			for _, variant := range enchantVariants(option, pools.poolFor(getBulkItemSlotFromSlot(slot, false))) {
 				gear := base
 				gear[slot] = generator.slotSpec(slot, generator.resolveItem(slot, variant))
 				switch slot {
-				case proto.ItemSlot_ItemSlotMainHand:
-					for _, partner := range generator.offHandPartners(base, option.item) {
-						gear[proto.ItemSlot_ItemSlotOffHand] = partner
-						add(gear)
-					}
-					continue
-				case proto.ItemSlot_ItemSlotOffHand:
-					for _, partner := range generator.mainHandPartners(base, option.item) {
-						gear[proto.ItemSlot_ItemSlotMainHand] = partner
+				case proto.ItemSlot_ItemSlotMainHand, proto.ItemSlot_ItemSlotOffHand:
+					for _, partner := range generator.otherHandPartners(base, option.item, slot) {
+						gear[pairedSlot(slot)] = partner
 						add(gear)
 					}
 					continue
@@ -92,25 +83,17 @@ func (generator *bulkSimCandidateGenerator) singleChangeGearSets() ([]core.Equip
 	return sets, nil
 }
 
-// What goes in the off hand beside a new main-hand item. A two-hander leaves it empty. Any other main-hand item under a
-// worn two-hander has none, so it makes no candidate: in place of the two-hander it would leave the off hand empty.
-func (generator *bulkSimCandidateGenerator) offHandPartners(base core.EquipmentSpec, newItem core.Item) []core.ItemSpec {
+// What goes in the other hand beside a new item in `slot`. A two-hander, which only the main hand takes, leaves the off
+// hand empty. Any other item under a worn two-hander has none, so it makes no candidate: in place of the two-hander it
+// would leave the other hand empty.
+func (generator *bulkSimCandidateGenerator) otherHandPartners(base core.EquipmentSpec, newItem core.Item, slot proto.ItemSlot) []core.ItemSpec {
 	if newItem.HandType == proto.HandType_HandTypeTwoHand {
 		return []core.ItemSpec{{}}
 	}
-	if generator.baseEquipment[proto.ItemSlot_ItemSlotMainHand].HandType == proto.HandType_HandTypeTwoHand {
+	if generator.wearsTwoHander() {
 		return nil
 	}
-	return generator.handPartners(base, newItem, proto.ItemSlot_ItemSlotMainHand, proto.ItemSlot_ItemSlotOffHand)
-}
-
-// What goes in the main hand beside a new off-hand item. An off-hand item under a worn two-hander
-// has none: it would need the two-hander taken off and nothing in the main hand.
-func (generator *bulkSimCandidateGenerator) mainHandPartners(base core.EquipmentSpec, newItem core.Item) []core.ItemSpec {
-	if generator.baseEquipment[proto.ItemSlot_ItemSlotMainHand].HandType == proto.HandType_HandTypeTwoHand {
-		return nil
-	}
-	return generator.handPartners(base, newItem, proto.ItemSlot_ItemSlotOffHand, proto.ItemSlot_ItemSlotMainHand)
+	return generator.handPartners(base, newItem, slot, pairedSlot(slot))
 }
 
 // The other hand as worn, then for a dual wielder the one-hander worn in the new item's hand moved
@@ -121,7 +104,7 @@ func (generator *bulkSimCandidateGenerator) handPartners(base core.EquipmentSpec
 		partners = append(partners, stays)
 	}
 	moved := generator.baseEquipment[placedSlot]
-	if core.SpecCanDualWieldCapabilities[generator.playerSpec] && moved.ID != 0 && moved.HandType == proto.HandType_HandTypeOneHand &&
+	if generator.playerCanDualWield && moved.ID != 0 && moved.HandType == proto.HandType_HandTypeOneHand &&
 		canEquipItem(moved, generator.playerClass, generator.playerSpec, partnerSlot) && !excludesEachOther(newItem, moved) {
 		partners = append(partners, base[placedSlot])
 	}

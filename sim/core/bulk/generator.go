@@ -185,10 +185,7 @@ func (generator *bulkSimCandidateGenerator) initSelectedItems() error {
 		// dual-wielder), so dedupe on the bulk slot rather than skipping the secondary physical
 		// slot: an off-hand-only item has no other eligible slot.
 		addedBulkSlots := make(map[BulkSimItemSlot]struct{}, 2)
-		for _, slot := range core.EligibleSlotsForItem(&option.item) {
-			if !canEquipItem(option.item, generator.playerClass, generator.playerSpec, slot) {
-				continue
-			}
+		for _, slot := range generator.equippableSlots(option.item) {
 			bulkSlot := getBulkItemSlotFromSlot(slot, generator.playerCanDualWield)
 			if _, added := addedBulkSlots[bulkSlot]; added {
 				continue
@@ -379,10 +376,14 @@ func (generator *bulkSimCandidateGenerator) baseGearSpec() core.EquipmentSpec {
 	for slot, item := range generator.baseEquipment {
 		base[slot] = generator.slotSpec(proto.ItemSlot(slot), item)
 	}
-	if generator.baseEquipment[proto.ItemSlot_ItemSlotMainHand].HandType == proto.HandType_HandTypeTwoHand {
+	if generator.wearsTwoHander() {
 		base[proto.ItemSlot_ItemSlotOffHand] = core.ItemSpec{}
 	}
 	return base
+}
+
+func (generator *bulkSimCandidateGenerator) wearsTwoHander() bool {
+	return generator.baseEquipment.MainHand().HandType == proto.HandType_HandTypeTwoHand
 }
 
 func (generator *bulkSimCandidateGenerator) newCombinationTable() combinationTable {

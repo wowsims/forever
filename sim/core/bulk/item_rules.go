@@ -42,6 +42,13 @@ func excludesEachOther(item core.Item, other core.Item) bool {
 	return (item.Unique && item.ID == other.ID) || (item.LimitCategory != 0 && item.LimitCategory == other.LimitCategory)
 }
 
+// The slots an item fits that the player can equip it in, in EligibleSlotsForItem's order.
+func (generator *bulkSimCandidateGenerator) equippableSlots(item core.Item) []proto.ItemSlot {
+	return core.FilterSlice(core.EligibleSlotsForItem(&item), func(slot proto.ItemSlot) bool {
+		return canEquipItem(item, generator.playerClass, generator.playerSpec, slot)
+	})
+}
+
 func canEquipItem(item core.Item, playerClass proto.Class, playerSpec proto.Spec, slot proto.ItemSlot) bool {
 	if item.Type == proto.ItemType_ItemTypeFinger || item.Type == proto.ItemType_ItemTypeTrinket {
 		return true

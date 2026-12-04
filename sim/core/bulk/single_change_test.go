@@ -1,7 +1,6 @@
 package bulk
 
 import (
-	"fmt"
 	"slices"
 	"testing"
 
@@ -50,65 +49,51 @@ const (
 )
 
 func registerSingleChangeFixtures() {
-	item := func(id int32, itemType proto.ItemType) *proto.SimItem {
-		return &proto.SimItem{
-			Id:             id,
-			Name:           fmt.Sprintf("SingleChangeTest-%d", id),
-			Type:           itemType,
-			ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {}},
-		}
-	}
 	limitRing := func(id int32) *proto.SimItem {
-		simItem := item(id, proto.ItemType_ItemTypeFinger)
+		simItem := bulkTestItem(id, proto.ItemType_ItemTypeFinger)
 		simItem.LimitCategory = scLimitCategory
 		return simItem
 	}
 	uniqueRing := func(id int32) *proto.SimItem {
-		simItem := item(id, proto.ItemType_ItemTypeFinger)
+		simItem := bulkTestItem(id, proto.ItemType_ItemTypeFinger)
 		simItem.Unique = true
 		return simItem
 	}
-	weapon := func(id int32, weaponType proto.WeaponType, handType proto.HandType) *proto.SimItem {
-		simItem := item(id, proto.ItemType_ItemTypeWeapon)
-		simItem.WeaponType = weaponType
-		simItem.HandType = handType
-		return simItem
-	}
 	limitDagger := func(id int32) *proto.SimItem {
-		simItem := weapon(id, proto.WeaponType_WeaponTypeDagger, proto.HandType_HandTypeOneHand)
+		simItem := bulkTestWeapon(id, proto.WeaponType_WeaponTypeDagger, proto.HandType_HandTypeOneHand)
 		simItem.LimitCategory = scLimitCategory
 		return simItem
 	}
 	bow := func(id int32) *proto.SimItem {
-		simItem := item(id, proto.ItemType_ItemTypeRanged)
+		simItem := bulkTestItem(id, proto.ItemType_ItemTypeRanged)
 		simItem.RangedWeaponType = proto.RangedWeaponType_RangedWeaponTypeBow
 		return simItem
 	}
 
 	core.AddToDatabase(&proto.SimDatabase{Items: []*proto.SimItem{
-		item(scHeadWorn, proto.ItemType_ItemTypeHead),
-		item(scHeadNewA, proto.ItemType_ItemTypeHead),
-		item(scHeadNewB, proto.ItemType_ItemTypeHead),
-		item(scCloakWorn, proto.ItemType_ItemTypeBack),
-		item(scCloakNew, proto.ItemType_ItemTypeBack),
-		item(scRingWornA, proto.ItemType_ItemTypeFinger),
-		item(scRingWornB, proto.ItemType_ItemTypeFinger),
-		item(scRingNew, proto.ItemType_ItemTypeFinger),
+		bulkTestItem(scHeadWorn, proto.ItemType_ItemTypeHead),
+		bulkTestItem(scHeadNewA, proto.ItemType_ItemTypeHead),
+		bulkTestItem(scHeadNewB, proto.ItemType_ItemTypeHead),
+		bulkTestItem(scCloakWorn, proto.ItemType_ItemTypeBack),
+		bulkTestItem(scCloakNew, proto.ItemType_ItemTypeBack),
+		bulkTestItem(scRingWornA, proto.ItemType_ItemTypeFinger),
+		bulkTestItem(scRingWornB, proto.ItemType_ItemTypeFinger),
+		bulkTestItem(scRingNew, proto.ItemType_ItemTypeFinger),
 		limitRing(scRingLimitWorn),
 		limitRing(scRingLimitNew),
 		uniqueRing(scRingUniqueNew),
 		uniqueRing(scRingUniqueRS),
-		item(scTrinketWornA, proto.ItemType_ItemTypeTrinket),
-		item(scTrinketWornB, proto.ItemType_ItemTypeTrinket),
-		item(scTrinketNew, proto.ItemType_ItemTypeTrinket),
-		weapon(scSwordWorn, proto.WeaponType_WeaponTypeSword, proto.HandType_HandTypeOneHand),
-		weapon(scDaggerWorn, proto.WeaponType_WeaponTypeDagger, proto.HandType_HandTypeOneHand),
-		weapon(scSwordNew, proto.WeaponType_WeaponTypeSword, proto.HandType_HandTypeOneHand),
-		weapon(scMainHandNew, proto.WeaponType_WeaponTypeSword, proto.HandType_HandTypeMainHand),
-		weapon(scShieldWorn, proto.WeaponType_WeaponTypeShield, proto.HandType_HandTypeOffHand),
-		weapon(scShieldNew, proto.WeaponType_WeaponTypeShield, proto.HandType_HandTypeOffHand),
-		weapon(scTwoHandWorn, proto.WeaponType_WeaponTypeSword, proto.HandType_HandTypeTwoHand),
-		weapon(scTwoHandNew, proto.WeaponType_WeaponTypeMace, proto.HandType_HandTypeTwoHand),
+		bulkTestItem(scTrinketWornA, proto.ItemType_ItemTypeTrinket),
+		bulkTestItem(scTrinketWornB, proto.ItemType_ItemTypeTrinket),
+		bulkTestItem(scTrinketNew, proto.ItemType_ItemTypeTrinket),
+		bulkTestWeapon(scSwordWorn, proto.WeaponType_WeaponTypeSword, proto.HandType_HandTypeOneHand),
+		bulkTestWeapon(scDaggerWorn, proto.WeaponType_WeaponTypeDagger, proto.HandType_HandTypeOneHand),
+		bulkTestWeapon(scSwordNew, proto.WeaponType_WeaponTypeSword, proto.HandType_HandTypeOneHand),
+		bulkTestWeapon(scMainHandNew, proto.WeaponType_WeaponTypeSword, proto.HandType_HandTypeMainHand),
+		bulkTestWeapon(scShieldWorn, proto.WeaponType_WeaponTypeShield, proto.HandType_HandTypeOffHand),
+		bulkTestWeapon(scShieldNew, proto.WeaponType_WeaponTypeShield, proto.HandType_HandTypeOffHand),
+		bulkTestWeapon(scTwoHandWorn, proto.WeaponType_WeaponTypeSword, proto.HandType_HandTypeTwoHand),
+		bulkTestWeapon(scTwoHandNew, proto.WeaponType_WeaponTypeMace, proto.HandType_HandTypeTwoHand),
 		limitDagger(scLimitDaggerNew),
 		limitDagger(scLimitDaggerWorn),
 		bow(scBowWorn),
@@ -122,10 +107,7 @@ func registerSingleChangeFixtures() {
 // Each candidate's gear, after checking the count and the indices against the candidates.
 func singleChangeGear(t *testing.T, spec proto.Spec, class proto.Class, isEnchanter bool, equipment core.Equipment, settings *proto.BulkSettings) (*bulkSimCandidateGenerator, []*proto.EquipmentSpec) {
 	t.Helper()
-	generator, err := newBulkSimCandidateGeneratorForSpec(settings, class, spec, isEnchanter, equipment)
-	if err != nil {
-		t.Fatalf("newBulkSimCandidateGeneratorForSpec: %v", err)
-	}
+	generator := newBulkEnchantTestGenerator(t, spec, class, isEnchanter, equipment, settings)
 	candidates := generator.buildCandidates()
 	if count := generator.rawCombinationsCount(); count != len(candidates) {
 		t.Fatalf("combination count %d, candidates %d", count, len(candidates))
