@@ -23,10 +23,14 @@ var buffAuraTable = map[dbcenums.EffectAuraType]row{
 		}
 		mp5 := v * 5000 / float64(e.PeriodMs)
 		a := p.statBuff(stats.MP5, mp5)
-		// The whole and each part, whichever the buff's category applies, move EnergizeMP5 before
-		// the MP5, whose change recomputes the regen rates.
+		fields := []*float64{&p.unit.PseudoStats.EnergizeMP5}
+		if p.unit.HasManaBar() {
+			fields = append(fields, p.unit.ManaEnergizeMP5(p.spell.ID))
+		}
+		// The whole and each part, whichever the buff's category applies, move EnergizeMP5 and the
+		// spell's own share before the MP5, whose change recomputes the regen rates.
 		for _, part := range append([]*attachment{a}, a.parts...) {
-			energize := p.pseudoAdd("energize-mp5", "EnergizeMP5", []*float64{&p.unit.PseudoStats.EnergizeMP5}, mp5)
+			energize := p.pseudoAdd("energize-mp5", "EnergizeMP5", fields, mp5)
 			set := part.set
 			part.set = func(sim *core.Simulation, level float64) {
 				energize.set(sim, level)

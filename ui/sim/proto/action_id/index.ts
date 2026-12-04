@@ -11,7 +11,7 @@ import { buildWowheadTooltipDataset, wowheadEntityUrl, wowheadIconUrl, WowheadTo
 
 // Shieldsworn's talent id, the tag on the Shield Specialization mana its Holy Strike causes.
 const SHIELDSWORN_TAG = 1328544;
-// The tag on the mana a regen boost adds (manaRegenBoostTag in sim/core/mana.go); it names no source.
+// The tag on the mana a regen boost or an energize buff adds (manaRegenBoostTag in sim/core/mana.go); it names no source.
 const MANA_REGEN_BOOST_TAG = 99997;
 // The tag on a leech's heal on its caster (leechHealTag in sim/core/health.go).
 const LEECH_HEAL_TAG = 99996;
