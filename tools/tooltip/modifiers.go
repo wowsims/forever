@@ -147,17 +147,6 @@ const (
 	amountPeriodicHeal   = "hot"
 )
 
-type modifierProvider interface {
-	GetModifiers() Modifiers
-}
-
-func (c *compiler) modifiers() Modifiers {
-	if p, ok := c.provider.(modifierProvider); ok {
-		return p.GetModifiers()
-	}
-	return nil
-}
-
 // An effect amount the player's talents or done multipliers can change, with its parts kept apart for the UI:
 // base, stat shares, kind, school and the modifiers that reach it. Any other amount is value unchanged.
 //
@@ -165,7 +154,7 @@ func (c *compiler) modifiers() Modifiers {
 // but b left out where it has nothing. With no point in any of the talents and done multipliers of 1, the UI
 // evaluates it to the same sum as value.
 func (c *compiler) modifiedAmount(spellId int64, effectIdx int64, amount EffectAmount, base float64, shares []symbol, value symbol) symbol {
-	mods := c.modifiers().forEffect(spellId, effectIdx, amount.Kind)
+	mods := c.provider.GetModifiers().forEffect(spellId, effectIdx, amount.Kind)
 	if len(mods) == 0 && amount.Kind == "" {
 		return value
 	}
@@ -209,7 +198,7 @@ func (c *compiler) modifiedValue(s *SimpleSpellValue, spellId int64, value symbo
 	default:
 		return value
 	}
-	mods := c.modifiers().For(spellId, op)
+	mods := c.provider.GetModifiers().For(spellId, op)
 	if len(mods) == 0 || !value.isConst() {
 		return value
 	}
@@ -342,7 +331,7 @@ func unrounded(v float64) float64 { return v }
 // A duration in seconds the modifiers can change, the way durationText writes a fixed one.
 func (c *compiler) modifiedDuration(s *SimpleSpellValue, seconds float64) []Segment {
 	spellId := s.getSpellId(&TooltipContext{DataProvider: c.provider, SpellId: c.spellId})
-	mods := ScaledModifiers(c.modifiers().For(spellId, dbcenums.SPELLMOD_DURATION), 0.001)
+	mods := ScaledModifiers(c.provider.GetModifiers().For(spellId, dbcenums.SPELLMOD_DURATION), 0.001)
 	return written(Modified(seconds, mods), reachable(seconds, mods, unrounded), []form{
 		{
 			holds: func(v float64) bool { return v <= 0 },

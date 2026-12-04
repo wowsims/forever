@@ -171,9 +171,6 @@ func loadTooltipHeaders(helper *DBHelper, items map[int32]itemTooltip) (*tooltip
 
 // The header of a spell the game files hold, none for one they do not.
 func (h *tooltipHeaders) lines(id int32, mods tooltip.Modifiers) [][2]any {
-	if h == nil {
-		return nil
-	}
 	if _, ok := h.tables.Misc[id]; !ok {
 		return nil
 	}
@@ -257,7 +254,7 @@ func side(segments []tooltip.Segment) any {
 	return text.String()
 }
 
-// What each bar the spell spends costs, in the game files' order. The cost modifiers reach the first; a cost
+// What each bar the spell uses costs, in the game files' order. The cost modifiers reach the first; a cost
 // stated as a share of base mana takes only their percentages. The game files hold no string joining two costs,
 // so they are joined with a slash.
 func costSegments(s *spelldata.Spell, optional []int32, mods []tooltip.Modifier) []tooltip.Segment {
@@ -295,7 +292,7 @@ var powerNames = map[dbcenums.PowerType]string{
 // One bar's cost: an amount ("%s Mana"), a share of the caster's base or maximum ("%s%% of Maximum Health",
 // HEALTH_COST_PCT; the game files hold no string for a share of mana), and what a channel drains each second
 // ("%s Mana, plus %s per sec" or "%s Mana per sec", MANA_COST_PER_TIME and _NO_BASE). Combo points are
-// COMBO_POINTS_COST, "%s Combo |4Point:Points;", with the least a finisher spends to the most as "%s to %s".
+// COMBO_POINTS_COST, "%s Combo |4Point:Points;", with the least a finisher uses to the most as "%s to %s".
 func powerCost(p spelldata.Power, optional int32, mods []tooltip.Modifier) []tooltip.Segment {
 	if p.Type == dbcenums.POWER_COMBO_POINTS {
 		if p.Cost == 0 {

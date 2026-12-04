@@ -102,7 +102,12 @@ func main() {
 		if err := database.RunOverrides(helper, "tools/database/overrides"); err != nil {
 			log.Fatalf("failed to run overrides: %v", err)
 		}
-		writeDBCInputs(helper, inputsDir)
+		var g errgroup.Group
+		writeDBCInputs(&g, helper, inputsDir)
+		g.Go(func() error { _, err := database.LoadAndWriteConsumables(helper, inputsDir); return err })
+		if err := g.Wait(); err != nil {
+			log.Fatalf("failed to write the game files tables: %v", err)
+		}
 		writeTooltips(helper, dbc.GetDBC(), dbDir, inputsDir, assetsdb.Load()) // db.bin and leftover_db.bin together
 		return
 	} else if *genAsset != "db" {
@@ -154,22 +159,7 @@ func main() {
 		icons           map[int]database.SpellIcon
 	)
 	var g errgroup.Group
-	g.Go(func() error { _, err := database.LoadAndWriteRawRandomSuffixes(helper, inputsDir); return err })
-	g.Go(func() error {
-		_, err := database.LoadAndWriteRawItems(helper, database.SimItemFilter(core.CharacterLevel), inputsDir)
-		return err
-	})
-	g.Go(func() error { _, err := database.LoadAndWriteRandomPropAllocations(helper, inputsDir); return err })
-	g.Go(func() error { _, err := database.LoadAndWriteRawEnchants(helper, inputsDir); return err })
-	g.Go(func() error { _, err := database.LoadAndWriteRawSpellEffects(helper, inputsDir); return err })
-	g.Go(func() error { _, err := database.LoadAndWriteItemDamageTables(helper, inputsDir); return err })
-	g.Go(func() error { _, err := database.LoadAndWriteItemArmorTotal(helper, inputsDir); return err })
-	g.Go(func() error { _, err := database.LoadAndWriteItemArmorQuality(helper, inputsDir); return err })
-	g.Go(func() error { _, err := database.LoadAndWriteItemArmorShield(helper, inputsDir); return err })
-	g.Go(func() error { _, err := database.LoadAndWriteArmorLocation(helper, inputsDir); return err })
-	g.Go(func() error { _, err := database.LoadAndWriteItemEffects(helper, inputsDir); return err })
-	g.Go(func() error { _, err := database.LoadAndWriteItemSetSpells(helper, inputsDir); return err })
-	g.Go(func() error { _, err := database.LoadAndWriteSpells(helper, inputsDir); return err })
+	writeDBCInputs(&g, helper, inputsDir)
 	g.Go(func() (err error) { consumables, err = database.LoadAndWriteConsumables(helper, inputsDir); return })
 	g.Go(func() (err error) {
 		dropSources, names, err = database.LoadAndWriteDropSources(helper, inputsDir)
@@ -400,9 +390,9 @@ func writeTooltips(helper *database.DBHelper, instance *dbc.DBC, dbDir string, i
 	}
 }
 
-// The game files tables dbc.GetDBC reads, written under inputsDir/dbc.
-func writeDBCInputs(helper *database.DBHelper, inputsDir string) {
-	var g errgroup.Group
+// The game files tables dbc.GetDBC reads, written under inputsDir/dbc in g. The consumables are not among them:
+// each caller loads those itself.
+func writeDBCInputs(g *errgroup.Group, helper *database.DBHelper, inputsDir string) {
 	g.Go(func() error { _, err := database.LoadAndWriteRawRandomSuffixes(helper, inputsDir); return err })
 	g.Go(func() error {
 		_, err := database.LoadAndWriteRawItems(helper, database.SimItemFilter(core.CharacterLevel), inputsDir)
@@ -419,10 +409,6 @@ func writeDBCInputs(helper *database.DBHelper, inputsDir string) {
 	g.Go(func() error { _, err := database.LoadAndWriteItemEffects(helper, inputsDir); return err })
 	g.Go(func() error { _, err := database.LoadAndWriteItemSetSpells(helper, inputsDir); return err })
 	g.Go(func() error { _, err := database.LoadAndWriteSpells(helper, inputsDir); return err })
-	g.Go(func() error { _, err := database.LoadAndWriteConsumables(helper, inputsDir); return err })
-	if err := g.Wait(); err != nil {
-		log.Fatalf("failed to write the game files tables: %v", err)
-	}
 }
 
 // Drop sources from NPCs that are not in Forever although their zone is.

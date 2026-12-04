@@ -94,7 +94,7 @@ func TestHeaderLinesWriteTheGameStrings(t *testing.T) {
 }
 
 // A talent that changes a cost, a range or a cast time still changes it in the header, on the cost of the first bar
-// the spell spends and nothing after it.
+// the spell uses and nothing after it.
 func TestHeaderLinesKeepTheTalentModifiers(t *testing.T) {
 	const improvedHeroicStrike, hawkEye = 12282, 19498
 	flags := func(talent int32) (int32, []int) {

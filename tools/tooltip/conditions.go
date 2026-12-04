@@ -8,23 +8,19 @@ type Conditions struct {
 	Auras map[int64]Expr // $?a and $?p
 }
 
-type conditionProvider interface {
-	GetConditions() *Conditions
-}
-
 // The player's expression for a condition on a spell, an aura or a passive, or false where the maps hold none. A
 // provider with no conditions answers not ok and decides the condition itself.
 func (c *compiler) playerCondition(kind string, spellId int64) (symbol, bool) {
-	p, ok := c.provider.(conditionProvider)
-	if !ok || p.GetConditions() == nil {
+	conditions := c.provider.GetConditions()
+	if conditions == nil {
 		return symbol{}, false
 	}
 	var known map[int64]Expr
 	switch kind {
 	case "s":
-		known = p.GetConditions().Known
+		known = conditions.Known
 	case "a", "p":
-		known = p.GetConditions().Auras
+		known = conditions.Auras
 	default:
 		return symbol{}, false
 	}

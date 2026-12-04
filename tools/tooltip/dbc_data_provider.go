@@ -194,7 +194,7 @@ func (d DBCTooltipDataProvider) GetAttackPower() float64 {
 	return 1
 }
 
-// GetEffectScaledValue implements TooltipDataProvider.
+// An effect's amount plus its shares of the provider's attack power and spell power.
 func (d DBCTooltipDataProvider) GetEffectScaledValue(spellId int64, effectIdx int64) float64 {
 	amount := d.GetEffectAmount(spellId, effectIdx)
 	return amount.Base + d.GetAttackPower()*amount.AP + d.GetSpellDamage()*amount.SP

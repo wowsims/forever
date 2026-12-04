@@ -105,7 +105,7 @@ func operation(op string, fold func(...float64) float64, args ...symbol) symbol 
 	if allConst {
 		return constant(fold(values...))
 	}
-	return symbol{expr: map[string]Expr{"o": op, "a": exprs}}
+	return symbol{expr: exprOp(op, exprs...)}
 }
 
 func boolValue(b bool) float64 {
@@ -146,15 +146,16 @@ var folds = map[string]func(...float64) float64{
 
 func op(name string, args ...symbol) symbol {
 	// x*1 and x+0 are x: a coefficient of 1 or a talent multiplier no player can raise leaves the bare value.
-	if len(args) == 2 {
-		identity := map[string]float64{"*": 1, "+": 0}
-		if id, ok := identity[name]; ok {
-			if args[0].isConst() && args[0].c == id {
-				return args[1]
-			}
-			if args[1].isConst() && args[1].c == id {
-				return args[0]
-			}
+	if len(args) == 2 && (name == "*" || name == "+") {
+		id := 0.0
+		if name == "*" {
+			id = 1
+		}
+		if args[0].isConst() && args[0].c == id {
+			return args[1]
+		}
+		if args[1].isConst() && args[1].c == id {
+			return args[0]
 		}
 	}
 	return operation(name, folds[name], args...)
@@ -193,26 +194,38 @@ func schoolPower(school int32) string {
 	return "SP"
 }
 
-// The effect amounts a provider can split into the shares of the player's stats.
-type amountProvider interface {
+// What the compiler reads beyond String: effect amounts split into the shares of the player's stats, the spell
+// power coefficient on an effect whatever the effect does ($bc, which Prayer of Mending's dummy effect carries),
+// the talents' modifiers and what conditions read off the player.
+type compileProvider interface {
+	TooltipDataProvider
 	GetEffectAmount(spellId int64, effectIdx int64) EffectAmount
-}
-
-// The spell power coefficient a provider reads off an effect's row, whatever the effect does: $bc, which
-// Prayer of Mending's dummy effect carries.
-type coefficientProvider interface {
 	GetEffectBonusCoefficient(spellId int64, effectIdx int64) float64
+	GetModifiers() Modifiers
+	GetConditions() *Conditions
 }
 
 type compiler struct {
-	provider TooltipDataProvider
+	provider compileProvider
 	talents  map[int64]Talent // the talent ranks a condition on is left to the player
 	spellId  int64
 	vars     map[string]symbol
-	last     float64 // the last number written, which a plural form after it agrees with
+	last     float64       // the last number written, which a plural form after it agrees with
+	lastIf   *pluralChoice // where the last number is a branch's, the player's condition picks it
 	depth    int
 	included []error // the texts this one includes that did not compile
 	text     string  // the text as parsed, whose spaces the compiled text keeps
+}
+
+// The last number of each branch of a condition the player decides: Sap's $?s1310728[${2}][${1}] $ltarget:targets;
+// writes "2 targets" with the talent and "1 target" without it.
+type pluralChoice struct {
+	cond    Expr
+	yes, no float64
+}
+
+func (c *compiler) setLast(v float64) {
+	c.last, c.lastIf = v, nil
 }
 
 // A talent rank's spell as a condition reads it: Spell is the talent the trees offer, whose points must reach
@@ -225,11 +238,11 @@ type Talent struct {
 // The text of a spell's description, or of any text in its format, compiled for the site. A condition on a
 // talent rank in talents is left to the player's points; every other condition is decided the way String
 // decides it.
-func Compile(text string, provider TooltipDataProvider, spellId int64, talents map[int64]Talent) ([]Segment, error) {
+func Compile(text string, provider compileProvider, spellId int64, talents map[int64]Talent) ([]Segment, error) {
 	return compileAt(text, provider, spellId, talents, 0)
 }
 
-func compileAt(text string, provider TooltipDataProvider, spellId int64, talents map[int64]Talent, depth int) (segments []Segment, err error) {
+func compileAt(text string, provider compileProvider, spellId int64, talents map[int64]Talent, depth int) (segments []Segment, err error) {
 	// A row the grammar reads but this pass does not cover fails one tooltip, not the run.
 	defer func() {
 		if r := recover(); r != nil {
@@ -330,7 +343,7 @@ func merge(segments []Segment) []Segment {
 
 func (c *compiler) number(value symbol, decimals int, abs bool) Segment {
 	if value.isConst() {
-		c.last = value.c
+		c.setLast(value.c)
 		v := value.c
 		if abs {
 			v = math.Abs(v)
@@ -339,9 +352,9 @@ func (c *compiler) number(value symbol, decimals int, abs bool) Segment {
 		scale := math.Pow(10, float64(decimals))
 		return strconv.FormatFloat(math.Round(v*scale)/scale, 'f', decimals, 64)
 	}
-	c.last = 2 // a value only the player knows reads as plural
+	c.setLast(2) // a value only the player knows reads as plural
 	if plain := value.unmodified(); plain.isConst() {
-		c.last = plain.c // one only the player's modifiers change agrees with its value without them
+		c.setLast(plain.c) // one only the player's modifiers change agrees with its value without them
 	}
 	segment := map[string]Expr{"n": value.expr, "p": decimals}
 	if abs {
@@ -365,8 +378,15 @@ func (c *compiler) complex(v ComplexValue) []Segment {
 	case v.MathExpression != nil:
 		return []Segment{c.number(c.mathExpression(v.MathExpression), int(v.MathExpression.GetDecimalPlace()), false)}
 	case v.ShortTernary != nil:
-		ctx := &TooltipContext{DataProvider: c.provider, LastEval: c.last}
-		return []Segment{v.ShortTernary.String(ctx)}
+		word := func(last float64) string {
+			return v.ShortTernary.String(&TooltipContext{DataProvider: c.provider, LastEval: last})
+		}
+		if c.lastIf != nil {
+			if yes, no := word(c.lastIf.yes), word(c.lastIf.no); yes != no {
+				return []Segment{branch(c.lastIf.cond, []Segment{yes}, []Segment{no})}
+			}
+		}
+		return []Segment{word(c.last)}
 	case v.DescriptionRef != nil:
 		if c.depth > 3 {
 			return nil
@@ -387,7 +407,11 @@ func (c *compiler) complex(v ComplexValue) []Segment {
 
 func (c *compiler) ternary(t *Ternary) []Segment {
 	cond := c.boolExpression(t.BoolExpr)
+	// Each branch starts from the number before the condition, and a plural after it agrees with the taken one's.
+	before, beforeIf := c.last, c.lastIf
 	first := c.ast(t.FirstValue)
+	yes, yesIf := c.last, c.lastIf
+	c.last, c.lastIf = before, beforeIf
 	var second []Segment
 	if t.SecondValue.Chained != nil {
 		second = c.ternary(t.SecondValue.Chained)
@@ -396,12 +420,16 @@ func (c *compiler) ternary(t *Ternary) []Segment {
 	}
 	if cond.isConst() {
 		if cond.c != 0 {
+			c.last, c.lastIf = yes, yesIf
 			return first
 		}
 		return second
 	}
+	if yes != c.last {
+		c.lastIf = &pluralChoice{cond: cond.expr, yes: yes, no: c.last}
+	}
 	// An empty branch, $?$PL<10[]?, is an empty list: the UI renders whichever branch the player takes.
-	return []Segment{map[string]Expr{"if": cond.expr, "y": append([]Segment{}, first...), "n": append([]Segment{}, second...)}}
+	return []Segment{branch(cond.expr, append([]Segment{}, first...), append([]Segment{}, second...))}
 }
 
 // A text segment's value as a number, for a variable assigned from a branch or a word.
@@ -505,9 +533,7 @@ func (c *compiler) variable(name string) symbol {
 	case "procrppm":
 		return constant(c.provider.GetSpellPPM(c.spellId))
 	case "bc":
-		if p, ok := c.provider.(coefficientProvider); ok {
-			return constant(p.GetEffectBonusCoefficient(c.spellId, 0))
-		}
+		return constant(c.provider.GetEffectBonusCoefficient(c.spellId, 0))
 	}
 	return constant(0)
 }
@@ -558,13 +584,12 @@ func (c *compiler) spellValue(s *SimpleSpellValue) symbol {
 	return low
 }
 
-// The bottom and top of a spell value. An amount the sim rolls in a range, the store's, has two; any other
-// value is both.
+// The bottom and top of a spell value. An amount that rolls in a range, as the game files state it, has two; any
+// other value is both.
 func (c *compiler) spellRange(s *SimpleSpellValue) (symbol, symbol) {
 	ctx := &TooltipContext{DataProvider: c.provider, SpellId: c.spellId}
 	column := s.Selector.EffectColumn
-	scaling, ok := c.provider.(amountProvider)
-	if !ok || !strings.Contains("swomM", column) && column != "S" && column != "W" && column != "O" {
+	if !strings.Contains("swomM", column) && column != "S" && column != "W" && column != "O" {
 		value := c.modifiedValue(s, s.getSpellId(ctx), constant(s.Eval(ctx)))
 		return value, value
 	}
@@ -572,7 +597,7 @@ func (c *compiler) spellRange(s *SimpleSpellValue) (symbol, symbol) {
 	// $m and $M are the bottom and top of the roll, $s and $w both ends of it; the shares of the player's stats
 	// ride on each, so Frostbolt's ${$m2*$<frostdamage>} grows with frost spell power too.
 	spellId := s.getSpellId(ctx)
-	amount := scaling.GetEffectAmount(spellId, s.Selector.EffectIndex-1)
+	amount := c.provider.GetEffectAmount(spellId, s.Selector.EffectIndex-1)
 	low, high := amount.Base, amount.Base
 	switch {
 	case column == "m" || column == "M":
@@ -641,14 +666,14 @@ func (c *compiler) computedText(v *ComputedValue) []Segment {
 		value := c.spellValue(v.SpellValue)
 		switch column {
 		case "d", "D":
-			c.last = value.unmodified().c
+			c.setLast(value.unmodified().c)
 			if !value.isConst() {
 				return c.modifiedDuration(v.SpellValue, value.unmodified().c)
 			}
 			return []Segment{durationText(value.c)}
 		case "t", "T":
 			seconds := value.c / float64(time.Second)
-			c.last = seconds
+			c.setLast(seconds)
 			return []Segment{strconv.FormatFloat(math.Round(seconds*100)/100, 'f', -1, 64)}
 		case "e":
 			return []Segment{c.number(value, 1, false)}
@@ -658,7 +683,7 @@ func (c *compiler) computedText(v *ComputedValue) []Segment {
 			}
 		case "a", "A", "r", "R":
 			if value.isConst() {
-				c.last = value.c
+				c.setLast(value.c)
 				return []Segment{strconv.FormatFloat(math.Round(math.Abs(value.c)*100)/100, 'f', -1, 64)}
 			}
 		}

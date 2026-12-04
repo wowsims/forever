@@ -100,7 +100,8 @@ var shownItemTriggers = map[int]bool{0: true, 1: true, 2: true}
 // shows one, so any id a page shows has a tooltip. A condition on a rank of a talent the trees offer is left to the
 // player's points, one on a talent they do not offer is false; the game files rows give the header lines.
 func WriteTooltips(path string, helper *DBHelper, instance *dbc.DBC, treeTalents map[int32]int32, rawTalents []RawTalent, databases ...*proto.UIDatabase) error {
-	ids := map[int32]bool{}
+	named := itemDatabaseSpells(instance, databases...)
+	ids := maps.Clone(named)
 	inDatabase := map[int32]bool{}
 	var itemIDs, otherIDs []int32
 	for _, db := range databases {
@@ -115,13 +116,7 @@ func WriteTooltips(path string, helper *DBHelper, instance *dbc.DBC, treeTalents
 		}
 	}
 	for _, db := range databases {
-		for _, data := range db.SpellIcons {
-			ids[data.Id] = true
-		}
 		for _, enchant := range db.Enchants {
-			if enchant.SpellId != 0 {
-				ids[enchant.SpellId] = true
-			}
 			other(enchant.ItemId)
 		}
 		for _, consumable := range db.Consumables {
@@ -147,16 +142,6 @@ func WriteTooltips(path string, helper *DBHelper, instance *dbc.DBC, treeTalents
 	for _, id := range otherIDs {
 		if item, ok := every[id]; ok {
 			items[id] = item
-		}
-	}
-	for _, item := range items {
-		for _, spell := range item.Spells {
-			ids[spell[1]] = true
-		}
-	}
-	for _, set := range sets {
-		for _, bonus := range set.Bonuses {
-			ids[bonus[1]] = true
 		}
 	}
 	talents := map[int64]tooltip.Talent{}
@@ -203,7 +188,6 @@ func WriteTooltips(path string, helper *DBHelper, instance *dbc.DBC, treeTalents
 	if err := writeTooltipFile(path, tooltipFile{Spells: spells, Items: items, Sets: sets, Enchants: enchants}, len(failed)); err != nil {
 		return err
 	}
-	named := itemDatabaseSpells(instance, databases...)
 	for _, f := range failed {
 		if named[f.Spell] {
 			fmt.Printf("No tooltip text for %s, which the item database names (TestItemSpellTextsCompile fails on it)\n", f)
@@ -232,6 +216,10 @@ func WriteTooltips(path string, helper *DBHelper, instance *dbc.DBC, treeTalents
 func itemDatabaseSpells(instance *dbc.DBC, databases ...*proto.UIDatabase) map[int32]bool {
 	spells := map[int32]bool{}
 	ofItem := func(id int32) {
+		// An enchant with no item has ItemId 0, under which the game files list the item effects of no item.
+		if id == 0 {
+			return
+		}
 		for _, spell := range itemSpells(instance, id) {
 			spells[spell[1]] = true
 		}
@@ -289,7 +277,7 @@ func writeTooltipFile(path string, file tooltipFile, failed int) error {
 	return os.WriteFile(path, data, 0o644)
 }
 
-// Each spell's tooltip; with no headers, the tooltips go without their header lines.
+// Each spell's tooltip.
 func spellTooltips(instance *dbc.DBC, provider tooltip.DBCTooltipDataProvider, headers *tooltipHeaders, ids map[int32]bool, treeTalents map[int32]int32, talents map[int64]tooltip.Talent, skills map[int32]*itemRequirement) (map[int32]spellTooltip, []uncompiledText) {
 	tooltips := map[int32]spellTooltip{}
 	var failed []uncompiledText
@@ -592,7 +580,7 @@ func itemSpells(instance *dbc.DBC, id int32) (spells [][]int32) {
 }
 
 // The icon name the item database and the site's icon folder use for a listfile path: the file name without its
-// extension, lowercased, with its spaces as dashes (GetIconName).
+// extension, lowercased, with its spaces as dashes.
 func iconName(path string) string {
 	if path == "" {
 		return ""
@@ -606,7 +594,7 @@ func rankTexts(provider tooltip.DBCTooltipDataProvider, id int32, description st
 	if maxPoints < 2 || description == "" || spelldata.Find(id) == spelldata.Nil {
 		return nil
 	}
-	// A curve whose length disagrees with the tree's points panics in the ladder; that talent keeps the row's text.
+	// A curve whose length disagrees with the tree's points panics in the ladder; that talent keeps the spell's text.
 	defer func() {
 		if recover() != nil {
 			texts = nil

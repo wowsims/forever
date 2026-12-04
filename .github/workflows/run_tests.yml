@@ -408,7 +408,7 @@ jobs:
             # The buff manifest, the proto emitter, the buff generator's render and TS tests and
             # the tooltip compiler's tests need no game files database, and the database is not in
             # the repo, so the tests that do need it skip. One shard runs them.
-            - name: Test the buff generator
+            - name: Test the buff generator and the tooltip compiler
               if: matrix.shard == 0
               run: go test ./tools/database/... ./tools/gen_buffs_proto/... ./tools/tooltip/...
 

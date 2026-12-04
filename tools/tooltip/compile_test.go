@@ -54,6 +54,17 @@ func TestCompileTalentCondition(t *testing.T) {
 	compileCase(t, provider, 1310185, text, talents, player{points: map[int64]int{12295: 1}}, "You retain up to 25 Rage when you change Stances.")
 }
 
+// A plural after a condition agrees with the number of the branch the player takes, or of the one a decided
+// condition takes (Sap).
+func TestCompilePluralAfterACondition(t *testing.T) {
+	provider := fixtureProvider(fixtureRow{spell: dbc.Spell{ID: 2070}})
+	talents := map[int64]Talent{1310728: {Spell: 1310728, Rank: 1}}
+	text := "Only $?s1310728[${2}][${1}] $ltarget:targets; may be sapped at a time."
+	compileCase(t, provider, 2070, text, talents, player{}, "Only 1 target may be sapped at a time.")
+	compileCase(t, provider, 2070, text, talents, player{points: map[int64]int{1310728: 1}}, "Only 2 targets may be sapped at a time.")
+	compileCase(t, provider, 2070, text, nil, player{}, "Only 2 targets may be sapped at a time.")
+}
+
 func TestCompileDuration(t *testing.T) {
 	for _, c := range []struct {
 		ms   int32
@@ -290,7 +301,7 @@ type player struct {
 	points map[int64]int
 }
 
-func compileCase(t *testing.T, provider TooltipDataProvider, spellId int64, text string, talents map[int64]Talent, p player, want string) {
+func compileCase(t *testing.T, provider compileProvider, spellId int64, text string, talents map[int64]Talent, p player, want string) {
 	t.Helper()
 	segments, err := Compile(text, provider, spellId, talents)
 	if err != nil {
