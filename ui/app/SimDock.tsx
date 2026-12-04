@@ -14,7 +14,7 @@ import { SpecReleaseInfo } from './ReleaseInfo';
 import { SimPresetsDialog } from './SimPresetsDialog';
 import { SimRunActions } from './SimRunCard';
 import { SimSidebarBody } from './SimSidebarBody';
-import { SimTabsStrip, useSimSide } from './SimTabs';
+import { type SimSide, SimTabsStrip, useSideHidden } from './SimTabs';
 import { useUpgradesSlotRefs } from './UpgradesSlots';
 
 export interface SimDockProps {
@@ -28,7 +28,8 @@ export interface SimDockProps {
 const SHEET_CLASS = 'bottom-sim-dock z-sidebar max-h-4/5 shadow-popup';
 
 // A side's bar, hidden while the other side is open; its sheet closes with it.
-const useDockSheet = (hidden: boolean) => {
+const useDockSheet = (side: SimSide) => {
+	const hidden = useSideHidden(side);
 	const bar = useRef<HTMLDivElement>(null);
 	const [open, setOpen] = useState(false);
 	useEffect(() => {
@@ -55,8 +56,8 @@ const SheetToggle = ({ open, testId, children, ...trigger }: ComponentPropsWithR
 );
 
 // The single sim's result and actions; its sheet holds the rest of the sidebar.
-const SingleDockBar = ({ host, sim, spec, simReady, hidden }: SimDockProps & { host: SimHostObject<any>; hidden: boolean }) => {
-	const { open, barProps, sheetProps } = useDockSheet(hidden);
+const SingleDockBar = ({ host, sim, spec, simReady }: SimDockProps & { host: SimHostObject<any> }) => {
+	const { open, barProps, sheetProps } = useDockSheet('single');
 	const [presetsOpen, setPresetsOpen] = useState(false);
 	return (
 		<div {...barProps} data-testid="sim-dock-single-bar">
@@ -87,9 +88,9 @@ const SingleDockBar = ({ host, sim, spec, simReady, hidden }: SimDockProps & { h
 
 // The Upgrades run's count and button; its sheet holds the run panel. The Upgrades tab body fills all three slots, and
 // the sheet stays mounted while closed so the panel that portals the bar's button stays mounted with it.
-const UpgradesDockBar = ({ hidden }: { hidden: boolean }) => {
+const UpgradesDockBar = () => {
 	const slots = useUpgradesSlotRefs();
-	const { open, setOpen, barProps, sheetProps } = useDockSheet(hidden);
+	const { open, setOpen, barProps, sheetProps } = useDockSheet('upgrades');
 	// The run button is portalled in from the tab body, so React carries its clicks up that tree, not this one; a DOM
 	// listener hears them. A run's results fill the page behind the sheet, so starting one closes it.
 	const action = useCallback(
@@ -123,19 +124,16 @@ const UpgradesDockBar = ({ hidden }: { hidden: boolean }) => {
  * over the page with the rest of that side's sidebar. Both sides' bars stay mounted and the other one hides, as in the
  * aside. A sheet stays open through a press on its bar, so a run started from the bar fills the results it shows.
  */
-export const SimDock = ({ host, sim, spec, simReady }: SimDockProps) => {
-	const side = useSimSide();
-	return (
-		<div className="fixed inset-x-0 bottom-0 z-sim-dock flex h-sim-dock flex-col border-t border-border bg-background" data-testid="sim-dock">
-			{host ? (
-				<>
-					<SingleDockBar host={host} sim={sim} spec={spec} simReady={simReady} hidden={side !== 'single'} />
-					<UpgradesDockBar hidden={side !== 'upgrades'} />
-				</>
-			) : (
-				<div className="h-sim-dock-bar" />
-			)}
-			<SimTabsStrip placement="bottom" className="h-sim-dock-nav border-t border-border" />
-		</div>
-	);
-};
+export const SimDock = ({ host, sim, spec, simReady }: SimDockProps) => (
+	<div className="fixed inset-x-0 bottom-0 z-sim-dock flex h-sim-dock flex-col border-t border-border bg-background" data-testid="sim-dock">
+		{host ? (
+			<>
+				<SingleDockBar host={host} sim={sim} spec={spec} simReady={simReady} />
+				<UpgradesDockBar />
+			</>
+		) : (
+			<div className="h-sim-dock-bar" />
+		)}
+		<SimTabsStrip placement="bottom" className="h-sim-dock-nav border-t border-border" />
+	</div>
+);

@@ -1,14 +1,13 @@
 import i18n from '@i18n/config';
 import { usePlayer, useSim } from '@sim/context/SimHostContext';
-import { formatToNumber } from '@sim/utils/format';
 import { BooleanPicker } from '@ui-kit/BooleanPicker';
 import { Notice } from '@ui-kit/Notice';
-import { Spinner } from '@ui-kit/Spinner';
 
 import { useBulkState } from '../../hooks/useBulkState';
 import { setDropsCombinedGain } from '../../model/drops/settings';
 import { bulkIterationsLimit } from '../../model/run/limits';
-import { bulkDropsIterations } from '../../model/selectors';
+import { bulkDropsCandidates, bulkDropsIterations } from '../../model/selectors';
+import { BULK_COUNT_LIST_CLASS, BulkCountRow } from '../BulkCountRow';
 import { TotalIterations } from '../TotalIterations';
 
 export interface DropsRunCountViewProps {
@@ -46,21 +45,13 @@ export const DropsRunCountView = ({
 }: DropsRunCountViewProps) => {
 	const countPending = pending || !ready;
 	const overLimit = !countPending && iterations > iterationsLimit;
-	const warningText = i18n.t('bulk_tab.warning.iterations_limit', { limit: formatToNumber(iterationsLimit) });
-	const count = (testId: string, value: number) => (
-		<dd className="mb-0 text-right font-bold tabular-nums" data-testid={testId}>
-			{countPending ? <Spinner size="xs" /> : formatToNumber(value)}
-		</dd>
-	);
 
 	return (
 		<div className="grid gap-4" data-testid="drops-run-count">
-			<dl className="mb-0 grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2">
-				<dt className="font-normal">{runText('items_picked')}</dt>
-				{count('drops-run-picked', picked)}
-				<dt className="font-normal">{runText('candidates')}</dt>
-				{count('drops-run-candidates', candidates)}
-				<TotalIterations pending={countPending} iterations={iterations} overLimit={overLimit} warningText={warningText} />
+			<dl className={BULK_COUNT_LIST_CLASS}>
+				<BulkCountRow label={runText('items_picked')} value={picked} pending={countPending} testId="drops-run-picked" />
+				<BulkCountRow label={runText('candidates')} value={candidates} pending={countPending} testId="drops-run-candidates" />
+				<TotalIterations pending={countPending} iterations={iterations} overLimit={overLimit} iterationsLimit={iterationsLimit} />
 			</dl>
 			<BooleanPicker
 				id="drops-combined-gain"
@@ -97,8 +88,7 @@ export const DropsRunCount = ({ ready, picked, twoHanderSkipped }: Pick<DropsRun
 	const sim = useSim();
 	const player = usePlayer();
 	const pending = useBulkState(slice => slice.combinationsPending);
-	// Every candidate of the picks, cached or not; the iterations count only the uncached ones.
-	const candidates = useBulkState(slice => slice.combinations + slice.dropsCached);
+	const candidates = useBulkState(bulkDropsCandidates);
 	const iterations = useBulkState(bulkDropsIterations);
 	const error = useBulkState(slice => slice.combinationsError);
 	const combinedGain = useBulkState(slice => slice.dropsCombinedGain);

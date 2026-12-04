@@ -18,6 +18,7 @@ import { useBulkBuildsPlan } from '../../context/BulkBuildsContext';
 import { useBulkMode } from '../../hooks/useBulkMode';
 import { BULK_SETTINGS_GROUP, useBulkSettingsGroups } from '../../hooks/useBulkSettingsGroups';
 import { useBulkState } from '../../hooks/useBulkState';
+import { useCanRunDrops } from '../../hooks/useCanRunDrops';
 import { useDropsSetup } from '../../hooks/useDropsSetup';
 import type { BulkBuildsCount } from '../../model/builds/builds';
 import { dropsPickedItemIds, dropsTwoHanderSkipped } from '../../model/drops/items';
@@ -25,7 +26,7 @@ import { frozenItemSlot } from '../../model/gear/picker_groups';
 import { setBulkFrozenItem, setBulkFrozenWeaponSlot } from '../../model/gear/settings';
 import { runBulkBatch } from '../../model/run/run';
 import { bulkTopResults } from '../../model/run/top_results';
-import { bulkGearIterations, bulkRunLimits, canRunBatch, canRunBuildsBatch, canRunDropsBatch } from '../../model/selectors';
+import { bulkDropsCandidates, bulkGearIterations, bulkRunLimits, canRunBatch, canRunBuildsBatch } from '../../model/selectors';
 import { BatchEncounter } from '../BatchEncounter';
 import { DropsRunCount } from '../DropsRunCount';
 import { BulkTopResultsField } from './BulkTopResultsField';
@@ -189,10 +190,9 @@ const BulkSettingsContainer = ({ builds, drops, dock }: BulkSettingsContainerPro
 	const canRunGear = useBulkState(slice =>
 		canRunBatch(slice, combinationsLimit, iterationsLimit, bulkGearIterations(slice, bulkTopResults(powerTools, slice))),
 	);
-	const canRunDrops = useBulkState(slice => drops !== null && canRunDropsBatch(slice, drops.picked, combinationsLimit, iterationsLimit));
+	const canRunDrops = useCanRunDrops(drops?.picked ?? 0);
 	const isRunning = useBulkState(slice => slice.isRunning);
-	// Drops counts every candidate of the picks, the cached ones too.
-	const combinations = useBulkState(slice => slice.combinations + (drops === null ? 0 : slice.dropsCached));
+	const combinations = useBulkState(slice => (drops === null ? slice.combinations : bulkDropsCandidates(slice)));
 	const combinationsPending = useBulkState(slice => slice.combinationsPending);
 	const gear = usePlayerStore('gear');
 	const [openGroups, setOpenGroups] = useBulkSettingsGroups();

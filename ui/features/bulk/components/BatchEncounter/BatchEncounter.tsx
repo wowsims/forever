@@ -1,8 +1,8 @@
+import { EncounterChoice } from '@features/encounter/components/EncounterChoice';
 import { formatEncounterSummary } from '@features/encounter/model/encounter_list';
 import type { BulkEncounterRef } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { usePlayer } from '@sim/context/SimHostContext';
-import { ChoiceField } from '@ui-kit/ChoiceField';
 
 import { useBatchEncounter } from '../../hooks/useBatchEncounter';
 import { useBulkEncounters } from '../../hooks/useBulkEncounters';
@@ -24,24 +24,17 @@ export interface BatchEncounterViewProps {
 
 const t = (key: string) => i18n.t(`bulk_tab.settings.batch_encounter.${key}`);
 
-// The summary is hint text under the select, which a field description would draw as a filled box like an input.
 export const BatchEncounterView = ({ options, picked, summary, onChange }: BatchEncounterViewProps) => (
-	<div className="grid gap-1" data-testid="bulk-batch-encounter">
-		<ChoiceField
-			id="bulk-batch-encounter-pick"
-			label={t('label')}
-			labelTooltip={t('tooltip')}
-			options={options.map(({ ref, name }) => ({ value: ref, label: name }))}
-			value={picked}
-			equals={sameRef}
-			renderValue={({ label }) => <span className="truncate">{label}</span>}
-			aria-describedby="bulk-batch-encounter-summary"
-			onChange={onChange}
-		/>
-		<p id="bulk-batch-encounter-summary" className="mb-0 text-xs text-gray-400">
-			{summary}
-		</p>
-	</div>
+	<EncounterChoice
+		id="bulk-batch-encounter"
+		label={t('label')}
+		labelTooltip={t('tooltip')}
+		options={options.map(({ ref, name }) => ({ value: ref, label: name }))}
+		value={picked}
+		equals={sameRef}
+		summary={summary}
+		onChange={onChange}
+	/>
 );
 
 export const BatchEncounter = () => {

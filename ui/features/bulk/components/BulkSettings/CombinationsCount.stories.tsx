@@ -32,6 +32,10 @@ export const OverTheLimit: Story = { args: { combinations: 1200, iterations: 240
 
 export const OverTheLimitWithTopResults: Story = { args: { combinations: 1200, iterations: 2400000, topResultsHint: true } };
 
+export const NoCombination: Story = {
+	args: { combinations: 0, iterations: 0, error: 'No equippable pair of items available for grouped bulk slot 11.' },
+};
+
 export const Builds: Story = { args: { builds: BUILDS } };
 
 export const BuildsBeforeTheSimIsReady: Story = {

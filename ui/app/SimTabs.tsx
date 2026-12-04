@@ -19,6 +19,8 @@ export interface SimTabsProps {
 
 interface SimTabsListContextValue {
 	tabs: ReadonlyArray<SimTabDefProps>;
+	/** Every tab but the batch tab, which the side switch opens. */
+	singleTabs: ReadonlyArray<SimTabDefProps>;
 	openUpgradesSettings: () => void;
 }
 
@@ -39,6 +41,9 @@ export const useSimSide = () => use(SimSideContext);
 /** Renders its children on one side only, and unmounts them on the other. */
 export const SimSideOnly = ({ side, children }: { side: SimSide; children: ReactNode }) => (useSimSide() === side ? children : null);
 
+/** Whether `side` is the closed one, for a part that stays mounted on both sides and hides. */
+export const useSideHidden = (side: SimSide) => useSimSide() !== side;
+
 // `Tabs.Root` mounts with no `defs` at all (before a host exists) and keeps mounting through every later
 // render: swapping it out for a plain fragment on the render `defs` first arrives would remount the sidebar,
 // the header and `main`.
@@ -54,23 +59,27 @@ export const SimTabs = ({ defs, children }: SimTabsProps) => {
 	// Base UI fires `onValueChange` for a user interaction only, so a pane opening a sibling tab
 	// reports the page view through here instead. Stable, so a shell re-render unrelated to the tabs
 	// does not re-render every mounted pane through `TabActivationContext`.
+	const track = useCallback((id: string) => trackPageView(tabs.find(tab => tab.id === id)?.title ?? id, id), [tabs]);
 	const activate = useCallback(
 		(id: string) => {
 			setActiveId(id);
 			setUpgradesSettings(false);
 			if (id !== BULK_TAB_ID) setLastSingleId(id);
-			trackPageView(tabs.find(tab => tab.id === id)?.title ?? id, id);
+			track(id);
 		},
-		[tabs],
+		[track],
 	);
 	// Settings from the Upgrades strip: the side stays Upgrades, and Single sim does not return to it.
 	const openUpgradesSettings = useCallback(() => {
 		setActiveId(SETTINGS_TAB_ID);
 		setUpgradesSettings(true);
-		trackPageView(tabs.find(tab => tab.id === SETTINGS_TAB_ID)?.title ?? SETTINGS_TAB_ID, SETTINGS_TAB_ID);
-	}, [tabs]);
+		track(SETTINGS_TAB_ID);
+	}, [track]);
 
-	const listContextValue = useMemo(() => ({ tabs, openUpgradesSettings }), [tabs, openUpgradesSettings]);
+	const listContextValue = useMemo(
+		() => ({ tabs, singleTabs: tabs.filter(tab => tab.id !== BULK_TAB_ID), openUpgradesSettings }),
+		[tabs, openUpgradesSettings],
+	);
 
 	return (
 		<TabActivationContext value={activate}>
@@ -99,7 +108,7 @@ export const SimSideSwitch = ({ dock = false, className }: { dock?: boolean; cla
 	const activate = use(TabActivationContext);
 	const side = useSimSide();
 	const lastSingle = use(SimLastSingleTabContext);
-	const singleTabs = list?.tabs.filter(tab => tab.id !== BULK_TAB_ID) ?? [];
+	const singleTabs = list?.singleTabs ?? [];
 	if (!singleTabs.length || singleTabs.length === list?.tabs.length) return null;
 	const singleTabId = lastSingle ?? singleTabs[0].id;
 	const label = (value: SimSide, icon: 'user' | 'arrow-up') =>
@@ -125,7 +134,6 @@ export const SimTabsStrip = ({ placement, className }: SimTabsStripProps) => {
 	const side = useSimSide();
 	const activeId = use(SimActiveTabContext);
 	if (!list?.tabs.length) return null;
-	const singleTabs = list.tabs.filter(tab => tab.id !== BULK_TAB_ID);
 	const dock = placement === 'bottom';
 	const strip = (
 		<>
@@ -144,7 +152,7 @@ export const SimTabsStrip = ({ placement, className }: SimTabsStripProps) => {
 					placement={placement}
 					className={dock ? 'min-w-0 flex-1' : className}
 					testId="sim-tabs"
-					tabs={singleTabs.map(tab => ({ id: tab.id, label: tab.title, badge: tab.badge, renderTab: tab.renderTab }))}
+					tabs={list.singleTabs.map(tab => ({ id: tab.id, label: tab.title, badge: tab.badge }))}
 				/>
 			)}
 		</>

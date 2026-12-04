@@ -12,7 +12,7 @@ import { getGearIdentityKey } from '@sim/proto/items';
 import { bulkState, patchBulkState } from '@sim/settings/bulk_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { RequestTypes } from '@sim/sim_signal_manager';
-import type { BulkMode } from '@sim/state/sim_store';
+import type { BulkMode, BulkSlice } from '@sim/state/sim_store';
 import { BULK_SIM_DEFAULT_TOP_RESULTS } from '@sim/wasm/bulk_sim/constants_auto_gen';
 import { estimateBulkSimIterations, estimateRankToBaselineIterations } from '@sim/wasm/bulk_sim/estimate';
 import { ROUND_Z95 } from '@sim/wasm/rounds_constants_auto_gen';
@@ -29,7 +29,7 @@ import { dropsCombinedSets } from '../drops/combined';
 import { dropsGap } from '../drops/results';
 import { dropsRequestSettings } from '../drops/settings';
 import { createBulkSettingsProto } from '../gear/settings';
-import { bulkRunMode } from '../mode';
+import { BULK_MODE_FIELDS, bulkRunMode } from '../mode';
 import { type BulkFinishedRequest, rankEncounterResults } from '../results/results';
 import { hasPairedDiffToBaseline } from '../results/tie_chains';
 import { type CoreBulkSimResult, runCoreBulkSim as runCoreBulkSimImpl } from './core_sim';
@@ -460,8 +460,10 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 	};
 	// The progress dialog mounts on `isRunning` and takes the steps from the progress there, before the first stage reports.
 	setCandidateGearProgress(player);
-	const startedPatch = drops ? { dropsStarted: true } : builds ? { buildsStarted: true } : { gearStarted: true };
-	patchBulkState(player, { isRunning: true, ...startedPatch });
+	const modeFields = BULK_MODE_FIELDS[runMode];
+	const startPatch: Partial<Omit<BulkSlice, 'v'>> = { isRunning: true };
+	startPatch[modeFields.started] = true;
+	patchBulkState(player, startPatch);
 	run.abortController = new AbortController();
 	run.abortPromise = null;
 	const abortSignal = run.abortController.signal;
@@ -474,8 +476,9 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 	const dropsCombinedGain = drops && bulkState(player).dropsCombinedGain;
 	let dropsCombined: ReadonlyMap<string, BulkDropsCombined> | null = null;
 	const resultsPatch = (results: BulkEncounterResults[] | null) => {
-		if (drops) return { dropsResults: results, dropsRunSources, dropsRunFaction, dropsCombined };
-		return builds ? { buildsResults: results } : { gearResults: results };
+		const patch: Partial<Omit<BulkSlice, 'v'>> = drops ? { dropsRunSources, dropsRunFaction, dropsCombined } : {};
+		patch[modeFields.results] = results;
+		return patch;
 	};
 	const entries: BulkEncounterResults[] = [];
 	let runError: unknown = null;

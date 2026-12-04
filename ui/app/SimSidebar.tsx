@@ -7,7 +7,7 @@ import type { SimHostObject } from './individual_sim_ui';
 import { SpecReleaseInfo } from './ReleaseInfo';
 import { SimRunActions } from './SimRunCard';
 import { SimSidebarBody } from './SimSidebarBody';
-import { SimSideSwitch, useSimSide } from './SimTabs';
+import { SimSideSwitch, useSideHidden } from './SimTabs';
 import { useUpgradesSlotRefs } from './UpgradesSlots';
 
 export interface SimSidebarProps {
@@ -19,33 +19,30 @@ export interface SimSidebarProps {
 }
 
 // The single sim's run card, warnings and stats.
-const SingleSidebar = ({ host, sim, simReady, hidden }: Omit<SimSidebarProps, 'spec'> & { hidden: boolean }) => (
+const SingleSidebar = ({ host, sim, simReady }: Omit<SimSidebarProps, 'spec'>) => (
 	<div
-		className={clsx('@container flex-1 flex-col overflow-y-auto p-sidebar [&>*:not(:last-child)]:mb-4', hidden ? 'hidden' : 'flex')}
+		className={clsx('@container flex-1 flex-col overflow-y-auto p-sidebar [&>*:not(:last-child)]:mb-4', useSideHidden('single') ? 'hidden' : 'flex')}
 		data-testid="sim-sidebar-content">
 		<SimSidebarBody host={host} sim={sim} simReady={simReady} actions={host && <SimRunActions host={host} sim={sim} wrap className="w-full" />} />
 	</div>
 );
 
 // The Upgrades run panel's slot; the Upgrades tab body fills it.
-const UpgradesSidebar = ({ hidden }: { hidden: boolean }) => (
+const UpgradesSidebar = () => (
 	<div
 		ref={useUpgradesSlotRefs().panel}
-		className={clsx('flex-1 flex-col overflow-y-auto p-sidebar', hidden ? 'hidden' : 'flex')}
+		className={clsx('flex-1 flex-col overflow-y-auto p-sidebar', useSideHidden('upgrades') ? 'hidden' : 'flex')}
 		data-testid="sim-sidebar-upgrades"
 	/>
 );
 
 /** The aside from `lg` up. Both sides stay mounted and the other one hides, so flipping back keeps each side's state. */
-export const SimSidebar = ({ host, sim, spec, simReady }: SimSidebarProps) => {
-	const side = useSimSide();
-	return (
-		<aside className="sticky -top-px z-sidebar flex h-dvh max-w-100 flex-1 flex-col items-stretch bg-background" data-testid="sim-sidebar">
-			<SimTitleDropdown currentSpec={spec} />
-			<SimSideSwitch className="px-sidebar pt-sidebar" />
-			<SingleSidebar host={host} sim={sim} simReady={simReady} hidden={side !== 'single'} />
-			<UpgradesSidebar hidden={side !== 'upgrades'} />
-			{host && <SpecReleaseInfo spec={spec} className="border-t border-border px-sidebar py-2 text-xs text-muted" />}
-		</aside>
-	);
-};
+export const SimSidebar = ({ host, sim, spec, simReady }: SimSidebarProps) => (
+	<aside className="sticky -top-px z-sidebar flex h-dvh max-w-100 flex-1 flex-col items-stretch bg-background" data-testid="sim-sidebar">
+		<SimTitleDropdown currentSpec={spec} />
+		<SimSideSwitch className="px-sidebar pt-sidebar" />
+		<SingleSidebar host={host} sim={sim} simReady={simReady} />
+		<UpgradesSidebar />
+		{host && <SpecReleaseInfo spec={spec} className="border-t border-border px-sidebar py-2 text-xs text-muted" />}
+	</aside>
+);

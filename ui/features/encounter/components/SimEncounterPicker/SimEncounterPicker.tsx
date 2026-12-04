@@ -1,12 +1,9 @@
-import { Encounter } from '@generated/proto/common';
 import i18n from '@i18n/config';
-import { useSimHost, useSpecPresets } from '@sim/context/SimHostContext';
-import { ChoiceField } from '@ui-kit/ChoiceField';
-import { useMemo } from 'react';
-import { useStore } from 'zustand';
+import { useSimHost } from '@sim/context/SimHostContext';
 
-import { useSavedEncounter } from '../../hooks/useSavedEncounter';
-import { encounterContent, formatEncounterSummary, pickableEncounters } from '../../model/encounter_list';
+import { usePickableEncounters } from '../../hooks/usePickableEncounters';
+import { encounterContent, formatEncounterSummary } from '../../model/encounter_list';
+import { EncounterChoice } from '../EncounterChoice';
 
 const CUSTOM = -1;
 
@@ -20,35 +17,24 @@ export interface SimEncounterPickerViewProps {
 }
 
 export const SimEncounterPickerView = ({ names, picked, summary, onPick }: SimEncounterPickerViewProps) => (
-	<div className="grid gap-1" data-testid="sim-encounter">
-		<ChoiceField
-			id="sim-encounter-pick"
-			className="gap-0"
-			label={i18n.t('sidebar.encounter.label')}
-			labelTooltip={i18n.t('sidebar.encounter.tooltip')}
-			options={[
-				...(picked === CUSTOM ? [{ value: CUSTOM, label: i18n.t('common.custom') }] : []),
-				...names.map((name, index) => ({ value: index, label: name })),
-			]}
-			value={picked}
-			renderValue={({ label }) => <span className="truncate">{label}</span>}
-			aria-describedby="sim-encounter-summary"
-			onChange={index => index !== CUSTOM && onPick(index)}
-		/>
-		<p id="sim-encounter-summary" className="mb-0 text-xs text-gray-400">
-			{summary}
-		</p>
-	</div>
+	<EncounterChoice
+		id="sim-encounter"
+		className="gap-0"
+		label={i18n.t('sidebar.encounter.label')}
+		labelTooltip={i18n.t('sidebar.encounter.tooltip')}
+		options={[
+			...(picked === CUSTOM ? [{ value: CUSTOM, label: i18n.t('common.custom') }] : []),
+			...names.map((name, index) => ({ value: index, label: name })),
+		]}
+		value={picked}
+		summary={summary}
+		onChange={index => index !== CUSTOM && onPick(index)}
+	/>
 );
 
 export const SimEncounterPicker = () => {
 	const { sim } = useSimHost();
-	const presets = useSpecPresets();
-	const { entries: saved } = useSavedEncounter();
-	const live = useStore(sim.store, state => state.encounter);
-
-	const encounters = useMemo(() => pickableEncounters(presets.encounters, saved), [presets, saved]);
-	const current = useMemo(() => Encounter.create(live), [live]);
+	const { current, encounters } = usePickableEncounters();
 	const liveContent = encounterContent(current);
 
 	return (
