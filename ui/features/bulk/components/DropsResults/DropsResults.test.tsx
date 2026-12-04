@@ -134,9 +134,15 @@ const mount = ({
 
 const cards = () => screen.queryAllByTestId('drops-boss-card');
 const cardLabels = () => cards().map(card => within(card).getByTestId('drops-boss-label').textContent);
-const resultRows = () => screen.queryAllByTestId('drops-result-row');
-const rowIds = () => resultRows().map(row => (row.hasAttribute('data-current') ? 'current' : Number(row.getAttribute('data-item-id'))));
-const rowOf = (id: number) => resultRows().find(row => row.getAttribute('data-item-id') === String(id))!;
+const resultRows = () => screen.queryAllByTestId('bulk-sim-result-root');
+// A row reads as the current gear's by its label, and as an item's by the name its label shows.
+const isCurrentRow = (row: HTMLElement) => within(row).queryByText('bulk_tab.results.current_gear') !== null;
+const rowItemId = (row: HTMLElement) => {
+	const label = within(row).getByTestId('drops-item-label');
+	return dropsItemsFixture().find(item => within(label).queryByText(item.name) !== null)?.id;
+};
+const rowIds = () => resultRows().map(row => (isCurrentRow(row) ? 'current' : rowItemId(row)));
+const rowOf = (id: number) => resultRows().find(row => !isCurrentRow(row) && rowItemId(row) === id)!;
 const view = (name: string) => screen.getByRole('button', { name: `${RESULTS}.view.${name}` });
 
 beforeEach(() => {
@@ -262,7 +268,6 @@ describe('DropsResults', () => {
 		fireEvent.click(view('items'));
 
 		const current = resultRows()[4];
-		expect(current.hasAttribute('data-current')).toBe(true);
 		expect(within(current).getByTestId('bulk-equip-btn').hasAttribute('data-hidden')).toBe(true);
 		expect(within(current).getByText('bulk_tab.results.current_gear')).toBeTruthy();
 		expect(within(current).queryAllByTestId('bulk-result-item')).toHaveLength(0);
@@ -505,15 +510,17 @@ describe('DropsResults', () => {
 		expect(icon.hasAttribute('data-tooltip-content')).toBe(false);
 	});
 
-	it('names a row’s new item beside its slot, with its slot and first source under it and every source in its tooltip', () => {
+	it('names a row’s new item beside its slot, with its slot and first source under it and every source behind its +N', async () => {
 		mount({ view: 'items' });
 
-		const row = rowOf(FELSTRIKER);
-		const label = within(row).getByTestId('drops-item-label');
+		const label = within(rowOf(FELSTRIKER)).getByTestId('drops-item-label');
 		expect(label.firstElementChild!.textContent).toBe('Felstriker');
-		const detail = label.lastElementChild!;
-		expect(detail.textContent).toBe(`${translateSlotName(ItemSlot.ItemSlotMainHand)} · ${names.npc(REND)} +1`);
-		expect(detail.getAttribute('data-tooltip-content')).toBe(`${names.npc(REND)}\n${names.npc(RIVENDARE)}`);
+		expect(label.lastElementChild!.textContent).toBe(`${translateSlotName(ItemSlot.ItemSlotMainHand)} · ${names.npc(REND)}+1`);
+
+		fireEvent.click(within(label).getByRole('button', { name: 'gear_tab.gear_picker.more_sources#1' }));
+
+		const list = await screen.findByTestId('drops-source-list');
+		expect(within(list).getAllByRole('listitem').map(item => item.textContent)).toEqual([names.npc(REND), names.npc(RIVENDARE)]);
 	});
 
 	it('draws only the slots a row changes', () => {

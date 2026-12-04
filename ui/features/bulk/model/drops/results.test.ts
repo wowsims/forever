@@ -2,6 +2,7 @@ import { DistributionMetrics } from '@generated/proto/api';
 import { Faction, HandType, ItemSlot, ItemType } from '@generated/proto/common';
 import { type UIItem, UIItem_FactionRestriction, UIItemSource } from '@generated/proto/ui';
 import type { BulkDropsCombined, BulkRankedResult, TopGearResult } from '@sim/bulk/types';
+import type { Database } from '@sim/proto/database';
 import { EquippedItem } from '@sim/proto/equipped_item';
 import { Gear } from '@sim/proto/gear';
 import { ROUND_Z95 } from '@sim/wasm/rounds_constants_auto_gen';
@@ -14,17 +15,23 @@ import { rankEncounterResults } from '../results/results';
 import { baselineSignificance } from '../results/tie_chains';
 import { wornIdSet } from './items';
 import {
+	dropsCombinedView,
 	dropsGap,
 	dropsItemChains,
 	dropsItemLookup,
+	dropsItemName,
 	dropsNewItem,
 	dropsOrderedGroups,
 	dropsResultItems,
+	dropsRowDetails,
 	dropsRowDps,
+	dropsRunGroups,
 	type DropsSourceGroup,
 	dropsSourceGroups,
+	dropsSourceText,
 	dropsSummary,
 } from './results';
+import { dropsSourceLabel } from './sources';
 
 const REND_KEY = `drop:${BLACKROCK_SPIRE}:${REND}`;
 const RIVENDARE_KEY = `drop:${STRATHOLME}:${RIVENDARE}`;
@@ -343,6 +350,68 @@ describe('dropsItemLookup', () => {
 		expect(lookup(hordeOnly.id)).toBeUndefined();
 		expect(lookup(mixed.id)?.sources).toEqual([drop(BLACKROCK_SPIRE, REND)]);
 		expect(lookup(later.id)).toBe(later);
+	});
+});
+
+describe('dropsRunGroups', () => {
+	it('builds the run’s cards from the sources and the faction it started with', () => {
+		const hordeOnly = makeUIItem({ id: 210, reqLvl: 60, factionRestriction: UIItem_FactionRestriction.HORDE_ONLY, sources: [drop(BLACKROCK_SPIRE, REND)] });
+		const all = [...[...ITEMS.values()].map(entry => ({ ...entry, reqLvl: 60 })), hordeOnly];
+		const db = {
+			getAllItems: () => all,
+			getItemById: (id: number) => all.find(entry => entry.id === id),
+			getZone: (id: number) => ({ name: names.zone(id) }),
+			getNpc: (id: number) => ({ name: names.npc(id) }),
+			getRepFaction: () => undefined,
+		} as unknown as Database;
+
+		const run = dropsRunGroups(db, RESULTS, [...RUN_SOURCES], Faction.Alliance);
+
+		expect(run.items).toEqual(ITEM_RESULTS);
+		expect(run.groups.map(group => group.key)).toEqual(GROUPS.map(group => group.key));
+		expect(run.itemById(hordeOnly.id)).toBeUndefined();
+		expect(run.names.npc(REND)).toBe(names.npc(REND));
+	});
+});
+
+describe('dropsItemName', () => {
+	it('names an item the lookup does not resolve by its id', () => {
+		expect([dropsItemName(FELSTRIKER.id, itemById), dropsItemName(999, itemById)]).toEqual([FELSTRIKER.name, '#999']);
+	});
+});
+
+describe('dropsSourceText', () => {
+	it('names a drop by its boss, and any other source with its category', () => {
+		const quest = `quest:${BLACKROCK_SPIRE}`;
+		expect(dropsSourceText(REND_KEY, names)).toBe(names.npc(REND));
+		expect(dropsSourceText(quest, names)).toBe(`${names.zone(BLACKROCK_SPIRE)} (${dropsSourceLabel(quest, names).detail})`);
+	});
+});
+
+describe('dropsRowDetails', () => {
+	it('finds a row’s new item, the slot it sits in, and the run’s sources of it', () => {
+		const details = dropsRowDetails(RESULTS, RUN_SOURCES, names, itemById);
+		const rowOf = (entry: UIItem) => RESULTS.chains.flat().find(row => dropsNewItem(row.gear, wornIdSet(CURRENT_GEAR))?.id === entry.id)!;
+		const [felstriker, helm] = [rowOf(FELSTRIKER), rowOf(HELM)];
+
+		expect(details.get(felstriker)).toEqual({
+			newItem: FELSTRIKER_GEAR.getEquippedItem(ItemSlot.ItemSlotMainHand),
+			slot: ItemSlot.ItemSlotMainHand,
+			sources: [names.npc(REND), names.npc(RIVENDARE)],
+		});
+		expect(details.get(helm)!.sources).toEqual([]);
+		expect(details.get(CURRENT)).toEqual({ newItem: null, slot: undefined, sources: [] });
+	});
+});
+
+describe('dropsCombinedView', () => {
+	it('shows a set’s DPS on the current gear’s and its gain and margin in % of its own baseline, naming its items', () => {
+		const set: BulkDropsCombined = { itemIds: [FELSTRIKER.id, 999], leftOutIds: [RING.id], gain: 19, margin: 1.9, baselineDps: 760 };
+		const view = dropsCombinedView(set, CURRENT_DPS, itemById);
+
+		expect(view).toMatchObject({ dps: CURRENT_DPS + 19, proven: true, items: [FELSTRIKER.name, '#999'], leftOut: [RING.name] });
+		expect(view.pct).toBeCloseTo(2.5);
+		expect(view.marginPct).toBeCloseTo(0.25);
 	});
 });
 

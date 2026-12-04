@@ -2,7 +2,7 @@ import { formatEncounterDuration } from '@features/encounter/model/encounter_lis
 import i18n from '@i18n/config';
 import type { BulkEncounterResults } from '@sim/bulk/types';
 import type { Gear } from '@sim/proto/gear';
-import { formatDeltaText, formatToNumber, formatToPercent } from '@sim/utils/format';
+import { formatDeltaText, formatToNumber } from '@sim/utils/format';
 import { Dialog } from '@ui-kit/Dialog';
 import { useMemo } from 'react';
 
@@ -13,7 +13,7 @@ import { rotationLabel } from '../../model/builds/rotations';
 import { settingsLabel } from '../../model/builds/settings_entries';
 import { talentsLabel } from '../../model/builds/talents';
 import { changedEnchantLabels, changedItemLabels, compareMatrix, type GainTint, type MatrixCell } from '../../model/results/compare';
-import { formatBulkDps } from '../../model/results/format';
+import { formatBulkDps, formatBulkPct } from '../../model/results/format';
 import { BulkCompareTable, type BulkCompareTableProps } from '../BulkCompareTable';
 
 const t = (key: string, options: Record<string, unknown> = {}) => i18n.t(`bulk_tab.compare.${key}`, options);
@@ -24,8 +24,6 @@ const currentGearLabel = () => i18n.t('bulk_tab.results.current_gear');
 
 const shortLabel = (number: number) => t('short_set', { number });
 
-const gainLabel = (gainPct: number) => formatToPercent(gainPct, { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero' });
-
 // The rank and DPS with the fight-to-fight spread, the ± the sim results card shows, then the gain over the reference:
 // the current gear, or the encounter's best set when the batch did not sim the current setup. The percentage is the
 // cell's own, of the reference's DPS.
@@ -35,7 +33,7 @@ const cellTooltip = ({ result, rank, gainPct }: MatrixCell, entry: BulkEncounter
 	const dps = formatBulkDps(avg);
 	const spread = t('readout_spread', { spread: formatToNumber(stdev, { maximumFractionDigits: 0 }) });
 	if (rank === null) return `${t('readout_current', { dps })} ${spread}`;
-	return `${t('readout_rank', { rank, dps })} ${spread} · ${formatDeltaText(base.avg, avg, 2, undefined, true).text} (${gainLabel(gainPct)})`;
+	return `${t('readout_rank', { rank, dps })} ${spread} · ${formatDeltaText(base.avg, avg, 2, undefined, true).text} (${formatBulkPct(gainPct)})`;
 };
 
 // A set that changes no item (current gear under another talent setup) says so, as the result rows do.
@@ -67,7 +65,7 @@ const tableProps = (entries: readonly BulkEncounterResults[]): BulkCompareTableP
 			cells: cells.map(
 				(cell, index) =>
 					cell && {
-						gain: gainLabel(cell.gainPct),
+						gain: formatBulkPct(cell.gainPct),
 						dps: formatBulkDps(cell.result.dpsMetrics.avg),
 						tint: cell.tint,
 						best: cell.best,

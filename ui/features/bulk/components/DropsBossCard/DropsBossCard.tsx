@@ -1,16 +1,16 @@
+import type { UIItem } from '@generated/proto/ui';
 import i18n from '@i18n/config';
-import { ActionId } from '@sim/proto/action_id';
 import { formatToNumber } from '@sim/utils/format';
 import { Button } from '@ui-kit/Button';
 import { Icon } from '@ui-kit/Icon';
-import { ItemCellIcon } from '@ui-kit/ItemCell';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
-import { WowheadAnchor } from '@ui-kit/WowheadAnchor';
 import clsx from 'clsx';
 import { useId } from 'react';
 
+import type { DropsCombinedView } from '../../model/drops/results';
 import type { DropsSourceLabel } from '../../model/drops/sources';
 import { formatBulkDps, formatBulkPct } from '../../model/results/format';
+import { DropsItemIcon } from '../DropsItemIcon';
 
 export interface DropsBossCardViewProps {
 	/** Null hides it. */
@@ -19,10 +19,9 @@ export interface DropsBossCardViewProps {
 	/** Every item the source dropped, best first, then the worn ones. */
 	strip: ReadonlyArray<{
 		itemId: number;
-		icon: string;
+		/** Undefined when the database does not hold the item. */
+		item: UIItem | undefined;
 		name: string;
-		/** Absent when the database does not hold the item. */
-		ilvl?: number;
 		gainPct: number | null /* null: worn */;
 		upgrade: boolean;
 		/** Equips the item's best row; absent on a worn item. */
@@ -30,12 +29,8 @@ export interface DropsBossCardViewProps {
 	}>;
 	/** Null on a card with no upgrade. */
 	best: { dps: number; pct: number } | null;
-	/**
-	 * The source's upgrades simmed together as one set; absent when the run simmed none for it. `marginPct` is the gain's
-	 * 95% margin in the same %, 0 to leave it out; `proven` when the gain clears that margin, as a single upgrade must;
-	 * `leftOut` names the upgrades a conflict kept out.
-	 */
-	combined?: { dps: number; pct: number; marginPct: number; proven: boolean; items: readonly string[]; leftOut: readonly string[] } | null;
+	/** The source's upgrades simmed together as one set; absent when the run simmed none for it. */
+	combined?: DropsCombinedView | null;
 	selected: boolean;
 	onSelect: () => void;
 }
@@ -44,8 +39,6 @@ const t = (key: string, options: { count?: number; name?: string; items?: string
 	i18n.t(`bulk_tab.drops.results.${key}`, options);
 
 // "N / M upgrades", plural on M: N counts the strip's upgrades, M its items, worn ones included.
-// Each strip icon is a fixed tile linked to the item's wowhead page, whose tooltip it shows, so an icon that fails to load
-// keeps its place over its %.
 // The card selects through a button laid under its content, so each icon's [+] equip button can sit on top of it.
 export const DropsBossCardView = ({ rank, label, strip, best, combined, selected, onSelect }: DropsBossCardViewProps) => {
 	const tooltipId = useId();
@@ -88,19 +81,13 @@ export const DropsBossCardView = ({ rank, label, strip, best, combined, selected
 						data-item-id={entry.itemId}
 						data-worn={entry.gainPct === null ? '' : undefined}
 						data-upgrade={entry.upgrade ? '' : undefined}>
-						<ItemCellIcon ilvl={entry.ilvl} size="md">
-							<WowheadAnchor
-								className={clsx(
-									'pointer-events-auto block size-full bg-surface bg-cover bg-center',
-									entry.gainPct === null && 'opacity-50',
-									entry.upgrade && 'ring-1 ring-success',
-								)}
-								testId="drops-boss-strip-icon"
-								href={ActionId.makeItemUrl(entry.itemId)}
-								icon={false}
-								aria-label={entry.name}
-								style={entry.icon ? { backgroundImage: `url('${entry.icon}')` } : undefined}
-							/>
+						<DropsItemIcon
+							id={entry.itemId}
+							item={entry.item}
+							name={entry.name}
+							size="md"
+							className={clsx('pointer-events-auto', entry.gainPct === null && 'opacity-50', entry.upgrade && 'ring-1 ring-success')}
+							testId="drops-boss-strip-icon">
 							{entry.onEquip && (
 								<Button
 									variant="unstyled"
@@ -112,7 +99,7 @@ export const DropsBossCardView = ({ rank, label, strip, best, combined, selected
 									<Icon name="plus" />
 								</Button>
 							)}
-						</ItemCellIcon>
+						</DropsItemIcon>
 						<span className={clsx('whitespace-nowrap tabular-nums', entry.upgrade ? 'text-success' : 'text-gray-400')}>
 							{entry.gainPct === null ? t('worn') : formatBulkPct(entry.gainPct)}
 						</span>

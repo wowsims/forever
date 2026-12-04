@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { dropsCardsFixture } from '@testing/storybook/fixtures/bulk-drops';
+import { makeUIItem } from '@testing/storybook/fixtures/protos';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
 import { DropsBossCardView } from './DropsBossCard';
@@ -50,7 +51,16 @@ export const CombinedGain: Story = {
 export const CombinedGainPartial: Story = {
 	args: {
 		...second,
-		strip: [...second.strip, { itemId: 2004, icon: second.strip[1].icon, name: 'Dracorian Gauntlets', ilvl: 63, gainPct: 0.2, upgrade: true }],
+		strip: [
+			...second.strip,
+			{
+				itemId: 2004,
+				item: makeUIItem({ id: 2004, name: 'Dracorian Gauntlets', icon: 'inv_gauntlets_29', ilvl: 63 }),
+				name: 'Dracorian Gauntlets',
+				gainPct: 0.2,
+				upgrade: true,
+			},
+		],
 		combined: {
 			dps: 768.2,
 			pct: 2.43,
@@ -75,16 +85,18 @@ export const Unranked: Story = { args: { rank: null } };
 /** No upgrade: the card dims and names no best gain. */
 export const NoUpgrade: Story = { args: none };
 
+const noIcon = (id: number, name: string, ilvl: number) => ({ itemId: id, item: makeUIItem({ id, name, icon: '', ilvl }), name });
+
 /** Items with no icon keep their tile and item level, so each % stays under its own item. */
 export const MissingIcons: Story = {
 	args: {
 		...none,
 		label: { label: 'Darkmaster Gandling', detail: 'Scholomance' },
 		strip: [
-			{ itemId: 1, icon: '', name: 'Missing icon', ilvl: 61, gainPct: -3.43, upgrade: false },
-			{ itemId: 2, icon: second.strip[0].icon, name: second.strip[0].name, ilvl: second.strip[0].ilvl, gainPct: -18.2, upgrade: false },
-			{ itemId: 3, icon: '', name: 'Missing icon too', ilvl: 63, gainPct: -25.35, upgrade: false },
-			{ itemId: 4, icon: '', name: 'Worn, missing icon', ilvl: 58, gainPct: null, upgrade: false },
+			{ ...noIcon(1, 'Missing icon', 61), gainPct: -3.43, upgrade: false },
+			{ ...second.strip[0], itemId: 2, gainPct: -18.2, upgrade: false },
+			{ ...noIcon(3, 'Missing icon too', 63), gainPct: -25.35, upgrade: false },
+			{ ...noIcon(4, 'Worn, missing icon', 58), gainPct: null, upgrade: false },
 		],
 	},
 };

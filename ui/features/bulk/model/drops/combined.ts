@@ -5,9 +5,7 @@ import type { Database } from '@sim/proto/database';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import { Gear } from '@sim/proto/gear';
 
-import { dropsGap, dropsItemLookup, dropsResultItems, type DropsSourceGroup, dropsSourceGroups } from './results';
-import { dropsLevelItemById } from './settings';
-import { dropsNamesOf } from './sources';
+import { byGain, dropsRunGroups, type DropsSourceGroup } from './results';
 
 export interface DropsCombinedSet {
 	gear: Gear;
@@ -31,7 +29,6 @@ const excludesEachOther = (item: UIItem, other: UIItem) =>
  */
 const dropsCombinedSet = (group: DropsSourceGroup, results: BulkResults): DropsCombinedSet | null => {
 	const { currentGear, originalGearResults: current } = results;
-	const byGain = (rows: readonly BulkRankedResult[]) => [...rows].sort((a, b) => dropsGap(b, current) - dropsGap(a, current));
 	let slots: Partial<Record<ItemSlot, EquippedItem | null>> | null = null;
 	const taken = new Set<ItemSlot>();
 	const itemIds: number[] = [];
@@ -44,7 +41,7 @@ const dropsCombinedSet = (group: DropsSourceGroup, results: BulkResults): DropsC
 		return !incoming.some(item => kept.some(other => excludesEachOther(item, other)));
 	};
 	for (const entry of group.items.filter(item => item.upgrade).sort((a, b) => b.gain - a.gain)) {
-		const pick = byGain(entry.upgradeRows)
+		const pick = byGain(entry.upgradeRows, current)
 			.map(row => ({ row, changed: changedSlots(row.gear, currentGear) }))
 			.find(({ row, changed }) => fits(row, changed));
 		if (!pick) {
@@ -61,15 +58,9 @@ const dropsCombinedSet = (group: DropsSourceGroup, results: BulkResults): DropsC
 	return slots && itemIds.length > 1 ? { gear: new Gear(slots), itemIds, leftOutIds } : null;
 };
 
-/** By source card key, each card of a Drops run with more than one upgrade and a set of two or more, the cards built as `DropsResults` builds them. */
+/** By source card key, each card of a Drops run with more than one upgrade and a set of two or more, of the cards `dropsRunGroups` builds. */
 export const dropsCombinedSets = (db: Database, results: BulkResults, runSources: readonly string[], runFaction: Faction): Map<string, DropsCombinedSet> => {
-	const groups = dropsSourceGroups(
-		dropsResultItems(results),
-		new Set(runSources),
-		results.currentGear,
-		dropsItemLookup(dropsLevelItemById(db), runFaction),
-		dropsNamesOf(db),
-	);
+	const { groups } = dropsRunGroups(db, results, runSources, runFaction);
 	return new Map(
 		groups.flatMap(group => {
 			const set = group.upgrades > 1 ? dropsCombinedSet(group, results) : null;

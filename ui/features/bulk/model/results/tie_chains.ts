@@ -1,9 +1,19 @@
 import type { TopGearResult } from '@sim/bulk/types';
-import { zTest } from '@sim/utils/math';
+import { stDevToConf95, zTest } from '@sim/utils/math';
 import { ROUND_Z95 } from '@sim/wasm/rounds_constants_auto_gen';
 
 /** A row's own iteration count, or `fallback` for a result that carries none. */
 export const rowIterations = (result: TopGearResult, fallback: number): number => result.dpsMetrics.aggregatorData?.n || fallback;
+
+/** The 95% confidence interval of a row's own mean, at its own iteration count. */
+export const rowConf95 = (row: TopGearResult, iterations: number): number => stDevToConf95(row.dpsMetrics.stdev, rowIterations(row, iterations));
+
+/** The 95% margin of a row's paired difference to the baseline; 0 on a row with no paired error. */
+export const pairedMargin95 = (row: TopGearResult): number => ROUND_Z95 * (row.pairedErrorToBaseline ?? 0);
+
+/** The unpaired two-sample z-test on two rows' means, each at its own iteration count. */
+export const rowsZTest = (a: TopGearResult, b: TopGearResult, iterations: number): { z: number; isDiff: boolean } =>
+	zTest(rowIterations(a, iterations), a.dpsMetrics.avg, a.dpsMetrics.stdev, rowIterations(b, iterations), b.dpsMetrics.avg, b.dpsMetrics.stdev);
 
 /** A paired error > 0 and a paired difference other than 0: a decoded response holds 0 for a difference the backend never set. */
 export const hasPairedDiffToBaseline = (row: TopGearResult): row is TopGearResult & { pairedErrorToBaseline: number; pairedDpsDiffToBaseline: number } =>
@@ -23,11 +33,10 @@ export const simsAsBaseline = (row: TopGearResult, baseline: TopGearResult): boo
 export const baselineSignificance = (row: TopGearResult, baseline: TopGearResult, iterations: number): { z: number; isDiff: boolean } => {
 	if (hasPairedDiffToBaseline(row)) {
 		const gap = Math.abs(row.pairedDpsDiffToBaseline);
-		return { z: gap / row.pairedErrorToBaseline, isDiff: gap > ROUND_Z95 * row.pairedErrorToBaseline };
+		return { z: gap / row.pairedErrorToBaseline, isDiff: gap > pairedMargin95(row) };
 	}
 	if (simsAsBaseline(row, baseline)) return { z: 0, isDiff: false };
-	const n = (result: TopGearResult) => rowIterations(result, iterations);
-	return zTest(n(row), row.dpsMetrics.avg, row.dpsMetrics.stdev, n(baseline), baseline.dpsMetrics.avg, baseline.dpsMetrics.stdev);
+	return rowsZTest(row, baseline, iterations);
 };
 
 /** Whether `baselineSignificance` cannot tell the row apart from the baseline. */
@@ -48,20 +57,13 @@ const pairTied = (first: TopGearResult, row: TopGearResult, baseline: TopGearRes
 		const other = first === baseline ? row : first;
 		if (other.pairedErrorToBaseline) {
 			const gap = hasPairedDiffToBaseline(other) ? other.pairedDpsDiffToBaseline : first.dpsMetrics.avg - row.dpsMetrics.avg;
-			return Math.abs(gap) <= ROUND_Z95 * other.pairedErrorToBaseline;
+			return Math.abs(gap) <= pairedMargin95(other);
 		}
 		if (simsAsBaseline(other, baseline)) return true;
 	} else if (first.tieGroup && row.tieGroup) {
 		return first.tieGroup === row.tieGroup;
 	}
-	return !zTest(
-		rowIterations(first, iterations),
-		first.dpsMetrics.avg,
-		first.dpsMetrics.stdev,
-		rowIterations(row, iterations),
-		row.dpsMetrics.avg,
-		row.dpsMetrics.stdev,
-	).isDiff;
+	return !rowsZTest(first, row, iterations).isDiff;
 };
 
 /**

@@ -1,16 +1,17 @@
-import type { Faction } from '@generated/proto/common';
+import type { Faction, ItemSlot } from '@generated/proto/common';
 import type { UIItem } from '@generated/proto/ui';
 import type { BulkDropsCombined, BulkRankedResult, BulkResults, TopGearResult } from '@sim/bulk/types';
+import type { Database } from '@sim/proto/database';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import type { Gear } from '@sim/proto/gear';
 import type { BulkDropsOrder } from '@sim/state/sim_store';
 import { pushTo } from '@sim/utils/collections';
-import { stDevToConf95 } from '@sim/utils/math';
-import { ROUND_Z95 } from '@sim/wasm/rounds_constants_auto_gen';
+import { percentOf } from '@sim/utils/math';
 
-import { buildTieChains, hasPairedDiffToBaseline, isTiedWithBaseline, rowIterations, simsAsBaseline } from '../results/tie_chains';
+import { buildTieChains, hasPairedDiffToBaseline, isTiedWithBaseline, pairedMargin95, rowConf95, simsAsBaseline } from '../results/tie_chains';
 import { dropsFactionItems, wornIdSet } from './items';
-import { dropsItemSourceKeys, type DropsNames, type DropsSourceLabel, dropsSourceLabel } from './sources';
+import { dropsLevelItemById } from './settings';
+import { dropsItemSourceKeys, type DropsNames, dropsNamesOf, type DropsSourceLabel, dropsSourceLabel } from './sources';
 
 /** Resolves through the faction filter but not the phase filter, as `dropsItemLookup` builds it. */
 export type DropsItemLookup = (id: number) => UIItem | undefined;
@@ -26,6 +27,9 @@ export const dropsItemLookup = (itemById: (id: number) => UIItem | undefined, fa
 		return resolved.get(id);
 	};
 };
+
+/** The item's name, or `#<id>` for an item the lookup does not resolve. */
+export const dropsItemName = (id: number, itemById: DropsItemLookup): string => itemById(id)?.name ?? `#${id}`;
 
 // The first entry with the largest value.
 const largest = <T>(entries: readonly T[], value: (entry: T) => number): T | undefined =>
@@ -52,8 +56,8 @@ export const dropsGap = (row: TopGearResult, current: TopGearResult): number => 
  */
 export const dropsRowDps = (row: TopGearResult, current: TopGearResult, iterations: number): { avg: number; plusMinus: number } =>
 	hasPairedDiffToBaseline(row) || simsAsBaseline(row, current)
-		? { avg: current.dpsMetrics.avg + dropsGap(row, current), plusMinus: ROUND_Z95 * (row.pairedErrorToBaseline ?? 0) }
-		: { avg: row.dpsMetrics.avg, plusMinus: stDevToConf95(row.dpsMetrics.stdev, rowIterations(row, iterations)) };
+		? { avg: current.dpsMetrics.avg + dropsGap(row, current), plusMinus: pairedMargin95(row) }
+		: { avg: row.dpsMetrics.avg, plusMinus: rowConf95(row, iterations) };
 
 /** Above the current gear by `dropsGap` and told apart from it. */
 const isDropsUpgrade = (row: TopGearResult, current: TopGearResult, iterations: number): boolean =>
@@ -108,6 +112,39 @@ export interface DropsSourceGroup {
 	wornIds: readonly number[];
 	upgrades: number;
 }
+
+/** A drop names its zone as the card's detail; any other source names its category, so a quest or vendor zone is not read as a drop zone. */
+export const dropsSourceText = (key: string, names: DropsNames): string => {
+	const { label, detail } = dropsSourceLabel(key, names);
+	return key.startsWith('drop:') ? label : `${label} (${detail})`;
+};
+
+export interface DropsRowDetails {
+	/** Null on the current gear's row. */
+	newItem: EquippedItem | null;
+	/** The slot the new item sits in; undefined on the current gear's row. */
+	slot: ItemSlot | undefined;
+	/** The run's sources of the new item as `dropsSourceText` names them; empty on the current gear's row. */
+	sources: string[];
+}
+
+/** By row, each row's new item, its slot and the run's sources of it. */
+export const dropsRowDetails = (
+	results: BulkResults,
+	runSources: ReadonlySet<string>,
+	names: DropsNames,
+	itemById: DropsItemLookup,
+): Map<BulkRankedResult, DropsRowDetails> => {
+	const worn = wornIdSet(results.currentGear);
+	return new Map(
+		results.chains.flat().map(row => {
+			const newItem = dropsNewItem(row.gear, worn);
+			const slot = newItem ? row.gear.getItemSlots().find(candidate => row.gear.getEquippedItem(candidate)?.id === newItem.id) : undefined;
+			const sources = newItem ? runSourceKeys(newItem.id, runSources, names, itemById).map(key => dropsSourceText(key, names)) : [];
+			return [row, { newItem, slot, sources }];
+		}),
+	);
+};
 
 /** The upgrade with the largest gain, or undefined when none upgrades. */
 export const topUpgrade = (items: readonly DropsResultItem[]) =>
@@ -171,8 +208,45 @@ const recommendedOrder = (groups: readonly DropsSourceGroup[], iterations: numbe
 	return [...runs.flatMap(run => run.groups.sort(byShare)), ...sorted.filter(group => !group.upgrades)];
 };
 
+/**
+ * The cards of a Drops run, and what built them: the items through the faction the run started on and no phase filter, so
+ * a run's items keep their cards after a phase switch. The level cutoff applies, so a stale tick on a source the tree
+ * hides makes no card.
+ */
+export const dropsRunGroups = (db: Database, results: BulkResults, runSources: readonly string[], runFaction: Faction) => {
+	const itemById = dropsItemLookup(dropsLevelItemById(db), runFaction);
+	const names = dropsNamesOf(db);
+	const runKeys: ReadonlySet<string> = new Set(runSources);
+	const items = dropsResultItems(results);
+	const groups = dropsSourceGroups(items, runKeys, results.currentGear, itemById, names);
+	return { itemById, names, runKeys, items, groups };
+};
+
 /** A combined set beats the current gear by more than its 95% margin, the rule a single upgrade passes; an unpaired set never does. */
 export const isProvenCombined = (set: BulkDropsCombined): boolean => set.margin > 0 && set.gain > set.margin;
+
+/**
+ * A card's combined gain as it shows: its DPS on the current gear's, its gain and margin in % of the combined request's own
+ * baseline, `marginPct` 0 to leave it out; `proven` when the gain clears that margin, as a single upgrade must; `leftOut`
+ * names the upgrades a conflict kept out.
+ */
+export interface DropsCombinedView {
+	dps: number;
+	pct: number;
+	marginPct: number;
+	proven: boolean;
+	items: readonly string[];
+	leftOut: readonly string[];
+}
+
+export const dropsCombinedView = (set: BulkDropsCombined, currentDps: number, itemById: DropsItemLookup): DropsCombinedView => ({
+	dps: currentDps + set.gain,
+	pct: percentOf(set.gain, set.baselineDps),
+	marginPct: percentOf(set.margin, set.baselineDps),
+	proven: isProvenCombined(set),
+	items: set.itemIds.map(id => dropsItemName(id, itemById)),
+	leftOut: set.leftOutIds.map(id => dropsItemName(id, itemById)),
+});
 
 /**
  * The cards in the Bosses view's order; `zone` goes by the label's detail, a drop's zone or any other source's category.
