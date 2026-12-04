@@ -21,6 +21,7 @@ export default defineSpec<Spec.SpecProtectionWarrior>({
 	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Warrior),
 	// List any known bugs / issues here and they'll be shown on the site.
 	knownIssues: [],
+	consumableStats: [Stat.StatSpellDamage, Stat.StatFireDamage],
 
 	epRatios: [0, 0, 0.6, 0, 1.15, 0],
 	// All stats for which EP should be calculated.
