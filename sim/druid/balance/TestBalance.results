@@ -1184,6 +1184,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestBalance-AllItems-InfernalLasso-219345"
+ value: {
+  dps: 882.48524
+  tps: 878.74349
+  dtps: 7.04736
+ }
+}
+dps_results: {
  key: "TestBalance-AllItems-IronShieldSpike-43"
  value: {
   dps: 838.08235
