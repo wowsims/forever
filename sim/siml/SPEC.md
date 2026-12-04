@@ -1076,8 +1076,13 @@ up-to-date check (below) is what catches a table not committed. The generator:
       already named where the entry is read. For a spell-like entry the qualifiers are its tag (`_external` for
       −1, `_tag<N>` for N ≥ 0, `_tag_m<N>` for any other negative N), then its rank when it has one (`_rank<N>`,
       `_rank_m<N>`); for an item, its item level when it is known (`_ilvl<N>`); enchants and suffixes have none.
-      Without one, it takes `_<id>` (the spell id, item id, effect id or suffix id), and the tag qualifier after it
-      when another thing of the base has the same spell id.
+      When neither tells apart a spell-like entry that has a rank, the things of the base with its rank are named
+      the way the things of a base are: it takes the base with its rank qualifier when that name is not taken and
+      every other of them is new and comes after it in preference order, else with its rank qualifier and its tag
+      qualifier after it when no other of them has its tag. So Hurricane's rank 1 cast is `hurricane_rank1` and its
+      landing, the same spell id with tag 1, `hurricane_rank1_tag1`, while the rank's tick, another spell id with
+      tag 0, takes its id. Without any of these, it takes `_<id>` (the spell id, item id, effect id or suffix id),
+      and the tag qualifier after it when another thing of the base has the same spell id.
     - While that name is taken, `_2`, `_3`, … follow it.
 
     **Preference.** In `spell`, castable first. Then, in every spell-like namespace, tag 0 first, a rank that is no
