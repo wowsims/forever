@@ -532,8 +532,9 @@ func (apl *APLRotation) DoNextAction(sim *Simulation) {
 		// Increment evalGeneration so variable refs re-evaluate with current game state,
 		// not the cached values from the previous getNextAction call.
 		apl.evalGeneration++
-		// Also evaluate interruptIf when the GCD fires, not only on each tick.
-		if apl.shouldInterruptChannel(sim) {
+		// Also evaluate interruptIf when the GCD fires, not only on each tick. A cut inside the queue window waits
+		// for the look at the GCD's end, as a tick's does.
+		if apl.shouldInterruptChannel(sim) && (apl.unit.GCD.IsReady(sim) || apl.unit.GCD.TimeToReady(sim) > MaxSpellQueueWindow) {
 			clipDelay := dot.getChannelClipDelay()
 			dot.stopTicking(sim)
 			dot.Deactivate(sim)
