@@ -106,3 +106,4 @@ warlock.spell.incinerate_412758: was spell 412758, now nothing
 warlock.spell.siphon_life_18265: was spell 18265, now nothing
 warlock.spell.conflagrate_1293817: was spell 1293817, now nothing
 warlock.spell.shadowburn_17877: was spell 17877, now nothing
+shaman.spell.riptide: was spell 408521, now spell 1239243 rank 3
