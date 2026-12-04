@@ -13,7 +13,7 @@ import {
 } from '@testing/storybook/fixtures/bulk-drops';
 import { describe, expect, it, vi } from 'vitest';
 
-import { DROPS_RAIL_ALL, dropsOtherSources, dropsRailGroups, dropsRailKeys, dropsRailParents, type DropsRailView } from './rail';
+import { DROPS_RAIL_ALL, dropsOtherSources, dropsRailGroups, dropsRailKeys, dropsRailParents, type DropsRailState } from './rail';
 
 vi.mock('@i18n/config', () => ({
 	default: { t: (key: string) => key },
@@ -28,7 +28,7 @@ const list = dropsItemListFixture();
 const names = dropsNamesFixture();
 const parents = dropsRailParents(list, dropsTreeFixture(), names);
 const bySource = dropsRailGroups(list, 'source', parents);
-const keys = (view: Partial<DropsRailView>) =>
+const keys = (view: Partial<DropsRailState>) =>
 	dropsRailKeys(bySource, { grouping: 'source', picked: DROPS_RAIL_ALL, medium: true, opened: new Set(), ...view });
 
 describe('dropsRailGroups', () => {

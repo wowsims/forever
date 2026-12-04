@@ -45,7 +45,7 @@ export const dropsRailGroups = (list: DropsItemList, grouping: DropsGrouping, pa
 export const dropsOtherSources = (entry: DropsItem, source: string | undefined, names: DropsNames): string[] =>
 	entry.sourceKeys.filter(key => key !== source).map(key => dropsSourceLabel(key, names).label);
 
-export interface DropsRailView {
+export interface DropsRailState {
 	grouping: DropsGrouping;
 	picked: string;
 	/** From md up the rail is the tree of rows, where a parent only opens; below md it is a row of chips. */
@@ -59,7 +59,7 @@ export interface DropsRailView {
  * sources of the open parents from md up and the parents below md. The pick keeps its place among them when its row is
  * hidden, so the keys step on from it.
  */
-export const dropsRailKeys = (groups: readonly DropsRailGroup[], { grouping, picked, medium, opened }: DropsRailView): string[] =>
+export const dropsRailKeys = (groups: readonly DropsRailGroup[], { grouping, picked, medium, opened }: DropsRailState): string[] =>
 	groups
 		.filter(
 			group =>
