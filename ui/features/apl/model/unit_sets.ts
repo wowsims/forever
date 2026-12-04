@@ -3,7 +3,7 @@ import { UnitReference, UnitReference_Type as UnitType } from '@generated/proto/
 import { HealingSimSettings_Assignment as HealingAssignment } from '@generated/proto/ui';
 import { Player } from '@sim/player/player';
 
-export type UNIT_SET = 'aura_sources' | 'aura_sources_targets_first' | 'self_and_pets' | 'targets' | 'players';
+export type UNIT_SET = 'aura_sources' | 'aura_sources_targets_first' | 'self_and_pets' | 'targets' | 'any_target' | 'players';
 
 /** The target dummy slots a healer's rotation offers as heal targets; other specs get none. */
 export const healTargetSlots = (player: Player<any>): Array<number> => (player.getPlayerSpec().isHealingSpec ? player.sim.raid.getTargetDummySlots() : []);
@@ -20,6 +20,8 @@ const ownPetRefs = (player: Player<any>) =>
 		.asList()
 		.map((_petMetadata, i) => UnitReference.create({ type: UnitType.Pet, index: i, owner: UnitReference.create({ type: UnitType.Self }) }));
 
+const targetRefs = (player: Player<any>) =>
+	player.sim.encounter.targetsMetadata.asList().map((_targetMetadata, i) => UnitReference.create({ type: UnitType.Target, index: i }));
 const healingTargetRefs = (player: Player<any>) => healTargetSlots(player).map(index => UnitReference.create({ type: UnitType.Player, index }));
 
 export const unitSets: Record<
@@ -27,6 +29,8 @@ export const unitSets: Record<
 	{
 		// Uses target icon by default instead of person icon. This should be set to true for inputs that default to CurrentTarget.
 		targetUI?: boolean;
+		// The empty choice reads every target, so it shows as Any Target and the current target is a choice of its own.
+		emptyIsAny?: boolean;
 		getUnits: (player: Player<any>) => Array<UnitReference | undefined>;
 	}
 > = {
@@ -43,20 +47,14 @@ export const unitSets: Record<
 					.filter(filter => filter != player)
 					.map(mapPlayer => UnitReference.create({ type: UnitType.Player, index: mapPlayer.getRaidIndex() })),
 				healingTargetRefs(player),
-				player.sim.encounter.targetsMetadata.asList().map((targetMetadata, i) => UnitReference.create({ type: UnitType.Target, index: i })),
+				targetRefs(player),
 			].flat();
 		},
 	},
 	aura_sources_targets_first: {
 		targetUI: true,
 		getUnits: player => {
-			return [
-				undefined,
-				player.sim.encounter.targetsMetadata.asList().map((targetMetadata, i) => UnitReference.create({ type: UnitType.Target, index: i })),
-				UnitReference.create({ type: UnitType.Self }),
-				ownPetRefs(player),
-				healingTargetRefs(player),
-			].flat();
+			return [undefined, targetRefs(player), UnitReference.create({ type: UnitType.Self }), ownPetRefs(player), healingTargetRefs(player)].flat();
 		},
 	},
 	// Lists every own pet. The sim drops a value read from a pet without that resource, so a bare action condition counts as always true and an And or Or loses that branch.
@@ -70,7 +68,20 @@ export const unitSets: Record<
 		getUnits: player => {
 			return [
 				undefined,
-				player.sim.encounter.targetsMetadata.asList().map((_targetMetadata, i) => UnitReference.create({ type: UnitType.Target, index: i })),
+				targetRefs(player),
+				UnitReference.create({ type: UnitType.PreviousTarget }),
+				UnitReference.create({ type: UnitType.NextTarget }),
+			].flat();
+		},
+	},
+	any_target: {
+		targetUI: true,
+		emptyIsAny: true,
+		getUnits: player => {
+			return [
+				undefined,
+				UnitReference.create({ type: UnitType.CurrentTarget }),
+				targetRefs(player),
 				UnitReference.create({ type: UnitType.PreviousTarget }),
 				UnitReference.create({ type: UnitType.NextTarget }),
 				healingTargetRefs(player),
