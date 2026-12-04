@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { dropsCardsFixture } from '@testing/storybook/fixtures/bulk-drops';
+import { makeUIItem } from '@testing/storybook/fixtures/protos';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
 import { DropsBossCardView } from './DropsBossCard';
@@ -52,7 +53,13 @@ export const CombinedGainPartial: Story = {
 		...second,
 		strip: [
 			...second.strip,
-			{ itemId: 2004, item: { ...second.strip[1].item!, id: 2004, name: 'Dracorian Gauntlets', ilvl: 63 }, name: 'Dracorian Gauntlets', gainPct: 0.2, upgrade: true },
+			{
+				itemId: 2004,
+				item: makeUIItem({ id: 2004, name: 'Dracorian Gauntlets', icon: 'inv_gauntlets_29', ilvl: 63 }),
+				name: 'Dracorian Gauntlets',
+				gainPct: 0.2,
+				upgrade: true,
+			},
 		],
 		combined: {
 			dps: 768.2,
@@ -78,7 +85,7 @@ export const Unranked: Story = { args: { rank: null } };
 /** No upgrade: the card dims and names no best gain. */
 export const NoUpgrade: Story = { args: none };
 
-const noIcon = (id: number, name: string, ilvl: number) => ({ itemId: id, item: { ...second.strip[0].item!, id, name, icon: '', ilvl }, name });
+const noIcon = (id: number, name: string, ilvl: number) => ({ itemId: id, item: makeUIItem({ id, name, icon: '', ilvl }), name });
 
 /** Items with no icon keep their tile and item level, so each % stays under its own item. */
 export const MissingIcons: Story = {
