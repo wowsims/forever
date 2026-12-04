@@ -473,7 +473,7 @@ func AddQuestZones(db, from *WowDatabase, areaNames map[int32]string) {
 // A bind-on-pickup item whose every source is a quest some classes alone may take is open to those classes alone: the
 // game files open the Sunken Temple and Silithus class quests' rewards to every class. An item another source reaches, a
 // craft or a drop, stays open, and one that already has an allowlist keeps it. Quests that together allow every class
-// leave the item open.
+// leave the item open, and so does QuestClassExemptions.
 func ApplyQuestClasses(db *WowDatabase, quests map[int32]*QuestieQuest, items map[int]dbc.Item) {
 	for _, item := range db.Items {
 		if _, exempt := QuestClassExemptions[item.Id]; exempt {

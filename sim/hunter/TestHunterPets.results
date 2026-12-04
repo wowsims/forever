@@ -1440,8 +1440,8 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-InfernalLasso-219345"
  value: {
-  dps: 760.12733
-  tps: 482.65025
+  dps: 739.47113
+  tps: 462.44632
   dtps: 4.21804
  }
 }

@@ -473,15 +473,18 @@ func TestApplyQuestClasses(t *testing.T) {
 	}
 }
 
-// Infernal Lasso, a bind-on-pickup reward of a warrior quest alone here, is in QuestClassExemptions.
+// An item in QuestClassExemptions stays open although its one quest is a warrior quest.
 func TestApplyQuestClassesSkipsExemptions(t *testing.T) {
+	const id = 10
+	QuestClassExemptions[id] = "a test item"
+	t.Cleanup(func() { delete(QuestClassExemptions, id) })
 	db := NewWowDatabase()
-	db.Items[219345] = &proto.UIItem{Id: 219345, Sources: []*proto.UIItemSource{
+	db.Items[id] = &proto.UIItem{Id: id, Sources: []*proto.UIItemSource{
 		{Source: &proto.UIItemSource_Quest{Quest: &proto.QuestSource{Id: 8425}}},
 	}}
-	ApplyQuestClasses(db, map[int32]*QuestieQuest{8425: {Classes: 1}}, map[int]dbc.Item{219345: {Bonding: dbc.BIND_ON_ACQUIRE}})
+	ApplyQuestClasses(db, map[int32]*QuestieQuest{8425: {Classes: 1}}, map[int]dbc.Item{id: {Bonding: dbc.BIND_ON_ACQUIRE}})
 
-	if got := db.Items[219345].ClassAllowlist; got != nil {
+	if got := db.Items[id].ClassAllowlist; got != nil {
 		t.Errorf("allowlist = %v, want none", got)
 	}
 }
