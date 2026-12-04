@@ -141,18 +141,24 @@ func TestGetAllWeaponCombosSwapsBaselineHandsOnlyWithSelectedWeapon(t *testing.T
 	}
 }
 
+func bulkTestItem(id int32, itemType proto.ItemType) *proto.SimItem {
+	return &proto.SimItem{
+		Id:             id,
+		Name:           fmt.Sprintf("BulkTest-%d", id),
+		Type:           itemType,
+		ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {}},
+	}
+}
+
+func bulkTestWeapon(id int32, weaponType proto.WeaponType, handType proto.HandType) *proto.SimItem {
+	simItem := bulkTestItem(id, proto.ItemType_ItemTypeWeapon)
+	simItem.WeaponType = weaponType
+	simItem.HandType = handType
+	return simItem
+}
+
 func addBulkTestWeapon(id int32, handType proto.HandType, weaponType proto.WeaponType) {
-	core.AddToDatabase(&proto.SimDatabase{
-		Items: []*proto.SimItem{
-			{
-				Id:             id,
-				Type:           proto.ItemType_ItemTypeWeapon,
-				WeaponType:     weaponType,
-				HandType:       handType,
-				ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {}},
-			},
-		},
-	})
+	core.AddToDatabase(&proto.SimDatabase{Items: []*proto.SimItem{bulkTestWeapon(id, weaponType, handType)}})
 }
 
 // A 2H mainhand combo carries a nil offhand, so the base gear's offhand has to be cleared:
@@ -295,14 +301,9 @@ func registerComboTableItems() {
 	for _, wt := range comboTableWeaponTypes {
 		for _, ht := range comboTableRealPairs[wt] {
 			for copyIdx := range 2 {
-				items = append(items, &proto.SimItem{
-					Id:             comboTableItemID(wt, ht, copyIdx),
-					Name:           comboTableItemName(wt, ht, copyIdx),
-					Type:           proto.ItemType_ItemTypeWeapon,
-					WeaponType:     wt,
-					HandType:       ht,
-					ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {}},
-				})
+				simItem := bulkTestWeapon(comboTableItemID(wt, ht, copyIdx), wt, ht)
+				simItem.Name = comboTableItemName(wt, ht, copyIdx)
+				items = append(items, simItem)
 			}
 		}
 	}
@@ -481,19 +482,14 @@ const pairLimitCategory int32 = 4242
 
 func registerPairedSlotItems() {
 	item := func(id int32, itemType proto.ItemType, unique bool, limitCategory int32) *proto.SimItem {
-		return &proto.SimItem{
-			Id:             id,
-			Name:           fmt.Sprintf("PairTest-%d", id),
-			Type:           itemType,
-			Unique:         unique,
-			LimitCategory:  limitCategory,
-			ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {}},
-		}
+		simItem := bulkTestItem(id, itemType)
+		simItem.Unique = unique
+		simItem.LimitCategory = limitCategory
+		return simItem
 	}
 	weapon := func(id int32, unique bool) *proto.SimItem {
-		simItem := item(id, proto.ItemType_ItemTypeWeapon, unique, 0)
-		simItem.WeaponType = proto.WeaponType_WeaponTypeDagger
-		simItem.HandType = proto.HandType_HandTypeOneHand
+		simItem := bulkTestWeapon(id, proto.WeaponType_WeaponTypeDagger, proto.HandType_HandTypeOneHand)
+		simItem.Unique = unique
 		return simItem
 	}
 
@@ -654,27 +650,16 @@ const (
 )
 
 func registerBulkEnchantFixtures() {
-	item := func(id int32, itemType proto.ItemType) *proto.SimItem {
-		return &proto.SimItem{
-			Id:             id,
-			Name:           fmt.Sprintf("EnchantTest-%d", id),
-			Type:           itemType,
-			ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {}},
-		}
-	}
 	weapon := func(id int32, weaponType proto.WeaponType) *proto.SimItem {
-		simItem := item(id, proto.ItemType_ItemTypeWeapon)
-		simItem.WeaponType = weaponType
-		simItem.HandType = proto.HandType_HandTypeOneHand
-		return simItem
+		return bulkTestWeapon(id, weaponType, proto.HandType_HandTypeOneHand)
 	}
 	core.AddToDatabase(&proto.SimDatabase{
 		Items: []*proto.SimItem{
-			item(bulkEnchantCloakID, proto.ItemType_ItemTypeBack),
-			item(bulkEnchantCloakAltID, proto.ItemType_ItemTypeBack),
-			item(bulkEnchantRingRID, proto.ItemType_ItemTypeFinger),
-			item(bulkEnchantRingSID, proto.ItemType_ItemTypeFinger),
-			item(bulkEnchantRingTID, proto.ItemType_ItemTypeFinger),
+			bulkTestItem(bulkEnchantCloakID, proto.ItemType_ItemTypeBack),
+			bulkTestItem(bulkEnchantCloakAltID, proto.ItemType_ItemTypeBack),
+			bulkTestItem(bulkEnchantRingRID, proto.ItemType_ItemTypeFinger),
+			bulkTestItem(bulkEnchantRingSID, proto.ItemType_ItemTypeFinger),
+			bulkTestItem(bulkEnchantRingTID, proto.ItemType_ItemTypeFinger),
 			weapon(bulkEnchantDaggerAID, proto.WeaponType_WeaponTypeDagger),
 			weapon(bulkEnchantDaggerBID, proto.WeaponType_WeaponTypeDagger),
 			weapon(bulkEnchantDaggerCID, proto.WeaponType_WeaponTypeDagger),
@@ -721,9 +706,9 @@ func bulkEnchantSelection(ids ...int32) []*proto.ItemSpec {
 	return specs
 }
 
-func newBulkEnchantTestGenerator(t *testing.T, spec proto.Spec, class proto.Class, equipment core.Equipment, settings *proto.BulkSettings) *bulkSimCandidateGenerator {
+func newBulkEnchantTestGenerator(t *testing.T, spec proto.Spec, class proto.Class, isEnchanter bool, equipment core.Equipment, settings *proto.BulkSettings) *bulkSimCandidateGenerator {
 	t.Helper()
-	generator, err := newBulkSimCandidateGeneratorForSpec(settings, class, spec, true, equipment)
+	generator, err := newBulkSimCandidateGeneratorForSpec(settings, class, spec, isEnchanter, equipment)
 	if err != nil {
 		t.Fatalf("newBulkSimCandidateGeneratorForSpec: %v", err)
 	}
@@ -762,7 +747,7 @@ func assertDistinctGear(t *testing.T, gear []*proto.EquipmentSpec) {
 
 func TestBulkEnchantExpandsEquippedItem(t *testing.T) {
 	registerBulkEnchantFixtures()
-	generator := newBulkEnchantTestGenerator(t, proto.Spec_SpecRogue, proto.Class_ClassRogue,
+	generator := newBulkEnchantTestGenerator(t, proto.Spec_SpecRogue, proto.Class_ClassRogue, true,
 		bulkEnchantEquipment(bulkEnchantEquipped{slot: proto.ItemSlot_ItemSlotBack, id: bulkEnchantCloakID}),
 		&proto.BulkSettings{Enchants: []*proto.BulkEnchantSlotOptions{
 			bulkEnchantPool(proto.ItemSlot_ItemSlotBack, bulkEnchantBackA, bulkEnchantBackB),
@@ -783,7 +768,7 @@ func TestBulkEnchantExpandsEquippedItem(t *testing.T) {
 
 func TestBulkEnchantPoolsDedupeOverlaps(t *testing.T) {
 	registerBulkEnchantFixtures()
-	generator := newBulkEnchantTestGenerator(t, proto.Spec_SpecRogue, proto.Class_ClassRogue,
+	generator := newBulkEnchantTestGenerator(t, proto.Spec_SpecRogue, proto.Class_ClassRogue, true,
 		bulkEnchantEquipment(bulkEnchantEquipped{slot: proto.ItemSlot_ItemSlotBack, id: bulkEnchantCloakID}),
 		&proto.BulkSettings{Enchants: []*proto.BulkEnchantSlotOptions{
 			bulkEnchantPool(proto.ItemSlot_ItemSlotBack, bulkEnchantBackA, bulkEnchantBackA),
@@ -799,7 +784,7 @@ func TestBulkEnchantPoolsDedupeOverlaps(t *testing.T) {
 
 func TestBulkEnchantSkipsUnknownEffectID(t *testing.T) {
 	registerBulkEnchantFixtures()
-	generator := newBulkEnchantTestGenerator(t, proto.Spec_SpecRogue, proto.Class_ClassRogue,
+	generator := newBulkEnchantTestGenerator(t, proto.Spec_SpecRogue, proto.Class_ClassRogue, true,
 		bulkEnchantEquipment(bulkEnchantEquipped{slot: proto.ItemSlot_ItemSlotBack, id: bulkEnchantCloakID}),
 		&proto.BulkSettings{Enchants: []*proto.BulkEnchantSlotOptions{
 			bulkEnchantPool(proto.ItemSlot_ItemSlotBack, bulkEnchantUnknown, bulkEnchantBackA),
@@ -817,7 +802,7 @@ func TestBulkEnchantSkipsUnknownEffectID(t *testing.T) {
 // A 2H-only enchant fits neither one-hander, so both keep the main hand's carry-over enchant.
 func TestBulkEnchantFallsBackWhenNothingFits(t *testing.T) {
 	registerBulkEnchantFixtures()
-	generator := newBulkEnchantTestGenerator(t, proto.Spec_SpecRetributionPaladin, proto.Class_ClassPaladin,
+	generator := newBulkEnchantTestGenerator(t, proto.Spec_SpecRetributionPaladin, proto.Class_ClassPaladin, true,
 		bulkEnchantEquipment(bulkEnchantEquipped{slot: proto.ItemSlot_ItemSlotMainHand, id: bulkEnchantSwordAID, enchant: bulkEnchantWeaponKept}),
 		&proto.BulkSettings{
 			Items: bulkEnchantSelection(bulkEnchantSwordBID),
@@ -840,7 +825,7 @@ func TestBulkEnchantFallsBackWhenNothingFits(t *testing.T) {
 
 func TestBulkEnchantSharedEffectIDFitsOneHander(t *testing.T) {
 	registerBulkEnchantFixtures()
-	generator := newBulkEnchantTestGenerator(t, proto.Spec_SpecRetributionPaladin, proto.Class_ClassPaladin,
+	generator := newBulkEnchantTestGenerator(t, proto.Spec_SpecRetributionPaladin, proto.Class_ClassPaladin, true,
 		bulkEnchantEquipment(bulkEnchantEquipped{slot: proto.ItemSlot_ItemSlotMainHand, id: bulkEnchantSwordAID, enchant: bulkEnchantWeaponKept}),
 		&proto.BulkSettings{Enchants: []*proto.BulkEnchantSlotOptions{
 			bulkEnchantPool(proto.ItemSlot_ItemSlotMainHand, bulkEnchantTwoRows),
@@ -857,7 +842,7 @@ func TestBulkEnchantSharedEffectIDFitsOneHander(t *testing.T) {
 
 func TestBulkEnchantDualWieldHandPools(t *testing.T) {
 	registerBulkEnchantFixtures()
-	generator := newBulkEnchantTestGenerator(t, proto.Spec_SpecRogue, proto.Class_ClassRogue,
+	generator := newBulkEnchantTestGenerator(t, proto.Spec_SpecRogue, proto.Class_ClassRogue, true,
 		bulkEnchantEquipment(
 			bulkEnchantEquipped{slot: proto.ItemSlot_ItemSlotMainHand, id: bulkEnchantDaggerAID},
 			bulkEnchantEquipped{slot: proto.ItemSlot_ItemSlotOffHand, id: bulkEnchantDaggerBID},
@@ -885,7 +870,7 @@ func TestBulkEnchantDualWieldHandPools(t *testing.T) {
 // still wields an off-hand dagger with the off hand's existing enchant.
 func TestBulkEnchantDualWieldMainHandPoolOnly(t *testing.T) {
 	registerBulkEnchantFixtures()
-	generator := newBulkEnchantTestGenerator(t, proto.Spec_SpecRogue, proto.Class_ClassRogue,
+	generator := newBulkEnchantTestGenerator(t, proto.Spec_SpecRogue, proto.Class_ClassRogue, true,
 		bulkEnchantEquipment(
 			bulkEnchantEquipped{slot: proto.ItemSlot_ItemSlotMainHand, id: bulkEnchantDaggerAID},
 			bulkEnchantEquipped{slot: proto.ItemSlot_ItemSlotOffHand, id: bulkEnchantDaggerBID, enchant: bulkEnchantWeaponKept},
@@ -921,7 +906,7 @@ func TestBulkEnchantRingVariantsNeedTwoCopies(t *testing.T) {
 		return gear.GetItems()[proto.ItemSlot_ItemSlotFinger1], gear.GetItems()[proto.ItemSlot_ItemSlotFinger2]
 	}
 
-	oneCopy := bulkEnchantCandidateGear(t, newBulkEnchantTestGenerator(t, proto.Spec_SpecRogue, proto.Class_ClassRogue, equipment,
+	oneCopy := bulkEnchantCandidateGear(t, newBulkEnchantTestGenerator(t, proto.Spec_SpecRogue, proto.Class_ClassRogue, true, equipment,
 		&proto.BulkSettings{Enchants: pools}))
 	if len(oneCopy) != 4 {
 		t.Fatalf("expected 4 candidates (2 R variants x 2 S variants), got %d", len(oneCopy))
@@ -933,7 +918,7 @@ func TestBulkEnchantRingVariantsNeedTwoCopies(t *testing.T) {
 		}
 	}
 
-	twoCopies := bulkEnchantCandidateGear(t, newBulkEnchantTestGenerator(t, proto.Spec_SpecRogue, proto.Class_ClassRogue, equipment,
+	twoCopies := bulkEnchantCandidateGear(t, newBulkEnchantTestGenerator(t, proto.Spec_SpecRogue, proto.Class_ClassRogue, true, equipment,
 		&proto.BulkSettings{Items: bulkEnchantSelection(bulkEnchantRingRID), Enchants: pools}))
 	foundMixedPair := false
 	for _, gear := range twoCopies {
@@ -950,7 +935,7 @@ func TestBulkEnchantRingVariantsNeedTwoCopies(t *testing.T) {
 
 func TestBulkEnchantFrozenSlotUntouched(t *testing.T) {
 	registerBulkEnchantFixtures()
-	generator := newBulkEnchantTestGenerator(t, proto.Spec_SpecRogue, proto.Class_ClassRogue,
+	generator := newBulkEnchantTestGenerator(t, proto.Spec_SpecRogue, proto.Class_ClassRogue, true,
 		bulkEnchantEquipment(
 			bulkEnchantEquipped{slot: proto.ItemSlot_ItemSlotFinger1, id: bulkEnchantRingRID, enchant: bulkEnchantRingKept},
 			bulkEnchantEquipped{slot: proto.ItemSlot_ItemSlotFinger2, id: bulkEnchantRingSID},
@@ -976,7 +961,7 @@ func TestBulkEnchantFrozenSlotUntouched(t *testing.T) {
 
 func TestBulkFrozenSecondRingKeepsItsSlotAndEnchant(t *testing.T) {
 	registerBulkEnchantFixtures()
-	generator := newBulkEnchantTestGenerator(t, proto.Spec_SpecRogue, proto.Class_ClassRogue,
+	generator := newBulkEnchantTestGenerator(t, proto.Spec_SpecRogue, proto.Class_ClassRogue, true,
 		bulkEnchantEquipment(
 			bulkEnchantEquipped{slot: proto.ItemSlot_ItemSlotFinger1, id: bulkEnchantRingRID, enchant: bulkEnchantRingA},
 			bulkEnchantEquipped{slot: proto.ItemSlot_ItemSlotFinger2, id: bulkEnchantRingSID, enchant: bulkEnchantRingKept},
@@ -1001,7 +986,7 @@ func TestBulkFrozenSecondRingKeepsItsSlotAndEnchant(t *testing.T) {
 
 func TestBulkEnchantFrozenWeaponUntouched(t *testing.T) {
 	registerBulkEnchantFixtures()
-	generator := newBulkEnchantTestGenerator(t, proto.Spec_SpecRogue, proto.Class_ClassRogue,
+	generator := newBulkEnchantTestGenerator(t, proto.Spec_SpecRogue, proto.Class_ClassRogue, true,
 		bulkEnchantEquipment(
 			bulkEnchantEquipped{slot: proto.ItemSlot_ItemSlotMainHand, id: bulkEnchantDaggerAID, enchant: bulkEnchantWeaponKept},
 			bulkEnchantEquipped{slot: proto.ItemSlot_ItemSlotOffHand, id: bulkEnchantDaggerBID},
@@ -1042,9 +1027,9 @@ func TestBulkEnchantNoPoolUnchanged(t *testing.T) {
 	registerBulkEnchantFixtures()
 	selection := bulkEnchantSelection(bulkEnchantCloakAltID, bulkEnchantRingTID, bulkEnchantDaggerCID, bulkEnchantDaggerAID)
 
-	withoutField := bulkEnchantCandidateGear(t, newBulkEnchantTestGenerator(t, proto.Spec_SpecRogue, proto.Class_ClassRogue,
+	withoutField := bulkEnchantCandidateGear(t, newBulkEnchantTestGenerator(t, proto.Spec_SpecRogue, proto.Class_ClassRogue, true,
 		bulkEnchantMixedEquipment(), &proto.BulkSettings{Items: selection}))
-	withEmptyField := bulkEnchantCandidateGear(t, newBulkEnchantTestGenerator(t, proto.Spec_SpecRogue, proto.Class_ClassRogue,
+	withEmptyField := bulkEnchantCandidateGear(t, newBulkEnchantTestGenerator(t, proto.Spec_SpecRogue, proto.Class_ClassRogue, true,
 		bulkEnchantMixedEquipment(), &proto.BulkSettings{
 			Items: selection,
 			Enchants: []*proto.BulkEnchantSlotOptions{
@@ -1066,7 +1051,7 @@ func TestBulkEnchantNoPoolUnchanged(t *testing.T) {
 
 func TestBulkEnchantCountMatchesCandidates(t *testing.T) {
 	registerBulkEnchantFixtures()
-	generator := newBulkEnchantTestGenerator(t, proto.Spec_SpecRogue, proto.Class_ClassRogue,
+	generator := newBulkEnchantTestGenerator(t, proto.Spec_SpecRogue, proto.Class_ClassRogue, true,
 		bulkEnchantMixedEquipment(), &proto.BulkSettings{
 			Items: bulkEnchantSelection(bulkEnchantCloakAltID, bulkEnchantRingTID, bulkEnchantDaggerCID, bulkEnchantDaggerAID),
 			Enchants: []*proto.BulkEnchantSlotOptions{

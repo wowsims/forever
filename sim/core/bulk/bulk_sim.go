@@ -107,6 +107,13 @@ func bulkSimLaneRequest(request *proto.BulkSimRequest, gear *proto.EquipmentSpec
 	return simRequest
 }
 
+// The ranking of a request's candidates, under its SimOptions and rank_to_baseline.
+func newRequestRanking(request *proto.BulkSimRequest, candidateCount int, topResults int) *bulkRanking {
+	ranking := newBulkRanking(int32(candidateCount), topResults, request.BaseRequest.SimOptions)
+	ranking.toBaseline = request.RankToBaseline
+	return ranking
+}
+
 // Runs the baseline and every candidate as lanes of one run under the ranking's rule, on `workers` goroutines.
 func runBulkRanking(request *proto.BulkSimRequest, candidates []BulkSimCandidate, topResults int, workers int, progress chan *proto.ProgressMetrics, signals simsignals.Signals) *proto.BulkSimResult {
 	startedAt := time.Now()
@@ -127,8 +134,7 @@ func runBulkRanking(request *proto.BulkSimRequest, candidates []BulkSimCandidate
 		return bulkSimLaneRequest(request, candidates[lane-1].Gear, seed)
 	}
 
-	ranking := newBulkRanking(int32(len(candidates)), topResults, request.BaseRequest.SimOptions)
-	ranking.toBaseline = request.RankToBaseline
+	ranking := newRequestRanking(request, len(candidates), topResults)
 	var onProgress func(rounds.Progress)
 	if progress != nil {
 		onProgress = func(p rounds.Progress) {

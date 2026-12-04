@@ -14,7 +14,6 @@ import (
 
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/tools"
-	"github.com/wowsims/forever/tools/database/dbc"
 	"github.com/wowsims/forever/tools/database/overrides"
 	googleProto "google.golang.org/protobuf/proto"
 )
@@ -437,7 +436,6 @@ func TestApplyQuestClasses(t *testing.T) {
 	quests := map[int32]*QuestieQuest{8425: {Classes: 1}, 8418: {Classes: 1 << 1}, 1: {}, 792: {Classes: 1503 &^ 1}}
 
 	db := NewWowDatabase()
-	items := map[int]dbc.Item{}
 	for id, sources := range map[int32][]*proto.UIItemSource{
 		1: {quest(8425)},
 		2: {quest(8425), quest(8418)},
@@ -449,12 +447,11 @@ func TestApplyQuestClasses(t *testing.T) {
 		8: nil,
 		9: {quest(8425), quest(792)},
 	} {
-		db.Items[id] = &proto.UIItem{Id: id, Sources: sources}
-		items[int(id)] = dbc.Item{Bonding: dbc.BIND_ON_ACQUIRE}
+		db.Items[id] = &proto.UIItem{Id: id, Sources: sources, BindType: proto.BindType_BindTypeOnPickup}
 	}
 	db.Items[6].ClassAllowlist = []proto.Class{proto.Class_ClassMage}
-	items[5] = dbc.Item{Bonding: dbc.BIND_ON_EQUIP}
-	ApplyQuestClasses(db, quests, items)
+	db.Items[5].BindType = proto.BindType_BindTypeOnEquip
+	ApplyQuestClasses(db, quests)
 
 	for id, want := range map[int32][]proto.Class{
 		1: {proto.Class_ClassWarrior},
