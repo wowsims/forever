@@ -430,18 +430,19 @@ func TestMonocatInstantExplosivesStayInCatForm(t *testing.T) {
 }
 
 func TestJVMESTeaRuneSelection(t *testing.T) {
-	for _, selected := range []int32{0, 7676, 12662} {
+	const tea, demonicRune, darkRune = 7676, 12662, 20520
+	for _, selected := range []int32{0, tea, demonicRune, darkRune} {
 		t.Run(strconv.Itoa(int(selected)), func(t *testing.T) {
 			rotation := core.GetAplRotation("../../../ui/specs/druid/feralcat/apls", "adaptive").Rotation
 			req := sweepRequest(powershiftTalents, rotation, false, 1)
 			req.Encounter.Duration = 300
 			p := req.Raid.Parties[0].Players[0]
-			p.Consumables = &proto.ConsumesSpec{ConjuredId: selected, ConjuredItems: []int32{7676, 12662}}
+			p.Consumables = &proto.ConsumesSpec{ConjuredId: selected, ConjuredItems: []int32{tea, demonicRune, darkRune}}
 			player := runCat(t, req)
-			tea, rune := itemCastsOf(player.Actions, 7676), itemCastsOf(player.Actions, 12662)
-			t.Logf("Tea=%d Rune=%d", tea, rune)
-			if (selected == 0 && (tea != 0 || rune != 0)) || (selected == 7676 && (tea == 0 || rune != 0)) || (selected == 12662 && (tea == 0 || rune == 0)) {
-				t.Fatalf("selection %d: Tea=%d Rune=%d", selected, tea, rune)
+			teas, demonic, dark := itemCastsOf(player.Actions, tea), itemCastsOf(player.Actions, demonicRune), itemCastsOf(player.Actions, darkRune)
+			t.Logf("Tea=%d Demonic Rune=%d Dark Rune=%d", teas, demonic, dark)
+			if (teas != 0) != (selected != 0) || (demonic != 0) != (selected == demonicRune) || (dark != 0) != (selected == darkRune) {
+				t.Fatalf("selection %d: Tea=%d Demonic Rune=%d Dark Rune=%d", selected, teas, demonic, dark)
 			}
 		})
 	}
@@ -778,6 +779,7 @@ func TestAdaptiveCatAvailabilityWarnings(t *testing.T) {
 			"Cat (#1) does not know spell {SpellID: 1259686}":   true,
 			"Cat (#1) does not know spell {ItemID: 9449}":       true,
 			"Cat (#1) does not know spell {ItemID: 12662}":      true,
+			"Cat (#1) does not know spell {ItemID: 20520}":      true,
 			"Cat (#1) picks no potion for {OtherID: 26}":        true,
 			"No swap set configured in Settings.":               true,
 			"No aura found on Cat (#1) for: {SpellID: 27851}":   true,

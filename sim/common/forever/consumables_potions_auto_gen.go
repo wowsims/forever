@@ -107,6 +107,7 @@ func RegisterPotionsAndConjured() {
 		19011, // Greater Healthstone
 		19012, // Major Healthstone
 		19013, // Major Healthstone
+		20520, // Dark Rune
 
 		// Other on-use consumables
 		4376, // Flame Deflector
