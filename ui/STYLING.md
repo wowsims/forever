@@ -65,7 +65,7 @@ Reach for a **named utility** first, including its variants and `!`-free forms. 
   (`ui/features/gear/components/SelectorModal/ItemList.tsx`) must keep its call. Reach for `clsx`
   when an argument is conditional or a variable, never to wrap or line-break a fixed list.
 
-**Form controls share one size scale.** `Input`, `TextArea`, the text fields, `ComboBox`,
+**Form controls share one size scale.** `Input`, `TextArea`, the text fields,
 `MultiComboBox`, `ChoiceField`'s select, `BooleanPicker`, `Button`, `ButtonGroup` and `ToggleGroup`
 take `size`: `xs`, `sm` or `md`, 24.75px, 31.75px and 34.38px tall at the 14px root. A size sets
 the height and the checkbox box only. The font belongs to the control's type, at every size:
@@ -74,7 +74,7 @@ the height and the checkbox box only. The font belongs to the control's type, at
 the nearest `Field` that sets one (a nested `Field` passes its parent's on, and `xs` also tightens
 the fields themselves), and `sm` outside any. A sized `ButtonGroup` gives its size to every
 `Button` directly in it. A popup's controls take no size from the `Field` it opens from: `Dialog`,
-`Drawer`, `Popover`, `Menu`, `Toast`, the popups of `ComboBox`, `MultiComboBox` and `ChoiceField`'s
+`Drawer`, `Popover`, `Menu`, `Toast`, the popups of `MultiComboBox` and `ChoiceField`'s
 select, and the tour card each reset it. The control renders its size as `data-size`. Each size is
 a pair of tokens in `ui/styles/theme/vars.css` (`--control-<size>-height` and `-padding-x`), beside
 one `--control-gap` for every size. `ui/ui-kit/FormControl/FormControl.css` points a control's

@@ -265,7 +265,7 @@ beforeEach(() => {
 });
 
 describe('BulkTabBody in Builds mode', () => {
-	it('shows the Builds and Encounters columns in place of the item search and slot pickers in Builds mode', () => {
+	it('shows the Builds and Encounters columns in place of the slot pickers in Builds mode', () => {
 		mount();
 
 		expect(texts((['builds', 'encounters'] as const).map(name => within(column(name)).getByRole('heading', { level: 5 })))).toEqual([
