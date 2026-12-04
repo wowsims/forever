@@ -1121,10 +1121,7 @@ describe('the Drops combined gain', () => {
 
 	it('sends a set two cards share once and gives it to both', async () => {
 		const host = dropsHost([DRAKKISATH, REND]);
-		const both = [
-			UIItemSource.create(DROP_ITEMS[0].sources[0]),
-			dropSource(1583, 10429),
-		];
+		const both = [UIItemSource.create(DROP_ITEMS[0].sources[0]), dropSource(1583, 10429)];
 		const items = DROP_ITEMS.map(entry => (entry.id === 102 || entry.id === 103 ? { ...entry, sources: both } : entry));
 		host.player.sim.db.getAllItems = () => [...items, dropItem(105, ItemType.ItemTypeHead)];
 		setDropsCombinedGain(host.player, true);

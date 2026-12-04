@@ -7,8 +7,8 @@ import { BULK_DROPS_ORDERS, type BulkDropsOrder, type BulkDropsView } from '@sim
 import { formatDeltaText, formatSignificance } from '@sim/utils/format';
 import { percentOf } from '@sim/utils/math';
 import { Button } from '@ui-kit/Button';
-import { ChoiceField } from '@ui-kit/ChoiceField';
 import { Chip } from '@ui-kit/Chip';
+import { ChoiceField } from '@ui-kit/ChoiceField';
 import { createToastManager, ToastArea, toastManager } from '@ui-kit/Toast';
 import { ToggleGroup } from '@ui-kit/ToggleGroup';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
@@ -241,11 +241,7 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 					<BulkResultSlots
 						gear={row.gear}
 						currentGear={currentGear}
-						label={
-							newItem && slot !== undefined ? (
-								<DropsItemLabel item={newItem} slot={translateSlotName(slot)} sources={sources} />
-							) : undefined
-						}
+						label={newItem && slot !== undefined ? <DropsItemLabel item={newItem} slot={translateSlotName(slot)} sources={sources} /> : undefined}
 					/>
 				)}
 			</BulkResultRowView>

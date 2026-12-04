@@ -178,7 +178,9 @@ describe('dropsResultItems', () => {
 
 	it('levels an item that sims as the current gear at no gain, whatever the averages over their own counts read', () => {
 		// Its paired difference is 0 ± 0, and its average over 1,000 iterations sits 3 above the current gear's over 10,000.
-		const results = rank([paired(wearing({ [ItemSlot.ItemSlotWaist]: BELT }), 753, { dpsMetrics: dropsMetrics(753, 1_000), pairedDpsDiffToBaseline: 0 }, 0)]);
+		const results = rank([
+			paired(wearing({ [ItemSlot.ItemSlotWaist]: BELT }), 753, { dpsMetrics: dropsMetrics(753, 1_000), pairedDpsDiffToBaseline: 0 }, 0),
+		]);
 		const current = results.originalGearResults;
 		const [belt] = dropsResultItems(results);
 		expect([belt.upgrade, belt.gain]).toEqual([false, 0]);
@@ -223,12 +225,19 @@ describe('dropsGap', () => {
 
 describe('dropsRowDps', () => {
 	it('shows a paired row at the current gear’s DPS plus its paired difference, ± its paired error at 95%', () => {
-		expect(dropsRowDps(paired(CURRENT_GEAR, 749, { pairedDpsDiffToBaseline: 3 }, 2), CURRENT, DROPS_ITERATIONS)).toEqual({ avg: 753, plusMinus: ROUND_Z95 * 2 });
+		expect(dropsRowDps(paired(CURRENT_GEAR, 749, { pairedDpsDiffToBaseline: 3 }, 2), CURRENT, DROPS_ITERATIONS)).toEqual({
+			avg: 753,
+			plusMinus: ROUND_Z95 * 2,
+		});
 	});
 
 	it('shows the current gear and a row with no paired difference at their own mean and ±', () => {
 		// 1.96 * 100 / sqrt(2,500), and / sqrt(10,000).
-		const unpaired = dropsRowDps(paired(CURRENT_GEAR, 760, { dpsMetrics: dropsMetrics(760, 2_500), pairedDpsDiffToBaseline: 0 }), CURRENT, DROPS_ITERATIONS);
+		const unpaired = dropsRowDps(
+			paired(CURRENT_GEAR, 760, { dpsMetrics: dropsMetrics(760, 2_500), pairedDpsDiffToBaseline: 0 }),
+			CURRENT,
+			DROPS_ITERATIONS,
+		);
 		const current = dropsRowDps(CURRENT, CURRENT, DROPS_ITERATIONS);
 		expect([unpaired.avg, current.avg]).toEqual([760, DROPS_CURRENT_DPS]);
 		expect(unpaired.plusMinus).toBeCloseTo(ROUND_Z95 * 2);
@@ -352,7 +361,12 @@ describe('dropsItemLookup', () => {
 
 describe('dropsRunGroups', () => {
 	it('builds the run’s cards from the sources and the faction it started with', () => {
-		const hordeOnly = makeUIItem({ id: 210, reqLvl: 60, factionRestriction: UIItem_FactionRestriction.HORDE_ONLY, sources: [dropSource(BLACKROCK_SPIRE, REND)] });
+		const hordeOnly = makeUIItem({
+			id: 210,
+			reqLvl: 60,
+			factionRestriction: UIItem_FactionRestriction.HORDE_ONLY,
+			sources: [dropSource(BLACKROCK_SPIRE, REND)],
+		});
 		const all = [...[...ITEMS.values()].map(entry => ({ ...entry, reqLvl: 60 })), hordeOnly];
 		const db = {
 			getAllItems: () => all,

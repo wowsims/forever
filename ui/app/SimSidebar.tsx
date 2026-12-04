@@ -19,22 +19,28 @@ export interface SimSidebarProps {
 }
 
 // The single sim's run card, warnings and stats.
-const SingleSidebar = ({ host, sim, simReady }: Omit<SimSidebarProps, 'spec'>) => (
-	<div
-		className={clsx('@container flex-1 flex-col overflow-y-auto p-sidebar [&>*:not(:last-child)]:mb-4', useSideHidden('single') ? 'hidden' : 'flex')}
-		data-testid="sim-sidebar-content">
-		<SimSidebarBody host={host} sim={sim} simReady={simReady} actions={host && <SimRunActions host={host} sim={sim} wrap className="w-full" />} />
-	</div>
-);
+const SingleSidebar = ({ host, sim, simReady }: Omit<SimSidebarProps, 'spec'>) => {
+	const hidden = useSideHidden('single');
+	return (
+		<div
+			className={clsx('@container flex-1 flex-col overflow-y-auto p-sidebar [&>*:not(:last-child)]:mb-4', hidden ? 'hidden' : 'flex')}
+			data-testid="sim-sidebar-content">
+			<SimSidebarBody host={host} sim={sim} simReady={simReady} actions={host && <SimRunActions host={host} sim={sim} wrap className="w-full" />} />
+		</div>
+	);
+};
 
 // The Upgrades run panel's slot; the Upgrades tab body fills it.
-const UpgradesSidebar = () => (
-	<div
-		ref={useUpgradesSlotRefs().panel}
-		className={clsx('flex-1 flex-col overflow-y-auto p-sidebar', useSideHidden('upgrades') ? 'hidden' : 'flex')}
-		data-testid="sim-sidebar-upgrades"
-	/>
-);
+const UpgradesSidebar = () => {
+	const hidden = useSideHidden('upgrades');
+	return (
+		<div
+			ref={useUpgradesSlotRefs().panel}
+			className={clsx('flex-1 flex-col overflow-y-auto p-sidebar', hidden ? 'hidden' : 'flex')}
+			data-testid="sim-sidebar-upgrades"
+		/>
+	);
+};
 
 /** The aside from `lg` up. Both sides stay mounted and the other one hides, so flipping back keeps each side's state. */
 export const SimSidebar = ({ host, sim, spec, simReady }: SimSidebarProps) => (

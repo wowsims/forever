@@ -14,8 +14,7 @@ import type { BulkGearSetPick } from './gear_sets';
 
 export const bonusStatsKey = (bonusStats: Stats): string => UnitStats.toJsonString(bonusStats.toProto());
 
-const gearSetupKey = (setup: Pick<BulkGearSetup, 'gear' | 'bonusStats'>): string =>
-	`${gearIdentityKey(setup.gear)}|${bonusStatsKey(setup.bonusStats)}`;
+const gearSetupKey = (setup: Pick<BulkGearSetup, 'gear' | 'bonusStats'>): string => `${gearIdentityKey(setup.gear)}|${bonusStatsKey(setup.bonusStats)}`;
 
 // The slot's enchant list as Gear mode reads it, with Enchanting taken as known: each request drops the ring enchants
 // by its own professions.

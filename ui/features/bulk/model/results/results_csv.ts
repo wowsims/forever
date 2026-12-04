@@ -61,9 +61,7 @@ export const bulkResultsCsv = (entries: readonly BulkEncounterResults[], { drops
 		return (drops ? byGain(chains.flat(), base) : chains.flat()).map((result): CsvValue[] => {
 			const ranked = !drops || result !== base;
 			if (ranked) rank += 1;
-			const { avg, plusMinus } = drops
-				? dropsRowDps(result, base, iterations)
-				: { avg: result.dpsMetrics.avg, plusMinus: rowConf95(result, iterations) };
+			const { avg, plusMinus } = drops ? dropsRowDps(result, base, iterations) : { avg: result.dpsMetrics.avg, plusMinus: rowConf95(result, iterations) };
 			const diff = drops ? dropsGap(result, base) : avg - base.dpsMetrics.avg;
 			// In percent of the reference's DPS, as the result rows show it.
 			const diffPct = (diff / (base.dpsMetrics.avg || 1)) * 100;

@@ -521,7 +521,11 @@ describe('DropsResults', () => {
 		fireEvent.click(within(label).getByRole('button', { name: 'gear_tab.gear_picker.more_sources#1' }));
 
 		const list = await screen.findByTestId('drops-source-list');
-		expect(within(list).getAllByRole('listitem').map(item => item.textContent)).toEqual([names.npc(REND), names.npc(RIVENDARE)]);
+		expect(
+			within(list)
+				.getAllByRole('listitem')
+				.map(item => item.textContent),
+		).toEqual([names.npc(REND), names.npc(RIVENDARE)]);
 	});
 
 	it('draws only the slots a row changes', () => {
