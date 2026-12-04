@@ -1207,6 +1207,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-InfernalLasso-219345"
+ value: {
+  dps: 797.63128
+  tps: 566.31821
+  hps: 58.93278
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-IronShieldSpike-43"
  value: {
   dps: 799.99989
