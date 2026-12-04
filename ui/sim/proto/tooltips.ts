@@ -1,5 +1,6 @@
 import type { DoneMultipliers } from '@generated/proto/api';
 import { type Class, ItemSlot, SpellSchool, Stat } from '@generated/proto/common';
+import { UIItemSource } from '@generated/proto/ui';
 
 import { CHARACTER_LEVEL } from '../constants/mechanics';
 import type { Gear } from './gear';
@@ -64,6 +65,8 @@ export interface SpellTooltipData {
 	m?: number;
 	/** A talent's description at each rank from rank 1, where the ranks read differently. */
 	x?: Array<Array<TooltipSegment>>;
+	/** A recipe's profession and the skill in it the recipe asks for. */
+	k?: ItemRequirementData;
 }
 
 /** A requirement an item states: a profession and the skill in it, or a faction and the standing (0 Hated to 7 Exalted). */
@@ -261,6 +264,21 @@ export const itemTooltipAnchor = (itemId: number, options: { randomSuffix?: numb
 	...(options.enchant ? { 'data-item-enchant': String(options.enchant) } : {}),
 	'data-disable-wowhead-tooltip': 'true',
 });
+
+/** Props for a link to where an item comes from, whose tooltip is the source's: the source itself, and the item it was shown for. */
+export const sourceTooltipAnchor = (source: UIItemSource, itemId: number): Record<string, string> => ({
+	'data-tooltip-id': SPELL_TOOLTIP_ID,
+	'data-source-tooltip': UIItemSource.toJsonString(source),
+	'data-source-item': String(itemId),
+	'data-disable-wowhead-tooltip': 'true',
+});
+
+/** The source and the item a sourceTooltipAnchor carries, or undefined on any other anchor. */
+export const sourceFromAnchor = (anchor: Element | null | undefined): { source: UIItemSource; itemId: number } | undefined => {
+	const json = anchor?.getAttribute('data-source-tooltip');
+	if (!json) return undefined;
+	return { source: UIItemSource.fromJsonString(json), itemId: Number(anchor?.getAttribute('data-source-item')) || 0 };
+};
 
 /** What a tooltip's expressions read off the player. */
 export interface TooltipPlayer {

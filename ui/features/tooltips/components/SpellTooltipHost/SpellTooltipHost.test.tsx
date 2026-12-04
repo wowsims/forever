@@ -5,12 +5,15 @@ import { ActionId } from '@sim/proto/action_id';
 import { Database } from '@sim/proto/database';
 import { Gear } from '@sim/proto/gear';
 import { enchantTooltipAnchor, itemTooltipAnchor, loadTooltips, spellTooltipAnchor } from '@sim/proto/tooltips';
+import { createSimStore } from '@sim/state/sim_store';
 import { renderWithHost } from '@testing/react';
 import { fireEvent, screen } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const store = vi.hoisted(() => ({ currentStats: {}, talentsString: '' }) as Record<string, unknown>);
 vi.mock('@sim/hooks/usePlayerStore', () => ({ usePlayerStore: (field: string) => store[field] }));
+const ui = vi.hoisted(() => ({ staticTooltips: false }) as Record<string, unknown>);
+vi.mock('@sim/hooks/useUiStore', () => ({ useUiStore: (field: string) => ui[field] }));
 
 const { SpellTooltipHost } = await import('./SpellTooltipHost');
 
@@ -32,7 +35,7 @@ const TOOLTIPS = {
 
 const ENCHANTS = [UIEnchant.create({ effectId: AGILITY_EFFECT, spellId: AGILITY_SPELL, name: 'Enchant Gloves - Agility' })];
 
-const wowheadLink = () => screen.findByRole('link', { name: i18n.t('tooltips.wowhead_link') });
+const wowheadLink = () => screen.findByRole('link', { name: i18n.t('wowhead_link', { ns: 'tooltips' }) });
 
 /** Hovers the anchor and returns the link its tooltip shows. */
 const linkOf = async (anchor: HTMLElement) => {
@@ -40,13 +43,15 @@ const linkOf = async (anchor: HTMLElement) => {
 	return wowheadLink();
 };
 
+const setStaticTooltips = vi.fn();
+
 const renderHost = (anchors: React.ReactNode) =>
 	renderWithHost(
 		<>
 			{anchors}
 			<SpellTooltipHost />
 		</>,
-		{ player: { getClass: () => Class.ClassWarrior } },
+		{ player: { getClass: () => Class.ClassWarrior }, sim: { setStaticTooltips, store: createSimStore() } },
 	);
 
 describe('SpellTooltipHost', () => {
@@ -57,6 +62,8 @@ describe('SpellTooltipHost', () => {
 
 	beforeEach(() => {
 		store.gear = new Gear({});
+		ui.staticTooltips = false;
+		setStaticTooltips.mockClear();
 		vi.spyOn(Database, 'getSync').mockReturnValue({
 			lookupItemSpec: () => null,
 			getItemById: () => undefined,
@@ -105,5 +112,14 @@ describe('SpellTooltipHost', () => {
 		const link = await linkOf(screen.getByText('Agility'));
 		expect(screen.getByTestId('enchant-tooltip').contains(link)).toBe(true);
 		expect(link.getAttribute('href')).toContain(`/spell=${AGILITY_SPELL}`);
+	});
+
+	it('switches every tooltip to the base values and back from its own switch', async () => {
+		renderHost(<span {...spellTooltipAnchor(FIREBALL)}>Fireball</span>);
+		await linkOf(screen.getByText('Fireball'));
+		const modeSwitch = screen.getByTestId('tooltip-mode-switch');
+		expect(modeSwitch.textContent).toBe(i18n.t('mode.dynamic', { ns: 'tooltips' }));
+		fireEvent.click(screen.getByTestId('tooltip-mode-switch-control'));
+		expect(setStaticTooltips).toHaveBeenCalledWith(true);
 	});
 });

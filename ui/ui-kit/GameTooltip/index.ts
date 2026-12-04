@@ -1,1 +1,1 @@
-export { type GameTooltipLine, type GameTooltipProps, type GameTooltipTone, GameTooltip } from './GameTooltip';
+export { type GameTooltipLine, type GameTooltipProps, type GameTooltipSegment, type GameTooltipTone, GameTooltip } from './GameTooltip';

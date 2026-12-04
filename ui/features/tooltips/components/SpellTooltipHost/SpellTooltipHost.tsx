@@ -1,264 +1,99 @@
-import { ItemSpec } from '@generated/proto/common';
-import type { UIEnchant } from '@generated/proto/ui';
 import i18n from '@i18n/config';
-import { usePlayer } from '@sim/context/SimHostContext';
+import { usePlayer, useSim } from '@sim/context/SimHostContext';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
-import { ActionId } from '@sim/proto/action_id';
-import { Database } from '@sim/proto/database';
+import { useUiStore } from '@sim/hooks/useUiStore';
 import { Stats } from '@sim/proto/stats';
-import {
-	loadedEnchantName,
-	loadedItemTooltip,
-	loadedSetTooltip,
-	loadedSpellTooltip,
-	renderTooltipHeader,
-	renderTooltipText,
-	SPELL_TOOLTIP_ID,
-	SPELL_TOOLTIP_SELECTOR,
-	type SpellTooltipData,
-	subscribeTooltips,
-	tooltipFromLink,
-	type TooltipPlayer,
-	tooltipPlayer,
-	type TooltipSegment,
-	tooltipsVersion,
-} from '@sim/proto/tooltips';
-import { WOWHEAD_BASE_URL, wowheadIconUrl } from '@sim/proto/wowhead';
+import { SPELL_TOOLTIP_ID, SPELL_TOOLTIP_SELECTOR, tooltipPlayer } from '@sim/proto/tooltips';
 import { classTalentsConfig } from '@sim/talents/factory';
 import { parseTalentsString } from '@sim/talents/talents_string';
-import { GameTooltip, type GameTooltipLine, type GameTooltipProps } from '@ui-kit/GameTooltip';
+import { Switch } from '@ui-kit/Switch';
 import { Tooltip } from '@ui-kit/Tooltip';
-import { useMemo, useSyncExternalStore } from 'react';
+import { useMemo } from 'react';
+import { useStore } from 'zustand';
 
-import { enchantText, itemTooltipLines, otherItemTooltipLines } from '../../model/item_tooltip';
+import { type AnchorTarget, anchorTarget, AnchorTooltip, type TooltipSurroundings } from '../AnchorTooltip/AnchorTooltip';
 
 /** The one tooltip every spell, item and enchant anchor opens (spellTooltipAnchor, itemTooltipAnchor, enchantTooltipAnchor), with the player's stats, talents and gear worked in. */
 export const SpellTooltipHost = () => (
 	<Tooltip
 		id={SPELL_TOOLTIP_ID}
 		anchorSelect={SPELL_TOOLTIP_SELECTOR}
+		// Beside its anchor, so it covers less of a column of icons: on the right, or on the left where there is no room.
+		place="right"
 		maxWidth="max-w-96"
 		carriesLink
 		render={({ activeAnchor }) => {
-			const attribute = (name: string) => Number(activeAnchor?.getAttribute(name)) || 0;
-			const flag = (name: string) => activeAnchor?.getAttribute(name) === 'true';
-			// A marked anchor says what it shows; any other is a link to a spell's or an item's page.
-			const link = activeAnchor?.hasAttribute('data-tooltip-id') ? {} : tooltipFromLink(activeAnchor?.getAttribute('href') ?? '');
-			// A spell's or an enchant's tooltip links where its anchor does, so the two open one page: a talent's at its rank.
-			const href = activeAnchor?.getAttribute('href') ?? '';
-			const anchorPage = href.startsWith(`${WOWHEAD_BASE_URL}/`) ? href : undefined;
-			const itemId = attribute('data-item-tooltip') || link.itemId;
-			if (itemId)
-				return (
-					<ItemTooltip
-						itemId={itemId}
-						randomSuffix={attribute('data-item-suffix') || link.randomSuffix || 0}
-						enchant={attribute('data-item-enchant')}
-					/>
-				);
-			const effectId = attribute('data-enchant-tooltip');
-			if (effectId)
-				return (
-					<EnchantTooltip
-						effectId={effectId}
-						spellId={attribute('data-enchant-spell')}
-						itemId={attribute('data-enchant-item')}
-						pageUrl={anchorPage}
-					/>
-				);
-			const spellId = attribute('data-spell-tooltip') || link.spellId;
-			if (!spellId) return null;
-			return (
-				<SpellTooltip
-					spellId={spellId}
-					buff={flag('data-spell-buff')}
-					talent={flag('data-spell-talent')}
-					pageUrl={anchorPage ?? ActionId.makeSpellUrl(spellId)}
-				/>
-			);
+			const target = anchorTarget(activeAnchor);
+			return target ? <PlayerAnchorTooltip target={target} /> : null;
 		}}
 	/>
 );
 
 /**
  * What a tooltip's numbers read off the player: the sim's final stats, done multipliers and starting form, the class, the
- * gear and the points in each talent. It also renders the tooltip again when a tooltip file arrives, since an id the
- * first file lacks waits for the second.
+ * gear and the points in each talent. With static tooltips on, the base values: no stats, multipliers or talents, but
+ * the class, form and weapons still, so a weapon's damage and a form's text still read. Beside them the worn items, the
+ * encounter's targets and areas, and the switch between the two.
  */
-const usePlayerReader = (): { reader: TooltipPlayer; talentPoints: ReadonlyMap<number, number> } => {
-	useSyncExternalStore(subscribeTooltips, tooltipsVersion);
+const usePlayerSurroundings = (): TooltipSurroundings => {
+	const sim = useSim();
 	const player = usePlayer();
 	const currentStats = usePlayerStore('currentStats');
 	const gear = usePlayerStore('gear');
 	const talentsString = usePlayerStore('talentsString');
+	const staticTooltips = useUiStore('staticTooltips');
+	const targets = useStore(sim.store, state => state.encounter.targets);
+	const areaTypes = useStore(sim.store, state => state.encounter.areaTypes);
 
-	const talentPoints = useMemo(() => {
+	const talents = useMemo(() => {
 		const config = classTalentsConfig[player.getClass()];
 		const points = parseTalentsString(config, talentsString);
-		return new Map(config.flatMap((tree, treeIdx) => tree.talents.map((talent, talentIdx) => [talent.spellId, points[treeIdx][talentIdx]] as const)));
+		return new Map(
+			config.flatMap((tree, treeIdx) =>
+				tree.talents.map((talent, talentIdx) => [talent.spellId, { points: points[treeIdx][talentIdx], tree: tree.name }] as const),
+			),
+		);
 	}, [player, talentsString]);
 
-	const reader = useMemo(
-		() =>
-			tooltipPlayer(currentStats.finalStats ? Stats.fromProto(currentStats.finalStats) : undefined, gear, talentPoints, {
-				done: currentStats.doneMultipliers,
-				playerClass: player.getClass(),
-				form: currentStats.shapeshiftForm,
-			}),
-		[currentStats, gear, talentPoints, player],
-	);
-	return { reader, talentPoints };
-};
+	const reader = useMemo(() => {
+		const playerClass = player.getClass();
+		const form = currentStats.shapeshiftForm;
+		if (staticTooltips) return tooltipPlayer(undefined, gear, new Map(), { playerClass, form });
+		const talentPoints = new Map([...talents].map(([spellId, talent]) => [spellId, talent.points]));
+		const stats = currentStats.finalStats ? Stats.fromProto(currentStats.finalStats) : undefined;
+		return tooltipPlayer(stats, gear, talentPoints, { done: currentStats.doneMultipliers, playerClass, form });
+	}, [currentStats, gear, talents, player, staticTooltips]);
 
-const iconOf = (data: SpellTooltipData) => (data.i ? wowheadIconUrl(data.i) : undefined);
+	const worn = useMemo(() => new Set(gear.asArray().flatMap(piece => (piece ? [piece.id] : []))), [gear]);
 
-const wowheadLink = (href: string) => ({ href, label: i18n.t('tooltips.wowhead_link') });
-
-const SpellTooltip = ({ spellId, buff, talent, pageUrl }: { spellId: number; buff: boolean; talent: boolean; pageUrl: string }) => {
-	const { reader, talentPoints } = usePlayerReader();
-	const data = loadedSpellTooltip(spellId);
-	if (!data) return null;
-
-	if (talent && data.m) return <TalentTooltip data={data} maxPoints={data.m} points={talentPoints.get(spellId) ?? 0} reader={reader} pageUrl={pageUrl} />;
-
-	const own: Array<TooltipSegment> | undefined = buff && data.a ? data.a : data.d;
-	const text = own ? renderTooltipText(own, reader) : '';
-	const lines: Array<GameTooltipLine> = [
-		...(buff ? [] : renderTooltipHeader(data.h ?? [], reader).map(([left, right]) => ({ left, right }))),
-		...(text ? [{ left: text, tone: 'gold' as const }] : []),
-	];
-	return <GameTooltip name={data.n} rank={data.r} iconUrl={iconOf(data)} lines={lines} link={wowheadLink(pageUrl)} testId="spell-tooltip" />;
-};
-
-interface TalentTooltipProps {
-	data: SpellTooltipData;
-	maxPoints: number;
-	points: number;
-	reader: TooltipPlayer;
-	pageUrl: string;
-}
-
-/** As the game shows a talent: the rank taken and its text, then the next rank's; at no points, the first rank's as the next. */
-const TalentTooltip = ({ data, maxPoints, points, reader, pageUrl }: TalentTooltipProps) => {
-	const atRank = (rank: number) => {
-		const segments = data.x ? data.x[rank - 1] : data.d;
-		return segments ? renderTooltipText(segments, reader) : '';
-	};
-	const lines: Array<GameTooltipLine> = [];
-	if (points > 0) lines.push({ left: atRank(points), tone: 'gold' });
-	if (points < maxPoints && (points === 0 || data.x)) {
-		lines.push({ left: i18n.t('talents_tab.tooltip.next_rank'), spaced: points > 0 }, { left: atRank(points + 1), tone: 'gold' });
-	}
-	return (
-		<GameTooltip
-			name={data.n}
-			rank={i18n.t('talents_tab.tooltip.rank', { rank: points, max: maxPoints })}
-			iconUrl={iconOf(data)}
-			lines={lines}
-			link={wowheadLink(pageUrl)}
-			testId="talent-tooltip"
-		/>
-	);
-};
-
-interface ItemTooltipProps {
-	itemId: number;
-	randomSuffix: number;
-	/** The enchant's effect id. */
-	enchant: number;
-}
-
-const ItemTooltip = ({ itemId, randomSuffix, enchant }: ItemTooltipProps) => {
-	const { reader } = usePlayerReader();
-	const gear = usePlayerStore('gear');
-	const db = Database.getSync();
-	// The suffix's stats join the item's own only in its dynamic stats.
-	const equipped = useMemo(
-		() => db.lookupItemSpec(ItemSpec.create({ id: itemId, randomSuffix, enchant }))?.withDynamicStats(),
-		[db, itemId, randomSuffix, enchant],
-	);
-	// The page shows the item with its random suffix and enchant.
-	const link = wowheadLink(ActionId.makeItemUrl(itemId, randomSuffix, enchant));
-	if (!equipped) return <OtherItemTooltip itemId={itemId} reader={reader} link={link} />;
-
-	const worn = new Set(gear.asArray().flatMap(item => (item ? [item.id] : [])));
-	const lines = itemTooltipLines({
-		equipped,
-		data: loadedItemTooltip(itemId),
-		set: equipped.item.setId ? loadedSetTooltip(equipped.item.setId) : undefined,
+	return {
+		reader,
+		talents,
+		// The classes an item allows grey out against the player's class only with the player's values.
+		playerClass: staticTooltips ? undefined : player.getClass(),
 		worn,
-		enchantName: equipped.enchant ? loadedEnchantName(equipped.enchant.effectId) : undefined,
-		enchantIcon: equipped.enchant ? enchantIconOf(equipped.enchant) : undefined,
-		itemName: id => db.getItemById(id)?.name ?? '',
-		spellText: spellId => {
-			const segments = loadedSpellTooltip(spellId)?.d;
-			return segments?.length ? renderTooltipText(segments, reader) : undefined;
-		},
-	});
-	const name = equipped.randomSuffix ? `${equipped.item.name} ${equipped.randomSuffix.name}` : equipped.item.name;
+		encounter: { targets, areaTypes },
+		action: <ModeSwitch />,
+	};
+};
+
+const PlayerAnchorTooltip = ({ target }: { target: AnchorTarget }) => <AnchorTooltip target={target} surroundings={usePlayerSurroundings()} />;
+
+/** Switches every tooltip between the player's values and the game files' base ones, for every spec, in this browser. */
+const ModeSwitch = () => {
+	const sim = useSim();
+	const staticTooltips = useUiStore('staticTooltips');
 	return (
-		<GameTooltip name={name} quality={equipped.item.quality} iconUrl={wowheadIconUrl(equipped.item.icon)} lines={lines} link={link} testId="item-tooltip" />
-	);
-};
-
-// The icon the game files give a spell without one of its own, as a scope's enchant spell.
-const PLACEHOLDER_ICON = 'temp';
-
-/** An enchant's icon: that of the spell or item that applies it, else the database's own. */
-const enchantIconOf = (enchant: UIEnchant) => {
-	const icons = [loadedSpellTooltip(enchant.spellId)?.i, enchant.itemId ? loadedItemTooltip(enchant.itemId)?.i : undefined, enchant.icon];
-	const icon = icons.find(name => name && name !== PLACEHOLDER_ICON);
-	return icon ? wowheadIconUrl(icon) : undefined;
-};
-
-const spellTextOf = (spellId: number, reader: TooltipPlayer) => {
-	const segments = loadedSpellTooltip(spellId)?.d;
-	return segments?.length ? renderTooltipText(segments, reader) : undefined;
-};
-
-/** An item the item database does not hold, a consumable or an enchant's item, from the tooltips alone. */
-const OtherItemTooltip = ({ itemId, reader, link }: { itemId: number; reader: TooltipPlayer; link: GameTooltipProps['link'] }) => {
-	const data = loadedItemTooltip(itemId);
-	if (!data?.n) return null;
-	return (
-		<GameTooltip
-			name={data.n}
-			quality={data.q}
-			iconUrl={data.i ? wowheadIconUrl(data.i) : undefined}
-			lines={otherItemTooltipLines(data, spellId => spellTextOf(spellId, reader))}
-			link={link}
-			testId="item-tooltip"
-		/>
-	);
-};
-
-interface EnchantTooltipProps {
-	effectId: number;
-	spellId: number;
-	itemId: number;
-	/** The anchor's link; without one, the page of the spell or item that applies the enchant. */
-	pageUrl?: string;
-}
-
-/** An enchant: its name, what it adds, and the text of the spell or item that applies it. */
-const EnchantTooltip = ({ effectId, spellId, itemId, pageUrl }: EnchantTooltipProps) => {
-	const { reader } = usePlayerReader();
-	const rows = Database.getSync().getEnchantsByEffectId(effectId);
-	const enchant = rows.find(row => row.spellId === spellId && row.itemId === itemId) ?? rows[0];
-	if (!enchant) return null;
-	const itemText = enchant.itemId ? loadedItemTooltip(enchant.itemId)?.e?.find(([trigger]) => trigger === 0) : undefined;
-	const text = spellTextOf(enchant.spellId, reader) ?? (itemText && spellTextOf(itemText[1], reader));
-	return (
-		<GameTooltip
-			name={enchant.name}
-			quality={enchant.quality}
-			iconUrl={enchantIconOf(enchant)}
-			lines={[
-				{ left: loadedEnchantName(enchant.effectId) ?? enchantText(enchant), tone: 'green' },
-				...(text ? [{ left: text, tone: 'gold' as const }] : []),
-			]}
-			link={wowheadLink(pageUrl ?? (enchant.spellId ? ActionId.makeSpellUrl(enchant.spellId) : ActionId.makeItemUrl(enchant.itemId)))}
-			testId="enchant-tooltip"
+		<Switch
+			value={!staticTooltips}
+			onChange={dynamic => sim.setStaticTooltips(!dynamic)}
+			label={i18n.t(staticTooltips ? 'mode.static' : 'mode.dynamic', { ns: 'tooltips' })}
+			aria-label={i18n.t('mode.switch', { ns: 'tooltips' })}
+			labelPlacement="start"
+			size="xs"
+			tone="neutral"
+			className="mt-px shrink-0"
+			testId="tooltip-mode-switch"
 		/>
 	);
 };

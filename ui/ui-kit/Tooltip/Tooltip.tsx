@@ -22,10 +22,10 @@ export interface TooltipProps {
 	/** Lets the pointer enter the tooltip, for content with links or buttons in it. */
 	clickable?: boolean;
 	/**
-	 * The content links to the page the anchor shows, as the game tooltips do, and brings its own padding. The tooltip touches
-	 * its anchor, and the pointer can move onto its links while the rest of it lets the pointer through to what lies beneath,
-	 * so moving along a row of anchors still switches between them. Without hover, a tap on a link anchor opens the tooltip
-	 * instead of following the link.
+	 * The content links to the page the anchor shows and holds controls, as the game tooltips do, and brings its own frame.
+	 * The tooltip touches its anchor and stays open while the pointer is on it, so its link and controls can be reached; it
+	 * covers what lies beneath until the pointer leaves it. Without hover, a tap on a link anchor opens the tooltip instead of
+	 * following the link.
 	 */
 	carriesLink?: boolean;
 	/** A popover: opens on click instead of hover, and closes on a click outside itself or Escape. */
@@ -124,8 +124,8 @@ export const Tooltip = forwardRef<TooltipRefProps, TooltipProps>(
 					maxWidthClassName,
 					widthClassName,
 					align === 'start' && 'text-left',
-					carriesLink && 'pointer-events-none [&_a]:pointer-events-auto',
 					(padded === false || carriesLink) && 'sim-tooltip--unpadded',
+					carriesLink && 'border-0 bg-transparent',
 					testId,
 					className,
 				)}

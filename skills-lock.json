@@ -45,7 +45,7 @@
     "wowsims-db-pipeline": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "bcc19842b5b7764edff9e2f2c046749045ff5cafadc4406020a5f7192b902df9"
+      "computedHash": "6da6997c5eb21515241fc745043f27c3063380eb59cf4f1c16586aea6eb84654"
     },
     "wowsims-dependencies": {
       "source": "./.github/skills",
@@ -100,7 +100,7 @@
     "wowsims-ui": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "92fcd4d62dd76a4322e850d0bc1857dee0c5c2f740ed2f538e2510e44a027785"
+      "computedHash": "1613512bd472a05f53ee3a182e0db46f09e73674c9a40a63b671d53b06725f94"
     }
   }
 }

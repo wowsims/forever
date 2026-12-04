@@ -1,0 +1,38 @@
+@layer components {
+	/* The icon hangs off the frame's left edge, as on Wowhead. */
+	.ui-game-tooltip {
+		@apply flex items-start text-left text-sm leading-normal;
+	}
+
+	.ui-game-tooltip-frame {
+		@apply flex min-w-0 flex-1 flex-col border border-surface-border bg-overlay;
+	}
+
+	.ui-game-tooltip-header {
+		@apply flex flex-col px-4 pt-2;
+	}
+
+	.ui-game-tooltip-icon {
+		@apply relative size-12 shrink-0 border border-r-0 border-surface-border bg-cover bg-center;
+	}
+
+	.ui-game-tooltip-points {
+		@apply absolute right-0 bottom-0 bg-black px-1 py-px text-ui leading-tight font-semibold text-talent-partial;
+
+		&[data-full] {
+			@apply text-talent-full;
+		}
+	}
+
+	.ui-game-tooltip-subline {
+		@apply mt-px text-xs text-muted;
+	}
+
+	.ui-game-tooltip-body {
+		@apply flex flex-col px-4 pt-2;
+	}
+
+	.ui-game-tooltip-foot {
+		@apply flex items-center justify-between gap-2 px-4 pt-2 pb-2 text-xs;
+	}
+}
