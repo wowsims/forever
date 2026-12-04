@@ -45,7 +45,7 @@ export interface GameTooltipPoints {
 
 export interface GameTooltipProps {
 	name: string;
-	/** The name's colour for an item; white without one. */
+	/** The name's colour for an item, whose subline is white as the game writes its slot; white without one. */
 	quality?: ItemQuality;
 	/** Under the name, in bold, such as a spell's "Rank 5". */
 	rank?: string;
@@ -132,7 +132,9 @@ export const GameTooltip = ({
 					{action}
 				</div>
 				{(rank || subline || sublineRight) && (
-					<span className="ui-game-tooltip-subline flex justify-between gap-4" data-testid="game-tooltip-subline">
+					<span
+						className={clsx('ui-game-tooltip-subline flex justify-between gap-4', quality !== undefined && 'text-white')}
+						data-testid="game-tooltip-subline">
 						<span>
 							{rank && <span className="font-semibold text-white">{rank}</span>}
 							{rank && subline && ' · '}
