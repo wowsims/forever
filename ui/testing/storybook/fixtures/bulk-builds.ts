@@ -25,7 +25,7 @@ const checkRow = (name: string, summary: string, preset: boolean, checked: boole
 /** Current encounter picked, with a preset and a saved encounter to pick instead. */
 export const batchEncounterProps = (overrides: Partial<BatchEncounterViewProps> = {}): BatchEncounterViewProps => ({
 	options: [
-		{ ref: CURRENT_ENCOUNTER_REF, name: i18n.t('bulk_tab.settings.batch_encounter.current') },
+		{ ref: CURRENT_ENCOUNTER_REF, name: i18n.t('bulk_tab.settings.encounters.current') },
 		{ ref: BulkEncounterRef.create({ name: 'Patchwerk', preset: true }), name: 'Patchwerk' },
 		{ ref: BulkEncounterRef.create({ name: 'Council' }), name: 'Council' },
 	],

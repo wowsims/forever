@@ -6,6 +6,7 @@ import { makeBulkPlayer } from '@testing/sim/bulk_player';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+	bulkEncounterEntriesOf,
 	bulkEncounterList,
 	bulkEncounterRuns,
 	CURRENT_ENCOUNTER_REF,
@@ -34,6 +35,23 @@ const hostWith = (presets: Array<{ name: string; encounter?: Encounter }>, saved
 		getSavedEncounterStorageKey: () => SAVED_KEY,
 	} as unknown as IndividualSimHost<any>;
 };
+
+describe('bulkEncounterEntriesOf', () => {
+	it('gives each pickable encounter a ref by its name and whether it is a preset', () => {
+		const patchwerk = encounter(300);
+		const council = encounter(90);
+
+		expect(
+			bulkEncounterEntriesOf([
+				{ name: 'Patchwerk', preset: true, encounter: patchwerk },
+				{ name: 'Council', preset: false, encounter: council },
+			]),
+		).toEqual([
+			{ ref: BulkEncounterRef.create({ name: 'Patchwerk', preset: true }), name: 'Patchwerk', encounter: patchwerk },
+			{ ref: BulkEncounterRef.create({ name: 'Council', preset: false }), name: 'Council', encounter: council },
+		]);
+	});
+});
 
 describe('pickableBulkEncounters', () => {
 	it('leaves out a preset or a saved encounter with no target', () => {

@@ -78,7 +78,6 @@ export const DropsBossCardView = ({ rank, label, strip, best, combined, selected
 						key={entry.itemId}
 						className="pointer-events-none relative flex w-14 flex-col items-center gap-1 text-xs"
 						data-testid="drops-boss-strip-item"
-						data-item-id={entry.itemId}
 						data-worn={entry.gainPct === null ? '' : undefined}
 						data-upgrade={entry.upgrade ? '' : undefined}>
 						<DropsItemIcon
@@ -101,7 +100,7 @@ export const DropsBossCardView = ({ rank, label, strip, best, combined, selected
 							)}
 						</DropsItemIcon>
 						<span className={clsx('whitespace-nowrap tabular-nums', entry.upgrade ? 'text-success' : 'text-gray-400')}>
-							{entry.gainPct === null ? t('worn') : formatBulkPct(entry.gainPct)}
+							{entry.gainPct === null ? i18n.t('bulk_tab.drops.worn') : formatBulkPct(entry.gainPct)}
 						</span>
 					</span>
 				))}

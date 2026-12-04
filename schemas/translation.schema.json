@@ -4791,6 +4791,9 @@
 				"drops": {
 					"type": "object",
 					"properties": {
+						"worn": {
+							"type": "string"
+						},
 						"sources": {
 							"type": "object",
 							"properties": {
@@ -4853,13 +4856,10 @@
 									},
 									"additionalProperties": false,
 									"required": ["mh", "oh", "2h"]
-								},
-								"worn": {
-									"type": "string"
 								}
 							},
 							"additionalProperties": false,
-							"required": ["tags", "worn"]
+							"required": ["tags"]
 						},
 						"setup": {
 							"type": "object",
@@ -4875,13 +4875,10 @@
 									"properties": {
 										"endgame_dungeons": {
 											"type": "string"
-										},
-										"clear": {
-											"type": "string"
 										}
 									},
 									"additionalProperties": false,
-									"required": ["endgame_dungeons", "clear"]
+									"required": ["endgame_dungeons"]
 								},
 								"by_slot": {
 									"type": "string"
@@ -4942,9 +4939,6 @@
 						"results": {
 							"type": "object",
 							"properties": {
-								"current_gear": {
-									"type": "string"
-								},
 								"best_drop": {
 									"type": "string"
 								},
@@ -4983,9 +4977,6 @@
 									"type": "string"
 								},
 								"best": {
-									"type": "string"
-								},
-								"worn": {
 									"type": "string"
 								},
 								"filtered_by": {
@@ -5064,7 +5055,6 @@
 							},
 							"additionalProperties": false,
 							"required": [
-								"current_gear",
 								"best_drop",
 								"farm_first",
 								"farm_first_upgrades_one",
@@ -5075,7 +5065,6 @@
 								"upgrades_other",
 								"view_label",
 								"best",
-								"worn",
 								"filtered_by",
 								"clear_filter",
 								"boe",
@@ -5146,7 +5135,7 @@
 						}
 					},
 					"additionalProperties": false,
-					"required": ["sources", "items", "setup", "results", "run"]
+					"required": ["worn", "sources", "items", "setup", "results", "run"]
 				},
 				"builds": {
 					"type": "object",
@@ -5374,13 +5363,10 @@
 								},
 								"tooltip": {
 									"type": "string"
-								},
-								"current": {
-									"type": "string"
 								}
 							},
 							"additionalProperties": false,
-							"required": ["label", "tooltip", "current"]
+							"required": ["label", "tooltip"]
 						},
 						"groups": {
 							"type": "object",

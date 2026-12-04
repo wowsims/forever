@@ -3,13 +3,13 @@ import { useActionId } from '@sim/hooks/useActionId';
 import { ActionId } from '@sim/proto/action_id';
 import { wowheadIconUrl } from '@sim/proto/wowhead';
 import { ItemCellIcon, type ItemCellIconProps } from '@ui-kit/ItemCell';
-import { WowheadIcon } from '@ui-kit/WowheadIcon';
+import { WowheadIcon, type WowheadIconProps } from '@ui-kit/WowheadIcon';
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
 
 import { baseIlvl } from '../../model/gear/search';
 
-export interface DropsItemIconProps {
+export interface DropsItemIconProps extends Pick<WowheadIconProps, 'navigate' | 'tabIndex'> {
 	id: number;
 	/** The database's item; undefined leaves out the item level. */
 	item: UIItem | undefined;
@@ -24,10 +24,11 @@ export interface DropsItemIconProps {
 }
 
 /**
- * An item's framed icon with its item level, linked to its wowhead page, whose tooltip it shows. An item the database
- * names no icon for takes the one wowhead's tooltip gives; one that fails to load keeps its tile.
+ * An item's framed icon with its item level, linked to its wowhead page, whose tooltip it shows; `navigate={false}` keeps
+ * the tooltip and cancels the click. An item the database names no icon for takes the one wowhead's tooltip gives; one
+ * that fails to load keeps its tile.
  */
-export const DropsItemIcon = ({ id, item, name, size, className, testId, children }: DropsItemIconProps) => {
+export const DropsItemIcon = ({ id, item, name, size, className, testId, navigate, tabIndex, children }: DropsItemIconProps) => {
 	const fetched = useActionId(item?.icon ? undefined : ActionId.fromItemId(id));
 	return (
 		<ItemCellIcon ilvl={item && baseIlvl(item)} size={size}>
@@ -36,6 +37,8 @@ export const DropsItemIcon = ({ id, item, name, size, className, testId, childre
 				testId={testId}
 				href={ActionId.makeItemUrl(id)}
 				icon={false}
+				navigate={navigate}
+				tabIndex={tabIndex}
 				label={name}
 				iconUrl={item?.icon ? wowheadIconUrl(item.icon, 'medium') : fetched.iconUrl || undefined}
 			/>

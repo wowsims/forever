@@ -27,7 +27,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
-		await userEvent.click(canvas.getByRole('button', { name: i18n.t('bulk_tab.drops.setup.quick_picks.clear') }));
+		await userEvent.click(canvas.getByRole('button', { name: i18n.t('common.clear') }));
 		await expect(args.onQuickPick).toHaveBeenCalledWith('clear');
 	},
 };

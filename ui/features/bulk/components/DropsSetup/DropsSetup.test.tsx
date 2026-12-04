@@ -118,8 +118,11 @@ const chooseButton = () => screen.getByRole('button', { name: `${SETUP}.choose_i
 const openDialog = () => fireEvent.click(chooseButton());
 const dialog = () => screen.getByTestId('drops-items-dialog');
 const rows = () => screen.queryAllByTestId('drops-item-row');
-const rowIds = () => rows().map(row => Number(row.getAttribute('data-item-id')));
-const row = (id: number) => rows().find(shown => Number(shown.getAttribute('data-item-id')) === id);
+const ITEMS = dropsItemsFixture();
+// A row's item, by the name it shows.
+const rowId = (shown: HTMLElement) => ITEMS.find(item => within(shown).queryByText(item.name))!.id;
+const rowIds = () => rows().map(rowId);
+const row = (id: number) => rows().find(shown => rowId(shown) === id);
 // `hidden`, since the filters menu over the dialog hides the dialog from the accessibility tree.
 const railEntries = () => within(screen.getByTestId('drops-items-rail')).getAllByRole('button', { hidden: true });
 const rail = () => railEntries().map(entry => entry.textContent);
@@ -213,7 +216,7 @@ describe('DropsSetup', () => {
 		expect(loadStoredBulkDropsSources(player)).toEqual([...BRS_LEAVES, key(STRATHOLME, RIVENDARE), key(STRATHOLME, BARTHILAS)].sort());
 		expect(screen.queryByRole('button', { name: /molten|onyxia/i })).toBeNull();
 
-		fireEvent.click(screen.getByRole('button', { name: `${SETUP}.quick_picks.clear` }));
+		fireEvent.click(screen.getByRole('button', { name: 'common.clear' }));
 
 		expect(loadStoredBulkDropsSources(player)).toEqual([]);
 		expect(screen.getByText(`${SETUP}.empty`)).toBeTruthy();
@@ -304,7 +307,7 @@ describe('DropsSetup', () => {
 		openDialog();
 
 		expect(within(row(FELSTRIKER)!).getByText('Warchief Rend Blackhand')).toBeTruthy();
-		expect(within(row(FELSTRIKER)!).getByTestId('drops-item-more-sources').textContent).toBe('+1');
+		expect(within(row(FELSTRIKER)!).getByTestId('drops-source-more').textContent).toBe('+1');
 		expect(
 			within(row(FELSTRIKER)!)
 				.getAllByTestId('drops-item-tag')
@@ -320,7 +323,7 @@ describe('DropsSetup', () => {
 
 		pick('Baron Rivendare');
 		expect(within(row(FELSTRIKER)!).getByText('Warchief Rend Blackhand')).toBeTruthy();
-		expect(within(row(FELSTRIKER)!).queryByTestId('drops-item-more-sources')).toBeNull();
+		expect(within(row(FELSTRIKER)!).queryByTestId('drops-source-more')).toBeNull();
 	});
 
 	it('goes back to All when the grouping changes', () => {
@@ -444,7 +447,7 @@ describe('DropsSetup', () => {
 		const worn = row(WORN_ITEM_ID)!;
 		expect(worn.hasAttribute('data-worn')).toBe(true);
 		expect(within(worn).getByRole('checkbox').getAttribute('aria-disabled')).toBe('true');
-		expect(within(worn).getByText('bulk_tab.drops.items.worn')).toBeTruthy();
+		expect(within(worn).getByText('bulk_tab.drops.worn')).toBeTruthy();
 		expect(box('Mark of the Dragon Lord').getAttribute('aria-checked')).toBe('false');
 		expect(box('Felstriker').getAttribute('aria-checked')).toBe('true');
 

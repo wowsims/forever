@@ -1345,6 +1345,7 @@
 			}
 		},
 		"drops": {
+			"worn": "Equipped",
 			"sources": {
 				"categories": {
 					"drop_dungeon": "Dungeons",
@@ -1363,8 +1364,7 @@
 				"sources_title": "Sources",
 				"items_title": "Items to sim",
 				"quick_picks": {
-					"endgame_dungeons": "Endgame dungeons",
-					"clear": "Clear"
+					"endgame_dungeons": "Endgame dungeons"
 				},
 				"by_slot": "By slot",
 				"by_source": "By source",
@@ -1384,11 +1384,9 @@
 					"mh": "MH",
 					"oh": "OH",
 					"2h": "2H"
-				},
-				"worn": "Equipped"
+				}
 			},
 			"results": {
-				"current_gear": "Current gear",
 				"best_drop": "Best drop",
 				"farm_first": "Farm first",
 				"farm_first_upgrades_one": "{{count}} of {{total}} drops is an upgrade",
@@ -1402,7 +1400,6 @@
 				"upgrades_one": "upgrade",
 				"upgrades_other": "upgrades",
 				"best": "Best",
-				"worn": "Equipped",
 				"filtered_by": "Source:",
 				"clear_filter": "Clear the source filter",
 				"boe": "BoE",
@@ -1506,8 +1503,7 @@
 			},
 			"batch_encounter": {
 				"label": "Encounter",
-				"tooltip": "Runs on a preset or saved encounter and leaves the single sim's encounter as it is. Current encounter is the single sim's. Builds runs the encounters ticked in its Encounters column.",
-				"current": "Current encounter"
+				"tooltip": "Runs on a preset or saved encounter and leaves the single sim's encounter as it is. Current encounter is the single sim's. Builds runs the encounters ticked in its Encounters column."
 			},
 			"groups": {
 				"enchants": "Enchants",

@@ -19,7 +19,6 @@ import {
 	dropsResultsFixture,
 	REND,
 	RIVENDARE,
-	WORN_ITEM_ID,
 	WYRMTHALAK,
 } from '@testing/storybook/fixtures/bulk-drops';
 import { makeUIItem } from '@testing/storybook/fixtures/protos';
@@ -143,6 +142,8 @@ const rowItemId = (row: HTMLElement) => {
 };
 const rowIds = () => resultRows().map(row => (isCurrentRow(row) ? 'current' : rowItemId(row)));
 const rowOf = (id: number) => resultRows().find(row => !isCurrentRow(row) && rowItemId(row) === id)!;
+// A boss card's strip item reads as the item its icon names.
+const stripName = (entry: HTMLElement) => within(entry).getByTestId('drops-boss-strip-icon').getAttribute('aria-label');
 const view = (name: string) => screen.getByRole('button', { name: `${RESULTS}.view.${name}` });
 
 beforeEach(() => {
@@ -204,7 +205,7 @@ describe('DropsResults', () => {
 		const rend = cards()[0];
 		expect(within(rend).getByTestId('drops-boss-upgrades').textContent).toContain(`1 / 2 ${RESULTS}.upgrades#2`);
 		const strip = within(rend).getAllByTestId('drops-boss-strip-item');
-		expect(strip.map(item => item.getAttribute('data-item-id'))).toEqual([String(FELSTRIKER), String(WORN_ITEM_ID)]);
+		expect(strip.map(stripName)).toEqual(['Felstriker', 'Blackhand Doomsaw']);
 		expect(strip.map(item => within(item).getByTestId('item-picker-ilvl').textContent)).toEqual(['63', '63']);
 		expect(strip[0].getAttribute('data-worn')).toBeNull();
 		expect(strip[1].hasAttribute('data-worn')).toBe(true);
@@ -324,7 +325,7 @@ describe('DropsResults', () => {
 		mount();
 		const felstriker = cards()
 			.flatMap(card => within(card).getAllByTestId('drops-boss-strip-item'))
-			.find(entry => entry.getAttribute('data-item-id') === String(FELSTRIKER))!;
+			.find(entry => stripName(entry) === 'Felstriker')!;
 
 		fireEvent.click(within(felstriker).getByTestId('drops-boss-equip'));
 
@@ -497,7 +498,7 @@ describe('DropsResults', () => {
 			itemsOf: items => items.map(item => (item.id === FELSTRIKER ? { ...item, factionRestriction: UIItem_FactionRestriction.ALLIANCE_ONLY } : item)),
 		});
 
-		expect(within(cards()[0]).getAllByTestId('drops-boss-strip-item')[0].getAttribute('data-item-id')).toBe(String(FELSTRIKER));
+		expect(stripName(within(cards()[0]).getAllByTestId('drops-boss-strip-item')[0])).toBe('Felstriker');
 		expect(cardLabels()).toEqual(['Warchief Rend Blackhand', 'Baron Rivendare', 'Overlord Wyrmthalak', 'General Drakkisath']);
 	});
 

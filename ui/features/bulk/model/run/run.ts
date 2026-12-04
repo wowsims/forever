@@ -15,7 +15,6 @@ import { RequestTypes } from '@sim/sim_signal_manager';
 import type { BulkMode, BulkSlice } from '@sim/state/sim_store';
 import { BULK_SIM_DEFAULT_TOP_RESULTS } from '@sim/wasm/bulk_sim/constants_auto_gen';
 import { estimateBulkSimIterations, estimateRankToBaselineIterations } from '@sim/wasm/bulk_sim/estimate';
-import { ROUND_Z95 } from '@sim/wasm/rounds_constants_auto_gen';
 import { toastManager } from '@ui-kit/Toast';
 
 import { trackEvent } from '../../../../tracking/utils';
@@ -31,7 +30,7 @@ import { dropsRequestSettings } from '../drops/settings';
 import { createBulkSettingsProto } from '../gear/settings';
 import { BULK_MODE_FIELDS, bulkRunMode } from '../mode';
 import { type BulkFinishedRequest, rankEncounterResults } from '../results/results';
-import { hasPairedDiffToBaseline } from '../results/tie_chains';
+import { pairedMargin95 } from '../results/tie_chains';
 import { type CoreBulkSimResult, runCoreBulkSim as runCoreBulkSimImpl } from './core_sim';
 import { BulkProgress, type BulkRequestIterations, type BulkStepsTiming, candidateGearProgress, requestIterationsProgress, simProgress } from './progress';
 import { bulkTopResults } from './top_results';
@@ -419,8 +418,7 @@ const runDropsCombined = async (
 	for (const [groupKey, { gear, itemIds, leftOutIds }] of sets) {
 		const row = rows.get(keyOf(gear));
 		if (!row) continue;
-		const margin = hasPairedDiffToBaseline(row) ? ROUND_Z95 * row.pairedErrorToBaseline : 0;
-		combined.set(groupKey, { itemIds, leftOutIds, gain: dropsGap(row, baseline), margin, baselineDps: baseline.dpsMetrics.avg });
+		combined.set(groupKey, { itemIds, leftOutIds, gain: dropsGap(row, baseline), margin: pairedMargin95(row), baselineDps: baseline.dpsMetrics.avg });
 	}
 	return combined;
 };
