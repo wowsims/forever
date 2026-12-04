@@ -11,7 +11,6 @@ import type { BulkEncounterResults, TopGearResult } from '@sim/bulk/types';
 import { PlayerSpecs } from '@sim/player/specs';
 import { EquippedItem } from '@sim/proto/equipped_item';
 import { Gear } from '@sim/proto/gear';
-import { wowheadIconUrl } from '@sim/proto/wowhead';
 
 import { CURRENT_ROTATION_SETUP, CURRENT_TALENT_SETUP } from './bulk-compare';
 import { makeUIItem } from './protos';
@@ -225,7 +224,9 @@ const PCT_DELTA = (text: string, tone: 'positive' | 'negative' | null) => ({ tex
 
 /** The Bosses view's cards: a top card, a card with a worn item, and one with no upgrade. */
 export const dropsCardsFixture = (): DropsBossCardViewProps[] => {
-	const icon = (name: string) => wowheadIconUrl(name, 'medium');
+	const items = new Map(dropsItemsFixture().map(item => [item.id, item]));
+	// The database's item with its own icon, and its name.
+	const entry = (id: number, icon: string) => ({ itemId: id, item: { ...items.get(id)!, icon }, name: items.get(id)!.name });
 	const base = { selected: false, onSelect: () => {} };
 	return [
 		{
@@ -233,8 +234,8 @@ export const dropsCardsFixture = (): DropsBossCardViewProps[] => {
 			rank: 1,
 			label: { label: 'Warchief Rend Blackhand', detail: 'Blackrock Spire' },
 			strip: [
-				{ itemId: 2001, icon: icon('inv_sword_39'), name: 'Felstriker', ilvl: 63, gainPct: 4, upgrade: true },
-				{ itemId: 2003, icon: icon('inv_weapon_halberd_04'), name: 'Blackhand Doomsaw', ilvl: 63, gainPct: null, upgrade: false },
+				{ ...entry(2001, 'inv_sword_39'), gainPct: 4, upgrade: true },
+				{ ...entry(2003, 'inv_weapon_halberd_04'), gainPct: null, upgrade: false },
 			],
 			best: { dps: 780, pct: 4 },
 		},
@@ -243,8 +244,8 @@ export const dropsCardsFixture = (): DropsBossCardViewProps[] => {
 			rank: 2,
 			label: { label: 'Overlord Wyrmthalak', detail: 'Blackrock Spire' },
 			strip: [
-				{ itemId: 2006, icon: icon('inv_jewelry_ring_36'), name: 'Mark of the Dragon Lord', ilvl: 63, gainPct: 2, upgrade: true },
-				{ itemId: 2005, icon: icon('inv_gauntlets_29'), name: 'Reiver Claws', ilvl: 60, gainPct: 0.4, upgrade: true },
+				{ ...entry(2006, 'inv_jewelry_ring_36'), gainPct: 2, upgrade: true },
+				{ ...entry(2005, 'inv_gauntlets_29'), gainPct: 0.4, upgrade: true },
 			],
 			best: { dps: 765, pct: 2 },
 		},
@@ -252,7 +253,7 @@ export const dropsCardsFixture = (): DropsBossCardViewProps[] => {
 			...base,
 			rank: null,
 			label: { label: 'General Drakkisath', detail: 'Blackrock Spire' },
-			strip: [{ itemId: 2002, icon: icon('inv_sword_43'), name: 'Blackblade of Shahram', ilvl: 63, gainPct: -0.27, upgrade: false }],
+			strip: [{ ...entry(2002, 'inv_sword_43'), gainPct: -0.27, upgrade: false }],
 			best: null,
 		},
 	];
@@ -271,21 +272,21 @@ export const dropsRowsFixture = (): DropsRowFixture[] => {
 	return [
 		{
 			...base,
-			label: { item: equipped(2001), slot: 'Main Hand', source: 'Warchief Rend Blackhand', moreSources: ['Baron Rivendare'] },
+			label: { item: equipped(2001), slot: 'Main Hand', sources: ['Warchief Rend Blackhand', 'Baron Rivendare'] },
 			avg: 780,
 			plusMinus: 2,
 			delta: PCT_DELTA('+30.00 (4.00%)', 'positive'),
 		},
 		{
 			...base,
-			label: { item: equipped(2006), slot: 'Finger 1', source: 'Overlord Wyrmthalak', moreSources: [] },
+			label: { item: equipped(2006), slot: 'Finger 1', sources: ['Overlord Wyrmthalak'] },
 			avg: 765,
 			plusMinus: 2,
 			delta: PCT_DELTA('+15.00 (2.00%)', 'positive'),
 		},
 		{
 			...base,
-			label: { item: equipped(2005), slot: 'Hands', source: 'Overlord Wyrmthalak', moreSources: [] },
+			label: { item: equipped(2005), slot: 'Hands', sources: ['Overlord Wyrmthalak'] },
 			avg: 753,
 			plusMinus: 2,
 			delta: PCT_DELTA('+3.00 (0.40%)', 'positive'),
@@ -293,7 +294,7 @@ export const dropsRowsFixture = (): DropsRowFixture[] => {
 		{ ...base, isBase: true, label: null, avg: 750, plusMinus: 2, delta: PCT_DELTA('+0.00 (0.00%)', null), significance: '' },
 		{
 			...base,
-			label: { item: equipped(2004), slot: 'Hands', source: 'Baron Rivendare', moreSources: [] },
+			label: { item: equipped(2004), slot: 'Hands', sources: ['Baron Rivendare'] },
 			avg: 745,
 			plusMinus: 4,
 			delta: PCT_DELTA('-5.00 (0.67%)', 'negative'),

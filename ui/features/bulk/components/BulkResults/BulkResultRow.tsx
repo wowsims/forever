@@ -5,7 +5,6 @@ import { useDisplayMetrics } from '@sim/hooks/useDisplayMetrics';
 import type { TalentsConfig } from '@sim/talents/config';
 import { classTalentsConfig } from '@sim/talents/factory';
 import { type DeltaText, formatDeltaText, formatSignificance } from '@sim/utils/format';
-import { stDevToConf95, zTest } from '@sim/utils/math';
 import { Button } from '@ui-kit/Button';
 import { Pill } from '@ui-kit/Pill';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
@@ -18,7 +17,7 @@ import { settingsLabel } from '../../model/builds/settings_entries';
 import { talentsLabel } from '../../model/builds/talents';
 import { changedEnchantLabels } from '../../model/results/compare';
 import { bulkResultKey, equipAndAnnounce } from '../../model/results/results';
-import { rowIterations } from '../../model/results/tie_chains';
+import { rowConf95, rowsZTest } from '../../model/results/tie_chains';
 import { BulkDpsCell } from '../BulkDpsCell';
 import { BulkEnchantsDiffer } from '../BulkEnchantsDiffer';
 import { BulkSetupLabel, type BulkSetupLabels, BulkSetupLines, bulkSetupText } from '../BulkSetupLabel';
@@ -50,8 +49,6 @@ export interface BulkResultRowViewProps {
 	bundle?: string | null;
 	/** The current gear with other talents, rotation or settings: says so in place of the gear cells. */
 	gearUnchanged?: boolean;
-	/** Data attributes for the row's root; a `data-testid` among them replaces the row's own. */
-	rootDataAttributes?: Record<string, string>;
 	onEquip: () => void;
 	children: ReactNode;
 }
@@ -75,7 +72,6 @@ export const BulkResultRowView = ({
 	settings = null,
 	bundle = null,
 	gearUnchanged = false,
-	rootDataAttributes,
 	onEquip,
 	children,
 }: BulkResultRowViewProps) => {
@@ -86,8 +82,7 @@ export const BulkResultRowView = ({
 	return (
 		<div
 			className="flex items-center gap-4 not-last:not-only:mb-6 not-last:not-only:border-b not-last:not-only:border-b-border not-last:not-only:pb-6 max-md:flex-wrap"
-			data-testid="bulk-sim-result-root"
-			{...rootDataAttributes}>
+			data-testid="bulk-sim-result-root">
 			{/* Wide enough for "9,999.99 DPS(±1)" and its pill on one line each, so every row's gear starts at the same x. */}
 			<div className="w-52 shrink-0" data-testid="results-sim">
 				{showDamage && (
@@ -189,19 +184,12 @@ export const BulkResultRow = ({ result, results, onActivateTab }: BulkResultRowP
 
 	// Deliberately the UNPAIRED error: it describes this row's own mean; tie grouping uses the much tighter paired error of
 	// the difference between rows.
-	const plusMinusDps = stDevToConf95(result.dpsMetrics.stdev, rowIterations(result, iterations));
+	const plusMinusDps = rowConf95(result, iterations);
 	const isReference = bulkResultKey(result) === bulkResultKey(baseResult);
 	const isBaseResult = isReference && results.referenceIsCurrent;
 	const gearUnchanged = !isBaseResult && result.gear.equals(currentGear);
 
-	const test = zTest(
-		rowIterations(result, iterations),
-		result.dpsMetrics.avg,
-		result.dpsMetrics.stdev,
-		rowIterations(baseResult, iterations),
-		baseResult.dpsMetrics.avg,
-		baseResult.dpsMetrics.stdev,
-	);
+	const test = rowsZTest(result, baseResult, iterations);
 	const delta = formatDeltaText(baseResult.dpsMetrics.avg, result.dpsMetrics.avg, 2, undefined, !test.isDiff, true);
 
 	// Gear-mode rows carry no settings; a Builds row names all four parts of its build, shared with every other row or not.

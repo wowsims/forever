@@ -3,17 +3,13 @@ import i18n from '@i18n/config';
 import { translateSlotName } from '@i18n/localization';
 import type { BulkDropsCombined, BulkRankedResult, BulkResults } from '@sim/bulk/types';
 import { usePlayer, useSimHost } from '@sim/context/SimHostContext';
-import { useActionIds } from '@sim/hooks/useActionIds';
 import { useSimReady } from '@sim/hooks/useSimReady';
-import { ActionId } from '@sim/proto/action_id';
-import { wowheadIconUrl } from '@sim/proto/wowhead';
 import { BULK_DROPS_ORDERS, type BulkDropsOrder, type BulkDropsView } from '@sim/state/sim_store';
 import { formatDeltaText, formatSignificance } from '@sim/utils/format';
-import { stDevToConf95 } from '@sim/utils/math';
+import { percentOf } from '@sim/utils/math';
 import { Button } from '@ui-kit/Button';
 import { ChoiceField } from '@ui-kit/ChoiceField';
-import { Icon } from '@ui-kit/Icon';
-import { Pill } from '@ui-kit/Pill';
+import { Chip } from '@ui-kit/Chip';
 import { createToastManager, ToastArea, toastManager } from '@ui-kit/Toast';
 import { ToggleGroup } from '@ui-kit/ToggleGroup';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
@@ -21,26 +17,23 @@ import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { useBulkMode } from '../../hooks/useBulkMode';
 import { useBulkState } from '../../hooks/useBulkState';
 import { useDropsSetup } from '../../hooks/useDropsSetup';
-import { dropsPickedItemIds, wornIdSet } from '../../model/drops/items';
+import { dropsPickedItemIds } from '../../model/drops/items';
 import {
+	dropsCombinedView,
 	dropsGap,
 	dropsItemChains,
-	dropsItemLookup,
-	dropsNewItem,
+	dropsItemName,
 	dropsOrderedGroups,
-	dropsResultItems,
+	dropsRowDetails,
 	dropsRowDps,
-	dropsSourceGroups,
+	dropsRunGroups,
+	dropsSourceText,
 	dropsSummary,
-	isProvenCombined,
-	runSourceKeys,
 	topUpgrade,
 } from '../../model/drops/results';
-import { dropsLevelItemById, setDropsOrder, setDropsView } from '../../model/drops/settings';
-import { type DropsNames, dropsNamesOf, dropsSourceLabel } from '../../model/drops/sources';
-import { baseIlvl } from '../../model/gear/search';
+import { setDropsOrder, setDropsView } from '../../model/drops/settings';
 import { equipAndToast } from '../../model/results/results';
-import { baselineSignificance } from '../../model/results/tie_chains';
+import { baselineSignificance, rowConf95 } from '../../model/results/tie_chains';
 import { runBulkBatch } from '../../model/run/run';
 import { bulkRunLimits, canRunDropsBatch } from '../../model/selectors';
 import { BulkRankingList } from '../BulkRankingList';
@@ -109,24 +102,24 @@ export const DropsResultsView = ({ summary, view, onViewChange, order, orders, o
 				/>
 			)}
 			{view === 'items' && filter && (
-				<Pill testId="drops-source-filter" className="items-center gap-1">
-					{t('filtered_by')} <span className="font-bold">{filter.label}</span>
-					<Button variant="unstyled" aria-label={t('clear_filter')} onClick={filter.onClear}>
-						<Icon name="xmark" />
-					</Button>
-				</Pill>
+				<Chip
+					testId="drops-source-filter"
+					nameAs="span"
+					label={
+						<>
+							{t('filtered_by')} <span className="font-bold">{filter.label}</span>
+						</>
+					}
+					deleteLabel={t('clear_filter')}
+					confirmDelete={false}
+					onDelete={filter.onClear}
+				/>
 			)}
 			{actions && <div className="ms-auto">{actions}</div>}
 		</div>
 		{view === 'bosses' ? <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">{cards}</div> : <div>{rows}</div>}
 	</div>
 );
-
-// A drop names its zone as the card's detail; any other source names its category, so a quest or vendor zone is not read as a drop zone.
-const sourceText = (key: string, names: DropsNames): string => {
-	const { label, detail } = dropsSourceLabel(key, names);
-	return key.startsWith('drop:') ? label : `${label} (${detail})`;
-};
 
 // The rerun is the run button's own start, under its gate: off until the equip's recount is in, and off outside Drops.
 const DropsRerunButton = ({ onRun }: { onRun: () => void }) => {
@@ -168,48 +161,21 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 	const { originalGearResults: current, currentGear, iterations } = results;
 
 	const db = player.sim.db;
-	// The faction the run started on, and no phase filter: a run's items keep their cards after a phase switch. The level
-	// cutoff applies, so a stale tick on a source the tree hides makes no card.
-	const itemById = useMemo(() => dropsItemLookup(dropsLevelItemById(db), runFaction), [db, runFaction]);
-	const names = useMemo(() => dropsNamesOf(db), [db]);
-	const runKeys = useMemo(() => new Set(runSources), [runSources]);
-	const items = useMemo(() => dropsResultItems(results), [results]);
-	const groups = useMemo(() => dropsSourceGroups(items, runKeys, currentGear, itemById, names), [items, runKeys, currentGear, itemById, names]);
+	const { itemById, names, runKeys, items, groups } = useMemo(
+		() => dropsRunGroups(db, results, runSources, runFaction),
+		[db, results, runSources, runFaction],
+	);
 	const summary = useMemo(() => dropsSummary(results, items, groups), [results, items, groups]);
 	// A stored Combined gain order reads as Recommended on a run with none, and stays stored.
 	const orders = BULK_DROPS_ORDERS.filter(value => value !== 'combined' || combined !== null);
 	const order = orders.includes(storedOrder) ? storedOrder : 'recommended';
 	// A copy: the summary takes its first card from `groups` in the Recommended order, whatever this one is.
 	const ordered = useMemo(() => dropsOrderedGroups(groups, order, iterations, combined), [groups, order, iterations, combined]);
-	// An item the database names no icon for takes the one Wowhead's tooltip gives.
-	const unnamedIconIds = useMemo(
-		() => [...new Set(groups.flatMap(group => [...group.items.map(entry => entry.itemId), ...group.wornIds]))].filter(id => !itemById(id)?.icon),
-		[groups, itemById],
-	);
-	const fetchedIcons = useActionIds(useMemo(() => unnamedIconIds.map(id => ActionId.fromItemId(id)), [unnamedIconIds]));
 	const chains = useMemo(() => dropsItemChains(results, items, { source, groups }), [results, items, source, groups]);
-	const rowDetails = useMemo(() => {
-		const worn = wornIdSet(currentGear);
-		return new Map(
-			results.chains.flat().map(row => {
-				const newItem = dropsNewItem(row.gear, worn);
-				const slot = newItem ? row.gear.getItemSlots().find(candidate => row.gear.getEquippedItem(candidate)?.id === newItem.id) : undefined;
-				const sources = newItem ? runSourceKeys(newItem.id, runKeys, names, itemById).map(sourceKey => sourceText(sourceKey, names)) : [];
-				return [row, { newItem, slot, sources }];
-			}),
-		);
-	}, [results, currentGear, runKeys, names, itemById]);
+	const rowDetails = useMemo(() => dropsRowDetails(results, runKeys, names, itemById), [results, runKeys, names, itemById]);
 
-	const pct = (gain: number) => (gain / current.dpsMetrics.avg) * 100;
-	const iconOf = (id: number) => {
-		const icon = itemById(id)?.icon;
-		return icon ? wowheadIconUrl(icon, 'medium') : (fetchedIcons[unnamedIconIds.indexOf(id)]?.iconUrl ?? '');
-	};
-	const nameOf = (id: number) => itemById(id)?.name ?? String(id);
-	const ilvlOf = (id: number) => {
-		const item = itemById(id);
-		return item && baseIlvl(item);
-	};
+	const pct = (gain: number) => percentOf(gain, current.dpsMetrics.avg);
+	const nameOf = (id: number) => dropsItemName(id, itemById);
 	const selectCard = (key: string) => {
 		setSource(key);
 		setDropsView(player, 'items');
@@ -244,26 +210,16 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 				strip={[
 					...group.items.map(entry => ({
 						itemId: entry.itemId,
-						icon: iconOf(entry.itemId),
+						item: itemById(entry.itemId),
 						name: nameOf(entry.itemId),
-						ilvl: ilvlOf(entry.itemId),
 						gainPct: pct(entry.gain),
 						upgrade: entry.upgrade,
 						onEquip: () => equip(entry.best),
 					})),
-					...group.wornIds.map(id => ({ itemId: id, icon: iconOf(id), name: nameOf(id), ilvl: ilvlOf(id), gainPct: null, upgrade: false })),
+					...group.wornIds.map(id => ({ itemId: id, item: itemById(id), name: nameOf(id), gainPct: null, upgrade: false })),
 				]}
 				best={top ? { dps: current.dpsMetrics.avg + top.gain, pct: pct(top.gain) } : null}
-				combined={
-					together && {
-						dps: current.dpsMetrics.avg + together.gain,
-						pct: (together.gain / together.baselineDps) * 100,
-						marginPct: (together.margin / together.baselineDps) * 100,
-						proven: isProvenCombined(together),
-						items: together.itemIds.map(nameOf),
-						leftOut: together.leftOutIds.map(nameOf),
-					}
-				}
+				combined={together && dropsCombinedView(together, current.dpsMetrics.avg, itemById)}
 				selected={source === group.key}
 				onSelect={() => selectCard(group.key)}
 			/>
@@ -273,7 +229,6 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 	// Every Drops output is a DPS ranking, so a row shows its DPS whatever the display settings hide.
 	const renderRow = (row: BulkRankedResult) => {
 		const { newItem, slot, sources } = rowDetails.get(row)!;
-		const [first, ...more] = sources;
 		const isCurrent = row === current;
 		const gap = dropsGap(row, current);
 		const significance = baselineSignificance(row, current, iterations);
@@ -286,10 +241,6 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 				isBase={isCurrent}
 				delta={formatDeltaText(current.dpsMetrics.avg, current.dpsMetrics.avg + gap, 2, undefined, !significance.isDiff, true)}
 				significance={isCurrent ? '' : formatSignificance(significance)}
-				rootDataAttributes={{
-					'data-testid': 'drops-result-row',
-					...(isCurrent ? { 'data-current': '' } : newItem ? { 'data-item-id': String(newItem.id) } : {}),
-				}}
 				onEquip={() => equip(row)}>
 				{!isCurrent && (
 					<BulkResultSlots
@@ -297,7 +248,7 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 						currentGear={currentGear}
 						label={
 							newItem && slot !== undefined ? (
-								<DropsItemLabel item={newItem} slot={translateSlotName(slot)} source={first ?? ''} moreSources={more} />
+								<DropsItemLabel item={newItem} slot={translateSlotName(slot)} sources={sources} />
 							) : undefined
 						}
 					/>
@@ -310,11 +261,11 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 		<DropsResultsView
 			summary={
 				<DropsSummaryView
-					current={{ avg: current.dpsMetrics.avg, plusMinus: stDevToConf95(current.dpsMetrics.stdev, iterations) }}
+					current={{ avg: current.dpsMetrics.avg, plusMinus: rowConf95(current, iterations) }}
 					bestDrop={
 						summary.best
 							? {
-									name: itemById(summary.best.itemId)?.name ?? `#${summary.best.itemId}`,
+									name: nameOf(summary.best.itemId),
 									dps: current.dpsMetrics.avg + summary.best.gain,
 									pct: pct(summary.best.gain),
 								}
@@ -334,7 +285,7 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 			order={order}
 			orders={orders}
 			onOrderChange={next => setDropsOrder(player, next)}
-			filter={source === null ? null : { label: sourceText(source, names), onClear: () => setSource(null) }}
+			filter={source === null ? null : { label: dropsSourceText(source, names), onClear: () => setSource(null) }}
 			cards={cards}
 			actions={<BulkResultsCsvButton />}
 			rows={<BulkRankingList key={source ?? ''} chains={chains} renderRow={renderRow} />}

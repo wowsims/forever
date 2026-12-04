@@ -5,7 +5,6 @@ import type { BulkEncounterResults } from '@sim/bulk/types';
 import { ActionId } from '@sim/proto/action_id';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import { csvText, type CsvValue, toCsv } from '@sim/utils/csv';
-import { stDevToConf95 } from '@sim/utils/math';
 
 import { encounterLabel } from '../builds/encounters';
 import { gearSetupLabel } from '../builds/gear_setups';
@@ -15,7 +14,7 @@ import { talentsLabel } from '../builds/talents';
 import { byGain, dropsGap, dropsRowDps } from '../drops/results';
 import { changedEnchantLabels } from './compare';
 import { formatBulkItemLabel } from './format';
-import { rowIterations } from './tie_chains';
+import { rowConf95 } from './tie_chains';
 
 export const BULK_RESULTS_CSV_FILE_NAME = 'wowsims-batch-results.csv';
 
@@ -64,7 +63,7 @@ export const bulkResultsCsv = (entries: readonly BulkEncounterResults[], { drops
 			if (ranked) rank += 1;
 			const { avg, plusMinus } = drops
 				? dropsRowDps(result, base, iterations)
-				: { avg: result.dpsMetrics.avg, plusMinus: stDevToConf95(result.dpsMetrics.stdev, rowIterations(result, iterations)) };
+				: { avg: result.dpsMetrics.avg, plusMinus: rowConf95(result, iterations) };
 			const diff = drops ? dropsGap(result, base) : avg - base.dpsMetrics.avg;
 			// In percent of the reference's DPS, as the result rows show it.
 			const diffPct = (diff / (base.dpsMetrics.avg || 1)) * 100;

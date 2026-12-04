@@ -1,8 +1,9 @@
 import { DistributionMetrics } from '@generated/proto/api';
 import { TopGearResult } from '@sim/bulk/types';
+import { ROUND_Z95 } from '@sim/wasm/rounds_constants_auto_gen';
 import { describe, expect, it } from 'vitest';
 
-import { buildTieChains, isTiedWithBaseline } from './tie_chains';
+import { buildTieChains, isTiedWithBaseline, pairedMargin95, rowConf95, rowsZTest } from './tie_chains';
 
 const result = (avg: number, stdev: number, overrides: Partial<TopGearResult> = {}): TopGearResult =>
 	({ gear: null, dpsMetrics: { avg, stdev } as DistributionMetrics, ...overrides }) as TopGearResult;
@@ -122,5 +123,30 @@ describe('buildTieChains', () => {
 
 	it('is empty for no results', () => {
 		expect(buildTieChains([], null, 100)).toEqual([]);
+	});
+});
+
+describe('rowConf95', () => {
+	it('reads a row’s ± at its own iteration count, or at the run’s for a row that carries none', () => {
+		const at2500 = result(800, 100, { dpsMetrics: { avg: 800, stdev: 100, aggregatorData: { n: 2500, sumSq: 0 } } as DistributionMetrics });
+		// 1.96 * 100 / sqrt(2,500), and / sqrt(10,000).
+		expect(rowConf95(at2500, 10_000)).toBeCloseTo(ROUND_Z95 * 2);
+		expect(rowConf95(result(800, 100), 10_000)).toBeCloseTo(ROUND_Z95);
+	});
+});
+
+describe('pairedMargin95', () => {
+	it('is Z95 times the paired error, and 0 on a row with none', () => {
+		expect(pairedMargin95(result(800, 100, { pairedErrorToBaseline: 2 }))).toBe(ROUND_Z95 * 2);
+		expect(pairedMargin95(result(800, 100))).toBe(0);
+	});
+});
+
+describe('rowsZTest', () => {
+	it('tests the two means each at its own iteration count', () => {
+		// 5 DPS at stdev 300: z ≈ 2.4 at 40,000 iterations each, ≈ 1.5 at 40,000 against 10,000.
+		const at = (avg: number, n: number) => result(avg, 300, { dpsMetrics: { avg, stdev: 300, aggregatorData: { n, sumSq: 0 } } as DistributionMetrics });
+		expect(rowsZTest(at(815, 40000), at(810, 40000), 100).isDiff).toBe(true);
+		expect(rowsZTest(at(815, 40000), at(810, 10000), 100).isDiff).toBe(false);
 	});
 });

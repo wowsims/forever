@@ -1,10 +1,10 @@
 import i18n from '@i18n/config';
-import { formatToNumber } from '@sim/utils/format';
 import { Box } from '@ui-kit/Box';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
 import { type ReactNode, useId } from 'react';
 
 import { formatBulkDps, formatBulkPct } from '../../model/results/format';
+import { BulkDpsCell } from '../BulkDpsCell';
 
 export interface DropsSummaryViewProps {
 	current: { avg: number; plusMinus: number };
@@ -39,12 +39,7 @@ export const DropsSummaryView = ({ current, bestDrop, farmFirst }: DropsSummaryV
 	return (
 		<div className="grid grid-cols-1 gap-2 sm:grid-cols-3" data-testid="drops-summary">
 			<Tile title={t('current_gear')} testId="drops-summary-current">
-				<span className="text-xl font-bold">
-					{formatBulkDps(current.avg)} <span className="text-sm font-normal">{i18n.t('sidebar.results.metrics.dps.label')}</span>
-					{current.plusMinus > 0 && (
-						<span className="text-sm font-normal"> (±{formatToNumber(current.plusMinus, { maximumFractionDigits: 0 })})</span>
-					)}
-				</span>
+				<BulkDpsCell avg={current.avg} plusMinus={current.plusMinus} diff={null} />
 			</Tile>
 			<Tile title={t('best_drop')} testId="drops-summary-best-drop">
 				{bestDrop ? (

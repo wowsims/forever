@@ -79,12 +79,6 @@ describe('BulkResultRowView', () => {
 		expect(description(screen.getByTestId('bulk-enchants-differ'))).toBe('Back: Enchant Cloak - Greater Agility, Chest: Enchant Chest - Greater Stats');
 	});
 
-	it('puts its root data attributes on the row', () => {
-		renderRow({ rootDataAttributes: { 'data-item': '7' } });
-
-		expect(screen.getByTestId('bulk-sim-result-root').getAttribute('data-item')).toBe('7');
-	});
-
 	it('renders the gear combo it is given and equips it from its button', () => {
 		const onEquip = renderRow();
 
