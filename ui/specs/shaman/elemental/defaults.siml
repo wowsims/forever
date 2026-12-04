@@ -7,7 +7,7 @@ settings:
   race windshaper_skyborne
   profession1 leatherworking
   profession2 enchanting
-  reaction_time 100ms
+  reaction_time 150ms 350ms
   distance_from_target 20
   healing_model()
 
