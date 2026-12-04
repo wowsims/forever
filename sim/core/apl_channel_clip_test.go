@@ -100,3 +100,136 @@ func TestChannelClipHoldsWhenTheNextActionRecastsIt(t *testing.T) {
 		})
 	}
 }
+
+// A channel cut inside its GCD hands the rotation back at the GCD's end, also after an early look during the GCD.
+func TestChannelCutInsideItsGCDLooksAtTheGCDEnd(t *testing.T) {
+	const channelID = 910111
+	afterOneTick := &proto.APLValue{Value: &proto.APLValue_Cmp{Cmp: &proto.APLValueCompare{
+		Op:  proto.APLValueCompare_OpGe,
+		Lhs: &proto.APLValue{Value: &proto.APLValue_SpellChanneledTicks{SpellChanneledTicks: &proto.APLValueSpellChanneledTicks{SpellId: ActionID{SpellID: channelID}.ToProto()}}},
+		Rhs: constValue("1"),
+	}}}
+
+	for _, tc := range []struct {
+		name    string
+		tick    time.Duration
+		queued  bool // The channel's cooldown ends 255 ms in, so the rotation queues it.
+		eventAt time.Duration
+		wantEnd time.Duration // After the channel starts.
+	}{
+		{"1 s ticks, cast", time.Second, false, 0, time.Second},
+		{"1 s ticks, queued", time.Second, true, 0, time.Second},
+		{"1 s ticks, cast, a reaction during the GCD", time.Second, false, 500 * time.Millisecond, time.Second},
+		{"1.2 s ticks, cast", 1200 * time.Millisecond, false, 0, 1500 * time.Millisecond},
+		{"1.2 s ticks, queued", 1200 * time.Millisecond, true, 0, 1500 * time.Millisecond},
+		{"1.2 s ticks, cast, a reaction during the GCD", 1200 * time.Millisecond, false, 500 * time.Millisecond, 1500 * time.Millisecond},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var channelAt, fillerAt []time.Duration
+			var filler *Spell
+			ct := newChannelTest(func(ct *channelTest, char *Character) *Spell {
+				filler = char.RegisterSpell(nukeConfig(&fillerAt))
+				return char.RegisterSpell(SpellConfig{
+					ActionID: ActionID{SpellID: channelID},
+					Flags:    SpellFlagAPL | SpellFlagChanneled,
+					Cast: CastConfig{
+						DefaultCast: Cast{GCD: GCDDefault},
+						CD:          Cooldown{Timer: char.NewTimer(), Duration: time.Minute},
+					},
+					Dot: DotConfig{Aura: Aura{Label: "Test Channel"}, NumberOfTicks: 5, TickLength: tc.tick},
+					ApplyEffects: func(sim *Simulation, target *Unit, spell *Spell) {
+						channelAt = append(channelAt, sim.CurrentTime)
+						spell.Dot(target).Apply(sim)
+					},
+				})
+			})
+			filler.finalize()
+			ct.start(
+				ct.rot.newActionChannelSpell(&proto.APLActionChannelSpell{SpellId: ct.spell.ActionID.ToProto(), InterruptIf: afterOneTick}),
+				ct.castOf(filler),
+			)
+			if tc.queued {
+				ct.spell.CD.Set(255 * time.Millisecond)
+			}
+			if tc.eventAt > 0 {
+				ct.sim.AddPendingAction(NewDelayedAction(DelayedActionOptions{
+					DoAt:     tc.eventAt,
+					OnAction: func(sim *Simulation) { ct.fw.ReactToEvent(sim, false, true) },
+				}))
+			}
+
+			ct.runUntil(10 * time.Second)
+			if len(channelAt) != 1 || len(ct.channelEnd) != 1 {
+				t.Fatalf("channel cast at %v and ended at %v, want one channel", channelAt, ct.channelEnd)
+			}
+			start := channelAt[0]
+			wantStart := time.Duration(0)
+			if tc.queued {
+				wantStart = 255*time.Millisecond + 1
+			}
+			if start != wantStart {
+				t.Fatalf("channel went off at %v, want %v", start, wantStart)
+			}
+			if end := ct.channelEnd[0] - start; end != tc.wantEnd {
+				t.Errorf("channel ended %v after its start, want %v", end, tc.wantEnd)
+			}
+			if len(fillerAt) == 0 || fillerAt[0]-start != GCDDefault {
+				t.Errorf("filler cast at %v, want the first at the channel's GCD end, %v after its start at %v", fillerAt, GCDDefault, start)
+			}
+		})
+	}
+}
+
+// A reaction during a channel's GCD cuts it at once outside the queue window, and inside it leaves the cut to the GCD's end.
+func TestChannelCutByAReactionWaitsInsideTheQueueWindow(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		eventAt   time.Duration
+		wantTicks int
+		wantEnd   time.Duration
+	}{
+		{"outside the queue window", 900 * time.Millisecond, 0, 900 * time.Millisecond},
+		{"inside the queue window", 1150 * time.Millisecond, 1, 1500 * time.Millisecond},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var ticks, fillerAt []time.Duration
+			var filler *Spell
+			ct := newChannelTest(func(ct *channelTest, char *Character) *Spell {
+				filler = char.RegisterSpell(nukeConfig(&fillerAt))
+				return char.RegisterSpell(SpellConfig{
+					ActionID: ActionID{SpellID: 910111},
+					Flags:    SpellFlagAPL | SpellFlagChanneled,
+					Cast: CastConfig{
+						DefaultCast: Cast{GCD: GCDDefault},
+						CD:          Cooldown{Timer: char.NewTimer(), Duration: time.Minute},
+					},
+					Dot: DotConfig{
+						Aura:          Aura{Label: "Test Channel"},
+						NumberOfTicks: 5,
+						TickLength:    1200 * time.Millisecond,
+						OnTick: func(sim *Simulation, _ *Unit, _ *Dot) {
+							ticks = append(ticks, sim.CurrentTime)
+						},
+					},
+					ApplyEffects: func(sim *Simulation, target *Unit, spell *Spell) {
+						spell.Dot(target).Apply(sim)
+					},
+				})
+			})
+			filler.finalize()
+			ct.start(ct.channelOf(ct.spell, "true", false), ct.castOf(filler))
+			ct.sim.AddPendingAction(NewDelayedAction(DelayedActionOptions{
+				DoAt:     tc.eventAt,
+				OnAction: func(sim *Simulation) { ct.fw.ReactToEvent(sim, false, true) },
+			}))
+
+			ct.runUntil(3 * time.Second)
+			if len(ticks) != tc.wantTicks || len(ct.channelEnd) != 1 || ct.channelEnd[0] != tc.wantEnd {
+				t.Errorf("channel ticked at %v and ended at %v, want %d ticks and an end at %v", ticks, ct.channelEnd, tc.wantTicks, tc.wantEnd)
+			}
+			if len(fillerAt) == 0 || fillerAt[0] != GCDDefault {
+				t.Errorf("filler cast at %v, want the first at the GCD's end, %v", fillerAt, GCDDefault)
+			}
+		})
+	}
+}
