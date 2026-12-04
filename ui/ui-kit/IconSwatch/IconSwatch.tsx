@@ -7,7 +7,7 @@ import { type ReactNode, useId } from 'react';
 
 import { resolvedIconStyle } from '../utils/icons';
 
-export interface IconSwatchProps extends Omit<WowheadAnchorProps, 'children' | 'icon'> {
+export interface IconSwatchProps extends Omit<WowheadAnchorProps, 'children'> {
 	/** The background; `style` replaces it. The link is `href`, which the swatch never takes from the icon. */
 	icon?: ResolvedIcon;
 	active?: boolean;
@@ -27,7 +27,7 @@ export interface IconSwatchProps extends Omit<WowheadAnchorProps, 'children' | '
 	overwrittenPartly?: boolean;
 }
 
-/** An icon as a link: wowhead's tooltip script finds it through the `href`. `className` lands on the box when there are badges or a corner badge. */
+/** An icon as a link: the site's spell and item tooltip finds it through the `href`. `className` lands on the box when there are badges or a corner badge. */
 export const IconSwatch = ({
 	icon,
 	active,

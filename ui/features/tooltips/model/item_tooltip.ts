@@ -194,8 +194,8 @@ const weaponLines = (item: Item): Array<GameTooltipLine> => {
 
 // The lines the game writes for an item's bonus stats: the armor, a shield's block, the primary stats and
 // resistances in white, the rest as green Equip lines, which the game writes below the requirements. An attack power
-// bonus is melee and ranged both (item stat 38), so the ranged line carries only a ranged bonus beyond it, and a
-// healing line only healing beyond the spell damage that also heals.
+// bonus is melee and ranged both (item stat 38), so the ranged line carries only a ranged bonus beyond it. Spell damage
+// also heals, so healing above it shares its line, as the game writes both, and healing alone takes a line of its own.
 const statLines = (equipped: EquippedItem): { white: Array<GameTooltipLine>; green: Array<GameTooltipLine> } => {
 	const stats = equipped.calcStats();
 	const value = (stat: Stat) => stats.getStat(stat);
@@ -219,11 +219,13 @@ const statLines = (equipped: EquippedItem): { white: Array<GameTooltipLine>; gre
 	if (value(Stat.StatRangedAttackPower) > attackPower) equip('ranged_attack_power', { value: Math.round(value(Stat.StatRangedAttackPower) - attackPower) });
 	if (value(Stat.StatFeralAttackPower) > 0) equip('feral_attack_power', { value: Math.round(value(Stat.StatFeralAttackPower)) });
 	const spellDamage = value(Stat.StatSpellDamage);
-	if (spellDamage > 0) equip('spell_damage', { value: Math.round(spellDamage) });
+	const healing = value(Stat.StatHealingPower);
+	if (spellDamage > 0 && healing > spellDamage) equip('healing_and_damage', { healing: Math.round(healing), damage: Math.round(spellDamage) });
+	else if (spellDamage > 0) equip('spell_damage', { value: Math.round(spellDamage) });
 	for (const [stat, school] of SCHOOL_STATS) {
 		if (value(stat) > 0) equip('school_damage', { value: Math.round(value(stat)), school: translateSpellSchool(school) });
 	}
-	if (value(Stat.StatHealingPower) > spellDamage) equip('healing', { value: Math.round(value(Stat.StatHealingPower)) });
+	if (spellDamage <= 0 && healing > 0) equip('healing', { value: Math.round(healing) });
 	if (value(Stat.StatMP5) > 0) equip('mp5', { value: number(value(Stat.StatMP5)) });
 	if (!shield && value(Stat.StatBlockValue) > 0) equip('block_value', { value: Math.round(value(Stat.StatBlockValue)) });
 	if (value(Stat.StatSpellPiercing) > 0) equip('spell_piercing', { value: Math.round(value(Stat.StatSpellPiercing)) });

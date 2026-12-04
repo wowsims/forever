@@ -1,7 +1,7 @@
 import { DungeonDifficulty } from '@generated/proto/ui';
 import { ActionId } from '@sim/proto/action_id';
 import { Database } from '@sim/proto/database';
-import { loadTooltips } from '@sim/proto/tooltips';
+import { tooltipIconData } from '@sim/proto/tooltips';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { makeUIEnchant } from '@testing/storybook/fixtures/protos';
 import { expect, within } from 'storybook/test';
@@ -11,8 +11,9 @@ import { AnchorTooltip, STATIC_SURROUNDINGS } from './AnchorTooltip';
 const CRUSADER = makeUIEnchant();
 
 // The real tooltip files and database; the story test answers both with empty files, where every tooltip is empty.
+// Fireball's icon waits for the first tooltip file.
 const loadTooltipData = async () => {
-	await Promise.all([Database.get(), loadTooltips()]);
+	await Promise.all([Database.get(), tooltipIconData('spell', 133)]);
 	return {};
 };
 

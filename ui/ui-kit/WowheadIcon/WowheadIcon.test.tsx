@@ -19,16 +19,16 @@ describe('WowheadIcon', () => {
 		expect(icon.style.backgroundImage).toBe('url("icon.jpg")');
 	});
 
-	it('spreads the wowhead dataset onto the element, as an anchor or a div', () => {
-		const anchor = render(<WowheadIcon iconUrl="icon.jpg" wowhead={{ 'data-wowhead': 'spell=1&buff=1' }} />).container.querySelector('a')!;
-		expect(anchor.getAttribute('data-wowhead')).toBe('spell=1&buff=1');
+	it('spreads the tooltip attributes onto the element, as an anchor or a div', () => {
+		const anchor = render(<WowheadIcon iconUrl="icon.jpg" wowhead={{ 'data-spell-tooltip': '1' }} />).container.querySelector('a')!;
+		expect(anchor.getAttribute('data-spell-tooltip')).toBe('1');
 
-		const div = render(<WowheadIcon as="div" iconUrl="icon.jpg" wowhead={{ 'data-wowhead': 'item=2' }} />).container.querySelector('div')!;
-		expect(div.getAttribute('data-wowhead')).toBe('item=2');
+		const div = render(<WowheadIcon as="div" iconUrl="icon.jpg" wowhead={{ 'data-item-tooltip': '2' }} />).container.querySelector('div')!;
+		expect(div.getAttribute('data-item-tooltip')).toBe('2');
 	});
 
-	it('writes no dataset without one', () => {
+	it('writes no tooltip attributes without them', () => {
 		const icon = render(<WowheadIcon iconUrl="icon.jpg" />).container.querySelector('a')!;
-		expect(icon.hasAttribute('data-wowhead')).toBe(false);
+		expect(icon.hasAttribute('data-spell-tooltip')).toBe(false);
 	});
 });

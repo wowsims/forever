@@ -8,11 +8,6 @@ import { getEmptySlotIconUrl } from '../../model/empty_slot_icons';
 import type { GearChangeIconViewProps } from './GearChangeIcon';
 
 vi.mock('@sim/hooks/useActionId', () => ({ useActionId: () => ({ iconUrl: 'icon.png', name: 'Item', href: 'https://wowhead/item', ready: true }) }));
-vi.mock('@sim/hooks/useWowheadDataset', () => ({ useWowheadDataset: () => ({}) }));
-vi.mock('@sim/proto/action_id/tooltip_data', () => ({
-	equippedItemTooltipProps: () => Promise.resolve({ 'data-wowhead': '' }),
-	actionIdTooltipProps: () => Promise.resolve({ 'data-wowhead': '' }),
-}));
 
 const { GearChangeIcon, GearChangeIconView } = await import('./GearChangeIcon');
 const { enchantChanged } = await import('./utils');
@@ -77,18 +72,16 @@ const link = () => screen.getByTestId('gear-change-icon-link');
 
 describe('GearChangeIconView', () => {
 	it('paints the item icon and links it, marked as carrying its own tooltip', () => {
-		renderView({ wowhead: { 'data-wowhead': 'item=12640' } });
+		renderView({ wowhead: { 'data-item-tooltip': '12640' } });
 		expect(frame().style.backgroundImage).toContain('helm.jpg');
 		expect(link().getAttribute('href')).toBe('https://example.com/item');
-		expect(link().dataset.whtticon).toBe('false');
-		expect(link().dataset.wowhead).toBe('item=12640');
+		expect(link().dataset.itemTooltip).toBe('12640');
 	});
 
 	it('draws the empty frame with no link for an unfilled slot', () => {
 		renderView({ equipped: false });
 		expect(frame().style.backgroundImage).toContain(getEmptySlotIconUrl(ItemSlot.ItemSlotHead));
 		expect(link().hasAttribute('href')).toBe(false);
-		expect(link().hasAttribute('data-whtticon')).toBe(false);
 	});
 
 	it.each([true, false])('marks the enchant as changed only when it differs from the previous one (changed: %s)', enchantChanged => {
@@ -96,15 +89,15 @@ describe('GearChangeIconView', () => {
 		expect(screen.getByTestId('gear-change-icon-enchant').hasAttribute('data-changed')).toBe(enchantChanged);
 	});
 
-	it('links the changed-enchant marker to the enchant, carrying its wowhead tooltip', () => {
+	it('links the changed-enchant marker to the enchant, carrying its tooltip', () => {
 		renderView({
 			enchant: { name: 'Crusader', iconUrl: 'crusader.jpg', href: 'https://example.com/spell=20034' },
-			enchantWowhead: { 'data-wowhead': 'spell=20034' },
+			enchantWowhead: { 'data-enchant-tooltip': '20034' },
 		});
 
 		const marker = screen.getByTestId('gear-change-icon-enchant');
 		expect(marker.getAttribute('href')).toBe('https://example.com/spell=20034');
-		expect(marker.dataset.wowhead).toBe('spell=20034');
+		expect(marker.dataset.enchantTooltip).toBe('20034');
 		expect(marker.getAttribute('aria-label')).toBe('Crusader');
 	});
 });

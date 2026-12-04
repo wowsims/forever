@@ -1,17 +1,4 @@
-import { hasLoadedSpellTooltip, hasSpellTooltip, spellTooltipAnchor } from '@sim/proto/tooltips';
-import { useEffect, useMemo, useState } from 'react';
+import { spellTooltipAnchor } from '@sim/proto/tooltips';
+import { useMemo } from 'react';
 
-/** The props that open a talent's own tooltip on its anchor, once the tooltips have loaded and hold it; none before, which leaves wowhead's. */
-export const useTalentTooltipAnchor = (spellId: number): Record<string, string> => {
-	const [ownTooltip, setOwnTooltip] = useState(() => hasLoadedSpellTooltip(spellId));
-
-	useEffect(() => {
-		let current = true;
-		hasSpellTooltip(spellId).then(has => current && setOwnTooltip(has));
-		return () => {
-			current = false;
-		};
-	}, [spellId]);
-
-	return useMemo(() => (ownTooltip ? spellTooltipAnchor(spellId, { talent: true }) : {}), [ownTooltip, spellId]);
-};
+export const useTalentTooltipAnchor = (spellId: number): Record<string, string> => useMemo(() => spellTooltipAnchor(spellId, { talent: true }), [spellId]);

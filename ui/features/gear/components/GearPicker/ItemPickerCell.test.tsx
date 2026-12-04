@@ -2,21 +2,16 @@ import { ItemQuality, ItemSlot, Spec } from '@generated/proto/common';
 import type { Player } from '@sim/player/player';
 import { createSimStore, patchKeyed, PLAYER_FIELDS, seedKeyed, zeroVersions } from '@sim/state/sim_store';
 import { renderWithHost } from '@testing/react';
-import { act, waitFor } from '@testing-library/react';
+import { act } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-const tooltip = vi.hoisted(() => ({ settles: [] as Array<(url: string) => void> }));
-
 vi.mock('@sim/hooks/useActionId', () => ({ useActionId: () => ({ iconUrl: '', name: '', href: 'https://www.wowhead.com/item=1', ready: true }) }));
-vi.mock('@sim/proto/action_id/tooltip_data', () => ({
-	equippedItemTooltipProps: () => new Promise<string>(resolve => tooltip.settles.push(resolve)).then(url => ({ 'data-wowhead': url })),
-	actionIdTooltipProps: () => new Promise<Record<string, string>>(() => {}),
-}));
 
 const { ItemPickerCell } = await import('./ItemPickerCell');
 
 const equippedItem = (id: number) =>
 	({
+		id,
 		item: { id, name: `Item ${id}`, quality: ItemQuality.ItemQualityEpic, nameDescription: '', mobTypes: [], creatureFamilies: [], areaTypes: [] },
 		ilvl: 120,
 		randomSuffix: undefined,
@@ -37,7 +32,6 @@ describe('ItemPickerCell', () => {
 			getGear: () => store.getState().players[storeKey].gear,
 			getSpec: () => Spec.SpecUnknown,
 		} as unknown as Player<any>;
-		tooltip.settles.length = 0;
 		const { container } = renderWithHost(<ItemPickerCell slot={ItemSlot.ItemSlotHead} ready={false} />, { player, sim: { store } });
 		return {
 			container,
@@ -50,25 +44,11 @@ describe('ItemPickerCell', () => {
 		container.querySelector<HTMLElement>('[data-testid="item-picker-name-container"]')!,
 	];
 
-	it('shows the tooltip the equipped item resolved to, on both the icon and the name', async () => {
-		const { container } = setup();
-
-		tooltip.settles[0]('item=1');
-		await waitFor(() => expect(anchors(container).map(element => element.dataset.wowhead)).toEqual(['item=1', 'item=1']));
-		expect(anchors(container).map(element => element.dataset.whtticon)).toEqual(['false', 'false']);
-	});
-
-	it('drops a tooltip that resolved after the equipped item changed', async () => {
+	it('shows the equipped item’s tooltip on both the icon and the name, and follows the item when it changes', () => {
 		const { container, equip } = setup();
+		expect(anchors(container).map(element => element.dataset.itemTooltip)).toEqual(['1', '1']);
 
 		equip(2);
-		expect(anchors(container).some(element => element.hasAttribute('data-wowhead'))).toBe(false);
-		expect(tooltip.settles).toHaveLength(2);
-
-		tooltip.settles[1]('item=2');
-		await waitFor(() => expect(anchors(container).map(element => element.dataset.wowhead)).toEqual(['item=2', 'item=2']));
-
-		await act(async () => tooltip.settles[0]('item=1'));
-		expect(anchors(container).map(element => element.dataset.wowhead)).toEqual(['item=2', 'item=2']);
+		expect(anchors(container).map(element => element.dataset.itemTooltip)).toEqual(['2', '2']);
 	});
 });

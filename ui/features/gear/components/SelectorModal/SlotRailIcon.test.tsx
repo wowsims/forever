@@ -1,25 +1,22 @@
 import { ItemSlot } from '@generated/proto/common';
 import { translateSlotName } from '@i18n/localization';
 import type { EquippedItem } from '@sim/proto/equipped_item';
+import { SPELL_TOOLTIP_ID } from '@sim/proto/tooltips';
 import { renderWithHost } from '@testing/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { getEmptySlotIconUrl } from '../../model/empty_slot_icons';
 
 const useActionId = vi.hoisted(() => vi.fn(() => ({ iconUrl: 'item-icon.jpg', name: '', href: 'https://wowhead.com/item=1', ready: true })));
-const useWowheadDataset = vi.hoisted(() => vi.fn());
 
 vi.mock('@sim/hooks/useActionId', () => ({ useActionId }));
-vi.mock('@sim/hooks/useWowheadDataset', () => ({ useWowheadDataset }));
 vi.mock('@sim/hooks/usePlayerStore', () => ({ usePlayerStore: () => ({}) }));
-vi.mock('@sim/proto/action_id/tooltip_data', () => ({
-	equippedItemTooltipProps: () => Promise.resolve({ 'data-wowhead': '' }),
-}));
 
 const { SlotRailIcon } = await import('./SlotRailIcon');
 
 const equippedItem = (id: number) =>
 	({
+		id,
 		asActionId: () => ({ itemId: id, spellId: 0 }),
 	}) as unknown as EquippedItem;
 
@@ -73,12 +70,14 @@ describe('SlotRailIcon', () => {
 		expect(anchor.dataset.slotLabel).toBe(translateSlotName(ItemSlot.ItemSlotWaist));
 	});
 
-	it('only asks for a wowhead tooltip resolver when a slot is filled', () => {
-		setup({ item: equippedItem(1) });
-		expect(useWowheadDataset).toHaveBeenLastCalledWith(expect.any(Function));
+	it('opens the item’s tooltip on a filled slot, and the rail’s on an empty one', () => {
+		const anchor = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-testid="item-picker-icon"]')!;
+		const filled = anchor(setup({ item: equippedItem(1) }).container);
+		expect(filled.dataset.tooltipId).toBe(SPELL_TOOLTIP_ID);
+		expect(filled.dataset.itemTooltip).toBe('1');
 
-		useWowheadDataset.mockClear();
-		setup({ item: null });
-		expect(useWowheadDataset).toHaveBeenLastCalledWith(null);
+		const empty = anchor(setup({ item: null }).container);
+		expect(empty.dataset.tooltipId).toBe('rail-tooltip');
+		expect(empty.hasAttribute('data-item-tooltip')).toBe(false);
 	});
 });

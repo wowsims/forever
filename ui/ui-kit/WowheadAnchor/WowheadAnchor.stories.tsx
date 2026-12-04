@@ -11,14 +11,12 @@ const meta = {
 	tags: ['autodocs'],
 	args: {
 		href: HREF,
-		icon: true,
 		children: 'Thunderfury, Blessed Blade of the Windseeker',
 		className: 'text-quality-legendary',
 		testId: 'story-anchor',
 	},
 	argTypes: {
 		href: { control: 'text' },
-		icon: { control: 'boolean' },
 		target: { control: 'select', options: [undefined, '_blank'] },
 		onActivate: { control: false },
 		children: { control: 'text' },

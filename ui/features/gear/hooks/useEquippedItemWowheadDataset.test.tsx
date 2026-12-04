@@ -1,25 +1,27 @@
 import { UIItem } from '@generated/proto/ui';
 import { EquippedItem } from '@sim/proto/equipped_item';
-import { render, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { render } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 
 import { useEquippedItemWowheadDataset } from './useEquippedItemWowheadDataset';
 
-// Every item has the site's own tooltip here, so no test fetches the tooltip file.
-vi.mock('@sim/proto/tooltips', async importOriginal => ({ ...(await importOriginal<object>()), hasItemTooltip: async () => true }));
-
-const Probe = ({ item }: { item: EquippedItem }) => {
+const Probe = ({ item }: { item: EquippedItem | null }) => {
 	const wowhead = useEquippedItemWowheadDataset(item);
 	return <a {...wowhead} />;
 };
 
 describe('useEquippedItemWowheadDataset', () => {
-	it('opens the item’s own tooltip, with the suffix it carries', async () => {
+	it('opens the item’s own tooltip on the first render, with the suffix it carries', () => {
 		const belt = new EquippedItem({ item: UIItem.create({ id: 16723, scalingOptions: { 0: { ilvl: 58 } } }) });
-		const { container } = render(<Probe item={belt} />);
-		const anchor = container.querySelector('a')!;
+		const anchor = render(<Probe item={belt} />).container.querySelector('a')!;
 
-		await waitFor(() => expect(anchor.dataset.itemTooltip).toBe('16723'));
+		expect(anchor.dataset.itemTooltip).toBe('16723');
 		expect(anchor.hasAttribute('data-item-suffix')).toBe(false);
+	});
+
+	it('opens no tooltip for an empty slot', () => {
+		const anchor = render(<Probe item={null} />).container.querySelector('a')!;
+
+		expect(anchor.hasAttribute('data-tooltip-id')).toBe(false);
 	});
 });

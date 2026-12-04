@@ -1,13 +1,11 @@
 import { actionId } from '@testing/timeline_rotation';
-import { render, waitFor } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { RotationRowIcon } from './RotationRowIcon';
 
-const tooltipData = vi.hoisted(() => vi.fn(() => Promise.resolve('spell=1')));
-vi.mock('@sim/proto/action_id/tooltip_data', () => ({
-	actionIdTooltipProps: (...args: Parameters<typeof tooltipData>) => tooltipData(...args).then((url: string) => ({ 'data-wowhead': url })),
-}));
+const tooltipData = vi.hoisted(() => vi.fn((..._args: Array<unknown>) => ({ 'data-spell-tooltip': '1' })));
+vi.mock('@sim/proto/action_id/tooltip_data', () => ({ actionIdTooltipProps: tooltipData }));
 
 const mount = (tooltip?: 'spell' | 'buffAura') =>
 	render(<RotationRowIcon actionId={actionId('Fireball')} tooltip={tooltip} />).container.querySelector<HTMLAnchorElement>(
@@ -22,12 +20,12 @@ describe('RotationRowIcon', () => {
 		expect(icon.getAttribute('rel')).toBe('noopener noreferrer');
 	});
 
-	it('carries a Wowhead tooltip only when it is asked for, and resolves it against the aura when told to', async () => {
-		mount();
+	it('carries a tooltip only when it is asked for, and the aura’s when told to', () => {
+		expect(mount().hasAttribute('data-spell-tooltip')).toBe(false);
 		expect(tooltipData).not.toHaveBeenCalled();
 
 		const icon = mount('buffAura');
 		expect(tooltipData).toHaveBeenCalledWith(expect.anything(), { useBuffAura: true });
-		await waitFor(() => expect(icon.dataset.wowhead).toBe('spell=1'));
+		expect(icon.dataset.spellTooltip).toBe('1');
 	});
 });

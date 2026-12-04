@@ -52,7 +52,7 @@ export const itemVersusChips = (item: UIItem, targets: ReadonlyArray<Target>, ar
 export const chipName = (chip: Pick<VersusChip, 'kind' | 'value'>) =>
 	chip.kind === 'mobType' ? translateMobType(chip.value) : chip.kind === 'family' ? translateCreatureFamily(chip.value) : translateAreaType(chip.value);
 
-export const chipLabel = (chip: VersusChip) => {
+export const chipLabel = (chip: Pick<VersusChip, 'kind' | 'value'> & Partial<VersusMatch>) => {
 	const name = chipName(chip);
 	return chip.state === 'partial' ? i18n.t('gear_tab.versus.partial', { name, matched: chip.matched, total: chip.total }) : name;
 };

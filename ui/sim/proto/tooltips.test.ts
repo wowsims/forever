@@ -1,6 +1,6 @@
 import { DoneMultipliers } from '@generated/proto/api';
 import { Class, SpellSchool } from '@generated/proto/common';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
 	renderTooltipHeader,
@@ -10,7 +10,6 @@ import {
 	type TooltipLineSide,
 	type TooltipPlayer,
 	tooltipPlayer,
-	type TooltipPlayerState,
 	type TooltipSegment,
 } from './tooltips';
 
@@ -211,7 +210,7 @@ describe('the player’s talents and done multipliers', () => {
 		// Revenge's attack power share in Defensive Stance, form 18, and a text on a spell every priest knows.
 		const revenge: Array<TooltipSegment> = [{ n: { o: '*', a: [{ o: 'cond', a: [{ o: '=', a: [{ v: 'FORM' }, 18] }, 0.225, 0.25] }, 1000] }, p: 0 }];
 		const priestly: Array<TooltipSegment> = [{ if: { o: '=', a: [{ v: 'CLASS' }, Class.ClassPriest] }, y: ['Healed.'], n: ['Nothing.'] }];
-		const as = (state: TooltipPlayerState) => tooltipPlayer(undefined, undefined, new Map(), state);
+		const as = (state: Parameters<typeof tooltipPlayer>[3]) => tooltipPlayer(undefined, undefined, new Map(), state);
 		expect(renderTooltipText(revenge, as({}))).toBe('250');
 		expect(renderTooltipText(revenge, as({ playerClass: Class.ClassWarrior, form: 18 }))).toBe('225');
 		expect(renderTooltipText(priestly, as({ playerClass: Class.ClassWarrior }))).toBe('Nothing.');
@@ -234,5 +233,45 @@ describe('tooltipFromLink', () => {
 			randomSuffix: 1201,
 		});
 		expect(tooltipFromLink('https://www.wowhead.com/forever/gear-planner')).toEqual({ spellId: undefined, itemId: undefined, randomSuffix: undefined });
+	});
+});
+
+describe('a tooltip lookup', () => {
+	it('loads the first file, and the second only for an id the first lacks once it is in', async () => {
+		vi.resetModules();
+		const files: Record<string, object> = { 'tooltips.json': { spells: { 1: { n: 'First' } } }, 'tooltips_extra.json': { spells: { 2: { n: 'Second' } } } };
+		const fetched: Array<string> = [];
+		let release = () => {};
+		const firstHeld = new Promise<void>(resolve => (release = resolve));
+		vi.stubGlobal('fetch', async (url: string) => {
+			const name = url.split('/').at(-1)!;
+			fetched.push(name);
+			if (name === 'tooltips.json') await firstHeld;
+			return { ok: true, json: async () => files[name] };
+		});
+		const tooltips = await import('./tooltips');
+		const arrival = () =>
+			new Promise<void>(resolve => {
+				const stop = tooltips.subscribeTooltips(() => {
+					stop();
+					resolve();
+				});
+			});
+
+		expect(tooltips.loadedSpellTooltip(2)).toBeUndefined();
+		expect(tooltips.loadedSpellTooltip(2)).toBeUndefined();
+		const first = arrival();
+		release();
+		await first;
+		expect(fetched).toEqual(['tooltips.json']);
+		expect(tooltips.loadedSpellTooltip(1)?.n).toBe('First');
+		expect(fetched).toEqual(['tooltips.json']);
+
+		const second = arrival();
+		expect(tooltips.loadedSpellTooltip(2)).toBeUndefined();
+		await second;
+		expect(tooltips.loadedSpellTooltip(2)?.n).toBe('Second');
+		expect(fetched).toEqual(['tooltips.json', 'tooltips_extra.json']);
+		vi.unstubAllGlobals();
 	});
 });

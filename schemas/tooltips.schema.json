@@ -340,6 +340,9 @@
 				"healing": {
 					"type": "string"
 				},
+				"healing_and_damage": {
+					"type": "string"
+				},
 				"mp5": {
 					"type": "string"
 				},
@@ -376,6 +379,7 @@
 				"spell_damage",
 				"school_damage",
 				"healing",
+				"healing_and_damage",
 				"mp5",
 				"defense",
 				"dodge",

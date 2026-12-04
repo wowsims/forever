@@ -12,40 +12,23 @@ const click = (element: HTMLElement, init: MouseEventInit = {}) => {
 };
 
 describe('WowheadAnchor', () => {
-	it('links out with the external rel and the icon opt-out, and keeps the touch tooltip of a link that only navigates', () => {
-		render(<WowheadAnchor href={HREF} rel="nofollow" testId="anchor" data-wowhead="item=19019" />);
+	it('links out with the external rel and passes its dataset through', () => {
+		render(<WowheadAnchor href={HREF} rel="nofollow" testId="anchor" data-item-tooltip="19019" />);
 		const anchor = screen.getByTestId('anchor');
 
 		expect(anchor.tagName).toBe('A');
 		expect(anchor.getAttribute('href')).toBe(HREF);
 		expect(anchor.getAttribute('rel')).toBe('nofollow noopener noreferrer');
-		expect(anchor.dataset.whtticon).toBe('false');
-		expect(anchor.hasAttribute('data-disable-wowhead-touch-tooltip')).toBe(false);
-		expect(anchor.dataset.wowhead).toBe('item=19019');
+		expect(anchor.dataset.itemTooltip).toBe('19019');
 		expect(anchor.hasAttribute('role')).toBe(false);
 	});
 
-	it('writes no href, rel or wowhead opt-out without a link or an action', () => {
+	it('writes no href or rel without a link', () => {
 		render(<WowheadAnchor href="" testId="anchor" />);
 		const anchor = screen.getByTestId('anchor');
 
 		expect(anchor.hasAttribute('href')).toBe(false);
 		expect(anchor.hasAttribute('rel')).toBe(false);
-		expect(anchor.hasAttribute('data-whtticon')).toBe(false);
-		expect(anchor.hasAttribute('data-disable-wowhead-touch-tooltip')).toBe(false);
-	});
-
-	it('carries the touch opt-out on an anchor that acts, linked or not', () => {
-		const { rerender } = render(<WowheadAnchor href={HREF} testId="anchor" onActivate={() => {}} />);
-		expect(screen.getByTestId('anchor').dataset.disableWowheadTouchTooltip).toBe('true');
-
-		rerender(<WowheadAnchor testId="anchor" onActivate={() => {}} />);
-		expect(screen.getByTestId('anchor').dataset.disableWowheadTouchTooltip).toBe('true');
-	});
-
-	it('leaves the icon opt-out off a linked anchor when told to', () => {
-		render(<WowheadAnchor href={HREF} icon={false} testId="anchor" />);
-		expect(screen.getByTestId('anchor').hasAttribute('data-whtticon')).toBe(false);
 	});
 
 	it('follows its link when nothing activates it', () => {
@@ -159,7 +142,7 @@ describe('WowheadAnchor', () => {
 		expect(screen.getByTestId('anchor').textContent).toBe('Thunderfury');
 	});
 
-	it('cancels the click and stops there with navigate={false}, no role, tab index or touch opt-out', () => {
+	it('cancels the click and stops there with navigate={false}, no role or tab index', () => {
 		const onClick = vi.fn();
 		render(<WowheadAnchor href={HREF} testId="anchor" navigate={false} onClick={onClick} />);
 		const anchor = screen.getByTestId('anchor');
@@ -168,7 +151,6 @@ describe('WowheadAnchor', () => {
 		expect(onClick).toHaveBeenCalledOnce();
 		expect(anchor.hasAttribute('role')).toBe(false);
 		expect(anchor.hasAttribute('tabindex')).toBe(false);
-		expect(anchor.hasAttribute('data-disable-wowhead-touch-tooltip')).toBe(false);
 	});
 
 	it('cancels a modified click too with navigate={false}, so a talent never opens a tab', () => {
@@ -179,14 +161,13 @@ describe('WowheadAnchor', () => {
 		expect(onClick).toHaveBeenCalledOnce();
 	});
 
-	it('lets onActivate win on role and touch when navigate={false} and onActivate are both given', () => {
+	it('lets onActivate win on role when navigate={false} and onActivate are both given', () => {
 		const onActivate = vi.fn();
 		render(<WowheadAnchor testId="anchor" navigate={false} onActivate={onActivate} />);
 		const anchor = screen.getByTestId('anchor');
 
 		expect(anchor.getAttribute('role')).toBe('button');
 		expect(anchor.getAttribute('tabindex')).toBe('0');
-		expect(anchor.dataset.disableWowheadTouchTooltip).toBe('true');
 		expect(click(anchor).defaultPrevented).toBe(true);
 		expect(onActivate).toHaveBeenCalledOnce();
 	});

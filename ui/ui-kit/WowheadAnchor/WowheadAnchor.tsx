@@ -1,17 +1,15 @@
 import { externalRel } from '@sim/utils/links';
 import type { KeyboardEvent, MouseEvent } from 'react';
 
-import { wowheadAnchorProps } from '../utils/wowhead';
 import type { WowheadAnchorProps } from './types';
 
 /**
- * The anchor behind every wowhead link, swatch and icon: wowhead's tooltip script finds it through the `href` and the dataset.
+ * The anchor behind every wowhead link, swatch and icon: the site's spell and item tooltip finds it through the `href` and the dataset.
  * An anchor that acts takes a native button's keys, Enter on keydown and Space on keyup, so a Base UI trigger rendered onto it sees each key as
  * already handled. With an href, Enter stays the link's own, whose click acts.
  */
 export const WowheadAnchor = ({
 	href,
-	icon = true,
 	navigate = true,
 	onActivate,
 	disabled,
@@ -33,7 +31,6 @@ export const WowheadAnchor = ({
 		<a
 			ref={ref}
 			data-testid={testId}
-			{...wowheadAnchorProps({ icon: icon && !!href, acts: !!onActivate })}
 			{...rest}
 			href={href || undefined}
 			rel={externalRel(href || undefined, rel)}

@@ -4,7 +4,7 @@ import i18n from '@i18n/config';
 import { ActionId } from '@sim/proto/action_id';
 import { Database } from '@sim/proto/database';
 import { Gear } from '@sim/proto/gear';
-import { enchantTooltipAnchor, itemTooltipAnchor, loadTooltips, spellTooltipAnchor } from '@sim/proto/tooltips';
+import { enchantTooltipAnchor, itemTooltipAnchor, spellTooltipAnchor } from '@sim/proto/tooltips';
 import { createSimStore } from '@sim/state/sim_store';
 import { renderWithHost } from '@testing/react';
 import { fireEvent, screen } from '@testing-library/react';
@@ -55,9 +55,9 @@ const renderHost = (anchors: React.ReactNode) =>
 	);
 
 describe('SpellTooltipHost', () => {
-	beforeAll(async () => {
+	// The first hover loads the tooltip file, and the tooltip fills in once it arrives.
+	beforeAll(() => {
 		vi.stubGlobal('fetch', async (url: string) => ({ ok: true, json: async () => (url.endsWith('/tooltips.json') ? TOOLTIPS : {}) }));
-		await loadTooltips();
 	});
 
 	beforeEach(() => {

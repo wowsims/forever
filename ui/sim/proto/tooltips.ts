@@ -138,8 +138,6 @@ const fetchFile = (url: string): Promise<TooltipFile> =>
 
 let loaded: TooltipFile = EMPTY;
 let extra: TooltipFile = EMPTY;
-let loading: Promise<TooltipFile> | null = null;
-let loadingExtra: Promise<TooltipFile> | null = null;
 let version = 0;
 const listeners = new Set<() => void>();
 
@@ -148,32 +146,24 @@ const settled = () => {
 	listeners.forEach(listener => listener());
 };
 
-/** Loads the tooltips once; a failed load is tried again on the next call and reads as no tooltips meanwhile. */
-export const loadTooltips = (): Promise<TooltipFile> =>
-	(loading ??= fetchFile(TOOLTIPS_URL)
-		.then(data => {
-			loaded = data;
-			settled();
-			return data;
-		})
-		.catch(error => {
-			console.warn(`Tooltips failed to load from ${TOOLTIPS_URL}:`, error);
-			loading = null;
-			return EMPTY;
-		}));
-
-const loadExtraTooltips = (): Promise<TooltipFile> =>
-	(loadingExtra ??= fetchFile(EXTRA_URL)
-		.then(data => {
-			extra = data;
-			settled();
-			return data;
-		})
-		.catch(error => {
-			console.warn(`Tooltips failed to load from ${EXTRA_URL}:`, error);
-			loadingExtra = null;
-			return EMPTY;
-		}));
+/** Loads a file once and keeps it; a failed load is tried again on the next call and reads as no tooltips meanwhile. */
+const fileLoader = (url: string, keep: (file: TooltipFile) => void) => {
+	let loading: Promise<TooltipFile> | null = null;
+	return (): Promise<TooltipFile> =>
+		(loading ??= fetchFile(url)
+			.then(data => {
+				keep(data);
+				settled();
+				return data;
+			})
+			.catch(error => {
+				console.warn(`Tooltips failed to load from ${url}:`, error);
+				loading = null;
+				return EMPTY;
+			}));
+};
+const loadTooltips = fileLoader(TOOLTIPS_URL, data => (loaded = data));
+const loadExtraTooltips = fileLoader(EXTRA_URL, data => (extra = data));
 
 /** For a render that reads the loaded tooltips: a change each time a file arrives. */
 export const subscribeTooltips = (listener: () => void) => {
@@ -182,10 +172,13 @@ export const subscribeTooltips = (listener: () => void) => {
 };
 export const tooltipsVersion = () => version;
 
-/** Tooltips already loaded, for a render that cannot wait. An id neither file holds yet starts loading the second file. */
+/**
+ * Tooltips already loaded, for a render that cannot wait. An id neither file holds starts loading the first file, or
+ * the second once the first is in, so a lookup while the first downloads does not fetch the second too.
+ */
 const lookUp = <T>(section: (file: TooltipFile) => Record<string, T>, id: number): T | undefined => {
 	const own = section(loaded)[id] ?? section(extra)[id];
-	if (!own && id && loading) void loadExtraTooltips();
+	if (!own && id) void (loaded === EMPTY ? loadTooltips() : loadExtraTooltips());
 	return own;
 };
 export const loadedSpellTooltip = (spellId: number): SpellTooltipData | undefined => lookUp(file => file.spells, spellId);
@@ -193,15 +186,9 @@ export const loadedItemTooltip = (itemId: number): ItemTooltipData | undefined =
 export const loadedSetTooltip = (setId: number): SetTooltipData | undefined => loaded.sets[setId];
 export const loadedEnchantName = (effectId: number): string | undefined => loaded.enchants[effectId];
 
-export const hasLoadedSpellTooltip = (spellId: number): boolean => !!loaded.spells[spellId] || !!extra.spells[spellId];
-
 // The first file answers what the site's pages show; an id it lacks waits for the second.
 const holds = async <T>(section: (file: TooltipFile) => Record<string, T>, id: number): Promise<T | undefined> =>
 	section(await loadTooltips())[id] ?? section(await loadExtraTooltips())[id];
-
-export const hasSpellTooltip = async (spellId: number): Promise<boolean> => !!(await holds(file => file.spells, spellId));
-
-export const hasItemTooltip = async (itemId: number): Promise<boolean> => !!(await holds(file => file.items, itemId));
 
 /** The tooltip host every spell and item anchor opts into (ui/features/tooltips). */
 export const SPELL_TOOLTIP_ID = 'spell-tooltip';
@@ -209,8 +196,8 @@ export const SPELL_TOOLTIP_ID = 'spell-tooltip';
 const WOWHEAD_LINK = 'a[href*="wowhead.com/forever/"]';
 
 /**
- * What the host opens on, as wowhead's script did: an anchor marked for it, and any link to a spell or item page that no
- * other tooltip claims. Every icon links to its page, so a view needs nothing more to show the tooltip.
+ * What the host opens on: an anchor marked for it, and any link to a spell or item page that no other tooltip claims.
+ * Every icon links to its page, so a view needs nothing more to show the tooltip.
  */
 export const SPELL_TOOLTIP_SELECTOR = [
 	`[data-tooltip-id="${SPELL_TOOLTIP_ID}"]`,
@@ -224,13 +211,12 @@ export const tooltipFromLink = (href: string): { spellId?: number; itemId?: numb
 	return { spellId: id('spell'), itemId: id('item'), randomSuffix: id('bonus') };
 };
 
-/** Props for an anchor whose tooltip is the spell's own, which also keep wowhead's script off it. A talent anchor shows the talent's ranks; the spell a talent teaches shows as a spell elsewhere. */
+/** Props for an anchor whose tooltip is the spell's own. A talent anchor shows the talent's ranks; the spell a talent teaches shows as a spell elsewhere. */
 export const spellTooltipAnchor = (spellId: number, options: { buff?: boolean; talent?: boolean } = {}): Record<string, string> => ({
 	'data-tooltip-id': SPELL_TOOLTIP_ID,
 	'data-spell-tooltip': String(spellId),
 	...(options.buff ? { 'data-spell-buff': 'true' } : {}),
 	...(options.talent ? { 'data-spell-talent': 'true' } : {}),
-	'data-disable-wowhead-tooltip': 'true',
 });
 
 /** Props for an anchor whose tooltip is an enchant's: the enchant by its effect id, and the spell or item that tells rows sharing an effect id apart. */
@@ -239,7 +225,6 @@ export const enchantTooltipAnchor = (enchant: { effectId: number; spellId: numbe
 	'data-enchant-tooltip': String(enchant.effectId),
 	...(enchant.spellId ? { 'data-enchant-spell': String(enchant.spellId) } : {}),
 	...(enchant.itemId ? { 'data-enchant-item': String(enchant.itemId) } : {}),
-	'data-disable-wowhead-tooltip': 'true',
 });
 
 /** A spell's or an item's name, icon and rank from the tooltips, the same fields wowhead's tooltip lookup answered. */
@@ -262,7 +247,6 @@ export const itemTooltipAnchor = (itemId: number, options: { randomSuffix?: numb
 	'data-item-tooltip': String(itemId),
 	...(options.randomSuffix ? { 'data-item-suffix': String(options.randomSuffix) } : {}),
 	...(options.enchant ? { 'data-item-enchant': String(options.enchant) } : {}),
-	'data-disable-wowhead-tooltip': 'true',
 });
 
 /** Props for a link to where an item comes from, whose tooltip is the source's: the source itself, and the item it was shown for. */
@@ -270,7 +254,6 @@ export const sourceTooltipAnchor = (source: UIItemSource, itemId: number): Recor
 	'data-tooltip-id': SPELL_TOOLTIP_ID,
 	'data-source-tooltip': UIItemSource.toJsonString(source),
 	'data-source-item': String(itemId),
-	'data-disable-wowhead-tooltip': 'true',
 });
 
 /** The source and the item a sourceTooltipAnchor carries, or undefined on any other anchor. */
@@ -315,7 +298,7 @@ const OPERATIONS: Record<string, (args: Array<number>) => number> = {
 	not: ([a]) => truth(a === 0),
 };
 
-export const evaluateTooltipExpr = (expr: TooltipExpr, player: TooltipPlayer): number => {
+const evaluateTooltipExpr = (expr: TooltipExpr, player: TooltipPlayer): number => {
 	if (typeof expr === 'number') return expr;
 	if ('v' in expr) return player.value(expr.v);
 	if ('t' in expr) return truth(player.talentPoints(expr.t) >= (expr.r ?? 1));
@@ -409,7 +392,7 @@ const MULTIPLIER_SCHOOLS: Array<[number, SpellSchool]> = [
 const multiplierSchool = (mask: number): SpellSchool => MULTIPLIER_SCHOOLS.find(([bit]) => mask & bit)?.[1] ?? SpellSchool.SpellSchoolPhysical;
 
 /** What the sim and the player's settings say beside the stats: the done multipliers, the class and the starting form. */
-export interface TooltipPlayerState {
+interface TooltipPlayerState {
 	done?: DoneMultipliers;
 	playerClass?: Class;
 	/** The form or stance the player starts the fight in, by its id in the game files; 0 for none. */

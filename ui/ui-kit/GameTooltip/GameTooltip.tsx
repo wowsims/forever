@@ -49,7 +49,7 @@ export interface GameTooltipProps {
 	quality?: ItemQuality;
 	/** Under the name, in bold, such as a spell's "Rank 5". */
 	rank?: string;
-	/** Under the name, after the rank, such as an item's slot, type and binding. */
+	/** Under the name, after the rank, such as an item's slot and type. */
 	subline?: string;
 	iconUrl?: string;
 	points?: GameTooltipPoints;
@@ -139,8 +139,7 @@ export const GameTooltip = ({ name, quality, rank, subline, iconUrl, points, act
 								line.spaced && index > 0 && 'mt-2',
 								line.indent && 'pl-2',
 								line.highlight && '-mx-4 bg-surface-hover px-4',
-							)}
-							data-highlight={line.highlight ? '' : undefined}>
+							)}>
 							<span>
 								{line.icon && (
 									<span
@@ -150,10 +149,7 @@ export const GameTooltip = ({ name, quality, rank, subline, iconUrl, points, act
 								)}
 								{line.left}
 								{line.segments?.map((segment, at) => (
-									<span
-										key={at}
-										className={segment.muted ? 'text-grey' : clsx(segment.tone && TONE[segment.tone], segment.className)}
-										data-muted={segment.muted ? '' : undefined}>
+									<span key={at} className={segment.muted ? 'text-grey' : clsx(segment.tone && TONE[segment.tone], segment.className)}>
 										{segment.text}
 									</span>
 								))}

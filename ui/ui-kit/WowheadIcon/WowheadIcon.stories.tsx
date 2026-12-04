@@ -26,16 +26,16 @@ type Story = StoryObj<typeof meta>;
 
 export const Anchor: Story = {};
 export const AnchorWithTooltip: Story = {
-	args: { wowhead: { 'data-wowhead': 'spell=34026&domain=forever&dataEnv=16' } },
+	args: { wowhead: { 'data-tooltip-id': 'spell-tooltip', 'data-spell-tooltip': '34026' } },
 	play: async ({ canvasElement }) => {
 		const icon = canvasElement.querySelector('[data-testid="wowhead-icon-story"]')!;
 		await expect(icon.tagName).toBe('A');
-		await expect(icon.getAttribute('data-wowhead')).toBe('spell=34026&domain=forever&dataEnv=16');
+		await expect(icon.getAttribute('data-spell-tooltip')).toBe('34026');
 	},
 };
 export const Div: Story = { args: { as: 'div', href: undefined } };
 export const DivWithTooltip: Story = {
-	args: { as: 'div', href: undefined, wowhead: { 'data-wowhead': 'item=19019&domain=forever&dataEnv=16' } },
+	args: { as: 'div', href: undefined, wowhead: { 'data-tooltip-id': 'spell-tooltip', 'data-item-tooltip': '19019' } },
 	play: async ({ canvasElement }) => {
 		const icon = canvasElement.querySelector<HTMLElement>('[data-testid="wowhead-icon-story"]')!;
 		await expect(icon.tagName).toBe('DIV');

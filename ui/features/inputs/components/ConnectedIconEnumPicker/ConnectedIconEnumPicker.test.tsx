@@ -9,10 +9,6 @@ import { ConnectedIconEnumPicker } from './ConnectedIconEnumPicker';
 import type { IconEnumPickerConfig } from './types';
 import { iconEnumPickerShown } from './utils';
 
-// Whether a spell has the site's own tooltip, answered per test, so no test fetches the tooltip file.
-const hasSpellTooltip = vi.hoisted(() => vi.fn(async (_spellId: number) => false));
-vi.mock('@sim/proto/tooltips', async importOriginal => ({ ...(await importOriginal<object>()), hasSpellTooltip }));
-
 const frostId = filled(ActionId.fromSpellId(7302), 'Frost Armor', 'frost.jpg');
 const moltenId = filled(ActionId.fromSpellId(30482), 'Molten Armor', 'molten.jpg');
 
@@ -79,8 +75,6 @@ beforeEach(() => {
 });
 afterEach(() => {
 	vi.restoreAllMocks();
-	hasSpellTooltip.mockReset();
-	hasSpellTooltip.mockImplementation(async () => false);
 });
 
 describe('ConnectedIconEnumPicker', () => {
@@ -97,7 +91,6 @@ describe('ConnectedIconEnumPicker', () => {
 	});
 
 	it('shows a value’s buffActionId buff tooltip under its actionId’s icon, on the option and on the selection, from the start', async () => {
-		hasSpellTooltip.mockImplementation(async () => true);
 		const options = new Options();
 		options.value = 2;
 		mount(
@@ -106,12 +99,11 @@ describe('ConnectedIconEnumPicker', () => {
 				values: [{ value: 0 }, { actionId: frostId, value: 1 }, { actionId: moltenId, buffActionId: ActionId.fromSpellId(18789), value: 2 }],
 			}),
 		);
+		expect(button().getAttribute('data-spell-tooltip')).toBe('18789');
+		expect(button().getAttribute('data-spell-buff')).toBe('true');
 		await act(async () => {});
 		expect(iconOf(button())).toBe('molten.jpg');
 		expect(button().getAttribute('href')).toBe(ActionId.makeSpellUrl(18789));
-		expect(button().getAttribute('data-spell-tooltip')).toBe('18789');
-		expect(button().getAttribute('data-spell-buff')).toBe('true');
-		expect(hasSpellTooltip.mock.calls.map(([id]) => id)).toEqual([18789]);
 
 		open();
 		expect(button().getAttribute('data-spell-tooltip')).toBe('18789');
@@ -121,40 +113,6 @@ describe('ConnectedIconEnumPicker', () => {
 		expect(iconOf(optionAnchor(2))).toBe('molten.jpg');
 		expect(optionAnchor(1).hasAttribute('data-spell-tooltip')).toBe(false);
 		expect(optionAnchor(1).getAttribute('href')).toBe(ActionId.makeSpellUrl(7302));
-		expect(hasSpellTooltip).toHaveBeenCalledTimes(1);
-	});
-
-	it('leaves an option whose buff tooltip lookup fails without one, keeps the others, and surfaces the failure', async () => {
-		const failure = new Error('lookup failed');
-		hasSpellTooltip.mockImplementation(async id => {
-			if (id === 18790) throw failure;
-			return true;
-		});
-		const unhandled: Array<unknown> = [];
-		const onUnhandledRejection = (error: unknown) => unhandled.push(error);
-		process.on('unhandledRejection', onUnhandledRejection);
-
-		try {
-			mount(
-				new Options(),
-				configFor({
-					values: [
-						{ value: 0 },
-						{ actionId: moltenId, buffActionId: ActionId.fromSpellId(18789), value: 1 },
-						{ actionId: frostId, buffActionId: ActionId.fromSpellId(18790), value: 2 },
-					],
-				}),
-			);
-			await act(async () => {});
-			await act(async () => await new Promise(resolve => setImmediate(resolve)));
-
-			open();
-			expect(optionAnchor(1).getAttribute('data-spell-tooltip')).toBe('18789');
-			expect(optionAnchor(2).hasAttribute('data-spell-tooltip')).toBe(false);
-			expect(unhandled).toEqual([failure]);
-		} finally {
-			process.removeListener('unhandledRejection', onUnhandledRejection);
-		}
 	});
 
 	it('fills the selected option at mount, the others once the menu first opens, and a hidden one never', async () => {

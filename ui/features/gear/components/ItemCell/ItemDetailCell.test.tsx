@@ -43,9 +43,9 @@ describe('ItemDetailCellView', () => {
 		expect(icon().style.backgroundImage).toContain(getEmptySlotIconUrl(ItemSlot.ItemSlotMainHand));
 	});
 
-	it('puts the wowhead tooltip on both the icon and the name', () => {
-		renderCell({ wowhead: { 'data-wowhead': 'item=19019' } });
-		expect([icon(), name()].map(anchor => anchor.dataset.wowhead)).toEqual(['item=19019', 'item=19019']);
+	it('puts the tooltip attributes on both the icon and the name', () => {
+		renderCell({ wowhead: { 'data-item-tooltip': '19019' } });
+		expect([icon(), name()].map(anchor => anchor.dataset.itemTooltip)).toEqual(['19019', '19019']);
 	});
 
 	it('renders the notice beside the name, the enchant notice beside the enchant and the extra labels after them', () => {

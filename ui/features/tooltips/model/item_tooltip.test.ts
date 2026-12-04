@@ -220,6 +220,18 @@ describe('itemTooltip', () => {
 		);
 		expect(text(lines({ equipped: wand }))).toContain('— 35 - 66 Fire Damage | Speed 1.50');
 	});
+
+	it('writes healing above the spell damage on one line with it, and either alone on its own line', () => {
+		const equipLines = (stats: Partial<Record<Stat, number>>) =>
+			text(lines({ equipped: equippedItem({ ilvl: 50 }, stats) })).map(entry => entry.replace(/^— /, ''));
+		expect(equipLines({ [Stat.StatSpellDamage]: 50, [Stat.StatHealingPower]: 150 })).toEqual([
+			'Equip: Increases healing done by up to 150 and damage done by up to 50 for all magical spells and effects.',
+		]);
+		expect(equipLines({ [Stat.StatSpellDamage]: 50, [Stat.StatHealingPower]: 50 })).toEqual([
+			'Equip: Increases damage and healing done by magical spells and effects by up to 50.',
+		]);
+		expect(equipLines({ [Stat.StatHealingPower]: 150 })).toEqual(['Equip: Increases healing done by spells and effects by up to 150.']);
+	});
 });
 
 describe('otherItemTooltip', () => {

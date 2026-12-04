@@ -10,8 +10,8 @@ export interface ActionLinkProps {
 }
 
 /**
- * The Wowhead tooltip this anchors is appended to `<body>` by Wowhead's own script, not rendered
- * here, so it is not a `position: fixed` descendant of the virtual list's transformed row.
+ * The tooltip this anchors is the one host's (ui/features/tooltips), not rendered here, so it is not a
+ * `position: fixed` descendant of the virtual list's transformed row.
  */
 export const ActionLink = ({ actionId, isAura }: ActionLinkProps) => {
 	const { iconUrl, name, href } = useActionId(actionId);

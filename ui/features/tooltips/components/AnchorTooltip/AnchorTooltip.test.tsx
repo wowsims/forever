@@ -2,7 +2,7 @@ import { HandType, MobType, ScalingItemProperties, Target } from '@generated/pro
 import { DungeonDifficulty, UIDatabase, type UIItemSource } from '@generated/proto/ui';
 import { ActionId } from '@sim/proto/action_id';
 import { Database } from '@sim/proto/database';
-import { loadTooltips, sourceTooltipAnchor } from '@sim/proto/tooltips';
+import { sourceTooltipAnchor, tooltipIconData } from '@sim/proto/tooltips';
 import { makeUIItem } from '@testing/storybook/fixtures/protos';
 import { render, screen } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -69,7 +69,8 @@ describe('AnchorTooltip without the sim', () => {
 			ok: true,
 			json: async () => (url.endsWith('/tooltips.json') ? TOOLTIPS : url.endsWith('/db.json') ? UIDatabase.toJson(DATABASE) : []),
 		}));
-		await Promise.all([Database.get(), loadTooltips()]);
+		// Fireball's icon waits for the first tooltip file.
+		await Promise.all([Database.get(), tooltipIconData('spell', FIREBALL)]);
 	});
 
 	it('shows a spell link at the game files’ values, with no mode switch', () => {

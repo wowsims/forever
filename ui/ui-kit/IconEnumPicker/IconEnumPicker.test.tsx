@@ -284,12 +284,6 @@ describe('IconEnumPicker', () => {
 		expect(onChange.mock.calls).toEqual([[0], [0]]);
 	});
 
-	it('opts every option out of the touch tooltip, since a tap selects', () => {
-		mount();
-		open();
-		expect(items().map((_item, index) => optionAnchor(index).dataset.disableWowheadTouchTooltip)).toEqual(['true', 'true', 'true']);
-	});
-
 	it('cancels the trigger’s navigation on a click, so a tap opens the menu instead of the link', () => {
 		mount({ initial: 1 });
 		expect(button().getAttribute('href')).toBe(frostIcon.href);

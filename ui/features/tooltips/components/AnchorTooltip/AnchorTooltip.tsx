@@ -56,7 +56,7 @@ export interface TooltipSurroundings {
 	action?: ReactNode;
 }
 
-/** The game files' values alone: no player, no talents, no gear and no encounter. */
+/** The game files' values alone: no player, no talents, no gear and no encounter. Kept for the planned embed widget. */
 export const STATIC_SURROUNDINGS: TooltipSurroundings = {
 	reader: tooltipPlayer(undefined, undefined, new Map()),
 	talents: new Map(),
@@ -186,9 +186,11 @@ const EquippedItemTooltip = ({ equipped, surroundings, link }: EquippedItemToolt
 	const { reader, playerClass, worn, encounter, action } = surroundings;
 	const db = Database.getSync();
 	const item = equipped.item;
-	const versus = encounter && namesVersus(item) ? itemVersusChips(item, encounter.targets, encounter.areaTypes) : undefined;
-	// With no encounter to match, the chips show what the item names, none of them on or off.
-	const tags = versus ?? (namesVersus(item) ? itemVersusChips(item, [], []).map(({ kind, value }) => ({ kind, value })) : undefined);
+	const named = namesVersus(item);
+	const versus = encounter && named ? itemVersusChips(item, encounter.targets, encounter.areaTypes) : undefined;
+	// With no encounter to match, the chips show what the item names, none of them on or off: only STATIC_SURROUNDINGS
+	// has none, for the planned embed widget.
+	const tags = versus ?? (named ? itemVersusChips(item, [], []).map(({ kind, value }) => ({ kind, value })) : undefined);
 	const parts = itemTooltip({
 		equipped,
 		data: loadedItemTooltip(item.id),

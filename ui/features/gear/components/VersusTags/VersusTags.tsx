@@ -1,7 +1,7 @@
 import { Pill } from '@ui-kit/Pill';
 import clsx from 'clsx';
 
-import { chipLabel, chipName, VERSUS_TONES, type VersusChip, type VersusMatch } from '../../model/versus_state';
+import { chipLabel, VERSUS_TONES, type VersusChip, type VersusMatch } from '../../model/versus_state';
 
 /** A chip an item names, with how the encounter's targets match it, or no match where there is no encounter. */
 export type VersusTag = Pick<VersusChip, 'kind' | 'value'> & Partial<VersusMatch>;
@@ -21,6 +21,6 @@ export const VersusTags = ({ tags }: VersusTagsProps) =>
 			className={clsx('ui-versus-chip', tag.state === 'off' && 'opacity-60')}
 			data-state={tag.state}
 			testId="versus-tag">
-			{tag.state ? chipLabel(tag as VersusChip) : chipName(tag)}
+			{chipLabel(tag)}
 		</Pill>
 	));
