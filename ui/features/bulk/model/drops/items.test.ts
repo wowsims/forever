@@ -4,6 +4,7 @@ import { BulkSimItemSlot } from '@sim/bulk/utils';
 import { PlayerSpecs } from '@sim/player/specs';
 import { EquippedItem } from '@sim/proto/equipped_item';
 import { Gear } from '@sim/proto/gear';
+import { dropSource } from '@testing/storybook/fixtures/bulk-drops';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -34,8 +35,6 @@ const NAMES: DropsNames = {
 	faction: () => null,
 };
 
-const drop = (zoneId: number, npcId: number) =>
-	UIItemSource.create({ source: { oneofKind: 'drop', drop: { difficulty: 0, npcId, zoneId, otherName: '', category: '' } } });
 const quest = (faction: Faction) => UIItemSource.create({ source: { oneofKind: 'quest', quest: { id: 1, name: 'q', faction, zoneId: 1583 } } });
 const soldBy = (faction: Faction) => UIItemSource.create({ source: { oneofKind: 'soldBy', soldBy: { npcId: 1, npcName: 'v', faction, zoneId: 1583 } } });
 const rep = (factionId: Faction) => UIItemSource.create({ source: { oneofKind: 'rep', rep: { repFactionId: 529, repLevel: 0, factionId } } });
@@ -47,7 +46,7 @@ const item = (fields: Partial<UIItem> & { id: number; name: string }) =>
 		type: ItemType.ItemTypeChest,
 		armorType: ArmorType.ArmorTypePlate,
 		phase: ContentPhase.ContentPhaseNone,
-		sources: [drop(1583, 10363)],
+		sources: [dropSource(1583, 10363)],
 		scalingOptions: { 0: ScalingItemProperties.create({ ilvl: fields.ilvl ?? 0 }) },
 		...fields,
 	});
@@ -66,7 +65,7 @@ const BOTH = new Set(['drop:1583:10363', 'drop:1584:9568']);
 const list = (items: UIItem[], context = DUAL, ticked: ReadonlySet<string> = BOTH, excluded: ReadonlySet<number> = new Set()) =>
 	dropsItemList(items, ticked, excluded, context, item => dropsItemSourceKeys(item, NAMES));
 
-const TWO_SOURCE = item({ id: 50, name: 'Two Sources', sources: [drop(1583, 10363), drop(1584, 9568)] });
+const TWO_SOURCE = item({ id: 50, name: 'Two Sources', sources: [dropSource(1583, 10363), dropSource(1584, 9568)] });
 
 const usable = (items: UIItem[]) => dropsUsableItems(items, PlayerSpecs.DpsWarrior).map(i => i.id);
 
@@ -180,7 +179,7 @@ describe('dropsItemList', () => {
 	});
 
 	it('gathers the source groups under the node that holds them, each item once per node', () => {
-		const items = [TWO_SOURCE, item({ id: 51, name: 'Another', sources: [drop(1583, 10363), drop(1583, 9568)] })];
+		const items = [TWO_SOURCE, item({ id: 51, name: 'Another', sources: [dropSource(1583, 10363), dropSource(1583, 9568)] })];
 		const parents = dropsItemsBySourceParent(list(items, DUAL, new Set([...BOTH, 'drop:1583:9568'])), dropsSourceTree(items, NAMES), NAMES);
 		expect(parents.map(p => [p.label, p.leaves.map(leaf => leaf.key), p.items.map(i => i.item.id)])).toEqual([
 			['Blackrock Depths', ['drop:1584:9568'], [50]],
@@ -204,7 +203,7 @@ describe('dropsFactionItems', () => {
 		const MIXED = item({ id: 2, name: 'M', sources: [quest(Faction.Horde), rep(Faction.Horde), soldBy(Faction.Alliance)] });
 		const HORDE_QUEST_ONLY = item({ id: 3, name: 'Q', sources: [quest(Faction.Horde)] });
 		const HORDE_REP_ONLY = item({ id: 4, name: 'R', sources: [rep(Faction.Horde)] });
-		const NEUTRAL = item({ id: 5, name: 'N', sources: [quest(Faction.Unknown), crafted(), drop(1583, 10363)] });
+		const NEUTRAL = item({ id: 5, name: 'N', sources: [quest(Faction.Unknown), crafted(), dropSource(1583, 10363)] });
 		const ALLIANCE_ONLY = item({ id: 6, name: 'A', factionRestriction: UIItem_FactionRestriction.ALLIANCE_ONLY });
 		expect(
 			dropsFactionItems([HORDE_ONLY, MIXED, HORDE_QUEST_ONLY, HORDE_REP_ONLY, NEUTRAL, ALLIANCE_ONLY], Faction.Alliance).map(i => [
@@ -221,13 +220,8 @@ describe('dropsFactionItems', () => {
 
 describe('dropsDungeonLevels', () => {
 	it('rates a dungeon by its highest required level over all its drops and leaves raids and other sources out', () => {
-		const dungeon = (zoneId: number) =>
-			UIItemSource.create({
-				source: { oneofKind: 'drop', drop: { difficulty: DungeonDifficulty.DifficultyDungeon, npcId: 1, zoneId, otherName: '', category: '' } },
-			});
-		const raid = UIItemSource.create({
-			source: { oneofKind: 'drop', drop: { difficulty: DungeonDifficulty.DifficultyRaid, npcId: 2, zoneId: 2717, otherName: '', category: '' } },
-		});
+		const dungeon = (zoneId: number) => dropSource(zoneId, 1, DungeonDifficulty.DifficultyDungeon);
+		const raid = dropSource(2717, 2, DungeonDifficulty.DifficultyRaid);
 		const items = [
 			item({ id: 1, name: 'Low', reqLvl: 40, sources: [dungeon(1583)] }),
 			item({ id: 2, name: 'High', reqLvl: 58, sources: [dungeon(1583), raid] }),
@@ -269,7 +263,7 @@ describe('dropsLevelItems', () => {
 	});
 
 	it('keeps a world drop, quest reward, crafted, reputation or vendor source only on an item that needs level 45', () => {
-		const sources = [drop(0, 0), drop(ULDAMAN, 0), quest(Faction.Unknown), crafted(), rep(Faction.Unknown), soldBy(Faction.Unknown)];
+		const sources = [dropSource(0, 0), dropSource(ULDAMAN, 0), quest(Faction.Unknown), crafted(), rep(Faction.Unknown), soldBy(Faction.Unknown)];
 		const items = sources.flatMap((source, index) => [
 			item({ id: 10 + index, name: `Low ${index}`, reqLvl: 44, sources: [source] }),
 			item({ id: 20 + index, name: `High ${index}`, reqLvl: 45, sources: [source] }),

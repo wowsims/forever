@@ -50,19 +50,12 @@ export const dropsNamesFixture = (): DropsNames => ({
 	faction: () => null,
 });
 
+/** A boss drop; the difficulty's default, Unknown, files it under World drops. */
+export const dropSource = (zoneId: number, npcId: number, difficulty = DungeonDifficulty.DifficultyUnknown) =>
+	UIItemSource.create({ source: { oneofKind: 'drop', drop: { difficulty, npcId, zoneId, otherName: '', category: '' } } });
+
 const drop = (zoneId: number, npcId: number) =>
-	UIItemSource.create({
-		source: {
-			oneofKind: 'drop',
-			drop: {
-				difficulty: zoneId === MOLTEN_CORE ? DungeonDifficulty.DifficultyRaid : DungeonDifficulty.DifficultyDungeon,
-				npcId,
-				zoneId,
-				otherName: '',
-				category: '',
-			},
-		},
-	});
+	dropSource(zoneId, npcId, zoneId === MOLTEN_CORE ? DungeonDifficulty.DifficultyRaid : DungeonDifficulty.DifficultyDungeon);
 const worldDrop = UIItemSource.create({
 	source: { oneofKind: 'drop', drop: { difficulty: DungeonDifficulty.DifficultyUnknown, npcId: 0, zoneId: 0, otherName: 'World Drop', category: '' } },
 });
@@ -85,33 +78,39 @@ const gear = (id: number, name: string, type: ItemType, sources: UIItemSource[],
 const weapon = (id: number, name: string, handType: HandType, sources: UIItemSource[], fields: Partial<UIItem> = {}) =>
 	gear(id, name, ItemType.ItemTypeWeapon, sources, { armorType: ArmorType.ArmorTypeUnknown, weaponType: WeaponType.WeaponTypeSword, handType, ...fields });
 
+export const FELSTRIKER = 2001;
+export const BLACKBLADE = 2002;
 export const WORN_ITEM_ID = 2003;
-export const UNTICKED_ITEM_ID = 2007;
+export const DRACORIAN = 2004;
+export const REIVER = 2005;
+export const MARK = 2006;
+export const DEATH_GRIPS = 2007;
+export const UNTICKED_ITEM_ID = DEATH_GRIPS;
 export const ALLIANCE_ITEM_ID = 2011;
-export const WEARABLE_ITEM_ID = 2005;
+export const WEARABLE_ITEM_ID = REIVER;
 
 /** What the database holds for the fixture: a two-source weapon, a worn weapon, a class and a random-suffix item the list leaves out, an Alliance-only item, a raid boss and a world drop. */
 export const dropsItemsFixture = (): UIItem[] => [
-	weapon(2001, 'Felstriker', HandType.HandTypeOneHand, [drop(BLACKROCK_SPIRE, REND), drop(STRATHOLME, RIVENDARE)], {
+	weapon(FELSTRIKER, 'Felstriker', HandType.HandTypeOneHand, [drop(BLACKROCK_SPIRE, REND), drop(STRATHOLME, RIVENDARE)], {
 		quality: ItemQuality.ItemQualityEpic,
 		ilvl: 63,
 		reqLvl: 58,
 	}),
-	weapon(2002, 'Blackblade of Shahram', HandType.HandTypeTwoHand, [drop(BLACKROCK_SPIRE, DRAKKISATH)], {
+	weapon(BLACKBLADE, 'Blackblade of Shahram', HandType.HandTypeTwoHand, [drop(BLACKROCK_SPIRE, DRAKKISATH)], {
 		quality: ItemQuality.ItemQualityEpic,
 		ilvl: 63,
 		reqLvl: 58,
 	}),
 	weapon(WORN_ITEM_ID, 'Blackhand Doomsaw', HandType.HandTypeTwoHand, [drop(BLACKROCK_SPIRE, REND)], { ilvl: 63, reqLvl: 58 }),
-	gear(2004, 'Dracorian Gauntlets', ItemType.ItemTypeHands, [drop(STRATHOLME, RIVENDARE)], { ilvl: 63, reqLvl: 58 }),
-	gear(2005, 'Reiver Claws', ItemType.ItemTypeHands, [drop(BLACKROCK_SPIRE, WYRMTHALAK)], { ilvl: 60, reqLvl: 55, bindType: BindType.BindTypeOnEquip }),
-	gear(2006, 'Mark of the Dragon Lord', ItemType.ItemTypeFinger, [drop(BLACKROCK_SPIRE, WYRMTHALAK)], {
+	gear(DRACORIAN, 'Dracorian Gauntlets', ItemType.ItemTypeHands, [drop(STRATHOLME, RIVENDARE)], { ilvl: 63, reqLvl: 58 }),
+	gear(REIVER, 'Reiver Claws', ItemType.ItemTypeHands, [drop(BLACKROCK_SPIRE, WYRMTHALAK)], { ilvl: 60, reqLvl: 55, bindType: BindType.BindTypeOnEquip }),
+	gear(MARK, 'Mark of the Dragon Lord', ItemType.ItemTypeFinger, [drop(BLACKROCK_SPIRE, WYRMTHALAK)], {
 		armorType: ArmorType.ArmorTypeUnknown,
 		quality: ItemQuality.ItemQualityEpic,
 		ilvl: 63,
 		reqLvl: 58,
 	}),
-	gear(UNTICKED_ITEM_ID, 'Death Grips', ItemType.ItemTypeHands, [drop(STRATHOLME, BARTHILAS)], { ilvl: 61, reqLvl: 56 }),
+	gear(DEATH_GRIPS, 'Death Grips', ItemType.ItemTypeHands, [drop(STRATHOLME, BARTHILAS)], { ilvl: 61, reqLvl: 56 }),
 	gear(2008, 'Robe of the Archmage', ItemType.ItemTypeChest, [drop(BLACKROCK_SPIRE, DRAKKISATH)], {
 		classAllowlist: [Class.ClassMage],
 		ilvl: 62,
@@ -154,10 +153,19 @@ export const dropsItemListFixture = (): DropsItemList => {
 export const dropsTickedFixture = (): ReadonlySet<string> =>
 	new Set(['drop:1583:10429', 'drop:1583:10363', 'drop:1583:9568', 'drop:2017:10440', 'drop:2017:10435']);
 
-const DROPS_CURRENT_DPS = 750;
-const DROPS_ITERATIONS = 10_000;
+export const DROPS_CURRENT_DPS = 750;
+export const DROPS_ITERATIONS = 10_000;
 
-const dropsMetrics = (avg: number) => DistributionMetrics.create({ avg, stdev: 100, aggregatorData: { n: DROPS_ITERATIONS, sumSq: 0 } });
+export const dropsMetrics = (avg: number, n = DROPS_ITERATIONS, stdev = 100) => DistributionMetrics.create({ avg, stdev, aggregatorData: { n, sumSq: 0 } });
+
+/** `base` with each slot of `changes` holding its item, or emptied by null. */
+export const wearingFrom =
+	(base: Gear) =>
+	(changes: Partial<Record<ItemSlot, UIItem | null>>): Gear =>
+		new Gear({
+			...base.asMap(),
+			...Object.fromEntries(Object.entries(changes).map(([slot, item]) => [slot, item ? new EquippedItem({ item }) : null])),
+		});
 
 /**
  * A finished Drops run with the dungeon bosses ticked, for a warrior wearing Blackhand Doomsaw. Reiver Claws, a row the
@@ -190,17 +198,17 @@ export const dropsResultsFixture = (): { dropsResults: BulkEncounterResults[]; d
 				result: {
 					referenceDpsMetrics: dropsMetrics(DROPS_CURRENT_DPS),
 					topGearResults: [
-						row(ItemSlot.ItemSlotMainHand, 2001, 780, { tieGroup: 1 }),
-						row(ItemSlot.ItemSlotFinger1, 2006, 765, { tieGroup: 2 }),
-						row(ItemSlot.ItemSlotFinger2, 2006, 762.1, { tieGroup: 3 }),
-						row(ItemSlot.ItemSlotMainHand, 2002, 748, { tieGroup: 4 }),
-						row(ItemSlot.ItemSlotHands, 2005, 749, { pairedDpsDiffToBaseline: 3 }),
-						row(ItemSlot.ItemSlotHands, 2004, 745, {
+						row(ItemSlot.ItemSlotMainHand, FELSTRIKER, 780, { tieGroup: 1 }),
+						row(ItemSlot.ItemSlotFinger1, MARK, 765, { tieGroup: 2 }),
+						row(ItemSlot.ItemSlotFinger2, MARK, 762.1, { tieGroup: 3 }),
+						row(ItemSlot.ItemSlotMainHand, BLACKBLADE, 748, { tieGroup: 4 }),
+						row(ItemSlot.ItemSlotHands, REIVER, 749, { pairedDpsDiffToBaseline: 3 }),
+						row(ItemSlot.ItemSlotHands, DRACORIAN, 745, {
 							pairedErrorToBaseline: 2,
 							gear: currentGear.withEquippedItem(
 								ItemSlot.ItemSlotHands,
 								new EquippedItem({
-									item: items.get(2004)!,
+									item: items.get(DRACORIAN)!,
 									enchant: UIEnchant.create({ effectId: 2564, name: 'Enchant Gloves - Greater Agility' }),
 								}),
 							),
@@ -234,8 +242,8 @@ export const dropsCardsFixture = (): DropsBossCardViewProps[] => {
 			rank: 1,
 			label: { label: 'Warchief Rend Blackhand', detail: 'Blackrock Spire' },
 			strip: [
-				{ ...entry(2001, 'inv_sword_39'), gainPct: 4, upgrade: true },
-				{ ...entry(2003, 'inv_weapon_halberd_04'), gainPct: null, upgrade: false },
+				{ ...entry(FELSTRIKER, 'inv_sword_39'), gainPct: 4, upgrade: true },
+				{ ...entry(WORN_ITEM_ID, 'inv_weapon_halberd_04'), gainPct: null, upgrade: false },
 			],
 			best: { dps: 780, pct: 4 },
 		},
@@ -244,8 +252,8 @@ export const dropsCardsFixture = (): DropsBossCardViewProps[] => {
 			rank: 2,
 			label: { label: 'Overlord Wyrmthalak', detail: 'Blackrock Spire' },
 			strip: [
-				{ ...entry(2006, 'inv_jewelry_ring_36'), gainPct: 2, upgrade: true },
-				{ ...entry(2005, 'inv_gauntlets_29'), gainPct: 0.4, upgrade: true },
+				{ ...entry(MARK, 'inv_jewelry_ring_36'), gainPct: 2, upgrade: true },
+				{ ...entry(REIVER, 'inv_gauntlets_29'), gainPct: 0.4, upgrade: true },
 			],
 			best: { dps: 765, pct: 2 },
 		},
@@ -253,7 +261,7 @@ export const dropsCardsFixture = (): DropsBossCardViewProps[] => {
 			...base,
 			rank: null,
 			label: { label: 'General Drakkisath', detail: 'Blackrock Spire' },
-			strip: [{ ...entry(2002, 'inv_sword_43'), gainPct: -0.27, upgrade: false }],
+			strip: [{ ...entry(BLACKBLADE, 'inv_sword_43'), gainPct: -0.27, upgrade: false }],
 			best: null,
 		},
 	];
@@ -272,21 +280,21 @@ export const dropsRowsFixture = (): DropsRowFixture[] => {
 	return [
 		{
 			...base,
-			label: { item: equipped(2001), slot: 'Main Hand', sources: ['Warchief Rend Blackhand', 'Baron Rivendare'] },
+			label: { item: equipped(FELSTRIKER), slot: 'Main Hand', sources: ['Warchief Rend Blackhand', 'Baron Rivendare'] },
 			avg: 780,
 			plusMinus: 2,
 			delta: PCT_DELTA('+30.00 (4.00%)', 'positive'),
 		},
 		{
 			...base,
-			label: { item: equipped(2006), slot: 'Finger 1', sources: ['Overlord Wyrmthalak'] },
+			label: { item: equipped(MARK), slot: 'Finger 1', sources: ['Overlord Wyrmthalak'] },
 			avg: 765,
 			plusMinus: 2,
 			delta: PCT_DELTA('+15.00 (2.00%)', 'positive'),
 		},
 		{
 			...base,
-			label: { item: equipped(2005), slot: 'Hands', sources: ['Overlord Wyrmthalak'] },
+			label: { item: equipped(REIVER), slot: 'Hands', sources: ['Overlord Wyrmthalak'] },
 			avg: 753,
 			plusMinus: 2,
 			delta: PCT_DELTA('+3.00 (0.40%)', 'positive'),
@@ -294,7 +302,7 @@ export const dropsRowsFixture = (): DropsRowFixture[] => {
 		{ ...base, isBase: true, label: null, avg: 750, plusMinus: 2, delta: PCT_DELTA('+0.00 (0.00%)', null), significance: '' },
 		{
 			...base,
-			label: { item: equipped(2004), slot: 'Hands', sources: ['Baron Rivendare'] },
+			label: { item: equipped(DRACORIAN), slot: 'Hands', sources: ['Baron Rivendare'] },
 			avg: 745,
 			plusMinus: 4,
 			delta: PCT_DELTA('-5.00 (0.67%)', 'negative'),

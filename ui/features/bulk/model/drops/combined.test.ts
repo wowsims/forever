@@ -1,12 +1,22 @@
-import { DistributionMetrics } from '@generated/proto/api';
 import { Faction, HandType, ItemSlot, ItemType } from '@generated/proto/common';
-import { type UIItem, UIItemSource } from '@generated/proto/ui';
+import type { UIItem, UIItemSource } from '@generated/proto/ui';
 import type { TopGearResult } from '@sim/bulk/types';
 import type { Database } from '@sim/proto/database';
-import { EquippedItem } from '@sim/proto/equipped_item';
 import { Gear } from '@sim/proto/gear';
 import { CURRENT_ROTATION_SETUP, CURRENT_TALENT_SETUP } from '@testing/storybook/fixtures/bulk-compare';
-import { BLACKROCK_SPIRE, dropsNamesFixture, REND, RIVENDARE, STRATHOLME, WYRMTHALAK } from '@testing/storybook/fixtures/bulk-drops';
+import {
+	BLACKROCK_SPIRE,
+	DROPS_CURRENT_DPS,
+	DROPS_ITERATIONS,
+	dropsMetrics,
+	dropsNamesFixture,
+	dropSource,
+	REND,
+	RIVENDARE,
+	STRATHOLME,
+	wearingFrom,
+	WYRMTHALAK,
+} from '@testing/storybook/fixtures/bulk-drops';
 import { makeUIItem } from '@testing/storybook/fixtures/protos';
 import { describe, expect, it } from 'vitest';
 
@@ -17,26 +27,23 @@ const REND_KEY = `drop:${BLACKROCK_SPIRE}:${REND}`;
 const RIVENDARE_KEY = `drop:${STRATHOLME}:${RIVENDARE}`;
 const WYRMTHALAK_KEY = `drop:${BLACKROCK_SPIRE}:${WYRMTHALAK}`;
 
-const drop = (zoneId: number, npcId: number) =>
-	UIItemSource.create({ source: { oneofKind: 'drop', drop: { difficulty: 0, npcId, zoneId, otherName: '', category: '' } } });
-
 const item = (id: number, type: ItemType, sources: UIItemSource[], fields: Partial<UIItem> = {}) =>
 	makeUIItem({ id, name: `Item ${id}`, type, handType: HandType.HandTypeUnknown, reqLvl: 60, sources, ...fields });
 
-const rend = [drop(BLACKROCK_SPIRE, REND)];
+const rend = [dropSource(BLACKROCK_SPIRE, REND)];
 const WORN_MAIN_HAND = item(1, ItemType.ItemTypeWeapon, [], { handType: HandType.HandTypeOneHand });
 const WORN_OFF_HAND = item(2, ItemType.ItemTypeWeapon, [], { handType: HandType.HandTypeOneHand });
 const WORN_RING_1 = item(3, ItemType.ItemTypeFinger, []);
 const WORN_RING_2 = item(4, ItemType.ItemTypeFinger, []);
 const RING = item(101, ItemType.ItemTypeFinger, rend);
 const OTHER_RING = item(102, ItemType.ItemTypeFinger, rend);
-const FELSTRIKER = item(103, ItemType.ItemTypeWeapon, [...rend, drop(STRATHOLME, RIVENDARE)], { handType: HandType.HandTypeOneHand });
-const TWO_HANDER = item(104, ItemType.ItemTypeWeapon, [...rend, drop(STRATHOLME, RIVENDARE)], { handType: HandType.HandTypeTwoHand });
+const FELSTRIKER = item(103, ItemType.ItemTypeWeapon, [...rend, dropSource(STRATHOLME, RIVENDARE)], { handType: HandType.HandTypeOneHand });
+const TWO_HANDER = item(104, ItemType.ItemTypeWeapon, [...rend, dropSource(STRATHOLME, RIVENDARE)], { handType: HandType.HandTypeTwoHand });
 const GLOVES = item(105, ItemType.ItemTypeHands, rend);
 const TRINKET = item(106, ItemType.ItemTypeTrinket, rend, { limitCategory: 7 });
 const SAME_CATEGORY_TRINKET = item(107, ItemType.ItemTypeTrinket, rend, { limitCategory: 7 });
 const LOSING_CHEST = item(108, ItemType.ItemTypeChest, rend);
-const BELT = item(109, ItemType.ItemTypeWaist, [drop(BLACKROCK_SPIRE, WYRMTHALAK)]);
+const BELT = item(109, ItemType.ItemTypeWaist, [dropSource(BLACKROCK_SPIRE, WYRMTHALAK)]);
 const ITEMS = [
 	WORN_MAIN_HAND,
 	WORN_OFF_HAND,
@@ -62,27 +69,16 @@ const DB = {
 	getRepFaction: () => undefined,
 } as unknown as Database;
 
-const equipped = (entry: UIItem) => new EquippedItem({ item: entry });
-
-const CURRENT_GEAR = new Gear({
-	[ItemSlot.ItemSlotMainHand]: equipped(WORN_MAIN_HAND),
-	[ItemSlot.ItemSlotOffHand]: equipped(WORN_OFF_HAND),
-	[ItemSlot.ItemSlotFinger1]: equipped(WORN_RING_1),
-	[ItemSlot.ItemSlotFinger2]: equipped(WORN_RING_2),
+const CURRENT_GEAR = wearingFrom(new Gear({}))({
+	[ItemSlot.ItemSlotMainHand]: WORN_MAIN_HAND,
+	[ItemSlot.ItemSlotOffHand]: WORN_OFF_HAND,
+	[ItemSlot.ItemSlotFinger1]: WORN_RING_1,
+	[ItemSlot.ItemSlotFinger2]: WORN_RING_2,
 });
-
-const wearing = (changes: Partial<Record<ItemSlot, UIItem | null>>) =>
-	new Gear({
-		...CURRENT_GEAR.asMap(),
-		...Object.fromEntries(Object.entries(changes).map(([slot, entry]) => [slot, entry ? equipped(entry) : null])),
-	});
-
-const CURRENT_DPS = 750;
-const N = 10_000;
-const metrics = (avg: number) => DistributionMetrics.create({ avg, stdev: 100, aggregatorData: { n: N, sumSq: 0 } });
+const wearing = wearingFrom(CURRENT_GEAR);
 const row = (gear: Gear, gain: number): TopGearResult => ({
 	gear,
-	dpsMetrics: metrics(CURRENT_DPS + gain),
+	dpsMetrics: dropsMetrics(DROPS_CURRENT_DPS + gain),
 	pairedErrorToBaseline: 1,
 	pairedDpsDiffToBaseline: gain,
 });
@@ -96,7 +92,7 @@ const resultsOf = (rows: TopGearResult[]) =>
 				rotation: CURRENT_ROTATION_SETUP,
 				settings: null,
 				setups: null,
-				result: { referenceDpsMetrics: metrics(CURRENT_DPS), topGearResults: rows, iterations: N, metrics: {} },
+				result: { referenceDpsMetrics: dropsMetrics(DROPS_CURRENT_DPS), topGearResults: rows, iterations: DROPS_ITERATIONS, metrics: {} },
 			},
 		],
 		CURRENT_GEAR,

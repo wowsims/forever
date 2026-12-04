@@ -5,6 +5,7 @@ import { type IDBPDatabase, openDB } from 'idb';
 import { BUILD_INFO } from '../constants/build_info';
 import { CURRENT_API_VERSION, LOCAL_STORAGE_PREFIX } from '../constants/other';
 import { hashString } from '../utils/misc';
+import { deleteOldest } from './idb_lru';
 
 const DROPS_CACHE_DB_NAME = `${LOCAL_STORAGE_PREFIX}_drops-cache`;
 const DROPS_CACHE_DB_VERSION = 1;
@@ -84,18 +85,8 @@ export const readDropsCache = async (keys: readonly string[]): Promise<Map<strin
 const pruneDropsCache = async (db: IDBPDatabase<DropsCacheDb>, now: number) => {
 	const tx = db.transaction(DROPS_CACHE_STORE, 'readwrite');
 	const index = tx.store.index('byLastAccessedAt');
-	let cursor = await index.openCursor(IDBKeyRange.upperBound(now - DROPS_CACHE_MAX_AGE_MS));
-	while (cursor) {
-		await cursor.delete();
-		cursor = await cursor.continue();
-	}
-	let excess = (await tx.store.count()) - DROPS_CACHE_MAX_ENTRIES;
-	cursor = excess > 0 ? await index.openCursor() : null;
-	while (cursor && excess > 0) {
-		await cursor.delete();
-		excess--;
-		cursor = await cursor.continue();
-	}
+	await deleteOldest(index, { olderThan: now - DROPS_CACHE_MAX_AGE_MS });
+	await deleteOldest(index, { limit: (await tx.store.count()) - DROPS_CACHE_MAX_ENTRIES });
 	await tx.done;
 };
 

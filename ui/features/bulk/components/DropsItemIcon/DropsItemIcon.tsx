@@ -1,13 +1,12 @@
 import type { UIItem } from '@generated/proto/ui';
 import { useActionId } from '@sim/hooks/useActionId';
 import { ActionId } from '@sim/proto/action_id';
+import { baseIlvl } from '@sim/proto/items';
 import { wowheadIconUrl } from '@sim/proto/wowhead';
 import { ItemCellIcon, type ItemCellIconProps } from '@ui-kit/ItemCell';
 import { WowheadIcon, type WowheadIconProps } from '@ui-kit/WowheadIcon';
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
-
-import { baseIlvl } from '../../model/gear/search';
 
 export interface DropsItemIconProps extends Pick<WowheadIconProps, 'navigate' | 'tabIndex'> {
 	id: number;

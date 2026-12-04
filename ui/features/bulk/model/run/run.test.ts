@@ -33,6 +33,7 @@ import { type BulkMode, patchKeyed, patchSlice, PLAYER_FIELDS, seedKeyed, type S
 import { ROUND_Z95 } from '@sim/wasm/rounds_constants_auto_gen';
 import { RELEASE, withRelease } from '@testing/build_info';
 import { makeBulkPlayer } from '@testing/sim/bulk_player';
+import { dropSource } from '@testing/storybook/fixtures/bulk-drops';
 import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
 import { makeUIEnchant, makeUIItem } from '@testing/storybook/fixtures/protos';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
@@ -230,7 +231,7 @@ const dropItem = (id: number, type: ItemType, fields: Partial<UIItem> = {}) =>
 		name: `Drop ${id}`,
 		type,
 		phase: ContentPhase.ContentPhase1,
-		sources: [UIItemSource.create({ source: { oneofKind: 'drop', drop: { difficulty: 0, npcId: 10363, zoneId: 1583, otherName: '', category: '' } } })],
+		sources: [dropSource(1583, 10363)],
 		...fields,
 	});
 // The worn cloak, a chest, a ring of the Unknown phase and a Horde-only ring, all from General Drakkisath.
@@ -1122,7 +1123,7 @@ describe('the Drops combined gain', () => {
 		const host = dropsHost([DRAKKISATH, REND]);
 		const both = [
 			UIItemSource.create(DROP_ITEMS[0].sources[0]),
-			UIItemSource.create({ source: { oneofKind: 'drop', drop: { difficulty: 0, npcId: 10429, zoneId: 1583, otherName: '', category: '' } } }),
+			dropSource(1583, 10429),
 		];
 		const items = DROP_ITEMS.map(entry => (entry.id === 102 || entry.id === 103 ? { ...entry, sources: both } : entry));
 		host.player.sim.db.getAllItems = () => [...items, dropItem(105, ItemType.ItemTypeHead)];

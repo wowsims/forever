@@ -1,6 +1,7 @@
 import { ItemSlot } from '@generated/proto/common';
 import { UIEnchant as Enchant, UIItem as Item } from '@generated/proto/ui';
 import { SortDirection } from '@sim/constants/other';
+import { baseIlvl } from '@sim/proto/items';
 
 import { ItemDataFields, ItemListType, SelectorModalTabs } from '../types';
 
@@ -19,7 +20,7 @@ export const tabHasSource = (label: SelectorModalTabs): boolean => label === Sel
 
 export const defaultSortBy = (slot: ItemSlot): ItemListSortBy => (slotSortsByEP(slot) ? ItemListSortBy.EP : ItemListSortBy.ILVL);
 
-const baseIlvl = (item: Item | Enchant): number => ('lvl' in item ? item.lvl : item.scalingOptions?.[0].ilvl || item.ilvl);
+const levelOf = (item: Item | Enchant): number => ('lvl' in item ? item.lvl : baseIlvl(item));
 
 export type SortOptions<T extends ItemListType> = {
 	sortBy: ItemListSortBy;
@@ -40,14 +41,14 @@ export const sortItemIdxs = <T extends ItemListType>(
 		const [first, second] = ordered(itemA, itemB);
 		const diff = computeEP(first as unknown as T) - computeEP(second as unknown as T);
 		// if EP is same, sort by ilvl
-		if (Math.abs(diff) < 0.01) return baseIlvl(first) - baseIlvl(second);
+		if (Math.abs(diff) < 0.01) return levelOf(first) - levelOf(second);
 		return diff;
 	};
 	switch (sortBy) {
 		case ItemListSortBy.ILVL:
 			sortFn = (itemA: T, itemB: T) => {
 				const [first, second] = ordered(itemA, itemB);
-				return baseIlvl(first) - baseIlvl(second);
+				return levelOf(first) - levelOf(second);
 			};
 			break;
 	}

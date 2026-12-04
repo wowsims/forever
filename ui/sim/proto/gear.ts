@@ -6,7 +6,7 @@ import { distinct, equalsOrBothNull, getEnumValues } from '../utils/collections'
 import { sum } from '../utils/math';
 import { Database } from './database';
 import { EquippedItem } from './equipped_item';
-import { isBluntWeaponType, isSharpWeaponType, validWeaponCombo } from './items';
+import { isBluntWeaponType, isSharpWeaponType, itemsExcludeEachOther, validWeaponCombo } from './items';
 import { adjustImbues, adjustSwapImbues } from './utils';
 
 type InternalGear = Record<ItemSlot, EquippedItem | null>;
@@ -99,18 +99,14 @@ abstract class BaseGear {
 	}
 
 	private removeUniqueItems(gear: Partial<InternalGear>, newItem: EquippedItem) {
-		if (newItem.item.unique || newItem.item.limitCategory) {
-			this.getItemSlots()
-				.map(slot => Number(slot) as ItemSlot)
-				.forEach(slot => {
-					if (
-						(newItem.item.limitCategory && gear[slot]?.item.limitCategory == newItem.item.limitCategory) ||
-						(newItem.item.unique && gear[slot]?.item.id == newItem.item.id)
-					) {
-						gear[slot] = null;
-					}
-				});
-		}
+		this.getItemSlots()
+			.map(slot => Number(slot) as ItemSlot)
+			.forEach(slot => {
+				const worn = gear[slot];
+				if (worn && itemsExcludeEachOther(newItem.item, worn.item)) {
+					gear[slot] = null;
+				}
+			});
 	}
 
 	private static validateWeaponCombo(gear: Partial<InternalGear>, newSlot: ItemSlot) {

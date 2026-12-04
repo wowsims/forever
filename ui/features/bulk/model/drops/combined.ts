@@ -1,9 +1,9 @@
 import type { Faction, ItemSlot } from '@generated/proto/common';
-import type { UIItem } from '@generated/proto/ui';
 import type { BulkRankedResult, BulkResults } from '@sim/bulk/types';
 import type { Database } from '@sim/proto/database';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import { Gear } from '@sim/proto/gear';
+import { itemsExcludeEachOther } from '@sim/proto/items';
 
 import { byGain, dropsRunGroups, type DropsSourceGroup } from './results';
 
@@ -17,9 +17,6 @@ export interface DropsCombinedSet {
 // By item id: without Enchanting the sim returns the rings without their enchants, so an untouched ring can differ from the worn one.
 const changedSlots = (gear: Gear, current: Gear): ItemSlot[] =>
 	gear.getItemSlots().filter(slot => (gear.getEquippedItem(slot)?.id ?? 0) !== (current.getEquippedItem(slot)?.id ?? 0));
-
-const excludesEachOther = (item: UIItem, other: UIItem) =>
-	(item.unique && item.id === other.id) || (item.limitCategory !== 0 && item.limitCategory === other.limitCategory);
 
 /**
  * The card's upgrades worn together, null when fewer than two fit. Each upgrade, largest gain first, takes its row with the
@@ -38,7 +35,7 @@ const dropsCombinedSet = (group: DropsSourceGroup, results: BulkResults): DropsC
 		if (changed.some(slot => taken.has(slot))) return false;
 		const kept = Object.entries(slots).flatMap(([slot, equipped]) => (equipped && !changed.includes(Number(slot)) ? [equipped.item] : []));
 		const incoming = changed.flatMap(slot => row.gear.getEquippedItem(slot)?.item ?? []);
-		return !incoming.some(item => kept.some(other => excludesEachOther(item, other)));
+		return !incoming.some(item => kept.some(other => itemsExcludeEachOther(item, other)));
 	};
 	for (const entry of group.items.filter(item => item.upgrade).sort((a, b) => b.gain - a.gain)) {
 		const pick = byGain(entry.upgradeRows, current)

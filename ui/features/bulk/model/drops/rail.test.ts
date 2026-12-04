@@ -6,6 +6,7 @@ import {
 	dropsItemListFixture,
 	dropsNamesFixture,
 	dropsTreeFixture,
+	FELSTRIKER,
 	REND,
 	RIVENDARE,
 	STRATHOLME,
@@ -19,7 +20,6 @@ vi.mock('@i18n/config', () => ({
 	default: { t: (key: string) => key },
 }));
 
-const FELSTRIKER = 2001;
 const BRS = `parent:drop:${BLACKROCK_SPIRE}`;
 const STRAT = `parent:drop:${STRATHOLME}`;
 const leaf = (zoneId: number, npcId: number) => `drop:${zoneId}:${npcId}`;
