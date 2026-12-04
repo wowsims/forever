@@ -415,6 +415,7 @@ export class Player<SpecType extends Spec> {
 			reactionTime: 0,
 			reactionTimeMax: 0,
 			channelClipDelay: 0,
+			channelClipDelayMax: 0,
 			inFrontOfTarget: false,
 			distanceFromTarget: 0,
 			weaponSkills: [],
@@ -1138,6 +1139,16 @@ export class Player<SpecType extends Spec> {
 		this.patch('channelClipDelay', newChannelClipDelay);
 	}
 
+	getChannelClipDelayMax(): number {
+		return this.slice().channelClipDelayMax;
+	}
+
+	setChannelClipDelayMax(newChannelClipDelayMax: number) {
+		if (newChannelClipDelayMax == this.getChannelClipDelayMax()) return;
+
+		this.patch('channelClipDelayMax', newChannelClipDelayMax);
+	}
+
 	getInFrontOfTarget(): boolean {
 		return this.slice().inFrontOfTarget;
 	}
@@ -1553,6 +1564,7 @@ export class Player<SpecType extends Spec> {
 				reactionTimeMs: this.getReactionTime(),
 				reactionTimeMaxMs: this.getReactionTimeMax(),
 				channelClipDelayMs: this.getChannelClipDelay(),
+				channelClipDelayMaxMs: this.getChannelClipDelayMax(),
 				inFrontOfTarget: this.getInFrontOfTarget(),
 				distanceFromTarget: this.getDistanceFromTarget(),
 				weaponSkills: this.getWeaponSkills(),
@@ -1606,6 +1618,7 @@ export class Player<SpecType extends Spec> {
 				this.setReactionTime(proto.reactionTimeMs);
 				this.setReactionTimeMax(proto.reactionTimeMaxMs);
 				this.setChannelClipDelay(proto.channelClipDelayMs);
+				this.setChannelClipDelayMax(proto.channelClipDelayMaxMs);
 				this.setInFrontOfTarget(proto.inFrontOfTarget);
 				this.setDistanceFromTarget(proto.distanceFromTarget);
 				this.setWeaponSkills(proto.weaponSkills);
@@ -1625,8 +1638,9 @@ export class Player<SpecType extends Spec> {
 
 	applySharedDefaults() {
 		batch(() => {
-			this.setReactionTime(100);
-			this.setReactionTimeMax(0);
+			// Every spec reacts between 150 and 350 ms (EV-0255).
+			this.setReactionTime(150);
+			this.setReactionTimeMax(350);
 			this.setInFrontOfTarget(this.playerSpec.isTankSpec);
 			this.setHealingModel(
 				HealingModel.create({

@@ -90,6 +90,8 @@ message Player {
 	// Above reaction_time_ms, each reaction the player makes is drawn evenly between the two.
 	int32 reaction_time_max_ms = 62;
 	int32 channel_clip_delay_ms = 46;
+	// Above channel_clip_delay_ms, each channel draws its clip delay evenly between the two when it starts.
+	int32 channel_clip_delay_max_ms = 63;
 	bool in_front_of_target = 47;
 	double distance_from_target = 48;
 	double dark_intent_uptime = 52;

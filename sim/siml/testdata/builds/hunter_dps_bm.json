@@ -692,6 +692,7 @@
 		"reactionTimeMs": 150,
 		"reactionTimeMaxMs": 350,
 		"channelClipDelayMs": 100,
+		"channelClipDelayMaxMs": 250,
 		"distanceFromTarget": 12
 	},
 	"encounter": {
