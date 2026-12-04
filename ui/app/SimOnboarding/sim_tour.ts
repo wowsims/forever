@@ -50,7 +50,8 @@ export const SIM_TOUR_STEPS: ReadonlyArray<TourStep<SimTourContext>> = [
 	{ id: 'result', target: `${testId('results-sim')}, ${testId('sim-dock-toggle')}`, applies: context => context.canSimulate && context.hasResult },
 	{ id: 'results_tab', tab: RESULTS_TAB_ID, target: tabButton(RESULTS_TAB_ID), applies: canSimulate },
 	...RESULTS_TAB_STEPS,
-	{ id: 'bulk_tab', tab: BULK_TAB_ID, target: tabButton(BULK_TAB_ID), applies: canSimulate },
+	// The tab strip leaves the batch tab out; the side switch opens it, in the sidebar from `lg` up and in the dock below it.
+	{ id: 'bulk_tab', tab: BULK_TAB_ID, target: testId('sim-side-switch'), applies: canSimulate },
 	{ id: 'stat_weights', target: testId('ep-weights-action') },
 	{ id: 'finish' },
 ];

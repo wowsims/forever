@@ -4,7 +4,7 @@ import { estimateRankToBaselineIterations } from '@sim/wasm/bulk_sim/estimate';
 import { makeBulkPlayer } from '@testing/sim/bulk_player';
 import { describe, expect, it } from 'vitest';
 
-import { bulkDropsIterations, canRunDropsBatch } from './selectors';
+import { bulkDropsCandidates, bulkDropsIterations, canRunDropsBatch } from './selectors';
 
 const slice = (fields: Partial<BulkSlice> = {}): BulkSlice => ({ ...bulkState(makeBulkPlayer()), combinations: 3, ...fields });
 
@@ -12,6 +12,10 @@ describe('Drops run gate', () => {
 	it('estimates the iterations of a rank to the baseline, and none while the count reports an error', () => {
 		expect(bulkDropsIterations(slice({ combinations: 40 }))).toBe(estimateRankToBaselineIterations(40));
 		expect(bulkDropsIterations(slice({ combinations: 40, combinationsError: 'no candidate' }))).toBe(0);
+	});
+
+	it('counts the cached candidates with the uncached ones', () => {
+		expect(bulkDropsCandidates(slice({ combinations: 3, dropsCached: 4 }))).toBe(7);
 	});
 
 	it('runs one candidate and more, with an item picked, inside both limits', () => {

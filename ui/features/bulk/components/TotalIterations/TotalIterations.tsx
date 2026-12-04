@@ -13,14 +13,18 @@ export interface TotalIterationsProps {
 	pending: boolean;
 	iterations: number;
 	overLimit: boolean;
-	/** What the warning icon says when `overLimit`. */
-	warningText: string;
+	/** The limit the warning icon names when `overLimit`. */
+	iterationsLimit: number;
+	/** Whether the warning ends with a hint to lower Top results; true while the Top results control shows. */
+	topResultsHint?: boolean;
 }
 
 // The Minimum iterations row of a run card's count list: a label with its help, and the number with the limit warning. In a
 // narrow card the label wraps, and the help, the number and the warning stay on its first line.
-export const TotalIterations = ({ pending, iterations, overLimit, warningText }: TotalIterationsProps) => {
+export const TotalIterations = ({ pending, iterations, overLimit, iterationsLimit, topResultsHint = false }: TotalIterationsProps) => {
 	const tooltipId = useId();
+	const limitText = i18n.t('bulk_tab.warning.iterations_limit', { limit: formatToNumber(iterationsLimit) });
+	const warningText = topResultsHint ? `${limitText} ${i18n.t('bulk_tab.warning.lower_top_results')}` : limitText;
 	return (
 		<>
 			<dt className="flex items-start gap-1 self-start font-normal">

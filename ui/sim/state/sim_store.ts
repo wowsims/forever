@@ -222,10 +222,12 @@ export interface StatSweepSlice {
 
 // Gear runs the current encounter and talents alone; Drops runs each picked item from the ticked sources on its own, kept
 // when it beats the worn gear; Builds runs the ticked bundles on the ticked encounters.
-export type BulkMode = 'gear' | 'drops' | 'builds';
+export const BULK_MODES = ['gear', 'drops', 'builds'] as const;
+export type BulkMode = (typeof BULK_MODES)[number];
 
 // Drops lists its results by the sources the items drop from, or by the items.
-export type BulkDropsView = 'bosses' | 'items';
+export const BULK_DROPS_VIEWS = ['bosses', 'items'] as const;
+export type BulkDropsView = (typeof BULK_DROPS_VIEWS)[number];
 
 // How the Bosses view orders its cards; `combined` reads the Combined gain and is offered only with it.
 export const BULK_DROPS_ORDERS = ['recommended', 'gain', 'upgrades', 'zone', 'combined'] as const;

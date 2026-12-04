@@ -23,6 +23,7 @@ import {
 	storeBulkSettings,
 } from '@sim/settings/bulk_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
+import type { BulkSlice } from '@sim/state/sim_store';
 import { subscribeAll, subscribeBulkChange, subscribePlayerField, subscribeSimChange } from '@sim/state/subscriptions';
 
 import { addBulkItems, loadEquippedBulkItems, seedBulkPickerGroups } from './gear/items';
@@ -54,70 +55,23 @@ const loadSettings = (player: Player<any>) => {
 		setBulkWeaponTypeFilter(player, ItemSlot.ItemSlotOffHand, settings.freezeOffhandWeaponSlots);
 	}
 
-	const enchantPresets = loadStoredEnchantPresets(player);
-	if (enchantPresets != null) {
-		patchBulkState(player, { enchantPresets: enchantPresets.presets }, ['settings']);
-	}
-
-	const buildEnchantPresets = loadStoredBulkBuildEnchantPresets(player);
-	if (buildEnchantPresets != null) {
-		patchBulkState(player, { buildEnchantPresets: buildEnchantPresets.names });
-	}
-
-	const bundles = loadStoredBulkBundles(player);
-	if (bundles != null) {
-		patchBulkState(player, { bundles: bundles.bundles, currentBundleChecked: !bundles.currentUnchecked });
-	}
-
-	const encounters = loadStoredBulkEncounters(player);
-	if (encounters != null) {
-		patchBulkState(player, { encounters: encounters.encounters });
-	}
-
-	const batchEncounter = loadStoredBatchEncounter(player);
-	if (batchEncounter != null) {
-		patchBulkState(player, { batchEncounter });
-	}
-
-	const dropsSources = loadStoredBulkDropsSources(player);
-	if (dropsSources != null) {
-		patchBulkState(player, { dropsSources });
-	}
-
-	const dropsExcluded = loadStoredBulkDropsExcluded(player);
-	if (dropsExcluded != null) {
-		patchBulkState(player, { dropsExcluded });
-	}
-
-	const dropsView = loadStoredBulkDropsView(player);
-	if (dropsView != null) {
-		patchBulkState(player, { dropsView });
-	}
-
-	const dropsOrder = loadStoredBulkDropsOrder(player);
-	if (dropsOrder != null) {
-		patchBulkState(player, { dropsOrder });
-	}
-
-	const dropsFilters = loadStoredBulkDropsFilters(player);
-	if (dropsFilters != null) {
-		patchBulkState(player, { dropsFilters });
-	}
-
-	const dropsCombinedGain = loadStoredBulkDropsCombinedGain(player);
-	if (dropsCombinedGain != null) {
-		patchBulkState(player, { dropsCombinedGain });
-	}
-
-	const mode = loadStoredBulkMode(player);
-	if (mode != null) {
-		patchBulkState(player, { mode });
-	}
-
-	const topResults = loadStoredBulkTopResults(player);
-	if (topResults != null) {
-		patchBulkState(player, { gearTopResults: topResults.gear, buildsTopResults: topResults.builds });
-	}
+	// Patches what a loader read, when it read anything.
+	const patchStored = <T>(value: T | null, patch: (value: T) => Partial<Omit<BulkSlice, 'v'>>, bumps: ReadonlyArray<keyof BulkSlice['v']> = []) => {
+		if (value != null) patchBulkState(player, patch(value), bumps);
+	};
+	patchStored(loadStoredEnchantPresets(player), ({ presets }) => ({ enchantPresets: presets }), ['settings']);
+	patchStored(loadStoredBulkBuildEnchantPresets(player), ({ names }) => ({ buildEnchantPresets: names }));
+	patchStored(loadStoredBulkBundles(player), ({ bundles, currentUnchecked }) => ({ bundles, currentBundleChecked: !currentUnchecked }));
+	patchStored(loadStoredBulkEncounters(player), ({ encounters }) => ({ encounters }));
+	patchStored(loadStoredBatchEncounter(player), batchEncounter => ({ batchEncounter }));
+	patchStored(loadStoredBulkDropsSources(player), dropsSources => ({ dropsSources }));
+	patchStored(loadStoredBulkDropsExcluded(player), dropsExcluded => ({ dropsExcluded }));
+	patchStored(loadStoredBulkDropsView(player), dropsView => ({ dropsView }));
+	patchStored(loadStoredBulkDropsOrder(player), dropsOrder => ({ dropsOrder }));
+	patchStored(loadStoredBulkDropsFilters(player), dropsFilters => ({ dropsFilters }));
+	patchStored(loadStoredBulkDropsCombinedGain(player), dropsCombinedGain => ({ dropsCombinedGain }));
+	patchStored(loadStoredBulkMode(player), mode => ({ mode }));
+	patchStored(loadStoredBulkTopResults(player), ({ gear, builds }) => ({ gearTopResults: gear, buildsTopResults: builds }));
 };
 
 /**
