@@ -3,7 +3,7 @@ import type { Encounter } from '@generated/proto/common';
 import type { BulkEncounterRef } from '@generated/proto/ui';
 import { useMemo } from 'react';
 
-import { type BulkEncounterEntry, bulkEncounterEntriesOf } from '../model/builds/encounters';
+import { bulkEncounterEntriesOf, type BulkEncounterEntry } from '../model/builds/encounters';
 import { useBulkState } from './useBulkState';
 
 // The same sources the batch resolves when it starts: the spec's preset encounters, the user's saved ones and the live
