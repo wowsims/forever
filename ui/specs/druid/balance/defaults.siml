@@ -6,8 +6,8 @@ settings:
   race windshaper_skyborne
   profession1 enchanting
   profession2 leatherworking
-  reaction_time 100ms
-  channel_clip_delay 100ms
+  reaction_time 150ms 350ms
+  channel_clip_delay 100ms 250ms
   distance_from_target 20
   innervate_target none
 

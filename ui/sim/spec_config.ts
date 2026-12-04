@@ -75,6 +75,7 @@ export interface OtherDefaults {
 	profession2?: Profession;
 	distanceFromTarget?: number;
 	channelClipDelay?: number;
+	channelClipDelayMax?: number;
 	reactionTime?: number;
 	reactionTimeMax?: number;
 	iterationCount?: number;

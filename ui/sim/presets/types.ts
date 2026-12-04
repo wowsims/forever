@@ -77,6 +77,7 @@ type PresetPlayerOptions = Partial<
 		| 'reactionTimeMs'
 		| 'reactionTimeMaxMs'
 		| 'channelClipDelayMs'
+		| 'channelClipDelayMaxMs'
 		| 'inFrontOfTarget'
 		| 'distanceFromTarget'
 		| 'profession1'

@@ -61,7 +61,8 @@
         {"action":{"condition":{"sequenceIsComplete":{"sequenceName":"Litany"}},"resetSequence":{"sequenceName":"Litany"}}}
       ]
     },
-    "reactionTimeMs": 100,
+    "reactionTimeMs": 150,
+    "reactionTimeMaxMs": 350,
     "distanceFromTarget": 20,
     "healingModel": {
       "hps": 325.125,
