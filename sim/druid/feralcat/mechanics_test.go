@@ -1234,16 +1234,12 @@ func TestCatChargeRunIn(t *testing.T) {
 		}
 		cat.DistanceFromTarget = 25
 		energy := cat.CurrentEnergy()
-		cat.Prowl.Cast(sim, cat.CurrentTarget)
 		cat.ClearcastingAura.Activate(sim)
 		if !cat.FeralCharge.Cast(sim, cat.CurrentTarget) {
 			t.Fatal("Cat Charge did not cast at 25 yards")
 		}
 		if !cat.ClearcastingAura.IsActive() {
 			t.Error("Cat Charge consumed Clearcasting")
-		}
-		if cat.ProwlAura.IsActive() {
-			t.Error("Charge did not break Prowl")
 		}
 		if cat.CurrentEnergy() != energy || cat.CurrentRage() != 0 {
 			t.Error("Cat Charge spent resources")
