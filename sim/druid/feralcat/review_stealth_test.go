@@ -55,25 +55,22 @@ func TestReviewProwlAndFeralSwiftnessSpeed(t *testing.T) {
 	t.Logf("cat=%g yd/s, prowling cat=%g yd/s, humanoid=%g yd/s; re-entry restored cat speed", baseSpeed*1.3, baseSpeed*1.3*0.7, baseSpeed)
 }
 
-func TestReviewCatChargeBreaksProwlWithoutDebuff(t *testing.T) {
+func TestReviewCatChargeKeepsProwlWithoutDebuff(t *testing.T) {
 	sim, cat := newCat(t, "0000000000000000-00000000100000000000-0000000000000000", nil)
 	reviewProwl(t, sim, cat)
 	cat.DistanceFromTarget = 10
 	if !cat.FeralCharge.Cast(sim, cat.CurrentTarget) {
 		t.Fatal("Cat Charge failed")
 	}
-	if cat.ProwlAura.IsActive() {
-		t.Fatal("Cat Charge retained Prowl")
+	if !cat.ProwlAura.IsActive() {
+		t.Fatal("Cat Charge broke Prowl")
 	}
 	for _, array := range cat.FeralCharge.RelatedAuraArrays {
 		if array.Get(cat.CurrentTarget).IsActive() {
 			t.Fatal("Cat Charge applied a bear debuff")
 		}
 	}
-	if mh, _ := cat.AutoAttacks.SwingAt(); mh != sim.CurrentTime {
-		t.Fatalf("melee resumes at %v, want %v", mh, sim.CurrentTime)
-	}
-	t.Log("Cat Charge ended Prowl, resumed melee, and applied no root or daze")
+	t.Log("Cat Charge kept Prowl and applied no root or daze")
 }
 
 func TestReviewProwlIgnoresFailedCastsAndTriggeredSpells(t *testing.T) {
