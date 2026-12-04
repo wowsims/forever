@@ -332,7 +332,7 @@ func powerCost(p spelldata.Power, optional int32, mods []tooltip.Modifier) []too
 		cost := float64(p.Cost) / scale
 		out = []tooltip.Segment{trim(cost) + " " + name}
 		if len(mods) > 0 {
-			out = tooltip.ModifiedAmount(cost, mods, " "+name, true)
+			out = tooltip.ModifiedAmount(cost, tooltip.ScaledModifiers(mods, 1/scale), " "+name, true)
 		}
 	}
 	if p.PerSecond != 0 {

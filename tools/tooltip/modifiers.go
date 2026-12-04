@@ -213,11 +213,11 @@ func (c *compiler) modifiedValue(s *SimpleSpellValue, spellId int64, value symbo
 	if len(mods) == 0 || !value.isConst() {
 		return value
 	}
-	return symbol{expr: Modified(value.c, scaledModifiers(mods, scale)), plain: &value}
+	return symbol{expr: Modified(value.c, ScaledModifiers(mods, scale)), plain: &value}
 }
 
-// Flat values in another unit: a duration's milliseconds as seconds.
-func scaledModifiers(mods []Modifier, scale float64) []Modifier {
+// Flat values in another unit: a duration's milliseconds as seconds, a rage cost's tenths as rage.
+func ScaledModifiers(mods []Modifier, scale float64) []Modifier {
 	if scale == 1 {
 		return mods
 	}
@@ -342,7 +342,7 @@ func unrounded(v float64) float64 { return v }
 // A duration in seconds the modifiers can change, the way durationText writes a fixed one.
 func (c *compiler) modifiedDuration(s *SimpleSpellValue, seconds float64) []Segment {
 	spellId := s.getSpellId(&TooltipContext{DataProvider: c.provider, SpellId: c.spellId})
-	mods := scaledModifiers(c.modifiers().For(spellId, dbcenums.SPELLMOD_DURATION), 0.001)
+	mods := ScaledModifiers(c.modifiers().For(spellId, dbcenums.SPELLMOD_DURATION), 0.001)
 	return written(Modified(seconds, mods), reachable(seconds, mods, unrounded), []form{
 		{
 			holds: func(v float64) bool { return v <= 0 },

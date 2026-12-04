@@ -125,6 +125,13 @@ func TestHeaderLinesKeepTheTalentModifiers(t *testing.T) {
 	if got := jsonOf(t, segments[0]); !containsTalent(got, improvedHeroicStrike) {
 		t.Errorf("the rage cost %s does not take Improved Heroic Strike", got)
 	}
+	var tenths []float64
+	for _, mod := range mods.For(501, dbcenums.SPELLMOD_COST) {
+		tenths = append(tenths, mod.Values...)
+	}
+	if got, want := modifierValues(t, segments[0]), scaled(tenths, 0.1); !reflect.DeepEqual(got, want) {
+		t.Errorf("the rage cost's modifier values are %v, want the game files' %v in whole rage, %v", got, tenths, want)
+	}
 
 	reach := headerLines(&spelldata.Spell{ID: 502, MinRange: 8, MaxRange: 35}, headers, mods)[0][1]
 	if got := jsonOf(t, reach); !containsTalent(got, hawkEye) {
@@ -168,4 +175,46 @@ func containsTalent(segmentJSON string, talent int) bool {
 		return false
 	}
 	return walk(decoded)
+}
+
+// Every value of every modifier ("m") inside a segment, in order.
+func modifierValues(t *testing.T, segment tooltip.Segment) []float64 {
+	t.Helper()
+	var decoded any
+	if err := json.Unmarshal([]byte(jsonOf(t, segment)), &decoded); err != nil {
+		t.Fatal(err)
+	}
+	var out []float64
+	var walk func(v any)
+	walk = func(v any) {
+		switch n := v.(type) {
+		case map[string]any:
+			if mods, ok := n["m"].([]any); ok {
+				for _, mod := range mods {
+					for _, value := range mod.(map[string]any)["v"].([]any) {
+						out = append(out, value.(float64))
+					}
+				}
+			}
+			for key, child := range n {
+				if key != "m" {
+					walk(child)
+				}
+			}
+		case []any:
+			for _, child := range n {
+				walk(child)
+			}
+		}
+	}
+	walk(decoded)
+	return out
+}
+
+func scaled(values []float64, factor float64) []float64 {
+	out := make([]float64, len(values))
+	for i, v := range values {
+		out[i] = v * factor
+	}
+	return out
 }
