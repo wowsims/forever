@@ -12,6 +12,12 @@ import (
 
 const ThreatPerManaGained = 0.5
 
+// Spirit restores Spirit/4 mana per second up to 50 Spirit and 6.25 + Spirit/8 above (EV-0253).
+const (
+	baseManaPerSpirit  = 1.0 / 4
+	bonusManaPerSpirit = 1.0 / 8
+)
+
 // Mana regenerates continuously in game; the bar credits it every 100 ms, and at once whenever the
 // rate it regenerates at changes.
 const manaTickDuration = time.Second / 10
@@ -24,9 +30,6 @@ type manaBar struct {
 
 	manaRegenMultiplier          float64
 	innervateManaRegenMultiplier float64
-
-	baseManaPerSpirit  float64 // Mana per second for each of the first 50 Spirit.
-	bonusManaPerSpirit float64 // Mana per second for each Spirit above 50.
 
 	manaCastingMetrics    *ResourceMetrics
 	manaNotCastingMetrics *ResourceMetrics
@@ -78,9 +81,6 @@ func (character *Character) EnableManaBarWithModifier() {
 	character.manaGainSpell = character.RegisterSpell(SpellConfig{
 		ActionID: ActionID{OtherID: proto.OtherAction_OtherActionManaGain},
 	})
-
-	// Spirit restores Spirit/4 mana per second up to 50 Spirit and 6.25 + Spirit/8 above (EV-0253).
-	character.baseManaPerSpirit, character.bonusManaPerSpirit = 1.0/4, 1.0/8
 
 	character.BaseMana = character.GetBaseStats()[stats.Mana]
 	character.Unit.manaBar.unit = &character.Unit
@@ -169,11 +169,11 @@ func (unit *Unit) MP5ManaRegenPerSecond() float64 {
 
 // Returns the rate of mana regen per second from spirit.
 func (unit *Unit) SpiritManaRegenPerSecond() float64 {
-	return spiritRegen(unit.stats[stats.Spirit], unit.baseManaPerSpirit, unit.bonusManaPerSpirit)
+	return regenFromSpirit(unit.stats[stats.Spirit], baseManaPerSpirit, bonusManaPerSpirit)
 }
 
 // Spirit's mana and health regen: basePerSpirit for each of the first 50 Spirit, bonusPerSpirit for each above.
-func spiritRegen(spirit float64, basePerSpirit float64, bonusPerSpirit float64) float64 {
+func regenFromSpirit(spirit float64, basePerSpirit float64, bonusPerSpirit float64) float64 {
 	return basePerSpirit*min(spirit, 50) + bonusPerSpirit*max(spirit-50, 0)
 }
 

@@ -58,7 +58,7 @@ func (hb *healthBar) regenerateSpiritInCombat(class proto.Class, share float64) 
 func (hb *healthBar) regenPerTick() float64 {
 	rate := hb.inCombatSpiritRegen
 	return hb.unit.GetStat(stats.HP5)*healthRegenTickDuration.Seconds()/5 +
-		spiritRegen(hb.unit.GetStat(stats.Spirit), rate.baseHealthPerSpirit, rate.bonusHealthPerSpirit)
+		regenFromSpirit(hb.unit.GetStat(stats.Spirit), rate.baseHealthPerSpirit, rate.bonusHealthPerSpirit)
 }
 
 func (unit *Unit) EnableHealthBar() {
