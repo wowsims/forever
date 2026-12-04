@@ -1,13 +1,12 @@
 import i18n from '@i18n/config';
 import { usePlayer, useSim } from '@sim/context/SimHostContext';
 import { BooleanPicker } from '@ui-kit/BooleanPicker';
-import { Notice } from '@ui-kit/Notice';
 
 import { useBulkState } from '../../hooks/useBulkState';
 import { setDropsCombinedGain } from '../../model/drops/settings';
 import { bulkIterationsLimit } from '../../model/run/limits';
 import { bulkDropsCandidates, bulkDropsIterations } from '../../model/selectors';
-import { BULK_COUNT_LIST_CLASS, BulkCountRow } from '../BulkCountRow';
+import { BULK_COUNT_LIST_CLASS, BulkCountError, BulkCountRow } from '../BulkCountRow';
 import { TotalIterations } from '../TotalIterations';
 
 export interface DropsRunCountViewProps {
@@ -63,13 +62,7 @@ export const DropsRunCountView = ({
 				value={combinedGain}
 				onChange={onCombinedGainChange}
 			/>
-			{!countPending && error && (
-				<div role="alert">
-					<Notice level="error" className="text-sm text-danger" testId="bulk-combinations-error">
-						{error}
-					</Notice>
-				</div>
-			)}
+			{!countPending && error && <BulkCountError error={error} />}
 			<ul className="mb-0 grid list-disc gap-1 border-t border-border ps-4 pt-4 text-sm text-gray-400">
 				{NOTES.map(note => (
 					<li key={note} data-testid="drops-run-note">

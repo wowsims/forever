@@ -222,7 +222,8 @@ export const loadStoredBulkDropsView = (player: Player<any>): BulkDropsView | nu
 
 export const storeBulkDropsView = (player: Player<any>, view: BulkDropsView) => writeStored(player, BULK_DROPS_VIEW_STORAGE_KEY, view);
 
-export const loadStoredBulkDropsOrder = (player: Player<any>): BulkDropsOrder | null => loadStoredChoice(player, BULK_DROPS_ORDER_STORAGE_KEY, BULK_DROPS_ORDERS);
+export const loadStoredBulkDropsOrder = (player: Player<any>): BulkDropsOrder | null =>
+	loadStoredChoice(player, BULK_DROPS_ORDER_STORAGE_KEY, BULK_DROPS_ORDERS);
 
 export const storeBulkDropsOrder = (player: Player<any>, order: BulkDropsOrder) => writeStored(player, BULK_DROPS_ORDER_STORAGE_KEY, order);
 

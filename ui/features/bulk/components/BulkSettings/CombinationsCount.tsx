@@ -1,7 +1,6 @@
 import i18n from '@i18n/config';
 import { useSim } from '@sim/context/SimHostContext';
 import { formatToNumber } from '@sim/utils/format';
-import { Notice } from '@ui-kit/Notice';
 
 import { useBulkMode } from '../../hooks/useBulkMode';
 import { useBulkState } from '../../hooks/useBulkState';
@@ -9,7 +8,7 @@ import type { BulkBuildsCount } from '../../model/builds/builds';
 import { bulkIterationsLimit } from '../../model/run/limits';
 import { bulkTopResults } from '../../model/run/top_results';
 import { bulkGearIterations } from '../../model/selectors';
-import { BULK_COUNT_LIST_CLASS, BulkCountRow } from '../BulkCountRow';
+import { BULK_COUNT_LIST_CLASS, BulkCountError, BulkCountRow } from '../BulkCountRow';
 import { TotalIterations } from '../TotalIterations';
 
 type CombinationsCountBuilds = Pick<BulkBuildsCount, 'setups' | 'bundles' | 'encounters' | 'runs' | 'builds' | 'totalIterations' | 'largestRequestIterations'>;
@@ -95,13 +94,7 @@ export const CombinationsCountView = ({
 					</dd>
 				)}
 			</dl>
-			{!builds && !pending && error && (
-				<div role="alert">
-					<Notice level="error" className="text-sm text-danger" testId="bulk-combinations-error">
-						{error}
-					</Notice>
-				</div>
-			)}
+			{!builds && !pending && error && <BulkCountError error={error} />}
 		</>
 	);
 };
