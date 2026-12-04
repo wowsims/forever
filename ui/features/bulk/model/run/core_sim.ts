@@ -1,24 +1,51 @@
 import { BulkSettings, DistributionMetrics, ProgressMetrics } from '@generated/proto/api';
 import i18n from '@i18n/config';
-import { BulkSimOverrides, BulkSimProgressConfig, TopGearResult } from '@sim/bulk/types';
-import { bulkSimStageToOptimisationStage, cleanBulkDpsMetrics, getCoreBulkSimTrackingMetrics } from '@sim/bulk/utils';
+import { BulkSimOverrides, TopGearResult } from '@sim/bulk/types';
+import { bulkRankingStepName, cleanBulkDpsMetrics, getCoreBulkSimTrackingMetrics } from '@sim/bulk/utils';
 import type { IndividualSimHost } from '@sim/sim_host';
+import { BULK_SIM_DEFAULT_TOP_RESULTS } from '@sim/wasm/bulk_sim/constants_auto_gen';
 
 export interface CoreBulkSimContext {
 	simUI: IndividualSimHost<any>;
 	throwIfBulkAborted: (signal: AbortSignal) => void;
 	runWithBulkAbort: <T>(promise: Promise<T>, signal: AbortSignal) => Promise<T>;
-	setSimProgress: (progress: ProgressMetrics, config: BulkSimProgressConfig) => void;
+	setSimProgress: (progress: ProgressMetrics, title: string) => void;
 	debugOptimisationRound: (message: string, data?: unknown) => void;
 }
 
 export interface CoreBulkSimResult {
 	referenceDpsMetrics: DistributionMetrics;
 	topGearResults: TopGearResult[];
-	/** Iterations per displayed result, from the last stage that ran; 0 when none did. */
+	/** Iterations per displayed result, the count the ranking's last step ran to; 0 when no step ran. Each row's own count is its `dpsMetrics.aggregatorData.n`. */
 	iterations: number;
 	metrics: Record<string, string | number>;
 }
+
+/**
+ * The progress dialog's title: the candidates still in the narrow step and the shown rows they narrow to, then the shown
+ * rows being sorted. It reads sorting once a report of the run carried order counts (`sorting`), while candidates
+ * outside the shown rows still run: those count as open pairs. Go sends the counts only while the rows meet the target,
+ * so the title keeps sorting when they fall back to 0. A narrow-step report with no more candidates left than the
+ * shown rows, as at the cap, reads sorting too. Lane 0 is the baseline.
+ */
+const bulkRankingStepTitle = (
+	{ rankingStep, totalSims, completedSims }: ProgressMetrics,
+	sorting: boolean,
+	topResults = BULK_SIM_DEFAULT_TOP_RESULTS,
+): string => {
+	const candidates = Math.max(0, totalSims - 1);
+	const left = Math.max(0, totalSims - completedSims - 1);
+	if (!candidates) return i18n.t('bulk_tab.progress.baseline_round');
+	const goal = Math.min(topResults || candidates, candidates);
+	switch (bulkRankingStepName(rankingStep)) {
+		case 'narrow':
+			return sorting || left <= goal ? i18n.t('bulk_tab.progress.sort_step', { count: goal }) : i18n.t('bulk_tab.progress.narrow_step', { left, goal });
+		case 'sort':
+			return i18n.t('bulk_tab.progress.sort_step', { count: goal });
+		default:
+			return i18n.t('bulk_tab.progress.refining_rounds');
+	}
+};
 
 export async function runCoreBulkSim(
 	context: CoreBulkSimContext,
@@ -29,23 +56,11 @@ export async function runCoreBulkSim(
 	context.throwIfBulkAborted(signal);
 	context.debugOptimisationRound('core bulk sim started');
 
-	let currentProgressStage: ProgressMetrics['bulkStage'] | undefined;
-	let currentProgressStageStartedAt = new Date().getTime();
+	let sorting = false;
 	const updateProgress = (progress: ProgressMetrics) => {
+		sorting ||= progress.totalPairs > 0;
 		if (progress.totalIterations <= 0) return;
-		if (progress.bulkStage !== currentProgressStage) {
-			currentProgressStage = progress.bulkStage;
-			currentProgressStageStartedAt = new Date().getTime();
-		}
-
-		const stageName = bulkSimStageToOptimisationStage(progress.bulkStage);
-		context.setSimProgress(progress, {
-			currentRound: 1,
-			totalRounds: 1,
-			title: stageName ? i18n.t(`bulk_tab.progress.${stageName}_iteration_rounds`) : i18n.t('bulk_tab.progress.refining_rounds'),
-			aggregateStartedAt: currentProgressStageStartedAt,
-			useSimCountProgress: true,
-		});
+		context.setSimProgress(progress, bulkRankingStepTitle(progress, sorting, overrides.topResults));
 	};
 
 	const result = await context.runWithBulkAbort(context.simUI.sim.runBulkSim(updateProgress, bulkSettings, signal, overrides), signal);
@@ -58,17 +73,16 @@ export async function runCoreBulkSim(
 
 	const topGearResults = result.topResults
 		.filter(topResult => topResult.gear && topResult.dpsMetrics)
-		.map((topResult, backendRank) => ({
+		.map(topResult => ({
 			gear: context.simUI.sim.db.lookupEquipmentSpec(topResult.gear!),
 			dpsMetrics: cleanBulkDpsMetrics(topResult.dpsMetrics!),
-			backendRank,
-			pairedErrorToNextResult: topResult.pairedErrorToNextResult,
 			pairedErrorToBaseline: topResult.pairedErrorToBaseline,
+			tieGroup: topResult.tieGroup,
 		}));
 
 	context.debugOptimisationRound('core bulk sim complete', {
 		durationSeconds: result.timings?.totalSeconds ?? 0,
-		stageMetrics: result.stageMetrics,
+		stepMetrics: result.stepMetrics,
 		topGearResults: topGearResults.map((topResult, index) => ({
 			rank: index + 1,
 			avg: topResult.dpsMetrics.avg,
@@ -79,7 +93,7 @@ export async function runCoreBulkSim(
 	return {
 		referenceDpsMetrics: result.baseline.dpsMetrics,
 		topGearResults,
-		iterations: result.stageMetrics.at(-1)?.iterations ?? 0,
+		iterations: result.stepMetrics.at(-1)?.iterations ?? 0,
 		metrics: getCoreBulkSimTrackingMetrics(result),
 	};
 }

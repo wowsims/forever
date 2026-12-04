@@ -41,11 +41,12 @@ func (warlock *Warlock) registerDestructionTalents() {
 
 // --- Tier 1 ---
 
-// TODO: Not implemented, as it does not affect sims for now: the talent raises range only.
 func (warlock *Warlock) applyDestructiveReach() {
 	if warlock.Talents.DestructiveReach == 0 {
 		return
 	}
+
+	spelldata.ParseStatic(&warlock.Character, spellData.DestructiveReach.Rank(warlock.Talents.DestructiveReach))
 }
 
 // Shadow Bolt crits leave Shadow Vulnerability (17794) on the target. It has no charges, so another crit

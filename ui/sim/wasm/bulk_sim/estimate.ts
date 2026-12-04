@@ -1,45 +1,24 @@
-import { BulkSimStage } from '@generated/proto/api';
+import { ceilDiv } from '../../utils/sums';
+import { ROUND_BLOCK_ITERATIONS } from '../rounds_constants_auto_gen';
+import { BULK_RANKING_MIN_COMPARE_ITERATIONS, BULK_RANKING_RESULT_FLOOR_ITERATIONS, BULK_RANKING_TOP_RESULT_ITERATIONS } from './constants_auto_gen';
 
-import { BULK_SIM_MIN_COMBINATIONS } from './constants_auto_gen';
-import { bulkSimStageConfigs, getBulkSimStageMaxSurvivors, shouldRunBulkSimStage } from './stage';
-
-export const bulkSimHighStageFloor = (): number => bulkSimStageConfigs[bulkSimStageConfigs.length - 1]!.minIterations ?? 0;
-
-const bulkSimSingleStageIterations = (candidateCount: number): number => bulkSimHighStageFloor() * (candidateCount + 1);
-
-// A run that shows every candidate sims the high stage alone, as culling cannot change what it shows. So does one under
-// BULK_SIM_MIN_COMBINATIONS candidates, and one the high stage alone sims in fewer iterations.
-export const shouldUseSingleStageBulkSim = (candidateCount: number, topResults: number): boolean => {
-	if (candidateCount < BULK_SIM_MIN_COMBINATIONS || topResults >= candidateCount) {
-		return true;
-	}
-
-	return getBulkSimOptimisationIterationsUpperBound(candidateCount, topResults) >= bulkSimSingleStageIterations(candidateCount);
+// L(n), the most candidates the ranking keeps live at n iterations; every candidate before the first look.
+const rankingCeiling = (candidateCount: number, topResults: number, iterations: number): number => {
+	const least = topResults + Math.max(topResults, 5);
+	if (iterations <= 0) return Math.max(least, candidateCount);
+	return Math.max(least, ceilDiv(candidateCount * BULK_RANKING_MIN_COMPARE_ITERATIONS, iterations));
 };
 
-const getBulkSimOptimisationIterationsUpperBound = (candidateCount: number, topResults: number): number => {
-	let remainingCandidates = candidateCount;
+/**
+ * The iterations a ranking of `candidateCount` candidates is expected to run when it shows `topResults` of them, every lane
+ * together: the result floor's worth with only the ceiling dropping, then the shown rows and the baseline to
+ * BULK_RANKING_TOP_RESULT_ITERATIONS. The integer formula of estimateBulkSimIterations in sim/core/bulk/estimate.go.
+ */
+export const estimateBulkSimIterations = (candidateCount: number, topResults: number): number => {
+	const shown = Math.min(topResults, candidateCount);
 	let iterations = 0;
-
-	for (const config of bulkSimStageConfigs) {
-		if (config.stage === BulkSimStage.BulkSimStageHigh) {
-			break;
-		}
-		if (!shouldRunBulkSimStage(config, remainingCandidates, topResults)) {
-			continue;
-		}
-
-		iterations += (config.minIterations ?? 0) * (remainingCandidates + 1);
-		remainingCandidates = Math.min(remainingCandidates, getBulkSimStageMaxSurvivors(config, remainingCandidates, topResults) ?? remainingCandidates);
+	for (let n = 0; n < BULK_RANKING_RESULT_FLOOR_ITERATIONS; n += ROUND_BLOCK_ITERATIONS) {
+		iterations += (Math.min(candidateCount, rankingCeiling(candidateCount, shown, n)) + 1) * ROUND_BLOCK_ITERATIONS;
 	}
-
-	return iterations + bulkSimHighStageFloor() * (remainingCandidates + 1);
+	return iterations + (shown + 1) * (BULK_RANKING_TOP_RESULT_ITERATIONS - BULK_RANKING_RESULT_FLOOR_ITERATIONS);
 };
-
-// What a batch of candidateCount gear sets sims at each stage's minimum, the baseline included, with every culling stage
-// keeping its most survivors. The error target can raise a stage above its minimum, and the adaptive passes and the finalist
-// stage add iterations on top, so a run usually sims more.
-export const estimateBulkSimIterations = (candidateCount: number, topResults: number): number =>
-	shouldUseSingleStageBulkSim(candidateCount, topResults)
-		? bulkSimSingleStageIterations(candidateCount)
-		: getBulkSimOptimisationIterationsUpperBound(candidateCount, topResults);

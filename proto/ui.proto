@@ -394,6 +394,9 @@ message SimSettings {
 	string language = 9;
 	Faction faction = 6;
 	DatabaseFilters filters = 10;
+	PrecisionMode precision_mode = 15;
+	double target_error_pct = 16;
+	int32 max_iteration_multiplier = 17;
 }
 
 // Contains all information that is imported/exported from an individual sim.
@@ -437,7 +440,7 @@ message SavedGearSet {
 enum PrecisionMode {
 	PrecisionModeUnknown = 0;
 	PrecisionModeIterations = 1;
-	PrecisionModeTarget = 2; // Simulates each stat or step until its ± reaches a target.
+	PrecisionModeTarget = 2; // Simulates until the ± reaches a target: the sim's metric, or each stat or step.
 }
 
 message SavedStatWeightSettings {
@@ -448,7 +451,7 @@ message SavedStatWeightSettings {
 	PrecisionMode precision_mode = 4;
 	int32 iterations = 5; // The iterations mode's count; 0 runs the global sim iteration count.
 	double target_ci = 6; // The 90% ± of each EP to reach.
-	int32 max_iteration_multiplier = 7; // Caps a stat's iterations at this multiple of the automatic first pass; 0 means no cap.
+	int32 max_iteration_multiplier = 7; // Caps a stat's iterations, both sides together, at this many thousand; 0 means no cap.
 }
 
 enum StatSweepMetric {
@@ -469,7 +472,7 @@ message SavedStatSweepSettings {
 	PrecisionMode precision_mode = 5;
 	int32 iterations = 6; // The iterations mode's count; 0 runs the global sim iteration count.
 	double target_ci = 7; // In the units of the metric picked when the run starts.
-	int32 max_iteration_multiplier = 8; // Caps a step's iterations at this multiple of the automatic first pass; 0 means no cap.
+	int32 max_iteration_multiplier = 8; // Caps a step's iterations at this many thousand; 0 means no cap.
 	StatSweepMetric metric = 9; // The plotted metric; a run's Target ± follows the one picked when it starts.
 	bool hide_spread = 10; // Leaves the ± 1 standard deviation band off the chart; unset shows it.
 }

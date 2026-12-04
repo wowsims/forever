@@ -16,7 +16,7 @@ character_stats_results: {
   final_stats: 24
   final_stats: 224
   final_stats: 310
-  final_stats: 100
+  final_stats: 90
   final_stats: 0
   final_stats: 60
   final_stats: 56
@@ -141,8 +141,8 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-BladeofEternalDarkness-17780"
  value: {
-  dps: 929.98899
-  tps: 930.86687
+  dps: 925.10846
+  tps: 925.24739
  }
 }
 dps_results: {
@@ -833,6 +833,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFire-AllItems-InfernalLasso-219345"
+ value: {
+  dps: 937.24105
+  tps: 932.89388
+ }
+}
+dps_results: {
  key: "TestFire-AllItems-IronShieldSpike-43"
  value: {
   dps: 932.8296
@@ -884,8 +891,8 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-KindlingStave-11750"
  value: {
-  dps: 920.13899
-  tps: 921.21381
+  dps: 928.26211
+  tps: 928.74648
  }
 }
 dps_results: {
@@ -954,8 +961,8 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-LordSakrasis'Scepter-5028"
  value: {
-  dps: 936.68306
-  tps: 935.13998
+  dps: 931.94453
+  tps: 930.65556
  }
 }
 dps_results: {

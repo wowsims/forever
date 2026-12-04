@@ -144,7 +144,7 @@ unit test, so such a test asserts `inert` and the refused focus, and a real brow
 `AplEntryView` (`ui/features/apl/components/AplEntryView/`) is the case that hit it.
 
 The wasm worker. The pool's unit tests stub `Worker`, and a stub that answers with `outputData` on the request channel
-answers the way the HTTP worker does. The wasm worker's `raidSimAsync` and `statWeightsAsync` answer `undefined` there
+answers the way the HTTP worker does. The wasm worker's `raidSimAsync`, `statWeightsAsync` and `statSweepAsync` answer `undefined` there
 and send their result as progress, and a panic no handler recovers exits its Go runtime in the middle of a call. A
 change to how `ui/worker/` or `ui/sim/workers/` reads an answer gives the stub the wasm worker's shape in a test, and is
 run on a `lib.wasm` built from the tree: a raid sim and stat weights on a spec page, and the PR says what came back.
@@ -171,3 +171,8 @@ processes at once.
 `bin/wowsimcli` goes stale without a word. The SIML plugin runs it whenever the file exists and never checks its age, so
 after a change to Go or `sim/siml/names.json`, vitest fails on `.siml` imports with wrong-type and unknown-field errors
 that point at no real fault. Run `make bin/wowsimcli` before vitest (`running-locally.md`).
+
+vitest's module cache (`node_modules/.vitest-cache`) keeps a `.siml` import as the `wowsimcli` that first read it wrote
+it. When a merge changes what the CLI writes for a file that did not change (a new `Stat` lengthens every stats list),
+a fresh `wowsimcli` alone still fails, in `ui/app/apply_build_files.test.ts` with a list one entry short: delete
+`node_modules/.vitest-cache` and rerun.

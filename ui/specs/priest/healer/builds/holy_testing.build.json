@@ -53,6 +53,7 @@
       "type": "TypeAPL",
         "priorityList": [
         {"action":{"condition":{"cmp":{"op":"OpLe","lhs":{"currentManaPercent":{}},"rhs":{"const":{"val":"50%"}}}},"castSpell":{"spellId":{"itemId":13444}}}},
+        {"action":{"condition":{"and":{"vals":[{"selectedConjured":{"conjuredId":{"itemId":20520}}},{"cmp":{"op":"OpLe","lhs":{"currentManaPercent":{}},"rhs":{"const":{"val":"50%"}}}}]}},"castSpell":{"spellId":{"itemId":20520}}}},
         {"action":{"condition":{"cmp":{"op":"OpLe","lhs":{"currentManaPercent":{}},"rhs":{"const":{"val":"50%"}}}},"castSpell":{"spellId":{"itemId":12662}}}},
         {"action":{"condition":{"auraIsInactive":{"sourceUnit":{"type":"RandomFriendlyTarget"},"auraId":{"spellId":10928,"rank":8},"includeReactionTime":true}},"castSpell":{"spellId":{"spellId":10928,"rank":8},"target":{"type":"RandomFriendlyTarget"}}}},
         {"action":{"condition":{"spellCanCast":{"spellId":{"spellId":1240827,"rank":3}}},"castSpell":{"spellId":{"spellId":1240827,"rank":3},"target":{"type":"RandomFriendlyTarget"}}}},

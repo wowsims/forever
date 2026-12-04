@@ -16,7 +16,7 @@ character_stats_results: {
   final_stats: 0
   final_stats: 182
   final_stats: 1061
-  final_stats: 140
+  final_stats: 130
   final_stats: 0
   final_stats: 23
   final_stats: 0
@@ -1121,10 +1121,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-GrovekeeperRaiment"
  value: {
-  dps: 430.35806
-  tps: 2245.52418
-  dtps: 346.11262
-  hps: 151.20934
+  dps: 435.08096
+  tps: 2260.37207
+  dtps: 349.4665
+  hps: 150.45862
  }
 }
 dps_results: {
@@ -1323,6 +1323,15 @@ dps_results: {
   tps: 2353.06975
   dtps: 317.47093
   hps: 153.52935
+ }
+}
+dps_results: {
+ key: "TestFeralBear-AllItems-InfernalLasso-219345"
+ value: {
+  dps: 459.78273
+  tps: 2373.71395
+  dtps: 322.65324
+  hps: 153.04465
  }
 }
 dps_results: {

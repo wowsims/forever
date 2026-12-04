@@ -16,7 +16,7 @@ character_stats_results: {
   final_stats: 24
   final_stats: 224
   final_stats: 310
-  final_stats: 100
+  final_stats: 90
   final_stats: 0
   final_stats: 60
   final_stats: 56
@@ -830,6 +830,13 @@ dps_results: {
  value: {
   dps: 809.72856
   tps: 748.08908
+ }
+}
+dps_results: {
+ key: "TestFrost-AllItems-InfernalLasso-219345"
+ value: {
+  dps: 836.19367
+  tps: 772.30112
  }
 }
 dps_results: {

@@ -32,6 +32,7 @@ export const IconEnumOptionItem = <T,>({ option, tooltipId, onSelect }: IconEnum
 					/>
 				}
 				{...tooltipAnchorProps(option.tooltip ? tooltipId : undefined, option.tooltip)}
+				aria-label={option.icon?.name || undefined}
 			/>
 		</li>
 	);

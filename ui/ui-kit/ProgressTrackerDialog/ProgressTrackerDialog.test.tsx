@@ -88,6 +88,34 @@ describe('ProgressTrackerDialog', () => {
 		expect(barFill().style.width).toBe('');
 	});
 
+	it('shows a count with no total as the count alone over an unmeasured bar, then the fraction once a total comes', () => {
+		renderDialog();
+		act(() => handle!.setProgress({ current: 40, total: 0 }));
+
+		expect(barText()!.textContent).toBe('40');
+		expect(bar().hasAttribute('data-indeterminate')).toBe(true);
+		expect(bar().hasAttribute('aria-valuenow')).toBe(false);
+		expect(barFill().style.width).toBe('');
+
+		act(() => handle!.setProgress({ current: 60, total: 240 }));
+		expect(barText()!.textContent).toBe('60/240');
+		expect(barFill().style.width).toBe('25%');
+	});
+
+	it('shows a readout in place of the count, with the bar still on the count, and the count again without one', () => {
+		renderDialog();
+		act(() => handle!.setProgress({ current: 60, total: 240, readout: '±0.12 → 0.05 EP' }));
+		expect(barText()!.textContent).toBe('±0.12 → 0.05 EP');
+		expect(barFill().style.width).toBe('25%');
+
+		act(() => handle!.setProgress({ current: 40, total: 0, readout: '→ 0.05 EP' }));
+		expect(barText()!.textContent).toBe('→ 0.05 EP');
+		expect(bar().hasAttribute('aria-valuenow')).toBe(false);
+
+		act(() => handle!.setProgress({ current: 120, total: 240 }));
+		expect(barText()!.textContent).toBe('120/240');
+	});
+
 	// Sim progress bypasses the store.
 	it('renders once for a hundred progress ticks in one batch, and shows the last of them', () => {
 		const { commits } = renderDialog();

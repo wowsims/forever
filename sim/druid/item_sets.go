@@ -65,15 +65,16 @@ var ItemSetGrovekeeperFerocity = core.NewItemSet(core.ItemSet{
 // https://www.wowhead.com/forever/item-set=2113/grovekeeper-rage
 //
 // The game files ship four of the six pieces (shoulders, hands, legs, feet), so the 5-piece bonus
-// waits on the head and chest the ItemSet row lists. The 3-piece bonus lets Rebirth be cast in Bear
-// Form, and the 5-piece takes 15 sec off Berserk; the sim casts neither.
+// waits on the head and chest the ItemSet row lists.
 var ItemSetGrovekeeperRage = core.NewItemSet(core.ItemSet{
 	ID:    2113,
 	Name:  "Grovekeeper Rage",
 	Slots: sixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: shared.ParsedSetBonus(spelldata.MustFind(1300942)), // +7 Defense skill
+		3: shared.ParsedSetBonus(spelldata.MustFind(1301005)), // Challenging Roar cooldown -5 min
 		4: shared.ParsedSetBonus(spelldata.MustFind(1301076)), // +12 expertise rating
+		5: shared.ParsedSetBonus(spelldata.MustFind(1301249)), // Barkskin cooldown -20 sec
 	},
 })
 

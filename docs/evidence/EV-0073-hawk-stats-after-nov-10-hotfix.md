@@ -1,22 +1,23 @@
-# EV-0073: Summon Hawk health, attack power and swing after the November 10 hotfix
+# EV-0073: Summon Hawk health, attack power and swing
 
-- Claim: after the 2026-11-10 hotfix a hawk takes 80% of the owner's attack power as the log shows it, the ranged attack power plus 14 a point of the main hand's dps, and its swing before armor at level 60 is 0.153 of the creature dps over 2.5 s plus 2.5/60 of its attack power.
+- Claim: a hawk takes 80% of the owner's attack power as the log shows it, the ranged attack power plus 14 a point of the main hand's dps, and its swing before armor at level 60 is 0.153 of the creature dps over 2.5 s plus 2.5/112 of its attack power.
 - Sources: three combat logs of one level 48 hunter taken after the 2026-11-10 hotfix (naked; geared; geared with Aspect of the Hawk), 357 swings in all; report codes not recorded
 - Game build: not recorded
 - Date: after 2026-11-10
 - Pull request: #950
-- Later count: the hawk's swing and the weapon part of the owner's attack power, §Count of the 2026-11-05 to 2026-11-16 reports
+- Later count: the hawk's swing and the weapon part of the owner's attack power, §Count of the 2026-11-05 to 2026-11-16 reports;
+  the attack power part of the swing, §Count of the 2026-12-04 reports
 
-The hotfix raised the melee damage of the Summon Hawk guardian by about 80%. The row that scales a hawk, Hunter Guardian Hawk Pet Scaling 01 (1293586), is not in the store, so the swing is fitted to the logs.
+The row that scales a hawk, Hunter Guardian Hawk Pet Scaling 01 (1293586), is not in the store, so the swing is fitted to the logs.
 
-| State                            | Sheet ranged attack power | Owner attack power in the log | Hawk attack power | Swing before armor |
-| -------------------------------- | ------------------------- | ----------------------------- | ----------------- | ------------------ |
-| Naked                            | 345                       | 352                           | 282               | 28-37              |
-| Geared                           | 747                       | 1180                          | 944               | 56-64              |
-| Geared, more ranged attack power | about 792                 | 1235                          | 988               | 58-66              |
-| The same with Aspect of the Hawk | about 882                 | 1325                          | 1060              | 60-69              |
+| State                            | Sheet ranged attack power | Owner attack power in the log | Hawk attack power |
+| -------------------------------- | ------------------------- | ----------------------------- | ----------------- |
+| Naked                            | 345                       | 352                           | 282               |
+| Geared                           | 747                       | 1180                          | 944               |
+| Geared, more ranged attack power | about 792                 | 1235                          | 988               |
+| The same with Aspect of the Hawk | about 882                 | 1325                          | 1060              |
 
-- The swing is a roll plus 2.5/60 of the hawk's attack power, 60 attack power a point of dps, with Unleashed Fury 5/5 and Focused Fire 2/2, which reach the hawks; §Hawk swing gives the roll's share of the creature dps. At level 48 the roll spanned 22% either side of its mean. Logs before the hotfix read 0.0223 a point of the hawk's attack power, so the hotfix made the attack power part 1.8 times what it was.
+- The swing is a roll plus 2.5/112 of the hawk's attack power, 112 attack power a point of dps (§Count of the 2026-12-04 reports), with Unleashed Fury 5/5 and Focused Fire 2/2, which reach the hawks; §Hawk swing gives the roll's share of the creature dps. At level 48 the roll spanned 22% either side of its mean.
 - The hawk's attack power is 80% of the owner's attack power as the log shows it. That number is the ranged attack
   power plus a weapon part (§The weapon part of the owner's attack power): 7 with no weapons, 433 with a 27.32 dps bow
   and a two-hander.
@@ -29,8 +30,8 @@ The hotfix raised the melee damage of the Summon Hawk guardian by about 80%. The
 
 Only Unleashed Fury 5/5 and Focused Fire 2/2 hunters, and only reports from 2026-11-12 on: on 2026-11-10 and
 2026-11-11 some hunters' hawks swing on the formula before the hotfix and others on the one after it. A normal hit's
-attack power is the one on its swing's cast event. The roll is the hit before armor less 2.5/60 of that attack power,
-over the creature dps for the hunter's level (ExpectedStat) times 2.5 s.
+attack power is the one on its swing's cast event. The roll is the hit before armor less the attack power part these
+reports ran on, 2.5/60 of that attack power, over the creature dps for the hunter's level (ExpectedStat) times 2.5 s.
 
 | Levels | Reports | Swings | Roll share | 95%, swings    | 95%, reports   |
 | ------ | ------- | ------ | ---------- | -------------- | -------------- |
@@ -41,7 +42,8 @@ over the creature dps for the hunter's level (ExpectedStat) times 2.5 s.
 | 60     | 24      | 7,352  | 0.153      | 0.152 to 0.153 | 0.152 to 0.155 |
 
 At level 60 the 2nd to 98th percentile of the roll share is 0.117 to 0.191, 24% either side of the mean with the
-attack power's noise in it. A free fit over 11,484 normal hits at level 60 gives 0.0416 a point of hawk attack power.
+attack power's noise in it. A free fit over these reports' 11,484 normal hits at level 60 gives 0.0416 a point of hawk
+attack power, the part §Count of the 2026-12-04 reports reads again.
 
 Reports (114):
 
@@ -112,3 +114,31 @@ vpFrJRb71fNAatmL, vwCXzhMQ2drgpRxD, yAYRmxqgXkTwr6Bz, z2BJcmAP6frjMV8w, z9XbfMRh
 - Pull request: #1060
 
 The count is EV-0134 §Method.
+
+## Count of the 2026-12-04 reports
+
+- Sources: Warcraft Logs, 9RqcYfpB4W7xdCFV, TVX4xyNm6HBMJcn1, P9h3mRgdW7TNnHcF and y41acAtRrmbTpCM6 (all fights), one
+  level 60 hunter each with Unleashed Fury 5/5 and Focused Fire 2/2
+- Game build: 1.60.1.71139, after the 2026-12-04 hotfix, which reached the realms at about 18:52 UTC: in three other
+  hunters' reports Arcane Shot hits fall by 31% from 18:50 on and Volley is recast within 30 s for the last time at
+  18:52:17. Whether the players relogged after it is not recorded.
+- Date: 2026-12-04, 16:35 to 20:06 UTC
+- Pull request: #1394
+
+Normal hits of the hawks, not blocked, before armor, each with the attack power on its swing's cast event, as in
+§Hawk swing; only hits from 18:52:30 UTC on, except the first row. The ratio is the mean hit over 0.153 of the
+creature dps over 2.5 s, 23.1, plus 2.5/112 of the attack power.
+
+| Report                          | Normal hits | Hawk attack power, mean | Hit before armor, mean | 2nd to 98th percentile | Over the line |
+| ------------------------------- | ----------- | ----------------------- | ---------------------- | ---------------------- | ------------- |
+| 9RqcYfpB4W7xdCFV, before 18:52  | 530         | 1700                    | 97.8                   | 88 to 109              | 1.602         |
+| 9RqcYfpB4W7xdCFV, from 18:52:30 | 513         | 1656                    | 60.3                   | 56 to 67               | 1.004         |
+| TVX4xyNm6HBMJcn1                | 354         | 1773                    | 62.4                   | 57 to 67               | 0.995         |
+| P9h3mRgdW7TNnHcF                | 238         | 1620                    | 58.9                   | 54 to 63               | 0.994         |
+| y41acAtRrmbTpCM6                | 316         | 1258                    | 49.6                   | 46 to 54               | 0.969         |
+
+Over the 1,421 hits from 18:52:30 on, the hit less 2.5/112 of the attack power is 0.150 of the creature dps over
+2.5 s (2nd to 98th percentile 0.121 to 0.179), the roll of §Hawk swing. A free fit over the same hits gives
+17.5 + 0.0256 a point of attack power; its slope rests on the one report at 1,258 attack power, as the others sit at
+1,529 to 1,859. The hawk's attack power is 0.800 of the owner's logged attack power (median over TVX4xyNm6HBMJcn1's
+726 swings).

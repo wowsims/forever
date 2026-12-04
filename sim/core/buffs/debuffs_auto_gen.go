@@ -476,7 +476,7 @@ func applyGeneratedDebuffs(target *core.Unit, debuffs *proto.Debuffs, raid *prot
 		core.MakePermanent(NewSpellDataFaerieFireAura(target, false, 0))
 	}
 	if debuffs.ExposeArmor {
-		core.MakePermanent(NewSpellDataExposeArmorAura(target, false, 0))
+		driveExposeArmor(target, debuffs, raid)
 	}
 	if debuffs.SunderArmor {
 		driveSunderArmor(target, debuffs, raid)

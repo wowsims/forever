@@ -16,7 +16,7 @@ character_stats_results: {
   final_stats: 0
   final_stats: 212
   final_stats: 333
-  final_stats: 100
+  final_stats: 90
   final_stats: 0
   final_stats: 70
   final_stats: 42
@@ -926,6 +926,14 @@ dps_results: {
   dps: 974.97195
   tps: 803.63816
   dtps: 11.08006
+ }
+}
+dps_results: {
+ key: "TestDemonologyShadowBrand-AllItems-InfernalLasso-219345"
+ value: {
+  dps: 1020.2858
+  tps: 838.10833
+  dtps: 11.01937
  }
 }
 dps_results: {

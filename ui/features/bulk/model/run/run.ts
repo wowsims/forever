@@ -1,10 +1,11 @@
 import { enchantPresetPool } from '@features/enchant-presets/model/enchant_presets';
+import { percentDone } from '@features/results/model/target_precision';
 import { readSavedSettings } from '@features/settings/model/saved_settings';
 import { BulkSettings, ProgressMetrics } from '@generated/proto/api';
 import { APLRotation } from '@generated/proto/apl';
 import { Profession } from '@generated/proto/common';
 import i18n from '@i18n/config';
-import { BulkEncounterResults, BulkEncounterSetup, BulkSimOverrides, BulkSimProgressConfig } from '@sim/bulk/types';
+import { BulkEncounterResults, BulkEncounterSetup, BulkSimOverrides } from '@sim/bulk/types';
 import type { Player } from '@sim/player/player';
 import { getGearIdentityKey } from '@sim/proto/items';
 import { bulkState, patchBulkState } from '@sim/settings/bulk_settings';
@@ -25,6 +26,9 @@ import { type BulkFinishedRequest, rankEncounterResults } from '../results/resul
 import { type CoreBulkSimResult, runCoreBulkSim as runCoreBulkSimImpl } from './core_sim';
 import { BulkProgress, type BulkRequestIterations, type BulkStepsTiming, candidateGearProgress, requestIterationsProgress, simProgress } from './progress';
 import { bulkTopResults } from './top_results';
+
+/** The bar's total: the batch's fraction in thousandths, as the bar rounds its count up. */
+const BAR_RESOLUTION = 1000;
 
 // The stored settings plus the enchant pool, which is derived from the presets and never stored.
 const bulkRequestSettings = (player: Player<any>): BulkSettings => ({ ...createBulkSettingsProto(player), enchants: enchantPresetPool(player) });
@@ -70,8 +74,8 @@ const runOf = (player: Player<any>): BulkRun => {
 			combinationsRequestVersion: 0,
 			progress: null,
 			listeners: new Set(),
-			steps: { rows: [], groups: [], weights: [], seconds: [], running: 0, progress: 0 },
-			request: { before: 0, expected: 0, stepExpected: 0, simmed: 0 },
+			steps: { rows: [], groups: [], weights: [], seconds: [], running: 0, progress: 0, projectedProgress: 0 },
+			request: { before: 0, expected: 0, stepExpected: 0, fraction: 0 },
 		};
 		runs.set(player, run);
 	}
@@ -100,12 +104,28 @@ const setCandidateGearProgress = (player: Player<any>) => {
 	emitProgress(player, candidateGearProgress({ now: new Date().getTime() }));
 };
 
-const setSimProgress = (player: Player<any>, metrics: ProgressMetrics, config: BulkSimProgressConfig) => {
+const setSimProgress = (player: Player<any>, metrics: ProgressMetrics, title: string, powerTools: boolean) => {
 	const run = runOf(player);
 	const { request } = run;
 	const stepProgress = (request.before + request.expected * requestIterationsProgress(request, metrics)) / request.stepExpected;
 	if (stepProgress > run.steps.progress) run.steps = { ...run.steps, progress: stepProgress };
-	emitProgress(player, simProgress(metrics, config, run.simStart, new Date().getTime()));
+	if (metrics.projectedIterations > 0) {
+		const projectedFraction = Math.min(1, metrics.completedIterations / metrics.projectedIterations);
+		run.steps = { ...run.steps, projectedProgress: (request.before + request.expected * projectedFraction) / request.stepExpected };
+	}
+	const sim = simProgress(metrics, title, run.simStart, new Date().getTime(), powerTools);
+	// The bar reads the whole batch, its finished steps and the running step's fraction, which never falls.
+	const { running, progress, groups } = run.steps;
+	const fraction = Math.min(1, (running + progress) / Math.max(1, groups.length));
+	emitProgress(
+		player,
+		sim && {
+			...sim,
+			current: fraction * BAR_RESOLUTION,
+			total: BAR_RESOLUTION,
+			readout: percentDone(fraction),
+		},
+	);
 };
 
 const calculateBulkCombinations = async (host: IndividualSimHost<any>) => {
@@ -180,7 +200,7 @@ const runCoreBulkSim = async (
 			simUI: host,
 			throwIfBulkAborted: abortSignal => throwIfBulkAborted(player, abortSignal),
 			runWithBulkAbort: (promise, abortSignal) => runWithBulkAbort(player, promise, abortSignal),
-			setSimProgress: (metrics, config) => setSimProgress(player, metrics, config),
+			setSimProgress: (metrics, title) => setSimProgress(player, metrics, title, host.sim.getShowPowerTools()),
 			debugOptimisationRound: (message, data) => console.debug(`[bulk-core] ${message}`, data ?? ''),
 		},
 		signal,
@@ -274,8 +294,8 @@ const gearModePlan = (host: IndividualSimHost<any>, { talentsString, rotation }:
 
 // A request's setups are keyed by the gear as sent, which is the gear the sim's rows carry. Every request sends its
 // candidates, an empty list too: given a baseline gear and no candidates, the sim would generate them. Every request asks
-// for the batch's top results, every candidate with All, so a cap that covers a request's candidates sims them all at the
-// high stage and culls none.
+// for the batch's top results, every candidate with All, so a cap that covers a request's candidates shows them all and
+// culls none.
 const buildsModePlan = (host: IndividualSimHost<any>, current: CurrentBuild, topResults: number): BulkEncounterPlan[] => {
 	const { sim, player } = host;
 	const slice = bulkState(player);
@@ -359,6 +379,7 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 		seconds: [],
 		running: 0,
 		progress: 0,
+		projectedProgress: 0,
 	};
 	// The progress dialog mounts on `isRunning` and takes the steps from the progress there, before the first stage reports.
 	setCandidateGearProgress(player);
@@ -393,8 +414,8 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 				let before = 0;
 				for (const [index, { request, overrides }] of requests.entries()) {
 					throwIfBulkAborted(player, abortSignal);
-					run.steps = { ...run.steps, running: stepIndex, progress: before / stepExpected };
-					run.request = { before, expected: expected[index], stepExpected, simmed: 0 };
+					run.steps = { ...run.steps, running: stepIndex, progress: before / stepExpected, projectedProgress: before / stepExpected };
+					run.request = { before, expected: expected[index], stepExpected, fraction: 0 };
 					before += expected[index];
 					// The last frame with the moved steps, not a reset: an unmeasured frame drops the bar's readout line until
 					// the request's first tick, which moves the dialog at every request.
