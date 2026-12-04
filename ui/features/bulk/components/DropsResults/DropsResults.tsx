@@ -241,6 +241,7 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 					<BulkResultSlots
 						gear={row.gear}
 						currentGear={currentGear}
+						slotNames={false}
 						label={newItem && slot !== undefined ? <DropsItemLabel item={newItem} slot={translateSlotName(slot)} sources={sources} /> : undefined}
 					/>
 				)}

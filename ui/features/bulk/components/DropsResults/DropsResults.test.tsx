@@ -517,6 +517,8 @@ describe('DropsResults', () => {
 		const label = within(rowOf(FELSTRIKER)).getByTestId('drops-item-label');
 		expect(label.firstElementChild!.textContent).toBe('Felstriker');
 		expect(label.lastElementChild!.textContent).toBe(`${translateSlotName(ItemSlot.ItemSlotMainHand)} · ${names.npc(REND)}+1`);
+		// The label names the slot, so the cell carries no slot name under it.
+		expect(within(rowOf(FELSTRIKER)).getAllByText(translateSlotName(ItemSlot.ItemSlotMainHand), { exact: false })).toEqual([label.lastElementChild]);
 
 		fireEvent.click(within(label).getByRole('button', { name: 'gear_tab.gear_picker.more_sources#1' }));
 
