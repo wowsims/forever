@@ -187,11 +187,14 @@ export const dropsSourceTree = (items: readonly UIItem[], names: DropsNames): Dr
 
 export type DropsNodeState = 'checked' | 'unchecked' | 'mixed';
 
-export const dropsNodeState = (node: DropsSourceNode, ticked: ReadonlySet<string>): DropsNodeState => {
-	const count = node.leafKeys.filter(key => ticked.has(key)).length;
-	if (count === 0) return 'unchecked';
-	return count === node.leafKeys.length ? 'checked' : 'mixed';
+/** A box over `total` things of which `ticked` are ticked; none of none reads unchecked. */
+export const tickState = (ticked: number, total: number): DropsNodeState => {
+	if (ticked === 0) return 'unchecked';
+	return ticked === total ? 'checked' : 'mixed';
 };
+
+export const dropsNodeState = (node: DropsSourceNode, ticked: ReadonlySet<string>): DropsNodeState =>
+	tickState(node.leafKeys.filter(key => ticked.has(key)).length, node.leafKeys.length);
 
 /** The stored ticks after a node is ticked or unticked: sorted, each once, keys not in the tree kept. */
 export const dropsTicksAfter = (ticked: readonly string[], node: DropsSourceNode, checked: boolean): string[] => {

@@ -13,6 +13,7 @@ import {
 	type DropsSourceNode,
 	dropsSourceTree,
 	dropsTicksAfter,
+	tickState,
 } from './sources';
 
 vi.mock('@i18n/config', () => ({
@@ -154,6 +155,13 @@ describe('drops source tree', () => {
 		expect(dropsNodeState(zone, new Set())).toBe('unchecked');
 		expect(dropsNodeState(zone, new Set(['drop:1583:10363']))).toBe('mixed');
 		expect(dropsNodeState(zone, new Set(['drop:1583:10363', 'drop:1583:9568', 'quest:139']))).toBe('checked');
+	});
+
+	it('reads a box over nothing as unchecked, and one over some ticked things as mixed', () => {
+		expect(tickState(0, 0)).toBe('unchecked');
+		expect(tickState(0, 3)).toBe('unchecked');
+		expect(tickState(2, 3)).toBe('mixed');
+		expect(tickState(3, 3)).toBe('checked');
 	});
 
 	it('ticks and unticks a whole zone, sorted, keeping ticks of other nodes', () => {

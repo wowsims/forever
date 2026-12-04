@@ -5,7 +5,7 @@ import type { PlayerClass } from '@sim/player/player_class';
 import { getEligibleItemSlots } from '@sim/proto/items';
 import { Sim } from '@sim/sim';
 
-import type { DropsItem, DropsItemList } from './items';
+import { type DropsItem, type DropsItemList, dropsPicked } from './items';
 import { type DropsNames, dropsSourceLabel } from './sources';
 
 // Search and these filters only change what the items dialog shows: a ticked item they hide still runs.
@@ -49,4 +49,4 @@ export const dropsActiveFilterCount = (filters: DatabaseFilters, playerClass: Dr
 	].filter(Boolean).length;
 
 export const dropsHiddenTicked = (list: DropsItemList, filters: DatabaseFilters): number =>
-	list.items.filter(entry => entry.included && !entry.worn && !dropsPassesFilters(entry.item, filters)).length;
+	list.items.filter(entry => dropsPicked(entry) && !dropsPassesFilters(entry.item, filters)).length;

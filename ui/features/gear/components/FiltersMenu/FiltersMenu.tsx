@@ -28,7 +28,7 @@ import { useSimHost } from '@sim/context/SimHostContext';
 import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
 import { Player } from '@sim/player/player';
 import { Sim } from '@sim/sim';
-import { subscribePlayerField, subscribeSimField } from '@sim/state/subscriptions';
+import { subscribeSimField } from '@sim/state/subscriptions';
 import { BooleanPicker } from '@ui-kit/BooleanPicker';
 import { ChoiceField } from '@ui-kit/ChoiceField';
 import { Dialog } from '@ui-kit/Dialog';
@@ -36,6 +36,7 @@ import { MultiComboBox } from '@ui-kit/MultiComboBox';
 import { NumberField } from '@ui-kit/TextField';
 import { useMemo } from 'react';
 
+import { useFiltersMenuPlayerProps } from '../../hooks/useFiltersMenuPlayerProps';
 import { filterOptionsOf } from '../../model/filter_options';
 import { MenuSection } from './MenuSection';
 
@@ -186,7 +187,6 @@ export const FiltersMenuView = ({
 			onOpenChange={onOpenChange}
 			testId="filters-menu"
 			size="md"
-			elevated
 			bodyClassName="gap-2"
 			title={i18n.t('gear_tab.gear_picker.filters.title')}>
 			{(shown.has('ilvl') || shown.has('requiredLevel') || shown.has('faction') || shown.has('newlyDiscovered')) && (
@@ -349,8 +349,7 @@ export const FiltersMenu = ({ slot, open, onOpenChange }: FiltersMenuProps) => {
 	const player = useSimHost().player;
 	const sim = player.sim;
 	const filters = useStoreSubscribe(subscribeSimField(sim, 'filters'), () => sim.getFilters());
-	const playerClass = player.getPlayerClass();
-	const raceFaction = useStoreSubscribe(subscribePlayerField(player, 'race'), () => player.getFaction());
+	const playerProps = useFiltersMenuPlayerProps(player);
 	const { areaTypes, mobTypes, creatureFamilies, itemStats } = useMemo(
 		() => filterOptionsOf(sim.db.getAllItems(), id => sim.db.getRandomSuffixById(id)),
 		[sim.db],
@@ -367,16 +366,12 @@ export const FiltersMenu = ({ slot, open, onOpenChange }: FiltersMenuProps) => {
 				edit(next);
 				sim.setFilters(next);
 			}}
-			armorTypes={playerClass.armorTypes}
-			weaponTypes={playerClass.weaponTypes.map(entry => entry.weaponType)}
-			rangedWeaponTypes={playerClass.rangedWeaponTypes}
+			{...playerProps}
 			areaTypes={areaTypes}
 			mobTypes={mobTypes}
 			creatureFamilies={creatureFamilies}
 			itemStats={itemStats}
 			itemQualities={FILTER_QUALITIES}
-			canDualWield={player.getPlayerSpec().canDualWield}
-			raceFaction={raceFaction}
 		/>
 	);
 };

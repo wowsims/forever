@@ -1,1 +1,1 @@
-export { type DropsGrouping, DropsItemsDialogView, type DropsItemsDialogViewProps } from './DropsItemsDialog';
+export { DropsItemsDialogView, type DropsItemsDialogViewProps } from './DropsItemsDialog';

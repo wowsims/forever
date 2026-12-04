@@ -1,3 +1,4 @@
+import { useFiltersMenuPlayerProps } from '@features/gear/hooks/useFiltersMenuPlayerProps';
 import { filterOptionsOf } from '@features/gear/model/filter_options';
 import { DatabaseFilters } from '@generated/proto/ui';
 import { usePlayer } from '@sim/context/SimHostContext';
@@ -8,10 +9,11 @@ import { type ReactNode, useMemo, useState } from 'react';
 import { useBulkState } from '../../hooks/useBulkState';
 import { useDropsSetup } from '../../hooks/useDropsSetup';
 import { dropsActiveFilterCount, dropsDefaultFilters, dropsHiddenTicked } from '../../model/drops/filters';
+import type { DropsGrouping } from '../../model/drops/rail';
 import { dropsFiltersOf, setDropsFilters, setDropsItemsIncluded, setDropsSources } from '../../model/drops/settings';
 import { dropsQuickPickTicks, dropsTicksAfter } from '../../model/drops/sources';
 import { DropsItemsCardView } from '../DropsItemsCard';
-import { type DropsGrouping, DropsItemsDialogView } from '../DropsItemsDialog';
+import { DropsItemsDialogView } from '../DropsItemsDialog';
 import { DropsSourcesView } from '../DropsSources';
 
 export interface DropsSetupViewProps {
@@ -35,6 +37,7 @@ export const DropsSetupView = ({ sources, items }: DropsSetupViewProps) => (
 export const DropsSetup = () => {
 	const player = usePlayer();
 	const playerClass = player.getPlayerClass();
+	const playerProps = useFiltersMenuPlayerProps(player);
 	const { tree, ticked, list, names, dungeonLevels } = useDropsSetup();
 	const stored = useBulkState(slice => slice.dropsFilters);
 	const filters = useMemo(() => stored ?? dropsDefaultFilters(playerClass), [stored, playerClass]);
@@ -80,14 +83,10 @@ export const DropsSetup = () => {
 								edit(next);
 								setDropsFilters(player, next);
 							},
-							armorTypes: playerClass.armorTypes,
-							weaponTypes: playerClass.weaponTypes.map(entry => entry.weaponType),
-							rangedWeaponTypes: playerClass.rangedWeaponTypes,
+							...playerProps,
 							...options,
 							// The dialog has no quality row.
 							itemQualities: [],
-							canDualWield: player.getPlayerSpec().canDualWield,
-							raceFaction: player.getFaction(),
 						}}
 						onIncludedChange={(ids, included) => setDropsItemsIncluded(player, ids, included)}
 					/>

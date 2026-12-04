@@ -15,7 +15,10 @@ import {
 	dropsItemsBySourceParent,
 	dropsLevelItems,
 	dropsPhaseItems,
+	dropsPickableIds,
+	dropsPicked,
 	dropsPickedItemIds,
+	dropsTickCount,
 	dropsTwoHanderSkipped,
 	dropsUsableItems,
 } from './items';
@@ -124,6 +127,19 @@ describe('dropsItemList', () => {
 	it('picks the included items sorted by id', () => {
 		const items = [item({ id: 330, name: 'A' }), item({ id: 101, name: 'B' }), item({ id: 205, name: 'C' }), item({ id: 99, name: 'D' })];
 		expect(dropsPickedItemIds(list(items, ctx(), BOTH, new Set([99])))).toEqual([101, 205, 330]);
+	});
+
+	it('counts a box over the non-worn items: ticked ones of all of them, a worn item in neither', () => {
+		const items = [item({ id: 1, name: 'A' }), item({ id: 2, name: 'B' }), item({ id: 3, name: 'C' }), item({ id: 4, name: 'D' })];
+		const entries = list(items, ctx({ wornIds: new Set([1, 2]) }), BOTH, new Set([2, 3])).items;
+		expect(entries.map(entry => [entry.item.id, dropsPicked(entry)])).toEqual([
+			[1, false],
+			[2, false],
+			[3, false],
+			[4, true],
+		]);
+		expect(dropsTickCount(entries)).toEqual({ ticked: 1, total: 2 });
+		expect(dropsPickableIds(entries)).toEqual([3, 4]);
 	});
 
 	it('tags a dual wielder’s one-hander for both hands and a two-hander as 2H', () => {
