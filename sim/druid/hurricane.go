@@ -6,16 +6,20 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-var hurricaneRank = spellData.Hurricane.Highest()
-
-// The damage each second is its own spell, which the channel casts on every tick.
-var hurricaneTickRank = spellData.HurricaneTriggered.Highest()
-var hurricaneTickDamage = hurricaneTickRank.DamageEffect()
-
+// Every rank, for downranking, with rank 3 last.
 func (druid *Druid) registerHurricaneSpell() {
-	cannotCrit := hurricaneTickRank.CannotCrit()
+	spellData.Hurricane.Each(func(_ int32, rank *spelldata.Spell) {
+		druid.Hurricane = druid.registerHurricaneRank(rank)
+	})
+}
 
-	tickConfig := spelldata.SpellConfig(&druid.Unit, hurricaneTickRank,
+// The damage each second is its own spell, the one the rank names, which the channel casts on every tick.
+func (druid *Druid) registerHurricaneRank(rank *spelldata.Spell) *DruidSpell {
+	tickRank := rank.Refs()[0]
+	tickDamage := tickRank.DamageEffect()
+	cannotCrit := tickRank.CannotCrit()
+
+	tickConfig := spelldata.SpellConfig(&druid.Unit, tickRank,
 		spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered())
 	// Spell Piercing in EV-0142.
 	tickConfig.Flags |= core.SpellFlagNoPartialResist
@@ -24,22 +28,22 @@ func (druid *Druid) registerHurricaneSpell() {
 		if cannotCrit {
 			outcome = spell.OutcomeMagicHit
 		}
-		spell.CalcAndDealAoeDamage(sim, hurricaneTickDamage.Average(), outcome)
+		spell.CalcAndDealAoeDamage(sim, tickDamage.Average(), outcome)
 	}
 	tickSpell := druid.RegisterSpell(tickConfig)
 
 	// The channel ticks on an A_PERIODIC_DUMMY, which DotConfig does not read, so the dot is by hand.
-	tickLength := hurricaneRank.Effect(dbcenums.A_PERIODIC_DUMMY, 0).Period()
+	tickLength := rank.Effect(dbcenums.A_PERIODIC_DUMMY, 0).Period()
 
 	// The cast lands on every enemy in the area as the channel starts. Omen of Clarity rolls at the cast
 	// itself, in registerOmenOfClarity (EV-0115, EV-0219).
-	land := spelldata.RegisterAreaCastLanding(&druid.Unit, hurricaneRank)
+	land := spelldata.RegisterAreaCastLanding(&druid.Unit, rank)
 
-	config := spelldata.SpellConfig(&druid.Unit, hurricaneRank, spelldata.Magic(core.ProcMaskSpellDamage))
+	config := spelldata.SpellConfig(&druid.Unit, rank, spelldata.Magic(core.ProcMaskSpellDamage))
 	config.Dot = core.DotConfig{
 		IsAOE:               true,
-		Aura:                spelldata.AuraConfig(hurricaneRank),
-		NumberOfTicks:       int32(hurricaneRank.Duration() / tickLength),
+		Aura:                spelldata.AuraConfig(rank, spelldata.Label(rank.RankedName())),
+		NumberOfTicks:       int32(rank.Duration() / tickLength),
 		TickLength:          tickLength,
 		AffectedByCastSpeed: true,
 		OnTick: func(sim *core.Simulation, target *core.Unit, _ *core.Dot) {
@@ -51,6 +55,7 @@ func (druid *Druid) registerHurricaneSpell() {
 		spell.AOEDot().Apply(sim)
 	}
 
-	druid.Hurricane = druid.RegisterSpell(config)
-	druid.Hurricane.RelatedDotSpell = tickSpell.Spell
+	spell := druid.RegisterSpell(config)
+	spell.RelatedDotSpell = tickSpell.Spell
+	return spell
 }
