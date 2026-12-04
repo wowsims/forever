@@ -7,6 +7,7 @@ import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
 import { useId } from 'react';
 
 import { type DropsItemList, dropsItemsBySlot, dropsTickCount } from '../../model/drops/items';
+import { tickState } from '../../model/drops/sources';
 import { bulkGroupItemSlots } from '../../model/gear/gear_data';
 
 export interface DropsItemsCardViewProps {
@@ -50,16 +51,15 @@ export const DropsItemsCardView = ({ list, hidden, onChoose }: DropsItemsCardVie
 					)}
 					<ul className="mb-0 flex list-none flex-wrap gap-2 p-0">
 						{slots.map(slot => {
-							const state = slot.ticked === 0 ? 'none' : slot.ticked === slot.total ? 'all' : 'some';
 							const label = `${translateBulkSlotName(slot.slot)} ${slot.ticked}/${slot.total}`;
 							return (
 								<li key={slot.slot}>
 									<div
 										role="img"
 										aria-label={label}
-										data-state={state}
+										data-state={tickState(slot.ticked, slot.total)}
 										data-testid="drops-items-slot"
-										className="relative size-12 border border-border bg-cover data-[state=all]:border-primary data-[state=none]:opacity-40"
+										className="relative size-12 border border-border bg-cover data-[state=checked]:border-primary data-[state=unchecked]:opacity-40"
 										style={{ backgroundImage: `url(${getEmptySlotIconUrl(bulkGroupItemSlots(slot.slot)[0])})` }}
 										{...tooltipAnchorProps(tooltipId, label)}>
 										<span className="absolute inset-x-0 bottom-0 bg-black py-px text-center text-2xs leading-none tabular-nums" aria-hidden>

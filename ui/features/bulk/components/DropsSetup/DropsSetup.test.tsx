@@ -225,18 +225,18 @@ describe('DropsSetup', () => {
 		expect(text('drops-items-ticked')).toBe(`${SETUP}.items_ticked ticked=7 total=7`);
 		expect(screen.queryByTestId('drops-items-hidden')).toBeNull();
 		expect(tiles()).toEqual([
-			`${slotName(BulkSimItemSlot.ItemSlotHands)} 4/4 all`,
-			`${slotName(BulkSimItemSlot.ItemSlotFinger)} 1/1 all`,
-			`${slotName(BulkSimItemSlot.ItemSlotHandWeapon)} 2/2 all`,
+			`${slotName(BulkSimItemSlot.ItemSlotHands)} 4/4 checked`,
+			`${slotName(BulkSimItemSlot.ItemSlotFinger)} 1/1 checked`,
+			`${slotName(BulkSimItemSlot.ItemSlotHandWeapon)} 2/2 checked`,
 		]);
 
 		act(() => patchBulkState(player, { dropsExcluded: [MARK, DEATH_GRIPS] }, ['settings']));
 
 		expect(text('drops-items-ticked')).toBe(`${SETUP}.items_ticked ticked=5 total=7`);
 		expect(tiles()).toEqual([
-			`${slotName(BulkSimItemSlot.ItemSlotHands)} 3/4 some`,
-			`${slotName(BulkSimItemSlot.ItemSlotFinger)} 0/1 none`,
-			`${slotName(BulkSimItemSlot.ItemSlotHandWeapon)} 2/2 all`,
+			`${slotName(BulkSimItemSlot.ItemSlotHands)} 3/4 mixed`,
+			`${slotName(BulkSimItemSlot.ItemSlotFinger)} 0/1 unchecked`,
+			`${slotName(BulkSimItemSlot.ItemSlotHandWeapon)} 2/2 checked`,
 		]);
 	});
 

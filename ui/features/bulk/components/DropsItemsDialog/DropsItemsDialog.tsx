@@ -2,7 +2,6 @@ import { FiltersButton, type FiltersMenuRow, FiltersMenuView, type FiltersMenuVi
 import { railStep } from '@features/gear/model/rail';
 import type { DatabaseFilters } from '@generated/proto/ui';
 import i18n from '@i18n/config';
-import { translateBulkSlotName } from '@i18n/localization';
 import { useActionId } from '@sim/hooks/useActionId';
 import { ActionId } from '@sim/proto/action_id';
 import { BooleanPicker } from '@ui-kit/BooleanPicker';
@@ -10,7 +9,7 @@ import { Button } from '@ui-kit/Button';
 import { Dialog } from '@ui-kit/Dialog';
 import { Field } from '@ui-kit/Field';
 import { useMediumLayout } from '@ui-kit/hooks/useMediumLayout';
-import { DisclosureChevron, Icon } from '@ui-kit/Icon';
+import { Icon } from '@ui-kit/Icon';
 import { ItemCellIcon } from '@ui-kit/ItemCell';
 import { Pill } from '@ui-kit/Pill';
 import { SearchField } from '@ui-kit/TextField';
@@ -24,12 +23,20 @@ import clsx from 'clsx';
 import { Fragment, type KeyboardEvent, useId, useMemo, useRef, useState } from 'react';
 
 import { dropsMatchesSearch, dropsPassesFilters } from '../../model/drops/filters';
-import { type DropsItem, type DropsItemList, dropsItemsBySlot, dropsItemsBySourceParent, dropsTickCount } from '../../model/drops/items';
-import { type DropsNames, dropsSourceLabel, type DropsSourceNode } from '../../model/drops/sources';
+import { type DropsItem, type DropsItemList, dropsPickableIds, dropsPicked, dropsTickCount } from '../../model/drops/items';
+import {
+	DROPS_RAIL_ALL,
+	type DropsGrouping,
+	dropsOtherSources,
+	type DropsRailGroup,
+	dropsRailGroups,
+	dropsRailKeys,
+	dropsRailParents,
+} from '../../model/drops/rail';
+import { type DropsNames, type DropsSourceNode, tickState } from '../../model/drops/sources';
 import { baseIlvl } from '../../model/gear/search';
 import { DropsBoePill } from '../DropsBoePill';
-
-export type DropsGrouping = 'slot' | 'source';
+import { DropsTickRow } from '../DropsTickRow';
 
 export interface DropsItemsDialogViewProps {
 	open: boolean;
@@ -51,42 +58,10 @@ export interface DropsItemsDialogViewProps {
 // No source, raid, faction or required level row: the Sources tree and the level 45 cutoff decide those.
 const FILTER_ROWS: ReadonlyArray<FiltersMenuRow> = ['ilvl', 'stats', 'bonus', 'armor', 'weapons', 'ranged'];
 
-const ALL = 'all';
 // Below md a row puts its sources under the name; both lines fit the same height.
 const ROW_HEIGHT = 40;
 
 const t = (key: string) => i18n.t(`bulk_tab.drops.setup.${key}`);
-
-// `source` is the source key of a source group, which its rows leave out of their own sources. A source group sits under
-// its `parent`, a group of its own that holds every item of its source groups.
-interface RailGroup {
-	key: string;
-	source?: string;
-	parent?: string;
-	title: string;
-	items: readonly DropsItem[];
-}
-
-interface RailParent {
-	group: RailGroup;
-	leaves: RailGroup[];
-}
-
-const parentKey = (key: string) => `parent:${key}`;
-
-const sourceParents = (list: DropsItemList, tree: readonly DropsSourceNode[], names: DropsNames): RailParent[] =>
-	dropsItemsBySourceParent(list, tree, names).map(parent => ({
-		group: { key: parentKey(parent.key), title: parent.label, items: parent.items },
-		leaves: parent.leaves.map(({ key, label, items }) => ({ key, source: key, parent: parentKey(parent.key), title: label.label, items })),
-	}));
-
-// "All" lists the list itself, which holds each item once whatever the grouping.
-const railGroups = (list: DropsItemList, grouping: DropsGrouping, parents: readonly RailParent[]): RailGroup[] => [
-	{ key: ALL, title: t('all'), items: list.items },
-	...(grouping === 'slot'
-		? dropsItemsBySlot(list).map(({ slot, items }) => ({ key: `slot:${slot}`, title: translateBulkSlotName(slot), items }))
-		: parents.flatMap(parent => [parent.group, ...parent.leaves])),
-];
 
 const RAIL_NAV = clsx(
 	'shrink-0 border-border max-md:-mx-(--modal-padding) max-md:flex max-md:scrollbar-none max-md:overflow-x-auto max-md:border-b max-md:px-(--modal-padding) md:w-72 md:overflow-y-auto md:border-e',
@@ -96,7 +71,7 @@ const RAIL_ENTRY = clsx(
 );
 
 interface RailEntryProps {
-	group: RailGroup;
+	group: DropsRailGroup;
 	title?: string;
 	active: boolean;
 	onClick: () => void;
@@ -123,11 +98,10 @@ const RailEntry = ({ group, title = group.title, active, onClick, compact }: Rai
 };
 
 interface RailRowProps {
-	group: RailGroup;
+	group: DropsRailGroup;
 	active: boolean;
 	onClick: () => void;
 	onIncludedChange: DropsItemsDialogViewProps['onIncludedChange'];
-	/** Set on a parent: the chevron at the end shows whether its sources are open. */
 	expanded?: boolean;
 }
 
@@ -135,37 +109,24 @@ interface RailRowProps {
 // the name and counts, which pick the row or open a parent, and a parent's chevron at the end.
 const RailRow = ({ group, active, onClick, onIncludedChange, expanded }: RailRowProps) => {
 	const { ticked, total } = dropsTickCount(group.items);
-	const ids = group.items.filter(entry => !entry.worn).map(entry => entry.item.id);
 	return (
-		<div
-			data-active={active ? '' : undefined}
-			className="group flex items-center gap-2 border-e-2 border-transparent ps-2 hover:bg-gray-800 data-active:border-primary data-active:bg-gray-800">
-			<BooleanPicker
-				aria-label={group.title}
-				compact
-				value={total > 0 && ticked === total}
-				indeterminate={ticked > 0 && ticked < total}
-				disabled={total === 0}
-				onChange={checked => onIncludedChange(ids, checked)}
-			/>
-			<Button
-				variant="unstyled"
-				aria-current={active ? 'true' : undefined}
-				aria-expanded={expanded}
-				className="flex min-w-0 grow cursor-pointer items-center gap-2 border border-transparent py-1 pe-2 text-left text-sm leading-normal text-gray-400 select-none group-data-active:text-white focus-visible:focus-ring-inset"
-				onClick={onClick}>
-				<span className="min-w-0 grow truncate">{group.title}</span>
+		<DropsTickRow
+			compact
+			label={group.title}
+			state={tickState(ticked, total)}
+			disabled={total === 0}
+			onTick={checked => onIncludedChange(dropsPickableIds(group.items), checked)}
+			count={
 				<span className="shrink-0 tabular-nums">
 					{ticked}/{total}
 				</span>
-				{expanded !== undefined && <DisclosureChevron open={expanded} className="size-4 shrink-0" />}
-			</Button>
-		</div>
+			}
+			expanded={expanded}
+			onClick={onClick}
+			active={active}
+		/>
 	);
 };
-
-const otherSources = (entry: DropsItem, source: string | undefined, names: DropsNames) =>
-	entry.sourceKeys.filter(key => key !== source).map(key => dropsSourceLabel(key, names).label);
 
 interface ItemRowProps {
 	entry: DropsItem;
@@ -198,7 +159,7 @@ const ItemRow = ({ entry, sources, sourcesTooltipId, onIncludedChange }: ItemRow
 				disabled={worn}
 				className="ui-boolean-picker min-w-0 grow max-md:grid max-md:grid-cols-[auto_minmax(0,1fr)] max-md:content-center max-md:gap-y-0">
 				<span className="flex shrink-0 items-center gap-2 max-md:row-span-2">
-					<BooleanPicker id={id} value={included && !worn} disabled={worn} onChange={checked => onIncludedChange([item.id], checked)} />
+					<BooleanPicker id={id} value={dropsPicked(entry)} disabled={worn} onChange={checked => onIncludedChange([item.id], checked)} />
 					<ItemCellIcon ilvl={baseIlvl(item)} size="sm">
 						<WowheadIcon className="size-full" iconUrl={iconUrl} href={href || undefined} navigate={false} tabIndex={-1} />
 					</ItemCellIcon>
@@ -245,7 +206,7 @@ export const DropsItemsDialogView = ({
 	onIncludedChange,
 }: DropsItemsDialogViewProps) => {
 	const [search, setSearch] = useState('');
-	const [pick, setPick] = useState(ALL);
+	const [pick, setPick] = useState(DROPS_RAIL_ALL);
 	const [filtersOpen, setFiltersOpen] = useState(false);
 	const listRef = useRef<HTMLDivElement>(null);
 	const sourcesTooltipId = useId();
@@ -257,8 +218,8 @@ export const DropsItemsDialogView = ({
 		() => ({ items: list.items.filter(entry => dropsPassesFilters(entry.item, filters) && dropsMatchesSearch(entry, search, names)) }),
 		[list, filters, search, names],
 	);
-	const parents = useMemo(() => (grouping === 'source' ? sourceParents(visible, tree, names) : []), [visible, grouping, tree, names]);
-	const groups = useMemo(() => railGroups(visible, grouping, parents), [visible, grouping, parents]);
+	const parents = useMemo(() => (grouping === 'source' ? dropsRailParents(visible, tree, names) : []), [visible, grouping, tree, names]);
+	const groups = useMemo(() => dropsRailGroups(visible, grouping, parents), [visible, grouping, parents]);
 	const picked = groups.find(group => group.key === pick) ?? groups[0];
 	const pickedParent = parents.find(parent => parent.group.key === (picked.parent ?? picked.key));
 	const toggle = (key: string) =>
@@ -268,21 +229,14 @@ export const DropsItemsDialogView = ({
 			return next;
 		});
 	const shown = picked.items;
-	const shownIds = shown.filter(entry => !entry.worn).map(entry => entry.item.id);
-	const sourcesOf = (entry: DropsItem) => otherSources(entry, picked.source, names);
+	const shownIds = dropsPickableIds(shown);
+	const sourcesOf = (entry: DropsItem) => dropsOtherSources(entry, picked.source, names);
 
-	const railEntry = (group: RailGroup, extra?: Partial<RailEntryProps>) => (
+	const railEntry = (group: DropsRailGroup, extra?: Partial<RailEntryProps>) => (
 		<RailEntry key={group.key} group={group} active={group.key === picked.key} onClick={() => setPick(group.key)} {...extra} />
 	);
 
-	// The entries a press can pick, in rail order.
-	// The pick keeps its place among them when its row is hidden, so the keys step on from it.
-	const listed = (group: RailGroup) =>
-		grouping === 'slot' ||
-		group.key === ALL ||
-		group.key === picked.key ||
-		(medium ? group.parent !== undefined && opened.has(group.parent) : group.parent === undefined);
-	const railKeys = groups.filter(listed).map(group => group.key);
+	const railKeys = dropsRailKeys(groups, { grouping, picked: picked.key, medium, opened });
 
 	// On the popup, through `Dialog`'s own prop, as the gear picker's rail does. The filters menu is a dialog of its own.
 	const onRailKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -322,7 +276,7 @@ export const DropsItemsDialogView = ({
 						{ value: 'source', label: t('by_source') },
 					]}
 					onChange={next => {
-						setPick(ALL);
+						setPick(DROPS_RAIL_ALL);
 						onGroupingChange(next);
 					}}
 				/>
@@ -346,7 +300,12 @@ export const DropsItemsDialogView = ({
 					</nav>
 				) : (
 					<nav aria-label={t('by_source')} className={RAIL_NAV} data-testid="drops-items-rail">
-						<RailRow group={groups[0]} active={groups[0].key === picked.key} onClick={() => setPick(ALL)} onIncludedChange={onIncludedChange} />
+						<RailRow
+							group={groups[0]}
+							active={groups[0].key === picked.key}
+							onClick={() => setPick(DROPS_RAIL_ALL)}
+							onIncludedChange={onIncludedChange}
+						/>
 						{parents.map(parent => {
 							const expanded = opened.has(parent.group.key);
 							return (

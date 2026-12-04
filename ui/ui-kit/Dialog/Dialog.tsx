@@ -34,7 +34,10 @@ export interface DialogProps {
 	preventClose?: boolean;
 	/** Keep the dialog in the DOM while closed. */
 	keepMounted?: boolean;
-	/** For a dialog opened from another dialog or a popover, so its backdrop renders over what opened it. A popover opened inside an elevated dialog renders under it. */
+	/**
+	 * For a dialog opened from a popover or a drawer, so its backdrop renders over what opened it; one opened from another
+	 * dialog is raised without it. A popover opened inside an elevated dialog renders under it.
+	 */
 	elevated?: boolean;
 	verticalAlign?: 'top' | 'center';
 	bodyClassName?: string;

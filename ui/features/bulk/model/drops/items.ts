@@ -44,17 +44,21 @@ const sourceOpensTo = (source: UIItemSource, faction: Faction): boolean => {
 	}
 };
 
-/** An item kept for `faction` carries only the sources open to it; an item left with none is dropped. */
-export const dropsFactionItems = (items: readonly UIItem[], faction: Faction): UIItem[] => {
-	const closed = faction === Faction.Horde ? UIItem_FactionRestriction.ALLIANCE_ONLY : UIItem_FactionRestriction.HORDE_ONLY;
+// An item keeps the sources `keep` passes, as itself when it keeps them all; an item left with none is dropped.
+const keepSources = (items: readonly UIItem[], keep: (item: UIItem, source: UIItemSource) => boolean): UIItem[] => {
 	const kept: UIItem[] = [];
 	for (const item of items) {
-		if (faction !== Faction.Unknown && item.factionRestriction === closed) continue;
-		const sources = item.sources.filter(source => sourceOpensTo(source, faction));
+		const sources = item.sources.filter(source => keep(item, source));
 		if (sources.length === 0) continue;
 		kept.push(sources.length === item.sources.length ? item : { ...item, sources });
 	}
 	return kept;
+};
+
+/** An item kept for `faction` carries only the sources open to it; an item left with none is dropped. */
+export const dropsFactionItems = (items: readonly UIItem[], faction: Faction): UIItem[] => {
+	const closed = faction === Faction.Horde ? UIItem_FactionRestriction.ALLIANCE_ONLY : UIItem_FactionRestriction.HORDE_ONLY;
+	return keepSources(items, (item, source) => (faction === Faction.Unknown || item.factionRestriction !== closed) && sourceOpensTo(source, faction));
 };
 
 // Drops lists what a level-60 character still wears; a dungeon's level is its loot's highest required level.
@@ -76,26 +80,19 @@ export const dropsDungeonLevels = (items: readonly UIItem[]): Map<number, number
  * Every raid drop, the drops of a dungeon at `DROPS_MIN_LEVEL` or above, and any other source only on an item that needs
  * that level; an item left with no source is dropped. `levels` is `dropsDungeonLevels` of the whole database.
  */
-export const dropsLevelItems = (items: readonly UIItem[], levels: ReadonlyMap<number, number>): UIItem[] => {
-	const kept: UIItem[] = [];
-	for (const item of items) {
+export const dropsLevelItems = (items: readonly UIItem[], levels: ReadonlyMap<number, number>): UIItem[] =>
+	keepSources(items, (item, { source }) => {
 		const needsLevel = Player.requiredLevelOf(item) >= DROPS_MIN_LEVEL;
-		const sources = item.sources.filter(({ source }) => {
-			if (source.oneofKind !== 'drop') return needsLevel;
-			switch (dropCategory(source.drop.difficulty)) {
-				case 'drop_raid':
-					return true;
-				case 'drop_dungeon':
-					return levels.get(source.drop.zoneId)! >= DROPS_MIN_LEVEL;
-				default:
-					return needsLevel;
-			}
-		});
-		if (sources.length === 0) continue;
-		kept.push(sources.length === item.sources.length ? item : { ...item, sources });
-	}
-	return kept;
-};
+		if (source.oneofKind !== 'drop') return needsLevel;
+		switch (dropCategory(source.drop.difficulty)) {
+			case 'drop_raid':
+				return true;
+			case 'drop_dungeon':
+				return levels.get(source.drop.zoneId)! >= DROPS_MIN_LEVEL;
+			default:
+				return needsLevel;
+		}
+	});
 
 /** The items that fit a gear slot and that the class can equip; a random-suffix item is left out. */
 export const dropsUsableItems = (items: readonly UIItem[], playerSpec: PlayerSpec<any>): UIItem[] =>
@@ -163,9 +160,12 @@ export const dropsItemList = (
 	return { items: listed };
 };
 
+/** Ticked and not worn: an item the run sends. */
+export const dropsPicked = (entry: DropsItem): boolean => entry.included && !entry.worn;
+
 export const dropsPickedItemIds = (list: DropsItemList): number[] =>
 	list.items
-		.filter(entry => entry.included && !entry.worn)
+		.filter(dropsPicked)
 		.map(entry => entry.item.id)
 		.sort((a, b) => a - b);
 
@@ -176,8 +176,9 @@ export const dropsPickedItemIds = (list: DropsItemList): number[] =>
  */
 export const dropsTwoHanderSkipped = (list: DropsItemList, gear: Gear, playerSpec: PlayerSpec<any>): number => {
 	if (gear.getEquippedItem(ItemSlot.ItemSlotMainHand)?.item.handType !== HandType.HandTypeTwoHand) return 0;
-	return list.items.filter(({ item, included, worn }) => {
-		if (!included || worn || item.handType === HandType.HandTypeTwoHand) return false;
+	return list.items.filter(entry => {
+		const { item } = entry;
+		if (!dropsPicked(entry) || item.handType === HandType.HandTypeTwoHand) return false;
 		const slots = getEligibleItemSlots(item).filter(slot => canEquipItem(item, playerSpec, slot));
 		return slots.includes(ItemSlot.ItemSlotMainHand) || slots.includes(ItemSlot.ItemSlotOffHand);
 	}).length;
@@ -235,7 +236,10 @@ export const dropsItemsBySourceParent = (list: DropsItemList, tree: readonly Dro
 };
 
 /** The ticked and the listed items, the worn ones left out of both. */
-export const dropsTickCount = (items: readonly DropsItem[]): { ticked: number; total: number } => {
-	const pickable = items.filter(entry => !entry.worn);
-	return { ticked: pickable.filter(entry => entry.included).length, total: pickable.length };
-};
+export const dropsTickCount = (items: readonly DropsItem[]): { ticked: number; total: number } => ({
+	ticked: items.filter(dropsPicked).length,
+	total: items.filter(entry => !entry.worn).length,
+});
+
+/** The ids of the non-worn items, which a box over them ticks or unticks. */
+export const dropsPickableIds = (items: readonly DropsItem[]): number[] => items.filter(entry => !entry.worn).map(entry => entry.item.id);
