@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/stats"
 )
 
 // A boost for the test: gained at start for 10 s, multiplying spirit regen by mult and adding share to
@@ -128,5 +129,38 @@ func TestManaRegenBoostsOfOneSpellShareTheirMetrics(t *testing.T) {
 	}
 	if want := (ActionID{SpellID: 910400, Tag: manaRegenBoostTag}); player.metrics.ActionID != want || player.metrics.Type != proto.ResourceType_ResourceTypeMana {
 		t.Errorf("the boost row is %v of %v", player.metrics.ActionID, player.metrics.Type)
+	}
+}
+
+// An energize buff's row takes its ticks from its gain to its loss, between two regen ticks too.
+func TestEnergizeRowFollowsTheBuffBetweenTicks(t *testing.T) {
+	const id = 910600
+	ct := newManaTickTest(func(char *Character) *Spell {
+		char.ManaEnergizeMP5(id)
+		return char.RegisterSpell(paidSpellConfig(910499, 0))
+	})
+	ct.start()
+	unit := &ct.fw.Unit
+	unit.SpendMana(ct.sim, 5000, unit.NewManaMetrics(ActionID{SpellID: 910498}))
+	before := unit.CurrentMana()
+	// The parser's order: the fields first, then the MP5, whose change credits the regen so far.
+	energize := func(mp5 float64) {
+		unit.PseudoStats.EnergizeMP5 += mp5
+		*unit.ManaEnergizeMP5(id) += mp5
+		unit.AddStatDynamic(ct.sim, stats.MP5, mp5)
+	}
+	ct.runUntil(time.Second)
+	energize(50)
+	ct.runUntil(12050 * time.Millisecond)
+	energize(-50)
+	ct.runUntil(15 * time.Second)
+
+	// 15 s of 10 mana a second of spirit regen; 11.05 s of 50 MP5.
+	own, ticked := unit.manaNotCastingMetrics.Gain, unit.manaEnergizes[0].metrics.Gain
+	if math.Abs(own-150) > 1e-6 || math.Abs(ticked-110.5) > 1e-6 {
+		t.Errorf("the regen row recorded %v and the energize row %v, want 150 and 110.5", own, ticked)
+	}
+	if gained := unit.CurrentMana() - before; math.Abs(gained-own-ticked) > 1e-6 {
+		t.Errorf("the unit gained %v, but the rows add up to %v", gained, own+ticked)
 	}
 }
