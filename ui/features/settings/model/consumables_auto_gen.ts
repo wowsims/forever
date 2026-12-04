@@ -284,6 +284,7 @@ export const MagebloodElixir = { id: 20007 };
 export const HeavyCrocoliskStew = { id: 20074 };
 export const SpiritOfZanza = { id: 20079 };
 export const SmokedDesertDumplings = { id: 20452 };
+export const DarkRune = { id: 20520 };
 export const RumseyRumLight = { id: 20709 };
 export const MinorWizardOil = { id: 20744 };
 export const MinorManaOil = { id: 20745 };

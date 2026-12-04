@@ -111,8 +111,11 @@ describe('buildCastLogs', () => {
 		expect(castLogs.map(log => log.travelTime.toFixed(2))).toEqual(['0.20', '0.20']);
 	});
 
-	it("puts Demonic Rune's hit on its user under the rune's use", async () => {
-		const lines = [...cast(1.0, '{ItemID: 12662}'), hit(1.0, 1000, '{ItemID: 12662, Tag: 1}')];
+	it.each([
+		['Demonic Rune', 12662],
+		['Dark Rune', 20520],
+	])("puts %s's hit on its user under the rune's use", async (_name, itemId) => {
+		const lines = [...cast(1.0, `{ItemID: ${itemId}}`), hit(1.0, 1000, `{ItemID: ${itemId}, Tag: 1}`)];
 
 		const castLogs = await castLogsOf(lines);
 
