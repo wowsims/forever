@@ -57,7 +57,7 @@ export const BulkResultSlots = ({ gear, currentGear, label, slotNames = true }: 
 	return (
 		<>
 			{cells}
-			<div className="flex min-w-0 items-center pl-1">{label}</div>
+			<div className="flex min-w-0 flex-1 items-center pl-1">{label}</div>
 		</>
 	);
 };

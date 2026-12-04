@@ -1416,6 +1416,12 @@
 					"zone": "Zone",
 					"combined": "Combined gain"
 				},
+				"item_order": {
+					"gain": "Gain",
+					"slot": "Slot"
+				},
+				"slot_upgrades_one": "{{count}} upgrade",
+				"slot_upgrades_other": "{{count}} upgrades",
 				"run_again": "Run Drops again",
 				"combined_gain": "Combined gain",
 				"combined_help": "About the combined gain",

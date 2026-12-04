@@ -1,9 +1,10 @@
 import type { Faction } from '@generated/proto/common';
 import i18n from '@i18n/config';
-import { translateSlotName } from '@i18n/localization';
+import { translateBulkSlotName, translateSlotName } from '@i18n/localization';
 import type { BulkDropsCombined, BulkRankedResult, BulkResults } from '@sim/bulk/types';
+import { getBulkPlayerCanDualWield } from '@sim/bulk/utils';
 import { useSimHost } from '@sim/context/SimHostContext';
-import { BULK_DROPS_ORDERS, type BulkDropsOrder, type BulkDropsView } from '@sim/state/sim_store';
+import { BULK_DROPS_ITEM_ORDERS, BULK_DROPS_ORDERS, type BulkDropsItemOrder, type BulkDropsOrder, type BulkDropsView } from '@sim/state/sim_store';
 import { formatDeltaText, formatSignificance } from '@sim/utils/format';
 import { percentOf } from '@sim/utils/math';
 import { Button } from '@ui-kit/Button';
@@ -27,11 +28,12 @@ import {
 	dropsRowDetails,
 	dropsRowDps,
 	dropsRunGroups,
+	dropsSlotSections,
 	dropsSourceText,
 	dropsSummary,
 	topUpgrade,
 } from '../../model/drops/results';
-import { setDropsOrder, setDropsView } from '../../model/drops/settings';
+import { setDropsItemOrder, setDropsOrder, setDropsView } from '../../model/drops/settings';
 import { equipAndToast } from '../../model/results/results';
 import { baselineSignificance, rowConf95 } from '../../model/results/tie_chains';
 import { runBulkBatch } from '../../model/run/run';
@@ -41,6 +43,7 @@ import { BulkResultSlots } from '../BulkResults/BulkResultSlots';
 import { BulkResultsCsvButton } from '../BulkResultsCsvButton';
 import { DropsBossCardView } from '../DropsBossCard';
 import { DropsItemLabel } from '../DropsItemLabel';
+import { DropsSlotSection } from '../DropsSlotSection';
 import { DropsSummaryView } from '../DropsSummary';
 
 const t = (key: string) => i18n.t(`bulk_tab.drops.results.${key}`);
@@ -53,10 +56,16 @@ export interface DropsResultsViewProps {
 	order: BulkDropsOrder;
 	orders: readonly BulkDropsOrder[];
 	onOrderChange: (order: BulkDropsOrder) => void;
+	/** The Items view's order. */
+	itemOrder: BulkDropsItemOrder;
+	onItemOrderChange: (order: BulkDropsItemOrder) => void;
 	/** The source the Items view is narrowed to; null shows every item. */
 	filter: { label: string; onClear: () => void } | null;
 	cards: ReactNode;
+	/** The Items view's rows; by slot, the current gear's row alone, above the sections. */
 	rows: ReactNode;
+	/** The Items view's slot sections, shown by slot only, two per row from `xl`. */
+	sections: ReactNode;
 	/** At the end of the view switch's row, such as the CSV export. */
 	actions?: ReactNode;
 }
@@ -72,7 +81,21 @@ const DropsNextUpgradeNote = () => {
 	return <ToastArea manager={manager} inline testId="drops-next-upgrade-note" />;
 };
 
-export const DropsResultsView = ({ summary, view, onViewChange, order, orders, onOrderChange, filter, cards, rows, actions }: DropsResultsViewProps) => (
+export const DropsResultsView = ({
+	summary,
+	view,
+	onViewChange,
+	order,
+	orders,
+	onOrderChange,
+	itemOrder,
+	onItemOrderChange,
+	filter,
+	cards,
+	rows,
+	sections,
+	actions,
+}: DropsResultsViewProps) => (
 	<div className="grid content-start gap-4" data-testid="drops-results">
 		<DropsNextUpgradeNote />
 		{summary}
@@ -100,6 +123,18 @@ export const DropsResultsView = ({ summary, view, onViewChange, order, orders, o
 					onChange={onOrderChange}
 				/>
 			)}
+			{view === 'items' && (
+				<ChoiceField
+					id="drops-item-order"
+					label={t('order_label')}
+					layout="inline"
+					size="sm"
+					testId="drops-item-order"
+					options={BULK_DROPS_ITEM_ORDERS.map(value => ({ value, label: t(`item_order.${value}`) }))}
+					value={itemOrder}
+					onChange={onItemOrderChange}
+				/>
+			)}
 			{view === 'items' && filter && (
 				<Chip
 					testId="drops-source-filter"
@@ -116,7 +151,14 @@ export const DropsResultsView = ({ summary, view, onViewChange, order, orders, o
 			)}
 			{actions && <div className="ms-auto">{actions}</div>}
 		</div>
-		{view === 'bosses' ? <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">{cards}</div> : <div>{rows}</div>}
+		{view === 'bosses' ? (
+			<div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">{cards}</div>
+		) : (
+			<div>
+				{rows}
+				{itemOrder === 'slot' && <div className="grid grid-cols-1 gap-2 xl:grid-cols-2">{sections}</div>}
+			</div>
+		)}
 	</div>
 );
 
@@ -146,6 +188,7 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 	const { player } = host;
 	const view = useBulkState(slice => slice.dropsView);
 	const storedOrder = useBulkState(slice => slice.dropsOrder);
+	const itemOrder = useBulkState(slice => slice.dropsItemOrder);
 	const [source, setSource] = useState<string | null>(null);
 	// A new run's results open unfiltered.
 	const [shownResults, setShownResults] = useState(results);
@@ -168,6 +211,11 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 	const ordered = useMemo(() => dropsOrderedGroups(groups, order, iterations, combined), [groups, order, iterations, combined]);
 	const chains = useMemo(() => dropsItemChains(results, items, { source, groups }), [results, items, source, groups]);
 	const rowDetails = useMemo(() => dropsRowDetails(results, runKeys, names, itemById), [results, runKeys, names, itemById]);
+	const canDualWield = getBulkPlayerCanDualWield(player);
+	const slotSections = useMemo(
+		() => (itemOrder === 'slot' ? dropsSlotSections(results, items, { source, groups, rowDetails, canDualWield }) : []),
+		[itemOrder, results, items, source, groups, rowDetails, canDualWield],
+	);
 
 	const pct = (gain: number) => percentOf(gain, current.dpsMetrics.avg);
 	const nameOf = (id: number) => dropsItemName(id, itemById);
@@ -277,10 +325,15 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 			order={order}
 			orders={orders}
 			onOrderChange={next => setDropsOrder(player, next)}
+			itemOrder={itemOrder}
+			onItemOrderChange={next => setDropsItemOrder(player, next)}
 			filter={source === null ? null : { label: dropsSourceText(source, names), onClear: () => setSource(null) }}
 			cards={cards}
 			actions={<BulkResultsCsvButton />}
-			rows={<BulkRankingList key={source ?? ''} chains={chains} renderRow={renderRow} />}
+			rows={itemOrder === 'gain' ? <BulkRankingList key={source ?? ''} chains={chains} renderRow={renderRow} /> : renderRow(current)}
+			sections={slotSections.map(({ slot, ...section }) => (
+				<DropsSlotSection key={slot} label={translateBulkSlotName(slot)} {...section} renderRow={renderRow} />
+			))}
 		/>
 	);
 };

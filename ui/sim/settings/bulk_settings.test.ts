@@ -12,6 +12,7 @@ import {
 	loadStoredBulkDropsCombinedGain,
 	loadStoredBulkDropsExcluded,
 	loadStoredBulkDropsFilters,
+	loadStoredBulkDropsItemOrder,
 	loadStoredBulkDropsOrder,
 	loadStoredBulkDropsSources,
 	loadStoredBulkDropsView,
@@ -21,6 +22,7 @@ import {
 	storeBulkDropsCombinedGain,
 	storeBulkDropsExcluded,
 	storeBulkDropsFilters,
+	storeBulkDropsItemOrder,
 	storeBulkDropsOrder,
 	storeBulkDropsSources,
 	storeBulkDropsView,
@@ -133,6 +135,18 @@ describe('Drops storage', () => {
 		setRaw(player, 'bulk-drops-order.v1', 'boss');
 
 		expect(loadStoredBulkDropsOrder(player)).toBeNull();
+	});
+
+	it('loads the Items order it stored per spec, and an unknown one as nothing stored', () => {
+		const player = playerOn();
+		expect(loadStoredBulkDropsItemOrder(player)).toBeNull();
+		storeBulkDropsItemOrder(player, 'slot');
+		expect(loadStoredBulkDropsItemOrder(player)).toBe('slot');
+		expect(player.sim.env.storage.getItem(specStorageKey(PlayerSpecs.DpsWarrior, 'bulk-drops-item-order.v1'))).toBe('slot');
+
+		setRaw(player, 'bulk-drops-item-order.v1', 'zone');
+
+		expect(loadStoredBulkDropsItemOrder(player)).toBeNull();
 	});
 
 	it('loads the Combined gain tick it stored, and anything else as nothing stored', () => {

@@ -1,6 +1,7 @@
 import type { Faction, ItemSlot } from '@generated/proto/common';
 import type { UIItem } from '@generated/proto/ui';
 import type { BulkDropsCombined, BulkRankedResult, BulkResults, TopGearResult } from '@sim/bulk/types';
+import { type BulkSimItemSlot, getBulkItemSlotFromSlot } from '@sim/bulk/utils';
 import type { Database } from '@sim/proto/database';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import type { Gear } from '@sim/proto/gear';
@@ -278,26 +279,64 @@ export const dropsOrderedGroups = (
 	}
 };
 
-/**
- * The Items view's chains: the current gear's row and each item's proven upgrade rows, or its best row when it has none;
- * one source's items only when `source` is given, as its card in `groups` holds them.
- */
+// The rows the Items view shows, largest gain first: the current gear's row and each item's proven upgrade rows, or its
+// best row when it has none; one source's items only when `source` is given, as its card in `groups` holds them.
+const dropsItemRows = (
+	results: BulkResults,
+	items: readonly DropsResultItem[],
+	{ source, groups }: { source: string | null; groups: readonly DropsSourceGroup[] },
+): BulkRankedResult[] => {
+	const shown = source === null ? items : (groups.find(group => group.key === source)?.items ?? []);
+	const kept = new Set([results.originalGearResults, ...shown.flatMap(entry => (entry.upgrade ? entry.upgradeRows : [entry.best]))]);
+	return byGain(
+		results.chains.flat().filter(row => kept.has(row)),
+		results.originalGearResults,
+	);
+};
+
+/** The Items view's chains by gain, over the rows it shows; one source's items only when `source` is given. */
 export const dropsItemChains = (
 	results: BulkResults,
 	items: readonly DropsResultItem[],
 	options: { source: string | null; groups: readonly DropsSourceGroup[] },
-): BulkRankedResult[][] => {
-	const { source, groups } = options;
-	const shown = source === null ? items : (groups.find(group => group.key === source)?.items ?? []);
-	const kept = new Set([results.originalGearResults, ...shown.flatMap(entry => (entry.upgrade ? entry.upgradeRows : [entry.best]))]);
-	return buildTieChains(
-		byGain(
-			results.chains.flat().filter(row => kept.has(row)),
-			results.originalGearResults,
-		),
-		results.originalGearResults,
-		results.iterations,
-	);
+): BulkRankedResult[][] => buildTieChains(dropsItemRows(results, items, options), results.originalGearResults, results.iterations);
+
+export interface DropsSlotSection {
+	slot: BulkSimItemSlot;
+	/** The items with a proven upgrade among the section's rows, counted once however many slots they upgrade. */
+	upgrades: number;
+	/** Largest gain first, tied rows chained within the section alone. */
+	chains: BulkRankedResult[][];
+}
+
+/**
+ * The Items view by slot: the rows `dropsItemChains` shows but the current gear's, one section per slot group the new
+ * item sits in, in equipment order, as the items dialog groups them. A dual wielder's hands are one group.
+ */
+export const dropsSlotSections = (
+	results: BulkResults,
+	items: readonly DropsResultItem[],
+	options: {
+		source: string | null;
+		groups: readonly DropsSourceGroup[];
+		rowDetails: ReadonlyMap<BulkRankedResult, DropsRowDetails>;
+		canDualWield: boolean;
+	},
+): DropsSlotSection[] => {
+	const { rowDetails, canDualWield } = options;
+	const upgradeRows = new Set(items.flatMap(entry => entry.upgradeRows));
+	const rowsBySlot = new Map<BulkSimItemSlot, BulkRankedResult[]>();
+	for (const row of dropsItemRows(results, items, options)) {
+		const { slot } = rowDetails.get(row)!;
+		if (slot !== undefined) pushTo(rowsBySlot, getBulkItemSlotFromSlot(slot, canDualWield), row);
+	}
+	return [...rowsBySlot]
+		.sort(([a], [b]) => a - b)
+		.map(([slot, rows]) => ({
+			slot,
+			upgrades: new Set(rows.filter(row => upgradeRows.has(row)).map(row => rowDetails.get(row)!.newItem!.id)).size,
+			chains: buildTieChains(rows, null, results.iterations),
+		}));
 };
 
 export interface DropsSummary {

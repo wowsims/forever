@@ -10,6 +10,7 @@ import {
 	loadStoredBulkDropsCombinedGain,
 	loadStoredBulkDropsExcluded,
 	loadStoredBulkDropsFilters,
+	loadStoredBulkDropsItemOrder,
 	loadStoredBulkDropsOrder,
 	loadStoredBulkDropsSources,
 	loadStoredBulkDropsView,
@@ -68,6 +69,7 @@ const loadSettings = (player: Player<any>) => {
 	patchStored(loadStoredBulkDropsExcluded(player), dropsExcluded => ({ dropsExcluded }));
 	patchStored(loadStoredBulkDropsView(player), dropsView => ({ dropsView }));
 	patchStored(loadStoredBulkDropsOrder(player), dropsOrder => ({ dropsOrder }));
+	patchStored(loadStoredBulkDropsItemOrder(player), dropsItemOrder => ({ dropsItemOrder }));
 	patchStored(loadStoredBulkDropsFilters(player), dropsFilters => ({ dropsFilters }));
 	patchStored(loadStoredBulkDropsCombinedGain(player), dropsCombinedGain => ({ dropsCombinedGain }));
 	patchStored(loadStoredBulkMode(player), mode => ({ mode }));

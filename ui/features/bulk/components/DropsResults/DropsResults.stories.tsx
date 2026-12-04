@@ -1,12 +1,10 @@
-import { wowheadIconUrl } from '@sim/proto/wowhead';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { dropsCardsFixture, type DropsRowFixture, dropsRowsFixture } from '@testing/storybook/fixtures/bulk-drops';
-import { ItemCell, ItemCellIcon } from '@ui-kit/ItemCell';
+import { dropsCardsFixture, dropsRowsFixture } from '@testing/storybook/fixtures/bulk-drops';
+import { dropsResultRow as row } from '@testing/storybook/fixtures/bulk-result-cells';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
-import { BulkResultRowView } from '../BulkResults/BulkResultRow';
 import { DropsBossCardView } from '../DropsBossCard';
-import { DropsItemLabel } from '../DropsItemLabel';
+import { DropsSlotSection } from '../DropsSlotSection';
 import { DropsSummaryView } from '../DropsSummary';
 import { DropsResultsView } from './DropsResults';
 
@@ -14,26 +12,6 @@ const ORDERS = ['recommended', 'gain', 'upgrades', 'zone'] as const;
 
 const cards = dropsCardsFixture();
 const rows = dropsRowsFixture();
-
-// The real row fills every slot from the database; a story draws only the new item's cell, beside its label.
-const row = ({ label, ...props }: DropsRowFixture, key: number) => (
-	<BulkResultRowView key={key} showDamage onEquip={fn()} {...props}>
-		{label && (
-			<div className="flex min-w-0 items-center gap-2">
-				<ItemCell
-					className="ui-bulk-result-item ui-bulk-item-cell mb-0 p-0 [&_.ui-item-picker-labels-container]:hidden"
-					icon={
-						<ItemCellIcon ilvl={label.item.ilvl}>
-							<a className="ui-item-picker-icon" style={{ backgroundImage: `url('${wowheadIconUrl(label.item.item.icon, 'large')}')` }} />
-						</ItemCellIcon>
-					}
-					name={label.item.item.name}
-				/>
-				<DropsItemLabel {...label} />
-			</div>
-		)}
-	</BulkResultRowView>
-);
 
 const summary = (
 	<DropsSummaryView
@@ -54,11 +32,20 @@ const meta = {
 		order: 'recommended',
 		orders: ORDERS,
 		onOrderChange: fn(),
+		itemOrder: 'gain',
+		onItemOrderChange: fn(),
 		filter: null,
 		cards: cards.map(card => <DropsBossCardView key={card.label.label} {...card} />),
 		rows: rows.map(row),
+		sections: null,
 	},
-	argTypes: { summary: { control: false }, cards: { control: false }, rows: { control: false }, filter: { control: false } },
+	argTypes: {
+		summary: { control: false },
+		cards: { control: false },
+		rows: { control: false },
+		sections: { control: false },
+		filter: { control: false },
+	},
 } satisfies Meta<typeof DropsResultsView>;
 
 export default meta;
@@ -87,6 +74,26 @@ export const ItemsTwoUpgradeRows: Story = {
 	args: {
 		view: 'items',
 		rows: [rows[0], rows[1], { ...rows[1], label: { ...rows[1].label!, slot: 'Finger 2' }, avg: 762.1 }, ...rows.slice(2)].map(row),
+	},
+};
+
+/** By slot: the current gear's row on top, then a box per slot group, best gain first within it, two per row from `xl`. */
+export const ItemsBySlot: Story = {
+	args: {
+		view: 'items',
+		itemOrder: 'slot',
+		rows: row(rows[3], 3),
+		sections: [
+			<DropsSlotSection key="hands" label="Hands" upgrades={1} chains={[[rows[2]], [rows[4]]]} renderRow={row} />,
+			<DropsSlotSection
+				key="rings"
+				label="Rings"
+				upgrades={1}
+				chains={[[rows[1], { ...rows[1], label: { ...rows[1].label!, slot: 'Finger 2' }, avg: 764.2 }]]}
+				renderRow={row}
+			/>,
+			<DropsSlotSection key="weapons" label="Weapons" upgrades={1} chains={[[rows[0]]]} renderRow={row} />,
+		],
 	},
 };
 

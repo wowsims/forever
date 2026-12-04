@@ -233,6 +233,10 @@ export type BulkDropsView = (typeof BULK_DROPS_VIEWS)[number];
 export const BULK_DROPS_ORDERS = ['recommended', 'gain', 'upgrades', 'zone', 'combined'] as const;
 export type BulkDropsOrder = (typeof BULK_DROPS_ORDERS)[number];
 
+// How the Items view orders its rows: by gain alone, or in a section per slot group.
+export const BULK_DROPS_ITEM_ORDERS = ['gain', 'slot'] as const;
+export type BulkDropsItemOrder = (typeof BULK_DROPS_ITEM_ORDERS)[number];
+
 // Bulk (batch) sim tab, one slice per player. The autosave and the combination
 // count react to the `v` counters, never to the entry: the run fields are
 // written without a bump because the combination count writes them itself.
@@ -260,6 +264,7 @@ export interface BulkSlice {
 	dropsExcluded: readonly number[];
 	dropsView: BulkDropsView;
 	dropsOrder: BulkDropsOrder;
+	dropsItemOrder: BulkDropsItemOrder;
 	// What the Drops items dialog shows, never what runs; null until set, which reads as the class's defaults.
 	dropsFilters: DatabaseFilters | null;
 	// Whether a Drops run sims each source card's upgrades together once the single items are done.

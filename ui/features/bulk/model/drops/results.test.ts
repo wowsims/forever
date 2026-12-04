@@ -1,6 +1,7 @@
 import { Faction, HandType, ItemSlot, ItemType } from '@generated/proto/common';
 import { type UIItem, UIItem_FactionRestriction, UIItemSource } from '@generated/proto/ui';
 import type { BulkDropsCombined, BulkRankedResult, BulkResults, TopGearResult } from '@sim/bulk/types';
+import { BulkSimItemSlot } from '@sim/bulk/utils';
 import type { Database } from '@sim/proto/database';
 import { Gear } from '@sim/proto/gear';
 import { ROUND_Z95 } from '@sim/wasm/rounds_constants_auto_gen';
@@ -36,6 +37,7 @@ import {
 	dropsRowDetails,
 	dropsRowDps,
 	dropsRunGroups,
+	dropsSlotSections,
 	type DropsSourceGroup,
 	dropsSourceText,
 	dropsSummary,
@@ -320,6 +322,55 @@ describe('dropsItemChains', () => {
 		// The chest's paired error ties it with the current gear once nothing ranks between them.
 		const drakkisath = dropsItemChains(RESULTS, ITEM_RESULTS, { source: DRAKKISATH_KEY, ...chainOptions });
 		expect(drakkisath.map(chain => chain.map(row => row.dpsMetrics.avg))).toEqual([[758, DROPS_CURRENT_DPS]]);
+	});
+});
+
+describe('dropsSlotSections', () => {
+	const sectionsOf = (results: BulkResults, options: { source?: string | null; canDualWield?: boolean } = {}) => {
+		const { items, groups, runKeys } = runOf(results);
+		return dropsSlotSections(results, items, {
+			source: options.source ?? null,
+			groups,
+			rowDetails: dropsRowDetails(results, runKeys, names, itemById),
+			canDualWield: options.canDualWield ?? true,
+		});
+	};
+	const shape = (sections: ReturnType<typeof sectionsOf>) =>
+		sections.map(({ slot, upgrades, chains }) => ({ slot, upgrades, avgs: chains.map(chain => chain.map(row => row.dpsMetrics.avg)) }));
+
+	it('groups the shown rows by the slot group of their new item, in equipment order, best gain first, the current gear left out', () => {
+		// The ring upgrades in both slots and counts once; the chest sits inside its paired error, and the two-hander loses.
+		expect(shape(sectionsOf(RESULTS))).toEqual([
+			{ slot: BulkSimItemSlot.ItemSlotHead, upgrades: 1, avgs: [[755]] },
+			{ slot: BulkSimItemSlot.ItemSlotChest, upgrades: 0, avgs: [[758]] },
+			{ slot: BulkSimItemSlot.ItemSlotHands, upgrades: 1, avgs: [[760]] },
+			{ slot: BulkSimItemSlot.ItemSlotWaist, upgrades: 1, avgs: [[756]] },
+			{ slot: BulkSimItemSlot.ItemSlotFinger, upgrades: 1, avgs: [[767.5], [762.1]] },
+			{ slot: BulkSimItemSlot.ItemSlotHandWeapon, upgrades: 1, avgs: [[765], [740]] },
+		]);
+	});
+
+	it('puts the hands apart for a class that does not dual wield', () => {
+		expect(sectionsOf(RESULTS, { canDualWield: false }).map(section => section.slot)).toContain(BulkSimItemSlot.ItemSlotMainHand);
+		expect(sectionsOf(RESULTS, { canDualWield: false }).map(section => section.slot)).not.toContain(BulkSimItemSlot.ItemSlotHandWeapon);
+	});
+
+	it('narrows the sections to one source’s items, and shows no section that holds none', () => {
+		expect(shape(sectionsOf(RESULTS, { source: RIVENDARE_KEY }))).toEqual([
+			{ slot: BulkSimItemSlot.ItemSlotHandWeapon, upgrades: 1, avgs: [[765], [740]] },
+		]);
+	});
+
+	it('ties rows only within their section', () => {
+		const results = rank([
+			paired(wearing({ [ItemSlot.ItemSlotFinger1]: RING }), 767.5, { tieGroup: 1 }),
+			paired(FELSTRIKER_GEAR, 765, { tieGroup: 1 }),
+			paired(wearing({ [ItemSlot.ItemSlotFinger2]: RING }), 762.1, { tieGroup: 1 }),
+		]);
+		const { items } = runOf(results);
+		expect(dropsItemChains(results, items, { source: null, groups: [] }).map(chain => chain.length)).toEqual([3, 1]);
+
+		expect(shape(sectionsOf(results)).map(section => section.avgs)).toEqual([[[767.5, 762.1]], [[765]]]);
 	});
 });
 

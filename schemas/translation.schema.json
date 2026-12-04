@@ -5028,6 +5028,25 @@
 									"additionalProperties": false,
 									"required": ["recommended", "gain", "upgrades", "zone", "combined"]
 								},
+								"item_order": {
+									"type": "object",
+									"properties": {
+										"gain": {
+											"type": "string"
+										},
+										"slot": {
+											"type": "string"
+										}
+									},
+									"additionalProperties": false,
+									"required": ["gain", "slot"]
+								},
+								"slot_upgrades_one": {
+									"type": "string"
+								},
+								"slot_upgrades_other": {
+									"type": "string"
+								},
 								"run_again": {
 									"type": "string"
 								},
@@ -5075,6 +5094,9 @@
 								"next_upgrade_note",
 								"order_label",
 								"order",
+								"item_order",
+								"slot_upgrades_one",
+								"slot_upgrades_other",
 								"run_again",
 								"combined_gain",
 								"combined_help",

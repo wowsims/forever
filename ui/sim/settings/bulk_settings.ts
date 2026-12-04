@@ -16,9 +16,11 @@ import type { IMessageType } from '@protobuf-ts/runtime';
 import { BulkSimItemSlot } from '../bulk/constants_auto_gen';
 import type { Player } from '../player/player';
 import {
+	BULK_DROPS_ITEM_ORDERS,
 	BULK_DROPS_ORDERS,
 	BULK_DROPS_VIEWS,
 	BULK_MODES,
+	type BulkDropsItemOrder,
 	type BulkDropsOrder,
 	type BulkDropsView,
 	type BulkMode,
@@ -40,6 +42,7 @@ const BULK_DROPS_SOURCES_STORAGE_KEY = 'bulk-drops-sources.v1';
 const BULK_DROPS_EXCLUDED_STORAGE_KEY = 'bulk-drops-excluded.v1';
 const BULK_DROPS_VIEW_STORAGE_KEY = 'bulk-drops-view.v1';
 const BULK_DROPS_ORDER_STORAGE_KEY = 'bulk-drops-order.v1';
+const BULK_DROPS_ITEM_ORDER_STORAGE_KEY = 'bulk-drops-item-order.v1';
 const BULK_DROPS_FILTERS_STORAGE_KEY = 'bulk-drops-filters.v1';
 const BULK_DROPS_COMBINED_GAIN_STORAGE_KEY = 'bulk-drops-combined-gain.v1';
 const BULK_MODE_STORAGE_KEY = 'bulk-mode.v1';
@@ -68,6 +71,7 @@ const initialBulkSlice = (): BulkSlice => ({
 	dropsExcluded: [],
 	dropsView: 'bosses',
 	dropsOrder: 'recommended',
+	dropsItemOrder: 'gain',
 	dropsFilters: null,
 	dropsCombinedGain: false,
 	mode: 'gear',
@@ -226,6 +230,11 @@ export const loadStoredBulkDropsOrder = (player: Player<any>): BulkDropsOrder | 
 	loadStoredChoice(player, BULK_DROPS_ORDER_STORAGE_KEY, BULK_DROPS_ORDERS);
 
 export const storeBulkDropsOrder = (player: Player<any>, order: BulkDropsOrder) => writeStored(player, BULK_DROPS_ORDER_STORAGE_KEY, order);
+
+export const loadStoredBulkDropsItemOrder = (player: Player<any>): BulkDropsItemOrder | null =>
+	loadStoredChoice(player, BULK_DROPS_ITEM_ORDER_STORAGE_KEY, BULK_DROPS_ITEM_ORDERS);
+
+export const storeBulkDropsItemOrder = (player: Player<any>, order: BulkDropsItemOrder) => writeStored(player, BULK_DROPS_ITEM_ORDER_STORAGE_KEY, order);
 
 // Null when nothing is stored and when the blob does not parse: empty filters would hide every item.
 export const loadStoredBulkDropsFilters = (player: Player<any>): DatabaseFilters | null =>

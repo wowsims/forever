@@ -26,8 +26,10 @@ export const DropsItemLabel = ({ item, slot, sources }: DropsItemLabelProps) => 
 		</span>
 		<EnchantLabel className="ui-item-picker-label-muted tracking-normal" testId="drops-item-enchant" enchant={item.enchant} />
 		<span className="flex min-w-0 items-center gap-1 text-xs text-muted">
-			{slot}
-			{sources.length > 0 && ' · '}
+			<span className="shrink-0">
+				{slot}
+				{sources.length > 0 && ' · '}
+			</span>
 			<DropsSourceList sources={sources} />
 		</span>
 	</div>

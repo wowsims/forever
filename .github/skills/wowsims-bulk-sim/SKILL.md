@@ -49,18 +49,18 @@ paths and TypeScript adds no floats.
 - Drops mode, `ui/features/bulk/model/drops/`: `sources.ts` (the source leaf keys, labels and tree), `items.ts` (the
   pickable list), `filters.ts` (the items dialog's search and filters), `settings.ts` (the setters and
   `dropsRequestSettings`), `results.ts` (`dropsGap`, rows grouped by
-  item and by source), `combined.ts` (the Combined gain sets), `rail.ts` (the items dialog's rail groups and the entries
+  item, by source and, for the Items view by slot, by slot group), `combined.ts` (the Combined gain sets), `rail.ts` (the items dialog's rail groups and the entries
   the arrow keys reach, `dropsRailKeys`), `cache.ts` (the run's cache read, merge and write; the
   store and its key are `ui/sim/cache/drops_cache.ts`). Components under `ui/features/bulk/components/`: `DropsSetup` (`DropsSources` tree,
   `DropsItemsCard` summary, `DropsItemsDialog`), `DropsRunCount`, `DropsResults` (`DropsSummary`, `DropsBossCard`,
-  `DropsItemLabel`), and the parts they share: `DropsTickRow` (a row with a tick box: the Sources tree's parent rows,
+  `DropsItemLabel`, `DropsSlotSection`), and the parts they share: `DropsTickRow` (a row with a tick box: the Sources tree's parent rows,
   whose leaf rows keep a `BooleanPicker`, and the items dialog's rail), `DropsSourceList` (an item's first source, and
   every source behind a `+N` popover) and `DropsItemIcon` (an item's
   framed icon with its item level). `TotalIterations` is the run card's iterations row and `BulkCountRow` its count
   rows, shared by Gear, Builds and Drops, and
   `BulkDpsCell` the DPS, margin and difference of a Gear, Builds or Drops result row. A Drops result row is Gear's
   (`BulkResultRowView`), and `BulkResultSlots` draws the slot cells of both. `BulkRankingList` is the ranking of every
-  mode, Gear's and Builds' in `BulkResults` and Drops' Items view: one measured `VirtualList` entry per ranking, a row
+  mode, Gear's and Builds' in `BulkResults` and Drops' Items view by gain: one measured `VirtualList` entry per ranking, a row
   or a `BulkResultTieGroup`, since a tie group, a note or a wrapped name changes its height. The list draws the gap and
   the rule between entries, as a row alone in its entry has no sibling to draw them against, and the rows inside a tie
   group draw their own.
@@ -383,11 +383,13 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   set); `Player.passesItemFilters` holds the checks both lists run, here for each item's first slot. Search and filters
   only change what the dialog shows: a ticked item they hide stays ticked and is sent, and neither reaches
   `BulkSettings`, the seed or the count.
-  Six keys store the Drops picks per spec: `bulk-drops-sources.v1` (the ticked leaf keys, sorted),
+  Seven keys store the Drops picks per spec: `bulk-drops-sources.v1` (the ticked leaf keys, sorted),
   `bulk-drops-excluded.v1` (item ids unticked under them), `bulk-drops-view.v1` (`bosses` or `items`),
-  `bulk-drops-order.v1` (the Bosses view's order, `BULK_DROPS_ORDERS`), `bulk-drops-filters.v1` (the dialog's filters)
+  `bulk-drops-order.v1` (the Bosses view's order, `BULK_DROPS_ORDERS`), `bulk-drops-item-order.v1` (the Items view's
+  order, `BULK_DROPS_ITEM_ORDERS`: `gain` until set, or `slot`), `bulk-drops-filters.v1` (the dialog's filters)
   and `bulk-drops-combined-gain.v1` (`true` or `false`, the Combined gain tick in `DropsRunCount`, off until set). The
-  sources and excluded ids bump `settings` so the count refreshes; the view, the order, the filters and the tick do not.
+  sources and excluded ids bump `settings` so the count refreshes; the view, both orders, the filters and the tick do
+  not.
 - The Drops request (`dropsRequestSettings`) is `BulkSettings` with `single_change` on, the picked item ids as `items`
   and Gear's enchant pool (`enchantPresetPool`). It sends `rankToBaseline`, so the ranking shows every candidate and
   returns each once in `top_results`, and the run ranks every returned row (`rankEncounterResults` with 0).
@@ -413,14 +415,21 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   `DropsItemLabel` beside its slot, in the `BulkRankingList` all modes share; the current gear's row and, per item, every
   row that is a proven upgrade (a ring upgrading in both slots lists both) or its best row when none is, filtered by the
   one source a card click picked; that click switches the
-  stored view to Items, and the filter is not stored). Every % and every delta uses `dropsGap`, the paired difference
+  stored view to Items, and the filter is not stored). Its Order by is Gain, every row by `dropsGap` with the current
+  gear's at its rank, or Slot (`dropsSlotSections`): the current gear's row on top as the reference, then one
+  `DropsSlotSection` box per slot group a shown row's new item sits in, two per row from `xl`, in `BulkSimItemSlot` order with the dialog's groups
+  and labels (`getBulkItemSlotFromSlot`, so a dual wielder's hands are Weapons, after Ranged), each counting its items
+  with a proven upgrade, an item once however many of its rows upgrade. Rows go by `dropsGap` within a group, and tie
+  groups are chained per group and drawn inside its box (`BulkResultTieGroup`'s `boxed`). The sections render whole,
+  outside the virtual list, as a run holds a few hundred rows at most. Every % and every delta uses `dropsGap`, the paired difference
   (`paired_dps_diff_to_baseline`) on a row with a paired error and a paired difference, 0 on a row that sims as the
   current gear (`simsAsBaseline`), and the gap between the averages only on any other row, never
   `row.avg - current.avg`: a cached row pairs with the baseline of the run that stored it, and a row ends at its own
   count while the baseline runs on, so its average can sit below the current gear's while its paired difference is an
   upgrade. A paired row, and one that sims as the current gear, shows the current gear's DPS plus its `dropsGap`,
   ± `ROUND_Z95` × its paired error; the current gear's row and any other row show their own mean and ±
-  (`dropsRowDps`). The items, an item's rows and the Items view's rows go by `dropsGap`, largest first. The CSV's
+  (`dropsRowDps`). The items, an item's rows and the Items view's rows go by `dropsGap`, largest first, and the CSV keeps that order under
+  either Order by. The CSV's
   `diff` and `diff_pct` take it too, and the margin at the row's own iteration count. An upgrade is a row `dropsGap`
   puts above the current gear and `isTiedWithBaseline` tells apart from it. An item's best row is its proven upgrade
   with the largest gain, else its row with the largest gain. The summary's Best drop tile is `best`, the single upgrade with the largest gain; its

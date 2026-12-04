@@ -8,8 +8,8 @@ import { PlayerSpecs } from '@sim/player/specs';
 import { ActionId } from '@sim/proto/action_id';
 import { EquippedItem } from '@sim/proto/equipped_item';
 import type { Gear } from '@sim/proto/gear';
-import { bulkState, loadStoredBulkDropsOrder, loadStoredBulkDropsView, patchBulkState } from '@sim/settings/bulk_settings';
-import { type BulkSlice, patchSlice, PLAYER_FIELDS, type PlayerSlice, seedKeyed, zeroVersions } from '@sim/state/sim_store';
+import { bulkState, loadStoredBulkDropsItemOrder, loadStoredBulkDropsOrder, loadStoredBulkDropsView, patchBulkState } from '@sim/settings/bulk_settings';
+import { type BulkDropsItemOrder, type BulkSlice, patchSlice, PLAYER_FIELDS, type PlayerSlice, seedKeyed, zeroVersions } from '@sim/state/sim_store';
 import { makeBulkPlayer } from '@testing/sim/bulk_player';
 import {
 	BLACKBLADE,
@@ -64,6 +64,7 @@ interface MountOptions {
 	started?: boolean;
 	phase?: ContentPhase;
 	view?: 'bosses' | 'items';
+	itemOrder?: BulkDropsItemOrder;
 	runSources?: (all: string[]) => string[];
 	chains?: (chains: BulkRankedResult[][]) => BulkRankedResult[][];
 	/** The faction the run started with; the player's live one is `liveFaction`. */
@@ -77,6 +78,7 @@ const mount = ({
 	started = true,
 	phase,
 	view,
+	itemOrder,
 	runSources,
 	chains,
 	runFaction = Faction.Alliance,
@@ -123,6 +125,7 @@ const mount = ({
 		dropsRunSources: runSources ? runSources(dropsRunSources) : dropsRunSources,
 		dropsCombined: combined,
 		...(view ? { dropsView: view } : {}),
+		...(itemOrder ? { dropsItemOrder: itemOrder } : {}),
 	});
 	return render(
 		<SimHostProvider host={{ player, sim: player.sim } as never}>
@@ -159,6 +162,15 @@ const orderOptions = async () => {
 	return screen.getAllByRole('option');
 };
 const ranks = () => cards().map(card => within(card).queryByTestId('drops-boss-rank')?.textContent ?? null);
+const itemOrderField = () => within(screen.getByTestId('drops-item-order')).getByRole('combobox');
+// The Items view by slot: each section as its label and count, then its rows as `rowIds` names them.
+const slotSections = () =>
+	screen.queryAllByTestId('drops-slot-section').map(section => [
+		`${within(section).getByTestId('drops-slot-section-label').textContent}: ${within(section).getByTestId('drops-slot-section-upgrades').textContent}`,
+		...within(section)
+			.getAllByTestId('bulk-sim-result-root')
+			.map(row => (isCurrentRow(row) ? 'current' : rowItemId(row))),
+	]);
 
 describe('DropsResults', () => {
 	it('opens on the stored view, Bosses by default, and stores a switch to Items', () => {
@@ -374,6 +386,52 @@ describe('DropsResults', () => {
 		expect(loadStoredBulkDropsOrder(player)).toBe('combined');
 	});
 
+	it('orders the Items view by slot on a pick: the current gear on top, then a section per slot group with its upgrades, rows by gain within it', async () => {
+		mount({ view: 'items' });
+		expect(itemOrderField().textContent).toBe(`${RESULTS}.item_order.gain`);
+		expect(screen.queryByTestId('drops-order')).toBeNull();
+		expect(slotSections()).toEqual([]);
+
+		await userEvent.click(itemOrderField());
+		const options = screen.getAllByRole('option');
+		expect(options.map(option => option.textContent)).toEqual([`${RESULTS}.item_order.gain`, `${RESULTS}.item_order.slot`]);
+		await userEvent.click(options[1]);
+
+		// Mark of the Dragon Lord upgrades in both ring slots and counts once; Blackblade of Shahram loses.
+		expect(rowIds()[0]).toBe('current');
+		expect(slotSections()).toEqual([
+			[`slots.hands: ${RESULTS}.slot_upgrades#1`, REIVER, DRACORIAN],
+			[`slots.rings: ${RESULTS}.slot_upgrades#1`, MARK, MARK],
+			[`slots.weapons: ${RESULTS}.slot_upgrades#1`, FELSTRIKER, BLACKBLADE],
+		]);
+		expect([bulkState(player).dropsItemOrder, loadStoredBulkDropsItemOrder(player)]).toEqual(['slot', 'slot']);
+	});
+
+	it('opens the Items view by slot when it is the stored order, and names a slot group with no upgrade', () => {
+		mount({
+			view: 'items',
+			itemOrder: 'slot',
+			chains: chains => chains.map(chain => chain.filter(row => row.dpsMetrics.avg !== 749)),
+		});
+
+		expect(itemOrderField().textContent).toBe(`${RESULTS}.item_order.slot`);
+		expect(rowIds()[0]).toBe('current');
+		expect(slotSections().map(([heading]) => heading)).toEqual([
+			`slots.hands: ${RESULTS}.no_upgrade`,
+			`slots.rings: ${RESULTS}.slot_upgrades#1`,
+			`slots.weapons: ${RESULTS}.slot_upgrades#1`,
+		]);
+		expect(slotSections()[0]).toEqual([`slots.hands: ${RESULTS}.no_upgrade`, DRACORIAN]);
+	});
+
+	it('keeps a card’s source filter in the slot order', () => {
+		mount({ itemOrder: 'slot' });
+		fireEvent.click(within(cards()[0]).getByTestId('drops-boss-select'));
+
+		expect(rowIds()[0]).toBe('current');
+		expect(slotSections()).toEqual([[`slots.weapons: ${RESULTS}.slot_upgrades#1`, FELSTRIKER]]);
+	});
+
 	it('offers Run Drops again on the equip toast once the recount is in', () => {
 		mount();
 		act(() => patchBulkState(player, { mode: 'drops', dropsSources: bulkState(player).dropsRunSources, combinationsPending: true, combinations: 3 }));
@@ -518,7 +576,9 @@ describe('DropsResults', () => {
 		expect(label.firstElementChild!.textContent).toBe('Felstriker');
 		expect(label.lastElementChild!.textContent).toBe(`${translateSlotName(ItemSlot.ItemSlotMainHand)} · ${names.npc(REND)}+1`);
 		// The label names the slot, so the cell carries no slot name under it.
-		expect(within(rowOf(FELSTRIKER)).getAllByText(translateSlotName(ItemSlot.ItemSlotMainHand), { exact: false })).toEqual([label.lastElementChild]);
+		expect(within(rowOf(FELSTRIKER)).getAllByText(translateSlotName(ItemSlot.ItemSlotMainHand), { exact: false })).toEqual([
+			label.lastElementChild!.firstElementChild,
+		]);
 
 		fireEvent.click(within(label).getByRole('button', { name: 'gear_tab.gear_picker.more_sources#1' }));
 

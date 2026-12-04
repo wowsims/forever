@@ -10,11 +10,12 @@ import {
 	storeBulkDropsCombinedGain,
 	storeBulkDropsExcluded,
 	storeBulkDropsFilters,
+	storeBulkDropsItemOrder,
 	storeBulkDropsOrder,
 	storeBulkDropsSources,
 	storeBulkDropsView,
 } from '@sim/settings/bulk_settings';
-import type { BulkDropsOrder, BulkDropsView } from '@sim/state/sim_store';
+import type { BulkDropsItemOrder, BulkDropsOrder, BulkDropsView } from '@sim/state/sim_store';
 import { memoLast } from '@sim/utils/misc';
 
 import { dropsDefaultFilters } from './filters';
@@ -58,6 +59,11 @@ export const setDropsView = (player: Player<any>, view: BulkDropsView) => {
 export const setDropsOrder = (player: Player<any>, order: BulkDropsOrder) => {
 	patchBulkState(player, { dropsOrder: order });
 	storeBulkDropsOrder(player, order);
+};
+
+export const setDropsItemOrder = (player: Player<any>, order: BulkDropsItemOrder) => {
+	patchBulkState(player, { dropsItemOrder: order });
+	storeBulkDropsItemOrder(player, order);
 };
 
 // No bump: the setting adds a request after the run and leaves the candidate count alone.

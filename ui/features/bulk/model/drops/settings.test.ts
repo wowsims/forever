@@ -8,6 +8,7 @@ import {
 	bulkState,
 	loadStoredBulkDropsExcluded,
 	loadStoredBulkDropsFilters,
+	loadStoredBulkDropsItemOrder,
 	loadStoredBulkDropsOrder,
 	loadStoredBulkDropsSources,
 	loadStoredBulkDropsView,
@@ -25,6 +26,7 @@ import {
 	dropsSetupFor,
 	setDropsExcluded,
 	setDropsFilters,
+	setDropsItemOrder,
 	setDropsItemsIncluded,
 	setDropsOrder,
 	setDropsSources,
@@ -198,6 +200,12 @@ describe('Drops setters', () => {
 		const before = settingsVersion();
 		setDropsOrder(player, 'upgrades');
 		expect([bulkState(player).dropsOrder, loadStoredBulkDropsOrder(player), settingsVersion()]).toEqual(['upgrades', 'upgrades', before]);
+	});
+
+	it('stores the Items order without recounting', () => {
+		const before = settingsVersion();
+		setDropsItemOrder(player, 'slot');
+		expect([bulkState(player).dropsItemOrder, loadStoredBulkDropsItemOrder(player), settingsVersion()]).toEqual(['slot', 'slot', before]);
 	});
 
 	it('reads the class defaults until the filters are set, then stores them without recounting', () => {
