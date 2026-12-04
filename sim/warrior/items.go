@@ -251,10 +251,10 @@ var ItemSetBattlegearOfGlory = core.NewItemSet(core.ItemSet{
 })
 
 var (
-	battleplateGloryDefense     = spelldata.MustFind(1300970) // 2pc: Defense skill
-	battleplateGloryShoutCD     = spelldata.MustFind(1301071) // 3pc: Challenging Shout's cooldown
-	battleplateGloryExpertise   = spelldata.MustFind(1301096) // 4pc: expertise rating
-	battleplateGloryLastStandCD = spelldata.MustFind(1301722) // 5pc: Last Stand's cooldown
+	battleplateGloryDefense            = spelldata.MustFind(1300970) // 2pc: Defense skill
+	battleplateGloryChallengingShoutCD = spelldata.MustFind(1301071) // 3pc: Challenging Shout's cooldown
+	battleplateGloryExpertise          = spelldata.MustFind(1301096) // 4pc: expertise rating
+	battleplateGloryLastStandCD        = spelldata.MustFind(1301722) // 5pc: Last Stand's cooldown
 )
 
 // Tier 1 - Protection
@@ -264,7 +264,7 @@ var ItemSetBattleplateOfGlory = core.NewItemSet(core.ItemSet{
 	Slots: tierOneSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: parsedSetBonus(battleplateGloryDefense),
-		3: parsedSetBonus(battleplateGloryShoutCD),
+		3: parsedSetBonus(battleplateGloryChallengingShoutCD),
 		4: parsedSetBonus(battleplateGloryExpertise),
 		5: parsedSetBonus(battleplateGloryLastStandCD),
 	},

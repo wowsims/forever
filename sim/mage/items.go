@@ -160,8 +160,11 @@ var ItemSetManaflareRegalia = core.NewItemSet(core.ItemSet{
 		2: shared.ParsedSetBonus(manaflareHit),
 		3: shared.ParsedSetBonus(manaflareCounterspell),
 		4: shared.ParsedSetBonus(manaflareElementals),
-		// Effects 1 and 2 parse: Arcane Power's cooldown and one more Combustion charge. Effect 3 raises
-		// Fingers of Frost's chance, which talents_frost.go rolls while this aura is up.
+		// "Reduces the cooldown on Arcane Power by 60 sec, causes Combustion to last until you have dealt 4
+		// critical strikes, and increases your chance to trigger Fingers of Frost by 5%."
+		//
+		// Effect 3 raises the talent's dummy chance, which no spell mod reaches, so talents_frost.go rolls it
+		// while this aura is up.
 		5: func(agent core.Agent, setBonusAura *core.Aura) {
 			mage := agent.(MageAgent).GetMage()
 			spelldata.ParseEffects(&mage.Character, setBonusAura, manaflareFiveSet, spelldata.Effects(1, 2))
