@@ -107,6 +107,7 @@ func (warrior *Warrior) registerLastStand() {
 		Label:    "Last Stand",
 		ActionID: actionID,
 		Duration: lastStandBuff.Duration(),
+		// The raise is 30% of maximum health at the cast, and Endurance scales it like any flat health (EV-0254).
 		OnGain: func(aura *core.Aura, sim *core.Simulation) {
 			bonusHealth = warrior.MaxHealth() * lastStandBuff.Effect(dbcenums.A_MOD_INCREASE_HEALTH, 0).Percent()
 			warrior.UpdateMaxHealth(sim, bonusHealth, healthMetrics)

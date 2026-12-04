@@ -1058,6 +1058,7 @@ var ConsumableAllowList = []int32{
 	13452, // Elixir of the Mongoose
 	13454, // Greater Arcane Elixir
 	12662, // Demonic Rune
+	20520, // Dark Rune, a Trade Goods item as Demonic Rune is
 	12217, // Dragonbreath Chili, whose proc sim/common/forever registers by hand
 	12451, // Juju Power, a Quest-class item
 	12460, // Juju Might, a Quest-class item
