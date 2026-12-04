@@ -7,7 +7,9 @@ import type { EquippedItem } from '@sim/proto/equipped_item';
 import type { Gear } from '@sim/proto/gear';
 import { Stats } from '@sim/proto/stats';
 import { stDevToConf95 } from '@sim/utils/math';
+import { ROUND_Z95 } from '@sim/wasm/rounds_constants_auto_gen';
 import { CURRENT_ROTATION_SETUP, CURRENT_SETTINGS_SETUP, CURRENT_TALENT_SETUP } from '@testing/storybook/fixtures/bulk-compare';
+import { dropsResultsFixture } from '@testing/storybook/fixtures/bulk-drops';
 import { describe, expect, it } from 'vitest';
 
 import { bulkResultsCsv } from './results_csv';
@@ -253,5 +255,51 @@ describe('bulkResultsCsv', () => {
 			['bulk_tab.results.current', '', '', 'bulk_tab.results.current_rotation', '', ''],
 			['bulk_tab.results.current', '', '', 'bulk_tab.results.current_rotation', '', ''],
 		]);
+	});
+
+	describe('in Drops', () => {
+		const { dropsResults } = dropsResultsFixture();
+		const reiver = () =>
+			lines(bulkResultsCsv(dropsResults, { drops: true }))
+				.find(line => line.includes('Band 2101') && line.includes('2005'))!
+				.split(',');
+
+		it('takes the diff from the paired difference to the current gear, not from the averages', () => {
+			// Reiver Claws averages 749 against 750 and pairs +3.
+			expect(reiver().slice(7, 9)).toEqual(['3', String((3 / 750) * 100)]);
+			expect(
+				lines(bulkResultsCsv(dropsResults))
+					.find(line => line.includes('2005'))!
+					.split(',')[7],
+			).toBe('-1');
+		});
+
+		it('ranks the rows after the current gear’s without a rank on its own row, as the pane does', () => {
+			const rows = lines(bulkResultsCsv(dropsResults, { drops: true }))
+				.slice(1)
+				.map(row => row.split(','));
+			const current = rows.filter(row => row[4] === 'yes');
+
+			expect(current.map(row => row[3])).toEqual(['']);
+			expect(rows.map(row => row[3]).filter(Boolean)).toEqual(rows.slice(1).map((_, i) => String(i + 1)));
+		});
+
+		it('shows a paired row at the current gear’s DPS plus its gain, ± its paired error, above the current gear', () => {
+			const rows = lines(bulkResultsCsv(dropsResults, { drops: true })).map(line => line.split(','));
+			const reiverRow = rows.findIndex(row => row.includes('2005') && row.includes('Band 2101'));
+
+			expect(rows[reiverRow].slice(5, 7)).toEqual(['753', String(ROUND_Z95)]);
+			expect(reiverRow).toBeLessThan(rows.findIndex(row => row[4] === 'yes'));
+		});
+
+		it('takes the margin of a row with no paired difference at its own iteration count', () => {
+			const felstriker = dropsResults[0].results.chains.flat()[0];
+			felstriker.pairedErrorToBaseline = undefined;
+			felstriker.pairedDpsDiffToBaseline = undefined;
+			felstriker.dpsMetrics = { ...felstriker.dpsMetrics, aggregatorData: { n: 2500, sumSq: 0 } };
+			const csv = lines(bulkResultsCsv(dropsResults, { drops: true }));
+
+			expect(csv.find(line => line.includes('2001'))!.split(',')[6]).toBe(String(stDevToConf95(100, 2500)));
+		});
 	});
 });

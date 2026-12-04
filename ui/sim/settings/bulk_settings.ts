@@ -1,7 +1,7 @@
 // The bulk tab's store slice and its persisted settings blob, so the UI neither writes the
 // store directly nor owns a localStorage key.
 import { BulkSettings as BulkSettingsProto } from '@generated/proto/api';
-import { ItemSlot } from '@generated/proto/common';
+import { Faction, ItemSlot } from '@generated/proto/common';
 import {
 	BulkBuildBundles,
 	BulkEnchantPresets,
@@ -9,12 +9,23 @@ import {
 	BulkEncounterRef,
 	BulkEncounterSelection,
 	BulkTopResults,
+	DatabaseFilters,
 } from '@generated/proto/ui';
 import type { IMessageType } from '@protobuf-ts/runtime';
 
 import { BulkSimItemSlot } from '../bulk/constants_auto_gen';
 import type { Player } from '../player/player';
-import { type BulkMode, BulkSlice, patchKeyed, seedKeyed } from '../state/sim_store';
+import {
+	BULK_DROPS_ORDERS,
+	BULK_DROPS_VIEWS,
+	BULK_MODES,
+	type BulkDropsOrder,
+	type BulkDropsView,
+	type BulkMode,
+	BulkSlice,
+	patchKeyed,
+	seedKeyed,
+} from '../state/sim_store';
 import { specStorageKey } from '../state/storage_keys';
 import { BULK_SIM_DEFAULT_TOP_RESULTS } from '../wasm/bulk_sim/constants_auto_gen';
 
@@ -24,6 +35,13 @@ const BULK_ENCHANT_PRESETS_STORAGE_KEY = 'bulk-enchant-presets.v1';
 const BULK_BUILD_ENCHANT_PRESETS_STORAGE_KEY = 'bulk-build-enchant-presets.v1';
 const BULK_BUILD_BUNDLES_STORAGE_KEY = 'bulk-build-bundles.v1';
 const BULK_ENCOUNTERS_STORAGE_KEY = 'bulk-encounters.v1';
+const BULK_BATCH_ENCOUNTER_STORAGE_KEY = 'bulk-batch-encounter.v1';
+const BULK_DROPS_SOURCES_STORAGE_KEY = 'bulk-drops-sources.v1';
+const BULK_DROPS_EXCLUDED_STORAGE_KEY = 'bulk-drops-excluded.v1';
+const BULK_DROPS_VIEW_STORAGE_KEY = 'bulk-drops-view.v1';
+const BULK_DROPS_ORDER_STORAGE_KEY = 'bulk-drops-order.v1';
+const BULK_DROPS_FILTERS_STORAGE_KEY = 'bulk-drops-filters.v1';
+const BULK_DROPS_COMBINED_GAIN_STORAGE_KEY = 'bulk-drops-combined-gain.v1';
 const BULK_MODE_STORAGE_KEY = 'bulk-mode.v1';
 const BULK_TOP_RESULTS_STORAGE_KEY = 'bulk-top-results.v1';
 
@@ -45,18 +63,31 @@ const initialBulkSlice = (): BulkSlice => ({
 	currentBundleChecked: true,
 	// The current encounter's ref, so it is checked until unticked.
 	encounters: [BulkEncounterRef.create()],
+	batchEncounter: BulkEncounterRef.create(),
+	dropsSources: [],
+	dropsExcluded: [],
+	dropsView: 'bosses',
+	dropsOrder: 'recommended',
+	dropsFilters: null,
+	dropsCombinedGain: false,
 	mode: 'gear',
 	gearTopResults: BULK_SIM_DEFAULT_TOP_RESULTS,
 	buildsTopResults: 0,
 	combinations: 0,
 	combinationsError: null,
 	combinationsPending: false,
+	dropsCached: 0,
 	isRunning: false,
 	gearStarted: false,
+	dropsStarted: false,
 	buildsStarted: false,
 	gearResults: null,
+	dropsResults: null,
 	buildsResults: null,
 	runGear: null,
+	dropsRunSources: [],
+	dropsRunFaction: Faction.Unknown,
+	dropsCombined: null,
 	v: { settings: 0, items: 0 },
 });
 
@@ -69,23 +100,34 @@ export const bulkState = (player: Player<any>): BulkSlice => player.sim.store.ge
 export const patchBulkState = (player: Player<any>, patch: Partial<Omit<BulkSlice, 'v'>>, bumps: ReadonlyArray<keyof BulkSlice['v']> = []) =>
 	patchKeyed(player.sim.store, 'bulk', player.storeKey, patch, bumps);
 
-// Null when nothing is stored, empty defaults when the blob is unparseable.
-const loadStoredProto = <T extends object>(player: Player<any>, key: string, type: IMessageType<T>): T | null => {
-	const stored = player.sim.env.storage.getItem(specStorageKey(player.getPlayerSpec(), key));
+const readStored = (player: Player<any>, key: string): string | null => player.sim.env.storage.getItem(specStorageKey(player.getPlayerSpec(), key));
+
+// Over the quota the previously stored value stays, rather than the key being dropped with it.
+const writeStored = (player: Player<any>, key: string, value: string) => {
+	try {
+		player.sim.env.storage.setItem(specStorageKey(player.getPlayerSpec(), key), value);
+	} catch {}
+};
+
+// Null when nothing or a value outside `choices` is stored.
+const loadStoredChoice = <T extends string>(player: Player<any>, key: string, choices: readonly T[]): T | null => {
+	const stored = readStored(player, key);
+	return choices.find(choice => choice === stored) ?? null;
+};
+
+// Null when nothing is stored. A blob that does not parse loads as empty defaults, or as null with `nullWhenUnparseable`.
+const loadStoredProto = <T extends object>(player: Player<any>, key: string, type: IMessageType<T>, nullWhenUnparseable = false): T | null => {
+	const stored = readStored(player, key);
 	if (stored == null) return null;
 	try {
 		return type.fromJsonString(stored, { ignoreUnknownFields: true });
 	} catch {
-		return type.create();
+		return nullWhenUnparseable ? null : type.create();
 	}
 };
 
-// Over the quota the previously stored value stays, rather than the key being dropped with it.
-const storeProto = <T extends object>(player: Player<any>, key: string, type: IMessageType<T>, value: T) => {
-	try {
-		player.sim.env.storage.setItem(specStorageKey(player.getPlayerSpec(), key), type.toJsonString(value, { enumAsInteger: true }));
-	} catch {}
-};
+const storeProto = <T extends object>(player: Player<any>, key: string, type: IMessageType<T>, value: T) =>
+	writeStored(player, key, type.toJsonString(value, { enumAsInteger: true }));
 
 // Drops the v1 key on the way.
 export const loadStoredBulkSettings = (player: Player<any>): BulkSettingsProto | null => {
@@ -130,29 +172,72 @@ export const loadStoredBulkEncounters = (player: Player<any>): BulkEncounterSele
 export const storeBulkEncounters = (player: Player<any>, value: BulkEncounterSelection) =>
 	storeProto(player, BULK_ENCOUNTERS_STORAGE_KEY, BulkEncounterSelection, value);
 
+// Null when nothing is stored; a blob that does not parse loads as the empty ref, which is Current encounter.
+export const loadStoredBatchEncounter = (player: Player<any>): BulkEncounterRef | null =>
+	loadStoredProto(player, BULK_BATCH_ENCOUNTER_STORAGE_KEY, BulkEncounterRef);
+
+export const storeBatchEncounter = (player: Player<any>, value: BulkEncounterRef) =>
+	storeProto(player, BULK_BATCH_ENCOUNTER_STORAGE_KEY, BulkEncounterRef, value);
+
 // Null when nothing is stored and when the blob does not parse: an empty message would read as All for both modes. A
 // negative value loads as its mode's default.
 export const loadStoredBulkTopResults = (player: Player<any>): BulkTopResults | null => {
-	const stored = player.sim.env.storage.getItem(specStorageKey(player.getPlayerSpec(), BULK_TOP_RESULTS_STORAGE_KEY));
+	const stored = loadStoredProto(player, BULK_TOP_RESULTS_STORAGE_KEY, BulkTopResults, true);
+	if (stored == null) return null;
+	const { gear, builds } = stored;
+	return BulkTopResults.create({ gear: gear < 0 ? BULK_SIM_DEFAULT_TOP_RESULTS : gear, builds: builds < 0 ? 0 : builds });
+};
+
+export const storeBulkTopResults = (player: Player<any>, value: BulkTopResults) => storeProto(player, BULK_TOP_RESULTS_STORAGE_KEY, BulkTopResults, value);
+
+export const loadStoredBulkMode = (player: Player<any>): BulkMode | null => loadStoredChoice(player, BULK_MODE_STORAGE_KEY, BULK_MODES);
+
+export const storeBulkMode = (player: Player<any>, mode: BulkMode) => writeStored(player, BULK_MODE_STORAGE_KEY, mode);
+
+// Null when nothing is stored, when the blob does not parse and when it is not an array of what `isItem` accepts.
+const loadStoredJsonArray = <T>(player: Player<any>, key: string, isItem: (value: unknown) => value is T): T[] | null => {
+	const stored = readStored(player, key);
 	if (stored == null) return null;
 	try {
-		const { gear, builds } = BulkTopResults.fromJsonString(stored, { ignoreUnknownFields: true });
-		return BulkTopResults.create({ gear: gear < 0 ? BULK_SIM_DEFAULT_TOP_RESULTS : gear, builds: builds < 0 ? 0 : builds });
+		const parsed: unknown = JSON.parse(stored);
+		return Array.isArray(parsed) && parsed.every(isItem) ? parsed : null;
 	} catch {
 		return null;
 	}
 };
 
-export const storeBulkTopResults = (player: Player<any>, value: BulkTopResults) => storeProto(player, BULK_TOP_RESULTS_STORAGE_KEY, BulkTopResults, value);
+const storeJsonArray = (player: Player<any>, key: string, values: readonly unknown[]) => writeStored(player, key, JSON.stringify(values));
 
-// Null when nothing or an unknown mode is stored.
-export const loadStoredBulkMode = (player: Player<any>): BulkMode | null => {
-	const stored = player.sim.env.storage.getItem(specStorageKey(player.getPlayerSpec(), BULK_MODE_STORAGE_KEY));
-	return stored === 'gear' || stored === 'builds' ? stored : null;
+export const loadStoredBulkDropsSources = (player: Player<any>): string[] | null =>
+	loadStoredJsonArray(player, BULK_DROPS_SOURCES_STORAGE_KEY, (value): value is string => typeof value === 'string');
+
+export const storeBulkDropsSources = (player: Player<any>, keys: readonly string[]) => storeJsonArray(player, BULK_DROPS_SOURCES_STORAGE_KEY, keys);
+
+export const loadStoredBulkDropsExcluded = (player: Player<any>): number[] | null =>
+	loadStoredJsonArray(player, BULK_DROPS_EXCLUDED_STORAGE_KEY, (value): value is number => Number.isInteger(value));
+
+export const storeBulkDropsExcluded = (player: Player<any>, ids: readonly number[]) => storeJsonArray(player, BULK_DROPS_EXCLUDED_STORAGE_KEY, ids);
+
+export const loadStoredBulkDropsView = (player: Player<any>): BulkDropsView | null => loadStoredChoice(player, BULK_DROPS_VIEW_STORAGE_KEY, BULK_DROPS_VIEWS);
+
+export const storeBulkDropsView = (player: Player<any>, view: BulkDropsView) => writeStored(player, BULK_DROPS_VIEW_STORAGE_KEY, view);
+
+export const loadStoredBulkDropsOrder = (player: Player<any>): BulkDropsOrder | null =>
+	loadStoredChoice(player, BULK_DROPS_ORDER_STORAGE_KEY, BULK_DROPS_ORDERS);
+
+export const storeBulkDropsOrder = (player: Player<any>, order: BulkDropsOrder) => writeStored(player, BULK_DROPS_ORDER_STORAGE_KEY, order);
+
+// Null when nothing is stored and when the blob does not parse: empty filters would hide every item.
+export const loadStoredBulkDropsFilters = (player: Player<any>): DatabaseFilters | null =>
+	loadStoredProto(player, BULK_DROPS_FILTERS_STORAGE_KEY, DatabaseFilters, true);
+
+export const storeBulkDropsFilters = (player: Player<any>, filters: DatabaseFilters) =>
+	storeProto(player, BULK_DROPS_FILTERS_STORAGE_KEY, DatabaseFilters, filters);
+
+// Null when nothing or anything but `true` or `false` is stored.
+export const loadStoredBulkDropsCombinedGain = (player: Player<any>): boolean | null => {
+	const stored = readStored(player, BULK_DROPS_COMBINED_GAIN_STORAGE_KEY);
+	return stored === 'true' ? true : stored === 'false' ? false : null;
 };
 
-export const storeBulkMode = (player: Player<any>, mode: BulkMode) => {
-	try {
-		player.sim.env.storage.setItem(specStorageKey(player.getPlayerSpec(), BULK_MODE_STORAGE_KEY), mode);
-	} catch {}
-};
+export const storeBulkDropsCombinedGain = (player: Player<any>, on: boolean) => writeStored(player, BULK_DROPS_COMBINED_GAIN_STORAGE_KEY, String(on));

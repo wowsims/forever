@@ -1,3 +1,4 @@
+import { SimEncounterPicker } from '@features/encounter/components/SimEncounterPicker';
 import { RESULTS_TAB_ID, useActivateTab } from '@features/hooks/useActivateTab';
 import { SimResultsPanel } from '@features/results/components/SimResultsPanel';
 import { SimulateAction } from '@features/results/components/SimulateAction';
@@ -67,7 +68,7 @@ export const SimRunCard = ({ host, sim, actions }: SimRunCardProps) => {
 
 	return (
 		<SidebarDisabledContext value={!!host?.disabled}>
-			<RunCard testId="sim-run-card" loading={status === 'loading'} action={actions}>
+			<RunCard testId="sim-run-card" loading={status === 'loading'} controls={runs && host && <SimEncounterPicker />} action={actions}>
 				{host && (
 					<>
 						<SimResultsPanel

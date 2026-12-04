@@ -20,6 +20,8 @@ export interface TopGearResult {
 	gear: Gear;
 	dpsMetrics: DistributionMetrics;
 	pairedErrorToBaseline?: number;
+	/** The mean paired DPS difference to the baseline over the iterations `pairedErrorToBaseline` pairs. */
+	pairedDpsDiffToBaseline?: number;
 	tieGroup?: number;
 }
 
@@ -111,6 +113,8 @@ export interface BulkSimOverrides {
 	candidates?: readonly Gear[];
 	/** How many results the sim ranks and returns; 5 when absent, every candidate at 0. A cap that covers every candidate skips culling. */
 	topResults?: number;
+	/** Ranks every candidate against the baseline alone and returns every one, each at its own count; `topResults` goes unread. */
+	rankToBaseline?: boolean;
 }
 
 export interface BulkEncounterResults {
@@ -121,4 +125,18 @@ export interface BulkEncounterResults {
 	duration: number;
 	durationVariation: number | null;
 	results: BulkResults;
+}
+
+/** One Drops source card's upgrades simmed together as one gear set, in a request of its own. */
+export interface BulkDropsCombined {
+	/** The items the set wears, best gain first. */
+	itemIds: readonly number[];
+	/** The card's upgrades a slot or Unique-Equipped conflict kept out of the set. */
+	leftOutIds: readonly number[];
+	/** The set's paired DPS difference to that request's own baseline. */
+	gain: number;
+	/** The gain's 95% confidence margin from its paired error; 0 on a row the sim could not pair. */
+	margin: number;
+	/** That baseline's average DPS. */
+	baselineDps: number;
 }

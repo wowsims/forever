@@ -6,12 +6,11 @@ import { makeBulkPlayer } from '@testing/sim/bulk_player';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+	bulkEncounterEntriesOf,
 	bulkEncounterList,
 	bulkEncounterRuns,
 	CURRENT_ENCOUNTER_REF,
 	currentEncounterChecked,
-	formatEncounterDuration,
-	formatEncounterSummary,
 	pickableBulkEncounters,
 	setBulkEncounterChecked,
 } from './encounters';
@@ -37,22 +36,20 @@ const hostWith = (presets: Array<{ name: string; encounter?: Encounter }>, saved
 	} as unknown as IndividualSimHost<any>;
 };
 
-describe('formatEncounterDuration', () => {
-	it.each([
-		[{ duration: 90, durationVariation: 10 }, '1:30 ±10s'],
-		[{ duration: 300, durationVariation: null }, '5:00'],
-	])('formats %#', (length, label) => {
-		expect(formatEncounterDuration(length)).toBe(label);
-	});
-});
+describe('bulkEncounterEntriesOf', () => {
+	it('gives each pickable encounter a ref by its name and whether it is a preset', () => {
+		const patchwerk = encounter(300);
+		const council = encounter(90);
 
-describe('formatEncounterSummary', () => {
-	it.each([
-		[encounter(180), '3:00 ±5s · bulk_tab.settings.encounters.targets:1'],
-		[encounter(90, 10, 3), '1:30 ±10s · bulk_tab.settings.encounters.targets:3'],
-		[encounter(600, 30, 0), '10:00 ±30s · bulk_tab.settings.encounters.targets:1'],
-	])('formats %#', (proto, summary) => {
-		expect(formatEncounterSummary(proto)).toBe(summary);
+		expect(
+			bulkEncounterEntriesOf([
+				{ name: 'Patchwerk', preset: true, encounter: patchwerk },
+				{ name: 'Council', preset: false, encounter: council },
+			]),
+		).toEqual([
+			{ ref: BulkEncounterRef.create({ name: 'Patchwerk', preset: true }), name: 'Patchwerk', encounter: patchwerk },
+			{ ref: BulkEncounterRef.create({ name: 'Council', preset: false }), name: 'Council', encounter: council },
+		]);
 	});
 });
 

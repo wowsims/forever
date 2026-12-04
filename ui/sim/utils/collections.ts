@@ -93,6 +93,12 @@ export function bucket<T>(arr: Array<T>, toString: (val: T) => string): Record<s
 	return buckets;
 }
 
+export const pushTo = <K, V>(map: Map<K, V[]>, key: K, value: V) => {
+	const list = map.get(key);
+	if (list) list.push(value);
+	else map.set(key, [value]);
+};
+
 export function getEnumValues<E>(enumType: any): Array<E> {
 	return Object.keys(enumType)
 		.filter(key => !isNaN(Number(enumType[key])))

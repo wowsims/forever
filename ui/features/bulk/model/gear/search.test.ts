@@ -1,7 +1,7 @@
 import type { UIItem } from '@generated/proto/ui';
 import { describe, expect, it } from 'vitest';
 
-import { baseIlvl, byIlvlDescending, MAX_SEARCH_RESULTS, searchBulkItems } from './search';
+import { byIlvlDescending, MAX_SEARCH_RESULTS, searchBulkItems } from './search';
 
 const item = (name: string, ilvl: number, setName = '', baseOverride?: number) =>
 	({
@@ -37,7 +37,6 @@ describe('searchBulkItems', () => {
 	it('filters and sorts on the base scaling level where an item has one', () => {
 		const upgraded = item('Upgraded Belt', 540, '', 490);
 
-		expect(baseIlvl(upgraded)).toBe(490);
 		expect(searchBulkItems([upgraded], 'belt', 0, 500).items).toHaveLength(1);
 		expect([item('a', 100), item('b', 300), upgraded].sort(byIlvlDescending).map(i => i.name)).toEqual(['Upgraded Belt', 'b', 'a']);
 	});

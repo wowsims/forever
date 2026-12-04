@@ -4,10 +4,10 @@ import i18n from '@i18n/config';
 import { ActionId } from '@sim/proto/action_id';
 import { difficultyNames, professionNames, REP_LEVEL_NAMES } from '@sim/proto/names';
 import type { Sim } from '@sim/sim';
-import { Button } from '@ui-kit/Button';
-import { Popover } from '@ui-kit/Popover';
 import { WowheadAnchor } from '@ui-kit/WowheadAnchor';
-import { type ReactNode, useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
+
+import { MoreSourcesPopover } from '../MoreSourcesPopover';
 
 export interface ItemSourceProps {
 	/** An enchant passes its own item's id and its sources, and has no faction restriction. */
@@ -143,49 +143,13 @@ const OtherSources = ({ entries, ...props }: SourceContext & { entries: ItemSour
 	</ul>
 );
 
-// A popover, because a react-tooltip in hover mode opens on touchstart and closes on the click that follows, so a tap
-// shows nothing. The list is its child, built only when shown: a row with over a hundred vendors re-renders without it.
-// The button sits above the row's click layer, as the link beside it does, so a press equips nothing.
-const MoreSources = ({ entries, ...props }: SourceContext & { entries: ItemSourceEntry[] }) => {
-	const [open, setOpen] = useState(false);
-	// The picker takes Escape first when focus is elsewhere in it and the list is open under the pointer.
-	useEffect(() => {
-		if (!open) return;
-		const closeList = (event: KeyboardEvent) => {
-			if (event.key !== 'Escape') return;
-			event.stopPropagation();
-			setOpen(false);
-		};
-		window.addEventListener('keydown', closeList, true);
-		return () => window.removeEventListener('keydown', closeList, true);
-	}, [open]);
-	return (
-		<Popover
-			open={open}
-			onOpenChange={setOpen}
-			align="start"
-			trigger={`+${entries.length}`}
-			triggerRender={<Button variant="outline-secondary" size="none" className="relative z-1 shrink-0 px-1 text-xs" />}
-			triggerTestId="item-source-more"
-			triggerProps={{
-				'aria-label': i18n.t('gear_tab.gear_picker.more_sources', { count: entries.length }),
-				openOnHover: true,
-				delay: 0,
-				// Tab's release lands here when Tab brought the focus. A focus handler would also fire on a tap, whose click then
-				// closes what it opened, and when Escape hands the focus back from a link in the list.
-				onKeyUp: event => {
-					if (event.key === 'Tab') setOpen(true);
-				},
-				// The pointer already holds the list open. Base UI would close it under the pointer, or within 500 ms of the
-				// hover keep it open after the pointer leaves.
-				onClick: event => {
-					if (open && (event.nativeEvent as PointerEvent).pointerType === 'mouse') event.preventBaseUIHandler();
-				},
-			}}>
-			<OtherSources entries={entries} {...props} />
-		</Popover>
-	);
-};
+// The list is the popover's child, built only when shown: a row with over a hundred vendors re-renders without it. The
+// button sits above the row's click layer, as the link beside it does, so a press equips nothing.
+const MoreSources = ({ entries, ...props }: SourceContext & { entries: ItemSourceEntry[] }) => (
+	<MoreSourcesPopover count={entries.length} className="relative z-1" triggerTestId="item-source-more">
+		<OtherSources entries={entries} {...props} />
+	</MoreSourcesPopover>
+);
 
 const isForOtherFaction = ({ source }: ItemSourceEntry, faction: Faction): boolean => {
 	const sourceFaction = source.oneofKind === 'quest' ? source.quest.faction : source.oneofKind === 'soldBy' ? source.soldBy.faction : Faction.Unknown;

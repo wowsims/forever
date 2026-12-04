@@ -20,11 +20,10 @@ import { ActionId } from '@sim/proto/action_id';
 import { signedStatAmount } from '@sim/proto/stats';
 import { AccordionItem } from '@ui-kit/Accordion';
 import { Button } from '@ui-kit/Button';
-import { Icon } from '@ui-kit/Icon';
+import { DisclosureChevron } from '@ui-kit/Icon';
 import { Pill } from '@ui-kit/Pill';
 import { Table, TableCell, TableHeaderCell, TableRow } from '@ui-kit/Table';
 import { WowheadIcon } from '@ui-kit/WowheadIcon';
-import clsx from 'clsx';
 import { useState } from 'react';
 import { useStore } from 'zustand';
 
@@ -198,7 +197,7 @@ export const VersusBonusesView = (props: VersusBonusesViewProps) => {
 								aria-expanded={showInactive}
 								onClick={() => setShowInactive(!showInactive)}>
 								{i18n.t('sidebar.character_stats.versus.inactive', { count: inactive.length })}
-								<Icon name="chevron-down" fixedWidth className={clsx('transition-transform duration-150', !showInactive && '-rotate-90')} />
+								<DisclosureChevron open={showInactive} />
 							</Button>
 						</TableCell>
 					</TableRow>
