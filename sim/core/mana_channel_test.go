@@ -38,9 +38,10 @@ func newManaTickTest(register func(char *Character) *Spell) *channelTest {
 		char.manaBar.unit = &char.Unit
 		char.manaCastingMetrics = char.NewManaMetrics(ActionID{OtherID: proto.OtherAction_OtherActionManaRegen, Tag: 1})
 		char.manaNotCastingMetrics = char.NewManaMetrics(ActionID{OtherID: proto.OtherAction_OtherActionManaRegen, Tag: 2})
-		char.SetSpiritManaRegen(10, 0)
 		char.initialStats[stats.Mana] = 10000
 		char.initialStatsWithoutDeps[stats.Mana] = 10000
+		char.initialStats[stats.Spirit] = 40 // 10 mana per second.
+		char.initialStatsWithoutDeps[stats.Spirit] = 40
 		return register(char)
 	})
 }
