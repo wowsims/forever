@@ -7,7 +7,7 @@
 - Game build: every build live from 2026-10-08 to 2026-12-04, by report date; the first sighting (2026-11-06 17:07
   UTC) ran 1.60.1.70790 and the last reports 1.60.1.71139. The claim needs no hotfix state.
 - Date: 2026-11-06 to 2026-12-04
-- Pull request: not recorded
+- Pull request: #1393
 
 ## Method
 
