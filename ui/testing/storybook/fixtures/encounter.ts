@@ -14,6 +14,7 @@ export const makeStoryEncounter = (targets: Array<TargetProto>): Encounter => {
 		sim: {
 			store,
 			db: { getAllPresetTargets: () => [] },
+			raid: { getPlayer: () => null },
 		},
 		getTargets: read,
 		getTarget: (index: number) => read()[index],

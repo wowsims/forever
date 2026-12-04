@@ -221,6 +221,24 @@ func TestRawEnchantRecipeItems(t *testing.T) {
 	}
 }
 
+// The spell that puts an enchant on an item stays beside the spell the enchant grants, where the two differ.
+func TestRawEnchantApplySpells(t *testing.T) {
+	byKey := rawEnchantsByKey(loadRawEnchantFixture(t))
+
+	for key, want := range map[rawEnchantKey]struct {
+		spell int
+		apply []int32
+	}{
+		{7940, "Enchant Weapon - Grand Crusader"}: {1231124, []int32{1231128}},
+		{2717, "Might of the Scourge"}:            {29467, []int32{29467}},
+	} {
+		got := byKey[key]
+		if got.SpellId != want.spell || !slices.Equal(got.ApplySpellIds, want.apply) {
+			t.Errorf("enchant %d %q: spell %d, apply spells %v; want spell %d, apply spells %v", key.id, key.name, got.SpellId, got.ApplySpellIds, want.spell, want.apply)
+		}
+	}
+}
+
 // An enchant no skill line teaches is open to the classes that may use an item applying it.
 func TestRawEnchantClassAllowlist(t *testing.T) {
 	byKey := rawEnchantsByKey(loadRawEnchantFixture(t))

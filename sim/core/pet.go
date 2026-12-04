@@ -48,6 +48,7 @@ type Pet struct {
 
 	isGuardian     bool
 	enabledOnStart bool
+	summonItemID   int32
 
 	OnPetEnable  OnPetEnable
 	OnPetDisable OnPetDisable
@@ -108,9 +109,11 @@ func NewPet(config PetConfig) Pet {
 
 				StatDependencyManager: stats.NewStatDependencyManager(),
 
-				ReactionTime:    config.Owner.ReactionTime,
-				reactionTimeMax: config.Owner.reactionTimeMax,
-				procChanceOwner: &config.Owner.Unit,
+				ReactionTime:        config.Owner.ReactionTime,
+				reactionTimeMax:     config.Owner.reactionTimeMax,
+				ChannelClipDelay:    config.Owner.ChannelClipDelay,
+				channelClipDelayMax: config.Owner.channelClipDelayMax,
+				procChanceOwner:     &config.Owner.Unit,
 
 				StartDistanceFromTarget: distanceFromTarget,
 				DistanceFromTarget:      distanceFromTarget,
@@ -138,7 +141,7 @@ func NewPet(config PetConfig) Pet {
 	pet.RotationTimer = pet.NewTimer()
 
 	pet.AddStats(config.BaseStats)
-	pet.addUniversalStatDependencies()
+	pet.addUniversalStatDependencies(PetHealthPerStamina)
 	pet.PseudoStats.InFrontOfTarget = config.Owner.PseudoStats.InFrontOfTarget
 
 	// Pre-allocate timeout action since it cannot be pooled.
@@ -298,6 +301,9 @@ func (pet *Pet) Enable(sim *Simulation, petAgent PetAgent) {
 	// Call onEnable callbacks before enabling auto swing
 	// to not have to reorder PAs multiple times
 	pet.enabled = true
+	if pet.HasHealthBar() {
+		pet.wakeHealthRegen(sim)
+	}
 
 	if pet.OnPetEnable != nil {
 		pet.OnPetEnable(sim)

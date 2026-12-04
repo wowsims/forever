@@ -16,7 +16,7 @@ export interface IconMenuProps {
 	children: ReactNode;
 }
 
-/** A grid of icons that opens on hover from a swatch, overlapping its border by a pixel. */
+/** A grid of icons that opens on hover from a swatch, overlapping its border by a pixel, and scrolls where it outgrows the room the viewport leaves it. */
 export const IconMenu = ({ trigger, side, onOpenChange, className, portalProps, positionerProps, popupProps, children }: IconMenuProps) => {
 	return (
 		<Menu
@@ -34,7 +34,7 @@ export const IconMenu = ({ trigger, side, onOpenChange, className, portalProps, 
 			positionMethod="fixed"
 			portalProps={portalProps}
 			positionerProps={positionerProps}
-			className={clsx('grid border-0 bg-grey', className)}
+			className={clsx('grid max-h-(--available-height) overflow-y-auto border-0 bg-grey', className)}
 			popupProps={popupProps}>
 			{children}
 		</Menu>

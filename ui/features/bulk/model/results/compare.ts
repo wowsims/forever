@@ -1,4 +1,4 @@
-import { type ItemSlot, ItemSpec } from '@generated/proto/common';
+import type { ItemSlot } from '@generated/proto/common';
 import { translateSlotName } from '@i18n/localization';
 import type {
 	BulkEncounterResults,
@@ -11,7 +11,7 @@ import type {
 } from '@sim/bulk/types';
 import type { Gear } from '@sim/proto/gear';
 
-import { getSwappableItemSlotPair, itemSpecPairsEqualUnordered } from '../gear/swappable_slots';
+import { itemSlotUnchanged } from '../gear/swappable_slots';
 import { formatBulkItemLabel } from './format';
 import { bulkResultKey } from './results';
 
@@ -25,18 +25,14 @@ interface ComparedSet {
 	number: number;
 }
 
-// The items the set wears where the current gear wears something else, an enchant change included. A pair of slots
-// whose two items only change places changes nothing.
-export const changedItemLabels = (gear: Gear, current: Gear, canDualWield: boolean): string[] => {
+// The items the set wears where the current gear wears something else, an enchant change included. Rings or trinkets
+// that only change places change nothing; the weapons compare hand by hand.
+export const changedItemLabels = (gear: Gear, current: Gear): string[] => {
 	const items = gear.asSpec().items;
 	const worn = current.asSpec().items;
-	const unchanged = (slot: ItemSlot) => {
-		const pair = getSwappableItemSlotPair(slot, canDualWield);
-		return ItemSpec.equals(items[slot], worn[slot]) || (pair !== undefined && itemSpecPairsEqualUnordered(items, worn, pair));
-	};
 	return gear.getItemSlots().flatMap(slot => {
 		const equipped = gear.getEquippedItem(slot);
-		return equipped && !unchanged(slot) ? [formatBulkItemLabel(equipped)] : [];
+		return equipped && !itemSlotUnchanged(items, worn, slot) ? [formatBulkItemLabel(equipped)] : [];
 	});
 };
 

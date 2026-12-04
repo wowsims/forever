@@ -17,7 +17,7 @@ import {
 	type WeaponSkillValue,
 	type WeaponType,
 } from '@generated/proto/common';
-import { type BulkBuildBundle, type BulkEnchantPreset, type BulkEncounterRef, DatabaseFilters } from '@generated/proto/ui';
+import { type BulkBuildBundle, type BulkEnchantPreset, type BulkEncounterRef, DatabaseFilters, HealingSimSettings } from '@generated/proto/ui';
 import { subscribeWithSelector } from 'zustand/middleware';
 import { createStore } from 'zustand/vanilla';
 
@@ -28,6 +28,7 @@ import { CURRENT_PHASE } from '../constants/other';
 import type { EquippedItem } from '../proto/equipped_item';
 import type { Gear, ItemSwapGear } from '../proto/gear';
 import type { StatCap, Stats, UnitStat } from '../proto/stats';
+import { ROUND_DEFAULT_TARGET_ERROR_PCT } from '../wasm/rounds_constants_auto_gen';
 
 // Presentation flags (owned by UISettings).
 export interface UISlice {
@@ -65,6 +66,7 @@ export interface RaidSlice {
 	debuffs: Debuffs;
 	tanks: Array<UnitReference>;
 	targetDummies: number;
+	healingSettings: HealingSimSettings;
 	numActiveParties: number;
 	// One entry per party; length equals MAX_NUM_PARTIES (5).
 	partyBuffs: Array<PartyBuffs>;
@@ -77,6 +79,9 @@ export interface RaidSlice {
 // Domain-level sim settings (owned by Sim).
 export interface SimSettingsSlice {
 	iterations: number;
+	precisionMode: PrecisionMode;
+	target: number; // The 95% ± of the run's metric to reach, in percent of its average.
+	maxIterationMultiplier: number; // Caps a Target ± run at this many thousand iterations; 0 means no cap.
 	phase: number;
 	faction: Faction;
 	fixedRngSeed: number;
@@ -111,6 +116,8 @@ export interface PlayerSlice {
 	// Above reactionTime, each reaction the sim draws lies between the two; 0 keeps every one at reactionTime.
 	reactionTimeMax: number;
 	channelClipDelay: number;
+	// Above channelClipDelay, each channel's clip delay is drawn between the two; 0 keeps every one at channelClipDelay.
+	channelClipDelayMax: number;
 	inFrontOfTarget: boolean;
 	distanceFromTarget: number;
 	// Only the skills not at the maximum for the level; a missing skill is at the maximum.
@@ -146,6 +153,7 @@ export const PLAYER_FIELDS = [
 	'reactionTime',
 	'reactionTimeMax',
 	'channelClipDelay',
+	'channelClipDelayMax',
 	'inFrontOfTarget',
 	'distanceFromTarget',
 	'weaponSkills',
@@ -188,7 +196,7 @@ export interface ReforgeSlice {
 	v: Record<ReforgeField, number>;
 }
 
-// A fixed iteration count, or simulating each EP stat or sweep step until its ± reaches a target.
+// A fixed iteration count, or simulating the run, each EP stat or each sweep step until its ± reaches a target.
 export type PrecisionMode = 'iterations' | 'target';
 
 // Stat-weight modal settings, one slice per player (keyed by storeKey).
@@ -197,8 +205,8 @@ export interface StatWeightsSlice {
 	excludedPseudoStats: Array<number>;
 	precisionMode: PrecisionMode;
 	iterations: number; // 0 runs the global sim iteration count.
-	targetCi: number; // The 90% ± of each EP to reach.
-	maxIterationMultiplier: number; // Caps a stat's iterations at this multiple of the probe count; 0 means no cap.
+	target: number; // The 90% ± of each EP to reach.
+	maxIterationMultiplier: number; // Caps a stat's iterations, both sides together, at this many thousand; 0 means no cap.
 	v: { settings: number };
 }
 
@@ -214,8 +222,8 @@ export interface StatSweepSlice {
 	showSpread: boolean; // Shades ± 1 standard deviation around each line.
 	precisionMode: PrecisionMode;
 	iterations: number; // 0 runs the global sim iteration count.
-	targetCi: number; // In the units of the run's metric.
-	maxIterationMultiplier: number; // Caps a step's iterations at this multiple of its first pass; 0 means no cap.
+	target: number; // In the units of the run's metric.
+	maxIterationMultiplier: number; // Caps a step's iterations at this many thousand; 0 means no cap.
 	v: { settings: number };
 }
 
@@ -298,6 +306,9 @@ const initialState = (): SimState => ({
 	runs: Object.fromEntries(SIM_RUN_KINDS.map(kind => [kind, { isRunning: false, isAborting: false }])) as Record<SimRunKind, RunSlice>,
 	sim: {
 		iterations: 12500,
+		precisionMode: 'target',
+		target: ROUND_DEFAULT_TARGET_ERROR_PCT,
+		maxIterationMultiplier: 0,
 		phase: CURRENT_PHASE,
 		faction: Faction.Alliance,
 		fixedRngSeed: 0,
@@ -322,6 +333,7 @@ const initialState = (): SimState => ({
 		debuffs: Debuffs.create(),
 		tanks: [],
 		targetDummies: 0,
+		healingSettings: HealingSimSettings.create({ groupSize: 10 }),
 		numActiveParties: 5,
 		// 5 = MAX_NUM_PARTIES (raid.ts); not imported to avoid a module cycle.
 		partyBuffs: Array.from({ length: 5 }, () => PartyBuffs.create()),

@@ -206,6 +206,13 @@ func (spell *Spell) IsMH() bool {
 	return spell.ProcMask.Matches(ProcMaskMeleeMH)
 }
 
+// Whether the hit strikes with the shield: its spell requires one, or it carries SpellFlagStrikesWithShield while
+// the off hand holds one, read at the hit so it follows item swaps.
+func (spell *Spell) StrikesWithShield() bool {
+	return spell.CastRequirement.Shield ||
+		spell.Flags.Matches(SpellFlagStrikesWithShield) && spell.Unit.playerEquipment().offHandHoldsShield()
+}
+
 // Returns whether this hit effect is associated with the off-hand weapon.
 func (spell *Spell) IsOH() bool {
 	return spell.ProcMask.Matches(ProcMaskMeleeOH)

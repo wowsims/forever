@@ -24,8 +24,7 @@ interval is the wider of the per-hit Wilson interval and 2,000 bootstrap draws o
 otherwise. The hits a dual wielder's split gives are fractional, so each table's rows are rounded and sum to within a
 few hits of its total.
 
-Julie's Dagger leaves out its one warrior run, since a warrior's off-hand Whirlwind rolls the dagger and is not counted
-as a hit here (EV-0136). Barman Shanker has only rogue wearers and Blunderflame Bone Bow only hunters.
+Barman Shanker has only rogue wearers and Blunderflame Bone Bow only hunters.
 
 ## Axe of the Deep Woods (item 811, spell 18104): 1.9, measured
 

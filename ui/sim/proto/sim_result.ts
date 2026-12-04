@@ -114,6 +114,9 @@ const simResultsCache = new CacheHandler<SimResult>({
 	keysToKeep: 2,
 });
 
+// The iterations the run did, which a Target ± request's iterations only cap. A result saved without a count reads its request's.
+const iterationsOf = (request: RaidSimRequest, result: RaidSimResult) => result.iterationsDone || request.simOptions?.iterations || 1;
+
 export interface SimResultFilter {
 	// Raid index of the player to display, or null for all players.
 	player?: number | null;
@@ -132,7 +135,7 @@ class SimResultData {
 	}
 
 	get iterations() {
-		return this.request.simOptions?.iterations || 1;
+		return iterationsOf(this.request, this.result);
 	}
 
 	get duration() {
@@ -171,7 +174,7 @@ export class SimResult {
 	}
 
 	get iterations() {
-		return this.request.simOptions?.iterations || 1;
+		return iterationsOf(this.request, this.result);
 	}
 
 	get duration() {
@@ -616,7 +619,11 @@ export class UnitMetrics {
 
 		let petIdPromise: Promise<ActionId | null> = Promise.resolve(null);
 		if (isPet) {
-			petIdPromise = ActionId.fromPetName(metrics.name).fill(raidIndex);
+			petIdPromise = metrics.summonItemId
+				? ActionId.fromItemId(metrics.summonItemId)
+						.fill(raidIndex)
+						.then(item => ActionId.fromPetName(metrics.name, item.iconUrl))
+				: ActionId.fromPetName(metrics.name).fill(raidIndex);
 		}
 
 		const actions = await actionsPromise;
@@ -956,6 +963,11 @@ export class ActionMetrics {
 
 	get isPassiveAction() {
 		return this.data.isPassive;
+	}
+
+	// For a proc spell registered once per source, that source's spell or item. Ids only, with no name or icon.
+	get sourceActionId(): ActionId | null {
+		return this.data.sourceId ? ActionId.fromProto(this.data.sourceId) : null;
 	}
 
 	get totalDamagePercent() {
@@ -1644,6 +1656,8 @@ export class ActionMetrics {
 		const maxTargets = Math.max(...actions.map(action => action.targets.length));
 		const mergedTargets = [...Array(maxTargets).keys()].map(i => TargetedActionMetrics.merge(actions.map(action => action.targets[i])));
 		const isAllPassiveSpells = actions.every(action => action.isPassiveAction);
+		const sourceKey = (action: ActionMetrics) => action.sourceActionId?.equalityKey();
+		const sharesSource = actions.every(action => sourceKey(action) === sourceKey(firstAction));
 
 		return new ActionMetrics(
 			unit,
@@ -1653,6 +1667,7 @@ export class ActionMetrics {
 				isPassive: isAllPassiveSpells,
 				targets: mergedTargets.map(t => t.data),
 				spellSchool: firstAction.spellSchool || undefined,
+				sourceId: sharesSource ? firstAction.data.sourceId : undefined,
 			}),
 			firstAction.resultData,
 		);

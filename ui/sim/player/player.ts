@@ -55,7 +55,7 @@ import { isNewlyDiscovered } from '../proto/item_first_seen';
 import { canEquipEnchant, canEquipItem, enchantAppliesToItem, itemCarriesStats } from '../proto/items';
 import { simpleSpecRotationFromJson, specTypeFunctions, withSpec } from '../proto/spec_functions';
 import type { ClassOptions, ClassSpecs, SpecClasses, SpecOptions, SpecRotation, SpecTalents, SpecTypeFunctions } from '../proto/spec_types';
-import { Stats, UnitStat } from '../proto/stats';
+import { epChannelsOf, Stats, UnitStat } from '../proto/stats';
 import { emptyUnitReference, getTalentTreePoints, newUnitReference, raceToFaction } from '../proto/utils';
 import { MAX_PARTY_SIZE, Party } from '../raid/party';
 import { Raid } from '../raid/raid';
@@ -337,6 +337,7 @@ export class Player<SpecType extends Spec> {
 	private relevantConsumablesCache: { key: string; db: Database; potions: Array<number>; conjuredItems: Array<number> } | null = null;
 	private talents: SpecTalents<SpecType> | null = null;
 	private specConfig: SpecConfigData<SpecType>;
+	private readonly epChannels: ReadonlyArray<PseudoStat>;
 
 	readonly specTypeFunctions: SpecTypeFunctions<SpecType>;
 
@@ -414,6 +415,7 @@ export class Player<SpecType extends Spec> {
 			reactionTime: 0,
 			reactionTimeMax: 0,
 			channelClipDelay: 0,
+			channelClipDelayMax: 0,
 			inFrontOfTarget: false,
 			distanceFromTarget: 0,
 			weaponSkills: [],
@@ -439,6 +441,7 @@ export class Player<SpecType extends Spec> {
 			this.simpleRotationGenerator = null;
 		}
 		this.hiddenMCDs = this.specConfig.hiddenMCDs || new Array<number>();
+		this.epChannels = epChannelsOf(this.specConfig.displayStats ?? []);
 
 		for (let i = 0; i < ItemSlot.ItemSlotRanged + 1; ++i) {
 			this.itemEPCache[i] = new Map();
@@ -869,7 +872,7 @@ export class Player<SpecType extends Spec> {
 		// Nothing exports that value to TypeScript, so this is the second place to change;
 		// TestHuntersMarkOnTheCharacterSheetMatchesTheSim holds the two together.
 		if (debuffs.huntersMark) {
-			debuffStats = debuffStats.addStat(Stat.StatRangedAttackPower, 143);
+			debuffStats = debuffStats.addStat(Stat.StatRangedAttackPower, 90);
 		}
 
 		return debuffStats;
@@ -1136,6 +1139,16 @@ export class Player<SpecType extends Spec> {
 		this.patch('channelClipDelay', newChannelClipDelay);
 	}
 
+	getChannelClipDelayMax(): number {
+		return this.slice().channelClipDelayMax;
+	}
+
+	setChannelClipDelayMax(newChannelClipDelayMax: number) {
+		if (newChannelClipDelayMax == this.getChannelClipDelayMax()) return;
+
+		this.patch('channelClipDelayMax', newChannelClipDelayMax);
+	}
+
 	getInFrontOfTarget(): boolean {
 		return this.slice().inFrontOfTarget;
 	}
@@ -1230,7 +1243,7 @@ export class Player<SpecType extends Spec> {
 		if (stats == undefined) {
 			return 0;
 		}
-		return stats.computeEP(this.getEpWeights(), this.getClass());
+		return stats.computeEP(this.getEpWeights(), this.getEpChannels());
 	}
 
 	computeEnchantEP(enchant: Enchant, weaponSpeed = 0, epPerWeaponDps = 0): number {
@@ -1281,7 +1294,7 @@ export class Player<SpecType extends Spec> {
 		const bestSuffix = item.randomSuffixOptions.length ? this.getBestRandomSuffix(item) : null;
 		const suffixEP = bestSuffix ? this.computeRandomSuffixEP(bestSuffix, equippedItem.item.randPropPoints) : 0;
 
-		let ep = itemStats.computeEP(epWeights, this.getClass()) + suffixEP;
+		let ep = itemStats.computeEP(epWeights, this.getEpChannels()) + suffixEP;
 
 		// Weapon skill counts for each melee hand whose weapon uses it, at that hand's weight.
 		for (const { skill, value } of weaponSkills) {
@@ -1376,6 +1389,10 @@ export class Player<SpecType extends Spec> {
 					item.mobTypes.some(mobType => filters.mobTypes.includes(mobType)) ||
 					item.creatureFamilies.some(family => filters.creatureFamilies.includes(family)),
 			);
+		}
+
+		if (filters.itemQualities.length) {
+			itemData = filterItems(itemData, item => filters.itemQualities.includes(item.quality));
 		}
 
 		if (filters.itemStats.length) {
@@ -1547,6 +1564,7 @@ export class Player<SpecType extends Spec> {
 				reactionTimeMs: this.getReactionTime(),
 				reactionTimeMaxMs: this.getReactionTimeMax(),
 				channelClipDelayMs: this.getChannelClipDelay(),
+				channelClipDelayMaxMs: this.getChannelClipDelayMax(),
 				inFrontOfTarget: this.getInFrontOfTarget(),
 				distanceFromTarget: this.getDistanceFromTarget(),
 				weaponSkills: this.getWeaponSkills(),
@@ -1600,6 +1618,7 @@ export class Player<SpecType extends Spec> {
 				this.setReactionTime(proto.reactionTimeMs);
 				this.setReactionTimeMax(proto.reactionTimeMaxMs);
 				this.setChannelClipDelay(proto.channelClipDelayMs);
+				this.setChannelClipDelayMax(proto.channelClipDelayMaxMs);
 				this.setInFrontOfTarget(proto.inFrontOfTarget);
 				this.setDistanceFromTarget(proto.distanceFromTarget);
 				this.setWeaponSkills(proto.weaponSkills);
@@ -1619,8 +1638,9 @@ export class Player<SpecType extends Spec> {
 
 	applySharedDefaults() {
 		batch(() => {
-			this.setReactionTime(100);
-			this.setReactionTimeMax(0);
+			// Every spec reacts between 150 and 350 ms (EV-0255).
+			this.setReactionTime(150);
+			this.setReactionTimeMax(350);
 			this.setInFrontOfTarget(this.playerSpec.isTankSpec);
 			this.setHealingModel(
 				HealingModel.create({
@@ -1643,5 +1663,10 @@ export class Player<SpecType extends Spec> {
 
 	getSpecConfig(): SpecConfigData<SpecType> {
 		return this.specConfig;
+	}
+
+	// The rating channel percents the spec shows, which EP lets fall back to their rating's weight (Stats.computeEP).
+	getEpChannels(): ReadonlyArray<PseudoStat> {
+		return this.epChannels;
 	}
 }

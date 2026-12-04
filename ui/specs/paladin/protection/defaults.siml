@@ -8,7 +8,7 @@ settings:
   race human
   profession1 engineering
   profession2 enchanting
-  reaction_time 100ms
+  reaction_time 150ms 350ms
   in_front_of_target
   distance_from_target 5
   healing_model(hps=2200,

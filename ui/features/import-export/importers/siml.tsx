@@ -14,6 +14,7 @@ import { toastManager } from '@ui-kit/Toast';
 
 import { sections } from '../../../../sim/siml/forms.json';
 import { SIML_ROTATION_FILE, SIML_SETUP_FILE } from '../exporters/siml';
+import { IMPORT_EXPORT_ICONS } from '../icons';
 import { located, parseSiml, specField } from '../siml_client';
 import { type ImporterDefinition, ImportProblems } from './types';
 
@@ -126,12 +127,14 @@ const uploadedPath = (fileName: string) => {
 
 export const SIML_IMPORTER: ImporterDefinition = {
 	title: i18n.t('import.siml.title'),
+	icon: IMPORT_EXPORT_ICONS.siml,
 	allowFileUpload: true,
 	onImport: (host, data, fileName, signal) => importSiml(host, data, fileName ? uploadedPath(fileName) : SIML_SETUP_FILE, signal),
 };
 
 export const SIML_ROTATION_IMPORTER: ImporterDefinition = {
 	title: i18n.t('import.siml_rotation.title'),
+	icon: IMPORT_EXPORT_ICONS.siml,
 	allowFileUpload: true,
 	onImport: (host, data, _fileName, signal) => importSiml(host, data, SIML_ROTATION_FILE, signal),
 };

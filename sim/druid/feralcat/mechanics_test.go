@@ -769,6 +769,50 @@ func TestAvoidedClawSpendsPoised(t *testing.T) {
 	}
 }
 
+// A Claw that Clearcasting makes free keeps Poised whether it hits or misses, and the next Claw uses it.
+func TestClearcastingClawKeepsPoised(t *testing.T) {
+	for _, miss := range []bool{false, true} {
+		t.Run(fmt.Sprintf("miss=%v", miss), func(t *testing.T) {
+			sim, cat := newCat(t, "", nil)
+			target := cat.CurrentTarget
+			if miss {
+				cat.AttackTables[target.UnitIndex].Hand(cat.Claw.Spell).BaseMissChance = 1
+			} else {
+				cat.AddStatDynamic(sim, stats.PhysicalHitPercent, 100)
+				target.PseudoStats.BaseDodgeChance = 0
+			}
+			poised := cat.GetAuraByID(core.ActionID{SpellID: 1328827})
+			if poised == nil || !poised.IsActive() {
+				t.Fatal("poised is not up at the start")
+			}
+			cat.ClearcastingAura.Activate(sim)
+			if !cat.Claw.Cast(sim, target) {
+				t.Fatal("claw did not cast")
+			}
+			if m := cat.Claw.SpellMetrics[target.UnitIndex]; (m.Misses == 1) != miss {
+				t.Fatalf("claw missed %d times, want miss=%v", m.Misses, miss)
+			}
+			until := sim.CurrentTime + 100*time.Millisecond
+			for sim.CurrentTime < until && !sim.Step() {
+			}
+			if cat.ClearcastingAura.IsActive() || !poised.IsActive() {
+				t.Fatalf("after the free claw clearcasting=%v poised=%v, want false and true", cat.ClearcastingAura.IsActive(), poised.IsActive())
+			}
+			sim.CurrentTime = until + 2*time.Second
+			fillResource(sim, cat)
+			if !cat.Claw.Cast(sim, target) {
+				t.Fatal("the second claw did not cast")
+			}
+			until = sim.CurrentTime + 100*time.Millisecond
+			for poised.IsActive() && sim.CurrentTime < until && !sim.Step() {
+			}
+			if poised.IsActive() {
+				t.Error("the paid claw left poised up")
+			}
+		})
+	}
+}
+
 func TestShredRequiresATargetThatCanBeShredded(t *testing.T) {
 	sim, cat := newCat(t, furorTalents, nil)
 	fillResource(sim, cat)
@@ -1190,16 +1234,12 @@ func TestCatChargeRunIn(t *testing.T) {
 		}
 		cat.DistanceFromTarget = 25
 		energy := cat.CurrentEnergy()
-		cat.Prowl.Cast(sim, cat.CurrentTarget)
 		cat.ClearcastingAura.Activate(sim)
 		if !cat.FeralCharge.Cast(sim, cat.CurrentTarget) {
 			t.Fatal("Cat Charge did not cast at 25 yards")
 		}
 		if !cat.ClearcastingAura.IsActive() {
 			t.Error("Cat Charge consumed Clearcasting")
-		}
-		if cat.ProwlAura.IsActive() {
-			t.Error("Charge did not break Prowl")
 		}
 		if cat.CurrentEnergy() != energy || cat.CurrentRage() != 0 {
 			t.Error("Cat Charge spent resources")

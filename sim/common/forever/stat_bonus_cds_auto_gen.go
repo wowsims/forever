@@ -250,6 +250,8 @@ func RegisterAllOnUseCds() {
 	shared.NewSpellDataPeriodicDamageOnUse(14134) // Cloak of Fire - https://www.wowhead.com/forever/spell=18364
 	// on use: 26789 (E_SCHOOL_DAMAGE)
 	shared.NewSpellDataDamageOnUse(21891) // Shard of the Fallen Star - https://www.wowhead.com/forever/spell=26789
+	// on use: 443265 (A_PERIODIC_DAMAGE); not simulated: E_TRIGGER_SPELL
+	shared.NewSpellDataDamageOnUse(219345) // Infernal Lasso - https://www.wowhead.com/forever/spell=443265
 	// on use: 1295039 (E_SCHOOL_DAMAGE, A_PERIODIC_DAMAGE, E_NONE)
 	shared.NewSpellDataDamageOnUse(274609) // Serpentbane Crown - https://www.wowhead.com/forever/spell=1295039
 	// on use: 1295270 (E_SCHOOL_DAMAGE, E_NONE); not simulated: E_NONE
@@ -337,10 +339,10 @@ func RegisterAllOnUseCds() {
 	// https://www.wowhead.com/forever/spell=9515
 	// Not simulated: Ornate Mithril Boots: "Immune Root" (9774) - ignored aura type 77
 	// https://www.wowhead.com/forever/spell=9774
-	// Not simulated: Glimmering Mithril Insignia: "Fearless" (12733) - ignored aura type 77
-	// https://www.wowhead.com/forever/spell=12733
 	// Not simulated: Stealthblade: "Stealth" (1300180) - ignored aura type 16
 	// https://www.wowhead.com/forever/spell=1300180
+	// Not simulated: Gnomish Battle Chicken: "Gnomish Battle Chicken" (23133) - summons 13166 by script
+	// https://www.wowhead.com/forever/spell=23133
 	// Not simulated: Book of the Dead: "Summon Skeleton" (17490) - ignored effect type 28
 	// https://www.wowhead.com/forever/spell=17490
 	// Not simulated: Cannonball Runner: "Summon Scarlet Cannon" (6251) - ignored effect type 28

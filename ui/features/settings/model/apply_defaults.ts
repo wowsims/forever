@@ -1,3 +1,4 @@
+import { healingTargetDummies } from '@features/encounter/model/target_dummies';
 import { APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import { Cooldowns, Profession, Spec } from '@generated/proto/common';
 import type { Player } from '@sim/player/player';
@@ -95,16 +96,24 @@ export function applyIndividualDefaults<SpecType extends Spec>(host: DefaultsHos
 
 		player.setDistanceFromTarget(config.defaults.other?.distanceFromTarget || 0);
 		player.setChannelClipDelay(config.defaults.other?.channelClipDelay || 0);
-		player.setReactionTime(config.defaults.other?.reactionTime || 100);
-		player.setReactionTimeMax(config.defaults.other?.reactionTimeMax || 0);
+		player.setChannelClipDelayMax(config.defaults.other?.channelClipDelayMax || 0);
+		// A stated reaction without a top stays fixed, as the sim reads it; none stated keeps the shared 150 to 350 ms.
+		if (config.defaults.other?.reactionTime) {
+			player.setReactionTime(config.defaults.other.reactionTime);
+			player.setReactionTimeMax(config.defaults.other.reactionTimeMax || 0);
+		}
 		// A spec whose defaults come from defaults.siml states where it stands, its dummies and its tanks there.
 		const fromFile = !!config.defaults.settings;
 		if (fromFile) player.setInFrontOfTarget(!!config.defaults.other?.inFrontOfTarget);
 
 		host.reforger?.applyDefaults();
 
-		// defaults.siml writes the count in raid_buffs:, and leaves 0 out. Healers get a full party of allies.
-		sim.raid.setTargetDummies(fromFile ? config.defaults.settings!.targetDummies : healingSpec ? 9 : 0);
+		// defaults.siml writes the count in raid_buffs:, and leaves 0 out. A healer's count follows its healing assignment.
+		if (healingSpec) {
+			sim.raid.setTargetDummies(healingTargetDummies(sim.raid.getHealingSettings()));
+		} else {
+			sim.raid.setTargetDummies(fromFile ? config.defaults.settings!.targetDummies : 0);
+		}
 		if (config.defaults.encounter?.encounter) {
 			sim.encounter.fromProto(config.defaults.encounter.encounter);
 		} else {

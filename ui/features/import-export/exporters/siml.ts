@@ -7,6 +7,7 @@ import type { IndividualSimHost } from '@sim/sim_host';
 import { withoutMyEncounter } from '@sim/state/my_encounter_sharing';
 import { withoutStatFilters } from '@sim/state/stat_filter_sharing';
 
+import { IMPORT_EXPORT_ICONS } from '../icons';
 import { located, printSiml } from '../siml_client';
 import { selectedCategories } from './categories';
 import type { ExporterDefinition } from './types';
@@ -56,6 +57,7 @@ const printSimlRotation = (host: IndividualSimHost<any>): Promise<string> =>
 
 export const SIML_EXPORTER: ExporterDefinition = {
 	title: i18n.t('export.siml.title'),
+	icon: IMPORT_EXPORT_ICONS.siml,
 	allowDownload: true,
 	downloadFileName: SIML_SETUP_FILE,
 	downloadMimeType: 'text/plain',
@@ -65,6 +67,7 @@ export const SIML_EXPORTER: ExporterDefinition = {
 
 export const SIML_ROTATION_EXPORTER: ExporterDefinition = {
 	title: i18n.t('export.siml_rotation.title'),
+	icon: IMPORT_EXPORT_ICONS.siml,
 	allowDownload: true,
 	downloadFileName: SIML_ROTATION_FILE,
 	downloadMimeType: 'text/plain',

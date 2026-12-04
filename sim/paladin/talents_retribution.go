@@ -77,7 +77,27 @@ func (paladin *Paladin) applyConviction() {
 		return
 	}
 
-	spelldata.ParseStatic(&paladin.Character, spellData.Conviction.Rank(paladin.Talents.Conviction))
+	rank := spellData.Conviction.Rank(paladin.Talents.Conviction)
+	spelldata.ParseStatic(&paladin.Character, rank)
+
+	// In game the crit misses the paladin's ranged attacks (EV-0249).
+	// https://github.com/ClassicWoWCommunity/forever-bugs/issues/643
+	// TODO: Remove once that bug is fixed in game.
+	effect := rank.EffectN(1)
+	_, scope := spelldata.WeaponScope(rank, effect)
+	noRangedCrit := paladin.AddDynamicMod(core.SpellModConfig{
+		Kind:       core.SpellMod_BonusCrit_Percent,
+		ClassMask:  SpellMaskHammerOfWrath | SpellMaskJudgementOfRighteousness | SpellMaskJudgementOfFury,
+		FloatValue: -effect.BaseValue(),
+	})
+	// The crit holds only while a melee weapon is equipped, so the mod follows the same weapon.
+	paladin.NewEquipGate(scope.Equip(), func(_ *core.Simulation, level float64) {
+		if level > 0 {
+			noRangedCrit.Activate()
+		} else {
+			noRangedCrit.Deactivate()
+		}
+	}).SetLevel(nil, 1)
 }
 
 // Vindication - Gives your damaging melee attacks a chance to reduce the target's Attack Power by
@@ -125,7 +145,9 @@ func (paladin *Paladin) applyVindication() {
 // Judgement fires no on-cast callbacks, so the trigger hears the judgement the seal unleashes: one
 // per Judgement, and it refunds whether or not that judgement lands.
 //
-// Refund and the seal's percent cost cut in EV-0063.
+// The refund is the share of what the seal costs after Benediction's cut (EV-0063). Counting the
+// seal's other cost cuts too, and reading the cost at the Judgement instead of at the seal's cast,
+// is the model.
 func (paladin *Paladin) applySanctifiedJudgement() {
 	if paladin.Talents.SanctifiedJudgement == 0 {
 		return
@@ -143,8 +165,7 @@ func (paladin *Paladin) applySanctifiedJudgement() {
 		TriggerImmediately: true,
 		Handler: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 			if seal := paladin.activeSeal(); seal != nil {
-				cost := seal.spell.Cost
-				paladin.AddMana(sim, float64(cost.BaseCost)*(2-cost.PercentModifier)*refund, manaMetrics)
+				paladin.AddMana(sim, seal.spell.Cost.GetCurrentCost()*refund, manaMetrics)
 			}
 		},
 	})

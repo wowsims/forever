@@ -1,4 +1,5 @@
 import * as BuffDebuffInputs from '@features/settings/model/buffs_debuffs';
+import { HealingSettingsSection } from '@features/settings/model/healing_inputs';
 import { APLRotation } from '@generated/proto/apl';
 import { Debuffs } from '@generated/proto/buffs';
 import { PseudoStat, Spec, Stat } from '@generated/proto/common';
@@ -11,7 +12,7 @@ import { defineSpec } from '@sim/spec_config';
 
 import * as Presets from './presets';
 
-// Gear planner only: no healing spells are implemented, so there is no simulation for this spec.
+// Gear planner only: the spec has no healing rotation, so nothing is simulated for it.
 export default defineSpec<Spec.SpecHolyPaladin>({
 	spec: Spec.SpecHolyPaladin,
 	// Nothing is simulated, so the incoming-healing model stays off.
@@ -62,6 +63,7 @@ export default defineSpec<Spec.SpecHolyPaladin>({
 	otherInputs: {
 		inputs: [],
 	},
+	sections: [HealingSettingsSection],
 	encounterPicker: {
 		// Whether to include 'Execute Duration (%)' in the 'Encounter' section of the settings tab.
 		showExecuteProportion: false,

@@ -85,16 +85,20 @@ func TestMonocatBitesOnlyAtTheEnd(t *testing.T) {
 	}
 }
 
-// With Predatory Discipline, the extra combo points two points of Blood Frenzy give go to Ferocious Bite while Rip ticks.
 func TestMonocatBitesSpareComboPointsWithBloodFrenzy(t *testing.T) {
-	endOnly := defaultCatRotation()
-	endOnly.PriorityList = slices.DeleteFunc(endOnly.PriorityList, func(item *proto.APLListItem) bool {
-		return item.Action.GetCondition().GetVariableRef().GetName() == "Midfight Bite is worthwhile"
-	})
-	spare := runCat(t, sweepRequest(catTalents, defaultCatRotation(), false, 100))
-	without := runCat(t, sweepRequest(catTalents, endOnly, false, 100))
-	if got, want := castsOf(spare.Actions, 22829), castsOf(without.Actions, 22829); got <= want {
-		t.Errorf("Ferocious Bite casts = %d with the midfight line, %d without it, want more with it", got, want)
+	for _, rank := range []byte{'1', '2'} {
+		t.Run(string(rank), func(t *testing.T) {
+			talents := withFeralDigit(catTalents, 13, rank)
+			endOnly := defaultCatRotation()
+			endOnly.PriorityList = slices.DeleteFunc(endOnly.PriorityList, func(item *proto.APLListItem) bool {
+				return item.Action.GetCondition().GetVariableRef().GetName() == "Midfight Bite is worthwhile"
+			})
+			spare := runCat(t, sweepRequest(talents, defaultCatRotation(), false, 100))
+			without := runCat(t, sweepRequest(talents, endOnly, false, 100))
+			if got, want := castsOf(spare.Actions, 22829), castsOf(without.Actions, 22829); got <= want {
+				t.Errorf("Ferocious Bite casts = %d with the midfight line, %d without it, want more with it", got, want)
+			}
+		})
 	}
 }
 
@@ -426,18 +430,19 @@ func TestMonocatInstantExplosivesStayInCatForm(t *testing.T) {
 }
 
 func TestJVMESTeaRuneSelection(t *testing.T) {
-	for _, selected := range []int32{0, 7676, 12662} {
+	const tea, demonicRune, darkRune = 7676, 12662, 20520
+	for _, selected := range []int32{0, tea, demonicRune, darkRune} {
 		t.Run(strconv.Itoa(int(selected)), func(t *testing.T) {
 			rotation := core.GetAplRotation("../../../ui/specs/druid/feralcat/apls", "adaptive").Rotation
 			req := sweepRequest(powershiftTalents, rotation, false, 1)
 			req.Encounter.Duration = 300
 			p := req.Raid.Parties[0].Players[0]
-			p.Consumables = &proto.ConsumesSpec{ConjuredId: selected, ConjuredItems: []int32{7676, 12662}}
+			p.Consumables = &proto.ConsumesSpec{ConjuredId: selected, ConjuredItems: []int32{tea, demonicRune, darkRune}}
 			player := runCat(t, req)
-			tea, rune := itemCastsOf(player.Actions, 7676), itemCastsOf(player.Actions, 12662)
-			t.Logf("Tea=%d Rune=%d", tea, rune)
-			if (selected == 0 && (tea != 0 || rune != 0)) || (selected == 7676 && (tea == 0 || rune != 0)) || (selected == 12662 && (tea == 0 || rune == 0)) {
-				t.Fatalf("selection %d: Tea=%d Rune=%d", selected, tea, rune)
+			teas, demonic, dark := itemCastsOf(player.Actions, tea), itemCastsOf(player.Actions, demonicRune), itemCastsOf(player.Actions, darkRune)
+			t.Logf("Tea=%d Demonic Rune=%d Dark Rune=%d", teas, demonic, dark)
+			if (teas != 0) != (selected != 0) || (demonic != 0) != (selected == demonicRune) || (dark != 0) != (selected == darkRune) {
+				t.Fatalf("selection %d: Tea=%d Demonic Rune=%d Dark Rune=%d", selected, teas, demonic, dark)
 			}
 		})
 	}
@@ -763,6 +768,7 @@ func TestAdaptiveCatAvailabilityWarnings(t *testing.T) {
 	for _, consumes := range []bool{true, false} {
 		preset := defaultCatRotation()
 		req := catValidationRequest(preset)
+		req.Raid.Parties[0].Players[0].Equipment = core.GetGearSet("../../../ui/specs/druid/feralcat/gear_sets", "cat").GearSet
 		if !consumes {
 			req.Raid.Parties[0].Players[0].Profession1 = proto.Profession_ProfessionUnknown
 			req.Raid.Parties[0].Players[0].Consumables = &proto.ConsumesSpec{}
@@ -773,6 +779,7 @@ func TestAdaptiveCatAvailabilityWarnings(t *testing.T) {
 			"Cat (#1) does not know spell {SpellID: 1259686}":   true,
 			"Cat (#1) does not know spell {ItemID: 9449}":       true,
 			"Cat (#1) does not know spell {ItemID: 12662}":      true,
+			"Cat (#1) does not know spell {ItemID: 20520}":      true,
 			"Cat (#1) picks no potion for {OtherID: 26}":        true,
 			"No swap set configured in Settings.":               true,
 			"No aura found on Cat (#1) for: {SpellID: 27851}":   true,
@@ -855,22 +862,25 @@ func TestAdaptiveInnervateWaitsForEnergized(t *testing.T) {
 func TestAdaptiveBitePoolsByComboPointsAndClearcasting(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
+		rank      byte
 		cp        int32
 		energy    float64
 		clearcast bool
 		ripLeft   time.Duration
 		want      int32
 	}{
-		{"four points below pool", 4, 74, false, 3 * time.Second, 0},
-		{"four points funded", 4, 75, false, 3 * time.Second, 1},
-		{"five points below pool", 5, 59, false, 3 * time.Second, 0},
-		{"five points funded", 5, 60, false, 3 * time.Second, 1},
-		{"four points clearcast below pool", 4, 44, true, 3 * time.Second, 0},
-		{"four points clearcast funded", 4, 45, true, 3 * time.Second, 1},
-		{"five points clearcast below pool", 5, 44, true, 3 * time.Second, 0},
-		{"five points clearcast funded", 5, 45, true, 3 * time.Second, 1},
-		{"Rip window too short", 5, 100, false, 1500 * time.Millisecond, 0},
-		{"Rip window funded", 5, 100, false, 3 * time.Second, 1},
+		{"one rank four points below pool", '1', 4, 84, false, 4 * time.Second, 0},
+		{"one rank four points funded", '1', 4, 85, false, 4 * time.Second, 1},
+		{"two ranks four points below pool", '2', 4, 64, false, 4 * time.Second, 0},
+		{"two ranks four points funded", '2', 4, 65, false, 4 * time.Second, 1},
+		{"five points below pool", '2', 5, 59, false, 4 * time.Second, 0},
+		{"five points funded", '2', 5, 60, false, 4 * time.Second, 1},
+		{"four points clearcast below pool", '2', 4, 44, true, 4 * time.Second, 0},
+		{"four points clearcast funded", '2', 4, 45, true, 4 * time.Second, 1},
+		{"five points clearcast below pool", '2', 5, 44, true, 4 * time.Second, 0},
+		{"five points clearcast funded", '2', 5, 45, true, 4 * time.Second, 1},
+		{"Rip window below minimum", '2', 5, 100, false, 3 * time.Second, 0},
+		{"Rip window funded", '2', 5, 100, false, 4 * time.Second, 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			rotation := defaultCatRotation()
@@ -878,7 +888,8 @@ func TestAdaptiveBitePoolsByComboPointsAndClearcasting(t *testing.T) {
 			catSingleTargetAction(t, rotation, func(item *proto.APLListItem) bool {
 				return item.Action.GetCondition().GetVariableRef().GetName() == "Midfight Bite is worthwhile"
 			})
-			sim := core.NewSim(sweepRequest(catTalents, rotation, false, 1), simsignals.CreateSignals())
+			talents := withFeralDigit(catTalents, 13, tc.rank)
+			sim := core.NewSim(sweepRequest(talents, rotation, false, 1), simsignals.CreateSignals())
 			sim.Reset()
 			cat := sim.Raid.Parties[0].Players[0].(*FeralDruid)
 			cat.AutoAttacks.CancelAutoSwing(sim)

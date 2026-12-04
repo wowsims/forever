@@ -26,12 +26,16 @@ type Hardcast struct {
 	CastTime    time.Duration
 	start       time.Duration // When the cast began; a hit before then does not push it back.
 	spell       *Spell        // The spell being cast, whose cooldowns start when it lands.
+	pushbacks   int32         // The hits that have pushed the cast back.
 }
 
-// A hit pushes a cast back by SpellPushbackDuration, but never leaves more than the full cast time to
-// go. Returns how far the cast moved.
+// The first hit pushes a cast back by SpellPushbackFirst and each later one by SpellPushbackStep less,
+// down to SpellPushbackStep. No hit leaves more than the full cast time to go, and one that moves the
+// cast less still takes its step (EV-0240). Returns how far the cast moved.
 func (hc *Hardcast) pushBack(currentTime time.Duration) time.Duration {
-	pushback := min(SpellPushbackDuration, currentTime+hc.CastTime-hc.Expires)
+	step := max(SpellPushbackFirst-time.Duration(hc.pushbacks)*SpellPushbackStep, SpellPushbackStep)
+	hc.pushbacks++
+	pushback := min(step, currentTime+hc.CastTime-hc.Expires)
 	if pushback <= 0 {
 		return 0
 	}

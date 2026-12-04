@@ -16,7 +16,7 @@ interface IconEnumPickerBase<ModObject, T>
 		InputConfig<ModObject, T>,
 		KeptInput<ModObject, T>,
 		OverwrittenInput<ModObject, T>,
-		Pick<IconEnumPickerProps<T>, 'equals' | 'zeroValue' | 'tooltip' | 'direction'> {
+		Pick<IconEnumPickerProps<T>, 'equals' | 'zeroValue' | 'tooltip' | 'direction' | 'footer'> {
 	// A function is read on every render, for a picker whose shown values change.
 	numColumns?: number | ((obj: ModObject) => number);
 	// A function is read on every render and on every opening of the menu, for a picker whose values change order.

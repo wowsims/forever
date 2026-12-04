@@ -481,6 +481,42 @@ func TestWarriorSunderStacksTheRaidsSunder(t *testing.T) {
 	}
 }
 
+// The warrior's Sunder Armor lands no stack on a target that carries Expose Armor (EV-0256).
+func TestWarriorSunderLandsNoStackUnderExposeArmor(t *testing.T) {
+	player := &proto.Player{
+		Name:          "Sunder",
+		Race:          proto.Race_RaceOrc,
+		Class:         proto.Class_ClassWarrior,
+		Equipment:     &proto.EquipmentSpec{},
+		TalentsString: furyTalents,
+		Spec:          dpsOptions,
+		Rotation:      &proto.APLRotation{},
+	}
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid: core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{},
+			&proto.Debuffs{ExposeArmor: true, SunderArmor: true}),
+		Encounter:  core.MakeSingleTargetEncounter(0),
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	war := sim.Raid.Parties[0].Players[0].(*dps.DpsWarrior)
+	target := sim.Encounter.AllTargetUnits[0]
+	sunder := war.GetSpell(core.ActionID{SpellID: 11597})
+	aura := war.SunderArmorAuras.Get(target)
+
+	armor := target.GetStats()[stats.Armor]
+	for range 50 {
+		sunder.SkipCastAndApplyEffects(sim, target)
+	}
+
+	if aura.IsActive() || aura.GetStacks() != 0 {
+		t.Errorf("the warrior's Sunder Armor is up at %d stacks under Expose Armor, want none", aura.GetStacks())
+	}
+	if got := target.GetStats()[stats.Armor]; got != armor {
+		t.Errorf("armor is %v after the sunders, want Expose Armor's %v unchanged", got, armor)
+	}
+}
+
 // A Retaliation counterattack is a main-hand special, so it uses no Flurry charge: a crit sets
 // the charges to three, and anything else leaves the two the buff holds.
 func TestRetaliationCounterattackSpendsNoFlurryCharge(t *testing.T) {
@@ -980,11 +1016,9 @@ func landEveryCast(sim *core.Simulation, war *core.Character, target *core.Unit,
 	hand.BaseDodgeChance, hand.BaseParryChance, hand.BaseBlockChance = 0, 0, 0
 }
 
-// A shield's hit is a main-hand special, so a landed Shield Slam or Shield Bash rolls Windfury Totem
-// as any melee ability does. It never rolls the main-hand weapon's combat enchant; the same casts
-// without the shield requirement do.
-// TODO: in the logs Shield Slam and Shield Bash never roll Windfury Totem (EV-0008).
-func TestShieldHitsProcWindfuryTotemButNotTheMainHandEnchant(t *testing.T) {
+// Landed Shield Slams and Shield Bashes roll neither Windfury Totem (EV-0008) nor the main hand's Crusader,
+// and roll both without their shield requirement.
+func TestShieldHitsRollNeitherWindfuryTotemNorTheMainHandEnchant(t *testing.T) {
 	for _, name := range []string{"Shield Bash", "Shield Slam"} {
 		t.Run(name, func(t *testing.T) {
 			sim, war, target := shieldTestSim(t)
@@ -1033,17 +1067,18 @@ func TestShieldHitsProcWindfuryTotemButNotTheMainHandEnchant(t *testing.T) {
 			if crusaderProcs != 0 {
 				t.Errorf("%d of %d landed casts procced the main hand's Crusader, want none", crusaderProcs, casts)
 			}
-			if windfuryProcs == 0 {
-				t.Errorf("none of %d landed casts procced Windfury Totem, want some", casts)
+			if windfuryProcs != 0 {
+				t.Errorf("%d landed casts brought %d Windfury Totem hits, want none", casts, windfuryProcs)
 			}
 
 			spell.CastRequirement.Shield = false
 			procced := false
-			for i := 0; i < 1000 && !procced; i++ {
-				procced = castProcsCrusader()
+			for i := 0; i < 1000 && (!procced || strikes() == 0); i++ {
+				procced = castProcsCrusader() || procced
 			}
-			if !procced {
-				t.Error("1000 casts without the shield requirement never procced Crusader, so the check above proves nothing")
+			if !procced || strikes() == 0 {
+				t.Errorf("1000 casts without the shield requirement procced Crusader: %t, and brought %d Windfury Totem hits, want both, so the checks above prove nothing",
+					procced, strikes())
 			}
 		})
 	}

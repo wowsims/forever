@@ -18,8 +18,10 @@
   channel crit on every tick with the buff up and left the charge to the next spell the buff affects. Until 20:54 a
   channel kept the buff to its end and every hit of it crit. Another spell's periodic ticks never spend it. Lightning
   Overload's bolt rolls apart from the bolt it copies. The paladin's judgements and Hammer of Wrath crit and leave the
-  charge. The buff reaches spells its row does not name: Fireball, Pyroblast, Frostfire Bolt, Immolate, Flame Shock,
-  Moonfire and Regrowth spend it and crit on their direct hit, and their ticks do not crit.
+  charge. Holy Shock's cast spends it, and its damage crits while its heal and the Light's Vigil heals it sets off take
+  no crit from it. Seal of Light's heal rolled until 2026-11-24 20:54 UTC and rolls nothing since. The buff reaches
+  spells its row does not name: Fireball, Pyroblast, Frostfire Bolt, Immolate, Flame Shock, Moonfire and Regrowth
+  spend it and crit on their direct hit, and their ticks do not crit.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), every character with enchant 8217 on the main hand in
   the 1,356 reports the Reports section lists; all fights.
 - Game build: 1.60.1.70862, 1.60.1.70888 and 1.60.1.70938 by event time against the time the CDN first listed each
@@ -32,6 +34,8 @@
 - Later count: the roll on a hit of several targets and which result decides it, a channel's first tick, Arcane
   Missiles' charge, the channels of periodic ticks and Penance, Lightning Overload's roll, periodic ticks, §Count of the
   2026-11-24 to 2026-11-25 reports
+- Later count: the paladin's rolls, Seal of Light's heal, Crest of Retribution, what spends the paladin's charge and
+  what crits with it, Holy Shock's heal, §Count of the 2026-11-24 to 2026-11-29 reports
 
 ## Method
 
@@ -144,7 +148,6 @@ The spells with the most fitted procs in each class, ticks left out, every rank 
 | Paladin | Krol'dok Resolve, heal       |   2,247 |         96.8 |  4.31% | item or racial    |
 | Paladin | Holy Shock, heal             |   1,307 |         91.5 |  7.00% | yes               |
 | Paladin | Holy Light, heal             |   1,237 |         70.5 |  5.70% | yes               |
-| Paladin | Seal of Light, heal          |     494 |         42.7 |  8.65% | no                |
 
 Frost Nova and the heals read low because their lower ranks are in the pool; the level ramp below accounts for them.
 Krol'dok Resolve heals at a block, beside the wearer's damage shields, and the fit hands part of its procs to those;
@@ -171,7 +174,9 @@ with one exception below. What rolls nothing, with rolls and fitted procs:
 - The hunter's Arcane Shot rolls 0 of 3,189 and Volley 0 of 28,587; the buff's class flags name both and both have the
   ranged defense type. The fit places the hunters' 10 procs on Flame Lash 27655, an item's spell with the magic defense
   type. So nothing a hunter casts rolls it.
-- Seal of Light's heal has no SpellCategories row and rolls: 33 of 384 counted apart. Judgement of Light's heal has
+- Seal of Light's heal has no SpellCategories row and rolled on these reports: 494 rolls, 42.7 fitted procs (8.65%),
+  and 33 of 384 counted apart. It rolls nothing since 2026-11-24 20:54 UTC (§Count of the 2026-11-24 to 2026-11-29
+  reports). Judgement of Light's heal has
   none either and rolls nothing: 1 of 1,404 counted apart on the paladins. On every class, with no hit or heal that
   could roll in the same window, it reads 0 of 896 at rank 4 (15 wearers of five classes) and 0 of 243 at rank 1 (9
   wearers of three). Its row differs in `SpellMisc.Attributes[0]`, which carries 0x10 and 0x20000000 on top of the
@@ -406,6 +411,8 @@ On the first 82 paladin reports, by cast with the buff up: Holy Shock's cast ids
 buff down, and logs after the removal in 57 of them. Light's Vigil loses the buff at the cast in all 21 casts, 15 of
 them with no heal within 300 ms, and its heals, which come with later Holy Shock casts, crit 4 of 18 with the buff up.
 A Flash of Light or Holy Light heal that logs after the removal still crits (121 of 121).
+
+- Count: §Count of the 2026-11-24 to 2026-11-29 reports
 
 ## Other readings
 
@@ -991,3 +998,65 @@ yAzcZkPHYrpQ9fGh, yLFbzXntM8dvQ3YC, yQk7NDW4whnA3Rq9, yYrPQWLDJk7AvT46, ydPDgaLY
 ymJVMGnA8fcTvXBC, ytkHZ2MNrvpx1YTK, zK2GbRZf6jYcLvmy, zXWcxDG6gMLq4vCj, zY9gApRPwVfj1MT3, zYPAwt4gc1GRDWVk,
 zd39tLrF4RDKZ21A, zd4rcDQ7f2j1bJ3K, znBtTYGHyCgfWcQk, ztnPqVJdCk9YwZBN, zvDJFrNWYBXMT18Z, zw1GNqDB83a2FtpT,
 zyF7WfbwGVCg68cH
+
+## Count of the 2026-11-24 to 2026-11-29 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the streams of paladins with a Revelation buff in the
+  75 reports listed below: the paladins of §Count of the 2026-11-24 to 2026-11-25 reports from 21:00 UTC on, and the
+  wearer streams fetched for the proc-rate sweeps of reports that start after 2026-11-25 01:13 UTC. Each event is read
+  once where both hold a wearer, and a wearer's run that two reports log is read once.
+- Game build: 1.60.1.71037 on EU realms and 1.60.1.71091 on US realms. The hotfix each player ran is not recorded.
+- Date: 2026-11-24 21:00 UTC to 2026-11-29 08:00 UTC
+- Pull request: #1304
+
+76 wearers and 1,330 procs. A group is a spell's landings within 20 ms of the first, and a proc is credited to the
+wearer's latest group 0 to 70 ms before it. A roll is a group whose first result does not crit; counted apart is as in
+§Method. Script `paladin_1129.py`.
+
+| Spell                     | Procs of rolls | Chance | Counted apart |
+| ------------------------- | -------------- | -----: | ------------- |
+| Flash of Light, heal      | 663 of 9,559   |  6.94% | 647 of 9,090  |
+| Holy Shock, heal          | 63 of 888      |  7.09% | 29 of 454     |
+| Exorcism, damage          | 59 of 877      |  6.73% | 41 of 560     |
+| Holy Light, heal          | 36 of 704      |  5.11% | 33 of 665     |
+| Holy Shock, damage        | 15 of 148      | 10.14% | 9 of 104      |
+| Holy Wrath, damage        | 7 of 118       |  5.93% | 2 of 52       |
+| Lay on Hands, heal        | 4 of 41        |  9.76% | 2 of 26       |
+| Seal of Light, heal       | 0 of 389       |      0 | 0 of 116      |
+| Judgement of Light, heal  | 1 of 831       |  0.12% | 0 of 56       |
+| Consecration, damage      | 7 of 42,279    |  0.02% | 0 of 21,999   |
+| Seal of Fury, damage      | 4 of 33,340    |  0.01% | 0 of 7,616    |
+| Holy Strike, damage       | 0 of 9,643     |      0 | 0 of 2,473    |
+| Judgement of Fury, damage | 1 of 6,611     |  0.02% | 0 of 1,666    |
+| Hammer of Wrath, damage   | 0 of 504       |      0 | 0 of 379      |
+| Retribution Aura, damage  | 164 of 38,393  |  0.43% | 0 of 4,634    |
+| Holy Shield, damage       | 47 of 19,609   |  0.24% | 0 of 702      |
+
+Light's Vigil's heals land beside Holy Shock's and none counts apart; they read 10 of 280. The rows under 1% proc
+nothing counted apart, so their procs belong to the spells beside them. On hits taken with no rolling spell from 400 ms
+before to 100 ms after, a group with a Crest of Retribution hit that does not crit procs 234 of 2,690 times (8.70%),
+one whose Crest hit crits 4 of 403, and one with no Crest hit 79 of 49,841.
+
+By cast with the buff up, the buff is gone within 60 ms of every Flash of Light (648 of 648), Holy Light (70 of 70),
+Holy Shock (56 of 56), Light's Vigil (25 of 25) and Holy Wrath (11 of 11), and of 2 of 42 Exorcisms, 4 of 700 Holy
+Strikes and 2 of 519 Judgements. Of the 1,330 procs' buffs, 382 run out at 15 s. With the buff up, Flash of Light
+crits 533 of 533, Holy Light 58 of 58, Holy Wrath 56 of 56, Judgement of Fury 441 of 441, Judgement of Righteousness 35
+of 35, Judgement of Command 19 of 19 and Hammer of Wrath 24 of 24, and Exorcism 2 of 41. Of the Holy Shock casts that
+take the charge, the damage crits 11 of 11 and the heal 11 of 45 (24%), where the heals more than 1 s from any buff
+crit 491 of 1,317 (37%).
+
+### Reports
+
+1xvcXyZ8q2KhrjtP, 46vZ2R1qTkyj9dHN, 69JqBW7kRr4FTyCP, 6FD3J4RBrpGC9TbA, 8CnFhxzYJGK2RbMN, Axc8F6bfLaqg7BM2,
+BpPK1dqgHmabYhzX, BrMn7X4LPwc2DgN6, C1gLQGwKhynD7vkj, CAPt7qmH61WnKTMx, CRBZjnQmAVxbP7c4, CVKkd78thnxJPFgW,
+CvGk7b3QgfDP92Hn, D8Apm2FQwW4tv1x3, DMcXAzH4Ltq7KFV9, DwHL1AWJTaRfpxzk, DwZCWLXGBpKHraRT, FBTAPRnfg6Gmj9bX,
+Gp4FkNwgRtQm9Jav, JctKLwGFbVd8QR2v, JgTztkD9c3CFYBAQ, JzAW2fTHNBXmpyYj, KZNdpF4HwrXVbMhf, LJKatxPjfDqWwFhQ,
+LhvnPw6gN3kK8dxr, MJBrZgnwHK8RYA1d, MYdqV8xfcGFtyrmD, MrHngb6GtXvBydaJ, Mtpn21bD4ArgcxjL, MyVQdCAKLPBFrmfY,
+Ngcb48qvWpQRMtfh, NkhmzpbxcP7nC3t4, NmCjPMAGa1fgQbcz, PRNahfrK1zALqxHb, QJdHMt2h7Bx6pk3F, Qn4dj1wYXBqD3m7L,
+QqLkgPf3Z4dznBtr, RNQgaZMJxkcqhm76, RdqHgVKWNmTCrM8Q, TY8hRktpNaCnDXM2, Tn7YDLcxwgpHqP84, VKX1hJ6QZPF2jmbH,
+Wac1vKTnzyQXgBCj, Xj6hP8qyw4nmCKc7, XwPJHVmAjQh3YTF2, Y2nqwpmRTPL8x37z, Y36rGfA2c7d1RWzH, Zt4Rqa6zLWXbFB2m,
+b7A2GwV6LX1py8an, bDMNL9yHZqmkBzRg, cawpdgAx8tfYmGRC, dnJVXrAbPjqWkDzY, fWJCNTz48aYgtpMn, g8aT4fbm3tVpBCwA,
+gDFPnNdGWavmjtb2, jMm29YB1HRP3VQT4, jhFx2XRzg9t7bnqN, m3YGPgHMAvTqFn8f, mQxY8pRvq6GZykDj, mn4rDtPhMbBjRFCv,
+mpx92zHCYLnTKfAv, nTz1vgfdJYW8XpKF, nYtvxcMjAaDLpzf9, nbPCLHj1yRg6mcdz, pc8r6QFxBzdCaKtZ, pqrmA6VNzPaRHdCT,
+rakK3JgWVztdnMfR, vNJaB1t9d2hTPxAC, vTBYZ8k1CXgM3VtJ, w63ZvnMVbhQJ1xKC, wADJ74mV2NdcCLpX, wkDVn8bA9QgrFZCt,
+y72Cf4pTxQ1WFbaV, yLFbzXntM8dvQ3YC, yWmJkHFNXdRBj1bP

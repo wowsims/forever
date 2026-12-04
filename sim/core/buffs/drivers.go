@@ -191,6 +191,9 @@ func IsWindfuryTotemStrike(spell *core.Spell) bool {
 	return spell.SpellID == windfuryTotemStrike.ID
 }
 
+// The hit Windfury Weapon's proc casts.
+var windfuryWeaponStrike = spelldata.MustFind(439440)
+
 // The totem's summon, which names the totem aura in the metrics.
 var windfuryTotemCast = spelldata.MustFind(10614)
 
@@ -275,16 +278,19 @@ func NewWindfuryTotemProcTrigger(char *core.Character) *core.Aura {
 	trigger.TriggerImmediately = true
 	// Triggered hits with Not a Proc roll the totem as abilities do: the Seal of Command hit, Judgement
 	// of Command and Retaliation (EV-0008).
-	// TODO: Windfury Weapon hits and shield strikes (Shield Slam, Shield Bash, a Shieldsworn Holy Strike)
-	// pass this condition, and in the logs they never roll the totem (EV-0008).
+	// Windfury Weapon hits and hits made with the shield never roll it (EV-0008). Of the triggered hits, only
+	// Windfury Weapon's and Windfury Totem's spells carry attribute word 10's 0x2000000, a bit with no known
+	// meaning, so 439440 is named.
 	// A hit with no defense type is no melee attack and never rolls it.
 	// An off-hand special rolls it only when the rotation casts it, never as another spell's strike:
 	// Mutilate's off-hand strike does not (EV-0155).
 	trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 		return spell.DefenseType != core.DefenseTypeNone &&
-			(spell.IsMH() || spell.Flags.Matches(core.SpellFlagAPL))
+			(spell.IsMH() || spell.Flags.Matches(core.SpellFlagAPL)) &&
+			spell.SpellID != windfuryWeaponStrike.ID && !spell.StrikesWithShield()
 	}
 	trigger.ProcMask &= core.ProcMaskMeleeMH | core.ProcMaskMeleeOHSpecial
+	// A melee ability that lands and deals no damage rolls the totem too (EV-0008).
 	trigger.RequireDamageDealt = false
 	return char.MakeProcTriggerAura(trigger)
 }
@@ -453,10 +459,10 @@ func driveJudgementOfWisdom(target *core.Unit, _ *proto.Debuffs, _ *proto.Raid) 
 
 // A stack of Sunder Armor is worth nothing until it is on the target, so the
 // raid's copy is ramped to five over the first five global cooldowns, which is
-// how long a warrior takes to stack it. The stacks build while a stronger armor
-// reduction holds the category, and the sunder applies once it outbids it or
-// that one ends. With a warrior in the raid the raid's copy is the player's
-// own, which the warrior's Sunder Armor stacks, so the target carries one.
+// how long a warrior takes to stack it. A stack due while Expose Armor is up
+// does not land, and once Expose Armor takes the sunder off, the raid's copy
+// stays off. With a warrior in the raid the raid's copy is the player's own,
+// which the warrior's Sunder Armor stacks, so the target carries one.
 func driveSunderArmor(target *core.Unit, _ *proto.Debuffs, raid *proto.Raid) {
 	aura := core.MakePermanent(NewSpellDataSunderArmorAura(target, raidHasClass(raid, proto.Class_ClassWarrior), 0))
 
@@ -466,10 +472,42 @@ func driveSunderArmor(target *core.Unit, _ *proto.Debuffs, raid *proto.Raid) {
 		TickImmediately: true,
 		Priority:        core.ActionPriorityDOT,
 		OnAction: func(sim *core.Simulation) {
-			aura.Activate(sim)
-			aura.AddStack(sim)
+			AddSunderArmorStack(sim, aura)
 		},
 	})
+}
+
+// A stack of Sunder Armor lands only on a target that carries no Expose Armor (EV-0256).
+func AddSunderArmorStack(sim *core.Simulation, aura *core.Aura) {
+	// Every copy of Expose Armor bids in Sunder Armor's category, which is its tag.
+	for _, other := range aura.Unit.GetAurasWithTag(SunderArmorCategory) {
+		if other.ActionID.SpellID == exposeArmorSpell.ID && other.IsActive() {
+			return
+		}
+	}
+	aura.Activate(sim)
+	aura.AddStack(sim)
+}
+
+// Expose Armor landing takes every copy of Sunder Armor off the target (EV-0256). The rogues share the
+// player's copy, so its rule is attached once.
+func NewExposeArmorAura(target *core.Unit, isPlayer bool) *core.Aura {
+	registered := target.GetAura(exposeArmorMeta.label(isPlayer)) != nil
+	aura := NewSpellDataExposeArmorAura(target, isPlayer, 0)
+	if !registered {
+		aura.ApplyOnGain(func(_ *core.Aura, sim *core.Simulation) {
+			for _, other := range target.GetAurasWithTag(SunderArmorCategory) {
+				if other.ActionID.SpellID == sunderArmorSpell.ID {
+					other.Deactivate(sim)
+				}
+			}
+		})
+	}
+	return aura
+}
+
+func driveExposeArmor(target *core.Unit, _ *proto.Debuffs, _ *proto.Raid) {
+	core.MakePermanent(NewExposeArmorAura(target, false))
 }
 
 func raidHasClass(raid *proto.Raid, class proto.Class) bool {

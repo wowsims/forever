@@ -13,17 +13,17 @@ export const NATIVE_ITERATIONS_LIMIT = 10_000_000;
 export const WEB_COMBINATIONS_LIMIT = 5_000;
 export const NATIVE_COMBINATIONS_LIMIT = 100_000;
 
-export type OptimisationStage = 'low' | 'medium' | 'high';
+/** The narrow step while candidates outside the shown rows run, then the sort step. */
+export type BulkRankingStepName = 'narrow' | 'sort';
 
 export interface TopGearResult {
 	gear: Gear;
 	dpsMetrics: DistributionMetrics;
-	backendRank?: number;
-	pairedErrorToNextResult?: number;
 	pairedErrorToBaseline?: number;
+	tieGroup?: number;
 }
 
-/** A gear set and the talents, rotation and settings it ran with. Only rows from the reference request carry the backend rank and paired errors. */
+/** A gear set and the talents, rotation and settings it ran with. Only rows from the reference request carry the paired error and tie group. */
 export interface BulkRankedResult extends TopGearResult {
 	talents: BulkTalentSetup;
 	rotation: BulkRotationSetup;
@@ -121,19 +121,4 @@ export interface BulkEncounterResults {
 	duration: number;
 	durationVariation: number | null;
 	results: BulkResults;
-}
-
-export interface BulkSimRoundConfig {
-	currentRound: number;
-	totalRounds: number;
-	title?: string;
-	stageCurrentRound?: number;
-	stageRounds?: number;
-}
-
-export interface BulkSimProgressConfig extends BulkSimRoundConfig {
-	aggregateCompletedIterations?: number;
-	aggregateTotalIterations?: number;
-	aggregateStartedAt?: number;
-	useSimCountProgress?: boolean;
 }

@@ -71,7 +71,8 @@ type Dot struct {
 	affectedByRealHaste  bool // tick length are shortened based on real haste
 	hasteReducesDuration bool // does not gain additional ticks after a haste threshold, HasteAffectsDuration in dbc
 	isChanneled          bool
-	paidMana             bool // The channel paid mana when it started.
+	paidMana             bool          // The channel paid mana when it started.
+	clipDelay            time.Duration // The channel's clip delay, drawn when it starts.
 
 	rankGroup *dotRankGroup
 	rank      int32
@@ -325,6 +326,27 @@ func (dot *Dot) stopTicking(sim *Simulation) {
 	dot.tickAction.NextActionAt = NeverExpires
 }
 
+// Cuts a quarter of the channel's full duration off its end, with the ticks past the new end, and ends
+// it at once when no tick is left before the new end (EV-0240). Returns how much it cut.
+func (dot *Dot) pushBackChannel(sim *Simulation) time.Duration {
+	cut := min(dot.Duration/4, dot.ExpiresAt()-sim.CurrentTime)
+	end := dot.ExpiresAt() - cut
+	next := dot.tickAction.NextActionAt
+	if dot.remainingTicks == 0 || next > end {
+		dot.stopTicking(sim)
+		dot.Deactivate(sim)
+		return cut
+	}
+	dot.remainingTicks = int32((end-next)/dot.tickPeriod) + 1
+	dot.UpdateExpires(end)
+	// An aura's end is checked at its unit's earliest one, which a shorter end has to move.
+	if end < dot.Aura.Unit.minExpires {
+		dot.Aura.Unit.minExpires = end
+		sim.rescheduleTracker(end)
+	}
+	return cut
+}
+
 func (dot *Dot) periodicTick(sim *Simulation) {
 	dot.remainingTicks--
 	dot.ticksDone++
@@ -362,7 +384,17 @@ func (dot *Dot) periodicTick(sim *Simulation) {
 }
 
 func (dot *Dot) getChannelClipDelay() time.Duration {
-	return dot.Spell.Unit.ChannelClipDelay
+	return dot.clipDelay
+}
+
+// A person moves on after a channel a little sooner or later each time, so with a range set each channel draws its
+// clip delay from it when it starts, and every clip check of that channel reads the draw.
+func (dot *Dot) drawChannelClipDelay(sim *Simulation) {
+	unit := dot.Spell.Unit
+	dot.clipDelay = unit.ChannelClipDelay
+	if unit.channelClipDelayMax > unit.ChannelClipDelay {
+		dot.clipDelay = time.Duration(sim.RollWithLabel(float64(unit.ChannelClipDelay), float64(unit.channelClipDelayMax), "Channel Clip Delay"))
+	}
 }
 func (dot *Dot) ChannelCanBeInterrupted(sim *Simulation) bool {
 	if !dot.isChanneled {
@@ -403,6 +435,7 @@ func newDot(config Dot) *Dot {
 				running.stopTicking(sim)
 				running.Deactivate(sim)
 			}
+			dot.drawChannelClipDelay(sim)
 			dot.Spell.Unit.ChanneledDot = dot
 			if rotation := dot.Spell.Unit.Rotation; rotation != nil {
 				rotation.adoptChannelAction(dot)
@@ -412,7 +445,8 @@ func newDot(config Dot) *Dot {
 	})
 	dot.ApplyOnExpire(func(aura *Aura, sim *Simulation) {
 		// the core scheduling fails to process ticks first so we need to apply the last tick
-		if dot.tickAction.NextActionAt == sim.CurrentTime {
+		// A channel whose last tick has run keeps its tick action at that time, as one cut short does.
+		if dot.tickAction.NextActionAt == sim.CurrentTime && !(dot.isChanneled && dot.remainingTicks == 0) {
 			dot.remainingTicks--
 			dot.ticksDone++
 			dot.TickOnce(sim)

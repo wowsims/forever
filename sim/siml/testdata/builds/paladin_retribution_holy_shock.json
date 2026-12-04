@@ -121,7 +121,8 @@
 				"specRotationJson": "{\"aura\":\"RetributionAura\",\"assignedJudgement\":\"JudgementOfTheCrusader\",\"pullRange\":25,\"uwSocStacks\":3,\"uwSorStacks\":1,\"uwSofStacks\":1}"
 			}
 		},
-		"reactionTimeMs": 100,
+		"reactionTimeMs": 150,
+		"reactionTimeMaxMs": 350,
 		"distanceFromTarget": 25
 	},
 	"encounter": {
@@ -134,7 +135,7 @@
 				"id": 31146,
 				"name": "Raid Target",
 				"level": 63,
-				"stats": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 320, 0, 0, 0, 0, 0, 0, 0, 0, 0, 54, 0, 0, 3731, 0, 1428900, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+				"stats": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 320, 0, 0, 0, 0, 0, 0, 0, 0, 0, 54, 0, 0, 3731, 0, 1428900, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
 				"minBaseDamage": 2601,
 				"damageSpread": 0.5,
 				"swingSpeed": 2,

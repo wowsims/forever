@@ -1,3 +1,4 @@
+import { ImportExportIcon } from '@features/import-export';
 import { childProps } from '@ui-kit/child_props';
 import { Icon } from '@ui-kit/Icon';
 import type { IconName, IconStyle } from '@ui-kit/Icon/types';
@@ -42,7 +43,8 @@ export const ImportExportMenu = ({ kind, icon, iconStyle = 'base', title, childr
 				positionerProps={{ 'data-testid': 'sim-dropdown-positioner' }}
 				popupProps={{ 'data-testid': 'sim-dropdown-popup' }}>
 				{entries.map(entry => (
-					<MenuItem key={entry.label} layout="block" data-testid="sim-dropdown-item" onClick={() => setOpenDialog(entry.label)}>
+					<MenuItem key={entry.label} layout="row" className="gap-2" data-testid="sim-dropdown-item" onClick={() => setOpenDialog(entry.label)}>
+						<ImportExportIcon icon={entry.icon} />
 						{entry.label}
 					</MenuItem>
 				))}

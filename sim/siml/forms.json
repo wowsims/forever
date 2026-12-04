@@ -45,6 +45,7 @@
 			"next_target": { "type": "NextTarget" },
 			"all_targets": { "type": "AllTargets" },
 			"all_players": { "type": "AllPlayers" },
+			"random_friendly_target": { "type": "RandomFriendlyTarget" },
 			"unknown_unit": { "type": "Unknown" }
 		},
 		"indexed": { "target": "Target", "player": "Player", "pet": "Pet" }
@@ -71,6 +72,7 @@
 						"reaction_time_ms",
 						"reaction_time_max_ms",
 						"channel_clip_delay_ms",
+						"channel_clip_delay_max_ms",
 						"in_front_of_target",
 						"distance_from_target",
 						"dark_intent_uptime",
@@ -80,7 +82,7 @@
 					]
 				},
 				{ "path": "player.*.options", "flatten": "spec_options" },
-				{ "path": "", "fields": ["tanks"] }
+				{ "path": "", "fields": ["tanks", "healing_settings"] }
 			],
 			"presence": "player.*.options"
 		},

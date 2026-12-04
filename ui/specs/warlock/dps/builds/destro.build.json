@@ -156,6 +156,44 @@
           "action": {
             "castSpell": {
               "spellId": {
+                "itemId": 13937
+              }
+            }
+          },
+          "doAtValue": {
+            "math": {
+              "op": "OpMul",
+              "lhs": {
+                "math": {
+                  "op": "OpAdd",
+                  "lhs": {
+                    "spellCastTime": {
+                      "spellId": {
+                        "spellId": 17924
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "spellTravelTime": {
+                      "spellId": {
+                        "spellId": 17924
+                      }
+                    }
+                  }
+                }
+              },
+              "rhs": {
+                "const": {
+                  "val": "-0.9"
+                }
+              }
+            }
+          }
+        },
+        {
+          "action": {
+            "castSpell": {
+              "spellId": {
                 "spellId": 17924
               }
             }
@@ -424,7 +462,7 @@
                     "dotIsActive": {
                       "spellId": {
                         "spellId": 11668,
-                        "rank": 8
+                        "rank": 7
                       }
                     }
                   },
@@ -648,7 +686,7 @@
                   "dotRemainingTime": {
                     "spellId": {
                       "spellId": 11668,
-                      "rank": 8
+                      "rank": 7
                     }
                   }
                 },
@@ -664,7 +702,7 @@
             "castSpell": {
               "spellId": {
                 "spellId": 11668,
-                "rank": 8
+                "rank": 7
               }
             }
           }
@@ -1028,7 +1066,7 @@
                             "dotBaseDuration": {
                               "spellId": {
                                 "spellId": 11668,
-                                "rank": 8
+                                "rank": 7
                               }
                             }
                           }
@@ -2105,7 +2143,7 @@
                             "dotRemainingTime": {
                               "spellId": {
                                 "spellId": 11668,
-                                "rank": 8
+                                "rank": 7
                               }
                             }
                           },
@@ -2124,7 +2162,7 @@
                 "castSpell": {
                   "spellId": {
                     "spellId": 11668,
-                    "rank": 8
+                    "rank": 7
                   }
                 }
               }

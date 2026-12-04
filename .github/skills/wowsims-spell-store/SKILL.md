@@ -54,6 +54,10 @@ spelldata.MustFind(id)                           // panics instead, for a spell 
   (array positions) and `proto.SpellSchool` are separate enums.
 - Ask whether a spell is one ability with `spellData.X.Contains(spell)`, on a `ProcTrigger` in its `ExtraCondition`,
   never with `ClassFlags`, which stay for talent and set filters (PR #93).
+- `spellData.X.Trained()` is the ladder without the class book ranks `sim/core/spelldata/book_ranks.go` lists, so a
+  class walks it to register every rank a trainer teaches and reads the trainer's top rank as `Trained().Highest()`.
+  `BookRank()` is the rank the book teaches. A new class book rank goes into `book_ranks.go` first: until then it reads
+  as the trainer's top.
 
 `docs/spell_data/store.md` has the rest: "Reaching an effect" for `EffectN`, `Effect(aura, misc)` and the role
 readers, "Reading a value" for `Average` and the roll, "Attributes, edges and class flags" for `Trigger()`,

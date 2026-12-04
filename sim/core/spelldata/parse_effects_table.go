@@ -404,6 +404,9 @@ var auraTable = map[dbcenums.EffectAuraType]row{
 		}
 		return p.statBuff(stats.MP5, v)
 	},
+	dbcenums.A_MOD_HEALTH_REGEN_IN_COMBAT: func(p *parser, e *Effect, v float64) *attachment {
+		return p.statBuff(stats.HP5, v)
+	},
 	// The share of spirit regen that continues while casting, and a multiplier on spirit regen, or under
 	// AllManaRegen Innervate's multiplier on the mana regen. The energy bar's regen and Innervate's are
 	// speeds, which need the Simulation an aura's gain hands over.
@@ -725,7 +728,7 @@ var pctModTable = map[dbcenums.SpellModOp]row{
 	dbcenums.SPELLMOD_RANGE: func(p *parser, e *Effect, v float64) *attachment {
 		return p.rangeMod("SpellMod_Range_Pct", p.modConfig(e, core.SpellMod_Range_Pct), v)
 	},
-	// The chance a hit does not push back a hardcast of the spells the class mask names.
+	// The chance a hit does not push back a hardcast, or cut a channel short, of the spells the class mask names.
 	dbcenums.SPELLMOD_NOT_LOSE_CASTING_TIME: func(p *parser, e *Effect, v float64) *attachment {
 		return p.modFloat("SpellMod_PushbackProtection_Pct", p.modConfig(e, core.SpellMod_PushbackProtection_Pct), v)
 	},

@@ -1,14 +1,16 @@
 # R-0013: A rank only a class book teaches registers beside the trainer's top rank
 
 - Skill: wowsims-abilities-auras
-- Code: `ui/sim/proto/apl_utils.ts`, `sim/warrior/heroic_strike_cleave.go`, `sim/warrior/battle_shout.go`, `sim/warrior/revenge.go`, `sim/core/buffs/battle_shout.go`, `sim/core/buffs/drivers.go`, `sim/hunter/serpent_sting.go`, `sim/hunter/aspects.go`, `sim/shaman/totems.go`
-- Pull request: #736, #746, #794, #1162
+- Code: `ui/sim/proto/apl_utils.ts`, `sim/warrior/heroic_strike_cleave.go`, `sim/warrior/battle_shout.go`, `sim/warrior/revenge.go`, `sim/core/buffs/battle_shout.go`, `sim/core/buffs/drivers.go`, `sim/hunter/serpent_sting.go`, `sim/hunter/aspects.go`, `sim/shaman/totems.go`, `sim/warlock/shadowbolt.go`, `sim/warlock/immolate.go`, `sim/warlock/corruption.go`, `sim/core/spelldata/ladder.go`
+- Pull request: #736, #746, #794, #1162, #1333
 - Evidence: not needed: a sim design choice
 
 A rank that only a class book teaches registers beside the trainer's top rank, and the rotation picks the rank by spell
 id. Each simple rotation rank toggle defaults off, which casts the trainer's top rank, and the ids swap through
 `withSpellIds`, which never swaps a tag -1 id (the raid's copy of a buff); in the rotation editor the spell dropdown
-lists both ranks. The warlock presets cast the book rank: Shadow Bolt, Immolate and Corruption. The warrior presets
+lists both ranks. The warlock is the exception: it registers no book rank (Shadow Bolt 25307, Immolate 25309 and
+Corruption 25311 stay out), so the rotation editor lists the trainer's top rank as each spell's own row with the lower
+ranks behind it, and its presets cast that rank. The warrior presets
 cast the trainer's top rank, so the simple rotation with its toggles off runs them as they are, and a toggle turned on
 swaps in the book rank: Heroic Strike 11567 and 25286 (each with its own queue), Battle Shout 11551 and 25289, and in
 the Protection preset, which has no simple rotation, Revenge 11601 and 25288 (one window, read by 5302). The hunter

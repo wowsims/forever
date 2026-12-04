@@ -1,6 +1,19 @@
-import { AreaType, ArmorType, CreatureFamily, Faction, ItemRandomSuffix, ItemSlot, MobType, RangedWeaponType, Stat, WeaponType } from '@generated/proto/common';
-import { DatabaseFilters, FactionFilter, SourceFilterOption, UIItem } from '@generated/proto/ui';
+import {
+	AreaType,
+	ArmorType,
+	CreatureFamily,
+	Faction,
+	ItemQuality,
+	ItemRandomSuffix,
+	ItemSlot,
+	MobType,
+	RangedWeaponType,
+	Stat,
+	WeaponType,
+} from '@generated/proto/common';
+import { DatabaseFilters, FactionFilter, SourceFilterOption, StatFilters, StatSelection, UIItem } from '@generated/proto/ui';
 import { SimHostProvider } from '@sim/context/SimHostContext';
+import { Sim } from '@sim/sim';
 import { storeSource as store } from '@testing/gear';
 import { renderWithHost } from '@testing/react';
 import { fakeHost } from '@testing/sim/fake_host';
@@ -140,6 +153,13 @@ describe('FiltersMenu', () => {
 		expect(bonusOptions('filters-item-stats')).toEqual(['StatStrength', 'StatAgility', 'StatStamina']);
 	});
 
+	it('offers uncommon through legendary, whatever qualities the items have', () => {
+		items = [UIItem.create({ id: 1, quality: ItemQuality.ItemQualityCommon }), UIItem.create({ id: 2, quality: ItemQuality.ItemQualityEpic })];
+		setup();
+
+		expect(bonusOptions('filters-item-quality')).toEqual(['ItemQualityUncommon', 'ItemQualityRare', 'ItemQualityEpic', 'ItemQualityLegendary']);
+	});
+
 	it('portals into the sim root for the spec theme, writes a source toggle and a faction pick back through the sim, and closes on its own close button', async () => {
 		const source = SourceFilterOption.SourceCrafting;
 		const { onOpenChange } = setup();
@@ -206,6 +226,7 @@ const renderView = (props: Partial<FiltersMenuViewProps> = {}) => {
 			mobTypes={[]}
 			creatureFamilies={[]}
 			itemStats={[]}
+			itemQualities={[]}
 			canDualWield={false}
 			raceFaction={Faction.Horde}
 			{...props}
@@ -278,6 +299,27 @@ describe('FiltersMenuView', () => {
 
 		pickBonus('filters-item-stats', 'StatStrength');
 		expect(lastEdit(DatabaseFilters.create({ itemStats: [Stat.StatStamina] })).itemStats).toEqual([Stat.StatStamina, Stat.StatStrength]);
+	});
+
+	it('puts the quality picker after the general section, before the stats, and writes the picks into the quality list', () => {
+		const { lastEdit } = renderView({
+			itemQualities: [ItemQuality.ItemQualityRare, ItemQuality.ItemQualityEpic],
+			itemStats: [Stat.StatStrength],
+			filters: DatabaseFilters.create({ itemQualities: [ItemQuality.ItemQualityEpic] }),
+		});
+		expect(viewSections().slice(0, 4)).toEqual([
+			'gear_tab.gear_picker.filters.general',
+			'gear_tab.gear_picker.filters.quality.title',
+			'gear_tab.gear_picker.filters.stats.title',
+			'gear_tab.gear_picker.filters.source',
+		]);
+		expect(screen.getAllByTestId('multi-combo-box-chip').map(chip => chip.textContent)).toEqual(['ItemQualityEpic']);
+
+		pickBonus('filters-item-quality', 'ItemQualityRare');
+		expect(lastEdit(DatabaseFilters.create({ itemQualities: [ItemQuality.ItemQualityEpic] })).itemQualities).toEqual([
+			ItemQuality.ItemQualityEpic,
+			ItemQuality.ItemQualityRare,
+		]);
 	});
 
 	it('leaves the stat section out when no item carries a stat and none is stored', () => {
@@ -362,5 +404,61 @@ describe('FiltersMenuView', () => {
 		await userEvent.click(document.getElementById('filters-faction-restriction')!);
 		await userEvent.click(factionOptions()[0]);
 		expect(lastEdit(DatabaseFilters.create({ factionFilter: FactionFilter.FactionFilterAny })).factionFilter).toBe(FactionFilter.FactionFilterRace);
+	});
+
+	it('restores every gear filter on every slot, keeps the settings the menu does not edit and greys out once nothing is left to restore', () => {
+		const kept = {
+			favoriteItems: [19019],
+			favoriteEnchants: ['2564'],
+			favoriteRandomSuffixes: [1203],
+			favoriteReforges: [113],
+			statFilters: StatFilters.create({ ep: StatSelection.create() }),
+			minConsumableLvl: { 1: 50 },
+			showAllFood: true,
+			showAllEnchants: true,
+			oneHandedWeapons: false,
+			twoHandedWeapons: true,
+		};
+		const customised = DatabaseFilters.create({
+			...kept,
+			minIlvl: 40,
+			maxIlvl: 80,
+			maxRequiredLevel: 50,
+			factionFilter: FactionFilter.FactionFilterAny,
+			newlyDiscoveredOnly: true,
+			itemQualities: [ItemQuality.ItemQualityEpic],
+			itemStats: [Stat.StatStrength],
+			sources: [SourceFilterOption.SourceCrafting],
+			hideWorldDrops: true,
+			raids: Sim.ALL_RAIDS.slice(1),
+			areaTypes: [AreaType.AreaTypeDesert],
+			mobTypes: [MobType.MobTypeUndead],
+			creatureFamilies: [CreatureFamily.CreatureFamilyPlant],
+			armorTypes: [ArmorType.ArmorTypePlate],
+			weaponTypes: [WeaponType.WeaponTypeAxe],
+			rangedWeaponTypes: [RangedWeaponType.RangedWeaponTypeBow],
+			minMhWeaponSpeed: 1.5,
+			maxMhWeaponSpeed: 2.5,
+			minOhWeaponSpeed: 1.4,
+			maxOhWeaponSpeed: 2.6,
+			minRangedWeaponSpeed: 2,
+			maxRangedWeaponSpeed: 3,
+		});
+		const { lastEdit } = renderView({ filters: customised });
+
+		fireEvent.click(screen.getByTestId('filters-reset'));
+		const restored = DatabaseFilters.create({
+			...kept,
+			sources: Sim.ALL_SOURCES.slice(),
+			raids: Sim.ALL_RAIDS.slice(),
+			armorTypes: [ArmorType.ArmorTypeMail, ArmorType.ArmorTypePlate],
+			weaponTypes: Sim.ALL_WEAPON_TYPES.slice(),
+			rangedWeaponTypes: Sim.ALL_RANGED_WEAPON_TYPES.slice(),
+		});
+		expect(lastEdit(customised)).toEqual(restored);
+
+		cleanup();
+		renderView({ filters: restored });
+		expect(screen.getByTestId<HTMLButtonElement>('filters-reset').disabled).toBe(true);
 	});
 });

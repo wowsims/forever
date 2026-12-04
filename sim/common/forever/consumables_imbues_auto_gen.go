@@ -34,15 +34,13 @@ func RegisterAllTemporaryEnchantConsumables() {
 		{itemID: 13700}, // Greater Firestone
 		{itemID: 13701}, // Major Firestone
 		{itemID: 18262, equipSpellIDs: []int32{22755}}, // Elemental Sharpening Stone
-		{itemID: 20744}, // Minor Wizard Oil
-		{itemID: 20745}, // Minor Mana Oil
-		{itemID: 20746}, // Lesser Wizard Oil
-		{itemID: 20747}, // Lesser Mana Oil
-		{itemID: 20748}, // Brilliant Mana Oil
-		{itemID: 20749}, // Brilliant Wizard Oil
-		{itemID: 20750}, // Wizard Oil
-		{itemID: 23122, equipSpellIDs: []int32{28893}}, // Consecrated Sharpening Stone
-		{itemID: 23123, equipSpellIDs: []int32{28890}}, // Blessed Wizard Oil
+		{itemID: 20744},  // Minor Wizard Oil
+		{itemID: 20745},  // Minor Mana Oil
+		{itemID: 20746},  // Lesser Wizard Oil
+		{itemID: 20747},  // Lesser Mana Oil
+		{itemID: 20748},  // Brilliant Mana Oil
+		{itemID: 20749},  // Brilliant Wizard Oil
+		{itemID: 20750},  // Wizard Oil
 		{itemID: 274947}, // Scroll of Imbue Lesser Flame
 		{itemID: 277485}, // Scroll of Imbue Frost
 		{itemID: 277487, piercing: shared.SchoolPiercing{School: stats.SchoolIndexFire, Amount: 2}}, // Scroll of Imbue Baleflame

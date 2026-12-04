@@ -3,18 +3,20 @@ import {
 	type ArmorType,
 	type CreatureFamily,
 	Faction,
+	ItemQuality,
 	ItemSlot,
 	type MobType,
 	type RangedWeaponType,
 	type Stat,
 	type WeaponType,
 } from '@generated/proto/common';
-import { type DatabaseFilters, FactionFilter } from '@generated/proto/ui';
+import { DatabaseFilters, FactionFilter } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import {
 	translateAreaType,
 	translateArmorType,
 	translateCreatureFamily,
+	translateItemQuality,
 	translateMobType,
 	translateRaidFilter,
 	translateRangedWeaponType,
@@ -29,12 +31,14 @@ import { itemOwnStats } from '@sim/proto/items';
 import { Sim } from '@sim/sim';
 import { subscribePlayerField, subscribeSimField } from '@sim/state/subscriptions';
 import { BooleanPicker } from '@ui-kit/BooleanPicker';
+import { Button } from '@ui-kit/Button';
 import { ChoiceField } from '@ui-kit/ChoiceField';
 import { Dialog } from '@ui-kit/Dialog';
 import { MultiComboBox } from '@ui-kit/MultiComboBox';
 import { NumberField } from '@ui-kit/TextField';
 import { useMemo } from 'react';
 
+import { resetGearFilters } from '../../model/active_filters';
 import { MenuSection } from './MenuSection';
 
 const factionLabels: Record<Faction, string> = {
@@ -45,10 +49,13 @@ const factionLabels: Record<Faction, string> = {
 
 type FilterListField = { [K in keyof DatabaseFilters]-?: DatabaseFilters[K] extends Array<number> ? K : never }[keyof DatabaseFilters];
 // The fields one multi-pick combo box edits; a pick narrows the item list.
-type MultiPickField = 'areaTypes' | 'mobTypes' | 'creatureFamilies' | 'itemStats';
+type MultiPickField = 'areaTypes' | 'mobTypes' | 'creatureFamilies' | 'itemStats' | 'itemQualities';
 type FilterNumberField = { [K in keyof DatabaseFilters]-?: DatabaseFilters[K] extends number ? K : never }[keyof DatabaseFilters];
 
 const SPEED_OPTIONS = { float: true, positive: true };
+
+// Lower qualities are never worth filtering for, and the database holds no higher one.
+const FILTER_QUALITIES = [ItemQuality.ItemQualityUncommon, ItemQuality.ItemQualityRare, ItemQuality.ItemQualityEpic, ItemQuality.ItemQualityLegendary];
 
 export interface FiltersMenuViewProps {
 	slot: ItemSlot;
@@ -66,6 +73,8 @@ export interface FiltersMenuViewProps {
 	creatureFamilies: ReadonlyArray<CreatureFamily>;
 	/** The stats some item carries, by itself or with a random suffix; picking several narrows the list to the items with all of them. */
 	itemStats: ReadonlyArray<Stat>;
+	/** The qualities on offer; picking several narrows the list to the items of any of them. */
+	itemQualities: ReadonlyArray<ItemQuality>;
 	canDualWield: boolean;
 	/** The player's race's faction, which names the faction filter's default option. */
 	raceFaction: Faction;
@@ -84,6 +93,7 @@ export const FiltersMenuView = ({
 	mobTypes,
 	creatureFamilies,
 	itemStats,
+	itemQualities,
 	canDualWield,
 	raceFaction,
 }: FiltersMenuViewProps) => {
@@ -143,6 +153,8 @@ export const FiltersMenuView = ({
 		);
 	};
 	const multiCount = (field: MultiPickField, types: ReadonlyArray<number>) => types.length + filters[field].length;
+	const defaults = DatabaseFilters.clone(filters);
+	resetGearFilters(defaults, armorTypes);
 
 	return (
 		<Dialog
@@ -152,7 +164,17 @@ export const FiltersMenuView = ({
 			size="md"
 			elevated
 			bodyClassName="gap-2"
-			title={i18n.t('gear_tab.gear_picker.filters.title')}>
+			title={i18n.t('gear_tab.gear_picker.filters.title')}
+			footer={
+				<Button
+					variant="outline-primary"
+					size="sm"
+					data-testid="filters-reset"
+					disabled={DatabaseFilters.equals(defaults, filters)}
+					onClick={() => onFiltersChange(next => resetGearFilters(next, armorTypes))}>
+					{i18n.t('gear_tab.gear_picker.filters.reset')}
+				</Button>
+			}>
 			<MenuSection name={i18n.t('gear_tab.gear_picker.filters.general')}>
 				<div className="relative grid grid-cols-2 gap-x-(--modal-padding)">
 					{numberInput('minIlvl', 'filters-min-ilvl', i18n.t('gear_tab.gear_picker.filters.min_ilvl'), { showZeroes: false })}
@@ -189,6 +211,17 @@ export const FiltersMenuView = ({
 					/>
 				</div>
 			</MenuSection>
+			{multiCount('itemQualities', itemQualities) > 0 && (
+				<MenuSection name={i18n.t('gear_tab.gear_picker.filters.quality.title')}>
+					{multiPicker(
+						'itemQualities',
+						'filters-item-quality',
+						i18n.t('gear_tab.gear_picker.filters.quality.label'),
+						itemQualities,
+						translateItemQuality,
+					)}
+				</MenuSection>
+			)}
 			{multiCount('itemStats', itemStats) > 0 && (
 				<MenuSection name={i18n.t('gear_tab.gear_picker.filters.stats.title')}>
 					{multiPicker('itemStats', 'filters-item-stats', i18n.t('gear_tab.gear_picker.filters.stats.label'), itemStats, translateStat)}
@@ -345,6 +378,7 @@ export const FiltersMenu = ({ slot, open, onOpenChange }: FiltersMenuProps) => {
 			mobTypes={mobTypes}
 			creatureFamilies={creatureFamilies}
 			itemStats={itemStats}
+			itemQualities={FILTER_QUALITIES}
 			canDualWield={player.getPlayerSpec().canDualWield}
 			raceFaction={raceFaction}
 		/>

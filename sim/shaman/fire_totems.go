@@ -10,14 +10,6 @@ import (
 var searingTotemRank = spellData.SearingTotem.Highest()
 var searingAttackRank = spellData.SearingTotemTriggered.Highest()
 
-// 10587's tooltip names the pulse, 10581, and the passive that casts it, 10584.
-var magmaTotemRank = spellData.MagmaTotem.Highest()
-var magmaPulseRank = spellData.MagmaTotemTriggered.ByID(10581)
-var magmaPassiveRank = spellData.MagmaTotemTriggered.ByID(10584)
-
-var fireNovaRank = spellData.FireNova.Highest()
-var fireNovaDamageRank = spellData.FireNovaTriggered.Highest()
-
 // A fire totem's own attack: the totem's, not the caster's, so it lands no proc of the caster's.
 // It reports as the totem's spell tagged 1, so the results show the totem and its hits as one row.
 // A Dwarf's or Troll's beast bonus does not reach it. Spell Piercing in EV-0142.
@@ -44,7 +36,7 @@ func (shaman *Shaman) registerFireTotem(rank *spelldata.Spell, mask int64, perio
 		}
 	}
 
-	totemAura := shaman.RegisterAura(spelldata.AuraConfig(rank)).AttachPeriodicAction(period)
+	totemAura := shaman.RegisterAura(spelldata.AuraConfig(rank, spelldata.RankLabel(rank, &shaman.Unit))).AttachPeriodicAction(period)
 
 	config := shaman.newTotemSpellConfig(rank)
 	config.ClassSpellMask = mask
@@ -79,19 +71,29 @@ func (shaman *Shaman) registerSearingTotemSpell() {
 	})
 }
 
-// The passive casts the pulse on every enemy around the totem each of its periods.
+// Every rank, for downranking, with rank 4 last.
 func (shaman *Shaman) registerMagmaTotemSpell() {
-	damage := magmaPulseRank.DamageEffect()
+	spellData.MagmaTotem.Each(func(_ int32, rank *spelldata.Spell) {
+		shaman.MagmaTotem = shaman.registerMagmaTotemRank(rank)
+	})
+}
 
-	pulseConfig := shaman.newTotemAttackConfig(magmaTotemRank, magmaPulseRank)
+// A rank's tooltip names its pulse and then its passive, 10581 and 10584 at rank 4. The passive casts the pulse on
+// every enemy around the totem each of its periods.
+func (shaman *Shaman) registerMagmaTotemRank(rank *spelldata.Spell) *core.Spell {
+	tick := rank.Refs()[1].PeriodicEffect()
+	pulseRank := tick.Trigger()
+	damage := pulseRank.DamageEffect()
+
+	pulseConfig := shaman.newTotemAttackConfig(rank, pulseRank)
 	pulseConfig.ClassSpellMask = SpellMaskMagmaTotem
 	pulseConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
 		spell.CalcAndDealAoeDamage(sim, damage.Average(), spell.OutcomeMagicHitAndCrit)
 	}
 	pulse := shaman.RegisterSpell(pulseConfig)
 
-	period := magmaPassiveRank.EffectN(1).Period()
-	shaman.MagmaTotem = shaman.registerFireTotem(magmaTotemRank, SpellMaskMagmaTotem, core.PeriodicActionOptions{
+	period := tick.Period()
+	totem := shaman.registerFireTotem(rank, SpellMaskMagmaTotem, core.PeriodicActionOptions{
 		Period: period,
 		OnAction: func(sim *core.Simulation) {
 			pulse.Cast(sim, shaman.CurrentTarget)
@@ -100,37 +102,38 @@ func (shaman *Shaman) registerMagmaTotemSpell() {
 
 	// Pulse at the end in EV-0181. The aura's expiry cancels the pulse that falls due at the same time,
 	// so that last pulse is cast here.
-	shaman.MagmaTotem.RelatedSelfBuff.ApplyOnExpire(func(aura *core.Aura, sim *core.Simulation) {
+	totem.RelatedSelfBuff.ApplyOnExpire(func(aura *core.Aura, sim *core.Simulation) {
 		if sim.CurrentTime == shaman.TotemExpirations[FireTotem] && (sim.CurrentTime-aura.StartedAt())%period == 0 {
 			pulse.Cast(sim, shaman.CurrentTarget)
 		}
 	})
+	return totem
 }
 
 // "Instantly inflicts $408428s1 fire damage to enemies within $408428a1 yd of your active Fire totem."
-// The cast deals nothing itself: it casts the Fire Nova spell of its own rank, 408428, which hits.
+// The cast deals nothing itself: it casts the Fire Nova spell of its own rank, 408428 at rank 5, which hits.
 // The hit lacks Not a Proc, so only listeners that can proc from procs hear it. It reports as the
 // cast's spell tagged 1, so the results show the cast and its hits as one row. The cast deals no
 // damage and the damage table leaves it out, so the hit holds the casts and the cast time: it is not
 // passive, so it counts a cast of its own for each Fire Nova, and the cast hands it its GCD and drops
 // its own count. The hit has no reach, which the cast's own settles.
-func (shaman *Shaman) registerFireNovaSpell() {
-	damage := fireNovaDamageRank.DamageEffect()
+func (shaman *Shaman) registerFireNovaRank(rank *spelldata.Spell, damageRank *spelldata.Spell) *core.Spell {
+	damage := damageRank.DamageEffect()
 
-	novaConfig := spelldata.SpellConfig(&shaman.Unit, fireNovaDamageRank,
+	novaConfig := spelldata.SpellConfig(&shaman.Unit, damageRank,
 		spelldata.Magic(core.ProcMaskSpellDamage),
 		spelldata.Proc(),
 		spelldata.RemoveFlags(core.SpellFlagPassiveSpell),
 		spelldata.Flags(SpellFlagShamanSpell|core.SpellFlagProc))
 	novaConfig.MaxRange = 0
-	novaConfig.ActionID = core.ActionID{SpellID: fireNovaRank.ID, Tag: 1}
+	novaConfig.ActionID = core.ActionID{SpellID: rank.ID, Tag: 1}
 	novaConfig.ClassSpellMask = SpellMaskFireNova
 	novaConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
 		spell.CalcAndDealAoeDamage(sim, damage.Average(), spell.OutcomeMagicHitAndCrit)
 	}
 	nova := shaman.RegisterSpell(novaConfig)
 
-	config := spelldata.SpellConfig(&shaman.Unit, fireNovaRank,
+	config := spelldata.SpellConfig(&shaman.Unit, rank,
 		spelldata.Magic(core.ProcMaskSpellDamage),
 		spelldata.Flags(SpellFlagShamanSpell|SpellFlagInstant))
 	config.ClassSpellMask = SpellMaskFireNova
@@ -147,5 +150,12 @@ func (shaman *Shaman) registerFireNovaSpell() {
 		castMetrics.Casts--
 	}
 
-	shaman.FireNova = shaman.RegisterSpell(config)
+	return shaman.RegisterSpell(config)
+}
+
+// Every rank, for downranking, with rank 5 last.
+func (shaman *Shaman) registerFireNovaSpell() {
+	spellData.FireNova.Each(func(_ int32, rank *spelldata.Spell) {
+		shaman.FireNova = shaman.registerFireNovaRank(rank, spellData.FireNovaTriggered.Rank(rank.RankNumber()))
+	})
 }

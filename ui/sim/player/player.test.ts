@@ -4,7 +4,6 @@ import { Debuffs } from '@generated/proto/buffs';
 import {
 	ActionID as ActionIdProto,
 	AreaType,
-	Class,
 	ConsumesSpec,
 	HandType,
 	ItemRandomSuffix,
@@ -135,7 +134,7 @@ describe('Player.getDebuffStats', () => {
 	// The number has to be the one HuntersMarkValue states in sim/core/debuffs_auto_gen.go,
 	// or the sheet and the simulation disagree about the same debuff.
 	it("credits Hunter's Mark with the ranged attack power spell 14325 states", () => {
-		expect(debuffStats({ huntersMark: true }).getStat(Stat.StatRangedAttackPower)).toBe(143);
+		expect(debuffStats({ huntersMark: true }).getStat(Stat.StatRangedAttackPower)).toBe(90);
 		expect(debuffStats({ huntersMark: false }).getStat(Stat.StatRangedAttackPower)).toBe(0);
 	});
 });
@@ -213,7 +212,7 @@ describe('Player.computeItemEP on weapon skill', () => {
 			sim: { encounter: { getAreaTypes: () => [] } },
 			itemEPCache: Array.from({ length: ItemSlot.ItemSlotRanged + 1 }, () => new Map<string, number>()),
 			getEpWeights: () => weights,
-			getClass: () => Class.ClassWarrior,
+			getEpChannels: () => [],
 			getEquippedItem: (slot: ItemSlot) => (equipped[slot] ? new EquippedItem({ item: equipped[slot] }) : null),
 		}) as Player<any>;
 	const itemEP = (gear: Item, slot: ItemSlot, equipped: Partial<Record<ItemSlot, Item>>) => playerWearing(equipped).computeItemEP(gear, slot);
@@ -445,7 +444,7 @@ describe('Player.computeItemEP', () => {
 			sim: { encounter: { getAreaTypes: () => [AreaType.AreaTypeForestGrassland] } },
 			itemEPCache: Array.from({ length: ItemSlot.ItemSlotRanged + 1 }, () => new Map<string, number>()),
 			getEpWeights: () => Stats.fromMap({ [Stat.StatAttackPower]: 1 }),
-			getClass: () => Class.ClassWarrior,
+			getEpChannels: () => [],
 		};
 
 		expect(Player.prototype.computeItemEP.call(player as unknown as Player<any>, rune, ItemSlot.ItemSlotFinger1)).toBe(15);
@@ -462,7 +461,7 @@ describe('Player.computeItemEP', () => {
 			sim: { encounter: { getAreaTypes: () => [] } },
 			itemEPCache: Array.from({ length: ItemSlot.ItemSlotRanged + 1 }, () => new Map<string, number>()),
 			getEpWeights: () => Stats.fromMap({ [Stat.StatArmor]: 1 }),
-			getClass: () => Class.ClassWarrior,
+			getEpChannels: () => [],
 			getBestRandomSuffix: () => owl,
 			computeRandomSuffixEP: (suffix: ItemRandomSuffix, randPropPoints: number) => (suffix === owl && randPropPoints === 16 ? 20 : 0),
 		};
@@ -471,12 +470,15 @@ describe('Player.computeItemEP', () => {
 	});
 
 	// 13255 Trueaim Gauntlets: 3% hit with ranged weapons, priced at weights that leave Ranged Hit % out.
+	const melee = [PseudoStat.PseudoStatMeleeHitPercent, PseudoStat.PseudoStatMeleeCritPercent, PseudoStat.PseudoStatMeleeHastePercent];
+	const ranged = [PseudoStat.PseudoStatRangedHitPercent, PseudoStat.PseudoStatRangedCritPercent, PseudoStat.PseudoStatRangedHastePercent];
+	const spell = [PseudoStat.PseudoStatSpellHitPercent, PseudoStat.PseudoStatSpellCritPercent, PseudoStat.PseudoStatSpellHastePercent];
 	it.each([
-		[Class.ClassWarrior, 0],
-		[Class.ClassPaladin, 0],
-		[Class.ClassShaman, 0],
-		[Class.ClassHunter, 3 * Mechanics.HIT_RATING_PER_HIT_PERCENT * 2],
-	])('prices ranged-only hit for class %i at %f', (playerClass, ep) => {
+		['melee', melee, 0],
+		['spell', spell, 0],
+		['melee and spell', [...melee, ...spell], 0],
+		['melee and ranged', [...melee, ...ranged], 3 * Mechanics.HIT_RATING_PER_HIT_PERCENT * 2],
+	])('prices ranged-only hit for a spec showing the %s channels at %f', (_name, epChannels, ep) => {
 		const gauntlets = Item.create({
 			id: 13255,
 			scalingOptions: { 0: { ilvl: 59, randPropPoints: 0, weaponDamageMin: 0, weaponDamageMax: 0, stats: {}, areaStats: [] } },
@@ -486,7 +488,7 @@ describe('Player.computeItemEP', () => {
 			sim: { encounter: { getAreaTypes: () => [] } },
 			itemEPCache: Array.from({ length: ItemSlot.ItemSlotRanged + 1 }, () => new Map<string, number>()),
 			getEpWeights: () => Stats.fromMap({ [Stat.StatHitRating]: 2 }),
-			getClass: () => playerClass,
+			getEpChannels: () => epChannels,
 		};
 
 		expect(Player.prototype.computeItemEP.call(player as unknown as Player<any>, gauntlets, ItemSlot.ItemSlotHands)).toBeCloseTo(ep);
