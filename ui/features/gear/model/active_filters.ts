@@ -3,8 +3,8 @@ import { type DatabaseFilters, FactionFilter } from '@generated/proto/ui';
 import { Sim } from '@sim/sim';
 
 /**
- * Puts every filter the gear filters menu edits back on its default, on every slot. The favorites, the stat filters,
- * the 1H and 2H toggles and the consumable and enchant pickers' settings stay.
+ * Puts every filter the gear filters menu edits back on its default, on every slot. The favorites, the stats each
+ * panel shows, the 1H and 2H toggles and the consumable and enchant pickers' settings stay.
  */
 export const resetGearFilters = (filters: DatabaseFilters, armorTypes: ReadonlyArray<ArmorType>) => {
 	filters.minIlvl = 0;
