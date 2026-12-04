@@ -100,6 +100,7 @@ func (e *Effect) levelGain(level int32) float32 {
 		lvl = int32(e.MaxLevel)
 	}
 
+	// Levels count from BaseLevel, not SpellLevel (EV-0257).
 	delta := max(lvl-int32(e.BaseLevel), 0)
 
 	return float32(float32(delta) * float32(e.PPL))

@@ -22636,6 +22636,11 @@ var generatedSpells = []Spell{
 		Effects: []Effect{
 			{ID: 703405, SpellID: 27868, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_ROOT, PvpMult: 1, ChainAmp: 1, Mechanic: 13, Target: [2]dbcenums.ImplicitTarget{6, 0}},
 		}},
+	{ID: 27869, Name: "Dark Rune", School: 32, Attr: [17]uint32{0: 0x20000000, 15: 0x2000}, SpellLevel: 58, CategoryCooldownMs: 60000, Category: 30, ProcChance: 101, ProcChanceSource: ProcChanceAlways,
+		Effects: []Effect{
+			{ID: 704014, SpellID: 27869, Type: dbcenums.E_ENERGIZE, BasePoints: 1200, Variance: 0.5, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 704015, SpellID: 27869, Index: 1, Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 800, Variance: 0.5, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+		}},
 	{ID: 27870, Name: "Lightwell", Rank: "Rank 2", School: 2, Attr: [17]uint32{15: 0x2000}, SpellLevel: 50, BaseLevel: 50, MaxLevel: 56, CastTimeMs: 1500, DurationMs: 180000, CategoryCooldownMs: 600000, GCDMs: 1500, Category: 1145, StartRecoveryCategory: 133, PreventionType: 1, ClassFlags: core.ClassFlags{Family: 6, Mask: [4]uint32{0: 1073741824}}, InterruptFlags: 15, Labels: []int16{18}, RefIDs: []int32{27873}, ProcHint: core.ProcHintHeals,
 		Effects: []Effect{
 			{ID: 704017, SpellID: 27870, Type: dbcenums.E_TRANS_DOOR, BaseLevel: 50, MaxLevel: 56, SPCoef: 1, PvpMult: 1, RadiusMax: 2, Misc: 181105, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{22, 47}},
