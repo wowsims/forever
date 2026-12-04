@@ -434,10 +434,7 @@ func (ranking *bulkRanking) topPairs() []rankingPair {
 	return ranking.adjacentPairs(ranking.topLanes)
 }
 
-// The adjacent pairs of lanes given in rank order. A pair is settled when its order is clear, or when its difference
-// is measured to the precision the run asks for: BulkRankingSettleZ paired standard errors are within the tie margin of
-// the lower row's mean. The lower mean gives the larger percentage of the two, so the measure holds for both rows. A
-// pair so measured whose order is not clear differs by at most the margin.
+// The adjacent pairs of lanes given in rank order.
 func (ranking *bulkRanking) adjacentPairs(lanes []int32) []rankingPair {
 	var pairs []rankingPair
 	for i := 1; i < len(lanes); i++ {
@@ -446,7 +443,10 @@ func (ranking *bulkRanking) adjacentPairs(lanes []int32) []rankingPair {
 	return pairs
 }
 
-// One adjacent pair, upper by mean first, under adjacentPairs' rule.
+// One pair, upper by mean first. A pair is settled when its order is clear, or when its difference is measured to the
+// precision the run asks for: BulkRankingSettleZ paired standard errors are within the tie margin of the lower row's
+// mean. The lower mean gives the larger percentage of the two, so the measure holds for both rows. A pair so measured
+// whose order is not clear differs by at most the margin.
 func (ranking *bulkRanking) settlePair(upper, lower int32) rankingPair {
 	pair := rankingPair{upper: upper, lower: lower}
 	d := ranking.paired(upper, lower)
