@@ -1,3 +1,4 @@
+import { pickableEncounters } from '@features/encounter/model/encounter_list';
 import { Encounter, Target } from '@generated/proto/common';
 import { BulkEncounterRef, SavedEncounter } from '@generated/proto/ui';
 import { bulkState, loadStoredBatchEncounter } from '@sim/settings/bulk_settings';
@@ -6,7 +7,7 @@ import { makeBulkPlayer } from '@testing/sim/bulk_player';
 import { describe, expect, it, vi } from 'vitest';
 
 import { batchEncounterEntry, batchEncounterSetup, setBatchEncounter } from './batch_encounter';
-import { bulkEncounterEntries, CURRENT_ENCOUNTER_REF } from './builds/encounters';
+import { bulkEncounterEntriesOf, CURRENT_ENCOUNTER_REF } from './builds/encounters';
 
 vi.mock('@i18n/config', () => ({
 	default: { t: (key: string) => key },
@@ -16,9 +17,8 @@ const encounter = (duration: number) => Encounter.create({ duration, durationVar
 
 const PATCHWERK = encounter(180);
 const COUNCIL = encounter(240);
-const ENTRIES = bulkEncounterEntries(
-	[{ name: 'Patchwerk', encounter: PATCHWERK }],
-	[{ name: 'Patchwerk', data: SavedEncounter.create({ encounter: COUNCIL }) }],
+const ENTRIES = bulkEncounterEntriesOf(
+	pickableEncounters([{ name: 'Patchwerk', encounter: PATCHWERK }], [{ name: 'Patchwerk', data: SavedEncounter.create({ encounter: COUNCIL }) }]),
 );
 
 const ref = (name: string, preset = false) => BulkEncounterRef.create({ name, preset });

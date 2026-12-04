@@ -29,7 +29,7 @@ import { dropsRequestSettings } from '../drops/settings';
 import { createBulkSettingsProto } from '../gear/settings';
 import { BULK_MODE_FIELDS, bulkRunMode } from '../mode';
 import { type BulkFinishedRequest, rankEncounterResults } from '../results/results';
-import { pairedMargin95 } from '../results/tie_chains';
+import { hasPairedDiffToBaseline, pairedMargin95 } from '../results/tie_chains';
 import { type CoreBulkSimResult, runCoreBulkSim as runCoreBulkSimImpl } from './core_sim';
 import { BulkProgress, type BulkRequestIterations, type BulkStepsTiming, candidateGearProgress, requestIterationsProgress, simProgress } from './progress';
 import { bulkTopResults } from './top_results';
@@ -416,7 +416,13 @@ const runDropsCombined = async (
 	for (const [groupKey, { gear, itemIds, leftOutIds }] of sets) {
 		const row = rows.get(gearIdentityKey(gear));
 		if (!row) continue;
-		combined.set(groupKey, { itemIds, leftOutIds, gain: dropsGap(row, baseline), margin: pairedMargin95(row), baselineDps: baseline.dpsMetrics.avg });
+		combined.set(groupKey, {
+			itemIds,
+			leftOutIds,
+			gain: dropsGap(row, baseline),
+			margin: hasPairedDiffToBaseline(row) ? pairedMargin95(row) : 0,
+			baselineDps: baseline.dpsMetrics.avg,
+		});
 	}
 	return combined;
 };

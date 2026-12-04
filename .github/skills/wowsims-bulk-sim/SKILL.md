@@ -53,8 +53,9 @@ paths and TypeScript adds no floats.
   the arrow keys reach, `dropsRailKeys`), `cache.ts` (the run's cache read, merge and write; the
   store and its key are `ui/sim/cache/drops_cache.ts`). Components under `ui/features/bulk/components/`: `DropsSetup` (`DropsSources` tree,
   `DropsItemsCard` summary, `DropsItemsDialog`), `DropsRunCount`, `DropsResults` (`DropsSummary`, `DropsBossCard`,
-  `DropsItemLabel`), and the parts they share: `DropsTickRow` (a row with a tick box, in the Sources tree and the items
-  dialog's rail), `DropsSourceList` (an item's first source and a popover of the rest) and `DropsItemIcon` (an item's
+  `DropsItemLabel`), and the parts they share: `DropsTickRow` (a row with a tick box: the Sources tree's parent rows,
+  whose leaf rows keep a `BooleanPicker`, and the items dialog's rail), `DropsSourceList` (an item's first source, and
+  every source behind a `+N` popover) and `DropsItemIcon` (an item's
   framed icon with its item level). `TotalIterations` is the run card's iterations row and `BulkCountRow` its count
   rows, shared by Gear, Builds and Drops, and
   `BulkDpsCell` the DPS, margin and difference of a Gear, Builds or Drops result row. A Drops result row is Gear's

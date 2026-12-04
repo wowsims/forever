@@ -17,7 +17,7 @@ import { dropsItemSourceKeys, type DropsNames, dropsNamesOf, type DropsSourceLab
 export type DropsItemLookup = (id: number) => UIItem | undefined;
 
 /** Each item as the faction filter leaves it, phase ignored, so a run's rows and the worn gear stay resolvable after a phase switch. */
-export const dropsItemLookup = (itemById: (id: number) => UIItem | undefined, faction: Faction): DropsItemLookup => {
+const dropsItemLookup = (itemById: (id: number) => UIItem | undefined, faction: Faction): DropsItemLookup => {
 	const resolved = new Map<number, UIItem | undefined>();
 	return id => {
 		if (!resolved.has(id)) {
@@ -79,7 +79,7 @@ export const byGain = <T extends TopGearResult>(rows: readonly T[], current: Top
 	[...rows].sort((a, b) => dropsGap(b, current) - dropsGap(a, current));
 
 /** By the best row's gain, largest first; the current gear's row left out. */
-export const dropsResultItems = (results: BulkResults): DropsResultItem[] => {
+const dropsResultItems = (results: BulkResults): DropsResultItem[] => {
 	const { originalGearResults: current, iterations } = results;
 	const worn = wornIdSet(results.currentGear);
 	const rowsById = new Map<number, BulkRankedResult[]>();
@@ -98,7 +98,7 @@ export const dropsResultItems = (results: BulkResults): DropsResultItem[] => {
 };
 
 /** The item's source keys among the run's ticked ones. */
-export const runSourceKeys = (id: number, runSources: ReadonlySet<string>, names: DropsNames, itemById: DropsItemLookup): string[] => {
+const runSourceKeys = (id: number, runSources: ReadonlySet<string>, names: DropsNames, itemById: DropsItemLookup): string[] => {
 	const item = itemById(id);
 	return item ? dropsItemSourceKeys(item, names).filter(key => runSources.has(key)) : [];
 };
@@ -160,7 +160,7 @@ const bestGain = (group: DropsSourceGroup) => (topUpgrade(group.items) ?? group.
 const byBestGain = (a: DropsSourceGroup, b: DropsSourceGroup) => Number(b.upgrades > 0) - Number(a.upgrades > 0) || bestGain(b) - bestGain(a);
 
 /** One card per ticked leaf the run's rows reach, best gain first, groups with no upgrade last. */
-export const dropsSourceGroups = (
+const dropsSourceGroups = (
 	items: readonly DropsResultItem[],
 	runSources: ReadonlySet<string>,
 	currentGear: Gear,
@@ -223,7 +223,7 @@ export const dropsRunGroups = (db: Database, results: BulkResults, runSources: r
 };
 
 /** A combined set beats the current gear by more than its 95% margin, the rule a single upgrade passes; an unpaired set never does. */
-export const isProvenCombined = (set: BulkDropsCombined): boolean => set.margin > 0 && set.gain > set.margin;
+const isProvenCombined = (set: BulkDropsCombined): boolean => set.margin > 0 && set.gain > set.margin;
 
 /**
  * A card's combined gain as it shows: its DPS on the current gear's, its gain and margin in % of the combined request's own

@@ -27,7 +27,7 @@ export const bulkEncounterEntriesOf = (pickable: readonly PickableEncounter[]): 
 	pickable.map(({ name, preset, encounter }) => ({ ref: BulkEncounterRef.create({ name, preset }), name, encounter }));
 
 // The encounter feature's pickable list, each with its ref.
-export const bulkEncounterEntries = (
+const bulkEncounterEntries = (
 	presets: readonly PresetEncounter[] | undefined,
 	saved: ReadonlyArray<{ name: string; data: SavedEncounter }>,
 ): BulkEncounterEntry[] => bulkEncounterEntriesOf(pickableEncounters(presets, saved));

@@ -36,7 +36,7 @@ export const useActiveSimTab = () => use(SimActiveTabContext);
 /** Single sim or Upgrades: the Upgrades side is the batch tab and the Settings tab its strip opens, every other tab is the single sim's. */
 export type SimSide = 'single' | 'upgrades';
 
-export const useSimSide = () => use(SimSideContext);
+const useSimSide = () => use(SimSideContext);
 
 /** Renders its children on one side only, and unmounts them on the other. */
 export const SimSideOnly = ({ side, children }: { side: SimSide; children: ReactNode }) => (useSimSide() === side ? children : null);
