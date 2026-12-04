@@ -871,7 +871,7 @@ export class Player<SpecType extends Spec> {
 		// Nothing exports that value to TypeScript, so this is the second place to change;
 		// TestHuntersMarkOnTheCharacterSheetMatchesTheSim holds the two together.
 		if (debuffs.huntersMark) {
-			debuffStats = debuffStats.addStat(Stat.StatRangedAttackPower, 143);
+			debuffStats = debuffStats.addStat(Stat.StatRangedAttackPower, 90);
 		}
 
 		return debuffStats;
