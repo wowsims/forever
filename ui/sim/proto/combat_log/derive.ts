@@ -483,7 +483,7 @@ export function buildCastLogs(logs: Array<CombatLog>): Array<CastLog> {
 			// Raptor Strike should be grouped with regular melee swings
 			return `other-${OtherAction.OtherActionAttack}-${ItemSlot.ItemSlotMainHand}`;
 		} else if (actionId.itemId === 12662 || actionId.itemId === 20520) {
-			// Demonic Rune's and Dark Rune's hit on its user, tag 1, is applied without a cast, so its damage goes on the use.
+			// A Demonic Rune's or Dark Rune's hit on its user, tag 1, is applied without a cast, so its damage goes on the use.
 			return actionId.toStringIgnoringTag();
 		} else {
 			return actionId.toString();

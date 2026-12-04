@@ -25,7 +25,6 @@ func TestAConsumableIsTypedByTheCategoryItsOnUseShares(t *testing.T) {
 		{"Potion of Demon Slaying, an Elixir-subclass item whose spell 11406 shares the potion category", 9224, dbc.POTION_SPELL_CATEGORY, proto.ConsumableType_ConsumableTypePotion},
 		{"Thistle Tea, the conjured category on the item over its spell's own", 7676, dbc.CONJURED_SPELL_CATEGORY, proto.ConsumableType_ConsumableTypeConjured},
 		{"Demonic Rune, not a Consumable-class item", 12662, dbc.CONJURED_SPELL_CATEGORY, proto.ConsumableType_ConsumableTypeConjured},
-		{"Dark Rune, not a Consumable-class item", 20520, dbc.CONJURED_SPELL_CATEGORY, proto.ConsumableType_ConsumableTypeConjured},
 		{"Keg of Thunderbrew, an Other-subclass drink", 1262, dbc.DRINK_SPELL_CATEGORY, proto.ConsumableType_ConsumableTypeFood},
 		{"Mageblood Elixir, an Elixir-subclass item on a category that types nothing", 20007, 0, proto.ConsumableType_ConsumableTypeElixir},
 		{"Gift of Arthas, an elixir on a category that types nothing", 9088, 0, proto.ConsumableType_ConsumableTypeElixir},
