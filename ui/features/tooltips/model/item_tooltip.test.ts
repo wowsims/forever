@@ -79,7 +79,8 @@ describe('itemTooltip', () => {
 	it('puts what an item is in the header, its stats and enchant before its effects, and its level and price in the foot', () => {
 		const tooltip = parts({ equipped: arcaniteReaper(crusader), data: { b: 2, s: 73036 }, enchantName: 'Crusader', enchantIcon: 'crusader.jpg' });
 		expect(tooltip).toMatchObject({
-			subline: 'Two-Hand · Axe',
+			subline: 'Two-Hand',
+			sublineRight: 'Axe',
 			note: 'Item Level 63 · Requires Level 58',
 			labels: [{ text: 'BoE', title: 'Binds when equipped' }],
 			money: 73036,
@@ -253,7 +254,7 @@ describe('otherItemTooltip', () => {
 
 	it('writes ammo in its slot with its type beside it', () => {
 		const tooltip = otherItemTooltip({ l: 59, o: 24, t: 'Arrow', d: 20 }, spellText);
-		expect(tooltip).toMatchObject({ subline: 'Ammo · Arrow', note: 'Item Level 59' });
+		expect(tooltip).toMatchObject({ subline: 'Ammo', sublineRight: 'Arrow', note: 'Item Level 59' });
 		expect(text(tooltip.lines)).toEqual(['— Adds 20 damage per second']);
 	});
 

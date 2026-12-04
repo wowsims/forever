@@ -27,8 +27,10 @@ export interface ItemTooltipLabel {
 
 /** An item's tooltip: what its header shows, the lines below it, and what its foot shows. */
 export interface ItemTooltipParts {
-	/** What the item is: its slot and its type. */
+	/** What the item is: its slot, or a bag's size. */
 	subline?: string;
+	/** Its armor or weapon type, at the right of the slot as the game writes it. */
+	sublineRight?: string;
 	/** Its item level and the level it asks for. */
 	note?: string;
 	/** How it binds and how many the player may wear. */
@@ -469,8 +471,10 @@ export const itemTooltip = (input: ItemTooltipInput): ItemTooltipParts => {
 	base.push(...requirementLines(item.classAllowlist, data, input.playerClass));
 	const effects = [...stats.green, ...spellLines(data, input.spellText, input.versus)];
 	if (!data?.e?.length) effects.push(...versusLines(item, input.versus));
+	const [slot, type] = slotParts(item);
 	return {
-		subline: subline(slotParts(item)),
+		subline: slot,
+		sublineRight: type,
 		note: levelNote(equipped.ilvl, item.reqLvl),
 		labels: labels(data, data ? data.u : Number(item.unique)),
 		money: data?.s,
@@ -481,11 +485,16 @@ export const itemTooltip = (input: ItemTooltipInput): ItemTooltipParts => {
 /** The tooltip of an item the item database does not hold, a consumable or an enchant's item: the parts the tooltips carry. */
 export const otherItemTooltip = (data: ItemTooltipData, spellText: (spellId: number) => string | undefined, playerClass?: Class): ItemTooltipParts => {
 	const slotKey = data.o ? INVENTORY_SLOT_KEYS[data.o] : undefined;
-	let what: Array<string | undefined> = [];
-	if (data.c && data.t) what = [t('container', { slots: data.c, type: data.t })];
-	else if (slotKey) what = [t(`slots.${slotKey}`), data.o === INVENTORY_TYPE_BACK ? undefined : data.t];
+	let slot: string | undefined;
+	let type: string | undefined;
+	if (data.c && data.t) slot = t('container', { slots: data.c, type: data.t });
+	else if (slotKey) {
+		slot = t(`slots.${slotKey}`);
+		if (data.o !== INVENTORY_TYPE_BACK) type = data.t;
+	}
 	return {
-		subline: subline(what),
+		subline: slot,
+		sublineRight: type,
 		// The game writes an item level only for what goes in a slot, which a potion does not.
 		note: levelNote(data.o ? data.l : undefined, data.r ?? 0),
 		labels: labels(data, data.u),

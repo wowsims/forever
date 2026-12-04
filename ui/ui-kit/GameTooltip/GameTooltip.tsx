@@ -49,8 +49,10 @@ export interface GameTooltipProps {
 	quality?: ItemQuality;
 	/** Under the name, in bold, such as a spell's "Rank 5". */
 	rank?: string;
-	/** Under the name, after the rank, such as an item's slot and type. */
+	/** Under the name, after the rank, such as an item's slot. */
 	subline?: string;
+	/** At the right of the subline, such as an item's armor or weapon type. */
+	sublineRight?: string;
 	iconUrl?: string;
 	points?: GameTooltipPoints;
 	/** Beside the name, at the top right, such as the switch between the player's values and the base ones. */
@@ -97,7 +99,22 @@ const Money = ({ copper }: { copper: number }) => (
 );
 
 /** A spell's or an item's tooltip: a header, the game's lines, and a foot with the price and the page. */
-export const GameTooltip = ({ name, quality, rank, subline, iconUrl, points, action, tags, lines, note, money, link, testId }: GameTooltipProps) => (
+export const GameTooltip = ({
+	name,
+	quality,
+	rank,
+	subline,
+	sublineRight,
+	iconUrl,
+	points,
+	action,
+	tags,
+	lines,
+	note,
+	money,
+	link,
+	testId,
+}: GameTooltipProps) => (
 	<div className="ui-game-tooltip" data-testid={testId}>
 		{iconUrl && (
 			<span className="ui-game-tooltip-icon" style={{ backgroundImage: `url('${iconUrl}')` }}>
@@ -114,11 +131,14 @@ export const GameTooltip = ({ name, quality, rank, subline, iconUrl, points, act
 					<span className={clsx('min-w-0 font-semibold', quality === undefined ? 'text-white' : QUALITY_TEXT[quality])}>{name}</span>
 					{action}
 				</div>
-				{(rank || subline) && (
-					<span className="ui-game-tooltip-subline" data-testid="game-tooltip-subline">
-						{rank && <span className="font-semibold text-white">{rank}</span>}
-						{rank && subline && ' · '}
-						{subline}
+				{(rank || subline || sublineRight) && (
+					<span className="ui-game-tooltip-subline flex justify-between gap-4" data-testid="game-tooltip-subline">
+						<span>
+							{rank && <span className="font-semibold text-white">{rank}</span>}
+							{rank && subline && ' · '}
+							{subline}
+						</span>
+						{sublineRight && <span className="shrink-0">{sublineRight}</span>}
 					</span>
 				)}
 				{note && (
