@@ -1045,6 +1045,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestAfflictionWrack-AllItems-InfernalLasso-219345"
+ value: {
+  dps: 1016.10789
+  tps: 817.29442
+  dtps: 9.17655
+  hps: 79.97537
+ }
+}
+dps_results: {
  key: "TestAfflictionWrack-AllItems-IronShieldSpike-43"
  value: {
   dps: 974.73836
