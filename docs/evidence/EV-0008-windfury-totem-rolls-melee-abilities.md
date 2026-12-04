@@ -326,5 +326,5 @@ Strike, and an opener counts as under the totem by a Windfury Totem hit up to 10
 totem reached the player counts too. Rend and Kidney Shot casts with no debuff logged and no avoided hit bring
 none (0 of 32 and 0 of 6), and a Cheap Shot with its debuff logged none of 3.
 
-The same Sunder Armor landings roll none of Bolt's Charged Eyeball and Cursed Murloc Eye, whose masks pair spell and
-melee bits and which need damage (EV-0226); Windfury Totem's trigger needs none.
+Sunder Armor landings roll none of Bolt's Charged Eyeball and Cursed Murloc Eye, whose masks pair spell and melee bits
+and which need damage (EV-0226); Windfury Totem's trigger needs none.

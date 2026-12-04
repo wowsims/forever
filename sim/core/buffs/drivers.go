@@ -290,7 +290,7 @@ func NewWindfuryTotemProcTrigger(char *core.Character) *core.Aura {
 			spell.SpellID != windfuryWeaponStrike.ID && !spell.StrikesWithShield()
 	}
 	trigger.ProcMask &= core.ProcMaskMeleeMH | core.ProcMaskMeleeOHSpecial
-	// A melee ability that lands and deals no damage, such as Sunder Armor, rolls it too (EV-0008).
+	// A melee ability that lands and deals no damage rolls the totem too (EV-0008).
 	trigger.RequireDamageDealt = false
 	return char.MakeProcTriggerAura(trigger)
 }

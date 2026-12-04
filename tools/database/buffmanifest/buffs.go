@@ -653,7 +653,7 @@ var Debuffs = []BuffSpec{
 		Field:    "dust_cloud",
 		SpellID:  1265904,
 		CastID:   1265911,
-		Category: "MinorArmorReduction", // TODO: verify the armor while Dust Cloud and Faerie Fire are both up; Faerie Fire or Curse of Recklessness landing removes Dust Cloud (EV-0256).
+		Category: "MinorArmorReduction", // TODO: verify the armor while Dust Cloud and Faerie Fire are both up (EV-0256).
 		Driver:   true,
 		Stats: []proto.Stat{
 			proto.Stat_StatAttackPower,

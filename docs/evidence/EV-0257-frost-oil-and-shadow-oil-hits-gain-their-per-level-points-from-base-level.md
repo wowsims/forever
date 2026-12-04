@@ -6,8 +6,8 @@
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the oil user's own events in 53 reports for Frost Oil
   and 69 for Shadow Oil, one player in each, 121 reports in all, listed under §Reports
 - Game build: 1.60.1.70888 to 1.60.1.71139 by report date. 70888 was listed from 2026-11-10 15:11 UTC in the US and
-  2026-11-11 02:19 UTC in the EU, so the one report starting before both, at 2026-11-11 00:31 UTC, ran 70862 if it is
-  an EU report. The hotfix each player ran is not recorded.
+  2026-11-11 02:19 UTC in the EU, so the one report starting between those, at 2026-11-11 00:31 UTC, ran 70862 if it
+  is an EU report. The hotfix each player ran is not recorded.
 - Date: Frost Oil 2026-11-11 to 2026-12-02, Shadow Oil 2026-11-15 to 2026-12-02
 - Pull request: #1383
 
