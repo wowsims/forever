@@ -66,7 +66,6 @@ const setReady = () => {
 	init.listeners.forEach(listener => listener());
 };
 
-vi.mock('@features/bulk/components/BulkItemSearch', () => ({ BulkItemSearch: () => <div data-testid="bulk-item-search-stub" /> }));
 vi.mock('@features/bulk/components/BulkPickerGroups', () => ({ BulkPickerGroups: () => <div data-testid="bulk-picker-groups-stub" /> }));
 vi.mock('@features/bulk/components/BulkProgress', () => ({ BulkProgressDialog: () => null }));
 vi.mock('@features/bulk/components/BulkSettings', () => ({ BulkSettings: () => <div data-testid="bulk-settings-stub" /> }));
@@ -279,7 +278,6 @@ describe('BulkTabBody in Builds mode', () => {
 			),
 		).toBeTruthy();
 		expect(within(column('encounters')).getByText('Every ticked bundle runs on each encounter, and each encounter gets its own ranking.')).toBeTruthy();
-		expect(screen.queryByTestId('bulk-item-search-stub')).toBeNull();
 		expect(screen.queryByTestId('bulk-picker-groups-stub')).toBeNull();
 		expect(screen.queryByTestId('bulk-gear-actions')).toBeNull();
 		expect(screen.getByTestId('bulk-settings-stub')).toBeTruthy();
@@ -288,10 +286,9 @@ describe('BulkTabBody in Builds mode', () => {
 	it.each<[string, MountOptions]>([
 		['in Gear mode', { mode: 'gear' }],
 		['with power tools off', { powerTools: false }],
-	])('shows the item search and slot pickers and no columns %s', (_case, options) => {
+	])('shows the slot pickers and no columns %s', (_case, options) => {
 		mount(options);
 
-		expect(screen.getByTestId('bulk-item-search-stub')).toBeTruthy();
 		expect(screen.getByTestId('bulk-picker-groups-stub')).toBeTruthy();
 		expect(screen.getByTestId('bulk-gear-actions')).toBeTruthy();
 		expect(screen.queryByTestId(/^bulk-builds-column-/)).toBeNull();

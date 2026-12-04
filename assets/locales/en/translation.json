@@ -1371,13 +1371,7 @@
 			"simulate_batch": "Simulate Batch"
 		},
 		"search": {
-			"title": "Item Search",
-			"name_label": "Name",
-			"clear_search": "Clear search",
-			"min_ilvl": "Min ILvl",
-			"max_ilvl": "Max ILvl",
 			"no_results": "No results found.",
-			"showing_results": "Showing {{max}} of {{total}} total results.",
 			"item_added": "{{itemName}} was added to the batch.",
 			"item_removed": "{{itemName}} was removed from the batch.",
 			"item_unique": "{{itemName}} is unique and already added."

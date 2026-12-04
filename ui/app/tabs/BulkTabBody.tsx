@@ -2,7 +2,6 @@ import { Tabs } from '@base-ui/react/tabs';
 import { BulkBuildsColumns } from '@features/bulk/components/BulkBuildsColumns';
 import { BulkCompareButton } from '@features/bulk/components/BulkCompareButton';
 import { BulkEncounterResults } from '@features/bulk/components/BulkEncounterResults';
-import { BulkItemSearch } from '@features/bulk/components/BulkItemSearch';
 import { BulkPickerGroups } from '@features/bulk/components/BulkPickerGroups';
 import { BulkProgressDialog } from '@features/bulk/components/BulkProgress';
 import { BulkResults } from '@features/bulk/components/BulkResults';
@@ -54,10 +53,10 @@ export const BulkTabActionsView = ({ showNativeDownload, onImportBags, onImportF
 			</p>
 		)}
 		<div className="flex grid-flow-col gap-2" data-testid="bulk-gear-actions">
-			<Button variant="secondary" onClick={onImportBags}>
+			<Button variant="field" onClick={onImportBags}>
 				<Icon name="download" style="base" /> {i18n.t('bulk_tab.actions.import_bags')}
 			</Button>
-			<Button variant="secondary" onClick={onImportFavorites}>
+			<Button variant="field" onClick={onImportFavorites}>
 				<Icon name="download" style="base" /> {i18n.t('bulk_tab.actions.import_favorites')}
 			</Button>
 			<Button variant="danger" className="ml-auto" onClick={onClear}>
@@ -115,7 +114,6 @@ export const BulkTabBody = () => {
 												}
 												onClear={() => clearBulkItems(host.player)}
 											/>
-											<BulkItemSearch ready={ready} />
 											<BulkPickerGroups />
 										</>
 									)}
