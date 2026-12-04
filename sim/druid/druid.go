@@ -5,7 +5,6 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
@@ -61,7 +60,7 @@ type Druid struct {
 	Rip                  *DruidSpell
 	ShiftingPower        *DruidSpell
 	Shred                *DruidSpell
-	Starfire             []*DruidSpell
+	Starfire             *DruidSpell
 	Thorns               *DruidSpell
 	Swipe                *DruidSpell
 	Wrath                *DruidSpell
@@ -152,7 +151,7 @@ func (druid *Druid) RegisterBaselineSpells() {
 }
 
 func (druid *Druid) RegisterBalanceSpells() {
-	StarfireRankMap.Each(func(_ int32, r *spelldata.Spell) { druid.registerStarfireSpell(r) })
+	druid.registerStarfireSpell()
 	druid.registerMoonfireSpell()
 	druid.registerWrathSpell()
 	druid.registerHurricaneSpell()
