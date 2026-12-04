@@ -16,9 +16,9 @@ Benediction as the seal's cost cut.
 
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), every report with a Sanctified Judgement refund to a
   paladin with Benediction from 2026-12-03 20:53 UTC on: 702 reports (US 416, EU 274, KR 11, TW 1) and 861
-  characters, all fights; the switch is dated from every report with a paladin from 2026-12-01 on
+  characters, all fights
 - Game build: 1.60.1.71139 in every region, after the 2026-12-03 hotfix, which reached EU and US realms between 20:51
-  and 20:52 UTC; whether each player relogged is not recorded, and the switch shows mid-session
+  and 20:52 UTC; whether each player relogged is not recorded
 - Date: 2026-12-03 20:53 to 2026-12-04 11:20 UTC
 - Pull request: #1387
 
@@ -30,9 +30,6 @@ whose report shows one talent set are counted, so a talent swap cannot put a ref
 waste and second copies of play logged in two reports are left out. Without Benediction the three readings are the
 same number. The refunds that fit no reading follow a Seal of Justice or Seal of Martyrdom, or fit 90% of another
 seal's cost, a seal cast the log does not show.
-
-Up to 20:50 UTC the refunds at Benediction 1/5 to 5/5 matched the cut added on, and from 20:53 the cut taken off. EU
-and US switched within the same two minutes, except in report HpdFhbwKXTvxBWPz (US), whose refunds switch at 20:37.
 
 | Sanctified Judgement | Benediction | Refunds | Cut taken off | Base cost | Cut added on |
 | -------------------- | ----------- | ------: | ------------: | --------: | -----------: |

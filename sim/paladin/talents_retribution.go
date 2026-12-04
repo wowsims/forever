@@ -145,8 +145,9 @@ func (paladin *Paladin) applyVindication() {
 // Judgement fires no on-cast callbacks, so the trigger hears the judgement the seal unleashes: one
 // per Judgement, and it refunds whether or not that judgement lands.
 //
-// The refund is the share of what the seal costs after its cost cuts, Benediction's included
-// (EV-0063). Reading that cost at the Judgement instead of at the seal's cast is the model.
+// The refund is the share of what the seal costs after Benediction's cut (EV-0063). Counting the
+// seal's other cost cuts too, and reading the cost at the Judgement instead of at the seal's cast,
+// is the model.
 func (paladin *Paladin) applySanctifiedJudgement() {
 	if paladin.Talents.SanctifiedJudgement == 0 {
 		return
