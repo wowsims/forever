@@ -2045,6 +2045,9 @@
 								"newly_discovered": {
 									"type": "string"
 								},
+								"reset": {
+									"type": "string"
+								},
 								"stats": {
 									"type": "object",
 									"properties": {
@@ -2106,6 +2109,7 @@
 								"source",
 								"raids",
 								"newly_discovered",
+								"reset",
 								"quality",
 								"stats",
 								"bonus",

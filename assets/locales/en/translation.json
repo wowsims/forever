@@ -565,6 +565,7 @@
 				"newly_discovered": "Newly discovered only",
 				"source": "Source",
 				"raids": "Raids",
+				"reset": "Restore defaults",
 				"stats": {
 					"title": "Stats",
 					"label": "Has every stat"
