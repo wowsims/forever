@@ -5301,25 +5301,7 @@
 				"search": {
 					"type": "object",
 					"properties": {
-						"title": {
-							"type": "string"
-						},
-						"name_label": {
-							"type": "string"
-						},
-						"clear_search": {
-							"type": "string"
-						},
-						"min_ilvl": {
-							"type": "string"
-						},
-						"max_ilvl": {
-							"type": "string"
-						},
 						"no_results": {
-							"type": "string"
-						},
-						"showing_results": {
 							"type": "string"
 						},
 						"item_added": {
@@ -5333,18 +5315,7 @@
 						}
 					},
 					"additionalProperties": false,
-					"required": [
-						"title",
-						"name_label",
-						"clear_search",
-						"min_ilvl",
-						"max_ilvl",
-						"no_results",
-						"showing_results",
-						"item_added",
-						"item_removed",
-						"item_unique"
-					]
+					"required": ["no_results", "item_added", "item_removed", "item_unique"]
 				},
 				"settings": {
 					"type": "object",

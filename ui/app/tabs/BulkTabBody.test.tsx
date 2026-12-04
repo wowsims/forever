@@ -25,7 +25,6 @@ vi.mock('@i18n/config', () => ({ default: { t: (key: string) => key } }));
 vi.mock('@sim/hooks/useSimReady', () => ({ useSimReady: () => false }));
 vi.mock('@features/bulk/components/BulkBuildsColumns', () => ({ BulkBuildsColumns: () => null }));
 vi.mock('@features/bulk/context/BulkBuildsContext', () => ({ BulkBuildsProvider: ({ children }: { children: ReactNode }) => children }));
-vi.mock('@features/bulk/components/BulkItemSearch', () => ({ BulkItemSearch: () => null }));
 vi.mock('@features/bulk/components/BulkPickerGroups', () => ({ BulkPickerGroups: () => null }));
 vi.mock('@features/bulk/components/BulkProgress', () => ({ BulkProgressDialog: () => null }));
 vi.mock('@features/bulk/components/DropsResults', () => ({ DropsResults: () => <div data-testid="drops-results-stub" /> }));
