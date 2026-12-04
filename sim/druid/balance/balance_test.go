@@ -490,3 +490,136 @@ func TestHelpfulCastsRollOmenInMoonkinFormOnly(t *testing.T) {
 		stepUntil(sim, start+10*time.Second)
 	}
 }
+
+const (
+	wrathRank1       = 5176
+	moonfireRank1    = 8921
+	insectSwarmRank1 = 5570
+	hurricaneRank1   = 16914
+	starfireRank1    = 2912
+)
+
+// Rank 1 of Wrath, Starfire, Moonfire, Insect Swarm and Hurricane is registered beside the top rank the druid's
+// fields hold, and rank 1 of Wrath hits for its own average, as the top rank does for its own.
+func TestLowRanksRegisterAndDealTheirOwnDamage(t *testing.T) {
+	sim, druid := newBalanceDruid(t, 1, 0)
+	for _, id := range []int32{wrathRank1, moonfireRank1, insectSwarmRank1, hurricaneRank1, starfireRank1} {
+		if druid.GetSpell(core.ActionID{SpellID: id}) == nil {
+			t.Errorf("%s is not registered", spelldata.MustFind(id).RankedName())
+		}
+	}
+	for top, want := range map[*core.Spell]int32{
+		druid.Wrath.Spell:       9912,
+		druid.Starfire.Spell:    25298,
+		druid.Moonfire.Spell:    9835,
+		druid.InsectSwarm.Spell: 24977,
+		druid.Hurricane.Spell:   17402,
+	} {
+		if top.SpellID != want {
+			t.Errorf("the druid's field holds %s, want %s", spelldata.MustFind(top.SpellID).RankedName(),
+				spelldata.MustFind(want).RankedName())
+		}
+	}
+
+	if druid.GetStat(stats.SpellDamage) != 0 || druid.GetStat(stats.NatureDamage) != 0 {
+		t.Fatal("the druid has spell power, so a hit is no longer its average times the same multiplier")
+	}
+	druid.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100, stats.SpellCritPercent: -100})
+	target := druid.CurrentTarget
+	perHit := func(spell *core.Spell) float64 {
+		if !spell.Cast(sim, target) {
+			t.Fatalf("%s did not cast", spelldata.MustFind(spell.SpellID).RankedName())
+		}
+		stepUntil(sim, sim.CurrentTime+5*time.Second)
+		metrics := spell.SpellMetrics[target.UnitIndex]
+		if metrics.Hits != 1 || metrics.ResistedHits != 0 {
+			t.Fatalf("%s landed %d hits, %d of them resisted; want one unresisted hit",
+				spelldata.MustFind(spell.SpellID).RankedName(), metrics.Hits, metrics.ResistedHits)
+		}
+		return metrics.TotalDamage
+	}
+	low, top := druid.GetSpell(core.ActionID{SpellID: wrathRank1}), druid.Wrath.Spell
+	// Each hit deals its average without the damage roll.
+	low.DirectVariance, top.DirectVariance = 0, 0
+	lowAverage := spelldata.MustFind(low.SpellID).EffectN(1).Average()
+	topAverage := spelldata.MustFind(top.SpellID).EffectN(1).Average()
+	if got, want := perHit(low)/perHit(top), lowAverage/topAverage; math.Abs(got-want) > 1e-9 {
+		t.Errorf("Wrath rank 1 hits for %v of the top rank's hit, want the share of their averages, %v", got, want)
+	}
+}
+
+// A lower rank of Moonfire or Insect Swarm under a higher one casts and lands its other effect, Moonfire's hit or
+// Insect Swarm's hit debuff, and leaves its own dot off; a higher rank over a lower one replaces its dot.
+func TestLowerRankLeavesTheHigherDotUp(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		low  int32
+		high func(*BalanceDruid) *core.Spell
+	}{
+		{"Moonfire", moonfireRank1, func(druid *BalanceDruid) *core.Spell { return druid.Moonfire.Spell }},
+		{"Insect Swarm", insectSwarmRank1, func(druid *BalanceDruid) *core.Spell { return druid.InsectSwarm.Spell }},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			sim, druid := newBalanceDruid(t, 1, 0)
+			druid.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100})
+			target := druid.CurrentTarget
+			low, high := druid.GetSpell(core.ActionID{SpellID: c.low}), c.high(druid)
+
+			high.SkipCastAndApplyEffects(sim, target)
+			for _, auras := range high.RelatedAuraArrays {
+				auras.Get(target).Deactivate(sim)
+			}
+			if !low.Cast(sim, target) {
+				t.Fatal("rank 1 did not cast under the top rank")
+			}
+			stepUntil(sim, sim.CurrentTime+2*time.Second)
+			if !high.Dot(target).IsActive() || low.Dot(target).IsActive() {
+				t.Errorf("rank 1 landed under the top rank: top up %v, rank 1 up %v, want true and false",
+					high.Dot(target).IsActive(), low.Dot(target).IsActive())
+			}
+			if metrics := low.SpellMetrics[target.UnitIndex]; metrics.Hits+metrics.Crits != 1 {
+				t.Errorf("rank 1 under the top rank landed %d times, want once", metrics.Hits+metrics.Crits)
+			}
+			for _, auras := range low.RelatedAuraArrays {
+				if !auras.Get(target).IsActive() {
+					t.Errorf("rank 1 under the top rank left %s off", auras.Get(target).Label)
+				}
+			}
+
+			high.Dot(target).Deactivate(sim)
+			low.SkipCastAndApplyEffects(sim, target)
+			high.SkipCastAndApplyEffects(sim, target)
+			if !high.Dot(target).IsActive() || low.Dot(target).IsActive() {
+				t.Errorf("top rank landed over rank 1: top up %v, rank 1 up %v, want true and false",
+					high.Dot(target).IsActive(), low.Dot(target).IsActive())
+			}
+		})
+	}
+}
+
+// Each rank of Hurricane ticks the damage spell of its own rank.
+func TestHurricaneRankTicksItsOwnRank(t *testing.T) {
+	sim, druid := newBalanceDruid(t, 1, 0)
+	target := druid.CurrentTarget
+	low := druid.GetSpell(core.ActionID{SpellID: hurricaneRank1})
+	lowTick, topTick := low.RelatedDotSpell, druid.Hurricane.RelatedDotSpell
+
+	if lowRank, tickRank := spelldata.MustFind(low.SpellID).RankNumber(), spelldata.MustFind(lowTick.SpellID).RankNumber(); tickRank != lowRank {
+		t.Errorf("Hurricane rank %d ticks rank %d, want its own", lowRank, tickRank)
+	}
+	low.SkipCastAndApplyEffects(sim, target)
+	for low.AOEDot().IsActive() && !sim.Step() {
+	}
+	casts := func(spell *core.Spell) (casts int32) {
+		for _, metrics := range spell.SpellMetrics {
+			casts += metrics.Casts
+		}
+		return casts
+	}
+	if casts(lowTick) == 0 {
+		t.Error("Hurricane rank 1's channel cast none of its own ticks")
+	}
+	if got := casts(topTick); got != 0 {
+		t.Errorf("Hurricane rank 1's channel cast %d ticks of the top rank, want none", got)
+	}
+}

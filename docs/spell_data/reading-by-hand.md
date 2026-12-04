@@ -198,12 +198,16 @@ mana := rank.EnergizeEffect().Average()  // 0 on a rank with no Energize effect 
 
 ### Registering several ranks
 
-Forever's Starfire tops out at rank 7. The spec's own subset ladder in `sim/druid/starfire.go`
-therefore names ranks 6 and 7 by their ids and never a rank the table does not carry:
+A class walks the ladder, lowest rank first, so the field it sets last holds the top rank. Wrath in
+`sim/druid/wrath.go` registers all eight:
 
 ```go
-var StarfireRankMap = spelldata.Ranked(spellData.Starfire.Rank(6).ID, spellData.Starfire.Rank(7).ID)
+spellData.Wrath.Each(func(_ int32, rank *spelldata.Spell) {
+	druid.Wrath = druid.registerWrathRank(rank)
+})
 ```
+
+`Trained()` walks the same ladder without the class book ranks, as the warlock's Corruption does.
 
 ### An attack power coefficient
 

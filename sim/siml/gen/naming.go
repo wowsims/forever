@@ -356,6 +356,7 @@ type candidate struct {
 	id    int32    // The spell id, item id, effect id or suffix id, which the last qualifier writes.
 	quals []string // The qualifiers that can tell it apart, in order: tag then rank, or the item level; "" where it has none.
 	again string   // What follows _<id> when another thing of the base has the same id: a spell-like entry's tag qualifier.
+	rank  string   // A spell-like entry's rank qualifier, which its tag qualifier can follow; "" for no rank.
 }
 
 func spellKey(id Identity) string { return fmt.Sprintf("spell %d %d", id.SpellID, id.Tag) }
@@ -404,8 +405,8 @@ func baseName(game, kind string, id int32) string {
 // Names the new candidates, each slice in preference order within its base. holders are the things that already
 // hold names where the candidates are looked up. The first candidate of a base takes it when it is free; every other
 // one takes the base with the first of its qualifiers that no other candidate or holder of the base shares, else
-// with _<id> (followed by the tag qualifier when another of them has the same spell id); and _2, _3 … follow while
-// that name is taken.
+// with its rank qualifier, alone or followed by its tag qualifier (qualifier), else with _<id> (followed by the tag
+// qualifier when another of them has the same spell id); and _2, _3 … follow while that name is taken.
 func assign(fresh []candidate, holders []candidate, taken conflicts) map[string]string {
 	byBase := map[string][]candidate{}
 	for _, c := range fresh {
@@ -422,7 +423,7 @@ func assign(fresh []candidate, holders []candidate, taken conflicts) map[string]
 		for i, c := range group {
 			name := base
 			if i > 0 || !taken.free(base, c.key) {
-				q := base + qualifier(c, everyone)
+				q := base + qualifier(base, c, group[i+1:], everyone, taken)
 				name = q
 				for k := 2; !taken.free(name, c.key); k++ {
 					name = q + "_" + strconv.Itoa(k)
@@ -435,15 +436,29 @@ func assign(fresh []candidate, holders []candidate, taken conflicts) map[string]
 	return names
 }
 
-// The first qualifier of c that no other of everyone shares, else _<id>, with c.again after it when another has
-// the same id.
-func qualifier(c candidate, everyone []candidate) string {
+// The first qualifier of c that no other of everyone shares. Else, for a thing with a rank, the others of its rank
+// name it as the things of a base do: c.rank alone when every other of the rank comes later among the new things
+// (later) and base+c.rank is free, or c.rank and c.again when no other of the rank shares the tag. Else _<id>, with
+// c.again after it when another has the same id.
+func qualifier(base string, c candidate, later, everyone []candidate, taken conflicts) string {
 	for i, q := range c.quals {
 		if q == "" {
 			continue
 		}
 		if !slices.ContainsFunc(everyone, func(o candidate) bool { return o.key != c.key && i < len(o.quals) && o.quals[i] == q }) {
 			return q
+		}
+	}
+	if c.rank != "" {
+		sameRank := func(o candidate) bool { return o.key != c.key && o.rank == c.rank }
+		isLater := func(o candidate) bool {
+			return slices.ContainsFunc(later, func(l candidate) bool { return l.key == o.key })
+		}
+		if !slices.ContainsFunc(everyone, func(o candidate) bool { return sameRank(o) && !isLater(o) }) && taken.free(base+c.rank, c.key) {
+			return c.rank
+		}
+		if !slices.ContainsFunc(everyone, func(o candidate) bool { return sameRank(o) && o.again == c.again }) {
+			return c.rank + c.again
 		}
 	}
 	id := "_" + strconv.Itoa(int(c.id))
@@ -460,6 +475,7 @@ func (u *updater) spellCandidate(id Identity, rank int32) candidate {
 		id:    id.SpellID,
 		quals: []string{tagText(id.Tag), rankText(rank)},
 		again: tagText(id.Tag),
+		rank:  rankText(rank),
 	}
 }
 
