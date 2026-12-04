@@ -16,7 +16,6 @@ import (
 	"net/url"
 	"os"
 	"os/signal"
-	"runtime/debug"
 	"runtime/pprof"
 	"strings"
 	"sync"
@@ -164,9 +163,6 @@ var handlers = map[string]apiHandler{
 	"/statWeightCompute": {msg: func() googleProto.Message { return &proto.StatWeightsCalcRequest{} }, handle: func(msg googleProto.Message) googleProto.Message {
 		return core.StatWeightCompute(msg.(*proto.StatWeightsCalcRequest))
 	}},
-	"/statWeightTopUpPlan": {msg: func() googleProto.Message { return &proto.StatWeightsTopUpRequest{} }, handle: func(msg googleProto.Message) googleProto.Message {
-		return core.StatWeightTopUpPlan(msg.(*proto.StatWeightsTopUpRequest))
-	}},
 	"/computeStats": {msg: func() googleProto.Message { return &proto.ComputeStatsRequest{} }, handle: func(msg googleProto.Message) googleProto.Message {
 		return core.ComputeStats(msg.(*proto.ComputeStatsRequest))
 	}},
@@ -236,6 +232,11 @@ var asyncAPIHandlers = map[string]asyncAPIHandler{
 	}, errorProgress: func(errorOutcome *proto.ErrorOutcome) *proto.ProgressMetrics {
 		return &proto.ProgressMetrics{FinalWeightResult: &proto.StatWeightsResult{Error: errorOutcome}}
 	}},
+	"/statSweepAsync": {msg: func() googleProto.Message { return &proto.StatSweepRequest{} }, handle: func(msg googleProto.Message, reporter chan *proto.ProgressMetrics, requestId string) {
+		core.StatSweepAsync(msg.(*proto.StatSweepRequest), reporter, requestId)
+	}, errorProgress: func(errorOutcome *proto.ErrorOutcome) *proto.ProgressMetrics {
+		return &proto.ProgressMetrics{FinalSweepResult: &proto.StatSweepResult{Error: errorOutcome}}
+	}},
 	"/bulkSimAsync": {msg: func() googleProto.Message { return &proto.BulkSimRequest{} }, handle: func(msg googleProto.Message, reporter chan *proto.ProgressMetrics, requestId string) {
 		BulkSimAsync(msg.(*proto.BulkSimRequest), reporter, requestId)
 	}, errorProgress: func(errorOutcome *proto.ErrorOutcome) *proto.ProgressMetrics {
@@ -270,7 +271,7 @@ func ReforgeOptimizeAsync(request *proto.ReforgeOptimizeRequest, progress chan *
 		defer close(progress)
 		defer func() {
 			if err := recover(); err != nil {
-				errStr := fmt.Sprint(err) + "\nStack Trace:\n" + string(debug.Stack())
+				errStr := core.RecoveredError(err).Message
 				log.Printf("[ERROR] Reforge optimization panicked: %s", errStr)
 				progress <- &proto.ProgressMetrics{
 					FinalReforgeResult: &proto.ReforgeOptimizeResult{Error: &proto.ErrorOutcome{Message: errStr}},
@@ -295,8 +296,8 @@ type apiHandler struct {
 type asyncAPIHandler struct {
 	msg    func() googleProto.Message
 	handle func(googleProto.Message, chan *proto.ProgressMetrics, string)
-	// errorProgress wraps a request-level failure (e.g. a parse error) in the endpoint's own
-	// final result type, so the client's consumer for this endpoint sees the error.
+	// Wraps a request-level failure in the endpoint's own final result type, so the client's
+	// consumer for this endpoint sees the error.
 	errorProgress func(*proto.ErrorOutcome) *proto.ProgressMetrics
 }
 
@@ -323,9 +324,6 @@ func (s *server) handleAsyncAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// reporter channel is handed into the core simulation.
-	//  as the simulation advances it will push changes to the channel
-	//  these changes will be consumed by the goroutine below so the asyncProgress endpoint can fetch the results.
 	reporter := make(chan *proto.ProgressMetrics, 100)
 	requestId := r.URL.Query().Get("requestId")
 	handler.handle(msg, reporter, requestId)
@@ -333,8 +331,6 @@ func (s *server) handleAsyncAPI(w http.ResponseWriter, r *http.Request) {
 	// Generate a new async simulation
 	simProgress := s.addNewSim()
 
-	// Now launch a background process that pulls progress reports off the reporter channel
-	// and pushes it into the async progress cache.
 	go func() {
 		for {
 			select {
@@ -353,7 +349,7 @@ func (s *server) handleAsyncAPI(w http.ResponseWriter, r *http.Request) {
 					return
 				}
 				simProgress.latestProgress.Store(progMetric)
-				if isFinalProgress(progMetric) {
+				if core.IsFinalProgress(progMetric) {
 					return
 				}
 			}
@@ -361,12 +357,6 @@ func (s *server) handleAsyncAPI(w http.ResponseWriter, r *http.Request) {
 	}()
 
 	s.writeAsyncAPIResult(w, simProgress.id)
-}
-
-// Whether progress carries any endpoint's final result, i.e. the async run is finished. Keep in
-// sync with the wasm copy in sim/wasm/main.go.
-func isFinalProgress(progress *proto.ProgressMetrics) bool {
-	return progress.FinalRaidResult != nil || progress.FinalWeightResult != nil || progress.FinalBulkSimResult != nil || progress.FinalReforgeResult != nil
 }
 
 func (s *server) writeAsyncAPIResult(w http.ResponseWriter, progressId string) {
@@ -419,14 +409,13 @@ func (s *server) setupAsyncServer() {
 
 		w.Header().Add("Content-Type", "application/x-protobuf")
 		if _, err := w.Write(outbytes); err != nil {
-			// Nothing reached the client, so leave the cached progress in place for the next
-			// poll rather than dropping it.
+			// Nothing reached the client, so leave the cached progress in place for the next poll.
 			log.Printf("[ERROR] Failed to write async progress response: %s", err.Error())
 			return
 		}
 
 		// If this was the last result, delete the cache for this simulation.
-		if isFinalProgress(latest) {
+		if core.IsFinalProgress(latest) {
 			s.progMut.Lock()
 			delete(s.asyncProgresses, msg.ProgressId)
 			s.progMut.Unlock()

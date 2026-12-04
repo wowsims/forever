@@ -9,8 +9,9 @@
   each player ran is not recorded
 - Date: 2026-11-05 to 2026-11-19
 - Pull request: #1108
-- Later count: Blade of the Basilisk, Diabolic Skiver, Wraith Scythe and Wyvern Tailspike, §Count of the 2026-11-06 to
-  2026-11-22 reports
+- Later count: Blade of the Basilisk, Diabolic Skiver and Wyvern Tailspike, §Count of the 2026-11-06 to 2026-11-22
+  reports
+- Later count: Wraith Scythe, §Count of the 2026-11-12 to 2026-11-29 reports
 
 ## Method
 
@@ -253,28 +254,37 @@ abilities, priced as one roll: 0.00, 0 procs on 1 lone unit. Direct: window [-11
 Reports and fights: 2qMm9WvRpzYx3GaB 1-2; 4hHBvakRnT7p1GVK 6-7; DmjBrYd7M9VZwCHF 14-22; YZkH8CA3wQxNc1hB 7;
 Ya9kKCWRwqjFpgz1 3-4; fMLcHzyZvt7QTCmg 1-9; nyAx3XNDVmYWGdrh 1-6; pNKJR39CwGnmXtbL 1; y6FZRHQnckD8YjAC 5.
 
-## Wraith Scythe (item 11920, spell 16414): 3.65, measured
+## Wraith Scythe (item 11920, spell 16414): 3.8, measured
 
-- Count: §Count of the 2026-11-06 to 2026-11-22 reports
+- Count: §Count of the 2026-11-12 to 2026-11-29 reports
 
-2,009 procs on 14,996 rolling hits, 12 wearers, 13 runs, in the main hand: all hits 3.65 [3.42, 3.85]. The rate is all
-hits, which the one-hand white and specials rates agree with. One-hand white: 3.29 [2.90, 3.82], 294 procs on 2,436 lone
-units, 7 wearers. Dual-wield white, which sets no rate: 2.92 [2.43, 3.07], 155 procs on 1,450 lone units, 5 wearers.
-Specials: 3.96 [3.45, 4.29], 218 procs on 1,501 lone units, 11 wearers; Revenge gives 84 procs on 616 of them. Two-roll
-abilities, priced as one roll: 3.96, 18 procs on 124 lone units (Execute 18 on 123 and Mongoose Bite 0 on 1), left out
-of the rate. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 453 isolated hits. Dropping the swapped
-stretches (69 active minutes, 10% of hits, in 3 runs) moved the read from 3.28 to 3.65. The paladin check, which sets no
-rate: lone white swings 4.01, 51 procs on 347 lone units, 5 wearers. Reports from 2026-11-14 to 2026-11-22.
+7,421 procs on 53,513 rolling hits, 30 wearers, 33 runs, in the main hand: all hits 3.78 [3.66, 3.91]. The rate is all
+hits, which the one-hand white and specials rates agree with. One-hand white: 3.48 [3.25, 3.71], 956 procs on 7,497 lone
+units, 14 wearers. Dual-wield white, which sets no rate: 3.19 [2.89, 3.43], 654 procs on 5,598 lone units, 16 wearers.
+Specials: 3.87 [3.61, 4.12], 751 procs on 5,292 lone units, 29 wearers. Two-roll abilities, priced as one roll: 4.19, 72
+procs on 469 lone units (Execute 72 on 468 and Mongoose Bite 0 on 1), left out of the rate. The paladin check, which
+sets no rate: lone white swings 4.26 [3.69, 5.05], 143 procs on 916 lone units, 12 wearers, not apart from all hits;
+paladins in at that rate, on as many hits per lone unit as the other wearers', read 3.83. Direct: window [-10, 100] ms,
+median 0 ms, 98th percentile 1 ms, 1,555 isolated hits. Dropping the swapped stretches (88 active minutes, 4% of hits,
+in 4 runs) moved the read from 3.63 to 3.78. One run logged in two reports counts once. Reports from 2026-11-14 to
+2026-11-28.
+
+Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 3.69 [3.49, 3.87], 2,621
+procs, 15 wearers; the reports from then on 3.83 [3.71, 3.99], 4,800 procs, 15 wearers.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
-| Warrior |       9 | 1,599 | 12,067 | 3.61 |
-| Rogue   |       1 |   247 |  1,755 | 3.84 |
+| Warrior |      22 | 5,918 | 42,545 | 3.79 |
+| Rogue   |       6 | 1,340 |  9,795 | 3.73 |
 | Hunter  |       2 |   163 |  1,174 | 3.79 |
 
-Reports and fights: B6JLrnWKF9htyjv2 1; DZjKqdLXkBztYJTC 1; JChQqKVgLWykANRr 9-46; PtKXrwfj8zBHm2Gy 7-8;
-PtmYHjkDrqhdR9MA 1-6, 9-10; RBpWJ7zM9N3TDGQc 1; Ta4fLJj32kWzmXgw 1-29; XPgHryZdABkRDhwV 3; YnVFyQq3w28mr41R 1;
-ZQtv6AqYmdJFWwhy 7-8; h4gWnT3HLBbYzMcK 1; p1VPMyG8jgR6Ymc7 1-4; zxtbh1BmNVC8W2FH 10-14, 16-21.
+Reports and fights: 6dLVNKn81FrzQmyD 35-37; 7rZ3cMdWXHwK2vn6 1-15; B6JLrnWKF9htyjv2 1; ChAHD6rfYm23KJFd 3;
+DF8QypnPhWAVd9cH 2-3; DZjKqdLXkBztYJTC 1; GMHRf1kwvPmqp4ab 1-2; JChQqKVgLWykANRr 9-46; JmFMkvr9XtNQYL4j 1-2;
+L2h4GAwaZPJFMrgk 1-2; MXRYKVfwg78qNCLJ 1; PtKXrwfj8zBHm2Gy 7-8; PtmYHjkDrqhdR9MA 1-6, 9-10; QJkv3RGLCyNBzYxD 6-7;
+RBgAd2cK4LxmFtap 1-9; RBpWJ7zM9N3TDGQc 1; Ta4fLJj32kWzmXgw 1-29; TaCQNVZFp4MX67Yw 4-5; WT3Jd6tHr78YZD91 4;
+XPgHryZdABkRDhwV 3; XYpdqWNbcZ7aHhVg 4-5; YdDVQRfKq6kCTc2Z 2-3; YfKdMX7t9vxVjwgA 1-2; YnVFyQq3w28mr41R 1;
+ZQtv6AqYmdJFWwhy 7-8; ZbgJqNa4R9pfTr6n 1; cyHkNqh36TZWg4Vd 1-3, 5-6; h4gWnT3HLBbYzMcK 1; nGVxArJhwYQZF3KW 8-48, 51-53;
+p1VPMyG8jgR6Ymc7 1-4; tyknhgYAVvDjbJHN 1; zfY7WknARLxtXhJ8 3-4; zxtbh1BmNVC8W2FH 10-14, 16-21.
 
 ## Wyvern Tailspike (item 5752, spell 16400): 2.1, observed
 
@@ -343,3 +353,17 @@ Scripts and inputs, in `forever-notices-1121`: `results.json`, the counts of `fo
 - Pull request: #1180
 
 The count is EV-0183 §Method, run on these weapons.
+
+## Count of the 2026-11-12 to 2026-11-29 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the reports and fights the Wraith Scythe section lists,
+  from every wearer stream on disk for it; 311 reports in all for the count, 33 of them for Wraith Scythe
+- Game build: 1.60.1.70888 to 1.60.1.71139 by report date (70938 from 2026-11-13 01:36 UTC, 70959 from 2026-11-17 15:19
+  UTC, 71037 from 2026-11-20 18:23 UTC, 71091 from 2026-11-24 15:21 UTC in the US and 2026-11-25 02:19 UTC in the EU,
+  71139 from 2026-11-25 19:14 UTC in the US and the EU); 217 reports of the count start after hotfix push 114313
+  (2026-11-20 23:47 UTC), 25 of them for Wraith Scythe, and 120 after 2026-11-24 01:00 UTC, 16 of them for Wraith
+  Scythe. The sim's item database is 1.60.1.71139, push 114448; the hotfix each player ran is not recorded
+- Date: 2026-11-12 to 2026-11-29
+- Pull request: #1302
+
+The count is EV-0234 §Method, run on this weapon.

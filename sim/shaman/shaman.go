@@ -75,8 +75,7 @@ type Shaman struct {
 	mainHandID     int32
 	swapMainHandID int32
 
-	// The imbue on each of those main hands as the sim runs: the options set them at reset, and an
-	// imbue's cast replaces the one on the main hand in use.
+	// The imbue on each of those main hands as the sim runs.
 	imbues        [2]proto.ShamanImbue
 	imbueAuras    [proto.ShamanImbue_RockbiterWeapon + 1]*core.Aura // Active while the main hand in use carries that imbue.
 	onImbueChange []func(sim *core.Simulation)
@@ -97,7 +96,7 @@ type Shaman struct {
 	// Spends a charge of the shield that is up the way a hit taken does, for the shield proc rate option.
 	ShieldSelfProc func(sim *core.Simulation)
 
-	EarthShock []*core.Spell // One per rank in castableRanks.
+	EarthShock []*core.Spell // One per rank, lowest first.
 	FlameShock []*core.Spell
 	FrostShock []*core.Spell
 
@@ -131,8 +130,10 @@ func (shaman *Shaman) GetCharacter() *core.Character {
 func (shaman *Shaman) AddRaidBuffs(raidBuffs *proto.RaidBuffs) {
 }
 
-// The shocks, Lightning Bolt and Chain Lightning register every rank in castableRanks; the
-// other spells register their highest rank only.
+// The shocks, Lightning Bolt, Chain Lightning, Fire Nova and Magma Totem register every rank: a low rank takes no
+// level penalty on its spell power coefficient at level 60 (EV-0246), which Chain Lightning, Fire Nova and Magma Totem
+// are taken to share unmeasured. The two totems with a book rank register it beside the trainer's, and the other
+// spells their highest rank.
 func (shaman *Shaman) Initialize() {
 	shaman.registerChainLightningSpell()
 	shaman.registerLightningBoltSpell()
@@ -173,8 +174,8 @@ func (shaman *Shaman) OnEncounterStart(sim *core.Simulation) {
 	shaman.startShieldProcPeriodicAction(sim)
 }
 
-// The chance is the talent's ranked dummy, 10/20/30 (the logs fit rank 3, EV-0137), which the tooltip
-// of 408438 reads as $m1; the effect's base points, 30, are what the talent's ranks replace.
+// The chance is the talent's ranked dummy; the effect's base points, 30, are what the talent's ranks
+// replace. Rank fit in EV-0137.
 func (shaman *Shaman) GetOverloadChance() float64 {
 	return spellData.LightningOverload.FractionAt(shaman.Talents.LightningOverload)
 }

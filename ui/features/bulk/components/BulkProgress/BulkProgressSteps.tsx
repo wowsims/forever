@@ -1,7 +1,5 @@
 import i18n from '@i18n/config';
-import { Icon } from '@ui-kit/Icon';
-import { ProgressTrackerBar } from '@ui-kit/ProgressTrackerDialog';
-import { Spinner } from '@ui-kit/Spinner';
+import { ProgressStatusCell, ProgressStatusHeaderCell } from '@ui-kit/ProgressStatusCell';
 import { Table, TableCell, TableHeaderCell, TableRow } from '@ui-kit/Table';
 import { type Ref, useImperativeHandle, useState } from 'react';
 
@@ -17,11 +15,9 @@ export interface BulkProgressStepsProps {
 
 const COLUMNS = ['encounter', 'settings', 'talents', 'rotation'] as const;
 
-// Every row and its status cell are there from the start, so the progress dialog keeps its height through the run. The
-// wrapper scrolls sideways when the cells cannot wrap to the dialog's width. Each row's own progress is a hairline laid
-// over its collapsed bottom border, half of which lies in the row, so it takes none of the cells' padding; a pending
-// row shows the empty track in place of the separator. A pending row fades its step cells only, so the track keeps its
-// colour, and fades them in when the row starts.
+// Every row and its status cell are there from the start, so the progress dialog keeps its height through the run. Each
+// row's own progress is a hairline laid over its collapsed bottom border, half of which lies in the row, so it takes none
+// of the cells' padding. A pending row fades its step cells only, so its progress track keeps its colour.
 export const BulkProgressSteps = ({ rows, running, progress }: BulkProgressStepsProps) => (
 	<div className="w-full overflow-clip text-left">
 		<Table dense flush size="sm" variant="rows" testId="bulk-progress-steps">
@@ -32,9 +28,7 @@ export const BulkProgressSteps = ({ rows, running, progress }: BulkProgressSteps
 							{i18n.t(`bulk_tab.builds.parts.${column}`)}
 						</TableHeaderCell>
 					))}
-					<TableHeaderCell scope="col">
-						<span className="sr-only">{i18n.t('bulk_tab.progress.status')}</span>
-					</TableHeaderCell>
+					<ProgressStatusHeaderCell />
 				</TableRow>
 			</thead>
 			<tbody>
@@ -59,27 +53,14 @@ export const BulkProgressSteps = ({ rows, running, progress }: BulkProgressSteps
 									)}
 								</TableCell>
 							))}
-							<TableCell className="w-6 text-right">
-								{state === 'done' && <Icon name="circle-check" className="text-success" title={i18n.t('bulk_tab.progress.done')} />}
-								{state === 'running' && (
-									<Spinner
-										size="xs"
-										tone="strong"
-										className="ml-auto"
-										label={i18n.t('bulk_tab.progress.running')}
-										testId="progress-step-spinner"
-									/>
-								)}
-								{state === 'pending' && <span className="sr-only">{i18n.t('bulk_tab.progress.pending')}</span>}
-								<ProgressTrackerBar
-									running
-									variant="line"
-									progress={state === 'done' ? 1 : state === 'running' ? progress : 0}
-									label={i18n.t('bulk_tab.progress.step_progress', { encounter: row.encounter, talents: row.talents })}
-									className="absolute inset-x-0 -bottom-px"
-									testId="progress-step-line"
-								/>
-							</TableCell>
+							<ProgressStatusCell
+								state={state}
+								progress={state === 'done' ? 1 : state === 'running' ? progress : 0}
+								label={i18n.t('bulk_tab.progress.step_progress', { encounter: row.encounter, talents: row.talents })}
+								pendingLabel={i18n.t('bulk_tab.progress.pending')}
+								spinnerTestId="progress-step-spinner"
+								lineTestId="progress-step-line"
+							/>
 						</TableRow>
 					);
 				})}

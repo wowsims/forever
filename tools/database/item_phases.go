@@ -18,8 +18,7 @@ const (
 )
 
 // The raids phase 1 opens and the ones whose reputation it holds back, each with the factions that reputation comes
-// from; a raid the game files hold no map for yet has map 0. Every raid not listed is Unknown, and one opens when it is
-// listed with open set.
+// from; a raid the game files hold no map for yet has map 0. Every raid not listed is Unknown.
 var raids = []struct {
 	mapID    int32
 	factions []int32
@@ -34,7 +33,8 @@ var raids = []struct {
 // Phase 1 opens neither the Ahn'Qiraj war effort nor the Scourge Invasion. The quests filed under Silithus are the war
 // effort's Cenarion Hold quests. The zone's drops and vendors keep their own phase, since Valor's Rest has sold its
 // patterns since launch. The invasion's rewards cost the runes and insignias its mobs drop everywhere while it runs, so
-// those items are Unknown whatever their sources say.
+// those items are Unknown whatever their sources say. Its bosses spawn in their dungeons only while it runs, so their
+// drops are Unknown.
 var unknownQuestZones = map[int32]bool{
 	1377: true, // Silithus.
 }
@@ -42,6 +42,14 @@ var unknownItems = map[int32]bool{
 	22484: true, // Necrotic Rune.
 	22523: true, // Insignia of the Dawn.
 	22524: true, // Insignia of the Crusade.
+}
+var unknownDropNpcs = map[int32]bool{
+	14682: true, // Sever.
+	14684: true, // Balzaphon.
+	14686: true, // Lady Falther'ess.
+	14690: true, // Revanchion.
+	14693: true, // Scorn.
+	14695: true, // Lord Blackwood.
 }
 
 // The highest item level phase 1 rewards outside its raids: its dungeons, Onyxia's quest rewards and Forever's own
@@ -163,7 +171,7 @@ func (p *phaser) allUnknown(sources []*proto.UIItemSource) bool {
 func (p *phaser) sourceUnknown(source *proto.UIItemSource) bool {
 	switch source := source.Source.(type) {
 	case *proto.UIItemSource_Drop:
-		return p.unknownZone(source.Drop.ZoneId)
+		return p.unknownZone(source.Drop.ZoneId) || unknownDropNpcs[source.Drop.NpcId]
 	case *proto.UIItemSource_SoldBy:
 		return p.unknownZone(source.SoldBy.ZoneId)
 	case *proto.UIItemSource_Quest:

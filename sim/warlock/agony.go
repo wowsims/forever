@@ -7,17 +7,23 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Bane of Agony's base ramps in thirds of its duration by the time since it landed, also under Wrack's added
-// ticks: a tick in the first third, its end included, deals half, one in the second the base, and one in the last
-// one and a half. The spell power share and the damage multipliers are read as each tick lands, and the share does
-// not ramp. Amplify Curse, which a landed cast spends, raises the whole tick, base and share, for the whole of the Bane
-// it landed with. The share read at each tick comes from the Nov 3 patch notes; the game files do not state it.
-// TODO: Ingame test needed: confirm on live that each tick reads the spell power of the moment.
+// Every trainer rank, for downranking, with rank 6 last.
 func (warlock *Warlock) registerBaneOfAgony() {
-	rankedSpell := spellData.BaneOfAgony.ByID(11713)
+	spellData.BaneOfAgony.Trained().Each(func(_ int32, rankedSpell *spelldata.Spell) {
+		warlock.BaneOfAgony = warlock.registerBaneOfAgonyRank(rankedSpell)
+	})
+}
+
+// Bane of Agony's base ramps in thirds of its duration by the time since it landed, also under Wrack's added
+// ticks. The spell power share and the damage multipliers are read as each tick lands, and the share does not
+// ramp. Amplify Curse, which a landed cast uses, raises the whole tick, base and share, for the whole of
+// the Bane it landed with. The share read at each tick comes from the Nov 3 patch notes; the game files do
+// not state it.
+// TODO: Ingame test needed: confirm on live that each tick reads the spell power of the moment.
+func (warlock *Warlock) registerBaneOfAgonyRank(rankedSpell *spelldata.Spell) *core.Spell {
 	agonyTick := rankedSpell.PeriodicEffect()
 
-	// The Amplify Curse bonus each target's Bane landed with.
+	// The Amplify Curse bonus each target's Bane of this rank landed with.
 	ampByTarget := map[int32]float64{}
 
 	config := spelldata.SpellConfig(&warlock.Unit, rankedSpell, spelldata.Magic(core.ProcMaskSpellDamage))
@@ -34,7 +40,7 @@ func (warlock *Warlock) registerBaneOfAgony() {
 	}
 
 	// Dot.Apply snapshots on every application, whatever applied the Bane, and runs inside the cast's
-	// effects, before the landed cast spends Amplify Curse.
+	// effects, before the landed cast uses Amplify Curse.
 	config.Dot.OnSnapshot = func(_ *core.Simulation, target *core.Unit, _ *core.Dot) {
 		ampByTarget[target.UnitIndex] = ampNow()
 	}
@@ -69,9 +75,8 @@ func (warlock *Warlock) registerBaneOfAgony() {
 	}
 
 	// Calculate expected damage from the average tick, the base at a ramp of one, which is what a tick is worth
-	// over the whole duration: with the Amplify Curse bonus of the dot on the target (useSnapshot), or of a cast
-	// now, so Dot Percent Increase sees what re-applying gains. Each tick sets the snapshot again, so setting it
-	// here costs a running dot nothing.
+	// over the whole duration. Each tick sets the snapshot again, so setting it here costs a running dot
+	// nothing.
 	config.ExpectedTickDamage = func(sim *core.Simulation, target *core.Unit, spell *core.Spell, useSnapshot bool) *core.SpellResult {
 		dot := spell.Dot(target)
 		ampMult, ok := ampByTarget[target.UnitIndex]
@@ -82,9 +87,10 @@ func (warlock *Warlock) registerBaneOfAgony() {
 		return dot.CalcSnapshotDamage(sim, target, rankedSpell.ExpectedMagicTickOutcome(spell))
 	}
 
-	warlock.BaneOfAgony = warlock.RegisterSpell(config)
-	warlock.Banes = append(warlock.Banes, warlock.BaneOfAgony)
-	warlock.afflictionDots = append(warlock.afflictionDots, warlock.BaneOfAgony)
+	spell := warlock.RegisterSpell(config)
+	warlock.Banes = append(warlock.Banes, spell)
+	warlock.afflictionDots = append(warlock.afflictionDots, spell)
+	return spell
 }
 
 // The share of the base a tick deals, by the third of the duration its time since the Bane landed falls in. A

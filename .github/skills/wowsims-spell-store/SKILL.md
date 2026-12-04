@@ -54,6 +54,10 @@ spelldata.MustFind(id)                           // panics instead, for a spell 
   (array positions) and `proto.SpellSchool` are separate enums.
 - Ask whether a spell is one ability with `spellData.X.Contains(spell)`, on a `ProcTrigger` in its `ExtraCondition`,
   never with `ClassFlags`, which stay for talent and set filters (PR #93).
+- `spellData.X.Trained()` is the ladder without the class book ranks `sim/core/spelldata/book_ranks.go` lists, so a
+  class walks it to register every rank a trainer teaches and reads the trainer's top rank as `Trained().Highest()`.
+  `BookRank()` is the rank the book teaches. A new class book rank goes into `book_ranks.go` first: until then it reads
+  as the trainer's top.
 
 `docs/spell_data/store.md` has the rest: "Reaching an effect" for `EffectN`, `Effect(aura, misc)` and the role
 readers, "Reading a value" for `Average` and the roll, "Attributes, edges and class flags" for `Trigger()`,
@@ -63,8 +67,8 @@ is in `docs/spell_data/reading-by-hand.md`.
 ## Hand reads and resolvers
 
 The resolvers (`SpellConfig`, `AuraConfig`, `DotConfig`, `ParseStatic`, `ParseEffects`, `ProcTrigger`) fill what the
-row states and nothing else. A hand read builds `core.SpellConfig` field by field from the row (PR #42). Which way a
-file goes is read off the file, so match the file you touch:
+game files state and nothing else. A hand read builds `core.SpellConfig` field by field from the row (PR #42). Which
+way a file goes is read off the file, so match the file you touch:
 `grep -l 'spelldata.SpellConfig\|spelldata.Parse' sim/<class>/*.go`.
 Every class folder has files on the resolvers, and a resolver-built spell still reads some values by hand
 (Consecration's ticks). The priest builds through the resolvers, not hand reads (PR #246).
@@ -82,10 +86,15 @@ states each field a resolver call fills and the step that filled it.
 ## Traps
 
 - **`Highest()` is the ladder's last entry, not its top rank**, and a database update that appends rows moves it; read
-  a triggered row off the cast's top rank with `Trigger()` or `Refs()`. The ladder readers: `docs/spell_data/store.md`;
-  the case: `.github/skills/wowsims-review/references/defects.md` §The wrong rank, the wrong effect.
+  a triggered spell off the cast's top rank with `Trigger()` or `Refs()`. The ladder readers:
+  `docs/spell_data/store.md`; the case: `.github/skills/wowsims-review/references/defects.md` §The wrong rank, the
+  wrong effect.
 - **A hand read of `Misc` gets the wrong stat** on an `A_MOD_TOTAL_STAT_PERCENTAGE` effect;
   `Effect.TotalStatPercentStats()` reads it. The case: Heart of the Wild in the same `defects.md` section.
+- **A versus aura reads its stats off `spelldata.VersusAura`** (`sim/core/spelldata/mob_types.go`), the one table of
+  the aura types that act against the creature types a misc value masks and the stats each gives. The parse, the
+  item and consumable generators and the proc builders all read it, so a new versus aura type is one entry there.
+  `spelldata.MobTypes(misc)` reads the mask.
 
 The traps in the rows themselves (ladders keyed by name, granted copies, talent curves, summons, Wowhead's numbers
 against the row) are in `references/row-traps.md`.

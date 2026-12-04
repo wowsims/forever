@@ -13,11 +13,12 @@ var TalentTreeSizes = [3]int{18, 17, 18}
 type Priest struct {
 	core.Character
 	SelfBuffs
-	Talents              *proto.PriestTalents
-	PrayerOfHealingMode  proto.PrayerOfHealingMode
-	PrayerOfMendingJumps int32
-	PrayerOfMendingDelay float64
-	HolyNovaHealTargets  int32
+	Talents                       *proto.PriestTalents
+	PrayerOfHealingMode           proto.PrayerOfHealingMode
+	PrayerOfMendingJumps          int32
+	PrayerOfMendingFirstHealDelay float64 // Seconds from the cast to the first heal.
+	PrayerOfMendingDelay          float64 // Seconds from one heal to the next.
+	HolyNovaHealTargets           int32
 
 	Latency float64
 
@@ -25,8 +26,9 @@ type Priest struct {
 
 	VampiricEmbrace *core.Spell
 
-	powerInLightAuras core.AuraArray
-	weakenedSoulAuras core.AuraArray
+	powerInLightAuras   core.AuraArray
+	weakenedSoulAuras   core.AuraArray
+	prayerOfMendingHeal *core.PendingAction
 }
 
 type SelfBuffs struct {
@@ -99,9 +101,9 @@ func (priest *Priest) registerSelfBuffSpell(rank *spelldata.Spell, aura *core.Au
 	return priest.RegisterSpell(config)
 }
 
-// A prayer's own copy on every player in the raid, up once the priest casts it. It bids in the same
-// category as the raid buff of its stat, so the two count once. The cast waits until nothing as
-// strong holds the category, which a raid buff as strong, permanent from the start, always does.
+// A prayer's own copy on every player in the raid. It bids in the same category as the raid buff of
+// its stat, so the two count once. The cast waits until nothing as strong holds the category, which
+// a raid buff as strong, permanent from the start, always does.
 func (priest *Priest) registerPrayer(rank *spelldata.Spell, newAura func(*core.Unit, bool, int32) *core.Aura) *core.Spell {
 	auras := priest.NewAllyAuraArray(func(unit *core.Unit) *core.Aura {
 		return newAura(unit, true, 0)
@@ -166,6 +168,7 @@ func (priest *Priest) directHealSpellConfig(rank *spelldata.Spell, classSpellMas
 
 	config := spelldata.SpellConfig(&priest.Unit, rank, spelldata.Magic(core.ProcMaskSpellHealing))
 	config.ClassSpellMask = classSpellMask
+	config.BonusCoefficient *= priest.downrankMultiplier(rank)
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		target = priest.healTarget(target)
 		priest.withRenewedHope(sim, target, spell, func() {
@@ -174,6 +177,15 @@ func (priest *Priest) directHealSpellConfig(rank *spelldata.Spell, classSpellMas
 	}
 
 	return config
+}
+
+// The share of its +healing coefficient a heal rank keeps: 5% less for each level the caster is past the rank's
+// MaxLevel + 12, down to a tenth (EV-0243).
+func (priest *Priest) downrankMultiplier(rank *spelldata.Spell) float64 {
+	if rank.MaxLevel == 0 { // The game files' "no cap".
+		return 1
+	}
+	return min(max(float64(32+int32(rank.MaxLevel)-priest.Level)/20, 0.1), 1)
 }
 
 func (priest *Priest) healTarget(target *core.Unit) *core.Unit {

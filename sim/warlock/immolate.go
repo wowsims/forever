@@ -8,12 +8,12 @@ import (
 // Tags every warlock's Immolate dot, so Incinerate can see any Immolate on the target.
 const immolateTag = "Immolate"
 
-// Rank 7 is the last rank the trainer teaches; rank 8 comes from the Grimoire of Immolate VIII book.
+// Every trainer rank, for downranking, with rank 7 last. Rank 8 comes from the Grimoire of
+// Immolate VIII book and is not registered.
 func (warlock *Warlock) registerImmolate() {
-	warlock.Immolate = []*core.Spell{
-		warlock.registerImmolateRank(spellData.Immolate.ByID(11668)),
-		warlock.registerImmolateRank(spellData.Immolate.ByID(25309)),
-	}
+	spellData.Immolate.Trained().Each(func(_ int32, rankedSpell *spelldata.Spell) {
+		warlock.Immolate = append(warlock.Immolate, warlock.registerImmolateRank(rankedSpell))
+	})
 }
 
 // The ranks share one rank group, so at most one of them burns on a target.
@@ -34,7 +34,7 @@ func (warlock *Warlock) registerImmolateRank(rankedSpell *spelldata.Spell) *core
 	config := spelldata.SpellConfig(&warlock.Unit, rankedSpell, spelldata.Magic(core.ProcMaskSpellDamage))
 	config.ClassSpellMask = WarlockSpellImmolate
 
-	// Tick the row's average, rolling only the crit: the hit was rolled when the dot landed
+	// Tick the spell's average, rolling only the crit: the hit was rolled when the dot landed
 	config.Dot = spelldata.DotConfig(rankedSpell, immolateTick)
 	config.Dot.Aura.Tag = immolateTag
 	config.Dot.OnTick = spelldata.PeriodicDamageTick(immolateTick, rankedSpell.TickOutcome)
@@ -47,7 +47,7 @@ func (warlock *Warlock) registerImmolateRank(rankedSpell *spelldata.Spell) *core
 		}
 	}
 
-	// Calculate expected damage from the row's average hit and tick
+	// Calculate expected damage from the spell's average hit and tick
 	config.ExpectedInitialDamage = func(sim *core.Simulation, target *core.Unit, spell *core.Spell, _ bool) *core.SpellResult {
 		return spell.CalcDamage(sim, target, immolateHit.Average(), spell.OutcomeExpectedMagicCrit)
 	}

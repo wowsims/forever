@@ -14,11 +14,10 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
-// Prints DPS EP for the UI's default cat: the Pre-raid set, Cat talents and Monocat APL, its buffs,
-// debuffs and consumables, a level 63 target, 180s, normalized to agility. The UI default is over the
+// Prints DPS EP for the UI's default cat, normalized to agility. The UI default is over the
 // special-attack hit cap, so hit is weighed again with the hit taken 2% below the cap.
 // Pass the UI's iteration count; stat weights then split it above and below the baseline.
-// EP_GEAR names another of the UI's gear sets (default is the Level 60 set).
+// EP_GEAR names another of the UI's gear sets (default is the Cat set).
 func TestDefaultEp(t *testing.T) {
 	if os.Getenv("EP_SWEEP") == "" {
 		t.Skip("set EP_SWEEP=1 (and EP_SWEEP_ITERATIONS) to compute default EP")
@@ -90,7 +89,7 @@ func TestDefaultEp(t *testing.T) {
 	}
 }
 
-// Pre-raid Cat measurement fixture with fixed buffs, consumables and a level 63 target.
+// Cat measurement fixture with fixed buffs, consumables and a level 63 target.
 func catEPRequest(talents string, rotation *proto.APLRotation, duration, variation float64, iterations int32) *proto.RaidSimRequest {
 	target := make([]float64, stats.SimStatsLen)
 	target[stats.AttackPower] = 320
@@ -109,7 +108,7 @@ func catEPRequest(talents string, rotation *proto.APLRotation, duration, variati
 					ReactionTimeMs: 250,
 					Profession1:    proto.Profession_Engineering,
 					Profession2:    proto.Profession_Enchanting,
-					Equipment:      core.GetGearSet("../../../ui/specs/druid/feralcat/gear_sets", "pre_raid").GearSet,
+					Equipment:      core.GetGearSet("../../../ui/specs/druid/feralcat/gear_sets", "cat").GearSet,
 					Consumables: &proto.ConsumesSpec{
 						ResourcePotId: 13442,  // Mighty Rage Potion
 						FlaskId:       274275, // Flask of Natural Precision

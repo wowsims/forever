@@ -5,44 +5,60 @@ import {
 	BulkCandidatesResult,
 	BulkCombinationCountRequest,
 	BulkCombinationCountResult,
+	BulkRankingCloseRequest,
+	BulkRankingDecideRequest,
+	BulkRankingDecideResult,
+	BulkRankingOpenRequest,
+	BulkRankingOpenResult,
 	BulkSimRequest,
 	BulkSimResult,
 	ComputeStatsRequest,
 	ComputeStatsResult,
+	PresimResolveResult,
 	ProgressMetrics,
 	RaidSimRequest,
-	RaidSimRequestSplitRequest,
-	RaidSimRequestSplitResult,
 	RaidSimResult,
-	RaidSimResultCombinationRequest,
+	RaidSimResultCombinationAddRequest,
+	RaidSimResultCombinationAddResult,
+	RaidSimResultCombinationCloseRequest,
+	RaidSimResultCombinationOpenRequest,
+	RaidSimResultCombinationOpenResult,
 	ReforgeOptimizeRequest,
 	ReforgeOptimizeResult,
+	RoundDecideRequest,
+	RoundDecideResult,
+	type SimOptions,
+	StatSweepRequest,
+	StatSweepRequestsData,
+	StatSweepResult,
 	StatWeightRequestsData,
 	StatWeightsCalcRequest,
 	StatWeightsRequest,
 	StatWeightsResult,
-	StatWeightsTopUpPlan,
-	StatWeightsTopUpRequest,
 } from '@generated/proto/api';
 import { SimlParseRequest, SimlParseResult, SimlPrintRequest, SimlPrintResult } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { AsyncSimRequest, SimRequest, WorkerReceiveMessage, WorkerSendMessage } from '@worker/types';
 
 import { REPO_NAME } from '../constants/other';
+import { isPrecisionRun, simMaxIterations } from '../settings/precision';
 import { SimSignals } from '../sim_signal_manager';
 import { isDevMode } from '../utils/env';
 import { noop } from '../utils/misc';
 import { WorkerPoolManager } from './concurrent_worker_pool';
+
+// What a whole request books on its worker for load balancing. A Target ± request carries no count, so it books its
+// cap: booked at 0 the worker would read as idle until its first progress message.
+const workAmountOf = (simOptions?: SimOptions) => (simOptions && isPrecisionRun(simOptions) ? simMaxIterations(simOptions) : (simOptions?.iterations ?? 3000));
 
 const SIM_WORKER_URL = `/${REPO_NAME}/sim_worker.js`;
 const SIM_WASM_URL = `/${REPO_NAME}/lib.wasm.gz`;
 
 // lib.wasm ships gzipped (Cloudflare Pages caps files at 25 MiB; the raw module exceeds it)
 // and is fetched + compiled exactly once here, then shared with every wasm worker as a
-// compiled WebAssembly.Module via structured clone - spawning N workers costs one download
-// and one compile instead of N of each. Decompression streams, so compilation overlaps the
-// download. The magic-byte sniff keeps this working behind servers that set
-// Content-Encoding for .gz files and hand the browser already-decompressed bytes.
+// compiled WebAssembly.Module via structured clone. The magic-byte sniff keeps this working
+// behind servers that set Content-Encoding for .gz files and hand the browser
+// already-decompressed bytes.
 let sharedWasmModule: Promise<WebAssembly.Module> | undefined;
 const getSharedWasmModule = (): Promise<WebAssembly.Module> => {
 	sharedWasmModule ??= (async () => {
@@ -69,7 +85,7 @@ const getSharedWasmModule = (): Promise<WebAssembly.Module> => {
 		return WebAssembly.compileStreaming(new Response(wasmStream, { headers: { 'Content-Type': 'application/wasm' } }));
 	})().catch(error => {
 		// Never memoize a failure: a transient fetch error must not brick every current and
-		// future worker for the page lifetime (cf. initHiGHS in ui/worker/sim_worker.ts).
+		// future worker for the page lifetime.
 		sharedWasmModule = undefined;
 		throw error;
 	});
@@ -112,8 +128,13 @@ export class WorkerPool {
 		return this.concurrencyPool.getLeastBusyWorker();
 	}
 
-	async makeApiCall(requestName: SimRequest, request: Uint8Array): Promise<Uint8Array> {
-		return await this.getLeastBusyWorker().doApiCall(requestName, request, generateRequestId(requestName));
+	private workerAt(workerIndex?: number): SimWorker {
+		return (workerIndex !== undefined && this.concurrencyPool.getWorkers()[workerIndex]) || this.getLeastBusyWorker();
+	}
+
+	/** Runs on the worker at workerIndex when given and the pool still has it, else on the least busy worker. */
+	async makeApiCall(requestName: SimRequest, request: Uint8Array, workerIndex?: number): Promise<Uint8Array> {
+		return await this.workerAt(workerIndex).doApiCall(requestName, request, generateRequestId(requestName));
 	}
 
 	async computeStats(request: ComputeStatsRequest): Promise<ComputeStatsResult> {
@@ -155,6 +176,18 @@ export class WorkerPool {
 		return result.finalWeightResult!;
 	}
 
+	async statSweepAsync(request: StatSweepRequest, onProgress: WorkerProgressCallback, signals: SimSignals): Promise<StatSweepResult> {
+		const worker = this.getLeastBusyWorker();
+		const id = request.baseRequest?.requestId || generateRequestId(SimRequest.statSweepAsync);
+		const iterations = (request.baseRequest?.simOptions?.iterations ?? 1000) * request.bonusStats.length;
+		const result = await this.doAsyncRequest(SimRequest.statSweepAsync, StatSweepRequest.toBinary(request), id, worker, onProgress, iterations, signals);
+		return result.finalSweepResult!;
+	}
+
+	async statSweepRequests(request: StatSweepRequest): Promise<StatSweepRequestsData> {
+		return StatSweepRequestsData.fromBinary(await this.makeApiCall(SimRequest.statSweepRequests, StatSweepRequest.toBinary(request)));
+	}
+
 	async statWeightRequests(request: StatWeightsRequest): Promise<StatWeightRequestsData> {
 		const result = await this.makeApiCall(SimRequest.statWeightRequests, StatWeightsRequest.toBinary(request));
 		return StatWeightRequestsData.fromBinary(result);
@@ -165,20 +198,23 @@ export class WorkerPool {
 		return StatWeightsResult.fromBinary(result);
 	}
 
-	async statWeightTopUpPlan(request: StatWeightsTopUpRequest): Promise<StatWeightsTopUpPlan> {
-		const result = await this.makeApiCall(SimRequest.statWeightTopUpPlan, StatWeightsTopUpRequest.toBinary(request));
-		return StatWeightsTopUpPlan.fromBinary(result);
+	async roundDecide(request: RoundDecideRequest, workerIndex?: number): Promise<RoundDecideResult> {
+		return RoundDecideResult.fromBinary(await this.makeApiCall(SimRequest.roundDecide, RoundDecideRequest.toBinary(request), workerIndex));
+	}
+
+	async resolvePresims(request: RaidSimRequest, workerIndex?: number): Promise<PresimResolveResult> {
+		return PresimResolveResult.fromBinary(await this.makeApiCall(SimRequest.resolvePresims, RaidSimRequest.toBinary(request), workerIndex));
 	}
 
 	/** Runs on the worker at workerIndex when given and the pool still has it, else on the least busy worker. */
 	async raidSimAsync(request: RaidSimRequest, onProgress: WorkerProgressCallback, signals: SimSignals, workerIndex?: number): Promise<RaidSimResult> {
-		const worker = (workerIndex !== undefined && this.concurrencyPool.getWorkers()[workerIndex]) || this.getLeastBusyWorker();
+		const worker = this.workerAt(workerIndex);
 		// A bulk run issues one of these per candidate, and the request carries the merged
 		// database, so this must stay lazy.
 		worker.log(() => 'Raid sim request: ' + RaidSimRequest.toJsonString(request));
 		const id = request.requestId;
 
-		const iterations = request.simOptions?.iterations ?? 3000;
+		const iterations = workAmountOf(request.simOptions);
 		const result = await this.doAsyncRequest(SimRequest.raidSimAsync, RaidSimRequest.toBinary(request), id, worker, onProgress, iterations, signals);
 
 		worker.log(() => {
@@ -197,7 +233,7 @@ export class WorkerPool {
 		worker.log(`Bulk sim request: candidates=${request.candidates.length}`);
 		const id = request.requestId;
 
-		const iterations = request.baseRequest?.simOptions?.iterations ?? 3000;
+		const iterations = workAmountOf(request.baseRequest?.simOptions);
 		const result = await this.doAsyncRequest(SimRequest.bulkSimAsync, BulkSimRequest.toBinary(request), id, worker, onProgress, iterations, signals);
 
 		const bulkSimResult = result.finalBulkSimResult!;
@@ -215,19 +251,38 @@ export class WorkerPool {
 		return BulkCandidatesResult.fromBinary(result);
 	}
 
-	/** Each split under its own id when the request has one, as a worker keys its runs by id and may be handed two splits of a sim. */
-	async raidSimRequestSplit(request: RaidSimRequestSplitRequest): Promise<RaidSimRequestSplitResult> {
-		const result = RaidSimRequestSplitResult.fromBinary(
-			await this.makeApiCall(SimRequest.raidSimRequestSplit, RaidSimRequestSplitRequest.toBinary(request)),
-		);
-		const parent = request.request?.requestId;
-		if (parent) result.requests.forEach((split, i) => (split.requestId = `${parent}-${i}`));
-		return result;
+	/** A Batch session lives in the worker at workerIndex, and every call of the run goes to that worker. */
+	async bulkRankingOpen(request: BulkRankingOpenRequest, workerIndex: number): Promise<BulkRankingOpenResult> {
+		return BulkRankingOpenResult.fromBinary(await this.makeApiCall(SimRequest.bulkRankingOpen, BulkRankingOpenRequest.toBinary(request), workerIndex));
 	}
 
-	async raidSimResultCombination(request: RaidSimResultCombinationRequest): Promise<RaidSimResult> {
-		const result = await this.makeApiCall(SimRequest.raidSimResultCombination, RaidSimResultCombinationRequest.toBinary(request));
-		return RaidSimResult.fromBinary(result);
+	async bulkRankingDecide(request: BulkRankingDecideRequest, workerIndex: number): Promise<BulkRankingDecideResult> {
+		return BulkRankingDecideResult.fromBinary(
+			await this.makeApiCall(SimRequest.bulkRankingDecide, BulkRankingDecideRequest.toBinary(request), workerIndex),
+		);
+	}
+
+	async bulkRankingClose(request: BulkRankingCloseRequest, workerIndex: number): Promise<void> {
+		await this.makeApiCall(SimRequest.bulkRankingClose, BulkRankingCloseRequest.toBinary(request), workerIndex);
+	}
+
+	/** A combination session lives in the worker at workerIndex, and every call of the run goes to that worker. */
+	async raidSimResultCombinationOpen(request: RaidSimResultCombinationOpenRequest, workerIndex: number): Promise<RaidSimResultCombinationOpenResult> {
+		return RaidSimResultCombinationOpenResult.fromBinary(
+			await this.makeApiCall(SimRequest.raidSimResultCombinationOpen, RaidSimResultCombinationOpenRequest.toBinary(request), workerIndex),
+		);
+	}
+
+	async raidSimResultCombinationAdd(request: RaidSimResultCombinationAddRequest, workerIndex: number): Promise<RaidSimResultCombinationAddResult> {
+		return RaidSimResultCombinationAddResult.fromBinary(
+			await this.makeApiCall(SimRequest.raidSimResultCombinationAdd, RaidSimResultCombinationAddRequest.toBinary(request), workerIndex),
+		);
+	}
+
+	async raidSimResultCombinationClose(request: RaidSimResultCombinationCloseRequest, workerIndex: number): Promise<RaidSimResult> {
+		return RaidSimResult.fromBinary(
+			await this.makeApiCall(SimRequest.raidSimResultCombinationClose, RaidSimResultCombinationCloseRequest.toBinary(request), workerIndex),
+		);
 	}
 
 	async simlParse(request: SimlParseRequest): Promise<SimlParseResult> {
@@ -252,13 +307,7 @@ export class WorkerPool {
 
 	/**
 	 * Start an async request, handling progress and returning the final ProgressMetrics.
-	 * @param requestName
-	 * @param request
-	 * @param id The task id used.
-	 * @param worker
-	 * @param onProgress
 	 * @param totalIterations Used for initial work amount tracking for worker task.
-	 * @returns The final ProgressMetrics.
 	 */
 	private async doAsyncRequest(
 		requestName: AsyncSimRequest,
@@ -269,10 +318,9 @@ export class WorkerPool {
 		totalIterations: number,
 		signals?: SimSignals,
 	): Promise<ProgressMetrics> {
-		// The abort subscription's lifetime is exactly this request's, so it belongs here
-		// rather than at each call site. A bulk run issues one request per candidate against
-		// the same signals object; leaving callbacks registered would grow the list for the
-		// whole run and make a cancel fan out to every request that finished long ago.
+		// The abort subscription's lifetime is exactly this request's; leaving callbacks registered
+		// would grow the list for the whole run and make a cancel fan out to every request that
+		// finished long ago.
 		const unsubscribeAbort = signals?.abort.onTrigger(async () => {
 			await worker.sendAbortById(id);
 		});
@@ -284,8 +332,7 @@ export class WorkerPool {
 			});
 			const apiCallResult = worker.doApiCall(requestName, request, id).then(outputData => {
 				// WASM async handlers deliver their final result via the progress channel and may return no payload
-				// on the request channel. In that case keep waiting for the final progress message instead of
-				// trying to decode an empty response.
+				// on the request channel. In that case keep waiting for the final progress message.
 				if (!outputData?.length) {
 					return finalProgress;
 				}
@@ -307,7 +354,11 @@ export class WorkerPool {
 
 	private isFinalProgress(progress: ProgressMetrics): boolean {
 		return (
-			progress.finalRaidResult != null || progress.finalWeightResult != null || progress.finalBulkSimResult != null || progress.finalReforgeResult != null
+			progress.finalRaidResult != null ||
+			progress.finalWeightResult != null ||
+			progress.finalBulkSimResult != null ||
+			progress.finalReforgeResult != null ||
+			progress.finalSweepResult != null
 		);
 	}
 
@@ -533,9 +584,8 @@ class SimWorker {
 		this.log('Enabled.');
 	}
 
-	// Accepts a thunk so a caller whose message is expensive to build - a request or result
-	// serialized to JSON - pays nothing outside dev mode. Prefer the thunk form for anything
-	// that is not a plain template literal.
+	// Accepts a thunk so a caller whose message is expensive to build pays nothing outside dev
+	// mode. Prefer the thunk form for anything that is not a plain template literal.
 	log(s: string | (() => string)) {
 		if (isDevMode()) console.log(`Worker ${this.workerId}: ${typeof s === 'function' ? s() : s}`);
 	}

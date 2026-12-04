@@ -199,9 +199,8 @@ func TestRawEnchantLvl(t *testing.T) {
 	}
 }
 
-// Two recipes of one effect id stay with their own slots. A scroll casts the spell and teaches nothing, a recipe with
-// no ItemSparse row or in the Season of Discovery range does not count, so a scroll named as the enchant's own item
-// can still have a recipe elsewhere, and an enchant can have none.
+// Two recipes of one effect id stay with their own slots. A scroll casts the spell and teaches
+// nothing, and a recipe with no ItemSparse row or in the Season of Discovery range does not count.
 func TestRawEnchantRecipeItems(t *testing.T) {
 	byKey := rawEnchantsByKey(loadRawEnchantFixture(t))
 
@@ -218,6 +217,24 @@ func TestRawEnchantRecipeItems(t *testing.T) {
 		got := byKey[key]
 		if got.ItemId != want.ownItem || !slices.Equal(got.RecipeItemIds, want.recipes) {
 			t.Errorf("enchant %d %q: own item %d, recipes %v; want own item %d, recipes %v", key.id, key.name, got.ItemId, got.RecipeItemIds, want.ownItem, want.recipes)
+		}
+	}
+}
+
+// The spell that puts an enchant on an item stays beside the spell the enchant grants, where the two differ.
+func TestRawEnchantApplySpells(t *testing.T) {
+	byKey := rawEnchantsByKey(loadRawEnchantFixture(t))
+
+	for key, want := range map[rawEnchantKey]struct {
+		spell int
+		apply []int32
+	}{
+		{7940, "Enchant Weapon - Grand Crusader"}: {1231124, []int32{1231128}},
+		{2717, "Might of the Scourge"}:            {29467, []int32{29467}},
+	} {
+		got := byKey[key]
+		if got.SpellId != want.spell || !slices.Equal(got.ApplySpellIds, want.apply) {
+			t.Errorf("enchant %d %q: spell %d, apply spells %v; want spell %d, apply spells %v", key.id, key.name, got.SpellId, got.ApplySpellIds, want.spell, want.apply)
 		}
 	}
 }

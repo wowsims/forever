@@ -9,6 +9,7 @@ import "github.com/wowsims/forever/sim/common/shared"
 func RegisterAllItemGuardians() {
 	for _, use := range []struct{ itemID, summonID int32 }{
 		{3456, 9515},      // Dog Whistle: 9515 summons 1 × creature 6867
+		{10725, 13166},    // Gnomish Battle Chicken: 13166 summons 1 × creature 8836
 		{13353, 17490},    // Book of the Dead: 17490 summons 1 × creature 11200
 		{13382, 6251},     // Cannonball Runner: 6251 summons 1 × creature 11199
 		{14022, 18307},    // Barov Peasant Caller: 18307 summons 3 × creature 11637

@@ -4,13 +4,19 @@ import { SimHostProvider } from '@sim/context/SimHostContext';
 import { fakeHost } from '@testing/sim/fake_host';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ENCHANT_RATE_NOTICES, ITEM_INFO_NOTICES, ITEM_NOTICES, ITEM_RATE_NOTICES } from '../../item_notices';
 import { ItemNoticeIcon, ItemNoticeIconView } from './ItemNoticeIcon';
 
 const SPEC_SPECIFIC_ITEM = 90101;
 const NOTICED_ITEM = 90102;
+const MISSING_ENCHANT = 90104;
+
+vi.mock('@sim/constants/missing_effects_auto_gen', async importOriginal => ({
+	...(await importOriginal<typeof import('@sim/constants/missing_effects_auto_gen')>()),
+	MISSING_ENCHANT_EFFECTS: new Map([[90104, ['Enchants a weapon to chill the target.']]]),
+}));
 
 const mount = (itemId: number, additionalNotice?: ReactNode, spec: Spec = Spec.SpecUnknown, enchantId?: number) => {
 	const host = fakeHost({ player: { getSpec: () => spec } });
@@ -99,12 +105,12 @@ describe('ItemNoticeIcon', () => {
 	});
 
 	it('shows the notice of an enchant whose effect is missing, on an item that has none of its own', async () => {
-		mount(1, undefined, Spec.SpecUnknown, 1894);
+		mount(1, undefined, Spec.SpecUnknown, MISSING_ENCHANT);
 
 		expect(screen.getByRole('button').dataset.level).toBe('warning');
 		open();
 		expect(await screen.findByText('gear_tab.item_notices.missing_effect.enchant_listed')).toBeTruthy();
-		expect(await screen.findByText(/often chill the target/)).toBeTruthy();
+		expect(await screen.findByText(/chill the target/)).toBeTruthy();
 	});
 
 	it('shows a proc rate behind the info icon', async () => {

@@ -6,11 +6,16 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// A channel over an area: every 2 sec its periodic dummy (effect 3) fires the wave (1282385) at every enemy
-// in it, each wave rolling hit and crit on each target. Both rows carry Rain of Fire's class flags, so the
-// talents naming it reach the waves.
+// Every trainer rank, for downranking, with rank 4 last.
 func (warlock *Warlock) registerRainOfFire() {
-	rankedSpell := spellData.RainOfFire.ByID(11678)
+	spellData.RainOfFire.Trained().Each(func(_ int32, rankedSpell *spelldata.Spell) {
+		warlock.RainOfFire = warlock.registerRainOfFireRank(rankedSpell)
+	})
+}
+
+// A channel over an area: its periodic dummy (effect 3) fires its rank's wave at every enemy in it.
+// Both spells carry Rain of Fire's class flags, so the talents naming it reach the waves.
+func (warlock *Warlock) registerRainOfFireRank(rankedSpell *spelldata.Spell) *core.Spell {
 	channelTick := rankedSpell.Effect(dbcenums.A_PERIODIC_DUMMY, 0)
 
 	waveRow := rankedSpell.Refs()[0]
@@ -20,13 +25,11 @@ func (warlock *Warlock) registerRainOfFire() {
 	waveConfig := spelldata.SpellConfig(&warlock.Unit, waveRow, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered())
 	waveConfig.ClassSpellMask = WarlockSpellRainOfFire
 	waveConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		for _, target := range sim.Encounter.ActiveTargetUnits {
-			spell.CalcAndDealDamage(sim, target, waveHit.Average(), spell.OutcomeMagicHitAndCrit)
-		}
+		spell.CalcAndDealAoeDamage(sim, waveHit.Average(), spell.OutcomeMagicHitAndCrit)
 	}
 	wave := warlock.RegisterSpell(waveConfig)
 
-	// The cast lands on every enemy in the area as the channel starts, so Judgement of Wisdom on each
+	// The cast lands on every enemy in the area as the channel starts. Judgement of Wisdom on each
 	// enemy there rolls once (EV-0116).
 	land := spelldata.RegisterAreaCastLanding(&warlock.Unit, rankedSpell)
 
@@ -45,5 +48,5 @@ func (warlock *Warlock) registerRainOfFire() {
 		spell.AOEDot().Apply(sim)
 	}
 
-	warlock.RainOfFire = warlock.RegisterSpell(config)
+	return warlock.RegisterSpell(config)
 }

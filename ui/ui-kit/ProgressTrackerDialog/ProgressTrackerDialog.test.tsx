@@ -1,9 +1,8 @@
 // What this pins is the split the dialog is built on: the stage is dialog state and everything that
 // moves with a worker message is state local to `HandleProgressBar`, so a tick renders that leaf and not the
 // `keepMounted` dialog that outlives every run. The measured rate is ~10 progress callbacks a second
-// on wasm (sim/core/sim.go:336 throttles each sim to one report per 100 ms, and
-// ui/sim/wasm/sim.ts:118 decimates by worker count) and ~2/s on the native host, which is why the
-// bar renders per message instead of coalescing across frames.
+// on wasm and ~2/s on the native host, which is why the bar renders per message instead of coalescing
+// across frames.
 import i18n from '@i18n/config';
 import { formatDurationSeconds } from '@sim/utils/format';
 import { act, fireEvent, render, screen } from '@testing-library/react';
@@ -89,8 +88,35 @@ describe('ProgressTrackerDialog', () => {
 		expect(barFill().style.width).toBe('');
 	});
 
-	// Sim progress bypasses the store. The bound is one commit of this leaf per batch of ticks — the
-	// dialog around it never re-renders.
+	it('shows a count with no total as the count alone over an unmeasured bar, then the fraction once a total comes', () => {
+		renderDialog();
+		act(() => handle!.setProgress({ current: 40, total: 0 }));
+
+		expect(barText()!.textContent).toBe('40');
+		expect(bar().hasAttribute('data-indeterminate')).toBe(true);
+		expect(bar().hasAttribute('aria-valuenow')).toBe(false);
+		expect(barFill().style.width).toBe('');
+
+		act(() => handle!.setProgress({ current: 60, total: 240 }));
+		expect(barText()!.textContent).toBe('60/240');
+		expect(barFill().style.width).toBe('25%');
+	});
+
+	it('shows a readout in place of the count, with the bar still on the count, and the count again without one', () => {
+		renderDialog();
+		act(() => handle!.setProgress({ current: 60, total: 240, readout: '±0.12 → 0.05 EP' }));
+		expect(barText()!.textContent).toBe('±0.12 → 0.05 EP');
+		expect(barFill().style.width).toBe('25%');
+
+		act(() => handle!.setProgress({ current: 40, total: 0, readout: '→ 0.05 EP' }));
+		expect(barText()!.textContent).toBe('→ 0.05 EP');
+		expect(bar().hasAttribute('aria-valuenow')).toBe(false);
+
+		act(() => handle!.setProgress({ current: 120, total: 240 }));
+		expect(barText()!.textContent).toBe('120/240');
+	});
+
+	// Sim progress bypasses the store.
 	it('renders once for a hundred progress ticks in one batch, and shows the last of them', () => {
 		const { commits } = renderDialog();
 		const atMount = commits.mock.calls.length;

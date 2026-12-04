@@ -3,11 +3,12 @@ package warrior
 import (
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/spelldata"
+	"github.com/wowsims/forever/sim/core/stats"
 )
 
 // Rank 8 is the top rank the trainer teaches; Rank 9 comes from Manual of Heroic Strike IX.
-var heroicStrikeTrainerRank = spellData.HeroicStrike.ByID(11567)
-var heroicStrikeBookRank = spellData.HeroicStrike.ByID(25286)
+var heroicStrikeTrainerRank = spellData.HeroicStrike.Trained().Highest()
+var heroicStrikeBookRank = spellData.HeroicStrike.BookRank()
 
 var cleaveRank = spellData.Cleave.Highest()
 var cleaveTargets = int32(cleaveRank.DamageEffect().ChainTargets)
@@ -39,7 +40,8 @@ func (warrior *Warrior) registerCleave() {
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		baseDamage := cleaveRank.WeaponStrike(sim, spell, warrior.MHWeaponDamage(sim, spell.MeleeAttackPower(target)), 0)
-		results := spell.CalcCleaveDamage(sim, target, cleaveTargets, baseDamage, spell.OutcomeMeleeWeaponSpecialHitAndCrit)
+		read := core.StatRead{Stat: stats.AttackPower, PerPoint: cleaveRank.WeaponPercent() * warrior.MHWeaponDamagePerAttackPower()}
+		results := spell.CalcCleaveDamageReading(sim, target, cleaveTargets, baseDamage, read, spell.OutcomeMeleeWeaponSpecialHitAndCrit)
 
 		// The flat threat is the cleave's total, split between the targets it lands on.
 		if landed := results.NumLandedHits(); landed > 1 {
@@ -60,10 +62,9 @@ func (warrior *Warrior) registerCleave() {
 	warrior.makeQueueSpellsAndAura(warrior.Cleave)
 }
 
-// Heroic Strike and Cleave go off on the next main-hand swing (ON_NEXT_SWING in the game files): the
-// APL casts the tag 1 spell, which queues the attack after the Queue Delay, and the next swing, extra
-// attacks included, casts it in the swing's place. One attack is queued at a time, and a swing the
-// rage no longer covers drops the queue.
+// Heroic Strike and Cleave go off on the next main-hand swing (ON_NEXT_SWING in the game files): the next
+// swing, extra attacks included, casts the queued attack in the swing's place, and a swing the rage no
+// longer covers drops the queue.
 func (warrior *Warrior) makeQueueSpellsAndAura(srcSpell *core.Spell) {
 	queueAura := warrior.RegisterAura(core.Aura{
 		Label:    "HS/Cleave Queue Aura-" + srcSpell.ActionID.String(),

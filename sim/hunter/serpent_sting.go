@@ -6,11 +6,10 @@ import (
 )
 
 // Rank 8 is the last rank the trainer teaches; rank 9 comes from the Guide: Serpent Sting IX book.
-var serpentStingTrainerRank = spellData.SerpentSting.ByID(13555)
-var serpentStingBookRank = spellData.SerpentSting.ByID(25295)
+var serpentStingTrainerRank = spellData.SerpentSting.Trained().Highest()
+var serpentStingBookRank = spellData.SerpentSting.BookRank()
 
-// The row states no attack power share on the tick; in game each tick takes 5% of ranged attack
-// power, read at each tick. Spell power adds nothing (EV-0068).
+// Attack power share in EV-0068.
 const serpentStingTickAPShare = 0.05
 
 func (hunter *Hunter) registerSerpentSting() {

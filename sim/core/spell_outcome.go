@@ -121,7 +121,7 @@ func (spell *Spell) OutcomeHealingCritNoHitCounter(sim *Simulation, result *Spel
 	spell.outcomeHealingCrit(sim, result, nil, false)
 }
 func (spell *Spell) outcomeHealingCrit(sim *Simulation, result *SpellResult, attackTable *AttackTable, countHits bool) {
-	if spell.HealingCritCheck(sim) {
+	if spell.HealingCritCheck(sim, result.Target) {
 		result.Outcome = OutcomeCrit
 		result.Damage *= spell.CritDamageMultiplier(attackTable)
 		if countHits {
@@ -170,7 +170,7 @@ func (spell *Spell) OutcomeTickMagicCrit(sim *Simulation, result *SpellResult, a
 
 // A heal tick rolls no hit, only the healing crit.
 func (spell *Spell) OutcomeTickHealingCrit(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
-	if spell.HealingCritCheck(sim) {
+	if spell.HealingCritCheck(sim, result.Target) {
 		result.Outcome = OutcomeCrit
 		result.Damage *= spell.CritDamageMultiplier(attackTable)
 		spell.SpellMetrics[result.Target.UnitIndex].CritTicks++
@@ -508,6 +508,17 @@ func (spell *Spell) outcomeEnemyMeleeWhite(sim *Simulation, result *SpellResult,
 		!result.applyEnemyAttackTableCrush(spell, attackTable, roll, &chance, countHits) {
 		result.applyAttackTableHit(spell, countHits)
 	}
+}
+
+// An enemy's spell that always lands. Spell blocks in EV-0228.
+func (spell *Spell) OutcomeEnemySpellHit(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
+	if result.Target.PseudoStats.CanBlockSpells {
+		chance := 0.0
+		if result.applyEnemyAttackTableBlock(sim, spell, attackTable, sim.RandomFloat("Enemy Spell Block"), &chance) {
+			return
+		}
+	}
+	spell.OutcomeAlwaysHit(sim, result, attackTable)
 }
 
 func (spell *Spell) GetPhysicalMissChance(attackTable *AttackTable) float64 {

@@ -45,10 +45,9 @@ func (testSuite *IndividualTestSuite) TestCharacterStats(testName string, csr *p
 	env, raidStats, _ := NewEnvironment(csr.Raid, encounter, false, csr.SkipRotation)
 	finalStats := stats.FromUnitStatsProto(raidStats.Parties[0].Players[0].FinalStats)
 
-	// The ranged offsets, read with every build-phase aura up the way the final stats are: the sheet's
-	// ranged hit and crit beyond the physical percent. The sheet's melee row holds the main hand's
-	// weapon-bound mods, so the ranged row less the melee row is no ranged offset once the two weapons'
-	// mods differ.
+	// The ranged offsets, read with every build-phase aura up the way the final stats are. The sheet's
+	// melee row holds the main hand's weapon-bound mods, so the ranged row less the melee row is no
+	// ranged offset once the two weapons' mods differ.
 	character := env.Raid.Parties[0].Players[0].GetCharacter()
 	character.applyBuildPhaseAuras(CharacterBuildPhaseAll)
 	pseudoStats := character.GetPseudoStatsProto()
@@ -140,7 +139,6 @@ const tolerance = 0.00001
 func (testSuite *IndividualTestSuite) writeToFile() {
 	str := prototext.Format(testSuite.testResults)
 	// For some reason the formatter sometimes outputs 2 spaces instead of one.
-	// Replace so we get consistent output.
 	str = strings.ReplaceAll(str, "  ", " ")
 	data := []byte(str)
 
@@ -289,14 +287,13 @@ func RunTestSuite(t *testing.T, suiteName string, generators []TestGenerator) {
 						t.Fail()
 					}
 
-					// The purpose of this test is not only to confirm concurrency result combination to work,
-					// but also to check if the sim resets everything properly between iterations.
-					// If there are differences in results it hints towards state leaking into following iterations.
+					// The run against its count as three sims at consecutive seeds, combined: this checks that results
+					// combine and that the sim resets everything between iterations, which a leak would break in the
+					// one sim alone.
 					if rsr != nil {
 
 						t.Run(testName+"/CompareResults", func(t *testing.T) {
-							mtResult := RunRaidSimConcurrent(rsr)
-							CompareConcurrentSimResultsTest(t, currentTestName, simResult, mtResult, 1e-8, 1e-9)
+							CompareConcurrentSimResultsTest(t, currentTestName, simResult, runIterationsInThree(rsr), 1e-8, 1e-9)
 							if t.Failed() {
 								t.Log("You can debug the first failed comparison further by starting tests with DEBUG_FIRST_COMPARE=1")
 								debugFirstFail, err := strconv.ParseBool(os.Getenv("DEBUG_FIRST_COMPARE"))

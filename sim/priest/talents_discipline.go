@@ -42,8 +42,6 @@ func (priest *Priest) registerDisciplineTalents() {
 }
 
 // Your Smite and Penance spells deal X% increased damage to targets afflicted with your Holy Fire or Shadow Word: Pain.
-// The marker on each target is up while any rank of this priest's Holy Fire or Shadow Word: Pain is on it
-// (attachPowerInLightMarker).
 func (priest *Priest) applyPowerInLight() {
 	if priest.Talents.PowerInLight == 0 {
 		return
@@ -63,9 +61,8 @@ func (priest *Priest) applyPowerInLight() {
 	})
 }
 
-// Switches the target's Power in Light marker from a Holy Fire or Shadow Word: Pain rank's dot. A dot
-// that drops leaves the marker on while another of them is still up; a replaced rank's dot expires
-// before the new rank's dot gains, so the marker ends up on.
+// Switches the target's Power in Light marker from a Holy Fire or Shadow Word: Pain rank's dot. A
+// replaced rank's dot expires before the new rank's dot gains, so the marker ends up on.
 func (priest *Priest) attachPowerInLightMarker(config *core.SpellConfig) {
 	if priest.powerInLightAuras == nil {
 		return
@@ -85,7 +82,7 @@ func (priest *Priest) attachPowerInLightMarker(config *core.SpellConfig) {
 	}
 }
 
-// Wand damage, +13% / +25%: the wand's shots are the priest's only ranged autos. The row's school mask
+// Wand damage, +13% / +25%: the wand's shots are the priest's only ranged autos. The talent's school mask
 // (126) leaves out physical wands.
 func (priest *Priest) applyWandSpecialization() {
 	if priest.Talents.WandSpecialization == 0 {
@@ -165,7 +162,7 @@ func (priest *Priest) applyInnerFocus() {
 	var innerFocusSpell *core.Spell
 
 	auraConfig := spelldata.AuraConfig(innerFocusRank)
-	// The cooldown starts again once the buff is spent or runs out.
+	// The cooldown starts again once the buff is used or runs out.
 	auraConfig.OnExpire = func(_ *core.Aura, sim *core.Simulation) {
 		innerFocusSpell.CD.Use(sim)
 	}
@@ -199,7 +196,7 @@ func (priest *Priest) applyMeditation() {
 }
 
 // Increases the Armor bonus of your Inner Fire spell by X% and increases its total charges by Y.
-// The armor (effect 1) scales Inner Fire's own parse in inner_fire.go; the charges go through here.
+// The armor (effect 1) scales Inner Fire's own parse in inner_fire.go.
 func (priest *Priest) applyImprovedInnerFire() {
 	if priest.Talents.ImprovedInnerFire == 0 {
 		return
@@ -265,26 +262,64 @@ func (priest *Priest) applyDivineAegis() {
 			ShieldStrengthCalculator: func(_ *core.Unit) float64 { return 0 },
 		})
 	})
-	priest.MakeProcTriggerAura(core.ProcTrigger{
-		Name:     "Divine Aegis",
-		Callback: core.CallbackOnHealDealt,
-		Handler: func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-			if !result.DidCrit() {
-				return
-			}
-			shield := shields.Get(result.Target)
-			strength := result.Damage * shieldFraction
+	var pendingStrength float64
+	accepts := func(sourceSpell *core.Spell) bool {
+		if !sourceSpell.ProcMask.Matches(core.ProcMaskSpellHealing) {
+			return false
+		}
+		// Penance's channel shares the heal bolt's spell id, but only the bolt lands a critical heal.
+		if sourceSpell.Matches(PriestSpellPenance) && sourceSpell.Flags.Matches(core.SpellFlagChanneled) {
+			return false
+		}
+		// Only the priest's own heals shield; an item heal's row names no priest class family.
+		row := spelldata.Find(sourceSpell.ActionID.SpellID)
+		if row == spelldata.Nil || row.ClassFlags.Family != core.ClassSpellFamilies[priest.Class] || row.CannotCrit() {
+			return false
+		}
+		healEffect := row.ProcHealEffect()
+		return healEffect != spelldata.NilEffect && healEffect.Aura != dbcenums.A_PERIODIC_HEAL
+	}
+	aegisFor := priest.RegisterPerSourceSpells(accepts, func(sourceSpell *core.Spell) core.SpellConfig {
+		config := spelldata.SpellConfig(
+			&priest.Unit,
+			spellData.DivineAegisTriggered.Highest(),
+			spelldata.Magic(core.ProcMaskEmpty),
+			spelldata.RemoveFlags(core.SpellFlagAPL),
+			spelldata.Flags(core.SpellFlagNoOnCastComplete),
+		)
+		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+			shield := shields.Get(target)
 			if shield.IsActive() {
 				shield.Aura.Activate(sim)
 			} else {
 				shield.Activate(sim)
 			}
-			before := shield.ShieldStrength
-			shield.ShieldStrength = min(before+strength, maxShield)
-			if gained := shield.ShieldStrength - before; gained > 0 {
-				spell.RecordCustomMetric(result.Target, "divine_aegis", gained)
-			}
+			previousStrength := shield.ShieldStrength
+			shield.ShieldStrength = min(previousStrength+pendingStrength, maxShield)
+			gained := shield.ShieldStrength - previousStrength
 			shield.SetStacks(sim, max(1, int32(shield.ShieldStrength)))
+			spell.RecordShielding(target, gained)
+			spell.SpellMetrics[target.UnitIndex].Hits++
+			if gained > 0 {
+				sourceSpell.RecordCustomMetric(target, "divine_aegis", gained)
+			}
+		}
+		return config
+	})
+	priest.MakeProcTriggerAura(core.ProcTrigger{
+		Name:             "Divine Aegis",
+		Callback:         core.CallbackOnHealDealt,
+		CanProcFromProcs: spellData.DivineAegis.Highest().CanProcFromProcs(),
+		Handler: func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
+			if !result.DidCrit() {
+				return
+			}
+			aegisSpell := aegisFor(spell)
+			if aegisSpell == nil {
+				return
+			}
+			pendingStrength = result.Damage * shieldFraction
+			aegisSpell.Proc(sim, result.Target)
 		},
 	})
 }

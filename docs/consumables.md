@@ -144,12 +144,9 @@ A bonus against creature types is an aura the parser attaches like any other (se
 [Spell Data](spell_data/README.md)): Potion of Demon Slaying 9224's spell 11406 grants 180 attack power
 against the creature types its misc value masks (4, Demon), for the row's 300 s, on category 4's
 120 s timer; db.json lists that bonus as a [mob type stat](#stats-dbjson-lists-outside-the-parse). The imbue builder takes the equip spells of the enchant that add nothing to
-the enchant's own stats, which the generator names after the item: Consecrated Sharpening Stone
-23122's enchant 2684 names 28893, and core puts the enchant on each hand whose weapon the masks take.
-28893 grants 99 melee and 99 ranged attack power against Undead once per such hand, since each weapon
-carries its own equip aura and 28893 marks no aura unique. Blessed Wizard Oil 23123's enchant 2685
-names 28890, 58 spell damage against Undead (`A_MOD_FLAT_SPELL_DAMAGE_VERSUS`, mask 32). A wizard
-oil's equip spell is already the enchant's spell damage, and is not named. Elemental Sharpening Stone
+the enchant's own stats, which the generator names after the item, and core puts the enchant on each hand
+whose weapon the masks take. Each weapon carries its own equip aura, so an equip spell that marks no aura
+unique counts once per such hand. A wizard oil's equip spell is already the enchant's spell damage, and is not named. Elemental Sharpening Stone
 18262's enchant 2506 names 22755, 2% crit (`A_MOD_WEAPON_CRIT_PERCENT`) on the melee weapons its mask
 42483 names; the generated entry parses it once per stoned hand with `spelldata.OnHand`, so the crit
 reaches only the attacks of the hand carrying the stone.
@@ -286,7 +283,7 @@ spell crit alike: Elixir of the Mongoose 13452 and the 250337/250338/250348/2503
 whatever hit or crit rating it weighs, so by default the Hit food picker shows for the melee and
 ranged specs and not for the casters.
 
-**Mob type stats.** A versus aura (`spelldata.VersusStats`: `A_MOD_MELEE_ATTACK_POWER_VERSUS`,
+**Mob type stats.** A versus aura (`spelldata.VersusAura`: `A_MOD_MELEE_ATTACK_POWER_VERSUS`,
 `A_MOD_RANGED_ATTACK_POWER_VERSUS`, `A_MOD_FLAT_SPELL_DAMAGE_VERSUS` or
 `A_MOD_DAMAGE_DONE_CREATURE`, the last both physical and spell damage) grants its stats only against
 the creature types its misc value masks. Its amount goes into `mob_type_stats` (`mobTypeStats` in
@@ -487,6 +484,14 @@ The badges read the raid buffs the buff generator writes into `GENERATED_OVERWRI
 Arcane Intellect counts as on for every mage whatever the input says, since the sim turns it on
 (`turnedOnBySim`, `AddRaidBuffs` in `sim/mage/mage.go`). The inputs with a badge follow the raid buffs
 (`OVERWRITTEN_PICKER_FIELDS`).
+
+A stun explosive carries the same badge while the encounter holds a stun-immune target, which takes none
+of its damage (EV-0088): a target at level 63 or above, a level of 0 counting as 63, as the sim sets
+`StunImmune` (`sim/core/target.go`). The generator sets `stun` on an explosive when the spell of one of
+its on-use rows has the stun mechanic (`ShippedConsumable`), as `NewSpellDataExplosive` flags it.
+The tooltip names each immune target once (`stunImmuneOf`). The swatch is dimmed when every target is
+immune and stays lit when only some are. The explosive inputs follow the encounter's targets
+(`EXPLOSIVE_PICKER_FIELDS`).
 
 A potion has three pickers, Offensive, Defensive and Resource, and each offers the
 potions whose `potion_classes` hold its class. `AddPotionClasses` (`tools/database/consumable_potion_classes.go`) fills

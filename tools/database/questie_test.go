@@ -15,6 +15,7 @@ import (
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/tools"
 	"github.com/wowsims/forever/tools/database/dbc"
+	"github.com/wowsims/forever/tools/database/overrides"
 	googleProto "google.golang.org/protobuf/proto"
 )
 
@@ -120,7 +121,7 @@ const questieTestQuestRow = "## X-Quest-8561-S: "
 // with a null zone, item 102 has no table fields, and item 103 has a vendors field its presence bits leave out. Item
 // 104 is dropped by the two NPCs that have rows and one that has none, and item 105 by more NPCs than are listed, in
 // two zones. A vendor sells items 106 and 107, whose drop lists name that vendor, the second with more NPCs than are
-// listed. More NPCs than are listed drop item 108, all in one zone. Item 109 lists eight NPCs, six with no zone, and
+// listed. More NPCs than are listed drop item 108, all in one zone. Item 109 lists eight NPCs in two zones, six of them with no zone, and
 // the only vendor of item 110 has no zone. Item 111 rewards the Alliance and Horde quests of Darkmantle Cap and one any
 // race may take, and item 112 is sold by a vendor of each kind of friendlyToFaction.
 func questieTestTOC() string {
@@ -227,10 +228,7 @@ func TestParseQuestieData(t *testing.T) {
 		106: {{Source: &proto.UIItemSource_SoldBy{SoldBy: &proto.SoldBySource{NpcId: 5, NpcName: `Grizzle "Rings, Bands" O'Hare`, ZoneId: 1519}}}},
 		107: {{Source: &proto.UIItemSource_SoldBy{SoldBy: &proto.SoldBySource{NpcId: 5, NpcName: `Grizzle "Rings, Bands" O'Hare`, ZoneId: 1519}}}},
 		108: {{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{OtherName: multipleNpcsName, ZoneId: 721}}}},
-		109: {
-			{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{NpcId: 5, ZoneId: 1519}}},
-			{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{NpcId: 7, ZoneId: 28}}},
-		},
+		109: {{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{OtherName: worldDropName}}}},
 		110: {
 			{Source: &proto.UIItemSource_SoldBy{SoldBy: &proto.SoldBySource{NpcId: 6, NpcName: "Nowhere Vendor"}}},
 			{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{NpcId: 7, ZoneId: 28}}},
@@ -266,6 +264,61 @@ func TestParseQuestieData(t *testing.T) {
 		for i := range sources {
 			if !googleProto.Equal(item.Sources[i], sources[i]) {
 				t.Errorf("item %d source %d = %v, want %v", id, i, item.Sources[i], sources[i])
+			}
+		}
+	}
+}
+
+// A reward link QuestieDB lacks takes the quest's name, side and zone from its row, after the item's own links. A link
+// QuestieDB already has and a quest it has no row for stop the parse, and an item it has no row for fails
+// rewardLinksHaveItems.
+func TestParseQuestieDataTakesRewardLinks(t *testing.T) {
+	links := overrides.QuestRewardLinks
+	t.Cleanup(func() { overrides.QuestRewardLinks = links })
+	parse := func(table map[int32][]int32) (*WowDatabase, map[int32]*QuestieQuest, error) {
+		overrides.QuestRewardLinks = table
+		return parseQuestieData(questieTestTOC(), questieTestItemMeta, questieTestQuestMeta, questieTestNpcMeta, newNpcPlacement(nil, nil, nil))
+	}
+	for name, table := range map[string]map[int32][]int32{
+		"a link QuestieDB has": {111: {9004}},
+		"a quest with no row":  {102: {9999}},
+	} {
+		if _, _, err := parse(table); err == nil {
+			t.Errorf("%s: parsed without an error", name)
+		}
+	}
+	if db, _, err := parse(map[int32][]int32{999: {9010}}); err != nil {
+		t.Fatal(err)
+	} else if rewardLinksHaveItems(db) == nil {
+		t.Error("an item with no row: rewardLinksHaveItems found no error")
+	}
+
+	db, quests, err := parse(map[int32][]int32{102: {9010}, 111: {8561}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ApplyQuestZones(db, quests, map[int32]string{})
+
+	quest := func(id int32, name string, zone int32, faction proto.Faction) *proto.UIItemSource {
+		return &proto.UIItemSource{Source: &proto.UIItemSource_Quest{Quest: &proto.QuestSource{Id: id, Name: name, ZoneId: zone, Faction: faction}}}
+	}
+	for id, want := range map[int32][]*proto.UIItemSource{
+		102: {quest(9010, "Saving the Best for Last", -364, proto.Faction_Horde)},
+		111: {
+			quest(9004, "Saving the Best for Last", 0, proto.Faction_Alliance),
+			quest(9010, "Saving the Best for Last", -364, proto.Faction_Horde),
+			quest(9011, "Any Race", 0, proto.Faction_Unknown),
+			quest(8561, "Conqueror's Crown", -15, proto.Faction_Unknown),
+		},
+	} {
+		got := db.Items[id].GetSources()
+		if len(got) != len(want) {
+			t.Errorf("item %d sources = %v, want %v", id, got, want)
+			continue
+		}
+		for i := range want {
+			if !googleProto.Equal(got[i], want[i]) {
+				t.Errorf("item %d source %d = %v, want %v", id, i, got[i], want[i])
 			}
 		}
 	}
@@ -330,7 +383,7 @@ func TestPruneQuestieSources(t *testing.T) {
 }
 
 // An item keeps what it has. An AtlasLoot drop keeps QuestieDB's drops out and not its vendors, and an item QuestieDB
-// has no row for stays as it was, so nothing makes a world drop of the absence of data.
+// has no row for stays as it was.
 func TestAppendQuestieSources(t *testing.T) {
 	atlasDrop := &proto.UIItemSource{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{NpcId: 1, ZoneId: 2017, Difficulty: proto.DungeonDifficulty_DifficultyDungeon}}}
 	questieDrop := &proto.UIItemSource{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{NpcId: 2, ZoneId: 28}}}
@@ -374,10 +427,8 @@ func TestAppendQuestieSources(t *testing.T) {
 	}
 }
 
-// Item 1 is the Sunken Temple case: a warrior quest's bind-on-pickup reward. Item 2 comes from a warrior and a paladin
-// quest, item 3 also from a craft, item 4 also from a quest any class may take, item 5 binds on equip, item 6 keeps the
-// game files' list, item 7 names a quest QuestieDB has no row for, item 8 has no source, and item 9's two quests
-// together allow every class.
+// Item 1 is the Sunken Temple case: a warrior quest's bind-on-pickup reward. Item 4 comes from that warrior
+// quest and from one any class may take, and item 9's two quests together allow every class.
 func TestApplyQuestClasses(t *testing.T) {
 	quest := func(id int32) *proto.UIItemSource {
 		return &proto.UIItemSource{Source: &proto.UIItemSource_Quest{Quest: &proto.QuestSource{Id: id}}}
@@ -516,7 +567,7 @@ func TestCommittedQuestSourcesCarryTheirZone(t *testing.T) {
 }
 
 // A drop in a dungeon or raid zone carries its difficulty, an NPC's drop its NPC's zone, and the drops of one zone
-// share a difficulty. The instance zones come from tools/database/wowsims.db, so that part skips without it.
+// share a difficulty.
 func TestCommittedDropsCarryTheirZoneDifficulty(t *testing.T) {
 	db := ReadDatabaseFromJson(tools.ReadFile("../../assets/database/db.json"))
 	leftovers := ReadDatabaseFromJson(tools.ReadFile("../../assets/database/leftover_db.json"))

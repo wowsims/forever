@@ -5,22 +5,20 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Only the highest rank is registered: the mage casts the rank configured here, not every rank
-// spellData.IceLance lists.
 func (mage *Mage) registerIceLanceSpell() {
-	mage.registerIceLanceRank(spellData.IceLance.Len(), spellData.IceLance.Highest())
+	spellData.IceLance.Each(mage.registerIceLanceRank)
 }
 
 // Ice Lance
 // https://www.wowhead.com/forever/spell=1240047
 //
 // Frost damage to one enemy, raised by effect 2's percentage ("Deals $s2% increased damage to Frozen
-// targets", 300) while the target is frozen. Its 8 sec cooldown runs on category 19, which
-// Fire Blast shares, so casting either puts both on cooldown.
+// targets", 300) while the target is frozen.
 //
-// The damage effect states no spell power coefficient; the store carries one measured in game as an
-// override (tools/database/overrides, EV-0171). Effects 3 (20) and 4 (5) are server-side scripts the
-// tooltip does not name, and are not modelled.
+// The damage effect states no spell power coefficient. The store carries one for each rank as an override
+// (tools/database/overrides): Ranks 1 and 2 measured in EV-0237, Rank 6 in EV-0171, and Ranks 3 to 5 take
+// Rank 6's until measured. Effects 3 (20) and 4 (5) are server-side scripts the tooltip does not name, and are
+// not modelled.
 func (mage *Mage) registerIceLanceRank(_ int32, rank *spelldata.Spell) {
 	damage := rank.DamageEffect()
 	frozenMultiplier := 1 + rank.EffectN(2).Percent()

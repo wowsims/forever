@@ -9,8 +9,6 @@ export enum IconEnumPickerDirection {
 export interface IconEnumOption<T> {
 	value: T;
 	// One of these should be set.
-	// If icon is set, shows that icon.
-	// If color is set, shows that color.
 	// If iconUrl is set, shows that icon as grayscale
 	icon?: ResolvedIcon;
 	color?: string;
@@ -23,7 +21,7 @@ export interface IconEnumOption<T> {
 	wowhead?: WowheadIconProps['wowhead'];
 	// A hidden option is left out of the menu, and selecting its value shows as no selection.
 	hidden?: boolean;
-	// The badge of an option another selection would overwrite once it is selected, as `IconSwatch` shows it.
+	// The badge an option would carry once selected, while another selection or setting makes it add nothing, as `IconSwatch` shows it.
 	overwrittenTooltip?: string;
 	overwrittenPartly?: boolean;
 }

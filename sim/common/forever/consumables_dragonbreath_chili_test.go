@@ -12,15 +12,15 @@ import (
 )
 
 // Dragonbreath Chili 12217's 15852 rolls its chance on the eater's melee hits, at most once per its
-// internal cooldown, and casts 15851, whose fire damage stays within the row's roll.
+// ICD, and casts 15851.
 func TestDragonbreathChiliBreathesFireOnMeleeHits(t *testing.T) {
 	const sword = 2078
 	trigger, breath := spelldata.MustFind(15852), spelldata.MustFind(15851)
-	if _, character := warriorWithConsumes(t, &proto.ConsumesSpec{}, sword, 0, proto.MobType_MobTypeHumanoid); character.GetSpell(core.ActionID{SpellID: breath.ID}) != nil {
+	if _, character := warriorWithConsumes(t, &proto.ConsumesSpec{}, sword, proto.MobType_MobTypeHumanoid); character.GetSpell(core.ActionID{SpellID: breath.ID}) != nil {
 		t.Fatal("15851 is registered without the chili")
 	}
 
-	sim, character := warriorWithConsumes(t, &proto.ConsumesSpec{ExtraIds: []int32{12217}}, sword, 0, proto.MobType_MobTypeHumanoid)
+	sim, character := warriorWithConsumes(t, &proto.ConsumesSpec{ExtraIds: []int32{12217}}, sword, proto.MobType_MobTypeHumanoid)
 	aura := character.GetAura("Dragonbreath Chili")
 	if aura == nil || !aura.IsActive() {
 		t.Fatal("the chili's trigger is not up from the pull")

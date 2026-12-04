@@ -10,10 +10,8 @@ import (
 	"github.com/wowsims/forever/sim/core/dbcenums"
 )
 
-// Rows in the shape the game files state them, standing in for the generated store: a ranked
-// direct-damage spell with a slow on it and the two ranks above it, a proc aura that fires a
-// triggered spell, the spell it fires, and two carrying the fractional EffectBasePointsF about one
-// effect in 55 has. Ids ascend, as the generated slice's do.
+// Rows in the shape the game files state them, standing in for the generated store. Ids ascend, as
+// the generated slice's do.
 func fixture() []Spell {
 	return []Spell{
 		{
@@ -316,6 +314,27 @@ func TestLadderContains(t *testing.T) {
 	if ladder.Contains(&core.Spell{ActionID: core.ActionID{SpellID: 837}}) {
 		t.Error("a spell outside the ladder is contained")
 	}
+}
+
+func TestTrainedLadderLeavesOutBookRanks(t *testing.T) {
+	withRows(t, []Spell{{ID: 116}, {ID: 205}})
+	bookRanks[205] = true
+	defer delete(bookRanks, 205)
+
+	ladder := Ranked(116, 205)
+	trained := ladder.Trained()
+	if trained.Len() != 1 || trained.Highest().ID != 116 {
+		t.Errorf("the trained ladder ends at spell %d with %d ranks, want only the trainer's rank",
+			trained.Highest().ID, trained.Len())
+	}
+	if got := ladder.BookRank().ID; got != 205 {
+		t.Errorf("the book rank is spell %d, want the listed one", got)
+	}
+	requirePanic(t, "has 0 class book ranks", func() { trained.BookRank() })
+
+	bookRanks[116] = true
+	defer delete(bookRanks, 116)
+	requirePanic(t, "has 2 class book ranks", func() { ladder.BookRank() })
 }
 
 // Find binary searches, so the store refuses rows it could not search.

@@ -1,6 +1,6 @@
 import { ResourceType } from '@generated/proto/spell';
 import i18n from '@i18n/config';
-import { ActionId, buffAuraToSpellIdMap, resourceTypeToIcon } from '@sim/proto/action_id';
+import { type ActionId, buffAuraToSpellIdMap, resourceTypeToIcon } from '@sim/proto/action_id';
 import type { AuraUptimeLog, CastLog, ResourceGroupLog } from '@sim/proto/combat_log';
 import { resourceCssName, resourceNames } from '@sim/proto/names';
 import type { UnitMetrics } from '@sim/proto/sim_result';
@@ -43,8 +43,7 @@ function castOutcome(castLog: CastLog): CastOutcome {
 		case 'dodge':
 		case 'parry':
 			return 'miss';
-		// A blocked crit (`critical-block`) reads as partial rather than crit, the same as a plain
-		// block or glance.
+		// A blocked crit (`critical-block`) reads as partial rather than crit.
 		case 'block':
 		case 'glance':
 		case 'critical-block':
@@ -97,7 +96,10 @@ function castRowItems(castLogs: ReadonlyArray<CastLog>, mergedAuras: ReadonlyArr
 	castLogs.forEach(castLog => {
 		const start = castLog.timestamp;
 		const previous = stack[stack.length - 1];
-		stack = previous && start - previous.timestamp < STACK_WINDOW ? [...stack, castLog] : [castLog];
+		// A cast that deals nothing and its hit, logged at the same time under another tag (Fire Nova), count as one cast.
+		const hitOfPrevious = previous?.timestamp === start && previous.damageDealtLogs.length === 0 && previous.actionId!.tag !== castLog.actionId!.tag;
+		const run = hitOfPrevious ? stack.slice(0, -1) : stack;
+		stack = previous && start - previous.timestamp < STACK_WINDOW ? [...run, castLog] : [castLog];
 		const cancelled = !!castLog.castCancelledLog;
 		const width = cancelled ? castLog.cancelTime : castLog.castTime + castLog.travelTime;
 		const hasTravelTime = !cancelled && castLog.travelTime != 0;
@@ -273,7 +275,7 @@ export function buildRotationModel({ player, targets, duration, showGcd }: Build
 			key: makeRowKey(section.id, 'aura', actionId.equalityKey()),
 			section: section.id,
 			height: ROW_HEIGHTS.aura,
-			label: IDS_TO_GROUP_FOR_ROTATION.includes(actionId.spellId) ? actionId.baseName : actionId.name,
+			label: IDS_TO_GROUP_FOR_ROTATION.includes(actionId.spellId) ? actionId.withoutTag().name : actionId.name,
 			actionId,
 			items,
 			maxRightUpTo: sortAndPrefixMax(items),
@@ -295,7 +297,7 @@ export function buildRotationModel({ player, targets, duration, showGcd }: Build
 			key: makeRowKey(section.id, 'cast', actionBucketKey(actionId)),
 			section: section.id,
 			height: ROW_HEIGHTS.cast,
-			label: grouped ? actionId.baseName : actionId.name,
+			label: grouped ? actionId.withoutTag().name : actionId.name,
 			actionId,
 			items,
 			maxRightUpTo: sortAndPrefixMax(items),
@@ -329,7 +331,7 @@ export function buildRotationModel({ player, targets, duration, showGcd }: Build
 		});
 
 		playerPets.forEach(({ pet, castsByAbility }) => {
-			const section = addSection(`pet:${pet.name}`, 'pet', pet.name, true, { label: pet.name, actionId: ActionId.fromPetName(pet.name) });
+			const section = addSection(`pet:${pet.name}`, 'pet', pet.name, true, { label: pet.name, actionId: pet.petActionId });
 			ORDERED_RESOURCE_TYPES.forEach(resourceType => addResourceRow(section, resourceType, pet.groupedResourceLogs[resourceType]));
 			addGcdRow(section, pet);
 			castsByAbility.forEach(castLogs => addCastRow(section, castLogs, buffsAndDebuffsById));
@@ -340,9 +342,8 @@ export function buildRotationModel({ player, targets, duration, showGcd }: Build
 	const playerCastKeys = new Set(playerCastsByAbility.map(casts => casts[0].actionId!.equalityKeyIgnoringTag()));
 	const buffsToShow = buffsById.filter(auraUptimeLogs => {
 		const actionId = auraUptimeLogs[0].actionId;
-		// The aura-as-resource test does not depend on the cast, but it sat inside the per-cast
-		// scan, so with no player casts at all it never ran. Kept that way here: this is a
-		// performance change, and correcting it would move rows.
+		// The aura-as-resource test does not depend on the cast, but with no player casts at all it
+		// never runs. Kept that way here: correcting it would move rows.
 		if (!actionId || playerCastKeys.size === 0) return true;
 		const mapped = buffAuraToSpellIdMap[actionId.spellId] ?? actionId;
 		return !playerCastKeys.has(mapped.equalityKeyIgnoringTag()) && !auraAsResourceKeys.has(actionId.equalityKey());

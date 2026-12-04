@@ -10,12 +10,13 @@ import (
 )
 
 type APLRotation struct {
-	unit           *Unit
-	prepullActions []*APLAction
-	priorityList   []*APLAction
-	groups         []*APLGroup
-	valueVariables []*APLValueVariable
-	resetActions   []*APLAction
+	unit                 *Unit
+	randomFriendlyTarget *randomFriendlyTarget // Shared by conditions and casts during one action pick.
+	prepullActions       []*APLAction
+	priorityList         []*APLAction
+	groups               []*APLGroup
+	valueVariables       []*APLValueVariable
+	resetActions         []*APLAction
 
 	canMoveCloserKnown bool // canMoveCloser's answer is set once, as it depends only on the rotation.
 	canMoveCloserValue bool
@@ -87,8 +88,7 @@ type APLRotation struct {
 }
 
 // Called with every action a sim that RunSimWithAPLHook runs executes: a row, a group reference's row and then the
-// row it ran from the group, and the actions inside a row. Tools that read a rotation's choices pass one, and find
-// the rows among the actions with APLRotation.RowPaths.
+// row it ran from the group, and the actions inside a row.
 type APLActionHook func(sim *Simulation, action *APLAction)
 
 type APLGroup struct {
@@ -515,6 +515,13 @@ func (apl *APLRotation) DoNextAction(sim *Simulation) {
 	apl.unit.completeDueHardcast(sim)
 
 	if apl.unit.IsChanneling() {
+		// The ticks and the channel's end look again only with the GCD ready, so a pass that leaves no look
+		// pending leaves one at the GCD's end.
+		defer func() {
+			if apl.unit.RotationTimer.IsReady(sim) && !apl.unit.GCD.IsReady(sim) {
+				apl.unit.SetRotationTimer(sim, apl.unit.GCD.ReadyAt())
+			}
+		}()
 		dot := apl.unit.ChanneledDot
 		// All ticks consumed but aura not yet expired (lazy expiry). Deactivate now so
 		// the caster doesn't idle between GCD-ready and the lazy aura expiry time.
@@ -525,8 +532,9 @@ func (apl *APLRotation) DoNextAction(sim *Simulation) {
 		// Increment evalGeneration so variable refs re-evaluate with current game state,
 		// not the cached values from the previous getNextAction call.
 		apl.evalGeneration++
-		// Also evaluate interruptIf when the GCD fires, not only on each tick.
-		if apl.shouldInterruptChannel(sim) {
+		// Also evaluate interruptIf when the GCD fires, not only on each tick. A cut inside the queue window waits
+		// for the look at the GCD's end, as a tick's does.
+		if apl.shouldInterruptChannel(sim) && (apl.unit.GCD.IsReady(sim) || apl.unit.GCD.TimeToReady(sim) > MaxSpellQueueWindow) {
 			clipDelay := dot.getChannelClipDelay()
 			dot.stopTicking(sim)
 			dot.Deactivate(sim)
@@ -619,6 +627,9 @@ func (apl *APLRotation) DoNextAction(sim *Simulation) {
 
 func (apl *APLRotation) getNextAction(sim *Simulation) *APLAction {
 	apl.evalGeneration++
+	if apl.randomFriendlyTarget != nil {
+		apl.randomFriendlyTarget.roll(sim)
+	}
 
 	apl.lookLine = -1
 	if len(apl.controllingActions) != 0 {
@@ -723,9 +734,8 @@ func (apl *APLRotation) isMajorCooldown(sim *Simulation, action *APLAction) bool
 	return false
 }
 
-// HasBlockingControllingAction reports whether the rotation is currently parked
-// in a controlling action that has set the rotation timer to a specific wake
-// time and must not be cut short by reaction-time-based shrinks (Wait, WaitUntil).
+// Whether the rotation is currently parked in a controlling action that has set the rotation timer
+// to a specific wake time and must not be cut short by reaction-time-based shrinks (Wait, WaitUntil).
 // Cooperative controllers like StrictSequence return false.
 func (apl *APLRotation) HasBlockingControllingAction() bool {
 	if apl == nil || len(apl.controllingActions) == 0 {
@@ -945,9 +955,8 @@ func (rot *APLRotation) reResolveVariableRefs(value APLValue, groupVars map[stri
 	return value
 }
 
-// orphanValue collects a value and all its descendants into orphanedValues
-// so they still get Finalize() called even though they've been removed from
-// the active APL tree by compile-time constant folding.
+// Collects a value and all its descendants into orphanedValues so they still get Finalize() called
+// even though they've been removed from the active APL tree by compile-time constant folding.
 func (rot *APLRotation) orphanValue(value APLValue) {
 	if value == nil {
 		return

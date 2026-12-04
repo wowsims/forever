@@ -142,6 +142,12 @@
 			"raid": "Raid",
 			"world_drop": "World Drop"
 		},
+		"item_qualities": {
+			"uncommon": "Uncommon",
+			"rare": "Rare",
+			"epic": "Epic",
+			"legendary": "Legendary"
+		},
 		"raids": {
 			"unknown": "Unknown",
 			"mc": "Molten Core",
@@ -250,6 +256,7 @@
 			"bonus_armor": "Bonus Armor",
 			"armor_no_mods": "Armor (No Mods)",
 			"health": "Health",
+			"hp5": "HP5",
 			"mana": "Mana",
 			"mp5": "MP5",
 			"main_hand_dps": "Main Hand DPS",
@@ -347,6 +354,11 @@
 			"max_multiplier": "Max ×",
 			"max_multiplier_none": "None"
 		},
+		"progress": {
+			"status": "Status",
+			"done": "Done",
+			"running": "Running"
+		},
 		"preset": {
 			"ep_weights": "EP Weights",
 			"gear": "Gear",
@@ -393,6 +405,7 @@
 			"mana_tick": "Mana Tick",
 			"energy_tick": "Energy Tick",
 			"focus_tick": "Focus Tick",
+			"health_regen": "Health Regen",
 			"mana_gain": "Mana Gain",
 			"rage_gain": "Rage Gain",
 			"attack": "Attack",
@@ -476,7 +489,6 @@
 		"title_class": "WoW Forever {{class}} simulator",
 		"description_class": "{{class}} simulations for World of Warcraft® Forever.",
 		"basic_bis_disclaimer": "<p>Preset gear lists are intended as rough approximations of BIS, and will often not be the absolute highest-DPS setup for you. Your optimal gear setup will depend on many factors; that's why we have a sim!</p><p>Items may also be omitted from the presets if they are highly contested and clearly better utilized on other classes, to encourage equitable gearing for the raid as a whole.</p>",
-		"healing_sim_disclaimer": "*** WARNING - USE AT YOUR OWN RISK ***\n\nThe entire concept of a healing sim is EXPERIMENTAL. All results should be taken with an EXTREMELY large grain of salt.\n\nThis tool is currently more similar to a spreadsheet than a true sim. Options for specifying incoming damage profiles in order to have proper reactive rotations have not yet been added.",
 		"notice_native_download": {
 			"title": "Did you know?",
 			"message": "You can download our local sim to speed up your simulations significantly?",
@@ -556,6 +568,10 @@
 				"stats": {
 					"title": "Stats",
 					"label": "Has every stat"
+				},
+				"quality": {
+					"title": "Quality",
+					"label": "Any of these qualities"
 				},
 				"bonus": {
 					"title": "Bonus",
@@ -710,6 +726,18 @@
 				"few": "rd",
 				"other": "th"
 			}
+		},
+		"versus": {
+			"partial": "{{name}} {{matched}}/{{total}}",
+			"target": "{{name}} (Target {{number}})",
+			"active_targets_one": "Active: target is {{targets}}",
+			"active_targets_other": "Active on all targets ({{count}})",
+			"active_some": "Active on {{matched}} of {{total}} targets",
+			"inactive_targets_one": "Inactive: target is {{targets}}",
+			"inactive_targets_other": "Inactive: targets are {{targets}}",
+			"no_targets": "Inactive: the encounter has no targets",
+			"active_area": "Active: the encounter is in a {{area}} area",
+			"inactive_area": "Inactive: the encounter is not in a {{area}} area"
 		}
 	},
 	"settings_tab": {
@@ -1004,6 +1032,7 @@
 				"trigger": "Filter consumables",
 				"min_lvl": "Minimum level",
 				"reset": "Reset to defaults",
+				"show_all_food": "Show all food",
 				"types": {
 					"potion": "Potions",
 					"conjured": "Conjured",
@@ -1060,7 +1089,21 @@
 				"offensive": "Offensive",
 				"defensive": "Defensive"
 			},
-			"overwritten_tooltip": "{{stats}} overwritten by {{name}}"
+			"overwritten_tooltip": "{{stats}} overwritten by {{name}}",
+			"stun_immune_tooltip": "Immune: {{name}} (level {{level}}) ignores stuns, which includes this explosive's damage"
+		},
+		"healing_settings": {
+			"title": "Healing Settings",
+			"assignment": "Healing assignment",
+			"tank_healing": "Tank Healer",
+			"raid_healing": "Raid healing",
+			"group_size": "Group size",
+			"dungeon_group": "Dungeon (5-player group)",
+			"ten_player": "10 player raid",
+			"twenty_player": "20 player raid"
+		},
+		"healing_inputs": {
+			"title": "Healing Inputs"
 		},
 		"encounter": {
 			"title": "Encounter",
@@ -1345,11 +1388,11 @@
 		"settings": {
 			"combinations": "Combinations",
 			"gear_setups": "Gear setups",
-			"total_iterations": "Minimum iterations",
-			"total_iterations_tooltip": "The batch sims at least this many iterations. The error target adds more as it runs.",
+			"total_iterations": "Estimated iterations",
+			"total_iterations_tooltip": "About how many iterations the batch sims. Results that are hard to tell apart run longer, up to 40,000 each.",
 			"top_results": {
 				"label": "Top results",
-				"tooltip": "How many results each encounter ranks. The batch drops a result early once it cannot reach them. With All, every result gets its full iterations.",
+				"tooltip": "How many results each encounter ranks. The batch drops a result early once it cannot reach them. With All, nothing is dropped and every result runs until its order is settled.",
 				"all": "All"
 			},
 			"groups": {
@@ -1434,16 +1477,11 @@
 			"building_candidate_gear_sets": "Building candidate gear sets",
 			"baseline_round": "Running baseline round",
 			"refining_rounds": "Running refining rounds",
-			"low_iteration_rounds": "Running low iteration rounds",
-			"medium_iteration_rounds": "Running medium iteration rounds",
-			"high_iteration_rounds": "Running high iteration rounds",
+			"narrow_step": "Ranking gear sets: {{left}} → {{goal}}",
 			"iterations_complete": "{{completed}} / {{total}}<br />iterations complete",
 			"seconds_remaining": "{{seconds}} seconds remaining",
-			"finalist_iteration_rounds": "Running finalist tie-breaker rounds",
+			"sort_step": "Sorting top {{count}}",
 			"title": "Bulk Sim",
-			"status": "Status",
-			"done": "Done",
-			"running": "Running",
 			"pending": "Pending",
 			"step_progress": "Run progress: {{encounter}}, {{talents}}"
 		},
@@ -2295,6 +2333,10 @@
 					"label": "Active Pet Is",
 					"tooltip": "True while the specified demon is out. No Pet is true while no demon is."
 				},
+				"warlock_time_to_half_tick": {
+					"label": "Time To Half Tick",
+					"tooltip": "Time until your DoT on the target reaches its next half tick: the point halfway between two of its normal ticks, where it also ticks while Wrack is channelled on the target. <b>0</b> while the DoT is down or has no half tick left before it expires."
+				},
 				"protection_paladin_damage_taken_last_global": {
 					"label": "Damage Taken Last Global",
 					"tooltip": "Amount of damage taken in the last 1.5s."
@@ -2399,6 +2441,11 @@
 				"felhunter": "Felhunter",
 				"no_summon": "No Pet"
 			},
+			"wrack_dots": {
+				"corruption": "Corruption",
+				"siphon_life": "Siphon Life",
+				"bane_of_agony": "Bane of Agony"
+			},
 			"submenus": {
 				"logic": "Logic",
 				"encounter": "Encounter",
@@ -2442,6 +2489,8 @@
 				"external_debuffs": "External Debuffs",
 				"variables": "Variables",
 				"groups": "Groups",
+				"heal_target": "Heal Target",
+				"group": "Group {{group}}",
 				"stances": "Stances",
 				"forms": "Forms",
 				"cat": "Cat",
@@ -2499,9 +2548,11 @@
 					"current_target": "Current Target",
 					"previous_target": "Previous Target",
 					"next_target": "Next Target",
+					"random_friendly_target": "Random Friendly Target",
 					"player": "Player",
 					"target": "Target",
-					"pet": "Pet"
+					"pet": "Pet",
+					"heal_target": "Heal Target"
 				},
 				"placeholder_tooltip": "The potion of this class picked in the Consumables, before the pull or in combat.",
 				"select_variable": "Select Variable",
@@ -2729,6 +2780,8 @@
 			"sim_1_death": "Simulate a Death",
 			"all_targets": "All Targets",
 			"target_number": "Target {{number}}",
+			"healer_target": "Healer",
+			"heal_target_number": "Heal Target {{number}}",
 			"group_ranks": "Group ranks",
 			"show_apm_breakdown": "Show APM breakdown",
 			"show_names": "Show names",
@@ -2745,6 +2798,7 @@
 					"threat": "Threat"
 				},
 				"show_gcd": "Show GCD",
+				"show_versus": "Show versus bonuses",
 				"chart_options": {
 					"time_axis": "Time (s)",
 					"waiting_for_data": "Waiting for data...",
@@ -2800,7 +2854,18 @@
 					}
 				},
 				"delay_tooltip": "Auto delayed by {{delay}}, was ready at {{readyAt}}",
-				"gcd_tooltip": "{{spell}} — {{gcd}}s GCD ({{start}}s → {{end}}s)"
+				"gcd_tooltip": "{{spell}} — {{gcd}}s GCD ({{start}}s → {{end}}s)",
+				"versus": {
+					"header": "Versus {{target}}",
+					"tag_family": "{{target}} ({{family}})",
+					"damage": "×{{multiplier}} damage",
+					"crit": "×{{multiplier}} crit damage",
+					"base": "×{{multiplier}} base damage",
+					"crit_chance": "{{amount}}% crit chance",
+					"proc_chance": "×{{multiplier}} proc chance",
+					"proc_only": "Procs only against these",
+					"stat": "{{amount}} {{stat}}"
+				}
 			},
 			"movement": {
 				"note": "Shows the same single iteration as the timeline. Distances are to the target, and each unit has a bearing of its own so the circles stay apart.",
@@ -3041,19 +3106,20 @@
 			"title": "Wowhead Import",
 			"description": "Import settings from",
 			"gear_planner_link": "Wowhead Gear Planner",
+			"placeholder": "Gear Planner link",
 			"feature_description": "This feature imports gear, race, and (optionally) talents. It does NOT import buffs, debuffs, consumes, rotation, or custom stats.",
 			"instructions": "To import, paste the gear planner link below and click, 'Import'.",
 			"upload_button": "Upload File",
 			"import_button": "Import",
-			"error_invalid_url": "Invalid WCL URL {{url}}, must look like \"https://www.wowhead.com/forever/gear-planner/CLASS/RACE/XXXX\"",
+			"error_invalid_url": "Invalid Wowhead Gear Planner URL {{url}}, must look like \"https://www.wowhead.com/forever/gear-planner/CLASS/RACE/XXXX\"",
 			"error_cannot_parse_class": "Could not parse Class: {{classId}}",
 			"error_cannot_parse_race": "Could not parse Race: {{raceId}}",
-			"error_invalid_link": "Invalid Wowhead Gear Planner URL {{url}}, must look like \"{{example}}\""
+			"error_unknown_version": "The Wowhead Gear Planner link {{url}} uses a newer format than this sim reads"
 		},
 		"addon": {
 			"title": "Addon Import",
 			"description": "Import settings from the",
-			"addon_link": "WoWSims Exporter In-Game Addon",
+			"addon_link": "WoWSims Exporter Addon",
 			"feature_description": "This feature imports gear, race, professions and rotation. The class is required, and anything missing from the pasted text keeps its current value. It does NOT import buffs, debuffs, consumes, or custom stats.",
 			"instructions": "To import, paste the output from the addon below and click, 'Import'.",
 			"upload_button": "Upload File",
@@ -3061,8 +3127,22 @@
 			"error_invalid_export": "Please use a valid Addon export.",
 			"error_nothing_to_import": "The pasted text has no gear, race, professions or rotation to import.",
 			"error_invalid_rotation": "The rotation in the pasted text is not a valid rotation.",
-			"outdated": "Addon is not up to date. Addon version : '{{version}}', Latest version : '{{latest}}'",
-			"below_max_level": "The character you imported is level {{level}}. The Sim is intended to be used for max level only, so you might be missing certain items."
+			"outdated": "Addon is not up to date. Addon version : '{{version}}', Latest version : '{{latest}}'"
+		},
+		"armory": {
+			"title": "WoW Armory Import",
+			"description": "Look up a character on the <armory>official World of Warcraft Armory</armory> and import its gear, race, talents and professions. It does NOT import buffs, debuffs, consumes, rotation, or custom stats.",
+			"region": "Region",
+			"ruleset": "Ruleset",
+			"name": "Character name or Armory link",
+			"name_placeholder": "First Last",
+			"errors": {
+				"missing_fields": "Enter the character's first and last name, or paste its Armory link.",
+				"unreachable": "Could not reach the Armory service at {{url}}.",
+				"not_found": "The Armory has no character named {{name}} in {{region}}. A character shows up there once it reaches level 10 and logs out, and only if its account allows Community Sites and Apps in its privacy settings.",
+				"lookup_failed": "The Armory lookup failed ({{status}}): {{error}}",
+				"wrong_ruleset": "The Armory found {{name}} on {{found}}, not {{picked}}. It finds one character per name in a region, so a character of the same name on another ruleset cannot be imported yet."
+			}
 		},
 		"siml": {
 			"title": "SIML Import",
@@ -3083,11 +3163,13 @@
 		"error": "Import error:",
 		"file_too_large": "This file is too large to import.",
 		"success": "Import successful!",
+		"below_max_level": "The character you imported is level {{level}}. The Sim is intended to be used for max level only, so you might be missing certain items.",
 		"talents_not_imported": "The exported talents are for a different talent tree, so they were not imported. Set them on the Talents tab.",
 		"missing_ids": {
 			"title": "Import successful, but the following IDs were not found in the sim database:",
 			"items": "Items:",
-			"enchants": "Enchants:"
+			"enchants": "Enchants:",
+			"talents": "Talents:"
 		},
 		"errors": {
 			"cannot_parse_class": "Could not parse Class!",
@@ -3105,7 +3187,8 @@
 			"talents_not_imported": "Sixty Upgrades exports do not carry talent ranks, so talents were not imported. Set them on the Talents tab."
 		},
 		"menu": {
-			"addon": "Addon"
+			"addon": "Addon",
+			"armory": "WoW Armory"
 		}
 	},
 	"export": {
@@ -3127,15 +3210,15 @@
 			"download_button": "Download"
 		},
 		"wowhead": {
-			"title": "WoWHead Export",
-			"description": "Export settings to WoWHead Gear Planner.",
-			"instructions": "Copy the link below to open your gear setup in WoWHead.",
+			"title": "Wowhead Export",
+			"description": "Export settings to the <site>Wowhead Gear Planner</site>.",
+			"instructions": "Copy the link below to open your gear setup in Wowhead.",
 			"copy_button": "Copy",
 			"copy_tooltip": "Copy to clipboard"
 		},
 		"pawn_ep": {
 			"title": "Pawn EP Export",
-			"description": "Export EP weights for Pawn addon.",
+			"description": "Export EP weights for the <site>Pawn</site> addon.",
 			"instructions": "Copy the Pawn string below and import it into your Pawn addon.",
 			"copy_button": "Copy",
 			"copy_tooltip": "Copy to clipboard"
@@ -3185,11 +3268,13 @@
 			}
 		},
 		"sixty_upgrades_ep": {
-			"title": "Sixty Upgrades EP Export"
+			"title": "Sixty Upgrades EP Export",
+			"description": "Export EP weights to <site>Sixty Upgrades</site>.",
+			"instructions": "Open the link below to load these weights into Sixty Upgrades."
 		},
 		"menu": {
 			"link": "Link",
-			"sixty_upgrades_ep": "60U EP",
+			"sixty_upgrades_ep": "Sixty Upgrades EP",
 			"pawn_ep": "Pawn EP"
 		}
 	},
@@ -3220,11 +3305,13 @@
 			},
 			"feature_toggles": {
 				"show_threat_metrics": "Show threat/tank options",
+				"show_damage_metrics": "Show damage metrics",
 				"show_experimental": "Show experimental",
 				"show_power_tools": "Show power tools",
 				"show_power_tools_tooltip": "Shows more tools for theorycrafting.",
 				"show_quick_swap": "Show quick swap interface",
 				"show_threat_metrics_tooltip": "Shows all options and metrics relevant to tanks, like TPS/DTPS.",
+				"show_damage_metrics_tooltip": "Shows damage options and DPS results for healers who weave in damage.",
 				"show_experimental_tooltip": "Shows experimental options, if there are any active experiments.",
 				"show_quick_swap_tooltip": "Allows you to quickly swap enchants through your favorites. (Disabled on touch devices)"
 			},
@@ -3410,7 +3497,20 @@
 			}
 		},
 	"sidebar": {
-		"iterations": "Iterations",
+		"precision": {
+			"settings": "Precision settings",
+			"target": "Target ± (%)",
+			"target_tooltip": "Keeps simulating until the 95% ± of the DPS is at most this percent of the average DPS. A tank's run follows TPS and a healer's HPS.",
+			"iterations_tooltip": "The iterations each run takes.",
+			"max_multiplier_tooltip": "The most iterations a run may take, in thousands. Empty sets no cap.",
+			"result": "±{{error}}% · {{iterations}} iterations",
+			"result_cap_reached": "±{{error}}% · cap reached · {{iterations}} iterations",
+			"running": "±{{error}}% → {{target}}%",
+			"running_order": "Order: {{settled}} of {{total}} pairs settled",
+			"running_target": "→ {{target}}%",
+			"running_unit": "±{{error}} → {{target}} {{unit}}",
+			"running_unit_target": "→ {{target}} {{unit}}"
+		},
 		"warnings": {
 			"label": "Warnings",
 			"profession_requirement": "{{itemName}} requires {{professionName}}, but it is not selected.",
@@ -3428,6 +3528,9 @@
 				"modal": {
 					"title": "Calculate Stat Weights",
 					"ep": "EP",
+					"progress": {
+						"stat_progress": "{{stat}} progress"
+					},
 					"weights": "Weights",
 					"settings": "Settings",
 					"show_as": "Show as:",
@@ -3512,10 +3615,6 @@
 						"restore_default_ep": "Restore Default EP",
 						"compute_weighted_ep": "Compute Weighted EP"
 					},
-					"progress": {
-						"simulations_complete": "simulations complete",
-						"iterations_complete": "iterations complete"
-					},
 					"notifications": {
 						"cancelled": "Statweight sim cancelled.",
 						"failed": "Something went wrong calculating your stat weights. Reload the page and try again."
@@ -3526,9 +3625,9 @@
 				},
 				"precision": {
 					"iterations_tooltip": "Iterations per simulation. Empty uses the sim's iteration setting.",
-					"target_ci": "Target ±",
-					"target_ci_tooltip": "Keeps simulating each stat until the 90% ± behind its EP is at most this value per point. A stat shown per 1% stops at this value times the points in 1%: 10 times for hit, haste and expertise, 14 times for crit.",
-					"max_multiplier_tooltip": "The most iterations a stat may run, as a multiple of the automatic first pass. Empty sets no cap."
+					"target": "Target ±",
+					"target_tooltip": "Keeps simulating each stat until the 90% ± behind its EP is at most this value per point. A stat shown per 1% stops at this value times the points in 1%: 10 times for hit, haste and expertise, 14 times for crit.",
+					"max_multiplier_tooltip": "The most iterations a stat may run, both sides together, in thousands. Empty sets no cap."
 				}
 			},
 			"presets": {
@@ -3548,7 +3647,7 @@
 				"range": "Range ± (points)",
 				"step": "Step (points)",
 				"run": "Run stat sweep",
-				"progress": "Step {{current}} / {{total}}",
+				"progress": "Stat {{current}} / {{total}}",
 				"run_label": "{{stat}} ±{{range}}",
 				"batch_label": "{{stats}} ±{{range}}",
 				"capped_label": "{{label}} (capped at {{added}})",
@@ -3578,9 +3677,9 @@
 				},
 				"precision": {
 					"iterations_tooltip": "Iterations per step. Empty uses the sim's iteration setting.",
-					"target_ci": "Target ± ({{metric}})",
-					"target_ci_tooltip": "Keeps simulating each step until the 90% ± of its {{metric}} is at most this value. A run follows the metric plotted when it starts.",
-					"max_multiplier_tooltip": "The most iterations a step may run, as a multiple of the automatic first pass. Empty sets no cap."
+					"target": "Target ± ({{metric}})",
+					"target_tooltip": "Keeps simulating each step until the 90% ± of its {{metric}} is at most this value. A run follows the metric plotted when it starts.",
+					"max_multiplier_tooltip": "The most iterations a step may run, in thousands. Empty sets no cap."
 				}
 			},
 			"suggest_reforges": {
@@ -3643,6 +3742,7 @@
 			"progress": {
 				"running": "Simulating",
 				"starting": "starting",
+				"calculating": "calculating",
 				"presim_running": "presimulations running",
 				"iterations": "{{completed}} / {{total}} iterations",
 				"time_remaining": "{{time}} remaining"
@@ -3721,14 +3821,28 @@
 			"spell_piercing_too_low": "Spell Piercing first cancels the target's resistance. You need at least {{min}} beyond that before it adds bonus damage.",
 			"weapon_skill": "Weapon Skill",
 			"versus": {
-				"title": "Bonus",
+				"title": "Versus bonuses",
 				"in_area": "In {{area}}",
 				"against": "Against {{target}}",
-				"damage": "Damage",
-				"crit_damage": "Critical Strike Damage",
+				"stat": "{{amount}} {{stat}}",
 				"effect_damage": "×{{factor}} damage",
+				"effect_crit_damage": "×{{factor}} crit damage",
 				"effect_restore": "×{{factor}} restored",
-				"effect_proc_chance": "×{{factor}} proc chance"
+				"effect_proc_chance": "×{{factor}} proc chance",
+				"effect_crit_chance": "×{{factor}} crit chance",
+				"effect_proc_only": "Procs only against these",
+				"effect_duration": "×{{factor}} duration",
+				"effect_amount": "×{{factor}} effect",
+				"effect_flat_heal": "heals {{amount}} (flat)",
+				"effect_hits_needed": "Procs after half the hits",
+				"effect_stats": "{{stats}} while active",
+				"state_on": "All targets",
+				"state_partial": "{{matched}}/{{total}} targets",
+				"state_off": "No target",
+				"state_area_on": "In area",
+				"state_area_off": "Not in area",
+				"inactive_one": "{{count}} inactive bonus",
+				"inactive_other": "{{count}} inactive bonuses"
 			},
 			"tooltip": {
 				"base": "Base:",
@@ -3831,7 +3945,7 @@
 			"other": "Other"
 		},
 		"group_count": "{{group}} ({{shown}}/{{total}})",
-		"kept_tooltip": "This item is showing because you have it selected. Use the filters to permanently show it."
+		"kept_tooltip": "This item is showing because you have it selected. Otherwise a filter or a better item hides it."
 	},
 	"tooltips": {
 		"wowhead_link": "Wowhead",

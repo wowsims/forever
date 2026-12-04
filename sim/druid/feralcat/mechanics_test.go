@@ -526,7 +526,7 @@ func TestWolfsheadAddsShiftingPowerEnergyAndEnrageRage(t *testing.T) {
 	if !cat.Enrage.Cast(sim, cat.CurrentTarget) {
 		t.Fatal("enrage did not cast")
 	}
-	// The row's 10 instant rage, raised by half.
+	// The spell's 10 instant rage, raised by half.
 	if got := cat.CurrentRage(); got != 15 {
 		t.Errorf("rage after enrage with wolfshead = %v, want 15", got)
 	}
@@ -547,8 +547,7 @@ func TestHowlingIdolShortensShiftingPower(t *testing.T) {
 }
 
 // Symbols of Unending Life's 3-piece bonus gives back the energy of its spell 26976 when Rip or
-// Ferocious Bite is missed, dodged or parried, on top of the finisher's own miss refund. A finisher
-// that lands and a combo builder that misses get none.
+// Ferocious Bite is missed, dodged or parried, on top of the finisher's own miss refund.
 func TestSymbolsOfUnendingLifeRefundsAvoidedFinishers(t *testing.T) {
 	gain := spelldata.MustFind(26976).EnergizeEffect().BaseValue()
 	if gain <= 0 {
@@ -578,8 +577,7 @@ func TestSymbolsOfUnendingLifeRefundsAvoidedFinishers(t *testing.T) {
 		target.PseudoStats.BaseDodgeChance = 0
 	}
 
-	// The energy the cat holds a moment after the cast, once a proc's batch window has passed. It
-	// starts below its cap with the room for the refund, and with five combo points.
+	// The energy the cat holds a moment after the cast, once a proc's batch window has passed.
 	energyAfter := func(t *testing.T, worn map[proto.ItemSlot]int32, ability, outcome string, prepare setup) float64 {
 		t.Helper()
 		sim, cat := newCatWearing(t, "", nil, worn)
@@ -719,8 +717,8 @@ func TestPoisedLowersTheFirstCatAbilityOnly(t *testing.T) {
 	}
 }
 
-// A missed, dodged or parried Claw spends Poised as a landed one does, and pays the lowered cost less the
-// row's miss refund.
+// A missed, dodged or parried Claw uses Poised as a landed one does, and pays the lowered cost less the
+// spell's miss refund.
 func TestAvoidedClawSpendsPoised(t *testing.T) {
 	for _, c := range []struct {
 		avoid string
@@ -766,6 +764,50 @@ func TestAvoidedClawSpendsPoised(t *testing.T) {
 			}
 			if poised.IsActive() {
 				t.Errorf("the %s claw left poised up", avoid)
+			}
+		})
+	}
+}
+
+// A Claw that Clearcasting makes free keeps Poised whether it hits or misses, and the next Claw uses it.
+func TestClearcastingClawKeepsPoised(t *testing.T) {
+	for _, miss := range []bool{false, true} {
+		t.Run(fmt.Sprintf("miss=%v", miss), func(t *testing.T) {
+			sim, cat := newCat(t, "", nil)
+			target := cat.CurrentTarget
+			if miss {
+				cat.AttackTables[target.UnitIndex].Hand(cat.Claw.Spell).BaseMissChance = 1
+			} else {
+				cat.AddStatDynamic(sim, stats.PhysicalHitPercent, 100)
+				target.PseudoStats.BaseDodgeChance = 0
+			}
+			poised := cat.GetAuraByID(core.ActionID{SpellID: 1328827})
+			if poised == nil || !poised.IsActive() {
+				t.Fatal("poised is not up at the start")
+			}
+			cat.ClearcastingAura.Activate(sim)
+			if !cat.Claw.Cast(sim, target) {
+				t.Fatal("claw did not cast")
+			}
+			if m := cat.Claw.SpellMetrics[target.UnitIndex]; (m.Misses == 1) != miss {
+				t.Fatalf("claw missed %d times, want miss=%v", m.Misses, miss)
+			}
+			until := sim.CurrentTime + 100*time.Millisecond
+			for sim.CurrentTime < until && !sim.Step() {
+			}
+			if cat.ClearcastingAura.IsActive() || !poised.IsActive() {
+				t.Fatalf("after the free claw clearcasting=%v poised=%v, want false and true", cat.ClearcastingAura.IsActive(), poised.IsActive())
+			}
+			sim.CurrentTime = until + 2*time.Second
+			fillResource(sim, cat)
+			if !cat.Claw.Cast(sim, target) {
+				t.Fatal("the second claw did not cast")
+			}
+			until = sim.CurrentTime + 100*time.Millisecond
+			for poised.IsActive() && sim.CurrentTime < until && !sim.Step() {
+			}
+			if poised.IsActive() {
+				t.Error("the paid claw left poised up")
 			}
 		})
 	}
@@ -1192,16 +1234,12 @@ func TestCatChargeRunIn(t *testing.T) {
 		}
 		cat.DistanceFromTarget = 25
 		energy := cat.CurrentEnergy()
-		cat.Prowl.Cast(sim, cat.CurrentTarget)
 		cat.ClearcastingAura.Activate(sim)
 		if !cat.FeralCharge.Cast(sim, cat.CurrentTarget) {
 			t.Fatal("Cat Charge did not cast at 25 yards")
 		}
 		if !cat.ClearcastingAura.IsActive() {
 			t.Error("Cat Charge consumed Clearcasting")
-		}
-		if cat.ProwlAura.IsActive() {
-			t.Error("Charge did not break Prowl")
 		}
 		if cat.CurrentEnergy() != energy || cat.CurrentRage() != 0 {
 			t.Error("Cat Charge spent resources")

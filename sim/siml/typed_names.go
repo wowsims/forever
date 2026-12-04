@@ -161,7 +161,7 @@ func (t *typer) notCastable(name string) string {
 	return message
 }
 
-// Whether the kind finds an aura by its internal cooldown trigger too, as the sim's GetIcdAuraByID does.
+// Whether the kind finds an aura by its ICD trigger too, as the sim's GetIcdAuraByID does.
 func (s kindScope) readsICD() bool {
 	if s.kind == nil {
 		return false
@@ -232,7 +232,8 @@ func auraNamespace(typ proto.UnitReference_Type) Namespace {
 	switch typ {
 	case proto.UnitReference_Pet:
 		return NamespacePetAura
-	case proto.UnitReference_Unknown, proto.UnitReference_Self, proto.UnitReference_Player, proto.UnitReference_AllPlayers:
+	case proto.UnitReference_Unknown, proto.UnitReference_Self, proto.UnitReference_Player, proto.UnitReference_AllPlayers,
+		proto.UnitReference_RandomFriendlyTarget:
 		return NamespaceAura
 	}
 	return NamespaceTargetAura

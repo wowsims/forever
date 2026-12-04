@@ -1,12 +1,16 @@
 # R-0010: Shield Bash and Shield Slam register as main-hand melee specials
 
 - Skill: wowsims-abilities-auras
-- Code: `sim/warrior/shield_bash.go`, `sim/warrior/talents_protection.go`, `sim/warrior/thunder_clap.go`, `sim/core/buffs/drivers.go`
-- Pull request: none
-- Evidence: EV-0012
+- Code: `sim/warrior/shield_bash.go`, `sim/warrior/talents_protection.go`, `sim/warrior/thunder_clap.go`, `sim/core/buffs/drivers.go`, `sim/core/attack.go`, `sim/paladin/holy_strike.go`
+- Pull request: #937, and #1292 for Windfury Totem
+- Evidence: EV-0012, EV-0008, EV-0155
 
-Shield Bash and Shield Slam register as `ProcMaskMeleeMHSpecial`, though their rows require the shield: the main-hand
+Shield Bash and Shield Slam register as `ProcMaskMeleeMHSpecial`, though their spells require the shield: the main-hand
 weapon's equip procs hear them, as measured in game (EV-0012), and the main-hand weapon skill sets their miss and parry.
-The game files give no hand. The shield stays their cast requirement, and Windfury Totem rolls on them as
-on any melee ability. The shield requirement also keeps every chance-on-hit item effect and combat enchant from hearing
-them, as Thunder Clap's magic DefenseType does for it (R-0041).
+The game files give no hand. The shield stays their cast requirement, and Windfury Totem never rolls on them (EV-0008).
+The shield requirement also keeps every chance-on-hit item effect and combat enchant from hearing them, as Thunder
+Clap's magic DefenseType does for it (R-0041).
+
+A Holy Strike under Shieldsworn strikes with the shield while the off hand holds one, and Windfury Totem never rolls on
+it (EV-0008). Unlike Shield Slam and Shield Bash it carries no shield requirement, because the main hand's
+chance-on-hit effects and combat enchant still roll off it (EV-0155).

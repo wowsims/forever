@@ -30,9 +30,7 @@ func init() {
 	)
 }
 
-// A stand-in with one survival and one DPS major cooldown, each off the GCD on a 10 s cooldown, an
-// explosive with a 1 s cast on a 20.8 s cooldown, a spell whose cast time is longer than the GCD and an
-// instant spell on the GCD, which counts how often each is used. Thrown as a GCD starts, the explosive
+// A stand-in which counts how often each of its spells is used. Thrown as a GCD starts, its explosive
 // comes ready 0.8 s into a later one.
 type fakeCooldownMage struct {
 	Character
@@ -270,8 +268,7 @@ func TestExplosiveLongerThanAnyGCDStillGoes(t *testing.T) {
 	}
 }
 
-// A stat buff's cooldown type: any defensive stat or resistance, or Stamina alone, makes it survival,
-// mana regen and spirit alone mana, healing power alone healing, and anything else DPS.
+// A stat buff's cooldown type, from the stats it raises, HP5 among them.
 func TestInferCDTypeFromTheBuffedStats(t *testing.T) {
 	for _, tc := range []struct {
 		stats []stats.Stat
@@ -292,6 +289,11 @@ func TestInferCDTypeFromTheBuffedStats(t *testing.T) {
 		{[]stats.Stat{stats.Spirit}, CooldownTypeMana},
 		{[]stats.Stat{stats.MP5, stats.Spirit}, CooldownTypeMana},
 		{[]stats.Stat{stats.Stamina}, CooldownTypeSurvival},
+		{[]stats.Stat{stats.HP5}, CooldownTypeSurvival},
+		{[]stats.Stat{stats.HP5, stats.Stamina}, CooldownTypeSurvival},
+		{[]stats.Stat{stats.HP5, stats.Armor}, CooldownTypeSurvival},
+		{[]stats.Stat{stats.HP5, stats.MP5}, CooldownTypeMana},
+		{[]stats.Stat{stats.HP5, stats.Strength}, CooldownTypeDPS},
 		{[]stats.Stat{stats.HealingPower}, CooldownTypeHealing},
 		{[]stats.Stat{stats.Stamina, stats.Strength}, CooldownTypeDPS},
 		{[]stats.Stat{stats.Spirit, stats.Strength}, CooldownTypeDPS},

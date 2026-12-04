@@ -5,7 +5,6 @@ import (
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
-	"github.com/wowsims/forever/sim/core/stats"
 )
 
 func parsedSetBonus(rows ...*spelldata.Spell) core.ApplySetBonus {
@@ -38,12 +37,8 @@ var ItemSetGrovekeeperEclipse = core.NewItemSet(core.ItemSet{
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: parsedSetBonus(spelldata.MustFind(1300940)), // +1% hit
 		4: func(_ core.Agent, setBonusAura *core.Aura) {
-			// The parse table reads A_MOD_DAMAGE_DONE_CREATURE as physical and spell damage; this
-			// bonus keeps the spell damage alone, its amount and creature type mask read off the row.
 			row := spelldata.MustFind(1301073)
-			setBonusAura.
-				AttachMobTypeBonusStats(stats.Stats{stats.SpellDamage: row.EffectN(1).BaseValue()}, spelldata.MobTypes(row.EffectN(1).Misc)...).
-				ExposeToAPL(row.ID)
+			shared.AttachSpellDamageVersus(setBonusAura, row).ExposeToAPL(row.ID)
 		},
 		5: parsedSetBonus(spelldata.MustFind(1301242)), // Insect Swarm lasts 3 sec longer
 	},
@@ -70,15 +65,16 @@ var ItemSetGrovekeeperFerocity = core.NewItemSet(core.ItemSet{
 // https://www.wowhead.com/forever/item-set=2113/grovekeeper-rage
 //
 // The game files ship four of the six pieces (shoulders, hands, legs, feet), so the 5-piece bonus
-// waits on the head and chest the ItemSet row lists. The 3-piece bonus lets Rebirth be cast in Bear
-// Form, and the 5-piece takes 15 sec off Berserk; the sim casts neither.
+// waits on the head and chest the ItemSet row lists.
 var ItemSetGrovekeeperRage = core.NewItemSet(core.ItemSet{
 	ID:    2113,
 	Name:  "Grovekeeper Rage",
 	Slots: sixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: shared.ParsedSetBonus(spelldata.MustFind(1300942)), // +7 Defense skill
+		3: shared.ParsedSetBonus(spelldata.MustFind(1301005)), // Challenging Roar cooldown -5 min
 		4: shared.ParsedSetBonus(spelldata.MustFind(1301076)), // +12 expertise rating
+		5: shared.ParsedSetBonus(spelldata.MustFind(1301249)), // Barkskin cooldown -20 sec
 	},
 })
 

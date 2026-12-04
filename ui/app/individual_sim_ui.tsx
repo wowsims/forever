@@ -19,7 +19,7 @@ import { type ErrorOutcome, ErrorOutcomeType } from '@generated/proto/api';
 import { Spec } from '@generated/proto/common';
 import { IndividualSimSettings } from '@generated/proto/ui';
 import i18n from '@i18n/config';
-import { LaunchStatus } from '@sim/constants/other';
+import { ARMORY_API_URL, LaunchStatus } from '@sim/constants/other';
 import { SimSettingCategories } from '@sim/constants/sim_settings';
 import { Player } from '@sim/player/player';
 import { Gear } from '@sim/proto/gear';
@@ -46,7 +46,7 @@ import {
 } from '@sim/state/storage_keys';
 import { subscribeAll, subscribeReforgeChange, subscribeSimChange } from '@sim/state/subscriptions';
 import { getEnumValues } from '@sim/utils/collections';
-import { isDevMode } from '@sim/utils/env';
+import { isDevMode, isPreviewOrDevMode } from '@sim/utils/env';
 import { WorkerProgressCallback } from '@sim/workers/worker_pool';
 import { toastManager } from '@ui-kit/Toast';
 import { createElement } from 'react';
@@ -112,7 +112,7 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 		this.sim = player.sim;
 		const launchStatus = player.getPlayerSpec().launch.status;
 		this.disabled = !isDevMode() && launchStatus === LaunchStatus.Unlaunched;
-		this.simDisabled = this.disabled || launchStatus === LaunchStatus.GearPlanner;
+		this.simDisabled = this.disabled || (!isPreviewOrDevMode(this.sim.env.location.hostname) && launchStatus === LaunchStatus.GearPlanner);
 
 		this.sim.crashEmitter.on((error: SimError) => this.handleCrash(error));
 
@@ -136,10 +136,8 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 			registerSetBonusNotices(this.sim.db);
 			registerAreaStatsNotices(this.sim.db);
 			this.loadSettings();
-
-			// Gear planners never simulate, so the healing-sim disclaimer does not apply to them.
-			if (this.player.getPlayerSpec().isHealingSpec && !isDevMode() && !this.simDisabled) {
-				alert(i18n.t('sim.healing_sim_disclaimer'));
+			if (ARMORY_API_URL) {
+				import('@features/import-export/importers/armory').then(({ importArmoryFromLink }) => importArmoryFromLink(this));
 			}
 		});
 
@@ -218,7 +216,7 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 	async runIndividualSim(onProgress: WorkerProgressCallback, options: RunSimOptions = {}) {
 		this.resultsViewer.setPending();
 		try {
-			const result = await this.sim.runs.start(SimRunKind.IndividualSim, () => this.sim.runSim({ ...options, onProgress, raw: false }));
+			const result = await this.sim.runs.start(SimRunKind.IndividualSim, () => this.sim.runSim({ ...options, precision: true, onProgress, raw: false }));
 			this.notifyIfCancelled(result);
 			return result;
 		} catch (e) {
@@ -302,7 +300,7 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 	fromProto(settings: IndividualSimSettings, includeCategories?: Array<SimSettingCategories>) {
 		// A gear planner hides the encounter settings, so the default target applied by `applyDefaults`
 		// stays whatever the saved settings or the link carried: stats and the gear optimizer always
-		// have a full environment to build, without a second ComputeStats to put it back.
+		// have a full environment to build.
 		if (!this.simDisabled) {
 			applyIndividualSimSettings(this.serializationContext(), settings, includeCategories);
 			return;

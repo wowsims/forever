@@ -41,7 +41,7 @@ const anyOffered = (list: ReadonlyArray<RenderableStatOptions>, player: Player<a
 	list.some(option => !option.config.keptBy || inputPicked(option.config, player));
 
 // Whether any option is offered, worked out again only when the raid slice, the player's slice or the list changes. An
-// option's value is read from those two slices, so a write to any other slice returns the cached flag.
+// option's value is read from those two slices.
 const useAnyOffered = (list: ReadonlyArray<RenderableStatOptions>, player: Player<any>) => {
 	const [offered] = useState(() => memoLast<boolean>());
 	return useStore(player.sim.store, state => offered([state.raid, state.players[player.storeKey], list], () => anyOffered(list, player)));
@@ -68,8 +68,7 @@ const BuffSections = ({ gearPlanner }: { gearPlanner: boolean }) => {
 		};
 	}, [config, player, buffFilter.shown, debuffFilter.shown]);
 
-	// A kept option counts as offered only while it is picked, so each flag is re-read when the raid or the player
-	// changes and the tab re-renders only when one flips.
+	// A kept option counts as offered only while it is picked.
 	const offersBuffs = useAnyOffered(options.buffs, player);
 	const offersPartyBuffs = useAnyOffered(options.partyBuffs, player);
 	const offersDebuffs = useAnyOffered(options.debuffs, player);
@@ -107,8 +106,7 @@ export const SettingsTabBody = () => {
 	const itemSwapSlots = config.itemSwapSlots || [];
 	const hasOtherSettings = config.otherInputs.inputs.length > 0 || itemSwapSlots.length > 0;
 	const selector = useSelectorModalState();
-	// A gear planner never runs an encounter, so only the sections that change the character's stats are shown:
-	// no encounter, debuffs or saved encounters, and no potions or explosives.
+	// With simulation disabled, only sections that change the character's stats are shown.
 	const gearPlanner = host.simDisabled;
 
 	return (
@@ -135,9 +133,7 @@ export const SettingsTabBody = () => {
 				<TabPanelColumns.Col>
 					{ready && (
 						<>
-							{config.sections?.map(section => (
-								<CustomSection key={section.id} section={section} />
-							))}
+							{!gearPlanner && config.sections?.map(section => <CustomSection key={section.id} section={section} />)}
 							<ContentBlock
 								rootDataAttributes={{ 'data-block': 'consumes-settings' }}
 								config={{ header: { title: i18n.t('settings_tab.consumables.title') } }}

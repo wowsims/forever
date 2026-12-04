@@ -12,9 +12,7 @@ import { useDrStickySlot } from './context/DrStickySlotContext';
 import type { DetailedResultsViewProps } from './DetailedResults';
 import type { DetailedResultsTabConfig } from './utils';
 
-// The picker is `ResultsFilter`'s test to cover; what this pane owns is the selection, so the filter is
-// reduced to a button that reports one. Everything else in the module — `ALL_UNITS`, `hasTarget`,
-// `simResultFilter` — is the real thing.
+// What this pane owns is the selection, so the filter is reduced to a button that reports one.
 vi.mock('../ResultsFilter', async importOriginal => ({
 	...(await importOriginal<typeof import('../ResultsFilter')>()),
 	ResultsFilter: ({ target, onTargetChange }: { target: number; onTargetChange: (target: number) => void }) => (
@@ -26,11 +24,16 @@ vi.mock('../ResultsFilter', async importOriginal => ({
 const run = vi.hoisted(() => ({ targets: 3 }));
 vi.mock('@sim/proto/sim_result', async importOriginal => ({
 	...(await importOriginal<typeof import('@sim/proto/sim_result')>()),
-	SimResult: { fromProto: () => Promise.resolve({ getTargets: () => Array.from({ length: run.targets }, (_, index) => ({ index })) }) },
+	SimResult: {
+		fromProto: () =>
+			Promise.resolve({
+				getTargets: () => Array.from({ length: run.targets }, (_, index) => ({ index })),
+				getRaidIndexedPlayers: () => [],
+			}),
+	},
 }));
 
-// Every pane below is React now, so they are prop readers rather than islands: what this pane owes
-// each is `active`, which is what their own deferral is built on.
+// What this pane owes each pane below is `active`, which is what their own deferral is built on.
 const panes = vi.hoisted(() => ({ log: [] as Array<boolean>, timeline: [] as Array<boolean>, movement: [] as Array<boolean> }));
 vi.mock('../LogRunner', () => ({
 	LogRunner: ({ active }: { active: boolean }) => {
@@ -88,10 +91,12 @@ let currentChangeEmitter: Emitter<void>;
 
 let runData: unknown = null;
 
-const renderPane = () =>
+const renderPane = (isHealingSpec = false) =>
 	renderWithHost(<DetailedResults resultsManager={{ currentChangeEmitter, getRunData: () => runData } as never} />, {
+		player: { getPlayerSpec: () => ({ isHealingSpec }) },
 		sim: {
 			store: createSimStore(),
+			raid: { getPlayer: () => null },
 			getShowDamageMetrics: () => metrics.damage,
 			getShowThreatMetrics: () => metrics.threat,
 			getShowHealingMetrics: () => metrics.healing,
@@ -151,6 +156,15 @@ describe('DetailedResults', () => {
 		expect(container.querySelectorAll('#movementTab .movement-root')).toHaveLength(1);
 	});
 
+	it('opens the healing pane for a healer, even while the damage tab shows', () => {
+		metrics.healing = true;
+		const { container } = renderPane(true);
+		expect(tabButton(container, 'damageTab')).toBeTruthy();
+		expect(tabButton(container, 'healingTab').getAttribute('aria-selected')).toBe('true');
+		expect(container.querySelector<HTMLElement>('#healingTab')!.hidden).toBe(false);
+		expect(container.querySelector<HTMLElement>('#damageTab')!.hidden).toBe(true);
+	});
+
 	it('holds every metrics table in its own tab, under its own root', () => {
 		metrics.threat = true;
 		metrics.healing = true;
@@ -174,7 +188,6 @@ describe('DetailedResults', () => {
 		expect(container.querySelector('[data-testid="dr-root"]')!.hasAttribute('data-no-results')).toBe(false);
 	});
 
-	// What `onTabShown` was to an island, `active` is to every pane that defers its work.
 	it.each([
 		['log', 'logTab'],
 		['timeline', 'timelineTab'],

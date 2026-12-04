@@ -17,10 +17,7 @@ export default defineSpec<Spec.SpecDpsPriest>({
 	className: 'priest-sim-ui',
 	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Priest),
 	// List any known bugs / issues here and they'll be shown on the site.
-	knownIssues: [
-		'Some items may display and use stats a litle higher than their original value.',
-		'Procs from Weapons, Trinkets and other Items are not yet supported',
-	],
+	knownIssues: ['Some items may display and use stats a litle higher than their original value.'],
 
 	// All stats for which EP should be calculated.
 	epStats: [

@@ -18,12 +18,10 @@ import (
 // The mirror is not what keeps a generated file that does not compile from stopping the generator
 // that rewrites it: this package imports the store for the item-proc routing in gen_effects.go, so
 // a store that does not build takes gen_spelldata down with it. What keeps one out of the tree is
-// the overlay gate in spelldata_write.go, which writes nothing until the sim compiles against the
-// rendered files.
+// the overlay gate in spelldata_write.go.
 //
-// Every value is the game files' own column, in the game files' units - the conversions live in the
-// store's accessors - and the float fields are kept as the DB states them so the emitted number is
-// the one the tooltip resolves from in game.
+// Every value is the game files' own column, in the game files' units, and the float fields are kept
+// as the DB states them so the emitted number is the one the tooltip resolves from in game.
 type storeSpell struct {
 	ID   int32
 	Name string
@@ -52,7 +50,7 @@ type storeSpell struct {
 	ProcFlags   [2]uint32
 	ICDMs       int32
 
-	// Procs per minute, which no game files row states: it is here only when an override supplies it.
+	// Procs per minute: SpellProcsPerMinute where the spell names one, else an override's.
 	RPPM float64
 
 	// A flat threat bonus for a spell the game files state no E_THREAT effect on, from an override.
@@ -88,9 +86,9 @@ type storeSpell struct {
 	Labels []int16
 	RefIDs []int32
 
-	// Read off Spell.Description_lang by spelldata_hints.go rather than out of a column: the
-	// tooltip's wording is what says whether ProcChance is a roll at all, which effect holds it, and
-	// whether the damage is split among the targets.
+	// Read off Spell.Description_lang by spelldata_hints.go: the tooltip's wording is what says
+	// whether ProcChance is a roll at all, which effect holds it, and whether the damage is split
+	// among the targets.
 	ProcChanceSource storeProcChanceSource
 	ProcChanceEffect int8
 	ProcHint         core.ProcHint
@@ -230,6 +228,7 @@ type auraOptionRow struct {
 	ProcFlags        [2]uint32
 	ICDMs            int32
 	ProcsPerMinuteID int32
+	ProcsPerMinute   float64 `json:",omitempty"` // SpellProcsPerMinute.BaseProcRate of the id above.
 }
 
 type interruptRow struct {
@@ -282,8 +281,8 @@ func newSpellTables() *spellTables {
 	}
 }
 
-// A spell's rows exist once per difficulty on a few hundred spells - 29213 caps 20 targets at
-// difficulty 0 and 10 at 186 - and difficulty 0 is the one the sim plays.
+// A spell's rows exist once per difficulty on a few hundred spells, and difficulty 0 is the one the
+// sim plays.
 func loadSpellTables(db *sql.DB) (*spellTables, error) {
 	t := newSpellTables()
 	for _, load := range []func(*sql.DB) error{
@@ -330,7 +329,7 @@ func (t *spellTables) row(id int32) storeSpell {
 	a := t.AuraOptions[id]
 	s.MaxStack, s.ProcChance, s.ProcCharges = a.MaxStack, a.ProcChance, a.ProcCharges
 	s.ProcFlags, s.ICDMs = a.ProcFlags, a.ICDMs
-	s.procsPerMinuteID = a.ProcsPerMinuteID
+	s.procsPerMinuteID, s.RPPM = a.ProcsPerMinuteID, a.ProcsPerMinute
 
 	s.ClassFlags = t.ClassOptions[id]
 
@@ -359,9 +358,6 @@ func (t *spellTables) row(id int32) storeSpell {
 	// nothing, since the same bit is a different spell in each family. The family is carried only
 	// where the effect states a mask, because Matches needs an overlapping mask word as well and a
 	// family on its own can never produce one.
-	//
-	// The spell's levels go onto every effect for the same reason the family does: the amount an
-	// effect scales to is priced from them, and the effect is what the caller holds.
 	s.Effects = make([]storeEffect, len(t.Effects[id]))
 	copy(s.Effects, t.Effects[id])
 	for i := range s.Effects {
@@ -497,21 +493,47 @@ func (t *spellTables) loadAuraOptions(db *sql.DB) error {
 	// ProcTypeMask_0 and _1 are generated columns over the JSON array, so they are named here rather
 	// than reached through SELECT *.
 	return eachRow(db, `
-		SELECT SpellID, COALESCE(CumulativeAura, 0), COALESCE(ProcChance, 0), COALESCE(ProcCharges, 0),
-		       COALESCE(ProcTypeMask_0, 0), COALESCE(ProcTypeMask_1, 0), COALESCE(ProcCategoryRecovery, 0),
-		       COALESCE(SpellProcsPerMinuteID, 0)
-		FROM SpellAuraOptions WHERE DifficultyID = 0 ORDER BY SpellID`, func(rows *sql.Rows) error {
+		SELECT o.SpellID, COALESCE(o.CumulativeAura, 0), COALESCE(o.ProcChance, 0), COALESCE(o.ProcCharges, 0),
+		       COALESCE(o.ProcTypeMask_0, 0), COALESCE(o.ProcTypeMask_1, 0), COALESCE(o.ProcCategoryRecovery, 0),
+		       COALESCE(o.SpellProcsPerMinuteID, 0), p.BaseProcRate, COALESCE(p.Flags, 0),
+		       (SELECT COUNT(*) FROM SpellProcsPerMinuteMod m WHERE m.SpellProcsPerMinuteID = o.SpellProcsPerMinuteID)
+		FROM SpellAuraOptions o LEFT JOIN SpellProcsPerMinute p ON p.ID = o.SpellProcsPerMinuteID
+		WHERE o.DifficultyID = 0 ORDER BY o.SpellID`, func(rows *sql.Rows) error {
 		var id int32
 		var a auraOptionRow
-		var chance, mask0, mask1 int64
+		var chance, mask0, mask1, flags, mods int64
+		var rate sql.NullFloat64
 		if err := rows.Scan(&id, &a.MaxStack, &chance, &a.ProcCharges, &mask0, &mask1, &a.ICDMs,
-			&a.ProcsPerMinuteID); err != nil {
+			&a.ProcsPerMinuteID, &rate, &flags, &mods); err != nil {
 			return err
 		}
 		a.ProcChance = uint8(chance)
 		a.ProcFlags = [2]uint32{uint32(mask0), uint32(mask1)}
+		if a.ProcsPerMinuteID != 0 {
+			if err := checkProcsPerMinute(id, a.ProcsPerMinuteID, rate, flags, mods); err != nil {
+				return err
+			}
+			a.ProcsPerMinute = rate.Float64
+		}
 		return putOnce(t.AuraOptions, id, a, "SpellAuraOptions rows at difficulty 0")
 	})
+}
+
+// Stops the generator on a per-minute rate the sim cannot roll: no rate, a modifier, or a flag other than
+// 1, whose meaning is unknown and which the sim ignores.
+func checkProcsPerMinute(spellID, rateID int32, rate sql.NullFloat64, flags, mods int64) error {
+	switch {
+	case !rate.Valid:
+		return fmt.Errorf("spell %d names SpellProcsPerMinute %d, which has no row", spellID, rateID)
+	case rate.Float64 <= 0:
+		return fmt.Errorf("spell %d names SpellProcsPerMinute %d, whose BaseProcRate is %v", spellID, rateID, rate.Float64)
+	case flags&^1 != 0:
+		return fmt.Errorf("spell %d names SpellProcsPerMinute %d, whose Flags %#x the sim does not model", spellID, rateID, flags)
+	case mods != 0:
+		return fmt.Errorf("spell %d names SpellProcsPerMinute %d, which has %d SpellProcsPerMinuteMod rows the sim does not model",
+			spellID, rateID, mods)
+	}
+	return nil
 }
 
 func (t *spellTables) loadClassOptions(db *sql.DB) error {
@@ -752,9 +774,8 @@ const enchantSlotsCTE = `
 		UNION ALL SELECT ID, Effect_2, EffectPointsMin_2, EffectArg_2 FROM SpellItemEnchantment)`
 
 // The equip spells (Effect 3) of each SpellItemEnchantment row that answer a hit, with the
-// E_ENCHANT_ITEM spell granting the enchant. Several spells can grant one enchant - a recipe
-// re-taught by a later expansion - and several enchants can share an equip spell; the lowest grant
-// is the one kept, as enchantGrantEffects keeps it.
+// E_ENCHANT_ITEM spell granting the enchant. Several spells can grant one enchant and several
+// enchants can share an equip spell; the lowest grant is the one kept, as enchantGrantEffects keeps it.
 func (t *spellTables) loadEnchantGrants(db *sql.DB) error {
 	auras := make([]string, len(dbc.EnchantProcAuras))
 	for i, aura := range dbc.EnchantProcAuras {

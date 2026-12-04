@@ -37,7 +37,7 @@ type DynamicHealingTakenModifier func(sim *Simulation, spell *Spell, result *Spe
 type GetSpellDamageValue func(spell *Spell, target *Unit) float64
 type GetAttackPowerValue func(spell *Spell, target *Unit) float64
 
-// Unit is an abstraction of a Character/Boss/Pet/etc, containing functionality
+// An abstraction of a Character/Boss/Pet/etc, containing functionality
 // shared by all of them.
 type Unit struct {
 	Type UnitType
@@ -65,7 +65,6 @@ type Unit struct {
 	CreatureFamily proto.CreatureFamily
 
 	// Amount of time it takes for the human agent to react to in-game events.
-	// Used by certain APL values and actions.
 	ReactionTime    time.Duration
 	reactionTimeMax time.Duration // Above the reaction the settings give, ReactionTime is drawn evenly between the two.
 	reactionTimeMin time.Duration // The reaction the settings give.
@@ -74,8 +73,7 @@ type Unit struct {
 	// Amount of time following a post-GCD channel tick, to when the next action can be performed.
 	ChannelClipDelay time.Duration
 
-	// How far this unit is from its target(s). Measured in yards, this is used
-	// for calculating spell travel time for certain spells.
+	// How far this unit is from its target(s). Measured in yards.
 	StartDistanceFromTarget float64
 	DistanceFromTarget      float64
 	Moving                  bool
@@ -165,7 +163,7 @@ type Unit struct {
 	DynamicCastSpeedPets   []*Pet
 	RegenInheritancePets   []*Pet
 
-	// AutoAttacks is the manager for auto attack swings.
+	// The manager for auto attack swings.
 	// Must be enabled to use, with "EnableAutoAttacks()".
 	AutoAttacks AutoAttacks
 	Wand        *Wand // Set by EnableWand for a unit that can shoot a wand.
@@ -183,6 +181,8 @@ type Unit struct {
 
 	AttackTables                 []*AttackTable
 	mobTypeBonuses               map[proto.MobType]*mobTypeBonus
+	versusSources                []*versusSource
+	versusEffects                []*proto.VersusEffect // The versus effects of the unit's sources, for the stats sheet.
 	DynamicDamageTakenModifiers  []DynamicDamageTakenModifier
 	DynamicHealingTakenModifiers []DynamicHealingTakenModifier
 	Blockhandler                 func(sim *Simulation, spell *Spell, result *SpellResult)
@@ -264,7 +264,7 @@ func (unit *Unit) getSpellDamageValueImpl(spell *Spell, _ *Unit) float64 {
 }
 
 func (unit *Unit) getAttackPowerValueImpl(spell *Spell, target *Unit) float64 {
-	return unit.GetStat(stats.AttackPower) + target.PseudoStats.BonusAttackPower + spell.Unit.AttackTables[target.UnitIndex].MobTypeBonusStats[target.MobType][stats.AttackPower]
+	return unit.GetStat(stats.AttackPower) + target.PseudoStats.BonusAttackPower + spell.VersusStat(target, stats.AttackPower)
 }
 
 // Units can be disabled for several reasons:
@@ -344,8 +344,7 @@ func (unit *Unit) AddDynamicHealingTakenModifier(dhtm DynamicHealingTakenModifie
 	unit.DynamicHealingTakenModifiers = append(unit.DynamicHealingTakenModifiers, dhtm)
 }
 
-// AddReducedCritTakenPercent adds to the base crit reduction and recalculates the total.
-// Use this for dynamic changes during simulation (e.g., auras).
+// Adds to the base crit reduction and recalculates the total.
 func (unit *Unit) AddReducedCritTakenPercent(amount float64) {
 	unit.PseudoStats.BaseReducedCritTakenPercent += amount
 	unit.updateReducedCritTakenPercent()
@@ -408,9 +407,7 @@ func (unit *Unit) addStatsDynamic(sim *Simulation, bonus *stats.Stats) {
 
 	if !unit.Env.MeasuringStats || unit.Env.State == Finalized {
 		// Recompute the full total rather than applying dependencies to the
-		// delta: floored stats are only path-independent as floor(newTotal) -
-		// floor(oldTotal), while flooring per-delta would drift on every
-		// aura gain/expire cycle.
+		// delta: flooring per-delta would drift on every aura gain/expire cycle.
 		old := &unit.stats
 		*bonus = unit.statsWithoutDeps
 		unit.StatDependencyManager.ApplyStatDependenciesInPlace(bonus)
@@ -435,14 +432,35 @@ func (unit *Unit) AddStatDynamic(sim *Simulation, stat stats.Stat, amount float6
 	unit.addStatsDynamic(sim, &bonus)
 }
 
+var prepullActionID = ActionID{OtherID: proto.OtherAction_OtherActionPrepull}
+
+// The current amount of a resource after its maximum moved by change, capped at the new maximum. Before the
+// pull the current amount moves by as much, as the player tops up before the pull (R-0060), and the log
+// shows the move as a gain or spend from the prepull.
+func (unit *Unit) followMaxResource(sim *Simulation, name string, current, change, maximum float64) float64 {
+	if sim.CurrentTime >= 0 {
+		return min(current, maximum)
+	}
+	moved := min(max(0, current+change), maximum)
+	if sim.Log != nil && moved != current {
+		verb := Ternary(moved > current, "Gained", "Spent")
+		unit.Log(sim, "%s %0.3f %s from %s (%0.3f --> %0.3f) of %0.0f total.", verb, math.Abs(moved-current), name, prepullActionID, current, moved, maximum)
+	}
+	return moved
+}
+
 func (unit *Unit) processDynamicBonus(sim *Simulation, bonus *stats.Stats) {
 	if bonus[stats.MP5] != 0 || bonus[stats.Intellect] != 0 || bonus[stats.Spirit] != 0 {
 		unit.UpdateManaRegenRates(sim)
 	}
 	if bonus[stats.Mana] != 0 && unit.HasManaBar() {
-		if unit.CurrentMana() > unit.MaxMana() {
-			unit.currentMana = unit.MaxMana()
-		}
+		unit.currentMana = unit.followMaxResource(sim, "mana", unit.currentMana, bonus[stats.Mana], unit.MaxMana())
+	}
+	if bonus[stats.Health] != 0 && unit.HasHealthBar() {
+		unit.currentHealth = unit.followMaxResource(sim, "health", unit.currentHealth, bonus[stats.Health], unit.MaxHealth())
+	}
+	if (bonus[stats.Health] != 0 || bonus[stats.HP5] != 0 || bonus[stats.Spirit] != 0) && unit.HasHealthBar() {
+		unit.wakeHealthRegen(sim)
 	}
 	if bonus[stats.HasteRating] != 0 {
 		unit.updateAttackSpeed()
@@ -626,10 +644,7 @@ func (unit *Unit) Armor() float64 {
 	return unit.PseudoStats.ArmorMultiplier * unit.stats[stats.Armor]
 }
 
-// A block takes off a whole number: in game every partial block takes exactly the sheet's block value,
-// floor(shield + max(0, Strength x 0.05 - 1)) (EV-0045). Flooring the Strength part alone gives the same number
-// while the shield's part is whole; the two differ only under a BlockValueMultiplier, where which one the game
-// floors is not measured, so the whole is floored.
+// Block value in EV-0045.
 func (unit *Unit) BlockDamageReduction() float64 {
 	return math.Floor(max(0, unit.stats[stats.Strength]*unit.PseudoStats.BlockValuePerStrength-1) + unit.stats[stats.BlockValue]*unit.PseudoStats.BlockValueMultiplier)
 }
@@ -817,16 +832,13 @@ var RatingChannelTable = []RatingChannels{
 	},
 }
 
-// The classes whose Ranged Hit % never falls back to hit rating: a warrior's Thunder Clap rolls spell hit, a shaman has
-// no ranged attack, and the paladin specs weigh the ranged hit Judgement of Righteousness, Judgement of Fury and Hammer
-// of Wrath roll as Ranged Hit % of its own. CLASSES_WITHOUT_RANGED_HIT_FALLBACK in ui/sim/proto/stats.ts is the UI's copy; the two are kept in sync
-// by hand.
-var ClassesWithoutRangedHitFallback = []proto.Class{proto.Class_ClassWarrior, proto.Class_ClassPaladin, proto.Class_ClassShaman}
-
-// Whether EP falls back to a rating's weight for a channel percent the weights leave at 0. For a class in
-// ClassesWithoutRangedHitFallback, hit that reaches ranged attacks alone is worth only the Ranged Hit % weight.
-func ChannelHasEPFallback(pseudoStat proto.PseudoStat, class proto.Class) bool {
-	return pseudoStat != proto.PseudoStat_PseudoStatRangedHitPercent || !slices.Contains(ClassesWithoutRangedHitFallback, class)
+// Whether EP falls back to the rating's weight for a channel percent the weights leave at 0: where epChannels, the
+// channel percents the spec shows, list it, or where they list none of the rating's channels. channelHasEPFallback in
+// ui/sim/proto/stats.ts is the UI's copy of the rule; the two are kept in sync by hand.
+func (channels RatingChannels) ChannelHasEPFallback(pseudoStat proto.PseudoStat, epChannels []proto.PseudoStat) bool {
+	return slices.Contains(epChannels, pseudoStat) || !slices.ContainsFunc(channels.Channels(), func(channel proto.PseudoStat) bool {
+		return slices.Contains(epChannels, channel)
+	})
 }
 
 // The channels of a rating, and whether RatingChannelTable lists it.

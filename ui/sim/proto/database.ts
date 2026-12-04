@@ -325,10 +325,11 @@ export class Database {
 		return new ItemSwapGear(gearMap);
 	}
 
+	// Takes either the spell the enchant grants or one that puts it on an item.
 	enchantSpellIdToEnchant(enchantSpellId: number): Enchant | undefined {
 		const enchant = Object.values(this.enchantsBySlot)
 			.flat()
-			.find(enchant => enchant.spellId == enchantSpellId);
+			.find(enchant => enchant.spellId == enchantSpellId || enchant.applySpellIds.includes(enchantSpellId));
 		return enchant;
 	}
 

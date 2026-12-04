@@ -15,17 +15,33 @@ export enum SimRequest {
 	statWeightsAsync = 'statWeightsAsync',
 	statWeightRequests = 'statWeightRequests',
 	statWeightCompute = 'statWeightCompute',
-	statWeightTopUpPlan = 'statWeightTopUpPlan',
-	raidSimRequestSplit = 'raidSimRequestSplit',
-	raidSimResultCombination = 'raidSimResultCombination',
+	statSweepAsync = 'statSweepAsync',
+	statSweepRequests = 'statSweepRequests',
+	roundDecide = 'roundDecide',
+	resolvePresims = 'resolvePresims',
 	abortById = 'abortById',
 	simlParse = 'simlParse',
 	simlPrint = 'simlPrint',
+
+	// A Batch ranking's session, held in one wasm worker.
+	bulkRankingOpen = 'bulkRankingOpen',
+	bulkRankingDecide = 'bulkRankingDecide',
+	bulkRankingClose = 'bulkRankingClose',
+
+	// A single sim's combination session, held in one wasm worker.
+	raidSimResultCombinationOpen = 'raidSimResultCombinationOpen',
+	raidSimResultCombinationAdd = 'raidSimResultCombinationAdd',
+	raidSimResultCombinationClose = 'raidSimResultCombinationClose',
 }
 
-// The endpoints that run asynchronously (progress-id handshake + progress polling). Single
-// source for the async/sync split; the HTTP worker derives its routing from this list.
-export const ASYNC_SIM_REQUESTS = [SimRequest.raidSimAsync, SimRequest.statWeightsAsync, SimRequest.bulkSimAsync, SimRequest.reforgeOptimizeAsync] as const;
+// The endpoints that run asynchronously (progress-id handshake + progress polling).
+export const ASYNC_SIM_REQUESTS = [
+	SimRequest.raidSimAsync,
+	SimRequest.statWeightsAsync,
+	SimRequest.statSweepAsync,
+	SimRequest.bulkSimAsync,
+	SimRequest.reforgeOptimizeAsync,
+] as const;
 export type AsyncSimRequest = (typeof ASYNC_SIM_REQUESTS)[number];
 
 /**
@@ -47,8 +63,8 @@ export interface WorkerReceiveMessageSimRequest extends Required<WorkerReceiveMe
 	msg: SimRequest;
 }
 
-// Reply to a worker's wasmModuleRequest: the compiled sim module, fetched and compiled once
-// on the main thread and shared with every wasm worker via structured clone.
+// Reply to a worker's wasmModuleRequest: the compiled sim module, shared with every wasm worker
+// via structured clone.
 export interface WorkerReceiveMessageWasmModule {
 	msg: 'wasmModule';
 	module: WebAssembly.Module;

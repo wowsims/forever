@@ -36,10 +36,10 @@ export const ConnectedIconEnumPicker = <ModObject, T>({ modObject, config, testI
 		},
 	);
 
-	// Only the selection shows until the menu first opens, so the other options fill then, and a hidden
-	// option never does. The selection keeps its own icon, so the swatch does not blank while the
-	// options fill. Each opening renders again, so values given as a function are read afresh. Every shown
-	// option's buff tooltip resolves from the start, so the first opening does not blank the selection's.
+	// Only the selection shows until the menu first opens, so the other options fill then. The selection
+	// keeps its own icon, so the swatch does not blank while the options fill. Each opening renders again,
+	// so values given as a function are read afresh. Every shown option's buff tooltip resolves from the
+	// start, so the first opening does not blank the selection's.
 	const [openings, setOpenings] = useState(0);
 	const selected = values.find(valueConfig => config.equals(valueConfig.value, value));
 	const [selectedIcon] = useActionIds([selected && shows(selected) ? selected.actionId : undefined]);
@@ -84,6 +84,7 @@ export const ConnectedIconEnumPicker = <ModObject, T>({ modObject, config, testI
 			{...overwrittenOf(config, modObject, value)}
 			direction={config.direction}
 			numColumns={typeof config.numColumns === 'function' ? config.numColumns(modObject) : config.numColumns}
+			footer={config.footer}
 			onOpenChange={open => {
 				if (open) setOpenings(count => count + 1);
 			}}

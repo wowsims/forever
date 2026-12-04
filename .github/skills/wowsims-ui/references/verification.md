@@ -74,7 +74,9 @@ List the opt-outs with `/usr/bin/grep -rn "smoke: false" ui --include=*.stories.
   `make ui/generated/proto/api.ts go-to-ts`, a `go build` of `wowsimcli` exported as `WOWSIMCLI` for the SIML imports
   (`running-locally.md`), `type-check`, the SIML extension's `npm run check` and `npm test` in `tools/vscode-apl`,
   `storybook:build`, and `make dist/forever/.dirstamp`, with `BUILD_COMMIT` set to the pull request's head so the page's
-  release names it rather than the merge commit. A pull request from this
+  release names it rather than the merge commit. Called with `site-artifact`, it uploads `dist/forever` as the `site`
+  artifact that `deploy.yml` deploys and `release.yml` embeds; `icons` and `wasm-opt` add the decoded icons and a
+  `lib.wasm` optimized by `wasm-opt`. A pull request from this
   repository then gets its build deployed as a Cloudflare Pages preview at a hashed `*.wowsims-forever.pages.dev`
   address, linked from one comment on the pull request; fork pull requests skip it. `preview_cleanup.yml` deletes the
   deployments when the pull request closes.
@@ -142,7 +144,7 @@ unit test, so such a test asserts `inert` and the refused focus, and a real brow
 `AplEntryView` (`ui/features/apl/components/AplEntryView/`) is the case that hit it.
 
 The wasm worker. The pool's unit tests stub `Worker`, and a stub that answers with `outputData` on the request channel
-answers the way the HTTP worker does. The wasm worker's `raidSimAsync` and `statWeightsAsync` answer `undefined` there
+answers the way the HTTP worker does. The wasm worker's `raidSimAsync`, `statWeightsAsync` and `statSweepAsync` answer `undefined` there
 and send their result as progress, and a panic no handler recovers exits its Go runtime in the middle of a call. A
 change to how `ui/worker/` or `ui/sim/workers/` reads an answer gives the stub the wasm worker's shape in a test, and is
 run on a `lib.wasm` built from the tree: a raid sim and stat weights on a spec page, and the PR says what came back.
@@ -169,3 +171,8 @@ processes at once.
 `bin/wowsimcli` goes stale without a word. The SIML plugin runs it whenever the file exists and never checks its age, so
 after a change to Go or `sim/siml/names.json`, vitest fails on `.siml` imports with wrong-type and unknown-field errors
 that point at no real fault. Run `make bin/wowsimcli` before vitest (`running-locally.md`).
+
+vitest's module cache (`node_modules/.vitest-cache`) keeps a `.siml` import as the `wowsimcli` that first read it wrote
+it. When a merge changes what the CLI writes for a file that did not change (a new `Stat` lengthens every stats list),
+a fresh `wowsimcli` alone still fails, in `ui/app/apply_build_files.test.ts` with a list one entry short: delete
+`node_modules/.vitest-cache` and rerun.

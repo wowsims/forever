@@ -5,10 +5,16 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Granted by the Conflagrate talent: ignites the warlock's own Immolate and consumes it, unless Shadow and
-// Flame keeps it burning. The 10 sec cooldown is the row's category cooldown.
+// Every rank, for downranking, with rank 6 last. Rank 1 is the talent's own spell.
 func (warlock *Warlock) registerConflagrate() {
-	rankedSpell := spellData.Conflagrate.ByID(18932)
+	spellData.Conflagrate.Trained().Each(func(_ int32, rankedSpell *spelldata.Spell) {
+		warlock.Conflagrate = warlock.registerConflagrateRank(rankedSpell)
+	})
+}
+
+// Granted by the Conflagrate talent: ignites the warlock's own Immolate and consumes it, unless Shadow and
+// Flame keeps it burning.
+func (warlock *Warlock) registerConflagrateRank(rankedSpell *spelldata.Spell) *core.Spell {
 	conflagrateHit := rankedSpell.DamageEffect()
 
 	config := spelldata.SpellConfig(&warlock.Unit, rankedSpell, spelldata.Magic(core.ProcMaskSpellDamage))
@@ -27,10 +33,10 @@ func (warlock *Warlock) registerConflagrate() {
 		}
 	}
 
-	// Calculate expected damage from the row's average hit
+	// Calculate expected damage from the spell's average hit
 	config.ExpectedInitialDamage = func(sim *core.Simulation, target *core.Unit, spell *core.Spell, _ bool) *core.SpellResult {
 		return spell.CalcDamage(sim, target, conflagrateHit.Average(), spell.OutcomeExpectedMagicCrit)
 	}
 
-	warlock.Conflagrate = warlock.RegisterSpell(config)
+	return warlock.RegisterSpell(config)
 }

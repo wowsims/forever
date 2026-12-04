@@ -13,7 +13,7 @@ func applyRaceEffects(agent Agent) {
 	switch character.Race {
 	case proto.Race_RaceDwarf:
 		character.AddStats(stats.Stats{stats.PhysicalHitPercent: 1, stats.SpellHitPercent: 1}) // Artisan's Precision
-		applyDamageVersus(character, proto.MobType_MobTypeBeast)
+		applyDamageVersus(character, 1259721, proto.MobType_MobTypeBeast)                      // Big Game Hunter
 
 		actionID := ActionID{SpellID: 20594}
 
@@ -77,6 +77,7 @@ func applyRaceEffects(agent Agent) {
 
 		bloodFuryID := ActionID{SpellID: 20572}
 
+		// Blood Fury's spell power part raises each school's spell damage too (EV-0238).
 		bloodFuryAura := character.NewTemporaryStatMultiplierAura(Aura{
 			Label:    "Blood Fury",
 			ActionID: bloodFuryID,
@@ -85,6 +86,12 @@ func applyRaceEffects(agent Agent) {
 			{Stat: stats.AttackPower, Multiplier: 1.1},
 			{Stat: stats.RangedAttackPower, Multiplier: 1.1},
 			{Stat: stats.SpellDamage, Multiplier: 1.1},
+			{Stat: stats.ArcaneDamage, Multiplier: 1.1},
+			{Stat: stats.FireDamage, Multiplier: 1.1},
+			{Stat: stats.FrostDamage, Multiplier: 1.1},
+			{Stat: stats.HolyDamage, Multiplier: 1.1},
+			{Stat: stats.NatureDamage, Multiplier: 1.1},
+			{Stat: stats.ShadowDamage, Multiplier: 1.1},
 			{Stat: stats.HealingPower, Multiplier: 1.1},
 		})
 
@@ -158,7 +165,12 @@ func applyRaceEffects(agent Agent) {
 		// Endurance 20550 scales all health, flat health added later included (EV-0037).
 		character.MultiplyStat(stats.Health, 1.05)
 	case proto.Race_RaceTroll:
-		applyDamageVersus(character, proto.MobType_MobTypeBeast)
+		applyDamageVersus(character, 20557, proto.MobType_MobTypeBeast) // Beast Slaying
+
+		// Regeneration 20555: "Health regeneration rate increased by 20%. In addition, 20% of total Health regeneration
+		// will continue during combat." The game files' values, typed in here; the logs read 0.20 of the Troll's own
+		// out-of-combat tick in combat (EV-0158).
+		character.healthBar.regenerateSpiritInCombat(character.Class, 0.2*1.2)
 
 		actionID := ActionID{SpellID: 20554}
 
@@ -223,7 +235,7 @@ func applyRaceEffects(agent Agent) {
 const innervateTag = "Innervate"
 
 func applySkyborneSharedRacials(character *Character) {
-	applyDamageVersus(character, proto.MobType_MobTypeElemental)
+	applyDamageVersus(character, 1259707, proto.MobType_MobTypeElemental) // Elemental Insight
 
 	character.PseudoStats.AttackSpeedMultiplier *= 1.02
 	character.PseudoStats.CastSpeedMultiplier *= 1.02
@@ -274,11 +286,10 @@ func registerSkyborneCasts(character *Character, spellID int32, castTime time.Du
 	return aura
 }
 
-// Command raises the damage of hunter and warlock pets by 5%. Its rows, 20576 for the hunter and 20575 for
-// the warlock, add a flat 5 to every effect of Tamed Pet Passive (8875 hunter, 18727 to 18730 warlock),
-// whose one effect is A_MOD_DAMAGE_PERCENT_DONE 0 on every school. The spell store carries neither the
-// rows nor the passives, so the 5% is applied here. The pets exist from construction, and a pet's
-// PseudoStats set after finalize do not survive a reset.
+// Command's rows, 20576 for the hunter and 20575 for the warlock, add a flat 5 to every effect of Tamed
+// Pet Passive (8875 hunter, 18727 to 18730 warlock), whose one effect is A_MOD_DAMAGE_PERCENT_DONE 0 on
+// every school. The spell store carries neither the rows nor the passives, so the 5% is applied here.
+// The pets exist from construction, and a pet's PseudoStats set after finalize do not survive a reset.
 func applyCommand(character *Character) {
 	if character.Class != proto.Class_ClassHunter && character.Class != proto.Class_ClassWarlock {
 		return
@@ -289,11 +300,11 @@ func applyCommand(character *Character) {
 }
 
 // Beast Slaying 20557, Big Game Hunter 1259721 and Elemental Insight 1259707 state one effect, aura 168:
-// 5% damage against the creature type. Their rows carry no aura 547, the critical damage half that
+// 5% damage against the creature type. They state no aura 547, the critical damage half that
 // Humanoid Slaying 19151 states.
-func applyDamageVersus(character *Character, mobType proto.MobType) {
+func applyDamageVersus(character *Character, spellID int32, mobType proto.MobType) {
 	character.Env.RegisterPostFinalizeEffect(func() {
-		character.MultiplyDamageVersus(1.05, mobType)
+		character.MultiplyDamageVersus(ActionID{SpellID: spellID}, 1.05, mobType)
 	})
 }
 
@@ -308,8 +319,8 @@ func applyExpansiveMind(character *Character) {
 	}
 }
 
-// One class's Eureka! row: the class mask and the fraction of its idx0 SPELLMOD_COST, idx1
-// SPELLMOD_DAMAGE and idx2 SPELLMOD_DOT, zero where the row states no SPELLMOD_DOT, and the row's
+// One class's Eureka! spell: the class mask and the fraction of its idx0 SPELLMOD_COST, idx1
+// SPELLMOD_DAMAGE and idx2 SPELLMOD_DOT, zero where the spell states no SPELLMOD_DOT, and its
 // duration and cooldown.
 type EurekaMods struct {
 	CostFlags, DamageFlags, ChannelFlags ClassFlags
@@ -326,8 +337,8 @@ func RegisterEurekaMods(read func(spellID int32) EurekaMods) {
 }
 
 // Eureka! scopes its mods to each class's abilities by the game files' class masks, for as long as
-// the buff is up: idx0 of each row names the spells whose cost it lowers, idx1 the ones whose direct
-// damage it raises, and idx2, on the warlock and priest rows only, the channels whose ticks it raises.
+// the buff is up: idx0 of each spell names the spells whose cost it lowers, idx1 the ones whose direct
+// damage it raises, and idx2, on the warlock and priest spells only, the channels whose ticks it raises.
 // Other periodic damage takes no bonus. A tick takes the bonus when Eureka! is up as it lands, so a
 // channel started before the buff gains it and one running past its end loses it.
 // TODO: Ingame test needed: whether a channel still running when the buff runs out keeps the bonus to
@@ -409,7 +420,7 @@ func applyEureka(character *Character) {
 }
 
 // The drain takes no downrank scaling from a low-level trigger and no Shadow modifiers. Its amount (5%
-// of max health), chance and 15 s cooldown are the row's values, typed in here; the logs agree with
+// of max health), chance and 15 s cooldown are the game files' values, typed in here; the logs agree with
 // the cooldown (EV-0022).
 func applyTouchOfTheGrave(character *Character) {
 	auraID, procChance := int32(1260201), 0.3
@@ -418,11 +429,8 @@ func applyTouchOfTheGrave(character *Character) {
 		auraID, procChance = 1260189, 0.2
 	}
 
-	drainID := ActionID{SpellID: 1260198}
-	healthMetrics := character.NewHealthMetrics(drainID)
-
-	drain := character.RegisterSpell(SpellConfig{
-		ActionID:    drainID,
+	config := SpellConfig{
+		ActionID:    ActionID{SpellID: 1260198},
 		SpellSchool: SpellSchoolShadow,
 		DefenseType: DefenseTypeMagic,
 		ProcMask:    ProcMaskEmpty,
@@ -430,14 +438,13 @@ func applyTouchOfTheGrave(character *Character) {
 
 		DamageMultiplier: 1,
 		ThreatMultiplier: 1,
-
-		ApplyEffects: func(sim *Simulation, target *Unit, spell *Spell) {
-			result := spell.CalcAndDealDamage(sim, target, 0.05*spell.Unit.MaxHealth(), spell.OutcomeMagicHit)
-			if result.Landed() && spell.Unit.HasHealthBar() {
-				spell.Unit.GainHealth(sim, result.Damage, healthMetrics)
-			}
-		},
-	})
+	}
+	heal := character.RegisterLeechHeal(config)
+	config.ApplyEffects = func(sim *Simulation, target *Unit, spell *Spell) {
+		result := spell.CalcAndDealDamage(sim, target, 0.05*spell.Unit.MaxHealth(), spell.OutcomeMagicHit)
+		heal(sim, result.Damage)
+	}
+	drain := character.RegisterSpell(config)
 
 	character.MakeProcTriggerAura(ProcTrigger{
 		Name:       "Touch of the Grave",

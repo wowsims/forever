@@ -3,7 +3,7 @@ import type { ControlledProps, FieldFrameProps, ResolvedIcon } from '@ui-kit/Fie
 import { IconMenu, type IconSwatchProps } from '@ui-kit/IconSwatch';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
 import clsx from 'clsx';
-import { useId, useRef } from 'react';
+import { type ReactNode, useId, useRef } from 'react';
 
 import { resolvedIconStyle } from '../utils/icons';
 import { IconEnumOptionItem } from './IconEnumOption';
@@ -24,6 +24,8 @@ export interface IconEnumPickerProps<T>
 	/** The side the menu opens on. */
 	direction?: IconEnumPickerDirection;
 	numColumns?: number;
+	/** A last row across all the columns that stays in view while the options scroll. */
+	footer?: ReactNode;
 	onOpenChange?: (open: boolean) => void;
 }
 
@@ -36,6 +38,7 @@ export const IconEnumPicker = <T,>({
 	tooltip,
 	direction,
 	numColumns,
+	footer,
 	onOpenChange,
 	keptTooltip,
 	overwrittenTooltip,
@@ -72,8 +75,8 @@ export const IconEnumPicker = <T,>({
 				keptTooltip,
 				overwrittenTooltip,
 				overwrittenPartly,
-				// The value's text sits on the swatch, the way IconPicker's counter does: with one icon
-				// shared by every rank, the text is what tells the ranks apart.
+				// The value's text sits on the swatch: with one icon shared by every rank, the text is what
+				// tells the ranks apart.
 				text: selectedHidden ? undefined : selected?.text,
 				className: clsx('transition-none', !rooted && className),
 				testId: testId ?? 'icon-enum-picker-root',
@@ -94,6 +97,12 @@ export const IconEnumPicker = <T,>({
 			{options.map((option, index) => (
 				<IconEnumOptionItem key={index} option={option} tooltipId={tooltipId} onSelect={() => onChange(option.value)} />
 			))}
+			{footer && (
+				// No inline size of its own, so the menu stays as wide as its icons and the text wraps to fit.
+				<li role="none" className="sticky bottom-0 col-span-full bg-overlay contain-inline-size" data-testid="icon-enum-picker-footer">
+					{footer}
+				</li>
+			)}
 		</IconMenu>
 	);
 	const optionTooltip = tooltips && <Tooltip id={tooltipId} />;

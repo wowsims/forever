@@ -131,7 +131,7 @@ func TestBookRanksBesideTrainerRanks(t *testing.T) {
 	}
 }
 
-// An Arcane Missiles that Missile Barrage pays for keeps Clearcasting up; one it does not pay for spends it.
+// An Arcane Missiles that Missile Barrage pays for keeps Clearcasting up; one it does not pay for uses it.
 func TestMissileBarrageArcaneMissilesKeepsClearcasting(t *testing.T) {
 	for _, withBarrage := range []bool{true, false} {
 		sim, mage := newMageSim(ArcaneTalents)
@@ -152,8 +152,7 @@ func TestMissileBarrageArcaneMissilesKeepsClearcasting(t *testing.T) {
 	}
 }
 
-// An Arcane Blast hits with the Arcane Charge it adds: the mage's spell damage at the hit is above
-// what it was before the cast, and at the stack cap it is unchanged.
+// An Arcane Blast hits with the Arcane Charge it adds.
 func TestArcaneBlastHitsWithTheChargeItAdds(t *testing.T) {
 	sim, mage := newMageSimAgainst(ArcaneTalents, longEncounter(1))
 	target := mage.CurrentTarget
@@ -200,8 +199,7 @@ func TestArcaneBlastHitsWithTheChargeItAdds(t *testing.T) {
 	}
 }
 
-// A rotation of only Arcane Missiles procs Clearcasting at about the talent's chance per channel: the
-// channel start and its five missiles share that chance between them.
+// A rotation of only Arcane Missiles procs Clearcasting at about the talent's chance per channel.
 func TestArcaneMissilesSplitsClearcastingChance(t *testing.T) {
 	_, mage := newMageSim(ArcaneTalents)
 	chance := arcaneConcentrationChance(mage)
@@ -224,8 +222,7 @@ func TestArcaneMissilesSplitsClearcastingChance(t *testing.T) {
 	}
 }
 
-// The Arcane Missiles channel rolls Arcane Concentration once as it starts, before its first missile flies,
-// at a sixth of the talent's chance.
+// The Arcane Missiles channel rolls Arcane Concentration once as it starts, at a sixth of the talent's chance.
 func TestArcaneMissilesChannelStartProcsClearcasting(t *testing.T) {
 	sim, mage := newMageSimAgainst(ArcaneTalents, longEncounter(1))
 	target := mage.CurrentTarget
@@ -256,8 +253,7 @@ func TestArcaneMissilesChannelStartProcsClearcasting(t *testing.T) {
 	}
 }
 
-// The missiles of the Arcane Missiles channel are hits, so each rolls its partial resist against the
-// target's whole average resist where a channel's ticks roll against a tenth of it (EV-0142).
+// Missile partial resists in EV-0142.
 func TestArcaneMissilesMeetTheTargetsFullResistance(t *testing.T) {
 	sim, mage := newMageSimAgainst(ArcaneTalents, longEncounter(1))
 	target := mage.CurrentTarget
@@ -312,8 +308,8 @@ func TestFlamestrikeGroundTickProcsClearcastingOnce(t *testing.T) {
 	}
 }
 
-// A Blizzard tick is cast by the channel, so it rolls Arcane Concentration only when the tick's row is
-// flagged Not a Proc or the talent's row can proc from procs.
+// A Blizzard tick is cast by the channel, so it rolls Arcane Concentration only when the tick's spell is
+// flagged Not a Proc or the talent can proc from procs.
 func TestBlizzardTickRollsArcaneConcentrationAsTheRowsAllow(t *testing.T) {
 	sim, mage := newMageSimAgainst(ArcaneTalents, longEncounter(1))
 	var tick *core.Spell
@@ -346,7 +342,7 @@ func TestBlizzardTickRollsArcaneConcentrationAsTheRowsAllow(t *testing.T) {
 }
 
 // A Blizzard cast rolls Arcane Concentration once as the channel starts, however many enemies stand in the
-// area, after it spends Clearcasting, so a cast that spends the buff can come out with a new one.
+// area, after it uses Clearcasting, so a cast that uses the buff can come out with a new one.
 func TestBlizzardCastRollsArcaneConcentrationOncePerCast(t *testing.T) {
 	const casts = 400
 	regainsAgainst := func(targets int) (regains int) {
@@ -379,8 +375,42 @@ func TestBlizzardCastRollsArcaneConcentrationOncePerCast(t *testing.T) {
 	}
 }
 
-// A Blizzard cast rolls Draconic Infused Emblem 22268 once for each enemy in its area as the channel
-// starts, and its ticks roll none (EV-0115).
+// A Blizzard rank far under the mage's level never rolls Arcane Concentration at its cast (EV-0116).
+func TestBlizzardCastRollsNothingOffARankFarUnderTheMage(t *testing.T) {
+	const casts = 400
+	sim, mage := newMageSimAgainst(ArcaneTalents, longEncounter(1))
+	low, high := spellData.Blizzard.Rank(1), spellData.Blizzard.Highest()
+	if int32(low.SpellLevel)+32 > mage.Level || int32(high.SpellLevel)+12 < mage.Level {
+		t.Fatalf("the two ranks no longer sit at the ramp's ends: spell levels %d and %d", low.SpellLevel, high.SpellLevel)
+	}
+	gainsOf := func(rank *spelldata.Spell) (gains int) {
+		blizzard := mage.GetSpell(core.ActionID{SpellID: rank.ID})
+		manaMetrics := mage.NewManaMetrics(blizzard.ActionID)
+		for range casts {
+			mage.AddMana(sim, mage.MaxMana(), manaMetrics)
+			if !blizzard.Cast(sim, mage.CurrentTarget) {
+				t.Fatalf("Blizzard %d did not cast at %v", rank.ID, sim.CurrentTime)
+			}
+			stepFor(sim, 50*time.Millisecond)
+			if mage.ClearCasting.IsActive() {
+				gains++
+			}
+			blizzard.AOEDot().Deactivate(sim)
+			mage.ClearCasting.Deactivate(sim)
+			stepFor(sim, 1500*time.Millisecond)
+		}
+		return gains
+	}
+
+	if gains := gainsOf(low); gains != 0 {
+		t.Errorf("Blizzard's first rank came out with Clearcasting on %d of %d casts at level %d", gains, casts, mage.Level)
+	}
+	if gains := gainsOf(high); gains == 0 {
+		t.Errorf("%d casts of Blizzard's top rank and Clearcasting never procced", casts)
+	}
+}
+
+// Rolls per enemy in EV-0115.
 func TestBlizzardCastRollsDraconicInfusedEmblemPerEnemy(t *testing.T) {
 	const casts, enemies = 2000, 5
 	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotTrinket1+1)
@@ -431,8 +461,7 @@ func TestBlizzardCastRollsDraconicInfusedEmblemPerEnemy(t *testing.T) {
 	}
 }
 
-// A Flamestrike ground tick rolls Revelation once however many enemies it lands on: against many enemies a
-// tick procs it about as often as against one (EV-0149).
+// Rolls per tick in EV-0149.
 func TestFlamestrikeGroundTickRollsRevelationOnce(t *testing.T) {
 	const ticks, manyTargets = 1500, 8
 	one, many := flamestrikeTickRevelations(t, 1, ticks), flamestrikeTickRevelations(t, manyTargets, ticks)
@@ -443,7 +472,7 @@ func TestFlamestrikeGroundTickRollsRevelationOnce(t *testing.T) {
 	}
 }
 
-// With Clearcasting and Revelation up, Flamestrike's ground ticks spend neither and take no crit from
+// With Clearcasting and Revelation up, Flamestrike's ground ticks use neither and take no crit from
 // Revelation, while the cast they come from takes the crit.
 func TestFlamestrikeGroundTickKeepsClearcastingAndRevelation(t *testing.T) {
 	sim, mage, buff := newRevelationMage(t, ArcaneTalents, 3)
@@ -483,7 +512,7 @@ func TestFlamestrikeGroundTickKeepsClearcastingAndRevelation(t *testing.T) {
 }
 
 // Fireball, Pyroblast and Frostfire Bolt have a periodic part and Revelation's mage buff does not name them.
-// Each spends the charge as its cast completes and crits on its direct hit (EV-0149).
+// Each uses the charge as its cast completes and crits on its direct hit (EV-0149).
 func TestRevelationCritsTheDirectHitOfFireballPyroblastAndFrostfireBolt(t *testing.T) {
 	for _, test := range []struct {
 		name    string
@@ -502,7 +531,7 @@ func TestRevelationCritsTheDirectHitOfFireballPyroblastAndFrostfireBolt(t *testi
 		}
 		metrics := &spell.SpellMetrics[target.UnitIndex]
 
-		// A cast that misses spends the charge too, so cast until one lands.
+		// A cast that misses uses the charge too, so cast until one lands.
 		for tries := 0; metrics.Hits+metrics.Crits == 0; tries++ {
 			if tries == 10 {
 				t.Fatalf("%s missed 10 times", test.name)
@@ -525,10 +554,7 @@ func TestRevelationCritsTheDirectHitOfFireballPyroblastAndFrostfireBolt(t *testi
 	}
 }
 
-// Each Arcane Missiles missile rolls its crit as it launches, and Revelation's charge goes to the first
-// missile launched after it comes: a missile in flight at the gain keeps its own roll and lands without
-// spending the charge, the next one launched crits, and its landing spends the charge. A missile in
-// flight that crits by its own roll spends the charge as it lands (EV-0149).
+// Charge use in EV-0149.
 func TestArcaneMissilesGiveRevelationsChargeToTheNextMissileLaunched(t *testing.T) {
 	for _, critsInFlight := range []bool{false, true} {
 		sim, mage, buff := newRevelationMage(t, ArcaneTalents, 1)
@@ -678,8 +704,7 @@ func flamestrikeTick(t *testing.T, mage *Mage) *core.Spell {
 	return nil
 }
 
-// A mage with no gear but a staff enchanted with Revelation, against the given number of targets for an
-// hour, and the mage's Revelation buff.
+// A mage with no gear but a staff enchanted with Revelation, and the mage's Revelation buff.
 func newRevelationMage(t *testing.T, talents string, targets int) (*core.Simulation, *Mage, *core.Aura) {
 	const staff = 1613
 	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
@@ -695,8 +720,7 @@ func newRevelationMage(t *testing.T, talents string, targets int) (*core.Simulat
 	return sim, mage, buff
 }
 
-// How many of the given Flamestrike ground ticks proc Revelation against the given number of targets, the
-// buff taken down after every tick.
+// How many of the given Flamestrike ground ticks proc Revelation, the buff taken down after every tick.
 func flamestrikeTickRevelations(t *testing.T, targets, ticks int) (revelations int) {
 	sim, mage, buff := newRevelationMage(t, ArcaneTalents, targets)
 	burn := flamestrikeBurn(t, mage)
@@ -820,7 +844,7 @@ var FrostTalents = "203205-5-053500011121331251"
 
 var DefaultConsumables = &proto.ConsumesSpec{
 	FlaskId: 13512, // Flask of Supreme Power
-	FoodId:  13931, // Nightfin Soup
+	FoodId:  13935, // Baked Salmon
 	ElixirIds: []int32{
 		13454,  // Greater Arcane Elixir
 		250348, // Elixir of the Whale
@@ -861,6 +885,93 @@ func TestCounterspellLandingIsHeard(t *testing.T) {
 	}
 }
 
+// Channel start roll in EV-0219.
+func TestArcaneMissilesChannelStartRollsKindlingStave(t *testing.T) {
+	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
+	for i := range items {
+		items[i] = &proto.ItemSpec{}
+	}
+	items[proto.ItemSlot_ItemSlotMainHand].Id = 11750
+	encounter := longEncounter(1)
+	encounter.Duration = 5 * 3600
+	sim, mage := newMageSimWearing(ArcaneTalents, encounter, &proto.EquipmentSpec{Items: items})
+	target := mage.CurrentTarget
+	channel := mage.GetSpell(core.ActionID{SpellID: arcaneMissilesBookRank.ID})
+	ignition := mage.GetSpell(core.ActionID{SpellID: 1300782})
+	if ignition == nil {
+		t.Fatal("11750 registers no 1300782")
+	}
+	mage.AddDynamicMod(core.SpellModConfig{Kind: core.SpellMod_PowerCost_Pct, FloatValue: -1}).Activate()
+
+	const channels = 10000
+	for range channels {
+		if !channel.Cast(sim, target) {
+			t.Fatalf("Arcane Missiles did not cast at %v", sim.CurrentTime)
+		}
+		stepFor(sim, 100*time.Millisecond)
+		channel.Dot(target).Deactivate(sim)
+		stepFor(sim, 1400*time.Millisecond)
+	}
+
+	chance := core.CastTimePPMChance(float64(spelldata.MustFind(1300781).RPPM), 0)
+	if chance <= 0 || chance >= 1 {
+		t.Fatalf("1300781 gives a chance of %v, want one between none and certain", chance)
+	}
+	procs := float64(ignition.SpellMetrics[target.UnitIndex].Casts)
+	if mean, deviation := chance*channels, math.Sqrt(chance*(1-chance)*channels); math.Abs(procs-mean) > 4*deviation {
+		t.Errorf("%d channel starts procced it %.0f times, want about %.0f", channels, procs, mean)
+	}
+}
+
+// Insight on Arcane Missiles in EV-0229.
+func TestInsightRollsOnArcaneMissilesStartAndOnItsMissiles(t *testing.T) {
+	const staff = 1613
+	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
+	for i := range items {
+		items[i] = &proto.ItemSpec{}
+	}
+	items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: staff, Enchant: 8216}
+	sim, mage := newMageSimWearing(ArcaneTalents, longEncounter(1), &proto.EquipmentSpec{Items: items})
+	buff := mage.GetAuraByID(core.ActionID{SpellID: 1299796})
+	trigger := mage.GetAura("Enchant Weapon - Insight")
+	if buff == nil || trigger == nil || trigger.Icd == nil {
+		t.Fatal("8216 registers no buff 1299796 or no trigger with a cooldown")
+	}
+	target := mage.CurrentTarget
+	channel := mage.GetSpell(core.ActionID{SpellID: arcaneMissilesBookRank.ID})
+	mage.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100})
+	mage.AddDynamicMod(core.SpellModConfig{Kind: core.SpellMod_PowerCost_Pct, FloatValue: -1}).Activate()
+
+	const channels = 500
+	starts, missiles := 0, 0
+	for range channels {
+		buff.Deactivate(sim)
+		trigger.Icd.Reset()
+		if !channel.Cast(sim, target) {
+			t.Fatalf("Arcane Missiles did not cast at %v", sim.CurrentTime)
+		}
+		stepFor(sim, 100*time.Millisecond)
+		if buff.IsActive() {
+			starts++
+		}
+		buff.Deactivate(sim)
+		trigger.Icd.Reset()
+		stepFor(sim, 6*time.Second)
+		if buff.IsActive() {
+			missiles++
+		}
+	}
+
+	chance := spelldata.MustFind(1248758).StatedChance()
+	if mean, deviation := chance*channels, math.Sqrt(chance*(1-chance)*channels); math.Abs(float64(starts)-mean) > 4*deviation {
+		t.Errorf("%d channel starts procced Insight %d times, want about %.0f", channels, starts, mean)
+	}
+	perMissile := 1 - math.Pow(1-chance, float64(arcaneMissilesBookRank.Duration()/arcaneMissilesBookRank.PeriodicEffect().Period()))
+	if mean, deviation := perMissile*channels, math.Sqrt(perMissile*(1-perMissile)*channels); math.Abs(float64(missiles)-mean) > 4*deviation {
+		t.Errorf("the missiles of %d channels procced Insight after %d of them, want about %.0f", channels, missiles, mean)
+	}
+}
+
 // Frostfire Bolt's damage over time ticks meet the target's full resistance, so Spell Piercing beyond it
 // gives them its bonus.
 func TestFrostfireBoltTicksTakeTheSpellPiercingBonus(t *testing.T) {
@@ -890,7 +1001,7 @@ func TestFrostfireBoltTicksTakeTheSpellPiercingBonus(t *testing.T) {
 	}
 }
 
-// Each enemy a Flamestrike ground tick lands on adds a stack of Combustion's crit, and each crit spends one of
+// Each enemy a Flamestrike ground tick lands on adds a stack of Combustion's crit, and each crit uses one of
 // its charges.
 func TestCombustionCountsEachFlamestrikeTickHit(t *testing.T) {
 	sim, mage := newMageSimAgainst(FireTalents, longEncounter(3))

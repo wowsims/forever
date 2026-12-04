@@ -2,12 +2,10 @@ package database
 
 // The proc shapes docs/spell_data/procs.md names, read off the game files database the way the store's rows
 // are. Which shape a spell has is a reading of its tooltip, and a reading is what silently changes
-// when a matcher is widened: Flurry states "$m1%" for its attack speed and Unbridled Wrath states
-// "$m1% chance" for its rage, and only the second is a roll.
-//
-// Skips when tools/database/wowsims.db is absent, which is why CI is unaffected.
+// when a matcher is widened.
 
 import (
+	"database/sql"
 	"fmt"
 	"os"
 	"sync"
@@ -111,6 +109,8 @@ func TestProcShapeOfNamedSpells(t *testing.T) {
 			core.ProcHintNamedAbility, `"your Sap ability" names the ability and no damage`},
 		{7711, "Blazefury Medallion", procChanceAlways, 0, "the 100 in the column is the game files' no-roll",
 			core.ProcHintDamage, "an override rules the proc to hits with a damage component"},
+		{1326019, "Lord Sakrasis' Scepter", procChancePPM, 0, "SpellProcsPerMinute 455's rate is the roll, whatever the 101 in the column says",
+			0, "the tooltip is the damage, not a trigger"},
 	} {
 		t.Run(want.name, func(t *testing.T) {
 			rows := []storeSpell{tables.row(want.id)}
@@ -222,4 +222,26 @@ func overridesOf(id int32) []overrides.Override {
 		}
 	}
 	return mine
+}
+
+// A per-minute rate the sim cannot roll as the game files state it stops the generator.
+func TestProcsPerMinuteTheSimCannotRollIsRefused(t *testing.T) {
+	stated := sql.NullFloat64{Float64: 2, Valid: true}
+	for _, tc := range []struct {
+		name        string
+		rate        sql.NullFloat64
+		flags, mods int64
+		refused     bool
+	}{
+		{"a rate with flag 1", stated, 1, 0, false},
+		{"a rate with no flag", stated, 0, 0, false},
+		{"no SpellProcsPerMinute row", sql.NullFloat64{}, 0, 0, true},
+		{"a rate of 0", sql.NullFloat64{Valid: true}, 0, 0, true},
+		{"a flag besides 1", stated, 3, 0, true},
+		{"a SpellProcsPerMinuteMod row", stated, 1, 1, true},
+	} {
+		if err := checkProcsPerMinute(1, 455, tc.rate, tc.flags, tc.mods); (err != nil) != tc.refused {
+			t.Errorf("%s: the generator answers %v, want refused %v", tc.name, err, tc.refused)
+		}
+	}
 }

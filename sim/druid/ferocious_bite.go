@@ -6,8 +6,8 @@ import (
 )
 
 // Rank 5 is the last rank the trainer teaches; rank 6 comes from the Book of Ferocious Bite V.
-var ferociousBiteTrainerRank = spellData.FerociousBite.ByID(22829)
-var ferociousBiteBookRank = spellData.FerociousBite.ByID(31018)
+var ferociousBiteTrainerRank = spellData.FerociousBite.Trained().Highest()
+var ferociousBiteBookRank = spellData.FerociousBite.BookRank()
 
 func (druid *Druid) registerFerociousBiteSpell() {
 	druid.FerociousBite = druid.registerFerociousBiteRank(ferociousBiteTrainerRank)
@@ -29,8 +29,6 @@ func (druid *Druid) registerFerociousBiteRank(rank *spelldata.Spell) *DruidSpell
 		damage += extra * perEnergy
 		damage += damageEffect.APCoeff() * cp * spell.MeleeAttackPower(target)
 		damage *= druid.rendAndTearMultiplier(target)
-		// The extra energy and the combo points are spent on a landed hit only. A failed bite gets 80% of its
-		// base energy back, as the row's Discount Power On Miss states.
 		result := spell.CalcDamage(sim, target, damage, spell.OutcomeMeleeSpecialHitAndCrit)
 		if result.Landed() {
 			if extra > 0 && !keepsEnergy {

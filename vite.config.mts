@@ -133,12 +133,22 @@ export default defineConfig(({ command, mode }) => {
 	const buildInfo = readBuildInfo(__dirname);
 	const watchedBackendFiles = [
 		path.resolve(__dirname, 'sim/core/character_constants.go'),
+		path.resolve(__dirname, 'sim/core/base_stats.go'),
+		path.resolve(__dirname, 'sim/core/constants.go'),
+		path.resolve(__dirname, 'sim/core/target.go'),
+		path.resolve(__dirname, 'sim/core/versus.go'),
 		path.resolve(__dirname, 'sim/core/bulk/candidates.go'),
+		path.resolve(__dirname, 'sim/core/bulk/ranking.go'),
+		path.resolve(__dirname, 'sim/core/bulk/bulk_sim.go'),
+		path.resolve(__dirname, 'sim/core/consumes_imbues.go'),
+		path.resolve(__dirname, 'sim/core/database.go'),
+		path.resolve(__dirname, 'sim/core/itemfit/itemfit.go'),
+		path.resolve(__dirname, 'sim/core/rounds/rule.go'),
 		path.resolve(__dirname, 'tools/database/gen_character_constants_ts.go'),
 		path.resolve(__dirname, 'tools/database/gen_bulksim_constants.ts.go'),
-		path.resolve(__dirname, 'sim/core/consumes_imbues.go'),
-		path.resolve(__dirname, 'sim/core/bulk/statistics.go'),
 		path.resolve(__dirname, 'tools/database/gen_sim_tables_ts.go'),
+		path.resolve(__dirname, 'tools/database/gen_rounds_constants_ts.go'),
+		path.resolve(__dirname, 'sim/core/proto/api.pb.go'),
 	];
 
 	return {
@@ -183,6 +193,8 @@ export default defineConfig(({ command, mode }) => {
 		// release the landing page and the spec pages' sidebar show (tools/vite/build_info.mts).
 		define: {
 			'import.meta.env.VITE_GITHUB_REPOSITORY': JSON.stringify(process.env.GITHUB_REPOSITORY ?? ''),
+			// The deployed Armory Worker (workers/armory), from the repository variable of that name. Empty hides the import.
+			'import.meta.env.VITE_ARMORY_API_URL': JSON.stringify(process.env.ARMORY_API_URL ?? ''),
 			'import.meta.env.VITE_BUILD_INFO': JSON.stringify(buildInfo),
 		},
 		oxc: {

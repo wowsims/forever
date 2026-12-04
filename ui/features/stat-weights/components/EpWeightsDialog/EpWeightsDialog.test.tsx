@@ -1,6 +1,6 @@
-// The store, the worker and the saved-data manager are stubbed — what is under test is the view,
-// and every source it reads is driven directly.
-import { ErrorOutcomeType, type StatWeightsResult, StatWeightsTargetMetric } from '@generated/proto/api';
+// The store, the worker and the saved-data manager are stubbed; every source the view reads is
+// driven directly.
+import { ErrorOutcomeType, ProgressMetrics, type StatWeightsResult, StatWeightsTargetMetric } from '@generated/proto/api';
 import { Class, ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
 import { DatabaseFilters } from '@generated/proto/ui';
 import { SimHostProvider } from '@sim/context/SimHostContext';
@@ -93,13 +93,13 @@ vi.mock('@i18n/localization', () => ({
 
 vi.mock('../SavedEpWeights', () => ({ SavedEpWeights: () => null }));
 
-// The vitest i18n stub has no resources, so `t` answers with the key and never interpolates — which
-// would make the reference-stat half of a column tooltip and the time left invisible. This keeps the
+// The vitest i18n stub has no resources, so `t` answers with the key and never interpolates. This keeps the
 // key and shows the interpolation beside it.
 vi.mock('@i18n/config', () => ({
 	default: {
 		t: (key: string, options?: Record<string, unknown>) => {
-			const shown = options?.refStatName ?? options?.time;
+			const precision = options?.target === undefined ? undefined : [options.error, options.target, options.unit].filter(Boolean).join(' ');
+			const shown = options?.refStatName ?? options?.time ?? precision;
 			return shown ? `${key}[${shown}]` : key;
 		},
 	},
@@ -179,7 +179,7 @@ class FakePlayer {
 class FakeSettings {
 	excludedStats: Stat[] = [];
 	excludedPseudoStats: PseudoStat[] = [];
-	precision: PrecisionSettings = { precisionMode: 'iterations', iterations: 0, targetCi: 0.01, maxIterationMultiplier: 0 };
+	precision: PrecisionSettings = { precisionMode: 'iterations', iterations: 0, target: 0.01, maxIterationMultiplier: 0 };
 
 	setPrecision(patch: Partial<PrecisionSettings>) {
 		this.precision = { ...this.precision, ...patch };
@@ -228,6 +228,7 @@ const setup = () => {
 	source.listeners.clear();
 	toasts.length = 0;
 	const store = createSimStore();
+	patchSlice(store, 'ui', { showPowerTools: true });
 	player = new FakePlayer(store);
 	settings = new FakeSettings();
 	abortType = vi.fn().mockResolvedValue(undefined);
@@ -245,7 +246,7 @@ const setup = () => {
 			// `useDisplayMetrics` reads all three through one subscription; only threat varies here.
 			getShowDamageMetrics: () => true,
 			getShowHealingMetrics: () => true,
-			getIterations: () => 1000,
+			getRunPrecision: () => ({ iterations: 1000 }),
 			getFilters: () => DatabaseFilters.clone(store.getState().sim.filters),
 			setFilters: (filters: DatabaseFilters) => patchSlice(store, 'sim', { filters: DatabaseFilters.clone(filters) }),
 			store,
@@ -357,8 +358,7 @@ describe('EpWeightsDialog', () => {
 		expect(popup().textContent).toContain('sidebar.buttons.stat_weights.modal.simulated_step_description');
 	});
 
-	// A gear planner never computes weights: no Calculate button, no computed columns, no Update
-	// column, no reference picker. What is left is the editable Current EP column the item pickers sort by.
+	// A gear planner gets no Calculate button, no computed columns, no Update column and no reference picker.
 	it('gives a gear planner only the editable Current EP column', () => {
 		host.simDisabled = true;
 		host.sim.showThreatMetrics = true;
@@ -378,9 +378,6 @@ describe('EpWeightsDialog', () => {
 		expect(popup().textContent).not.toContain('sidebar.buttons.stat_weights.modal.simulated_step_description');
 	});
 
-	// Vanilla's `.sim-type--tank .ep-weights-menu { display: none }` block is commented out, so a tank
-	// gets the whole dialog there. Re-implementing that dead rule in TSX left the three tank specs
-	// with no Calculate button at all and no way to compute weights.
 	it('gives a tank the same dialog as everyone else', () => {
 		player.playerSpec = { isTankSpec: true, isHealingSpec: false };
 		host.sim.showThreatMetrics = true;
@@ -480,8 +477,6 @@ describe('EpWeightsDialog', () => {
 		expect(rowFor(STAMINA.getFullName(Class.ClassWarrior))).toBeTruthy();
 	});
 
-	// DEFECT FIXED. `makeEpRatioCell` was applied to the six EP cells and the six weight cells, both
-	// indexed 0-5, so `ep-ratio-0`…`ep-ratio-5` each existed twice.
 	it('gives every EP-ratio picker a unique id, and writes each ratio at its own index', () => {
 		host.sim.showThreatMetrics = true;
 		renderDialog();
@@ -498,8 +493,6 @@ describe('EpWeightsDialog', () => {
 		expect(player.epRatios).toEqual([1, 0, 0.5, 0, 0, 0]);
 	});
 
-	// DEFECT FIXED. The id was the untranslated full name, so it carried ASCII spaces — the line
-	// below it in the same function already called `sanitizeId`.
 	it('sanitises the include-toggle id, and disables the toggle on the reference stat', () => {
 		renderDialog();
 		expect(rowFor('1% Spell Hit').querySelector('[data-testid="swcalc-include-toggle"] input')!.id).toBe('sw-stat-toggle-1%spellhit');
@@ -509,8 +502,6 @@ describe('EpWeightsDialog', () => {
 		expect(rowFor('Agility').querySelector<HTMLInputElement>('[data-testid="swcalc-include-toggle"] input')!.disabled).toBe(false);
 	});
 
-	// DEFECT FIXED. Every `<button>` in the panel was written without one, so any inside a form would
-	// submit it.
 	it('types every button it renders', () => {
 		host.sim.showThreatMetrics = true;
 		renderDialog();
@@ -519,8 +510,6 @@ describe('EpWeightsDialog', () => {
 		expect(buttons.filter(button => !button.getAttribute('type'))).toEqual([]);
 	});
 
-	// DEFECT FIXED. The three reference selects were named by an adjacent `<span>`, which is not an
-	// accessible name at all.
 	it('labels each reference select', () => {
 		host.sim.showThreatMetrics = true;
 		renderDialog();
@@ -532,8 +521,6 @@ describe('EpWeightsDialog', () => {
 		}
 	});
 
-	// DEFECT FIXED. The `<option>`s carried no `value`, so the selection round-tripped through the
-	// translated display string.
 	it('carries the stat enum on each reference option, writes it, and follows it in the column tooltip', async () => {
 		renderDialog();
 		// The options run Strength, Agility, Crit.
@@ -601,7 +588,7 @@ describe('EpWeightsDialog', () => {
 			player.computeStatWeights.mockImplementation(
 				(_stats, _pseudo, _ref, onProgress) =>
 					new Promise(resolve => {
-						report = onProgress;
+						report = metrics => onProgress(ProgressMetrics.create(metrics));
 						finish = resolve;
 					}),
 			);
@@ -629,7 +616,7 @@ describe('EpWeightsDialog', () => {
 
 			act(() => report!({ completedSims: 2, totalSims: 8, completedIterations: 250, totalIterations: 1000 }));
 			expect(progress.querySelector('[data-testid="progress-tracker-modal-progress-text"]')!.textContent).toBe('250/1000');
-			expect(progress.querySelector('[data-testid="progress-tracker-modal-progress-title"]')!.textContent).toContain('2 / 8');
+			expect(progress.querySelector('[data-testid="progress-tracker-modal-progress-title"]')).toBeNull();
 
 			await act(async () =>
 				finish!(
@@ -651,13 +638,69 @@ describe('EpWeightsDialog', () => {
 			expect(stdevCells[2].hasAttribute('data-unused')).toBe(true);
 		});
 
-		it('shows the time left beside the elapsed time once an iteration is done, and raises it when Target ± plans more', async () => {
-			let report!: (metrics: object) => void;
+		it('reads out a Target ± run’s widest EP ± against the target under the bar, the target alone before a ±, with the bar on the iterations and a row per stat the run names', async () => {
+			let report!: (metrics: Parameters<typeof ProgressMetrics.create>[0]) => void;
 			let finish!: (result: StatWeightsResult) => void;
 			player.computeStatWeights.mockImplementation(
 				(_stats, _pseudo, _ref, onProgress) =>
 					new Promise(resolve => {
-						report = onProgress;
+						report = metrics => onProgress(ProgressMetrics.create(metrics));
+						finish = resolve;
+					}),
+			);
+			renderDialog();
+			await act(async () => {
+				fireEvent.click(calculate());
+			});
+			const progress = rootElem.querySelector('[data-testid="progress-tracker-dialog"]')!;
+			const readout = () => progress.querySelector('[data-testid="progress-tracker-modal-progress-text"]')!.textContent;
+
+			const statRows = () =>
+				[...progress.querySelectorAll('[data-testid="ep-stat-progress-row"]')].map(row => [
+					row.querySelector('td')!.textContent,
+					row.getAttribute('data-state'),
+				]);
+			const open = [Stat.StatStrength, Stat.StatAgility].map(unitStat => ({ unitStat, progress: 0, done: false }));
+			const names = [STRENGTH, AGILITY].map(stat => stat.getWeightName(player.getClass()));
+
+			act(() => report({ completedSims: 0, totalSims: 8, completedIterations: 300, totalIterations: 0, precisionTarget: 0.05, weightStats: open }));
+			expect(readout()).toBe('sidebar.precision.running_unit_target[0.05 sidebar.buttons.stat_weights.modal.ep]');
+			expect(statRows()).toEqual(names.map(name => [name, 'running']));
+
+			act(() =>
+				report({
+					completedSims: 2,
+					totalSims: 8,
+					completedIterations: 1000,
+					totalIterations: 4000,
+					precisionError: 0.1234,
+					precisionTarget: 0.05,
+					weightStats: [
+						{ unitStat: Stat.StatStrength, progress: 1, done: true },
+						{ unitStat: Stat.StatAgility, progress: 0.4, done: false },
+					],
+				}),
+			);
+			expect(readout()).toBe('sidebar.precision.running_unit[0.123 0.05 sidebar.buttons.stat_weights.modal.ep]');
+			expect(progress.querySelector('[role="progressbar"]')!.getAttribute('aria-valuenow')).toBe('0.25');
+			expect(statRows()).toEqual([
+				[names[0], 'done'],
+				[names[1], 'running'],
+			]);
+
+			act(() => report({ finalWeightResult: weightsResult([[STRENGTH, 2]]) }));
+			expect(readout()).toBe('sidebar.precision.running_unit[0.123 0.05 sidebar.buttons.stat_weights.modal.ep]');
+
+			await act(async () => finish(weightsResult([[STRENGTH, 2]])));
+		});
+
+		it('shows the time left beside the elapsed time once an iteration is done, and raises it when Target ± plans more', async () => {
+			let report!: (metrics: Parameters<typeof ProgressMetrics.create>[0]) => void;
+			let finish!: (result: StatWeightsResult) => void;
+			player.computeStatWeights.mockImplementation(
+				(_stats, _pseudo, _ref, onProgress) =>
+					new Promise(resolve => {
+						report = metrics => onProgress(ProgressMetrics.create(metrics));
 						finish = resolve;
 					}),
 			);
@@ -681,7 +724,7 @@ describe('EpWeightsDialog', () => {
 				act(() => vi.advanceTimersByTime(1000));
 				expect(elapsedLine()).toBe(shown(3, 9));
 
-				// A top-up pass brings the total to 4000: 28 s left at that rate, which the shown time climbs toward.
+				// A higher projection brings the total to 4000: 28 s left at that rate, which the shown time climbs toward.
 				act(() => report({ completedSims: 8, totalSims: 14, completedIterations: 500, totalIterations: 4000 }));
 				act(() => vi.advanceTimersByTime(1000));
 				expect(elapsedLine()).toBe(shown(4, 14));
@@ -693,8 +736,6 @@ describe('EpWeightsDialog', () => {
 			}
 		});
 
-		// DEFECT FIXED. The delta test was `if (…) epAvgElem;` — an expression statement that does
-		// nothing, so a column at its current EP was styled as a change.
 		it('marks the EP cell against the current weight with a live colour utility, and not at all when they match', async () => {
 			player.computeStatWeights.mockResolvedValue(
 				weightsResult([
@@ -754,9 +795,6 @@ describe('EpWeightsDialog', () => {
 			expect(popup().hasAttribute('hidden')).toBe(false);
 		});
 
-		// DEFECT FIXED. `isRunning` was set before the pre-run abort and the catch returned without
-		// clearing it, so one rejection left the Calculate button inert for the life of the page —
-		// and it was never disabled, so it still looked live.
 		it('stays usable after the pre-run abort rejects', async () => {
 			abortType.mockRejectedValueOnce(new Error('worker gone'));
 			player.computeStatWeights.mockResolvedValue(weightsResult([[STRENGTH, 2]]));
@@ -831,7 +869,7 @@ describe('EpWeightsDialog', () => {
 			player.refStats.dpsRefStat = Stat.StatAgility;
 			player.refStats.healRefStat = Stat.StatIntellect;
 			host.sim.showThreatMetrics = true;
-			settings.precision = { precisionMode: 'target', iterations: 4000, targetCi: 0.02, maxIterationMultiplier: 4 };
+			settings.precision = { precisionMode: 'target', iterations: 4000, target: 0.02, maxIterationMultiplier: 4 };
 			renderDialog();
 
 			await act(async () => {
@@ -856,13 +894,56 @@ describe('EpWeightsDialog', () => {
 			expect(player.computeStatWeights.mock.calls[0][4]).not.toHaveProperty('iterations');
 		});
 
+		it('reads out how far a Target ± run is in percent without power tools, and calculating before its first decision', async () => {
+			let report!: (metrics: Parameters<typeof ProgressMetrics.create>[0]) => void;
+			let finish!: (result: StatWeightsResult) => void;
+			player.computeStatWeights.mockImplementation(
+				(_stats, _pseudo, _ref, onProgress) =>
+					new Promise(resolve => {
+						report = metrics => onProgress(ProgressMetrics.create(metrics));
+						finish = resolve;
+					}),
+			);
+			patchSlice(host.sim.store, 'ui', { showPowerTools: false });
+			renderDialog();
+			await act(async () => {
+				fireEvent.click(calculate());
+			});
+			const readout = () =>
+				rootElem.querySelector('[data-testid="progress-tracker-dialog"] [data-testid="progress-tracker-modal-progress-text"]')!.textContent;
+
+			act(() => report({ completedIterations: 300, totalIterations: 0, precisionTarget: 0.05 }));
+			expect(readout()).toBe('sidebar.results.progress.calculating');
+
+			act(() => report({ completedIterations: 1000, totalIterations: 4000, precisionError: 0.1234, precisionTarget: 0.05 }));
+			expect(readout()).toBe('25%');
+
+			await act(async () => finish(weightsResult([[STRENGTH, 2]])));
+		});
+
+		it('hides the precision block without power tools and runs to the default target, whatever is saved', async () => {
+			player.computeStatWeights.mockResolvedValue(weightsResult([[STRENGTH, 2]]));
+			patchSlice(host.sim.store, 'ui', { showPowerTools: false });
+			settings.precision = { precisionMode: 'iterations', iterations: 4000, target: 0.02, maxIterationMultiplier: 4 };
+			renderDialog();
+
+			expect(popup().querySelector('#ep-precision-iterations, #ep-precision-target')).toBeNull();
+			await act(async () => {
+				fireEvent.click(calculate());
+			});
+
+			expect(player.computeStatWeights.mock.calls[0][4]).toMatchObject({ targetEpCi: 0.1, maxIterationMultiplier: 0 });
+			expect(player.computeStatWeights.mock.calls[0][4]).not.toHaveProperty('iterations');
+			expect(settings.precision.iterations).toBe(4000);
+		});
+
 		it('disables Calculate in Target ± mode while the target is empty, and enables it in iterations mode', () => {
-			settings.precision = { precisionMode: 'target', iterations: 0, targetCi: 0.02, maxIterationMultiplier: 0 };
+			settings.precision = { precisionMode: 'target', iterations: 0, target: 0.02, maxIterationMultiplier: 0 };
 			renderDialog();
 			expect(calculate().disabled).toBe(false);
 
 			fireEvent.change(popup().querySelector('#ep-precision-target')!, { target: { value: '' } });
-			expect(settings.precision.targetCi).toBe(0);
+			expect(settings.precision.target).toBe(0);
 			expect(calculate().disabled).toBe(true);
 
 			fireEvent.click(screen.getByRole('button', { name: precisionText('mode_iterations') }));
@@ -888,18 +969,18 @@ describe('EpWeightsDialog', () => {
 		});
 
 		it('keeps four decimals of the target', () => {
-			settings.precision = { precisionMode: 'target', iterations: 0, targetCi: 0.0025, maxIterationMultiplier: 0 };
+			settings.precision = { precisionMode: 'target', iterations: 0, target: 0.0025, maxIterationMultiplier: 0 };
 			renderDialog();
 			const target = popup().querySelector<HTMLInputElement>('#ep-precision-target')!;
 			expect(target.value).toBe('0.0025');
 
 			fireEvent.change(target, { target: { value: '0.0075' } });
-			expect(settings.precision.targetCi).toBe(0.0075);
+			expect(settings.precision.target).toBe(0.0075);
 		});
 
 		it('locks the precision mode and fields while a calculation runs', async () => {
 			player.computeStatWeights.mockImplementation(() => new Promise(() => {}));
-			settings.precision = { precisionMode: 'target', iterations: 0, targetCi: 0.02, maxIterationMultiplier: 0 };
+			settings.precision = { precisionMode: 'target', iterations: 0, target: 0.02, maxIterationMultiplier: 0 };
 			renderDialog();
 
 			await act(async () => {
@@ -933,7 +1014,7 @@ describe('EpWeightsDialog', () => {
 			it.each(['iterations', 'target'] as const)(
 				'runs in %s mode against the chosen DPS and the spec’s HPS reference stat, and shows HPS EP as the sim sent it',
 				async precisionMode => {
-					settings.precision = { precisionMode, iterations: 4000, targetCi: 0.02, maxIterationMultiplier: 4 };
+					settings.precision = { precisionMode, iterations: 4000, target: 0.02, maxIterationMultiplier: 4 };
 					renderDialog();
 
 					await act(async () => {
@@ -1031,8 +1112,6 @@ describe('EpWeightsDialog', () => {
 		});
 	});
 
-	// DEFECT FIXED. The panel discarded the unsubscribe its table-level `subscribePlayerField`
-	// returned, so the subscription outlived the panel.
 	it('drops every subscription when it unmounts', () => {
 		const { unmount } = renderDialog();
 		expect(source.count()).toBeGreaterThan(0);

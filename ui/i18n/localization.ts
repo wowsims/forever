@@ -2,6 +2,7 @@ import {
 	AreaType,
 	ArmorType,
 	CreatureFamily,
+	ItemQuality,
 	ItemSlot,
 	MobType,
 	Profession,
@@ -30,6 +31,7 @@ import {
 	getBulkSlotI18nKey,
 	getClassI18nKey,
 	getCreatureFamilyI18nKey,
+	getItemQualityI18nKey,
 	getMobTypeI18nKey,
 	getPresetConfigurationCategoryI18nKey,
 	getProfessionI18nKey,
@@ -125,6 +127,12 @@ export const translateSourceFilter = (source: SourceFilterOption): string => {
 	});
 };
 
+export const translateItemQuality = (quality: ItemQuality): string => {
+	return i18n.t(`common.item_qualities.${getItemQualityI18nKey(quality)}`, {
+		defaultValue: ItemQuality[quality],
+	});
+};
+
 export const translateRaidFilter = (raid: RaidFilterOption): string => {
 	return i18n.t(`common.raids.${getRaidFilterI18nKey(raid)}`, {
 		defaultValue: RaidFilterOption[raid],
@@ -194,10 +202,8 @@ export const translatePlayerSpec = (playerSpec: PlayerSpec<any>): string => {
  * Component Translation Helpers
  */
 
-// The spec page template is identical for every spec (see ui/index_template.html),
-// so class/spec are not baked in as data-class/data-spec attributes; derive
-// them from the URL the same way ui/app/spec_entry.ts derives its spec module key
-// ('/forever/warrior/arms/' -> ['warrior', 'arms']). Data attributes are kept as a
+// The spec page template is identical for every spec, so class/spec are not baked in as
+// data-class/data-spec attributes; derive them from the URL. Data attributes are kept as a
 // fallback for any caller that isn't served from a real spec URL.
 export const extractClassAndSpecFromDataAttributes = (): { className: string; specName: string } | null => {
 	const base = import.meta.env.BASE_URL || '/';
