@@ -1121,10 +1121,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-GrovekeeperRaiment"
  value: {
-  dps: 429.77388
-  tps: 2236.78458
-  dtps: 344.48217
-  hps: 150.38088
+  dps: 430.95815
+  tps: 2242.56445
+  dtps: 350.03025
+  hps: 150.39783
  }
 }
 dps_results: {

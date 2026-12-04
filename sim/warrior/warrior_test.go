@@ -481,6 +481,42 @@ func TestWarriorSunderStacksTheRaidsSunder(t *testing.T) {
 	}
 }
 
+// The warrior's Sunder Armor lands no stack on a target that carries Expose Armor (EV-0256).
+func TestWarriorSunderLandsNoStackUnderExposeArmor(t *testing.T) {
+	player := &proto.Player{
+		Name:          "Sunder",
+		Race:          proto.Race_RaceOrc,
+		Class:         proto.Class_ClassWarrior,
+		Equipment:     &proto.EquipmentSpec{},
+		TalentsString: furyTalents,
+		Spec:          dpsOptions,
+		Rotation:      &proto.APLRotation{},
+	}
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid: core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{},
+			&proto.Debuffs{ExposeArmor: true, SunderArmor: true}),
+		Encounter:  core.MakeSingleTargetEncounter(0),
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	war := sim.Raid.Parties[0].Players[0].(*dps.DpsWarrior)
+	target := sim.Encounter.AllTargetUnits[0]
+	sunder := war.GetSpell(core.ActionID{SpellID: 11597})
+	aura := war.SunderArmorAuras.Get(target)
+
+	armor := target.GetStats()[stats.Armor]
+	for range 50 {
+		sunder.SkipCastAndApplyEffects(sim, target)
+	}
+
+	if aura.IsActive() || aura.GetStacks() != 0 {
+		t.Errorf("the warrior's Sunder Armor is up at %d stacks under Expose Armor, want none", aura.GetStacks())
+	}
+	if got := target.GetStats()[stats.Armor]; got != armor {
+		t.Errorf("armor is %v after the sunders, want Expose Armor's %v unchanged", got, armor)
+	}
+}
+
 // A Retaliation counterattack is a main-hand special, so it uses no Flurry charge: a crit sets
 // the charges to three, and anything else leaves the two the buff holds.
 func TestRetaliationCounterattackSpendsNoFlurryCharge(t *testing.T) {

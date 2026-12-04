@@ -3168,23 +3168,6 @@ export const MISSING_SET_BONUSES = new Map<number, Map<number, string[]>>([
 		]),
 	],
 	[
-		2113, // Grovekeeper Rage
-		new Map([
-			[
-				3,
-				[
-					"Reduces the cooldown on your Challenging Roar ability by 2 sec.", // 1301005 - https://www.wowhead.com/forever/spell=1301005
-				],
-			],
-			[
-				5,
-				[
-					"Reduces the cooldown of your Barkskin ability by 15 sec.", // 1301249 - https://www.wowhead.com/forever/spell=1301249
-				],
-			],
-		]),
-	],
-	[
 		2114, // Grovekeeper Eclipse
 		new Map([
 			[

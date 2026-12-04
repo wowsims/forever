@@ -27,7 +27,7 @@ type Mage struct {
 	ArcanePowerAura    *core.Aura
 	FingersOfFrostAura *core.Aura
 
-	manaflareAura *core.Aura // Manaflare Regalia's 5pc, which Missile Barrage, Fingers of Frost and Combustion read for Frostfire Bolt.
+	manaflareAura *core.Aura // Manaflare Regalia's 5pc, which Fingers of Frost reads for its extra chance.
 
 	ImprovedScorchAuras core.AuraArray
 	WintersChillAuras   core.AuraArray

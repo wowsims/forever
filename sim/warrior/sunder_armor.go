@@ -18,10 +18,9 @@ func (warrior *Warrior) registerSunderArmor() {
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		result := spell.CalcOutcome(sim, target, spell.OutcomeMeleeSpecialHit)
 
+		// Under Expose Armor the cast still lands and causes its threat; only the stack is refused (R-0062).
 		if result.Landed() {
-			aura := warrior.SunderArmorAuras.Get(target)
-			aura.Activate(sim)
-			aura.AddStack(sim)
+			buffs.AddSunderArmorStack(sim, warrior.SunderArmorAuras.Get(target))
 		} else {
 			spell.IssueRefund(sim)
 		}
