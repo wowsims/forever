@@ -27,7 +27,7 @@ export const BulkItemPickerGroup = ({ bulkSlot, entries, onAddItem }: BulkItemPi
 				<Button
 					variant={null}
 					size="none"
-					className="ml-auto gap-2 self-center text-sm"
+					className="ml-auto self-center focus-visible:focus-ring"
 					aria-label={i18n.t('bulk_tab.picker.add_items_to', { slot: slotName })}
 					onClick={onAddItem}>
 					{i18n.t('bulk_tab.picker.add_items')}

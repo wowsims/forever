@@ -14,7 +14,6 @@ const FieldSugar = ({
 	className,
 	testId,
 	disabled,
-	grow,
 	clear,
 	leading,
 	children,
@@ -38,7 +37,6 @@ const FieldSugar = ({
 			layout={layout}
 			size={size}
 			disabled={disabled}
-			grow={grow}
 			reverse={reverse}
 			ref={ref}
 			role={role}

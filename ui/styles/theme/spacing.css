@@ -12,7 +12,6 @@
 	--size-scrollbar: --spacing(1);
 
 	--grid-template-columns-wide-narrow: 3fr 2fr;
-	--grid-template-columns-halves-wide: 1fr 1fr 2fr;
 	--grid-template-columns-label-value: 10ch 1fr;
 	--grid-template-columns-icon-triple: --spacing(16) repeat(3, 1fr);
 	--grid-template-columns-icon-fill: repeat(auto-fill, --spacing(16));
