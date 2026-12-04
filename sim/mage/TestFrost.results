@@ -833,6 +833,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFrost-AllItems-InfernalLasso-219345"
+ value: {
+  dps: 836.19367
+  tps: 772.30166
+ }
+}
+dps_results: {
  key: "TestFrost-AllItems-IronShieldSpike-43"
  value: {
   dps: 829.43957

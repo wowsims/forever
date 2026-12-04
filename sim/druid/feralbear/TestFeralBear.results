@@ -1326,6 +1326,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralBear-AllItems-InfernalLasso-219345"
+ value: {
+  dps: 460.95838
+  tps: 2387.89872
+  dtps: 324.76897
+  hps: 155.44919
+ }
+}
+dps_results: {
  key: "TestFeralBear-AllItems-IronShieldSpike-43"
  value: {
   dps: 463.15289

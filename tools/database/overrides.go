@@ -119,6 +119,12 @@ var ItemSetClasses = map[int32]proto.Class{
 	530: proto.Class_ClassHunter,  // Cryptstalker Armor
 }
 
+// Quest rewards every class wears in Forever, which ApplyQuestClasses leaves open whatever their quests' classes,
+// keyed by item id.
+var QuestClassExemptions = map[int32]string{
+	219345: "Infernal Lasso: its quest names hunters and druids, and wearers of all nine classes are seen (EV-0258)",
+}
+
 // NPCs QuestieDB lists as vendors that sell nothing in game, keyed by NPC id.
 var NotVendorNpcs = map[int32]string{
 	230565: "Ironforge Guard",
@@ -234,7 +240,7 @@ var ItemDenyList = map[int32]struct{}{
 	22736: {},
 	23363: {}, // Titanic Breastplate
 	24265: {},
-	// Season of Discovery items the game files still carry. Forever gives most of what it keeps a new id; SoD ids whose rows Forever re-budgeted itself are not listed.
+	// Season of Discovery items the game files still carry. Forever gives most of what it keeps a new id; SoD ids whose rows Forever re-budgeted itself, or that Forever players wear (EV-0258), are not listed.
 	202256: {}, // Privateer's Ornate Pistol
 	205218: {}, // Libram of Discovery
 	205420: {}, // Libram of Judgement
@@ -257,7 +263,6 @@ var ItemDenyList = map[int32]struct{}{
 	208851: {}, // Libram of Justice
 	210195: {}, // Unbalanced Idol
 	210534: {}, // Idol of the Wild
-	210781: {}, // Phoenix Bindings
 	211472: {}, // Libram of Banishment
 	211500: {}, // Resilient Cloth Headband
 	211856: {}, // Resilient Mail Coif
@@ -276,13 +281,8 @@ var ItemDenyList = map[int32]struct{}{
 	213594: {}, // Idol of the Heckler
 	215112: {}, // UNUSED - Cloak of Arcane Insulation
 	215113: {}, // UNUSED - Razor-Lined Shoulderpads
-	215365: {}, // Invoker's Mantle
-	215366: {}, // Invoker's Cord
 	217270: {}, // Turtle Scale Gloves
 	217273: {}, // Golden Scale Gauntlets
-	217287: {}, // Greater Mystic Wand
-	217314: {}, // Moonsight Rifle
-	219345: {}, // Infernal Lasso
 	220794: {}, // Knight's Plate Hauberk
 	220795: {}, // Knight-Lieutenant's Plate Pauldrons
 	220796: {}, // Blood Guard's Plate Pauldrons

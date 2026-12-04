@@ -929,6 +929,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDemonologyShadowBrand-AllItems-InfernalLasso-219345"
+ value: {
+  dps: 1019.22735
+  tps: 837.31372
+  dtps: 10.6016
+ }
+}
+dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-IronShieldSpike-43"
  value: {
   dps: 976.73921

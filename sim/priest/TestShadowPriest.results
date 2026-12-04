@@ -1036,6 +1036,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestShadowPriest-AllItems-InfernalLasso-219345"
+ value: {
+  dps: 819.80735
+  tps: 609.07468
+  dtps: 5.98604
+  hps: 94.71749
+ }
+}
+dps_results: {
  key: "TestShadowPriest-AllItems-IronShieldSpike-43"
  value: {
   dps: 792.19894

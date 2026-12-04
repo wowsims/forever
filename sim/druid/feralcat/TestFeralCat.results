@@ -1143,6 +1143,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralCat-AllItems-InfernalLasso-219345"
+ value: {
+  dps: 872.32165
+  tps: 643.50298
+  hps: 45.07222
+ }
+}
+dps_results: {
  key: "TestFeralCat-AllItems-IronShieldSpike-43"
  value: {
   dps: 857.62559

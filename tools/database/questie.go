@@ -476,6 +476,9 @@ func AddQuestZones(db, from *WowDatabase, areaNames map[int32]string) {
 // leave the item open.
 func ApplyQuestClasses(db *WowDatabase, quests map[int32]*QuestieQuest, items map[int]dbc.Item) {
 	for _, item := range db.Items {
+		if _, exempt := QuestClassExemptions[item.Id]; exempt {
+			continue
+		}
 		if len(item.ClassAllowlist) > 0 || items[int(item.Id)].Bonding != dbc.BIND_ON_ACQUIRE {
 			continue
 		}
