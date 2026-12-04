@@ -135,8 +135,8 @@ func (rogue *Rogue) registerColdBlood() {
 
 	coldBloodAura := rogue.RegisterAura(spelldata.AuraConfig(coldBloodRank))
 
-	coldBloodAura.OnCastComplete = func(aura *core.Aura, sim *core.Simulation, spell *core.Spell) {
-		if spell.Flags.Matches(SpellFlagColdBlooded) && spell.ProcMask.Matches(core.ProcMaskMeleeMH) {
+	coldBloodAura.OnCastResult = func(aura *core.Aura, sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
+		if spell.Flags.Matches(SpellFlagColdBlooded) && spell.ProcMask.Matches(core.ProcMaskMeleeMH) && result.Landed() {
 			aura.Deactivate(sim)
 		}
 	}
