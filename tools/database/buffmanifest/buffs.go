@@ -531,7 +531,7 @@ var Debuffs = []BuffSpec{
 	{
 		Field:    "curse_of_recklessness",
 		SpellID:  11717,
-		Category: "MinorArmorReduction", // TODO: verify in game that Curse of Recklessness, Faerie Fire and Dust Cloud share one slot.
+		Category: "MinorArmorReduction", // Curse of Recklessness and Faerie Fire both stay on the target, and one counts (EV-0256).
 		Stats: []proto.Stat{
 			proto.Stat_StatAttackPower,
 		},
@@ -539,7 +539,7 @@ var Debuffs = []BuffSpec{
 	{
 		Field:    "faerie_fire",
 		SpellID:  9907,
-		Category: "MinorArmorReduction", // TODO: verify in game that Curse of Recklessness, Faerie Fire and Dust Cloud share one slot.
+		Category: "MinorArmorReduction", // Curse of Recklessness and Faerie Fire both stay on the target, and one counts (EV-0256).
 		Stats: []proto.Stat{
 			proto.Stat_StatAttackPower,
 		},
@@ -549,7 +549,7 @@ var Debuffs = []BuffSpec{
 	{
 		Field:    "expose_armor",
 		SpellID:  11198,
-		Category: "MajorArmorReduction",
+		Category: "MajorArmorReduction", // TODO: in game Expose Armor removes Sunder Armor when it lands (EV-0256); the sim keeps both.
 		Stats: []proto.Stat{
 			proto.Stat_StatAttackPower,
 		},
@@ -653,7 +653,7 @@ var Debuffs = []BuffSpec{
 		Field:    "dust_cloud",
 		SpellID:  1265904,
 		CastID:   1265911,
-		Category: "MinorArmorReduction", // TODO: verify in game that Curse of Recklessness, Faerie Fire and Dust Cloud share one slot.
+		Category: "MinorArmorReduction", // TODO: verify the armor while Dust Cloud and Faerie Fire are both up (EV-0256).
 		Driver:   true,
 		Stats: []proto.Stat{
 			proto.Stat_StatAttackPower,
