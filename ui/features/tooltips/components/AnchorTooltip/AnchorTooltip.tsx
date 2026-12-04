@@ -1,11 +1,13 @@
 import { VersusTags } from '@features/gear/components/VersusTags';
+import { getEmptySlotIconUrl } from '@features/gear/model/empty_slot_icons';
 import { itemVersusChips, namesVersus } from '@features/gear/model/versus_state';
 import { type AreaType, type Class, ItemSpec, type Target } from '@generated/proto/common';
-import type { UIEnchant, UIItemSource } from '@generated/proto/ui';
+import type { UIEnchant, UIItem, UIItemSource } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { ActionId } from '@sim/proto/action_id';
 import { Database } from '@sim/proto/database';
 import type { EquippedItem } from '@sim/proto/equipped_item';
+import { getEligibleItemSlots } from '@sim/proto/items';
 import {
 	loadedEnchantName,
 	loadedItemTooltip,
@@ -25,7 +27,7 @@ import {
 import { WOWHEAD_BASE_URL, wowheadIconUrl } from '@sim/proto/wowhead';
 import { GameTooltip, type GameTooltipLine, type GameTooltipProps } from '@ui-kit/GameTooltip';
 import { Pill } from '@ui-kit/Pill';
-import { type ReactNode, useMemo, useSyncExternalStore } from 'react';
+import { type ReactNode, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
 import { enchantText, itemTooltip, type ItemTooltipLabel, otherItemTooltip } from '../../model/item_tooltip';
 import { sourceTooltip } from '../../model/source_tooltip';
@@ -186,6 +188,7 @@ const EquippedItemTooltip = ({ equipped, surroundings, link }: EquippedItemToolt
 	const { reader, playerClass, worn, encounter, action } = surroundings;
 	const db = Database.getSync();
 	const item = equipped.item;
+	const fetchedIcon = useItemIconName(item.id);
 	const named = namesVersus(item);
 	const versus = encounter && named ? itemVersusChips(item, encounter.targets, encounter.areaTypes) : undefined;
 	// With no encounter to match, the chips show what the item names, none of them on or off: only STATIC_SURROUNDINGS
@@ -212,7 +215,7 @@ const EquippedItemTooltip = ({ equipped, surroundings, link }: EquippedItemToolt
 			{...shown}
 			name={name}
 			quality={item.quality}
-			iconUrl={wowheadIconUrl(item.icon)}
+			iconUrl={itemIconOf(item, fetchedIcon)}
 			action={action}
 			tags={headerTags(labels, tags ? <VersusTags tags={tags} /> : null)}
 			link={link}
@@ -261,6 +264,29 @@ const headerTags = (labels: ReadonlyArray<ItemTooltipLabel>, versus: ReactNode) 
 
 // The icon the game files give a spell without one of its own, as a scope's enchant spell.
 const PLACEHOLDER_ICON = 'temp';
+
+// The icon name the database fetches for an item the tooltip files and the database lack, as the gear list shows it.
+const useItemIconName = (itemId: number) => {
+	const [fetched, setFetched] = useState<{ itemId: number; icon: string }>();
+	useEffect(() => {
+		let current = true;
+		Database.getItemIconData(itemId)
+			.then(data => current && setFetched({ itemId, icon: data.icon }))
+			.catch(console.error);
+		return () => {
+			current = false;
+		};
+	}, [itemId]);
+	return fetched?.itemId === itemId ? fetched.icon : undefined;
+};
+
+/** An item's icon from the tooltip files, else the database's own or fetched one, else the picture of the empty slot it goes in. */
+const itemIconOf = (item: UIItem, fetched?: string) => {
+	const icon = [loadedItemTooltip(item.id)?.i, item.icon, fetched].find(name => name && name !== PLACEHOLDER_ICON);
+	if (icon) return wowheadIconUrl(icon);
+	const [slot] = getEligibleItemSlots(item);
+	return slot === undefined ? undefined : getEmptySlotIconUrl(slot);
+};
 
 /** An enchant's icon: that of the spell or item that applies it, else the database's own. */
 const enchantIconOf = (enchant: UIEnchant) => {

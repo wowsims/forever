@@ -1,4 +1,4 @@
-import { HandType, MobType, ScalingItemProperties, Target } from '@generated/proto/common';
+import { HandType, ItemType, MobType, ScalingItemProperties, Target } from '@generated/proto/common';
 import { DungeonDifficulty, UIDatabase, type UIItemSource } from '@generated/proto/ui';
 import { ActionId } from '@sim/proto/action_id';
 import { Database } from '@sim/proto/database';
@@ -32,6 +32,8 @@ const DATABASE = UIDatabase.create({
 		makeUIItem({
 			id: SEAL_OF_THE_DAWN,
 			name: 'Seal of the Dawn',
+			icon: '',
+			type: ItemType.ItemTypeTrinket,
 			mobTypes: [MobType.MobTypeUndead, MobType.MobTypeDemon],
 			scalingOptions: { 0: ScalingItemProperties.create({ ilvl: 63 }) },
 		}),
@@ -85,6 +87,18 @@ describe('AnchorTooltip without the sim', () => {
 		renderStatic(anchor({ href: ActionId.makeItemUrl(DESTINY) }));
 		expect(screen.getByTestId('item-tooltip').textContent).toContain('Destiny');
 		expect(screen.queryByTestId('tooltip-mode-switch')).toBeNull();
+	});
+
+	it("shows an item's own icon, and the picture of its empty slot when neither file names one", () => {
+		const iconOf = (itemId: number) => {
+			const { container, unmount } = renderStatic(anchor({ href: ActionId.makeItemUrl(itemId) }));
+			const icon = (container.querySelector('.ui-game-tooltip-icon') as HTMLElement | null)?.style.backgroundImage;
+			unmount();
+			return icon;
+		};
+
+		expect(iconOf(DESTINY)).toContain('inv_sword_23');
+		expect(iconOf(SEAL_OF_THE_DAWN)).toContain('/item_slots/trinket.jpg');
 	});
 
 	it('shows every versus chip an item names with no encounter, and matches them against one the caller passes', () => {
