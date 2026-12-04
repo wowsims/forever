@@ -1394,7 +1394,7 @@ describe('the Drops cache', () => {
 		expect(cachedRows.size).toBe(0);
 	});
 
-	it('counts only the picks it holds no rows for, and runs with every pick held while one holds a row', async () => {
+	it('counts the candidates it holds no rows for apart from the rows it holds, and runs with every pick held while it holds a row', async () => {
 		const host = cacheHost();
 		pickRing(host);
 		vi.mocked(runCoreBulkSim).mockResolvedValue({ ...CORE_RESULT, topGearResults: [CHEST_ROW] } as never);

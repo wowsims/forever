@@ -97,7 +97,8 @@ export const DropsRunCount = ({ ready, picked, twoHanderSkipped }: Pick<DropsRun
 	const sim = useSim();
 	const player = usePlayer();
 	const pending = useBulkState(slice => slice.combinationsPending);
-	const candidates = useBulkState(slice => slice.combinations);
+	// Every candidate of the picks, cached or not; the iterations count only the uncached ones.
+	const candidates = useBulkState(slice => slice.combinations + slice.dropsCached);
 	const iterations = useBulkState(bulkDropsIterations);
 	const error = useBulkState(slice => slice.combinationsError);
 	const combinedGain = useBulkState(slice => slice.dropsCombinedGain);

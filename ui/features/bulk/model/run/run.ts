@@ -149,7 +149,7 @@ const dropsOverrides = (host: IndividualSimHost<any>): BulkSimOverrides => ({
 });
 
 // A reply to an older request writes nothing: the workers can answer two overlapping counts out of order. Drops counts
-// only the picks the cache does not hold.
+// the picks the cache does not hold, and the candidate rows it holds apart.
 const calculateBulkCombinations = async (host: IndividualSimHost<any>, requestVersion: number) => {
 	const { sim, player } = host;
 	try {
@@ -159,7 +159,7 @@ const calculateBulkCombinations = async (host: IndividualSimHost<any>, requestVe
 		const hits = runMode === 'drops' ? await dropsCacheHits(sim, bulkSettings, dropsOverrides(host)) : null;
 		const combinationCountResult = await sim.getBulkCombinationCount(hits ? dropsUncachedSettings(bulkSettings, hits) : bulkSettings);
 		if (requestVersion !== runOf(player).combinationsRequestVersion) return;
-		const dropsCached = hits ? [...hits.rows.values()].filter(rows => rows.length).length : 0;
+		const dropsCached = hits ? [...hits.rows.values()].reduce((sum, rows) => sum + rows.length, 0) : 0;
 
 		// A selection that gives no combination is the user's to change, shown beside the count, not a crash: the count
 		// runs again on every edit, so a crash here would alert on each one.

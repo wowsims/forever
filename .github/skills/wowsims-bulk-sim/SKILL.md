@@ -387,10 +387,11 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
 - The Drops request (`dropsRequestSettings`) is `BulkSettings` with `single_change` on, the picked item ids as `items`
   and Gear's enchant pool (`enchantPresetPool`). It sends `rankToBaseline`, so the ranking shows every candidate and
   returns each once in `top_results`, and the run ranks every returned row (`rankEncounterResults` with 0).
-  The run card counts candidates, not combinations: the count leaves out the current gear and the picks the cache holds
-  (`BulkSlice.dropsCached` counts those with rows), an all-worn pick counts 0 and Simulate stays off, while one
-  candidate is enough to run, and none while the cache holds rows for a pick (`canRunDropsBatch`, `canRunBatch` with a
-  minimum of 1, or 0).
+  The run card and the dock bar count candidates, not combinations: every candidate of the picks, the current gear left
+  out. `combinations` counts the ones the cache does not hold, and `BulkSlice.dropsCached` the candidate rows it holds;
+  the card shows their sum, and the iterations read `combinations` alone. An all-worn pick counts 0 and Simulate stays
+  off, while one uncached candidate is enough to run, and none while the cache holds a row (`canRunDropsBatch`,
+  `canRunBatch` with a minimum of 1, or 0).
   In Drops the count reruns on every sim change (`subscribeSimChange`), as any input of the request moves the cache
   key. Its iterations are the rank to the baseline's estimate (`bulkDropsIterations`,
   `estimateRankToBaselineIterations`). The row for the iterations, `TotalIterations`, is shared with the Gear and Builds

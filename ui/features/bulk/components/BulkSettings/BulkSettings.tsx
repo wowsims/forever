@@ -191,7 +191,8 @@ const BulkSettingsContainer = ({ builds, drops, dock }: BulkSettingsContainerPro
 	);
 	const canRunDrops = useBulkState(slice => drops !== null && canRunDropsBatch(slice, drops.picked, combinationsLimit, iterationsLimit));
 	const isRunning = useBulkState(slice => slice.isRunning);
-	const combinations = useBulkState(slice => slice.combinations);
+	// Drops counts every candidate of the picks, the cached ones too.
+	const combinations = useBulkState(slice => slice.combinations + (drops === null ? 0 : slice.dropsCached));
 	const combinationsPending = useBulkState(slice => slice.combinationsPending);
 	const gear = usePlayerStore('gear');
 	const [openGroups, setOpenGroups] = useBulkSettingsGroups();

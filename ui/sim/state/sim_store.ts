@@ -271,7 +271,7 @@ export interface BulkSlice {
 	// Why the selection gives no combination (the engine's reason), or null when it gives some.
 	combinationsError: string | null;
 	combinationsPending: boolean;
-	// How many Drops picks the cache holds rows for under the request as it stands; `combinations` counts the uncached rest.
+	// How many Drops candidate rows the cache holds under the request as it stands; `combinations` counts the uncached rest.
 	dropsCached: number;
 	isRunning: boolean;
 	// Whether each mode has started a run. Each mode keeps its own, and the Results pane shows those of the mode the batch runs in.
