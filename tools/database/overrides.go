@@ -1058,6 +1058,7 @@ var ConsumableAllowList = []int32{
 	13452, // Elixir of the Mongoose
 	13454, // Greater Arcane Elixir
 	12662, // Demonic Rune
+	20520, // Dark Rune, a Trade Goods item as Demonic Rune is
 	12217, // Dragonbreath Chili, whose proc sim/common/forever registers by hand
 	12451, // Juju Power, a Quest-class item
 	12460, // Juju Might, a Quest-class item
@@ -1108,6 +1109,9 @@ var ConsumableDenyList = []int32{
 	275069, // Scroll of Rat Familiar
 	277483, // Scroll of Frog Familiar
 	277493, // Scroll of Cat Familiar
+	// Scourge Invasion rewards, which phase 1 does not hold
+	23122, // Consecrated Sharpening Stone
+	23123, // Blessed Wizard Oil
 	// Season of Discovery consumables the game files still carry
 	206177, // Pine Nut Butter
 	210708, // Elixir of Coalesced Regret

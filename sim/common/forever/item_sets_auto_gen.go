@@ -1288,7 +1288,7 @@ func RegisterAllSetBonuses() {
 		// Reduces the cooldown of your Kidney Shot ability by 3 sec.
 		// https://www.wowhead.com/forever/spell=1301047
 		3: {1301047},
-		// +36 Attack Power against Humanoids.
+		// Increases Attack Power against Humanoids by 36.
 		// https://www.wowhead.com/forever/spell=1301088
 		4: {1301088},
 		// Reduces the cost of your Eviscerate and Death Mark abilities by 5 Energy.
@@ -1299,7 +1299,7 @@ func RegisterAllSetBonuses() {
 	// The Spiritcaller
 	// https://www.wowhead.com/forever/item-set=2109
 	shared.NewParsedItemSet(2109, "The Spiritcaller", []proto.ItemSlot{proto.ItemSlot_ItemSlotShoulder, proto.ItemSlot_ItemSlotHands, proto.ItemSlot_ItemSlotLegs, proto.ItemSlot_ItemSlotFeet}, map[int32][]int32{
-		// Increased Spirit +10
+		// Increases Spirit by 10.
 		// https://www.wowhead.com/forever/spell=1300960
 		2: {1300960},
 
@@ -1330,7 +1330,7 @@ func RegisterAllSetBonuses() {
 		// Increases damage done by your spells and effects by up to 21 when fighting Elementals.
 		// https://www.wowhead.com/forever/spell=1301092
 		4: {1301092},
-		// Reduces the cooldown of your Lava Burst spell by 1 sec.
+		// Reduces the cooldown of your Lightning Mastery spell by 30 sec.
 		// https://www.wowhead.com/forever/spell=1301711
 		5: {1301711},
 	})
@@ -1338,10 +1338,10 @@ func RegisterAllSetBonuses() {
 	// Grovekeeper Raiment
 	// https://www.wowhead.com/forever/item-set=2112
 	shared.NewParsedItemSet(2112, "Grovekeeper Raiment", []proto.ItemSlot{proto.ItemSlot_ItemSlotShoulder, proto.ItemSlot_ItemSlotHands, proto.ItemSlot_ItemSlotLegs, proto.ItemSlot_ItemSlotFeet}, map[int32][]int32{
-		// Increased Spirit +10
+		// Increases Spirit by 10.
 		// https://www.wowhead.com/forever/spell=1300943
 		2: {1300943},
-		// Reduces the cooldown of your Barkskin spell by 10 sec.
+		// Increases the range of your Rebirth spell by 15 yards and reduces its Mana cost by 50%.
 		// https://www.wowhead.com/forever/spell=1301006
 		3: {1301006},
 		// Increases healing done by up to 26 and damage done by up to 9 for all magical spells and effects.

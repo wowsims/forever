@@ -244,11 +244,11 @@ func init() {
 
 		drainRow := spelldata.MustFind(18817)
 		leech := drainRow.DamageEffect()
-		healthMetrics := character.NewHealthMetrics(core.ActionID{SpellID: drainRow.ID})
 		drainConfig := procSpellConfig(character, drainRow)
+		heal := shared.LeechHeal(character, drainConfig, leech)
 		drainConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 			result := spell.CalcAndDealDamage(sim, target, leech.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
-			shared.GainLeechHealth(sim, character, result.Damage, leech, healthMetrics)
+			heal(sim, result.Damage)
 		}
 		drainLife := character.RegisterSpell(drainConfig)
 
@@ -367,12 +367,12 @@ func procSpellConfigAs(character *core.Character, row *spelldata.Spell, kind spe
 // A proc's A_PERIODIC_LEECH drain.
 func registerLeechDrain(character *core.Character, row *spelldata.Spell, label string) *core.Spell {
 	leech := row.FirstAura(dbcenums.A_PERIODIC_LEECH)
-	healthMetrics := character.NewHealthMetrics(core.ActionID{SpellID: row.ID})
 	config := procSpellConfig(character, row)
+	heal := shared.LeechHeal(character, config, leech)
 	config.Dot = spelldata.DotConfig(row, leech, spelldata.Label(label))
 	config.Dot.OnTick = func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
 		result := dot.Spell.CalcAndDealPeriodicDamage(sim, target, leech.Average(), row.TickOutcome(dot))
-		shared.GainLeechHealth(sim, character, result.Damage, leech, healthMetrics)
+		heal(sim, result.Damage)
 	}
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		result := spell.CalcOutcome(sim, target, spell.OutcomeMagicHit)

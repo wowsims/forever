@@ -1,9 +1,10 @@
 # EV-0219: Kindling Stave proc rate
 
-- Claim: Kindling Stave 11750's Ignition 1300781 rolls once for each enemy a harmful spell the wearer casts lands on,
-  at 1.85 procs per minute on the cast time of the cast behind the hit, at least 1.5 s, and its 10 ms cooldown lets
-  one cast proc it once. A killing blow shows no proc. An area channel's cast landing on each enemy is priced on 1 s, as
-  EV-0115 measures for Moonshadow Stave on Hurricane.
+- Claim: Kindling Stave 11750's Ignition 1300781 rolls once for each enemy a harmful spell the wearer casts lands on, at
+  1.85 procs per minute on the cast time of the cast behind the hit, at least 1.5 s, and its 10 ms cooldown lets one
+  cast proc it once. A killing blow shows no proc. An area channel's cast landing on each enemy is priced on 1 s, as
+  EV-0115 measures for Moonshadow Stave on Hurricane. An Arcane Missiles channel rolls it at its start, priced as an
+  instant, and on each missile's landing.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), every wearer stream of the item, listed with the fights
   each wearer had it on under §Reports; 389 reports, 397 wearers
 - Game build: 1.60.1.70888 to 1.60.1.71139 by report date (70938 from 2026-11-13 01:36 UTC, 70959 from 2026-11-17 15:19
@@ -13,6 +14,7 @@
   player ran is not recorded
 - Date: 2026-11-11 to 2026-11-26
 - Pull request: #1253; the harmful spells that deal no damage, #1255
+- Later count: what Arcane Missiles rolls, §Count of the 2026-11-11 to 2026-12-01 reports
 
 The proc is 1300782's fire damage on the target of the hit that rolled it, logged 0 to 49 ms after that hit (median
 26 ms). The game files state no rate: the column reads 100 and no procs per minute row exists, while the tooltip reads
@@ -65,7 +67,6 @@ cast speed included.
 | Spell              | Cast time | Landings | Procs | Chance |
 | ------------------ | --------- | -------: | ----: | -----: |
 | Arcane Explosion   | instant   |   60,288 | 2,682 |  4.45% |
-| Arcane Missiles    | instant   |   26,041 | 1,358 |  5.21% |
 | Mind Flay          | instant   |   12,186 |   588 |  4.83% |
 | Shadow Word: Pain  | instant   |    9,836 |   490 |  4.98% |
 | Fire Blast         | instant   |    7,444 |   337 |  4.53% |
@@ -81,8 +82,9 @@ cast speed included.
 | Flamestrike        | 3.0 s     |    7,220 |   500 |  6.93% |
 | Arcane Wrath       | 3.04 s    |    3,099 |   286 |  9.23% |
 
-Each Arcane Missiles missile rolls, and Mind Flay rolls once a cast, on the landing that starts its channel. Cone of
-Cold (3.55 %) and Frost Nova (3.24 %) read below the instants on several targets and are not explained.
+Each Arcane Missiles missile rolls, as its channel's start does (§Count of the 2026-11-11 to 2026-12-01 reports), and Mind Flay rolls
+once a cast, on the landing that starts its channel. Cone of Cold (3.55 %) and Frost Nova (3.24 %) read below the
+instants on several targets and are not explained.
 
 ## What else rolls in game
 
@@ -95,9 +97,7 @@ Cold (3.55 %) and Frost Nova (3.24 %) read below the instants on several targets
   4.03 % (10 of 248), and Polymorph 3.85 % (7 of 182) on rank 12825 and 6.16 % (13 of 211) on rank 12826.
 - Flamestrike's pulses 1279990 and 1279989 roll at 3.4 % a landing (818 of 23,905), about what an instant-priced roll
   on several targets under the cooldown gives (Arcane Explosion 4.15 %).
-- Arcane Missiles rolls on its missiles' landings alone. The game logs one cast for each missile (10274 and 10273,
-  31,752 casts), and 13 Ignitions land on a cast's target within 60 ms of the cast with no missile landing before them,
-  0.04 % of the casts against the 4.6 % a roll at the cast would give.
+- Arcane Missiles rolls it at its channel's start and on each missile's landing (§Count of the 2026-11-11 to 2026-12-01 reports).
 - Hellfire Effect rolls nothing (0 of 39,595), nor do the wearer's spells fired as a proc (Ignite, Shadow Weaving,
   Winter's Chill, Frostbite).
 
@@ -185,3 +185,23 @@ ZDC9VMWpvBFb4q61/1, V4dBhLwD3YZpgPJk/11-17, 71nbzXNW2aFBrQjw/1-13, LkYjKP3HpcG7Z
 38rbjAPwy1hak6GT/1-3, abVGnzLr3M4QhkwK/2-3, JBtCDYzLrFfx7And/1-3, Gz3Jn1xBHqWhMbwZ/37, GBxPQhTArwWnpFYK/2-3,
 B7wJytbHDT9FpYkx/1-16, RjKZgWQXzCDy96fB/4-19, wM6tJNAgXHK1mZ2r/1-4, jBmVP6JK84hcXnAQ/1-3, gvB82YpHJRF67ack/1-2,
 P8hC7DK3wgbdH4FM/1, tCRgfnBTbPxGD2kz/1, DTpqWL4GgkJ6mX7M/2-5, 98gKMZXRxqaHL4zN/1
+
+## Count of the 2026-11-11 to 2026-12-01 reports
+
+- Count: what Arcane Missiles rolls
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the streams of the 145 mage wearers with a lone channel
+  start, in 144 reports, too many to list
+- Game build: 1.60.1.70888 to 1.60.1.71139 by report date, with the date each build went live in EV-0243; the hotfix
+  each player ran is not recorded
+- Date: 2026-11-11 to 2026-11-30
+- Pull request: #1368
+
+The count runs EV-0025's §Count of the 2026-11-11 to 2026-12-01 reports. A proc is an Ignition 1300782 on an enemy.
+
+| Roll          | Counted                                                   |       Procs |             Rate |
+| ------------- | --------------------------------------------------------- | ----------: | ---------------: |
+| Channel start | 2,039 lone starts: 372 plain, 1,667 under Missile Barrage | 110: 22, 88 | 5.4%: 5.9%, 5.3% |
+| Missile       | 28,185 lone missiles                                      |       1,417 |             5.0% |
+
+20 of the start procs log within 30 ms of a plain channel's start and 78 of a Missile Barrage channel's. An
+instant-priced roll is 4.6%.

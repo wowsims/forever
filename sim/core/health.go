@@ -5,6 +5,7 @@ import (
 
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/stats"
+	googleProto "google.golang.org/protobuf/proto"
 )
 
 // Threat per point of health a heal restores, before the spell's and the unit's threat multipliers.
@@ -21,6 +22,43 @@ type healthBar struct {
 	DamageTakenHealthMetrics *ResourceMetrics
 	healthRegenMetrics       *ResourceMetrics
 	nextHealthTick           time.Duration // NeverExpires once a tick finds the unit cannot regenerate, until a wake.
+	inCombatSpiritRegen      spiritHealthRegenRate
+}
+
+type spiritHealthRegenRate struct {
+	baseHealthPerSpirit  float64
+	bonusHealthPerSpirit float64
+}
+
+// Out-of-combat health a tick at level 60, before the 1.517 every class reads in the logs (EV-0158).
+var spiritHealthRegenRates = map[proto.Class]spiritHealthRegenRate{
+	proto.Class_ClassWarrior: {baseHealthPerSpirit: 5.0 / 8, bonusHealthPerSpirit: 1.0 / 2},
+	proto.Class_ClassPaladin: {baseHealthPerSpirit: 5.0 / 19, bonusHealthPerSpirit: 1.0 / 8},
+	proto.Class_ClassHunter:  {baseHealthPerSpirit: 5.0 / 25, bonusHealthPerSpirit: 1.0 / 8},
+	proto.Class_ClassRogue:   {baseHealthPerSpirit: 5.0 / 14, bonusHealthPerSpirit: 1.0 / 3},
+	proto.Class_ClassPriest:  {baseHealthPerSpirit: 5.0 / 26, bonusHealthPerSpirit: 1.0 / 24},
+	proto.Class_ClassShaman:  {baseHealthPerSpirit: 5.0 / 29, bonusHealthPerSpirit: 1.0 / 14},
+	proto.Class_ClassMage:    {baseHealthPerSpirit: 5.0 / 42, bonusHealthPerSpirit: 1.0 / 24},
+	proto.Class_ClassWarlock: {baseHealthPerSpirit: 5.0 / 39, bonusHealthPerSpirit: 1.0 / 22},
+	proto.Class_ClassDruid:   {baseHealthPerSpirit: 5.0 / 36, bonusHealthPerSpirit: 1.0 / 16},
+}
+
+const spiritHealthRegenScale = 1.517
+
+// Keeps a share of the class's out-of-combat Spirit regen going in combat, on the same tick as HP5.
+func (hb *healthBar) regenerateSpiritInCombat(class proto.Class, share float64) {
+	rate := spiritHealthRegenRates[class]
+	scale := share * spiritHealthRegenScale
+	hb.inCombatSpiritRegen = spiritHealthRegenRate{
+		baseHealthPerSpirit:  scale * rate.baseHealthPerSpirit,
+		bonusHealthPerSpirit: scale * rate.bonusHealthPerSpirit,
+	}
+}
+
+func (hb *healthBar) regenPerTick() float64 {
+	rate := hb.inCombatSpiritRegen
+	return hb.unit.GetStat(stats.HP5)*healthRegenTickDuration.Seconds()/5 +
+		regenFromSpirit(hb.unit.GetStat(stats.Spirit), rate.baseHealthPerSpirit, rate.bonusHealthPerSpirit)
 }
 
 func (unit *Unit) EnableHealthBar() {
@@ -35,8 +73,8 @@ func (hb *healthBar) RunTask(sim *Simulation) time.Duration {
 	if sim.CurrentTime < hb.nextHealthTick {
 		return hb.nextHealthTick
 	}
-	if hb.canRegenerate() {
-		hb.GainHealth(sim, hb.unit.GetStat(stats.HP5)*healthRegenTickDuration.Seconds()/5, hb.healthRegenMetrics)
+	if amount := hb.regenPerTick(); amount > 0 && hb.canGainHealth() {
+		hb.GainHealth(sim, amount, hb.healthRegenMetrics)
 	}
 	// A tick is an advance point for aura expiry, so one that has nothing to heal sleeps.
 	if hb.canRegenerate() {
@@ -49,7 +87,11 @@ func (hb *healthBar) RunTask(sim *Simulation) time.Duration {
 
 // Whether a tick credits health; a pet that is away is not enabled.
 func (hb *healthBar) canRegenerate() bool {
-	return hb.unit.GetStat(stats.HP5) > 0 && hb.unit.IsEnabled() && !hb.unit.Metrics.Died && hb.currentHealth < hb.MaxHealth()
+	return hb.canGainHealth() && hb.regenPerTick() > 0
+}
+
+func (hb *healthBar) canGainHealth() bool {
+	return hb.unit.IsEnabled() && !hb.unit.Metrics.Died && hb.currentHealth < hb.MaxHealth()
 }
 
 func (hb *healthBar) enable(sim *Simulation) {
@@ -100,6 +142,32 @@ func (hb *healthBar) CurrentHealth() float64 {
 
 func (hb *healthBar) CurrentHealthPercent() float64 {
 	return hb.currentHealth / hb.unit.stats[stats.Health]
+}
+
+// The tag on a leech's heal, which the UI names "(Heal)" (LEECH_HEAL_TAG in ui/sim/proto/action_id/index.ts).
+const leechHealTag = 99996
+
+// The heal a leech makes on its caster for the damage it dealt (EV-0251), under the leech's id with its own tag: an
+// action with healing drops out of the damage and threat tabs. Only the caster's healing taken scales it; it never
+// crits, reads no healing power and takes no healing done bonus. It makes heal threat, an owner ruling the logs cannot
+// check. Its proc mask is empty, so only an on-heal listener that names no proc mask hears it.
+func (unit *Unit) RegisterLeechHeal(leech SpellConfig) func(sim *Simulation, dealt float64) {
+	heal := unit.RegisterSpell(SpellConfig{
+		ActionID:    leech.ActionID.WithTag(leechHealTag),
+		SpellSchool: leech.SpellSchool,
+		ProcMask:    ProcMaskEmpty,
+		Flags: SpellFlagHelpful | SpellFlagPassiveSpell | SpellFlagNoOnCastComplete |
+			SpellFlagIgnoreAttackerModifiers | SpellFlagNoSpellMods,
+		Rank: leech.Rank,
+
+		DamageMultiplier: 1,
+		ThreatMultiplier: 1,
+	})
+	return func(sim *Simulation, dealt float64) {
+		if dealt > 0 {
+			heal.CalcAndDealHealing(sim, unit, dealt, heal.OutcomeHealing)
+		}
+	}
 }
 
 // Puts current health at a share of the maximum with no healing or damage, so no metrics or TMI entry move.
@@ -262,7 +330,7 @@ func (character *Character) trackChanceOfDeath(healingModel *proto.HealingModel)
 
 	character.Unit.Metrics.tmiBin = healingModel.BurstWindow
 
-	if healingModel.Hps != 0 {
+	if healingModel.Hps != 0 || healingModel.Presimmed {
 		character.applyHealingModel(healingModel)
 	}
 }
@@ -364,23 +432,36 @@ func (character *Character) applyHealingModel(healingModel *proto.HealingModel) 
 	})
 }
 
+func healingModelNeedsPresim(playerConfig *proto.Player) bool {
+	healingModel := playerConfig.GetHealingModel()
+	// If Hps is not 0, or a presim already set it, then we don't need to run the presim.
+	// Tank sims should always have nonzero Cadence set, even if disabled
+	return healingModel != nil && !healingModel.Presimmed && healingModel.Hps == 0 && healingModel.CadenceSeconds != 0
+}
+
 func (character *Character) GetPresimOptions(playerConfig *proto.Player) *PresimOptions {
-	healingModel := playerConfig.HealingModel
-	if healingModel == nil || healingModel.Hps != 0 || healingModel.CadenceSeconds == 0 {
-		// If Hps is not 0, then we don't need to run the presim.
-		// Tank sims should always have nonzero Cadence set, even if disabled
+	if !healingModelNeedsPresim(playerConfig) {
 		return nil
 	}
+	healingModel := playerConfig.HealingModel
+	var presimmed *proto.HealingModel
 	return &PresimOptions{
 		SetPresimPlayerOptions: func(player *proto.Player) {
 			player.HealingModel = nil
 		},
 		OnPresimResult: func(presimResult *proto.UnitMetrics, iterations int32, duration time.Duration) bool {
-			character.applyHealingModel(&proto.HealingModel{
-				Hps:            presimResult.Dtps.Avg * 1.50,
-				CadenceSeconds: healingModel.CadenceSeconds,
-			})
+			// The presimmed model keeps the rest of the config's model (the burst window and the
+			// Inspiration uptime) and runs with no cadence variation and no absorb.
+			presimmed = googleProto.Clone(healingModel).(*proto.HealingModel)
+			presimmed.Hps = presimResult.Dtps.Avg * 1.50
+			presimmed.CadenceVariation = 0
+			presimmed.AbsorbFrac = 0
+			presimmed.Presimmed = true
+			character.applyHealingModel(presimmed)
 			return true
+		},
+		ApplyToConfig: func(player *proto.Player) {
+			player.HealingModel = presimmed
 		},
 	}
 }

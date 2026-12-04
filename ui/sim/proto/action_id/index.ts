@@ -11,8 +11,10 @@ import { buildWowheadTooltipDataset, wowheadEntityUrl, wowheadIconUrl, WowheadTo
 
 // Shieldsworn's talent id, the tag on the Shield Specialization mana its Holy Strike causes.
 const SHIELDSWORN_TAG = 1328544;
-// The tag on the mana a regen boost adds (manaRegenBoostTag in sim/core/mana.go); it names no source.
+// The tag on the mana a regen boost or an energize buff adds (manaRegenBoostTag in sim/core/mana.go); it names no source.
 const MANA_REGEN_BOOST_TAG = 99997;
+// The tag on a leech's heal on its caster (leechHealTag in sim/core/health.go).
+const LEECH_HEAL_TAG = 99996;
 // The Holy Shield hit a Shieldsworn Holy Strike casts, a spell of its own.
 const SHIELDSWORN_STRIKE_ID = 456544;
 // The Echo Unsealed Wrath stores for each seal that deals damage. A seal's hit that a used Echo casts is
@@ -301,6 +303,11 @@ export class ActionId {
 		let tag = this.tag;
 		let unrankedName = false;
 
+		if (tag === LEECH_HEAL_TAG) {
+			name += ` (${i18n.t('common.action_tags.heal')})`;
+			tag = 0;
+		}
+
 		switch (baseName) {
 			case 'Minor Speed':
 				name = i18n.t('common.action_names.minor_run_speed');
@@ -485,13 +492,6 @@ export class ActionId {
 				}
 				break;
 			case 'Devouring Plague':
-				if (tag == 1) {
-					name += ` (${i18n.t('common.action_tags.dot')})`;
-					break;
-				} else if (tag == 2) {
-					name += ` (${i18n.t('common.action_tags.heal')})`;
-					break;
-				}
 				if (tag == 77486) {
 					name += ` (${i18n.t('common.action_tags.mastery')})`;
 					break;

@@ -17,7 +17,7 @@ const dist = (avg: number, stdev = 0) => ({ avg, stdev });
 
 // Both accessor sets the reference bar reads: the raid's for dps and hps, the first player's for the
 // other five.
-const result = (dps: number, iterations = 1000) =>
+const result = (dps: number, iterations = 1000, errorPct = 0, targetErrorPct?: number) =>
 	({
 		iterations,
 		raidMetrics: { dps: dist(dps, 10), hps: dist(20, 2) },
@@ -25,8 +25,12 @@ const result = (dps: number, iterations = 1000) =>
 		getRaidIndexedPlayers: () => [player],
 		getRaidIndexedActionMetrics: () => [],
 		getTargets: () => [],
-		request: { raid: RaidProto.create(), encounter: EncounterProto.create() },
-		result: { avgIterationDuration: 300 },
+		request: {
+			raid: RaidProto.create(),
+			encounter: EncounterProto.create(),
+			simOptions: targetErrorPct === undefined ? undefined : { precision: { targetErrorPct } },
+		},
+		result: { avgIterationDuration: 300, errorPct, iterationsDone: iterations },
 		encounterMetrics: { durationSeconds: 300 },
 		toProto: () => ({}),
 	}) as never;
@@ -84,6 +88,16 @@ describe('SimResultSummary', () => {
 
 		expect(metricIds(container)).toEqual(['dps', 'tps', 'apm', 'dtps', 'tmi', 'cod', 'tto', 'hps']);
 		expect(strip(container).hasAttribute('data-has-reference')).toBe(false);
+	});
+
+	it('reads out the iterations and the ± of a Target ± run, and nothing for a fixed count', () => {
+		const line = () => container.querySelector('[data-testid="results-sim-precision"]')?.textContent;
+		act(() => results.setSimResult(result(1000, 8400, 0.2, 0.2)));
+		const { container } = mount(results);
+		expect(line()).toBe('sidebar.precision.result');
+
+		act(() => results.setSimResult(result(1000, 8400, 0.2)));
+		expect(line()).toBeUndefined();
 	});
 
 	it('fills the deltas in and flags the bar the moment the reference is set', () => {

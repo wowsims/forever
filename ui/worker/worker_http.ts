@@ -13,7 +13,7 @@ const defaultRequestOptions = {
 
 // ProgressMetrics final_* field numbers (proto/api.proto), mirroring WorkerPool.isFinalProgress. Scanning tags avoids
 // bundling every proto type into this worker.
-const FINAL_PROGRESS_FIELDS = new Set([6, 7, 10, 11]);
+const FINAL_PROGRESS_FIELDS = new Set([6, 7, 10, 11, 14]);
 
 const isFinalProgress = (progressMetrics: Uint8Array) => {
 	const reader = new BinaryReader(progressMetrics);
@@ -70,17 +70,16 @@ export const setupHttpWorker = (baseURL: string) => {
 		return outputData;
 	};
 
-	const noWasmConcurrency: HandlerFunction = (_, __, msg) => {
-		const errmsg = `Tried to use ${msg} while using a http worker! This is only supported for wasm!`;
-		console.error(errmsg);
-		return new Uint8Array();
+	const noWasmConcurrency: HandlerFunction = (_data, _progress, _id, msg) => {
+		throw new Error(`Tried to use ${msg} while using a http worker! This is only supported for wasm!`);
 	};
 
 	const handlers = Object.fromEntries(
 		Object.values(SimRequest).map(request => [request, (ASYNC_SIM_REQUESTS as readonly SimRequest[]).includes(request) ? asyncHandler : syncHandler]),
 	) as Record<SimRequest, HandlerFunction>;
-	handlers[SimRequest.raidSimRequestSplit] = noWasmConcurrency;
-	handlers[SimRequest.raidSimResultCombination] = noWasmConcurrency;
+	handlers[SimRequest.raidSimResultCombinationOpen] = noWasmConcurrency;
+	handlers[SimRequest.raidSimResultCombinationAdd] = noWasmConcurrency;
+	handlers[SimRequest.raidSimResultCombinationClose] = noWasmConcurrency;
 
 	new WorkerInterface(handlers).ready(false);
 };

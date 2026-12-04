@@ -33,7 +33,7 @@ func newHealProcSim(t *testing.T, weaponID, enchantID int32, healSpellID int32, 
 	registerSpellDataHealProc(SpellDataProc{Name: "Test Heal Enchant", EnchantID: enchantID,
 		TriggerSpellID: recoveryTrigger, BuffSpellID: healSpellID})
 
-	sim := newTestCasterSim(testHands(&proto.ItemSpec{Id: weaponID, Enchant: enchantID}, &proto.ItemSpec{}), nil)
+	sim := newTestCasterSimAgainst(testHands(&proto.ItemSpec{Id: weaponID, Enchant: enchantID}, &proto.ItemSpec{}), nil, 1, notATroll)
 	caster := sim.Raid.Parties[0].Players[0].(*testCaster)
 	caster.AddStatsDynamic(sim, stats.Stats{stats.SpellCritPercent: spellCrit - caster.GetStat(stats.SpellCritPercent)})
 	caster.RemoveHealth(sim, caster.MaxHealth()/2)
@@ -44,6 +44,9 @@ func newHealProcSim(t *testing.T, weaponID, enchantID int32, healSpellID int32, 
 	}
 	return sim, caster, heal
 }
+
+// A Troll regenerates health in combat, which would land between a heal's ticks.
+func notATroll(player *proto.Player) { player.Race = proto.Race_RaceDwarf }
 
 // What the caster heals for when the target meets its main-hand swing with the outcome.
 func swingHealed(sim *core.Simulation, caster *testCaster, outcome core.HitOutcome, damage float64) float64 {

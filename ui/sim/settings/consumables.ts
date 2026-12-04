@@ -314,17 +314,17 @@ export function consumableUniverse(consumables: ReadonlyArray<Consumable>, db: S
 	return unitStatsOf({ stats, pseudoStats });
 }
 
-// What the pickers order consumables by: the EP weights, the class they value percents for, and the target's mob
-// type, which decides the stats a consumable grants only against some targets.
+// What the pickers order consumables by: the EP weights, the channel percents the spec shows, which decide how they
+// value percents, and the target's mob type, which decides the stats a consumable grants only against some targets.
 export interface ConsumableOrder {
 	weights: Stats;
-	playerClass: Class;
+	epChannels: ReadonlyArray<PseudoStat>;
 	mobType: MobType | undefined;
 }
 
 export const consumableOrderOf = (player: Player<any>): ConsumableOrder => {
 	const target = player.sim.encounter.getTarget(0);
-	return { weights: player.getEpWeights(), playerClass: player.getClass(), mobType: target && targetMobType(target) };
+	return { weights: player.getEpWeights(), epChannels: player.getEpChannels(), mobType: target && targetMobType(target) };
 };
 
 // The store fields consumableOrderOf reads.
@@ -332,7 +332,7 @@ export const CONSUMABLE_ORDER_FIELDS: ReadonlyArray<StoreField> = ['epWeights', 
 
 // The items by the EP their consumables' stats and percents add at the order's weights, highest
 // first. A zone stat always counts: the sim takes every fight to be in the Natural flasks' zones.
-export function orderedByEp<T>(items: ReadonlyArray<T>, consumableOf: (item: T) => Consumable, { weights, playerClass, mobType }: ConsumableOrder): Array<T> {
+export function orderedByEp<T>(items: ReadonlyArray<T>, consumableOf: (item: T) => Consumable, { weights, epChannels, mobType }: ConsumableOrder): Array<T> {
 	return items
 		.map(item => {
 			const consumable = consumableOf(item);
@@ -342,7 +342,7 @@ export function orderedByEp<T>(items: ReadonlyArray<T>, consumableOf: (item: T) 
 			];
 			const stats = statsWith(consumable, conditional);
 			const grants = stats.asProtoArray().some(value => value > 0) || consumable.pseudoStats.some(value => value > 0);
-			return { item, consumable, grants, ep: grants ? stats.computeEP(weights, playerClass) : 0 };
+			return { item, consumable, grants, ep: grants ? stats.computeEP(weights, epChannels) : 0 };
 		})
 		.sort(
 			(a, b) =>

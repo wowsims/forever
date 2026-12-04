@@ -1140,8 +1140,8 @@ func TestMoonshadowStaveRollsLandedHarmfulSpellsOnTheirCastTime(t *testing.T) {
 }
 
 // Kindling Stave 11750 rolls 1300781 on each landed harmful spell at 1300781's procs per minute, priced
-// on the cast time of the landing spell's cast. A spell the game files state no defense type for never
-// rolls it, such as the landing that starts Arcane Missiles' channel. Each proc casts 1300782 at the enemy hit.
+// on the cast time of the landing spell's cast, whether or not the spell has a defense type. Each proc
+// casts 1300782 at the enemy hit.
 func TestKindlingStaveRollsLandedHarmfulSpellsOnTheirCastTime(t *testing.T) {
 	const hurricaneTick, flamestrikeTick, flamestrikeCast = 1278759, 1279990, 10216
 	if !spelldata.MustFind(flamestrikeCast).IsAProc() {
@@ -1188,7 +1188,7 @@ func TestKindlingStaveRollsLandedHarmfulSpellsOnTheirCastTime(t *testing.T) {
 		{"spell fired as a proc whose row is one", firedAsAProc(core.ActionID{SpellID: hurricaneTick}, true), 0},
 		{"spell fired as a proc whose row is not one", firedAsAProc(core.ActionID{SpellID: flamestrikeTick}, false), 1},
 		{"Flamestrike pulse under its cast's id", firedAsAProc(core.ActionID{SpellID: flamestrikeCast, Tag: 1}, false), 1},
-		{"spell whose row states no defense type", func(spell *core.Spell) { spell.DefenseType = core.DefenseTypeNone }, 0},
+		{"spell whose row states no defense type", func(spell *core.Spell) { spell.DefenseType = core.DefenseTypeNone }, 1},
 	} {
 		t.Run(event.name, func(t *testing.T) {
 			sim, character, fire := wearer(t)
@@ -1203,6 +1203,29 @@ func TestKindlingStaveRollsLandedHarmfulSpellsOnTheirCastTime(t *testing.T) {
 				t.Errorf("a %s cast 1300782 at the enemy hit %d times, want %d", event.name, got, event.want)
 			}
 		})
+	}
+}
+
+// Lord Sakrasis' Scepter 5028 rolls 1326019's rate on each landed harmful spell's cast time, and never on a
+// white swing.
+func TestLordSakrasisScepterRollsLandedHarmfulSpellsOnTheirCastTime(t *testing.T) {
+	sim, character := weaponWearerFor(t, proto.Class_ClassDruid, 5028, 1, 7200)
+	character.AutoAttacks.CancelAutoSwing(sim)
+	proc := character.GetAura("Lord Sakrasis' Scepter")
+	smite := character.GetSpell(core.ActionID{SpellID: 1312330})
+	if proc == nil || proc.Dpm != nil || smite == nil {
+		t.Fatal("5028 registers no 1312330, or no proc that rolls its own chance")
+	}
+	checkCastTimeRate(t, sim, character, 1326019, func() int32 { return procCasts(sim, smite) })
+
+	before := procCasts(sim, smite)
+	swing := meleeSwing(&character.Unit)
+	swing.CurCast.CastTime = time.Hour
+	for range 100 {
+		dealHit(t, sim, character, swing)
+	}
+	if got := procCasts(sim, smite) - before; got != 0 {
+		t.Errorf("100 white swings cast 1312330 %d times, want none", got)
 	}
 }
 

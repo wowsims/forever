@@ -60,8 +60,8 @@ func main() {
 		if err := database.GenerateSimTablesTSFile(); err != nil {
 			log.Fatalf("failed to generate sim tables TS file: %v", err)
 		}
-		if err := database.GenerateStatWeightConstantsTSFile(); err != nil {
-			log.Fatalf("failed to generate stat weight constants TS file: %v", err)
+		if err := database.GenerateRoundsConstantsTSFile(); err != nil {
+			log.Fatalf("failed to generate rounds constants TS file: %v", err)
 		}
 		return
 	} else if *genAsset == "atlasloot" {
@@ -751,7 +751,6 @@ func GetAllRotationSpellIds() map[string][]int32 {
 		// Hunter
 		{Name: "hunter", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
 			Class:         proto.Class_ClassHunter,
-			Race:          proto.Race_RaceTroll,
 			Equipment:     &proto.EquipmentSpec{},
 			TalentsString: rotationTalentsString("hunter"),
 		}, &proto.Player_Hunter{Hunter: &proto.Hunter{Options: &proto.Hunter_Options{ClassOptions: &proto.HunterOptions{}}}}), nil, nil, nil)},
@@ -759,7 +758,6 @@ func GetAllRotationSpellIds() map[string][]int32 {
 		// Mage
 		{Name: "mage", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
 			Class:         proto.Class_ClassMage,
-			Race:          proto.Race_RaceTroll,
 			Equipment:     &proto.EquipmentSpec{},
 			TalentsString: rotationTalentsString("mage"),
 		}, &proto.Player_Mage{Mage: &proto.Mage{Options: &proto.Mage_Options{ClassOptions: &proto.MageOptions{}}}}), nil, nil, nil)},
@@ -777,7 +775,6 @@ func GetAllRotationSpellIds() map[string][]int32 {
 		}, &proto.Player_ProtectionPaladin{ProtectionPaladin: &proto.ProtectionPaladin{Options: &proto.ProtectionPaladin_Options{ClassOptions: &proto.PaladinOptions{}}}}), nil, nil, nil)},
 		{Name: "retPaladin", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
 			Class:         proto.Class_ClassPaladin,
-			Race:          proto.Race_RaceUndead,
 			Equipment:     &proto.EquipmentSpec{},
 			TalentsString: rotationTalentsString("paladin"),
 		}, &proto.Player_RetributionPaladin{RetributionPaladin: &proto.RetributionPaladin{Options: &proto.RetributionPaladin_Options{ClassOptions: &proto.PaladinOptions{}}}}), nil, nil, nil)},
@@ -804,19 +801,16 @@ func GetAllRotationSpellIds() map[string][]int32 {
 		// Shaman
 		{Name: "elementalShaman", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
 			Class:         proto.Class_ClassShaman,
-			Race:          proto.Race_RaceTroll,
 			Equipment:     &proto.EquipmentSpec{},
 			TalentsString: rotationTalentsString("shaman"),
 		}, &proto.Player_ElementalShaman{ElementalShaman: &proto.ElementalShaman{Options: &proto.ElementalShaman_Options{ClassOptions: &proto.ShamanOptions{}}}}), nil, nil, nil)},
 		{Name: "enhancementShaman", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
 			Class:         proto.Class_ClassShaman,
-			Race:          proto.Race_RaceTroll,
 			Equipment:     &proto.EquipmentSpec{},
 			TalentsString: rotationTalentsString("shaman"),
 		}, &proto.Player_EnhancementShaman{EnhancementShaman: &proto.EnhancementShaman{Options: &proto.EnhancementShaman_Options{ClassOptions: &proto.ShamanOptions{}}}}), nil, nil, nil)},
 		{Name: "restorationShaman", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
 			Class:         proto.Class_ClassShaman,
-			Race:          proto.Race_RaceTroll,
 			Equipment:     &proto.EquipmentSpec{},
 			TalentsString: rotationTalentsString("shaman"),
 		}, &proto.Player_RestorationShaman{RestorationShaman: &proto.RestorationShaman{Options: &proto.RestorationShaman_Options{ClassOptions: &proto.ShamanOptions{}}}}), nil, nil, nil)},
@@ -846,25 +840,36 @@ func GetAllRotationSpellIds() map[string][]int32 {
 
 	stubbed := 0
 	for _, r := range rotMapping {
-		agent := CreateTempAgent(r.Raid)
-		if agent == nil {
+		var spells []int32
+		built := false
+		// A class registers some spells for one race only (the priest racials, Shadowmeld), so each spec is
+		// built as every race it can be.
+		for _, race := range core.ClassRaceCapabilities[r.Raid.Parties[0].Players[0].Class] {
+			raid := googleProto.Clone(r.Raid).(*proto.Raid)
+			raid.Parties[0].Players[0].Race = race
+			agent := CreateTempAgent(raid)
+			if agent == nil {
+				fmt.Fprintf(os.Stderr, "[rotation] %s as %s skipped\n", r.Name, race)
+				continue
+			}
+			built = true
+			f := agent.GetCharacter()
+
+			for _, s := range f.Spellbook {
+				if s.SpellID != 0 {
+					spells = append(spells, s.SpellID)
+				}
+			}
+
+			for _, s := range f.GetAuras() {
+				if s.ActionID.SpellID != 0 {
+					spells = append(spells, s.ActionID.SpellID)
+				}
+			}
+		}
+		if !built {
 			stubbed++
 			continue
-		}
-		f := agent.GetCharacter()
-
-		spells := make([]int32, 0, len(f.Spellbook))
-
-		for _, s := range f.Spellbook {
-			if s.SpellID != 0 {
-				spells = append(spells, s.SpellID)
-			}
-		}
-
-		for _, s := range f.GetAuras() {
-			if s.ActionID.SpellID != 0 {
-				spells = append(spells, s.ActionID.SpellID)
-			}
 		}
 
 		ret_db[r.Name] = spells

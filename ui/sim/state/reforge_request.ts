@@ -76,5 +76,6 @@ export function makeReforgeConfigRequestFields(config: ReforgeOptimizeConfig) {
 			postCapEPs: softCap.postCapEPs.slice(),
 		})),
 		enchantOptions: config.enchantOptions,
+		epChannels: config.epChannels.slice(),
 	};
 }

@@ -751,9 +751,9 @@ dps_results: {
  key: "TestHunter-AllItems-Demonfork-12621"
  value: {
   dps: 798.38936
-  tps: 820.46117
+  tps: 821.16367
   dtps: 8.5652
-  hps: 15.04667
+  hps: 18.74267
  }
 }
 dps_results: {
@@ -895,9 +895,9 @@ dps_results: {
  key: "TestHunter-AllItems-EateroftheDead-10805"
  value: {
   dps: 742.28094
-  tps: 764.80028
+  tps: 765.00001
   dtps: 9.0308
-  hps: 15.99556
+  hps: 16.87336
  }
 }
 dps_results: {
@@ -1027,6 +1027,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunter-AllItems-EnchantWeapon-IcyChill-1894"
+ value: {
+  dps: 889.12245
+  tps: 911.56722
+  dtps: 8.47543
+  hps: 15.04667
+ }
+}
+dps_results: {
  key: "TestHunter-AllItems-EnchantWeapon-Insight-8216"
  value: {
   dps: 889.01467
@@ -1057,9 +1066,9 @@ dps_results: {
  key: "TestHunter-AllItems-EnchantWeapon-Lifestealing-1898"
  value: {
   dps: 895.04849
-  tps: 916.80207
+  tps: 917.8631
   dtps: 8.93677
-  hps: 15.04667
+  hps: 20.12867
  }
 }
 dps_results: {
@@ -1912,9 +1921,9 @@ dps_results: {
  key: "TestHunter-AllItems-NecropileRaiment"
  value: {
   dps: 780.25807
-  tps: 801.83249
+  tps: 801.84975
   dtps: 8.5945
-  hps: 14.43667
+  hps: 14.4712
  }
 }
 dps_results: {
@@ -2802,10 +2811,10 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-WildstalkerArmor"
  value: {
-  dps: 887.45371
-  tps: 909.57975
-  dtps: 8.65033
-  hps: 14.82639
+  dps: 898.42848
+  tps: 920.79857
+  dtps: 8.71923
+  hps: 14.84333
  }
 }
 dps_results: {
@@ -2830,9 +2839,9 @@ dps_results: {
  key: "TestHunter-AllItems-WraithScythe-11920"
  value: {
   dps: 742.03866
-  tps: 764.04689
+  tps: 764.93592
   dtps: 8.96506
-  hps: 15.99556
+  hps: 20.67587
  }
 }
 dps_results: {

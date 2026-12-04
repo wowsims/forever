@@ -1567,13 +1567,6 @@ var WeaponProcs = []WeaponProc{
 	// 	Source:  "vanilla-carryover",
 	// },
 	// {
-	// 	ItemID:  5028,
-	// 	SpellID: 1312330,
-	// 	PPM:     0, // TODO: waiting for PPM data
-	// 	Reason:  "Lord Sakrasis' Scepter: column reads 101",
-	// 	Source:  "vanilla-carryover",
-	// },
-	// {
 	// 	ItemID:  7960,
 	// 	SpellID: 9800,
 	// 	PPM:     0, // TODO: waiting for PPM data

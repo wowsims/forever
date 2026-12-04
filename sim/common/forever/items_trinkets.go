@@ -287,14 +287,12 @@ func init() {
 	//
 	// Harmful spell casts and attacks against Furbolg have a chance to deal 105 Nature damage.
 	//
-	// Observed PPM in EV-0136.
-	// A spell hit rolls on the main-hand weapon's speed, a caster's who never swings included, by the
-	// owner's ruling (EV-0136).
+	// Observed PPM and its spell-hit pricing in EV-0136.
 	// Its on-use, Irresistible Scent 1296664, charms the target, which the sim does not model.
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1318323, BuffSpellID: 1318324,
 		Rate: func(character *core.Character, trigger *core.ProcTrigger) {
 			trigger.ProcChance = 0
-			trigger.DPM = character.NewLegacyPPMManagerWithMainHandSpells(float64(spelldata.MustFind(1318323).RPPM), trigger.ProcMask)
+			trigger.DPM = character.NewLegacyPPMManagerWithCastTimeSpells("Scented Runewood Brooch", float64(spelldata.MustFind(1318323).RPPM), trigger.ProcMask)
 			shared.OnlyAgainst(furbolgs)(character, trigger)
 		}},
 		[]shared.ItemVariant{

@@ -1,20 +1,13 @@
-import type { AggregatorData, DistributionMetrics } from '@generated/proto/api';
+import type { StatSweepLane, StatSweepSample } from '@generated/proto/api';
 import { Stat } from '@generated/proto/common';
 import type { MetricSummary, StatSweepPoint, StatSweepRecord } from '@sim/cache/stat_sweep_history';
 import type { UnitStat } from '@sim/proto/stats';
-import { precisionRunnable, type PrecisionSettings } from '@sim/settings/precision';
 import type { StatSweepMetric } from '@sim/state/sim_store';
 import { distinct } from '@sim/utils/collections';
 import { toCsv } from '@sim/utils/csv';
-import { mergeAggregates, roundFloat, sum, timeRemainingAtRate, Z_90 } from '@sim/utils/math';
-import { STAT_WEIGHT_MAX_TOP_UP_PASSES, STAT_WEIGHT_TARGET_PROBE_ITERATIONS } from '@sim/wasm/stat_weights_constants_auto_gen';
+import { roundFloat, timeRemainingAtRate } from '@sim/utils/math';
 
 export type StatSweepStep = Pick<StatSweepPoint, 'offset' | 'bonus' | 'statValue'>;
-
-export type MetricSample = Pick<DistributionMetrics, 'avg' | 'stdev'> & AggregatorData;
-
-/** The first player's DPS, HPS, TPS, DTPS and TMI over one pass. */
-export type StatSweepSample = Record<StatSweepMetric, MetricSample>;
 
 /** Every metric a step records, in the order the toggle and the CSV list them. */
 export const STAT_SWEEP_METRICS: ReadonlyArray<StatSweepMetric> = ['dps', 'hps', 'tps', 'dtps', 'tmi'];
@@ -78,175 +71,73 @@ export function sweepBatches<R extends Pick<StatSweepRecord, 'id' | 'batchId'>>(
 	return [...batches].map(([id, runs]) => ({ id, runs: runs.reverse() }));
 }
 
-// A step's first pass in Target ± mode, as many as the EP calculation's probe; the iterations setting plays no part there.
-const PROBE_ITERATIONS = STAT_WEIGHT_TARGET_PROBE_ITERATIONS;
-// Passes after the first in Target ± mode, as many as the EP calculation's Target ± runs: the first top-up, which sizes
-// from the first pass alone, and two that resize from the iterations so far.
-const MAX_TOP_UP_PASSES = STAT_WEIGHT_MAX_TOP_UP_PASSES;
-// The sim takes a request's iteration count as an int32.
-const MAX_ITERATIONS = 2 ** 31 - 1;
-
-// Two runs' metrics as one run over both runs' iterations reports them.
-const mergeSweepSamples = (a: StatSweepSample, b: StatSweepSample): StatSweepSample =>
-	Object.fromEntries(STAT_SWEEP_METRICS.map(metric => [metric, mergeAggregates(a[metric], b[metric])])) as StatSweepSample;
-
-// The iterations at which a metric spread of `stdev` has a 90% ± of `targetCi`; a spread that is not a number asks for none.
-const iterationsForCi = (stdev: number, targetCi: number) => Math.ceil(((Z_90 * (Number.isFinite(stdev) ? stdev : 0)) / targetCi) ** 2);
-
-/** Runs `iterations` more from `seedOffset` past the run's seed; null when the run stopped. */
-export type SweepPassRunner = (iterations: number, seedOffset: number) => Promise<StatSweepSample | null>;
-
-/** A step's metrics over all its passes, with each metric's average over its first pass, which every step runs at the same seed and size. */
-export interface StatSweepStepSample {
-	metrics: StatSweepSample;
-	firstPass: Record<StatSweepMetric, number>;
-}
-
-type FirstPass = StatSweepStepSample['firstPass'];
-
-const averages = (sample: StatSweepSample): FirstPass => Object.fromEntries(STAT_SWEEP_METRICS.map(metric => [metric, sample[metric].avg])) as FirstPass;
-
-/**
- * One step's metrics. Iterations mode runs once. Target ± mode runs a fixed first pass, then up to three more, each up to
- * the total the ± of `metric` needs and capped at Max × the first pass. A pass continues at the seed after the last
- * iteration, so the passes add up to one longer run. `onPlanned` hears each total before its pass. Without a target above
- * 0, or when `confirmsCap` says the first pass shows the stat capped, the first pass is all the step runs.
- */
-export async function measureSweepStep(
-	run: SweepPassRunner,
-	precision: PrecisionSettings,
-	metric: StatSweepMetric,
-	defaultIterations: number,
-	onPlanned?: (total: number) => void,
-	confirmsCap?: (firstPass: FirstPass) => boolean,
-): Promise<StatSweepStepSample | null> {
-	if (precision.precisionMode !== 'target') {
-		const iterations = precision.iterations || defaultIterations;
-		onPlanned?.(iterations);
-		const sample = await run(iterations, 0);
-		return sample && { metrics: sample, firstPass: averages(sample) };
-	}
-	onPlanned?.(PROBE_ITERATIONS);
-	let sample = await run(PROBE_ITERATIONS, 0);
-	if (!sample) return null;
-	const firstPass = averages(sample);
-	if (!precisionRunnable(precision) || confirmsCap?.(firstPass)) return { metrics: sample, firstPass };
-	const cap = Math.min(precision.maxIterationMultiplier > 0 ? PROBE_ITERATIONS * precision.maxIterationMultiplier : Infinity, MAX_ITERATIONS);
-	for (let pass = 0; sample && pass < MAX_TOP_UP_PASSES; pass++) {
-		const done = sample[metric].n;
-		const total = Math.min(iterationsForCi(sample[metric].stdev, precision.targetCi), cap);
-		if (total <= done) break;
-		onPlanned?.(total);
-		const more = await run(total - done, done);
-		sample = more && mergeSweepSamples(sample, more);
-	}
-	return sample && { metrics: sample, firstPass };
-}
-
-const summaries = (sample: StatSweepSample): Record<StatSweepMetric, MetricSummary> =>
-	Object.fromEntries(STAT_SWEEP_METRICS.map(metric => [metric, { avg: sample[metric].avg, stdev: sample[metric].stdev, n: sample[metric].n }])) as Record<
-		StatSweepMetric,
-		MetricSummary
-	>;
-
-// Up from change 0 to the top, then down from the first step below 0.
-const outwardOrder = (steps: readonly StatSweepStep[]): StatSweepStep[] => [
+/** The steps in the order a stat's run holds them as lanes: change 0, the steps above it going up, then the steps below it going down. */
+export const sweepWalk = (steps: readonly StatSweepStep[]): StatSweepStep[] => [
 	...steps.filter(step => step.offset >= 0).sort((a, b) => a.offset - b.offset),
 	...steps.filter(step => step.offset < 0).sort((a, b) => b.offset - a.offset),
 ];
 
-const sameFirstPass = (a: FirstPass, b: FirstPass) => STAT_SWEEP_METRICS.every(metric => a[metric] === b[metric]);
+const summaryOf = ({ avg, stdev, n }: StatSweepSample): MetricSummary => ({ avg, stdev, n });
 
 export interface StatSweepStatRun {
-	/** The finished steps, sorted by change. */
+	/** A point for every lane that left with a result, sorted by change. */
 	points: StatSweepPoint[];
-	/** The highest step that changed a metric: the two steps above it each gave the same value of every metric as the step below, so more of the stat does nothing. */
+	/** The highest step that changed a metric: over their first 1,000 iterations the two steps above it each gave every metric of the step below, so more of the stat does nothing. */
 	cappedStep?: StatSweepStep;
-	/** Set when a step came back with no result, which ends the run. */
-	stopped: boolean;
 }
 
-/**
- * Runs one stat's steps up from change 0 to the top, then down from the first step below 0. Every step runs at the same
- * seed, so a stat that no longer changes anything gives the exact first-pass average of every metric of the step below
- * it. One such repeat can be a step too small to change any roll, so the stat stops going up after two in a row: the step
- * before the first repeat is the capped step, and the steps above the second are skipped, with `onSkip` told how many.
- * The steps below 0 always all run. `measure` hears each step with the count of steps run before it and whether a first
- * pass would make that step the second repeat.
- */
-export async function runSweepStat(
-	steps: readonly StatSweepStep[],
-	measure: (step: StatSweepStep, ran: number, confirmsCap: (firstPass: FirstPass) => boolean) => Promise<StatSweepStepSample | null>,
-	onUpdate?: (run: StatSweepStatRun) => void,
-	onSkip?: (count: number) => void,
-): Promise<StatSweepStatRun> {
-	const ordered = outwardOrder(steps);
-	const run: StatSweepStatRun = { points: [], stopped: false };
-	const upward: Array<{ step: StatSweepStep; firstPass: FirstPass }> = [];
-	for (const [index, step] of ordered.entries()) {
-		if (run.cappedStep && step.offset > 0) continue;
-		const up = step.offset >= 0;
-		const beforeLast = upward.at(-2);
-		const last = upward.at(-1);
-		const wouldCap = (firstPass: FirstPass) =>
-			up && !!beforeLast && !!last && sameFirstPass(beforeLast.firstPass, last.firstPass) && sameFirstPass(last.firstPass, firstPass);
-		const sample = await measure(step, run.points.length, wouldCap);
-		if (!sample) return { ...run, stopped: true };
-		run.points = [...run.points, { ...step, metrics: summaries(sample.metrics) }].sort((a, b) => a.offset - b.offset);
-		if (wouldCap(sample.firstPass)) {
-			run.cappedStep = beforeLast!.step;
-			const skipped = ordered.slice(index + 1).filter(next => next.offset > 0).length;
-			if (skipped) onSkip?.(skipped);
-		}
-		if (up) upward.push({ step, firstPass: sample.firstPass });
-		onUpdate?.({ ...run });
-	}
-	return run;
+/** What a stat's run shows of the lanes Go reported, lane `i` running step `walk[i]`. */
+export function sweepStatRun(walk: readonly StatSweepStep[], lanes: readonly StatSweepLane[]): StatSweepStatRun {
+	const points = lanes
+		.flatMap(({ dps, hps, tps, dtps, tmi }, lane) =>
+			dps && hps && tps && dtps && tmi
+				? [{ ...walk[lane], metrics: { dps: summaryOf(dps), hps: summaryOf(hps), tps: summaryOf(tps), dtps: summaryOf(dtps), tmi: summaryOf(tmi) } }]
+				: [],
+		)
+		.sort((a, b) => a.offset - b.offset);
+	const capped = lanes.findIndex(lane => lane.capped);
+	return capped < 0 ? { points } : { points, cappedStep: walk[capped] };
 }
 
 export interface StatSweepProgress {
-	/** Each stat's steps, in run order. */
-	stepCounts: number[];
-	/** The step being simulated, 0-based and counted across every stat. */
+	/** The stats the sweep runs, one after another. */
+	statCount: number;
+	/** The stat being simulated, 0-based. */
 	running: number;
-	/** Steps done across every stat, with the running step's done share; never falls. */
+	/** Stats done, with the running stat's done share; never falls. */
 	completed: number;
-	/** The running step's expected iterations, 0 until one is known. */
-	iterationsPerStep: number;
+	/** The running stat's expected iterations, every step together; 0 until one is known. */
+	iterationsPerStat: number;
 	secondsRemaining?: number;
+	/** The running stat's ± and its target as its run reports them, in the metric's unit; both 0 without a target. */
+	precisionError: number;
+	precisionTarget: number;
 }
 
-export const startSweepProgress = (stepCounts: number[]): StatSweepProgress => ({ stepCounts, running: 0, completed: 0, iterationsPerStep: 0 });
-
-/** The 0-based stat that step `index`, counted across every stat, belongs to, and that stat's 0-based step. */
-export function sweepStepPosition(stepCounts: readonly number[], index: number): { stat: number; step: number } {
-	let stat = 0;
-	let step = index;
-	while (stat < stepCounts.length - 1 && step >= stepCounts[stat]) step -= stepCounts[stat++];
-	return { stat, step };
-}
+export const startSweepProgress = (statCount: number): StatSweepProgress => ({
+	statCount,
+	running: 0,
+	completed: 0,
+	iterationsPerStat: 0,
+	precisionError: 0,
+	precisionTarget: 0,
+});
 
 /**
- * `progress` with step `index` (0-based, counted across every stat) `done` iterations into the `expected` it is likely
- * to run, `elapsedSeconds` into the run.
+ * `progress` with stat `index` (0-based) `done` iterations into the `total` its run reports, `elapsedSeconds` into the
+ * sweep. A total of 0 is not known yet.
  */
-export function advanceSweepProgress(progress: StatSweepProgress, index: number, done: number, expected: number, elapsedSeconds: number): StatSweepProgress {
-	const share = expected > 0 ? Math.min(1, done / expected) : 0;
+export function advanceSweepProgress(progress: StatSweepProgress, index: number, done: number, total: number, elapsedSeconds: number): StatSweepProgress {
+	const share = total > 0 ? Math.min(1, done / total) : 0;
 	const completed = Math.max(progress.completed, index + share);
 	return {
 		...progress,
 		running: index,
 		completed,
-		iterationsPerStep: expected || progress.iterationsPerStep,
-		secondsRemaining: timeRemainingAtRate(elapsedSeconds, completed, sum(progress.stepCounts)) ?? progress.secondsRemaining,
+		iterationsPerStat: total || progress.iterationsPerStat,
+		secondsRemaining: timeRemainingAtRate(elapsedSeconds, completed, progress.statCount) ?? progress.secondsRemaining,
 	};
 }
-
-/** `progress` with `count` steps of stat `statIndex` (0-based) that will not run taken out of its step count. */
-export const skipSweepSteps = (progress: StatSweepProgress, statIndex: number, count: number): StatSweepProgress => ({
-	...progress,
-	stepCounts: progress.stepCounts.map((steps, index) => (index === statIndex ? steps - count : steps)),
-});
 
 /** The slot a new run takes: the one after the newest saved run's, wrapping at `slotCount`. */
 export const nextColorSlot = (history: readonly Pick<StatSweepRecord, 'colorSlot'>[], slotCount: number): number =>

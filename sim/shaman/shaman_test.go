@@ -815,26 +815,39 @@ func TestEarthshattererGivesManaWhileLightningShieldIsUp(t *testing.T) {
 	}
 }
 
-// A Magma Totem that stands its full 40 s pulses every 2 s and once more as it ends, 20 pulses.
+// A Magma Totem that stands its full 40 s pulses every 2 s and once more as it ends, 20 pulses. A low rank's totem
+// casts the pulse of its own rank, which deals that rank's lower damage.
 func TestMagmaTotemPulsesAsItEnds(t *testing.T) {
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       enhancementRaid(enhancementTalents),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	perPulse := map[int32]float64{}
+	for _, magmaTotem := range []int32{8190, 10587} {
+		sim := core.NewSim(&proto.RaidSimRequest{
+			Raid:       enhancementRaid(enhancementTalents),
+			Encounter:  core.MakeSingleTargetEncounter(0),
+			SimOptions: &proto.SimOptions{RandomSeed: 1},
+		}, simsignals.CreateSignals())
+		sim.Reset()
 
-	sham := sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
-	target := sham.CurrentTarget
-	pulse := sham.GetSpell(core.ActionID{SpellID: sham.MagmaTotem.ActionID.SpellID, Tag: 1})
-	sham.MagmaTotem.SkipCastAndApplyEffects(sim, target)
-	for sham.MagmaTotem.RelatedSelfBuff.IsActive() {
-		if sim.Step() {
-			t.Fatal("the encounter ended before the totem")
+		sham := sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
+		target := sham.CurrentTarget
+		totem := sham.GetSpell(core.ActionID{SpellID: magmaTotem})
+		pulse := sham.GetSpell(core.ActionID{SpellID: magmaTotem, Tag: 1})
+		if totem == nil || pulse == nil {
+			t.Fatalf("Magma Totem %d's cast %v, its pulse %v; want both registered", magmaTotem, totem, pulse)
 		}
+		totem.SkipCastAndApplyEffects(sim, target)
+		for totem.RelatedSelfBuff.IsActive() {
+			if sim.Step() {
+				t.Fatal("the encounter ended before the totem")
+			}
+		}
+		metrics := pulse.SpellMetrics[target.UnitIndex]
+		if metrics.Casts != 20 {
+			t.Errorf("a 40 s Magma Totem %d pulsed %d times, want 20", magmaTotem, metrics.Casts)
+		}
+		perPulse[magmaTotem] = metrics.TotalDamage / float64(metrics.Casts)
 	}
-	if got := pulse.SpellMetrics[target.UnitIndex].Casts; got != 20 {
-		t.Errorf("a 40 s Magma Totem pulsed %d times, want 20", got)
+	if 2*perPulse[8190] >= perPulse[10587] {
+		t.Errorf("Magma Totem rank 1 deals %v a pulse and rank 4 %v; want rank 1's own pulse, under half of rank 4's", perPulse[8190], perPulse[10587])
 	}
 }
 

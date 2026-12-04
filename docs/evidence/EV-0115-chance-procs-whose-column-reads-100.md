@@ -1,11 +1,11 @@
 # EV-0115: Draconic Infused Emblem, Zealot Plate and Moonshadow Stave proc rates
 
-- Claim: Draconic Infused Emblem 22268 procs 8% (the count's 7.99% [7.93, 8.05]) on each landed harmful
-  spell hit, and an area spell whose damage comes in pulses (Blizzard, Consecration, Hurricane, Rain of Fire) rolls it
-  once for each enemy in its area at the cast and never on a pulse; Zealot Plate 274651 procs 5% on each landed melee
-  swing taken outside its 15 s cooldown, and Moonshadow Stave 22458 procs 1.6 times a minute on the cast time of each
-  landed harmful spell, at least 1.5 s, while a Hurricane cast rolls it once for each enemy its first tick hits at
-  about 2.7 %, which 1.6 a minute priced on 1 s gives.
+- Claim: Draconic Infused Emblem 22268 procs 8% (the count's 7.99% [7.93, 8.05]) on each landed harmful spell hit, and
+  an area spell whose damage comes in pulses (Blizzard, Consecration, Hurricane, Rain of Fire) rolls it once for each
+  enemy in its area at the cast and never on a pulse, and an Arcane Missiles channel rolls it at its start and on each
+  missile; Zealot Plate 274651 procs 5% on each landed melee swing taken outside its 15 s cooldown, and Moonshadow Stave
+  22458 procs 1.6 times a minute on the cast time of each landed harmful spell, at least 1.5 s, while a Hurricane cast
+  rolls it once for each enemy its first tick hits at about 2.7 %, which 1.6 a minute priced on 1 s gives.
 - Sources: Forever dungeon reports on Warcraft Logs, listed per item below with the fights each wearer had the item on
 - Game build: 1.60.1.70862, 1.60.1.70888 and 1.60.1.70938, by report date (counts per item below); hotfix state not
   recorded. No hotfix changed 1318930, 1318931, 1294666, 1294668, 1300435, 1300437 or 1300438 on these builds.
@@ -14,6 +14,7 @@
 - Later count: Moonshadow Stave's rate, §Count of the 2026-11-11 to 2026-11-26 reports
 - Later count: Draconic Infused Emblem, §Count of the 2026-11-11 to 2026-11-30 reports
 - Later count: Moonshadow Stave on a Hurricane cast, §Count of the 2026-11-18 to 2026-11-30 logs
+- Later count: Draconic Infused Emblem on an Arcane Missiles channel's start, §Count of the 2026-11-11 to 2026-12-01 reports
 
 Wearers come from a search of 3,226 zone 3000 reports for each proc's spell ids. Combatant info gives the gear, once per
 dungeon run; a wearer's fights run from the first combatant info that shows the item to the first that does not. The
@@ -23,6 +24,7 @@ has a chance", "Harmful spell casts have a chance") contradict.
 ## Draconic Infused Emblem
 
 - Count: §Count of the 2026-11-11 to 2026-11-30 reports
+- Count, an Arcane Missiles channel's start: §Count of the 2026-11-11 to 2026-12-01 reports
 
 ## Zealot Plate
 
@@ -213,8 +215,9 @@ of 13,205 with one), Starfire 11.5% against 11.1% and Arcane Wrath 14.6% against
 three.
 
 A spell fired as a proc never rolls it: Hellfire Effect 0 of 3,713 lone hits. Each Arcane Missiles missile rolls on its
-own, 10,032 of 130,457 lone missiles (7.7%), and the channel's cast 5 of 126,379. Most hardcasts read like instants
-(Arcane Blast 7.3%, Wrath 6.9%, Shadow Bolt 9.4%, Lightning Bolt 8.6%, against Fire Blast 7.3% and Earth Shock 7.5%).
+own, 10,032 of 130,457 lone missiles (7.7%), and the procs come after its landing, not its cast: 5 within 60 ms of
+126,379 missile casts. Most hardcasts read like instants (Arcane Blast 7.3%, Wrath 6.9%, Shadow Bolt 9.4%, Lightning
+Bolt 8.6%, against Fire Blast 7.3% and Earth Shock 7.5%).
 
 Every harmful warlock spell rolls once where it lands, by its hit or by its debuff, and a channel or damage over time
 rolls at its apply and never on a tick: Corruption 7.4% of 49,406 lone applies, Curse of Agony 7.3% of 46,740, Siphon
@@ -292,3 +295,22 @@ The share rises with the enemies, though less than at one roll for each enemy at
 | Both sets                                                                             | about 2.75 %, misfit P 0.08 (one roll a cast: 0.02) |
 
 1.6 a minute priced on 1 s is 2.67 % for each enemy.
+
+## Count of the 2026-11-11 to 2026-12-01 reports
+
+- Count: Draconic Infused Emblem on an Arcane Missiles channel's start
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), the streams of the 849 mage wearers with a lone channel
+  start, in 818 reports, too many to list
+- Game build: 1.60.1.70938 to 1.60.1.71139 by report date, with the date each build went live in EV-0243; the hotfix
+  each player ran is not recorded
+- Date: 2026-11-15 to 2026-12-01
+- Pull request: #1368
+
+The count runs EV-0025's §Count of the 2026-11-11 to 2026-12-01 reports. A proc is an apply or refresh of 1318930 on the wearer.
+
+| Roll          | Counted                                                      | Procs         | Rate             |
+| ------------- | ------------------------------------------------------------ | ------------- | ---------------- |
+| Channel start | 11,178 lone starts: 1,400 plain, 9,778 under Missile Barrage | 839: 114, 725 | 7.5%: 8.1%, 7.4% |
+
+114 of the start procs log within 30 ms of a plain channel's start and 692 of a Missile Barrage channel's. The
+reports before 2026-11-23 read 7.2% (113 of 1,568) and those after it 7.6% (726 of 9,610).

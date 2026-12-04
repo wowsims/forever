@@ -141,8 +141,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-BladeofEternalDarkness-17780"
  value: {
-  dps: 837.42358
-  tps: 723.43854
+  dps: 837.81152
+  tps: 723.16569
  }
 }
 dps_results: {
@@ -501,6 +501,13 @@ dps_results: {
  value: {
   dps: 878.6343
   tps: 764.79187
+ }
+}
+dps_results: {
+ key: "TestArcane-AllItems-EnchantWeapon-IcyChill-1894"
+ value: {
+  dps: 826.00999
+  tps: 711.19363
  }
 }
 dps_results: {
@@ -877,8 +884,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-KindlingStave-11750"
  value: {
-  dps: 826.63537
-  tps: 712.62791
+  dps: 827.77182
+  tps: 714.70863
  }
 }
 dps_results: {
@@ -947,8 +954,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-LordSakrasis'Scepter-5028"
  value: {
-  dps: 898.01016
-  tps: 781.59986
+  dps: 849.20026
+  tps: 732.34125
  }
 }
 dps_results: {
@@ -1061,6 +1068,7 @@ dps_results: {
  value: {
   dps: 786.84423
   tps: 675.44444
+  hps: 3.99373
  }
 }
 dps_results: {

@@ -231,7 +231,8 @@ func TestOnUseHealsTheWearer(t *testing.T) {
 // its duration.
 func TestOnUseHotHealsTheWearerOverTime(t *testing.T) {
 	const itemID int32 = 991006
-	sim, caster := newOnUseSim(t, NewSpellDataHealOnUse, map[int32]*proto.ItemEffect{itemID: testOnUse(20631, 1200000, 0, 0)})
+	sim, caster := newOnUseSimAgainst(t, NewSpellDataHealOnUse, map[int32]*proto.ItemEffect{itemID: testOnUse(20631, 1200000, 0, 0)},
+		&proto.ItemSpec{}, 1, notATroll)
 	spell := onUseSpell(t, caster, itemID)
 	per, period, ticks := ticksOf(t, spelldata.MustFind(20631))
 
