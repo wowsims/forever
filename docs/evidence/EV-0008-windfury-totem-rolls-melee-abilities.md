@@ -321,10 +321,10 @@ rogues.
 | Rogue, Cheap Shot, no debuff logged      | 213 of 1,898 (11.2%)                |     568 | 181 of 1,411 (12.8%)      |     425 |
 
 Shield Slam never rolls the totem, so its 4 of 51,896 is how often a Windfury Totem hit that another hit set off lands
-in a lone parent's 110 ms; it is counted from 71139 on. Garrote and Cheap Shot, the openers, read below Sinister
+in a lone parent's 110 ms; the table takes it from 71139 on. Garrote and Cheap Shot, the openers, read below Sinister
 Strike, and an opener counts as under the totem by a Windfury Totem hit up to 10 s after it, so one cast before the
-totem reached the player counts too. Rend and Kidney Shot casts with no debuff logged and no avoided hit bring
-none (0 of 32 and 0 of 6), and a Cheap Shot with its debuff logged none of 3.
+totem reached the player counts too. Rend, Kidney Shot, Rupture and Disarm casts with no debuff logged and no avoided
+hit bring none (0 of 32, 0 of 6, 0 of 2 and 0 of 1), and a Cheap Shot with its debuff logged none of 3.
 
 Sunder Armor landings roll none of Bolt's Charged Eyeball and Cursed Murloc Eye, whose masks pair spell and melee bits
 and which need damage (EV-0226); Windfury Totem's trigger needs none.
