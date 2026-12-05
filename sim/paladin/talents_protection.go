@@ -114,7 +114,7 @@ func (paladin *Paladin) applyAnticipation() {
 	spelldata.ParseStatic(&paladin.Character, spellData.Anticipation.Rank(paladin.Talents.Anticipation))
 }
 
-// Improved Righteous Fury - While Righteous Fury is active, all damage taken is reduced by 3/6/9%.
+// Improved Righteous Fury - While Righteous Fury is active, all damage taken is reduced by 4/8/12%.
 func (paladin *Paladin) applyImprovedRighteousFury() {
 	if paladin.Talents.ImprovedRighteousFury == 0 {
 		return
