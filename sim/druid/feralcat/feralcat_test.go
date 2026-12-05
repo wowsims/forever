@@ -235,6 +235,24 @@ func TestFeralAttackPowerConvertsOneForOneOnlyInFeralForms(t *testing.T) {
 	}
 }
 
+// Spiritchaser Staff 1613 has no stats, so its 33.710003 table DPS is all it adds: 15 attack power a point in Cat
+// Form (EV-0259) and nothing out of it.
+func TestCatFormTakesFifteenAttackPowerPerWeaponDPS(t *testing.T) {
+	sim, staff := newFormScenario(t)
+	_, bare := newCatWearing(t, "", nil, map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotMainHand: 0})
+	if !staff.CatFormAura.IsActive() || !bare.CatFormAura.IsActive() {
+		t.Fatal("both cats should start in Cat Form")
+	}
+	if got, want := staff.GetStat(stats.AttackPower)-bare.GetStat(stats.AttackPower), 15*33.710003; math.Abs(got-want) > 1e-3 {
+		t.Errorf("in Cat Form the staff adds %.3f attack power, want %.3f", got, want)
+	}
+	staff.ClearForm(sim)
+	bare.ClearForm(sim)
+	if got := staff.GetStat(stats.AttackPower) - bare.GetStat(stats.AttackPower); got != 0 {
+		t.Errorf("out of Cat Form the staff adds %.3f attack power, want 0", got)
+	}
+}
+
 func TestDashSpeedExpiresAfterItsDuration(t *testing.T) {
 	sim, cat := newFormScenario(t)
 	wantExpires := sim.CurrentTime + time.Duration(spelldata.MustFind(cat.Dash.SpellID).DurationMs)*time.Millisecond

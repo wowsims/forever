@@ -75,8 +75,23 @@ func (druid *Druid) ClearForm(sim *core.Simulation) {
 	}
 }
 
+// Cat Form carries the main hand's table DPS as 15 attack power a point (EV-0259), and the paw's endpoints leave out
+// what that attack power adds to a swing, so a white hit stays where the measured endpoints put it (EV-0041).
+const catAttackPowerPerWeaponDPS = 15
+
+func (druid *Druid) catWeaponAttackPower() float64 {
+	if item := druid.GetMHWeapon(); item != nil {
+		return catAttackPowerPerWeaponDPS * float64(item.UnroundedDPS)
+	}
+	return 0
+}
+
 func (druid *Druid) GetCatWeapon() core.Weapon {
-	return druid.feralWeapon(1)
+	paw := druid.feralWeapon(1)
+	share := druid.catWeaponAttackPower() * paw.SwingSpeed / paw.AttackPowerPerDPS
+	paw.BaseDamageMin -= share
+	paw.BaseDamageMax -= share
+	return paw
 }
 
 // SpellShapeshiftForm.DamageVariance is 0.4 for Cat, Bear, and Dire Bear.
@@ -117,6 +132,7 @@ func (druid *Druid) RegisterCatFormAura() {
 	druid.CatFormAura = druid.registerFormAura(form, druid.StartingForm.Matches(Cat))
 	spelldata.ParseEffects(&druid.Character, druid.CatFormAura, spellData.CatFormTriggered.Highest())
 	druid.CatFormAura.AttachStatDependency(druid.NewDynamicStatDependency(stats.FeralAttackPower, stats.AttackPower, 1))
+	druid.CatFormAura.AttachStatBuff(stats.AttackPower, druid.catWeaponAttackPower())
 
 	druid.CatFormAura.ApplyOnGain(func(_ *core.Aura, sim *core.Simulation) {
 		druid.setForm(Cat)

@@ -63,15 +63,23 @@ func catWithMainHand(t *testing.T, mainHand int32, consumes *proto.ConsumesSpec,
 	return sim.Raid.Parties[0].Players[0].GetCharacter()
 }
 
+// What a cat paw swing deals before the attack power that isn't the weapon's: the paw's endpoints and the weapon's
+// share of Cat Form's attack power (EV-0259).
+func catSwing(character *core.Character, paw *core.Weapon) (float64, float64) {
+	cat := character.Env.Raid.Parties[0].Players[0].(*pawDruid)
+	share := cat.catWeaponAttackPower() * paw.SwingSpeed / paw.AttackPowerPerDPS
+	return paw.BaseDamageMin + share, paw.BaseDamageMax + share
+}
+
 // Dense Weightstone 12643 puts enchant 1703's 8 weapon damage on Spiritchaser Staff 1613 (75-113, 2.8 s).
 // The cat's paw uses the staff's table DPS and the form's variance; the stone adds 8 once.
 func TestCatPawTakesTheWeaponstoneOnce(t *testing.T) {
 	const spiritchaserStaff, denseWeightstone = 1613, 12643
 	character := catWithMainHand(t, spiritchaserStaff, &proto.ConsumesSpec{MhImbueId: denseWeightstone}, &proto.RaidBuffs{})
 
-	paw := character.AutoAttacks.MH()
-	if wantMin, wantMax := 26.0+8, 40.0+8; !approxEqual(paw.BaseDamageMin, wantMin) || !approxEqual(paw.BaseDamageMax, wantMax) {
-		t.Errorf("the paw deals %.3f-%.3f, want %.3f-%.3f", paw.BaseDamageMin, paw.BaseDamageMax, wantMin, wantMax)
+	low, high := catSwing(character, character.AutoAttacks.MH())
+	if wantMin, wantMax := 26.0+8, 40.0+8; !approxEqual(low, wantMin) || !approxEqual(high, wantMax) {
+		t.Errorf("the paw deals %.3f-%.3f, want %.3f-%.3f", low, high, wantMin, wantMax)
 	}
 }
 
@@ -84,9 +92,9 @@ func TestCatPawKeepsTheWeaponstoneWhenRebuilt(t *testing.T) {
 	for range 2 {
 		character.AutoAttacks.SetMH(cat.GetCatWeapon())
 	}
-	paw := character.AutoAttacks.MH()
-	if wantMin, wantMax := 26.0+8, 40.0+8; !approxEqual(paw.BaseDamageMin, wantMin) || !approxEqual(paw.BaseDamageMax, wantMax) {
-		t.Errorf("the rebuilt paw deals %.3f-%.3f, want %.3f-%.3f", paw.BaseDamageMin, paw.BaseDamageMax, wantMin, wantMax)
+	low, high := catSwing(character, character.AutoAttacks.MH())
+	if wantMin, wantMax := 26.0+8, 40.0+8; !approxEqual(low, wantMin) || !approxEqual(high, wantMax) {
+		t.Errorf("the rebuilt paw deals %.3f-%.3f, want %.3f-%.3f", low, high, wantMin, wantMax)
 	}
 }
 
@@ -118,8 +126,8 @@ func TestCatHearsWindfuryTotemAndKeepsItsMainHandImbue(t *testing.T) {
 	if got := character.Equipment[proto.ItemSlot_ItemSlotMainHand].TempEnchant; got != 1703 {
 		t.Errorf("the main hand carries temporary enchant %d, want Dense Weightstone's 1703", got)
 	}
-	if paw := character.AutoAttacks.MH(); !approxEqual(paw.BaseDamageMin, 26.0+8) {
-		t.Errorf("the paw deals %.3f at least, want %.3f", paw.BaseDamageMin, 26.0+8)
+	if low, _ := catSwing(character, character.AutoAttacks.MH()); !approxEqual(low, 26.0+8) {
+		t.Errorf("the paw deals %.3f at least, want %.3f", low, 26.0+8)
 	}
 	if character.GetAura("Windfury Totem Trigger") == nil {
 		t.Error("the cat registers no Windfury Totem proc")
@@ -174,7 +182,7 @@ func TestFeralEnchantsAndStonesAreIndependentOfWeaponSpeed(t *testing.T) {
 	}
 }
 
-// Base paw endpoints (EV-0041), before AP and flat weapon damage.
+// Base paw endpoints (EV-0041), before flat weapon damage and the attack power that isn't the weapon's (EV-0259).
 func TestFeralPawDamageEndpoints(t *testing.T) {
 	for _, test := range []struct {
 		itemID                           int32
@@ -186,10 +194,11 @@ func TestFeralPawDamageEndpoints(t *testing.T) {
 		character := catWithMainHand(t, test.itemID, &proto.ConsumesSpec{}, &proto.RaidBuffs{})
 		druid := character.Env.Raid.Parties[0].Players[0].(*pawDruid)
 		cat, bear := druid.GetCatWeapon(), druid.GetBearWeapon()
-		if cat.BaseDamageMin != test.catMin || cat.BaseDamageMax != test.catMax ||
+		catMin, catMax := catSwing(character, &cat)
+		if !approxEqual(catMin, test.catMin) || !approxEqual(catMax, test.catMax) ||
 			bear.BaseDamageMin != test.bearMin || bear.BaseDamageMax != test.bearMax {
 			t.Errorf("item %d: cat %g-%g and bear %g-%g, want %g-%g and %g-%g",
-				test.itemID, cat.BaseDamageMin, cat.BaseDamageMax, bear.BaseDamageMin, bear.BaseDamageMax,
+				test.itemID, catMin, catMax, bear.BaseDamageMin, bear.BaseDamageMax,
 				test.catMin, test.catMax, test.bearMin, test.bearMax)
 		}
 	}
