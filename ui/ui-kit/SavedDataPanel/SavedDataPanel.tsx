@@ -30,7 +30,9 @@ export interface SavedDataPanelProps<T> {
 	// serialise differently and still be the same rotation.
 	isActive?: (entry: SavedDataPanelEntry<T>) => boolean;
 	loadOnly?: boolean;
-	// A node for an entry's hover tooltip; a nullish return keeps the entry's string `tooltip`.
+	// A node for an entry's hover tooltip; a nullish return keeps the entry's string `tooltip`. With this set the
+	// chip tooltip keeps its border and background but has no padding and no width cap, the string fallback included,
+	// so the node pads and sizes itself.
 	renderEntryTooltip?: (entry: SavedDataPanelEntry<T>) => ReactNode;
 	onLoad: (entry: SavedDataPanelEntry<T>) => void;
 	onSave: (name: string) => void;
@@ -175,7 +177,8 @@ export const SavedDataPanel = <T,>({
 			<Tooltip
 				id={chipTooltipId}
 				place="bottom"
-				maxWidth={renderEntryTooltip ? 'max-w-tooltip-dropdown' : undefined}
+				maxWidth={renderEntryTooltip ? 'none' : undefined}
+				padded={renderEntryTooltip ? false : undefined}
 				render={({ content, activeAnchor }) => {
 					const node = entryTooltip(activeAnchor?.getAttribute('data-tooltip-key'));
 					if (node !== null && node !== undefined) return node;

@@ -76,7 +76,7 @@ export const ChoiceField = <V,>({
 				trigger={trigger}
 				triggerProps={triggerProps}
 				tooltipId={tooltipId}
-				anchorAll={!!renderOptionTooltip}
+				optionIndexOf={renderOptionTooltip && ((option: ChoiceOption<V>) => flat.findIndex(other => equals(other.value, option.value)))}
 				side={side}
 				positionMethod={positionMethod}
 			/>
@@ -109,7 +109,7 @@ export const ChoiceField = <V,>({
 											key={index}
 											value={index}
 											className={clsx('ui-menu-item', 'ui-menu-item-row', 'ui-choice-field-option', option.className)}
-											data-option-index={index}
+											data-option-index={renderOptionTooltip ? index : undefined}
 											{...tooltipAnchorProps(
 												option.tooltip === undefined && !renderOptionTooltip ? undefined : tooltipId,
 												option.tooltip,
@@ -129,7 +129,9 @@ export const ChoiceField = <V,>({
 	const tooltip = open && (renderOptionTooltip || flat.some(option => option.tooltip !== undefined)) && (
 		<Tooltip
 			id={tooltipId}
-			maxWidth="max-w-tooltip-dropdown"
+			maxWidth={renderOptionTooltip ? 'none' : 'max-w-tooltip-dropdown'}
+			padded={renderOptionTooltip ? false : undefined}
+			place={renderOptionTooltip ? 'right' : undefined}
 			align="start"
 			render={({ activeAnchor }) => {
 				const attr = activeAnchor?.getAttribute('data-option-index');

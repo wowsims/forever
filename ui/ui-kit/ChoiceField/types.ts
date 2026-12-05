@@ -49,7 +49,9 @@ export interface ChoiceFieldProps<V> extends FieldFrameProps, ControlledProps<V>
 	placeholder?: ReactNode;
 	/**
 	 * The hover tooltip of an option, as a node, called while that option is hovered. A nullish return
-	 * falls back to the option's `tooltip`; with neither, the option shows no tooltip.
+	 * falls back to the option's `tooltip`; with neither, the option shows no tooltip. With this set the
+	 * tooltip opens beside the option and keeps its border and background, but has no padding and no width
+	 * cap, the string fallback included, so the node pads and sizes itself.
 	 */
 	renderOptionTooltip?(option: ChoiceOption<V>): ReactNode;
 	/** The trigger's content for the selected option, in place of its icon and label. */

@@ -13,12 +13,12 @@ interface ChoiceMenuListProps<V> {
 	equals: (a: V, b: V) => boolean;
 	onSelect: (value: V) => void;
 	tooltipId: string;
-	/** Every option anchors the tooltip, for a field that renders its tooltips as nodes. */
-	anchorAll?: boolean;
+	/** An option's position in the field's own option list, which the tooltip reads; with it, every option anchors the tooltip. */
+	optionIndexOf?: (option: ChoiceOption<V>) => number;
 }
 
 /** Mounts with each opening, so a tree builder runs once per opening and never while the menu is closed. */
-const ChoiceMenuList = <V,>({ entries, value, equals, onSelect, tooltipId, anchorAll, onClose }: ChoiceMenuListProps<V> & { onClose: () => void }) => {
+const ChoiceMenuList = <V,>({ entries, value, equals, onSelect, tooltipId, optionIndexOf, onClose }: ChoiceMenuListProps<V> & { onClose: () => void }) => {
 	const { tree, flat, indexOf } = useMemo(() => {
 		const tree = typeof entries === 'function' ? entries() : entries;
 		const flat = flattenChoices(tree);
@@ -29,7 +29,7 @@ const ChoiceMenuList = <V,>({ entries, value, equals, onSelect, tooltipId, ancho
 
 	return (
 		<BaseMenu.RadioGroup render={<ul />} className="m-0 list-none p-0" value={flat.findIndex(option => equals(option.value, value))} onValueChange={select}>
-			<ChoiceMenuItems entries={tree} indexOf={indexOf} tooltipId={tooltipId} anchorAll={anchorAll} onSelect={select} onClose={onClose} />
+			<ChoiceMenuItems entries={tree} indexOf={indexOf} tooltipId={tooltipId} optionIndexOf={optionIndexOf} onSelect={select} onClose={onClose} />
 		</BaseMenu.RadioGroup>
 	);
 };
@@ -52,7 +52,7 @@ export const ChoiceMenu = <V,>({
 	trigger,
 	triggerProps,
 	tooltipId,
-	anchorAll,
+	optionIndexOf,
 	side,
 	positionMethod,
 }: ChoiceMenuProps<V>) => {
@@ -79,7 +79,7 @@ export const ChoiceMenu = <V,>({
 					equals={equals}
 					onSelect={onSelect}
 					tooltipId={tooltipId}
-					anchorAll={anchorAll}
+					optionIndexOf={optionIndexOf}
 					onClose={() => onOpenChange(false)}
 				/>
 			)}

@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { hoverUntil } from '@testing/tooltip';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type Ref, useImperativeHandle, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -257,12 +258,7 @@ describe('ChoiceField', () => {
 				{ value: 0, label: 'A' },
 				{ value: 1, label: 'B' },
 			];
-			// react-tooltip binds an anchor's listeners a tick after it mounts, so an early hover can land unheard.
-			const hoverUntilShown = (anchor: HTMLElement, text: string) =>
-				waitFor(() => {
-					fireEvent.mouseEnter(anchor);
-					expect(screen.getByText(text)).toBeTruthy();
-				});
+			const hoverUntilShown = (anchor: HTMLElement, text: string) => hoverUntil(anchor, () => expect(screen.getByText(text)).toBeTruthy());
 			const card = (option: ChoiceOption<number>) => (option.value === 1 ? <div>card B</div> : null);
 
 			it('renders the node renderOptionTooltip returns for the hovered option', async () => {
@@ -299,6 +295,26 @@ describe('ChoiceField', () => {
 				await act(() => void fireEvent.click(screen.getByRole('menuitem')));
 
 				await hoverUntilShown(within(screen.getByTestId('choice-field-submenu')).getByRole('menuitemradio'), 'card B');
+			});
+
+			it("shows a hovered row its own option's node when the tree orders the options differently", async () => {
+				const [a, b, c]: Array<ChoiceOption<number>> = [
+					{ value: 0, label: 'A' },
+					{ value: 1, label: 'B' },
+					{ value: 2, label: 'C' },
+				];
+				render(
+					<Harness
+						options={[a, b, c]}
+						optionTree={() => [a, c, b]}
+						initial={0}
+						renderOptionTooltip={o => <div>card {o.label}</div>}
+						testId="tree-field"
+					/>,
+				);
+				await act(() => void fireEvent.click(screen.getByTestId('tree-field')));
+
+				await hoverUntilShown(screen.getAllByRole('menuitemradio')[1], 'card C');
 			});
 		});
 	});

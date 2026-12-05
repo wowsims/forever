@@ -13,16 +13,16 @@ export interface ChoiceMenuItemsProps<V> {
 	/** The option's position in the flat list, which is what the radio group compares. */
 	indexOf: (option: ChoiceOption<V>) => number;
 	tooltipId: string;
-	/** Every option anchors the tooltip, for a field that renders its tooltips as nodes. */
-	anchorAll?: boolean;
+	/** An option's position in the field's own option list, which the tooltip reads; with it, every option anchors the tooltip. */
+	optionIndexOf?: (option: ChoiceOption<V>) => number;
 	onSelect: (index: number) => void;
 	/** Closes the whole menu. */
 	onClose: () => void;
 }
 
-const tooltipProps = <V,>(tooltipId: string, anchorAll: boolean | undefined, option: ChoiceOption<V> | undefined, index: number | undefined) => ({
-	...(anchorAll && index !== undefined ? { 'data-option-index': index } : {}),
-	...tooltipAnchorProps(option?.tooltip === undefined && !(anchorAll && option) ? undefined : tooltipId, option?.tooltip),
+const tooltipProps = <V,>(tooltipId: string, optionIndexOf: ((option: ChoiceOption<V>) => number) | undefined, option: ChoiceOption<V> | undefined) => ({
+	...(optionIndexOf && option ? { 'data-option-index': optionIndexOf(option) } : {}),
+	...tooltipAnchorProps(option?.tooltip === undefined && !(optionIndexOf && option) ? undefined : tooltipId, option?.tooltip),
 });
 
 /**
@@ -32,7 +32,7 @@ const tooltipProps = <V,>(tooltipId: string, anchorAll: boolean | undefined, opt
  * the owner of a pet, or a spell's highest rank, both opens the submenu and can be chosen. That
  * trigger is not a radio item, so it reports no `aria-checked`.
  */
-export const ChoiceMenuItems = <V,>({ entries, indexOf, tooltipId, anchorAll, onSelect, onClose }: ChoiceMenuItemsProps<V>) => {
+export const ChoiceMenuItems = <V,>({ entries, indexOf, tooltipId, optionIndexOf, onSelect, onClose }: ChoiceMenuItemsProps<V>) => {
 	// Read at `pointerdown` because a `click` names its pointer type only in newer browsers.
 	const pointerType = useRef('');
 
@@ -60,7 +60,7 @@ export const ChoiceMenuItems = <V,>({ entries, indexOf, tooltipId, anchorAll, on
 								value={indexOf(option)}
 								closeOnClick
 								className={clsx('ui-menu-item', 'ui-menu-item-row', option.className)}
-								{...tooltipProps(tooltipId, anchorAll, option, indexOf(option))}>
+								{...tooltipProps(tooltipId, optionIndexOf, option)}>
 								<OptionContent option={option} />
 							</BaseMenu.RadioItem>
 						</li>
@@ -78,7 +78,7 @@ export const ChoiceMenuItems = <V,>({ entries, indexOf, tooltipId, anchorAll, on
 							onPointerDown: (event: PointerEvent) => (pointerType.current = event.pointerType),
 							onClick: option ? () => selectTrigger(indexOf(option)) : undefined,
 							className: clsx('ui-menu-item', 'ui-menu-item-row', option?.className),
-							...tooltipProps(tooltipId, anchorAll, option, option && indexOf(option)),
+							...tooltipProps(tooltipId, optionIndexOf, option),
 						}}
 						trigger={
 							option ? (
@@ -94,7 +94,7 @@ export const ChoiceMenuItems = <V,>({ entries, indexOf, tooltipId, anchorAll, on
 							entries={entry.submenu!}
 							indexOf={indexOf}
 							tooltipId={tooltipId}
-							anchorAll={anchorAll}
+							optionIndexOf={optionIndexOf}
 							onSelect={onSelect}
 							onClose={onClose}
 						/>
