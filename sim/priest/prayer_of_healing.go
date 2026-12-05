@@ -39,7 +39,7 @@ func (priest *Priest) registerPrayerOfHealing(_ int32, rank *spelldata.Spell) {
 		}
 
 		for _, target := range targets {
-			spell.CalcAndDealHealing(sim, target, heal.DirectAmount(sim), spell.OutcomeHealingCrit)
+			spell.CalcAndDealHealing(sim, target, heal.Roll(sim), spell.OutcomeHealingCrit)
 		}
 	}
 

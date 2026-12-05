@@ -27,7 +27,7 @@ func (warlock *Warlock) registerConflagrateRank(rankedSpell *spelldata.Spell) *c
 
 	// Roll the damage and to hit, then consume the Immolate unless Shadow and Flame keeps it
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcAndDealDamage(sim, target, conflagrateHit.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
+		result := spell.CalcAndDealDamage(sim, target, conflagrateHit.Roll(sim), spell.OutcomeMagicHitAndCrit)
 		if result.Landed() && !sim.Proc(warlock.conflagrateKeepsImmolate, "Shadow and Flame") {
 			warlock.activeImmolate(target).Deactivate(sim)
 		}

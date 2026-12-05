@@ -50,7 +50,7 @@ The options, the fields the row fills and the three shapes a registration takes 
 - **A sub-second GCD is named twice.** `Cast.GCDTime` floors a GCD at `core.GCDMin`, one second, unless the cast sets
   `GCDMin`, so a spell with a shorter GCD sets both `GCD` and `GCDMin`.
 - **`Magic()` sets the row's `PowerVariance`, and core rolls only the power.** Code registered through it hands the
-  damage or heal call `DirectAmount(sim)`, never `Average()`, or the base does not roll; an expected-damage
+  damage or heal call `Roll(sim)`, never `Average()`, or the base does not roll; an expected-damage
   calculator keeps `Average()` (EV-0267).
 - **A bolt a cast triggers is cast as its own spell.** On Penance, hit and crit talents name the bolt's
   class flags and the cost talent names the cast's.

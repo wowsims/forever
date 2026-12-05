@@ -57,7 +57,7 @@ func (shaman *Shaman) registerSearingTotemSpell() {
 	attackConfig := shaman.newTotemAttackConfig(searingTotemRank, searingAttackRank)
 	attackConfig.ClassSpellMask = SpellMaskSearingTotem
 	attackConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
+		result := spell.CalcDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
 		spell.DealDamageAfterTravel(sim, result)
 	}
 	attack := shaman.RegisterSpell(attackConfig)

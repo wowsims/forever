@@ -140,7 +140,7 @@ func (rogue *Rogue) registerInstantPoisonSpell(instantPoisonRank *spelldata.Spel
 	apScaling := 0.0095 * instantPoisonApShareRaise // Share measurement in EV-0086.
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealDamage(sim, target, ipBaseDamage.DirectAmount(sim)+apScaling*spell.MeleeAttackPower(target), spell.OutcomeMagicHitAndCrit)
+		spell.CalcAndDealDamage(sim, target, ipBaseDamage.Roll(sim)+apScaling*spell.MeleeAttackPower(target), spell.OutcomeMagicHitAndCrit)
 	}
 
 	rogue.InstantPoison = rogue.RegisterSpell(config)

@@ -103,8 +103,8 @@ damage or any of the weapon-damage effects), `HealEffect()`, `EnergizeEffect()` 
 | `Average()`             | the amount at the sim's character level                               |
 | `Min()` / `Max()`       | the ends of the roll                                                  |
 | `Mean()`                | what a cast averages before power                                     |
-| `Roll(sim)`             | the amount for one cast                                               |
-| `DirectAmount(sim)`     | what to hand `CalcDamage` or `CalcHealing`: one `Roll`                |
+| `Roll(sim)`             | the amount for one cast, to hand `CalcDamage` or `CalcHealing`        |
+| `RollPerTarget`         | `Roll` as an area hit's calculator, one roll a target                 |
 | `PowerVariance()`       | the variance `core.SpellConfig.PowerVariance` takes from the effect   |
 
 Each also comes in an `At` form taking a level (`AverageAt(level)`, `RollAt(sim, level)`), for a test
@@ -127,7 +127,7 @@ number the tooltip shows, floored.
 
 - A spell-school hit (`E_SCHOOL_DAMAGE` on a spell that is not physical) and a heal of any school roll
   their base and the spell power or healing power they add apart, each within `Variance/2` of itself
-  (EV-0267). The call site hands `CalcDamage` or `CalcHealing` one `DirectAmount`, the rolled base, and
+  (EV-0267). The call site hands `CalcDamage` or `CalcHealing` one `Roll`, the rolled base, and
   the spell takes `PowerVariance()` into `core.SpellConfig.PowerVariance`, by which core rolls the
   power it adds. A spell that adds its power by hand multiplies it by `spell.PowerRoll(sim)`. The base
   points are the whole numbers inside base ± V/2, a fractional base included. Only Acid Spit, whose base
@@ -149,8 +149,7 @@ stays on it. Arcane Explosion rank 6's 242 ± 9.57 rolls 233 to 251 (EV-0267) an
 rolls 201 to 257 (EV-0134). `Min` and `Max` are the game's tooltip range, which rounds the base-point ends to a
 whole number, a base end on a half rounding to the even one; the per-level gain is then added to both
 ends, and `Min` is rounded down and `Max` rounded up, in float32 for the same reason; an effect that does not roll answers its floored amount at both. `Roll` rolls the
-base points where the spell states a spread and answers the average where it does not; `DirectAmount`
-is the same `Roll`, the name a damage or heal call site reads.
+base points where the spell states a spread and answers the average where it does not.
 
 ## Attributes, edges and class flags
 

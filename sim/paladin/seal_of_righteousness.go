@@ -38,7 +38,7 @@ func (paladin *Paladin) registerSealOfRighteousness(_ int32, rank *spelldata.Spe
 	judgementConfig.BonusCoefficient = judgeDamage.Coeff()
 	judgementConfig.PowerVariance = judgeDamage.PowerVariance()
 	judgementConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealDamage(sim, target, judgeDamage.DirectAmount(sim), spell.OutcomeRangedHitAndCrit)
+		spell.CalcAndDealDamage(sim, target, judgeDamage.Roll(sim), spell.OutcomeRangedHitAndCrit)
 	}
 	judgement := paladin.RegisterSpell(judgementConfig)
 

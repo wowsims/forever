@@ -35,7 +35,7 @@ func (mage *Mage) registerPyroblastRank(_ int32, rank *spelldata.Spell) {
 	config.ClassSpellMask = MageSpellPyroblast
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
+		result := spell.CalcDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
 		spell.DealCastResult(sim, result)
 		spell.WaitTravelTime(sim, func(s *core.Simulation) {
 			spell.DealDamage(sim, result)

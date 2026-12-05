@@ -89,6 +89,8 @@ func (e *Effect) Mean() float64 {
 	return e.MeanAt(core.CharacterLevel)
 }
 
+// The amount to hand CalcDamage or CalcHealing for one cast: core rolls only the power a spell-school
+// hit or a heal adds (PowerVariance).
 func (e *Effect) Roll(sim *core.Simulation) float64 {
 	return e.RollAt(sim, core.CharacterLevel)
 }
@@ -175,15 +177,9 @@ func (e *Effect) MeanAt(level int32) float64 {
 	return e.exactAt(level)
 }
 
-// The amount to hand CalcDamage or CalcHealing for one cast, one Roll: core rolls only the power a
-// spell-school hit or a heal adds (PowerVariance).
-func (e *Effect) DirectAmount(sim *core.Simulation) float64 {
-	return e.Roll(sim)
-}
-
-// DirectAmount as a core.BaseDamageCalculator, for the AoE damage calls: each target rolls its own base.
+// Roll as a core.BaseDamageCalculator, for the AoE damage calls: each target rolls its own base.
 func (e *Effect) RollPerTarget(sim *core.Simulation, _ *core.Spell) float64 {
-	return e.DirectAmount(sim)
+	return e.Roll(sim)
 }
 
 // What core.SpellConfig.PowerVariance takes: the Variance of a spell-school hit or of a heal of any

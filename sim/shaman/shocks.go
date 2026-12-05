@@ -18,7 +18,7 @@ func (shaman *Shaman) registerEarthShockSpell(rank *spelldata.Spell) {
 
 	damage := rank.DamageEffect()
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
+		spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
 	}
 
 	shaman.EarthShock = append(shaman.EarthShock, shaman.RegisterSpell(config))
@@ -32,7 +32,7 @@ func (shaman *Shaman) registerFlameShockSpell(rank *spelldata.Spell) {
 
 	damage := rank.DamageEffect()
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
+		result := spell.CalcDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
 		if result.Landed() {
 			spell.Dot(target).Apply(sim)
 		}
@@ -49,7 +49,7 @@ func (shaman *Shaman) registerFrostShockSpell(rank *spelldata.Spell) {
 
 	damage := rank.DamageEffect()
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
+		spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
 	}
 
 	shaman.FrostShock = append(shaman.FrostShock, shaman.RegisterSpell(config))

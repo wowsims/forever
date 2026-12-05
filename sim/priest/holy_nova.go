@@ -40,7 +40,7 @@ func (priest *Priest) registerHolyNovaSpell(_ int32, rank *spelldata.Spell) {
 			targets[i], targets[j] = targets[j], targets[i]
 		}
 		for _, target := range targets[:healCount] {
-			healSpell.CalcAndDealHealing(sim, target, heal.DirectAmount(sim), healSpell.OutcomeHealingCrit)
+			healSpell.CalcAndDealHealing(sim, target, heal.Roll(sim), healSpell.OutcomeHealingCrit)
 		}
 	}
 

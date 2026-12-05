@@ -22,7 +22,7 @@ func (warlock *Warlock) registerShadowBoltRank(rankedSpell *spelldata.Spell) *co
 
 	// Roll the damage and to hit, then land it after the bolt's travel time
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcDamage(sim, target, shadowBoltHit.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
+		result := spell.CalcDamage(sim, target, shadowBoltHit.Roll(sim), spell.OutcomeMagicHitAndCrit)
 		spell.DealDamageAfterTravel(sim, result)
 	}
 

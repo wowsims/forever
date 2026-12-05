@@ -40,7 +40,7 @@ func (warlock *Warlock) registerShadowburnRank(rankedSpell *spelldata.Spell, dea
 
 	// Roll the damage and to hit
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcAndDealDamage(sim, target, shadowburnHit.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
+		result := spell.CalcAndDealDamage(sim, target, shadowburnHit.Roll(sim), spell.OutcomeMagicHitAndCrit)
 		if result.Landed() {
 			deathItemEnds[target.UnitIndex] = sim.CurrentTime + rankedSpell.Duration()
 		}

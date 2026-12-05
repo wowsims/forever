@@ -176,7 +176,7 @@ func (shaman *Shaman) newFlametongueImbueSpell() *core.Spell {
 	perSwing := flametongueWeaponProc.EffectN(1)
 	damage := flametongueWeaponAttack.EffectN(1)
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		baseDamage := perSwing.Average()*shaman.AutoAttacks.MH().SwingSpeed/100 + damage.DirectAmount(sim)
+		baseDamage := perSwing.Average()*shaman.AutoAttacks.MH().SwingSpeed/100 + damage.Roll(sim)
 		spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMagicHitAndCrit)
 	}
 	return shaman.RegisterSpell(config)
@@ -205,7 +205,7 @@ func (shaman *Shaman) RegisterFrostbrandImbue() {
 	config.ClassSpellMask = SpellMaskFrostbrandWeapon
 	damage := frostbrandWeaponAttack.DamageEffect()
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
+		spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
 	}
 	frostbrandSpell := shaman.RegisterSpell(config)
 

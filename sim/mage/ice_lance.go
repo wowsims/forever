@@ -35,7 +35,7 @@ func (mage *Mage) registerIceLanceRank(_ int32, rank *spelldata.Spell) {
 		}
 
 		spell.DamageMultiplier *= multiplier
-		result := spell.CalcDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
+		result := spell.CalcDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
 		spell.DamageMultiplier /= multiplier
 
 		spell.DealDamageAfterTravel(sim, result)

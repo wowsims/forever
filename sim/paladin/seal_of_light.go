@@ -46,7 +46,7 @@ func (paladin *Paladin) registerSealOfLight(_ int32, rank *spelldata.Spell) {
 		spelldata.Flags(core.SpellFlagProc)) // The heals lack Not a Proc.
 	procConfig.ClassSpellMask = SpellMaskSealOfLightProc
 	procConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealHealing(sim, target, heal.DirectAmount(sim), spell.OutcomeAlwaysHit)
+		spell.CalcAndDealHealing(sim, target, heal.Roll(sim), spell.OutcomeAlwaysHit)
 	}
 	procSpell := paladin.RegisterSpell(procConfig)
 

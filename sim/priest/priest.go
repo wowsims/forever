@@ -153,7 +153,7 @@ func (priest *Priest) directDamageSpellConfig(rank *spelldata.Spell, classSpellM
 	config.ClassSpellMask = classSpellMask
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealDamage(sim, target, baseDamage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
+		spell.CalcAndDealDamage(sim, target, baseDamage.Roll(sim), spell.OutcomeMagicHitAndCrit)
 	}
 
 	config.ExpectedInitialDamage = func(sim *core.Simulation, target *core.Unit, spell *core.Spell, _ bool) *core.SpellResult {
@@ -172,7 +172,7 @@ func (priest *Priest) directHealSpellConfig(rank *spelldata.Spell, classSpellMas
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		target = priest.healTarget(target)
 		priest.withRenewedHope(sim, target, spell, func() {
-			spell.CalcAndDealHealing(sim, target, heal.DirectAmount(sim), spell.OutcomeHealingCrit)
+			spell.CalcAndDealHealing(sim, target, heal.Roll(sim), spell.OutcomeHealingCrit)
 		})
 	}
 

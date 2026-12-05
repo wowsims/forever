@@ -48,7 +48,7 @@ func (paladin *Paladin) registerSealOfCommand(_ int32, rank *spelldata.Spell) {
 	dummyLanding := paladin.RegisterSpell(dummyConfig)
 
 	judgementConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		baseDamage := judgeDamage.DirectAmount(sim)
+		baseDamage := judgeDamage.Roll(sim)
 		if !target.PseudoStats.Stunned {
 			baseDamage /= 2
 		}

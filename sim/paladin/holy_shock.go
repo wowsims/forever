@@ -39,7 +39,7 @@ func (paladin *Paladin) registerHolyShockRank(_ int32, rank *spelldata.Spell) {
 	damageConfig := paladin.holyShockConfig(rank, damageRow.ID, damageRow, damage, core.ProcMaskSpellDamage)
 	damageConfig.ClassSpellMask = SpellMaskHolyShock
 	damageConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
+		spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
 	}
 	paladin.RegisterSpell(damageConfig)
 
@@ -57,7 +57,7 @@ func (paladin *Paladin) registerHolyShockRank(_ int32, rank *spelldata.Spell) {
 		if paladin.consumeLightsVigil(sim, target) {
 			spell.CD.Reset()
 		}
-		amount := heal.DirectAmount(sim)
+		amount := heal.Roll(sim)
 		crit := boundlessLight
 		if paladin.hasOathOfLight(target) {
 			amount += paladin.oathOfLight.holyShock * oathShare

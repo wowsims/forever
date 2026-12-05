@@ -21,7 +21,7 @@ func (paladin *Paladin) registerHolyLight(_ int32, rank *spelldata.Spell) {
 	config.ThreatMultiplier = 0.5
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		amount := heal.DirectAmount(sim)
+		amount := heal.Roll(sim)
 		if paladin.hasOathOfLight(target) {
 			amount += paladin.oathOfLight.holyLight * oathShare
 		}

@@ -21,7 +21,7 @@ func (paladin *Paladin) registerFlashOfLight(_ int32, rank *spelldata.Spell) {
 	config.ThreatMultiplier = 0.5
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		amount := heal.DirectAmount(sim) + paladin.flashOfLightBonusHealing
+		amount := heal.Roll(sim) + paladin.flashOfLightBonusHealing
 		if paladin.hasOathOfLight(target) {
 			amount += paladin.oathOfLight.flashOfLight * oathShare
 		}

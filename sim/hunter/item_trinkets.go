@@ -32,9 +32,7 @@ func init() {
 		detonationConfig := spelldata.SpellConfig(&character.Unit, arcaneDetonation, spelldata.Magic(core.ProcMaskEmpty), spelldata.Proc(), spelldata.Flags(core.SpellFlagProc))
 		damage := arcaneDetonation.DamageEffect()
 		detonationConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-			spell.CalcAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, func(sim *core.Simulation, _ *core.Spell) float64 {
-				return damage.DirectAmount(sim)
-			})
+			spell.CalcAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, damage.RollPerTarget)
 			spell.DealBatchedAoeDamage(sim)
 		}
 		detonation := character.RegisterSpell(detonationConfig)

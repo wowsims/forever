@@ -171,7 +171,7 @@ func AttachJudgementOfLightHeal(aura *core.Aura, caster *core.Unit, rank Judgeme
 		config := spelldata.SpellConfig(unit, healRow, spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Proc(),
 			spelldata.Flags(core.SpellFlagProc))
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealHealing(sim, target, heal.DirectAmount(sim), spell.OutcomeAlwaysHit)
+			spell.CalcAndDealHealing(sim, target, heal.Roll(sim), spell.OutcomeAlwaysHit)
 		}
 		unit.GetOrRegisterSpell(config)
 	}
