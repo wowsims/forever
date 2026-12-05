@@ -11,7 +11,7 @@
 - Game build: 1.60.1.71309. Its values went live about 05:08 to 05:10 UTC on 2026-12-05; the logs first show the
   buff's 10 s duration at 05:08:03 UTC
 - Date: 2026-12-05
-- Pull request: not recorded
+- Pull request: #1416
 
 ## Method
 

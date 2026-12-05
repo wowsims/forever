@@ -11,7 +11,7 @@
 - Game build: 1.60.1.71309. Its values went live about 05:08 to 05:10 UTC on 2026-12-05, and the talents switched per
   player until about 06:25 UTC; the shamans' bolts switched from 05:09 to about 06:25
 - Date: 2026-12-04 to 2026-12-05
-- Pull request: not recorded
+- Pull request: #1416
 
 ## Method
 
