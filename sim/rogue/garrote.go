@@ -11,7 +11,7 @@ const garroteApShareRaise = 1.185 // Build 71309's tick raise, 109/92, which the
 
 func (rogue *Rogue) registerGarrote() {
 	tick := garroteRank.PeriodicEffect()
-	apScaling := 0.0286 * garroteApShareRaise // Measured in logs (EV-0086).
+	apScaling := 0.0286 * garroteApShareRaise // Share measurement in EV-0086.
 	comboPointGen := garroteRank.EnergizeEffect().Average()
 
 	config := spelldata.SpellConfig(&rogue.Unit, garroteRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial))
