@@ -9,8 +9,9 @@ settings:
   distance_from_target 12
   quiver_bonus ancient_sinew_wrapped_lamina
   ammo thorium_headed_arrow
-  pet_type raptor
+  pet_type cat
   pet_uptime 1
+  pet_attack_speed faster_attack_ii
 
 // The turret never swings its weapon, and a sharpening stone's crit counts only for that weapon's swings, so it carries a mana oil.
 consumables:

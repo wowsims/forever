@@ -13,9 +13,9 @@ var ${Walk to my spot first} = true
 var ${Time to melee} = 1s * ((self.unit_distance - $melee_spot) / self.unit_movement_speed)
 
 priority:
-  /// Rapid Fire at range: from the pull, or like the other cooldowns after the first 5 s.
+  /// Rapid Fire at range: from the pull, or after the first 5 s. The other cooldowns go out at range from the pull.
   cast rapid_fire if at_range and ($rapid_fire_at_the_pull or current_time >= 5s)
-  autocast_other_cooldowns if current_time >= 5s and at_range
+  autocast_other_cooldowns if at_range
   cast hunters_mark if not target.aura(hunters_mark).is_active
   cast raptor_strike
   cast strider_kick

@@ -115,7 +115,7 @@
 				}
 			}
 		},
-		"talentsString": "-00530501114-500230230050220151",
+		"talentsString": "-00530501114-500230230050221051",
 		"profession1": "Engineering",
 		"profession2": "Blacksmithing",
 		"rotation": {
@@ -182,7 +182,7 @@
 			],
 			"priorityList": [
 				{
-					"notes": "Rapid Fire at range: from the pull, or like the other cooldowns after the first 5 s.",
+					"notes": "Rapid Fire at range: from the pull, or after the first 5 s. The other cooldowns go out at range from the pull.",
 					"action": {
 						"condition": {
 							"and": {
@@ -241,39 +241,20 @@
 				{
 					"action": {
 						"condition": {
-							"and": {
-								"vals": [
-									{
-										"cmp": {
-											"op": "OpGe",
-											"lhs": {
-												"currentTime": {}
-											},
-											"rhs": {
-												"const": {
-													"val": "5s"
-												}
-											}
-										}
-									},
-									{
-										"cmp": {
-											"op": "OpGt",
-											"lhs": {
-												"unitDistance": {
-													"sourceUnit": {
-														"type": "Self"
-													}
-												}
-											},
-											"rhs": {
-												"const": {
-													"val": "5"
-												}
-											}
+							"cmp": {
+								"op": "OpGt",
+								"lhs": {
+									"unitDistance": {
+										"sourceUnit": {
+											"type": "Self"
 										}
 									}
-								]
+								},
+								"rhs": {
+									"const": {
+										"val": "5"
+									}
+								}
 							}
 						},
 						"autocastOtherCooldowns": {}

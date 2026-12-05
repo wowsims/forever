@@ -6,9 +6,9 @@ use "weave_common.apl.siml"
 // cooling and Auto Shot has just gone off. Once in, I stay until no melee cooldown comes up soon. It weaves less than
 // the default weave, which gives a dual wielder's off hand the time to swing.
 def melee_cooldowns_off =
-    spell(strider_kick).time_to_ready > 1.5s
-    and spell(immolation_trap).time_to_ready > 1.5s
-    and (aura(expose_prey).is_inactive or spell(mongoose_bite).time_to_ready > 1.5s)
+    spell(strider_kick).time_to_ready > 1s
+    and spell(immolation_trap).time_to_ready > 1s
+    and (aura(expose_prey).is_inactive or spell(mongoose_bite).time_to_ready > 1s)
 
 priority:
   autocast_other_cooldowns
@@ -27,8 +27,8 @@ priority:
   group "Walk in" if self.unit_distance != $shoot_spot and $not_weaving_yet
   /// Aimed Shot and Arcane Shot are cooling and Auto Shot has just gone off: walk in.
   move $melee_spot
-      if spell(aimed_shot).time_to_ready > 1.5s
-      and spell(arcane_shot).time_to_ready > 1.5s
+      if spell(aimed_shot).time_to_ready > 1s
+      and spell(arcane_shot).time_to_ready > 1s
       and auto_time_since_last(ranged_auto) <= 1s
   /// No melee cooldown comes up soon: walk out to my spot and shoot.
   move $shoot_spot if melee_cooldowns_off

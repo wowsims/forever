@@ -110,8 +110,9 @@
 				"classOptions": {
 					"quiverBonus": "AncientSinewWrappedLamina",
 					"ammo": "ThoriumHeadedArrow",
-					"petType": "Raptor",
-					"petUptime": 1
+					"petType": "Cat",
+					"petUptime": 1,
+					"petAttackSpeed": "FasterAttackII"
 				}
 			}
 		},

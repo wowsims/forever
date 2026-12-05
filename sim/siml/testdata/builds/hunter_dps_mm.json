@@ -110,12 +110,12 @@
 				"classOptions": {
 					"quiverBonus": "AncientSinewWrappedLamina",
 					"ammo": "ThoriumHeadedArrow",
-					"petUptime": 1,
-					"petAttackSpeed": "FasterAttackII"
+					"petType": "Raptor",
+					"petUptime": 1
 				}
 			}
 		},
-		"talentsString": "5-0053452511522051-5",
+		"talentsString": "502-0053552501520051-5",
 		"profession1": "Engineering",
 		"profession2": "Blacksmithing",
 		"rotation": {
