@@ -1210,6 +1210,11 @@
 			"advanced": "Advanced",
 			"targets_summary_one": "{{count}} target",
 			"targets_summary_other": "{{count}} targets",
+			"groups": {
+				"defenses": "Defenses",
+				"resistances": "Resistances",
+				"attacks": "Attacks"
+			},
 			"target": "Target",
 			"num_allies": {
 				"label": "Num Allies",

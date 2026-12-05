@@ -17,18 +17,6 @@ import { randomUUID } from '@sim/utils/misc';
 
 import { trackEvent, type TrackEventProps } from '../../../../../tracking/utils';
 
-export const ALL_TARGET_STATS: Array<{ stat: Stat; tooltip: string; threatMetrics?: boolean }> = [
-	{ stat: Stat.StatHealth, tooltip: '' },
-	{ stat: Stat.StatArmor, tooltip: '' },
-	{ stat: Stat.StatArcaneResistance, tooltip: '' },
-	{ stat: Stat.StatFireResistance, tooltip: '' },
-	{ stat: Stat.StatFrostResistance, tooltip: '' },
-	{ stat: Stat.StatNatureResistance, tooltip: '' },
-	{ stat: Stat.StatShadowResistance, tooltip: '' },
-	{ stat: Stat.StatAttackPower, tooltip: '', threatMetrics: true },
-	{ stat: Stat.StatBlockValue, tooltip: '', threatMetrics: true },
-];
-
 const mobTypeEnumValues = [
 	MobType.MobTypeUnknown,
 	MobType.MobTypeBeast,
@@ -214,11 +202,10 @@ export const tankIndexConfig = ({ encounter, targetIndex, getTarget }: TargetFie
 	},
 });
 
-export const statConfig = ({ encounter, targetIndex, getTarget }: TargetFieldContext, stat: Stat, tooltip: string) =>
+export const statConfig = ({ encounter, targetIndex, getTarget }: TargetFieldContext, stat: Stat, label = translateStat(stat)) =>
 	({
 		id: `target-${targetIndex}-picker-stats-${stat}`,
-		label: translateStat(stat),
-		labelTooltip: tooltip,
+		label,
 		storeSubscribe: onTargets(encounter),
 		getValue: () => getTarget().stats[stat],
 		setValue: (_: null, newValue: number) => {

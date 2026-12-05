@@ -4307,6 +4307,22 @@
 						"targets_summary_other": {
 							"type": "string"
 						},
+						"groups": {
+							"type": "object",
+							"properties": {
+								"defenses": {
+									"type": "string"
+								},
+								"resistances": {
+									"type": "string"
+								},
+								"attacks": {
+									"type": "string"
+								}
+							},
+							"required": ["defenses", "resistances", "attacks"],
+							"additionalProperties": false
+						},
 						"target": {
 							"type": "string"
 						},
@@ -4623,6 +4639,7 @@
 						"advanced",
 						"targets_summary_one",
 						"targets_summary_other",
+						"groups",
 						"target",
 						"num_allies",
 						"min_base_damage",

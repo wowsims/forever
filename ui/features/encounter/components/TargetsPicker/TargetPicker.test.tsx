@@ -1,20 +1,32 @@
 import { render } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { TargetPickerView } from './TargetPicker';
 
+const groups = (attacks?: ReactNode) =>
+	render(
+		<TargetPickerView
+			identity={<span>npc</span>}
+			identityFlags={<span>bleed</span>}
+			defenses={<span>armor</span>}
+			resistances={<span>fire</span>}
+			attacks={attacks}
+			attackFlags={<span>parry</span>}
+		/>,
+	).getAllByTestId('target-picker-section');
+
 describe('TargetPickerView', () => {
-	it('lays the identity, stat and threat fields out as three sections', () => {
-		const { getAllByTestId, queryByTestId } = render(
-			<TargetPickerView identity={<span>npc</span>} stats={<span>armor</span>} threat={<span>swing speed</span>} />,
-		);
-		expect(getAllByTestId('target-picker-section').map(section => section.textContent)).toEqual(['npc', 'armor', 'swing speed']);
-		expect(queryByTestId('target-picker-section-placeholder')).toBeNull();
+	it('groups the fields under Target, Defenses and Attacks, each with its own on/off settings', () => {
+		const sections = groups(<span>swing speed</span>);
+		expect(sections.map(section => section.textContent)).toEqual([
+			'settings_tab.encounter.targetnpcbleed',
+			'settings_tab.encounter.groups.defensesarmorsettings_tab.encounter.groups.resistancesfire',
+			'settings_tab.encounter.groups.attacksswing speedparry',
+		]);
 	});
 
-	it('holds the third column with a hidden placeholder without threat fields', () => {
-		const { getAllByTestId, getByTestId } = render(<TargetPickerView identity={<span>npc</span>} stats={<span>armor</span>} threat={false} />);
-		expect(getAllByTestId('target-picker-section')).toHaveLength(2);
-		expect(getByTestId('target-picker-section-placeholder').getAttribute('aria-hidden')).toBe('true');
+	it('leaves the Attacks group out without threat fields', () => {
+		expect(groups()).toHaveLength(2);
 	});
 });
