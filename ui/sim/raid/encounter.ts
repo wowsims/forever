@@ -14,10 +14,22 @@ import { ENCOUNTER_DEFAULTS } from '../constants/encounter';
 import * as Mechanics from '../constants/mechanics';
 import { CURRENT_API_VERSION } from '../constants/other';
 import { UnitMetadataList } from '../player/player';
+import type { Database } from '../proto/database';
 import { Stats } from '../proto/stats';
 import { Sim } from '../sim';
 import { batch } from '../state/batch';
 import { EncounterSlice, SimStore } from '../state/sim_store';
+
+// An encounter's area types are a set: duplicates and Unknown drop, and the order is the enum order.
+export const areaTypeSet = (areaTypes: ReadonlyArray<AreaType>): Array<AreaType> =>
+	[...new Set(areaTypes)].filter(areaType => areaType != AreaType.AreaTypeUnknown).sort((a, b) => a - b);
+
+// A preset takes its first target's NPC zone, when that zone has area types; 0 keeps the current zone.
+export const presetZoneId = (db: Database, preset: PresetEncounter): number => {
+	const zoneId = db.getNpc(preset.targets[0]?.target?.id ?? 0)?.zoneId ?? 0;
+	return zoneId && db.getZone(zoneId)?.areaTypes.length ? zoneId : 0;
+};
+
 // Manages all the settings for an Encounter. State lives in the Zustand
 // store's `encounter` slice.
 export class Encounter {
@@ -113,7 +125,7 @@ export class Encounter {
 		return this.enc.areaTypes;
 	}
 	setAreaTypes(newAreaTypes: Array<AreaType>, zoneId = 0) {
-		const areaTypes = [...new Set(newAreaTypes)].filter(areaType => areaType != AreaType.AreaTypeUnknown).sort((a, b) => a - b);
+		const areaTypes = areaTypeSet(newAreaTypes);
 		const current = this.enc.areaTypes;
 		const sameSet = areaTypes.length == current.length && areaTypes.every((areaType, i) => areaType == current[i]);
 		if (sameSet && zoneId == this.enc.zoneId) return;
@@ -139,8 +151,8 @@ export class Encounter {
 	applyPreset(preset: PresetEncounter) {
 		this.set({ targets: preset.targets.map(presetTarget => (presetTarget.target ? TargetProto.clone(presetTarget.target) : TargetProto.create())) });
 
-		const zoneId = this.sim.db?.getNpc(preset.targets[0]?.target?.id ?? 0)?.zoneId ?? 0;
-		if (zoneId && this.sim.db.getZone(zoneId)?.areaTypes.length) this.setZone(zoneId);
+		const zoneId = this.sim.db ? presetZoneId(this.sim.db, preset) : 0;
+		if (zoneId) this.setZone(zoneId);
 	}
 
 	applyPresetTarget(preset: PresetTarget, index: number) {

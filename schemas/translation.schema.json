@@ -4510,6 +4510,97 @@
 						},
 						"disabled_at_start": {
 							"type": "string"
+						},
+						"card": {
+							"type": "object",
+							"properties": {
+								"preset": {
+									"type": "string"
+								},
+								"saved": {
+									"type": "string"
+								},
+								"execute_20": {
+									"type": "string"
+								},
+								"execute_35": {
+									"type": "string"
+								},
+								"targets_one": {
+									"type": "string"
+								},
+								"targets_other": {
+									"type": "string"
+								},
+								"target": {
+									"type": "string"
+								},
+								"level": {
+									"type": "string"
+								},
+								"armor": {
+									"type": "string"
+								},
+								"swing": {
+									"type": "string"
+								},
+								"tank": {
+									"type": "string"
+								},
+								"all_targets": {
+									"type": "string"
+								},
+								"below_35": {
+									"type": "string"
+								},
+								"below_20": {
+									"type": "string"
+								},
+								"zone": {
+									"type": "string"
+								},
+								"flags": {
+									"type": "object",
+									"properties": {
+										"parry_haste": {
+											"type": "string"
+										},
+										"crushes": {
+											"type": "string"
+										},
+										"bleed_immune": {
+											"type": "string"
+										},
+										"dual_wield": {
+											"type": "string"
+										},
+										"suppress_dodge": {
+											"type": "string"
+										}
+									},
+									"additionalProperties": false,
+									"required": ["parry_haste", "crushes", "bleed_immune", "dual_wield", "suppress_dodge"]
+								}
+							},
+							"additionalProperties": false,
+							"required": [
+								"preset",
+								"saved",
+								"execute_20",
+								"execute_35",
+								"targets_one",
+								"targets_other",
+								"target",
+								"level",
+								"armor",
+								"swing",
+								"tank",
+								"all_targets",
+								"below_35",
+								"below_20",
+								"zone",
+								"flags"
+							]
 						}
 					},
 					"additionalProperties": false,
@@ -4543,7 +4634,8 @@
 						"damage_spread",
 						"suppress_dodge",
 						"second_tank_index",
-						"disabled_at_start"
+						"disabled_at_start",
+						"card"
 					]
 				},
 				"player": {

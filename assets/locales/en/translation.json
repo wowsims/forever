@@ -1272,7 +1272,31 @@
 			},
 			"suppress_dodge": "Suppress Dodge",
 			"second_tank_index": "Second Tank Index",
-			"disabled_at_start": "Disabled at Start"
+			"disabled_at_start": "Disabled at Start",
+			"card": {
+				"preset": "Preset",
+				"saved": "Saved",
+				"execute_20": "Exec 20",
+				"execute_35": "Exec 35",
+				"targets_one": "Target",
+				"targets_other": "Targets",
+				"target": "Target",
+				"level": "Lvl",
+				"armor": "Armor",
+				"swing": "Swing",
+				"tank": "Tank",
+				"all_targets": "All targets",
+				"below_35": "Below 35%",
+				"below_20": "Below 20%",
+				"zone": "Zone",
+				"flags": {
+					"parry_haste": "Parry haste",
+					"crushes": "Crushes",
+					"bleed_immune": "Bleed immune",
+					"dual_wield": "Dual wield",
+					"suppress_dodge": "Suppress dodge"
+				}
+			}
 		},
 		"player": {
 			"title": "Player",
