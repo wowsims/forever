@@ -30,6 +30,8 @@ export interface SavedDataPanelProps<T> {
 	// serialise differently and still be the same rotation.
 	isActive?: (entry: SavedDataPanelEntry<T>) => boolean;
 	loadOnly?: boolean;
+	// A node for an entry's hover tooltip; a nullish return keeps the entry's string `tooltip`.
+	renderEntryTooltip?: (entry: SavedDataPanelEntry<T>) => ReactNode;
 	onLoad: (entry: SavedDataPanelEntry<T>) => void;
 	onSave: (name: string) => void;
 	onDelete: (entry: SavedDataPanelEntry<T>) => void;
@@ -51,6 +53,7 @@ export const SavedDataPanel = <T,>({
 	currentJson,
 	isActive,
 	loadOnly,
+	renderEntryTooltip,
 	onLoad,
 	onSave,
 	onDelete,
@@ -110,7 +113,15 @@ export const SavedDataPanel = <T,>({
 			? deleteConfirmMessage.replace('{{name}}', () => entry.name)
 			: i18n.t('common.saved_data.delete_confirm', { label, name: entry.name });
 
-	const renderChip = (entry: SavedDataPanelEntry<T>) => (
+	// A chip's anchor names its entry by section and position, since two entries can share a name or data.
+	const entryTooltip = (key: string | null | undefined) => {
+		if (!renderEntryTooltip || !key) return null;
+		const [section, index] = key.split(':');
+		const entry = (section === 'p' ? presets : userData)[Number(index)];
+		return entry ? renderEntryTooltip(entry) : null;
+	};
+
+	const renderChip = (section: 'p' | 'u') => (entry: SavedDataPanelEntry<T>, index: number) => (
 		<SavedDataChip
 			key={entry.name}
 			entry={entry}
@@ -119,6 +130,7 @@ export const SavedDataPanel = <T,>({
 			deleteLabel={deleteText}
 			deleteTooltipId={tooltipId}
 			chipTooltipId={chipTooltipId}
+			tooltipKey={renderEntryTooltip ? `${section}:${index}` : undefined}
 			deleteMessage={deleteMessage(entry)}
 			deleteConfirmLabel={i18n.t('common.delete')}
 			onLoad={handleLoad}
@@ -132,12 +144,12 @@ export const SavedDataPanel = <T,>({
 				<div className="ui-saved-data-container">
 					{presets.length > 0 && (
 						<div className="ui-saved-data-presets" data-testid="saved-data-presets">
-							{presets.map(renderChip)}
+							{presets.map(renderChip('p'))}
 						</div>
 					)}
 					{userData.length > 0 && (
 						<div className="ui-saved-data-custom" data-testid="saved-data-custom">
-							{userData.map(renderChip)}
+							{userData.map(renderChip('u'))}
 						</div>
 					)}
 				</div>
@@ -163,7 +175,12 @@ export const SavedDataPanel = <T,>({
 			<Tooltip
 				id={chipTooltipId}
 				place="bottom"
-				render={({ content }) => (typeof content === 'string' && content ? <LocaleHtml html={content} /> : null)}
+				maxWidth={renderEntryTooltip ? 'max-w-tooltip-dropdown' : undefined}
+				render={({ content, activeAnchor }) => {
+					const node = entryTooltip(activeAnchor?.getAttribute('data-tooltip-key'));
+					if (node !== null && node !== undefined) return node;
+					return typeof content === 'string' && content ? <LocaleHtml html={content} /> : null;
+				}}
 			/>
 			<ConfirmPopover open={!!problem} onOpenChange={open => !open && setProblem(null)} anchor={createRef}>
 				{problem}

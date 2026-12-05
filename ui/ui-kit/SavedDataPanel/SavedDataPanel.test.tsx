@@ -15,6 +15,11 @@ const translate = (key: string, vars?: Record<string, string>) =>
 	Object.entries(vars ?? {}).reduce((text, [name, value]) => text.replaceAll(`{{${name}}}`, value), STRINGS[key] ?? key);
 
 vi.mock('@i18n/config', () => ({ default: { t: translate } }));
+// The mocked i18n has no interpolator, which the real LocaleHtml reads.
+vi.mock('@ui-kit/Tooltip', async importOriginal => ({
+	...(await importOriginal<typeof import('@ui-kit/Tooltip')>()),
+	LocaleHtml: ({ html }: { html: string }) => <span>{html}</span>,
+}));
 
 const { SavedDataPanel } = await import('./SavedDataPanel');
 const entryOf = (name: string, isPreset = false) => ({ name, data: name, json: name, isPreset });
@@ -116,5 +121,40 @@ describe('SavedDataPanel', () => {
 		mount();
 
 		expect(within(screen.getByTestId('saved-data-presets')).queryByTestId('saved-data-set-delete')).toBeNull();
+	});
+
+	describe('entry tooltip', () => {
+		const hover = (chip: HTMLElement) => fireEvent.mouseEnter(within(chip).getByTestId('saved-data-set-name'));
+		const chipOf = (section: string) => within(screen.getByTestId(section)).getByTestId('saved-data-set-chip');
+
+		it('renders the entry tooltip node for a hovered chip', async () => {
+			mount({ renderEntryTooltip: e => <div>card {e.name}</div> });
+
+			hover(chipOf('saved-data-custom'));
+
+			expect(await screen.findByText('card Mine')).toBeTruthy();
+		});
+
+		it("falls back to the entry's string tooltip", async () => {
+			mount({ presets: [{ ...entryOf('Preset', true), tooltip: 'plain' }], renderEntryTooltip: () => null });
+
+			hover(chipOf('saved-data-presets'));
+
+			expect(await screen.findByText('plain')).toBeTruthy();
+		});
+
+		it('shows each chip its own entry when two entries share data but not json', async () => {
+			mount({
+				presets: [{ name: 'Same', data: 'x', json: 'a', isPreset: true }],
+				userData: [{ name: 'Same', data: 'x', json: 'b' }],
+				renderEntryTooltip: e => <div>card {e.json}</div>,
+			});
+
+			hover(chipOf('saved-data-custom'));
+			expect(await screen.findByText('card b')).toBeTruthy();
+
+			hover(chipOf('saved-data-presets'));
+			expect(await screen.findByText('card a')).toBeTruthy();
+		});
 	});
 });
