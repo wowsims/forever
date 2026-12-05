@@ -204,7 +204,7 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-BookoftheDead-13353"
  value: {
-  dps: 957.5317
+  dps: 960.03514
   tps: 942.37267
  }
 }

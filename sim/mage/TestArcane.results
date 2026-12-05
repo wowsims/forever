@@ -204,7 +204,7 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-BookoftheDead-13353"
  value: {
-  dps: 832.34399
+  dps: 834.84744
   tps: 709.3233
  }
 }

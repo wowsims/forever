@@ -624,7 +624,7 @@ dps_results: {
 dps_results: {
  key: "TestDpsWarrior-AllItems-Dragon'sCall-10847"
  value: {
-  dps: 601.53341
+  dps: 604.42202
   tps: 512.5831
   dtps: 2.94293
   hps: 42.19167

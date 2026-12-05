@@ -822,7 +822,7 @@ dps_results: {
 dps_results: {
  key: "TestHunter-AllItems-Dragon'sCall-10847"
  value: {
-  dps: 743.09255
+  dps: 745.51964
   tps: 753.81477
   dtps: 8.76873
   hps: 15.47028
