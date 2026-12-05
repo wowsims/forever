@@ -16,7 +16,7 @@ export interface EncounterCardProps {
 	zoneName?: string;
 }
 
-const SECTION = clsx('border-t border-border-muted px-4 py-2');
+const SECTION = clsx('border-t border-border-muted px-2 py-2');
 const CELL = clsx('p-1 text-right whitespace-nowrap');
 const FLAGS = [
 	['parry_haste', (target: TargetProto) => target.parryHaste],
@@ -42,13 +42,13 @@ export const EncounterCard = ({ name, source, encounter, zoneName }: EncounterCa
 
 	return (
 		<div data-testid="encounter-card" className="w-md max-w-tooltip-sm overflow-hidden text-left text-foreground">
-			<div className="flex items-baseline justify-between gap-2 px-4 py-2">
+			<div className="flex items-baseline justify-between gap-2 px-2 py-2">
 				<span className="text-sm font-semibold">{name}</span>
 				<Pill size="xs" rounded="xs" testId="encounter-card-source">
 					{card(source)}
 				</Pill>
 			</div>
-			<div className="grid grid-cols-4 border-t border-border-muted px-4 py-2 text-center">
+			<div className="grid grid-cols-4 border-t border-border-muted px-2 py-2 text-center">
 				{headline.map(({ value, label }) => (
 					<div key={label} className="flex flex-col p-1 not-first:border-l not-first:border-border-muted">
 						<span className="text-base font-semibold tabular-nums">{value}</span>
@@ -57,7 +57,7 @@ export const EncounterCard = ({ name, source, encounter, zoneName }: EncounterCa
 				))}
 			</div>
 			{targets.length > 0 && (
-				<div className="border-t border-border-muted px-2 py-1">
+				<div className="border-t border-border-muted p-1">
 					<table className="w-full border-collapse text-xs tabular-nums">
 						<thead>
 							<tr className="text-2xs text-muted">
