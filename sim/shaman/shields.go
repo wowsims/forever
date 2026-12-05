@@ -103,7 +103,7 @@ func (shaman *Shaman) registerLightningShieldSpell() func(sim *core.Simulation, 
 	damage := lightningShieldOrb.DamageEffect()
 	orbConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		// The spell cannot crit.
-		spell.CalcAndDealDamage(sim, target, damage.Average(), spell.OutcomeMagicHit)
+		spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHit)
 	}
 	orb := shaman.RegisterSpell(orbConfig)
 

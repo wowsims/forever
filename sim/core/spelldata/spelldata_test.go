@@ -1,6 +1,7 @@
 package spelldata
 
 import (
+	"math"
 	"os"
 	"strings"
 	"testing"
@@ -8,6 +9,7 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
+	"github.com/wowsims/forever/sim/core/proto"
 )
 
 // Rows in the shape the game files state them, standing in for the generated store. Ids ascend, as
@@ -143,6 +145,60 @@ func TestEffectAverageKeepsTheFraction(t *testing.T) {
 	}
 	if got, want := [2]float64{damage.MinAt(60), damage.MaxAt(60)}, [2]float64{21, 21}; got != want {
 		t.Errorf("Min(60) and Max(60) = %v, want %v", got, want)
+	}
+}
+
+// A fire hit rolls a whole number of base points inside base ± side, each as likely, plus its level gain.
+func TestSpellSchoolRollIsWholeBasePoints(t *testing.T) {
+	withRows(t, []Spell{
+		{ID: 1, Name: "Narrow", School: 4, Effects: []Effect{
+			{SpellID: 1, Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 242, Variance: 0.07905138},
+		}},
+		{ID: 2, Name: "Whole ends", School: 4, Effects: []Effect{
+			{SpellID: 2, Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 229, Variance: 0.24454148},
+		}},
+		{ID: 3, Name: "Level gain", School: 4, Effects: []Effect{
+			{SpellID: 3, Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 125, Variance: 0.0876, PPL: 0.303, BaseLevel: 40},
+		}},
+	})
+	sim, _ := core.NewWeaponTestSim(t, proto.Race_RaceUndead, nil, nil, nil)
+
+	for _, c := range []struct {
+		spell     int32
+		low, high float64
+	}{
+		{1, 233, 251},
+		{2, 201, 257},
+		{3, 120, 130},
+	} {
+		effect := Find(c.spell).DamageEffect()
+		t.Run(Find(c.spell).Name, func(t *testing.T) {
+			const level, rolls = 60, 40000
+			gain := float64(effect.levelGain(level))
+			counts := map[float64]int{}
+			sum := 0.0
+			for range rolls {
+				roll := effect.RollAt(sim, level)
+				points := roll - gain
+				if math.Abs(points-math.Round(points)) > 1e-4 || points < c.low-1e-4 || points > c.high+1e-4 {
+					t.Fatalf("a roll gave %v base points, want a whole number from %v to %v", points, c.low, c.high)
+				}
+				counts[math.Round(points)]++
+				sum += roll
+			}
+
+			width := c.high - c.low + 1
+			for v := c.low; v <= c.high; v++ {
+				if counts[v] == 0 {
+					t.Errorf("%v base points never came up", v)
+				} else if share := float64(counts[v]) / rolls; math.Abs(share-1/width) > 0.5/width {
+					t.Errorf("%v base points came up %.4f of the rolls, want %.4f", v, share, 1/width)
+				}
+			}
+			if got, want := sum/rolls, effect.MeanAt(level); math.Abs(got-want) > 0.5 {
+				t.Errorf("the roll averaged %v, want %v", got, want)
+			}
+		})
 	}
 }
 

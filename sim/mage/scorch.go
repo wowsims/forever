@@ -24,7 +24,7 @@ func (mage *Mage) registerScorchRank(rank *spelldata.Spell, procChance float64) 
 	config.ClassSpellMask = MageSpellScorch
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcAndDealDamage(sim, target, damage.Average(), spell.OutcomeMagicHitAndCrit)
+		result := spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
 		if result.Landed() && sim.Proc(procChance, "Improved Scorch") {
 			aura := mage.ImprovedScorchAuras.Get(target)
 			aura.Activate(sim)

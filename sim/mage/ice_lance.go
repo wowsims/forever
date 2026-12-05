@@ -24,6 +24,8 @@ func (mage *Mage) registerIceLanceRank(_ int32, rank *spelldata.Spell) {
 	frozenMultiplier := 1 + rank.EffectN(2).Percent()
 
 	config := spelldata.SpellConfig(&mage.Unit, rank, spelldata.Magic(core.ProcMaskSpellDamage))
+	// Ice Lance's spell power part does not roll (EV-0267).
+	config.PowerVariance = 0
 	config.ClassSpellMask = MageSpellIceLance
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
@@ -33,7 +35,7 @@ func (mage *Mage) registerIceLanceRank(_ int32, rank *spelldata.Spell) {
 		}
 
 		spell.DamageMultiplier *= multiplier
-		result := spell.CalcDamage(sim, target, damage.Average(), spell.OutcomeMagicHitAndCrit)
+		result := spell.CalcDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
 		spell.DamageMultiplier /= multiplier
 
 		spell.DealDamageAfterTravel(sim, result)

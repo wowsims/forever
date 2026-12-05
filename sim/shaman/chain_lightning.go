@@ -33,7 +33,7 @@ func (shaman *Shaman) newChainLightningSpellConfig(row *spelldata.Spell, overloa
 		// damage of the next.
 		curTarget := target
 		for hitIndex := range numHits {
-			results[hitIndex] = spell.CalcDamage(sim, curTarget, damage, spell.OutcomeMagicHitAndCrit)
+			results[hitIndex] = spell.CalcDamage(sim, curTarget, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
 			curTarget = sim.Environment.NextActiveTargetUnit(curTarget)
 			spell.DamageMultiplier *= bounce
 		}

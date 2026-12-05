@@ -44,7 +44,7 @@ func (priest *Priest) registerPrayerOfMending(_ int32, rank *spelldata.Spell) {
 			priest.prayerOfMendingHeal = core.NewDelayedAction(core.DelayedActionOptions{
 				DoAt: sim.CurrentTime + core.DurationFromSeconds(after),
 				OnAction: func(sim *core.Simulation) {
-					spell.CalcAndDealHealing(sim, healTarget, heal.Average(), spell.OutcomeHealingCrit)
+					spell.CalcAndDealHealing(sim, healTarget, heal.DirectAmount(sim), spell.OutcomeHealingCrit)
 					if remainingJumps <= 0 {
 						return
 					}

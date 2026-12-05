@@ -166,12 +166,12 @@ func NewSpellDataJudgementOfLightAuraRank(target *core.Unit, caster *core.Unit, 
 // the attacker.
 func AttachJudgementOfLightHeal(aura *core.Aura, caster *core.Unit, rank JudgementRank) *core.Aura {
 	healRow := spelldata.MustFind(rank.HealID)
-	heal := healRow.HealEffect().Average()
+	heal := healRow.HealEffect()
 	for _, unit := range aura.Unit.Env.Raid.AllUnits {
 		config := spelldata.SpellConfig(unit, healRow, spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Proc(),
 			spelldata.Flags(core.SpellFlagProc))
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealHealing(sim, target, heal, spell.OutcomeAlwaysHit)
+			spell.CalcAndDealHealing(sim, target, heal.DirectAmount(sim), spell.OutcomeAlwaysHit)
 		}
 		unit.GetOrRegisterSpell(config)
 	}

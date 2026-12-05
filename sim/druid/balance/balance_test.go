@@ -502,7 +502,7 @@ const (
 )
 
 // Rank 1 of Wrath, Starfire, Moonfire, Insect Swarm and Hurricane is registered beside the top rank the druid's
-// fields hold, and rank 1 of Wrath hits for its own average, as the top rank does for its own.
+// fields hold, and rank 1 of Wrath hits within its own roll, as the top rank does within its own.
 func TestLowRanksRegisterAndDealTheirOwnDamage(t *testing.T) {
 	sim, druid := newBalanceDruid(t, 1, 0)
 	for _, id := range []int32{wrathRank1, moonfireRank1, insectSwarmRank1, hurricaneRank1, starfireRank1} {
@@ -541,12 +541,10 @@ func TestLowRanksRegisterAndDealTheirOwnDamage(t *testing.T) {
 		return metrics.TotalDamage
 	}
 	low, top := druid.GetSpell(core.ActionID{SpellID: wrathRank1}), druid.Wrath.Spell
-	// Each hit deals its average without the damage roll.
-	low.DirectVariance, top.DirectVariance = 0, 0
-	lowAverage := spelldata.MustFind(low.SpellID).EffectN(1).Average()
-	topAverage := spelldata.MustFind(top.SpellID).EffectN(1).Average()
-	if got, want := perHit(low)/perHit(top), lowAverage/topAverage; math.Abs(got-want) > 1e-9 {
-		t.Errorf("Wrath rank 1 hits for %v of the top rank's hit, want the share of their averages, %v", got, want)
+	lowHit := spelldata.MustFind(low.SpellID).EffectN(1)
+	topHit := spelldata.MustFind(top.SpellID).EffectN(1)
+	if got, least, most := perHit(low)/perHit(top), lowHit.Min()/topHit.Max(), lowHit.Max()/topHit.Min(); got < least || got > most {
+		t.Errorf("Wrath rank 1 hits for %v of the top rank's hit, want the share of their rolls, %v to %v", got, least, most)
 	}
 }
 

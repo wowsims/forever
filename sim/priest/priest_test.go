@@ -3,6 +3,7 @@ package priest
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -638,6 +639,44 @@ func TestPenanceHealsCritAndLeaveRevelationsCharge(t *testing.T) {
 	}
 	if !buff.IsActive() {
 		t.Error("Penance's heals spent Revelation's charge")
+	}
+}
+
+// Penance's expected damage is its bolt's times the bolt count and draws no random number.
+func TestPenanceExpectedDamageDrawsNothing(t *testing.T) {
+	rank := spellData.Penance.Highest()
+	boltRow := rank.Refs()[0]
+	original := *boltRow
+	boltRow.Effects = slices.Clone(boltRow.Effects)
+	t.Cleanup(func() { *boltRow = original })
+	for i := range boltRow.Effects {
+		boltRow.Effects[i].Variance = 0.2
+	}
+
+	sim, priest := newDiscSim(t)
+	cast := priest.GetSpell(core.ActionID{SpellID: rank.ID})
+	bolt := priest.GetSpell(core.ActionID{SpellID: boltRow.ID})
+	target := sim.Encounter.AllTargetUnits[0]
+	if !priest.Talents.Penance || cast == nil || bolt == nil || bolt.PowerVariance == 0 {
+		t.Fatalf("Penance %v, its cast %v and bolt %v with a power roll; want all", priest.Talents.Penance, cast, bolt)
+	}
+	priest.AddStatsDynamic(sim, stats.Stats{stats.SpellDamage: 500})
+
+	sim.Reseed(0)
+	want := sim.RandomFloat("Power Roll")
+	sim.Reseed(0)
+	bolts := float64(1 + cast.Dot(target).BaseTickCount)
+	expected := cast.ExpectedInitialDamage(sim, target)
+	for range 5 {
+		if got := cast.ExpectedInitialDamage(sim, target); got != expected {
+			t.Fatalf("Penance's expected damage is %v, then %v", expected, got)
+		}
+	}
+	if perBolt := bolt.ExpectedInitialDamage(sim, target); math.Abs(expected-perBolt*bolts) > 1e-9 {
+		t.Errorf("Penance's expected damage is %v, want %v bolts of %v", expected, bolts, perBolt)
+	}
+	if got := sim.RandomFloat("Power Roll"); got != want {
+		t.Errorf("Penance's expected damage drew random numbers: the next draw is %v, want %v", got, want)
 	}
 }
 

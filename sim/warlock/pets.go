@@ -385,7 +385,7 @@ func (pet *WarlockPet) registerFirebolt() {
 	pet.reach = config.MaxRange
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcDamage(sim, target, fireboltHit.Average(), spell.OutcomeMagicHitAndCrit)
+		result := spell.CalcDamage(sim, target, fireboltHit.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
 		spell.DealDamageAfterTravel(sim, result)
 	}
 
@@ -405,7 +405,7 @@ func (pet *WarlockPet) registerLashOfPain() {
 	config.ClassSpellMask = WarlockSpellSuccubusLashOfPain
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealDamage(sim, target, lashHit.Average(), spell.OutcomeMagicHitAndCrit)
+		spell.CalcAndDealDamage(sim, target, lashHit.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
 	}
 
 	pet.AutoCastAbilities = append(pet.AutoCastAbilities, pet.RegisterSpell(config))

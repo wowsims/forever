@@ -3,7 +3,8 @@
 - Claim: a tamed pet's white swings took none of the crit it inherits from its owner until the hotfix of about 02:10
   UTC on 2026-11-24 and take all of it since, while its abilities take all of it; a tamed pet takes its 10% of the ranged attack power alone, without the weapon part of the attack power a
   hunter's log shows; Predator's Edge reaches Raptor Strike's crit damage bonus twice, compounded; Explosive Trap's
-  first hit rolls its base once and its attack power share not at all.
+  first hit rolls its base once a target, over rank 3's 57 whole base points 201 to 257, and its attack power share
+  not at all.
 - Sources: Warcraft Logs, the reports of the hunters on the Forever servers that the sections below name; all fights
 - Game build: 1.60.1.70888 for the reports from 2026-11-10 to 2026-11-12 and 1.60.1.70938 for those from 2026-11-13 to
   2026-11-16, as in EV-0131; the build of the reports from 2026-11-05 to 2026-11-09 is not recorded. The hotfix each
@@ -11,6 +12,7 @@
 - Date: 2026-11-05 to 2026-11-16
 - Pull request: #1060
 - Later count: the white swings after the 2026-11-24 hotfix, §Count of 2026-11-23 to 2026-11-24
+- Later count: Explosive Trap's base roll width, §Count of the 2026-11-10 to 2026-12-05 reports
 
 ## Method
 
@@ -229,6 +231,8 @@ zmDY4LVX7N8vh9aR, ztamxJTvkp82GK6h
 
 ## Explosive Trap first hit
 
+- Count: §Count of the 2026-11-10 to 2026-12-05 reports, for the base roll's width
+
 Level 60 only. The first hits are grouped by hunter and by the attack power logged at the hit, so each group shares one
 attack power share: 42 groups of 30 hits or more, 2,369 hits, means 239 to 604. The median group spans 0.186 of its
 mean from lowest to highest hit and 0.150 from the 5th to the 95th percentile. The base rolls 208 to 265, 0.24 of its
@@ -271,3 +275,19 @@ KPYX2t4Mz3HAx6pk, LAH7KPWxNp34nd6a, LTGbja6krzZYxcg1, NRkpzQVnYtrjmZaT, PvTg8dk2
 RMNaKxZDTdy6WqnH, RgX8kbhG1CdWmYKv, TkxDmPpnjzh3MJ1H, V8WGckYjRq6z74MD, W6AkTfMNjYXxqra9, a9Z32rABdTN6Vmqf,
 ab9tnkPM3D2HvpVh, ghZWPwF4Vbx1HrGd, hFd38mrtGvzTXMWV, kjGgzv6mnQxRw9WF, kpGFAabzQhXyd7vn, rTcFgPqB2RktaQbL,
 t1yGxzP7L3Aa6CQr, vHJNh3nMzypAxG97, xhzFqGmY3P4Nr2QR
+
+## Count of the 2026-11-10 to 2026-12-05 reports
+
+- Sources: Warcraft Logs, zone 3000: the hunters' Explosive Trap hits in the on-disk streams of reports from 2026-11-10
+  to 2026-12-05
+- Game build: 1.60.1.70862 to 1.60.1.71309; the hotfix push each player ran is not recorded
+- Date: 2026-11-10 to 2026-12-05
+- Pull request: #1423
+
+Each target of one Explosive Trap rank 3 explosion (14315) rolls its own base while all share the hunter's ranged
+attack power, so the spread of first hits within one explosion and one NPC id, each scaled by its multiplier from the
+ticks, is the base roll's width. About 90% of targets' ticks carry a 1.02 step that the first hit does not take, so
+those groups' multipliers are divided by 1.020 first. Over 554 characters, 7,390 groups and 20,232 hits the width then
+reads 56.9 [56.5, 57.3], 95% over characters; without the step taken out, over 564 characters, 7,662 groups and 20,976
+hits, it reads 55.9 [55.4, 56.3]. 392 groups of talent-pure targets read 57.2. Rank 3's base points 229 ± 28 hold the 57
+whole numbers 201 to 257.

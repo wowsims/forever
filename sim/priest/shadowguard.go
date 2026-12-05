@@ -15,7 +15,7 @@ func (priest *Priest) registerShadowguard(_ int32, rank *spelldata.Spell) {
 		spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered())
 	strikeConfig.ThreatMultiplier = 0 // The tooltip: this damage causes no threat.
 	strikeConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcDamage(sim, target, strikeDamage.Average(), spell.OutcomeMagicHit)
+		result := spell.CalcDamage(sim, target, strikeDamage.DirectAmount(sim), spell.OutcomeMagicHit)
 		spell.DealDamageAfterTravel(sim, result)
 	}
 	strike := priest.RegisterSpell(strikeConfig)

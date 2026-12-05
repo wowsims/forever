@@ -57,7 +57,7 @@ func (shaman *Shaman) registerSearingTotemSpell() {
 	attackConfig := shaman.newTotemAttackConfig(searingTotemRank, searingAttackRank)
 	attackConfig.ClassSpellMask = SpellMaskSearingTotem
 	attackConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcDamage(sim, target, damage.Average(), spell.OutcomeMagicHitAndCrit)
+		result := spell.CalcDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
 		spell.DealDamageAfterTravel(sim, result)
 	}
 	attack := shaman.RegisterSpell(attackConfig)
@@ -88,7 +88,7 @@ func (shaman *Shaman) registerMagmaTotemRank(rank *spelldata.Spell) *core.Spell 
 	pulseConfig := shaman.newTotemAttackConfig(rank, pulseRank)
 	pulseConfig.ClassSpellMask = SpellMaskMagmaTotem
 	pulseConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealAoeDamage(sim, damage.Average(), spell.OutcomeMagicHitAndCrit)
+		spell.CalcAndDealAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, func(sim *core.Simulation, _ *core.Spell) float64 { return damage.DirectAmount(sim) })
 	}
 	pulse := shaman.RegisterSpell(pulseConfig)
 
@@ -129,7 +129,7 @@ func (shaman *Shaman) registerFireNovaRank(rank *spelldata.Spell, damageRank *sp
 	novaConfig.ActionID = core.ActionID{SpellID: rank.ID, Tag: 1}
 	novaConfig.ClassSpellMask = SpellMaskFireNova
 	novaConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealAoeDamage(sim, damage.Average(), spell.OutcomeMagicHitAndCrit)
+		spell.CalcAndDealAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, func(sim *core.Simulation, _ *core.Spell) float64 { return damage.DirectAmount(sim) })
 	}
 	nova := shaman.RegisterSpell(novaConfig)
 
