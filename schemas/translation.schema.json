@@ -4319,17 +4319,17 @@
 								"attacks": {
 									"type": "string"
 								},
-								"fight": {
+								"timing": {
 									"type": "string"
 								},
-								"encounter": {
+								"targets_zone": {
 									"type": "string"
 								},
-								"encounter_options": {
+								"target_options": {
 									"type": "string"
 								}
 							},
-							"required": ["defenses", "resistances", "attacks", "fight", "encounter", "encounter_options"],
+							"required": ["defenses", "resistances", "attacks", "timing", "targets_zone", "target_options"],
 							"additionalProperties": false
 						},
 						"target": {

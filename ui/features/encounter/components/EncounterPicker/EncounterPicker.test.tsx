@@ -22,8 +22,8 @@ describe('EncounterPickerView', () => {
 	it('heads the Fight and Encounter groups, puts the target inputs after them and Advanced last', () => {
 		renderView();
 		expect(parts(screen.getByTestId('encounter-picker-root'))).toEqual(['encounter-fight', 'encounter-encounter', 'target inputs', 'advanced-button']);
-		expect(screen.getByRole('heading', { name: 'settings_tab.encounter.groups.fight' })).toBeTruthy();
-		expect(screen.getByRole('heading', { name: 'settings_tab.encounter.groups.encounter' })).toBeTruthy();
+		expect(screen.getByRole('heading', { name: 'settings_tab.encounter.groups.timing' })).toBeTruthy();
+		expect(screen.getByRole('heading', { name: 'settings_tab.encounter.groups.targets_zone' })).toBeTruthy();
 	});
 
 	it('lays out each group in order, the preset above the grid, and leaves out the fields not given', () => {

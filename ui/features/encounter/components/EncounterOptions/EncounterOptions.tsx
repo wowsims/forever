@@ -14,7 +14,7 @@ export const EncounterOptions = ({ encounter }: EncounterOptionsProps) => {
 	if (!inputs.length) return null;
 
 	return (
-		<FieldSection title={i18n.t('settings_tab.encounter.groups.encounter_options')} testId="encounter-options">
+		<FieldSection title={i18n.t('settings_tab.encounter.groups.target_options', { name: encounter.getTargets()[0].name })} testId="encounter-options">
 			<TargetInputsPicker encounter={encounter} targetIndex={0} inputs={inputs} />
 		</FieldSection>
 	);

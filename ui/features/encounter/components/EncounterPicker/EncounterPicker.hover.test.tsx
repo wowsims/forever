@@ -133,7 +133,7 @@ describe('encounter options', () => {
 
 		const section = screen.getByTestId('encounter-options');
 		const [grid, flag] = [...screen.getByTestId('target-inputs-picker').children];
-		expect(section.firstElementChild!.textContent).toBe('settings_tab.encounter.groups.encounter_options');
+		expect(section.firstElementChild!.textContent).toBe('settings_tab.encounter.groups.target_options');
 		expect(flag.querySelector('[data-testid="boolean-picker-root"]')!.getAttribute('data-size')).not.toBe('xs');
 		expect([...grid.querySelectorAll('input')].map(input => input.value)).toEqual(['10.00', '2.00', '20.00']);
 		expect(flag.querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked).toBe(true);

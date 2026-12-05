@@ -1214,9 +1214,9 @@
 				"defenses": "Defenses",
 				"resistances": "Resistances",
 				"attacks": "Attacks",
-				"fight": "Fight",
-				"encounter": "Encounter",
-				"encounter_options": "Encounter options"
+				"timing": "Timing",
+				"targets_zone": "Targets & zone",
+				"target_options": "{{name}} options"
 			},
 			"target": "Target",
 			"num_allies": {

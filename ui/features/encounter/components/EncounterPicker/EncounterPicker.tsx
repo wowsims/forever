@@ -42,13 +42,13 @@ export const EncounterPickerView = ({
 	onAdvancedClick,
 }: EncounterPickerViewProps) => (
 	<div className="flex flex-col gap-4" data-testid="encounter-picker-root">
-		<FieldSection title={i18n.t('settings_tab.encounter.groups.fight')} testId="encounter-fight">
+		<FieldSection title={i18n.t('settings_tab.encounter.groups.timing')} testId="encounter-fight">
 			<FieldGrid className="grid-cols-2">
 				{duration}
 				{execute}
 			</FieldGrid>
 		</FieldSection>
-		<FieldSection title={i18n.t('settings_tab.encounter.groups.encounter')} testId="encounter-encounter">
+		<FieldSection title={i18n.t('settings_tab.encounter.groups.targets_zone')} testId="encounter-encounter">
 			{preset}
 			<FieldGrid className="grid-cols-2">
 				{zone}
