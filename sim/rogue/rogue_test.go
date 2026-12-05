@@ -985,7 +985,7 @@ func TestDeathMarkStoresAndPaysOut(t *testing.T) {
 			mark(5)
 			target.OnSpellHitTaken(sim, rogue.SinisterStrike, &core.SpellResult{Target: target, Damage: 1e7, Outcome: core.OutcomeHit})
 			wantCap := (deathMarkCapBase + 5*deathMarkCapPerPoint + 5*deathMarkCapAPPerPoint*deathMark.MeleeAttackPower(target)) *
-				(1 + rogue.GetStat(stats.PhysicalCritPercent)/100) * coup
+				(1 + rogue.GetStat(stats.PhysicalCritPercent)/100) * coup * deathMarkCapCoup
 			if got := payout(); math.Abs(got-wantCap) > 1e-6 {
 				t.Errorf("Death Mark at 5 points pays out %.4f, want its cap %.4f, raised by Coup de Grace", got, wantCap)
 			}
@@ -1001,7 +1001,7 @@ func TestDeathMarkStoresAndPaysOut(t *testing.T) {
 			rogue.AddStatDynamic(sim, stats.PhysicalCritPercent, 100)
 			target.OnSpellHitTaken(sim, rogue.SinisterStrike, &core.SpellResult{Target: target, Damage: 1e7, Outcome: core.OutcomeHit})
 			highCap := (deathMarkCapBase + 4*deathMarkCapPerPoint + 4*deathMarkCapAPPerPoint*deathMark.MeleeAttackPower(target)) *
-				(1 + rogue.GetStat(stats.PhysicalCritPercent)/100) * coup
+				(1 + rogue.GetStat(stats.PhysicalCritPercent)/100) * coup * deathMarkCapCoup
 			if got := dot.SnapshotBaseDamage; math.Abs(got-highCap) > 1e-6 {
 				t.Errorf("Death Mark at 4 points stored %.4f after a high-cap hit, want its rolling cap %.4f", got, highCap)
 			}
