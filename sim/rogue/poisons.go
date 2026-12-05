@@ -95,11 +95,18 @@ func (rogue *Rogue) registerPoisonProc(consumable core.Consumable, chance float6
 	})
 }
 
+// Build 71309 raised Deadly Poison's tick 4/3 times (24/18) and Instant Poison's hit 1.205 times (106/88), and each
+// attack power share with it (EV-0086).
+const (
+	deadlyPoisonApShareRaise  = 4.0 / 3
+	instantPoisonApShareRaise = 1.205
+)
+
 func (rogue *Rogue) registerDeadlyPoisonSpell(deadlyPoisonRank *spelldata.Spell) {
 	config := spelldata.SpellConfig(&rogue.Unit, deadlyPoisonRank, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Triggered())
 	config.ClassSpellMask = RogueSpellDeadlyPoison
 	tick := deadlyPoisonRank.PeriodicEffect()
-	apScaling := 0.009 // Per tick and stack, measured in game (EV-0086).
+	apScaling := 0.009 * deadlyPoisonApShareRaise // Per tick and stack, measured in game (EV-0086).
 
 	config.Dot = spelldata.DotConfig(deadlyPoisonRank, tick)
 	config.Dot.OnTick = func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
@@ -132,7 +139,7 @@ func (rogue *Rogue) registerInstantPoisonSpell(instantPoisonRank *spelldata.Spel
 	ipBaseDamage := instantPoisonRank.DamageEffect().Average()
 	config := spelldata.SpellConfig(&rogue.Unit, instantPoisonRank, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Triggered())
 	config.ClassSpellMask = RogueSpellInstantPoison
-	apScaling := 0.01 // Measured in game (EV-0086).
+	apScaling := 0.01 * instantPoisonApShareRaise // Measured in game (EV-0086).
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		spell.CalcAndDealDamage(sim, target, ipBaseDamage+apScaling*spell.MeleeAttackPower(target), spell.OutcomeMagicHitAndCrit)

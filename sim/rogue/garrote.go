@@ -7,9 +7,12 @@ import (
 
 var garroteRank = spellData.Garrote.Highest()
 
+// Build 71309 raised the tick 1.185 times (109/92) and the attack power share with it (EV-0086).
+const garroteApShareRaise = 1.185
+
 func (rogue *Rogue) registerGarrote() {
 	tick := garroteRank.PeriodicEffect()
-	apScaling := 0.03 // Estimated from in-game tests (EV-0086).
+	apScaling := 0.03 * garroteApShareRaise // Estimated from in-game tests (EV-0086).
 	comboPointGen := garroteRank.EnergizeEffect().Average()
 
 	config := spelldata.SpellConfig(&rogue.Unit, garroteRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial))

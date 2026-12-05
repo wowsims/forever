@@ -9,6 +9,9 @@ import (
 var eviscerateTrainerRank = spellData.Eviscerate.Trained().Highest()
 var eviscerateBookRank = spellData.Eviscerate.BookRank()
 
+// Build 71309 raised the damage 1.113 times (168/151 a combo point) and the attack power share with it (EV-0086).
+const eviscerateApShareRaise = 1.113
+
 func (rogue *Rogue) registerEviscerate() {
 	rogue.registerEviscerateRank(eviscerateTrainerRank)
 	rogue.registerEviscerateRank(eviscerateBookRank)
@@ -17,7 +20,7 @@ func (rogue *Rogue) registerEviscerate() {
 func (rogue *Rogue) registerEviscerateRank(rank *spelldata.Spell) {
 	eviscerateBaseDamage := rank.DamageEffect()
 	eviscerateDamagePerPoint := float64(rank.DamageEffect().PointsPerResource)
-	eviscerateApScalingPerPoint := 0.04 // Estimated from in-game tests (EV-0086).
+	eviscerateApScalingPerPoint := 0.04 * eviscerateApShareRaise // Estimated from in-game tests (EV-0086).
 	config := spelldata.SpellConfig(&rogue.Unit, rank, spelldata.Melee(core.ProcMaskMeleeMHSpecial))
 	config.ExtraCastCondition = rogue.FinisherExtraCastCondition
 	config.Flags |= SpellFlagFinisher | SpellFlagColdBlooded

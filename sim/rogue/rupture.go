@@ -8,6 +8,9 @@ import (
 var ruptureRank = spellData.Rupture.Highest()
 var ruptureApScaling = [6]float64{0, 0.01, 0.02, 0.03, 0.03, 0.03}
 
+// Build 71309 raised the tick 1.175 times at 5 combo points (68.9/58.65) and the attack power share with it (EV-0086).
+const ruptureApShareRaise = 1.175
+
 func (rogue *Rogue) registerRupture() {
 	tick := ruptureRank.PeriodicEffect()
 	tickBase := tick.Average()
@@ -22,7 +25,7 @@ func (rogue *Rogue) registerRupture() {
 	config.Dot = spelldata.DotConfig(ruptureRank, tick)
 	config.Dot.OnTick = func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
 		points := comboPoints[target.UnitIndex]
-		damage := tickBase + tickPerPoint*float64(points) + dot.Spell.MeleeAttackPower(target)*ruptureApScaling[points]
+		damage := tickBase + tickPerPoint*float64(points) + dot.Spell.MeleeAttackPower(target)*ruptureApScaling[points]*ruptureApShareRaise
 		dot.Spell.CalcAndDealPeriodicDamage(sim, target, damage, ruptureRank.TickOutcome(dot))
 	}
 
