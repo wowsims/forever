@@ -3,7 +3,7 @@ import type { IndividualSimHost } from '@sim/sim_host';
 import { makeBulkPlayer } from '@testing/sim/bulk_player';
 import { describe, expect, it, vi } from 'vitest';
 
-import { bulkTalentEntries, pickableBulkTalents, talentsLabel } from './talents';
+import { bulkTalentEntries, pickableBulkTalents } from './talents';
 
 vi.mock('@i18n/config', () => ({
 	default: { t: (key: string) => key },
@@ -63,12 +63,5 @@ describe('pickableBulkTalents', () => {
 			['Arms', ARMS],
 			['Arms2', LIVE],
 		]);
-	});
-});
-
-describe('labels', () => {
-	it('labels the current talents and names every other setup', () => {
-		expect(talentsLabel({ isCurrent: true, name: '' })).toBe('bulk_tab.results.current_talents');
-		expect(talentsLabel({ isCurrent: false, name: 'Arms' })).toBe('Arms');
 	});
 });

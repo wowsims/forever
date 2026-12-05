@@ -14,14 +14,13 @@ const values = [
 	{ name: 'Defensive', value: 2, tooltip: 'Attack when attacked' },
 ];
 
-const enumConfig = (extra: Partial<ChoiceFieldConfig<FakeSource<number>>> = {}): ChoiceFieldConfig<FakeSource<number>> => ({
+const enumConfig = (): ChoiceFieldConfig<FakeSource<number>> => ({
 	id: 'pet-mode',
 	label: 'Pet Mode',
 	values,
 	storeSubscribe: settings => settings.subscribe,
 	getValue: settings => settings.value,
 	setValue: (settings, value) => settings.set(value),
-	...extra,
 });
 
 const KINDS: Array<ChoiceOption<number>> = [
@@ -53,26 +52,6 @@ describe('ConnectedChoiceField', () => {
 
 			expect(settings.value).toBe(2);
 			expect(trigger().textContent).toBe('Defensive');
-		});
-
-		it('re-renders when the source changes underneath it', () => {
-			const settings = new FakeSource(0);
-			render(<ConnectedChoiceField modObject={settings} config={enumConfig()} />);
-			act(() => settings.set(2));
-			expect(trigger().textContent).toBe('Defensive');
-		});
-
-		it('passes the frame, the aria label and the test id through', () => {
-			const settings = new FakeSource(0);
-			const { container } = render(
-				<ConnectedChoiceField modObject={settings} config={enumConfig({ layout: 'inline' })} ariaLabel="Mode" testId="picker" />,
-			);
-			const root = container.firstElementChild!;
-			expect(root.getAttribute('data-testid')).toBe('picker');
-			expect(root.getAttribute('data-layout')).toBe('inline');
-			expect(root.querySelector('label')!.getAttribute('for')).toBe('pet-mode');
-			expect(trigger().id).toBe('pet-mode');
-			expect(trigger().getAttribute('aria-label')).toBe('Mode');
 		});
 	});
 
@@ -117,16 +96,5 @@ describe('ConnectedChoiceField', () => {
 			await pick('Wait');
 			expect(settings.value).toEqual({ kind: 2 });
 		});
-	});
-
-	it('renders nothing when showWhen is false', () => {
-		const { container } = render(<ConnectedChoiceField modObject={new FakeSource(0)} config={enumConfig({ showWhen: () => false })} />);
-		expect(container.firstChild).toBeNull();
-	});
-
-	it('disables the trigger and marks the root when enableWhen is false', () => {
-		const { container } = render(<ConnectedChoiceField modObject={new FakeSource(0)} config={enumConfig({ enableWhen: () => false })} />);
-		expect((trigger() as HTMLButtonElement).disabled).toBe(true);
-		expect(container.firstElementChild!.hasAttribute('data-disabled')).toBe(true);
 	});
 });

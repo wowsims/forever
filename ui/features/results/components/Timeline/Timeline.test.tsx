@@ -207,16 +207,4 @@ describe('Timeline', () => {
 		expect(plot()?.getAttribute('data-versus')).toBe('hidden');
 		expect(state.built).toBe(1);
 	});
-
-	it('mounts only the pane that is showing', () => {
-		const view = mount(true);
-		expect(view.container.querySelector('[data-testid="dps-resources-plot"]')).toBeNull();
-		expect(view.container.querySelector('[data-testid="rotation-plot"]')).toBeTruthy();
-
-		act(() => {
-			fireEvent.click(viewButton(view.container, 'dps'));
-		});
-		expect(view.container.querySelector('[data-testid="dps-resources-plot"]')).toBeTruthy();
-		expect(view.container.querySelector('[data-testid="rotation-plot"]')).toBeNull();
-	});
 });

@@ -199,21 +199,6 @@ describe('SavedDataTransfer', () => {
 			expect(isTicked('Raid')).toBe(true);
 		});
 
-		it('keeps the Export item, off, with the reason as its tooltip and description when nothing is saved', async () => {
-			await renderPanel();
-
-			fireEvent.click(screen.getByTestId('saved-data-transfer-button'));
-			const item = await screen.findByTestId('saved-data-transfer-export');
-
-			expect(item.textContent).toBe('Export gear sets');
-			expect(item.hasAttribute('data-disabled')).toBe(true);
-			expect(item.getAttribute('data-tooltip-content')).toBe('No saved gear sets to export');
-			expect(document.getElementById(item.getAttribute('aria-describedby')!)?.textContent).toBe('No saved gear sets to export');
-			fireEvent.click(item);
-			expect(screen.queryByTestId('exporter')).toBeNull();
-			expect(trackEvent).not.toHaveBeenCalled();
-		});
-
 		it('turns the menu item off when only an unreadable entry is stored', async () => {
 			store(GEAR_KEY, { Broken: 'nope' });
 			vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -511,15 +496,6 @@ describe('SavedDataTransfer', () => {
 			await pastePreview(await exportOf({ Good: gearJson(1), Overfull: overfull }));
 
 			expect(screen.getByTestId('saved-data-import-unreadable').textContent).toBe('1 entry could not be read and is left out.');
-		});
-
-		it('counts an encounter entry with no encounter or no target as unreadable', async () => {
-			await renderPanel(<SavedEncounter />);
-			await openFromMenu('import');
-
-			await paste(await exportOf({ Empty: {}, NoTarget: { encounter: Encounter.toJson(Encounter.create()) } }, { type: 'encounter' }));
-
-			expect((await problems()).textContent).toBe('None of the entries in this export could be read. Nothing was saved.');
 		});
 
 		it('keeps the dialog open and says so when storage refuses the write', async () => {

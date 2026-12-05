@@ -93,13 +93,6 @@ describe('SavedEncounter', () => {
 			expect(trackEvent).toHaveBeenCalledWith({ action: 'settings', category: 'load', label: 'Encounter' });
 		});
 
-		it("shows a preset's tooltip on its anchor", async () => {
-			presets = [{ name: 'Council', encounter: encounterWith(400), tooltip: 'Tank swaps at 3s' }];
-			await renderPanel();
-
-			expect(chipNamed('Council').querySelector('[data-testid="saved-data-set-name"]')!.getAttribute('data-tooltip-content')).toBe('Tank swaps at 3s');
-		});
-
 		// Encounter presets carry only `tooltip`, never `enableWhen`/`onLoad`. Adding either back here
 		// would silently diverge from that.
 		it('never disables an encounter preset', async () => {

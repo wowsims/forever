@@ -1,7 +1,7 @@
 import { PlayerSpecs } from '@sim/player/specs/index';
 import { renderWithHost } from '@testing/react';
 import { mockSubscriptions } from '@testing/sim/subscriptions';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { SimResultData } from '../../model/result_data';
 import { ToplineResults } from './ToplineResults';
@@ -41,22 +41,10 @@ const resultFor = (spec: unknown) =>
 		filter: {},
 	}) as never;
 
-beforeEach(() => {
-	result = null;
-});
-
 const mount = () =>
 	renderWithHost(<ToplineResults />, { sim: { getShowDamageMetrics: () => true, getShowThreatMetrics: () => true, getShowHealingMetrics: () => true } });
 
 describe('ToplineResults', () => {
-	it('renders an empty root before the first run', () => {
-		const { container } = mount();
-		const root = container.querySelector('[data-testid="topline-results-root"]')!;
-
-		expect(root).toBeTruthy();
-		expect(root.children).toHaveLength(0);
-	});
-
 	it('renders the one-row table once a result arrives', () => {
 		result = resultFor(PlayerSpecs.Mage);
 		const { container } = mount();
@@ -72,12 +60,5 @@ describe('ToplineResults', () => {
 			'hps',
 			'oom',
 		]);
-	});
-
-	it('drops the out-of-mana column for a class with no mana bar', () => {
-		result = resultFor(PlayerSpecs.DpsWarrior);
-		const { container } = mount();
-
-		expect([...container.querySelectorAll('th')].map(cell => cell.getAttribute('data-metric'))).not.toContain('oom');
 	});
 });

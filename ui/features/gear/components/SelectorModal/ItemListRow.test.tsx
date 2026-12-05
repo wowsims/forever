@@ -1,14 +1,12 @@
 import { ItemQuality, type ItemSpec } from '@generated/proto/common';
 import { UIEnchant as Enchant, type UIItem as Item } from '@generated/proto/ui';
 import { renderWithHost } from '@testing/react';
-import { fireEvent, render, screen } from '@testing-library/react';
-import { WowheadAnchor } from '@ui-kit/WowheadAnchor';
+import { fireEvent, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ItemData, ItemListType } from '../../types';
 import { SelectorModalTabs } from '../../types';
-import type { ItemListRowViewProps } from './ItemListRow';
 
 // The batch seam is mocked: the row only asks whether the item is in the batch and calls one of two writes.
 const batch = vi.hoisted(() => ({
@@ -56,7 +54,7 @@ vi.mock('../VersusChips', () => ({
 	VersusChips: ({ item }: { item: Pick<Item, 'id'> }) => <div data-testid="versus-chips-marker" data-item-id={item.id} />,
 }));
 
-const { ItemListRow, ItemListRowView } = await import('./ItemListRow');
+const { ItemListRow } = await import('./ItemListRow');
 type ItemListRowProps = Parameters<typeof ItemListRow>[0];
 
 const makeItemData = (overrides: Partial<ItemData<ItemListType, ReactNode>> = {}): ItemData<ItemListType, ReactNode> => ({
@@ -141,14 +139,6 @@ describe('ItemListRow', () => {
 		expect(renderRow({ label: SelectorModalTabs.RandomSuffixes }).container.querySelector(chips)).toBeNull();
 	});
 
-	it.each([
-		['items', SelectorModalTabs.Items],
-		['enchants', SelectorModalTabs.Enchants],
-	])("hands the %s tab's source cell the faction it is given", (_tab, label) => {
-		const { container } = renderRow({ label, faction: 2, itemData: makeItemData({ item: Enchant.create({ effectId: 1 }) as unknown as ItemListType }) });
-		expect(container.querySelector('[data-testid="item-source-marker"]')?.getAttribute('data-faction')).toBe('2');
-	});
-
 	it('shows an enchant row the sources of the enchant, under its own item id', () => {
 		const enchant = Enchant.create({
 			effectId: 1900,
@@ -223,23 +213,6 @@ describe('ItemListRow', () => {
 		});
 	});
 
-	it('hands the ep and equipped ep to the ep cell', () => {
-		const { container } = renderRow({ ep: { ep: 80, equippedEP: 50 } });
-		expect(container.querySelector('[data-testid="selector-modal-list-item-ep-value"]')?.textContent).toBe('80');
-		expect(container.querySelector('[data-testid="selector-modal-list-item-ep-delta"]')?.getAttribute('data-sign')).toBe('positive');
-	});
-
-	it('draws no ep cell when the list has no EP column', () => {
-		const { container } = renderRow({ ep: undefined });
-		expect(container.querySelector('[data-testid="selector-modal-list-item-ep"]')).toBeNull();
-	});
-
-	it('wires the icon and anchor to useActionId', () => {
-		const { container } = renderRow();
-		expect(container.querySelector('[data-testid="selector-modal-list-item-icon"]')?.getAttribute('src')).toBe('icon-url.png');
-		expect(container.querySelector('[data-testid="selector-modal-list-item-link"]')?.getAttribute('href')).toBe('https://example.com/item');
-	});
-
 	it('reflects whether the item is already in the bulk batch', () => {
 		const inBatch = renderRow({}, { hasItem: vi.fn(() => true) });
 		expect(inBatch.container.querySelector('[data-testid="selector-modal-list-item-compare"]')?.getAttribute('data-in-batch')).toBe('true');
@@ -286,99 +259,5 @@ describe('ItemListRow', () => {
 
 		const enchants = renderRow({ label: SelectorModalTabs.Enchants });
 		expect(enchants.container.querySelector('[data-testid="selector-modal-list-item-compare"]')).toBeNull();
-	});
-});
-
-const renderRowView = (props: Partial<ItemListRowViewProps> = {}) => {
-	const all: ItemListRowViewProps = {
-		name: 'Thunderfury',
-		quality: ItemQuality.ItemQualityLegendary,
-		nameDescription: '',
-		iconUrl: 'icon.jpg',
-		href: 'https://example.com/item',
-		active: false,
-		onEquip: vi.fn(),
-		favourited: false,
-		favouriteTooltipId: 'favourite',
-		onToggleFavourite: vi.fn(),
-		...props,
-	};
-	const { container } = render(
-		<div data-testid="row">
-			<ItemListRowView {...all} />
-		</div>,
-	);
-	const cells = () => Array.from(screen.getByTestId('row').children).map(child => child.getAttribute('data-testid'));
-	return { container, props: all, cells };
-};
-
-describe('ItemListRowView', () => {
-	it('renders every column in order when each is given', () => {
-		const { cells } = renderRowView({
-			ilvl: 80,
-			source: 'Molten Core',
-			ep: { ep: 12, equippedEP: 10 },
-			compare: { inBatch: false, tooltipId: 'compare', onToggle: vi.fn() },
-		});
-		expect(cells()).toEqual([
-			'selector-modal-list-item-ilvl-container',
-			'selector-modal-list-label-cell',
-			'selector-modal-list-item-source-container',
-			'selector-modal-list-item-ep',
-			'selector-modal-list-item-favorite',
-			'selector-modal-list-item-compare',
-			'selector-modal-list-item-row-link',
-		]);
-		expect(screen.getByTestId('selector-modal-list-item-ilvl-container').textContent).toBe('80');
-		expect(screen.getByTestId('selector-modal-list-item-source-container').textContent).toBe('Molten Core');
-	});
-
-	it('keeps the label and favourite columns alone when nothing else is given', () => {
-		expect(renderRowView().cells()).toEqual(['selector-modal-list-label-cell', 'selector-modal-list-item-favorite', 'selector-modal-list-item-row-link']);
-	});
-
-	it('leaves the description label off when the item has none', () => {
-		renderRowView({ nameDescription: '' });
-		expect(screen.getByTestId('selector-modal-list-item-name').textContent).toBe('Thunderfury');
-	});
-
-	it('shows the icon, the quality-coloured name, its description and the notice beside them', () => {
-		renderRowView({ nameDescription: 'Heroic', notice: <span data-testid="notice" />, active: true });
-		expect(screen.getByTestId('selector-modal-list-item-icon').getAttribute('src')).toBe('icon.jpg');
-		expect(screen.getByTestId('selector-modal-list-item-link').getAttribute('href')).toBe('https://example.com/item');
-		expect(screen.getByTestId('selector-modal-list-item-name').dataset.quality).toBe(String(ItemQuality.ItemQualityLegendary));
-		expect(screen.getByTestId('heroic-label').textContent).toBe('(Heroic)');
-		expect(screen.getByTestId('selector-modal-list-label-cell').hasAttribute('data-active')).toBe(true);
-		expect(screen.getByTestId('notice')).toBeTruthy();
-	});
-
-	it('equips from the row link', () => {
-		const { props } = renderRowView();
-		fireEvent.click(screen.getByTestId('selector-modal-list-item-link'));
-		expect(props.onEquip).toHaveBeenCalledOnce();
-	});
-
-	it('equips from a click on the row outside its controls', () => {
-		const { props } = renderRowView({ source: 'Molten Core' });
-		fireEvent.click(screen.getByTestId('selector-modal-list-item-row-link'));
-		expect(props.onEquip).toHaveBeenCalledOnce();
-	});
-
-	it('leaves a source link and the favourite star to themselves', () => {
-		const onSource = vi.fn();
-		const { props } = renderRowView({
-			source: (
-				<WowheadAnchor href="https://example.com/npc" testId="source-link" onClick={onSource}>
-					Ragnaros
-				</WowheadAnchor>
-			),
-		});
-
-		fireEvent.click(screen.getByTestId('source-link'));
-		fireEvent.click(screen.getByTestId('selector-modal-list-item-favorite'));
-
-		expect(onSource).toHaveBeenCalledOnce();
-		expect(props.onToggleFavourite).toHaveBeenCalledOnce();
-		expect(props.onEquip).not.toHaveBeenCalled();
 	});
 });

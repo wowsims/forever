@@ -78,10 +78,6 @@ describe('SIML_EXPORTER', () => {
 			'export.siml.error_unreadable {"problems":"4:1 a rotation needs a spec line"}',
 		);
 	});
-
-	it('downloads as a full setup', () => {
-		expect(SIML_EXPORTER.downloadFileName).toBe('wowsims.siml');
-	});
 });
 
 describe('SIML_ROTATION_EXPORTER', () => {

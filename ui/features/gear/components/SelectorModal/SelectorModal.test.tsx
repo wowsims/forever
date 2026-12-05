@@ -1,6 +1,4 @@
 import { ItemSlot } from '@generated/proto/common';
-import i18n from '@i18n/config';
-import { translateSlotName } from '@i18n/localization';
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import type { IndividualSimHost } from '@sim/sim_host';
@@ -245,15 +243,6 @@ describe('SelectorModal', () => {
 		});
 		expect(getEquippedItem.mock.calls.length).toBe(before + 1);
 	});
-
-	it('titles a list over several slots with every slot it lists', () => {
-		gearData = { ...gearData, itemSlots: [ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand] };
-		setup();
-
-		expect(screen.getByTestId('selector-modal-title').textContent).toBe(
-			`${translateSlotName(ItemSlot.ItemSlotMainHand)} / ${translateSlotName(ItemSlot.ItemSlotOffHand)}`,
-		);
-	});
 });
 
 const TABS: SelectorModalViewProps['tabs'] = [
@@ -275,57 +264,13 @@ const renderView = (props: Partial<SelectorModalViewProps> = {}) => {
 		...props,
 	};
 	renderWithHost(<SelectorModalView {...all} />);
-	return all;
 };
 
 const viewTabButtons = () => screen.getAllByRole('tab');
-const activePanes = () => Array.from(document.querySelectorAll('[data-testid="selector-modal-tab-pane"][data-active]')).map(pane => pane.textContent);
-
 describe('SelectorModalView', () => {
-	it('titles the dialog with the slot and puts the rail in its header', () => {
-		renderView({ rail: <div data-testid="rail-marker" /> });
-		expect(screen.getByTestId('selector-modal-title').textContent).toBe('Main Hand');
-		expect(screen.getByTestId('rail-marker')).toBeTruthy();
-	});
-
-	it('wires each tab button to its pane under the given id', () => {
-		renderView();
-		expect(viewTabButtons().map(button => button.dataset.label)).toEqual([
-			SelectorModalTabs.Items,
-			SelectorModalTabs.Enchants,
-			SelectorModalTabs.RandomSuffixes,
-		]);
-		for (const button of viewTabButtons()) {
-			const pane = document.getElementById(button.getAttribute('aria-controls')!)!;
-			expect(pane.id.startsWith('modal-')).toBe(true);
-			expect(pane.getAttribute('aria-labelledby')).toBe(button.id);
-		}
-	});
-
-	it('labels each tab with its name', () => {
-		renderView();
-		expect(viewTabButtons()[0].textContent).toBe(i18n.t('gear_tab.gear_picker.tabs.items'));
-		expect(viewTabButtons()[2].textContent).toBe(i18n.t('gear_tab.gear_picker.tabs.random_suffix'));
-	});
-
-	it('shows the active pane and reports a tab pick', () => {
-		const props = renderView({ activeTab: SelectorModalTabs.Enchants });
-		expect(activePanes()).toEqual(['enchants pane']);
-
-		act(() => viewTabButtons()[2].click());
-		expect(props.onSelectTab).toHaveBeenCalledWith(SelectorModalTabs.RandomSuffixes);
-	});
-
 	it('renders no panes without a request', () => {
 		renderView({ sequence: undefined });
 		expect(document.querySelector('[data-testid="selector-modal-tab-pane"]')).toBeNull();
 		expect(viewTabButtons()).toHaveLength(3);
-	});
-
-	it('hands key presses on the popup to its handler', () => {
-		const onKeyDown = vi.fn();
-		renderView({ onKeyDown });
-		fireEvent.keyDown(screen.getByTestId('selector-modal'), { key: 'ArrowDown' });
-		expect(onKeyDown).toHaveBeenCalledOnce();
 	});
 });

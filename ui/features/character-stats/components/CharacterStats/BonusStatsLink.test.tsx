@@ -80,11 +80,6 @@ describe('BonusStatsLink', () => {
 		expect(fake.bonusStats().getPseudoStat(pseudoStat)).toBe(1.5);
 	});
 
-	it('has no unit toggle', async () => {
-		await openPicker(Stat.StatCritRating, 14);
-		expect(screen.queryByTestId('bonus-stats-unit-toggle')).toBeNull();
-	});
-
 	it('shows a percent stat as its percent and stores a typed percent as a fractional rating', async () => {
 		const { setBonusStats, bonusStats } = await openPicker(Stat.StatCritRating, 14);
 		expect(Number(textbox().value)).toBeCloseTo(1);

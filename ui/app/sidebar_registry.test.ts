@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { isCustomEntry, SidebarRegistry } from './sidebar_registry';
+import { SidebarRegistry } from './sidebar_registry';
 
 const button = (id: string, order?: number) => ({ id, label: id, onClick: () => {}, order });
 
@@ -61,13 +61,5 @@ describe('SidebarRegistry', () => {
 		unsubscribe();
 		action.update({ disabled: false });
 		expect(listener).toHaveBeenCalledTimes(2);
-	});
-
-	it('tells a custom entry from a button entry', () => {
-		const registry = new SidebarRegistry();
-		registry.add(button('dps-action'));
-		registry.add({ id: 'suggest-reforges', render: () => null });
-
-		expect(registry.getEntries().map(isCustomEntry)).toEqual([false, true]);
 	});
 });

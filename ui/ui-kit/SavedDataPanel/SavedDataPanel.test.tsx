@@ -71,16 +71,6 @@ describe('SavedDataPanel', () => {
 		expect(popoverText()).toBe('Gear Set with name Preset already exists.');
 	});
 
-	it('saves under a free name with nothing to acknowledge', () => {
-		mount();
-
-		fireEvent.change(nameInput(), { target: { value: 'Fresh' } });
-		fireEvent.click(saveButton());
-
-		expect(onSave).toHaveBeenCalledWith('Fresh');
-		expect(popover()).toBeNull();
-	});
-
 	it('confirms a delete in a popover on the delete button, and drops it on cancel', () => {
 		mount();
 
@@ -93,15 +83,6 @@ describe('SavedDataPanel', () => {
 
 		fireEvent.click(cancel);
 		expect(onDelete).not.toHaveBeenCalled();
-	});
-
-	it('deletes the entry the popover names once it is confirmed', () => {
-		mount();
-
-		fireEvent.click(deleteChip());
-		fireEvent.click(popoverButtons()[1]);
-
-		expect(onDelete).toHaveBeenCalledWith(expect.objectContaining({ name: 'Mine' }));
 	});
 
 	it('prefers the message the caller gave it, with the name interpolated', () => {

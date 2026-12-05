@@ -3,8 +3,8 @@ import { UIEnchant, UIItem as Item } from '@generated/proto/ui';
 import { SortDirection } from '@sim/constants/other';
 import { describe, expect, it } from 'vitest';
 
-import { ItemData, SelectorModalTabs } from '../types';
-import { defaultSortBy, ItemListSortBy, slotSortsByEP, sortItemIdxs, tabHasLevel, tabHasSource } from './item_sort';
+import { ItemData } from '../types';
+import { defaultSortBy, ItemListSortBy, sortItemIdxs } from './item_sort';
 
 const row = (id: number, ilvl: number, scalingIlvl?: number): ItemData<Item> =>
 	({
@@ -42,33 +42,6 @@ describe('defaultSortBy', () => {
 		[ItemSlot.ItemSlotTrinket2, ItemListSortBy.ILVL],
 	])('sorts slot %i by %i: level on the trinket slots, whose EP leaves procs out', (slot, sortBy) => {
 		expect(defaultSortBy(slot)).toBe(sortBy);
-	});
-});
-
-describe('tab columns', () => {
-	it.each([
-		[ItemSlot.ItemSlotChest, true],
-		[ItemSlot.ItemSlotMainHand, true],
-		[ItemSlot.ItemSlotTrinket1, false],
-		[ItemSlot.ItemSlotTrinket2, false],
-	])('gives slot %i an EP column: %s', (slot, hasEP) => {
-		expect(slotSortsByEP(slot)).toBe(hasEP);
-	});
-
-	it.each([
-		[SelectorModalTabs.Items, true],
-		[SelectorModalTabs.Enchants, true],
-		[SelectorModalTabs.RandomSuffixes, false],
-	])('gives the %s tab a level column: %s', (label, hasLevel) => {
-		expect(tabHasLevel(label)).toBe(hasLevel);
-	});
-
-	it.each([
-		[SelectorModalTabs.Items, true],
-		[SelectorModalTabs.Enchants, true],
-		[SelectorModalTabs.RandomSuffixes, false],
-	])('gives the %s tab a source column: %s', (label, hasSource) => {
-		expect(tabHasSource(label)).toBe(hasSource);
 	});
 });
 

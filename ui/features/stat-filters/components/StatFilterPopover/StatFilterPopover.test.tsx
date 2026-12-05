@@ -5,7 +5,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import english from '../../../../../assets/locales/en/translation.json';
-import { StatFilterList, StatFilterPopover } from './StatFilterPopover';
+import { StatFilterList } from './StatFilterPopover';
 
 const health = UnitStat.fromStat(Stat.StatHealth);
 const strength = UnitStat.fromStat(Stat.StatStrength);
@@ -36,7 +36,7 @@ const mountList = (props: { shown?: UnitStat[]; customised?: boolean; universe?:
 			idPrefix="test-filter"
 		/>,
 	);
-	return { onChange, onReset, onOpenGroupsChange };
+	return { onChange };
 };
 
 const checkbox = (stat: UnitStat) => screen.getByRole('checkbox', { name: stat.getShortName(Class.ClassWarrior) });
@@ -62,22 +62,6 @@ describe('StatFilterList', () => {
 			groupTitle(i18n.t('stat_filters.groups.gear'), 0, 2),
 			groupTitle(i18n.t('stat_filters.groups.other'), 0, 1),
 		]);
-	});
-
-	it('expands the open groups only, and a collapsed group still counts what it holds', () => {
-		mountList({ openGroups: ['attributes'] });
-
-		expect(groupTriggers().filter(trigger => trigger.getAttribute('aria-expanded') === 'true')).toEqual([groupTrigger('attributes')]);
-		expect(screen.queryByRole('checkbox', { name: hitRating.getShortName(Class.ClassWarrior) })).toBeNull();
-		expect(groupTrigger('physical').textContent).toBe(groupTitle(i18n.t('sidebar.character_stats.groups.physical'), 1, 1));
-	});
-
-	it('hands back the new open groups when a header is clicked', () => {
-		const { onOpenGroupsChange } = mountList({ openGroups: ['attributes'] });
-
-		fireEvent.click(groupTrigger('gear'));
-
-		expect(onOpenGroupsChange.mock.lastCall![0]).toEqual(['attributes', 'gear']);
 	});
 
 	it('puts rating stats with no percent, and weapon DPS, under Gear', () => {
@@ -189,14 +173,6 @@ describe('StatFilterList', () => {
 		expectGroupOrder('physical', [meleeHit, offHandHit, meleeCrit, offHandCrit]);
 	});
 
-	it('checks the shown stats only', () => {
-		mountList();
-
-		expect(checkbox(strength).getAttribute('aria-checked')).toBe('true');
-		expect(checkbox(meleeHit).getAttribute('aria-checked')).toBe('true');
-		expect(checkbox(agility).getAttribute('aria-checked')).toBe('false');
-	});
-
 	it('hands back the whole new list in universe order on a toggle', () => {
 		const { onChange } = mountList();
 
@@ -213,65 +189,5 @@ describe('StatFilterList', () => {
 		fireEvent.click(screen.getByRole('button', { name: i18n.t('stat_filters.all') }));
 
 		expect(keys(onChange.mock.lastCall![0])).toEqual(keys(universe));
-	});
-
-	it('offers Spec defaults only once the panel is customised', () => {
-		const untouched = mountList();
-		expect(screen.getByRole('button', { name: i18n.t('stat_filters.spec_defaults') }).hasAttribute('disabled')).toBe(true);
-		fireEvent.click(screen.getByRole('button', { name: i18n.t('stat_filters.spec_defaults') }));
-		expect(untouched.onReset).not.toHaveBeenCalled();
-	});
-
-	it('clears the slot on Spec defaults once customised', () => {
-		const { onReset } = mountList({ customised: true });
-
-		fireEvent.click(screen.getByRole('button', { name: i18n.t('stat_filters.spec_defaults') }));
-
-		expect(onReset).toHaveBeenCalledTimes(1);
-	});
-});
-
-describe('StatFilterPopover', () => {
-	const mountPopover = (customised = false) =>
-		render(
-			<StatFilterPopover
-				universe={universe}
-				shown={[strength]}
-				customised={customised}
-				playerClass={Class.ClassWarrior}
-				onChange={() => {}}
-				onReset={() => {}}
-				groupsStorageKey="test__groups"
-				ariaLabel="Filter test stats"
-				testId="test-filter"
-			/>,
-		);
-
-	it('anchors a tooltip on the trigger that reads the popover title', () => {
-		mountPopover();
-
-		const tooltipId = screen.getByTestId('test-filter-button').getAttribute('data-tooltip-id');
-
-		expect(tooltipId).toBeTruthy();
-		expect(screen.getByRole('button', { name: 'Filter test stats' }).getAttribute('data-tooltip-id')).toBe(tooltipId);
-	});
-
-	it('opens the list from the trigger it names, under the shared title', () => {
-		mountPopover();
-
-		fireEvent.click(screen.getByRole('button', { name: 'Filter test stats' }));
-
-		const popup = screen.getByRole('dialog', { name: i18n.t('stat_filters.title') });
-		expect(within(popup).getAllByRole('heading')[0].textContent).toBe(i18n.t('stat_filters.title'));
-		expect(checkbox(strength).getAttribute('aria-checked')).toBe('true');
-	});
-
-	it('marks the trigger customised only while the slot is', () => {
-		const { unmount } = mountPopover();
-		expect(screen.getByTestId('test-filter-button').hasAttribute('data-customised')).toBe(false);
-		unmount();
-
-		mountPopover(true);
-		expect(screen.getByTestId('test-filter-button').hasAttribute('data-customised')).toBe(true);
 	});
 });

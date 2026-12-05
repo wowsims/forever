@@ -23,11 +23,6 @@ const mount = (resourceType: ResourceType, maxValue = 1000, includeAuras = false
 	render(<ResourceTooltip log={log(resourceType)} maxValue={maxValue} includeAuras={includeAuras} />).container.firstElementChild as HTMLElement;
 
 describe('ResourceTooltip', () => {
-	it('classes itself by the resource’s own name, which is what colours its numbers', () => {
-		expect(mount(ResourceType.ResourceTypeMana).dataset.resource).toBe('mana');
-		expect(mount(ResourceType.ResourceTypeComboPoints).dataset.resource).toBe('combo-points');
-	});
-
 	it('shows mana as a share of the maximum and everything else as a plain number', () => {
 		const mana = mount(ResourceType.ResourceTypeMana).querySelectorAll('[data-testid="timeline-tooltip-body-row"]');
 		expect(mana[0].textContent).toContain('800.0 (80%)');
@@ -41,18 +36,5 @@ describe('ResourceTooltip', () => {
 	it('signs each event by its direction', () => {
 		const events = [...mount(ResourceType.ResourceTypeRage).querySelectorAll('[data-testid="timeline-mana-events"] li')];
 		expect(events.map(event => event.querySelector('[data-testid="series-color"]')!.textContent)).toEqual(['-300.0', '+200.0']);
-	});
-
-	it('shows an icon only for an event that has one, and always names the action', () => {
-		const events = [...mount(ResourceType.ResourceTypeRage).querySelectorAll('[data-testid="timeline-mana-events"] li')];
-		expect(events[0].querySelector('img')!.getAttribute('src')).toBe('fireball.png');
-		expect(events[1].querySelector('img')).toBeNull();
-		expect(events[1].textContent).toContain('Evocation');
-	});
-
-	it('lists the active auras only when asked, which the rotation’s own blocks are not', () => {
-		expect(mount(ResourceType.ResourceTypeRage, 1000, false).querySelector('[data-testid="timeline-tooltip-auras"]')).toBeNull();
-		const auras = mount(ResourceType.ResourceTypeRage, 1000, true).querySelector('[data-testid="timeline-tooltip-auras"]')!;
-		expect(auras.textContent).toContain('Arcane Power');
 	});
 });

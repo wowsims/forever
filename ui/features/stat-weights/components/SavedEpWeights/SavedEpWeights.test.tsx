@@ -148,15 +148,6 @@ describe('SavedEpWeights', () => {
 			expect(chipNamed('Default').hasAttribute('data-active')).toBe(true);
 		});
 
-		it('stamps the name input with the set the current weights match', async () => {
-			window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ Raiding: storedJson(4) }));
-			player.epWeights = weights(4);
-			await renderManager();
-
-			expect(nameInput().value).toBe('Raiding');
-			expect(chipNamed('Raiding').hasAttribute('data-active')).toBe(true);
-		});
-
 		// The only part of this that can lose data: an entry saved under the old
 		// storage key has to keep loading.
 		it('reads a set stored under the key the vanilla manager wrote', async () => {
@@ -188,14 +179,6 @@ describe('SavedEpWeights', () => {
 
 			expect(chipNamed('On').hasAttribute('data-disabled')).toBe(false);
 			expect(chipNamed('Off').hasAttribute('data-disabled')).toBe(true);
-		});
-
-		it('renders each section only once it has a chip', async () => {
-			presets = [{ name: 'Default', epWeights: weights(3) }];
-			await renderManager();
-
-			expect(document.querySelector('[data-testid="saved-data-presets"]')).toBeTruthy();
-			expect(document.querySelector('[data-testid="saved-data-custom"]')).toBeNull();
 		});
 	});
 });

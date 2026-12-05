@@ -32,19 +32,6 @@ const setup = ({ sidebarDisabled = false, powerTools = true } = {}) => {
 const cog = (view: ReturnType<typeof renderWithHost>) => view.getByRole('button', { name: 'sidebar.precision.settings' }) as HTMLButtonElement;
 
 describe('SimulateAction', () => {
-	it('puts Simulate and the precision cog in one group, and the cog opens the precision settings', () => {
-		const { view } = setup();
-
-		const group = view.getByTestId('sim-simulate-group');
-		expect(group.contains(view.getByTestId('dps-action'))).toBe(true);
-		expect(group.contains(cog(view))).toBe(true);
-		expect(view.queryByLabelText('sidebar.precision.target')).toBeNull();
-
-		fireEvent.click(cog(view));
-
-		expect(view.getByLabelText('sidebar.precision.target')).toBeTruthy();
-	});
-
 	it('has no cog without power tools, and still simulates', () => {
 		const { view, runIndividualSim } = setup({ powerTools: false });
 

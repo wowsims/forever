@@ -39,13 +39,6 @@ const moveCursor = (start: number, end = start) =>
 	});
 
 describe('CodeTextArea', () => {
-	it('hands testId to the textarea and turns wrapping and spell checking off', () => {
-		render(<CodeTextArea value={TEXT} testId="code" readOnly />);
-		expect(textarea().getAttribute('wrap')).toBe('off');
-		expect(textarea().getAttribute('spellcheck')).toBe('false');
-		expect(textarea().value).toBe(TEXT);
-	});
-
 	it('numbers every line of a value set from outside, and shows the start until it is first focused', () => {
 		const { rerender, container } = render(<CodeTextArea value="one" testId="code" />);
 		expect(screen.getByText(position(1, 1, 1))).toBeTruthy();

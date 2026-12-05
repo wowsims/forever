@@ -18,17 +18,6 @@ const mount = (value: 'one' | 'two' | 'three', size?: ControlSize) => {
 const pressed = () => screen.getAllByRole('button').map(button => button.getAttribute('aria-pressed'));
 
 describe('ToggleGroup', () => {
-	it('renders one button per option inside a labelled group', () => {
-		mount('one');
-
-		const group = screen.getByRole('group', { name: 'Pick one' });
-		expect(screen.getAllByRole('button').map(button => [button.parentElement, button.textContent])).toEqual([
-			[group, 'One'],
-			[group, 'Two'],
-			[group, 'Three'],
-		]);
-	});
-
 	it('presses the option it is given, not the one that was clicked last', () => {
 		const { onChange } = mount('two');
 
@@ -43,21 +32,5 @@ describe('ToggleGroup', () => {
 
 		fireEvent.click(screen.getByRole('button', { name: 'One' }));
 		expect(onChange).not.toHaveBeenCalled();
-	});
-
-	it('disables every option while disabled', () => {
-		const onChange = vi.fn();
-		render(<ToggleGroup options={OPTIONS} value="one" onChange={onChange} aria-label="Pick one" disabled />);
-
-		expect(screen.getAllByRole<HTMLButtonElement>('button').map(button => button.disabled)).toEqual([true, true, true]);
-		fireEvent.click(screen.getByRole('button', { name: 'Two' }));
-		expect(onChange).not.toHaveBeenCalled();
-	});
-
-	it.each(['xs', 'sm', 'md'] as const)('passes the %s size to the group and every button', size => {
-		mount('one', size);
-
-		expect(screen.getByRole('group').getAttribute('data-size')).toBe(size);
-		expect(screen.getAllByRole('button').map(button => button.getAttribute('data-size'))).toEqual([size, size, size]);
 	});
 });

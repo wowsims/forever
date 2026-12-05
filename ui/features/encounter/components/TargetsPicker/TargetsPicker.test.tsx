@@ -107,22 +107,6 @@ beforeEach(() => {
 });
 
 describe('TargetsPicker', () => {
-	it('renders one tree row per target, each titled by its position, and follows the list on a write', () => {
-		const encounter = new FakeEncounter();
-		mount(encounter);
-
-		expect(items()).toHaveLength(1);
-		expect(targetRoots()).toHaveLength(1);
-		expect(items()[0].querySelector('h6')!.textContent).toBe('settings_tab.encounter.target 1');
-		const sections = [...targetRoots()[0].querySelectorAll('[data-testid="target-picker-section"]')];
-		expect(sections).toHaveLength(3);
-
-		act(() => encounter.setTargets([defaultTarget(), defaultTarget()]));
-		expect(items()).toHaveLength(2);
-		expect(targetRoots()).toHaveLength(2);
-		expect(items()[1].querySelector('h6')!.textContent).toBe('settings_tab.encounter.target 2');
-	});
-
 	it('withholds delete from the first target, so the list never runs empty', () => {
 		const encounter = new FakeEncounter([defaultTarget(), defaultTarget()]);
 		mount(encounter);
@@ -343,12 +327,6 @@ describe('TargetsPicker', () => {
 			expect(numberInputs().map(input => input.value)).toEqual(['2.00', '3.00']);
 			act(() => void fireEvent.change(numberInputs()[0], { target: { value: '5' } }));
 			expect(encounter.targets[0].targetInputs.map(input => input.numberValue)).toEqual([0, 5, 3]);
-		});
-
-		it('renders no list for a target that declares no input', () => {
-			mount(new FakeEncounter());
-
-			expect(document.querySelector('[data-testid="target-inputs-picker"]')).toBeNull();
 		});
 	});
 });

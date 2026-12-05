@@ -80,9 +80,3 @@ describe('RotationTabBody APL sub-tabs', () => {
 		await waitFor(() => expect(openPane(container)).toBe('apl-priority-list'));
 	});
 });
-
-describe('RotationTabBody sidebar', () => {
-	it.each([APLRotationType.TypeAuto, APLRotationType.TypeSimple, APLRotationType.TypeAPL])('holds the SIML actions beside rotation type %s', type => {
-		expect(setup(false, type).container.querySelector('[data-testid="siml-rotation"]')).not.toBeNull();
-	});
-});

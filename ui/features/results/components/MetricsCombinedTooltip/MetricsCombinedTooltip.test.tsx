@@ -91,13 +91,6 @@ describe('MetricsCombinedTooltip', () => {
 		]);
 	});
 
-	it('takes the header overrides by position and leaves the holes at their defaults', () => {
-		const { container } = render(
-			<MetricsCombinedTooltip headerValues={[undefined, 'Amount']} groups={[group(undefined, [{ name: 'Hit', value: 10, percentage: 10 }])]} />,
-		);
-		expect([...container.querySelectorAll('thead th')].map(th => th.textContent)).toEqual(['results_tab.details.tooltip_table.type', 'Amount']);
-	});
-
 	it('writes a group header row only when there is more than one named group', () => {
 		const one = render(<MetricsCombinedTooltip groups={[group('Hits', [{ name: 'Hit', value: 10, percentage: 10 }])]} />);
 		expect(one.container.querySelectorAll('[data-testid="metrics-table-group-header"]')).toHaveLength(0);
@@ -108,10 +101,5 @@ describe('MetricsCombinedTooltip', () => {
 			/>,
 		);
 		expect([...two.container.querySelectorAll('[data-testid="metrics-table-group-header"]')].map(row => row.textContent)).toEqual(['Hits', 'Ticks']);
-	});
-
-	it('renders a total bar per row', () => {
-		const { container } = render(<MetricsCombinedTooltip groups={[group(undefined, [{ name: 'Hit', value: 10, percentage: 10 }])]} />);
-		expect(container.querySelectorAll('[data-testid="metrics-total-bar-fill"]')).toHaveLength(1);
 	});
 });

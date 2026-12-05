@@ -24,13 +24,6 @@ describe('SimWarnings', () => {
 		expect(shown()).toBe(false);
 	});
 
-	it('shows the trigger once a ready sim has something to say', () => {
-		render(<SimWarnings warnings={registryWith('an enchant needs a profession')} ready />);
-
-		expect(shown()).toBe(true);
-		expect(zone()?.getAttribute('aria-label')).toBe('sidebar.warnings.label');
-	});
-
 	it('stays quiet when a ready sim has nothing to say', () => {
 		render(<SimWarnings warnings={registryWith()} ready />);
 

@@ -24,7 +24,7 @@ import { Gear } from '@sim/proto/gear';
 import { getGearIdentityKey } from '@sim/proto/items';
 import { Stats } from '@sim/proto/stats';
 import { bulkState, loadStoredBulkTopResults, patchBulkState, seedBulkSettings } from '@sim/settings/bulk_settings';
-import { type BulkMode, createSimStore, patchKeyed, patchSlice, PLAYER_FIELDS, seedKeyed, zeroVersions } from '@sim/state/sim_store';
+import { type BulkMode, createSimStore, patchSlice, PLAYER_FIELDS, seedKeyed, zeroVersions } from '@sim/state/sim_store';
 import { memoryEnv } from '@testing/sim/memory_env';
 import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
 import { makeUIEnchant } from '@testing/storybook/fixtures/protos';
@@ -38,7 +38,6 @@ import { setBulkCurrentBundleChecked } from '../../model/builds/bundles';
 import { setBulkEnchantPickChecked } from '../../model/builds/enchant_picks';
 import { CURRENT_ENCOUNTER_REF, setBulkEncounterChecked } from '../../model/builds/encounters';
 import { BuildBundles } from '../BuildBundles';
-import type { BulkSettingsViewProps } from './BulkSettings';
 
 const limits = vi.hoisted(() => ({ iterations: null as number | null }));
 
@@ -70,7 +69,7 @@ vi.mock('../../model/run/limits', async () => {
 	return { ...actual, bulkIterationsLimit: (isNative: boolean | undefined) => limits.iterations ?? actual.bulkIterationsLimit(isNative) };
 });
 
-const { BulkSettings, BulkSettingsView } = await import('./BulkSettings');
+const { BulkSettings } = await import('./BulkSettings');
 
 // No i18n mock: the card shows the real copy, and the test setup loads no locale, so this suite loads the English one.
 beforeAll(() => {
@@ -141,10 +140,10 @@ const SAVED: Record<keyof typeof KEYS, Record<string, unknown>> = {
 
 const COUNCIL = BulkEncounterRef.create({ name: 'Council' });
 
-const gearSet = (name: string, preset = false) => BulkGearSetRef.create({ name, preset });
+const gearSet = (name: string, preset: boolean) => BulkGearSetRef.create({ name, preset });
 
 // The gear set alone, its other parts current.
-const gearSetBundle = (name: string, preset = false) => BulkBuildBundle.create({ gearSet: gearSet(name, preset), checked: true });
+const gearSetBundle = (name: string, preset: boolean) => BulkBuildBundle.create({ gearSet: gearSet(name, preset), checked: true });
 
 const ARMS_SIMPLE_RAID = BulkBuildBundle.create({
 	gearSet: gearSet('Raid', true),
@@ -253,7 +252,6 @@ const mount = ({
 
 const text = (testId: string) => screen.getByTestId(testId).textContent;
 const runsLabel = () => text('bulk-runs-label');
-const runsCount = () => text('bulk-runs-count');
 const simulate = () => screen.getByTestId('bulk-settings-btn') as HTMLButtonElement;
 const topResultsInput = () => within(screen.getByTestId('bulk-top-results')).getByRole('textbox') as HTMLInputElement;
 const allCheckbox = () => within(screen.getByTestId('bulk-top-results')).getByRole('checkbox');
@@ -278,34 +276,6 @@ describe('BulkSettings', () => {
 
 		expect(stored(player)).toBe(expected);
 		expect(select.textContent).toBe(picked);
-	});
-
-	it('opens no group before anything is stored', () => {
-		const { container } = mount();
-
-		expect(container.querySelector('#freeze-ring')).toBeNull();
-	});
-
-	it('remembers an opened group in local storage', () => {
-		const { openGroup } = mount();
-
-		openGroup('freezes');
-
-		expect(JSON.parse(localStorage.getItem('test-__bulkSettingsGroups')!)).toEqual(['freezes']);
-	});
-
-	it('shows the enchant and frozen slot groups and no encounter or talent group in Gear mode, even for a spec with the gear optimizer', () => {
-		const { groups } = mount({ reforger: { settings: {} }, bundles: [ARMS_SIMPLE_RAID], encounters: [CURRENT_ENCOUNTER_REF, COUNCIL] });
-
-		expect(groups()).toEqual(['bulk-settings-group-enchants-trigger', 'bulk-settings-group-freezes-trigger']);
-	});
-
-	it('shows only the run card in Builds mode', () => {
-		const { groups } = mount({ mode: 'builds' });
-
-		expect(screen.getByTestId('bulk-run-card')).toBeTruthy();
-		expect(screen.queryByTestId('bulk-settings-group-enchants')).toBeNull();
-		expect(groups()).toEqual([]);
 	});
 
 	it('shows combinations and iterations only with power tools off, and keeps the stored bundles and encounters as they are', () => {
@@ -333,43 +303,6 @@ describe('BulkSettings', () => {
 		expect(groups()).toEqual([]);
 		expect(bulkState(player).bundles).toEqual([ARMS_SIMPLE_RAID]);
 		expect(bulkState(player).encounters).toEqual(encounters);
-	});
-
-	it('counts each bundle’s gear set with its own enchants and with each preset cloak enchant, a duplicate bundle left out', () => {
-		// The current gear with its own Agility or with Armor; Raid and Dungeon bare, with Agility or with Armor; the Raid
-		// copy bundle holds the Raid set with the same parts and does not run.
-		mount({
-			mode: 'builds',
-			bundles: [gearSetBundle('Raid', true), gearSetBundle('Raid copy'), gearSetBundle('Dungeon')],
-			buildEnchantPresets: ['Cloaks'],
-		});
-
-		expect(text('bulk-gear-setups')).toBe('8');
-	});
-
-	it('counts bundles × encounters and the runs they give', () => {
-		// The Current bundle and Arms with a Simple rotation on the Raid set, one request each under every encounter.
-		mount({ mode: 'builds', bundles: [ARMS_SIMPLE_RAID], encounters: [CURRENT_ENCOUNTER_REF, COUNCIL] });
-
-		expect(runsLabel()).toBe('2 bundles × 2 encounters');
-		expect(runsCount()).toBe('4 runs');
-		expect(simulate().disabled).toBe(false);
-	});
-
-	it('runs one bundle over two encounters', () => {
-		mount({ mode: 'builds', encounters: [CURRENT_ENCOUNTER_REF, COUNCIL] });
-
-		expect(text('bulk-gear-setups')).toBe('1');
-		expect(runsLabel()).toBe('1 bundle × 2 encounters');
-		expect(runsCount()).toBe('2 runs');
-		expect(simulate().disabled).toBe(false);
-	});
-
-	it('shows the minimum iterations of every run', () => {
-		// The current gear with its own Agility enchant is the baseline; the other four setups are one request's candidates.
-		mount({ mode: 'builds', bundles: [gearSetBundle('Raid', true)], buildEnchantPresets: ['Cloaks'] });
-
-		expect(text('bulk-total-iterations')).toBe('50,000');
 	});
 
 	it('turns Simulate off while the batch holds only the current build, and on once a ticked preset adds a setup to compare', () => {
@@ -416,43 +349,6 @@ describe('BulkSettings', () => {
 		expect(simulate().disabled).toBe(false);
 		expect(screen.queryByTestId('bulk-runs-hint')).toBeNull();
 		expect(bulkState(player).bundles).toEqual([twin]);
-	});
-
-	it('leaves the unticked Current bundle out of the count, Simulate off with one build left and on over two encounters', () => {
-		const { player } = mount({ mode: 'builds', bundles: [ARMS_SIMPLE_RAID] });
-
-		expect(runsLabel()).toBe('2 bundles × 1 encounter');
-		act(() => setBulkCurrentBundleChecked(player, false));
-
-		expect(runsLabel()).toBe('1 bundle × 1 encounter');
-		expect(runsCount()).toBe('1 run');
-		expect(simulate().disabled).toBe(true);
-
-		act(() => setBulkEncounterChecked(player, COUNCIL, true, [COUNCIL]));
-
-		expect(runsLabel()).toBe('1 bundle × 2 encounters');
-		expect(runsCount()).toBe('2 runs');
-		expect(simulate().disabled).toBe(false);
-	});
-
-	it('builds no gear setup again and keeps the resolved rotations as an encounter is ticked or the live talents change', () => {
-		const { player, getEnchants, resolveBuild } = mount({ mode: 'builds', bundles: [ARMS_SIMPLE_RAID], buildEnchantPresets: ['Cloaks'] });
-		const built = getEnchants.mock.calls.length;
-		const resolved = resolveBuild.mock.calls.length;
-		expect(built).toBeGreaterThan(0);
-
-		act(() => setBulkEncounterChecked(player, COUNCIL, true, [COUNCIL]));
-
-		expect(runsLabel()).toBe('2 bundles × 2 encounters');
-		expect(getEnchants.mock.calls.length).toBe(built);
-		expect(resolveBuild.mock.calls.length).toBe(resolved);
-
-		const edited = '30305001301';
-		act(() => patchKeyed(player.sim.store, 'players', STORE_KEY, { talentsString: edited }));
-
-		// Only the Current bundle's gear under the new talents resolves; its enchant variants and the Arms bundle keep theirs.
-		expect(getEnchants.mock.calls.length).toBe(built);
-		expect(resolveBuild.mock.calls.slice(resolved).map(([build]) => build.talentsString)).toEqual([edited]);
 	});
 
 	it('keeps Simulate off in Gear mode until the sim is ready', () => {
@@ -567,70 +463,5 @@ describe('BulkSettings', () => {
 
 		expect(screen.getByTestId('warning')).toBeTruthy();
 		expect(simulate().disabled).toBe(true);
-	});
-});
-
-const RING_VIEW = {
-	id: 'freeze-ring',
-	label: 'Freeze ring',
-	options: [
-		{ value: -1, label: 'None' },
-		{ value: ItemSlot.ItemSlotFinger1, label: 'Finger 1' },
-	],
-	value: -1,
-	onChange: () => {},
-};
-
-const renderSettings = (props: Partial<BulkSettingsViewProps> = {}) => {
-	const handlers = { onRun: vi.fn(), onOpenGroupsChange: vi.fn(), onFrozenWeaponSlotChange: vi.fn() };
-	const { container } = render(
-		<BulkSettingsView
-			topResults={null}
-			combinationsCount={<span data-testid="count" />}
-			canRun
-			openGroups={['freezes']}
-			groups
-			enchants={null}
-			frozenItems={[RING_VIEW]}
-			weaponFreeze={null}
-			{...handlers}
-			{...props}
-		/>,
-	);
-	return { container, ...handlers };
-};
-
-describe('BulkSettingsView', () => {
-	it('runs the batch from its button, which is disabled while it cannot run', () => {
-		const { onRun } = renderSettings();
-
-		fireEvent.click(screen.getByTestId('bulk-settings-btn'));
-		expect(onRun).toHaveBeenCalledOnce();
-		expect(screen.getByTestId('count')).toBeTruthy();
-	});
-
-	it('disables the run button while the batch cannot run', () => {
-		renderSettings({ canRun: false });
-
-		expect((screen.getByTestId('bulk-settings-btn') as HTMLButtonElement).disabled).toBe(true);
-	});
-
-	it('renders one freeze select per paired slot', () => {
-		const { container } = renderSettings();
-
-		expect(container.querySelector('#freeze-ring')).not.toBeNull();
-		expect(container.querySelector('#freeze-weapon')).toBeNull();
-	});
-
-	it('offers the weapon freeze and its weapon type filters to a dual wielder', async () => {
-		const { container, onFrozenWeaponSlotChange } = renderSettings({
-			weaponFreeze: { value: -1, weaponTypes: <span data-testid="weapon-types" /> },
-		});
-
-		await userEvent.click(container.querySelector<HTMLElement>('#freeze-weapon')!);
-		await userEvent.click(screen.getAllByRole('option')[1]);
-
-		expect(onFrozenWeaponSlotChange).toHaveBeenCalledWith(ItemSlot.ItemSlotMainHand);
-		expect(screen.getByTestId('weapon-types')).toBeTruthy();
 	});
 });

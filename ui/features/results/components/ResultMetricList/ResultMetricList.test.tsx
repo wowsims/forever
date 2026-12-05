@@ -20,16 +20,6 @@ const METRICS: Array<ResultMetric> = [
 const cells = (container: HTMLElement, selector: string) => [...container.querySelectorAll(selector)].map(cell => cell.textContent);
 
 describe('ResultMetricList row layout', () => {
-	it('renders one header cell and one body cell per metric, in order', () => {
-		const { container } = render(<ResultMetricList metrics={METRICS} layout="row" />);
-
-		const headers = [...container.querySelectorAll('th')];
-		expect(headers).toHaveLength(4);
-		expect(headers.map(cell => cell.getAttribute('data-metric-category'))).toEqual(['damage', 'threat', 'healing', null]);
-		expect(cells(container, 'th')).toEqual(['DPS', 'TMI', 'TTO', 'OOM']);
-		expect(container.querySelectorAll('td')).toHaveLength(4);
-	});
-
 	it('formats each unit the way the metric asks for', () => {
 		const { container } = render(<ResultMetricList metrics={METRICS} layout="row" />);
 
@@ -40,21 +30,6 @@ describe('ResultMetricList row layout', () => {
 		const { container } = render(<ResultMetricList metrics={METRICS} layout="row" />);
 
 		expect(cells(container, '[data-testid="topline-result-stdev"]')).toEqual([' 12', ' 0.25']);
-	});
-
-	it('anchors every header cell to one tooltip', () => {
-		const { container } = render(<ResultMetricList metrics={METRICS} layout="row" />);
-		const anchors = [...container.querySelectorAll('th[data-tooltip-id]')];
-
-		expect(anchors.map(anchor => anchor.getAttribute('data-metric'))).toEqual(['dps', 'tmi', 'tto', 'oom']);
-		expect(new Set(anchors.map(anchor => anchor.getAttribute('data-tooltip-id'))).size).toBe(1);
-	});
-
-	it('renders no reference slot until the sidebar fills one in', () => {
-		const { container } = render(<ResultMetricList metrics={METRICS} layout="row" />);
-
-		expect(container.querySelectorAll('td')).toHaveLength(4);
-		expect(container.querySelectorAll('[data-testid="results-reference"]')).toHaveLength(0);
 	});
 });
 

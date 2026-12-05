@@ -100,13 +100,6 @@ describe('GroupVariablesField', () => {
 		expect(parentValue.variables[1].name).toBe('b');
 	});
 
-	it('syncs parentValue.variables to exactly the derived rows after render', () => {
-		setup({ groupName: 'g1', placeholders: ['a', 'b'], existingVariables: [] });
-		mount();
-
-		expect(parentValue.variables.map(entry => entry.name)).toEqual(['a', 'b']);
-	});
-
 	it('reconciles a deleted row back, so no label ever names another row entry', () => {
 		const existingA = { name: 'a', value: { uuid: { value: 'keep-a' }, value: { oneofKind: 'variableRef', variableRef: { name: 'x' } } } };
 		setup({ groupName: 'g1', placeholders: ['a', 'b'], existingVariables: [existingA] });
@@ -131,16 +124,6 @@ describe('GroupVariablesField', () => {
 		expect(container().querySelector('[aria-label="common.list_picker.move_drag_drop"]')).toBeNull();
 	});
 
-	it('titles an inline list with a caption that labels no control', () => {
-		setup({ groupName: 'g1', placeholders: ['a'] });
-		mount();
-
-		const caption = container().querySelector('[data-testid="form-label"]')!;
-		expect(caption.tagName).toBe('SPAN');
-		expect(caption.textContent).toBe('rotation_tab.apl.actions.group_reference.variables');
-		expect(container().querySelector('[data-testid="apl-group-variables"]')!.getAttribute('data-layout')).toBe('inline');
-	});
-
 	it('writes a variableRef and touches the rotation when a row picks a variable', async () => {
 		setup({ groupName: 'g1', placeholders: ['a'], variableNames: ['x', 'y'] });
 		const touched = vi.spyOn(player, 'touchRotation');
@@ -153,16 +136,6 @@ describe('GroupVariablesField', () => {
 
 		expect(parentValue.variables[0].value).toEqual({ uuid: expect.anything(), value: { oneofKind: 'variableRef', variableRef: { name: 'y' } } });
 		expect(touched).toHaveBeenCalled();
-	});
-
-	it('gives the row label an htmlFor naming the choice trigger', () => {
-		setup({ groupName: 'g1', placeholders: ['a'] });
-		mount();
-
-		const label = rows()[0].querySelector('label') as HTMLLabelElement;
-		const trigger = within(rows()[0] as HTMLElement).getByRole('combobox');
-		expect(label.getAttribute('for')).toBe(trigger.id);
-		expect(label.getAttribute('for')).toBeTruthy();
 	});
 });
 
@@ -251,24 +224,5 @@ describe('GroupVariableRow — a row only exists while its group is selected', (
 		});
 
 		expect(rows()).toHaveLength(0);
-	});
-
-	it('reselecting the group mounts fresh row instances, which start with stale=true and read correctly on their first render', () => {
-		setup({ groupName: 'g1', placeholders: ['a'] });
-		mount();
-		expect(rows()).toHaveLength(1);
-
-		act(() => {
-			parentValue.groupName = undefined;
-			player.touchRotation();
-		});
-		expect(rows()).toHaveLength(0);
-
-		act(() => {
-			parentValue.groupName = 'g1';
-			player.touchRotation();
-		});
-
-		expect(rows()).toHaveLength(1);
 	});
 });

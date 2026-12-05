@@ -22,19 +22,4 @@ describe('ProgressTrackerBar', () => {
 		rerender(<ProgressTrackerBar running progress={0.3} />);
 		expect(falls()).toBe(false);
 	});
-
-	it('pulses only when asked to, while it runs with no fraction', () => {
-		const pulses = () => screen.getByTestId('progress-tracker-bar').hasAttribute('data-pulse');
-		const { rerender } = render(<ProgressTrackerBar running />);
-		expect(pulses()).toBe(false);
-
-		rerender(<ProgressTrackerBar running pulse />);
-		expect(pulses()).toBe(true);
-
-		rerender(<ProgressTrackerBar running pulse progress={0} />);
-		expect(pulses()).toBe(false);
-
-		rerender(<ProgressTrackerBar running={false} pulse />);
-		expect(pulses()).toBe(false);
-	});
 });

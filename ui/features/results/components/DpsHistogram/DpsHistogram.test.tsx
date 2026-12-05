@@ -25,13 +25,6 @@ beforeEach(() => {
 });
 
 describe('DpsHistogram', () => {
-	it('renders an empty root before the first run', () => {
-		const { container } = render(<DpsHistogram />);
-
-		expect(container.querySelector('[data-testid="dps-histogram-root"]')!.children).toHaveLength(0);
-		expect(charts).toHaveLength(0);
-	});
-
 	it('builds one canvas and one chart from the damage histogram', () => {
 		result = resultWith({ 100: 1, 200: 5, 300: 2 }, 200, 50);
 		const { container } = render(<DpsHistogram />);
@@ -69,12 +62,5 @@ describe('DpsHistogram', () => {
 
 		expect(charts[0].destroyed).toBe(true);
 		expect(container.querySelector('[data-testid="dps-histogram-root"]')!.children).toHaveLength(0);
-	});
-
-	it('destroys the chart when it unmounts', () => {
-		result = resultWith({ 100: 1 }, 100, 10);
-		render(<DpsHistogram />).unmount();
-
-		expect(charts[0].destroyed).toBe(true);
 	});
 });

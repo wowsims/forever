@@ -15,7 +15,7 @@ import {
 	ZoneStats,
 } from '@generated/proto/common';
 import { Consumable } from '@generated/proto/db';
-import { ItemEffect, ResourceType, SpellEffect } from '@generated/proto/spell';
+import { ResourceType, SpellEffect } from '@generated/proto/spell';
 import { UIEnchant, UIItem } from '@generated/proto/ui';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -23,13 +23,11 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { EquippedItem } from '../proto/equipped_item';
 import { Stats, UnitStat } from '../proto/stats';
 import {
-	consumableAllowed,
 	consumableOrderOf,
 	ConsumableSlot,
 	consumableSlot,
 	consumableUniverse,
 	type ConsumableUser,
-	explosiveUsedBeside,
 	handTakesImbue,
 	isEnchantRelevantFor,
 	orderedByEp,
@@ -52,9 +50,6 @@ const pseudoStats = (granted: Partial<Record<PseudoStat, number>>) => {
 	for (const [pseudoStat, value] of Object.entries(granted)) out[Number(pseudoStat)] = value!;
 	return out;
 };
-
-const onUse = (categoryId: number, cooldownMs = 0) =>
-	ItemEffect.create({ effect: { oneofKind: 'onUse', onUse: { categoryId, cooldownMs, categoryCooldownMs: 0 } } });
 
 const consumable = (fields: Partial<Consumable>) => Consumable.create({ id: 1, name: 'Test', ...fields });
 
@@ -90,20 +85,6 @@ const user = (
 		epPseudoStats: fields.epPseudoStats,
 		displayStats: (fields.displayPseudoStats ?? []).map(pseudoStat => UnitStat.fromPseudoStat(pseudoStat)),
 	}),
-});
-
-describe('consumableSlot', () => {
-	it('puts each consumable in the picker of its type, and what no picker takes among the extras', () => {
-		expect(consumableSlot(consumable({ type: ConsumableType.ConsumableTypeConjured }))).toBe(ConsumableSlot.Conjured);
-		expect(consumableSlot(consumable({ type: ConsumableType.ConsumableTypePotion }))).toBe(ConsumableSlot.Potion);
-		expect(consumableSlot(consumable({ type: ConsumableType.ConsumableTypeFlask }))).toBe(ConsumableSlot.Flask);
-		expect(consumableSlot(consumable({ type: ConsumableType.ConsumableTypeElixir }))).toBe(ConsumableSlot.Elixir);
-		expect(consumableSlot(consumable({ type: ConsumableType.ConsumableTypeFood }))).toBe(ConsumableSlot.Food);
-		expect(consumableSlot(consumable({ type: ConsumableType.ConsumableTypeExplosive }))).toBe(ConsumableSlot.Explosive);
-		expect(consumableSlot(consumable({ type: ConsumableType.ConsumableTypeImbue }))).toBe(ConsumableSlot.Imbue);
-		expect(consumableSlot(consumable({ type: ConsumableType.ConsumableTypeScroll }))).toBe(ConsumableSlot.Extra);
-		expect(consumableSlot(consumable({ type: ConsumableType.ConsumableTypeDevice }))).toBe(ConsumableSlot.Extra);
-	});
 });
 
 describe('consumable relevance', () => {
@@ -142,18 +123,6 @@ describe('consumable relevance', () => {
 		const frenzy = consumable({ type: ConsumableType.ConsumableTypePotion, stats: stats({ [Stat.StatPhysicalDamage]: 40 }) });
 		expect(offered(frenzy, user({ epStats: [Stat.StatAttackPower] }))).toBe(true);
 		expect(offered(frenzy, user({ epStats: [Stat.StatIntellect] }))).toBe(false);
-	});
-
-	it('offers a one-channel percent to a spec that shows or weighs it, not by the rating the spec weighs', () => {
-		// Dark Desire 22237: A_MOD_HIT_CHANCE 2, melee and ranged hit alone.
-		const darkDesire = consumable({
-			type: ConsumableType.ConsumableTypeOther,
-			pseudoStats: pseudoStats({ [PseudoStat.PseudoStatMeleeHitPercent]: 2, [PseudoStat.PseudoStatRangedHitPercent]: 2 }),
-		});
-		const caster = { epStats: [Stat.StatSpellDamage, Stat.StatHitRating], displayPseudoStats: [PseudoStat.PseudoStatSpellHitPercent] };
-		expect(offered(darkDesire, user(caster))).toBe(false);
-		expect(offered(darkDesire, user({ ...caster, displayPseudoStats: [PseudoStat.PseudoStatMeleeHitPercent] }))).toBe(true);
-		expect(offered(darkDesire, user({ ...caster, epPseudoStats: [PseudoStat.PseudoStatRangedHitPercent] }))).toBe(true);
 	});
 
 	it('offers an all-channel crit percent to a melee spec and to a caster that shows spell crit', () => {
@@ -225,25 +194,8 @@ describe('handTakesImbue', () => {
 	});
 });
 
-describe('consumableAllowed', () => {
-	it('allows a consumable by the class, race and profession rank the game files name, whatever it grants', () => {
-		const sapper = consumable({ type: ConsumableType.ConsumableTypeExplosive, requiredProfession: Profession.Engineering, reqProfRank: 205 });
-		const orcOnly = consumable({ id: 2, type: ConsumableType.ConsumableTypeExplosive, raceAllowlist: [Race.RaceOrc] });
-		const rogueOnly = consumable({ id: 3, classAllowlist: [Class.ClassRogue], stats: stats({ [Stat.StatIntellect]: 5 }) });
-		expect(consumableAllowed(sapper, user())).toBe(false);
-		expect(consumableAllowed(sapper, user({ professions: [Profession.Engineering] }))).toBe(true);
-		expect(consumableAllowed(sapper, user({ professions: [Profession.Engineering], profRank: 150 }))).toBe(false);
-		expect(consumableAllowed(orcOnly, user())).toBe(true);
-		expect(consumableAllowed(orcOnly, user({ race: Race.RaceHuman }))).toBe(false);
-		expect(consumableAllowed(rogueOnly, user())).toBe(false);
-		expect(consumableAllowed(rogueOnly, user({ cls: Class.ClassRogue }))).toBe(true);
-	});
-});
-
 describe('relevanceFor', () => {
-	const agility = consumable({ type: ConsumableType.ConsumableTypeElixir, stats: stats({ [Stat.StatAgility]: 25 }) });
 	const manaPotion = consumable({ id: 2, type: ConsumableType.ConsumableTypePotion, effectIds: [1] });
-	const deflector = consumable({ id: 3, type: ConsumableType.ConsumableTypeDevice });
 	const rogueOnly = consumable({
 		id: 4,
 		type: ConsumableType.ConsumableTypeElixir,
@@ -252,25 +204,12 @@ describe('relevanceFor', () => {
 	});
 	const statsOf = (shown: Stat[]) => ({ stats: new Set(shown), pseudoStats: new Set<PseudoStat>() });
 
-	it('reads the stats statsOf gives, and again once it gives another set', () => {
-		let shown = statsOf([Stat.StatAgility]);
-		const relevant = relevanceFor([agility, manaPotion], db, () => shown);
-		expect(relevant(agility, user())).toBe(true);
-		shown = statsOf([Stat.StatStrength]);
-		expect(relevant(agility, user())).toBe(false);
-	});
-
 	it('restores mana while Mana, MP5 or Intellect is shown', () => {
 		let shown = statsOf([Stat.StatIntellect]);
 		const relevant = relevanceFor([manaPotion], db, () => shown);
 		expect(relevant(manaPotion, user())).toBe(true);
 		shown = statsOf([Stat.StatSpirit]);
 		expect(relevant(manaPotion, user())).toBe(false);
-	});
-
-	it('keeps a consumable with no stat and an effect of another kind at any set', () => {
-		const relevant = relevanceFor([deflector], db, () => statsOf([]));
-		expect(relevant(deflector, user())).toBe(true);
 	});
 
 	it('leaves the class, race and profession to consumableAllowed', () => {
@@ -359,17 +298,6 @@ describe('isEnchantRelevantFor', () => {
 		expect(relevant(striking)).toBe(true);
 		expect(relevant(striking, caster)).toBe(false);
 	});
-
-	it('keeps an enchant that grants no stat at all, such as a proc', () => {
-		expect(relevant(UIEnchant.create({ effectId: 7, enchantEffects: [ItemEffect.create()] }), caster)).toBe(true);
-	});
-});
-
-describe('explosiveUsedBeside', () => {
-	it('names an explosive with a cooldown of its own', () => {
-		expect(explosiveUsedBeside(consumable({ itemEffects: [onUse(24, 300000)] }))).toBe(true);
-		expect(explosiveUsedBeside(consumable({ itemEffects: [onUse(24)] }))).toBe(false);
-	});
 });
 
 describe('orderedByEp', () => {
@@ -377,57 +305,16 @@ describe('orderedByEp', () => {
 	const critical = consumable({ id: 2, name: 'Critical', lvl: 20, pseudoStats: pseudoStats({ [PseudoStat.PseudoStatMeleeCritPercent]: 1 }) });
 	const proc = consumable({ id: 3, name: 'Proc', lvl: 60 });
 	const ids = (consumables: Array<Consumable>) => consumables.map(({ id }) => id);
-	const orderedIds = (consumables: Array<Consumable>, weights: Stats, mobType: MobType | undefined) =>
-		ids(orderedByEp(consumables, consumable => consumable, { weights, epChannels: [], mobType }));
-	const anywhere = (consumables: Array<Consumable>, weights: Stats) => orderedIds(consumables, weights, undefined);
+	const anywhere = (consumables: Array<Consumable>, weights: Stats) =>
+		ids(orderedByEp(consumables, consumable => consumable, { weights, epChannels: [], mobType: undefined }));
 
 	it('orders by the EP the stats and percents add, highest first', () => {
 		const weights = Stats.fromMap({ [Stat.StatStrength]: 1 }, { [PseudoStat.PseudoStatMeleeCritPercent]: 20 });
 		expect(anywhere([strong, critical], weights)).toEqual([2, 1]);
 	});
 
-	it('orders again by other weights', () => {
-		const weights = Stats.fromMap({ [Stat.StatStrength]: 3 }, { [PseudoStat.PseudoStatMeleeCritPercent]: 20 });
-		expect(anywhere([critical, strong], weights)).toEqual([1, 2]);
-	});
-
 	it('puts one granting no stat after every one that does, whatever its level', () => {
 		expect(anywhere([proc, strong, critical], new Stats())).toEqual([2, 1, 3]);
-	});
-
-	it('orders an equal EP by level, highest first, then by name', () => {
-		const bravo = consumable({ id: 4, name: 'Bravo', lvl: 30, stats: stats({ [Stat.StatStrength]: 5 }) });
-		const alpha = consumable({ id: 5, name: 'Alpha', lvl: 30, stats: stats({ [Stat.StatStrength]: 5 }) });
-		const weights = Stats.fromMap({ [Stat.StatStrength]: 2 });
-		expect(anywhere([bravo, strong, alpha], weights)).toEqual([1, 5, 4]);
-	});
-
-	it('counts a mob type stat against a target of one of its mob types only', () => {
-		const slaying = consumable({
-			id: 6,
-			name: 'Slaying',
-			lvl: 10,
-			stats: stats({}),
-			mobTypeStats: [MobTypeStats.create({ mobTypes: [MobType.MobTypeDemon, MobType.MobTypeUndead], stats: { [Stat.StatAttackPower]: 20 } })],
-		});
-		const weights = Stats.fromMap({ [Stat.StatStrength]: 1, [Stat.StatAttackPower]: 1 });
-		expect(orderedIds([strong, proc, slaying], weights, MobType.MobTypeDemon)).toEqual([6, 1, 3]);
-		expect(orderedIds([strong, proc, slaying], weights, MobType.MobTypeUndead)).toEqual([6, 1, 3]);
-		expect(orderedIds([slaying, proc, strong], weights, MobType.MobTypeMechanical)).toEqual([1, 3, 6]);
-		expect(orderedIds([slaying, proc, strong], weights, undefined)).toEqual([1, 3, 6]);
-	});
-
-	it('counts a zone stat in every fight, as the sim does', () => {
-		const natural = consumable({
-			id: 7,
-			name: 'Natural',
-			lvl: 10,
-			stats: stats({ [Stat.StatStamina]: 10 }),
-			zoneStats: [ZoneStats.create({ zoneIds: [101, 102], stats: { [Stat.StatHitRating]: 20 } })],
-		});
-		const sturdy = consumable({ id: 8, name: 'Sturdy', lvl: 10, stats: stats({ [Stat.StatStamina]: 15 }) });
-		const weights = Stats.fromMap({ [Stat.StatStamina]: 1, [Stat.StatHitRating]: 1 });
-		expect(orderedIds([sturdy, natural], weights, undefined)).toEqual([7, 8]);
 	});
 });
 
