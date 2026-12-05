@@ -68,7 +68,7 @@ at about a white swing's chance, and Windfury Weapon hits never roll it (EV-0008
   20:56 CET
 - Game build: 1.60.1.71309, after the 2026-12-05 tuning hotfix (live about 05:10 UTC), logged in after it
 - Date: 2026-12-05
-- Pull request: not recorded
+- Pull request: #1426
 
 The method is EV-0268 §Method.
 
