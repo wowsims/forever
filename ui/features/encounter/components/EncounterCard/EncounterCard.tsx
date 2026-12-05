@@ -30,7 +30,7 @@ const FLAGS = [
 
 const card = (key: string, options: Record<string, unknown> = {}) => i18n.t(`settings_tab.encounter.card.${key}`, options);
 const wholeNumber = (value: number) => formatToNumber(value, { maximumFractionDigits: 0, useGrouping: false });
-const CELL = clsx('p-1 text-right whitespace-nowrap');
+const CELL = clsx('p-1 text-right align-baseline whitespace-nowrap');
 const tankName = (tankIndex: number) => i18n.t(tankIndex === 0 ? 'common.tanks.main_tank' : `common.tanks.tank_${tankIndex + 1}`);
 
 export const EncounterCard = ({ name, source, encounter, zoneName, showAttacks = false }: EncounterCardProps) => {
@@ -90,10 +90,10 @@ export const EncounterCard = ({ name, source, encounter, zoneName, showAttacks =
 								return (
 									<Fragment key={index}>
 										<tr className="border-t border-border-muted">
-											<td className="p-1 text-left">
+											<td className="p-1 text-left align-baseline">
 												<span className="font-semibold">{target.name}</span>
 												{target.tankIndex >= 0 && (
-													<Pill size="xs" rounded="xs" className="ml-2 align-middle text-2xs whitespace-nowrap">
+													<Pill size="xs" rounded="xs" className="ml-2 align-baseline text-2xs whitespace-nowrap">
 														{tankName(target.tankIndex)}
 													</Pill>
 												)}
