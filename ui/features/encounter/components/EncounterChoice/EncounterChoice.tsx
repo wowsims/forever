@@ -1,4 +1,10 @@
+import { useOpenSettings } from '@features/hooks/useActivateTab';
+import i18n from '@i18n/config';
+import { Button } from '@ui-kit/Button';
+import { ButtonGroup } from '@ui-kit/ButtonGroup';
 import { ChoiceField, type ChoiceOption } from '@ui-kit/ChoiceField';
+import { Field } from '@ui-kit/Field';
+import { Icon } from '@ui-kit/Icon';
 
 export interface EncounterChoiceProps<V> {
 	/** The block's test id; the select's id is `${id}-pick` and the summary's `${id}-summary`. */
@@ -16,23 +22,39 @@ export interface EncounterChoiceProps<V> {
 	className?: string;
 }
 
-// The summary is hint text under the select, which a field description would draw as a filled box like an input.
-export const EncounterChoice = <V,>({ id, label, labelTooltip, options, value, equals, summary, onChange, className }: EncounterChoiceProps<V>) => (
-	<div className="grid gap-1" data-testid={id}>
-		<ChoiceField
-			id={`${id}-pick`}
-			className={className}
-			label={label}
-			labelTooltip={labelTooltip}
-			options={options}
-			value={value}
-			equals={equals}
-			renderValue={({ label: picked }) => <span className="truncate">{picked}</span>}
-			aria-describedby={`${id}-summary`}
-			onChange={onChange}
-		/>
-		<p id={`${id}-summary`} className="mb-0 text-xs text-gray-400">
-			{summary}
-		</p>
-	</div>
-);
+// The summary is hint text under the select, which a field description would draw as a filled box like an input. The pencil
+// beside the select opens the Settings tab, where the encounter is edited. The group overlaps the borders of two buttons
+// only, so the pencil lays its own left border over the select's.
+export const EncounterChoice = <V,>({ id, label, labelTooltip, options, value, equals, summary, onChange, className }: EncounterChoiceProps<V>) => {
+	const openSettings = useOpenSettings();
+	return (
+		<div className="grid gap-1" data-testid={id}>
+			<Field.Root id={`${id}-pick`} className={className}>
+				<Field.Label tooltip={labelTooltip}>{label}</Field.Label>
+				<ButtonGroup className="flex w-full">
+					<ChoiceField
+						id={`${id}-pick`}
+						className="min-w-0 flex-1"
+						options={options}
+						value={value}
+						equals={equals}
+						renderValue={({ label: picked }) => <span className="truncate">{picked}</span>}
+						aria-describedby={`${id}-summary`}
+						onChange={onChange}
+					/>
+					<Button
+						variant="field"
+						className="-ml-px aspect-square h-(--control-sm-height) shrink-0 justify-center px-0"
+						aria-label={i18n.t('sidebar.encounter.edit')}
+						data-testid={`${id}-edit`}
+						onClick={openSettings}>
+						<Icon name="pencil" />
+					</Button>
+				</ButtonGroup>
+			</Field.Root>
+			<p id={`${id}-summary`} className="mb-0 text-xs text-gray-400">
+				{summary}
+			</p>
+		</div>
+	);
+};

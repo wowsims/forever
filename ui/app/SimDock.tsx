@@ -14,7 +14,7 @@ import { SpecReleaseInfo } from './ReleaseInfo';
 import { SimPresetsDialog } from './SimPresetsDialog';
 import { SimRunActions } from './SimRunCard';
 import { SimSidebarBody } from './SimSidebarBody';
-import { type SimSide, SimTabsStrip, useSideHidden } from './SimTabs';
+import { type SimSide, SimTabsStrip, useActiveSimTab, useSideHidden } from './SimTabs';
 import { useUpgradesSlotRefs } from './UpgradesSlots';
 
 export interface SimDockProps {
@@ -27,14 +27,17 @@ export interface SimDockProps {
 
 const SHEET_CLASS = 'bottom-sim-dock z-sidebar max-h-4/5 shadow-popup';
 
-// A side's bar, hidden while the other side is open; its sheet closes with it.
+// A side's bar, hidden while the other side is open; its sheet closes with it, and when another tab opens, such as
+// Settings from the encounter field's pencil, so the sheet does not cover it.
 const useDockSheet = (side: SimSide) => {
 	const hidden = useSideHidden(side);
+	const tab = useActiveSimTab();
 	const bar = useRef<HTMLDivElement>(null);
 	const [open, setOpen] = useState(false);
 	useEffect(() => {
 		if (hidden) setOpen(false);
 	}, [hidden]);
+	useEffect(() => setOpen(false), [tab]);
 	const barProps = { ref: bar, className: clsx('flex h-sim-dock-bar items-center gap-2 px-sidebar', hidden && 'hidden') };
 	const sheetProps = {
 		side: 'bottom' as const,

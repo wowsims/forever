@@ -23,7 +23,12 @@ vi.mock('./SidebarActions', () => ({ SidebarActions: () => <div data-testid="reg
 vi.mock('./NoticeNativeSim', () => ({ NoticeNativeSim: () => null }));
 vi.mock('./ReleaseInfo', () => ({ SpecReleaseInfo: () => <div data-testid="release-info" /> }));
 const side = vi.hoisted(() => ({ current: 'single' as 'single' | 'upgrades' }));
-vi.mock('./SimTabs', () => ({ SimTabsStrip: () => <div data-testid="sim-tabs" />, useSideHidden: (shown: 'single' | 'upgrades') => side.current !== shown }));
+const tab = vi.hoisted(() => ({ current: 'gear-tab' }));
+vi.mock('./SimTabs', () => ({
+	SimTabsStrip: () => <div data-testid="sim-tabs" />,
+	useSideHidden: (shown: 'single' | 'upgrades') => side.current !== shown,
+	useActiveSimTab: () => tab.current,
+}));
 vi.mock('./SimPresetsDialog', () => ({ SimPresetsDialog: () => null }));
 vi.mock('@features/character-stats', () => ({ CharacterStats: () => <div data-testid="character-stats" /> }));
 vi.mock('@sim/hooks/useSimStatus', () => ({ useSimStatus: () => ({ status: 'ready', error: null }) }));
@@ -37,6 +42,7 @@ const host = { disabled: false, simDisabled: false, warnings: {} } as SimHostObj
 
 beforeEach(() => {
 	side.current = 'single';
+	tab.current = 'gear-tab';
 });
 
 const isHidden = (testId: string) => screen.getByTestId(testId).classList.contains('hidden');
@@ -119,6 +125,17 @@ describe('SimDock', () => {
 		expect(screen.getByTestId('sim-dock-toggle').getAttribute('aria-expanded')).toBe('true');
 
 		side.current = 'upgrades';
+		rerender(dock());
+
+		expect(screen.getByTestId('sim-dock-toggle').getAttribute('aria-expanded')).toBe('false');
+	});
+
+	it('closes the sheet when another tab opens, such as Settings from the encounter field', () => {
+		const { rerender } = renderDock();
+		fireEvent.click(screen.getByTestId('sim-dock-toggle'));
+		expect(screen.getByTestId('sim-dock-toggle').getAttribute('aria-expanded')).toBe('true');
+
+		tab.current = 'settings-tab';
 		rerender(dock());
 
 		expect(screen.getByTestId('sim-dock-toggle').getAttribute('aria-expanded')).toBe('false');

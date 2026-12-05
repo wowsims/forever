@@ -12410,10 +12410,13 @@
 						},
 						"tooltip": {
 							"type": "string"
+						},
+						"edit": {
+							"type": "string"
 						}
 					},
 					"additionalProperties": false,
-					"required": ["label", "tooltip"]
+					"required": ["label", "tooltip", "edit"]
 				},
 				"warnings": {
 					"type": "object",
