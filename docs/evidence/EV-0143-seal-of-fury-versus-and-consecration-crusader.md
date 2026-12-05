@@ -25,10 +25,9 @@ target switched between a Humanoid and an Undead, it stayed the same 40 times an
 
 ## Seal of Fury and Judgement of Fury against the clasp
 
-A Seal of Fury hit fits a reading when floor(35 + 0.1 × (spell power + extra)), its row in build 1.60.1.70938
-(EV-0262 has the current one), equals its base amount, with spell power
-read from the paladin's own line at most 10 s before the hit. A hit discriminates when +0 and +10 predict different
-amounts. Undead are the control.
+A Seal of Fury hit fits a reading, at the hit's base and coefficient in build 1.60.1.70938, when
+floor(35 + 0.1 × (spell power + extra)) equals its base amount, with spell power read from the paladin's own line at
+most 10 s before the hit. A hit discriminates when +0 and +10 predict different amounts. Undead are the control.
 
 | Row                       | Humanoid, fit +10               | Undead, fit +10 |
 | ------------------------- | ------------------------------- | --------------- |
@@ -40,7 +39,7 @@ bonus together.
 
 Judgement of Fury rolls too wide for exact fits. A linear fit of its base amount on Humanoids minus the other types, at
 the same target level and with spell power and attack power held, reads +0.61 ± 1.24 damage against +4.3 expected at
-0.429, its build 1.60.1.70938 coefficient (one paladin, 277 hits, 130 on Humanoids).
+0.429, its coefficient in build 1.60.1.70938 (one paladin, 277 hits, 130 on Humanoids).
 
 In the Warcraft Logs reports, each non-crit hit with no block, resist or absorb on a Humanoid, off the paladin's own
 Judgement of the Crusader targets and while the clasp is worn, is compared with the mean of the same ability's hits on
@@ -53,6 +52,8 @@ other types within 60 s:
 | 7tLY1pVK9wRWPABX | Judgement of Fury |               282 |       48 | −1.20 ± 1.44 | +4.3        |
 
 ## Judgement of the Crusader
+
+The logs ran before build 1.60.1.71309, at coefficients 0.10 for the seal's hit and 0.429 for the judgement.
 
 k is the damage a hit gains per point of Holy damage the target takes extra: its amount minus its base amount, over
 Judgement of the Crusader's points on the target, non-crits only. A crit's k over a hit's tells whether a

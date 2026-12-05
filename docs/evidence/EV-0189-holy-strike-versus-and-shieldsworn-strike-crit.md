@@ -32,19 +32,19 @@ A second count of the same strikes, level by level, reads the same on both types
 +8.5 at 60 (88 and 20), and +11.4 and +11.2 at 61 (18 and 12).
 
 Exorcism, which lands only on Undead, reads 0.995 [0.975, 1.015] of the sim's amount with the 46 at its 0.429 (57
-hits) and 1.041 without it. Shieldsworn's strike, 221 plus 0.08 times the 69 spell power in build 1.60.1.71091 (EV-0262 has the current row), reads 224.2 to 225.0 less
-that spell power's share on each Undead target of levels 57 to 60 with 8 or more hits, and 220.3 to 221.1 on each such
-Humanoid, about the 0.08 × 46 = 3.7 the bonus adds. Consecration and Holy Shield's block damage take it in this log
-as well, as EV-0141 and EV-0143 record.
+hits) and 1.041 without it. Shieldsworn's strike, 221 plus 0.08 times the 69 spell power in build 1.60.1.71091,
+reads 224.2 to 225.0 less that spell power's share on each Undead target of levels 57 to 60 with 8 or more hits, and
+220.3 to 221.1 on each such Humanoid, about the 0.08 × 46 = 3.7 the bonus adds. Consecration and Holy Shield's block
+damage take it in this log as well, as EV-0141 and EV-0143 record.
 
 ## Crits of Shieldsworn's strike
 
 | Hit                            |  Hits | Crits | Rate                | Crit amount       |
 | ------------------------------ | ----: | ----: | ------------------- | ----------------- |
-| Shieldsworn's strike 456544    |   262 |    19 | 7.25% [4.69, 11.05] | 338 to 346, 1.50× |
+| Shieldsworn's strike 456544    |   262 |    19 | 7.25% [4.69, 11.05] | 1.50×             |
 | Holy Shield on a block 1239570 |   793 |     0 | 0% [0, 0.48]        |                   |
 | Consecration's ticks           | 5,481 |   410 | 7.48% [6.81, 8.21]  | 1.54× of the base |
 
-Non-crit strikes deal 225 to 244. The strike's row has the magic defense type and no Can't Crit flag, and the 1.5
+The strike's row has the magic defense type and no Can't Crit flag, and the 1.5
 times puts its crits on the spell table. Its rate matches the spell crit chance Consecration's ticks show; the interval
 is wide enough to hold the paladin's melee crit as well, so the rate alone does not pick the table.
