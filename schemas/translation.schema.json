@@ -4559,6 +4559,15 @@
 								"zone": {
 									"type": "string"
 								},
+								"mob_type": {
+									"type": "string"
+								},
+								"seconds": {
+									"type": "string"
+								},
+								"variation": {
+									"type": "string"
+								},
 								"flags": {
 									"type": "object",
 									"properties": {
@@ -4599,6 +4608,9 @@
 								"below_35",
 								"below_20",
 								"zone",
+								"mob_type",
+								"seconds",
+								"variation",
 								"flags"
 							]
 						}

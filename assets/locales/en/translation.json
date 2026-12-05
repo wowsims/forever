@@ -1289,6 +1289,9 @@
 				"below_35": "Below 35%",
 				"below_20": "Below 20%",
 				"zone": "Zone",
+				"mob_type": "Mob type",
+				"seconds": "{{seconds}} s",
+				"variation": "±{{seconds}} s",
 				"flags": {
 					"parry_haste": "Parry haste",
 					"crushes": "Crushes",

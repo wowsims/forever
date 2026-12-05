@@ -75,3 +75,8 @@ export const DynamicAdds: Story = {
 		zoneName: undefined,
 	},
 };
+
+/** A saved encounter with no targets: no table and no target chips. */
+export const NoTargets: Story = {
+	args: { name: 'Empty', source: 'saved', encounter: EncounterProto.create({ ...ENCOUNTER_DEFAULTS, targets: [] }) },
+};
