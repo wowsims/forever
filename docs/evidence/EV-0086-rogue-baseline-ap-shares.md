@@ -2,20 +2,27 @@
 
 - Claim: each share is its base share, 0.029 of attack power a combo point for Eviscerate, 0.0286 for Garrote, the
   sim's table for Rupture, 0.0086 for each Deadly Poison tick and stack and 0.0095 for Instant Poison, times the raise
-  build 1.60.1.71309 gave its spell's base damage: 1.113, 1.185, 1.175, 4/3 and 1.205.
+  build 1.60.1.71309 gave its spell's base damage: 1.113, 1.185, 1.175, 4/3 and 1.205. Measured on Eviscerate rank 8,
+  Garrote, Rupture, Deadly Poison IV and Instant Poison VI; the sim takes the same share and raise for every rank.
 - Sources: in-game tests; nothing else recorded
 - Game build: not recorded
 - Date: not recorded
 - Pull request: #140, whose body reads "Includes all talents and spells and default APL"
 - Later count: Deadly Poison, §Count of the 2026-11-24 log
 - Later count: the raise of every share, §Count of the 2026-12-04 to 2026-12-05 reports
-- Later count: the Eviscerate, Garrote, Deadly Poison and Instant Poison shares, §Count of the 2026-11-26 to 2026-12-05
-  reports
+- Later count: the Eviscerate, Garrote, Rupture, Deadly Poison and Instant Poison shares, §Count of the 2026-11-26 to
+  2026-12-05 reports
 
-The Rupture table is marked as estimated from in-game tests, with no counts recorded.
+The Rupture table is marked as estimated from in-game tests.
 
 ## Eviscerate, Garrote and Instant Poison
 
+- Count: §Count of the 2026-12-04 to 2026-12-05 reports
+- Count: §Count of the 2026-11-26 to 2026-12-05 reports
+
+## Rupture
+
+- Count: §Count of the 2026-12-04 to 2026-12-05 reports
 - Count: §Count of the 2026-11-26 to 2026-12-05 reports
 
 ## Deadly Poison
@@ -32,12 +39,12 @@ The Rupture table is marked as estimated from in-game tests, with no counts reco
 - Pull request: #1219
 
 The talent sets are EV-0192's. The third run's combat set takes Venom and Improved Poisons 4/5, and the others neither.
-Each Deadly Poison IV tick (18 a stack in build 1.60.1.71091) is read by its base amount, before crit, with the stacks from its
-aura events, outside Venom's buff and leaving out ticks partly resisted, absorbed or killing. The attack power is the
-character sheet's: the logged attack power less floor(14 × the main hand's average damage ÷ its normalization speed),
-the average holding the sharpening stone's 8 while the stone is on. This log ran on the one-hand speed 2.6: a stone put
-on the bare sword raises the logged attack power by 43, and one wearing off lowers it by 43. The offset is 667 for this
-sword with the stone and 624 without. The per-stack amount is the slope of the ticks over 1 to 5 stacks.
+Each Deadly Poison IV tick (18 a stack in build 1.60.1.71091) is read by its base amount, before crit, with the stacks
+from its aura events, outside Venom's buff and leaving out ticks partly resisted, absorbed or killing. The attack power
+is the character sheet's: the logged attack power less floor(14 × the main hand's average damage ÷ its normalization
+speed), the average holding the sharpening stone's 8 while the stone is on. This log ran on the one-hand speed 2.6: a
+stone put on the bare sword raises the logged attack power by 43, and one wearing off lowers it by 43. The offset is 667
+for this sword with the stone and 624 without. The per-stack amount is the slope of the ticks over 1 to 5 stacks.
 
 | Part                 | Ticks | Sheet attack power, mean | Per stack | Formula, 18 + 0.0086 × attack power | Read / formula |
 | -------------------- | ----- | ------------------------ | --------- | ----------------------------------- | -------------- |
@@ -64,7 +71,8 @@ against 25.5 and 128.6 against 127.3 in the first run); that gap has no explanat
   hYAjLkTZNgFtpV21, k9ma2ynXNpPjvQr8, mPKCjbByhkaAt4Wp, p32fnYt9Bcq6PKvh, vbLDFya3r2BCpTwx, wfm8QXdgk24JMxCz,
   wp6NnDj8v2MYQBAg, xFpDQCy8am2AM1kh, yRrNHZVhCb9PQn2A; and combat log `WoWCombatLog-120426_220151`, one level 60
   rogue, Blackrock Spire
-- Game build: 1.60.1.71309. Its values reached each player between 05:07 and 05:09 UTC on 2026-12-05; the rogue of
+- Game build: 1.60.1.71139, and 1.60.1.71309 from 2026-12-05 00:57 UTC, whose values reached each player between
+  05:07 and 05:09 UTC; the rogue of
   the combat log took them on entering the instance again at 05:08 UTC, with no relog
 - Date: 2026-12-04 to 2026-12-05; the combat log 2026-12-04 22:01 to 2026-12-05 00:43 UTC−5 (03:01 to 05:43 UTC)
 - Pull request: #1415
@@ -81,7 +89,8 @@ speed 2.6), whose hits up to 03:20 UTC take that speed; that rogue has no hits a
 rogues' Eviscerate kept Aggression's old 15% until a gap in their log, and those sessions count as they are; sessions
 with the new 30% are divided by 1.30 / 1.15, since Aggression and Coup de Grace multiply.
 
-The combat log reads each hit's amount before modifiers and crit, at the attack power of the rogue's last cast: a
+The combat log reads each hit's amount before armor and crit, divided by the talents that multiply it (Coup de Grace,
+Opportunity and Serrated Blades), at the attack power of the rogue's last cast: a
 straight line for Rupture at each combo point count, Garrote and Instant Poison, read at 1750 logged attack power, and
 Eviscerate's mean, at a mean of 1739 logged attack power before and 1754 after. The weapon's part of the logged attack
 power holds across the switch: the stone put on at 04:04 UTC raises it by 47, the one-hand speed 2.4, and the logged
@@ -98,20 +107,20 @@ new base: (new base + old part) / (old base + old part).
 | Instant Poison                     | 39     | 1.203, 1.196 to 1.209     | 1.184      | 1.205      |
 | Deadly Poison, a stack             | 25     | 1.335, 1.313 to 1.357     | 1.228      | 4/3        |
 | Garrote                            | 18     | 1.191, 1.174 to 1.209     | 1.139      | 1.185      |
-| Rupture, 5 combo points            | 3      | 1.136, 1.07 to 1.17       | 1.116      | 1.175      |
+| Rupture, 5 combo points            | 3      | 1.136, 1.074 to 1.175     | 1.116      | 1.175      |
 
 | Spell, combat log          | Hits before / after | After / before | Share kept | Base raise |
 | -------------------------- | ------------------- | -------------- | ---------- | ---------- |
-| Eviscerate, 5 combo points | 71 / 32             | 1.112          | 1.079      | 1.113      |
+| Eviscerate, 5 combo points | 71 / 32             | 1.112          | 1.095      | 1.113      |
 | Instant Poison             | 737 / 208           | 1.209          | 1.185      | 1.205      |
-| Garrote                    | 885 / 430           | 1.187          | 1.116      | 1.185      |
-| Rupture, 3 combo points    | 44 / 65 casts       | 1.173          | 1.082      | 1.174      |
-| Rupture, 4 combo points    | 57 / 17 casts       | 1.175          | 1.086      | 1.174      |
-| Rupture, 5 combo points    | 33 / 11 casts       | 1.174          | 1.089      | 1.175      |
+| Garrote                    | 885 / 430           | 1.187          | 1.140      | 1.185      |
+| Rupture, 3 combo points    | 44 / 65 casts       | 1.173          | 1.107      | 1.174      |
+| Rupture, 4 combo points    | 57 / 17 casts       | 1.175          | 1.113      | 1.174      |
+| Rupture, 5 combo points    | 33 / 11 casts       | 1.174          | 1.115      | 1.175      |
 
 Every ratio fits the base raise and none the kept share, save the three rogues of Rupture in the reports, which the
-combat log's 227 casts settle. The Rupture ticks above the base read the same from 3 to 5 combo points, 55 to 57
-before and 64 to 67 after. The count reads the raise alone, not the base shares.
+combat log's 227 casts settle. The Rupture ticks above the base, divided by Serrated Blades, read the same from 3 to 5
+combo points, 29 to 31 before and 35 to 36 after. The count reads the raise alone, not the base shares.
 
 ## Count of the 2026-11-26 to 2026-12-05 reports
 
@@ -140,12 +149,13 @@ power part included: Aggression's 30% against its 15%, both with Coup de Grace's
 Aggression against 20% and 15% reads 0.969 [0.925, 1.033] (5 and 183 rogues), where Coup de Grace on the base alone
 would give 1.20. Garrote and the poisons take the hits with no talent on the spell, and the poisons' hits outside
 Venom's buff. Rogues with a dagger in both hands read about 155 attack power under the sheet rule, and with a dagger
-main hand and a one-hand off hand about 70. On a dagger the log over-reports its attack power: 23 rogues who swap a
-one-hand main hand for a dagger read +179 [+109, +247] over the character sheet the combatant info gives (strength,
-agility, item and aura attack power), and their spells −68 [−161, −4] under it; daggers with attack power on the item
-read +232. Dagger sessions whose logged attack power reads no more over that sheet than the median one-hand session read
-as the one-hand rogues do, 0.0277, 0.0085 and 0.0093 for Garrote and the two poisons and 0.0284 to 0.0294 for
-Eviscerate, so the table fits the rogues whose main hand is not a dagger. Ranges are 95%, bootstrapped over rogues.
+main hand and a one-hand off hand about 70. With a dagger main hand the log over-reports the rogue's attack power: 23
+rogues who swap a one-hand main hand for a dagger read +179 [+109, +247] over the character sheet the combatant info
+gives (strength, agility, item and aura attack power), and their spells −68 [−161, −4] under it; daggers with attack
+power on the item read +232. Dagger sessions whose logged attack power reads no more over that sheet than the median
+one-hand session read as the one-hand rogues do, 0.0277, 0.0085 and 0.0093 for Garrote and the two poisons and 0.0284 to
+0.0294 for Eviscerate, so the table fits the rogues whose main hand is not a dagger. Ranges are 95%, bootstrapped over
+rogues.
 
 | Spell, a combo point or tick | Before the switch, rogues / reports / hits | Share before            | Share after             | Free fit before: base, share; game files' base |
 | ---------------------------- | ------------------------------------------ | ----------------------- | ----------------------- | ---------------------------------------------- |
@@ -156,11 +166,11 @@ Eviscerate, so the table fits the rogues whose main hand is not a dagger. Ranges
 
 The combat log's rogue, with a sword main hand and Coup de Grace but no Aggression, reads Eviscerate at 0.0316
 [0.0294, 0.0339] a combo point before the switch (65 non-crit hits, sheet attack power 1026, the logged 1749 less 723)
-and 0.0324 [0.0294, 0.0356] after it (21 hits), where 0.029 × 1.113 gives 0.0323. These hits keep every buff, and their
-ranges are bootstrapped over hits.
+and 0.0324 [0.0294, 0.0356] after it (21 hits), where 0.029 × 1.113 gives 0.0323. Before the switch its range lies
+above the base share. These hits keep every buff, and their ranges are bootstrapped over hits.
 
-After the switch the fits hold 122, 73, 44 and 82 rogues. Each share after over its share before reads the base
-raise: 1.149, 1.185, 1.349 and 1.179 against 1.113, 1.185, 4/3 and 1.205. Rupture's shares read 0.0088, 0.0175,
-0.027, 0.029 and 0.029 at 1 to 5 combo points, on 15, 16, 14, 9 and 23 rogues; at 2 and 3 points they read 12.5% and
-10% under the table's 0.02 and 0.03, outside their ranges, and on fewer rogues than the other spells, so the table
-stays.
+After the switch the fits hold 122, 73, 44 and 82 rogues. Each share after holds its share before times the raise
+inside its range: 1.149, 1.185, 1.349 and 1.179 against 1.113, 1.185, 4/3 and 1.205. Before the switch Rupture's
+shares read 0.0088, 0.0175, 0.027, 0.029 and 0.029 at 1 to 5 combo points, on 15, 16, 14, 9 and 23 rogues, each at or
+under the table's 0.01, 0.02, 0.03, 0.03 and 0.03, and at 2 and 3 points the table is outside the range. The table
+stays until more rogues are counted.
