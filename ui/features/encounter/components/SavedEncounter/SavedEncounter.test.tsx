@@ -2,7 +2,7 @@ import { Encounter as EncounterProto } from '@generated/proto/common';
 import { SavedEncounter as SavedEncounterProto } from '@generated/proto/ui';
 import { createSimStore } from '@sim/state/sim_store';
 import { chipNamed, chips, nameInput, readStored, renderReady, saveButton, source } from '@testing/saved_panel';
-import { fireEvent } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SavedEncounter } from './SavedEncounter';
@@ -53,7 +53,7 @@ const setup = () => {
 	encounter = new FakeEncounter();
 	presets = [];
 	host = {
-		sim: { store: createSimStore(), waitForInit: () => Promise.resolve(), encounter },
+		sim: { store: createSimStore(), waitForInit: () => Promise.resolve(), encounter, db: { getZone: () => undefined } },
 		get individualConfig() {
 			return { presets: { encounters: presets } };
 		},
@@ -67,6 +67,34 @@ const stored = () => readStored(STORAGE_KEY);
 beforeEach(setup);
 
 describe('SavedEncounter', () => {
+	describe('hovering a chip', () => {
+		// react-tooltip binds an anchor's listeners a tick after it mounts, so an early hover can land unheard.
+		const hoverUntilShown = (anchor: Element) =>
+			waitFor(() => {
+				fireEvent.mouseEnter(anchor);
+				expect(screen.getByTestId('encounter-card')).toBeTruthy();
+			});
+
+		it("shows the saved encounter's own card", async () => {
+			window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ Council: storedJson(240) }));
+			await renderPanel();
+
+			await hoverUntilShown(chipNamed('Council').querySelector('[data-testid="saved-data-set-name"]')!);
+
+			expect(screen.getByTestId('encounter-card').textContent).toContain('4:00');
+			expect(screen.getByTestId('encounter-card-source').textContent).toBe('settings_tab.encounter.card.saved');
+		});
+
+		it("shows a preset entry's card as a preset", async () => {
+			presets = [{ name: 'Council', encounter: encounterWith(400) }];
+			await renderPanel();
+
+			await hoverUntilShown(chipNamed('Council').querySelector('[data-testid="saved-data-set-name"]')!);
+
+			expect(screen.getByTestId('encounter-card-source').textContent).toBe('settings_tab.encounter.card.preset');
+		});
+	});
+
 	describe('saving', () => {
 		it('writes the current encounter under the typed name and shows it as a chip', async () => {
 			encounter.proto = encounterWith(500);

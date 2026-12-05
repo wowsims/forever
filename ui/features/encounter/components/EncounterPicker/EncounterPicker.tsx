@@ -11,6 +11,7 @@ import { AdvancedEncounterModal } from '../AdvancedEncounterModal';
 import { TargetInputsPicker } from '../TargetsPicker';
 import { AreaTypesPicker } from './AreaTypesPicker';
 import { durationConfigs, executeConfigs, minBaseDamageConfig, numAlliesConfig, presetEncounterConfig, zoneConfig } from './utils/configs';
+import { presetEncounterCard } from './utils/presetCard';
 
 export interface EncounterPickerViewProps {
 	duration: ReactNode;
@@ -65,6 +66,7 @@ export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps)
 	const preset = useMemo(() => presetEncounterConfig(encounter), [encounter]);
 	const allies = useMemo(() => numAlliesConfig(player), [player]);
 	const minBaseDamage = useMemo(() => minBaseDamageConfig(), []);
+	const presetCard = useMemo(() => presetEncounterCard(encounter), [encounter]);
 	const zone = useMemo(() => zoneConfig(encounter), [encounter]);
 
 	const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -78,7 +80,7 @@ export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps)
 				execute={showExecuteProportion && execute.map(config => <ConnectedNumberField key={config.id} modObject={encounter} config={config} />)}
 				zone={<ConnectedChoiceField modObject={encounter} config={zone} />}
 				areaTypes={<AreaTypesPicker encounter={encounter} />}
-				preset={showDamage && <ConnectedChoiceField modObject={encounter} config={preset} />}
+				preset={showDamage && <ConnectedChoiceField modObject={encounter} config={preset} renderOptionTooltip={presetCard} />}
 				allies={
 					player.canEnableTargetDummies() &&
 					!player.getPlayerSpec().isHealingSpec && <ConnectedNumberField modObject={host.sim.raid} config={allies} />

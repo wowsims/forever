@@ -10,6 +10,7 @@ import { useMemo } from 'react';
 
 import { trackEvent } from '../../../../tracking/utils';
 import { durationConfigs, executeConfigs } from '../EncounterPicker/utils/configs';
+import { presetEncounterCard } from '../EncounterPicker/utils/presetCard';
 import { TargetsPicker } from '../TargetsPicker';
 
 export interface AdvancedEncounterModalProps {
@@ -39,6 +40,7 @@ export const AdvancedEncounterModal = ({ open, onOpenChange }: AdvancedEncounter
 		};
 	}, [encounter]);
 
+	const presetCard = useMemo(() => presetEncounterCard(encounter), [encounter]);
 	const duration = useMemo(() => durationConfigs(), []);
 	const execute = useMemo(() => executeConfigs(), []);
 
@@ -48,7 +50,7 @@ export const AdvancedEncounterModal = ({ open, onOpenChange }: AdvancedEncounter
 			onOpenChange={onOpenChange}
 			testId="advanced-encounter-picker-modal"
 			bodyClassName="gap-2 overflow-auto"
-			headerChildren={<ConnectedChoiceField modObject={encounter} config={presetConfig} />}>
+			headerChildren={<ConnectedChoiceField modObject={encounter} config={presetConfig} renderOptionTooltip={presetCard} />}>
 			<div className="flex flex-col gap-2" data-testid="encounter-header">
 				<FieldGrid>
 					{duration.map(config => (
