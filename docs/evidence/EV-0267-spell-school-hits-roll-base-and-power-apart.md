@@ -158,3 +158,5 @@ explains.
   [1.05, 1.29]), Healing Wave (1.66 [1.47, 1.86]), Lesser Healing Wave (1.68 [1.15, 2.21]), Flash Heal (1.90
   [1.38, 2.37]) and Heal (2.04 [1.59, 2.44]), none a mage spell. The sim rolls the stated width.
 - Fire Blast's spread sits about 12% below C's in the mage's log.
+- Instant Poison's attack power share is about 14 of its 120 points, too little for a pair test to tell its roll; the
+  sim keeps one roll of the whole hit.

@@ -134,13 +134,16 @@ func (rogue *Rogue) registerDeadlyPoisonSpell(deadlyPoisonRank *spelldata.Spell)
 }
 
 func (rogue *Rogue) registerInstantPoisonSpell(instantPoisonRank *spelldata.Spell) {
-	ipBaseDamage := instantPoisonRank.DamageEffect()
+	ipDamage := instantPoisonRank.DamageEffect()
+	ipBaseDamage := ipDamage.Average()
 	config := spelldata.SpellConfig(&rogue.Unit, instantPoisonRank, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Triggered())
 	config.ClassSpellMask = RogueSpellInstantPoison
+	// The base and the attack power share roll together in one roll; how they roll is unmeasured (EV-0267).
+	config.DirectVariance = ipDamage.Variance
 	apScaling := 0.0095 * instantPoisonApShareRaise // Share measurement in EV-0086.
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealDamage(sim, target, ipBaseDamage.Roll(sim)+apScaling*spell.MeleeAttackPower(target), spell.OutcomeMagicHitAndCrit)
+		spell.CalcAndDealDamage(sim, target, ipBaseDamage+apScaling*spell.MeleeAttackPower(target), spell.OutcomeMagicHitAndCrit)
 	}
 
 	rogue.InstantPoison = rogue.RegisterSpell(config)

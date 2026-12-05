@@ -9,4 +9,5 @@
 number, and adds the per-level gain after. Spell hits and heals roll the power they add by its own ±V/2 roll
 (`Spell.PowerVariance`). Only Acid Spit, whose base is a share of its
 creature's damage rather than base points, rolls its whole amount, power included, by one ±V/2 roll
-(`Spell.DirectVariance`). Physical effects add attack power after the roll, unrolled.
+(`Spell.DirectVariance`); Instant Poison, whose split between base and attack power share is not measured, keeps that
+roll too. Physical effects add attack power after the roll, unrolled.

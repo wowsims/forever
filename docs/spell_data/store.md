@@ -131,7 +131,8 @@ number the tooltip shows, floored.
   the spell takes `PowerVariance()` into `core.SpellConfig.PowerVariance`, by which core rolls the
   power it adds. A spell that adds its power by hand multiplies it by `spell.PowerRoll(sim)`. Only Acid Spit, whose base
   is a share of its creature's damage rather than base points, rolls its whole amount, power included, in
-  one roll (`core.SpellConfig.DirectVariance`).
+  one roll (`core.SpellConfig.DirectVariance`), and so does Instant Poison, whose split between base and attack
+  power share is not measured.
 - A physical hit rolls its base points alone, and attack power is added on top unspread: Revenge rank 1's 22 ± 1.69 lands
   on 20 to 24 in game, the two ends rarer than the three between (EV-0045, EV-0106).
 - Any other effect (an energize, an absorb, an aura's amount) rolls its base points by
