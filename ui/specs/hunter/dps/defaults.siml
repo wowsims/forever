@@ -20,13 +20,9 @@ consumables:
   food swiftstrike_steak
   conjured demonic_rune
   explosive ez_thro_dynamite_ii
-  mh_imbue elemental_sharpening_stone
-  extra goblin_sapper_charge,
-      scroll_of_strength_iv,
-      juju_might,
-      dragonbreath_chili,
-      ground_scorpok_assay
-  elixir elixir_of_the_mongoose, greater_mageblood_elixir
+  mh_imbue dense_sharpening_stone
+  extra goblin_sapper_charge, juju_might, dragonbreath_chili, ground_scorpok_assay
+  elixir elixir_of_the_mongoose, elixir_of_greater_strength, greater_mageblood_elixir
   resource_pot major_mana_potion
   offensive_pot major_frenzy_potion
 

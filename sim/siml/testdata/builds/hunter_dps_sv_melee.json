@@ -97,10 +97,10 @@
 			"foodId": 250072,
 			"conjuredId": 12662,
 			"explosiveId": 18588,
-			"mhImbueId": 18262,
+			"mhImbueId": 12404,
 			"ohImbueId": 12404,
-			"extraIds": [10646, 10310, 12460, 12217, 8412],
-			"elixirIds": [13452, 250341],
+			"extraIds": [10646, 12460, 12217, 8412],
+			"elixirIds": [13452, 9206, 250341],
 			"resourcePotId": 13444,
 			"offensivePotId": 250943
 		},
