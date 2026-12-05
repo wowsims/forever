@@ -14,17 +14,18 @@
 
 The swing timer gives each white swing its hand, so only rogues whose two weapons differ in speed by 1.3 times or more
 count. Each non-crit swing with no overkill is read as its unmitigated amount over the middle of its weapon's roll plus
-the weapon's speed times the sheet attack power over 14; the sheet attack power is the logged one less
-floor(14 × the main hand's mean damage ÷ its normalization speed). A row is a 10-minute window of one rogue's fight
-with 15 or more readings on each hand, and its value is the median off-hand reading over the median main-hand one. The
-talent rank and both weapons come from the rogue's combatant info, which must agree before and after the row; the rank
-is talent node 141297, and only ranks 0 and 2 show. A 2/2 row counts once its own reading shows the switch.
+the weapon's speed times the sheet attack power over 14; the sheet attack power is the logged one less floor(14 × the
+main hand's mean damage ÷ its normalization speed), 2.4 for a one-hand weapon and 1.7 for a dagger. A row is a 10-minute
+window of one rogue's fight with 15 or more readings on each hand, and its value is the median off-hand reading over the
+median main-hand one. The talent rank and both weapons come from the rogue's combatant info, which must agree before and
+after the row; the rank is talent node 141297, and only ranks 0 and 2 show. A 2/2 row counts once its own reading shows
+the switch.
 
 | Rank, state            | Rows | Rogues | Reports     | Off hand / main hand, 95% range |
 | ---------------------- | ---: | -----: | ----------- | ------------------------------- |
-| 0/2, before the switch |   36 |      6 | 7           | 0.517, 0.513 to 0.520           |
-| 0/2, after             |   16 |      6 | not counted | 0.510, 0.492 to 0.519           |
-| 2/2                    |   33 |     10 | 10          | 1.060, 1.023 to 1.071           |
+| 0/2, before the switch |   36 |      6 | 7           | 0.518, 0.512 to 0.520           |
+| 0/2, after             |   16 |      6 | not counted | 0.510, 0.493 to 0.519           |
+| 2/2                    |   33 |     10 | 10          | 1.062, 1.026 to 1.070           |
 
 Every group reads 2 to 6% over the talent's share, the 0/2 groups at 0.51 against 0.50, from the swing reading's own
 offset. The one rogue read on both sides of the switch rises 1.31 times.
