@@ -135,37 +135,26 @@ func (e *Effect) spread(level int32) (float64, float64) {
 	return math.Floor(float64(low)), math.Ceil(float64(high))
 }
 
-// The first and last whole base points inside base ± side. An end that is a whole number in real
-// numbers stays on it though float32 reads it a hair off: Explosive Trap rank 3's 229 ± 28 is 201 to 257.
-func wholeEnds(base, side float32) (float64, float64) {
-	const tolerance = 1e-4
-	return math.Ceil(float64(base-side) - tolerance), math.Floor(float64(base+side) + tolerance)
-}
-
 // The base points and how far either side of them the roll reaches: half the Variance.
 func (e *Effect) baseSpread() (float32, float32) {
 	return float32(e.BasePoints), float32(float32(math.Abs(e.BasePoints)) * float32(e.Variance) / 2)
 }
 
 // The amount for one cast: rolled where the game files state a spread, the average where they do not.
-// A physical hit spreads its base points by half the Variance and rounds to a whole number. Spell-school
-// hits and heals roll a whole number of base points, each inside the spread equally likely (EV-0267),
-// and so does any other effect. The per-level gain is added after the roll.
+// The base points spread by half the Variance either side and round to the nearest whole number, so an
+// end inside the spread comes up only for its share of it (EV-0267). The per-level gain is added after
+// the roll.
 func (e *Effect) RollAt(sim *core.Simulation, level int32) float64 {
 	if e.Variance == 0 {
 		return e.AverageAt(level)
-	}
-	base, side := e.baseSpread()
-	if e.physicalDamage() {
-		return math.Round(sim.Roll(float64(base-side), float64(base+side))) + float64(e.levelGain(level))
 	}
 	label := "Damage Roll"
 	if e.Type == dbcenums.E_HEAL {
 		label = "Healing Roll"
 	}
-	low, high := wholeEnds(base, side)
-	points := math.Floor(sim.RollWithLabel(low, high+1, label))
-	return float64(float32(points) + e.levelGain(level))
+	base, side := e.baseSpread()
+	points := math.Round(sim.RollWithLabel(float64(base-side), float64(base+side), label))
+	return points + float64(e.levelGain(level))
 }
 
 // What a cast averages before power: the base points plus the per-level gain, unfloored where the
@@ -212,16 +201,4 @@ func (e *Effect) damageOrHeal() bool {
 		return true
 	}
 	return false
-}
-
-func (e *Effect) physicalDamage() bool {
-	switch e.Type {
-	case dbcenums.E_WEAPON_DAMAGE, dbcenums.E_WEAPON_PERCENT_DAMAGE,
-		dbcenums.E_NORMALIZED_WEAPON_DMG, dbcenums.E_WEAPON_DAMAGE_NOSCHOOL:
-	default:
-		if !e.StatesADamageAmount() {
-			return false
-		}
-	}
-	return Find(e.SpellID).SpellSchool() == core.SpellSchoolPhysical
 }

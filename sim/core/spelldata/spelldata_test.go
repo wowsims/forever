@@ -148,8 +148,8 @@ func TestEffectAverageKeepsTheFraction(t *testing.T) {
 	}
 }
 
-// A fire hit rolls a whole number of base points inside base ± side, each as likely, plus its level gain.
-func TestSpellSchoolRollIsWholeBasePoints(t *testing.T) {
+// A roll spreads the base points evenly over base ± side and rounds to the nearest whole number, plus its level gain.
+func TestRollRoundsBasePointsToNearest(t *testing.T) {
 	withRows(t, []Spell{
 		{ID: 1, Name: "Narrow", School: 4, Effects: []Effect{
 			{SpellID: 1, Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 242, Variance: 0.07905138},
@@ -157,45 +157,41 @@ func TestSpellSchoolRollIsWholeBasePoints(t *testing.T) {
 		{ID: 2, Name: "Whole ends", School: 4, Effects: []Effect{
 			{SpellID: 2, Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 229, Variance: 0.24454148},
 		}},
-		{ID: 3, Name: "Level gain", School: 4, Effects: []Effect{
-			{SpellID: 3, Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 125, Variance: 0.0876, PPL: 0.303, BaseLevel: 40},
+		{ID: 3, Name: "Level gain", School: 2, Effects: []Effect{
+			{SpellID: 3, Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 153, Variance: 0.087591, PPL: 3.69, BaseLevel: 58},
+		}},
+		{ID: 4, Name: "Fractional base", School: 4, Effects: []Effect{
+			{SpellID: 4, Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 20.6, Variance: 1.6},
 		}},
 	})
 	sim, _ := core.NewWeaponTestSim(t, proto.Race_RaceUndead, nil, nil, nil)
 
-	for _, c := range []struct {
-		spell     int32
-		low, high float64
-	}{
-		{1, 233, 251},
-		{2, 201, 257},
-		{3, 120, 130},
-	} {
-		effect := Find(c.spell).DamageEffect()
-		t.Run(Find(c.spell).Name, func(t *testing.T) {
+	for _, spell := range []int32{1, 2, 3, 4} {
+		effect := Find(spell).DamageEffect()
+		t.Run(Find(spell).Name, func(t *testing.T) {
 			const level, rolls = 60, 40000
 			gain := float64(effect.levelGain(level))
+			base, side := effect.baseSpread()
+			low, high := float64(base-side), float64(base+side)
 			counts := map[float64]int{}
 			sum := 0.0
 			for range rolls {
 				roll := effect.RollAt(sim, level)
 				points := roll - gain
-				if math.Abs(points-math.Round(points)) > 1e-4 || points < c.low-1e-4 || points > c.high+1e-4 {
-					t.Fatalf("a roll gave %v base points, want a whole number from %v to %v", points, c.low, c.high)
+				if math.Abs(points-math.Round(points)) > 1e-4 {
+					t.Fatalf("a roll gave %v base points, want a whole number", points)
 				}
 				counts[math.Round(points)]++
 				sum += roll
 			}
 
-			width := c.high - c.low + 1
-			for v := c.low; v <= c.high; v++ {
-				if counts[v] == 0 {
-					t.Errorf("%v base points never came up", v)
-				} else if share := float64(counts[v]) / rolls; math.Abs(share-1/width) > 0.5/width {
-					t.Errorf("%v base points came up %.4f of the rolls, want %.4f", v, share, 1/width)
+			for v := math.Round(low); v <= math.Round(high); v++ {
+				want := (min(v+0.5, high) - max(v-0.5, low)) / (high - low)
+				if share := float64(counts[v]) / rolls; math.Abs(share-want) > 0.25*want {
+					t.Errorf("%v base points came up %.4f of the rolls, want %.4f", v, share, want)
 				}
 			}
-			if got, want := sum/rolls, effect.MeanAt(level); math.Abs(got-want) > 0.5 {
+			if got, want := sum/rolls, effect.MeanAt(level); math.Abs(got-want) > 4*(high-low)/math.Sqrt(12*rolls) {
 				t.Errorf("the roll averaged %v, want %v", got, want)
 			}
 		})

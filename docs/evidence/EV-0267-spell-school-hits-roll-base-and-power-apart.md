@@ -1,17 +1,20 @@
 # EV-0267: Spell-school hits and heals roll their base and their power apart
 
 - Claim: a spell-school hit or a heal whose effect states a variance rolls its base and the spell power or healing
-  power it adds independently, each within ±variance/2 of itself. The base lands on a whole number of base points
-  inside base points ± |base points| × variance / 2, each as likely, plus the per-level gain. An effect with variance 0
-  does not roll. Ice Lance is the exception whose spell power part does not roll. Oath of Light's flat add to Holy
+  power it adds independently, which fits better than one roll of the whole amount or a roll of the base alone on
+  every row. The base rolls evenly over base points ± |base points| × variance / 2 and rounds to the nearest whole
+  number, so an end inside that spread comes up for its share of it, and the per-level gain is added after. The power
+  part rolls by ±variance/2 on most rows and reads wider on six (§Open). An effect with variance 0 does not roll. Ice Lance is the exception whose spell power part does not roll. Oath of Light's flat add to Holy
   Light, Flash of Light and Holy Shock does not roll and takes the caster's healing multiplier; on a lower rank of
   Flash of Light or Holy Light it is clamp((spell level + 32 − caster level) / 20, 0, 1) of the add.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000): the casters' hits in the end-game dungeon runs of
   EV-0255's reports from 2026-12-01 16:30 to 2026-12-03 04:50 UTC, with each hit's spell power from its own cast; the
-  paladins' hits of EV-0266's reports. Combat log of one level 60 mage on 2026-12-05, 14:58 to 20:42 local time.
+  paladins' hits of EV-0266's reports; level 60 paladins' Judgement of Fury hits in the reports from 2026-11-14 to
+  2026-12-04, counted in the review of #1423. Combat log of one level 60 mage on 2026-12-05, 14:58 to 20:42 local time.
 - Game build: the corpus pairs 1.60.1.71139 by report date, the hotfix push not recorded; the paladins' pairs
-  1.60.1.71139 and 1.60.1.71309; the mage's log 1.60.1.71309
-- Date: 2026-12-01 to 2026-12-05
+  1.60.1.71139 and 1.60.1.71309; the Judgement of Fury floor count 1.60.1.70938 to 1.60.1.71139; the mage's log
+  1.60.1.71309
+- Date: 2026-11-14 to 2026-12-05
 - Pull request: #1423
 
 ## Method
@@ -26,7 +29,8 @@ again on its own pairs with A, B and C planted, and each read back as planted. A
 healing power, so a heal takes β from its group's mean at a healing multiplier of 1.00. On a β of 0.8 or more, B and
 C read alike. The pooled k and ρ, Judgement of Righteousness and Judgement of Fury (EV-0262) come from the first count,
 which reads the roll width over the level-60 base, and the other damage rows from the second, which reads it over
-BasePoints.
+BasePoints. The first count's wider base leaves less of each pair's spread to the power part, so it reads the pooled
+k at 0.975 with Frostbolt in it, while the second reads Frostbolt's own row at 1.44, mage drift included.
 
 ## Damage
 
@@ -108,17 +112,36 @@ sd/C 1.045 (10,069 pairs) and pairs across targets stop dropping (34% to 2%).
 
 ## Where the base roll ends
 
-Explosive Trap rank 3's first hits roll as wide as the 57 whole numbers 201 to 257 inside its base points (EV-0134).
+Judgement of Fury rank 7 before build 71309's values, 153 ± 6.70 (146.30 to 159.70) plus 7.38 at level 60, shows the
+low end. The count takes level 60 paladins with no Improved Seals, Vengeance or Libram of Law, normal hits each inside
+a 20 s window of 8 or more Seal of Fury hits that all show 35, so spell power is near zero: 3,793 hits of 107 paladins.
+The amounts 155 to 166 hold about 272 hits each, 154 holds 182, 153 holds 37 from 24 paladins on 15 days, and 2 sit
+lower. Base 146 lands on 153 and holds 0.2 of a whole number inside the spread.
+
+| Base roll                                        | 153 | 154 |
+| ------------------------------------------------ | --: | --: |
+| Observed                                         |  37 | 182 |
+| Even over the spread, rounded to the nearest     |  34 | 189 |
+| Even over the spread, rounded up by its fraction |  41 | 186 |
+| Whole numbers inside the spread, each as likely  |   0 | 169 |
+| Tooltip's 146 to 160, each as likely             | 169 | 272 |
+
+Rounding to the nearest is the rule taken; the count does not tell it from rounding up by the fraction. A rule of
+whole numbers inside the spread would also move the roll's centre off the base points on a fractional base: Huge
+Bomb's 20.6 ± 16.48 would centre on 21.0.
 
 The mage's log holds 408 Arcane Explosion rank 6 hits (10202) at 267 spell power, all on one multiplier. Their sd,
-5.60, matches C with a base 19 wide, continuous or the 19 whole numbers 233 to 251 inside base points 242 ± 9.57.
-Rounding the ends to 232 and 252 gives 21 numbers, and C with them is rejected (sd 6.12, P 0.0001). Judgement of
-Fury's 125 ± 5.47 holds 120 to 130 under both.
+5.60, matches C with base points 242 ± 9.57 rounded to the nearest, 233 to 251 with 232 and 252 at 0.07 of a share.
+The 21 whole numbers 232 to 252 each as likely are rejected (sd 6.12, P 0.0001).
+
+Explosive Trap rank 3's 229 ± 28 rounded to the nearest has the spread of a 56-wide roll and the 57 whole numbers 201
+to 257 that of a 57-wide one; its count reads 56.9 with the ticks' 1.020 step taken out and 55.9 without (EV-0134), so
+it does not decide.
 
 Ice Lance shows the whole base points directly. In the mage's log all 46 rank 1 hits equal floor(M (j + 0.6)), j whole
 from 54 to 58 and M 1, 1.25, 4 or 5. With Frigid Power and Fingers of Frost, 28 hits land on exactly 5 values, 273 to
-293 in steps of 5. So the base rolls whole points, and the rest, whose fraction is the 0.6 and which holds the spell
-power part, does not roll; under C, 5 or fewer values come up 0.19% of the time.
+293 in steps of 5. So the base rolls whole points, 28 ± 2.33 rounding to 26 to 30, and the rest, whose fraction is the 0.6 and which
+holds the spell power part, does not roll; under C, 5 or fewer values come up 0.19% of the time.
 
 ## Fire Blast in the mage's log
 
@@ -128,3 +151,10 @@ mean, 564.7 ± 3.0, matches the row's 567.0. Their sd is 24.77, against 27.16 fo
 9 hits fall outside B's range, and the hits' sd is above B's at P 0.0003. C is 14 times as likely as A on every hit
 and 42 times on non-crits. C's spread is about 12% below the log's (P 0.007), which no aura, target level or drift
 explains.
+
+## Open
+
+- The power part reads wider than ±variance/2 on Shadow Bolt (k0 1.18 [1.10, 1.26]), Incinerate (1.17
+  [1.05, 1.29]), Healing Wave (1.66 [1.47, 1.86]), Lesser Healing Wave (1.68 [1.15, 2.21]), Flash Heal (1.90
+  [1.38, 2.37]) and Heal (2.04 [1.59, 2.44]), none a mage spell. The sim rolls the stated width.
+- Fire Blast's spread sits about 12% below C's in the mage's log.

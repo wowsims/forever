@@ -129,24 +129,21 @@ number the tooltip shows, floored.
   their base and the spell power or healing power they add apart, each within `Variance/2` of itself
   (EV-0267). The call site hands `CalcDamage` or `CalcHealing` one `Roll`, the rolled base, and
   the spell takes `PowerVariance()` into `core.SpellConfig.PowerVariance`, by which core rolls the
-  power it adds. A spell that adds its power by hand multiplies it by `spell.PowerRoll(sim)`. The base
-  points are the whole numbers inside base ± V/2, a fractional base included. Only Acid Spit, whose base
+  power it adds. A spell that adds its power by hand multiplies it by `spell.PowerRoll(sim)`. Only Acid Spit, whose base
   is a share of its creature's damage rather than base points, rolls its whole amount, power included, in
   one roll (`core.SpellConfig.DirectVariance`).
-- A physical hit rolls its base points alone by `|BasePoints| * Variance/2` either side and rounds the
-  roll to a whole number, and attack power is added on top unspread: Revenge rank 1's 22 ± 1.69 lands
+- A physical hit rolls its base points alone, and attack power is added on top unspread: Revenge rank 1's 22 ± 1.69 lands
   on 20 to 24 in game, the two ends rarer than the three between (EV-0045, EV-0106).
 - Any other effect (an energize, an absorb, an aura's amount) rolls its base points by
   `|BasePoints| * Variance/2` either side.
 
-Every roll but a physical hit's lands on a whole number of base points inside the spread, each as
-likely, and then adds the per-level gain, as spell-school hits and heals show (EV-0267): Judgement of
-Fury rolls 120 to 130 and adds 6.06, so it averages 131.06. `Mean()` answers that centre, the base points plus the gain.
+Every roll spreads the base points evenly by `|BasePoints| * Variance/2` either side, rounds to the nearest
+whole number and then adds the per-level gain, so an end inside the spread comes up only for its share of it
+(EV-0045, EV-0267): Judgement of Fury's 125 ± 5.47 lands on 120 to 130, the two ends at 0.97 of a share, and adds
+6.06, so it averages 131.06. `Mean()` answers that centre, the base points plus the gain. Arcane Explosion rank 6's
+242 ± 9.57 lands on 232 to 252, the ends at 0.07 of a share.
 
-The roll covers the whole base points inside `base ± |base| * Variance/2`: the first is the low end
-rounded up, the last the high end rounded down, with a hair of tolerance so an end that is a whole number
-stays on it. Arcane Explosion rank 6's 242 ± 9.57 rolls 233 to 251 (EV-0267) and Explosive Trap rank 3's 229 ± 28
-rolls 201 to 257 (EV-0134). `Min` and `Max` are the game's tooltip range, which rounds the base-point ends to a
+`Min` and `Max` are the game's tooltip range, which rounds the base-point ends to a
 whole number, a base end on a half rounding to the even one; the per-level gain is then added to both
 ends, and `Min` is rounded down and `Max` rounded up, in float32 for the same reason; an effect that does not roll answers its floored amount at both. `Roll` rolls the
 base points where the spell states a spread and answers the average where it does not.

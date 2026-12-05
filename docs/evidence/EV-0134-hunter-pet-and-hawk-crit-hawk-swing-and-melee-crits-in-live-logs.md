@@ -3,7 +3,7 @@
 - Claim: a tamed pet's white swings took none of the crit it inherits from its owner until the hotfix of about 02:10
   UTC on 2026-11-24 and take all of it since, while its abilities take all of it; a tamed pet takes its 10% of the ranged attack power alone, without the weapon part of the attack power a
   hunter's log shows; Predator's Edge reaches Raptor Strike's crit damage bonus twice, compounded; Explosive Trap's
-  first hit rolls its base once a target, over rank 3's 57 whole base points 201 to 257, and its attack power share
+  first hit rolls its base once a target, over rank 3's base points 229 ± 28, and its attack power share
   not at all.
 - Sources: Warcraft Logs, the reports of the hunters on the Forever servers that the sections below name; all fights
 - Game build: 1.60.1.70888 for the reports from 2026-11-10 to 2026-11-12 and 1.60.1.70938 for those from 2026-11-13 to
@@ -278,7 +278,7 @@ t1yGxzP7L3Aa6CQr, vHJNh3nMzypAxG97, xhzFqGmY3P4Nr2QR
 
 ## Count of the 2026-11-10 to 2026-12-05 reports
 
-- Sources: Warcraft Logs, zone 3000: the hunters' Explosive Trap hits in the on-disk streams of reports from 2026-11-10
+- Sources: Warcraft Logs, zone 3000: the hunters' Explosive Trap hits in the reports from 2026-11-10
   to 2026-12-05
 - Game build: 1.60.1.70862 to 1.60.1.71309; the hotfix push each player ran is not recorded
 - Date: 2026-11-10 to 2026-12-05
@@ -289,5 +289,7 @@ attack power, so the spread of first hits within one explosion and one NPC id, e
 ticks, is the base roll's width. About 90% of targets' ticks carry a 1.02 step that the first hit does not take, so
 those groups' multipliers are divided by 1.020 first. Over 554 characters, 7,390 groups and 20,232 hits the width then
 reads 56.9 [56.5, 57.3], 95% over characters; without the step taken out, over 564 characters, 7,662 groups and 20,976
-hits, it reads 55.9 [55.4, 56.3]. 392 groups of talent-pure targets read 57.2. Rank 3's base points 229 ± 28 hold the 57
-whole numbers 201 to 257.
+hits, it reads 55.9 [55.4, 56.3]. 392 groups of talent-pure targets read 57.2. Rank 3's base points 229 ± 28, rounded to
+the nearest whole number, land on 201 to 257 with each end at half a share, the spread of a 56-wide roll; the 57 whole
+numbers each as likely have that of a 57-wide one. Which the count reads turns on the 1.020 step, so it does not tell
+the two apart (EV-0267).

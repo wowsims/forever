@@ -305,8 +305,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-ColdrageDagger-10761"
  value: {
-  dps: 767.92828
-  tps: 569.39905
+  dps: 767.92945
+  tps: 569.39988
   hps: 45.08917
  }
 }
@@ -337,8 +337,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-DarkmoonCard:Maelstrom-19289"
  value: {
-  dps: 869.21975
-  tps: 641.26445
+  dps: 869.21773
+  tps: 641.26302
   hps: 45.00444
  }
 }
@@ -353,8 +353,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-DeadheadBlade-274271"
  value: {
-  dps: 782.25593
-  tps: 579.57432
+  dps: 782.2566
+  tps: 579.5748
   hps: 45.10611
  }
 }
@@ -489,8 +489,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-Enchant:FieryBlaze-36"
  value: {
-  dps: 852.36016
-  tps: 629.29415
+  dps: 852.3605
+  tps: 629.29439
   hps: 45.00444
  }
 }
@@ -889,8 +889,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-GlovesofHolyMight-867"
  value: {
-  dps: 856.5015
-  tps: 632.10427
+  dps: 856.50352
+  tps: 632.1057
   hps: 44.78417
  }
 }
@@ -969,8 +969,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-GryphonRider'sStormhammer-9651"
  value: {
-  dps: 775.04923
-  tps: 574.45492
+  dps: 775.04973
+  tps: 574.45528
   hps: 45.08917
  }
 }
@@ -993,8 +993,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-HammeroftheNorthernWind-810"
  value: {
-  dps: 792.51826
-  tps: 586.85794
+  dps: 792.51658
+  tps: 586.85674
   hps: 45.08917
  }
 }
@@ -1033,8 +1033,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-HeartofWyrmthalak-22321"
  value: {
-  dps: 869.76207
-  tps: 641.64951
+  dps: 869.75837
+  tps: 641.64688
   hps: 45.00444
  }
 }
@@ -1065,8 +1065,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-HighborneResearchTablet-260205"
  value: {
-  dps: 867.46318
-  tps: 640.01729
+  dps: 867.46772
+  tps: 640.02051
   hps: 45.00444
  }
 }
@@ -1361,8 +1361,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-MasterworkStormhammer-12794"
  value: {
-  dps: 795.33375
-  tps: 588.85693
+  dps: 795.33442
+  tps: 588.85741
   hps: 45.08917
  }
 }
@@ -1417,8 +1417,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-OrbofFire-12805"
  value: {
-  dps: 861.69442
-  tps: 635.92147
+  dps: 861.69458
+  tps: 635.92159
   hps: 45.00444
  }
 }
@@ -1521,8 +1521,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-Satyr'sLash-17752"
  value: {
-  dps: 781.24611
-  tps: 578.85735
+  dps: 781.24326
+  tps: 578.85532
   hps: 45.10611
  }
 }
@@ -1569,8 +1569,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-Shadowblade-2163"
  value: {
-  dps: 796.44718
-  tps: 589.83142
+  dps: 796.44752
+  tps: 589.83166
   hps: 45.41111
  }
 }
@@ -1585,16 +1585,16 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-ShardoftheFallenStar-21891"
  value: {
-  dps: 863.67806
-  tps: 637.32986
+  dps: 863.6784
+  tps: 637.3301
   hps: 45.00444
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-ShimmeringPlatinumWarhammer-15418"
  value: {
-  dps: 858.09421
-  tps: 633.41686
+  dps: 858.09035
+  tps: 633.41412
   hps: 45.08917
  }
 }
@@ -1649,24 +1649,24 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-StormshroudArmor"
  value: {
-  dps: 816.45574
-  tps: 604.174
+  dps: 816.45793
+  tps: 604.17555
   hps: 45.76694
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-Sulfuras,HandofRagnaros-17182"
  value: {
-  dps: 912.49926
-  tps: 672.04444
+  dps: 912.50212
+  tps: 672.04647
   hps: 45.08917
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-SulfuronHammer-17193"
  value: {
-  dps: 861.98883
-  tps: 636.18204
+  dps: 861.98799
+  tps: 636.18144
   hps: 45.08917
  }
 }
@@ -1745,8 +1745,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-TaranIcebreaker-2915"
  value: {
-  dps: 842.70587
-  tps: 622.49113
+  dps: 842.70771
+  tps: 622.49245
   hps: 45.08917
  }
 }
@@ -1849,8 +1849,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-TheLobotomizer-19324"
  value: {
-  dps: 798.19362
-  tps: 590.88744
+  dps: 798.19379
+  tps: 590.88756
   hps: 45.08917
  }
 }
@@ -1953,8 +1953,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-VolcanicArmor"
  value: {
-  dps: 770.81891
-  tps: 571.26922
+  dps: 770.81992
+  tps: 571.26994
   hps: 44.73333
  }
 }

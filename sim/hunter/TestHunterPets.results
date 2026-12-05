@@ -57,1304 +57,1304 @@ character_stats_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-AdaptiveCombatAssistant-272437"
  value: {
-  dps: 694.70463
-  tps: 452.56262
-  dtps: 4.60312
+  dps: 694.70073
+  tps: 452.55872
+  dtps: 4.60337
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Admiral'sHat-10030"
  value: {
-  dps: 672.3667
-  tps: 437.22917
-  dtps: 4.29154
+  dps: 672.36374
+  tps: 437.22607
+  dtps: 4.29106
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Alcor'sSunrazor-14555"
  value: {
-  dps: 673.37328
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 673.37094
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Angerforge'sBattleAxe-11816"
  value: {
-  dps: 687.66923
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 687.66752
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-AnkhofLife-1713"
  value: {
-  dps: 692.15912
-  tps: 453.67725
-  dtps: 4.31583
+  dps: 692.15709
+  tps: 453.67509
+  dtps: 4.31609
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Annihilator-12798"
  value: {
-  dps: 675.02729
-  tps: 441.25538
-  dtps: 4.3878
+  dps: 675.02496
+  tps: 441.25277
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-ArcaneInfusedGem-19336"
  value: {
-  dps: 693.26335
-  tps: 454.7105
-  dtps: 4.52098
+  dps: 693.26288
+  tps: 454.71017
+  dtps: 4.52073
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-ArcaniteChampion-12790"
  value: {
-  dps: 688.92497
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 688.92326
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-ArenaGrandMaster-19024"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-ArgentAvenger-13246"
  value: {
-  dps: 674.90416
-  tps: 441.25538
-  dtps: 4.3878
+  dps: 674.90182
+  tps: 441.25277
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-AxeofInevitableRuin-274484"
  value: {
-  dps: 685.28513
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 685.28342
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-AxeoftheDeepWoods-811"
  value: {
-  dps: 672.52742
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 672.52508
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BadgeoftheSwarmguard-21670"
  value: {
-  dps: 700.30811
-  tps: 461.9605
-  dtps: 4.24666
+  dps: 700.30578
+  tps: 461.95816
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BarbaricBelt-4264"
  value: {
-  dps: 684.52287
-  tps: 446.60318
-  dtps: 4.44176
+  dps: 684.52085
+  tps: 446.60088
+  dtps: 4.44102
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BarmanShanker-12791"
  value: {
-  dps: 671.44785
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 671.44552
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BarovianFamilySword-14541"
  value: {
-  dps: 688.55771
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 688.556
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Beastmaster'sCap-226887"
  value: {
-  dps: 691.25566
-  tps: 450.04088
+  dps: 691.2527
+  tps: 450.0382
   dtps: 4.89329
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Beastmaster'sGauntlets-226883"
  value: {
-  dps: 688.49722
-  tps: 447.98593
-  dtps: 4.35091
+  dps: 688.49348
+  tps: 447.98205
+  dtps: 4.35136
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Beastmaster'sTreads-226881"
  value: {
-  dps: 700.36771
-  tps: 453.43767
-  dtps: 4.71028
+  dps: 700.36569
+  tps: 453.43551
+  dtps: 4.70979
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BeastmasterArmor"
  value: {
-  dps: 667.40328
-  tps: 428.94196
-  dtps: 3.32167
+  dps: 667.39892
+  tps: 428.93801
+  dtps: 3.32108
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BeaststalkerArmor"
  value: {
-  dps: 627.29433
-  tps: 406.51428
-  dtps: 1.76085
+  dps: 627.29074
+  tps: 406.51098
+  dtps: 1.76133
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BehemothBones-280065"
  value: {
-  dps: 698.32403
-  tps: 458.90771
-  dtps: 4.24666
+  dps: 698.32169
+  tps: 458.90537
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BlackDragonMail"
  value: {
-  dps: 666.26614
-  tps: 432.8038
-  dtps: 4.24644
+  dps: 666.26349
+  tps: 432.80129
+  dtps: 4.2465
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BlackGraspoftheDestroyer-22194"
  value: {
-  dps: 685.84924
-  tps: 448.97329
-  dtps: 3.20274
+  dps: 685.84487
+  tps: 448.96934
+  dtps: 3.20286
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BlackMenace-6831"
  value: {
-  dps: 669.96697
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 669.96463
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BlackbladeofShahram-12592"
  value: {
-  dps: 690.14978
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 690.14806
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BlackhandDoomsaw-12583"
  value: {
-  dps: 688.96353
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 688.96182
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BladeofEternalDarkness-17780"
  value: {
-  dps: 669.17235
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 669.17001
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BladeofHanna-2801"
  value: {
-  dps: 690.32928
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 690.32756
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BladeoftheWretched-10803"
  value: {
-  dps: 671.27758
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 671.27524
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BlazefuryMedallion-17111"
  value: {
-  dps: 692.72348
-  tps: 454.36706
-  dtps: 4.21121
+  dps: 692.72068
+  tps: 454.36425
+  dtps: 4.21124
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BlazingEmblem-2802"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BlazingRapier-12777"
  value: {
-  dps: 671.57427
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 671.57193
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Blight-7959"
  value: {
-  dps: 686.64251
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 686.64079
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BloodGuard'sChainGauntlets-16530"
  value: {
-  dps: 682.20628
-  tps: 444.87832
-  dtps: 4.48406
+  dps: 682.20254
+  tps: 444.87472
+  dtps: 4.48447
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BloodGuard'sChainVices-22862"
  value: {
-  dps: 688.21121
-  tps: 450.26801
-  dtps: 4.41487
+  dps: 688.20669
+  tps: 450.26349
+  dtps: 4.41518
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BloodTalon-12795"
  value: {
-  dps: 672.03965
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 672.03731
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BloodTigerHarness"
  value: {
-  dps: 657.86573
-  tps: 426.45373
-  dtps: 4.59516
+  dps: 657.86245
+  tps: 426.45046
+  dtps: 4.59473
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Bloodfist-11744"
  value: {
-  dps: 673.66973
-  tps: 440.95439
-  dtps: 4.3878
+  dps: 673.66739
+  tps: 440.95177
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BloodmailRegalia"
  value: {
-  dps: 643.13139
-  tps: 414.55569
-  dtps: 4.41269
+  dps: 643.12874
+  tps: 414.55304
+  dtps: 4.41338
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Bloodrazor-809"
  value: {
-  dps: 675.20716
-  tps: 442.15837
-  dtps: 4.3878
+  dps: 675.20482
+  tps: 442.15575
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BloodsoulEmbrace"
  value: {
-  dps: 661.48713
-  tps: 427.29588
-  dtps: 4.53267
+  dps: 661.48432
+  tps: 427.2928
+  dtps: 4.53185
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BloodvineGarb"
  value: {
-  dps: 647.11603
-  tps: 418.06012
-  dtps: 4.7091
+  dps: 647.11448
+  tps: 418.05843
+  dtps: 4.70853
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BludgeonoftheGrinningDog-10627"
  value: {
-  dps: 686.16135
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 686.15964
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BlueDragonMail"
  value: {
-  dps: 634.35573
-  tps: 410.80962
-  dtps: 4.34153
+  dps: 634.35463
+  tps: 410.80853
+  dtps: 4.34109
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BlunderflameBoneBow-275439"
  value: {
-  dps: 685.62822
-  tps: 447.15943
-  dtps: 4.37584
+  dps: 685.63243
+  tps: 447.1635
+  dtps: 4.37648
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Bolt'sChargedEyeball-280032"
  value: {
-  dps: 697.99841
-  tps: 459.6508
-  dtps: 4.22842
+  dps: 697.99608
+  tps: 459.64846
+  dtps: 4.22821
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BowofSearingArrows-2825"
  value: {
-  dps: 688.5109
-  tps: 448.11328
-  dtps: 4.17197
+  dps: 688.51355
+  tps: 448.11607
+  dtps: 4.17235
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BrainHacker-1263"
  value: {
-  dps: 696.81793
-  tps: 452.38374
-  dtps: 4.83688
+  dps: 696.81497
+  tps: 452.38078
+  dtps: 4.8364
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BristleconeCloak-275833"
  value: {
-  dps: 685.90522
-  tps: 446.90923
-  dtps: 4.64908
+  dps: 685.90351
+  tps: 446.90738
+  dtps: 4.64859
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-BrushCutter-274265"
  value: {
-  dps: 670.89059
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 670.88825
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-CadaverousGarb"
  value: {
-  dps: 641.56575
-  tps: 418.60985
-  dtps: 4.69371
+  dps: 641.56295
+  tps: 418.60677
+  dtps: 4.69323
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 699.75746
-  tps: 461.40985
-  dtps: 4.25806
+  dps: 699.7531
+  tps: 461.40549
+  dtps: 4.25783
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Champion'sPursuance"
  value: {
-  dps: 679.60811
-  tps: 439.12026
-  dtps: 4.05515
+  dps: 679.60484
+  tps: 439.11713
+  dtps: 4.05432
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Champion'sPursuit"
  value: {
-  dps: 633.51874
-  tps: 412.69791
-  dtps: 4.11603
+  dps: 633.51718
+  tps: 412.69621
+  dtps: 4.11618
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-ClaymoreofTwoMoons-280080"
  value: {
-  dps: 687.84274
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 687.84103
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-CleverHat-18308"
  value: {
-  dps: 675.27178
-  tps: 422.5864
-  dtps: 4.51798
+  dps: 675.26882
+  tps: 422.58342
+  dtps: 4.51711
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-CloakofFire-14134"
  value: {
-  dps: 685.90522
-  tps: 446.90923
-  dtps: 4.64908
+  dps: 685.90351
+  tps: 446.90738
+  dtps: 4.64859
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-CloakofFlames-3475"
  value: {
-  dps: 690.59326
-  tps: 449.20575
+  dps: 690.59045
+  tps: 449.20308
   dtps: 4.74838
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-ColdBasiliskEye-5079"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-ColdrageDagger-10761"
  value: {
-  dps: 669.82249
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 669.82016
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-CremationLongbow-275441"
  value: {
-  dps: 690.24256
-  tps: 448.58207
-  dtps: 4.59817
+  dps: 690.23975
+  tps: 448.57926
+  dtps: 4.59863
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-CryptstalkerArmor"
  value: {
-  dps: 770.50668
-  tps: 504.5686
+  dps: 770.49967
+  tps: 504.56159
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Dal'Rend'sArms"
  value: {
-  dps: 689.4984
-  tps: 450.14342
-  dtps: 4.82197
+  dps: 689.49575
+  tps: 450.14077
+  dtps: 4.82148
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-DarkmistDirk-285102"
  value: {
-  dps: 670.20963
-  tps: 440.3524
-  dtps: 4.3878
+  dps: 670.20729
+  tps: 440.34978
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-DarkmoonCard:BlueDragon-19288"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-DarkmoonCard:Heroism-19287"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-DarkmoonCard:Maelstrom-19289"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Darkspear-12802"
  value: {
-  dps: 688.36261
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 688.36089
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Darrowspike-13984"
  value: {
-  dps: 672.49531
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 672.49297
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-DazzlingLongsword-869"
  value: {
-  dps: 670.37262
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 670.37028
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-DeadheadBlade-274271"
  value: {
-  dps: 673.9091
-  tps: 440.58448
-  dtps: 4.64908
+  dps: 673.90739
+  tps: 440.58263
+  dtps: 4.64859
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Defender'sGripStabilizer-272440"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-DefiasEnforcer'sGarb"
  value: {
-  dps: 633.27262
-  tps: 407.63662
-  dtps: 4.59385
+  dps: 633.26903
+  tps: 407.63318
+  dtps: 4.59364
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Defiler'sTalisman-20072"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Defiler'sTalisman-21115"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Defiler'sTalisman-21116"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Demonfork-12621"
  value: {
-  dps: 671.97416
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 671.97182
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Demonshear-13348"
  value: {
-  dps: 688.92328
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 688.92157
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Destiny-647"
  value: {
-  dps: 688.93925
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 688.93754
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-DevilsaurArmor"
  value: {
-  dps: 691.06665
-  tps: 451.05996
-  dtps: 4.64908
+  dps: 691.06494
+  tps: 451.05811
+  dtps: 4.64859
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-DiabolicSkiver-9475"
  value: {
-  dps: 686.50708
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 686.50537
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Doombringer-13053"
  value: {
-  dps: 688.40163
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 688.39991
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-DormantHeartoftheMountain-249473"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.14799
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.14776
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-DraconicInfusedEmblem-22268"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Dragon'sCall-10847"
  value: {
-  dps: 672.50976
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 672.50742
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-DragonscaleBreastplate-8367"
  value: {
-  dps: 669.36823
-  tps: 435.29776
-  dtps: 4.42798
+  dps: 669.36683
+  tps: 435.29622
+  dtps: 4.42721
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-DrakefangButcher-12463"
  value: {
-  dps: 687.1992
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 687.19748
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-DreadfrostSaber-274603"
  value: {
-  dps: 669.49742
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 669.49508
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-DreadmistRaiment"
  value: {
-  dps: 568.27947
-  tps: 362.2991
+  dps: 568.27729
+  tps: 362.29664
   dtps: 2.39734
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-DwarvenHandCannon-2099"
  value: {
-  dps: 701.42532
-  tps: 460.72628
-  dtps: 4.3406
+  dps: 701.42517
+  tps: 460.7264
+  dtps: 4.34143
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-EarthenSigil-20525"
  value: {
-  dps: 692.16402
-  tps: 454.68278
-  dtps: 4.27913
+  dps: 692.16153
+  tps: 454.68029
+  dtps: 4.27916
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Earthstrike-21180"
  value: {
-  dps: 703.66877
-  tps: 464.30953
-  dtps: 4.24666
+  dps: 703.66643
+  tps: 464.30719
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-EateroftheDead-10805"
  value: {
-  dps: 674.23413
-  tps: 441.55638
-  dtps: 4.3878
+  dps: 674.2318
+  tps: 441.55376
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-EbonHiltofMarduk-14576"
  value: {
-  dps: 671.96556
-  tps: 434.89647
-  dtps: 4.3878
+  dps: 671.96322
+  tps: 434.89387
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-EidolonTalisman-18340"
  value: {
-  dps: 686.95592
-  tps: 449.98336
-  dtps: 4.19093
+  dps: 686.95342
+  tps: 449.98073
+  dtps: 4.19044
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-ElectrifiedDagger-19100"
  value: {
-  dps: 678.96262
-  tps: 442.79404
-  dtps: 4.66993
+  dps: 678.96091
+  tps: 442.79219
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Enchant2HWeapon-GrandArcanist-7941"
  value: {
-  dps: 686.4935
-  tps: 448.47927
-  dtps: 4.3878
+  dps: 686.49116
+  tps: 448.47665
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Enchant:FieryBlaze-36"
  value: {
-  dps: 686.4935
-  tps: 448.47927
-  dtps: 4.3878
+  dps: 686.49116
+  tps: 448.47665
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-EnchantChest-Absorption-8220"
  value: {
-  dps: 697.48242
-  tps: 456.02214
-  dtps: 4.6151
+  dps: 697.48071
+  tps: 456.02043
+  dtps: 4.61462
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-EnchantChest-LesserAbsorption-63"
  value: {
-  dps: 697.48242
-  tps: 456.02214
-  dtps: 4.6151
+  dps: 697.48071
+  tps: 456.02043
+  dtps: 4.61462
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-EnchantChest-MinorAbsorption-44"
  value: {
-  dps: 697.48242
-  tps: 456.02214
-  dtps: 4.6151
+  dps: 697.48071
+  tps: 456.02043
+  dtps: 4.61462
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-EnchantChest-Retricutioner-7223"
  value: {
-  dps: 697.48242
-  tps: 456.02214
-  dtps: 4.6151
+  dps: 697.48071
+  tps: 456.02043
+  dtps: 4.61462
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-EnchantCloak-Subtlety-2621"
  value: {
-  dps: 698.03901
-  tps: 447.58215
-  dtps: 4.66993
+  dps: 698.03729
+  tps: 447.58033
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-EnchantGloves-Threat-2613"
  value: {
-  dps: 695.0372
-  tps: 462.76566
-  dtps: 4.66993
+  dps: 695.03548
+  tps: 462.76377
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-EnchantWeapon-Crusader-1900"
  value: {
-  dps: 686.4935
-  tps: 448.47927
-  dtps: 4.3878
+  dps: 686.49116
+  tps: 448.47665
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-EnchantWeapon-FieryWeapon-803"
  value: {
-  dps: 686.4935
-  tps: 448.47927
-  dtps: 4.3878
+  dps: 686.49116
+  tps: 448.47665
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-EnchantWeapon-GrandSorcerer-7942"
  value: {
-  dps: 686.4935
-  tps: 448.47927
-  dtps: 4.3878
+  dps: 686.49116
+  tps: 448.47665
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-EnchantWeapon-IcyChill-1894"
  value: {
-  dps: 686.4935
-  tps: 448.47927
-  dtps: 4.3878
+  dps: 686.49116
+  tps: 448.47665
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-EnchantWeapon-Insight-8216"
  value: {
-  dps: 686.44754
-  tps: 448.33379
-  dtps: 4.53444
+  dps: 686.44629
+  tps: 448.33255
+  dtps: 4.53355
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-EnchantWeapon-LesserBeastslayer-853"
  value: {
-  dps: 686.4935
-  tps: 448.47927
-  dtps: 4.3878
+  dps: 686.49116
+  tps: 448.47665
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-EnchantWeapon-LesserElementalSlayer-854"
  value: {
-  dps: 686.4935
-  tps: 448.47927
-  dtps: 4.3878
+  dps: 686.49116
+  tps: 448.47665
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-EnchantWeapon-Lifestealing-1898"
  value: {
-  dps: 686.4935
-  tps: 448.47927
-  dtps: 4.3878
+  dps: 686.49116
+  tps: 448.47665
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-EnchantWeapon-MinorBeastslayer-249"
  value: {
-  dps: 686.4935
-  tps: 448.47927
-  dtps: 4.3878
+  dps: 686.49116
+  tps: 448.47665
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-EnchantWeapon-Recovery-8721"
  value: {
-  dps: 686.4935
-  tps: 448.47927
-  dtps: 4.3878
+  dps: 686.49116
+  tps: 448.47665
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-EnchantWeapon-Revelation-8217"
  value: {
-  dps: 687.24191
-  tps: 449.22768
-  dtps: 4.3878
+  dps: 687.23957
+  tps: 449.22506
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-EssenceofthePureFlame-18815"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-EverlookDeliveryBot-274760"
  value: {
-  dps: 694.82035
-  tps: 456.47274
-  dtps: 4.24666
+  dps: 694.81801
+  tps: 456.4704
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-EverlookPathcarver-274759"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-EyeofDiminution-23001"
  value: {
-  dps: 705.69882
-  tps: 459.86517
-  dtps: 4.83688
+  dps: 705.69585
+  tps: 459.86221
+  dtps: 4.8364
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-EyeofMoam-21473"
  value: {
-  dps: 693.32166
-  tps: 454.97404
-  dtps: 4.27482
+  dps: 693.31905
+  tps: 454.97144
+  dtps: 4.27459
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-EyeoftheBeast-13968"
  value: {
-  dps: 692.52243
-  tps: 454.17482
-  dtps: 4.552
+  dps: 692.51963
+  tps: 454.17201
+  dtps: 4.55167
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-EyeoftheDead-23047"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-FangoftheCrystalSpider-13218"
  value: {
-  dps: 672.27408
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 672.27174
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Felstriker-12590"
  value: {
-  dps: 673.41741
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 673.41507
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Ferra'sCollar-18355"
  value: {
-  dps: 695.72977
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 695.72743
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-FetishofChitinousSpikes-21488"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-FetishoftheSandReaver-21647"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-FieldMarshal'sPursuit"
  value: {
-  dps: 656.07159
-  tps: 429.66704
-  dtps: 4.13889
+  dps: 656.07034
+  tps: 429.66551
+  dtps: 4.13882
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-FieryWarAxe-870"
  value: {
-  dps: 685.99532
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 685.99361
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Firebreather-10797"
  value: {
-  dps: 671.17204
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 671.1697
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-FlameSearedSignet-282080"
  value: {
-  dps: 689.42466
-  tps: 449.98179
-  dtps: 4.75117
+  dps: 689.42388
+  tps: 449.9806
+  dtps: 4.74986
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-FlameWalkers-18047"
  value: {
-  dps: 679.70571
-  tps: 442.43703
-  dtps: 4.30332
+  dps: 679.70306
+  tps: 442.4341
+  dtps: 4.30259
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-FlameWrath-11809"
  value: {
-  dps: 687.69215
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 687.69044
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-FlamebreakTalisman-280071"
  value: {
-  dps: 695.33668
-  tps: 455.67112
-  dtps: 4.2668
+  dps: 695.33418
+  tps: 455.66877
+  dtps: 4.26709
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-FlurryAxe-871"
  value: {
-  dps: 671.19502
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 671.19268
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-ForceofWill-11810"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-FreezingBand-942"
  value: {
-  dps: 689.42466
-  tps: 449.98179
-  dtps: 4.75117
+  dps: 689.42388
+  tps: 449.9806
+  dtps: 4.74986
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Frostguard-12797"
  value: {
-  dps: 672.51595
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 672.51361
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-FrozenHeartoftheMountain-249469"
  value: {
-  dps: 697.89615
-  tps: 455.38184
-  dtps: 4.73967
+  dps: 697.89351
+  tps: 455.37905
+  dtps: 4.73885
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Gahz'rillaFang-9467"
  value: {
-  dps: 670.5208
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 670.51846
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Galgann'sFireblaster-9412"
  value: {
-  dps: 683.41412
-  tps: 444.14831
-  dtps: 4.07562
+  dps: 683.41365
+  tps: 444.14757
+  dtps: 4.0754
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-GarboftheUndeadSlayer"
  value: {
-  dps: 683.62782
-  tps: 446.30175
-  dtps: 4.31957
+  dps: 683.62424
+  tps: 446.29831
+  dtps: 4.31988
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-GatorbiteAxe-17730"
  value: {
-  dps: 687.16758
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 687.16587
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-GauntletsoftheSea-8346"
  value: {
-  dps: 681.09267
-  tps: 443.92726
-  dtps: 4.37172
+  dps: 681.08909
+  tps: 443.92395
+  dtps: 4.37203
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-General'sChainGloves-16571"
  value: {
-  dps: 696.29294
-  tps: 456.75997
-  dtps: 4.39835
+  dps: 696.2892
+  tps: 456.75623
+  dtps: 4.39867
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-GirdleofReprisal-11861"
  value: {
-  dps: 684.52287
-  tps: 446.60318
-  dtps: 4.44176
+  dps: 684.52085
+  tps: 446.60088
+  dtps: 4.44102
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-GlacialBlade-19099"
  value: {
-  dps: 678.96262
-  tps: 442.79404
-  dtps: 4.66993
+  dps: 678.96091
+  tps: 442.79219
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-GlimmeringMithrilInsignia-10418"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-GlovesofHolyMight-867"
  value: {
-  dps: 686.78079
-  tps: 449.73876
-  dtps: 4.81466
+  dps: 686.77892
+  tps: 449.7373
+  dtps: 4.8148
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Glutton'sCleaver-10772"
  value: {
-  dps: 669.76831
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 669.76598
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-GlyphofDeflection-23040"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-GnomishBattleChicken-10725"
  value: {
-  dps: 715.55724
-  tps: 451.41991
-  dtps: 4.22039
+  dps: 715.55521
+  tps: 451.41802
+  dtps: 4.22018
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-GnomishHarmPreventionBelt-10721"
  value: {
-  dps: 684.52287
-  tps: 446.60318
-  dtps: 4.44176
+  dps: 684.52085
+  tps: 446.60088
+  dtps: 4.44102
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-GoblinConstructionHelmet-10543"
  value: {
-  dps: 672.3667
-  tps: 437.22917
-  dtps: 4.29154
+  dps: 672.36374
+  tps: 437.22607
+  dtps: 4.29106
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-GoldenBanana-270226"
  value: {
-  dps: 693.24664
-  tps: 454.40117
-  dtps: 4.18214
+  dps: 693.24399
+  tps: 454.39866
+  dtps: 4.18243
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-GravestoneWarAxe-13983"
  value: {
-  dps: 688.7643
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 688.76258
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-GreenDragonMail"
  value: {
-  dps: 623.71683
-  tps: 402.0864
-  dtps: 4.55259
+  dps: 623.71605
+  tps: 402.0852
+  dtps: 4.55185
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-GrimReaper-13054"
  value: {
-  dps: 684.95266
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 684.95094
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-GutRipper-2164"
  value: {
-  dps: 670.88199
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 670.87965
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Hameya'sSlayer-15814"
  value: {
-  dps: 671.28532
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 671.28298
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-HandofJustice-11815"
  value: {
-  dps: 694.34227
-  tps: 455.61747
-  dtps: 4.24666
+  dps: 694.33993
+  tps: 455.61513
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-HanzoSword-8190"
  value: {
-  dps: 671.41174
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 671.4094
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
@@ -1362,2074 +1362,2074 @@ dps_results: {
  value: {
   dps: 690.33585
   tps: 452.35058
-  dtps: 5.10502
+  dtps: 5.10456
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-HeartoftheScale-13164"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-HeartseekingCrossbow-13040"
  value: {
-  dps: 687.96006
-  tps: 446.85631
-  dtps: 4.58293
+  dps: 687.96115
+  tps: 446.85754
+  dtps: 4.58387
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Hedgecutter-18498"
  value: {
-  dps: 672.0923
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 672.08996
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-HelmofFire-8348"
  value: {
-  dps: 683.26412
-  tps: 446.84352
-  dtps: 4.78318
+  dps: 683.26162
+  tps: 446.84103
+  dtps: 4.78282
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-HibernationCrystal-20636"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-HighborneResearchTablet-260205"
  value: {
-  dps: 699.22893
-  tps: 460.68727
-  dtps: 4.31199
+  dps: 699.2336
+  tps: 460.69208
+  dtps: 4.31171
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-HookfangShanker-11635"
  value: {
-  dps: 671.27758
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 671.27524
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Hurricane-2824"
  value: {
-  dps: 699.55093
-  tps: 457.6255
-  dtps: 4.65827
+  dps: 699.55482
+  tps: 457.62953
+  dtps: 4.65787
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-IcebladeHacker-13952"
  value: {
-  dps: 667.92624
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 667.9239
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-InfernalLasso-219345"
  value: {
-  dps: 695.24235
-  tps: 456.89473
-  dtps: 4.15146
+  dps: 695.23939
+  tps: 456.89177
+  dtps: 4.15112
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-IronShieldSpike-43"
  value: {
-  dps: 686.4935
-  tps: 448.47927
-  dtps: 4.3878
+  dps: 686.49116
+  tps: 448.47665
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-IronfeatherArmor"
  value: {
-  dps: 658.62136
-  tps: 427.00041
-  dtps: 4.40453
+  dps: 658.61793
+  tps: 426.99698
+  dtps: 4.40411
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Jang'thrazetheProtector-11086"
  value: {
-  dps: 670.7806
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 670.77826
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Jom-jom'sGabbar-274952"
  value: {
-  dps: 668.78454
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 668.78221
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-JomGabbar-23570"
  value: {
-  dps: 706.69047
-  tps: 467.03376
-  dtps: 4.24666
+  dps: 706.68813
+  tps: 467.03143
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Julie'sDagger-6660"
  value: {
-  dps: 671.45619
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 671.45385
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-KangtheDecapitator-2291"
  value: {
-  dps: 687.51281
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 687.5111
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-KerisofZul'Serak-12582"
  value: {
-  dps: 672.08596
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 672.08362
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-KindlingStave-11750"
  value: {
-  dps: 694.27683
-  tps: 454.36371
-  dtps: 4.83688
+  dps: 694.27387
+  tps: 454.36075
+  dtps: 4.8364
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-KissoftheSpider-22954"
  value: {
-  dps: 720.58519
-  tps: 467.51456
-  dtps: 5.01397
+  dps: 720.58363
+  tps: 467.51355
+  dtps: 5.01374
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Knight-Lieutenant'sChainGauntlets-16403"
  value: {
-  dps: 682.20628
-  tps: 444.87832
-  dtps: 4.48406
+  dps: 682.20254
+  tps: 444.87472
+  dtps: 4.48447
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Knight-Lieutenant'sChainVices-23279"
  value: {
-  dps: 688.21121
-  tps: 450.26801
-  dtps: 4.41487
+  dps: 688.20669
+  tps: 450.26349
+  dtps: 4.41518
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-LieutenantCommander'sPursuance"
  value: {
-  dps: 679.60811
-  tps: 439.12026
-  dtps: 4.05515
+  dps: 679.60484
+  tps: 439.11713
+  dtps: 4.05432
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-LieutenantCommander'sPursuit"
  value: {
-  dps: 633.51874
-  tps: 412.69791
-  dtps: 4.11603
+  dps: 633.51718
+  tps: 412.69621
+  dtps: 4.11618
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-LifeforceDirk-10750"
  value: {
-  dps: 671.32595
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 671.32361
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Lifestone-833"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Linken'sBoomerang-11905"
  value: {
-  dps: 686.8941
-  tps: 448.145
-  dtps: 4.87924
+  dps: 686.89441
+  tps: 448.14559
+  dtps: 4.87952
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Linken'sSwordofMastery-11902"
  value: {
-  dps: 671.54417
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 671.54183
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Loatheb'sReflection-23042"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.06351
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.06328
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-LordGeneral'sSword-11817"
  value: {
-  dps: 671.53954
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 671.5372
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-LuckyShovelnoseTuft-280060"
  value: {
-  dps: 692.1529
-  tps: 453.75219
-  dtps: 4.31402
+  dps: 692.15087
+  tps: 453.75003
+  dtps: 4.31427
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Magister'sRegalia"
  value: {
-  dps: 574.34675
-  tps: 367.38939
-  dtps: 2.64741
+  dps: 574.34426
+  tps: 367.38703
+  dtps: 2.64716
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-MajorRecombobulator-18637"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-MarkofResolution-17759"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-MarkofTyranny-13966"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-MarkoftheChosen-17774"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-MarkoftheDragonLord-13143"
  value: {
-  dps: 689.42466
-  tps: 449.98179
-  dtps: 4.75117
+  dps: 689.42388
+  tps: 449.9806
+  dtps: 4.74986
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-MarkoftheRedFlight-282778"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Marshal'sChainGrips-16463"
  value: {
-  dps: 696.29294
-  tps: 456.75997
-  dtps: 4.39835
+  dps: 696.2892
+  tps: 456.75623
+  dtps: 4.39867
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-MindtapTalisman-18371"
  value: {
-  dps: 688.30786
-  tps: 448.76714
+  dps: 688.30334
+  tps: 448.76262
   dtps: 0.48014
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-MithrilShieldSpike-463"
  value: {
-  dps: 686.4935
-  tps: 448.47927
-  dtps: 4.3878
+  dps: 686.49116
+  tps: 448.47665
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-MoltenHeartoftheMountain-249470"
  value: {
-  dps: 694.11936
-  tps: 455.69055
-  dtps: 4.14799
+  dps: 694.11703
+  tps: 455.68821
+  dtps: 4.14776
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Mutilator-12469"
  value: {
-  dps: 686.16649
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 686.16478
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Naglering-11669"
  value: {
-  dps: 689.42466
-  tps: 449.98179
-  dtps: 4.75117
+  dps: 689.42388
+  tps: 449.9806
+  dtps: 4.74986
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-NecropileRaiment"
  value: {
-  dps: 611.70013
-  tps: 393.90745
-  dtps: 4.25677
+  dps: 611.69623
+  tps: 393.90411
+  dtps: 4.2566
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Nightblade-1982"
  value: {
-  dps: 686.65348
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 686.65176
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Nightfall-19169"
  value: {
-  dps: 691.80428
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 691.80256
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-ObsidianMailTunic-22191"
  value: {
-  dps: 689.75783
-  tps: 450.00405
-  dtps: 4.7643
+  dps: 689.7569
+  tps: 450.00298
+  dtps: 4.76285
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-OrbofFire-12805"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-PendulumofDoom-9425"
  value: {
-  dps: 685.65844
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 685.65672
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-PetrifiedScarab-21685"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-PhantomBlade-7961"
  value: {
-  dps: 670.58099
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 670.57866
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Predator'sArmor"
  value: {
-  dps: 684.63308
-  tps: 448.81173
-  dtps: 3.76649
+  dps: 684.6323
+  tps: 448.81109
+  dtps: 3.76601
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-PremierChainGauntlets-272495"
  value: {
-  dps: 687.85689
-  tps: 450.09302
-  dtps: 4.37172
+  dps: 687.85299
+  tps: 450.0894
+  dtps: 4.37203
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-PremierChainmailGauntlets-272715"
  value: {
-  dps: 687.85689
-  tps: 450.09302
-  dtps: 4.37172
+  dps: 687.85299
+  tps: 450.0894
+  dtps: 4.37203
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-PremierChampion'sChainGloves-272536"
  value: {
-  dps: 689.89881
-  tps: 451.83586
-  dtps: 4.40921
+  dps: 689.89476
+  tps: 451.83195
+  dtps: 4.40952
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-PremierLieutenantCommander'sChainmailGrips-272772"
  value: {
-  dps: 689.89881
-  tps: 451.83586
-  dtps: 4.40921
+  dps: 689.89476
+  tps: 451.83195
+  dtps: 4.40952
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Prismcharm-15867"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-RaggedJohn'sNeverendingCup-15873"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Ravager-7717"
  value: {
-  dps: 685.31115
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 685.30943
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-RegaliaofUndeadCleansing"
  value: {
-  dps: 680.26194
-  tps: 443.52977
-  dtps: 4.31957
+  dps: 680.25851
+  tps: 443.52648
+  dtps: 4.31988
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Renataki'sCharmofBeasts-19953"
  value: {
-  dps: 692.12045
-  tps: 453.6453
-  dtps: 4.35713
+  dps: 692.11889
+  tps: 453.64388
+  dtps: 4.35675
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-RiderofthePlaguelands"
  value: {
-  dps: 659.65413
-  tps: 429.78807
-  dtps: 4.63285
+  dps: 659.65101
+  tps: 429.78509
+  dtps: 4.63174
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-RingofSaviors-1447"
  value: {
-  dps: 689.42466
-  tps: 449.98179
-  dtps: 4.75117
+  dps: 689.42388
+  tps: 449.9806
+  dtps: 4.74986
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Ripsaw-9478"
  value: {
-  dps: 672.58305
-  tps: 440.65339
-  dtps: 4.3878
+  dps: 672.58071
+  tps: 440.65078
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Rivenspike-13286"
  value: {
-  dps: 671.79535
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 671.79301
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Rot-CoveredHarpoon-274963"
  value: {
-  dps: 683.9813
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 683.97959
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Sang'thrazetheDeflector-9379"
  value: {
-  dps: 670.74034
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 670.73801
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Satyr'sLash-17752"
  value: {
-  dps: 673.76692
-  tps: 440.58448
-  dtps: 4.64908
+  dps: 673.76521
+  tps: 440.58263
+  dtps: 4.64859
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-ScentedRunewoodBrooch-269741"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-SearingNeedle-12531"
  value: {
-  dps: 670.88199
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 670.87965
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-SecondWind-11819"
  value: {
-  dps: 692.16402
-  tps: 455.25954
-  dtps: 4.27913
+  dps: 692.16153
+  tps: 455.25705
+  dtps: 4.27916
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-SerenityField-272439"
  value: {
-  dps: 692.1751
-  tps: 453.77626
-  dtps: 4.19855
+  dps: 692.17307
+  tps: 453.77423
+  dtps: 4.19858
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-SerpentSlicer-13035"
  value: {
-  dps: 670.64601
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 670.64367
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-SerpentbaneCrown-274609"
  value: {
-  dps: 667.32783
-  tps: 434.0033
-  dtps: 4.02935
+  dps: 667.32456
+  tps: 433.99975
+  dtps: 4.02989
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Shadowblade-2163"
  value: {
-  dps: 679.64306
-  tps: 442.84877
+  dps: 679.64026
+  tps: 442.84611
   dtps: 4.74838
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-ShadowcraftArmor"
  value: {
-  dps: 635.06668
-  tps: 410.00011
-  dtps: 3.61899
+  dps: 635.06356
+  tps: 409.99685
+  dtps: 3.61848
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-ShardoftheFallenStar-21891"
  value: {
-  dps: 694.77903
-  tps: 456.17203
-  dtps: 4.86917
+  dps: 694.77794
+  tps: 456.17093
+  dtps: 4.8683
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-ShellLauncherShotgun-13146"
  value: {
-  dps: 702.12237
-  tps: 460.4836
-  dtps: 4.25381
+  dps: 702.12268
+  tps: 460.48377
+  dtps: 4.25353
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-ShortswordofVengeance-754"
  value: {
-  dps: 670.4004
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 670.39806
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Siegebreaker'sBlaster-282561"
  value: {
-  dps: 679.52953
-  tps: 436.0565
-  dtps: 4.32207
+  dps: 679.53093
+  tps: 436.05749
+  dtps: 4.32222
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-SkullforgeReaver-13361"
  value: {
-  dps: 672.50976
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 672.50742
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Slayer'sCrest-23041"
  value: {
-  dps: 714.43075
-  tps: 473.13209
-  dtps: 4.24666
+  dps: 714.42842
+  tps: 473.12975
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Smokey'sLighter-13171"
  value: {
-  dps: 694.85541
-  tps: 456.5078
-  dtps: 4.23765
+  dps: 694.85167
+  tps: 456.50406
+  dtps: 4.23742
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-SmokingHeartoftheMountain-11811"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.14799
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.14776
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-SoulBreaker-13408"
  value: {
-  dps: 671.66457
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 671.66223
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-SpireoftheStoneshaper-12532"
  value: {
-  dps: 688.29366
-  tps: 451.57632
-  dtps: 4.74923
+  dps: 688.29179
+  tps: 451.57431
+  dtps: 4.74875
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Stoneshatter-18388"
  value: {
-  dps: 701.85954
-  tps: 457.45426
-  dtps: 4.53845
+  dps: 701.85751
+  tps: 457.45224
+  dtps: 4.53865
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Stoneslayer-9418"
  value: {
-  dps: 686.49259
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 686.49088
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-StormGauntlets-12632"
  value: {
-  dps: 682.25333
-  tps: 444.22895
-  dtps: 4.75117
+  dps: 682.25255
+  tps: 444.22775
+  dtps: 4.74986
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-StormclothRegalia"
  value: {
-  dps: 572.24628
-  tps: 366.10556
-  dtps: 4.12298
+  dps: 572.24192
+  tps: 366.10119
+  dtps: 4.12324
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-StormshroudArmor"
  value: {
-  dps: 646.71651
-  tps: 413.34672
-  dtps: 4.50572
+  dps: 646.71246
+  tps: 413.34253
+  dtps: 4.50592
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Striker'sGarb"
  value: {
-  dps: 728.95369
-  tps: 473.95367
-  dtps: 4.37122
+  dps: 728.94964
+  tps: 473.94976
+  dtps: 4.37097
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Sul'thrazetheLasher-9372"
  value: {
-  dps: 688.55171
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 688.54999
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-SwineFists-10760"
  value: {
-  dps: 681.40071
-  tps: 444.19888
-  dtps: 4.37172
+  dps: 681.39682
+  tps: 444.19526
+  dtps: 4.37203
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-SwordofDismemberment-287005"
  value: {
-  dps: 685.31368
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 685.31196
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-SwordofZeal-6622"
  value: {
-  dps: 672.51595
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 672.51361
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-TalismanofArathor-20071"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-TalismanofArathor-21117"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-TalismanofArathor-21118"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-TalismanofAscendance-22678"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-TalismanofEphemeralPower-18820"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-TeachingsoftheFurbolgs"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-TheBlackrockSlicer-13285"
  value: {
-  dps: 688.03483
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 688.03311
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-TheBurrower'sShell-23558"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-TheChief'sEnforcer-9477"
  value: {
-  dps: 686.67551
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 686.6738
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-TheDefiler'sDetermination"
  value: {
-  dps: 698.66012
-  tps: 453.32087
-  dtps: 4.82
+  dps: 698.65716
+  tps: 453.31791
+  dtps: 4.81917
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-TheDefiler'sFortitude"
  value: {
-  dps: 691.08766
-  tps: 447.08586
-  dtps: 4.66507
+  dps: 691.08501
+  tps: 447.08321
+  dtps: 4.66447
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-TheDefiler'sIntent"
  value: {
-  dps: 668.66517
-  tps: 432.11351
-  dtps: 4.70668
+  dps: 668.66361
+  tps: 432.11168
+  dtps: 4.70642
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-TheDefiler'sPurpose"
  value: {
-  dps: 699.80742
-  tps: 454.26019
-  dtps: 4.82
+  dps: 699.80446
+  tps: 454.25723
+  dtps: 4.81917
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-TheDefiler'sWill"
  value: {
-  dps: 688.88777
-  tps: 448.31021
-  dtps: 4.78958
+  dps: 688.88559
+  tps: 448.30789
+  dtps: 4.7891
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-TheElements"
  value: {
-  dps: 573.44963
-  tps: 366.74582
-  dtps: 2.31111
+  dps: 573.44684
+  tps: 366.74303
+  dtps: 2.31138
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-TheGladiator"
  value: {
-  dps: 630.21569
-  tps: 405.94721
-  dtps: 4.13531
+  dps: 630.21242
+  tps: 405.94366
+  dtps: 4.13533
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-TheHighlander'sDetermination"
  value: {
-  dps: 698.66012
-  tps: 453.32087
-  dtps: 4.82
+  dps: 698.65716
+  tps: 453.31791
+  dtps: 4.81917
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-TheHighlander'sFortitude"
  value: {
-  dps: 684.26253
-  tps: 444.27254
-  dtps: 4.8063
+  dps: 684.2602
+  tps: 444.26992
+  dtps: 4.80604
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-TheHighlander'sIntent"
  value: {
-  dps: 668.66517
-  tps: 432.11351
-  dtps: 4.70668
+  dps: 668.66361
+  tps: 432.11168
+  dtps: 4.70642
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-TheHighlander'sPurpose"
  value: {
-  dps: 699.80742
-  tps: 454.26019
-  dtps: 4.82
+  dps: 699.80446
+  tps: 454.25723
+  dtps: 4.81917
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-TheHighlander'sWill"
  value: {
-  dps: 688.88777
-  tps: 448.31021
-  dtps: 4.78958
+  dps: 688.88559
+  tps: 448.30789
+  dtps: 4.7891
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-TheLionHornofStormwind-14557"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-TheLobotomizer-19324"
  value: {
-  dps: 672.92874
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 672.9264
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-TheNeedler-13060"
  value: {
-  dps: 688.38744
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 688.38572
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-ThePostmaster"
  value: {
-  dps: 601.84458
-  tps: 388.58582
-  dtps: 4.85072
+  dps: 601.84115
+  tps: 388.58211
+  dtps: 4.85026
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-TheRestrainedEssenceofSapphiron-23046"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-ThoriumShieldSpike-1704"
  value: {
-  dps: 686.4935
-  tps: 448.47927
-  dtps: 4.3878
+  dps: 686.49116
+  tps: 448.47665
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-ThrashBlade-17705"
  value: {
-  dps: 671.16291
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 671.16058
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Thunderbrew'sBootFlask-744"
  value: {
-  dps: 692.15873
-  tps: 453.75675
-  dtps: 4.25435
+  dps: 692.1567
+  tps: 453.75472
+  dtps: 4.2546
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Thunderfury,BlessedBladeoftheWindseeker-19019"
  value: {
-  dps: 675.63923
-  tps: 440.58448
-  dtps: 4.64908
+  dps: 675.63751
+  tps: 440.58263
+  dtps: 4.64859
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Thunderstrike-17223"
  value: {
-  dps: 690.13367
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 690.13195
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-ToySoldier-274386"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-TrappingsoftheUnseenPath"
  value: {
-  dps: 685.87954
-  tps: 444.69005
-  dtps: 4.27437
+  dps: 685.87705
+  tps: 444.68728
+  dtps: 4.27462
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-UndeadSlayer'sArmor"
  value: {
-  dps: 683.62782
-  tps: 446.30175
-  dtps: 4.31957
+  dps: 683.62424
+  tps: 446.29831
+  dtps: 4.31988
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Uther'sStrength-11302"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-VerdantKeeper'sAim-17753"
  value: {
-  dps: 688.19243
-  tps: 449.58967
-  dtps: 5.09477
+  dps: 688.19555
+  tps: 449.59307
+  dtps: 5.09516
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-VestmentsoftheDevout"
  value: {
-  dps: 564.87157
-  tps: 359.18288
+  dps: 564.86705
+  tps: 359.17822
   dtps: 0.63438
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-VigilanceCharm-18370"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-VolcanicArmor"
  value: {
-  dps: 621.12359
-  tps: 399.85845
-  dtps: 4.39685
+  dps: 621.1225
+  tps: 399.85736
+  dtps: 4.39641
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-WarbladeofCaerDarrow-13982"
  value: {
-  dps: 688.95029
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 688.94858
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Warlord'sPursuit"
  value: {
-  dps: 656.07159
-  tps: 429.66704
-  dtps: 4.13889
+  dps: 656.07034
+  tps: 429.66551
+  dtps: 4.13882
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-WarmthofForgiveness-23027"
  value: {
-  dps: 692.12152
-  tps: 454.36152
-  dtps: 4.22515
+  dps: 692.11965
+  tps: 454.35951
+  dtps: 4.22477
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Waveslicer-18324"
  value: {
-  dps: 695.29927
-  tps: 452.38374
-  dtps: 4.83688
+  dps: 695.29631
+  tps: 452.38078
+  dtps: 4.8364
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-WeaknessAnalyzer-272438"
  value: {
-  dps: 692.80394
-  tps: 454.63728
+  dps: 692.80192
+  tps: 454.63539
   dtps: 4.22626
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-WeedWhacker-274270"
  value: {
-  dps: 686.82064
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 686.81892
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-WildheartRaiment"
  value: {
-  dps: 568.06681
-  tps: 362.1986
+  dps: 568.06198
+  tps: 362.19349
   dtps: 0.97353
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-WildstalkerArmor"
  value: {
-  dps: 690.25972
-  tps: 449.12489
-  dtps: 4.95965
+  dps: 690.26003
+  tps: 449.1252
+  dtps: 4.95914
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Winter'sBite-10623"
  value: {
-  dps: 670.5036
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 670.50126
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-Witchfury-13051"
  value: {
-  dps: 685.67014
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 685.66843
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-WraithScythe-11920"
  value: {
-  dps: 671.56606
-  tps: 439.14841
-  dtps: 4.3878
+  dps: 671.56372
+  tps: 439.1458
+  dtps: 4.38706
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-WrathofCenarius-21190"
  value: {
-  dps: 689.42466
-  tps: 449.98179
-  dtps: 4.75117
+  dps: 689.42388
+  tps: 449.9806
+  dtps: 4.74986
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-X'caliboar-10758"
  value: {
-  dps: 685.30831
-  tps: 448.83019
-  dtps: 4.66993
+  dps: 685.3066
+  tps: 448.82833
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-ZandalarianHeroBadge-19948"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-ZandalarianHeroCharm-19950"
  value: {
-  dps: 692.1704
-  tps: 453.82279
-  dtps: 4.24666
+  dps: 692.16807
+  tps: 453.82045
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-ZandalarianHeroMedallion-19949"
  value: {
-  dps: 695.59027
-  tps: 457.24265
-  dtps: 4.24666
+  dps: 695.58793
+  tps: 457.24032
+  dtps: 4.24643
  }
 }
 dps_results: {
  key: "TestHunterPets-Average-Default"
  value: {
-  dps: 702.19271
-  tps: 459.68333
-  dtps: 4.55188
+  dps: 702.19244
+  tps: 459.68304
+  dtps: 4.55191
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Bat-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 1860.47272
-  tps: 1642.8587
-  dtps: 6.26007
+  dps: 1860.46945
+  tps: 1642.85598
+  dtps: 6.26002
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Bat-turret-FullBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 700.27585
-  tps: 458.20159
-  dtps: 4.66993
+  dps: 700.27414
+  tps: 458.19974
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Bat-turret-FullBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 755.14779
-  tps: 482.72718
+  dps: 755.14358
+  tps: 482.72297
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Bat-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 523.51093
-  tps: 399.49577
+  dps: 523.50979
+  tps: 399.49463
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Bat-turret-NoBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 288.40411
-  tps: 161.47866
+  dps: 288.40312
+  tps: 161.47767
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Bat-turret-NoBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 396.23129
-  tps: 238.10231
+  dps: 396.23171
+  tps: 238.10274
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Bear-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 1879.39238
-  tps: 1642.51741
-  dtps: 6.11571
+  dps: 1879.39316
+  tps: 1642.51819
+  dtps: 6.11514
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Bear-turret-FullBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 711.77733
-  tps: 462.18558
-  dtps: 4.92494
+  dps: 711.77266
+  tps: 462.18104
+  dtps: 4.92392
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Bear-turret-FullBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 765.80867
-  tps: 484.15467
+  dps: 765.79839
+  tps: 484.14439
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Bear-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 532.42422
-  tps: 399.27447
+  dps: 532.42365
+  tps: 399.27391
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Bear-turret-NoBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 293.29434
-  tps: 160.73019
+  dps: 293.29392
+  tps: 160.72977
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Bear-turret-NoBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 403.34664
-  tps: 238.75998
+  dps: 403.34961
+  tps: 238.76295
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-BirdOfPrey-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 1895.08776
-  tps: 1637.22455
-  dtps: 6.51202
+  dps: 1895.09961
+  tps: 1637.23667
+  dtps: 6.51179
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-BirdOfPrey-turret-FullBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 742.76307
-  tps: 459.51708
-  dtps: 4.19965
+  dps: 742.75948
+  tps: 459.51363
+  dtps: 4.20118
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-BirdOfPrey-turret-FullBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 801.06117
-  tps: 483.9064
+  dps: 801.05182
+  tps: 483.89705
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-BirdOfPrey-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 545.0074
-  tps: 397.70782
+  dps: 545.00995
+  tps: 397.71037
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-BirdOfPrey-turret-NoBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 312.30921
-  tps: 160.23394
+  dps: 312.31119
+  tps: 160.23592
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-BirdOfPrey-turret-NoBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 425.4895
-  tps: 238.92613
+  dps: 425.49247
+  tps: 238.9291
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Boar-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 1833.59938
-  tps: 1643.97313
-  dtps: 6.02174
+  dps: 1833.59236
+  tps: 1643.9664
+  dtps: 6.02204
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Boar-turret-FullBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 676.38494
-  tps: 460.86502
-  dtps: 4.27699
+  dps: 676.3837
+  tps: 460.86349
+  dtps: 4.27686
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Boar-turret-FullBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 726.45444
-  tps: 485.59391
+  dps: 726.4493
+  tps: 485.58877
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Boar-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 505.90418
-  tps: 399.58606
+  dps: 505.90263
+  tps: 399.5845
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Boar-turret-NoBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 272.17683
-  tps: 161.35556
+  dps: 272.17627
+  tps: 161.355
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Boar-turret-NoBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 376.89374
-  tps: 237.74818
+  dps: 376.89502
+  tps: 237.74945
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-CarrionBird-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 1884.74095
-  tps: 1640.77685
-  dtps: 6.49485
+  dps: 1884.85176
+  tps: 1640.81644
+  dtps: 6.49479
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-CarrionBird-turret-FullBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 726.89296
-  tps: 457.97957
-  dtps: 4.76901
+  dps: 726.89203
+  tps: 457.97891
+  dtps: 4.76834
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-CarrionBird-turret-FullBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 786.83718
-  tps: 483.42773
+  dps: 786.82877
+  tps: 483.41932
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-CarrionBird-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 538.83447
-  tps: 399.39128
+  dps: 538.83787
+  tps: 399.39468
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-CarrionBird-turret-NoBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 301.64386
-  tps: 160.09065
+  dps: 301.64641
+  tps: 160.0932
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-CarrionBird-turret-NoBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 418.06252
-  tps: 239.73564
+  dps: 418.0638
+  tps: 239.73692
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Cat-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 1907.58518
-  tps: 1643.01599
-  dtps: 4.97926
+  dps: 1907.18787
+  tps: 1642.48705
+  dtps: 4.98019
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Cat-turret-FullBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 753.59962
-  tps: 459.65639
-  dtps: 4.49226
+  dps: 753.59308
+  tps: 459.64984
+  dtps: 4.49188
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Cat-turret-FullBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 815.64001
-  tps: 484.32337
+  dps: 815.63393
+  tps: 484.31729
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Cat-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 547.57105
-  tps: 397.03091
+  dps: 547.57204
+  tps: 397.0319
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Cat-turret-NoBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 317.09576
-  tps: 161.41888
+  dps: 317.0976
+  tps: 161.42072
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Cat-turret-NoBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 430.85805
-  tps: 238.01699
+  dps: 430.85975
+  tps: 238.01869
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-CoreHound-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 1949.80187
-  tps: 1642.44401
-  dtps: 6.32628
+  dps: 1949.82811
+  tps: 1642.44768
+  dtps: 6.32739
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-CoreHound-turret-FullBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 740.32353
-  tps: 456.88528
-  dtps: 4.69679
+  dps: 740.32671
+  tps: 456.88481
+  dtps: 4.69608
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-CoreHound-turret-FullBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 801.55513
-  tps: 480.42149
+  dps: 801.56764
+  tps: 480.41494
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-CoreHound-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 607.3977
-  tps: 397.65995
+  dps: 607.41187
+  tps: 397.66151
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-CoreHound-turret-NoBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 326.12219
-  tps: 160.05731
+  dps: 326.13123
+  tps: 160.05448
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-CoreHound-turret-NoBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 442.87291
-  tps: 236.41635
+  dps: 442.88184
+  tps: 236.40827
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Crab-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 1873.60144
-  tps: 1642.09685
-  dtps: 6.649
+  dps: 1873.60331
+  tps: 1642.09914
+  dtps: 6.64989
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Crab-turret-FullBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 718.33137
-  tps: 459.51708
-  dtps: 4.19965
+  dps: 718.32779
+  tps: 459.51363
+  dtps: 4.20118
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Crab-turret-FullBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 773.62231
-  tps: 483.9064
+  dps: 773.61296
+  tps: 483.89705
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Crab-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 531.15217
-  tps: 398.60526
+  dps: 531.15359
+  tps: 398.60668
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Crab-turret-NoBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 297.76939
-  tps: 160.23394
+  dps: 297.77137
+  tps: 160.23592
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Crab-turret-NoBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 408.41979
-  tps: 238.92613
+  dps: 408.42276
+  tps: 238.9291
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Crocilisk-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 1856.49354
-  tps: 1644.29235
-  dtps: 6.07896
+  dps: 1856.49182
+  tps: 1644.29008
+  dtps: 6.07943
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Crocilisk-turret-FullBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 688.48321
-  tps: 458.20159
-  dtps: 4.66993
+  dps: 688.4815
+  tps: 458.19974
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Crocilisk-turret-FullBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 741.65681
-  tps: 482.72718
+  dps: 741.65261
+  tps: 482.72297
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Crocilisk-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 518.30201
-  tps: 399.13541
+  dps: 518.29734
+  tps: 399.13074
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Crocilisk-turret-NoBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 281.5335
-  tps: 161.47866
+  dps: 281.5325
+  tps: 161.47767
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Crocilisk-turret-NoBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 388.06639
-  tps: 238.10231
+  dps: 388.06682
+  tps: 238.10274
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Fox-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 1858.73505
-  tps: 1650.35932
-  dtps: 5.92497
+  dps: 1858.72679
+  tps: 1650.35106
+  dtps: 5.92422
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Fox-turret-FullBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 687.62948
-  tps: 455.04816
-  dtps: 4.6184
+  dps: 687.62543
+  tps: 455.04425
+  dtps: 4.61891
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Fox-turret-FullBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 750.17078
-  tps: 479.19362
+  dps: 750.16097
+  tps: 479.18381
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Fox-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 518.33814
-  tps: 398.73012
+  dps: 518.3353
+  tps: 398.72728
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Fox-turret-NoBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 283.05675
-  tps: 160.58582
+  dps: 283.05689
+  tps: 160.58596
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Fox-turret-NoBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 393.30899
-  tps: 235.99791
+  dps: 393.30984
+  tps: 235.99876
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Gorilla-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 1854.25584
-  tps: 1642.5284
-  dtps: 4.96989
+  dps: 1854.25351
+  tps: 1642.52433
+  dtps: 4.96938
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Gorilla-turret-FullBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 691.85254
-  tps: 458.20159
-  dtps: 4.66993
+  dps: 691.85082
+  tps: 458.19974
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Gorilla-turret-FullBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 745.51138
-  tps: 482.72718
+  dps: 745.50717
+  tps: 482.72297
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Gorilla-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 521.65074
-  tps: 399.68516
+  dps: 521.65032
+  tps: 399.68474
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Gorilla-turret-NoBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 283.49653
-  tps: 161.47866
+  dps: 283.49554
+  tps: 161.47767
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Gorilla-turret-NoBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 390.39922
-  tps: 238.10231
+  dps: 390.39964
+  tps: 238.10274
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Hyena-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 1854.00439
-  tps: 1643.50233
-  dtps: 6.05516
+  dps: 1853.99629
+  tps: 1643.49464
+  dtps: 6.05549
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Hyena-turret-FullBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 688.48321
-  tps: 458.20159
-  dtps: 4.66993
+  dps: 688.4815
+  tps: 458.19974
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Hyena-turret-FullBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 741.65681
-  tps: 482.72718
+  dps: 741.65261
+  tps: 482.72297
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Hyena-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 520.31601
-  tps: 399.87593
+  dps: 520.31431
+  tps: 399.87423
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Hyena-turret-NoBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 281.5335
-  tps: 161.47866
+  dps: 281.5325
+  tps: 161.47767
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Hyena-turret-NoBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 388.06639
-  tps: 238.10231
+  dps: 388.06682
+  tps: 238.10274
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Raptor-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 1906.57833
-  tps: 1641.42306
-  dtps: 6.18551
+  dps: 1906.58519
+  tps: 1641.43033
+  dtps: 6.18619
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Raptor-turret-FullBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 750.44774
-  tps: 462.18558
-  dtps: 4.92494
+  dps: 750.44306
+  tps: 462.18104
+  dtps: 4.92392
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Raptor-turret-FullBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 809.63418
-  tps: 484.15467
+  dps: 809.62389
+  tps: 484.14439
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Raptor-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 551.63017
-  tps: 399.04982
+  dps: 551.62903
+  tps: 399.04868
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Raptor-turret-NoBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 316.21454
-  tps: 160.73019
+  dps: 316.21411
+  tps: 160.72977
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Raptor-turret-NoBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 430.43285
-  tps: 238.75998
+  dps: 430.43583
+  tps: 238.76295
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Scorpid-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 1865.0836
-  tps: 1635.36197
-  dtps: 6.76227
+  dps: 1865.08843
+  tps: 1635.36694
+  dtps: 6.76198
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Scorpid-turret-FullBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 714.75769
-  tps: 461.62113
-  dtps: 5.04826
+  dps: 714.75971
+  tps: 461.62329
+  dtps: 5.0478
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Scorpid-turret-FullBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 766.00955
-  tps: 481.82258
+  dps: 766.01142
+  tps: 481.82445
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Scorpid-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 529.48491
-  tps: 398.61835
+  dps: 529.48236
+  tps: 398.6158
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Scorpid-turret-NoBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 296.81304
-  tps: 159.96585
+  dps: 296.81191
+  tps: 159.96472
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Scorpid-turret-NoBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 409.36894
-  tps: 239.76271
+  dps: 409.36342
+  tps: 239.75718
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Spider-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 1862.4243
-  tps: 1640.86356
-  dtps: 6.06758
+  dps: 1862.41448
+  tps: 1640.85375
+  dtps: 6.06886
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Spider-turret-FullBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 700.53091
-  tps: 455.56791
-  dtps: 4.51145
+  dps: 700.52951
+  tps: 455.56707
+  dtps: 4.51164
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Spider-turret-FullBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 754.67528
-  tps: 478.78069
+  dps: 754.66967
+  tps: 478.77508
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Spider-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 525.89998
-  tps: 399.06077
+  dps: 525.89743
+  tps: 399.05822
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Spider-turret-NoBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 290.9997
-  tps: 161.13661
+  dps: 290.99744
+  tps: 161.13434
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Spider-turret-NoBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 398.61036
-  tps: 237.539
+  dps: 398.61078
+  tps: 237.53943
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Tallstrider-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 1847.41283
-  tps: 1643.81208
-  dtps: 4.85418
+  dps: 1847.41127
+  tps: 1643.81038
+  dtps: 4.85392
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Tallstrider-turret-FullBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 687.89755
-  tps: 460.20838
-  dtps: 4.41966
+  dps: 687.8935
+  tps: 460.20475
+  dtps: 4.41908
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Tallstrider-turret-FullBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 740.79576
-  tps: 485.82054
+  dps: 740.79249
+  tps: 485.81727
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Tallstrider-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 525.97769
-  tps: 405.94969
+  dps: 525.97344
+  tps: 405.94544
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Tallstrider-turret-NoBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 295.2142
-  tps: 168.30921
+  dps: 295.21193
+  tps: 168.30694
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Tallstrider-turret-NoBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 403.8989
-  tps: 246.03334
+  dps: 403.89847
+  tps: 246.03291
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Turtle-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 1831.87008
-  tps: 1642.8587
-  dtps: 6.26007
+  dps: 1831.86681
+  tps: 1642.85598
+  dtps: 6.26002
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Turtle-turret-FullBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 671.63658
-  tps: 458.20159
-  dtps: 4.66993
+  dps: 671.63487
+  tps: 458.19974
+  dtps: 4.66945
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Turtle-turret-FullBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 722.38399
-  tps: 482.72718
+  dps: 722.37978
+  tps: 482.72297
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Turtle-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 506.54157
-  tps: 399.49577
+  dps: 506.54044
+  tps: 399.49463
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Turtle-turret-NoBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 271.71833
-  tps: 161.47866
+  dps: 271.71734
+  tps: 161.47767
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Turtle-turret-NoBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 376.40225
-  tps: 238.10231
+  dps: 376.40268
+  tps: 238.10274
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-WindSerpent-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 1898.66087
-  tps: 1647.30527
-  dtps: 6.10673
+  dps: 1898.66706
+  tps: 1647.31154
+  dtps: 6.10627
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-WindSerpent-turret-FullBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 737.26555
-  tps: 458.74679
-  dtps: 4.22395
+  dps: 737.26491
+  tps: 458.74348
+  dtps: 4.22413
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-WindSerpent-turret-FullBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 798.53021
-  tps: 483.49753
+  dps: 798.53544
+  tps: 483.48865
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-WindSerpent-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 554.24296
-  tps: 399.74173
+  dps: 554.24768
+  tps: 399.74046
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-WindSerpent-turret-NoBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 320.18398
-  tps: 161.2927
+  dps: 320.18651
+  tps: 161.29298
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-WindSerpent-turret-NoBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 437.03681
-  tps: 239.44823
+  dps: 437.03909
+  tps: 239.44186
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Wolf-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 1857.60323
-  tps: 1641.07716
-  dtps: 5.16514
+  dps: 1857.59762
+  tps: 1641.0721
+  dtps: 5.16493
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Wolf-turret-FullBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 700.40217
-  tps: 456.57055
+  dps: 700.40233
+  tps: 456.57085
   dtps: 4.73359
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Wolf-turret-FullBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 755.37335
-  tps: 481.98751
+  dps: 755.37101
+  tps: 481.98517
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Wolf-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 522.66066
-  tps: 399.51473
+  dps: 522.65924
+  tps: 399.51331
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Wolf-turret-NoBuffs-12.0yards-LongSingleTarget"
  value: {
-  dps: 287.97033
-  tps: 162.16024
+  dps: 287.96933
+  tps: 162.15925
  }
 }
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Wolf-turret-NoBuffs-12.0yards-ShortSingleTarget"
  value: {
-  dps: 393.65387
-  tps: 238.56236
+  dps: 393.65344
+  tps: 238.56194
  }
 }
 dps_results: {
  key: "TestHunterPets-SwitchInFrontOfTarget-Default"
  value: {
-  dps: 666.80661
-  tps: 457.55006
-  dtps: 4.95996
+  dps: 666.80474
+  tps: 457.54846
+  dtps: 4.95862
  }
 }

@@ -3,7 +3,7 @@
 - Claim: each hit deals its spell's base and spell power share from the game files: Seal of Fury's hit (20418) 29 plus
   0.082 of spell power, Judgement of Fury (20414) 131.1 plus 0.352 at level 60, and Holy
   Shield rank 4's damage (1239570), on a block and as Shieldsworn's strike (456544) alike, 181 plus 0.065. Judgement
-  of Fury rolls its base and its spell power apart, about 2% narrower than stated.
+  of Fury rolls its base and its spell power apart.
 - Sources: Warcraft Logs reports of zone 3000 from 2026-12-04 to 2026-12-05, every fight of each paladin; the fits in
   these 73: 1PAZdYBJmaTFvyQ2, 1R2CwcPbDXNWrypA, 37CXb9z2QcAKHMna, 3QXa8d7WTvrbN1gm, 3dRfbGnjWCvBTAFV,
   4NHkCrWxGcb82twX, 4g92NRAYxy8Zf6aJ, 4gd2nPk1vtqhJyAG, 6ftHXR1yFqnP9dMG, 7Y81qgrzHBbJdcKN, 8FkHaYxJrzcN3GwX,
@@ -23,7 +23,7 @@
   recorded
 - Date: 2026-12-04 to 2026-12-05
 - Pull request: #1416
-- Later count: Judgement of Fury's roll, §Count of the 2026-11-10 to 2026-12-05 reports
+- Later count: Judgement of Fury's roll, §Count of the 2026-12-01 to 2026-12-05 reports
 
 ## Method
 
@@ -46,7 +46,7 @@ The fits span 26 to 482 spell power, Judgement of Fury's 26 to 345. Seal of Fury
 over the one before (45, 44 and 43 paladins) reads 0.830 for Seal of Fury, 0.819 for Judgement of Fury and 0.818 for
 Holy Shield; the game files give 0.826, 0.818 and 0.819 at those paladins' spell power.
 
-## Count of the 2026-11-10 to 2026-12-05 reports
+## Count of the 2026-12-01 to 2026-12-05 reports
 
 - Sources: the paladins' Judgement of Fury hits of EV-0266's reports
 - Game build: 1.60.1.71139 and 1.60.1.71309; the hotfix push each player ran is not recorded
@@ -56,5 +56,4 @@ Holy Shield; the game files give 0.826, 0.818 and 0.819 at those paladins' spell
 The count runs the pair test of EV-0267 §Method as that file's first count does, reading the roll width over the
 level-60 base. Over 8,295 pairs of 110 characters, Judgement of Fury (β 0.72) reads sd/A 0.753, sd/B 1.042 and sd/C
 0.967. A fit of the scale and the share together, 6 d² / v² = s β² + s k (1 − β)², gives scale 0.959 [0.917, 1.001]
-and k 0.81 [0.56, 1.06], 95% over characters: base and spell power roll apart, with a roll about 2% narrower than
-stated (the square root of the scale).
+and k 0.81 [0.56, 1.06], 95% over characters: base and spell power roll apart.
