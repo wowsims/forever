@@ -12142,6 +12142,7 @@
 {"id":1329256,"name":"Blood Splatter","icon":"ability_rogue_rupture"},
 {"id":1329265,"name":"Composure","icon":"ability_rogue_fleetfooted"},
 {"id":1329284,"name":"Flash of Steel","icon":"ability_rogue_restlessblades"},
+{"id":1329285,"name":"Boot Knife","icon":"inv_sword_32","hasBuff":true},
 {"id":1329286,"name":"Boot Knife","icon":"inv_sword_32"},
 {"id":1329326,"name":"Ghostly Strike","icon":"spell_holy_removecurse","hasBuff":true},
 {"id":1329328,"name":"Venom","icon":"inv_sword_31"},
