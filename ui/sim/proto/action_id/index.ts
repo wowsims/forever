@@ -6,6 +6,7 @@ import { WarlockOptions_Summon as Summon } from '@generated/proto/warlock';
 import i18n from '@i18n/config';
 
 import { CHARACTER_LEVEL } from '../../constants/mechanics';
+import { escapeRegExp } from '../../utils/misc';
 import { Database } from '../database';
 import { wowheadEntityUrl, wowheadIconUrl } from '../wowhead';
 
@@ -966,8 +967,7 @@ export class ActionId {
 // Matches the " (Rank N)" suffix the constructor appends, in the current locale's wording.
 const rankSuffixPattern = (): RegExp => {
 	const [before, after] = i18n.t('common.action_tags.rank', { rank: '\u0000' }).split('\u0000');
-	const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-	const rank = after === undefined ? escape(before) : `${escape(before)}\\d+${escape(after)}`;
+	const rank = after === undefined ? escapeRegExp(before) : `${escapeRegExp(before)}\\d+${escapeRegExp(after)}`;
 	return new RegExp(` \\(${rank}\\)`, 'g');
 };
 

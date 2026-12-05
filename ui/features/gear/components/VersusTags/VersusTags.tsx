@@ -1,9 +1,6 @@
 import { Pill } from '@ui-kit/Pill';
 
-import { chipLabel, VERSUS_TONES, type VersusChip, type VersusMatch } from '../../model/versus_state';
-
-/** A chip an item names, with how the encounter's targets match it, or no match where there is no encounter. */
-export type VersusTag = Pick<VersusChip, 'kind' | 'value'> & Partial<VersusMatch>;
+import { chipLabel, VERSUS_TONES, type VersusTag } from '../../model/versus_state';
 
 export interface VersusTagsProps {
 	tags: ReadonlyArray<VersusTag>;

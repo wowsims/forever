@@ -132,7 +132,7 @@
 	--color-faction-horde: red;
 	--color-faction-alliance: blue;
 
-	--color-talent-full: #ffd100;
+	--color-talent-full: var(--color-gold);
 	--color-talent-partial: #40bf40;
 
 	--color-input-disabled: color-mix(in srgb, var(--color-background), var(--color-white) 20%);

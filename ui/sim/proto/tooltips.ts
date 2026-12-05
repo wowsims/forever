@@ -5,6 +5,7 @@ import { UIItemSource } from '@generated/proto/ui';
 import { CHARACTER_LEVEL } from '../constants/mechanics';
 import type { Gear } from './gear';
 import type { Stats } from './stats';
+import { WOWHEAD_DOMAIN } from './wowhead';
 
 // The spell tooltips gen_db writes from the game files (tools/database/tooltips.go), with the numbers that grow
 // with the player left as expressions over the player's stats and talents.
@@ -193,7 +194,7 @@ const holds = async <T>(section: (file: TooltipFile) => Record<string, T>, id: n
 /** The tooltip host every spell and item anchor opts into (ui/features/tooltips). */
 export const SPELL_TOOLTIP_ID = 'spell-tooltip';
 
-const WOWHEAD_LINK = 'a[href*="wowhead.com/forever/"]';
+const WOWHEAD_LINK = `a[href*="wowhead.com/${WOWHEAD_DOMAIN}/"]`;
 
 /**
  * What the host opens on: an anchor marked for it, and any link to a spell or item page that no other tooltip claims.

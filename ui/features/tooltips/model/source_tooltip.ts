@@ -7,7 +7,7 @@ import { difficultyNames, professionNames, REP_LEVEL_NAMES } from '@sim/proto/na
 import type { GameTooltipLine } from '@ui-kit/GameTooltip';
 import { itemQualityClassName } from '@ui-kit/utils/css';
 
-import { itemSlotName } from './item_tooltip';
+import { itemSlotName, joined } from './item_tooltip';
 
 /** What the tooltip reads from the item database. */
 export type SourceDatabase = Pick<Database, 'getAllItems' | 'getZone' | 'getNpc' | 'getRepFaction'>;
@@ -121,7 +121,7 @@ export const sourceTooltip = ({ source: entry, itemId, db, recipeSkill }: Source
 			const place = zoneId > 0 ? db.getZone(zoneId)?.name : undefined;
 			return {
 				name,
-				subline: [t('quest'), place].filter(Boolean).join(' · '),
+				subline: joined([t('quest'), place]),
 				tags: factionTags(faction),
 				lines: itemLines('rewards', listed, itemId, itemSlotName),
 			};
@@ -131,7 +131,7 @@ export const sourceTooltip = ({ source: entry, itemId, db, recipeSkill }: Source
 			const place = zoneId ? db.getZone(zoneId)?.name : undefined;
 			return {
 				name: npcName,
-				subline: [t('vendor'), place].filter(Boolean).join(' · '),
+				subline: joined([t('vendor'), place]),
 				tags: factionTags(faction),
 				lines: itemLines('sells', listed, itemId, itemSlotName),
 			};

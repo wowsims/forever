@@ -92,7 +92,7 @@ export const anchorTarget = (anchor: Element | null | undefined): AnchorTarget |
 	return { kind: 'spell', spellId, buff: flag('data-spell-buff'), talent: flag('data-spell-talent'), pageUrl: anchorPage ?? ActionId.makeSpellUrl(spellId) };
 };
 
-const iconOf = (data: SpellTooltipData) => (data.i ? wowheadIconUrl(data.i) : undefined);
+const iconOf = (data: { i?: string }) => (data.i ? wowheadIconUrl(data.i) : undefined);
 
 const wowheadLink = (href: string) => ({ href, label: i18n.t('wowhead_link', { ns: 'tooltips' }) });
 
@@ -266,6 +266,11 @@ const headerTags = (labels: ReadonlyArray<ItemTooltipLabel>, versus: ReactNode) 
 // The icon the game files give a spell without one of its own, as a scope's enchant spell.
 const PLACEHOLDER_ICON = 'temp';
 
+const firstIconUrl = (names: ReadonlyArray<string | undefined>) => {
+	const icon = names.find(name => name && name !== PLACEHOLDER_ICON);
+	return icon ? wowheadIconUrl(icon) : undefined;
+};
+
 // The icon name the database fetches for an item the tooltip files and the database lack, as the gear list shows it.
 const fetchedIconNames = new Map<number, string>();
 
@@ -289,18 +294,15 @@ const useItemIconName = (itemId: number) => {
 
 /** An item's icon from the tooltip files, else the database's own or fetched one, else the picture of the empty slot it goes in. */
 const itemIconOf = (item: UIItem, fetched?: string) => {
-	const icon = [loadedItemTooltip(item.id)?.i, item.icon, fetched].find(name => name && name !== PLACEHOLDER_ICON);
-	if (icon) return wowheadIconUrl(icon);
+	const icon = firstIconUrl([loadedItemTooltip(item.id)?.i, item.icon, fetched]);
+	if (icon) return icon;
 	const [slot] = getEligibleItemSlots(item);
 	return slot === undefined ? undefined : getEmptySlotIconUrl(slot);
 };
 
 /** An enchant's icon: that of the spell or item that applies it, else the database's own. */
-const enchantIconOf = (enchant: UIEnchant) => {
-	const icons = [loadedSpellTooltip(enchant.spellId)?.i, enchant.itemId ? loadedItemTooltip(enchant.itemId)?.i : undefined, enchant.icon];
-	const icon = icons.find(name => name && name !== PLACEHOLDER_ICON);
-	return icon ? wowheadIconUrl(icon) : undefined;
-};
+const enchantIconOf = (enchant: UIEnchant) =>
+	firstIconUrl([loadedSpellTooltip(enchant.spellId)?.i, enchant.itemId ? loadedItemTooltip(enchant.itemId)?.i : undefined, enchant.icon]);
 
 const spellTextOf = (spellId: number, reader: TooltipPlayer) => {
 	const segments = loadedSpellTooltip(spellId)?.d;
@@ -323,7 +325,7 @@ const OtherItemTooltip = ({ itemId, surroundings, link }: OtherItemTooltipProps)
 		<GameTooltip
 			name={data.n}
 			quality={data.q ?? ItemQuality.ItemQualityJunk}
-			iconUrl={data.i ? wowheadIconUrl(data.i) : undefined}
+			iconUrl={iconOf(data)}
 			{...shown}
 			tags={headerTags(labels, null)}
 			action={action}

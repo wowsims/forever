@@ -3,20 +3,14 @@ import { ArmorType, Class, HandType, ItemType, type MobType, RangedWeaponType, S
 import { RepLevel, type UIEnchant as Enchant, type UIItem as Item } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { translateArmorType, translateRangedWeaponType, translateSpellSchool, translateStat, translateWeaponType } from '@i18n/localization';
-import {
-	BLOCK_RATING_PER_BLOCK_PERCENT,
-	CRIT_RATING_PER_CRIT_PERCENT,
-	DEFENSE_RATING_PER_DEFENSE_LEVEL,
-	DODGE_RATING_PER_DODGE_PERCENT,
-	HASTE_RATING_PER_HASTE_PERCENT,
-	HIT_RATING_PER_HIT_PERCENT,
-	PARRY_RATING_PER_PARRY_PERCENT,
-} from '@sim/constants/mechanics';
 import { PlayerClasses } from '@sim/player/classes';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import { classNames, REP_LEVEL_NAMES } from '@sim/proto/names';
+import { UnitStat } from '@sim/proto/stats';
 import type { ItemTooltipData, SetTooltipData } from '@sim/proto/tooltips';
 import { textClassNameForClass } from '@sim/proto/utils';
+import { formatList } from '@sim/utils/format';
+import { escapeRegExp } from '@sim/utils/misc';
 import type { GameTooltipLine, GameTooltipSegment } from '@ui-kit/GameTooltip';
 
 /** A short tag in the header, with the game's full wording. */
@@ -133,13 +127,13 @@ const WHITE_STATS = [
 ];
 
 // The ratings the game writes as a share of a percent: 14 crit rating is 1%.
-const PERCENT_STATS: Array<[Stat, string, number]> = [
-	[Stat.StatHitRating, 'hit', HIT_RATING_PER_HIT_PERCENT],
-	[Stat.StatCritRating, 'crit', CRIT_RATING_PER_CRIT_PERCENT],
-	[Stat.StatHasteRating, 'haste', HASTE_RATING_PER_HASTE_PERCENT],
-	[Stat.StatDodgeRating, 'dodge', DODGE_RATING_PER_DODGE_PERCENT],
-	[Stat.StatParryRating, 'parry', PARRY_RATING_PER_PARRY_PERCENT],
-	[Stat.StatBlockRating, 'block', BLOCK_RATING_PER_BLOCK_PERCENT],
+const PERCENT_STATS: Array<[Stat, string]> = [
+	[Stat.StatHitRating, 'hit'],
+	[Stat.StatCritRating, 'crit'],
+	[Stat.StatHasteRating, 'haste'],
+	[Stat.StatDodgeRating, 'dodge'],
+	[Stat.StatParryRating, 'parry'],
+	[Stat.StatBlockRating, 'block'],
 ];
 
 const SCHOOL_STATS: Array<[Stat, SpellSchool]> = [
@@ -216,6 +210,8 @@ const weaponLines = (item: Item): Array<GameTooltipLine> => {
 const statLines = (equipped: EquippedItem): { white: Array<GameTooltipLine>; green: Array<GameTooltipLine> } => {
 	const stats = equipped.calcStats();
 	const value = (stat: Stat) => stats.getStat(stat);
+	// Defense rating reads as defense skill.
+	const asPercent = (stat: Stat) => UnitStat.fromStat(stat).convertRatingToPercent(value(stat))!;
 	const white: Array<GameTooltipLine> = [];
 	const green: Array<GameTooltipLine> = [];
 	const armor = value(Stat.StatArmor) + value(Stat.StatBonusArmor);
@@ -227,10 +223,10 @@ const statLines = (equipped: EquippedItem): { white: Array<GameTooltipLine>; gre
 	}
 
 	const equip = (key: string, values: Record<string, unknown>) => green.push({ left: t('equip', { text: t(`equip_stats.${key}`, values) }), tone: 'green' });
-	for (const [stat, key, perPercent] of PERCENT_STATS) {
-		if (value(stat) > 0) equip(key, { value: percent(value(stat) / perPercent) });
+	for (const [stat, key] of PERCENT_STATS) {
+		if (value(stat) > 0) equip(key, { value: percent(asPercent(stat)) });
 	}
-	if (value(Stat.StatDefenseRating) > 0) equip('defense', { value: number(value(Stat.StatDefenseRating) / DEFENSE_RATING_PER_DEFENSE_LEVEL) });
+	if (value(Stat.StatDefenseRating) > 0) equip('defense', { value: number(asPercent(Stat.StatDefenseRating)) });
 	const attackPower = value(Stat.StatAttackPower);
 	if (attackPower > 0) equip('attack_power', { value: Math.round(attackPower) });
 	if (value(Stat.StatRangedAttackPower) > attackPower) equip('ranged_attack_power', { value: Math.round(value(Stat.StatRangedAttackPower) - attackPower) });
@@ -265,14 +261,11 @@ const labels = (data: ItemTooltipData | undefined, unique: number | undefined): 
 	return out;
 };
 
-const joined = (parts: ReadonlyArray<string | undefined>) => parts.filter(Boolean).join(' · ') || undefined;
+export const joined = (parts: ReadonlyArray<string | undefined>) => parts.filter(Boolean).join(' · ') || undefined;
 
 // "Item Level 63 · Requires Level 60", either part left out when the item has none.
 const levelNote = (itemLevel: number | undefined, level: number) =>
 	joined([itemLevel ? t('item_level', { ilvl: itemLevel }) : undefined, level > 1 ? t('requires_level', { level }) : undefined]);
-
-// "Undead and Demon", in the language's own list.
-const listOf = (names: ReadonlyArray<string>) => new Intl.ListFormat(i18n.language || 'en', { type: 'conjunction' }).format(names);
 
 const offFor = (versus: ReadonlyArray<VersusChip> | undefined, kind: VersusChip['kind'], values: ReadonlyArray<number>) => {
 	const chips = versus?.filter(chip => chip.kind === kind && values.includes(chip.value)) ?? [];
@@ -293,7 +286,7 @@ const versusLines = (item: Item, versus: ReadonlyArray<VersusChip> | undefined):
 	}
 	return [
 		...[...byStats.values()].map(({ stats, mobTypes }) => ({
-			left: t('versus_equip', { stats, targets: listOf(mobTypes.map(value => chipName({ kind: 'mobType', value }))) }),
+			left: t('versus_equip', { stats, targets: formatList(mobTypes.map(value => chipName({ kind: 'mobType', value }))) }),
 			tone: offFor(versus, 'mobType', mobTypes) ? ('grey' as const) : ('green' as const),
 		})),
 		...scaling.areaStats.map(entry => ({
@@ -309,8 +302,6 @@ const versusStatsText = (stats: { [key: number]: number }) => {
 	if ((shown[Stat.StatRangedAttackPower] ?? 0) <= (shown[Stat.StatAttackPower] ?? 0)) delete shown[Stat.StatRangedAttackPower];
 	return versusStatLines(shown).join(', ');
 };
-
-const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // A spell line's sentences, the one naming a mob type, family or area no target matches greyed out, such as Ironfoe's
 // "Attacks against Orcs are 2 times as likely to activate this effect."; nothing when no sentence greys.

@@ -68,7 +68,7 @@ export const Source: Story = {
 				},
 			},
 			itemId: 647,
-			pageUrl: 'https://www.wowhead.com/forever/npc=10558',
+			pageUrl: ActionId.makeNpcUrl(10558),
 		},
 	},
 };
