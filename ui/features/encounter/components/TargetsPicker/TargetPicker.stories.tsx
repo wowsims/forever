@@ -21,7 +21,9 @@ const IDENTITY = (
 	</>
 );
 
-const IDENTITY_FLAGS = <BooleanPicker id="story-target-bleed-immune" label="Immune to Bleeds" layout="inline" reverse value={false} onChange={fn()} />;
+const IDENTITY_FLAGS = (
+	<BooleanPicker id="story-target-bleed-immune" label="Immune to Bleeds" layout="inline" size="xs" reverse value={false} onChange={fn()} />
+);
 
 const DEFENSES = (
 	<>
@@ -42,8 +44,8 @@ const ATTACKS = (
 
 const ATTACK_FLAGS = (
 	<>
-		<BooleanPicker id="story-target-dual-wield" label="Dual Wield" layout="inline" reverse value={false} onChange={fn()} />
-		<BooleanPicker id="story-target-parry-haste" label="Parry Haste" layout="inline" reverse value onChange={fn()} />
+		<BooleanPicker id="story-target-dual-wield" label="Dual Wield" layout="inline" size="xs" reverse value={false} onChange={fn()} />
+		<BooleanPicker id="story-target-parry-haste" label="Parry Haste" layout="inline" size="xs" reverse value onChange={fn()} />
 	</>
 );
 

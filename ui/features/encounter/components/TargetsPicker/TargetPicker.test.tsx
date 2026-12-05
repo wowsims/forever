@@ -17,7 +17,7 @@ const groups = (attacks?: ReactNode) =>
 	).getAllByTestId('target-picker-section');
 
 describe('TargetPickerView', () => {
-	it('groups the fields under Target, Defenses and Attacks, each with its own on/off settings', () => {
+	it('groups the fields under Target, Defenses and Attacks, each with its on/off settings below', () => {
 		const sections = groups(<span>swing speed</span>);
 		expect(sections.map(section => section.textContent)).toEqual([
 			'settings_tab.encounter.targetnpcbleed',

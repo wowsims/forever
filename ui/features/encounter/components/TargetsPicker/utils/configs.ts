@@ -324,6 +324,7 @@ const booleanConfig = ({ encounter, targetIndex, getTarget }: TargetFieldContext
 	label: i18n.t(`settings_tab.encounter.${field.key}.label`),
 	labelTooltip: i18n.t(`settings_tab.encounter.${field.key}.tooltip`),
 	layout: 'inline',
+	size: 'xs',
 	reverse: true,
 	storeSubscribe: onTargets(encounter),
 	getValue: () => field.get(getTarget()),

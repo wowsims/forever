@@ -32,7 +32,6 @@ import {
 export interface TargetPickerViewProps {
 	/** Who the target is: NPC preset, AI, mob type, creature family, level, tank and the target's own inputs. */
 	identity: ReactNode;
-	/** The on/off settings that belong to who the target is, such as bleed immunity. */
 	identityFlags: ReactNode;
 	/** Health, armor and, in a threat sim, block value. */
 	defenses: ReactNode;
@@ -49,7 +48,8 @@ const TargetPickerGroup = ({ title, children }: { title: string; children: React
 	</section>
 );
 
-const TargetPickerFlags = ({ children }: { children: ReactNode }) => <div className="flex flex-wrap gap-x-4 gap-y-2">{children}</div>;
+// The on/off settings get rows of their own, two to a row, so a checkbox never sits beside a field.
+const TargetPickerFlags = ({ children }: { children: ReactNode }) => <div className="grid grid-cols-2 gap-2">{children}</div>;
 
 export const TargetPickerView = ({ identity, identityFlags, defenses, resistances, attacks, attackFlags }: TargetPickerViewProps) => (
 	<Field testId="target-picker-root" className={clsx('grid grid-cols-1 gap-4', attacks ? 'xl:grid-cols-3' : 'xl:grid-cols-2')}>
