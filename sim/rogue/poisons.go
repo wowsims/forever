@@ -95,11 +95,9 @@ func (rogue *Rogue) registerPoisonProc(consumable core.Consumable, chance float6
 	})
 }
 
-// Build 71309 raised Deadly Poison's tick 4/3 times (24/18) and Instant Poison's hit 1.205 times (106/88), and each
-// attack power share with it (EV-0086).
 const (
-	deadlyPoisonApShareRaise  = 4.0 / 3
-	instantPoisonApShareRaise = 1.205
+	deadlyPoisonApShareRaise  = 24.0 / 18 // Build 71309's Deadly Poison IV tick raise, for every rank, which the share follows (EV-0086).
+	instantPoisonApShareRaise = 1.205     // Build 71309's Instant Poison VI hit raise, 106/88, for every rank, which the share follows (EV-0086).
 )
 
 func (rogue *Rogue) registerDeadlyPoisonSpell(deadlyPoisonRank *spelldata.Spell) {

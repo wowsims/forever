@@ -8,8 +8,7 @@ import (
 var ruptureRank = spellData.Rupture.Highest()
 var ruptureApScaling = [6]float64{0, 0.01, 0.02, 0.03, 0.03, 0.03}
 
-// Build 71309 raised the tick 1.175 times at 5 combo points (68.9/58.65) and the attack power share with it (EV-0086).
-const ruptureApShareRaise = 1.175
+const ruptureApShareRaise = 1.175 // Build 71309's tick raise at 5 combo points, 68.9/58.65, which the share follows (EV-0086).
 
 func (rogue *Rogue) registerRupture() {
 	tick := ruptureRank.PeriodicEffect()

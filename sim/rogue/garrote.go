@@ -7,8 +7,7 @@ import (
 
 var garroteRank = spellData.Garrote.Highest()
 
-// Build 71309 raised the tick 1.185 times (109/92) and the attack power share with it (EV-0086).
-const garroteApShareRaise = 1.185
+const garroteApShareRaise = 1.185 // Build 71309's tick raise, 109/92, which the share follows (EV-0086).
 
 func (rogue *Rogue) registerGarrote() {
 	tick := garroteRank.PeriodicEffect()

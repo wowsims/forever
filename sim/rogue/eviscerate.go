@@ -9,8 +9,7 @@ import (
 var eviscerateTrainerRank = spellData.Eviscerate.Trained().Highest()
 var eviscerateBookRank = spellData.Eviscerate.BookRank()
 
-// Build 71309 raised the damage 1.113 times (168/151 a combo point) and the attack power share with it (EV-0086).
-const eviscerateApShareRaise = 1.113
+const eviscerateApShareRaise = 1.113 // Build 71309's damage raise for every rank, rank 8's 168/151 a combo point, which the share follows (EV-0086).
 
 func (rogue *Rogue) registerEviscerate() {
 	rogue.registerEviscerateRank(eviscerateTrainerRank)

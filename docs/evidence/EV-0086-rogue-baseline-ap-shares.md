@@ -1,8 +1,8 @@
 # EV-0086: Rogue attack power shares for Eviscerate, Garrote, Rupture and the poisons
 
-- Claim: each share is a base share times the raise build 1.60.1.71309 gave its spell's base damage. The base shares
-  are 0.04 attack power a point per combo point for Eviscerate, 0.03 for Garrote, the sim's table for Rupture, 0.009
-  for each Deadly Poison tick and stack and 0.01 for Instant Poison; the raises are 1.113, 1.185, 1.175, 4/3 and 1.205.
+- Claim: each share is its base share, 0.04 attack power a point per combo point for Eviscerate, 0.03 for Garrote, the
+  sim's table for Rupture, 0.009 for each Deadly Poison tick and stack and 0.01 for Instant Poison, times the raise
+  build 1.60.1.71309 gave its spell's base damage: 1.113, 1.185, 1.175, 4/3 and 1.205.
 - Sources: in-game tests; the Instant Poison share was confirmed by a tester; nothing else recorded
 - Game build: not recorded
 - Date: not recorded
@@ -16,6 +16,7 @@ confirmed by a tester. No counts were recorded.
 ## Deadly Poison
 
 - Count: §Count of the 2026-11-24 log
+- Count: §Count of the 2026-12-04 to 2026-12-05 reports
 
 ## Count of the 2026-11-24 log
 
@@ -25,17 +26,17 @@ confirmed by a tester. No counts were recorded.
 - Pull request: #1219
 
 The talent sets are EV-0192's. The third run's combat set takes Venom and Improved Poisons 4/5, and the others neither.
-Each Deadly Poison IV tick (18 a stack in its row) is read by its base amount, before crit, with the stacks from its
+Each Deadly Poison IV tick (18 a stack in build 1.60.1.71091) is read by its base amount, before crit, with the stacks from its
 aura events, outside Venom's buff and leaving out ticks partly resisted, absorbed or killing. The attack power is the
 character sheet's: the logged attack power less 14 times the main-hand weapon's damage per second, 620 for this sword.
 The per-stack amount is the slope of the ticks over 1 to 5 stacks.
 
-| Part                 | Ticks | Sheet attack power, mean | Per stack | 18 + 0.009 × attack power | Read / formula |
-| -------------------- | ----- | ------------------------ | --------- | ------------------------- | -------------- |
-| First run, combat    | 471   | 912                      | 26.09     | 26.21                     | 0.995          |
-| Second run, subtlety | 305   | 844                      | 25.38     | 25.59                     | 0.992          |
-| Third run, combat    | 58    | 857                      | 25.23     | 25.71                     | 0.981          |
-| Third run, subtlety  | 121   | 832                      | 25.74     | 25.49                     | 1.010          |
+| Part                 | Ticks | Sheet attack power, mean | Per stack | 71091 formula, 18 + 0.009 × attack power | Read / formula |
+| -------------------- | ----- | ------------------------ | --------- | ---------------------------------------- | -------------- |
+| First run, combat    | 471   | 912                      | 26.09     | 26.21                                    | 0.995          |
+| Second run, subtlety | 305   | 844                      | 25.38     | 25.59                                    | 0.992          |
+| Third run, combat    | 58    | 857                      | 25.23     | 25.71                                    | 0.981          |
+| Third run, subtlety  | 121   | 832                      | 25.74     | 25.49                                    | 1.010          |
 
 The two large parts differ by 68 attack power and by 0.71 a stack, where a 0.009 share a tick gives 0.61 and the same
 share spread over the 4 ticks gives 0.15, so the share is per tick and no multiplier sits on top of it. At every stack
@@ -52,7 +53,7 @@ against 131.0 at five in the first run); that offset is not explained.
   VnZgNTAJCzrqwG3m, WBwYcJLyDbPVkgGQ, WkD9X7dnMTz3ZhKy, XjmatVh1RvJ3g2y6, YGZFV37KtMX9B1Hk, ZB8dwayHkT1CVPhf,
   azp7qcdm9xFhybtP, bjx1GLvgXr4czfyD, bqQPJz2v4CMtw6hy, dkvrchwpKMzCNR9m, f2DA1MZK7Gb3JgRr, gCAaMBxkcqjnmJzX,
   hYAjLkTZNgFtpV21, k9ma2ynXNpPjvQr8, mPKCjbByhkaAt4Wp, p32fnYt9Bcq6PKvh, vbLDFya3r2BCpTwx, wfm8QXdgk24JMxCz,
-  wp6NnDj8v2MYQBAg, xFpDQCy8am2AM1kh, yRrNHZVhCb9PQn2A; and combat log `WoWCombatLog-120426_220151`, one level 59
+  wp6NnDj8v2MYQBAg, xFpDQCy8am2AM1kh, yRrNHZVhCb9PQn2A; and combat log `WoWCombatLog-120426_220151`, one level 60
   rogue, Blackrock Spire
 - Game build: 1.60.1.71309. Its values reached each player between 05:07 and 05:09 UTC on 2026-12-05; the rogue of
   the combat log took them on entering the instance again at 05:08 UTC, with no relog
@@ -65,13 +66,16 @@ from 05:06 to 05:12 UTC are left out. Only non-crit hits of rank 8 Eviscerate at
 Rupture rank 6 at 5 combo points, Deadly Poison IV a stack and Instant Poison VI count, taken before armor, with no
 partial resist, at level 60. The attack power is the sheet's, the logged attack power less 14 times the main-hand
 weapon's damage per second. After the switch some rogues' Eviscerate kept Aggression's old 15% until a gap in their
-log; those sessions are divided by 1.30 / 1.15, since Aggression and Coup de Grace multiply.
+log, and those sessions count as they are; sessions with the new 30% are divided by 1.30 / 1.15, since Aggression and
+Coup de Grace multiply.
 
 The combat log reads each hit's amount before modifiers and crit, at the attack power of the rogue's last cast: a
 straight line for Rupture at each combo point count, Garrote and Instant Poison, read at 1750 logged attack power, and
 Eviscerate's mean, at a mean of 1739 logged attack power before and 1754 after.
 
-If only the base had risen and the share had stayed, each ratio would read the "share kept" column.
+If only the base had risen and the share had stayed, each ratio would read the "share kept" column. For the reports it
+puts the sim's base share on both bases; for the combat log it puts the attack power part read before the switch on the
+new base: (new base + old part) / (old base + old part).
 
 | Spell, reports                     | Rogues | After / before, 95% range | Share kept | Base raise |
 | ---------------------------------- | ------ | ------------------------- | ---------- | ---------- |
