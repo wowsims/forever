@@ -1,8 +1,8 @@
 # EV-0262: Seal of Fury, Judgement of Fury and Holy Shield base damage and spell power
 
 - Claim: each hit deals its spell's base and spell power share from the game files: Seal of Fury's hit (20418) 29 plus
-  0.082 of spell power, Judgement of Fury (20414) 131 plus 0.352 at level 60 with its roll on the base alone, and Holy
-  Shield's damage under rank 4, on a block (1239570) and Shieldsworn's strike (456544) alike, 181 plus 0.065.
+  0.082 of spell power, Judgement of Fury (20414) 131.1 plus 0.352 at level 60 with its roll on the base alone, and Holy
+  Shield rank 4's damage (1239570), on a block and as Shieldsworn's strike (456544) alike, 181 plus 0.065.
 - Sources: Warcraft Logs reports of zone 3000 from 2026-12-04 to 2026-12-05, every fight of each paladin; the fits in
   these 73: 1PAZdYBJmaTFvyQ2, 1R2CwcPbDXNWrypA, 37CXb9z2QcAKHMna, 3QXa8d7WTvrbN1gm, 3dRfbGnjWCvBTAFV,
   4NHkCrWxGcb82twX, 4g92NRAYxy8Zf6aJ, 4gd2nPk1vtqhJyAG, 6ftHXR1yFqnP9dMG, 7Y81qgrzHBbJdcKN, 8FkHaYxJrzcN3GwX,
@@ -39,9 +39,10 @@ for all three within two standard errors.
 | Judgement of Fury |       58 |      57 |  7,453 | 130.9 ± 0.3 | 0.3523 ± 0.0019 | 131.1, 0.352 |
 | Holy Shield       |       69 |      68 | 23,566 | 181.5 ± 0.3 | 0.0638 ± 0.0013 | 181, 0.065   |
 
-The fits span 26 to 482 spell power. Without the talent filter, each paladin's median hit after the switch over the
-one before reads 0.830 for Seal of Fury, 0.819 for Judgement of Fury and 0.818 for Holy Shield; the game files give
-0.826, 0.818 and 0.819 at those paladins' spell power.
+The fits span 26 to 482 spell power, Judgement of Fury's 26 to 345. Seal of Fury's base reads 0.2 under the game files'
+29, more than its error, which is not explained. Without the talent filter, each paladin's median hit after the switch
+over the one before (45, 44 and 43 paladins) reads 0.830 for Seal of Fury, 0.819 for Judgement of Fury and 0.818 for
+Holy Shield; the game files give 0.826, 0.818 and 0.819 at those paladins' spell power.
 
 Judgement of Fury's spread, per paladin and spell power with 60 or more hits, is 1.017 times a roll of its variance on
 the base alone (37 groups) and 0.752 times a roll on the base and the spell power together.

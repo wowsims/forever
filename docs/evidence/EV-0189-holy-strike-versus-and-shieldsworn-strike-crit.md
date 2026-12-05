@@ -45,6 +45,6 @@ damage take it in this log as well, as EV-0141 and EV-0143 record.
 | Holy Shield on a block 1239570 |   793 |     0 | 0% [0, 0.48]        |                   |
 | Consecration's ticks           | 5,481 |   410 | 7.48% [6.81, 8.21]  | 1.54× of the base |
 
-The strike's row has the magic defense type and no Can't Crit flag, and the 1.5
-times puts its crits on the spell table. Its rate matches the spell crit chance Consecration's ticks show; the interval
-is wide enough to hold the paladin's melee crit as well, so the rate alone does not pick the table.
+The strike has the magic defense type and no Can't Crit flag in game files, and the 1.5 times puts its crits on the
+spell table. Its rate matches the spell crit chance Consecration's ticks show; the interval is wide enough to hold the
+paladin's melee crit as well, so the rate alone does not pick the table.
