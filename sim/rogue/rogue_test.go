@@ -614,6 +614,58 @@ func TestShankFollowsItsTalents(t *testing.T) {
 	}
 }
 
+// Boot Knife's buff takes its energy off the next finisher and goes with that cast, Slice and Dice's included, which
+// hits nothing. A builder pays in full and leaves it up.
+func TestBootKnifeLowersTheNextFinishersCost(t *testing.T) {
+	sim, rogue, targets := newTankSim(t, bootKnifeTalents)
+	target := targets[0]
+	rogue.GetAuraByID(core.ActionID{SpellID: poisedBuff.ID}).Deactivate(sim)
+	buff := rogue.GetAuraByID(core.ActionID{SpellID: bootKnifePoints.ID})
+	if buff == nil {
+		t.Fatal("Boot Knife 5/5 registered no buff")
+	}
+	discount := bootKnifePoints.EffectN(3).BaseValue()
+	if discount >= 0 {
+		t.Fatalf("Boot Knife's buff states a cost change of %.0f, want a reduction", discount)
+	}
+
+	for _, c := range []struct {
+		name     string
+		spell    *core.Spell
+		finisher bool
+	}{
+		{"Sinister Strike", rogue.SinisterStrike, false},
+		{"Eviscerate", rogue.GetSpell(core.ActionID{SpellID: eviscerateTrainerRank.ID}), true},
+		{"Slice and Dice", rogue.SliceAndDice, true},
+		{"Rupture", rogue.Rupture, true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			waitForGCD(t, sim, rogue)
+			rogue.Shank.CD.Reset()
+			if !rogue.Shank.Cast(sim, target) || !buff.IsActive() {
+				t.Fatal("Shank at Boot Knife 5/5 did not put the buff up")
+			}
+			waitForGCD(t, sim, rogue)
+			rogue.AddEnergy(sim, rogue.MaximumEnergy(), rogue.Shank.EnergyMetrics())
+			before := rogue.CurrentEnergy()
+			if !c.spell.Cast(sim, target) {
+				t.Fatalf("%s did not cast", c.name)
+			}
+			want := c.spell.DefaultCast.Cost
+			if c.finisher {
+				want += discount
+			}
+			if got := before - rogue.CurrentEnergy(); got != want {
+				t.Errorf("%s takes %.0f energy under the buff, want %.0f", c.name, got, want)
+			}
+			if buff.IsActive() == c.finisher {
+				t.Errorf("the buff is up after %s: %v, want %v", c.name, buff.IsActive(), !c.finisher)
+			}
+			buff.Deactivate(sim)
+		})
+	}
+}
+
 // Shank strikes with the off hand, so the off hand's poison hears it: over 100 Shanks, Deadly Poison casts off some.
 func TestShankRollsTheOffHandPoison(t *testing.T) {
 	player := &proto.Player{

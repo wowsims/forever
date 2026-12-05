@@ -28,8 +28,18 @@ func (rogue *Rogue) registerShank() {
 	// tooltip gives the points to Shank alone.
 	bootKnifeChance := spellData.BootKnife.EffectAt(1).FractionAt(rogue.Talents.BootKnife)
 	var bootKnifeMetrics *core.ResourceMetrics
+	var bootKnifeAura *core.Aura
 	if rogue.Talents.BootKnife > 0 {
 		bootKnifeMetrics = rogue.NewComboPointMetrics(core.ActionID{SpellID: bootKnifePoints.ID})
+		// The proc's own spell is also the buff that takes energy off the next finisher. Slice and Dice hits
+		// nothing and carries no proc mask in the sim, so the charge goes as any finisher's cast completes.
+		bootKnifeAura = rogue.RegisterAura(spelldata.AuraConfig(bootKnifePoints))
+		spelldata.ParseEffects(&rogue.Character, bootKnifeAura, bootKnifePoints)
+		spelldata.AttachChargeSpender(&rogue.Character, bootKnifeAura, bootKnifePoints, "Boot Knife - Spend",
+			func(_ *core.Character, trigger *core.ProcTrigger) {
+				trigger.Callback = core.CallbackOnCastComplete
+				trigger.ProcMask = core.ProcMaskUnknown
+			})
 	}
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
@@ -46,6 +56,8 @@ func (rogue *Rogue) registerShank() {
 
 		if bootKnifeMetrics != nil && sim.Proc(bootKnifeChance, "Boot Knife") {
 			rogue.AddComboPoints(sim, target, int32(bootKnifePoints.ProcEnergizeEffect().Average()), bootKnifeMetrics)
+			bootKnifeAura.Activate(sim)
+			bootKnifeAura.SetStacks(sim, bootKnifeAura.MaxStacks)
 		}
 	}
 
