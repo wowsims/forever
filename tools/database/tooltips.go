@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
-	"math"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -491,11 +490,6 @@ const wholeItemsQuery = `
 	LEFT JOIN SkillLine skill ON skill.ID = s.RequiredSkill AND s.RequiredSkill != 0
 	LEFT JOIN Faction f ON f.ID = s.MinFactionID AND s.MinFactionID != 0`
 
-const (
-	itemClassArmor          = 4
-	itemClassProjectileAmmo = 6
-)
-
 // Every item's tooltip, whole: the parts any item has, and its name, quality, icon, levels, slot and type, with a
 // bag's slots and the damage per second an arrow adds, which the game reads off ItemDamageAmmo by the item level and
 // quality and rounds down to the half point (gen_ammo.go). The type is the subclass the game writes beside the slot,
@@ -529,14 +523,14 @@ func wholeItemTooltips(helper *DBHelper, instance *dbc.DBC) (map[int32]itemToolt
 	}
 	items := map[int32]itemTooltip{}
 	for _, r := range rows {
-		r.item.Icon = iconName(iconsMap[r.iconID])
+		r.item.Icon = GetIconName(iconsMap, r.iconID)
 		r.item.Spells = itemSpells(instance, r.id)
-		if strings.Contains(r.item.Type, "OBSOLETE") || (r.item.InventoryType == 0 && r.item.Slots == 0) || (r.class == itemClassArmor && r.subclass == 0) {
+		if strings.Contains(r.item.Type, "OBSOLETE") || (r.item.InventoryType == 0 && r.item.Slots == 0) || (r.class == dbc.ITEM_CLASS_ARMOR && r.subclass == 0) {
 			r.item.Type = ""
 		}
 		var dps []float64
-		if r.class == itemClassProjectileAmmo && json.Unmarshal([]byte(r.ammoRows), &dps) == nil && int(r.item.Quality) < len(dps) {
-			r.item.AmmoDPS = math.Floor(dps[r.item.Quality]*2) / 2
+		if r.class == dbc.ITEM_CLASS_PROJECTILE && json.Unmarshal([]byte(r.ammoRows), &dps) == nil && int(r.item.Quality) < len(dps) {
+			r.item.AmmoDPS = ammoDPS(dps[r.item.Quality])
 		}
 		r.item.Classes = dbc.GetClassesFromClassMask(r.classMask)
 		switch {
@@ -595,13 +589,11 @@ func rankTexts(provider tooltip.DBCTooltipDataProvider, id int32, description st
 	if maxPoints < 2 || description == "" || spelldata.Find(id) == spelldata.Nil {
 		return nil
 	}
-	// A curve whose length disagrees with the tree's points panics in the ladder; that talent keeps the spell's text.
-	defer func() {
-		if recover() != nil {
-			texts = nil
-		}
-	}()
-	ladder := spelldata.Talent(id, maxPoints)
+	// A talent whose curve disagrees with the tree's points has no ladder and keeps the spell's text.
+	ladder, ok := tooltip.TalentLadder(id, maxPoints)
+	if !ok {
+		return nil
+	}
 	differ := false
 	for n := int32(1); n <= maxPoints; n++ {
 		rank := tooltip.RankProvider{DBCTooltipDataProvider: provider, SpellID: int64(id), Rank: ladder.Rank(n)}

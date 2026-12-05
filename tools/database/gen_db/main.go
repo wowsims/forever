@@ -378,7 +378,7 @@ func writeTooltips(helper *database.DBHelper, instance *dbc.DBC, dbDir string, i
 		log.Fatalf("failed to load the talents: %v", err)
 	}
 	treeTalents := map[int32]int32{}
-	for _, class := range []string{"druid", "hunter", "mage", "paladin", "priest", "rogue", "shaman", "warlock", "warrior"} {
+	for _, class := range talentClasses {
 		for _, tree := range loadTalentTrees(fmt.Sprintf("%s/%s.json", talentTreesDir, class)) {
 			for _, talent := range tree.Talents {
 				treeTalents[int32(talent.SpellID)] = int32(talent.MaxPoints)
@@ -722,25 +722,17 @@ func rotationTalentsString(class string) string {
 	return database.MaxedTalentsString(loadTalentTrees(fmt.Sprintf("%s/%s.json", talentTreesDir, class)))
 }
 
+// The classes with a talent tree file under talentTreesDir, by file name.
+var talentClasses = []string{"druid", "hunter", "mage", "paladin", "priest", "rogue", "shaman", "warlock", "warrior"}
+
 func GetAllTalentSpellIds(inputsDir *string) map[string][]int32 {
 	talentsDir := talentTreesDir
-	specFiles := []string{
-		"druid.json",
-		"hunter.json",
-		"mage.json",
-		"paladin.json",
-		"priest.json",
-		"rogue.json",
-		"shaman.json",
-		"warlock.json",
-		"warrior.json",
-	}
 
 	ret_db := make(map[string][]int32, 0)
 
-	for _, specFile := range specFiles {
-		specPath := fmt.Sprintf("%s/%s", talentsDir, specFile)
-		ret_db[specFile[:len(specFile)-5]] = getSpellIdsFromTalentJson(&specPath)
+	for _, class := range talentClasses {
+		specPath := fmt.Sprintf("%s/%s.json", talentsDir, class)
+		ret_db[class] = getSpellIdsFromTalentJson(&specPath)
 	}
 
 	return ret_db

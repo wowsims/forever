@@ -15,6 +15,10 @@ import (
 // The game files texts below are copied from wowsims.db with the rows they read, so the cases run where the
 // database is absent.
 
+func dummy(points float64) []dbc.SpellEffect {
+	return []dbc.SpellEffect{{EffectIndex: 0, EffectType: dbcenums.E_APPLY_AURA, EffectAura: dbcenums.A_DUMMY, EffectBasePoints: points}}
+}
+
 func TestCompileDamageRangeWithSpellPowerShare(t *testing.T) {
 	// Shadow Bolt rank 10: 268 ± 14.7 at level 60, with 0.857 of shadow spell power on each end.
 	provider := fixtureProvider(fixtureRow{
@@ -45,8 +49,8 @@ func TestCompileAttackPowerShare(t *testing.T) {
 func TestCompileTalentCondition(t *testing.T) {
 	// Tactical Mastery adds its rank 1 amount to the rage kept, for a player with a point in it.
 	provider := fixtureProvider(
-		fixtureRow{spell: dbc.Spell{ID: 1310185}, effects: []dbc.SpellEffect{{EffectIndex: 0, EffectType: dbcenums.E_APPLY_AURA, EffectAura: dbcenums.A_DUMMY, EffectBasePoints: 10}}},
-		fixtureRow{spell: dbc.Spell{ID: 12295}, effects: []dbc.SpellEffect{{EffectIndex: 0, EffectType: dbcenums.E_APPLY_AURA, EffectAura: dbcenums.A_DUMMY, EffectBasePoints: 15}}},
+		fixtureRow{spell: dbc.Spell{ID: 1310185}, effects: dummy(10)},
+		fixtureRow{spell: dbc.Spell{ID: 12295}, effects: dummy(15)},
 	)
 	talents := map[int64]Talent{12295: {Spell: 12295, Rank: 1}}
 	text := "You retain up to $?s12295[${$m1+$12295m1}][$m1] Rage when you change Stances."
@@ -59,7 +63,7 @@ func TestCompileTalentCondition(t *testing.T) {
 func TestCompileTalentValueByRank(t *testing.T) {
 	provider := fixtureProvider(
 		fixtureRow{spell: dbc.Spell{ID: 1454}},
-		fixtureRow{spell: dbc.Spell{ID: 18182}, effects: []dbc.SpellEffect{{EffectIndex: 0, EffectType: dbcenums.E_APPLY_AURA, EffectAura: dbcenums.A_DUMMY, EffectBasePoints: 5}}},
+		fixtureRow{spell: dbc.Spell{ID: 18182}, effects: dummy(5)},
 	)
 	provider.TalentRanks = map[int64]map[int64][]float64{18182: {0: {10, 20}}}
 	text := "Life Tap awards $18182m1% more Mana."
@@ -84,9 +88,6 @@ func TestCompileProductCountsATalentOnce(t *testing.T) {
 
 // Without a point, a spell named as the talent or triggered by it reads rank 1, any other the talent spell's own value (Lone Wolf, Rupture).
 func TestCompileTalentValueInAGrantedSpell(t *testing.T) {
-	dummy := func(points float64) []dbc.SpellEffect {
-		return []dbc.SpellEffect{{EffectIndex: 0, EffectType: dbcenums.E_APPLY_AURA, EffectAura: dbcenums.A_DUMMY, EffectBasePoints: points}}
-	}
 	provider := fixtureProvider(
 		fixtureRow{spell: dbc.Spell{ID: 415370, NameLang: "Lone Wolf"}, effects: dummy(20)},
 		fixtureRow{spell: dbc.Spell{ID: 1310684, NameLang: "Lone Wolf"}},
@@ -197,8 +198,8 @@ func TestCompileNamedVariables(t *testing.T) {
 				{EffectIndex: 1, EffectType: dbcenums.E_DUMMY, EffectBasePoints: 5},
 			},
 		},
-		fixtureRow{spell: dbc.Spell{ID: 1225132}, effects: []dbc.SpellEffect{{EffectIndex: 0, EffectType: dbcenums.E_APPLY_AURA, EffectAura: dbcenums.A_DUMMY, EffectBasePoints: 5}}},
-		fixtureRow{spell: dbc.Spell{ID: 14898}, effects: []dbc.SpellEffect{{EffectIndex: 0, EffectType: dbcenums.E_APPLY_AURA, EffectAura: dbcenums.A_DUMMY, EffectBasePoints: 2}}},
+		fixtureRow{spell: dbc.Spell{ID: 1225132}, effects: dummy(5)},
+		fixtureRow{spell: dbc.Spell{ID: 14898}, effects: dummy(2)},
 	)
 	talents := map[int64]Talent{1225132: {Spell: 1225132, Rank: 1}, 14898: {Spell: 14898, Rank: 1}}
 	text := "Places a spell on the target that heals them for ${($m1+($bh*$bc))*$<mult>} the next time they take damage. Jumps up to $s2 times."

@@ -50,7 +50,7 @@ func fixForCompile(text string) string {
 	return text
 }
 
-// Building the grammar takes longer than a parse, so the compiler builds it once.
+// Building the grammar takes longer than a parse, so it is built once.
 var tooltipParser = sync.OnceValue(func() *participle.Parser[TooltipAST] {
 	return participle.MustBuild[TooltipAST](participle.Lexer(getLexer()), participle.Elide("Whitespace", "Comment", "CommentStart"), participle.UseLookahead(-1))
 })
@@ -93,6 +93,12 @@ func (s symbol) json() Expr {
 func roundFloat(v float64) float64 {
 	rounded, _ := strconv.ParseFloat(strconv.FormatFloat(v, 'g', 7, 64), 64)
 	return rounded
+}
+
+// v rounded to decimals places, a half away from zero, written with its trailing zeros dropped.
+func RoundedText(v float64, decimals int) string {
+	scale := math.Pow(10, float64(decimals))
+	return strconv.FormatFloat(math.Round(v*scale)/scale, 'f', -1, 64)
 }
 
 // Folds an operation whose arguments are all constants; otherwise keeps it for the UI.
@@ -561,7 +567,7 @@ func (c *compiler) variable(name string) symbol {
 		return value
 	}
 	if player, ok := playerValues[name]; ok {
-		return symbol{expr: map[string]Expr{"v": player}}
+		return symbol{expr: playerVar(player)}
 	}
 	switch name {
 	case "proccooldown":
@@ -667,11 +673,7 @@ func (c *compiler) talentValue(spellId int64, effectIdx int64, none float64) (sy
 		if granted && value.isConst() && v == value.c {
 			continue
 		}
-		talent := map[string]Expr{"t": spellId}
-		if i > 0 {
-			talent["r"] = i + 1
-		}
-		value = op("cond", symbol{expr: talent}, constant(v), value)
+		value = op("cond", symbol{expr: talentAtRank(spellId, i+1)}, constant(v), value)
 	}
 	plain := constant(none)
 	value.plain = &plain
@@ -694,7 +696,7 @@ func (c *compiler) withShares(s *SimpleSpellValue, spellId int64, amount EffectA
 		if amount.Ranged {
 			power = "RAP"
 		}
-		shares = append(shares, op("*", constant(amount.AP), symbol{expr: map[string]Expr{"v": power}}))
+		shares = append(shares, op("*", constant(amount.AP), symbol{expr: playerVar(power)}))
 		value = op("+", value, shares[len(shares)-1])
 	}
 	// Spell power adds nothing to a physical effect, whatever coefficient its row states (Revenge states 1).
@@ -703,7 +705,7 @@ func (c *compiler) withShares(s *SimpleSpellValue, spellId int64, amount EffectA
 		if amount.Heal {
 			power = "HEAL"
 		}
-		shares = append(shares, op("*", constant(amount.SP), symbol{expr: map[string]Expr{"v": power}}))
+		shares = append(shares, op("*", constant(amount.SP), symbol{expr: playerVar(power)}))
 		value = op("+", value, shares[len(shares)-1])
 	}
 	value = c.modifiedAmount(spellId, s.Selector.EffectIndex-1, amount, base, shares, value)
@@ -751,7 +753,7 @@ func (c *compiler) computedText(v *ComputedValue) []Segment {
 		case "t", "T":
 			seconds := value.c / float64(time.Second)
 			c.setLast(seconds)
-			return []Segment{strconv.FormatFloat(math.Round(seconds*100)/100, 'f', -1, 64)}
+			return []Segment{RoundedText(seconds, 2)}
 		case "e":
 			return []Segment{c.number(value, 1, false)}
 		case "s", "S", "w", "W":
@@ -761,7 +763,7 @@ func (c *compiler) computedText(v *ComputedValue) []Segment {
 		case "a", "A", "r", "R":
 			if value.isConst() {
 				c.setLast(value.c)
-				return []Segment{strconv.FormatFloat(math.Round(math.Abs(value.c)*100)/100, 'f', -1, 64)}
+				return []Segment{RoundedText(math.Abs(value.c), 2)}
 			}
 		}
 		return []Segment{c.number(value, 0, true)}
@@ -800,13 +802,13 @@ func durationText(seconds float64) string {
 	case seconds <= 0:
 		return untilCanceled
 	case seconds >= 7200:
-		return strconv.FormatFloat(math.Round(seconds/3600), 'f', -1, 64) + " hrs"
+		return RoundedText(seconds/3600, 0) + " hrs"
 	case seconds >= 3600:
 		return "1 hour"
 	case seconds >= 60:
-		return strconv.FormatFloat(math.Round(seconds/60*10)/10, 'f', -1, 64) + " min"
+		return RoundedText(seconds/60, 1) + " min"
 	}
-	return strconv.FormatFloat(math.Round(seconds*10)/10, 'f', -1, 64) + " sec"
+	return RoundedText(seconds, 1) + " sec"
 }
 
 func (c *compiler) boolExpression(b *BoolExpression) symbol {
@@ -859,11 +861,7 @@ func (c *compiler) boolTerminal(b *BoolTerminalValue) symbol {
 		if talent, ok := c.talents[cond.SpellId]; ok && kind != "c" && kind != "pc" {
 			value = constant(0)
 			if talent.Spell != 0 {
-				expr := map[string]Expr{"t": talent.Spell}
-				if talent.Rank > 1 {
-					expr["r"] = talent.Rank
-				}
-				value = symbol{expr: expr}
+				value = symbol{expr: talentAtRank(talent.Spell, talent.Rank)}
 			}
 		} else if known, ok := c.playerCondition(kind, cond.SpellId); ok {
 			value = known

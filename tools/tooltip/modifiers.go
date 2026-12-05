@@ -59,7 +59,7 @@ func NewModifiers(instance *dbc.DBC, talents map[int32]int32) Modifiers {
 		if row == spelldata.Nil || !row.IsPassive() || row.StanceMask != 0 {
 			continue
 		}
-		ladder, ok := talentLadder(id, talents[id])
+		ladder, ok := TalentLadder(id, talents[id])
 		if !ok {
 			continue
 		}
@@ -83,7 +83,7 @@ func NewModifiers(instance *dbc.DBC, talents map[int32]int32) Modifiers {
 }
 
 // A talent's ranks off the store's ladder; a curve whose length disagrees with the tree's points has none.
-func talentLadder(id int32, points int32) (ladder spelldata.Ladder, ok bool) {
+func TalentLadder(id int32, points int32) (ladder spelldata.Ladder, ok bool) {
 	defer func() {
 		if recover() != nil {
 			ok = false
@@ -96,7 +96,7 @@ func talentLadder(id int32, points int32) (ladder spelldata.Ladder, ok bool) {
 func NewTalentRanks(talents map[int32]int32) map[int64]map[int64][]float64 {
 	out := map[int64]map[int64][]float64{}
 	for id, points := range talents {
-		ladder, ok := talentLadder(id, points)
+		ladder, ok := TalentLadder(id, points)
 		if !ok {
 			continue
 		}
@@ -233,10 +233,7 @@ func ScaledModifiers(mods []Modifier, scale float64) []Modifier {
 	for i, mod := range mods {
 		out[i] = mod
 		if mod.Flat {
-			out[i].Values = make([]float64, len(mod.Values))
-			for j, v := range mod.Values {
-				out[i].Values[j] = v * scale
-			}
+			out[i].Values = core.MapSlice(mod.Values, func(v float64) float64 { return v * scale })
 		}
 	}
 	return out
@@ -303,6 +300,15 @@ func written(value Expr, reachable []float64, forms []form) []Segment {
 	return out
 }
 
+// The form of a value of none or less, which writes text.
+func noneForm(text []Segment) form {
+	return form{
+		holds: func(v float64) bool { return v <= 0 },
+		test:  func(v Expr) Expr { return exprOp("not", exprOp(">", v, 0.0)) },
+		write: func(Expr) []Segment { return append([]Segment{}, text...) },
+	}
+}
+
 // Every value the modifiers can make of base, for every rank of each talent, none taken included. A talent
 // with two modifiers on the value takes the same rank in both.
 func reachable(base float64, mods []Modifier, round func(float64) float64) []float64 {
@@ -352,11 +358,7 @@ func (c *compiler) modifiedDuration(s *SimpleSpellValue, seconds float64) []Segm
 	spellId := s.getSpellId(&TooltipContext{DataProvider: c.provider, SpellId: c.spellId})
 	mods := ScaledModifiers(c.provider.GetModifiers().For(spellId, dbcenums.SPELLMOD_DURATION), 0.001)
 	return written(Modified(seconds, mods), reachable(seconds, mods, unrounded), []form{
-		{
-			holds: func(v float64) bool { return v <= 0 },
-			test:  func(v Expr) Expr { return exprOp("not", exprOp(">", v, 0.0)) },
-			write: func(Expr) []Segment { return []Segment{untilCanceled} },
-		},
+		noneForm([]Segment{untilCanceled}),
 		{
 			holds: func(v float64) bool { return v >= 7200 },
 			test:  func(v Expr) Expr { return exprOp(">=", v, 7200.0) },
@@ -483,19 +485,11 @@ func CooldownText(ms float64) string {
 // A cast time in milliseconds the modifiers can change, written as CastTimeText writes a fixed one.
 func ModifiedCastTime(ms float64, mods []Modifier) []Segment {
 	values := reachable(ms, mods, unrounded)
-	return written(Modified(ms, mods), values, append([]form{{
-		holds: func(v float64) bool { return v <= 0 },
-		test:  func(v Expr) Expr { return exprOp("not", exprOp(">", v, 0.0)) },
-		write: func(Expr) []Segment { return []Segment{"Instant"} },
-	}}, timeForms(castTimeUnits, values)...))
+	return written(Modified(ms, mods), values, append([]form{noneForm([]Segment{"Instant"})}, timeForms(castTimeUnits, values)...))
 }
 
 // A cooldown in milliseconds the modifiers can change, written as CooldownText writes a fixed one.
 func ModifiedCooldown(ms float64, mods []Modifier) []Segment {
 	values := reachable(ms, mods, math.Round)
-	return written(exprOp("round", Modified(ms, mods), 0.0), values, append([]form{{
-		holds: func(v float64) bool { return v <= 0 },
-		test:  func(v Expr) Expr { return exprOp("not", exprOp(">", v, 0.0)) },
-		write: func(Expr) []Segment { return []Segment{} },
-	}}, timeForms(cooldownUnits, values)...))
+	return written(exprOp("round", Modified(ms, mods), 0.0), values, append([]form{noneForm([]Segment{})}, timeForms(cooldownUnits, values)...))
 }

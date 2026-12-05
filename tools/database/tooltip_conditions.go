@@ -53,7 +53,7 @@ func tooltipConditions(helper *DBHelper, instance *dbc.DBC, treeTalents map[int3
 
 	conditions := &tooltip.Conditions{Known: map[int64]tooltip.Expr{}, Auras: map[int64]tooltip.Expr{}}
 	for _, spell := range slices.Sorted(maps.Keys(classMasks)) {
-		classes := classesOf(classMasks[spell])
+		classes := maskIDs(int(classMasks[spell]))
 		talent, fromTalent := talentRoot(spell, previous, treeTalents)
 		if len(classes) == 0 && !fromTalent {
 			continue
@@ -68,7 +68,7 @@ func tooltipConditions(helper *DBHelper, instance *dbc.DBC, treeTalents map[int3
 		if !row.HasAttributeAt(dbcenums.ATTR_INDEX_BASE, dbcenums.ATTR_PASSIVE) {
 			continue
 		}
-		if forms := formsOf(row.ShapeshiftMask); len(forms) > 0 && !fromTalent {
+		if forms := maskIDs(row.ShapeshiftMask...); len(forms) > 0 && !fromTalent {
 			conditions.Auras[int64(spell)] = tooltip.PlayerInForm(forms...)
 		} else {
 			conditions.Auras[int64(spell)] = known
@@ -84,24 +84,16 @@ func tooltipConditions(helper *DBHelper, instance *dbc.DBC, treeTalents map[int3
 	return conditions, nil
 }
 
-// The class ids of a ClassMask, whose bit class-1 names each.
-func classesOf(mask int32) []int32 {
-	var classes []int32
-	for m := uint32(mask); m != 0; m &= m - 1 {
-		classes = append(classes, int32(bits.TrailingZeros32(m))+1)
-	}
-	return classes
-}
-
-// The forms of a ShapeshiftMask pair, whose bit form-1 names each.
-func formsOf(mask []int) []int32 {
-	var forms []int32
+// The ids a mask names, bit id-1 for each, in words of 32 bits from the lowest: the classes of a ClassMask, the
+// forms of a ShapeshiftMask pair.
+func maskIDs(mask ...int) []int32 {
+	var ids []int32
 	for word, value := range mask {
 		for m := uint32(value); m != 0; m &= m - 1 {
-			forms = append(forms, int32(word*32+bits.TrailingZeros32(m))+1)
+			ids = append(ids, int32(word*32+bits.TrailingZeros32(m))+1)
 		}
 	}
-	return forms
+	return ids
 }
 
 // The tree talent whose spell a later rank goes back to, rank by rank.

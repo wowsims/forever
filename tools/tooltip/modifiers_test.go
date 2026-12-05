@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/tools/database/dbc"
@@ -163,11 +164,7 @@ func TestNewModifiersReachTheSpellsTheClassFlagsName(t *testing.T) {
 	}
 
 	mask := func(flags [4]uint32) []int {
-		out := make([]int, len(flags))
-		for i, word := range flags {
-			out[i] = int(word)
-		}
-		return out
+		return core.MapSlice(flags[:], func(word uint32) int { return int(word) })
 	}
 	outside := [4]uint32{}
 	for i, word := range effect.ClassFlags.Mask {

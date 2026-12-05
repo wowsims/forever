@@ -3,11 +3,11 @@ package database
 import (
 	"database/sql"
 	"fmt"
-	"math"
 	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/tools/tooltip"
@@ -102,15 +102,7 @@ func loadTooltipHeaders(helper *DBHelper, items map[int32]itemTooltip) (*tooltip
 			h.optional[id] = append(h.optional[id], optional)
 			return nil
 		}},
-		{`SELECT ID, COALESCE(Name_lang, '') FROM SpellShapeshiftForm`, func(rows *sql.Rows) error {
-			var id int32
-			var name string
-			if err := rows.Scan(&id, &name); err != nil {
-				return err
-			}
-			h.forms[id] = name
-			return nil
-		}},
+		{`SELECT ID, COALESCE(Name_lang, '') FROM SpellShapeshiftForm`, scanNames(h.forms)},
 		{`SELECT COALESCE(Name_lang, ''), ClassID, Mask FROM ItemSubClassMask ORDER BY ID`, func(rows *sql.Rows) error {
 			var m itemSubclassMask
 			var mask int64
@@ -149,15 +141,7 @@ func loadTooltipHeaders(helper *DBHelper, items map[int32]itemTooltip) (*tooltip
 			}
 			h.tools[id] = tools
 			return nil
-		}}, headerQuery{`SELECT ID, COALESCE(Name_lang, '') FROM TotemCategory`, func(rows *sql.Rows) error {
-			var id int32
-			var name string
-			if err := rows.Scan(&id, &name); err != nil {
-				return err
-			}
-			h.categories[id] = name
-			return nil
-		}})
+		}}, headerQuery{`SELECT ID, COALESCE(Name_lang, '') FROM TotemCategory`, scanNames(h.categories)})
 	} else {
 		fmt.Println("wowsims.db has no SpellTotems or TotemCategory table, so the spell tooltips leave out their Tools lines until `make db` extracts them")
 	}
@@ -167,6 +151,18 @@ func loadTooltipHeaders(helper *DBHelper, items map[int32]itemTooltip) (*tooltip
 		}
 	}
 	return h, nil
+}
+
+func scanNames(names map[int32]string) func(*sql.Rows) error {
+	return func(rows *sql.Rows) error {
+		var id int32
+		var name string
+		if err := rows.Scan(&id, &name); err != nil {
+			return err
+		}
+		names[id] = name
+		return nil
+	}
 }
 
 // The header of a spell the game files hold, none for one they do not.
@@ -344,13 +340,7 @@ func powerCost(p spelldata.Power, optional int32, mods []tooltip.Modifier) []too
 
 // A cost the game states as a share of base mana takes only the percentage cost modifiers.
 func percentOnly(mods []tooltip.Modifier) []tooltip.Modifier {
-	var out []tooltip.Modifier
-	for _, mod := range mods {
-		if !mod.Flat {
-			out = append(out, mod)
-		}
-	}
-	return out
+	return core.FilterSlice(mods, func(mod tooltip.Modifier) bool { return !mod.Flat })
 }
 
 // A range as the game writes it: MELEE_RANGE on a range row flagged melee, SPELL_RANGE_UNLIMITED from 50000
@@ -384,7 +374,7 @@ func (h *tooltipHeaders) requirements(s *spelldata.Spell) []string {
 	enchants := slices.ContainsFunc(s.Effects, func(e spelldata.Effect) bool {
 		return e.Type == dbcenums.E_ENCHANT_ITEM || e.Type == dbcenums.E_ENCHANT_ITEM_TEMPORARY
 	})
-	if s.EquipSubclass != 0 && s.EquipInvType == 0 && !enchants && (s.EquipClass == itemClassWeapon || s.EquipClass == itemClassArmor) {
+	if s.EquipSubclass != 0 && s.EquipInvType == 0 && !enchants && (s.EquipClass == dbcenums.ITEM_CLASS_WEAPON || s.EquipClass == dbcenums.ITEM_CLASS_ARMOR) {
 		if kinds := h.itemKinds(int32(s.EquipClass), uint32(s.EquipSubclass)); len(kinds) > 0 {
 			out = append(out, "Requires "+strings.Join(kinds, ", "))
 		}
@@ -400,8 +390,6 @@ func (h *tooltipHeaders) requirements(s *spelldata.Spell) []string {
 	}
 	return out
 }
-
-const itemClassWeapon = 2
 
 // The item kinds a subclass mask names: a group the game files name whole (ItemSubClassMask's Melee Weapon or
 // Ranged Weapon), then each subclass the groups leave, by its plural name, such as Daggers.
@@ -456,5 +444,5 @@ func (h *tooltipHeaders) reagentNames(s *spelldata.Spell) []string {
 }
 
 func trim(v float64) string {
-	return strconv.FormatFloat(math.Round(v*100)/100, 'f', -1, 64)
+	return tooltip.RoundedText(v, 2)
 }

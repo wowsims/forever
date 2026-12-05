@@ -32,7 +32,20 @@ func (c *compiler) playerCondition(kind string, spellId int64) (symbol, bool) {
 
 // True for a player with a point in the talent.
 func TalentTaken(talent int64) Expr {
-	return map[string]Expr{"t": talent}
+	return talentAtRank(talent, 1)
+}
+
+// True for a player with at least rank points in the talent; r is left out at rank 1.
+func talentAtRank(talent int64, rank int) Expr {
+	expr := map[string]Expr{"t": talent}
+	if rank > 1 {
+		expr["r"] = rank
+	}
+	return expr
+}
+
+func playerVar(name string) Expr {
+	return map[string]Expr{"v": name}
 }
 
 // True for a player of one of the classes, by the game's class ids, which the UI's Class numbers too.
@@ -48,7 +61,7 @@ func PlayerInForm(forms ...int32) Expr {
 func anyOf(name string, values []int32) Expr {
 	var expr Expr
 	for _, v := range values {
-		is := exprOp("=", map[string]Expr{"v": name}, float64(v))
+		is := exprOp("=", playerVar(name), float64(v))
 		if expr == nil {
 			expr = is
 		} else {

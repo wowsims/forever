@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/tools/database/dbc"
@@ -99,11 +100,7 @@ func TestHeaderLinesKeepTheTalentModifiers(t *testing.T) {
 	const improvedHeroicStrike, hawkEye = 12282, 19498
 	flags := func(talent int32) (int32, []int) {
 		effect := spelldata.MustFind(talent).EffectN(1)
-		mask := make([]int, len(effect.ClassFlags.Mask))
-		for i, word := range effect.ClassFlags.Mask {
-			mask[i] = int(word)
-		}
-		return effect.ClassFlags.Family, mask
+		return effect.ClassFlags.Family, core.MapSlice(effect.ClassFlags.Mask[:], func(word uint32) int { return int(word) })
 	}
 	instance := dbc.NewDBC()
 	family, mask := flags(improvedHeroicStrike)
@@ -129,7 +126,7 @@ func TestHeaderLinesKeepTheTalentModifiers(t *testing.T) {
 	for _, mod := range mods.For(501, dbcenums.SPELLMOD_COST) {
 		tenths = append(tenths, mod.Values...)
 	}
-	if got, want := modifierValues(t, segments[0]), scaled(tenths, 0.1); !reflect.DeepEqual(got, want) {
+	if got, want := modifierValues(t, segments[0]), core.MapSlice(tenths, func(v float64) float64 { return v * 0.1 }); !reflect.DeepEqual(got, want) {
 		t.Errorf("the rage cost's modifier values are %v, want the game files' %v in whole rage, %v", got, tenths, want)
 	}
 
@@ -208,13 +205,5 @@ func modifierValues(t *testing.T, segment tooltip.Segment) []float64 {
 		}
 	}
 	walk(decoded)
-	return out
-}
-
-func scaled(values []float64, factor float64) []float64 {
-	out := make([]float64, len(values))
-	for i, v := range values {
-		out[i] = v * factor
-	}
 	return out
 }

@@ -8,7 +8,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/alecthomas/participle/v2"
 	"github.com/alecthomas/participle/v2/lexer"
 	"github.com/wowsims/forever/sim/core"
 )
@@ -1085,11 +1084,7 @@ func (t Tooltip) String() string {
 }
 
 func ParseTooltip(tooltip string, dataProvider TooltipDataProvider, spellId int64) (*Tooltip, error) {
-	def := getLexer()
-	parser, error := participle.Build[TooltipAST](participle.Lexer(def), participle.Elide("Whitespace", "Comment", "CommentStart"), participle.UseLookahead(-1))
-	if error != nil {
-		panic(error)
-	}
+	parser := tooltipParser()
 
 	// register variables
 	variables := map[string]float64{
