@@ -3,6 +3,7 @@ import { ConnectedNumberField } from '@features/inputs/components/ConnectedTextF
 import type { ChoiceFieldConfig } from '@features/inputs/configs';
 import i18n from '@i18n/config';
 import { useSimHost } from '@sim/context/SimHostContext';
+import { useDisplayMetrics } from '@sim/hooks/useDisplayMetrics';
 import type { Encounter } from '@sim/raid/encounter';
 import { Dialog } from '@ui-kit/Dialog';
 import { FieldGrid } from '@ui-kit/FieldGrid';
@@ -40,7 +41,8 @@ export const AdvancedEncounterModal = ({ open, onOpenChange }: AdvancedEncounter
 		};
 	}, [encounter]);
 
-	const presetCard = useMemo(() => presetEncounterCard(encounter), [encounter]);
+	const { threat: showThreat } = useDisplayMetrics(host.sim);
+	const presetCard = useMemo(() => presetEncounterCard(encounter, showThreat), [encounter, showThreat]);
 	const duration = useMemo(() => durationConfigs(), []);
 	const execute = useMemo(() => executeConfigs(), []);
 

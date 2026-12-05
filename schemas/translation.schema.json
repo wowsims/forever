@@ -4551,7 +4551,13 @@
 								"saved": {
 									"type": "string"
 								},
-								"armor": {
+								"level": {
+									"type": "string"
+								},
+								"swing": {
+									"type": "string"
+								},
+								"damage": {
 									"type": "string"
 								},
 								"mob_type": {
@@ -4587,7 +4593,7 @@
 								}
 							},
 							"additionalProperties": false,
-							"required": ["preset", "saved", "armor", "mob_type", "seconds", "variation", "flags"]
+							"required": ["preset", "saved", "level", "swing", "damage", "mob_type", "seconds", "variation", "flags"]
 						}
 					},
 					"additionalProperties": false,

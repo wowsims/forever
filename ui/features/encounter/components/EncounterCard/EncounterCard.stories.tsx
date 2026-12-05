@@ -84,7 +84,12 @@ export const DynamicAdds: Story = {
 	},
 };
 
-/** Two targets of different mob types: both mob types on the last line, and each flag any target has. */
+/** As a tank sees it: the table adds each target's swing speed and damage. */
+export const DynamicAddsForTank: Story = {
+	args: { ...DynamicAdds.args, showAttacks: true },
+};
+
+/** Two targets of different mob types: a chip for each mob type, and one for each flag any target has. */
 export const MixedTargets: Story = {
 	args: {
 		name: 'Two Bosses',
@@ -98,7 +103,7 @@ export const MixedTargets: Story = {
 	},
 };
 
-/** A long name wraps inside the card, and an untanked target's badge reads a dash. */
+/** A long name wraps inside the card, and an untanked target gets no tank chip. */
 export const LongName: Story = {
 	args: {
 		name: "Raid/Ahn'Qiraj/Princess Yauj, Vem and Lord Kri",

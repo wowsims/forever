@@ -1286,7 +1286,9 @@
 			"card": {
 				"preset": "Preset",
 				"saved": "Saved",
-				"armor": "{{value}} armor",
+				"level": "Level",
+				"swing": "Swing",
+				"damage": "Damage",
 				"mob_type": "Mob type",
 				"seconds": "{{seconds}} s",
 				"variation": "±{{seconds}} s",

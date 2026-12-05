@@ -72,14 +72,14 @@ export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps)
 	const host = useSimHost();
 	const encounter = host.sim.encounter;
 	const player = host.player;
-	const { damage: showDamage } = useDisplayMetrics(host.sim);
+	const { damage: showDamage, threat: showThreat } = useDisplayMetrics(host.sim);
 
 	const duration = useMemo(() => durationConfigs(), []);
 	const execute = useMemo(() => (showExecuteProportion ? executeConfigs() : []), [showExecuteProportion]);
 	const preset = useMemo(() => presetEncounterConfig(encounter), [encounter]);
 	const allies = useMemo(() => numAlliesConfig(player), [player]);
 	const minBaseDamage = useMemo(() => minBaseDamageConfig(), []);
-	const presetCard = useMemo(() => presetEncounterCard(encounter), [encounter]);
+	const presetCard = useMemo(() => presetEncounterCard(encounter, showThreat), [encounter, showThreat]);
 	const zone = useMemo(() => zoneConfig(encounter), [encounter]);
 
 	const [advancedOpen, setAdvancedOpen] = useState(false);

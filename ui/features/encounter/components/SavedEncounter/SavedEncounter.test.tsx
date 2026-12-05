@@ -54,7 +54,16 @@ const setup = () => {
 	encounter = new FakeEncounter();
 	presets = [];
 	host = {
-		sim: { store: createSimStore(), waitForInit: () => Promise.resolve(), encounter, db: { getZone: () => undefined } },
+		sim: {
+			store: createSimStore(),
+			waitForInit: () => Promise.resolve(),
+			encounter,
+			db: { getZone: () => undefined },
+			getShowDamageMetrics: () => true,
+			getShowThreatMetrics: () => false,
+			getShowHealingMetrics: () => false,
+			raid: { getPlayer: () => undefined },
+		},
 		get individualConfig() {
 			return { presets: { encounters: presets } };
 		},

@@ -70,6 +70,10 @@ const hostParts = ({ powerTools = true } = {}) => {
 			db: { lookupEquipmentSpec },
 			env: { storage: window.localStorage },
 			encounter: { toProto: () => Encounter.create() },
+			getShowDamageMetrics: () => true,
+			getShowThreatMetrics: () => false,
+			getShowHealingMetrics: () => false,
+			raid: { getPlayer: () => undefined },
 		},
 		individualConfig: {
 			presets: {
