@@ -1,7 +1,8 @@
-import { Encounter as EncounterProto, InputType, MobType, SpellSchool, Stat, Target as TargetProto, TargetInput } from '@generated/proto/common';
+import { Encounter as EncounterProto, MobType, SpellSchool, Stat, Target as TargetProto, TargetInput } from '@generated/proto/common';
 import { ENCOUNTER_DEFAULTS } from '@sim/constants/encounter';
 import { Stats } from '@sim/proto/stats';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { makeDynamicBossTarget } from '@testing/storybook/fixtures/encounter';
 
 import { EncounterCard } from './EncounterCard';
 
@@ -24,17 +25,7 @@ const boss = (id: number, name: string, targetInputs: Array<TargetInput> = []) =
 		targetInputs,
 	});
 
-const number = (label: string, numberValue: number) => TargetInput.create({ label, inputType: InputType.Number, numberValue });
-
-const DYNAMIC_BOSS_INPUTS = [
-	number('Add(s) respawn Time', 10),
-	number('Add(s) lifetime', 20),
-	number('Add(s) spawn delay', 10),
-	number('Kill share %', 20),
-	TargetInput.create({ label: 'Apply debuffs to adds', inputType: InputType.Bool, boolValue: true }),
-	TargetInput.create({ label: 'Debuff delay', inputType: InputType.Number, shownBy: 'Apply debuffs to adds' }),
-	TargetInput.create({ label: 'Debuff jitter', inputType: InputType.Number, shownBy: 'Apply debuffs to adds' }),
-];
+const DYNAMIC_BOSS_INPUTS = makeDynamicBossTarget().targetInputs;
 
 const DYNAMIC_ADD = TargetProto.create({
 	id: 99998,

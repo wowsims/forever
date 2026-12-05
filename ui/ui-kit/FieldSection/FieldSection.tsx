@@ -1,3 +1,4 @@
+import { FieldGrid } from '@ui-kit/FieldGrid';
 import type { ReactNode } from 'react';
 
 export interface FieldSectionProps {
@@ -12,6 +13,6 @@ export const FieldSection = ({ title, flags, testId = 'field-section', children 
 	<section data-testid={testId} className="flex min-w-0 flex-col gap-2">
 		<h4 className="border-b border-border-muted pb-1 text-2xs font-semibold tracking-wide text-muted uppercase">{title}</h4>
 		{children}
-		{flags && <div className="grid grid-cols-2 gap-2">{flags}</div>}
+		{flags && <FieldGrid columns={2}>{flags}</FieldGrid>}
 	</section>
 );

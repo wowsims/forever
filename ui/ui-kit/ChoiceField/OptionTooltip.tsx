@@ -1,4 +1,4 @@
-import { LocaleHtml, Tooltip } from '@ui-kit/Tooltip';
+import { IndexedTooltip } from '@ui-kit/Tooltip';
 
 import type { ChoiceFieldProps, ChoiceOption } from './types';
 
@@ -11,18 +11,14 @@ interface OptionTooltipProps<V> extends Pick<ChoiceFieldProps<V>, 'renderOptionT
 export const OptionTooltip = <V,>({ id, flat, renderOptionTooltip }: OptionTooltipProps<V>) => {
 	if (!renderOptionTooltip && !flat.some(option => option.tooltip !== undefined)) return null;
 	return (
-		<Tooltip
+		<IndexedTooltip
 			id={id}
-			maxWidth={renderOptionTooltip ? 'max-w-none' : 'max-w-tooltip-dropdown'}
-			padded={!renderOptionTooltip}
+			maxWidth="max-w-tooltip-dropdown"
 			place={renderOptionTooltip ? 'right' : undefined}
 			align="start"
-			render={({ activeAnchor }) => {
-				const index = activeAnchor?.getAttribute('data-option-index');
-				const option = index == null ? undefined : flat[Number(index)];
-				const content = activeAnchor?.getAttribute('data-tooltip-content');
-				return (option && renderOptionTooltip?.(option)) ?? (content ? <LocaleHtml html={content} /> : null);
-			}}
+			items={flat}
+			indexAttribute="data-option-index"
+			renderItem={renderOptionTooltip}
 		/>
 	);
 };

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Pill } from '@ui-kit/Pill';
 import { StatTiles } from '@ui-kit/StatTiles';
+import { Table, TableCell, TableRow } from '@ui-kit/Table';
 
 import { InfoCard } from './InfoCard';
 
@@ -49,16 +50,16 @@ export const Default: Story = {
 				/>
 			</InfoCard.Section>,
 			<InfoCard.Section key="table" dense>
-				<table className="w-full border-collapse text-xs tabular-nums">
+				<Table size="xs" variant="muted" dense className="tabular-nums">
 					<tbody>
 						{ROWS.map(([name, speed]) => (
-							<tr key={name} className="border-t border-border-muted first:border-t-0">
-								<td className="p-1 text-left">{name}</td>
-								<td className="p-1 text-right">{speed}</td>
-							</tr>
+							<TableRow key={name} className="first:border-t-0">
+								<TableCell>{name}</TableCell>
+								<TableCell className="text-right">{speed}</TableCell>
+							</TableRow>
 						))}
 					</tbody>
-				</table>
+				</Table>
 			</InfoCard.Section>,
 			<InfoCard.Section key="pills" className="flex flex-wrap gap-2">
 				<Pill size="xs" rounded="xs">

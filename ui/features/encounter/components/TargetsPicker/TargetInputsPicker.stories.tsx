@@ -2,10 +2,9 @@ import { InputType, Target as TargetProto, TargetInput } from '@generated/proto/
 import type { Encounter } from '@sim/raid/encounter';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { makeDynamicBossTarget, makeStoryEncounter } from '@testing/storybook/fixtures/encounter';
-import type { ControlSize } from '@ui-kit/Field';
 import { expect, within } from 'storybook/test';
 
-import { useShownTargetInputs } from '../../hooks/useTargetInputs';
+import { useShownTargetInputs } from '../../hooks/useShownTargetInputs';
 import { TargetInputsPicker } from './TargetInputsPicker';
 
 const target = TargetProto.create({
@@ -16,11 +15,14 @@ const target = TargetProto.create({
 	],
 });
 
-const Picker = ({ encounter, flagSize }: { encounter: Encounter; flagSize?: ControlSize }) => (
-	<div className="max-w-90">
-		<TargetInputsPicker encounter={encounter} targetIndex={0} inputs={useShownTargetInputs(encounter, 0)} flagSize={flagSize} />
-	</div>
-);
+const Picker = ({ encounter }: { encounter: Encounter }) => {
+	const { fields, flags } = useShownTargetInputs(encounter, 0);
+	return (
+		<div className="flex max-w-90 flex-col gap-2">
+			<TargetInputsPicker encounter={encounter} targetIndex={0} inputs={[...fields, ...flags]} />
+		</div>
+	);
+};
 
 const meta = {
 	title: 'Features/Encounter/TargetsPicker/Components/TargetInputsPicker',
@@ -33,12 +35,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** One picker per declared input, dispatched on its type: the fields two to a row, the checkbox on a row of its own below them. */
+/** One picker per declared input, dispatched on its type; the Bool input's checkbox comes at the xs size its config sets. */
 export const Default: Story = {};
 
-/** The Dynamic Boss preset's inputs, at the target form's xs checkbox size. */
+/** The Dynamic Boss preset's inputs. */
 export const DynamicAdds: Story = {
-	args: { encounter: makeStoryEncounter([makeDynamicBossTarget()]), flagSize: 'xs' },
+	args: { encounter: makeStoryEncounter([makeDynamicBossTarget()]) },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await expect(canvas.getAllByTestId('target-input-picker-root')).toHaveLength(7);

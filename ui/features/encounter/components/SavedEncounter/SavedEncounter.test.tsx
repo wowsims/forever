@@ -2,6 +2,7 @@ import { Encounter as EncounterProto } from '@generated/proto/common';
 import { SavedEncounter as SavedEncounterProto } from '@generated/proto/ui';
 import { createSimStore } from '@sim/state/sim_store';
 import { chipNamed, chips, nameInput, readStored, renderReady, saveButton, source } from '@testing/saved_panel';
+import { displayMetricsSim } from '@testing/sim/fake_host';
 import { hoverUntil } from '@testing/tooltip';
 import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -59,10 +60,7 @@ const setup = () => {
 			waitForInit: () => Promise.resolve(),
 			encounter,
 			db: { getZone: () => undefined },
-			getShowDamageMetrics: () => true,
-			getShowThreatMetrics: () => false,
-			getShowHealingMetrics: () => false,
-			raid: { getPlayer: () => undefined },
+			...displayMetricsSim(),
 		},
 		get individualConfig() {
 			return { presets: { encounters: presets } };

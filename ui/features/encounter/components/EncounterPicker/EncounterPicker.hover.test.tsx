@@ -1,5 +1,6 @@
 import { Encounter as EncounterProto, InputType, PresetEncounter, PresetTarget, Target as TargetProto, TargetInput } from '@generated/proto/common';
 import { renderWithHost } from '@testing/react';
+import { displayMetricsSim } from '@testing/sim/fake_host';
 import { hoverUntil } from '@testing/tooltip';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -26,10 +27,7 @@ class FakeEncounter {
 	proto = EncounterProto.create({ duration: 240, targets: [TargetProto.create({ name: 'Dummy', level: 63 })] });
 	readonly sim = {
 		db: { getAllPresetEncounters: () => PRESETS, getAllZones: () => [], getNpc: () => undefined, getZone: () => undefined },
-		getShowDamageMetrics: () => true,
-		getShowThreatMetrics: () => false,
-		getShowHealingMetrics: () => false,
-		raid: { getPlayer: () => undefined },
+		...displayMetricsSim(),
 	};
 	toProto() {
 		return this.proto;
@@ -121,7 +119,7 @@ describe('encounter options', () => {
 		expect(screen.queryByTestId('encounter-options')).toBeNull();
 	});
 
-	it('heads the shown inputs, the fields two to a row and each Bool input on a row of its own below them', () => {
+	it('heads the shown inputs, the fields first and the Bool inputs at xs in the flags row below them', () => {
 		encounter.proto.targets[0].targetInputs = [
 			TargetInput.create({ label: 'Respawn', inputType: InputType.Number, numberValue: 10 }),
 			TargetInput.create({ label: 'Apply', inputType: InputType.Bool, boolValue: true }),
@@ -131,11 +129,10 @@ describe('encounter options', () => {
 		];
 		renderWithHost(<EncounterPicker showExecuteProportion={false} />, parts());
 
-		const section = screen.getByTestId('encounter-options');
-		const [grid, flag] = [...screen.getByTestId('target-inputs-picker').children];
-		expect(section.firstElementChild!.textContent).toBe('settings_tab.encounter.groups.target_options');
-		expect(flag.querySelector('[data-testid="boolean-picker-root"]')!.getAttribute('data-size')).not.toBe('xs');
+		const [heading, grid, flags] = [...screen.getByTestId('encounter-options').children];
+		expect(heading.textContent).toBe('settings_tab.encounter.groups.target_options');
 		expect([...grid.querySelectorAll('input')].map(input => input.value)).toEqual(['10.00', '2.00', '20.00']);
-		expect(flag.querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked).toBe(true);
+		expect(flags.querySelector('[data-testid="boolean-picker-root"]')!.getAttribute('data-size')).toBe('xs');
+		expect(flags.querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked).toBe(true);
 	});
 });

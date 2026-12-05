@@ -29,24 +29,21 @@ describe('SegmentBar', () => {
 		]);
 	});
 
-	it('adds a row above the bar with the summary and the legend only when given either', () => {
-		const { rerender } = render(<SegmentBar segments={[]} ticks={[]} />);
+	it('adds a row above the bar with the summary and a legend of the labelled segments only when given either', () => {
+		const unlabelled = [{ left: 10, width: 5, tone: 'warning' as const }];
+		const { rerender } = render(<SegmentBar segments={unlabelled} ticks={[]} />);
 		const root = screen.getByTestId('segment-bar');
 		expect(root.children).toHaveLength(2);
 
-		rerender(<SegmentBar summary="3:00" segments={[]} ticks={[]} />);
+		rerender(<SegmentBar summary="3:00" segments={unlabelled} ticks={[]} />);
 		expect(root.children).toHaveLength(3);
 		expect(root.firstElementChild!.textContent).toBe('3:00');
 
 		rerender(
 			<SegmentBar
 				summary="3:00"
-				segments={[]}
+				segments={[{ left: 65, width: 15, tone: 'warning', label: '35%' }, ...unlabelled, { left: 80, width: 20, tone: 'danger', label: '20%' }]}
 				ticks={[]}
-				legend={[
-					{ tone: 'warning', label: '35%' },
-					{ tone: 'danger', label: '20%' },
-				]}
 			/>,
 		);
 		const [summary, legend] = [...root.firstElementChild!.children];

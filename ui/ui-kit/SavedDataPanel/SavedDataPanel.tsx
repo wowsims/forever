@@ -3,7 +3,7 @@ import { Button } from '@ui-kit/Button';
 import { ConfirmPopover } from '@ui-kit/ConfirmPopover';
 import { ContentBlock } from '@ui-kit/ContentBlock';
 import { FieldLabel, Input } from '@ui-kit/FormControl';
-import { LocaleHtml, Tooltip } from '@ui-kit/Tooltip';
+import { IndexedTooltip, Tooltip } from '@ui-kit/Tooltip';
 import type { ClassValue } from 'clsx';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -167,16 +167,12 @@ export const SavedDataPanel = <T,>({
 				)}
 			</ContentBlock>
 			<Tooltip id={tooltipId} content={deleteText} />
-			<Tooltip
+			<IndexedTooltip
 				id={chipTooltipId}
 				place="bottom"
-				maxWidth={renderEntryTooltip ? 'max-w-none' : undefined}
-				padded={!renderEntryTooltip}
-				render={({ content, activeAnchor }) => {
-					const index = activeAnchor?.getAttribute('data-entry-index');
-					const entry = index == null ? undefined : [...presets, ...userData][Number(index)];
-					return (entry && renderEntryTooltip?.(entry)) ?? (typeof content === 'string' && content ? <LocaleHtml html={content} /> : null);
-				}}
+				items={[...presets, ...userData]}
+				indexAttribute="data-entry-index"
+				renderItem={renderEntryTooltip}
 			/>
 			<ConfirmPopover open={!!problem} onOpenChange={open => !open && setProblem(null)} anchor={createRef}>
 				{problem}

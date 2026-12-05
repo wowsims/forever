@@ -4551,9 +4551,6 @@
 								"saved": {
 									"type": "string"
 								},
-								"level": {
-									"type": "string"
-								},
 								"swing": {
 									"type": "string"
 								},
@@ -4575,7 +4572,7 @@
 										"parry_haste": {
 											"type": "string"
 										},
-										"crushes": {
+										"can_crush": {
 											"type": "string"
 										},
 										"bleed_immune": {
@@ -4589,11 +4586,11 @@
 										}
 									},
 									"additionalProperties": false,
-									"required": ["parry_haste", "crushes", "bleed_immune", "dual_wield", "suppress_dodge"]
+									"required": ["parry_haste", "can_crush", "bleed_immune", "dual_wield", "suppress_dodge"]
 								}
 							},
 							"additionalProperties": false,
-							"required": ["preset", "saved", "level", "swing", "damage", "mob_type", "seconds", "variation", "flags"]
+							"required": ["preset", "saved", "swing", "damage", "mob_type", "seconds", "variation", "flags"]
 						}
 					},
 					"additionalProperties": false,

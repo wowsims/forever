@@ -1286,7 +1286,6 @@
 			"card": {
 				"preset": "Preset",
 				"saved": "Saved",
-				"level": "Level",
 				"swing": "Swing",
 				"damage": "Damage",
 				"mob_type": "Mob type",
@@ -1294,7 +1293,7 @@
 				"variation": "±{{seconds}} s",
 				"flags": {
 					"parry_haste": "Parry haste",
-					"crushes": "Crushes",
+					"can_crush": "Crushes",
 					"bleed_immune": "Bleed immune",
 					"dual_wield": "Dual wield",
 					"suppress_dodge": "Suppress dodge"

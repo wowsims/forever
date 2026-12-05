@@ -20,7 +20,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The Dynamic Boss preset's inputs at the sidebar's phone width: six fields two to a row, the checkbox below them. */
+/** The Dynamic Boss preset's inputs at the sidebar's phone width: six fields two to a row, the checkbox in the flags row below them. */
 export const Default: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);

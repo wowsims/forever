@@ -14,7 +14,7 @@ import { FieldSection } from '@ui-kit/FieldSection';
 import clsx from 'clsx';
 import { type ReactNode, useMemo } from 'react';
 
-import { useShownTargetInputs } from '../../hooks/useTargetInputs';
+import { useShownTargetInputs } from '../../hooks/useShownTargetInputs';
 import { TargetInputsPicker } from './TargetInputsPicker';
 import {
 	aiConfig,
@@ -34,8 +34,9 @@ import {
 export interface TargetPickerViewProps {
 	/** Who the target is: NPC preset, AI, mob type, creature family, level and tank. */
 	identity: ReactNode;
-	/** The target's own inputs, under the identity fields. */
+	/** The target's own input fields, under the identity fields. */
 	inputs?: ReactNode;
+	/** Immune to Bleeds and the target's own Bool inputs. */
 	identityFlags: ReactNode;
 	/** Health, armor and, in a threat sim, block value. */
 	defenses: ReactNode;
@@ -56,7 +57,7 @@ export const TargetPickerView = ({ identity, inputs, identityFlags, defenses, re
 		<FieldSection title={i18n.t('settings_tab.encounter.groups.defenses')} testId={SECTION_TEST_ID}>
 			<FieldGrid>{defenses}</FieldGrid>
 			<span className="text-2xs text-muted">{i18n.t('settings_tab.encounter.groups.resistances')}</span>
-			<div className="grid grid-cols-5 gap-2">{resistances}</div>
+			<FieldGrid columns={5}>{resistances}</FieldGrid>
 		</FieldSection>
 		{attacks && (
 			<FieldSection title={i18n.t('settings_tab.encounter.groups.attacks')} flags={attackFlags} testId={SECTION_TEST_ID}>
@@ -121,8 +122,19 @@ export const TargetPicker = ({ encounter, targetIndex }: TargetPickerProps) => {
 					{showThreatMetrics && <ConnectedChoiceField modObject={null} config={tankIndex} />}
 				</>
 			}
-			inputs={<TargetInputsPicker encounter={encounter} targetIndex={targetIndex} inputs={inputs} flagSize="xs" />}
-			identityFlags={<ConnectedBooleanPicker modObject={null} config={bleedImmune} />}
+			inputs={
+				inputs.fields.length > 0 && (
+					<FieldGrid columns={2}>
+						<TargetInputsPicker encounter={encounter} targetIndex={targetIndex} inputs={inputs.fields} />
+					</FieldGrid>
+				)
+			}
+			identityFlags={
+				<>
+					<ConnectedBooleanPicker modObject={null} config={bleedImmune} />
+					<TargetInputsPicker encounter={encounter} targetIndex={targetIndex} inputs={inputs.flags} />
+				</>
+			}
 			defenses={defenses.map(config => (
 				<ConnectedNumberField key={config.id} modObject={null} config={config} />
 			))}

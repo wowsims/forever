@@ -13,10 +13,10 @@ import { type ReactNode, useMemo, useState } from 'react';
 
 import { targetsSummaryText } from '../../model/encounter_card';
 import { AdvancedEncounterModal } from '../AdvancedEncounterModal';
+import { presetEncounterCard } from '../EncounterCard';
 import { EncounterOptions } from '../EncounterOptions';
 import { AreaTypesPicker } from './AreaTypesPicker';
 import { durationConfigs, executeConfigs, minBaseDamageConfig, numAlliesConfig, presetEncounterConfig, zoneConfig } from './utils/configs';
-import { presetEncounterCard } from './utils/presetCard';
 
 export interface EncounterPickerViewProps {
 	duration: ReactNode;
@@ -42,15 +42,15 @@ export const EncounterPickerView = ({
 	onAdvancedClick,
 }: EncounterPickerViewProps) => (
 	<div className="flex flex-col gap-4" data-testid="encounter-picker-root">
-		<FieldSection title={i18n.t('settings_tab.encounter.groups.timing')} testId="encounter-fight">
-			<FieldGrid className="grid-cols-2">
+		<FieldSection title={i18n.t('settings_tab.encounter.groups.timing')} testId="encounter-timing">
+			<FieldGrid columns={2}>
 				{duration}
 				{execute}
 			</FieldGrid>
 		</FieldSection>
-		<FieldSection title={i18n.t('settings_tab.encounter.groups.targets_zone')} testId="encounter-encounter">
+		<FieldSection title={i18n.t('settings_tab.encounter.groups.targets_zone')} testId="encounter-targets-zone">
 			{preset}
-			<FieldGrid className="grid-cols-2">
+			<FieldGrid columns={2}>
 				{zone}
 				{areaTypes}
 				{allies}
@@ -72,14 +72,14 @@ export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps)
 	const host = useSimHost();
 	const encounter = host.sim.encounter;
 	const player = host.player;
-	const { damage: showDamage, threat: showThreat } = useDisplayMetrics(host.sim);
+	const { damage: showDamage } = useDisplayMetrics(host.sim);
 
 	const duration = useMemo(() => durationConfigs(), []);
 	const execute = useMemo(() => (showExecuteProportion ? executeConfigs() : []), [showExecuteProportion]);
 	const preset = useMemo(() => presetEncounterConfig(encounter), [encounter]);
 	const allies = useMemo(() => numAlliesConfig(player), [player]);
 	const minBaseDamage = useMemo(() => minBaseDamageConfig(), []);
-	const presetCard = useMemo(() => presetEncounterCard(encounter, showThreat), [encounter, showThreat]);
+	const presetCard = useMemo(() => presetEncounterCard(encounter), [encounter]);
 	const zone = useMemo(() => zoneConfig(encounter), [encounter]);
 
 	const [advancedOpen, setAdvancedOpen] = useState(false);

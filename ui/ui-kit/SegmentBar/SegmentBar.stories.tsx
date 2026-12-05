@@ -9,8 +9,8 @@ const meta = {
 	args: {
 		summary: '3:00 ±5 s',
 		segments: [
-			{ left: 65, width: 15, tone: 'warning' },
-			{ left: 80, width: 20, tone: 'danger' },
+			{ left: 65, width: 15, tone: 'warning', label: '35%' },
+			{ left: 80, width: 20, tone: 'danger', label: '20%' },
 		],
 		ticks: [
 			{ left: 0, label: '0:00' },
@@ -18,12 +18,8 @@ const meta = {
 			{ left: 66.67, label: '2:00' },
 			{ left: 100, label: '3:00' },
 		],
-		legend: [
-			{ tone: 'warning', label: '35%' },
-			{ tone: 'danger', label: '20%' },
-		],
 	},
-	argTypes: { summary: { control: 'text' }, segments: { control: false }, ticks: { control: false }, legend: { control: false } },
+	argTypes: { summary: { control: 'text' }, segments: { control: false }, ticks: { control: false } },
 	render: args => (
 		<div className="w-md p-2">
 			<SegmentBar {...args} />
@@ -36,7 +32,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-/** With neither a summary nor a legend, no row sits above the bar. */
+/** With neither a summary nor a labelled segment, no row sits above the bar. */
 export const BarOnly: Story = {
 	args: {
 		summary: undefined,
@@ -44,7 +40,6 @@ export const BarOnly: Story = {
 			{ left: 10, width: 20, tone: 'warning' },
 			{ left: 50, width: 10, tone: 'danger' },
 		],
-		legend: [],
 	},
 };
 
@@ -54,5 +49,5 @@ export const LegendOnly: Story = {
 };
 
 export const Empty: Story = {
-	args: { summary: undefined, segments: [], ticks: [{ left: 0, label: '0:00' }], legend: [] },
+	args: { summary: undefined, segments: [], ticks: [{ left: 0, label: '0:00' }] },
 };

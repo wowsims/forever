@@ -3,22 +3,20 @@ import { SavedDataTransfer } from '@features/saved-data-transfer/components/Save
 import type { SavedEncounter as SavedEncounterProto } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { useSim } from '@sim/context/SimHostContext';
-import { useDisplayMetrics } from '@sim/hooks/useDisplayMetrics';
 import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
 import { subscribeEncounterChange } from '@sim/state/subscriptions';
 import { SavedDataPanel, type SavedDataPanelEntry } from '@ui-kit/SavedDataPanel';
-import { useCallback } from 'react';
 
 import { useSavedEncounter } from '../../hooks/useSavedEncounter';
-import { zoneNameOf } from '../../model/encounter_card';
-import { EncounterCard } from '../EncounterCard';
+import { ConnectedEncounterCard } from '../EncounterCard';
 import { encounterData, encounterPresets, loadEncounter, serializeEncounter } from './utils';
 
+const renderEntryTooltip = ({ name, isPreset, data }: SavedDataPanelEntry<SavedEncounterProto>) =>
+	data.encounter && <ConnectedEncounterCard name={name} source={isPreset ? 'preset' : 'saved'} encounter={data.encounter} />;
+
 export const SavedEncounter = () => {
-	const sim = useSim();
-	const { encounter } = sim;
+	const { encounter } = useSim();
 	const storage = useSavedEncounter();
-	const { threat: showThreat } = useDisplayMetrics(sim);
 	const panel = useSavedPanel({
 		label: i18n.t('settings_tab.saved_encounters.encounter'),
 		storage,
@@ -27,20 +25,6 @@ export const SavedEncounter = () => {
 		load: loadEncounter,
 		presets: encounterPresets,
 	});
-
-	const renderEntryTooltip = useCallback(
-		(entry: SavedDataPanelEntry<SavedEncounterProto>) =>
-			entry.data.encounter && (
-				<EncounterCard
-					name={entry.name}
-					source={entry.isPreset ? 'preset' : 'saved'}
-					encounter={entry.data.encounter}
-					zoneName={zoneNameOf(sim.db, entry.data.encounter)}
-					showAttacks={showThreat}
-				/>
-			),
-		[sim, showThreat],
-	);
 
 	return (
 		<SavedDataPanel

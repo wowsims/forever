@@ -23,17 +23,17 @@ const IDENTITY = (
 );
 
 const INPUTS = (
-	<div className="flex flex-col gap-2">
-		<FieldGrid className="grid-cols-2">
-			{number('story-target-respawn', 'Add(s) respawn time', 10, true)}
-			{number('story-target-kill-share', 'Kill share %', 20, true)}
-		</FieldGrid>
-		<BooleanPicker id="story-target-apply-debuffs" label="Apply debuffs to adds" layout="inline" size="xs" reverse value onChange={fn()} />
-	</div>
+	<FieldGrid columns={2}>
+		{number('story-target-respawn', 'Add(s) respawn time', 10, true)}
+		{number('story-target-kill-share', 'Kill share %', 20, true)}
+	</FieldGrid>
 );
 
 const IDENTITY_FLAGS = (
-	<BooleanPicker id="story-target-bleed-immune" label="Immune to Bleeds" layout="inline" size="xs" reverse value={false} onChange={fn()} />
+	<>
+		<BooleanPicker id="story-target-bleed-immune" label="Immune to Bleeds" layout="inline" size="xs" reverse value={false} onChange={fn()} />
+		<BooleanPicker id="story-target-apply-debuffs" label="Apply debuffs to adds" layout="inline" size="xs" reverse value onChange={fn()} />
+	</>
 );
 
 const DEFENSES = (

@@ -17,10 +17,7 @@ const translate = (key: string, vars?: Record<string, string>) =>
 
 vi.mock('@i18n/config', () => ({ default: { t: translate } }));
 // The mocked i18n has no interpolator, which the real LocaleHtml reads.
-vi.mock('@ui-kit/Tooltip', async importOriginal => ({
-	...(await importOriginal<typeof import('@ui-kit/Tooltip')>()),
-	LocaleHtml: ({ html }: { html: string }) => <span>{html}</span>,
-}));
+vi.mock('@ui-kit/Tooltip/LocaleHtml', () => ({ LocaleHtml: ({ html }: { html: string }) => <span>{html}</span> }));
 
 const { SavedDataPanel } = await import('./SavedDataPanel');
 const entryOf = (name: string, isPreset = false) => ({ name, data: name, json: name, isPreset });

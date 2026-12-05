@@ -21,6 +21,7 @@ const source = vi.hoisted(() => {
 vi.mock('@sim/state/subscriptions', async () => (await import('@testing/sim/subscriptions')).mockSubscriptions(source.subscribe));
 vi.mock('@i18n/config', () => ({ default: { t: (key: string) => key } }));
 vi.mock('@i18n/localization', () => ({
+	tankIndexOptions: () => [{ name: 'common.none', value: -1 }],
 	translateCreatureFamily: (value: number) => `family-${value}`,
 	translateItemLabel: (label: string) => label,
 	translateMobType: (value: number) => `mob-${value}`,
@@ -355,24 +356,23 @@ describe('TargetsPicker', () => {
 			expect(encounter.targets[0].targetInputs.map(input => input.numberValue)).toEqual([0, 5, 3]);
 		});
 
-		it('puts the fields two to a row under the identity fields and each Bool input on an xs row of its own below them', () => {
+		it('puts the fields under the identity fields and the Bool inputs at xs in the flags row with Immune to Bleeds', () => {
 			mount(withInputs());
-			const list = document.querySelector('[data-testid="target-inputs-picker"]')!;
-			const [grid, flag] = [...list.children];
+			const [, identity, fields, flags] = [...document.querySelector('[data-testid="target-picker-section"]')!.children];
 
-			expect(list.children).toHaveLength(2);
-			expect(list.parentElement!.getAttribute('data-testid')).toBe('target-picker-section');
-			expect(list.previousElementSibling!.contains(document.getElementById('target-0-picker-level'))).toBe(true);
-			expect(grid.querySelectorAll('[data-testid="target-input-picker-root"]')).toHaveLength(2);
-			expect(grid.querySelector('input[type="checkbox"]')).toBeNull();
-			expect(flag.querySelector('input[type="checkbox"]')).not.toBeNull();
-			expect(flag.querySelector('[data-testid="boolean-picker-root"]')!.getAttribute('data-size')).toBe('xs');
+			expect(identity.contains(document.getElementById('target-0-picker-level'))).toBe(true);
+			expect(fields.querySelectorAll('[data-testid="target-input-picker-root"]')).toHaveLength(2);
+			expect(fields.querySelector('input[type="checkbox"]')).toBeNull();
+			const flagPickers = [...flags.querySelectorAll('[data-testid="boolean-picker-root"]')];
+			expect(flagPickers.map(picker => picker.textContent)).toEqual(['settings_tab.encounter.bleed_immune.label', 'Enraged']);
+			expect(flagPickers.map(picker => picker.getAttribute('data-size'))).toEqual(['xs', 'xs']);
 		});
 
-		it('renders no list for a target that declares no input', () => {
+		it('adds no fields grid for a target that declares no input', () => {
 			mount(new FakeEncounter());
 
-			expect(document.querySelector('[data-testid="target-inputs-picker"]')).toBeNull();
+			expect([...document.querySelector('[data-testid="target-picker-section"]')!.children]).toHaveLength(3);
+			expect(document.querySelector('[data-testid="target-input-picker-root"]')).toBeNull();
 		});
 	});
 });
