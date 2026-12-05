@@ -4,7 +4,7 @@
 - Sources: combat logs of a Tauren feral druid with advanced logging on, 2026-11-12 to 2026-12-04; levels not recorded
 - Game build: the swaps 1.60.1.70959, after the hotfix the hourly check found at 2026-11-18 22:02 UTC (#1109), relogged, and after the one it found at 2026-11-20 11:41 UTC (#1134), relogged; the other logs not recorded
 - Date: the swaps 2026-11-18 22:50 and 2026-11-20 04:27, player's local time (UTC-8); the other logs 2026-11-12 to 2026-12-04
-- Pull request: not recorded
+- Pull request: #1399
 
 Advanced logging writes the source's attack power on every swing. In Cat Form (power type 3) it held one value through
 each fight below, so each fight reads one attack power.
