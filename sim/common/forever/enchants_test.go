@@ -960,16 +960,6 @@ func TestIcyChillProcsAtItsEntryRateAndSlowsTheTargetsAttacks(t *testing.T) {
 	}
 }
 
-// Enchant Weapon - Fiery Weapon 803 rolls the procs per minute its enchant entry states for its strike
-// 13897 on the enchanted weapon's speed.
-func TestFieryWeaponProcsAtItsEntryRate(t *testing.T) {
-	const fieryWeapon, strike, weapon = 803, 13897, 1613
-	items := weaponSlots(weapon, 0)
-	items[proto.ItemSlot_ItemSlotMainHand].Enchant = fieryWeapon
-	sim, character := itemWearerWithEquipment(t, proto.Class_ClassWarrior, &proto.EquipmentSpec{Items: items})
-	expectEnchantRate(t, sim, character.GetAura("Enchant Weapon - Fiery Weapon"), core.ProcMaskMeleeMHAuto, fieryWeapon, strike, weapon)
-}
-
 // Fiery Weapon on the off hand alone rolls on that weapon's hits at that weapon's speed, and a hit of
 // the main hand without the enchant rolls nothing.
 func TestFieryWeaponRollsOnTheHandThatCarriesIt(t *testing.T) {

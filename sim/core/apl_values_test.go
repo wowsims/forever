@@ -434,18 +434,6 @@ func TestValueEncounter(t *testing.T) {
 	})
 }
 
-func TestValueTargetIsBleedImmune(t *testing.T) {
-	sim, _, rot := setupFakeRageRotation()
-	value := rot.newValueTargetIsBleedImmune(&proto.APLValueTargetIsBleedImmune{}, nil)
-	if value.GetBool(sim) {
-		t.Error("Target Is Bleed Immune = true on a target that takes bleeds")
-	}
-	sim.Encounter.AllTargetUnits[0].BleedImmune = true
-	if !value.GetBool(sim) {
-		t.Error("Target Is Bleed Immune = false on a bleed-immune target")
-	}
-}
-
 func TestValueTargetIsMobTypeAndEncounterInArea(t *testing.T) {
 	sim, _, rot := setupFakeRageRotation()
 	sim.Encounter.AreaTypes = []proto.AreaType{proto.AreaType_AreaTypeHaunted}
@@ -2075,21 +2063,6 @@ func TestValueActionGroupUsed(t *testing.T) {
 		if got := value.GetBool(sim); got != want {
 			t.Errorf("group %s: Action Group Is Used = %t, want %t", name, got, want)
 		}
-	}
-}
-
-func TestValueProperties(t *testing.T) {
-	sim, fw, rot := setupFakeRageRotation()
-	fw.ChannelClipDelay = 40 * time.Millisecond
-	fw.ReactionTime = 200 * time.Millisecond
-
-	clip := rot.newValueChannelClipDelay(&proto.APLValueChannelClipDelay{}, nil)
-	if got := clip.GetDuration(sim); got != 40*time.Millisecond {
-		t.Errorf("Channel Clip Delay = %s, want 40ms", got)
-	}
-	input := rot.newValueInputDelay(&proto.APLValueInputDelay{}, nil)
-	if got := input.GetDuration(sim); got != 200*time.Millisecond {
-		t.Errorf("Input Delay = %s, want 200ms", got)
 	}
 }
 

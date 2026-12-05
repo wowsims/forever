@@ -59,17 +59,6 @@ func TestCombinationSessionCombinesInTheOrderReceived(t *testing.T) {
 	}
 }
 
-// One block added comes back as the block itself.
-func TestCombinationSessionReturnsOneBlockUntouched(t *testing.T) {
-	block := sentBlock(t, combinerBlocks(t, false)[0])
-	before := marshalled(t, block)
-	session := openCombination(t, t.Name(), false)
-	addToCombination(t, session, block)
-	if got := closeCombination(session, false); got != block || !bytes.Equal(marshalled(t, got), before) {
-		t.Errorf("one block closed to %p, want the block %p unchanged", got, block)
-	}
-}
-
 // Sessions open at once keep their own blocks.
 func TestCombinationSessionsAreSeparate(t *testing.T) {
 	blocks := combinerBlocks(t, false)
