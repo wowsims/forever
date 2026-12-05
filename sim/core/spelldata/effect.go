@@ -13,7 +13,7 @@ func (e *Effect) BaseValue() float64 {
 	return e.BasePoints
 }
 
-// The game files state a percentage as an integer: Improved Righteous Fury reads 16, not 0.16.
+// The game files state a percentage as an integer: 16, not 0.16.
 func (e *Effect) Percent() float64 {
 	return e.BasePoints / 100
 }
