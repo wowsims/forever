@@ -248,8 +248,13 @@ func (shaman *Shaman) applyMaelstromWeapon() {
 	}
 
 	rank := spellData.MaelstromWeapon.Rank(shaman.Talents.MaelstromWeapon)
+	// Effect 4 is the spell hit; the others are dummies the code below reads.
+	spelldata.ParseStatic(&shaman.Character, rank)
 
 	perStack := rank.EffectN(1).Percent()
+	// The buff's damage effect states the top rank's amount at every rank; the talent's effect 5, the
+	// tooltip's $s5, is the rank's own.
+	damagePerStack := rank.EffectN(5).Percent()
 	castTimeMod := shaman.AddDynamicMod(core.SpellModConfig{
 		Kind:       core.SpellMod_CastTime_Pct,
 		ClassFlags: maelstromWeaponBuff.EffectN(1).ClassFlags,
@@ -257,6 +262,10 @@ func (shaman *Shaman) applyMaelstromWeapon() {
 	costMod := shaman.AddDynamicMod(core.SpellModConfig{
 		Kind:       core.SpellMod_PowerCost_Pct,
 		ClassFlags: maelstromWeaponBuff.EffectN(2).ClassFlags,
+	})
+	damageMod := shaman.AddDynamicMod(core.SpellModConfig{
+		Kind:       core.SpellMod_DirectDamageDone_Pct,
+		ClassFlags: maelstromWeaponBuff.EffectN(3).ClassFlags,
 	})
 	consumes := maelstromWeaponBuff.EffectN(1).ClassFlags
 
@@ -279,15 +288,18 @@ func (shaman *Shaman) applyMaelstromWeapon() {
 	config.OnGain = func(_ *core.Aura, _ *core.Simulation) {
 		castTimeMod.Activate()
 		costMod.Activate()
+		damageMod.Activate()
 	}
 	config.OnExpire = func(_ *core.Aura, sim *core.Simulation) {
 		castTimeMod.Deactivate()
 		costMod.Deactivate()
+		damageMod.Deactivate()
 		readyAura.Deactivate(sim)
 	}
 	config.OnStacksChange = func(aura *core.Aura, sim *core.Simulation, _ int32, newStacks int32) {
 		castTimeMod.UpdateFloatValue(perStack * float64(newStacks))
 		costMod.UpdateFloatValue(perStack * float64(newStacks))
+		damageMod.UpdateFloatValue(damagePerStack * float64(newStacks))
 		if newStacks == aura.MaxStacks {
 			readyAura.Activate(sim)
 		}
