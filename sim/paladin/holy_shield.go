@@ -12,7 +12,7 @@ var HolyShieldRankMap = spellData.HolyShield
 // Holy Shield (talent)
 // https://www.wowhead.com/forever/spell=1239570
 //
-// Increases chance to block by 30% for 10 sec, and deals 221 Holy damage for each attack blocked
+// Increases chance to block by 30% for 10 sec, and deals 181 Holy damage for each attack blocked
 // while active. Damage caused by Holy Shield causes 20% additional threat. Each block expends a
 // charge. 4 charges.
 func (paladin *Paladin) registerHolyShield(_ int32, rank *spelldata.Spell) {

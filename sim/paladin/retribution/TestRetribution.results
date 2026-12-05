@@ -2598,8 +2598,8 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-Settings-Human-default-Default-uw_sor_sof-FullBuffs-25.0yards-LongMultiTarget"
  value: {
-  dps: 1715.59299
-  tps: 1398.81283
+  dps: 1710.40616
+  tps: 1394.66337
   dtps: 2.89336
   hps: 15.18171
  }
@@ -2607,8 +2607,8 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-Settings-Human-default-Default-uw_sor_sof-FullBuffs-25.0yards-LongSingleTarget"
  value: {
-  dps: 849.02633
-  tps: 693.82989
+  dps: 843.85264
+  tps: 689.69094
   dtps: 7.39857
   hps: 15.12071
  }
@@ -2616,8 +2616,8 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-Settings-Human-default-Default-uw_sor_sof-FullBuffs-25.0yards-ShortSingleTarget"
  value: {
-  dps: 824.58833
-  tps: 671.13625
+  dps: 819.69828
+  tps: 667.22421
   dtps: 8.12844
   hps: 15.08072
  }
@@ -2625,22 +2625,22 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-Settings-Human-default-Default-uw_sor_sof-NoBuffs-25.0yards-LongMultiTarget"
  value: {
-  dps: 485.12859
-  tps: 388.10287
+  dps: 484.09711
+  tps: 387.27769
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Human-default-Default-uw_sor_sof-NoBuffs-25.0yards-LongSingleTarget"
  value: {
-  dps: 308.72221
-  tps: 246.97777
+  dps: 307.69087
+  tps: 246.1527
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Human-default-Default-uw_sor_sof-NoBuffs-25.0yards-ShortSingleTarget"
  value: {
-  dps: 386.36157
-  tps: 309.08925
+  dps: 384.00626
+  tps: 307.20501
  }
 }
 dps_results: {
@@ -2745,8 +2745,8 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-Settings-Undead-default-Default-uw_sor_sof-FullBuffs-25.0yards-LongMultiTarget"
  value: {
-  dps: 1714.62675
-  tps: 1398.28038
+  dps: 1709.48115
+  tps: 1394.16389
   dtps: 2.99129
   hps: 28.30339
  }
@@ -2754,8 +2754,8 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-Settings-Undead-default-Default-uw_sor_sof-FullBuffs-25.0yards-LongSingleTarget"
  value: {
-  dps: 852.62214
-  tps: 697.24896
+  dps: 847.49213
+  tps: 693.14495
   dtps: 7.09712
   hps: 29.11919
  }
@@ -2763,8 +2763,8 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-Settings-Undead-default-Default-uw_sor_sof-FullBuffs-25.0yards-ShortSingleTarget"
  value: {
-  dps: 829.82639
-  tps: 675.89205
+  dps: 824.97549
+  tps: 672.01134
   dtps: 8.42223
   hps: 29.75353
  }
@@ -2772,24 +2772,24 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-Settings-Undead-default-Default-uw_sor_sof-NoBuffs-25.0yards-LongMultiTarget"
  value: {
-  dps: 478.25476
-  tps: 382.60381
+  dps: 477.06904
+  tps: 381.65524
   hps: 6.99825
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Undead-default-Default-uw_sor_sof-NoBuffs-25.0yards-LongSingleTarget"
  value: {
-  dps: 313.78672
-  tps: 251.02938
+  dps: 312.60463
+  tps: 250.08371
   hps: 6.78125
  }
 }
 dps_results: {
  key: "TestRetribution-Settings-Undead-default-Default-uw_sor_sof-NoBuffs-25.0yards-ShortSingleTarget"
  value: {
-  dps: 389.42552
-  tps: 311.54042
+  dps: 387.08388
+  tps: 309.6671
   hps: 7.32375
  }
 }

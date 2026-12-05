@@ -575,7 +575,7 @@ func TestSwipeGainsThreePercentOfAttackPower(t *testing.T) {
 }
 
 // The bear forms scale the items' bonus armor by their 180% or 360% (A_MOD_BONUS_ARMOR_PCT) as well as
-// their base armor, and Thick Hide adds the level times 3 plus $m1/100 = 2 base armor per point of bonus
+// their base armor, and Thick Hide adds the level times 3 plus $m1/100 = 3 base armor per point of bonus
 // defense, which the form scales too.
 func TestBearFormsScaleBonusArmorAndThickHideDefense(t *testing.T) {
 	sim := core.NewSim(bearRequest(selectedAdaptiveBearAPL(), 1), simsignals.CreateSignals())
@@ -588,7 +588,7 @@ func TestBearFormsScaleBonusArmorAndThickHideDefense(t *testing.T) {
 	if equip[stats.BonusArmor] == 0 || bear.GetStat(stats.DefenseRating) == 0 {
 		t.Fatal("the bear gear has no bonus armor or defense")
 	}
-	thickHide := 60*3 + 2*bear.GetStat(stats.DefenseRating)
+	thickHide := 60*3 + 3*bear.GetStat(stats.DefenseRating)
 	want := 3.6*(equip[stats.Armor]+equip[stats.BonusArmor]) + 4.6*thickHide
 	if got := inBear - caster; math.Abs(got-want) > 1e-6 {
 		t.Errorf("Dire Bear adds %g armor, want %g", got, want)
