@@ -153,7 +153,7 @@ at 2,000 to 2,999, 0.951 against 0.941 at 3,000 to 3,999, and 0.842 against 0.88
 - Game build: 1.60.1.70862 to 1.60.1.71309 by report date, not checked against each report; the hotfix each player
   ran is not recorded
 - Date: 2026-11-13 21:55 to 2026-12-05 07:27 UTC
-- Pull request: #PR
+- Pull request: #1417
 
 The count runs §Method on Wound 17407's ticks and splits them at 2026-11-25 22:01 UTC, when the weapon Rends stopped
 meeting armor in game (§Count of the 2026-11-25 to 2026-12-01 reports). Each cell is the share the ticks lose, then the
