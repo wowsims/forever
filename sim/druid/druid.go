@@ -18,6 +18,8 @@ type Druid struct {
 
 	StartingForm DruidForm
 
+	catWeaponAP float64 // The main hand's attack power Cat Form has added (EV-0259).
+
 	CannotShredTarget bool
 	// Another raid member keeps a bleed on the target, so Rend and Tear always applies.
 	AssumeBleedActive bool
@@ -135,6 +137,7 @@ func (druid *Druid) Initialize() {
 	druid.RegisterItemSwapCallback([]proto.ItemSlot{proto.ItemSlot_ItemSlotMainHand}, func(sim *core.Simulation, slot proto.ItemSlot) {
 		switch {
 		case druid.InForm(Cat):
+			druid.setCatWeaponAP(sim, druid.catWeaponAttackPower())
 			druid.AutoAttacks.SetMH(druid.GetCatWeapon())
 		case druid.InForm(Bear):
 			druid.AutoAttacks.SetMH(druid.GetBearWeapon())
