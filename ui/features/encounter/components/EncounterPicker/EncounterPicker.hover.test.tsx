@@ -98,3 +98,10 @@ describe('encounter preset hover card', () => {
 		await hoverUntil(options[0], () => expect(screen.queryByTestId('encounter-card')).toBeNull());
 	});
 });
+
+describe('encounter targets summary', () => {
+	it('names the current targets under the Encounter select', () => {
+		renderWithHost(<EncounterPicker showExecuteProportion={false} />, parts());
+		expect(screen.getByTestId('encounter-targets-summary').textContent).toBe('settings_tab.encounter.targets_summary · Dummy');
+	});
+});

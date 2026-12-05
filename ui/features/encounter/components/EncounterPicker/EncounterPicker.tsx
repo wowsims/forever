@@ -3,10 +3,14 @@ import { ConnectedNumberField } from '@features/inputs/components/ConnectedTextF
 import i18n from '@i18n/config';
 import { useSimHost } from '@sim/context/SimHostContext';
 import { useDisplayMetrics } from '@sim/hooks/useDisplayMetrics';
+import { useStoreField } from '@sim/hooks/useStoreField';
+import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
+import type { Encounter } from '@sim/raid/encounter';
 import { Button } from '@ui-kit/Button';
 import { FieldGrid } from '@ui-kit/FieldGrid';
 import { type ReactNode, useMemo, useState } from 'react';
 
+import { targetsSummaryText } from '../../model/encounter_card';
 import { AdvancedEncounterModal } from '../AdvancedEncounterModal';
 import { TargetInputsPicker } from '../TargetsPicker';
 import { AreaTypesPicker } from './AreaTypesPicker';
@@ -80,7 +84,14 @@ export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps)
 				execute={showExecuteProportion && execute.map(config => <ConnectedNumberField key={config.id} modObject={encounter} config={config} />)}
 				zone={<ConnectedChoiceField modObject={encounter} config={zone} />}
 				areaTypes={<AreaTypesPicker encounter={encounter} />}
-				preset={showDamage && <ConnectedChoiceField modObject={encounter} config={preset} renderOptionTooltip={presetCard} />}
+				preset={
+					showDamage && (
+						<div className="flex w-full flex-col gap-1">
+							<ConnectedChoiceField modObject={encounter} config={preset} renderOptionTooltip={presetCard} />
+							<TargetsSummary encounter={encounter} />
+						</div>
+					)
+				}
 				allies={
 					player.canEnableTargetDummies() &&
 					!player.getPlayerSpec().isHealingSpec && <ConnectedNumberField modObject={host.sim.raid} config={allies} />
@@ -91,5 +102,14 @@ export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps)
 			/>
 			<AdvancedEncounterModal open={advancedOpen} onOpenChange={setAdvancedOpen} />
 		</>
+	);
+};
+
+const TargetsSummary = ({ encounter }: { encounter: Encounter }) => {
+	const targets = useStoreSubscribe(useStoreField('encounter:targets')!, () => encounter.toProto().targets);
+	return (
+		<span className="text-xs text-muted" data-testid="encounter-targets-summary">
+			{targetsSummaryText(targets)}
+		</span>
 	);
 };

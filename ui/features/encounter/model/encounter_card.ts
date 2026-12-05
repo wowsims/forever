@@ -1,4 +1,5 @@
 import { type Encounter as EncounterProto, InputType, Target as TargetProto } from '@generated/proto/common';
+import i18n from '@i18n/config';
 import { translateTargetInputLabel } from '@i18n/localization';
 import type { Database } from '@sim/proto/database';
 import { formatDurationSeconds } from '@sim/utils/format';
@@ -6,6 +7,7 @@ import { formatDurationSeconds } from '@sim/utils/format';
 import { isTargetInputShown } from './target_inputs';
 
 const MAX_MINUTE_MARKS = 5;
+const SUMMARY_NAMES = 3;
 
 const round = (value: number) => Math.round(value * 100) / 100;
 const percentOf = (proportion: number) => round(Math.min(Math.max(proportion, 0), 1) * 100);
@@ -46,3 +48,10 @@ export const targetInputsText = (target: TargetProto): string =>
 			return [`${label} ${input.numberValue}`];
 		})
 		.join(' · ');
+
+// Past the first names the rest are counted, so the line stays short on a phone.
+export const targetsSummaryText = (targets: ReadonlyArray<TargetProto>): string => {
+	const names = targets.slice(0, SUMMARY_NAMES).map(target => target.name);
+	const more = targets.length - names.length;
+	return [i18n.t('settings_tab.encounter.targets_summary', { count: targets.length }), ...names, ...(more > 0 ? [`+${more}`] : [])].join(' · ');
+};

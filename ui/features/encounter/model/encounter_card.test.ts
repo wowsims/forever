@@ -1,7 +1,8 @@
 import { InputType, Target as TargetProto, TargetInput } from '@generated/proto/common';
+import i18n from '@i18n/config';
 import { describe, expect, it } from 'vitest';
 
-import { axisTicks, executeWindows, fightClock, targetInputsText } from './encounter_card';
+import { axisTicks, executeWindows, fightClock, targetInputsText, targetsSummaryText } from './encounter_card';
 
 describe('fightClock', () => {
 	it('reads as m:ss', () => {
@@ -76,5 +77,18 @@ describe('targetInputsText', () => {
 
 	it('is empty for a target without inputs', () => {
 		expect(targetInputsText(TargetProto.create())).toBe('');
+	});
+});
+
+describe('targetsSummaryText', () => {
+	const named = (...names: Array<string>) => names.map(name => TargetProto.create({ name }));
+	const count = (n: number) => i18n.t('settings_tab.encounter.targets_summary', { count: n });
+
+	it('counts the targets and names each one', () => {
+		expect(targetsSummaryText(named('Dynamic Boss', 'Dynamic Add'))).toBe(`${count(2)} · Dynamic Boss · Dynamic Add`);
+	});
+
+	it('names the first three and counts the rest', () => {
+		expect(targetsSummaryText(named('A', 'B', 'C', 'D', 'E'))).toBe(`${count(5)} · A · B · C · +2`);
 	});
 });

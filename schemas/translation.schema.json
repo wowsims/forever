@@ -4301,6 +4301,12 @@
 						"advanced": {
 							"type": "string"
 						},
+						"targets_summary_one": {
+							"type": "string"
+						},
+						"targets_summary_other": {
+							"type": "string"
+						},
 						"target": {
 							"type": "string"
 						},
@@ -4615,6 +4621,8 @@
 						"zone",
 						"area_types",
 						"advanced",
+						"targets_summary_one",
+						"targets_summary_other",
 						"target",
 						"num_allies",
 						"min_base_damage",
