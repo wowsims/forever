@@ -57,7 +57,7 @@ against 131.0 at five in the first run); that offset is not explained.
 - Game build: 1.60.1.71309. Its values reached each player between 05:07 and 05:09 UTC on 2026-12-05; the rogue of
   the combat log took them on entering the instance again at 05:08 UTC, with no relog
 - Date: 2026-12-04 to 2026-12-05; the combat log 2026-12-04 22:01 to 2026-12-05 00:43 UTC−5 (03:01 to 05:43 UTC)
-- Pull request: #PRNUM
+- Pull request: #1415
 
 The reports compare each rogue with themselves before and after the switch, at the same talent ranks. Each session (one
 rogue's hits in a report with no 4-minute gap) is marked old or new by its own values, not by the clock, and the hits
