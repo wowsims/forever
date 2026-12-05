@@ -99,6 +99,10 @@ every run writes `<Suite>.results.tmp`, which git ignores; its presence means no
   it uses, how it scales), so a game build that changes an amount leaves it green. Expected values come from the raw
   row, `spelldata.MustFind(id).EffectN(i)`, not from the generated accessor the production path reads or a literal; a
   test over the real tables checks only data-independent invariants, never counts or specific ids.
+- **A test has to be able to catch a bug.** No test pins what the compiler already checks, a constant or literal the
+  code also holds, the standard library, a one-line getter or wrapper, or the calls a mock received; no two tests
+  assert one behaviour, and a slow integration test runs only the legs no cheaper test covers. UI tests have their form
+  of it in `.github/skills/wowsims-ui/references/conventions.md` (Tests pin behaviour and props).
 - **Pin the precondition on a row copy** (`withRows`, `editRow`), never `t.Skip`; a needed amount that reads 0 fails
   the test. Names and messages quote no game-file numbers. One exception: a generator test whose example item the
   live game files do not hold yet skips that example by name (`skipWithoutItem` in `tools/database`), so it runs again
