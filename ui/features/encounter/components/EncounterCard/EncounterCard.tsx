@@ -43,11 +43,11 @@ export const EncounterCard = ({ name, source, encounter, zoneName }: EncounterCa
 		<div data-testid="encounter-card" className="w-96 max-w-tooltip-sm overflow-hidden text-left text-foreground">
 			<div className="flex items-baseline justify-between gap-2 px-4 py-2">
 				<span className="text-sm font-semibold">{name}</span>
-				<Pill size="xs" testId="encounter-card-source">
+				<Pill size="xs" rounded="xs" testId="encounter-card-source">
 					{card(source)}
 				</Pill>
 			</div>
-			<div className="grid grid-cols-4 border-t border-border-muted bg-linear-to-b from-primary/10 to-transparent px-4 py-2 text-center">
+			<div className="grid grid-cols-4 border-t border-border-muted px-4 py-2 text-center">
 				{headline.map(({ value, label }) => (
 					<div key={label} className="flex flex-col p-1 not-first:border-l not-first:border-border-muted">
 						<span className="text-base font-semibold tabular-nums">{value}</span>
@@ -130,19 +130,19 @@ export const EncounterCard = ({ name, source, encounter, zoneName }: EncounterCa
 				</div>
 			</div>
 			<div className={clsx(SECTION, 'flex flex-wrap gap-2')}>
-				<Pill size="xs">
+				<Pill size="xs" rounded="xs">
 					<span className="font-normal text-muted">{card('zone')}</span>
 					{zoneName ?? i18n.t('common.none')}
 				</Pill>
 				{firstTarget && (
-					<Pill size="xs">
+					<Pill size="xs" rounded="xs">
 						<span className="font-normal text-muted">{card('mob_type')}</span>
 						{translateMobType(targetMobType(firstTarget))}
 					</Pill>
 				)}
 				{firstTarget &&
 					FLAGS.filter(([, isOn]) => isOn(firstTarget)).map(([key]) => (
-						<Pill key={key} size="xs">
+						<Pill key={key} size="xs" rounded="xs">
 							{card(`flags.${key}`)}
 						</Pill>
 					))}
