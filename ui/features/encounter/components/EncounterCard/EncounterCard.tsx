@@ -40,9 +40,7 @@ export const EncounterCard = ({ name, source, encounter, zoneName }: EncounterCa
 	];
 
 	return (
-		<div
-			data-testid="encounter-card"
-			className="w-md overflow-hidden rounded-sm border border-surface-border bg-surface-raised text-left text-foreground shadow-popup">
+		<div data-testid="encounter-card" className="w-96 max-w-tooltip-sm overflow-hidden text-left text-foreground">
 			<div className="flex items-baseline justify-between gap-2 px-4 py-2">
 				<span className="text-sm font-semibold">{name}</span>
 				<Pill size="xs" testId="encounter-card-source">
@@ -73,16 +71,14 @@ export const EncounterCard = ({ name, source, encounter, zoneName }: EncounterCa
 						<tbody>
 							{targets.map((target, index) => {
 								const inputs = targetInputsText(target);
+								const swing = `${i18n.t('settings_tab.encounter.card.seconds', { seconds: target.swingSpeed.toFixed(1) })} · ${Math.round(target.minBaseDamage)}`;
 								return (
 									<Fragment key={index}>
 										<tr className="border-t border-border-muted">
 											<td className="p-1 text-left">{target.name}</td>
 											<td className={CELL}>{target.level}</td>
 											<td className={CELL}>{Math.round(target.stats[Stat.StatArmor] ?? 0)}</td>
-											<td
-												className={
-													CELL
-												}>{`${i18n.t('settings_tab.encounter.card.seconds', { seconds: target.swingSpeed.toFixed(1) })} · ${Math.round(target.minBaseDamage)}`}</td>
+											<td className={CELL}>{swing}</td>
 											<td className={CELL}>{target.tankIndex >= 0 ? target.tankIndex + 1 : '—'}</td>
 										</tr>
 										{inputs && (

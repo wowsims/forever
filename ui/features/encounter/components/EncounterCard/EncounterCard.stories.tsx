@@ -60,6 +60,14 @@ const meta = {
 		zoneName: 'Molten Core',
 	},
 	argTypes: { encounter: { control: false } },
+	// The tooltip that shows the card draws its frame.
+	decorators: [
+		Story => (
+			<div className="inline-block border border-surface-border bg-overlay">
+				<Story />
+			</div>
+		),
+	],
 } satisfies Meta<typeof EncounterCard>;
 
 export default meta;

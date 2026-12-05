@@ -1,13 +1,10 @@
-import type { Encounter as EncounterProto } from '@generated/proto/common';
-import type { Database } from '@sim/proto/database';
 import type { Encounter } from '@sim/raid/encounter';
 import type { ChoiceOption } from '@ui-kit/ChoiceField';
 import type { ReactNode } from 'react';
 
+import { zoneNameOf } from '../../../model/encounter_card';
 import { presetPreview } from '../../../model/preset_preview';
 import { EncounterCard } from '../../EncounterCard';
-
-export const zoneNameOf = (db: Database, proto: EncounterProto): string | undefined => db.getZone(proto.zoneId)?.name;
 
 // The card for a preset option as applying it would leave the encounter; Custom (-1) has none.
 export const presetEncounterCard = (encounter: Encounter) => {

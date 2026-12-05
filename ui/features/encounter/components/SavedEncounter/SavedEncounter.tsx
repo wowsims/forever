@@ -9,8 +9,8 @@ import { SavedDataPanel, type SavedDataPanelEntry } from '@ui-kit/SavedDataPanel
 import { useCallback } from 'react';
 
 import { useSavedEncounter } from '../../hooks/useSavedEncounter';
+import { zoneNameOf } from '../../model/encounter_card';
 import { EncounterCard } from '../EncounterCard';
-import { zoneNameOf } from '../EncounterPicker/utils/presetCard';
 import { encounterData, encounterPresets, loadEncounter, serializeEncounter } from './utils';
 
 export const SavedEncounter = () => {

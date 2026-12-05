@@ -1,5 +1,6 @@
-import { InputType, Target as TargetProto } from '@generated/proto/common';
+import { type Encounter as EncounterProto, InputType, Target as TargetProto } from '@generated/proto/common';
 import { translateTargetInputLabel } from '@i18n/localization';
+import type { Database } from '@sim/proto/database';
 import { formatDurationSeconds } from '@sim/utils/format';
 
 import { isTargetInputShown } from './target_inputs';
@@ -25,6 +26,8 @@ const MAX_MINUTE_MARKS = 5;
 
 const round = (value: number) => Math.round(value * 100) / 100;
 const percentOf = (proportion: number) => round(Math.min(Math.max(proportion, 0), 1) * 100);
+
+export const zoneNameOf = (db: Database, proto: EncounterProto): string | undefined => db.getZone(proto.zoneId)?.name;
 
 export const fightClock = (seconds: number): string => formatDurationSeconds(seconds, { separatorStyle: 'colon', minimumUnit: 'minutes' });
 

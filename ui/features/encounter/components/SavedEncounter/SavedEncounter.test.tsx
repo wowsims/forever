@@ -2,7 +2,8 @@ import { Encounter as EncounterProto } from '@generated/proto/common';
 import { SavedEncounter as SavedEncounterProto } from '@generated/proto/ui';
 import { createSimStore } from '@sim/state/sim_store';
 import { chipNamed, chips, nameInput, readStored, renderReady, saveButton, source } from '@testing/saved_panel';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { hoverUntil } from '@testing/tooltip';
+import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SavedEncounter } from './SavedEncounter';
@@ -68,12 +69,7 @@ beforeEach(setup);
 
 describe('SavedEncounter', () => {
 	describe('hovering a chip', () => {
-		// react-tooltip binds an anchor's listeners a tick after it mounts, so an early hover can land unheard.
-		const hoverUntilShown = (anchor: Element) =>
-			waitFor(() => {
-				fireEvent.mouseEnter(anchor);
-				expect(screen.getByTestId('encounter-card')).toBeTruthy();
-			});
+		const hoverUntilShown = (anchor: Element) => hoverUntil(anchor, () => expect(screen.getByTestId('encounter-card')).toBeTruthy());
 
 		it("shows the saved encounter's own card", async () => {
 			window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ Council: storedJson(240) }));

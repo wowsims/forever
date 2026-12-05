@@ -1,6 +1,7 @@
 import { Encounter as EncounterProto, PresetEncounter, PresetTarget, Target as TargetProto } from '@generated/proto/common';
 import { renderWithHost } from '@testing/react';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { hoverUntil } from '@testing/tooltip';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -70,12 +71,7 @@ const parts = () => ({
 	player: { getPlayerSpec: () => ({ isHealingSpec: false, isTankSpec: false }), canEnableTargetDummies: () => false, shouldEnableTargetDummies: () => false },
 });
 
-// react-tooltip binds an anchor's listeners a tick after it mounts, so an early hover can land unheard.
-const hoverUntilShown = (anchor: HTMLElement) =>
-	waitFor(() => {
-		fireEvent.mouseEnter(anchor);
-		expect(screen.getByTestId('encounter-card')).toBeTruthy();
-	});
+const hoverUntilShown = (anchor: HTMLElement) => hoverUntil(anchor, () => expect(screen.getByTestId('encounter-card')).toBeTruthy());
 
 beforeEach(() => {
 	source.listeners.clear();
@@ -101,6 +97,7 @@ describe('encounter preset hover card', () => {
 		const card = screen.getByTestId('encounter-card');
 		expect(card.textContent).toContain('Raid/Council');
 		expect(card.textContent).toContain('Illidari Council');
+		expect(card.textContent).toContain('4:00');
 		expect(EncounterProto.equals(encounter.toProto(), before)).toBe(true);
 		expect(encounter.applyPreset).not.toHaveBeenCalled();
 	});
@@ -109,11 +106,8 @@ describe('encounter preset hover card', () => {
 		renderWithHost(<EncounterPicker showExecuteProportion={false} />, parts());
 		const options = await openPresetField('encounter-preset-encouter');
 
-		await act(async () => {
-			fireEvent.mouseEnter(options[0]);
-			await new Promise(resolve => setTimeout(resolve, 100));
-		});
+		await hoverUntilShown(options[1]);
 
-		expect(screen.queryByTestId('encounter-card')).toBeNull();
+		await hoverUntil(options[0], () => expect(screen.queryByTestId('encounter-card')).toBeNull());
 	});
 });
