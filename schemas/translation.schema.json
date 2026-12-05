@@ -4532,13 +4532,7 @@
 								"targets_other": {
 									"type": "string"
 								},
-								"target": {
-									"type": "string"
-								},
 								"level": {
-									"type": "string"
-								},
-								"armor": {
 									"type": "string"
 								},
 								"swing": {
@@ -4554,9 +4548,6 @@
 									"type": "string"
 								},
 								"below_20": {
-									"type": "string"
-								},
-								"zone": {
 									"type": "string"
 								},
 								"mob_type": {
@@ -4599,15 +4590,12 @@
 								"execute_35",
 								"targets_one",
 								"targets_other",
-								"target",
 								"level",
-								"armor",
 								"swing",
 								"tank",
 								"all_targets",
 								"below_35",
 								"below_20",
-								"zone",
 								"mob_type",
 								"seconds",
 								"variation",

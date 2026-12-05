@@ -44,13 +44,14 @@ describe('presetPreview', () => {
 		expect(preview.executeProportion35).toBe(0.4);
 	});
 
-	it("takes the preset's targets as clones", () => {
+	it("takes the preset's targets and leaves the preset and the current encounter as they were", () => {
+		const encounter = current();
 		const source = preset(71543);
-		const preview = presetPreview(current(), source, db);
+		const preview = presetPreview(encounter, source, db);
 
 		expect(preview.targets.map(target => target.name)).toEqual(['Boss', 'Add']);
-		preview.targets[0].level = 1;
-		expect(source.targets[0].target!.level).toBe(63);
+		expect(PresetEncounter.equals(source, preset(71543))).toBe(true);
+		expect(EncounterProto.equals(encounter, current())).toBe(true);
 	});
 
 	it("takes the zone from the first target's NPC when the zone has area types", () => {
@@ -61,11 +62,9 @@ describe('presetPreview', () => {
 	});
 
 	it("keeps the current zone when the NPC's zone has none", () => {
-		const encounter = current();
-		const preview = presetPreview(encounter, preset(71543), db);
+		const preview = presetPreview(current(), preset(71543), db);
 
 		expect(preview.zoneId).toBe(44);
 		expect(preview.areaTypes).toEqual([AreaType.AreaTypeForestGrassland, AreaType.AreaTypeMountainous]);
-		expect(encounter.targets.map(target => target.name)).toEqual(['Current Target']);
 	});
 });

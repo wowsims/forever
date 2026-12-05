@@ -8,17 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdvancedEncounterModal } from '../AdvancedEncounterModal';
 import { EncounterPicker } from './EncounterPicker';
 
-const source = vi.hoisted(() => {
-	const listeners = new Set<() => void>();
-	return {
-		listeners,
-		subscribe: (onChange: () => void) => {
-			listeners.add(onChange);
-			return () => listeners.delete(onChange);
-		},
-	};
-});
-vi.mock('@sim/state/subscriptions', async () => (await import('@testing/sim/subscriptions')).mockSubscriptions(source.subscribe));
+vi.mock('@sim/state/subscriptions', async () => (await import('@testing/sim/subscriptions')).mockSubscriptions());
 vi.mock('@i18n/config', () => ({ default: { t: (key: string) => key } }));
 const trackEvent = vi.hoisted(() => vi.fn());
 vi.mock('../../../../tracking/utils', () => ({ trackEvent }));
@@ -71,10 +61,7 @@ const parts = () => ({
 	player: { getPlayerSpec: () => ({ isHealingSpec: false, isTankSpec: false }), canEnableTargetDummies: () => false, shouldEnableTargetDummies: () => false },
 });
 
-const hoverUntilShown = (anchor: HTMLElement) => hoverUntil(anchor, () => expect(screen.getByTestId('encounter-card')).toBeTruthy());
-
 beforeEach(() => {
-	source.listeners.clear();
 	encounter = new FakeEncounter();
 });
 
@@ -92,7 +79,7 @@ describe('encounter preset hover card', () => {
 		const before = EncounterProto.clone(encounter.toProto());
 		const options = await openPresetField(testId);
 
-		await hoverUntilShown(options[1]);
+		await hoverUntil(options[1], () => screen.getByTestId('encounter-card'));
 
 		const card = screen.getByTestId('encounter-card');
 		expect(card.textContent).toContain('Raid/Council');
@@ -106,7 +93,7 @@ describe('encounter preset hover card', () => {
 		renderWithHost(<EncounterPicker showExecuteProportion={false} />, parts());
 		const options = await openPresetField('encounter-preset-encouter');
 
-		await hoverUntilShown(options[1]);
+		await hoverUntil(options[1], () => screen.getByTestId('encounter-card'));
 
 		await hoverUntil(options[0], () => expect(screen.queryByTestId('encounter-card')).toBeNull());
 	});

@@ -5,23 +5,6 @@ import { formatDurationSeconds } from '@sim/utils/format';
 
 import { isTargetInputShown } from './target_inputs';
 
-export interface ExecuteWindow {
-	left: number;
-	width: number;
-}
-
-export interface ExecuteWindows {
-	below20: number;
-	below35: number;
-	window20: ExecuteWindow | null;
-	window35: ExecuteWindow | null;
-}
-
-export interface AxisTick {
-	time: number;
-	left: number;
-}
-
 const MAX_MINUTE_MARKS = 5;
 
 const round = (value: number) => Math.round(value * 100) / 100;
@@ -32,7 +15,7 @@ export const zoneNameOf = (db: Database, proto: EncounterProto): string | undefi
 export const fightClock = (seconds: number): string => formatDurationSeconds(seconds, { separatorStyle: 'colon', minimumUnit: 'minutes' });
 
 // Both windows sit at the fight's end, the 35% one before the 20% one; a window with no width is left out.
-export const executeWindows = (proportion20: number, proportion35: number): ExecuteWindows => {
+export const executeWindows = (proportion20: number, proportion35: number) => {
 	const below20 = percentOf(proportion20);
 	const below35 = percentOf(proportion35);
 	return {
@@ -44,7 +27,7 @@ export const executeWindows = (proportion20: number, proportion35: number): Exec
 };
 
 // A minute mark within half a step of the end would overlap the duration's label, so it is left out.
-export const axisTicks = (duration: number): Array<AxisTick> => {
+export const axisTicks = (duration: number) => {
 	if (duration <= 0) return [{ time: 0, left: 0 }];
 	const step = 60 * Math.max(1, Math.ceil(duration / 60 / MAX_MINUTE_MARKS));
 	const times = [0];

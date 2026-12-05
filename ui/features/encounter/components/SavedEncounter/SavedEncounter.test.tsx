@@ -69,13 +69,11 @@ beforeEach(setup);
 
 describe('SavedEncounter', () => {
 	describe('hovering a chip', () => {
-		const hoverUntilShown = (anchor: Element) => hoverUntil(anchor, () => expect(screen.getByTestId('encounter-card')).toBeTruthy());
-
 		it("shows the saved encounter's own card", async () => {
 			window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ Council: storedJson(240) }));
 			await renderPanel();
 
-			await hoverUntilShown(chipNamed('Council').querySelector('[data-testid="saved-data-set-name"]')!);
+			await hoverUntil(chipNamed('Council').querySelector('[data-testid="saved-data-set-name"]')!, () => screen.getByTestId('encounter-card'));
 
 			expect(screen.getByTestId('encounter-card').textContent).toContain('4:00');
 			expect(screen.getByTestId('encounter-card-source').textContent).toBe('settings_tab.encounter.card.saved');
@@ -85,7 +83,7 @@ describe('SavedEncounter', () => {
 			presets = [{ name: 'Council', encounter: encounterWith(400) }];
 			await renderPanel();
 
-			await hoverUntilShown(chipNamed('Council').querySelector('[data-testid="saved-data-set-name"]')!);
+			await hoverUntil(chipNamed('Council').querySelector('[data-testid="saved-data-set-name"]')!, () => screen.getByTestId('encounter-card'));
 
 			expect(screen.getByTestId('encounter-card-source').textContent).toBe('settings_tab.encounter.card.preset');
 		});

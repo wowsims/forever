@@ -1,7 +1,8 @@
 import { Encounter as EncounterProto, Stat, Target as TargetProto } from '@generated/proto/common';
 import i18n from '@i18n/config';
-import { translateMobType } from '@i18n/localization';
+import { translateMobType, translateStat } from '@i18n/localization';
 import { targetMobType } from '@sim/proto/target';
+import { formatToNumber, formatToPercent } from '@sim/utils/format';
 import { Pill } from '@ui-kit/Pill';
 import clsx from 'clsx';
 import { Fragment } from 'react';
@@ -16,7 +17,7 @@ export interface EncounterCardProps {
 }
 
 const SECTION = clsx('border-t border-border-muted px-4 py-2');
-const CELL = clsx('p-1 text-right whitespace-nowrap');
+const CELL = clsx('px-1 py-0.5 text-right whitespace-nowrap');
 const FLAGS = [
 	['parry_haste', (target: TargetProto) => target.parryHaste],
 	['crushes', (target: TargetProto) => target.canCrush],
@@ -25,7 +26,7 @@ const FLAGS = [
 	['suppress_dodge', (target: TargetProto) => target.suppressDodge],
 ] as const;
 
-const card = (key: string) => i18n.t(`settings_tab.encounter.card.${key}`);
+const card = (key: string, options: Record<string, unknown> = {}) => i18n.t(`settings_tab.encounter.card.${key}`, options);
 
 export const EncounterCard = ({ name, source, encounter, zoneName }: EncounterCardProps) => {
 	const { duration, targets } = encounter;
@@ -33,10 +34,10 @@ export const EncounterCard = ({ name, source, encounter, zoneName }: EncounterCa
 	const { below20, below35, window20, window35 } = executeWindows(encounter.executeProportion20, encounter.executeProportion35);
 	const ticks = axisTicks(duration);
 	const headline = [
-		{ value: fightClock(duration), label: i18n.t('settings_tab.encounter.card.variation', { seconds: encounter.durationVariation }) },
-		{ value: `${below20}%`, label: card('execute_20') },
-		{ value: `${below35}%`, label: card('execute_35') },
-		{ value: String(targets.length), label: i18n.t('settings_tab.encounter.card.targets', { count: targets.length }) },
+		{ value: fightClock(duration), label: card('variation', { seconds: encounter.durationVariation }) },
+		{ value: formatToPercent(below20), label: card('execute_20') },
+		{ value: formatToPercent(below35), label: card('execute_35') },
+		{ value: String(targets.length), label: card('targets', { count: targets.length }) },
 	];
 
 	return (
@@ -60,10 +61,10 @@ export const EncounterCard = ({ name, source, encounter, zoneName }: EncounterCa
 					<table className="w-full border-collapse text-xs tabular-nums">
 						<thead>
 							<tr className="text-2xs text-muted">
-								<th className="p-1 text-left font-normal">{card('target')}</th>
-								{['level', 'armor', 'swing', 'tank'].map(key => (
-									<th key={key} className={clsx(CELL, 'font-normal')}>
-										{card(key)}
+								<th className="px-1 py-0.5 text-left font-normal">{i18n.t('settings_tab.encounter.target')}</th>
+								{[card('level'), translateStat(Stat.StatArmor), card('swing'), card('tank')].map(label => (
+									<th key={label} className={clsx(CELL, 'font-normal')}>
+										{label}
 									</th>
 								))}
 							</tr>
@@ -71,19 +72,19 @@ export const EncounterCard = ({ name, source, encounter, zoneName }: EncounterCa
 						<tbody>
 							{targets.map((target, index) => {
 								const inputs = targetInputsText(target);
-								const swing = `${i18n.t('settings_tab.encounter.card.seconds', { seconds: target.swingSpeed.toFixed(1) })} · ${Math.round(target.minBaseDamage)}`;
+								const swing = `${card('seconds', { seconds: target.swingSpeed.toFixed(1) })} · ${formatToNumber(target.minBaseDamage, { maximumFractionDigits: 0 })}`;
 								return (
 									<Fragment key={index}>
 										<tr className="border-t border-border-muted">
-											<td className="p-1 text-left">{target.name}</td>
+											<td className="px-1 py-0.5 text-left">{target.name}</td>
 											<td className={CELL}>{target.level}</td>
-											<td className={CELL}>{Math.round(target.stats[Stat.StatArmor] ?? 0)}</td>
+											<td className={CELL}>{formatToNumber(target.stats[Stat.StatArmor] ?? 0, { maximumFractionDigits: 0 })}</td>
 											<td className={CELL}>{swing}</td>
 											<td className={CELL}>{target.tankIndex >= 0 ? target.tankIndex + 1 : '—'}</td>
 										</tr>
 										{inputs && (
 											<tr>
-												<td colSpan={5} className="px-1 pb-1 text-left text-2xs text-muted">
+												<td colSpan={5} className="px-1 pb-0.5 text-left text-2xs text-muted">
 													{inputs}
 												</td>
 											</tr>
@@ -98,13 +99,9 @@ export const EncounterCard = ({ name, source, encounter, zoneName }: EncounterCa
 			<div className={SECTION}>
 				<div className="grid grid-cols-label-value items-center gap-x-2 gap-y-1 text-2xs text-muted">
 					<span>{card('all_targets')}</span>
-					<div className="relative h-4 rounded-xs bg-surface">
-						{window35 && (
-							<div className="absolute inset-y-0 rounded-xs bg-warning/75" style={{ left: `${window35.left}%`, width: `${window35.width}%` }} />
-						)}
-						{window20 && (
-							<div className="absolute inset-y-0 rounded-xs bg-danger/85" style={{ left: `${window20.left}%`, width: `${window20.width}%` }} />
-						)}
+					<div className="relative h-4 bg-surface">
+						{window35 && <div className="absolute inset-y-0 bg-warning/75" style={{ left: `${window35.left}%`, width: `${window35.width}%` }} />}
+						{window20 && <div className="absolute inset-y-0 bg-danger/85" style={{ left: `${window20.left}%`, width: `${window20.width}%` }} />}
 					</div>
 					<span />
 					<div className="relative h-4 tabular-nums">
@@ -120,18 +117,18 @@ export const EncounterCard = ({ name, source, encounter, zoneName }: EncounterCa
 				</div>
 				<div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-2xs text-muted">
 					<span className="flex items-center gap-1">
-						<span className="inline-block size-2 rounded-xs bg-warning/75" />
+						<span className="inline-block size-2 bg-warning/75" />
 						{card('below_35')}
 					</span>
 					<span className="flex items-center gap-1">
-						<span className="inline-block size-2 rounded-xs bg-danger/85" />
+						<span className="inline-block size-2 bg-danger/85" />
 						{card('below_20')}
 					</span>
 				</div>
 			</div>
 			<div className={clsx(SECTION, 'flex flex-wrap gap-2')}>
 				<Pill size="xs" rounded="xs">
-					<span className="font-normal text-muted">{card('zone')}</span>
+					<span className="font-normal text-muted">{i18n.t('settings_tab.encounter.zone.label')}</span>
 					{zoneName ?? i18n.t('common.none')}
 				</Pill>
 				{firstTarget && (
