@@ -18,6 +18,7 @@
 - Pull request: #1214
 - Later count: the item bleeds that set only Attributes[0] 0x40000 (the weapons' Rends, Bloodmail, Devious Strike),
   §Count of the 2026-11-25 to 2026-12-01 reports
+- Later count: Wound 17407, §Count of the 2026-11-13 to 2026-12-05 reports
 
 ## Method
 
@@ -54,7 +55,6 @@ white-swing share is worked back from the tenth the count printed to three place
 
 | Spell (item)                                                  |   Pairs |       w 0.1 |       w 0.2 |       w 0.3 |       w 0.4 |       w 0.5 |       w 0.6 |
 | ------------------------------------------------------------- | ------: | ----------: | ----------: | ----------: | ----------: | ----------: | ----------: |
-| Wound 17407 (The Blackrock Slicer)                            |  18,325 | 11.6 / 12.4 | 21.9 / 24.2 | 32.5 / 33.5 | 38.0 / 39.0 | 47.8 / 49.1 | 55.7 / 56.3 |
 | Bigger Rock to the Face 1306816 (Bigger Rock on Bigger Stick) | 114,576 | 11.0 / 14.0 | 21.7 / 21.7 | 31.5 / 32.0 | 37.0 / 37.7 | 47.6 / 47.8 | 58.4 / 57.2 |
 | Rock to the Face 1309967 (Rock on Stick)                      |  51,746 |  7.0 / 13.2 | 17.5 / 21.1 | 28.2 / 32.0 | 32.4 / 37.2 | 46.1 / 47.8 | 62.2 / 57.7 |
 
@@ -144,3 +144,25 @@ Scholomance Acolyte.
 Hameya's Slayer's row is one report with 9 ticks that tell the two apart, too few to weigh against the first table.
 By the target's armor, over every tick in the files with armor, Bloodmail's ticks keep 0.962 against a tenth's 0.954
 at 2,000 to 2,999, 0.951 against 0.941 at 3,000 to 3,999, and 0.842 against 0.888 from 5,000 up.
+
+## Count of the 2026-11-13 to 2026-12-05 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000): the player streams of every player wielding The
+  Blackrock Slicer on disk up to 2026-12-02, and 45 wielders' streams from 2026-12-03 to 2026-12-05, 15 a day drawn at
+  random; 606 reports and 626 wielders in all. The reports are too many to list here
+- Game build: 1.60.1.70862 to 1.60.1.71309 by report date, not checked against each report; the hotfix each player
+  ran is not recorded
+- Date: 2026-11-13 21:55 to 2026-12-05 07:27 UTC
+- Pull request: #PR
+
+The count runs §Method on Wound 17407's ticks and splits them at 2026-11-25 22:01 UTC, when the weapon Rends stopped
+meeting armor in game (§Count of the 2026-11-25 to 2026-12-01 reports). Each cell is the share the ticks lose, then the
+mean white-swing share of the same pairs, which is what the whole armor takes, in percent.
+
+| Spell (item), ticks                                  |  Pairs |       w 0.1 |       w 0.2 |       w 0.3 |       w 0.4 |       w 0.5 |       w 0.6 |
+| ---------------------------------------------------- | -----: | ----------: | ----------: | ----------: | ----------: | ----------: | ----------: |
+| Wound 17407 (The Blackrock Slicer), to 11-25 22:00   | 33,645 | 10.9 / 12.4 | 20.7 / 23.1 | 32.3 / 33.2 | 37.9 / 38.9 | 47.9 / 49.0 | 55.9 / 56.6 |
+| Wound 17407 (The Blackrock Slicer), from 11-25 22:01 | 59,860 |  8.5 / 12.3 | 20.0 / 21.9 | 31.3 / 32.3 | 37.3 / 38.2 | 48.0 / 48.8 | 56.8 / 57.2 |
+
+Wound meets the whole armor on both sides of that time. On every day up to 2026-12-05, its ticks at w 0.25 to 0.45
+lose within 3 points of their mean white-swing share of 34 to 39%, where a tenth of the armor would take about 5%.
