@@ -11,8 +11,9 @@ import {
 	Stat,
 	WeaponType,
 } from '@generated/proto/common';
-import { DatabaseFilters, FactionFilter, SourceFilterOption, UIItem } from '@generated/proto/ui';
+import { DatabaseFilters, FactionFilter, SourceFilterOption, StatFilters, StatSelection, UIItem } from '@generated/proto/ui';
 import { SimHostProvider } from '@sim/context/SimHostContext';
+import { Sim } from '@sim/sim';
 import { storeSource as store } from '@testing/gear';
 import { renderWithHost } from '@testing/react';
 import { fakeHost } from '@testing/sim/fake_host';
@@ -427,5 +428,61 @@ describe('FiltersMenuView', () => {
 		await userEvent.click(document.getElementById('filters-faction-restriction')!);
 		await userEvent.click(factionOptions()[0]);
 		expect(lastEdit(DatabaseFilters.create({ factionFilter: FactionFilter.FactionFilterAny })).factionFilter).toBe(FactionFilter.FactionFilterRace);
+	});
+
+	it('restores every gear filter on every slot, keeps the settings the menu does not edit and greys out once nothing is left to restore', () => {
+		const kept = {
+			favoriteItems: [19019],
+			favoriteEnchants: ['2564'],
+			favoriteRandomSuffixes: [1203],
+			favoriteReforges: [113],
+			statFilters: StatFilters.create({ ep: StatSelection.create() }),
+			minConsumableLvl: { 1: 50 },
+			showAllFood: true,
+			showAllEnchants: true,
+			oneHandedWeapons: false,
+			twoHandedWeapons: true,
+		};
+		const customised = DatabaseFilters.create({
+			...kept,
+			minIlvl: 40,
+			maxIlvl: 80,
+			maxRequiredLevel: 50,
+			factionFilter: FactionFilter.FactionFilterAny,
+			newlyDiscoveredOnly: true,
+			itemQualities: [ItemQuality.ItemQualityEpic],
+			itemStats: [Stat.StatStrength],
+			sources: [SourceFilterOption.SourceCrafting],
+			hideWorldDrops: true,
+			raids: Sim.ALL_RAIDS.slice(1),
+			areaTypes: [AreaType.AreaTypeDesert],
+			mobTypes: [MobType.MobTypeUndead],
+			creatureFamilies: [CreatureFamily.CreatureFamilyPlant],
+			armorTypes: [ArmorType.ArmorTypePlate],
+			weaponTypes: [WeaponType.WeaponTypeAxe],
+			rangedWeaponTypes: [RangedWeaponType.RangedWeaponTypeBow],
+			minMhWeaponSpeed: 1.5,
+			maxMhWeaponSpeed: 2.5,
+			minOhWeaponSpeed: 1.4,
+			maxOhWeaponSpeed: 2.6,
+			minRangedWeaponSpeed: 2,
+			maxRangedWeaponSpeed: 3,
+		});
+		const { lastEdit } = renderView({ filters: customised });
+
+		fireEvent.click(screen.getByTestId('filters-reset'));
+		const restored = DatabaseFilters.create({
+			...kept,
+			sources: Sim.ALL_SOURCES.slice(),
+			raids: Sim.ALL_RAIDS.slice(),
+			armorTypes: [ArmorType.ArmorTypeMail, ArmorType.ArmorTypePlate],
+			weaponTypes: Sim.ALL_WEAPON_TYPES.slice(),
+			rangedWeaponTypes: Sim.ALL_RANGED_WEAPON_TYPES.slice(),
+		});
+		expect(lastEdit(customised)).toEqual(restored);
+
+		cleanup();
+		renderView({ filters: restored });
+		expect(screen.getByTestId<HTMLButtonElement>('filters-reset').disabled).toBe(true);
 	});
 });

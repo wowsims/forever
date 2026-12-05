@@ -46,7 +46,8 @@ export const OtherDefaults = {
 	profession1: Profession.Engineering,
 	profession2: Profession.Enchanting,
 	race: Race.RaceTauren,
-	reactionTime: 250,
+	reactionTime: 150,
+	reactionTimeMax: 350,
 };
 
 export const DefaultEp = CatEp;

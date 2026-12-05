@@ -502,6 +502,7 @@ message SavedSettings {
 	int32 reaction_time_ms = 10;
 	int32 reaction_time_max_ms = 35;
 	int32 channel_clip_delay_ms = 14;
+	int32 channel_clip_delay_max_ms = 36;
 	bool in_front_of_target = 11;
 	double distance_from_target = 12;
 	HealingModel healing_model = 13;

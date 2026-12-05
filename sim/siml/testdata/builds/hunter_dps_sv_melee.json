@@ -97,10 +97,10 @@
 			"foodId": 250072,
 			"conjuredId": 12662,
 			"explosiveId": 18588,
-			"mhImbueId": 18262,
+			"mhImbueId": 12404,
 			"ohImbueId": 12404,
-			"extraIds": [10646, 10310, 12460, 12217, 8412],
-			"elixirIds": [13452, 250341],
+			"extraIds": [10646, 12460, 12217, 8412],
+			"elixirIds": [13452, 9206, 250341],
 			"resourcePotId": 13444,
 			"offensivePotId": 250943
 		},
@@ -197,6 +197,77 @@
 							}
 						},
 						"autocastOtherCooldowns": {}
+					}
+				},
+				{
+					"notes": "Two or more targets and I'm in melee: Explosive Trap at my feet.",
+					"action": {
+						"condition": {
+							"and": {
+								"vals": [
+									{
+										"cmp": {
+											"op": "OpGe",
+											"lhs": {
+												"numberTargets": {}
+											},
+											"rhs": {
+												"const": {
+													"val": "2"
+												}
+											}
+										}
+									},
+									{
+										"cmp": {
+											"op": "OpLe",
+											"lhs": {
+												"unitDistance": {
+													"sourceUnit": {
+														"type": "Self"
+													}
+												}
+											},
+											"rhs": {
+												"const": {
+													"val": "5"
+												}
+											}
+										}
+									}
+								]
+							}
+						},
+						"castSpell": {
+							"spellId": {
+								"spellId": 14317,
+								"rank": 3
+							}
+						}
+					}
+				},
+				{
+					"notes": "Five or more targets: Volley.",
+					"action": {
+						"condition": {
+							"cmp": {
+								"op": "OpGe",
+								"lhs": {
+									"numberTargets": {}
+								},
+								"rhs": {
+									"const": {
+										"val": "5"
+									}
+								}
+							}
+						},
+						"channelSpell": {
+							"spellId": {
+								"spellId": 14295,
+								"rank": 3
+							}
+						}
 					}
 				},
 				{
@@ -403,6 +474,36 @@
 									"spellId": {
 										"spellId": 13555,
 										"rank": 8
+									}
+								}
+							}
+						},
+						{
+							"notes": "Serpent Sting on up to three targets while I have mana to spare.",
+							"action": {
+								"condition": {
+									"cmp": {
+										"op": "OpGt",
+										"lhs": {
+											"currentManaPercent": {}
+										},
+										"rhs": {
+											"const": {
+												"val": "50%"
+											}
+										}
+									}
+								},
+								"multidot": {
+									"spellId": {
+										"spellId": 13555,
+										"rank": 8
+									},
+									"maxDots": 3,
+									"maxOverlap": {
+										"const": {
+											"val": "0ms"
+										}
 									}
 								}
 							}
@@ -655,6 +756,7 @@
 		"reactionTimeMs": 150,
 		"reactionTimeMaxMs": 350,
 		"channelClipDelayMs": 100,
+		"channelClipDelayMaxMs": 250,
 		"distanceFromTarget": 5
 	},
 	"encounter": {

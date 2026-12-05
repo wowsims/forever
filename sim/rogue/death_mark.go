@@ -16,6 +16,7 @@ const (
 	deathMarkCapAPPerPoint  = 0.04 // $maxAP.
 	deathMarkCapBase        = 156.0
 	deathMarkCapPerPoint    = 245.0
+	deathMarkCapCoup        = 1.5 // $coup's factor beside Coup de Grace's.
 )
 
 // Stored damage in EV-0192. The stored damage already carries every modifier and the target's armor, so
@@ -27,7 +28,7 @@ func (rogue *Rogue) registerDeathMark() {
 
 	// Coup de Grace's second effect is a SPELLMOD_DAMAGE on Death Mark's class flags, which the sim applies to direct
 	// hits only, and the payout is a tick, so it is read here. The tooltip's $coup reads the talent's first effect,
-	// which states the same values.
+	// which states the same values, times 1.5 on the cap alone.
 	coupDeGrace := spellData.CoupDeGrace.EffectAt(2).MultiplierAt(rogue.Talents.CoupDeGrace)
 	var comboPoints int32
 
@@ -40,7 +41,7 @@ func (rogue *Rogue) registerDeathMark() {
 		// $mcrit is the melee crit chance the character sheet shows, before the target's level takes any.
 		critFactor := 1 + rogue.GetStat(stats.PhysicalCritPercent)/100
 		return (deathMarkCapBase + deathMarkCapPerPoint*points + deathMarkCapAPPerPoint*points*rogue.DeathMark.MeleeAttackPower(target)) *
-			critFactor * coupDeGrace
+			critFactor * coupDeGrace * deathMarkCapCoup
 	}
 
 	store := func(aura *core.Aura, _ *core.Simulation, spell *core.Spell, result *core.SpellResult) {

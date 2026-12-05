@@ -1,9 +1,9 @@
+import { resetGearFilters } from '@features/gear/model/active_filters';
 import { formatSearchQuery } from '@features/gear/model/item_search';
 import { DatabaseFilters, type UIItem } from '@generated/proto/ui';
 import { Player } from '@sim/player/player';
 import type { PlayerClass } from '@sim/player/player_class';
 import { getEligibleItemSlots } from '@sim/proto/items';
-import { Sim } from '@sim/sim';
 
 import { type DropsItem, type DropsItemList, dropsPicked } from './items';
 import { type DropsNames, dropsSourceLabel } from './sources';
@@ -12,13 +12,12 @@ import { type DropsNames, dropsSourceLabel } from './sources';
 
 type DropsFilterTypes = Pick<PlayerClass<any>, 'armorTypes' | 'weaponTypes' | 'rangedWeaponTypes'>;
 
-/** Every armor type the class wears and every weapon and ranged type, with no bound set. */
-export const dropsDefaultFilters = (playerClass: DropsFilterTypes): DatabaseFilters =>
-	DatabaseFilters.create({
-		armorTypes: playerClass.armorTypes.slice(),
-		weaponTypes: Sim.ALL_WEAPON_TYPES.slice(),
-		rangedWeaponTypes: Sim.ALL_RANGED_WEAPON_TYPES.slice(),
-	});
+/** The filters menu's reset: every armor type the class wears and every weapon and ranged type, with no bound set. */
+export const dropsDefaultFilters = (playerClass: DropsFilterTypes): DatabaseFilters => {
+	const filters = DatabaseFilters.create();
+	resetGearFilters(filters, playerClass.armorTypes);
+	return filters;
+};
 
 // The checks run as for the gear picker's list of the item's first slot. Drops lists no random-suffix item.
 export const dropsPassesFilters = (item: UIItem, filters: DatabaseFilters): boolean =>

@@ -32,9 +32,9 @@ export const TALENTS_COMBAT_BS = {
 	}),
 };
 export const TALENTS_SUB_HEMO = {
-	name: 'Subtlety Hemo',
+	name: 'Subtlety Death Mark',
 	data: SavedTalents.create({
-		talentsString: '00530301-320003-005233031321001151',
+		talentsString: '005320011-320003-025210231321101151',
 	}),
 };
 export const TALENTS_COMBAT_VENOM = {
@@ -213,7 +213,7 @@ export const PRESET_BUILD_COMBAT_BS = PresetUtils.makePresetBuild('Combat BS', {
 	epWeights: EP_PRESET_COMBAT_DAGS,
 });
 
-export const PRESET_BUILD_SUB_HEMO = PresetUtils.makePresetBuild('Subtlety Hemo', {
+export const PRESET_BUILD_SUB_HEMO = PresetUtils.makePresetBuild('Subtlety Death Mark', {
 	talents: TALENTS_SUB_HEMO,
 	rotation: SIMPLE_ROTATION,
 	gear: HEMO_GEAR,

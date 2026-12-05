@@ -118,6 +118,7 @@ export const DefaultConsumables = ConsumesSpec.create({
 		Consumables.JujuMight.id,
 		Consumables.BoglingRoot.id,
 		Consumables.ROIDS.id,
+		Consumables.DragonbreathChili.id,
 	],
 	elixirIds: [
 		Consumables.ElixirOfTheMongoose.id,

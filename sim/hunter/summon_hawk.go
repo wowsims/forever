@@ -53,7 +53,7 @@ var hawkSwing = core.Weapon{
 	BaseDamageMin:     hawkSwingAverage * (1 - 0.22),
 	BaseDamageMax:     hawkSwingAverage * (1 + 0.22),
 	SwingSpeed:        2.5,
-	AttackPowerPerDPS: 60 * hawkLogDamageMultiplier,
+	AttackPowerPerDPS: 112 * hawkLogDamageMultiplier,
 	MaxRange:          core.MaxMeleeRange,
 }
 

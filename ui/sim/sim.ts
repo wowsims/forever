@@ -480,6 +480,7 @@ export class Sim {
 		player.reactionTimeMs = entry.reactionTimeMs;
 		player.reactionTimeMaxMs = entry.reactionTimeMaxMs;
 		player.channelClipDelayMs = entry.channelClipDelayMs;
+		player.channelClipDelayMaxMs = entry.channelClipDelayMaxMs;
 		player.inFrontOfTarget = entry.inFrontOfTarget;
 		player.distanceFromTarget = entry.distanceFromTarget;
 		player.healingModel = livePlayer.getHealingModelFor(entry.healingModel ?? HealingModel.create(), request.encounter!.targets[0]);

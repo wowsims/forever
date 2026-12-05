@@ -415,6 +415,7 @@ export class Player<SpecType extends Spec> {
 			reactionTime: 0,
 			reactionTimeMax: 0,
 			channelClipDelay: 0,
+			channelClipDelayMax: 0,
 			inFrontOfTarget: false,
 			distanceFromTarget: 0,
 			weaponSkills: [],
@@ -871,7 +872,7 @@ export class Player<SpecType extends Spec> {
 		// Nothing exports that value to TypeScript, so this is the second place to change;
 		// TestHuntersMarkOnTheCharacterSheetMatchesTheSim holds the two together.
 		if (debuffs.huntersMark) {
-			debuffStats = debuffStats.addStat(Stat.StatRangedAttackPower, 143);
+			debuffStats = debuffStats.addStat(Stat.StatRangedAttackPower, 90);
 		}
 
 		return debuffStats;
@@ -1136,6 +1137,16 @@ export class Player<SpecType extends Spec> {
 		if (newChannelClipDelay == this.getChannelClipDelay()) return;
 
 		this.patch('channelClipDelay', newChannelClipDelay);
+	}
+
+	getChannelClipDelayMax(): number {
+		return this.slice().channelClipDelayMax;
+	}
+
+	setChannelClipDelayMax(newChannelClipDelayMax: number) {
+		if (newChannelClipDelayMax == this.getChannelClipDelayMax()) return;
+
+		this.patch('channelClipDelayMax', newChannelClipDelayMax);
 	}
 
 	getInFrontOfTarget(): boolean {
@@ -1535,6 +1546,7 @@ export class Player<SpecType extends Spec> {
 				reactionTimeMs: this.getReactionTime(),
 				reactionTimeMaxMs: this.getReactionTimeMax(),
 				channelClipDelayMs: this.getChannelClipDelay(),
+				channelClipDelayMaxMs: this.getChannelClipDelayMax(),
 				inFrontOfTarget: this.getInFrontOfTarget(),
 				distanceFromTarget: this.getDistanceFromTarget(),
 				weaponSkills: this.getWeaponSkills(),
@@ -1588,6 +1600,7 @@ export class Player<SpecType extends Spec> {
 				this.setReactionTime(proto.reactionTimeMs);
 				this.setReactionTimeMax(proto.reactionTimeMaxMs);
 				this.setChannelClipDelay(proto.channelClipDelayMs);
+				this.setChannelClipDelayMax(proto.channelClipDelayMaxMs);
 				this.setInFrontOfTarget(proto.inFrontOfTarget);
 				this.setDistanceFromTarget(proto.distanceFromTarget);
 				this.setWeaponSkills(proto.weaponSkills);
@@ -1607,8 +1620,9 @@ export class Player<SpecType extends Spec> {
 
 	applySharedDefaults() {
 		batch(() => {
-			this.setReactionTime(100);
-			this.setReactionTimeMax(0);
+			// Every spec reacts between 150 and 350 ms (EV-0255).
+			this.setReactionTime(150);
+			this.setReactionTimeMax(350);
 			this.setInFrontOfTarget(this.playerSpec.isTankSpec);
 			this.setHealingModel(
 				HealingModel.create({

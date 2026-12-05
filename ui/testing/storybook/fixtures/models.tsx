@@ -31,6 +31,7 @@ const defaultPlayerSlice = (): PlayerSlice => ({
 	reactionTime: 0,
 	reactionTimeMax: 0,
 	channelClipDelay: 0,
+	channelClipDelayMax: 0,
 	inFrontOfTarget: false,
 	distanceFromTarget: 0,
 	weaponSkills: [],

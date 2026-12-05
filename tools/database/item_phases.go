@@ -30,15 +30,16 @@ var raids = []struct {
 	{531, []int32{910}, false}, // Ahn'Qiraj Temple, with the Brood of Nozdormu.
 }
 
-// Phase 1 opens neither the Ahn'Qiraj war effort nor the Scourge Invasion. The quests filed under Silithus are the war
-// effort's Cenarion Hold quests. The zone's drops and vendors keep their own phase, since Valor's Rest has sold its
-// patterns since launch. The invasion's rewards cost the runes and insignias its mobs drop everywhere while it runs, so
-// those items are Unknown whatever their sources say. Its bosses spawn in their dungeons only while it runs, so their
-// drops are Unknown.
-var unknownQuestZones = map[int32]bool{
-	1377: true, // Silithus.
-}
+// Phase 1 opens neither the Ahn'Qiraj war effort nor the Scourge Invasion. Cenarion Hold's own quests are open
+// (EV-0260). The war effort's task briefings hand out the Cenarion badges and its Battlegear quests take them, so the
+// badges are Unknown. The Abyssal Council's lords are summoned at wind stones not known to be open, so their drops are
+// Unknown, and with them A Humble Offering, which asks for their scepter. The invasion's rewards cost the runes and
+// insignias its mobs drop everywhere while it runs, so those items are Unknown whatever their sources say. Its bosses
+// spawn in their dungeons only while it runs, so their drops are Unknown.
 var unknownItems = map[int32]bool{
+	20800: true, // Cenarion Logistics Badge.
+	20801: true, // Cenarion Tactical Badge.
+	20802: true, // Cenarion Combat Badge.
 	22484: true, // Necrotic Rune.
 	22523: true, // Insignia of the Dawn.
 	22524: true, // Insignia of the Crusade.
@@ -50,6 +51,10 @@ var unknownDropNpcs = map[int32]bool{
 	14690: true, // Revanchion.
 	14693: true, // Scorn.
 	14695: true, // Lord Blackwood.
+	15203: true, // Prince Skaldrenox.
+	15204: true, // High Marshal Whirlaxis.
+	15205: true, // Baron Kazum.
+	15305: true, // Lord Skwol.
 }
 
 // The highest item level phase 1 rewards outside its raids: its dungeons, Onyxia's quest rewards and Forever's own
@@ -176,7 +181,7 @@ func (p *phaser) sourceUnknown(source *proto.UIItemSource) bool {
 		return p.unknownZone(source.SoldBy.ZoneId)
 	case *proto.UIItemSource_Quest:
 		quest := p.inputs.Quests[source.Quest.Id]
-		return quest != nil && (p.unknownZone(quest.Zone) || unknownQuestZones[quest.Zone] || slices.ContainsFunc(quest.Items, p.itemUnknown))
+		return quest != nil && (p.unknownZone(quest.Zone) || slices.ContainsFunc(quest.Items, p.itemUnknown))
 	case *proto.UIItemSource_Crafted:
 		return slices.ContainsFunc(p.inputs.Reagents[source.Crafted.SpellId], p.itemUnknown) || every(p.inputs.Recipes[source.Crafted.SpellId], p.itemUnknown)
 	}

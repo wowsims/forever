@@ -58,7 +58,8 @@
         {"action":{"condition":{"auraIsActive":{"sourceUnit":{"type":"RandomFriendlyTarget"},"auraId":{"spellId":6788},"includeReactionTime":true}},"castSpell":{"spellId":{"spellId":6063,"rank":3},"target":{"type":"RandomFriendlyTarget"}}}}
       ]
     },
-    "reactionTimeMs": 100,
+    "reactionTimeMs": 150,
+    "reactionTimeMaxMs": 350,
     "distanceFromTarget": 20,
     "healingModel": {
       "hps": 325.125,
