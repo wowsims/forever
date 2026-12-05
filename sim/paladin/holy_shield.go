@@ -27,6 +27,7 @@ func (paladin *Paladin) registerHolyShield(_ int32, rank *spelldata.Spell) {
 		spelldata.Tag(2))
 	procConfig.ClassSpellMask = SpellMaskHolyShieldProc
 	procConfig.Flags &^= core.SpellFlagHelpful // The spell's first effect is the block chance on the paladin.
+	// Base and spell power in EV-0262.
 	procConfig.BonusCoefficient = damageEffect.Coeff()
 	procConfig.ThreatMultiplier = 1.2 // The tooltip's 20% additional threat.
 	// Crits on block damage in EV-0189. No Can't Crit in game files.
