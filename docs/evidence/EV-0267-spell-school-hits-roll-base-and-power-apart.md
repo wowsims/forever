@@ -13,7 +13,7 @@
 - Game build: the corpus pairs 1.60.1.71139 by report date, the hotfix push not recorded; Judgement of Fury's pairs
   1.60.1.71139 and 1.60.1.71309; the Explosive Trap count 1.60.1.70862 to 1.60.1.71309; the mage's log 1.60.1.71309
 - Date: 2026-11-10 to 2026-12-05
-- Pull request: #PR
+- Pull request: #1423
 
 ## Method
 
