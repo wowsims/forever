@@ -28,4 +28,6 @@ the switch.
 | 2/2                    |   33 |     10 | 10          | 1.062, 1.026 to 1.070           |
 
 Every group reads 2 to 6% over the talent's share, the 0/2 groups at 0.51 against 0.50, from the swing reading's own
-offset. The one rogue read on both sides of the switch rises 1.31 times.
+offset. On a dagger main hand the log over-reports attack power (EV-0086), so rows with one read the sheet attack power
+too high and the hand with the larger attack power part low, which can move a group by a few percent and not across
+0.5 against 1.0. The one rogue read on both sides of the switch rises 1.31 times.
