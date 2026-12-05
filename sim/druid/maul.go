@@ -21,7 +21,7 @@ func (druid *Druid) registerMaulSpell() {
 		result := spell.CalcAndDealDamage(sim, target, druid.weaponSpecialDamage(sim, spell, target, rank), spell.OutcomeMeleeWeaponSpecialHitAndCrit)
 		druid.refundOnMiss(sim, spell, result)
 	}
-	config.ThreatMultiplier = 1.2 // From the Dec 4 class tuning notes; the game files state no threat.
+	config.ThreatMultiplier = 1.2 // The game files state no threat; every rank threatens for 1.2 times its damage (EV-0268).
 	damage := druid.RegisterSpell(config)
 	druid.Maul = druid.makeMaulQueueSpellAndAura(damage)
 	druid.AutoAttacks.SetQueuedSwingCanceler(druid.cancelMaulQueue)

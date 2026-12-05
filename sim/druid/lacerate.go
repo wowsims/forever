@@ -8,8 +8,8 @@ import (
 // The weapon hit every Lacerate rank casts by script; the store carries it as an extra spell.
 const lacerateHitSpellID = 414647
 
-// The tooltip's "Causes a high amount of threat", which the game files state no effect for. The hit and the
-// ticks each threaten for a multiple of their damage, from the Dec 4 class tuning notes.
+// The tooltip's "Causes a high amount of threat", which the game files state no effect for. Every rank's hit
+// and ticks threaten for these multiples of their damage (EV-0034).
 const (
 	lacerateHitThreatMultiplier  = 1.5
 	lacerateTickThreatMultiplier = 2.3

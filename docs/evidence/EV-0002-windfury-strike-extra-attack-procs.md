@@ -8,6 +8,7 @@
 - Game build: not recorded
 - Date: 2026-11-14
 - Pull request: #1012
+- Later count: Windfury Totem Rank 3's attack power, §Count of the 2026-12-05 logs
 
 Only clean Windfury hits count: the parent hit has no grant of its own, and nothing else happens within 150 ms. Each
 child is counted in its own measured lag window. The same window on parents with no Windfury hit expects 0.3 grants, and
@@ -50,7 +51,9 @@ Execute and Sweeping Strikes, per landed or cast hit:
 | Sweeping Strikes' copied hit 12723  | 0 of 490                                           | never                                 |
 | Whirlwinds with a 26654, one struck | 63 of 119                                          | 44.8 if it never rolled, 56.5 if once |
 
-Rank 3 adds 246 attack power and ranks 1 and 2 add none, as EV-0008 reads it; the driver's comment once gave about 248.
+Ranks 1 and 2 add no attack power, as EV-0008 reads it. Rank 3's hit adds 246 attack power.
+
+- Count: §Count of the 2026-12-05 logs
 
 Of the triggered hits that carry Not a Proc, the Seal of Command hit, Judgement of Command and Retaliation roll the totem
 at about a white swing's chance, and Windfury Weapon hits never roll it (EV-0008, §Count of the 2026-11-25 to
@@ -58,3 +61,18 @@ at about a white swing's chance, and Windfury Weapon hits never roll it (EV-0008
 
 - The Windfury hit takes armor as a white hit does, rolls the weapon special's table of miss, dodge, parry and crit, and
   never glances.
+
+## Count of the 2026-12-05 logs
+
+- Sources: combat log with StatLedger and ThreatLog, a Tauren feral druid at level 60 in a Stratholme group, 18:46 to
+  20:56 CET
+- Game build: 1.60.1.71309, after the 2026-12-05 tuning hotfix (live about 05:10 UTC), logged in after it
+- Date: 2026-12-05
+- Pull request: not recorded
+
+The method is EV-0268 §Method.
+
+| Reading                                         | Hits fitting                                                   |
+| ----------------------------------------------- | -------------------------------------------------------------- |
+| Windfury Totem Rank 3 hit 10610, Cat Form       | +246 attack power on 220 of 220; with no extra attack power 55 |
+| Windfury Totem Rank 3 hit 10610, Dire Bear Form | +246 attack power on 88 of 88; with no extra attack power 19   |
