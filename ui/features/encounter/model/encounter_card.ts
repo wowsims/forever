@@ -59,7 +59,7 @@ export const targetInputsText = (target: TargetProto): string =>
 		.flatMap(input => {
 			const label = translateTargetInputLabel(input.label);
 			if (input.inputType === InputType.Bool) return input.boolValue ? [label] : [];
-			if (input.inputType === InputType.Enum) return [`${label} ${input.enumOptions[input.enumValue] ?? ''}`];
+			if (input.inputType === InputType.Enum) return [[label, input.enumOptions[input.enumValue]].filter(Boolean).join(' ')];
 			return [`${label} ${input.numberValue}`];
 		})
 		.join(' · ');
