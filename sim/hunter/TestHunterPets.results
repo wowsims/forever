@@ -2592,9 +2592,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Bat-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 960.85933
-  tps: 720.14595
-  dtps: 0.7467
+  dps: 1864.70785
+  tps: 1647.09419
+  dtps: 6.25987
  }
 }
 dps_results: {
@@ -2615,8 +2615,8 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Bat-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 310.43836
-  tps: 184.51891
+  dps: 525.11326
+  tps: 401.0981
  }
 }
 dps_results: {
@@ -2636,9 +2636,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Bear-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 979.68951
-  tps: 720.23759
-  dtps: 1.10026
+  dps: 1884.2924
+  tps: 1647.41731
+  dtps: 6.1152
  }
 }
 dps_results: {
@@ -2659,8 +2659,8 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Bear-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 322.18957
-  tps: 185.80351
+  dps: 534.02861
+  tps: 400.87887
  }
 }
 dps_results: {
@@ -2680,9 +2680,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-BirdOfPrey-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 1005.58939
-  tps: 722.79444
-  dtps: 0.3881
+  dps: 1899.58206
+  tps: 1641.71911
+  dtps: 6.51176
  }
 }
 dps_results: {
@@ -2703,8 +2703,8 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-BirdOfPrey-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 334.81226
-  tps: 183.10391
+  dps: 546.54008
+  tps: 399.2405
  }
 }
 dps_results: {
@@ -2724,9 +2724,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Boar-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 930.53786
-  tps: 719.56607
-  dtps: 1.65406
+  dps: 1837.61548
+  tps: 1647.98957
+  dtps: 6.02168
  }
 }
 dps_results: {
@@ -2747,8 +2747,8 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Boar-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 295.24924
-  tps: 184.44188
+  dps: 507.48823
+  tps: 401.1701
  }
 }
 dps_results: {
@@ -2768,9 +2768,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-CarrionBird-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 987.71716
-  tps: 718.9723
-  dtps: 0.46825
+  dps: 1889.4054
+  tps: 1645.3699
+  dtps: 6.4946
  }
 }
 dps_results: {
@@ -2791,8 +2791,8 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-CarrionBird-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 326.71831
-  tps: 183.15135
+  dps: 540.43989
+  tps: 400.9967
  }
 }
 dps_results: {
@@ -2812,8 +2812,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Cat-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 1013.04249
-  tps: 721.55616
+  dps: 1911.53491
+  tps: 1646.83421
+  dtps: 4.98052
  }
 }
 dps_results: {
@@ -2834,8 +2835,8 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Cat-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 340.14221
-  tps: 183.91523
+  dps: 549.10253
+  tps: 398.56238
  }
 }
 dps_results: {
@@ -2855,9 +2856,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-CoreHound-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 1055.12399
-  tps: 719.78671
-  dtps: 0.9495
+  dps: 1954.3714
+  tps: 1647.01124
+  dtps: 6.32655
  }
 }
 dps_results: {
@@ -2878,8 +2879,8 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-CoreHound-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 397.32265
-  tps: 184.5728
+  dps: 608.90279
+  tps: 399.15525
  }
 }
 dps_results: {
@@ -2899,9 +2900,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Crab-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 979.67139
-  tps: 718.60113
-  dtps: 0.25247
+  dps: 1878.20272
+  tps: 1646.69836
+  dtps: 6.64979
  }
 }
 dps_results: {
@@ -2922,8 +2923,8 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Crab-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 321.43699
-  tps: 184.8775
+  dps: 532.77452
+  tps: 400.2276
  }
 }
 dps_results: {
@@ -2943,9 +2944,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Crocilisk-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 953.79865
-  tps: 717.58312
-  dtps: 0.6457
+  dps: 1860.73122
+  tps: 1648.52945
+  dtps: 6.07895
  }
 }
 dps_results: {
@@ -2966,8 +2967,8 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Crocilisk-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 310.44986
-  tps: 186.18341
+  dps: 519.92027
+  tps: 400.75367
  }
 }
 dps_results: {
@@ -2987,9 +2988,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Fox-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 952.87945
-  tps: 720.34107
-  dtps: 1.17553
+  dps: 1862.79282
+  tps: 1654.41697
+  dtps: 5.92438
  }
 }
 dps_results: {
@@ -3010,8 +3011,8 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Fox-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 307.47233
-  tps: 185.60473
+  dps: 519.77727
+  tps: 400.16925
  }
 }
 dps_results: {
@@ -3031,9 +3032,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Gorilla-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 956.9875
-  tps: 720.07662
-  dtps: 1.46963
+  dps: 1858.46071
+  tps: 1646.73291
+  dtps: 4.96956
  }
 }
 dps_results: {
@@ -3054,8 +3055,8 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Gorilla-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 308.88462
-  tps: 184.9128
+  dps: 523.1438
+  tps: 401.17931
  }
 }
 dps_results: {
@@ -3075,9 +3076,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Hyena-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 952.47912
-  tps: 717.9646
-  dtps: 0.93962
+  dps: 1858.52444
+  tps: 1648.02254
+  dtps: 6.05521
  }
 }
 dps_results: {
@@ -3098,8 +3099,8 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Hyena-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 307.56324
-  tps: 183.54642
+  dps: 521.95375
+  tps: 401.51367
  }
 }
 dps_results: {
@@ -3119,9 +3120,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Raptor-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 1007.59836
-  tps: 717.93272
-  dtps: 0.53305
+  dps: 1910.72576
+  tps: 1645.57076
+  dtps: 6.18704
  }
 }
 dps_results: {
@@ -3142,8 +3143,8 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Raptor-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 342.46789
-  tps: 185.52456
+  dps: 553.28717
+  tps: 400.70682
  }
 }
 dps_results: {
@@ -3163,9 +3164,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Scorpid-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 978.76048
-  tps: 723.56831
-  dtps: 1.10535
+  dps: 1869.27728
+  tps: 1639.55552
+  dtps: 6.76203
  }
 }
 dps_results: {
@@ -3186,8 +3187,8 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Scorpid-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 321.08718
-  tps: 185.50294
+  dps: 531.03213
+  tps: 400.16557
  }
 }
 dps_results: {
@@ -3207,9 +3208,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Spider-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 961.15316
-  tps: 718.0278
-  dtps: 1.0081
+  dps: 1866.92254
+  tps: 1645.36177
+  dtps: 6.06829
  }
 }
 dps_results: {
@@ -3230,8 +3231,8 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Spider-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 313.53338
-  tps: 184.06505
+  dps: 527.62753
+  tps: 400.78832
  }
 }
 dps_results: {
@@ -3251,9 +3252,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Tallstrider-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 946.17717
-  tps: 720.44509
-  dtps: 0.70123
+  dps: 1851.77532
+  tps: 1648.17452
+  dtps: 4.85432
  }
 }
 dps_results: {
@@ -3274,8 +3275,8 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Tallstrider-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 317.30313
-  tps: 193.58815
+  dps: 527.5786
+  tps: 407.55061
  }
 }
 dps_results: {
@@ -3295,9 +3296,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Turtle-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 932.38856
-  tps: 720.14595
-  dtps: 0.7467
+  dps: 1836.1052
+  tps: 1647.09419
+  dtps: 6.25987
  }
 }
 dps_results: {
@@ -3318,8 +3319,8 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Turtle-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 294.01859
-  tps: 184.51891
+  dps: 508.14391
+  tps: 401.0981
  }
 }
 dps_results: {
@@ -3339,9 +3340,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-WindSerpent-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 998.03395
-  tps: 722.30198
-  dtps: 1.35479
+  dps: 1902.83636
+  tps: 1651.48319
+  dtps: 6.1063
  }
 }
 dps_results: {
@@ -3362,8 +3363,8 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-WindSerpent-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 343.42519
-  tps: 185.61557
+  dps: 555.91647
+  tps: 401.41671
  }
 }
 dps_results: {
@@ -3383,9 +3384,9 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Wolf-turret-FullBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 963.19214
-  tps: 721.79068
-  dtps: 0.66258
+  dps: 1861.76114
+  tps: 1645.23535
+  dtps: 5.16502
  }
 }
 dps_results: {
@@ -3406,8 +3407,8 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-Settings-Orc-prebis_weave-Wolf-turret-NoBuffs-12.0yards-LongMultiTarget"
  value: {
-  dps: 310.13857
-  tps: 185.39587
+  dps: 524.15502
+  tps: 401.00909
  }
 }
 dps_results: {

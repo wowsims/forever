@@ -285,6 +285,77 @@
 					}
 				},
 				{
+					"notes": "Two or more targets and I'm in melee: Explosive Trap at my feet.",
+					"action": {
+						"condition": {
+							"and": {
+								"vals": [
+									{
+										"cmp": {
+											"op": "OpGe",
+											"lhs": {
+												"numberTargets": {}
+											},
+											"rhs": {
+												"const": {
+													"val": "2"
+												}
+											}
+										}
+									},
+									{
+										"cmp": {
+											"op": "OpLe",
+											"lhs": {
+												"unitDistance": {
+													"sourceUnit": {
+														"type": "Self"
+													}
+												}
+											},
+											"rhs": {
+												"const": {
+													"val": "5"
+												}
+											}
+										}
+									}
+								]
+							}
+						},
+						"castSpell": {
+							"spellId": {
+								"spellId": 14317,
+								"rank": 3
+							}
+						}
+					}
+				},
+				{
+					"notes": "Five or more targets: Volley.",
+					"action": {
+						"condition": {
+							"cmp": {
+								"op": "OpGe",
+								"lhs": {
+									"numberTargets": {}
+								},
+								"rhs": {
+									"const": {
+										"val": "5"
+									}
+								}
+							}
+						},
+						"channelSpell": {
+							"spellId": {
+								"spellId": 14295,
+								"rank": 3
+							}
+						}
+					}
+				},
+				{
 					"action": {
 						"castSpell": {
 							"spellId": {
@@ -388,6 +459,29 @@
 					}
 				},
 				{
+					"notes": "Two or more targets: Multi-Shot first.",
+					"action": {
+						"condition": {
+							"cmp": {
+								"op": "OpGe",
+								"lhs": {
+									"numberTargets": {}
+								},
+								"rhs": {
+									"const": {
+										"val": "2"
+									}
+								}
+							}
+						},
+						"castSpell": {
+							"spellId": {
+								"spellId": 2643
+							}
+						}
+					}
+				},
+				{
 					"action": {
 						"condition": {
 							"not": {
@@ -405,6 +499,36 @@
 							"spellId": {
 								"spellId": 13555,
 								"rank": 8
+							}
+						}
+					}
+				},
+				{
+					"notes": "Serpent Sting on up to three targets while I have mana to spare.",
+					"action": {
+						"condition": {
+							"cmp": {
+								"op": "OpGt",
+								"lhs": {
+									"currentManaPercent": {}
+								},
+								"rhs": {
+									"const": {
+										"val": "50%"
+									}
+								}
+							}
+						},
+						"multidot": {
+							"spellId": {
+								"spellId": 13555,
+								"rank": 8
+							},
+							"maxDots": 3,
+							"maxOverlap": {
+								"const": {
+									"val": "0ms"
+								}
 							}
 						}
 					}
