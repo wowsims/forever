@@ -738,7 +738,7 @@ func spellDataProcDamageSpell(character *core.Character, damage *spelldata.Spell
 	if asProc && damage.DefenseTypeCore() == core.DefenseTypeMagic {
 		config.ProcMask = core.ProcMaskSpellDamage
 	}
-	config.PowerVariance = effect.DirectVariance()
+	config.PowerVariance = effect.PowerVariance()
 	// A split spell rolls once for every target it reaches (calcMultiTargetDamage), not once a hit.
 	if damage.SplitsDamage {
 		config.PowerVariance = 0
@@ -1226,7 +1226,7 @@ func spellDataProcHealSpell(character *core.Character, heal *spelldata.Spell, as
 		return spellDataProcHotSpell(character, heal, effect, config)
 	}
 
-	config.PowerVariance = effect.DirectVariance()
+	config.PowerVariance = effect.PowerVariance()
 	amount := func(sim *core.Simulation, target *core.Unit) float64 {
 		if effect.Type == dbcenums.E_HEAL_PCT {
 			return target.MaxHealth() * effect.Percent()

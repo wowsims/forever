@@ -329,9 +329,9 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-DarkmoonCard:Heroism-19287"
  value: {
-  dps: 860.92602
-  tps: 635.37591
-  hps: 56.22181
+  dps: 860.80343
+  tps: 635.28887
+  hps: 56.17903
  }
 }
 dps_results: {

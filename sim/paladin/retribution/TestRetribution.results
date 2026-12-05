@@ -156,10 +156,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-BattlegearofValor"
  value: {
-  dps: 804.57868
-  tps: 659.35035
-  dtps: 6.18725
-  hps: 42.89838
+  dps: 804.63789
+  tps: 659.54572
+  dtps: 6.31164
+  hps: 42.86151
  }
 }
 dps_results: {
@@ -453,10 +453,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-DarkmoonCard:Heroism-19287"
  value: {
-  dps: 950.65041
-  tps: 776.21761
-  dtps: 5.40804
-  hps: 63.37537
+  dps: 950.66227
+  tps: 776.43253
+  dtps: 5.37154
+  hps: 63.21316
  }
 }
 dps_results: {
@@ -615,10 +615,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-DreadmistRaiment"
  value: {
-  dps: 808.55163
-  tps: 661.30879
-  dtps: 5.28576
-  hps: 41.96802
+  dps: 808.62048
+  tps: 661.35114
+  dtps: 5.24632
+  hps: 41.94311
  }
 }
 dps_results: {

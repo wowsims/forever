@@ -36,7 +36,7 @@ func (paladin *Paladin) registerSealOfCommand(_ int32, rank *spelldata.Spell) {
 	// The dummy states no class flags; modifiers find the judgement by the damage spell's.
 	judgementConfig.ClassFlags = judgeDamageRank.ClassFlags
 	judgementConfig.BonusCoefficient = judgeDamage.Coeff()
-	judgementConfig.PowerVariance = judgeDamage.DirectVariance()
+	judgementConfig.PowerVariance = judgeDamage.PowerVariance()
 	// The dummy lands on the enemy before the damage it names. Proc rolls in EV-0155, EV-0156. The dummy
 	// carries Suppress Weapon Procs, which spelldata.SpellConfig sets only on a spell that acts itself, so
 	// it is set here.

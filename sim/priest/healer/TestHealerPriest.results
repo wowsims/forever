@@ -57,15 +57,15 @@ character_stats_results: {
 dps_results: {
  key: "TestHealerPriest-Disc-RaidHealing10"
  value: {
-  tps: 125.92613
-  hps: 228.87575
+  tps: 125.85284
+  hps: 228.72297
  }
 }
 dps_results: {
  key: "TestHealerPriest-Holy-RaidHealing10"
  value: {
-  tps: 366.26792
-  dtps: 8.66468
-  hps: 708.39019
+  tps: 367.5657
+  dtps: 8.61025
+  hps: 710.75212
  }
 }

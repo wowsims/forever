@@ -379,9 +379,9 @@ dps_results: {
 dps_results: {
  key: "TestFFB-AllItems-DreadmistRaiment"
  value: {
-  dps: 774.55483
-  tps: 799.48205
-  hps: 8.28403
+  dps: 777.35333
+  tps: 802.26625
+  hps: 8.16125
  }
 }
 dps_results: {

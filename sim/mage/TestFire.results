@@ -379,9 +379,9 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-DreadmistRaiment"
  value: {
-  dps: 811.48101
-  tps: 810.18462
-  hps: 11.10125
+  dps: 810.10232
+  tps: 808.31374
+  hps: 11.18389
  }
 }
 dps_results: {

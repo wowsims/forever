@@ -481,10 +481,10 @@ dps_results: {
 dps_results: {
  key: "TestBalance-AllItems-DreadmistRaiment"
  value: {
-  dps: 720.1004
-  tps: 720.22049
-  dtps: 6.69093
-  hps: 9.37593
+  dps: 720.17021
+  tps: 720.51165
+  dtps: 7.09662
+  hps: 9.35565
  }
 }
 dps_results: {

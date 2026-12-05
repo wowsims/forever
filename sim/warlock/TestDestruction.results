@@ -345,10 +345,10 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-AllItems-DeathmistRaiment"
  value: {
-  dps: 886.59543
-  tps: 698.3123
-  dtps: 10.6242
-  hps: 9.92833
+  dps: 887.98585
+  tps: 698.83879
+  dtps: 10.58667
+  hps: 9.78986
  }
 }
 dps_results: {
@@ -442,10 +442,10 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-AllItems-DreadmistRaiment"
  value: {
-  dps: 819.73545
-  tps: 646.96701
-  dtps: 10.18238
-  hps: 8.98306
+  dps: 816.10659
+  tps: 644.54495
+  dtps: 10.0364
+  hps: 9.01653
  }
 }
 dps_results: {

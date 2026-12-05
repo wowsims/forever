@@ -437,10 +437,10 @@ dps_results: {
 dps_results: {
  key: "TestFeralBear-AllItems-DarkmoonCard:Heroism-19287"
  value: {
-  dps: 528.38227
-  tps: 1863.53243
-  dtps: 318.52802
-  hps: 172.07332
+  dps: 527.48262
+  tps: 1860.0191
+  dtps: 319.74245
+  hps: 171.41646
  }
 }
 dps_results: {
@@ -546,9 +546,9 @@ dps_results: {
  key: "TestFeralBear-AllItems-DreadmistRaiment"
  value: {
   dps: 471.28927
-  tps: 1657.80732
+  tps: 1657.80105
   dtps: 453.12768
-  hps: 142.21681
+  hps: 142.21097
  }
 }
 dps_results: {

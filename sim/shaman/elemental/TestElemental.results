@@ -512,9 +512,9 @@ dps_results: {
 dps_results: {
  key: "TestElemental-AllItems-DreadmistRaiment"
  value: {
-  dps: 747.11624
-  tps: 670.14557
-  hps: 9.1175
+  dps: 747.49992
+  tps: 670.50492
+  hps: 9.0975
  }
 }
 dps_results: {

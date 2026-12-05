@@ -425,9 +425,9 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-DarkmoonCard:Heroism-19287"
  value: {
-  dps: 1005.86786
-  tps: 714.16618
-  hps: 71.19278
+  dps: 1005.94027
+  tps: 714.21759
+  hps: 70.96569
  }
 }
 dps_results: {

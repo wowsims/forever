@@ -379,9 +379,9 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-DreadmistRaiment"
  value: {
-  dps: 712.03219
-  tps: 616.29592
-  hps: 14.52694
+  dps: 710.84275
+  tps: 616.28108
+  hps: 14.28667
  }
 }
 dps_results: {

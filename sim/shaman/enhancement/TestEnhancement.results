@@ -381,10 +381,10 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-DarkmoonCard:Heroism-19287"
  value: {
-  dps: 1020.57312
-  tps: 744.44871
-  dtps: 8.97833
-  hps: 40.30861
+  dps: 1020.50391
+  tps: 744.87194
+  dtps: 8.92779
+  hps: 40.37514
  }
 }
 dps_results: {
@@ -480,10 +480,10 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-DreadmistRaiment"
  value: {
-  dps: 894.98077
-  tps: 654.58474
-  dtps: 8.55769
-  hps: 25.70431
+  dps: 894.98748
+  tps: 654.5515
+  dtps: 8.60775
+  hps: 25.66042
  }
 }
 dps_results: {

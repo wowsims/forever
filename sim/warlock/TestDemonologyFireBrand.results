@@ -381,10 +381,10 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-DeathmistRaiment"
  value: {
-  dps: 926.5484
-  tps: 721.6795
-  dtps: 8.96767
-  hps: 12.18127
+  dps: 932.1174
+  tps: 726.77352
+  dtps: 8.52726
+  hps: 12.33003
  }
 }
 dps_results: {
@@ -489,10 +489,10 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-DreadmistRaiment"
  value: {
-  dps: 861.93136
-  tps: 670.8618
-  dtps: 8.19155
-  hps: 10.88861
+  dps: 856.52174
+  tps: 666.13441
+  dtps: 8.10557
+  hps: 11.77317
  }
 }
 dps_results: {

@@ -146,9 +146,9 @@ func (e *Effect) baseSpread() (float32, float32) {
 }
 
 // The amount for one cast: rolled where the game files state a spread, the average where they do not.
-// A physical hit spreads its base points by half the Variance and rounds to a whole number. Any other
-// effect rolls a whole number of base points, each inside the spread equally likely (EV-0267).
-// The per-level gain is added after the roll.
+// A physical hit spreads its base points by half the Variance and rounds to a whole number. Spell-school
+// hits and heals roll a whole number of base points, each inside the spread equally likely (EV-0267),
+// and so does any other effect. The per-level gain is added after the roll.
 func (e *Effect) RollAt(sim *core.Simulation, level int32) float64 {
 	if e.Variance == 0 {
 		return e.AverageAt(level)
@@ -157,8 +157,12 @@ func (e *Effect) RollAt(sim *core.Simulation, level int32) float64 {
 	if e.physicalDamage() {
 		return math.Round(sim.Roll(float64(base-side), float64(base+side))) + float64(e.levelGain(level))
 	}
+	label := "Damage Roll"
+	if e.Type == dbcenums.E_HEAL {
+		label = "Healing Roll"
+	}
 	low, high := wholeEnds(base, side)
-	points := math.Floor(sim.Roll(low, high+1))
+	points := math.Floor(sim.RollWithLabel(low, high+1, label))
 	return float64(float32(points) + e.levelGain(level))
 }
 
@@ -179,7 +183,7 @@ func (e *Effect) DirectAmount(sim *core.Simulation) float64 {
 
 // What core.SpellConfig.PowerVariance takes: the Variance of a spell-school hit or of a heal of any
 // school, whose power rolls apart from the base; 0 for every other effect.
-func (e *Effect) DirectVariance() float64 {
+func (e *Effect) PowerVariance() float64 {
 	switch {
 	case e.Type == dbcenums.E_HEAL:
 		return e.Variance

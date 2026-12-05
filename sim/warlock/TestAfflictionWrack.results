@@ -381,10 +381,10 @@ dps_results: {
 dps_results: {
  key: "TestAfflictionWrack-AllItems-DeathmistRaiment"
  value: {
-  dps: 903.39037
-  tps: 726.14183
-  dtps: 9.6884
-  hps: 81.43907
+  dps: 903.48418
+  tps: 726.19003
+  dtps: 9.3832
+  hps: 81.187
  }
 }
 dps_results: {
@@ -489,10 +489,10 @@ dps_results: {
 dps_results: {
  key: "TestAfflictionWrack-AllItems-DreadmistRaiment"
  value: {
-  dps: 849.20771
-  tps: 683.80148
-  dtps: 9.59213
-  hps: 76.38123
+  dps: 848.94116
+  tps: 683.71009
+  dtps: 9.52328
+  hps: 76.01736
  }
 }
 dps_results: {

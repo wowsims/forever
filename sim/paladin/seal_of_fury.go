@@ -50,7 +50,7 @@ func (paladin *Paladin) registerSealOfFury(_ int32, rank *spelldata.Spell) {
 	judgementConfig := spelldata.SpellConfig(&paladin.Unit, judgementRank, spelldata.Melee(core.ProcMaskRangedSpecial), spelldata.RemoveFlags(core.SpellFlagAPL))
 	judgementConfig.ClassSpellMask = SpellMaskJudgementOfFury
 	judgementConfig.TakenBonusCoefficient = judgementCoefficient
-	judgementConfig.PowerVariance = judgementDamage.DirectVariance()
+	judgementConfig.PowerVariance = judgementDamage.PowerVariance()
 	judgementConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		spellPower := judgementCoefficient * spell.SpellDamage(target) * spell.PowerRoll(sim)
 		spell.CalcAndDealDamage(sim, target, judgementDamage.DirectAmount(sim)+spellPower, spell.OutcomeRangedHitAndCrit)

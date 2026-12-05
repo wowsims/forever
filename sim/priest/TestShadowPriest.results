@@ -435,10 +435,10 @@ dps_results: {
 dps_results: {
  key: "TestShadowPriest-AllItems-DreadmistRaiment"
  value: {
-  dps: 794.03931
-  tps: 595.37173
-  dtps: 5.43979
-  hps: 99.94706
+  dps: 794.07148
+  tps: 595.24222
+  dtps: 5.58364
+  hps: 99.96812
  }
 }
 dps_results: {

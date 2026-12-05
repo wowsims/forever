@@ -7,5 +7,6 @@
 
 `EffectVariance` is the full roll width. Spell hits and heals roll the base by ±V/2, a whole number of base points
 plus the per-level gain, and the power they add by its own ±V/2 roll (`Spell.PowerVariance`). The base points are
-the whole numbers inside base ± V/2. A hit whose base is no whole number of base points rolls its whole amount,
-power included, by one ±V/2 roll (`Spell.DirectVariance`). Physical effects roll the base by ±V/2, rounded to a whole number, before attack power.
+the whole numbers inside base ± V/2, a fractional base included. Only Acid Spit, whose base is a share of its
+creature's damage rather than base points, rolls its whole amount, power included, by one ±V/2 roll
+(`Spell.DirectVariance`). Physical effects roll the base by ±V/2, rounded to a whole number, before attack power.

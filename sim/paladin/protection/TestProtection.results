@@ -84,10 +84,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-AnkhofLife-1713"
  value: {
-  dps: 376.17084
-  tps: 1204.29341
-  dtps: 328.04672
-  hps: 37.77981
+  dps: 376.21236
+  tps: 1204.29886
+  dtps: 327.92762
+  hps: 37.75147
  }
 }
 dps_results: {
@@ -183,10 +183,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-BattlegearofValor"
  value: {
-  dps: 356.64553
-  tps: 1122.21242
-  dtps: 323.59907
-  hps: 34.94458
+  dps: 356.64411
+  tps: 1121.91589
+  dtps: 323.65506
+  hps: 34.93542
  }
 }
 dps_results: {
@@ -201,10 +201,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-BehemothBones-280065"
  value: {
-  dps: 378.77441
-  tps: 1215.28432
-  dtps: 328.25072
-  hps: 36.50244
+  dps: 378.8025
+  tps: 1215.22999
+  dtps: 328.25471
+  hps: 36.51133
  }
 }
 dps_results: {
@@ -489,10 +489,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-DarkmoonCard:Heroism-19287"
  value: {
-  dps: 376.17639
-  tps: 1220.78332
-  dtps: 328.31932
-  hps: 43.65175
+  dps: 376.23548
+  tps: 1220.56142
+  dtps: 328.25471
+  hps: 43.51578
  }
 }
 dps_results: {
@@ -633,10 +633,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-DreadmistRaiment"
  value: {
-  dps: 348.42487
-  tps: 1129.94082
+  dps: 348.4422
+  tps: 1129.96976
   dtps: 480.69877
-  hps: 33.88706
+  hps: 33.86567
  }
 }
 dps_results: {
@@ -1119,10 +1119,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-GauntletsoftheSea-8346"
  value: {
-  dps: 373.11441
-  tps: 1197.86388
-  dtps: 335.61816
-  hps: 35.0814
+  dps: 373.12201
+  tps: 1197.82995
+  dtps: 335.57964
+  hps: 35.16112
  }
 }
 dps_results: {
@@ -1497,10 +1497,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-Krol'dokBattlegear"
  value: {
-  dps: 350.75409
-  tps: 1125.57774
-  dtps: 334.41584
-  hps: 37.58036
+  dps: 350.79491
+  tps: 1125.54938
+  dtps: 334.42513
+  hps: 37.58606
  }
 }
 dps_results: {
@@ -1587,10 +1587,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-Lifestone-833"
  value: {
-  dps: 376.20739
-  tps: 1208.70861
-  dtps: 328.25072
-  hps: 38.0905
+  dps: 376.23548
+  tps: 1208.68957
+  dtps: 328.25471
+  hps: 38.14661
  }
 }
 dps_results: {
@@ -1677,10 +1677,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-MajorRecombobulator-18637"
  value: {
-  dps: 376.18468
-  tps: 1204.71794
-  dtps: 327.83537
-  hps: 37.54064
+  dps: 376.16497
+  tps: 1204.64106
+  dtps: 328.09365
+  hps: 37.47508
  }
 }
 dps_results: {
@@ -2568,10 +2568,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-TruesilverBreastplate-7939"
  value: {
-  dps: 372.75166
-  tps: 1188.26464
-  dtps: 328.95699
-  hps: 34.63553
+  dps: 372.72625
+  tps: 1188.14644
+  dtps: 329.01268
+  hps: 34.62747
  }
 }
 dps_results: {
