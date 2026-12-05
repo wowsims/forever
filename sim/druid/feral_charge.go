@@ -30,6 +30,8 @@ func (druid *Druid) registerFeralChargeSpell() {
 		}
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, _ *core.Spell) {
 			if druid.InForm(Cat) {
+				// Cat Charge ends Prowl in game, even though its row carries ATTR_EX_1_NO_STEALTH_BREAK.
+				druid.breakProwl(sim)
 				// Timed movement must not restore the position of an earlier walk.
 				druid.StopMoving(sim)
 				// TODO: Verify the modeled travel speed and landing delay in game.
