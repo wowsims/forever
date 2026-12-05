@@ -17,7 +17,7 @@ export interface EncounterCardProps {
 }
 
 const SECTION = clsx('border-t border-border-muted px-4 py-2');
-const CELL = clsx('px-1 py-0.5 text-right whitespace-nowrap');
+const CELL = clsx('px-1 py-px text-right whitespace-nowrap');
 const FLAGS = [
 	['parry_haste', (target: TargetProto) => target.parryHaste],
 	['crushes', (target: TargetProto) => target.canCrush],
@@ -41,7 +41,7 @@ export const EncounterCard = ({ name, source, encounter, zoneName }: EncounterCa
 	];
 
 	return (
-		<div data-testid="encounter-card" className="w-96 max-w-tooltip-sm overflow-hidden text-left text-foreground">
+		<div data-testid="encounter-card" className="w-md max-w-tooltip-sm overflow-hidden text-left text-foreground">
 			<div className="flex items-baseline justify-between gap-2 px-4 py-2">
 				<span className="text-sm font-semibold">{name}</span>
 				<Pill size="xs" rounded="xs" testId="encounter-card-source">
@@ -61,7 +61,7 @@ export const EncounterCard = ({ name, source, encounter, zoneName }: EncounterCa
 					<table className="w-full border-collapse text-xs tabular-nums">
 						<thead>
 							<tr className="text-2xs text-muted">
-								<th className="px-1 py-0.5 text-left font-normal">{i18n.t('settings_tab.encounter.target')}</th>
+								<th className="px-1 py-px text-left font-normal">{i18n.t('settings_tab.encounter.target')}</th>
 								{[card('level'), translateStat(Stat.StatArmor), card('swing'), card('tank')].map(label => (
 									<th key={label} className={clsx(CELL, 'font-normal')}>
 										{label}
@@ -76,7 +76,7 @@ export const EncounterCard = ({ name, source, encounter, zoneName }: EncounterCa
 								return (
 									<Fragment key={index}>
 										<tr className="border-t border-border-muted">
-											<td className="px-1 py-0.5 text-left">{target.name}</td>
+											<td className="px-1 py-px text-left">{target.name}</td>
 											<td className={CELL}>{target.level}</td>
 											<td className={CELL}>{formatToNumber(target.stats[Stat.StatArmor] ?? 0, { maximumFractionDigits: 0 })}</td>
 											<td className={CELL}>{swing}</td>
@@ -84,7 +84,7 @@ export const EncounterCard = ({ name, source, encounter, zoneName }: EncounterCa
 										</tr>
 										{inputs && (
 											<tr>
-												<td colSpan={5} className="px-1 pb-0.5 text-left text-2xs text-muted">
+												<td colSpan={5} className="px-1 pb-px text-left text-2xs text-muted">
 													{inputs}
 												</td>
 											</tr>
