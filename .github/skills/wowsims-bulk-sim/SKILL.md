@@ -323,14 +323,14 @@ and `ReforgeSettings` share; keep the two apart in request shaping and serializa
   a hand swap draws both. A slot holding the same item with another enchant
   renders `GearChangeIcon`; a new item renders plainly; a slot the set empties renders an empty cell. Starting a run clears its mode's results and returns to the
   Setup pane; a finished run opens Results. Switching modes leaves Setup or Results open as it is (`BulkTabBody`).
-- The batch has three modes. Gear crosses the picked items and the enchant presets under the current encounter,
-  settings, talents and rotation. Drops sims each picked item from the ticked sources on its own (below). Builds has
-  two columns (`BulkBuildsColumns`), Builds and Encounters, the first the wider, and runs every ticked bundle on every
-  ticked encounter. Upgrades on the side switch (`SimSideSwitch`) opens the batch tab, and on that side `BulkModeTabs`
-  takes the place of the single sim's tabs: one tab per mode, its description in a tooltip (`TabNavTab.renderTab`),
-  then Settings, which opens the single sim's Settings pane. Gear and Drops are always shown, Builds only with power
-  tools on (`bulkMenuModes`, `showPowerTools` in the UI slice). Picking a mode sets it, bumps `settings` so the count
-  refreshes, and from Settings opens the batch tab. The mode is
+- The batch has three modes. Gear (labelled Combinations, so it doesn't read as the Gear tab) crosses the picked items
+  and the enchant presets under the current encounter, settings, talents and rotation. Drops sims each picked item from
+  the ticked sources on its own (below). Builds has two columns (`BulkBuildsColumns`), Builds and Encounters, the first
+  the wider, and runs every ticked bundle on every ticked encounter. Upgrades on the side switch (`SimSideSwitch`) opens
+  the batch tab, and on that side `BulkModeTabs` takes the place of the single sim's tabs: one tab per mode, its
+  description in a tooltip (`TabNavTab.renderTab`), then Settings, which opens the single sim's Settings pane. Gear and
+  Drops are always shown, Builds only with power tools on (`bulkMenuModes`, `showPowerTools` in the UI slice). Picking a
+  mode sets it, bumps `settings` so the count refreshes, and from Settings opens the batch tab. The mode is
   `BulkSlice.mode`, stored per spec under `bulk-mode.v1` (default Gear). `bulkRunMode` is the mode a batch runs in:
   a stored Builds runs as Gear with power tools off, and a stored Drops stays. The stored mode outlives power tools
   being turned off.

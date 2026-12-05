@@ -63,7 +63,7 @@ const meta = {
 		openGroups: ['freezes'],
 		onOpenGroupsChange: fn(),
 		groups: 'all',
-		runLabel: 'Find best gear',
+		runLabel: 'Find best combination',
 		summary: { label: 'Combinations', value: 48, pending: false },
 		enchants: (
 			<EnchantPresetsView

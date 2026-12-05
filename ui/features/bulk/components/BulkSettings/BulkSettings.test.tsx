@@ -654,7 +654,7 @@ const renderSettings = (props: Partial<BulkSettingsViewProps> = {}) => {
 			canRun
 			openGroups={['freezes']}
 			groups="all"
-			runLabel="Find best gear"
+			runLabel="Find best combination"
 			enchants={null}
 			frozenItems={[RING_VIEW]}
 			weaponFreeze={null}
