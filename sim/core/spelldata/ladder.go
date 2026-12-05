@@ -123,7 +123,7 @@ func (l Ladder) FractionAt(rank int32) float64 {
 	return l.only().FractionAt(rank)
 }
 
-// The sign comes from the data: Improved Righteous Fury states -2/-4/-6, so rank 3 gives 0.94.
+// The sign comes from the data: Improved Righteous Fury states -4/-8/-12, so rank 3 gives 0.88.
 func (l Ladder) MultiplierAt(rank int32) float64 {
 	return l.only().MultiplierAt(rank)
 }
