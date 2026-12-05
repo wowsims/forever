@@ -37,7 +37,7 @@ export const EncounterPickerView = ({
 	onAdvancedClick,
 }: EncounterPickerViewProps) => (
 	<div className="flex flex-wrap gap-2" data-testid="encounter-picker-root">
-		<FieldGrid>{duration}</FieldGrid>
+		<FieldGrid className="grid-cols-2">{duration}</FieldGrid>
 		{execute && <FieldGrid className="w-full">{execute}</FieldGrid>}
 		{zone}
 		{areaTypes}
