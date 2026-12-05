@@ -53,11 +53,9 @@ other types within 60 s:
 
 ## Judgement of the Crusader
 
-The logs ran before build 1.60.1.71309, at coefficients 0.10 for the seal's hit and 0.429 for the judgement.
-
 k is the damage a hit gains per point of Holy damage the target takes extra: its amount minus its base amount, over
 Judgement of the Crusader's points on the target, non-crits only. A crit's k over a hit's tells whether a
-crit scales it.
+crit scales it. In these logs the seal's hit had coefficient 0.10 and the judgement 0.429.
 
 | Row                       | Hits under the judgement | k              | k in the base | Crit k over hit k |
 | ------------------------- | -----------------------: | -------------- | ------------- | ----------------- |
