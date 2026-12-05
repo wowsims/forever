@@ -6,7 +6,7 @@
 - Game build: 1.60.1, the build live on each report's date (1.60.1.71139 on 2026-12-04); the hotfix each player ran is
   not recorded
 - Date: 2026-11-11 to 2026-12-04
-- Pull request: not opened yet
+- Pull request: #1419
 
 A channel runs from the hunter's Volley cast to the last Volley damage event within 7 s of it, which is where it ran out
 or was cut short. A channel counts when the hunter swung in the window of the same length just before the cast, so the
