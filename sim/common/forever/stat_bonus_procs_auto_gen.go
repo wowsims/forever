@@ -3714,7 +3714,7 @@ func RegisterAllProcs() {
 			{ItemID: 13060, ItemName: "The Needler"},
 		})
 
-	// Strike the target with a Flaming Shell for 38 Fire damage.
+	// Strike the target with a Flaming Shell for 39 Fire damage.
 	// https://www.wowhead.com/forever/spell=29647
 	// trigger 29647 (3.75 ppm on the item, core.CallbackEmpty, core.ProcMaskUnknown)
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 29647, BuffSpellID: 29647, IsWeaponProc: true},
