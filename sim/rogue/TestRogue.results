@@ -121,8 +121,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-BadgeoftheSwarmguard-21670"
  value: {
-  dps: 1005.94588
-  tps: 714.22157
+  dps: 1017.33457
+  tps: 722.30755
   hps: 50.34194
  }
 }
@@ -169,8 +169,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Blackhand'sBreadth-13965"
  value: {
-  dps: 1012.00067
-  tps: 718.52048
+  dps: 1015.72151
+  tps: 721.16227
   hps: 50.34194
  }
 }
@@ -321,8 +321,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 1005.94588
-  tps: 714.22157
+  dps: 1013.93251
+  tps: 719.89208
   hps: 50.34194
  }
 }
@@ -353,8 +353,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-CloakofFire-14134"
  value: {
-  dps: 996.99351
-  tps: 707.86539
+  dps: 1000.0087
+  tps: 710.00618
   hps: 49.81667
  }
 }
@@ -585,8 +585,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Earthstrike-21180"
  value: {
-  dps: 1005.94588
-  tps: 714.22157
+  dps: 1029.6935
+  tps: 731.08238
   hps: 50.34194
  }
 }
@@ -809,16 +809,16 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-EverlookDeliveryBot-274760"
  value: {
-  dps: 1005.94588
-  tps: 714.22157
+  dps: 1008.36378
+  tps: 715.93829
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EverlookPathcarver-274759"
  value: {
-  dps: 1005.94588
-  tps: 714.22157
+  dps: 1011.12938
+  tps: 717.90186
   hps: 50.34194
  }
 }
@@ -833,16 +833,16 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-EyeofMoam-21473"
  value: {
-  dps: 1005.94588
-  tps: 714.22157
+  dps: 1007.03803
+  tps: 714.997
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EyeoftheBeast-13968"
  value: {
-  dps: 1006.43753
-  tps: 714.57064
+  dps: 1006.49905
+  tps: 714.61432
   hps: 50.34194
  }
 }
@@ -921,8 +921,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-FlamebreakTalisman-280071"
  value: {
-  dps: 1005.94588
-  tps: 714.22157
+  dps: 1009.56017
+  tps: 716.78772
   hps: 50.34194
  }
 }
@@ -1041,9 +1041,9 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-GnomishBattleChicken-10725"
  value: {
-  dps: 1005.94588
-  tps: 714.22157
-  hps: 50.34194
+  dps: 1043.42798
+  tps: 730.19642
+  hps: 52.155
  }
 }
 dps_results: {
@@ -1065,8 +1065,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-GoldenBanana-270226"
  value: {
-  dps: 1005.94588
-  tps: 714.22157
+  dps: 1007.60389
+  tps: 715.90414
   hps: 50.34194
  }
 }
@@ -1161,8 +1161,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-HelmofFire-8348"
  value: {
-  dps: 991.21758
-  tps: 703.76448
+  dps: 994.89006
+  tps: 706.37195
   hps: 49.90139
  }
 }
@@ -1209,8 +1209,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-InfernalLasso-219345"
  value: {
-  dps: 1005.94588
-  tps: 714.22157
+  dps: 1008.94383
+  tps: 716.35012
   hps: 50.34194
  }
 }
@@ -1257,8 +1257,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-JomGabbar-23570"
  value: {
-  dps: 1005.94588
-  tps: 714.22157
+  dps: 1034.26592
+  tps: 734.3288
   hps: 50.34194
  }
 }
@@ -1281,9 +1281,9 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-KissoftheSpider-22954"
  value: {
-  dps: 1017.01452
-  tps: 722.08031
-  hps: 50.49444
+  dps: 1030.59861
+  tps: 731.72501
+  hps: 51.73139
  }
 }
 dps_results: {
@@ -1369,9 +1369,9 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Madcap'sOutfit"
  value: {
-  dps: 991.11806
-  tps: 703.69382
-  hps: 49.83361
+  dps: 1010.66374
+  tps: 717.57126
+  hps: 50.22333
  }
 }
 dps_results: {
@@ -1457,8 +1457,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-MoltenHeartoftheMountain-249470"
  value: {
-  dps: 1011.31339
-  tps: 718.03251
+  dps: 1013.32954
+  tps: 719.46397
   hps: 50.34194
  }
 }
@@ -1537,9 +1537,9 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Renataki'sCharmofTrickery-19954"
  value: {
-  dps: 1005.94588
-  tps: 714.22157
-  hps: 50.34194
+  dps: 1014.03206
+  tps: 719.96276
+  hps: 50.54528
  }
 }
 dps_results: {
@@ -1673,8 +1673,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-ShardoftheFallenStar-21891"
  value: {
-  dps: 1005.94588
-  tps: 714.22157
+  dps: 1008.60267
+  tps: 716.1079
   hps: 50.34194
  }
 }
@@ -1713,16 +1713,16 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Slayer'sCrest-23041"
  value: {
-  dps: 1030.6135
-  tps: 731.73558
+  dps: 1052.5344
+  tps: 747.29943
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Smokey'sLighter-13171"
  value: {
-  dps: 1005.94588
-  tps: 714.22157
+  dps: 1008.18411
+  tps: 715.81072
   hps: 50.34194
  }
 }
@@ -1961,8 +1961,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Thunderbrew'sBootFlask-744"
  value: {
-  dps: 1005.94588
-  tps: 714.22157
+  dps: 1008.89249
+  tps: 716.31366
   hps: 50.34194
  }
 }
@@ -2017,8 +2017,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-VenomousTotem-19342"
  value: {
-  dps: 1005.94588
-  tps: 714.22157
+  dps: 1014.20576
+  tps: 720.08609
   hps: 50.34194
  }
 }
@@ -2089,8 +2089,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-WeaknessAnalyzer-272438"
  value: {
-  dps: 1005.94588
-  tps: 714.22157
+  dps: 1006.03821
+  tps: 714.28713
   hps: 50.34194
  }
 }
@@ -2145,8 +2145,8 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-ZandalarianHeroMedallion-19949"
  value: {
-  dps: 1005.94588
-  tps: 714.22157
+  dps: 1014.32028
+  tps: 720.1674
   hps: 50.34194
  }
 }
