@@ -8,6 +8,8 @@ export interface BulkRankingListProps<T> {
 	/** The ranking in order: each entry one row, or the rows of a tie group. */
 	chains: readonly (readonly T[])[];
 	renderRow: (row: T) => ReactNode;
+	/** Each row alone and each tie group in its own box, as the Drops Items view draws them, in place of rules between rows. */
+	boxed?: boolean;
 }
 
 // About one plain row; a tie group or a row with a note measures taller once it renders.
@@ -15,7 +17,7 @@ const ESTIMATED_RANKING_HEIGHT = 120;
 
 // One entry per ranking, a row or a tie group, measured as it renders, since a note, a tie group or a wrapped name
 // changes its height. The list scrolls with whatever scrolls the pane.
-export const BulkRankingList = <T,>({ chains, renderRow }: BulkRankingListProps<T>) => {
+export const BulkRankingList = <T,>({ chains, renderRow, boxed = false }: BulkRankingListProps<T>) => {
 	const listRef = useRef<HTMLDivElement>(null);
 	const scroller = useScrollParent(listRef);
 	const scrollMargin = useScrollMargin(listRef, scroller);
@@ -24,16 +26,20 @@ export const BulkRankingList = <T,>({ chains, renderRow }: BulkRankingListProps<
 	// The rows inside a tie group are siblings and draw their own.
 	const renderRanking = (index: number) => {
 		const chain = chains[index];
+		const last = index === chains.length - 1;
 		if (chain.length > 1) {
-			return (
-				<BulkResultTieGroup>
+			const group = (
+				<BulkResultTieGroup boxed={boxed}>
 					{chain.map((row, rowIdx) => (
 						<Fragment key={rowIdx}>{renderRow(row)}</Fragment>
 					))}
 				</BulkResultTieGroup>
 			);
+			return boxed ? <div className={clsx(!last && 'mb-2')}>{group}</div> : group;
 		}
-		const last = index === chains.length - 1;
+		if (boxed) {
+			return <div className={clsx('border border-border p-2', !last && 'mb-2')}>{renderRow(chain[0])}</div>;
+		}
 		const beforeGroup = (chains[index + 1]?.length ?? 0) > 1;
 		return <div className={clsx(!last && 'mb-6', !last && !beforeGroup && 'border-b border-b-border pb-6')}>{renderRow(chain[0])}</div>;
 	};

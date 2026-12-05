@@ -156,7 +156,7 @@ export const DropsResultsView = ({
 		) : (
 			<div>
 				{rows}
-				{itemOrder === 'slot' && <div className="grid grid-cols-1 gap-2 xl:grid-cols-2">{sections}</div>}
+				{itemOrder === 'slot' && <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">{sections}</div>}
 			</div>
 		)}
 	</div>
@@ -330,7 +330,13 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 			filter={source === null ? null : { label: dropsSourceText(source, names), onClear: () => setSource(null) }}
 			cards={cards}
 			actions={<BulkResultsCsvButton />}
-			rows={itemOrder === 'gain' ? <BulkRankingList key={source ?? ''} chains={chains} renderRow={renderRow} /> : renderRow(current)}
+			rows={
+				itemOrder === 'gain' ? (
+					<BulkRankingList key={source ?? ''} chains={chains} renderRow={renderRow} boxed />
+				) : (
+					<div className="mb-6 border border-border p-2">{renderRow(current)}</div>
+				)
+			}
 			sections={slotSections.map(({ slot, ...section }) => (
 				<DropsSlotSection key={slot} label={translateBulkSlotName(slot)} {...section} renderRow={renderRow} />
 			))}

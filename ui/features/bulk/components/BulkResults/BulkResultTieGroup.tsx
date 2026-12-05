@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 export interface BulkResultTieGroupProps {
 	/** The result rows that cannot be told apart from the first of them. */
 	children: ReactNode;
-	/** Inside a bordered box that spaces its entries, such as a Drops slot section: no margin and no reach past the box. */
+	/** Among boxed rows that space themselves, as in the Drops Items view: no margin, and the same width as the row boxes. */
 	boxed?: boolean;
 }
 

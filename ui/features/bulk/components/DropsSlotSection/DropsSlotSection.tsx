@@ -1,5 +1,4 @@
 import i18n from '@i18n/config';
-import clsx from 'clsx';
 import { Fragment, type ReactNode } from 'react';
 
 import { BulkResultTieGroup } from '../BulkResults/BulkResultTieGroup';
@@ -15,13 +14,10 @@ export interface DropsSlotSectionProps<T> {
 
 const t = (key: string, options: { count?: number } = {}) => i18n.t(`bulk_tab.drops.results.${key}`, options);
 
-/**
- * A slot group in the Items view by slot: a box headed by its name and count of upgrades, then its rows. A row alone draws
- * the rule to a row alone after it; the rows inside a tie group draw their own.
- */
+/** A slot group in the Items view by slot: its name and count of upgrades, then its rows, each row alone or tie group in its own box. */
 export const DropsSlotSection = <T,>({ label, upgrades, chains, renderRow }: DropsSlotSectionProps<T>) => (
-	<section className="flex flex-col gap-6 border border-border p-2" data-testid="drops-slot-section">
-		<div className="flex items-baseline justify-between gap-4 border-b border-b-border pb-2">
+	<section className="flex flex-col gap-2" data-testid="drops-slot-section">
+		<div className="flex items-baseline justify-between gap-4">
 			<h6 className="mb-0" data-testid="drops-slot-section-label">
 				{label}
 			</h6>
@@ -40,7 +36,7 @@ export const DropsSlotSection = <T,>({ label, upgrades, chains, renderRow }: Dro
 					))}
 				</BulkResultTieGroup>
 			) : (
-				<div key={index} className={clsx(chains[index + 1]?.length === 1 && 'border-b border-b-border pb-6')}>
+				<div key={index} className="border border-border p-2">
 					{renderRow(chain[0])}
 				</div>
 			),

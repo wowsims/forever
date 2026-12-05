@@ -46,3 +46,6 @@ type Story = StoryObj<typeof meta>;
 
 /** A row before a group draws no separator of its own, and two groups in a row each keep their box. */
 export const WithTieGroups: Story = {};
+
+/** Each row and each tie group in its own box, as the Drops Items view draws its gain order. */
+export const Boxed: Story = { args: { boxed: true } };
