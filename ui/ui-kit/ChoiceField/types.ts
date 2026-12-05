@@ -47,6 +47,11 @@ export interface ChoiceFieldProps<V> extends FieldFrameProps, ControlledProps<V>
 	invalid?: boolean;
 	/** The trigger's content while no option matches `value`. */
 	placeholder?: ReactNode;
+	/**
+	 * The hover tooltip of an option, as a node, called while that option is hovered. A nullish return
+	 * falls back to the option's `tooltip`; with neither, the option shows no tooltip.
+	 */
+	renderOptionTooltip?(option: ChoiceOption<V>): ReactNode;
 	/** The trigger's content for the selected option, in place of its icon and label. */
 	renderValue?(selected: ChoiceOption<V>): ReactNode;
 	/** Names a trigger that has no `label`. */

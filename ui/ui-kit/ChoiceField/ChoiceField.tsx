@@ -29,6 +29,7 @@ export const ChoiceField = <V,>({
 	invalid,
 	placeholder,
 	renderValue,
+	renderOptionTooltip,
 	ariaLabel,
 	'aria-describedby': describedBy,
 	side,
@@ -75,6 +76,7 @@ export const ChoiceField = <V,>({
 				trigger={trigger}
 				triggerProps={triggerProps}
 				tooltipId={tooltipId}
+				anchorAll={!!renderOptionTooltip}
 				side={side}
 				positionMethod={positionMethod}
 			/>
@@ -107,7 +109,11 @@ export const ChoiceField = <V,>({
 											key={index}
 											value={index}
 											className={clsx('ui-menu-item', 'ui-menu-item-row', 'ui-choice-field-option', option.className)}
-											{...tooltipAnchorProps(option.tooltip === undefined ? undefined : tooltipId, option.tooltip)}>
+											data-option-index={index}
+											{...tooltipAnchorProps(
+												option.tooltip === undefined && !renderOptionTooltip ? undefined : tooltipId,
+												option.tooltip,
+											)}>
 											<OptionContent option={option} />
 										</Select.Item>
 									))}
@@ -120,12 +126,15 @@ export const ChoiceField = <V,>({
 		);
 
 	// The options exist only while the list is open, and so does the one tooltip they share.
-	const tooltip = open && flat.some(option => option.tooltip !== undefined) && (
+	const tooltip = open && (renderOptionTooltip || flat.some(option => option.tooltip !== undefined)) && (
 		<Tooltip
 			id={tooltipId}
 			maxWidth="max-w-tooltip-dropdown"
 			align="start"
 			render={({ activeAnchor }) => {
+				const index = Number(activeAnchor?.getAttribute('data-option-index'));
+				const node = renderOptionTooltip && flat[index] ? renderOptionTooltip(flat[index]) : null;
+				if (node !== null && node !== undefined) return node;
 				const content = activeAnchor?.getAttribute('data-tooltip-content');
 				return content ? <LocaleHtml html={content} /> : null;
 			}}

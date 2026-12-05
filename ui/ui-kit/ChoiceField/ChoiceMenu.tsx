@@ -13,10 +13,12 @@ interface ChoiceMenuListProps<V> {
 	equals: (a: V, b: V) => boolean;
 	onSelect: (value: V) => void;
 	tooltipId: string;
+	/** Every option anchors the tooltip, for a field that renders its tooltips as nodes. */
+	anchorAll?: boolean;
 }
 
 /** Mounts with each opening, so a tree builder runs once per opening and never while the menu is closed. */
-const ChoiceMenuList = <V,>({ entries, value, equals, onSelect, tooltipId, onClose }: ChoiceMenuListProps<V> & { onClose: () => void }) => {
+const ChoiceMenuList = <V,>({ entries, value, equals, onSelect, tooltipId, anchorAll, onClose }: ChoiceMenuListProps<V> & { onClose: () => void }) => {
 	const { tree, flat, indexOf } = useMemo(() => {
 		const tree = typeof entries === 'function' ? entries() : entries;
 		const flat = flattenChoices(tree);
@@ -27,7 +29,7 @@ const ChoiceMenuList = <V,>({ entries, value, equals, onSelect, tooltipId, onClo
 
 	return (
 		<BaseMenu.RadioGroup render={<ul />} className="m-0 list-none p-0" value={flat.findIndex(option => equals(option.value, value))} onValueChange={select}>
-			<ChoiceMenuItems entries={tree} indexOf={indexOf} tooltipId={tooltipId} onSelect={select} onClose={onClose} />
+			<ChoiceMenuItems entries={tree} indexOf={indexOf} tooltipId={tooltipId} anchorAll={anchorAll} onSelect={select} onClose={onClose} />
 		</BaseMenu.RadioGroup>
 	);
 };
@@ -50,6 +52,7 @@ export const ChoiceMenu = <V,>({
 	trigger,
 	triggerProps,
 	tooltipId,
+	anchorAll,
 	side,
 	positionMethod,
 }: ChoiceMenuProps<V>) => {
@@ -70,7 +73,15 @@ export const ChoiceMenu = <V,>({
 			portalProps={{ className: 'contents' }}
 			popupRender={<div />}>
 			{open && (
-				<ChoiceMenuList entries={entries} value={value} equals={equals} onSelect={onSelect} tooltipId={tooltipId} onClose={() => onOpenChange(false)} />
+				<ChoiceMenuList
+					entries={entries}
+					value={value}
+					equals={equals}
+					onSelect={onSelect}
+					tooltipId={tooltipId}
+					anchorAll={anchorAll}
+					onClose={() => onOpenChange(false)}
+				/>
 			)}
 		</Menu>
 	);
