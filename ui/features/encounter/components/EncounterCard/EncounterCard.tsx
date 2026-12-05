@@ -16,7 +16,7 @@ export interface EncounterCardProps {
 }
 
 const SECTION = clsx('border-t border-border-muted px-4 py-2');
-const CELL = clsx('p-1 text-right');
+const CELL = clsx('p-1 text-right whitespace-nowrap');
 const FLAGS = [
 	['parry_haste', (target: TargetProto) => target.parryHaste],
 	['crushes', (target: TargetProto) => target.canCrush],
