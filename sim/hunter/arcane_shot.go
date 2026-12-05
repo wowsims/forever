@@ -9,7 +9,7 @@ var arcaneShotRank = spellData.ArcaneShot.Highest()
 var arcaneShotBaseDamage = arcaneShotRank.DamageEffect().Average()
 
 // Attack power share in EV-0068.
-const arcaneShotAPShare = 0.15
+const arcaneShotAPShare = 0.105
 
 func (hunter *Hunter) registerArcaneShot() {
 	config := spelldata.SpellConfig(&hunter.Unit, arcaneShotRank, spelldata.Melee(core.ProcMaskRangedSpecial))
