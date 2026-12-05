@@ -23,7 +23,7 @@ func (mage *Mage) registerBlizzardRank(rank int32, castRank *spelldata.Spell) {
 		if cannotCrit {
 			outcome = spell.OutcomeMagicHit
 		}
-		spell.CalcAndDealAoeDamageWithVariance(sim, outcome, rollDamage(tickRank.DamageEffect()))
+		spell.CalcAndDealAoeDamageWithVariance(sim, outcome, tickRank.DamageEffect().RollPerTarget)
 	}
 	tickSpell := mage.RegisterSpell(tickConfig)
 

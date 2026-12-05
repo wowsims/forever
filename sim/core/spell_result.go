@@ -907,9 +907,6 @@ func (spell *Spell) CalcHealing(sim *Simulation, target *Unit, baseHealing float
 	if spell.BonusCoefficient > 0 {
 		baseHealing += spell.BonusCoefficient * spell.HealingPower(target) * spell.PowerRoll(sim)
 	}
-	if spell.DirectVariance > 0 && !spell.expecting {
-		baseHealing *= sim.RollWithLabel(1-spell.DirectVariance/2, 1+spell.DirectVariance/2, "Healing Roll")
-	}
 	return spell.calcHealingInternal(sim, target, baseHealing, spell.CasterHealingMultiplier(), outcomeApplier)
 }
 

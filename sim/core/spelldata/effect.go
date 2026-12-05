@@ -181,6 +181,11 @@ func (e *Effect) DirectAmount(sim *core.Simulation) float64 {
 	return e.Roll(sim)
 }
 
+// DirectAmount as a core.BaseDamageCalculator, for the AoE damage calls: each target rolls its own base.
+func (e *Effect) RollPerTarget(sim *core.Simulation, _ *core.Spell) float64 {
+	return e.DirectAmount(sim)
+}
+
 // What core.SpellConfig.PowerVariance takes: the Variance of a spell-school hit or of a heal of any
 // school, whose power rolls apart from the base; 0 for every other effect.
 func (e *Effect) PowerVariance() float64 {

@@ -20,7 +20,7 @@ func init() {
 
 		config := procSpellConfig(character, row)
 		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-			for _, result := range spell.CalcAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, func(sim *core.Simulation, _ *core.Spell) float64 { return damage.DirectAmount(sim) }) {
+			for _, result := range spell.CalcAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, damage.RollPerTarget) {
 				spell.DealCastResult(sim, result)
 			}
 			spell.WaitTravelTime(sim, func(sim *core.Simulation) {
