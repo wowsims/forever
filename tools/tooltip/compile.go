@@ -74,6 +74,7 @@ type symbol struct {
 	c     float64
 	expr  Expr    // nil for a constant
 	plain *symbol // for an amount the player's modifiers can change, the value without them
+	reads []int64 // the talents whose values it reads by rank (talentValue)
 }
 
 func constant(c float64) symbol { return symbol{c: c} }
@@ -99,14 +100,18 @@ func operation(op string, fold func(...float64) float64, args ...symbol) symbol 
 	values := make([]float64, len(args))
 	exprs := make([]Expr, len(args))
 	allConst := true
+	var reads []int64
 	for i, a := range args {
 		values[i], exprs[i] = a.c, a.json()
 		allConst = allConst && a.isConst()
+		reads = append(reads, a.reads...)
 	}
+	out := symbol{expr: exprOp(op, exprs...)}
 	if allConst {
-		return constant(fold(values...))
+		out = constant(fold(values...))
 	}
-	return symbol{expr: exprOp(op, exprs...)}
+	out.reads = reads
+	return out
 }
 
 func boolValue(b bool) float64 {
@@ -205,11 +210,13 @@ type compileProvider interface {
 	GetModifiers() Modifiers
 	GetConditions() *Conditions
 	GetTalentRanks(spellId int64, effectIdx int64) []float64
+	GetTriggerSpells(spellId int64) []int64
 }
 
 type compiler struct {
 	provider compileProvider
 	talents  map[int64]Talent // the talent ranks a condition on is left to the player
+	excluded []int64          // the talents whose modifiers the product being compiled leaves out (simpleTerm)
 	spellId  int64
 	vars     map[string]symbol
 	last     float64       // the last number written, which a plural form after it agrees with
@@ -492,12 +499,39 @@ func (c *compiler) expression(e *Expression) symbol {
 	return value
 }
 
+// A product that reads a talent's value itself counts the talent once: Power Word: Shield's
+// ${$s1*(1+$14748s1/100)} leaves Improved Power Word: Shield's modifier off $s1.
 func (c *compiler) simpleTerm(t *MathSimpleTerm) symbol {
-	value := c.factor(t.Left)
+	factors := []*MathFactorTerm{t.Left}
 	for _, r := range t.Right {
-		value = op(r.Operator.String(), value, c.factor(r.Factor))
+		factors = append(factors, r.Factor)
+	}
+	values := make([]symbol, len(factors))
+	var reads []int64
+	for i, f := range factors {
+		values[i] = c.factor(f)
+		reads = append(reads, values[i].reads...)
+	}
+	if len(reads) > 0 {
+		outer := c.excluded
+		c.excluded = append(slices.Clone(outer), reads...)
+		for i, f := range factors {
+			if len(values[i].reads) == 0 {
+				values[i] = c.factor(f)
+			}
+		}
+		c.excluded = outer
+	}
+	value := values[0]
+	for i, r := range t.Right {
+		value = op(r.Operator.String(), value, values[i+1])
 	}
 	return value
+}
+
+// The modifiers less those of the talents the product being compiled reads itself.
+func (c *compiler) counted(mods []Modifier) []Modifier {
+	return slices.DeleteFunc(mods, func(mod Modifier) bool { return slices.Contains(c.excluded, mod.Talent) })
 }
 
 func (c *compiler) factor(f *MathFactorTerm) symbol {
@@ -615,14 +649,24 @@ func (c *compiler) spellRange(s *SimpleSpellValue) (symbol, symbol) {
 }
 
 // A tree talent's effect value in another spell's text, at the player's rank: Defensive Stance's $12792s1 is
-// Defiance's, and none, the spell's own value, without a point. The talent's own text reads its ranks in RankTexts.
+// Defiance's. Without a point it is none, the talent spell's own value, or rank 1's in a spell only the talent
+// grants (Lone Wolf's buffs). The talent's own text reads its ranks in RankTexts.
 func (c *compiler) talentValue(spellId int64, effectIdx int64, none float64) (symbol, bool) {
 	ranks := c.provider.GetTalentRanks(spellId, effectIdx)
-	if spellId == c.spellId || !slices.ContainsFunc(ranks, func(v float64) bool { return v != none }) {
+	if spellId == c.spellId || len(ranks) == 0 {
+		return symbol{}, false
+	}
+	granted := c.grantedBy(spellId)
+	if granted {
+		none = ranks[0]
+	} else if !slices.ContainsFunc(ranks, func(v float64) bool { return v != none }) {
 		return symbol{}, false
 	}
 	value := constant(none)
 	for i, v := range ranks {
+		if granted && value.isConst() && v == value.c {
+			continue
+		}
 		talent := map[string]Expr{"t": spellId}
 		if i > 0 {
 			talent["r"] = i + 1
@@ -631,7 +675,15 @@ func (c *compiler) talentValue(spellId int64, effectIdx int64, none float64) (sy
 	}
 	plain := constant(none)
 	value.plain = &plain
+	value.reads = []int64{spellId}
 	return value, true
+}
+
+// Whether only the talent grants the spell being compiled: the talent's effects trigger it (Improved Kick's
+// silence), or it bears the talent's name, which is all that ties Lone Wolf's buffs to it in the game files.
+func (c *compiler) grantedBy(talent int64) bool {
+	name := c.provider.GetSpellName(c.spellId)
+	return name != "" && name == c.provider.GetSpellName(talent) || slices.Contains(c.provider.GetTriggerSpells(talent), c.spellId)
 }
 
 func (c *compiler) withShares(s *SimpleSpellValue, spellId int64, amount EffectAmount, base float64) symbol {

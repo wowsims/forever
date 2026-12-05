@@ -173,7 +173,7 @@ const (
 // but b left out where it has nothing. With no point in any of the talents and done multipliers of 1, the UI
 // evaluates it to the same sum as value.
 func (c *compiler) modifiedAmount(spellId int64, effectIdx int64, amount EffectAmount, base float64, shares []symbol, value symbol) symbol {
-	mods := c.provider.GetModifiers().forEffect(spellId, effectIdx, amount.Kind)
+	mods := c.counted(c.provider.GetModifiers().forEffect(spellId, effectIdx, amount.Kind))
 	if len(mods) == 0 && amount.Kind == "" {
 		return value
 	}
@@ -217,7 +217,7 @@ func (c *compiler) modifiedValue(s *SimpleSpellValue, spellId int64, value symbo
 	default:
 		return value
 	}
-	mods := c.provider.GetModifiers().For(spellId, op)
+	mods := c.counted(c.provider.GetModifiers().For(spellId, op))
 	if len(mods) == 0 || !value.isConst() {
 		return value
 	}

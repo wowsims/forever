@@ -69,6 +69,51 @@ func TestCompileTalentValueByRank(t *testing.T) {
 	compileCase(t, provider, 18182, "Increases the Mana awarded by $s1%.", nil, player{points: map[int64]int{18182: 2}}, "Increases the Mana awarded by 5%.")
 }
 
+// A product reading a talent's value drops that talent's modifier from its other factors, a sum keeps it (Power Word: Shield).
+func TestCompileProductCountsATalentOnce(t *testing.T) {
+	provider := fixtureProvider(
+		fixtureRow{spell: dbc.Spell{ID: 17}, effects: []dbc.SpellEffect{{EffectIndex: 0, EffectType: dbcenums.E_APPLY_AURA, EffectAura: dbcenums.A_SCHOOL_ABSORB, EffectBasePoints: 48}}},
+		fixtureRow{spell: dbc.Spell{ID: 14748}, effects: []dbc.SpellEffect{{EffectIndex: 0, EffectType: dbcenums.E_APPLY_AURA, EffectAura: dbcenums.A_ADD_PCT_MODIFIER, EffectBasePoints: 20}}},
+	)
+	provider.Modifiers = Modifiers{17: {{op: dbcenums.SPELLMOD_EFFECT1, Modifier: Modifier{Talent: 14748, Values: []float64{7, 14, 20}}}}}
+	provider.TalentRanks = map[int64]map[int64][]float64{14748: {0: {7, 14, 20}}}
+	three := player{points: map[int64]int{14748: 3}, values: map[string]float64{"SPFR": 100}}
+	compileCase(t, provider, 17, "Absorbs ${$s1*(1+$14748s1/100)} damage.", nil, three, "Absorbs 58 damage.")
+	compileCase(t, provider, 17, "Absorbs ${$s1+($SPFR*0.1)*($14748s1/100+1)} damage.", nil, three, "Absorbs 70 damage.")
+}
+
+// Without a point, a spell named as the talent or triggered by it reads rank 1, any other the talent spell's own value (Lone Wolf, Rupture).
+func TestCompileTalentValueInAGrantedSpell(t *testing.T) {
+	dummy := func(points float64) []dbc.SpellEffect {
+		return []dbc.SpellEffect{{EffectIndex: 0, EffectType: dbcenums.E_APPLY_AURA, EffectAura: dbcenums.A_DUMMY, EffectBasePoints: points}}
+	}
+	provider := fixtureProvider(
+		fixtureRow{spell: dbc.Spell{ID: 415370, NameLang: "Lone Wolf"}, effects: dummy(20)},
+		fixtureRow{spell: dbc.Spell{ID: 1310684, NameLang: "Lone Wolf"}},
+		fixtureRow{spell: dbc.Spell{ID: 13754, NameLang: "Improved Kick"}, effects: []dbc.SpellEffect{{EffectIndex: 0, EffectType: dbcenums.E_APPLY_AURA,
+			EffectAura: dbcenums.A_PROC_TRIGGER_SPELL, EffectBasePoints: 100, EffectTriggerSpell: 18425}}},
+		fixtureRow{spell: dbc.Spell{ID: 18425, NameLang: "Silenced - Kick"}},
+		fixtureRow{spell: dbc.Spell{ID: 1329256, NameLang: "Blood Splatter"}, effects: dummy(4000)},
+		fixtureRow{spell: dbc.Spell{ID: 1943, NameLang: "Rupture"}},
+	)
+	provider.TalentRanks = map[int64]map[int64][]float64{415370: {0: {15}}, 13754: {0: {50, 100}}, 1329256: {0: {6000}}}
+	cases := []struct {
+		spell int64
+		text  string
+		wants []string // by the talent's points from none
+	}{
+		{1310684, "Damage increased by $415370m1%.", []string{"Damage increased by 15%.", "Damage increased by 15%."}},
+		{18425, "A $13754s1% chance to silence.", []string{"A 50% chance to silence.", "A 50% chance to silence.", "A 100% chance to silence."}},
+		{1943, "Lasts ${$1329256s1/1000} sec longer.", []string{"Lasts 4 sec longer.", "Lasts 6 sec longer."}},
+	}
+	for _, c := range cases {
+		for points, want := range c.wants {
+			talent := map[int64]int{415370: points, 13754: points, 1329256: points}
+			compileCase(t, provider, c.spell, c.text, nil, player{points: talent}, want)
+		}
+	}
+}
+
 // A plural after a condition agrees with the number of the branch the player takes, or of the one a decided
 // condition takes (Sap).
 func TestCompilePluralAfterACondition(t *testing.T) {

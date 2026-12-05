@@ -30,6 +30,16 @@ func (d DBCTooltipDataProvider) GetTalentRanks(spellId int64, effectIdx int64) [
 	return d.TalentRanks[spellId][effectIdx]
 }
 
+func (d DBCTooltipDataProvider) GetTriggerSpells(spellId int64) []int64 {
+	var spells []int64
+	for _, effect := range d.DBC.SpellEffects[int(spellId)] {
+		if effect.EffectTriggerSpell != 0 {
+			spells = append(spells, int64(effect.EffectTriggerSpell))
+		}
+	}
+	return spells
+}
+
 func GetEffectByIndex(effects map[int]dbc.SpellEffect, index int) *dbc.SpellEffect {
 	// quick check
 	effect := effects[index]
