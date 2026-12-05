@@ -154,6 +154,7 @@ func (rogue *Rogue) registerDualWieldSpecialization() {
 		return
 	}
 
+	// Off-hand damage share in EV-0261.
 	spelldata.ParseStatic(&rogue.Character,
 		spellData.DualWieldSpecialization.Rank(rogue.Talents.DualWieldSpecialization))
 }

@@ -302,6 +302,7 @@ func (shaman *Shaman) applyMaelstromWeapon() {
 			readyAura.Activate(sim)
 		}
 	}
+	// Lightning Bolt sets its damage before this handler takes the stacks off, so it keeps their bonus (EV-0264).
 	config.OnCastComplete = func(aura *core.Aura, sim *core.Simulation, spell *core.Spell) {
 		if consumes.Reaches(spell) {
 			aura.Deactivate(sim)
