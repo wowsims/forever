@@ -302,6 +302,7 @@ func (shaman *Shaman) applyMaelstromWeapon() {
 			readyAura.Activate(sim)
 		}
 	}
+	// The bolt prices its damage before this runs, so it keeps the stacks' bonus the cast uses (EV-0264).
 	config.OnCastComplete = func(aura *core.Aura, sim *core.Simulation, spell *core.Spell) {
 		if consumes.Reaches(spell) {
 			aura.Deactivate(sim)

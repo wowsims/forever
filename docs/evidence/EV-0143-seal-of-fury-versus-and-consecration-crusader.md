@@ -25,7 +25,8 @@ target switched between a Humanoid and an Undead, it stayed the same 40 times an
 
 ## Seal of Fury and Judgement of Fury against the clasp
 
-A Seal of Fury hit fits a reading when floor(35 + 0.1 × (spell power + extra)) equals its base amount, with spell power
+A Seal of Fury hit fits a reading when floor(35 + 0.1 × (spell power + extra)), its row in build 1.60.1.70938
+(EV-0262 has the current one), equals its base amount, with spell power
 read from the paladin's own line at most 10 s before the hit. A hit discriminates when +0 and +10 predict different
 amounts. Undead are the control.
 
@@ -39,7 +40,7 @@ bonus together.
 
 Judgement of Fury rolls too wide for exact fits. A linear fit of its base amount on Humanoids minus the other types, at
 the same target level and with spell power and attack power held, reads +0.61 ± 1.24 damage against +4.3 expected at
-0.429 (one paladin, 277 hits, 130 on Humanoids).
+0.429, its build 1.60.1.70938 coefficient (one paladin, 277 hits, 130 on Humanoids).
 
 In the Warcraft Logs reports, each non-crit hit with no block, resist or absorb on a Humanoid, off the paladin's own
 Judgement of the Crusader targets and while the clasp is worn, is compared with the mean of the same ability's hits on
