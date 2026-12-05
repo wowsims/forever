@@ -2,6 +2,7 @@ package paladin
 
 import (
 	"fmt"
+	"math"
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/spelldata"
@@ -45,14 +46,14 @@ func (paladin *Paladin) registerSealOfFury(_ int32, rank *spelldata.Spell) {
 	// Ranged in SpellCategories with No Active Defense: hit and crit on the ranged table, never
 	// blocked, and a ranged attack to procs. The seal's hit and the judgement set no BonusCoefficient:
 	// they take no spell damage against the target's creature type (EV-0143), so they add their
-	// spell power by hand. The judgement rolls its base alone and adds spell power on top. Base, roll
-	// and spell power in EV-0262.
+	// spell power by hand. The judgement rolls its base alone. Base, roll and spell power in EV-0262.
 	judgementCoefficient := judgementDamage.Coeff()
+	judgementSide := math.Abs(judgementDamage.BasePoints) * judgementDamage.Variance / 2
 	judgementConfig := spelldata.SpellConfig(&paladin.Unit, judgementRank, spelldata.Melee(core.ProcMaskRangedSpecial), spelldata.RemoveFlags(core.SpellFlagAPL))
 	judgementConfig.ClassSpellMask = SpellMaskJudgementOfFury
 	judgementConfig.TakenBonusCoefficient = judgementCoefficient
 	judgementConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealDamage(sim, target, judgementDamage.Roll(sim)+judgementCoefficient*spell.SpellDamage(target), spell.OutcomeRangedHitAndCrit)
+		spell.CalcAndDealDamage(sim, target, judgementDamage.Average()+sim.Roll(-judgementSide, judgementSide)+judgementCoefficient*spell.SpellDamage(target), spell.OutcomeRangedHitAndCrit)
 		paladin.sealOfFuryTaunt.Cast(sim, target)
 	}
 	judgement := paladin.RegisterSpell(judgementConfig)
