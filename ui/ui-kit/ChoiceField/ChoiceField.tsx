@@ -132,8 +132,9 @@ export const ChoiceField = <V,>({
 			maxWidth="max-w-tooltip-dropdown"
 			align="start"
 			render={({ activeAnchor }) => {
-				const index = Number(activeAnchor?.getAttribute('data-option-index'));
-				const node = renderOptionTooltip && flat[index] ? renderOptionTooltip(flat[index]) : null;
+				const attr = activeAnchor?.getAttribute('data-option-index');
+				const option = attr == null ? undefined : flat[Number(attr)];
+				const node = renderOptionTooltip && option ? renderOptionTooltip(option) : null;
 				if (node !== null && node !== undefined) return node;
 				const content = activeAnchor?.getAttribute('data-tooltip-content');
 				return content ? <LocaleHtml html={content} /> : null;

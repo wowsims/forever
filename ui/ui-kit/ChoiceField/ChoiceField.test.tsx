@@ -280,6 +280,18 @@ describe('ChoiceField', () => {
 				expect(screen.queryByText('card B')).toBeNull();
 			});
 
+			it("shows no option's card on a submenu group's label", async () => {
+				const tree = (): Array<ChoiceEntry<number>> => [PAIR[0], { label: 'More »', submenu: [PAIR[1]] }];
+				render(<Harness options={PAIR} optionTree={tree} initial={0} renderOptionTooltip={() => <div>card</div>} testId="tree-field" />);
+				await act(() => void fireEvent.click(screen.getByTestId('tree-field')));
+
+				// Base UI focuses the first row on opening, which opens that row's tooltip, so the group's own anchoring is what is asserted.
+				const group = screen.getByRole('menuitem');
+				expect(group.hasAttribute('data-tooltip-id')).toBe(false);
+				expect(group.hasAttribute('data-option-index')).toBe(false);
+				expect(screen.getByRole('menuitemradio').getAttribute('data-option-index')).toBe('0');
+			});
+
 			it('renders the node for an option filed in a submenu tree', async () => {
 				const tree = (): Array<ChoiceEntry<number>> => [PAIR[0], { label: 'More »', submenu: [PAIR[1]] }];
 				render(<Harness options={PAIR} optionTree={tree} initial={0} renderOptionTooltip={card} testId="tree-field" />);

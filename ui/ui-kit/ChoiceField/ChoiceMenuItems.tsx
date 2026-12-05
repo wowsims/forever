@@ -13,6 +13,7 @@ export interface ChoiceMenuItemsProps<V> {
 	/** The option's position in the flat list, which is what the radio group compares. */
 	indexOf: (option: ChoiceOption<V>) => number;
 	tooltipId: string;
+	/** Every option anchors the tooltip, for a field that renders its tooltips as nodes. */
 	anchorAll?: boolean;
 	onSelect: (index: number) => void;
 	/** Closes the whole menu. */
@@ -21,7 +22,7 @@ export interface ChoiceMenuItemsProps<V> {
 
 const tooltipProps = <V,>(tooltipId: string, anchorAll: boolean | undefined, option: ChoiceOption<V> | undefined, index: number | undefined) => ({
 	...(anchorAll && index !== undefined ? { 'data-option-index': index } : {}),
-	...tooltipAnchorProps(option?.tooltip === undefined && !anchorAll ? undefined : tooltipId, option?.tooltip),
+	...tooltipAnchorProps(option?.tooltip === undefined && !(anchorAll && option) ? undefined : tooltipId, option?.tooltip),
 });
 
 /**
