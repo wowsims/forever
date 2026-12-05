@@ -177,14 +177,14 @@ func TestRollEndsMatchTheTooltip(t *testing.T) {
 		}
 	}
 
-	// Wrath rank 3 at 20 shows 32 to 37, but a cast rolls its whole amount around Average, which keeps
+	// Wrath rank 3 at 20 shows 32 to 37, but a cast rolls its base points and adds the gain, which keeps
 	// the fraction, so before spell power it averages 34.2 rather than the tooltip's middle.
 	if got, want := MustFind(5178).DamageEffect().MeanAt(20), float64(float32(34.2)); got != want {
 		t.Errorf("Wrath rank 3 at 20 averages %v, want %v", got, want)
 	}
 }
 
-// A physical hit rolls its base points itself; a spell-school hit and a heal hand core a DirectVariance, an energize none.
+// A physical hit rolls no power; a spell-school hit and a heal hand core their Variance for the power they add, an energize none.
 func TestRollWidthByEffectKind(t *testing.T) {
 	withRevengeRank1Row(t)
 	copied := MustFind(6572).DamageEffect()
@@ -241,6 +241,56 @@ func TestPhysicalRollIsAWholeNumber(t *testing.T) {
 	}
 	if got, want := sum/rolls, revenge.MeanAt(level); math.Abs(got-want) > 0.05 {
 		t.Errorf("a physical roll averaged %v, want %v", got, want)
+	}
+}
+
+// Judgement of Fury (20414) at 60 rolls 120 to 130 base points, each as likely, then adds its 6.06 gain.
+func TestSpellSchoolRollIsWholeBasePoints(t *testing.T) {
+	withGeneratedStore(t)
+	sim, _ := core.NewWeaponTestSim(t, proto.Race_RaceUndead, nil, nil, nil)
+
+	// Judgement of Fury, Arcane Explosion rank 6 and Explosive Trap rank 3: the roll covers the whole base
+	// points inside base ± side, Explosive Trap's ends being whole numbers float32 must not move.
+	for _, c := range []struct {
+		name      string
+		spell     int32
+		low, high float64
+		gain      float64
+	}{
+		{"Judgement of Fury", 20414, 120, 130, float64(float32(6.06))},
+		{"Arcane Explosion rank 6", 10202, 233, 251, 0},
+		{"Explosive Trap rank 3", 14315, 201, 257, 0},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			effect := MustFind(c.spell).DamageEffect()
+			const level, rolls = 60, 40000
+			gain := c.gain
+			if c.gain == 0 {
+				gain = float64(effect.levelGain(level))
+			}
+			counts := map[float64]int{}
+			sum := 0.0
+			for range rolls {
+				points := effect.RollAt(sim, level) - gain
+				if math.Abs(points-math.Round(points)) > 1e-4 || points < c.low-1e-4 || points > c.high+1e-4 {
+					t.Fatalf("a roll gave %v base points, want a whole number from %v to %v", points, c.low, c.high)
+				}
+				counts[math.Round(points)]++
+				sum += points + gain
+			}
+
+			width := c.high - c.low + 1
+			for v := c.low; v <= c.high; v++ {
+				if counts[v] == 0 {
+					t.Errorf("%v base points never came up", v)
+				} else if share := float64(counts[v]) / rolls; math.Abs(share-1/width) > 0.5/width {
+					t.Errorf("%v base points came up %.4f of the rolls, want %.4f", v, share, 1/width)
+				}
+			}
+			if got, want := sum/rolls, effect.MeanAt(level); math.Abs(got-want) > 0.5 {
+				t.Errorf("the roll averaged %v, want %v", got, want)
+			}
+		})
 	}
 }
 

@@ -53,6 +53,8 @@ func acidSpit(whelp *shared.Guardian) core.SpellConfig {
 	baseDamage := row.DamageEffect().Percent() * whelp.CreatureStats().AutoAttackDps
 	config := spelldata.SpellConfig(&whelp.Unit, row, spelldata.Magic(core.ProcMaskSpellDamage))
 	config.ManaCost = core.ManaCostOptions{}
+	// A base that is no whole number of base points rolls by the Variance as a whole.
+	config.DirectVariance, config.PowerVariance = config.PowerVariance, 0
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		result := spell.CalcDamage(sim, target, baseDamage, spell.OutcomeMagicHitAndCrit)
 		spell.DealDamageAfterTravel(sim, result)

@@ -8,7 +8,7 @@ Re-derive a claim before repeating it:
 - the `SPELLMOD_*` names: `grep -n 'SpellModOp = ' sim/core/dbcenums/spellmods.go`
 - the `FromCaster` slots: `grep -rn 'FromCaster(\|AttachDDBC(' sim/<class>/`
 - the `SingleAura` reset: `grep -n 'SingleAura = ' sim/core/exclusive_effect.go`
-- `Magic()`'s variance: `grep -n 'DirectVariance' sim/core/spelldata/resolve_spell.go`
+- `Magic()`'s variance: `grep -n 'PowerVariance' sim/core/spelldata/resolve_spell.go`
 - the stance forms: `grep -n 'stanceForms' sim/core/dbcenums/forms_auto_gen.go`
 
 | You changed…                                                         | Update                                                                               |

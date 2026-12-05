@@ -96,8 +96,7 @@ func (mage *Mage) registerSpells() {
 	shared.RegisterShoot(&mage.Character)
 }
 
-// A damage effect's amount per target, for the AoE damage calls; core spreads a spell-school hit
-// itself (DirectVariance).
+// A damage effect's amount per target, for the AoE damage calls: each target rolls its own base.
 func rollDamage(e *spelldata.Effect) core.BaseDamageCalculator {
 	return func(sim *core.Simulation, _ *core.Spell) float64 {
 		return e.DirectAmount(sim)

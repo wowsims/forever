@@ -18,7 +18,7 @@ func (shaman *Shaman) newLightningBoltSpellConfig(row *spelldata.Spell, overload
 	}
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcDamage(sim, target, damage, spell.OutcomeMagicHitAndCrit)
+		result := spell.CalcDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
 		spell.DealCastResult(sim, result)
 
 		// The bolt lands before its overload is priced, so a debuff charge the bolt uses does

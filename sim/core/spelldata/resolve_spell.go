@@ -197,7 +197,7 @@ func Magic(mask core.ProcMask) SpellOpt {
 		config.DamageMultiplier = 1
 		config.ThreatMultiplier = threatMultiplier(s)
 		config.BonusCoefficient = spellPowerCoeff(s)
-		config.DirectVariance = amountEffect(s).DirectVariance()
+		config.PowerVariance = amountEffect(s).DirectVariance()
 	}
 }
 

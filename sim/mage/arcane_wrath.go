@@ -26,7 +26,7 @@ func (mage *Mage) registerArcaneWrathRank(_ int32, rank *spelldata.Spell) {
 		bonus := maxManaShare * mage.MaxMana()
 
 		spell.BonusSpellDamage += bonus
-		result := spell.CalcDamage(sim, target, damage.Average(), spell.OutcomeMagicHitAndCrit)
+		result := spell.CalcDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
 		spell.BonusSpellDamage -= bonus
 
 		spell.DealDamageAfterTravel(sim, result)

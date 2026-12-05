@@ -699,7 +699,7 @@ func kroldokResolve(agent core.Agent, setBonusAura *core.Aura) {
 	stronghold := kroldokResolveHeal.EffectN(2).BasePoints
 	if character.RegisterAreaAmount(core.ActionID{SpellID: kroldokResolveProc.ID}, strongholds, stronghold) {
 		amount = func(*core.Simulation) float64 { return stronghold }
-		config.DirectVariance = 0
+		config.PowerVariance = 0
 	}
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		spell.CalcAndDealHealing(sim, target, amount(sim), spell.OutcomeHealingCrit)

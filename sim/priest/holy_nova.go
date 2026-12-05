@@ -24,7 +24,7 @@ func (priest *Priest) registerHolyNovaSpell(_ int32, rank *spelldata.Spell) {
 	config.ClassSpellMask = PriestSpellHolyNova
 
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealAoeDamage(sim, baseDamage.Average(), spell.OutcomeMagicHitAndCrit)
+		spell.CalcAndDealAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, func(sim *core.Simulation, _ *core.Spell) float64 { return baseDamage.DirectAmount(sim) })
 
 		if priest.Party == nil || priest.HolyNovaHealTargets <= 0 {
 			return
@@ -40,7 +40,7 @@ func (priest *Priest) registerHolyNovaSpell(_ int32, rank *spelldata.Spell) {
 			targets[i], targets[j] = targets[j], targets[i]
 		}
 		for _, target := range targets[:healCount] {
-			healSpell.CalcAndDealHealing(sim, target, heal.Average(), healSpell.OutcomeHealingCrit)
+			healSpell.CalcAndDealHealing(sim, target, heal.DirectAmount(sim), healSpell.OutcomeHealingCrit)
 		}
 	}
 

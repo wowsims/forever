@@ -22,7 +22,7 @@ func (mage *Mage) registerArcaneBlastRank(_ int32, rank *spelldata.Spell) {
 		}
 		mage.ArcaneChargesAura.AddStack(sim)
 
-		spell.CalcAndDealDamage(sim, target, damage.Average(), spell.OutcomeMagicHitAndCrit)
+		spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
 	}
 
 	mage.RegisterSpell(config)
