@@ -253,6 +253,13 @@ describe('ChoiceField', () => {
 			expect(options().every(option => !option.hasAttribute('data-tooltip-id'))).toBe(true);
 		});
 
+		it('shows the string tooltip of a hovered option when no renderOptionTooltip is passed', async () => {
+			render(<Harness options={MODES} initial={0} />);
+			await open();
+
+			await hoverUntil(options()[0], () => screen.getByText('Do nothing'));
+		});
+
 		describe('renderOptionTooltip', () => {
 			const PAIR: Array<ChoiceOption<number>> = [
 				{ value: 0, label: 'A' },
@@ -380,6 +387,14 @@ describe('ChoiceField', () => {
 					.map(item => item.textContent),
 			).toEqual(['All of', 'Any of']);
 			expect(within(logic).getAllByRole('menuitemradio')[1].getAttribute('data-tooltip-content')).toBe('Either side');
+		});
+
+		it('shows the string tooltip of a hovered submenu option when no renderOptionTooltip is passed', async () => {
+			render(<Harness options={KINDS} initial="none" testId="kind-field" />);
+			await openMenu();
+			await act(() => void fireEvent.click(within(rows()[1]).getByRole('menuitem')));
+
+			await hoverUntil(within(screen.getByTestId('choice-field-submenu')).getAllByRole('menuitemradio')[1], () => screen.getByText('Either side'));
 		});
 
 		it('reports the option picked inside a submenu', async () => {
