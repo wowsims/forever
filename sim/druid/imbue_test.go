@@ -63,11 +63,10 @@ func catWithMainHand(t *testing.T, mainHand int32, consumes *proto.ConsumesSpec,
 	return sim.Raid.Parties[0].Players[0].GetCharacter()
 }
 
-// What a cat paw swing deals before the attack power that isn't the weapon's: the paw's endpoints and the weapon's
-// share of Cat Form's attack power (EV-0259).
-func catSwing(character *core.Character, paw *core.Weapon) (float64, float64) {
-	cat := character.Env.Raid.Parties[0].Players[0].(*pawDruid)
-	share := cat.catWeaponAttackPower() * paw.SwingSpeed / paw.AttackPowerPerDPS
+// A cat paw swing before the attack power that isn't the weapon's: the paw's endpoints and the weapon's 15 attack
+// power a point of single-precision table DPS (EV-0259) at the paw's 1 s.
+func catSwing(paw *core.Weapon, dps float32) (float64, float64) {
+	share := 15 * float64(dps) / 14
 	return paw.BaseDamageMin + share, paw.BaseDamageMax + share
 }
 
@@ -77,7 +76,7 @@ func TestCatPawTakesTheWeaponstoneOnce(t *testing.T) {
 	const spiritchaserStaff, denseWeightstone = 1613, 12643
 	character := catWithMainHand(t, spiritchaserStaff, &proto.ConsumesSpec{MhImbueId: denseWeightstone}, &proto.RaidBuffs{})
 
-	low, high := catSwing(character, character.AutoAttacks.MH())
+	low, high := catSwing(character.AutoAttacks.MH(), character.GetMHWeapon().UnroundedDPS)
 	if wantMin, wantMax := 26.0+8, 40.0+8; !approxEqual(low, wantMin) || !approxEqual(high, wantMax) {
 		t.Errorf("the paw deals %.3f-%.3f, want %.3f-%.3f", low, high, wantMin, wantMax)
 	}
@@ -92,7 +91,7 @@ func TestCatPawKeepsTheWeaponstoneWhenRebuilt(t *testing.T) {
 	for range 2 {
 		character.AutoAttacks.SetMH(cat.GetCatWeapon())
 	}
-	low, high := catSwing(character, character.AutoAttacks.MH())
+	low, high := catSwing(character.AutoAttacks.MH(), character.GetMHWeapon().UnroundedDPS)
 	if wantMin, wantMax := 26.0+8, 40.0+8; !approxEqual(low, wantMin) || !approxEqual(high, wantMax) {
 		t.Errorf("the rebuilt paw deals %.3f-%.3f, want %.3f-%.3f", low, high, wantMin, wantMax)
 	}
@@ -126,7 +125,7 @@ func TestCatHearsWindfuryTotemAndKeepsItsMainHandImbue(t *testing.T) {
 	if got := character.Equipment[proto.ItemSlot_ItemSlotMainHand].TempEnchant; got != 1703 {
 		t.Errorf("the main hand carries temporary enchant %d, want Dense Weightstone's 1703", got)
 	}
-	if low, _ := catSwing(character, character.AutoAttacks.MH()); !approxEqual(low, 26.0+8) {
+	if low, _ := catSwing(character.AutoAttacks.MH(), character.GetMHWeapon().UnroundedDPS); !approxEqual(low, 26.0+8) {
 		t.Errorf("the paw deals %.3f at least, want %.3f", low, 26.0+8)
 	}
 	if character.GetAura("Windfury Totem Trigger") == nil {
@@ -194,7 +193,11 @@ func TestFeralPawDamageEndpoints(t *testing.T) {
 		character := catWithMainHand(t, test.itemID, &proto.ConsumesSpec{}, &proto.RaidBuffs{})
 		druid := character.Env.Raid.Parties[0].Players[0].(*pawDruid)
 		cat, bear := druid.GetCatWeapon(), druid.GetBearWeapon()
-		catMin, catMax := catSwing(character, &cat)
+		var dps float32
+		if item := character.GetMHWeapon(); item != nil {
+			dps = item.UnroundedDPS
+		}
+		catMin, catMax := catSwing(&cat, dps)
 		if !approxEqual(catMin, test.catMin) || !approxEqual(catMax, test.catMax) ||
 			bear.BaseDamageMin != test.bearMin || bear.BaseDamageMax != test.bearMax {
 			t.Errorf("item %d: cat %g-%g and bear %g-%g, want %g-%g and %g-%g",

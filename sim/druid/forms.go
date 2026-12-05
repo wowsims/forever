@@ -75,17 +75,22 @@ func (druid *Druid) ClearForm(sim *core.Simulation) {
 	}
 }
 
-// Cat Form carries the main hand's table DPS as 15 attack power a point (EV-0259), and the paw's endpoints leave out
-// what that attack power adds to a swing, so a white hit stays where the measured endpoints put it (EV-0041).
-const catAttackPowerPerWeaponDPS = 15
+const catAttackPowerPerWeaponDPS = 15 // Cat Form attack power per point of the main hand's table DPS (EV-0259).
 
 func (druid *Druid) catWeaponAttackPower() float64 {
 	if item := druid.GetMHWeapon(); item != nil {
-		return catAttackPowerPerWeaponDPS * float64(item.UnroundedDPS)
+		return catAttackPowerPerWeaponDPS * (float64(item.UnroundedDPS) + druid.PseudoStats.BonusMHDps)
 	}
 	return 0
 }
 
+// Moves Cat Form's weapon attack power to ap.
+func (druid *Druid) setCatWeaponAP(sim *core.Simulation, ap float64) {
+	druid.AddStatDynamic(sim, stats.AttackPower, ap-druid.catWeaponAP)
+	druid.catWeaponAP = ap
+}
+
+// The paw leaves out what the weapon's attack power adds to a swing, so a white hit keeps the endpoints EV-0041 measured.
 func (druid *Druid) GetCatWeapon() core.Weapon {
 	paw := druid.feralWeapon(1)
 	share := druid.catWeaponAttackPower() * paw.SwingSpeed / paw.AttackPowerPerDPS
@@ -132,9 +137,9 @@ func (druid *Druid) RegisterCatFormAura() {
 	druid.CatFormAura = druid.registerFormAura(form, druid.StartingForm.Matches(Cat))
 	spelldata.ParseEffects(&druid.Character, druid.CatFormAura, spellData.CatFormTriggered.Highest())
 	druid.CatFormAura.AttachStatDependency(druid.NewDynamicStatDependency(stats.FeralAttackPower, stats.AttackPower, 1))
-	druid.CatFormAura.AttachStatBuff(stats.AttackPower, druid.catWeaponAttackPower())
 
 	druid.CatFormAura.ApplyOnGain(func(_ *core.Aura, sim *core.Simulation) {
+		druid.setCatWeaponAP(sim, druid.catWeaponAttackPower())
 		druid.setForm(Cat)
 		druid.SetFeralCombat(true)
 		druid.SetCurrentPowerBar(core.EnergyBar)
@@ -144,6 +149,7 @@ func (druid *Druid) RegisterCatFormAura() {
 		druid.restoreCatEnergy(sim)
 	})
 	druid.CatFormAura.ApplyOnExpire(func(_ *core.Aura, sim *core.Simulation) {
+		druid.setCatWeaponAP(sim, 0)
 		druid.rememberCatEnergy(sim, druid.CurrentEnergy())
 		druid.breakProwl(sim)
 		druid.SetFeralCombat(false)

@@ -1,6 +1,6 @@
 # EV-0041: Base paw damage endpoints of Cat and Bear Form
 
-- Claim: the base paw endpoints before attack power and flat weapon damage, as the in-game measurements recovered them.
+- Claim: the base paw endpoints before flat weapon damage and before the attack power that isn't the weapon's (EV-0259), as the in-game measurements recovered them.
 - Sources: in-game measurements; nothing else recorded
 - Game build: not recorded
 - Date: not recorded

@@ -235,21 +235,69 @@ func TestFeralAttackPowerConvertsOneForOneOnlyInFeralForms(t *testing.T) {
 	}
 }
 
-// Spiritchaser Staff 1613 has no stats, so its 33.710003 table DPS is all it adds: 15 attack power a point in Cat
-// Form (EV-0259) and nothing out of it.
+// Cat Form adds 15 attack power per point of the stat-less staff's table DPS (EV-0259), and none outside the form.
 func TestCatFormTakesFifteenAttackPowerPerWeaponDPS(t *testing.T) {
 	sim, staff := newFormScenario(t)
 	_, bare := newCatWearing(t, "", nil, map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotMainHand: 0})
 	if !staff.CatFormAura.IsActive() || !bare.CatFormAura.IsActive() {
 		t.Fatal("both cats should start in Cat Form")
 	}
-	if got, want := staff.GetStat(stats.AttackPower)-bare.GetStat(stats.AttackPower), 15*33.710003; math.Abs(got-want) > 1e-3 {
+	if got, want := staff.GetStat(stats.AttackPower)-bare.GetStat(stats.AttackPower), 15*float64(staff.GetMHWeapon().UnroundedDPS); math.Abs(got-want) > 1e-3 {
 		t.Errorf("in Cat Form the staff adds %.3f attack power, want %.3f", got, want)
 	}
 	staff.ClearForm(sim)
 	bare.ClearForm(sim)
 	if got := staff.GetStat(stats.AttackPower) - bare.GetStat(stats.AttackPower); got != 0 {
 		t.Errorf("out of Cat Form the staff adds %.3f attack power, want 0", got)
+	}
+}
+
+// Swapping the staff for Harpy Skinner 5279 in Cat Form reads what a cat that wore Harpy Skinner throughout reads.
+func TestCatFormWeaponAttackPowerFollowsAMainHandSwap(t *testing.T) {
+	player := catPlayer("Cat", "", nil, nil)
+	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
+	for i := range items {
+		items[i] = &proto.ItemSpec{}
+	}
+	items[proto.ItemSlot_ItemSlotMainHand].Id = 5279
+	player.EnableItemSwap, player.ItemSwap = true, &proto.ItemSwap{Items: items}
+	sim, swapped := newCatAgainst(t, player, 1)
+	_, harpy := newCatWearing(t, "", nil, map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotMainHand: 5279})
+
+	swapped.ItemSwap.SwapItems(sim, proto.APLActionItemSwap_Swap1, false)
+	if got := swapped.Equipment[proto.ItemSlot_ItemSlotMainHand].ID; got != 5279 {
+		t.Fatalf("main hand %d after the swap, want 5279", got)
+	}
+	if got, want := swapped.GetStat(stats.AttackPower), harpy.GetStat(stats.AttackPower); math.Abs(got-want) > 1e-3 {
+		t.Errorf("after the swap Cat Form has %.3f attack power, want %.3f as with Harpy Skinner worn", got, want)
+	}
+
+	// Leaving Cat Form takes the swapped weapon's attack power with it.
+	swapped.ClearForm(sim)
+	harpy.ClearForm(sim)
+	if got, want := swapped.GetStat(stats.AttackPower), harpy.GetStat(stats.AttackPower); math.Abs(got-want) > 1e-3 {
+		t.Errorf("out of Cat Form after the swap the druid has %.3f attack power, want %.3f", got, want)
+	}
+
+	// The next iteration starts on the staff again.
+	_, staff := newFormScenario(t)
+	sim.Cleanup()
+	sim.Reset()
+	if got, want := swapped.GetStat(stats.AttackPower), staff.GetStat(stats.AttackPower); math.Abs(got-want) > 1e-3 {
+		t.Errorf("after a reset Cat Form has %.3f attack power, want %.3f as with the staff", got, want)
+	}
+}
+
+// Stat weights raise Main Hand DPS through bonus stats, which Cat Form takes at 15 attack power a point too (EV-0259).
+func TestCatFormTakesBonusMainHandDPSAsAttackPower(t *testing.T) {
+	player := catPlayer("Cat", "", nil, nil)
+	pseudo := make([]float64, len(proto.PseudoStat_name))
+	pseudo[proto.PseudoStat_PseudoStatMainHandDps] = 10
+	player.BonusStats = &proto.UnitStats{PseudoStats: pseudo}
+	_, bonus := newCatAgainst(t, player, 1)
+	_, plain := newFormScenario(t)
+	if got := bonus.GetStat(stats.AttackPower) - plain.GetStat(stats.AttackPower); math.Abs(got-150) > 1e-3 {
+		t.Errorf("10 bonus Main Hand DPS adds %.3f attack power in Cat Form, want 150", got)
 	}
 }
 
