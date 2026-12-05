@@ -427,9 +427,9 @@ func TestFaerieFireThreatensInBearFormOnly(t *testing.T) {
 	}
 }
 
-// Lacerate's hit and each tick of its bleed threaten for 10/3 of their damage, which the form's threat
+// Lacerate's hit threatens for 1.5 of its damage and each tick of its bleed for 2.3, which the form's threat
 // multiplier raises.
-func TestLacerateThreatensForTenThirdsOfItsDamage(t *testing.T) {
+func TestLacerateHitAndTicksThreatenForTheirMultiples(t *testing.T) {
 	sim, bear := newBear(t)
 	target := bear.CurrentTarget
 	target.PseudoStats.BaseDodgeChance = 0
@@ -438,7 +438,8 @@ func TestLacerateThreatensForTenThirdsOfItsDamage(t *testing.T) {
 	if !bear.Lacerate.Cast(sim, target) {
 		t.Fatal("lacerate did not cast")
 	}
-	multiplier := 10.0 / 3 * bear.PseudoStats.ThreatMultiplier * bear.PseudoStats.SchoolThreatMultiplier[stats.SchoolIndexPhysical]
+	form := bear.PseudoStats.ThreatMultiplier * bear.PseudoStats.SchoolThreatMultiplier[stats.SchoolIndexPhysical]
+	multiplier := 1.5 * form
 	hit := bear.GetSpell(core.ActionID{SpellID: lacerateHitID}).SpellMetrics[target.UnitIndex]
 	if hit.TotalDamage <= 0 || math.Abs(hit.TotalThreat-hit.TotalDamage*multiplier) > 1e-6 {
 		t.Errorf("the hit dealt %g and threatened for %g, want %g", hit.TotalDamage, hit.TotalThreat, hit.TotalDamage*multiplier)
@@ -447,6 +448,7 @@ func TestLacerateThreatensForTenThirdsOfItsDamage(t *testing.T) {
 	damage, threat := metric.TotalDamage, metric.TotalThreat
 	bear.Lacerate.Dot(target).TickOnce(sim)
 	tickDamage, tickThreat := metric.TotalDamage-damage, metric.TotalThreat-threat
+	multiplier = 2.3 * form
 	if tickDamage <= 0 || math.Abs(tickThreat-tickDamage*multiplier) > 1e-6 {
 		t.Errorf("a tick dealt %g and threatened for %g, want %g", tickDamage, tickThreat, tickDamage*multiplier)
 	}
@@ -575,7 +577,7 @@ func TestSwipeGainsThreePercentOfAttackPower(t *testing.T) {
 }
 
 // The bear forms scale the items' bonus armor by their 180% or 360% (A_MOD_BONUS_ARMOR_PCT) as well as
-// their base armor, and Thick Hide adds the level times 3 plus $m1/100 = 2 base armor per point of bonus
+// their base armor, and Thick Hide adds the level times 3 plus $m1/100 = 3 base armor per point of bonus
 // defense, which the form scales too.
 func TestBearFormsScaleBonusArmorAndThickHideDefense(t *testing.T) {
 	sim := core.NewSim(bearRequest(selectedAdaptiveBearAPL(), 1), simsignals.CreateSignals())
@@ -588,7 +590,7 @@ func TestBearFormsScaleBonusArmorAndThickHideDefense(t *testing.T) {
 	if equip[stats.BonusArmor] == 0 || bear.GetStat(stats.DefenseRating) == 0 {
 		t.Fatal("the bear gear has no bonus armor or defense")
 	}
-	thickHide := 60*3 + 2*bear.GetStat(stats.DefenseRating)
+	thickHide := 60*3 + 3*bear.GetStat(stats.DefenseRating)
 	want := 3.6*(equip[stats.Armor]+equip[stats.BonusArmor]) + 4.6*thickHide
 	if got := inBear - caster; math.Abs(got-want) > 1e-6 {
 		t.Errorf("Dire Bear adds %g armor, want %g", got, want)

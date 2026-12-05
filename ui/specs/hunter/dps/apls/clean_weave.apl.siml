@@ -5,12 +5,20 @@ use "weave_common.apl.siml"
 priority:
   autocast_other_cooldowns if current_time >= 5s and at_range
   cast hunters_mark if not target.aura(hunters_mark).is_active
+  /// Two or more targets and I'm in melee: Explosive Trap at my feet.
+  cast explosive_trap if number_targets >= 2 and in_melee
+  /// Five or more targets: Volley.
+  channel volley if number_targets >= 5
   cast raptor_strike
   cast strider_kick
   cast mongoose_bite
   cast immolation_trap if in_melee
   cast wing_clip if not spell(strider_kick).is_known or spell(strider_kick).time_to_ready > 1.5s
+  /// Two or more targets: Multi-Shot first.
+  cast multi_shot if number_targets >= 2
   cast serpent_sting if not dot(serpent_sting).is_active
+  /// Serpent Sting on up to three targets while I have mana to spare.
+  multidot(serpent_sting, max_dots=3, max_overlap=0ms) if current_mana_percent > 50%
   cast arcane_shot
   cast multi_shot
   /// Start of the fight, before the first weave: get to my spot without losing an Auto Shot.

@@ -10,11 +10,11 @@ import (
 // Seal of Fury
 // https://www.wowhead.com/forever/spell=20423
 //
-// Fills the Paladin with divine fury for 30 sec, causing melee attacks to deal an additional 35 Holy
-// damage. While a shield is equipped, each attack also grants an absorb shield equal to 50% of the
+// Fills the Paladin with divine fury for 30 sec, causing melee attacks to deal an additional 29 Holy
+// damage. While a shield is equipped, each attack also grants an absorb shield equal to 100% of the
 // Holy damage dealt. Only one Seal can be active on the Paladin at any one time.
 //
-// Unleashing this Seal's energy causes 168 to 182 Holy damage to an enemy and taunts the target to
+// Unleashing this Seal's energy causes 126 to 137 Holy damage to an enemy and taunts the target to
 // attack you for 3 sec.
 func (paladin *Paladin) registerSealOfFury(_ int32, rank *spelldata.Spell) {
 	judgementRank := spellData.SealOfFuryTriggered.ByID(int32(rank.EffectN(3).BaseValue()))
