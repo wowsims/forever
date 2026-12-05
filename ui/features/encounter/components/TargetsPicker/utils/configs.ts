@@ -9,24 +9,13 @@ import {
 	translateTargetInputLabel,
 	translateTargetInputTooltip,
 } from '@i18n/localization';
+import { CREATURE_ARMOR_BY_LEVEL } from '@sim/proto/sim_tables_auto_gen';
 import type { Encounter } from '@sim/raid/encounter';
 import { subscribeEncounterField } from '@sim/state/subscriptions';
 import { distinct } from '@sim/utils/collections';
 import { randomUUID } from '@sim/utils/misc';
 
 import { trackEvent, type TrackEventProps } from '../../../../../tracking/utils';
-
-export const ALL_TARGET_STATS: Array<{ stat: Stat; tooltip: string; threatMetrics?: boolean }> = [
-	{ stat: Stat.StatHealth, tooltip: '' },
-	{ stat: Stat.StatArmor, tooltip: '' },
-	{ stat: Stat.StatArcaneResistance, tooltip: '' },
-	{ stat: Stat.StatFireResistance, tooltip: '' },
-	{ stat: Stat.StatFrostResistance, tooltip: '' },
-	{ stat: Stat.StatNatureResistance, tooltip: '' },
-	{ stat: Stat.StatShadowResistance, tooltip: '' },
-	{ stat: Stat.StatAttackPower, tooltip: '', threatMetrics: true },
-	{ stat: Stat.StatBlockValue, tooltip: '', threatMetrics: true },
-];
 
 const mobTypeEnumValues = [
 	MobType.MobTypeUnknown,
@@ -152,6 +141,8 @@ export const levelConfig = ({ encounter, targetIndex, getTarget }: TargetFieldCo
 		trackEvent({ action: 'settings', category: 'targets', label: 'level', value: newValue });
 		encounter.modifyTarget(targetIndex, target => {
 			target.level = newValue;
+			const armor = CREATURE_ARMOR_BY_LEVEL[newValue];
+			if (armor !== undefined) target.stats[Stat.StatArmor] = armor;
 		});
 	},
 });
@@ -211,11 +202,10 @@ export const tankIndexConfig = ({ encounter, targetIndex, getTarget }: TargetFie
 	},
 });
 
-export const statConfig = ({ encounter, targetIndex, getTarget }: TargetFieldContext, stat: Stat, tooltip: string) =>
+export const statConfig = ({ encounter, targetIndex, getTarget }: TargetFieldContext, stat: Stat, label = translateStat(stat)) =>
 	({
 		id: `target-${targetIndex}-picker-stats-${stat}`,
-		label: translateStat(stat),
-		labelTooltip: tooltip,
+		label,
 		storeSubscribe: onTargets(encounter),
 		getValue: () => getTarget().stats[stat],
 		setValue: (_: null, newValue: number) => {
@@ -334,6 +324,7 @@ const booleanConfig = ({ encounter, targetIndex, getTarget }: TargetFieldContext
 	label: i18n.t(`settings_tab.encounter.${field.key}.label`),
 	labelTooltip: i18n.t(`settings_tab.encounter.${field.key}.tooltip`),
 	layout: 'inline',
+	size: 'xs',
 	reverse: true,
 	storeSubscribe: onTargets(encounter),
 	getValue: () => field.get(getTarget()),

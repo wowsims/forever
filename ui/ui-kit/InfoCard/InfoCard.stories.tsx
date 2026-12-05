@@ -1,0 +1,84 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { Pill } from '@ui-kit/Pill';
+import { StatTiles } from '@ui-kit/StatTiles';
+
+import { InfoCard } from './InfoCard';
+
+const ROWS = [
+	['Thunderfury', '2.8'],
+	['Bonereaver', '3.4'],
+];
+
+const meta = {
+	title: 'Kit/InfoCard',
+	component: InfoCard,
+	tags: ['autodocs'],
+	argTypes: { children: { control: false } },
+	// A tooltip that shows the card draws its frame.
+	decorators: [
+		Story => (
+			<div className="inline-block border border-surface-border bg-overlay">
+				<Story />
+			</div>
+		),
+	],
+} satisfies Meta<typeof InfoCard>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** A header with a badge, a padded section, a dense section around a table and a row of pills. */
+export const Default: Story = {
+	args: {
+		children: [
+			<InfoCard.Header
+				key="header"
+				title="Weapon speeds"
+				badge={
+					<Pill size="xs" rounded="xs">
+						Saved
+					</Pill>
+				}
+			/>,
+			<InfoCard.Section key="tiles">
+				<StatTiles
+					items={[
+						{ value: '2', label: 'Weapons' },
+						{ value: '3.1', label: 'Mean speed' },
+					]}
+				/>
+			</InfoCard.Section>,
+			<InfoCard.Section key="table" dense>
+				<table className="w-full border-collapse text-xs tabular-nums">
+					<tbody>
+						{ROWS.map(([name, speed]) => (
+							<tr key={name} className="border-t border-border-muted first:border-t-0">
+								<td className="p-1 text-left">{name}</td>
+								<td className="p-1 text-right">{speed}</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</InfoCard.Section>,
+			<InfoCard.Section key="pills" className="flex flex-wrap gap-2">
+				<Pill size="xs" rounded="xs">
+					Main hand
+				</Pill>
+				<Pill size="xs" rounded="xs">
+					Two-hand
+				</Pill>
+			</InfoCard.Section>,
+		],
+	},
+};
+
+export const TitleOnly: Story = {
+	args: {
+		children: [
+			<InfoCard.Header key="header" title="Notes" />,
+			<InfoCard.Section key="body">
+				<p className="text-xs">One section of plain text under the title.</p>
+			</InfoCard.Section>,
+		],
+	},
+};

@@ -1,3 +1,4 @@
+import { hoverUntil } from '@testing/tooltip';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -15,6 +16,11 @@ const translate = (key: string, vars?: Record<string, string>) =>
 	Object.entries(vars ?? {}).reduce((text, [name, value]) => text.replaceAll(`{{${name}}}`, value), STRINGS[key] ?? key);
 
 vi.mock('@i18n/config', () => ({ default: { t: translate } }));
+// The mocked i18n has no interpolator, which the real LocaleHtml reads.
+vi.mock('@ui-kit/Tooltip', async importOriginal => ({
+	...(await importOriginal<typeof import('@ui-kit/Tooltip')>()),
+	LocaleHtml: ({ html }: { html: string }) => <span>{html}</span>,
+}));
 
 const { SavedDataPanel } = await import('./SavedDataPanel');
 const entryOf = (name: string, isPreset = false) => ({ name, data: name, json: name, isPreset });
@@ -116,5 +122,32 @@ describe('SavedDataPanel', () => {
 		mount();
 
 		expect(within(screen.getByTestId('saved-data-presets')).queryByTestId('saved-data-set-delete')).toBeNull();
+	});
+
+	describe('entry tooltip', () => {
+		const nameOf = (section: string) => within(screen.getByTestId(section)).getByTestId('saved-data-set-name');
+
+		it('renders the entry tooltip node for a hovered chip', async () => {
+			mount({ renderEntryTooltip: e => <div>card {e.name}</div> });
+
+			await hoverUntil(nameOf('saved-data-custom'), () => screen.getByText('card Mine'));
+		});
+
+		it("falls back to the entry's string tooltip", async () => {
+			mount({ presets: [{ ...entryOf('Preset', true), tooltip: 'plain' }], renderEntryTooltip: () => null });
+
+			await hoverUntil(nameOf('saved-data-presets'), () => screen.getByText('plain'));
+		});
+
+		it('shows each chip its own entry when two entries share data but not json', async () => {
+			mount({
+				presets: [{ name: 'Same', data: 'x', json: 'a', isPreset: true }],
+				userData: [{ name: 'Same', data: 'x', json: 'b' }],
+				renderEntryTooltip: e => <div>card {e.json}</div>,
+			});
+
+			await hoverUntil(nameOf('saved-data-custom'), () => screen.getByText('card b'));
+			await hoverUntil(nameOf('saved-data-presets'), () => screen.getByText('card a'));
+		});
 	});
 });
