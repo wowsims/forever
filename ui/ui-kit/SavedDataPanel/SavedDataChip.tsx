@@ -12,7 +12,7 @@ export interface SavedDataChipProps<T> {
 	deleteTooltipId?: string;
 	chipTooltipId?: string;
 	// Names this entry to the chip tooltip, which looks it up off the anchor.
-	tooltipKey?: string;
+	entryIndex?: number;
 	deleteMessage?: ReactNode;
 	deleteConfirmLabel?: string;
 	onLoad: (entry: SavedDataPanelEntry<T>) => void;
@@ -26,7 +26,7 @@ export const SavedDataChip = <T,>({
 	deleteLabel,
 	deleteTooltipId,
 	chipTooltipId,
-	tooltipKey,
+	entryIndex,
 	deleteMessage,
 	deleteConfirmLabel,
 	onLoad,
@@ -38,7 +38,7 @@ export const SavedDataChip = <T,>({
 		disabled={disabled}
 		tooltip={entry.tooltip}
 		chipTooltipId={chipTooltipId}
-		nameProps={tooltipKey && chipTooltipId ? { ...tooltipAnchorProps(chipTooltipId), 'data-tooltip-key': tooltipKey } : undefined}
+		nameProps={entryIndex === undefined ? undefined : { ...tooltipAnchorProps(chipTooltipId), 'data-entry-index': entryIndex }}
 		deleteLabel={deleteLabel}
 		deleteTooltipId={deleteTooltipId}
 		deleteMessage={deleteMessage}

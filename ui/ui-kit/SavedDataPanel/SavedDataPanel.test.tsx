@@ -1,3 +1,4 @@
+import { hoverUntil } from '@testing/tooltip';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -124,23 +125,18 @@ describe('SavedDataPanel', () => {
 	});
 
 	describe('entry tooltip', () => {
-		const hover = (chip: HTMLElement) => fireEvent.mouseEnter(within(chip).getByTestId('saved-data-set-name'));
-		const chipOf = (section: string) => within(screen.getByTestId(section)).getByTestId('saved-data-set-chip');
+		const nameOf = (section: string) => within(screen.getByTestId(section)).getByTestId('saved-data-set-name');
 
 		it('renders the entry tooltip node for a hovered chip', async () => {
 			mount({ renderEntryTooltip: e => <div>card {e.name}</div> });
 
-			hover(chipOf('saved-data-custom'));
-
-			expect(await screen.findByText('card Mine')).toBeTruthy();
+			await hoverUntil(nameOf('saved-data-custom'), () => screen.getByText('card Mine'));
 		});
 
 		it("falls back to the entry's string tooltip", async () => {
 			mount({ presets: [{ ...entryOf('Preset', true), tooltip: 'plain' }], renderEntryTooltip: () => null });
 
-			hover(chipOf('saved-data-presets'));
-
-			expect(await screen.findByText('plain')).toBeTruthy();
+			await hoverUntil(nameOf('saved-data-presets'), () => screen.getByText('plain'));
 		});
 
 		it('shows each chip its own entry when two entries share data but not json', async () => {
@@ -150,11 +146,8 @@ describe('SavedDataPanel', () => {
 				renderEntryTooltip: e => <div>card {e.json}</div>,
 			});
 
-			hover(chipOf('saved-data-custom'));
-			expect(await screen.findByText('card b')).toBeTruthy();
-
-			hover(chipOf('saved-data-presets'));
-			expect(await screen.findByText('card a')).toBeTruthy();
+			await hoverUntil(nameOf('saved-data-custom'), () => screen.getByText('card b'));
+			await hoverUntil(nameOf('saved-data-presets'), () => screen.getByText('card a'));
 		});
 	});
 });

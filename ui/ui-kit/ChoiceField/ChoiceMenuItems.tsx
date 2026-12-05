@@ -1,29 +1,23 @@
 import { Menu as BaseMenu } from '@base-ui/react/menu';
 import { Menu } from '@ui-kit/Menu';
-import { tooltipAnchorProps } from '@ui-kit/Tooltip';
 import clsx from 'clsx';
 import { type PointerEvent, useRef } from 'react';
 
 import { OptionContent } from './OptionContent';
 import type { ChoiceEntry, ChoiceOption } from './types';
-import { isChoiceOption } from './utils';
+import { isChoiceOption, optionAnchorProps } from './utils';
 
 export interface ChoiceMenuItemsProps<V> {
 	entries: ReadonlyArray<ChoiceEntry<V>>;
 	/** The option's position in the flat list, which is what the radio group compares. */
 	indexOf: (option: ChoiceOption<V>) => number;
 	tooltipId: string;
-	/** An option's position in the field's own option list, which the tooltip reads; with it, every option anchors the tooltip. */
-	optionIndexOf?: (option: ChoiceOption<V>) => number;
+	/** Set with `renderOptionTooltip`; see `optionAnchorProps`. */
+	anchorEveryOption: boolean;
 	onSelect: (index: number) => void;
 	/** Closes the whole menu. */
 	onClose: () => void;
 }
-
-const tooltipProps = <V,>(tooltipId: string, optionIndexOf: ((option: ChoiceOption<V>) => number) | undefined, option: ChoiceOption<V> | undefined) => ({
-	...(optionIndexOf && option ? { 'data-option-index': optionIndexOf(option) } : {}),
-	...tooltipAnchorProps(option?.tooltip === undefined && !(optionIndexOf && option) ? undefined : tooltipId, option?.tooltip),
-});
 
 /**
  * The menu's rows, one level at a time.
@@ -32,7 +26,7 @@ const tooltipProps = <V,>(tooltipId: string, optionIndexOf: ((option: ChoiceOpti
  * the owner of a pet, or a spell's highest rank, both opens the submenu and can be chosen. That
  * trigger is not a radio item, so it reports no `aria-checked`.
  */
-export const ChoiceMenuItems = <V,>({ entries, indexOf, tooltipId, optionIndexOf, onSelect, onClose }: ChoiceMenuItemsProps<V>) => {
+export const ChoiceMenuItems = <V,>({ entries, indexOf, tooltipId, anchorEveryOption, onSelect, onClose }: ChoiceMenuItemsProps<V>) => {
 	// Read at `pointerdown` because a `click` names its pointer type only in newer browsers.
 	const pointerType = useRef('');
 
@@ -47,6 +41,9 @@ export const ChoiceMenuItems = <V,>({ entries, indexOf, tooltipId, optionIndexOf
 		pointerType.current = '';
 	};
 
+	const anchorProps = (option: ChoiceOption<V> | undefined) =>
+		optionAnchorProps(tooltipId, option, anchorEveryOption && option ? indexOf(option) : undefined);
+
 	return (
 		<>
 			{entries.map((entry, position) => {
@@ -60,7 +57,7 @@ export const ChoiceMenuItems = <V,>({ entries, indexOf, tooltipId, optionIndexOf
 								value={indexOf(option)}
 								closeOnClick
 								className={clsx('ui-menu-item', 'ui-menu-item-row', option.className)}
-								{...tooltipProps(tooltipId, optionIndexOf, option)}>
+								{...anchorProps(option)}>
 								<OptionContent option={option} />
 							</BaseMenu.RadioItem>
 						</li>
@@ -78,7 +75,7 @@ export const ChoiceMenuItems = <V,>({ entries, indexOf, tooltipId, optionIndexOf
 							onPointerDown: (event: PointerEvent) => (pointerType.current = event.pointerType),
 							onClick: option ? () => selectTrigger(indexOf(option)) : undefined,
 							className: clsx('ui-menu-item', 'ui-menu-item-row', option?.className),
-							...tooltipProps(tooltipId, optionIndexOf, option),
+							...anchorProps(option),
 						}}
 						trigger={
 							option ? (
@@ -94,7 +91,7 @@ export const ChoiceMenuItems = <V,>({ entries, indexOf, tooltipId, optionIndexOf
 							entries={entry.submenu!}
 							indexOf={indexOf}
 							tooltipId={tooltipId}
-							optionIndexOf={optionIndexOf}
+							anchorEveryOption={anchorEveryOption}
 							onSelect={onSelect}
 							onClose={onClose}
 						/>

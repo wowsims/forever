@@ -2,14 +2,14 @@ import { Select } from '@base-ui/react/select';
 import { Field, hasFieldFrame, useControlSize } from '@ui-kit/Field';
 import { FieldContext } from '@ui-kit/Field/context/FieldContext';
 import { usePortalContainer } from '@ui-kit/hooks/usePortalContainer';
-import { LocaleHtml, Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
 import clsx from 'clsx';
 import { useId, useMemo, useState } from 'react';
 
 import { ChoiceMenu } from './ChoiceMenu';
 import { OptionContent } from './OptionContent';
+import { OptionTooltip } from './OptionTooltip';
 import type { ChoiceFieldProps, ChoiceOption } from './types';
-import { flattenChoices, hasSubmenus } from './utils';
+import { flattenChoices, hasSubmenus, optionAnchorProps } from './utils';
 
 /**
  * One choice among options, on Base UI's `Select`; options filed under submenus open as a menu.
@@ -76,7 +76,7 @@ export const ChoiceField = <V,>({
 				trigger={trigger}
 				triggerProps={triggerProps}
 				tooltipId={tooltipId}
-				optionIndexOf={renderOptionTooltip && ((option: ChoiceOption<V>) => flat.findIndex(other => equals(other.value, option.value)))}
+				renderOptionTooltip={renderOptionTooltip}
 				side={side}
 				positionMethod={positionMethod}
 			/>
@@ -109,11 +109,7 @@ export const ChoiceField = <V,>({
 											key={index}
 											value={index}
 											className={clsx('ui-menu-item', 'ui-menu-item-row', 'ui-choice-field-option', option.className)}
-											data-option-index={renderOptionTooltip ? index : undefined}
-											{...tooltipAnchorProps(
-												option.tooltip === undefined && !renderOptionTooltip ? undefined : tooltipId,
-												option.tooltip,
-											)}>
+											{...optionAnchorProps(tooltipId, option, renderOptionTooltip ? index : undefined)}>
 											<OptionContent option={option} />
 										</Select.Item>
 									))}
@@ -122,40 +118,16 @@ export const ChoiceField = <V,>({
 						</Select.Positioner>
 					</Select.Portal>
 				</FieldContext.Provider>
+				{/* The options exist only while the list is open, and so does the one tooltip they share. ChoiceMenu renders the menu's. */}
+				{open && <OptionTooltip id={tooltipId} flat={flat} renderOptionTooltip={renderOptionTooltip} />}
 			</Select.Root>
 		);
 
-	// The options exist only while the list is open, and so does the one tooltip they share.
-	const tooltip = open && (renderOptionTooltip || flat.some(option => option.tooltip !== undefined)) && (
-		<Tooltip
-			id={tooltipId}
-			maxWidth={renderOptionTooltip ? 'max-w-none' : 'max-w-tooltip-dropdown'}
-			padded={renderOptionTooltip ? false : undefined}
-			place={renderOptionTooltip ? 'right' : undefined}
-			align="start"
-			render={({ activeAnchor }) => {
-				const attr = activeAnchor?.getAttribute('data-option-index');
-				const option = attr == null ? undefined : flat[Number(attr)];
-				const node = renderOptionTooltip && option ? renderOptionTooltip(option) : null;
-				if (node !== null && node !== undefined) return node;
-				const content = activeAnchor?.getAttribute('data-tooltip-content');
-				return content ? <LocaleHtml html={content} /> : null;
-			}}
-		/>
-	);
-
-	if (!rooted)
-		return (
-			<>
-				{control}
-				{tooltip}
-			</>
-		);
+	if (!rooted) return control;
 
 	return (
 		<Field {...frameProps} className={className} testId={testId} disabled={disabled}>
 			{control}
-			{tooltip}
 		</Field>
 	);
 };

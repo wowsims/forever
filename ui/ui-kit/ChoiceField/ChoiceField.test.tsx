@@ -258,21 +258,20 @@ describe('ChoiceField', () => {
 				{ value: 0, label: 'A' },
 				{ value: 1, label: 'B' },
 			];
-			const hoverUntilShown = (anchor: HTMLElement, text: string) => hoverUntil(anchor, () => expect(screen.getByText(text)).toBeTruthy());
 			const card = (option: ChoiceOption<number>) => (option.value === 1 ? <div>card B</div> : null);
 
 			it('renders the node renderOptionTooltip returns for the hovered option', async () => {
 				render(<Harness options={PAIR} initial={0} renderOptionTooltip={card} />);
 				await open();
 
-				await hoverUntilShown(options()[1], 'card B');
+				await hoverUntil(options()[1], () => screen.getByText('card B'));
 			});
 
 			it("keeps an option's string tooltip when renderOptionTooltip returns nothing for it", async () => {
 				render(<Harness options={[{ ...PAIR[0], tooltip: 'plain A' }, PAIR[1]]} initial={0} renderOptionTooltip={card} />);
 				await open();
 
-				await hoverUntilShown(options()[0], 'plain A');
+				await hoverUntil(options()[0], () => screen.getByText('plain A'));
 				expect(screen.queryByText('card B')).toBeNull();
 			});
 
@@ -294,7 +293,7 @@ describe('ChoiceField', () => {
 				await act(() => void fireEvent.click(screen.getByTestId('tree-field')));
 				await act(() => void fireEvent.click(screen.getByRole('menuitem')));
 
-				await hoverUntilShown(within(screen.getByTestId('choice-field-submenu')).getByRole('menuitemradio'), 'card B');
+				await hoverUntil(within(screen.getByTestId('choice-field-submenu')).getByRole('menuitemradio'), () => screen.getByText('card B'));
 			});
 
 			it("shows a hovered row its own option's node when the tree orders the options differently", async () => {
@@ -314,7 +313,7 @@ describe('ChoiceField', () => {
 				);
 				await act(() => void fireEvent.click(screen.getByTestId('tree-field')));
 
-				await hoverUntilShown(screen.getAllByRole('menuitemradio')[1], 'card C');
+				await hoverUntil(screen.getAllByRole('menuitemradio')[1], () => screen.getByText('card C'));
 			});
 		});
 	});
