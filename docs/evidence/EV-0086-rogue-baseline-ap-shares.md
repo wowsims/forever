@@ -1,7 +1,7 @@
 # EV-0086: Rogue attack power shares for Eviscerate, Garrote, Rupture and the poisons
 
-- Claim: each share is its base share, 0.04 attack power a point per combo point for Eviscerate, 0.03 for Garrote, the
-  sim's table for Rupture, 0.009 for each Deadly Poison tick and stack and 0.01 for Instant Poison, times the raise
+- Claim: each share is its base share, 0.029 of attack power a combo point for Eviscerate, 0.0286 for Garrote, the
+  sim's table for Rupture, 0.0086 for each Deadly Poison tick and stack and 0.0095 for Instant Poison, times the raise
   build 1.60.1.71309 gave its spell's base damage: 1.113, 1.185, 1.175, 4/3 and 1.205.
 - Sources: in-game tests; the Instant Poison share was confirmed by a tester; nothing else recorded
 - Game build: not recorded
@@ -9,14 +9,20 @@
 - Pull request: #140, whose body reads "Includes all talents and spells and default APL"
 - Later count: Deadly Poison, §Count of the 2026-11-24 log
 - Later count: the raise of every share, §Count of the 2026-12-04 to 2026-12-05 reports
+- Later count: the Eviscerate, Garrote, Deadly Poison and Instant Poison shares, §Count of the 2026-11-26 to 2026-12-05
+  reports
 
-The Eviscerate and Garrote shares are marked as estimated from in-game tests. The Instant Poison share is marked as
-confirmed by a tester. No counts were recorded.
+The Rupture table is marked as estimated from in-game tests, with no counts recorded.
+
+## Eviscerate, Garrote and Instant Poison
+
+- Count: §Count of the 2026-11-26 to 2026-12-05 reports
 
 ## Deadly Poison
 
 - Count: §Count of the 2026-11-24 log
 - Count: §Count of the 2026-12-04 to 2026-12-05 reports
+- Count: §Count of the 2026-11-26 to 2026-12-05 reports
 
 ## Count of the 2026-11-24 log
 
@@ -33,17 +39,17 @@ the average holding the sharpening stone's 8 while the stone is on. This log ran
 on the bare sword raises the logged attack power by 43, and one wearing off lowers it by 43. The offset is 667 for this
 sword with the stone and 624 without. The per-stack amount is the slope of the ticks over 1 to 5 stacks.
 
-| Part                 | Ticks | Sheet attack power, mean | Per stack | 71091 formula, 18 + 0.009 × attack power | Read / formula |
-| -------------------- | ----- | ------------------------ | --------- | ---------------------------------------- | -------------- |
-| First run, combat    | 471   | 868                      | 26.09     | 25.81                                    | 1.011          |
-| Second run, subtlety | 305   | 797                      | 25.38     | 25.17                                    | 1.008          |
-| Third run, combat    | 58    | 810                      | 25.23     | 25.29                                    | 0.998          |
-| Third run, subtlety  | 121   | 785                      | 25.74     | 25.07                                    | 1.027          |
+| Part                 | Ticks | Sheet attack power, mean | Per stack | 71091 formula, 18 + 0.0086 × attack power | Read / formula |
+| -------------------- | ----- | ------------------------ | --------- | ----------------------------------------- | -------------- |
+| First run, combat    | 471   | 868                      | 26.09     | 25.46                                     | 1.025          |
+| Second run, subtlety | 305   | 797                      | 25.38     | 24.85                                     | 1.021          |
+| Third run, combat    | 58    | 810                      | 25.23     | 24.97                                     | 1.011          |
+| Third run, subtlety  | 121   | 785                      | 25.74     | 24.75                                     | 1.040          |
 
-The two large parts differ by 71 attack power and by 0.71 a stack, where a 0.009 share a tick gives 0.64 and the same
-share spread over the 4 ticks gives 0.16, so the share is per tick and no multiplier sits on top of it. At one stack the
-ticks read 1.0 to 1.4 under the formula in the two large parts (24.4 against 25.8 in the first run), and the gap closes
-toward five stacks (128.6 against 129.1 at five in the first run); that gap is not explained.
+The two large parts differ by 71 attack power and by 0.71 a stack, where a 0.0086 share a tick gives 0.61 and the same
+share spread over the 4 ticks gives 0.15, so the share is per tick and no multiplier sits on top of it. The ticks read
+about 2% over the formula, more than the reports' fit gives; at one stack they read 1.1 under it and at five 1.3 over
+(24.4 against 25.5 and 128.6 against 127.3 in the first run), which is not explained.
 
 ## Count of the 2026-12-04 to 2026-12-05 reports
 
@@ -105,3 +111,39 @@ new base: (new base + old part) / (old base + old part).
 Every ratio fits the base raise and none the kept share, save the three rogues of Rupture in the reports, which the
 combat log's 227 casts settle. The Rupture ticks above the base read the same from 3 to 5 combo points, 55 to 57
 before and 64 to 67 after. The count reads the raise alone, not the base shares.
+
+## Count of the 2026-11-26 to 2026-12-05 reports
+
+- Sources: Warcraft Logs reports of zone 3000 from 2026-11-26 00:42 to 2026-12-05 10:44 UTC, 829 reports, every fight
+  of each rogue; the fits name their rogues and reports in the table
+- Game build: 1.60.1.71091 and 1.60.1.71139 before the switch and 1.60.1.71309 after it, as §Count of the 2026-12-04 to
+  2026-12-05 reports marks each session; the normalization speeds as that section and §Count of the 2026-11-24 log
+  give them, by each report's date
+- Date: 2026-11-26 to 2026-12-05
+- Pull request: #1415
+
+Only non-crit hits and ticks of level-60 rogues with no resist, absorb, block or overkill count, read before armor
+against targets of levels 55 to 60, with no aura or hit buff that changes damage done and, for Garrote and Rupture,
+the rogue's own Hemorrhage never on the target. Hits from 2026-12-03 12:00 to 2026-12-04 04:30 UTC, while the
+normalization speeds switched, and hits after a rogue's own sharpening stone cast count for nothing. The attack power is
+the sheet's, as §Count of the 2026-12-04 to 2026-12-05 reports gives it; a tick takes it from the casts on both sides
+when they agree. Each fit holds the base at the game files' value for the rank and build and fits the share. Eviscerate
+divides each hit by its talents, which multiply the whole hit, the attack power part included: Aggression's 30%
+against its 15% reads a share ratio of 1.007 [0.962, 1.061] (73 and 42 rogues) and Coup de Grace's 20% against none
+0.969 [0.925, 1.033], where a talent on the base alone would give 0.885 and 1.20. Garrote and the poisons take the
+rogues with no talent on the spell. Rogues whose main hand is a dagger read about 155 attack power under the sheet rule,
+which is not explained, so the table fits the rogues whose main hand is not a dagger. Ranges are 95%, bootstrapped over
+rogues.
+
+| Spell, a combo point or tick | Before the switch, rogues / reports / hits | Share before            | Share after             | Free base before, game files |
+| ---------------------------- | ------------------------------------------ | ----------------------- | ----------------------- | ---------------------------- |
+| Eviscerate, a combo point    | 191 / 396 / 30,775                         | 0.0289 [0.0284, 0.0294] | 0.0332 [0.0321, 0.0344] | 96 + 151.3 a point, 96 + 151 |
+| Garrote                      | 130 / 248 / 8,743                          | 0.0286 [0.0277, 0.0293] | 0.0339 [0.0332, 0.0346] | 96.7, 92                     |
+| Deadly Poison, a stack       | 85 / 176 / 31,320                          | 0.0086 [0.0084, 0.0088] | 0.0116 [0.0114, 0.0119] | 19.3, 18                     |
+| Instant Poison               | 150 / 298 / 72,688                         | 0.0095 [0.0093, 0.0097] | 0.0112 [0.0109, 0.0115] | 88.7, 88                     |
+
+After the switch the fits hold 122, 73, 44 and 82 rogues. Each share after over its share before reads the base
+raise: 1.149, 1.185, 1.349 and 1.179 against 1.113, 1.185, 4/3 and 1.205. Garrote and the two poisons read about 5%
+under the shares the sim had, 0.03, 0.009 and 0.01. Rupture's shares read 0.0088, 0.0175, 0.027, 0.029 and 0.029 at 1
+to 5 combo points, on 15, 16, 14, 9 and 23 rogues; at 2 and 3 points they read 10 to 12% under the table's 0.02 and
+0.03, outside their ranges, and on fewer rogues than the other spells, so the table stays.
