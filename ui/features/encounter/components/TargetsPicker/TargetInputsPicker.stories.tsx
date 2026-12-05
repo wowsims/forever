@@ -1,8 +1,11 @@
 import { InputType, Target as TargetProto, TargetInput } from '@generated/proto/common';
+import type { Encounter } from '@sim/raid/encounter';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { makeStoryEncounter } from '@testing/storybook/fixtures/encounter';
+import { makeDynamicBossTarget, makeStoryEncounter } from '@testing/storybook/fixtures/encounter';
+import type { ControlSize } from '@ui-kit/Field';
 import { expect, within } from 'storybook/test';
 
+import { useShownTargetInputs } from '../../hooks/useTargetInputs';
 import { TargetInputsPicker } from './TargetInputsPicker';
 
 const target = TargetProto.create({
@@ -13,35 +16,29 @@ const target = TargetProto.create({
 	],
 });
 
+const Picker = ({ encounter, flagSize }: { encounter: Encounter; flagSize?: ControlSize }) => (
+	<div className="max-w-90">
+		<TargetInputsPicker encounter={encounter} targetIndex={0} inputs={useShownTargetInputs(encounter, 0)} flagSize={flagSize} />
+	</div>
+);
+
 const meta = {
 	title: 'Features/Encounter/TargetsPicker/Components/TargetInputsPicker',
-	component: TargetInputsPicker,
+	component: Picker,
 	tags: ['autodocs'],
-	args: { encounter: makeStoryEncounter([target]), targetIndex: 0 },
-	argTypes: { encounter: { control: false }, targetIndex: { control: false } },
-} satisfies Meta<typeof TargetInputsPicker>;
+	args: { encounter: makeStoryEncounter([target]) },
+	argTypes: { encounter: { control: false } },
+} satisfies Meta<typeof Picker>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** One picker per declared input, dispatched on its type, with no list wrapper of its own. */
+/** One picker per declared input, dispatched on its type: the fields two to a row, the checkbox on a row of its own below them. */
 export const Default: Story = {};
 
-const dynamicBoss = TargetProto.create({
-	targetInputs: [
-		TargetInput.create({ label: 'Add(s) respawn Time', inputType: InputType.Number, numberValue: 10 }),
-		TargetInput.create({ label: 'Add(s) lifetime', inputType: InputType.Number, numberValue: 20 }),
-		TargetInput.create({ label: 'Add(s) spawn delay', inputType: InputType.Number, numberValue: 10 }),
-		TargetInput.create({ label: 'Kill share %', inputType: InputType.Number, numberValue: 20 }),
-		TargetInput.create({ label: 'Apply debuffs to adds', inputType: InputType.Bool, boolValue: true }),
-		TargetInput.create({ label: 'Debuff delay', inputType: InputType.Number, shownBy: 'Apply debuffs to adds' }),
-		TargetInput.create({ label: 'Debuff jitter', inputType: InputType.Number, shownBy: 'Apply debuffs to adds' }),
-	],
-});
-
-/** The Dynamic Boss preset's inputs, the add debuff settings after the add's Kill share %. */
+/** The Dynamic Boss preset's inputs, at the target form's xs checkbox size. */
 export const DynamicAdds: Story = {
-	args: { encounter: makeStoryEncounter([dynamicBoss]) },
+	args: { encounter: makeStoryEncounter([makeDynamicBossTarget()]), flagSize: 'xs' },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await expect(canvas.getAllByTestId('target-input-picker-root')).toHaveLength(7);

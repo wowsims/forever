@@ -7,7 +7,7 @@ const meta = {
 	component: SegmentBar,
 	tags: ['autodocs'],
 	args: {
-		label: 'All targets',
+		summary: '3:00 ±5 s',
 		segments: [
 			{ left: 65, width: 15, tone: 'warning' },
 			{ left: 80, width: 20, tone: 'danger' },
@@ -19,11 +19,11 @@ const meta = {
 			{ left: 100, label: '3:00' },
 		],
 		legend: [
-			{ tone: 'warning', label: 'Below 35%' },
-			{ tone: 'danger', label: 'Below 20%' },
+			{ tone: 'warning', label: '35%' },
+			{ tone: 'danger', label: '20%' },
 		],
 	},
-	argTypes: { segments: { control: false }, ticks: { control: false }, legend: { control: false } },
+	argTypes: { summary: { control: 'text' }, segments: { control: false }, ticks: { control: false }, legend: { control: false } },
 	render: args => (
 		<div className="w-md p-2">
 			<SegmentBar {...args} />
@@ -36,9 +36,10 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-export const NoLegend: Story = {
+/** With neither a summary nor a legend, no row sits above the bar. */
+export const BarOnly: Story = {
 	args: {
-		label: 'Phases',
+		summary: undefined,
 		segments: [
 			{ left: 10, width: 20, tone: 'warning' },
 			{ left: 50, width: 10, tone: 'danger' },
@@ -47,6 +48,11 @@ export const NoLegend: Story = {
 	},
 };
 
+/** A legend with no summary keeps to the right. */
+export const LegendOnly: Story = {
+	args: { summary: undefined },
+};
+
 export const Empty: Story = {
-	args: { segments: [], ticks: [{ left: 0, label: '0:00' }], legend: [] },
+	args: { summary: undefined, segments: [], ticks: [{ left: 0, label: '0:00' }], legend: [] },
 };

@@ -14,6 +14,7 @@ import { FieldSection } from '@ui-kit/FieldSection';
 import clsx from 'clsx';
 import { type ReactNode, useMemo } from 'react';
 
+import { useShownTargetInputs } from '../../hooks/useTargetInputs';
 import { TargetInputsPicker } from './TargetInputsPicker';
 import {
 	aiConfig,
@@ -31,8 +32,10 @@ import {
 } from './utils/configs';
 
 export interface TargetPickerViewProps {
-	/** Who the target is: NPC preset, AI, mob type, creature family, level, tank and the target's own inputs. */
+	/** Who the target is: NPC preset, AI, mob type, creature family, level and tank. */
 	identity: ReactNode;
+	/** The target's own inputs, under the identity fields. */
+	inputs?: ReactNode;
 	identityFlags: ReactNode;
 	/** Health, armor and, in a threat sim, block value. */
 	defenses: ReactNode;
@@ -44,10 +47,11 @@ export interface TargetPickerViewProps {
 
 const SECTION_TEST_ID = 'target-picker-section';
 
-export const TargetPickerView = ({ identity, identityFlags, defenses, resistances, attacks, attackFlags }: TargetPickerViewProps) => (
+export const TargetPickerView = ({ identity, inputs, identityFlags, defenses, resistances, attacks, attackFlags }: TargetPickerViewProps) => (
 	<Field testId="target-picker-root" className={clsx('grid grid-cols-1 gap-4', attacks ? 'xl:grid-cols-3' : 'xl:grid-cols-2')}>
 		<FieldSection title={i18n.t('settings_tab.encounter.target')} flags={identityFlags} testId={SECTION_TEST_ID}>
 			<FieldGrid>{identity}</FieldGrid>
+			{inputs}
 		</FieldSection>
 		<FieldSection title={i18n.t('settings_tab.encounter.groups.defenses')} testId={SECTION_TEST_ID}>
 			<FieldGrid>{defenses}</FieldGrid>
@@ -103,6 +107,7 @@ export const TargetPicker = ({ encounter, targetIndex }: TargetPickerProps) => {
 	const booleans = useMemo(() => booleanConfigs(context), [context]);
 	const bleedImmune = useMemo(() => bleedImmuneConfig(context), [context]);
 	const spellSchool = useMemo(() => spellSchoolConfig(context), [context]);
+	const inputs = useShownTargetInputs(encounter, targetIndex);
 
 	return (
 		<TargetPickerView
@@ -114,9 +119,9 @@ export const TargetPicker = ({ encounter, targetIndex }: TargetPickerProps) => {
 					<ConnectedChoiceField modObject={null} config={creatureFamily} />
 					<ConnectedChoiceField modObject={null} config={level} />
 					{showThreatMetrics && <ConnectedChoiceField modObject={null} config={tankIndex} />}
-					<TargetInputsPicker encounter={encounter} targetIndex={targetIndex} />
 				</>
 			}
+			inputs={<TargetInputsPicker encounter={encounter} targetIndex={targetIndex} inputs={inputs} flagSize="xs" />}
 			identityFlags={<ConnectedBooleanPicker modObject={null} config={bleedImmune} />}
 			defenses={defenses.map(config => (
 				<ConnectedNumberField key={config.id} modObject={null} config={config} />

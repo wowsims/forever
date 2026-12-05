@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { BooleanPicker } from '@ui-kit/BooleanPicker';
 import { ChoiceField } from '@ui-kit/ChoiceField';
+import { FieldGrid } from '@ui-kit/FieldGrid';
 import { NumberField } from '@ui-kit/TextField';
 import { fn } from 'storybook/test';
 
@@ -19,6 +20,16 @@ const IDENTITY = (
 		{select('story-target-mob-type', 'Mob Type', ['Demon', 'Dragonkin', 'Elemental', 'Humanoid'])}
 		{select('story-target-level', 'Level', ['63', '62', '61', '60'])}
 	</>
+);
+
+const INPUTS = (
+	<div className="flex flex-col gap-2">
+		<FieldGrid className="grid-cols-2">
+			{number('story-target-respawn', 'Add(s) respawn time', 10, true)}
+			{number('story-target-kill-share', 'Kill share %', 20, true)}
+		</FieldGrid>
+		<BooleanPicker id="story-target-apply-debuffs" label="Apply debuffs to adds" layout="inline" size="xs" reverse value onChange={fn()} />
+	</div>
 );
 
 const IDENTITY_FLAGS = (
@@ -53,9 +64,18 @@ const meta = {
 	title: 'Features/Encounter/TargetsPicker/Components/TargetPicker',
 	component: TargetPickerView,
 	tags: ['autodocs'],
-	args: { identity: IDENTITY, identityFlags: IDENTITY_FLAGS, defenses: DEFENSES, resistances: RESISTANCES, attacks: ATTACKS, attackFlags: ATTACK_FLAGS },
+	args: {
+		identity: IDENTITY,
+		inputs: INPUTS,
+		identityFlags: IDENTITY_FLAGS,
+		defenses: DEFENSES,
+		resistances: RESISTANCES,
+		attacks: ATTACKS,
+		attackFlags: ATTACK_FLAGS,
+	},
 	argTypes: {
 		identity: { control: false },
+		inputs: { control: false },
 		identityFlags: { control: false },
 		defenses: { control: false },
 		resistances: { control: false },

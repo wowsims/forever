@@ -188,7 +188,7 @@ describe('TargetsPicker', () => {
 		mount(encounter);
 		const setTargets = vi.spyOn(encounter, 'setTargets');
 		items().forEach(place);
-		const input = document.querySelector<HTMLElement>('[data-testid="target-inputs-picker-item"]')!;
+		const input = document.querySelector<HTMLElement>('[data-testid="target-input-picker-root"]')!;
 		place(input, 0);
 
 		grab(1);
@@ -306,28 +306,23 @@ describe('TargetsPicker', () => {
 				}),
 			]);
 
-		it('renders one picker per input dispatched on its declared type, shows each its own value, offers no list actions, and writes back to its own index', () => {
+		it('renders one picker per input dispatched on its declared type, shows each its own value, and writes back to its own index', () => {
 			const encounter = withInputs();
 			mount(encounter);
 			const inputRoots = [...document.querySelectorAll('[data-testid="target-input-picker-root"]')];
 
 			expect(inputRoots).toHaveLength(3);
+			// The fields come first and the Bool input below them: Stacks, Phase, then Enraged.
 			const matchesRoot = (node: Element, index: number) =>
-				index === 2
+				index === 1
 					? within(node.firstElementChild as HTMLElement).queryByRole('combobox') !== null
-					: node.firstElementChild!.getAttribute('data-testid') === ['number-picker-root', 'boolean-picker-root'][index];
+					: node.firstElementChild!.getAttribute('data-testid') === ['number-picker-root', '', 'boolean-picker-root'][index];
 			expect(inputRoots.map((node, index) => matchesRoot(node, index))).toEqual([true, true, true]);
 
 			// `float: true`, so the number box shows two decimals.
 			expect(inputRoots[0].querySelector('input')!.value).toBe('3.00');
-			expect(inputRoots[1].querySelector('input')!.checked).toBe(true);
-			expect(within(inputRoots[2] as HTMLElement).getByRole('combobox').textContent).toBe('Two');
-
-			const list = document.querySelector('[data-testid="target-inputs-picker"]')!;
-			expect(list.getAttribute('data-density')).toBe('compact');
-			expect(list.querySelector('[data-testid="tree-add"]')).toBeNull();
-			expect(list.querySelector('[data-testid="tree-item-header"]')).toBeNull();
-			expect(list.querySelectorAll('[data-testid="target-inputs-picker-item"]')).toHaveLength(3);
+			expect(within(inputRoots[1] as HTMLElement).getByRole('combobox').textContent).toBe('Two');
+			expect(inputRoots[2].querySelector('input')!.checked).toBe(true);
 
 			const numberInput = inputRoots[0].querySelector('input')!;
 			act(() => void fireEvent.change(numberInput, { target: { value: '7' } }));
@@ -358,6 +353,20 @@ describe('TargetsPicker', () => {
 			expect(numberInputs().map(input => input.value)).toEqual(['2.00', '3.00']);
 			act(() => void fireEvent.change(numberInputs()[0], { target: { value: '5' } }));
 			expect(encounter.targets[0].targetInputs.map(input => input.numberValue)).toEqual([0, 5, 3]);
+		});
+
+		it('puts the fields two to a row under the identity fields and each Bool input on an xs row of its own below them', () => {
+			mount(withInputs());
+			const list = document.querySelector('[data-testid="target-inputs-picker"]')!;
+			const [grid, flag] = [...list.children];
+
+			expect(list.children).toHaveLength(2);
+			expect(list.parentElement!.getAttribute('data-testid')).toBe('target-picker-section');
+			expect(list.previousElementSibling!.contains(document.getElementById('target-0-picker-level'))).toBe(true);
+			expect(grid.querySelectorAll('[data-testid="target-input-picker-root"]')).toHaveLength(2);
+			expect(grid.querySelector('input[type="checkbox"]')).toBeNull();
+			expect(flag.querySelector('input[type="checkbox"]')).not.toBeNull();
+			expect(flag.querySelector('[data-testid="boolean-picker-root"]')!.getAttribute('data-size')).toBe('xs');
 		});
 
 		it('renders no list for a target that declares no input', () => {

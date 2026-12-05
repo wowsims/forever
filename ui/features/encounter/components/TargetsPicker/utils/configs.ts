@@ -401,6 +401,7 @@ export const targetInputConfig = (encounter: Encounter, targetIndex: number, inp
 			config: {
 				...shared,
 				layout: 'inline',
+				reverse: true,
 				getValue: () => getTargetInput().boolValue,
 				setValue: write<boolean>((draft, value) => {
 					draft.boolValue = value;

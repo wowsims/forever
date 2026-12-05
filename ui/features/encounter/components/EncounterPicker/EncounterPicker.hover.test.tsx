@@ -1,4 +1,4 @@
-import { Encounter as EncounterProto, PresetEncounter, PresetTarget, Target as TargetProto } from '@generated/proto/common';
+import { Encounter as EncounterProto, InputType, PresetEncounter, PresetTarget, Target as TargetProto, TargetInput } from '@generated/proto/common';
 import { renderWithHost } from '@testing/react';
 import { hoverUntil } from '@testing/tooltip';
 import { screen } from '@testing-library/react';
@@ -12,7 +12,7 @@ vi.mock('@sim/state/subscriptions', async () => (await import('@testing/sim/subs
 vi.mock('@i18n/config', () => ({ default: { t: (key: string) => key } }));
 const trackEvent = vi.hoisted(() => vi.fn());
 vi.mock('../../../../tracking/utils', () => ({ trackEvent }));
-vi.mock('../TargetsPicker', () => ({ TargetsPicker: () => null, TargetInputsPicker: () => null }));
+vi.mock('../TargetsPicker', async importOriginal => ({ ...(await importOriginal<typeof import('../TargetsPicker')>()), TargetsPicker: () => null }));
 vi.mock('./AreaTypesPicker', () => ({ AreaTypesPicker: () => null }));
 
 const PRESETS = [
@@ -53,6 +53,15 @@ class FakeEncounter {
 		return false;
 	}
 	applyPreset = vi.fn();
+	getTargets() {
+		return this.proto.targets;
+	}
+	getTarget(index: number) {
+		return this.proto.targets[index];
+	}
+	modifyTarget(index: number, apply: (target: TargetProto) => void) {
+		apply(this.proto.targets[index]);
+	}
 }
 
 let encounter: FakeEncounter;
@@ -103,5 +112,30 @@ describe('encounter targets summary', () => {
 	it('names the current targets under the Encounter select', () => {
 		renderWithHost(<EncounterPicker showExecuteProportion={false} />, parts());
 		expect(screen.getByTestId('encounter-targets-summary').textContent).toBe('settings_tab.encounter.targets_summary · Dummy');
+	});
+});
+
+describe('encounter options', () => {
+	it('leaves the group out while the target declares no input', () => {
+		renderWithHost(<EncounterPicker showExecuteProportion={false} />, parts());
+		expect(screen.queryByTestId('encounter-options')).toBeNull();
+	});
+
+	it('heads the shown inputs, the fields two to a row and each Bool input on a row of its own below them', () => {
+		encounter.proto.targets[0].targetInputs = [
+			TargetInput.create({ label: 'Respawn', inputType: InputType.Number, numberValue: 10 }),
+			TargetInput.create({ label: 'Apply', inputType: InputType.Bool, boolValue: true }),
+			TargetInput.create({ label: 'Delay', inputType: InputType.Number, numberValue: 2, shownBy: 'Apply' }),
+			TargetInput.create({ label: 'Hidden', inputType: InputType.Number, numberValue: 9, shownBy: 'Nothing' }),
+			TargetInput.create({ label: 'Kill share', inputType: InputType.Number, numberValue: 20 }),
+		];
+		renderWithHost(<EncounterPicker showExecuteProportion={false} />, parts());
+
+		const section = screen.getByTestId('encounter-options');
+		const [grid, flag] = [...screen.getByTestId('target-inputs-picker').children];
+		expect(section.firstElementChild!.textContent).toBe('settings_tab.encounter.groups.encounter_options');
+		expect(flag.querySelector('[data-testid="boolean-picker-root"]')!.getAttribute('data-size')).not.toBe('xs');
+		expect([...grid.querySelectorAll('input')].map(input => input.value)).toEqual(['10.00', '2.00', '20.00']);
+		expect(flag.querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked).toBe(true);
 	});
 });

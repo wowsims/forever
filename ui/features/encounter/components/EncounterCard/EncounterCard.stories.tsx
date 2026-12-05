@@ -75,7 +75,7 @@ type Story = StoryObj<typeof meta>;
 
 export const RaidTarget: Story = {};
 
-/** The boss carries the adds' inputs, the add has none; with no zone the zone chip reads None. */
+/** The boss carries the adds' inputs on a line under its row, the add has none; with no zone the zone reads None. */
 export const DynamicAdds: Story = {
 	args: {
 		name: 'Dynamic Adds',
@@ -84,7 +84,7 @@ export const DynamicAdds: Story = {
 	},
 };
 
-/** Two targets of different mob types: one mob type chip each, and a flag chip when any target has the flag. */
+/** Two targets of different mob types: both mob types on the last line, and each flag any target has. */
 export const MixedTargets: Story = {
 	args: {
 		name: 'Two Bosses',
@@ -98,7 +98,21 @@ export const MixedTargets: Story = {
 	},
 };
 
-/** A saved encounter with no targets: no table and no target chips. */
+/** A long name wraps inside the card, and an untanked target's badge reads a dash. */
+export const LongName: Story = {
+	args: {
+		name: "Raid/Ahn'Qiraj/Princess Yauj, Vem and Lord Kri",
+		encounter: EncounterProto.create({
+			...ENCOUNTER_DEFAULTS,
+			targets: [
+				boss(99996, 'Princess Yauj, Bug Trio Matriarch of the Hive', DYNAMIC_BOSS_INPUTS),
+				TargetProto.create({ ...DYNAMIC_ADD, name: 'Lord Kri', tankIndex: -1 }),
+			],
+		}),
+	},
+};
+
+/** A saved encounter with no targets: no target rows and no mob type. */
 export const NoTargets: Story = {
 	args: { name: 'Empty', source: 'saved', encounter: EncounterProto.create({ ...ENCOUNTER_DEFAULTS, targets: [] }) },
 };

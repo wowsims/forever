@@ -72,6 +72,21 @@ export const Default: Story = {
 	},
 };
 
+/** A section with its rule off reads as part of the header, and the next section's rule splits the two blocks. */
+export const SectionWithoutRule: Story = {
+	args: {
+		children: [
+			<InfoCard.Header key="header" title="Weapon speeds" />,
+			<InfoCard.Section key="summary" rule={false}>
+				<p className="text-xs text-muted">Two weapons, 3.1 s on average.</p>
+			</InfoCard.Section>,
+			<InfoCard.Section key="body">
+				<p className="text-xs">Thunderfury 2.8 s, Bonereaver 3.4 s.</p>
+			</InfoCard.Section>,
+		],
+	},
+};
+
 export const TitleOnly: Story = {
 	args: {
 		children: [

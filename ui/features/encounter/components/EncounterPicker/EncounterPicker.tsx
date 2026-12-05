@@ -8,11 +8,12 @@ import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
 import type { Encounter } from '@sim/raid/encounter';
 import { Button } from '@ui-kit/Button';
 import { FieldGrid } from '@ui-kit/FieldGrid';
+import { FieldSection } from '@ui-kit/FieldSection';
 import { type ReactNode, useMemo, useState } from 'react';
 
 import { targetsSummaryText } from '../../model/encounter_card';
 import { AdvancedEncounterModal } from '../AdvancedEncounterModal';
-import { TargetInputsPicker } from '../TargetsPicker';
+import { EncounterOptions } from '../EncounterOptions';
 import { AreaTypesPicker } from './AreaTypesPicker';
 import { durationConfigs, executeConfigs, minBaseDamageConfig, numAlliesConfig, presetEncounterConfig, zoneConfig } from './utils/configs';
 import { presetEncounterCard } from './utils/presetCard';
@@ -40,14 +41,22 @@ export const EncounterPickerView = ({
 	targetInputs,
 	onAdvancedClick,
 }: EncounterPickerViewProps) => (
-	<div className="flex flex-wrap gap-2" data-testid="encounter-picker-root">
-		<FieldGrid className="grid-cols-2">{duration}</FieldGrid>
-		{execute && <FieldGrid className="w-full">{execute}</FieldGrid>}
-		{zone}
-		{areaTypes}
-		{preset}
-		{allies}
-		{minBaseDamage}
+	<div className="flex flex-col gap-4" data-testid="encounter-picker-root">
+		<FieldSection title={i18n.t('settings_tab.encounter.groups.fight')} testId="encounter-fight">
+			<FieldGrid className="grid-cols-2">
+				{duration}
+				{execute}
+			</FieldGrid>
+		</FieldSection>
+		<FieldSection title={i18n.t('settings_tab.encounter.groups.encounter')} testId="encounter-encounter">
+			{preset}
+			<FieldGrid className="grid-cols-2">
+				{zone}
+				{areaTypes}
+				{allies}
+				{minBaseDamage}
+			</FieldGrid>
+		</FieldSection>
 		{targetInputs}
 		<Button className="w-full" data-testid="advanced-button" onClick={onAdvancedClick}>
 			{i18n.t('settings_tab.encounter.advanced')}
@@ -97,7 +106,7 @@ export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps)
 					!player.getPlayerSpec().isHealingSpec && <ConnectedNumberField modObject={host.sim.raid} config={allies} />
 				}
 				minBaseDamage={player.getPlayerSpec().isTankSpec && <ConnectedNumberField modObject={encounter} config={minBaseDamage} />}
-				targetInputs={<TargetInputsPicker encounter={encounter} targetIndex={0} />}
+				targetInputs={<EncounterOptions encounter={encounter} />}
 				onAdvancedClick={() => setAdvancedOpen(true)}
 			/>
 			<AdvancedEncounterModal open={advancedOpen} onOpenChange={setAdvancedOpen} />

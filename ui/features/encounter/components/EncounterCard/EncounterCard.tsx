@@ -1,14 +1,11 @@
 import { Encounter as EncounterProto, Stat, Target as TargetProto } from '@generated/proto/common';
 import i18n from '@i18n/config';
-import { translateMobType, translateStat } from '@i18n/localization';
+import { translateMobType } from '@i18n/localization';
 import { targetMobType } from '@sim/proto/target';
 import { formatToNumber, formatToPercent } from '@sim/utils/format';
 import { InfoCard } from '@ui-kit/InfoCard';
 import { Pill } from '@ui-kit/Pill';
-import { SegmentBar, type SegmentBarSegment } from '@ui-kit/SegmentBar';
-import { StatTiles } from '@ui-kit/StatTiles';
-import clsx from 'clsx';
-import { Fragment } from 'react';
+import { SegmentBar, type SegmentBarLegendEntry, type SegmentBarSegment } from '@ui-kit/SegmentBar';
 
 import { axisTicks, executeWindows, fightClock, targetInputsText } from '../../model/encounter_card';
 
@@ -19,7 +16,6 @@ export interface EncounterCardProps {
 	zoneName?: string;
 }
 
-const CELL = clsx('p-1 text-right whitespace-nowrap');
 const FLAGS = [
 	['parry_haste', (target: TargetProto) => target.parryHaste],
 	['crushes', (target: TargetProto) => target.canCrush],
@@ -29,6 +25,15 @@ const FLAGS = [
 ] as const;
 
 const card = (key: string, options: Record<string, unknown> = {}) => i18n.t(`settings_tab.encounter.card.${key}`, options);
+const wholeNumber = (value: number) => formatToNumber(value, { maximumFractionDigits: 0 });
+
+const targetStatsText = (target: TargetProto) =>
+	[
+		target.level,
+		card('armor', { value: wholeNumber(target.stats[Stat.StatArmor] ?? 0) }),
+		card('seconds', { seconds: target.swingSpeed.toFixed(1) }),
+		wholeNumber(target.minBaseDamage),
+	].join(' · ');
 
 export const EncounterCard = ({ name, source, encounter, zoneName }: EncounterCardProps) => {
 	const { duration, targets } = encounter;
@@ -39,12 +44,15 @@ export const EncounterCard = ({ name, source, encounter, zoneName }: EncounterCa
 		...(window35 ? [{ ...window35, tone: 'warning' as const }] : []),
 		...(window20 ? [{ ...window20, tone: 'danger' as const }] : []),
 	];
+	const legend: Array<SegmentBarLegendEntry> = [
+		...(window35 ? [{ tone: 'warning' as const, label: formatToPercent(below35) }] : []),
+		...(window20 ? [{ tone: 'danger' as const, label: formatToPercent(below20) }] : []),
+	];
 	const ticks = axisTicks(duration).map(({ time, left }) => ({ left, label: fightClock(time) }));
-	const headline = [
-		{ value: fightClock(duration), label: card('variation', { seconds: encounter.durationVariation }) },
-		{ value: formatToPercent(below20), label: card('execute_20') },
-		{ value: formatToPercent(below35), label: card('execute_35') },
-		{ value: String(targets.length), label: card('targets', { count: targets.length }) },
+	const facts = [
+		`${i18n.t('settings_tab.encounter.zone.label')} ${zoneName ?? i18n.t('common.none')}`,
+		...(mobTypes.length > 0 ? [`${card('mob_type')} ${mobTypes.map(translateMobType).join(', ')}`] : []),
+		...flags.map(([key]) => card(`flags.${key}`)),
 	];
 
 	return (
@@ -57,77 +65,43 @@ export const EncounterCard = ({ name, source, encounter, zoneName }: EncounterCa
 					</Pill>
 				}
 			/>
-			<InfoCard.Section>
-				<StatTiles items={headline} />
-			</InfoCard.Section>
-			{targets.length > 0 && (
-				<InfoCard.Section dense>
-					<table className="w-full border-collapse text-xs tabular-nums">
-						<thead>
-							<tr className="text-2xs text-muted">
-								<th className="p-1 text-left font-normal">{i18n.t('settings_tab.encounter.target')}</th>
-								{[card('level'), translateStat(Stat.StatArmor), card('swing'), card('tank')].map(label => (
-									<th key={label} className={clsx(CELL, 'font-normal')}>
-										{label}
-									</th>
-								))}
-							</tr>
-						</thead>
-						<tbody>
-							{targets.map((target, index) => {
-								const inputs = targetInputsText(target);
-								const swing = `${card('seconds', { seconds: target.swingSpeed.toFixed(1) })} · ${formatToNumber(target.minBaseDamage, { maximumFractionDigits: 0 })}`;
-								return (
-									<Fragment key={index}>
-										<tr className="border-t border-border-muted">
-											<td className="p-1 text-left">{target.name}</td>
-											<td className={CELL}>{target.level}</td>
-											<td className={CELL}>{formatToNumber(target.stats[Stat.StatArmor] ?? 0, { maximumFractionDigits: 0 })}</td>
-											<td className={CELL}>{swing}</td>
-											<td className={CELL}>{target.tankIndex >= 0 ? target.tankIndex + 1 : '—'}</td>
-										</tr>
-										{inputs && (
-											<tr>
-												<td colSpan={5} className="px-1 pb-1 text-left text-2xs text-muted">
-													{inputs}
-												</td>
-											</tr>
-										)}
-									</Fragment>
-								);
-							})}
-						</tbody>
-					</table>
-				</InfoCard.Section>
-			)}
-			<InfoCard.Section>
+			<InfoCard.Section rule={false}>
 				<SegmentBar
-					label={card('all_targets')}
+					summary={
+						<>
+							<span className="text-xs font-semibold text-foreground">{fightClock(duration)}</span>{' '}
+							{card('variation', { seconds: encounter.durationVariation })}
+						</>
+					}
 					segments={segments}
 					ticks={ticks}
-					legend={[
-						{ tone: 'warning', label: card('below_35') },
-						{ tone: 'danger', label: card('below_20') },
-					]}
+					legend={legend}
 				/>
 			</InfoCard.Section>
-			<InfoCard.Section className="flex flex-wrap gap-2">
-				<Pill size="xs" rounded="xs">
-					<span className="font-normal text-muted">{i18n.t('settings_tab.encounter.zone.label')}</span>
-					{zoneName ?? i18n.t('common.none')}
-				</Pill>
-				{mobTypes.map(mobType => (
-					<Pill key={mobType} size="xs" rounded="xs">
-						<span className="font-normal text-muted">{card('mob_type')}</span>
-						{translateMobType(mobType)}
-					</Pill>
-				))}
-				{flags.map(([key]) => (
-					<Pill key={key} size="xs" rounded="xs">
-						{card(`flags.${key}`)}
-					</Pill>
-				))}
-			</InfoCard.Section>
+			{targets.length > 0 && (
+				<InfoCard.Section>
+					<div className="flex flex-col gap-2 text-xs">
+						{targets.map((target, index) => {
+							const inputs = targetInputsText(target);
+							return (
+								<div key={index} className="flex items-baseline gap-2">
+									<Pill size="xs" rounded="xs" className="min-w-4 shrink-0 justify-center tabular-nums">
+										{target.tankIndex >= 0 ? target.tankIndex + 1 : '—'}
+									</Pill>
+									<div className="min-w-0 flex-1">
+										<div className="flex flex-wrap items-baseline justify-between gap-x-2">
+											<span className="min-w-0 font-semibold wrap-break-word">{target.name}</span>
+											<span className="ml-auto text-2xs text-muted tabular-nums">{targetStatsText(target)}</span>
+										</div>
+										{inputs && <div className="text-2xs text-muted">{inputs}</div>}
+									</div>
+								</div>
+							);
+						})}
+					</div>
+				</InfoCard.Section>
+			)}
+			<InfoCard.Section className="text-2xs text-muted">{facts.join(' · ')}</InfoCard.Section>
 		</InfoCard>
 	);
 };

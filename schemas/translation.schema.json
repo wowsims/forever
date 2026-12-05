@@ -4318,9 +4318,18 @@
 								},
 								"attacks": {
 									"type": "string"
+								},
+								"fight": {
+									"type": "string"
+								},
+								"encounter": {
+									"type": "string"
+								},
+								"encounter_options": {
+									"type": "string"
 								}
 							},
-							"required": ["defenses", "resistances", "attacks"],
+							"required": ["defenses", "resistances", "attacks", "fight", "encounter", "encounter_options"],
 							"additionalProperties": false
 						},
 						"target": {
@@ -4542,34 +4551,7 @@
 								"saved": {
 									"type": "string"
 								},
-								"execute_20": {
-									"type": "string"
-								},
-								"execute_35": {
-									"type": "string"
-								},
-								"targets_one": {
-									"type": "string"
-								},
-								"targets_other": {
-									"type": "string"
-								},
-								"level": {
-									"type": "string"
-								},
-								"swing": {
-									"type": "string"
-								},
-								"tank": {
-									"type": "string"
-								},
-								"all_targets": {
-									"type": "string"
-								},
-								"below_35": {
-									"type": "string"
-								},
-								"below_20": {
+								"armor": {
 									"type": "string"
 								},
 								"mob_type": {
@@ -4605,24 +4587,7 @@
 								}
 							},
 							"additionalProperties": false,
-							"required": [
-								"preset",
-								"saved",
-								"execute_20",
-								"execute_35",
-								"targets_one",
-								"targets_other",
-								"level",
-								"swing",
-								"tank",
-								"all_targets",
-								"below_35",
-								"below_20",
-								"mob_type",
-								"seconds",
-								"variation",
-								"flags"
-							]
+							"required": ["preset", "saved", "armor", "mob_type", "seconds", "variation", "flags"]
 						}
 					},
 					"additionalProperties": false,

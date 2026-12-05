@@ -7,7 +7,6 @@ describe('SegmentBar', () => {
 	it('places each segment and tick at its percent of the bar', () => {
 		render(
 			<SegmentBar
-				label="All targets"
 				segments={[
 					{ left: 65, width: 15, tone: 'warning' },
 					{ left: 80, width: 20, tone: 'danger' },
@@ -19,8 +18,7 @@ describe('SegmentBar', () => {
 			/>,
 		);
 
-		const [label, bar, , axis] = [...screen.getByTestId('segment-bar').firstElementChild!.children] as Array<HTMLElement>;
-		expect(label.textContent).toBe('All targets');
+		const [bar, axis] = [...screen.getByTestId('segment-bar').children] as Array<HTMLElement>;
 		expect([...bar.children].map(segment => [(segment as HTMLElement).style.left, (segment as HTMLElement).style.width])).toEqual([
 			['65%', '15%'],
 			['80%', '20%'],
@@ -31,23 +29,28 @@ describe('SegmentBar', () => {
 		]);
 	});
 
-	it('adds a legend below the bar only when given entries', () => {
-		const { rerender } = render(<SegmentBar label="All targets" segments={[]} ticks={[]} />);
+	it('adds a row above the bar with the summary and the legend only when given either', () => {
+		const { rerender } = render(<SegmentBar segments={[]} ticks={[]} />);
 		const root = screen.getByTestId('segment-bar');
-		expect(root.children).toHaveLength(1);
+		expect(root.children).toHaveLength(2);
+
+		rerender(<SegmentBar summary="3:00" segments={[]} ticks={[]} />);
+		expect(root.children).toHaveLength(3);
+		expect(root.firstElementChild!.textContent).toBe('3:00');
 
 		rerender(
 			<SegmentBar
-				label="All targets"
+				summary="3:00"
 				segments={[]}
 				ticks={[]}
 				legend={[
-					{ tone: 'warning', label: 'Below 35%' },
-					{ tone: 'danger', label: 'Below 20%' },
+					{ tone: 'warning', label: '35%' },
+					{ tone: 'danger', label: '20%' },
 				]}
 			/>,
 		);
-		expect(root.children).toHaveLength(2);
-		expect([...root.children[1].children].map(entry => entry.textContent)).toEqual(['Below 35%', 'Below 20%']);
+		const [summary, legend] = [...root.firstElementChild!.children];
+		expect(summary.textContent).toBe('3:00');
+		expect([...legend.children].map(entry => entry.textContent)).toEqual(['35%', '20%']);
 	});
 });
