@@ -116,7 +116,8 @@ before and 64 to 67 after. The count reads the raise alone, not the base shares.
 ## Count of the 2026-11-26 to 2026-12-05 reports
 
 - Sources: Warcraft Logs reports of zone 3000 from 2026-11-26 00:42 to 2026-12-05 10:44 UTC, 829 reports read and 808
-  with rogue hits, every fight of each rogue; the table counts each fit's rogues, reports and hits
+  with rogue hits, every fight of each rogue; the table counts each fit's rogues, reports and hits; and combat log
+  `WoWCombatLog-120426_220151` of §Count of the 2026-12-04 to 2026-12-05 reports
 - Game build: 1.60.1.71139, and 1.60.1.71309 from 2026-12-05 00:57 UTC; before and after the switch as the method
   marks each session
 - Date: 2026-11-26 to 2026-12-05
@@ -126,21 +127,25 @@ Only non-crit hits and ticks of level 60 rogues count, read before armor, with n
 against targets of level 55 to 60 and with no aura or hit buff that changes damage done; for Garrote and Rupture the
 rogue has not cast Hemorrhage on the target before the hit. Eviscerate is rank 8, the only rank in the reports. Hits
 from 2026-12-03 12:00 to 2026-12-04 04:30 UTC, while the normalization speeds changed, are left out, and so are a
-rogue's hits from their own sharpening or weight stone cast to the next fight's combatant info. The attack power is
-the sheet's, as §Count of the 2026-12-04 to 2026-12-05 reports gives it, on the one-hand speed 2.6 and the dagger
-speed 1.8 up to 2026-12-03 12:00 UTC and 2.4 and 1.7 from 2026-12-04 04:30 UTC; a Garrote, Rupture or poison hit
-takes it from the rogue's casts on both sides, each within 8 seconds, when they agree. A session (one rogue's hits in
-a report with no 4-minute gap) that ends before 2026-12-05 05:00 UTC counts before the switch; a later one is marked by
-its own values, and a mixed or unscored session is left out. Each fit holds the base at the game files' value for the
-rank and build and fits the share; the free fit takes base and share together, for Eviscerate with an intercept per
-rogue, weapon and period and the per-point base free. Eviscerate divides each hit by its talents, which multiply the
-whole hit, the attack power part included: Aggression's 30% against its 15%, both with Coup de Grace's 20%, reads a
-share ratio of 1.007 [0.962, 1.061] (73 and 42 rogues), where Aggression on the base alone would give 0.885, and no
-Coup de Grace or Aggression against 20% and 15% reads 0.969 [0.925, 1.033] (5 and 183 rogues), where Coup de Grace on
-the base alone would give 1.20. Garrote and the poisons take the hits with no talent on the spell, and the poisons'
-hits outside Venom's buff. Rogues with a dagger in both hands read about 155 attack power under the sheet rule, and
-with a dagger main hand and a one-hand off hand about 70; that gap has no explanation yet, so the table fits the rogues
-whose main hand is not a dagger. Ranges are 95%, bootstrapped over rogues.
+rogue's hits from their own sharpening or weight stone cast to the next fight's combatant info. The attack power is the
+sheet's, as §Count of the 2026-12-04 to 2026-12-05 reports gives it, on the one-hand speed 2.6 and the dagger speed 1.8
+up to 2026-12-03 12:00 UTC and 2.4 and 1.7 from 2026-12-04 04:30 UTC; a Garrote, Rupture or poison hit takes it from the
+rogue's casts on both sides, each within 8 seconds, when they agree. A session (one rogue's hits in a report with no
+4-minute gap) that ends before 2026-12-05 05:00 UTC counts before the switch; a later one is marked by its own values,
+and a mixed or unscored session is left out. Each fit holds the base at the game files' value for the rank and build and
+fits the share; the free fit takes base and share together, for Eviscerate with an intercept per rogue, weapon and
+period and the per-point base free. Eviscerate divides each hit by its talents, which multiply the whole hit, the attack
+power part included: Aggression's 30% against its 15%, both with Coup de Grace's 20%, reads a share ratio of 1.007
+[0.962, 1.061] (73 and 42 rogues), where Aggression on the base alone would give 0.885, and no Coup de Grace or
+Aggression against 20% and 15% reads 0.969 [0.925, 1.033] (5 and 183 rogues), where Coup de Grace on the base alone
+would give 1.20. Garrote and the poisons take the hits with no talent on the spell, and the poisons' hits outside
+Venom's buff. Rogues with a dagger in both hands read about 155 attack power under the sheet rule, and with a dagger
+main hand and a one-hand off hand about 70. On a dagger the log over-reports its attack power: 23 rogues who swap a
+one-hand main hand for a dagger read +179 [+109, +247] over the character sheet the combatant info gives (strength,
+agility, item and aura attack power), and their spells −68 [−161, −4] under it; daggers with attack power on the item
+read +232. Dagger sessions whose logged attack power reads no more over that sheet than the median one-hand session read
+as the one-hand rogues do, 0.0277, 0.0085 and 0.0093 for Garrote and the two poisons and 0.0284 to 0.0294 for
+Eviscerate, so the table fits the rogues whose main hand is not a dagger. Ranges are 95%, bootstrapped over rogues.
 
 | Spell, a combo point or tick | Before the switch, rogues / reports / hits | Share before            | Share after             | Free fit before: base, share; game files' base |
 | ---------------------------- | ------------------------------------------ | ----------------------- | ----------------------- | ---------------------------------------------- |
@@ -148,6 +153,11 @@ whose main hand is not a dagger. Ranges are 95%, bootstrapped over rogues.
 | Garrote                      | 130 / 248 / 8,743                          | 0.0286 [0.0277, 0.0293] | 0.0339 [0.0332, 0.0346] | 96.7, 0.0234; 92                               |
 | Deadly Poison, a stack       | 85 / 176 / 31,320                          | 0.0086 [0.0084, 0.0088] | 0.0116 [0.0114, 0.0119] | 19.3, 0.0071; 18                               |
 | Instant Poison               | 150 / 298 / 72,688                         | 0.0095 [0.0093, 0.0097] | 0.0112 [0.0109, 0.0115] | 88.7, 0.0087; 88                               |
+
+The combat log's rogue, with a sword main hand and Coup de Grace but no Aggression, reads Eviscerate at 0.0316
+[0.0294, 0.0339] a combo point before the switch (65 non-crit hits, sheet attack power 1026, the logged 1749 less 723)
+and 0.0324 [0.0294, 0.0356] after it (21 hits), where 0.029 × 1.113 gives 0.0323. These hits keep every buff, and their
+ranges are bootstrapped over hits.
 
 After the switch the fits hold 122, 73, 44 and 82 rogues. Each share after over its share before reads the base
 raise: 1.149, 1.185, 1.349 and 1.179 against 1.113, 1.185, 4/3 and 1.205. Rupture's shares read 0.0088, 0.0175,
