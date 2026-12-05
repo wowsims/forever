@@ -598,10 +598,22 @@
 						},
 						"wand": {
 							"type": "string"
+						},
+						"idol": {
+							"type": "string"
+						},
+						"libram": {
+							"type": "string"
+						},
+						"totem": {
+							"type": "string"
+						},
+						"sigil": {
+							"type": "string"
 						}
 					},
 					"additionalProperties": false,
-					"required": ["unknown", "bow", "crossbow", "gun", "thrown", "wand"]
+					"required": ["unknown", "bow", "crossbow", "gun", "thrown", "wand", "idol", "libram", "totem", "sigil"]
 				},
 				"weapon_skills": {
 					"type": "object",

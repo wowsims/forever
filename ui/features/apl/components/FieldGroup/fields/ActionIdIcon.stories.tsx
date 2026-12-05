@@ -23,7 +23,7 @@ export const Spell: Story = {
 	parameters: { smoke: false, smokeReason: 'ActionId.fill() needs the item database' },
 };
 
-/** The same spell as an aura, which asks wowhead for the buff's tooltip rather than the spell's. */
+/** The same spell as an aura, which opens the buff's tooltip rather than the spell's. */
 export const Aura: Story = {
 	args: { actionId: ActionId.fromSpellId(23894), useBuffAura: true },
 	parameters: { smoke: false, smokeReason: 'ActionId.fill() needs the item database' },

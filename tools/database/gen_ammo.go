@@ -40,6 +40,11 @@ const itemSubclassArrow = 2
 const itemClassQuiver = 11
 const itemSubclassQuiver = 2
 
+// An arrow's ItemDamageAmmo value rounded down to the half point, as its tooltip writes it.
+func ammoDPS(value float64) float64 {
+	return math.Floor(value*2) / 2
+}
+
 func discoverArrows(db *sql.DB) ([]ammoItem, []string, error) {
 	rows, err := db.Query(`
 		SELECT i.ID, s.Display_lang, COALESCE(json_extract(s.Flags, '$[0]'), 0), a.Quality, s.OverallQualityID
@@ -79,7 +84,7 @@ func discoverArrows(db *sql.DB) ([]ammoItem, []string, error) {
 			skipped = append(skipped, fmt.Sprintf("%s (%d): ItemDamageAmmo states no damage for its item level and quality", name, id))
 			continue
 		}
-		a.Value = math.Floor(dps[quality]*2) / 2
+		a.Value = ammoDPS(dps[quality])
 		arrows = append(arrows, a)
 	}
 	if err := rows.Err(); err != nil {

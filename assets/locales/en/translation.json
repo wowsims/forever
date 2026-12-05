@@ -183,7 +183,11 @@
 			"crossbow": "Crossbow",
 			"gun": "Gun",
 			"thrown": "Thrown",
-			"wand": "Wand"
+			"wand": "Wand",
+			"idol": "Idol",
+			"libram": "Libram",
+			"totem": "Totem",
+			"sigil": "Sigil"
 		},
 		"weapon_skills": {
 			"unknown": "Unknown",
@@ -3302,7 +3306,7 @@
 			},
 			"language": {
 				"label": "Language",
-				"tooltip": "Controls the language for Wowhead tooltips."
+				"tooltip": "The language of the Wowhead links."
 			},
 			"feature_toggles": {
 				"show_threat_metrics": "Show threat/tank options",

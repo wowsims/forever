@@ -75,7 +75,7 @@ describe('AuraMetricsTable', () => {
 		expect(rowNames(container)).toEqual(['Weakened Blows']);
 	});
 
-	it('asks for the buff aura on the wowhead tooltip of every name cell', () => {
+	it('asks for the buff aura on the tooltip of every name cell', () => {
 		result = playerResult([aura('Recklessness', 12)]);
 		const { container } = render(<AuraMetricsTable useDebuffs={false} />);
 		expect(container.querySelector('tbody [data-buff-aura]')?.getAttribute('data-buff-aura')).toBe('true');

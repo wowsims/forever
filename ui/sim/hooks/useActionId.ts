@@ -4,13 +4,13 @@ import { useEffect, useRef, useState } from 'react';
 export interface ActionIdState {
 	iconUrl: string;
 	name: string;
-	/** The wowhead URL — known without filling; '' for an id carrying neither an item nor a spell. */
+	/** The Wowhead URL — known without filling; '' for an id carrying neither an item nor a spell. */
 	href: string;
 	/** False while the icon and name are still being fetched. */
 	ready: boolean;
 }
 
-// Rank and trait definition steer the wowhead request but are not part of ActionId identity,
+// Rank and trait definition steer the Wowhead link but are not part of ActionId identity,
 // so they are keyed here rather than in equalityKey(), which equals() must keep matching. An id
 // carrying no item, spell or other id is a placeholder whose identity is its name and icon, and
 // every such id has the same equalityKey.
@@ -38,7 +38,7 @@ const stateOf = (actionId: ActionId | undefined): ActionIdState =>
 			}
 		: EMPTY;
 
-/** Resolves an `ActionId` to the fields a component renders: icon, name and wowhead href. */
+/** Resolves an `ActionId` to the fields a component renders: icon, name and Wowhead href. */
 export const useActionId = (actionId: ActionId | undefined): ActionIdState => {
 	const key = actionIdKey(actionId);
 	const idRef = useRef(actionId);
