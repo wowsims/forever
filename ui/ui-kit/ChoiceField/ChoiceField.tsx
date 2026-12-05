@@ -129,7 +129,7 @@ export const ChoiceField = <V,>({
 	const tooltip = open && (renderOptionTooltip || flat.some(option => option.tooltip !== undefined)) && (
 		<Tooltip
 			id={tooltipId}
-			maxWidth={renderOptionTooltip ? 'none' : 'max-w-tooltip-dropdown'}
+			maxWidth={renderOptionTooltip ? 'max-w-none' : 'max-w-tooltip-dropdown'}
 			padded={renderOptionTooltip ? false : undefined}
 			place={renderOptionTooltip ? 'right' : undefined}
 			align="start"

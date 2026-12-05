@@ -177,7 +177,7 @@ export const SavedDataPanel = <T,>({
 			<Tooltip
 				id={chipTooltipId}
 				place="bottom"
-				maxWidth={renderEntryTooltip ? 'none' : undefined}
+				maxWidth={renderEntryTooltip ? 'max-w-none' : undefined}
 				padded={renderEntryTooltip ? false : undefined}
 				render={({ content, activeAnchor }) => {
 					const node = entryTooltip(activeAnchor?.getAttribute('data-tooltip-key'));
