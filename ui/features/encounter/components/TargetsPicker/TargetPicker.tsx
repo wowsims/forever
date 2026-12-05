@@ -10,6 +10,7 @@ import type { Encounter } from '@sim/raid/encounter';
 import { subscribeEncounterField } from '@sim/state/subscriptions';
 import { Field } from '@ui-kit/Field';
 import { FieldGrid } from '@ui-kit/FieldGrid';
+import { FieldSection } from '@ui-kit/FieldSection';
 import clsx from 'clsx';
 import { type ReactNode, useMemo } from 'react';
 
@@ -41,32 +42,22 @@ export interface TargetPickerViewProps {
 	attackFlags?: ReactNode;
 }
 
-const TargetPickerGroup = ({ title, children }: { title: string; children: ReactNode }) => (
-	<section data-testid="target-picker-section" className="flex min-w-0 flex-col gap-2">
-		<h4 className="border-b border-border-muted pb-1 text-2xs font-semibold tracking-wide text-muted uppercase">{title}</h4>
-		{children}
-	</section>
-);
-
-// The on/off settings get rows of their own, two to a row, so a checkbox never sits beside a field.
-const TargetPickerFlags = ({ children }: { children: ReactNode }) => <div className="grid grid-cols-2 gap-2">{children}</div>;
+const SECTION_TEST_ID = 'target-picker-section';
 
 export const TargetPickerView = ({ identity, identityFlags, defenses, resistances, attacks, attackFlags }: TargetPickerViewProps) => (
 	<Field testId="target-picker-root" className={clsx('grid grid-cols-1 gap-4', attacks ? 'xl:grid-cols-3' : 'xl:grid-cols-2')}>
-		<TargetPickerGroup title={i18n.t('settings_tab.encounter.target')}>
+		<FieldSection title={i18n.t('settings_tab.encounter.target')} flags={identityFlags} testId={SECTION_TEST_ID}>
 			<FieldGrid>{identity}</FieldGrid>
-			<TargetPickerFlags>{identityFlags}</TargetPickerFlags>
-		</TargetPickerGroup>
-		<TargetPickerGroup title={i18n.t('settings_tab.encounter.groups.defenses')}>
+		</FieldSection>
+		<FieldSection title={i18n.t('settings_tab.encounter.groups.defenses')} testId={SECTION_TEST_ID}>
 			<FieldGrid>{defenses}</FieldGrid>
 			<span className="text-2xs text-muted">{i18n.t('settings_tab.encounter.groups.resistances')}</span>
 			<div className="grid grid-cols-5 gap-2">{resistances}</div>
-		</TargetPickerGroup>
+		</FieldSection>
 		{attacks && (
-			<TargetPickerGroup title={i18n.t('settings_tab.encounter.groups.attacks')}>
+			<FieldSection title={i18n.t('settings_tab.encounter.groups.attacks')} flags={attackFlags} testId={SECTION_TEST_ID}>
 				<FieldGrid>{attacks}</FieldGrid>
-				<TargetPickerFlags>{attackFlags}</TargetPickerFlags>
-			</TargetPickerGroup>
+			</FieldSection>
 		)}
 	</Field>
 );

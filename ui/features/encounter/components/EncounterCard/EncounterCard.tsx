@@ -3,7 +3,10 @@ import i18n from '@i18n/config';
 import { translateMobType, translateStat } from '@i18n/localization';
 import { targetMobType } from '@sim/proto/target';
 import { formatToNumber, formatToPercent } from '@sim/utils/format';
+import { InfoCard } from '@ui-kit/InfoCard';
 import { Pill } from '@ui-kit/Pill';
+import { SegmentBar, type SegmentBarSegment } from '@ui-kit/SegmentBar';
+import { StatTiles } from '@ui-kit/StatTiles';
 import clsx from 'clsx';
 import { Fragment } from 'react';
 
@@ -16,7 +19,6 @@ export interface EncounterCardProps {
 	zoneName?: string;
 }
 
-const SECTION = clsx('border-t border-border-muted px-2 py-2');
 const CELL = clsx('p-1 text-right whitespace-nowrap');
 const FLAGS = [
 	['parry_haste', (target: TargetProto) => target.parryHaste],
@@ -33,7 +35,11 @@ export const EncounterCard = ({ name, source, encounter, zoneName }: EncounterCa
 	const mobTypes = [...new Set(targets.map(targetMobType))];
 	const flags = FLAGS.filter(([, isOn]) => targets.some(isOn));
 	const { below20, below35, window20, window35 } = executeWindows(encounter.executeProportion20, encounter.executeProportion35);
-	const ticks = axisTicks(duration);
+	const segments: Array<SegmentBarSegment> = [
+		...(window35 ? [{ ...window35, tone: 'warning' as const }] : []),
+		...(window20 ? [{ ...window20, tone: 'danger' as const }] : []),
+	];
+	const ticks = axisTicks(duration).map(({ time, left }) => ({ left, label: fightClock(time) }));
 	const headline = [
 		{ value: fightClock(duration), label: card('variation', { seconds: encounter.durationVariation }) },
 		{ value: formatToPercent(below20), label: card('execute_20') },
@@ -42,23 +48,20 @@ export const EncounterCard = ({ name, source, encounter, zoneName }: EncounterCa
 	];
 
 	return (
-		<div data-testid="encounter-card" className="w-md max-w-tooltip-sm overflow-hidden text-left text-foreground">
-			<div className="flex items-baseline justify-between gap-2 px-2 py-2">
-				<span className="text-sm font-semibold">{name}</span>
-				<Pill size="xs" rounded="xs" testId="encounter-card-source">
-					{card(source)}
-				</Pill>
-			</div>
-			<div className="grid grid-cols-4 border-t border-border-muted px-2 py-2 text-center">
-				{headline.map(({ value, label }) => (
-					<div key={label} className="flex flex-col p-1 not-first:border-l not-first:border-border-muted">
-						<span className="text-base font-semibold tabular-nums">{value}</span>
-						<span className="text-2xs tracking-wide text-muted uppercase">{label}</span>
-					</div>
-				))}
-			</div>
+		<InfoCard testId="encounter-card">
+			<InfoCard.Header
+				title={name}
+				badge={
+					<Pill size="xs" rounded="xs" testId="encounter-card-source">
+						{card(source)}
+					</Pill>
+				}
+			/>
+			<InfoCard.Section>
+				<StatTiles items={headline} />
+			</InfoCard.Section>
 			{targets.length > 0 && (
-				<div className="border-t border-border-muted p-1">
+				<InfoCard.Section dense>
 					<table className="w-full border-collapse text-xs tabular-nums">
 						<thead>
 							<tr className="text-2xs text-muted">
@@ -95,39 +98,20 @@ export const EncounterCard = ({ name, source, encounter, zoneName }: EncounterCa
 							})}
 						</tbody>
 					</table>
-				</div>
+				</InfoCard.Section>
 			)}
-			<div className={SECTION}>
-				<div className="grid grid-cols-label-value items-center gap-x-2 gap-y-1 text-2xs text-muted">
-					<span>{card('all_targets')}</span>
-					<div className="relative h-4 bg-surface">
-						{window35 && <div className="absolute inset-y-0 bg-warning/75" style={{ left: `${window35.left}%`, width: `${window35.width}%` }} />}
-						{window20 && <div className="absolute inset-y-0 bg-danger/85" style={{ left: `${window20.left}%`, width: `${window20.width}%` }} />}
-					</div>
-					<span />
-					<div className="relative h-4 tabular-nums">
-						{ticks.map(({ time, left }, index) => (
-							<span
-								key={time}
-								className={clsx('absolute top-0', index > 0 && (index === ticks.length - 1 ? '-translate-x-full' : '-translate-x-1/2'))}
-								style={{ left: `${left}%` }}>
-								{fightClock(time)}
-							</span>
-						))}
-					</div>
-				</div>
-				<div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-2xs text-muted">
-					<span className="flex items-center gap-1">
-						<span className="inline-block size-2 bg-warning/75" />
-						{card('below_35')}
-					</span>
-					<span className="flex items-center gap-1">
-						<span className="inline-block size-2 bg-danger/85" />
-						{card('below_20')}
-					</span>
-				</div>
-			</div>
-			<div className={clsx(SECTION, 'flex flex-wrap gap-2')}>
+			<InfoCard.Section>
+				<SegmentBar
+					label={card('all_targets')}
+					segments={segments}
+					ticks={ticks}
+					legend={[
+						{ tone: 'warning', label: card('below_35') },
+						{ tone: 'danger', label: card('below_20') },
+					]}
+				/>
+			</InfoCard.Section>
+			<InfoCard.Section className="flex flex-wrap gap-2">
 				<Pill size="xs" rounded="xs">
 					<span className="font-normal text-muted">{i18n.t('settings_tab.encounter.zone.label')}</span>
 					{zoneName ?? i18n.t('common.none')}
@@ -143,7 +127,7 @@ export const EncounterCard = ({ name, source, encounter, zoneName }: EncounterCa
 						{card(`flags.${key}`)}
 					</Pill>
 				))}
-			</div>
-		</div>
+			</InfoCard.Section>
+		</InfoCard>
 	);
 };
