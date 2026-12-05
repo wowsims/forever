@@ -30,7 +30,8 @@ const card = (key: string, options: Record<string, unknown> = {}) => i18n.t(`set
 
 export const EncounterCard = ({ name, source, encounter, zoneName }: EncounterCardProps) => {
 	const { duration, targets } = encounter;
-	const firstTarget = targets[0];
+	const mobTypes = [...new Set(targets.map(targetMobType))];
+	const flags = FLAGS.filter(([, isOn]) => targets.some(isOn));
 	const { below20, below35, window20, window35 } = executeWindows(encounter.executeProportion20, encounter.executeProportion35);
 	const ticks = axisTicks(duration);
 	const headline = [
@@ -131,18 +132,17 @@ export const EncounterCard = ({ name, source, encounter, zoneName }: EncounterCa
 					<span className="font-normal text-muted">{i18n.t('settings_tab.encounter.zone.label')}</span>
 					{zoneName ?? i18n.t('common.none')}
 				</Pill>
-				{firstTarget && (
-					<Pill size="xs" rounded="xs">
+				{mobTypes.map(mobType => (
+					<Pill key={mobType} size="xs" rounded="xs">
 						<span className="font-normal text-muted">{card('mob_type')}</span>
-						{translateMobType(targetMobType(firstTarget))}
+						{translateMobType(mobType)}
 					</Pill>
-				)}
-				{firstTarget &&
-					FLAGS.filter(([, isOn]) => isOn(firstTarget)).map(([key]) => (
-						<Pill key={key} size="xs" rounded="xs">
-							{card(`flags.${key}`)}
-						</Pill>
-					))}
+				))}
+				{flags.map(([key]) => (
+					<Pill key={key} size="xs" rounded="xs">
+						{card(`flags.${key}`)}
+					</Pill>
+				))}
 			</div>
 		</div>
 	);

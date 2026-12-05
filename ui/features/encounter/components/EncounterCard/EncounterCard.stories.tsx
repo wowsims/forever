@@ -84,6 +84,20 @@ export const DynamicAdds: Story = {
 	},
 };
 
+/** Two targets of different mob types: one mob type chip each, and a flag chip when any target has the flag. */
+export const MixedTargets: Story = {
+	args: {
+		name: 'Two Bosses',
+		encounter: EncounterProto.create({
+			...ENCOUNTER_DEFAULTS,
+			targets: [
+				TargetProto.create({ ...boss(99997, 'Dragon'), mobType: MobType.MobTypeDragonkin }),
+				TargetProto.create({ ...DYNAMIC_ADD, name: 'Demon', mobType: MobType.MobTypeDemon, dualWield: true }),
+			],
+		}),
+	},
+};
+
 /** A saved encounter with no targets: no table and no target chips. */
 export const NoTargets: Story = {
 	args: { name: 'Empty', source: 'saved', encounter: EncounterProto.create({ ...ENCOUNTER_DEFAULTS, targets: [] }) },
