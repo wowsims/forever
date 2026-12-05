@@ -36,8 +36,8 @@ func (rogue *Rogue) registerShank() {
 		bootKnifeAura.ApplyOnGain(func(aura *core.Aura, sim *core.Simulation) {
 			aura.SetStacks(sim, aura.MaxStacks)
 		})
-		// The discount reaches Slice and Dice, which hits nothing, so the charge goes as a finisher's cast
-		// completes, not when it lands.
+		// The discount reaches Slice and Dice, which hits nothing, so a finisher uses the charge as its cast
+		// completes, landed or not (EV-0263).
 		spelldata.AttachChargeSpender(&rogue.Character, bootKnifeAura, bootKnifePoints, "Boot Knife - Spend",
 			func(_ *core.Character, trigger *core.ProcTrigger) {
 				trigger.Callback = core.CallbackOnCastComplete

@@ -309,6 +309,7 @@ func (paladin *Paladin) applyVengeance() {
 
 // Champion of the Light - Increases your spell damage by up to 12/24/36/48/60% of your Intellect, and
 // reduces the cast time of your Hammer of Wrath by 0.2/0.4/0.6/0.8/1.0 sec.
+// Share measurement in EV-0266.
 func (paladin *Paladin) applyChampionOfTheLight() {
 	if paladin.Talents.ChampionOfTheLight == 0 {
 		return
