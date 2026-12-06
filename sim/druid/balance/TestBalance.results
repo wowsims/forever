@@ -145,9 +145,9 @@ dps_results: {
 dps_results: {
  key: "TestBalance-AllItems-ArcaniteDragonling-16022"
  value: {
-  dps: 878.03228
-  tps: 867.06212
-  dtps: 5.01159
+  dps: 877.55495
+  tps: 868.02015
+  dtps: 6.69503
  }
 }
 dps_results: {
