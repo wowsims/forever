@@ -91,6 +91,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtectionWarrior-AllItems-ArcaniteDragonling-16022"
+ value: {
+  dps: 565.59879
+  tps: 1897.90468
+  dtps: 333.85773
+  hps: 42.81931
+ }
+}
+dps_results: {
  key: "TestProtectionWarrior-AllItems-ArenaGrandMaster-19024"
  value: {
   dps: 561.61523

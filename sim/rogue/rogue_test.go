@@ -921,6 +921,60 @@ func TestMutilateTakesThePoisonBonusFromThePoisonsAtTheCast(t *testing.T) {
 	}
 }
 
+// Cold Blood crits both Mutilate strikes and is spent by the cast.
+func TestColdBloodCritsBothMutilateStrikes(t *testing.T) {
+	player := &proto.Player{
+		Name:          "Rogue",
+		Race:          proto.Race_RaceHuman,
+		Class:         proto.Class_ClassRogue,
+		Equipment:     core.GetGearSet("../../ui/specs/rogue/dps/gear_sets", "muti").GearSet,
+		TalentsString: "00530311231251031-32030302020103-001",
+		Spec:          DefaultOptions,
+		Rotation:      &proto.APLRotation{},
+	}
+	sim := core.NewSim(&proto.RaidSimRequest{
+		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		Encounter:  &proto.Encounter{Duration: core.LongDuration, Targets: []*proto.Target{core.NewDefaultTarget()}},
+		SimOptions: &proto.SimOptions{RandomSeed: 1},
+	}, simsignals.CreateSignals())
+	sim.Reset()
+	rogue := sim.Raid.Parties[0].Players[0].(RogueAgent).GetRogue()
+	target := sim.Encounter.AllTargetUnits[0]
+	if rogue.Mutilate == nil || rogue.ColdBlood == nil {
+		t.Fatal("the rogue has no Mutilate or no Cold Blood")
+	}
+	rogue.AutoAttacks.CancelAutoSwing(sim)
+	tables := rogue.AttackTables[target.UnitIndex]
+	for _, hand := range []*core.AttackTableHand{&tables.MH, &tables.OH} {
+		hand.BaseMissChance, hand.BaseDodgeChance, hand.BaseParryChance, hand.BaseBlockChance = 0, 0, 0, 0
+	}
+	coldBlood := rogue.GetAuraByID(core.ActionID{SpellID: coldBloodRank.ID})
+	if coldBlood == nil {
+		t.Fatal("the rogue has no Cold Blood aura")
+	}
+	crits := func(strike *core.Spell) int32 { return strike.SpellMetrics[target.UnitIndex].Crits }
+
+	for range 20 {
+		rogue.ColdBlood.CD.Reset()
+		rogue.GCD.Reset()
+		rogue.AddEnergy(sim, 100, rogue.EnergyRefundMetrics)
+		if !rogue.ColdBlood.Cast(sim, target) {
+			t.Fatal("Cold Blood did not cast")
+		}
+		mh, oh := crits(rogue.MutilateMH), crits(rogue.MutilateOH)
+		if !rogue.Mutilate.Cast(sim, target) {
+			t.Fatal("Mutilate did not cast")
+		}
+		if crits(rogue.MutilateMH) != mh+1 || crits(rogue.MutilateOH) != oh+1 {
+			t.Fatalf("under Cold Blood the main-hand strike crit %d and the off-hand strike %d times, want 1 each",
+				crits(rogue.MutilateMH)-mh, crits(rogue.MutilateOH)-oh)
+		}
+		if coldBlood.IsActive() {
+			t.Fatal("Cold Blood is still up after the Mutilate")
+		}
+	}
+}
+
 // Death Mark under 31 Subtlety points, with and without Coup de Grace 3/3.
 const deathMarkTalents = "--335223031321001101"
 const deathMarkCoupDeGraceTalents = "-3-335223031321001101"

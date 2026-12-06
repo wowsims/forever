@@ -147,6 +147,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralBear-AllItems-ArcaniteDragonling-16022"
+ value: {
+  dps: 531.25147
+  tps: 1850.21438
+  dtps: 319.86688
+  hps: 154.52849
+ }
+}
+dps_results: {
  key: "TestFeralBear-AllItems-ArenaGrandMaster-19024"
  value: {
   dps: 533.33466

@@ -2,13 +2,14 @@
 
 - Claim: after the 2026-11-14 02:00 UTC hotfix a Windfury Totem hit takes armor and the 100 ms cooldown, and
   extra attack procs and the Seals of Command, Fury, Righteousness and Wisdom proc off it; an Execute rolls the totem from
-  its cast attack and again from its landed damage; Sweeping Strikes' copied hit 12723 never rolls it and its normalized hit
+  its cast attack, whether its damage lands or not, and again from its landed damage; Sweeping Strikes' copied hit 12723 never rolls it and its normalized hit
   26654 rolls it once.
 - Sources: Warcraft Logs reports uploaded after the 2026-11-14 02:00 UTC hotfix; report codes not recorded
 - Game build: not recorded
 - Date: 2026-11-14
 - Pull request: #1012
 - Later count: Windfury Totem Rank 3's attack power, §Count of the 2026-12-05 logs
+- Later count: Execute, §Count of the 2026-11-21 to 2026-12-04 reports
 
 Only clean Windfury hits count: the parent hit has no grant of its own, and nothing else happens within 150 ms. Each
 child is counted in its own measured lag window. The same window on parents with no Windfury hit expects 0.3 grants, and
@@ -42,14 +43,12 @@ it and Seal of Wisdom hear melee abilities through their rows, the Windfury hit 
 Totem hit read 0 of 64 (white swings 2,663 of 3,921). A Windfury hit, then Seal of Command, then a Windfury hit read 0
 of 29, which the 100 ms cooldown blocks.
 
-Execute and Sweeping Strikes, per landed or cast hit:
+Sweeping Strikes, per landed or cast hit:
 
-| Reading                             | Measured                                           | Expected                              |
-| ----------------------------------- | -------------------------------------------------- | ------------------------------------- |
-| Windfury hit after a landed Execute | 267 of 846 (31.6%)                                 | the cast and its damage each roll     |
-| Windfury hit after a dodged Execute | 35 of 185 (18.9%), the cast logging its own attack |                                       |
-| Sweeping Strikes' copied hit 12723  | 0 of 490                                           | never                                 |
-| Whirlwinds with a 26654, one struck | 63 of 119                                          | 44.8 if it never rolled, 56.5 if once |
+| Reading                             | Measured  | Expected                              |
+| ----------------------------------- | --------- | ------------------------------------- |
+| Sweeping Strikes' copied hit 12723  | 0 of 490  | never                                 |
+| Whirlwinds with a 26654, one struck | 63 of 119 | 44.8 if it never rolled, 56.5 if once |
 
 Ranks 1 and 2 add no attack power, as EV-0008 reads it. Rank 3's hit adds 246 attack power.
 
@@ -76,3 +75,27 @@ The method is EV-0268 §Method.
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | Windfury Totem Rank 3 hit 10610, Cat Form       | +246 attack power on 220 of 220; with no extra attack power 55 of 220; any X in [240, 252] fits |
 | Windfury Totem Rank 3 hit 10610, Dire Bear Form | +246 attack power on 88 of 88; with no extra attack power 19 of 88; any X in [244, 252] fits    |
+
+## Count of the 2026-11-21 to 2026-12-04 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), 1,500 warrior streams on disk drawn at random from the
+  1,383 reports after hotfix push 114313 that hold an Overpower (EV-0272), too many to list
+- Game build: not recorded; every report starts after hotfix push 114313 (2026-11-20 23:47 UTC), and the hotfix each
+  player ran is not recorded
+- Date: 2026-11-21 to 2026-12-04
+- Pull request: #1437
+
+A parent is an Execute's damage 20647 or a landed Mortal Strike, Bloodthirst or Heroic Strike of the warrior, standing
+alone and under the totem as in EV-0008 §Count of the 2026-11-14 to 2026-12-02 reports. It procs when a Windfury
+Totem hit logs up to 110 ms after it. A killing blow is left out, since no totem hit lands on a dead target. Each
+warrior's chance q is its own on the landed Mortal Strikes, Bloodthirsts and Heroic Strikes (20 or more); one roll
+predicts q, two rolls 1 − (1 − q)^2.
+
+| Parent                   | Parents | Procs | One roll | Two rolls |
+| ------------------------ | ------: | ----: | -------: | --------: |
+| Execute, damage landed   |  15,433 | 5,196 |  2,702.8 |   4,896.9 |
+| Execute, damage avoided  |   1,522 |   269 |    259.7 |     471.4 |
+| Mortal Strike and others |  43,727 | 7,685 |          |           |
+
+The cast attack rolls the totem on every Execute at a landed special's chance, so it always lands, and the landed
+damage rolls it again.

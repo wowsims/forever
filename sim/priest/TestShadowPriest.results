@@ -100,6 +100,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestShadowPriest-AllItems-ArcaniteDragonling-16022"
+ value: {
+  dps: 902.88331
+  tps: 658.73884
+  dtps: 5.8528
+  hps: 100.48974
+ }
+}
+dps_results: {
  key: "TestShadowPriest-AllItems-ArenaGrandMaster-19024"
  value: {
   dps: 892.70959

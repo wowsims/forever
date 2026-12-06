@@ -91,6 +91,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRetribution-AllItems-ArcaniteDragonling-16022"
+ value: {
+  dps: 974.1479
+  tps: 784.09345
+  dtps: 6.42232
+  hps: 40.84635
+ }
+}
+dps_results: {
  key: "TestRetribution-AllItems-ArenaGrandMaster-19024"
  value: {
   dps: 950.65466
@@ -2347,6 +2356,15 @@ dps_results: {
   tps: 776.17437
   dtps: 5.37133
   hps: 40.03563
+ }
+}
+dps_results: {
+ key: "TestRetribution-AllItems-Treant'sBane-18538"
+ value: {
+  dps: 916.42073
+  tps: 752.23611
+  dtps: 6.91829
+  hps: 45.58773
  }
 }
 dps_results: {

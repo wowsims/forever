@@ -83,6 +83,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFrost-AllItems-ArcaniteDragonling-16022"
+ value: {
+  dps: 850.78815
+  tps: 772.06577
+ }
+}
+dps_results: {
  key: "TestFrost-AllItems-ArenaGrandMaster-19024"
  value: {
   dps: 841.18031

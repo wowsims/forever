@@ -100,6 +100,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtection-AllItems-ArcaniteDragonling-16022"
+ value: {
+  dps: 392.50132
+  tps: 1212.79216
+  dtps: 329.80845
+  hps: 33.43267
+ }
+}
+dps_results: {
  key: "TestProtection-AllItems-ArgentAvenger-13246"
  value: {
   dps: 374.38814

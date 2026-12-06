@@ -46,6 +46,11 @@ Virtual for the results tables and `ui/ui-kit/VirtualList/`, react-i18next (`<Tr
 carries markup) and Zustand. Styling is Tailwind utilities, co-located `ui-*` classes and `data-*` state attributes, all
 in `ui/STYLING.md`; there is no SCSS or Bootstrap.
 
+Markup a kit component already draws uses that component. A bordered box is `Box` (`ui/ui-kit/Box/`, the `border` token
+and `p-2` by default), not `border border-border p-2` written out; a card or tile checks `InfoCard`, `RunCard` and
+`ContentBlock` first. Two pieces that look alike but work differently, a card that is a button and a tile that is a
+radio, keep their own markup rather than share a component with an option for each.
+
 A few facts that shape the code: several classes have one spec page (`mage/dps`, `hunter/dps`), there are no glyphs,
 `en` is the only locale, talents are three trees with tier and prerequisite rules (the picker lets a point be taken back
 anyway and marks what that breaks, see `references/talents.md`), and there is no raid sim UI.
