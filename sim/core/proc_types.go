@@ -73,7 +73,7 @@ type ProcTypeInfo struct {
 	HearsCountedSwings bool
 	Outcome            HitOutcome
 	RequireDamageDealt bool
-	// The hit must deal damage or come from a spell with a DoT; see ProcTrigger.
+	// The hit must deal damage or come from a spell with a DoT. See ProcTrigger.
 	RequireDamageComponent bool
 	Unsupported            []string // named bits the decoder does not model, empty when supported
 }

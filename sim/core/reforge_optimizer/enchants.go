@@ -122,9 +122,9 @@ func (o *reforgeOptimizer) buildEnchantModel(weights core.UnitStats) (*lpVariabl
 //   - The part of a rating's melee, ranged and spell percents that all three channels share counts
 //     once under the rating when the rating carries EP, otherwise under each channel.
 //   - A channel's percent beyond that shared part, and any other percent with a root rating, counts
-//     under its own key when that key carries EP. Otherwise it falls back to EP through the rating:
-//     for a channel, what the rating is worth beyond the channels' weights; for any other percent,
-//     the rating's full worth.
+//     under its own key when that key carries EP. Otherwise it falls back to EP through the rating. For a channel
+//     that EP is what the rating is worth beyond the channels' weights, and for any other percent it is the
+//     rating's full worth.
 //   - One rating's fallbacks count once, as the largest, under the rating's key.
 //   - A channel falls back only where core.RatingChannels.ChannelHasEPFallback allows it for epChannels, the
 //     channel percents the spec shows.

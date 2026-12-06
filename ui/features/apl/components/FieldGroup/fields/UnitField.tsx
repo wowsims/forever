@@ -20,7 +20,7 @@ export interface UnitFieldProps {
 	unitSet: UNIT_SET;
 }
 
-/** Two `UnitValue`s are the same unit; the display fields around the reference are deliberately not compared. */
+/** Two `UnitValue`s are the same unit, and the display fields around the reference are deliberately not compared. */
 const sameUnit = (a: UnitValue, b: UnitValue) => UnitReference.equals(a.value || UnitReference.create(), b.value || UnitReference.create());
 
 /** A `UnitValue`'s icon, class colour and text as an option; `submenu` files it under a category or owner. */
@@ -43,7 +43,7 @@ const renderUnit = ({ value: unit, label }: ChoiceOption<UnitValue>) => (
 /**
  * The unit a field points at.
  *
- * The option list follows unit metadata, which is where pets and targets come from; the selected
+ * The option list follows unit metadata, which is where pets and targets come from. The selected
  * label is re-resolved on every render, so a pet that gains a name updates without a store write.
  */
 export const UnitField = ({ player, config, unitSet }: UnitFieldProps) => {

@@ -24,7 +24,7 @@ export interface SimRunActionsProps {
 
 /**
  * Stat weights, the actions features register and Simulate, on one row: in the run card, where it wraps, or in the dock
- * below `lg`. Mounted once, because `SimulateAction` holds whether its run is going; off while the sim loads.
+ * below `lg`. Mounted once, because `SimulateAction` holds whether its run is going. It is off while the sim loads.
  */
 export const SimRunActions = ({ host, sim, wrap = false, className }: SimRunActionsProps) => {
 	const { status } = useSimStatus(sim);
@@ -56,7 +56,7 @@ export interface SimRunCardProps {
 	/** Null on the render that builds the containers it is constructed from. */
 	host: SimHostObject<any> | null;
 	sim: Sim;
-	/** At the top of the card; the dock carries them itself below `lg`. */
+	/** At the top of the card. The dock carries them itself below `lg`. */
 	actions?: ReactNode;
 }
 

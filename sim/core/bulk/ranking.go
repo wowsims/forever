@@ -101,7 +101,7 @@ func validateBulkSimFinish(options *proto.SimOptions) string {
 }
 
 // The request's own setting, which validateBulkSimFinish has checked: its Target ±, else its iteration count. The ranking's
-// cap, BulkRankingMaxIterations or lower, holds over the count and over the Target ±; the setting's Max and the cap a
+// cap, BulkRankingMaxIterations or lower, holds over the count and over the Target ±. The setting's Max and the cap a
 // precision request carries in its iterations go unread.
 func bulkRankingFinish(options *proto.SimOptions, maxIterations int32) rankingFinish {
 	if core.IsPrecisionRun(options) {

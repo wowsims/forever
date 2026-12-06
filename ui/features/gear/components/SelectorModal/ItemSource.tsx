@@ -13,7 +13,7 @@ export interface ItemSourceProps {
 	/** An enchant passes its own item's id and its sources, and has no faction restriction. */
 	item: Pick<Item, 'id' | 'sources'> & Partial<Pick<Item, 'factionRestriction'>>;
 	sim: Sim;
-	/** The character's side, whose quests and vendors show; omit it to show both sides'. */
+	/** The character's side, whose quests and vendors show. Omit it to show both sides'. */
 	faction?: Faction;
 }
 

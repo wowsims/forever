@@ -474,7 +474,7 @@ func ScanEnchantsTable(rows *sql.Rows) (dbc.Enchant, error) {
 }
 
 // The highest item level of an item outside the Season of Discovery range that applies or teaches the
-// enchant's spell; 0 where every such item is level 1, as the Forever enchant scrolls are.
+// enchant's spell, or 0 where every such item is level 1, as the Forever enchant scrolls are.
 func enchantLvl(spellItemLevel int) int {
 	if spellItemLevel > 1 {
 		return spellItemLevel

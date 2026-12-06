@@ -35,7 +35,7 @@ export interface BulkWeaponFreeze {
 }
 
 export interface BulkSettingsViewProps {
-	/** The top results control above Simulate Batch; null with power tools off. */
+	/** The top results control above Simulate Batch, or null with power tools off. */
 	topResults: ReactNode;
 	combinationsCount: ReactNode;
 	canRun: boolean;

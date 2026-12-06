@@ -16,7 +16,7 @@ let sim: Sim;
 
 const seedPlayerSlice = () => seedKeyed(store, 'players', STORE_KEY, { v: zeroVersions(PLAYER_FIELDS) } as never);
 
-/** Anything the store notices as a player change; the rule does not care which field. */
+/** Anything the store notices as a player change. The rule does not care which field. */
 const changePlayer = () => patchKeyed(store, 'players', STORE_KEY, {}, ['talentsString']);
 
 const makePlayer = (overrides: Partial<Record<string, unknown>> = {}) =>

@@ -7,7 +7,7 @@ const ICONS: Record<BulkSetupKind, IconName> = { gear: 'shirt', talents: 'book',
 
 const BULK_SETUP_KINDS: readonly BulkSetupKind[] = ['gear', 'talents', 'rotation', 'settings'];
 
-/** A build's four parts by kind, each its name or "Current ..." for the running one; null leaves the part out. */
+/** A build's four parts by kind, each its name or "Current ..." for the running one. Null leaves the part out. */
 export type BulkSetupLabels = Readonly<Record<BulkSetupKind, string | null>>;
 
 export interface BulkSetupLabelProps {

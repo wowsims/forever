@@ -29,7 +29,7 @@ export interface BulkBuildReference {
 	bonusStats: Stats;
 	/** By the live professions. */
 	isEnchanter: boolean;
-	/** The live settings, which the current settings sim; null until the sim is ready. */
+	/** The live settings, which the current settings sim. It is null until the sim is ready. */
 	settings: SavedSettings | null;
 }
 
@@ -42,7 +42,7 @@ export interface BulkBuildRequest {
 	candidates: readonly BulkGearSetup[];
 	/** The setup the baseline stands for: on the reference request the one that wears the live gear, if any. */
 	baselineSetup: BulkGearSetup | null;
-	/** Null on the reference request, which keeps the live gear; only a ticked Current bundle has one. */
+	/** Null on the reference request, which keeps the live gear. Only a ticked Current bundle has one. */
 	baselineGear: Gear | null;
 	override: BulkBuildOverride;
 }
@@ -56,7 +56,10 @@ interface BulkBuildGroup {
 }
 
 interface BulkBuildPlan {
-	/** Each bundle that does not run, by stored index, with the earlier running bundle it sims the same as; -1 is the Current bundle. */
+	/**
+	 * Each bundle that does not run, by stored index, with the earlier running bundle it sims the same as.
+	 * The index -1 is the Current bundle.
+	 */
 	sameAs: ReadonlyMap<number, number>;
 	groups: readonly BulkBuildGroup[];
 }
@@ -341,7 +344,7 @@ export const bulkPlanRuns = ({ groups }: BulkBuildPlan, encounters: readonly Bul
 export const bulkRunningPlans = (plans: readonly BulkBundlePlan[], { sameAs }: BulkBuildPlan): BulkBundlePlan[] =>
 	plans.filter(({ bundle }) => !sameAs.has(bundle.index));
 
-/** `plans` are the ones that run, as `bulkRunningPlans` gives them; `topResults` is the batch's, 0 for All. */
+/** `plans` are the ones that run, as `bulkRunningPlans` gives them, and `topResults` is the batch's, 0 for All. */
 export const bulkBuildsCount = (plans: readonly BulkBundlePlan[], runs: readonly BulkBuildRun[], encounters: number, topResults: number): BulkBuildsCount => {
 	const requests = runs.flatMap(run => run.requests);
 	const iterations = requests.map(request => estimateBulkSimIterations(request.candidates.length, topResults || request.candidates.length));

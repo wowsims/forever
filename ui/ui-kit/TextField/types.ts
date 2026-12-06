@@ -13,7 +13,7 @@ export interface TextCodec<V> {
 export type TextFieldCommit = 'blur' | 'input' | { debounceMs: number };
 
 /**
- * A field renders a `Field` root only for a label, description, layout or clear button; without
+ * A field renders a `Field` root only for a label, description, layout or clear button. Without
  * any of them it is the bare `<input>`. `className` and `testId` land on the outermost element
  * either way, and on a bare field `inputTestId` wins over `testId`.
  */
@@ -22,7 +22,7 @@ export interface TextFieldProps<V> extends FieldFrameProps, ControlledProps<V> {
 	commit?: TextFieldCommit;
 	/** Sizes the input to its text, at least 3 characters wide. */
 	autosize?: boolean;
-	/** A clear button inside the input while it holds text; it commits empty text. */
+	/** A clear button inside the input while it holds text. It commits empty text. */
 	clear?: { label: string };
 	placeholder?: string;
 	autoComplete?: 'on' | 'off';
@@ -47,6 +47,6 @@ export type StringFieldProps = Omit<TextFieldProps<string>, 'codec' | 'commit' |
 export type NumberListFieldProps = Omit<TextFieldProps<Array<number>>, 'codec' | 'commit' | 'autosize'>;
 
 export type SearchFieldProps = Omit<TextFieldProps<string>, 'codec' | 'commit' | 'autosize'> & {
-	/** Commits once typing pauses this long; without it every keystroke commits. */
+	/** Commits once typing pauses this long. Without it every keystroke commits. */
 	debounceMs?: number;
 };

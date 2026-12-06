@@ -26,7 +26,7 @@ interface SweepView {
 	overlaid: ReadonlyArray<string>;
 }
 
-/** The stat sweep's runs and history while its dialog is open; a run still going when it unmounts is cancelled. */
+/** The stat sweep's runs and history while its dialog is open. A run still going when it unmounts is cancelled. */
 export const useStatSweep = () => {
 	const sim = useSim();
 	const player = usePlayer();

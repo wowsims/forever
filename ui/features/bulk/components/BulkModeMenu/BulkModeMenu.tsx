@@ -10,7 +10,10 @@ import { useBulkMode } from '../../hooks/useBulkMode';
 import { setBulkMode } from '../../model/mode';
 
 export interface BulkModeMenuViewProps {
-	/** The batch tab, which opens the menu on mouseover, on a tap and from the keyboard; a click opens the tab in its mode. */
+	/**
+	 * The batch tab, which opens the menu on mouseover, on a tap and from the keyboard. A click opens the tab in its
+	 * mode.
+	 */
 	tab: ReactElement;
 	onPick: (mode: BulkMode) => void;
 }

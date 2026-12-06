@@ -212,7 +212,7 @@ export const translatePlayerSpec = (playerSpec: PlayerSpec<any>): string => {
  */
 
 // The spec page template is identical for every spec, so class/spec are not baked in as
-// data-class/data-spec attributes; derive them from the URL. Data attributes are kept as a
+// data-class/data-spec attributes. Derive them from the URL. Data attributes are kept as a
 // fallback for any caller that isn't served from a real spec URL.
 export const extractClassAndSpecFromDataAttributes = (): { className: string; specName: string } | null => {
 	const base = import.meta.env.BASE_URL || '/';

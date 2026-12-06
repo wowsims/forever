@@ -902,7 +902,7 @@ func init() {
 }
 
 // Registers an item effect whose proc runs at the procs per minute the item's chance-on-hit entry states
-// for spellID, since the game files state none; while the entry states none it registers nothing. The
+// for spellID, since the game files state none, and it registers nothing while the entry states none. The
 // rate goes in overrides.WeaponProcs, never in a Spells PPM override: the entry carries only the first,
 // while the generator's missing-effect check counts either as a rate.
 func newEntryRateItemEffect(itemID int32, spellID int32, apply func(character *core.Character, ppm float64)) {

@@ -16,7 +16,7 @@ import { PresetGroupPicker, usePresetFilterPhase } from '../PresetGroupPicker';
 
 export interface PresetConfigurationPickerViewProps {
 	builds: ReadonlyArray<PresetBuild>;
-	/** Parallel to `builds`; null until the sim is ready. */
+	/** Parallel to `builds`, and null until the sim is ready. */
 	active: ReadonlyArray<boolean> | null;
 	ready: boolean;
 	phases: ReadonlyArray<Phase>;

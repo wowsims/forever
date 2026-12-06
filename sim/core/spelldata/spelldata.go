@@ -46,7 +46,7 @@ type Spell struct {
 	CastTimeMs int32
 
 	// SpellDuration.Duration through SpellMisc.DurationIndex. -1 is the game files' permanent aura and
-	// is kept as it is; Duration() turns it into core.NeverExpires.
+	// is kept as it is, and Duration() turns it into core.NeverExpires.
 	DurationMs int32
 
 	// SpellRange.RangeMin_0 / RangeMax_0. A nonzero minimum is the dead zone on a charge.
@@ -158,7 +158,7 @@ type Spell struct {
 	ProcHint core.ProcHint
 
 	// Whether one roll of the damage is divided evenly among the targets hit, baked in at generation.
-	// No column states it; the tooltip reads "split between", "divided up evenly" or "$s1 total ...
+	// No column states it, but the tooltip reads "split between", "divided up evenly" or "$s1 total ...
 	// damage".
 	SplitsDamage bool
 
@@ -212,7 +212,7 @@ type Effect struct {
 	BaseLevel, MaxLevel int16
 
 	// EffectVariance, the full width of the roll: a spell-school hit or a heal lands within
-	// Variance/2 of its whole amount, power included (DirectVariance); any other effect rolls
+	// Variance/2 of its whole amount, power included (DirectVariance). Any other effect rolls
 	// |BasePoints| * Variance/2 either side of the base points, a physical hit rounded to a whole
 	// number, plus the per-level gain (Min, Max). Zero on an effect that does not roll.
 	Variance float64
@@ -261,7 +261,7 @@ type Effect struct {
 
 // One SpellPower row: what the spell costs and out of which bar.
 type Power struct {
-	// SpellPower.PowerType. Rage is on a 0-1000 bar, so PowerCost divides it; the rest are stated in
+	// SpellPower.PowerType. Rage is on a 0-1000 bar, so PowerCost divides it. The rest are stated in
 	// whole points.
 	Type dbcenums.PowerType
 

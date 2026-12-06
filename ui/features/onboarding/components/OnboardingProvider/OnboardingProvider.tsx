@@ -16,7 +16,7 @@ export interface TourRun {
 }
 
 interface OnboardingState {
-	/** The run's number: 0 for the one that opened by itself, each restart one more; null while closed. */
+	/** The run's number: 0 for the one that opened by itself, each restart one more, and null while closed. */
 	run: number | null;
 	openFirst: () => void;
 	restart: () => void;
@@ -26,7 +26,7 @@ interface OnboardingState {
 
 const OnboardingContext = createContext<OnboardingState | null>(null);
 
-/** Opens the tour again from its first card; undefined outside an `OnboardingProvider`. */
+/** Opens the tour again from its first card, or is undefined outside an `OnboardingProvider`. */
 export const useOnboardingRestart = (): (() => void) | undefined => use(OnboardingContext)?.restart;
 
 export interface OnboardingProviderProps {
@@ -59,15 +59,15 @@ export const OnboardingProvider = ({ storage, storageKey, children }: Onboarding
 };
 
 export interface OnboardingOutletProps {
-	/** The page is ready to be toured; the tour waits for it. */
+	/** The page is ready to be toured, and the tour waits for it. */
 	ready: boolean;
-	/** Opens the tour by itself on a first visit; when false it opens only when asked. */
+	/** Opens the tour by itself on a first visit, and when false it opens only when asked. */
 	autoOpen: boolean;
 	/** Draws the running tour. A new run (a restart) remounts it at its first card. */
 	renderTour: (run: TourRun) => ReactNode;
 }
 
-/** Where the running tour is drawn; nothing outside an `OnboardingProvider`. Opens it by itself once the page is first ready, unless a tour has ended before or `autoOpen` is off. */
+/** Where the running tour is drawn, which is nothing outside an `OnboardingProvider`. It opens the tour by itself once the page is first ready, unless a tour has ended before or `autoOpen` is off. */
 export const OnboardingOutlet = ({ ready, autoOpen, renderTour }: OnboardingOutletProps) => {
 	const state = use(OnboardingContext);
 	const run = state?.run ?? null;

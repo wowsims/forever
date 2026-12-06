@@ -12,7 +12,7 @@ import type { ChoiceFieldProps, ChoiceOption } from './types';
 import { flattenChoices, hasSubmenus, optionAnchorProps } from './utils';
 
 /**
- * One choice among options, on Base UI's `Select`; options filed under submenus open as a menu.
+ * One choice among options, on Base UI's `Select`. Options filed under submenus open as a menu.
  *
  * The select and the menu compare an option's position in the flat list, never its value: `equals`
  * alone decides which option `value` selects, so a number enum and a message compare alike, and an

@@ -8,7 +8,7 @@ interface ImporterOptions {
 	/** Leads the title. */
 	icon?: ImportExportIconSpec;
 	allowFileUpload?: boolean;
-	/** The text is a link, which a plain box takes; a data file gets the code box. */
+	/** The text is a link, which a plain box takes. A data file gets the code box. */
 	holdsLink?: boolean;
 	/** The text is one line, which a one-line field takes in place of a box. */
 	singleLine?: boolean;

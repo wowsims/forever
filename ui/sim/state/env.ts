@@ -13,7 +13,7 @@ export interface Env {
 		// Absolute URL of the page, used as the base when resolving a stored
 		// (possibly relative) settings link.
 		readonly href: string;
-		// Host name of the page; 'localhost' means the local Go server.
+		// Host name of the page, where 'localhost' means the local Go server.
 		readonly hostname: string;
 		setHash(hash: string): void;
 	};

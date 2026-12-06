@@ -318,7 +318,7 @@ func (t *typer) valueOf(n node) *proto.APLValue {
 	return nil
 }
 
-// Each of nodes as a value of the vals of op, and or or; false when any fails, after typing them all.
+// Each of nodes as a value of the vals of op, and or or. The bool is false when any fails, after typing them all.
 func (t *typer) values(op string, nodes []node) ([]*proto.APLValue, bool) {
 	out := make([]*proto.APLValue, len(nodes))
 	ok := true

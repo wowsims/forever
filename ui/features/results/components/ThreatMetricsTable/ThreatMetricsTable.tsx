@@ -31,7 +31,7 @@ const threatGroups = (resultData: SimResultData): Array<Array<ActionMetrics>> =>
 /**
  * The per-action threat table. Threat is a first-class metric here — TPS decides who tanks — so it
  * gets its own tab rather than the per-column threat tooltips the damage table carries. The table is
- * mounted only while `showThreatMetrics` is on; nothing inside it re-checks that.
+ * mounted only while `showThreatMetrics` is on, and nothing inside it re-checks that.
  */
 export const ThreatMetricsTable = () => {
 	const { resultData, rows } = useActionRows(threatGroups);

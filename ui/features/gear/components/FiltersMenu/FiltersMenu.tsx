@@ -62,18 +62,18 @@ export interface FiltersMenuViewProps {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	filters: DatabaseFilters;
-	/** Hands over an edit; the caller applies it to the current filters and stores the result. */
+	/** Hands over an edit. The caller applies it to the current filters and stores the result. */
 	onFiltersChange: (edit: (filters: DatabaseFilters) => void) => void;
 	armorTypes: ReadonlyArray<ArmorType>;
 	weaponTypes: ReadonlyArray<WeaponType>;
 	rangedWeaponTypes: ReadonlyArray<RangedWeaponType>;
-	/** The areas, mob types and creature groups some item has a bonus in or against; picking one narrows the list to those items. */
+	/** The areas, mob types and creature groups some item has a bonus in or against. Picking one narrows the list to those items. */
 	areaTypes: ReadonlyArray<AreaType>;
 	mobTypes: ReadonlyArray<MobType>;
 	creatureFamilies: ReadonlyArray<CreatureFamily>;
-	/** The stats some item carries, by itself or with a random suffix; picking several narrows the list to the items with all of them. */
+	/** The stats some item carries, by itself or with a random suffix. Picking several narrows the list to the items with all of them. */
 	itemStats: ReadonlyArray<Stat>;
-	/** The qualities on offer; picking several narrows the list to the items of any of them. */
+	/** The qualities on offer. Picking several narrows the list to the items of any of them. */
 	itemQualities: ReadonlyArray<ItemQuality>;
 	canDualWield: boolean;
 	/** The player's race's faction, which names the faction filter's default option. */

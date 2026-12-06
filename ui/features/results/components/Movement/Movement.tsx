@@ -210,7 +210,7 @@ export interface MovementViewProps {
 	run: MovementRun | null;
 	/** The name drawn under the target in the middle. */
 	targetName: string;
-	/** The movement tab is open; playback holds while it is not. */
+	/** The movement tab is open, and playback holds while it is not. */
 	active: boolean;
 }
 

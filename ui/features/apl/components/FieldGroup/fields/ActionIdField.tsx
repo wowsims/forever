@@ -37,7 +37,7 @@ const sameActionId = (a: ActionId | undefined, b: ActionId | undefined) => (a ==
  * Two things it does beyond binding a choice field:
  *
  * - **The option list is asynchronous and follows a unit.** `getActionIDs` reads the metadata of
- *   whatever `unitRefField` points at; the effect's cleanup is what discards a stale await, and the
+ *   whatever `unitRefField` points at. The effect's cleanup is what discards a stale await, and the
  *   dependency array is what stops a rotation edit that leaves the unit alone re-reading anything.
  *   A metadata *notification* still forces a refetch, because metadata is mutated in place.
  * - **A selection the list does not contain still shows.** It becomes an extra option, and an id

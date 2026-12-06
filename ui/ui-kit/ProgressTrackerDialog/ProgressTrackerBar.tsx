@@ -17,7 +17,10 @@ export interface ProgressTrackerBarProps {
 	label?: string;
 	title?: string;
 	readout?: string;
-	/** The time left, on a line under the bar; null holds that line empty until there is an estimate. Omit for no line. */
+	/**
+	 * The time left, on a line under the bar. Null holds that line empty until there is an estimate. Omit for no
+	 * line.
+	 */
 	secondsRemaining?: number | null;
 	className?: ClassValue;
 	testId?: string;

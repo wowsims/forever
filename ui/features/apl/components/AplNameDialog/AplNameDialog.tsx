@@ -13,7 +13,7 @@ export interface AplNameDialogProps {
 	confirmLabel?: string;
 	placeholder?: string;
 	defaultValue?: string;
-	/** Names already taken; typing one of them blocks the confirm button. */
+	/** Names already taken. Typing one of them blocks the confirm button. */
 	existingNames: Array<string>;
 	onSubmit: (name: string) => void;
 	/** Closed without submitting — how a freshly created placeholder undoes itself. */

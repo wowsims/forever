@@ -29,7 +29,7 @@ export interface LanesDecision {
 	/** Ascending. */
 	leave: readonly number[];
 	end: boolean;
-	/** Sizes the progress bar, and a one-lane run counts only the blocks that start below it; 0 counts every block. */
+	/** Sizes the progress bar, and a one-lane run counts only the blocks that start below it. 0 counts every block. */
 	projectedIterations: number;
 	/** Ends the run with this error. */
 	error?: ErrorOutcome;
@@ -65,15 +65,15 @@ interface RunLanesOptions<B> {
 	laneRequest: (lane: number) => RaidSimRequest;
 	/** Per lane. */
 	maxIterations: number;
-	/** Block `k` runs this many iterations from iteration `k·blockIterations`; `ROUND_BLOCK_ITERATIONS` without it. */
+	/** Block `k` runs this many iterations from iteration `k·blockIterations`, or `ROUND_BLOCK_ITERATIONS` without it. */
 	blockIterations?: number;
 	/**
 	 * The progress bar's total until the first decision: exact or an upper bound, as a fraction shown against a lower total
-	 * is held. A one-lane run counts only the blocks that start below it; 0 counts every block.
+	 * is held. A one-lane run counts only the blocks that start below it. 0 counts every block.
 	 */
 	initialTotal: number;
 	/**
-	 * Until round 0 is decided, the bar's total as the sums of every block that has reported forecast it, counted or not;
+	 * Until round 0 is decided, the bar's total as the sums of every block that has reported forecast it, counted or not.
 	 * 0 keeps the total it had.
 	 */
 	forecast?: (dps: Sums, hps: Sums) => number;
@@ -85,7 +85,7 @@ interface RunLanesOptions<B> {
 	 */
 	decide: (round: number, live: readonly number[], blocks: readonly B[], workerIndex: number) => Promise<LanesDecision>;
 	onProgress: (progress: LanesProgress) => void;
-	/** Hears true before lane 0's presim runs and false once it is done; nothing when there is nothing to presim. */
+	/** Hears true before lane 0's presim runs and false once it is done, and nothing when there is nothing to presim. */
 	onPresim?: (running: boolean) => void;
 	/**
 	 * The worker every decision goes to. Without it a decision goes to the worker whose block completed the round, which

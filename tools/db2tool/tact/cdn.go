@@ -6,7 +6,7 @@
 // Blizzard's version service (https://<region>.version.battle.net/<product>/
 // versions and /cdns) names the current build and the CDN hosts. Configs,
 // archive indexes and loose files come from <host>/<path>/{config,data}/
-// <xx>/<yy>/<hash>; a file that lives inside an archive is an HTTP range read
+// <xx>/<yy>/<hash>. A file that lives inside an archive is an HTTP range read
 // out of data/<xx>/<yy>/<archive>. The CDN serves no archive-group index for
 // this product (404), so the per-archive .index files are merged in memory.
 //

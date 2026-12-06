@@ -30,7 +30,10 @@ export const withIconUrl = (unit: UnitModel, resolved?: ResolvedIcon): UnitValue
 	iconUrl: typeof unit.iconUrl === 'string' ? unit.iconUrl : resolved?.iconUrl,
 });
 
-/** The icon, text and reference one unit shows as; a caller labelling many units passes the heal target slots it read once. */
+/**
+ * The icon, text and reference one unit shows as. A caller labelling many units passes the heal target slots it read
+ * once.
+ */
 export const refToValue = (ref: UnitReference | undefined, player: Player<any>, targetUI: boolean | undefined, healTargets?: Array<number>): UnitModel => {
 	if (!ref || ref.type == UnitType.Unknown) {
 		return { value: ref, icon: targetUI ? 'bullseye' : 'user', text: targetUI ? label('current_target') : label('self') };
@@ -79,7 +82,10 @@ export interface UnitOptionModel {
 	submenu?: Array<UnitModel | string>;
 }
 
-/** The unit set's options, each with the text, icon and colour it displays with; a pet's icon may still be an `ActionId` to resolve. */
+/**
+ * The unit set's options, each with the text, icon and colour it displays with. A pet's icon may still be an `ActionId`
+ * to resolve.
+ */
 export const unitOptionModels = (unitSet: UNIT_SET, player: Player<any>): Array<UnitOptionModel> => {
 	const set = unitSets[unitSet];
 	const includesHealingTargets = unitSet !== 'self_and_pets';

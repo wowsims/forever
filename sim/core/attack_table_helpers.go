@@ -97,7 +97,7 @@ func (unit *Unit) MultiplyDamageVersus(source ActionID, mult float64, mobTypes .
 }
 
 // Multiplies the crit damage the unit deals to every defender of the mob types on top of the damage
-// multiplier; 1/mult takes it back off. The source is the item or spell the combat log names for it.
+// multiplier. Passing 1/mult takes it back off. The source is the item or spell the combat log names for it.
 func (unit *Unit) MultiplyCritDamageVersus(source ActionID, mult float64, mobTypes ...proto.MobType) {
 	unit.changeVersus(source, mobTypes,
 		func(at *AttackTable) { at.CritMultiplier *= mult },

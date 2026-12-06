@@ -13,9 +13,9 @@ import type { SimHostObject } from '../individual_sim_ui';
 import { SIM_TOUR_STEPS, type SimTourContext } from './sim_tour';
 
 export interface SimOnboardingProps {
-	/** Null until the shell has built it; the tour waits for it. */
+	/** Null until the shell has built it. The tour waits for it. */
 	host: SimHostObject<any> | null;
-	/** The sim has loaded; the tour waits for it. */
+	/** The sim has loaded. The tour waits for it. */
 	simReady: boolean;
 }
 

@@ -177,7 +177,7 @@ func TestStatSweepLanesThroughRoundDecideArePlainSims(t *testing.T) {
 	}
 }
 
-// A Target ± sweep reports its target throughout, no ± before its first decision and the widest ± of its lanes after; a
+// A Target ± sweep reports its target throughout, no ± before its first decision and the widest ± of its lanes after. A
 // fixed sweep reports neither.
 func TestStatSweepProgressCarriesTheWidestErrorOfTheLanes(t *testing.T) {
 	for name, request := range furySweeps() {

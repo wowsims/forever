@@ -77,7 +77,7 @@ export interface MatrixCell {
 	result: TopGearResult;
 	/** DPS over the reference's, in percent of its DPS: the current gear's, or the encounter's best set's when the batch did not sim the current setup. */
 	gainPct: number;
-	/** The set's place in the encounter's ranking, 1 for its best; null on the current gear's row. */
+	/** The set's place in the encounter's ranking, 1 for its best, or null on the current gear's row. */
 	rank: number | null;
 	tint: GainTint;
 	/** The encounter's highest DPS, the current gear's included. */
@@ -92,7 +92,7 @@ export interface MatrixRow {
 	rotation: BulkRotationSetup;
 	gearSetup: BulkGearSetup | null;
 	settings: BulkPlayerSettingsSetup | null;
-	/** One per column; null where the encounter did not rank the set. */
+	/** One per column, with null where the encounter did not rank the set. */
 	cells: Array<MatrixCell | null>;
 }
 

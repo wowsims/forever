@@ -6,7 +6,7 @@
 // (root → encoding → .idx → data.NNN → BLTE), .dbd definitions and the
 // community listfile are fetched/cached over plain HTTPS. The game files'
 // DBCache.bin hotfixes for the extracted build are applied to the decoded
-// rows; --dbcache <file> pins specific cache files instead of the default
+// rows, and --dbcache <file> pins specific cache files instead of the default
 // scan and --no-hotfixes disables the overlay. --carry-hotfixes also applies
 // the given caches of older builds (rules in README.md). Encrypted sections are
 // decrypted with every TACT key the game files ship, the server pushed into

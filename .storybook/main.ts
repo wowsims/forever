@@ -7,7 +7,7 @@ const here = import.meta.dirname;
 const config: StorybookConfig = {
 	framework: {
 		name: '@storybook/react-vite',
-		// builder-vite loads ./vite.config.mts by default; that config carries the site build's
+		// builder-vite loads ./vite.config.mts by default. That config carries the site build's
 		// plugins (specPages, watchAndRun, checker), so Storybook gets a config of its own.
 		options: { builder: { viteConfigPath: path.join(here, 'vite.config.ts') } },
 	},

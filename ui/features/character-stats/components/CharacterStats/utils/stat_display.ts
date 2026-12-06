@@ -84,6 +84,6 @@ export const bonusStatClass = (bonusStatValue: number): string => {
 /** The melee crit cap reads the other way round: over the cap is bad. */
 export const critCapClass = (capDelta: number): string => (capDelta === 0 ? 'text-white' : TONE_TEXT[capDelta > 0 ? 'negative' : 'positive']);
 
-/** Crit immunity is short-of-cap, so a positive delta is the bad one; zero is tested to two decimals. */
+/** Crit immunity is short-of-cap, so a positive delta is the bad one, and zero is tested to two decimals. */
 export const critImmunityClass = (capDelta: number): string =>
 	capDelta.toFixed(2) === '0.00' ? 'text-white' : TONE_TEXT[capDelta > 0 ? 'negative' : 'positive'];

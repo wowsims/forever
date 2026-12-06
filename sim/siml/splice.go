@@ -1011,7 +1011,7 @@ func (m *rotationModel) locate(path []any) (spliceTarget, string) {
 }
 
 // Why no edit changes element k of list when it is a variable a used file brings, which the panel's JSON lists after
-// the file's own; "" for any other element.
+// the file's own, or "" for any other element.
 func (m *rotationModel) usedVariable(list *spliceList, k any) string {
 	i, ok := pathIndex(k, len(list.slots)+len(m.used))
 	if list != m.own[0] || !ok || i < len(list.slots) {

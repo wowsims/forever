@@ -83,7 +83,7 @@ const targetMetrics = (displayMetrics: EpTargetMetrics): StatWeightsTargetMetric
 ];
 
 // An iteration count of 0 leaves the sim's own setting in charge. A target starts every stat at 1,000 iterations
-// whatever the count, and applies to the shown metrics' EP; with none shown, the sim targets DPS EP alone.
+// whatever the count, and applies to the shown metrics' EP. With none shown, the sim targets DPS EP alone.
 export const precisionRunOptions = (
 	{ precisionMode, iterations, target, maxIterationMultiplier }: PrecisionSettings,
 	displayMetrics: EpTargetMetrics,

@@ -14,7 +14,7 @@ interface BulkEncounterResultRow {
 	label: string;
 	durationLabel: string;
 	bestDps: string;
-	/** The best set's gain over the current gear, signed, with its percentage; null when the best set is the current gear or was not compared with it. */
+	/** The best set's gain over the current gear, signed, with its percentage, or null when the best set is the current gear or was not compared with it. */
 	gain: string | null;
 }
 

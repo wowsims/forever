@@ -59,7 +59,7 @@ export interface ItemListToolbarViewProps {
 	/** The filters dialog. The filters button renders only beside one. */
 	filtersMenu?: ReactNode;
 	onOpenFilters?: () => void;
-	/** How many filters narrow the list; above zero, the filters button shows it. */
+	/** How many filters narrow the list. Above zero, the filters button shows it. */
 	activeFilters?: number;
 	phase: number;
 	onPhaseChange: (phase: number) => void;

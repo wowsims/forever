@@ -29,21 +29,21 @@ export interface BulkCompareTableCell {
 export interface BulkCompareTableRow {
 	key: string;
 	label: string;
-	/** A Builds set's talent setup; null shows none. */
+	/** A Builds set's talent setup, or null to show none. */
 	talents: string | null;
-	/** A Builds set's rotation; null shows none. */
+	/** A Builds set's rotation, or null to show none. */
 	rotation: string | null;
-	/** A Builds set's settings; null shows none. */
+	/** A Builds set's settings, or null to show none. */
 	settings: string | null;
-	/** A Builds set's gear setup, or "Current gear" on the current gear's row; null shows none. */
+	/** A Builds set's gear setup, or "Current gear" on the current gear's row, or null to show none. */
 	gear: string | null;
 	/** A named bundle's set: its name shows in place of the four parts, which its tooltip lists. */
 	bundle: string | null;
 	/** A Gear-mode set's lines under its name: the items it wears where the current gear wears something else. */
 	changes: readonly string[];
-	/** A Builds set's enchants that differ from its gear set's own, each as "Slot: Enchant"; empty shows no count. */
+	/** A Builds set's enchants that differ from its gear set's own, each as "Slot: Enchant". An empty list shows no count. */
 	enchants: readonly string[];
-	/** One per column; null where the encounter did not rank the set. */
+	/** One per column, with null where the encounter did not rank the set. */
 	cells: ReadonlyArray<BulkCompareTableCell | null>;
 }
 

@@ -74,7 +74,7 @@ export interface ReforgeOptimizerModel {
 	updateGear(gear: Gear): Promise<Stats>;
 	computeReforgeSoftCaps(baseStats: Stats): StatCap[];
 	fromProto(proto: ReforgeSettings): void;
-	/** Applies a preset build's partial settings; see ReforgeSettingsState.applyPreset. */
+	/** Applies a preset build's partial settings. See ReforgeSettingsState.applyPreset. */
 	applyPresetSettings(proto: ReforgeSettings): void;
 	applyDefaults(): void;
 }

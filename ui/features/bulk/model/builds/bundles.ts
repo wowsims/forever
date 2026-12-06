@@ -43,7 +43,7 @@ export interface CurrentBundle {
 	bonusStats: Stats;
 	talentsString: string;
 	rotation: APLRotation;
-	/** Null until the sim is ready; a current settings part then matches only another current one. */
+	/** It is null until the sim is ready, and a current settings part then matches only another current one. */
 	settings: SavedSettings | null;
 }
 

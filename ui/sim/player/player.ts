@@ -170,7 +170,7 @@ export class UnitMetadata {
 		return this.talents.slice();
 	}
 
-	/** The order of the unit's APL menu groups, by full path; a group not listed follows them. */
+	/** The order of the unit's APL menu groups, by full path. A group not listed follows them. */
 	getMenuGroupOrder(): Array<string> {
 		return this.menuGroupOrder.slice();
 	}
@@ -750,7 +750,7 @@ export class Player<SpecType extends Spec> {
 			this.setProfession2(newProfessions[1] || Profession.ProfessionUnknown);
 		});
 	}
-	// Skill ranks in profession1 and profession2; 0 is the maximum.
+	// Skill ranks in profession1 and profession2, where 0 is the maximum.
 	setProfessionRanks(prof1Rank: number, prof2Rank: number) {
 		const current = this.slice();
 		const changed = [...(prof1Rank != current.prof1Rank ? ['prof1Rank' as const] : []), ...(prof2Rank != current.prof2Rank ? ['prof2Rank' as const] : [])];
@@ -869,7 +869,7 @@ export class Player<SpecType extends Spec> {
 		const debuffs = this.sim.raid.getDebuffs();
 
 		// The value is spell 14325's, which HuntersMarkValue in sim/core/debuffs_auto_gen.go states.
-		// Nothing exports that value to TypeScript, so this is the second place to change;
+		// Nothing exports that value to TypeScript, so this is the second place to change.
 		// TestHuntersMarkOnTheCharacterSheetMatchesTheSim holds the two together.
 		if (debuffs.huntersMark) {
 			debuffStats = debuffStats.addStat(Stat.StatRangedAttackPower, 90);

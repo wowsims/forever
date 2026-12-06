@@ -393,7 +393,7 @@ type failure struct {
 
 // The tokens of each statement (SPEC.md §3.1). A statement continues while a bracket is open, and, unless it is a
 // header, onto a later line indented deeper than its first, with no blank line between, that does not itself start
-// with a header; comment lines never decide. A when line ends at the first : that ends a line.
+// with a header. Comment lines never decide. A when line ends at the first : that ends a line.
 func statementsOf(tokens []token, blank map[int]bool, lines *lineMap) [][]token {
 	var out [][]token
 	i := 0
