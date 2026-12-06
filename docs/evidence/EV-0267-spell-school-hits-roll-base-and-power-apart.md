@@ -182,6 +182,42 @@ likely would put about 104 on 43. Absorb shields log their full amount when appl
 2600 ± 650 (17548, 860 events) averages 2,610 and rank 3's 900 ± 225 (7242, 368) 902, both inside their
 spread; their ends are too thin to read. The rage potions log whole rage, which cannot show the roll.
 
+## Count of the 2026-11-30 to 2026-12-06 druid logs
+
+- Sources: local combat logs of one level 60 druid, 2026-11-30 19:09 to 2026-12-06 09:35 (`WoWCombatLog-113026_190926`
+  to `WoWCombatLog-120626_072032`), with the StatLedger addon file for spell power
+- Game build: 1.60.1.71139 to the 2026-12-05 14:53 login, then 1.60.1.71309 after that relog; hotfix state not
+  recorded. 547 of the 549 hits are on 71139 and 2 on 71309.
+- Date: 2026-11-30 to 2026-12-06
+- Pull request: #1423
+
+The count takes the non-crit direct hits of Wrath rank 8, Starfire rank 6 and Moonfire rank 10 on targets whose damage
+matched the plain rule, with no outside debuff, no resist and no absorb, and none under Revelation; spell power is the
+ledger's. Each hit's log-likelihood is taken under four rolls of the amount, floor of the rolled amount: the whole
+amount rolled once (A), the base and the power part each rolled by ±variance/2 (C), a triangular roll, and the base alone (B).
+Rounding the amount instead of flooring it leaves A, C and the triangular roll within 2.0 of these.
+
+| Spell         | Hits | A (whole) |        C | Triangular | B (base alone) |
+| ------------- | ---: | --------: | -------: | ---------: | -------------: |
+| Wrath         |  344 |  −1,234.8 | −1,171.4 |   −1,173.9 |       −2,491.1 |
+| Starfire      |  180 |    −910.3 |   −879.7 |     −880.2 |       −1,153.4 |
+| Moonfire, hit |   25 |     −91.3 |    −86.0 |      −85.7 |          −94.3 |
+| All three     |  549 |  −2,236.4 | −2,137.1 |   −2,139.8 |       −3,738.9 |
+
+C beats A on each spell (Wrath +63.4, Starfire +30.6, Moonfire +5.3). The triangular roll is 2.7 behind C over all
+three, because the base's share of the hit, 0.34 to 0.74, is too narrow to tell the two shapes apart. With the power
+part rolling ±k × variance/2, the likelihood over all three reads −3,738.9 at k 0, −2,498.0 at 0.5, −2,137.7 at 0.9,
+−2,137.1 at 1.0 (the best), −2,145.4 at 1.1 and −2,212.6 at 1.5; by spell the best k is 1.0 on Wrath, 0.9 on
+Starfire and 0.5 on Moonfire, whose likelihood moves 1.5 over the whole range from 0.25 to 1.5.
+
+The sd of the hit's offset from the base's middle, over half the variance, by the base's share a:
+
+| Spell         |     a | Hits |            sd |  C sd |  A sd |
+| ------------- | ----: | ---: | ------------: | ----: | ----: |
+| Wrath         | 0.343 |  276 | 0.412 ± 0.018 | 0.428 | 0.577 |
+| Starfire      | 0.597 |  143 | 0.420 ± 0.025 | 0.416 | 0.577 |
+| Moonfire, hit | 0.742 |   23 | 0.416 ± 0.063 | 0.454 | 0.577 |
+
 ## Open
 
 - The power part reads wider than ±variance/2 on Shadow Bolt (k0 1.18 [1.10, 1.26]), Incinerate (1.17
