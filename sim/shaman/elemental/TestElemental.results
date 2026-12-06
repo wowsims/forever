@@ -97,6 +97,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestElemental-AllItems-ArcaniteDragonling-16022"
+ value: {
+  dps: 923.33343
+  tps: 821.71289
+ }
+}
+dps_results: {
  key: "TestElemental-AllItems-ArenaGrandMaster-19024"
  value: {
   dps: 901.47055
@@ -1961,6 +1968,13 @@ dps_results: {
  value: {
   dps: 901.47055
   tps: 812.29806
+ }
+}
+dps_results: {
+ key: "TestElemental-AllItems-Treant'sBane-18538"
+ value: {
+  dps: 864.77563
+  tps: 780.61336
  }
 }
 dps_results: {

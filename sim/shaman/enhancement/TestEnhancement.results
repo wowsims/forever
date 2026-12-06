@@ -91,6 +91,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestEnhancement-AllItems-ArcaniteDragonling-16022"
+ value: {
+  dps: 1046.08929
+  tps: 751.32421
+  dtps: 9.44242
+  hps: 20.21472
+ }
+}
+dps_results: {
  key: "TestEnhancement-AllItems-ArenaGrandMaster-19024"
  value: {
   dps: 1020.67443
@@ -1897,6 +1906,15 @@ dps_results: {
   tps: 744.36154
   dtps: 8.92874
   hps: 20.29944
+ }
+}
+dps_results: {
+ key: "TestEnhancement-AllItems-Treant'sBane-18538"
+ value: {
+  dps: 1023.15432
+  tps: 747.68351
+  dtps: 9.02867
+  hps: 27.50083
  }
 }
 dps_results: {

@@ -49,6 +49,10 @@ var ExtraSpells = []Extra{
 	// creature's spells are on the server, so no row links them.
 	{SpellID: 13168, Reason: "Chicken Fury, cast by the Battle Chicken (creature 8836) that Gnomish Battle Chicken 13166 summons", Source: "EV-0241"},
 	{SpellID: 23060, Reason: "Battle Squawk, cast by the Battle Chicken (creature 8836) that Gnomish Battle Chicken 13166 summons", Source: "EV-0241"},
+	// The spells the Arcanite Dragonling (creature 12473) casts, which Arcanite Dragonling's 19804 summons; a
+	// creature's spells are on the server, so no row links them.
+	{SpellID: 9658, Reason: "Flame Buffet, cast by the Arcanite Dragonling (creature 12473) that Arcanite Dragonling 19804 summons", Source: "EV-0270"},
+	{SpellID: 8873, Reason: "Flame Breath, cast by the Arcanite Dragonling (creature 12473) that Arcanite Dragonling 19804 summons", Source: "EV-0270"},
 	{SpellID: 1311703, Reason: "Seal of Command's Echo for Unsealed Wrath; the talent's tooltip names only Echo of Fury", Source: "Spell 1311703"},
 	{SpellID: 1311704, Reason: "Seal of Righteousness's Echo for Unsealed Wrath; the talent's tooltip names only Echo of Fury", Source: "Spell 1311704"},
 	{SpellID: 1311705, Reason: "Seal of Justice's Echo for Unsealed Wrath; the talent's tooltip names only Echo of Fury", Source: "Spell 1311705"},
