@@ -15,17 +15,24 @@
 
 ## Method
 
-Each warrior wearer's own events in the fights whose gear lists the item. A trigger is a landed event: a damaging
-special's damage event with a hit, crit, block, blocked crit or glance, and for a special that deals no damage the
-debuff it puts up (applied, stacked or refreshed: Sunder Armor, Rend, Concussion Blow, Disarm, and Taunt as the
-control). A trigger counts as answered when the item's event follows on the same target inside the window: the Frost
-damage 330 to 500 ms after (Iceblade Hacker's 0.4 s travel), Dreadfrost Saber's and Force Imbued's damage −80 to
-500 ms, an extra attack −80 to 80 ms. The background is the same window 1 s later. Wide windows catch the proc of a
-white swing near the trigger, which is why Taunt reads above its background on the damage procs.
+Each warrior wearer's own events in the fights whose gear lists the item. A trigger is a landed event:
+
+- A damaging special's damage event with a hit, crit, block, blocked crit or glance.
+- For a special that deals no damage, the debuff it puts up (applied, stacked or refreshed).
+
+The debuffs are Sunder Armor, Rend, Concussion Blow and Disarm, with Taunt as the control. A trigger counts as answered
+when the item's event follows on the same target inside the window:
+
+- The Frost damage: 330 to 500 ms after (Iceblade Hacker's 0.4 s travel).
+- Dreadfrost Saber's and Force Imbued's damage: −80 to 500 ms.
+- An extra attack: −80 to 80 ms.
+
+The background is the same window 1 s later. Wide windows catch the proc of a white swing near the trigger, which is why
+Taunt reads above its background on the damage procs.
 
 ## Counts
 
-Answered share, then background, in percent; n is the triggers counted.
+Answered share, then background, in percent. The number in brackets is the triggers counted.
 
 | Trigger               | Iceblade Hacker     | Dreadfrost Saber    | Force Imbued Gauntlets | Ironfoe              | Hand of Justice       |
 | --------------------- | ------------------- | ------------------- | ---------------------- | -------------------- | --------------------- |
@@ -40,19 +47,33 @@ Answered share, then background, in percent; n is the triggers counted.
 | Main-hand white swing | 90.4 / 4.6 (11,606) | 88.7 / 23.5 (8,155) | 95.7 / 11.2 (10,833)   | 11.5 / 0.53 (23,581) | 3.07 / 0.15 (446,104) |
 
 Iceblade Hacker and Dreadfrost Saber answer a special that deals no damage about as often as Revenge, Shield Slam and
-Heroic Strike. Ironfoe and Hand of Justice answer it at a quarter or less of their share on a damaging special, apart
-from Hand of Justice's Disarm on 251 triggers. Force Imbued Gauntlets
-reads 14 points above its background on Sunder Armor and 22 on Rend's 120, against 9 on Taunt and 79 on Revenge: the
-white swings its wide window catches, not a proc of its own.
+Heroic Strike. Ironfoe and Hand of Justice answer it at a quarter or less of their share on a damaging special. Hand of
+Justice's Disarm on 251 triggers is the exception. Force Imbued Gauntlets reads this far above its background:
 
-Ironfoe is both rolled and an extra attack, so these counts do not tell which of the two keeps it off; Hand of Justice is
-both as well.
+- 14 points on Sunder Armor.
+- 22 points on Rend's 120.
+- 9 points on Taunt.
+- 79 points on Revenge.
+
+The Sunder Armor and Rend readings are the white swings its wide window catches, not a proc of its own.
+
+Ironfoe is both rolled and an extra attack, so these counts do not tell which of the two keeps it off. Hand of Justice
+is both as well.
 
 ## Rogues
 
-The same count on the rogue wearers of Iceblade Hacker, in the fights whose gear puts it in the main hand: Garrote 93.9 /
-12.1 (33), Kidney Shot 68.2 / 9.1 (22), Rupture 73.3 / 20.0 (15), against Sinister Strike 78.3 / 25.3 (3,152) and
-Eviscerate 66.4 / 11.5 (547). No Death Mark landing falls in these fights.
+The same count on the rogue wearers of Iceblade Hacker, in the fights whose gear puts it in the main hand, reads:
+
+- Garrote 93.9 / 12.1 (33).
+- Kidney Shot 68.2 / 9.1 (22).
+- Rupture 73.3 / 20.0 (15).
+
+Against those, Sinister Strike and Eviscerate read:
+
+- Sinister Strike 78.3 / 25.3 (3,152).
+- Eviscerate 66.4 / 11.5 (547).
+
+No Death Mark landing falls in these fights.
 
 ## Reports
 

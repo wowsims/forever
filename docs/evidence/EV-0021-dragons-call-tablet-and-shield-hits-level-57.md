@@ -15,9 +15,9 @@
 | Procs        | 70, from 647 landed damaging melee hits |
 | Shortest gap | 0.12 s, so no internal cooldown         |
 
-The rate is the same on white hits, Shield Slam and Revenge. Rend and Concussion Blow applications, Rend ticks and damage
-shields never proc it, so only a hit that deals damage rolls. An Auto Shot from a hunter procced it too. The chance on a
-spell hit is unmeasured here; EV-0131 measures it, with the ranged and off-hand rates.
+The rate is the same on white hits, Shield Slam and Revenge. Rend and Concussion Blow applications, Rend ticks and
+damage shields never proc it, so only a hit that deals damage rolls. An Auto Shot from a hunter procced it too. The
+chance on a spell hit is unmeasured here. EV-0131 measures it, with the ranged and off-hand rates.
 
 ## Dragon's Call (10847)
 
@@ -29,13 +29,13 @@ spell hit is unmeasured here; EV-0131 measures it, with the ranged and off-hand 
 | Cooldown            | 45 s: shortest gaps 44.94, 45.03 and 45.16 s, and none of 73 hits in the last 5 s of a cooldown procced        |
 | Shield Slam         | 1 proc in 50 landed outside the cooldown, about 9.5 expected; that one shares its millisecond with a white hit |
 
-Revenge, Heroic Strike, Cleave and Victory Rush proc it at the same rate as white hits, and so do Rend and Concussion Blow
-applications. Misses, dodges and parries do not. In the sim, 400 runs of 300 s gave 18.98% per landed hit outside the
-cooldown and a shortest gap of 45.000 s.
+Revenge, Heroic Strike, Cleave and Victory Rush proc it at the same rate as white hits, and so do Rend and Concussion
+Blow applications. Misses, dodges and parries do not. In the sim, 400 runs of 300 s gave 18.98% per landed hit outside
+the cooldown and a shortest gap of 45.000 s.
 
 ## Weapon procs and the shield hits
 
-Fiery Blaze is counted on the three Warcraft Logs reports and Dragon's Call on the level 57 log; the pull request does
+Fiery Blaze is counted on the three Warcraft Logs reports, and Dragon's Call on the level 57 log. The pull request does
 not say which logs hold the other rows.
 
 | Proc                                | Kind           | Shield Slam                        | Shield Bash       | Thunder Clap | White hits  |
@@ -46,15 +46,15 @@ not say which logs hold the other rows.
 | Dreadfrost Saber (274603)           | equip aura     | 60 of 105, and 54 of 80 in EV-0012 | 7 of 8 in EV-0012 |              | 208 of 311  |
 | Highborne Research Tablet (260205)  | equip aura     | about 11%                          |                   |              | about 10%   |
 
-Dragon's Call's one Shield Slam proc shares its millisecond with a white hit. Non-damaging Sunder Armor, Concussion
-Blow and Rend applications proc Fiery Blaze and Dragon's Call; Rend ticks proc neither.
+Dragon's Call's one Shield Slam proc shares its millisecond with a white hit. Non-damaging Sunder Armor, Concussion Blow
+and Rend applications proc Fiery Blaze and Dragon's Call. Rend ticks proc neither.
 
 ## The Emerald Dragon Whelp (8776) and Acid Spit (9591)
 
 - Count: §Count of the 2026-11-21 to 2026-11-26 reports
 
-The log has 40 summons that read the same health, armor and attack power while the owner's attack power ran from 981 to
-1383, and its health, armor and Acid Spit fit the creature values for level 57. The whelp never crits: one crit in 96
+The log has 40 summons that read the same health, armor and attack power. The owner's attack power ran from 981 to 1383.
+The whelp's health, armor and Acid Spit fit the creature values for level 57. The whelp never crits: one crit in 96
 landed swings and none in 82 spits.
 
 | Reading                            | Log (level 57 owner)                                                                                                                                                              | Sim                                                                                                                                           |
@@ -70,10 +70,10 @@ landed swings and none in 82 spits.
 | Swings per summon                  | 2.94                                                                                                                                                                              | not rerun since the whelp became level 57, glances by target level and walks in                                                               |
 | Damage per summon                  | 665 (clean full summons)                                                                                                                                                          | not rerun since the whelp became level 57, glances by target level and walks in                                                               |
 
-No swing lands inside a cast that reaches its end, so a spit's hardcast holds the swing and the whelp swings only as it
+No swing lands inside a cast that reaches its end, so a spit's hardcast holds the swing. The whelp swings only as it
 arrives and in the waits between casts.
 
-The Dragon's Call rate is an override row on the trigger row 10847, and the Acid Spit row 9591 is added by hand, since a
+The Dragon's Call rate is an override row on the trigger row 10847. The Acid Spit row 9591 is added by hand, since a
 creature's spells are on the server and no row links it.
 
 ## Count of the 2026-11-21 to 2026-11-26 reports
@@ -95,9 +95,9 @@ creature's spells are on the server and no row links it.
 - Date: 2026-11-21 to 2026-11-26
 - Pull request: #1250
 
-Normal hits before armor (`unmitigatedAmount`) on targets of level 60 and below, with no debuff that lowers the whelp's
-damage on it, as EV-0217 counts them. The whelp's melee and Acid Spit read the same at every owner level, so the whelp
-is level 57 whatever its owner's level.
+The table counts normal hits before armor (`unmitigatedAmount`) on targets of level 60 and below, as EV-0217
+counts them. A hit counts only with no debuff on the target that lowers the whelp's damage. The whelp's melee and Acid
+Spit read the same at every owner level, so the whelp is level 57 whatever its owner's level.
 
 | Owner level | Melee hits | Melee, 2nd percentile to highest, median | Acid Spit hits | Acid Spit mean |
 | ----------- | ---------- | ---------------------------------------- | -------------- | -------------- |
@@ -114,12 +114,17 @@ is level 57 whatever its owner's level.
 | Swing     | 2.0 s, 71 to 94 before armor; 0.73 of 2 s of the level 57 creature dps, 14% either side and rounded down, is 71 to 94 | 2.0 s at 0.73 of the level 57 creature dps, ±14%      |
 | Acid Spit | 249.7 mean at owner level 57 and 248.6 to 250.2 at the others; the row's 438.5% of the level 57 creature dps is 249.7 | the row's percent of the level 57 creature dps, 249.7 |
 
-The whelp's glancing follows the target's level alone; against targets 57 to 59 it reads 92.5%, 90.6% and 91.4% for
-paladin, rogue and warrior owners, so the owner's weapon skill plays no part. A landed swing glances 2% for each point
-of defense, 5 a level, the target has over 250, about a level 50 creature's skill. A glancing blow's damage is its
-logged amount over `unmitigatedAmount` times the target's armor factor at attacker level 57, armor / (armor + 5245);
-normal hits read 1.00 on the same factor at every target level from 48 to 60. The sim draws a glancing blow's share
-uniformly from the range fitted to each level's 5th to 95th percentile, and level 63, with 20 glances, takes level 62's.
+The whelp's glancing follows the target's level alone. Against targets 57 to 59 it reads 92.5%, 90.6% and 91.4% for
+paladin, rogue and warrior owners, so the owner's weapon skill plays no part.
+
+A landed swing glances 2% for each point of defense the target has over 250, at 5 a level. A defense of 250 is about a
+level 50 creature's skill.
+
+A glancing blow's damage is its logged amount over `unmitigatedAmount` times the target's armor factor at attacker level
+57, armor / (armor + 5245). Normal hits read 1.00 on the same factor at every target level from 48 to 60.
+
+The sim draws a glancing blow's share uniformly from the range fitted to each level's 5th to 95th percentile. Level 63,
+with 20 glances, takes level 62's range.
 
 | Target | Landed swings | Glancing | 2% a point over 250 | Glances | Share of a hit, median | 5th to 95th    | Sim range    |
 | ------ | ------------- | -------- | ------------------- | ------- | ---------------------- | -------------- | ------------ |
@@ -138,8 +143,8 @@ uniformly from the range fitted to each level's 5th to 95th percentile, and leve
 | 62     | 186           | 100%     | 100%                | 186     | 0.080                  | 0.000 to 0.180 | 0.01 to 0.18 |
 | 63     | 20            | 100%     | 100%                | 20      | 0.080                  | 0.016 to 0.195 | 0.01 to 0.18 |
 
-The rule reads 5 to 8 points under the logs against levels 56 to 59, the levels where the share of a hit starts to
-fall.
+The rule reads 5 to 8 points under the logs against levels 56 to 59. The share of a hit starts to fall at those
+levels.
 
 ## Count of the 2026-11-18 to 2026-11-27 reports
 
@@ -151,9 +156,9 @@ fall.
 - Date: 2026-11-18 to 2026-11-27
 - Pull request: #1277
 
-The method is EV-0226's §Method, with the Tablet's damage 1265634 as the proc. It is a missile, so the proc may follow
-within 1,200 ms, and no other landed hit may fall within 1,500 ms. A landing that deals no damage rolls nothing, as the
-mask's pairing of the harmful-spell bit with melee and ranged bits says (EV-0226).
+The method is EV-0226's §Method, with the Tablet's damage 1265634 as the proc. Spell 1265634 is a missile, so the proc
+may follow within 1,200 ms. No other landed hit may fall within 1,500 ms. A landing that deals no damage rolls nothing,
+as the mask's pairing of the harmful-spell bit with melee and ranged bits says (EV-0226).
 
 | Roll                                       | Procs | Rolls   |
 | ------------------------------------------ | ----- | ------- |

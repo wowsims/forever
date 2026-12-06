@@ -27,9 +27,13 @@ Threat over damage, before the stance multiplier, read from clean ThreatLog wind
 | Shield Slam adds twice the block value | at block value 28 the mean is 481.1 (n 28 and n 39) against 481.1 for 2 x and 453.4 for 1 x; the 27 to 28 step favours 2 x over block value + a flat 28 about ten to one |
 | Shield Slam, bonuses                   | Bastion applies to it and attack power does not (0.003 [-0.023, 0.029] a point), checked against the sheet's block value and attack power                                |
 
-The second protection warrior's logs over block values 40 to 48 confirm both rules: no hit above the 2 x block value
-ceiling in 205 hits (block value + 28 would leave 164 above it), and threat 178.10 [177.83, 178.38] (n 16). The override
-table summed the first log as 177.7 over damage from 223 to 400.
+The second protection warrior's logs over block values 40 to 48 confirm both rules.
+
+- Shield Slam's ceiling: no hit lands above the 2 x block value ceiling in 205 hits. Block value + 28 would leave 164
+  above it.
+- Shield Slam threat: 178.10 [177.83, 178.38] (n 16).
+
+The override table summed the first log as 177.7 over damage from 223 to 400.
 
 ## Shield Block's last charge
 
@@ -38,5 +42,5 @@ table summed the first log as 177.7 over damage from 223 to 400.
 | Spent auras that blocked 3 or 4 times (the warriors at 24 to 27 and 40 to 42) | two auras took 4 and 5 blocks; 6 of 204 spent auras blocked 3 to 4 times   |
 | Spent auras with extra blocks (the warrior at 41 to 43)                       | 20 of 556, the extra blocks 0 to 2 ms after the last charge (one at 24 ms) |
 
-The timing of those extra blocks against the aura's removal is #919's reading (EV-0047). Holy Shield spends charges on
+The timing of those extra blocks against the aura's removal is #919's reading (EV-0047). Holy Shield uses charges on
 blocks the same way but is not measured.

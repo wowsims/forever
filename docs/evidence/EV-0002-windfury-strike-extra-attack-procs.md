@@ -12,15 +12,19 @@
 - Later count: Execute, §Count of the 2026-11-21 to 2026-12-04 reports
 
 Only clean Windfury hits count: the parent hit has no grant of its own, and nothing else happens within 150 ms. Each
-child is counted in its own measured lag window. The same window on parents with no Windfury hit expects 0.3 grants, and
-parents that cannot proc the item themselves still show grants after their Windfury hit: Thrash Blade 5 of 91 against 1
-of 2,993, Hand of Justice 2 of 84 against 0 of 1,867. One protection warrior's raw logs from before the hotfix read
-Thrash Blade 1 of 264; the Windfury hit rolls weapon procs before the hotfix as well, from when it logs in its own
-damage line (about 2026-11-13 18:10 UTC; EV-0128).
+child is counted in its own measured lag window. On parents with no Windfury hit, the same window expects 0.3 grants.
+Parents that cannot proc the item themselves still show grants after their Windfury hit:
+
+- Thrash Blade: 5 of 91 against 1 of 2,993.
+- Hand of Justice: 2 of 84 against 0 of 1,867.
+
+One protection warrior's raw logs from before the hotfix read Thrash Blade 1 of 264.
+The Windfury hit rolls weapon procs before the hotfix as well, from when it logs in its own damage line (about
+2026-11-13 18:10 UTC, EV-0128).
 
 The extra attack procs below are counted per clean Windfury hit against per white swing. The white rates of Thrash Blade
-and Hack and Slash mix both hands' swings and drop the swings whose granted swing was avoided, so they read low; per
-main-hand hit the Windfury hit procs them at the white chance (EV-0128).
+and Hack and Slash mix both hands' swings and drop the swings whose granted swing was avoided. So their rates read low.
+Per main-hand hit, the Windfury hit procs Thrash Blade and Hack and Slash at the white chance (EV-0128).
 
 | Proc                 | Off the Windfury hit | Rate | White rate                            |
 | -------------------- | -------------------- | ---- | ------------------------------------- |
@@ -38,8 +42,8 @@ Paladin seals are counted the same way:
 | Seal of Righteousness | 32 of 38             | 1,503 of 1,948 |
 | Seal of Wisdom        | 23 of 47             | 1,173 of 2,721 |
 
-Seal of Command also read 24 of 101 when the parent hit had not procced it. Seal of Light was not measured;
-it and Seal of Wisdom hear melee abilities through their rows, the Windfury hit among them. Echo of Command off the
+Seal of Command also read 24 of 101 when the parent hit had not procced it. Seal of Light was not measured. Seal of
+Light and Seal of Wisdom hear melee abilities through their rows, the Windfury hit among them. Echo of Command off the
 Totem hit read 0 of 64 (white swings 2,663 of 3,921). A Windfury hit, then Seal of Command, then a Windfury hit read 0
 of 29, which the 100 ms cooldown blocks.
 
@@ -54,9 +58,10 @@ Ranks 1 and 2 add no attack power, as EV-0008 reads it. Rank 3's hit adds 246 at
 
 - Count: §Count of the 2026-12-05 logs
 
-Of the triggered hits that carry Not a Proc, the Seal of Command hit, Judgement of Command and Retaliation roll the totem
-at about a white swing's chance, and Windfury Weapon hits never roll it (EV-0008, §Count of the 2026-11-25 to
-2026-11-27 reports).
+Of the triggered hits that carry Not a Proc:
+
+- The Seal of Command hit, Judgement of Command and Retaliation roll the totem at about a white swing's chance.
+- Windfury Weapon hits never roll the totem (EV-0008, §Count of the 2026-11-25 to 2026-11-27 reports).
 
 - The Windfury hit takes armor as a white hit does, rolls the weapon special's table of miss, dodge, parry and crit, and
   never glances.
@@ -85,11 +90,11 @@ The method is EV-0268 §Method.
 - Date: 2026-11-21 to 2026-12-04
 - Pull request: #1437
 
-A parent is an Execute's damage 20647 or a landed Mortal Strike, Bloodthirst or Heroic Strike of the warrior, standing
-alone and under the totem as in EV-0008 §Count of the 2026-11-14 to 2026-12-02 reports. It procs when a Windfury
-Totem hit logs up to 110 ms after it. A killing blow is left out, since no totem hit lands on a dead target. Each
-warrior's chance q is its own on the landed Mortal Strikes, Bloodthirsts and Heroic Strikes (20 or more); one roll
-predicts q, two rolls 1 − (1 − q)^2.
+A parent is an Execute's damage 20647 or a landed Mortal Strike, Bloodthirst or Heroic Strike of the warrior. Parents
+are counted standing alone and under the totem as in EV-0008 §Count of the 2026-11-14 to 2026-12-02 reports. It procs
+when a Windfury Totem hit logs up to 110 ms after it. A killing blow is left out, since no totem hit lands on a dead
+target. Each warrior's chance q is its own on the landed Mortal Strikes, Bloodthirsts and Heroic Strikes (20 or more).
+One roll predicts q. Two rolls predict 1 − (1 − q)^2.
 
 | Parent                   | Parents | Procs | One roll | Two rolls |
 | ------------------------ | ------: | ----: | -------: | --------: |

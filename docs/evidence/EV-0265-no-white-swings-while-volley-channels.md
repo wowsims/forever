@@ -8,12 +8,18 @@
 - Date: 2026-11-11 to 2026-12-04
 - Pull request: #1419
 
-A channel runs from the hunter's Volley cast to the last Volley damage event within 7 s of it, which is where it ran out
-or was cut short. A channel counts when the hunter swung in the window of the same length just before the cast, so the
-hunter stood in melee as it began, and no other Volley of the hunter falls within 7 s of it. A swing is any Melee event
-of the hunter, either hand and any outcome. Each counted channel's swings during it are set against the windows of the
-same length before and after it. The 40 reports are those with the most counted channels among the hunter reports
-fetched up to 2026-12-04.
+A channel starts at the hunter's Volley cast. The channel ends at the last Volley damage event within 7 s of the cast,
+where the channel ran out or was cut short. A swing is any Melee event of the hunter, from either hand and with any
+outcome.
+
+When both of these are true, count the channel:
+
+- The hunter swung in the window of the same length just before the cast. That swing shows the hunter stood in melee
+  when the channel began.
+- No other Volley cast of the hunter falls within 7 s of the cast.
+
+Compare each counted channel's swings with the swings in the windows of the same length before and after the channel.
+The 40 reports are the hunter reports with the most counted channels, out of those fetched up to 2026-12-04.
 
 | Report           | Date       | Channels | Channel s | Swings before | Swings during | Swings after |
 | ---------------- | ---------- | -------: | --------: | ------------: | ------------: | -----------: |
@@ -59,4 +65,4 @@ fetched up to 2026-12-04.
 | 63xFBybH7AqDKwzt | 2026-11-21 |       23 |       108 |            26 |             0 |           10 |
 | **All 40**       |            | **1249** |  **5709** |      **3042** |         **1** |     **2128** |
 
-The one swing counted during a channel carries the cast's own time stamp.
+The one swing counted during a channel has the same time stamp as the cast.

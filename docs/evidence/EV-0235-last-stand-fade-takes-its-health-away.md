@@ -12,12 +12,12 @@
 ## Method
 
 The fade (`SPELL_AURA_REMOVED`) carries no health. The warrior's health comes from the advanced block of the events
-around it whose unit is the warrior: the last reading before the fade and the first after it, both within 3 s. The
-raise is the drop in maximum health, read from the first maximum below the one before the fade within 6 s, since the
-logged maximum can trail the fade by about 2 s while current health has already dropped. Each fade is sorted by which
-prediction the reading after it sits nearer: current health minus the raise (the loss), or current health capped at
-the lower maximum (the cap). A pair is clean when no damage or heal lands on the warrior between the two readings, and
-strictly clean when neither reading is itself one.
+around it whose unit is the warrior. The readings are the last one before the fade and the first after it, both within
+3 s. The logged maximum can trail the fade by about 2 s while current health has already dropped. So the raise is read
+from the first maximum below the one before the fade within 6 s. Each fade is sorted by
+which prediction the reading after it sits nearer. The predictions are current health minus the raise (the loss) and
+current health capped at the lower maximum (the cap). A pair is clean when no damage or heal lands on the warrior
+between the two readings. It is strictly clean when neither reading is itself one.
 
 ## Counts
 
@@ -29,10 +29,10 @@ strictly clean when neither reading is itself one.
 
 - 34 of the 77 match the loss to the point, 33 of the clean 56 and 26 of the strictly clean 38. No fade with health
   below the maximum ends at the cap.
-- The one fade nearer the cap runs the loss below 1: health was 251 under a raise of 578, the next hit is 10 with 9
+- The one fade nearer the cap runs the loss below 1. Health was 251 under a raise of 578. The next hit is 10 with 9
   overkill (health 1 before it), and the warrior dies.
 - A loss that would take health below 1 leaves 1: 422 of 3264 under a raise of 753 reads 1 of 3264 after the fade.
-- One tie is a warrior at full health, where the loss and the cap agree; the other reads after a heal halfway between
+- One tie is a warrior at full health, where the loss and the cap agree. The other reads after a heal halfway between
   the two.
 
 | Before the fade |                      After the fade | Raise |

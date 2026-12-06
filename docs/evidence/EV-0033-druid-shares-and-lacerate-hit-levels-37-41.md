@@ -29,7 +29,7 @@ The Ferocious Bite Ranks 2 and 3 reading of the same log is #933's (EV-0032).
 - Date: 2026-11-10
 - Pull request: #1287
 
-Each crit of 414647 is divided by the hit the same stacks, attack power and Rend and Tear give without a crit.
+Divide each crit of 414647 by the hit that the same stacks, attack power and Rend and Tear give without a crit.
 
 | Reading                                              | Measured                                                                                                                           |
 | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |

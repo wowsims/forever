@@ -13,10 +13,15 @@
 - Date: 2026-11-19 and 2026-11-21; the earlier logs 2026-11-13 to 2026-11-15
 - Pull request: #1175
 
-Each Lightning Bolt and Chain Lightning cast is read with the Maelstrom Weapon stacks, Maelstrom Ready! and
-Clearcasting as they stood before the cast, the cost field of its cast line, the mana it paid where the shaman's power
-fields allow, and the auras removed in its ms. A Lightning Bolt at five stacks is instant and free from Maelstrom
-Weapon alone. The Alterac Valley log holds no Lightning Bolt or Chain Lightning cast with Clearcasting up.
+Read each Lightning Bolt and Chain Lightning cast with the Maelstrom Weapon stacks, Maelstrom Ready! and Clearcasting as
+they stood before the cast. For each cast, read:
+
+- The cost field of its cast line.
+- The mana it paid, where the shaman's power fields allow.
+- The auras removed in its ms.
+
+A Lightning Bolt at five stacks is instant and free from Maelstrom Weapon alone. The Alterac Valley log holds no
+Lightning Bolt or Chain Lightning cast with Clearcasting up.
 
 Casts with Clearcasting up, 2026-11-19:
 
@@ -29,20 +34,23 @@ Casts with Clearcasting up, 2026-11-19:
 | Chain Lightning, five stacks, Maelstrom Ready! up  |                 5 |                  0 |
 | Chain Lightning, zero to four stacks               |                 2 |                 35 |
 
-The Chain Lightning row reads a charge as spent by the cast logged up to 5 ms before its removal; the one removal in
-the same millisecond as a Fire Nova cast, at three stacks, reads as kept by the per-cast listing, 3 kept and 34 spent.
-The Chain Lightning casts at five stacks with Clearcasting up logged a cost of 0 and paid none, and each took off
-Maelstrom Ready! with the stacks left in place. Without Clearcasting, 13 Chain Lightning casts with Maelstrom Ready! up
-logged the full 495 (median paid 493 where readable, n 8) and took off Maelstrom Ready! alone. The Lightning Bolt at
-three stacks that kept the charge, against both at four stacks spending it, is not explained.
+The Chain Lightning row reads a charge as used by the cast logged up to 5 ms before its removal. The one removal in the
+same millisecond as a Fire Nova cast, at three stacks, reads as kept by the per-cast listing. That listing gives 3 kept
+and 34 used. The Chain Lightning casts at five stacks with Clearcasting up logged a cost of 0 and paid none. Each took
+off Maelstrom Ready! with the stacks left in place. Without Clearcasting, 13 Chain Lightning casts with Maelstrom Ready!
+up logged the full 495 (median paid 493 where readable, n 8). Each took off Maelstrom Ready! alone. The Lightning Bolt
+at three stacks that kept the charge, against both at four stacks using it, is not explained.
 
-Maelstrom Ready! comes off with every Lightning Bolt cast at five stacks while it is up, together with the stacks: 99 casts without
-Clearcasting and 5 with it on 2026-11-19, 12 on 2026-11-21.
+Maelstrom Ready! comes off with every Lightning Bolt cast at five stacks while it is up, together with the stacks. That
+is 99 casts without Clearcasting and 5 with it on 2026-11-19, and 12 on 2026-11-21.
 
-Earlier logs read where it goes up and what else takes it off. A level 60 Dwarf Enhancement shaman with Maelstrom
-Weapon 5/5, Stratholme, 2026-11-13: it went up exactly at five stacks 179 of 179 times. A level 44 to 45 Enhancement
-shaman with Maelstrom Weapon 5/5, the night of 2026-11-13 to 2026-11-14: up at five stacks 168 of 169 times; Healing
-Wave and Lesser Healing Wave cast at five stacks took it off 9 of 9 times with the stacks left in place. The same shaman
-at levels 48 to 49 in Maraudon, 2026-11-15 (1.60.1.70938): up at five stacks 122 of 123 times; taken off by Lightning
-Bolt 92 times, Healing Wave 8 and Lesser Healing Wave 3, with the stacks left after the heals, and by the stacks running
-out 20 times.
+Earlier logs read where it goes up and what else takes it off.
+
+- Level 60 Dwarf Enhancement shaman, Maelstrom Weapon 5/5, Stratholme, 2026-11-13: it went up exactly at five stacks
+  179 of 179 times.
+- Level 44 to 45 Enhancement shaman, Maelstrom Weapon 5/5, the night of 2026-11-13 to 2026-11-14: up at five stacks 168
+  of 169 times. Healing Wave and Lesser Healing Wave cast at five stacks took it off 9 of 9 times, with the stacks left
+  in place.
+- Same shaman at levels 48 to 49 in Maraudon, 2026-11-15 (1.60.1.70938): up at five stacks 122 of 123 times. Taken off
+  by Lightning Bolt 92 times, Healing Wave 8 and Lesser Healing Wave 3, with the stacks left after the heals. Taken off
+  by the stacks running out 20 times.

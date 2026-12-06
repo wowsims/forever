@@ -13,8 +13,8 @@
 
 A cast counts when the druid's Clearcasting is removed 0 to 120 ms after it and Poised is up. Poised counts as used
 when its removal logs in the same window. The outcome is the cast's own damage event (hit, crit, glancing or block
-against miss, dodge or parry). The strict count takes only casts within 15 s of a Poised gain, since a Poised removal
-that is not logged leaves the buff looking up for minutes.
+against miss, dodge or parry). The strict count takes only casts within 15 s of a Poised gain. It does so because a
+Poised removal that is not logged leaves the buff looking up for minutes.
 
 | Cast with Clearcasting  | Poised used, strict | Poised used, all |
 | ----------------------- | ------------------- | ---------------- |
@@ -22,7 +22,7 @@ that is not logged leaves the buff looking up for minutes.
 | missed, dodged, parried | 0 / 4               | 0 / 12           |
 
 Run on casts without Clearcasting, the same method counts Poised used on 99.4 to 100% of Claw, Rake and Shred hits and
-avoided casts; an avoided cast using Poised is EV-0035's claim.
+avoided casts. An avoided cast using Poised is EV-0035's claim.
 
-The reports hold no Ravage, Pounce, Rip or Ferocious Bite cast with Clearcasting and Poised up; the sim applies the
+The reports hold no Ravage, Pounce, Rip or Ferocious Bite cast with Clearcasting and Poised up. The sim applies the
 rule to every cat ability Clearcasting makes free.

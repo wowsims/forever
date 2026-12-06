@@ -15,17 +15,17 @@
 
 ## Method
 
-A wearer is a player whose combatant info lists the item in the worn fights; runs that two players logged count once.
-A proc is one event of the proc spell's main event (its damage, its aura application or refresh, or its extra
-attack); same-target events of one millisecond from two hits count as two, an area proc's other targets as one.
+A wearer is a player whose combatant info lists the item in the worn fights. Runs that two players logged count once. A
+proc is one event of the proc spell's main event (its damage, its aura application or refresh, or its extra attack).
+Same-target events of one millisecond from two hits count as two, and an area proc's other targets count as one.
 
-Each rate comes from isolated hits: a landed hit with no other landed hit of the wearer within the proc's logging window
-(50 to 400 ms, from the gap between a proc and the hit before it), so each proc has one hit that can have rolled it.
-Only wearers with the item in the main hand (or the ranged slot) and no off-hand weapon count, by class: dual wielders
-log both hands' swings under one ability, and Druid forms swing the paw (feral wearers are left out). Casts that land
-without a damage event (Sunder Armor, Rend) count as hits; Shield Slam, Shield Bash, Shank and Thunder Clap roll no
-main-hand weapon proc and are left out (EV-0155). PPM = chance × 60 / the weapon's speed. Haste leaves the per-hit
-chance alone, since the rate is priced on the weapon's base speed.
+Each rate comes from isolated hits. An isolated hit is a landed hit with no other landed hit of the wearer within the
+proc's logging window. The window is 50 to 400 ms, from the gap between a proc and the hit before it. So each proc has
+one hit that can have rolled it. Only wearers with the item in the main hand (or the ranged slot) and no off-hand
+weapon count, by class. Dual wielders log both hands' swings under one ability. Druid forms swing the paw. Feral
+wearers are left out. Casts that land without a damage event (Sunder Armor, Rend) count as hits. Shield Slam, Shield
+Bash, Shank and Thunder Clap roll no main-hand weapon proc and are left out (EV-0155). PPM = chance × 60 / the weapon's
+speed. Haste leaves the per-hit chance alone, since the rate is priced on the weapon's base speed.
 
 Each rate is the pooled rate of its table, all its rows, rounded to the nearest 0.05 step. Ravager's is an owner
 ruling: it stays at 1 (pooled 0.94 [0.89, 1.00], its cast hits alone near 1.02).
@@ -95,13 +95,13 @@ Reports, every fight the item was worn in:
 ## Ironfoe
 
 Ironfoe's extra attacks log as 15494 (Fury of Forgewright), one `extraattacks` event of 2 per proc. Two
-protection warriors wore it in the main hand with a shield and no Hand of Justice, in Blackrock Spire, Dire Maul and
-Blackmaw Hold (BDFj9VNrfXhxwQT3, bzwY28XH6Vfc4Zpg; every fight). Hits are white swings, cast melee abilities and
-Windfury Totem hits; Shield Slam, Shield Bash, Thunder Clap and the swings within 600 ms after a proc are left out.
-Hits within 50 ms of each other form a group; a group of k hits on targets of one race has a 1 - (1 - p)^k chance to
-proc, and p is fitted per race by maximum likelihood (95% interval from the likelihood ratio). Targets are Orcs by
-name: Scarshield, Blackhand, Firebrand and Bloodaxe (not their worgs), Quartermaster Zigris, Overlord Wyrmthalak and
-Warchief Rend Blackhand. Groups that mix races (25 of 157 procs) are left out.
+protection warriors wore it in the main hand with a shield and no Hand of Justice. They wore it in Blackrock Spire,
+Dire Maul and Blackmaw Hold (BDFj9VNrfXhxwQT3, bzwY28XH6Vfc4Zpg; every fight). Hits are white swings, cast melee
+abilities and Windfury Totem hits. Shield Slam, Shield Bash, Thunder Clap and the swings within 600 ms after a proc are
+left out. Hits within 50 ms of each other form a group. A group of k hits on targets of one race has a 1 - (1 - p)^k
+chance to proc. Maximum likelihood fits p per race (95% interval from the likelihood ratio). Targets are Orcs by name:
+Scarshield, Blackhand, Firebrand and Bloodaxe (not their worgs), Quartermaster Zigris, Overlord Wyrmthalak and Warchief
+Rend Blackhand. Groups that mix races (25 of 157 procs) are left out.
 
 | Targets  | Hits  | Procs | Chance [95%]       | Log-likelihood below the best fit at 3% / 6% |
 | -------- | ----- | ----- | ------------------ | -------------------------------------------- |

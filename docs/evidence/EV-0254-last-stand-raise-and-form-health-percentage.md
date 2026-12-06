@@ -12,8 +12,8 @@
 ## Method
 
 Each cast the player makes carries their current and maximum health and their armor. A buff change reads off the last
-cast before it and the first cast after it, at most 8 s on either side; a pair whose maximum did not move between the
-two casts is left out, since the logged maximum can trail the change. Race comes from War Stomp casts (Tauren); the
+cast before it and the first cast after it, at most 8 s on either side. A pair whose maximum did not move between the
+two casts is left out, since the logged maximum can trail the change. Race comes from War Stomp casts (Tauren). The
 druids' talents and levels come from their combatantinfo.
 
 ## Last Stand
@@ -27,15 +27,19 @@ The raise is the change in maximum health over the lower of the two maximums, on
 
 The four changes off the share fall in windows where another maximum-health change landed between the two casts.
 
-Current health, on pairs at most 1.5 s apart on Tauren, matches the reading before plus the whole change to the point
-(within 12 health) in 4 of 32 pairs, and the reading before plus 30% of the lower maximum in none; the rest have damage
-or heals between the casts. On other races the whole change and 30% are the same number, and pairs match it within 0
-to 12 health on both application and fade.
+Current health, on pairs at most 1.5 s apart on Tauren:
+
+- It matches the reading before plus the whole change to the point (within 12 health) in 4 of 32 pairs.
+- It matches the reading before plus 30% of the lower maximum in none.
+- The rest of the pairs have damage or heals between the casts.
+
+On other races the whole change and 30% are the same number. Pairs match it within 0 to 12 health on both application
+and fade.
 
 ## Health percentage across Bear Form
 
-The pairs here are at most 2 s apart and have health below the maximum on both sides: 30 shifts over 9 druids. In 15,
-all Bear Form shifts of two druids at levels 22 and 35, the reading after the shift is the health percentage before it
-times the new maximum, within 10 health. Current health plus or minus the form's health matches 1 within 10, and
-that one matches the kept percentage too. The 11 Dire Bear Form shifts and the remaining 4 Bear Form shifts have
-damage or heals between the two casts.
+The pairs here are at most 2 s apart and have health below the maximum on both sides: 30 shifts over 9 druids. 15 of
+them are all the Bear Form shifts of two druids at levels 22 and 35. In them, the reading after the shift is the health
+percentage before it times the new maximum, within 10 health. Current health plus or minus the form's health matches 1
+within 10, and that one matches the kept percentage too. The 11 Dire Bear Form shifts and the remaining 4 Bear Form
+shifts have damage or heals between the two casts.

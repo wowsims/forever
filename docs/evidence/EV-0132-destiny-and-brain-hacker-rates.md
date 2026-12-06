@@ -15,26 +15,39 @@
 
 ## Method
 
-§Destiny's chance against haste counts this way. A proc is an application or refresh of Destiny's 17152 on the
-wearer. A hit is a landed, non-periodic damage event of the wearer with melee defense: white swings, melee abilities,
-and melee hits logged under a spell id the wearer logs no cast of (Execute's 20647, Judgement of Command, Seal of
-Righteousness, Sweeping Strikes' 26654, Windfury Totem hits). The rate per minute is the chance per hit times 60
-over the weapon's base speed of 3.6 s, so haste raises procs a minute without moving it.
+§Destiny's chance against haste counts this way. A proc is an application or refresh of Destiny's 17152 on the wearer. A
+hit is a landed, non-periodic damage event of the wearer with melee defense. A hit covers these:
 
-Each proc is credited to a hit by log order. Destiny's buff logs just before the damage of the hit that rolled it (497
-of 654 credited procs 0 to 1 ms before, the rest within 20 ms), so a buff goes to the first hit within 20 ms after it,
-else to the last hit within 20 ms before it (8 procs); 16 procs found no hit.
+- White swings.
+- Melee abilities.
+- Melee hits logged under a spell id the wearer logs no cast of:
+    - Execute's 20647
+    - Judgement of Command
+    - Seal of Righteousness
+    - Sweeping Strikes' 26654
+    - Windfury Totem hits
+
+The rate per minute is the chance per hit times 60 over the weapon's base speed of 3.6 s. So haste raises procs a
+minute without moving it.
+
+Credit each proc to a hit by log order. Destiny's buff logs just before the damage of the hit that rolled it. 497 of 654
+credited procs land 0 to 1 ms before, and the rest within 20 ms. A buff goes to the first hit within 20 ms after it.
+Otherwise it goes to the last hit within 20 ms before it (8 procs). 16 procs found no hit.
 
 ## Destiny
 
 - Count: §Count of the 2026-11-05 to 2026-11-19 reports
 - Rate: 1.05 PPM, observed
 
-867 procs on 13,701 rolling hits, 6 wearers, 9 runs, in the main hand: all hits 1.05 [0.96, 1.12]. The rate is all hits,
-which the one-hand white rate agrees with. Observed: every wearer is a warrior. One-hand white: 0.89 [0.67, 0.98], 121
-procs on 2,277 lone units, 6 wearers. Specials: 1.06 [0.64, 2.26], 39 procs on 616 lone units, 5 wearers. Two-roll
-abilities, priced as one roll: 2.01, 91 procs on 753 lone units. Direct: window [-20, 100] ms, median 0 ms, 98th
-percentile 0 ms, 184 isolated hits. Reports from 2026-11-13 to 2026-11-18.
+All hits read 1.05 [0.96, 1.12]: 867 procs on 13,701 rolling hits, 6 wearers, 9 runs, in the main hand. The rate is all
+hits, which the one-hand white rate agrees with. The rate is observed, since every wearer is a warrior.
+
+- One-hand white: 0.89 [0.67, 0.98], 121 procs on 2,277 lone units, 6 wearers.
+- Specials: 1.06 [0.64, 2.26], 39 procs on 616 lone units, 5 wearers.
+- Two-roll abilities, priced as one roll: 2.01, 91 procs on 753 lone units.
+- Direct: window [-20, 100] ms, median 0 ms, 98th percentile 0 ms, 184 isolated hits.
+
+The reports run from 2026-11-13 to 2026-11-18.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
@@ -45,9 +58,9 @@ fdj2MNckqQ3YDHmR 1-2; gcBkwTfAr76pHzba 1-3, 5; nX1qbatTzGZ3CAwB 1, 3-7; nhtYVjb7
 
 ## Destiny's chance against haste
 
-The chance per white swing shows no clear fall with haste, and the rate is priced on the base speed, as every weapon
-rate is. Each landed white swing is binned by the base speed over the time since the previous swing (0.5 to 1.1 times
-the base apart):
+The chance per white swing shows no clear fall with haste. The rate is priced on the base speed, as every weapon rate
+is. Bin each landed white swing by the base speed over the time since the previous swing (0.5 to 1.1 times the base
+apart):
 
 | Haste        | White swings | Procs | Chance | 95%         |
 | ------------ | ------------ | ----- | ------ | ----------- |
@@ -64,14 +77,18 @@ interval (1.29 PPM, -710.4).
 - Count: §Count of the 2026-11-06 to 2026-11-21 reports
 - Rate: 0.95 PPM, measured
 
-990 procs on 18,309 rolling hits, 9 wearers, 12 runs, in the main hand: all hits 0.93 [0.90, 0.96]. The rate is all
-hits, which the one-hand white rate agrees with. The specials stay under 50 procs. One-hand white: 0.95 [0.88, 1.04],
-251 procs on 4,540 lone units, 9 wearers. Specials: 8.57, 1 proc on 2 lone units, 1 wearer. Two-roll abilities, priced
-as one roll: 2.45, 4 procs on 28 lone units. Direct: window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 200
-isolated hits. Dropping the swapped stretches (27 active minutes, 9% of hits, in 2 runs) moved the read from 0.84 to
-0.93. The paladin check, which sets no rate: lone white swings 0.65, 10 procs on 262 lone units, 3 wearers. By report
-date: before 2026-11-18 0.98 (289 procs); from 2026-11-18 to push 114313 0.91 (701 procs). Reports from 2026-11-16 to
-2026-11-20.
+All hits read 0.93 [0.90, 0.96]: 990 procs on 18,309 rolling hits, 9 wearers, 12 runs, in the main hand. The rate is all
+hits, which the one-hand white rate agrees with. The specials stay under 50 procs.
+
+- One-hand white: 0.95 [0.88, 1.04], 251 procs on 4,540 lone units, 9 wearers.
+- Specials: 8.57, 1 proc on 2 lone units, 1 wearer.
+- Two-roll abilities, priced as one roll: 2.45, 4 procs on 28 lone units.
+- Direct: window [-11, 100] ms, median 0 ms, 98th percentile 1 ms, 200 isolated hits.
+- Paladin check, which sets no rate: lone white swings 0.65, 10 procs on 262 lone units, 3 wearers.
+
+Dropping the swapped stretches (27 active minutes, 9% of hits, in 2 runs) moved the read from 0.84 to 0.93. Split by
+report date, the reports before 2026-11-18 read 0.98 (289 procs), and the reports from 2026-11-18 to push 114313 read
+0.91 (701 procs). The reports run from 2026-11-16 to 2026-11-20.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |

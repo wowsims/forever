@@ -15,8 +15,13 @@ The warlock's armor reads 272 (62 from Agility and 210 Demon Armor) and the Imp'
 | Demon Armor inherited (35% × 272 = 95.2) | 394.8           | 0.326                               | 0.325                         |
 | Demon Armor left out                     | 468.3           | 0.386                               |                               |
 
-With Demon Armor counted, the Imp's armor share is the same at levels 20 and 30, as its health (0.359 and 0.360) and weapon (0.514 and 0.512) shares are. The same holds for the Sayaad (EV-0075).
+With Demon Armor counted, the Imp's armor share is the same at levels 20 and 30.
+The Imp's health (0.359 and 0.360) and weapon (0.514 and 0.512) shares are the same at both levels as well. The Sayaad
+shows the same (EV-0075).
 
 ## Fixed at the summon
 
-The Sayaad log of #433 (EV-0075), where Demon Armor fell off and the Sayaad kept its 955 armor through 65 actions, fits armor that is fixed when the demon is summoned, while its attack power follows the warlock's live (101 to 102 at its next Lash of Pain). One screenshot (warlock 453 with Demon Armor, Sayaad 850) is 765 + 0.35 × (453 less 210) = 850.05 with the Sayaad summoned before Demon Armor went up.
+The Sayaad log of #433 (EV-0075) fits armor that is fixed when the demon is summoned. In that log Demon Armor fell off,
+and the Sayaad kept its 955 armor through 65 actions. Its attack power follows the warlock's live (101 to 102 at its
+next Lash of Pain). One screenshot (warlock 453 with Demon Armor, Sayaad 850) gives 765 + 0.35 × (453 less 210) =
+850.05. The Sayaad was summoned before Demon Armor went up.

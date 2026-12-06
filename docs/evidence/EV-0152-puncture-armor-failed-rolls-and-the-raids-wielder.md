@@ -12,11 +12,11 @@
 
 ## The logs
 
-An attempt of Puncture Armor is what EV-0145 counts as one: a debuff applied, a stack added, a refresh that is not a
-stack event's own, or the spell's 0-amount damage event, which is how a missed, dodged or parried one is logged. The
-weapon and its hand come from the wearer's last gear snapshot before the attempt, or its first where none comes
-before. The reports are the ones EV-0145 reads, downloaded by
-2026-11-18. Vibroblade's are every report in which a player sources 1293005, counted whatever the hand.
+Count an attempt of Puncture Armor as EV-0145 does. An attempt is a debuff applied, a stack added, a refresh that is not
+a stack event's own, or the spell's 0-amount damage event. That last one is how a missed, dodged or parried attempt is
+logged. Take the weapon and its hand from the wearer's last gear snapshot before the attempt, or from its first where
+none comes before. The reports are the ones EV-0145 reads, downloaded by 2026-11-18. Count Vibroblade's from every
+report in which a player sources 1293005, whatever the hand.
 
 | Weapon                | Reports | Wearers | Attempts | Landed | Missed | Dodged | Parried | Immune | Failed |
 | --------------------- | ------: | ------: | -------: | -----: | -----: | -----: | ------: | -----: | -----: |
@@ -26,21 +26,21 @@ before. The reports are the ones EV-0145 reads, downloaded by
 | Rivenspike, off hand  |       2 |       2 |      199 |    190 |      4 |      4 |       1 |      0 |   4.5% |
 | Vibroblade (1293005)  |      29 |      29 |      649 |    578 |     21 |     27 |      23 |      0 |  10.9% |
 
-The four rows of 17315 come to 5,569 attempts in 48 reports, of which 282 fail, 5.1%. Another 129 attempts come from
-players whose snapshot holds neither weapon and are left out; 11 of them fail.
+The four rows of 17315 come to 5,569 attempts in 48 reports, of which 282 fail, 5.1%. Leave out another 129 attempts,
+from players whose snapshot holds neither weapon. 11 of them fail.
 
-Examples: a dodged one in `AdfMXDLW29k6pGy1`, fight 1, at 00:08.635; a parried one in the same fight at 23:44.392; a
-missed one in `DW9YkdvyrjtMBQnf`, fight 1, at 23:47.100.
+Examples: a dodged one in `AdfMXDLW29k6pGy1`, fight 1, at 00:08.635. A parried one is in the same fight at 23:44.392. A
+missed one is in `DW9YkdvyrjtMBQnf`, fight 1, at 23:47.100.
 
 ## The sim's wielder
 
-EV-0147 took the sim's own main-hand wielder as the model of the raid's copy, and read it while the player's proc
-landed with no roll of its own. The player's proc is a strike with its own hit roll, and one a main-hand white swing
-cast rolls the weapon once more (R-0040). Measured on master 4122e3519a with a Go test kept out of the repository, on
-EV-0147's fight: 180 s, one level 63 target from behind, 5,000 iterations, the raid's, party's and individual buffs and
-the suites' consumables on, and every raid debuff off but Sunder Armor. The strike's casts, landings, misses and dodges
-come from the action metrics. The warrior is an orc on the pre-BiS Fury set with the weapon in the main hand, the
-rogue a human with the Combat talents on the Sinister Strike set.
+EV-0147 took the sim's own main-hand wielder as the model of the raid's copy. It read that wielder while the player's
+proc landed with no roll of its own. The player's proc is a strike with its own hit roll. A main-hand white swing cast
+rolls the weapon once more (R-0040). Measured on master 4122e3519a with a Go test kept out of the repository, on
+EV-0147's fight. The fight is 180 s, one level 63 target from behind, 5,000 iterations. The raid's, party's and
+individual buffs and the suites' consumables are on. Every raid debuff is off but Sunder Armor. The strike's casts,
+landings, misses and dodges come from the action metrics. The warrior is an orc on the pre-BiS Fury set with the weapon
+in the main hand. The rogue is a human with the Combat talents on the Sinister Strike set.
 
 | Wielder              | Strikes a minute | Landed a minute | Missed | Dodged |
 | -------------------- | ---------------: | --------------: | -----: | -----: |
@@ -49,14 +49,15 @@ rogue a human with the Combat talents on the Sinister Strike set.
 | Rogue, Rivenspike    |             5.35 |            5.10 |      0 |   4.6% |
 | Warrior, Annihilator |                  |            2.89 |        |        |
 
-Annihilator's Armor Shatter 16928 is on the magic table and is no strike, so its row is the landings alone; EV-0147
-read 2.94. The warrior's 6.4% and 6.5% are the hit table's dodge for a target three levels above an attacker with its
-level's weapon skill. The warrior's Bashguuder strikes come to 85.4 rolls a minute at the weapon's chance: 82.9 landed
-main-hand hits, where EV-0147 read 83.4, and 2.5 rolls off the landed strikes of its main-hand swings. Its Rivenspike
-strikes come to 68.6 rolls a minute: 67.3 landed main-hand hits, as EV-0147 read, and 1.3 off its swings.
+Annihilator's Armor Shatter 16928 is on the magic table and is no strike. Its row is the landings alone. EV-0147 read
+2.94. The warrior's 6.4% and 6.5% are the hit table's dodge for a target three levels above an attacker with its level's
+weapon skill. The warrior's Bashguuder strikes come to 85.4 rolls a minute at the weapon's chance. Of these, 82.9 are
+landed main-hand hits, where EV-0147 read 83.4. The other 2.5 are rolls off the landed strikes of its main-hand swings.
+Its Rivenspike strikes come to 68.6 rolls a minute. Of these, 67.3 are landed main-hand hits, as EV-0147 read. The other
+1.3 are off its swings.
 
-The raid's copy in landings a minute, as `rollWielderHits` gives them: the swings at the weapon's base speed and 48
-more hits, each at PPM × speed / 60.
+The raid's copy in landings a minute, as `rollWielderHits` gives them, is the swings at the weapon's base speed plus 48
+more hits. Every swing and every one of those hits rolls the proc at PPM × speed / 60.
 
 | Wielder             | Sim's wielder | No roll of its own |  Dodged 6.5% | Dodged 6.5%, one more roll off a swing |
 | ------------------- | ------------: | -----------------: | -----------: | -------------------------------------: |
@@ -65,5 +66,5 @@ more hits, each at PPM × speed / 60.
 | Rogue, Rivenspike   |          5.10 |       5.31 (+4.1%) | 4.97 (-2.6%) |                           5.07 (-0.5%) |
 
 The dodge chance alone puts Bashguuder further from the sim's wielder than no roll does. With the roll off a swing
-added all three are within 2.4%. The rogue's strike is dodged less than the warrior's, and the raid's copy takes the
+added, all three are within 2.4%. The rogue's strike is dodged less than the warrior's. The raid's copy takes the
 warrior's 6.5%.

@@ -23,14 +23,23 @@
 - Date: 2026-11-25 for the combat logs; 2026-11-14 to 2026-11-26 for the reports
 - Pull request: #1250
 
-The combat logs hold 11 summons and 215 swings; the reports 240 summons by 37 owners and 4,162 swings. Health, armor
-and attack power come from the skeleton's own advanced info on its swing lines in the combat logs; the reports do not
-carry them. The swing damage is the damage before the target's armor (`baseAmount` in the combat logs,
-`unmitigatedAmount` in the reports), and in the reports the target's level is the one its resources carry on the hit.
+The combat logs hold 11 summons and 215 swings. The reports hold 240 summons by 37 owners and 4,162 swings. Health,
+armor and attack power come from the skeleton's own advanced info on its swing lines in the combat logs. The reports do
+not carry them. The swing damage is the damage before the target's armor (`baseAmount` in the combat
+logs, `unmitigatedAmount` in the reports). In the reports, the target's level is the one its resources carry on the hit.
 
-The swing row counts normal hits on targets of level 60 and below. Hits on higher targets are left out, and so are hits
-while a debuff that lowers the skeleton's damage was on it: Demoralizing Shout 13730 and 16244, Demoralizing Roar 15971,
-Maggot Slime 1302838, Curse of Weakness 12741, Ghoul Plague 16458, Wailing Dead 7713, Cripple 11443 and Shrink 7289.
+The swing row counts normal hits on targets of level 60 and below. Hits on higher targets are left out. So are hits
+while a debuff that lowers the skeleton's damage was on it:
+
+- Demoralizing Shout 13730 and 16244.
+- Demoralizing Roar 15971.
+- Maggot Slime 1302838.
+- Curse of Weakness 12741.
+- Ghoul Plague 16458.
+- Wailing Dead 7713.
+- Cripple 11443.
+- Shrink 7289.
+
 Attack power counts toward the swing: the 120 hits in the reports under Demoralizing Shout or Maggot Slime alone, which
 lower attack power, average 105.2. The combat logs' Undead Postman and Postmaster Malown fight is left out whole, since
 Wailing Dead and Curse of Weakness came and went through it.
@@ -47,18 +56,30 @@ Wailing Dead and Curse of Weakness came and went through it.
 | Duration          | last swing 58.7 to 60.3 s after the summon on the 8 summons in the combat logs that kept a target                                                                                                                                                                                   | the row's 60 s                                         |
 | Cooldown          | "Item is not ready yet" 9 min 53 s and 12 min 31 s after a use; shortest gap between uses 15 min 26 s                                                                                                                                                                               | the item effect's 15 minutes                           |
 
-The game writes the damage as a whole number. 120.9 ± 14% is 103.98 to 137.83, which rounded down gives 104 to 137
-evenly, 103 on about one hit in 1,700, 137 about four fifths as often as the rest and 138 never; the reports show 69
-hits at 104, 53 at 137 and none at 138. With ±15% about 64 of the reports' hits would read 138 or more and about 77
-below 104. Rounded down, the fit averages about 120.4; the sim does not round, so its hits average 120.9, about 0.75%
-above the reports' mean of 119.96 (119.56 to 120.37) over all 2,276 hits, and a lower share would leave out the hits
-at 137.
+The game writes the damage as a whole number. 120.9 ± 14% is 103.98 to 137.83. Rounded down, that
+gives:
+
+- 104 to 137 evenly.
+- 103 on about one hit in 1,700.
+- 137 about four fifths as often as the rest.
+- 138 never.
+
+The reports show 69 hits at 104, 53 at 137 and none at 138. With ±15% about 64 of the reports' hits would read 138 or
+more and about 77 below 104. Rounded down, the fit averages about 120.4. The sim does not round, so its hits average
+120.9. That is about 0.75% above the reports' mean of 119.96 (119.56 to 120.37) over all 2,276 hits. A lower share would
+leave out the hits at 137.
 
 ## Attack table
 
 Per cent of swings by the target's level: every swing in the reports, and the sim against one target over 60 summons.
-The combat logs' 215 swings read 168 hits, 23 dodges (18 of them in the Undead Postman and Postmaster Malown fight),
-10 misses, 8 glancing blows, 4 parries and 2 crits.
+The combat logs' 215 swings read:
+
+- 168 hits.
+- 23 dodges (18 of them in the Undead Postman and Postmaster Malown fight).
+- 10 misses.
+- 8 glancing blows.
+- 4 parries.
+- 2 crits.
 
 | Target level | Source  | Swings | Hit  | Crit | Glancing | Miss | Dodge | Parry | Block |
 | ------------ | ------- | ------ | ---- | ---- | -------- | ---- | ----- | ----- | ----- |
@@ -73,5 +94,5 @@ The combat logs' 215 swings read 168 hits, 23 dodges (18 of them in the Undead P
 | 63           | reports | 138    | 50.7 | 0    | 36.2     | 8.0  | 5.1   | 0     | 0     |
 | 63           | sim     | 1,860  | 44.8 | 0    | 39.7     | 8.8  | 6.8   | 0     | 0     |
 
-The sim's skeleton attacks from behind and never crits, so it has none of the reports' parries and blocks, about 3% of
-swings at level 60 and under 1% above, nor the crits on targets below 60.
+The sim's skeleton attacks from behind, so it has none of the reports' parries and blocks. They are about 3% of swings
+at level 60 and under 1% above. It never crits, so it has none of the crits on targets below 60.

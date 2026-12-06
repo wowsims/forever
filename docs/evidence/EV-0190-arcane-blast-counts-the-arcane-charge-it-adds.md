@@ -18,12 +18,16 @@ The log has no resisted Arcane Blast.
 
 ## Damage
 
-Only Arcane Blast hits with a `HIT` outcome count, and those cast under Arcane Power or Blood Fury are left out. The
-damage is the hit's base amount, before the crit and any partial resist. The expected base is
-(236 + 0.429 × spell power) × 1.03 Arcane Instability. The spell power field on the log line leaves charges out, so
-each charge adds 12% of the mage's 353 Intellect (42.4); one charge is 0.429 × 42.4 × 1.03 = 18.7 damage. A hit
-counts as adding a charge when a 400573 apply or dose falls in the 5 ms before it, and as at 4 charges when only a
-refresh does.
+Count only Arcane Blast hits with a `HIT` outcome. Leave out those cast under Arcane Power or Blood Fury.
+
+The damage is the hit's base amount, before the crit and any partial resist. The expected base is
+(236 + 0.429 × spell power) × 1.03 Arcane Instability.
+
+The spell power field on the log line leaves charges out, so each charge adds 12% of the mage's 353 Intellect (42.4).
+One charge is 0.429 × 42.4 × 1.03 = 18.7 damage.
+
+Count a hit as adding a charge when a 400573 apply or dose falls in the 5 ms before it. Count a hit as at 4 charges when
+only a refresh falls in those 5 ms.
 
 Log base minus the expected base when the expected base counts only the charges held before the cast:
 
@@ -33,17 +37,20 @@ Log base minus the expected base when the expected base counts only the charges 
 | At 4 charges (refresh only)             |   5 | −0.7 [−8.8, 7.4]                    |
 | Apply or dose 6 to 15 ms before the hit |   9 | −3.8 [−13.1, 5.5]                   |
 
-The last 9 hits add a charge like the rest, but their apply or dose is logged 6 to 15 ms before the hit, and they deal
-the damage of the charges held before the cast.
+The last 9 hits add a charge like the rest. Their apply or dose is logged 6 to 15 ms before the hit. They deal the
+damage of the charges held before the cast.
 
 The gap on hits that add a charge is one charge's 18.7. Counting that charge, log over expected is 1.004
-[0.999, 1.009] on the same 212 hits. Over all 252 hits, with Arcane Power (×1.3 damage) and Blood Fury (×1.1 spell
-power) included, it is 1.006 [1.001, 1.011], and 1.059 [1.054, 1.064] without the charge.
+[0.999, 1.009] on the same 212 hits.
+
+Over all 252 hits, with Arcane Power (×1.3 damage) and Blood Fury (×1.1 spell power) included, log over expected is
+1.006 [1.001, 1.011]. Without the charge, that ratio is 1.059 [1.054, 1.064].
 
 ## Cost
 
-The mana paid is the mage's mana on the Arcane Blast's cast line minus the mana on the next line carrying the mage's
-own unit info within 5 ms. Base cost is 182, 15% of 1213 base mana. Mana drops by charges after the cast:
+Count the mana paid as the mage's mana on the Arcane Blast's cast line, minus the mana on a later line. Take the first
+line within 5 ms that carries the mage's own unit info. The base cost is 182, 15% of 1213 base mana. Mana drops by
+charges after the cast:
 
 | Charges after the cast | No Arcane Power   | Arcane Power | Clearcasting, with or without Arcane Power |
 | ---------------------: | ----------------- | ------------ | ------------------------------------------ |

@@ -14,9 +14,9 @@
 
 ## Level 30
 
-Read off 2862 hawk swings in four level 30 logs, a hawk has 5% of the creature health, no armor or attack
-power of its own, 80% of the owner's ranged attack power and 30% of the owner's armor. A swing before armor was 3.3 to
-6.7 plus 0.0179 a point of the owner's ranged attack power, the same line in every log.
+The readings come from 2862 hawk swings in four level 30 logs. A hawk has 5% of the creature health and no armor or
+attack power of its own. A hawk takes 80% of the owner's ranged attack power and 30% of the owner's armor. A swing
+before armor was 3.3 to 6.7 plus 0.0179 a point of the owner's ranged attack power. Every log gives the same line.
 
 ## Crit
 
@@ -26,8 +26,8 @@ power of its own, 80% of the owner's ranged attack power and 30% of the owner's 
 
 1% hit took a hawk from 1 miss in 32 swings to none in 515 against a target 8 levels below it.
 
-The owner's hit takes a hawk's misses, dodges and parries down by the same share. While the tamed pet still misses, it
-takes as many points off a hawk's swings in all as it takes misses off the tamed pet's.
+The owner's hit takes a hawk's misses, dodges and parries down by the same share. It takes as many points off a
+hawk's swings in all as it takes misses off the tamed pet's swings. This holds while the tamed pet still misses.
 
 - Count: §Count of the 2026-11-24 to 2026-11-26 reports: dodged hawk swings
 
@@ -62,8 +62,9 @@ starts after the hotfix that raised a hawk's crit, which #1252 followed.
 | 5        | under 60 |         237 | 23.8% of 208,214 | 22.8% of 119,911 |            10.4% |
 | 5        | 60       |          90 | 28.9% of 109,840 | 27.7% of 47,051  |            16.0% |
 
-The hawks read 0.2 to 2.5 points under the tamed pet at every Ferocity rank, 1.0 and 1.2 in the two rows with the most
-hits, so a hawk takes the tamed pet's crit with Ferocity whole. The count does not explain the point that is left.
+The hawks read 0.2 to 2.5 points under the tamed pet at every Ferocity rank. In the two rows with the most hits they
+read 1.0 and 1.2 under. So a hawk takes the tamed pet's crit with Ferocity whole. The count does not explain the point
+that is left.
 
 ### Reports
 
@@ -148,23 +149,24 @@ zWFnYbDkx8dM3yLw, zXNTDmVdxPwLyKQY, zZ3nJWaCgydYb21N, zaNyk8w97ZvWtQcj, zkQvK71X
 - Date: 2026-11-24 to 2026-11-26
 - Pull request: #1287
 
-A hunter's expertise is the expertise rating of the gear its combatantinfo lists, 10 rating to the point: Tuskblade
-Halberd 2 points; Defias Enforcer's Mask, Spaulders of Containment and Relentless Scythe 1; Distracting Dagger 0.5. No
-hunter talent or racial in the game files gives expertise, no aura in these reports' combatantinfo does (the Flask of
-Natural Precision shows on none), and enchants do not show. A hunter's hit is the hit rating of the same gear, 10
-rating to the point, plus a point a rank of Surefooted; with enchants unseen it is an estimate. Every white swing of a
-hawk or the tamed pet, landed, missed, dodged or parried, counts against its target's game id and the target's level
-less the hunter's (a target's level read from raw logs or fitted from hawk and pet glancing, a hunter's its talent
-points plus 9). Each swing is set against what
-the hawks or the tamed pets of hunters without expertise see on the same target game id at the same level difference,
-where those hold 50 or more swings. A hunter in two reports that overlap in time counts once. Intervals are 95%, from
-a bootstrap over characters.
+A hunter's expertise is the expertise rating of the gear its combatantinfo lists, 10 rating to the point. Tuskblade
+Halberd gives 2 points. Defias Enforcer's Mask, Spaulders of Containment and Relentless Scythe give 1 point each.
+Distracting Dagger gives 0.5. No hunter talent or racial in the game files gives expertise. No aura in these reports'
+combatantinfo does, and the Flask of Natural Precision shows on none. Enchants do not show. A hunter's hit is the hit
+rating of the same gear, 10 rating to the point, plus a point a rank of Surefooted. With enchants unseen, the hit is an
+estimate. Count every white swing of a hawk or the tamed pet: landed, missed, dodged or parried. Count it against its
+target's game id and the target's level less the hunter's level. Read a target's level from raw logs, or fit it from
+hawk and pet glancing. A hunter's level is its talent points plus 9. Set each swing against a baseline. The baseline is
+what the hawks or tamed pets of hunters without expertise see on the same target game id at the same level difference.
+Use it only where those hold 50 or more swings. A hunter in two reports that overlap in time counts once. Intervals are
+95%, from a bootstrap over characters.
 
-The first table holds hunters without expertise by their hit; each count gives its share and, after the semicolon,
-the share hunters with no hit see on the same targets. The owner's hit takes a hawk's misses, dodges and parries down
-by the same share, and takes as many points off them in all as it takes misses off the tamed pet's swings while the
-tamed pet still misses; the tamed pet's dodges do not move with hit. With no hit, hawks are dodged in 8,444 of 264,820
-swings (3.19%) where the tamed pet's share on the same targets is 3.85%, which the count does not explain.
+The first table holds hunters without expertise by their hit. The parentheses after a count give its share and, after
+the semicolon, the share that hunters with no hit see on the same targets. The owner's hit takes a hawk's misses,
+dodges and parries down by the same share. It takes as many points off them in all as it takes misses off the tamed
+pet's swings. This holds while the tamed pet still misses. The tamed pet's dodges do not move with hit. With no hit,
+hawks are dodged in 8,444 of 264,820 swings (3.19%). The tamed pet's share on the same targets is 3.85%. The count does
+not explain that difference.
 
 | Owner hit | Characters | Hawk swings | Hawk missed           | Hawk dodged          | Hawk parried         | Taken off the hawk, points | Tamed pet swings | Tamed pet missed      | Taken off the tamed pet, points | Tamed pet dodged      |
 | --------- | ---------: | ----------: | --------------------- | -------------------- | -------------------- | -------------------------: | ---------------: | --------------------- | ------------------------------: | --------------------- |
@@ -176,10 +178,10 @@ swings (3.19%) where the tamed pet's share on the same targets is 3.85%, which t
 | 5         |         55 |      11,997 | 15 (0.13%; 3.56%)     | 9 (0.08%; 3.28%)     | 4 (0.03%; 0.45%)     |                       7.05 |           40,218 | 174 (0.43%; 5.33%)    |                            4.90 | 1,527 (3.80%; 4.22%)  |
 | 6 or more |         74 |      16,351 | 4 (0.02%; 3.37%)      | 1 (0.01%; 3.21%)     | 6 (0.04%; 0.47%)     |                       6.98 |           51,591 | 113 (0.22%; 4.93%)    |                            4.71 | 1,805 (3.50%; 4.04%)  |
 
-So a hawk's expected dodges are what hawks of owners without expertise see on its targets, times its own misses over
-theirs; the tamed pet's take no such factor. A hawk report whose targets lead the baseline to expect under 1 miss has
-nothing to gauge its hit by and is left out of the hawk rows (4 reports). Without expertise (E0) is that expectation;
-full expertise (E1) takes the owner's expertise off it on each target, down to 0.
+A hawk's expected dodges are what hawks of owners without expertise see on its targets, times its own misses over
+theirs. The tamed pet's take no such factor. Leave out a hawk report whose targets lead the baseline to expect under 1
+miss. Such a report has nothing to gauge its hit by, and 4 reports are left out of the hawk rows. Without expertise (E0)
+is that expectation. Full expertise (E1) takes the owner's expertise off it on each target, down to 0.
 
 | Owner expertise | Unit      | Hunter reports | Characters | Dodged                | Without expertise (E0) | Full expertise (E1) | Dodged less E0, points | Dodged less E1, points | Parried (E0) |
 | --------------- | --------- | -------------: | ---------: | --------------------- | ---------------------- | ------------------- | ---------------------- | ---------------------- | ------------ |
@@ -192,12 +194,12 @@ full expertise (E1) takes the owner's expertise off it on each target, down to 0
 | 1% or 2%        | hawk      |             16 |         13 | 112 of 7,621 (1.47%)  | 107.3 (1.41%)          | 42.9 (0.56%)        | +0.06 [-0.23, +0.56]   | +0.91 [+0.47, +1.66]   | 33 (27.4)    |
 | 1% or 2%        | tamed pet |             20 |         15 | 454 of 18,396 (2.47%) | 737.2 (4.01%)          | 437.3 (2.38%)       | -1.54 [-1.99, -1.19]   | +0.09 [-0.27, +0.39]   | 86 (118.9)   |
 
-The hawks of the 13 characters with 1% or 2% are dodged as often as those of owners without expertise, and full
-expertise lies outside the interval; the tamed pets of the 15 characters with 1% or 2% are dodged as full expertise
-has it. Parries read the same way, though they are few: 33 hawk parries against 27.4, 86 tamed pet parries against
-118.9. The owners with 0.5% have 5 to 8 points of hit, where no hawk is dodged, so they cannot tell. All 13 have
-reports that start before 18:00 UTC on 2026-11-25; the 1 that also has reports after it reads 2 of 507 against 3.4
-without expertise and 0.0 with it there, too few to tell alone.
+The hawks of the 13 characters with 1% or 2% are dodged as often as those of owners without expertise. Full expertise
+lies outside the interval. The tamed pets of the 15 characters with 1% or 2% are dodged as full expertise has it.
+Parries read the same way, though they are few: 33 hawk parries against 27.4, 86 tamed pet parries against 118.9. The
+owners with 0.5% have 5 to 8 points of hit, where no hawk is dodged, so they cannot tell. All 13 have reports that start
+before 18:00 UTC on 2026-11-25. The 1 that also has reports after it reads 2 of 507 against 3.4 without expertise and
+0.0 with expertise there. That is too few to tell alone.
 
 ### Reports with expertise
 

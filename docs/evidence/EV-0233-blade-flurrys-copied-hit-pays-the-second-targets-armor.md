@@ -11,24 +11,33 @@
 
 ## Method
 
-Each copied hit is paired with the rogue's last damage event within 100 ms before it on another target, with damage
-and no absorb and not a tick: 744,488 of 750,902 copies. Every comparison takes hits that did not crit. A target's
-armor multiplier is the median amount over unmitigatedAmount of the rogue's own hits on it that did not crit, within
-3 s of the copy.
+Each copied hit is paired with the rogue's last damage event within 100 ms before it on another target. The event has
+damage and no absorb and is not a tick. Such a pair exists for 744,488 of 750,902 copies. Every comparison takes hits
+that did not crit. A target's armor multiplier is the median amount over unmitigatedAmount. The median runs over the
+rogue's own hits on it that did not crit, within 3 s of the copy.
 
 ## The copy follows its hit
 
-Two copies on the same pair of targets (the same target ids and instances, the hit on the first, the copy on the
-second) at most 10 s apart: 396,028 such pairs. Their copy-to-hit ratio changes by a median 0.70% (75th percentile
-2.25%) while the hits change by a median 73.53%, so the copy scales with its hit. The copy is never the hit's
-amount before armor: a copy lies within 2% of its hit's unmitigatedAmount in 0.2% of copies.
+Two copies make a pair when:
+
+- they are on the same pair of targets (the same target ids and instances)
+- the hit is on the first target and the copy on the second
+- they are at most 10 s apart
+
+There are 396,028 such pairs. Their copy-to-hit ratio changes by a median 0.70% (75th percentile 2.25%) while the hits
+change by a median 73.53%. So the copy scales with its hit. The copy is never the hit's amount before armor: a copy
+lies within 2% of its hit's unmitigatedAmount in 0.2% of copies.
 
 ## Armor: the second target's
 
-For a rogue whose copies run both ways between targets A and B (at least 3 copies each way), the ratio k(A to B) of
-copy to hit and its reverse k(B to A) cancel everything the two directions share. The square root of k(A to B) over
-k(B to A) reads mB / mA when the copy pays the second target's armor in place of the first's, and 1 when it keeps the
-hit's armor. 969 such pairs, binned by the armor multipliers' ratio, the larger over the smaller:
+A rogue's copies run both ways between targets A and B (at least 3 copies each way). For such a rogue, the ratio
+k(A to B) of copy to hit and its reverse k(B to A) cancel everything the two directions share. The square root of
+k(A to B) over k(B to A) reads:
+
+- mB / mA when the copy pays the second target's armor in place of the first's
+- 1 when the copy keeps the hit's armor
+
+969 such pairs, binned by the armor multipliers' ratio, the larger over the smaller:
 
 | mB / mA      | Pairs | sqrt(k(A to B) / k(B to A)), median |
 | ------------ | ----- | ----------------------------------- |
@@ -41,14 +50,25 @@ hit's armor. 969 such pairs, binned by the armor multipliers' ratio, the larger 
 
 ## The loss the armor does not explain
 
-The square root of k(A to B) times k(B to A) is what the copy keeps once both targets' armor cancels: 0.897 over the 969
-pairs. It is 0.896 on the 805 pairs before 2026-11-24, when armor debuffs did nothing, and 0.895 from 2026-11-25. It
-holds at 0.86 to 0.90 on every report date from 2026-11-10 to 2026-11-27, and over armor multipliers 0.5 to 0.8, levels
-30 to 60, every main-hand and off-hand weapon type, and every hit that brings a copy (Melee 0.899, Sinister Strike
-0.894, Kick 0.897, Eviscerate 0.895, Shank 0.909). The median absolute deviation is 0.056 between rogues' medians, more
-than 0.034 between target pairs of one rogue and 0.004 between copies of one pair, and about one rogue in ten gets the
-whole copy. No talent or logged aura separates those rogues. Among 150 rogues whose Buffs events were fetched, with each
-buff from any source up against down within a rogue, every buff moves the copy by 0.97 to 1.03.
+The square root of k(A to B) times k(B to A) is what the copy keeps once both targets' armor
+cancels. It is 0.897 over the 969 pairs. It is 0.896 on the 805 pairs before 2026-11-24, when armor debuffs did nothing,
+and 0.895 from 2026-11-25. It holds at 0.86 to 0.90 on each of these:
+
+- Every report date from 2026-11-10 to 2026-11-27.
+- Armor multipliers 0.5 to 0.8.
+- Levels 30 to 60.
+- Every main-hand and off-hand weapon type.
+- Every hit that brings a copy (Melee 0.899, Sinister Strike 0.894, Kick 0.897, Eviscerate 0.895, Shank 0.909).
+
+The median absolute deviation is largest between rogues:
+
+- 0.056 between rogues' medians
+- 0.034 between target pairs of one rogue
+- 0.004 between copies of one pair
+
+About one rogue in ten gets the whole copy. No talent or logged aura separates those rogues. Among 150 rogues whose
+Buffs events were fetched, every buff moves the copy by 0.97 to 1.03. The test compares each buff from any source, up
+against down, within a rogue.
 
 ## Reports
 

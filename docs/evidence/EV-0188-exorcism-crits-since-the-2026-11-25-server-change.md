@@ -14,10 +14,10 @@
 
 ## Method
 
-Every damage event of the six Exorcism ranks was counted by hit type. A landed hit is a normal hit or a crit; misses,
-immunities and other outcomes are left out. The 293,088 landed hits come from 9,924 characters in 14,827
-player-report pairs. 7,866 of the hits are second copies of play logged in two reports, and counting each play once
-leaves 285,222. None is a crit, on any day of the count.
+Every damage event of the six Exorcism ranks was counted by hit type. A landed hit is a normal hit or a crit. Misses,
+immunities and other outcomes are left out. The 293,088 landed hits come from 9,924 characters in 14,827 player-report
+pairs. 7,866 of the hits are second copies of play logged in two reports, and counting each play once leaves 285,222.
+None is a crit, on any day of the count.
 
 | Build        | Landed hits | Crits |
 | ------------ | ----------: | ----: |
@@ -34,7 +34,7 @@ leaves 285,222. None is a crit, on any day of the count.
 ## Controls
 
 The same paladin's other magic-defense Holy spells crit in the same reports. Each control counts the player-report
-pairs with 20 or more landed control hits, and the expected Exorcism crits are each pair's Exorcism hits at that
+pairs with 20 or more landed control hits. The expected Exorcism crits are each pair's Exorcism hits at that
 pair's own control crit rate.
 
 | Control                                          | Pairs | Control crit rate | Exorcism hits | Crits expected | Crits seen |
@@ -55,9 +55,9 @@ Hammer of Wrath is no control: its row has the ranged defense type, and it rolls
 - Date: 2026-11-25 16:00 to 21:12 UTC
 - Pull request: #1223
 
-The last landed Exorcism hit of the no-crit period logs at 20:03:02 UTC and the first crit at 20:03:05 UTC. Before
-that, none of 5,010 landed hits crit; from it on, 122 paladins crit with Exorcism at about the rate Holy Wrath crits
-for them.
+The last landed Exorcism hit of the no-crit period logs at 20:03:02 UTC and the first crit at 20:03:05 UTC. Before that,
+none of 5,010 landed hits crit. From then on, 122 paladins crit with Exorcism at about the rate Holy Wrath crits for
+them.
 
 | Hour (UTC) | Exorcism landed | Exorcism crits | Holy Wrath landed | Holy Wrath crits |
 | ---------- | --------------: | -------------: | ----------------: | ---------------: |
@@ -69,6 +69,6 @@ for them.
 | 21         |             512 |             82 |                89 |               15 |
 
 From 20:03:05 UTC on, Exorcism crits on 342 of 2,249 landed hits (15.2%) and Holy Wrath on 57 of 328 (17.4%). The 9
-paladins with 10 or more Holy Wrath hits in that window crit 61 of 350 Exorcism hits, against 79 at each one's own
-Holy Wrath rate.
+paladins with 10 or more Holy Wrath hits in that window crit 61 of 350 Exorcism hits. At each one's own
+Holy Wrath rate, 79 would crit.
 Revelation names Holy Wrath and not Exorcism (EV-0149), so the control's rate carries the buff's crits.

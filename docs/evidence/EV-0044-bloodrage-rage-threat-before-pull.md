@@ -20,9 +20,9 @@ The method is that of EV-0043, applied to the evening log and re-checked on the 
 | Shield Bash                 | 1.5 x damage x stance; 4 to 9 damage hits fit 1.5 x and +2 alike                                                                                                                       |
 | Hamstring                   | 1.25 x damage x stance (5 threat per 4 damage hit, day data n = 3); 4 damage hits fit 1.25 x and +1 alike                                                                              |
 
-Together the Bloodrage changes close the 6 to 8% gap that fights with Bloodrage showed on both models in EV-0043: the
-day data's 19 such fights go from 0.925 to 1.001 (actual over model). Only rage was measured before the pull; heals and
-mana gains follow the same rule because no target is in combat yet.
+Together, the Bloodrage changes close the 6 to 8% gap that fights with Bloodrage showed on both models in EV-0043. The
+day data's 19 such fights go from 0.925 to 1.001 (actual over model). Only rage was measured before the pull. Heals and
+mana gains follow the same rule, because no target is in combat yet.
 
 ## Count of the 2026-11-13 to 2026-11-20 logs
 

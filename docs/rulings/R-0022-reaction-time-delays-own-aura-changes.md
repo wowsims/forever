@@ -5,5 +5,5 @@
 - Pull request: #638, #640
 - Evidence: not needed: a sim design choice
 
-Include Reaction Time delays every aura change the same way, the unit's own casts included; during a hardcast the cast's
-own aura reads as landed instead.
+Include Reaction Time delays every aura change the same way, the unit's own casts included. During a hardcast, the
+cast's own aura reads as landed instead.

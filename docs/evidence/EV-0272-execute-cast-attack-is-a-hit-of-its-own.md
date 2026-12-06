@@ -19,15 +19,15 @@
   Overpower 2026-11-21 to 2026-12-04
 - Pull request: #1437
 
-In the game files the cast rows (20662 at rank 5) carry a dummy and a trigger and no damage effect, and Suppress Weapon
-Procs since hotfix push 114313 (EV-0155). The damage 20647 carries Not a Proc and no Suppress Weapon Procs.
+In the game files the cast rows (20662 at rank 5) carry a dummy and a trigger and no damage effect. They carry Suppress
+Weapon Procs since hotfix push 114313 (EV-0155). The damage 20647 carries Not a Proc and no Suppress Weapon Procs.
 
 ## Iceblade Hacker
 
 A trigger is a damage event of the wearer: Execute's 20647, Heroic Strike's 11567 and Bloodthirst's 23894. A killing
 blow (an event with overkill) is left out, since the Frost damage on a dead target never logs. The count is the
-wearer's 1298414 damage events on the same target 300 to 560 ms after the trigger (the Frost damage's 0.4 s travel);
-the background is the same window 1 s later. Landed is a hit, crit, block, blocked crit or glance.
+wearer's 1298414 damage events on the same target 300 to 560 ms after the trigger. The window fits the Frost damage's
+0.4 s travel. The background is the same window 1 s later. Landed is a hit, crit, block, blocked crit or glance.
 
 The cast's attack lands and deals no damage, and EV-0195 has Iceblade Hacker's 1298414 answer such a special. A rolled
 equip proc, which a special that deals no damage rarely rolls, rolls once per Execute (EV-0155).
@@ -42,21 +42,24 @@ Triggers by the number of Frost damage events in the window, then the background
 | Heroic Strike, avoided | 238   | 220 | 17    | 1   | 0   | 212 / 23 / 3 / 0         |
 | Bloodthirst, landed    | 1,824 | 15  | 1,424 | 381 | 4   | 1,600 / 220 / 4 / 0      |
 
-130 of the 132 landed Executes that show any Frost damage show two or more, where a landed Heroic Strike or
-Bloodthirst shows one, with a white swing's in the window now and then. The landed Executes with none are not explained
+A landed Heroic Strike or Bloodthirst shows one, with a white swing's in the window now and then. 130 of the 132 landed
+Executes that show any Frost damage show two or more. The landed Executes with none are not explained
 by these counts.
 
 ## Overpower
 
-The cast attack logs no outcome of its own. A cast that could miss, be dodged or be parried would leave a landed
-Execute with one 1298414 now and then; §Iceblade Hacker counts 2 of 132. An Execute whose damage is avoided rolls
-Windfury Totem at a landed special's chance, 269 against 259.7 for one roll (EV-0002 §Count of the 2026-11-21 to
-2026-12-04 reports), where a cast attack avoided as often as a special would read about 6% lower.
+The cast attack logs no outcome of its own:
 
-The Overpower count takes each cast of Execute, Mortal Strike, Heroic Strike, Slam, Bloodthirst, Sunder Armor and
-Hamstring within 10 s of an Overpower of the warrior, whose own logged hits were not dodged and with no window open
-from the 5 s before. It counts the Overpowers cast within 3 s after it that no logged dodge of the warrior and no
-Bloodthrill gain (1289681, EV-0056) explains.
+- Iceblade Hacker: if the cast could miss, be dodged or be parried, it would leave a landed Execute with one 1298414
+  now and then. §Iceblade Hacker counts 2 of 132.
+- Windfury Totem: an Execute whose damage is avoided rolls it at a landed special's chance. The count is 269 against
+  259.7 for one roll (EV-0002 §Count of the 2026-11-21 to 2026-12-04 reports). A cast attack avoided as often as a
+  special would read about 6% lower.
+
+The Overpower count takes each cast within 10 s of an Overpower of the warrior. The casts are Execute, Mortal Strike,
+Heroic Strike, Slam, Bloodthirst, Sunder Armor and Hamstring. The cast's own logged hits were not dodged. No window was
+open from the 5 s before it. The count tallies the Overpowers cast within 3 s after it that no logged dodge of the
+warrior and no Bloodthrill gain (1289681, EV-0056) explains.
 
 | Cast          | Casts | Overpowers no event explains |
 | ------------- | ----: | ---------------------------: |
@@ -68,14 +71,15 @@ Bloodthrill gain (1289681, EV-0056) explains.
 | Hamstring     | 1,787 |                            0 |
 | Slam          |   102 |                            0 |
 
-A cast attack dodged at a melee special's rate, about 5%, and answered by Overpower as often as a dodged white swing is
-in the same streams, about one in five, would leave about 90 after Execute.
+A cast attack dodged at a melee special's rate, about 5%, would leave about 90 after Execute. That holds if Overpower
+answered it as often as it answers a dodged white swing in the same streams, about one in five.
 
 ## Warblade of Caer Darrow and Dreadfrost Saber
 
-Counted as §Iceblade Hacker counts, with each weapon's own window from the delays after a landed Execute: Warblade of
-Caer Darrow's 1298499 380 to 500 ms after the trigger (it travels like Iceblade Hacker's), Dreadfrost Saber's 1294940 0
-to 50 ms (it lands at once).
+Counted as §Iceblade Hacker counts. Each weapon has its own window, from the delays after a landed Execute:
+
+- Warblade of Caer Darrow: its 1298499 falls 380 to 500 ms after the trigger. It travels like Iceblade Hacker's.
+- Dreadfrost Saber: its 1294940 falls 0 to 50 ms after the trigger. It lands at once.
 
 | Weapon, trigger                      | n     | 0   | 1     | 2   | 3   | Background 0 / 1 / 2 / 3 |
 | ------------------------------------ | ----- | --- | ----- | --- | --- | ------------------------ |
@@ -88,15 +92,19 @@ to 50 ms (it lands at once).
 
 1,091 of the 1,128 landed Executes with any Warblade damage show two or more, where a landed Mortal Strike shows one.
 The Dreadfrost rows by rank count two or more as one column. The rank 1 Executes are one player in one report
-(6gxFmjR3WYnNAD7Z 8), who shows one Dreadfrost damage a landed Execute; the sim casts the top rank only, and nothing
-here explains that player.
+(6gxFmjR3WYnNAD7Z 8). That player shows one Dreadfrost damage a landed Execute. The sim casts the top rank only, and
+nothing here explains that player.
 
 ## Weaponmaster
 
-An extra attack 1257049 belongs to a hit when it logs 25 ms before to 25 ms after it. A hit counts when the warrior
-has no melee event in the 40 ms before it and no more white swings in the 40 ms after it than extra attacks. Each
-warrior's Mortal Strike rate q, from its own landed Mortal Strikes (20 or more), predicts q a landed Execute for one
-roll and 1 − (1 − q)^2 for two.
+An extra attack 1257049 belongs to a hit when it logs 25 ms before to 25 ms after it. A hit counts when both of these
+hold:
+
+- The warrior has no melee event in the 40 ms before it.
+- The warrior has no more white swings in the 40 ms after it than extra attacks.
+
+Each warrior's Mortal Strike rate q comes from its own landed Mortal Strikes (20 or more). The rate predicts q a landed
+Execute for one roll and 1 − (1 − q)^2 for two.
 
 | Execute | Casts | Extra attacks | One roll | Two rolls |
 | ------- | ----: | ------------: | -------: | --------: |
@@ -107,8 +115,8 @@ A landed Execute rolls twice, and an avoided one rolls once, off the cast attack
 
 ## Old Guard Retaliator
 
-The first hit of the wearer on another target after its own killing blow crits 0.609 of the time (726 hits), against
-0.162 for all its other hits (31,431). An Execute in that place crit 13 times of 14 landed (3 more were immune), so
+The wearer's first hit on another target after its own killing blow crits 0.609 of the time (726 hits). All its other
+hits crit 0.162 of the time (31,431). An Execute in that place crit 13 times of 14 landed (3 more were immune), so
 the cast attack does not use the crit.
 
 ## Reports

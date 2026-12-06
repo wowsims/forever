@@ -12,11 +12,12 @@
 - Date: 2026-11-05 to 2026-11-14
 - Pull request: #1232
 
-Each hit's damage is fitted against the sheet's attack power. A share counts as measured when the free slope's 95%
-interval holds the value, or when the damage the row predicts matches the logged amount (a residual centred on 0 or an
-exact match of the floored amount). Rend ticks read the attack power at the tick. The flat physical damage bonus applies
-to Revenge and not to Thunder Clap or Rend ticks. Revenge's damage is `floor(0.9 x (1 + 0.2 x Improved Revenge rank) x (roll +
-0.25 x AP + flat))` in Defensive Stance, the roll a whole number, and Thunder Clap's is `floor(multiplier x (base + 0.07 x AP))`.
+Fit each hit's damage against the sheet's attack power. Count a share as measured when the free slope's 95% interval
+holds the value. A share also counts when the damage the row predicts matches the logged amount. A match is a residual
+centred on 0 or an exact match of the floored amount. Rend ticks read the attack power at the tick. The flat physical
+damage bonus applies to Revenge and not to Thunder Clap or Rend ticks. Revenge's damage in
+Defensive Stance is `floor(0.9 x (1 + 0.2 x Improved Revenge rank) x (roll + 0.25 x AP + flat))`. The roll is a whole
+number. Thunder Clap's is `floor(multiplier x (base + 0.07 x AP))`.
 
 ## Revenge
 
@@ -30,8 +31,8 @@ to Revenge and not to Thunder Clap or Rend ticks. Revenge's damage is `floor(0.9
 | 5 (11601) | 58 to 59 | 2026-11-13, 70888 and 70938 (split not recorded) | 0.2434 [0.2326, 0.2541] | not recorded             | 441  |
 
 0.28 is rejected on Ranks 1, 2 and 3. The logs that read 0.28 (EV-0049) predate the tooltip's statement of 0.25.
-The Rank 1 hits are the 447 EV-0045 fits the roll on. A Rank 1 count on 2026-11-08 (70862, 158 hits) reads +0.12 +- 0.16. Revenge Rank 4 is
-in EV-0048.
+The Rank 1 hits are the 447 EV-0045 fits the roll on. A Rank 1 count on 2026-11-08 (70862, 158 hits) reads +0.12 +-
+0.16. Revenge Rank 4 is in EV-0048.
 
 ## Rend
 

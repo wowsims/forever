@@ -17,22 +17,22 @@
 
 ## Method
 
-A wearer is a character with a 1324296 heal or a 1324308 aura event: 777 characters, a character being a name within a
-region, in 1,012 reports. A wearer in one report is a warrior 568 times, a paladin 486 times, a mage once and of a
-class the report does not give 36 times. A fight logged in two reports, the same name and region with fight starts
-within 2 minutes, counts once (130 dropped). The heal and the buff both prove the set is worn, so a hit counts only
-after a proc in the same fight and before a later one.
+A wearer is a character with a 1324296 heal or a 1324308 aura event. A character is a name within a region. The count
+is 777 characters in 1,012 reports. A wearer in one report is a warrior 568 times and a paladin 486 times. It is a mage
+once and of a class the report does not give 36 times. A fight logged in two reports, the same name and region with
+fight starts within 2 minutes, counts once (130 dropped). The heal and the buff both prove the set is worn. So a hit
+counts only after a proc in the same fight and before a later one.
 
-The heal and the buff log at the millisecond of the hit that procced them or up to about 35 ms after it, so a proc is
-credited to the latest hit taken in the 60 ms before it. A tank takes several hits inside that window, so the chances
-are read on isolated hits: a hit with no other hit on the wearer within 100 ms. A white swing is ability 1 from an
-NPC. Its hit types are the report's: a hit, a crit, a block, a crushing blow and a glancing blow land, and a miss, a
-dodge and a parry do not. An ability's kind is its `SpellCategories.DefenseType` in the game files (1 magic, 2 melee,
-3 ranged). Bladestorm 1307066, the Whirlwinds (15576, 15578, 15589, 1323828) and Grievous Garrote 1271761 are counted
-apart: a channel or a periodic aura fires their hits, and they read near none for both bonuses where every other melee
-ability reads near all. A fight's zone is the report's `gameZone`; it is in Strongholds and Cities when its name is an
-`AreaTable` name of area group 9326 in the game files, with the reports' Sunken Temple as The Temple of Atal'Hakkar.
-The game files rows are read on 1.60.1.70959 at hotfix push 114286.
+The heal and the buff log at the millisecond of the hit that procced them or up to about 35 ms after it. So a proc is
+credited to the latest hit taken in the 60 ms before it. A tank takes several hits inside that window. So the chances
+are read on isolated hits. An isolated hit has no other hit on the wearer within 100 ms. A white swing is ability 1 from
+an NPC. Its hit types are the report's. A hit, a crit, a block, a crushing blow and a glancing blow land. A miss, a
+dodge and a parry do not. An ability's kind is its `SpellCategories.DefenseType` in the game files (1 magic, 2 melee, 3
+ranged). Bladestorm 1307066, the Whirlwinds (15576, 15578, 15589, 1323828) and Grievous Garrote 1271761 are counted
+apart. A channel or a periodic aura fires their hits. They read near none for both bonuses, where every other melee
+ability reads near all. A fight's zone is the report's `gameZone`. It is in Strongholds and Cities when its name is an
+`AreaTable` name of area group 9326 in the game files. The reports' Sunken Temple counts as The Temple of
+Atal'Hakkar. The game files rows are read on 1.60.1.70959 at hotfix push 114286.
 
 ## Game builds
 
@@ -44,8 +44,8 @@ The game files rows are read on 1.60.1.70959 at hotfix push 114286.
 | 1.60.1.70938 or 1.60.1.70959 | 15      | 4,253   | 2,234               |
 | 1.60.1.70959                 | 372     | 149,314 | 64,459              |
 
-The 1.60.1.70938 or 1.60.1.70959 row is the CN, KR and TW reports after 2026-11-17 15:19 UTC, when the CDN listed
-1.60.1.70959 for the US and the EU first.
+The 1.60.1.70938 or 1.60.1.70959 row is the CN, KR and TW reports after 2026-11-17 15:19 UTC. At that time the CDN
+first listed 1.60.1.70959 for the US and the EU.
 
 ## The 4-piece heal
 
@@ -66,10 +66,18 @@ Blocked isolated hits, by the time since the wearer's last heal, after the coold
 | Melee ability             | under 1 s           | 1,847   | 22      | 1.19%   | 0.79 to 1.80   |
 | Ranged ability            | under 1 s           | 411     | 4       | 0.97%   | 0.38 to 2.48   |
 
-Isolated hits that are not blocked, 1 s or more after the last heal, heal almost never: 17 of 225,140 white hits,
-none of 253 crits and 855 crushing blows, 3 of 32,548 dodges, 6 of 41,883 misses, 3 of 42,423 parries, none of 22,958
-magic ability hits and 2 of 29,142 ticks. A melee ability hit not blocked reads 581 of 11,350 (5.1%) and a ranged
-one 283 of 5,446 (5.2%); what heals after those was not looked at.
+Isolated hits that are not blocked, 1 s or more after the last heal, heal almost never:
+
+- White hits: 17 of 225,140.
+- Crits and crushing blows: none of 253 crits and 855 crushing blows.
+- Dodges: 3 of 32,548.
+- Misses: 6 of 41,883.
+- Parries: 3 of 42,423.
+- Magic ability hits: none of 22,958.
+- Ticks: 2 of 29,142.
+
+A melee ability hit not blocked reads 581 of 11,350 (5.1%) and a ranged one 283 of 5,446 (5.2%). What heals after those
+was not looked at.
 
 The heal by area, amount plus overheal:
 
@@ -78,13 +86,17 @@ The heal by area, amount plus overheal:
 | Strongholds and Cities | 453,254 | 446,766 | 237      | 6,035 | 171 | 29,681 | 29,388       |
 | Elsewhere              | 92,496  | 9,057   | 74,224   | 9,215 | 0   | 4,850  | 583          |
 
-The 44s elsewhere are mostly fights with no zone in the report (8,038 heals, 71% of them 44 or 66) and Ahn'Qiraj: The
-Fallen Kingdom (4,547 heals, 87%), a zone name the game files do not hold, whose fights mix both amounts. Every zone a
-report names that is out of the group heals 14 to 22, 21 to 33 on a crit, and never 44: Maraudon (81,285 heals), The
-Shaper's Terrace (2,867), Wailing Caverns (2,526), Hillsbrad Foothills (212) and Ragefire Chasm (120). The nine amounts
-14 to 22 take 9,192 to 9,337 of the heals elsewhere each, the row's 18 with its Variance of 0.5 rolled evenly. Inside
-the group the 22s and 11s are half of 44 and of 22, which a healing reduction on the wearer would give; that was not
-checked.
+The 44s elsewhere are mostly in two kinds of fights:
+
+- Fights with no zone in the report: 8,038 heals, 71% of them 44 or 66.
+- Ahn'Qiraj: The Fallen Kingdom: 4,547 heals, 87%. That zone name is not in the game files, and its fights mix both
+  amounts.
+
+Every zone a report names that is out of the group heals 14 to 22, 21 to 33 on a crit, and never 44. The zones are
+Maraudon (81,285 heals), The Shaper's Terrace (2,867), Wailing Caverns (2,526), Hillsbrad Foothills (212) and Ragefire
+Chasm (120). The nine amounts 14 to 22 take 9,192 to 9,337 of the heals elsewhere each, the row's 18 with its Variance
+of 0.5 rolled evenly. Inside the group the 22s and 11s are half of 44 and of 22, which a healing reduction on the
+wearer would give. That was not checked.
 
 ## Cooldown hotfix
 
@@ -98,8 +110,8 @@ Before 2026-11-16 17:00 UTC every block heals, inside a second of the last heal 
 | Melee ability          | under 1 s           | 2,597   | 2,594   | 99.88% |
 | Ranged ability         | under 1 s           | 465     | 459     | 98.71% |
 
-The share of blocks under 1 s after a heal that heal, by 10 minutes on 2026-11-16 (UTC), with fights logged twice
-kept in this table and the hourly reading below:
+The share of blocks under 1 s after a heal that heal, by 10 minutes on 2026-11-16 (UTC). Fights logged twice
+are kept in this table and the hourly reading below:
 
 | Time  | EU blocks | EU heals | US blocks | US heals |
 | ----- | --------- | -------- | --------- | -------- |
@@ -112,13 +124,17 @@ kept in this table and the hourly reading below:
 | 18:20 | 50        | 0        | 55        | 0        |
 
 Every hour from 2026-11-16 18:00 to 2026-11-17 06:00 UTC reads 0 to 2.5% in every region. The spell store took the
-row's 1 s cooldown from that day's hotfixes (the items update of 2026-11-16, commit f8d58d4f19); which push carried it
+row's 1 s cooldown from that day's hotfixes (the items update of 2026-11-16, commit f8d58d4f19). Which push carried it
 is not recorded, and push 114115, exported at 18:05 UTC, is consistent with the time.
 
 ## The 5-piece stacks
 
-Gaps between two procs of a wearer in one fight start at 2,950 ms: of 150,256 gaps, 67 fall from 50 to 2,950 ms, 723
-from 2,950 to 3,000 ms and 6,301 from 3,000 to 3,050 ms. 597 are under 50 ms and were not looked at.
+Gaps between two procs of a wearer in one fight start at 2,950 ms. Of 150,256 gaps:
+
+- 67 fall from 50 to 2,950 ms.
+- 723 fall from 2,950 to 3,000 ms.
+- 6,301 fall from 3,000 to 3,050 ms.
+- 597 are under 50 ms and were not looked at.
 
 The first landed isolated hit 3.05 s or more after a proc, with the buff below 20 stacks:
 
@@ -132,13 +148,18 @@ The first landed isolated hit 3.05 s or more after a proc, with the buff below 2
 | Ranged ability, no damage | 158    | 158    | 100.00% | 97.63 to 100   |
 | Channel hit, Garrote      | 95     | 0      | 0.00%   | 0 to 3.89      |
 
-Isolated hits that do not land, and spells, in the same stretches: 10 stacks on 4,793 dodged white swings, 8 on 5,796
-misses, 5 on 6,066 parries, 4 on 4,833 magic ability hits and 2 on 6,301 ticks.
+Isolated hits that do not land, and spells, in the same stretches:
 
-At 20 stacks the log drops refreshes; the counts after the first one keep fights logged twice. The first hit after the
-cooldown reads 91.08% (39,667 of 43,551 white swings), and the next such hit after one with no refresh logged reads
+- 10 stacks on 4,793 dodged white swings.
+- 8 on 5,796 misses.
+- 5 on 6,066 parries.
+- 4 on 4,833 magic ability hits.
+- 2 on 6,301 ticks.
+
+At 20 stacks the log drops refreshes. The counts after the first one keep fights logged twice. The first hit after the
+cooldown reads 91.08% (39,667 of 43,551 white swings). The next such hit after one with no refresh logged reads
 6.8% (196 of 2,892), which no chance per hit gives. 118 gaps between logged refreshes at 20 stacks run past the buff's
-30 s with no removal, and 162 of the 2,097 removals at 20 stacks fall 30 s after a landed hit with no refresh logged
+30 s with no removal. 162 of the 2,097 removals at 20 stacks fall 30 s after a landed hit with no refresh logged
 at it. So the 20-stack reading is the log's, and the chance is read below 20 stacks alone. The buff's size change
 (`A_MOD_SCALE`) and the ogre form at 20 stacks (1324682, `A_TRANSFORM`) show nothing in a report.
 

@@ -17,20 +17,25 @@
 
 ## Method
 
-Each hit's r is the log's base amount over the rank's average plus the spell's coefficient times the spell power the
-log's advanced block states for the caster. The target's health is the advanced block's health before the hit. Only
-creature targets of level 1 to 60 count, crits included, and hits at 35% to 40% health are left out. The logs state no
-caster level: the size reads price the rows at level 60, and warlock B's at 52 and at 53.
+Each hit's r is the log's base amount over the rank's average plus the spell's coefficient times the spell power.
+The log's advanced block states that spell power for the caster. The target's health is the advanced block's health
+before the hit. Only creature targets of level 1 to 60 count, crits included, and hits at 35% to 40% health are left
+out. The logs state no caster level: the size reads price the rows at level 60, and warlock B's at 52 and at 53.
 
 The health test divides a warlock's mean r below 35% by its mean r at 40% and above, with a bootstrap 95% interval.
 The pooled ratio is the inverse-variance mean of the warlocks' log ratios. Hits at 40% and above are split as well by
 whether 440873 is up, each against the same warlock's hits below 35%.
 
-The size reads take r of Searing Pain over the same warlock's r of a fire spell Decimation does not name (Soul Fire,
-Immolate's direct hit), and r of Shadow Bolt over the same warlock's Corruption ticks, so an error in the logged spell
-power moves both sides. Hits under Blood Fury (20572) or Power Infusion (10060) are left out there, and Shadow Bolts
-on a target with Shadow Vulnerability (17794). For a warlock with Aftermath 5/5, Immolate's direct hit is divided by
-Aftermath's 50% bonus. A level 60 warlock without Decimation gives the same reads with no bonus in them.
+The size reads take two ratios:
+
+- r of Searing Pain over the same warlock's r of a fire spell Decimation does not name (Soul Fire, Immolate's direct
+  hit)
+- r of Shadow Bolt over the same warlock's Corruption ticks
+
+So an error in the logged spell power moves both sides. Hits under Blood Fury (20572) or Power Infusion (10060) are
+left out there, and Shadow Bolts on a target with Shadow Vulnerability (17794). For a warlock with Aftermath 5/5,
+Immolate's direct hit is divided by Aftermath's 50% bonus. A level 60 warlock without Decimation gives the same reads
+with no bonus in them.
 
 ## Health
 
@@ -46,7 +51,7 @@ Ratio of r below 35% to r at 40% and above, with the hits on each side:
 | Shadow Bolt  | none       | all                   | 15       | 439 / 488 | 0.999 [0.994, 1.003] |
 
 A bonus gated at 35% would read 1.06. Shadow Bolt's dip comes from warlock A's 8 and 11 hits, 0.929
-[0.890, 0.971]; warlocks B, D, E and G read 0.989 to 1.003.
+[0.890, 0.971]. Warlocks B, D, E and G read 0.989 to 1.003.
 
 ## Warlocks
 
@@ -85,7 +90,7 @@ Warlock B and the warlock without Decimation take the same build apart from Deci
 5.5% to 5.9%. That size rests on one warlock with Decimation.
 
 The Searing Pain reads have two open questions. The warlock without Decimation reads 0.988 on Searing Pain over
-Immolate's direct hit, not 1.000; measured from that, warlock E's bonus is about 7.4%. Agonizing Flames 3/3 raises
-Searing Pain and Immolate by 10% but not Soul Fire, so warlocks D and E, who take it, should read about 1.17 over Soul
-Fire, yet they read 1.06; why is not known. Whether the bonus multiplies with Agonizing Flames or adds to it is not
+Immolate's direct hit, not 1.000. Measured from that, warlock E's bonus is about 7.4%. Agonizing Flames 3/3 raises
+Searing Pain and Immolate by 10% but not Soul Fire. So warlocks D and E, who take it, should read about 1.17 over Soul
+Fire, yet they read 1.06. Why is not known. Whether the bonus multiplies with Agonizing Flames or adds to it is not
 settled either.

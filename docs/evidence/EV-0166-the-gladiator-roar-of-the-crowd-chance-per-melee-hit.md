@@ -15,7 +15,7 @@
 
 Only events the wearer is the source of count (totems left out). The wearer is an Enhancement shaman with Dreadforge
 Retaliator, a 3.7 s two-hander, and the set worn in every fight. A proc is an applybuff or refreshbuff of 1301124 on
-the wearer. The buff logs 15 to 50 ms after the hit that rolled it, so a hit gets credit for a proc 20 ms before to 120
+the wearer. The buff logs 15 to 50 ms after the hit that rolled it. So a hit gets credit for a proc 20 ms before to 120
 ms after it.
 
 - All hits: every landed white swing, Windfury Weapon hit, Windfury Totem hit, Stormstrike and Cleave. Row mask
@@ -38,4 +38,5 @@ with-allies chance, or a mix of both.
 | All hits, xcGfXYvTD6bpg3qt (no gear) |       5 / 88 | 5.68% [1.84, 13.26]   |            - |
 
 5 PPM on a 3.7 s weapon would be 30.8% per hit, far outside every interval. A flat 5% sits just below the all-hits
-interval and a flat 10% just above it; a 5% chance doubled on some of the hits would read in between. Three pairs of procs log at the same millisecond on two Windfury hits; they count as two procs.
+interval and a flat 10% just above it. A 5% chance doubled on some of the hits would read in between. Three pairs of
+procs log at the same millisecond on two Windfury hits. They count as two procs.

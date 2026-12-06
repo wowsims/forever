@@ -16,24 +16,26 @@
 
 ## Method
 
-Wearers: 223 players (272 runs: 177 mage, 47 warlock, 34 priest, 12 druid, 2 shaman), gear checked per fight from
-CombatantInfo. One paladin is left out. Only events the wearer is the source of count: the elemental, other pets and
-totems are left out. A run logged in several reports counts once: two runs of one player whose damage events share
-over 30% of their seconds are one run. A Violet Meditation proc is an applybuff or refreshbuff of 1324315 (no two log together). A
-summon is a summon event of 1324322. Both log 0 to 40 ms after the spell landing that rolled them, so a landing gets
-credit for a proc 20 ms before to 60 ms after it.
+Wearers: 223 players (272 runs: 177 mage, 47 warlock, 34 priest, 12 druid, 2 shaman), with gear checked per fight from
+CombatantInfo. Leave out one paladin. Count only events the wearer is the source of, so leave out the elemental, other
+pets and totems. Count a run logged in several reports once. Two runs of one player whose damage events share over 30%
+of their seconds are one run. Count a Violet Meditation proc as an applybuff or refreshbuff of 1324315. No two of them
+log together. Count a summon as a summon event of 1324322. Both log 0 to 40 ms after the spell landing that rolled them.
+So a landing gets credit for a proc 20 ms before to 60 ms after it.
 
-- Units: a spell landing (damage that is not a tick, or a debuff applied), with every landing of one spell within 5 ms
-  joined into one unit and its targets counted. A unit is lone when no other hostile cast, landing or debuff of the
-  wearer comes within 400 ms. Its cast time is the time from begincast to cast that the log shows, haste included, and
-  0 for an instant. Whether the game prices a spell on its base or its hasted cast time cannot be told from these logs.
-- Fit: P(proc) = 1 − (1 − PPM × max(cast time, floor) / 60)^targets, set against 1 − (1 − c)^targets with one flat
+- Units: a spell landing is damage that is not a tick, or a debuff applied. Join every landing of one spell within 5 ms
+  into one unit, and count its targets. A unit is lone when no other hostile cast, landing or debuff of the wearer comes
+  within 400 ms. Its cast time is the time from begincast to cast that the log shows, haste included, and 0 for an
+  instant. These logs cannot tell whether the game prices a spell on its base or its hasted cast time.
+- Fit: P(proc) = 1 − (1 − PPM × max(cast time, floor) / 60)^targets. Set it against 1 − (1 − c)^targets with one flat
   chance c, by likelihood, with a 1,000-draw bootstrap over wearers.
-- Left out of the fit, as triggers whose roll is not a landing: wand Shoot, channelled area ticks (Blizzard, Rain of
-  Fire, Hellfire, Hurricane), Arcane Missiles, Mind Flay, Drain Life, Drain Soul, Ignite, Chilled and Melee.
-- All hits: procs over the summed max(cast time, 1.5 s) / 60 of every target hit by a spell in the fit. Procs from 60
-  ms before to 20 ms after a trigger outside it (the casts of Blizzard, Rain of Fire, Arcane Missiles, Mind Flay, Drain
-  Life, Counterspell, Polymorph, and any landing with no cast time) are dropped.
+- Left out of the fit, as triggers whose roll is not a landing:
+    - wand Shoot
+    - channelled area ticks (Blizzard, Rain of Fire, Hellfire, Hurricane)
+    - Arcane Missiles, Mind Flay, Drain Life, Drain Soul, Ignite, Chilled and Melee
+- All hits: procs over the summed max(cast time, 1.5 s) / 60 of every target hit by a spell in the fit. Drop procs from
+  60 ms before to 20 ms after a trigger outside it. Those triggers are the casts of Blizzard, Rain of Fire, Arcane
+  Missiles, Mind Flay, Drain Life, Counterspell, Polymorph, and any landing with no cast time.
 - The 5-piece bonus counts only units and hits more than 15 s after the wearer's last summon.
 
 ## 4-piece: Violet Meditation
@@ -43,12 +45,12 @@ credit for a proc 20 ms before to 60 ms after it.
 | Lone units, instants at 1.5 s |       34,999 | 2,198 |     214 | 1.009 [0.968, 1.052] |
 | All hits                      |      115,783 | 3,917 |     223 | 1.092 [0.994, 1.201] |
 
-The two counts overlap. The rule for weapon procs would post the all-hits rate rounded, 1.10; the lone-unit rate, 1.01,
-matches the row's base of 1 and has the narrower interval, and the sim takes 1.0.
+The two counts overlap. The rule for weapon procs would post the all-hits rate rounded, 1.10. The lone-unit rate, 1.01,
+matches the row's base of 1 and has the narrower interval. The sim takes 1.0.
 
-A flat chance (3.08% per target) fits the lone units worse: the log-likelihood is 76.2 lower (bootstrap 95% from 41.6
-to 116.1). Pricing instants at 1.0, 1.75 or 2.0 s gives 1.247, 0.917 or 0.839 PPM, with the log-likelihood 58.5, 1.1
-or 12.2 below 1.5 s.
+A flat chance (3.08% per target) fits the lone units worse. The log-likelihood is 76.2 lower (bootstrap 95% from 41.6 to
+116.1). Pricing instants at 1.0, 1.75 or 2.0 s gives 1.247, 0.917 or 0.839 PPM. Their log-likelihoods are 58.5, 1.1 or
+12.2 below the 1.5 s pricing.
 
 | Single-target landing, cast time | Units | Procs | Chance | PPM at max(cast, 1.5 s) |
 | -------------------------------- | ----: | ----: | -----: | ----------------------: |
@@ -68,19 +70,26 @@ or 12.2 below 1.5 s.
 | 5                               | 1,558 |   179 |   11.49% |      2.41% |
 | 6 or more                       | 1,641 |   270 |   16.45% |      2.95% |
 
-Triggers outside the fit, on lone units: each Arcane Missiles missile 297 of 8,296 (3.58%); the cast of Blizzard 391
-of 3,828 (10.2%) and of Rain of Fire 130 of 1,521 (8.6%), while their damage ticks proc almost nothing (Blizzard 10 of
-23,842 units, Rain of Fire 2 of 4,783); Mind Flay and Drain Life casts 2.4% and 2.5%; Counterspell 2.9% and Polymorph
-3.0% of casts; Hellfire 0 of 465 casts and 0 of 2,757 ticks; Hurricane ticks 0 of 633; wand Shoot 1 of 14,865.
+Triggers outside the fit, on lone units:
+
+- Arcane Missiles: each missile 297 of 8,296 (3.58%).
+- Blizzard: the cast 391 of 3,828 (10.2%). Its damage ticks proc almost nothing: 10 of 23,842 units.
+- Rain of Fire: the cast 130 of 1,521 (8.6%). Its damage ticks: 2 of 4,783.
+- Mind Flay and Drain Life casts: 2.4% and 2.5%.
+- Counterspell and Polymorph: 2.9% and 3.0% of casts.
+- Hellfire: 0 of 465 casts and 0 of 2,757 ticks.
+- Hurricane ticks: 0 of 633.
+- Wand Shoot: 1 of 14,865.
 
 ## 5-piece: Summon Arcane Elemental
 
-146 reports, 125 players (147 runs: 97 mage, 25 warlock, 14 priest, 9 druid, 2 shaman), 2,722 summons in fights with 5
-pieces. The shortest gap between two summons is 15,005 ms, and gaps from 15 to 20 s are as common as later ones, so the
-15 s cooldown holds and a living elemental does not block a new one. No run shows a stretch with 3 or more summons due
-and none seen. Two elementals are up at once in 63 of 161 wearer runs, and three in none: one lasts about 20 s and the
-next comes 15 s after it at the soonest. Each elemental is its own unit instance, alive from its summon to its last
-swing; one report that repeats a single summon under 21 fight ids at the same timestamp is left out. 33 summons fall in fights whose CombatantInfo shows only 4 pieces.
+146 reports, 125 players (147 runs: 97 mage, 25 warlock, 14 priest, 9 druid, 2 shaman), and 2,722 summons in fights with
+5 pieces. The shortest gap between two summons is 15,005 ms. Gaps from 15 to 20 s are as common as later ones. So the 15
+s cooldown holds, and a living elemental does not block a new one. No run shows a stretch with 3 or more summons due
+and none seen. Two elementals are up at once in 63 of 161 wearer runs, and three in none. One lasts about 20 s, and
+the next comes 15 s after it at the soonest. Each elemental is its own unit instance, alive from its summon to its last
+swing. Leave out one report that repeats a single summon under 21 fight ids at the same timestamp. 33 summons fall in
+fights whose CombatantInfo shows only 4 pieces.
 
 | Count                                        | Units / hits | Procs | Wearers | PPM [95%]            |
 | -------------------------------------------- | -----------: | ----: | ------: | -------------------- |
@@ -91,10 +100,10 @@ swing; one report that repeats a single summon under 21 fight ids at the same ti
 A flat chance fits the lone units worse (log-likelihood 30.7 lower, bootstrap 95% from 14.1 to 49.8). Single-target
 landings read 2.61% for instants, 3.74% at 2.5 s and 4.69% at 3.0 s.
 
-The Arcane Elemental, from its own events in 146 reports (2,722 summons): it casts nothing but melee. It swings every
-2.0 s (median 2,004 ms) and lasts about 20 s (median last swing 18.3 s after the summon, 90th percentile 20.0 s), for 8
-swings a summon (median; up to 11). Over 19,327 swings: 83.2% hits, 7.3% glancing, 4.1% misses, 3.2% dodged, 0.9%
-parried, 0.7% blocked, 0.5% crits. A summon deals 195 damage (median).
+The Arcane Elemental, from its own events in 146 reports (2,722 summons), casts nothing but melee. It swings every 2.0 s
+(median 2,004 ms). It lasts about 20 s: the median last swing comes 18.3 s after the summon, and the 90th percentile
+20.0 s. That gives 8 swings a summon (median, up to 11). Over 19,327 swings: 83.2% hits, 7.3% glancing, 4.1% misses,
+3.2% dodged, 0.9% parried, 0.7% blocked, 0.5% crits. A summon deals 195 damage (median).
 
 Its damage before armor is each hit's `unmitigatedAmount`, over 16,124 normal hits:
 
@@ -103,12 +112,12 @@ Its damage before armor is each hit's `unmitigatedAmount`, over 16,124 normal hi
 | One elemental's hits in one fight, all summons |    296 |         35 |          43 |       39.5 |             1.19 |
 | One summon, 3 or more normal hits              |  2,310 |         38 |          43 |       40.5 |             1.14 |
 
-Each cell is the median over the groups. Across groups the median hit runs from 34 (10th percentile) to 58 or 59
-(90th), per fight or per summon, and that spread is the owner's level. The logs carry no level, so it is read off each
-owner's CombatantInfo talent tree: talent points spent plus 9. Level 60 players in level 60 dungeons hold 49 to 51
-points, the talent level is never below the highest required level of the gear worn, and owners at 33 points cast
-level 42 spell ranks. Over 2,126 summons with 3 or more normal hits, owners from level 32 to 54, the median hit
-divided by 2 s of CreatureAutoAttackDps for the owner's level stays flat:
+Each cell is the median over the groups. Across groups, the median hit runs from 34 (10th percentile) to 58 or 59
+(90th), per fight or per summon. That spread is the owner's level. The logs carry no level, so read it off each owner's
+CombatantInfo talent tree: talent points used plus 9. Level 60 players in level 60 dungeons hold 49 to 51 points. The
+talent level is never below the highest required level of the gear worn. Owners at 33 points cast level 42 spell ranks.
+The 2,126 summons with 3 or more normal hits come from owners of level 32 to 54. Over them, the median hit divided by
+2 s of CreatureAutoAttackDps for the owner's level stays flat:
 
 | Owner level | Summons | Median hit |          Share |
 | ----------- | ------: | ---------: | -------------: |
@@ -123,18 +132,19 @@ divided by 2 s of CreatureAutoAttackDps for the owner's level stays flat:
 | 52          |      22 |         64 |          0.625 |
 | 54          |      61 |         67 |          0.625 |
 
-The median share per summon is 0.620, which the sim takes, ±10% around it, the spread within one summon. A later count reads the spread wider (§Count of the 2026-11-22 to 2026-11-26 reports). The highest
-required level of the gear worn reads 0.705 on the same summons, since it sits below the true level. No owner above
-level 54 summons it in the logs: players at 55 or higher wear at most 4 pieces. The share does not follow the owner's
-spell power: the spell damage on the gear worn (27 to 160) explains none of what level leaves over (correlation 0.08).
+The median share per summon is 0.620. The sim takes it, with ±10% around it for the spread within one summon. A later
+count reads the spread wider (§Count of the 2026-11-22 to 2026-11-26 reports). The highest required level of the gear
+worn reads 0.705 on the same summons, since it sits below the true level. No owner above level 54 summons it in the
+logs, since players at 55 or higher wear at most 4 pieces. The share does not follow the owner's spell power. The spell
+damage on the gear worn (27 to 160) explains none of what level leaves over (correlation 0.08).
 
-The logged damage is 0.71 of `unmitigatedAmount` (median), which is the target's armor: a normal hit logs 30 (median,
-23 to 39 between the 10th and 90th percentiles) and a crit 61. A crit's `unmitigatedAmount` is 40 (median, 97 crits),
-the same as a normal hit's, so the value is taken before the crit multiplier, which the sim applies itself.
+The logged damage is 0.71 of `unmitigatedAmount` (median). That factor is the target's armor. A normal hit logs 30
+(median, 23 to 39 between the 10th and 90th percentiles), and a crit 61. A crit's `unmitigatedAmount` is 40 (median, 97
+crits), the same as a normal hit's. So the value is taken before the crit multiplier, which the sim applies itself.
 
 ## Reports
 
-Every report with 4 or more pieces worn; the 146 marked * also hold fights with all 5, which the 5-piece count
+Every report with 4 or more pieces worn. The 146 marked * also hold fights with all 5, which the 5-piece count
 reads.
 
 1Fh4d67NarWQqCK8, 1NRQ9tBnTrq24D3k*, 1PbdHz436qCvkTAX, 1cCAZtmgVx6qdyM2, 1n9BvKXPpNfDGgVc*, 1rH3FkMXK47ypwBY*,
@@ -201,10 +211,10 @@ yGj8MbJ7YrxnZmWq*, yaYtkz3mNhTWwxAJ, ym6CzKL4B1hnYaJQ, ymAPWzKdB6Zkv24f*, yrLT3a
 - Date: 2026-11-22 to 2026-11-26
 - Pull request: #1250
 
-Normal hits before armor on targets of level 60 and below, with no debuff that lowers the elemental's damage on it, as
-EV-0217 counts them; owners from level 32 to 57. Over 7,416 hits the share of 2 s of the creature dps for the owner's
-level is 0.614 (0.613 to 0.615), with the 1st to 99th percentile at 0.500 to 0.681. At single owner levels the hits
-run wider than ±10% of 0.62 rounded down and about as wide as ±14%:
+Count normal hits before armor on targets of level 60 and below. Leave out targets with a debuff that lowers the
+elemental's damage, as EV-0217 counts them. The owners run from level 32 to 57. Over 7,416 hits, the share of 2 s of the
+creature dps for the owner's level is 0.614 (0.613 to 0.615). The 1st to 99th percentile is 0.500 to 0.681. At single
+owner levels, the hits run wider than ±10% of 0.62 rounded down, and about as wide as ±14%:
 
 | Owner level | Hits  | Logged   | ±10% rounded down | ±14% rounded down |
 | ----------- | ----- | -------- | ----------------- | ----------------- |

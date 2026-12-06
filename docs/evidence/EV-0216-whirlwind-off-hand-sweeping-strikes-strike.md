@@ -12,11 +12,16 @@
 
 ## Method
 
-Each Whirlwind cast (1680) with the warrior's own events in the 2 ms on either side: the main-hand strikes (1680), the
-off-hand strikes (462891), the Sweeping Strikes strikes 26654 and 462890, and the charges of Sweeping Strikes (12292)
-before the cast and spent in it, from the buff's stack events. The casts counted have charges up and both a main-hand
-and an off-hand strike: 59 casts. Each model predicts the strikes before the charges cap them, and the cap is the
-charges up before the cast; 11 casts end with charges left, so the cap does not decide them.
+Each Whirlwind cast (1680) is paired with the warrior's own events in the 2 ms on either side:
+
+- The main-hand strikes (1680).
+- The off-hand strikes (462891).
+- The Sweeping Strikes strikes 26654 and 462890.
+- The charges of Sweeping Strikes (12292) before the cast and used in it, from the buff's stack events.
+
+The casts counted have charges up and both a main-hand and an off-hand strike: 59 casts. Each model predicts the strikes
+before the charges cap them, and the cap is the charges up before the cast. 11 casts end with charges left, so the cap
+does not decide them.
 
 ## Numbers
 
@@ -28,16 +33,24 @@ charges up before the cast; 11 casts end with charges left, so the cap does not 
 | One strike for each hand that lands a strike                                      | 25                   | 2                           |
 | One 26654 if a main-hand strike lands, and no 462890 (the two-handed reading)     | 9                    | 1                           |
 
-The 59 casts bring 57 of 26654 and 93 of 462890 against 159 landed off-hand strikes, and in every one of them the
-charges spent equal the strikes brought. The four casts the first model misses all end with charges left and bring one
+The 59 casts bring 57 of 26654 and 93 of 462890 against 159 landed off-hand strikes. In every one of those casts the
+charges used equal the strikes brought. The four casts the first model misses all end with charges left and bring one
 or two strikes fewer than it predicts. By report build it fits 44 of 48 casts on 70938, 4 of 4 on 70959 and 7 of 7
 on 71037. None of the 2,209 Whirlwinds cast with no charges up by the 20 warrior streams EV-0213 counts brings either
-strike, and no cast without an off-hand strike brings a 462890.
+strike. No cast without an off-hand strike brings a 462890.
 
-462890 deals off-hand damage. In the fights whose gear lists a weapon in each hand, its 96 strikes average 69.8 against
-189.4 for 77 of 26654 and 125.9 for 350 copied hits (12723). Its 93 strikes above log 76 hits and 17 crits, no
-avoidance. Over those fights, of 5 of the 6 warriors (one has no fight with two weapons listed), 462890 deals 0.75% of
-their damage, 26654 1.64% and 12723 4.96%.
+462890 deals off-hand damage. In the fights whose gear lists a weapon in each hand, the average strike is:
+
+- 462890: 69.8 over 96 strikes.
+- 26654: 189.4 over 77 strikes.
+- Copied hits (12723): 125.9 over 350 hits.
+
+The 93 strikes of 462890 above log 76 hits and 17 crits, no avoidance. Over those fights, the damage of 5 of the 6
+warriors (one has no fight with two weapons listed) splits as follows:
+
+- 462890 deals 0.75% of it.
+- 26654 deals 1.64%.
+- 12723 deals 4.96%.
 
 ## Reports
 

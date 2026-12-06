@@ -18,9 +18,10 @@
 
 ## The swing timer and the queue
 
-Each throw is checked against two models: the timer running on (next swing = last swing + weapon speed)
-or the cast restarting it (cast end + weapon speed). The explosive rows carry no Do Not Reset Combat Timers (attributes
-word 2 0x20000), so the sim had reset the swing on every throw.
+Each throw is checked against two models. In one the timer runs on (next swing = last swing + weapon speed). In the
+other the cast restarts it (cast end + weapon speed). The explosive rows carry no Do Not Reset Combat Timers (attributes
+word 2 0x20000).
+So the sim had reset the swing on every throw.
 
 | Log                                       | Explosive         | Throws | Error if the timer runs on                            | Error if the cast resets it |
 | ----------------------------------------- | ----------------- | ------ | ----------------------------------------------------- | --------------------------- |
@@ -31,12 +32,13 @@ word 2 0x20000), so the sim had reset the swing on every throw.
 | 2026-10-08 mage log, fof frostbite        | Rough Copper Bomb | 1      | +0.03 s                                               | -2.47 s                     |
 | 2026-10-12 warrior log, sword spec        | Large Copper Bomb | 1      | -0.01 s                                               | -1.52 s                     |
 
-No throw reset the swing, and six had a white swing land inside the 1 s cast, so the cast does not hold the swing either.
-The three late swings (+0.6 to +1.0 s) fit neither model; none is early. Sapper charges and instant explosives are not
-measured, since the logs hold no melee thrower of them.
+No throw reset the swing. Six had a white swing land inside the 1 s cast, so the cast does not hold the swing
+either. The three late swings (+0.6 to +1.0 s) fit neither model. None is early. Sapper charges and instant explosives
+are not measured, since the logs hold no melee thrower of them.
 
-A combat log does not show the queue. In the Classic Era logs no swing that lands during an explosive's cast is a queued
-attack, where a warrior's Heroic Strike or Cleave share over the same fights is 8 to 29%:
+A combat log does not show the queue.
+In the Classic Era logs, no swing that lands during an explosive's cast is a queued attack.
+A warrior's Heroic Strike or Cleave share over the same fights is 8 to 29%:
 
 | Explosive       | Throws | Swings during the cast | Of them Heroic Strike or Cleave | Expected if the queue survived |
 | --------------- | ------ | ---------------------- | ------------------------------- | ------------------------------ |
@@ -46,10 +48,10 @@ attack, where a warrior's Heroic Strike or Cleave share over the same fights is 
 | Thorium Grenade | 9      | 5                      | 0                               | about 0                        |
 | Heavy Dynamite  | 3      | 1                      | 0                               | about 0                        |
 
-No warrior threw a bomb in the sample. The first swing after a throw is a queued attack about as often for Dense Dynamite
-(18%) as for the instant Goblin Sapper Charge (19%, 438 throws), since players queue again at once, so the logs cannot tell
-a dropped queue from a held one, nor what the sapper does. The rule that dynamite, grenades and bombs drop the queue and
-the sapper charge keeps it is the owner's ruling.
+No warrior threw a bomb in the sample. After a Dense Dynamite throw, the first swing is a queued attack 18% of the
+time. After the instant Goblin Sapper Charge (438 throws), it is about as often, 19%. Players queue again at once, so
+the logs cannot tell a dropped queue from a held one, nor what the sapper does. The rule that dynamite, grenades and
+bombs drop the queue and the sapper charge keeps it is the owner's ruling.
 
 ## Stun explosives on stun-immune targets
 
@@ -61,12 +63,35 @@ the sapper charge keeps it is the owner's ruling.
 | Crystal Charge on adds in the same boss fights (Era)           | 67 of 68 landed, 1 resist |
 
 Of the 680 Era reports, 35 used Crystal Charge (spell 15239). A boss throw shows as hit type 10 (immune) with 0 damage.
-The 17 boss uses: Garr 2, Golemagg 1, Sulfuron Harbinger 2, Gehennas 1, Razorgore 1, Broodlord Lashlayer 1, Chromaggus 1,
-Nefarian 1, C'Thun 2, Eye of C'Thun 1, Fankriss 1, Viscidus 1, Hakkar 1, High Priest Thekal 1. The adds counted are the
-ones that landed at least once: Bone Construct 40 uses of 385 to 516, Yauj Brood 12 of 13 up to 828 and one full resist,
-Flamewaker Healer 5, the Broodlord whelps 4 (200 to 495), the Twin Emperors' bugs 2, the Zul'Gurub tigers 2, and Zealot
-Lor'Khan and Zealot Zath 1 each. The Molten Core adds (Firesworn, Core Rager, Flamewaker, Flamewaker Elite and
-Flamewaker Priest, 26 uses) and the Globs of Viscidus (4) came back immune: those mobs are immune to fire or to stuns,
+The 17 boss uses:
+
+- Garr 2.
+- Golemagg 1.
+- Sulfuron Harbinger 2.
+- Gehennas 1.
+- Razorgore 1.
+- Broodlord Lashlayer 1.
+- Chromaggus 1.
+- Nefarian 1.
+- C'Thun 2.
+- Eye of C'Thun 1.
+- Fankriss 1.
+- Viscidus 1.
+- Hakkar 1.
+- High Priest Thekal 1.
+
+The adds counted are the ones that landed at least once:
+
+- Bone Construct 40 uses of 385 to 516.
+- Yauj Brood 12 of 13 up to 828 and one full resist.
+- Flamewaker Healer 5.
+- The Broodlord whelps 4 (200 to 495).
+- The Twin Emperors' bugs 2.
+- The Zul'Gurub tigers 2.
+- Zealot Lor'Khan and Zealot Zath 1 each.
+
+The Molten Core adds (Firesworn, Core Rager, Flamewaker, Flamewaker Elite and
+Flamewaker Priest, 26 uses) and the Globs of Viscidus (4) came back immune. Those mobs are immune to fire or to stuns,
 which the logs do not tell apart.
 
 The level at which targets are stun-immune by default (63) is the owner's ruling.

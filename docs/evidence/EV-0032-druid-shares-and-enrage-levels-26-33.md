@@ -14,6 +14,15 @@
 | Rake ticks read the attack power at the tick              | 334 of 337 at the live attack power, 325 of 340 at the cast's                            |
 | Blood Frenzy 2/2 in Bear Form                             | +5 rage on every non-periodic crit, once per Swipe target, 90 of 90                      |
 
-For Enrage, the character sheet reads 60 bonus armor with one weapon and 100 after a cloak and trinket swap, taken from the jump at a shift (1.8 × bonus armor). The items' own bonus armor reads 45 and 76, so how the item's 45 becomes 60 is open. The game takes 0.27 × (2.8 × (item armor + bonus armor) + 2 × Agility), with buff armor untouched and no level term: 40 of 40 Enrage pairs on the sheet. The same rule explains the earlier "42 to 48 more from level 29" (147 and 179 armor) on the levels 37 to 41 log, which was a bonus armor item. Dire Bear Form's 16% was unmeasured here.
+For Enrage, the character sheet reads 60 bonus armor with one weapon and 100 after a cloak and trinket swap. Those
+readings are taken from the jump at a shift (1.8 × bonus armor). The items' own bonus armor reads 45 and 76, so how the
+item's 45 becomes 60 is open. The game takes 0.27 × (2.8 × (item armor + bonus armor) + 2 × Agility), with buff armor
+untouched and no level term. The rule gives 40 of 40 Enrage pairs on the sheet.
+
+An earlier pass read the sheet of a second Tauren druid at levels 25 to 41. That druid's levels 37 to 41 log gives the
+Ferocious Bite Ranks 2 and 3 row above. From level 29, Enrage took 42 to 48 armor more than 0.27 × (2.8 × item armor +
+2 × Agility). That extra was the bonus armor on the druid's items. At levels 30 to 32 the bonus armor was 60, from the
+same weapon as above, Heavehammer. With the bonus armor in the rule, 147 of 179 Enrage pairs of that sheet fit. Dire
+Bear Form's 16% was unmeasured here.
 
 The Enrage sheet readings of an earlier pass at levels 17 to 22 are EV-0109.

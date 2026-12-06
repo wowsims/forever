@@ -14,9 +14,10 @@
 ## Method
 
 Every damage line of 1315996 in the wearer's stream, in the fights whose gear lists the item. Every one has the wearer
-as its source. A line counts for the wearer when the wearer is also its target, and for the target otherwise (5,019
-lines on NPCs, 15 on pets and players). The target's lines include its 6 misses and 56 immune lines. No millisecond
-holds a shock on the wearer and one on another unit together. Builds are bucketed by event time against the US dates.
+as its source. A line counts for the wearer when the wearer is also its target. Otherwise it counts for the target
+(5,019 lines on NPCs, 15 on pets and players). The target's lines include its 6 misses and 56 immune lines. No
+millisecond holds a shock on the wearer and one on another unit together. Builds are bucketed by event time against the
+US dates.
 
 ## Counts
 
@@ -29,9 +30,9 @@ holds a shock on the wearer and one on another unit together. Builds are buckete
 | All   | 1,797         | 5,034         | 26.3%        |
 
 No shock falls on 70888, between its first listing and 70938's. The pooled share's binomial 95% range is 25.3% to 27.4%.
-The median of the 34 wearers' shares is 25.9%; 32 of them, each with 72 shocks or more, run from 20.8% to 33.1%, and the
-other two read 9.1% (44 shocks) and 42.9% (7). The largest wearer, 2wPQmVqbdCcZW9gv, holds 1,118 shocks at 31.1%;
-without it the share is 25.4% (1,449 of 5,713). By class: rogue 26.8% (14 wearers, 4,011 shocks), shaman 26.7% (9,
+The median of the 34 wearers' shares is 25.9%. 32 of them, each with 72 shocks or more, run from 20.8% to 33.1%, and the
+other two read 9.1% (44 shocks) and 42.9% (7). The largest wearer, 2wPQmVqbdCcZW9gv, holds 1,118 shocks at 31.1%.
+Without it the share is 25.4% (1,449 of 5,713). By class: rogue 26.8% (14 wearers, 4,011 shocks), shaman 26.7% (9,
 1,189), warrior 26.0% (3, 550), mage 25.8% (5, 466) and hunter 23.1% (3, 615).
 
 ## Reports

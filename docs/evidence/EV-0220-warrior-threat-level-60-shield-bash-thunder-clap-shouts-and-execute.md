@@ -16,20 +16,33 @@
   2026-12-02 logs
 
 Talents: Defiance 3, Improved Revenge 3, Improved Thunder Clap 3, Improved Shield Bash 2, Booming Voice 5, Concussion
-Blow and Shield Slam; no Improved Heroic Strike, Improved Bloodrage or Unbridled Wrath, and no Blessing of Salvation on
+Blow and Shield Slam. No Improved Heroic Strike, Improved Bloodrage or Unbridled Wrath, and no Blessing of Salvation on
 the warrior.
 
 7,744 of the 8,169 threat log rows name no mob, since the logs are group content. Each row's mob is read from the combat
 log instead: the one creature the warrior's swings and single-target abilities hit in the window. A window is kept when
-the row and the one before it resolve to the same mob, the two are at most 3 s apart, and the row's label names the
-casts the combat log shows; 4,899 of 5,402 windows pass. On the rows that name a mob, 158 of 164 windows resolved this
+all three hold:
+
+- The row and the one before it resolve to the same mob.
+- The two are at most 3 s apart.
+- The row's label names the casts the combat log shows.
+
+4,899 of 5,402 windows pass. On the rows that name a mob, 158 of 164 windows resolved this
 way find that mob. The addon's clock is set against the log once a login, 0.4 to 2.9 s apart, with no step inside one.
 
-From each window's threat every term an earlier reading covers is taken out, each event rounded to the nearest whole
-point: white swings, damage shields, item procs, Rend, rage, and Shield Slam, Revenge, Thunder Clap, Shield Bash,
-Demoralizing Shout and Sunder Armor at the values below and in their homes (EV-0050, EV-0204, EV-0211). What is left is
-the ability's own threat, divided by the stance. A strict window holds the ability with white swings, damage shields,
-item procs and Rend alone; a loose window may hold the measured abilities as well. Intervals are 95%.
+From each window's threat, take out every term an earlier reading covers, each event rounded to the nearest whole
+point:
+
+- White swings.
+- Damage shields.
+- Item procs.
+- Rend.
+- Rage.
+- Shield Slam, Revenge, Thunder Clap, Shield Bash, Demoralizing Shout and Sunder Armor, at the values below and in
+  their homes (EV-0050, EV-0204, EV-0211).
+
+What is left is the ability's own threat, divided by the stance. A strict window holds the ability with white swings,
+damage shields, item procs and Rend alone. A loose window may hold the measured abilities as well. Intervals are 95%.
 
 | Reading                                        | Measured                                                                                                                                                     |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -41,10 +54,10 @@ item procs and Rend alone; a loose window may hold the measured abilities as wel
 
 Every Execute window in the logs is in Battle Stance, where 1.25 x 0.8 and a threat of 1 times the damage read the
 same. The screenshot, taken 2026-11-26 in Berserker Stance (Berserker Stance Passive 7381 states -20% threat, so 0.8),
-separates them. One threat update at Execute (20662) reads +1155, after a melee crit for 379 and an Execute for 852:
-(1.25 x 852 + 379) x 0.8 is 1155.2. A threat of 1 times the damage with the swing gives 984.8, and the Execute alone
-852 or 681.6, so neither fits. The update before it is not in the screenshot, so what the window holds is read from
-the order of the chat lines; n 1.
+separates them. One threat update at Execute (20662) reads +1155, after a melee crit for 379 and an Execute for 852.
+The sum (1.25 x 852 + 379) x 0.8 is 1155.2. A threat of 1 times the damage with the swing gives 984.8, and the
+Execute alone 852 or 681.6, so neither fits. The update before it is not in the screenshot, so what the window holds
+is read from the order of the chat lines (n 1).
 
 Other readings in the same windows:
 
@@ -55,9 +68,11 @@ Other readings in the same windows:
 | Retaliation hits          | 0.99 to 1.10 times the damage on 7 of 13 crowded windows               |
 | Disarm, Challenging Shout | Disarm 0 (n 1); Challenging Shout reads −4.2 to 8.5 on 8 of 11 windows |
 
-Not measured: Revenge Rank 6, Heroic Strike Rank 9, Battle Shout Rank 7, Whirlwind, Overpower and Slam (never cast);
-Mocking Blow, Hamstring, Rend Rank 7, Intercept, Piercing Howl and Taunt (too few windows); rage threat at level 60,
-which dungeon threat lists blur.
+Not measured:
+
+- Revenge Rank 6, Heroic Strike Rank 9, Battle Shout Rank 7, Whirlwind, Overpower and Slam (never cast).
+- Mocking Blow, Hamstring, Rend Rank 7, Intercept, Piercing Howl and Taunt (too few windows).
+- Rage threat at level 60, which dungeon threat lists blur.
 
 ## Count of the 2026-11-21 to 2026-12-02 logs
 

@@ -10,10 +10,11 @@
 - Date: 2026-11-25
 - Pull request: #1280
 
-Each Windfury Totem hit that is neither a crit nor a glance is matched to the rogue's last hit on any target 5 to 60 ms
-before it: a Shank, a main-hand white swing or a main-hand ability. Its damage before armor is divided by the median of
-the rogue's plain main-hand white swings within 60 s of it. The log does not name the hand of a white swing, so swings
-are told apart by their damage less the attack power part (Otsu's split). The interval is the mean's 95% normal interval.
+A Windfury Totem hit counts when it is neither a crit nor a glance. It is matched to the rogue's last hit on any target
+5 to 60 ms before it. That hit is a Shank, a main-hand white swing or a main-hand ability. The Windfury Totem hit's
+damage before armor is divided by the median of the rogue's plain main-hand white swings within 60 s of it. The log
+does not name the hand of a white swing. So swings are told apart by their damage less the attack power part (Otsu's split). The interval is the
+mean's 95% normal interval.
 
 | Weapons             | Hit before        | Totem hits | Totem hit / main-hand white swing |
 | ------------------- | ----------------- | ---------: | --------------------------------- |
@@ -24,6 +25,6 @@ are told apart by their damage less the attack power part (Otsu's split). The in
 | two daggers 1.8     | main-hand swing   |         67 | 0.99 [0.97, 1.00]                 |
 | two daggers 1.8     | main-hand ability |         50 | 1.01 [0.99, 1.03]                 |
 
-The off-hand weapon's full damage, its average plus the same attack power part over its own speed, would read about
-0.88 against the main-hand swing with the dagger and axe, so that pair settles the claim; with the two daggers it would
-read about 0.95, inside the Shank row's interval.
+The off-hand weapon's full damage is its average plus the same attack power part over its own speed. With the dagger
+and axe it would read about 0.88 against the main-hand swing. So that pair settles the claim. With the two daggers it
+would read about 0.95, inside the Shank row's interval.

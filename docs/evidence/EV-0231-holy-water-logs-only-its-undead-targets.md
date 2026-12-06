@@ -19,10 +19,10 @@
 ## Method
 
 The fetch takes every event of ability 17291 in each report from friendly sources, the Warcraft Logs default: casts,
-damage, misses and immunes. A use is a 17291 cast, and the targets it reached are the distinct targets of the same
-source's 17291 events from the cast to 1,500 ms after it. A target counts as Undead by its NPC name; every name the
+damage, misses and immunes. A use is a 17291 cast. The targets it reached are the distinct targets of the same
+source's 17291 events from the cast to 1,500 ms after it. A target counts as Undead by its NPC name. Every name the
 count met is a Stratholme or Scholomance Undead (Mindless Undead, skeletons, ghouls, banshees, gargoyles, spectres,
-Baron Rivendare). The logs do not show whether another enemy stood in a use's area: a use that skips one logs the
+Baron Rivendare). The logs do not show whether another enemy stood in a use's area. A use that skips one logs the
 same as a use with none in reach.
 
 Scripts and outputs: `requests/forever-holywater-1126` in the log parser's folder. `fetch.mjs` fetches the events

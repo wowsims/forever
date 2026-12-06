@@ -10,7 +10,7 @@
 - Pull request: #1232
 - Later count: Revenge Rank 5, §Count of the 2026-11-24 to 2026-11-26 logs
 
-A window is the threat the addon logged around one ability, matched to the combat log's damage; the counts are clean
+A window is the threat the addon logged around one ability, matched to the combat log's damage. The counts are clean
 windows, and the stance's 2.16 in Defensive Stance is divided out of the threat.
 
 | Reading               | Measured                                       |

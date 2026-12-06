@@ -11,10 +11,10 @@
 - Date: 2026-11-13 to 2026-11-26
 - Pull request: #1269
 
-Each Shank's damage event is matched with the Venom apply or refresh logged within 50 ms of it. A poison hit is an
-Instant Poison damage event with a normal hit (no crit, no partial resist) on the Shank's target, 0 to 50 ms after the
-Shank's damage. A Shank is fresh when no Venom was up before it. Each poison hit is taken as a share of the median
-normal hit of the same player and poison rank with Venom down.
+Match each Shank's damage event with the Venom apply or refresh logged within 50 ms of it. A poison hit is an Instant
+Poison damage event on the Shank's target, 0 to 50 ms after the Shank's damage. It is a normal hit with no crit and no
+partial resist. A Shank is fresh when no Venom was up before it. Take each poison hit as a share of the median normal
+hit of the same player and poison rank with Venom down.
 
 | Venom's log time against its Shank's damage | Shanks |
 | ------------------------------------------- | -----: |
@@ -28,25 +28,33 @@ normal hit of the same player and poison rank with Venom down.
 | Other hits, Venom up   | 128,800 |         1.29 |     1,885 |       5,257 |     118,480 |        3,178 |
 | Other hits, Venom down |  69,129 |         0.99 |     1,346 |      64,138 |       3,625 |           20 |
 
-The poison a fresh Shank procs reads like a poison under Venom. The reports from after the 2026-11-23 hotfix (111
-streams in 111 reports) give the same: 1.24 on 2,491 fresh-Shank poison hits, 1.28 under Venom and 0.98 with Venom
-down. About one fresh-Shank poison hit in seven reads in the 0.8 to 1.12 band, against one in 24 under Venom.
-`venom_order.py` counts them again (6,503 hits, 817 in that band): 161 of the 817 follow a Shank with no Venom apply
-logged within 50 ms, against 11 of the 5,547 in the 1.12 to 1.5 band, and a white swing in the same 50 ms is no more
-common among them (98 of 817) than among those (887 of 5,547). The rest are not explained.
+The poison a fresh Shank procs reads like a poison under Venom.
 
-The chance is counted per Shank. A stream's odd-numbered Shanks pick the streams whose off hand carries Instant Poison
-(10 Shanks or more, an Instant Poison event on the Shank's target 0 to 50 ms after at least 0.15 of them), and its
-even-numbered Shanks are counted: fresh Shanks in the streams that show Venom, every Shank in the rogue streams that
-show none. Full resists and the Shanks that put no Venom up stay in the counts.
+The reports from after the 2026-11-23 hotfix (111 streams in 111 reports) give the same reading. Fresh-Shank poison
+hits read 1.24 on 2,491 hits. Poison hits read 1.28 under Venom and 0.98 with Venom down.
+
+About one fresh-Shank poison hit in seven reads in the 0.8 to 1.12 band, against one in 24 under Venom.
+
+`venom_order.py` counts them again: 6,503 hits, 817 in that band.
+
+- 161 of the 817 follow a Shank with no Venom apply logged within 50 ms. The 1.12 to 1.5 band has 5,547 hits, and 11 of
+  them do.
+- A white swing in the same 50 ms is no more common among the 817 (98 of 817) than among the 5,547 (887 of 5,547).
+
+The rest are not explained.
+
+The chance is counted per Shank. A stream's odd-numbered Shanks pick the streams whose off hand carries Instant Poison.
+Such a stream needs 10 Shanks or more. It also needs an Instant Poison event on the Shank's target 0 to 50
+ms after at least 0.15 of them. Its even-numbered Shanks are counted: fresh Shanks in the streams that show Venom, and
+every Shank in the rogue streams that show none. Full resists and the Shanks that put no Venom up stay in the counts.
 
 | Shanks counted                     | Streams | Shanks | With an Instant Poison | Share |
 | ---------------------------------- | ------: | -----: | ---------------------: | ----: |
 | Fresh Shanks, streams with Venom   |     119 |  9,244 |                  3,531 | 0.382 |
 | Every Shank, streams with no Venom |     516 | 42,935 |                  8,349 | 0.194 |
 
-Instant Poison's chance is 0.2 (EV-0087) and Improved Poisons adds at most 10 points, so a poison rolled without
-Venom stays at 0.3 or under; 65 of the 117 Venom streams with 20 or more counted Shanks read 0.4 or more.
+Instant Poison's chance is 0.2 (EV-0087). Improved Poisons adds at most 10 points. So a poison rolled without Venom
+stays at 0.3 or under. 65 of the 117 Venom streams with 20 or more counted Shanks read 0.4 or more.
 
 Scripts and output, in `forever-venom-1127`: `venom.py` (`venom_out.txt`, and `venom_out_posthotfix.txt` with
 `SINCE=1795482000000`), `venom_order.py` (`venom_order_out.txt`), `rate.py` (`rate_out.txt`) and `control.py`

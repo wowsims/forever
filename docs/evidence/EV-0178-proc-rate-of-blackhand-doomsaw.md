@@ -17,23 +17,24 @@
 ## Method
 
 The count takes every player whose gear snapshot shows the polearm or who logs Fatal Wound, in reports from
-2026-11-14 on, and keeps each player's own events. A run with fewer than 3 procs is left out, and a fight another
+2026-11-14 on. It keeps each player's own events. A run with fewer than 3 procs is left out, and a fight another
 report of the same character holds is counted there alone.
 
-A unit is the wearer's landed melee-table damage lines at one millisecond on one target: white swings and every spell
-whose DefenseType is melee, with periodic damage and Fatal Wound left out. A proc is any Fatal Wound damage line,
-missed, dodged and parried ones included. It goes to the unit on its target at its millisecond or up to 2 ms before;
-failing that, to the next unit on that target within 30 ms (1,231 procs). Inside the counted stretches 264 procs have
-no unit. Only units strictly between the first and last proc of a stretch count. A stretch ends at a snapshot that
-shows another main hand or after 150 units with no proc; a druid's stretch ends at snapshots alone, since the form's
-attacks never roll and a run of 150 units with no proc is common for them. Killing blows are left out: they bring 145
+A unit is the wearer's landed melee-table damage lines at one millisecond on one target. They are white swings and every
+spell whose DefenseType is melee. Periodic damage and Fatal Wound are left out. A proc is any Fatal Wound damage line,
+missed, dodged and parried ones included. It goes to the unit on its target at its millisecond or up to 2 ms before.
+Failing that, it goes to the next unit on that target within 30 ms (1,231 procs). Inside the counted stretches 264 procs
+have no unit. Only units strictly between the first and last proc of a stretch count. A stretch ends at a snapshot that
+shows another main hand or after 150 units with no proc. Since the form's
+attacks never roll and 150-unit runs with no proc are common for them, a druid's stretch ends at snapshots alone.
+Killing blows are left out: they bring 145
 procs on 18,430 units, and for the druids 7 on 4,231.
 
 A unit holds one roll per melee-table hit. Judgement of Command holds two until hotfix push 114399 (2026-11-25 01:15
 UTC) and one after it (EV-0155). Execute holds two until hotfix push 114313 (EV-0155), which the count takes at
 2026-11-20 23:52 UTC, the time the push was exported. Shield Slam, Shield Bash, Thunder Clap
 and Shank hold none. A Rend or Sunder Armor landing logs no damage and is not counted as a roll, which reads warriors a
-little high. A Fatal Wound a main-hand white swing casts rolls the polearm once more (R-0040), and the sim makes that
+little high. A Fatal Wound a main-hand white swing casts rolls the polearm once more (R-0040). The sim makes that
 roll itself, so the rate leaves out the second proc of such a swing (687 of 36,023 procs). PPM is the procs over each
 roll's 3.5 s over 60. The intervals are bootstraps over wearer runs.
 
@@ -56,13 +57,21 @@ once:
 | Hunter         |  4,143 |                249 |  6.01% | 1.03 |
 | All but druids | 90,102 |              5,535 |  6.14% | 1.05 |
 
-The specials most units hold read close to a white swing's chance per unit: Holy Strike 5.9%, a seal's hit 5.7% to
-5.8%, a Windfury Totem hit 5.9%, Whirlwind 5.9%, Cleave 6.1%, Bloodthirst 6.2%, Raptor Strike 5.7%; Mortal Strike
-reads 5.3% and Strider Kick 4.8%.
+The specials most units hold read close to a white swing's chance per unit:
 
-Counted with second procs in, as the 1.014 above, the rate holds by region (EU 1.01 on 374 runs, US 1.01 on 332; CN
-and KR 21 runs) and over time: 1.04 for runs from 2026-11-15 to 11-19, 1.02 from 11-20 to 11-30 and 1.01 from 12-01 to
-12-05.
+- Holy Strike 5.9%
+- a seal's hit 5.7% to 5.8%
+- a Windfury Totem hit 5.9%
+- Whirlwind 5.9%
+- Cleave 6.1%
+- Bloodthirst 6.2%
+- Raptor Strike 5.7%
+
+Mortal Strike reads 5.3% and Strider Kick 4.8%.
+
+Counted with second procs in, as the 1.014 above, the rate holds by region: EU 1.01 on 374 runs and US 1.01 on 332. CN
+and KR hold 21 runs. The rate holds over time as well: 1.04 for runs from 2026-11-15 to 11-19, 1.02 from 11-20 to 11-30
+and 1.01 from 12-01 to 12-05.
 
 The druids, 161 runs of 121 characters, priced on the paw's speed:
 

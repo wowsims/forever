@@ -13,15 +13,15 @@
 
 ## Method
 
-Inside each window of the buff, a Shot's cast event counts the buff's charge removals (a stack removed or the buff
-removed) within 5 ms of it. A cast with another Shot cast within 5 ms is left out, as the two share the removals (313
-casts; 235 of them saw two removals, one for each Shot). A Shot's result is its first damage or miss event within 1.5 s of the cast, and "no result" where none follows:
-Concussive Shot deals no damage, and an enemy can die first. A Multi-Shot's targets are its damage events within
-200 ms of its first.
+Inside each window of the buff, count the buff's charge removals within 5 ms of a Shot's cast event. A removal is a
+stack removed or the buff removed. Leave out a cast with another Shot cast within 5 ms, as the two share the removals.
+That rule leaves out 313 casts, and 235 of them saw two removals, one for each Shot. Take a Shot's result as its first
+damage or miss event within 1.5 s of the cast, and "no result" where none follows. Concussive Shot deals no damage, and
+an enemy can die first. Take a Multi-Shot's targets as its damage events within 200 ms of its first.
 
 ## Counts
 
-Casts that spent one charge, of the casts.
+Casts that used one charge, of the casts.
 
 | Shot            | Landed      | Missed | No result |
 | --------------- | ----------- | ------ | --------- |
@@ -32,8 +32,14 @@ Casts that spent one charge, of the casts.
 | Scatter Shot    | 1/1         |        | 1/1       |
 | Serpent Sting   |             | 0/33   | 0/426     |
 
-Every Multi-Shot spent exactly one charge: 3 of 3 with no target hit, 121 of 121 with one, 271 of 271 with two and 328
-of 328 with three. No Serpent Sting spent one.
+Every Multi-Shot used exactly one charge, by the number of targets hit:
+
+- No target: 3 of 3.
+- One target: 121 of 121.
+- Two targets: 271 of 271.
+- Three targets: 328 of 328.
+
+No Serpent Sting used one.
 
 By build:
 

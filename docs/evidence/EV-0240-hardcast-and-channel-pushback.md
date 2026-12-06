@@ -11,19 +11,19 @@
 - Date: 2026-11-24 to 2026-11-30
 - Pull request: #1316
 
-A hardcast runs from its cast start to its cast success, and its delay is its length less the length it would have
-had with no hit; e is how far into the cast the hit came. Two counts ran over the same logs, one from the damage rows
-and one from the threat rows, and they choose their casts and that length differently. The damage count takes it from
-the nearest cast of the same spell with no hit inside. The threat count takes the median length of the same spell's
-casts with no hit inside, in the same spec and haste state (Nature's Grace, Energized, Might of Stormwind) and within
-45 minutes, the baseline; casts with no hit inside sit within 0.1 s of it on 2,776 of 2,781.
+A hardcast runs from its cast start to its cast success. Its delay is its length less the length it would have had
+with no hit. Here e is how far into the cast the hit came. Two counts ran over the same logs, one from the damage rows
+and one from the threat rows. They choose their casts and that length differently. The damage count takes it from the
+nearest cast of the same spell with no hit inside. The threat count takes the median length of the same spell's casts
+with no hit inside as its baseline. Those casts have the same spec and haste state (Nature's Grace, Energized, Might of
+Stormwind) and lie within 45 minutes. Casts with no hit inside sit within 0.1 s of that baseline on 2,776 of 2,781.
 
-Periodic damage and avoided attacks push nothing back: casts hit only by periodic damage 0 of 48 pushed, only by ticks
-0 of 17, only by avoided attacks 0 of 58.
+Periodic damage and avoided attacks push nothing back. Casts hit only by periodic damage 0 of 48 pushed, only by ticks 0
+of 17, only by avoided attacks 0 of 58.
 
 ## Hardcasts with one hit
 
-The damage count takes casts with one hit before their expected end that were pushed (delay over 0.12 s) and fits the
+The damage count takes casts with one hit before their expected end that were pushed (delay over 0.12 s). It fits the
 delay to min(1.0 s, e) and min(0.5 s, e) within 0.12 s.
 
 | Fits                 | Casts |
@@ -33,14 +33,23 @@ delay to min(1.0 s, e) and min(0.5 s, e) within 0.12 s.
 | both (e up to 0.6 s) |    86 |
 | neither              |    36 |
 
-Of the 36: 20 have a second hit after the expected end, 7 sit at a Nature's Grace or Eclipse aura edge, and 9 are
-unexplained (five at 0.12–0.17 s, three at 0.84–0.87 s, one at 0.46 s). The 177 are Starfire, Wrath, Regrowth, Roots
-and Healing Touch, in both Balance talent lists and in Restoration. One by hand: a Wrath on 2026-11-25 20:12:14.635,
-one melee swing at +1.04 s, cast 2.481 s against a baseline of 1.471 s, 1.010 s late.
+The 36 split as follows:
 
-The threat count takes casts with one direct hit inside the baseline: 93 of 98 fit min(1.0 s, e) and 27 of 98
-min(0.5 s, e). By build: 71037 5 of 5, 71091 33 of 36, 71139 55 of 57. By hand: Regrowth, hit at +1.618 s, delay
-0.99 s; Regrowth, hit at +1.427 s, 1.00 s; Wrath, hit at +1.365 s, 1.00 s; Regrowth, hit at +0.689 s, 0.69 s.
+- 20 have a second hit after the expected end.
+- 7 sit at a Nature's Grace or Eclipse aura edge.
+- 9 are unexplained (five at 0.12–0.17 s, three at 0.84–0.87 s, one at 0.46 s).
+
+The 177 are Starfire, Wrath, Regrowth, Roots and Healing Touch, in both Balance talent lists and in Restoration. One by
+hand: a Wrath on 2026-11-25 20:12:14.635, one melee swing at +1.04 s. It cast 2.481 s against a baseline of 1.471 s,
+1.010 s late.
+
+The threat count takes casts with one direct hit inside the baseline. 93 of 98 fit min(1.0 s, e) and 27 of 98 min(0.5 s,
+e). By build: 71037 5 of 5, 71091 33 of 36, 71139 55 of 57. By hand:
+
+- Regrowth, hit at +1.618 s, delay 0.99 s.
+- Regrowth, hit at +1.427 s, 1.00 s.
+- Wrath, hit at +1.365 s, 1.00 s.
+- Regrowth, hit at +0.689 s, 0.69 s.
 
 ## Hardcasts with several hits
 
@@ -88,10 +97,10 @@ before its end.
 | Balance, Nature's Focus 5/5 names Hurricane |                         4 |              4 |                 1 |
 
 In Restoration, 8 channels with one hit end 7.487–7.509 s after they start and 2 with two hits at 5.0 s. A channel ends
-on a hit when the hit falls past the end the cuts before it leave: one hit at +8.89 s ends it at 8.91 s, and hits at
+on a hit when the hit falls past the end the cuts before it leave. One hit at +8.89 s ends it at 8.91 s, and hits at
 +4.4 s and +5.6 s end it at 5.6 s. By hand: a channel on 2026-11-27 21:26:48.415, one Arcane Explosion hit at +3.36 s,
-aura removed at +7.503 s, the ticks 0.85 s apart until then. The threat count reads the same Restoration channels: one
-hit, 7.49–7.51 s on 8 of 10.
+aura removed at +7.503 s. The ticks were 0.85 s apart until then. The threat count reads the same Restoration
+channels: one hit, 7.49–7.51 s on 8 of 10.
 
-Two channels end 2.5 s after they start, where three cuts would end them, with no hit logged before the end (one in each
-spec), which this count does not explain.
+Two channels end 2.5 s after they start, where three cuts would end them. No hit is logged before the end (one channel
+in each spec). This count does not explain them.

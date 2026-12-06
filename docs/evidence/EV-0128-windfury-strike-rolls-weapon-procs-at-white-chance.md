@@ -13,12 +13,14 @@
 
 ## Method
 
-A Windfury hit is a damage event of Windfury Totem (10610) from the wearer. Before about 2026-11-13 18:10 UTC the
-Windfury hit logged as an `extraattacks` event and a plain white swing, which cannot be told from a natural swing, so
-each wearer's events up to their last Windfury Totem `extraattacks` are left out. Druids are left out. Seal of Fury and
-Seal of Righteousness hits are no candidates: they log in the batch of the weapon hit that carried them.
+A Windfury hit is a damage event of Windfury Totem (10610) from the wearer. Before about 2026-11-13 18:10 UTC, the
+Windfury hit logged as an `extraattacks` event and a plain white swing. That swing cannot be told from a natural swing.
+Leave out each wearer's events up to the wearer's last Windfury Totem `extraattacks`.
 
-Each proc goes to one hit by log order:
+Leave out druids. Do not credit procs to Seal of Fury and Seal of Righteousness hits. Those hits log in the batch of the
+weapon hit that carried them.
+
+Credit each proc to one hit by log order:
 
 | Proc logs                     | Procs                                                                         | Credited hit                                |
 | ----------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------- |
@@ -26,10 +28,11 @@ Each proc goes to one hit by log order:
 | right after its hit's damage  | debuffs on the target, instant damage                                         | the last landed hit before it, within 2 ms  |
 | one server tick after its hit | Ironfoe, Fist of Stone                                                        | the last landed hit 8 to 25 ms before it    |
 
-Most procs the Windfury hit rolled log 6 to 20 ms before the Windfury hit's damage, and most a white swing rolled 0 to 2
-ms before the swing's damage, so the window is 20 ms; a 5 ms window loses most Windfury hit procs. The Windfury hit's
-damage logs about 33 ms after the hit that triggered it, so that hit's own procs sit 30 to 40 ms before the Windfury hit
-and stay with that hit.
+Most procs the Windfury hit rolled log 6 to 20 ms before the Windfury hit's damage. Most procs a white swing rolled log
+0 to 2 ms before the swing's damage. So the window is 20 ms. A 5 ms window loses most Windfury hit procs.
+
+The Windfury hit's damage logs about 33 ms after the hit that triggered the Windfury hit. So the triggering hit's own
+procs sit 30 to 40 ms before the Windfury hit, and those procs stay with the triggering hit.
 
 | Item, procs credited to    | 0 ms | 1-2 ms | 6-10 ms | 11-15 ms | 16-20 ms |
 | -------------------------- | ---: | -----: | ------: | -------: | -------: |
@@ -38,20 +41,31 @@ and stay with that hit.
 | Ravager, white             |  69% |    28% |      1% |       1% |       1% |
 | Ravager, Windfury hit      |  14% |     5% |     32% |      34% |      16% |
 
-Expected = landed Windfury hits × the item's chance per landed hit, taken per class and weapon setup: white swings for a
-single weapon, cast melee abilities for a dual wielder, whose white lines mix both hands.
+Expected = landed Windfury hits × the item's chance per landed hit. Take the chance per class and weapon setup. For a
+single weapon, take the chance on white swings. For a dual wielder, whose white lines mix both hands, take the chance on
+cast melee abilities.
 
 ## Every item whose log order can be read
 
-22 items in 219 reports: 2,215 procs credited to 41,765 landed Windfury hits (Flurry Axe's 17 among them),
-2,257 expected at each class's chance (Flurry Axe's 17 of 244 among them) and about 121 if Windfury hits never rolled,
-which is landed Windfury hits × 0.29%, the rate the crediting gives avoided Windfury hits. Paladins left out: 1,828 on
-35,626 Windfury hits against 1,861.5. Avoided Windfury hits: 9 credits in 2,963. A test with no crediting gives the same
-answer: a white swing or melee ability with nothing else around it is followed by 1.98 times the procs when a landed
-Windfury hit follows it, and 1.00 times when an avoided Windfury hit does (extra-attack items left out, since their
-granted swing sits beside the hit). EV-0119's test of swings followed by a Windfury hit, rerun with the Windfury hit
-placed 10 to 60 ms after its trigger: 674 procs credited to 15,855 Windfury hits against 673.6 expected. The table holds
-every item with 400 or more landed Windfury hits.
+The count covers 22 items in 219 reports.
+
+- Every item: the crediting gives 2,215 procs to 41,765 landed Windfury hits (Flurry Axe's 17 among them). Each
+  class's chance expects 2,257 (Flurry Axe's 17 of 244 among them).
+- Paladins left out: 1,828 credited on 35,626 Windfury hits, against 1,861.5 expected.
+- If Windfury hits never rolled: about 121 would be credited. That figure is landed Windfury hits × 0.29%, the rate the
+  crediting gives avoided Windfury hits.
+- Avoided Windfury hits: 9 credits in 2,963.
+
+A test with no crediting gives the same answer. The test takes a white swing or melee ability with nothing else around
+it. The test leaves out extra-attack items, since their granted swing sits beside the hit.
+
+- When a landed Windfury hit follows it: the swing or ability is followed by 1.98 times the procs.
+- When an avoided Windfury hit follows it: the swing or ability is followed by 1.00 times the procs.
+
+EV-0119's test of swings followed by a Windfury hit was rerun with the Windfury hit placed 10 to 60 ms after its
+trigger. The rerun credits 674 procs to 15,855 Windfury hits, against 673.6 expected.
+
+The table holds every item with 400 or more landed Windfury hits.
 
 | Item                        | Proc                 | Landed Windfury hits | Credited | Expected per class | If Windfury hits never rolled |
 | --------------------------- | -------------------- | -------------------: | -------: | -----------------: | ----------------------------: |
@@ -71,9 +85,12 @@ every item with 400 or more landed Windfury hits.
 | Argent Avenger              | aura on the wearer   |                  453 |       19 |               19.2 |                           1.3 |
 | Bite of Serra'kis           | debuff on the target |                  409 |       15 |               11.8 |                           1.2 |
 
-Totem hits roll on both sides of the 2026-11-14 02:00 UTC hotfix: before it, Thrash Blade 30 credited to 653 Windfury
-hits and Fist of Stone 39 to 590. Nightblade, Meteor Shard and The Black Knight, whose damage logs late, are not settled
-here.
+Totem hits roll on both sides of the 2026-11-14 02:00 UTC hotfix. Before that hotfix:
+
+- Thrash Blade: 30 credited to 653 Windfury hits.
+- Fist of Stone: 39 credited to 590.
+
+Nightblade, Meteor Shard and The Black Knight, whose damage logs late, are not settled here.
 
 ## Thrash Blade by setup
 
@@ -85,30 +102,40 @@ here.
 | Warrior, dual wield    | 102 / 2,942 (3.47%) | 0 / 196              | both hands             | 445 / 23,806 (1.87%)   |
 | Hunter, dual wield     | 16 / 544 (2.94%)    | 0 / 23               | both hands             | 107 / 3,739 (2.86%)    |
 
-Single weapon: 275 credited to 7,212 Windfury hits, 282.7 expected at the white chance. Dual wield: 353 to 10,847, 339.1
-expected at the cast chance. The warriors' dual-wield cast chance holds one of Whirlwind's two damage lines, which reads
-4 of 10,647; without it their cast melee abilities read 441 of 13,159 (3.35%) and their Windfury hits expect 98.6, which
-puts dual wield at 353 against 382.7 and Thrash Blade at 628 against 665.4. Up to 39 more procs (24 dual wield, 15
-single weapon) log before a landed Windfury hit within 20 ms but go to a hit logged between them.
+- Single weapon: 275 credited to 7,212 Windfury hits, against 282.7 expected at the white chance.
+- Dual wield: 353 to 10,847, against 339.1 expected at the cast chance.
 
-EV-0002's Thrash Blade white rate counts 106 procs on 7,884 clean white swings. Its Thrash Blade counts, rerun with its
-script and the swings split by the gear at the time, read low for two reasons:
+The warriors' dual-wield cast chance holds one of Whirlwind's two damage lines, and that line reads 4 of 10,647.
+Without that line:
 
-- 6,345 of those white swings belong to wearers with an off-hand weapon, whose white lines mix the blade's swings with
-  the off hand's, which never roll it. Those read 76 (1.2%); the 1,126 swings with no off-hand weapon read 30 (2.7%),
-  and the Windfury hits 11 of 305 (3.6%) for the same wearers.
-- A swing counts only when it is the first line in its millisecond, and in a millisecond an avoided line sorts before a
-  landed one. A swing whose granted swing was avoided in that millisecond drops out, and each of those swings procced.
-  Taking the landed line first gives 131 of 7,947 (1.6%).
+- The warriors' cast melee abilities: 441 of 13,159 (3.35%), and their Windfury hits expect 98.6.
+- Dual wield: 353 against 382.7.
+- Thrash Blade: 628 against 665.4.
 
-The same script on a later scan (36 more reports with a Thrash Blade wearer): Windfury hits of single-weapon wearers 69
-of 1,891 (3.6%), their white swings 293 of 7,973 (3.7%), or 318 of 7,998 (4.0%) with the landed line first.
+Up to 39 more procs (24 dual wield, 15 single weapon) log within 20 ms before a landed Windfury hit. These procs go to a
+hit logged between the proc and the Windfury hit.
+
+EV-0002's Thrash Blade white rate counts 106 procs on 7,884 clean white swings. Its Thrash Blade counts were rerun with
+its script and the swings split by the gear at the time. The counts read low for two reasons:
+
+- 6,345 of those white swings belong to wearers with an off-hand weapon. Their white lines mix the blade's swings with
+  the off hand's, which never roll Thrash Blade. Those swings read 76 (1.2%). The 1,126 swings with no off-hand weapon
+  read 30 (2.7%). For the same wearers, the Windfury hits read 11 of 305 (3.6%).
+- A swing counts only if it is the first line in its millisecond. In a millisecond, an avoided line sorts before a
+  landed one. If a swing's granted swing was avoided in that millisecond, the swing drops out. Each of those swings
+  procced. Taking the landed line first gives 131 of 7,947 (1.6%).
+
+The same script ran on a later scan, 36 more reports with a Thrash Blade wearer. For single-weapon wearers:
+
+- Windfury hits: 69 of 1,891 (3.6%).
+- White swings: 293 of 7,973 (3.7%), or 318 of 7,998 (4.0%) with the landed line first.
 
 ## Hack and Slash by setup
 
-Rogues, events after the 2026-11-14 02:00 UTC hotfix, log order as above; "sword" is a sword or an axe. The expected
-count takes each rogue's own chance on cast melee abilities, which are main-hand hits, so it covers talent ranks; it
-counts only rogues with 200 or more of them.
+Rogues, events after the 2026-11-14 02:00 UTC hotfix, log order as above. "Sword" is a sword or an axe.
+
+Each rogue's own chance on cast melee abilities, which are main-hand hits, gives the expected count. So the count covers
+talent ranks. It includes only rogues with 200 or more cast melee abilities.
 
 | Sword in       | Windfury hit        | Avoided Windfury hit | Cast melee ability   | White swings, both hands | Credited / expected on Windfury hits |
 | -------------- | ------------------- | -------------------- | -------------------- | ------------------------ | ------------------------------------ |
@@ -116,27 +143,50 @@ counts only rogues with 200 or more of them.
 | main hand only | 189 / 6,774 (2.79%) | 0 / 296              | 834 / 25,577 (3.26%) | 839 / 59,833 (1.40%)     | 187 / 213.2                          |
 | off hand only  | 0 / 2,428           | 0 / 72               | 0 / 10,542           | 458 / 23,923 (1.91%)     | -                                    |
 
-Dual-wield Windfury hits with the proc on the main hand only read 0.86 to 0.88 of the cast chance: Hack and Slash 187
-against 213.2, Thrash Blade on these streams 160 against 185.5, and the rogues above 235 against 268.5. With the sword
-in both hands they read 164 against 162.8, and dual-wield warriors and hunters 102 against 98.6 and 16 against 15.6.
+With the proc on the main hand only, dual-wield Windfury hits read 0.86 to 0.88 of the cast chance:
 
-EV-0002's Hack and Slash white rate counts 327 procs on 21,185 clean white swings, and its counts read low for the same
-two reasons. By setup, 11,457 of those swings belong to rogues with the sword in the main hand only, whose off-hand
-swings cannot roll it (155, 1.4%), and 3,801 to rogues with it in the off hand only (62, 1.6%), whose Windfury hits
-cannot roll it (0 of 424). With the sword in both hands its script reads Windfury hits 19 of 681 (2.8%) against white
-swings 110 of 5,927 (1.9%), and 142 of 5,975 (2.4%) with the landed line first; on the later scan 80 of 2,049 (3.9%)
-against 471 of 19,767 (2.4%), and 608 of 19,979 (3.0%). Log order reads both at 2.95% for these rogues; what keeps the
-later scan's clean Windfury hits higher is not known.
+- Hack and Slash: 187 against 213.2.
+- Thrash Blade on these streams: 160 against 185.5.
+- The Thrash Blade rogues above: 235 against 268.5.
+
+With the sword in both hands, the same Windfury hits read:
+
+- Hack and Slash: 164 against 162.8.
+- Dual-wield warriors: 102 against 98.6.
+- Dual-wield hunters: 16 against 15.6.
+
+EV-0002's Hack and Slash white rate counts 327 procs on 21,185 clean white swings. Its counts read low for the same two
+reasons. By setup:
+
+- Rogues with the sword in the main hand only: 11,457 of those swings belong to them (155, 1.4%). Their off-hand swings
+  cannot roll Hack and Slash.
+- Rogues with the sword in the off hand only: 3,801 swings belong to them (62, 1.6%). Their Windfury hits cannot roll
+  Hack and Slash (0 of 424).
+
+With the sword in both hands:
+
+- EV-0002's script: Windfury hits 19 of 681 (2.8%), white swings 110 of 5,927 (1.9%), and 142 of 5,975 (2.4%) with the
+  landed line first.
+- The later scan: Windfury hits 80 of 2,049 (3.9%), white swings 471 of 19,767 (2.4%), and 608 of 19,979 (3.0%) with the
+  landed line first.
+- Log order: Windfury hits and white swings both 2.95% for these rogues.
+
+What keeps the later scan's clean Windfury hits higher is not known.
 
 ## Flurry Axe
 
-Flurry Axe is an off-hand weapon for most wearers, and the Windfury hit rolls only main-hand procs. Main-hand wearers
-with Windfury hits: one paladin (kpy279HLf1VWgPdx/1-6) with Seal of Fury up, whose seal hits roll the axe themselves.
-Windfury hits with no seal hit in their batch: 0 of 54, where 2.3 were expected at the paladin's white chance without a
-seal hit (65 of 1,509, 4.3%); that reading has a 10% chance if the Windfury hit rolls. Windfury hits with a seal hit: 17
-of 190 (8.9%); white swings with one: 32 of 140 (22.9%). The report index (5,800 reports to 2026-11-15 14:09 UTC) and
-1,000 reports from the 2026-11-16 listing, up to 08:16 UTC, hold no other main-hand wearer with Windfury hits whose gear
-the logs show, so the axe's chance on a Windfury hit is not measured.
+Flurry Axe is an off-hand weapon for most wearers, and the Windfury hit rolls only main-hand procs. The only main-hand
+wearer with Windfury hits is a paladin (kpy279HLf1VWgPdx/1-6) with Seal of Fury up. That paladin's seal hits roll the
+axe themselves.
+
+- Windfury hits with no seal hit in their batch: 0 of 54. The paladin's white chance without a seal hit (65 of 1,509,
+  4.3%) expects 2.3. If the Windfury hit rolls, a reading of 0 of 54 has a 10% chance.
+- Windfury hits with a seal hit: 17 of 190 (8.9%).
+- White swings with a seal hit: 32 of 140 (22.9%).
+
+The report index (5,800 reports to 2026-11-15 14:09 UTC) holds no other main-hand wearer with Windfury hits whose gear
+the logs show. The 1,000 reports from the 2026-11-16 listing, up to 08:16 UTC, hold none either. So the axe's chance on
+a Windfury hit is not measured.
 
 ## Logs
 

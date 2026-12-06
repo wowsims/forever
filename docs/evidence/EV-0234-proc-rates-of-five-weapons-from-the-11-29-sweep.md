@@ -15,29 +15,35 @@
 
 ## Method
 
-The count is EV-0183 §Method, run again by the automated sweep of 2026-11-29 07:30 over every wearer stream on disk for
-eleven weapons: the five here; Kang the Decapitator, Linken's Sword of Mastery, Pendulum of Doom and Supercharger Battle
-Axe, whose home is EV-0136; Wraith Scythe, whose home is EV-0153; and Sword of Zeal, whose home is EV-0175. Analyzer
-version 19 leaves the side effects of a melee-table strike proc that lands with its hit out of every lone unit, procced
-or not. Three of the eleven procs are such strikes, Kang the Decapitator's Rend (17153), Bludgeon of the Grinning Dog's
-Bludgeon (1300209) and Pendulum of Doom's Fatal Wound (10373), and the strike chain (EV-0145) gives each one more roll
-on the main-hand white swing that casts it. Paladins count in a rate by EV-0155's and EV-0156's rolls wherever their
-rate does not read apart from the other classes' (owner ruling, 2026-11-23; EV-0184), but this count keeps the sweep's
-rates, which leave paladins out (owner decision, PR #1302). Each weapon's section gives the paladins' lone white swings
-of one-hand wearers as a check, which sets no rate; a check's "paladins in" read adds the paladins' lone units at their
-rate, on as many rolling hits per lone unit as the other wearers' lone one-hand white swings. A druid run that casts a
-form or a feral ability is left out whole.
+The count is EV-0183 §Method, run again by the automated sweep of 2026-11-29 07:30. It covers every wearer stream on
+disk for eleven weapons: the five here, and the others, whose homes are elsewhere. Kang the Decapitator, Linken's Sword
+of Mastery, Pendulum of Doom and Supercharger Battle Axe have their home in EV-0136. Wraith Scythe's home is EV-0153.
+Sword of Zeal's is EV-0175. Analyzer version 19 leaves the side effects of a melee-table strike proc that lands with its
+hit out of every lone unit, procced or not. Three of the eleven procs are such strikes:
+
+- Kang the Decapitator's Rend (17153).
+- Bludgeon of the Grinning Dog's Bludgeon (1300209).
+- Pendulum of Doom's Fatal Wound (10373).
+
+The strike chain (EV-0145) gives each one more roll on the main-hand white swing that casts it. Where a paladin's rate
+does not read apart from the other classes', paladins count in a rate by EV-0155's and EV-0156's rolls. That follows the
+owner ruling of 2026-11-23 and EV-0184. This count keeps the sweep's rates instead, which leave paladins out (owner
+decision, PR #1302). Each weapon's section gives the paladins' lone white swings of one-hand wearers as a check, which
+sets no rate. A check's "paladins in" read adds the paladins' lone units at their rate. It does so on as many rolling
+hits per lone unit as the other wearers' lone one-hand white swings. A druid run that casts a form or a feral ability is
+left out whole.
 
 Scripts and inputs, in `forever-sweep-auto`: the run `runs/2026-11-29-0730`, whose `results.json` (`analyze.py`
 version 19, cache `cache_v18`) holds each weapon's count. The rate is each result's `all_hits`, matched on item and
-`effect_spell` and rounded to the nearest 0.05 at full precision; the result's `ppm`, a lone-unit rate where one has
+`effect_spell` and rounded to the nearest 0.05 at full precision. The result's `ppm`, a lone-unit rate where one has
 enough procs, sets no rate. A lone-unit rate from fewer than 5 wearers takes a Poisson interval on its procs.
 
-Each section also splits the count at 2026-11-24 01:00 UTC, the 2026-11-23 hotfix ("Fixed an issue where a few spells
-and abilities were causing more weapon procs than intended"), by report start: each side's read is its runs' procs over
-their expected procs at 1 PPM, with an interval of 2,000 bootstrap draws over runs, and a Poisson interval beside it
-under 5 wearers (`ev_sections.py` in the run, with report starts from the report index). On each of the eleven weapons
-the two sides' intervals overlap, so each weapon takes the whole count's rate.
+Each section also splits the count by report start at 2026-11-24 01:00 UTC. That is the 2026-11-23 hotfix ("Fixed an
+issue where a few spells and abilities were causing more weapon procs than intended"). Each side's read is its runs'
+procs over their expected procs at 1 PPM. The read's interval is 2,000 bootstrap draws over runs, with a
+Poisson interval beside it under 5 wearers. The script is `ev_sections.py` in the run. It takes report starts from the
+report index. On each of the eleven weapons the two sides' intervals overlap, so each weapon takes the whole count's
+rate.
 
 ## Rates
 
@@ -58,16 +64,18 @@ which the one-hand white rate agrees with. The specials stay under 50 procs. Obs
 the rate. One warrior run reads 0.44 on 701 rolling hits, the other four 0.74 to 1.14. One-hand white: 1.01 [0.65,
 1.28], 59 procs on 947 lone units, 5 wearers. Specials: 0.93 [0.61, 1.24], 34 procs on 592 lone units, 5 wearers.
 Two-roll abilities, priced as one roll: 1.25, 2 procs on 26 lone units (Execute), left out of the rate. The paladin
-check, which sets no rate: lone white swings 0.87 [0.63, 1.13], 44 procs on 821 lone units, 8 wearers, not apart from
-all hits; paladins in at that rate, on as many hits per lone unit as the other wearers', read 0.89, so the rate is 0.9
-either way. Direct: window [-20, 100] ms, median 0 ms, 98th percentile 1 ms, 93 isolated hits; lone units are isolated
+check sets no rate. It reads lone white swings 0.87 [0.63, 1.13], 44 procs on 821 lone units, 8 wearers, not apart from
+all hits. Paladins in at that rate, on as many hits per lone unit as the other wearers', read 0.89, so the rate is 0.9
+either way. Direct: window [-20, 100] ms, median 0 ms, 98th percentile 1 ms, 93 isolated hits. Lone units are isolated
 on the hit's own target. Dropping the swapped stretches (12 active minutes, 10% of hits, in 1 run) moved the read from
 0.81 to 0.91. One run logged in two reports counts once. Left out: 5 of 10 runs in Cat or Bear Form. Reports from
 2026-11-19 to 2026-11-28.
 
-Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 0.83 [0.44, 0.99]
-(Poisson [0.69, 0.98]: under 5 wearers), 129 procs, 3 wearers; the reports from then on 1.13 [0.74, 1.14] (Poisson
-[0.87, 1.46]: under 5 wearers), 60 procs, 2 wearers.
+Across the 2026-11-23 hotfix, which sets no rate:
+
+- The reports before 2026-11-24 01:00 UTC read 0.83 [0.44, 0.99] (Poisson [0.69, 0.98]: under 5 wearers), 129 procs, 3
+  wearers.
+- The reports from then on 1.13 [0.74, 1.14] (Poisson [0.87, 1.46]: under 5 wearers), 60 procs, 2 wearers.
 
 | Class   | Wearers | Procs |  Hits |  PPM |
 | ------- | ------: | ----: | ----: | ---: |
@@ -85,9 +93,11 @@ hits, which the one-hand white rate agrees with. Observed: every wearer is a sha
 ms, median 0 ms, 98th percentile 1 ms, 366 isolated hits. Left out: 4 of 13 runs in Cat or Bear Form. Reports from
 2026-11-16 to 2026-11-29.
 
-Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 2.82 [2.58, 2.94]
-(Poisson [2.61, 3.05]: under 5 wearers), 650 procs, 3 wearers; the reports from then on 2.90 [2.71, 3.07] (Poisson
-[2.71, 3.10]: under 5 wearers), 864 procs, 2 wearers.
+Across the 2026-11-23 hotfix, which sets no rate:
+
+- The reports before 2026-11-24 01:00 UTC read 2.82 [2.58, 2.94] (Poisson [2.61, 3.05]: under 5 wearers), 650 procs, 3
+  wearers.
+- The reports from then on 2.90 [2.71, 3.07] (Poisson [2.71, 3.10]: under 5 wearers), 864 procs, 2 wearers.
 
 | Class  | Wearers | Procs |  Hits |  PPM |
 | ------ | ------: | ----: | ----: | ---: |
@@ -101,13 +111,16 @@ MDPTNtc39qbgJwxL 1-12, 15; Qyq2NwYhkXgbTJ1B 1; XndKhRQ81aYtBqGW 1-3; amqB4bYJCrd
 804 procs on 9,105 rolling hits, 8 wearers, 9 runs, in the main hand: all hits 1.96 [1.84, 2.02]. The rate is all hits,
 which the specials rate agrees with. One-hand white: none. Dual-wield white, which sets no rate: 1.98 [1.86, 2.14], 151
 procs on 1,695 lone units, 8 wearers. Specials: 2.02 [1.66, 2.29], 149 procs on 1,641 lone units, 8 wearers. Two-roll
-abilities, priced as one roll: 0.79, 2 procs on 56 lone units (Execute 1 on 44 and Mongoose Bite 1 on 12), left out of
+abilities, priced as one roll: 0.79, 2 procs on 56 lone units. By ability, that is Execute 1 on 44 and Mongoose Bite 1
+on 12. These are left out of
 the rate. No paladin wears it in the count. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 191
-isolated hits; lone units are isolated on the hit's own target. Reports from 2026-11-21 to 2026-11-28.
+isolated hits. Lone units are isolated on the hit's own target. Reports from 2026-11-21 to 2026-11-28.
 
-Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 1.84 [1.48, 1.96]
-(Poisson [1.57, 2.16]: under 5 wearers), 156 procs, 3 wearers; the reports from then on 1.99 [1.90, 2.05], 648 procs, 5
-wearers.
+Across the 2026-11-23 hotfix, which sets no rate:
+
+- The reports before 2026-11-24 01:00 UTC read 1.84 [1.48, 1.96] (Poisson [1.57, 2.16]: under 5 wearers), 156 procs, 3
+  wearers.
+- The reports from then on 1.99 [1.90, 2.05], 648 procs, 5 wearers.
 
 | Class   | Wearers | Procs |  Hits |  PPM |
 | ------- | ------: | ----: | ----: | ---: |
@@ -121,15 +134,17 @@ L1rD4aNkQdxzcPyT 4; WxqYzDJghXcGm8T3 2; nKHFA8mk4TZCLD2x 6-30, 32-37; rYd6CTBtab
 ## Hand of Edward the Odd (item 2243, spell 18803): 1.15, observed
 
 123 procs on 3,930 rolling hits, 19 wearers, 27 runs, in the main hand: all hits 1.17 [1.02, 1.37]. The analyzer finds
-no proc after an isolated hit, so it measures no window and no lone unit, and no lone-unit rate checks the all-hits
+no proc after an isolated hit, so it measures no window and no lone unit. No lone-unit rate checks the all-hits
 rate. Observed: the interval is wider than 10% of the rate and no lone-unit rate checks it. The 3 druid wearers cast no
-form or feral ability; without them all hits read 1.16. The paladin check, which sets no rate: lone white swings 0.77
-[0.54, 0.99], 35 procs on 1,710 lone units, 36 wearers, apart from all hits, so paladins stay out of the rate. 3 runs
+form or feral ability. Without them all hits read 1.16. The paladin check sets no rate. It reads lone white swings 0.77
+[0.54, 0.99], 35 procs on 1,710 lone units, 36 wearers, apart from all hits. So paladins stay out of the rate. 3 runs
 logged in two reports count once. Left out: 6 of 33 runs in Cat or Bear Form. Reports from 2026-11-20 to 2026-11-29.
 
-Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 1.21 [0.84, 1.63]
-(Poisson [0.81, 1.74]: under 5 wearers), 29 procs, 3 wearers; the reports from then on 1.16 [0.97, 1.39], 94 procs, 17
-wearers.
+Across the 2026-11-23 hotfix, which sets no rate:
+
+- The reports before 2026-11-24 01:00 UTC read 1.21 [0.84, 1.63] (Poisson [0.81, 1.74]: under 5 wearers), 29 procs, 3
+  wearers.
+- The reports from then on 1.16 [0.97, 1.39], 94 procs, 17 wearers.
 
 | Class  | Wearers | Procs |  Hits |  PPM |
 | ------ | ------: | ----: | ----: | ---: |
@@ -151,14 +166,17 @@ which the specials rate agrees with. Observed: the interval is wider than 10% of
 2.44], 24 procs on 548 lone units, 2 wearers (a Poisson interval: under 5 wearers). Dual-wield white, which sets no
 rate: 1.70 [1.34, 2.12], 78 procs on 1,724 lone units, 4 wearers (a Poisson interval: under 5 wearers). Specials: 1.71
 [1.50, 1.91], 54 procs on 1,182 lone units, 7 wearers. Two-roll abilities, priced as one roll: 2.01, 3 procs on 56 lone
-units (Execute 3 on 50, Mocking Blow 0 on 1 and Mongoose Bite 0 on 5), left out of the rate. No paladin wears it in the
-count. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 106 isolated hits; lone units are isolated on
+units. By ability, that is Execute 3 on 50, Mocking Blow 0 on 1 and Mongoose Bite 0 on 5. These are left out of the
+rate. No paladin wears it in the
+count. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 106 isolated hits. Lone units are isolated on
 the hit's own target. Dropping the swapped stretches (30 active minutes, 9% of hits, in 2 runs) moved the read from 1.70
 to 1.87. Reports from 2026-11-20 to 2026-11-28.
 
-Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 1.74 [0.48, 1.87]
-(Poisson [1.24, 2.37]: under 5 wearers), 40 procs, 2 wearers; the reports from then on 1.89 [1.65, 2.07], 340 procs, 5
-wearers.
+Across the 2026-11-23 hotfix, which sets no rate:
+
+- The reports before 2026-11-24 01:00 UTC read 1.74 [0.48, 1.87] (Poisson [1.24, 2.37]: under 5 wearers), 40 procs, 2
+  wearers.
+- The reports from then on 1.89 [1.65, 2.07], 340 procs, 5 wearers.
 
 | Class   | Wearers | Procs |  Hits |  PPM |
 | ------- | ------: | ----: | ----: | ---: |
