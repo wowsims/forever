@@ -112,7 +112,7 @@ spells. wowsims/gamedata#285, exported at 19:42 UTC, turns Judgement of Command'
 - Game build: 1.60.1.70938 to 1.60.1.71139 by report date; the periods split at hotfix push 114313 (2026-11-20 23:47
   UTC) and hotfix push 114399 (2026-11-25 01:15 UTC) by report start; the hotfix each player ran is not recorded
 - Date: 2026-11-16 to 2026-12-01 (report starts 2026-11-16 11:28 to 2026-12-01 18:06 UTC)
-- Pull request: not recorded
+- Pull request: #1440
 
 Warblade of Caer Darrow's effect (1298499, Frost damage) fires on every main-hand hit, so the number of its events
 after a hit is the number of main-hand hits the game counted. Its damage logs 300 to 560 ms after the hit. A unit is a
