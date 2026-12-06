@@ -97,9 +97,9 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-ArcaniteDragonling-16022"
  value: {
-  dps: 1027.19234
-  tps: 719.51924
-  hps: 49.81667
+  dps: 1013.19843
+  tps: 709.63917
+  hps: 50.00306
  }
 }
 dps_results: {
