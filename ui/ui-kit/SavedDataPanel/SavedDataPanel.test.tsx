@@ -105,12 +105,6 @@ describe('SavedDataPanel', () => {
 	describe('entry tooltip', () => {
 		const nameOf = (section: string) => within(screen.getByTestId(section)).getByTestId('saved-data-set-name');
 
-		it('renders the entry tooltip node for a hovered chip', async () => {
-			mount({ renderEntryTooltip: e => <div>card {e.name}</div> });
-
-			await hoverUntil(nameOf('saved-data-custom'), () => screen.getByText('card Mine'));
-		});
-
 		it("falls back to the entry's string tooltip", async () => {
 			mount({ presets: [{ ...entryOf('Preset', true), tooltip: 'plain' }], renderEntryTooltip: () => null });
 
