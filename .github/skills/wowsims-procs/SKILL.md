@@ -146,10 +146,13 @@ The four `ProcChanceSource` shapes, the decoder, the proc-chance talents and eve
     - an enchant's proc slot
     - a set bonus row `shared.IsSetBonusProc` names
 
-    Each proc row takes the gear's own `WeaponProcs` or `EnchantProcs` rate for its spell. If there is none, it takes
-    the spell's rate override. If there is none, it takes the row's procs per minute or chance. A piece whose rows
-    disagree or state none shows no rate. So does one whose tooltip prints the chance as a fraction of the column
-    (`${$h/2}%`, The Lion Horn of Stormwind).
+    Each proc row takes the first of these rates:
+    - the gear's own `WeaponProcs` or `EnchantProcs` rate for its spell
+    - the spell's rate override
+    - the row's procs per minute or chance
+
+    A piece whose rows disagree or state none shows no rate. So does one whose tooltip prints the chance as a fraction
+    of the column (`${$h/2}%`, The Lion Horn of Stormwind).
 
 - **Hand-written code that rolls something the game files do not state takes a row** in
   `tools/database/overrides/gear_proc_rates.go`. The rows cover code that:
@@ -228,7 +231,6 @@ The four `ProcChanceSource` shapes, the decoder, the proc-chance talents and eve
 Where this skill and the code disagree, the code is right. Fix the skill in the same change. The commands that
 re-derive each claim, the "You changed → Update" table and the path check are in `references/maintenance.md`.
 
-Write down each ruling, trap or workflow fact you learn while using this skill. Do it in the same change that uses it,
-where `AGENTS.md` says. Use a comment at the code when one file owns the rule. Otherwise use this skill or a
-`docs/rulings/` file that its `references/rulings.md` indexes. A memory file is a pointer to this skill, not a second
-copy.
+When this skill teaches you a ruling, trap or workflow fact, write it down in the same change. `AGENTS.md` says where.
+If one file owns the rule, write a comment at the code. Otherwise write it in this skill, or in a `docs/rulings/` file
+that `references/rulings.md` indexes. A memory file is a pointer to this skill, not a second copy.

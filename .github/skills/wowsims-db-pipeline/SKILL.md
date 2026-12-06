@@ -109,8 +109,8 @@ go test ./sim/core/spelldata/ ./tools/database/ -count=1     # no database neede
   bits, and a vendor's `friendlyToFaction`. Both sides, none or no data is `Unknown`. `ItemSource` leaves the other
   side's out of the cell and `+N`, unless they are all an item has. The source filter, `factionFilter` and search read
   every source.
-- **A class quest's reward takes the quest's classes.** The game files open many class quest rewards to every class.
-  Examples are the Sunken Temple and Silithus class quests. `parseQuestieData` reads a quest's `requiredClasses`.
+- **A class quest's reward takes the quest's classes.** The game files open many class quest rewards to every class,
+  such as those of the Sunken Temple and Silithus class quests. `parseQuestieData` reads a quest's `requiredClasses`.
   `ApplyQuestClasses` gives a bind-on-pickup item with no allowlist of its own the classes of its quests. It does so
   only when every source the item has is a quest that names classes. A craft or a drop beside the quest keeps it open,
   and so do quests that together allow every class.
@@ -242,6 +242,6 @@ Reading another table once, what the tables hold and how a script reads them: `r
 Where this skill and the code disagree, the code is right. Fix the skill in the same change. The commands that
 re-derive each claim, the "You changed → Update" table and the path check are in `references/maintenance.md`.
 
-Write a ruling, trap or workflow fact learned while using this skill down in the same change that uses it.
-`AGENTS.md` says where: a comment at the code when one file owns the rule, this skill otherwise. A memory file is a
-pointer to this skill, not a second copy.
+When this skill teaches you a ruling, trap or workflow fact, write it down in the same change. `AGENTS.md` says where.
+If one file owns the rule, write a comment at the code. Otherwise write it in this skill. A memory file is a pointer to
+this skill, not a second copy.

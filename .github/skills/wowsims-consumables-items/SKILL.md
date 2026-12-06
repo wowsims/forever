@@ -46,13 +46,13 @@ Text here follows `wowsims-conventions`. `docs/consumables.md` holds the consuma
 `gen_db -gen=db` writes the database and the registrations in one pass, after the numbered `.sql` overrides. Running
 it is `wowsims-db-pipeline` `## Regenerating`. For items, enchants and consumables the steps run in this order:
 
-1. items and enchants from the game files;
-2. every consumable routed and shipped (`RouteConsumable`, `ShipsConsumable`), then `ConsumableOverrides` merged;
-3. `AddUnparsedStats`, then `AddPotionClasses`, which reads the lists the first one adds;
+1. items and enchants from the game files
+2. every consumable routed and shipped (`RouteConsumable`, `ShipsConsumable`), then `ConsumableOverrides` merged
+3. `AddUnparsedStats`, then `AddPotionClasses`, which reads the lists the first one adds
 4. `ItemOverrides`, `ApplyItemSetClasses`, `ApplyQuestClasses`, then `EnchantOverrides`. `ApplyItemSetClasses`
    replaces the allowlist of every item in a listed set. `ApplyQuestClasses` gives a bind-on-pickup class quest reward
-   its quests' classes;
-5. the global filters (`KeepEnchant`, `KeepConsumable`), the consumable icons, then the leftovers split off;
+   its quests' classes.
+5. the global filters (`KeepEnchant`, `KeepConsumable`), the consumable icons, then the leftovers split off
 6. the generators: item effects, enchant effects, consumable registrations, the consumables TS file, the set
    bonuses, the missing-effects file, the random property points.
 
@@ -120,10 +120,10 @@ is registered. Items and enchants work differently:
     - A use whose spell is dummies only summons by script. The generator takes the one spell its tooltip names where
       that spell summons, as Gnomish Battle Chicken's 23133 names 13166. The stat effect generators skip that use as
       they skip an `E_SUMMON`.
-- The summon's base points are its count. The base points are the creature's health instead where its SummonProperties
-  id, the second misc value, is in `spelldata.HealthSummonProperties`. The Battle Chicken's 6866 with 800 is one. The
-  summon states the id, and the game files carry no SummonProperties table to read it from.
-    - The game files do not state the creature's entry in `forever.GuardianCreatures`
+    - The summon's base points are its count. The base points are the creature's health instead where its
+      SummonProperties id, the second misc value, is in `spelldata.HealthSummonProperties`. The Battle Chicken's 6866
+      with 800 is one. The summon states the id, and the game files carry no SummonProperties table to read it from.
+    - What the game files do not state goes in the creature's entry in `forever.GuardianCreatures`
       (`sim/common/forever/item_guardians.go`), keyed by the creature id the `E_SUMMON` names. The entry holds:
         - its health, armor and swing as shares of the creature numbers for its level (`core.CreatureStatsByLevel`). The
           level is the owner's, or its own `Level` when the logs show it fixed, as the Emerald Dragon Whelp's 57
@@ -194,4 +194,4 @@ re-derive each claim, the "You changed → Update" table and the path check are 
 
 When this skill teaches you a ruling, trap or workflow fact, write it down in the same change. `AGENTS.md` says where.
 If one file owns the rule, write a comment at the code. Otherwise write it in this skill, or in a `docs/rulings/` file
-its `references/rulings.md` indexes. A memory file is a pointer to this skill, not a second copy.
+that `references/rulings.md` indexes. A memory file is a pointer to this skill, not a second copy.

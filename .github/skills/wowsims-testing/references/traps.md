@@ -23,7 +23,7 @@ Numbers that move or differ for a known reason, and CI behaviour a pull request 
   wrong group (`partyBuffs` for a `RaidBuffs` field) vanishes with no error. An enum value name the proto does not
   have goes the same way. `"profession1": "ProfessionEngineering"` (the value is `Engineering`) sims a character with
   no profession, so the Goblin Sapper Charge never registers.
-- **UI and CLI tank numbers differ.** The UI and the CLI differ in these points:
+- **UI and CLI tank numbers differ.**
     - A tank fixture may lack `inFrontOfTarget` (no dodge, parry or block) or `inspirationUptime`.
     - The UI's fallback target in `ui/sim/raid/encounter.ts` carries BlockValue 54 where the database Raid Target
       (`sim/encounters/register_all.go`) has none.

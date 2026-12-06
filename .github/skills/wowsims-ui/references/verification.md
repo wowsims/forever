@@ -43,8 +43,8 @@ Zero `no-restricted-imports` errors is the bar: `lint:js` is the only thing enfo
 and to any chain that greps the summary. Run the gate bare, or check the "Test Files" line for `failed` before you
 commit.
 
-**A single failure under load may be a flake.** The full suite has occasionally failed one interaction test under
-load. The test passes alone. Examples are `ui/features/bulk/components/BulkSettings/BulkSettings.test.tsx` and
+**A single failure under load may be a flake.** The full suite has occasionally failed one interaction test under load
+that passes alone, such as `ui/features/bulk/components/BulkSettings/BulkSettings.test.tsx` or
 `ui/features/gear/components/FiltersMenu/FiltersMenu.test.tsx`. Rerun that file alone, then the whole suite once. Call
 the change red only if it fails again.
 

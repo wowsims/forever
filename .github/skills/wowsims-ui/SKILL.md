@@ -59,8 +59,8 @@ is no SCSS or Bootstrap.
 
 If a kit component already draws the markup, use that component. A bordered box is `Box` (`ui/ui-kit/Box/`, the `border`
 token and `p-2` by default), not `border border-border p-2` written out. For a card or tile, check `InfoCard`, `RunCard`
-and `ContentBlock` first. Pieces that look alike but work differently keep their own markup, rather than share a
-component with an option for each. A card that is a button and a tile that is a radio are such pieces.
+and `ContentBlock` first. Pieces that look alike but work differently, such as a card that is a button and a tile that
+is a radio, keep their own markup. They do not share a component with an option for each.
 
 A few facts shape the code:
 
@@ -117,6 +117,6 @@ Update" table and the path check are in `references/maintenance.md`. Every refer
 line naming the code that defines the behaviour and a command that re-derives the claim. Copy no code and no counts
 that the command can print.
 
-Write down each ruling, trap or workflow fact you learn while using this skill. Do it in the same change that uses it,
-where `AGENTS.md` says. Use a comment at the code when one file owns the rule, and this skill otherwise. A memory file
-is a pointer to this skill, not a second copy.
+When this skill teaches you a ruling, trap or workflow fact, write it down in the same change. `AGENTS.md` says where.
+If one file owns the rule, write a comment at the code. Otherwise write it in this skill. A memory file is a pointer to
+this skill, not a second copy.

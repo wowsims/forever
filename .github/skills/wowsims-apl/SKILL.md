@@ -53,10 +53,9 @@ A value or action reaches the rotation and the kind picker in five places, all i
 
 - **Nothing forces step 2.** The switch's `default` returns nil with no warning, so a oneof without a case is dropped
   like an unresolved value.
-- **A field reads its value through `coerceTo`** (`apl_values_operators.go`). It leaves out a computed value it
-  cannot read as the field's type, with a "Cannot read" warning. Examples are a yes/no value read as a duration and
-  text read as a number. Move, Move Duration, Wait, Wait Until and a prepull Do At then drop the line with a warning of
-  their own.
+- **A field reads its value through `coerceTo`** (`apl_values_operators.go`). It leaves out a computed value it cannot
+  read as the field's type, such as yes/no as a duration or text as a number. It logs a "Cannot read" warning. Move,
+  Move Duration, Wait, Wait Until and a prepull Do At then drop the line with a warning of their own.
 - **An action with a value field implements `GetAPLValues` and `ReplaceAPLValues`.** Through the first, the sim
   finalizes its values and scans them for placeholders. The second is how a Group Reference fills them
   (`apl_action_group_reference.go`). Without them a placeholder there reads zero. Multiple CD Usages' offset and Energy
@@ -149,10 +148,10 @@ The branches were for another race's racial or an untaken talent.
   spell. That spell goes off 1 ns after the GCD ends. So the rotation always looks at the GCD's end when its next look
   would come later. Two cases give a later next look. One is a Move line, whose looks come every reaction time. The
   other is an event's look within a reaction time of the end (`DoNextAction` in `sim/core/apl.go`). That look reads the
-  priority list as at any free GCD. The major cooldowns ready go. A spell it casts on the GCD, most often the queued
-  one, drops the queued spell (`Spell.Cast`). If a rotation has a Move line or a unit moves, it keeps looking every
-  reaction time after an instant it casts there (`looksThroughGCD`). It looks the same way after a queued one. A step a
-  Sequence or Strict Sequence queues sets the next look past the step (`APLActionSequence.Execute`,
+  priority list as at any free GCD. The major cooldowns that are ready go. A spell it casts on the GCD, most often the
+  queued one, drops the queued spell (`Spell.Cast`). If a rotation has a Move line or a unit moves, it keeps looking
+  every reaction time after an instant it casts there (`looksThroughGCD`). It looks the same way after a queued one. A
+  step a Sequence or Strict Sequence queues sets the next look past the step (`APLActionSequence.Execute`,
   `APLActionStrictSequence.GetNextAction`). So a major cooldown ready at that GCD's end waits for the next one.
 - **A Strict Sequence starts only with the GCD within 400 ms and its first step ready**
   (`APLActionStrictSequence.IsReady` in `sim/core/apl_actions_sequences.go`, `MaxSpellQueueWindow`), then holds the
@@ -217,7 +216,7 @@ The branches were for another race's racial or an untaken talent.
     - The sequence checks the stance cooldown with `Spell Time To Ready <= 0s`. A Cast Spell queues a spell whose own
       cooldown ends within 400 ms (`Spell.CanQueue` in `sim/core/spell_queueing.go`). So `Spell Is Ready` would let a
       queued swap fire without its condition.
-    - The sequence checks the ability's cooldown the same way. It checks the rage. For Overpower it checks that the proc
+    - The sequence checks the ability's cooldown the same way, and the rage. For Overpower it checks that the proc
       outlasts the GCD (`Aura Remaining Time` above `GCD Time To Ready`).
     - Swapping at the GCD drops the rage gained since a mid-GCD swap would have fired, about half a percent of DPS.
     - Checking the spenders above Rend costs more DPS than the swaps it saves, and Fury keeps Overpower Weaving above
@@ -249,10 +248,9 @@ The branches were for another race's racial or an untaken talent.
 
 ## Keeping this skill true
 
-The code is right where this skill and the code disagree. Fix the skill in the same change. The commands that
-re-derive each claim, the "You changed → Update" table and the path check are in `references/maintenance.md`.
+Where this skill and the code disagree, the code is right. Fix the skill in the same change. The commands that re-derive
+each claim, the "You changed → Update" table and the path check are in `references/maintenance.md`.
 
-If you learn a ruling, trap or workflow fact while using this skill, write it down in the same change that uses it.
-`AGENTS.md` says where. When one file owns the rule, write a comment at the code. Otherwise write it in this skill or in
-a `docs/rulings/` file that `references/rulings.md` indexes. A memory file is a pointer to this skill, not a second
-copy.
+When this skill teaches you a ruling, trap or workflow fact, write it down in the same change. `AGENTS.md` says where.
+If one file owns the rule, write a comment at the code. Otherwise write it in this skill, or in a `docs/rulings/` file
+that `references/rulings.md` indexes. A memory file is a pointer to this skill, not a second copy.

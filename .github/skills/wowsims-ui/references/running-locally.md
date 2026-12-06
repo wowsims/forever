@@ -113,7 +113,7 @@ with headless `playwright-core`. It is not a dependency of this repo, so use a l
 
 - Route `**/*wowhead.com/**` through one `page.route` handler that aborts every request except those to
   `nether.wowhead.com`, so a Wowhead link or redirect cannot take the page away. A spell or item missing from the
-  database's icons takes its name and icon from that tooltip API. An example is the triggered Divine Aegis 431624. So
+  database's icons, such as the triggered Divine Aegis 431624, takes its name and icon from that tooltip API. So
   blocking the API leaves the row blank. The same API feeds Wowhead's hover popups: a shot that hovers an icon picker
   aborts `nether.wowhead.com` too. Without network those rows stay blank on both builds.
 - Load with `waitUntil: 'load'` and then wait about 8 seconds. The page never reaches `networkidle`.

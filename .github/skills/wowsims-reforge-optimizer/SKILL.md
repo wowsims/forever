@@ -98,7 +98,7 @@ change.
   weight is the average per point over the next two. One point changes too few attack rolls to measure cheaply. Most
   items grant one or two points, so a wider step would average over breakpoints past what an item reaches. A hand
   with no weapon in the gear or the enabled item swap (empty, a shield or a held-in-off-hand item) gets no run. The
-  EP dialog adds a hand's row when two things hold (`withWeaponSkillEpPseudoStats`). The spec shows melee weapon
+  EP dialog adds a hand's row when three things hold (`withWeaponSkillEpPseudoStats`). The spec shows melee weapon
   skill and weighs that hand's weapon DPS, and the hand holds a weapon. Applying a result keeps the weight of a row
   it did not measure. Item EP in the gear picker (`Player.computeItemEP`) gives an item's weapon skill to each hand
   whose weapon uses that skill, at that hand's weight. In a weapon slot the item itself is that hand's weapon. The
@@ -160,6 +160,6 @@ The optimizer's Go tests use the class-free `sim/core/testagent` (registered as 
 `sheet_delta_test.go`, with that spec's gear sets from `ui/specs`). The tests that build gear need the `with_db`
 tag. If a change touches what the request carries, run the optimizer against the dev server as well.
 
-Write down a ruling, trap or workflow fact you learn while using this skill. Do it in the same change that uses it,
-where `AGENTS.md` says. If one file owns the rule, write a comment at the code. Otherwise write it in this skill. A
-memory file is a pointer to this skill, not a second copy.
+When this skill teaches you a ruling, trap or workflow fact, write it down in the same change. `AGENTS.md` says where.
+If one file owns the rule, write a comment at the code. Otherwise write it in this skill. A memory file is a pointer to
+this skill, not a second copy.

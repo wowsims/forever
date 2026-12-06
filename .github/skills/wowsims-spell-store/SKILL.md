@@ -105,9 +105,9 @@ against the row) are in `references/row-traps.md`.
 
 ## Keeping this skill true
 
-The code is right where this skill and the code disagree. Fix the skill in the same change. The commands that
-re-derive each claim, the "You changed → Update" table and the path check are in `references/maintenance.md`.
+Where this skill and the code disagree, the code is right. Fix the skill in the same change. The commands that re-derive
+each claim, the "You changed → Update" table and the path check are in `references/maintenance.md`.
 
-Write down a ruling, trap or workflow fact learned while using this skill in the same change that uses it.
-`AGENTS.md` says where: a comment at the code when one file owns the rule, this skill otherwise. A memory file is a
-pointer to this skill, not a second copy.
+When this skill teaches you a ruling, trap or workflow fact, write it down in the same change. `AGENTS.md` says where.
+If one file owns the rule, write a comment at the code. Otherwise write it in this skill. A memory file is a pointer to
+this skill, not a second copy.

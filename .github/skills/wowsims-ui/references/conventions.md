@@ -23,15 +23,15 @@ It skips two kinds of file:
 
 A new preset JSON directory needs its own ignore entry.
 
-oxfmt does not read SIML (`*.siml`). These files are SIML:
+`oxfmt` does not read SIML (`*.siml`). These files are SIML:
 
 - The hunter's, the Balance druid's and the Retribution and Protection paladins' rotations, gear sets, builds and
   defaults.
 - The Shadow priest's and the Elemental shaman's defaults, gear sets and rotations.
 - The Feral druids' rotations and gear sets.
 
-Write their form with `go run --tags=with_db ./cmd/wowsimcli siml fmt -w <files>`. `siml fmt -check ui/specs` fails on
-a committed file in any other form. Print the config:
+Format them with `go run --tags=with_db ./cmd/wowsimcli siml fmt -w <files>`. `siml fmt -check ui/specs` fails on a
+committed file in any other form. Print the config:
 
 ```
 node -e "console.log(require('./.oxfmtrc.json'))"

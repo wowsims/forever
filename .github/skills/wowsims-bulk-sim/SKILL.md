@@ -287,11 +287,11 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
   combinations limit (`BulkTopResultsFieldView`). That limit keeps it inside the request's int32. A
   `bulk-top-results.v1` blob that does not parse loads as nothing stored.
 - Each top result ships `paired_error_to_baseline` (0 where the pair has no spread) and `tie_group`, counted from 1 in
-  rank order. Walking the rows top down, a row joins the current group while its paired difference to the group's
-  first row is not past 3.0 paired standard errors. Otherwise it leads the next group. The test is `pastSettleZ`,
-  which settles a pair's order, and two rows with the same values tie. So a gap between 1.96 and 3.0 paired standard
-  errors shows as tied too. Each row gets one paired pass, so two neighbours across a group's edge can still tie with
-  each other. The per-iteration values stay in Go. A row's metrics are built from them and never carry them.
+  rank order. Rows are grouped top down. A row joins the current group while its paired difference to the group's first
+  row is not past 3.0 paired standard errors. Otherwise it leads the next group. The test is `pastSettleZ`, the one that
+  settles a pair's order. Two rows with the same values tie. So a gap between 1.96 and 3.0 paired standard errors shows
+  as tied too. Each row gets one paired pass, so two neighbours across a group's edge can still tie with each other. The
+  per-iteration values stay in Go. A row's metrics are built from them and never carry them.
 - `rounds.Z95` (`sim/core/rounds/rule.go`) is the single significance threshold, the 95 % z the Target ± check
   uses. `zTest` and `stDevToConf95` in `ui/sim/utils/math.ts` read the generated `ROUND_Z95`.
 
@@ -370,8 +370,8 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
     - A gear set preset is listed only when the player can load it (`enableWhen`). It brings no bonus stats, and its
       `onLoad` never runs. A grouped one shows and runs as "<name> (<group>)", and its stored ref carries the group.
     - Deleting a bundle moves focus to New bundle.
-    - A disabled "Same as …" row keeps its box in the tab order (the kit `BooleanPicker`'s `focusableWhenDisabled`).
-      This holds here and in the Encounters column. The row shows its reason on the box's focus as on the label's hover
+    - A disabled "Same as …" row, here and in the Encounters column, keeps its box in the tab order (the kit
+      `BooleanPicker`'s `focusableWhenDisabled`). The row shows its reason on the box's focus as on the label's hover
       (`labelTooltipPlace`). The reason sits right of the label in the Encounters column. In the bundle list it sits
       below the row, clear of the row's pencil and ×.
 - Bundle duplicates go by content (`flaggedBundles` in `bundles.ts`). The content is:
@@ -392,9 +392,8 @@ and `ReforgeSettings` share. Keep the two apart in request shaping and serializa
     - A twin sims like an earlier running bundle once its rotations resolve. That needs the same talents and the same
       settings by `settingsContentKey`. It also needs, per gear setup, the same gear identity, bonus stats and resolved
       rotation. The current settings count as the live ones from `BulkBuildReference.settings`, and an entry without
-      spec options counts with the live ones.
-    - Examples are an Auto and a Simple pick that generate the same list, or a settings entry that holds the live
-      settings.
+      spec options counts with the live ones. Such twins come from an Auto and a Simple pick that generate the same
+      list, or from a settings entry that holds the live settings.
     - A ticked Current bundle is always the earlier one. An unticked one is not in the plans, so a twin of it runs.
     - A merged bundle adds no setup to its group. An earlier bundle of the group already sends every one of its setups
       (`sentGearSetupKey` in `gear_setups.ts`). An example is gear that differs only by ring enchants under settings
@@ -633,6 +632,6 @@ Reproducibility: run the same `BulkSimRequest` twice through `BulkSimAsync` with
 be bit-identical. For a request-database change, run a batch against the dev server, which has no `with_db`, not
 only the Go tests.
 
-When you learn a ruling, trap or workflow fact while using this skill, write it down in the same change that uses it.
-`AGENTS.md` says where. Put it in a comment at the code when one file owns the rule. Otherwise put it in this skill. A
-memory file is a pointer to this skill, not a second copy.
+When this skill teaches you a ruling, trap or workflow fact, write it down in the same change. `AGENTS.md` says where.
+If one file owns the rule, write a comment at the code. Otherwise write it in this skill. A memory file is a pointer to
+this skill, not a second copy.

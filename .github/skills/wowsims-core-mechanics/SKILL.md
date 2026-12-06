@@ -105,7 +105,7 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
     - A spell cast by a proc that fires only, or more often, against some targets sets `VersusProc` ("x3 proc chance",
       "proc only").
     - The header names the target's family when an entry matched it by its family.
-    - A versus factor on something other than damage gets no tag. A stun's duration or a restore is an example. A cast
+    - A versus factor on something other than damage, such as a stun's duration or a restore, gets no tag. A cast
       allowed only on some targets gets none either.
     - A `core.VersusTargets` (`Matches`, `AnyIn`) names which targets an effect covers. A spell's
       `TargetCreatureTypes()` and a mask's `spelldata.TargetCreatures` return one. `shared.OnlyAgainst` takes one for a
@@ -226,8 +226,9 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
     - An AI that spawns adds sets their `Schedule` and calls `Encounter.ScheduleAddRaidDebuffs` at each spawn with its
       own apply, delay and jitter. The debuffs land delay ± jitter later, or stay off with apply off
       (`target_raid_debuffs.go`).
-- The Dynamic Adds boss reads its apply, delay and jitter from three inputs after Kill share %: Apply debuffs to adds,
-  Debuff delay and Debuff jitter. A boss saved without them applies with no delay (`sim/encounters/dynamic_adds_ai.go`).
+    - The Dynamic Adds boss reads its apply, delay and jitter from three inputs after Kill share %: Apply debuffs to
+      adds, Debuff delay and Debuff jitter. A boss saved without them applies with no delay
+      (`sim/encounters/dynamic_adds_ai.go`).
     - The jitter rolls on `sim.addDebuffRand`, a stream apart from the combat rolls like `sim.deathRand`. So gear does
       not move a landing.
 - **`Disable` with its auras expired leaves every permanent aura on**, the raid's debuffs among them. `expireAll`
@@ -307,8 +308,8 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
 - **The stop is a pure function of the in-order prefix of rounds.** A round is decided only after every earlier one.
   A block's error counts only when its round is decided. So the same seed gives the same stop point and result
   whatever the worker count. A fixed count alone sizes its blocks by the worker count, so its last digits vary with it.
-- **Presims resolve once per lane** (`resolveRequestPresims` in `sim/core/presim.go` natively. In the browser it is
-  `WorkerPool.resolvePresims`, which reaches `ResolvePresims` through the wasm worker).
+- **Presims resolve once per lane**, natively in `resolveRequestPresims` (`sim/core/presim.go`). In the browser
+  `WorkerPool.resolvePresims` resolves them, and it reaches `ResolvePresims` through the wasm worker.
     - `RunLanes` resolves lane 0 before the first block. Only when lane 0 had something to presim, it resolves every
       other lane on the worker that takes its first block.
     - A presim writes only the healing model (`ApplyToConfig` in `health.go`). So lane 0 keeps its resolved request, and
@@ -397,14 +398,15 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
       (`RoundDecideResult.weight_stats`, `ProgressMetrics.weight_stats`). Each round gets a list of its own, as the
       progress message keeps it on another goroutine.
     - With a target, how far a stat is toward leaving is the iterations per side it ran over those `perSide` expects it
-      to reach. That holds the floor and the wait for the reference stats, the same count the run's projection sums.
-      With a fixed count every stat runs it in the same rounds, so each is as far as the count is run.
+      to reach. The count `perSide` expects includes the floor and the wait for the reference stats, the same count the
+      run's projection sums. With a fixed count every stat runs it in the same rounds, so each is as far as the count
+      is run.
     - The dialog shows a row per stat as a Batch step reads (`EpStatProgress`). The row has a spinner while the stat
       runs and a mark once it has left. Its progress is a line along its bottom edge, held where it would fall.
     - The stats all run in the same rounds, so the run's ± is the widest among the stats the round decided.
-- **A stat sweep runs each stat as one run whose lanes are its steps** (`rounds.Sweep` in `sim/core/rounds/sweep.go`.
+- **A stat sweep runs each stat as one run whose lanes are its steps** (`rounds.Sweep` in `sim/core/rounds/sweep.go`).
   Natively it is `runStatSweep` in `sim/core/statsweep.go`, also on `/statSweepAsync`. On two or more wasm workers it
-  is `runConcurrentStatSweep` in `ui/sim/wasm/stat_sweep.ts`).
+  is `runConcurrentStatSweep` in `ui/sim/wasm/stat_sweep.ts`.
     - Lane 0 is change 0, then the steps above it going up, then the steps below it going down, all at one seed.
     - Each lane folds its five metrics one value at a time from `all_values`. So a step's point is a plain sim's of its
       request at the same seed and count. It matches within the float noise of the plain sim's combining its blocks.
@@ -433,10 +435,9 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
   is a plain field whose zero value means none or the default, or a message-typed field.
 - **A new field takes the next free number at the end of its message**, and no field is dropped, moved or reused. The
   sim is live in alpha and saved settings carry the numbers. A field, enum value or message that only travels within a
-  run may be removed with its number and name reserved. Progress, results and a session's calls are examples. It may
-  also be renamed
-  under its number with its old name reserved. Either needs the same change to raise `current_version_number`. The
-  full ruling is in `references/rulings.md`.
+  run may be removed with its number and name reserved. Progress, results and a session's calls are such fields. It may
+  also be renamed under its number with its old name reserved. Either needs the same change to raise
+  `current_version_number`. The full ruling is in `references/rulings.md`.
 - **`TestProtoVersioning` (`sim/core/proto_test.go`) runs `buf breaking` against master** (a deploy run: the master
   tip before its push, a release: the released commit).
     - A breaking change fails unless `current_version_number` in `proto/common.proto` goes up with it. A raised number
@@ -448,9 +449,9 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
 
 ## Keeping this skill true
 
-The code is right where this skill and the code disagree. Fix the skill in the same change. The commands that
-re-derive each claim, the "You changed → Update" table and the path check are in `references/maintenance.md`.
+Where this skill and the code disagree, the code is right. Fix the skill in the same change. The commands that re-derive
+each claim, the "You changed → Update" table and the path check are in `references/maintenance.md`.
 
-A ruling, trap or workflow fact learned while using this skill is written down in the same change that uses it, where
-`AGENTS.md` says. It is a comment at the code when one file owns the rule. Otherwise it goes into this skill, or into a
-`docs/rulings/` file that `references/rulings.md` indexes. A memory file is a pointer to this skill, not a second copy.
+When this skill teaches you a ruling, trap or workflow fact, write it down in the same change. `AGENTS.md` says where.
+If one file owns the rule, write a comment at the code. Otherwise write it in this skill, or in a `docs/rulings/` file
+that `references/rulings.md` indexes. A memory file is a pointer to this skill, not a second copy.

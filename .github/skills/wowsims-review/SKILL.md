@@ -50,9 +50,9 @@ constants that no generator reads.
 - **Orphans the change made.** A function with no caller, a mask naming a spell nothing registers or an empty
   body the change left behind is an orphan. Remove it in the same change.
 - **A live talent never becomes a silent no-op.** An unported talent or ability keeps its stub. The stub is the
-  implementation commented out in place under `panic("To be implemented")`, with a `// TODO:` naming what is
-  missing. A deletion or a silent return is a finding. If `tools/database/wowsims.db` shows no data for content
-  Forever does not have, remove it and do not stub it. An aura registered with no effect, or a cooldown that does
+  implementation commented out in place under `panic("To be implemented")`, with a `// TODO:` naming what is missing. A
+  deletion or a silent return is a finding. If `tools/database/wowsims.db` shows no data for some content, Forever does
+  not have it. Remove that content and do not stub it. An aura registered with no effect, or a cooldown that does
   nothing, is a finding.
 - **A measurement written inline.** Read each comment, override `Reason` or `Source`, and ruling the change adds. One
   that carries log counts, rates, report codes or "checked in game" is a finding. The numbers move to a `docs/evidence/`
@@ -114,9 +114,9 @@ The first eight have a section in `references/defects.md`.
   See `wowsims-core-mechanics` `## Hooks`.
 - **Whose state.** Check that a multi-target effect reads each hit target. Check that a tag counts only this
   caster's auras. Check that a missing map key is not 0. See `wowsims-core-mechanics` `## Whose state`.
-- **What the gear tab states.** Check a hand-written item, enchant or set proc whose code now rolls something
-  the game files do not state. It needs a row in `tools/database/overrides/gear_proc_rates.go`. Check that no row
-  there is stale. See `wowsims-procs` `## Measuring a rate`.
+- **What the gear tab states.** A hand-written item, enchant or set proc whose code now rolls something the game
+  files do not state needs a row in `tools/database/overrides/gear_proc_rates.go`. Check that it has one, and that no
+  row there is stale. See `wowsims-procs` `## Measuring a rate`.
 - **Versus effects.** Check these four points. See `wowsims-core-mechanics` `## What scales`.
     - A hand-coded versus effect registers through `RegisterVersus`, `RegisterVersusProc` or `shared.RegisterVersus`.
     - An area factor registers through `RegisterArea` or `RegisterAreaAmount`.
@@ -231,7 +231,6 @@ on this machine. The rewrite changes prose only. Findings, numbers, code and pat
 Where this skill and the code disagree, the code is right. Fix the skill in the same change. The "You changed →
 Update" table and the path check are in `references/maintenance.md`.
 
-A ruling, trap or workflow fact learned while using this skill is written down in the same change that uses it, where
-`AGENTS.md` says. If one file owns the rule, write a comment at the code. Otherwise write it in this skill, or in a
-`docs/rulings/` file its `references/rulings.md` indexes. A memory file is a pointer to this skill, not a second
-copy.
+When this skill teaches you a ruling, trap or workflow fact, write it down in the same change. `AGENTS.md` says where.
+If one file owns the rule, write a comment at the code. Otherwise write it in this skill, or in a `docs/rulings/` file
+that `references/rulings.md` indexes. A memory file is a pointer to this skill, not a second copy.

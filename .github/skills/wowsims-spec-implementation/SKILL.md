@@ -33,12 +33,12 @@ nothing else teaches. The `// Not generated:` comment at the head of a class's
 `spell_data_auto_gen.go` names them (`docs/spell_data/regenerating.md`). The issue's extract does not
 filter them, so the comparison is still yours.
 
-An ability is SoD-only when an `Engrave` spell reaches it (effect 54, enchant, aura 332 or trigger). No trainer
-row, and no chain from a trainer row, may reach it. Id range and skill line prove nothing. `AcquireMethod 0` alone is
-not a trainer row. A live ability has a real learn level or a trait entry. Wowhead Forever's sources and stats
-on SoD- and Classic-range items are inherited, not observed in Forever. So a page proves nothing. A new
-Forever id, `envChange.status == "new"` or a Forever-range effect spell shows an item is live. Tooltip
-stats the game files do not state stay unconfirmed.
+An ability is SoD-only when two things hold. An `Engrave` spell reaches it (effect 54, enchant, aura 332 or trigger). No
+trainer row reaches it, directly or through a chain. Id range and skill line prove nothing. `AcquireMethod 0` alone is
+not a trainer row. A live ability has a real learn level or a trait entry. Wowhead Forever's sources and stats on SoD-
+and Classic-range items are inherited, not observed in Forever. So a page proves nothing. A new Forever id,
+`envChange.status == "new"` or a Forever-range effect spell shows an item is live. Tooltip stats the game files do not
+state stay unconfirmed.
 
 ## Traps in the checklist
 
@@ -182,9 +182,9 @@ The PR body carries its "checked, not findings" and "hand numbers that stay" lis
 
 ## Keeping this skill true
 
-The code is right where this skill and the code disagree. Fix the skill in the same change. The "You changed →
-Update" table and the path check are in `references/maintenance.md`.
+Where this skill and the code disagree, the code is right. Fix the skill in the same change. The "You changed → Update"
+table and the path check are in `references/maintenance.md`.
 
-Write down a ruling, trap or workflow fact learned while using this skill in the same change that uses it.
-`AGENTS.md` says where: a comment at the code when one file owns the rule, this skill otherwise. A memory file is a
-pointer to this skill, not a second copy.
+When this skill teaches you a ruling, trap or workflow fact, write it down in the same change. `AGENTS.md` says where.
+If one file owns the rule, write a comment at the code. Otherwise write it in this skill. A memory file is a pointer to
+this skill, not a second copy.

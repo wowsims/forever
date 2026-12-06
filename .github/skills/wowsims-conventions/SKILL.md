@@ -30,10 +30,10 @@ These apply to every file and every piece of GitHub text, in Go and TypeScript a
 
     Package-level vars or consts that feed the same function sit on consecutive lines with no blank line between.
 
-- **Do not name what the comment sits on.** A comment never opens with or repeats the name of the function,
-  type or field it documents. Write "The first row under an effect id that fits the item", not
-  "FittingEnchantRow returns the first row…". The name is already on the next line. So this holds for Go doc
-  comments too, against Go's usual convention.
+- **Do not name what the comment sits on.** A comment never opens with or repeats the name of the function, type or
+  field it documents. Write "The first row under an effect id that fits the item", not "FittingEnchantRow returns the
+  first row…". The name is already on the next line. The rule holds for Go doc comments too, against Go's usual
+  convention.
 - **State the rule, not the site it came from.** Do not name SimC, Wowhead or a JS mapping as the source of a
   name or value. Do not write "one SimC names" or "commented out in the JS mapping". Write the rule instead ("one
   with no known name is `A_<id>`"). Existing Wowhead spell links above a spell's registration are fine. Do not add
@@ -107,10 +107,10 @@ Do not add a "Thus" or "Also" to tie the parts of a split back together. The hea
 file (Claim, Sources, Game build and the rest) keep the shape their folder's `README.md` gives them. The Claim stays
 one sentence.
 
-Every comment, doc line, test message, commit message and PR text a change adds or rewrites gets a `humanizer` pass.
-Run that skill over them before they are committed or posted. When the harness does not know that skill, run
-`npm run skills:install` and load it. It installs the skill for the agents on this machine. Only without network
-access, read the text by hand for these patterns:
+Every comment, doc line, test message, commit message and PR text a change adds or rewrites gets a `humanizer` pass. Run
+that skill over them before they are committed or posted. When the harness does not know that skill, run
+`npm run skills:install`, which installs it for the agents on this machine. Then load it. Only without network access,
+read the text by hand for these patterns:
 
 - a dash used as a connector
 - an "X, not Y" or "rather than" contrast that only adds weight

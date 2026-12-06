@@ -109,7 +109,7 @@ restart the language server.
 
 ## Keeping this skill true
 
-The code is right where this skill and the code disagree. Fix the skill in the same change. Re-derive the log header
+Where this skill and the code disagree, the code is right. Fix the skill in the same change. Re-derive the log header
 claim from any local combat log's first line. Re-derive the check's rules from `.github/skills/check_evidence.sh`. After
 an edit run `make skills-check`, then `npm run skills:install`, and commit the refreshed `skills-lock.json` with the
 change.

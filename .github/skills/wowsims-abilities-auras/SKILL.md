@@ -115,7 +115,6 @@ comment in `sim/warrior/talents_fury.go` quotes the wording.
 If this skill and the code disagree, the code is right. Fix the skill in the same change. The commands that
 re-derive each claim, the "You changed → Update" table and the path check are in `references/maintenance.md`.
 
-Write down a ruling, trap or workflow fact you learn while using this skill. Do it in the same change that uses it,
-where `AGENTS.md` says. If one file owns the rule, write a comment at the code. Otherwise write it in this skill, or in
-a `docs/rulings/` file that `references/rulings.md` indexes. A memory file is a pointer to this skill, not a second
-copy.
+When this skill teaches you a ruling, trap or workflow fact, write it down in the same change. `AGENTS.md` says where.
+If one file owns the rule, write a comment at the code. Otherwise write it in this skill, or in a `docs/rulings/` file
+that `references/rulings.md` indexes. A memory file is a pointer to this skill, not a second copy.
