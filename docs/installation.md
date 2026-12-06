@@ -97,7 +97,9 @@ FOREVER_CMD make host
 
 ## Windows
 
-If you want to develop on Windows, we recommend setting up a Ubuntu virtual machine (VM) or running Docker using [this guide](https://docs.docker.com/desktop/windows/wsl/ 'https://docs.docker.com/desktop/windows/wsl/') and then following the Ubuntu or Docker instructions, respectively.
+If you want to develop on Windows, we recommend setting up a Ubuntu virtual machine (VM) or running Docker using
+[this guide](https://docs.docker.com/desktop/windows/wsl/ 'https://docs.docker.com/desktop/windows/wsl/'). Then follow
+the Ubuntu or Docker instructions, respectively.
 
 If you prefer working natively:
 
@@ -112,6 +114,8 @@ With all the dependencies setup, you should be able to run the `make` commands a
 
 - Docker is available in OS X as well, so in theory similar instructions should work for the Docker method
 - You can also use the Ubuntu setup instructions as above to run natively, with a few modifications:
-    - You may need a different Go installer if `go1.27.3.linux-amd64.tar.gz` is not compatible with your system's architecture; you can do the Go install manually from `https://go.dev/doc/install`.
-    - OS X uses Homebrew instead of apt, so in order to install protobuf-compiler you'll instead need to run `brew install protobuf-c` (note the package name is also a little different than in apt). You might need to first update or upgrade brew.
+    - You may need a different Go installer if `go1.27.3.linux-amd64.tar.gz` is not compatible with your system's
+      architecture. In that case, do the Go install manually from `https://go.dev/doc/install`.
+    - OS X uses Homebrew instead of apt. To install protobuf-compiler, run `brew install protobuf-c` (note the package
+      name is also a little different than in apt). You might need to first update or upgrade brew.
     - The provided install script for Node will not included a precompiled binary for OS X, but it's smart enough to compile one. Be ready for your CPU to melt on running `curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash`.

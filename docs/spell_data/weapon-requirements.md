@@ -20,20 +20,23 @@ some attacks.
 `A_MOD_RATING` names its ratings as a mask of the game files' combat ratings, and `spelldata.RatingStats`
 reads that mask bit by bit. The melee and spell bits of one rating name the same stat, and its ranged bit
 adds nothing beside them. 8388608 is `ExpertiseRating`, and defense, dodge, parry and block have a bit
-each. Two kinds of row go to `spelldata.ScopedRatingStats` instead: a row that names a weapon, and a row
-whose mask holds only the ranged bits 64, 512 and 262144 (`spelldata.RangedBitsOnly`). For these the aura
-parse turns the hit and crit among the ratings into the percent they are worth, as a mod on those attacks
-tagged `FromRating`. Haste has no mod that reaches some attacks and not others, so the aura parse leaves
-it unread, along with the other ratings. An item's equip spell whose mask holds only ranged bits is
-folded in the generator instead: `dbc.RangedRatingPercents` turns its hit, crit and haste into the
-ranged hit, crit and haste percents. An equip spell whose rating aura names a weapon is not folded; it
-is applied at run time.
+each. Two kinds of row go to `spelldata.ScopedRatingStats` instead:
+
+- A row that names a weapon.
+- A row whose mask holds only the ranged bits 64, 512 and 262144 (`spelldata.RangedBitsOnly`).
+
+For both kinds, the aura parse turns the hit and crit among the ratings into the percent they are worth. The
+percent becomes a mod on the attacks of that weapon or on ranged attacks, tagged `FromRating`. Haste has no
+mod that reaches some attacks and not others, so the aura parse leaves it unread, along with the other
+ratings. An item's equip spell whose mask holds only ranged bits is folded in the generator instead.
+`dbc.RangedRatingPercents` turns its hit, crit and haste into the ranged hit, crit and haste percents. An
+equip spell whose rating aura names a weapon is not folded. It is applied at run time.
 
 ## The rule per aura
 
 `spelldata.WeaponScope(row, effect)` answers the rule the parse applies to a hit, crit, rating, damage
-done, spell hit or threat effect, and `go run ./tools/spelldata <id>` prints that rule in words on each
-effect line.
+done, spell hit or threat effect. To read that rule in words, run `go run ./tools/spelldata <id>`. It
+prints the rule on each effect line.
 
 | aura                                                  | the spell requires                                                | the parse attaches                                                                                                                                                                                                                                              | rows                                                                                                                                                                               |
 | ----------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -58,21 +61,24 @@ its own. `Applied` names the melee-defense part as `damage-dealt-melee` beside t
 That part reaches a spell by the school its `SchoolIndex` reads (`MultiplierSchool`), so a
 melee-defense spell of several schools takes the bonus once.
 
-A spell that requires a melee weapon and has a mask short of every school reaches the schools past
-Physical by defense type, whether its mask names them or leaves them out: a spell of Physical and Holy
-gives its Holy to the melee-defense Holy spells alone. The game files hold no such spell with a school
-past Physical. A spell with `ATTR_EX_5_NOT_JUST_REQ_EQUIPPED_ITEM` has an aura that reaches beyond its
-weapon, and the parse gives every school its mask names as a school multiplier while the weapon is
+If a spell requires a melee weapon and has a mask short of every school, it reaches the schools past
+Physical by defense type. This holds whether its mask names them or leaves them out. A spell of Physical
+and Holy gives its Holy to the melee-defense Holy spells alone. The game files hold no such spell with a
+school past Physical. If a spell has `ATTR_EX_5_NOT_JUST_REQ_EQUIPPED_ITEM`, its aura reaches beyond its
+weapon. The parse gives every school its mask names as a school multiplier while the weapon is
 equipped. The paladin's 20111 carries it, so all Physical and Holy damage takes the talent with a
 two-hander, whatever the spell's defense type (EV-0022). Healing takes none.
 
-**Read the spell's tooltip before scoping; 290 is ambiguous.** "Improves your chance to get a critical
-strike with all spells and attacks" is crit on everything while the weapon is equipped, which is what
-the parse makes of a melee-weapon 290 (Conviction). "Increases your chance to get a critical
-strike with Axes and Polearms" is per weapon, although the game files also state it as a 290, on the
-Weaponmaster 12700 and Hack and Slash 13706 spells. The live Weaponmaster 1290261 and Hack and Slash 13960
-carry that crit as an `A_DUMMY` branch, so each needs the crit built by hand as a per-weapon mod. Where
-the parse and the tooltip disagree, the tooltip wins, and the call site names the tooltip's wording.
+**Read the spell's tooltip before scoping. 290 is ambiguous.**
+
+- "Improves your chance to get a critical strike with all spells and attacks" is crit on everything while the
+  weapon is equipped. The parse makes that of a melee-weapon 290 (Conviction).
+- "Increases your chance to get a critical strike with Axes and Polearms" is per weapon. The game files state it as a
+  290 all the same, on the Weaponmaster 12700 and Hack and Slash 13706 spells.
+- The live Weaponmaster 1290261 and Hack and Slash 13960 carry that crit as an `A_DUMMY` branch. So each needs the
+  crit built by hand as a per-weapon mod.
+
+Where the parse and the tooltip disagree, the tooltip wins, and the call site names the tooltip's wording.
 
 ## Which API
 

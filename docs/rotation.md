@@ -2,7 +2,7 @@
 
 The rotation (the APL) picks what follows a hardcast at the cast end, before the cast's outcome applies.
 A player with spell queueing commits to the next cast before the current one lands and only sees the
-result afterwards; the sim does the same.
+result afterwards. The sim does the same.
 
 ## The flow
 
@@ -32,21 +32,28 @@ A hardcast holds the rotation when it is the player's, longer than the GCD and n
 enemies, channels, casts the GCD outlasts and interactive sims decide after the cast lands, at the GCD
 end. A prepull cast ending at the pull picks at 0, before it lands.
 
-The major cooldowns the cast-end pass asks are the entries that can be one: Autocast Other Cooldowns,
-a Cast Spell or Channel Spell of a spell flagged as a major cooldown, a Sequence whose next step is
-one, a Strict Sequence whose first step is one, and a group reference holding any of these. When none
-is ready, the queued pick goes off without a scan of the list. The pick itself never queues a major
+The cast-end pass asks the entries that can be a major cooldown:
+
+- Autocast Other Cooldowns.
+- A Cast Spell or Channel Spell of a spell flagged as a major cooldown.
+- A Sequence whose next step is a major cooldown.
+- A Strict Sequence whose first step is a major cooldown.
+- A group reference holding any of these.
+
+When none is ready, the queued pick goes off without a scan of the list. The pick itself never queues a major
 cooldown: every major cooldown decides at the cast end, with the outcome visible.
 
 A Sequence, Strict Sequence or Strict Multidot step queued by the pick lets a major cooldown go ahead
-of it in the same way. A Strict Sequence whose next step is a ready major cooldown or a spell off the
-GCD keeps control through the pick and casts that step in the cast-end pass.
+of it in the same way. If a Strict Sequence's next step is a ready major cooldown or a spell off the GCD,
+the sequence keeps control through the pick. It casts that step in the cast-end pass.
 
-A Strict Sequence ranks against the pick by its line in the priority list. Until the pick goes off, a
-Strict Sequence on the pick's line or below it is not ready, whether the pick is due at the cast end or
-queued for a cooldown that ends a moment later. One on a line above it starts in the cast-end pass, such
-as Presence of Mind with Arcane Wrath. Its later steps, on the GCD or off it, go before the pick: the pick
-is dropped, and the rotation picks again once the sequence is done.
+A Strict Sequence ranks against the pick by its line in the priority list:
+
+- Until the pick goes off, a Strict Sequence on the pick's line or below it is not ready. This holds
+  whether the pick is due at the cast end or queued for a cooldown that ends a moment later.
+- A Strict Sequence on a line above the pick starts in the cast-end pass, such as Presence of Mind with
+  Arcane Wrath. Its later steps, on the GCD or off it, go before the pick. The pick is dropped, and the
+  rotation picks again once the sequence is done.
 
 ## What the pick sees
 
@@ -62,21 +69,26 @@ The pick reads the running cast as landed as it was meant to:
 | Everything that happened before the cast end                                | as it is                                    |
 | A dot or aura that runs out at the cast end                                 | down                                        |
 
-It does not see what the landing decides: the hit roll, the damage, a proc the landing triggers, a
-stack it adds to or takes from an aura with another id, a debuff with another id.
+The pick does not see what the landing decides:
+
+- The hit roll.
+- The damage.
+- A proc the landing triggers.
+- A stack the landing adds to or takes from an aura with another id.
+- A debuff with another id.
 
 ## Which lines need `Spell Is Casting`
 
 `not(Spell Is Casting(X))` on a line means: decide this line after X lands. The pick at X's end sees
-the guard false, so it queues nothing; once X lands, a normal look runs at the same timestamp with the
-outcome visible, and the line decides then at no cost in time. An APL check assumes the cast lands and
+the guard false, so it queues nothing. Once X lands, a normal look runs at the same timestamp with the
+outcome visible. The line decides then, at no cost in time. An APL check assumes the cast lands and
 hits: the player cannot see a miss or a resist and queue again in the same tick.
 
-A line that refreshes the cast's own dot needs nothing: `Cast Immolate if not(Dot Is Active(Immolate))`
+If a line refreshes the cast's own dot, it needs no guard. `Cast Immolate if not(Dot Is Active(Immolate))`
 and a Strict Multidot read the running Immolate as landed and wait.
 
-A line that reads an aura with another id, which the running cast will change when it lands, re-queues
-the same spell unless it is guarded with `not(Spell Is Casting(X))`:
+If a line reads an aura with another id that the running cast will change when it lands, guard it with
+`not(Spell Is Casting(X))`. Without the guard, it re-queues the same spell:
 
 | Line                                           | Why the guard                           |
 | ---------------------------------------------- | --------------------------------------- |
@@ -86,8 +98,11 @@ the same spell unless it is guarded with `not(Spell Is Casting(X))`:
 | Arcane Blast when its buff is about to run out | the landing Arcane Blast refreshes it   |
 | Starfire on the last Eclipse stack             | the landing Starfire spends it          |
 
-Lines that must re-queue the spell behind itself stay unguarded: a filler (Shadow Bolt after Shadow
-Bolt), Scorch while it builds the first four stacks, Arcane Blast while it builds its own stacks.
+If a line must re-queue the spell behind itself, leave it unguarded:
+
+- A filler (Shadow Bolt after Shadow Bolt).
+- Scorch while it builds the first four stacks.
+- Arcane Blast while it builds its own stacks.
 
 ## Where this lives
 

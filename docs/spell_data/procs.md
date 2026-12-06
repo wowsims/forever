@@ -1,6 +1,6 @@
 # Procs
 
-The game files' proc chance column is not always a chance, so the generator bakes what the tooltip says
+The game files' proc chance column is not always a chance. So the generator bakes what the tooltip says
 about it into the row as a `ProcChanceSource`. The four shapes:
 
 |                     |                                                                                                                                                                                                                                                                                                         |
@@ -22,17 +22,21 @@ trigger.Name = "Enrage - Trigger"
 warrior.MakeProcTriggerAura(trigger)
 ```
 
-`spelldata.ProcTrigger(character, row, handler, opts...)` fills the listener the row describes: the
-name and action id, the `Callback`, `ProcMask`, `Outcome` and `RequireDamageDealt` the decoder reads
-out of `ProcTypeMask`, the ICD, `CanProcFromProcs` and `ClassSpellsOnly` from the
-attributes, the class mask the proc effect names, and the rate the source above points at. A spell that
-is a weapon proc aura also excludes the hits of spells flagged Suppress Weapon Procs.
+`spelldata.ProcTrigger(character, row, handler, opts...)` fills the listener the row describes. It sets:
 
-A spell that states the main-hand-only bit (word 1, `0x20`) and fires on every hit, with no roll and no manager once the
-rate settles, has `RequireDamageDealt` cleared, so it hears a landed main-hand special that deals no damage (EV-0195).
+- the name and action id
+- the `Callback`, `ProcMask`, `Outcome` and `RequireDamageDealt` the decoder reads out of `ProcTypeMask`
+- the ICD, `CanProcFromProcs` and `ClassSpellsOnly`, from the attributes
+- the class mask the proc effect names
+- the rate the source above points at
+
+A spell that is a weapon proc aura also excludes the hits of spells flagged Suppress Weapon Procs.
+
+A spell can state the main-hand-only bit (word 1, `0x20`) and fire on every hit. If its rate then settles with no roll
+and no manager, `RequireDamageDealt` is cleared. So it hears a landed main-hand special that deals no damage (EV-0195).
 
 The trigger carries the class flags of the spell that procs as `ProcSpellClassFlags`. Those flags are
-what a `SPELLMOD_CHANCE_OF_SUCCESS` names: its class mask reaches the proc auras and the poison spells
+what a `SPELLMOD_CHANCE_OF_SUCCESS` names. Its class mask reaches the proc auras and the poison spells
 themselves, not the spells that feed them. Improved Poisons 14113 names Instant Poison 8680, so
 the temporary enchant's trigger built from 8680 rolls 20% plus 10 points. A trigger built by
 `spelldata.ProcTrigger` draws once per hit. With a manager, it rolls the manager's chance for the
@@ -41,20 +45,20 @@ chance it states, and a stated 1 draws nothing. The unit's active `SpellMod_Proc
 `SpellMod_ProcChance_Pct` mods apply to whichever chance that is: the flat points first, then the
 percentage on the sum. The mods reach only a trigger that states `ProcSpellClassFlags`, never a spell,
 and `spelldata.ProcTrigger` fills those flags from the row. A trigger built by hand reaches no talent
-unless it sets them itself, as Judgement of Light does from its row. A class porting its poisons or
-another talented proc builds it with `spelldata.ProcTrigger`. Adding the talent's chance by hand as
-well would count it twice.
+unless it sets them itself, as Judgement of Light does from its row. When a class ports its poisons or
+another talented proc, build it with `spelldata.ProcTrigger`. If you also add the talent's chance by hand, it
+counts twice.
 
 The mods counted are the caster's wherever the trigger sits. `spelldata.ProcTrigger` sets `Caster`
-to the character it is built for, and a trigger on the target names its caster: the paladin's
+to the character it is built for. A trigger on the target names its caster. The paladin's
 Judgement of Light passes the paladin, and Improved Judgement of Light 23564 raises the heal's
 50%. A pet's trigger counts its owner's mods with its own, so a hunter talent parsed onto the hunter
 reaches the pet. Frenzy 19621 names the proc of Tamed Pet Passive 20784, a row the store does not
-hold, so the pet's trigger sets `ProcSpellClassFlags` from the talent's effect mask. Every proc chance
+hold. So the pet's trigger sets `ProcSpellClassFlags` from the talent's effect mask. Every proc chance
 row attaches.
 
 A `SPELLMOD_PROC_COOLDOWN` names its procs the same way and parses to `SpellMod_ProcCooldown_Pct`,
-which scales the ICD a proc starts: Moonkin Form 24858 takes Omen of Clarity 16864's
+which scales the ICD a proc starts. Moonkin Form 24858 takes Omen of Clarity 16864's
 10 s to 5 s while the form is up. The length is read each time a proc starts the cooldown, so one
 already running keeps its length.
 
@@ -67,7 +71,7 @@ already running keeps its length.
 | `WeaponProc()`      | the listener of a chance-on-hit effect or combat enchant: every landed weapon hit, the weapon deciding which                                                                  |
 | `ItemProcChance(s)` | an item or enchant proc rolls the column where it contradicts the effect's chance (Uther's Light 8397)                                                                        |
 
-A trigger that ends with neither a chance nor a manager panics and names the spell, because a spell with
+If a trigger ends with neither a chance nor a manager, it panics and names the spell. This is because a spell with
 no stated rate never means a listener that fires on every qualifying hit. A procs-per-minute rate with
 no proc mask to measure it on panics for the same reason. On a weapon proc, the weapon decides which
 hits count.
@@ -75,22 +79,26 @@ hits count.
 ## The decoder and the tooltip hints
 
 `core.DecodeProcTypeMask(row.ProcFlags, row.ProcHint)` turns the game files' two proc words into a
-`Callback`, a `ProcMask`, an `Outcome` and `RequireDamageDealt`, and names the bits it does not model
+`Callback`, a `ProcMask`, an `Outcome` and `RequireDamageDealt`. It names the bits it does not model
 in `Unsupported`. `RequireDamageDealt` defaults to **true**, and a listener that fires on a dodge, a
 parry, a miss or a block needs it false. Where the tooltip named that outcome, the row carries
-`ProcHintOutcomeTaken` or `ProcHintBlocked` and the decoder has already cleared the flag. A spell whose
-wording yielded no hint, such as the Battlegear of Wrath consume 23547, has to be cleared by hand. Which
+`ProcHintOutcomeTaken` or `ProcHintBlocked` and the decoder has already cleared the flag. If a spell's
+wording yielded no hint, as with the Battlegear of Wrath consume 23547, clear the flag by hand. Which
 outcome it is stays the caller's, except the block, since no `ProcTypeMask` has a bit for any of them.
 
 The melee swing bit (`PROC_FLAG_DEAL_MELEE_SWING`, 0x4) also sets `HearsCountedSwings`, which
-`spelldata.ProcTrigger` copies onto the trigger: a hit flagged `SpellFlagCountsAsSwing`, which is
-a Windfury Totem hit, reaches a listener whose mask would not hear it as a main-hand auto attack,
-and a procs-per-minute manager prices it on the main hand's speed (EV-0136). `WeaponProc()` clears it,
-since a weapon proc hears the Windfury hit by its own rule. A caller whose spell hears swings but not the
-Windfury hit clears it by hand, as Unsealed Wrath does (`sim/paladin/talents_retribution.go`). A
-`core.ProcTrigger` typed by hand hears the Windfury hit only if it sets the field, as Reckoning's swing trigger does.
+`spelldata.ProcTrigger` copies onto the trigger. For a trigger with the field, a hit flagged
+`SpellFlagCountsAsSwing` (a Windfury Totem hit) counts in two ways:
 
-The mask states which hits reach the listener; it cannot state the condition around them, so the
+- The hit reaches a listener whose mask would not hear it as a main-hand auto attack.
+- A procs-per-minute manager prices the hit on the main hand's speed (EV-0136).
+
+`WeaponProc()` clears `HearsCountedSwings`, since a weapon proc hears the Windfury hit by its own rule. If your spell
+hears swings but not the Windfury hit, clear the field by hand, as Unsealed Wrath does
+(`sim/paladin/talents_retribution.go`). A `core.ProcTrigger` typed by hand hears the Windfury hit only if it sets the
+field, as Reckoning's swing trigger does.
+
+The mask states which hits reach the listener. It cannot state the condition around them, so the
 generator reads that off the tooltip into `core.ProcHint`:
 
 |                        |                                                                                                                                                         |
@@ -103,28 +111,33 @@ generator reads that off the tooltip into `core.ProcHint`:
 | `ProcHintNamedAbility` | the clause names one ability ("your Shock spells"), which no proc mask can state                                                                        |
 | `ProcHintOutcomeTaken` | the clause names a resist, a dodge or a parry taken, an outcome the mask has no bit for, which clears `RequireDamageDealt`                              |
 
-The decode does not model the last two shapes; it reads past them. A trigger is still built for them,
+The decode does not model the last two shapes. It reads past them. A trigger is still built for them,
 and for the bits the decoder names as unsupported. Such a listener hears fewer hits than the game files
 state, and that narrower listener is deliberate.
 
-Two bits name a death. `PROC_FLAG_KILL` (word 0, 0x2) decodes to `CallbackOnKill`: the
-owner's side landed the killing blow, which the kill roll in `Target.Die` decides. `PROC_FLAG_2_TARGET_DIES`
-(word 1, 0x1) decodes to `CallbackOnTargetDies`: an enemy died, with no roll. In game the two are separate
+Two bits name a death:
+
+- `PROC_FLAG_KILL` (word 0, 0x2) decodes to `CallbackOnKill`: the owner's side landed the killing blow, which the kill
+  roll in `Target.Die` decides.
+- `PROC_FLAG_2_TARGET_DIES` (word 1, 0x1) decodes to `CallbackOnTargetDies`: an enemy died, with no roll.
+
+In game the two are separate
 events, so a spell carrying both fires twice on a credited kill unless its ICD stops the second. The one
-such spell in the game files is Lunar Idol 419288, on an item Forever does not ship. `PROC_FLAG_DEATH`, the wearer dying, stays unsupported.
+such spell in the game files is Lunar Idol 419288, on an item Forever does not ship. `PROC_FLAG_DEATH`, the wearer
+dying, stays unsupported.
 
 `PROC_FLAG_2_CAST_SUCCESSFUL` (word 1, 0x4) decodes to `CallbackOnCastComplete` with no outcome and no
 damage requirement: the cast itself is the trigger, whatever it lands on. Rotmender's Raiment's 1321560
 is that shape.
 
-A death listener gets a nil spell and a result whose `Target` is the dying enemy, so every condition and
+A death listener gets a nil spell and a result whose `Target` is the dying enemy. So every condition and
 handler a death can reach checks the spell before reading it. `Die` runs the listeners before it disables
 the target, but a handler without `TriggerImmediately` runs one `SpellBatchWindow` later, when the dead
-target's auras have expired. A spell that asks for an aura on the dying target ("an enemy afflicted by your
-Vampiric Embrace dies") checks it in `ExtraCondition`, which runs inside `Die`. A proc whose damage or
-debuff a death casts goes to the current target while it is up and is not the one dying, else to the next
-target still up, and casts nothing when none is left (`procDamageTarget`). A rated trigger hears no
-death: in game a death rolls the spell's plain chance, which a rated spell leaves at 0, so
+target's auras have expired. When a spell asks for an aura on the dying target ("an enemy afflicted by your
+Vampiric Embrace dies"), it checks the aura in `ExtraCondition`. That condition runs inside `Die`. A death can cast a
+proc's damage or debuff. If the current target is up and is not the one dying, the cast goes to it. Otherwise it goes
+to the next target still up. If none is left, it casts nothing (`procDamageTarget`). A rated trigger hears no
+death. In game a death rolls the spell's plain chance, which a rated spell leaves at 0. So
 `spelldata.ProcTrigger` drops the death callbacks wherever it ends with a procs-per-minute manager, the
 spell's or the caller's. A rated spell that hears deaths alone is refused by `ItemProcUnsupportedWithRate`.
 
@@ -143,13 +156,13 @@ for no class, carry no evidence and are left alone.
   `ProcHintBlocked`.
 - **Flurry** (`sim/warrior/talents_fury.go`) is the no-roll shape: the talent states "always" and the
   crit is the condition. The buff spell supplies the duration and the three charges through
-  `AuraConfig`, the haste comes off the talent's ladder, and the mask stays the caller's because the
+  `AuraConfig`. The haste comes off the talent's ladder. The mask stays the caller's, because the
   talent's reaches ranged and spell hits while the tooltip says melee. Where the game files and the tooltip
-  disagree on a number (12966's flat 30 against the ladder's 25 at five points), the decision is
-  written at the call site.
-- **Lightning Shield** 324 is the same no-roll shape on a spell nothing ports yet: 100 in the column,
-  three charges, a 3.5 second ICD, and its damage spell reachable only as a tooltip
-  reference while its effect triggers the dispatcher every rank shares.
+  disagree on a number, the decision is written at the call site. Here the two disagree on 12966's flat 30 against
+  the ladder's 25 at five points.
+- **Lightning Shield** 324 is the same no-roll shape on a spell nothing ports yet. It has 100 in the column,
+  three charges and a 3.5 second ICD. Its damage spell is reachable only as a tooltip
+  reference, while its effect triggers the dispatcher every rank shares.
 
 ## Item and enchant procs
 
@@ -162,100 +175,108 @@ shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 7711, BuffSpe
 	})
 ```
 
-`NewSpellDataProc` is the same for a proc whose buff is an aura, and `NewSpellDataHealProc`,
+`NewSpellDataProc` is the same for a proc whose buff is an aura. `NewSpellDataHealProc`,
 `NewSpellDataAbsorbProc`, `NewSpellDataDebuffProc` and `NewSpellDataExtraAttackProc` are the heal,
 absorb, debuff and extra-attack shapes. The trigger spell supplies what the
 listener hears, how often it fires and its ICD. The buff spell supplies how long the buff
 lasts and how it stacks. Only the stats come from the item's effect entry, where the sim's item level
-scaling lives. `IsWeaponProc` states the one shape the game files do not describe: the game
-casts a chance-on-hit effect off the weapon's hit without consulting a proc mask, and there the 100/101
-sentinel is never a rate. An ability that requires a shield (Shield Slam, Shield Bash), has magic
-DefenseType (Thunder Clap) or has none (Sweeping Strikes' copied hit 12723) reaches equip procs and no
-chance-on-hit effect or combat enchant; auto attacks are exempt, so a wand's shots still cast them.
+scaling lives. `IsWeaponProc` states the one shape the game files do not describe. The game
+casts a chance-on-hit effect off the weapon's hit without consulting a proc mask. There the 100/101
+sentinel is never a rate.
+
+These abilities reach equip procs and no chance-on-hit effect or combat enchant:
+
+- An ability that requires a shield (Shield Slam, Shield Bash).
+- An ability with magic DefenseType (Thunder Clap).
+- An ability with no DefenseType (Sweeping Strikes' copied hit 12723).
+
+Auto attacks are exempt, so a wand's shots still cast chance-on-hit effects and combat enchants.
 
 The damage shape also takes a spell that deals its damage through `E_HEALTH_LEECH`. The hit rolls the
-table of the spell's defense type and takes armor or resistance like any other, and the wearer gains the
+table of the spell's defense type and takes armor or resistance like any other. The wearer gains the
 effect's `Amplitude` share of the damage dealt as health. Maw of Min'loth's Fatal Bite 1295065 drains
 the attacker for 40 Physical on the melee table.
 
-The damage shape (`applySpellDataDamageProc`) gives its listener the `RecoveryTime` of the spell it casts as the ICD
-where the trigger spell states none, since the spell cannot be cast again while it runs, and no hit that lands
-inside that time casts it. Toofbreaker 286430's Toofbreak 1320269 states 100 ms, so it brings no second strike and
-rolls on no Windfury Totem hit or ability that lands with the swing that cast it (EV-0145). A spell that deals its
+Where the trigger spell states no ICD, the damage shape (`applySpellDataDamageProc`) gives its listener the
+`RecoveryTime` of the spell it casts as the ICD. The spell cannot be cast again while it runs, so no hit that lands
+inside that time casts it. Toofbreaker 286430's Toofbreak 1320269 states 100 ms. So Toofbreak brings no second strike.
+It rolls on no Windfury Totem hit or ability that lands with the swing that cast it (EV-0145). A spell that deals its
 damage as an `A_PROC_TRIGGER_DAMAGE` aura casts nothing and takes none: the shield spikes state 5 s and answer every
 block.
 
-A weapon's debuff or aura proc whose spell is on the melee or ranged hit table casts that spell as a strike
-that deals no damage (`attachDebuffStrike`). The debuff goes on only where the strike's own roll lands,
+A weapon's debuff or aura proc can have a spell on the melee or ranged hit table. The proc then casts that spell as a
+strike that deals no damage (`attachDebuffStrike`). The debuff goes on only where the strike's own roll lands,
 and the strike is heard as a weapon's strike is (R-0040). Mutilator 12469's Lacerations 10370 and
-Puncture Armor 17315 are the cases. A spell on the magic table or on none goes on with the proc, and the
+Puncture Armor 17315 are the cases. A spell on the magic table or on none goes on with the proc. The
 wearer's and the pets' auras of an aura proc go up whatever the strike rolls.
 
-A damage spell that also states an `E_ENERGIZE` on its caster puts that gain into the wearer's mana, rage
-or energy with every proc, whether the damage lands or not, since the gain's target is the caster
-(`withProcEnergize`). Engulfing Shadows 27860 deals 112 Shadow and restores 104 mana.
+If a damage spell also states an `E_ENERGIZE` on its caster, every proc puts that gain into the wearer's mana, rage
+or energy (`withProcEnergize`). This happens whether the damage lands or not, because the gain's target is the
+caster. Engulfing Shadows 27860 deals 112 Shadow and restores 104 mana.
 
-A rate priced on something neither the item's entry nor the trigger spell states comes in through
-`SpellDataProc.Rate`, which replaces the rate those give and may reshape the listener. Blade of Eternal Darkness 17780 is the
-case (`castTimePPM` in `sim/common/forever/items_weapons.go`): each landed harmful spell, one that
-deals no damage included, rolls 21978's procs per minute on the cast time of the cast that launched it,
-at least 1.5 s. The time is read where the cast deals the hit's result, so a missile keeps it after the
-next cast starts. The landing an area channel's cast makes on each enemy (`spelldata.RegisterAreaCastLanding`, which
-sets `SpellFlagAreaCastLanding`) is priced on 1 s, as Moonshadow Stave's rolls on Hurricane read (EV-0115). A
-manager on the main hand's speed would price every hit on the 1.5 s dagger. Lord Sakrasis' Scepter 5028,
-whose spell hears no swing, takes the same pricing. A proc that hears weapon hits and spell hits, Highborne
-Research Tablet 260205 and Scented Runewood Brooch 269741, takes `NewLegacyPPMManagerWithCastTimeSpells`,
-which prices weapon hits on their weapons and spell hits on the cast time of the cast that dealt them, at
-least 1.5 s, for a caster who never swings too.
+If a rate is priced on something neither the item's entry nor the trigger spell states, set it in `SpellDataProc.Rate`.
+That field replaces the rate those give and may reshape the listener. Blade of Eternal Darkness 17780 is the case
+(`castTimePPM` in `sim/common/forever/items_weapons.go`). Each landed harmful spell rolls 21978's procs per minute, and
+that includes a spell that deals no damage. The roll uses the cast time of the cast that launched the spell, at least
+1.5 s. The time is read where the cast deals the hit's result, so a missile keeps it after the next cast starts. An area
+channel's cast makes a landing on each enemy (`spelldata.RegisterAreaCastLanding`, which sets
+`SpellFlagAreaCastLanding`). That landing is priced on 1 s, as Moonshadow Stave's rolls on Hurricane read (EV-0115). A
+manager on the main hand's speed would price every hit on the 1.5 s dagger. Lord Sakrasis' Scepter 5028, whose spell
+hears no swing, takes the same pricing. If a proc hears weapon hits and spell hits, it takes
+`NewLegacyPPMManagerWithCastTimeSpells`, as Highborne Research Tablet 260205 and Scented Runewood Brooch 269741 do. That
+manager prices weapon hits on their weapons. It prices spell hits on the cast time of the cast that dealt them, at least
+1.5 s, for a caster who never swings too.
 
 A set bonus proc whose spell hears melee swings and spell casts at procs per minute gets a listener for each
 (`attachSetBonusProc` in `sim/common/shared/item_sets.go`). The swings roll the rate on their weapon's
-speed, and a Windfury Totem hit rolls nothing (EV-0144). A cast rolls it once on the time it took, at least 1.5 s (`shared.SpellCastPPMTrigger`), and a
-spell's hit or a heal's landing rolls nothing. The casts that roll are those of a damaging or healing
-spell and every other cast whose spell costs mana and is no melee or ranged ability: a seal, a totem,
-the paladin's Judgement. Any other cast rolls nothing, such as one that costs nothing or only rage or
+speed, and a Windfury Totem hit rolls nothing (EV-0144). A cast rolls it once on the time it took, at least 1.5 s
+(`shared.SpellCastPPMTrigger`). A spell's hit or a heal's landing rolls nothing. The casts that roll are those of a
+damaging or healing spell. Every other cast whose spell costs mana and is no melee or ranged ability rolls too: a seal,
+a totem, the paladin's Judgement. Any other cast rolls nothing, such as one that costs nothing or only rage or
 energy. Lightforge Armor's Crusader's Wrath 450625 and The Elements' The Furious Storm 450626 are the
 cases. Wildheart Raiment's 450608 is written by hand (`wildheartEnergize`), since each of its listeners
 restores a different bar (EV-0144). `shared.RollCastTimePPM`
 is the price both this listener and `castTimePPM` roll.
 
-What a generated damage proc does beyond the spell the generator builds from its row (a delayed second
-hit, an execute bonus, a shield on the wearer, a stun cast beside the strike) goes into
-`shared.DamageProcExtras` under the item id, from `init` in `sim/common/forever`, as Sul'thraze the
-Lasher 9372, Pendulum of Doom 9425, Flame Wrath 11809, Gahz'rilla Fang 9467 and The Chief's Enforcer
-9477 do. The item stays generated, so the
-generator keeps listing its other effects no code simulates. A hand-written registration on the id
-would hide them, since it turns every generated effect of the item off. The variant's `ItemName` is the
-listener's name, and in a test run each roll label draws its own random stream, so renaming it moves
-the item's `AllItems` rows even where nothing else changed.
+Put what a generated damage proc does beyond the spell the generator builds from its row into `shared.DamageProcExtras`.
+Key it by item id and register it from `init` in `sim/common/forever`. Examples are a delayed second hit, an execute
+bonus, a shield on the wearer and a stun cast beside the strike. Sul'thraze the Lasher 9372, Pendulum of Doom 9425,
+Flame Wrath 11809, Gahz'rilla Fang 9467 and The Chief's Enforcer 9477 each have such extras. The item stays generated,
+so the generator keeps listing its other effects no code simulates. A hand-written registration on the id would hide
+them, since it turns every generated effect of the item off. The variant's `ItemName` is the listener's name. In a test
+run each roll label draws its own random stream. So renaming the `ItemName` moves the item's `AllItems` rows even where
+nothing else changed.
 
-What a generated proc changes on its listener goes into `shared.ProcTriggerExtras` under the item id the same way.
-Felstriker 12590 sets `TriggerImmediately` there, so its buff covers the Windfury Totem hit of the hit that procs it
-(EV-0225) and the other hits queued after the procing hit in that instant. `shared.ProcBuffDurationExtras` lengthens
-such a buff by item id; Felstriker's lasts one spell batch window past its 3 s, an owner ruling (EV-0225).
+Put what a generated proc changes on its listener into `shared.ProcTriggerExtras` under the item id the same way.
+Felstriker 12590 sets `TriggerImmediately` there. So its buff covers the Windfury Totem hit of the hit that procs it
+(EV-0225). It covers the other hits queued after the procing hit in that instant too. `shared.ProcBuffDurationExtras`
+lengthens such a buff by item id. Felstriker's lasts one spell batch window past its 3 s, an owner ruling (EV-0225).
 
-An effect entry carries flat stats only, so a buff the game files state as a percentage of a stat
-(`A_MOD_PERCENT_STAT`, misc the stat index, -1 all five) has none, and the generator routes it as auras:
-`NewSpellDataAuraProc` parses the buff spell, whose multiplier works through a dynamic stat dependency
+An effect entry carries flat stats only. So a buff the game files state as a percentage of a stat
+(`A_MOD_PERCENT_STAT`, misc the stat index, -1 all five) has none. The generator routes such a buff as auras.
+`NewSpellDataAuraProc` parses the buff spell. The buff spell's multiplier works through a dynamic stat dependency
 and reports what it adds and removes to the temporary stats listeners. Insight 8216's 1299796 doubles
 Spirit for 10 s. The aura proc registers the wearer's buff with the item swap, so an enchant's buff
 drops with its weapon or shield. Where the buff moves stats, it also registers with the stat-proc APL
-values. The
-game files have no item proc of this shape. `ParseStatic` reads the same aura as a multiplier applied once,
-which reports nothing.
+values. The game files have no item proc of this shape. `ParseStatic` reads the same aura as a multiplier applied
+once, which reports nothing.
 
-An enchant's procs are read one per slot of its `SpellItemEnchantment` row that casts a combat spell
+An enchant's procs are read one per slot of its `SpellItemEnchantment` row. A slot counts when it casts a combat spell
 (Effect 1) or hangs an equip aura off a hit (Effect 3). At most one of them registers. Where the game
 files state a combat spell's chance, it sits on the enchantment in `EffectPointsMin` (Fiery Blaze's
 15), not on the spell. The store writes it onto the spell's row as its `ProcChance` column, noted
 beside the row. Every
-enchantment casting one spell states the same chance for it; the generator stops on one that does
+enchantment casting one spell states the same chance for it. The generator stops on one that does
 not. The chance is rolled on the hits of the enchanted weapon only
 (`shared.statedWeaponProcChance`). An equip aura's own description is empty, so the store reads
-the description of the spell granting the enchant in its place. From it the store takes what no proc
-mask can state: the named ability, outcome-taken, attack-dodged and attack-parried hints, and whether
-its 100 is a sentinel ("often", "sometimes", "a chance to"), which makes it `ProcChancePPM`. The
-grant's cast, crit and heal wording is left alone, because the aura's own mask says which hits feed it.
+the description of the spell granting the enchant in its place.
+
+From that description the store takes what no proc mask can state:
+
+- the named ability, outcome-taken, attack-dodged and attack-parried hints
+- whether its 100 is a sentinel ("often", "sometimes", "a chance to"), which makes it `ProcChancePPM`
+
+The grant's cast, crit and heal wording is left alone, because the aura's own mask says which hits feed it.
 A combat spell and an aura applying the same spell (Crusader) register once, as the combat spell.
 
 `spelldata.ItemProcUnsupportedWithRate(trigger, isWeaponProc, itemPPM)` is the one place that decides
@@ -263,6 +284,6 @@ whether the rows say enough. `itemPPM` is the rate a weapon's item effect states
 none. The generator calls it when it writes the item files, the audit calls it and a test pins it. A
 proc the generator emits is therefore one the sim can build, and a proc it comments out carries the
 reason in the comment. `tools/database/unsupported_procs.txt` is the audit's census of every proc an
-item, enchant or set can reach and what the rows refuse; `sim/common/forever/registered_effects.txt`
-lists the item and enchant effects that do register. Neither is tracked: each is a local baseline its
+item, enchant or set can reach and what the rows refuse. `sim/common/forever/registered_effects.txt`
+lists the item and enchant effects that do register. Neither is tracked. Each is a local baseline its
 test writes on the first run and then compares against, naming every line that moved.
