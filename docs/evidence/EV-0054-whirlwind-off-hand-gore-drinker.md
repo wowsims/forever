@@ -58,7 +58,7 @@ Take each Whirlwind cast (1680) with the warrior's own events in the 2 ms on eit
 Count an event that a report repeats under two fight ids once. Take the weapons from the fight's gear.
 
 Take each warrior's chance as its own. It is the share of its landed white swings with the same weapons that an extra
-attack follows within the same window. Keep only warriors with 100 or more such swings and a share of at least 2%, which
+attack follows within the same window. Keep only warriors with 100 or more such swings and a share of at least 2%. This
 leaves out those without the talent. Leave out a cast with a white swing in the 40 ms before it. Leave out a cast with
 more white swings in the 40 ms after it than extra attacks. In both cases the extra attack may be the swing's.
 

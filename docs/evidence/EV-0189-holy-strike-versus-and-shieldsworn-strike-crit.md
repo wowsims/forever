@@ -17,11 +17,11 @@
 The paladin wears Rune of the Dawn (19812), whose equip spell 24198 states 46 spell damage against Undead. The log's
 spell power field reads 69 on every event and holds none of it.
 
-Read each Holy Strike hit with no resist, block or absorb at the log's base amount, the amount before the crit. Set it
-against the sim's formula without the 46, from the attack power read off the paladin's white swings.
+Read each Holy Strike hit with no resist, block or absorb at the log's base amount. That is the amount before the crit.
+Set it against the sim's formula without the 46, from the attack power read off the paladin's white swings.
 
 Leave out hits on level 59 targets, since every Holy hit checked takes about 2 less there. Leave out the targets the
-creature map leaves untyped, and Dark Shade, which the map calls Humanoid but Exorcism lands on.
+creature map leaves untyped. Leave out Dark Shade too, which the map calls Humanoid but Exorcism lands on.
 
 The residual on Undead less the residual on the other typed targets is what the 46 adds. The normalization speed and the
 attack power offset cancel in it.

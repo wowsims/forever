@@ -51,9 +51,9 @@ hits, which the specials rate agrees with. One-hand white: 1.93 [1.10, 3.13], 16
 Poisson interval: under 5 wearers). Dual-wield white, which sets no rate: 1.65 [1.42, 1.75], 330 procs on 4,814 lone
 units, 10 wearers. Specials: 2.01 [1.74, 2.28], 395 procs on 4,718 lone units, 11 wearers. Sinister Strike gives 290
 procs on 3,276 of them. Two-roll abilities are priced as one roll: 2.24, 10 procs on 107 lone units (Execute 9 on 82 and
-Mongoose Bite 1 on 25). Leave them out of the rate. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms,
-407 isolated hits. Dropping the swapped stretches (8.5 active minutes, 1% of hits, in 1 run) moved the read from 1.88 to
-1.90. Count the same run once: report vwYF4Z2C38cfKTDB logs the same run as CfHvwytKJ6P4q7ag. Reports from 2026-11-13 to
+Mongoose Bite 1 on 25). Leave them out of the rate. Direct: window [-10, 100] ms, median 0 ms, 98th percentile 1 ms, 407
+isolated hits. Dropping the swapped stretches (8.5 active minutes, 1% of hits, in 1 run) moved the read from 1.88 to
+1.90. Report vwYF4Z2C38cfKTDB logs the same run as CfHvwytKJ6P4q7ag and counts once. Reports from 2026-11-13 to
 2026-11-21.
 
 | Class   | Wearers | Procs |   Hits |  PPM |

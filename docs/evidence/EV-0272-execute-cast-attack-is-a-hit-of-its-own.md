@@ -57,7 +57,7 @@ The cast attack logs no outcome of its own. Two counts say it always lands:
 
 For the Overpower count, take each cast within 10 s of an Overpower of the warrior. The casts are Execute, Mortal
 Strike, Heroic Strike, Slam, Bloodthirst, Sunder Armor and Hamstring. Count a cast only when none of its own logged hits
-was dodged and no window was open in the 5 s before it. Tally the Overpowers cast within 3 s after it. Leave out those
+was dodged. No window may be open in the 5 s before it. Tally the Overpowers cast within 3 s after it. Leave out those
 that a logged dodge of the warrior or a Bloodthrill gain (1289681, EV-0056) explains.
 
 | Cast          | Casts | Overpowers no event explains |

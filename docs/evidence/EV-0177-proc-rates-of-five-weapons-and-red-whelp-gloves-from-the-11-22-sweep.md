@@ -211,8 +211,8 @@ It has a proc when Firebolt logs from 6 to 100 ms after it. The intervals are pe
 | Sunder Armor and Rend landings |                 0 / 442 | 0.00% [0.00, 0.86]  |       4 |
 | Ranged hits                    |               0 / 2,218 | 0.00% [0.00, 0.17]  |       8 |
 
-The wearers are 5 rogues, 4 hunters, 4 warriors and 3 shamans. Leave out paladins and 7 of 27 runs in Cat or Bear Form.
-The paw swings of these runs read 9.79% (575 / 5,874). Reports from 2026-11-15 to 2026-11-22.
+The wearers are 5 rogues, 4 hunters, 4 warriors and 3 shamans. Paladins and 7 of 27 runs in Cat or Bear Form, whose paw
+swings read 9.79% (575 / 5,874), are left out. Reports from 2026-11-15 to 2026-11-22.
 
 Reports and fights: 192ZN3dKFymLACY8 1; 1B6kfNZzCb4GqpFH 1-2; 4ChPnBrVK2fJLMaX 4; 8Xxb9LDGHP7vcJfh 1-5; KBzML9kdHFCXVpQc
 1-2; Mj1gA4rpDRQh9yJm 1-3; QD8ypCXWJcv9Y2B3 6-11; ZGtjkf7naDdXLhbP 1-2; dP4ahnBM2fx8t3Zk 1-6; dVYAgntWbDqwPJvr 1-9;

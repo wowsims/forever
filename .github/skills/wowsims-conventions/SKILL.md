@@ -94,8 +94,12 @@ sections above give them.
   bullet list. Give each finding its own bullet, led by its subject (`docs/evidence/README.md`).
 - **Write how-to text as commands.** "If a spell loops over the targets itself, call `CapAreaDamage`", not "a spell
   that loops over the targets calls it". An evidence file's method is how-to: write its steps as a recipe for running
-  the count again. Its findings stay statements.
+  the count again. Its findings stay statements. Past work does too: a sweep's or script's run, an owner's decision,
+  a finished check and a gap in the data ("were not counted").
 - **No semicolons in prose.** Split the sentence, or list the parts as bullets.
+- **Wrap so no prose line starts with a list or heading marker.** A line that starts with `- `, `+ `, `* `, a number
+  and a period (`140. `) or `#` (`#1302`) turns into a list item or a heading, and `oxfmt` joins it to the line
+  before.
 
 Do not add a "Thus" or "Also" to tie the parts of a split back together. The header lines of an evidence or ruling
 file (Claim, Sources, Game build and the rest) keep the shape their folder's `README.md` gives them. The Claim stays

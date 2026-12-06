@@ -45,4 +45,4 @@ same number. The refunds that fit no reading are of two kinds:
 | 3/3                  | 5/5         | 130,779 |       130,318 |        18 |            2 |
 
 Count a refund that fits two readings under both, so a row can sum past its refunds. Leave out Sanctified Judgement 1/3
-and 2/3 at Benediction 1/5, since there the three readings sit within 1 mana.
+and 2/3 at Benediction 1/5. The reason is that there the three readings sit within 1 mana of each other.

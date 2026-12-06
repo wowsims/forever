@@ -14,8 +14,8 @@
 
 ## Method
 
-Run EV-0183 §Method, again over every wearer stream on disk, as the automated sweep of 2026-11-26 17:57 did. The sweep
-covers seven weapons:
+The count is EV-0183 §Method, run again by the automated sweep of 2026-11-26 17:57 over every wearer stream on disk. The
+sweep covers seven weapons:
 
 - The two here.
 - Electrified Dagger, whose home is EV-0183.

@@ -81,11 +81,11 @@ Three things are not modelled and not settled:
 - Date: 2026-11-13 17:05 to 2026-11-27 04:07 UTC
 - Pull request: #1286
 
-Put each Corruption, Siphon Life and Bane of Agony instance with no refresh on the grid of its application, as logged
-(its applydebuff). Take each half point within 0.3 s of a Wrack channel's start or end on the same target. Look for a
-tick within 0.15 s of it that is not one of the effect's own ticks. Timestamps are in milliseconds. The effects' own
-ticks log a median 4 ms after their grid point (5th to 95th percentile −10 to +17 ms, 183,187 ticks). So a point's
-instant is known to about that.
+Put each Corruption, Siphon Life and Bane of Agony instance with no refresh on the grid of its application. Take the
+application as logged (its applydebuff). Take each half point within 0.3 s of a Wrack channel's start or end on the same
+target. Look for a tick within 0.15 s of it that is not one of the effect's own ticks. Timestamps are in milliseconds.
+The effects' own ticks log a median 4 ms after their grid point (5th to 95th percentile −10 to +17 ms, 183,187 ticks).
+So a point's instant is known to about that.
 
 Half points near an edge with no other channel edge near the point, by where the point lies relative to the edge:
 

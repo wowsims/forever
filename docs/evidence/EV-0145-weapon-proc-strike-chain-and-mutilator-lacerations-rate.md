@@ -294,5 +294,5 @@ One more roll at the base chance on every landed weapon proc fits worse by 26.5,
 roll on a white swing's proc alone fits within 0.2 of the best. EV-0130's last table pools the same units over what cast
 the proc.
 
-Only 14 units are a white swing alone, so the 30% rests on the split of the mixed units. Leave out an oil's proc and
-Fiery Weapon in the off hand.
+Only 14 units are a white swing alone, so the 30% rests on the split of the mixed units. An oil's proc and Fiery Weapon
+in the off hand were not counted.

@@ -17,12 +17,12 @@
 
 ## Method
 
-Count a Holy Strike Rank 8 hit when it lands under Seal of the Crusader Rank 6 without a crit, resist or killing blow.
-Set it against the median of the same paladin's Holy Strike hits under any other seal. Take that median over the hits
-from 60 seconds before the hit to 60 seconds after. In a second count, set the hit against the hits under no seal.
-Leave out a hit on a target carrying any paladin's Judgement of the Crusader. Count a character's play logged in two
-reports once. Group each paladin by the gear snapshot before the hit: a two-hander in the main hand, or a one-hander
-with Shieldsworn.
+Count a Holy Strike Rank 8 hit when it lands under Seal of the Crusader Rank 6. Leave it out on a crit, resist or
+killing blow. Set it against the median of the same paladin's Holy Strike hits under any other seal. Take that median
+over the hits from 60 seconds before the hit to 60 seconds after. In a second count, set the hit against the hits under
+no seal. Leave out a hit on a target carrying any paladin's Judgement of the Crusader. Count a character's play logged
+in two reports once. Group each paladin by the gear snapshot before the hit. The groups are a two-hander in the main
+hand, and a one-hander with Shieldsworn.
 
 | Group       | Hits / characters | Seal of the Crusader / other seal | Seal of the Crusader / no seal | Other seal / no seal |
 | ----------- | ----------------- | --------------------------------- | ------------------------------ | -------------------- |

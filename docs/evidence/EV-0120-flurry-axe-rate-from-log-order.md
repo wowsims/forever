@@ -51,8 +51,8 @@ seal up, a swing procs the axe more often, so the seal's hit rolls it too. These
 
 2,047 procs on 47,060 rolling hits, 24 wearers, 35 runs, in the off hand: all hits 1.74 [1.67, 1.81]. The count finds no
 isolated hit with a proc after it. So it measures no proc window and no lone-unit rate, and none checks the all-hits
-rate. Observed: no lone-unit rate checks it. Count the same run once: report PThANm6GzytHYDrd logs
-the same run as L7tdvhcYjgwHTrMz. Reports from 2026-11-12 to 2026-11-22.
+rate. Observed: no lone-unit rate checks it. Report PThANm6GzytHYDrd logs the same run as L7tdvhcYjgwHTrMz and counts
+once. Reports from 2026-11-12 to 2026-11-22.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |

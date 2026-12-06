@@ -18,7 +18,7 @@ Take threat from ThreatLog windows, aligned to the combat log at the addon's tim
 ability's hits or ticks, or white swings alone. If the threat a window adds is within 1 of the model, the window fits.
 
 A threat multiplier is on the damage, on top of the form's. The druid wears no other threat aura, and only spell 21178
-carries a threat modifier. Check the windows against threat the sim already models:
+carries a threat modifier. The windows were checked against threat the sim already models:
 
 | Control                                         | Multiplier          | Windows | Windows that fit |
 | ----------------------------------------------- | ------------------- | ------: | ---------------: |

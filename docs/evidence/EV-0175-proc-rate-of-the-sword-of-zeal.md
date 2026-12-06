@@ -40,7 +40,7 @@ hits. The one-hand white and specials rates agree with it.
 No paladin wears it in the count. Direct: window [-20, 100] ms, median 0 ms, 98th percentile 0 ms, 1,682 isolated hits.
 
 Dropping the swapped stretches moved the read from 1.98 to 1.99. Those stretches hold 18 active minutes, 0.7% of hits,
-in 2 runs. Count a run logged in two reports once. Reports from 2026-11-13 to 2026-11-29.
+in 2 runs. One run logged in two reports counts once. Reports from 2026-11-13 to 2026-11-29.
 
 Across the 2026-11-23 hotfix, which sets no rate:
 
