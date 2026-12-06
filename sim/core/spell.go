@@ -57,7 +57,8 @@ type SpellConfig struct {
 
 	BonusBaseDamage       float64 // Certain items can increase the base damage of a spell e.g. https://www.wowhead.com/forever/item=28248/totem-of-the-void
 	BonusCoefficient      float64 // EffectBonusCoefficient in the game files' SpellEffect table, "SP mod" on Wowhead (not necessarily shown there even if > 0)
-	DirectVariance        float64 // EffectVariance of a spell-school hit or a heal: the direct amount, power included, lands within ±DirectVariance/2 of itself.
+	PowerVariance         float64 // EffectVariance of a spell-school hit or a heal: the power it adds lands within ±PowerVariance/2 of itself, rolled apart from the base (EV-0267).
+	DirectVariance        float64 // One roll of a hit's whole damage, power included, within ±DirectVariance/2 of itself, for a base no effect states (Acid Spit) or a hit whose split is unmeasured (Instant Poison).
 	TakenBonusCoefficient float64 // The coefficient the target's flat school bonus is taken at by a spell that sets no BonusCoefficient because it adds its spell power by hand.
 	VersusBonus           *VersusBonus
 	VersusProc            *VersusProc // The proc that casts the spell, where it fires only or more often against some targets.
@@ -167,7 +168,7 @@ type Spell struct {
 	// Optional field. Calculates expected average damage.
 	expectedInitialDamageInternal ExpectedDamageCalculator
 	expectedTickDamageInternal    ExpectedDamageCalculator
-	expecting                     bool // While an expected-damage call runs: DirectVariance does not roll.
+	expecting                     bool // While an expected-damage call runs: PowerVariance and DirectVariance do not roll.
 
 	// The current or most recent cast data.
 	CurCast Cast
@@ -195,7 +196,8 @@ type Spell struct {
 
 	BonusBaseDamage       float64 // Certain items can increase the base damage of a spell e.g. https://www.wowhead.com/forever/item=28248/totem-of-the-void
 	BonusCoefficient      float64 // EffectBonusCoefficient in the game files' SpellEffect table, "SP mod" on Wowhead (not necessarily shown there even if > 0)
-	DirectVariance        float64 // EffectVariance of a spell-school hit or a heal: the direct amount, power included, lands within ±DirectVariance/2 of itself.
+	PowerVariance         float64 // EffectVariance of a spell-school hit or a heal: the power it adds lands within ±PowerVariance/2 of itself, rolled apart from the base (EV-0267).
+	DirectVariance        float64 // One roll of a hit's whole damage, power included, within ±DirectVariance/2 of itself, for a base no effect states (Acid Spit) or a hit whose split is unmeasured (Instant Poison).
 	TakenBonusCoefficient float64 // The coefficient the target's flat school bonus is taken at by a spell that sets no BonusCoefficient because it adds its spell power by hand.
 
 	VersusBonus *VersusBonus // Multiplies the base damage, before power and flat bonuses are added, against the targets it names.
@@ -347,6 +349,7 @@ func (unit *Unit) RegisterSpell(config SpellConfig) *Spell {
 
 		BonusBaseDamage:       config.BonusBaseDamage,
 		BonusCoefficient:      config.BonusCoefficient,
+		PowerVariance:         config.PowerVariance,
 		DirectVariance:        config.DirectVariance,
 		TakenBonusCoefficient: config.TakenBonusCoefficient,
 		VersusBonus:           config.VersusBonus,

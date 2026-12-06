@@ -51,8 +51,6 @@ func flameBuffet(dragonling *shared.Guardian) core.SpellConfig {
 	})
 
 	config := spelldata.SpellConfig(&dragonling.Unit, row, spelldata.Magic(core.ProcMaskSpellDamage))
-	// The roll spreads the base points alone, not the level's gain on top (EV-0270).
-	config.DirectVariance = 0
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		result := spell.CalcAndDealDamage(sim, target, hit.RollAt(sim, dragonling.Level), spell.OutcomeMagicHitAndCrit)
 		if result.Landed() {

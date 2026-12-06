@@ -100,8 +100,6 @@ func (hunter *Hunter) registerExplosiveTrap() {
 		spelldata.Flags(core.SpellFlagNoOnCastComplete|core.SpellFlagPassiveSpell))
 	config.DamageMultiplier = 1
 	config.ThreatMultiplier = 1
-	// The hit rolls its base once, below, and the attack power share not at all (EV-0134).
-	config.DirectVariance = 0
 
 	config.Dot = core.DotConfig{
 		IsAOE: true,
@@ -120,6 +118,7 @@ func (hunter *Hunter) registerExplosiveTrap() {
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
 		spell.CapAreaDamage(sim.Encounter.AOECapMultiplier())
 		for _, target := range sim.Encounter.ActiveTargetUnits {
+			// The hit rolls its base once and the attack power share not at all (EV-0134).
 			spell.CalcAndDealDamage(sim, target, hit.Roll(sim)+trapTotalAPShare*spell.RangedAttackPower(target), spell.OutcomeMagicHitAndCrit)
 		}
 		spell.UncapAreaDamage()

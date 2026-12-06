@@ -55,7 +55,7 @@ func (paladin *Paladin) registerLightsVigilRank(rank *spelldata.Spell) {
 	healConfig.Flags |= core.SpellFlagHelpful
 	healConfig.ClassSpellMask = SpellMaskLightsVigilHeal
 	healConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealHealing(sim, target, heal.Average(), spell.OutcomeHealingCrit)
+		spell.CalcAndDealHealing(sim, target, heal.Roll(sim), spell.OutcomeHealingCrit)
 	}
 	vigil.heal = paladin.RegisterSpell(healConfig)
 

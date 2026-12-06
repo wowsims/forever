@@ -25,7 +25,7 @@ func (paladin *Paladin) holyShockConfig(rank *spelldata.Spell, id int32, row *sp
 	config.ClassFlags = row.ClassFlags
 	// Magic reads the coefficient and the roll off the cast spell, which states neither.
 	config.BonusCoefficient = effect.Coeff()
-	config.DirectVariance = effect.DirectVariance()
+	config.PowerVariance = effect.PowerVariance()
 	return config
 }
 
@@ -33,11 +33,13 @@ func (paladin *Paladin) registerHolyShockRank(_ int32, rank *spelldata.Spell) {
 	refs := rank.Refs()
 	damageRow, healRow := refs[0], refs[1]
 	damage, heal := damageRow.DamageEffect(), healRow.HealEffect()
+	// TODO: Measure Oath of Light's share on Holy Shock's lower ranks; the formula is Flash of Light's and Holy Light's (EV-0267).
+	oathShare := paladin.oathOfLightShare(rank)
 
 	damageConfig := paladin.holyShockConfig(rank, damageRow.ID, damageRow, damage, core.ProcMaskSpellDamage)
 	damageConfig.ClassSpellMask = SpellMaskHolyShock
 	damageConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealDamage(sim, target, damage.Average(), spell.OutcomeMagicHitAndCrit)
+		spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
 	}
 	paladin.RegisterSpell(damageConfig)
 
@@ -55,10 +57,10 @@ func (paladin *Paladin) registerHolyShockRank(_ int32, rank *spelldata.Spell) {
 		if paladin.consumeLightsVigil(sim, target) {
 			spell.CD.Reset()
 		}
-		amount := heal.Average()
+		amount := heal.Roll(sim)
 		crit := boundlessLight
 		if paladin.hasOathOfLight(target) {
-			amount += paladin.oathOfLight.holyShock
+			amount += paladin.oathOfLight.holyShock * oathShare
 			crit = 0
 		}
 		spell.BonusCritPercent += crit

@@ -103,9 +103,9 @@ damage or any of the weapon-damage effects), `HealEffect()`, `EnergizeEffect()` 
 | `Average()`             | the amount at the sim's character level                               |
 | `Min()` / `Max()`       | the ends of the roll                                                  |
 | `Mean()`                | what a cast averages before power                                     |
-| `Roll(sim)`             | the amount for one cast                                               |
-| `DirectAmount(sim)`     | what to hand `CalcDamage` or `CalcHealing`: `Average()` or one `Roll` |
-| `DirectVariance()`      | the variance `core.SpellConfig.DirectVariance` takes from the effect  |
+| `Roll(sim)`             | the amount for one cast, to hand `CalcDamage` or `CalcHealing`        |
+| `RollPerTarget`         | `Roll` as an area hit's calculator, one roll a target                 |
+| `PowerVariance()`       | the variance `core.SpellConfig.PowerVariance` takes from the effect   |
 
 Each also comes in an `At` form taking a level (`AverageAt(level)`, `RollAt(sim, level)`), for a test
 pinning an in-game tooltip at a lower level and for `ParseEffects`' level option.
@@ -126,24 +126,28 @@ number the tooltip shows, floored.
 `EffectVariance` is the full width of the roll, and what it spreads depends on the effect.
 
 - A spell-school hit (`E_SCHOOL_DAMAGE` on a spell that is not physical) and a heal of any school roll
-  their whole amount once spell power or healing power is added: the amount lands within
-  `Variance/2` of itself. Core applies that roll, so the spell takes `DirectVariance()` into
-  `core.SpellConfig.DirectVariance` and the call site hands `CalcDamage` or `CalcHealing` the
-  unrolled `Average()`; `Mean()` answers the same.
-- A physical hit rolls its base points alone by `|BasePoints| * Variance/2` either side and rounds the
-  roll to a whole number, and attack power is added on top unspread: Revenge rank 1's 22 ± 1.69 lands
+  their base and the spell power or healing power they add apart, each within `Variance/2` of itself
+  (EV-0267). The call site hands `CalcDamage` or `CalcHealing` one `Roll`, the rolled base, and
+  the spell takes `PowerVariance()` into `core.SpellConfig.PowerVariance`, by which core rolls the
+  power it adds. A spell that adds its power by hand multiplies it by `spell.PowerRoll(sim)`. Only Acid Spit, whose base
+  is a share of its creature's damage rather than base points, rolls its whole amount, power included, in
+  one roll (`core.SpellConfig.DirectVariance`), and so does Instant Poison, whose split between base and attack
+  power share is not measured.
+- A physical hit rolls its base points alone, and attack power is added on top unspread: Revenge rank 1's 22 ± 1.69 lands
   on 20 to 24 in game, the two ends rarer than the three between (EV-0045, EV-0106).
 - Any other effect (an energize, an absorb, an aura's amount) rolls its base points by
   `|BasePoints| * Variance/2` either side.
 
-The base-point ends are rounded to a whole number, a base end on a half rounding to the even one. The
-per-level gain is then added to both ends, and `Min` is rounded down and `Max` rounded up, in float32
-for the same reason; an effect that does not roll answers its floored amount at both. For a
-spell-school hit or a heal those are the ends the game files state, not
-where a cast lands. `Roll` rolls the base points where the spell states a spread and answers the average
-where it does not; `DirectAmount` answers the average where core rolls the whole amount and `Roll`
-otherwise, so a call site that serves physical spells and spell-school ones alike never has to ask which it
-holds.
+Every roll spreads the base points evenly by `|BasePoints| * Variance/2` either side, rounds to the nearest
+whole number and then adds the per-level gain, so an end inside the spread comes up only for its share of it
+(EV-0045, EV-0267): Judgement of Fury's 125 ± 5.47 lands on 120 to 130, the two ends at 0.97 of a share, and adds
+6.06, so it averages 131.06. `Mean()` answers that centre, the base points plus the gain. Arcane Explosion rank 6's
+242 ± 9.57 lands on 232 to 252, the ends at 0.07 of a share.
+
+`Min` and `Max` are the game's tooltip range, which rounds the base-point ends to a
+whole number, a base end on a half rounding to the even one; the per-level gain is then added to both
+ends, and `Min` is rounded down and `Max` rounded up, in float32 for the same reason; an effect that does not roll answers its floored amount at both. `Roll` rolls the
+base points where the spell states a spread and answers the average where it does not.
 
 ## Attributes, edges and class flags
 

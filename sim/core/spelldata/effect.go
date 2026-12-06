@@ -89,6 +89,8 @@ func (e *Effect) Mean() float64 {
 	return e.MeanAt(core.CharacterLevel)
 }
 
+// The amount to hand CalcDamage or CalcHealing for one cast: core rolls only the power a spell-school
+// hit or a heal adds (PowerVariance).
 func (e *Effect) Roll(sim *core.Simulation) float64 {
 	return e.RollAt(sim, core.CharacterLevel)
 }
@@ -106,11 +108,9 @@ func (e *Effect) levelGain(level int32) float32 {
 	return float32(float32(delta) * float32(e.PPL))
 }
 
-// The low end of the roll. EffectVariance spreads the base points, whose ends are rounded to whole
-// numbers, a half to the even one; the per-level gain is added to both, and each end is rounded
-// outward. An effect that does not roll answers the floored amount at both ends. For a spell-school
-// hit or a heal these are the ends the game files state, which core spreads over the whole amount
-// instead (DirectVariance).
+// The low end of the tooltip range. EffectVariance spreads the base points, whose ends are rounded to
+// whole numbers, a half to the even one; the per-level gain is added to both, and each end is rounded
+// outward. An effect that does not roll answers the floored amount at both ends.
 func (e *Effect) MinAt(level int32) float64 {
 	low, _ := e.spread(level)
 	return low
@@ -141,42 +141,39 @@ func (e *Effect) baseSpread() (float32, float32) {
 }
 
 // The amount for one cast: rolled where the game files state a spread, the average where they do not.
-// A physical hit spreads its base points by half the Variance and rounds to a whole number; the
-// per-level gain is added after the rounding.
+// The base points spread by half the Variance either side and round to the nearest whole number, so an
+// end inside the spread comes up only for its share of it (EV-0267). The per-level gain is added after
+// the roll.
 func (e *Effect) RollAt(sim *core.Simulation, level int32) float64 {
 	if e.Variance == 0 {
 		return e.AverageAt(level)
 	}
-	if e.physicalDamage() {
-		base, side := e.baseSpread()
-		return math.Round(sim.Roll(float64(base-side), float64(base+side))) + float64(e.levelGain(level))
+	label := "Damage Roll"
+	if e.Type == dbcenums.E_HEAL {
+		label = "Healing Roll"
 	}
-	return sim.Roll(e.spread(level))
+	base, side := e.baseSpread()
+	points := math.Round(sim.RollWithLabel(float64(base-side), float64(base+side), label))
+	return points + float64(e.levelGain(level))
 }
 
-// What a cast averages before power: the average for an effect that does not roll and for a
-// spell-school hit or a heal, whose roll core centres on it; elsewhere the middle of the roll, which
-// can sit half a point off Average.
+// What a cast averages before power: the base points plus the per-level gain, unfloored where the
+// effect rolls.
 func (e *Effect) MeanAt(level int32) float64 {
-	if e.Variance == 0 || e.DirectVariance() > 0 {
+	if e.Variance == 0 {
 		return e.AverageAt(level)
 	}
-	low, high := e.spread(level)
-	return (low + high) / 2
+	return e.exactAt(level)
 }
 
-// The amount to hand CalcDamage or CalcHealing for one cast: the average where core rolls the whole
-// amount (DirectVariance), one roll of the base points otherwise.
-func (e *Effect) DirectAmount(sim *core.Simulation) float64 {
-	if e.DirectVariance() > 0 {
-		return e.Average()
-	}
+// Roll as a core.BaseDamageCalculator, for the AoE damage calls: each target rolls its own base.
+func (e *Effect) RollPerTarget(sim *core.Simulation, _ *core.Spell) float64 {
 	return e.Roll(sim)
 }
 
-// What core.SpellConfig.DirectVariance takes: the Variance of a spell-school hit or of a heal of any
-// school, which roll their whole amount once power is added; 0 for every other effect.
-func (e *Effect) DirectVariance() float64 {
+// What core.SpellConfig.PowerVariance takes: the Variance of a spell-school hit or of a heal of any
+// school, whose power rolls apart from the base; 0 for every other effect.
+func (e *Effect) PowerVariance() float64 {
 	switch {
 	case e.Type == dbcenums.E_HEAL:
 		return e.Variance
@@ -204,16 +201,4 @@ func (e *Effect) damageOrHeal() bool {
 		return true
 	}
 	return false
-}
-
-func (e *Effect) physicalDamage() bool {
-	switch e.Type {
-	case dbcenums.E_WEAPON_DAMAGE, dbcenums.E_WEAPON_PERCENT_DAMAGE,
-		dbcenums.E_NORMALIZED_WEAPON_DMG, dbcenums.E_WEAPON_DAMAGE_NOSCHOOL:
-	default:
-		if !e.StatesADamageAmount() {
-			return false
-		}
-	}
-	return Find(e.SpellID).SpellSchool() == core.SpellSchoolPhysical
 }

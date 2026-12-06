@@ -20,7 +20,7 @@ func init() {
 
 		config := procSpellConfig(character, row)
 		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-			for _, result := range spell.CalcAoeDamage(sim, damage.Average(), spell.OutcomeMagicHitAndCrit) {
+			for _, result := range spell.CalcAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, damage.RollPerTarget) {
 				spell.DealCastResult(sim, result)
 			}
 			spell.WaitTravelTime(sim, func(sim *core.Simulation) {
@@ -79,7 +79,7 @@ func init() {
 		swine := core.VersusTargets{Families: []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilySwine}}
 		config.VersusProc = character.RegisterVersusProc(core.ActionID{ItemID: 10760}, swine)
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
+			spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
 		}
 		swineFists := character.RegisterSpell(config)
 
@@ -108,7 +108,7 @@ func init() {
 		// The tooltip's tripling, which the game files do not state, is an override on 1325229.
 		config.VersusBonus = shared.RegisterVersus(character, core.ActionID{ItemID: 867}, proto.VersusEffectKind_VersusEffectKindDamage, row)
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealDamage(sim, target, damage.DirectAmount(sim), spell.OutcomeRangedHitAndCrit)
+			spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeRangedHitAndCrit)
 		}
 		smite := character.RegisterSpell(config)
 
@@ -247,7 +247,7 @@ func init() {
 		drainConfig := procSpellConfig(character, drainRow)
 		heal := shared.LeechHeal(character, drainConfig, leech)
 		drainConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			result := spell.CalcAndDealDamage(sim, target, leech.DirectAmount(sim), spell.OutcomeMagicHitAndCrit)
+			result := spell.CalcAndDealDamage(sim, target, leech.Roll(sim), spell.OutcomeMagicHitAndCrit)
 			heal(sim, result.Damage)
 		}
 		drainLife := character.RegisterSpell(drainConfig)
@@ -267,9 +267,7 @@ func init() {
 		flame := flameRow.DamageEffect()
 		flameConfig := procSpellConfig(character, flameRow)
 		flameConfig.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-			spell.CalcAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, func(sim *core.Simulation, _ *core.Spell) float64 {
-				return flame.DirectAmount(sim)
-			})
+			spell.CalcAoeDamageWithVariance(sim, spell.OutcomeMagicHitAndCrit, flame.RollPerTarget)
 			spell.DealBatchedAoeDamage(sim)
 		}
 		flamestrike := character.RegisterSpell(flameConfig)

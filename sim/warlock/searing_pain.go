@@ -22,7 +22,7 @@ func (warlock *Warlock) registerSearingPainRank(rankedSpell *spelldata.Spell) *c
 
 	// Roll the damage and to hit
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcDamage(sim, target, searingPainHit.Average(), spell.OutcomeMagicHitAndCrit)
+		result := spell.CalcDamage(sim, target, searingPainHit.Roll(sim), spell.OutcomeMagicHitAndCrit)
 		spell.DealDamage(sim, result)
 	}
 

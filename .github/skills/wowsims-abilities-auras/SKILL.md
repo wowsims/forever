@@ -49,8 +49,9 @@ The options, the fields the row fills and the three shapes a registration takes 
   `.github/skills/wowsims-review/references/defects.md` §What the row forbids.
 - **A sub-second GCD is named twice.** `Cast.GCDTime` floors a GCD at `core.GCDMin`, one second, unless the cast sets
   `GCDMin`, so a spell with a shorter GCD sets both `GCD` and `GCDMin`.
-- **`Magic()` already sets the row's `DirectVariance`.** Code registered through it passes `Average()` or
-  `DirectAmount` to the damage call, never `Roll(sim)`, or the damage spreads twice (PR #267).
+- **`Magic()` sets the row's `PowerVariance`, and core rolls only the power.** Code registered through it hands the
+  damage or heal call `Roll(sim)`, never `Average()`, or the base does not roll; an expected-damage
+  calculator keeps `Average()` (EV-0267).
 - **A bolt a cast triggers is cast as its own spell.** On Penance, hit and crit talents name the bolt's
   class flags and the cost talent names the cast's.
 - **Shadowform (form 28) is a stance in the game files** (`stanceForms` bit 27), and its tooltip bars only healing

@@ -152,10 +152,10 @@ func NewSpellDataExplosive(itemID int32) {
 // the character as a harmful spell hit, which is what a listener on spell damage taken hears.
 func registerCasterDamageSpell(character *core.Character, config core.SpellConfig, e *spelldata.Effect) *core.Spell {
 	config.ActionID = config.ActionID.WithTag(1)
-	config.DirectVariance = e.DirectVariance()
+	config.PowerVariance = e.PowerVariance()
 	var outcome core.OutcomeApplier
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealDamage(sim, target, e.DirectAmount(sim), outcome)
+		spell.CalcAndDealDamage(sim, target, e.Roll(sim), outcome)
 	}
 	spell := character.RegisterSpell(config)
 	outcome = casterDamageOutcome(spell, spelldata.Find(e.SpellID).CannotCrit())

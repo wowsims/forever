@@ -57,103 +57,103 @@ character_stats_results: {
 dps_results: {
  key: "TestRogue-AllItems-AdaptiveCombatAssistant-272437"
  value: {
-  dps: 998.05999
-  tps: 708.62259
+  dps: 998.0575
+  tps: 708.62082
   hps: 50.69778
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Admiral'sHat-10030"
  value: {
-  dps: 968.59324
-  tps: 687.7012
+  dps: 968.5916
+  tps: 687.70004
   hps: 49.98611
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Alcor'sSunrazor-14555"
  value: {
-  dps: 979.86389
-  tps: 695.70336
+  dps: 979.86117
+  tps: 695.70143
   hps: 55.54389
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-AnkhofLife-1713"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Annihilator-12798"
  value: {
-  dps: 980.90807
-  tps: 696.44473
+  dps: 980.90383
+  tps: 696.44172
   hps: 45.20778
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-ArcaniteDragonling-16022"
  value: {
-  dps: 1013.19843
-  tps: 709.63917
+  dps: 1013.1986
+  tps: 709.63891
   hps: 50.00306
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-ArenaGrandMaster-19024"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-ArgentAvenger-13246"
  value: {
-  dps: 984.19049
-  tps: 698.77525
+  dps: 984.1896
+  tps: 698.77461
   hps: 46.64806
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-AxeoftheDeepWoods-811"
  value: {
-  dps: 999.80877
-  tps: 709.86422
+  dps: 999.8067
+  tps: 709.86275
   hps: 43.88611
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-BadgeoftheSwarmguard-21670"
  value: {
-  dps: 1002.43721
-  tps: 711.73042
+  dps: 1002.43554
+  tps: 711.72924
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-BarbaricBelt-4264"
  value: {
-  dps: 988.85325
-  tps: 702.08581
+  dps: 988.85223
+  tps: 702.08508
   hps: 49.47778
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-BarmanShanker-12791"
  value: {
-  dps: 990.10962
-  tps: 702.97783
+  dps: 990.10937
+  tps: 702.97765
   hps: 47.59694
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Bashguuder-13204"
  value: {
-  dps: 946.37855
+  dps: 946.37854
   tps: 671.92877
   hps: 48.81694
  }
@@ -161,1216 +161,1216 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-BehemothBones-280065"
  value: {
-  dps: 1004.14341
-  tps: 712.94182
+  dps: 1004.14174
+  tps: 712.94063
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-BlackMenace-6831"
  value: {
-  dps: 934.78594
-  tps: 663.69802
+  dps: 934.78858
+  tps: 663.69989
   hps: 52.155
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Blackhand'sBreadth-13965"
  value: {
-  dps: 1001.12904
-  tps: 710.80162
+  dps: 1001.12732
+  tps: 710.8004
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-BladeofEternalDarkness-17780"
  value: {
-  dps: 918.10516
-  tps: 651.85466
+  dps: 918.10732
+  tps: 651.8562
   hps: 52.155
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-BladeoftheWretched-10803"
  value: {
-  dps: 949.77832
-  tps: 674.34261
+  dps: 949.78265
+  tps: 674.34568
   hps: 46.78361
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-BlazefuryMedallion-17111"
  value: {
-  dps: 997.18979
-  tps: 708.00475
+  dps: 997.18709
+  tps: 708.00283
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-BlazingEmblem-2802"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-BlazingRapier-12777"
  value: {
-  dps: 967.73183
-  tps: 687.0896
+  dps: 967.72888
+  tps: 687.0875
   hps: 45.20778
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-BloodTalon-12795"
  value: {
-  dps: 932.5001
-  tps: 662.07507
+  dps: 932.50141
+  tps: 662.076
   hps: 55.18806
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-BloodTigerHarness"
  value: {
-  dps: 972.70188
-  tps: 690.61833
+  dps: 972.69969
+  tps: 690.61678
   hps: 49.88444
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Bloodfist-11744"
  value: {
-  dps: 950.19186
-  tps: 674.63622
+  dps: 950.18998
+  tps: 674.63489
   hps: 51.86694
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Bloodrazor-809"
  value: {
-  dps: 989.04735
-  tps: 702.22362
+  dps: 989.04919
+  tps: 702.22493
   hps: 43.85222
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-BloodvineGarb"
  value: {
-  dps: 917.66857
-  tps: 651.54468
+  dps: 917.67057
+  tps: 651.5461
   hps: 50.64694
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-BlunderflameBoneBow-275439"
  value: {
-  dps: 996.38956
-  tps: 707.43658
+  dps: 996.38743
+  tps: 707.43507
   hps: 49.78278
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Bolt'sChargedEyeball-280032"
  value: {
-  dps: 1001.55876
-  tps: 711.10672
+  dps: 1001.55681
+  tps: 711.10533
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-BonechillHammer-14487"
  value: {
-  dps: 982.90589
-  tps: 697.86318
+  dps: 982.90224
+  tps: 697.86059
   hps: 45.20778
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-BonescytheArmor"
  value: {
-  dps: 1151.80936
-  tps: 808.12444
+  dps: 1151.8101
+  tps: 808.12496
   hps: 50.35889
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-BowofSearingArrows-2825"
  value: {
-  dps: 996.38956
-  tps: 707.43658
+  dps: 996.38743
+  tps: 707.43507
   hps: 49.78278
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-BristleconeCloak-275833"
  value: {
-  dps: 983.68181
-  tps: 698.41408
+  dps: 983.67968
+  tps: 698.41257
   hps: 49.78278
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-BrushCutter-274265"
  value: {
-  dps: 982.9573
-  tps: 697.89968
+  dps: 982.95276
+  tps: 697.89646
   hps: 43.7675
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-CadaverousGarb"
  value: {
-  dps: 947.9864
-  tps: 673.07034
+  dps: 947.98597
+  tps: 673.07004
   hps: 48.0375
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 997.34058
-  tps: 708.11181
+  dps: 997.33847
+  tps: 708.11031
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Champion'sVestments"
  value: {
-  dps: 925.76908
-  tps: 657.29605
+  dps: 925.76865
+  tps: 657.29574
   hps: 48.0375
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-ClawofCelebras-17738"
  value: {
-  dps: 981.81348
-  tps: 697.08757
+  dps: 981.8163
+  tps: 697.08957
   hps: 44.9875
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-CleverHat-18308"
  value: {
-  dps: 968.59324
-  tps: 660.19315
+  dps: 968.5916
+  tps: 660.19204
   hps: 49.98611
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-CloakofFire-14134"
  value: {
-  dps: 986.75757
-  tps: 700.59788
+  dps: 986.75473
+  tps: 700.59586
   hps: 49.78278
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-CloakofFlames-3475"
  value: {
-  dps: 990.52692
-  tps: 703.27411
+  dps: 990.52419
+  tps: 703.27217
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-ColdBasiliskEye-5079"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-ColdrageDagger-10761"
  value: {
-  dps: 931.56685
-  tps: 661.41246
+  dps: 931.56449
+  tps: 661.41079
   hps: 52.155
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-CremationLongbow-275441"
  value: {
-  dps: 996.38956
-  tps: 707.43658
+  dps: 996.38743
+  tps: 707.43507
   hps: 49.78278
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Dal'Rend'sArms"
  value: {
-  dps: 1005.88064
-  tps: 714.17525
+  dps: 1005.88103
+  tps: 714.17553
   hps: 38.37917
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-DarkmantleArmor"
  value: {
-  dps: 995.8323
-  tps: 707.04093
+  dps: 995.83037
+  tps: 707.03956
   hps: 49.5625
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-DarkmistDirk-285102"
  value: {
-  dps: 922.2907
-  tps: 654.8264
+  dps: 922.28848
+  tps: 654.82482
   hps: 50.91806
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-DarkmoonCard:BlueDragon-19288"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-DarkmoonCard:Heroism-19287"
  value: {
-  dps: 990.89297
-  tps: 703.53401
-  hps: 71.03879
+  dps: 990.8913
+  tps: 703.53282
+  hps: 71.0375
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-DarkmoonCard:Maelstrom-19289"
  value: {
-  dps: 1005.09058
-  tps: 713.61431
+  dps: 1005.09349
+  tps: 713.61638
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Darrowspike-13984"
  value: {
-  dps: 968.28947
-  tps: 687.48552
+  dps: 968.2898
+  tps: 687.48576
   hps: 52.155
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-DazzlingLongsword-869"
  value: {
-  dps: 960.64357
-  tps: 682.05693
+  dps: 960.64297
+  tps: 682.05651
   hps: 44.51306
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-DeadheadBlade-274271"
  value: {
-  dps: 966.39236
-  tps: 686.13857
+  dps: 966.39088
+  tps: 686.13752
   hps: 49.15583
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Deathdealer'sEmbrace"
  value: {
-  dps: 1045.33385
-  tps: 742.18703
+  dps: 1045.33292
+  tps: 742.18637
   hps: 50.64694
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Defender'sGripStabilizer-272440"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-DefiasEnforcer'sGarb"
  value: {
-  dps: 948.66211
-  tps: 673.5501
+  dps: 948.6583
+  tps: 673.54739
   hps: 49.61333
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Defiler'sTalisman-20072"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Defiler'sTalisman-21115"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Defiler'sTalisman-21116"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Demonfork-12621"
  value: {
-  dps: 999.17477
-  tps: 709.41408
+  dps: 999.18002
+  tps: 709.41782
   hps: 48.43944
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-DevilsaurArmor"
  value: {
-  dps: 976.85878
-  tps: 693.56974
+  dps: 976.85511
+  tps: 693.56713
   hps: 49.44389
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-DormantHeartoftheMountain-249473"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-DraconicInfusedEmblem-22268"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Dragon'sCall-10847"
  value: {
-  dps: 995.78052
-  tps: 697.46499
+  dps: 995.77822
+  tps: 697.46335
   hps: 44.69944
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-DreadfrostSaber-274603"
  value: {
-  dps: 933.87468
-  tps: 663.05102
+  dps: 933.87096
+  tps: 663.04838
   hps: 45.20778
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-DreadmistRaiment"
  value: {
-  dps: 810.0082
-  tps: 575.10582
+  dps: 810.00666
+  tps: 575.10473
   hps: 47.58
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-DwarvenHandCannon-2099"
  value: {
-  dps: 996.38956
-  tps: 707.43658
+  dps: 996.38743
+  tps: 707.43507
   hps: 49.78278
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EarthenSigil-20525"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Earthstrike-21180"
  value: {
-  dps: 1015.19668
-  tps: 720.78964
+  dps: 1015.19501
+  tps: 720.78845
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EateroftheDead-10805"
  value: {
-  dps: 960.55324
-  tps: 681.9928
+  dps: 960.55231
+  tps: 681.99214
   hps: 47.90251
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EbonHand-19170"
  value: {
-  dps: 1019.45446
-  tps: 723.81267
+  dps: 1019.4537
+  tps: 723.81213
   hps: 45.10611
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EbonHiltofMarduk-14576"
  value: {
-  dps: 985.13553
-  tps: 692.45177
+  dps: 985.13361
+  tps: 692.45042
   hps: 43.88611
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EidolonTalisman-18340"
  value: {
-  dps: 983.17954
-  tps: 698.05747
+  dps: 983.17673
+  tps: 698.05548
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-ElectrifiedDagger-19100"
  value: {
-  dps: 995.40234
-  tps: 706.73566
+  dps: 995.40258
+  tps: 706.73583
   hps: 49.15583
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EmblemsofVeiledShadows"
  value: {
-  dps: 1034.24508
-  tps: 734.31401
+  dps: 1034.24549
+  tps: 734.3143
   hps: 49.15583
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Enchant2HWeapon-GrandArcanist-7941"
  value: {
-  dps: 991.7102
-  tps: 704.11424
+  dps: 991.71322
+  tps: 704.11639
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Enchant:FieryBlaze-36"
  value: {
-  dps: 994.5275
-  tps: 706.11453
+  dps: 994.53214
+  tps: 706.11782
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EnchantBoots-MinorSpeed-911"
  value: {
-  dps: 1004.75511
-  tps: 713.37613
+  dps: 1004.75238
+  tps: 713.37419
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EnchantChest-Absorption-8220"
  value: {
-  dps: 1000.03022
-  tps: 710.02146
+  dps: 1000.02749
+  tps: 710.01952
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EnchantChest-LesserAbsorption-63"
  value: {
-  dps: 1000.03022
-  tps: 710.02146
+  dps: 1000.02749
+  tps: 710.01952
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EnchantChest-MinorAbsorption-44"
  value: {
-  dps: 1000.03022
-  tps: 710.02146
+  dps: 1000.02749
+  tps: 710.01952
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EnchantChest-Retricutioner-7223"
  value: {
-  dps: 1000.03022
-  tps: 710.02146
+  dps: 1000.02749
+  tps: 710.01952
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EnchantCloak-Subtlety-2621"
  value: {
-  dps: 1001.47256
-  tps: 696.8246
+  dps: 1001.46983
+  tps: 696.82271
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EnchantGloves-Threat-2613"
  value: {
-  dps: 998.77596
-  tps: 723.31355
+  dps: 998.77323
+  tps: 723.31157
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EnchantWeapon-FieryWeapon-803"
  value: {
-  dps: 1001.08112
-  tps: 710.76759
+  dps: 1001.08279
+  tps: 710.76878
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EnchantWeapon-GrandSorcerer-7942"
  value: {
-  dps: 991.7102
-  tps: 704.11424
+  dps: 991.71322
+  tps: 704.11639
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EnchantWeapon-IcyChill-1894"
  value: {
-  dps: 991.7102
-  tps: 704.11424
+  dps: 991.71322
+  tps: 704.11639
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EnchantWeapon-Insight-8216"
  value: {
-  dps: 991.7102
-  tps: 704.11424
+  dps: 991.71322
+  tps: 704.11639
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EnchantWeapon-LesserBeastslayer-853"
  value: {
-  dps: 991.7102
-  tps: 704.11424
+  dps: 991.71322
+  tps: 704.11639
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EnchantWeapon-LesserElementalSlayer-854"
  value: {
-  dps: 991.7102
-  tps: 704.11424
+  dps: 991.71322
+  tps: 704.11639
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EnchantWeapon-Lifestealing-1898"
  value: {
-  dps: 997.3707
-  tps: 708.1332
+  dps: 997.37352
+  tps: 708.1352
   hps: 54.66861
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EnchantWeapon-MinorBeastslayer-249"
  value: {
-  dps: 991.7102
-  tps: 704.11424
+  dps: 991.71322
+  tps: 704.11639
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EnchantWeapon-Recovery-8721"
  value: {
-  dps: 991.7102
-  tps: 704.11424
+  dps: 991.71322
+  tps: 704.11639
   hps: 72.54906
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EnchantWeapon-Revelation-8217"
  value: {
-  dps: 991.7102
-  tps: 704.11424
+  dps: 991.71322
+  tps: 704.11639
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EnergeticRod-18321"
  value: {
-  dps: 927.14805
-  tps: 658.27512
+  dps: 927.14616
+  tps: 658.27377
   hps: 45.91944
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EssenceofthePureFlame-18815"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EverlookDeliveryBot-274760"
  value: {
-  dps: 993.31869
-  tps: 705.25627
+  dps: 993.31599
+  tps: 705.25435
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EverlookPathcarver-274759"
  value: {
-  dps: 996.23936
-  tps: 707.32995
+  dps: 996.23685
+  tps: 707.32816
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EyeofDiminution-23001"
  value: {
-  dps: 1004.20505
-  tps: 712.98559
+  dps: 1004.20312
+  tps: 712.98421
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EyeofMoam-21473"
  value: {
-  dps: 991.99072
-  tps: 704.31341
+  dps: 991.98901
+  tps: 704.3122
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EyeoftheBeast-13968"
  value: {
-  dps: 991.68736
-  tps: 704.09803
+  dps: 991.68499
+  tps: 704.09635
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-EyeoftheDead-23047"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-FangoftheCrystalSpider-13218"
  value: {
-  dps: 966.49692
-  tps: 686.21281
+  dps: 966.49485
+  tps: 686.21134
   hps: 50.91806
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-FetishofChitinousSpikes-21488"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-FetishoftheSandReaver-21647"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-FieldMarshal'sVestments"
  value: {
-  dps: 947.00074
-  tps: 672.37053
+  dps: 947.00032
+  tps: 672.37023
   hps: 48.0375
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Firebreather-10797"
  value: {
-  dps: 955.89187
-  tps: 678.68323
+  dps: 955.89031
+  tps: 678.68212
   hps: 46.64806
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-FistofStone-17943"
  value: {
-  dps: 934.44101
-  tps: 663.45312
+  dps: 934.44271
+  tps: 663.45433
   hps: 49.00333
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-FistoftheDamned-10804"
  value: {
-  dps: 943.51729
-  tps: 669.89727
+  dps: 943.51744
+  tps: 669.89738
   hps: 54.57311
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-FlameSearedSignet-282080"
  value: {
-  dps: 988.90666
-  tps: 702.12373
+  dps: 988.90453
+  tps: 702.12222
   hps: 49.78278
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-FlamebreakTalisman-280071"
  value: {
-  dps: 994.51636
-  tps: 706.10662
+  dps: 994.51469
+  tps: 706.10543
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-FlurryAxe-871"
  value: {
-  dps: 938.82296
-  tps: 666.5643
+  dps: 938.82468
+  tps: 666.56553
   hps: 53.35806
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-ForceofWill-11810"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-FreezingBand-942"
  value: {
-  dps: 988.90666
-  tps: 702.12373
+  dps: 988.90453
+  tps: 702.12222
   hps: 49.78278
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Frostguard-12797"
  value: {
-  dps: 1003.9846
-  tps: 712.82907
+  dps: 1003.98832
+  tps: 712.8317
   hps: 43.7675
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-FrozenHeartoftheMountain-249469"
  value: {
-  dps: 997.11961
-  tps: 707.95493
+  dps: 997.11731
+  tps: 707.95329
   hps: 50.56222
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Gahz'rillaFang-9467"
  value: {
-  dps: 959.36547
-  tps: 681.14948
+  dps: 959.36691
+  tps: 681.15051
   hps: 49.15583
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Galgann'sFireblaster-9412"
  value: {
-  dps: 996.38956
-  tps: 707.43658
+  dps: 996.38743
+  tps: 707.43507
   hps: 49.78278
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-GargoyleShredderTalons-13399"
  value: {
-  dps: 992.69002
-  tps: 704.80991
+  dps: 992.68924
+  tps: 704.80936
   hps: 45.03833
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-GauntletsoftheSea-8346"
  value: {
-  dps: 975.58823
-  tps: 692.66764
+  dps: 975.58442
+  tps: 692.66494
   hps: 49.44389
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-GlacialBlade-19099"
  value: {
-  dps: 995.19037
-  tps: 706.58516
+  dps: 995.19385
+  tps: 706.58763
   hps: 49.15583
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-GlimmeringMithrilInsignia-10418"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-GlovesofHolyMight-867"
  value: {
-  dps: 991.1446
-  tps: 703.71267
+  dps: 991.14174
+  tps: 703.71064
   hps: 49.42694
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Glutton'sCleaver-10772"
  value: {
-  dps: 931.66754
-  tps: 661.48395
+  dps: 931.66839
+  tps: 661.48456
   hps: 47.63083
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-GlyphofDeflection-23040"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-GnomishBattleChicken-10725"
  value: {
-  dps: 1023.05566
-  tps: 715.75475
+  dps: 1023.05563
+  tps: 715.75473
   hps: 52.05333
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-GnomishHarmPreventionBelt-10721"
  value: {
-  dps: 984.23343
-  tps: 698.80574
+  dps: 984.23241
+  tps: 698.80501
   hps: 49.47778
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-GoblinConstructionHelmet-10543"
  value: {
-  dps: 968.59324
-  tps: 687.7012
+  dps: 968.5916
+  tps: 687.70004
   hps: 49.98611
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-GoldenBanana-270226"
  value: {
-  dps: 992.55244
-  tps: 705.21761
+  dps: 992.55077
+  tps: 705.21642
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-GrimstitchArmor"
  value: {
-  dps: 985.28044
-  tps: 699.54911
+  dps: 985.27792
+  tps: 699.54732
   hps: 49.95222
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-GryphonRider'sStormhammer-9651"
  value: {
-  dps: 962.41202
-  tps: 683.31254
+  dps: 962.41128
+  tps: 683.31201
   hps: 43.88611
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-GutRipper-2164"
  value: {
-  dps: 969.16222
-  tps: 688.10517
+  dps: 969.16135
+  tps: 688.10456
   hps: 48.96944
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Hameya'sSlayer-15814"
  value: {
-  dps: 944.992
-  tps: 670.94432
+  dps: 944.99269
+  tps: 670.94481
   hps: 47.275
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-HammerofExpertise-8708"
  value: {
-  dps: 969.33813
-  tps: 688.23008
+  dps: 969.33798
+  tps: 688.22996
   hps: 46.76667
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-HammeroftheNorthernWind-810"
  value: {
-  dps: 960.83436
-  tps: 682.1924
+  dps: 960.83675
+  tps: 682.19409
   hps: 46.78361
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-HandofEdwardtheOdd-2243"
  value: {
-  dps: 915.19517
-  tps: 649.78857
+  dps: 915.19417
+  tps: 649.78786
   hps: 50.83333
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-HanzoSword-8190"
  value: {
-  dps: 926.37251
-  tps: 657.72448
+  dps: 926.37164
+  tps: 657.72387
   hps: 51.57889
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-HeartoftheScale-13164"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-HeartseekingCrossbow-13040"
  value: {
-  dps: 1001.92638
-  tps: 711.36773
+  dps: 1001.92425
+  tps: 711.36622
   hps: 49.78278
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Hedgecutter-18498"
  value: {
-  dps: 951.70189
-  tps: 675.70834
+  dps: 951.70111
+  tps: 675.70779
   hps: 48.12222
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-HelmofFire-8348"
  value: {
-  dps: 982.95298
-  tps: 697.89661
+  dps: 982.95576
+  tps: 697.89859
   hps: 49.98611
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-HibernationCrystal-20636"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-HighborneResearchTablet-260205"
  value: {
-  dps: 1000.43611
-  tps: 710.30964
+  dps: 1000.43537
+  tps: 710.30911
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-HookfangShanker-11635"
  value: {
-  dps: 954.18813
-  tps: 677.47357
+  dps: 954.19126
+  tps: 677.4758
   hps: 53.34111
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Hurricane-2824"
  value: {
-  dps: 996.38956
-  tps: 707.43658
+  dps: 996.38743
+  tps: 707.43507
   hps: 49.78278
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-IcebladeHacker-13952"
  value: {
-  dps: 961.22439
-  tps: 682.46932
+  dps: 961.22302
+  tps: 682.46835
   hps: 47.61389
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-InfernalLasso-219345"
  value: {
-  dps: 993.79859
-  tps: 705.597
+  dps: 993.79602
+  tps: 705.59517
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-IronShieldSpike-43"
  value: {
-  dps: 991.7102
-  tps: 704.11424
+  dps: 991.71322
+  tps: 704.11639
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-IronfeatherArmor"
  value: {
-  dps: 960.1834
-  tps: 681.73021
+  dps: 960.18121
+  tps: 681.72866
   hps: 49.88444
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Ironfoe-11684"
  value: {
-  dps: 1000.64463
-  tps: 710.45769
+  dps: 1000.64149
+  tps: 710.45546
   hps: 46.17361
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Jang'thrazetheProtector-11086"
  value: {
-  dps: 929.85241
-  tps: 660.19521
+  dps: 929.8557
+  tps: 660.19755
   hps: 48.12222
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Jom-jom'sGabbar-274952"
  value: {
-  dps: 933.11334
-  tps: 662.51047
+  dps: 933.11699
+  tps: 662.51306
   hps: 48.20694
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-JomGabbar-23570"
  value: {
-  dps: 1019.86026
-  tps: 724.10079
+  dps: 1019.85859
+  tps: 724.0996
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Julie'sDagger-6660"
  value: {
-  dps: 949.23619
-  tps: 673.9577
+  dps: 949.23836
+  tps: 673.95924
   hps: 57.20681
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-KerisofZul'Serak-12582"
  value: {
-  dps: 980.82931
-  tps: 696.38881
+  dps: 980.82942
+  tps: 696.38889
   hps: 49.15583
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-KissoftheSpider-22954"
  value: {
-  dps: 1017.04205
-  tps: 722.09985
+  dps: 1017.04193
+  tps: 722.09977
   hps: 51.76528
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-LieutenantCommander'sGuard"
  value: {
-  dps: 976.55508
-  tps: 693.3541
+  dps: 976.55386
+  tps: 693.35324
   hps: 50.24028
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-LieutenantCommander'sVestments"
  value: {
-  dps: 925.76908
-  tps: 657.29605
+  dps: 925.76865
+  tps: 657.29574
   hps: 48.0375
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-LifeforceDirk-10750"
  value: {
-  dps: 953.30743
-  tps: 676.84828
+  dps: 953.30537
+  tps: 676.84681
   hps: 52.64472
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Lifestone-833"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-LightcrestHammer-276419"
  value: {
-  dps: 984.80714
-  tps: 699.21307
+  dps: 984.80186
+  tps: 699.20932
   hps: 45.20778
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Linken'sBoomerang-11905"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Linken'sSwordofMastery-11902"
  value: {
-  dps: 945.69725
-  tps: 671.44505
+  dps: 945.69802
+  tps: 671.4456
   hps: 49.00333
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Loatheb'sReflection-23042"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-LordGeneral'sSword-11817"
  value: {
-  dps: 988.87574
-  tps: 702.10178
+  dps: 988.87515
+  tps: 702.10135
   hps: 44.51306
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-LuckyShovelnoseTuft-280060"
  value: {
-  dps: 995.57654
-  tps: 706.85935
+  dps: 995.57487
+  tps: 706.85816
   hps: 50.34194
  }
 }
@@ -1385,1332 +1385,1332 @@ dps_results: {
 dps_results: {
  key: "TestRogue-AllItems-Magister'sRegalia"
  value: {
-  dps: 809.01591
-  tps: 574.40129
+  dps: 809.01446
+  tps: 574.40027
   hps: 47.54611
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-MajorRecombobulator-18637"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-MarkofResolution-17759"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-MarkofTyranny-13966"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-MarkoftheChosen-17774"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-MarkoftheDragonLord-13143"
  value: {
-  dps: 988.90666
-  tps: 702.12373
+  dps: 988.90453
+  tps: 702.12222
   hps: 49.78278
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-MarkoftheRedFlight-282778"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-MasterworkStormhammer-12794"
  value: {
-  dps: 948.29638
-  tps: 673.29043
+  dps: 948.29833
+  tps: 673.29181
   hps: 50.83333
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-MindtapTalisman-18371"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-MithrilShieldSpike-463"
  value: {
-  dps: 991.7102
-  tps: 704.11424
+  dps: 991.71322
+  tps: 704.11639
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-MoltenHeartoftheMountain-249470"
  value: {
-  dps: 998.36582
-  tps: 708.83973
+  dps: 998.36415
+  tps: 708.83854
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Naglering-11669"
  value: {
-  dps: 988.90666
-  tps: 702.12373
+  dps: 988.90453
+  tps: 702.12222
   hps: 49.78278
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-NecropileRaiment"
  value: {
-  dps: 874.5862
-  tps: 620.9562
+  dps: 874.58488
+  tps: 620.95526
   hps: 48.83389
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-OrbofFire-12805"
  value: {
-  dps: 991.25096
-  tps: 703.78818
+  dps: 991.25036
+  tps: 703.78776
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-PetrifiedScarab-21685"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-PhantomBlade-7961"
  value: {
-  dps: 926.74968
-  tps: 657.99227
+  dps: 926.74868
+  tps: 657.99156
   hps: 50.83333
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Prismcharm-15867"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Pyromancer'sBaton-286650"
  value: {
-  dps: 936.92607
-  tps: 665.21751
+  dps: 936.92084
+  tps: 665.21379
   hps: 45.20778
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-RaggedJohn'sNeverendingCup-15873"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-RegaliaofUndeadCleansing"
  value: {
-  dps: 970.94559
-  tps: 689.37137
+  dps: 970.94179
+  tps: 689.36867
   hps: 49.44389
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Renataki'sCharmofTrickery-19954"
  value: {
-  dps: 997.3778
-  tps: 708.13824
+  dps: 997.37766
+  tps: 708.13814
   hps: 50.51139
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-RiderofthePlaguelands"
  value: {
-  dps: 980.72019
-  tps: 696.31133
+  dps: 980.72148
+  tps: 696.31225
   hps: 43.19139
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-RingofSaviors-1447"
  value: {
-  dps: 988.90666
-  tps: 702.12373
+  dps: 988.90453
+  tps: 702.12222
   hps: 49.78278
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Ripsaw-9478"
  value: {
-  dps: 975.01549
-  tps: 692.261
+  dps: 975.01396
+  tps: 692.25991
   hps: 43.85222
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Rivenspike-13286"
  value: {
-  dps: 983.91467
-  tps: 698.57942
+  dps: 983.91126
+  tps: 698.57699
   hps: 42.95417
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-RockonStick-279852"
  value: {
-  dps: 957.84111
-  tps: 680.06719
+  dps: 957.84379
+  tps: 680.06909
   hps: 44.46222
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Sang'thrazetheDeflector-9379"
  value: {
-  dps: 925.52161
-  tps: 657.12034
+  dps: 925.51864
+  tps: 657.11823
   hps: 50.08778
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-SatchelofDarkIronBombs-285278"
  value: {
-  dps: 996.38956
-  tps: 707.43658
+  dps: 996.38743
+  tps: 707.43507
   hps: 49.78278
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-SatchelofIronBombs-285277"
  value: {
-  dps: 996.38956
-  tps: 707.43658
+  dps: 996.38743
+  tps: 707.43507
   hps: 49.78278
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Satyr'sLash-17752"
  value: {
-  dps: 958.46201
-  tps: 680.50803
+  dps: 958.46303
+  tps: 680.50875
   hps: 50.10472
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-ScentedRunewoodBrooch-269741"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-SearingNeedle-12531"
  value: {
-  dps: 963.70041
-  tps: 684.22729
+  dps: 963.70309
+  tps: 684.22919
   hps: 49.15583
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-SecondWind-11819"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-SerenityField-272439"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-SerpentSlicer-13035"
  value: {
-  dps: 958.5144
-  tps: 680.54522
+  dps: 958.51387
+  tps: 680.54485
   hps: 45.10611
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Shadowblade-2163"
  value: {
-  dps: 984.07492
-  tps: 698.69319
+  dps: 984.07038
+  tps: 698.68997
   hps: 49.54556
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-ShadowcraftArmor"
  value: {
-  dps: 951.6379
-  tps: 675.66291
+  dps: 951.63563
+  tps: 675.6613
   hps: 48.13917
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-ShardoftheFallenStar-21891"
  value: {
-  dps: 993.55669
-  tps: 705.42525
+  dps: 993.55448
+  tps: 705.42368
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-ShellLauncherShotgun-13146"
  value: {
-  dps: 996.38956
-  tps: 707.43658
+  dps: 996.38743
+  tps: 707.43507
   hps: 49.78278
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-ShortswordofVengeance-754"
  value: {
-  dps: 946.45058
-  tps: 671.97991
+  dps: 946.44752
+  tps: 671.97774
   hps: 45.20778
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Siegebreaker'sBlaster-282561"
  value: {
-  dps: 996.38956
-  tps: 707.43658
+  dps: 996.38743
+  tps: 707.43507
   hps: 49.78278
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-SkullforgeReaver-13361"
  value: {
-  dps: 994.7325
-  tps: 706.26007
+  dps: 994.73112
+  tps: 706.2591
   hps: 55.30569
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Slayer'sCrest-23041"
  value: {
-  dps: 1038.30486
-  tps: 737.19645
+  dps: 1038.30319
+  tps: 737.19526
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Smokey'sLighter-13171"
  value: {
-  dps: 993.17086
-  tps: 705.15131
+  dps: 993.16907
+  tps: 705.15004
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-SmokingHeartoftheMountain-11811"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-SoulBreaker-13408"
  value: {
-  dps: 940.12975
-  tps: 667.49212
+  dps: 940.12869
+  tps: 667.49137
   hps: 50.83333
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Spider'sKiss"
  value: {
-  dps: 966.49692
-  tps: 686.21281
+  dps: 966.49485
+  tps: 686.21134
   hps: 50.91806
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Stoneshatter-18388"
  value: {
-  dps: 996.38956
-  tps: 707.43658
+  dps: 996.38743
+  tps: 707.43507
   hps: 49.78278
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-StormclothRegalia"
  value: {
-  dps: 844.44784
-  tps: 599.55797
+  dps: 844.44753
+  tps: 599.55774
   hps: 48.0375
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-StormshroudArmor"
  value: {
-  dps: 981.33122
-  tps: 696.74517
+  dps: 981.33151
+  tps: 696.74537
   hps: 49.715
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-SwineFists-10760"
  value: {
-  dps: 979.75684
-  tps: 695.62736
+  dps: 979.75303
+  tps: 695.62465
   hps: 49.44389
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-SwordofZeal-6622"
  value: {
-  dps: 1017.96935
-  tps: 722.75824
+  dps: 1017.97307
+  tps: 722.76088
   hps: 43.7675
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-TalismanofArathor-20071"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-TalismanofArathor-21117"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-TalismanofArathor-21118"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-TalismanofAscendance-22678"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-TalismanofEphemeralPower-18820"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-TeachingsoftheFurbolgs"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-TheBurrower'sShell-23558"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-TheCruelHandofTimmy-13401"
  value: {
-  dps: 952.30675
-  tps: 676.13779
+  dps: 952.31068
+  tps: 676.14058
   hps: 55.11979
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-TheDefiler'sIntent"
  value: {
-  dps: 919.53974
-  tps: 652.87322
+  dps: 919.53573
+  tps: 652.87037
   hps: 47.885
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-TheDefiler'sPurpose"
  value: {
-  dps: 975.24304
-  tps: 692.42256
+  dps: 975.23903
+  tps: 692.41971
   hps: 47.885
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-TheDefiler'sWill"
  value: {
-  dps: 951.28983
-  tps: 675.41578
+  dps: 951.28582
+  tps: 675.41293
   hps: 47.885
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-TheHandofAntu'sul-9639"
  value: {
-  dps: 963.67406
-  tps: 684.20858
+  dps: 963.67319
+  tps: 684.20796
   hps: 43.88611
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-TheHighlander'sIntent"
  value: {
-  dps: 919.53974
-  tps: 652.87322
+  dps: 919.53573
+  tps: 652.87037
   hps: 47.885
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-TheHighlander'sPurpose"
  value: {
-  dps: 975.24304
-  tps: 692.42256
+  dps: 975.23903
+  tps: 692.41971
   hps: 47.885
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-TheHighlander'sWill"
  value: {
-  dps: 951.28983
-  tps: 675.41578
+  dps: 951.28582
+  tps: 675.41293
   hps: 47.885
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-TheLionHornofStormwind-14557"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-TheLobotomizer-19324"
  value: {
-  dps: 994.30654
-  tps: 705.95764
+  dps: 994.30706
+  tps: 705.95801
   hps: 49.15583
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-ThePostmaster"
  value: {
-  dps: 864.38469
-  tps: 613.71313
+  dps: 864.38153
+  tps: 613.71089
   hps: 48.6475
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-TheRestrainedEssenceofSapphiron-23046"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-ThoriumShieldSpike-1704"
  value: {
-  dps: 991.7102
-  tps: 704.11424
+  dps: 991.71322
+  tps: 704.11639
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-ThrashBlade-17705"
  value: {
-  dps: 985.63298
-  tps: 699.79942
+  dps: 985.63235
+  tps: 699.79897
   hps: 45.07222
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Thunderbrew'sBootFlask-744"
  value: {
-  dps: 993.91968
-  tps: 705.68298
+  dps: 993.91626
+  tps: 705.68055
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Thunderfury,BlessedBladeoftheWindseeker-19019"
  value: {
-  dps: 1021.34827
-  tps: 709.94848
+  dps: 1021.34893
+  tps: 709.94895
   hps: 48.12222
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Toofbreaker-286430"
  value: {
-  dps: 933.76073
-  tps: 662.97012
+  dps: 933.76168
+  tps: 662.97079
   hps: 48.24083
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-ToySoldier-274386"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-TwilightForgehammer-281665"
  value: {
-  dps: 956.15851
-  tps: 678.87254
+  dps: 956.15877
+  tps: 678.87273
   hps: 45.10611
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-UndeadSlayer'sArmor"
  value: {
-  dps: 982.36974
-  tps: 697.48252
+  dps: 982.36594
+  tps: 697.47982
   hps: 49.44389
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Uther'sStrength-11302"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-VenomousTotem-19342"
  value: {
-  dps: 999.36271
-  tps: 709.54752
+  dps: 999.3644
+  tps: 709.54872
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Venomspitter-13183"
  value: {
-  dps: 952.43226
-  tps: 676.2269
+  dps: 952.4342
+  tps: 676.22828
   hps: 48.12222
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-VerdantKeeper'sAim-17753"
  value: {
-  dps: 996.38956
-  tps: 707.43658
+  dps: 996.38743
+  tps: 707.43507
   hps: 49.78278
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-VestmentsoftheDevout"
  value: {
-  dps: 803.31475
-  tps: 570.35347
+  dps: 803.31343
+  tps: 570.35254
   hps: 46.83444
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-VigilanceCharm-18370"
  value: {
-  dps: 995.1867
-  tps: 706.58256
+  dps: 995.18503
+  tps: 706.58137
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-VolcanicArmor"
  value: {
-  dps: 918.51674
-  tps: 652.14689
+  dps: 918.51118
+  tps: 652.14294
   hps: 48.98639
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-VolcanicHammer-12792"
  value: {
-  dps: 971.72296
-  tps: 689.9233
+  dps: 971.71915
+  tps: 689.9206
   hps: 45.10611
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Warlord'sVestments"
  value: {
-  dps: 947.00074
-  tps: 672.37053
+  dps: 947.00032
+  tps: 672.37023
   hps: 48.0375
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-WarmthofForgiveness-23027"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-WeaknessAnalyzer-272438"
  value: {
-  dps: 990.9853
-  tps: 703.59956
+  dps: 990.98363
+  tps: 703.59838
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-WildheartRaiment"
  value: {
-  dps: 835.51836
-  tps: 593.21803
+  dps: 835.51883
+  tps: 593.21837
   hps: 47.29194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-Winter'sBite-10623"
  value: {
-  dps: 936.86038
-  tps: 665.17087
+  dps: 936.85781
+  tps: 665.16904
   hps: 46.78361
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-WraithScythe-11920"
  value: {
-  dps: 962.44128
-  tps: 683.33331
+  dps: 962.44017
+  tps: 683.33252
   hps: 54.11171
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-WrathofCenarius-21190"
  value: {
-  dps: 988.90666
-  tps: 702.12373
+  dps: 988.90453
+  tps: 702.12222
   hps: 49.78278
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-ZandalarianHeroBadge-19948"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-ZandalarianHeroCharm-19950"
  value: {
-  dps: 990.89297
-  tps: 703.53401
+  dps: 990.8913
+  tps: 703.53282
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-AllItems-ZandalarianHeroMedallion-19949"
  value: {
-  dps: 999.41123
-  tps: 709.58198
+  dps: 999.40956
+  tps: 709.58079
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-Average-Default"
  value: {
-  dps: 1006.54466
-  tps: 714.64671
+  dps: 1006.54431
+  tps: 714.64646
   hps: 51.4516
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Combat SS-Rogue-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 965.04095
-  tps: 685.17908
+  dps: 965.04078
+  tps: 685.17895
   hps: 68.11667
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Combat SS-Rogue-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 841.60292
-  tps: 597.53807
+  dps: 841.60274
+  tps: 597.53795
   hps: 68.11667
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Combat SS-Rogue-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 929.52637
-  tps: 659.96372
+  dps: 929.53481
+  tps: 659.96972
   hps: 72.4375
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Combat SS-Rogue-default-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 372.92815
-  tps: 264.77899
+  dps: 372.9252
+  tps: 264.7769
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Combat SS-Rogue-default-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 323.89064
-  tps: 229.96236
+  dps: 323.8877
+  tps: 229.96027
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Combat SS-Rogue-default-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 364.45798
-  tps: 258.76516
+  dps: 364.45534
+  tps: 258.76329
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Combat SS-Rogue-default_book_ranks-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 982.47984
-  tps: 697.56069
+  dps: 982.47967
+  tps: 697.56056
   hps: 68.11667
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Combat SS-Rogue-default_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 856.28419
-  tps: 607.96178
+  dps: 856.28402
+  tps: 607.96165
   hps: 68.11667
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Combat SS-Rogue-default_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 947.63323
-  tps: 672.81959
+  dps: 947.64167
+  tps: 672.82559
   hps: 72.4375
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Combat SS-Rogue-default_book_ranks-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 383.38476
-  tps: 272.20318
+  dps: 383.38182
+  tps: 272.20109
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Combat SS-Rogue-default_book_ranks-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 332.92361
-  tps: 236.37576
+  dps: 332.92066
+  tps: 236.37367
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Combat SS-Rogue-default_book_ranks-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 375.27631
-  tps: 266.44618
+  dps: 375.27368
+  tps: 266.44431
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-DefaultTalents-Rogue-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1004.75511
-  tps: 713.37613
+  dps: 1004.75238
+  tps: 713.37419
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-DefaultTalents-Rogue-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 1004.75511
-  tps: 713.37613
+  dps: 1004.75238
+  tps: 713.37419
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-DefaultTalents-Rogue-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 985.00827
-  tps: 699.35587
+  dps: 984.99904
+  tps: 699.34932
   hps: 53.57833
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-DefaultTalents-Rogue-default-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 518.11039
-  tps: 367.85838
+  dps: 518.11012
+  tps: 367.85819
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-DefaultTalents-Rogue-default-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 518.11039
-  tps: 367.85838
+  dps: 518.11012
+  tps: 367.85819
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-DefaultTalents-Rogue-default-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 492.60163
-  tps: 349.74715
+  dps: 492.59963
+  tps: 349.74574
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-DefaultTalents-Rogue-default_book_ranks-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1004.75511
-  tps: 713.37613
+  dps: 1004.75238
+  tps: 713.37419
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-DefaultTalents-Rogue-default_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 1004.75511
-  tps: 713.37613
+  dps: 1004.75238
+  tps: 713.37419
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-DefaultTalents-Rogue-default_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 985.00827
-  tps: 699.35587
+  dps: 984.99904
+  tps: 699.34932
   hps: 53.57833
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-DefaultTalents-Rogue-default_book_ranks-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 518.11039
-  tps: 367.85838
+  dps: 518.11012
+  tps: 367.85819
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-DefaultTalents-Rogue-default_book_ranks-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 518.11039
-  tps: 367.85838
+  dps: 518.11012
+  tps: 367.85819
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-DefaultTalents-Rogue-default_book_ranks-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 492.60163
-  tps: 349.74715
+  dps: 492.59963
+  tps: 349.74574
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Mutilate-Rogue-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 981.29224
-  tps: 696.71749
+  dps: 981.29306
+  tps: 696.71807
   hps: 69.06556
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Mutilate-Rogue-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 981.29224
-  tps: 696.71749
+  dps: 981.29306
+  tps: 696.71807
   hps: 69.06556
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Mutilate-Rogue-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 1052.95148
-  tps: 747.59555
+  dps: 1052.95379
+  tps: 747.59719
   hps: 72.38667
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Mutilate-Rogue-default-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 340.63487
-  tps: 241.85076
+  dps: 340.63868
+  tps: 241.85346
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Mutilate-Rogue-default-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 340.63487
-  tps: 241.85076
+  dps: 340.63868
+  tps: 241.85346
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Mutilate-Rogue-default-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 362.36844
-  tps: 257.28159
+  dps: 362.37468
+  tps: 257.28602
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Mutilate-Rogue-default_book_ranks-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1008.83748
-  tps: 716.27461
+  dps: 1008.8383
+  tps: 716.27519
   hps: 69.06556
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Mutilate-Rogue-default_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 1008.83748
-  tps: 716.27461
+  dps: 1008.8383
+  tps: 716.27519
   hps: 69.06556
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Mutilate-Rogue-default_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 1082.79246
-  tps: 768.78265
+  dps: 1082.79478
+  tps: 768.78429
   hps: 72.38667
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Mutilate-Rogue-default_book_ranks-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 357.19969
-  tps: 253.61178
+  dps: 357.20351
+  tps: 253.61449
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Mutilate-Rogue-default_book_ranks-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 357.19969
-  tps: 253.61178
+  dps: 357.20351
+  tps: 253.61449
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Human-muti-Mutilate-Rogue-default_book_ranks-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 379.06881
-  tps: 269.13886
+  dps: 379.07505
+  tps: 269.14329
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Combat SS-Rogue-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 931.1578
-  tps: 661.12204
+  dps: 931.15981
+  tps: 661.12346
   hps: 67.67611
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Combat SS-Rogue-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 835.47019
-  tps: 593.18384
+  dps: 835.4722
+  tps: 593.18527
   hps: 67.67611
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Combat SS-Rogue-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 932.74628
-  tps: 662.24986
+  dps: 932.75461
+  tps: 662.25577
   hps: 72.4375
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Combat SS-Rogue-default-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 363.39202
-  tps: 258.00833
+  dps: 363.38842
+  tps: 258.00578
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Combat SS-Rogue-default-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 322.19286
-  tps: 228.75693
+  dps: 322.18926
+  tps: 228.75437
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Combat SS-Rogue-default-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 364.77014
-  tps: 258.9868
+  dps: 364.76751
+  tps: 258.98493
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Combat SS-Rogue-default_book_ranks-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 948.02036
-  tps: 673.09445
+  dps: 948.02237
+  tps: 673.09588
   hps: 67.67611
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Combat SS-Rogue-default_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 850.18459
-  tps: 603.63106
+  dps: 850.1866
+  tps: 603.63249
   hps: 67.67611
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Combat SS-Rogue-default_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 950.58926
-  tps: 674.91838
+  dps: 950.59759
+  tps: 674.92429
   hps: 72.4375
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Combat SS-Rogue-default_book_ranks-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 373.61265
-  tps: 265.26498
+  dps: 373.60905
+  tps: 265.26243
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Combat SS-Rogue-default_book_ranks-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 331.1432
-  tps: 235.11167
+  dps: 331.13961
+  tps: 235.10912
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Combat SS-Rogue-default_book_ranks-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 375.49475
-  tps: 266.60127
+  dps: 375.49212
+  tps: 266.5994
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-DefaultTalents-Rogue-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1003.06387
-  tps: 712.17535
+  dps: 1003.06107
+  tps: 712.17336
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-DefaultTalents-Rogue-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 1003.06387
-  tps: 712.17535
+  dps: 1003.06107
+  tps: 712.17336
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-DefaultTalents-Rogue-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 987.06731
-  tps: 700.81779
+  dps: 987.05763
+  tps: 700.81091
   hps: 53.57833
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-DefaultTalents-Rogue-default-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 514.83621
-  tps: 365.53371
+  dps: 514.83587
+  tps: 365.53347
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-DefaultTalents-Rogue-default-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 514.83621
-  tps: 365.53371
+  dps: 514.83587
+  tps: 365.53347
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-DefaultTalents-Rogue-default-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 489.84617
-  tps: 347.79078
+  dps: 489.84418
+  tps: 347.78937
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-DefaultTalents-Rogue-default_book_ranks-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1003.06387
-  tps: 712.17535
+  dps: 1003.06107
+  tps: 712.17336
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-DefaultTalents-Rogue-default_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 1003.06387
-  tps: 712.17535
+  dps: 1003.06107
+  tps: 712.17336
   hps: 50.34194
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-DefaultTalents-Rogue-default_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 987.06731
-  tps: 700.81779
+  dps: 987.05763
+  tps: 700.81091
   hps: 53.57833
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-DefaultTalents-Rogue-default_book_ranks-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 514.83621
-  tps: 365.53371
+  dps: 514.83587
+  tps: 365.53347
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-DefaultTalents-Rogue-default_book_ranks-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 514.83621
-  tps: 365.53371
+  dps: 514.83587
+  tps: 365.53347
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-DefaultTalents-Rogue-default_book_ranks-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 489.84617
-  tps: 347.79078
+  dps: 489.84418
+  tps: 347.78937
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Mutilate-Rogue-default-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 977.72282
-  tps: 694.1832
+  dps: 977.72162
+  tps: 694.18235
   hps: 69.15028
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Mutilate-Rogue-default-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 977.72282
-  tps: 694.1832
+  dps: 977.72162
+  tps: 694.18235
   hps: 69.15028
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Mutilate-Rogue-default-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 1052.20837
-  tps: 747.06794
+  dps: 1052.20955
+  tps: 747.06878
   hps: 72.38667
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Mutilate-Rogue-default-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 341.2831
-  tps: 242.311
+  dps: 341.28422
+  tps: 242.3118
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Mutilate-Rogue-default-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 341.2831
-  tps: 242.311
+  dps: 341.28422
+  tps: 242.3118
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Mutilate-Rogue-default-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 363.25993
-  tps: 257.91455
+  dps: 363.26569
+  tps: 257.91864
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Mutilate-Rogue-default_book_ranks-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 1004.91402
-  tps: 713.48895
+  dps: 1004.91281
+  tps: 713.4881
   hps: 69.15028
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Mutilate-Rogue-default_book_ranks-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 1004.91402
-  tps: 713.48895
+  dps: 1004.91281
+  tps: 713.4881
   hps: 69.15028
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Mutilate-Rogue-default_book_ranks-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 1081.6552
-  tps: 767.97519
+  dps: 1081.65638
+  tps: 767.97603
   hps: 72.38667
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Mutilate-Rogue-default_book_ranks-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 357.79319
-  tps: 254.03316
+  dps: 357.79431
+  tps: 254.03396
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Mutilate-Rogue-default_book_ranks-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 357.79319
-  tps: 254.03316
+  dps: 357.79431
+  tps: 254.03396
  }
 }
 dps_results: {
  key: "TestRogue-Settings-Orc-muti-Mutilate-Rogue-default_book_ranks-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 379.97115
-  tps: 269.77951
+  dps: 379.9769
+  tps: 269.7836
  }
 }
 dps_results: {
  key: "TestRogue-SwitchInFrontOfTarget-Default"
  value: {
-  dps: 885.83664
-  tps: 628.94402
+  dps: 885.83792
+  tps: 628.94492
   hps: 42.56444
  }
 }
