@@ -1,13 +1,16 @@
-# EV-0130: Fiery Weapon's proc rate on two two-handed weapons
+# EV-0130: Fiery Weapon's proc rate
 
-- Claim: Enchant Weapon - Fiery Weapon 803 rolls its strike 13897 at 6 procs per minute on two two-handed weapons, on
-  the hits that roll a chance-on-hit weapon proc. Their two speeds do not tell procs per minute from a flat chance.
+- Claim: Enchant Weapon - Fiery Weapon 803 rolls its strike 13897 at 6 procs per minute, on the hits that roll a
+  chance-on-hit weapon proc, on two two-handed weapons, on a one-handed main hand and in the off hand. The two
+  two-handers' speeds do not tell procs per minute from a flat chance; the off hand's 1.5 against the main hand's 2.8
+  reads procs per minute.
 - Sources: combat log, Retribution paladin, levels 46 and 47, with the enchant on a two-handed mace of speed 3.4 and on
   a two-handed sword of speed 3.9; three logs: the open world, and twice the open world followed by a five-player
   dungeon under a rank 2 Windfury Totem
 - Game build: 1.60.1.70938, after the hotfix pushes up to 2026-11-15 06:22 UTC that EV-0119 names, logged in after them
 - Date: 2026-11-15
 - Pull request: #1056
+- Later count: a one-handed main hand and the off hand, §Count of the 2026-12-05 log
 
 A unit is the paladin's melee-type hits, avoided hits and proc lines with no gap over 150 ms between neighbours. Its
 rolls are one for a white swing, a Holy Strike, a Seal of Command hit, each Seal of Righteousness hit and a Windfury
@@ -27,7 +30,7 @@ The rate is read on the units with no line of the weapon's own proc, since a lan
 
 Both intervals hold 6 procs per minute, the vanilla carry-over value. The two speeds do not tell a rate per minute from
 a flat chance: on the units with no weapon proc line the two chances differ by 2.0 points, where 6 procs per minute asks
-for 5.0 and a flat chance for none, with a standard error of 2.1. One-handers and the off hand were not measured.
+for 5.0 and a flat chance for none, with a standard error of 2.1.
 
 Of the 1,401 strikes in the three logs, in a counted unit or not, none missed and none was fully resisted, and 2 were
 reflected. The count does not show whether the strike can miss. The paladin's spell hit modifier read 1 in the ledger,
@@ -65,3 +68,28 @@ Among units of one roll, 3 of 59 with a landed weapon proc show two strikes and 
 
 These chances pool every landed weapon proc, whatever cast it. One that a white swing cast brings one more roll at about
 the base chance, and one that anything else cast brings none (EV-0145).
+
+## Count of the 2026-12-05 log
+
+- Sources: combat log `WoWCombatLog-120526_154628`, one level 60 rogue, five Upper Blackrock Spire runs, two subtlety
+  and three combat, with the enchant on a one-handed sword of speed 2.8 in the main hand and a one-handed axe of speed
+  1.5 in the off hand
+- Game build: 1.60.1.71309, on hotfix push 114715; whether the player relogged after it not recorded
+- Date: 2026-12-05 15:46 to 20:06 UTC−5 (2026-12-05 20:46 to 2026-12-06 01:06 UTC)
+- Pull request: #1433
+
+The log does not say which hand's enchant a strike came from. A lone hit is a landed white swing or special with no
+other attack of the rogue's on its target within 150 ms, and it counts as procced when a strike lands on that target
+from 60 ms before it to 160 ms after it; Windfury Totem hits and Blade Flurry's copies are left out. The chance is the
+share of procced lone hits with a Wilson 95% interval, and the rate is that chance times 60 over the hand's speed.
+The pooled row fits one rate to every strike against every landed hit of both hands, strikes over 60 times the sum of
+each hand's hits times its speed, leaving out hits and strikes in the last 0.3 seconds of their target's life.
+
+| Hits                  | Hits counted | Strikes | Chance per hit | Procs per minute    |
+| --------------------- | -----------: | ------: | -------------- | ------------------- |
+| Main hand, lone       |        2,487 |     705 | 28.35%         | 6.07 (5.70 to 6.46) |
+| Off hand, lone        |        2,939 |     464 | 15.79%         | 6.32 (5.81 to 6.86) |
+| Both hands, every hit |       10,176 |   2,277 |                | 6.00 (5.75 to 6.25) |
+
+Both hands hold 6 procs per minute. A flat chance would give both hands one chance, where the two read 28.35% and
+15.79%, in step with their speeds.
