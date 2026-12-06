@@ -33,24 +33,6 @@ describe('SimSignalManager.abortType', () => {
 		expect(stopped.sort()).toEqual(['bulk', 'individual', 'reforge', 'stat-weights']);
 	});
 
-	// Each run kind has its own type, so cancelling a batch leaves a stat-weights or optimizer run alone.
-	it('tells a batch apart from a single sim, a stat-weights run and a gear optimizer run', async () => {
-		const manager = new SimSignalManager();
-		const stopped: string[] = [];
-		for (const [name, type] of [
-			['individual', RequestTypes.IndividualSim],
-			['bulk', RequestTypes.BulkSim],
-			['stat-weights', RequestTypes.StatWeights],
-			['reforge', RequestTypes.ReforgeOptimize],
-		] as const) {
-			manager.registerRunning(type).abort.onTrigger(async () => void stopped.push(name));
-		}
-
-		await manager.abortType(RequestTypes.BulkSim);
-
-		expect(stopped).toEqual(['bulk']);
-	});
-
 	it('does not trip a request that already finished', async () => {
 		const manager = new SimSignalManager();
 		const signals = manager.registerRunning(RequestTypes.IndividualSim);

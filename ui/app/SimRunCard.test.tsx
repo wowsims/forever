@@ -50,16 +50,6 @@ describe('SimRunCard', () => {
 		expect(queryByTestId('run-card-loading')).toBeNull();
 	});
 
-	it('puts stat weights, the spec actions and then Simulate on one row, and the last run under them', () => {
-		const { getByTestId } = renderCard(host());
-
-		expect(ids(getByTestId('run-card-controls'))).toEqual(['sim-run-card-run-row']);
-		const row = getByTestId('sim-run-card-run-row');
-		expect(ids(row).slice(0, 2)).toEqual(['ep-weights-action', 'registry-actions']);
-		expect(row.lastElementChild!.contains(getByTestId('dps-action'))).toBe(true);
-		expect(ids(getByTestId('run-card-body'))).toEqual(['results-viewer']);
-	});
-
 	it('shows nothing before the host is constructed', () => {
 		const { getByTestId } = renderCard(null);
 

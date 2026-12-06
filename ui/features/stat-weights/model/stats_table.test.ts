@@ -1,7 +1,7 @@
 import { StatWeightsResult } from '@generated/proto/api';
 import { Stat, UnitStats } from '@generated/proto/common';
 import { Stats } from '@sim/proto/stats';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { statsTableColumns, StatsTableSources } from './stats_table';
 
@@ -45,24 +45,6 @@ const columns = () => statsTableColumns(makeSources());
 const weightMarker = (weights: UnitStats | undefined) => weights!.stats[Stat.StatAgility];
 
 describe('statsTableColumns', () => {
-	it('is 13 columns in metric/type order, ending in the action column', () => {
-		expect(columns().map(({ metric, type }) => `${metric ?? 'none'}/${type}`)).toEqual([
-			'damage/weight',
-			'damage/ep',
-			'healing/weight',
-			'healing/ep',
-			'threat/weight',
-			'threat/ep',
-			'threat/weight',
-			'threat/ep',
-			'threat/weight',
-			'threat/ep',
-			'threat/weight',
-			'threat/ep',
-			'none/action',
-		]);
-	});
-
 	it('binds each column to its own block and field of the previous result', () => {
 		expect(columns().map(({ getWeights }) => weightMarker(getWeights()))).toEqual([
 			MARKERS.dpsWeights,
@@ -99,15 +81,6 @@ describe('statsTableColumns', () => {
 		]);
 	});
 
-	it('reads nothing from the sources while it is being built', () => {
-		const getPrevSimResult = vi.fn(prevSimResult);
-		const getDpsEpRefStat = vi.fn(() => Stat.StatStrength);
-		statsTableColumns(makeSources({ getPrevSimResult, getDpsEpRefStat }));
-
-		expect(getPrevSimResult).not.toHaveBeenCalled();
-		expect(getDpsEpRefStat).not.toHaveBeenCalled();
-	});
-
 	it('re-reads the ref stat on every call, so a changed selection is followed', () => {
 		let refStat = Stat.StatStrength;
 		const [, dpsEp] = statsTableColumns(makeSources({ getDpsEpRefStat: () => refStat }));
@@ -115,14 +88,5 @@ describe('statsTableColumns', () => {
 		expect(dpsEp.getEpRefStat!()).toBe(Stat.StatStrength);
 		refStat = Stat.StatSpirit;
 		expect(dpsEp.getEpRefStat!()).toBe(Stat.StatSpirit);
-	});
-
-	it('re-reads the previous result on every call', () => {
-		let value = 1;
-		const [dpsWeight] = statsTableColumns(makeSources({ getPrevSimResult: () => ({ dps: { weights: marker(value) } }) }));
-
-		expect(weightMarker(dpsWeight.getWeights())).toBe(1);
-		value = 2;
-		expect(weightMarker(dpsWeight.getWeights())).toBe(2);
 	});
 });

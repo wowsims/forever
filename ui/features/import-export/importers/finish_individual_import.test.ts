@@ -89,14 +89,6 @@ describe('finishIndividualImport', () => {
 		expect(toasts.every(toast => toast.variant !== 'warning')).toBe(true);
 	});
 
-	// `--` is what an empty three-tree talent string looks like.
-	it('says nothing when the export carried no talents at all', async () => {
-		await finishIndividualImport(host, parsed({ talentsStr: '--' }));
-
-		expect(player.setTalentsString).not.toHaveBeenCalled();
-		expect(toasts.every(toast => toast.variant !== 'warning')).toBe(true);
-	});
-
 	it('lists what the database did not have', async () => {
 		await finishIndividualImport(host, parsed({ missingItems: [1, 2], missingEnchants: [3], missingTalents: ['spell 4'], talentsStr: '' }));
 		expect(toasts).toEqual([

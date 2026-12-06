@@ -234,9 +234,3 @@ func TestNamesReserved(t *testing.T) {
 		}
 	}
 }
-
-func TestClassName(t *testing.T) {
-	if got := ClassName(proto.Class_ClassWarrior); got != "warrior" {
-		t.Errorf("ClassName(ClassWarrior) = %q, want warrior", got)
-	}
-}

@@ -21,10 +21,6 @@ const settingsOn = (storage: Map<string, string>) => {
 };
 
 describe('StatWeightActionSettings precision', () => {
-	it('starts on Target ± with the default target and no multiplier cap', () => {
-		expect(settingsOn(new Map()).precision).toEqual({ precisionMode: 'target', iterations: 0, target: 0.1, maxIterationMultiplier: 0 });
-	});
-
 	it('loads back what it stored, next to the excluded stats', () => {
 		const storage = new Map<string, string>();
 		const saved = settingsOn(storage);

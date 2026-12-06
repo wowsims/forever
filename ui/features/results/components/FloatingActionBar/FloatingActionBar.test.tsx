@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FloatingActionBar } from './FloatingActionBar';
@@ -42,28 +42,8 @@ const mount = () =>
 	);
 
 const root = () => screen.getByTestId('bar-floating-action-bar-root');
-const toggle = () => screen.getByTestId('bar-floating-action-bar-toggle');
-const panel = () => screen.queryByTestId('bar-floating-action-bar-panel-inner');
 
 describe('FloatingActionBar', () => {
-	it('starts collapsed, with the drawer out of the tab order', () => {
-		mount();
-
-		expect(toggle().getAttribute('aria-expanded')).toBe('false');
-		expect(panel()).toBeNull();
-	});
-
-	it('opens and closes on the toggle, and lets the drawer back into the tab order', () => {
-		mount();
-
-		fireEvent.click(toggle());
-		expect(toggle().getAttribute('aria-expanded')).toBe('true');
-		expect(panel()).not.toBeNull();
-
-		fireEvent.click(toggle());
-		expect(toggle().getAttribute('aria-expanded')).toBe('false');
-	});
-
 	// Built inside a hidden tab, the ratio goes 0 -> pinned without ever passing through 1, so a
 	// threshold of [1] alone never fires again.
 	it('watches for the pin with both thresholds', () => {

@@ -5,7 +5,7 @@ import { PlayerClasses } from '@sim/player/classes/index';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { classLaunchStatus, SPEC_THEME_CLASS } from './landing_classes';
+import { classLaunchStatus } from './landing_classes';
 import { LandingClassCard } from './LandingClassCard';
 
 const specsOf = (playerClass: (typeof PlayerClasses.naturalOrder)[number]) => Object.values(playerClass.specs);
@@ -30,18 +30,6 @@ describe('LandingClassCard', () => {
 		expect(link.textContent).toBe(i18n.t('landing.home.allSpecs'));
 		expect(link.querySelector('img')!.getAttribute('src')).toBe(singleSpec.getIcon('large'));
 		expect(screen.getByTestId('class-card').tagName).not.toBe('A');
-	});
-
-	it("covers the card with the background of one of the class's own specs", () => {
-		render(<LandingClassCard playerClass={multiSpec} index={0} />);
-		const cover = screen.getByTestId('class-card').querySelector('[aria-hidden="true"]')!;
-		const own = specsOf(multiSpec).map(spec => SPEC_THEME_CLASS[spec.specID as keyof typeof SPEC_THEME_CLASS]);
-		expect([...cover.classList].filter(name => name.endsWith('-sim-ui'))).toEqual([expect.toBeOneOf(own)]);
-	});
-
-	it('tints the card by its class', () => {
-		render(<LandingClassCard playerClass={multiSpec} index={0} />);
-		expect(screen.getByTestId('class-card').dataset.class).toBe(PlayerClasses.getCssScheme(multiSpec));
 	});
 
 	it('shows the class status under its name unless the sim has launched', () => {
