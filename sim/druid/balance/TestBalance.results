@@ -143,6 +143,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestBalance-AllItems-ArcaniteDragonling-16022"
+ value: {
+  dps: 878.03228
+  tps: 867.06212
+  dtps: 5.01159
+ }
+}
+dps_results: {
  key: "TestBalance-AllItems-ArenaGrandMaster-19024"
  value: {
   dps: 866.73417

@@ -119,6 +119,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-ArcaniteDragonling-16022"
+ value: {
+  dps: 705.67622
+  tps: 452.78628
+  dtps: 4.17242
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-ArenaGrandMaster-19024"
  value: {
   dps: 692.16608

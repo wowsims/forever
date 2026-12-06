@@ -91,6 +91,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestAfflictionWrack-AllItems-ArcaniteDragonling-16022"
+ value: {
+  dps: 1010.31955
+  tps: 800.26479
+  dtps: 9.73223
+  hps: 80.02223
+ }
+}
+dps_results: {
  key: "TestAfflictionWrack-AllItems-ArenaGrandMaster-19024"
  value: {
   dps: 984.50324

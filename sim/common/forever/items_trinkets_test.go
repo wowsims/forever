@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/wowsims/forever/sim/common/forever"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
@@ -18,6 +19,10 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 	"github.com/wowsims/forever/sim/core/testagent"
 )
+
+func init() {
+	forever.RegisterAllItemGuardians()
+}
 
 func trinketWarrior(t *testing.T, trinketID int32) (*core.Simulation, *core.Character) {
 	t.Helper()
@@ -1536,5 +1541,54 @@ func TestFlamebreakTalismanAddsItsSecondAgilityAgainstAnElemental(t *testing.T) 
 				t.Errorf("the use against a %s added %v Agility, want %v", c.name, got, c.want)
 			}
 		})
+	}
+}
+
+// Flame Buffet 9658's stacks add their amount to a fire hit at its coefficient, outlast the dragonling, go on expiry.
+func TestFlameBuffetStacksRaiseTheFireDamageTakenAtTheSpellsCoefficient(t *testing.T) {
+	sim, character := trinketWarrior(t, 16022)
+	character.AutoAttacks.CancelAutoSwing(sim)
+	var dragonling *core.Pet
+	for _, pet := range character.Pets {
+		if pet.Name == "Arcanite Dragonling" {
+			dragonling = pet
+		}
+	}
+	if dragonling == nil {
+		t.Fatal("the wearer of 16022 owns no Arcanite Dragonling")
+	}
+	taken := spelldata.MustFind(9658).FirstAura(dbcenums.A_MOD_DAMAGE_TAKEN)
+	perStack := taken.BasePoints + taken.PPL*float64(dragonling.Level-int32(taken.BaseLevel))
+	if perStack <= 0 || taken.Misc != int32(core.SpellSchoolFire) {
+		t.Fatalf("9658 states %v fire damage taken a stack, want a positive amount on fire alone", perStack)
+	}
+	target := character.CurrentTarget
+	bonus := func() float64 { return target.PseudoStats.SchoolBonusSpellDamage[stats.SchoolIndexFire] }
+	breath := dragonling.GetSpell(core.ActionID{SpellID: 8873})
+	hit := func() float64 {
+		result := breath.CalcDamage(sim, target, 100, breath.OutcomeAlwaysHit)
+		defer breath.DisposeResult(result)
+		return result.Damage
+	}
+
+	start := sim.CurrentTime
+	character.GetSpell(core.ActionID{ItemID: 16022}).Cast(sim, target)
+	stepTo(t, sim, start+spelldata.MustFind(19804).Duration())
+	debuff := target.GetAuraByID(core.ActionID{SpellID: 9658})
+	if dragonling.IsEnabled() || debuff == nil || !debuff.IsActive() || debuff.GetStacks() == 0 {
+		t.Fatal("as the summon runs out, the dragonling is up or its target carries no Flame Buffet stack")
+	}
+	stacks := float64(debuff.GetStacks())
+	if got, want := bonus(), stacks*perStack; got != want {
+		t.Errorf("%v stacks add %v fire damage taken, want %v", stacks, got, want)
+	}
+	with := hit()
+
+	stepTo(t, sim, debuff.ExpiresAt())
+	if debuff.IsActive() || bonus() != 0 {
+		t.Fatalf("after the debuff expires it is up %v and the target takes %v more fire damage, want neither", debuff.IsActive(), bonus())
+	}
+	if got, want := with-hit(), breath.BonusCoefficient*stacks*perStack; breath.BonusCoefficient == 0 || math.Abs(got-want) > 1e-9 {
+		t.Errorf("the stacks add %v to a fire hit at coefficient %v, want %v", got, breath.BonusCoefficient, want)
 	}
 }

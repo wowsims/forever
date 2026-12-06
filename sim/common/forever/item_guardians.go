@@ -13,6 +13,7 @@ var GuardianCreatures = map[int32]shared.GuardianCreature{
 	8776:   emeraldDragonWhelp, // Dragon's Call, EV-0021
 	8836:   battleChicken,      // Gnomish Battle Chicken, EV-0241
 	11200:  summonedSkeleton,   // Book of the Dead, EV-0217
+	12473:  arcaniteDragonling, // Arcanite Dragonling, EV-0270
 	277729: arcaneElemental,    // Violet Sorcerer's Vestments, EV-0169
 }
 

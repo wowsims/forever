@@ -827,7 +827,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		16022, // Arcanite Dragonling
 		[
 			"", // 1318325 - https://www.wowhead.com/forever/spell=1318325
-			"Activates your Arcanite Dragonling to fight for you for 1min.", // 19804 - https://www.wowhead.com/forever/spell=19804
 		]
 	],
 	[
