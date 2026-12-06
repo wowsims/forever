@@ -177,9 +177,9 @@ side.
   one, the smaller bonus.
 - The dragonling's swing crits 4 times in the player's 51 swings; a guardian in the sim carries no crit chance.
 - Nothing in the sim damages a guardian, so the dragonling stays up its 60 s.
-- Demonic Brand's 8.4 a stack is 1.35 times the 7.8% of the debuff's 80, and the brand's 3-point roll spans 4 to 5 in
-  the log. The sim's Imp deals 1.31 times at the Fire Brand build's talents, 8.2 a stack; the logged warlock's talents
-  and spell power were not read, so the 3% between them is not placed.
+- Demonic Brand reads 8.4 a stack on the first summon (8.0 to 8.8 at 95%) and 8.0 on the second; the sim's Imp gains
+  8.2 at the Fire Brand build's talents, 1.31 times the 7.8% of the debuff's 80. The logged warlock's talents were not
+  read. Only the Imp's fire brand was measured; the other demons' shadow brand follows the same rule in the sim.
 - Command on Dragon's Call's whelp rests on two orc hunters' 21 Acid Spits and 3 swings, too few to settle it alone;
   the dragonling, the hawks and the Battle Chicken read none.
 - The tamed pets of the same hunter reports give no reading of Command: the family's damage share is not in the
