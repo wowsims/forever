@@ -232,8 +232,8 @@ dps_results: {
 dps_results: {
  key: "TestFrost-AllItems-ChainedEssenceofEranikus-10455"
  value: {
-  dps: 841.76161
-  tps: 777.97378
+  dps: 838.54165
+  tps: 775.07581
  }
 }
 dps_results: {

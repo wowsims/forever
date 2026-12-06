@@ -40,6 +40,28 @@ func (dot *Dot) OutcomeTickMagicHit(sim *Simulation, result *SpellResult, attack
 	}
 }
 
+// A tick that rolls the spell hit, then crits at critChance in place of the caster's spell crit.
+func (dot *Dot) OutcomeTickMagicHitAndCritAt(critChance float64) OutcomeApplier {
+	return func(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
+		spell := dot.Spell
+		if !spell.MagicHitCheck(sim, attackTable) {
+			result.Outcome = OutcomeMiss
+			result.Damage = 0
+			spell.SpellMetrics[result.Target.UnitIndex].TickMisses++
+			return
+		}
+		partial := result.Outcome
+		if sim.Proc(critChance, "Magical Crit Roll") {
+			result.Outcome = OutcomeCrit
+			result.Damage *= spell.CritDamageMultiplier(attackTable)
+			spell.SpellMetrics[result.Target.UnitIndex].countCritTick(partial)
+		} else {
+			result.Outcome = OutcomeHit
+			spell.SpellMetrics[result.Target.UnitIndex].countTick(partial)
+		}
+	}
+}
+
 func (spell *Spell) OutcomeMagicHitAndCrit(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
 	spell.outcomeMagicHitAndCrit(sim, result, attackTable, true)
 }
