@@ -22,32 +22,36 @@
 
 ## Method
 
-Only non-crit hits at level 60 with no resist or absorb count, deduplicated, each with the spell power of the
-paladin's casts around it, against targets with no debuff that raises the Holy damage they take. Paladins wearing spell
-damage against Undead and character-reports with Holy Shield or Seal of Fury hits, which come from another spec or a
-shield, are left out, and so is the Crusader's Wrath proc. Each hit is read as damage = M × (base + c × (logged spell
-power + s × Intellect)), the base and c from the game files: Hammer of Wrath 498 + 0.429, Exorcism 502 + 0.429 and
-Judgement of Righteousness 178.5 + 0.429. M is Vengeance, 3% a stack rebuilt at each hit from the paladin's own crits,
-times Two-Handed Weapon Specialization, Improved Seals on the judgement and Libram of Law. Intellect is the combatant
-info's, moved by the Intellect buffs' own aura events. Ranges are 95%, bootstrapped over paladins.
+Count only non-crit hits at level 60 with no resist or absorb, deduplicated. Count only hits against targets with no
+debuff that raises the Holy damage they take. Pair each hit with the spell power of the paladin's casts around it.
+Leave out paladins who wear spell damage against Undead. Leave out character-reports with Holy Shield or Seal of Fury
+hits, which come from another spec or a shield. Leave out the Crusader's Wrath proc.
 
-| Spell                      | Paladins |  Hits | Share of Intellect, M as read |
-| -------------------------- | -------: | ----: | ----------------------------- |
-| Hammer of Wrath            |       44 | 2,183 | 0.573 [0.562, 0.584]          |
-| Judgement of Righteousness |       43 | 2,018 | 0.584 [0.574, 0.592]          |
-| Exorcism                   |       17 |   406 | 0.564 [0.483, 0.602]          |
-| The three                  |       47 | 4,607 | 0.577 [0.567, 0.586]          |
+Read each hit as damage = M × (base + c × (logged spell power + s × Intellect)). Take the base and c from the game
+files. Hammer of Wrath has 498 + 0.429, Exorcism 502 + 0.429 and Judgement of Righteousness 178.5 + 0.429.
 
-A common error in M moves the three spells' shares apart, since their bases differ against their spell power. They
-agree at M times 0.996 [0.991, 1.000], where the share reads 0.596 [0.577, 0.614]. Hits after 05:12 UTC on 2026-12-05
-read 0.581 [0.566, 0.594] (23 paladins, 1,497 hits), and the share reads 0.56 to 0.58 at every Vengeance stack count
-from 0 to 5. Across paladins the extra spell power rises with Intellect at 0.555 [0.501, 0.594] a point, with an
-intercept of 5 [−3, 15] spell power. Rank 3's Hammer of Wrath reads 0.36 [0.23, 0.43] (3 paladins, 42 hits), where the
-rank gives 0.36.
+M is Vengeance times Two-Handed Weapon Specialization, Improved Seals on the judgement and Libram of Law. Vengeance is
+3% a stack, rebuilt at each hit from the paladin's own crits. Intellect is the combatant info's, moved by the Intellect
+buffs' own aura events. Ranges are 95%, bootstrapped over paladins.
 
-Paladins without the talent read 0.005 [−0.031, 0.048] on the same three spells (34 paladins, 1,387 hits; one more,
-about 335 spell power over on every spell, is left out), and −0.005 on Seal of Fury (93 paladins, 61,234 hits).
-Shares of 0.6 and 0.4 planted in those hits read back as 0.605 and 0.405.
+| Spell                      | Paladins |  Hits | Share of Intellect (s), M as read |
+| -------------------------- | -------: | ----: | --------------------------------- |
+| Hammer of Wrath            |       44 | 2,183 | 0.573 [0.562, 0.584]              |
+| Judgement of Righteousness |       43 | 2,018 | 0.584 [0.574, 0.592]              |
+| Exorcism                   |       17 |   406 | 0.564 [0.483, 0.602]              |
+| The three                  |       47 | 4,607 | 0.577 [0.567, 0.586]              |
 
-Whether Intellect from buffs counts is not settled: the hits' buffs do not show Arcane Brilliance reliably, and
-leaving every buff's Intellect out reads about 0.57.
+The three spells' bases differ against their spell power, so a common error in M moves their shares apart. The three
+shares agree at M times 0.996 [0.991, 1.000], where the share reads 0.596 [0.577, 0.614].
+
+Hits after 05:12 UTC on 2026-12-05 read 0.581 [0.566, 0.594] (23 paladins, 1,497 hits). The share reads 0.56 to 0.58
+at every Vengeance stack count from 0 to 5. Across paladins, the extra spell power rises with Intellect at 0.555
+[0.501, 0.594] a point, with an intercept of 5 [−3, 15] spell power. Rank 3's Hammer of Wrath reads 0.36 [0.23, 0.43]
+(3 paladins, 42 hits), where the rank gives 0.36.
+
+Paladins without the talent read 0.005 [−0.031, 0.048] on the same three spells (34 paladins, 1,387 hits). One more
+paladin, about 335 spell power over on every spell, is left out. On Seal of Fury, paladins without the talent read
+−0.005 (93 paladins, 61,234 hits). Shares of 0.6 and 0.4 planted in those hits read back as 0.605 and 0.405.
+
+Whether Intellect from buffs counts is not settled. The hits' buffs do not show Arcane Brilliance reliably. If every
+buff's Intellect is left out, the share reads about 0.57.

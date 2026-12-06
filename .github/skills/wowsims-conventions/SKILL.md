@@ -82,6 +82,20 @@ These apply to every file and every piece of GitHub text, in Go and TypeScript a
 
 ## Plain prose
 
+Docs, rulings, evidence files and skill bodies follow three rules from Simplified Technical English (ASD-STE100):
+
+- **At most 25 words in a sentence that describes, 20 in one that tells the reader what to do.** Split a longer
+  sentence. When the split forces a choice the long sentence left open, such as which case takes which value, check
+  the code and write the answer.
+- **Put the condition first.** "If an area hits only some creature types, the cap counts only those enemies", not the
+  condition after the main clause.
+- **Write how-to text as commands.** "If a spell loops over the targets itself, call `CapAreaDamage` before its hits",
+  not "a spell that loops over the targets calls …".
+
+A split must not add a "Thus" or "Also" to tie the parts back together, and must not grow a short comment: how much a
+comment holds stays `wowsims-comments`. The header lines of an evidence or ruling file (Claim, Sources, Game build and
+the rest) keep the shape their folder's `README.md` gives them; the Claim stays one sentence.
+
 Every comment, doc line, test message, commit message and PR text a change adds or rewrites gets this pass before it
 is committed or posted. Run the `humanizer` skill over them. When the harness does not know that skill, run
 `npm run skills:install`, which installs it for the agents on this machine, and load it; only without network
