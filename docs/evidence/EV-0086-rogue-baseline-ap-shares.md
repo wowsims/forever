@@ -144,9 +144,10 @@ the switch on the new base. It reads (new base + old part) / (old base + old par
 | Rupture, 4 combo points    | 57 / 17 casts       | 1.175          | 1.113      | 1.174      |
 | Rupture, 5 combo points    | 33 / 11 casts       | 1.174          | 1.115      | 1.175      |
 
-- Every ratio, except the three rogues of Rupture in the reports: fits the base raise, and none fits the kept share.
-- Rupture: the combat log's 227 casts settle it. The Rupture ticks above the base, divided by Serrated Blades, read the
-  same from 3 to 5 combo points. These ticks read 29 to 31 before the switch and 35 to 36 after.
+- Every ratio fits the base raise and none fits the kept share. The three rogues of Rupture in the reports are the
+  exception.
+- Rupture: the combat log's 227 casts settle those three. The Rupture ticks above the base, divided by Serrated Blades,
+  read the same from 3 to 5 combo points. These ticks read 29 to 31 before the switch and 35 to 36 after.
 
 The count reads the raise alone, not the base shares.
 

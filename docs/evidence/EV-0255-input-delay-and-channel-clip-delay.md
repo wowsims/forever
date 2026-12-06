@@ -16,8 +16,9 @@ The input delay of two consecutive actions A and B on the GCD is B's start minus
 start plus the GCD and A's hardcast end. The GCD is the nominal 1.5 s or 1 s scaled by the haste the player's own
 instant start-to-starts show in the run. A gap is left out when any of these holds:
 
-- The player lacked the resource for B, moved over 1 yd or changed target.
-- A cast was cancelled, someone died or the fight changed between the two.
+- The player lacked the resource for B.
+- Between the two, the player moved over 1 yd or changed target, a cast was cancelled, someone died or the fight
+  changed.
 - The gap ran over 1 s.
 
 Each player gives at most 400 gaps per spec. Of 795,566 gaps, 69% are under 50 ms: queued casts. The numbers below leave

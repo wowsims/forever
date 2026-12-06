@@ -205,8 +205,9 @@ zpvfR1gAaKmbWTMy
 ### Per pet
 
 Each pet counts as one across its fights and reports, by its owner, its name and its creature. Count the decisions above
-with Bite and Claw both castable. The cast falls within 120 ms of a whole number of 0.8 s steps after the pet's last.
-Take only fights where the pet cast Claw 10 times or more and Bite 3 times or more, so that neither autocast was off.
+with Bite and Claw both castable. A cast is on the steps when it falls within 120 ms of a whole number of 0.8 s steps
+after the pet's last. Take only fights where the pet cast Claw 10 times or more and Bite 3 times or more, so that
+neither autocast was off.
 
 The owners of two pets cast Bite and Claw by hand. For those two pets:
 

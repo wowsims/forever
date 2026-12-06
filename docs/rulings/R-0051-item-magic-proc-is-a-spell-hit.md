@@ -7,9 +7,9 @@
 - Pull request: #1135
 - Evidence: EV-0149, EV-0161, EV-0226
 
-If the shared builders build an item, enchant or set proc's spell from its row, the spell deals damage as a spell of its
-own. The builders cover `NewSpellDataDamageProc`, a set bonus proc, a consumable's combat spell and an absorb's break
-damage. If the spell has the magic defense type, it takes `ProcMaskSpellDamage`, whether a weapon proc or an equip
+The shared builders build an item, enchant or set proc's spell from its row. They cover `NewSpellDataDamageProc`, a set
+bonus proc, a consumable's combat spell and an absorb's break damage. Such a spell takes `ProcMaskSpellDamage` when it
+has the magic defense type and deals its damage as a spell of its own. That holds whether a weapon proc or an equip
 proc cast it.
 
 The spell keeps `SpellFlagProc`, so a listener on spell damage hears it only if the listener can proc from procs.

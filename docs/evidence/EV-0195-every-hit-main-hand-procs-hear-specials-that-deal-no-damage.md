@@ -55,7 +55,7 @@ Justice's Disarm on 251 triggers is the exception. Force Imbued Gauntlets reads 
 - 9 points on Taunt.
 - 79 points on Revenge.
 
-These readings are the white swings its wide window catches, not a proc of its own.
+The Sunder Armor and Rend readings are the white swings its wide window catches, not a proc of its own.
 
 Ironfoe is both rolled and an extra attack, so these counts do not tell which of the two keeps it off. Hand of Justice
 is both as well.
@@ -67,6 +67,9 @@ The same count on the rogue wearers of Iceblade Hacker, in the fights whose gear
 - Garrote 93.9 / 12.1 (33).
 - Kidney Shot 68.2 / 9.1 (22).
 - Rupture 73.3 / 20.0 (15).
+
+Against those, Sinister Strike and Eviscerate read:
+
 - Sinister Strike 78.3 / 25.3 (3,152).
 - Eviscerate 66.4 / 11.5 (547).
 

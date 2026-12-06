@@ -5,7 +5,7 @@
 - Pull request: #316, #539
 - Evidence: not needed: a repo process rule
 
-Put a hand-written item effect in the folder of the classes that can use it:
+Where a hand-written item effect lives depends on the classes that can use it:
 
 - Put an effect only one class can use in `sim/<class>/item_<kind>.go` (sets, librams, idols, totems, trinkets,
   weapons).

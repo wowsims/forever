@@ -39,9 +39,9 @@ cast fits 2.
 
 The stack sample is small. A ground tick counts here when no other cast or damage of the mage falls within 25 ms of it.
 16 such ticks did not end the buff. Each added one stack for each enemy it landed on, all within 60 ms. Three of them
-were single-target ticks the enemy was immune to, and they added none. The 10 windows have a landed tick at least 100 ms
-before the end. In 9 the last stack is 1 plus the window's landed Fire hits, ticks included. Left without the ticks, the
-count fits none.
+were single-target ticks the enemy was immune to, and they added none. 10 windows have a landed tick at least 100 ms
+before the end. In 9 of these, the last stack is 1 plus the window's landed Fire hits, ticks included. Left without
+the ticks, the count fits none.
 
 ## Reports
 

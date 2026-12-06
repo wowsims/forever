@@ -16,8 +16,8 @@
   to 2026-11-27 reports
 - Later count: the melee abilities that deal no damage, §Count of the 2026-11-14 to 2026-12-02 reports
 
-Combat logs after the hotfix of 2026-11-13. Logs before the hotfix gave a rule for abilities that rolled the totem.
-An ability rolled it only where its row requires a main-hand weapon or goes off on the next swing.
+Combat logs after the hotfix of 2026-11-13. The rule for which abilities rolled the totem came from logs before the
+hotfix. An ability rolled it only where its row requires a main-hand weapon or goes off on the next swing.
 
 | Hit                                              | Rolls the totem                                      |
 | ------------------------------------------------ | ---------------------------------------------------- |
@@ -104,11 +104,12 @@ Windfury Weapon hit after the swing cannot.
 A triggered hit's row therefore keeps the units with no Windfury Totem hit before the triggered hit's time plus 20 ms.
 The row counts a Windfury Totem hit 20 ms or more after the triggered hit.
 
-The same split on plain white swings has a median lag of 30 ms. It finds such a late hit on 0.4% of paladins' swings and
-0.6% of shamans'.
+Plain white swings have a median lag of 30 ms. At that lag, the same split finds such a late hit on 0.4% of paladins'
+swings and 0.6% of shamans'.
 
-The 20 ms split also drops the totem hits that log under 20 ms after the seal hit. They are 8% to 12% of a white
-swing's totem hits. So the Seal of Command row reads a little low. Split at 12 ms, that row reads 360 of 2,007 (17.9%).
+The 20 ms split also drops the totem hits that log under 20 ms after the seal hit. On a white swing, 8% to 12% of the
+totem hits log that early. So the Seal of Command row reads a little low. Split at 12 ms, that row reads 360 of 2,007
+(17.9%).
 
 A white swing and its seal hit together bring a Windfury Totem hit on 777 of 2,424 (32.1%). One roll on each at the
 white chance would give 34.3%.
@@ -349,8 +350,8 @@ A parent stands alone when none of these falls near it:
 In the first item, Windfury Totem hits and the parent's own events do not count.
 
 Count a parent as under the totem when the player logs another Windfury Totem hit (8516, 10608, 10610 or 27621) within
-10 s of it. That hit falls outside the 110 ms after the parent. A parent procs when a Windfury Totem hit of the player
-logs up to 110 ms after the parent.
+10 s of it. The other hit must fall outside the 110 ms after the parent. A parent procs when a Windfury Totem hit of
+the player logs up to 110 ms after the parent.
 
 Count a player once in each report for the players columns. A run logged in two reports counts in both.
 

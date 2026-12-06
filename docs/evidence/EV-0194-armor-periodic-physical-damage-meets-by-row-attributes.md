@@ -75,7 +75,8 @@ No count here measures these spells:
 
 - Flesh Piercer's Rend 18078, whose ticks are too small for a tenth of the armor to show
 - Gutwrencher's Rend 1294426, in no report after 2026-11-21
-- the hunter's Lacerate 24118 to 24120 and 1299332, in no report, which sets only that bit in a class family
+- the hunter's Lacerate 24118 to 24120 and 1299332, in no report, which sets only Attributes[0] 0x40000 in a class
+  family
 - Loose Clearcutter Blade 1310167, which sets neither bit
 - Death Mark and Lacerating Strikes, whose payouts already met armor and skip it
 

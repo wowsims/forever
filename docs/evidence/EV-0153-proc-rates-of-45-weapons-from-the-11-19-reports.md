@@ -46,8 +46,8 @@ The following roll nothing:
 Shank hits are left out.
 
 The count leaves out Execute and Judgement of Command, which it takes as two rolls. It leaves out Mongoose Bite and
-Mocking Blow, whose few hits do not settle whether they roll once or twice. Their hits count as no roll. Every proc from
-20 ms before one of them to 50 ms after it is dropped.
+Mocking Blow, whose few hits do not settle whether they roll once or twice. The hits of all four count as no roll. Every
+proc from 20 ms before one of them to 50 ms after it is dropped.
 
 A proc that lands on the target logs almost never on a killing blow. Over the 45 weapons #1108 counted, 3.7% of the
 white swings that leave the target alive are followed by a proc. For the killing ones the share is 0.7%. A proc that

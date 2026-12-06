@@ -111,9 +111,9 @@ sim's swing for that attack power (EV-0073).
 | 12-06 00:00 on             | not orc | 13             | 4,386       | 1364              | 52.5 | 0.980         |
 
 The sim's line runs a little high at low attack power, which is the last window's gap: its other hunters' hawks carry
-180 less. With the attack power taken out by the reports themselves, a line runs through the 70 other hunter reports
-(22,533 hits, 67 hunters). The 66 orc hunter reports (20,441 hits, 61 hunters) read 0.999 of it, 0.997 to 1.001 at 95%
-over hunter reports. Command's 5% would read 1.050.
+180 less. With the attack power taken out by the reports themselves, a line is fitted through the 70 other hunter
+reports (22,533 hits, 67 hunters). The 66 orc hunter reports (20,441 hits, 61 hunters) read 0.999 of it, 0.997 to 1.001
+at 95% over hunter reports. Command's 5% would read 1.050.
 
 Orc hunters' reports (65):
 
@@ -174,17 +174,16 @@ amounts rise by 1.2 with the creature damage change of 2026-12-01 about 22:00 UT
 - Why the first player summon's two Flame Breaths logged nothing on Servant of Razelikh, which was in the cone by
   position and facing. The second summon's Flame Breath hit Darkmaster Gandling.
 - Every dragonling amount on Darkmaster Gandling reads 2 to 3 lower before mitigation than on the first summon and on
-  Rezznik's:
+  Rezznik's. The sim keeps the game files' amounts:
     - 113 against 115.
     - 303 against 305.
     - 77 against 79 to 81.
-- The sim keeps the game files' amounts.
 - The cast timers rest on two player summons and on Rezznik's dragonlings. Both player summons reached 3 stacks in their
   60 s. Most of Rezznik's dragonlings die within 9 s.
-- Rezznik's spells miss players 47 times in 70, far over a level 60 caster's:
+- Rezznik's spells miss players 47 times in 70, far over a level 60 caster's. His dragonling's hit is not carried over to
+  the player's:
     - Flame Buffet: 30 of 44, with 3 more fully resisted.
     - Flame Breath: 17 of 26.
-- Rezznik's dragonling's hit is not carried over to the player's.
 - One owner level: the spell amounts are the same on the player's level 60 dragonling and on Rezznik's. So whether they
   follow the owner's level or a fixed 60 is not measured.
 - Whether two owners' dragonlings on one target share one debuff and its 5 stacks is not measured. The sim gives them

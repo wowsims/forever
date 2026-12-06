@@ -228,7 +228,7 @@ Judgement of the Crusader landing, each with its Judgement cast, hold no proc. S
 judgements roll.
 
 The next table covers Crusader (Holy Strength 20007) and Windfury Totem hits off a lone Judgement of Command after the
-switch. It reads the 589 report streams with a paladin from 2026-11-24 12:41 UTC on. They hold 760 paladin runs, and a
+switch. It reads the 589 report streams with a paladin from 2026-11-24 12:41 UTC on. They hold 760 paladin runs once a
 run a player logged twice counts once. There is no weapon filter, and each run's own lone white swings are the
 reference. Crusader takes runs with 100 lone white swings and the enchant seen. Windfury Totem takes runs with 20 lone
 white swings with the totem in range. In range means another Windfury Totem hit of the paladin within 5 s outside the
@@ -279,8 +279,8 @@ roll):
 
 ## The strike chain
 
-Lone white swings of each weapon with two procs, against the count a chained strike rolling once more at the
-weapon's own chance would give. Paladins and druids in a form are left out (`chain_out.md`):
+The table counts lone white swings of each weapon (`chain_out.md`). Paladins and druids in a form are left out. It sets
+the swings with two procs against the count a chained strike rolling once more at the weapon's own chance would give:
 
 | Weapon                  | Proc             | Hand      | Wearers | Lone whites | With a proc | With two | A chain would give |
 | ----------------------- | ---------------- | --------- | ------: | ----------: | ----------: | -------: | -----------------: |

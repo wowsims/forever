@@ -67,7 +67,7 @@ The all-hits count reads 10% above the lone units. Procs land beside rolls the t
 - Windfury Totem hits
 - harmful casts with no damage
 
-Which of these roll is not settled. On rogues' lone units, these procs it:
+Which of these roll is not settled. On rogues' lone units, these proc it:
 
 - Distract: 111 of 1,145 times (a debuff on every mob in its area).
 - Slice and Dice: 71 of 3,157.

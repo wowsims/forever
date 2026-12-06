@@ -19,7 +19,7 @@ logs.
 | The same with Aspect of the Hawk | about 882                 | 1325                          | 1060              |
 
 - The swing is a roll plus 2.5/112 of the hawk's attack power, 112 attack power a point of dps (§Count of the
-  2026-12-04 reports). The swing carries Unleashed Fury 5/5 and Focused Fire 2/2, which reach the hawks. §Hawk swing
+  2026-12-04 reports). The fit holds with Unleashed Fury 5/5 and Focused Fire 2/2, which reach the hawks. §Hawk swing
   gives the roll's share of the creature dps. At level 48 the roll spanned 22% either side of its mean.
 - The hawk's attack power is 80% of the owner's attack power as the log shows it. The owner's logged attack power is
   the ranged attack power plus a weapon part (§The weapon part of the owner's attack power). The part reads 7 with no
@@ -151,8 +151,7 @@ dps over 2.5 s, 23.1, plus 2.5/112 of the attack power.
 | y41acAtRrmbTpCM6                | 316         | 1258                    | 49.6                   | 46 to 54               | 0.969         |
 
 Over the 1,421 hits from 18:52:30 on, the hit less 2.5/112 of the attack power is 0.150 of the creature dps over 2.5 s.
-The 2nd to 98th percentile is 0.121 to 0.179. That is the roll of §Hawk swing. A free fit over the same hits gives 17.5
-
-- 0.0256 a point of attack power. Its slope rests on the one report at 1,258 attack power, as the others sit at 1,529
-  to 1,859. The hawk's attack power is 0.800 of the owner's logged attack power (median over TVX4xyNm6HBMJcn1's 726
-  swings).
+The 2nd to 98th percentile is 0.121 to 0.179. That is the roll of §Hawk swing. A free fit over the same hits gives
+17.5 + 0.0256 a point of attack power. Its slope rests on the one report at 1,258 attack power, as the others sit at
+1,529 to 1,859. The hawk's attack power is 0.800 of the owner's logged attack power (median over TVX4xyNm6HBMJcn1's 726
+swings).

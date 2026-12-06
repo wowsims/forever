@@ -52,15 +52,15 @@ k(A to B) over k(B to A) reads:
 
 The square root of k(A to B) times k(B to A) is what the copy keeps once both targets' armor
 cancels. It is 0.897 over the 969 pairs. It is 0.896 on the 805 pairs before 2026-11-24, when armor debuffs did nothing,
-and 0.895 from 2026-11-25. It holds on each of these:
+and 0.895 from 2026-11-25. It holds at 0.86 to 0.90 on each of these:
 
-- Every report date from 2026-11-10 to 2026-11-27: 0.86 to 0.90.
+- Every report date from 2026-11-10 to 2026-11-27.
 - Armor multipliers 0.5 to 0.8.
 - Levels 30 to 60.
 - Every main-hand and off-hand weapon type.
 - Every hit that brings a copy (Melee 0.899, Sinister Strike 0.894, Kick 0.897, Eviscerate 0.895, Shank 0.909).
 
-The median absolute deviation is:
+The median absolute deviation is largest between rogues:
 
 - 0.056 between rogues' medians
 - 0.034 between target pairs of one rogue

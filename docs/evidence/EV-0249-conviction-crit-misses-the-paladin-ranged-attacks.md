@@ -47,4 +47,5 @@ At 3/3 the gap holds on every day of the count:
 
 - Hammer of Wrath: 5.2 to 5.8.
 - Judgement of Righteousness and Fury: 5.3 to 5.6.
-- Judgement of Command: -0.4 to 0.
+
+Judgement of Command shows no gap on any day: -0.4 to 0.

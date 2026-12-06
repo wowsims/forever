@@ -75,8 +75,8 @@ target at a time per caster".
 
 ## Vampiric Embrace
 
-A trigger is a priest damage event with no other priest damage within 100 ms either side. Its target carries the
-priest's Vampiric Embrace debuff 15286. A trigger heals when a self heal 15290 lands 0 to 40 ms after it.
+A trigger is a priest damage event on a target that carries the priest's Vampiric Embrace debuff 15286. No other
+priest damage falls within 100 ms either side of it. A trigger heals when a self heal 15290 lands 0 to 40 ms after it.
 
 | Ability                          | School     | Triggers | Self heals | Self heal / damage |
 | -------------------------------- | ---------- | -------: | ---------: | -----------------: |

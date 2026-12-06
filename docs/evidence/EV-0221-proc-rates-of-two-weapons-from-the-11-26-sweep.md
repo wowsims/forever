@@ -29,7 +29,7 @@ and EV-0156's rolls wherever their rate does not read apart from the other class
 check, which each weapon's section gives. A check's "paladins in" read adds the paladins' lone units at their rate, on
 as many rolling hits per lone unit as the other wearers'. The count makes no cut for the 2026-11-23 hotfix. Its note
 reads "Fixed an issue where a few spells and abilities were causing more weapon procs than intended". EV-0186 cut at
-2026-11-24 01:00 UTC instead, and 66 of its reports start after that time.
+2026-11-24 01:00 UTC instead. 66 of this count's reports start after that time.
 
 Scripts and inputs, in `forever-sweep-auto`: the run `runs/2026-11-26-1757`, whose `results.json` (`analyze.py`
 version 19, cache `cache_v18`) holds each weapon's count. The rate is each result's `all_hits`, matched on item and

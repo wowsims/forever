@@ -30,7 +30,8 @@ rank is a flat split over the targets it lands on.
 The flats 178, 203 and 229 are not 4.45 a level, and 62 and 80 are not 1.5 a level. So no rank's flat follows from the
 ones below it.
 
-Heroic Strike Rank 8 makes its damage plus 145 threat, times the stance, where Rank 4's 2.5 a spell level would give 140. Its windows come from levels 58 (1.60.1.70888, 16 windows) and 59 (1.60.1.70938, one), in Defensive Stance with
+Heroic Strike Rank 8 makes its damage plus 145 threat, times the stance, where Rank 4's 2.5 a spell level would give
+140. Its windows come from levels 58 (1.60.1.70888, 16 windows) and 59 (1.60.1.70938, one), in Defensive Stance with
 Defiance, and from level 60. For level 60, §Count of the 2026-11-24 to 2026-11-26 logs gives the builds.
 
 A window is the threat the warrior's threat log gained over one landed Heroic Strike Rank 8 hit. The hit is matched by
@@ -67,8 +68,8 @@ The whole-point flat, y − round(2.16 x damage), reads:
 
 round(2.16 x 145) is 313, and 140 would read 302, which no window does.
 
-Of the 16 windows on a single mob, 14 lie within 10 of the median. They read the same way: median 144.71, and 145 exact
-on 5 by the first form and 8 by the second.
+The 16 windows on a single mob read the same way. Their median is 144.71, and 145 is exact on 5 by the first form and
+8 by the second. Of them, 14 lie within 10 of the median.
 
 At level 60, 7 windows read 145.07 [144.91, 145.80]. These windows may also hold other measured abilities. 145 is exact
 on 3 by the first form and 4 by the second, 146 on 1 and 2, and 140 on none. Together, the 22 windows read 145 exact on

@@ -160,8 +160,8 @@ At 5 points, 841 of the gains fall in the later window and 173 at the cast. The 
 Level 60 mages with 5 points gain on 10.0% of 693,366 Arcane Explosions at rank 6 over the whole count. So the cast's
 8.76% sits under one roll at the talent's chance. Not explained.
 
-The roll is not one for each enemy. Casts of ranks 5 and 6 by level 60 mages before 2026-12-01 01:00 UTC gain in the
-later window. By the enemies the first tick hits, the share of one roll at 2% a point reads:
+The roll is not one for each enemy. Take casts of ranks 5 and 6 by level 60 mages before 2026-12-01 01:00 UTC. By the
+enemies the first tick hits, their gains in the later window read as a share of one roll at 2% a point:
 
 - No enemy hit: 0.75 (2,866 casts).
 - 1 enemy: 0.78 (2,949).

@@ -143,7 +143,7 @@ talent ranks. It includes only rogues with 200 or more cast melee abilities.
 | main hand only | 189 / 6,774 (2.79%) | 0 / 296              | 834 / 25,577 (3.26%) | 839 / 59,833 (1.40%)     | 187 / 213.2                          |
 | off hand only  | 0 / 2,428           | 0 / 72               | 0 / 10,542           | 458 / 23,923 (1.91%)     | -                                    |
 
-If the proc is on the main hand only, dual-wield Windfury hits read 0.86 to 0.88 of the cast chance:
+With the proc on the main hand only, dual-wield Windfury hits read 0.86 to 0.88 of the cast chance:
 
 - Hack and Slash: 187 against 213.2.
 - Thrash Blade on these streams: 160 against 185.5.

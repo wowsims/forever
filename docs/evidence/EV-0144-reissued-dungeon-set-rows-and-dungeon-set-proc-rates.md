@@ -30,7 +30,7 @@ A wearer is a player whose gear snapshot in the log holds enough pieces of a set
 dungeon set 1 and 4 of a reissued dungeon set 2. A fight is cut at each gear snapshot, and a stretch counts while the
 latest snapshot holds enough pieces. Count a run that two reports hold, logged or uploaded twice, once. Where two
 reports show one player over the same stretch of time, keep the report with more events. A proc is an event of the
-proc's spell on the wearer, such as an aura applied or refreshed, a heal or a resource gain. Count one proc once when it
+proc's spell on the wearer: an aura applied or refreshed, a heal or a resource gain. Count one proc once when it
 logs several events within 50 ms. Group the wearer's own damage, heal and cast events, and the hits the wearer takes,
 where less than 40 ms apart. Credit a proc to the nearest group, from 300 ms before it to 60 ms after it.
 
@@ -142,9 +142,10 @@ reports backs it for rage and for free casts, on lone casts:
 
 - In a bear form, no 27782 follows Demoralizing Roar (0 of 8,089), Growl (0 of 3,692) or Challenging Roar (0 of 419).
 - No 27782 follows Barkskin (0 of 4,950 in any form).
-- Faerie Fire costs mana in caster form and nothing in Cat Form or Dire Bear Form (3025 and 9635 take all of its
-  cost). It rolls like any spell in a form. 27782 follows 530 of 21,914 lone casts in a bear form (2.42%) and 37 of
-  1,673 in Cat Form (2.21%). An instant at 1 a minute on 1.5 s gives 2.5%.
+
+Faerie Fire costs mana in caster form and nothing in Cat Form or Dire Bear Form (3025 and 9635 take all of its cost).
+It rolls like any spell in a form. 27782 follows 530 of 21,914 lone casts in a bear form (2.42%) and 37 of 1,673 in Cat
+Form (2.21%). An instant at 1 a minute on 1.5 s gives 2.5%.
 
 Shapeshifts, Frenzied Regeneration and Shifting Power roll nothing. That is an owner ruling of 2026-11-25, which §Count
 of the 2026-11-13 to 2026-11-30 Nature's Bounty reports backs. It holds though a shift and Shifting Power cost mana and

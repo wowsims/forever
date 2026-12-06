@@ -17,9 +17,9 @@
 Count a Clearcasting gain (`SPELL_AURA_APPLIED` of 16246) against a Lightning Bolt's impact. The gain must land from 5
 ms before to 30 ms after the bolt's damage line. Require no own cast line between the impact and the gain, and
 Clearcasting down before the impact. An overload follows when the overload row of the bolt's rank hits the same target
-within 3 s. No other bolt impact on that target falls between. The level 49 log writes the gain in the impact's ms. The
-level 60 log writes it 5 to 25 ms after the bolt's damage line. Its gains from own casts share the cast's ms, so a 5 ms
-window there counts 1 of 178.
+within 3 s. It counts only when no other bolt impact on that target falls between. The level 49 log writes the gain in
+the impact's ms. The level 60 log writes it 5 to 25 ms after the bolt's damage line. Its gains from own casts share the
+cast's ms, so a 5 ms window there counts 1 of 178.
 
 | Log                  | Gain at the impact, overload follows | Gain at the impact, no overload |
 | -------------------- | ------------------------------------ | ------------------------------- |

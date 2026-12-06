@@ -8,8 +8,8 @@ the rulings it owns, and the spelldata hover shows the file over its id.
 ## Ids
 
 - An id is `R-` and four digits, and the file is `R-0042-<slug>.md`. Take the next free number.
-- An id is never reused or renumbered. When a newer rule replaces one, keep the old file. Add a `Replaced by: R-0057`
-  line under its title. Move every citation to the new id.
+- An id is never reused or renumbered. When a newer rule replaces one, keep the old file and add a `Replaced by: R-0057`
+  line under its title. Then move every citation to the new id.
 - A comment at code that follows a ruling may cite its id after the rule, as in `(R-0042)`. It may cite the id as a
   topic instead: `// Creature type caps in R-0058.`
 

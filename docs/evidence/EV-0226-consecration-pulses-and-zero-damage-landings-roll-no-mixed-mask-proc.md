@@ -58,9 +58,9 @@ read below the trigger's 15%. Within 60 s after a shock, an isolated white swing
 times in 84,290 (14.3%). The rate runs from 14.7% at 3 to 4 s to 13.3% at 20 to 60 s. 15 of the 48,906 gaps between two
 shocks under 6 s are shorter than 2.75 s. The zero readings stand against the landed hits of the same stretches.
 
-Instant Poison and Fiery Weapon land with the weapon hit that casts them, so few of their hits pass alone. A white
-swing with one other landed hit beside it shows whether that hit rolls too. The swing is past the cooldown and within
-60 s after a shock. A second roll beside the swing reads about 27.75% (1 − 0.85²).
+Instant Poison and Fiery Weapon land with the weapon hit that casts them, so few of their hits pass alone. Take a
+white swing past the cooldown and within 60 s after a shock, with one other landed hit beside it. It shows whether that
+hit rolls too. A second roll beside the swing reads about 27.75% (1 − 0.85²).
 
 ## The Eyeball
 

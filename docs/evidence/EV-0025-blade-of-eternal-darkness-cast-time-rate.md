@@ -131,9 +131,9 @@ instant.
 Hellfire's channel fires Hellfire Effect 11682 at every enemy nearby each second. Its 3027 hits on enemies over 106
 channels procced nothing. At 4.5% a hit, about 125 procs were predicted once the 0.1 s cooldown is counted. Hellfire
 Effect's row lacks the Not a Proc attribute, so it is a spell fired as a proc. Arcane Missiles' missiles 10274 and
-25346 carry that attribute. Their channel's periodic aura fires them each second, as it does Hellfire Effect.
-Flamestrike's periodic spell 1279990 carries that attribute too. The missiles and Flamestrike's periodic spell both
-proc it on the mage reports.
+25346 carry that attribute. Their channel's periodic aura fires them each second, as Hellfire's channel fires Hellfire
+Effect. Flamestrike's periodic spell 1279990 carries that attribute too. The missiles and Flamestrike's periodic
+spell both proc it on the mage reports.
 
 ## Count of the 2026-11-11 to 2026-12-01 reports
 
@@ -150,9 +150,9 @@ An Arcane Missiles channel logs nothing as it starts. Each missile logs a cast a
 channel is a run of two or more missile casts no more than 1.1 s apart. EV-0098 times the start of a channel. The start
 sits 1 s before the first missile, or 0.5 s before it when the missiles come under 0.75 s apart (Missile Barrage). Count
 a start when the mage has no landing, heal or other cast of its own in the 1.5 s before the first missile. A start procs
-when the proc logs 1.4 s to 0.1 s before the first missile. No landing of the mage may fall in the 60 ms before it.
-Count a missile when no other landing of the mage comes within 400 ms of it. A missile procs when the proc logs within
-60 ms after it. Count each wearer's whole report, not only the fights its combatant info shows the item in. Count a
+when the proc logs 1.4 s to 0.1 s before the first missile. No landing of the mage may fall in the 60 ms before that
+proc. Count a missile when no other landing of the mage comes within 400 ms of it. A missile procs when the proc logs
+within 60 ms after it. Count each wearer's whole report, not only the fights its combatant info shows the item in. Count a
 report's repeated events once. Time a proc by Engulfing Shadows' mana gain, which logs at the roll. Leave out the bolt's
 damage, which lands later.
 

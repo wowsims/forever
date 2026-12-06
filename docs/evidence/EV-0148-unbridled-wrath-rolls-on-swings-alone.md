@@ -109,5 +109,5 @@ The same log's procs on hits taken, counted in the instances:
 | Shield Specialization 5/5, rage                     |  2,145 | 2,108 blocks of swings and abilities, full and partial; ranged attacks left out |
 | Shield Spike, Girdle of Extracted Answers (1308777) |  2,086 | 2,100 blocks of swings and physical abilities, full and partial                 |
 
-Each fires on about every hit of its kind. Shield Spike's hits come as little as 0 s apart, with 487 gaps under 1 s. Its
-row states a 5 s cooldown.
+Each fires on about every hit of its kind. Shield Spike's hits come as little as 0 s apart, with 487 gaps under 1 s.
+Yet its row states a 5 s cooldown.

@@ -24,7 +24,7 @@
 | Sunder Armor Rank 3: 117 + 0.05 x sheet attack power      | 125 windows                                                   |
 | Heroic Strike Rank 5 flat threat (2.5 a spell level)      | +80.5 [79.6, 81.5], n 6                                       |
 
-This file measures these ranks: Rend Ranks 4 and 5, Thunder Clap Rank 4 and Revenge Ranks 3 and 4 for the threat.
+This file measures the threat of Rend Ranks 4 and 5, Thunder Clap Rank 4 and Revenge Ranks 3 and 4. The other ranks:
 
 - Rend Rank 2 and Thunder Clap Rank 1 come from the levels 13 and 14 logs (EV-0019).
 - Rend Ranks 1, 3 and 6 and Thunder Clap Ranks 2, 3, 5 and 6 are in EV-0203, and Revenge Rank 5's threat in EV-0204.

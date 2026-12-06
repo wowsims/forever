@@ -140,9 +140,9 @@ Wand Shoot spans too few speeds to tell a rate per minute from a flat chance.
 
 ## Auto Shot and haste
 
-Hunters shot faster than their bow's speed. Three in four Auto Shots came 10 to 50% faster. Each of 2,415 Auto Shots
-fired in an unbroken string came 0.5 to 1.15 times the bow's speed after the one before. Over those shots, three models
-fit equally well, within 0.2 of each other in log-likelihood:
+Hunters shot faster than their bow's speed. Three in four Auto Shots came 10 to 50% faster. An unbroken string is a
+run of Auto Shots each 0.5 to 1.15 times the bow's speed after the one before. Over 2,415 Auto Shots fired in such
+strings, three models fit equally well, within 0.2 of each other in log-likelihood:
 
 - A rate on the bow's speed: 2.54 PPM, 95% 2.27 to 2.82.
 - A rate on the hasted interval: 3.06 PPM, 95% 2.74 to 3.40.

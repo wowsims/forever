@@ -44,9 +44,9 @@ About one fresh-Shank poison hit in seven reads in the 0.8 to 1.12 band, against
 The rest are not explained.
 
 The chance is counted per Shank. A stream's odd-numbered Shanks pick the streams whose off hand carries Instant Poison.
-Such a stream needs 10 Shanks or more. At least 0.15 of them have an Instant Poison event on the Shank's target 0 to 50
-ms after. Even-numbered Shanks are counted: fresh Shanks in the streams that show Venom, and every Shank in the rogue
-streams that show none. Full resists and the Shanks that put no Venom up stay in the counts.
+Such a stream needs 10 Shanks or more. It also needs an Instant Poison event on the Shank's target 0 to 50
+ms after at least 0.15 of them. Its even-numbered Shanks are counted: fresh Shanks in the streams that show Venom, and
+every Shank in the rogue streams that show none. Full resists and the Shanks that put no Venom up stay in the counts.
 
 | Shanks counted                     | Streams | Shanks | With an Instant Poison | Share |
 | ---------------------------------- | ------: | -----: | ---------------------: | ----: |

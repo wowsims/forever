@@ -18,8 +18,8 @@
 - Pull request: #1267
 
 Warcraft Logs drops the negative resisted amount that Spell Piercing logs. So a bonus is a normal hit or tick with
-nothing resisted. Its damage is 1.1, 1.2 or 1.3 times the median of the same caster's other same-school hits on the same
-mob within 10 seconds. The match is within 2.5%. Count only mobs whose plain direct hits of that school show 3% or fewer
+nothing resisted, at 1.1, 1.2 or 1.3 times a median. That median is of the same caster's other same-school hits on the
+same mob within 10 seconds. The match is within 2.5%. Count only mobs whose plain direct hits of that school show 3% or fewer
 partial resists. A spell of two schools counts on mobs clean in both. The reading against the hit before resists was
 checked one to one on one report, cvRTFb1qhGBKNkCD. The check used a combat log of 1,425 hits from before the
 2026-11-19 hotfix. Every −10% or −20% hit of the combat log lands in the matching bin. No unpierced hit does. The

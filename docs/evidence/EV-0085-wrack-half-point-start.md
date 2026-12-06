@@ -16,8 +16,8 @@ An effect ticks on a grid set by when it landed: Corruption and Siphon Life ever
 - Count: §Count of the 2026-11-13 to 2026-11-27 reports
 
 Wrack cast one global cooldown after Siphon Life ticked its 1.5 s half point in 13 of 16 openers. In a chained opener,
-Wrack came 1.29 s after Siphon Life, just ahead of the 1.5 s half point. The half point ticked. Its ticks fell at 1.46,
-3.03, 4.47 and 5.94 s, and the target died at 7.23 s.
+Wrack came 1.29 s after Siphon Life, just ahead of the 1.5 s half point. The half point ticked. Siphon Life ticked at
+1.46, 3.03, 4.47 and 5.94 s, and the target died at 7.23 s.
 
 A channel that starts more than half a period after the effect's last tick does not tick at once. 24 of 25 such starts
 waited for the next point. The one that ticked started 0.045 s before a half point.

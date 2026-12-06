@@ -259,7 +259,7 @@ The totem's party aura (`A_MOD_DAMAGE_TAKEN` on Physical: 16, 22 and 30 off for 
 logs no event. So its cover is read from the totem's summon (10406, 10407, 10408). A summon counts when the report
 holds no Stoneskin Totem summon of any rank in the 125 s before it. For one NPC on one player, k is the summed amount
 over the summed unmitigated amount. It uses the NPC's normal white swings in the 20 s before the summon. They are 3 or
-more that deal damage, none blocked or absorbed in part, holding one ratio to rounding. The k is 0.6 at most.
+more that deal damage, none blocked or absorbed in part, holding one ratio to rounding. Only a k of 0.6 or less counts.
 
 Each such swing from 2 s to 20 s after the summon leaves k x unmitigatedAmount - amount over. The window ends at the
 shaman's next earth totem or the totem's death. The amount left over is:
@@ -283,8 +283,8 @@ places whose median swing loses the rank's amount to within a tenth. "At none" c
 times k of nothing. Rank VI runs wide, a quarter of its places above 1.86. What else moved those players' armor inside
 the window is not read. Neither is Guardian Totems (16258), which raises the amount.
 
-The 7 rank VI places have 5 or more swings before the summon and 6 or more after it. Those swings are within 3 damage
-of each other. The three places with the most swings:
+Seven rank VI places have 5 or more swings before the summon and 6 or more after it. Those swings are within 3 damage
+of each other. The three of these seven with the most swings:
 
 | Report, fight       | Summon  | NPC on                         | k     | Swings after | Left over           | 30 x k |
 | ------------------- | ------- | ------------------------------ | ----- | -----------: | ------------------- | -----: |
@@ -598,7 +598,7 @@ of them appear in the zone 3000 reports from 2026-10-08 to 2026-11-19.
 Gold-plated (1291908) takes 15 and Stoneform Shoulders (1298231) 60 off the next Physical hit and then go. The swing
 read is the one normal white swing within 30 ms of the buff's removal. It is alone on the player in those 30 ms and has
 nothing blocked or absorbed. Here k is the summed amount over the summed unmitigated amount of the same NPC's such
-swings with the buff down. Those swings fall within 60 s of the swing read. There are 3 or more of them, holding one
+swings with the buff down. Those swings fall within 60 s of the swing read. k needs 3 or more of them, holding one
 ratio to rounding. A swing logged in two reports counts once. Gold-plated's 2,597 swings come from 323 players in 322
 reports (2026-11-05 to 2026-11-19). Stoneform Shoulders' 100 come from 25 players in 25 reports (2026-11-14 to
 2026-11-19). U is the swing's unmitigated amount and F the buff's:

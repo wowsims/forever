@@ -33,8 +33,8 @@ Rolls and procs follow EV-0155 with these rules.
 - Sap and Death Mark landings roll nothing.
 - Shield Slam and Shield Bash roll equip procs, never weapon procs.
 - A proc that lands on two targets is two procs.
-- The hits within the window of a killing blow or a two-roll ability leave the count with their own procs. The window is
-  800 ms for a missile proc.
+- The hits within the window of a killing blow or a two-roll ability leave the count with the procs in that window. The
+  window is 800 ms for a missile proc.
 - A missile strike that lands late rolls its weapon again. The sim adds that chain itself, so all hits leave its chain
   procs out.
 - A missile proc's own side effects do not break a lone unit.

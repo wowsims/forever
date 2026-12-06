@@ -284,7 +284,7 @@ On units with no line of the weapon's proc, Fiery Weapon reads:
 The 14 are among the 119. Each unit with no white swing is a Holy Strike or a Judgement of Command. Four of these units
 have a seal's strike or a Windfury Totem hit beside the ability.
 
-This assumes that every roll has the same chance. In a unit with a white swing, the weapon proc belongs to the swing
+Assume that every roll has the same chance. Then in a unit with a white swing, the weapon proc belongs to the swing
 with a probability of one over the unit's rolls. Fitted by maximum likelihood on that split:
 
 - A landed weapon proc that a white swing cast: brings one more Fiery Weapon roll at 30% (9% to 53%).

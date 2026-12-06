@@ -104,9 +104,9 @@ Two more listeners that can proc from procs and hear spell hits roll on an item'
     row's 35%. So only the windows are used.
 
 - Flametongue and Frostbrand Attack: 37 Insight gains have only their hits in the 400 ms before them. Lone hits read 8
-  of 1,093. Insight's 45 s lockout thins the lone-hit reading. As precedents, Lightning Shield's orb rolls Revelation
-  (EV-0149), and Flametongue Totem's crits give Vengeance (EV-0226, R-0051). The sim follows them and lets an imbue's
-  hit roll Insight from its row's Can Proc From Procs. Insight itself is unmeasured.
+  of 1,093. Insight's 45 s lockout thins the lone-hit reading. The sim lets an imbue's hit roll Insight from its row's
+  Can Proc From Procs. Lightning Shield's orb rolls Revelation the same way (EV-0149), and Flametongue Totem's crits
+  give Vengeance (EV-0226, R-0051). Insight itself is unmeasured.
 
 ## Reports
 

@@ -40,7 +40,7 @@ Otherwise it goes to the last hit within 20 ms before it (8 procs). 16 procs fou
 - Rate: 1.05 PPM, observed
 
 All hits read 1.05 [0.96, 1.12]: 867 procs on 13,701 rolling hits, 6 wearers, 9 runs, in the main hand. The rate is all
-hits, which the one-hand white rate agrees with. Every wearer is a warrior.
+hits, which the one-hand white rate agrees with. The rate is observed, since every wearer is a warrior.
 
 - One-hand white: 0.89 [0.67, 0.98], 121 procs on 2,277 lone units, 6 wearers.
 - Specials: 1.06 [0.64, 2.26], 39 procs on 616 lone units, 5 wearers.

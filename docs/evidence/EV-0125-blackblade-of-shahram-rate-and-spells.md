@@ -90,6 +90,8 @@ equally often (p = 0.17). The weights 7:5:2:2:2:2 are a round ratio the owner ch
 - The reports on 70938, 70959 and 71037: p = 0.84.
 - Before and from 2026-11-23: p = 0.19.
 
+Shahram's hardcast and each spell read as follows:
+
 - The hardcast begins 917 to 2,570 ms after the summon, median 1,419 ms, 2nd to 98th percentile 1,017 to 1,804 ms.
   Of the 3,689 picks, 3,506 begin within 1,030 to 1,830 ms. It runs a median 1,003 ms, 2nd to 98th percentile 974 to
   1,058 ms.

@@ -161,7 +161,7 @@ what the hawks or tamed pets of hunters without expertise see on the same target
 Use it only where those hold 50 or more swings. A hunter in two reports that overlap in time counts once. Intervals are
 95%, from a bootstrap over characters.
 
-The first table holds hunters without expertise by their hit. The brackets after a count give its share and, after
+The first table holds hunters without expertise by their hit. The parentheses after a count give its share and, after
 the semicolon, the share that hunters with no hit see on the same targets. The owner's hit takes a hawk's misses,
 dodges and parries down by the same share. It takes as many points off them in all as it takes misses off the tamed
 pet's swings. This holds while the tamed pet still misses. The tamed pet's dodges do not move with hit. With no hit,

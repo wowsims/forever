@@ -211,9 +211,9 @@ Shadow Bolt takes the bonus: warlocks without gear piercing took none in 212 hit
 Vulnerability (17794) is in the logged amount and not in the hit before resists.
 
 §Count of the 2026-11-19 to 2026-11-23 reports ends at 2026-11-23 15:45 UTC. Until then, the warlocks' direct Shadow
-hits log at 1.2 and 1.32 times the hit before resists in these shares of 1,045 hits:
+hits log at 1.2 and 1.32 times the hit before resists in these shares:
 
-- Inside Improved Shadow Bolt's windows: 16.7% and 36.0%.
+- Inside Improved Shadow Bolt's windows: 16.7% and 36.0% of 1,045 hits.
 - Outside the windows: 2.0% and 1.1%.
 
 After that time, the shares inside the windows are 25.0% and 39.3% of 336 hits.
@@ -241,8 +241,8 @@ Incinerate, Shadowburn, Death Coil and Frost Shock take the bonus at about E:
 - Death Coil reads 1.28 of E before 2026-11-23 15:45 UTC (44 of 311, E 34.4) and 0.52 after (6 of 102, E 11.6). The two
   are apart at P 0.034 (Fisher). Pooled it reads 1.09 (P 0.30). Its leech heal is not tested.
 - Frost Shock reads 1.13 (P 0.29). Read against the hit before resists, the same Frost Shocks give 51 bonuses on 195 of
-  the 198 against 29.1 with the floor. Of the 198, 3 have no before-resists bin. The reason is that some shamans' hits of every
-  school run at +10% over the hit before resists for stretches, from a source not identified.
+  the 198 against 29.1 with the floor. Of the 198, 3 have no before-resists bin. The 51 run high because some shamans'
+  hits of every school run at +10% over the hit before resists for stretches. The source is not identified.
 
 All four are binary by their rows (Death Coil's E_HEALTH_LEECH is its damage, beside a fear aura on the target). On mobs
 with a resistance, in the streams of §Count of the 2026-11-07 to 2026-11-24 reports, no landed hit of these takes a
@@ -405,7 +405,7 @@ per spell. Mind Flay (above) and Drain Soul are binary, so their share does not 
 
 - Count: §Count of the 2026-11-19 to 2026-11-21 reports
 
-Landed hits here have 50 or more damage before the resist. Every partial resist on them lands on a 10% step up to 70%
+Take landed hits with 50 or more damage before the resist. Every partial resist on them lands on a 10% step up to 70%
 or on exactly 75%. None lies between steps or above 75%.
 
 | Step        | 10%   | 20%   | 30%   | 40%   | 50%   | 60%   | 70% | 75% |
