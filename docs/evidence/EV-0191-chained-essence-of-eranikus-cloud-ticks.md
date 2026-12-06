@@ -2,7 +2,8 @@
 
 - Claim: the cloud of Chained Essence of Eranikus (item 10455, use 12766) stays where it was made for 20 s and puts
   1300240 on every enemy inside it, 22 at once with no cap seen. Each enemy takes Nature damage every 2 s, 140 on level
-  58 and 60 enemies, from 2 s after the debuff goes on, with no spell power added. A tick crits on 2 of 262, for 1.5 times, well under the wearer's spell crit. The
+  58 and 60 enemies, from 2 s after the debuff goes on, with no spell power added. A tick crits on 2 of 262, for 1.5
+  times; the 2026-12-05 wearer's 134 ticks crit none at a 12% spell crit. The
   cloud's end takes the debuff just before the tenth tick, so an enemy inside from the start takes 9.
 - Sources: combat log `WoWCombatLog-112426_191754`, recorded by a level 60 rogue from 2026-11-24 19:17 to 23:25 UTC-5
   (2026-11-25 00:17 to 04:25 UTC). The item's wearer is a level 60 Enhancement shaman in the second of three

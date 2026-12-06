@@ -12,7 +12,8 @@
 - Later count: the raise of every share, §Count of the 2026-12-04 to 2026-12-05 reports
 - Later count: the Eviscerate, Garrote, Rupture, Deadly Poison and Instant Poison shares, §Count of the 2026-11-26 to
   2026-12-05 reports
-- Later count: the same shares in build 1.60.1.71309, §Count of the 2026-12-05 log
+- Later count: the Eviscerate, Garrote, Rupture, Deadly Poison and Instant Poison shares in build 1.60.1.71309,
+  §Count of the 2026-12-05 log
 
 The Rupture table is marked as estimated from in-game tests.
 
@@ -57,8 +58,8 @@ for this sword with the stone and 624 without. The per-stack amount is the slope
 | Third run, combat    | 58    | 810                      | 25.23     | 25.21                               | 1.001          |
 | Third run, subtlety  | 121   | 785                      | 25.74     | 24.99                               | 1.030          |
 
-The two large parts differ by 71 attack power and by 0.71 a stack, where a 0.0086 share a tick gives 0.61 and the same
-share spread over the 4 ticks gives 0.15, so the share is per tick and no multiplier sits on top of it. The ticks read
+The two large parts differ by 71 attack power and by 0.71 a stack, where a 0.0089 share a tick gives 0.63 and the same
+share spread over the 4 ticks gives 0.16, so the share is per tick and no multiplier sits on top of it. The ticks read
 0 to 3% over the formula, whose share comes from §Count of the 2026-11-26 to 2026-12-05 reports; this log alone gives
 (26.09 − 18) / 868 = 0.0093 a tick. At one stack the ticks read 1.3 under the formula and at five on it (24.4 against
 25.7 and 128.6 against 128.6 in the first run).
@@ -134,7 +135,7 @@ combo points, 29 to 31 before and 35 to 36 after. The count reads the raise alon
 - Game build: 1.60.1.71139, and 1.60.1.71309 from 2026-12-05 00:57 UTC; before and after the switch as the method
   marks each session
 - Date: 2026-11-26 to 2026-12-05
-- Pull request: #1415, read again in #1431 with each hit taken half a point over its logged amount before armor
+- Pull request: #1415, read again in #1431
 
 Only non-crit hits and ticks of level 60 rogues count, read before armor, with no resist, absorb, block or overkill,
 against targets of level 55 to 60 and with no aura or hit buff that changes damage done; for Garrote and Rupture the
@@ -159,8 +160,8 @@ main hand and a one-hand off hand about 70. With a dagger main hand the log over
 rogues who swap a one-hand main hand for a dagger read +179 [+109, +247] over the character sheet the combatant info
 gives (strength, agility, item and aura attack power), and their spells −68 [−161, −4] under it; daggers with attack
 power on the item read +232. Dagger sessions whose logged attack power reads no more over that sheet than the median
-one-hand session read as the one-hand rogues do, so the table fits the rogues whose main hand is not a dagger. Ranges are 95%, bootstrapped over
-rogues.
+one-hand session read as the one-hand rogues do, so the table fits the rogues whose main hand is not a dagger. Ranges
+are 95%, bootstrapped over rogues.
 
 | Spell, a combo point or tick | Before the switch, rogues / reports / hits | Share before            | Share after             | Free fit before: base, share; game files' base |
 | ---------------------------- | ------------------------------------------ | ----------------------- | ----------------------- | ---------------------------------------------- |
@@ -211,5 +212,6 @@ chains for Deadly Poison and over hits for the rest.
 | Instant Poison VI                    | 284          | 0.0116 [0.0107, 0.0126] | 0.0100 × 1.205 = 0.0121 |
 | Eviscerate, a combo point            | 135          | 0.0339 [0.0320, 0.0363] | 0.029 × 1.113 = 0.0323  |
 
-The log has no Rupture at 1 or 2 combo points. Deadly Poison reads the same at 1 to 5 stacks (0.0119 to 0.0121).
+Garrote on subtlety and Deadly Poison read 2% over the sim and Rupture at 4 combo points 1% under it, each outside
+its range; the other rows hold it. The log has no Rupture at 1 or 2 combo points. Deadly Poison reads the same at 1 to 5 stacks (0.0119 to 0.0121).
 Eviscerate's fit takes Zeal's flat damage as a free term.

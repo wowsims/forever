@@ -15,6 +15,8 @@ Grace 3/3, and the third combat until it turns subtlety again.
 
 ## Death Mark
 
+- Count: §Count of the 2026-12-05 log
+
 Each mark's payout, the one Death Mark tick, is set against the damage the rogue dealt the marked target from the
 mark's landing to that tick, the amount with its absorbed part, split into physical (white swings and specials),
 bleeds (Garrote and Rupture) and magic (Instant Poison, Deadly Poison, Fiery Weapon and Touch of the Grave). The stored
@@ -31,7 +33,9 @@ payout, the 43 whose payout sits below 0.9 times the cap before crit are fitted,
 A free least-squares fit reads physical ×0.818, magic ×0.067 and bleeds ×2.153, with a median residual of 6.5%. With
 the weights 1, 0, 2, 16 of the 43 payouts sit within 1% of the stored amount; with 1, 1, 2 and with 1, 1, 1 none does,
 and with 1, 0, 1 two do. The payout's base amount equals its amount (median 0.999), so it takes no modifier of its own.
-Under 1, 0, 2, 19 payouts read below 0.95 of the stored amount and 4 above 1.05; what leaves those low is not known.
+Under 1, 0, 2, 19 payouts read below 0.95 of the stored amount and 4 above 1.05. The physical damage here holds a
+shaman's Windfury Totem hits, which Death Mark does not store (§Count of the 2026-12-05 log), the likely reason for
+the low ones.
 
 ## Count of the 2026-12-05 log
 
