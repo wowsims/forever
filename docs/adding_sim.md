@@ -36,7 +36,7 @@ is very generalized and it doesn't take much work to build an entire sim UI usin
 - Modify all the files for your spec. Most of the settings are fairly obvious. If you need anything complex, just ask
   and we can help!
 
-No .html and no `makefile` rule are needed. They used to be needed. If an older checkout left generated pages behind,
+No .html and no `makefile` rule are needed. If an older checkout left generated pages behind,
 see [Sim pages are not files](adding_sim.md#sim-pages-are-not-real-files). `tools/vite/spec_pages.mts` generates the
 page for `/forever/$CLASS/$SPEC/` from `ui/index_template.html`, in both `vite build` and the dev server. A directory is
 picked up as a sim page as soon as it holds `ui/specs/$CLASS/$SPEC/spec.ts` (or `spec.tsx`).

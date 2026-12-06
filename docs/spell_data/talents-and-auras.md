@@ -25,9 +25,9 @@ files mean this by an unmasked class modifier.
 
 **Call `ParseEffects` before the aura activates.** It attaches through `ApplyOnGain` and
 `ApplyOnExpire`. The parse catches up an aura that is already active the same way core's `Attach`
-helpers do, with one exception. The exception is the rows that need a `Simulation` to act. They are the
-cast, melee, ranged and attack speed multipliers, the energy regen multiplier and the `AllManaRegen`
-mana regen multiplier. They stay off until the aura is applied again.
+helpers do. Only the rows that need a `Simulation` to act stay off until the aura is applied again. These are the
+cast, melee, ranged and attack speed multipliers, the energy regen multiplier and the `AllManaRegen` mana regen
+multiplier.
 
 **An aura that several ranks share takes a modifier once.** The mod is attached to the aura, not to each
 spell pointing at it. So the aura takes it once, however many of those ranks the modifier's mask names.
@@ -43,7 +43,7 @@ spell pointing at it. So the aura takes it once, however many of those ranks the
 | `AllManaRegen()`             | the spell's mana regen percent multiplies the Spirit regen and the MP5 but no energize tick (Innervate)            |
 
 **A debuff that reaches only its caster's attacks** sits on the target. It is parsed onto the target's
-aura with `FromCaster`. These debuffs are the cases:
+aura with `FromCaster`. The debuffs are:
 
 - Shadow Weaving's shadow damage (`A_MOD_SCHOOL_MASK_DAMAGE_FROM_CASTER`, by the school mask in its misc
   value).
@@ -133,14 +133,14 @@ exactly the spells the flags name, on whichever table they roll. Divine Precisio
 Class flags carry no school, so the character sheet cannot place that hit in a school's row on its own. For a talent
 whose spells are the class's main spells of a school, pass the schools its tooltip names,
 `spelldata.ShowAsSchoolHit(core.SpellSchoolShadow)`. The mod then carries the schools as `ShowAsSchoolHit`. The sheet
-adds the hit to those schools' rows while the mod is active. That is from the talents stage on for a `ParseStatic` in
-`ApplyTalents`, and while the aura is up for a `ParseEffects`. The option changes no spell the mod reaches, so the row
-is the hit of the talent's spells. A spell of the school the flags miss keeps the base spell hit. Holy Shield's damage
-under Divine Precision is such a spell. The reforge optimizer's hit caps read the row as it stands. A row that attaches
-no hit modifier panics with the option. A Nil row, an untaken rank, parses nothing. `PseudoStats.SchoolBonusHitChance`
-is the bonus stats' school hit, which reaches every spell of the school with a `ClassSpellMask` or class flags and no
-melee roll. A talent written into it by hand loses the talent's spell list, and one written in beside the parse counts
-its hit twice.
+adds the hit to those schools' rows while the mod is active. The mod is active from the talents stage on for a
+`ParseStatic` in `ApplyTalents`, and while the aura is up for a `ParseEffects`. The option changes no spell the mod
+reaches, so the row is the hit of the talent's spells. A spell of the school the flags miss keeps the base spell hit.
+Holy Shield's damage under Divine Precision is such a spell. The reforge optimizer's hit caps read the row as it stands.
+A row that attaches no hit modifier panics with the option. A Nil row, an untaken rank, parses nothing.
+`PseudoStats.SchoolBonusHitChance` is the bonus stats' school hit, which reaches every spell of the school with a
+`ClassSpellMask` or class flags and no melee roll. A talent written into it by hand loses the talent's spell list, and
+one written in beside the parse counts its hit twice.
 
 Armor has two flat auras on misc 1. `A_MOD_RESISTANCE` (22) is armor like any other.
 `A_MOD_ARMOR_NO_MODS` (674) is the one the class armor buffs and debuffs state. These buffs and debuffs
@@ -262,13 +262,13 @@ covers these cases:
 - The dummies the game files use for "a script does this".
 - The proc-driver auras (a proc is a `ProcTrigger`, not a modifier).
 - The crowd-control auras (stun, fear, root, silence).
-- `A_MOD_SKILL` on a profession skill.
+- `A_MOD_SKILL` on any skill but Defense, Feral Combat and the weapon skills, such as a profession skill.
 
-The parse takes `A_MOD_SKILL` on the other skills. Defense reads as defense rating. Feral Combat adds to
-the skill a druid's animal forms attack with. A weapon skill adds to the skill the player states.
+The parse takes `A_MOD_SKILL` on Defense, Feral Combat and the weapon skills. Defense reads as defense rating. Feral
+Combat adds to the skill a druid's animal forms attack with. A weapon skill adds to the skill the player states.
 
-The report names these rows rather than numbering them, so a port can see at a glance which ones are its
-own work.
+The report names each skipped effect rather than numbering it, so a port can see at a glance which ones are its own
+work.
 
 The shape of the parse also skips some rows the table does know. A value the sim keeps as one number per
 unit cannot be applied once per stack. The static path has neither an aura to follow nor a `Simulation`

@@ -20,7 +20,7 @@ A run chooses three things:
 
 One spell data group cannot be chosen. Every run takes `items` from the database, because the item database is not
 split and the store's item rows have to match it. `items` holds the item, enchant and set-bonus rows, with the item
-database `gen_db` writes. So these flags move these groups:
+database `gen_db` writes. The flags move these groups:
 
 - `-classes=druid` moves the druid, the items and the shared rows.
 - `-racials` moves the racials, the items and the shared rows.

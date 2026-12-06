@@ -88,14 +88,14 @@ in `sim/common/shared` pin both halves on those three rows with a rate that exis
 `TestEnchantPPMFollowsTheEnchantedWeapon` in `sim/core` pins the move across an item swap.
 
 `overrides.AreaBonuses` is the second table in the same file. It is for an effect whose tooltip says it is
-doubled in some kind of area. An example is Molten Fury, whose tooltip says "This effect is doubled in Volcanic areas".
+doubled in some kind of area, such as Molten Fury's "This effect is doubled in Volcanic areas".
 The table covers such an effect only while the game files state no companion row for it. A row names the AreaGroup
 ids (any one of them counts), the factor on the effect's amounts and the factor on its duration. These go onto
 `Spell.AreaBonusGroups`, `AreaMultiplier` and `AreaDurationMultiplier`. `row.AreaBonus()` reads them as two
 `core.AreaBonus` values, which `character.RegisterArea` turns into the factors in the encounter and lists on the stats
 sheet. The override is stale once the spell states a `RequiredAreasID` of its own. The on-use stat actives that
-`shared.NewSimpleStatActive` registers read it. So do the on-use resource gains that `shared.NewSpellDataEnergizeOnUse`
-registers. A proc chance the tooltip says is doubled has no reader yet.
+`shared.NewSimpleStatActive` registers read the area bonus. So do the on-use resource gains that
+`shared.NewSpellDataEnergizeOnUse` registers. A proc chance the tooltip says is doubled has no reader yet.
 
 `overrides.VersusBonuses` is the third table. It is for a spell whose tooltip says it deals, restores or procs N times
 as much against some creatures. Examples are "Deals $s2 times as much damage to Plants" and "Attacks against Dwarves
@@ -112,7 +112,7 @@ A consumable's spells take these overrides like any other spell's. The lists tha
 consumable itself are in [Consumables](../consumables.md).
 
 `tools/database/overrides/extra_spells.go` is another hand-kept list. It holds spells the generator force-includes
-although no class, item, enchant or set reaches them. Examples are a spell a server script casts or a summoned
+although no class, item, enchant or set reaches them, such as a spell a server script casts or a summoned
 creature's own spell. Each entry states a reason and a source like an override, and the generator refuses one without
 a reason. The extras are added while the store renders. So adding one without regenerating fails the check rather than
 shipping a store that does not match its source.

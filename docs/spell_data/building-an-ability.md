@@ -35,7 +35,7 @@ below). That is why Pummel needs no Berserker Stance condition and Shield Bash n
 - `SpellFlagBinary` where the spell's effects make it resist all or nothing (`Spell.IsBinary`). So a class file sets no
   binary flag the game files decide.
 - A physical spell with periodic damage gets `SpellFlagTenthResistance` where its ticks meet a tenth of the target's
-  armor. It gets `SpellFlagApplyArmorReduction` where they meet all of it (`TicksMeetATenthOfArmor`, EV-0194). Where
+  armor (`TicksMeetATenthOfArmor`, EV-0194). It gets `SpellFlagApplyArmorReduction` where they meet all of it. Where
   its ticks ignore armor (`TicksIgnoreArmor`), it gets neither.
 - A bleed in no class family whose attributes name a tenth gets neither, except Hameya's Slayer's Rend and Bloodmail.
 
@@ -47,7 +47,7 @@ either. Nor does it fill `MaxTargets`, which has no `SpellConfig` field at all. 
 `row.MaxTargets` yourself. The same goes for `RequiredAreas`, the area group a spell only works in. `row.AreaType()`
 names the kind of terrain it stands for (Forest and Grassland, Mountainous, ...). To gate a cast on it, call
 `sim.Encounter.InArea(row.AreaType())`. A group that is a single zone reads as `AreaTypeUnknown`. A config needs a unit
-for the cooldown timers, so build it where the sim has a character, not at package init.
+for the cooldown timers. Build it where the sim has a character, not at package init.
 
 |               |                                                                                                                                                                       |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -134,8 +134,8 @@ no form allows. It leaves the form first, once, after every other check has pass
 too: Healing Touch in Moonkin Form and Wrath in Tree of Life leave the form.
 
 - If a class reads the store by hand, take `row.CastRequirement()`.
-- If a hand-built spell has no row, state it by hand as a `core.CastRequirement` literal. Write
-  `Forms: dbcenums.FORM_BATTLE_STANCE.Mask()`, with `ExcludedForms`, `CasterForm` and the attribute
+- If a hand-built spell has no row, state it by hand as a `core.CastRequirement` literal. A Battle
+  Stance spell writes `Forms: dbcenums.FORM_BATTLE_STANCE.Mask()`, with `ExcludedForms`, `CasterForm` and the attribute
   bits beside it.
 - A talent that swaps a spell on the action bar (`A_OVERRIDE_ACTIONBAR_SPELLS`) swaps its row too:
   Vanguard's Charge takes `chargeRank.OverriddenBy(spellData.Vanguard.Highest()).CastRequirement()`,
@@ -149,7 +149,7 @@ The APL cast-spell and aura pickers file an entry under its category (`Cooldowns
 `Talents`, ...), else under `Spell` or the top level. To file it in a submenu of its own, set `MenuGroup`
 on the `core.SpellConfig` or `core.Aura` to a lowercase_underscore key. Add the label under
 `rotation_tab.apl.submenus.<key>` in the locale and its schema. The group wins over the category and is
-listed first. Nothing sets a group by default. A spell and its aura are filed apart, so set the group on
+listed first. Nothing sets a group by default. A spell and its aura are filed apart. Set the group on
 each, and on every rank of a ranked spell. The warrior's stances (`sim/warrior/stances.go`) are filed
 under `Stances` this way.
 

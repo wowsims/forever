@@ -97,7 +97,7 @@ FOREVER_CMD make host
 
 ## Windows
 
-If you want to develop on Windows, we recommend setting up a Ubuntu virtual machine (VM) or running Docker using
+If you want to develop on Windows, set up an Ubuntu virtual machine (VM) or run Docker using
 [this guide](https://docs.docker.com/desktop/windows/wsl/ 'https://docs.docker.com/desktop/windows/wsl/'). Then follow
 the Ubuntu or Docker instructions, respectively.
 

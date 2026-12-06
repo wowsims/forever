@@ -71,7 +71,7 @@ already running keeps its length.
 | `WeaponProc()`      | the listener of a chance-on-hit effect or combat enchant: every landed weapon hit, the weapon deciding which                                                                  |
 | `ItemProcChance(s)` | an item or enchant proc rolls the column where it contradicts the effect's chance (Uther's Light 8397)                                                                        |
 
-If a trigger ends with neither a chance nor a manager, it panics and names the spell. This is because a spell with
+If a trigger ends with neither a chance nor a manager, it panics and names the spell. A spell with
 no stated rate never means a listener that fires on every qualifying hit. A procs-per-minute rate with
 no proc mask to measure it on panics for the same reason. On a weapon proc, the weapon decides which
 hits count.

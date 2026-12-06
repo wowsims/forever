@@ -19,8 +19,8 @@ mage port, it cost 1.2% DPS. Use `ByID`.
 
 - Shield Specialization. When the paladin parses it, the `BlockValueMultiplier` line in
   `sim/paladin/talents_protection.go` goes, since `A_MOD_BLOCK_VALUE_PCT` is a row.
-- Cat Form (Passive) 3025. The `agiApDep` the druid's Cat Form stub keeps commented out must not come back beside a
-  parsed Cat Form (Passive) 3025. That row states the same Agility share.
+- Cat Form (Passive) 3025. It states the same Agility share as the `agiApDep` the druid's Cat Form stub keeps
+  commented out. That line must not come back.
 - Last Stand 12976. It is the opposite case: it stays hand-read, because its 30 is a percentage and the parse reads
   `A_MOD_INCREASE_HEALTH` as flat health.
 

@@ -47,8 +47,8 @@ func NewSpellDataBattleShoutAura(unit *core.Unit, isPlayer bool, talentPoints in
 `Meta.Options(talentPoints)` states the `spelldata.ParseOpt`s every row needs:
 
 - `spelldata.RaidBuffOptions`, which holds `Level(core.CharacterLevel)`, `BuffAuras`, `SkipAuras` where
-  the generator found any, and `FullComboPoints` for a finisher. The generator also parses with
-  `FullComboPoints`.
+  the generator found any, and `FullComboPoints` for a finisher. The generator parses with the
+  same options.
 - `AllManaRegen` where the manifest row sets it.
 - `ScaledBy` the improving talent. `ScaledBy` is left out where the talent scales the duration instead, since
   `Duration` reads that separately. A row with a `TalentDivisor` takes
@@ -90,15 +90,15 @@ Bloodrage's rage tick is an `A_PERIODIC_ENERGIZE`, and Berserker Stance Passive 
 `A_MOD_ATTACK_POWER_PCT` of 0. Reading either off the shared table would change what those rows mean
 there.
 
-The generator asks the same parse about every manifest row. Given the row's options and no character,
-`spelldata.DryRun` reports what the parse attaches. `SkippedNotes` on that result lists what it leaves
-out. So the sim builds a row the generator writes the same way. An effect the parse attaches at 0
+The generator asks the same parse about every manifest row, so the sim builds a row the generator writes the same
+way. Given the row's options and no character, `spelldata.DryRun` reports what the parse attaches. `SkippedNotes` on
+that result lists what it leaves out. An effect the parse attaches at 0
 beside the buff goes into the row's `SkipAuras`, so the built aura leaves it out. The healing-taken row every paladin
 aura states is one such effect. A row whose meaning a driver decides (`KindExternalCD`, `KindProc`,
 `KindManual`) is written whatever the parse attaches. A damage shield needs its shield effect, and
 every other row needs an amount. Where the parse attaches nothing, the row renders as a commented
-shell naming the reason. A row the generator does write states what it could not read. The note is a
-`// Left out:` line above the row in the generated file, one per aura effect the parse has no row for.
+shell naming the reason. A row the generator does write states what it could not read in `// Left out:` notes above it
+in the generated file. Each note names one aura effect the parse has no row for.
 
 Core applies the buffs through `core.BuffHooks`, which `sim/core/buffs` registers from its `init`:
 `ApplyBuffs`, `ApplyDebuffs` and the Gift of Arthas elixir's debuff. A sim that
@@ -302,8 +302,8 @@ this way without the pet running a cooldown of its own.
 
 `go run ./tools/database/gen_spelldata` writes the buff files with everything else, and `-check` names
 them when they are stale. `tools/database` imports `sim/core`, so the generator cannot run while the
-tree it generates into does not compile. If a change breaks the build, cut the generated file by hand first.
-Retiring a proto field or deleting a driver the generated file still calls breaks the build. Delete the
+tree it generates into does not compile. Retiring a proto field, or deleting a driver the generated file still calls,
+breaks the build. After such a change, cut the generated file by hand first. Delete the
 lines that name the field or symbol that is going away. Run `go build ./...`. Then run the generator,
 which writes the whole file back. `tools/gen_buffs_proto` renders `proto/buffs.proto` alone,
 with nothing but the manifest. It serves the one moment the sim cannot build: before protoc has seen a
@@ -355,9 +355,9 @@ skips and reports the effect, because the table names no row for it. A shared-ta
 attach a stat change there instead and change what the class's own row means.
 
 **Dropping a row renumbers the ones after it.** A row's field number is its place in its scope's
-slice, from 1 (`buffmanifest.All`). So a field that goes away shifts every later number down by one.
-The sim is live in alpha and saved settings carry these numbers. So a new row goes at the end of its
-slice, and no row is dropped or moved (R-0050).
+slice, from 1 (`buffmanifest.All`). Dropping a field shifts every later number down by one. Since the sim is live in
+alpha and saved settings carry these numbers, a new row goes at the end of its slice. No row is dropped or moved
+(R-0050).
 
 **A proto change here breaks whatever a browser holds.** Nothing migrates a saved payload. A field the
 manifest retypes makes `fromJson` throw on the enum name an older save spells out. Every `fromJson` of

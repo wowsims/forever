@@ -33,9 +33,8 @@ With no resolver to read the row for the caller, a registration reads these valu
 | `rank.SpellSchool()`, `rank.DefenseTypeCore()`     | already in core's enums: the accessor converts the game files' byte                                                                                                                     |
 | `float64(rank.MaxRange)`, `float64(rank.MinRange)` | the plain fields, in yards                                                                                                                                                              |
 
-The mage's Frostbolt config in `sim/mage/frostbolt.go` takes the cost and the cast from its caller. It reads the
-class flags, the missile speed and the spell power share off the row. The registration that calls it is still a
-stub:
+The mage's Frostbolt config in `sim/mage/frostbolt.go`, whose registration is still a stub, takes the cost and the
+cast from its caller. It reads the class flags, the missile speed and the spell power share off the row:
 
 ```go
 func (mage *Mage) frostBoltConfig(config core.SpellConfig) core.SpellConfig {
@@ -116,11 +115,10 @@ X.Rank(rank).EffectN(1).Average()   // not X.EffectAt(1).ValueAt(rank)
 
 **A dot ticks on current stats, so there is no `OnSnapshot`.** `OnTick` reads the effect's own
 `Average` straight into `CalcAndDealPeriodicDamage` (or `CalcAndDealPeriodicHealing`) every time it fires. It uses
-whatever stats and multipliers are in force then. If the cast fixes an input, read it where the cast reads it. Examples
-are combo points about to be used or a stack about to be consumed. Keep it in a variable the `OnTick` closure
-captures, and never re-read it at the tick. If a finisher uses combo points, read them in `ApplyEffects`, before
-`SpendComboPoints` runs them to zero. By the time `OnTick` runs, the count is gone. The tick itself is a package-level
-read of the row, as in `sim/druid/rip.go`:
+whatever stats and multipliers are in force then. Read an input the cast fixes, such as combo points or a stack about
+to be used, in the cast. Keep it in a variable the `OnTick` closure captures, and never re-read it at the tick. Read a
+finisher's combo points in `ApplyEffects`, before `SpendComboPoints` runs them to zero. By the time `OnTick` runs, the
+count is gone. The tick itself is a package-level read of the row, as in `sim/druid/rip.go`:
 
 ```go
 var ripRank = spellData.Rip.Highest()
@@ -152,7 +150,7 @@ Once a log measures it, the number becomes a named constant with its rule and ev
 ### Consecration's borrowed tick
 
 Each rank's tooltip names one spell for both ticks. The family's own `ConsecrationTriggered` ladder carries those spells
-rank for rank (`Refs()[0]` reaches the same row). The two ticks sit on that row's first two effects and are read by
+rank for rank (`Refs()[0]` reaches the same row). The two ticks sit on that spell's first two effects and are read by
 position. Both are school damage, so `DamageEffect()` cannot tell them apart. Effect 1 is the base tick. Effect 2 is the
 bonus its first four targets take, with its own spell power share. The periodic dummy on Consecration itself states no
 tick: its period times the ticks, and its points are how many targets take the bonus. The paladin registers the spell

@@ -143,7 +143,7 @@ language-servers = ["wowsims-siml"]
 roots = ["go.mod"]
 ```
 
-Helix starts the server in the root it finds for the file. Helix colours from tree-sitter only. Add the grammar with
+Helix starts the server in the root it finds for the file. It colours from tree-sitter only. Add the grammar with
 `[[grammar]] name = "siml"` and
 `source = { git = "https://github.com/wowsims/forever", rev = "<the rev of tools/zed-siml/extension.toml>", subpath = "tools/tree-sitter-siml" }`.
 Run `hx --grammar fetch` and `hx --grammar build`. Copy Zed's `highlights.scm` to `runtime/queries/siml/`.

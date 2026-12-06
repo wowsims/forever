@@ -10,7 +10,7 @@ Hey there! 👋 This guide will help you work with translations in our WoW sim p
 ## Adding New Text
 
 When you add a new key, update the translation schema. Paste `en.json` into
-https://jsontoolhub.com/json-schema-generator. Paste the result into `schemsa/translation.schema.json`.
+https://jsontoolhub.com/json-schema-generator. Paste the result into `schemas/translation.schema.json`.
 
 This is done so you can see warnings in the translation files incase you've missed a new entry.
 

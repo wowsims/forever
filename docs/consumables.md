@@ -126,7 +126,7 @@ states what it refuses beside itself (`shared.ConsumableUnsupported`, `DamageCon
 The potion builder runs one spell on the user. That spell can hold a heal, an absorb, a gain of mana, rage or
 energy, damage to the user and the auras the parser attaches. A spell that damages enemies goes through the
 damage builders instead (`consumableDamageSpell`, which the explosives use too), with nothing beside it on the
-user. That potion is a DPS cooldown and never an explosive. A cone or an area around the user that states no
+user. Such a potion is a DPS cooldown and never an explosive. A cone or an area around the user that states no
 range reaches as far as its radius. A row with Fixed Travel Time lands after its Speed in seconds at any distance
 (`docs/spell_data/building-an-ability.md`). `cloudDamageSpell` puts a cloud's damage over time on every enemy.
 
@@ -149,7 +149,7 @@ registers no spell and no cooldown. Which consumables stack is their
 
 A bonus against creature types is an aura the parser attaches like any other (see
 [Spell Data](spell_data/README.md)). Potion of Demon Slaying 9224's spell 11406 grants 180 attack power against
-the creature types its misc value masks (4, Demon). The bonus lasts the row's 300 s, and the potion is on
+the creature types its misc value masks (4, Demon). The bonus lasts the spell's 300 s, and the potion is on
 category 4's 120 s timer. db.json lists that bonus as a
 [mob type stat](#stats-dbjson-lists-outside-the-parse).
 
@@ -215,10 +215,10 @@ category. It bids an elixir's crit under `ElixirCrit`. These cases show how the 
     - Scroll of Agility 3012 to IV 10309 (`scroll 29/1`)
     - Scroll of Stamina 1180 to IV 10307 (`scroll 29/2`)
     - Scroll of Protection 3013 to IV 10305 (`scroll 674/1`)
-- a stat consumable is used one at a time with the others of its category (`shared.OneAtATimeCategory`), keyed
-  `category <id>`. That holds when its buffs are up from the pull and its on-use category cooldown lasts as long as
-  each of them. Only the Blasted Lands buffs (R.O.I.D.S. 8410, Lung Juice Cocktail 8411, Ground Scorpok Assay 8412,
-  Cerebral Cortex Compound 8423, Gizzard Gum 8424) qualify: category 103's 1 h, buffs of 1 h.
+- if a stat consumable's on-use category cooldown lasts as long as its buffs, it is used one at a time with the others
+  of its category. Its buffs are up from the pull. `shared.OneAtATimeCategory` does this, keyed `category <id>`. Only
+  the Blasted Lands buffs qualify, with category 103's 1 h and buffs of 1 h. They are R.O.I.D.S. 8410, Lung Juice
+  Cocktail 8411, Ground Scorpok Assay 8412, Cerebral Cortex Compound 8423 and Gizzard Gum 8424.
 
 Anything else has no group from its rows. A flask stacks with every elixir, since the 3 s of the category 79 they
 share is shorter than any of their buffs.
@@ -590,7 +590,7 @@ A picker offers a consumable when all of these hold (`offeredTo` in
   `ItemSparse.AllowableRace` by the generator).
 - its required level reaches the filter's minimum for its type.
 - it does something for the stats the consumables stat filter shows (`isConsumableRelevant`). It grants one of
-  them or a percent among them, or it restores a resource they spend. A consumable that grants none of these counts
+  them or a percent among them, or it restores a resource they use. A consumable that grants none of these counts
   when it has an effect of another kind (damage, an absorb, a weapon enchant). A stat it grants only against some mob
   types or in some zones counts as granted.
 - for an imbue, the hand's item fits the enchant's weapon subclass and inventory type masks
@@ -602,11 +602,11 @@ displayed stats and `consumableStats`. Stamina brings health and the resistances
 physical damage. The percents `consumablePseudoStatsOf` names join the filter. The player can show or hide
 any stat some consumable grants. A warrior weighs no Stamina but displays it, so the Stamina scrolls
 and the rums start shown. The potions and conjured items a sim request lists
-(`relevantConsumableIds`) still follow the weighed stats alone. A consumable already picked stays offered below
-the minimum level or with its stats hidden. So it can be seen and cleared, and it is marked as kept.
+(`relevantConsumableIds`) still follow the weighed stats alone. A consumable already picked stays offered, marked as
+kept, below the minimum level or with its stats hidden. The player can then see and clear it.
 
-Each picker and each row of toggles lists its consumables highest first (`orderedByEp`). The order is the EP their
-stats and percents add at the player's EP weights. A mob type stat counts only while the encounter's first target
+Each picker and each row of toggles orders its consumables by EP at the player's weights, highest first
+(`orderedByEp`). The EP counts their stats and percents. A mob type stat counts only while the encounter's first target
 is of one of its mob types. A zone stat counts in every fight, as the sim takes every fight to be in the Natural
 flasks' zones. A consumable that grants nothing countable there (a proc, a restore, damage, a
 stat against other mob types) comes after every one that does. Ties go by required level, highest

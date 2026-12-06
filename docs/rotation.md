@@ -49,8 +49,8 @@ the sequence keeps control through the pick. It casts that step in the cast-end 
 
 A Strict Sequence ranks against the pick by its line in the priority list:
 
-- Until the pick goes off, a Strict Sequence on the pick's line or below it is not ready. This holds
-  whether the pick is due at the cast end or queued for a cooldown that ends a moment later.
+- Until the pick goes off, a Strict Sequence on the pick's line or below it is not ready. A pick due at the cast end
+  and one queued for a cooldown that ends a moment later both hold it back.
 - A Strict Sequence on a line above the pick starts in the cast-end pass, such as Presence of Mind with
   Arcane Wrath. Its later steps, on the GCD or off it, go before the pick. The pick is dropped, and the
   rotation picks again once the sequence is done.
@@ -87,7 +87,7 @@ hits: the player cannot see a miss or a resist and queue again in the same tick.
 If a line refreshes the cast's own dot, it needs no guard. `Cast Immolate if not(Dot Is Active(Immolate))`
 and a Strict Multidot read the running Immolate as landed and wait.
 
-If a line reads an aura with another id that the running cast will change when it lands, guard it with
+If a line reads an aura with another id that the running cast's landing changes, guard it with
 `not(Spell Is Casting(X))`. Without the guard, it re-queues the same spell:
 
 | Line                                           | Why the guard                           |

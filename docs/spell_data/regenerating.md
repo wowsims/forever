@@ -22,9 +22,8 @@ rendered bytes go to a staging directory first and are compiled through `go buil
 place of the committed files. A failure leaves the tree exactly as it was and prints what the compiler
 said. `-unchecked` skips that build. If a class file's call sites cannot type-check against what the file will
 state until they move, use `-unchecked`. The generator writes the file first. Then move the call sites, and run
-`-check` once the package builds again. `make db` runs the store before `gen_db` for
-the same ordering reason. It does so because `gen_db` classifies every item and enchant proc out of the
-store compiled into it.
+`-check` once the package builds again. `make db` runs the store before `gen_db`, because `gen_db` classifies every
+item and enchant proc out of the store compiled into it.
 
 Nothing lists which spells to generate. The class files walk `dbc.Classes`, take each class's own skill
 lines and emit a family for every spell whose subtext reads `Rank N`. The store starts from what those
@@ -62,5 +61,5 @@ changed. Diff the `.results` against the `.results.tmp` with a local diff helper
 port meant to be mechanical moves a .results number, the port is wrong. The number is not a new
 baseline.
 
-To take only some classes or the racials from a new game build, see
+To take only some classes or the racials, see
 [Taking a new game build one spell data group at a time](partial-updates.md).

@@ -5,12 +5,11 @@
    the class folder for `spelldata.SpellConfig` and `spelldata.Parse`. This checklist covers the move from hand reads
    onto the resolvers (`SpellConfig`, `AuraConfig`, `DotConfig`, `ParseEffects`, `ProcTrigger`), with the warrior's
    files as its examples.
-2. **Dump the rows before touching a call site**, three ways:
+2. **Dump the rows before touching a call site.** With the mask dump, you know a .results move before you run it. Dump
+   three things:
     - the effects at the rank taken
     - which registered spells each modifier's `EffectSpellClassMask` names
     - the whole `ProcTrigger` the row decodes to
-
-    With the mask dump, you know a .results move before you run it.
 
 3. **Pass `Ladder.Rank(n)`, never `MustFind(id)`,** for anything the talent tree prices. A trait talent's per-rank
    numbers live in the curve, and the base spell's effect can read 0.
@@ -49,7 +48,7 @@
       runs before the proc roll and so draws no extra random number.
     - A sim-only sub-spell with no row of its own is compared by its `*core.Spell` (Sweeping Strikes' copies).
     - Whirlwind's off-hand strike is `Whirlwind.Contains(spell)` with an off-hand proc mask.
-    - Never the spell's `ClassFlags`: they share bits across abilities.
+    - Never match on the spell's `ClassFlags`: they share bits across abilities.
 14. **A gear proc takes three calls:** `ProcTrigger` for the listener, `AuraConfig` for the buff
     it applies and `ParseEffects` for what that buff does. `sim/warrior/items.go` uses this idiom for
     every set bonus and item buff the class owns.
