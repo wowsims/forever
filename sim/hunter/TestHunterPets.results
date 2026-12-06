@@ -2416,7 +2416,7 @@ dps_results: {
 dps_results: {
  key: "TestHunterPets-AllItems-Treant'sBane-18538"
  value: {
-  dps: 700.88493
+  dps: 697.89412
   tps: 454.44853
   dtps: 4.72731
  }
