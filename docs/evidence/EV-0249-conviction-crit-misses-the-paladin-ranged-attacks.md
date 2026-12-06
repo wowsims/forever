@@ -12,13 +12,19 @@
 
 ## Method
 
-Every damage event of Hammer of Wrath (24239, 24274, 24275), Judgement of Righteousness (20187, 20280 to 20286),
-Judgement of Fury (20183, 20411 to 20414, 1311650, 1311655) and Judgement of Command (20425, 20467, 20961 to 20968) was
-counted, along with the same player's Holy Strike and Seal of Command (20424) hits in the same report. A landed hit is
-a normal hit or a crit. Each spell's crit rate is set against the reference crit rate of the player's own Holy Strike
-and Seal of Command hits in that report, weighted by the player's hits with the spell. A player-report counts when it
-has at least 30 landed reference hits. The Conviction rank comes from the talents in the report's gear snapshots, and
-a player-report showing two ranks is left out. A stretch of play logged in two reports counts once.
+Count every damage event of:
+
+- Hammer of Wrath (24239, 24274, 24275).
+- Judgement of Righteousness (20187, 20280 to 20286).
+- Judgement of Fury (20183, 20411 to 20414, 1311650, 1311655).
+- Judgement of Command (20425, 20467, 20961 to 20968).
+
+Count the same player's Holy Strike and Seal of Command (20424) hits in the same report as well. A landed hit is a
+normal hit or a crit. Set each spell's crit rate against a reference crit rate. The reference is that of the player's
+own Holy Strike and Seal of Command hits in that report. Weight it by the player's hits with the spell. Count a
+player-report only when it has at least 30 landed reference hits. Take the Conviction rank from the talents in the
+report's gear snapshots, and leave out a player-report showing two ranks. Count a stretch of play logged in two reports
+once.
 
 The gap is the reference crit rate minus the spell's crit rate, in points.
 
@@ -37,5 +43,9 @@ The gap is the reference crit rate minus the spell's crit rate, in points.
 | 3/3        | Judgement of Righteousness and Fury |      9,857 |   1,833,452 |  8.44% |         13.94% |  5.50 |
 | 3/3        | Judgement of Command                |      5,751 |     954,461 | 16.46% |         16.24% | -0.22 |
 
-At 3/3 the gap holds on every day of the count: 5.2 to 5.8 for Hammer of Wrath and 5.3 to 5.6 for the two Judgements,
-against -0.4 to 0 for Judgement of Command.
+At 3/3 the gap holds on every day of the count:
+
+- Hammer of Wrath: 5.2 to 5.8.
+- Judgement of Righteousness and Fury: 5.3 to 5.6.
+
+Judgement of Command shows no gap on any day: -0.4 to 0.

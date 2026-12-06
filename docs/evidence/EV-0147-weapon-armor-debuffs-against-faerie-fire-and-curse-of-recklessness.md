@@ -13,19 +13,20 @@
 
 ## Method
 
-Every debuff event on enemies whose spell lowers armor (an A_MOD_ARMOR_NO_MODS effect with a negative amount in the game
-files), from every player, sorted by spell id, so a weapon's proc and the class spell of the same name (Dazzling
-Longsword's Faerie Fire 13752, the druid's 9907) stay apart. Per enemy (unit and instance), each debuff is up from its
-apply to its remove. Three counts:
+Take every debuff event from every player on enemies whose spell lowers armor. Such a spell has an
+A_MOD_ARMOR_NO_MODS effect with a negative amount in the game files. Sort them by spell id. That keeps a weapon's proc
+and the class spell of the same name apart (Dazzling Longsword's Faerie Fire 13752, the druid's 9907). Per enemy (unit
+and instance), take each debuff as up from its apply to its remove. Three counts:
 
-- a proc debuff removed in the same millisecond another armor debuff is applied or refreshed on that enemy, and the reverse;
-- time a proc debuff and another armor debuff are up on one enemy together;
-- each wearer's landed, non-periodic melee hits, by which class armor debuff was up on the enemy at the hit, and the
+- a proc debuff removed in the same millisecond another armor debuff is applied or refreshed on that enemy, and the
+  reverse.
+- time a proc debuff and another armor debuff are up on one enemy together.
+- each wearer's landed, non-periodic melee hits, by which class armor debuff was up on the enemy at the hit. Count the
   wearer's proc applications (apply, refresh, stack) by the same state.
 
-The proc rates per hit compare the same wearers' hits under each state; the hits of both hands count, so the rate is
+Take the proc rates per hit over the same wearers' hits under each state. Count the hits of both hands, so the rate is
 not the weapon's chance on hit. A "never lands" example is a stretch of hits on one enemy under Faerie Fire or Curse of
-Recklessness, split at a 10 s gap, with the procs the base rate would give.
+Recklessness. Split the stretch at a 10 s gap. The example lists the procs the base rate would give.
 
 Proc landings per landed melee hit of the wearer, by which class armor debuff was already on the target:
 
@@ -90,12 +91,12 @@ Proc landings per landed melee hit of the wearer, by which class armor debuff wa
 
 ## A main-hand wielder's landed hits in the sim
 
-The raid's copy stands for one main-hand wielder. Measured with `wowsimcli` on #1092's branch, where the player's
-Puncture Armor landed with no hit roll of its own (180 s, one level 63
-target from behind, 5,000 iterations, the raid's armor debuffs off but Sunder Armor): the pre-BiS Fury warrior with each
-weapon in the main hand and the Combat rogue with Rivenspike. The hits a minute are the debuff's procs a minute over the
-chance a hit, PPM × speed / 60, and match the summed landed hits of the warrior's Annihilator and the rogue's Rivenspike
-within 4%.
+The raid's copy stands for one main-hand wielder. Run `wowsimcli` on #1092's branch, where the player's Puncture Armor
+lands with no hit roll of its own. Run each sim for 180 s, against one level 63 target from behind, with 5,000
+iterations. Turn the raid's armor debuffs off, except Sunder Armor. Take as wielders the pre-BiS Fury warrior with each
+weapon in the main hand and the Combat rogue with Rivenspike. Take the landed hits a minute as the debuff's procs a
+minute over the chance a hit. That chance is PPM × speed / 60. These landed hits a minute match the summed landed hits
+of the warrior's Annihilator and the rogue's Rivenspike within 4%.
 
 | Wielder                    | Procs a minute | Landed hits a minute | Swings a minute at base speed | Other hits a minute |
 | -------------------------- | -------------: | -------------------: | ----------------------------: | ------------------: |
@@ -105,10 +106,11 @@ within 4%.
 | Rogue, Rivenspike (1.6)    |           5.20 |                 67.2 |                          20.7 |                46.5 |
 
 The other hits (specials, Windfury hits, Whirlwind, extra attacks) come to about 48 a minute whatever the weapon's
-speed, so the raid's copy rolls on its swings and 48 more hits a minute. The owner chose the sim's wielder as the model.
+speed. So the raid's copy rolls on its swings and 48 more hits a minute. The owner chose the sim's wielder as the model.
 
-The logs land fewer procs a hit than PPM × speed / 60. Over stretches with no Faerie Fire, Curse of Recklessness,
-Expose Armor or another player's copy of the debuff on the target, counting only the wearer's own landed hits:
+The logs land fewer procs a hit than PPM × speed / 60 gives. Count over stretches with no Faerie Fire, Curse of
+Recklessness or Expose Armor on the target. Leave out stretches with another player's copy of the debuff. Count only
+the wearer's own landed hits:
 
 | Wearer                | Procs expected | Logged | Logged / expected |
 | --------------------- | -------------: | -----: | ----------------: |

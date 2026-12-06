@@ -5,5 +5,5 @@
 - Pull request: #231
 - Evidence: pending
 
-Deep Wounds bleeds the talent share of average weapon damage without attack power; a new crit rolls the owed damage over
-and extends the timer without resetting it, and the ticks never crit.
+Deep Wounds bleeds the talent share of average weapon damage without attack power. A new crit rolls the owed damage
+over and extends the timer without resetting it. The ticks never crit.

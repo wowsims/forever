@@ -28,19 +28,19 @@
 - Date: 2026-11-09 to 2026-11-15
 - Pull request: #1050
 
-A wearer is a player whose combatant info lists item 18082; 82 wearers in 80 runs had a zombie. The log carries no line
-for the summon, so a zombie is seen from its first swing, and a zombie that never swings is not counted: 346 zombies is
+A wearer is a player whose combatant info lists item 18082. 82 wearers in 80 runs had a zombie. The log carries no line
+for the summon. So a zombie is seen from its first swing, and a zombie that never swings is not counted. 346 zombies is
 a floor. The combat log gives one gear snapshot per run, so a cane swapped in or out during a run is not seen.
 
-The zombie only melees. Its swings come 2.00 s apart, a normal hit deals 39 to 53 before armor (median 46, 5th to 95th
-percentile) and 29 after armor (median); 0.4% of hits crit, 16% glance and about 5% miss. Its first and last swings sit
-a median 12.5 s apart (longest 20.2 s), and a zombie deals a median 147 damage (mean 151, most 473). Zombies of one
+The zombie only melees. Its swings come 2.00 s apart. A normal hit deals 39 to 53 before armor (median 46, 5th to 95th
+percentile) and 29 after armor (median). Of its hits, 0.4% crit, 16% glance and about 5% miss. Its first and last swings
+sit a median 12.5 s apart (longest 20.2 s). A zombie deals a median 147 damage (mean 151, most 473). Zombies of one
 wearer come at least 57.7 s apart, which fits the 60 s cooldown.
 
-Each zombie goes to the wearer's last cast in the 3 s before its first swing, split evenly over the casts in that
-window; the median time from that cast to the first swing is 1.0 s. A trial is a cast of a spell that dealt damage to or
-put a debuff on a hostile target, outside the cooldown, in a worn fight; wand shots and melee are left out. The first
-cast once the cooldown ends procs 1.5% of the time, so the 100 in the row's chance column is not the chance.
+Credit each zombie to the wearer's last cast in the 3 s before its first swing. Split it evenly over the casts in that
+window. The median time from that cast to the first swing is 1.0 s. A trial is a cast of a spell that dealt damage to or
+put a debuff on a hostile target. It falls outside the cooldown, in a worn fight. Leave out wand shots and melee. The
+first cast once the cooldown ends procs 1.5% of the time, so the 100 in the row's chance column is not the chance.
 
 | Hostile targets the cast hit | Casts  | Procs | Chance | Per target |
 | ---------------------------- | ------ | ----- | ------ | ---------- |
@@ -51,10 +51,15 @@ cast once the cooldown ends procs 1.5% of the time, so the 100 in the row's chan
 | 5 or more                    | 52     | 1.7   | 3.21%  | 0.64%      |
 
 The chance per cast grows with the targets hit and stays near 0.7% per target, so the roll looks per target hit. A rate
-per minute fits worse: on 15,843 single-target casts the chance by time since the wearer's previous cast is 0.43%,
-0.65%, 0.70%, 0.88%, 0.45% and 0.98% for 0-1 s to 5 s and more, and a pure rate per minute (0.16) trails a flat chance
-by 12.5 log-likelihood units. By class the chance per cast is 1.07% for mages (182 procs), 0.51% for warlocks (55),
-0.64% for druids (17), 1.35% for shamans (6) and 0.27% for priests (21).
+per minute fits worse. Over 15,843 single-target casts, split the chance by the time since the wearer's previous cast.
+It reads 0.43%, 0.65%, 0.70%, 0.88%, 0.45% and 0.98% for 0-1 s to 5 s and more. A pure rate per minute (0.16) trails a
+flat chance by 12.5 log-likelihood units. By class the chance per cast is:
+
+- Mages: 1.07% (182 procs).
+- Warlocks: 0.51% (55 procs).
+- Druids: 0.64% (17 procs).
+- Shamans: 1.35% (6 procs).
+- Priests: 0.27% (21 procs).
 
 Wearers saw 0.17 zombies per minute in which they cast, about 25 damage a minute or 0.4 DPS. A zombie every 60 s would
 give 2.5 DPS.
