@@ -2,6 +2,7 @@ package rogue
 
 import (
 	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/buffs"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -19,8 +20,8 @@ const (
 	deathMarkCapCoup        = 1.5 // $coup's factor beside Coup de Grace's.
 )
 
-// Stored damage in EV-0192. The stored damage already carries every modifier and the target's armor, so
-// the payout takes neither again.
+// Stored damage in EV-0192; Windfury Totem hits are not stored. The stored damage already carries every modifier and
+// the target's armor, so the payout takes neither again.
 func (rogue *Rogue) registerDeathMark() {
 	if !rogue.Talents.DeathMark {
 		return
@@ -45,7 +46,7 @@ func (rogue *Rogue) registerDeathMark() {
 	}
 
 	store := func(aura *core.Aura, _ *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-		if spell.Unit != &rogue.Unit || spell == rogue.DeathMark || spell.SpellSchool != core.SpellSchoolPhysical {
+		if spell.Unit != &rogue.Unit || spell == rogue.DeathMark || spell.SpellSchool != core.SpellSchoolPhysical || buffs.IsWindfuryTotemStrike(spell) {
 			return
 		}
 		rate := deathMarkStoredPerPoint * float64(comboPoints) * coupDeGrace

@@ -2,7 +2,7 @@
 
 - Claim: the cloud of Chained Essence of Eranikus (item 10455, use 12766) stays where it was made for 20 s and puts
   1300240 on every enemy inside it, 22 at once with no cap seen. Each enemy takes Nature damage every 2 s, 140 on level
-  58 and 60 enemies, from 2 s after the debuff goes on, with no spell power added, and a crit deals 1.5 times. The
+  58 and 60 enemies, from 2 s after the debuff goes on, with no spell power added. A tick crits on 2 of 262, for 1.5 times, well under the wearer's spell crit. The
   cloud's end takes the debuff just before the tenth tick, so an enemy inside from the start takes 9.
 - Sources: combat log `WoWCombatLog-112426_191754`, recorded by a level 60 rogue from 2026-11-24 19:17 to 23:25 UTC-5
   (2026-11-25 00:17 to 04:25 UTC). The item's wearer is a level 60 Enhancement shaman in the second of three
@@ -11,6 +11,7 @@
   unknown
 - Date: 2026-11-24
 - Pull request: #1222
+- Later count: the crit rate, §Count of the 2026-12-05 log
 
 The shaman used the item 3 times. Each use logs 12766's cast and buff and a summon of creature 8506, and then
 1300240's cast, debuff and ticks on the enemies, all under the shaman. The creature logs nothing of its own. The
@@ -47,7 +48,7 @@ unit moved in up to 2.5 s.
 | 60           | 5                       | 140      | 140                |
 | 61           | 9                       | 143, 144 | 143                |
 
-- **Crits:** 2 of 128 ticks, each 210 on a 140 tick, 1.5 times. Two crits give the multiplier and no rate.
+- **Crits:** 2 of 128 ticks, each 210 on a 140 tick, 1.5 times. Count: §Count of the 2026-12-05 log.
 - **No miss:** all 41 applications landed and none of the 128 ticks missed. That many on level 58 to 61 enemies cannot
   tell a spell hit roll from none. Resists: EV-0142.
 
@@ -56,3 +57,16 @@ damage against Trolls (no Troll was in the cloud), and an enemy of level 62 or 6
 
 The counts come from `scripts/shaman_chained_essence.py` in the 2026-11-24 Scholomance research folder, which reads the
 raw log around each use.
+
+## Count of the 2026-12-05 log
+
+- Sources: combat log `WoWCombatLog-120526_154628`, one level 60 rogue wearing the item, five Upper Blackrock Spire
+  runs, enemies of levels 55 to 62
+- Game build: 1.60.1.71309, on hotfix push 114715; whether the player relogged after it not recorded
+- Date: 2026-12-05 15:46 to 20:06 UTC−5 (2026-12-05 20:46 to 2026-12-06 01:06 UTC)
+- Pull request: #PRNUM
+
+The rogue used the item 4 times and the cloud put 1300240 on 31 enemies. None of its 134 ticks crit (95% range 0 to
+2.8%), while the rogue's Instant Poison, Deadly Poison and Fiery Weapon crit 12.27% of 5,671 hits (95% range 11.44 to
+13.15%) against a character sheet spell crit of 12%; at that rate the ticks would have crit about 16 times. With the
+2 of 128 of the 2026-11-24 log, the ticks crit 2 of 262 (0.8%).
