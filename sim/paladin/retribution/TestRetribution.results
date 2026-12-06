@@ -685,6 +685,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRetribution-AllItems-EnchantBoots-Speed-8737"
+ value: {
+  dps: 961.84016
+  tps: 785.36612
+  dtps: 5.45169
+  hps: 40.52074
+ }
+}
+dps_results: {
  key: "TestRetribution-AllItems-EnchantChest-Absorption-8220"
  value: {
   dps: 957.60135

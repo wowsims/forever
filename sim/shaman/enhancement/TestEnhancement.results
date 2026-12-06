@@ -550,6 +550,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestEnhancement-AllItems-EnchantBoots-Speed-8737"
+ value: {
+  dps: 1024.54846
+  tps: 747.39121
+  dtps: 9.05006
+  hps: 20.40111
+ }
+}
+dps_results: {
  key: "TestEnhancement-AllItems-EnchantChest-Absorption-8220"
  value: {
   dps: 1023.82195
