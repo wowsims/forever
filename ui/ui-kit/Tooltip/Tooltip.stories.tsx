@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { GameIcon } from '@ui-kit/GameIcon';
 import { GameTooltip } from '@ui-kit/GameTooltip';
 import { expect, userEvent, within } from 'storybook/test';
 
@@ -109,12 +110,12 @@ export const CarriesLink: Story = {
 			{[0, 1].map(row => (
 				<div key={row} className="flex gap-2">
 					{LINKED_ANCHORS.map(anchor => (
-						<a
+						<GameIcon
 							key={anchor.name}
 							href={anchor.href}
-							aria-label={anchor.name}
-							className="size-10 border border-border bg-cover"
-							style={{ backgroundImage: `url('${ICONS}/${anchor.icon}.jpg')` }}
+							label={anchor.name}
+							className="size-10 border border-border"
+							iconUrl={`${ICONS}/${anchor.icon}.jpg`}
 						/>
 					))}
 				</div>

@@ -4,6 +4,7 @@ import { useActionId } from '@sim/hooks/useActionId';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import type { TooltipAttributes } from '@sim/proto/tooltips';
 import { GameAnchor } from '@ui-kit/GameAnchor';
+import { GameIcon } from '@ui-kit/GameIcon';
 import { ItemCell, ItemCellIcon, type ItemCellProps } from '@ui-kit/ItemCell';
 import { itemQualityClassName } from '@ui-kit/utils/css';
 import type { ClassValue } from 'clsx';
@@ -36,14 +37,14 @@ export interface EquippedItemIconProps {
 /** One equipped item's framed icon with its item level, or the slot's empty art when it holds nothing. */
 export const EquippedItemIcon = ({ slot, item, iconUrl, href, tooltip, onOpen, label, className }: EquippedItemIconProps) => (
 	<ItemCellIcon ilvl={item ? item.ilvl.toString() : null}>
-		<GameAnchor
+		<GameIcon
 			className={clsx('ui-item-picker-icon', className)}
 			testId="item-picker-icon"
-			aria-label={label}
+			label={label}
 			href={href || undefined}
 			onActivate={onOpen}
-			style={{ backgroundImage: `url('${(item && iconUrl) || getEmptySlotIconUrl(slot)}')` }}
-			{...tooltip}
+			iconUrl={(item && iconUrl) || getEmptySlotIconUrl(slot)}
+			tooltip={tooltip}
 		/>
 	</ItemCellIcon>
 );

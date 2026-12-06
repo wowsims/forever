@@ -1,5 +1,6 @@
 import type { ItemQuality } from '@generated/proto/common';
 import { Button } from '@ui-kit/Button';
+import { GameIcon } from '@ui-kit/GameIcon';
 import { Icon } from '@ui-kit/Icon';
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
@@ -117,13 +118,13 @@ export const GameTooltip = ({
 }: GameTooltipProps) => (
 	<div className="ui-game-tooltip" data-testid={testId}>
 		{iconUrl && (
-			<span className="ui-game-tooltip-icon" data-testid="game-tooltip-icon" style={{ backgroundImage: `url('${iconUrl}')` }}>
+			<GameIcon as="div" className="ui-game-tooltip-icon" testId="game-tooltip-icon" iconUrl={iconUrl}>
 				{points && (
 					<span className="ui-game-tooltip-points" data-full={points.taken === points.max ? '' : undefined} data-testid="game-tooltip-points">
 						{points.taken}/{points.max}
 					</span>
 				)}
-			</span>
+			</GameIcon>
 		)}
 		<div className="ui-game-tooltip-frame">
 			<div className="ui-game-tooltip-header">
