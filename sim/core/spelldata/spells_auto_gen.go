@@ -37402,11 +37402,11 @@ var generatedSpells = []Spell{
 		Effects: []Effect{
 			{ID: 1327915, SpellID: 1302350, Type: dbcenums.E_ENERGIZE, BasePoints: 28, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
 		}},
-	{ID: 1302354, Name: "Treant Slayer", School: 4, Attr: [17]uint32{15: 0x2000}, SpellLevel: 58, MaxRange: 100, DefenseType: 1,
+	{ID: 1302354, Name: "Treant Slayer", School: 4, Attr: [17]uint32{15: 0x2000}, SpellLevel: 58, MaxRange: 100, DefenseType: 1, VersusEffectIndex: 1, VersusFamilies: []int32{8},
 		Effects: []Effect{
 			{ID: 1327921, SpellID: 1302354, Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 175, Variance: 0.41999998688697815, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{6, 0}},
 			{ID: 1327922, SpellID: 1302354, Index: 1, Type: dbcenums.E_DUMMY, BasePoints: 3, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{6, 0}},
-		}},
+		}}, // override: VersusBonus x3 ($s2) against CreatureFamilyPlant -- Treant Slayer (Treant's Bane): 'Deals $s2 times as much damage to Plants'
 	{ID: 1302356, Name: "Magnetize", School: 64, Attr: [17]uint32{15: 0x2000}, SpellLevel: 60, BaseLevel: 60, NoSpellLevels: true, DurationMs: 10000, MaxRange: 100, DispelType: 1, ProcChance: 101, ProcCharges: 1, ProcFlags: [2]uint32{0: 0x28}, RefIDs: []int32{1302357}, ProcChanceSource: ProcChanceAlways,
 		Effects: []Effect{
 			{ID: 1327924, SpellID: 1302356, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PROC_TRIGGER_SPELL, BaseLevel: 60, PvpMult: 1, TriggerID: 1302357, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},

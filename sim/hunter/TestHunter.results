@@ -2710,6 +2710,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunter-AllItems-Treant'sBane-18538"
+ value: {
+  dps: 766.40142
+  tps: 790.45432
+  dtps: 9.64875
+  hps: 15.36861
+ }
+}
+dps_results: {
  key: "TestHunter-AllItems-UndeadSlayer'sArmor"
  value: {
   dps: 788.71773

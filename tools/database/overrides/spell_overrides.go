@@ -285,6 +285,13 @@ var VersusBonuses = []VersusBonus{
 		Source:      "tooltip",
 	},
 	{
+		SpellID:     1302354,
+		EffectIndex: 1,
+		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyPlant},
+		Reason:      "Treant Slayer (Treant's Bane): 'Deals $s2 times as much damage to Plants'",
+		Source:      "tooltip",
+	},
+	{
 		SpellID:     1302166,
 		EffectIndex: 1,
 		Families:    []proto.CreatureFamily{proto.CreatureFamily_CreatureFamilyAquatic},
