@@ -6,7 +6,7 @@
   each cast end, a fire hit of the spell's amount that then adds a stack of its debuff; each stack, up to 5, adds 80 to
   the fire damage the target takes from every caster, at each hit's spell coefficient, and stays for the spell's 45 s
   after the dragonling is gone. It casts Flame Breath 8873 about once a minute, a fire hit of 305 on the enemies in its
-  cone, which takes Flame Buffet's stacks like any fire hit.
+  cone, which takes Flame Buffet's stacks like any fire hit. An orc owner's Command adds nothing to its damage.
 - Sources: the player's two summons: the combat log `WoWCombatLog-120526_204250.txt` of a level 60 warlock, uploaded
   as report QmMAKFgwzL7DPtVc fight 1 (Servant of Razelikh, level 57, held at 1 health), and report kDPWzdgwA7RfjxQy
   fights 2 and 3 (Darkmaster Gandling, Scholomance), the same warlock 78 minutes later in a longer log of which fight 1
