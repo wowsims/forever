@@ -1,5 +1,6 @@
 import { UnitReference } from '@generated/proto/common';
 import i18n from '@i18n/config';
+import { tankIndexOptions } from '@i18n/localization';
 import { Player } from '@sim/player/player';
 import { emptyUnitReference } from '@sim/proto/utils';
 
@@ -89,13 +90,7 @@ export const TankAssignment = {
 	type: 'enum' as const,
 	label: i18n.t('settings_tab.other.tank_assignment.label'),
 	labelTooltip: i18n.t('settings_tab.other.tank_assignment.tooltip'),
-	values: [
-		{ name: i18n.t('common.none'), value: -1 },
-		{ name: i18n.t('common.tanks.main_tank'), value: 0 },
-		{ name: i18n.t('common.tanks.tank_2'), value: 1 },
-		{ name: i18n.t('common.tanks.tank_3'), value: 2 },
-		{ name: i18n.t('common.tanks.tank_4'), value: 3 },
-	],
+	values: tankIndexOptions(),
 	storeField: ['raid:tanks', 'ui:showThreatMetrics'] as const,
 	showWhen: (player: Player<any>) => player.sim.getShowThreatMetrics(),
 	getValue: (player: Player<any>) => (player.getRaid()?.getTanks() || []).findIndex(tank => UnitReference.equals(tank, player.makeUnitReference())),

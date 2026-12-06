@@ -11,6 +11,7 @@ export const useConnectedField = <M, T, V = T>(modObject: M, config: InputConfig
 		labelTooltip: config.labelTooltip,
 		description: config.description,
 		layout: config.layout,
+		size: config.size,
 		className: config.extraClassNames,
 	};
 	return { ...state, frameProps };
