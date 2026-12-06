@@ -63,13 +63,12 @@ raw log around each use.
 
 ## Count of the 2026-11-29 to 2026-12-06 reports
 
-- Sources: Warcraft Logs reports of the zone, the wearers' own events. After the tuning: 312 wearers in 277 reports from
-  2026-12-05 05:15 to 2026-12-06 14:46 UTC, up to 35 per class, fetched on 2026-12-06. Before it: the 191 wearers with
-  ticks in the 200 newest reports whose wearer streams were already fetched, 2026-11-29 to 2026-12-05 (all but 62
-  ticks before 2026-12-03); none of them is a priest or a warlock. A wearer is one character in one report, so the
-  Characters columns add up to fewer. Also
-  combat log `WoWCombatLog-120526_154628`, one level 60 rogue in five Upper Blackrock Spire runs, 2026-12-05 20:46 to
-  2026-12-06 01:06 UTC.
+- Sources: Warcraft Logs reports of the zone, the wearers' own events. After the tuning: 290 wearers with ticks in 263
+  reports from 2026-12-05 05:15 to 2026-12-06 14:46 UTC, out of up to 35 wearers per class fetched on 2026-12-06. Before
+  it: 190 wearers with ticks in 179 reports from 2026-11-29 to 2026-12-05 05:10 UTC, from the 200 newest reports whose
+  wearer streams were already fetched; none of them is a priest or a warlock. A wearer is one character in one report,
+  so the Characters columns add up to fewer. Also combat log `WoWCombatLog-120526_154628`, one level 60 rogue in five
+  Upper Blackrock Spire runs, 2026-12-05 20:46 to 2026-12-06 01:06 UTC.
 - Game build: 1.60.1.71309 for the reports after the 2026-12-05 05:10 UTC tuning hotfix and the rogue's log (hotfix
   push 114715); the build of each earlier report is not recorded. Whether each player relogged is not known.
 - Date: 2026-11-29 to 2026-12-06
@@ -99,7 +98,7 @@ Before it:
 | ------- | ---------- | ----- | ----- | ----------------- | ------ | ------------------ |
 | Mage    | 4          | 386   | 3     | 0.78 [0.00, 1.65] | 0.2    | 5.8                |
 | Druid   | 18         | 3206  | 65    | 2.03 [1.54, 2.52] | 1.8    | 4.7                |
-| Shaman  | 24         | 3038  | 87    | 2.86 [2.27, 3.46] | 2.3    | 5.6                |
+| Shaman  | 23         | 2976  | 86    | 2.89 [2.29, 3.49] | 2.3    | 5.6                |
 | Hunter  | 6          | 373   | 19    | 5.09 [2.86, 7.33] | 3.6    | 5.1                |
 | Paladin | 24         | 6073  | 314   | 5.17 [4.61, 5.73] | 3.5    | 6.5                |
 | Rogue   | 62         | 7098  | 26    | 0.37 [0.23, 0.51] | 0      | 0                  |
