@@ -110,8 +110,9 @@ one chance. Which chance each rolls is not measured, and the sim rolls both on t
 
 Before the target's resistance and absorbs, the tick's amount is 49 on 4,376 of the 5,751 ticks that neither crit nor
 met an immune target. On the others, the amount moves with the mob. All but 26 of them read 48 or 50 through 54. The
-26 read an amount outside 48 to 54. One mob reads one amount or two that differ by 1. The bosses read 50 to 54. The
-logs state no mob level, so what moves the amount is not measured. The sim ticks the row's 49.
+26 read an amount outside 48 to 54. They read 24 on 9 ticks, 25 on 7, 44 on 7, and 45, 47 and 61 on 1 each. One mob
+reads one amount or two that differ by 1. The bosses read 50 to 54. The logs state no mob level, so what moves the
+amount is not measured. The sim ticks the row's 49.
 
 ## Reports and fights
 
