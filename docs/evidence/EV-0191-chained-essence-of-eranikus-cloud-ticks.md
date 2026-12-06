@@ -3,9 +3,8 @@
 - Claim: the cloud of Chained Essence of Eranikus (item 10455, use 12766) stays where it was made for 20 s and puts
   1300240 on every enemy inside it, 22 at once with no cap seen. Each enemy takes Nature damage every 2 s, 140 on level
   58 and 60 enemies, from 2 s after the debuff goes on, with no spell power added. A tick crits for 1.5 times at about
-  the wearer's class base spell crit, 0.2 to 0.8 points over it, and Intellect adds little or nothing: §Count of the
-  2026-11-29 to 2026-12-06 reports. The cloud's end takes the debuff
-  just before the tenth tick, so an enemy inside from the start takes 9.
+  the wearer's class base spell crit, up to 0.8 points over it; Intellect adds little and buffs nothing. The cloud's end
+  takes the debuff just before the tenth tick, so an enemy inside from the start takes 9.
 - Sources: combat log `WoWCombatLog-112426_191754`, recorded by a level 60 rogue from 2026-11-24 19:17 to 23:25 UTC-5
   (2026-11-25 00:17 to 04:25 UTC). The item's wearer is a level 60 Enhancement shaman in the second of three
   Scholomance runs; the enemies are levels 58 to 61.
@@ -121,6 +120,10 @@ Before it:
 The upper halves hold about 90 to 150 more Intellect, which at 1% per 60 would add 1.5 to 2.5 points; they read −0.1
 to +0.8 points over the lower halves.
 
+- **Buffs add nothing.** With each wearer's buff events at the tick, Leader of the Pack was up on 1,272 ticks and
+  read 0.09 points over the base (a 3% crit would add about 38 crits), Moonkin Aura on 679 ticks 0.11 points over (3%
+  would add about 20), Elixir of the Mongoose on 227 ticks 0.17 points under. CombatantInfo's aura list shows neither
+  Leader of the Pack nor Moonkin Aura.
 - **The rogue's log fits.** None of its 134 ticks crit, while the rogue's Instant Poison, Deadly Poison and Fiery Weapon
   crit 12.27% of 5,671 hits against a character sheet spell crit of 12% (counted for #1431).
 
@@ -129,4 +132,5 @@ Rogues and warriors read 0.25 to 0.37% against a base of 0. No CombatantInfo aur
 CombatantInfo's `critSpell` cannot measure it, since it equals `critMelee` on every row. Paladins read 5.17% before the
 tuning, carried by two characters at 6.8% and 7.6%.
 
-The class and Intellect tables come from `analyze.py` in the 2026-12-06 Chained Essence crit research folder.
+The class and Intellect tables come from `analyze.py`, the buff counts from `ticks.py`, `fetch_buffs.mjs` and
+`buffs.py`, in the 2026-12-06 Chained Essence crit research folder.

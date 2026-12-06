@@ -44,20 +44,12 @@ func (dot *Dot) OutcomeTickMagicHit(sim *Simulation, result *SpellResult, attack
 func (dot *Dot) OutcomeTickMagicHitAndCritAt(critChance float64) OutcomeApplier {
 	return func(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
 		spell := dot.Spell
-		if !spell.MagicHitCheck(sim, attackTable) {
+		if spell.MagicHitCheck(sim, attackTable) {
+			spell.outcomeTickCrit(result, attackTable, sim.Proc(critChance, "Magical Crit Roll"))
+		} else {
 			result.Outcome = OutcomeMiss
 			result.Damage = 0
 			spell.SpellMetrics[result.Target.UnitIndex].TickMisses++
-			return
-		}
-		partial := result.Outcome
-		if sim.Proc(critChance, "Magical Crit Roll") {
-			result.Outcome = OutcomeCrit
-			result.Damage *= spell.CritDamageMultiplier(attackTable)
-			spell.SpellMetrics[result.Target.UnitIndex].countCritTick(partial)
-		} else {
-			result.Outcome = OutcomeHit
-			spell.SpellMetrics[result.Target.UnitIndex].countTick(partial)
 		}
 	}
 }
@@ -179,8 +171,11 @@ func (spell *Spell) OutcomeTickPhysicalCrit(sim *Simulation, result *SpellResult
 
 // A tick of a damage over time whose hit was rolled when it was applied: only the spell crit.
 func (spell *Spell) OutcomeTickMagicCrit(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
+	spell.outcomeTickCrit(result, attackTable, spell.MagicCritCheck(sim, result.Target))
+}
+func (spell *Spell) outcomeTickCrit(result *SpellResult, attackTable *AttackTable, crit bool) {
 	partial := result.Outcome
-	if spell.MagicCritCheck(sim, result.Target) {
+	if crit {
 		result.Outcome = OutcomeCrit
 		result.Damage *= spell.CritDamageMultiplier(attackTable)
 		spell.SpellMetrics[result.Target.UnitIndex].countCritTick(partial)
