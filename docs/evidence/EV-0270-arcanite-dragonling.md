@@ -46,7 +46,7 @@
   EU), hotfixes not recorded
 - Date: the player's summons 2026-12-06 01:42 to 03:01 UTC (the local log's 2026-12-05 20:42:50 local time); Rezznik's
   reports 2026-11-18 to 2026-12-06
-- Pull request: #TBD
+- Pull request: #1432
 
 Neither the item's use nor the player's summon logs, so the player's timers run from the dragonling's first swing, a
 lower bound on the time since the summon; Rezznik's summon logs, and his timers run from it. A dragonling's numbers are
