@@ -106,8 +106,7 @@ millisecond in log order. A run logged in two reports counts twice.
 
 Of 323,107 casts with no avoid logged under the cast id, 315,929 are followed by two strikes: the main hand then the off
 hand in 315,916, the off hand first in 1, and two main-hand strikes in 12. The last of the two logs within 2 ms of the
-cast in 96%. 5,516 casts hold one strike: the main hand in 5,369, of which 5,204 are killing blows, and the off hand in
-147. 338 hold three or four strikes, and 1,324 hold none.
+cast in 96%. 5,516 casts hold one strike: the main hand in 5,369, of which 5,204 are killing blows, and the off hand in 147. 338 hold three or four strikes, and 1,324 hold none.
 
 Cold Blood (14177) is removed within 50 ms of 1,290 casts with two strikes. Both strikes crit in 1,263 of them, and in
 24 more one strike is blocked and the other crits. One cast holds two hits and two hold a hit beside a crit.
