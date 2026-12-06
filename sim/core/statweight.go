@@ -136,7 +136,7 @@ func isHandWeaponSkill(stat stats.UnitStat) bool {
 }
 
 // Whether the request's gear or enabled item swap puts a weapon in the hand that weapon skill pseudo stat
-// raises, by GetMHWeapon's and GetOHWeapon's rule; without one its runs would repeat the baseline. An item
+// raises, by GetMHWeapon's and GetOHWeapon's rule. Without one its runs would repeat the baseline. An item
 // neither the request's database nor the loaded one knows counts as a weapon.
 func handHoldsWeapon(player *proto.Player, stat stats.UnitStat) bool {
 	slot := proto.ItemSlot_ItemSlotMainHand
@@ -466,7 +466,7 @@ func statWeightEpStdev(result *StatWeightsResult, epReferenceStat, hpsReferenceS
 }
 
 // Runs the baseline and every stat's runs as lanes of one run and computes the weights. With a target each stat runs
-// until its EP ± reaches it (statWeightRule); without one every lane runs the count buildStatWeightRequests sets.
+// until its EP ± reaches it (statWeightRule). Without one every lane runs the count buildStatWeightRequests sets.
 func runStatWeights(request *proto.StatWeightsRequest, progress chan *proto.ProgressMetrics, signals simsignals.Signals) *proto.StatWeightsResult {
 	requestData := buildStatWeightRequests(request)
 	if requestData.Error != nil {

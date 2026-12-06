@@ -234,7 +234,7 @@ func newDamageShield(unit *core.Unit, m *Meta, isPlayer bool, talentPoints int32
 const DamageShieldSpellPowerCoefficient = 1.5 / 3.5 / 3 * 0.42
 
 // A damage shield that scales with its caster's spell power. The player's copy reads its own spell
-// power through the proc spell; the external copy cannot see the caster, so externalSpellPower
+// power through the proc spell. The external copy cannot see the caster, so externalSpellPower
 // stands in for it, folded into the damage it bids and deals, and the recipient's own stats stay
 // out of the damage.
 func newSpellPowerDamageShield(unit *core.Unit, m *Meta, isPlayer bool, damage float64, externalSpellPower float64) *core.Aura {

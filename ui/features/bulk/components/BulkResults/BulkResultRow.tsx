@@ -214,8 +214,8 @@ export const BulkResultRow = ({ result, results, beforeGroup, onActivateTab }: B
 	const { damage: showDamage } = useDisplayMetrics(host.sim);
 	const { originalGearResults: baseResult, currentGear, iterations } = results;
 
-	// Deliberately the UNPAIRED error: it describes this row's own mean; tie grouping uses the much tighter paired error of
-	// the difference between rows.
+	// Deliberately the UNPAIRED error: it describes this row's own mean. Tie grouping uses the much tighter paired error
+	// of the difference between rows.
 	const plusMinusDps = stDevToConf95(result.dpsMetrics.stdev, rowIterations(result, iterations));
 	const isReference = bulkResultKey(result) === bulkResultKey(baseResult);
 	const isBaseResult = isReference && results.referenceIsCurrent;
@@ -233,7 +233,8 @@ export const BulkResultRow = ({ result, results, beforeGroup, onActivateTab }: B
 
 	const resultAsSpec = result.gear.asSpec();
 	const originalEquipmentSpec = currentGear.asSpec();
-	// Gear-mode rows carry no settings; a Builds row names all four parts of its build, shared with every other row or not.
+	// Gear-mode rows carry no settings. A Builds row names all four parts of its build, shared with every other row or
+	// not.
 	const builds = result.settings !== null;
 
 	return (
@@ -270,7 +271,7 @@ export const BulkResultRow = ({ result, results, beforeGroup, onActivateTab }: B
 				resultAsSpec.items.map((spec, idx) => {
 					if (itemSlotUnchanged(resultAsSpec.items, originalEquipmentSpec.items, idx)) return null;
 
-					// The same item with a different enchant shows the compact change icon (enchant marker); a new
+					// The same item with a different enchant shows the compact change icon (enchant marker). A new
 					// item appearing at all already says the slot changed.
 					const sameItem = spec.id !== 0 && spec.id === originalEquipmentSpec.items[idx]?.id;
 					return (

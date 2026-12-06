@@ -107,7 +107,7 @@ const makeCursePicker = <SpecType extends WarlockSpecs>(curse: WarlockOptions_Cu
 		},
 	});
 
-// The assigned-curse block is declared as data; `CustomSection` renders it from the settings tab.
+// The assigned-curse block is declared as data, and `CustomSection` renders it from the settings tab.
 export const CursesSection: CustomSection<Spec.SpecWarlock> = {
 	id: 'assigned-curse-settings',
 	title: i18n.t('settings_tab.other.warlock_assigned_curse.title'),

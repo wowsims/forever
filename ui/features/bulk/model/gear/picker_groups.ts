@@ -62,7 +62,7 @@ export const addPickerEntry = (
 	item: EquippedItem,
 ): readonly BulkPickerEntry[] | 'duplicate' => {
 	// Equipped entries (index < 0) report what is worn rather than offering a choice, so they
-	// always render; the guard must never hide one. They evict redundant batch entries instead.
+	// always render. The guard must never hide one. Equipped entries evict redundant batch entries instead.
 	if (index < 0) {
 		const redundant = redundantAddedIndices(bulkSlot, entries, item);
 		return [{ index, item }, ...removePickerEntry(entries, index).filter(entry => !redundant.includes(entry.index))];

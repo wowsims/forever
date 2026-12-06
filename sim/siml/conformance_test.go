@@ -19,7 +19,7 @@ import (
 // The conformance corpus of SPEC.md §15 in testdata.
 
 // The case files under a corpus folder whose names end in suffix (SPEC.md §15). In a nested folder, a multi-file
-// case, only main.<kind>.siml is a case; the other files are the ones it uses.
+// case, only main.<kind>.siml is a case. The other files are the ones it uses.
 func corpusCases(t *testing.T, folder, suffix string) []string {
 	t.Helper()
 	root := filepath.Join("testdata", folder)

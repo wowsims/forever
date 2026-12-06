@@ -64,7 +64,7 @@ export const useStatSweep = () => {
 
 	const run = useCallback(
 		(args: Omit<StatSweepArgs, 'firstColorSlot'>, onProgress: (progress: StatSweepProgress) => void) => {
-			// Only this batch's runs are drawn; the user may tick older ones again afterwards.
+			// Only this batch's runs are drawn. The user may tick older ones again afterwards.
 			setView(current => ({ ...current, overlaid: [] }));
 			return runStatSweep(
 				{ sim, specId: player.getSpec() },

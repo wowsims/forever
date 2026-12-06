@@ -18,7 +18,7 @@ type HarnessProps = Partial<Omit<StringFieldProps, 'value' | 'onChange'>> & {
 	handle?: Ref<HarnessHandle<string>>;
 };
 
-// The parent owns the value; `handle.set` is a change landing from outside the field.
+// The parent owns the value. `handle.set` is a change landing from outside the field.
 const Harness = ({ initial = '', keep = next => next, handle, ...props }: HarnessProps) => {
 	const [value, setValue] = useState(initial);
 	useImperativeHandle(handle, () => ({ set: setValue }), []);

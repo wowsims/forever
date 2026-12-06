@@ -168,7 +168,7 @@ func applyRaceEffects(agent Agent) {
 		applyDamageVersus(character, 20557, proto.MobType_MobTypeBeast) // Beast Slaying
 
 		// Regeneration 20555: "Health regeneration rate increased by 20%. In addition, 20% of total Health regeneration
-		// will continue during combat." The game files' values, typed in here; the logs read 0.20 of the Troll's own
+		// will continue during combat." The game files' values, typed in here. The logs read 0.20 of the Troll's own
 		// out-of-combat tick in combat (EV-0158).
 		character.healthBar.regenerateSpiritInCombat(character.Class, 0.2*1.2)
 
@@ -425,7 +425,7 @@ func applyEureka(character *Character) {
 }
 
 // The drain takes no downrank scaling from a low-level trigger and no Shadow modifiers. Its amount (5%
-// of max health), chance and 15 s cooldown are the game files' values, typed in here; the logs agree with
+// of max health), chance and 15 s cooldown are the game files' values, typed in here. The logs agree with
 // the cooldown (EV-0022).
 func applyTouchOfTheGrave(character *Character) {
 	auraID, procChance := int32(1260201), 0.3

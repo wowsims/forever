@@ -83,7 +83,7 @@ export const OnboardingOutlet = ({ ready, autoOpen, renderTour }: OnboardingOutl
 };
 
 const TourMount = ({ trigger, end, renderTour }: TourRun & { renderTour: (run: TourRun) => ReactNode }) => {
-	// The focus goes back where it was when the tour closes, if that is still on the page.
+	// When the tour closes, the focus goes back where it was, if that is still on the page.
 	useEffect(() => {
 		const previous = document.activeElement;
 		return () => {

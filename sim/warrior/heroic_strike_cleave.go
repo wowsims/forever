@@ -6,7 +6,7 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
-// Rank 8 is the top rank the trainer teaches; Rank 9 comes from Manual of Heroic Strike IX.
+// Rank 8 is the top rank the trainer teaches. Rank 9 comes from Manual of Heroic Strike IX.
 var heroicStrikeTrainerRank = spellData.HeroicStrike.Trained().Highest()
 var heroicStrikeBookRank = spellData.HeroicStrike.BookRank()
 

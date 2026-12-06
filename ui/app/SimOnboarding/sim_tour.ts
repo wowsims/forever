@@ -14,7 +14,8 @@ const tabButton = (id: string) => `[data-testid="sim-tabs"] [data-testid="${id}"
 const testId = (id: string) => `[data-testid="${id}"]`;
 const canSimulate = (context: SimTourContext) => context.canSimulate;
 
-// One card per tab of the detailed results, opening it; a tab the last run has nothing for is not shown, and is passed over.
+// One card per tab of the detailed results, opening it. A tab the last run has nothing for is not shown, and is passed
+// over.
 const RESULTS_TAB_STEPS: ReadonlyArray<TourStep<SimTourContext>> = DETAILED_RESULTS_TABS.map(tab => ({
 	id: `results_${tab.labelKey.split('.').pop()}`,
 	tab: RESULTS_TAB_ID,

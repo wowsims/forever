@@ -20,7 +20,7 @@ interface ImporterOptions {
 
 export interface ImporterDefinition extends ImporterOptions {
 	/**
-	 * Throw to report a problem; the shell shows it as the error toast, or an `ImportProblems` as a list under the
+	 * Throw to report a problem. The shell shows it as the error toast, or an `ImportProblems` as a list under the
 	 * text. `fileName` is none for pasted text. `signal` is aborted when the dialog closes before the import ends,
 	 * after which an import that waits on a read loads nothing.
 	 */

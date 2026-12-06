@@ -26,7 +26,7 @@ interface ComparedSet {
 }
 
 // The items the set wears where the current gear wears something else, an enchant change included. Rings or trinkets
-// that only change places change nothing; the weapons compare hand by hand.
+// that only change places change nothing. The weapons compare hand by hand.
 export const changedItemLabels = (gear: Gear, current: Gear): string[] => {
 	const items = gear.asSpec().items;
 	const worn = current.asSpec().items;
@@ -44,7 +44,7 @@ const changedEnchants = (gear: Gear, gearSetGear: Gear): Array<{ slot: ItemSlot;
 		return enchant && enchant.effectId !== own?.effectId ? [{ slot, name: enchant.name }] : [];
 	});
 
-// Each as "Slot: Enchant"; none for a row with no gear setup.
+// Each as "Slot: Enchant", or none for a row with no gear setup.
 export const changedEnchantLabels = ({ gear, gearSetup }: Pick<BulkRankedResult, 'gear' | 'gearSetup'>): string[] =>
 	gearSetup?.gearSetGear ? changedEnchants(gear, gearSetup.gearSetGear).map(({ slot, name }) => `${translateSlotName(slot)}: ${name}`) : [];
 

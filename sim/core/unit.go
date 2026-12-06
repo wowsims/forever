@@ -131,7 +131,7 @@ type Unit struct {
 
 	PseudoStats stats.PseudoStats
 
-	// The form the unit is in, by the game files' numbering; the class writes it.
+	// The form the unit is in, by the game files' numbering. The class writes it.
 	ShapeshiftForm dbcenums.ShapeshiftForm
 	// Leaves the current form, for a cast the form refuses but no form allows. Nil: none.
 	AutoUnshift func(sim *Simulation)
@@ -229,7 +229,7 @@ type Unit struct {
 	// Data about the most recently queued spell, otherwise nil.
 	QueuedSpell *QueuedSpell
 
-	// The cast the rotation or a major cooldown has in flight; procs never set it.
+	// The cast the rotation or a major cooldown has in flight. Procs never set it.
 	rotationCast rotationCast
 
 	// Used for reacting to mastery stat changes
@@ -788,7 +788,7 @@ type RatingConversion struct {
 
 // The melee, ranged and spell percents one rating raises together, as the PseudoStats the character sheet
 // shows, at RatingPerPercent rating per percent point. Where HasPercentStats is set the rating also
-// converts into the back-end PhysicalPercent and SpellPercent; haste has no back-end percent Stat.
+// converts into the back-end PhysicalPercent and SpellPercent. Haste has no back-end percent Stat.
 type RatingChannels struct {
 	Rating                        stats.Stat
 	Melee, Ranged, Spell          proto.PseudoStat
@@ -802,7 +802,7 @@ func (channels RatingChannels) Channels() []proto.PseudoStat {
 }
 
 // The channels of the hit, crit and haste ratings. RATING_CHANNELS in ui/sim/proto/stats.ts is the UI's
-// copy of the same channels; the two are kept in sync by hand.
+// copy of the same channels. The two are kept in sync by hand.
 var RatingChannelTable = []RatingChannels{
 	{
 		Rating:           stats.HitRating,
@@ -835,7 +835,7 @@ var RatingChannelTable = []RatingChannels{
 
 // Whether EP falls back to the rating's weight for a channel percent the weights leave at 0: where epChannels, the
 // channel percents the spec shows, list it, or where they list none of the rating's channels. channelHasEPFallback in
-// ui/sim/proto/stats.ts is the UI's copy of the rule; the two are kept in sync by hand.
+// ui/sim/proto/stats.ts is the UI's copy of the rule. The two are kept in sync by hand.
 func (channels RatingChannels) ChannelHasEPFallback(pseudoStat proto.PseudoStat, epChannels []proto.PseudoStat) bool {
 	return slices.Contains(epChannels, pseudoStat) || !slices.ContainsFunc(channels.Channels(), func(channel proto.PseudoStat) bool {
 		return slices.Contains(epChannels, channel)
@@ -1120,7 +1120,7 @@ func (unit *Unit) metadata(casters ...*Unit) *proto.UnitMetadata {
 		MenuGroupOrder: unit.MenuGroupOrder,
 	}
 
-	// The rank rides on the id so the UI can group a spell's ranks; the tooltips the UI fetches do not
+	// The rank rides on the id so the UI can group a spell's ranks, since the tooltips the UI fetches do not
 	// always state one. An aura takes the rank of the spell sharing its id.
 	ranks := map[ActionID]int32{}
 	rankedID := func(actionID ActionID) *proto.ActionID {

@@ -45,7 +45,7 @@ func newLPVariables() *lpVariables {
 }
 
 // Stores a variable's CAP coefficients (byName). A new name goes to the end of the insertion
-// order; overwriting an existing one keeps its original position.
+// order. Overwriting an existing one keeps its original position.
 func (v *lpVariables) set(name string, coeffs map[string]float64) {
 	if _, ok := v.byName[name]; !ok {
 		v.order = append(v.order, name)
@@ -53,7 +53,7 @@ func (v *lpVariables) set(name string, coeffs map[string]float64) {
 	v.byName[name] = coeffs
 }
 
-// Stores a variable's OBJECTIVE coefficients (objByName). The insertion order is left alone; only
+// Stores a variable's OBJECTIVE coefficients (objByName). The insertion order is left alone. Only
 // the CAP coefficients' setter adds to it.
 func (v *lpVariables) setObj(name string, coeffs map[string]float64) {
 	v.objByName[name] = coeffs
@@ -276,7 +276,7 @@ func wrapLPExpression(expression string, maxLength int) []string {
 }
 
 // Renders a coefficient as LP text: fixed 10 decimal places, then strip trailing
-// zeros and an optional trailing dot; ±Inf -> ±1e30; NaN -> 0.
+// zeros and an optional trailing dot, ±Inf -> ±1e30, NaN -> 0.
 func formatLPNumber(num float64) string {
 	if math.IsInf(num, 1) {
 		return "1e30"

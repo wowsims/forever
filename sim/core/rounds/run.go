@@ -93,7 +93,7 @@ func Run[B any](options RunOptions[B]) *proto.ErrorOutcome {
 	for range workers {
 		go func() {
 			for job := range jobs {
-				// A job aborted while it waited in the queue is handed back unrun; the coordinator counts one result
+				// A job aborted while it waited in the queue is handed back unrun. The coordinator counts one result
 				// per job.
 				result := abortedResult()
 				var panicked any
@@ -306,7 +306,7 @@ func Run[B any](options RunOptions[B]) *proto.ErrorOutcome {
 		// A block's sim yields only at its progress reports, 100 ms apart, and wasm returns to the JS event loop, which
 		// delivers an abort, only while every goroutine waits. So between two blocks the coordinator sleeps before it issues the next one, while the workers
 		// wait for a job, and reads the abort after. It sleeps twice: the first timer is set against the event loop's
-		// clock from before the block, so it is already due and fires before the loop reads its messages; the second
+		// clock from before the block, so it is already due and fires before the loop reads its messages. The second
 		// is set against a fresh clock, and the messages that came in during the block are read before it fires.
 		if options.InWasm {
 			time.Sleep(time.Millisecond)

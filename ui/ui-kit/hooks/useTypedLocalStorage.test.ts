@@ -60,7 +60,7 @@ describe('useTypedLocalStorage', () => {
 		expect(other.result.current[0]).toBeUndefined();
 	});
 
-	// Another tab's write arrives as a `storage` event; `key: null` is that tab calling `clear()`.
+	// Another tab's write arrives as a `storage` event. `key: null` is that tab calling `clear()`.
 	it('picks up a write from another tab', () => {
 		const { result } = renderHook(() => useTypedLocalStorage<Shape>(KEY, parseShape));
 

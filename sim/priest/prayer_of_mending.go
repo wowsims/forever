@@ -15,7 +15,7 @@ func (priest *Priest) registerPrayerOfMending(_ int32, rank *spelldata.Spell) {
 	// The cast row omits DefenseType, but its healing crits use the magic critical multiplier.
 	config.DefenseType = core.DefenseTypeMagic
 	config.ClassSpellMask = PriestSpellPrayerOfMending
-	// The logged heal carries this flag of its own, which Twin Disciplines hears (EV-0242); no row links it to the cast.
+	// The logged heal carries this flag of its own, which Twin Disciplines hears (EV-0242). No row links it to the cast.
 	config.ClassFlags.Mask[3] |= 0x200000 // TODO: Read the heal's class flags off 401863 once the store carries it.
 	config.BonusCoefficient = heal.Coeff()
 	var spell *core.Spell

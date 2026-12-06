@@ -245,7 +245,7 @@ export const extractClassAndSpecFromDataAttributes = (): { className: string; sp
 	return null;
 };
 
-// A <meta>'s text is its `content` attribute; `textContent` on it is invisible to crawlers.
+// A <meta>'s text is its `content` attribute. `textContent` on it is invisible to crawlers.
 const setMetaDescription = (text: string): void => document.querySelector('meta[name="description"]')?.setAttribute('content', text);
 
 export const updateLandingPageMetadata = (): void => {

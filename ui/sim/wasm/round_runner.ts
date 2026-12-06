@@ -60,7 +60,7 @@ interface RunLanesOptions<B> {
 	laneCount: number;
 	/**
 	 * A lane's request, built when a block or a presim needs it, so the run holds no request per lane but lane 0's. Every
-	 * lane runs at lane 0's seed; a seed of 0 is drawn once for the run.
+	 * lane runs at lane 0's seed. A seed of 0 is drawn once for the run.
 	 */
 	laneRequest: (lane: number) => RaidSimRequest;
 	/** Per lane. */
@@ -216,7 +216,7 @@ const resolvedRequest = ({ error, request }: PresimResolveResult): { request: Ra
 	if (!request) return { error: errorOutcome('Resolving the presims returned no request.') };
 	return { request };
 };
-// A block's abort only asks its worker to stop; a failed request changes nothing for the run.
+// A block's abort only asks its worker to stop. A failed request changes nothing for the run.
 const abortBlock = (block: RunningBlock) => block.signals.abort.trigger().catch(noop);
 
 /**
@@ -241,7 +241,7 @@ export const runLanes = async <B>(run: RunLanesOptions<B>, workerPool: WorkerPoo
 	let presimRan = false;
 	const announcesPresim = !!run.onPresim && requestNeedsPresim(base);
 	if (announcesPresim) run.onPresim!(true);
-	// Stop ends the run at once; the worker finishes the presim it holds, which takes no signal.
+	// Stop ends the run at once. The worker finishes the presim it holds, which takes no signal.
 	let unsubscribePresimAbort = noop;
 	const stopped = new Promise<undefined>(resolve => {
 		unsubscribePresimAbort = signals.abort.onTrigger(async () => resolve(undefined));

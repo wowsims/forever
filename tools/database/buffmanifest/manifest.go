@@ -132,7 +132,7 @@ type BuffSpec struct {
 	Owner proto.Class
 	Kind  BuffKind
 	Proto BuffProtoType // override of the derived type
-	// Reason says what a Flag row is, since no spell does; the shell it renders as carries it.
+	// Reason says what a Flag row is, since no spell does. The shell it renders as carries it.
 	Reason string
 	// A rank select's states: 0 is off and state N applies Ranks[N-1] in place of the row's SpellID.
 	Ranks []BuffRank

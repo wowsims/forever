@@ -88,7 +88,7 @@ const resultRow = (entry: BulkEncounterResultsEntry): BulkEncounterResultRow => 
 
 export type BulkEncounterResultsProps = Pick<BulkEncounterResultsViewProps, 'selected' | 'onSelect' | 'footer'>;
 
-// One row per finished encounter, the current one first; renders nothing before a run has finished one.
+// One row per finished encounter, the current one first. It renders nothing before a run has finished one.
 export const BulkEncounterResults = ({ selected, onSelect, footer }: BulkEncounterResultsProps) => {
 	const results = useBulkResults();
 	if (!results) return null;

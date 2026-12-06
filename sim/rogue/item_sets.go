@@ -50,7 +50,7 @@ func applyBonescytheHeadRush(agent core.Agent, setBonusAura *core.Aura) {
 // critical hit chance for your next Backstab, Sinister Strike, or Hemorrhage."
 //
 // 28815's cooldown does not limit Eviscerate's roll for the buff. The buff's class flags name Shank, Mutilate and
-// the Season of Discovery strikes too; here its crit and its charge cover the tooltip's three spells alone.
+// the Season of Discovery strikes too. Here its crit and its charge cover the tooltip's three spells alone.
 func applyBonescytheRevealedFlaw(agent core.Agent, setBonusAura *core.Aura) {
 	rogue := agent.(RogueAgent).GetRogue()
 	buff := rogue.RegisterAura(spelldata.AuraConfig(revealedFlaw)).AttachSpellMod(core.SpellModConfig{

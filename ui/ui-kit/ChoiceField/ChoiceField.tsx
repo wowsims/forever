@@ -47,7 +47,7 @@ export const ChoiceField = <V,>({
 	const selectedIndex = flat.findIndex(option => equals(option.value, value));
 	const selected: ChoiceOption<V> | undefined = flat[selectedIndex];
 	const select = (index: number) => onChange(flat[index].value);
-	// Without a placeholder, the select look shows its first option while nothing matches; nothing is written back.
+	// Without a placeholder, the select look shows its first option while nothing matches. Nothing is written back.
 	const shown = selected ?? (variant === 'select' && placeholder === undefined ? flat[0] : undefined);
 
 	const rooted = hasFieldFrame(frameProps);

@@ -273,7 +273,7 @@ func (spell *Spell) makeCastFunc(config CastConfig) CastSuccessFunc {
 					}
 
 					// A hardcast shorter than the GCD leaves a weaver free to move
-					// before the GCD frees; wake the rotation to land a pending swing.
+					// before the GCD frees. Wake the rotation to land a pending swing.
 					spell.Unit.AutoAttacks.weaveWakeupAfterCast(sim)
 				},
 				Target:      target,

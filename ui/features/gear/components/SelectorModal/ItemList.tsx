@@ -81,7 +81,7 @@ export const ItemListToolbarView = ({
 }: ItemListToolbarViewProps) => {
 	return (
 		// Below `lg` the search and the remove button share the first line, ordered ahead of a zero-height `::before` as wide
-		// as the toolbar, which wraps the rest onto the next; half the row gap on each side of it makes one gap.
+		// as the toolbar, which wraps the rest onto the next. Half the row gap on each side of it makes one gap.
 		<div className="mb-(--modal-padding) flex items-center max-lg:flex-wrap max-lg:gap-y-1 max-lg:before:-order-1 max-lg:before:basis-full [&>*:not(:last-child)]:mr-2">
 			<SearchField
 				value={search}
@@ -139,7 +139,8 @@ const toggle = (tab: SelectorModalTabs, name: string, label: string, value: bool
 export interface ItemListProps {
 	tab: SelectorTab;
 	slot: ItemSlot;
-	// The slots the items tab lists; a row stays when it passes the filters in one of them it fits. The opened slot alone when absent.
+	// The slots the items tab lists. A row stays when it passes the filters in one of them it fits. The opened slot alone
+	// when absent.
 	itemSlots?: readonly ItemSlot[];
 	equippedItem: EquippedItem | null;
 }

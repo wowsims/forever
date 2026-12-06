@@ -18,7 +18,7 @@ const (
 	bonusManaPerSpirit = 1.0 / 8
 )
 
-// Mana regenerates continuously in game; the bar credits it every 100 ms, and at once whenever the
+// Mana regenerates continuously in game. The bar credits it every 100 ms, and at once whenever the
 // rate it regenerates at changes.
 const manaTickDuration = time.Second / 10
 
@@ -247,7 +247,7 @@ func (unit *Unit) regenBuffMetrics(actionID ActionID) *ResourceMetrics {
 }
 
 // The MP5 of the buffs of one spell that restore mana on a period, such as Mana Spring or Blessing of
-// Wisdom. It is part of the unit's MP5 and EnergizeMP5; the regen credits its share to the spell's own
+// Wisdom. It is part of the unit's MP5 and EnergizeMP5. The regen credits its share to the spell's own
 // metrics, so the results list it the way the combat log does.
 type manaEnergize struct {
 	mp5     float64
@@ -381,7 +381,7 @@ func (mb *manaBar) addRegen(sim *Simulation, seconds float64, casting bool) {
 		return
 	}
 
-	// The ticks Innervate leaves unscaled (multipliedManaRegen); manaRegenMultiplier scales them. They
+	// The ticks Innervate leaves unscaled (multipliedManaRegen), which manaRegenMultiplier scales. They
 	// come out of the unit's own regen, at most all of it.
 	perMP5 := unit.manaRegenMultiplier * seconds / 5
 	if energizedMP5 > 0 {
@@ -557,7 +557,7 @@ func newManaCost(spell *Spell, options ManaCostOptions) *SpellCost {
 	}
 }
 
-// A running hardcast pays its cost when it completes; the mana left after that is what counts.
+// A running hardcast pays its cost when it completes. The mana left after that is what counts.
 func (unit *Unit) manaAfterHardcast(sim *Simulation) float64 {
 	mana := unit.CurrentMana()
 	if unit.hardcastRuns(sim) {

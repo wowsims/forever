@@ -162,7 +162,7 @@ func buildLadder(build func() spelldata.Ladder) (ladder spelldata.Ladder, err er
 }
 
 // How a class file names each of the ladder's ids. A rank below the top is named by its own id rather
-// than by position; a talent's ranks are one spell, named by rank number.
+// than by position. A talent's ranks are one spell, named by rank number.
 func (f *ladderFamily) refs() map[int32]string {
 	if f.talent {
 		return map[int32]string{f.ids[0]: fmt.Sprintf("Rank(n), n up to %d", f.ladder.Len())}

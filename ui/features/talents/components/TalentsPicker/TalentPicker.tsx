@@ -57,7 +57,7 @@ export const TalentPicker = <TalentsProto,>({ config, points, canAdd, broken, al
 		};
 		const onTouchEnd = (event: TouchEvent) => {
 			event.preventDefault();
-			// The long press already fired and cleared the timer; releasing must not then re-spend it.
+			// The long press already fired and cleared the timer. Releasing must not then re-spend it.
 			if (!cancel()) return;
 			handlers.current.cycle();
 		};

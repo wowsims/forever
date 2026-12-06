@@ -12,7 +12,7 @@ import (
 // How close to running out the warrior's own shout has to be before recasting it is worth a global.
 const ShoutExpirationThreshold = time.Second * 3
 
-// Rank 6 is the top rank the trainer teaches; Rank 7 comes from Manual of Battle Shout VII.
+// Rank 6 is the top rank the trainer teaches. Rank 7 comes from Manual of Battle Shout VII.
 var battleShoutTrainerRank = spellData.BattleShout.Trained().Highest()
 var battleShoutBookRank = spellData.BattleShout.BookRank()
 

@@ -52,7 +52,7 @@ type DefInfo struct {
 	Range  Range    `json:"-"`
 }
 
-// The structure of an x.apl.siml's rotation; nil when the text has an error, uses another file, or is no x.apl.siml.
+// The structure of an x.apl.siml's rotation. Nil when the text has an error, uses another file, or is no x.apl.siml.
 func (d *Doc) Structure() *Structure {
 	f, err := d.aplFile()
 	if err != nil {

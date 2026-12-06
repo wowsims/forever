@@ -67,7 +67,7 @@ export interface BulkCompareTableProps {
 const t = (key: string, options: Record<string, unknown> = {}) => i18n.t(`bulk_tab.compare.${key}`, options);
 
 // A diverging scale on the result rows' gain and loss tones, neutral next to no change. The loss tone is the darker, so
-// its steps run deeper; the darkest of either keeps the foreground text readable.
+// its steps run deeper. The darkest of either keeps the foreground text readable.
 const TINT_CLASSES: Record<GainTint, string> = {
 	[-5]: 'bg-danger/50',
 	[-4]: 'bg-danger/40',
@@ -83,7 +83,7 @@ const TINT_CLASSES: Record<GainTint, string> = {
 };
 const TINTS: GainTint[] = [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5];
 
-// From md up, the set column's width (its col's md:w-64) and each encounter column's narrowest, in spacing steps; past
+// From md up, the set column's width (its col's md:w-64) and each encounter column's narrowest, in spacing steps. Past
 // that the table scrolls sideways.
 const SET_COLUMN_STEPS = 64;
 const MIN_COLUMN_STEPS = 36;

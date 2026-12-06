@@ -72,7 +72,7 @@ const WILL_NOT_BE_IMPLEMENTED_WARNING = <WillNotBeImplementedWarning />;
 // Up to 2 decimals without trailing zeros.
 const formatRate = (rate: number): string => String(Math.round(rate * 100) / 100);
 
-// A measured rate and one the game files state show as a line; any other is a warning.
+// A measured rate and one the game files state show as a line. Any other is a warning.
 const isKnownRate = ({ status }: ProcRate): boolean => status === ProcRateStatus.ProcRateStatusMeasured || status === ProcRateStatus.ProcRateStatusGameFiles;
 
 // The sim's rate is stated where the gear has a single one: procs per minute for a ppm, a percent for a chance.
@@ -357,7 +357,7 @@ export const registerSetBonusNotices = (db: Database) => {
 // Informational notices, shown behind an info icon rather than a warning.
 export const ITEM_INFO_NOTICES = new Map<number, ReactNode>();
 
-// Wowhead's tooltip shows the folded number; this names the area-only part.
+// Wowhead's tooltip shows the folded number. This names the area-only part.
 export const registerAreaStatsNotices = (db: Database) => {
 	for (const item of db.getAllItems()) {
 		const areaStats = item.scalingOptions?.[0]?.areaStats ?? [];

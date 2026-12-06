@@ -145,7 +145,7 @@ export const nextColorSlot = (history: readonly Pick<StatSweepRecord, 'colorSlot
 
 /**
  * The slot each shown run is drawn in, given oldest first. A run keeps its own slot unless an earlier run holds it, which
- * happens once the slots wrap around; it then takes the next free one.
+ * happens once the slots wrap around. A run that loses its slot this way takes the next free one.
  */
 export function displayColorSlots(runs: readonly { id: string; colorSlot: number }[], slotCount: number): Record<string, number> {
 	const shown: Record<string, number> = {};

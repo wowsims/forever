@@ -54,7 +54,7 @@ const workAmountOf = (simOptions?: SimOptions) => (simOptions && isPrecisionRun(
 const SIM_WORKER_URL = `/${REPO_NAME}/sim_worker.js`;
 const SIM_WASM_URL = `/${REPO_NAME}/lib.wasm.gz`;
 
-// lib.wasm ships gzipped (Cloudflare Pages caps files at 25 MiB; the raw module exceeds it)
+// lib.wasm ships gzipped (Cloudflare Pages caps files at 25 MiB, which the raw module exceeds)
 // and is fetched + compiled exactly once here, then shared with every wasm worker as a
 // compiled WebAssembly.Module via structured clone. The magic-byte sniff keeps this working
 // behind servers that set Content-Encoding for .gz files and hand the browser
@@ -318,7 +318,7 @@ export class WorkerPool {
 		totalIterations: number,
 		signals?: SimSignals,
 	): Promise<ProgressMetrics> {
-		// The abort subscription's lifetime is exactly this request's; leaving callbacks registered
+		// The abort subscription's lifetime is exactly this request's. Leaving callbacks registered
 		// would grow the list for the whole run and make a cancel fan out to every request that
 		// finished long ago.
 		const unsubscribeAbort = signals?.abort.onTrigger(async () => {

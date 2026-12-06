@@ -48,7 +48,7 @@ func (warlock *Warlock) registerCurseOfWeakness() {
 		if result.Landed() {
 			warlock.deactivateOtherCurses(sim, spell, target)
 
-			// The amplified array is only built with the talent; without it, Get answers nil.
+			// The amplified array is only built with the talent. Without it, Get answers nil.
 			apply, replace := warlock.CurseOfWeaknessAuras.Get(target), warlock.CurseOfWeaknessAmpAuras.Get(target)
 			if replace != nil && warlock.AmplifyCurseAura.IsActive() {
 				apply, replace = replace, apply

@@ -17,7 +17,7 @@ const SLOTS = [ItemSlot.ItemSlotHead, ItemSlot.ItemSlotMainHand];
 const equipped = (id: number, name: string, enchant?: { name: string; effectId: number }, suffix?: { id: number; name: string }) =>
 	({ id, item: { id, name }, enchant: enchant ?? null, randomSuffix: suffix ?? null }) as unknown as EquippedItem;
 
-// A gear set over two slots; sets are equal when they are the same object.
+// A gear set over two slots, and sets are equal when they are the same object.
 const gear = (head: EquippedItem | null, mainHand: EquippedItem | null): Gear => {
 	const set = {
 		getItemSlots: () => SLOTS,

@@ -34,7 +34,7 @@ export const SimRunActions = ({ host, sim, wrap = false, className }: SimRunActi
 				gap
 				className={clsx(
 					'items-center justify-end',
-					// Reversed so that Simulate, last in the row, stays on the top line; without it the lines keep reading order.
+					// Reversed so that Simulate, last in the row, stays on the top line. Without it the lines keep reading order.
 					wrap && (host.simDisabled ? 'flex-wrap' : 'flex-wrap-reverse'),
 					className,
 				)}

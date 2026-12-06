@@ -40,10 +40,10 @@ var namespaceThings = map[Namespace]string{
 	NamespaceSuffix:      "a random suffix",
 }
 
-// What n means in ns for the file (SPEC.md §7.2); false, and unknown-name, when ns holds no such name. position is
-// what takes the name, for the message: "this position", a field's name, "a slot"; cast, whether it is the spell an
-// action casts, whose did-you-mean offers castable spells only. A name the namespace does not hold goes into refs here;
-// the caller adds one it holds.
+// What n means in ns for the file (SPEC.md §7.2). It reads false, and unknown-name, when ns holds no such name.
+// position is what takes the name, for the message: "this position", a field's name, "a slot", and cast says whether
+// it is the spell an action casts, whose did-you-mean offers castable spells only. A name the namespace does not hold
+// goes into refs here. The caller adds one it holds.
 func (t *typer) lookup(n name, ns Namespace, position string, cast bool) (nameRef, bool) {
 	r := nameRef{span: n.span, name: n.text, ns: ns, path: append([]any{}, t.at...)}
 	var ok bool
@@ -80,7 +80,7 @@ func (t *typer) ownSpan(at span) (span, bool) {
 	return span{}, false
 }
 
-// Adds r to the names the file writes; one in a used file's def to usedRefs, at the call that reads the def.
+// Adds r to the names the file writes. One in a used file's def goes to usedRefs, at the call that reads the def.
 func (t *typer) addRef(r nameRef) {
 	at, ok := t.ownSpan(r.span)
 	switch {
@@ -239,7 +239,7 @@ func auraNamespace(typ proto.UnitReference_Type) Namespace {
 	return NamespaceTargetAura
 }
 
-// The kind's UnitReference field, the first in declaration order, which says whose auras its aura_id reads; nil when
+// The kind's UnitReference field, the first in declaration order, which says whose auras its aura_id reads. Nil when
 // it has none.
 func (k *aplKind) unitField() *field {
 	for _, f := range k.message.fields {
@@ -251,7 +251,7 @@ func (k *aplKind) unitField() *field {
 }
 
 // Types the arguments of the kind k next, written with the unit prefix and the arguments args, either of which may
-// be nil; gives what restores the kind before.
+// be nil. Gives what restores the kind before.
 func (t *typer) enter(k *aplKind, prefix *name, args *argList) func() {
 	outer := t.kind
 	t.kind = kindScope{kind: k, unit: t.writtenUnit(k, prefix, args)}

@@ -103,7 +103,7 @@ type simlSimResult struct {
 //
 // The text's spec line names the spec, and its use lines are read against path. Without a settings file the character
 // is the spec's defaults.siml with the one of its builds/*.siml loaded over it whose rotation is the saved file's at
-// path, as the site loads a preset build; a rotation no build has, or several have, is simmed on the defaults. The
+// path, as the site loads a preset build. A rotation no build has, or several have, is simmed on the defaults. The
 // sim's request is the one the site sends. A request with any other field is refused.
 //
 // Result:
@@ -119,14 +119,14 @@ type simlSimResult struct {
 //	  "character": {"source": "ui/specs/hunter/dps/builds/mm.siml over ui/specs/hunter/dps/defaults.siml",
 //	                "race": "RaceOrc", "talents": "...", "gear": "prebis_turret", "warnings": []},
 //	  "compare": {...},               // the same fields for compare, without character
-//	  "error": "..."                  // set instead of the results when the sim cannot run; a text that does not
+//	  "error": "..."                  // set instead of the results when the sim cannot run. A text that does not
 //	                                  // parse gives its diagnostics, one "path:line:col code message" per line
 //	}
 //
 // Rows are keyed by their JSON paths in the APLRotation the text parses to, the rows of the files it uses after its
-// own. A row's executions are the times per iteration the rotation ran it; a cast that then fails still counts.
+// own. A row's executions are the times per iteration the rotation ran it. A cast that then fails still counts.
 // Every row of the APL is listed, so a row that never ran has 0. A group reference row counts each time it
-// runs a row of its group, and that group row counts too; a group the APL references twice sums both uses
+// runs a row of its group, and that group row counts too. A group the APL references twice sums both uses
 // under the group's rows. A sequence row counts when the rotation runs it, not for each spell of the
 // sequence. Hidden rows are listed with "hidden" and never run.
 func simlSim(out, errOut io.Writer, args []string) error {
@@ -185,7 +185,7 @@ func runSimlSim(ctx context.Context, root string, req simlSimRequest) simlSimRes
 		}
 	}
 
-	// A settings file supplies the whole character, so a spec with no defaults.siml sims with one too; the spec's
+	// A settings file supplies the whole character, so a spec with no defaults.siml sims with one too. The spec's
 	// field then names it.
 	folder, defaults, err := specDefaults(root, spec)
 	var char *character

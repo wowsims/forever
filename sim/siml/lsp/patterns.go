@@ -16,7 +16,7 @@ import (
 // Pattern. The shapes are the ones the repository's APL files use.
 
 // A value a pattern takes. Kind is what it takes: a spell, an aura on the player (aura) or one on the target
-// (target_aura), each an ActionID of the spec's names; or a duration, number, group, variable or choice.
+// (target_aura), each an ActionID of the spec's names, or a duration, number, group, variable or choice.
 type placeholder struct {
 	Name     string   `json:"name"`
 	Label    string   `json:"label"`
@@ -141,7 +141,7 @@ func spellPlaceholder(name, label string) placeholder {
 }
 
 var (
-	// The thresholds is_execute_phase takes, in the enum's order, Unknown left out; the lowest is the default.
+	// The thresholds is_execute_phase takes, in the enum's order, Unknown left out. The lowest is the default.
 	thresholdPlaceholder = func() placeholder {
 		p := placeholder{Name: "threshold", Label: "Execute below", Kind: "choice"}
 		values := proto.APLValueIsExecutePhase_Unknown.Descriptor().Values()
@@ -492,7 +492,7 @@ func prepullSeconds(r any) (float64, bool) {
 }
 
 // The edits that put a built pattern into the rotation. Prepull rows go where their time keeps the prepull list in
-// time order; a condition joins an action's existing condition with and; groups and variables are appended.
+// time order. A condition joins an action's existing condition with and. Groups and variables are appended.
 func patternEdits(apl any, p pattern, values map[string]any, place placement) ([]siml.AplEdit, error) {
 	root, _ := apl.(map[string]any)
 	if root == nil {

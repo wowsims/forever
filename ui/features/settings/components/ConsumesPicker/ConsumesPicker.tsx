@@ -20,7 +20,7 @@ import { ConsumeRow } from './ConsumeRow';
 import { type ConsumeConfig, consumeConfigs, type ConsumeToggle } from './utils';
 
 export interface ConsumesPickerProps {
-	// Potions, explosives and the combat-only miscellany matter inside an encounter; a gear planner
+	// Potions, explosives and the combat-only miscellany matter inside an encounter. A gear planner
 	// never runs one and passes false.
 	encounterConsumes?: boolean;
 }

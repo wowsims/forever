@@ -20,10 +20,10 @@ type enchantCandidate struct {
 	weaponDps float64 // The enchant's weapon damage as bonus DPS on the slot's weapon.
 }
 
-// The objective bonus that breaks an EP tie toward giving a slot an enchant; the slot's equipped
+// The objective bonus that breaks an EP tie toward giving a slot an enchant. The slot's equipped
 // enchant gets twice as much, so a tie keeps it. A slot whose enchant stays in the baseline already
 // has one, so a candidate there gets none. It sits far below any real EP difference and
-// above the MIP gap the solve allows (mipRelGap, and HiGHS's default absolute gap of 1e-6); the
+// above the MIP gap the solve allows (mipRelGap, and HiGHS's default absolute gap of 1e-6). The
 // reported score leaves it out.
 const enchantTieBreak = 1e-4
 

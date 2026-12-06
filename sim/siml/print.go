@@ -14,7 +14,7 @@ import (
 )
 
 // Canonical printing (SPEC.md §12): settings as SIML text, for every file kind. Each node takes the shortest form
-// that reads back to it, the generic call when no shorter one fits, and raw JSON when no form does; every printed
+// that reads back to it, the generic call when no shorter one fits, and raw JSON when no form does. Every printed
 // statement is then checked by reading the whole text back.
 
 const (
@@ -74,7 +74,7 @@ func invert[K, V comparable](m map[K]V) map[V]K {
 	return out
 }
 
-// Printed text in pieces; nil where no form writes a node.
+// Printed text in pieces. It is nil where no form writes a node.
 type text []string
 
 func word(s string) text { return text{s} }
@@ -173,7 +173,7 @@ func (p *printer) fieldOf(m protoreflect.Message, name string) *field {
 	return p.ix.messages[string(m.Descriptor().FullName())].byProto[name]
 }
 
-// The value of m's field name, as protojson holds it; false when m has no such field or does not set it.
+// The value of m's field name, as protojson holds it. The bool is false when m has no such field or does not set it.
 func (p *printer) get(m protoreflect.Message, name string) (protoreflect.Value, bool) {
 	f := p.fieldOf(m, name)
 	if f == nil {
@@ -201,7 +201,7 @@ func (p *printer) only(m protoreflect.Message, names ...string) bool {
 	return !slices.ContainsFunc(p.setFields(m), func(f *field) bool { return !slices.Contains(names, f.Name) })
 }
 
-// The kind m holds: the one field it sets, when that is a kind of kinds.
+// The kind m holds: the one field it sets, if that is a kind of kinds.
 func (p *printer) kindOf(m protoreflect.Message, kinds map[string]*aplKind, except string) (*aplKind, protoreflect.Message) {
 	set := slices.DeleteFunc(p.setFields(m), func(f *field) bool { return f.Name == except })
 	if len(set) != 1 || kinds[set[0].Name] == nil {
@@ -389,7 +389,7 @@ func (p *printer) accessor(k *aplKind, body protoreflect.Message, sc scope) text
 }
 
 // A kind as a call (SPEC.md §8.3 rules 3, 5 and 6): bare when no field is set, else the positional value or the
-// list's items unnamed and every other field named; nil when no call can write its name.
+// list's items unnamed and every other field named. It is nil when no call can write its name.
 func (p *printer) call(k *aplKind, body protoreflect.Message, sc scope, action bool) text {
 	bare := !notNames[k.Kind] && !(action && keywordActions[k.Kind])
 	if !bare && !callWords[k.Kind] {
@@ -455,7 +455,7 @@ func (p *printer) field(f *field, v protoreflect.Value, sc scope) text {
 	return cat(word("["), joinTexts(items, ", "), word("]"))
 }
 
-// One value of f, an element of a repeated field; an invalid value writes the field's default.
+// One value of f, an element of a repeated field. An invalid value writes the field's default.
 func (p *printer) single(f *field, v protoreflect.Value, sc scope) text {
 	if !v.IsValid() {
 		return word(p.zero(f))
@@ -592,7 +592,7 @@ func (p *printer) ref(v protoreflect.Message, ns Namespace, sc scope) text {
 	return rawWord(p.ix.jsonText(v))
 }
 
-// The name of an item, enchant effect or random suffix id; an enchant's for slot, which is -1 when it is on none.
+// The name of an item, enchant effect or random suffix id. An enchant's is for slot, which is -1 when it is on none.
 func (p *printer) idName(ns Namespace, id int64, slot proto.ItemSlot) (string, bool) {
 	if id <= 0 || id > math.MaxInt32 {
 		return "", false
@@ -608,7 +608,7 @@ func (p *printer) idName(ns Namespace, id int64, slot proto.ItemSlot) (string, b
 	return "", false
 }
 
-// Prints the fields of the kind k, whose message is body, next; gives what restores the kind before.
+// Prints the fields of the kind k, whose message is body, next. It gives what restores the kind before.
 func (p *printer) enter(k *aplKind, body protoreflect.Message) func() {
 	outer := p.kind
 	p.kind = kindScope{kind: k}
@@ -701,7 +701,7 @@ func (p *printer) entries(writes []write, indent int) []*printedStmt {
 }
 
 // A field's value as a flag: a true bool by its name, a flag-value enum by its name at its flag value and as
-// name=value at another; false when it is none.
+// name=value at another. It is false when the value is none of these.
 func (p *printer) flag(f *field, v protoreflect.Value) (string, bool) {
 	if f.isList() || topWords[f.Siml] || !v.IsValid() {
 		return "", false
@@ -723,8 +723,8 @@ func (p *printer) flag(f *field, v protoreflect.Value) (string, bool) {
 	return "", false
 }
 
-// One write's entry line: `field value`; `field a, b` for a list, broken after each comma past the width;
-// `field(…)` for a message, broken after each argument's comma; and `field=value` for a field named like a
+// One write's entry line: `field value`, `field a, b` for a list (broken after each comma past the width),
+// `field(…)` for a message (broken after each argument's comma), and `field=value` for a field named like a
 // top-level line, which `field value` would read as.
 func (p *printer) entryParts(w write) []text {
 	f := w.placed.field
@@ -823,8 +823,8 @@ func (p *printer) messageParts(f *field, v protoreflect.Message) []text {
 	return parts
 }
 
-// The fields of a message as arguments: a true bool, or a flag-value enum at its flag value, by its name alone; a
-// message as field(…); each message of a list as a field(…) of its own; every other field named.
+// The fields of a message as arguments: a true bool, or a flag-value enum at its flag value, by its name alone, a
+// message as field(…), each message of a list as a field(…) of its own, and every other field named.
 func (p *printer) messageArgs(message string, v protoreflect.Message) []text {
 	var out []text
 	for _, f := range p.ix.messages[message].fields {
@@ -955,7 +955,7 @@ func (p *printer) use(path string, binds []useBind, indent int) *printedStmt {
 
 // --- Actions (SPEC.md §6.4)
 
-// An action's step, without its condition; nil when only raw JSON writes it.
+// An action's step, without its condition. It is nil when only raw JSON writes it.
 func (p *printer) step(a protoreflect.Message, sc scope) text {
 	if !slices.ContainsFunc(p.setFields(a), func(f *field) bool { return f.Name != "condition" }) {
 		return word("none")
@@ -1145,7 +1145,7 @@ func (p *printer) conditionParts(condition protoreflect.Message, sc scope) []tex
 	return parts
 }
 
-// `var $x = v` (SPEC.md §6.1), breaking after = and before each operand of a top-level and or or; `var $x` for a
+// `var $x = v` (SPEC.md §6.1), breaking after = and before each operand of a top-level and or or, and `var $x` for a
 // variable with no value.
 func (p *printer) variable(v protoreflect.Message, sc scope, indent int) *printedStmt {
 	name := ""
@@ -1313,7 +1313,7 @@ func (ix *schemaIndex) withsJSON(values []*proto.APLValue) string {
 }
 
 // The JSON the read-back check compares for what a statement of a typed file writes, in the form a printed
-// statement's expectation gives it; false for a statement that writes nothing.
+// statement's expectation gives it. The bool is false for a statement that writes nothing.
 func (f *typedFile) writtenJSON(s stmt) (string, bool) {
 	if m, ok := f.written[s]; ok {
 		return f.typer.ix.comparedJSON(m), true
@@ -1371,7 +1371,7 @@ func verified(p *printer, kind Kind, items []*item) string {
 // --- Files (SPEC.md §12.1)
 
 // Prints s as a file of kind. The spec is spec, or with SpecUnknown the one whose message the player holds.
-// categories are the site's category letters whose sections a full file writes; with nil, it writes every section
+// categories are the site's category letters whose sections a full file writes. With nil, it writes every section
 // that holds something. A section file writes its own section. Spells, auras, items, enchants and suffixes are written
 // by their names in names, and as raw JSON where it has none (SPEC.md §7.4). It panics if the protos break a rule of
 // SPEC.md §8, as Specs does.
@@ -1383,7 +1383,8 @@ func Print(kind Kind, spec proto.Spec, s *proto.IndividualSimSettings, categorie
 	return []byte(printFile(ix, names, kind, specFor(ix, spec, s), s, categories))
 }
 
-// The spec settings are printed for: spec, or with SpecUnknown the one whose message the player holds; nil for none.
+// The spec settings are printed for: spec, or with SpecUnknown the one whose message the player holds.
+// It is nil for none.
 func specFor(ix *schemaIndex, spec proto.Spec, s *proto.IndividualSimSettings) *SpecInfo {
 	for _, info := range ix.specs {
 		if spec == proto.Spec_SpecUnknown && s.GetPlayer().ProtoReflect().Has(info.Field) || spec != proto.Spec_SpecUnknown && info.Spec == spec {
@@ -1393,7 +1394,7 @@ func specFor(ix *schemaIndex, spec proto.Spec, s *proto.IndividualSimSettings) *
 	return nil
 }
 
-// The message the path of message fields reaches from m; invalid where one is missing.
+// The message the path of message fields reaches from m. It is invalid where one is missing.
 func readAt(m protoreflect.Message, path []protoreflect.FieldDescriptor) protoreflect.Message {
 	for _, fd := range path {
 		m = m.Get(fd).Message()
@@ -1456,7 +1457,7 @@ func floatOf(fd protoreflect.FieldDescriptor, v protoreflect.Value) float64 {
 	return float64(v.Int())
 }
 
-// The value of a placed field; false when it is unset.
+// The value of a placed field. The bool is false when it is unset.
 func (in *printInput) valueOf(p *placed) (protoreflect.Value, bool) {
 	m := readAt(in.settings, p.at)
 	if p.encoded != nil {

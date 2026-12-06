@@ -14,7 +14,7 @@ import (
 
 const healthRegenTick = time.Millisecond * 2020
 
-// The hunter owner with its pets and hp5 HP5 on its sheet, nothing swinging until the pull; prepull
+// The hunter owner with its pets and hp5 HP5 on its sheet, nothing swinging until the pull, and prepull
 // holds the rotation's prepull actions.
 func setupHealthRegenSim(t *testing.T, hp5 float64, prepull ...*proto.APLPrepullAction) (*core.Simulation, *petOwner) {
 	return setupHealthRegenSimAs(t, proto.Race_RaceHuman, proto.Class_ClassHunter, stats.Stats{stats.HP5: hp5}, prepull...)
@@ -144,7 +144,7 @@ func TestHealthRegenNoneBeforeCombat(t *testing.T) {
 	}
 }
 
-// A tick credits only up to the maximum; the metric records the share that landed.
+// A tick credits only up to the maximum. The metric records the share that landed.
 func TestHealthRegenCapsAtMaxHealth(t *testing.T) {
 	sim, owner := setupHealthRegenSim(t, 10)
 	owner.RemoveHealth(sim, 1)
@@ -171,7 +171,7 @@ func TestHealthRegenStopsAfterDeath(t *testing.T) {
 	}
 }
 
-// HP5 gained at 3 s waits for the 4.04 s tick; the time before it earns nothing.
+// HP5 gained at 3 s waits for the 4.04 s tick. The time before it earns nothing.
 func TestHealthRegenStartsWhenHP5Gained(t *testing.T) {
 	sim, owner, aura := setupHealthRegenSimWithAura(t, 0, "Test HP5", 910700, stats.Stats{stats.HP5: 10})
 	owner.SetCurrentHealthPercent(0.5)
@@ -185,7 +185,7 @@ func TestHealthRegenStartsWhenHP5Gained(t *testing.T) {
 	}
 }
 
-// HP5 lost at 3 s credits nothing at 4.04 s; HP5 regained at 5 s credits from the 6.06 s tick.
+// HP5 lost at 3 s credits nothing at 4.04 s. HP5 regained at 5 s credits from the 6.06 s tick.
 func TestHealthRegenSleepsWhenHP5Lost(t *testing.T) {
 	sim, owner, aura := setupHealthRegenSimWithAura(t, 0, "Test HP5", 910701, stats.Stats{stats.HP5: 10})
 	aura.Activate(sim)
@@ -379,7 +379,7 @@ func TestTmiCountsHealthRegen(t *testing.T) {
 }
 
 // A Troll keeps 0.2 of its out-of-combat tick in combat, a tick 20% above the table's 1.517 × (0.625 × the first 50
-// Spirit + 0.5 × the rest) for a warrior; another race with no HP5 regenerates nothing.
+// Spirit + 0.5 × the rest) for a warrior. Another race with no HP5 regenerates nothing.
 func TestHealthRegenTrollKeepsASpiritShareInCombat(t *testing.T) {
 	gainedBy := func(race proto.Race) (float64, float64) {
 		sim, owner := setupHealthRegenSimAs(t, race, proto.Class_ClassWarrior, stats.Stats{stats.Spirit: 100})

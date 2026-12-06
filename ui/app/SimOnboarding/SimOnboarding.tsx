@@ -53,7 +53,7 @@ const SimTour = ({ host, run }: { host: SimHostObject<any>; run: TourRun }) => {
 	const stage = useSyncExternalStore(host.resultsPanel.subscribe, host.resultsPanel.getStage);
 	const context = useMemo((): SimTourContext => ({ canSimulate: !host.simDisabled, hasResult: stage === ResultsPanelStage.Result }), [host, stage]);
 	const steps = useMemo(() => applicableSteps(SIM_TOUR_STEPS, context), [context]);
-	// The tour opens tabs as it goes; the player gets back the one they were on.
+	// The tour opens tabs as it goes. The player gets back the one they were on.
 	const [startTab] = useState(openTab);
 
 	useEffect(() => {

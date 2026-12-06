@@ -66,7 +66,8 @@ export const UnitField = ({ player, config, unitSet }: UnitFieldProps) => {
 			),
 			sameUnit,
 		);
-		// A pet, and with it the only submenu, can arrive after mount; an optionTree from the first render keeps the trigger on the menu path instead of swapping it then.
+		// A pet, and with it the only submenu, can arrive after mount. An optionTree from the first render keeps the trigger
+		// on the menu path instead of swapping it then.
 		return { options: built.options, optionTree: built.optionTree ?? (() => built.options) };
 	}, [models, icons]);
 

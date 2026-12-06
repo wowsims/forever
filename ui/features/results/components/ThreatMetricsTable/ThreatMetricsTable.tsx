@@ -49,7 +49,7 @@ export const ThreatMetricsTable = () => {
 					value: metric => metric.threat,
 					percentage: metric => metric.totalThreatPercent,
 					max: maxThreat,
-					// The bar carries the whole breakdown; there is no second tooltip on this column.
+					// The bar carries the whole breakdown, so there is no second tooltip on this column.
 					tooltipId: 'threat-metrics-threat-done',
 				}),
 				attackMetricsColumns.casts({ tooltipId: TOOLTIP.casts }),

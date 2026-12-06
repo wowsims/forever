@@ -67,7 +67,7 @@ func TestUnknownNames(t *testing.T) {
 	}
 }
 
-// A name prints by its spell id and tag whatever the rank, and reads back with its entry's rank; what no name writes
+// A name prints by its spell id and tag whatever the rank, and reads back with its entry's rank. What no name writes
 // prints as raw JSON that reads back exactly.
 func TestPrintRanksAndRawRefs(t *testing.T) {
 	cast := func(id *proto.ActionID) *proto.APLListItem {
@@ -158,7 +158,7 @@ func TestPrintClassNames(t *testing.T) {
 	}
 }
 
-// An enchant prints with the name whose slots hold its slot, else its first name; a slot row with an unnamed part
+// An enchant prints with the name whose slots hold its slot, else its first name. A slot row with an unnamed part
 // prints as raw JSON.
 func TestPrintSlotRows(t *testing.T) {
 	names := &Names{

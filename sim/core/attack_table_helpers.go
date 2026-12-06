@@ -73,7 +73,7 @@ func (unit *Unit) versusSource(source ActionID, mobType proto.MobType) *versusSo
 	return share
 }
 
-// Adds stats the unit has against every defender of the mob types; a negative bonus takes them away.
+// Adds stats the unit has against every defender of the mob types. A negative bonus takes them away.
 // The source is the item or spell the combat log names for them.
 func (unit *Unit) AddMobTypeBonusStats(source ActionID, bonus stats.Stats, mobTypes ...proto.MobType) {
 	unit.changeVersus(source, mobTypes,
@@ -81,7 +81,7 @@ func (unit *Unit) AddMobTypeBonusStats(source ActionID, bonus stats.Stats, mobTy
 		func(versus *mobTypeBonus) { versus.stats = versus.stats.Add(bonus) })
 }
 
-// An item's stats against mob types, every copy worn counting; sign -1 takes them off.
+// An item's stats against mob types, every copy worn counting. Sign -1 takes them off.
 func (character *Character) addItemMobTypeStats(item *Item, sign float64) {
 	for _, versus := range item.ScalingOptions[0].GetMobTypeStats() {
 		character.AddMobTypeBonusStats(ActionID{ItemID: item.ID}, stats.FromProtoMap(versus.Stats).Multiply(sign), versus.MobTypes...)
@@ -130,7 +130,7 @@ func (unit *Unit) AddCritChanceVersus(source ActionID, target *Unit, percent flo
 	at.versusCritChances = append(at.versusCritChances, &versusCritChance{source: source, percent: percent * mult, byFamily: versus.namesFamilyOf(target)})
 }
 
-// Adds to the share of every defender's armor the unit's attacks ignore; a negative delta takes it away.
+// Adds to the share of every defender's armor the unit's attacks ignore. A negative delta takes it away.
 func (unit *Unit) AddArmorIgnoreFactor(delta float64) {
 	for _, at := range unit.AttackTables {
 		at.ArmorIgnoreFactor += delta
@@ -229,7 +229,7 @@ func (unit *Unit) mobTypeBonusesProto() []*proto.MobTypeBonus {
 //   - "proc only": the proc that cast the spell fires only against targets such as this one;
 //   - "+<n> <stat>" or "-<n> <stat>": a stat against the mob type the hit's damage read (VersusStat).
 //
-// A bonus an item grants, from its stats, its equip spell, its proc or its on-use, names the item; one
+// A bonus an item grants, from its stats, its equip spell, its proc or its on-use, names the item. One
 // from an enchant, a set bonus, a consumable, a talent or a racial names its spell. The kinds come in
 // that order, each in the order the sources were added, and one source's stats in the order of the stat
 // enum. Mob types and families are their enum names without the prefix, numbers are rounded to 4

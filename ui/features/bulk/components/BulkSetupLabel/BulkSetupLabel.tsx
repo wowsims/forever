@@ -16,7 +16,7 @@ export interface BulkSetupLabelProps {
 	label: string;
 }
 
-// The kind shows as an icon; screen readers get it as hidden text in front of the name.
+// The kind shows as an icon. Screen readers get it as hidden text in front of the name.
 export const BulkSetupLabel = ({ kind, label }: BulkSetupLabelProps) => (
 	<>
 		<Icon name={ICONS[kind]} fixedWidth />

@@ -186,7 +186,7 @@ func TestQuiversMatchTheOptions(t *testing.T) {
 }
 
 // With a pet out, Lone Wolf divides the pet's damage by the talent's bonus and gives the hunter
-// nothing; without one, the hunter has the bonus.
+// nothing. Without one, the hunter has the bonus.
 func TestLoneWolfCutsThePetsDamage(t *testing.T) {
 	bonus := spellData.LoneWolf.EffectAt(1).MultiplierAt(1)
 	withoutLoneWolf := strings.Replace(DefaultMMTalents, "25115", "25015", 1)

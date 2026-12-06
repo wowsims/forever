@@ -48,23 +48,23 @@ export interface InputSection {
 }
 
 // An extra settings-tab section, declared as data. Core renders it (see
-// `SettingsTab.buildCustomSettingsSections`); a spec never builds DOM.
+// `SettingsTab.buildCustomSettingsSections`). A spec never builds DOM.
 export interface CustomSection<SpecType extends Spec> {
-	// Stable identifier. Doubles as the ContentBlock css class when `className`
-	// is not given.
+	// Stable identifier. Without a `className`, it doubles as the ContentBlock css
+	// class.
 	id: string;
 	title: string;
 	tooltip?: string;
 	// Body text under the section title, for a section whose explanation is too long to hide
 	// behind the title's tooltip.
 	description?: string;
-	// Css class for the section's ContentBlock; this is what stylesheets hook on.
+	// Css class for the section's ContentBlock. Stylesheets hook on it.
 	className?: string;
 	// Hides the whole section when this evaluates to false.
 	when?: (player: Player<SpecType>) => boolean;
 	// Icon pickers, rendered into a group container above `inputs`.
 	iconInputs?: Array<IconInputs.IconInputConfig<Player<SpecType>, any>>;
-	// Extra css class for that group container; the layout hook for the icon row.
+	// Extra css class for that group container, the layout hook for the icon row.
 	iconGroupClassName?: string;
 	// Non-icon pickers, same shape as `otherInputs.inputs`.
 	inputs?: Array<InputConfig<Player<any>>>;
@@ -102,10 +102,10 @@ export interface IndividualSimUIConfig<SpecType extends Spec> extends PlayerConf
 	epReferenceStat: Stat;
 	// Reference stat for tank specs' EP; falls back to StatArmor when unset.
 	tankRefStat?: Stat;
-	// Per-spec override for the default EP ratios; must be exactly Player.numEpRatios long.
+	// Per-spec override for the default EP ratios. It must be exactly Player.numEpRatios long.
 	epRatios?: Array<number>;
 	displayStats: Array<UnitStat>;
-	// The Key view of the stats panel shows only these groups' weapon skills; unset shows none there.
+	// The Key view of the stats panel shows only these groups' weapon skills. Unset shows none there.
 	displayWeaponSkillGroups?: Array<WeaponSkillGroup>;
 	modifyDisplayStats?: (player: Player<SpecType>) => StatMods;
 	overwriteDisplayStats?: (player: Player<SpecType>) => StatWrites;
@@ -204,7 +204,7 @@ export interface SpecBehaviors<SpecType extends Spec> {
 	// options that need to call back into it.
 	reforge?: ReforgeOptimizerOptions | ((host: IndividualSimHost<SpecType>) => ReforgeOptimizerOptions);
 	// Whether the player sims incoming healing. Defaults to `isTankSpec ||
-	// isHealingSpec` from the spec's registry entry; set it only to override that.
+	// isHealingSpec` from the spec's registry entry. Set it only to override that.
 	enableHealing?: boolean;
 	derivedSettings?: Array<DerivedSetting<SpecType>>;
 	// Spec-local escape hatch: anything else that needs constructing with the host.
@@ -216,7 +216,7 @@ export interface SpecDefinition<SpecType extends Spec> extends IndividualSimUICo
 	spec: SpecType;
 }
 
-// Identity function; exists purely so `ui/specs/<class>/<spec>/spec.ts` gets the
+// Identity function. It exists purely so `ui/specs/<class>/<spec>/spec.ts` gets the
 // config checked against `SpecDefinition` without an `as` cast or a type
 // annotation that would widen the literal spec type.
 export function defineSpec<SpecType extends Spec>(def: SpecDefinition<SpecType>): SpecDefinition<SpecType> {

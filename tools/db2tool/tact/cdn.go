@@ -71,8 +71,8 @@ func OpenCDN(product, region, cacheDir string) (*Build, error) {
 	if err != nil {
 		return nil, err
 	}
-	// The Servers column carries full origins (http://host/?maxhosts=8); the
-	// Hosts column bare hostnames.
+	// The Servers column carries full origins (http://host/?maxhosts=8). The
+	// Hosts column holds bare hostnames.
 	for server := range strings.FieldsSeq(cdns["Servers"]) {
 		if u, _, ok := strings.Cut(server, "/?"); ok {
 			s.bases = append(s.bases, u+"/"+cdns["Path"])

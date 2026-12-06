@@ -35,7 +35,7 @@ export const ProgressTrackerBar = ({
 	className,
 	testId = 'progress-tracker-bar',
 }: ProgressTrackerBarProps) => {
-	// Only a rising fill glides; one that falls, as a new stage or a raised total sets it, jumps.
+	// Only a rising fill glides. One that falls, as a new stage or a raised total sets it, jumps.
 	const [fill, setFill] = useState({ progress, falls: false });
 	if (fill.progress !== progress) setFill({ progress, falls: (progress ?? 0) < (fill.progress ?? 0) });
 

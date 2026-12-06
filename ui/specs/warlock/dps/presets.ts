@@ -25,7 +25,7 @@ import SmRuinGearJson from './gear_sets/sm_ruin.gear.json';
 
 // Preset options for this spec.
 
-// One gear set per build. Each build file holds a copy of its set, which applying the build equips; spec.test.ts
+// One gear set per build. Each build file holds a copy of its set, which applying the build equips, and spec.test.ts
 // checks the copies match.
 export const DemoFireBrandGear = PresetUtils.makePresetGear('Demo (Fire Brand)', DemoFireBrandGearJson);
 export const DemoShadowBrandGear = PresetUtils.makePresetGear('Demo (Shadow Brand)', DemoShadowBrandGearJson);

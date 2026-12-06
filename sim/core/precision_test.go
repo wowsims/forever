@@ -9,8 +9,8 @@ import (
 	"github.com/wowsims/forever/sim/core/simsignals"
 )
 
-// A Target ± run's cap: Max thousand iterations, held to the int32 range; without a Max the request's iterations; with
-// neither no cap.
+// A Target ± run's cap: Max thousand iterations, held to the int32 range. Without a Max, the request's iterations. With
+// neither, no cap.
 func TestSimTargetCap(t *testing.T) {
 	for name, c := range map[string]struct {
 		multiplier, iterations int32
@@ -30,7 +30,7 @@ func TestSimTargetCap(t *testing.T) {
 }
 
 // A precision with a target of 0 or below, or one that is not a number, ends the run with an error that names
-// target_error_pct, on every entry and in a round decision; the run builds nothing first.
+// target_error_pct, on every entry and in a round decision. The run builds nothing first.
 func TestSimTargetOfZeroIsAnError(t *testing.T) {
 	for _, target := range []float64{0, -0.5, math.NaN()} {
 		request := func() *proto.RaidSimRequest {

@@ -6,7 +6,7 @@ import (
 	"github.com/wowsims/forever/sim/core"
 )
 
-// The generator emits a school by name and the game files state it as a bit; nothing else would notice
+// The generator emits a school by name and the game files state it as a bit, and nothing else would notice
 // if core's SpellSchool constants drifted off the game files' bits.
 func TestSpellSchoolBitsMatchTheGameFiles(t *testing.T) {
 	// SpellMisc.SchoolMask, as the game files number it.

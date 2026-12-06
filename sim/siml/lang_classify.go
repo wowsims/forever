@@ -12,7 +12,7 @@ import (
 
 // What each word of the file is, read off the syntax tree with the schema: the base of hover and semantic tokens.
 
-// A word and what it is; role says which, and the other fields what it is about.
+// A word and what it is: role says which, and the other fields what it is about.
 type wordRole struct {
 	span
 	role        string // section, spec, field, kind, head, prop, unit, enum, slot, name, variable, placeholder, def or parameter.
@@ -743,7 +743,7 @@ func (d *Doc) itemText(c *DatabaseCatalog, id int32) string {
 	return strings.Join(parts, "\n\n")
 }
 
-// A slot's short name, such as head; its number when the enum has none.
+// A slot's short name, such as head, or its number when the enum has none.
 func (d *Doc) slotWord(number int32) string {
 	if s := shortName(slotEnum, number); s != "" {
 		return s

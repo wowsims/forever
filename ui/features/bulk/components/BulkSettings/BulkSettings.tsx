@@ -159,7 +159,7 @@ const BulkSettingsContainer = ({ builds }: { builds: BulkBuildsCount | null }) =
 	const gear = usePlayerStore('gear');
 	const [openGroups, setOpenGroups] = useBulkSettingsGroups();
 
-	// Clearing a frozen item whose slot no longer holds it writes to the store; that is not safe during render.
+	// Clearing a frozen item whose slot no longer holds it writes to the store, which is not safe during render.
 	useEffect(() => {
 		for (const pair of FROZEN_PAIRS) {
 			const frozenItem = frozenItems.get(pair.bulkSlot);

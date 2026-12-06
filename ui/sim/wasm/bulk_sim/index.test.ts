@@ -176,7 +176,7 @@ describe('runConcurrentBulkSim', () => {
 		const sorting = running.filter(pm => pm.rankingStep === BulkRankingStep.BulkRankingStepSort);
 		expect(narrowing.length).toBeGreaterThan(0);
 		expect(sorting.length).toBeGreaterThan(0);
-		// Round 0 is the one decision in the narrow step; reports before it carry the target alone.
+		// Round 0 is the one decision in the narrow step. Reports before it carry the target alone.
 		for (const pm of narrowing) {
 			expect([0, 0.5]).toContain(pm.precisionError);
 			expect(pm).toMatchObject({ precisionTarget: 0.2, settledPairs: 0, totalPairs: 0 });
@@ -262,7 +262,7 @@ describe('runConcurrentBulkSim', () => {
 		}
 		expect(decided).toBe(lastRound + 1);
 		// Seven workers go on while a decision waits at most one block of worker 0: a few rounds of three lanes ahead (5, and 55
-		// blocks for the 48 kept; with worker 0 taking blocks while its decisions wait, 32 rounds and 144 blocks).
+		// blocks for the 48 kept, and with worker 0 taking blocks while its decisions wait, 32 rounds and 144 blocks).
 		expect(runAhead).toBeLessThanOrEqual(6);
 		expect(events.filter(event => event.kind === 'block').length).toBeLessThanOrEqual(3 * (lastRound + 1) + 12);
 	});

@@ -17,7 +17,7 @@ import (
 )
 
 // The panel's edits of when blocks and defs (SPEC.md §6.9, §6.10). A block's condition is joined to each row in it,
-// so an edit of the condition is made on those rows too; a block an edit adds or takes apart moves rows in or out of
+// so an edit of the condition is made on those rows too. A block an edit adds or takes apart moves rows in or out of
 // it, and the rows keep the condition they read with. A def call an edit writes reads as what the new text gives it.
 
 // A when block as the edits leave it.
@@ -683,7 +683,7 @@ func (m *rotationModel) readBack(got *proto.APLRotation, list *spliceList) []pro
 }
 
 // Takes what the new text reads as for each statement an edit wrote a def call in, and for each block whose condition
-// holds one; true when it took any.
+// holds one, and is true when it took any.
 func (m *rotationModel) adopt(back *typedFile, got *proto.APLRotation) bool {
 	took := false
 	stmts := map[string]stmt{}
@@ -841,7 +841,7 @@ func (d *Doc) editDef(e AplEdit) ([]TextEdit, error) {
 	if problem := firstError(back); problem != "" {
 		return nil, errors.New("the def has an error: " + problem)
 	}
-	// The def as format writes it, with the comments inside it above it; one at the end of its last line stays there.
+	// The def as format writes it, with the comments inside it above it. One at the end of its last line stays there.
 	indent := columnOf(def, d.lines)
 	var lines []string
 	_, above := innerComments(def.inner, d.lines.line(def.end))

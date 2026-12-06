@@ -32,7 +32,7 @@ var triggerCharacters = []string{" ", "(", ".", `"`, "$", "%", ",", "=", "[", "+
 
 // What the server needs from the program that starts it.
 type Options struct {
-	// Sims a request of `wowsimcli siml sim` in the repository at root and gives its result; it stops when ctx is
+	// Sims a request of `wowsimcli siml sim` in the repository at root and gives its result. It stops when ctx is
 	// done.
 	Sim func(ctx context.Context, root string, req json.RawMessage) (json.RawMessage, error)
 	// The game files' row of a spell, as `go run ./tools/spelldata <id>` prints it, for a hover.
@@ -48,7 +48,7 @@ type document struct {
 	text       string
 }
 
-// A document read: the Doc, or why it cannot be read; and the files its use lines read, which a change to makes it
+// A document read: the Doc, or why it cannot be read, and the files its use lines read, which a change to makes it
 // stale.
 type analysis struct {
 	version int
@@ -58,7 +58,7 @@ type analysis struct {
 	err     error
 	used    []string
 	stale   bool
-	// While set, the files the opener reads are the ones the use lines read; the services read files near it after.
+	// While set, the files the opener reads are the ones the use lines read. The services read files near it after.
 	recording bool
 	diags     []Diagnostic // Computed on first need.
 }
@@ -184,7 +184,7 @@ func (s *server) dispatch(msg message) {
 	}()
 }
 
-// Runs f, and reports a panic in it to the client's log; false when it panicked.
+// Runs f, and reports a panic in it to the client's log, giving false when it panicked.
 func (s *server) guard(method string, f func()) (ran bool) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -525,7 +525,7 @@ func (s *server) diagnosticsLocked(a *analysis, c *siml.DatabaseCatalog) []Diagn
 	return a.diags
 }
 
-// A diagnostic as the protocol's; a used file's error reported at the use line points at its place in that file.
+// A diagnostic as the protocol's. A used file's error reported at the use line points at its place in that file.
 func (s *server) toDiagnosticLocked(d siml.Diagnostic) Diagnostic {
 	severity := severityInformation
 	switch d.Severity {

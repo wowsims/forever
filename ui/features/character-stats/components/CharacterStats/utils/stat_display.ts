@@ -39,7 +39,7 @@ export const statDisplayString = (player: Player<any>, deltaStats: Stats, unitSt
 		const school = `+${points!.toFixed(0)}`;
 		return total === 0 ? school : `${Math.round(total)} (${school})`;
 	} else if (unitStat.isPseudoStat() && SPEED_MULTIPLIERS.includes(unitStat.getPseudoStat())) {
-		// A speed multiplier reads as a signed percentage over 1; a stage delta without the base stage
+		// A speed multiplier reads as a signed percentage over 1. A stage delta without the base stage
 		// is already the change.
 		const change = (deltaStats.getPseudoStat(unitStat.getPseudoStat()) - (includeBase ? 1 : 0)) * 100;
 		return (change >= 0 ? '+' : '') + change.toFixed(2) + percentSuffix;

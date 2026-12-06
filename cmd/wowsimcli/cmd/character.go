@@ -39,7 +39,7 @@ func specField(p *proto.Player) protoreflect.FieldDescriptor {
 
 // The spec's folder under ui/specs, such as hunter/dps, and its defaults: the folder of the spec's class whose
 // defaults.siml is for the spec. A defaults.siml that does not read is skipped, so another spec's broken file does not
-// stop this one; the error names it when no folder is the spec's.
+// stop this one. When no folder is the spec's, the error names the skipped file.
 func specDefaults(root string, spec proto.Spec) (string, *siml.File, error) {
 	var skipped []error
 	if info, ok := siml.SpecOf(spec); ok {
@@ -197,7 +197,7 @@ func readSetup(root, path string) (*character, error) {
 	for _, w := range f.Warnings {
 		c.info.Warnings = append(c.info.Warnings, diagnosticLine(w))
 	}
-	// A preset build sits in a builds folder, and may set its race; any other file is a build only when it names none.
+	// A preset build sits in a builds folder, and may set its race. Any other file is a build only when it names none.
 	if filepath.Base(filepath.Dir(path)) != "builds" && f.Settings.GetPlayer().GetRace() != proto.Race_RaceUnknown {
 		return c, nil
 	}

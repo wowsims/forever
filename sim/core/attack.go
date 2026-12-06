@@ -136,7 +136,7 @@ func (weapon *Weapon) GetBonusCoefficient() float64 {
 }
 
 func (weapon *Weapon) EnemyWeaponDamage(sim *Simulation, attackPower float64, damageSpread float64) float64 {
-	// Maximum damage range is 133% of minimum damage; AP contribution is % of minimum damage roll.
+	// Maximum damage range is 133% of minimum damage. AP contribution is % of minimum damage roll.
 	// Patchwerk follows special damage range rules.
 	// TODO: Scrape more logs to determine these values more accurately. AP defined in constants.go
 
@@ -312,7 +312,7 @@ func (aa *AutoAttacks) SetReplaceOHSwing(replaceSwing ReplaceMHSwing) {
 	aa.oh.replaceSwing = replaceSwing
 }
 
-// Sets how the unit drops the attack it queued for the next swing (Heroic Strike, Cleave, Maul); nil
+// Sets how the unit drops the attack it queued for the next swing (Heroic Strike, Cleave, Maul). Nil
 // for a unit that queues none.
 func (aa *AutoAttacks) SetQueuedSwingCanceler(cancel func(sim *Simulation)) {
 	aa.cancelQueuedSwing = cancel
@@ -448,7 +448,7 @@ func (wa *WeaponAttack) swing(sim *Simulation) time.Duration {
 	wa.windupEnd = 0
 
 	// A melee swing waits out a cast that resets it, one due at the cast's last instant included. The
-	// completed cast sets the real swing time; this one only has to land past the cast's end,
+	// completed cast sets the real swing time. This one only has to land past the cast's end,
 	// wherever pushback moves it.
 	if hc := &wa.unit.Hardcast; !isRanged && hc.ResetsSwing && hc.Expires >= sim.CurrentTime {
 		wa.swingAt = hc.Expires + wa.curSwingDuration
@@ -839,7 +839,7 @@ func (aa *AutoAttacks) StartMeleeAttack(sim *Simulation) {
 	}
 }
 
-// Starts or stops the ranged auto attack when the target has come into or gone out of its range.
+// When the target has come into or gone out of its range, starts or stops the ranged auto attack.
 func (aa *AutoAttacks) UpdateRangedRange(sim *Simulation) {
 	if !aa.AutoSwingRanged {
 		return
@@ -954,7 +954,7 @@ func (wa *WeaponAttack) dropRangedWindup(sim *Simulation) {
 	wa.windupEnd = 0
 }
 
-// Ends a running windup as movement starts; the shot waits for the move to end.
+// Ends a running windup as movement starts. The shot waits for the move to end.
 func (aa *AutoAttacks) cancelRangedWindup(sim *Simulation) {
 	if aa.ranged.windupEnd == 0 {
 		return
@@ -1266,7 +1266,7 @@ func (aa *AutoAttacks) RandomizeMeleeTiming(sim *Simulation) {
 }
 
 // Returns whether a PPM-based effect procced.
-// Using NewPPMManager() is preferred; this function should only be used when
+// Using NewPPMManager() is preferred. Use this function only when
 // the attacker is not known at initialization time.
 func (aa *AutoAttacks) PPMProc(sim *Simulation, ppm float64, procMask ProcMask, label string, spell *Spell) bool {
 	if !aa.AutoSwingMelee && !aa.AutoSwingRanged {

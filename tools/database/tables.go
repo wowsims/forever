@@ -434,7 +434,7 @@ func ScanEnchantsTable(rows *sql.Rows) (dbc.Enchant, error) {
 		slices.Sort(raw.RecipeItemIds)
 	}
 
-	// A class may use the enchant when it may use any item that applies it; AllowableClass -1 is every class.
+	// A class may use the enchant when it may use any item that applies it. AllowableClass -1 is every class.
 	if itemClassMasks != "" {
 		for field := range strings.SplitSeq(itemClassMasks, ",") {
 			mask, err := strconv.Atoi(field)
@@ -482,7 +482,7 @@ func enchantLvl(spellItemLevel int) int {
 	return 0
 }
 
-// Season of Discovery items occupy this id range in the game files; an enchant only they carry is left
+// Season of Discovery items occupy this id range in the game files. An enchant only they carry is left
 // out, and none of them gives an enchant its level.
 const (
 	sodItemIDMin = 202251
@@ -490,8 +490,8 @@ const (
 )
 
 // The SQL condition that an item effect, its ItemXItemEffect row and its item's ItemSparse row teach the effect's spell
-// from an item the game files ship. Trigger type 6 is a learn effect; a Season of Discovery item or a placeholder ([PH])
-// item ships nothing.
+// from an item the game files ship. Trigger type 6 is a learn effect. A Season of Discovery item or a placeholder
+// ([PH]) item ships nothing.
 func shippedRecipeItem(effect, itemXEffect, sparse string) string {
 	return effect + ".TriggerType = 6 AND " + sparse + ".ID IS NOT NULL AND NOT " + sodItemID(itemXEffect+".ItemID") +
 		" AND " + notPlaceholderItemName(sparse+".Display_lang")
@@ -927,11 +927,12 @@ func notPlaceholderItemName(column string) string {
 
 // The items the consumable catalogue is built from, over Item as i and ItemSparse as s. Every
 // Consumable-class item but the permanent enhancements of subclass 6, which the enchant table
-// carries; the Trade Goods explosives; and any item whose on-use shares the explosives' category or
-// casts a temporary enchant (Effect 54, or the imbue Effect 360, as IsTemporaryEnchantEffect reads
-// it), whatever class the game files put it under: Crystal Charge 11566 is a Quest item. The item
-// has to state an on-use spell, and one that also teaches a spell is an Engrave rune rather than a
-// consumable. Test, QA, UNUSED, placeholder ([PH]) and deprecated ([DEP]) names are left out.
+// carries. The catalogue also takes the Trade Goods explosives and any item whose on-use shares the
+// explosives' category or casts a temporary enchant (Effect 54, or the imbue Effect 360, as
+// IsTemporaryEnchantEffect reads it), whatever class the game files put it under: Crystal Charge
+// 11566 is a Quest item. The item has to state an on-use spell, and one that also teaches a spell is
+// an Engrave rune rather than a consumable. Test, QA, UNUSED, placeholder ([PH]) and deprecated ([DEP]) names are
+// left out.
 func ConsumableItemFilter() string {
 	onUse := func(condition string) string {
 		return fmt.Sprintf(`EXISTS (SELECT 1 FROM ItemXItemEffect cx JOIN ItemEffect ce ON ce.ID = cx.ItemEffectID
@@ -1029,7 +1030,7 @@ func LoadAndWriteConsumables(dbHelper *DBHelper, inputsDir string) ([]dbc.Consum
 
 // Items that share a display name, who may use them (class, race, skill and world event) and their item
 // effect rows are one consumable, whatever their level, binding, price or flags: Minor Healing Potion
-// 287966 is 118. An id the catalogue or ConsumableOverrides names stays and its unnamed twins go; among
+// 287966 is 118. An id the catalogue or ConsumableOverrides names stays and its unnamed twins go. Among
 // unnamed twins the lowest id stays. An item naming an item effect row the game files lack has no twin.
 func mergeIdenticalConsumables(dbHelper *DBHelper, consumables []dbc.Consumable, catalogued []int32) ([]dbc.Consumable, error) {
 	effects, err := LoadRows(dbHelper.db, itemEffectsQuery, ScanItemEffect)
@@ -1755,7 +1756,7 @@ ORDER BY x.TraitNodeID, sl.DisplayName_lang
 			kept = append(kept, candidate.Node)
 		}
 
-		// The tab name is the skill line most of its nodes belong to; single
+		// The tab name is the skill line most of its nodes belong to. Single
 		// nodes can be listed under a second skill line (pet abilities, spells
 		// shared between specs) and must not rename the tab.
 		tabNames := make([]string, len(origins))
@@ -2301,7 +2302,7 @@ func ScanRepItems(rows *sql.Rows) (itemID int, factionName string, ds *proto.Rep
 	}
 
 	// A side's faction names that side's races in its first race mask (the other side starts Hated in the
-	// second); a first mask naming races of both sides is every race's faction.
+	// second). A first mask naming races of both sides is every race's faction.
 	rep.FactionId = factionOfRaceMask(reputationRaceMask)
 
 	rep.RepLevel = dbc.GetRepLevel(minReputation)

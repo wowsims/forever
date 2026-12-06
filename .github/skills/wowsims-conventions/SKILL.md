@@ -86,7 +86,8 @@ These apply to every file and every piece of GitHub text, in Go and TypeScript a
 
 Docs, rulings, evidence files and skill bodies follow these rules, which draw on Simplified Technical English
 (ASD-STE100). Code comments, test messages, commit messages and PR text keep the sizes `wowsims-comments` and the
-sections above give them.
+sections above give them. Code comments follow three of the rules below, with no word limit: the condition first,
+how-to text as commands, and no semicolons.
 
 - **At most 25 words in a sentence that describes, 20 in one that tells the reader what to do.** Split a longer
   sentence. If a split forces a choice the long sentence left open, check the code and write the answer.

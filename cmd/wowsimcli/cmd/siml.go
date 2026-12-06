@@ -107,7 +107,7 @@ func specNamed(field string) (siml.SpecInfo, error) {
 }
 
 // The diagnostics of a parse of the file at path that fail its check: every error, and for a file under ui/specs its
-// warnings and raw refs too; and the warnings that do not.
+// warnings and raw refs too. The second result is the warnings that do not.
 func failures(path string, f *siml.File, err error) (fail, warn siml.Diagnostics, _ error) {
 	var diags siml.Diagnostics
 	switch {

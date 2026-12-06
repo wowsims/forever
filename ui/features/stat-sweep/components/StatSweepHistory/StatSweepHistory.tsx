@@ -154,7 +154,7 @@ export const StatSweepHistory = ({ batches, onOverlayChange, onDelete, onExportC
 	const language = i18n.language;
 	const dateFormat = useMemo(() => new Intl.DateTimeFormat(language, { dateStyle: 'short', timeStyle: 'short' }), [language]);
 	const statsTooltipId = useId();
-	// The newest batch opens and the older ones close each time a newer run arrives; a delete leaves them as they are.
+	// The newest batch opens and the older ones close each time a newer run arrives. A delete leaves them as they are.
 	const [expanded, setExpanded] = useState(() => newestOnly(batches));
 	if (newestAt(batches) > expanded.at) setExpanded(newestOnly(batches));
 	const setOpen = (id: string, open: boolean) =>

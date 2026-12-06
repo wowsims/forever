@@ -308,7 +308,7 @@ func Read(r io.Reader, validate bool) (DBDefinition, error) {
 					}
 				}
 				// Upstream removes annotationEnd+1 chars from annotationStart
-				// (not the annotation's span); replicated faithfully.
+				// (not the annotation's span). Replicated faithfully.
 				line = line[:annotationStart] + line[annotationStart+annotationEnd+1:]
 			}
 

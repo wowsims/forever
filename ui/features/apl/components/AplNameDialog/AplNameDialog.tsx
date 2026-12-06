@@ -44,7 +44,7 @@ export const AplNameDialog = ({
 	const inputRef = useRef<HTMLInputElement>(null);
 	const [name, setName] = useState(defaultValue || '');
 
-	// Each opening starts from the value it was given; the dialog focuses the field (`initialFocus`).
+	// Each opening starts from the value it was given. The dialog focuses the field (`initialFocus`).
 	useEffect(() => {
 		if (open) setName(defaultValue || '');
 	}, [open, defaultValue]);

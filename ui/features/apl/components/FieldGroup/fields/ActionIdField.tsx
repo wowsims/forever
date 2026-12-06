@@ -60,7 +60,7 @@ export const ActionIdField = ({ player, config, actionIdSet, unitRefField, defau
 		source: config.getValue(player),
 	}));
 
-	// Metadata is mutated in place; this counter is what forces the refetch off the notification.
+	// Metadata is mutated in place. This counter is what forces the refetch off the notification.
 	const metadataEpoch = useUnitMetadataVersion(player.sim);
 
 	const [available, setAvailable] = useState<Array<PathOption<ActionId>>>([]);
@@ -72,7 +72,7 @@ export const ActionIdField = ({ player, config, actionIdSet, unitRefField, defau
 			if (!live) return;
 			setAvailable(
 				values
-					// An entry the sim only accepts in the other list is not offered; see
+					// An entry the sim only accepts in the other list is not offered. See
 					// `ActionIdOption.listScope`.
 					.filter(value => !value.listScope || value.listScope === (isPrepull ? 'prepull' : 'priority'))
 					.map(value => ({

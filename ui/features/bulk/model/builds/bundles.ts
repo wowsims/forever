@@ -92,7 +92,7 @@ const CURRENT_PARTS: ResolvedBundle = { gearSet: null, talents: null, rotation: 
 
 const CURRENT_PART: BulkPart = { isCurrent: true, name: '' };
 
-// Null for a current part; undefined when no entry holds the ref.
+// Null for a current part. Undefined when no entry holds the ref.
 const partEntry = <E extends { ref: SavedRef }>(entries: readonly E[], ref: SavedRef | undefined): E | null | undefined =>
 	!ref || ref.name === '' ? null : entries.find(entry => sameRef(entry.ref, ref));
 
@@ -215,7 +215,7 @@ export const takenBundleLabels = (rows: readonly BulkBundleRow[], bundles: reado
 	...bundles.flatMap((bundle, i) => (i === index || !bundle.name ? [] : [bundle.name])),
 ];
 
-// Matches trimmed and whatever the case; an empty name takes no label.
+// Matches trimmed and whatever the case. An empty name takes no label.
 export const bundleNameTaken = (name: string, taken: readonly string[]): boolean => {
 	const trimmed = name.trim().toLocaleLowerCase();
 	return trimmed !== '' && taken.some(label => label.toLocaleLowerCase() === trimmed);
@@ -254,8 +254,8 @@ const savedPartGone = <E extends { ref: SavedRef }>(entries: readonly E[], ref: 
 
 // Drops every stored bundle with a saved part that is missing, so an entry of that name coming back does not bring
 // the bundle back. A preset part that is not pickable now, such as one its `enableWhen` hides, keeps
-// the bundle stored; it has no row and does not run until the preset is pickable again. It writes the store, so it runs
-// outside render.
+// the bundle stored. The bundle has no row and does not run until the preset is pickable again. It writes the store, so
+// it runs outside render.
 export const pruneBulkBundles = (player: Player<any>, parts: BulkBundleParts): void => {
 	const { bundles } = bulkState(player);
 	const kept = bundles.filter(

@@ -13,7 +13,7 @@ import { IconPickerStatOption, inDisplayOrder, statOptionGroup } from './stat_op
 // only the strongest applies, share a group.
 export * from './buffs_debuffs_auto_gen';
 
-// The generated const takes its name from the proto field; the specs name the buff.
+// The generated const takes its name from the proto field. The specs name the buff.
 export const Innervate = Generated.Innervates;
 export const PowerInfusion = Generated.PowerInfusions;
 export const ManaTideTotem = Generated.ManaTideTotems;
@@ -148,7 +148,8 @@ export const DEBUFFS_CONFIG = inDisplayOrder(
 			Generated.HexOfWeakness,
 			Generated.Vindication,
 		]),
-		// Thunderfury's Cyclone slows attacks in Thunder Clap's category; its nature resistance cut applies on its own.
+		// Thunderfury's Cyclone slows attacks in Thunder Clap's category. Thunderfury's nature resistance cut applies on its
+		// own.
 		statOptionGroup(i18n.t('settings_tab.debuffs.attack_speed_reduction'), [Generated.ThunderClap, Generated.Thunderfury]),
 		statOptionGroup(i18n.t('settings_tab.debuffs.hit_chance_reduction'), [Generated.InsectSwarm, Generated.ScorpidSting]),
 	],

@@ -22,7 +22,7 @@ func refRead(data []byte, pos, numBits int) uint64 {
 }
 
 func testData() []byte {
-	// Fixed pseudo-random bytes; no Math/rand so failures are reproducible.
+	// Fixed pseudo-random bytes. No Math/rand, so failures are reproducible.
 	data := make([]byte, 32)
 	x := byte(0x9d)
 	for i := range data {
@@ -51,7 +51,7 @@ func TestReadUInt32AllOffsetsAndWidths(t *testing.T) {
 	}
 }
 
-// ReadUInt64 backs every field read (ReadValue64); its constraint is
+// ReadUInt64 backs every field read (ReadValue64). Its constraint is
 // numBits <= 57 for an arbitrary bit offset.
 func TestReadUInt64AllOffsetsAndWidths(t *testing.T) {
 	data := testData()

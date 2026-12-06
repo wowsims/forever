@@ -148,7 +148,7 @@ const OtherSources = ({ entries, ...props }: SourceContext & { entries: ItemSour
 // The button sits above the row's click layer, as the link beside it does, so a press equips nothing.
 const MoreSources = ({ entries, ...props }: SourceContext & { entries: ItemSourceEntry[] }) => {
 	const [open, setOpen] = useState(false);
-	// The picker takes Escape first when focus is elsewhere in it and the list is open under the pointer.
+	// When focus is elsewhere in the picker and the list is open under the pointer, the picker takes Escape first.
 	useEffect(() => {
 		if (!open) return;
 		const closeList = (event: KeyboardEvent) => {

@@ -61,7 +61,7 @@ func loadCascIndex(path string) (*cascIndex, error) {
 // when absent.
 //
 // Deviation from upstream, in the safe direction: TACTSharp reports a miss
-// whenever lower_bound lands on entry 0 even if it matches; this port accepts
+// whenever lower_bound lands on entry 0 even if it matches. This port accepts
 // a genuine entry-0 match (upstream silently falls back to the CDN there;
 // this pure-local port has no fallback to hide behind).
 func (idx *cascIndex) getIndexInfo(eKey []byte) (int64, int, int) {
