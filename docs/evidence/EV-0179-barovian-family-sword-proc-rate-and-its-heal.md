@@ -110,13 +110,20 @@ one chance. Which chance each rolls is not measured, and the sim rolls both on t
 
 Before the target's resistance and absorbs, the tick's amount is 49 on 4,376 of the 5,751 ticks that neither crit nor
 met an immune target. On the others, the amount moves with the mob. All but 26 of them read 48 or 50 through 54. The
-26 read an amount outside 48 to 54. They read 24 on 9 ticks, 25 on 7, 44 on 7, and 45, 47 and 61 on 1 each. One mob
-reads one amount or two that differ by 1. The bosses read 50 to 54. The logs state no mob level, so what moves the
-amount is not measured. The sim ticks the row's 49.
+26 read an amount outside 48 to 54. They read 24 on 9 ticks, 25 on 7, 44 on 7, and 45, 47 and 61 on 1 each.
+
+- Mobs: one spawn reads one amount or two that differ by 1. 5 of 981 spawns read three, 49, 50 and 51.
+- Bosses: most read 49 only, every Lower Blackrock Spire and Scholomance boss among them.
+- Rend, The Beast and General Drakkisath: these level 62 bosses read 50 to 54.
+- Gandling, Rattlegore and Malicia: they read 49 and 50.
+- Halycon and Gizrul: they read 51 and 52 in the warrior's run aYyJ9hdFwXKgDk16, and 49 in the paladins' runs.
+
+The same boss reads other amounts in other runs, so the mob's level alone does not set the amount. What moves it is not
+measured. The sim ticks the row's 49.
 
 ## Reports and fights
 
 2ca9MDYtNRHWP74j 22; aYyJ9hdFwXKgDk16 1, 6; DfmZ1A8HwytVKJPx 2; HTKhZkgwam7PLC16 5-7; J38xbrFytgM9p1LT 4-5;
-KMR8X9qNQDY4rcF7 1; NXMZV9xjvWpB7GtP 57, 59-65, 67, 69-77, 79-82, 84-94, 96; pG8TNJwybLPYWmxF 2; qbtZdThvBCXVcfAW 8-9;
+KMR8X9qNQDY4rcF7 1; NXMZV9xjvWpB7GtP 57, 59-65, 67, 69-77, 79-82, 84-94, 96; pG8TNJwybLPYWmxF 2; qbtZdThvBCXVcfAW 11-14;
 RFGVCxDvb8mf2dPT 1; Vtb8Qkyr7A1zpCKw 57, 60; WfKv2TphtRrzNA3d 9; XytmY8TQFjpC7fKP 1, 5; yKRFZQN9CXDw1rYG 7, 10, 13-14,
 16; zDxgMqR83J2dXkWF 1-2. The warrior's runs are aYyJ9hdFwXKgDk16 and RFGVCxDvb8mf2dPT.

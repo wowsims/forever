@@ -134,9 +134,11 @@ Of the 530 damage lines, 423 hit, 92 crit, 14 meet an immune target and 1 misses
 in full. The 515 lines that deal damage are 238 first jumps, 163 second jumps and 114 third jumps. No line reads under
 51, where a fourth jump would fall.
 
-In the sim, each jump rolls on the spell hit table. The one miss shows that a jump can miss in the game. Whether the
-game rolls each jump on the spell hit table is not settled here. The logs give neither the wearer's level nor the
-mob's, so they give no miss chance to compare with.
+In the sim, each jump rolls on the spell hit table. The one miss shows that a jump can miss in the game. All four
+wearers are level 60, by 51 talent points in every CombatantInfo. 512 lines are not immune and hit a mob of known
+level. On them, the sim's table with the wearer's spell hit expects 0.4 to 0.7 misses. One is seen. Without that hit,
+the table expects 7.3 to 10.4. One miss cannot tell the table from another small miss chance. So whether the game rolls
+each jump on the spell hit table is not settled here.
 
 In the sim, only melee and ranged hits cast the chain, so a jump never starts a new proc. Whether a jump can start a
 new proc in the game is not settled here.
