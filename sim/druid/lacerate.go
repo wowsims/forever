@@ -8,9 +8,12 @@ import (
 // The weapon hit every Lacerate rank casts by script; the store carries it as an extra spell.
 const lacerateHitSpellID = 414647
 
-// The tooltip's "Causes a high amount of threat", which the game files state no effect for. In game the hit
-// and the ticks each threaten for this multiple of their damage (EV-0034, EV-0037).
-const lacerateThreatMultiplier = 10.0 / 3
+// The tooltip's "Causes a high amount of threat", which the game files state no effect for. The hit and Rank 5's
+// ticks threaten for these multiples of their damage (EV-0034); the lower ranks' ticks take the same.
+const (
+	lacerateHitThreatMultiplier  = 1.5
+	lacerateTickThreatMultiplier = 2.3
+)
 
 func (druid *Druid) registerLacerateSpell() {
 	if !druid.Talents.Lacerate {
@@ -20,7 +23,7 @@ func (druid *Druid) registerLacerateSpell() {
 	tick := rank.PeriodicDamageEffect()
 	perStack := rank.EffectN(2).Percent()
 	config := spelldata.SpellConfig(&druid.Unit, rank, spelldata.Melee(core.ProcMaskMeleeMHSpecial))
-	config.ThreatMultiplier = lacerateThreatMultiplier
+	config.ThreatMultiplier = lacerateTickThreatMultiplier
 	config.Dot = spelldata.DotConfig(rank, tick)
 	// Each application stacks the bleed, so a tick is the spell's amount per stack.
 	// The bleed gains no attack power (EV-0040).
@@ -32,7 +35,7 @@ func (druid *Druid) registerLacerateSpell() {
 	// percent is not what lands; the rank's $s2 is.
 	hitConfig := spelldata.SpellConfig(&druid.Unit, spelldata.MustFind(lacerateHitSpellID),
 		spelldata.Melee(core.ProcMaskMeleeMHSpecial), spelldata.Proc())
-	hitConfig.ThreatMultiplier = lacerateThreatMultiplier
+	hitConfig.ThreatMultiplier = lacerateHitThreatMultiplier
 	hit := druid.RegisterSpell(hitConfig)
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		// The rank's cast is what misses, is dodged, parried or immune (EV-0033). The hit rolls block and

@@ -11,7 +11,6 @@ const number = (id: string, label: string, value: number) => <NumberField id={id
 const EXECUTE = (
 	<>
 		{number('story-execute-20', 'Execute Duration (20%)', 20)}
-		{number('story-execute-25', 'Execute Duration (25%)', 25)}
 		{number('story-execute-35', 'Execute Duration (35%)', 35)}
 	</>
 );
@@ -43,7 +42,7 @@ const meta = {
 			<MultiComboBox
 				id="story-area-types"
 				label="Area Types"
-				className="w-full flex-col items-stretch"
+				className="w-full min-w-0 flex-col items-stretch"
 				values={[
 					{ name: 'Cavernous', value: 8 },
 					{ name: 'Volcanic', value: 9 },
@@ -77,6 +76,11 @@ const meta = {
 		allies: { control: false },
 		minBaseDamage: { control: false },
 	},
+	render: args => (
+		<div className="max-w-90">
+			<EncounterPickerView {...args} />
+		</div>
+	),
 } satisfies Meta<typeof EncounterPickerView>;
 
 export default meta;

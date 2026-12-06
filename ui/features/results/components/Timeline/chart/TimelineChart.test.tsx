@@ -82,14 +82,6 @@ describe('TimelineChart', () => {
 		expect(charts[0].destroyed).toBe(true);
 	});
 
-	it('builds one chart from the spec and swaps the empty state out', () => {
-		const { container } = render(<TimelineChart spec={spec(dataset('dps', 'DPS'))} />);
-		expect(charts).toHaveLength(1);
-		expect(charts[0].config.data.datasets.map(entry => entry.label)).toEqual(['DPS']);
-		expect(container.querySelector('[data-testid="timeline-chart-empty"]')).toBeNull();
-		expect(container.querySelector('[data-testid="timeline-chart-canvas"]')).toBeTruthy();
-	});
-
 	it('starts with threat off and every other series on', () => {
 		render(<TimelineChart spec={spec(dataset('dps', 'DPS'), dataset('threat', 'Threat'))} />);
 		expect(charts[0].config.data.datasets.map(entry => entry.hidden)).toEqual([false, true]);

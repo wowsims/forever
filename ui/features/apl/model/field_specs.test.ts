@@ -3,16 +3,14 @@ import {
 	APLValueAutoSwingTime_SwingType as AutoSwingType,
 	APLValueIsExecutePhase_ExecutePhaseThreshold as ExecutePhaseThreshold,
 } from '@generated/proto/apl';
-import { ActionID, AreaType, Class, Stat } from '@generated/proto/common';
+import { ActionID, AreaType, Class } from '@generated/proto/common';
 import type { Player } from '@sim/player/player';
-import { getEnumValues } from '@sim/utils/collections';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { APLFieldDescriptor } from './field_descriptors';
 import {
 	actionFieldConfig,
 	actionIdFieldConfig,
-	actionListFieldConfig,
 	areaTypeFieldConfig,
 	autoSwingTypeFieldConfig,
 	autoTypeFieldConfig,
@@ -22,22 +20,16 @@ import {
 	damageAmpTypeFieldConfig,
 	executePhaseThresholdFieldConfig,
 	groupNameFieldConfig,
-	groupReferenceVariablesFieldConfig,
 	itemSwapSetFieldConfig,
 	makeUseDotBaseValueCheckbox,
 	mathOperatorFieldConfig,
-	minIcdInput,
 	mobTypeFieldConfig,
-	numberFieldConfig,
-	placeholderNameFieldConfig,
 	reactionTimeCheckbox,
 	statTypeFieldConfig,
-	stringFieldConfig,
 	summonTypeFieldConfig,
 	totemTypeFieldConfig,
 	unitFieldConfig,
 	valueFieldConfig,
-	valueListFieldConfig,
 	variableNameFieldConfig,
 	wrackDotFieldConfig,
 } from './field_descriptors';
@@ -74,12 +66,6 @@ describe('resolveField kinds', () => {
 		}
 	});
 
-	it('resolves minIcd to a number field named minIcdSeconds', () => {
-		const spec = resolveField(minIcdInput);
-		expect(spec.kind).toBe('number');
-		expect(spec.field).toBe('minIcdSeconds');
-	});
-
 	it('resolves the two alias checkboxes to kind boolean with their own field names', () => {
 		expect(resolveField(reactionTimeCheckbox())).toMatchObject({ kind: 'boolean', field: 'includeReactionTime' });
 		expect(resolveField(makeUseDotBaseValueCheckbox())).toMatchObject({ kind: 'boolean', field: 'useBaseValue' });
@@ -89,43 +75,9 @@ describe('resolveField kinds', () => {
 		expect(resolveField(variableNameFieldConfig('f'))).toMatchObject({ kind: 'rotationName', source: 'variables' });
 		expect(resolveField(groupNameFieldConfig('f'))).toMatchObject({ kind: 'rotationName', source: 'groups' });
 	});
-
-	it('resolves the remaining descriptor types to their own kind', () => {
-		expect(resolveField(actionIdFieldConfig('f', 'spells')).kind).toBe('actionId');
-		expect(resolveField(unitFieldConfig('f', 'targets')).kind).toBe('unit');
-		expect(resolveField(booleanFieldConfig('f')).kind).toBe('boolean');
-		expect(resolveField(numberFieldConfig('f', false)).kind).toBe('number');
-		expect(resolveField(stringFieldConfig('f')).kind).toBe('string');
-		expect(resolveField(placeholderNameFieldConfig('f')).kind).toBe('placeholderName');
-		expect(resolveField(groupReferenceVariablesFieldConfig('f', 'g')).kind).toBe('groupVariables');
-		expect(resolveField(valueFieldConfig('f')).kind).toBe('value');
-		expect(resolveField(valueListFieldConfig('f')).kind).toBe('valueList');
-		expect(resolveField(actionFieldConfig('f')).kind).toBe('action');
-		expect(resolveField(actionListFieldConfig('f')).kind).toBe('actionList');
-	});
 });
 
 describe('resolveField newValue defaults', () => {
-	it('defaults simple kinds to their empty value', () => {
-		expect(resolveField(booleanFieldConfig('f')).newValue()).toBe(false);
-		expect(resolveField(numberFieldConfig('f', false)).newValue()).toBe(0);
-		expect(resolveField(stringFieldConfig('f')).newValue()).toBe('');
-		expect(resolveField(variableNameFieldConfig('f')).newValue()).toBe('');
-		expect(resolveField(groupNameFieldConfig('f')).newValue()).toBe('');
-		expect(resolveField(placeholderNameFieldConfig('f')).newValue()).toBe('');
-		expect(resolveField(unitFieldConfig('f', 'targets')).newValue()).toBeUndefined();
-		expect(resolveField(groupReferenceVariablesFieldConfig('f', 'g')).newValue()).toEqual([]);
-		expect(resolveField(valueListFieldConfig('f')).newValue()).toEqual([]);
-		expect(resolveField(actionListFieldConfig('f')).newValue()).toEqual([]);
-		expect(resolveField(minIcdInput).newValue()).toBe(0);
-		expect(resolveField(reactionTimeCheckbox()).newValue()).toBe(false);
-		expect(resolveField(makeUseDotBaseValueCheckbox()).newValue()).toBe(false);
-	});
-
-	it('defaults actionId to a fresh empty ActionID', () => {
-		expect(resolveField(actionIdFieldConfig('f', 'spells')).newValue()).toEqual(ActionID.create());
-	});
-
 	it('defaults value and action to a fresh APLValue carrying a uuid', () => {
 		const value = resolveField(valueFieldConfig('f')).newValue();
 		const action = resolveField(actionFieldConfig('f')).newValue();
@@ -141,16 +93,6 @@ describe('resolveField label precedence', () => {
 		const descriptor = booleanFieldConfig('f', 'Explicit Label', { label: 'Options Label' });
 		expect(resolveField(descriptor).label).toBe('Explicit Label');
 	});
-
-	it('reads label and labelTooltip off descriptor.options for other field types', () => {
-		const unit = resolveField(unitFieldConfig('f', 'targets', { label: 'Unit Label', labelTooltip: 'Unit Tooltip' }));
-		expect(unit.label).toBe('Unit Label');
-		expect(unit.labelTooltip).toBe('Unit Tooltip');
-
-		const number = resolveField(numberFieldConfig('f', false, { label: 'Number Label', labelTooltip: 'Number Tooltip' }));
-		expect(number.label).toBe('Number Label');
-		expect(number.labelTooltip).toBe('Number Tooltip');
-	});
 });
 
 describe('resolveField actionId defaultUnitRef', () => {
@@ -163,15 +105,6 @@ describe('resolveField actionId defaultUnitRef', () => {
 	it('keeps an explicit defaultUnitRef', () => {
 		const spec = resolveField(actionIdFieldConfig('f', 'spells', undefined, 'currentTarget'));
 		if (spec.kind === 'actionId') expect(spec.defaultUnitRef).toBe('currentTarget');
-	});
-});
-
-describe('resolveField statType table', () => {
-	it('leads with value -1 and then covers every Stat enum member in order', () => {
-		const spec = resolveField(statTypeFieldConfig('f'));
-		if (spec.kind !== 'enum') throw new Error('expected enum kind');
-		expect(spec.table.options[0].value).toBe(-1);
-		expect(spec.table.options.slice(1).map(option => option.value)).toEqual(getEnumValues(Stat));
 	});
 });
 

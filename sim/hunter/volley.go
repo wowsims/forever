@@ -1,6 +1,8 @@
 package hunter
 
 import (
+	"time"
+
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/spelldata"
@@ -39,15 +41,20 @@ func (hunter *Hunter) registerVolley() {
 	config.Dot.OnTick = func(sim *core.Simulation, target *core.Unit, _ *core.Dot) {
 		wave.Cast(sim, target)
 	}
-	// Auto Shot winds up no shot while the channel runs. Its swing timer keeps running, so a shot
-	// that came due winds up when the channel ends, whether it runs out or is cut short.
+	// Auto Shot winds up no shot and the weapons swing no white attack while the channel runs
+	// (EV-0265). Their swing timers keep running, so a shot or swing that came due goes off when the
+	// channel ends, whether it runs out or is cut short.
+	var mhAt, ohAt time.Duration
 	config.Dot.Aura.OnExpire = func(_ *core.Aura, sim *core.Simulation) {
 		hunter.AutoAttacks.ResumeRangedAt(sim, sim.CurrentTime)
+		hunter.AutoAttacks.ResumeMeleeAt(sim, mhAt, ohAt)
 	}
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
 		channel := spell.AOEDot()
 		channel.Apply(sim)
 		hunter.AutoAttacks.DelayRangedUntil(sim, sim.CurrentTime+channel.Duration)
+		mhAt, ohAt = hunter.AutoAttacks.SwingAt()
+		hunter.AutoAttacks.PauseMeleeBy(sim, channel.Duration)
 	}
 
 	hunter.RegisterSpell(config)

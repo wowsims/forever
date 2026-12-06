@@ -5,16 +5,21 @@ import type { Encounter as EncounterProto } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { useSimHost } from '@sim/context/SimHostContext';
 import { useDisplayMetrics } from '@sim/hooks/useDisplayMetrics';
+import { useStoreField } from '@sim/hooks/useStoreField';
 import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
+import type { Encounter } from '@sim/raid/encounter';
 import { subscribeEncounterField } from '@sim/state/subscriptions';
 import { Button } from '@ui-kit/Button';
 import { ContentBlock } from '@ui-kit/ContentBlock';
 import { FieldGrid } from '@ui-kit/FieldGrid';
+import { FieldSection } from '@ui-kit/FieldSection';
 import { Icon } from '@ui-kit/Icon';
 import { type ReactNode, useMemo, useState } from 'react';
 
 import { useEncounterChoice } from '../../hooks/useEncounterChoice';
+import { targetsSummaryText } from '../../model/encounter_card';
 import { newEncounterProto } from '../../model/my_encounters';
+import { presetEncounterCard } from '../EncounterCard';
 import { AreaTypesPicker } from './AreaTypesPicker';
 import { durationConfigs, executeConfigs, minBaseDamageConfig, numAlliesConfig, zoneConfig } from './utils/configs';
 
@@ -52,17 +57,25 @@ export const EncounterPickerView = ({
 				</Button>
 			)
 		}>
-		<div className="flex flex-wrap gap-2" data-testid="encounter-picker-root">
-			{preset}
-			<Button className="w-full" data-testid="encounter-planner-button" onClick={onPlannerClick}>
-				{i18n.t('settings_tab.encounter.planner.open')}
-			</Button>
-			<FieldGrid>{duration}</FieldGrid>
-			{execute && <FieldGrid className="w-full">{execute}</FieldGrid>}
-			{zone}
-			{areaTypes}
-			{allies}
-			{minBaseDamage}
+		<div className="flex flex-col gap-4" data-testid="encounter-picker-root">
+			<FieldSection title={i18n.t('settings_tab.encounter.groups.timing')} testId="encounter-timing">
+				<FieldGrid columns={2}>
+					{duration}
+					{execute}
+				</FieldGrid>
+			</FieldSection>
+			<FieldSection title={i18n.t('settings_tab.encounter.groups.targets_zone')} testId="encounter-targets-zone">
+				{preset}
+				<Button className="w-full" data-testid="encounter-planner-button" onClick={onPlannerClick}>
+					{i18n.t('settings_tab.encounter.planner.open')}
+				</Button>
+				<FieldGrid columns={2}>
+					{zone}
+					{areaTypes}
+					{allies}
+					{minBaseDamage}
+				</FieldGrid>
+			</FieldSection>
 		</div>
 	</ContentBlock>
 );
@@ -86,6 +99,7 @@ export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps)
 	const execute = useMemo(() => (showExecuteProportion ? executeConfigs() : []), [showExecuteProportion]);
 	const allies = useMemo(() => numAlliesConfig(player), [player]);
 	const minBaseDamage = useMemo(() => minBaseDamageConfig(), []);
+	const presetCard = useMemo(() => presetEncounterCard(encounter), [encounter]);
 	const zone = useMemo(() => zoneConfig(encounter), [encounter]);
 
 	const [plannerOpen, setPlannerOpen] = useState(false);
@@ -114,7 +128,14 @@ export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps)
 				}
 				zone={<ConnectedChoiceField modObject={encounter} config={zone} />}
 				areaTypes={<AreaTypesPicker encounter={encounter} />}
-				preset={showDamage && <ConnectedChoiceField {...choice} />}
+				preset={
+					showDamage && (
+						<div className="flex w-full flex-col gap-1">
+							<ConnectedChoiceField {...choice} renderOptionTooltip={presetCard} />
+							<TargetsSummary encounter={encounter} />
+						</div>
+					)
+				}
 				allies={
 					player.canEnableTargetDummies() &&
 					!player.getPlayerSpec().isHealingSpec && <ConnectedNumberField modObject={host.sim.raid} config={allies} />
@@ -125,5 +146,14 @@ export const EncounterPicker = ({ showExecuteProportion }: EncounterPickerProps)
 			/>
 			<EncounterPlanner open={plannerOpen} onOpenChange={onPlannerOpenChange} replaced={replaced} showExecuteProportion={showExecuteProportion} />
 		</>
+	);
+};
+
+const TargetsSummary = ({ encounter }: { encounter: Encounter }) => {
+	const targets = useStoreSubscribe(useStoreField('encounter:targets')!, () => encounter.toProto().targets);
+	return (
+		<span className="text-xs text-muted" data-testid="encounter-targets-summary">
+			{targetsSummaryText(targets)}
+		</span>
 	);
 };

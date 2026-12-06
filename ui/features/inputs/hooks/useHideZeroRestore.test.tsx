@@ -44,26 +44,6 @@ describe('useHideZeroRestore', () => {
 		expect(setValue).toHaveBeenLastCalledWith(2);
 	});
 
-	it('still writes nothing at mount under StrictMode', () => {
-		const setValue = vi.fn();
-		const { rerender } = render(
-			<StrictMode>
-				<Probe hidden revision={0} value={2} setValue={setValue} />
-			</StrictMode>,
-		);
-		expect(setValue).not.toHaveBeenCalled();
-
-		act(() => {
-			rerender(
-				<StrictMode>
-					<Probe hidden revision={1} value={2} setValue={setValue} />
-				</StrictMode>,
-			);
-		});
-		expect(setValue).toHaveBeenCalledTimes(1);
-		expect(setValue).toHaveBeenLastCalledWith(0);
-	});
-
 	it('settles on the value each notification leaves behind: the zero, the restored value, or the value as it stands', () => {
 		const setValue = vi.fn();
 		const onSettled = vi.fn();

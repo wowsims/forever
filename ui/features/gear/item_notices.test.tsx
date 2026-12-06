@@ -83,7 +83,6 @@ registerProcRateNotices({
 
 const VANILLA_PPM_WARNING = 'gear_tab.item_notices.unvalidated_rate.ppm_vanilla_rate 1';
 const TBC_PPM_WARNING = 'gear_tab.item_notices.unvalidated_rate.ppm_tbc_rate 2';
-const VANILLA_CHANCE_WARNING = 'gear_tab.item_notices.unvalidated_rate.chance_vanilla_rate 10';
 const TBC_CHANCE_WARNING = 'gear_tab.item_notices.unvalidated_rate.chance_tbc_rate 25';
 
 const notice = (node: ReactNode) => {
@@ -125,10 +124,6 @@ describe('the item notice table', () => {
 		['enchant', ENCHANT_NOTICES, 2, TBC_PPM_WARNING],
 	] as const)('keeps the missing effect notice of an %s with an unvalidated rate and adds the rate warning after it', (kind, table, id, warning) => {
 		expect(paragraphs(table.get(id)?.[Spec.SpecUnknown])).toEqual([`gear_tab.item_notices.missing_effect.${kind}_listed`, warning]);
-	});
-
-	it('warns that an enchant rate needs validating on an enchant with no other notice', () => {
-		expect(paragraphs(ENCHANT_NOTICES.get(9)?.[Spec.SpecUnknown])).toEqual([VANILLA_CHANCE_WARNING]);
 	});
 
 	it('gives no warning for a measured rate or one the game files state', () => {

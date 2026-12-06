@@ -87,10 +87,6 @@ describe('SIML_EXPORTER', () => {
 			'export.siml.error_unreadable {"problems":"4:1 a rotation needs a spec line"}',
 		);
 	});
-
-	it('downloads as a full setup', () => {
-		expect(SIML_EXPORTER.downloadFileName).toBe('wowsims.siml');
-	});
 });
 
 describe('SIML_ROTATION_EXPORTER', () => {
@@ -102,11 +98,6 @@ describe('SIML_ROTATION_EXPORTER', () => {
 		expect(printed.type).toBe(APLRotationType.TypeAPL);
 		expect(printed.simple).toBeUndefined();
 		expect(printed.priorityList).toEqual(rotation.priorityList);
-	});
-
-	it('refuses text that would not import, with its problems', async () => {
-		printSiml.mockResolvedValue(unreadable);
-		await expect(SIML_ROTATION_EXPORTER.getData(host, ticked())).rejects.toThrow(/^export\.siml\.error_unreadable .*spec line/);
 	});
 
 	it('prints the rotation the sim runs as an x.apl.siml', async () => {

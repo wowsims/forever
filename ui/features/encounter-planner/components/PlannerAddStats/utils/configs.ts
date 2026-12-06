@@ -2,7 +2,7 @@ import type { BooleanPickerConfig, ChoiceFieldConfig, NumberFieldConfig } from '
 import type { ListItemsConfig } from '@features/inputs/hooks/useListItems';
 import { CreatureFamily, MobType, SpellSchool, Stat, Target as TargetProto } from '@generated/proto/common';
 import i18n from '@i18n/config';
-import { translateCreatureFamily, translateMobType, translateSpellSchool, translateStat } from '@i18n/localization';
+import { tankIndexOptions, translateCreatureFamily, translateMobType, translateSpellSchool, translateStat } from '@i18n/localization';
 import { CREATURE_ARMOR_BY_LEVEL } from '@sim/proto/sim_tables_auto_gen';
 import { Encounter } from '@sim/raid/encounter';
 import { subscribeEncounterField } from '@sim/state/subscriptions';
@@ -207,13 +207,7 @@ export const tankIndexConfig = ({ idPrefix, getTarget, modifyTarget }: TargetFie
 	id: targetId(idPrefix, 'tanked-by'),
 	label: i18n.t('settings_tab.encounter.tanked_by.label'),
 	labelTooltip: i18n.t('settings_tab.encounter.tanked_by.tooltip'),
-	values: [
-		{ name: i18n.t('common.none'), value: -1 },
-		{ name: i18n.t('common.tanks.main_tank'), value: 0 },
-		{ name: i18n.t('common.tanks.tank_2'), value: 1 },
-		{ name: i18n.t('common.tanks.tank_3'), value: 2 },
-		{ name: i18n.t('common.tanks.tank_4'), value: 3 },
-	],
+	values: tankIndexOptions(),
 	getValue: () => getTarget().tankIndex,
 	setValue: (_: null, newValue: number) => {
 		trackEvent({ action: 'settings', category: 'targets', label: 'tank_index', value: newValue });

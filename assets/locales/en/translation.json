@@ -1151,6 +1151,12 @@
 				"remove": "Remove area",
 				"tooltip": "Every kind of area the fight's zone counts as. Effects that only work in certain areas, such as Rune of the Guard Captain's extra attack power in Forest and Grassland areas, apply when their area is picked. A zone can count as several: Redridge Mountains is Forest and Mountainous, Deadwind Pass is Mountainous, Wasteland and Haunted."
 			},
+			"targets_summary_one": "{{count}} target",
+			"targets_summary_other": "{{count}} targets",
+			"groups": {
+				"timing": "Timing",
+				"targets_zone": "Targets & zone"
+			},
 			"target": "Target",
 			"num_allies": {
 				"label": "Num Allies",
@@ -1477,6 +1483,22 @@
 					"done": "Done"
 				},
 				"health_hold": "Hold {{percent}} %"
+			},
+			"card": {
+				"preset": "Preset",
+				"saved": "Saved",
+				"swing": "Swing",
+				"damage": "Damage",
+				"mob_type": "Mob type",
+				"seconds": "{{seconds}} s",
+				"variation": "±{{seconds}} s",
+				"flags": {
+					"parry_haste": "Parry haste",
+					"can_crush": "Crushes",
+					"bleed_immune": "Bleed immune",
+					"dual_wield": "Dual wield",
+					"suppress_dodge": "Suppress dodge"
+				}
 			}
 		},
 		"player": {

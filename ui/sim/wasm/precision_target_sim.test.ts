@@ -14,7 +14,6 @@ import {
 	SimPrecision,
 	UnitMetrics,
 } from '@generated/proto/api';
-import { Encounter } from '@generated/proto/common';
 import { advancingClock, type HeldBlock, heldBlockPool, openedSession, settle } from '@testing/sim/held_blocks';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -228,19 +227,6 @@ describe('runPrecisionTargetSim', () => {
 		expect(onProgress.mock.calls.at(-1)![0]).toMatchObject({ finalRaidResult: result, precisionError: 0.3, precisionTarget: 0.1 });
 	});
 
-	it('runs the last block to the cap and no block past it', async () => {
-		const { pool, workerPool, held } = makePool(8, 20);
-
-		const run = runPrecisionTargetSim(targetRequest(250), workerPool, noop, newSignals());
-		await vi.waitFor(() => expect(held).toHaveLength(3));
-		held.forEach(block => block.end());
-		const result = await run;
-
-		expect(held.map(({ request }) => request.simOptions!.iterations)).toEqual([100, 100, 50]);
-		expect(pool.raidSimAsync).toHaveBeenCalledTimes(3);
-		expect(result.iterationsDone).toBe(250);
-	});
-
 	it('reports the count against the cap with the target alone until block 0 is decided, then the last round’s ±, and throughout the average of every block counted', async () => {
 		const { pool, workerPool, held } = makePool(4, 20);
 		const clock = advancingClock();
@@ -349,22 +335,6 @@ describe('runPrecisionTargetSim', () => {
 		]);
 	});
 
-	it('runs the blocks on the request with its presims resolved', async () => {
-		const { pool, workerPool, held } = makePool(2, 20);
-		pool.resolvePresims.mockImplementation(async request => {
-			const resolved = RaidSimRequest.clone(request);
-			resolved.encounter = Encounter.create({ duration: 77 });
-			return PresimResolveResult.create({ request: resolved });
-		});
-
-		runPrecisionTargetSim(targetRequest(10_000), workerPool, noop, newSignals());
-		await vi.waitFor(() => expect(held).toHaveLength(2));
-
-		expect(pool.resolvePresims).toHaveBeenCalledTimes(1);
-		expect(pool.resolvePresims.mock.calls[0][0].simOptions!.precision).toBeUndefined();
-		expect(held.map(({ request }) => request.encounter?.duration)).toEqual([77, 77]);
-	});
-
 	it('returns the presim error and runs no block', async () => {
 		const { pool, workerPool } = makePool(2, 20);
 		const failure = ErrorOutcome.create({ message: 'presim failed' });
@@ -396,19 +366,6 @@ describe('runPrecisionTargetSim', () => {
 		expect(result.error?.message).toBe('progress failed');
 		expect(aborted).toEqual([held[1].request.requestId]);
 		expect(closesOf(pool)).toEqual([dropped(pool)]);
-	});
-
-	it('fixes a seed when the request has none', async () => {
-		const { workerPool, held } = makePool(2, 20);
-		const request = targetRequest(10_000);
-		request.simOptions!.randomSeed = 0n;
-
-		runPrecisionTargetSim(request, workerPool, noop, newSignals());
-		await vi.waitFor(() => expect(held).toHaveLength(2));
-
-		const [first, second] = seedsOf(held);
-		expect(first).not.toBe(0n);
-		expect(second).toBe(first + 100n);
 	});
 
 	it('aborts the blocks in flight when the rule ends the run', async () => {

@@ -97,6 +97,15 @@ export const translateAreaType = (areaType: AreaType): string => {
 	});
 };
 
+const tankNames = () => [i18n.t('common.tanks.main_tank'), i18n.t('common.tanks.tank_2'), i18n.t('common.tanks.tank_3'), i18n.t('common.tanks.tank_4')];
+
+export const translateTankIndex = (tankIndex: number): string => tankNames()[tankIndex];
+
+export const tankIndexOptions = (): Array<{ name: string; value: number }> => [
+	{ name: i18n.t('common.none'), value: -1 },
+	...tankNames().map((name, value) => ({ name, value })),
+];
+
 export const translateRace = (race: Race): string => {
 	return i18n.t(`races.${getRaceI18nKey(race)}`, { ns: 'character', defaultValue: Race[race] });
 };

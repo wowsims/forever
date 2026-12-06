@@ -1981,6 +1981,7 @@
         "blade_flurry": {"spellId": 13877, "registeredBy": ["rogue"]},
         "blood_fury": {"spellId": 20572, "registeredBy": ["rogue"]},
         "blood_pact": {"spellId": 11767, "tag": -1, "registeredBy": ["rogue"]},
+        "boot_knife": {"spellId": 1329285, "registeredBy": ["rogue"]},
         "cold_blood": {"spellId": 14177, "registeredBy": ["rogue"]},
         "concentration_aura": {"spellId": 19746, "tag": -1, "registeredBy": ["rogue"]},
         "cutthroat": {"spellId": 462707, "registeredBy": []},

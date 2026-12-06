@@ -20,15 +20,6 @@ func TestSimTablesTSData(t *testing.T) {
 		}
 	}
 
-	if len(data.CreatureArmorByLevel) != len(core.CreatureStatsByLevel) {
-		t.Errorf("CREATURE_ARMOR_BY_LEVEL has %d levels, core.CreatureStatsByLevel has %d", len(data.CreatureArmorByLevel), len(core.CreatureStatsByLevel))
-	}
-	for _, entry := range data.CreatureArmorByLevel {
-		if want, ok := core.CreatureStatsByLevel[entry.Level]; !ok || entry.Armor != want.Armor {
-			t.Errorf("CREATURE_ARMOR_BY_LEVEL[%d] = %v, core.CreatureStatsByLevel says %v", entry.Level, entry.Armor, want.Armor)
-		}
-	}
-
 	familyMobTypes := map[string]string{}
 	for _, entry := range data.CreatureFamilyMobTypes {
 		familyMobTypes[entry.CreatureFamilyName] = entry.MobTypeName
@@ -39,6 +30,14 @@ func TestSimTablesTSData(t *testing.T) {
 	} {
 		if got := familyMobTypes[family.String()]; got != mobType.String() {
 			t.Errorf("CREATURE_FAMILY_MOB_TYPES gives %s %q, want %s", family, got, mobType)
+		}
+	}
+	if len(data.CreatureArmorByLevel) != len(core.CreatureStatsByLevel) {
+		t.Errorf("CREATURE_ARMOR_BY_LEVEL has %d levels, core.CreatureStatsByLevel has %d", len(data.CreatureArmorByLevel), len(core.CreatureStatsByLevel))
+	}
+	for _, entry := range data.CreatureArmorByLevel {
+		if want, ok := core.CreatureStatsByLevel[entry.Level]; !ok || entry.Armor != want.Armor {
+			t.Errorf("CREATURE_ARMOR_BY_LEVEL[%d] = %v, core.CreatureStatsByLevel says %v", entry.Level, entry.Armor, want.Armor)
 		}
 	}
 }

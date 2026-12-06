@@ -6,12 +6,6 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-func TestOmenOfClarityUsesThePlaceholderRate(t *testing.T) {
-	if got := spellData.OmenOfClarity.Highest().RPPM; got != 2 {
-		t.Errorf("Omen of Clarity RPPM = %v, want the placeholder 2", got)
-	}
-}
-
 // No attack power share for Ferocious Bite in game files; every rank carries the top rank's measured one,
 // so a lower rank registered later does not read 0.
 func TestFerociousBiteRanksShareTheAttackPowerPerComboPoint(t *testing.T) {

@@ -4118,6 +4118,25 @@
 							"additionalProperties": false,
 							"required": ["label", "placeholder", "empty", "open", "remove", "tooltip"]
 						},
+						"targets_summary_one": {
+							"type": "string"
+						},
+						"targets_summary_other": {
+							"type": "string"
+						},
+						"groups": {
+							"type": "object",
+							"properties": {
+								"timing": {
+									"type": "string"
+								},
+								"targets_zone": {
+									"type": "string"
+								}
+							},
+							"required": ["timing", "targets_zone"],
+							"additionalProperties": false
+						},
 						"target": {
 							"type": "string"
 						},
@@ -5274,6 +5293,56 @@
 								"adds",
 								"health_hold"
 							]
+						},
+						"card": {
+							"type": "object",
+							"properties": {
+								"preset": {
+									"type": "string"
+								},
+								"saved": {
+									"type": "string"
+								},
+								"swing": {
+									"type": "string"
+								},
+								"damage": {
+									"type": "string"
+								},
+								"mob_type": {
+									"type": "string"
+								},
+								"seconds": {
+									"type": "string"
+								},
+								"variation": {
+									"type": "string"
+								},
+								"flags": {
+									"type": "object",
+									"properties": {
+										"parry_haste": {
+											"type": "string"
+										},
+										"can_crush": {
+											"type": "string"
+										},
+										"bleed_immune": {
+											"type": "string"
+										},
+										"dual_wield": {
+											"type": "string"
+										},
+										"suppress_dodge": {
+											"type": "string"
+										}
+									},
+									"additionalProperties": false,
+									"required": ["parry_haste", "can_crush", "bleed_immune", "dual_wield", "suppress_dodge"]
+								}
+							},
+							"additionalProperties": false,
+							"required": ["preset", "saved", "swing", "damage", "mob_type", "seconds", "variation", "flags"]
 						}
 					},
 					"additionalProperties": false,
@@ -5288,6 +5357,9 @@
 						"unique_name",
 						"zone",
 						"area_types",
+						"targets_summary_one",
+						"targets_summary_other",
+						"groups",
 						"target",
 						"num_allies",
 						"min_base_damage",
@@ -5308,7 +5380,8 @@
 						"suppress_dodge",
 						"second_tank_index",
 						"disabled_at_start",
-						"planner"
+						"planner",
+						"card"
 					]
 				},
 				"player": {

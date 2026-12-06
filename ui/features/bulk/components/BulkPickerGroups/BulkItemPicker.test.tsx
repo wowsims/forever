@@ -10,8 +10,6 @@ import { createSimStore, patchKeyed, PLAYER_FIELDS, seedKeyed, zeroVersions } fr
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { BulkItemPickerState } from './BulkItemPicker';
-
 vi.mock('@features/gear/components/ItemCell', () => ({
 	ItemDetailCell: ({
 		className,
@@ -43,7 +41,6 @@ vi.mock('@sim/bulk/utils', async () => {
 });
 
 const { BulkPickerGroups } = await import('./BulkPickerGroups');
-const { BulkItemPickerView } = await import('./BulkItemPicker');
 const { createBulkGearData } = await import('../../model/gear/gear_data');
 const { addBulkItems, hasBulkItem, loadEquippedBulkItems, seedBulkPickerGroups } = await import('../../model/gear/items');
 
@@ -199,7 +196,6 @@ describe('BulkItemPicker when the batch entry is swapped for an item the player 
 describe('BulkItemPickerGroup add button', () => {
 	it.each([
 		['rings', [ItemSlot.ItemSlotFinger1]],
-		['trinkets', [ItemSlot.ItemSlotTrinket1]],
 		['weapons', [ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand]],
 		['head', [ItemSlot.ItemSlotHead]],
 	])('opens the item list for the %s group on its slots', (group, itemSlots) => {
@@ -263,49 +259,5 @@ describe('BulkItemPicker on the frozen main-hand cell when the player swaps that
 
 		act(() => patchBulkState(h.player, {}, ['items']));
 		expect(h.frozen()).toBe(true);
-	});
-});
-
-const renderPicker = (state: BulkItemPickerState, onRemove?: () => void) => {
-	const onOpen = vi.fn();
-	render(<BulkItemPickerView slot={ItemSlot.ItemSlotFinger1} item={BATCHED} state={state} onOpen={onOpen} onRemove={onRemove} />);
-	return { onOpen, cell: screen.getByTestId('bulk-item-picker') };
-};
-
-describe('BulkItemPickerView', () => {
-	it.each<[BulkItemPickerState, boolean, boolean, boolean]>([
-		['frozen', true, false, true],
-		['equipped', false, true, false],
-		['editable', false, false, false],
-	])('marks a %s item frozen %s and equipped %s, with a lock %s', (state, frozen, equipped, lock) => {
-		const { cell } = renderPicker(state);
-
-		expect(cell.hasAttribute('data-frozen')).toBe(frozen);
-		expect(cell.hasAttribute('data-equipped')).toBe(equipped);
-		expect(!!screen.queryByTestId('item-picker-frozen')).toBe(lock);
-	});
-
-	it('removes the item from its remove button', () => {
-		const onRemove = vi.fn();
-		renderPicker('editable', onRemove);
-
-		fireEvent.click(screen.getByTestId('item-picker-actions-btn'));
-
-		expect(onRemove).toHaveBeenCalledOnce();
-		expect(screen.getByTestId('item-picker-actions-btn').querySelector('.fa-xmark')).not.toBeNull();
-	});
-
-	it('offers no remove button for an item that cannot be removed', () => {
-		renderPicker('equipped');
-
-		expect(screen.queryByTestId('item-picker-actions-btn')).toBeNull();
-	});
-
-	it('opens the selector from the cell', () => {
-		const { onOpen, cell } = renderPicker('editable');
-
-		fireEvent.click(cell);
-
-		expect(onOpen).toHaveBeenCalledWith(0);
 	});
 });

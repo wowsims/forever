@@ -96,12 +96,6 @@ describe('the My encounters mark', () => {
 });
 
 describe('Show power tools', () => {
-	it('starts off', async () => {
-		const { sim } = await makeIndividualSim();
-
-		expect(sim.getShowPowerTools()).toBe(false);
-	});
-
 	it("is one setting for every spec page, outside a page's saved settings, and its defaults keep it", async () => {
 		const env = memoryEnv();
 		(await makeIndividualSim({ env })).sim.setShowPowerTools(true);

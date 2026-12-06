@@ -27,6 +27,7 @@ import { renderWithHost } from '@testing/react';
 import { makeIndividualSim, serveDatabase } from '@testing/sim/individual_sim';
 import { memoryEnv } from '@testing/sim/memory_env';
 import { loadSettings, STORAGE_KEY } from '@testing/sim/stat_filters';
+import { hoverUntil } from '@testing/tooltip';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -1508,5 +1509,21 @@ describe('My encounters', () => {
 		expect(reloaded.sim.encounter.getDuration()).toBe(230);
 		expect(choice().textContent).toBe('Two adds (edited)');
 		expect(await checked()).toEqual(['Two adds']);
+	});
+});
+
+describe('the preset hover card', () => {
+	it('shows the card for a hovered preset without touching the encounter, and none for Custom', async () => {
+		const { encounter } = await setup();
+		const before = EncounterProto.clone(encounter.toProto());
+		await userEvent.click(screen.getByLabelText('Encounter'));
+
+		await hoverUntil(screen.getByRole('option', { name: 'Molten Core/Ragnaros' }), () => screen.getByTestId('encounter-card'));
+		const card = screen.getByTestId('encounter-card');
+		expect(card.textContent).toContain('Molten Core/Ragnaros');
+		expect(card.textContent).toContain('Son of Flame');
+		expect(EncounterProto.equals(encounter.toProto(), before)).toBe(true);
+
+		await hoverUntil(screen.getByRole('option', { name: 'Custom' }), () => expect(screen.queryByTestId('encounter-card')).toBeNull());
 	});
 });

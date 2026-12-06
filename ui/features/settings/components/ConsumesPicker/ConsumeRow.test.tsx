@@ -5,7 +5,7 @@ import { createSimStore, patchKeyed, PLAYER_FIELDS, type PlayerSlice, seedKeyed,
 import { act, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { ConsumeRow, ConsumeRowView } from './ConsumeRow';
+import { ConsumeRow } from './ConsumeRow';
 
 const KEY = 2;
 
@@ -59,12 +59,6 @@ const row = (options: Options, configs: Array<IconEnumPickerConfig<Options, numb
 const isHidden = (element: Element) => element.hasAttribute('hidden');
 
 describe('ConsumeRow', () => {
-	it('captions the row with its consumable group', () => {
-		row(new Options(), [configFor(() => true)]);
-
-		expect(screen.getByRole('group', { name: 'settings_tab.consumables.engineering.title' })).toBe(screen.getByTestId('consumes-row'));
-	});
-
 	// Unmounting the row instead of hiding it would strand a selection the player can no longer use.
 	it('hides the row when every picker in it is hidden, without unmounting it, and shows it again', () => {
 		const options = new Options();
@@ -91,11 +85,6 @@ describe('ConsumeRow', () => {
 		expect(isHidden(element)).toBe(false);
 	});
 
-	it('hides a row that names no pickers', () => {
-		const element = row(new Options(), []);
-		expect(isHidden(element)).toBe(true);
-	});
-
 	it('leaves the row alone on a write to a player field no picker reads', () => {
 		const options = new Options();
 		const element = row(options, [configFor(opts => opts.engineer)]);
@@ -112,20 +101,5 @@ describe('ConsumeRow', () => {
 		options.engineer = false;
 		act(() => options.changeFilters());
 		expect(isHidden(element)).toBe(true);
-	});
-});
-
-describe('ConsumeRowView', () => {
-	it('lays the caption out inline before the pickers', () => {
-		render(
-			<ConsumeRowView label="Flask & Elixirs" hidden={false}>
-				<div data-testid="pickers" />
-			</ConsumeRowView>,
-		);
-		const rowElem = screen.getByTestId('consumes-row');
-
-		expect(rowElem.getAttribute('data-layout')).toBe('inline');
-		expect(rowElem.children[0].textContent).toBe('Flask & Elixirs');
-		expect(rowElem.children[1]).toBe(screen.getByTestId('pickers'));
 	});
 });

@@ -1,0 +1,146 @@
+import { Encounter as EncounterProto, Stat, Target as TargetProto } from '@generated/proto/common';
+import i18n from '@i18n/config';
+import { translateMobType, translateStat, translateTankIndex } from '@i18n/localization';
+import { useSim } from '@sim/context/SimHostContext';
+import { useDisplayMetrics } from '@sim/hooks/useDisplayMetrics';
+import { targetMobType } from '@sim/proto/target';
+import { formatToNumber, formatToPercent } from '@sim/utils/format';
+import { InfoCard } from '@ui-kit/InfoCard';
+import { Pill } from '@ui-kit/Pill';
+import { SegmentBar, type SegmentBarSegment } from '@ui-kit/SegmentBar';
+import { Table, TableCell, TableHeaderCell, TableRow } from '@ui-kit/Table';
+import type { ReactNode } from 'react';
+
+import { axisTicks, executeWindows, fightClock, zoneNameOf } from '../../model/encounter_card';
+import { TARGET_FLAGS } from '../../model/target_flags';
+
+export interface EncounterCardProps {
+	name: string;
+	source: 'preset' | 'saved';
+	encounter: EncounterProto;
+	zoneName?: string;
+	/** Swing and Damage columns, which only matter to a tank. */
+	showAttacks?: boolean;
+}
+
+interface Column {
+	label: string;
+	className: string;
+	cell: (target: TargetProto) => ReactNode;
+}
+
+const card = (key: string, options: Record<string, unknown> = {}) => i18n.t(`settings_tab.encounter.card.${key}`, options);
+const wholeNumber = (value: number) => formatToNumber(value, { maximumFractionDigits: 0, useGrouping: false });
+const NUMBER = 'text-right whitespace-nowrap';
+
+const columns = (showAttacks: boolean): Array<Column> => [
+	{
+		label: i18n.t('settings_tab.encounter.target'),
+		className: 'w-full text-left',
+		cell: target => (
+			<>
+				<span className="font-semibold">{target.name}</span>
+				{target.tankIndex >= 0 && (
+					<Pill size="xs" rounded="xs" className="ml-2 align-baseline text-2xs whitespace-nowrap">
+						{translateTankIndex(target.tankIndex)}
+					</Pill>
+				)}
+			</>
+		),
+	},
+	{ label: i18n.t('settings_tab.encounter.level'), className: NUMBER, cell: target => target.level },
+	{ label: translateStat(Stat.StatArmor), className: NUMBER, cell: target => wholeNumber(target.stats[Stat.StatArmor] ?? 0) },
+	...(showAttacks
+		? [
+				{ label: card('swing'), className: NUMBER, cell: (target: TargetProto) => card('seconds', { seconds: target.swingSpeed.toFixed(1) }) },
+				{ label: card('damage'), className: NUMBER, cell: (target: TargetProto) => wholeNumber(target.minBaseDamage) },
+			]
+		: []),
+];
+
+export const EncounterCard = ({ name, source, encounter, zoneName, showAttacks = false }: EncounterCardProps) => {
+	const { duration, targets } = encounter;
+	const mobTypes = [...new Set(targets.map(targetMobType))];
+	const flags = TARGET_FLAGS.filter(flag => targets.some(flag.get));
+	const { below20, below35, window20, window35 } = executeWindows(encounter.executeProportion20, encounter.executeProportion35);
+	const segments: Array<SegmentBarSegment> = [
+		...(window35 ? [{ ...window35, tone: 'warning' as const, label: formatToPercent(below35) }] : []),
+		...(window20 ? [{ ...window20, tone: 'danger' as const, label: formatToPercent(below20) }] : []),
+	];
+	const ticks = axisTicks(duration).map(({ time, left }) => ({ left, label: fightClock(time) }));
+	const tableColumns = columns(showAttacks);
+
+	return (
+		<InfoCard testId="encounter-card">
+			<InfoCard.Header
+				title={name}
+				badge={
+					<Pill size="xs" rounded="xs" testId="encounter-card-source">
+						{card(source)}
+					</Pill>
+				}
+			/>
+			<InfoCard.Section rule={false}>
+				<SegmentBar
+					summary={
+						<>
+							<span className="text-xs font-semibold text-foreground">{fightClock(duration)}</span>{' '}
+							{card('variation', { seconds: encounter.durationVariation })}
+						</>
+					}
+					segments={segments}
+					ticks={ticks}
+				/>
+			</InfoCard.Section>
+			{targets.length > 0 && (
+				<InfoCard.Section dense>
+					<Table size="xs" variant="muted" dense className="tabular-nums">
+						<thead>
+							<TableRow>
+								{tableColumns.map(column => (
+									<TableHeaderCell key={column.label} className={['align-baseline', column.className]}>
+										{column.label}
+									</TableHeaderCell>
+								))}
+							</TableRow>
+						</thead>
+						<tbody>
+							{targets.map((target, index) => (
+								<TableRow key={index}>
+									{tableColumns.map(column => (
+										<TableCell key={column.label} className={['align-baseline', column.className]}>
+											{column.cell(target)}
+										</TableCell>
+									))}
+								</TableRow>
+							))}
+						</tbody>
+					</Table>
+				</InfoCard.Section>
+			)}
+			<InfoCard.Section className="flex flex-wrap gap-2">
+				<Pill size="xs" rounded="xs">
+					<span className="font-normal text-muted">{i18n.t('settings_tab.encounter.zone.label')}</span>
+					{zoneName ?? i18n.t('common.none')}
+				</Pill>
+				{mobTypes.map(mobType => (
+					<Pill key={mobType} size="xs" rounded="xs">
+						<span className="font-normal text-muted">{card('mob_type')}</span>
+						{translateMobType(mobType)}
+					</Pill>
+				))}
+				{flags.map(({ key }) => (
+					<Pill key={key} size="xs" rounded="xs">
+						{card(`flags.${key}`)}
+					</Pill>
+				))}
+			</InfoCard.Section>
+		</InfoCard>
+	);
+};
+
+export const ConnectedEncounterCard = ({ name, source, encounter }: Pick<EncounterCardProps, 'name' | 'source' | 'encounter'>) => {
+	const sim = useSim();
+	const { threat } = useDisplayMetrics(sim);
+	return <EncounterCard name={name} source={source} encounter={encounter} zoneName={zoneNameOf(sim.db, encounter)} showAttacks={threat} />;
+};

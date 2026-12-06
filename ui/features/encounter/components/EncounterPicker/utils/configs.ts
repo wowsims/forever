@@ -91,7 +91,7 @@ export const minBaseDamageConfig = (): NumberFieldConfig<Encounter> => ({
 });
 
 const CUSTOM_ENCOUNTER = 'custom';
-const presetChoice = (index: number) => `preset:${index}`;
+export const presetChoice = (index: number) => `preset:${index}`;
 const ownChoice = (name: string) => `own:${name}`;
 
 // The choice reads the store alone, never `own`: the input caches it until the next store write, so a
