@@ -1289,6 +1289,7 @@
 			"card": {
 				"preset": "Preset",
 				"saved": "Saved",
+				"current": "Current",
 				"swing": "Swing",
 				"damage": "Damage",
 				"mob_type": "Mob type",

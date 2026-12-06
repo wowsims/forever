@@ -8,6 +8,7 @@ const FieldSugar = ({
 	label,
 	labelTooltip,
 	labelTooltipPlace,
+	labelTooltipFramed,
 	description,
 	layout,
 	size,
@@ -48,7 +49,7 @@ const FieldSugar = ({
 			controlRef={controlRef}>
 			{leading}
 			{label && (
-				<Label tooltip={labelTooltip} tooltipPlace={labelTooltipPlace}>
+				<Label tooltip={labelTooltip} tooltipPlace={labelTooltipPlace} tooltipFramed={labelTooltipFramed}>
 					{label}
 				</Label>
 			)}

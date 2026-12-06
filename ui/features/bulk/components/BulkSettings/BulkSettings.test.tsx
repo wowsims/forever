@@ -67,6 +67,8 @@ const drops = vi.hoisted(() => ({ picked: [] as number[] }));
 vi.mock('../../hooks/useDropsSetup', () => ({
 	useDropsSetup: () => ({ list: { items: drops.picked.map(id => ({ item: { id }, included: true, worn: false })) } }),
 }));
+// An encounter option's hover card reads the display metrics and zones off a full sim, which the stub host has none of.
+vi.mock('@features/encounter/components/EncounterCard', () => ({ ConnectedEncounterCard: () => null }));
 // The stub host has none of the raid and player getters the live settings are read from.
 vi.mock('@features/settings/hooks/useCurrentSettings', () => ({ useCurrentSettings: () => null }));
 // Passing the web limit takes some hundred candidates in one run, so the warning case sets a limit of its own.

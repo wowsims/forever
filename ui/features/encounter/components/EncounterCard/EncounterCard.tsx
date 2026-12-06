@@ -16,7 +16,8 @@ import { TARGET_FLAGS } from '../../model/target_flags';
 
 export interface EncounterCardProps {
 	name: string;
-	source: 'preset' | 'saved';
+	/** Where the encounter comes from: a spec preset, a saved encounter, or the one on the Encounter tab. */
+	source: 'preset' | 'saved' | 'current';
 	encounter: EncounterProto;
 	zoneName?: string;
 	/** Swing and Damage columns, which only matter to a tank. */

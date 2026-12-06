@@ -2,7 +2,7 @@ import { useOpenSettings } from '@features/hooks/useActivateTab';
 import i18n from '@i18n/config';
 import { Button } from '@ui-kit/Button';
 import { ButtonGroup } from '@ui-kit/ButtonGroup';
-import { ChoiceField, type ChoiceOption } from '@ui-kit/ChoiceField';
+import { ChoiceField, type ChoiceFieldProps, type ChoiceOption } from '@ui-kit/ChoiceField';
 import { Field } from '@ui-kit/Field';
 import { Icon } from '@ui-kit/Icon';
 
@@ -18,6 +18,8 @@ export interface EncounterChoiceProps<V> {
 	/** The picked encounter's formatEncounterSummary. */
 	summary: string;
 	onChange(value: V): void;
+	/** An option's hover card, the encounter picking it applies. */
+	renderOptionTooltip?: ChoiceFieldProps<V>['renderOptionTooltip'];
 	/** On the field. */
 	className?: string;
 }
@@ -25,7 +27,18 @@ export interface EncounterChoiceProps<V> {
 // The summary is hint text under the select, which a field description would draw as a filled box like an input. The pencil
 // beside the select opens the Settings tab, where the encounter is edited. The group overlaps the borders of two buttons
 // only, so the pencil lays its own left border over the select's.
-export const EncounterChoice = <V,>({ id, label, labelTooltip, options, value, equals, summary, onChange, className }: EncounterChoiceProps<V>) => {
+export const EncounterChoice = <V,>({
+	id,
+	label,
+	labelTooltip,
+	options,
+	value,
+	equals,
+	summary,
+	onChange,
+	renderOptionTooltip,
+	className,
+}: EncounterChoiceProps<V>) => {
 	const openSettings = useOpenSettings();
 	return (
 		<div className="grid gap-1" data-testid={id}>
@@ -40,6 +53,7 @@ export const EncounterChoice = <V,>({ id, label, labelTooltip, options, value, e
 						equals={equals}
 						renderValue={({ label: picked }) => <span className="truncate">{picked}</span>}
 						aria-describedby={`${id}-summary`}
+						renderOptionTooltip={renderOptionTooltip}
 						onChange={onChange}
 					/>
 					<Button

@@ -1,3 +1,4 @@
+import { ConnectedEncounterCard } from '@features/encounter/components/EncounterCard';
 import { formatEncounterSummary } from '@features/encounter/model/encounter_list';
 import { BulkEncounterRef } from '@generated/proto/ui';
 import i18n from '@i18n/config';
@@ -38,6 +39,7 @@ export const EncounterList = () => {
 			ref: row.ref,
 			name: row.name,
 			summary: formatEncounterSummary(row.encounter),
+			tooltip: <ConnectedEncounterCard name={row.name} source={row.ref.preset ? 'preset' : 'saved'} encounter={row.encounter} />,
 			checked: row.checked,
 			duplicate: false,
 			disabledReason: row.duplicateOf === null ? undefined : t('duplicate', { encounter: row.duplicateOf }),
@@ -58,6 +60,7 @@ export const EncounterList = () => {
 			current={{
 				label: t('current'),
 				summary: formatEncounterSummary(current),
+				tooltip: <ConnectedEncounterCard name={t('current')} source="current" encounter={current} />,
 				checked: currentEncounterChecked(checked),
 				onCheckedChange: isChecked => onCheckedChange(CURRENT_ENCOUNTER_REF, isChecked),
 			}}

@@ -15,6 +15,8 @@ export interface FieldFrameProps {
 	labelTooltip?: FieldTooltip;
 	/** The side of the label the tooltip opens on; above it by default. */
 	labelTooltipPlace?: TooltipPlace;
+	/** The tooltip element frames itself, a card: the tooltip drops its padding and width cap. */
+	labelTooltipFramed?: boolean;
 	description?: string;
 	layout?: FieldLayout;
 	/** The size of every control in this field and in the fields nested inside it, unless one sets its own; `xs` also tightens the fields. */
@@ -96,6 +98,8 @@ export interface FieldLabelProps {
 	tooltip?: FieldTooltip;
 	/** The side of the label the tooltip opens on; above it by default. */
 	tooltipPlace?: TooltipPlace;
+	/** The tooltip element frames itself: no padding and no width cap. */
+	tooltipFramed?: boolean;
 	className?: ClassValue;
 	testId?: string;
 	children: string;

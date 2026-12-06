@@ -1,4 +1,5 @@
-import { EncounterChoice } from '@features/encounter/components/EncounterChoice';
+import { ConnectedEncounterCard } from '@features/encounter/components/EncounterCard';
+import { EncounterChoice, type EncounterChoiceProps } from '@features/encounter/components/EncounterChoice';
 import { formatEncounterSummary } from '@features/encounter/model/encounter_list';
 import type { BulkEncounterRef } from '@generated/proto/ui';
 import i18n from '@i18n/config';
@@ -20,11 +21,12 @@ export interface BatchEncounterViewProps {
 	/** The picked encounter's formatEncounterSummary; the Encounter tab's while Current is picked. */
 	summary: string;
 	onChange(ref: BulkEncounterRef): void;
+	renderOptionTooltip?: EncounterChoiceProps<BulkEncounterRef>['renderOptionTooltip'];
 }
 
 const t = (key: string) => i18n.t(`bulk_tab.settings.batch_encounter.${key}`);
 
-export const BatchEncounterView = ({ options, picked, summary, onChange }: BatchEncounterViewProps) => (
+export const BatchEncounterView = ({ options, picked, summary, onChange, renderOptionTooltip }: BatchEncounterViewProps) => (
 	<EncounterChoice
 		id="bulk-batch-encounter"
 		label={t('label')}
@@ -33,6 +35,7 @@ export const BatchEncounterView = ({ options, picked, summary, onChange }: Batch
 		value={picked}
 		equals={sameRef}
 		summary={summary}
+		renderOptionTooltip={renderOptionTooltip}
 		onChange={onChange}
 	/>
 );
@@ -43,7 +46,8 @@ export const BatchEncounter = () => {
 	const ref = useBulkState(slice => slice.batchEncounter);
 	const encounter = useBatchEncounter();
 
-	const options = [{ ref: CURRENT_ENCOUNTER_REF, name: i18n.t('bulk_tab.settings.encounters.current') }, ...entries.map(({ ref, name }) => ({ ref, name }))];
+	const currentName = i18n.t('bulk_tab.settings.encounters.current');
+	const options = [{ ref: CURRENT_ENCOUNTER_REF, name: currentName }, ...entries.map(({ ref, name }) => ({ ref, name }))];
 
 	return (
 		<BatchEncounterView
@@ -51,6 +55,11 @@ export const BatchEncounter = () => {
 			picked={encounter ? ref : CURRENT_ENCOUNTER_REF}
 			summary={formatEncounterSummary(encounter ?? current)}
 			onChange={newRef => setBatchEncounter(player, newRef)}
+			renderOptionTooltip={({ value }) => {
+				if (sameRef(value, CURRENT_ENCOUNTER_REF)) return <ConnectedEncounterCard name={currentName} source="current" encounter={current} />;
+				const entry = entries.find(({ ref: entryRef }) => sameRef(entryRef, value));
+				return entry && <ConnectedEncounterCard name={entry.name} source={entry.ref.preset ? 'preset' : 'saved'} encounter={entry.encounter} />;
+			}}
 		/>
 	);
 };
