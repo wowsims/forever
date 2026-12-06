@@ -93,7 +93,7 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyFireBrand-AllItems-ArcaniteDragonling-16022"
  value: {
-  dps: 1036.65743
+  dps: 1040.28779
   tps: 782.6983
   dtps: 8.43261
   hps: 0.93867
