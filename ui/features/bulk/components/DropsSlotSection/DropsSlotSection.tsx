@@ -1,4 +1,5 @@
 import i18n from '@i18n/config';
+import { Box } from '@ui-kit/Box';
 import { Fragment, type ReactNode } from 'react';
 
 import { BulkResultTieGroup } from '../BulkResults/BulkResultTieGroup';
@@ -36,9 +37,7 @@ export const DropsSlotSection = <T,>({ label, upgrades, chains, renderRow }: Dro
 					))}
 				</BulkResultTieGroup>
 			) : (
-				<div key={index} className="border border-border p-2">
-					{renderRow(chain[0])}
-				</div>
+				<Box key={index}>{renderRow(chain[0])}</Box>
 			),
 		)}
 	</section>

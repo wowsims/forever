@@ -7,6 +7,7 @@ import { useSimHost } from '@sim/context/SimHostContext';
 import { BULK_DROPS_ITEM_ORDERS, BULK_DROPS_ORDERS, type BulkDropsItemOrder, type BulkDropsOrder, type BulkDropsView } from '@sim/state/sim_store';
 import { formatDeltaText, formatSignificance } from '@sim/utils/format';
 import { percentOf } from '@sim/utils/math';
+import { Box } from '@ui-kit/Box';
 import { Button } from '@ui-kit/Button';
 import { Chip } from '@ui-kit/Chip';
 import { ChoiceField } from '@ui-kit/ChoiceField';
@@ -334,7 +335,7 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 				itemOrder === 'gain' ? (
 					<BulkRankingList key={source ?? ''} chains={chains} renderRow={renderRow} boxed />
 				) : (
-					<div className="mb-6 border border-border p-2">{renderRow(current)}</div>
+					<Box className="mb-6">{renderRow(current)}</Box>
 				)
 			}
 			sections={slotSections.map(({ slot, ...section }) => (

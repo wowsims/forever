@@ -1,3 +1,4 @@
+import { Box } from '@ui-kit/Box';
 import { useScrollMargin, useScrollParent, VirtualList } from '@ui-kit/VirtualList';
 import clsx from 'clsx';
 import { Fragment, type ReactNode, useRef } from 'react';
@@ -38,7 +39,7 @@ export const BulkRankingList = <T,>({ chains, renderRow, boxed = false }: BulkRa
 			return boxed ? <div className={clsx(!last && 'mb-2')}>{group}</div> : group;
 		}
 		if (boxed) {
-			return <div className={clsx('border border-border p-2', !last && 'mb-2')}>{renderRow(chain[0])}</div>;
+			return <Box className={clsx(!last && 'mb-2')}>{renderRow(chain[0])}</Box>;
 		}
 		const beforeGroup = (chains[index + 1]?.length ?? 0) > 1;
 		return <div className={clsx(!last && 'mb-6', !last && !beforeGroup && 'border-b border-b-border pb-6')}>{renderRow(chain[0])}</div>;
