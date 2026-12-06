@@ -91,6 +91,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestAffliction-AllItems-ArcaniteDragonling-16022"
+ value: {
+  dps: 904.63962
+  tps: 706.72423
+  dtps: 7.61226
+  hps: 37.14085
+ }
+}
+dps_results: {
  key: "TestAffliction-AllItems-ArenaGrandMaster-19024"
  value: {
   dps: 875.02632
@@ -903,7 +912,7 @@ dps_results: {
 dps_results: {
  key: "TestAffliction-AllItems-GnomishBattleChicken-10725"
  value: {
-  dps: 890.05174
+  dps: 889.40541
   tps: 693.78828
   dtps: 8.07489
   hps: 36.79064
