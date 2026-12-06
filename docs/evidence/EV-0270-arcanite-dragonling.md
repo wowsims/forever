@@ -7,7 +7,7 @@
   the fire damage the target takes from every caster, at each hit's spell coefficient, and stays for the spell's 45 s
   after the dragonling is gone. It casts Flame Breath 8873 about once a minute, a fire hit of 305 on the enemies in its
   cone, which takes Flame Buffet's stacks like any fire hit. An orc owner's Command adds nothing to its
-  damage, nor to an orc hunter's hawks.
+  damage, nor to an orc hunter's hawks or an orc's Battle Chicken.
 - Sources: the player's two summons: the combat log `WoWCombatLog-120526_204250.txt` of a level 60 warlock, uploaded
   as report QmMAKFgwzL7DPtVc fight 1 (Servant of Razelikh, level 57, held at 1 health), and report kDPWzdgwA7RfjxQy
   fights 2 and 3 (Darkmaster Gandling, Scholomance), the same warlock 78 minutes later in a longer log of which fight 1
@@ -135,6 +135,32 @@ pcGqxkQDgHhLWXda, q943naTWj7PgbXmV, qGMBgAxPdzHYQCrW, t3F1J8vZbRzdNaKD, tYjyFLmB
 tvWq9jCx3MDRVkfp, vJYNr9Z7DhF2XLmC, vfXxnkKJwcFhDa3y, wQT4JWFbD9GAPYVB, wrdvZnGPJ7RyADzb, yTaX1vjWf42AM3Bz,
 ypcvgnPk9FGj3q1d, zH1pWMF3LawdXbDy
 
+## Command and the other item guardians
+
+- Sources: Warcraft Logs, every indexed report with a Battle Chicken (8836) or an Emerald Dragon Whelp (8776) owned by
+  a hunter or a warlock, 45 reports from 2026-11-17 to 2026-12-05 (all fights); the orc owners' are GztJ7b8NT9cZPWLC,
+  r1Jj4myqnVF6QtfN and H2x8yYjbZrKLh41V for the chicken, gN9n2FMxVkXdACJP and JQvYxmqAkVBfw987 for the whelp
+- Game build: not recorded
+
+An orc is an owner who casts Blood Fury in the report; an owner who is no orc casts another racial or sits in the other
+faction. Hits are normal hits before armor or resists.
+
+| Guardian                                 | Owners      | Hits | Read                               | With Command |
+| ---------------------------------------- | ----------- | ---- | ---------------------------------- | ------------ |
+| Battle Chicken, swing in Chicken Fury    | 3 orcs      | 65   | 99 (12), 100 (15), 101 (38)        | 104 to 106   |
+| Battle Chicken, swing in Chicken Fury    | 10 not orcs | 101  | 98 to 101 on 97, 83 on 3, 103 on 1 |              |
+| Whelp's Acid Spit, to 2026-12-01 22:00   | 1 orc       | 17   | 220 to 294, mean 254.4             | mean 261.5   |
+| Whelp's Acid Spit, to 2026-12-01 22:00   | 6 not orcs  | 710  | 213 to 289 on 707, mean 249.0      |              |
+| Whelp's Acid Spit, from 2026-12-01 22:00 | 1 orc       | 4    | 297 to 314, mean 304.5             | mean 313.8   |
+| Whelp's Acid Spit, from 2026-12-01 22:00 | 1 not orc   | 410  | 256 to 349 on 409, mean 298.9      |              |
+
+The chicken reads no Command: none of the orcs' 65 hits in Chicken Fury is over 101. The whelp is thin and leans the
+same way. The orcs' 21 Acid Spits average 1.021 of the other owners' mean for their window, where 21 of the others'
+hits fall between 0.964 and 1.037 at 95% and Command would read 1.050; three of the first orc's hits (220, 222, 223) sit
+under the 224 that Command would make of the others' lowest roll, and three sit at 294, over the others' usual 289. The
+whelp's amounts rise by 1.2 with the creature damage change of 2026-12-01 about 22:00 UTC, so it is read on either
+side.
+
 ## Open
 
 - Why the first player summon's two Flame Breaths logged nothing on Servant of Razelikh, which was in the cone by
@@ -151,7 +177,7 @@ ypcvgnPk9FGj3q1d, zH1pWMF3LawdXbDy
   one, the smaller bonus.
 - The dragonling's swing crits 4 times in the player's 51 swings; a guardian in the sim carries no crit chance.
 - Nothing in the sim damages a guardian, so the dragonling stays up its 60 s.
-- Command was read on the dragonling and the hawks. The other item guardians an orc hunter or warlock can own
-  (Gnomish Battle Chicken, Dragon's Call's whelp) follow from the game files and are not measured.
+- Command on Dragon's Call's whelp rests on two orc hunters' 21 Acid Spits and 3 swings, too few to settle it alone;
+  the dragonling, the hawks and the Battle Chicken read none.
 - The tamed pets of the same hunter reports give no reading of Command: the family's damage share is not in the
   reports, and the orc pets read 0.94 of the other hunters' line, 0.86 to 1.01.
