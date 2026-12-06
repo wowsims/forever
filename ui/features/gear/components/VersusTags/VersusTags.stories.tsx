@@ -29,12 +29,3 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const MatchedAgainstTargets: Story = {};
-
-export const WithoutAnEncounter: Story = {
-	args: {
-		tags: [
-			{ kind: 'mobType', value: MobType.MobTypeUndead },
-			{ kind: 'area', value: AreaType.AreaTypeSnowy },
-		],
-	},
-};

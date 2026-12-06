@@ -52,10 +52,7 @@ export const itemVersusChips = (item: UIItem, targets: ReadonlyArray<Target>, ar
 export const chipName = (chip: Pick<VersusChip, 'kind' | 'value'>) =>
 	chip.kind === 'mobType' ? translateMobType(chip.value) : chip.kind === 'family' ? translateCreatureFamily(chip.value) : translateAreaType(chip.value);
 
-/** A chip an item names, with how the encounter's targets match it, or no match where there is no encounter. */
-export type VersusTag = Pick<VersusChip, 'kind' | 'value'> & Partial<VersusMatch>;
-
-export const chipLabel = (chip: VersusTag) => {
+export const chipLabel = (chip: VersusChip) => {
 	const name = chipName(chip);
 	return chip.state === 'partial' ? i18n.t('gear_tab.versus.partial', { name, matched: chip.matched, total: chip.total }) : name;
 };

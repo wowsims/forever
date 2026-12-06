@@ -20,7 +20,6 @@ import {
 	subscribeTooltips,
 	tooltipFromLink,
 	type TooltipPlayer,
-	tooltipPlayer,
 	type TooltipSegment,
 	tooltipsVersion,
 } from '@sim/proto/tooltips';
@@ -52,18 +51,10 @@ export interface TooltipSurroundings {
 	playerClass?: Class;
 	/** The items the player wears, which a set counts. */
 	worn: ReadonlySet<number>;
-	/** Without one, an item's versus chips show what it names, none of them on or off. */
-	encounter?: TooltipEncounter;
+	encounter: TooltipEncounter;
 	/** A control in the header of a spell's, talent's, item's or enchant's tooltip. */
 	action?: ReactNode;
 }
-
-/** The game files' values alone: no player, no talents, no gear and no encounter. Kept for the planned embed widget. */
-export const STATIC_SURROUNDINGS: TooltipSurroundings = {
-	reader: tooltipPlayer(undefined, undefined, new Map()),
-	talents: new Map(),
-	worn: new Set(),
-};
 
 export type AnchorTarget =
 	| { kind: 'source'; source: UIItemSource; itemId: number; pageUrl?: string }
@@ -190,11 +181,7 @@ const EquippedItemTooltip = ({ equipped, surroundings, link }: EquippedItemToolt
 	const db = Database.getSync();
 	const item = equipped.item;
 	const fetchedIcon = useItemIconName(item.id);
-	const named = namesVersus(item);
-	const versus = encounter && named ? itemVersusChips(item, encounter.targets, encounter.areaTypes) : undefined;
-	// With no encounter to match, the chips show what the item names, none of them on or off: only STATIC_SURROUNDINGS
-	// has none, for the planned embed widget.
-	const tags = versus ?? (named ? itemVersusChips(item, [], []).map(({ kind, value }) => ({ kind, value })) : undefined);
+	const versus = namesVersus(item) ? itemVersusChips(item, encounter.targets, encounter.areaTypes) : undefined;
 	const parts = itemTooltip({
 		equipped,
 		data: loadedItemTooltip(item.id),
@@ -218,7 +205,7 @@ const EquippedItemTooltip = ({ equipped, surroundings, link }: EquippedItemToolt
 			quality={item.quality}
 			iconUrl={itemIconOf(item, fetchedIcon)}
 			action={action}
-			tags={headerTags(labels, tags ? <VersusTags tags={tags} /> : null)}
+			tags={headerTags(labels, versus ? <VersusTags tags={versus} /> : null)}
 			link={link}
 			testId="item-tooltip"
 		/>

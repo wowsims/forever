@@ -26,12 +26,4 @@ describe('VersusTags', () => {
 		expect(demon.textContent).toContain('1/2');
 		expect(snowy.dataset.state).toBe('off');
 	});
-
-	it('shows a chip with no encounter to match by its name alone, neither on nor off', () => {
-		render(<VersusTags tags={[{ kind: 'mobType', value: MobType.MobTypeUndead }]} />);
-		const undead = screen.getByTestId('versus-tag');
-
-		expect(undead.textContent).toBe('Undead');
-		expect(undead.dataset.state).toBeUndefined();
-	});
 });

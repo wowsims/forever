@@ -2,12 +2,12 @@ import { HandType, ItemType, MobType, ScalingItemProperties, Target } from '@gen
 import { DungeonDifficulty, UIDatabase, type UIItemSource } from '@generated/proto/ui';
 import { ActionId } from '@sim/proto/action_id';
 import { Database } from '@sim/proto/database';
-import { sourceTooltipAnchor, tooltipIconData } from '@sim/proto/tooltips';
+import { sourceTooltipAnchor, tooltipIconData, tooltipPlayer } from '@sim/proto/tooltips';
 import { makeUIItem } from '@testing/storybook/fixtures/protos';
 import { render, screen } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { anchorTarget, AnchorTooltip, STATIC_SURROUNDINGS } from './AnchorTooltip';
+import { anchorTarget, AnchorTooltip, type TooltipSurroundings } from './AnchorTooltip';
 
 const FIREBALL = 133;
 const DESTINY = 647;
@@ -62,7 +62,15 @@ const anchor = (attributes: Record<string, string>) => {
 	return element;
 };
 
-const renderStatic = (element: Element) => render(<AnchorTooltip target={anchorTarget(element)!} surroundings={STATIC_SURROUNDINGS} />);
+// The game files' values alone: no player, no talents, no gear and no targets.
+const SURROUNDINGS: TooltipSurroundings = {
+	reader: tooltipPlayer(undefined, undefined, new Map()),
+	talents: new Map(),
+	worn: new Set(),
+	encounter: { targets: [], areaTypes: [] },
+};
+
+const renderStatic = (element: Element) => render(<AnchorTooltip target={anchorTarget(element)!} surroundings={SURROUNDINGS} />);
 
 // No sim host and no mocked sim module: the tooltip runs on the tooltip files and the database alone.
 describe('AnchorTooltip without the sim', () => {
@@ -101,17 +109,11 @@ describe('AnchorTooltip without the sim', () => {
 		expect(iconOf(SEAL_OF_THE_DAWN)).toContain('/item_slots/trinket.jpg');
 	});
 
-	it('shows every versus chip an item names with no encounter, and matches them against one the caller passes', () => {
+	it("matches the versus chips an item names against the encounter's targets", () => {
 		const seal = anchorTarget(anchor({ href: ActionId.makeItemUrl(SEAL_OF_THE_DAWN) }))!;
-		const states = () => screen.getAllByTestId('versus-tag').map(tag => tag.dataset.state);
-
-		const unmatched = render(<AnchorTooltip target={seal} surroundings={STATIC_SURROUNDINGS} />);
-		expect(states()).toEqual([undefined, undefined]);
-		unmatched.unmount();
-
 		const encounter = { targets: [Target.create({ mobType: MobType.MobTypeUndead })], areaTypes: [] };
-		render(<AnchorTooltip target={seal} surroundings={{ ...STATIC_SURROUNDINGS, encounter }} />);
-		expect(states()).toEqual(['on', 'off']);
+		render(<AnchorTooltip target={seal} surroundings={{ ...SURROUNDINGS, encounter }} />);
+		expect(screen.getAllByTestId('versus-tag').map(tag => tag.dataset.state)).toEqual(['on', 'off']);
 	});
 
 	it('shows the boss and zone of a source link', () => {

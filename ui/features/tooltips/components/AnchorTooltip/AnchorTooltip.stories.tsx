@@ -1,14 +1,22 @@
 import { DungeonDifficulty } from '@generated/proto/ui';
 import { ActionId } from '@sim/proto/action_id';
 import { Database } from '@sim/proto/database';
-import { tooltipIconData } from '@sim/proto/tooltips';
+import { tooltipIconData, tooltipPlayer } from '@sim/proto/tooltips';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { makeUIEnchant } from '@testing/storybook/fixtures/protos';
 import { expect, within } from 'storybook/test';
 
-import { AnchorTooltip, STATIC_SURROUNDINGS } from './AnchorTooltip';
+import { AnchorTooltip, type TooltipSurroundings } from './AnchorTooltip';
 
 const CRUSADER = makeUIEnchant();
+
+// The game files' values alone: no player, no talents, no gear and no targets.
+const SURROUNDINGS: TooltipSurroundings = {
+	reader: tooltipPlayer(undefined, undefined, new Map()),
+	talents: new Map(),
+	worn: new Set(),
+	encounter: { targets: [], areaTypes: [] },
+};
 
 // The real tooltip files and database; the story test answers both with empty files, where every tooltip is empty.
 // Fireball's icon waits for the first tooltip file.
@@ -23,7 +31,7 @@ const meta = {
 	tags: ['autodocs'],
 	args: {
 		target: { kind: 'spell', spellId: 133, buff: false, talent: false, pageUrl: ActionId.makeSpellUrl(133) },
-		surroundings: STATIC_SURROUNDINGS,
+		surroundings: SURROUNDINGS,
 	},
 	argTypes: { target: { control: false }, surroundings: { control: false } },
 	loaders: [loadTooltipData],
