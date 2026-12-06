@@ -2341,6 +2341,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDpsWarrior-AllItems-Treant'sBane-18538"
+ value: {
+  dps: 550.76243
+  tps: 480.32211
+  dtps: 2.97628
+  hps: 28.60222
+ }
+}
+dps_results: {
  key: "TestDpsWarrior-AllItems-TwilightForgehammer-281665"
  value: {
   dps: 564.628

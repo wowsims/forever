@@ -1964,6 +1964,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestElemental-AllItems-Treant'sBane-18538"
+ value: {
+  dps: 864.77563
+  tps: 780.61336
+ }
+}
+dps_results: {
  key: "TestElemental-AllItems-TwilightForgehammer-281665"
  value: {
   dps: 811.55975

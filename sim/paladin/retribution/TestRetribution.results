@@ -2350,6 +2350,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRetribution-AllItems-Treant'sBane-18538"
+ value: {
+  dps: 916.24481
+  tps: 752.09548
+  dtps: 6.91867
+  hps: 45.58773
+ }
+}
+dps_results: {
  key: "TestRetribution-AllItems-TruesilverBreastplate-7939"
  value: {
   dps: 921.5057
