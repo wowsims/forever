@@ -6,15 +6,32 @@ styling, component state and locating elements, `ui/README.md` ("How to author a
 
 ## Formatting
 
-`oxfmt` is the formatter; prettier is not a dependency. `npm run fmt` is `npx oxfmt . --check` over the whole repo,
-including the markdown in `.github/skills/`, the workflows and the JSON schemas, so run it after editing any of them. It
-skips `ignorePatterns` in `.oxfmtrc.json` (generated files, `assets/**`, the SIML name table `sim/siml/names.json`, the
-per-spec preset JSON (`*.apl.json`, `*.build.json`, `*.gear.json` and `presets/**/*.json`) and the talent JSON, whose
-reformatting would be a diff nobody can review) and anything `.gitignore` hides. A new preset JSON directory needs its
-own ignore entry. The hunter's, the Balance druid's and the Retribution and Protection paladins' rotations, gear sets,
-builds and defaults, the Shadow priest's and the Elemental shaman's defaults, gear sets and rotations, and the Feral druids' rotations and gear sets,
-are SIML (`*.siml`), which oxfmt does not read: their form is the one `go run --tags=with_db ./cmd/wowsimcli siml fmt -w <files>` writes, and `siml fmt -check
-ui/specs` fails on a committed file in any other. Print the config:
+`oxfmt` is the formatter. Prettier is not a dependency. `npm run fmt` is `npx oxfmt . --check` over the whole repo,
+including the markdown in `.github/skills/`, the workflows and the JSON schemas. So run it after editing any of them.
+It skips two kinds of file:
+
+- Files that `ignorePatterns` in `.oxfmtrc.json` lists:
+    - generated files
+    - `assets/**`
+    - the SIML name table `sim/siml/names.json`
+    - the per-spec preset JSON (`*.apl.json`, `*.build.json`, `*.gear.json` and `presets/**/*.json`)
+    - the talent JSON
+
+    Reformatting the preset and talent JSON would be a diff nobody can review.
+
+- Files that `.gitignore` hides.
+
+A new preset JSON directory needs its own ignore entry.
+
+oxfmt does not read SIML (`*.siml`). These files are SIML:
+
+- The hunter's, the Balance druid's and the Retribution and Protection paladins' rotations, gear sets, builds and
+  defaults.
+- The Shadow priest's and the Elemental shaman's defaults, gear sets and rotations.
+- The Feral druids' rotations and gear sets.
+
+Write their form with `go run --tags=with_db ./cmd/wowsimcli siml fmt -w <files>`. `siml fmt -check ui/specs` fails on
+a committed file in any other form. Print the config:
 
 ```
 node -e "console.log(require('./.oxfmtrc.json'))"
@@ -36,18 +53,18 @@ pragma. A `.tsx` file with no JSX in it should be `.ts`.
 
 - Regenerate a `.results` file or a `.test.json` optimizer fixture only when the change means to move it, and never to
   make a gate pass. Diff first and ask before committing one.
-- Never hand-edit anything under `ui/generated/` or any `*_auto_gen.ts`; regenerate through the makefile.
+- Never hand-edit anything under `ui/generated/` or any `*_auto_gen.ts`. Regenerate through the makefile.
 
 ## Authoring a spec
 
 `ui/README.md` has the long version. A spec is data: `ui/specs/<class>/<spec>/spec.ts` default-exports one
 `defineSpec({...})`, beside `presets.ts` and, where needed, `inputs.ts`. There is no per-spec page, `index.ts` or
-`SimHostObject` subclass: `SimHostObject` is concrete, takes a `SpecDefinition<S>`, and runs the behaviour slots
+`SimHostObject` subclass. `SimHostObject` is concrete, takes a `SpecDefinition<S>`, and runs the behaviour slots
 (`features`, then `reforge`, then `derivedSettings`) at the end of its constructor.
 
 Adding a spec is three edits:
 
-1. `ui/specs/<class>/<spec>/spec.ts`. Use `.ts`; promote to `.tsx` only if the spec renders a React element.
+1. `ui/specs/<class>/<spec>/spec.ts`. Use `.ts`. Promote to `.tsx` only if the spec renders a React element.
 2. A `PlayerSpec` class in `ui/sim/player/specs/<class>.ts` with its `launch: { phase, status }`, exported through
    `ui/sim/player/specs/index.ts`. That field is the only record of launch status: the spec page's
    `ui/app/header/SimTitleDropdown/` and the landing page's class menu (`ui/app/landing/landing_classes.ts`) both read
@@ -58,19 +75,23 @@ Adding a spec is three edits:
 `tools/vite/spec_pages.mts` globs `ui/specs/*/*/spec.ts(x)`, so the page appears at `/forever/<class>/<spec>/` with no
 build-config edit and no HTML file.
 
-Preset data: gear sets, APLs, builds and the spec's defaults are files under the spec folder, never TS literals. The
-hunter, the Balance druid and the Retribution and Protection paladins write them in SIML (`gear_sets/*.gear.siml`,
-`apls/*.apl.siml`, `builds/*.siml`, `defaults.siml`), and so do the Shadow priest and the Elemental shaman.
-The Feral druids write `apls/*.apl.siml` and `gear_sets/*.gear.siml` and keep their defaults in TypeScript. Every
-other spec keeps JSON (`*.gear.json`, `*.apl.json`, `*.build.json`) with its defaults in `spec.ts`, until it
-moves. On SIML, `spec.ts` takes the proto-backed `defaults` from `defaults.siml` through
-`PresetUtils.specDefaultsFromSettings` and keeps only the UI-only ones (EP weights, stat caps, soft caps) in TypeScript.
-`presets.ts` imports a SIML file as its message's JSON (`import DefaultApl from './apls/default.apl.siml'`), which
-`tools/vite/siml.mts` reads at build time and fails the build on, with the file, line and column of each problem, and
-builds presets from it with the `make*` helpers in `ui/app/preset_utils.ts`. A build's rotation or gear set that a file
-it uses gives unchanged is that file's module, so it ships once. EP weights, talents (one `talentsString`, since there
-are no glyphs and no per-talent enum) and anything that needs a callback such as `onLoad` stay TS in `presets.ts`. Rules
-that several specs of one class share live in `ui/specs/<class>/shared/`; only the classes that need it have one.
+Preset data: gear sets, APLs, builds and the spec's defaults are files under the spec folder, never TS literals.
+
+- The hunter, the Balance druid, the Retribution and Protection paladins, the Shadow priest and the Elemental shaman
+  write them in SIML (`gear_sets/*.gear.siml`, `apls/*.apl.siml`, `builds/*.siml`, `defaults.siml`).
+- The Feral druids write `apls/*.apl.siml` and `gear_sets/*.gear.siml` and keep their defaults in TypeScript.
+- Every other spec keeps JSON (`*.gear.json`, `*.apl.json`, `*.build.json`) with its defaults in `spec.ts`, until it
+  moves.
+
+On SIML, `spec.ts` takes the proto-backed `defaults` from `defaults.siml` through
+`PresetUtils.specDefaultsFromSettings`. It keeps only the UI-only ones (EP weights, stat caps, soft caps) in TypeScript.
+`presets.ts` imports a SIML file as its message's JSON (`import DefaultApl from './apls/default.apl.siml'`).
+`tools/vite/siml.mts` reads that file at build time and fails the build on any problem, with the file, line and column
+of each. `presets.ts` builds presets from it with the `make*` helpers in `ui/app/preset_utils.ts`. A build's rotation or
+gear set that a file it uses gives unchanged is that file's module, so it ships once. EP weights and talents stay TS in
+`presets.ts`. Talents are one `talentsString`, since there are no glyphs and no per-talent enum. Anything that needs a
+callback such as `onLoad` stays TS in `presets.ts` too. Rules that several specs of one class share live in
+`ui/specs/<class>/shared/`. Only the classes that need it have one.
 
 **Every new gearset passes `devOnly: true`** to `makePresetGear`, and a `makePresetBuildFromJSON` build takes that
 gearset as its `gear`, until the gearset is released. Without the flag it shows on wowsims.com: `spec_entry.tsx` drops
@@ -83,7 +104,7 @@ Two traps:
   `DerivedSetting<A | B>` is not assignable to `DerivedSetting<A>`. Annotate the callback's `player` parameter to keep
   the body checked against the union.
 - **A custom settings section is data, never DOM.** Declare it in `sections` as a `CustomSection`
-  (`ui/sim/spec_config.ts`); `ui/features/settings/components/CustomSection/CustomSection.tsx` renders it from
+  (`ui/sim/spec_config.ts`). `ui/features/settings/components/CustomSection/CustomSection.tsx` renders it from
   `ui/app/tabs/SettingsTabBody.tsx` through the same path as the standard sections. `CursesSection` in
   `ui/specs/warlock/dps/inputs.ts` is a worked example.
 
@@ -94,32 +115,32 @@ in `schemas/<name>.schema.json` (`verification.md`, "Locales"). With no second l
 
 ## Stats read as percents
 
-The game never shows a rating, so the UI never does either: no rating value and no word "rating" where a user reads or
-enters a stat. A new stat display goes through the percent conversion on `UnitStat` (`ui/sim/proto/stats.ts`),
+The game never shows a rating, so the UI never does either. Show no rating value and no word "rating" where a user
+reads or enters a stat. A new stat display goes through the percent conversion on `UnitStat` (`ui/sim/proto/stats.ts`),
 `convertRatingToPercent` for a value and `storedEpToShown` for a weight. Defense rating buys skill, so it shows as a
 skill number with no percent sign.
 
 ## Versus and areas
 
-The sim owns every versus rule, and the UI shows what it sends. A target's mob type is `targetMobType`
-(`ui/sim/proto/target.ts`), never `target.mobType`: a target with a creature family and no mob type of its own counts
-as the family's, from the generated `CREATURE_FAMILY_MOB_TYPES`. Whether an item's mob types, families or areas match
-the encounter, the chip tones and a factor's wording are in `ui/features/gear/model/versus_state.ts`, which the gear
-chips (`VersusChips`) and the sidebar's Versus bonuses group (`VersusBonuses.tsx`) share. The sidebar lists the
-player's `versusEffects` as the sim registered them, and adds no source of its own. A damage line's versus tag in the
-results is `VersusTag`, named by `versusTargetName` (`ui/features/results/model/versus.ts`).
+The sim owns every versus rule, and the UI shows what it sends. Read a target's mob type from `targetMobType`
+(`ui/sim/proto/target.ts`), never `target.mobType`. A target with a creature family and no mob type of its own counts
+as the family's, from the generated `CREATURE_FAMILY_MOB_TYPES`. `ui/features/gear/model/versus_state.ts` decides
+whether an item's mob types, families or areas match the encounter, and holds the chip tones and a factor's wording.
+The gear chips (`VersusChips`) and the sidebar's Versus bonuses group (`VersusBonuses.tsx`) share it. The sidebar lists
+the player's `versusEffects` as the sim registered them, and adds no source of its own. A damage line's versus tag in
+the results is `VersusTag`, named by `versusTargetName` (`ui/features/results/model/versus.ts`).
 
 ## Code that looks dead but is not
 
 - There is no raid sim UI. The individual sim models a one-party raid, which is why `Raid` and `Party` exist in
   `ui/sim`.
 - `PartyBuffs` (`proto/buffs.proto`) is a populated message, and its party-buff slice, subscription and picker are live.
-- A kit option with no production caller may have been requested ahead of use (Drawer `side`, the TabNav badge): list
-  such options and ask before removing kit API.
-- A container's exported view, the exports the design-system pages use and Popover `container` are settled exceptions
-  to the rule that tests and stories add no production code (PR #187).
-- A hover Popover inside a Dialog needs its own Escape handling: the Dialog closes on Escape before the popover hears
-  it, so a consumer that wants Escape to close only the list listens in the capture phase (`MoreSources` in
+- A kit option with no production caller may have been requested ahead of use (Drawer `side`, the TabNav badge).
+  Before removing kit API, list such options and ask.
+- A container's exported view is a settled exception to the rule that tests and stories add no production code
+  (PR #187). So are the exports the design-system pages use and Popover `container`.
+- A hover Popover inside a Dialog needs its own Escape handling. The Dialog closes on Escape before the popover hears
+  it. If a consumer wants Escape to close only the list, listen in the capture phase (`MoreSources` in
   `ui/features/gear/components/SelectorModal/ItemSource.tsx`).
 
 ## Decisions already made

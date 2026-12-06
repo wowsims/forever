@@ -10,12 +10,12 @@ WASM or served by the Go dev server behind `ui/worker/*`, and the UI speaks prot
 combat.
 
 Comments, docs, commit messages and PR text follow `wowsims-conventions`. The rule that tests and stories add no code to
-`ui/` is in `AGENTS.md`; `references/layers.md` says where their fixtures go instead.
+`ui/` is in `AGENTS.md`. `references/layers.md` says where their fixtures go instead.
 
 ## Layers
 
 Each layer imports only from the layers to its left. `ui/sim` and `ui/i18n` are peers and may import each other.
-`.oxlintrc.json` enforces the direction, so a violation fails `npm run lint:js`; the exact bans and the ways they
+`.oxlintrc.json` enforces the direction, so a violation fails `npm run lint:js`. The exact bans and the ways they
 surprise people are in `references/layers.md`.
 
 ```
@@ -33,31 +33,47 @@ generated → worker → {sim, i18n} → ui-kit → features → app → specs �
 | `ui/app/`                  | `@app`       | the composition root: `SimHostObject` (`ui/app/individual_sim_ui.tsx`), the shell, tabs, header and landing page                                         |
 | `ui/specs/<class>/<spec>/` | `@specs`     | spec data, one `spec.ts` per spec page                                                                                                                   |
 
-Outside the arrow: `ui/styles/` (see `ui/STYLING.md`), `ui/design-system/` (the Storybook docs pages), `ui/testing/`
-(helpers and fixtures for tests and stories only, alias `@testing`), `ui/shared/`, `ui/types/`, `ui/tracking/`, and
-`.storybook/` at the repo root. `ui/README.md` has the full tree.
+These directories sit outside the arrow:
+
+- `ui/styles/` (see `ui/STYLING.md`)
+- `ui/design-system/` (the Storybook docs pages)
+- `ui/testing/` (helpers and fixtures for tests and stories only, alias `@testing`)
+- `ui/shared/`, `ui/types/` and `ui/tracking/`
+- `.storybook/` at the repo root
+
+`ui/README.md` has the full tree.
 
 ## What to build from
 
-Look in Storybook before writing a component (`npm run storybook:dev`): every kit component, feature view and
-presentational app piece has a story, so the stories are the catalogue. The view is built from Base UI
-(`@base-ui/react`, every overlay and form primitive), react-tooltip behind `ui/ui-kit/Tooltip/`, TanStack Table and
-Virtual for the results tables and `ui/ui-kit/VirtualList/`, react-i18next (`<Trans>` only where a locale string
-carries markup) and Zustand. Styling is Tailwind utilities, co-located `ui-*` classes and `data-*` state attributes, all
-in `ui/STYLING.md`; there is no SCSS or Bootstrap.
+Look in Storybook before writing a component (`npm run storybook:dev`). Every kit component, feature view and
+presentational app piece has a story, so the stories are the catalogue. The view is built from these parts:
 
-Markup a kit component already draws uses that component. A bordered box is `Box` (`ui/ui-kit/Box/`, the `border` token
-and `p-2` by default), not `border border-border p-2` written out; a card or tile checks `InfoCard`, `RunCard` and
-`ContentBlock` first. Two pieces that look alike but work differently, a card that is a button and a tile that is a
-radio, keep their own markup rather than share a component with an option for each.
+- Base UI (`@base-ui/react`) for every overlay and form primitive
+- react-tooltip behind `ui/ui-kit/Tooltip/`
+- TanStack Table and Virtual for the results tables and `ui/ui-kit/VirtualList/`
+- react-i18next (`<Trans>` only where a locale string carries markup)
+- Zustand
 
-A few facts that shape the code: several classes have one spec page (`mage/dps`, `hunter/dps`), there are no glyphs,
-`en` is the only locale, talents are three trees with tier and prerequisite rules (the picker lets a point be taken back
-anyway and marks what that breaks, see `references/talents.md`), and there is no raid sim UI.
+Styling is Tailwind utilities, co-located `ui-*` classes and `data-*` state attributes, all in `ui/STYLING.md`. There
+is no SCSS or Bootstrap.
+
+If a kit component already draws the markup, use that component. A bordered box is `Box` (`ui/ui-kit/Box/`, the `border`
+token and `p-2` by default), not `border border-border p-2` written out. For a card or tile, check `InfoCard`, `RunCard`
+and `ContentBlock` first. Pieces that look alike but work differently keep their own markup, rather than share a
+component with an option for each. A card that is a button and a tile that is a radio are such pieces.
+
+A few facts shape the code:
+
+- Several classes have one spec page (`mage/dps`, `hunter/dps`).
+- There are no glyphs.
+- `en` is the only locale.
+- Talents are three trees with tier and prerequisite rules. The picker lets a point be taken back anyway and marks what
+  that breaks (see `references/talents.md`).
+- There is no raid sim UI.
 
 The gear tab's proc rate line (`ui/features/gear/item_notices.tsx`) reads `procRate` on the item or enchant and the
 database's `setBonusProcRates` (`proto/ui.proto`), which `gen_db` writes into `db.json`. Never add or correct a rate in
-the UI: a missing or wrong one is fixed in an override, for hand-written gear in
+the UI. If a rate is missing or wrong, fix it in an override, for hand-written gear in
 `tools/database/overrides/gear_proc_rates.go`, as `wowsims-procs` `## Measuring a rate` says.
 
 ## Which file to open
@@ -77,22 +93,30 @@ the UI: a missing or wrong one is fixed in an override, for hand-written gear in
 
 ## Done
 
-`npm run type-check`, `npm run lint:js`, `npm run lint:css`, `npm run fmt`, `npm run test:unit`, `npm run test:locales`
-and `npm run storybook:build`, all from the repo root after `npm ci`. `references/verification.md` says what each one
-catches and what none of them do: no gate shows that a page rendered, so a change to rendering, layout or interaction
-also gets real-sim screenshots (`references/running-locally.md`).
+After `npm ci`, run these from the repo root:
+
+- `npm run type-check`
+- `npm run lint:js`
+- `npm run lint:css`
+- `npm run fmt`
+- `npm run test:unit`
+- `npm run test:locales`
+- `npm run storybook:build`
+
+`references/verification.md` says what each one catches and what none of them do. No gate shows that a page rendered,
+so a change to rendering, layout or interaction also gets real-sim screenshots (`references/running-locally.md`).
 
 On this machine the shell wraps `diff`, `grep`, `find` and dev commands in `rtk`, which can compress output into a
-summary. Use `/usr/bin/diff` (the wrapped one has reported different files as identical), and prefix `RTK_DISABLED=1`
-or use `rtk proxy` when you grep output for a count, because a summarised line greps as zero.
+summary. Use `/usr/bin/diff`, because the wrapped one has reported different files as identical. When you grep output
+for a count, prefix `RTK_DISABLED=1` or use `rtk proxy`, because a summarised line greps as zero.
 
 ## Keeping this skill true
 
-The code is right where this skill and the code disagree; fix the skill in the same change. The "You changed →
+Where this skill and the code disagree, the code is right. Fix the skill in the same change. The "You changed →
 Update" table and the path check are in `references/maintenance.md`. Every reference opens with a _Source of truth_
 line naming the code that defines the behaviour and a command that re-derives the claim. Copy no code and no counts
 that the command can print.
 
-A ruling, trap or workflow fact learned while using this skill is written down in the same change that uses it, where
-`AGENTS.md` says: a comment at the code when one file owns the rule, this skill otherwise. A memory file is a pointer
-to this skill, not a second copy.
+Write down each ruling, trap or workflow fact you learn while using this skill. Do it in the same change that uses it,
+where `AGENTS.md` says. Use a comment at the code when one file owns the rule, and this skill otherwise. A memory file
+is a pointer to this skill, not a second copy.

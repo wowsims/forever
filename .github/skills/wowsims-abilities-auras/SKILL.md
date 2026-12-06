@@ -9,7 +9,7 @@ The resolvers build an ability, an aura, a dot or a talent's modifiers from the 
 game files do not state: `ApplyEffects`, the proc mask, a condition the game files lack. The rule this skill exists
 for: never restate the game files in code. A stance check, a duration or a per-rank literal typed beside a resolver
 agrees with the game files until the data moves, and then it is wrong with nothing to say so. The rulings the code
-follows are in `references/rulings.md`. Text here follows `wowsims-conventions`; the pages below hold the detail.
+follows are in `references/rulings.md`. Text here follows `wowsims-conventions`. The pages below hold the detail.
 
 ## Where things live
 
@@ -44,49 +44,49 @@ The options, the fields the row fills and the three shapes a registration takes 
 
 - **`CastRequirement` is never restated in `ExtraCastCondition`.** `SpellConfig` fills the form, stance, caster aura,
   weapon, shield, creature type and out-of-combat state, and core refuses the cast. `ExtraCastCondition` holds only
-  what the game files do not forbid; a refusal the game files do not state is a defect too. An aura that lifts a
+  what the game files do not forbid. A refusal the game files do not state is a defect too. An aura that lifts a
   requirement sets `CastRequirement.CasterForm` on gain and clears it on expiry. Cases:
   `.github/skills/wowsims-review/references/defects.md` §What the row forbids.
 - **A sub-second GCD is named twice.** `Cast.GCDTime` floors a GCD at `core.GCDMin`, one second, unless the cast sets
-  `GCDMin`, so a spell with a shorter GCD sets both `GCD` and `GCDMin`.
+  `GCDMin`. So a spell with a shorter GCD sets both `GCD` and `GCDMin`.
 - **`Magic()` already sets the row's `DirectVariance`.** Code registered through it passes `Average()` or
-  `DirectAmount` to the damage call, never `Roll(sim)`, or the damage spreads twice (PR #267).
+  `DirectAmount` to the damage call. It never passes `Roll(sim)`, or the damage spreads twice (PR #267).
 - **A bolt a cast triggers is cast as its own spell.** On Penance, hit and crit talents name the bolt's
-  class flags and the cost talent names the cast's.
+  class flags. The cost talent names the cast's.
 - **Shadowform (form 28) is a stance in the game files** (`stanceForms` bit 27), and its tooltip bars only healing
   spells.
 - Which spell's Always Hit bit a cast reads is the first ruling under §Rolls and outcomes in `references/rulings.md`.
 
 ## An aura or dot
 
-Labels, rank groups, the default tick and its outcome are in `auras-and-dots.md`; a dot kept on an `A_PERIODIC_DUMMY`
+Labels, rank groups, the default tick and its outcome are in `auras-and-dots.md`. A dot kept on an `A_PERIODIC_DUMMY`
 is in `building-an-ability.md` §When not to take a default.
 
-- **An unranked per-target debuff takes `spelldata.Label(name + " - " + priest.Label)`**; without the caster in its
+- **An unranked per-target debuff takes `spelldata.Label(name + " - " + priest.Label)`.** Without the caster in its
   label, two players of the class panic on registration.
-- **`FromCaster` slots are numbered across the class.** Shadow Weaving holds slot 0 of 2 and the Discipline
-  `AttachDDBC` slot 1 (`sim/priest/talents_shadow.go`, `sim/priest/talents_discipline.go`), so a new per-caster debuff
-  raises the total in every call. An item has no slot to take, since any class can wear it: Blackhand's Breadth's crit
-  for its wearer alone goes through `AddCritChanceVersus` while its mark is up (`sim/common/forever/items_trinkets.go`).
+- **`FromCaster` slots are numbered across the class.** Shadow Weaving holds slot 0 of 2 and the Discipline `AttachDDBC`
+  slot 1 (`sim/priest/talents_shadow.go`, `sim/priest/talents_discipline.go`). So a new per-caster debuff raises the
+  total in every call. An item has no slot to take, since any class can wear it. Blackhand's Breadth's crit for its
+  wearer alone goes through `AddCritChanceVersus` while its mark is up (`sim/common/forever/items_trinkets.go`).
 
 ## A talent's modifiers
 
-What the parse attaches, what it skips and its options are in `talents-and-auras.md`; a weapon-bound talent's rule
+What the parse attaches, what it skips and its options are in `talents-and-auras.md`. A weapon-bound talent's rule
 per aura is in `weapon-requirements.md`.
 
 - **Pick a talent's effect by what the call site does, never by which number fits.** A talent can state the same
-  1/2/3 ladder on two effects (a stat bonus and a crit reduction); the mod's `Kind` decides which one is read.
-- **Read the ladder; never multiply rank 1.** Migrating a per-point literal buys provenance, rarely accuracy: most
+  1/2/3 ladder on two effects (a stat bonus and a crit reduction). The mod's `Kind` decides which one is read.
+- **Read the ladder. Never multiply rank 1.** Migrating a per-point literal buys provenance, rarely accuracy. Most
   percent talents scale linearly, and the few that do not are why the rows are worth reading.
 - **The `SPELLMOD_*` names are read off the talents that use them**, because the game files ship no list. A value no
   talent names means the data changed, not that a name is missing.
 - **Talent rows and points come from `ui/sim/talents/trees/*.json`**, never the `Talent` table in
   `tools/database/wowsims.db`, which holds a different tree layout.
 - **"By up to" damage taken is coefficient-scaled.** `A_MOD_DAMAGE_TAKEN` on a magic mask worded "by up to" is spell
-  damage against the target, scaled by each spell's coefficient (`SchoolBonusSpellDamage`), but `ParseEffects` files
-  it as flat `BonusSpellDamageTaken`; build such a set bonus or debuff by hand (PR #283).
+  damage against the target, scaled by each spell's coefficient (`SchoolBonusSpellDamage`). But `ParseEffects` files
+  it as flat `BonusSpellDamageTaken`. Build such a set bonus or debuff by hand (PR #283).
 
-What a class still wires by hand is what the parse skipped; print it from the class's tests:
+What a class still wires by hand is what the parse skipped. To print it, run the class's tests:
 
 ```
 SPELLDATA_REPORT=1 go test --tags=with_db -v -count=1 ./sim/<class>/ | grep '^spelldata: unparsed' | sort -u
@@ -97,24 +97,25 @@ SPELLDATA_REPORT=1 go test --tags=with_db -v -count=1 ./sim/<class>/ | grep '^sp
 The manifest, the kinds, the apply order and the drivers are in `buffs-and-debuffs.md`.
 
 - **`NewExclusiveEffect` sets `category.SingleAura` on every call**, so every registrant of a debuff category passes
-  false or the last one turns the category back to one aura. A class or pet copy of a debuff uses the generated
+  false. Otherwise the last one turns the category back to one aura. A class or pet copy of a debuff uses the generated
   `buffs.NewSpellData*Aura` or `newCasterDebuff`, with the tag set before `RegisterAura` (PR #159).
-- **Issue #36 is the checklist of every buff and debuff.** A change to `tools/database/buffmanifest/`,
-  `sim/core/buffs/`, a class cast behind a listed buff or the game files re-audits it. A box is ticked once the
-  raid-input aura works with no stub or TODO left; a class cast's own TODO (threat) does not hold it open.
+- **Issue #36 is the checklist of every buff and debuff.** If a change touches `tools/database/buffmanifest/`,
+  `sim/core/buffs/`, a class cast behind a listed buff or the game files, re-audit the issue. A box is ticked once
+  the raid-input aura works with no stub or TODO left. A class cast's own TODO (threat) does not hold it open.
 
 ## When the sim and the game files disagree
 
-The decision rule is in `wowsims-spells`, `## When a sim number disagrees with the game files`; apply it one spell at a
-time and leave the outcome at the call site. Flurry is the case: talent 12319's tooltip names its own ladder as the
-haste ("$m1% for your next $12966n swings"), so the sim reads that ladder over buff 12966's flat 30, and the
+The decision rule is in `wowsims-spells`, `## When a sim number disagrees with the game files`. Apply it one spell at a
+time and leave the outcome at the call site. Flurry is the case. Talent 12319's tooltip names its own ladder as the
+haste ("$m1% for your next $12966n swings"). So the sim reads that ladder over buff 12966's flat 30. The
 comment in `sim/warrior/talents_fury.go` quotes the wording.
 
 ## Keeping this skill true
 
-The code is right where this skill and the code disagree; fix the skill in the same change. The commands that
+If this skill and the code disagree, the code is right. Fix the skill in the same change. The commands that
 re-derive each claim, the "You changed → Update" table and the path check are in `references/maintenance.md`.
 
-A ruling, trap or workflow fact learned while using this skill is written down in the same change that uses it, where
-`AGENTS.md` says: a comment at the code when one file owns the rule, this skill, or a `docs/rulings/` file its `references/rulings.md` indexes, otherwise. A memory file is a pointer
-to this skill, not a second copy.
+Write down a ruling, trap or workflow fact you learn while using this skill. Do it in the same change that uses it,
+where `AGENTS.md` says. If one file owns the rule, write a comment at the code. Otherwise write it in this skill, or in
+a `docs/rulings/` file that `references/rulings.md` indexes. A memory file is a pointer to this skill, not a second
+copy.

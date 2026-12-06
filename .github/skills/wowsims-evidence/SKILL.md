@@ -5,17 +5,17 @@ description: 'Use when WoWSims Forever work records something measured or ruled:
 
 # Evidence and rulings
 
-A measured item or claim lives in one `docs/evidence/EV-NNNN-<slug>.md` file, the lowest-numbered that holds it; a rule
-no single file owns lives in one `docs/rulings/R-NNNN-<slug>.md` file. Code, override rows and skills cite the id. The
-formats, the three `Evidence` states of a ruling and the id rules are in `docs/evidence/README.md` and
-`docs/rulings/README.md`; read them before writing either kind of file.
+A measured item or claim lives in one `docs/evidence/EV-NNNN-<slug>.md` file, the lowest-numbered that holds it. A
+rule no single file owns lives in one `docs/rulings/R-NNNN-<slug>.md` file. Code, override rows and skills cite the id.
+The formats, the three `Evidence` states of a ruling and the id rules are in `docs/evidence/README.md` and
+`docs/rulings/README.md`. Read them before writing either kind of file.
 
 ## Ask before you write
 
 An evidence file is the record other contributors trust. A field filled with a guess, or with "not recorded" when the
-user could have told you, is lost for good. So collect every field below first. Any field the source does not state
-goes to the user as a question, and you wait for the answer before you write the file, edit a comment, or change a
-value. "not recorded" is what you write after the user says they do not know.
+user could have told you, is lost for good. So collect every field below first. If the source does not state a field,
+ask the user. Wait for the answer before you write the file, edit a comment, or change a value. "not recorded" is what
+you write after the user says they do not know.
 
 | Field            | Where it can be read                                                                                      | Ask when                                                                                                                                                                                                                     |
 | ---------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -26,18 +26,18 @@ value. "not recorded" is what you write after the user says they do not know.
 | What was counted | the user's description                                                                                    | the denominator is unclear: landed hits or all swings, main hand only, swings inside the buff's window, extra attacks and haste left out (a weapon's PPM leaves out Windfury, Sword Specialization, Flurry and swing resets) |
 | Scope            | the user's words                                                                                          | the rule could cover more than was measured: other ranks, other classes, other abilities, the off hand ("every melee class", "from now on")                                                                                  |
 
-The game build and the hotfix go on the `Game build` line together: `1.60.1.70938, after the 2026-11-14 02:00 UTC hotfix,
-relogged`.
+The game build and the hotfix go on the `Game build` line together:
+`1.60.1.70938, after the 2026-11-14 02:00 UTC hotfix, relogged`.
 
-A Warcraft Logs report's build can be dated from its start time and region, which spares the user that question.
-`curl -s 'https://blizztrack.com/api/manifest/wowf/seqn?file=versions'` lists every revision of the `wowf` version
-file with its UTC time, and a revision's `refs.versions` link gives the build each region was on from then. The US and
-the EU can differ for a day (1.60.1.70888: US 2026-11-10 15:11, EU 2026-11-11 02:19). The hotfix records a build holds
-up to a push are in the raidbots cache an Update Items pull request names in its body; its header region is 91. Neither
-says which push a player ran or whether they relogged, so that question still goes to the user.
+A Warcraft Logs report's build can be dated from its start time and region, which spares the user that question. Run
+`curl -s 'https://blizztrack.com/api/manifest/wowf/seqn?file=versions'`. It lists every revision of the `wowf` version
+file with its UTC time. A revision's `refs.versions` link gives the build each region was on from then. The US and the
+EU can differ for a day (1.60.1.70888: US 2026-11-10 15:11, EU 2026-11-11 02:19). An Update Items pull request names a
+raidbots cache in its body. That cache holds the hotfix records a build holds up to a push. The cache's header region
+is 91. Neither says which push a player ran or whether they relogged, so that question still goes to the user.
 
-When the count already disagrees with the sim or with an evidence file, ask about the counting method before anything
-else; a count outside the buff's window or across two seals explains most surprises.
+When the count disagrees with the sim or with an evidence file, ask about the counting method before anything else.
+A count outside the buff's window or across two seals explains most surprises.
 
 ## What goes where
 
@@ -48,9 +48,9 @@ else; a count outside the buff's window or across two seals explains most surpri
 | a rule wider than what was measured ("every class", "always") | a ruling: a skill body line or an R- file whose `Evidence` line cites the EV- ids or reads `pending`; ask the scope first |
 | a value change in the sim                                     | the EV- file first, then the change with its `.results` in its own pull request                                           |
 
-The counts live in the EV- file alone. A comment, an override `Reason` and a ruling state the rule and cite the id; an
-override's `Source` is the id itself, or `observed` for a rate fitted from too few logs to call final, whose `Reason`
-cites the id.
+The counts live in the EV- file alone. A comment, an override `Reason` and a ruling state the rule and cite the id. An
+override's `Source` is the id itself. For a rate fitted from too few logs to call final, the `Source` is `observed` and
+the `Reason` cites the id.
 
 An owner statement is a ruling: it holds whether or not a log backs it, and the evidence file records only what was
 measured. Never change sim code on an owner statement whose scope you had to guess.
@@ -58,25 +58,33 @@ measured. Never change sim code on an owner statement whose scope you had to gue
 ## Proc rates and issue #964
 
 Issue [#964](https://github.com/wowsims/forever/issues/964) is the table of every proc rate and proc chance the sim
-uses or lacks, for abilities, items by gear type, enchants and consumables. Each section is one comment on the issue,
-and the issue body holds the status legend and a contents list linking every section comment with its row counts. A pull
-request that adds or changes a proc rate, or records a measurement of one, says `Refs #964` in its body and edits the
-section comment's row in the same pass: the sim rate, the measurement and its interval, the home evidence id, the notes, and
-the status, which is ✅ for a rate measured on Forever (an EV- id) or stated by the game files, ⏳ for an `observed`
-rate, and ❌ for a carry-over or a rate nobody knows. A proc the table lacks gets a row in its section, and the
-section's counts in the body's contents list move with it. A comment holds at most 65,536 characters; a section that
-outgrows it splits into two comments.
+uses or lacks. It covers abilities, items by gear type, enchants and consumables. Each section is one comment on the
+issue. The issue body holds the status legend and a contents list. The list links every section comment with its row
+counts.
+
+If a pull request adds or changes a proc rate, or records a measurement of one, write `Refs #964` in its body. Edit the
+section comment's row in the same pass. The row holds:
+
+- the sim rate
+- the measurement and its interval
+- the home evidence id
+- the notes
+- the status: ✅ for a rate measured on Forever (an EV- id) or stated by the game files, ⏳ for an `observed` rate, and
+  ❌ for a carry-over or a rate nobody knows
+
+If the table lacks a proc, add a row in its section. Update the section's row counts in the body's contents list to
+match. A comment holds at most 65,536 characters. If a section outgrows it, split it into two comments.
 
 ## Ids
 
-A new file, for items or claims no file holds yet, takes the next free number across `origin/master` and every open
-pull request:
+If no file holds the items or claims yet, make a new file. Give it the next free number across `origin/master` and every
+open pull request:
 `git ls-tree origin/master docs/evidence/ docs/rulings/` and
 `gh pr list -R wowsims/forever --state open --json files --jq '.[].files[].path' | grep -oE '(EV|R)-[0-9]{4}' | sort -u`.
-Two branches that take one number fail `make skills-check` once both merge; the second renumbers before it merges. An id
+Two branches that take one number fail `make skills-check` once both merge. Renumber the second before it merges. An id
 already on master is never renumbered, and an id a branch drops before it merges is not taken again.
 
-An item or claim already in a file is counted again in that file, under its id; `docs/evidence/README.md` (§Ids and
+If a file already holds an item or claim, count it again in that file, under its id. `docs/evidence/README.md` (§Ids and
 §A file) says how the rows, the count section and the header change. Every citation, issue #964's rows included, names
 that id.
 
@@ -96,11 +104,12 @@ These thoughts mean stop and ask first:
 
 `make skills-check` runs `.github/skills/check_evidence.sh`: every cited id has its file, no number is used twice, every
 file is cited, and every ruling states its evidence. A new file is invisible to the check until git tracks it
-(`git add -N`). The spelldata hover shows an id's file in Go, JSON, TypeScript and Markdown; restart the language server
-after adding files.
+(`git add -N`). The spelldata hover shows an id's file in Go, JSON, TypeScript and Markdown. After you add files,
+restart the language server.
 
 ## Keeping this skill true
 
-The code is right where this skill and the code disagree; fix the skill in the same change. Re-derive the log header
-claim from any local combat log's first line, and the check's rules from `.github/skills/check_evidence.sh`. After an edit
-run `make skills-check`, then `npm run skills:install`, and commit the refreshed `skills-lock.json` with the change.
+The code is right where this skill and the code disagree. Fix the skill in the same change. Re-derive the log header
+claim from any local combat log's first line. Re-derive the check's rules from `.github/skills/check_evidence.sh`. After
+an edit run `make skills-check`, then `npm run skills:install`, and commit the refreshed `skills-lock.json` with the
+change.

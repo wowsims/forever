@@ -35,11 +35,42 @@ that skill. The detail lives in `docs/spell_data/` (start at its README), `docs/
 
 ## Names in SIML files
 
-Registering a spell adds its name to the SIML name table, `sim/siml/names.json`, when you run `make siml-names` (or `make siml`); builds read the committed table and never regenerate it, so commit the table with the spell. The rotations under `ui/specs` name spells and auras by this table, which the generator writes from what the sim registers: each spell id and tag gets a name from its game name (Hunter's Mark is `hunters_mark`) and lists the specs that register it. `TestTableKeepsItsEntries` in `sim/siml/gen`, which `go test --tags=with_db ./sim/...` runs, logs the names the table lacks and fails only when a committed entry comes back changed. Deploy and release build from the committed table, so a spell left out of it has no name on the site, and prints as a raw ref, until the table is regenerated and committed.
+When you run `make siml-names` (or `make siml`), registering a spell adds its name to the SIML name table,
+`sim/siml/names.json`. Builds read the committed table and never regenerate it. So commit the table with the spell. The
+rotations under `ui/specs` name spells and auras by this table. The generator writes the table from what the sim
+registers. Each spell id and tag gets a name from its game name (Hunter's Mark is `hunters_mark`) and lists the specs
+that register it. `TestTableKeepsItsEntries` in `sim/siml/gen` logs the names the table lacks. It fails only when a
+committed entry comes back changed. `go test --tags=with_db ./sim/...` runs it. Deploy and release build from the
+committed table. So a spell left out of it has no name on the site. It prints as a raw ref until the table is
+regenerated and committed.
 
-The table is append-only. A name keeps its spell id, tag and rank whatever the sim registers later, and a regeneration changes only its spec lists (`registeredBy`, `icdOnlyBy`, `talentOnlyBy`) and its `uncastable` bit. A spell registered under another id or tag therefore gets a new name, with a qualifier because the old entry keeps the plain one (`sim/siml/SPEC.md` §7.4 lists them). The old name stays pinned, the generator reports it (`stale: warrior.spell.eye_for_an_eye is pinned to spell 9799; the sim registers spell 25997`), and a rotation that still writes it fails the repository check, `siml fmt -check ui/specs`. A class spell whose plain name a shared entry already holds (a gear proc named after a class spell) gets a qualified name too, and the class's files keep meaning the shared spell by the plain one; the generator reports it on a `qualified:` line, and running it with the `-repin` that line names on the committed table (`git checkout sim/siml/names.json` first, when `make siml-names` has written the new entry) gives the class the plain name. `go run --tags=with_db ./sim/siml/cmd/simlnames -w -repin <class>.<namespace>.<name>` is the only way a name changes meaning: it names the entry again from what the sim registers now, prints the old and new meaning, lists the `ui/specs` files that use the name, and adds a `<name>: was …, now …` line to the repin record, `sim/siml/gen/repinned.txt`, which is committed with the table. Without `-w` it prints the table instead of writing it. The plain name of a spell goes to the one the builds register castable (`core.SpellFlagAPL`, what the site's rotation editor offers), and a cast of a spell no build lets a rotation cast is a `not-castable` warning in the parser. On a pull request CI runs `go run ./sim/siml/cmd/simlnames -base HEAD^1`, which fails on any name of the base branch's table that means something else now, unless the pull request adds the name's line to the record. A name the generator added for a spell that is registered no more, and that `HEAD`'s table does not hold, it drops again on its next run, so work in progress leaves no name behind once it is undone.
+The table is append-only.
 
-In a `.siml` file, the SIML language server (`wowsimcli siml lsp`, which `tools/vscode-apl` starts) shows a spell's row on a hover over its name, as `tools/spelldata -lsp` does in Go.
+- A name keeps its spell id, tag and rank whatever the sim registers later. A regeneration changes only its spec lists
+  (`registeredBy`, `icdOnlyBy`, `talentOnlyBy`) and its `uncastable` bit.
+- A spell registered under another id or tag therefore gets a new name. The name has a qualifier because the old entry
+  keeps the plain one (`sim/siml/SPEC.md` §7.4 lists them).
+- The old name stays pinned. The generator reports it
+  (`stale: warrior.spell.eye_for_an_eye is pinned to spell 9799; the sim registers spell 25997`). A rotation that still
+  writes it fails the repository check, `siml fmt -check ui/specs`.
+- A class spell whose plain name a shared entry already holds (a gear proc named after a class spell) gets a qualified
+  name too. The class's files keep meaning the shared spell by the plain one. The generator reports it on a
+  `qualified:` line. To give the class the plain name, run the generator with the `-repin` that line names, on the
+  committed table. If `make siml-names` has written the new entry, run `git checkout sim/siml/names.json` first.
+- `go run --tags=with_db ./sim/siml/cmd/simlnames -w -repin <class>.<namespace>.<name>` is the only way a name changes
+  meaning. It names the entry again from what the sim registers now. It prints the old and new meaning and lists the
+  `ui/specs` files that use the name. It adds a `<name>: was …, now …` line to the repin record,
+  `sim/siml/gen/repinned.txt`. The record is committed with the table. Without `-w` it prints the table instead of
+  writing it.
+- The plain name of a spell goes to the one the builds register castable (`core.SpellFlagAPL`, what the site's rotation
+  editor offers). A cast of a spell no build lets a rotation cast is a `not-castable` warning in the parser.
+- On a pull request CI runs `go run ./sim/siml/cmd/simlnames -base HEAD^1`. It fails on any name of the base branch's
+  table that means something else now. The exception is a name whose line the pull request adds to the record.
+- If a spell is registered no more and `HEAD`'s table lacks its name, the generator drops the name it added on its next
+  run. So work in progress leaves no name behind once it is undone.
+
+In a `.siml` file, the SIML language server shows a spell's row on a hover over its name. The server is
+`wowsimcli siml lsp`, which `tools/vscode-apl` starts. `tools/spelldata -lsp` does the same in Go.
 
 ## When a sim number disagrees with the game files
 
@@ -48,19 +79,19 @@ disagreement stays, say so at the call site.
 
 - The sim is likely wrong when its value equals a different rank's or a sibling spell's, or breaks the
   die-sides ladder of the other ranks.
-- The sim is likely right when the offset is uniform across unrelated abilities: that usually means the
+- The sim is likely right when the offset is uniform across unrelated abilities. That usually means the
   sim models something the game files' base excludes (a ranged-weapon component in every hunter cast
   time), not a run of slips. A coefficient read from another spell is not a disagreement either: a tick's
   coefficient belongs to the spell its description names.
 - Where the game files and the tooltip disagree, the tooltip can win (Flurry's haste ladder against its buff's
-  flat 30), and the comment names the wording it came from. An in-game measurement beats both the game files and
-  the tooltip; a rank whose value jumps against its sibling ranks may be a tooltip bug, so ask the owner before
+  flat 30). The comment names the wording it came from. An in-game measurement beats both the game files and
+  the tooltip. A rank whose value jumps against its sibling ranks may be a tooltip bug. So ask the owner before
   changing the sim to the game files.
 
 ## Keeping this skill true
 
-The code is right where this skill and the code disagree; fix the skill in the same change. The "You changed →
+Where this skill and the code disagree, the code is right. Fix the skill in the same change. The "You changed →
 Update" table and the path check are in `references/maintenance.md`.
 
-A ruling or trap is written down in the same change: a comment at the code when one file owns the rule, its subject
+Write a ruling or trap down in the same change. Use a comment at the code when one file owns the rule, and its subject
 skill otherwise.

@@ -2,7 +2,7 @@
 
 **Source of truth:** `ui/sim/state/persistence.ts` (load order and autosave), `ui/sim/state/serialization.ts` (the
 `IndividualSimSettings` envelope), `ui/sim/state/sim_links.ts` (URL-hash import), `ui/sim/state/stat_filter_sharing.ts`
-(stat filters stay with the viewer). The load order is written as a comment at the top of `persistence.ts`; when this
+(stat filters stay with the viewer). The load order is written as a comment at the top of `persistence.ts`. When this
 file and the code disagree, the code is right:
 
 ```
@@ -33,40 +33,40 @@ existed.
 
 Autosave is debounced by `AUTOSAVE_DEBOUNCE_MS`, because serializing and storing the whole envelope on every keystroke
 was a visible cost per APL edit. `env.onPageHide` flushes a pending write. `persistTimer` is declared before the load
-batch on purpose: the batch's flush can already schedule a persist, and a later declaration is a TDZ error that only
+batch on purpose. The batch's flush can already schedule a persist. A later declaration is a TDZ error that only
 fires on a page with saved settings.
 
 ## Storage keys
 
-The caller builds the key and hands it in; the state layer never derives one. `SimHostObject.getStorageKey(postfix)`
+The caller builds the key and hands it in. The state layer never derives one. `SimHostObject.getStorageKey(postfix)`
 (`ui/app/individual_sim_ui.tsx`) builds keys over `specStorageKey` (`ui/sim/state/storage_keys.ts`), which prefixes the
 spec's key. The suffixes live in `ui/sim/state/storage_keys.ts` (the saved-data slots and
 `STAT_WEIGHT_SETTINGS_STORAGE_KEY`) and in `persistence.ts` (`SETTINGS_STORAGE_SUFFIX` for the settings envelope).
 
 A few keys skip the spec prefix, so every sim shares them: `SHARED_SAVED_ENCOUNTER_STORAGE_KEY` (saved encounters),
 and in `ui/sim/sim.ts` the app-wide preferences `WASM_CONCURRENCY_STORAGE_KEY` and `SHOW_POWER_TOOLS_STORAGE_KEY`.
-`Sim` reads those two in its constructor and writes them in their setters; they stay out of the settings envelope, so
-a spec's Restore Defaults leaves them alone. A new key goes through `getStorageKey` unless it must be shared across
-specs, and then says so in a comment, since the shared form is easy to copy by accident.
+`Sim` reads those two in its constructor and writes them in their setters. They stay out of the settings envelope, so
+a spec's Restore Defaults leaves them alone. Build a new key with `getStorageKey`, unless every spec must share it. A
+shared key says so in a comment, since the shared form is easy to copy by accident.
 
 ## The envelope
 
 `individualSimSettingsToProto(ctx, exportCategories?)` and `applyIndividualSimSettings(...)` in `serialization.ts`
-build and apply `IndividualSimSettings`; `SimHostObject.toProto` / `fromProto` wrap them. The envelope covers more than
+build and apply `IndividualSimSettings`. `SimHostObject.toProto` / `fromProto` wrap them. The envelope covers more than
 the store: `IndividualSimSerializationContext` also carries the gear-optimizer settings and the EP reference-stat
 selections. There are no load-time migrations of older envelopes.
 
 Category filtering is shared with link import through `SimSettingCategories`. `LINK_DEFAULT_CATEGORIES`
 (`sim_links.ts`) is every category except `UISettings`, so show-flags and language do not travel in a link.
 
-**Stat filters belong to the viewer.** `DatabaseFilters.stat_filters` never travels: the link and JSON exporters
+**Stat filters belong to the viewer.** `DatabaseFilters.stat_filters` never travels. The link and JSON exporters
 (`ui/features/import-export/exporters/link.ts`, `ui/features/import-export/exporters/json.ts`) strip it with
-`withoutStatFilters` whatever the categories, and the JSON importer (`ui/features/import-export/importers/json.ts`)
+`withoutStatFilters` whatever the categories. The JSON importer (`ui/features/import-export/importers/json.ts`)
 and the link import write the viewer's filters into the envelope with `withViewerStatFilters` before `fromProto`.
 Both helpers change the envelope they are given and return it. An envelope without filters needs nothing, since the
 defaults it loads keep the viewer's. The autosaved envelope keeps them. There are five per-panel filters (EP,
-character stats, buffs, debuffs, consumables), an unset one meaning the spec default; a pick a filter hides stays
-offered, dimmed with a kept badge, and Restore defaults keeps the filters.
+character stats, buffs, debuffs, consumables). An unset one means the spec default. A pick a filter hides stays
+offered, dimmed with a kept badge. Restore defaults keeps the filters.
 
 ## Moving saved entries between browsers
 
@@ -75,33 +75,43 @@ that shows with power tools on. The gear, talents, rotation, settings and encoun
 presets and Builds bundles do not.
 
 The text is `wowsims-saved:v1:` followed by the base64 of zlib-wrapped deflate (`CompressionStream('deflate')`) of the
-JSON `{ type, spec, entries }`. `type` is `gear`, `talents`, `rotation`, `settings` or `encounter`; `spec` is the `Spec`
-enum name; `entries` is `Record<name, toJson(data)>`, the record `useSavedData` stores. A downloaded file holds the same
-text. `model/transfer_text.ts` encodes and decodes it. A format change raises the version, and the import refuses a
-version it does not know.
+JSON `{ type, spec, entries }`:
 
-Both dialogs run on the shells in `ui/features/import-export/components`: `Exporter` with a picker as its children, and
-`Importer` with a `preview`, the step any importer can add between the text and the import. Every refusal is an
+- `type` is `gear`, `talents`, `rotation`, `settings` or `encounter`.
+- `spec` is the `Spec` enum name.
+- `entries` is `Record<name, toJson(data)>`, the record `useSavedData` stores.
+
+A downloaded file holds the same text. `model/transfer_text.ts` encodes and decodes it. A format change raises the
+version, and the import refuses a version it does not know.
+
+Both dialogs run on the shells in `ui/features/import-export/components`. `Exporter` takes a picker as its children.
+`Importer` takes a `preview`, the step any importer can add between the text and the import. Every refusal is an
 `ImportProblems` under the text.
 
 Names and contents come from other people, so the import treats them as untrusted:
 
-- A name is trimmed, and an empty or `__proto__`-style one counts as unreadable. One over `MAX_NAME_LENGTH` is cut to the
-  cap and then follows the same rules as any other name, since the panel's save input takes a name of any length.
+- A name is trimmed, and an empty or `__proto__`-style one counts as unreadable. One over `MAX_NAME_LENGTH` is cut to
+  the cap. It then follows the same rules as any other name, since the panel's save input takes a name of any length.
 - The text, the inflated JSON and the entry count are capped.
 - An entry has to pass the panel's codec and, for gear, encounters and talents, the check in
-  `model/saved_data_types.ts`. Gear with more items than their slots hold throws in `lookupEquipmentSpec`, which the
-  Builds tab calls while it renders. An encounter needs a target, since the encounter picker reads the first one. A
-  talents string has to fit the class's config (`talentsStringFits`): the sim panics on a fourth tree, and the string goes
-  into the Batch CSV as it stands.
+  `model/saved_data_types.ts`:
+    - Gear with more items than their slots hold throws in `lookupEquipmentSpec`, which the Builds tab calls while it
+      renders.
+    - An encounter needs a target, since the encounter picker reads the first one.
+    - A talents string has to fit the class's config (`talentsStringFits`). The sim panics on a fourth tree, and the
+      string goes into the Batch CSV as it stands.
 - A saved name never goes into a string that `LocaleHtml` reads. A `FieldLabel` tooltip given as a string goes through
   `LocaleHtml`, so a tooltip quoting a saved name is passed as an element (`BulkCheckList`, `BulkBundleList`).
 - A saved name in a CSV goes through `csvText` (`ui/sim/utils/csv.ts`), so a spreadsheet reads it as text. The guard is
   per column because a talents string can open with a dash.
 
 An entry whose contents a saved entry holds, under any name, is unticked and labelled already saved, so importing a file
-twice saves nothing new. Ticking it saves it under a free name. A name in use, a preset's name or the name of a stored
-entry the codec rejects saves under the next free number, so an import never overwrites anything.
+twice saves nothing new. Ticking it saves it under a free name. These names save under the next free number, so an
+import never overwrites anything:
+
+- a name in use
+- a preset's name
+- the name of a stored entry the codec rejects
 
 Gear and encounters import on any spec. Talents, rotations and settings are refused from another spec, the last because
 they hold spec options. Several entries go in through `saveMany`: one write, and one answer on whether storage took it.
@@ -109,7 +119,7 @@ they hold spec options. Several entries go in through `saveMany`: one write, and
 ## What is gated
 
 No suite pins the serialized shape. The persistence, import-export and shared-build tests go through
-`serialization.ts` via the `makeIndividualSim` fixture (`ui/testing/sim/individual_sim.ts`), but they check what a
+`serialization.ts` via the `makeIndividualSim` fixture (`ui/testing/sim/individual_sim.ts`). They check what a
 round trip keeps, not the envelope as a whole. A change that alters the envelope can pass every gate, so serialize a
 default page before and after the change and diff the two.
 
