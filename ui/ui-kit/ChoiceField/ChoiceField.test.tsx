@@ -1,3 +1,4 @@
+import { hoverUntil } from '@testing/tooltip';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type Ref, useImperativeHandle, useState } from 'react';
@@ -251,6 +252,77 @@ describe('ChoiceField', () => {
 
 			expect(options().every(option => !option.hasAttribute('data-tooltip-id'))).toBe(true);
 		});
+
+		it('shows the string tooltip of a hovered option when no renderOptionTooltip is passed', async () => {
+			render(<Harness options={MODES} initial={0} />);
+			await open();
+
+			await hoverUntil(options()[0], () => screen.getByText('Do nothing'));
+		});
+
+		describe('renderOptionTooltip', () => {
+			const PAIR: Array<ChoiceOption<number>> = [
+				{ value: 0, label: 'A' },
+				{ value: 1, label: 'B' },
+			];
+			const card = (option: ChoiceOption<number>) => (option.value === 1 ? <div>card B</div> : null);
+
+			it('renders the node renderOptionTooltip returns for the hovered option', async () => {
+				render(<Harness options={PAIR} initial={0} renderOptionTooltip={card} />);
+				await open();
+
+				await hoverUntil(options()[1], () => screen.getByText('card B'));
+			});
+
+			it("keeps an option's string tooltip when renderOptionTooltip returns nothing for it", async () => {
+				render(<Harness options={[{ ...PAIR[0], tooltip: 'plain A' }, PAIR[1]]} initial={0} renderOptionTooltip={card} />);
+				await open();
+
+				await hoverUntil(options()[0], () => screen.getByText('plain A'));
+				expect(screen.queryByText('card B')).toBeNull();
+			});
+
+			it("shows no option's card on a submenu group's label", async () => {
+				const tree = (): Array<ChoiceEntry<number>> => [PAIR[0], { label: 'More »', submenu: [PAIR[1]] }];
+				render(<Harness options={PAIR} optionTree={tree} initial={0} renderOptionTooltip={() => <div>card</div>} testId="tree-field" />);
+				await act(() => void fireEvent.click(screen.getByTestId('tree-field')));
+
+				// Base UI focuses the first row on opening, which opens that row's tooltip, so the group's own anchoring is what is asserted.
+				const group = screen.getByRole('menuitem');
+				expect(group.hasAttribute('data-tooltip-id')).toBe(false);
+				expect(group.hasAttribute('data-option-index')).toBe(false);
+				expect(screen.getByRole('menuitemradio').getAttribute('data-option-index')).toBe('0');
+			});
+
+			it('renders the node for an option filed in a submenu tree', async () => {
+				const tree = (): Array<ChoiceEntry<number>> => [PAIR[0], { label: 'More »', submenu: [PAIR[1]] }];
+				render(<Harness options={PAIR} optionTree={tree} initial={0} renderOptionTooltip={card} testId="tree-field" />);
+				await act(() => void fireEvent.click(screen.getByTestId('tree-field')));
+				await act(() => void fireEvent.click(screen.getByRole('menuitem')));
+
+				await hoverUntil(within(screen.getByTestId('choice-field-submenu')).getByRole('menuitemradio'), () => screen.getByText('card B'));
+			});
+
+			it("shows a hovered row its own option's node when the tree orders the options differently", async () => {
+				const [a, b, c]: Array<ChoiceOption<number>> = [
+					{ value: 0, label: 'A' },
+					{ value: 1, label: 'B' },
+					{ value: 2, label: 'C' },
+				];
+				render(
+					<Harness
+						options={[a, b, c]}
+						optionTree={() => [a, c, b]}
+						initial={0}
+						renderOptionTooltip={o => <div>card {o.label}</div>}
+						testId="tree-field"
+					/>,
+				);
+				await act(() => void fireEvent.click(screen.getByTestId('tree-field')));
+
+				await hoverUntil(screen.getAllByRole('menuitemradio')[1], () => screen.getByText('card C'));
+			});
+		});
 	});
 
 	// A picker sitting in an overflow-clipped drawer at the bottom of the page opens upwards and out of flow.
@@ -315,6 +387,14 @@ describe('ChoiceField', () => {
 					.map(item => item.textContent),
 			).toEqual(['All of', 'Any of']);
 			expect(within(logic).getAllByRole('menuitemradio')[1].getAttribute('data-tooltip-content')).toBe('Either side');
+		});
+
+		it('shows the string tooltip of a hovered submenu option when no renderOptionTooltip is passed', async () => {
+			render(<Harness options={KINDS} initial="none" testId="kind-field" />);
+			await openMenu();
+			await act(() => void fireEvent.click(within(rows()[1]).getByRole('menuitem')));
+
+			await hoverUntil(within(screen.getByTestId('choice-field-submenu')).getAllByRole('menuitemradio')[1], () => screen.getByText('Either side'));
 		});
 
 		it('reports the option picked inside a submenu', async () => {

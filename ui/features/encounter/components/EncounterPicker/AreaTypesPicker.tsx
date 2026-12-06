@@ -51,5 +51,5 @@ export interface AreaTypesPickerProps {
 
 export const AreaTypesPicker = ({ encounter }: AreaTypesPickerProps) => {
 	const config = useMemo(() => areaTypesConfig(), []);
-	return <ConnectedMultiComboBox modObject={encounter} config={config} className="w-full flex-col items-stretch" testId="encounter-area-types" />;
+	return <ConnectedMultiComboBox modObject={encounter} config={config} className="w-full min-w-0 flex-col items-stretch" testId="encounter-area-types" />;
 };
