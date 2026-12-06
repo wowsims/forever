@@ -448,6 +448,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFrost-AllItems-EnchantBoots-Speed-8737"
+ value: {
+  dps: 846.34299
+  tps: 781.30633
+ }
+}
+dps_results: {
  key: "TestFrost-AllItems-EnchantChest-Absorption-8220"
  value: {
   dps: 847.22517

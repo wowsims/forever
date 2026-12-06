@@ -757,6 +757,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDpsWarrior-AllItems-EnchantBoots-Speed-8737"
+ value: {
+  dps: 566.43508
+  tps: 496.45379
+  dtps: 2.94293
+  hps: 44.03861
+ }
+}
+dps_results: {
  key: "TestDpsWarrior-AllItems-EnchantChest-Absorption-8220"
  value: {
   dps: 566.43508
