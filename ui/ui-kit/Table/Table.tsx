@@ -8,10 +8,16 @@ export interface TableProps extends Omit<ComponentPropsWithoutRef<'table'>, 'cla
 	hover?: boolean;
 	/** Halves the cell padding. */
 	dense?: boolean;
-	/** `plain` draws no row or column rules and keeps the cell padding; `rows` draws the row rules alone. */
-	variant?: 'default' | 'plain' | 'rows';
-	/** `sm` sets the header and cell text to the small content size; the default inherits the surrounding text. */
-	size?: 'default' | 'sm';
+	/**
+	 * `plain` draws no row or column rules and keeps the cell padding; `rows` draws the row rules alone; `muted` draws a
+	 * muted rule above each body row and no header or column rules.
+	 */
+	variant?: 'default' | 'plain' | 'rows' | 'muted';
+	/**
+	 * `sm` sets the header and cell text to the small content size; `xs` sets the cells to the extra-small size and the
+	 * header to a muted caption a size below; the default inherits the surrounding text.
+	 */
+	size?: 'default' | 'sm' | 'xs';
 	/** The first and last cell of every row drop their outer padding, so the row's content runs edge to edge. */
 	flush?: boolean;
 	className?: ClassValue;
@@ -27,7 +33,7 @@ export const Table = ({ striped, hover, dense, variant, size, flush, className, 
 		data-striped={striped === 'solid' ? 'solid' : flag(striped)}
 		data-hover={flag(hover)}
 		data-dense={flag(dense)}
-		data-size={size === 'sm' ? 'sm' : undefined}
+		data-size={size === 'default' ? undefined : size}
 		data-flush={flag(flush)}
 		data-variant={variant === 'default' ? undefined : variant}
 		data-testid={testId}>
