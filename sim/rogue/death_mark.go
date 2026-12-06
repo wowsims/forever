@@ -2,6 +2,7 @@ package rogue
 
 import (
 	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/buffs"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -45,7 +46,7 @@ func (rogue *Rogue) registerDeathMark() {
 	}
 
 	store := func(aura *core.Aura, _ *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-		if spell.Unit != &rogue.Unit || spell == rogue.DeathMark || spell.SpellSchool != core.SpellSchoolPhysical {
+		if spell.Unit != &rogue.Unit || spell == rogue.DeathMark || spell.SpellSchool != core.SpellSchoolPhysical || buffs.IsWindfuryTotemStrike(spell) {
 			return
 		}
 		rate := deathMarkStoredPerPoint * float64(comboPoints) * coupDeGrace
