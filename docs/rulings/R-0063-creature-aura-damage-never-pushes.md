@@ -2,7 +2,7 @@
 
 - Skill: wowsims-core-mechanics
 - Code: `sim/core/character.go`, the "Pushback trigger" proc trigger
-- Pull request: #TBD
+- Pull request: #1452
 - Evidence: pending
 
 Periodic damage from a creature's aura never pushes back a hardcast or a channel. An example is Baron Rivendare's

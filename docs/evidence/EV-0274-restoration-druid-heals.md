@@ -9,7 +9,7 @@
   on to the 2026-12-05 14:53 login, then 1.60.1.71309 after that relog; hotfix state not recorded. No heal value moved
   across the builds
 - Date: 2026-11-24 to 2026-12-06
-- Pull request: #TBD
+- Pull request: #1452
 
 ## Method
 

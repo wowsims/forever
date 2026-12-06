@@ -32,7 +32,7 @@ form. It rolls spells at their cast time, with an instant at 1.5 s.
   on to the 2026-12-05 14:53 login, then 1.60.1.71309 after that relog; hotfix state not recorded. Every Wild Growth
   cast counted ran on 1.60.1.71139 or 1.60.1.71309
 - Date: 2026-11-24 to 2026-12-06
-- Pull request: #TBD
+- Pull request: #1452
 
 Count the druid's Wild Growth Rank 3 (1238215) casts. Take a cast's targets from the Wild Growth applications and
 refreshes within 50 ms of its cast success. Count a cast as gained if Clearcasting is applied or refreshed 0 to 300 ms
