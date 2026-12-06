@@ -15,9 +15,9 @@
 
 Inside each window of the buff, a Shot's cast event counts the buff's charge removals (a stack removed or the buff
 removed) within 5 ms of it. A cast with another Shot cast within 5 ms is left out, as the two share the removals (313
-casts; 235 of them saw two removals, one for each Shot). A Shot's result is its first damage or miss event within 1.5 s of the cast, and "no result" where none follows:
-Concussive Shot deals no damage, and an enemy can die first. A Multi-Shot's targets are its damage events within
-200 ms of its first.
+casts. 235 of them saw two removals, one for each Shot). A Shot's result is its first damage or miss event within 1.5 s
+of the cast, and "no result" where none follows: Concussive Shot deals no damage, and an enemy can die first. A
+Multi-Shot's targets are its damage events within 200 ms of its first.
 
 ## Counts
 

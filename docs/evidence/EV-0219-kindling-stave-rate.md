@@ -23,15 +23,15 @@ The proc is 1300782's fire damage on the target of the hit that rolled it, logge
 ## Method
 
 A roll is a landing on an enemy by an ability the wearer casts: direct damage or a debuff apply or refresh. Periodic
-ticks, misses and resists, wand Shoot, Auto Shot and physical hits are left out, and so are killing blows and
-Devouring Plague's applies within 50 ms after it drops from a dying target: neither ever shows an Ignition (Mind Blast
-0 of 346 killing blows, Shadow Word: Death 0 of 1,234, Fire Blast 0 of 763; moved Devouring Plague 0 of 4,017), and
-the proc lands on the enemy the hit struck, so the logs cannot tell a roll on a dead target from no roll. A wearer's
+ticks, misses and resists, wand Shoot, Auto Shot and physical hits are left out. Killing blows are left out too, and so
+are Devouring Plague's applies within 50 ms after it drops from a dying target. Neither ever shows an Ignition (Mind
+Blast 0 of 346 killing blows, Shadow Word: Death 0 of 1,234, Fire Blast 0 of 763 and moved Devouring Plague 0 of 4,017).
+The proc lands on the enemy the hit struck, so the logs cannot tell a roll on a dead target from no roll. A wearer's
 landings within 10 ms of the first form one roll group (the cooldown is the wearer's), which procs at most once, with
 chance 1 − (1 − p)^N for N landings. A group procs when an Ignition lands on one of its targets at most 60 ms after it.
-p is the procs per minute times the median cast time of the ability, at least 1.5 s, over 60. Runs logged in two
-reports (same wearer, start within 2 minutes) keep one copy (6 dropped), and a wearer's last stretch with no proc where
-8 or more were due is cut (1,196 groups).
+p is the procs per minute times the median cast time of the ability, at least 1.5 s, over 60. Runs logged in two reports
+(same wearer, start within 2 minutes) keep one copy (6 dropped). A wearer's last stretch with no proc where 8 or more
+were due is cut (1,196 groups).
 
 ## Rate
 
@@ -59,10 +59,10 @@ the cut and the killing blow rule, the rate reads 1.65 before push 114313, 1.65 
 
 ## Per ability
 
-Per landing, killing blows and moved Devouring Plague applies out; each Ignition is shared equally among the cast
-landings on its target in the 60 ms before it, so a debuff landing in the same millisecond as a hit (a queued Mind
-Flay beside Mind Blast) takes no proc from it. Cast time is the median measured from each cast's start, talents and
-cast speed included.
+Leave out killing blows and moved Devouring Plague applies per landing. Each Ignition is shared equally among the cast
+landings on its target in the 60 ms before it, so a debuff landing in the same millisecond as a hit (a queued Mind Flay
+beside Mind Blast) takes no proc from it. Cast time is the median measured from each cast's start, talents and cast
+speed included.
 
 | Spell              | Cast time | Landings | Procs | Chance |
 | ------------------ | --------- | -------: | ----: | -----: |

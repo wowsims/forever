@@ -12,8 +12,8 @@
 
 ## Method
 
-Each Whirlwind cast (1680) of these warriors, in two-handed fights and dual-wield fights alike, with the warrior's own
-events in the 2 ms on either side of the cast. Every 26654 event in that window counts, whatever its hit type, so a
+Take each Whirlwind cast (1680) of these warriors, in two-handed fights and dual-wield fights alike, with the warrior's
+own events in the 2 ms on either side of the cast. Count every 26654 event in that window, whatever its hit type, so a
 miss, dodge or parry would show as one. The rate beside it is the crit share of the landed main-hand Whirlwind strikes
 of the same casts.
 
@@ -38,8 +38,8 @@ its hit's crit and never crits itself (EV-0182). Over every Whirlwind cast of th
 main-hand strikes crit (19.2%).
 
 Flurry: of the crits these warriors deal with no other crit of theirs within 200 ms, 9 are 26654 strikes. None is
-followed by Flurry (12966) within 50 ms, but none comes from a fight with a Flurry event within 60 s, so the logs do not
-show whether its crit starts Flurry.
+followed by Flurry (12966) within 50 ms. But none comes from a fight with a Flurry event within 60 s, so the logs do not
+show whether the strike's crit starts Flurry.
 
 The strike Sweeping Strikes brings from an Execute below 20% health is not in these logs.
 

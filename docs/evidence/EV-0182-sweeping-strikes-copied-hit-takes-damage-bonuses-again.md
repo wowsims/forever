@@ -13,7 +13,7 @@
 
 Each copied hit is paired with the warrior's last damage event within 60 ms before it on another target, other than
 12723 and 26654, with damage and no absorb: 20,650 pairs. Enrage (12880, a row of +10% physical damage done) is
-tracked from the warrior's own apply and remove events; the talent rank behind it is not logged. Sunder Armor counts
+tracked from the warrior's own apply and remove events. The talent rank behind it is not logged. Sunder Armor counts
 only the warrior's own applications, since a stream holds no other player's debuffs.
 
 The ratio of a copy to its hit depends on the two targets' armor, which Sunder Armor and other debuffs change. So the
@@ -39,7 +39,7 @@ of its own, and it carries the hit's crit. No copy crits itself (all 20,650 log 
 | The warrior's Sunder on the hit's target  | 68    | −5.53%               | −9.69% to −4.59%  |
 | The warrior's Sunder on the copy's target | 10    | +5.39%               | −6.39% to +12.29% |
 
-A Sunder on the first target raises the hit and leaves the copy; one on the second raises the copy. The copy takes the
+A Sunder on the first target raises the hit and leaves the copy. One on the second raises the copy. The copy takes the
 hit's damage before the first target's armor and pays the second target's.
 
 ## Enrage counts twice
@@ -50,13 +50,13 @@ hit's damage before the first target's armor and pays the second target's.
 | Enrage went down       | 19    | −6.88%               | −9.12% to −2.27%  | 0%        |
 | Same Enrage state      | 5,753 | +0.00%               | −0.61% to +0.43%  | 29.7%     |
 
-A hit under Enrage already carries its +10%; the copy moves by Enrage's bonus once more. Taking a 10% bonus away
-predicts −9.09%; the 19 pairs read −6.88%, and why is open.
+A hit under Enrage already carries its +10%. The copy moves by Enrage's bonus once more. Taking a 10% bonus away
+predicts −9.09%. The 19 pairs read −6.88%, and why is open.
 
 ## Two-Handed Weapon Specialization counts once
 
 Of the 135 warriors whose main hand is logged, 120 wield a two-hander. Without Enrage, 400 of their 11,230 copies
-(3.6%) equal the hit exactly, from 67 of them; the 15 with one-handers show 21 of 1,057 (2.0%). Two-Handed Weapon
+(3.6%) equal the hit exactly, from 67 of them. The 15 with one-handers show 21 of 1,057 (2.0%). Two-Handed Weapon
 Specialization (12163) names a two-handed weapon as its requirement and the copy has none. Were its bonus applied
 again, a copy on a target with the hit's armor would come out above its hit, never equal to it. The logs hold no
 talents, so this rests on the two-hander warriors with Sweeping Strikes taking it.

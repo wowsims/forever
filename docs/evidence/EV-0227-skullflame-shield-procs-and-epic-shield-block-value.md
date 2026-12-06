@@ -15,7 +15,7 @@
 
 One wearer, so the rates are observed, not measured. Hits taken are the events of creatures on the wearer: 17,658 in
 all, 9,968 of them landed melee (hit, partial block, crushing blow, crit). Drain Life is credited to the attacker it
-hits; Flamestrike's target events group into one proc per 50 ms. Attacker angle comes from the advanced log positions
+hits. Flamestrike's target events group into one proc per 50 ms. Attacker angle comes from the advanced log positions
 and the wearer's facing. Both procs land 0 to 54 ms after their hit, in the same spell batch.
 
 ## What rolls
@@ -48,8 +48,9 @@ blocked, absorbed, immune, spell or ranged event.
 | 120 to 150                              | 0 / 464              |
 | 150 to 180                              | 0 / 545              |
 
-In front: 236 / 8,208 = 2.88 % [2.53, 3.26]. Behind: 3 / 1,757, at the edge of the arc where blocks and parries still
-show. The failures log nothing. Flamestrike on lone hits reads 1.44 % from the front and 2.12 % from behind.
+- Drain Life in front: 236 / 8,208 = 2.88 % [2.53, 3.26].
+- Drain Life behind: 3 / 1,757, at the edge of the arc where blocks and parries still show. The failures log nothing.
+- Flamestrike on lone hits: 1.44 % from the front and 2.12 % from behind.
 
 ## Flamestrike rate and payload
 
@@ -75,5 +76,5 @@ rare shields match `db.json` (Intricately Runed Shield 62, Draconian Deflector 4
 Forever's game files ship no `gametables/shieldblockregular.txt` (FDID 2200979 is not in the 1.60.1.71139 root). The
 table the generator embedded was the TBC one, which the 2.5.6 installs still ship. Classic Era 1.15.9.70576's table
 (CDN) has the same values in every column up to Rare and lower Epic, Legendary and Artifact columns. The base block of
-all 165 shields' Forever tooltips equals the Classic Era table at the shield's quality and item level; the TBC table
+all 165 shields' Forever tooltips equals the Classic Era table at the shield's quality and item level. The TBC table
 was 5 to 18 higher on all 16 epic shields and matched the rest.

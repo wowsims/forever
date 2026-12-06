@@ -14,10 +14,10 @@
 
 ## Method
 
-For each Furious Howl the hunter's pet casts, the units it reaches are the targets of that pet's Furious Howl applies and
-refreshes within 200 ms of the cast. Players are the report's actors with a class; the hunter and the hunter's own pet
-are counted apart. A party holds the hunter and four others, so a howl that reaches five or more other players reaches
-outside the party. The streams carry neither party membership nor positions, so the 15 yd radius the row states
+For each Furious Howl the hunter's pet casts, the units it reaches are the targets of that pet's Furious Howl applies
+and refreshes within 200 ms of the cast. Players are the report's actors with a class. The hunter and the hunter's own
+pet are counted apart. A party holds the hunter and four others, so a howl that reaches five or more other players
+reaches outside the party. The streams carry neither party membership nor positions, so the 15 yd radius the row states
 cannot be read from them.
 
 ## Counts

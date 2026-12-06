@@ -17,13 +17,13 @@
 ## Method
 
 The game files' on-hit spell for 13393 is 17500, which holds the stun alone and states no proc chance or rate.
-Surge of Strength 17499 holds the Strength; no effect of 17500 casts it. A proc is an apply or refresh of 17499 on
+Surge of Strength 17499 holds the Strength. No effect of 17500 casts it. A proc is an apply or refresh of 17499 on
 the wearer.
 
-A hit is one of the wearer's own damage lines that hit, crit or glanced. A hit is isolated when the wearer logs no
-other hit within 60 ms of it (50 ms in the combat log). In the reports a hit has a proc when one logs from 20 ms before
-it to 40 ms after it; in the combat log 17499 logs 1 ms before its hit and 17500 1 ms after, and a hit has a proc
-from 20 ms before it to 5 ms after. The same window shifted 0.3 to 0.9 s later counts chance coincidence.
+A hit is one of the wearer's own damage lines that hit, crit or glanced. A hit is isolated when the wearer logs no other
+hit within 60 ms of it (50 ms in the combat log). In the reports, a hit has a proc when one logs from 20 ms before it to
+40 ms after it. In the combat log, 17499 logs 1 ms before its hit and 17500 1 ms after. A hit there has a proc from 20
+ms before it to 5 ms after. The same window shifted 0.3 to 0.9 s later counts chance coincidence.
 
 Two other shamans wore the mace for a few swings only and a druid tank swapped weapons through the log, so they are
 left out. Every wearer counted swung the 3.8 s mace, so these hits fit a flat 13% chance as well as a rate in procs

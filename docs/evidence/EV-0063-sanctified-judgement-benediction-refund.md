@@ -22,14 +22,14 @@ Benediction as the seal's cost cut.
 - Date: 2026-12-03 20:53 to 2026-12-04 11:20 UTC
 - Pull request: #1387
 
-Each refund (spell 1311077, a mana energize) was matched to the last seal with a flat mana cost the player cast before
-it (Seal of Justice and Seal of Martyrdom cost a share of base mana and are skipped) and held against
-three readings of the seal's base cost: the share of the base cost, the share with Benediction's cut added on, and the
-share with the cut taken off. A refund matches a reading within 1 mana, since the log holds whole numbers. Only players
-whose report shows one talent set are counted, so a talent swap cannot put a refund under the wrong rank; refunds with
-waste and second copies of play logged in two reports are left out. Without Benediction the three readings are the
-same number. The refunds that fit no reading follow a Seal of Justice or Seal of Martyrdom, or fit 90% of another
-seal's cost, a seal cast the log does not show.
+Match each refund (spell 1311077, a mana energize) to the last seal with a flat mana cost the player cast before it.
+Skip Seal of Justice and Seal of Martyrdom, which cost a share of base mana. Hold each refund against three readings of
+the seal's base cost. The readings are the share of the base cost, the share with Benediction's cut added on, and the
+share with the cut taken off. A refund matches a reading within 1 mana, since the log holds whole numbers. Count only
+players whose report shows one talent set, so a talent swap cannot put a refund under the wrong rank. Leave out refunds
+with waste and second copies of play logged in two reports. Without Benediction the three readings are the same number.
+The refunds that fit no reading follow a Seal of Justice or Seal of Martyrdom, or fit 90% of another seal's cost, a seal
+cast the log does not show.
 
 | Sanctified Judgement | Benediction | Refunds | Cut taken off | Base cost | Cut added on |
 | -------------------- | ----------- | ------: | ------------: | --------: | -----------: |

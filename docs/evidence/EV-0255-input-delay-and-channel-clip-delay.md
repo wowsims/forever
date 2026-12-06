@@ -17,7 +17,7 @@ and A's hardcast end. The GCD is the nominal 1.5 s or 1 s scaled by the haste th
 show in the run. A gap is left out when the player lacked the resource for B, moved over 1 yd, changed target, a cast
 was cancelled, someone died or the fight changed between the two, or the gap ran over 1 s. Each player gives at most
 400 gaps per spec. Of 795,566 gaps, 69% are under 50 ms: queued casts. The numbers below leave those out, since the sim
-starts a queued cast at the GCD's end with no delay; the rest still holds some deliberate waits, so a reaction runs a
+starts a queued cast at the GCD's end with no delay. The rest still holds some deliberate waits, so a reaction runs a
 little faster than these gaps. A player's quarter is ranked by the player's own median gap among the players of the
 spec with 30 gaps or more, which picks the players these numbers favour, so the fastest quarter reads as a floor.
 
@@ -67,7 +67,7 @@ The top tenth of players by DPS react about as fast as all players, apart from S
 Demonology warlocks (114 ms).
 
 A channel's clip delay is the next cast's start minus the later of the channel's last tick and its start plus the GCD.
-The ticks are the channel's damage or heal events; the aura's removal is not used as the end, since the next cast often
+The ticks are the channel's damage or heal events. The aura's removal is not used as the end, since the next cast often
 removes a Volley or Blizzard aura early. Channels that ran every tick, gaps from 0 to 1,000 ms, in ms:
 
 | Channel   | Channels | p10 | p25 | Median | Mean | p75 | p90 |
@@ -80,4 +80,4 @@ removes a Volley or Blizzard aura early. Channels that ran every tick, gaps from
 Volley, Blizzard and Hurricane read as an upper bound, since their last tick can come before the channel's end. Arcane
 Missiles logs no channel start, so it gives no number. 14% of Mind Flays lose their last tick to a next cast about
 60 ms before it. A channel cut before its last tick is cut anywhere in the tick, a median 430 to 550 ms after the tick
-for 1 s ticks; the sim cuts a channel through the rotation's condition, which this delay does not cover.
+for 1 s ticks. The sim cuts a channel through the rotation's condition, which this delay does not cover.

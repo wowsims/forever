@@ -34,7 +34,7 @@ takes.
 
 ## Ticks that ignore armor
 
-Share each spell's ticks lose, by white-swing share. The two rows below are the warrior's Rend pairs' own; the other
+Share each spell's ticks lose, by white-swing share. The two rows below are the warrior's Rend pairs' own. The other
 spells' pairs differ from them by 2 points at most.
 
 | Spell            |  Pairs | w 0.1 | w 0.2 | w 0.3 | w 0.4 | w 0.5 | w 0.6 |
@@ -72,7 +72,7 @@ white-swing share is worked back from the tenth the count printed to three place
 | Bigger Rock to the Face, Rock to the Face        |                       |                        | bleed                    | the whole                     |
 
 No count here measures Flesh Piercer's Rend 18078, whose ticks are too small for a tenth of the armor to show, or
-Gutwrencher's Rend 1294426, in no report after 2026-11-21; both are bleeds in no class family that set only
+Gutwrencher's Rend 1294426, in no report after 2026-11-21. Both are bleeds in no class family that set only
 Attributes[0] 0x40000. Nor does it measure the hunter's Lacerate 24118 to 24120 and 1299332, in no report, which sets
 only that bit in a class family, Loose Clearcutter Blade 1310167, which sets neither bit, or Death Mark and Lacerating
 Strikes, whose payouts already met armor and skip it.
@@ -114,7 +114,7 @@ share the ticks lose, then what a tenth of the armor takes at that w, in percent
 | Bloodmail 1299739 (Bloodmail Regalia set)       |  4,956 |      13 |   69.7% |  1.1 / 1.1 |  1.9 / 2.4 |  3.9 / 4.1 |  5.2 / 6.3 |  5.8 / 9.1 | 12.9 / 13.0 |
 
 What the weapon Rends still lose falls on single mobs whose damage taken has a rule of its own (Twilight Lieutenant,
-Scarlet Guardsman and Defender, Razorfen Defender, Quilguard Champion, Scholomance Acolyte); the same players' other
+Scarlet Guardsman and Defender, Razorfen Defender, Quilguard Champion, Scholomance Acolyte). The same players' other
 targets read none.
 
 The streams with armor give each damage event the target's armor A. A tick counts when it is a normal hit with no

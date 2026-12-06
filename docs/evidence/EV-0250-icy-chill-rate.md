@@ -33,11 +33,11 @@ each:
 Shield Slam, Shield Bash, Thunder Clap, Volley, Iceblade Hacker's strike 1298414 and Blade Flurry roll nothing. Killing
 blows, Execute, Mutilate, Judgement of Command, Mocking Blow and Mongoose Bite are left out, with every proc from 20 ms
 before them to 50 ms after and the hits within 20 ms (EV-0153, EV-0155). A proc is a Chilled event from the wearer:
-applied, refreshed on a target that still had it, or resisted or immune; events on one target within 50 ms are one
-proc. A report's repeated events count once. Intervals are a 2,000-draw bootstrap over wearers.
+applied, refreshed on a target that still had it, or resisted or immune. Events on one target within 50 ms are one proc.
+A report's repeated events count once. Intervals are a 2,000-draw bootstrap over wearers.
 
 Left out: two dual-wielding rogues whose swings do not split, two players with no gear logged, and 21 procs while the
-logged gear held no Icy Chill (out-of-date gear records; no other game files row grants Chilled 1307019, the only other
+logged gear held no Icy Chill (out-of-date gear records. No other game files row grants Chilled 1307019, the only other
 spell that triggers 20005).
 
 ## Rates
@@ -59,7 +59,7 @@ left out.
 
 A lone white swing has no other event of the wearer within 150 ms either side and a proc on its target from 10 ms
 before to 100 ms after (local log left out). Lone Sunder Armor and Rend landings proc 20 times in 753 (2.66 %, 5
-warriors) against 3.07 % for the lone white swings, so debuff-only landings roll it; with them left out the classes
+warriors) against 3.07 % for the lone white swings, so debuff-only landings roll it. With them left out, the classes
 other than paladins read 1.05 [0.92, 1.14].
 
 Weapons from 1.6 s to 3.7 s do not tell procs per minute from a flat chance per hit: the log-likelihood of the PPM fit
@@ -101,15 +101,15 @@ less the flat fit (3.33 % a hit), each at its best value, is +8.4 [−2.6, +21.1
 | `CBTj7x6P3NtZkQV4` | 12-02 | Warrior | Argent Avenger 13246 (2.2 s, main hand)            |    20 |   878 | 422, 177, 279, 0, 0                        | 0.62 |
 
 Five of the rogue runs are one player's (the five with Katerina's Shanker), as are the
-two Scaleguard Scimitar runs; the bootstrap draws each player as one wearer.
+two Scaleguard Scimitar runs. The bootstrap draws each player as one wearer.
 
 ## The local log
 
 The same paladin's local log, counted by EV-0228's method on Σ(1.8 s ÷ 60) of the landed main-hand white swings
 (Reckoning's extra swings among them), Holy Strikes, Windfury Totem hits and Seal of Fury's hits, gives 147 procs over
-4,869 rolls (2,258, 1,969, 347, 295), 1.01 [0.86, 1.18] PPM, and 1.69 [1.44, 1.98] with Seal of Fury's hits left out.
-A proc there is applied (124), refreshed on a target that still had it (17), or resisted or immune (6); 56 killing
-blows and 1 proc are dropped (EV-0153). Its Warcraft Logs report `Wc6Zd1nbBAXMkzaF`, counted by the method above,
-gives 142 procs over 4,881 rolls, 0.97 (the row above); the two counts have not been reconciled. Special attacks roll
-it: 9 procs land on a Holy Strike's target within 50 ms of the strike and 13 within 50 ms of a Windfury Totem hit, with
-no other rolling hit between.
+4,869 rolls (2,258, 1,969, 347, 295), 1.01 [0.86, 1.18] PPM, and 1.69 [1.44, 1.98] with Seal of Fury's hits left out. A
+proc there is applied (124), refreshed on a target that still had it (17), or resisted or immune (6). 56 killing blows
+and 1 proc are dropped (EV-0153). Its Warcraft Logs report `Wc6Zd1nbBAXMkzaF`, counted by the method above, gives 142
+procs over 4,881 rolls, 0.97 (the row above). The two counts have not been reconciled. Special attacks roll it: 9 procs
+land on a Holy Strike's target within 50 ms of the strike and 13 within 50 ms of a Windfury Totem hit, with no other
+rolling hit between.

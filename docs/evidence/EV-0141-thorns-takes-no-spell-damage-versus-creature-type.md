@@ -19,9 +19,9 @@
 
 The druid's logs carry no creature type, so a target counts as a Humanoid by its Insect Swarm rank 4 ticks: per target
 name and level, the most common offset of a tick's base amount from floor((25 + 0.158 × spell power) × the druid's
-multipliers), with spell power read from the druid's own log field, which leaves the clasp out. Most targets read 0,
-and 38 target cells read +2, the share 10 spell power gives a tick there. For each row kind the extra spell power every
-hit on those targets allows is the intersection of the intervals its base amount allows; the same intersection on the
+multipliers), with spell power read from the druid's own log field, which leaves the clasp out. Most targets read 0, and
+38 target cells read +2, the share 10 spell power gives a tick there. For each row kind, the extra spell power every hit
+on those targets allows is the intersection of the intervals its base amount allows. The same intersection on the
 targets reading 0 is the control. A tick or a Thorns hit fits a reading when floor((row amount + coefficient × (spell
 power + extra)) × multipliers) equals its base amount, which is the amount before a crit. Thorns rank 6 is 18 + 0.06 ×
 spell power.
@@ -38,12 +38,12 @@ spell power.
 | Thorns rank 6                   |  313 | −1.25 to 1.32                    |      313 |       100 |
 
 On the targets reading 0 the intervals hold 0 and leave out 10: Moonfire rank 9 ticks −0.50 to 2.47 (727 hits),
-Hurricane rank 2 −0.08 to 0.78 (1,173), Thorns rank 6 −0.39 to 1.32 (568). Insect Swarm's interval there is empty
-(1,147 ticks): no single extra value fits every tick. One Thorns hit adds 0.6 for 10 spell power
-before the multipliers and the floor, so a single hit often fits both readings; the 313 hits together leave no room for
-the bonus. No Thorns rank 5 hit landed on a target reading +2. Direct hits agree: Wrath rank 8 non-crits on the +2 targets
-read 1.0241 ± 0.0033 of the expected amount at the logged spell power and 1.0006 ± 0.0033 with 10 more (197 hits),
-Starfire rank 5 1.0189 and 1.0035 (105).
+Hurricane rank 2 −0.08 to 0.78 (1,173), Thorns rank 6 −0.39 to 1.32 (568). Insect Swarm's interval there is empty (1,147
+ticks): no single extra value fits every tick. One Thorns hit adds 0.6 for 10 spell power before the multipliers and the
+floor, so a single hit often fits both readings. The 313 hits together leave no room for the bonus. No Thorns rank 5 hit
+landed on a target reading +2. Direct hits agree: Wrath rank 8 non-crits on the +2 targets read 1.0241 ± 0.0033 of the
+expected amount at the logged spell power and 1.0006 ± 0.0033 with 10 more (197 hits). Starfire rank 5 reads 1.0189 and
+1.0035 (105).
 
 ## Shaman
 
@@ -55,7 +55,7 @@ clasp went on read 1.00 of the expected amount.
 ## Paladin
 
 The paladin's own Retribution Aura hits fit floor(20 + 0.06 × spell power) at the logged spell power. On Humanoids, 5 of
-the 206 hits where +0 and +10 spell power predict different amounts fit +10 (2.4%, 95% interval 1.0 to 5.6%); on Undead,
+the 206 hits where +0 and +10 spell power predict different amounts fit +10 (2.4%, 95% interval 1.0 to 5.6%). On Undead,
 the control, 9 of 750 do. On the same targets in the same log, Consecration's spell power ticks fit +10 on 266 of 266
-discriminating ticks and Holy Shield 1239570 on 168 of 168, so the clasp counts there and the targets are Humanoids.
-Creature types come from the NPC tooltips, since the game files list only companions.
+discriminating ticks. Holy Shield 1239570 fits +10 on 168 of 168, so the clasp counts there and the targets are
+Humanoids. Creature types come from the NPC tooltips, since the game files list only companions.

@@ -70,11 +70,11 @@ Hurricane 178 of 401 (183.9).
 
 - Count: §Count of the 2026-11-19 to 2026-11-27 reports (the Engulfing Shadows line)
 
-Five rules were written down before the held-out streams were fetched: an aura or an interrupt on the target only; that,
-or E_DUMMY or E_SCRIPT_EFFECT on any target; the same on an enemy target only; any non-aura, non-damage effect; and any
+Five rules were written down before the held-out streams were fetched: an aura or an interrupt on the target only. That,
+or E_DUMMY or E_SCRIPT_EFFECT on any target. The same on an enemy target only. Any non-aura, non-damage effect. And any
 non-damage effect at all. Each tested spell needs at least 8 landed hits on pairs with a share. Shares are the caster's
-own control nukes on the same mob and school in the same report; Ice Lance takes the caster's own Frostbolt RESIST rate on
-the mob, since every other frost spell a mage casts is binary. Mobs whose resistance comes in windows are left out.
+own control nukes on the same mob and school in the same report. Ice Lance takes the caster's own Frostbolt RESIST rate
+on the mob, since every other frost spell a mage casts is binary. Mobs whose resistance comes in windows are left out.
 
 | Spell (row beside the damage)                                             | Landed with a partial (expected at the share) | Full RESIST over the share |
 | ------------------------------------------------------------------------- | --------------------------------------------- | -------------------------- |
@@ -94,7 +94,7 @@ the mob, since every other frost spell a mage casts is binary. Mobs whose resist
 
 The plain nukes stay partial and never resist whole: Arcane Explosion 15,065 of 16,264 with a partial and RESIST 0 of
 16,264, Searing Pain 2,177 of 2,208 and 0 of 2,208, Lightning Bolt 770 of 774 and 0 of 774, Shadow Bolt 196 of 200 and 0
-of 200, Fireball 246 of 272 and 0 of 272; likewise Scorch, Soul Fire, Mind Blast, Chain Lightning, Arcane Missiles and
+of 200, Fireball 246 of 272 and 0 of 272. Likewise Scorch, Soul Fire, Mind Blast, Chain Lightning, Arcane Missiles and
 Fire Nova. In the first pass, Mind Flay 87 of 205 casts (99.3), Earth Shock and Frost Shock 133
 of 355 (149.4) and Bane of Agony 10 of 37 (12.0). Gahz'rilla Fang's 3742 showed 0 of 22 landed with a partial and RESIST
 10 of 32 (16.0).
@@ -157,7 +157,7 @@ Flamestrike's cast 0 of 1,236 at their fixed-modifier rate against the hit befor
 Shadow Bolt takes the bonus: warlocks without gear piercing took none in 212 hits. Improved Shadow Bolt's Shadow
 Vulnerability (17794) is in the logged amount and not in the hit before resists. Until 2026-11-23 15:45 UTC, where
 §Count of the 2026-11-19 to 2026-11-23 reports ends, 16.7% and 36.0% of the warlocks' direct Shadow hits inside its
-windows log at 1.2 and 1.32 times the hit before resists (of 1,045 hits, against 2.0% and 1.1% outside); after it, 25.0%
+windows log at 1.2 and 1.32 times the hit before resists (of 1,045 hits, against 2.0% and 1.1% outside). After it, 25.0%
 and 39.3% of 336. With the windows' hits kept in the medians, Shadow Bolts inside a window read 2.24 times E before that
 time (116 of 501, E 51.8) and 2.28 after (40 of 168, E 17.5). With the windows' hits left out before the count, as
 §Count of the 2026-11-07 to 2026-11-24 reports does, Shadow Bolts outside the windows read 0.98 of E before (455 of
@@ -191,7 +191,7 @@ states no class mask, so the source does not pick the spells.
 - Count: §Count of the 2026-11-19 to 2026-11-23 reports
 - Count: §Count of the 2026-11-27 test (one mage at 5 and 6 piercing, level 60)
 
-A caster's gear piercing p at level L makes the share s = p / (p + 8L + 19). Under 1% it gives no bonus; from 1% the
+A caster's gear piercing p at level L makes the share s = p / (p + 8L + 19). Under 1% it gives no bonus. From 1% the
 bonus lands on about 7.5·s of hits, with no rounding. The rows are the hits of casters other than mages.
 
 | Share s              | Hits   | With a bonus       | 7.5·s  |
@@ -207,10 +207,10 @@ bonus lands on about 7.5·s of hits, with no rounding. The rows are the hits of 
 | 2.50–3.00%           | 1,710  | 18.77%             | 19.44% |
 
 The rate climbs inside 1 to 2%, where a share rounded to whole percent would stay at 7.5%, so the share is not rounded.
-The cut is no whole number of piercing points either: 5 piercing gives the bonus at levels 52, 56 and 57 (s 1.14%, 1.06%,
-1.04%; 9.58%, 5.99% and 2.95% of hits, one priest each) and not at level 60 (s 0.992%: 0.64% [0.49, 0.83] over 20
-casters), and 4 gives it at level 40 (3.64% [1.93, 6.78], 2 casters) and not from level 50 to 60. The cut lies between
-s 0.992% and about 1.04%, so at level 60 between 5 and 6 piercing: one mage without Arcane Subtlety took no bonus in 265
+The cut is no whole number of piercing points either: 5 piercing gives the bonus at levels 52, 56 and 57 (s 1.14%,
+1.06%, 1.04%. 9.58%, 5.99% and 2.95% of hits, one priest each) and not at level 60 (s 0.992%: 0.64% [0.49, 0.83] over 20
+casters), and 4 gives it at level 40 (3.64% [1.93, 6.78], 2 casters) and not from level 50 to 60. The cut lies between s
+0.992% and about 1.04%, so at level 60 between 5 and 6 piercing: one mage without Arcane Subtlety took no bonus in 265
 hits at 5 (s 0.992%) and 17 in 231 at 6 (s 1.188%, 20.6 at 7.5·s). Between 1.00 and 1.05% casters read both ways: 3
 casters other than mages took it on 2.97% [1.86, 4.71] of 572 hits, and 2 mages without the talent on 0 of 817 [0,
 0.47%].
@@ -244,11 +244,11 @@ Shamans without gear piercing read 201 of 63,498 on Magma Totem and 6 of 4,088 o
 
 - Count: §Count of the 2026-11-07 to 2026-11-24 reports
 
-E is 7.5·s summed over the hits at a share of 1% or more, and the floor is the bonus rate of casters of the class without
-gear piercing on the same spell and reading. The median reading is that of §Count of the 2026-11-19 to 2026-11-21
-reports; the spell median is the median of the caster's hits of the same spell in the report. The hits needed are those
-for which a count separates the bonus from the floor at P 0.01 on each side, at the row's mean share and the median
-reading's floor.
+E is 7.5·s summed over the hits at a share of 1% or more, and the floor is the bonus rate of casters of the class
+without gear piercing on the same spell and reading. The median reading is that of §Count of the 2026-11-19 to
+2026-11-21 reports. The spell median is the median of the caster's hits of the same spell in the report. The hits needed
+are those for which a count separates the bonus from the floor at P 0.01 on each side, at the row's mean share and the
+median reading's floor.
 
 | Row                                       | Reading        | With a piercing bonus (E), +10% : +20%                                                  | Result                                                              |
 | ----------------------------------------- | -------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
@@ -289,9 +289,10 @@ on the spell-median reading, where the same hunters' Arcane Shots read 161 of 1,
 
 Each line but the Corruption one takes landed ticks or hits on pairs of caster and mob with a ≥ 0.1, and a is the
 caster's own share on the mob from control nukes of the school, else the share of every caster in the report, else the
-mob's share over every live-realm report; Drain Life's RESIST count uses the mob's share alone. The tick lines take ticks of at least 10 damage before the resist. The Corruption line
-needs no share: it sets each warlock's Drain Life ticks against that warlock's Corruption ticks on the same mob in the
-same report, over ticks of any size. Expected counts are at a tenth of a and at a.
+mob's share over every live-realm report. Drain Life's RESIST count uses the mob's share alone. The tick lines take
+ticks of at least 10 damage before the resist. The Corruption line needs no share: it sets each warlock's Drain Life
+ticks against that warlock's Corruption ticks on the same mob in the same report, over ticks of any size. Expected
+counts are at a tenth of a and at a.
 
 | Hits                         | With a partial resist (at a tenth, at the full share)                                                                                                                                                                  | Resisted share over the target's a |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
@@ -310,7 +311,7 @@ is set per spell. Mind Flay (above) and Drain Soul are binary (Drain Soul 0 part
 - Count: §Count of the 2026-11-19 to 2026-11-21 reports
 
 Every partial resist on a landed hit with 50 or more damage before the resist lands on a 10% step up to 70% or on
-exactly 75%; none lies between steps or above 75%.
+exactly 75%. None lies between steps or above 75%.
 
 | Step        | 10%   | 20%   | 30%   | 40%   | 50%   | 60%   | 70% | 75% |
 | ----------- | ----- | ----- | ----- | ----- | ----- | ----- | --- | --- |
@@ -333,9 +334,9 @@ exactly 75%; none lies between steps or above 75%.
 The resist counts run this file's Method again. Spell Piercing: WCL logs no negative resisted amount, so a bonus is a
 normal hit with nothing resisted whose damage is 1.1, 1.2 or 1.3 times the damage before resists (within 2%). A mage
 counts as piercing when 12% or more of at least 40 hits of its nukes that roll the partial (Arcane Explosion, Arcane
-Missiles, Arcane Blast, Fire Blast, Blizzard, Fireball, Scorch, Pyroblast) take a bonus, a fifth of them or more at 20%;
+Missiles, Arcane Blast, Fire Blast, Blizzard, Fireball, Scorch, Pyroblast) take a bonus, a fifth of them or more at 20%.
 65 mages. Talents and debuffs put a fixed +10% or +20% on whole spells, so the other classes' hits are read against the
-median of the same caster's other hits on the same target and school within 10 seconds, which cancels such a modifier;
+median of the same caster's other hits on the same target and school within 10 seconds, which cancels such a modifier.
 Stormstrike's +20% on Nature survives that on Earth Shock, which is read on its +10% bonuses alone.
 
 Damage shields took no partial resist in 20,414 hits. The nukes with 50 or more hits on pairs with a ≥ 0.1 (Arcane
@@ -356,7 +357,7 @@ Scripts and tables: `forever-resist-hotfix-114309-1121` (RESULTS.md, `tables/`).
 
 Spell Piercing shows in the combat log as a negative resisted amount. The mobs took no partial resist from any of the
 warlock's 858 ticks, so they have no Shadow resistance. Expected counts take the average share −11 / (11 + 8 × 60 + 19)
-= −0.0216 and the triangle's 7.5 × 0.0216 = 16.2% chance of a bonus at the full share; a tenth of the piercing rounded
+= −0.0216 and the triangle's 7.5 × 0.0216 = 16.2% chance of a bonus at the full share. A tenth of the piercing rounded
 down to whole points is 1 point, 1.5% of ticks.
 
 ## Count of the 2026-11-19 to 2026-11-23 reports
@@ -372,13 +373,13 @@ down to whole points is 1 point, 1.5% of ticks.
 - Pull request: #1189
 
 The Spell Piercing count runs as in §Count of the 2026-11-19 to 2026-11-21 reports, within 2.5% where that count took
-2%: a bonus is a normal hit with nothing resisted, 50 or more damage before resists, at 1.1, 1.2 or 1.3 times the median of the same
-caster's other same-school hits on the same mob within 10 seconds. Only mobs with no resistance in the school count:
-every caster's plain direct hits of that school on the mob show 3% or fewer partial resists over 10 or more hits. Each
-hit takes the gear piercing of its own fight from CombatantInfo, and the caster's level is its talent points plus 9.
-Mages are counted apart by their Arcane Subtlety rank. A caster counts as having piercing when 5% or more of at least 30
-of its reference hits take a bonus, 40 to 90% of them at +10% and at least one at +20%; its reference rate is that
-share. Casters logged twice count once. Intervals are Wilson 95%.
+2%: a bonus is a normal hit with nothing resisted, 50 or more damage before resists, at 1.1, 1.2 or 1.3 times the median
+of the same caster's other same-school hits on the same mob within 10 seconds. Only mobs with no resistance in the
+school count: every caster's plain direct hits of that school on the mob show 3% or fewer partial resists over 10 or
+more hits. Each hit takes the gear piercing of its own fight from CombatantInfo, and the caster's level is its talent
+points plus 9. Mages are counted apart by their Arcane Subtlety rank. A caster counts as having piercing when 5% or more
+of at least 30 of its reference hits take a bonus, 40 to 90% of them at +10% and at least one at +20%. Its reference
+rate is that share. Casters logged twice count once. Intervals are Wilson 95%.
 
 Scripts and tables: `forever-piercing-rule-rows-1123` (`tables/edge.txt`, `tables/mage.txt`, `tables/tables.txt`,
 `tables/resist.txt`).
@@ -460,15 +461,15 @@ bonus at the full share: 9 of 162 at 6 piercing (14.4 at 7.5·s), where a tenth 
 - Pull request: #1267
 
 The Spell Piercing reading is EV-0092's: the median reading, with E from each caster's own rate on its class's other
-spells and the line's own spell left out; druids' are Wrath, Starfire, Moonfire's hit and Insect Swarm's ticks. The
+spells and the line's own spell left out. Druids' are Wrath, Starfire, Moonfire's hit and Insect Swarm's ticks. The
 mages' floor is the rate of mages whose rate on those spells is under 4% over 40 or more hits. Mages are read on the
 median here, where §Count of the 2026-11-19 to 2026-11-21 reports read them against the hit before resists: on this
 count's wider set of mages that reading puts Frostbolt at 1.22 of E, and 4.4% of the Frostbolts of mages without
 piercing at a bonus. Engulfing Shadows alone is read against the hit before resists, since a mage has no other Shadow
-spell to set a median; E is each mage's own rate on its reference spells.
+spell to set a median. E is each mage's own rate on its reference spells.
 
 The resist count runs this file's Method, on pairs whose share comes from the wearer's own control nukes on the mob or
-else from every caster's in the report; with the mob's share over every report as a third source, 0 of 58 landed hits
+else from every caster's in the report. With the mob's share over every report as a third source, 0 of 58 landed hits
 take a partial (58.0 for a plain nuke) and 41 of 99 casts resist whole (39.8).
 
 Scripts and tables: `forever-piercing-posthotfix-1127` (RESULTS.md, `tables/analyze.txt`,

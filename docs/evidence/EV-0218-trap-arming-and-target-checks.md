@@ -14,8 +14,8 @@
 
 One reading is one placement: from the hunter's cast of a trap's placement spell, which logs the trap's creation at the
 same timestamp, to the first event of that trap's effect. That is Explosive Trap's first hit that is not a tick, of any
-outcome; Immolation and Freezing Trap's first debuff or miss; Ice Trap's first debuff. Nothing counts past the next
-placement of the same trap or 60 s. The trap lies at the hunter's position on the cast.
+outcome. For Immolation and Freezing Trap, it is the first debuff or miss. For Ice Trap, it is the first debuff. Nothing
+counts past the next placement of the same trap or 60 s. The trap lies at the hunter's position on the cast.
 
 A placement counts only when the trap's first target was within 4 yards of the trap at the placement, by its last
 position logged at most 1.5 s before the cast, and had moved less than 1 yard by the hit. Such a trap waited on no

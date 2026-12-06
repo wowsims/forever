@@ -25,5 +25,5 @@ are told apart by their damage less the attack power part (Otsu's split). The in
 | two daggers 1.8     | main-hand ability |         50 | 1.01 [0.99, 1.03]                 |
 
 The off-hand weapon's full damage, its average plus the same attack power part over its own speed, would read about
-0.88 against the main-hand swing with the dagger and axe, so that pair settles the claim; with the two daggers it would
+0.88 against the main-hand swing with the dagger and axe, so that pair settles the claim. With the two daggers it would
 read about 0.95, inside the Shank row's interval.

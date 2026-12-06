@@ -20,13 +20,17 @@
 The game files state no rate: 17352 has no proc row, and the item's chance-on-hit effect names it.
 
 5,000 procs on 128,616 rolling hits, 62 wearers, 92 runs, in the main hand or the off hand: all hits 1.06 [1.02, 1.09].
-The rate is all hits, which the one-hand white rate and the specials rate agree with. One-hand white: 1.03 [0.92, 1.13],
-615 procs on 16,253 lone units, 13 wearers. Dual-wield white: 0.92 [0.85, 0.98], 744 procs on 22,074 lone units, 51
-wearers. Specials: 1.07 [0.97, 1.14], 432 procs on 11,057 lone units, 33 wearers. Two-roll abilities, priced as one
-roll: 1.78, 19 procs on 291 lone units. Direct: window [-20, 100] ms, median -1 ms, 98th percentile 0 ms, 1,215 isolated
-hits. Dropping the swapped stretches (138 active minutes, 3% of hits, in 14 runs) moved the read from 1.03 to 1.06. By
-report date: before 2026-11-18 1.08 (1,354 procs); from 2026-11-18 to push 114313 1.05 (3,646 procs). Reports from
-2026-11-14 to 2026-11-20.
+The rate is all hits. The one-hand white rate and the specials rate agree with it.
+
+- One-hand white: 1.03 [0.92, 1.13], 615 procs on 16,253 lone units, 13 wearers.
+- Dual-wield white: 0.92 [0.85, 0.98], 744 procs on 22,074 lone units, 51 wearers.
+- Specials: 1.07 [0.97, 1.14], 432 procs on 11,057 lone units, 33 wearers.
+- Two-roll abilities, priced as one roll: 1.78, 19 procs on 291 lone units.
+- Direct: window [-20, 100] ms, median -1 ms, 98th percentile 0 ms, 1,215 isolated hits.
+
+Dropping the swapped stretches (138 active minutes, 3% of hits, in 14 runs) moved the read from 1.03 to 1.06. By report
+date, before 2026-11-18 reads 1.08 (1,354 procs), and from 2026-11-18 to push 114313 reads 1.05 (3,646 procs). The
+reports run from 2026-11-14 to 2026-11-20.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
@@ -55,19 +59,19 @@ Z6Xm92K3zgfrqM84 1-4, 6-12; Zk1Gh4WA7KJDaMf2 1-2; ZRhnvMANGJDy1kBj 1; Zvr84V1Y3G
 
 ## Argent Defender
 
-17350 states a ProcChance of 100, a ProcTypeMask of 0x28 (melee hits taken) and a 20 s ProcCategoryRecovery, and its
-tooltip says "Has a chance when struck in combat"; its second effect, a dummy of 2, is the tooltip's "Undead that
-strike you are 2 times as likely". The 100 in the column is not the chance.
+17350 states a ProcChance of 100, a ProcTypeMask of 0x28 (melee hits taken) and a 20 s ProcCategoryRecovery. Its tooltip
+says "Has a chance when struck in combat". Its second effect, a dummy of 2, is the tooltip's "Undead that strike you are
+2 times as likely". The 100 in the column is not the chance.
 
 A trial is a melee hit the wearer takes outside the cooldown that deals damage after block and absorb: a white swing,
 a school-melee swing (logged as ability -64 or -16) or a melee special. Partial blocks count. A fight counts unless
-its combatant info lists gear without the shield; a fight with no gear record counts. The cooldown runs from the hit
+its combatant info lists gear without the shield. A fight with no gear record counts. The cooldown runs from the hit
 a proc is credited to.
 
 Each 17351 application logs 0 to 33 ms after the hit that rolled it (median 9 ms, 8 at 0 ms). A proc goes to the last
-landed melee hit in the 60 ms before it, and all 86 have one. Seven windows held hits from more than one attacker, two
-of them with a different speed or creature type; crediting the earliest moves nothing past the third decimal. The
-shortest gap between two procs is 20.76 s, and 806 hits inside a cooldown drew none.
+landed melee hit in the 60 ms before it, and all 86 have one. Seven windows held hits from more than one attacker. Two
+of them had a different speed or creature type. Crediting the earliest hit moves nothing past the third decimal. The
+shortest gap between two procs is 20.76 s. 806 hits inside a cooldown drew none.
 
 | Wearer  | Dungeons                     | Procs | Trials | From Undead |
 | ------- | ---------------------------- | ----- | ------ | ----------- |
@@ -90,26 +94,26 @@ What rolls, outside the cooldown:
 | Melee misses, dodges, parries and immunes      | 0 / 2,623    | 0    |
 | Spells, ranged hits and other non-melee damage | 0 / 985      | 0    |
 
-Counted as trials, the 554 hits blocked or absorbed whole that the models see would draw 9.6 procs (P ≈ 1e-4).
-Partial blocks proc at about 0.6 times the rate of unblocked hits (Mantel-Haenszel odds ratio 0.57 within wearer and
-attacker, p ≈ 0.03), for no reason found; they stay in the trials.
+Counted as trials, the 554 hits blocked or absorbed whole that the models see would draw 9.6 procs (P ≈ 1e-4). Partial
+blocks proc at about 0.6 times the rate of unblocked hits. The Mantel-Haenszel odds ratio is 0.57 within wearer and
+attacker, p ≈ 0.03. No reason is found. The partial blocks stay in the trials.
 
 ### Attackers
 
-Creature types come from Wowhead's classic NPC data for 191 NPCs, since the Forever pages could not be read; every
-trial NPC has the same type in all three data environments read. An attacker's speed is its time between its own
-swings at the wearer, measured from the logs: the mode of the gaps between its swings, refined to the median of the
-gaps within 12% of it, with swings 100 ms apart merged as extra attacks. 81 of the 106 NPCs with a clean speed swing
-every 2.0 s. Swings within 30 s of the warrior's Thunder Clap slow from 2.0 to 2.4 s and are left out of the speeds.
-16 NPCs dual-wield, told apart by hits that alternate high and low and by gap pairs that sum to one hand's speed.
-The 48 trials whose attacker has no speed, one proc among them, are left out of the wearer table's trials and every
-fit; the wearer table's procs and the table of what rolls count them.
+Creature types come from Wowhead's classic NPC data for 191 NPCs, since the Forever pages could not be read. Every trial
+NPC has the same type in all three data environments read. Measure an attacker's speed from the logs as its time between
+its own swings at the wearer. Take the mode of the gaps between its swings, refined to the median of the gaps within 12%
+of it. Merge swings 100 ms apart as extra attacks. 81 of the 106 NPCs with a clean speed swing every 2.0 s. Swings
+within 30 s of the warrior's Thunder Clap slow from 2.0 to 2.4 s and are left out of the speeds. 16 NPCs dual-wield,
+told apart by hits that alternate high and low and by gap pairs that sum to one hand's speed. Leave out the 48 trials
+whose attacker has no speed, one proc among them, from the wearer table's trials and every fit. The wearer table's procs
+and the table of what rolls count them.
 
 ### Fits
 
 Each model is fitted by maximum likelihood over the trials: chance = c × speed^β × k^u, with u marking an Undead
 attacker. Flat is β = 0 and procs per minute β = 1, with PPM = 60c. Intervals are profile-likelihood 95% intervals.
-Speed is per hand here; a dual wielder's per-swing gap is below.
+Speed is per hand here. A dual wielder's per-swing gap is below.
 
 | Model          | logL    | AIC    | Estimate [95%]                            |
 | -------------- | ------- | ------ | ----------------------------------------- |
@@ -151,19 +155,19 @@ Expected procs under each fitted model, k = 2:
 
 ### What neither model explains
 
-- Dual-wielding attackers drew 2 procs in 689 trials. Flat expects 14.0 (P ≤ 1e-4), procs per minute on each hand's
-  speed 12.6 (P = 3e-4), and procs per minute on the attacker's per-swing gap 6.8 (P = 0.03). The last reading fits best
-  of the speed models (β = 1.43 [0.62, 2.40], logL 6.4 above flat), so the speed that matters is the attacker's time
-  between its own swings. The shortfall holds at every damage size and every density of incoming hits.
+- Dual-wielding attackers drew 2 procs in 689 trials. Flat expects 14.0 (P ≤ 1e-4). Procs per minute on each hand's
+  speed expects 12.6 (P = 3e-4). Procs per minute on the attacker's per-swing gap expects 6.8 (P = 0.03). The last
+  reading fits best of the speed models (β = 1.43 [0.62, 2.40], logL 6.4 above flat). So the speed that matters is the
+  attacker's time between its own swings. The shortfall holds at every damage size and every density of incoming hits.
 - The chance per hit falls as more attackers hit the wearer: 2.75% with one attacker in the 5 s before the hit, 1.54%
-  with two, 1.32% with three and 1.17% with four or more. As n^η it fits η = -0.50 [-0.90, -0.12] with speed in the
+  with two, 1.32% with three and 1.17% with four or more. As n^η, it fits η = -0.50 [-0.90, -0.12] with speed in the
   model, and -0.35 [-0.78, 0.08] within trash. The time since the wearer's previous hit hardly matters (δ = 0.15 [0.00,
-  0.30]), which rules out a cap on the wearer's procs per minute. The cause is open.
+  0.30]). That rules out a cap on the wearer's procs per minute. The cause is open.
 - Per-wearer rates against one pooled rate give p ≈ 0.11 (flat) and 0.22 (procs per minute). The wearers' own weapon
   speeds run against their rates, which rules out the wearer's swing speed.
 
-The owner rules 0.5 procs per minute on the attacker's swing interval, from the pooled fit, with the Undead factor of
-2 the row states and the 20 s cooldown.
+The owner rules 0.5 procs per minute on the attacker's swing interval, from the pooled fit. The rule keeps the Undead
+factor of 2 the row states, and the 20 s cooldown.
 
 ## Count of the 2026-11-06 to 2026-11-21 reports
 

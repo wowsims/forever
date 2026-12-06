@@ -37,7 +37,7 @@ pulse's reach would explain them, which the logs cannot confirm.
 
 The pulses at the end land 39.989 to 40.017 s after the summon, and 19.927 to 20.017 s for the 20 s drops. On the
 2026-11-19 log the first pulse lands 2.0053 s [2.0041, 2.0064] after the summon (125 drops) and each next one 1.9999 s
-[1.9995, 2.0004] after the last (1,205 gaps under 2.5 s; the 45 longer gaps had no target in reach).
+[1.9995, 2.0004] after the last (1,205 gaps under 2.5 s. The 45 longer gaps had no target in reach).
 
 ## Base attributes
 

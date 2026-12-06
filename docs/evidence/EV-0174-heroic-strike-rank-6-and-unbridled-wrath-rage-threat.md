@@ -11,7 +11,7 @@
 
 The method is EV-0043's, run per log, with each login that can carry a new hotfix starting its own stretch. The solo
 fit takes 490 fights and 4,725 windows, the party fit 624 fights and 5,394 windows. Seven stretches read every rage
-source and heal at a half (one at a third) while damage and flat terms stay whole; six of them open after a Cozy
+source and heal at a half (one at a third) while damage and flat terms stay whole. Six of them open after a Cozy
 Sleeping Bag is put down (Unroll Bag 429961) and last until the next login, and the fit splits those sources by the
 units counted there.
 

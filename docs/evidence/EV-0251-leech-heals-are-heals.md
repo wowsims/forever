@@ -25,7 +25,7 @@ Direct leeches log `SPELL_DAMAGE` and a self `SPELL_HEAL`. Periodic leeches log 
 `SPELL_HEAL`, never `SPELL_PERIODIC_HEAL`. The heal follows the damage by 0 to 30 ms. A landed hit with no heal is 0.1
 to 1.4% per item. A crit's heal follows the crit's damage, and no heal crits: none in the local logs and none of about
 173,000 self heals in the Warcraft Logs streams. Touch of the Grave 1260198, Drain Life, Siphon Life, Devouring
-Plague and Death Coil log the same pair; the item leeches count:
+Plague and Death Coil log the same pair. The item leeches count:
 
 | Leech                                     | Local damage events / self heals | Warcraft Logs reports / self heals |
 | ----------------------------------------- | -------------------------------: | ---------------------------------: |
@@ -42,7 +42,7 @@ Plague and Death Coil log the same pair; the item leeches count:
 | Blood Siphon 1299943 (periodic)           |                        236 / 291 |                         41 / 4,731 |
 | Necropile Drain 1299735                   |                          13 / 13 |                                  – |
 
-Heals with no damage event near them read as a group member's damage out of the logger's range; they are under 0.5% of
+Heals with no damage event near them read as a group member's damage out of the logger's range. They are under 0.5% of
 the Warcraft Logs streams.
 
 ## Healing reductions

@@ -16,10 +16,10 @@
 ## Method
 
 Each fresh Felstriker apply is a 16551 apply or refresh while it is not up, 3,313 in all. For each one the count takes
-the wearer's own Melee damage events (white swings of either hand) and Windfury Totem damage events within 50 ms of
-the apply. They are split by whether the log lists them before or after the apply. The crit share is crits over hits
-and crits; avoided, glancing and blocked swings are left out. The baselines are the same events with Felstriker up for
-at least 100 ms, and with it down.
+the wearer's own Melee damage events (white swings of either hand) and Windfury Totem damage events within 50 ms of the
+apply. The events are split by whether the log lists them before or after the apply. The crit share is crits over hits
+and crits. Leave out avoided, glancing and blocked swings. The baselines are the same events with Felstriker up for at
+least 100 ms, and with it down.
 
 The clean sequence counts one Windfury Totem hit per apply. The apply has no Windfury Totem hit logged before it
 within the 50 ms. The counted hit is the first one logged after the apply, and a Melee swing within the 50 ms is

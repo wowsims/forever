@@ -21,7 +21,7 @@ CombatantInfo, beside the Stamina that CombatantInfo logs. A player is counted o
 reports counts twice. Only level 60 players count (talent points plus 9), and Warchief's Blessing's 300 health comes
 off where the player has it. The health per Stamina point beyond the first 20 is
 k = (maximum health − class base health − 20) / (Stamina − 20), with the class base health the sim's `ClassBaseStats`
-holds. A player counts as exactly at a rate when k is within 0.05 of it; the rest fit neither rate. The count after the
+holds. A player counts as exactly at a rate when k is within 0.05 of it. The rest fit neither rate. The count after the
 change takes 59 reports from 21:59 to 23:22 UTC on 2026-12-01, Stamina 91 to 480 among the players at exactly 15:
 
 | Class   | Players | k = 15 | k = 10 |
@@ -43,13 +43,13 @@ so the first 20 points give 1 each.
 The change is dated by the same count over 51 reports from 2026-11-29 23:44 to 2026-12-01 21:16 UTC, before it: 210 of
 297 players at exactly 10 and none at 15, in every class. Players whose first CombatantInfo falls between 21:20 and
 21:59 UTC on 2026-12-01 are left out of both counts. Counted by hour over every report, druids left out, no player has
-k above 12.5 in any hour up to the 20:00 UTC hour on 2026-12-01, 49 players in that hour; 38 of 64 in the 21:00 hour
+k above 12.5 in any hour up to the 20:00 UTC hour on 2026-12-01, 49 players in that hour. 38 of 64 in the 21:00 hour
 and 222 of 223 in the 22:00 hour do. In rcWnM14fBCVRgxYm the warrior's maximum health rises from 7128 to 9638, a gain
 of 2510, between 21:39:45 and 21:40:30 UTC, with no minute missing from its events between 21:25 and 21:59 UTC.
 
 ## Pets
 
-A pet's maximum health is read from its first own cast with resources, beside its owner's logged Stamina; before is up
+A pet's maximum health is read from its first own cast with resources, beside its owner's logged Stamina. Before is up
 to 21:30 UTC on 2026-12-01, after from 21:55. A succubus is a warlock pet that casts Lash of Pain, an imp one that casts
 Firebolt, and a hunter pet one with over 1,500 health.
 

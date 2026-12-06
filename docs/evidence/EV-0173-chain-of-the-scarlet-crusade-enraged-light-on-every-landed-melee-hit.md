@@ -19,12 +19,12 @@
 
 ## Method
 
-Gear is read per fight from CombatantInfo. A window runs from an applybuff of 1293673 to its removebuff; an apply with no
-remove closes 10 s later. A hit is a damage event of the wearer that is no periodic tick, on a hostile target, inside a
-window, from a white swing or a spell whose DefenseType in the game files is melee; Thorns, Retribution Aura, Lightning
-Shield and Fire Shield are left out. An Enraged Light is a damage event of 1293675, credited to a hit on the same target
-(NPC id and instance) from 5 ms before to 100 ms after it. Killing blows and hits within 15 ms of a window's end are
-counted apart, and so are the strikes weapon procs trigger (Toofbreak, Wound, Fatal Wound).
+Gear is read per fight from CombatantInfo. A window runs from an applybuff of 1293673 to its removebuff. An apply with
+no remove closes 10 s later. A hit is a damage event of the wearer that is no periodic tick, on a hostile target, inside
+a window, from a white swing or a spell whose DefenseType in the game files is melee. Thorns, Retribution Aura,
+Lightning Shield and Fire Shield are left out. An Enraged Light is a damage event of 1293675, credited to a hit on the
+same target (NPC id and instance) from 5 ms before to 100 ms after it. Killing blows and hits within 15 ms of a window's
+end are counted apart, and so are the strikes weapon procs trigger (Toofbreak, Wound, Fatal Wound).
 
 Scripts and inputs, in `forever-notices-1121`: `scarlet_final.py`, whose output is `scarlet_final.md`.
 
@@ -36,7 +36,7 @@ Scripts and inputs, in `forever-notices-1121`: `scarlet_final.py`, whose output 
 | Paladins, a check only |    9 |                   1,725 |                 1,072 | 62.1% |
 
 Of the 57 landed hits with no Enraged Light, 14 dealt no damage (fully absorbed or blocked). Of the 6,591 Enraged
-Lights, 6,577 pair with a landed hit, 14 with none, and none lands outside a window; 998 hits in the windows did not
+Lights, 6,577 pair with a landed hit, 14 with none, and none lands outside a window. 998 hits in the windows did not
 land (miss, dodge, parry), so at most 14 of them could have cast one. The Enraged Lights log 6,410 hits and 181 crits,
 no miss and no resist, a median 31 ms after their hit (2nd percentile 16 ms, 98th 49 ms, longest 100 ms). The 1,043
 windows last a median 10.0 s, and consecutive applies stand at least 15.0 s apart (median 28.5 s). The amounts most

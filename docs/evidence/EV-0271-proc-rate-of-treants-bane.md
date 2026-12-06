@@ -17,7 +17,7 @@ The game files give the item a chance-on-hit effect with no proc row, so the rat
 a landed white swing, Stormstrike, Windfury Weapon strike or Windfury Totem strike, each priced at the two-hander's 2.7 s.
 Every proc logs 0 to 2 ms after its hit, so the proc is direct.
 
-The combat log is counted by hand; its rolling hits are 920 white swings, 290 Stormstrikes, 450 Windfury Weapon strikes
+The combat log is counted by hand. Its rolling hits are 920 white swings, 290 Stormstrikes, 450 Windfury Weapon strikes
 and 124 Windfury Totem strikes. Its longest stretch with no proc is 89 hits, about 7 expected procs, a
 stretch chance leaves in a count this size, so no stretch is dropped.
 

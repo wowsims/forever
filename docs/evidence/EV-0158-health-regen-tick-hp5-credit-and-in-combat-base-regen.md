@@ -18,7 +18,7 @@
 A player's regen is the residual between two of their own advanced-logging health snapshots: the change in health,
 minus heals (amount less overheal), plus damage taken (amount less overkill). A pair counts only when max health is the
 same at both ends, health is below max at both ends and nobody died between. Deep combat means no gap over 4 s between
-combat events; out of combat means 6 s or more after the last, with no food, drink or first aid. In combat the whole
+combat events. Out of combat means 6 s or more after the last, with no food, drink or first aid. In combat the whole
 residual is HP5, since base regen is 0 there, so a fixed credit of x a tick shows integer ticks alternating between
 floor(x) and ceil(x), with the fraction carried.
 
@@ -49,7 +49,7 @@ tick spreads evenly over the tick, with no fixed delay, in and out of combat.
 ## HP5 per tick
 
 Single in-combat ticks of players whose HP5 the logs state. Upper is the count of ticks at the higher of the two modal
-values; each hypothesis predicts its share from the fraction of x × HP5. p is a two-sided binomial test.
+values. Each hypothesis predicts its share from the fraction of x × HP5. p is a two-sided binomial test.
 
 | HP5 (source)         | Class, level          | Ticks | Upper | 0.400 predicts | 0.404 predicts | p against 0.400 / 0.404 |
 | -------------------- | --------------------- | ----: | ----: | -------------: | -------------: | ----------------------- |
@@ -75,11 +75,11 @@ values; each hypothesis predicts its share from the fraction of x × HP5. p is a
 
 - The 31 HP5 priest's ticks of 12 or 13 average 12.51 over 288 intervals, 263 of them single (0.404 gives 12.52,
   0.400 gives 12.40). Of 173
-  consecutive pairs, 2 are 12-12 and 7 are 13-13; a 12.40 credit gives about 35 12-12 pairs and no 13-13.
+  consecutive pairs, 2 are 12-12 and 7 are 13-13. A 12.40 credit gives about 35 12-12 pairs and no 13-13.
 - Earlier wearers of 5, 8, 9 and 12 HP5 read 2.021, 3.247, 3.631 and 4.852–4.866 a tick, each nearer 0.404 × HP5
   than 0.400 × HP5 (the 9 HP5 one barely).
-- The 16 HP5 warrior reads 6.505 a tick, 0.4066 × HP5, above both hypotheses; HP5 the logs do not list would explain
-  it. Several wearers read 0.405 to 0.41 × HP5; the sim keeps 0.404 and counts them as server variance (owner ruling,
+- The 16 HP5 warrior reads 6.505 a tick, 0.4066 × HP5, above both hypotheses. HP5 the logs do not list would explain
+  it. Several wearers read 0.405 to 0.41 × HP5. The sim keeps 0.404 and counts them as server variance (owner ruling,
   2026-11-28).
 - Every shaman wearer's histogram holds ticks well off the modal pair (1 to 3 for the 12 HP5 one, 1 to 6 for the 9 HP5
   one), so their counts are mixed. Shamans take the same 0.404 × HP5 as every class, and the mixed ticks are left out
@@ -89,12 +89,14 @@ values; each hypothesis predicts its share from the fraction of x × HP5. p is a
   HP5 hunter reads 3 on 6 of 127 ticks.
 - Minor and Lesser Troll's Blood (2 and 6 HP5) read 0.822 and 2.419 a tick, and Demon Armor, Demon Skin and two gear
   pieces read about 0.4 × HP5 on fewer ticks.
-- The 5 HP5 paladin of the 2026-11-24 group reads 3 on 13 of 287 ticks, more than 0.404 predicts (5.7); 0.400 allows
+- The 5 HP5 paladin of the 2026-11-24 group reads 3 on 13 of 287 ticks, more than 0.404 predicts (5.7). 0.400 allows
   none. The table leaves out levels the logs give only as the gear's required level.
-- Demon Armor reads its row's 15 HP5 without Demonic Aegis: three level 60 warlocks of the 2026-11-19 and 11-25 groups
-  regenerate 1.505 to 1.539 × the out-of-combat table rate once 15 × 0.404 a tick comes out. With Demonic Aegis 2/2
-  it reads 18.5 and 18.6 HP5 on two warlocks with no Spirit part and 19.5 by that subtraction on a third, so the
-  talent's factor reads ×1.24 to ×1.3 against its row's ×1.3; the sim keeps the row's (owner ruling, 2026-11-28).
+- Demon Armor reads its row's 15 HP5 without Demonic Aegis. Three level 60 warlocks of the 2026-11-19 and 11-25 groups
+  regenerate 1.505 to 1.539 × the out-of-combat table rate once 15 × 0.404 a tick comes out.
+    - Two warlocks with no Spirit part read 18.5 and 18.6 HP5 with Demonic Aegis 2/2. A third reads 19.5 by that
+      subtraction.
+    - The talent's factor reads ×1.24 to ×1.3 against its row's ×1.3. The sim keeps the row's (owner ruling,
+      2026-11-28).
 
 ## Base regen in combat
 
@@ -102,7 +104,7 @@ values; each hypothesis predicts its share from the fraction of x × HP5. p is a
 - The ledgers and the logs to 2026-11-10: 137 non-Troll players over 110,456 s.
 - The logs of 2026-11-05 to 11-14: 798 of 1,037 player rows under 0.2 a tick, mean 0.018 over about 180,000 s, after
   subtracting HP5. The rows above it carry HP5 the logs do not list (a paladin row of 1.5 to 2.4 a tick matches 0.4 × a
-  gear piece of 4 to 6 HP5; a Retribution paladin whose gear is logged reads 0.00 to 0.11 over about 33,000 s).
+  gear piece of 4 to 6 HP5. A Retribution paladin whose gear is logged reads 0.00 to 0.11 over about 33,000 s).
 
 ## The out-of-combat Spirit tick
 
@@ -117,7 +119,7 @@ logs show is that rate times one constant, 1.517:
 | Level 60 group members, by class (2026-11-19 to 11-25 logs) | mage, priest, paladin, druid, shaman 1.49 to 1.54; rogue 1.522 |
 | Level 60 warlocks, Demon Armor's 15 × 0.404 taken out       | 1.505 to 1.539                                                 |
 
-Ticks that read about 1.33 times this are left out; they fit sitting, which the logs do not mark.
+Ticks that read about 1.33 times this are left out. The ticks fit sitting, which the logs do not mark.
 
 ## Troll Regeneration in combat
 
@@ -130,8 +132,8 @@ The logs to 2026-11-10 hold two groups: eight Trolls (Berserking casters) read a
 only +1 to +11%, and seven read about 0.2. The date does not separate them, and the out-of-combat bases of that pass rest
 on 2 to 4 ticks each. The sim takes the game files' 0.2, which every Troll of the later logs reads.
 
-Out of combat, Bloodrage stops the Spirit part for 10 s after the cast (median 10.03 s over 13 casts) while HP5 keeps
-ticking. In combat it stops nothing: 30 Troll warriors of the 2026-11-06 to 11-29 logs, 185 casts, tick 677 times in
-665 slots of the 10 s after a cast against 647 their own rate outside gives, with a Spirit part of 14.48 a tick
-against 15.03, and no step at 10 s. Of the two whose Spirit, gear HP5 and level the logs give, the ticks outside read
-1.06 and 1.00 of 0.2 × 1.2 × 1.517 × the table rate.
+Out of combat, Bloodrage stops the Spirit part for 10 s after the cast. The median is 10.03 s over 13 casts. HP5 keeps
+ticking during that time. In combat Bloodrage stops nothing. 30 Troll warriors of the 2026-11-06 to 11-29 logs cast it
+185 times. Their ticks land 677 times in 665 slots of the 10 s after a cast, against 647 at their own rate outside. The
+Spirit part is 14.48 a tick against 15.03, with no step at 10 s. Of the two whose Spirit, gear HP5 and level the logs
+give, the ticks outside read 1.06 and 1.00 of 0.2 × 1.2 × 1.517 × the table rate.

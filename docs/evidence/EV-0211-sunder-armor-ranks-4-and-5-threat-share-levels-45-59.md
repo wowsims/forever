@@ -45,7 +45,7 @@ casts and differs by 42 to 174 on the other 30.
 - Pull request: #1254
 
 The method is EV-0220's, against the cast line's attack power. From 2026-11-26 00:23 the warrior wears Seal of the Dawn,
-which gives 78 attack power against Undead; the windows before it and after it are counted apart.
+which gives 78 attack power against Undead. The windows before it and after it are counted apart.
 
 | Reading                                                 | Rank 5 (11597)                                                                                                             |
 | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |

@@ -13,9 +13,14 @@
 
 ## Method
 
-Each warlock's own events. A buff window runs from Amplify Curse's applybuff to its removebuff. A Curse of Agony cast
-(any rank) inside a window counts. It landed when the curse's applydebuff or refreshdebuff follows within 300 ms of the
-cast; it missed when the only line is a damage line with hitType 0, and it was fully resisted when that line has hitType 14. The buff counts as spent when its removebuff falls within 300 ms of the cast. No Curse of Weakness or Curse of
+Each warlock's own events. A buff window runs from Amplify Curse's applybuff to its removebuff. Count a Curse of Agony
+cast (any rank) inside a window.
+
+- Landed: the curse's applydebuff or refreshdebuff follows within 300 ms of the cast.
+- Missed: the only line is a damage line with hitType 0.
+- Fully resisted: that damage line has hitType 14.
+
+The buff counts as spent when its removebuff falls within 300 ms of the cast. No Curse of Weakness or Curse of
 Exhaustion cast falls inside a window.
 
 ## Counts
@@ -26,9 +31,14 @@ Exhaustion cast falls inside a window.
 | Missed (hitType 0)  | 0              | 4       | 3       |
 | Fully resisted (14) | 0              | 11      | 5       |
 
-By build, landed and spent, then missed or resisted and kept: 70938 228 and 10, 70959 232 and 5, 71037 1 and 0. The 15
-casts that kept the buff come from 8 reports: 3N42rgnkmyYQJLPA, 4f2ygdYCzFAvqc6K, 81LcPyjXVbm2xGa3, DjtAKCp2dN6TJvHR,
-GcbndBCyf1N9m7YT, HyfjpPNRaFhQ328n, bGL8CXN6f7jwqVcP and vqQgaxHKDw6kh4PX.
+By build, landed and spent, then missed or resisted and kept:
+
+- 70938: 228 and 10.
+- 70959: 232 and 5.
+- 71037: 1 and 0.
+
+The 15 casts that kept the buff come from 8 reports: 3N42rgnkmyYQJLPA, 4f2ygdYCzFAvqc6K, 81LcPyjXVbm2xGa3,
+DjtAKCp2dN6TJvHR, GcbndBCyf1N9m7YT, HyfjpPNRaFhQ328n, bGL8CXN6f7jwqVcP and vqQgaxHKDw6kh4PX.
 
 ## Reports
 

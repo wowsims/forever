@@ -9,10 +9,11 @@
 - Pull request: #1018
 
 The druid cast Innervate on himself. Blessing of Wisdom's ticks are its periodic energize lines on him, amount plus
-overenergize, split by whether his Innervate was up. Innervate's regen is read from the ledger's regen fields on every
-line inside an Innervate (0.5 s inside each edge) whose regen field was rewritten after the aura landed; the ledger
-carries regen forward and rewrites it only on some events, so a line before the first rewrite holds the value from before
-Innervate and is left out.
+overenergize, split by whether his Innervate was up. Read Innervate's regen from the ledger's regen fields. Use only
+lines inside an Innervate (0.5 s inside each edge) whose regen field was rewritten after the aura landed.
+
+The ledger carries regen forward and rewrites the field only on some events. A line before the first rewrite holds the
+value from before Innervate, so leave it out.
 
 | Reading                                                       | Count                                                 |
 | ------------------------------------------------------------- | ----------------------------------------------------- |
@@ -23,5 +24,5 @@ Innervate and is left out.
 | Lines with MP5 up, pooled with the 2026-11-12 ledger          | 10 of 10                                              |
 | Ledger lines with the casting regen equal to the full regen   | 31 of 31                                              |
 
-Mana Spring 10491 ticked 33 times on him, never under Innervate; the sim leaves it unscaled too, since it is a periodic
-energize aura like Blessing of Wisdom.
+Mana Spring 10491 ticked 33 times on him, never under Innervate. The sim leaves Mana Spring unscaled too, since Mana
+Spring is a periodic energize aura like Blessing of Wisdom.

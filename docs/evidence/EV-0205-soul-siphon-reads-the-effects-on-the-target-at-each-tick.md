@@ -8,11 +8,14 @@
 - Date: 2026-11-14
 - Pull request: #1232
 
-Method: the warlock's Corruption, Siphon Life and Bane of Agony on each target are tracked from their aura applications
-and removals. Two consecutive ticks of one channel on one target, 1.0 s apart (within 0.15 s), count as a pair when
-neither crit and neither killed the target. A pair is compared by the ratio of its second tick's damage to its first.
-Where the number of effects is the same at both ticks, the ratio is 1. Where it falls by one between the ticks, a
-snapshot would keep 1.0, and a read at each tick gives `(1 + 0.12 x n2) / (1 + 0.12 x n1)`.
+Method: track the warlock's Corruption, Siphon Life and Bane of Agony on each target from their aura applications and
+removals.
+
+Count a pair as two consecutive ticks of one channel on one target, 1.0 s apart (within 0.15 s), when neither crit and
+neither killed the target. Compare a pair by the ratio of its second tick's damage to its first.
+
+If the number of effects is the same at both ticks, the ratio is 1. If it falls by one between the ticks, a snapshot
+would keep 1.0. A read at each tick gives `(1 + 0.12 x n2) / (1 + 0.12 x n1)`.
 
 | Pair           | Wrack pairs | Ratio range    | Drain Life pairs | Ratio range    | Read at each tick | Snapshot |
 | -------------- | ----------- | -------------- | ---------------- | -------------- | ----------------- | -------- |
@@ -20,4 +23,4 @@ snapshot would keep 1.0, and a read at each tick gives `(1 + 0.12 x n2) / (1 + 0
 | 2 effects to 1 | 8           | 0.890 to 0.907 | 1                | 0.899          | 0.9032            | 1.0      |
 | Same count     | 388         | 0.983 to 1.011 | 121              | 0.987 to 1.013 | 1.0               | 1.0      |
 
-No pair has the count rise between its ticks, and Drain Soul's 11 ticks form no pair.
+No pair has the count rise between its ticks. Drain Soul's 11 ticks form no pair.

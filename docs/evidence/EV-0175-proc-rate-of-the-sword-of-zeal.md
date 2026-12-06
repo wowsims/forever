@@ -27,17 +27,24 @@ Rate is the override row's rate. The one-hand white and specials columns give th
 ## Sword of Zeal (item 6622, spell 8191): 2, measured
 
 9,519 procs on 102,544 rolling hits, 48 wearers, 75 runs, in the main hand: all hits 1.99 [1.96, 2.03]. The rate is all
-hits, which the one-hand white and specials rates agree with. One-hand white: 2.01 [1.79, 2.25], 302 procs on 3,214 lone
-units, 2 wearers (a Poisson interval: under 5 wearers). Dual-wield white, which sets no rate: 1.66 [1.58, 1.75], 958
-procs on 12,351 lone units, 47 wearers; the two pooled, which set no rate either, read 1.73 [1.64, 1.82] on 1,260
-procs. Specials: 2.02 [1.93, 2.11], 1,377 procs on 14,628 lone units, 48 wearers. Two-roll abilities, priced as one
-roll: 2.42, 113 procs on 1,002 lone units (Execute 85 on 695 and Mongoose Bite 28 on 307), left out of the rate. No
-paladin wears it in the count. Direct: window [-20, 100] ms, median 0 ms, 98th percentile 0 ms, 1,682 isolated hits.
-Dropping the swapped stretches (18 active minutes, 0.7% of hits, in 2 runs) moved the read from 1.98 to 1.99. One run
-logged in two reports counts once. Reports from 2026-11-13 to 2026-11-29.
+hits. The one-hand white and specials rates agree with it.
 
-Across the 2026-11-23 hotfix, which sets no rate: the reports before 2026-11-24 01:00 UTC read 1.98 [1.93, 2.03], 6,305
-procs, 33 wearers; the reports from then on 2.01 [1.95, 2.07], 3,214 procs, 20 wearers.
+- One-hand white: 2.01 [1.79, 2.25], 302 procs on 3,214 lone units, 2 wearers (a Poisson interval: under 5 wearers).
+- Dual-wield white, which sets no rate: 1.66 [1.58, 1.75], 958 procs on 12,351 lone units, 47 wearers.
+- The two pooled, which set no rate either: 1.73 [1.64, 1.82] on 1,260 procs.
+- Specials: 2.02 [1.93, 2.11], 1,377 procs on 14,628 lone units, 48 wearers.
+- Two-roll abilities, priced as one roll: 2.42, 113 procs on 1,002 lone units (Execute 85 on 695 and Mongoose Bite 28 on
+  307), left out of the rate.
+
+No paladin wears it in the count. Direct: window [-20, 100] ms, median 0 ms, 98th percentile 0 ms, 1,682 isolated hits.
+
+Dropping the swapped stretches moved the read from 1.98 to 1.99. Those stretches hold 18 active minutes, 0.7% of hits,
+in 2 runs. One run logged in two reports counts once. Reports from 2026-11-13 to 2026-11-29.
+
+Across the 2026-11-23 hotfix, which sets no rate:
+
+- Reports before 2026-11-24 01:00 UTC: 1.98 [1.93, 2.03], 6,305 procs, 33 wearers.
+- Reports from then on: 2.01 [1.95, 2.07], 3,214 procs, 20 wearers.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |

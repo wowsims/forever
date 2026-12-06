@@ -41,19 +41,19 @@ Players other than paladins, per landing:
 | Flat chance per landing                              | 5.18 % (95 %: 4.53–5.85) |        −4047.1 |
 | Procs per minute on the time since the previous roll | 1.08                     |        −5784.5 |
 
-19,847 landings, 1,029 procs; the fit on cast time is 1.8589 a minute. Cast time beats the flat chance by 3.3 to 40.7
+19,847 landings, 1,029 procs. The fit on cast time is 1.8589 a minute. Cast time beats the flat chance by 3.3 to 40.7
 in log-likelihood (95 %), and pricing on the time since the previous roll fits far worse. Leaving out Mind Blast,
 Devouring Plague and Faerie Fire, which read low below, the fit is 2.0002 a minute (95 %: 1.78–2.16) over 17,386
 landings and 984 procs, which rounds to 2.0 at the nearest 0.05. The rate the sim takes is 2.0, the fit without the
-three low spells, which sits inside the all-landings interval; the owner chose it.
+three low spells, which sits inside the all-landings interval. The owner chose it.
 
 Paladins are left out of the fit. Hammer of Justice (1.95) and Judgement of Fury (5.3 % a landing, 2.1 a minute on the
-1.5 s floor) read as the other classes do; Exorcism and Holy Wrath read apart (§Per spell), and Holy Strike, most of
+1.5 s floor) read as the other classes do. Exorcism and Holy Wrath read apart (§Per spell), and Holy Strike, most of
 their landings, almost never rolls it.
 
 ## Per spell
 
-Cast time is the median measured from each cast's start; an instant or a channel prices at 1.5 s.
+Cast time is the median measured from each cast's start. An instant or a channel prices at 1.5 s.
 
 | Spell                       | Cast time | Landings | Procs | Chance | Procs per minute |
 | --------------------------- | --------- | -------: | ----: | -----: | ---------------: |
@@ -83,7 +83,7 @@ damage. Chain Lightning and Holy Nova roll once for each target. Several procs l
 hits several targets, so the proc has no ICD. The paladins' Judgement of Fury rolls it at 5.3 % a landing (374 of
 7,068).
 
-Open: Earth Shock and Flame Shock read 9.0 % as instants, and Exorcism 2.66 a minute; Devouring Plague, Mind Blast,
+Open: Earth Shock and Flame Shock read 9.0 % as instants, and Exorcism 2.66 a minute. Devouring Plague, Mind Blast,
 Holy Wrath and Faerie Fire read low. None of them is explained.
 
 ## What never rolls

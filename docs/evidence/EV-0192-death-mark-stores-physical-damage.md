@@ -31,7 +31,7 @@ payout, the 43 whose payout sits below 0.9 times the cap before crit are fitted,
 | 1, 0, 1                           | 1.237                   | 1.005 to 1.414      |
 
 A free least-squares fit reads physical ×0.818, magic ×0.067 and bleeds ×2.153, with a median residual of 6.5%. With
-the weights 1, 0, 2, 16 of the 43 payouts sit within 1% of the stored amount; with 1, 1, 2 and with 1, 1, 1 none does,
+the weights 1, 0, 2, 16 of the 43 payouts sit within 1% of the stored amount. With 1, 1, 2 and with 1, 1, 1 none does,
 and with 1, 0, 1 two do. The payout's base amount equals its amount (median 0.999), so it takes no modifier of its own.
 Under 1, 0, 2, 19 payouts read below 0.95 of the stored amount and 4 above 1.05. The physical damage here holds a
 shaman's Windfury Totem hits, which Death Mark does not store (§Count of the 2026-12-05 log), the likely reason for
@@ -46,9 +46,9 @@ the low ones.
 - Pull request: #1431
 
 The method is the one above, with Windfury Totem's hits (10610) apart from the rogue's other physical damage. Of 72
-marks, 63 paid out; the other 9 targets died before the 6 s. The payout comes 5.98 to 6.02 s after the mark, never
-crits (0 of 63) and equals its base amount. Of the 63, 54 sit below the cap. The fits below take the 15 marks whose
-payout sits below 0.9 times the cap.
+marks, 63 paid out. The other 9 targets died before the 6 s. The payout comes 5.98 to 6.02 s after the mark, never crits
+(0 of 63) and equals its base amount. Of the 63, 54 sit below the cap. The fits below take the 15 marks whose payout
+sits below 0.9 times the cap.
 
 | Weights                                     | Payout / stored, median | Within 2 of stored |
 | ------------------------------------------- | ----------------------- | ------------------ |

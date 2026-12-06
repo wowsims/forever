@@ -16,8 +16,8 @@ other hit by the attacker and no other swing within 400 ms, inside the seal's 30
 exactly one rank of the judgement, whose 40 s aura is its window. It is matched to the first unused proc of that rank (a
 heal or a mana gain by the attacker) from 20 ms before to 300 ms after the swing. The weapon speed is the item's speed
 from the fight's gear, checked against the median swing gap. A seal's rate is the 15 a minute fit that maximizes the
-likelihood over swings at their speeds (2% of procs allowed to go missing); a judgement's chance is the share of swings
-that matched, with a Wilson interval. Most procs land at 0 ms after the swing; up to about 10% land 50 to 250 ms late.
+likelihood over swings at their speeds (2% of procs allowed to go missing). A judgement's chance is the share of swings
+that matched, with a Wilson interval. Most procs land at 0 ms after the swing. Up to about 10% land 50 to 250 ms late.
 
 ## Warcraft Logs paladins
 
@@ -47,7 +47,7 @@ By time of the logs (before the 2026-11-20 23:47 UTC push, to 2026-11-24 01:07 U
 | Seal of Wisdom 2 | 15.45 [15.10, 15.80] (2,762) | 13.90 [13.50, 14.30] (2,118) | 15.10 [14.40, 15.65] (740) |
 | Seal of Wisdom 3 | 15.05 [14.85, 15.25] (6,411) | 14.85 [14.55, 15.35] (2,576) | 15.00 [14.20, 15.70] (750) |
 
-Seal of Wisdom 2's middle reading is below 15 and its first above, with no common rate between them; the three
+Seal of Wisdom 2's middle reading is below 15 and its first above, with no common rate between them. The three
 periods pooled read 14.75 [14.50, 15.00], which holds 15. Two of its readings exclude 15: the reports' middle period,
 13.90 [13.50, 14.30], and the raw logs below, 16.10 [15.45, 16.45].
 
@@ -65,5 +65,5 @@ periods pooled read 14.75 [14.50, 15.00], which holds 15. Two of its readings ex
 | Judgement of Wisdom 3 | 44        | 568         | 283 (49.8%) | 49.8% [45.7, 53.9]            |
 
 The raw logs read Seal of Light 3 and 4 and Seal of Wisdom 3 with 15 a minute inside their intervals. Seal of Wisdom 2
-reads 16.10 [15.45, 16.45] on 1,176 swings with a known speed, above 15 and above the paladins' 14.75; 66 attackers
+reads 16.10 [15.45, 16.45] on 1,176 swings with a known speed, above 15 and above the paladins' 14.75. 66 attackers
 carry it, one of them 269 of the swings.

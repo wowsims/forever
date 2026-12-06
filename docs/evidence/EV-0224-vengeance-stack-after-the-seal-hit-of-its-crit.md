@@ -38,7 +38,7 @@ cache, `count_vengeance_reports.py` counts the streams, reports and builds, `pro
 
 ## Seal of Righteousness
 
-Median hit over the player's median with Vengeance down; n is the number of hits.
+Median hit over the player's median with Vengeance down. N is the number of hits.
 
 | Crit's change | Hits of the swing | Other hits at k−1 | Other hits at k |
 | ------------- | ----------------: | ----------------: | --------------: |
@@ -58,7 +58,7 @@ Split at hotfix push 114313, the medians of the swing's hits and of the other hi
 | 3→4           | 1.091 (1.090 / 1.118) | 1.092 (1.090 / 1.120) |
 | 4→5           | 1.117 (1.118 / 1.149) | 1.121 (1.120 / 1.150) |
 
-Before the push there are 934, 1,178, 1,147, 1,024 and 817 hits of the swing; after it, 1,320, 1,556, 1,535, 1,245 and
+Before the push there are 934, 1,178, 1,147, 1,024 and 817 hits of the swing. After it, 1,320, 1,556, 1,535, 1,245 and
 1,055.
 
 ## Windfury Totem hit

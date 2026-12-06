@@ -117,5 +117,5 @@ does.
 | White swing           | 24,058                   | 24,462 | 63,199                 | 83,051  |
 
 Vengeance's row carries Can Proc From Procs, and Seal of Righteousness, Fiery Weapon and Flametongue Attack (10444,
-16368 and 29469, the hit Flametongue Totem gives), procs without Not A Proc, set it off; its mask holds no periodic
+16368 and 29469, the hit Flametongue Totem gives), procs without Not A Proc, set it off. Its mask holds no periodic
 bit.

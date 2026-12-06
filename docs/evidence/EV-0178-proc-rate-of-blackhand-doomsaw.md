@@ -22,10 +22,10 @@ report of the same character holds is counted there alone.
 
 A unit is the wearer's landed melee-table damage lines at one millisecond on one target: white swings and every spell
 whose DefenseType is melee, with periodic damage and Fatal Wound left out. A proc is any Fatal Wound damage line,
-missed, dodged and parried ones included. It goes to the unit on its target at its millisecond or up to 2 ms before;
-failing that, to the next unit on that target within 30 ms (1,231 procs). Inside the counted stretches 264 procs have
-no unit. Only units strictly between the first and last proc of a stretch count. A stretch ends at a snapshot that
-shows another main hand or after 150 units with no proc; a druid's stretch ends at snapshots alone, since the form's
+missed, dodged and parried ones included. It goes to the unit on its target at its millisecond or up to 2 ms before.
+Failing that, it goes to the next unit on that target within 30 ms (1,231 procs). Inside the counted stretches 264 procs
+have no unit. Only units strictly between the first and last proc of a stretch count. A stretch ends at a snapshot that
+shows another main hand or after 150 units with no proc. A druid's stretch ends at snapshots alone, since the form's
 attacks never roll and a run of 150 units with no proc is common for them. Killing blows are left out: they bring 145
 procs on 18,430 units, and for the druids 7 on 4,231.
 
@@ -56,12 +56,12 @@ once:
 | Hunter         |  4,143 |                249 |  6.01% | 1.03 |
 | All but druids | 90,102 |              5,535 |  6.14% | 1.05 |
 
-The specials most units hold read close to a white swing's chance per unit: Holy Strike 5.9%, a seal's hit 5.7% to
-5.8%, a Windfury Totem hit 5.9%, Whirlwind 5.9%, Cleave 6.1%, Bloodthirst 6.2%, Raptor Strike 5.7%; Mortal Strike
-reads 5.3% and Strider Kick 4.8%.
+The specials most units hold read close to a white swing's chance per unit: Holy Strike 5.9%, a seal's hit 5.7% to 5.8%,
+a Windfury Totem hit 5.9%, Whirlwind 5.9%, Cleave 6.1%, Bloodthirst 6.2%, Raptor Strike 5.7%. Mortal Strike reads 5.3%
+and Strider Kick 4.8%.
 
-Counted with second procs in, as the 1.014 above, the rate holds by region (EU 1.01 on 374 runs, US 1.01 on 332; CN
-and KR 21 runs) and over time: 1.04 for runs from 2026-11-15 to 11-19, 1.02 from 11-20 to 11-30 and 1.01 from 12-01 to
+Counted with second procs in, as the 1.014 above, the rate holds by region (EU 1.01 on 374 runs, US 1.01 on 332). CN and
+KR had 21 runs. and over time: 1.04 for runs from 2026-11-15 to 11-19, 1.02 from 11-20 to 11-30 and 1.01 from 12-01 to
 12-05.
 
 The druids, 161 runs of 121 characters, priced on the paw's speed:

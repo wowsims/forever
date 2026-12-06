@@ -9,17 +9,20 @@
 
 The game files state no attack power share on these rows and no bonus on the normalised shots. The shares below are the ones that fit the logs.
 
-- Multi-Shot and Aimed Shot take 9 a hit on top of the rows' normalised weapon damage, across the whole weapon roll. The 9 was measured against Auto Shot on the same 2.8 speed bow with Jagged Arrows, which hits for its own damage. The 9 was read at levels 34 and 36, where a flat bonus and one that grows with ranged attack power predict the same hits, so the logs cannot tell them apart. Sniper Shot, the third normalised shot, was not in the logs and takes none.
+- Multi-Shot and Aimed Shot take 9 a hit on top of the rows' normalised weapon damage, across the whole weapon roll.
+  Measure the 9 against Auto Shot on the same 2.8 speed bow with Jagged Arrows, which hits for its own damage. The 9 was
+  read at levels 34 and 36, where a flat bonus and one that grows with ranged attack power predict the same hits, so the
+  logs cannot tell them apart. Sniper Shot, the third normalised shot, was not in the logs and takes none.
 - Arcane Shot takes 10.5% of ranged attack power.
     - Count: §Count of the 2026-11-18 to 2026-12-04 reports
 - Each Serpent Sting tick takes 5% of ranged attack power, read at each tick. Spell power adds nothing.
 - Explosive Trap's initial hit takes 10% of ranged attack power. Its ticks take no ranged attack power and roll no hit: none of 1451 ticks missed.
 
-The hunter pet's Immolation Trap share is not measured; the site that gives it keeps a TODO.
+The hunter pet's Immolation Trap share is not measured. The site that gives it keeps a TODO.
 
 Volley's waves land a tick of the cast row's periodic dummy apart, from the cast: 0.980 s at Wind Blessed's 2% cast
 speed, and Quick Shots and Rapid Fire left that spacing alone. The pull request and its commits do not record that the
-missile's flight delays the channel's aura but not the waves, so that part has no count.
+missile's flight delays the channel's aura but not the waves. That part has no count.
 
 ## Count of the 2026-11-18 to 2026-12-04 reports
 

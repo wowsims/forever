@@ -13,7 +13,7 @@
 ## Method
 
 Each report's CombatantInfo lists the gear every player wore at each fight's start. A player is a character name,
-counted once per item however many fights or reports show it; a report counts once per item.
+counted once per item however many fights or reports show it. A report counts once per item.
 
 | Item   | Name                           | Quest                            | Players | Reports | First seen (UTC) |
 | ------ | ------------------------------ | -------------------------------- | ------: | ------: | ---------------- |

@@ -14,8 +14,9 @@
 - Later count: Arcane Concentration on Blizzard ticks, §Count of the 2026-11-07 to 2026-11-26 logs
 - Later count: Arcane Concentration on Blizzard casts, §Count of the 2026-11-11 to 2026-12-01 reports
 
-Reports come from a search of 3,226 zone 3000 reports for the spells' ids. A hit counts when it lands; a gain or a
-payment is tied to a hit or a cast by its timestamp, with the windows below.
+Reports come from a search of 3,226 zone 3000 reports for the spells' ids.
+A hit counts when it lands.
+A gain or a payment is tied to a hit or a cast by its timestamp, with the windows below.
 
 ## Arcane Concentration and Blizzard ticks
 
@@ -27,7 +28,7 @@ payment is tied to a hit or a cast by its timestamp, with the windows below.
 
 ## Judgement of Wisdom, Hellfire and Rain of Fire
 
-Reports (45; builds 70862: 7, 70888: 3, 70938: 35): 1A6dkC8FLqvxrfQz, 1KF2jNqTzc6VJ9fp, 1NBKq2mDWghwR69z,
+Reports (45 in all, from builds 70862: 7, 70888: 3, 70938: 35): 1A6dkC8FLqvxrfQz, 1KF2jNqTzc6VJ9fp, 1NBKq2mDWghwR69z,
 1QLd8NAZqKhDGRzy, 1aBhkzdDMZKGtb37, 1b7PdYR4HhDXBGT6, 1kKGT9BfgJjbFdNH, 1nTQBK4hmcaLbFZV, 27jZGhfHgp1LR8MB,
 2HMyR6kfbWKzBhtv, 2bdPF6mYxvJgZXK7, 2zjykrAbfwG1LZBM, 34QpBng2Hw1t97NP, 3B4wmh7JGkQq2Ndj, 3T8GrWJRdBkvy4gz,
 3bqWjVMPpDfdCgYz, 3grN8Rct9Xzknm1H, 3yjCr7kWwFnVRXTd, 3ytgzKdVNcxfLvAC, 49qnrcjm3ZGAPYgW, 4BAyv1YW2hdpq3fc,
@@ -37,8 +38,8 @@ Reports (45; builds 70862: 7, 70888: 3, 70938: 35): 1A6dkC8FLqvxrfQz, 1KF2jNqTzc
 AH19FhrR27gZdzmV, AHaVwhrgcm9NM2TZ, AQdfnNFX82TtVagp, AZc2TaQNgb8VGX4C, Avwb6ZLJHQKyfhM9, B7hYPwdmMb49fa2A.
 
 The mana logs as a resource change with the warlock as source and target, so the log does not name the enemy that
-paid. A hit counts on a target with a Judgement of Wisdom debuff up; a clean hit has no other own hit or cast from
-30 ms before it to 30 ms after.
+paid. A hit counts on a target with a Judgement of Wisdom debuff up.
+A clean hit has no other own hit or cast from 30 ms before it to 30 ms after.
 
 | Clean landed hits                                                          |   Hits |          Mana within 30 ms |
 | -------------------------------------------------------------------------- | -----: | -------------------------: |
@@ -49,8 +50,8 @@ paid. A hit counts on a target with a Judgement of Wisdom debuff up; a clean hit
 | Rain of Fire waves                                                         |    588 |                          0 |
 
 Rolling at the direct rate, Hellfire Effect would give 173 to 226 payments and the waves 214 to 265. No mana event has
-a channel hit as its only candidate, and none of the 1,406 landed channel hits, clean or not, is followed by mana
-within 30 ms.
+a channel hit as its only candidate.
+None of the 1,406 landed channel hits, clean or not, is followed by mana within 30 ms.
 
 The Rain of Fire cast pays 0 to 22 ms after the cast line (16 of 110 at 0 to 1 ms), once for each debuffed enemy its
 first wave hits:
@@ -62,10 +63,12 @@ first wave hits:
 | 2                                  |   21 of 29 |       31 |
 | 3                                  |     7 of 8 |       16 |
 
-With no Judgement of Wisdom debuff up it pays 0 of 1,275 times. Hellfire casts pay 0 of 121 with a debuff up and 0
-of 756 without; every effect of the Hellfire cast row targets the caster. Touch of the Grave, as a control, drains on
-25.5% and 21.0% of the same Undead casters' direct hits and on none of their casts (Blizzard 0 of 324, Rain of Fire
-0 of 171, Hellfire 0 of 100), so the casts land as hits that deal no damage.
+With no Judgement of Wisdom debuff up it pays 0 of 1,275 times.
+Hellfire casts pay 0 of 121 with a debuff up and 0 of 756 without.
+Every effect of the Hellfire cast row targets the caster.
+Touch of the Grave, as a control, drains on 25.5% and 21.0% of the same Undead casters' direct hits and on none of their
+casts (Blizzard 0 of 324, Rain of Fire 0 of 171, Hellfire 0 of 100).
+So the casts land as hits that deal no damage.
 
 The Blizzard reports hold no Judgement of Wisdom mana for mages, so the Blizzard cast's payment per enemy follows the
 row, which matches Rain of Fire's.
@@ -80,21 +83,24 @@ row, which matches Rain of Fire's.
 - Date: the reports 2026-11-07 to 2026-11-14; the combat log 2026-11-25 14:33 to 2026-11-26 03:51 UTC
 - Pull request: #1021 (the reports); #1280 (the combat log)
 
-Reports (40; builds 70862: 1, 70888: 2, 70938: 37): 176QTFWR8PtdfGZB, 17AwLhaHjGqWtgrk, 19KWay63j2HvGdgQ,
+Reports (40 in all, from builds 70862: 1, 70888: 2, 70938: 37): 176QTFWR8PtdfGZB, 17AwLhaHjGqWtgrk, 19KWay63j2HvGdgQ,
 1BNXynxVbH4kGt8R, 1YJdRn73FrtMwvxp, 1ZJVMgcYWTyRQh2w, 1ZyhaVDdFtTYWMcC, 1hRZ2v8PwKWt7DkX, 1pDcTvkrCBhZJRgf,
 21YWbyCHgRZ4xKFz, 2NtYqxGZK1nDTCBh, 2RdqgkHFNVMnKCh8, 2xhVyXGW7gaDjA4J, 31XVLHBdfaFMn7qT, 3ZkcGqzWn28BQD4r,
 3cWGP7L8k9tMDJAQ, 3g24PkCNcApvHnh7, 3grN8Rct9Xzknm1H, 3tvhxT7fRQNdL1wK, 436rTjRbcgA27Z91, 49kgZ36jfGADhRwc,
 4BFrCYZajATmLfgn, 4LrMDtG6T8AVRJzQ, 4xD1ztgPHnjbfAJ3, 4xQYfaGrkwBAnzWV, 4yR3BPdmJQkr2FCH, 64aPK71NMR9LFB3Y,
 6KnwtMdF4gkxGy1N, 6NW8rCvj4bctK7PZ, 6TcNHMBR8afV3jq7, 6Yb2VmchGXjZKv9w, 6Zzwx92Wh4qFVLBp, 6jqwbMpRFxTmHKkX,
 72rtnzHfdYM4DLv8, 78Bfj6rPXNndxQDg, 7XK1DyrJ2TfAQ48p, 7ZxcPNTjqvfzQHgX, 7cpTkjaFB3mz6VgM, 7kxNnWGw2FzfLJtR,
-7qgPz34dAnxGT9MN. 48 mages gained Clearcasting; 35 of them cast Blizzard.
+7qgPz34dAnxGT9MN. 48 mages gained Clearcasting. 35 of them cast Blizzard.
 
-In the reports a gain counts for a tick when the only own hit in the 300 ms before it is a tick; hits within 1 s of
-an earlier gain are left out. The same mages' direct spells gain on 1,209 of 14,856 hits (8.1%): Arcane Explosion
-7.8%, Arcane Blast 8.9%, Frostbolt 8.1%, Flamestrike 7.1%, Fire Blast 7.2%, Cone of Cold 9.3%. In the combat log a
-gain is an apply or refresh of Clearcasting 12536 on the mage, merged per millisecond; a tick batch more than 0.2 s
-from a cast gains when one falls within 60 ms after it. The mage's other direct spells, each landing within 50 ms
-counted once, gain on 102 of 1,177 with the cooldown ready (8.7%): Frostbolt 62 of 675, Ice Lance 16 of 226, Arcane
+In the reports, a gain counts for a tick when the only own hit in the 300 ms before it is a tick.
+Leave out hits within 1 s of an earlier gain.
+The same mages' direct spells gain on 1,209 of 14,856 hits (8.1%): Arcane Explosion 7.8%, Arcane Blast 8.9%, Frostbolt
+8.1%, Flamestrike 7.1%, Fire Blast 7.2%, Cone of Cold 9.3%.
+In the combat log, a
+gain is an apply or refresh of Clearcasting 12536 on the mage, merged per millisecond.
+A tick batch more than 0.2 s from a cast gains when one falls within 60 ms after it.
+Count each landing of the mage's other direct spells within 50 ms once.
+They gain on 102 of 1,177 with the cooldown ready (8.7%): Frostbolt 62 of 675, Ice Lance 16 of 226, Arcane
 Explosion 14 of 141, Cone of Cold 6 of 65.
 
 | What lands                   | Reports                         | Combat log | Both       |
@@ -102,8 +108,11 @@ Explosion 14 of 141, Cone of Cold 6 of 65.
 | Blizzard tick batches, gains | 2 of 5,258 (16,865 target hits) | 0 of 2,962 | 2 of 8,220 |
 
 If the tick batches rolled like a direct hit they would gain 383 times in the reports' batches (1,250 for each
-target). The 2 tick gains have no other own event near them; 13 more share their window with a tick and a mage spell,
-and counting all 15 still gives 15 against 383. Windows of 150, 300 and 500 ms give the same 2.
+target).
+The 2 tick gains have no other own event near them.
+13 more share their window with a tick and a mage spell.
+Counting all 15 still gives 15 against 383.
+Windows of 150, 300 and 500 ms give the same 2.
 
 ## Count of the 2026-11-11 to 2026-12-01 reports
 
@@ -115,16 +124,17 @@ and counting all 15 still gives 15 against 383. Windows of 150, 300 and 500 ms g
 - Date: 2026-11-11 to 2026-12-01
 - Pull request: #1334
 
-The events fetched hold damage and buffs and no casts, so a Blizzard cast is the channel's buff applied to the mage:
+The events fetched hold damage and buffs and no casts.
+So a Blizzard cast is the channel's buff applied to the mage:
 10187 at rank 6, and 10, 6141, 8427, 10185 and 10186 at ranks 1 to 5. The mage's level is the talent points in the
 fight's combatantinfo plus 9, and the Arcane Concentration points are those of talent entry 130539 there. A cast gains
 when Clearcasting 12536 is applied or refreshed on the mage at the cast, from 1 ms before it to 2 ms after it, or
 later, 5 to 45 ms after it. A cast that two reports hold counts once.
 
-The roll gains in the later window on most mages and at the cast on some. Casts before 2026-12-01 01:00 UTC also gain
-at the cast from a roll the game no longer makes, so they are read in the later window alone and as a share of the
-same window's rate on ranks within 11 levels of the mage. Rank 6 casts gain at the cast on 8.9% in the hour from
-2026-12-01 00:00 UTC and on 1.6% in the hour from 01:00, so the time is known to the hour.
+The roll gains in the later window on most mages and at the cast on some. Casts before 2026-12-01 01:00 UTC also gain at
+the cast from a roll the game no longer makes. Read them in the later window alone, and as a share of the same window's
+rate on ranks within 11 levels of the mage. Rank 6 casts gain at the cast on 8.9% in the hour from 2026-12-01 00:00 UTC
+and on 1.6% in the hour from 01:00, so the time is known to the hour.
 
 Casts of rank 6 by level 60 mages from 2026-12-01 01:00 UTC, with a gain in either window:
 
@@ -136,11 +146,16 @@ Casts of rank 6 by level 60 mages from 2026-12-01 01:00 UTC, with a gain in eith
 | 4                           |    363 |    10 |    20 | 5.5% [3.6, 8.4]  |
 | 5                           | 11,580 |   366 | 1,014 | 8.76% [8.3, 9.3] |
 
-At 5 points 841 of the gains fall in the later window and 173 at the cast. The gains at the cast are the same roll:
-of the 150 mages with 3 or more gains, 3 have all of them at the cast and none later, where chance gives 0.2 such
-mages, and 81 have all of them later; casts in reports that began after 01:00 UTC gain at the cast as often (1.4% of
-10,369). Level 60 mages with 5 points gain on 10.0% of 693,366 Arcane Explosions at rank 6 over the whole
-count, so the cast's 8.76% sits under one roll at the talent's chance. Not explained.
+At 5 points, 841 of the gains fall in the later window and 173 at the cast.
+The gains at the cast are the same roll:
+
+- Of the 150 mages with 3 or more gains, 3 have all of them at the cast and none later, where chance gives 0.2 such
+  mages.
+- 81 mages have all of them later.
+- Casts in reports that began after 01:00 UTC gain at the cast as often (1.4% of 10,369).
+
+Level 60 mages with 5 points gain on 10.0% of 693,366 Arcane Explosions at rank 6 over the whole count.
+So the cast's 8.76% sits under one roll at the talent's chance. Not explained.
 
 The roll is not one for each enemy. Casts of ranks 5 and 6 by level 60 mages before 2026-12-01 01:00 UTC, by the
 enemies the first tick hits, gain in the later window at 0.75 of one roll at 2% a point with no enemy hit (2,866
@@ -168,8 +183,9 @@ two ends for this roll: the full share to 11 levels above the spell level and no
 rows between cannot tell that line from a step. The 847 casts whose level estimate is under the rank's spell level are
 left out. At level 60 with 5 points, from 2026-12-01 01:00 UTC, rank 1 gains on 1 of 302 casts and rank 5 on 30 of 308.
 
-A direct spell keeps the full chance at any rank. Level 60 mages with 5 points, each spell's landings within 50 ms
-counted as one cast and a gain taken from 30 ms before the first landing to 45 ms after it: Arcane Explosion rank 1
+A direct spell keeps the full chance at any rank.
+For level 60 mages with 5 points, count each spell's landings within 50 ms as one cast.
+Take a gain from 30 ms before the first landing to 45 ms after it: Arcane Explosion rank 1
 10.0% of 16,254 casts, Frost Nova rank 1 9.7% of 24,030, Frostbolt rank 1 9.6% of 45,772 and Fireball rank 1 9.5% of
 11,500, against 10.0% of 693,366 at Arcane Explosion's rank 6. The same window 300 ms later reads 0.1%.
 

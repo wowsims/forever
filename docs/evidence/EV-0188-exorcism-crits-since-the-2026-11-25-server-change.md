@@ -14,10 +14,10 @@
 
 ## Method
 
-Every damage event of the six Exorcism ranks was counted by hit type. A landed hit is a normal hit or a crit; misses,
-immunities and other outcomes are left out. The 293,088 landed hits come from 9,924 characters in 14,827
-player-report pairs. 7,866 of the hits are second copies of play logged in two reports, and counting each play once
-leaves 285,222. None is a crit, on any day of the count.
+Every damage event of the six Exorcism ranks was counted by hit type. A landed hit is a normal hit or a crit. Misses,
+immunities and other outcomes are left out. The 293,088 landed hits come from 9,924 characters in 14,827 player-report
+pairs. 7,866 of the hits are second copies of play logged in two reports, and counting each play once leaves 285,222.
+None is a crit, on any day of the count.
 
 | Build        | Landed hits | Crits |
 | ------------ | ----------: | ----: |
@@ -55,9 +55,9 @@ Hammer of Wrath is no control: its row has the ranged defense type, and it rolls
 - Date: 2026-11-25 16:00 to 21:12 UTC
 - Pull request: #1223
 
-The last landed Exorcism hit of the no-crit period logs at 20:03:02 UTC and the first crit at 20:03:05 UTC. Before
-that, none of 5,010 landed hits crit; from it on, 122 paladins crit with Exorcism at about the rate Holy Wrath crits
-for them.
+The last landed Exorcism hit of the no-crit period logs at 20:03:02 UTC and the first crit at 20:03:05 UTC. Before that,
+none of 5,010 landed hits crit. From then on, 122 paladins crit with Exorcism at about the rate Holy Wrath crits for
+them.
 
 | Hour (UTC) | Exorcism landed | Exorcism crits | Holy Wrath landed | Holy Wrath crits |
 | ---------- | --------------: | -------------: | ----------------: | ---------------: |

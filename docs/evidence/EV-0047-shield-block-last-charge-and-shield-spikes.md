@@ -23,7 +23,7 @@ The counts of spent auras that took extra blocks, and the batch rule the sim fol
 ## Shield spikes
 
 Mithril Shield Spike and Aegis of the Scarlet Commander's Scarlet Retribution dealt their damage on nearly every block.
-The rows state 5 s in RecoveryTime, which is the cooldown on casting the aura, a cast an item never makes.
+The rows state 5 s in RecoveryTime. That is the cooldown on casting the aura, and an item never casts.
 
 | Reading                  | Mithril Shield Spike | Aegis of the Scarlet Commander |
 | ------------------------ | -------------------- | ------------------------------ |

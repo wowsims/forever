@@ -11,15 +11,20 @@
 
 ## Method
 
-Each wearer's own damage events in the fights where the weapon sits in the main hand, with a report's repeated events
-counted once and periodic ticks left out. Every event of the proc spell is counted by its hit type: a crit is hit type 2
-or 17 (a crit with a partial resist), landed is every event but an immune target. The wearer's melee specials (Sinister
-Strike, Raptor Strike, Mongoose Bite, Wing Clip, Strider Kick, Cleave, Heroic Strike, Revenge, Shield Slam, Eviscerate,
-Holy Strike and others) give the crit chance to compare, counted the same way over their landed hits. The travel time
-is the delay from the wearer's last hit on the same target, on events 300 to 500 ms after one.
+Count each wearer's own damage events in the fights where the weapon sits in the main hand. Count a report's repeated
+events once. Leave out periodic ticks.
 
-Iceblade Hacker counts the rogue, hunter and warrior wearers. Warblade of Caer Darrow is worn only by paladins in these
-logs; its outcome counts check the rule and set no rate.
+Count every event of the proc spell by its hit type. A crit is hit type 2 or 17 (a crit with a partial resist). Landed
+is every event but an immune target.
+
+The wearer's melee specials give the crit chance to compare. The specials are Sinister Strike, Raptor Strike, Mongoose
+Bite, Wing Clip, Strider Kick, Cleave, Heroic Strike, Revenge, Shield Slam, Eviscerate, Holy Strike and others. Count
+them the same way over their landed hits.
+
+Take the travel time as the delay from the wearer's last hit on the same target. Use events 300 to 500 ms after one.
+
+Iceblade Hacker counts the rogue, hunter and warrior wearers. Only paladins wear Warblade of Caer Darrow in these logs.
+Its outcome counts check the rule and set no rate.
 
 ## Counts
 
@@ -29,11 +34,13 @@ logs; its outcome counts check the rule and set no rate.
 | Warblade of Caer Darrow 1298499 | 11 runs, paladin     | 18,990 |                         0 |          2,186 |      7 | 17.5% (3,313 / 18,983) | 17.3% (534 / 3,088)   |
 
 A crit deals twice a hit: 82 against 41 for Iceblade Hacker without modifiers, 73 to 74 against 37 under Defensive
-Stance. The damage lands a median 418 ms (Iceblade Hacker) and 412 ms (Warblade of Caer Darrow) after its hit,
-98th percentile 437 and 436 ms, which the rows' 0.4 s minimum travel time gives.
+Stance. The damage lands a median 418 ms (Iceblade Hacker) and 412 ms (Warblade of Caer Darrow) after its hit. The 98th
+percentile is 437 and 436 ms. The rows' 0.4 s minimum travel time gives these delays.
 
-The two warrior wearers of Iceblade Hacker read the same per report: 12.5% crit on 1,032 landed against 10.8% on 648
-landed specials (B4wWqM2TbRmdQy7Y), and 17.2% on 1,782 against 16.0% on 594 (rTKYMd4yDvaL6Gn8).
+The two warrior wearers of Iceblade Hacker read the same per report:
+
+- B4wWqM2TbRmdQy7Y: 12.5% crit on 1,032 landed against 10.8% on 648 landed specials.
+- rTKYMd4yDvaL6Gn8: 17.2% on 1,782 against 16.0% on 594.
 
 ## Reports and fights
 

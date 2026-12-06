@@ -6,13 +6,15 @@
 - Date: 2026-11-07
 - Pull request: #908
 
-| Reading                                         | Measured                                                                                                         |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Rip Rank 1, share per tick per combo point      | 0.0114: 17 ticks at 3 and 4 combo points, 192 to 239 attack power                                                |
-| Rake Rank 1, direct hit                         | (27 + 0.0648 × attack power) × Savage Fury: 45 on 26 of 26 hits at 221 attack power                              |
-| Rake Rank 1, tick share                         | 0.0652: 37 on 55 of 55 ticks at 221 attack power                                                                 |
-| Swipe Rank 2                                    | 0.0301 on 457 hits                                                                                               |
-| Swipe Rank 1                                    | 0.03                                                                                                             |
-| Ferocious Bite, energy spent on an avoided bite | 6.1 to 6.7 energy on 5 avoided bites; the extra energy and combo points kept, 80% of the 35 base energy refunded |
+| Reading                                         | Measured                                                                            |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Rip Rank 1, share per tick per combo point      | 0.0114: 17 ticks at 3 and 4 combo points, 192 to 239 attack power                   |
+| Rake Rank 1, direct hit                         | (27 + 0.0648 × attack power) × Savage Fury: 45 on 26 of 26 hits at 221 attack power |
+| Rake Rank 1, tick share                         | 0.0652: 37 on 55 of 55 ticks at 221 attack power                                    |
+| Swipe Rank 2                                    | 0.0301 on 457 hits                                                                  |
+| Swipe Rank 1                                    | 0.03                                                                                |
+| Ferocious Bite, energy spent on an avoided bite | 6.1 to 6.7 energy on 5 avoided bites; 80% of the 35 base energy refunded            |
 
 One share fits Rake's hit and its tick.
+
+- Avoided Ferocious Bites keep their extra energy and combo points.

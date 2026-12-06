@@ -30,10 +30,11 @@ The game logs the heal as 401863, 1313379 and 1313381 for ranks 1 to 3, under cl
 0x200000, which Twin Disciplines names and Spiritual Healing does not. The cast 1240827 carries word 1 bit 0x20 and word
 2 bit 0x400, which Spiritual Healing names.
 
-For each priest at level 60 in each report, the median normal heal on players gives an implied +healing:
-`(median / multiplier − the rank's base) / 0.429`. A column of two talents adds their percents into one multiplier; the sim
+For each priest at level 60 in each report, the median normal heal on players gives an implied +healing: `(median /
+multiplier − the rank's base) / 0.429`. A column of two talents adds their percents into one multiplier. The sim
 multiplies them, which takes under 10 off each reading. The table subtracts the implied +healing of Flash Heal rank 7
-(or Greater Heal rank 4) for the same priest, so a multiplier that fits reads near 0. Every priest here has Twin Disciplines and Spiritual Healing.
+(or Greater Heal rank 4) for the same priest, so a multiplier that fits reads near 0. Every priest here has Twin
+Disciplines and Spiritual Healing.
 
 | Heal (priest-reports) | Spiritual Healing and Twin Disciplines | Spiritual Healing alone | Twin Disciplines alone | Neither |
 | --------------------- | -------------------------------------: | ----------------------: | ---------------------: | ------: |
@@ -50,7 +51,7 @@ to +27) over 89 priest-reports with Spiritual Healing alone.
 | From the cast to the first heal | 20,666 |   866 ms | 363 to 1,954 ms |
 | From one heal to the next       | 59,149 | 1,551 ms | 657 to 3,141 ms |
 
-A heal lands when the holder takes damage, so the delays spread wide; the medians are what the sim takes. Over 21,803
+A heal lands when the holder takes damage, so the delays spread wide. The medians are what the sim takes. Over 21,803
 chains, 10,681 used all 5 charges and 1,137 healed nothing before the next cast. Casts in one fight
 are at least 9.9 s apart.
 

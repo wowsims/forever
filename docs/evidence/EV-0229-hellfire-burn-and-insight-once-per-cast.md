@@ -18,7 +18,7 @@
 ## Hellfire's burn
 
 Each damage line of the channel's spell id with the warlock as source and target is one burn. The base is the line's
-amount before crit, resist and absorb; resisted lines are none, and absorbed lines keep their base.
+amount before crit, resist and absorb. Resisted lines are none, and absorbed lines keep their base.
 
 | Warlock                                    | Burns | Crits                    | Base, non-crit | Crit amount ÷ non-crit amount |
 | ------------------------------------------ | ----: | ------------------------ | -------------: | ----------------------------: |
@@ -45,7 +45,7 @@ of 1299796 falls within 60 ms after it.
 
 A Chain Heal reaches about 2.9 targets, where a roll for each target at 35% would gain on about 72% of casts. The
 smallest gap between two gains is 45.0 s. The priest below level 60 gained on fewer of his Lesser Heals (5 of 54) and
-Renews (6 of 47), and the druid on 70 of 292 Rejuvenations (24.0%); neither is explained.
+Renews (6 of 47), and the druid on 70 of 292 Rejuvenations (24.0%). Neither is explained.
 
 ## Insight by spell level
 
@@ -77,7 +77,7 @@ before it, and it gains when an apply of 1299796 falls from 40 ms before it to 4
 
 The spells within 6 levels of the mage gain on 267 of 658 landings (40.6% [36.9, 44.4]) and the spells 40 or more
 levels under on 0 of 1,217. The logs hold no hit or heal between those, so where the chance starts to fall is not
-read; EV-0149 has that line for Revelation.
+read. EV-0149 has that line for Revelation.
 
 The casts that deal no damage do not fit either rate, and none is explained: a rank 6 Blizzard cast gains on 35 of
 149 with the cooldown ready and a rank 1 cast on 5 of 193, Ice Barrier's rank 4 (spell level 58) on 6 of 118 and its
@@ -98,7 +98,7 @@ rank 1 (spell level 40) on 4 of 8, Mage Armor on 7 of 22, and Blink, Mana Shield
 - Date: 2026-11-16 to 2026-12-03
 - Pull request: #1368
 
-An Arcane Missiles channel logs nothing as it starts; each missile logs a cast as the channel fires it and its landing
+An Arcane Missiles channel logs nothing as it starts. Each missile logs a cast as the channel fires it and its landing
 0.1 to 1.5 s later. In the wearer streams a channel is a run of missile casts no more than 1.1 s apart, and starts are
 counted as EV-0025's §Count of the 2026-11-11 to 2026-12-01 reports counts them, with the 45 s cooldown ready. A
 missile cast counts when no gain of buff 1299796 fell in the 45 s before it, and it gains when an apply or refresh logs

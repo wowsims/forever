@@ -14,17 +14,18 @@
 - Date: 2026-11-11 to 2026-11-20
 - Pull request: #1135
 
-The proc, the roll and the level ramp are EV-0149's: a proc is an application or a refresh of the class's Revelation
-buff on the wearer, and a roll a landed hit of the wearer that does not crit.
+The proc, the roll and the level ramp are EV-0149's. A proc is an application or a refresh of the class's Revelation
+buff on the wearer. A roll is a landed hit of the wearer that does not crit.
 
 ## Revelation on paladin tanks
 
-Every paladin and warrior who wears 8217 in either hand or gains a Revelation buff, in the Warcraft Logs reports up to
-2026-11-20 09:36 UTC. A paladin counts as a tank in a report where they cast Holy Shield or carry Righteous Fury:
-2,922 procs in 110 reports, events from 2026-11-11 12:10 to 2026-11-20 09:36 UTC, US, EU and CN regions. Counted apart
-here means a landed non-crit hit of the wearer with no hit of a spell known to roll (the cast spells, Seal of Light's
-heal, Crest of Retribution, Krol'dok Resolve, the other item spells with the magic defense type and Shieldsworn's
-strike) from 400 ms before it to 400 ms after, and a proc within 60 ms after it.
+Take every paladin and warrior who wears 8217 in either hand or gains a Revelation buff, in the Warcraft Logs reports up
+to 2026-11-20 09:36 UTC. A paladin counts as a tank in a report where they cast Holy Shield or carry Righteous Fury. The
+result is 2,922 procs in 110 reports, with events from 2026-11-11 12:10 to 2026-11-20 09:36 UTC, US, EU and CN regions.
+Count a hit apart here when it is a landed non-crit hit of the wearer with no hit of a spell known to roll. The known
+spells are the cast spells, Seal of Light's heal, Crest of Retribution, Krol'dok Resolve, the other item spells with the
+magic defense type and Shieldsworn's strike. Check that window from 400 ms before the hit to 400 ms after it. Count a
+proc within 60 ms after the hit.
 
 | Hit                                              | Hits counted apart | Procs |
 | ------------------------------------------------ | -----------------: | ----: |
@@ -39,12 +40,12 @@ strike) from 400 ms before it to 400 ms after, and a proc within 60 ms after it.
 | Seal of Fury 20418                               |             69,857 |     0 |
 | White swings                                     |            105,835 |     1 |
 
-Blessing of Sacrifice's moved damage logs as the paladin's damage on the blessed player; its rows have the magic
-defense type and spell level 46 and 54. The spikes' rows deal their damage from the aura's own trigger and have no
-defense type; the Thorium spike's 9 sit at the damage shields' rate.
+Blessing of Sacrifice's moved damage logs as the paladin's damage on the blessed player. Its rows have the magic defense
+type and spell level 46 and 54. The spikes' rows deal their damage from the aura's own trigger and have no defense type.
+The Thorium spike's 9 procs sit at the damage shields' rate.
 
-Shieldsworn's strike 456544 is a spell of its own that a Holy Strike casts while Holy Shield is up. Counted apart from
-the other rolling spells, by the Holy Strike rank beside it, a stand-in for the wearer's level:
+Shieldsworn's strike 456544 is a spell of its own. A Holy Strike casts it while Holy Shield is up. Count it apart from
+the other rolling spells, by the Holy Strike rank beside it. That rank stands in for the wearer's level:
 
 | Holy Strike rank | Strikes | Procs | Chance |
 | ---------------- | ------: | ----: | -----: |
@@ -55,9 +56,9 @@ the other rolling spells, by the Holy Strike rank beside it, a stand-in for the 
 
 At the top rank that is the tenth of the chance the level ramp gives a spell of level 30 at 60.
 
-Procs by source, each put to the first of these with a hit of the wearer from 400 ms before it to 50 ms after: cast
-spells 605, Seal of Light 55, Crest of Retribution 1,440, Krol'dok Resolve 444, other item spells 147, Shieldsworn's
-strike 184, none of them 47. Procs by build window: 70888 6, 70938 1,426, 70938 or 70959 1,490.
+Put each proc to the first of these sources with a hit of the wearer from 400 ms before it to 50 ms after. Procs by
+source: cast spells 605, Seal of Light 55, Crest of Retribution 1,440, Krol'dok Resolve 444, other item spells 147,
+Shieldsworn's strike 184, none of them 47. Procs by build window: 70888 6, 70938 1,426, 70938 or 70959 1,490.
 
 Warriors: 7 wear 8217, one of them a tank, and none gains a Revelation buff of any class.
 
@@ -66,18 +67,18 @@ Warriors: 7 wear 8217, one of them a tank, and none gains a Revelation buff of a
 Two more listeners that can proc from procs and hear spell hits roll on an item's magic spell.
 
 - Vengeance (talent 20049, buff 20050, logged as Conviction) on the 4 paladins in 222 reports with Crest of Retribution
-  damage who have the talent. Only an application and a new stack are logged, so the count keeps crits with the buff
-  at 1 to 4 stacks and no other crit of the wearer within 300 ms, and a stack within 60 ms after. White swings 77 of
-  77, Flame Wrath 16559 14 of 14, Shadow Bolt 17483 8 of 8, Flame Lash 27655 4 of 4, Smokey's Lighter 17283 3 of 3,
+  damage who have the talent. Only an application and a new stack are logged. The count keeps crits with the buff at 1
+  to 4 stacks, with no other crit of the wearer within 300 ms, and a stack within 60 ms after. White swings 77 of 77,
+  Flame Wrath 16559 14 of 14, Shadow Bolt 17483 8 of 8, Flame Lash 27655 4 of 4, Smokey's Lighter 17283 3 of 3,
   Consecration 0 of 319. No Crest of Retribution crit falls with the buff at 1 to 4 stacks.
 - Insight (enchant 8216, trigger 1248758, buff 1299796) on its wearers in 847 reports: 16 gains have only an item
   spell's hit of the wearer in the 400 ms before them: Flame Lash 27655 6 on hunters, Fireball 18796 7 on shamans and
-  Firebolt 18083 3 on priests. A per-hit chance read the same way gave 5.4% on the wearers' own damage spells and 9.5%
-  on their heals against the row's 35%, so only the windows are used.
-- Flametongue and Frostbrand Attack: 37 Insight gains have only their hits in the 400 ms before them, and lone hits
-  read 8 of 1,093. Insight's 45 s lockout thins the lone-hit reading. The sim lets an imbue's hit roll Insight from its
-  row's Can Proc From Procs, as Lightning Shield's orb rolls Revelation (EV-0149) and Flametongue Totem's crits give
-  Vengeance (EV-0226; R-0051); Insight itself is unmeasured.
+  Firebolt 18083 3 on priests. Read the same way, a per-hit chance gave 5.4% on the wearers' own damage spells and 9.5%
+  on their heals, against the row's 35%. So only the windows are used.
+- Flametongue and Frostbrand Attack: 37 Insight gains have only their hits in the 400 ms before them. Lone hits read 8
+  of 1,093. Insight's 45 s lockout thins the lone-hit reading. The sim lets an imbue's hit roll Insight from its row's
+  Can Proc From Procs. Lightning Shield's orb rolls Revelation (EV-0149), and Flametongue Totem's crits give Vengeance
+  (EV-0226; R-0051). Insight itself is unmeasured.
 
 ## Reports
 

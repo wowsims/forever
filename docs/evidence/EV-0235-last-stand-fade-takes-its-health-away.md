@@ -32,7 +32,7 @@ strictly clean when neither reading is itself one.
 - The one fade nearer the cap runs the loss below 1: health was 251 under a raise of 578, the next hit is 10 with 9
   overkill (health 1 before it), and the warrior dies.
 - A loss that would take health below 1 leaves 1: 422 of 3264 under a raise of 753 reads 1 of 3264 after the fade.
-- One tie is a warrior at full health, where the loss and the cap agree; the other reads after a heal halfway between
+- One tie is a warrior at full health, where the loss and the cap agree. The other reads after a heal halfway between
   the two.
 
 | Before the fade |                      After the fade | Raise |

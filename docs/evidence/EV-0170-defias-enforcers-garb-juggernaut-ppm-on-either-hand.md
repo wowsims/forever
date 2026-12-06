@@ -20,18 +20,19 @@ once: two runs of one player whose damage events share over 30% of their seconds
 applies). It logs 0 to 70 ms after the hit that rolled it, mostly at 17, 33 or 50 ms, so a hit gets credit for a proc 20
 ms before to 120 ms after it. Druid swings are priced on the paw: Cat Form 1.0 s, Bear Form 2.5 s.
 
-- All hits (rogues and druids in Cat Form): landed white swings of both hands, each priced on its own hand's speed;
-  melee specials priced on the main hand (Swipe (Bear), Cleave and Maul left out); and the landing of a melee debuff
-  with no damage (Kidney Shot, Garrote and the like), priced on the main hand. Procs from 120 ms before to 20 ms after
-  a trigger outside this table (Distract, Slice and Dice, traps, Demoralizing Roar, Gouge, Blind, Expose Armor) are
-  dropped: 197 procs. Hands are split by Otsu on log damage (crits halved). Where the split fails (close speeds or few
-  swings), the swing is priced on the harmonic mean of the two speeds.
-- Lone units: a hit with no other event of the wearer within 200 ms. White swings count only where the damage split
-  and a swing-timing split name the same hand.
-- Shape: on all lone units, a PPM model (chance = PPM × speed / 60) is set against one flat chance per hit by likelihood,
-  with a bootstrap over wearers.
-- Swap check: between two procs, the rolls due at 1.05 PPM were summed. 33 of 8,964 such stretches of rogues had 5
-  or more due and no proc, fewer than chance alone gives (about 60, e^-5 of them), so no stretch is dropped as a swap.
+- All hits (rogues and druids in Cat Form): landed white swings of both hands, each priced on its own hand's speed.
+  Melee specials are priced on the main hand (Swipe (Bear), Cleave and Maul left out). The landing of a melee debuff
+  with no damage (Kidney Shot, Garrote and the like) is priced on the main hand.
+- Procs from 120 ms before to 20 ms after a trigger outside this table (Distract, Slice and Dice, traps, Demoralizing
+  Roar, Gouge, Blind, Expose Armor) are dropped: 197 procs.
+- Hands are split by Otsu on log damage (crits halved). Where the split fails (close speeds or few swings), the swing
+  is priced on the harmonic mean of the two speeds.
+- Lone units: a hit with no other event of the wearer within 200 ms. White swings count only where the damage split and
+  a swing-timing split name the same hand.
+- Shape: on all lone units, a PPM model (chance = PPM × speed / 60) is set against one flat chance per hit by
+  likelihood, with a bootstrap over wearers.
+- Swap check: between two procs, the rolls due at 1.05 PPM were summed. 33 of 8,964 such stretches of rogues had 5 or
+  more due and no proc, fewer than chance alone gives (about 60, e^-5 of them), so no stretch is dropped as a swap.
 
 ## Rate
 
@@ -47,9 +48,9 @@ ms before to 120 ms after it. Druid swings are priced on the paw: Cat Form 1.0 s
 | Every lone unit pooled             |  1,490 / 40,827 | 1.000 [0.926, 1.064]              | 3.65%           |      51 |
 | Hunters, lone white and specials   |     154 / 5,167 | 0.63 to 1.10 by kind              | 3.0%            |       4 |
 
-The PPM model fits the lone units better than a flat chance: the log-likelihood is 55.3 higher (bootstrap 95% from 14.3
-to 101.2). The chance per swing follows the speed: Cat Form's 1.0 s paw reads 1.87% and Bear Form's 2.5 s paw 4.32%;
-rogue specials read 1.9% on a 1.7 s main hand (5 of 265) and 4.4% on 2.7 s (330 of 7,432).
+The PPM model fits the lone units better than a flat chance. The log-likelihood is 55.3 higher (bootstrap 95% from 14.3
+to 101.2). The chance per swing follows the speed. Cat Form's 1.0 s paw reads 1.87%, and Bear Form's 2.5 s paw reads
+4.32%. Rogue specials read 1.9% on a 1.7 s main hand (5 of 265) and 4.4% on 2.7 s (330 of 7,432).
 
 The off hand procs it. Lone off-hand white swings on 1.3 to 1.5 s off-hand weapons, where the damage split is
 cleanest, read 2.84% (55 of 1,935, 7 wearers), 1.2 PPM. All lone off-hand swings read 1.05 PPM, the main hand 0.93.

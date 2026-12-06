@@ -22,8 +22,8 @@ cast, at about 0.6 times the main hand's damage.
 | No crit             | 42             | 1                         | 2             |
 
 An off-hand-only cast has no white swing or other physical crit within 12 ms. 12 casts with Flurry up, a landed off-hand
-strike that did not crit and no white swing within 300 ms lost no charge, nor did 4 dodged or parried Whirlwind
-strikes; every charge spent near a Whirlwind lines up with a white swing.
+strike that did not crit and no white swing within 300 ms lost no charge. Nor did 4 dodged or parried Whirlwind strikes.
+Every charge spent near a Whirlwind lines up with a white swing.
 
 | Case                            | Logs                                                                                                    |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -49,15 +49,15 @@ strikes landed at 3 charges gave 3 heals, and a dodged main hand with one landed
 
 ### Method
 
-Each Whirlwind cast (1680) with the warrior's own events in the 2 ms on either side: the landed main-hand strikes
-(1680) and off-hand strikes (462891), the Sweeping Strikes hits (26654, 462890), and the extra attack events 1257049
-from 2 ms before to 25 ms after the cast. An event a report repeats under two fight ids counts once. The weapons are
-the fight's gear.
+Take each Whirlwind cast (1680) with the warrior's own events in the 2 ms on either side. Those are the landed main-hand
+strikes (1680) and off-hand strikes (462891), the Sweeping Strikes hits (26654, 462890), and the extra attack events
+1257049 from 2 ms before to 25 ms after the cast. Count an event that a report repeats under two fight ids once. Take
+the weapons from the fight's gear.
 
-Each warrior's chance is its own: the share of its landed white swings with the same weapons that an extra attack
-follows within the same window. Only warriors with 100 or more such swings and a share of at least 2% are kept, which
-leaves out those without the talent. A cast with a white swing in the 40 ms before it, or with more white swings in the
-40 ms after it than extra attacks, is left out, since that extra attack may be the swing's.
+Take each warrior's chance as its own: the share of its landed white swings with the same weapons that an extra attack
+follows within the same window. Keep only warriors with 100 or more such swings and a share of at least 2%, which leaves
+out those without the talent. Leave out a cast with a white swing in the 40 ms before it, or with more white swings in
+the 40 ms after it than extra attacks, since that extra attack may be the swing's.
 
 Each model predicts the casts that grant an extra attack from the warrior's chance p and the landed sword strikes k of
 the cast: one roll a cast predicts p, one roll a landed strike predicts 1 − (1 − p)^k.
@@ -72,9 +72,9 @@ the cast: one roll a cast predicts p, one roll a landed strike predicts 1 − (1
 | Two-handed, all       | 5,233 | 87                | 741                        | 745.3           | 279.7           |
 | Sword in each hand    | 282   | 5                 | 56                         | 55.2            | 13.6            |
 
-The two-handed casts read 438 against 465.2 a strike before hotfix push 114313 (2026-11-20 23:47 UTC) and 303 against
-280.1 after it. With a sword in each hand, by report build: 70938 reads 32 against 25.7 a strike, 70959 20 against 26.0
-and 71037 4 against 3.4. By landed strikes in the two-handed cast:
+The two-handed casts read 438 against 465.2 a strike before hotfix push 114313 (2026-11-20 23:47 UTC). After it they
+read 303 against 280.1. With a sword in each hand, by report build: 70938 reads 32 against 25.7 a strike, 70959 20
+against 26.0 and 71037 4 against 3.4. By landed strikes in the two-handed cast:
 
 | Landed strikes | Casts | With an extra attack | A roll a strike | One roll a cast |
 | -------------- | ----- | -------------------- | --------------- | --------------- |
@@ -83,18 +83,18 @@ and 71037 4 against 3.4. By landed strikes in the two-handed cast:
 | 3              | 1,518 | 239                  | 230.6           | 81.9            |
 | 4              | 1,764 | 338                  | 347.8           | 95.4            |
 
-With a sword in each hand, one roll a hand predicts 25.4 and a roll on main-hand strikes alone 29.5, against 56 seen; a
-roll on every landed strike of either hand predicts 55.2.
+With a sword in each hand, one roll a hand predicts 25.4, and a roll on main-hand strikes alone predicts 29.5. Against
+56 seen, a roll on every landed strike of either hand predicts 55.2.
 
 No cast logs two extra attack events: 0 of the 797 casts that grant one in the tables, and 0 of the 896 that grant one
 among every cast with no white swing in the 40 ms before it, whoever the warrior. Of those 896, 739 log one white swing
-in the 40 ms after the cast, 11 two and 146 none, so a cast that grants swings once.
+in the 40 ms after the cast, 11 log two, and 146 log none, so a cast that grants swings once.
 
-Sweeping Strikes' hits: over all two-handed casts, 741 grant an extra attack, against 745.3 if Sweeping Strikes' hits
-do not roll it and 839.9 if they do. Split by cast type, the prediction misses by about 2.3 sigma in opposite
-directions: the casts with Sweeping Strikes hits read 373 against 333.8 (428.4 if the hits roll), and the casts
-without read 368 against 411.5. The split is inconclusive; it reads as a chance estimate that is off within each
-group, and it does not settle the rule either way.
+Sweeping Strikes' hits: over all two-handed casts, 741 grant an extra attack. The prediction is 745.3 if Sweeping
+Strikes' hits do not roll it and 839.9 if they do. Split by cast type, the prediction misses by about 2.3 sigma in
+opposite directions: the casts with Sweeping Strikes hits read 373 against 333.8 (428.4 if the hits roll), and the casts
+without read 368 against 411.5. The split is inconclusive. It reads as a chance estimate that is off within each group,
+and it does not settle the rule either way.
 
 ### Reports
 

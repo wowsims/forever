@@ -34,7 +34,7 @@ The spacing of two casts where the pet already had the focus for the second when
 | Other  | 129,674  | 5.1%  | 86.6% | 1.7%  | 2.4%  | 1.3%  |
 
 On one target without a break, 172 stretches of 45 s or longer and 104.4 minutes from 20 s into each, every spacing:
-1.6 s 67.8%, 2.4 s 20.9%, 3.2 s 2.6%; Bite 2.10 and Claw 28.3 a minute, the focus at a cast 33 at the median.
+1.6 s 67.8%, 2.4 s 20.9%, 3.2 s 2.6%. Bite 2.10 and Claw 28.3 a minute, the focus at a cast 33 at the median.
 
 Reports (468):
 
@@ -125,7 +125,7 @@ zmDY4LVX7N8vh9aR, zmTNyXkfqtpgcM1H, zn64f9D8TVt3wFZq, zp9yVrtfTNZJCv7g, zpvfR1gA
 - Pull request: #1274
 
 The reports were found as in EV-0134 §Method, and a hunter counts at 51 talent points. A pet's kit is the abilities it
-cast in the fight, less Dash, Dive, Prowl and Cower, which it casts only to close in or out of combat; the 258 pets from
+cast in the fight, less Dash, Dive, Prowl and Cower, which it casts only to close in or out of combat. The 258 pets from
 229 reports whose kit holds two or more abilities and no Growl are read. A decision counts once the pet has cast every
 ability of its kit in the fight, so each cooldown runs from a cast before it, when it came 1.45 to 6.5 s after the
 pet's last cast, and when two or more abilities were castable: the logged focus covered the cost and the cooldown had
@@ -143,10 +143,10 @@ within 10 s either side of the decision.
 | Dust Cloud           | 85 / 154           | 9 / 20        | 22 / 44       | 54 / 90       |
 | Scorpid Poison       | 126 / 126          | 19 / 24       | 42 / 46       | 65 / 57       |
 
-With Bite and Claw alone castable the pet casts Bite 18,174 times of 36,482, 49.8%; over the 200 pets with 40 or more
+With Bite and Claw alone castable the pet casts Bite 18,174 times of 36,482, 49.8%. Over the 200 pets with 40 or more
 such picks the Bite share runs 44.6% to 55.6% from the 10th to the 90th percentile, one pet at 90% or more and none
 under 10%. Swipe, Savage Rend and Mine!, whose rows reach up to 4 targets, go out at a tenth or less of their even
-share with one enemy and near it with three or more; Claw, Bite, Demoralizing Screech and Scorpid Poison take their even
+share with one enemy and near it with three or more. Claw, Bite, Demoralizing Screech and Scorpid Poison take their even
 share at any number. The one-enemy picks of the three are as many as a second enemy no one hit within the 10 s would
 give. Dust Cloud falls short of its even share at every number of enemies because the pet holds it while its target
 has it, below.
@@ -200,7 +200,7 @@ Bite and Claw both castable, the cast within 120 ms of a whole number of 0.8 s s
 where the pet cast Claw 10 times or more and Bite 3 times or more, so that neither autocast was off. The owners of two
 pets cast Bite and Claw by hand: 39% and 15% of those pets' Bites and 51% and 20% of their Claws came off the steps,
 and 30% and 12% of their Claws within 50 ms after a cast of the owner's, against 3% to 4% of each for every pet. The
-other 237 pets with 40 or more decisions, 63,425 in all, cast Bite at 50.3%; none at 90% or more or at 10% or less,
+other 237 pets with 40 or more decisions, 63,425 in all, cast Bite at 50.3%. None at 90% or more or at 10% or less,
 40% at the 1st percentile and 61% at the 99th. The shares scatter 1.21 times as widely as an even pick would (chi-square
 285 on 236 degrees of freedom), and 4 pets fall outside it at p < 0.01, where chance alone puts 2.4. The 38 cats run
 from 36% to 57%, 49.0% in all.
@@ -264,7 +264,7 @@ zNMDVR1d3kfGCpw7, zXHqKnhPtVAWb7rM, zYPAwt4gc1GRDWVk, zhNraQdpRDX23j7w, znXGBy6w
 ### Growl
 
 The 327 pets from 297 reports that cast Growl, every cast, Dash, Dive, Prowl and Cower left out. Growl's row has no
-global cooldown; every other ability the pets cast has 1.5 s.
+global cooldown. Every other ability the pets cast has 1.5 s.
 
 | Cast, then the next one               | Pairs   | 0.6 to 1.0 s apart | 1.4 to 1.8 s apart |
 | ------------------------------------- | ------- | ------------------ | ------------------ |
@@ -328,7 +328,7 @@ zmTNyXkfqtpgcM1H, znXGBy6wajHh8bFQ, zp9yVrtfTNZJCv7g
 ### Dust Cloud
 
 The 6 tallstriders from 6 reports, every Dust Cloud they cast, 2,211, with enemies told apart by instance. 23 went onto
-an enemy that had held the pet's Dust Cloud for 100 ms or more; 1,091 went onto another enemy than the one the pet
+an enemy that had held the pet's Dust Cloud for 100 ms or more. 1,091 went onto another enemy than the one the pet
 last swung at while that one held it, and 443 onto another enemy while it did not. At the decisions counted as above,
 Dust Cloud and another ability castable and the pet's swing target without the debuff, the pet cast Dust Cloud 673
 times against an even share of 639. 44 casts were dodged, parried or missed.

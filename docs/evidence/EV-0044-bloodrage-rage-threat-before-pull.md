@@ -20,9 +20,9 @@ The method is that of EV-0043, applied to the evening log and re-checked on the 
 | Shield Bash                 | 1.5 x damage x stance; 4 to 9 damage hits fit 1.5 x and +2 alike                                                                                                                       |
 | Hamstring                   | 1.25 x damage x stance (5 threat per 4 damage hit, day data n = 3); 4 damage hits fit 1.25 x and +1 alike                                                                              |
 
-Together the Bloodrage changes close the 6 to 8% gap that fights with Bloodrage showed on both models in EV-0043: the
-day data's 19 such fights go from 0.925 to 1.001 (actual over model). Only rage was measured before the pull; heals and
-mana gains follow the same rule because no target is in combat yet.
+Together, the Bloodrage changes close the 6 to 8% gap that fights with Bloodrage showed on both models in EV-0043.
+The day data's 19 such fights go from 0.925 to 1.001 (actual over model).
+Only rage was measured before the pull. Heals and mana gains follow the same rule, because no target is in combat yet.
 
 ## Count of the 2026-11-13 to 2026-11-20 logs
 
@@ -36,6 +36,11 @@ mana gains follow the same rule because no target is in combat yet.
 
 The method is EV-0043's, run per log as EV-0174 describes. All readings are in Defensive Stance.
 
-| Reading                                    | Measured                                                                                                                                                                                                                                                                                                                                       |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bloodrage instant 15 rage under Defiance 3 | 75 threat, 5 a rage: levels 42 to 47, 75 ± 1.5 on 25 of 73 one-mob windows and 40 of 86 party, 37.5 on 25 and 14 more and 25 on 2 and 1 more inside EV-0174's split stretches, the rest with an event near a window edge; levels 38 to 39, 75 once solo and once in a party; none of them reads 90 (x Defiance) or 162 (x stance and Defiance) |
+| Reading                                    | Measured            |
+| ------------------------------------------ | ------------------- |
+| Bloodrage instant 15 rage under Defiance 3 | 75 threat, 5 a rage |
+
+- Levels 42 to 47, 75 ± 1.5 on 25 of 73 one-mob windows and 40 of 86 party, 37.5 on 25 and 14 more and 25 on 2 and 1
+  more inside EV-0174's split stretches, the rest with an event near a window edge.
+- Levels 38 to 39, 75 once solo and once in a party.
+- None of them reads 90 (x Defiance) or 162 (x stance and Defiance).

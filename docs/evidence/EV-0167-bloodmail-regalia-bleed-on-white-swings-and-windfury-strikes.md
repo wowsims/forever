@@ -20,9 +20,9 @@
 11 shamans with 3 to 5 pieces, gear checked per fight from CombatantInfo. Only events the wearer is the source of count
 (their totems and pets are left out). A run logged in several reports counts once: two runs of one player whose damage
 events share over 30% of their seconds are one run. A proc is an applydebuff or refreshdebuff of 1299739 by the wearer.
-The debuff logs 17 to 50 ms after the hit (most at 25 to 38 ms), so a hit gets credit for a proc 20 ms before to 120 ms
-after it. The bleed lands on the target, so killing blows are left out everywhere. Mobs are keyed on target id and
-instance.
+The debuff logs 17 to 50 ms after the hit (most at 25 to 38 ms). So a hit gets credit for a proc from 20 ms before it to
+120 ms after it. The bleed lands on the target, so killing blows are left out everywhere. Mobs are keyed on target id
+and instance.
 
 - What rolls (row mask 4, melee swings): groups of the wearer's melee hits with nothing else within 120 ms show it.
   The last column predicts each group from the lone white chance, with every white swing and Windfury hit rolling once.
@@ -37,11 +37,12 @@ instance.
 | Stormstrike + 2 Windfury hits       |    210 |          40 | 19.05% | 20.6%                     |
 
 - All hits: landed white swings, Windfury Weapon hits and Windfury Totem hits.
-- Lone white swings: landed white swings with no other melee event of the wearer within 200 ms. With every event of
-  the wearer as a neighbour (300 ms) the chance is the same, 10.88% (131 of 1,204), and lone spells (0 of 3,406), ticks
-  (0 of 2,236) and debuff landings (0 of 586) never proc it.
-- Swap check: between two procs, the rolls due at 10.7% each were summed. 7 of 1,077 such stretches had 5 or more due
-  and no proc, where chance alone gives about 7 (e^-5 of them), so no stretch is dropped as a swap.
+- Lone white swings: landed white swings with no other melee event of the wearer within 200 ms.
+- With every event of the wearer as a neighbour (300 ms), the chance is the same: 10.88% (131 of 1,204).
+- Lone spells (0 of 3,406), ticks (0 of 2,236) and debuff landings (0 of 586) never proc the bleed.
+- Swap check: between two procs, the rolls due at 10.7% each were summed.
+- Stretches with 5 or more due and no proc: 7 of 1,077.
+- Chance alone gives about 7 (e^-5 of the stretches), so no stretch is dropped as a swap.
 
 ## Rate
 

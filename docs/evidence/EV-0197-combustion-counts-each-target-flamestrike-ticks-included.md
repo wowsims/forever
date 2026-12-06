@@ -12,10 +12,10 @@
 
 ## Method
 
-A Combustion window runs from 28682's apply to its removal. A crit is one of the mage's direct Fire damage events
-(Fireball, Fire Blast, Scorch, Pyroblast, Flamestrike, Blast Wave and Frostfire Bolt; DoT ticks and Ignite left out)
-with a crit outcome, a partially resisted crit included. Three counts of the crits each predict that the window ends at
-the third crit, and a window fits a count when 28682 goes within 100 ms of that crit:
+A Combustion window runs from 28682's apply to its removal. A crit is one of the mage's direct Fire damage events with a
+crit outcome, a partially resisted crit included. The events are Fireball, Fire Blast, Scorch, Pyroblast, Flamestrike,
+Blast Wave and Frostfire Bolt. DoT ticks and Ignite are left out. Three counts of the crits each predict that the window
+ends at the third crit, and a window fits a count when 28682 goes within 100 ms of that crit:
 
 - Each hit: every crit event counts, one per enemy, ground ticks included.
 - One per tick: a ground tick's crits on several enemies count once.
@@ -38,10 +38,10 @@ cast fits 2.
 ## Stacks
 
 The stack sample is small. A ground tick counts here when no other cast or damage of the mage falls within 25 ms of it.
-16 such ticks that did not end the buff added one stack for each enemy they landed on, all within 60 ms; three of them
-were single-target ticks the enemy was immune to, and they added none. In the 10 windows with a landed tick at least
-100 ms before the end, the last stack is 1 plus the window's landed Fire hits, ticks included, in 9; left without the
-ticks, the count fits none.
+16 such ticks did not end the buff. Each added one stack for each enemy it landed on, all within 60 ms. Three of them
+were single-target ticks the enemy was immune to, and they added none. In the 10 windows with a landed tick at least 100
+ms before the end, the last stack is 1 plus the window's landed Fire hits, ticks included, in 9. Left without the ticks,
+the count fits none.
 
 ## Reports
 

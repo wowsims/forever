@@ -16,23 +16,36 @@
 
 ## Method
 
-Every player whose gear shows the sword or who casts Siphon Health in a report: 15 runs of 12 characters, 11 paladins
-(13 runs) and 1 warrior (2 runs), 11 runs in the US and 4 in the EU. Two more reports hold a run a second time, one
-whole and one only its last 48 minutes, and count once; two reports with one proc each are left out.
+Count every player whose gear shows the sword or who casts Siphon Health in a report. That gives 15 runs of 12
+characters: 11 paladins (13 runs) and 1 warrior (2 runs). 11 runs are in the US and 4 in the EU. Two more reports hold
+a run a second time, one whole and one only its last 48 minutes. Count each run once. Leave out two reports with one
+proc each.
 
-A proc is an application or a refresh of the drain by the wearer; both log, at the millisecond of the hit that cast it
-(1,689 of the 1,816 in the 15 runs at the same millisecond, 116 one later, 11 further off or with no hit near). A unit
-is the wearer's hits on the melee table at one millisecond on one target, and a proc goes to the unit at its millisecond
-on its target. Only units strictly between the first and last proc of a stretch count: a stretch is a wearer's procs
-with no gear snapshot of another main hand between them, and the longest run with no proc is 102 units. A unit with a
-killing blow is no roll, as in EV-0153. Of the 1,816 procs, the 32 that open or close one of the 16 stretches, the 2 on
-the 351 killing-blow units and the 10 with no melee-table hit at their millisecond are outside the 1,772 of the rate.
+A proc is an application or a refresh of the drain by the wearer. Both log at the millisecond of the hit that cast it
+(1,689 of the 1,816 in the 15 runs at the same millisecond, 116 one later, 11 further off or with no hit near).
 
-The count takes a white swing, a seal's hit, Holy Strike, a Windfury Totem hit and a melee ability as one roll each, and
-Judgement of Command and, in these warrior runs of 2026-11-17, Execute as two. The two-roll hits stay in the count:
-without the units that hold only a Judgement of Command or an Execute (528 rolls, 35 procs) the chance is 1,737 of
-25,838, the same 6.72%. Every run starts after the hotfix of the Judgement rows on 2026-11-13. A lone white swing is a
-white swing with no other melee-table hit of the wearer within 100 ms; it needs no roll table and checks the rate.
+A unit is the wearer's hits on the melee table at one millisecond on one target. Give a proc to the unit at its
+millisecond on its target.
+
+Count only units strictly between the first and last proc of a stretch. A stretch is a wearer's procs with no gear
+snapshot of another main hand between them. The longest run with no proc is 102 units. Treat a unit with a killing blow
+as no roll, as in EV-0153.
+
+Of the 1,816 procs, 1,772 are in the rate. Three groups are outside it:
+
+- The 32 that open or close one of the 16 stretches.
+- The 2 on the 351 killing-blow units.
+- The 10 with no melee-table hit at their millisecond.
+
+Count a white swing, a seal's hit, Holy Strike, a Windfury Totem hit and a melee ability as one roll each. Count
+Judgement of Command as two rolls. Count Execute as two rolls in these warrior runs of 2026-11-17.
+
+The two-roll hits stay in the count. Without the units that hold only a Judgement of Command or an Execute (528 rolls,
+35 procs), the chance is 1,737 of 25,838, the same 6.72%. Every run starts after the hotfix of the Judgement rows on
+2026-11-13.
+
+A lone white swing is a white swing with no other melee-table hit of the wearer within 100 ms. It needs no roll table
+and checks the rate.
 
 Each tick of the drain is paired with the heal the wearer logs as Siphon Health 18653 within 5 ms of it.
 
@@ -71,26 +84,34 @@ No unit of one roll holds two procs.
 
 ## The drain and the heal
 
-No application fails: beside the 1,816 applications and refreshes the wearers log no miss, resist or immune line of
-the drain, on bosses as on other mobs, and every damage line of it is a tick.
+No application fails. Beside the 1,816 applications and refreshes, the wearers log no miss, resist or immune line of
+the drain. The same holds on bosses and on other mobs. Every damage line of the drain is a tick.
 
-A proc onto a target that carries the drain refreshes it: the 5 s start again and the next tick comes 1 s after the
-refresh (333 of 358 first ticks after a refresh, to the nearest 100 ms). An application that runs its 5 s with no
-refresh ticks 5 times (635 of 649).
+If a proc lands on a target that carries the drain, the proc refreshes the drain. The 5 s start again, and the next tick
+comes 1 s after the refresh (333 of 358 first ticks after a refresh, to the nearest 100 ms). An application that runs
+its 5 s with no refresh ticks 5 times (635 of 649).
 
-Of 5,956 ticks, 5,917 have a heal beside them. The heal reads 49 on 4,959 and 73 or 74, a crit of 1.5 times, on 921. The
-other 37 read a quarter or a half of those, under a debuff on healing taken, and 7 of them are crits. The heal does not
-follow the tick: 1,875 heals sit beside a tick that reads something other than 49, and 1,869 of them read 49, 73 or 74.
-A tick that deals nothing still heals: all 28 such ticks, 16 absorbed and 12 on an immune target, have their heal.
+Of 5,956 ticks, 5,917 have a heal beside them.
 
-The paladins' heals crit on 881 of 5,298 and the warrior's on 47 of 619; the ticks crit on 192 of 5,336 and on 1 of 620.
-The heal crits 4.6 times as often as the tick on the paladins and 47 times as often on the warrior, so the two do not
-roll one chance. Which chance each rolls is not measured, and the sim rolls both on the wearer's spell crit.
+- Heal amount: the heal reads 49 on 4,959 and 73 or 74, a crit of 1.5 times, on 921.
+- Reduced heals: the other 37 read a quarter or a half of those, under a debuff on healing taken. 7 of them are crits.
+- Tick amount: the heal does not follow the tick. 1,875 heals sit beside a tick that reads something other than 49.
+  1,869 of them read 49, 73 or 74.
+- Empty ticks: a tick that deals nothing still heals. All 28 such ticks, 16 absorbed and 12 on an immune target, have
+  their heal.
 
-The tick's amount before the target's resistance and absorbs is 49 on 4,376 of the 5,751 ticks that neither crit nor met
-an immune target. On the others it moves with the mob, to 48 and to 50 through 54 on all but 26: one mob reads one
-amount or two that differ by 1, and the bosses read 50 to 54. The logs state no mob level, so what moves it is not
-measured, and the sim ticks the row's 49.
+Crits of the heal and the tick:
+
+- Paladins: the heals crit on 881 of 5,298 and the ticks on 192 of 5,336.
+- Warrior: the heals crit on 47 of 619 and the ticks on 1 of 620.
+
+The heal crits 4.6 times as often as the tick on the paladins and 47 times as often on the warrior. The two do not roll
+one chance. Which chance each rolls is not measured, and the sim rolls both on the wearer's spell crit.
+
+Before the target's resistance and absorbs, the tick's amount is 49 on 4,376 of the 5,751 ticks that neither crit nor
+met an immune target. On the others the amount moves with the mob, to 48 and to 50 through 54 on all but 26. One mob
+reads one amount or two that differ by 1. The bosses read 50 to 54. The logs state no mob level, so what moves the
+amount is not measured. The sim ticks the row's 49.
 
 ## Reports and fights
 

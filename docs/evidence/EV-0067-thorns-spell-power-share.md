@@ -6,4 +6,6 @@
 - Date: not recorded
 - Pull request: #709
 
-The pull request body states the 6% as the ratio Blizzard states for Retribution Aura and the one measured for Thorns, and that the Retribution Aura Spell Power tooltip said "about 13.6%" before it was corrected to 6%. Thorns 9910 states no coefficient. Nothing else is recorded.
+The pull request body states the 6% as the ratio Blizzard states for Retribution Aura and the one measured for Thorns.
+The Retribution Aura Spell Power tooltip said "about 13.6%" before it was corrected to 6%. Thorns 9910 states no
+coefficient. Nothing else is recorded.

@@ -22,7 +22,7 @@ that is not logged leaves the buff looking up for minutes.
 | missed, dodged, parried | 0 / 4               | 0 / 12           |
 
 Run on casts without Clearcasting, the same method counts Poised used on 99.4 to 100% of Claw, Rake and Shred hits and
-avoided casts; an avoided cast using Poised is EV-0035's claim.
+avoided casts. An avoided cast using Poised is EV-0035's claim.
 
-The reports hold no Ravage, Pounce, Rip or Ferocious Bite cast with Clearcasting and Poised up; the sim applies the
+The reports hold no Ravage, Pounce, Rip or Ferocious Bite cast with Clearcasting and Poised up. The sim applies the
 rule to every cat ability Clearcasting makes free.

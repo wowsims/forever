@@ -69,5 +69,5 @@ raw log around each use.
 
 The rogue used the item 4 times and the cloud put 1300240 on 31 enemies. None of its 134 ticks crit (95% range 0 to
 2.8%), while the rogue's Instant Poison, Deadly Poison and Fiery Weapon crit 12.27% of 5,671 hits (95% range 11.44 to
-13.15%) against a character sheet spell crit of 12%; at that rate the ticks would have crit about 16 times. With the
-2 of 128 of the 2026-11-24 log, the ticks crit 2 of 262 (0.8%).
+13.15%) against a character sheet spell crit of 12%. At that rate the ticks would have crit about 16 times. With the 2
+of 128 of the 2026-11-24 log, the ticks crit 2 of 262 (0.8%).

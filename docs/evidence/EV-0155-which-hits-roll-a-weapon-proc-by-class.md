@@ -30,7 +30,7 @@ Barbaric Crossbow, Bleeding Crescent, Bloodpike, Bloodrazor, Bloodspiller, Burni
 Talwar, Electrocutioner Leg, Fiery War Axe, Flesh Piercer, Galgann's Fireblaster, Glutton's Cleaver, Ironforge
 Greathammer, Kang the Decapitator, Loksey's Training Stick, Plaguefang, Scorpion Sting, Strike of the Hydra, Sword of
 Corruption, The Ziggler, Verigan's Fist and Wolfsbane). Five weapons stay out: Thornspike, Spellsever Crossbow and
-Venomstrike, whose procs land up to 3 s late; Naga Heartpiercer, which rolls at the shot's cast; and Lord General's
+Venomstrike, whose procs land up to 3 s late. Naga Heartpiercer, which rolls at the shot's cast. And Lord General's
 Sword, a self buff with no target.
 
 A unit is the wearer's and the wearer's pets' hits, debuff landings and ticks on one target (NPC id and instance), with
@@ -131,7 +131,7 @@ Two rolls read about 1.81:
 | 1–4   |       39 |                153/480 | 1.68 [1.38, 1.98] |                   10/74 |
 | 5     |       50 |              507/1,350 | 2.09 [1.89, 2.31] |                   18/97 |
 
-Every rank's cast rolls the totem as well as its strike, an avoided Execute included; leaving out one warrior at a time
+Every rank's cast rolls the totem as well as its strike, an avoided Execute included. Leaving out one warrior at a time
 keeps ranks 1–4 at 1.60 to 1.74. Shield Slam and Shield Bash drew no Windfury hit on 2026-11-20, so the reference
 leaves them out.
 
@@ -139,7 +139,7 @@ Mutilate, rogues with a dagger in each hand, 2026-11-20 23:47 UTC to 2026-11-21 
 main-hand and off-hand strike, both landed, with no other hit or debuff of the rogue on that target within 100 ms and no
 killing blow. Each poison is put on the hand whose white swings roll it for that rogue, and the reference is the same
 rogue's lone white swing of that hand in the same period. Two rolls read about 1.67 for Instant Poison and 1.6 for
-Deadly Poison; a refreshed Deadly Poison stack at its maximum often logs nothing. A Mutilate's weapon procs are in the
+Deadly Poison. A refreshed Deadly Poison stack at its maximum often logs nothing. A Mutilate's weapon procs are in the
 section Count of the 2026-11-20 to 2026-11-27 reports.
 
 | Mutilate unit, hand       | Rogues | Units | With a proc | One roll would give | Ratio [95%]       | Reading  |
@@ -152,10 +152,10 @@ Windfury Totem off a landed Mutilate, against the same rogue's other main-hand s
 1.16 [1.04, 1.28] on 83 rogues from 2026-11-14 to 2026-11-20 22:15 UTC and 0.94 [0.79, 1.13] on 15 after the push, where
 two rolls read about 1.8. A dodged, parried or missed Mutilate cast is followed by no Windfury hit, 0 of 925 and 0 of
 136, so the cast never rolls the totem. Mutilate's reports are in `codes_mut_after.txt` (29), `codes_mutwf_before.txt`
-(121) and `codes_mutwf_after.txt` (24); its scripts are `mut.py`, `mut_report.py` (`mut_out.md`) and `totem_mut.py`
+(121) and `codes_mutwf_after.txt` (24). Its scripts are `mut.py`, `mut_report.py` (`mut_out.md`) and `totem_mut.py`
 (`totem_out_mutwf.md`).
 
-The totem rows name 126 reports after the push, in `codes_post_totem_r2.txt`; fights are not listed.
+The totem rows name 126 reports after the push, in `codes_post_totem_r2.txt`. Fights are not listed.
 
 Scripts and output, in `forever-double-roll-post114313`: `extract_r2.py`, `units_r2.py` and `report_r2.py`
 (`report_r2_period.md`), and `totem_ratio.py` and `totem_ranks.py` (`totem_ratio_out_r2.md`, `totem_ranks_out_r2.txt`).
@@ -177,7 +177,7 @@ and 20968. It changes no Judgement of Command damage row (20467, 20963 to 20966)
 The units are this file's lone units on the census weapons, a paladin's main hand, killing blows left out. Rolls per hit
 are a maximum likelihood fit: a unit with r rolls at the weapon's lone white chance p holds a proc with chance
 1 − (1 − p)^r, with p taken over every paladin's lone white swings in the count. A proc counts whether or not it lands.
-The interval is a paladin bootstrap. One roll reads about 1 and two about 2; a white swing beside the hit adds one.
+The interval is a paladin bootstrap. One roll reads about 1 and two about 2. A white swing beside the hit adds one.
 
 | Unit                             | Paladins | Units | With a proc | Procs | One roll would give | Rolls per hit [95%] | Two or more |
 | -------------------------------- | -------: | ----: | ----------: | ----: | ------------------: | ------------------- | ----------: |
@@ -195,7 +195,7 @@ judgements roll.
 Crusader (Holy Strength 20007) and Windfury Totem hits off a lone Judgement of Command after the switch, from the 589
 report streams with a paladin from 2026-11-24 12:41 UTC on (760 paladin runs once a player's run logged twice counts
 once), with no weapon filter, against each run's own lone white swings. Crusader takes runs with 100 lone white swings
-and the enchant seen; Windfury Totem takes runs with 20 lone white swings with the totem in range (another Windfury
+and the enchant seen. Windfury Totem takes runs with 20 lone white swings with the totem in range (another Windfury
 Totem hit of the paladin within 5 s outside the unit). The fit is the one above with p the run's own chance per white
 swing.
 
@@ -209,7 +209,7 @@ B2RVjm8aFcyYrxP3, ByKpfCMF79xd2b6N, CXNKZaGRcHkg1VLx, DhRyLkKcN4B7pQtM, FzXGfVJr
 HDYAPTJ9Cgw2BGvx, HvKhpmJaD63Ytzgk, MHQFABkWN8Rzxrtq, RFx8YV7v6qnG1c9H, T7XtHkAKM2WPB9YJ, VRCNP4y8TgAHqrzp,
 W94a1YzLCMXdJ3wZ, X73w8hANRMqvam4k, XwPJHVmAjQh3YTF2, YNbjCvB14zAWymtT, brPZjRMJNWgqDfGh, dLMvNRZPbQkrFh6J,
 gNc19PX3bDfM7QFL, gNn8G94YtABfWT2K, hZwnNYgLKGMbXkFD, kLbc6g8YfXwxHtTC, kbtPNGaFfWDVvAqX, v1q7y4LTR3JGtDpc,
-vNJaB1t9d2hTPxAC, zRybPNv3hAcwtf7J, zV6waX37tYjnrABR; fights are not listed.
+vNJaB1t9d2hTPxAC, zRybPNv3hAcwtf7J, zV6waX37tYjnrABR. Fights are not listed.
 
 Scripts and output, in `forever-joc-suppress-1125`: `extract_r2.py` and `units_r2.py` (the units), `joc_bins.py`
 (`joc_bins_out.md`) and `crusader_totem.py` (`crusader_totem_out.md`).
@@ -226,7 +226,7 @@ Units of one white swing with one Windfury hit, against one roll per hit (`wf_ou
 | Shaman  | white + 2 Windfury Weapon |      71 | 1,835 |         321 |            335.3 |                        519.6 | 0.96 [0.84, 1.08] |
 | Shaman  | white + 1 Windfury Weapon |      63 |   355 |          47 |             45.7 |                         65.9 | 1.03 [0.77, 1.30] |
 
-Units holding an event that rolls nothing, against the count with that event as no roll (`pooled_out.md`; 1 adds no
+Units holding an event that rolls nothing, against the count with that event as no roll (`pooled_out.md`. 1 adds no
 roll):
 
 | Class   | Hand      | Event            | Wearers |   Units | With a proc | Ratio [95%]       |
@@ -244,7 +244,7 @@ roll):
 ## The strike chain
 
 Lone white swings of each weapon, the ones with two procs against the count a chained strike rolling once more at the
-weapon's own chance would give (`chain_out.md`; paladins and druids in a form left out):
+weapon's own chance would give (`chain_out.md`. Paladins and druids in a form left out):
 
 | Weapon                  | Proc             | Hand      | Wearers | Lone whites | With a proc | With two | A chain would give |
 | ----------------------- | ---------------- | --------- | ------: | ----------: | ----------: | -------: | -----------------: |
@@ -271,12 +271,12 @@ Report, fight and time into the fight, class and weapon (`examples_out.md`):
   1 6:33.773 hunter, Barbaric Crossbow; BA6gQRpLNtcMJXTD 9 0:29.559 hunter, Galgann's Fireblaster.
 - Auto Shot and Serpent Sting landing, two procs: 9XQfBmZRaNWJkH3F 1 10:22.123, Fb8cX76vJCYhZftV 1 0:06.803 and
   RXDCK9PtZy3Jp2QA 1 5:10.184, hunter, Galgann's Fireblaster.
-- Mongoose Bite alone, with a proc: 1YQTjgZh2KPBGCbN 1 9:22.725 hunter, Bloodspiller; fd4MgwavrqWcYHZG 13 7:46.182
+- Mongoose Bite alone, with a proc: 1YQTjgZh2KPBGCbN 1 9:22.725 hunter, Bloodspiller. fd4MgwavrqWcYHZG 13 7:46.182
   and 2PpAjf1qRmTv6gDz 1 2:21.257 hunter, Loksey's Training Stick.
 - A dual wielder's Whirlwind, a proc on the off-hand weapon: 9VacfmDpXwCgzZWq 1 1:40.512 warrior, Glutton's Cleaver;
   Br2pycwj4zLC1ZP7 1 0:36.751 warrior, Scorpion Sting; CnNwpaYW83cJr6fR 1 1:08.762 warrior, Glutton's Cleaver.
 - A lone white swing with two Tough Love: DWJhjnmAM6GZdbKv 1 6:16.203 hunter; 1xqBcj4CZQXV38Pv 1 22:50.566 warrior;
-  tHz9M3arKp6PxA1W 7 21:30.891 hunter; each Loksey's Training Stick.
+  tHz9M3arKp6PxA1W 7 21:30.891 hunter. Each Loksey's Training Stick.
 - A lone white swing with two Rend procs: Gx3AXVk9cCaR18Df 9 23:56.586 warrior, Jad2wbYTXQjBc1n7 1 47:28.241 warrior
   and f8bZ6ytgj7mMGHCk 11 15:38.790 shaman, each Glutton's Cleaver.
 
@@ -322,8 +322,8 @@ where it has a flat chance. The rolls are the procs counted over the procs one r
 | Torturing Poker | the 11-23 hotfix to hotfix push 114399 |       3 |         205 |     0 |            164 | 0.00 [0.00, 0.00] |
 
 A Shank rolls the off-hand weapon and equip procs once and the main-hand weapon never, in every period since hotfix
-push 114281; the main hand reads 0.00 to 0.04 rolls. Torturing Poker in the off hand, whose proc hears only its own
-hand's hits, never procs from a Shank; after hotfix push 114399 two wearers hold no lone Shank.
+push 114281. The main hand reads 0.00 to 0.04 rolls. Torturing Poker in the off hand, whose proc hears only its own
+hand's hits, never procs from a Shank. After hotfix push 114399 two wearers hold no lone Shank.
 
 Execute and Mutilate from hotfix push 114313, and Judgement of Command from hotfix push 114399:
 
@@ -349,7 +349,7 @@ Command since hotfix push 114399. A Mutilate rolls the main-hand weapon once and
 
 Equip procs read one roll off both before those pushes too, in the same count: Judgement of Command 0.95 [0.70, 1.12]
 on 14 wearers from 2026-11-06 to 2026-11-20, 1.04 [0.72, 1.36] on 19 from hotfix push 114313 to the 11-23 hotfix and
-1.11 [0.75, 1.35] on 8 from that hotfix to hotfix push 114399; Execute 1.00 [0.83, 1.16] on 26 from 2026-11-06 to
+1.11 [0.75, 1.35] on 8 from that hotfix to hotfix push 114399. Execute 1.00 [0.83, 1.16] on 26 from 2026-11-06 to
 2026-11-20 and 1.25 [0.73, 1.88] on 8 from 2026-11-20 to hotfix push 114313.
 
 A Shank rolls Windfury Totem once, at a Sinister Strike's rate. Here a unit is a rogue's lone Shank, Sinister Strike or
@@ -370,7 +370,7 @@ Both shares sit below the row's chance because the sample includes stretches wit
 Shank and Sinister Strike alike.
 
 Scripts and output, in `forever-sweep-auto`: `roll_watch.py` (its main-hand Shank row) and the run
-`runs/2026-11-27-shank` (`roll_watch.md`, `shank_rows.json`, `all_rows.json`); in `forever-venom-1127`:
+`runs/2026-11-27-shank` (`roll_watch.md`, `shank_rows.json`, `all_rows.json`). In `forever-venom-1127`:
 `shank_wf_ctl.py` (`shank_wf_ctl_out.txt`).
 
 ## Count of the 2026-11-25 to 2026-11-27 reports: Holy Strike under Shieldsworn
@@ -383,17 +383,17 @@ Scripts and output, in `forever-sweep-auto`: `roll_watch.py` (its main-hand Shan
 - Date: 2026-11-25 to 2026-11-27
 - Pull request: #1292
 
-Each hit takes the player's last combatant info before it, or the run's first when none comes before: the main hand,
-its permanent enchant, the off hand and the talent tree. A two-hander is an item of InventoryType 17, a shield an item
-of class 4 and subclass 6, and Shieldsworn (1328544) is TraitNodeEntry 137873 in the talent tree; every hit counted had
-its gear and talents read. The combat enchants are Crusader (1900, Holy Strength 20007) and Fiery Weapon (803, 13897);
-no paladin here wore Lifestealing. A main hand's chance-on-hit procs are its item effects of trigger type 2 and the
-spells they trigger, its equip procs those of type 1. Revelation and Recovery, the other enchants these paladins wear,
-roll on spells and on avoided attacks and are left out.
+Each hit takes the player's last combatant info before it, or the run's first when none comes before: the main hand, its
+permanent enchant, the off hand and the talent tree. A two-hander is an item of InventoryType 17, a shield an item of
+class 4 and subclass 6, and Shieldsworn (1328544) is TraitNodeEntry 137873 in the talent tree. Every hit counted had its
+gear and talents read. The combat enchants are Crusader (1900, Holy Strength 20007) and Fiery Weapon (803, 13897). No
+paladin here wore Lifestealing. A main hand's chance-on-hit procs are its item effects of trigger type 2 and the spells
+they trigger, its equip procs those of type 1. Revelation and Recovery, the other enchants these paladins wear, roll on
+spells and on avoided attacks and are left out.
 
 A unit is a landed Holy Strike, Shield Slam, Shield Bash or main-hand white swing of a player with no off-hand weapon,
 killing blows left out. It stands alone when the player logs no other melee hit, melee cast, seal hit, Judgement cast,
-Judgement of Command hit, Windfury Totem hit or extra attack grant from 300 ms before it to 300 ms after it; the proc
+Judgement of Command hit, Windfury Totem hit or extra attack grant from 300 ms before it to 300 ms after it. The proc
 spells' own events and the white swings within 400 ms after an extra attack grant do not count against it. A unit procs
 a kind when an event of its spells logs from 20 ms before it to 100 ms after it, 300 ms for a missile. A unit with an
 extra attack grant in that window counts only for an extra attack weapon. The late window, 180 to 300 ms after the
@@ -439,7 +439,7 @@ only one worn in numbers, reads about twice the white chance after a Shieldsworn
 300 ms isolation, and its late window fills at 500 ms.
 
 Scripts and output, in `forever-shieldsworn-procs-1128`: `extract2.py` (the streams), `weapon_procs.py`
-(`weapon_procs_300.txt`, `weapon_procs_500.txt`; the argument is the isolation in ms).
+(`weapon_procs_300.txt`, `weapon_procs_500.txt`. The argument is the isolation in ms).
 
 ### Reports
 

@@ -17,15 +17,15 @@
 ## Method
 
 Per enemy (fight, unit and instance), each armor debuff is up from its apply to its remove. A landing is an apply, a
-refresh or a new stack of one debuff while another is up on that enemy; the other stays when it is still up after the
+refresh or a new stack of one debuff while another is up on that enemy. The other stays when it is still up after the
 landing, and is removed when its remove logs in the same millisecond. Two debuffs that land in the same millisecond
 are not counted against each other, and duplicate events are counted once.
 
-The armor reading takes each attacker's normal white hits on an enemy, not blocked or absorbed and over 20 damage
-before mitigation. The median share a bucket of hits loses, d, is read as armor through K × d / (1 − d) with K = 5,500
-(an attacker at level 60; levels are not read), and a debuff's armor is the bucket with no armor debuff up minus the
-bucket under it. A bucket needs two hits, and a pair whose armor with no debuff reads under 1,100 is left out. Only rank 4 of each spell
-counts (9907 and 11717, 505 armor each), with no other armor debuff up.
+The armor reading takes each attacker's normal white hits on an enemy, not blocked or absorbed and over 20 damage before
+mitigation. The median share a bucket of hits loses, d, is read as armor through K × d / (1 − d) with K = 5,500 (an
+attacker at level 60. Levels are not read), and a debuff's armor is the bucket with no armor debuff up minus the bucket
+under it. A bucket needs two hits, and a pair whose armor with no debuff reads under 1,100 is left out. Only rank 4 of
+each spell counts (9907 and 11717, 505 armor each), with no other armor debuff up.
 
 ## Faerie Fire and Curse of Recklessness
 
@@ -49,7 +49,7 @@ counts (9907 and 11717, 505 armor each), with no other armor debuff up.
 | Dust Cloud            | Faerie Fire           |    73 |                      2 |       5 |
 
 In every removal the landing debuff's rank takes off at least as much armor as the Dust Cloud's. Faerie Fire rank 4
-removed a rank 5 Dust Cloud, both 505 armor, all 42 times; a rank 5 Dust Cloud landing on rank 4 Faerie Fire left it
+removed a rank 5 Dust Cloud, both 505 armor, all 42 times. A rank 5 Dust Cloud landing on rank 4 Faerie Fire left it
 73 times and removed it twice. Even without the rank and 1,100 armor limits, only three attacker and enemy pairs give a
 reading with both Dust Cloud and Faerie Fire up, too few to settle the armor.
 

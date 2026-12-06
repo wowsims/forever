@@ -52,7 +52,7 @@ Specialization every blocked spell, and the shield spikes none.
 Each rate is the procs over Σ(2.8 s ÷ 60) of the rolling hits: the paladin's landed main-hand white swings, Holy
 Strikes, Windfury Totem hits and Seal of Fury's hits, each one roll, as the sim rolls a chance-on-hit weapon and a
 combat enchant on Seal of Fury's hit. A proc is a cast of the drain's aura (applied or refreshed) for Demonfork and a
-Life Steal damage event for Lifestealing. Killing blows are kept, so these target-side procs read a few percent low; no
+Life Steal damage event for Lifestealing. Killing blows are kept, so these target-side procs read a few percent low. No
 lone-unit rate was counted. With Seal of Fury's hits left out of the rolls the rates read 5.47 [5.13, 5.84] and 6.71
 [6.32, 7.11].
 

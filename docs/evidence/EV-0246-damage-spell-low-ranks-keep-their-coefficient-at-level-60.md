@@ -56,7 +56,7 @@ The count is 2,939 points at level 60, with spell power from 150 to 800 and most
 median of the per-caster medians, with a 95% bootstrap interval over casters, which covers sampling error only. The
 tables list the ranks with the most casters. The other points, about 480, are thinner ranks of the same spells and of
 Hellfire, Smite, Mind Flay, Mind Blast, Starfire, Fireball, Fire Blast, Scorch, Flamestrike, Cone of Cold and
-Shadowburn; their median share is 0.99, with a tenth of them under 0.74 and a tenth over 1.15.
+Shadowburn. Their median share is 0.99, with a tenth of them under 0.74 and a tenth over 1.15.
 
 ## Shaman ranks at level 60
 
@@ -85,9 +85,9 @@ Read against Lightning Bolt Rank 10 as the reference, Flame Shock Rank 4 (MaxLev
 to 1.03.
 
 Lightning Bolt reads 1 to 5% under 1 from Rank 1 to Rank 8, and at Rank 8 the heal formula and the under-20 share both
-give 1, so its offset does not follow the rank's level. Earth Shock Rank 1 reads 0.96 and Rank 6 1.00, and their intervals do not meet; the cause of that gap
-and of Lightning Bolt's offset is not known. Earth Shock Rank 7 and Lightning Bolt Rank 10 give the same spell power at
-0 and at 5 points of Concussion (median difference 6).
+give 1, so its offset does not follow the rank's level. Earth Shock Rank 1 reads 0.96 and Rank 6 1.00, and their
+intervals do not meet. The cause of that gap and of Lightning Bolt's offset is not known. Earth Shock Rank 7 and
+Lightning Bolt Rank 10 give the same spell power at 0 and at 5 points of Concussion (median difference 6).
 
 By report date, Earth Shock Rank 1 reads 0.97 from 2026-11-13 to 2026-11-21 (56 casters) and 0.96 from 2026-11-21 on
 (240), and Lightning Bolt Rank 1 0.98 and 0.96.

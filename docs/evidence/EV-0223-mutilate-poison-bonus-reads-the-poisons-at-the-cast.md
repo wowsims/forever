@@ -59,8 +59,8 @@ Normal hits over the unit's clean median, all reports:
 | Off hand  | clean, a poison put up within 50 ms before the cast |    205 |  1.190 |                 0.771 |
 | Off hand  | poisoned before the cast                            | 29,728 |  1.188 |                 0.807 |
 
-On both sides of hotfix push 114313 (reports starting before 2026-11-20 23:47 UTC: 85 reports, 87 units; after it: 166
-reports, 166 units):
+On both sides of hotfix push 114313: reports starting before 2026-11-20 23:47 UTC had 85 reports and 87 units. After it,
+166 reports and 166 units:
 
 | Strike    | State at the cast                       | Before: n | Median | After: n | Median |
 | --------- | --------------------------------------- | --------: | -----: | -------: | -----: |

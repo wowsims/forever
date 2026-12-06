@@ -30,7 +30,7 @@ NPC. Its hit types are the report's: a hit, a crit, a block, a crushing blow and
 dodge and a parry do not. An ability's kind is its `SpellCategories.DefenseType` in the game files (1 magic, 2 melee,
 3 ranged). Bladestorm 1307066, the Whirlwinds (15576, 15578, 15589, 1323828) and Grievous Garrote 1271761 are counted
 apart: a channel or a periodic aura fires their hits, and they read near none for both bonuses where every other melee
-ability reads near all. A fight's zone is the report's `gameZone`; it is in Strongholds and Cities when its name is an
+ability reads near all. A fight's zone is the report's `gameZone`. It is in Strongholds and Cities when its name is an
 `AreaTable` name of area group 9326 in the game files, with the reports' Sunken Temple as The Temple of Atal'Hakkar.
 The game files rows are read on 1.60.1.70959 at hotfix push 114286.
 
@@ -69,7 +69,7 @@ Blocked isolated hits, by the time since the wearer's last heal, after the coold
 Isolated hits that are not blocked, 1 s or more after the last heal, heal almost never: 17 of 225,140 white hits,
 none of 253 crits and 855 crushing blows, 3 of 32,548 dodges, 6 of 41,883 misses, 3 of 42,423 parries, none of 22,958
 magic ability hits and 2 of 29,142 ticks. A melee ability hit not blocked reads 581 of 11,350 (5.1%) and a ranged
-one 283 of 5,446 (5.2%); what heals after those was not looked at.
+one 283 of 5,446 (5.2%). What heals after those was not looked at.
 
 The heal by area, amount plus overheal:
 
@@ -83,7 +83,7 @@ Fallen Kingdom (4,547 heals, 87%), a zone name the game files do not hold, whose
 report names that is out of the group heals 14 to 22, 21 to 33 on a crit, and never 44: Maraudon (81,285 heals), The
 Shaper's Terrace (2,867), Wailing Caverns (2,526), Hillsbrad Foothills (212) and Ragefire Chasm (120). The nine amounts
 14 to 22 take 9,192 to 9,337 of the heals elsewhere each, the row's 18 with its Variance of 0.5 rolled evenly. Inside
-the group the 22s and 11s are half of 44 and of 22, which a healing reduction on the wearer would give; that was not
+the group the 22s and 11s are half of 44 and of 22, which a healing reduction on the wearer would give. That was not
 checked.
 
 ## Cooldown hotfix
@@ -112,7 +112,7 @@ kept in this table and the hourly reading below:
 | 18:20 | 50        | 0        | 55        | 0        |
 
 Every hour from 2026-11-16 18:00 to 2026-11-17 06:00 UTC reads 0 to 2.5% in every region. The spell store took the
-row's 1 s cooldown from that day's hotfixes (the items update of 2026-11-16, commit f8d58d4f19); which push carried it
+row's 1 s cooldown from that day's hotfixes (the items update of 2026-11-16, commit f8d58d4f19). Which push carried it
 is not recorded, and push 114115, exported at 18:05 UTC, is consistent with the time.
 
 ## The 5-piece stacks
@@ -135,7 +135,7 @@ The first landed isolated hit 3.05 s or more after a proc, with the buff below 2
 Isolated hits that do not land, and spells, in the same stretches: 10 stacks on 4,793 dodged white swings, 8 on 5,796
 misses, 5 on 6,066 parries, 4 on 4,833 magic ability hits and 2 on 6,301 ticks.
 
-At 20 stacks the log drops refreshes; the counts after the first one keep fights logged twice. The first hit after the
+At 20 stacks the log drops refreshes. The counts after the first one keep fights logged twice. The first hit after the
 cooldown reads 91.08% (39,667 of 43,551 white swings), and the next such hit after one with no refresh logged reads
 6.8% (196 of 2,892), which no chance per hit gives. 118 gaps between logged refreshes at 20 stacks run past the buff's
 30 s with no removal, and 162 of the 2,097 removals at 20 stacks fall 30 s after a landed hit with no refresh logged

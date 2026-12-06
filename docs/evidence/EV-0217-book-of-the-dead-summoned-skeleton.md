@@ -23,10 +23,10 @@
 - Date: 2026-11-25 for the combat logs; 2026-11-14 to 2026-11-26 for the reports
 - Pull request: #1250
 
-The combat logs hold 11 summons and 215 swings; the reports 240 summons by 37 owners and 4,162 swings. Health, armor
-and attack power come from the skeleton's own advanced info on its swing lines in the combat logs; the reports do not
-carry them. The swing damage is the damage before the target's armor (`baseAmount` in the combat logs,
-`unmitigatedAmount` in the reports), and in the reports the target's level is the one its resources carry on the hit.
+The combat logs hold 11 summons and 215 swings. The reports hold 240 summons by 37 owners and 4,162 swings. Health,
+armor and attack power come from the skeleton's own advanced info on its swing lines in the combat logs. The reports do
+not carry them. The swing damage is the damage before the target's armor (`baseAmount` in the combat
+logs, `unmitigatedAmount` in the reports). In the reports, the target's level is the one its resources carry on the hit.
 
 The swing row counts normal hits on targets of level 60 and below. Hits on higher targets are left out, and so are hits
 while a debuff that lowers the skeleton's damage was on it: Demoralizing Shout 13730 and 16244, Demoralizing Roar 15971,
@@ -48,11 +48,10 @@ Wailing Dead and Curse of Weakness came and went through it.
 | Cooldown          | "Item is not ready yet" 9 min 53 s and 12 min 31 s after a use; shortest gap between uses 15 min 26 s                                                                                                                                                                               | the item effect's 15 minutes                           |
 
 The game writes the damage as a whole number. 120.9 ± 14% is 103.98 to 137.83, which rounded down gives 104 to 137
-evenly, 103 on about one hit in 1,700, 137 about four fifths as often as the rest and 138 never; the reports show 69
+evenly, 103 on about one hit in 1,700, 137 about four fifths as often as the rest, and 138 never. The reports show 69
 hits at 104, 53 at 137 and none at 138. With ±15% about 64 of the reports' hits would read 138 or more and about 77
-below 104. Rounded down, the fit averages about 120.4; the sim does not round, so its hits average 120.9, about 0.75%
-above the reports' mean of 119.96 (119.56 to 120.37) over all 2,276 hits, and a lower share would leave out the hits
-at 137.
+below 104. Rounded down, the fit averages about 120.4. The sim does not round, so its hits average 120.9, about 0.75%
+above the reports' mean of 119.96 (119.56 to 120.37) over all 2,276 hits, and a lower share would leave out the hits at 137.
 
 ## Attack table
 

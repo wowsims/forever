@@ -7,12 +7,13 @@
 - Date: 2026-10-17
 - Pull request: #516
 
-The game puts a hidden debuff, spell 1280353 "Consecration", on the target about 2 ms after the cast and removes it
-0.6 s after the ground's last tick, or when the target dies. The mark's row has two effects, the bonus tick's dummy with
-its 0.042 coefficient and a Holy damage from caster mod with 0 points that the server sets from the talent, and a
-600 ms duration row, which is the tail past the last tick.
+The game puts a hidden debuff, spell 1280353 "Consecration", on the target about 2 ms after the cast.
+The game removes the debuff 0.6 s after the ground's last tick, or when the target dies.
+The mark's row has two effects. One is the bonus tick's dummy with its 0.042 coefficient. The other is a Holy damage
+from caster mod with 0 points, which the server sets from the talent. A 600 ms duration row is the tail past the last
+tick.
 
-Each Holy hit's damage multiplier with the mark up, hits without and with it:
+Each Holy hit's damage multiplier with the mark up, for hits without and with the mark:
 
 | Spell                       | Hits without / with | Multiplier without | Multiplier with |
 | --------------------------- | ------------------- | ------------------ | --------------- |

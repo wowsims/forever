@@ -6,10 +6,10 @@
 - Date: 2026-11-13 to 2026-11-14
 - Pull request: #1010
 
-Landed Windfury Totem hits that gained a stack, against the white swing rate per landed hit. Gains per episode with and
-without a Windfury Totem hit match (white swing plus Windfury Totem hit 0.48 against white swing alone 0.47), and no
-gain logs after a Windfury Totem hit. The census of reports after the hotfix shows no gain after a Windfury Totem hit
-either. The white rates fit the sim's 10 procs per minute.
+Count the landed Windfury Totem hits that gained a stack, and set them against the white swing rate per landed hit.
+Gains per episode match with and without a Windfury Totem hit: white swing plus Windfury Totem hit 0.48, white swing
+alone 0.47. No gain logs after a Windfury Totem hit. The census of reports after the hotfix shows no gain after a
+Windfury Totem hit either. The white rates fit the sim's 10 procs per minute.
 
 | Log                                                                    | Windfury Totem hit | White swing                       |
 | ---------------------------------------------------------------------- | ------------------ | --------------------------------- |

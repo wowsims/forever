@@ -16,29 +16,29 @@
 
 ## Method
 
-A unit is everything a paladin logs on one enemy with gaps of 250 ms or less: damage that is no tick, a debuff
-landing, a cast other than Melee. The weapon's own proc events and Vindication's events are left out of the unit and
-of its name. A unit holds a proc when a proc event lies from 30 ms before its first event to 150 ms after its last.
-Units count between the paladin's first and last proc of the report, with the weapon in the main hand and no off-hand
-weapon, outside stretches with no proc where 8 were due. A unit whose target dies within 400 ms is left out, since a
-killing blow logs no proc that lands on the target (EV-0153).
+A unit is everything a paladin logs on one enemy with gaps of 250 ms or less. Its events are damage that is no tick, a
+debuff landing, and a cast other than Melee. The weapon's own proc events and Vindication's events are left out of the
+unit and of its name. A unit holds a proc when a proc event lies from 30 ms before its first event to 150 ms after its
+last. Count units between the paladin's first and last proc of the report. Count them with the weapon in the main hand
+and no off-hand weapon, outside stretches with no proc where 8 were due. A unit whose target dies within 400 ms is left
+out, since a killing blow logs no proc that lands on the target (EV-0153).
 
 The chance per roll is the paladin's own share of lone white swings with a proc, per weapon. The rolls of a kind of
 unit are the number of rolls at that chance that gives the observed count of units with a proc. Intervals are 95%,
 from a bootstrap over paladins. "From 2026-11-14" is from 12:00 UTC of that day, except where a table says otherwise.
 
-The tables hold different numbers of units of one kind. The table of rolls per unit under "The other Judgements"
-prices a paladin only from lone white swings on a target that does not carry the paladin's Vindication, 30 or more of
-them, where the table by region also takes the swings on a target that carries it and so prices more paladins. The
-table of where a proc logs counts instant weapon effects alone.
+The tables hold different numbers of units of one kind. The table of rolls per unit under "The other Judgements" prices
+a paladin only from lone white swings on a target without the paladin's Vindication, with 30 or more of them. The table
+by region also takes the swings on a target that carries it, so it prices more paladins. The table of where a proc logs
+counts instant weapon effects alone.
 
 ## Judgement of Command
 
 A landed Judgement of Command rolls a chance-on-hit weapon effect once (EV-0155).
 
-Windfury Totem, on the 169 paladins with 5 or more of its hits from 2026-11-14, when the log shows the hit. A
-Windfury Totem hit is a swing and a seal can proc off it, so a unit here is a Holy Strike or a Judgement of Command with
-no white swing, whatever seal strikes ride along:
+Windfury Totem, on the 169 paladins with 5 or more of its hits from 2026-11-14, when the log shows the hit. A Windfury
+Totem hit is a swing, and a seal can proc off it. So a unit here is a Holy Strike or a Judgement of Command with no
+white swing, and seal strikes riding along are allowed:
 
 | Unit                 |  Units | With a Windfury Totem hit |
 | -------------------- | -----: | ------------------------: |
@@ -59,8 +59,8 @@ Vindication, on targets that do not carry the paladin's debuff, at a weapon spee
 
 The judgement rolls Vindication once. The white swing with a Seal of Command strike shows what two rolls read.
 
-In the game files the rank's dummy (20968 at rank 5) is on the melee table, lacks Not a Proc and carries Suppress
-Weapon Procs (EV-0155), and the damage spell it names (20966) is on the melee table with Not a Proc.
+In the game files, the rank's dummy (20968 at rank 5) is on the melee table and lacks Not a Proc. It carries Suppress
+Weapon Procs (EV-0155). The damage spell it names (20966) is on the melee table with Not a Proc.
 
 ## The other Judgements
 
@@ -74,9 +74,9 @@ Rolls per unit, from 2026-11-14:
 | White swing + Seal of Command strike |  2.05 | 9,516 |
 | White swing + Seal of Righteousness  |  1.99 | 3,448 |
 
-The refresh is a landed white swing refreshing the paladin's own Judgement of the Crusader, Wisdom, Light or Justice
-on that target, logged 20 to 45 ms after the swing. An instant weapon effect logs at its swing's millisecond, and one
-the refresh rolled would log at the refresh; none does:
+The refresh is a landed white swing refreshing the paladin's own Judgement of the Crusader, Wisdom, Light or Justice on
+that target, logged 20 to 45 ms after the swing. An instant weapon effect logs at its swing's millisecond. One that the
+refresh rolled would log at the refresh. None does:
 
 | White swing + Judgement refresh | Units | Proc at 0 to 10 ms | At 11 to 19 ms | At 20 to 45 ms | Later |
 | ------------------------------- | ----: | -----------------: | -------------: | -------------: | ----: |

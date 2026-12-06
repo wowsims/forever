@@ -17,10 +17,12 @@ The row that scales a hawk, Hunter Guardian Hawk Pet Scaling 01 (1293586), is no
 | Geared, more ranged attack power | about 792                 | 1235                          | 988               |
 | The same with Aspect of the Hawk | about 882                 | 1325                          | 1060              |
 
-- The swing is a roll plus 2.5/112 of the hawk's attack power, 112 attack power a point of dps (§Count of the 2026-12-04 reports), with Unleashed Fury 5/5 and Focused Fire 2/2, which reach the hawks; §Hawk swing gives the roll's share of the creature dps. At level 48 the roll spanned 22% either side of its mean.
-- The hawk's attack power is 80% of the owner's attack power as the log shows it. That number is the ranged attack
-  power plus a weapon part (§The weapon part of the owner's attack power): 7 with no weapons, 433 with a 27.32 dps bow
-  and a two-hander.
+- The swing is a roll plus 2.5/112 of the hawk's attack power, 112 attack power a point of dps (§Count of the
+  2026-12-04 reports). The swing carries Unleashed Fury 5/5 and Focused Fire 2/2, which reach the hawks. §Hawk swing
+  gives the roll's share of the creature dps. At level 48 the roll spanned 22% either side of its mean.
+- The hawk's attack power is 80% of the owner's attack power as the log shows it. The owner's logged attack power is
+  the ranged attack power plus a weapon part (§The weapon part of the owner's attack power): 7 with no weapons, 433 with
+  a 27.32 dps bow and a two-hander.
 - Hawk health stays at 5% of creature health. The logs read 6.45% at 48; it does not move DPS.
 - The 5% health, the no armor and attack power of its own, and the 30% of the owner's armor are the level 30 readings of #592 (EV-0074).
 
@@ -28,10 +30,10 @@ The row that scales a hawk, Hunter Guardian Hawk Pet Scaling 01 (1293586), is no
 
 - Count: §Count of the 2026-11-05 to 2026-11-16 reports
 
-Only Unleashed Fury 5/5 and Focused Fire 2/2 hunters, and only reports from 2026-11-12 on: on 2026-11-10 and
-2026-11-11 some hunters' hawks swing on the formula before the hotfix and others on the one after it. A normal hit's
-attack power is the one on its swing's cast event. The roll is the hit before armor less the attack power part these
-reports ran on, 2.5/60 of that attack power, over the creature dps for the hunter's level (ExpectedStat) times 2.5 s.
+Only Unleashed Fury 5/5 and Focused Fire 2/2 hunters, and only reports from 2026-11-12 on: on 2026-11-10 and 2026-11-11
+some hunters' hawks swing on the formula before the hotfix and others on the one after it. A normal hit's attack power
+is the one on its swing's cast event. The roll is the hit before armor less the attack power part these reports ran on,
+2.5/60 of that attack power, Divide the roll by the creature dps for the hunter's level (ExpectedStat) times 2.5 s.
 
 | Levels | Reports | Swings | Roll share | 95%, swings    | 95%, reports   |
 | ------ | ------- | ------ | ---------- | -------------- | -------------- |
@@ -41,9 +43,9 @@ reports ran on, 2.5/60 of that attack power, over the creature dps for the hunte
 | 50-59  | 5       | 2,201  | 0.150      | 0.149 to 0.151 | 0.149 to 0.153 |
 | 60     | 24      | 7,352  | 0.153      | 0.152 to 0.153 | 0.152 to 0.155 |
 
-At level 60 the 2nd to 98th percentile of the roll share is 0.117 to 0.191, 24% either side of the mean with the
-attack power's noise in it. A free fit over these reports' 11,484 normal hits at level 60 gives 0.0416 a point of hawk
-attack power, the part §Count of the 2026-12-04 reports reads again.
+At level 60 the 2nd to 98th percentile of the roll share is 0.117 to 0.191. That is 24% either side of the mean, with
+the attack power's noise in it. A free fit over these reports' 11,484 normal hits at level 60 gives 0.0416 a point of
+hawk attack power, the part §Count of the 2026-12-04 reports reads again.
 
 Reports (114):
 
@@ -73,10 +75,10 @@ wPYdtLC7f8Xbc2qy, wp7Wx3jJVmtyn9qY, x8kcqNDnBtG3TYM1, xgCF4fVbKcTmpaN6, yCA1rNbB
 
 A hunter's logged attack power is the ranged attack power plus a weapon part. Battle Shout, which raises only melee
 attack power, leaves it where it is, and Aspect of the Hawk moves it by its whole bonus. The weapon part is read on the
-same hunter's gear snapshots inside one report: when the weapons differ between two snapshots, the change in the logged
-attack power on the first cast after each, less the change the snapshots' own stats explain (2 a point of Agility, gear
-ranged attack power, Careful Aim's share of Intellect, 2 a level) and with Aspect of the Hawk's state taken from the buff
-events, is the weapon part's change. Only swaps between items the sim's database knows, with no level gained between.
+same hunter's gear snapshots inside one report. When the weapons differ between two snapshots, the weapon part's change
+is the change in the logged attack power on the first cast after each, less the change the snapshots' own stats explain
+(2 a point of Agility, gear ranged attack power, Careful Aim's share of Intellect, 2 a level), with Aspect of the Hawk's
+state taken from the buff events. Only swaps between items the sim's database knows, with no level gained between.
 
 | Weapon that changed | Swaps | Change in the weapon part, per 14 x the dps change | 95%, swaps    |
 | ------------------- | ----- | -------------------------------------------------- | ------------- |
@@ -125,9 +127,9 @@ The count is EV-0134 §Method.
 - Date: 2026-12-04, 16:35 to 20:06 UTC
 - Pull request: #1394
 
-Normal hits of the hawks, not blocked, before armor, each with the attack power on its swing's cast event, as in
-§Hawk swing; only hits from 18:52:30 UTC on, except the first row. The ratio is the mean hit over 0.153 of the
-creature dps over 2.5 s, 23.1, plus 2.5/112 of the attack power.
+Normal hits of the hawks, not blocked, before armor, each with the attack power on its swing's cast event, as in §Hawk
+swing. Only hits from 18:52:30 UTC on count, except the first row. The ratio is the mean hit over 0.153 of the creature
+dps over 2.5 s, 23.1, plus 2.5/112 of the attack power.
 
 | Report                          | Normal hits | Hawk attack power, mean | Hit before armor, mean | 2nd to 98th percentile | Over the line |
 | ------------------------------- | ----------- | ----------------------- | ---------------------- | ---------------------- | ------------- |
@@ -137,8 +139,7 @@ creature dps over 2.5 s, 23.1, plus 2.5/112 of the attack power.
 | P9h3mRgdW7TNnHcF                | 238         | 1620                    | 58.9                   | 54 to 63               | 0.994         |
 | y41acAtRrmbTpCM6                | 316         | 1258                    | 49.6                   | 46 to 54               | 0.969         |
 
-Over the 1,421 hits from 18:52:30 on, the hit less 2.5/112 of the attack power is 0.150 of the creature dps over
-2.5 s (2nd to 98th percentile 0.121 to 0.179), the roll of §Hawk swing. A free fit over the same hits gives
-17.5 + 0.0256 a point of attack power; its slope rests on the one report at 1,258 attack power, as the others sit at
-1,529 to 1,859. The hawk's attack power is 0.800 of the owner's logged attack power (median over TVX4xyNm6HBMJcn1's
-726 swings).
+Over the 1,421 hits from 18:52:30 on, the hit less 2.5/112 of the attack power is 0.150 of the creature dps over 2.5 s
+(2nd to 98th percentile 0.121 to 0.179). That is the roll of §Hawk swing. A free fit over the same hits gives 17.5 +
+0.0256 a point of attack power. Its slope rests on the one report at 1,258 attack power, as the others sit at 1,529 to
+1,859. The hawk's attack power is 0.800 of the owner's logged attack power (median over TVX4xyNm6HBMJcn1's 726 swings).

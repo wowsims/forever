@@ -7,16 +7,23 @@
 - Pull request: #945
 - Later count: Lacerate's threat and Primal Bite's threat, §Count of the 2026-12-05 logs
 
-| Reading                                                                                  | Measured                                                                                                                                                                                     |
-| ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rip Rank 4 (9752), 0.0114 per combo point up to 4                                        | 371 of 372 ticks; the share on all 5 combo points fits none of 263                                                                                                                           |
-| Rake Rank 3 (1824), 0.065 on the hit and the tick                                        | 347 of 349 hits, 683 of 686 ticks                                                                                                                                                            |
-| Pounce Bleed Rank 2 (9824), 0.025                                                        | 0.02482 to 0.02539 fits all 34 ticks                                                                                                                                                         |
-| Swipe Rank 4 (9754), 0.03                                                                | 7,518 of 7,711 hits exact                                                                                                                                                                    |
-| Ferocious Bite Rank 4 (22828), 0.037                                                     | 0.03671 to 0.03745 over 62 bites, 59 fit                                                                                                                                                     |
-| Enrage in Dire Bear Form takes its 16% from the same share as Bear Form                  | item and bonus armor after the form's multiplier dropped by 16% on 153 of 153 sheets, the Agility armor on 145                                                                               |
-| Rend and Tear takes any bleed on the target, a weapon proc's and other players' included | Swipe at ×1.15 on 861 of 874 hits with only other players' bleeds up, 0 of 874 at ×1.00; 20 of 6,107 with no bleed; white swings never take it                                               |
-| Faerie Fire's threat, 2 × the caster's level times the form's multiplier                 | Bear Form 40 of 48 windows within 1 threat (ratio 1.0025 ± 0.0032), Dire Bear Form 54 of 71 (1.0041 ± 0.0052); Cat Form 0 on 43 of 45; measured at caster levels 38 to 50 on the lower ranks |
+| Reading                                                                                  | Measured                                                                                    |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Rip Rank 4 (9752), 0.0114 per combo point up to 4                                        | 371 of 372 ticks; the share on all 5 combo points fits none of 263                          |
+| Rake Rank 3 (1824), 0.065 on the hit and the tick                                        | 347 of 349 hits, 683 of 686 ticks                                                           |
+| Pounce Bleed Rank 2 (9824), 0.025                                                        | 0.02482 to 0.02539 fits all 34 ticks                                                        |
+| Swipe Rank 4 (9754), 0.03                                                                | 7,518 of 7,711 hits exact                                                                   |
+| Ferocious Bite Rank 4 (22828), 0.037                                                     | 0.03671 to 0.03745 over 62 bites, 59 fit                                                    |
+| Enrage in Dire Bear Form takes its 16% from the same share as Bear Form                  | 153 of 153 sheets; Agility armor on 145                                                     |
+| Rend and Tear takes any bleed on the target, a weapon proc's and other players' included | Swipe ×1.15 on 861 of 874; ×1.00 on 0 of 874; 20 of 6,107 with no bleed; white swings never |
+| Faerie Fire's threat, 2 × the caster's level times the form's multiplier                 | Bear Form 40 of 48 windows; Dire Bear Form 54 of 71; Cat Form 0 on 43 of 45                 |
+
+- Enrage in Dire Bear Form: item and bonus armor after the form's multiplier dropped by 16% on 153 of 153 sheets, the
+  Agility armor on 145.
+- Rend and Tear: Swipe at ×1.15 on 861 of 874 hits with only other players' bleeds up, and at ×1.00 on 0 of 874.
+- Faerie Fire's threat: the windows fit within 1 threat at ratios 1.0025 ± 0.0032 (Bear Form) and 1.0041 ± 0.0052 (Dire
+  Bear Form).
+- Faerie Fire's threat: measured at caster levels 38 to 50 on the lower ranks.
 
 Damage-taken rage, the armor A the formula assumes (EV-0048) by attacker level, from melee hits of rage-using mobs:
 
@@ -36,8 +43,12 @@ Damage-taken rage, the armor A the formula assumes (EV-0048) by attacker level, 
 
 The method is EV-0268 §Method.
 
-| Reading                                 | Measured                                                                                               |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Lacerate's hit 414647, threat           | 1.5035 [1.5003, 1.5375] over 29 windows of the hit alone, 14 fit, 17 allowing rounding; 10/3 fits none |
-| Lacerate Rank 5 (1235827) ticks, threat | 2.3021 [2.2987, 2.3154] over 16 windows of ticks alone, 10 fit, 14 allowing rounding; 10/3 fits none   |
-| Primal Bite Rank 3 (1238070), threat    | 2.1200 [2.1007, 2.1693] over 14 windows, 5 fit, 7 allowing rounding; 3 fits none                       |
+| Reading                                 | Measured                                                    |
+| --------------------------------------- | ----------------------------------------------------------- |
+| Lacerate's hit 414647, threat           | 1.5035 [1.5003, 1.5375]; 14 of 29 fit, 17 allowing rounding |
+| Lacerate Rank 5 (1235827) ticks, threat | 2.3021 [2.2987, 2.3154]; 10 of 16 fit, 14 allowing rounding |
+| Primal Bite Rank 3 (1238070), threat    | 2.1200 [2.1007, 2.1693]; 5 of 14 fit, 7 allowing rounding   |
+
+- Lacerate's hit 414647: 29 windows of the hit alone. 10/3 fits none.
+- Lacerate Rank 5 (1235827) ticks: 16 windows of ticks alone. 10/3 fits none.
+- Primal Bite Rank 3 (1238070): 14 windows; 3 fits none.

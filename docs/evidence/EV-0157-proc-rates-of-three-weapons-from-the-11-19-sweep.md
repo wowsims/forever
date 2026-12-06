@@ -18,7 +18,7 @@ The count is EV-0183 §Method, run on this weapon.
 
 489 procs on 4,203 rolling hits, 6 wearers, 6 runs, in the main hand or the off hand: all hits 3.88 [3.23, 4.33].
 Neither the one-hand white swings nor the specials reach 50 procs, so no lone-unit rate checks the all-hits rate.
-Observed: no lone-unit rate checks it; the interval is wider than 10% of the rate. One-hand white: none. Dual-wield
+Observed: no lone-unit rate checks it. The interval is wider than 10% of the rate. One-hand white: none. Dual-wield
 white, which sets no rate: 3.97 [3.32, 4.46], 235 procs on 1,971 lone units, 6 wearers. Specials: 2.14 [1.47, 3.02], 32
 procs on 498 lone units, 3 wearers (a Poisson interval: under 5 wearers). Direct: window [-10, 100] ms, median 0 ms,
 98th percentile 0 ms, 187 isolated hits. Reports from 2026-11-13 to 2026-11-22.

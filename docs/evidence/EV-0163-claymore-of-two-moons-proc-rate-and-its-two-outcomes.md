@@ -15,15 +15,16 @@
 
 ## Method
 
-The wearers are 4 paladins, all with the item's 3.1 s two-hander in the main hand. A wearer counts between their first
-and last proc, leaving both out, since two wearers swapped the weapon in and out. The run in YgNvCqfjP9GwXWyx is from
-before the 2026-11-13 hotfix that stopped a paladin's Judgements rolling weapon procs, and holds 2 of the procs counted.
+The wearers are 4 paladins, all with the item's 3.1 s two-hander in the main hand. Count a wearer only between their
+first and last proc, and leave both out, since two wearers swapped the weapon in and out. The run in YgNvCqfjP9GwXWyx is
+from before the 2026-11-13 hotfix that stopped a paladin's Judgements rolling weapon procs. That run holds 2 of the
+procs counted.
 
 - Lone white swings: landed white swings with no other rolling hit of the wearer from 100 ms before to 600 ms after,
-  killing blows left out. A Waning Moon at the swing (5 ms before to 30 ms after) or a Waxing Moon within 600 ms of it
-  is a proc. This count needs no roll table and sets the rate.
+  killing blows left out. A Waning Moon at the swing (5 ms before to 30 ms after) or a Waxing Moon within 600 ms of the
+  swing is a proc. This count needs no roll table and sets the rate.
 - All hits: every landed roll, with a white swing, a seal's strike, Holy Strike and a Windfury Totem hit as one roll
-  and Judgement of Command as two. That this proc hears the same rolls is not measured; the count checks the rate and
+  and Judgement of Command as two. That this proc hears the same rolls is not measured. The count checks the rate and
   sets nothing.
 
 ## Rate
@@ -42,19 +43,20 @@ before the 2026-11-13 hotfix that stopped a paladin's Judgements rolling weapon 
 
 Every wearer swings the same weapon, so a rate per minute and a flat chance per hit cannot be told apart here. The row's
 ProcChance of 100 with no rate is read as procs per minute, as EV-0144 measured for such rows. The longest stretch with
-no proc is 108 rolls (YVWgj6ra27PvmNnx). At this chance a given run of 108 rolls has none 0.05% of the time, and one
-such run turns up somewhere in that report about 4% of the time, so the wearer may have swapped the weapon there with no
+no proc is 108 rolls (YVWgj6ra27PvmNnx). At this chance, a given run of 108 rolls has none 0.05% of the time. One such
+run turns up somewhere in that report about 4% of the time. So the wearer may have swapped the weapon there, with no
 snapshot to show it.
 
 ## The two outcomes
 
 Over all 227 procs, Waxing Moon is 122 and Waning Moon 105, a Waxing Moon share of 0.54 [0.47, 0.60]. In log order the
-pairs read Waxing then Waxing 58, Waxing then Waning 62, Waning then Waxing 62 and Waning then Waning 41: each proc picks
-on its own, with no alternation. No hit brings both. A killing blow logs no Waxing Moon (0 on 86 killing hits, 2 Waning
-Moons), which reads Waxing Moon about 1 to 3% low against Waning Moon.
+pairs read Waxing then Waxing 58, Waxing then Waning 62, Waning then Waxing 62 and Waning then Waning 41.
+
+Each proc picks on its own, with no alternation. No hit brings both. A killing blow logs no Waxing Moon (0 on 86 killing
+hits, 2 Waning Moons), which reads Waxing Moon about 1 to 3% low against Waning Moon.
 
 - Waning Moon refreshes and never stacks (17 refreshes), and fades 10.0 s after its last application or refresh (86 of
-  88). It logs 16 to 17 ms after a white swing, beside a seal's strike or a Windfury Totem hit.
-- Waxing Moon lands 50 to 250 ms after its hit, the flight of a missile. It deals 189 before mitigation on nearly every
-  hit, with no spell power, crits for 1.5 times (29 of 122), is partly resisted on 18 and missed none. Which crit
+  88). Waning Moon logs 16 to 17 ms after a white swing, beside a seal's strike or a Windfury Totem hit.
+- Waxing Moon lands 50 to 250 ms after its hit, the flight of a missile. Its damage is 189 before mitigation on nearly
+  every hit, with no spell power. It crits for 1.5 times (29 of 122), is partly resisted on 18 and missed none. The crit
   chance it rolls is not settled at this count.

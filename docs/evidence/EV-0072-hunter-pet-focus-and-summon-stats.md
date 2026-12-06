@@ -13,7 +13,11 @@
 
 ## Summon
 
-In the logs of 2026-11-07 and 2026-11-08 the pet's attack power holds through 20 Aspect of the Hawk toggles and a gear swap in one summon. Its health holds through the owner's Stamina changes, and its armor follows each gear swap.
+In the logs of 2026-11-07 and 2026-11-08 the pet's values behaved as follows:
+
+- Attack power holds through 20 Aspect of the Hawk toggles and a gear swap in one summon.
+- Health holds through the owner's Stamina changes.
+- Armor follows each gear swap.
 
 A sim run locally at the summon gave the pet 51.6 attack power, 10% of the owner's 516 ranged attack power with Trueshot Aura.
 
@@ -27,11 +31,11 @@ A sim run locally at the summon gave the pet 51.6 attack power, 10% of the owner
 - Pull request: #1274
 
 The reports were found as in EV-0134 §Method, and a hunter counts at 51 talent points. A Claw or Bite cast logs the
-pet's focus before its cost, so the focus regained between two casts is the second cast's focus less the first's after
-its cost. 490 pets from 411 reports give every pair of casts 1.4 to 3.4 s apart with nothing between them and the
-second below 100 focus; each pair is read against 10 a second times 1.1 a rank of the owner's Bestial Discipline, by
-the owner's buffs that cover the whole pair. A pair that a buff covers only in part is left out. The Melee entries a pet's
-swings log carry a focus that lags its casts, so only the casts are read.
+pet's focus before its cost. So the focus regained between two casts is the second cast's focus less the first's after
+its cost. 490 pets from 411 reports give every pair of casts 1.4 to 3.4 s apart with nothing between them and the second
+below 100 focus. Sort each pair by the owner's buffs that cover the whole pair, and read it against 10 a second times
+1.1 a rank of the owner's Bestial Discipline. A pair that a buff covers only in part is left out. The Melee entries a
+pet's swings log carry a focus that lags its casts, so only the casts are read.
 
 | The hunter's buffs over the pair | Pairs   | Focus regained over 10/s × Bestial Discipline, median |
 | -------------------------------- | ------- | ----------------------------------------------------- |
@@ -42,14 +46,20 @@ swings log carry a focus that lags its casts, so only the casts are read.
 | Rapid Fire and Berserking        | 418     | 1.531                                                 |
 | Berserking                       | 171     | 1.088                                                 |
 
-Quick Shots states 30% ranged haste, Rapid Fire 40% and Berserking 10%, each as A_MOD_RANGED_HASTE, and the hastes
-multiply with each other and with Bestial Discipline: with no buff the median regained over 1.6 s is 16 at rank 0, 18 at
-rank 1 and 19 at rank 2, and Quick Shots reads 1.30 at rank 0 and 1.29 at rank 2. The quiver does not count: the pets
-of 238 owners whose Auto Shot runs 1.10 to 1.16 times the bow's speed with none of the three buffs read 0.989, and the
-pets of 98 whose Auto Shot runs 1.27 to 1.35 times it read 0.990. Neither does the pet's own Frenzy or Bestial Wrath:
-0.990 under each. The haste takes
-hold within about one cast of the buff: a pair that starts in the first 0.8 s of Quick Shots reads 1.16, and one from
-0.8 s on 1.27 to 1.29. No pet logs more than 100 focus.
+Quick Shots states 30% ranged haste, Rapid Fire 40% and Berserking 10%, each as A_MOD_RANGED_HASTE. The hastes multiply
+with each other and with Bestial Discipline. With no buff, the median regained over 1.6 s is 16 at rank 0, 18 at rank 1
+and 19 at rank 2, and Quick Shots reads 1.30 at rank 0 and 1.29 at rank 2.
+
+The quiver does not count.
+
+- Pets of 238 owners whose Auto Shot runs 1.10 to 1.16 times the bow's speed, with none of the three buffs, read 0.989.
+- Pets of 98 whose Auto Shot runs 1.27 to 1.35 times it read 0.990.
+
+The pet's own Frenzy or Bestial Wrath does not count either: 0.990 under each.
+The haste takes hold within about one cast of the buff.
+A pair that starts in the first 0.8 s of Quick Shots reads 1.16.
+A pair from 0.8 s on reads 1.27 to 1.29.
+No pet logs more than 100 focus.
 
 Reports (411):
 

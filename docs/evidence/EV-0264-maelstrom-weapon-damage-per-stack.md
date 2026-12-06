@@ -18,7 +18,7 @@
 
 Each rank 10 Lightning Bolt (15208) is paired with its hit and read as its damage before resists and crit over the
 spell's 361.5 plus 0.714 of the spell power at the cast, with the stacks of the buff at the cast and at the landing. A
-player's base is the median of their bolts before their first bolt with the bonus; each later bolt is read over that
+player's base is the median of their bolts before their first bolt with the bonus. Each later bolt is read over that
 base, by the stacks at the cast. The talent rank is read from the bolts, not from combatant info.
 
 | Stacks at the cast | Bolts | Over the base, median | Rank 5, 15% a stack |
@@ -30,7 +30,7 @@ base, by the stacks at the cast. The talent rank is read from the bolts, not fro
 |                  4 |   110 |                 1.681 |                1.60 |
 |                  5 |   652 |                 1.745 |                1.75 |
 
-The four-stack bolts read high for a reason not found; none has a fifth stack logged within 150 ms after the cast.
+The four-stack bolts read high for a reason not found. None has a fifth stack logged within 150 ms after the cast.
 
 From 04:48 UTC on 2026-12-05, 20 minutes before the build's values went live, 6,766 of the 6,921 rank 10 bolts cast with
 stacks land with none. Bolts cast at five stacks that land with one or two stacks gained in flight read 1.715 (9 bolts)

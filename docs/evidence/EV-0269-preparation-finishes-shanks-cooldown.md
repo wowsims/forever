@@ -18,5 +18,5 @@ the next one after it.
 | 3           | 6.23 s            | 9.26 s           | 15.49 s                    |
 | 4           | 8.36 s            | 3.40 s           | 11.76 s                    |
 
-The first two Shanks came inside the 10 s cooldown, right after a Preparation; the last two would have been ready
+The first two Shanks came inside the 10 s cooldown, right after a Preparation. The last two would have been ready
 anyway. Premeditation, which Preparation is known to reset, was cast inside its cooldown after three of the four.

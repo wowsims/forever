@@ -22,21 +22,21 @@ none (0 of 98), nor do spells. At most one charge goes per 0.5 s, the 16257 cool
 - Count: §Count of the 2026-11-13 to 2026-11-21 logs
 
 A Windfury Weapon hit spends a charge whenever the 0.5 s cooldown allows, also in the instant of the white or
-Stormstrike crit that gained the charges; the crit spends none. In the instant a Windfury Weapon hit's own crit gained
+Stormstrike crit that gained the charges. The crit spends none. In the instant a Windfury Weapon hit's own crit gained
 or refreshed Flurry, the next Windfury Weapon hit spends none. A Windfury Totem hit spends none, landed or avoided, and
 its crit applies Flurry from no charges or refreshes it to three.
 
-A dodged or parried Windfury Weapon hit also spends in the sim, following the white swing rule; the logs have no clean
+A dodged or parried Windfury Weapon hit also spends in the sim, following the white swing rule. The logs have no clean
 case of it.
 
-The 2026-11-11 logs and the count section's 2026-11-15 log read a Windfury Totem hit spending a charge (after a
-Stormstrike that did not crit, 5 of 5 on 2026-11-15), and its 2026-11-13 log counts Windfury Totem hits among the
-spenders. All of them ran before push 114115 (2026-11-16); the logs after it read none.
+The 2026-11-11 logs and the count section's 2026-11-15 log read a Windfury Totem hit spending a charge. That is after a
+Stormstrike that did not crit, 5 of 5 on 2026-11-15. The 2026-11-13 log counts Windfury Totem hits among the spenders.
+All of them ran before push 114115 (2026-11-16). The logs after push 114115 read none.
 
 ## Searing Totem's first attack
 
-Searing Totem's first attack lands at the end of its 2.2 s cast; the attack's cast takes 2.204 s in the log, and
-from success to success the attacks read 2.472 ± 0.011 s (n 256), so a full 55 s drop holds 22 attacks. #949 recounts
+Searing Totem's first attack lands at the end of its 2.2 s cast. The attack's cast takes 2.204 s in the log. From
+success to success the attacks read 2.472 ± 0.011 s (n 256), so a full 55 s drop holds 22 attacks. #949 recounts
 the wait between casts on a totem that keeps its target (EV-0011).
 
 ## Count of the 2026-11-13 to 2026-11-21 logs
@@ -50,11 +50,11 @@ the wait between casts on a totem that keeps its target (EV-0011).
 - Date: 2026-11-13 to 2026-11-21
 - Pull request: #1175
 
-A bundle is a white swing or a Stormstrike with the Windfury Weapon and Windfury Totem hits that follow it within 120
-ms, a second Windfury Weapon hit joining up to 300 ms after the lead. It owns the Flurry lines from 5 ms before its first
-attack to 150 ms after its last, up to the next bundle. The charges before a bundle and the time of the last spend are
-read from the log's own Flurry lines; the cooldown counts as ready when 0.5 s have passed since that spend. The Alterac
-Valley log is a battleground, so its counts are small.
+A bundle is a white swing or a Stormstrike, with the Windfury Weapon and Windfury Totem hits that follow it within
+120 ms. A second Windfury Weapon hit joins up to 300 ms after the lead. The bundle owns the Flurry lines from 5 ms
+before its first attack to 150 ms after its last, up to the next bundle. Read the charges before a bundle and the time
+of the last spend from the log's own Flurry lines. Count the cooldown as ready when 0.5 s have passed since that spend.
+The Alterac Valley log is a battleground, so its counts are small.
 
 Windfury Totem hits:
 
@@ -71,8 +71,8 @@ Windfury Totem hits:
 27 Windfury Totem hit crits of 2026-11-19 with another crit within 60 ms are left out of the last two rows.
 
 Bundles with Windfury Weapon hits, by their lead and the charges before it, with the cooldown ready at the lead. After
-a white swing that does not crit, the one charge is the swing's and the Windfury Weapon hits fall inside the cooldown it
-starts; after a Stormstrike or a crit, it is the first Windfury Weapon hit's.
+a white swing that does not crit, the one charge is the swing's. The Windfury Weapon hits fall inside the cooldown the
+swing starts. After a Stormstrike or a crit, the charge is the first Windfury Weapon hit's.
 
 | Lead                                     | One charge spent, 2026-11-19 | One charge spent, 2026-11-21 |
 | ---------------------------------------- | ---------------------------- | ---------------------------- |
@@ -84,16 +84,20 @@ starts; after a Stormstrike or a crit, it is the first Windfury Weapon hit's.
 | Stormstrike crit, from no charges        | 4 of 4                       | 0 of 1                       |
 | Stormstrike, no crit, cooldown not ready | none spent, 1 of 1           | none spent, 1 of 1           |
 
-A white or Stormstrike crit with no hit after it ends at three charges 378 of 385 times on 2026-11-19 and 41 of 43 on
+A white or Stormstrike crit with no hit after it ends at three charges: 378 of 385 times on 2026-11-19 and 41 of 43 on
 2026-11-21. A Windfury Weapon hit that follows, in the same instant, another Windfury Weapon hit whose crit set three
-charges spends none with the cooldown ready: three charges after 47 of 47 times on 2026-11-19 (25 of them where that
-crit applied Flurry from no charges) and 6 of 6 on 2026-11-21 (4). Where charges were up before the critting hit, its
-own spend logs before its refresh. The shortest gap between two spends is 0.615 s on 2026-11-19 and 1.157 s on 2026-11-21.
+charges spends none with the cooldown ready. The result is three charges in 47 of 47 cases on 2026-11-19 (25 of them
+where that crit applied Flurry from no charges) and 6 of 6 on 2026-11-21 (4). Where charges were up before the critting
+hit, its own spend logs before its refresh. The shortest gap between two spends is 0.615 s on 2026-11-19 and 1.157 s on
+2026-11-21.
 
-Earlier readings agree. A level 60 Dwarf Enhancement shaman with Flurry 3/5 and Windfury Totem rank 3 in a Stratholme
-combat log of 2026-11-13 spent a charge after a crit that set three charges 43 of 43 times when Windfury Weapon hits followed it, and 3 of
-150 times when no hit did; it ran before push 114115, so its crits followed by Windfury Totem hits alone, which spent a
-charge 23 of 23 times, are left out. A level 48 to 49 Enhancement shaman with Flurry 5/5 in
-a Maraudon combat log of 2026-11-15 (1.60.1.70938) spent one after a crit from no charges 10 of 10 times when Windfury
-Weapon hits alone followed it. The same shaman's log of the night of 2026-11-13 to 2026-11-14, at levels 44 to 45, read
-1 of 13 after a crit from no charges; nothing in the logs explains it.
+Earlier readings agree:
+
+- Stratholme on 2026-11-13: a level 60 Dwarf Enhancement shaman with Flurry 3/5 and Windfury Totem rank 3. After a crit
+  that set three charges, a charge was spent 43 of 43 times when Windfury Weapon hits followed it, and 3 of 150 times
+  when no hit did. The log ran before push 114115, so the crits followed by Windfury Totem hits alone, which spent a
+  charge 23 of 23 times, are left out.
+- Maraudon, 2026-11-15 (1.60.1.70938), level 48 to 49 Enhancement shaman with Flurry 5/5: spent one after a crit from no
+  charges 10 of 10 times when Windfury Weapon hits alone followed it.
+- The same shaman's log of the night of 2026-11-13 to 2026-11-14, at levels 44 to 45, read 1 of 13 after a crit from no
+  charges. Nothing in the logs explains that reading.

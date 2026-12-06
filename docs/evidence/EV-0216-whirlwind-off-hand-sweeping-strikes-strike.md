@@ -16,7 +16,7 @@ Each Whirlwind cast (1680) with the warrior's own events in the 2 ms on either s
 off-hand strikes (462891), the Sweeping Strikes strikes 26654 and 462890, and the charges of Sweeping Strikes (12292)
 before the cast and spent in it, from the buff's stack events. The casts counted have charges up and both a main-hand
 and an off-hand strike: 59 casts. Each model predicts the strikes before the charges cap them, and the cap is the
-charges up before the cast; 11 casts end with charges left, so the cap does not decide them.
+charges up before the cast. 11 casts end with charges left, so the cap does not decide them.
 
 ## Numbers
 

@@ -20,5 +20,6 @@ The factor is the observed rage over damage / c(attacker level). The sim's physi
 
 Mana-using mobs give about half of each of these (physical swings 1.058, arcane swings 2.06, Fireball 2.10, Lightning Bolt 2.08). The spell and periodic readings span 3.75 to 3.86, against 1.96 for physical melee swings.
 
-A physical direct hit that is not a melee swing, a Shoot or a Mortal Strike among them, grants twice the melee rule's
-rage on the damage left after armor and the block (EV-0118). Cleave's reading above a melee swing is EV-0037's.
+A physical direct hit that is not a melee swing grants twice the melee rule's rage. Shoot and Mortal Strike are such
+hits. The rage counts the damage left after armor and the block (EV-0118). Cleave's reading above a melee swing is
+EV-0037's.

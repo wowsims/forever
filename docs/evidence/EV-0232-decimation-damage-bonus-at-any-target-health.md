@@ -46,7 +46,7 @@ Ratio of r below 35% to r at 40% and above, with the hits on each side:
 | Shadow Bolt  | none       | all                   | 15       | 439 / 488 | 0.999 [0.994, 1.003] |
 
 A bonus gated at 35% would read 1.06. Shadow Bolt's dip comes from warlock A's 8 and 11 hits, 0.929
-[0.890, 0.971]; warlocks B, D, E and G read 0.989 to 1.003.
+[0.890, 0.971]. Warlocks B, D, E and G read 0.989 to 1.003.
 
 ## Warlocks
 
@@ -85,7 +85,7 @@ Warlock B and the warlock without Decimation take the same build apart from Deci
 5.5% to 5.9%. That size rests on one warlock with Decimation.
 
 The Searing Pain reads have two open questions. The warlock without Decimation reads 0.988 on Searing Pain over
-Immolate's direct hit, not 1.000; measured from that, warlock E's bonus is about 7.4%. Agonizing Flames 3/3 raises
+Immolate's direct hit, not 1.000. Measured from that, warlock E's bonus is about 7.4%. Agonizing Flames 3/3 raises
 Searing Pain and Immolate by 10% but not Soul Fire, so warlocks D and E, who take it, should read about 1.17 over Soul
-Fire, yet they read 1.06; why is not known. Whether the bonus multiplies with Agonizing Flames or adds to it is not
+Fire, yet they read 1.06. Why is not known. Whether the bonus multiplies with Agonizing Flames or adds to it is not
 settled either.

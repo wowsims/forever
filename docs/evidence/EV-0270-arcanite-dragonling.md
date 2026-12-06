@@ -50,7 +50,7 @@
 - Pull request: #1432
 
 Neither the item's use nor the player's summon logs, so the player's timers run from the dragonling's first swing, a
-lower bound on the time since the summon; Rezznik's summon logs, and his timers run from it. A dragonling's numbers are
+lower bound on the time since the summon. Rezznik's summon logs, and his timers run from it. A dragonling's numbers are
 its own events' resources and the hits' amount before armor or the target's modifiers (`unmitigatedAmount` in a
 report). A debuff stack's share of a hit is the hit with stacks up less the same spell's hits with none, taken before
 Curse of the Elements' 1.10 and before the crit. Rezznik's dragonlings are used only for what a creature's spells and
@@ -142,7 +142,7 @@ ypcvgnPk9FGj3q1d, zH1pWMF3LawdXbDy
   r1Jj4myqnVF6QtfN and H2x8yYjbZrKLh41V for the chicken, gN9n2FMxVkXdACJP and JQvYxmqAkVBfw987 for the whelp
 - Game build: not recorded
 
-An orc is an owner who casts Blood Fury in the report; an owner who is no orc casts another racial or sits in the other
+An orc is an owner who casts Blood Fury in the report. An owner who is no orc casts another racial or sits in the other
 faction. Hits are normal hits before armor or resists.
 
 | Guardian                                 | Owners      | Hits | Read                               | With Command |
@@ -156,7 +156,7 @@ faction. Hits are normal hits before armor or resists.
 
 The chicken reads no Command: none of the orcs' 65 hits in Chicken Fury is over 101. The whelp is thin and leans the
 same way. The orcs' 21 Acid Spits average 1.021 of the other owners' mean for their window, where 21 of the others'
-hits fall between 0.964 and 1.037 at 95% and Command would read 1.050; three of the first orc's hits (220, 222, 223) sit
+hits fall between 0.964 and 1.037 at 95% and Command would read 1.050. Three of the first orc's hits (220, 222, 223) sit
 under the 224 that Command would make of the others' lowest roll, and three sit at 294, over the others' usual 289. The
 whelp's amounts rise by 1.2 with the creature damage change of 2026-12-01 about 22:00 UTC, so it is read on either
 side.
@@ -173,14 +173,14 @@ side.
   26), far over a level 60 caster's; his dragonling's hit is not carried over to the player's.
 - One owner level: the spell amounts are the same on the player's level 60 dragonling and on Rezznik's, so whether
   they follow the owner's level or a fixed 60 is not measured.
-- Whether two owners' dragonlings on one target share one debuff and its 5 stacks is not measured; the sim gives them
+- Whether two owners' dragonlings on one target share one debuff and its 5 stacks is not measured. The sim gives them
   one, the smaller bonus.
-- The dragonling's swing crits 4 times in the player's 51 swings; a guardian in the sim carries no crit chance.
+- The dragonling's swing crits 4 times in the player's 51 swings. A guardian in the sim carries no crit chance.
 - Nothing in the sim damages a guardian, so the dragonling stays up its 60 s.
-- Demonic Brand reads 8.4 a stack on the first summon (8.0 to 8.8 at 95%) and 8.0 on the second; the sim's Imp gains
+- Demonic Brand reads 8.4 a stack on the first summon (8.0 to 8.8 at 95%) and 8.0 on the second. The sim's Imp gains
   8.2 at the Fire Brand build's talents, 1.31 times the 7.8% of the debuff's 80. The logged warlock's talents were not
   read. Only the Imp's fire brand was measured; the other demons' shadow brand follows the same rule in the sim.
-- Command on Dragon's Call's whelp rests on two orc hunters' 21 Acid Spits and 3 swings, too few to settle it alone;
-  the dragonling, the hawks and the Battle Chicken read none.
+- Command on Dragon's Call's whelp rests on two orc hunters' 21 Acid Spits and 3 swings, too few to settle it alone.
+  The dragonling, the hawks and the Battle Chicken read none.
 - The tamed pets of the same hunter reports give no reading of Command: the family's damage share is not in the
   reports, and the orc pets read 0.94 of the other hunters' line, 0.86 to 1.01.
