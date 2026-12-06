@@ -37,7 +37,7 @@ func (warrior *Warrior) registerExecute() {
 		SpellSchool:      core.SpellSchoolPhysical,
 		ProcMask:         core.ProcMaskMeleeMHSpecial,
 		DefenseType:      core.DefenseTypeMelee,
-		Flags:            core.SpellFlagNoMetrics | core.SpellFlagNoLogs | core.SpellFlagPassiveSpell | core.SpellFlagSuppressWeaponProcs,
+		Flags:            core.SpellFlagNoMetrics | core.SpellFlagPassiveSpell | core.SpellFlagSuppressWeaponProcs,
 		DamageMultiplier: 1,
 		ThreatMultiplier: 1,
 	})
